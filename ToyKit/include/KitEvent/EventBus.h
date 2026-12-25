@@ -54,8 +54,9 @@ public:
 private:
     friend class EventTriggerComponent;
     friend class IScene;
-    // 通常の Slot への配送後、発行時のシーンとフェーズが有効な場合だけ遷移を評価する。
-    Slot progress;
+    // 同じシーン内ならフェーズ切替後も GameFlow の判定を続ける。
+    std::function<void(const Event&, bool samePhase)> progress;
+    void DispatchPhaseExits();
     // Actor の破棄がシーン終了より遅れても、次のシーンへ発行させない。
     struct SceneLink { EventBus* bus; };
     std::shared_ptr<SceneLink> link = std::make_shared<SceneLink>(this);

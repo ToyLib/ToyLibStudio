@@ -1,4 +1,5 @@
 #include "KitEvent/EventBus.h"
+#include "KitEvent/StandardEvents.h"
 #include <algorithm>
 #include <stdexcept>
 
@@ -75,12 +76,28 @@ void EventBus::Dispatch()
             if (named && (s->scope != e.scope || s->name != e.name)) continue;
             s->slot(e);
         }
-        if (named && item.scene == scene && item.phase == phase && progress)
+        if (named && item.scene == scene && progress &&
+            (e.scope != EventScope::Phase || item.phase == phase))
         {
             auto handle = progress;
-            handle(e);
+            handle(e, item.phase == phase);
         }
     }
+}
+
+void EventBus::DispatchPhaseExits()
+{
+    // シーンの Slot を外す前に、未配送の退出通知だけを順に届ける。
+    // Game 宛ては EndScene 後に GameFlow が配送する。
+    progress = {};
+    auto queued = std::exchange(pending, {});
+    for (auto& item : queued)
+        if (item.event.scope == EventScope::Scene && item.event.name == Events::Phase::Exited)
+            pending.push_back(std::move(item));
+    Dispatch();
+    for (auto& item : pending)
+        if (item.event.scope == EventScope::Game) queued.push_back(std::move(item));
+    pending = std::move(queued);
 }
 
 void EventBus::EndPhase()

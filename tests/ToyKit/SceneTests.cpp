@@ -404,6 +404,43 @@ void InteractionSelection()
     CHECK(!items.Find(&player));
 }
 
+void SimultaneousEvents()
+{
+    struct Room : IScene
+    {
+        void DefineWorld() override
+        {
+            PhaseDocument doc{.initial = "Fight"};
+            doc.phases["Fight"].transitions = {{"Talk", {"Character.Died", {{"role","Enemy"}}}}};
+            doc.phases["Talk"].transitions = {{"Fight", {"Character.Died", {{"role","Enemy"}}}}};
+            SetPhases(std::move(doc));
+        }
+    };
+    toy::Application app;
+    GameFlow flow(&app);
+    CHECK(flow.RegisterScene<Room>("Room") && flow.RegisterScene<IScene>("Title"));
+    FlowDefinition definition{.initial="Room"};
+    definition.scenes["Room"].routes = {{{"Character.Died", {{"role","Player"}}}, "Title"}};
+    definition.scenes["Title"] = {};
+    auto& bus = flow.GetEventBus();
+    std::vector<std::string> exits;
+    auto phase = bus.ConnectSlot("Phase.Exited", [&](const Event& e) {
+        exits.push_back(std::get<std::string>(e.payload.at("phaseId")));
+    });
+    auto scene = bus.ConnectSlot("Scene.Exited", [&](auto&) { exits.push_back("Room"); }, EventScope::Game);
+    CHECK(flow.StartFlow(definition));
+    flow.Update(2);
+    flow.EmitSignal("Character.Died", {{"role","Enemy"}});
+    flow.EmitSignal("Character.Died", {{"role","Enemy"}});
+    flow.EmitSignal("Character.Died", {{"role","Player"}});
+    flow.Update(.01f);
+    CHECK(!flow.IsSceneReady());
+    for (int i = 0; i < 5; ++i) flow.Update(2);
+    CHECK(flow.CurrentRegisteredID() == "Title");
+    CHECK((exits == std::vector<std::string>{"Fight","Talk","Room"}));
+    flow.Shutdown();
+}
+
 void ProgressEvents()
 {
     struct Room : IScene
@@ -438,10 +475,10 @@ void ProgressEvents()
     auto kill = [&] { flow.EmitSignal("Character.Died", {{"role","Enemy"}}); };
     tick();
     CHECK(phases == std::vector<std::string>{"First"});
-    kill(); kill(); kill();
+    kill(); kill();
     CHECK(deaths == 0);
     tick();
-    CHECK(deaths == 3 && flow.IsSceneReady());
+    CHECK(deaths == 2 && flow.IsSceneReady());
     tick();
     CHECK((phases == std::vector<std::string>{"First","Second"}));
     kill();
@@ -907,6 +944,7 @@ void RunSceneTests()
     CodeLayout();
     FlowFiles();
     SceneFlowLifecycle();
+    SimultaneousEvents();
     ProgressEvents();
     InteractionSelection();
     PhaseNPCs(false);

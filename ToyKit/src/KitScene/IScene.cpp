@@ -86,9 +86,9 @@ void IScene::Init(const SceneContext& ctx)
 {
     const std::string id = mRegisteredID.empty() ? GetSceneID() : mRegisteredID;
     if (!mFlow && ctx.app) RegisterProjectEvents(mEvents->Registry(), *ctx.app->GetAssetManager());
-    mEvents->progress = [this](const Event& event) {
+    mEvents->progress = [this](const Event& event, bool samePhase) {
         if (mFlow && mFlow->mPendingScene) return;
-        if (mPhases.HandleEvent(event)) return;
+        if (samePhase && mPhases.HandleEvent(event)) return;
         if (event.scope != EventScope::Phase && mFlow && mFlow->HandleEvent(event)) return;
         OnUnhandledEvent(event);
     };
@@ -207,6 +207,14 @@ void IScene::InitScene()
 //============================================================
 void IScene::Unload()
 {
+    const std::string id = mRegisteredID.empty() ? GetSceneID() : mRegisteredID;
+    if (mPhases.State())
+    {
+        mEvents->EndPhase();
+        EmitSignal(Events::Phase::Exited, {{"sceneId",id},{"phaseId",mPhases.Current()}});
+    }
+    mEvents->DispatchPhaseExits();
+    EmitSignal(Events::Scene::Exited, {{"sceneId",id}});
     for (auto& [id, dialogue] : mDialogues)
     {
         dialogue->Cancel();
@@ -224,13 +232,6 @@ void IScene::Unload()
     mHudSprites.clear();
     mInteractions.Clear();
     mNPCInteractions.clear();
-    const std::string id = mRegisteredID.empty() ? GetSceneID() : mRegisteredID;
-    if (mPhases.State())
-    {
-        mEvents->EndPhase();
-        EmitSignal(Events::Phase::Exited, {{"sceneId",id},{"phaseId",mPhases.Current()}});
-    }
-    EmitSignal(Events::Scene::Exited, {{"sceneId",id}});
     mPhases = {};
     mCodePhases.reset();
     mCodeScenarios.clear();
