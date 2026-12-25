@@ -204,7 +204,7 @@
 {"Check marker IDs (empty or duplicate) and positions.", "Markers の ID（空欄・重複）と座標を確認してください。"},
 {"Check sun direction and fog range", "太陽の向きと霧の範囲を確認してください"},
 {"Check the marker IDs and positions.", "Markers の ID と座標を確認してください。"},
-{"Check", "検査"},
+{"Check", "チェック"},
 {"Checks the current scene, including Stage, Layout, Environment, Audio and HUD drafts. Nothing is saved.", "現在のシーンを検査します。Stage、Layout、Environment、Audio、HUD の下書きも含みます。保存は行いません。"},
 {"Choose Project folder", "プロジェクトのフォルダを選んでください"},
 {"Choose a Role on the Character tab to run a test.", "動作テストには Character で Role を選んでください。"},
