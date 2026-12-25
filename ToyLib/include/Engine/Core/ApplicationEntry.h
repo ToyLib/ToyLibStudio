@@ -11,6 +11,7 @@ enum class LaunchMode
 {
     RunOnce,
     ReturnToLauncher,
+    RetryLauncher,
     Cancelled
 };
 
@@ -18,6 +19,8 @@ enum class LaunchMode
 struct LaunchOptions
 {
     std::span<const char* const> arguments; // 実行ファイル名を除く
+    bool toolProcess = false;
+    std::string executable;
     std::string nextGame; // アプリ終了後に直接開く登録 ID
 };
 

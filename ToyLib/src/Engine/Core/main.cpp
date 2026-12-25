@@ -31,21 +31,24 @@ int main(int argc, char** argv)
     // ・アプリの多重起動を防ぐ
     // ・すでに起動中なら IsLocked() が false になる
     //---------------------------------------------------------
-    toy::SingleInstance instance;
-    if (!instance.IsLocked())
+    auto& options = toy::GetLaunchOptions();
+    if (argc > 0) options.executable = argv[0];
+    if (argc > 1) options.arguments = {argv + 1, static_cast<size_t>(argc - 1)};
+    for (std::string_view arg : options.arguments)
+        options.toolProcess |= arg == "--tool" || arg.starts_with("--tool=");
+    // A --tool request must pass registration validation and acquire its own tool lock.
+    std::unique_ptr<toy::SingleInstance> instance;
+    if (!options.toolProcess)
     {
-        return 1;
-    }
-
-    if (argc > 1)
-    {
-        toy::GetLaunchOptions().arguments = {argv + 1, static_cast<size_t>(argc - 1)};
+        instance = std::make_unique<toy::SingleInstance>();
+        if (!instance->IsLocked()) return 1;
     }
 
     while (true)
     {
         auto mode = toy::LaunchMode::RunOnce;
         auto app = CreateUserApplication(mode);
+        if (mode == toy::LaunchMode::RetryLauncher) continue;
         if (mode == toy::LaunchMode::Cancelled)
         {
             return 0;

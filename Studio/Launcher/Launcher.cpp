@@ -1,4 +1,5 @@
-#include "Launcher/AssetLaunch.h"
+#include "Launcher/ToolSession.h"
+#include "GearUI/Text.h"
 #include "Launcher/Launcher.h"
 #include "GearDebug/DebugMonitor.h"
 #include "Utils/Log.h"
@@ -19,7 +20,7 @@ namespace
 {
 
 // IDE が追加する引数は無視する。
-std::optional<std::string_view> ParseGame(std::span<const char* const> args)
+std::optional<std::string_view> ParseOption(std::span<const char* const> args, std::string_view option)
 {
     std::string_view result;
     for (size_t i = 0; i < args.size(); ++i)
@@ -27,7 +28,7 @@ std::optional<std::string_view> ParseGame(std::span<const char* const> args)
         const std::string_view arg = args[i];
         const auto split = arg.find('=');
         const auto key = arg.substr(0, split);
-        if (key != "--game")
+        if (key != option)
         {
             continue;
         }
@@ -40,9 +41,9 @@ std::optional<std::string_view> ParseGame(std::span<const char* const> args)
         {
             value = args[++i];
         }
-        if (value.empty() || value.starts_with("--"))
+        if (!result.empty() || value.empty() || value.starts_with("--"))
         {
-            std::cerr << "[Launch] " << key << " requires a value\n";
+            std::cerr << "[Launch] " << key << " requires one value\n";
             return std::nullopt;
         }
         result = value;
@@ -124,10 +125,23 @@ const GameRegistration* SelectGame(std::span<const GameRegistration> games,
     return request.row < 0 ? nullptr : rows[request.row];
 }
 
+std::unique_ptr<ProcessLock> toolLock;
+
 std::unique_ptr<Application> CreateGameApplication(
     const GameRegistration& game, RenderBackendType backend = RenderBackendType::Unknown,
     launcher::AssetLaunch asset = {})
 {
+
+    if (game.isTool)
+    {
+        toolLock = std::make_unique<ProcessLock>(launcher::ToolLockPath(game.id));
+        if (!toolLock->Locked())
+        {
+            SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, "ToyKit Gear",
+                kit::gear::Tr("Tool already running"), nullptr);
+            return nullptr;
+        }
+    }
     // 前のゲームで決まった値が残るので、起動のたびに設定ファイルから読み直す
     RenderBackendState::Get().Set(game.ResolveBackend(ReadPreferredBackend(), backend));
     // Designer は生成時から選択されたアセットを参照できる。
@@ -178,6 +192,7 @@ std::unique_ptr<Application> CreateLauncherApplication(
     std::span<const GameRegistration> games, LaunchMode& mode, const char* title)
 {
     auto& options = GetLaunchOptions();
+    toolLock.reset();
     const auto nextGame = std::exchange(options.nextGame, {});
     auto asset = std::exchange(launcher::AssetLaunch::Current(), {});
     if (games.empty())
@@ -186,17 +201,49 @@ std::unique_ptr<Application> CreateLauncherApplication(
         return nullptr;
     }
 
-    const auto requested = ParseGame(options.arguments);
-    if (!requested)
+    const auto requested = ParseOption(options.arguments, "--game");
+    const auto tool = ParseOption(options.arguments, "--tool");
+    if (!requested || !tool) return nullptr;
+    if (!tool->empty())
     {
-        return nullptr;
+        const auto* entry = FindGame(games, *tool);
+        const auto backend = ParseOption(options.arguments, "--tool-backend");
+        const auto project = ParseOption(options.arguments, "--project");
+        const auto logical = ParseOption(options.arguments, "--asset");
+        if (!entry || !entry->isTool || !requested->empty() || !nextGame.empty() ||
+            !backend || (!backend->empty() && *backend != "GL" && *backend != "VK") ||
+            !project || !logical || project->empty() != logical->empty())
+        {
+            LogError("[Launch] Invalid --tool request");
+            return nullptr;
+        }
+        if (!project->empty())
+        {
+            namespace fs = std::filesystem;
+            const auto path = [](std::string_view v) { return fs::path(std::u8string(v.begin(), v.end())); };
+            asset = {path(*project), path(*logical)};
+            std::error_code ec;
+            const auto dir = fs::canonical(asset.game, ec);
+            if (ec || (dir.parent_path() != fs::current_path() / "Game" &&
+                       dir.parent_path() != fs::current_path() / "Sandbox") ||
+                asset.logical.has_root_path() || *asset.logical.begin() != "KitGear" ||
+                asset.logical.lexically_normal() != asset.logical) return nullptr;
+            const auto file = kit::GearPaths(dir).Resolve(asset.logical);
+            const auto rel = fs::relative(file, dir, ec);
+            if (ec || rel.empty() || *rel.begin() == ".." || !fs::is_regular_file(file, ec)) return nullptr;
+        }
+        mode = LaunchMode::RunOnce;
+        return CreateGameApplication(*entry, ParseRenderBackend(*backend), std::move(asset));
     }
+    if (options.toolProcess) return nullptr;
     if (!nextGame.empty())
     {
         if (auto* next = FindGame(games, nextGame))
         {
             mode = requested->empty() ? LaunchMode::ReturnToLauncher : LaunchMode::RunOnce;
-            return CreateGameApplication(*next, RenderBackendType::Unknown, std::move(asset));
+            auto app = CreateGameApplication(*next, RenderBackendType::Unknown, std::move(asset));
+            if (!app && next->isTool && requested->empty()) mode = LaunchMode::RetryLauncher;
+            return app;
         }
     }
 
@@ -235,7 +282,9 @@ std::unique_ptr<Application> CreateLauncherApplication(
         lastGame = choice->id;
     }
     mode = LaunchMode::ReturnToLauncher;
-    return CreateGameApplication(*choice, request.backend);
+    auto app = CreateGameApplication(*choice, request.backend);
+    if (!app && choice->isTool) mode = LaunchMode::RetryLauncher;
+    return app;
 }
 
 } // namespace toy

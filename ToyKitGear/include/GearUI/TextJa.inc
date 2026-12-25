@@ -1647,3 +1647,5 @@
 {"Started", "開始済み"},
 {"Rejected", "拒否"},
 {" (requires ", " (必要なサービス: "},
+{"Tool already running", "このツールはすでに起動しています。"},
+{"Open this scene in GameApp (F10)", "GameApp でこのシーンを開いてください（F10）"},

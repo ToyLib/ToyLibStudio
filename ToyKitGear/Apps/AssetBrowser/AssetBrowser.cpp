@@ -2,7 +2,7 @@
 #include "Thumbnails.h"
 #include "CharacterDesigner/Project.h"
 #include "GearUI/ImGuiSystem.h"
-#include "Launcher/AssetLaunch.h"
+#include "Launcher/ToolSession.h"
 #include "Engine/Core/ApplicationEntry.h"
 #include "Camera/CameraManager.h"
 #include "Graphics/Mesh/SkeletalMeshComponent.h"
@@ -215,6 +215,20 @@ struct Application::Workspace
         auto tool = library->Designer(selected);
         if (!tool.empty())
         {
+            auto& options = toy::GetLaunchOptions();
+            if (options.toolProcess)
+            {
+                if (tool == Utf8(library->project.game.filename()))
+                    throw std::runtime_error(std::string(Tr("Open this scene in GameApp (F10)")) +
+                                             ": " + tool + " / " + Utf8(logical.parent_path().filename()));
+                const auto* base = SDL_GetBasePath();
+                if (!base) throw std::runtime_error(SDL_GetError());
+                const auto executable = Path(reinterpret_cast<const char8_t*>(base)) /
+                    Path(std::u8string(options.executable.begin(), options.executable.end())).filename();
+                toy::launcher::StartTool(executable, tool, toy::RenderBackendState::Get().Type(),
+                                         {library->project.game, logical});
+                return;
+            }
             AssetLaunch::Current() = {library->project.game,logical};
             toy::GetLaunchOptions().nextGame = tool;
             SDL_Event quit{};

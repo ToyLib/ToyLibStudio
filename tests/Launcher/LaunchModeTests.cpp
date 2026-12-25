@@ -246,6 +246,14 @@ void RunLaunchModeTests()
     fs::remove_all(root);
     window(1, ExpectedUI::Debug);
 
+    CHECK(launch({"--tool", "FlowDesigner", "--tool-backend", "VK"}) && mode == LaunchMode::RunOnce);
+    CHECK(!launch({"--tool", "OniTaiji"}));
+    CHECK(!launch({"--tool"}));
+    CHECK(!launch({"--tool=Missing"}));
+    CHECK(!launch({"--tool=FlowDesigner", "--tool=FlowDesigner"}));
+    CHECK(!launch({"--tool=FlowDesigner", "--game=OniTaiji"}));
+    CHECK(!launch({"--tool=FlowDesigner", "--tool-backend=invalid"}));
+    mode = LaunchMode::Cancelled;
     selection = {};
     CHECK(!launch({}) && mode == LaunchMode::Cancelled && lastSelected == 1);
     CHECK(!launch({"--game=ScenarioDesigner"}) && mode == LaunchMode::Cancelled && lastSelected == 1);
