@@ -113,7 +113,7 @@ void CheckNew(const fs::path& root, const std::string& id)
     {
         if (entry.id == id)
         {
-            throw std::runtime_error("This event ID is already in use.");
+            throw std::runtime_error("This scenario ID is already in use.");
         }
     }
 }

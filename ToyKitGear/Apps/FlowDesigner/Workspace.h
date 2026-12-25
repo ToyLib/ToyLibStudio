@@ -1,7 +1,7 @@
 #pragma once
 #include "FlowEditor.h"
 #include "Document.h"
-#include "PhaseEditor.h"
+#include "ScenarioTree.h"
 #include "../Common/EventPanel.h"
 #include "Common/Project.h"
 #include <imgui.h>
@@ -40,6 +40,8 @@ struct Workspace
     std::vector<Entry> entries;
     Document doc;
     PhaseEditor phases;
+    ScenarioTree tree;
+    bool revealBranch = false;
     toy::kit::gear::EventPanel eventPanel;
     FlowEditor flow{project, eventPanel};
     enum class View { Flow, Phases, Scenario };
@@ -194,8 +196,19 @@ struct Workspace
         Load(std::move(next));
     }
 
+    // 未保存の新規台本を破棄したときだけ、同時に追加したトリガーを取り消す。
+    std::optional<toy::kit::PhaseTalk> draftTrigger;
+
+    void DiscardNewLink()
+    {
+        if (draftTrigger && !doc.source)
+            for (auto& [id, phase] : phases.Phases()) std::erase(phase.events,*draftTrigger);
+        draftTrigger.reset();
+    }
+
     void Load(Document next)
     {
+        DiscardNewLink();
         doc = std::move(next);
         fromPhase = false;
         Select(doc.data.Find(doc.data.start));
@@ -229,9 +242,11 @@ struct Workspace
         project = studio::Project{std::move(path)};
         scenarioDirectory = std::move(directory);
         entries = std::move(list);
+        draftTrigger.reset();
         doc = {};
         phases = {};
-        phases.ScanScenes(project.Paths().Directory(toy::kit::GearPaths::Scenes));
+        tree = {};
+        RefreshTree();
         flowOpened = false;
         fromFlow = fromPhase = false;
         view = prefer.filename() == "Phases.json" && prefer.parent_path().parent_path() ==
@@ -239,7 +254,9 @@ struct Workspace
         if (prefer == flow.File()) ShowFlow();
         if (view == View::Phases)
         {
+            revealBranch = true;
             phases.Open(prefer.parent_path());
+            tree.scope = ScenarioScope::Phase;
         }
         filter.clear();
         auto valid = std::find_if(entries.begin(), entries.end(), [](const auto& e) { return e.error.empty(); });
@@ -272,7 +289,8 @@ struct Workspace
             doc.Save(project.CurrentEvents());
             if (creating)
             {
-                entries = ScanScenarios(doc.file.parent_path());
+                draftTrigger.reset();
+                entries = ScanScenarios(scenarioDirectory);
             }
             status = Tr("Saved  ") + Utf8(doc.file.filename());
         });
@@ -303,44 +321,153 @@ struct Workspace
         }
     }
 
-    void Browser()
+    void RefreshTree()
     {
-        if (view == View::Phases)
+        phases.ScanScenes(project.Paths().Directory(toy::kit::GearPaths::Scenes));
+        tree.Refresh(phases);
+    }
+
+    // 別シーンの台本を直接開く場合も、両方の読込が成功してから下書きを置き換える。
+    void VisitBranch(fs::path scene, std::string phaseID, std::string scenario = {})
+    {
+        const bool changeScene = scene / "Phases.json" != phases.draft.file;
+        const bool changeDoc = !scenario.empty() && scenario != doc.data.eventID;
+        ConfirmReplace((changeScene && phases.draft.Dirty()) || (changeDoc && doc.Dirty()),
+                       [this, scene, phaseID, scenario, changeScene, changeDoc] {
+            PhaseDraft next;
+            if (changeScene) next.Open(scene);
+            const auto& data = changeScene ? next.data : phases.draft.data;
+            const auto& phase = data.phases.at(phaseID);
+            if (!scenario.empty() && std::ranges::none_of(phase.events, [&](const auto& talk) {
+                return talk.scenario == scenario;
+            })) throw std::runtime_error(Tr("The file has changed. Open it again."));
+            if (changeDoc)
+            {
+                auto it = std::ranges::find_if(entries, [&](const auto& e) {
+                    return e.id == scenario && e.error.empty();
+                });
+                if (it == entries.end()) throw std::runtime_error(std::string(Tr("Missing scenario")) + "  " + scenario);
+                Document incoming;
+                incoming.Open(it->file);
+                if (incoming.data.eventID != scenario) throw std::runtime_error(Tr("The file has changed. Open it again."));
+                Load(std::move(incoming));
+            }
+            if (changeScene) phases.draft = std::move(next);
+            revealBranch = true;
+            phases.Select(phaseID);
+            phases.focus = true;
+            phases.matrix = false;
+            fromFlow = flowOpened && flow.flow.scenes.contains(Utf8(scene.filename()));
+            if (fromFlow) flow.selected = Utf8(scene.filename());
+            fromPhase = !scenario.empty();
+            view = fromPhase ? View::Scenario : View::Phases;
+            tree.scope = ScenarioScope::Phase;
+            filter.clear();
+        });
+    }
+
+    void ProjectTree()
+    {
+        ImGui::TextDisabled("%s",Tr("Project"));
+        ImGui::SameLine();
+        if (ImGui::SmallButton(Label("Refresh")) && !project.game.empty())
+            Try([&] { RefreshTree(); entries = ScanScenarios(scenarioDirectory); });
+        if (ImGui::Selectable(Utf8(project.game.filename()).c_str(),view == View::Flow)) ShowFlow();
+
+        std::function<void()> visit;
+        const auto flags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_SpanAvailWidth;
+        for (const auto& scene : phases.scenes)
         {
-            ImGui::TextDisabled("%s",Tr("Scenes"));
-            fs::path target;
-            for (const auto& scene : phases.scenes)
+            const bool current = scene == phases.draft.file.parent_path();
+            const auto* data = tree.Data(phases,scene);
+            const auto name = Utf8(scene.filename());
+            ImGui::PushID(name.c_str());
+            if (current && revealBranch) ImGui::SetNextItemOpen(true);
+            const bool open = ImGui::TreeNodeEx("scene",flags | (data ? 0 : ImGuiTreeNodeFlags_Leaf),
+                "%s%s",name.c_str(),data ? (current && phases.draft.Dirty() ? " *" : "") :
+                (tree.errors.contains(scene) ? " !" : " +"));
+            if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen())
+                visit = [this,scene] { VisitScene(scene,false); };
+            if (open)
             {
-                const auto file = scene / "Phases.json";
-                const auto title = Utf8(scene.filename()) + (fs::exists(file) ? "" : "   +");
-                if (ImGui::Selectable(title.c_str(), phases.draft.file == file) && phases.draft.file != file)
+                if (data)
                 {
-                    target = scene;
+                    for (const auto& [id,phase] : data->phases)
+                    {
+                        const bool active = current && phases.selected == id;
+                        ImGui::PushID(id.c_str());
+                        if (active && revealBranch) ImGui::SetNextItemOpen(true);
+                        const bool expanded = ImGui::TreeNodeEx("phase",flags |
+                            (active && view == View::Phases ? ImGuiTreeNodeFlags_Selected : 0) |
+                            (phase.events.empty() ? ImGuiTreeNodeFlags_Leaf : 0), "%s",id.c_str());
+                        if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen())
+                            visit = [this,scene,id] { VisitBranch(scene,id); };
+                        if (expanded)
+                        {
+                            for (const auto& talk : phase.events)
+                            {
+                                ImGui::PushID(&talk);
+                                if (!talk.scenario.empty() && ImGui::Selectable(talk.scenario.c_str(),
+                                    active && fromPhase && view == View::Scenario && talk.scenario == doc.data.eventID))
+                                    visit = [this,scene,id,key = talk.scenario] { VisitBranch(scene,id,key); };
+                                if (!talk.scenario.empty() && ImGui::IsItemHovered()) ImGui::SetTooltip("%s",talk.target.c_str());
+                                ImGui::PopID();
+                            }
+                            ImGui::TreePop();
+                        }
+                        ImGui::PopID();
+                    }
                 }
+                else if (tree.errors.contains(scene)) ImGui::TextWrapped("%s",tree.errors.at(scene).c_str());
+                ImGui::TreePop();
             }
-            if (!target.empty())
-            {
-                VisitScene(target, false);
-            }
-            ImGui::Spacing();
-            ImGui::TextWrapped("%s",Tr("Select a scene to edit Phases.json."));
-            return;
+            ImGui::PopID();
         }
-        ImGui::TextDisabled(Tr("EVENTS  /  %d"), static_cast<int>(entries.size()));
+        revealBranch = false;
+        if (visit) visit();
+    }
+
+    void Library()
+    {
+        ImGui::SeparatorText(Tr("Scenario library"));
+        const char* scopes[] = {"Current phase","Current scene","All scenarios","No phase references"};
         ImGui::SetNextItemWidth(-1);
-        ImGui::InputTextWithHint("##filter", Tr("Find event ID"), &filter);
+        if (ImGui::BeginCombo("##scope",Tr(scopes[static_cast<int>(tree.scope)])))
+        {
+            for (int i = 0; i < 4; ++i)
+            {
+                ImGui::BeginDisabled(i < 2 && phases.draft.file.empty());
+                if (ImGui::Selectable(Tr(scopes[i]),tree.scope == static_cast<ScenarioScope>(i)))
+                    tree.scope = static_cast<ScenarioScope>(i);
+                ImGui::EndDisabled();
+            }
+            ImGui::EndCombo();
+        }
+        if (tree.scope == ScenarioScope::Unreferenced && !tree.errors.empty())
+            ImGui::TextWrapped("%s",Tr("Cannot check all phase files."));
+        const auto refs = tree.References(phases);
+        ImGui::SetNextItemWidth(-1);
+        ImGui::InputTextWithHint("##filter", Tr("Find scenario ID"), &filter);
+        bool found = false;
         for (auto& entry : entries)
         {
             const auto label = entry.id.empty() ? Utf8(entry.file.filename()) : entry.id;
-            if (label.find(filter) == std::string::npos)
+            if (!tree.Visible(entry.id,refs) || label.find(filter) == std::string::npos)
             {
                 continue;
             }
+            found = true;
             ImGui::PushID(&entry);
             ImGui::BeginDisabled(!entry.error.empty());
-            if (ImGui::Selectable(label.c_str(), entry.file == doc.file) && entry.file != doc.file)
+            if (ImGui::Selectable(label.c_str(), view == View::Scenario && entry.file == doc.file))
             {
-                ConfirmReplace(doc.Dirty(), [this, path = entry.file] { Open(path); });
+                if (tree.scope == ScenarioScope::Phase)
+                    VisitBranch(phases.draft.file.parent_path(),phases.selected,entry.id);
+                else ConfirmReplace(entry.file != doc.file && doc.Dirty(), [this, path = entry.file] {
+                    if (path != doc.file) Open(path);
+                    fromPhase = false;
+                    view = View::Scenario;
+                });
             }
             ImGui::EndDisabled();
             if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
@@ -353,18 +480,21 @@ struct Workspace
             }
             ImGui::PopID();
         }
-        if (!doc.file.empty() && !doc.source)
+        if (!doc.file.empty() && !doc.source && tree.Visible(doc.data.eventID,refs) &&
+            doc.data.eventID.find(filter) != std::string::npos)
         {
-            ImGui::TextColored({.4f,.9f,.75f,1}, "%s  *", doc.data.eventID.c_str());
+            if (ImGui::Selectable((doc.data.eventID + " *").c_str(),view == View::Scenario))
+            {
+                if (tree.scope == ScenarioScope::Phase)
+                    VisitBranch(phases.draft.file.parent_path(),phases.selected,doc.data.eventID);
+                else view = View::Scenario;
+            }
         }
-        else if (entries.empty())
+        else if (!found)
         {
-            ImGui::TextWrapped("%s", Tr("No scenario JSON files found."));
+            ImGui::TextWrapped("%s", Tr(entries.empty() ? "No scenario JSON files found." : "No matching scenarios"));
         }
-        if (doc.file.empty())
-        {
-            return;
-        }
+        if (view != View::Scenario || doc.file.empty()) return;
         ImGui::Separator();
         ImGui::TextDisabled("%s", Tr("NODES"));
         for (int i = 0; i < static_cast<int>(Nodes().size()); ++i)
@@ -875,55 +1005,97 @@ struct Workspace
         draw->PopClipRect();
     }
 
-    std::string eventID, createError;
+    std::string scenarioID, createError, speaker, playerRole;
     Preview preview;
     bool fromSelection = false;
     bool resetScroll = false;
 
-    void NewEvent()
+    void CreateScenario(const std::string& id, const std::string& npc, const std::string& role)
     {
-        ImGui::BeginDisabled(project.game.empty());
-        if (ImGui::Button(Label("New Event")))
+        Document draft;
+        draft.New(scenarioDirectory,id);
+        if (!npc.empty())
         {
-            eventID.clear();
+            auto available = ScenarioTree::Speakers(phases);
+            if (std::ranges::find(available,npc) == available.end() || role.empty() || role == npc)
+                throw std::invalid_argument(Tr("Show an NPC without a talk trigger first."));
+        }
+        ConfirmReplace(doc.Dirty(), [this, draft = std::move(draft), npc, role]() mutable {
+            Load(std::move(draft));
+            filter.clear();
+            fromPhase = !npc.empty();
+            view = View::Scenario;
+            if (fromPhase)
+            {
+                draftTrigger = toy::kit::PhaseTalk{npc,doc.data.eventID,role,Tr("Talk")};
+                phases.Phases().at(phases.selected).events.push_back(*draftTrigger);
+                revealBranch = true;
+                tree.scope = ScenarioScope::Phase;
+                status = Tr("Save the scenario first, then save the phase.");
+            }
+            else
+            {
+                tree.scope = ScenarioScope::All;
+                status = Tr("Enter text and save to create the scenario.");
+            }
+        });
+    }
+
+    void NewScenario(bool linked)
+    {
+        const auto speakers = linked ? ScenarioTree::Speakers(phases) : std::vector<std::string>{};
+        ImGui::BeginDisabled(project.game.empty());
+        if (ImGui::Button(Label("New scenario")))
+        {
+            scenarioID.clear();
+            speaker = speakers.empty() ? "" : speakers.front();
+            playerRole = "Player";
+            if (linked)
+            {
+                const auto& talks = phases.Phases().at(phases.selected).events;
+                if (!talks.empty()) playerRole = talks.front().playerRole;
+            }
             createError.clear();
-            ImGui::OpenPopup(Label("New Event"));
+            ImGui::OpenPopup(Label("New scenario"));
         }
         ImGui::EndDisabled();
         ImGui::SetNextWindowSize({430, 0}, ImGuiCond_Appearing);
-        if (!ImGui::BeginPopupModal(Label("New Event"), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        if (!ImGui::BeginPopupModal(Label("New scenario"), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
             return;
         }
         ImGui::TextDisabled("%s", Utf8(scenarioDirectory.lexically_relative(project.game.parent_path())).c_str());
-        ImGui::TextUnformatted(Tr("Event ID"));
+        if (linked)
+        {
+            ImGui::Text("%s / %s",Utf8(phases.draft.file.parent_path().filename()).c_str(),phases.selected.c_str());
+            if (speakers.empty()) ImGui::TextWrapped("%s",Tr("Show an NPC without a talk trigger first."));
+            else PhaseEditor::Pick("NPC",speaker,speakers);
+            ImGui::InputText(Label("Player role"), &playerRole);
+            ImGui::TextWrapped("%s",Tr("Save the scenario first, then save the phase."));
+        }
+        ImGui::TextUnformatted(Tr("Scenario ID"));
         if (ImGui::IsWindowAppearing())
         {
             ImGui::SetKeyboardFocusHere();
         }
         ImGui::SetNextItemWidth(-1);
-        bool enter = ImGui::InputTextWithHint("##newID", "VillageTalk", &eventID, ImGuiInputTextFlags_EnterReturnsTrue);
-        ImGui::TextWrapped(Tr("Save writes %s.json after you enter the first line."), eventID.empty() ? "<ID>" : eventID.c_str());
+        bool enter = ImGui::InputTextWithHint("##newID", "VillageTalk", &scenarioID, ImGuiInputTextFlags_EnterReturnsTrue);
+        ImGui::TextWrapped(Tr("Save writes %s.json after you enter the first line."), scenarioID.empty() ? "<ID>" : scenarioID.c_str());
         if (!createError.empty())
         {
             ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1,.55f,.42f,1));
             ImGui::TextWrapped("%s", createError.c_str());
             ImGui::PopStyleColor();
         }
-        if (ImGui::Button(Label("Create")) || enter)
+        const bool ready = !linked || (!speaker.empty() && !playerRole.empty() && speaker != playerRole);
+        ImGui::BeginDisabled(!ready);
+        const bool create = ImGui::Button(Label("Create"));
+        ImGui::EndDisabled();
+        if (ready && (create || enter))
         {
             try
             {
-                Document draft;
-                draft.New(scenarioDirectory, eventID);
-                ConfirmReplace(doc.Dirty(), [this, draft = std::move(draft)]() mutable {
-                    fromPhase = false;
-                    doc = std::move(draft);
-                    filter.clear();
-                    Select(0);
-                    Arrange();
-                    status = Tr("New draft  /  Enter text and save to create the event.");
-                });
+                CreateScenario(scenarioID,linked ? speaker : std::string{},playerRole);
                 ImGui::CloseCurrentPopup();
             }
             catch (const std::exception& e)
@@ -1101,6 +1273,8 @@ struct Workspace
                 view = View::Phases;
             }
             fromFlow = fromPhase = false;
+            tree.scope = view == View::Phases ? ScenarioScope::Phase : ScenarioScope::All;
+            revealBranch = view == View::Phases;
         });
     }
 
@@ -1109,6 +1283,10 @@ struct Workspace
         const bool replace = phases.draft.file != scene / "Phases.json";
         ConfirmReplace(replace && phases.draft.Dirty(), [this, scene, linked, replace] {
             if (replace) phases.Open(scene);
+            tree.scope = ScenarioScope::Phase;
+            filter.clear();
+            revealBranch = true;
+            phases.matrix = false;
             fromFlow = linked;
             fromPhase = false;
             view = View::Phases;
@@ -1119,7 +1297,7 @@ struct Workspace
     void FollowScene()
     {
         const auto id = std::exchange(flow.openScene, {});
-        phases.ScanScenes(project.Paths().Directory(toy::kit::GearPaths::Scenes));
+        RefreshTree();
         for (const auto& scene : phases.scenes)
         {
             if (Utf8(scene.filename()) == id)
@@ -1154,13 +1332,33 @@ struct Workspace
         if (backToPhase) ShowPhases();
     }
 
+    void ShowScenario()
+    {
+        if (view == View::Phases && !phases.draft.file.empty())
+        {
+            const auto& talks = phases.Phases().at(phases.selected).events;
+            const auto current = std::ranges::find(talks,doc.data.eventID,&toy::kit::PhaseTalk::scenario);
+            if (current != talks.end() && !current->scenario.empty())
+                return VisitBranch(phases.draft.file.parent_path(),phases.selected,current->scenario);
+            if (!doc.Dirty() && !talks.empty() && !talks.front().scenario.empty())
+                return VisitBranch(phases.draft.file.parent_path(),phases.selected,talks.front().scenario);
+        }
+        // 未保存の別の台本はそのまま表示し、選択中のフェーズとの関連を誤表示しない。
+        fromPhase = false;
+        view = View::Scenario;
+        tree.scope = ScenarioScope::All;
+        status.clear();
+    }
+
     void ShowPhases()
     {
         fromPhase = false;
         view = View::Phases;
+        revealBranch = true;
         status.clear();
         if (!phases.draft.file.empty())
         {
+            tree.scope = ScenarioScope::Phase;
             return;
         }
         Try([this] {
@@ -1169,6 +1367,7 @@ struct Workspace
                 if (fs::exists(scene / "Phases.json"))
                 {
                     phases.Open(scene);
+                    tree.scope = ScenarioScope::Phase;
                     break;
                 }
             }
@@ -1183,16 +1382,19 @@ struct Workspace
         }
         if (ImGui::Button(Label("Reload")))
         {
-            ConfirmReplace(phases.draft.Dirty(), [this] { phases.Open(phases.draft.file.parent_path()); });
+            ConfirmReplace(phases.draft.Dirty(), [this] { phases.Open(phases.draft.file.parent_path()); tree.Refresh(phases); });
         }
         ImGui::SameLine();
         if (ImGui::Button(Label("Save")) || SaveShortcut())
         {
             Try([&] {
                 phases.draft.Save(ScanScenarios(scenarioDirectory), project.CurrentEvents());
+                tree.Refresh(phases);
                 status = Tr("Saved  ") + Utf8(phases.draft.file);
             });
         }
+        ImGui::SameLine();
+        NewScenario(true);
         ImGui::SameLine();
         if (ImGui::RadioButton(Label("Graph"),!phases.matrix)) phases.matrix = false;
         ImGui::SameLine();
@@ -1201,15 +1403,17 @@ struct Workspace
         if (ImGui::Button(Label("+ Phase")))
         {
             phases.Add();
+            tree.scope = ScenarioScope::Phase;
+            revealBranch = true;
         }
         ImGui::SameLine();
         ImGui::Text("%s  /  %s%s",Utf8(phases.draft.file.parent_path().filename()).c_str(),
                     phases.selected.c_str(), phases.draft.Dirty() ? "  *" : "");
     }
 
-    void EventToolbar()
+    void ScenarioToolbar()
     {
-        NewEvent();
+        NewScenario(false);
         ImGui::SameLine();
         if (ImGui::Button(Label("Reload")) && !project.game.empty())
         {
@@ -1218,7 +1422,7 @@ struct Workspace
                 cameras = CameraOptions::Scan(project.game);
                 environments = ScanEnvironments(project.game);
                 if (!doc.file.empty() && fs::exists(doc.file)) Open(doc.file);
-                else doc = {};
+                else { DiscardNewLink(); doc = {}; fromPhase = false; }
             });
         }
         if (!doc.file.empty())
@@ -1274,7 +1478,7 @@ struct Workspace
         }
         else
         {
-            EventToolbar();
+            ScenarioToolbar();
         }
         if (status.empty())
         {
@@ -1289,21 +1493,23 @@ struct Workspace
         ImGui::Separator();
         const float available = ImGui::GetContentRegionAvail().x;
         const float right = std::min(375.f, available * .34f);
-        ImGui::BeginChild("Events",{std::min(215.f,available*.2f),0},true);
-        Browser();
-        ImGui::EndChild();
         if (view == View::Phases && phases.matrix && !phases.draft.file.empty())
         {
-            ImGui::SameLine();
             ImGui::BeginChild("MatrixPanel",{0,0},true);
             phases.Matrix();
             ImGui::EndChild();
         }
         else if (view == View::Phases && !phases.draft.file.empty())
         {
-            ImGui::SameLine();
             ImGui::BeginChild("PhaseGraph",{-right-ImGui::GetStyle().ItemSpacing.x,0},true,ImGuiWindowFlags_HorizontalScrollbar);
+            const auto previous = phases.selected;
             phases.Graph();
+            if (previous != phases.selected)
+            {
+                tree.scope = ScenarioScope::Phase;
+                filter.clear();
+                revealBranch = true;
+            }
             ImGui::EndChild();
             ImGui::SameLine();
             ImGui::BeginChild("PhaseInspector",{0,0},true);
@@ -1312,23 +1518,11 @@ struct Workspace
             if (!phases.openEvent.empty())
             {
                 const auto id = std::exchange(phases.openEvent,{});
-                for (const auto& entry : entries)
-                {
-                    if (entry.id == id && entry.error.empty())
-                    {
-                        ConfirmReplace(entry.file != doc.file && doc.Dirty(), [this, path = entry.file] {
-                            if (path != doc.file) Open(path);
-                            fromPhase = true;
-                            view = View::Scenario;
-                        });
-                        break;
-                    }
-                }
+                VisitBranch(phases.draft.file.parent_path(),phases.selected,id);
             }
         }
         else if (view == View::Scenario && !doc.file.empty())
         {
-            ImGui::SameLine();
             ImGui::BeginChild("Canvas",{-right-ImGui::GetStyle().ItemSpacing.x,0},false,
                 ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
             Canvas();
@@ -1361,15 +1555,20 @@ struct Workspace
         };
         if (tab(View::Flow, "Game Flow", FlowDirty())) ShowFlow();
         if (tab(View::Phases, Label("Phases"), phases.draft.Dirty())) ShowPhases();
-        if (tab(View::Scenario, Label("Scenario"), doc.Dirty()))
-        {
-            view = View::Scenario;
-            status.clear();
-        }
+        if (tab(View::Scenario, Label("Scenario"), doc.Dirty()) && view != View::Scenario) ShowScenario();
         ImGui::SameLine();
         eventPanel.Draw(project);
         if (auto ref = eventPanel.TakeJump()) FollowReference(*ref);
         ImGui::Separator();
+        ImGui::BeginChild("ProjectTree",{std::clamp(ImGui::GetContentRegionAvail().x*.20f,180.f,300.f),0},true);
+        if (!project.game.empty())
+        {
+            ProjectTree();
+            Library();
+        }
+        ImGui::EndChild();
+        ImGui::SameLine();
+        ImGui::BeginChild("Editor");
         Breadcrumbs();
         if (view == View::Flow)
         {
@@ -1385,6 +1584,7 @@ struct Workspace
         {
             DrawDocument();
         }
+        ImGui::EndChild();
         if (pending)
         {
             ImGui::OpenPopup(Label("Unsaved changes"));

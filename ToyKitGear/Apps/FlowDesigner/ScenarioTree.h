@@ -1,0 +1,75 @@
+#pragma once
+#include "PhaseEditor.h"
+#include <set>
+
+namespace flow_designer {
+enum class ScenarioScope { Phase, Scene, All, Unreferenced };
+
+// 未選択のシーンは保存済みの構成を使い、編集中のシーンだけ下書きを優先する。
+struct ScenarioTree
+{
+    std::map<fs::path, toy::kit::PhaseDocument> saved;
+    std::map<fs::path, std::string> errors;
+    ScenarioScope scope = ScenarioScope::All;
+
+    void Refresh(const PhaseEditor& editor)
+    {
+        saved.clear();
+        errors.clear();
+        for (const auto& scene : editor.scenes)
+        {
+            try
+            {
+                const auto file = scene / "Phases.json";
+                if (fs::exists(file)) saved.emplace(scene, toy::kit::ReadPhases(file));
+            }
+            catch (const std::exception& e) { errors[scene] = e.what(); }
+        }
+    }
+
+    const toy::kit::PhaseDocument* Data(const PhaseEditor& editor, const fs::path& scene) const
+    {
+        if (editor.draft.file.parent_path() == scene) return &editor.draft.data;
+        auto it = saved.find(scene);
+        return it == saved.end() ? nullptr : &it->second;
+    }
+
+    std::set<std::string> References(const PhaseEditor& editor) const
+    {
+        std::set<std::string> ids;
+        if (scope == ScenarioScope::All) return ids;
+        for (const auto& scene : editor.scenes)
+        {
+            if (scope != ScenarioScope::Unreferenced && scene != editor.draft.file.parent_path()) continue;
+            auto data = Data(editor,scene);
+            if (!data) continue;
+            for (const auto& [id,phase] : data->phases)
+            {
+                if (scope == ScenarioScope::Phase && id != editor.selected) continue;
+                for (const auto& talk : phase.events) ids.insert(talk.scenario);
+            }
+        }
+        return ids;
+    }
+
+    bool Visible(const std::string& id, const std::set<std::string>& refs) const
+    {
+        if (scope == ScenarioScope::All) return true;
+        if (scope == ScenarioScope::Unreferenced) return errors.empty() && !refs.contains(id);
+        return refs.contains(id);
+    }
+
+    static std::vector<std::string> Speakers(const PhaseEditor& editor)
+    {
+        std::vector<std::string> result;
+        const auto& phase = editor.draft.data.phases.at(editor.selected);
+        for (const auto& id : editor.draft.npcs)
+        {
+            if (phase.Present(id) && std::ranges::none_of(phase.events, [&](const auto& talk) {
+                return talk.target == id;
+            })) result.push_back(id);
+        }
+        return result;
+    }
+};
+}

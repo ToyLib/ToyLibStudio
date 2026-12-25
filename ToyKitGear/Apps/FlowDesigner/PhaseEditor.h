@@ -383,11 +383,11 @@ struct PhaseEditor
         {
             if (entry.error.empty()) scenarios.push_back(entry.id);
         }
-        Items(phase.events,"events","Talk events",
+        Items(phase.events,"events","Talk triggers",
               {npc,scenarios.empty() ? "" : scenarios.front(),"Player",Tr("Talk")},[&](auto& item) {
             Pick("NPC",item.target,draft.npcs);
             Pick("Scenario",item.scenario,scenarios);
-            if (ImGui::SmallButton(Label("Open event")))
+            if (ImGui::SmallButton(Label("Open scenario")))
             {
                 openEvent = item.scenario;
             }
