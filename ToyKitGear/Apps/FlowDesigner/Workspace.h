@@ -544,7 +544,7 @@ struct Workspace
             if (ImGui::Selectable(Label("End"), route.event.empty() && route.next.empty())) route = {};
             if (ImGui::BeginMenu(Label("Event")))
             {
-                if (auto* desc = toy::kit::gear::EventMenu(registry,route.event,true); desc && route.event != desc->name)
+                if (auto* desc = toy::kit::gear::EventMenu(registry,route.event,toy::kit::EventUse::Scenario); desc && route.event != desc->name)
                     route = {"",desc->name,toy::kit::gear::RequiredFields(*desc)};
                 ImGui::EndMenu();
             }

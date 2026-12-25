@@ -275,7 +275,7 @@ void PhaseController::Transition(std::string next)
 
 bool PhaseController::HandleEvent(const Event& event)
 {
-    if (!State()) return false;
+    if (!State() || !ReachesPhaseTransitions(event.scope)) return false;
     const auto& routes = State()->transitions;
     for (size_t i = 0; i < routes.size(); ++i)
     {

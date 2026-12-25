@@ -163,7 +163,7 @@ struct FlowEditor
                 focusRoute = -1;
             }
             auto& r = routes[i];
-            if (toy::kit::gear::EditEventFilter(eventPanel.Registry(),r.when))
+            if (toy::kit::gear::EditEventFilter(eventPanel.Registry(),r.when,toy::kit::EventUse::SceneTransition))
             {
                 status.clear();
             }

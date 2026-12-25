@@ -141,6 +141,23 @@ void EventDocuments()
     auto phases = ParsePhases(R"({"initial":"A","phases":{"A":{"transitions":[
         {"event":"Trial.Finished","filter":{"stars":5,"time":3.0},"next":"A"}]}}})");
     ValidateEventReferences(bus.Registry(), phases);
+    CHECK(refs.front().use == EventUse::SceneTransition);
+    CHECK(CollectEventReferences(phases).front().use == EventUse::PhaseTransition);
+    for (auto scope : {EventScope::Game,EventScope::Scene,EventScope::Phase,EventScope::Self,
+                       EventScope::Target,EventScope::Broadcast})
+    {
+        const bool actor = scope == EventScope::Self || scope == EventScope::Target || scope == EventScope::Broadcast;
+        CHECK(ScopeMismatch(EventUse::SceneTransition,scope) == (actor || scope == EventScope::Phase));
+        CHECK(ScopeMismatch(EventUse::PhaseTransition,scope) == actor);
+        CHECK(!ScopeMismatch(EventUse::Slot,scope));
+    }
+    auto overrideFlow = flow;
+    overrideFlow.scenes.at("Play").routes.front().when = {"Trial.Ready"};
+    ValidateEventReferences(bus.Registry(),overrideFlow);
+    auto ready = bus.Registry().Make("Trial.Ready");
+    CHECK(ScopeMismatch(EventUse::SceneTransition,ready.scope));
+    ready.scope = EventScope::Scene;
+    CHECK(!ScopeMismatch(EventUse::SceneTransition,ready.scope));
     auto& when = phases.phases.at("A").transitions[0].when;
     int delivered = 0;
     auto connection = bus.ConnectSlot("Trial.Finished", [&](const Event& event) {

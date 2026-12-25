@@ -9,6 +9,8 @@ void EventReference::Validate(const EventRegistry& registry) const
 {
     switch (use)
     {
+        case EventUse::SceneTransition:
+        case EventUse::PhaseTransition:
         case EventUse::Transition: EventFilter{name, fields, count}.Validate(&registry); break;
         case EventUse::Scenario: EventRegistry::ValidateAddress(registry.Make(name, fields)); break;
         case EventUse::Signal:
@@ -29,7 +31,7 @@ std::vector<EventReference> CollectEventReferences(const FlowDefinition& flow)
         for (int i = 0; i < static_cast<int>(node.routes.size()); ++i)
         {
             const auto& route = node.routes[i];
-            refs.push_back({route.when.event, id+" → "+route.target, EventUse::Transition,
+            refs.push_back({route.when.event, id+" → "+route.target, EventUse::SceneTransition,
                             route.when.filter, route.when.count, id, i});
         }
     return refs;
@@ -42,7 +44,7 @@ std::vector<EventReference> CollectEventReferences(const PhaseDocument& document
         for (int i = 0; i < static_cast<int>(phase.transitions.size()); ++i)
         {
             const auto& route = phase.transitions[i];
-            refs.push_back({route.when.event, id+" → "+route.next, EventUse::Transition,
+            refs.push_back({route.when.event, id+" → "+route.next, EventUse::PhaseTransition,
                             route.when.filter, route.when.count, id, i});
         }
     return refs;

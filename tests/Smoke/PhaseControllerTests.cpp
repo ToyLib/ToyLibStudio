@@ -66,7 +66,9 @@ int main()
     catch (const std::invalid_argument&) {}
     CHECK(phases.Current() == "A");
     CHECK(phases.State()->Spawner("Boss") == SpawnerState::Inactive);
-    CHECK(phases.HandleEvent({.name="Test.Next"}));
+    for (auto scope : {EventScope::Self, EventScope::Target, EventScope::Broadcast})
+        CHECK(!phases.HandleEvent({.name="Test.Next", .scope=scope}));
+    CHECK(phases.HandleEvent({.name="Test.Next", .scope=EventScope::Phase}));
     CHECK(!phases.HandleEvent({.name="Test.Next"}));
     CHECK(phases.State()->Spawner("Boss") == SpawnerState::Once);
     phases.HandleEvent(death);

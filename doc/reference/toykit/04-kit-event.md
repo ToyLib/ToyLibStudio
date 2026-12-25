@@ -68,6 +68,12 @@ Game Flow Designer または Character Designer でゲームを選び、**イベ
 
 選択候補・プレビュー・保存時の検証はプロジェクトの保存済み定義を共有します。外部変更はファイルの内容で判定します。編集中に外部変更があった場合は、下書きを破棄してから更新内容を確認してください。参照元を読み取れないときは、既存定義の変更と削除を保留し、不足している定義の追加だけを許可します。
 
+### 遷移条件と配送範囲
+
+シーン遷移は Game と Scene、フェーズ遷移はさらに Phase を受け取ります。Self、Target、Broadcast は個体への配送です。ToyKit の `ReachesSceneTransitions` と `ReachesPhaseTransitions` は実際に送る範囲を判定します。Gear は同じ規則で既定の配送範囲を絞り込みます。
+
+C++ の Behavior で `ctx.EmitSignal("Trial.Ready", EventScope::Scene)`、Lua で `ctx:emitSignal("Trial.Ready", "Scene")` のように上書きする場合は、**配送範囲の上書きが必要な候補も表示** を使います。`ScopeMismatch` による警告は保存を妨げません。台本の発行は定義の既定値を使います。遷移条件そのものは配送範囲を変更しません。
+
 ## EventBus で配送する
 
 [EventBus](../../../ToyKit/include/KitEvent/EventBus.h) は GameFlow が所有します。単独のシーンでは専用のバスが作られます。次の例では前節の定義を登録済みとします。

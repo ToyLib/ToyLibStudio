@@ -76,7 +76,7 @@ void EventBus::Dispatch()
         const auto& e = item.event;
         if (e.scope != EventScope::Game && item.scene != scene) continue;
         if (e.scope == EventScope::Phase && item.phase != phase) continue;
-        const bool named = e.scope == EventScope::Scene || e.scope == EventScope::Phase || e.scope == EventScope::Game;
+        const bool named = ReachesPhaseTransitions(e.scope);
         for (const auto& weak : named ? snapshot : item.actors)
         {
             auto s = weak.lock();

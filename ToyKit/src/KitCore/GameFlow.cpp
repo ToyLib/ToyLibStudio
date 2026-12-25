@@ -63,7 +63,7 @@ bool GameFlow::StartFlow(FlowDefinition definition)
 
 bool GameFlow::HandleEvent(const Event& event)
 {
-    if (!mCurrentScene || mPendingScene) return false;
+    if (!mCurrentScene || mPendingScene || !ReachesSceneTransitions(event.scope)) return false;
     auto it = mDefinition.scenes.find(mCurrentScene->mRegisteredID);
     if (it == mDefinition.scenes.end()) return false;
     const auto& routes = it->second.routes;

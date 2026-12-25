@@ -1,5 +1,6 @@
 #pragma once
 #include "KitEvent/EventFilter.h"
+#include "KitEvent/EventDocument.h"
 #include "GearUI/Text.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
@@ -35,7 +36,7 @@ inline EventPayload RequiredFields(const EventDesc& desc)
 }
 
 // 同じカテゴリのイベントはレジストリ内で連続する。
-inline const EventDesc* EventMenu(const EventRegistry& registry, std::string_view current, bool scenario = false)
+inline const EventDesc* EventMenu(const EventRegistry& registry, std::string_view current, EventUse use, bool includeOverrides = false)
 {
     const EventDesc* selected = nullptr;
     const auto& definitions = registry.Definitions();
@@ -43,14 +44,20 @@ inline const EventDesc* EventMenu(const EventRegistry& registry, std::string_vie
     {
         auto category = it->first.substr(0,it->first.find('.'));
         const auto prefix = category + ".";
-        const bool open = ImGui::BeginMenu(category.c_str());
+        bool started = false, open = false;
         do
         {
             const auto& [name,desc] = *it;
-            if (open)
+            const bool visible = includeOverrides || !ScopeMismatch(use,desc.defaultScope);
+            if (visible && !started)
+            {
+                started = true;
+                open = ImGui::BeginMenu(category.c_str());
+            }
+            if (open && visible)
             {
                 const bool address = desc.defaultScope == EventScope::Self || desc.defaultScope == EventScope::Target;
-                const bool enabled = !scenario || !address;
+                const bool enabled = use != EventUse::Scenario || !address;
                 if (ImGui::MenuItem(name.c_str(),nullptr,name == current,enabled)) selected = &desc;
                 if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
                 {
@@ -65,13 +72,21 @@ inline const EventDesc* EventMenu(const EventRegistry& registry, std::string_vie
     return selected;
 }
 
-inline bool PickEvent(const EventRegistry& registry, std::string& name)
+inline bool PickEvent(const EventRegistry& registry, std::string& name, EventUse use = EventUse::Slot)
 {
     bool changed = false;
     ImGui::SetNextItemWidth(-1);
     if (ImGui::BeginCombo("##event",name.empty() ? Tr("Select event") : name.c_str()))
     {
-        if (auto* desc = EventMenu(registry,name); desc && desc->name != name)
+        bool overrides = false;
+        if (use == EventUse::SceneTransition || use == EventUse::PhaseTransition)
+        {
+            auto* storage = ImGui::GetStateStorage();
+            auto key = ImGui::GetID("includeOverrides");
+            overrides = storage->GetBool(key);
+            if (ImGui::Checkbox(Label("Include scope overrides"),&overrides)) storage->SetBool(key,overrides);
+        }
+        if (auto* desc = EventMenu(registry,name,use,overrides); desc && desc->name != name)
         {
             name = desc->name;
             changed = true;
@@ -79,6 +94,8 @@ inline bool PickEvent(const EventRegistry& registry, std::string& name)
         ImGui::EndCombo();
     }
     if (!registry.Find(name)) EventProblem(std::string(Tr("Undefined event"))+"  "+name);
+    else if (ScopeMismatch(use,registry.Get(name).defaultScope))
+        EventProblem(Tr("This transition requires an explicit scope override."));
     return changed;
 }
 
@@ -168,9 +185,9 @@ inline bool EditEventFields(const EventDesc& desc, EventPayload& values, bool pa
     return changed;
 }
 
-inline bool EditEventFilter(const EventRegistry& registry, EventFilter& when)
+inline bool EditEventFilter(const EventRegistry& registry, EventFilter& when, EventUse use)
 {
-    bool changed = PickEvent(registry,when.event);
+    bool changed = PickEvent(registry,when.event,use);
     if (changed) when.filter.clear();
     if (ImGui::InputInt(Label("Event count"), &when.count))
     {

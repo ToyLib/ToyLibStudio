@@ -1255,6 +1255,8 @@
 {"Talk events", "会話イベント"},
 {"Scenario", "シナリオ"},
 {"No matching scenarios", "該当するシナリオはありません。"},
+{"Include scope overrides", "配送範囲の上書きが必要な候補も表示"},
+{"This transition requires an explicit scope override.", "既定の配送範囲ではこの遷移に届きません。発行時に配送範囲を指定してください。"},
 {"Scenario library", "シナリオライブラリ"},
 {"Current phase", "選択中のフェーズ"},
 {"All scenarios", "ゲーム全体"},

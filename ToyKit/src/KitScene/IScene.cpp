@@ -89,7 +89,7 @@ void IScene::Init(const SceneContext& ctx)
     mEvents->progress = [this](const Event& event, bool samePhase) {
         if (mFlow && mFlow->mPendingScene) return;
         if (samePhase && mPhases.HandleEvent(event)) return;
-        if (event.scope != EventScope::Phase && mFlow && mFlow->HandleEvent(event)) return;
+        if (mFlow && mFlow->HandleEvent(event)) return;
         OnUnhandledEvent(event);
     };
     mPhases.SetOnTransition([this, id](const std::string& before, const std::string& after) {

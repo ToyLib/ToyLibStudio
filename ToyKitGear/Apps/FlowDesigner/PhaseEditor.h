@@ -379,7 +379,7 @@ struct PhaseEditor
         ImGui::PushID(selected.c_str());
         auto& phase = Phases().at(selected);
         Items(phase.transitions,"transitions","Transitions",{ids.front(),{}},[&](auto& item) {
-            toy::kit::gear::EditEventFilter(registry,item.when);
+            toy::kit::gear::EditEventFilter(registry,item.when,toy::kit::EventUse::PhaseTransition);
             Pick("Next",item.next,ids);
         });
         ImGui::PopID();

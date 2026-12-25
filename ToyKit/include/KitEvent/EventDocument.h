@@ -40,7 +40,13 @@ private:
     EventDocument baseline;
 };
 
-enum class EventUse { Signal, Slot, Scenario, Transition };
+enum class EventUse { Signal, Slot, Scenario, Transition, SceneTransition, PhaseTransition };
+
+constexpr bool ScopeMismatch(EventUse use, EventScope scope)
+{
+    return (use == EventUse::SceneTransition && !ReachesSceneTransitions(scope)) ||
+           (use == EventUse::PhaseTransition && !ReachesPhaseTransitions(scope));
+}
 
 struct EventReference
 {
