@@ -157,6 +157,7 @@
 				Apps/AssetBrowser/Library.cpp,
 				Apps/CharacterDesigner/CharacterDesigner.cpp,
 				Apps/CharacterDesigner/Project.cpp,
+				Apps/Common/EventCatalog.cpp,
 				Apps/FlowDesigner/FlowDesigner.cpp,
 				Apps/GearConfig/GearConfig.cpp,
 				Apps/ObjectDesigner/ObjectDesigner.cpp,
