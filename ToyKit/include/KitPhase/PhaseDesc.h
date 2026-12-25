@@ -11,6 +11,9 @@
 #include <vector>
 
 namespace toy::kit {
+struct ScenarioDesc;
+// C++ 登録、ファイル、ツールの作業中データなど、ID の解決方法は呼び出し側で選べる。
+using ScenarioResolver = std::function<ScenarioDesc(const std::string&)>;
 
 // フェーズの未指定の配置は Inactive / Absent として扱う。
 enum class SpawnerState { Active, Paused, Inactive, Once };
@@ -66,6 +69,11 @@ struct PhaseDocument
     void ValidateReferences(const std::vector<std::string>& spawnerIds,
                             const std::vector<std::string>& npcIds,
                             const std::function<bool(const std::string&)>& hasScenario) const;
+    // フェーズ本体、配置、遷移条件と参照する全台本の発行内容を一括検証する。
+    void ValidateDependencies(const EventRegistry& registry,
+                              const std::vector<std::string>& spawnerIds,
+                              const std::vector<std::string>& npcIds,
+                              const ScenarioResolver& resolve) const;
 };
 
 // Phases.json の全遷移先を検査してから返す。

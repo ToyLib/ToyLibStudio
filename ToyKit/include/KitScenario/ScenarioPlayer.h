@@ -90,6 +90,8 @@ struct ScenarioEntry
     std::string id, error;
 };
 std::vector<ScenarioEntry> ScanScenarios(const std::filesystem::path& directory);
+// ファイル名ではなく、走査時の ID で台本を解決する。重複や破損は許可しない。
+ScenarioDesc LoadScenario(const std::vector<ScenarioEntry>& entries, const std::string& id);
 
 // KitGear/Scenarios 以下を再帰的に読み込み、ファイル名と独立した ID で参照する。
 class ScenarioCatalog

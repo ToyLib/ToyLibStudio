@@ -158,6 +158,33 @@ void EventDocuments()
     CHECK(ScopeMismatch(EventUse::SceneTransition,ready.scope));
     ready.scope = EventScope::Scene;
     CHECK(!ScopeMismatch(EventUse::SceneTransition,ready.scope));
+    // ファイルを必要としない C++ 定義と、同じ内容を JSON から構築した場合を比較する。
+    PhaseDocument linked;
+    linked.initial = "Talk";
+    auto& phase = linked.phases["Talk"];
+    phase.SetState("Guide",NPCState::Present);
+    phase.events.push_back({"Guide","Result","Hero","Talk"});
+    linked.phases["Again"] = phase;
+    auto validate = [&](const PhaseDocument& data, const ScenarioDesc& result) {
+        int reads = 0;
+        data.ValidateDependencies(bus.Registry(),{},{"Guide"},[&](const std::string& id) {
+            CHECK(id == "Result");
+            ++reads;
+            return result;
+        });
+        CHECK(reads == 1);
+    };
+    ScenarioDesc code{.eventID="Result", .start="a"};
+    code.lines["a"] = {.text="Done", .routes={{.event="Trial.Ready"}}};
+    validate(linked,code);
+    validate(ParsePhases(PhasesJson(linked)),ParseScenario(ScenarioJson(scenario)));
+    code.lines.at("a").routes.front().event = "Trial.Unknown";
+    CHECK(Rejects([&] { validate(linked,code); }));
+    code.lines.at("a").routes.front().event = "Trial.Finished";
+    CHECK(Rejects([&] { validate(linked,code); }));
+    code.eventID = "Other";
+    code.lines.at("a").routes.front().event = "Trial.Ready";
+    CHECK(Rejects([&] { validate(linked,code); }));
     auto& when = phases.phases.at("A").transitions[0].when;
     int delivered = 0;
     auto connection = bus.ConnectSlot("Trial.Finished", [&](const Event& event) {

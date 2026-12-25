@@ -58,6 +58,12 @@ void RegisterEvents(toy::kit::GameFlow& flow)
 
 `ParseEventScope` と `ParseEventFieldType` で名前を列挙値に変換できます。逆変換は `ToString` を使います。C++ の Behavior と Lua で発行先を省略すると、初回 Enter で発行した場合もイベント定義の既定値を使います。
 
+### フェーズから参照する台本を検証する
+
+`PhaseDocument::ValidateDependencies(registry, spawnerIds, npcIds, resolve)` はフェーズ本体、配置、遷移、会話トリガーと台本内のイベント発行を検証します。`resolve` は ID から `ScenarioDesc` を返す関数です。同じ台本を複数のフェーズで使っても、一度の検証で解決するのは一度です。
+
+C++ のみのゲームでは `[&](const std::string& id) { return scripts.at(id); }` のように定義を渡せます。本編はシーン登録済みの台本を優先し、Gear は `LoadScenario(entries, id)` で保存済みの台本を取得します。いずれも同じレジストリの規則で検証します。Lua が実行時に組み立てるイベントは発行時に検証されます。
+
 ## Designer でイベントを管理する
 
 Game Flow Designer または Character Designer でゲームを選び、**イベント定義** を開きます。標準イベントは閲覧専用です。

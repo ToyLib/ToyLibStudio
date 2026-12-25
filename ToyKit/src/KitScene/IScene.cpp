@@ -334,10 +334,10 @@ void IScene::LoadPhases(const std::filesystem::path& file)
             for (const auto& item : layout->spawners) spawners.push_back(item.id);
             for (const auto& item : layout->npcs) npcs.push_back(item.targetId);
         }
-        document.ValidateReferences(spawners, npcs, [&](const std::string& id) {
-            return mCodeScenarios.contains(id) || Scenarios(ProjectPaths::Base(*mApp->GetAssetManager())).Contains(id);
+        document.ValidateDependencies(mEvents->Registry(),spawners,npcs,[&](const std::string& id) {
+            if (auto it = mCodeScenarios.find(id); it != mCodeScenarios.end()) return it->second;
+            return Scenarios(ProjectPaths::Base(*mApp->GetAssetManager())).Get(id);
         });
-        ValidateEventReferences(mEvents->Registry(), document);
         mPhases.Start(std::move(document));
     }
     catch (const std::exception& e)

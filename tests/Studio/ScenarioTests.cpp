@@ -291,6 +291,18 @@ void IntegratedWorkspace()
     talk.Nodes().front().text = "Welcome";
     talk.Save();
     CHECK(!talk.error && !talk.doc.Dirty() && talk.phases.draft.Dirty());
+    // 保存済み台本が外部で変更された場合、参照先の不正な発行を検出し、フェーズを書き換えない。
+    const auto before = ReadPhases(talk.phases.draft.file);
+    auto invalidTalk = talk.doc.data;
+    invalidTalk.nodes.front().routes.front().event = "Missing.Event";
+    std::ofstream(talk.doc.file) << ScenarioJson(invalidTalk);
+    bool refused = false;
+    try { talk.phases.draft.Save(talk.entries,talk.project.CurrentEvents()); }
+    catch (const std::invalid_argument& e) {
+        refused = std::string(e.what()).find("VillageTalk") != std::string::npos;
+    }
+    CHECK(refused && talk.phases.draft.Dirty() && ReadPhases(talk.phases.draft.file) == before);
+    std::ofstream(talk.doc.file) << ScenarioJson(talk.doc.data);
     talk.phases.draft.Save(talk.entries,talk.project.CurrentEvents());
     talk.tree.Refresh(talk.phases);
     talk.VisitBranch(snow,"MasterEvent");

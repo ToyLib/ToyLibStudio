@@ -304,18 +304,14 @@ std::vector<std::string> PhaseDraft::UnknownTargets(const toy::kit::PhaseDefinit
 
 void PhaseDraft::Save(const std::vector<Entry>& scenarios, const toy::kit::EventRegistry& events)
 {
-    toy::kit::ValidateEventReferences(events, data);
-    auto output = toy::kit::PhasesJson(data);
     PhaseDraft current;
     ReadPlacementIDs(current, file.parent_path());
     if (current.missingIDs)
         throw std::invalid_argument("Set Spawner ID and NPC Target ID in Layout Designer before saving.");
-    data.ValidateReferences(current.spawners, current.npcs, [&](const std::string& id) {
-        return std::ranges::any_of(scenarios, [&](const Entry& entry) {
-            return entry.id == id && entry.error.empty();
-        });
+    data.ValidateDependencies(events,current.spawners,current.npcs,[&](const std::string& id) {
+        return toy::kit::LoadScenario(scenarios,id);
     });
-    toy::kit::SaveJsonDocument(file, source, std::move(output), Dirty());
+    toy::kit::SaveJsonDocument(file, source, toy::kit::PhasesJson(data), Dirty());
     baseline = data;
 }
 } // namespace flow_designer

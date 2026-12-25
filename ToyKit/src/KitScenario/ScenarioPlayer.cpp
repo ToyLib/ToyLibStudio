@@ -449,6 +449,16 @@ std::vector<ScenarioEntry> ScanScenarios(const std::filesystem::path& directory)
     return ReadDirectory(directory, nullptr);
 }
 
+ScenarioDesc LoadScenario(const std::vector<ScenarioEntry>& entries, const std::string& id)
+{
+    const auto it = std::ranges::find(entries,id,&ScenarioEntry::id);
+    if (it == entries.end()) throw std::invalid_argument("Unknown scenario: " + id);
+    if (!it->error.empty()) throw std::invalid_argument(it->error);
+    auto result = LoadScenario(it->file);
+    if (result.eventID != id) throw std::invalid_argument("Scenario ID changed: " + id);
+    return result;
+}
+
 void ScenarioCatalog::Load(const std::filesystem::path& assets)
 {
     mEntries.clear();

@@ -1,4 +1,6 @@
 #include "KitPhase/PhaseController.h"
+#include "KitEvent/EventDocument.h"
+#include "KitScenario/ScenarioPlayer.h"
 #include "../KitEvent/EventFilterJson.h"
 #include <algorithm>
 #include <cmath>
@@ -257,6 +259,33 @@ void PhaseDocument::ValidateReferences(const std::vector<std::string>& spawnerId
                 throw std::invalid_argument(name + ": Talk requires Present NPC " + talk.target);
         }
     }
+}
+
+void PhaseDocument::ValidateDependencies(const EventRegistry& registry,
+                                         const std::vector<std::string>& spawnerIds,
+                                         const std::vector<std::string>& npcIds,
+                                         const ScenarioResolver& resolve) const
+{
+    Validate();
+    ValidateEventReferences(registry,*this);
+    std::set<std::string> checked;
+    ValidateReferences(spawnerIds,npcIds,[&](const std::string& id) {
+        if (!checked.insert(id).second) return true;
+        if (!resolve) return false;
+        try
+        {
+            const auto scenario = resolve(id);
+            if (scenario.eventID != id)
+                throw std::invalid_argument("Mismatched scenario ID: " + scenario.eventID);
+            scenario.Validate();
+            ValidateEventReferences(registry,scenario);
+        }
+        catch (const std::exception& e)
+        {
+            throw std::invalid_argument("Scenario " + id + ": " + e.what());
+        }
+        return true;
+    });
 }
 
 void PhaseController::Start(PhaseDocument document)
