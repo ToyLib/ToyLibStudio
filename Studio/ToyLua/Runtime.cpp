@@ -265,7 +265,7 @@ int drawText(lua_State* L)
     if (!r.font)
     {
         if (!TTF_Init()) return luaL_error(L, "cannot initialize text");
-        r.font = TTF_OpenFont("ToyKit/Assets/Font/rounded-mplus-1c-bold.ttf", 16);
+        r.font = TTF_OpenFont("ToyKit/Assets/Font/rounded-mplus-1c-bold.ttf", 18);
         if (!r.font) { TTF_Quit(); return luaL_error(L, "font unavailable"); }
     }
     SDL_Surface* glyphs = TTF_RenderText_Solid(r.font, str, length, {255,255,255,255});

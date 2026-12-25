@@ -543,8 +543,14 @@ bool Playground::draw(SDL_Renderer* renderer)
     }
 
     const auto available = ImGui::GetContentRegionAvail();
-    float width = available.x * split;
-    float height = std::max(150.f, available.y * .72f);
+    // 通常サイズではほぼ半分ずつ。広い画面ではコードに多くの幅を割り当てる。
+    const float em = ImGui::GetFontSize();
+    const float canvasWidth = std::min({available.x * .52f, available.x * .30f + 9 * em, 36 * em});
+    const float width = split > 0 ? available.x * split : available.x - canvasWidth;
+    const float line = ImGui::GetTextLineHeightWithSpacing();
+    const float console = std::clamp(available.y * .22f, ImGui::GetFrameHeightWithSpacing() + 3 * line,
+                                     ImGui::GetFrameHeightWithSpacing() + 6 * line);
+    const float height = std::max(150.f, available.y - console);
     ImGui::BeginChild("editor", {width, height});
     ImGui::TextUnformatted("Lua");
     ImGui::SameLine();
@@ -565,8 +571,14 @@ bool Playground::draw(SDL_Renderer* renderer)
     ImGui::SameLine(0, 2);
     ImGui::InvisibleButton("split", {6, height});
     if (ImGui::IsItemHovered() || ImGui::IsItemActive()) ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
-    if (ImGui::IsItemActive() && available.x > 0)
-        split = std::clamp(split + ImGui::GetIO().MouseDelta.x / available.x, .25f, .75f);
+    ImGui::SetItemTooltip("ドラッグで幅を調整 / ダブルクリックで自動配置");
+    if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+        split = 0.f;
+    else if (ImGui::IsItemActive() && ImGui::IsMouseDragging(ImGuiMouseButton_Left) && available.x > 0)
+    {
+        const float limit = std::max(.75f, 1.f - 14 * em / available.x);
+        split = std::clamp((width + ImGui::GetIO().MouseDelta.x) / available.x, .25f, limit);
+    }
 
     if (running())
     {

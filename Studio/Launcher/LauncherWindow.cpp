@@ -703,8 +703,10 @@ LaunchRequest RunLauncherWindow(std::span<const LaunchRow> labels, std::span<con
         if (state.category == Category::ToyLua)
         {
             ImGui::SetCursorPosY(ImGui::GetCursorPosY() + window.TopInset());
-            if (!playground.draw(window.Renderer()))
-                state.SelectCategory(Category::Games);
+            ImGui::PushFont(nullptr, 20.f);
+            const bool stay = playground.draw(window.Renderer());
+            ImGui::PopFont();
+            if (!stay) state.SelectCategory(Category::Games);
             if (playground.needsFrame()) framesToRender = 3;
         }
         else

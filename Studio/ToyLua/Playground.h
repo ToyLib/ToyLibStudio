@@ -35,7 +35,7 @@ private:
     std::string filename, notice;
     bool newFile = false;
     int seek = -1;
-    float split = .48f;
+    float split = 0.f; // 0 は自動。ドラッグ後は指定した比率を維持する。
     void select(size_t index);
     void fileMenu();
     void addTab(std::string name, std::string text);
