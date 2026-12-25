@@ -58,9 +58,9 @@ OniTaiji では **Integer parameters** の `maxHp` から生成時に `hp` を�
 | 宛先 | Lua | C++（toy::kit 名前空間内） | 受信者 |
 |---|---|---|---|
 | Self（省略可） | `ctx:emit("Arrived")` | `ctx.Emit("Arrived");` | 自分の Agent |
-| Target | `ctx:emit("Provoked", "Target")` | `ctx.Emit("Provoked", EventTarget::Target);` | 発行時に選んでいた標的の Agent |
-| Broadcast | `ctx:emit("Alarm", "Broadcast")` | `ctx.Emit("Alarm", EventTarget::Broadcast);` | 配送時に同じシーンで活動中の全 Agent。発行者も含む |
-| Scene | `ctx:emit("Ready", "Scene")` | `ctx.Emit("Ready", EventTarget::Scene);` | シーンの名前別 Slot |
+| Target | `ctx:emit("Provoked", "Target")` | `ctx.Emit("Provoked", EventScope::Target);` | 発行時に選んでいた標的の Agent |
+| Broadcast | `ctx:emit("Alarm", "Broadcast")` | `ctx.Emit("Alarm", EventScope::Broadcast);` | 配送時に同じシーンで活動中の全 Agent。発行者も含む |
+| Scene | `ctx:emit("Ready", "Scene")` | `ctx.Emit("Ready", EventScope::Scene);` | シーンの名前別 Slot |
 
 1. 受信者の **Inspector → Transitions** で、待機から警戒へ移る条件として **Behavior event** を選び、**Event name** を `Alarm` にする。発行者自身を警戒に移したくない場合は、発行元の状態にはその規則を置かない。
 2. 発行側の Behavior で、敵を初めて見つけたときなどに Broadcast を一度発行する。毎回の Tick に書くと更新ごとに通知される。特定の相手だけに送りたい場合は Target を使い、受信側のイベント名も合わせる。
@@ -78,7 +78,7 @@ Target と Broadcast の対象はシーンに接続された CharacterRuntime。
 2. シーンの DefineWorld など、初期化ごとに一度呼ばれる場所で受信処理を登録する。
 3. GameFlow の該当シーンに、Signal が BossDefeated、遷移先が登録済みのカットシーンになるルートを用意する。実際の遷移は本編で確認する。Designer の単体プレビューからゲームには通知されない。
 
-Lua の Dead 用スクリプト。C++ の場合は Lifecycle の Enter で `ctx.Emit("BossDefeated", toy::kit::EventTarget::Scene);` を呼ぶ。
+Lua の Dead 用スクリプト。C++ の場合は Lifecycle の Enter で `ctx.Emit("BossDefeated", toy::kit::EventScope::Scene);` を呼ぶ。
 
 ```lua
 local Dead = {}
@@ -88,18 +88,18 @@ end
 return Dead
 ```
 
-シーンの受信処理。sender はキャラクター定義の ID。ここでは ID が Boss の場合だけ GameFlow に渡す。
+シーンの受信処理。source.id はキャラクター定義の ID。ここでは ID が Boss の場合だけ GameFlow に渡す。
 
 ```cpp
-OnBehaviorEvent("BossDefeated").Connect([this](const toy::kit::BehaviorEvent& event) {
-    if (event.sender == "Boss" && event.state == "Dead")
+OnBehaviorEvent("BossDefeated").Connect([this](const toy::kit::Event& event) {
+    if (event.source.id == "Boss" && event.source.state == "Dead")
         EmitSignal("BossDefeated");
 });
 ```
 
-[EventRouter](../../../ToyKit/include/KitSignal/EventRouter.h) は発行時の名前、定義 ID、ステート名をコピーする。同じ定義の個体を識別する番号は含まれない。シーンが所有する Player、NPC、Companion、Enemy の CharacterRuntime が対象。初回 Enter から受け取り、ポーズしていない更新で全キャラクターの処理後に発行順で届ける。Self と違い、同名の通知もすべて届く。
+[EventRouter](../../../ToyKit/include/KitEvent/EventRouter.h) は発行時の名前、定義 ID、個体 ID、ステート名をコピーする。シーンが所有する Player、NPC、Companion、Enemy の CharacterRuntime が対象。初回 Enter から受け取り、ポーズしていない更新で全キャラクターの処理後に発行順で届ける。Self と違い、同名の通知もすべて届く。
 
-[Signal](../../../ToyKit/include/KitSignal/Signal.h) の Connect はシーン終了まで有効。途中で購読を解除するときは Subscribe の戻り値を保持し、不要になった時点で手放す。配送中に同じ Signal に接続を追加しない。シーンをアンロードすると未配送分と接続が消える。
+[Signal](../../../ToyKit/include/KitEvent/Signal.h) の Connect はシーン終了まで有効。途中で購読を解除するときは Subscribe の戻り値を保持し、不要になった時点で手放す。配送中に同じ Signal に接続を追加しない。シーンをアンロードすると未配送分と接続が消える。
 
 ## v14 の Character Designer と Behavior Designer
 

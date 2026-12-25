@@ -30,10 +30,12 @@
 #include "KitUI/StandardUI.h"
 #include "KitUI/HUD/HudWidgets.h"
 
-// KitSignal
-#include "KitSignal/Signal.h"
-#include "KitSignal/Events.h"
-#include "KitSignal/EventTriggerComponent.h"
+// KitEvent
+#include "KitEvent/EventRegistry.h"
+#include "KitEvent/StandardEvents.h"
+#include "KitEvent/Signal.h"
+#include "KitEvent/Events.h"
+#include "KitEvent/EventTriggerComponent.h"
 
 // KitPrefab
 #include "KitPrefab/Prefab.h"

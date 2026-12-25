@@ -21,4 +21,4 @@
 
 ## 2 シーン目へ
 
-[GameApp.cpp](../../ToyKit/Templates/Starter/GameApp.cpp.in) の ConfigureGame が Run を登録し、開始 ID を返します。[Signal Tap](signal-tap.md) のプレイと結果の切り替えを先に試してから、[シーン構成](architecture.md) と [Game Flow Designer](designers/flow.md) を参照してください。キャラクターの行動を分けるときは [Behavior](../reference/toykit/03-kit-behavior.md)、発生した出来事を知らせるときは [Signal](../reference/toykit/04-kit-signal.md) を使います。
+[GameApp.cpp](../../ToyKit/Templates/Starter/GameApp.cpp.in) の ConfigureGame が Run を登録し、開始 ID を返します。[Signal Tap](signal-tap.md) のプレイと結果の切り替えを先に試してから、[シーン構成](architecture.md) と [Game Flow Designer](designers/flow.md) を参照してください。キャラクターの行動を分けるときは [Behavior](../reference/toykit/03-kit-behavior.md)、発生した出来事を知らせるときは [Signal](../reference/toykit/04-kit-event.md) を使います。

@@ -1,0 +1,30 @@
+#pragma once
+#include "KitEvent/Event.h"
+#include <vector>
+
+namespace toy::kit {
+
+enum class EventFieldType { Boolean, Integer, Number, String };
+
+struct EventFieldDesc
+{
+    std::string name;
+    EventFieldType type;
+    bool required = true;
+    std::vector<std::string> choices; // String の候補。空なら任意の文字列。
+};
+
+struct EventDesc
+{
+    std::string name;
+    std::string description;
+    EventScope defaultScope = EventScope::Scene;
+    std::vector<EventFieldDesc> fields;
+
+    void Validate() const;
+    void ValidatePayload(const EventPayload& payload) const;
+    // フィルターでは必須項目の一部だけを指定できる。
+    void ValidateConditions(const EventPayload& conditions) const;
+};
+
+} // namespace toy::kit

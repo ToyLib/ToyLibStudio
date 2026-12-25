@@ -1277,8 +1277,8 @@ void CheckRuntimeNPC(toy::Application& app)
             EventRouter other;
             int delivered = 0;
             other.On("Done").Connect([](const auto&) { CHECK(false); });
-            router->On("Done").Connect([&](const BehaviorEvent& event) {
-                CHECK(event.sender == master.id && event.state == "Trial");
+            router->On("Done").Connect([&](const Event& event) {
+                CHECK(event.source.id == master.id && event.source.state == "Trial");
                 if (++delivered == 1)
                 {
                     router->Post(event);
@@ -1307,8 +1307,8 @@ void CheckRuntimeNPC(toy::Application& app)
             {
                 void Tick(rt::BehaviorContext& ctx, float) override
                 {
-                    ctx.Emit("Done", EventTarget::Scene);
-                    ctx.Emit("Done", EventTarget::Scene);
+                    ctx.Emit("Done", EventScope::Scene);
+                    ctx.Emit("Done", EventScope::Scene);
                 }
             };
             auto native = events;
@@ -1348,8 +1348,8 @@ void CheckRuntimeNPC(toy::Application& app)
                 auto outside = spawn(remote);
                 struct Send : rt::Behavior
                 {
-                    EventTarget destination;
-                    explicit Send(EventTarget target) : destination(target) {}
+                    EventScope destination;
+                    explicit Send(EventScope target) : destination(target) {}
                     void Lifecycle(rt::BehaviorContext& ctx, rt::Phase phase) override
                     {
                         if (phase == rt::Phase::Enter)
@@ -1358,9 +1358,9 @@ void CheckRuntimeNPC(toy::Application& app)
                         }
                     }
                 };
-                auto send = [&](Prefab* target, EventTarget destination) {
+                auto send = [&](Prefab* target, EventScope destination) {
                     auto spec = registry;
-                    const auto route = destination == EventTarget::Target ? "Target" : "Broadcast";
+                    const auto route = destination == EventScope::Target ? "Target" : "Broadcast";
                     spec.behaviors.at("ToyKit.Preset.Patrol").draftSource =
                         std::string("return {onEnter=function(self,ctx) ctx:emit('Done','") + route + "') end}";
                     spec.behaviors["Test.Notify"].create = [destination](const auto&) {
@@ -1371,7 +1371,7 @@ void CheckRuntimeNPC(toy::Application& app)
                     actor->AttachSceneEvents(local);
                     return actor;
                 };
-                auto sender = send(&first->GetBody(), EventTarget::Target);
+                auto sender = send(&first->GetBody(), EventScope::Target);
                 sender->SetTarget(&second->GetBody());
                 first->Update(.1f);
                 CHECK(first->Machine().Current() == "Trial");
@@ -1382,16 +1382,16 @@ void CheckRuntimeNPC(toy::Application& app)
                 CHECK(first->Machine().Current() == "Next" && first->Reason() == "Event:Done");
                 CHECK(second->Machine().Current() == "Trial" && sender->Machine().Current() == "Trial");
 
-                send(nullptr, EventTarget::Target);
-                send(&outside->GetBody(), EventTarget::Target);
-                send(&second->GetBody(), EventTarget::Target);
+                send(nullptr, EventScope::Target);
+                send(&outside->GetBody(), EventScope::Target);
+                send(&second->GetBody(), EventScope::Target);
                 second.reset();
                 second = spawn(local);
                 local->Dispatch();
                 second->Update(.1f);
                 CHECK(second->Machine().Current() == "Trial");
 
-                auto alarm = send(nullptr, EventTarget::Broadcast);
+                auto alarm = send(nullptr, EventScope::Broadcast);
                 local->Dispatch();
                 remote->Dispatch();
                 for (auto* actor : {sender.get(), second.get(), alarm.get()})
@@ -2283,8 +2283,8 @@ struct Room : IScene
         // Layout ファイルを持たないテストシーンで、通常の配置と同じ生成関数を呼ぶ。
         NPCs().at("Master")({.type = "Master", .position = Vector3(2, 0, 0)});
         // 生成後に接続しても初回の配送に間に合う。再 Init で二重接続しない。
-        OnBehaviorEvent("Ready").Connect([this](const BehaviorEvent& event) {
-            CHECK(event.name == "Ready" && event.sender == "Master" && event.state == "Roam");
+        OnBehaviorEvent("Ready").Connect([this](const Event& event) {
+            CHECK(event.name == "Ready" && event.source.id == "Master" && event.source.state == "Roam");
             ++arrivals;
         });
     }

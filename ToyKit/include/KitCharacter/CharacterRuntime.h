@@ -67,8 +67,8 @@ private:
     BehaviorContext context;
     bool starting = true;
     std::weak_ptr<EventRouter> sceneEvents;
-    std::vector<BehaviorEvent> initialEvents;
-    void PostEvent(std::string_view name, EventTarget destination);
+    std::vector<Event> initialEvents;
+    void PostEvent(std::string_view name, EventScope destination);
     RuleBasedAgent agent;
     std::map<std::string, std::unique_ptr<Behavior>> behaviors;
     CharacterStateMachine machine;

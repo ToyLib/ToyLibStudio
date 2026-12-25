@@ -79,22 +79,22 @@ class LuaStateBehavior final : public Behavior
         size_t size = 0;
         const char* target = luaL_optlstring(L, 3, "Self", &size);
         const std::string_view destination(target, size);
-        EventTarget route;
+        EventScope route;
         if (destination == "Self")
         {
-            route = EventTarget::Self;
+            route = EventScope::Self;
         }
         else if (destination == "Scene")
         {
-            route = EventTarget::Scene;
+            route = EventScope::Scene;
         }
         else if (destination == "Target")
         {
-            route = EventTarget::Target;
+            route = EventScope::Target;
         }
         else if (destination == "Broadcast")
         {
-            route = EventTarget::Broadcast;
+            route = EventScope::Broadcast;
         }
         else
         {

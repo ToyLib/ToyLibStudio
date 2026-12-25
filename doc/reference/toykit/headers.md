@@ -84,6 +84,20 @@
 | [`KitCore/ProjectDefaults.h`](../../../ToyKit/include/KitCore/ProjectDefaults.h) | `ProjectDefaults` | 直接 |
 | [`KitCore/ProjectPaths.h`](../../../ToyKit/include/KitCore/ProjectPaths.h) | `ProjectPaths` | 直接 |
 
+## KitEvent
+
+| 宣言元 | 型名の手掛かり | 読み込み |
+|---|---|---|
+| [`KitEvent/Event.h`](../../../ToyKit/include/KitEvent/Event.h) | `EventSource`, `EventValue`, `EventPayload`, `Event` | 個別 |
+| [`KitEvent/EventDesc.h`](../../../ToyKit/include/KitEvent/EventDesc.h) | `EventFieldType`, `EventFieldDesc`, `EventDesc` | 個別 |
+| [`KitEvent/EventRegistry.h`](../../../ToyKit/include/KitEvent/EventRegistry.h) | `EventRegistry` | 直接 |
+| [`KitEvent/EventRouter.h`](../../../ToyKit/include/KitEvent/EventRouter.h) | `EventRouter` | 個別 |
+| [`KitEvent/EventScope.h`](../../../ToyKit/include/KitEvent/EventScope.h) | `EventScope` | 個別 |
+| [`KitEvent/EventTriggerComponent.h`](../../../ToyKit/include/KitEvent/EventTriggerComponent.h) | `EventTriggeredEvent`, `EventTriggerComponent` | 直接 |
+| [`KitEvent/Events.h`](../../../ToyKit/include/KitEvent/Events.h) | `CollisionEvent`, `GroundedEvent`, `AttackActiveEvent`, `DamageEvent`, `AttackReceivedEvent`, `AttackHitEvent`, `PlayModeEvent` | 直接 |
+| [`KitEvent/Signal.h`](../../../ToyKit/include/KitEvent/Signal.h) | `Signal` | 直接 |
+| [`KitEvent/StandardEvents.h`](../../../ToyKit/include/KitEvent/StandardEvents.h) | — | 直接 |
+
 ## KitGameplay
 
 | 宣言元 | 型名の手掛かり | 読み込み |
@@ -177,15 +191,6 @@
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
 | [`KitScript/LuaEngine.h`](../../../ToyKit/include/KitScript/LuaEngine.h) | `LuaLog`, `LuaEngine` | 個別 |
-
-## KitSignal
-
-| 宣言元 | 型名の手掛かり | 読み込み |
-|---|---|---|
-| [`KitSignal/EventRouter.h`](../../../ToyKit/include/KitSignal/EventRouter.h) | `EventTarget`, `BehaviorEvent`, `EventRouter` | 個別 |
-| [`KitSignal/EventTriggerComponent.h`](../../../ToyKit/include/KitSignal/EventTriggerComponent.h) | `EventTriggeredEvent`, `EventTriggerComponent` | 直接 |
-| [`KitSignal/Events.h`](../../../ToyKit/include/KitSignal/Events.h) | `CollisionEvent`, `GroundedEvent`, `AttackActiveEvent`, `DamageEvent`, `AttackReceivedEvent`, `AttackHitEvent`, `PlayModeEvent` | 直接 |
-| [`KitSignal/Signal.h`](../../../ToyKit/include/KitSignal/Signal.h) | `Signal` | 直接 |
 
 ## KitSpawn
 

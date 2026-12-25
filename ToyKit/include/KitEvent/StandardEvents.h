@@ -1,0 +1,32 @@
+#pragma once
+#include "KitEvent/EventDesc.h"
+#include <span>
+
+namespace toy::kit {
+namespace Events {
+namespace Character {
+inline constexpr char Died[] = "Character.Died";
+inline constexpr char Damaged[] = "Character.Damaged";
+}
+namespace Status {
+inline constexpr char HPChanged[] = "Status.HPChanged";
+}
+namespace Item {
+inline constexpr char Collected[] = "Item.Collected";
+}
+namespace Phase {
+inline constexpr char Entered[] = "Phase.Entered";
+inline constexpr char Exited[] = "Phase.Exited";
+}
+namespace Scene {
+inline constexpr char Entered[] = "Scene.Entered";
+inline constexpr char Exited[] = "Scene.Exited";
+}
+namespace Scenario {
+inline constexpr char Started[] = "Scenario.Started";
+inline constexpr char Finished[] = "Scenario.Finished";
+}
+} // namespace Events
+
+std::span<const EventDesc> StandardEvents();
+} // namespace toy::kit

@@ -234,7 +234,7 @@ CharacterRuntime::CharacterRuntime(Application* app, const CharacterDesc& data,
             agent.rules.push_back({row.from, std::move(when), {row.operation, row.to, row.condition}});
         }
         // 初回 Enter は生成関数が個体をシーンへ渡す前に走る。
-        context.postEvent = [this](std::string_view name, EventTarget destination) {
+        context.postEvent = [this](std::string_view name, EventScope destination) {
             PostEvent(name, destination);
         };
         machine.Start(definition.initial, std::move(ids), [this](const auto& id, Phase phase) {
@@ -265,10 +265,11 @@ CharacterRuntime::CharacterRuntime(Application* app, const CharacterDesc& data,
     }
 }
 
-void CharacterRuntime::PostEvent(std::string_view name, EventTarget destination)
+void CharacterRuntime::PostEvent(std::string_view name, EventScope destination)
 {
-    BehaviorEvent event{std::string(name), actorId, context.owner, destination};
-    if (destination == EventTarget::Target)
+    Event event{.name = std::string(name), .scope = destination,
+                .source = {actorId, body.GetTargetHandle().InstanceId(), context.owner}};
+    if (destination == EventScope::Target)
     {
         // プレイヤーはロック先、AI は発行時点で選んでいた標的を使う。
         const auto* locked = body.GetLockedTarget();

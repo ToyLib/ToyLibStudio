@@ -7,7 +7,7 @@
 | 当初の課題 | 現在の入口 |
 |---|---|
 | シーンの終了と遷移 | [GameFlow](../design/gameflow-review.md) が終了、遷移、再挑戦を扱う。遷移表は [Game Flow Designer](../../toykit/designers/flow.md) で編集できる。 |
-| 購読側が先に消える場合の解除 | [Signal](../../reference/toykit/04-kit-signal.md) の `Subscribe()` で購読期間を管理する。 |
+| 購読側が先に消える場合の解除 | [Signal](../../reference/toykit/04-kit-event.md) の `Subscribe()` で購読期間を管理する。 |
 | シーンごとの配置データ | [Layout](../../toykit/layout.md) に地形や配置物、スポナーを保存できる。C++ で配置を組み立てる作品もある。 |
 | 環境設定と UI | [SceneStage](../../toykit/architecture.md) と [HUD](../../reference/toykit/08-kit-hud.md) を使える。作品独自の表示や初期化はシーンに残る。 |
 | 行動の共通化と Lua | [標準 Behavior](../../toykit/behavior-library.md) を利用できる。キャラクターのスクリプト再読み込みは [CharacterRuntime](../../../ToyKit/include/KitCharacter/CharacterRuntime.h) にある。 |

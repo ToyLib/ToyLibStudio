@@ -31,7 +31,7 @@ Character Designer の State に割り当てる Lua から、キャラクター�
 | `auto [result, handle] = ctx.Request(id);` | `local result, handle = ctx:request(id)` | ハンドルがない場合は 0 / `nil` |
 | `ctx.Status(handle)` | `ctx:status(handle)` | C++ は ActionRun、Lua は状態名・経過秒数・理由 |
 | `ctx.Cancel(handle)` | `ctx:cancel(handle)` | 中断できたかどうか |
-| `ctx.Emit(name, destination)` | `ctx:emit(name, destination)` | 宛先は C++ の EventTarget または Lua の文字列。既定は Self |
+| `ctx.Emit(name, destination)` | `ctx:emit(name, destination)` | 宛先は C++ の EventScope または Lua の文字列。既定は Self |
 
 ### コールバック
 

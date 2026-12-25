@@ -1,5 +1,7 @@
 #pragma once
-#include "KitSignal/Signal.h"
+#include "KitEvent/Signal.h"
+#include "KitEvent/Event.h"
+#include <stdexcept>
 #include <cstdint>
 #include <map>
 #include <string>
@@ -9,24 +11,17 @@ namespace toy::kit {
 
 namespace runtime { class CharacterRuntime; }
 
-enum class EventTarget { Self, Scene, Target, Broadcast };
-
-// 配送までに発行元が消えてもよいように、発行時の情報だけをコピーする。
-struct BehaviorEvent
-{
-    std::string name;
-    std::string sender; // キャラクター定義 ID。同じ種類の個体では共通。
-    std::string state;
-    EventTarget destination = EventTarget::Scene;
-    uint64_t targetId = 0; // Target の発行時に確定する個体 ID。
-};
-
 // シーンごとに一つ。Signal 自体は従来通り同期的に Slot を呼ぶ。
 class EventRouter
 {
 public:
-    Signal<BehaviorEvent>& On(const std::string& name) { return slots[name]; }
-    void Post(BehaviorEvent event) { pending.push_back(std::move(event)); }
+    Signal<Event>& On(const std::string& name) { return slots[name]; }
+    void Post(Event event)
+    {
+        if (event.scope == EventScope::Game || event.scope == EventScope::Phase)
+            throw std::invalid_argument("Unsupported character event scope");
+        pending.push_back(std::move(event));
+    }
 
 private:
     friend class runtime::CharacterRuntime;
@@ -50,35 +45,37 @@ public:
         auto batch = std::exchange(pending, {});
         for (const auto& event : batch)
         {
-            switch (event.destination)
+            switch (event.scope)
             {
-                case EventTarget::Scene:
+                case EventScope::Scene:
                     if (auto it = slots.find(event.name); it != slots.end())
                     {
                         it->second.Emit(event);
                     }
                     break;
-                case EventTarget::Target:
+                case EventScope::Target:
                     if (auto it = receivers.find(event.targetId); it != receivers.end())
                     {
                         it->second(event.name);
                     }
                     break;
-                case EventTarget::Broadcast:
+                case EventScope::Broadcast:
                     for (const auto& [id, receive] : receivers)
                     {
                         receive(event.name);
                     }
                     break;
-                case EventTarget::Self: break; // BehaviorContext が直接処理する。
+                case EventScope::Game:
+                case EventScope::Phase:
+                case EventScope::Self: break; // BehaviorContext が直接処理する。
             }
         }
     }
 
 private:
     std::map<uint64_t, Receiver> receivers;
-    std::map<std::string, Signal<BehaviorEvent>> slots;
-    std::vector<BehaviorEvent> pending;
+    std::map<std::string, Signal<Event>> slots;
+    std::vector<Event> pending;
 };
 
 } // namespace toy::kit

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitSignal/Events.h"
+#include "KitEvent/Events.h"
 #include <string>
 
 namespace toy { struct InputState; }

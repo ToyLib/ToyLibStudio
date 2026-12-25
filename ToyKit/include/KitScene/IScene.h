@@ -15,7 +15,7 @@
 #include "KitScene/SceneCharacters.h"
 #include "KitPhase/PhaseController.h"
 #include "KitScenario/ScenarioPlayer.h"
-#include "KitSignal/EventRouter.h"
+#include "KitEvent/EventRouter.h"
 #include "KitGameplay/Interaction.h"
 #include "KitObject/SceneCaptureData.h"
 #include <map>
@@ -377,7 +377,7 @@ protected:
 
     bool EmitSignal(const std::string& signal);
     // ゲーム進行に使う通知だけを選び、必要に応じて Slot 内で EmitSignal に渡す。
-    Signal<BehaviorEvent>& OnBehaviorEvent(const std::string& name) { return mEvents->On(name); }
+    Signal<Event>& OnBehaviorEvent(const std::string& name) { return mEvents->On(name); }
     bool RequestChange(const std::string& id);
     // 登録済みの現在のシーンを作り直す。遷移中や予約済みの場合は何もしない。
     bool RequestRestart();

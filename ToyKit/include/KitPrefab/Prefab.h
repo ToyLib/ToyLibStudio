@@ -1,9 +1,9 @@
 #pragma once
 
 #include "KitPrefab/TargetHandle.h"
-#include "KitSignal/Signal.h"
-#include "KitSignal/Events.h"
-#include "KitSignal/EventTriggerComponent.h"
+#include "KitEvent/Signal.h"
+#include "KitEvent/Events.h"
+#include "KitEvent/EventTriggerComponent.h"
 #include "Utils/MathUtil.h"
 #include "Physics/ColliderFlags.h"
 #include "Animation/AnimFlags.h"

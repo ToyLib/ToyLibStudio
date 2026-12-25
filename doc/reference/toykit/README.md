@@ -15,7 +15,7 @@ ToyKit は ToyLib の Actor、Component、UI を組み合わせて、シーン�
 | [1. KitCore・KitScene・KitUI](01-kit-core.md) | シーンの構築と遷移、ポーズメニュー、ステートマシン |
 | [2. KitPrefab・KitCharacter・KitObject・KitProjectile](02-kit-prefab.md) | キャラクター、飛翔物、静的オブジェクトの構成・操作・配置 |
 | [3. KitBehavior・KitSpawn・KitGameplay](03-kit-behavior.md) | Prefab と振る舞いの組み合わせ、追跡・逃走 |
-| [4. KitSignal](04-kit-signal.md) | 衝突、接地、ロックオン状態の通知 |
+| [4. KitEvent](04-kit-event.md) | イベントの登録・検証、衝突・接地・ロックオン状態の通知 |
 | [5. KitCharacter](05-kit-character.md) | モデル定義、Character Designerとの連携、JSONからの敵・NPC生成 |
 | [6. KitObject](06-kit-object.md) | Object Designer の定義、Actor への配置、エフェクトの追従 |
 | [7. KitScenario](07-kit-scenario.md) | セリフ、ナレーション、選択肢、終了通知 |
@@ -55,7 +55,7 @@ ToyKit は ToyLib の Actor、Component、UI を組み合わせて、シーン�
 - KitGear のパスと設定は KitStudio、プレイ中の編集画面は GearEditor です。
 - KitPrefab が本体の共通基盤です。具体的な本体は KitCharacter、KitObject、KitProjectile、演出用の粒子は KitParticle にあります。
 - 行動制御は KitBehavior、キャラクター固有の操作と戦闘は KitCharacter の Control と Behavior にあります。
-- 計時・リソース・インタラクションは KitGameplay、出現管理は KitSpawn、イベントは KitSignal にあります。
+- 計時・リソース・インタラクションは KitGameplay、出現管理は KitSpawn、イベントは KitEvent にあります。
 - メニューと HUD は KitUI、会話とカメラ演出は KitScenario にあります。
 
 ## 定義の編集と保存
