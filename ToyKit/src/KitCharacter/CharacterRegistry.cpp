@@ -401,6 +401,76 @@ std::filesystem::path CharacterRegistry::ScriptPath(const BehaviorSpec& spec) co
     return character::BehaviorScriptPath(gameRoot, spec.script);
 }
 
+namespace {
+BehaviorDeclaration DecodeDeclaration(const Json& json)
+{
+    BehaviorDeclaration declaration;
+    auto& id = declaration.id;
+    json.at("id").get_to(id);
+    if (id.starts_with("ToyKit.Preset.") || json.at("version") != 1 || id.empty() || json.contains("script"))
+        throw std::invalid_argument("Invalid Lua behavior " + id);
+
+    declaration.inherits = !json.contains("requiredActions");
+    if (declaration.inherits)
+    {
+        if (json.contains("defaults")) throw std::invalid_argument("Missing Behavior spec " + id);
+        return declaration;
+    }
+    auto& spec = declaration.spec;
+    json.at("requiredActions").get_to(spec.requiredActions);
+    spec.defaults = json.value("defaults", character::BehaviorArgs{});
+    ReadFields(json, spec);
+    spec.parameterSchema = json.value("parameterSchema", "");
+    for (const auto& [key, value] : spec.defaults)
+        if (key.empty() || !std::isfinite(value) || value < 0)
+            throw std::invalid_argument("Invalid default " + id + "." + key);
+    return declaration;
+}
+
+Json BehaviorFields(const std::string& id, const CharacterRegistry::BehaviorSpec& spec)
+{
+    Json data{{"id", id}, {"requiredActions", spec.requiredActions}, {"defaults", spec.defaults}};
+    if (!spec.description.empty()) data["description"] = spec.description;
+    for (const auto& [key, field] : spec.fields)
+        data["fields"][key] = {{"label", field.label}, {"unit", field.unit}, {"min", field.min},
+                               {"max", field.max}, {"step", field.step}};
+    return data;
+}
+} // namespace
+
+BehaviorDeclaration BehaviorDeclaration::Parse(const std::string& source)
+{
+    return DecodeDeclaration(Json::parse(source));
+}
+
+BehaviorDeclaration BehaviorDeclaration::Load(const std::filesystem::path& file)
+{
+    std::ifstream stream(file);
+    if (!stream) throw std::runtime_error("Cannot read " + file.string());
+    return DecodeDeclaration(Json::parse(stream));
+}
+
+std::string BehaviorDeclaration::ToJson() const
+{
+    Json data = inherits ? Json{{"id", id}} : BehaviorFields(id, spec);
+    data["version"] = 1;
+    if (!inherits && !spec.parameterSchema.empty()) data["parameterSchema"] = spec.parameterSchema;
+    DecodeDeclaration(data);
+    return data.dump(2) + "\n";
+}
+
+std::string BehaviorDeclaration::UpdateActions(const std::string& source, const std::string& expectedId,
+                                               const std::vector<std::string>& original,
+                                               const std::vector<std::string>& actions)
+{
+    auto json = Json::parse(source);
+    const auto current = DecodeDeclaration(json);
+    if (current.inherits || current.id != expectedId || current.spec.requiredActions != original)
+        throw std::runtime_error("Declaration changed externally: " + expectedId);
+    json["requiredActions"] = actions;
+    return json.dump(2) + "\n";
+}
+
 // プロジェクトで定義されたスクリプトを読み込み、振る舞いの識別子から参照できるようにする。
 CharacterDefinitions::Scripts CharacterDefinitions::ReadScripts(const std::filesystem::path& root, bool studio)
 {
@@ -455,7 +525,7 @@ CharacterDefinitions::Scripts CharacterDefinitions::ReadScripts(const std::files
             {
                 throw std::invalid_argument("Missing preset fields " + id);
             }
-            result.emplace(id, Declaration{std::move(spec)});
+            result.emplace(id, BehaviorDeclaration{id, std::move(spec)});
         }
     }
     if (!studio)
@@ -479,39 +549,11 @@ CharacterDefinitions::Scripts CharacterDefinitions::ReadScripts(const std::files
         {
             throw std::invalid_argument("Invalid Lua behavior pair " + file.path().string());
         }
-        std::ifstream input(file.path());
-        auto json = Json::parse(input);
-        auto id = json.at("id").get<std::string>();
-        if (id.starts_with("ToyKit.Preset.") || json.at("version") != 1 || id.empty() || json.contains("script"))
-        {
-            throw std::invalid_argument("Invalid Lua behavior " + file.path().string());
-        }
-        auto [it, fresh] = result.try_emplace(id);
-        if (!fresh)
-        {
+        auto declaration = BehaviorDeclaration::Load(file.path());
+        declaration.spec.script = script;
+        const auto id = declaration.id;
+        if (!result.emplace(id, std::move(declaration)).second)
             throw std::invalid_argument("Duplicate behavior spec " + id);
-        }
-        auto& spec = it->second.spec;
-        it->second.inherits = !json.contains("requiredActions");
-        if (it->second.inherits && json.contains("defaults"))
-        {
-            throw std::invalid_argument("Missing Behavior spec " + id);
-        }
-        if (!it->second.inherits)
-        {
-            json.at("requiredActions").get_to(spec.requiredActions);
-            spec.defaults = json.value("defaults", character::BehaviorArgs{});
-            ReadFields(json, spec);
-            spec.parameterSchema = json.value("parameterSchema", "");
-            for (auto& [key, value] : spec.defaults)
-            {
-                if (key.empty() || !std::isfinite(value) || value < 0)
-                {
-                    throw std::invalid_argument("Invalid default " + id + "." + key);
-                }
-            }
-        }
-        spec.script = script;
     }
     return result;
 }
@@ -1035,7 +1077,7 @@ std::string CharacterRegistry::Metadata(const std::string& game) const
         {
             continue;
         }
-        Json entry{{"id", id}, {"requiredActions", spec.requiredActions}, {"defaults", spec.defaults}};
+        Json entry = BehaviorFields(id, spec);
         if (!spec.preset && !spec.script.empty())
         {
             entry["script"] = spec.script;
@@ -1047,15 +1089,6 @@ std::string CharacterRegistry::Metadata(const std::string& game) const
         if (spec.preset)
         {
             entry["preset"] = true;
-        }
-        if (!spec.description.empty())
-        {
-            entry["description"] = spec.description;
-        }
-        for (const auto& [key, field] : spec.fields)
-        {
-            entry["fields"][key] = {{"label", field.label}, {"unit", field.unit}, {"min", field.min},
-                                     {"max", field.max}, {"step", field.step}};
         }
         out["behaviors"].push_back(std::move(entry));
     }

@@ -107,6 +107,22 @@ private:
     void LoadScripts(const std::filesystem::path& root, bool studio);
 };
 
+// ゲーム固有の Lua 宣言。requiredActions を省略した宣言は登録済みの定義を継承する。
+struct BehaviorDeclaration
+{
+    std::string id;
+    CharacterRegistry::BehaviorSpec spec;
+    bool inherits = false;
+
+    static BehaviorDeclaration Parse(const std::string& source);
+    static BehaviorDeclaration Load(const std::filesystem::path& file);
+    std::string ToJson() const;
+    // 外部で変更された他の項目を保持し、アクション一覧だけを更新する。
+    static std::string UpdateActions(const std::string& source, const std::string& expectedId,
+                                     const std::vector<std::string>& original,
+                                     const std::vector<std::string>& actions);
+};
+
 // One snapshot per scene. Refresh invalidates definitions for future spawns only.
 // Never cache native handlers, actor bindings, Lua VMs or mutable editor drafts.
 class CharacterDefinitions
@@ -118,12 +134,7 @@ public:
 
 private:
     friend struct CharacterRegistry;
-    struct Declaration
-    {
-        CharacterRegistry::BehaviorSpec spec;
-        bool inherits = false;
-    };
-    using Scripts = std::map<std::string, Declaration>;
+    using Scripts = std::map<std::string, BehaviorDeclaration>;
     static Scripts ReadScripts(const std::filesystem::path& root, bool studio);
     std::map<std::pair<std::filesystem::path, bool>, Scripts> scripts;
     std::set<std::filesystem::path> verified;

@@ -32,7 +32,7 @@ struct SceneFolders
 
     auto Candidates(const toy::kit::FlowDefinition& flow) const
     {
-        return ids | std::views::filter([&flow](const auto& id) { return !flow.scenes.contains(id); });
+        return ids | std::views::filter([&flow](const auto& id) { return flow.CanAddScene(id); });
     }
 };
 }

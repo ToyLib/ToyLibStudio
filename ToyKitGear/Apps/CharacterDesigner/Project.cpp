@@ -4,7 +4,6 @@
 #include "KitCore/ProjectPaths.h"
 #include "KitScript/LuaEngine.h"
 #include "Utils/StringUtil.h"
-#include "Utils/JsonHelper.h"
 #include <algorithm>
 #include <cctype>
 #include <fstream>
@@ -20,7 +19,6 @@ using toy::kit::gear::Tr;
 namespace character_designer {
 namespace {
 namespace fs = std::filesystem;
-using Json = nlohmann::json;
 
 } // namespace
 
@@ -260,25 +258,6 @@ void BehaviorDraft::Edit(const std::string& id, Spec spec, const std::string& or
 }
 
 namespace {
-Json Declaration(const std::string& id, const BehaviorDraft::Spec& spec)
-{
-    Json data{{"version", 1}, {"id", id},
-              {"requiredActions", spec.requiredActions}, {"defaults", spec.defaults}};
-    if (!spec.description.empty())
-    {
-        data["description"] = spec.description;
-    }
-    if (!spec.parameterSchema.empty())
-    {
-        data["parameterSchema"] = spec.parameterSchema;
-    }
-    for (const auto& [key, f] : spec.fields)
-    {
-        data["fields"][key] = {{"label", f.label}, {"unit", f.unit}, {"min", f.min},
-                               {"max", f.max}, {"step", f.step}};
-    }
-    return data;
-}
 } // namespace
 
 // 共有中の振る舞いを必要に応じて複製し、参照先から順に保存する。途中で失敗した場合は作成・更新したファイルの復元を試みる。
@@ -418,7 +397,7 @@ void BehaviorDraft::Save(const Project& project, CharacterDesc& actor, rt::State
         {
             const auto manifest = (scriptsDir / spec.script).replace_extension(".json");
             copyOnEdit = !spec.script.starts_with(actor.id + "_") || !fs::is_regular_file(manifest) ||
-                         !Json::parse(std::ifstream(manifest)).contains("requiredActions");
+                         rt::BehaviorDeclaration::Load(manifest).inherits;
         }
         if (!staged && (fork || otherFiles.contains(spec.script) || copyOnEdit))
         {
@@ -475,13 +454,9 @@ void BehaviorDraft::Save(const Project& project, CharacterDesc& actor, rt::State
                     const auto file = (scriptsDir / spec.script).replace_extension(".json");
                     std::ifstream in(file, std::ios::binary);
                     std::string bytes{std::istreambuf_iterator<char>(in), {}};
-                    auto json = Json::parse(bytes);
-                    if (json.at("requiredActions") != originalActions.at(id) || json.at("id") != id)
-                    {
-                        throw std::runtime_error("Declaration changed externally: " + id);
-                    }
-                    json["requiredActions"] = spec.requiredActions;
-                    WriteText(file, json.dump(2) + "\n", true);
+                    const auto updated = rt::BehaviorDeclaration::UpdateActions(
+                        bytes, id, originalActions.at(id), spec.requiredActions);
+                    WriteText(file, updated, true);
                     declarations.emplace(file, std::move(bytes));
                 }
                 continue;
@@ -489,10 +464,7 @@ void BehaviorDraft::Save(const Project& project, CharacterDesc& actor, rt::State
             SaveScript(project.game, spec.script, *spec.draftSource, nullptr);
             created.push_back(scriptsDir / spec.script);
             const auto path = (scriptsDir / spec.script).replace_extension(".json");
-            if (!JsonHelper::CreateNewFile(path, Declaration(id, spec)))
-            {
-                throw std::runtime_error("Cannot create " + path.string());
-            }
+            WriteText(path, rt::BehaviorDeclaration{id, spec}.ToJson(), false);
             created.push_back(path);
         }
         index.Validate(project, data, graph);
@@ -584,15 +556,14 @@ std::vector<CharacterEntry> ListCharacters(const fs::path& directory)
             continue;
         }
         auto label = Utf8(file.lexically_relative(directory).replace_extension());
-        std::ifstream input(file);
-        const auto data = Json::parse(input, nullptr, false);
-        if (data.is_object() && data.contains("name") && data["name"].is_string())
+        try
         {
-            const auto name = data["name"].get<std::string>();
-            if (!name.empty() && name != label)
-            {
-                label += "    " + name;
-            }
+            const auto name = toy::kit::character::ReadCharacter(file).name;
+            if (!name.empty() && name != label) label += "    " + name;
+        }
+        catch (const std::exception&)
+        {
+            // 壊れたファイルも一覧に残し、選択時に読み込みエラーを表示する。
         }
         entries.push_back({file, label});
     }

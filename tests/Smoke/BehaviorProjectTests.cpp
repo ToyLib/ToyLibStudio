@@ -32,6 +32,30 @@ ctx:request("ToyKit." .. suffix)
         CHECK(ScanActions("ctx:request('Unfinished").ids.empty());
         CHECK(ScanActions("ctx:request('Removed' .. name)").ids.empty());
     }
+    {
+        rt::BehaviorDeclaration declaration;
+        declaration.id = "Hero.Idle";
+        declaration.spec.requiredActions = {"ToyKit.Idle"};
+        declaration.spec.defaults["speed"] = 2.f;
+        declaration.spec.fields["speed"] = {"Speed", "m/s", 0.f, 10.f, .1f};
+        declaration.spec.description = "Idle";
+        declaration.spec.parameterSchema = "Movement";
+        const auto source = declaration.ToJson();
+        const auto updated = rt::BehaviorDeclaration::UpdateActions(
+            source, declaration.id, declaration.spec.requiredActions, {"ToyKit.Move"});
+        auto parsed = rt::BehaviorDeclaration::Parse(updated);
+        CHECK(parsed.spec.requiredActions == std::vector<std::string>{"ToyKit.Move"});
+        CHECK(parsed.spec.defaults == declaration.spec.defaults);
+        CHECK(parsed.spec.fields.at("speed").unit == "m/s");
+        CHECK(parsed.spec.description == "Idle" && parsed.spec.parameterSchema == "Movement");
+        try
+        {
+            rt::BehaviorDeclaration::UpdateActions(updated, declaration.id, declaration.spec.requiredActions, {});
+            CHECK(false);
+        }
+        catch (const std::runtime_error&) {}
+        CHECK(rt::BehaviorDeclaration::Parse(R"({"version":1,"id":"Hero.Shared"})").inherits);
+    }
     BehaviorIndex oni;
     oni.Refresh(Project{"Game/OniTaiji"});
     CHECK(oni.issues.empty());

@@ -20,6 +20,11 @@ struct FlowDefinition
     std::string initial;
     std::map<std::string, Node> scenes;
 
+    bool CanAddScene(const std::string& id) const;
+    void AddScene(const std::string& id, float x, float y);
+    // 流入する遷移も削除する。開始シーンの削除後は保存前に再選択する。
+    void RemoveScene(std::string id);
+
     // 開始シーンと各遷移先が存在し、同じシーン内で信号名が重複しないことを確認する。
     // 不正な定義は例外で通知する。Load と Save でもこの検査を行う。
     void Validate() const;

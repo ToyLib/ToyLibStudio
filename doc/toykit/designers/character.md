@@ -410,3 +410,9 @@ OniTaiji の通常フィールドと雪原では、保存後に **F10 → Layout
 ## 既存の設定を引き継ぐ
 
 同じモデルの設定を引き継ぐには一覧から元のキャラクターを開き、**Save As** で複製する。新規作成は ToyKit の標準値から始まる。ゲームと Designer が読み込むのは、現行の保存項目を含む JSON v14 のみ。旧形式の自動変換は行わない。
+
+## Lua の振る舞い定義
+
+ゲームと Designer は、ゲーム固有の Lua に対応する JSON を [BehaviorDeclaration](../../../ToyKit/include/KitCharacter/CharacterRegistry.h) で読み込む。`Load` はファイル、`Parse` は文字列を受け取る。`requiredActions` を省略すると登録済みの定義を継承し、空配列を指定すると必要なアクションがないことを表す。
+
+新しい定義は `ToJson()` で出力する。既存の定義のアクション一覧だけを変更する場合は `UpdateActions` を使う。読み込み時から ID やアクション一覧が変わっていれば更新を拒否し、それ以外の項目は最新のファイルの値を保持する。

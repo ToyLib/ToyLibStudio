@@ -10,7 +10,6 @@
 
 namespace flow_designer {
 using toy::kit::FlowDefinition;
-using toy::kit::GearPaths;
 using studio::Utf8;
 namespace fs = std::filesystem;
 
@@ -89,20 +88,11 @@ struct FlowDesigner::Workspace
             }
             else
             {
+                int i = 0;
                 for (const auto& id : folders.ids)
                 {
-                    flow.scenes[id] = {};
-                }
-                int i = 0;
-                for (auto& [id, node] : flow.scenes)
-                {
-                    node.x = 35 + (i % 3) * 245;
-                    node.y = 35 + (i / 3) * 160;
+                    flow.AddScene(id, 35 + (i % 3) * 245, 35 + (i / 3) * 160);
                     ++i;
-                }
-                if (!flow.scenes.empty())
-                {
-                    flow.initial = flow.scenes.begin()->first;
                 }
                 if (status.empty())
                 {
@@ -139,12 +129,8 @@ struct FlowDesigner::Workspace
         {
             bottom = std::max(bottom, node.y + 75.f + 29.f * static_cast<float>(node.routes.size()));
         }
-        flow.scenes[id] = {35, bottom, {}};
+        flow.AddScene(id, 35, bottom);
         pan = {10, 60.f - bottom};
-        if (flow.initial.empty())
-        {
-            flow.initial = id;
-        }
         selected = id;
         newID.clear();
         Changed();
@@ -178,7 +164,7 @@ struct FlowDesigner::Workspace
             }
         }
         ImGui::InputTextWithHint("##id", "Registered scene ID", &newID);
-        ImGui::BeginDisabled(!GearPaths::ValidId(newID) || flow.scenes.count(newID));
+        ImGui::BeginDisabled(!flow.CanAddScene(newID));
         if (ImGui::Button("Add scene"))
         {
             AddScene(newID);
@@ -240,15 +226,7 @@ struct FlowDesigner::Workspace
         {
             if (toy::kit::gear::editor::DangerButton("Delete node and its routes"))
             {
-                flow.scenes.erase(selected);
-                for (auto& [id, node] : flow.scenes)
-                {
-                    std::erase_if(node.routes, [&](const auto& r) { return r.target == selected; });
-                }
-                if (flow.initial == selected)
-                {
-                    flow.initial.clear();
-                }
+                flow.RemoveScene(selected);
                 selected.clear();
                 Changed();
                 ImGui::CloseCurrentPopup();
