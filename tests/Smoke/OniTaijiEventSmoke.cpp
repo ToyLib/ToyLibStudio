@@ -125,15 +125,17 @@ int main(int argc, char** argv)
     CHECK(enemies().size() == 11); // Normal では 7 地点から 6、6 地点から 5 を使用。
     std::set<uint64_t> defeated, reported;
     std::set<uint64_t> exited;
-    auto exits = flow.GetEventBus().ConnectSlot(Events::Character::Exited, [&](const Event& event) {
+    auto onExited = [&](const Event& event) {
         CHECK(std::get<std::string>(event.payload.at("role")) == "Enemy");
         CHECK(exited.insert(event.source.instanceId).second);
-    });
+    };
+    auto exits = flow.GetEventBus().ConnectSlot(Events::Character::Exited, onExited);
     int goSnow = 0;
-    auto deaths = flow.GetEventBus().ConnectSlot(Events::Character::Died, [&](const Event& event) {
+    auto onDied = [&](const Event& event) {
         CHECK(std::get<std::string>(event.payload.at("role")) == "Enemy");
         CHECK(reported.insert(event.source.instanceId).second);
-    });
+    };
+    auto deaths = flow.GetEventBus().ConnectSlot(Events::Character::Died, onDied);
     auto travel = flow.GetEventBus().ConnectSlot("OniTaiji.GoSnow", [&](const Event&) { ++goSnow; });
     for (int i = 0; i < 10; ++i)
     {
@@ -196,6 +198,30 @@ int main(int argc, char** argv)
     CHECK(snow && snow->AllowsPause() && std::string_view(snow->GetSceneID()) == "Snow");
     CHECK(snow->CapturePresets().contains("PlayerCamera"));
     checkClock(*snow, "時刻 07 : 00");
+    // 雪原では初期配置が10体未満なので、5体撃破後と師匠登場直前に両キャンプの再出現を待つ。
+    exits = flow.GetEventBus().ConnectSlot(Events::Character::Exited, onExited);
+    deaths = flow.GetEventBus().ConnectSlot(Events::Character::Died, onDied);
+    exited.clear();
+    defeated.clear();
+    reported.clear();
+    survivors.clear();
+    for (int i = 0; i < 20; ++i) step();
+    for (int i = 0; i < 10; ++i)
+    {
+        if (i == 5 || i == 9)
+            for (int frame = 0; frame < 500; ++frame) step();
+        auto live = enemies();
+        CHECK(!live.empty());
+        auto victim = i % 2 ? live.back() : live.front();
+        CHECK(defeated.insert(victim.InstanceId()).second);
+        victim.Resolve()->ReceiveHit({{"damage",10000}});
+        step();
+        CHECK(reported == defeated);
+    }
+    for (auto enemy : enemies()) survivors.insert(enemy.InstanceId());
+    CHECK(survivors.size() == 5); // Normal の両キャンプ各3体から最後の1体を撃破。
+    for (int i = 0; i < 500; ++i) step();
+    CHECK(exited == survivors && reported == defeated && enemies().empty());
     const auto back = snow->GetPauseMenuItems();
     CHECK(back.size() == 1 && back.front().label == "草原へ移動");
     back.front().onSelect();
@@ -210,5 +236,5 @@ int main(int argc, char** argv)
     ready();
     CHECK(flow.CurrentRegisteredID() == "Title");
     app.Shutdown();
-    std::cout << "OniTaiji: Title -> Prologue -> Field, 10 defeats, MasterTalk -> Snow -> Field passed\n";
+    std::cout << "OniTaiji: Title -> Prologue -> Field, 10 defeats, MasterTalk -> Snow, 10 defeats -> Field passed\n";
 }

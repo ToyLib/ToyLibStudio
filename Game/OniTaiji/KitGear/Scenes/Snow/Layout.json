@@ -1,12 +1,38 @@
 {
-  "capturePresets": ["PlayerCamera"],
-  "boundaryColor": [0.16, 0.42, 0.95],
-  "debugDraw": true,
-  "dialogueStyle": {"fontSize": 24, "choiceWidth": 250},
   "background2D": {
     "enabled": false,
     "fit": "Cover",
     "texture": ""
+  },
+  "boundaryColor": [
+    0.1599999964237213,
+    0.41999998688697815,
+    0.949999988079071
+  ],
+  "capturePresets": [
+    "PlayerCamera"
+  ],
+  "companions": [
+    {
+      "onTop": true,
+      "position": [
+        8.761499404907227,
+        0.0,
+        -7.138998985290527
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "type": "Ninja"
+    }
+  ],
+  "debugDraw": true,
+  "dialogueStyle": {
+    "choiceWidth": 250.0,
+    "fontSize": 24
   },
   "ground": [
     {
@@ -219,6 +245,7 @@
   },
   "spawners": [
     {
+      "id": "DinoCamp",
       "points": [
         {
           "maxAlive": 1,
@@ -262,10 +289,10 @@
         }
       ],
       "respawnDelaySec": 15.0,
-      "id": "DinoCamp",
       "type": "Dino"
     },
     {
+      "id": "OrcCamp",
       "points": [
         {
           "maxAlive": 1,
@@ -309,7 +336,6 @@
         }
       ],
       "respawnDelaySec": 20.0,
-      "id": "OrcCamp",
       "type": "Orc"
     }
   ]
