@@ -39,23 +39,23 @@ void EventDefinitions()
     bool flowFound = false, phaseFound = false;
     for (const auto& ref : catalog.references)
     {
-        if (ref.file.filename() == "GameFlow.json" && ref.node == "Title" && ref.name == "OniTaiji.Started")
+        if (ref.file.filename() == "GameFlow.json" && ref.location.ownerID == "Title" && ref.name == "OniTaiji.Started")
         {
             auto flow = FlowDefinition::Load(ref.file);
             CHECK(MatchesReference(ref,flow));
-            flow.scenes.at(ref.node).routes.at(ref.routeIndex).target = "Snow";
+            flow.scenes.at(ref.location.ownerID).routes.at(ref.location.routeIndex).target = "Snow";
             CHECK(!MatchesReference(ref,flow));
             flowFound = true;
         }
-        if (ref.file.filename() == "Phases.json" && ref.node == "Exploration" && ref.name == "Character.Died")
+        if (ref.file.filename() == "Phases.json" && ref.location.ownerID == "Exploration" && ref.name == "Character.Died")
         {
             auto phases = ReadPhases(ref.file);
             CHECK(MatchesReference(ref,phases));
-            ++phases.phases.at(ref.node).transitions.at(ref.routeIndex).when.count;
+            ++phases.phases.at(ref.location.ownerID).transitions.at(ref.location.routeIndex).when.count;
             CHECK(!MatchesReference(ref,phases));
             phaseFound = true;
         }
-        if (ref.use == EventUse::Signal || ref.use == EventUse::Slot) CHECK(ref.file.empty());
+        if (ref.use == EventUse::Signal || ref.use == EventUse::Slot) CHECK(!ref.CanNavigate());
     }
     CHECK(flowFound && phaseFound);
 
@@ -96,9 +96,17 @@ void EventDefinitions()
     CHECK(catalog.references.size() == 1);
     CHECK(catalog.references.front().Issue(catalog.Registry()).empty());
     const auto talk = catalog.references.front();
-    CHECK(talk.file == game / "KitGear/Scenarios/Talk.json" && talk.node == "a" && talk.routeIndex == 0);
+    CHECK(talk.file == game / "KitGear/Scenarios/Talk.json" && talk.location.ownerID == "a" && talk.location.routeIndex == 0);
     auto scenario = LoadScenario(talk.file);
     CHECK(MatchesReference(talk,scenario));
+    CHECK(talk.location.scenarioID == "Talk" && talk.CanNavigate());
+    auto relabeled = talk;
+    relabeled.source = "nested / alias";
+    CHECK(relabeled.DisplayLocation() != talk.DisplayLocation());
+    CHECK(MatchesReference(relabeled,scenario));
+    auto other = scenario;
+    other.eventID = "Other";
+    CHECK(!MatchesReference(talk,other));
     scenario.lines.at("a").routes.clear();
     CHECK(!MatchesReference(talk,scenario));
     catalog.Definitions().front().fields.front().choices = {"B"};
@@ -240,12 +248,12 @@ void IntegratedWorkspace()
     catalog.Scan();
     auto jump = [&](const char* name, const char* filename, const char* node) {
         auto it = std::ranges::find_if(catalog.references, [&](const auto& ref) {
-            return ref.name == name && ref.file.filename() == filename && (!node || ref.node == node);
+            return ref.name == name && ref.file.filename() == filename && (!node || ref.location.ownerID == node);
         });
         CHECK(it != catalog.references.end());
         talk.FollowReference(*it);
         CHECK(!talk.error && !talk.pending);
-        return it->node;
+        return it->location.ownerID;
     };
     jump("OniTaiji.GoSnow", "GameFlow.json", "Field");
     CHECK(talk.view == View::Flow && talk.flow.selected == "Field");

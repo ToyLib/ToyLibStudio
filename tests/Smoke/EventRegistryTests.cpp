@@ -127,6 +127,7 @@ void EventDocuments()
     refs.front().count = 0;
     CHECK(!refs.front().Issue(bus.Registry()).empty());
     auto signals = CollectEventReferences(scenario.Build());
+    CHECK(MatchesReference(signals.front(),scenario.Build()));
     CHECK(signals.size() == 1 && signals.front().IsSignal() && signals.front().Issue(bus.Registry()).empty());
     auto numeric = flow;
     numeric.scenes.at("Play").routes.front().when.filter = {{"time",3}};

@@ -14,7 +14,7 @@ class EventPanel
     int selected = -1;
     std::string standard;
     bool problemsOnly = false;
-    std::optional<EventReference> jump;
+    std::optional<CatalogReference> jump;
     double checkAt = 0;
 
     void Refresh(bool discard = false)
@@ -86,12 +86,13 @@ class EventPanel
             if (issue.empty() && ScopeMismatch(ref.use,registry.Get(ref.name).defaultScope))
                 issue = Tr("This transition requires an explicit scope override.");
             if (name.empty() && problemsOnly && issue.empty()) continue;
+            const auto location = ref.DisplayLocation();
             if (name.empty() && !search.empty() && ref.name.find(search) == std::string::npos &&
-                ref.location.find(search) == std::string::npos) continue;
+                location.find(search) == std::string::npos) continue;
             ++count;
             ImGui::TextColored(ref.IsSignal() ? ImVec4(.42f,.87f,.69f,1) : ImVec4(.48f,.74f,1,1),
                                "%s  %s",ref.IsSignal() ? "Signal" : "Slot",ref.name.c_str());
-            if (navigation && !ref.file.empty())
+            if (navigation && ref.CanNavigate())
             {
                 ImGui::PushID(&ref);
                 ImGui::BeginDisabled(catalog->Dirty());
@@ -100,7 +101,7 @@ class EventPanel
                 ImGui::PopID();
                 ImGui::SameLine();
             }
-            ImGui::TextWrapped("%s",ref.location.c_str());
+            ImGui::TextWrapped("%s",location.c_str());
             if (!issue.empty()) EventProblem(issue);
             ImGui::Separator();
         }
@@ -170,7 +171,7 @@ class EventPanel
 
 public:
     bool navigation = false;
-    std::optional<EventReference> TakeJump()
+    std::optional<CatalogReference> TakeJump()
     {
         auto result = std::move(jump);
         jump.reset();

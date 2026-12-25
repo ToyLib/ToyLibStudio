@@ -48,16 +48,24 @@ constexpr bool ScopeMismatch(EventUse use, EventScope scope)
            (use == EventUse::PhaseTransition && !ReachesPhaseTransitions(scope));
 }
 
+// 定義内の論理位置。ファイルや表示形式には依存しない。
+struct EventReferenceLocation
+{
+    std::string ownerID;  // シーン、フェーズ、台本のノード、または状態
+    std::string targetID;
+    int routeIndex = -1;
+    std::string scenarioID;
+    bool operator==(const EventReferenceLocation&) const = default;
+};
+
 struct EventReference
 {
-    std::string name, location;
+    std::string name;
     EventUse use;
     EventPayload fields;
     int count = 1;
-    // 保存済み参照から編集位置を特定する。コード上の参照では空のまま。
-    std::string node;
-    int routeIndex = -1;
-    std::filesystem::path file;
+    EventReferenceLocation location;
+    bool operator==(const EventReference&) const = default;
     void Validate(const EventRegistry& registry) const;
     bool IsSignal() const { return use == EventUse::Signal || use == EventUse::Scenario; }
     std::string Issue(const EventRegistry& registry) const;
@@ -67,6 +75,14 @@ std::vector<EventReference> CollectEventReferences(const FlowDefinition&);
 std::vector<EventReference> CollectEventReferences(const PhaseDocument&);
 std::vector<EventReference> CollectEventReferences(const ScenarioDesc&);
 std::vector<EventReference> CollectEventReferences(const runtime::StateGraph&);
+
+template<class Document>
+bool MatchesReference(const EventReference& saved, const Document& current)
+{
+    for (const auto& ref : CollectEventReferences(current))
+        if (ref == saved) return true;
+    return false;
+}
 
 template<class Document>
 void ValidateEventReferences(const EventRegistry& registry, const Document& data)

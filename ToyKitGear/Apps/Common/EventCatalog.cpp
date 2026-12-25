@@ -23,6 +23,14 @@ const toy::kit::EventRegistry& studio::Project::CurrentEvents() const
 namespace toy::kit::gear {
 namespace fs = std::filesystem;
 
+std::string CatalogReference::DisplayLocation() const
+{
+    if (line) return source + ":" + std::to_string(line);
+    std::string label = source + " / " + location.ownerID;
+    if (use == EventUse::Scenario) return label + " #" + std::to_string(location.routeIndex+1);
+    return label + " → " + location.targetID;
+}
+
 void EventCatalog::Open(const fs::path& game)
 {
     EventCatalog next;
@@ -47,7 +55,7 @@ const EventRegistry& EventCatalog::Refresh(const fs::path& game)
 
 namespace {
 // ソースは補助情報。静的に読めるリテラルと同じファイルの文字列定数だけを扱う。
-void ScanSource(const fs::path& path, const std::string& location, std::vector<EventReference>& refs)
+void ScanSource(const fs::path& path, const std::string& location, std::vector<CatalogReference>& refs)
 {
     std::ifstream in(path);
     if (!in) throw std::runtime_error("Cannot open source");
@@ -92,8 +100,8 @@ void ScanSource(const fs::path& path, const std::string& location, std::vector<E
                 if (value == constants.end()) continue;
                 name = value->second;
             }
-            refs.push_back({name,location+":"+std::to_string(number),
-                            m[1] == "ConnectSlot" ? EventUse::Slot : EventUse::Signal,{}});
+            refs.push_back({{name,m[1] == "ConnectSlot" ? EventUse::Slot : EventUse::Signal,{}},
+                            path,location,number});
         }
     }
 }
@@ -112,11 +120,7 @@ void EventCatalog::Scan()
     };
     auto collect = [&](const std::string& file, const auto& data, const fs::path& source = {}) {
         for (auto& ref : CollectEventReferences(data))
-        {
-            ref.file = source;
-            ref.location = file + " / " + ref.location;
-            references.push_back(std::move(ref));
-        }
+            references.push_back({std::move(ref),source,file});
     };
     const auto flow = gear / "GameFlow.json";
     if (fs::exists(flow)) inspect(flow, [&](const auto& file) { collect(file, FlowDefinition::Load(flow), flow); });
@@ -141,12 +145,13 @@ void EventCatalog::Scan()
         if (entry.is_symlink() || !entry.is_regular_file()) continue;
         const auto ext = path.extension();
         if (ext == ".json" && path.parent_path() == gear / "StateGraphs")
-            inspect(path, [&](const auto& file) { collect(file, runtime::ReadDefinition(path)); });
+            inspect(path, [&](const auto& file) { collect(file, runtime::ReadDefinition(path), path); });
         else if (ext == ".cpp" || ext == ".h" || ext == ".hpp" || ext == ".lua")
             inspect(path, [&](const auto& file) { ScanSource(path,file,references); });
     }
     std::ranges::sort(references, [](const auto& a, const auto& b) {
-        return std::tie(a.name,a.location) < std::tie(b.name,b.location);
+        return std::tie(a.name,a.source,a.line,a.location.ownerID,a.location.routeIndex) <
+               std::tie(b.name,b.source,b.line,b.location.ownerID,b.location.routeIndex);
     });
 }
 
@@ -164,7 +169,7 @@ void EventCatalog::Save()
     {
         const auto issue = ref.Issue(candidate);
         if (!issue.empty() && ref.Issue(saved).empty())
-            throw std::invalid_argument(ref.location + ": " + issue);
+            throw std::invalid_argument(ref.DisplayLocation() + ": " + issue);
     }
     file.Save();
     saved = std::move(candidate);

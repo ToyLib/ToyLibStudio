@@ -1241,26 +1241,27 @@ struct Workspace
         ImGui::EndPopup();
     }
 
-    void FollowReference(const toy::kit::EventReference& ref)
+    void FollowReference(const toy::kit::gear::CatalogReference& ref)
     {
         using namespace toy::kit;
         const bool scenario = ref.use == EventUse::Scenario;
-        const bool gameFlow = ref.file == flow.File();
+        if (!ref.CanNavigate()) return;
+        const bool gameFlow = ref.use == EventUse::SceneTransition;
         const bool replace = scenario ? ref.file != doc.file : !gameFlow && ref.file != phases.draft.file;
         ConfirmReplace(replace && (scenario ? doc.Dirty() : phases.draft.Dirty()), [this, ref, scenario, gameFlow, replace] {
             auto check = [&](const auto& data) {
-                if (!gear::MatchesReference(ref, data))
-                    throw std::runtime_error(std::string(Tr("The file has changed. Open it again.")) + " " + ref.location);
+                if (!MatchesReference(ref, data))
+                    throw std::runtime_error(std::string(Tr("The file has changed. Open it again.")) + " " + ref.DisplayLocation());
             };
             if (gameFlow)
             {
                 EnsureFlow();
                 check(flow.flow);
                 ShowFlow();
-                flow.selected = ref.node;
-                const auto& scene = flow.flow.scenes.at(ref.node);
+                flow.selected = ref.location.ownerID;
+                const auto& scene = flow.flow.scenes.at(ref.location.ownerID);
                 flow.pan = {24 - scene.x, 24 - scene.y};
-                flow.focusRoute = ref.routeIndex;
+                flow.focusRoute = ref.location.routeIndex;
             }
             else if (scenario)
             {
@@ -1268,9 +1269,9 @@ struct Workspace
                 if (replace) next.Open(ref.file);
                 check((replace ? next : doc).data.Build());
                 if (replace) Load(std::move(next));
-                Select(doc.data.Find(ref.node));
+                Select(doc.data.Find(ref.location.ownerID));
                 Focus();
-                focusRoute = ref.routeIndex;
+                focusRoute = ref.location.routeIndex;
                 view = View::Scenario;
             }
             else
@@ -1280,10 +1281,10 @@ struct Workspace
                 check((replace ? next : phases.draft).data);
                 if (replace) phases.draft = std::move(next);
                 SyncScene(phases.draft.file.parent_path());
-                phases.Select(ref.node);
+                phases.Select(ref.location.ownerID);
                 phases.focus = true;
                 phases.matrix = false;
-                phases.focusRoute = ref.routeIndex;
+                phases.focusRoute = ref.location.routeIndex;
                 view = View::Scene;
             }
             fromPhase = false;

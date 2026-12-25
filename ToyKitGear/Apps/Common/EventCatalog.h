@@ -4,18 +4,19 @@
 #include <memory>
 
 namespace toy::kit::gear {
-// 保存後の編集で遷移先・順番・条件が変わった場合、別の行へ移動しない。
-template<class Document>
-bool MatchesReference(const EventReference& saved, const Document& current)
+// ファイル上の所在は Gear だけが保持する。C++ 定義には表示用の出典を付ける。
+struct CatalogReference : EventReference
 {
-    for (const auto& ref : CollectEventReferences(current))
+    std::filesystem::path file;
+    std::string source;
+    int line = 0;
+    std::string DisplayLocation() const;
+    bool CanNavigate() const
     {
-        if (ref.node == saved.node && ref.routeIndex == saved.routeIndex &&
-            ref.name == saved.name && ref.fields == saved.fields && ref.count == saved.count &&
-            ref.use == saved.use && saved.location.ends_with(" / " + ref.location)) return true;
+        return !file.empty() && (use == EventUse::SceneTransition ||
+            use == EventUse::PhaseTransition || use == EventUse::Scenario);
     }
-    return false;
-}
+};
 
 // 編集中の定義は、保存するまで他の編集画面に公開しない。
 class EventCatalog
@@ -29,7 +30,7 @@ public:
     bool Dirty() const { return file.Dirty() && (existed || !file.data.events.empty()); }
     const EventRegistry& Registry() const { return saved; }
     std::vector<EventDesc>& Definitions() { return file.data.events; }
-    std::vector<EventReference> references;
+    std::vector<CatalogReference> references;
     std::vector<std::string> errors;
 private:
     std::filesystem::path root;

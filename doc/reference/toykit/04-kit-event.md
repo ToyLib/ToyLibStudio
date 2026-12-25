@@ -54,7 +54,9 @@ void RegisterEvents(toy::kit::GameFlow& flow)
 
 [EventDocument.h](../../../ToyKit/include/KitEvent/EventDocument.h) の `ParseEvents` と `EventsJson` で変換できます。`EventFile::Open(path)` の後に `data.events` を編集し、`Dirty()` で変更を確認して `Save()` で保存します。外部変更があれば保存を拒否し、上書き時はバックアップを残します。`ProjectEvents(game)` はゲームのルートディレクトリから標準定義と固有定義をまとめて読み込みます。`ValidateEventReferences(registry, data)` でフロー、フェーズ、台本、状態グラフの参照を検証できます。
 
-`CollectEventReferences(data)` は同じ4種類のデータから参照名・位置・用途・項目・回数を取り出します。`EventReference::Issue(registry)` は有効な参照なら空文字列を返します。StateGraph の遷移は `TransitionRule::trigger` と `name` で条件とイベントを区別します。JSON では `condition` と `event` のどちらか一方を指定します。
+`CollectEventReferences(data)` は同じ4種類のデータから参照名・位置・用途・項目・回数を取り出します。`EventReference::Issue(registry)` は有効な参照なら空文字列を返します。参照位置は `EventReference::location` の `ownerID`、`targetID`、`routeIndex`、`scenarioID` で表します。`MatchesReference(ref, data)` で現在のデータと照合できます。ファイルと行番号は Gear の `CatalogReference` が保持し、表示用の文字列は `DisplayLocation()` で生成します。
+
+StateGraph の遷移は `TransitionRule::trigger` と `name` で条件とイベントを区別します。JSON では `condition` と `event` のどちらか一方を指定します。
 
 `ParseEventScope` と `ParseEventFieldType` で名前を列挙値に変換できます。逆変換は `ToString` を使います。C++ の Behavior と Lua で発行先を省略すると、初回 Enter で発行した場合もイベント定義の既定値を使います。
 

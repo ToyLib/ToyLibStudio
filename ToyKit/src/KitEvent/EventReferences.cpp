@@ -31,8 +31,8 @@ std::vector<EventReference> CollectEventReferences(const FlowDefinition& flow)
         for (int i = 0; i < static_cast<int>(node.routes.size()); ++i)
         {
             const auto& route = node.routes[i];
-            refs.push_back({route.when.event, id+" → "+route.target, EventUse::SceneTransition,
-                            route.when.filter, route.when.count, id, i});
+            refs.push_back({route.when.event, EventUse::SceneTransition,
+                            route.when.filter, route.when.count, {id,route.target,i}});
         }
     return refs;
 }
@@ -44,8 +44,8 @@ std::vector<EventReference> CollectEventReferences(const PhaseDocument& document
         for (int i = 0; i < static_cast<int>(phase.transitions.size()); ++i)
         {
             const auto& route = phase.transitions[i];
-            refs.push_back({route.when.event, id+" → "+route.next, EventUse::PhaseTransition,
-                            route.when.filter, route.when.count, id, i});
+            refs.push_back({route.when.event, EventUse::PhaseTransition,
+                            route.when.filter, route.when.count, {id,route.next,i}});
         }
     return refs;
 }
@@ -58,8 +58,8 @@ std::vector<EventReference> CollectEventReferences(const ScenarioDesc& scenario)
         {
             const auto& route = line.routes[i];
             if (!route.event.empty())
-                refs.push_back({route.event, id+" #"+std::to_string(i+1), EventUse::Scenario, route.payload,
-                                1, id, static_cast<int>(i)});
+                refs.push_back({route.event, EventUse::Scenario, route.payload,
+                                1, {id,{},static_cast<int>(i),scenario.eventID}});
         }
     return refs;
 }
@@ -67,9 +67,12 @@ std::vector<EventReference> CollectEventReferences(const ScenarioDesc& scenario)
 std::vector<EventReference> CollectEventReferences(const runtime::StateGraph& graph)
 {
     std::vector<EventReference> refs;
-    for (const auto& row : graph.transitions)
+    for (int i = 0; i < static_cast<int>(graph.transitions.size()); ++i)
+    {
+        const auto& row = graph.transitions[i];
         if (row.IsEvent())
-            refs.push_back({row.name, row.from+" → "+row.to, EventUse::Slot, {}});
+            refs.push_back({row.name, EventUse::Slot, {}, 1, {row.from,row.to,i}});
+    }
     return refs;
 }
 }
