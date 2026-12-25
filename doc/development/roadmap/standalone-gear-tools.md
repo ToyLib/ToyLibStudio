@@ -204,3 +204,17 @@ Browser の改名・削除、複数ファイル保存、ゲーム内エディタ
 - GearTests、StudioTests、LauncherTests、GearTranslationAudit と関連 Smoke を実行する。
   Studio 無効、単一ゲーム、対応する描画バックエンドの構成を検証し、ゲーム配布物に制作アプリや個人設定を含めない。
 - 各段階で差分を点検し、設定移管と IDE 設定以外の既存 JSON に変更がないことを確認する。
+
+## 3-1 調査結果
+
+| 登録元・定義 | 編集側の参照 | 単体実行の境界 |
+| --- | --- | --- |
+| OniTaiji Application の Register と AddModule | CharacterRegistry の Catalog、CharacterAPI.json | 登録関数と被弾処理はゲームに残る |
+| RegisterActions | actions の ID、制約、継続ポリシー | handler / create とサービスを区別する。登録済みのゲーム処理のみ発行を模擬 |
+| RegisterBehaviors、Condition | behaviors、conditions、stateGraphs、assignments | Lua と標準実装は実行可能。関数がない遷移条件、C++ 行動は診断する |
+| ConfigureGame | SceneFolders → ListFlowScenes、GameFlow.json | フォルダ候補は C++ ファクトリの存在を保証しない。実起動は GameApp で検証 |
+| KitEvent、Scenario | EventCatalog の Events.json と標準定義、シナリオ・フェーズ・ソース参照走査 | 動的に合成した名前は静的走査の対象外 |
+| Object、Projectile | GearPaths 配下の定義と共通プレビュー | ゲーム側の生成サービス・命中処理は本編で検証 |
+
+GenerateCharacterAPI の対象は選択中のゲーム登録から決まる。対象外でも直近の生成ファイルがあれば
+編集できるが、鮮度を保証できない。未生成の作品は標準定義と Lua を利用し、ゲーム固有の未解決参照を通知する。
