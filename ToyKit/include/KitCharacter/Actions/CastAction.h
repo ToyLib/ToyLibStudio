@@ -1,0 +1,38 @@
+#pragma once
+#include "KitCharacter/AttackAction.h"
+
+namespace toy::kit {
+
+// 発動コストと再使用時間は同じリソースを使う技で共有する。
+template<class Context>
+class CastAction : public MagicAction<Context>
+{
+public:
+    std::string Id() const final { return this->State().skill.id; }
+
+private:
+    runtime::AbilityResource& Resource() const final
+    {
+        const auto& [player, skill] = this->State();
+        return player.pools.at(skill.resource).resource;
+    }
+
+    float Cost() const final { return this->State().skill.cost; }
+    float CooldownSeconds() const final { return this->State().skill.cooldown; }
+
+    runtime::AttackSpec Motion() const final
+    {
+        const auto& [player, skill] = this->State();
+        return {skill.motion, player.idle, {skill.start, skill.end, 0, 0, 1, false},
+                skill.requireTarget, skill.trail ? AnimFlags::Trail : AnimFlags::None};
+    }
+
+protected:
+    void OnStarted(Character&) override
+    {
+        const auto& [player, skill] = this->State();
+        player.Sound(skill.cast);
+    }
+};
+
+} // namespace toy::kit

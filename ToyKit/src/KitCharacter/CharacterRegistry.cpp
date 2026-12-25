@@ -1,11 +1,9 @@
 #include "KitCharacter/BehaviorContextAPI.h"
 #include "CharacterValidation.h"
-#include "PlayMotionAction.h"
-#include "KitCharacter/AttackAction.h"
+#include "Actions/RegisterActions.h"
 #include "KitCore/ProjectPaths.h"
 #include "KitCharacter/CharacterRegistry.h"
 #include "KitCharacter/StateMachinePresets.h"
-#include "KitCharacter/Control/PlayerControls.h"
 #include "KitStudio/GearPaths.h"
 #include "Utils/JsonHelper.h"
 #include <algorithm>
@@ -108,22 +106,6 @@ void CharacterRegistry::RegisterAction(ActionSpec spec)
     }
 }
 
-// Lua からの依存を検証する前に公開する。実行インスタンスは個体の生成時に結び付ける。
-void CharacterRegistry::RegisterSkills(const CharacterDesc& data)
-{
-    if (data.role != CharacterRole::Player) return;
-    for (const auto& skill : data.actions)
-    {
-        if (skill.id == "ToyKit.Melee") continue; // 標準アクションの演出だけを差し替える
-        ActionSpec spec{skill.id, skill.type == SkillType::Heal ? "回復" :
-            skill.type == SkillType::Melee ? "近接攻撃" : "飛翔体を発射", {}};
-        spec.playerOnly = true;
-        spec.catalogOngoing = true;
-        spec.policy = {{"Movement", "UpperBody"}, 1, false, false, true};
-        RegisterAction(std::move(spec));
-    }
-}
-
 // 役割に応じて標準のアクションと遷移条件を登録し、グラフから ID で参照できるようにする。
 void CharacterRegistry::Standard(const CharacterDesc& data)
 {
@@ -138,37 +120,9 @@ void CharacterRegistry::Standard(const CharacterDesc& data)
     }
     if (data.role == CharacterRole::Player)
     {
-        if (data.combat)
-        {
-            RegisterAction(MakeMeleeAction(data));
-        }
+        RegisterPlayerActions(*this, data);
         conditions.emplace("ToyKit.TargetLocked", PlayerStateMachine::TargetLocked);
         conditions.emplace("ToyKit.TargetReleased", PlayerStateMachine::TargetReleased);
-        // L2 と B の意味はゲームごとに異なる。対象切替からロック・解除の判断を分離する。
-        RegisterAction({"ToyKit.LockTarget", "候補から対象をロックする",
-            [](Character& body, const ActionRequest&) {
-                return body.TryLockOnTarget();
-            }, true});
-        ActionSpec select{"ToyKit.SelectTarget", "L1 / R1 で対象を選択・切り替え",
-            [](Character& body, const ActionRequest& request) {
-                if (!request.input || !(request.input->Pressed(Button::L1) || request.input->Pressed(Button::R1)))
-                {
-                    return false;
-                }
-                character::SelectPlayerTarget(body, *request.input);
-                return true;
-            }, true, true};
-        select.allowWhileBusy = true;
-        RegisterAction(std::move(select));
-
-        ActionSpec release{"ToyKit.ReleaseTarget", "ロックを解除する",
-            [](Character& body, const ActionRequest&) {
-                body.ReleaseTarget();
-                return true;
-            }, true};
-        release.allowWhileBusy = true;
-        release.allowDuringHitStop = true;
-        RegisterAction(std::move(release));
         // プレイヤーの入力を移動やジャンプなどの標準アクション要求に変換する。
         struct PlayerControl final : Behavior
         {
@@ -197,49 +151,13 @@ void CharacterRegistry::Standard(const CharacterDesc& data)
                              [](const auto&) { return std::make_unique<PlayerControl>(); }};
         control.preset = true;
         behaviors.emplace("ToyKit.PlayerControl", std::move(control));
-        const auto motions = data.ResolvePlayerMotions();
-        RegisterAction({"ToyKit.Move", "入力で移動する",
-            [motions](Character& actor, const ActionRequest& request) {
-                if (!request.input || actor.IsPlayingAnimationOnce())
-                {
-                    return false;
-                }
-                actor.ApplyMovementInput(*request.input);
-                actor.PlayAnimation(actor.GetVerticalVelocity() != 0.f ? motions.jump :
-                                actor.IsMoving() ? (actor.IsTargetLocked() ? motions.lockOnMove : motions.run) : motions.idle);
-                return true;
-            }, true, true, {}, false, {{"Movement"}}});
-        RegisterAction({"ToyKit.Jump", "ジャンプする",
-            [motions](Character& actor, const ActionRequest&) {
-                if (!actor.IsGrounded() || actor.GetVerticalVelocity() != 0.f || actor.IsPlayingAnimationOnce())
-                {
-                    return false;
-                }
-                actor.Jump();
-                actor.PlayAnimation(motions.jump);
-                return true;
-            }, true, false, {}, false, {{"Movement"}}});
     }
     conditions.emplace("ToyKit.Defeated", [](const Observation& o) { return o.body.IsDefeated(); });
     conditions.emplace("ToyKit.Dialogue", [](const Observation& o) { return o.dialogue; });
     conditions.emplace("ToyKit.DialogueEnded", [](const Observation& o) { return !o.dialogue; });
     behaviors.emplace("ToyKit.Inactive", BehaviorSpec{{}, [](const auto&) { return std::make_unique<Behavior>(); }});
     conditions.emplace("ToyKit.AfterDelay", [](const Observation& info) { return info.elapsed >= info.delay; });
-    const int idle = data.role == CharacterRole::Player ? data.ResolvePlayerMotions().idle : data.motions.idle;
-    RegisterAction({"ToyKit.Idle", "待機モーションを再生する",
-        [idle](Character& actor, const ActionRequest&) {
-            actor.PlayAnimation(idle);
-            return true;
-        }});
-    RegisterAction(MakePlayMotionAction(data));
-    ActionSpec setLight{"ToyKit.SetLight", "指定したキャラクターライトを点灯・消灯する",
-        [](Character& actor, const ActionRequest& r) {
-            return r.light && actor.SetLightEnabled(r.light->name, r.light->enabled);
-        }};
-    setLight.allowWhileBusy = true;
-    setLight.allowDuringHitStop = true;
-    RegisterAction(std::move(setLight));
-    MovementActions(data);
+    RegisterCommonActions(*this, data);
     RegisterSkills(data);
     // 待機状態への入場時と、中断していた待機状態への復帰時に Idle を要求する。
     struct IdleBehavior final : Behavior

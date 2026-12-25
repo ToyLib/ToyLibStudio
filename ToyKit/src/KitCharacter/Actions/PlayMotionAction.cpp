@@ -1,5 +1,4 @@
-#pragma once
-#include "KitCharacter/CharacterBehavior.h"
+#include "ActionFactories.h"
 #include <cmath>
 
 namespace toy::kit::runtime {
@@ -64,7 +63,7 @@ private:
     bool loop = false;
 };
 
-inline ActionSpec MakePlayMotionAction(const CharacterDesc& data)
+ActionSpec MakePlayMotionAction(const CharacterDesc& data)
 {
     // Designer と同じ割り当てを使う。Player の明示指定は共通設定より優先する。
     auto clips = std::make_shared<const character::MotionClips>(character::ResolveMotionClips(data));

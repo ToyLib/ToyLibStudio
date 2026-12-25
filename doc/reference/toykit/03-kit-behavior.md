@@ -19,7 +19,7 @@
 
 ## StateGraph と移動 Action
 
-NPC・Enemy・Companion では、StateGraph が状態を選び、Behavior が Action を要求します。[移動 Action](../../../ToyKit/src/KitCharacter/MovementActions.cpp) は距離や方向、再生クリップを決め、Character と MovementUtil 経由で AgentMoveComponent に移動と旋回を指示します。旋回速度はキャラクターの `turnSpeedDegPerSec` で調整します。
+NPC・Enemy・Companion では、StateGraph が状態を選び、Behavior が Action を要求します。[追跡](../../../ToyKit/src/KitCharacter/Actions/ChaseAction.cpp) や [間合い調整](../../../ToyKit/src/KitCharacter/Actions/AdjustDistanceAction.cpp) などの移動 Action は距離や方向、再生クリップを決め、Character と MovementUtil 経由で AgentMoveComponent に移動と旋回を指示します。旋回速度はキャラクターの `turnSpeedDegPerSec` で調整します。
 
 [標準プリセット](../../../ToyKit/Assets/Behaviors) は JSON の `defaults`・`fields`・`requiredActions` を [C++](../../../ToyKit/src/KitCharacter/PresetBehaviors.cpp) と Lua で共有します。両方を提供する宣言は `native: true` を指定し、同名の Lua ファイルと C++ の生成関数を用意します。CharacterDesigner で State の **Implementation** を切り替えると、Behavior ID とパラメーターを保持したまま実装を選べます。乱数を使う行動では抽選結果が異なることがあります。
 

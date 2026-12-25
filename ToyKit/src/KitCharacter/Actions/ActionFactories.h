@@ -1,0 +1,28 @@
+#pragma once
+#include "KitCharacter/CharacterRegistry.h"
+
+namespace toy::kit::runtime {
+
+ActionSpec MakeAdjustDistanceAction(const CharacterDesc& data);
+ActionSpec MakeAlertAction(const CharacterDesc& data);
+ActionSpec MakeChaseAction(const CharacterDesc& data);
+ActionSpec MakeFaceTargetAction();
+ActionSpec MakeFleeAction(const CharacterDesc& data);
+ActionSpec MakeFollowLeaderAction(const CharacterDesc& data);
+ActionSpec MakeIdleAction(int idle);
+ActionSpec MakeJumpAction(const PlayerMotions& motions);
+ActionSpec MakeLockTargetAction();
+ActionSpec MakeMoveAction(const PlayerMotions& motions);
+ActionSpec MakeObserveAction(const CharacterDesc& data);
+ActionSpec MakePatrolAction();
+ActionSpec MakePlayMotionAction(const CharacterDesc& data);
+ActionSpec MakeReleaseTargetAction();
+ActionSpec MakeRetreatAction(const CharacterDesc& data);
+ActionSpec MakeReturnHomeAction(const CharacterDesc& data);
+ActionSpec MakeRunToTargetAction(const CharacterDesc& data);
+ActionSpec MakeSelectTargetAction();
+ActionSpec MakeSetLightAction();
+ActionSpec MakeStrafeAction(const CharacterDesc& data);
+ActionSpec MakeWalkToOffsetAction(const CharacterDesc& data);
+
+} // namespace toy::kit::runtime

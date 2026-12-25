@@ -61,8 +61,16 @@ body.SetHitReceiver([](toy::kit::Character& target, const toy::IntParameters& hi
 | JSON の検証、保存、バックアップ | [CharacterFile.cpp](../../../ToyKit/src/KitCharacter/CharacterFile.cpp) |
 | 定義の読み込み、敵・NPCの生成 | [CharacterFactory.cpp](../../../ToyKit/src/KitCharacter/CharacterFactory.cpp) |
 | 行動パラメーターとモーションの対応 | [BehaviorData.h](../../../ToyKit/include/KitCharacter/BehaviorData.h)、[MotionDesc.h](../../../ToyKit/include/KitCharacter/MotionDesc.h) |
+| 標準 Action の登録 | [RegisterActions.cpp](../../../ToyKit/src/KitCharacter/Actions/RegisterActions.cpp) |
+| キャラクター別の技とリソース | [PlayerSkills.h](../../../ToyKit/include/KitCharacter/PlayerSkills.h) |
 | 敵と仲間の初期姿勢、被弾・死亡 | [EnemyRuntime.cpp](../../../ToyKit/src/KitCharacter/EnemyRuntime.cpp) |
 | 状態ごとの Behavior と Action の実行 | [CharacterRuntime.cpp](../../../ToyKit/src/KitCharacter/CharacterRuntime.cpp) |
+
+### Action の実装を探す
+
+標準 ID の `ToyKit.` を外し、末尾に `Action.cpp` を付けると [KitCharacter/Actions](../../../ToyKit/src/KitCharacter/Actions) のファイル名になります。例えば `ToyKit.Jump` は [JumpAction.cpp](../../../ToyKit/src/KitCharacter/Actions/JumpAction.cpp) です。プレイヤーと敵の近接攻撃は [MeleeAction.cpp](../../../ToyKit/src/KitCharacter/Actions/MeleeAction.cpp) を共有します。
+
+Gear で追加した技は `actionDefinitions` の `type` を確認します。弾の型を差し替えられるテンプレート実装は [FireProjectileAction.h](../../../ToyKit/include/KitCharacter/Actions/FireProjectileAction.h) と [HealAction.h](../../../ToyKit/include/KitCharacter/Actions/HealAction.h) にあります。[桃太郎の操作と実装の対応表](../../examples/onitaiji-player.md#入力から-action-を選ぶ) も参照してください。
 
 ## 1. ゲームとCharacter Designerの関係
 

@@ -205,8 +205,8 @@ Phase 8.7 の確認範囲は CMake・Xcode、CTest 31 件、OpenGL・Vulkan の 
 ### 現状の分岐
 
 - [Player](../../Game/OniTaiji/src/Momotaro.cpp) は C++ / Lua の入力を 旧 `HandlePlayerInput` で扱い、移動などを実行しつつ技名を返す。PlayerCombat::Attack がロックオン、技の準備、詠唱の記録、PlayAttack、演出通知を担当する。
-- [戦闘 Action](../../ToyKit/src/KitCharacter/EnemyRuntime.cpp) が近接攻撃を開始する。
-- [移動 Action](../../ToyKit/src/KitCharacter/MovementActions.cpp) は Behavior の指示で移動と旋回を行う。
+- [戦闘 Action](../../ToyKit/src/KitCharacter/Actions/MeleeAction.cpp) が近接攻撃を開始する。
+- [移動 Action](../../ToyKit/src/KitCharacter/Actions/MoveAction.cpp) は Behavior の指示で移動と旋回を行う。
 
 ### 目標のクラス構成
 

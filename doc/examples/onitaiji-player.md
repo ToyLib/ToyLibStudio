@@ -16,13 +16,17 @@
 
 [探索](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Momotaro_Field.lua) と [戦闘](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Momotaro_Battle.lua) の onInput が入力を解釈する。
 
-| 入力 | 要求する Action |
-| --- | --- |
-| 移動、A | ToyKit.Move、ToyKit.Jump |
-| L1 / R1、B 単独 | ToyKit.SelectTarget、ToyKit.ReleaseTarget |
-| L2 + X | OniTaiji.Momotaro.Heal |
-| L2 + B | ToyKit.Melee |
-| L2 + Y | ToyKit.FireProjectile |
+| 入力 | 要求する Action | C++ 実装 |
+| --- | --- | --- |
+| 移動 | `ToyKit.Move` | [MoveAction.cpp](../../ToyKit/src/KitCharacter/Actions/MoveAction.cpp) |
+| A | `ToyKit.Jump` | [JumpAction.cpp](../../ToyKit/src/KitCharacter/Actions/JumpAction.cpp) |
+| L1 / R1 | `ToyKit.SelectTarget` | [SelectTargetAction.cpp](../../ToyKit/src/KitCharacter/Actions/SelectTargetAction.cpp) |
+| B 単独 | `ToyKit.ReleaseTarget` | [ReleaseTargetAction.cpp](../../ToyKit/src/KitCharacter/Actions/ReleaseTargetAction.cpp) |
+| L2 + X | `OniTaiji.Momotaro.Heal` | [HealAction.h](../../ToyKit/include/KitCharacter/Actions/HealAction.h) |
+| L2 + B | `ToyKit.Melee` | [MeleeAction.cpp](../../ToyKit/src/KitCharacter/Actions/MeleeAction.cpp) |
+| L2 + Y | `ToyKit.FireProjectile` | [FireProjectileAction.h](../../ToyKit/include/KitCharacter/Actions/FireProjectileAction.h) |
+
+[RegisterActions.cpp](../../ToyKit/src/KitCharacter/Actions/RegisterActions.cpp) で役割ごとの標準 Action を登録する。キャラクターに追加した技は [PlayerSkills::Bind](../../ToyKit/include/KitCharacter/PlayerSkills.h) で種類と実装を結び付ける。火球と回復のモーション・消費 MP・再使用時間は [CastAction.h](../../ToyKit/include/KitCharacter/Actions/CastAction.h) を参照。弾の生成処理 `Shoot()` は [FireProjectileAction.h](../../ToyKit/include/KitCharacter/Actions/FireProjectileAction.h) にある。
 
 Momotaro は L2 を技の組み合わせに使う。L1 / R1 の対象選択は B や L2 の入力を解釈せず、攻撃中は対象を維持する。B 単独の解除はヒットストップ中も受け付ける。
 
@@ -30,7 +34,7 @@ Momotaro は L2 を技の組み合わせに使う。L1 / R1 の対象選択は B
 
 ## 技を変更する
 
-近接攻撃は [ToyKit.Melee](../../ToyKit/src/KitCharacter/EnemyRuntime.cpp) が実行する。[Momotaro.json](../../Game/OniTaiji/KitGear/Characters/Momotaro.json) の `actionDefinitions` にある `ToyKit.Melee` が剣の動きと演出を指定する。判定は攻撃クリップの進捗 30% 以上 55% 未満で、最大 2.5 m 踏み込む。剣の軌跡と振り音は開始時に有効になり、命中ごとに効果音と SwordHit ライトを発動する。命中通知の購読は一振りの終了または中断で解除される。
+近接攻撃は [ToyKit.Melee](../../ToyKit/src/KitCharacter/Actions/MeleeAction.cpp) が実行する。[Momotaro.json](../../Game/OniTaiji/KitGear/Characters/Momotaro.json) の `actionDefinitions` にある `ToyKit.Melee` が剣の動きと演出を指定する。判定は攻撃クリップの進捗 30% 以上 55% 未満で、最大 2.5 m 踏み込む。剣の軌跡と振り音は開始時に有効になり、命中ごとに効果音と SwordHit ライトを発動する。命中通知の購読は一振りの終了または中断で解除される。
 
 | 実装 | モーション | 消費 MP | 共有の待ち時間 | 効果 |
 | --- | --- | ---: | ---: | --- |
