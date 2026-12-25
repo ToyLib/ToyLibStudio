@@ -1,4 +1,6 @@
 #include "GearUI/LuaEditor.h"
+#include "GearUI/ImeOverlay.h"
+#include "GearUI/LuaEditing.h"
 #include "GearUI/LuaEditorStyle.h"
 #include "GearUI/Text.h"
 #include <imgui_internal.h>
@@ -72,15 +74,36 @@ bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& languag
     {
         ImGui::SetKeyboardFocusHere();
     }
-    struct Input { LuaEditor& editor; const LuaLanguage& language; } input{*this, language};
-    const auto tab = language.complete ? ImGuiInputTextFlags_CallbackCompletion : ImGuiInputTextFlags_AllowTabInput;
+    struct Input { LuaEditor& editor; const LuaLanguage& language; char key = 0; } input{*this, language};
+    auto& io = ImGui::GetIO();
+    if (Focused() && !ImeOverlay::Composing())
+    {
+        if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Slash)) input.key = '/';
+        if (io.KeyShift && ImGui::IsKeyPressed(ImGuiKey_Tab)) input.key = '\b';
+        if (ImGui::IsKeyPressed(ImGuiKey_Escape)) ImGui::ClearActiveID();
+    }
     const bool edited = ImGui::InputTextMultiline("##source", &text,
-        {std::max(1.f, width - gutter), height}, tab | ImGuiInputTextFlags_CallbackAlways,
+        {std::max(1.f, width - gutter), height}, ImGuiInputTextFlags_AllowTabInput | ImGuiInputTextFlags_CallbackCharFilter | ImGuiInputTextFlags_CallbackAlways,
         [](ImGuiInputTextCallbackData* data) {
             auto& context = *static_cast<Input*>(data->UserData);
             auto& editor = context.editor;
-            if (data->EventFlag == ImGuiInputTextFlags_CallbackCompletion)
+            if (data->EventFlag == ImGuiInputTextFlags_CallbackCharFilter)
+            {
+                auto& io = ImGui::GetIO();
+                const auto c = data->EventChar;
+                if (!ImeOverlay::Composing() && !io.KeyCtrl && !ImGui::IsKeyDown(ImGuiKey_Insert) && c < 128 &&
+                    (c == '\n' || c == '\t' || (io.InputQueueCharacters.Size == 1 &&
+                        editing::pairs.find(char(c)) != std::string_view::npos)))
+                {
+                    context.key = char(c);
+                    return 1;
+                }
+                return 0;
+            }
+            if (context.key == '\t' && context.language.complete && !data->HasSelection())
                 context.language.complete(*data);
+            else if (context.key)
+                editing::Edit(*data,editor.mSource,context.key);
             if (editor.seek >= 0)
             {
                 data->SelectionStart = data->SelectionEnd = data->CursorPos =
@@ -121,6 +144,7 @@ bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& languag
             numbers->PushClipRect({origin.x, clip.Min.y}, {child->Pos.x, clip.Max.y}, true);
             numbers->AddRectFilled(origin, {child->Pos.x, clip.Max.y}, lua_editor::Gutter);
             code->PushClipRect(clip.Min, clip.Max);
+            auto match = editing::Match(mSource,text,Focused() ? cursor : text.npos);
             const int first = std::max(0, static_cast<int>(std::floor((clip.Min.y - y) / fontSize)));
             for (int i = first; i < static_cast<int>(mSource.lines.size()); ++i)
             {
@@ -144,6 +168,15 @@ bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& languag
                 {
                     code->AddRectFilled({clip.Min.x, top}, {clip.Max.x, top + fontSize},
                                         IM_COL32(150, 175, 210, 24));
+                }
+                for (auto p : {match.first, match.second})
+                {
+                    auto start = mSource.lines[i].offset;
+                    if (p >= start && p < text.size() && (size_t(i+1) == mSource.lines.size() || p < mSource.lines[i+1].offset))
+                    {
+                        float px = x + ImGui::CalcTextSize(text.data()+start,text.data()+p).x;
+                        code->AddRectFilled({px,top},{px+fontSize*.6f,top+fontSize},IM_COL32(220,190,90,90));
+                    }
                 }
                 float pen = x;
                 for (const auto& span : mSource.lines[i].spans)

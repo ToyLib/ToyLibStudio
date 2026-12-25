@@ -20,8 +20,10 @@ public:
     void Install(SDL_Window* window);
     void ProcessEvent(const SDL_Event& event);
     void Draw() const;
+    static bool Composing();
 
 private:
+    static void HandleIme(ImGuiContext*, ImGuiViewport*, ImGuiPlatformImeData*);
     SDL_Window* mWindow { nullptr };
     std::string mText;
     int mStart  { -1 };

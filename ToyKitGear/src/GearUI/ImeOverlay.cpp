@@ -32,31 +32,40 @@ void ImeOverlay::Install(SDL_Window* window)
     auto& platform = ImGui::GetPlatformIO();
     mSetImeData = platform.Platform_SetImeDataFn;
     platform.Platform_ImeUserData = this;
-    platform.Platform_SetImeDataFn = [](ImGuiContext* context, ImGuiViewport* viewport, ImGuiPlatformImeData* data)
-    {
-        auto& self = *static_cast<ImeOverlay*>(ImGui::GetPlatformIO().Platform_ImeUserData);
-        self.mImeData = *data;
-        if (!data->WantVisible)
-        {
-            self.mText.clear();
-        }
-        if (!self.mSetImeData)
-        {
-            return;
-        }
+    platform.Platform_SetImeDataFn = HandleIme;
+}
 
-        // 描画には ImGui 座標を使い、OS の候補ウィンドウには SDL ウィンドウ座標を渡す。
-        auto native = *data;
-        const auto size = ImGui::GetIO().DisplaySize;
-        int w, h;
-        if (data->WantVisible && size.x > 0 && size.y > 0 && SDL_GetWindowSize(self.mWindow, &w, &h))
-        {
-            native.InputPos.x *= w / size.x;
-            native.InputPos.y *= h / size.y;
-            native.InputLineHeight *= h / size.y;
-        }
-        self.mSetImeData(context, viewport, &native);
-    };
+bool ImeOverlay::Composing()
+{
+    const auto& platform = ImGui::GetPlatformIO();
+    return platform.Platform_SetImeDataFn == HandleIme && platform.Platform_ImeUserData &&
+        !static_cast<ImeOverlay*>(platform.Platform_ImeUserData)->mText.empty();
+}
+
+void ImeOverlay::HandleIme(ImGuiContext* context, ImGuiViewport* viewport, ImGuiPlatformImeData* data)
+{
+    auto& self = *static_cast<ImeOverlay*>(ImGui::GetPlatformIO().Platform_ImeUserData);
+    self.mImeData = *data;
+    if (!data->WantVisible)
+    {
+        self.mText.clear();
+    }
+    if (!self.mSetImeData)
+    {
+        return;
+    }
+
+    // 描画には ImGui 座標を使い、OS の候補ウィンドウには SDL ウィンドウ座標を渡す。
+    auto native = *data;
+    const auto size = ImGui::GetIO().DisplaySize;
+    int w, h;
+    if (data->WantVisible && size.x > 0 && size.y > 0 && SDL_GetWindowSize(self.mWindow, &w, &h))
+    {
+        native.InputPos.x *= w / size.x;
+        native.InputPos.y *= h / size.y;
+        native.InputLineHeight *= h / size.y;
+    }
+    self.mSetImeData(context, viewport, &native);
 }
 
 void ImeOverlay::ProcessEvent(const SDL_Event& event)
