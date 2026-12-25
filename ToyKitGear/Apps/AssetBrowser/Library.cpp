@@ -160,7 +160,7 @@ std::string Library::Designer(const Path& file) const
     }
     if (Inside(folder,"KitGear/Objects"))
     {
-        return "ObjectDesigner";
+        return "AssetDesigner";
     }
     if (folder == "KitGear/Projectiles")
     {

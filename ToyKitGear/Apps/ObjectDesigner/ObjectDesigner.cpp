@@ -1,10 +1,10 @@
 #include "KitStudio/AssetReferences.h"
 #include "GearEditor/Environment/ParticleEditor.h"
 #include "GearEditor/Environment/LocalLightEditor.h"
-#include "Launcher/AssetLaunch.h"
+
 #include "Camera/CameraManager.h"
 #include "Common/DesignerControls.h"
-#include "Entry.h"
+#include "AssetDesigner/Editor.h"
 #include "Common/Project.h"
 #include "KitStudio/GearPaths.h"
 #include "GearEditor/PreviewGuides.h"
@@ -114,13 +114,13 @@ static void EditPrimitive(PrimitiveDesc& p)
     ImGui::EndDisabled();
 }
 
-struct ObjectDesigner::Workspace
+struct Workspace final : studio::assets::Editor
 {
-    ObjectDesigner& app;
+    toy::Application& app;
     Project project;
-    fs::path nextGame, opened;
-    std::vector<fs::path> games;
-    std::vector<std::string> definitions, models, textures, sounds;
+    fs::path opened;
+    studio::assets::History<ObjectData> history;
+    std::vector<std::string> models, textures, sounds;
     ObjectData draft;
     ObjectData baseline;
     std::string saveId, status;
@@ -140,15 +140,67 @@ struct ObjectDesigner::Workspace
     float yaw = .55f, pitch = .3f, distance = 5;
     gear::ImGuiSystem::PanelHandle panel, controls;
 
-    explicit Workspace(ObjectDesigner& owner) : app(owner), games(FindGames())
+    Workspace(toy::Application& owner, const studio::assets::Key& key) : app(owner), project{key.game}
     {
-        if (!toy::launcher::AssetLaunch::Current().game.empty())
+        Resume();
+        Try([&] {
+            if (!key.logical.empty())
+            {
+                auto file = project.Paths().Resolve(key.logical);
+                Load(ReadObject(file), file);
+            }
+            else if (!models.empty()) New(models.front());
+            else if (!textures.empty()) New(textures.front(), true);
+        });
+    }
+
+    void Tick(float) override
+    {
+        studio::UpdateControlsShortcut(app, controls, [this] { ShowControls(); });
+    }
+
+    fs::path File() const override
+    {
+        if (opened.empty()) return {};
+        return GearPaths::Folder(GearPaths::Objects) / opened.lexically_relative(project.Paths().Directory(GearPaths::Objects));
+    }
+
+    void Commands() override
+    {
+        Changes(history, draft, [&](const auto& value) {
+            Try([&] { Load(value, opened, true); });
+        });
+    }
+
+    void Suspend() override
+    {
+        controls.reset();
+        panel.reset();
+        audio->Stop();
+        actor->DestroyActor();
+        actor = nullptr;
+    }
+
+    void Resume() override
+    {
+        app.GetRenderer()->SetClearColor(Vector3(.07f, .095f, .13f));
+        app.GetRenderer()->GetLightingManager()->SetAmbientColor(Vector3(.65f,.65f,.65f));
+        app.GetRenderer()->GetLightingManager()->SetDirectionalLight({
+            .Position = Vector3(-4,8,5), .DiffuseColor = Vector3(.65f,.62f,.58f), .SpecColor = Vector3(.2f,.2f,.2f)});
+        actor = app.GetActorManager()->Create<Actor>();
+        mesh = actor->CreateComponent<MeshComponent>();
+        figure = actor->CreateComponent<PrimitiveComponent>();
+        figure->SetVisible(false);
+        board = actor->CreateComponent<BillboardComponent>();
+        audio = actor->CreateComponent<SoundComponent>();
+        effects.clear();
+        lights.clear();
+        Refresh();
+        if (draft.primitive || draft.IsBillboard() || !draft.model.empty())
         {
-            nextGame = toy::launcher::AssetLaunch::Current().game;
-        }
-        else if (games.size() == 1)
-        {
-            nextGame = games.front();
+            auto savedDistance = distance;
+            Try([&] { Load(draft, opened, true); });
+            distance = savedDistance;
         }
         ShowControls();
         panel = gear::ImGuiSystem::Get(app)->RegisterPanel([this] { Viewport(); });
@@ -163,7 +215,6 @@ struct ObjectDesigner::Workspace
     void Refresh()
     {
         auto paths = project.Paths();
-        definitions = paths.Files(GearPaths::Objects, {".json"});
         models = paths.Meshes(GearPaths::Objects);
         auto shared = paths.Meshes(GearPaths::Models);
         models.insert(models.end(), shared.begin(), shared.end());
@@ -281,6 +332,7 @@ struct ObjectDesigner::Workspace
         {
             opened = file;
             baseline = draft;
+            history = {};
         }
         Message();
     }
@@ -311,59 +363,7 @@ struct ObjectDesigner::Workspace
         Load(fresh, {});
     }
 
-    void SwitchGame()
-    {
-        Project next{std::exchange(nextGame, {})};
-        std::error_code ec;
-        if (!next.Paths().EnsureDirectories(ec))
-        {
-            return Message(ec.message(), true);
-        }
-        if (actor)
-        {
-            app.GetRenderer()->WaitIdle();
-            audio->Stop();
-            actor->DestroyActor();
-            app.GetAssetManager()->UnloadData(toy::Mount::Assets);
-            app.GetAssetManager()->UnloadData(toy::kit::GearPaths::Root);
-        }
-        project = next;
-        project.Mount(*app.GetAssetManager());
-        actor = app.GetActorManager()->Create<Actor>();
-        mesh = actor->CreateComponent<MeshComponent>();
-        figure = actor->CreateComponent<PrimitiveComponent>();
-        figure->SetVisible(false);
-        board = actor->CreateComponent<BillboardComponent>();
-        audio = actor->CreateComponent<SoundComponent>();
-        effects.clear();
-        lights.clear();
-        draft = {};
-        opened.clear();
-        baseline = draft;
-        Message();
-        Refresh();
-        auto launch = std::exchange(toy::launcher::AssetLaunch::Current(), {});
-        if (launch.game == project.game)
-        {
-            auto file = project.Paths().Resolve(launch.logical);
-            Load(ReadObject(file), file);
-        }
-        else if (!definitions.empty())
-        {
-            auto file = project.Paths().Resolve(definitions.front());
-            Load(ReadObject(file), file);
-        }
-        else if (!models.empty())
-        {
-            New(models.front());
-        }
-        else if (!textures.empty())
-        {
-            New(textures.front(), true);
-        }
-    }
-
-    bool Dirty() const { return actor && draft != baseline; }
+    bool Dirty() const override { return draft != baseline; }
 
     void Save(const std::string& id, bool copy)
     {
@@ -377,6 +377,7 @@ struct ObjectDesigner::Workspace
         opened = file;
         draft = value;
         baseline = draft;
+        history = {};
         Refresh();
         Message(Tr("Saved  •  Layout > + Static > Object/") + id);
     }
@@ -408,46 +409,7 @@ struct ObjectDesigner::Workspace
     // オブジェクト定義のファイル一覧から、編集対象の切り替えと保存を行う。
     void Files()
     {
-        if (ImGui::BeginCombo(Label("Game"), project.game.empty() ? Tr("Select game...") : Utf8(project.game.filename()).c_str()))
-        {
-            if (ImGui::IsWindowAppearing())
-            {
-                games = FindGames();
-            }
-            for (const auto& game : games)
-            {
-                if (ImGui::Selectable(Utf8(game.filename()).c_str(), game == project.game) && game != project.game)
-                {
-                    Change([this, game] { nextGame = game; });
-                }
-            }
-            ImGui::EndCombo();
-        }
-        if (!actor)
-        {
-            ImGui::TextWrapped("%s", Tr("Create a KitGear folder in the Game or Sandbox project and reopen the Game list."));
-            return;
-        }
-        if (ImGui::BeginCombo(Label("Object"), opened.empty() ? Tr("New object") : draft.id.c_str()))
-        {
-            if (ImGui::IsWindowAppearing())
-            {
-                Refresh();
-            }
-            if (definitions.empty())
-            {
-                ImGui::TextDisabled("%s", Tr("No saved objects"));
-            }
-            for (const auto& path : definitions)
-            {
-                const auto file = project.Paths().Resolve(path);
-                if (ImGui::Selectable(path.c_str(), opened == file))
-                {
-                    Change([this, file] { Load(ReadObject(file), file); });
-                }
-            }
-            ImGui::EndCombo();
-        }
+        ImGui::TextUnformatted(opened.empty() ? Tr("New") : Utf8(opened.filename()).c_str());
         if (gear::editor::FileButton(Label("New"), gear::editor::Action::First))
         {
             ImGui::OpenPopup(Label("Choose asset"));
@@ -840,8 +802,8 @@ struct ObjectDesigner::Workspace
             return;
         }
         const float width = controls && !gear::ImGuiSystem::Get(app)->HasEditorWindow() ? Width() : 0;
-        ImGui::SetNextWindowPos({0,0});
-        ImGui::SetNextWindowSize({size.x - width, size.y});
+        ImGui::SetNextWindowPos({studio::assets::Sidebar(), 0});
+        ImGui::SetNextWindowSize({size.x - width - studio::assets::Sidebar(), size.y});
         if (ImGui::Begin(Label("Object preview"), nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
                          ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings))
         {
@@ -873,7 +835,7 @@ struct ObjectDesigner::Workspace
             auto* renderer = app.GetRenderer();
             app.GetCameraManager()->SetManualView(view);
             auto proj = renderer->GetProjectionMatrix();
-            proj.mat[2][0] = -width / size.x;
+            proj.mat[2][0] = (studio::assets::Sidebar() - width) / size.x;
             renderer->SetProjectionMatrix(proj);
             studio::PreviewGuides world{view, proj, size, ImGui::GetWindowDrawList()};
             if (grid)
@@ -894,26 +856,10 @@ struct ObjectDesigner::Workspace
     }
 };
 
-ObjectDesigner::ObjectDesigner() = default;
-ObjectDesigner::~ObjectDesigner() = default;
 
-void ObjectDesigner::InitGame()
-{
-    GetRenderer()->SetClearColor(Vector3(.07f, .095f, .13f));
-    GetRenderer()->GetLightingManager()->SetAmbientColor(Vector3(.65f,.65f,.65f));
-    GetRenderer()->GetLightingManager()->SetDirectionalLight({
-        .Position = Vector3(-4,8,5), .DiffuseColor = Vector3(.65f,.62f,.58f), .SpecColor = Vector3(.2f,.2f,.2f)});
-    mWorkspace = std::make_unique<Workspace>(*this);
-}
-
-void ObjectDesigner::UpdateGame(float)
-{
-    studio::UpdateControlsShortcut(*this, mWorkspace->controls, [this] { mWorkspace->ShowControls(); });
-    if (!mWorkspace->nextGame.empty())
-    {
-        mWorkspace->Try([this] { mWorkspace->SwitchGame(); });
-    }
-}
-
-void ObjectDesigner::ShutdownGame() { mWorkspace.reset(); }
 } // namespace object_designer
+
+studio::assets::Tool studio::assets::MakeObject(toy::Application& app, const Key& key)
+{
+    return std::make_unique<object_designer::Workspace>(app, key);
+}
