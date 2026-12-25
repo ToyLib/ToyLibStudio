@@ -18,7 +18,7 @@ enum class LaunchMode
 struct LaunchOptions
 {
     std::span<const char* const> arguments; // 実行ファイル名を除く
-    std::string nextGame; // アプリ終了後に直接開く登録 ID
+
 };
 
 inline LaunchOptions& GetLaunchOptions()

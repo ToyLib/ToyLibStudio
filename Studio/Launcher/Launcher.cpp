@@ -1,4 +1,3 @@
-#include "Launcher/AssetLaunch.h"
 #include "Launcher/Launcher.h"
 #include "GearDebug/DebugMonitor.h"
 #include "Utils/Log.h"
@@ -19,7 +18,7 @@ namespace
 {
 
 // IDE が追加する引数は無視する。
-std::optional<std::string_view> ParseGame(std::span<const char* const> args)
+std::optional<std::string_view> ParseOption(std::span<const char* const> args, std::string_view option)
 {
     std::string_view result;
     for (size_t i = 0; i < args.size(); ++i)
@@ -27,7 +26,7 @@ std::optional<std::string_view> ParseGame(std::span<const char* const> args)
         const std::string_view arg = args[i];
         const auto split = arg.find('=');
         const auto key = arg.substr(0, split);
-        if (key != "--game")
+        if (key != option)
         {
             continue;
         }
@@ -116,7 +115,7 @@ const GameRegistration* SelectGame(std::span<const GameRegistration> games,
         if (game.isTool)
         {
             rows.push_back(&game);
-            tools.push_back({game.id, game.label.data(), nullptr, game.separatorBefore});
+            tools.push_back({.id = game.id, .label = game.label.data(), .separatorBefore = game.separatorBefore, .external = !game.create});
         }
     }
 
@@ -126,21 +125,13 @@ const GameRegistration* SelectGame(std::span<const GameRegistration> games,
 
 std::unique_ptr<Application> CreateGameApplication(
     const GameRegistration& game, RenderBackendType backend = RenderBackendType::Unknown,
-    launcher::AssetLaunch asset = {})
+    std::filesystem::path project = {}, std::filesystem::path logical = {})
 {
     // 前のゲームで決まった値が残るので、起動のたびに設定ファイルから読み直す
     RenderBackendState::Get().Set(game.ResolveBackend(ReadPreferredBackend(), backend));
-    // Designer は生成時から選択されたアセットを参照できる。
-    if (game.isTool)
-    {
-        launcher::AssetLaunch::Current() = std::move(asset);
-    }
+    if (!game.create) return nullptr;
     auto app = game.create();
-    if (!app)
-    {
-        launcher::AssetLaunch::Current() = {};
-        return nullptr;
-    }
+    if (!app) return nullptr;
     std::string stage;
     if (!game.isTool)
     {
@@ -153,11 +144,11 @@ std::unique_ptr<Application> CreateGameApplication(
         }
         // macOS の /var と /private/var のように同じ作品を指す別表記も受け付ける。
         std::error_code ec;
-        if (UsesStudio(game) && game.setup && !asset.game.empty() &&
-            std::filesystem::equivalent(asset.game, directory, ec))
+        if (UsesStudio(game) && game.setup && !project.empty() &&
+            std::filesystem::equivalent(project, directory, ec))
         {
-            const auto id = asset.logical.parent_path().filename().string();
-            if (kit::GearPaths::ValidId(id) && asset.logical == kit::GearPaths::Scene(id) / "Layout.json")
+            const auto id = logical.parent_path().filename().string();
+            if (kit::GearPaths::ValidId(id) && logical == kit::GearPaths::Scene(id) / "Layout.json")
             {
                 stage = id;
             }
@@ -178,35 +169,29 @@ std::unique_ptr<Application> CreateLauncherApplication(
     std::span<const GameRegistration> games, LaunchMode& mode, const char* title)
 {
     auto& options = GetLaunchOptions();
-    const auto nextGame = std::exchange(options.nextGame, {});
-    auto asset = std::exchange(launcher::AssetLaunch::Current(), {});
     if (games.empty())
     {
         toy::LogError("[Launch] No games are registered");
         return nullptr;
     }
 
-    const auto requested = ParseGame(options.arguments);
-    if (!requested)
+    const auto requested = ParseOption(options.arguments, "--game");
+    const auto project = ParseOption(options.arguments, "--project");
+    const auto asset = ParseOption(options.arguments, "--asset");
+    if (!requested || !project || !asset)
     {
         return nullptr;
     }
-    if (!nextGame.empty())
-    {
-        if (auto* next = FindGame(games, nextGame))
-        {
-            mode = requested->empty() ? LaunchMode::ReturnToLauncher : LaunchMode::RunOnce;
-            return CreateGameApplication(*next, RenderBackendType::Unknown, std::move(asset));
-        }
-    }
-
     // 名前が見つからないときは、起動画面から選べるようにする
     if (!requested->empty())
     {
         if (const GameRegistration* game = FindGame(games, *requested))
         {
             mode = LaunchMode::RunOnce;
-            return CreateGameApplication(*game);
+            const auto path = [](std::string_view value) {
+                return std::filesystem::path(std::u8string(value.begin(), value.end()));
+            };
+            return CreateGameApplication(*game, RenderBackendType::Unknown, path(*project), path(*asset));
         }
     }
 

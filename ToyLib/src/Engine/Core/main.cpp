@@ -31,8 +31,14 @@ int main(int argc, char** argv)
     // ・アプリの多重起動を防ぐ
     // ・すでに起動中なら IsLocked() が false になる
     //---------------------------------------------------------
-    toy::SingleInstance instance;
-    if (!instance.IsLocked())
+    // A browser can open the stage while the launcher is still running.
+    bool separateEditor = false;
+#ifdef TOY_STUDIO_LAUNCHER
+    for (int i = 1; i < argc; ++i) separateEditor |= std::string_view(argv[i]) == "--asset";
+#endif
+    std::unique_ptr<toy::SingleInstance> instance;
+    if (!separateEditor) instance = std::make_unique<toy::SingleInstance>();
+    if (instance && !instance->IsLocked())
     {
         return 1;
     }
@@ -57,7 +63,7 @@ int main(int argc, char** argv)
 
         app->RunLoop();
         app->Shutdown();
-        if (mode != toy::LaunchMode::ReturnToLauncher && toy::GetLaunchOptions().nextGame.empty())
+        if (mode != toy::LaunchMode::ReturnToLauncher)
         {
             return 0;
         }

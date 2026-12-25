@@ -17,6 +17,7 @@ struct LaunchRow
     const char* frameworkBadge { nullptr };
     bool sandbox { false };
     bool vulkanOnly { false };
+    bool external { false };
 };
 
 struct LaunchRequest

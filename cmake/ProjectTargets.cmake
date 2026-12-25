@@ -34,19 +34,15 @@ set(documents
     "${studio_root}/AssetBrowser/Library.cpp"
     "${studio_root}/CharacterDesigner/Project.cpp"
     "${studio_root}/FlowDesigner/Document.cpp")
-list(REMOVE_ITEM TOOL_SOURCES ${documents})
 add_library(StudioDocuments STATIC ${documents})
 # GearUI/Text.h はヘッダーだけで使える
 target_include_directories(StudioDocuments PUBLIC "${studio_root}" "${CMAKE_SOURCE_DIR}/ToyKitGear/include")
 target_link_libraries(StudioDocuments PUBLIC ToyKit)
 use_toylib_pch(StudioDocuments)
 
-add_library(StudioTools OBJECT ${TOOL_SOURCES})
-target_include_directories(StudioTools PRIVATE "${CMAKE_SOURCE_DIR}/Studio")
-target_link_libraries(StudioTools PRIVATE StudioDocuments GearEditor)
-use_toylib_pch(StudioTools)
-
-target_link_libraries(${GAME_TARGET} PRIVATE StudioTools StudioDocuments)
+target_sources(${GAME_TARGET} PRIVATE "${studio_root}/GearConfig/GearConfig.cpp")
+target_link_libraries(${GAME_TARGET} PRIVATE StudioDocuments)
+target_compile_definitions(${GAME_TARGET} PRIVATE TOY_STUDIO_LAUNCHER)
 
 function(add_gear_app target entry)
     add_executable(${target} MACOSX_BUNDLE Studio/Standalone/Main.cpp ${ARGN})

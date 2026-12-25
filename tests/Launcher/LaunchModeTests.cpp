@@ -3,7 +3,6 @@
 #include "Launcher/Launcher.h"
 #include "Launcher/LauncherWindow.h"
 #include "Launcher/SceneSetup.h"
-#include "Launcher/AssetLaunch.h"
 #include "KitCore/GameApplication.h"
 #include "Asset/AssetManager.h"
 #include <array>
@@ -130,7 +129,6 @@ void RunLaunchModeTests()
     direct({"--game", "StarRelayRaw"}, ExpectedUI::Debug);
     direct({"--game", "AssetDesigner"}, ExpectedUI::Debug);
     direct({"--game", "FlowDesigner"}, ExpectedUI::Debug);
-    CHECK(launcher::AssetLaunch::Current().logical.empty());
     CHECK(!launch({"--game"}));
     CHECK(!launch({"--game="}));
 
@@ -162,11 +160,9 @@ void RunLaunchModeTests()
         game.ShutdownGame();
     };
     auto edit = [&](std::string logical, bool developer, const char* expected) {
-        options.nextGame = "OniTaiji";
-        launcher::AssetLaunch::Current() = {fs::absolute("Game/OniTaiji"), logical};
-        auto app = launch({});
-        CHECK(app && lastSelected == -1 && options.nextGame.empty());
-        CHECK(launcher::AssetLaunch::Current().game.empty());
+        const auto path = project.string();
+        auto app = launch({"--game","OniTaiji","--project",path.c_str(),"--asset",logical.c_str()});
+        CHECK(app && lastSelected == -1);
         start(std::move(app), developer, expected);
     };
     const auto layout = "KitGear/Scenes/Run/Layout.json";
@@ -181,14 +177,20 @@ void RunLaunchModeTests()
         selection = {.row = 0};
         auto fromList = CreateLauncherApplication(sandbox, mode);
         CHECK(fromList && fromList->GetAssetManager()->ResolvePath(Mount::KitGear, {}) == "Sandbox/OniTaiji/KitGear");
-        options.nextGame = "OniTaiji";
-        launcher::AssetLaunch::Current() = {project, layout};
-        start(CreateLauncherApplication(sandbox, mode), true, "Title");
-        options.nextGame = "OniTaiji";
-        launcher::AssetLaunch::Current() = {folder, layout};
-        start(CreateLauncherApplication(sandbox, mode), true, "Run");
-        options.nextGame = "StarRelay";
+        auto open = [&](const fs::path& game) {
+            auto source = game.string();
+            const char* args[]{"--game","OniTaiji","--project",source.c_str(),"--asset",layout};
+            options.arguments = args;
+            auto app = CreateLauncherApplication(sandbox, mode);
+            options.arguments = {};
+            return app;
+        };
+        start(open(project), true, "Title");
+        start(open(folder), true, "Run");
+        const char* args[]{"--game","StarRelay"};
+        options.arguments = args;
         auto kitOnly = CreateLauncherApplication(sandbox, mode);
+        options.arguments = {};
         CHECK(kitOnly && kit::ProjectPaths::Base(*kitOnly->GetAssetManager()) == "Sandbox/StarRelay");
         CHECK(kitOnly->GetAssetManager()->SplitPath(Mount::KitGear).first != Mount::KitGear);
         CHECK(!fs::exists(root / "Sandbox/StarRelay/KitGear"));
@@ -197,32 +199,20 @@ void RunLaunchModeTests()
     CHECK(fs::is_empty(studio));
     fs::create_directories(studio / "Scenes/Run");
     std::ofstream(project / layout) << "{}";
-    options.nextGame = "FlowDesigner";
-    launcher::AssetLaunch::Current() = {project, "KitGear/GameFlow.json"};
-    CHECK(launch({}) && options.nextGame.empty());
-    CHECK(launcher::AssetLaunch::Current().logical == "KitGear/GameFlow.json");
-    options.nextGame = "OniTaiji";
-    launcher::AssetLaunch::Current() = {root / "Sandbox/OniTaiji", layout};
-    auto mismatch = launch({});
-    CHECK(mismatch && launcher::AssetLaunch::Current().game.empty());
+    auto mismatch = launch({"--game","OniTaiji","--project","Sandbox/OniTaiji","--asset",layout});
     start(std::move(mismatch), true, "Title");
     const auto stale = root / "Game/StarRelay/KitGear";
     fs::create_directories(stale);
     std::ofstream(stale / "GameFlow.json") << "broken";
     std::ofstream(stale / "Settings.json") << "broken";
     start(launch({"--game", "StarRelay"}), true, "Title");
-    options.nextGame = "StarRelay";
-    launcher::AssetLaunch::Current() = {root / "Game/StarRelay", layout};
-    auto plain = launch({});
-    CHECK(plain && kit::gear::ImGuiSystem::Get(*plain) && launcher::AssetLaunch::Current().game.empty());
+    auto plain = launch({"--game","StarRelay","--project","Game/StarRelay","--asset",layout});
+    CHECK(plain && kit::gear::ImGuiSystem::Get(*plain));
     CHECK(!kit::GearPaths::IsManaged(*plain->GetAssetManager()));
     CHECK(kit::ProjectPaths::Base(*plain->GetAssetManager()) == "Game/StarRelay");
     start(std::move(plain), true, "Title");
     CHECK(!fs::exists(stale / "Scenes"));
-    options.nextGame = "OniTaiji";
-    launcher::AssetLaunch::Current() = {project, layout};
-    CHECK(!launch({"--game"}) && options.nextGame.empty());
-    CHECK(launcher::AssetLaunch::Current().game.empty());
+    CHECK(!launch({"--game"}));
     edit(layout, false, "Title");
     edit("KitGear/Other/Run/Layout.json", true, "Title");
     edit(layout, true, "Run");

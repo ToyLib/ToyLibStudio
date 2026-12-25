@@ -1,4 +1,5 @@
 #include "GearUI/GearSettings.h"
+#include "ToolProcess.h"
 #include "Utils/Log.h"
 #include "Input/Shortcuts.h"
 #include "LauncherWindow.h"
@@ -713,6 +714,16 @@ LaunchRequest RunLauncherWindow(std::span<const LaunchRow> labels, std::span<con
             DrawLauncher(labels, tools, state, settings, window.TopInset());
         }
 
+        const int toolIndex = state.launchRequest.row - static_cast<int>(labels.size());
+        if (toolIndex >= 0 && toolIndex < static_cast<int>(tools.size()) && tools[toolIndex].external)
+        {
+            state.launchRequest = {};
+            try { StartProcess(std::string(tools[toolIndex].id)); }
+            catch (const std::exception& e)
+            {
+                SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "ToyKit Gear", e.what(), nullptr);
+            }
+        }
         if (playground.previewRequested && !state.exitRequest)
         {
             state.launchRequest.preview = playground.script();
