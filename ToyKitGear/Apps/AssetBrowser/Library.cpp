@@ -148,7 +148,7 @@ std::string Library::Designer(const Path& file) const
     }
     if (folder == "KitGear/Characters")
     {
-        return "CharacterDesigner";
+        return "AssetDesigner";
     }
     if (Inside(folder, "KitGear/Scenarios") || (Inside(folder, "KitGear/Scenes") && logical.filename() == "Phases.json"))
     {

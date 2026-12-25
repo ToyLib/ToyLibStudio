@@ -1,7 +1,6 @@
-#include "Launcher/AssetLaunch.h"
 #include "Camera/CameraManager.h"
 #include "Common/DesignerControls.h"
-#include "Entry.h"
+#include "AssetDesigner/Editor.h"
 #include "Project.h"
 #include "ParametersPanel.h"
 #include <cmath>
@@ -53,20 +52,11 @@ static void SDLCALL Selected(void* data, const char* const* paths, int)
     }
 }
 
-struct CharacterDesigner::GameList
+struct Workspace final : studio::assets::Editor
 {
-    std::vector<fs::path> games;
-    fs::path selected;
-    std::string error;
-    gear::ImGuiSystem::PanelHandle panel;
-};
-
-struct CharacterDesigner::Workspace
-{
-    CharacterDesigner& app;
+    toy::Application& app;
+    studio::assets::History<CharacterDesc> history;
     const Project project;
-    std::vector<fs::path> games; // 一覧を開いたときに調べ直す。
-    fs::path selectedGame, nextGame; // nextGame は UpdateGame で開く。
     toy::SkeletalMeshComponent* skin;
     gear::ImGuiSystem::PanelHandle panel;
     gear::ImGuiSystem::PanelHandle controls;
@@ -74,7 +64,7 @@ struct CharacterDesigner::Workspace
     bool showGrid = true;
     bool showAxes = true;
     CharacterDesc character;
-    AppearancePanel appearance{app};
+    std::optional<AppearancePanel> appearance;
     LightPanel lightPanel;
     MarkerPanel markers;
     bool markersTabActive = false;
@@ -184,7 +174,7 @@ struct CharacterDesigner::Workspace
     bool showSensor = false;
     bool top = false;
     std::vector<CharacterEntry> entries;
-    fs::path opened, pending, targetFile, pendingModel;
+    fs::path opened, targetFile, pendingModel;
     std::vector<std::string> models;
     std::optional<CharacterDesc> savedCharacter;
     std::string saveId, parameterName, hitParameterName;
@@ -200,28 +190,88 @@ struct CharacterDesigner::Workspace
     float height = 1.6f;
     float distance = 8;
 
-    Workspace(CharacterDesigner& owner, const Project& folders) : app(owner), project(folders)
+    Workspace(toy::Application& owner, const studio::assets::Key& key) : app(owner), project{key.game}
     {
+        Resume();
+        if (!key.logical.empty()) OpenCharacter(project.Paths().Resolve(key.logical));
+    }
+
+    bool Dirty() const override
+    {
+        return designer.Dirty() || (!character.model.empty() && savedCharacter != character);
+    }
+
+    fs::path File() const override
+    {
+        if (opened.empty()) return {};
+        return toy::kit::GearPaths::Folder("Characters") / opened.filename();
+    }
+
+    void Commands() override
+    {
+        if (runtimeTest || behaviorScreen || !skin->GetMesh()) return;
+        Changes(history, character, [&](const CharacterDesc& value) {
+            auto initial = defaults;
+            Load(value);
+            defaults = initial;
+        });
+    }
+
+    void Suspend() override
+    {
+        CloseBehavior();
+        controls.reset();
+        panel.reset();
+        appearance->RemoveActors();
+        appearance.reset();
+        lightPanel = {};
+        skin->GetOwner()->DestroyActor();
+        skin = nullptr;
+        app.GetPhysWorld()->Terrain().SetPolygons({});
+    }
+
+    void Resume() override
+    {
+        app.GetRenderer()->SetClearColor(Vector3(0.085f, 0.105f, 0.14f));
+        auto lights = app.GetRenderer()->GetLightingManager();
+        lights->SetAmbientColor(Vector3(0.55f, 0.56f, 0.6f));
+        lights->SetDirectionalLight({
+            .Position = Vector3{-4, 8, 5},
+            .DiffuseColor = Vector3{0.65f, 0.62f, 0.58f},
+            .SpecColor = Vector3{0.18f, 0.18f, 0.18f},
+        });
+        // テスト中もゲームと同じ接地・重力処理を通すための水平な床。
+        const Vector3 a(-60, 0, -60), b(-60, 0, 60), c(60, 0, 60), d(60, 0, -60);
+        app.GetPhysWorld()->Terrain().SetPolygons({{a, b, c}, {a, c, d}});
+        appearance.emplace(app);
         skin = app.GetActorManager()->Create<toy::Actor>()->CreateComponent<toy::SkeletalMeshComponent>();
         Refresh();
-        const auto& launch = toy::launcher::AssetLaunch::Current();
-        if (launch.game == project.game)
+        if (!character.model.empty())
         {
-            OpenCharacter(project.Paths().Resolve(launch.logical));
-        }
-        else
-        {
-            for (const auto& entry : entries)
-            {
-                OpenCharacter(entry.file);
-                if (skin->GetMesh())
-                {
-                    break;
-                }
-            }
+            auto initial = defaults;
+            Load(character);
+            defaults = initial;
         }
         OpenControls();
         panel = gear::ImGuiSystem::Get(app)->RegisterPanel([this] { Draw(); });
+    }
+
+    toy::SimulationMode Mode() const override
+    {
+        return runtimeTest ? runtimeTest->Mode() : toy::SimulationMode::Running;
+    }
+
+    void Input(const toy::InputState& input) override
+    {
+        if (runtimeTest && SDL_GetKeyboardFocus() == app.GetSDLWindow() && !gear::ImGuiSystem::Get(app)->WantsKeyboard())
+            runtimeTest->ProcessInput(input);
+    }
+
+    void Tick(float dt) override
+    {
+        studio::UpdateControlsShortcut(app, controls, [this] { OpenControls(); });
+        appearance->Update(character, !runtimeTest && skin->GetMesh(), index.status);
+        if (runtimeTest) runtimeTest->Update(dt);
     }
 
     std::vector<std::string> ClipNames(const std::string& model)
@@ -265,7 +315,7 @@ struct CharacterDesigner::Workspace
         trialMotion.clear();
         markers.selected = 0;
         defaults = character;
-        appearance.Reload();
+        appearance->Reload();
         skin->SetMesh(mesh);
         skin->Animation()->FixTranslation(next.appearance.rootBone);
         skin->SetContourColor(toy::kit::CharacterCreateInfo{}.contourColor);
@@ -499,11 +549,7 @@ struct CharacterDesigner::Workspace
     void SwitchCharacter()
     {
         designer = {};
-        if (!pending.empty())
-        {
-            OpenCharacter(pending);
-        }
-        else if (pendingModel.empty())
+        if (pendingModel.empty())
         {
             ChooseModel(true);
         }
@@ -582,29 +628,13 @@ struct CharacterDesigner::Workspace
 
         bool change = false;
         const auto label = opened.empty() ? std::string(Tr("New character")) : Utf8(opened.stem());
-        if (ImGui::BeginCombo(Tr("Editing"), label.c_str()))
-        {
-            if (ImGui::IsWindowAppearing())
-            {
-                Refresh();
-            }
-            for (const auto& entry : entries)
-            {
-                if (ImGui::Selectable(entry.label.c_str(), opened == entry.file))
-                {
-                    pending = entry.file;
-                    change = true;
-                }
-            }
-            ImGui::EndCombo();
-        }
+        ImGui::TextUnformatted(label.c_str());
         if (gear::editor::FileButton(Label("New"), gear::editor::Action::First))
         {
             ImGui::OpenPopup(Label("New model"));
         }
         BehaviorTip(Tr("Choose a model to create a character with its own state machine."));
         ModelPopup("New model", false, [&](const fs::path& path) {
-            pending.clear();
             pendingModel = path;
             change = true;
         });
@@ -897,7 +927,7 @@ struct CharacterDesigner::Workspace
     void Appearance()
     {
         lightPanel.Draw(*skin, character.appearance.lights);
-        appearance.Draw(character);
+        appearance->Draw(character);
     }
 
     void Colliders()
@@ -1479,61 +1509,11 @@ struct CharacterDesigner::Workspace
     {
         if (behaviorScreen && !behaviorWindow && !runtimeTest)
         {
-            return std::min(1050.f, width * .84f);
+            return std::min(1050.f, width * .68f);
         }
         return std::min(480.f, width * .46f);
     }
 
-    void GameSelector()
-    {
-        bool confirm = false;
-        if (ImGui::BeginCombo(Label("Game"), Utf8(project.game.filename()).c_str()))
-        {
-            if (ImGui::IsWindowAppearing())
-            {
-                games = FindGames();
-            }
-            for (const auto& game : games)
-            {
-                const bool current = game.filename() == project.game.filename();
-                if (!ImGui::Selectable(Utf8(game.filename()).c_str(), current) || current)
-                {
-                    continue;
-                }
-                if (designer.Dirty() || (skin->GetMesh() && savedCharacter != character))
-                {
-                    selectedGame = game;
-                    confirm = true;
-                }
-                else
-                {
-                    nextGame = game;
-                }
-            }
-            ImGui::EndCombo();
-        }
-        if (confirm)
-        {
-            ImGui::OpenPopup(Label("Change game"));
-        }
-        if (ImGui::BeginPopupModal(Label("Change game"), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
-        {
-            ImGui::TextUnformatted(Tr("Switching games discards unsaved changes."));
-            if (ImGui::Button(Tr("Continue")))
-            {
-                nextGame = selectedGame;
-                ImGui::CloseCurrentPopup();
-            }
-            ImGui::SameLine();
-            if (ImGui::Button(Tr("Cancel")))
-            {
-                ImGui::CloseCurrentPopup();
-            }
-            ImGui::EndPopup();
-        }
-    }
-
-    // キャラクターのプレビューと定義編集を同じ画面から操作し、選択に応じて編集項目を切り替える。
     void DrawControls()
     {
         // 別ウィンドウでは共通エディタがツールバー下の描画領域を指定する。
@@ -1572,10 +1552,6 @@ struct CharacterDesigner::Workspace
             }
             else
             {
-                if (!selection.valid())
-                {
-                    GameSelector();
-                }
                 designer.EventDefinitions(project);
                 if (!Files())
                 {
@@ -1710,7 +1686,7 @@ struct CharacterDesigner::Workspace
         skin->SetYawOffset(Math::ToRadians(c.yaw));
         // 統合表示は投影中心だけを左へ移す。ガイドも同じ投影行列を使う。
         auto projection = app.GetRenderer()->GetProjectionMatrix();
-        projection.mat[2][0] = -width / size.x;
+        projection.mat[2][0] = (studio::assets::Sidebar() - width) / size.x;
         app.GetRenderer()->SetProjectionMatrix(projection);
         if (runtimeTest)
         {
@@ -1779,8 +1755,8 @@ struct CharacterDesigner::Workspace
         const float width = controls && !gear::ImGuiSystem::Get(app)->HasEditorWindow() ? PanelWidth(size.x) : 0;
         constexpr auto flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
             ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBackground;
-        ImGui::SetNextWindowPos({0, 0});
-        ImGui::SetNextWindowSize({size.x - width, size.y});
+        ImGui::SetNextWindowPos({studio::assets::Sidebar(), 0});
+        ImGui::SetNextWindowSize({size.x - width - studio::assets::Sidebar(), size.y});
         if (ImGui::Begin("Viewport", nullptr, flags))
         {
             if (!controls && ImGui::Button(Label("Controls (F10)")))
@@ -1793,152 +1769,10 @@ struct CharacterDesigner::Workspace
     }
 };
 
-CharacterDesigner::CharacterDesigner() = default;
-
-CharacterDesigner::~CharacterDesigner() = default;
-
-void CharacterDesigner::Open(const fs::path& game)
-{
-    const Project project{game};
-    std::error_code ec;
-    if (!project.Paths().EnsureDirectories(ec))
-    {
-        mGameList->error = Tr("Cannot prepare the KitGear folder. ") + ec.message();
-        ShowGameList();
-        return;
-    }
-    mGameList->error.clear();
-    project.Mount(*GetAssetManager());
-    mWorkspace = std::make_unique<Workspace>(*this, project);
-}
-
-void CharacterDesigner::ShowGameList()
-{
-    mGameList->panel = gear::ImGuiSystem::Get(*this)->RegisterPanel([this]
-    {
-        ImGui::SetNextWindowPos({24, 24}, ImGuiCond_Appearing);
-        if (ImGui::Begin(Label("Select game"), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
-        {
-            if (!mGameList->error.empty())
-            {
-                ImGui::TextWrapped("%s", mGameList->error.c_str());
-            }
-            if (mGameList->games.empty())
-            {
-                ImGui::TextUnformatted(Tr("Create KitGear in a Game or Sandbox project and press Refresh."));
-            }
-            for (const auto& game : mGameList->games)
-            {
-                if (ImGui::Button(Utf8(game.filename()).c_str(), {240, 0}))
-                {
-                    mGameList->selected = game;
-                }
-            }
-            if (ImGui::Button(Label("Refresh")))
-            {
-                mGameList->games = FindGames();
-            }
-        }
-        ImGui::End();
-    });
-}
-
-void CharacterDesigner::InitGame()
-{
-    // ゲーム側にフォント設定がなくてもランチャーと同じ日本語フォントを使う。
-    GetRenderer()->SetClearColor(Vector3(0.085f, 0.105f, 0.14f));
-    auto lights = GetRenderer()->GetLightingManager();
-    lights->SetAmbientColor(Vector3(0.55f, 0.56f, 0.6f));
-    lights->SetDirectionalLight({
-        .Position = Vector3{-4, 8, 5},
-        .DiffuseColor = Vector3{0.65f, 0.62f, 0.58f},
-        .SpecColor = Vector3{0.18f, 0.18f, 0.18f},
-    });
-    // テスト中もゲームと同じ接地・重力処理を通すための水平な床。
-    const Vector3 a(-60, 0, -60), b(-60, 0, 60), c(60, 0, 60), d(60, 0, -60);
-    GetPhysWorld()->Terrain().SetPolygons({{a, b, c}, {a, c, d}});
-    mGameList = std::make_unique<GameList>();
-    mGameList->games = FindGames();
-    // 1つだけならすぐに開く。
-    auto& launch = toy::launcher::AssetLaunch::Current();
-    if (!launch.game.empty())
-    {
-        Open(launch.game);
-        launch = {};
-    }
-    else if (mGameList->games.size() == 1)
-    {
-        Open(mGameList->games.front());
-    }
-    else
-    {
-        ShowGameList();
-    }
-}
-
-toy::SimulationMode CharacterDesigner::GetSimulationMode() const
-{
-    if (mWorkspace && mWorkspace->runtimeTest)
-    {
-        return mWorkspace->runtimeTest->Mode();
-    }
-    return toy::SimulationMode::Running;
-}
-
-void CharacterDesigner::ProcessInput(const toy::InputState& input)
-{
-    if (!mWorkspace || !mWorkspace->runtimeTest)
-    {
-        return;
-    }
-    if (SDL_GetKeyboardFocus() != GetSDLWindow() || gear::ImGuiSystem::Get(*this)->WantsKeyboard())
-    {
-        return;
-    }
-    if (mWorkspace->runtimeTest)
-    {
-        mWorkspace->runtimeTest->ProcessInput(input);
-    }
-}
-
-void CharacterDesigner::UpdateGame(float deltaTime)
-{
-    // パネルの登録を変えるので、選択の反映は描画の外で行う。
-    if (!mGameList->selected.empty())
-    {
-        const auto game = mGameList->selected;
-        mGameList->selected.clear();
-        mGameList->panel = {};
-        Open(game);
-    }
-    else if (mWorkspace && !mWorkspace->nextGame.empty())
-    {
-        const auto game = mWorkspace->nextGame;
-        GetRenderer()->WaitIdle();
-        mWorkspace->skin->GetOwner()->DestroyActor();
-        mWorkspace->appearance.RemoveActors();
-        mWorkspace.reset();
-        GetAssetManager()->UnloadData(toy::Mount::Assets);
-        GetAssetManager()->UnloadData(toy::kit::GearPaths::Root);
-        Open(game);
-    }
-    if (!mWorkspace)
-    {
-        return;
-    }
-    studio::UpdateControlsShortcut(*this, mWorkspace->controls, [this] { mWorkspace->OpenControls(); });
-    mWorkspace->appearance.Update(mWorkspace->character, !mWorkspace->runtimeTest && mWorkspace->skin->GetMesh(),
-                                   mWorkspace->index.status);
-    if (mWorkspace->runtimeTest)
-    {
-        mWorkspace->runtimeTest->Update(deltaTime);
-    }
-}
-
-void CharacterDesigner::ShutdownGame()
-{
-    mGameList.reset();
-    mWorkspace.reset();
-}
 
 } // namespace character_designer
+
+studio::assets::Tool studio::assets::MakeCharacter(toy::Application& app, const Key& key)
+{
+    return std::make_unique<character_designer::Workspace>(app, key);
+}

@@ -42,4 +42,5 @@ using Tool = std::unique_ptr<Editor>;
 Tool MakeObject(toy::Application&, const Key&);
 Tool MakeParticle(toy::Application&, const Key&);
 Tool MakeProjectile(toy::Application&, const Key&);
+Tool MakeCharacter(toy::Application&, const Key&);
 }
