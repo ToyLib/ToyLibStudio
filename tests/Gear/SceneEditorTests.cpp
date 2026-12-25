@@ -1,3 +1,4 @@
+#include "../../ToyKitGear/src/GearEditor/Common/SceneFileBar.h"
 #include "../../ToyLib/src/Input/InputDevices.h"
 #include "TestSupport.h"
 #include "../../ToyKitGear/src/GearEditor/AudioPanel.h"
@@ -8,8 +9,62 @@
 namespace tests {
 using namespace toy::kit;
 
+static void CheckSceneFileBar()
+{
+    using Bar = gear::SceneFileBar;
+    auto* previous = ImGui::GetCurrentContext();
+    const auto language = gear::GetLanguage();
+    gear::SetLanguage(gear::Language::English);
+    for (bool reload : {false, true})
+    {
+        auto* context = ImGui::CreateContext();
+        ImGui::SetCurrentContext(context);
+        auto& io = ImGui::GetIO();
+        io.IniFilename = nullptr;
+        io.DisplaySize = {900, 600};
+        io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+        ImVec2 target{};
+        auto frame = [&](float width, bool dirty, bool down, bool scroll) {
+            io.AddMousePosEvent(target.x, target.y);
+            io.AddMouseButtonEvent(ImGuiMouseButton_Left, down);
+            ImGui::NewFrame();
+            ImGui::SetNextWindowPos({0,0});
+            ImGui::SetNextWindowSize({width,360});
+            ImGui::Begin("Scene Editor", nullptr, ImGuiWindowFlags_NoDecoration);
+            const auto origin = ImGui::GetCursorScreenPos();
+            const auto action = Bar{dirty, true, true}.Draw();
+            const auto last = ImGui::GetItemRectMin();
+            CHECK((width < 400) == (last.y > origin.y));
+            if (width < 400)
+                target = {reload ? origin.x + 10 : last.x + 10, last.y + 8};
+            Bar::Status("KitGear/Scenes/Field/Audio.json", dirty, "");
+            ImGui::BeginChild("Editor");
+            if (scroll) ImGui::SetScrollY(150);
+            ImGui::Dummy({50, 1000});
+            const float offset = ImGui::GetScrollY();
+            ImGui::EndChild();
+            CHECK(ImGui::GetScrollY() == 0);
+            ImGui::End();
+            ImGui::Render();
+            return std::pair{action, offset};
+        };
+        frame(800, true, false, false);
+        frame(310, true, false, true);
+        const auto position = target;
+        CHECK(frame(310, true, false, false).second > 0);
+        CHECK(position.x == target.x && position.y == target.y);
+        frame(310, true, true, false);
+        CHECK(frame(310, true, false, false).first == Bar::Action::None);
+        CHECK(ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopup));
+        ImGui::DestroyContext(context);
+        ImGui::SetCurrentContext(previous);
+    }
+    gear::SetLanguage(language);
+}
+
 void RunSceneEditorTests()
 {
+    CheckSceneFileBar();
     struct Room : IScene
     {
         int* visits;

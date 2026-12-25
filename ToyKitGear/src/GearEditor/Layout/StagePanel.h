@@ -271,7 +271,7 @@ private:
             return dirty;
         }
         GroundList(draft,dirty);
-        ImGui::TextWrapped("%s", Tr("Save JSON + restart to apply terrain changes. Existing oceans preview live."));
+        ImGui::TextWrapped("%s", Tr("Save and restart to apply terrain changes. Existing oceans preview live."));
         for (size_t i = 0; i < draft.desc.grounds.size(); ++i)
         {
             auto& entry = draft.desc.grounds[i];
@@ -731,7 +731,7 @@ private:
         }
         else
         {
-            ImGui::TextDisabled("%s", Tr("Save JSON + restart to create this ocean."));
+            ImGui::TextDisabled("%s", Tr("Save and restart to create this ocean."));
         }
         return dirty;
     }

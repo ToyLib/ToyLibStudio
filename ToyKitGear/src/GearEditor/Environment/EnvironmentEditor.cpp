@@ -298,10 +298,8 @@ void EnvironmentEditor::DrawContents(Application& app, SceneEnvironment& env)
         return;
     }
 
+    ImGui::BeginChild("EnvironmentTab");
     DrawPresets(env);
-    ImGui::BeginChild("EnvironmentTab", {0, -ImGui::GetFrameHeightWithSpacing() - ImGui::GetTextLineHeightWithSpacing() - 8});
-    const bool unsaved = env.Path().empty();
-    ImGui::TextWrapped("%s", unsaved ? Tr("Current scene (unsaved)") : env.Path().c_str());
     EditEnvironment(env, *app.GetTimeOfDaySystem());
     if (EditParticles(app, env.Settings().particles, true))
     {
@@ -393,7 +391,6 @@ void EnvironmentEditor::DrawContents(Application& app, SceneEnvironment& env)
         }
     }
     ImGui::EndChild();
-    ImGui::Separator();
 }
 
 } // namespace toy::kit::gear

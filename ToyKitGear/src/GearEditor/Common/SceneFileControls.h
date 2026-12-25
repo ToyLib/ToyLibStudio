@@ -1,7 +1,7 @@
 #pragma once
 #include "KitStudio/GearPaths.h"
 
-#include "GearUI/EditorUI.h"
+#include "SceneFileBar.h"
 #include "KitScene/SceneLayoutDesc.h"
 #include "KitScene/SceneEnvironment.h"
 #include <imgui.h>
@@ -17,7 +17,7 @@ namespace toy::kit::gear {
 
 //=============================================================================
 // SceneFileControls
-//  配置と環境の別名保存で、シーン ID の検証と保存先の表示を共通化する。
+//  配置・環境・オーディオの別名保存で、シーン ID の検証と保存先の表示を共通化する。
 //  保存処理は呼び出し側から受け取り、成功したときだけダイアログを閉じる。
 //=============================================================================
 class SceneFileControls
@@ -27,15 +27,14 @@ public:
 
     // 別名保存では元のシーン ID と編集中の配置を変更しない。
     // save には決定した保存先を渡す。失敗時は false を返すと、同じダイアログで再入力できる。
-    void SaveAs(const char* filename, std::string& status, const auto& save, editor::Action position = editor::Action::Next)
+    void SaveAs(SceneFileBar::Action action, const char* filename, std::string& status, const auto& save)
     {
-        if (editor::FileButton(Label("Save As..."), position))
+        if (action == SceneFileBar::Action::SaveAs)
         {
             saveID.clear();
             saveFailed = false;
             ImGui::OpenPopup(Label("Save As"));
         }
-        ImGui::SetItemTooltip(Tr("Creates %s in the folder of the given Scene ID."), filename);
         if (!ImGui::BeginPopupModal(Label("Save As"), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
             return;
@@ -89,43 +88,24 @@ public:
         const auto dir = SceneDirectory(sceneID, assetRoot);
         const bool saved = !environment.Path().empty();
         const auto file = dir + "Environment.json";
-        if (saved || !dir.empty())
+        const auto action = SceneFileBar{environment.HasUnsavedChanges(), saved || !dir.empty(), saved}.Draw();
+        if (action == SceneFileBar::Action::Save)
         {
-            if (editor::FileButton(Label("Save"), editor::Action::FirstSave))
-            {
-                const bool ok = saved ? environment.Save() : environment.SaveAs(file);
-                environmentStatus = ok ? Tr("Saved") : Tr("Save failed. Check file and values.");
-            }
-            if (ImGui::IsItemHovered())
-            {
-                ImGui::SetTooltip(Tr("Saves only the environment settings.\n%s"), saved ? environment.Path().c_str() : file.c_str());
-            }
+            const bool ok = saved ? environment.Save() : environment.SaveAs(file);
+            environmentStatus = ok ? Tr("Saved") : Tr("Save failed. Check file and values.");
         }
-        SaveAs("Environment.json", environmentStatus, [&](const std::string& path) {
+        SaveAs(action, "Environment.json", environmentStatus, [&](const std::string& path) {
             return environment.SaveAs(path, !saved && (dir.empty() || file == path));
-        }, saved || !dir.empty() ? editor::Action::Next : editor::Action::First);
-        if (saved)
-        {
-            if (editor::FileButton(Label("Reload")))
-            {
-                environmentStatus = environment.Reload() ? Tr("Reloaded") : Tr("Reload failed.");
-            }
-            ImGui::SetItemTooltip("%s", Tr("Discards unsaved environment settings and reloads the saved file."));
-        }
-        if (editor::FileButton(Label("Revert")))
+        });
+        if (action == SceneFileBar::Action::Reload)
+            environmentStatus = environment.Reload() ? Tr("Reloaded") : Tr("Reload failed.");
+        if (action == SceneFileBar::Action::Revert)
         {
             environment.Reset();
             environmentStatus = saved ? Tr("Restored last saved settings") : Tr("Restored initial settings");
         }
-        ImGui::SetItemTooltip("%s", Tr("Restores the last saved environment settings, or the initial values if never saved."));
-        if (!environmentStatus.empty())
-        {
-            ImGui::TextWrapped("%s", environmentStatus.c_str());
-        }
-        else if (!saved && !dir.empty())
-        {
-            ImGui::TextDisabled("%s", paths.Resolve(file).string().c_str());
-        }
+        const auto target = environment.Path().empty() && !dir.empty() ? paths.Resolve(file).string() : environment.Path();
+        SceneFileBar::Status(target, environment.HasUnsavedChanges(), environmentStatus);
     }
 
 private:

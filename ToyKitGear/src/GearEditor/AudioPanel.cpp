@@ -22,26 +22,23 @@ void AudioPanel::Revert(Application& app)
 
 void AudioPanel::Draw(Application& app, SceneFileControls& files)
 {
-    ImGui::TextWrapped("%s", mAudio.Path().empty() ? Tr("Current scene (unsaved)") : mAudio.Path().c_str());
-    ImGui::SeparatorText("BGM");
-    DrawBGM(app);
-    ImGui::Separator();
     const bool hasPath = !mAudio.Path().empty();
-    if (hasPath && editor::FileButton(Label("Save"), editor::Action::FirstSave))
+    const auto action = SceneFileBar{Dirty(), hasPath, hasPath}.Draw();
+    if (action == SceneFileBar::Action::Save)
     {
         const bool saved = mAudio.Save(bgm);
         if (saved) mPreviewFailed = false;
         mStatus = saved ? Tr("Saved") : Tr("Save failed. Check file and values.");
     }
-    files.SaveAs("Audio.json", mStatus, [&](const std::string& path) {
+    files.SaveAs(action, "Audio.json", mStatus, [&](const std::string& path) {
         const auto dest = app.GetAssetManager()->ResolveLogicalPath(path).string();
         if (dest != mAudio.Path())
         {
             return SceneAudio::SaveAs(dest, bgm);
         }
         return !std::filesystem::exists(dest) && mAudio.Save(bgm);
-    }, hasPath ? editor::Action::Next : editor::Action::First);
-    if (hasPath && editor::FileButton(Label("Reload")))
+    });
+    if (action == SceneFileBar::Action::Reload)
     {
         if (mAudio.Reload())
         {
@@ -54,11 +51,15 @@ void AudioPanel::Draw(Application& app, SceneFileControls& files)
             mStatus = Tr("Reload failed. Check Audio.json.");
         }
     }
-    if (editor::FileButton(Label("Revert")))
+    if (action == SceneFileBar::Action::Revert)
     {
         Revert(app);
     }
-    ImGui::TextWrapped("%s", mStatus.c_str());
+    SceneFileBar::Status(mAudio.Path(), Dirty(), mStatus);
+    ImGui::BeginChild("AudioTab");
+    ImGui::SeparatorText("BGM");
+    DrawBGM(app);
+    ImGui::EndChild();
 }
 
 void AudioPanel::DrawBGM(Application& app)

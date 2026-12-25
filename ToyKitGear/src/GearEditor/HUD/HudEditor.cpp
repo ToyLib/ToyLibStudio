@@ -1,4 +1,5 @@
 #include "HudEditor.h"
+#include "../Common/SceneFileBar.h"
 #include "KitStudio/GearPaths.h"
 #include "Engine/Core/Application.h"
 #include "GearUI/EditorUI.h"
@@ -336,6 +337,44 @@ void HudEditor::AddSlot()
 // HUD の階層と選択中のスロットをパネルで編集する。配置の基準にはプレビュー対象の画面領域を使う。
 void HudEditor::DrawPanel(const UIRect& screen)
 {
+    const auto action = SceneFileBar{Dirty(), ready && Dirty(), !scene.empty(), false}.Draw();
+    if (action == SceneFileBar::Action::Save)
+    {
+        try
+        {
+            Save();
+        }
+        catch (const std::exception& e)
+        {
+            failed = true;
+            status = e.what();
+        }
+    }
+    if (editor::FileButton(Label("Revert")))
+    {
+        Revert();
+    }
+    if (action == SceneFileBar::Action::Reload)
+    {
+        Reload();
+        if (ready && !failed && status.empty()) status = Tr("Reloaded");
+    }
+    if (action == SceneFileBar::Action::Revert)
+    {
+        Revert();
+        status = Tr("Restored last saved settings");
+    }
+    const bool shared = ready && assignment.hudID != scene;
+    const auto target = file.empty() ? std::string{} : file.lexically_relative(assetRoot).generic_string();
+    SceneFileBar::Status(target, Dirty(), shared && status.empty() ?
+        Tr("Shared. Saving also updates the source HUD.") : status, failed);
+    ImGui::BeginChild("HudTab");
+    DrawContents(screen, shared);
+    ImGui::EndChild();
+}
+
+void HudEditor::DrawContents(const UIRect& screen, bool shared)
+{
     if (!scene.empty())
     {
         ImGui::BeginDisabled(Dirty());
@@ -378,73 +417,16 @@ void HudEditor::DrawPanel(const UIRect& screen)
         {
             ImGui::TextDisabled("%s", Tr("Save or reload before switching HUD."));
         }
-        if (!file.empty())
+        if (shared && !status.empty())
         {
-            ImGui::TextDisabled("%s  /  %s", scene.c_str(), file.lexically_relative(assetRoot).generic_string().c_str());
-        }
-        if (ready && assignment.hudID != scene)
-        {
-            ImGui::TextColored({1,.8f,.4f,1}, "%s", Tr("Shared. Save HUD also updates the source HUD."));
+            ImGui::TextColored({1,.8f,.4f,1}, "%s", Tr("Shared. Saving also updates the source HUD."));
         }
     }
-    ImGui::BeginDisabled(!Dirty() || !ready);
-    if (editor::FileButton(Label("Save HUD"), editor::Action::FirstSave))
-    {
-        try
-        {
-            Save();
-        }
-        catch (const std::exception& e)
-        {
-            failed = true;
-            status = e.what();
-        }
-    }
-    if (editor::FileButton(Label("Revert")))
-    {
-        Revert();
-    }
-    ImGui::EndDisabled();
-    ImGui::BeginDisabled(scene.empty());
-    if (editor::FileButton(Label("Reload")))
-    {
-        if (Dirty())
-        {
-            ImGui::OpenPopup(Label("Reload HUD?"));
-        }
-        else
-        {
-            Reload();
-        }
-    }
-    ImGui::EndDisabled();
-    if (ImGui::BeginPopupModal(Label("Reload HUD?"), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
-    {
-        ImGui::TextUnformatted(Tr("Discard unsaved HUD changes?"));
-        if (ImGui::Button(Label("Discard")))
-        {
-            Reload();
-            ImGui::CloseCurrentPopup();
-        }
-        ImGui::SameLine();
-        if (ImGui::Button(Label("Cancel")))
-        {
-            ImGui::CloseCurrentPopup();
-        }
-        ImGui::EndPopup();
-    }
-    ImGui::SameLine();
     ImGui::Checkbox(Label("IDs"), &showNames);
     ImGui::SameLine();
     if (ImGui::Checkbox(Label("Guides"), &showGuides))
     {
         CancelDrag();
-    }
-    if (!status.empty())
-    {
-        ImGui::PushStyleColor(ImGuiCol_Text, failed ? ImVec4(1,.55f,.4f,1) : ImVec4(.4f,.9f,.7f,1));
-        ImGui::TextWrapped("%s", status.c_str());
-        ImGui::PopStyleColor();
     }
     if (!ready)
     {

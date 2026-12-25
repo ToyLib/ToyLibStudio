@@ -57,6 +57,7 @@ private:
     int newType = 1;
     std::optional<HudDrag> drag;
 
+    void DrawContents(const UIRect& screen, bool shared);
     void Changed();
     void AddSlot();
     void RefreshTextures();

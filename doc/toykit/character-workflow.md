@@ -117,7 +117,7 @@ struct MeadowScene final : public toy::kit::IScene
 } // namespace meadow
 ```
 
-**F10 → Layout → Player → Player character** で、Role が Player の定義を選択し、**Save JSON + restart** で反映します。配置がない場合は **+ Player** で追加します。新しい定義が表示されないときは **Refresh Assets** を押します。サブフォルダーに置いた定義もファイル名と一致する ID で選べます。
+**F10 → Layout → Player → Player character** で、Role が Player の定義を選択し、**Save and restart** で反映します。配置がない場合は **+ Player** で追加します。新しい定義が表示されないときは **Refresh Assets** を押します。サブフォルダーに置いた定義もファイル名と一致する ID で選べます。
 
 `SpawnLayoutPlayer("Hero")` の引数は `player.type` を省略した場合の既定 ID です。明示した ID が未登録、別の Role、または読み込みに失敗した場合は nullptr が返ります。第 2 引数の `PlayerSpawnDesc` で生成条件を指定できます。
 
@@ -168,7 +168,7 @@ private:
 
 **F10 → Stage → Ground** を開き、**Mesh** に `KitGear/Terrain/ground.glb` が表示されることを確認します。別の地形を試すには、ファイルを `KitGear/Terrain/` に置き、Mesh の一覧を開き直して選択します。最初の JSON に `ground` がない場合もこの操作で追加できます。
 
-まず **Walkable** をオン、**Play Area** を **Auto** にします。変更したら **Save JSON + restart** で反映し、Hero が地面に立つことを確認します。変更前の地形で **Ground Snap** しないよう、NPC の配置は再起動後に行います。[複数の地形と移動範囲の設定](field.md#ground) も参照してください。
+まず **Walkable** をオン、**Play Area** を **Auto** にします。変更したら **Save and restart** で反映し、Hero が地面に立つことを確認します。変更前の地形で **Ground Snap** しないよう、NPC の配置は再起動後に行います。[複数の地形と移動範囲の設定](field.md#ground) も参照してください。
 
 <a id="environment"></a>
 ## 5. 朝の草原を作って保存する
@@ -189,7 +189,7 @@ private:
 1. **Layout** タブに切り替えます。閉じている場合は **F10** で開きます。起動後にキャラクターを追加した場合は **Refresh Assets** を押します。編集中の配置は残ります。
 2. **+ NPC → Guide** を選び、Hero から少し離れた場所に移動します。**Ground Snap** で地面に合わせます。
 3. **+ Spawn → Scout** を選び、別の位置に移動します。新しい行は選択中の座標を引き継ぐので、Guide と重ならないようにします。
-4. **Save JSON + restart** で保存します。再起動後、Guide がその場に立ち、Scout が徘徊することを確認します。
+4. **Save and restart** で保存します。再起動後、Guide がその場に立ち、Scout が徘徊することを確認します。
 5. Designer で Scout を **Save As** して ID を `Guard` に変え、Behavior Designer で初期状態の Behavior を Idle にして保存します。ゲームで **F10 → Layout → Refresh Assets → + Spawn** を開き、Guard が追加されていれば、再ビルドなしで種類を増やせています。
 
 保存後の `KitGear/Scenes/Meadow/Layout.json` は次のようになります。座標は一例です。
@@ -227,8 +227,8 @@ Environment の **Revert** は最後に保存・読み込みした値（初回�
 | やりたいこと | 操作 |
 |---|---|
 | 新しい ID を候補に出す | **Refresh Assets**。生成済みの個体はそのまま残ります |
-| 保存済みの能力やモーションを今いる個体に反映する | **Reload** でディスクから再起動します。未保存の配置があれば先に **Save JSON + restart** を使います |
-| 配置を確定する | **Save JSON + restart**。F10 で閉じると未保存の配置は破棄されます |
+| 保存済みの能力やモーションを今いる個体に反映する | **Reload** でディスクから再起動します。未保存の配置があれば先に **Save and restart** を使います |
+| 配置を確定する | **Save and restart**。F10 で閉じると未保存の配置は破棄されます |
 | Role を NPC から Enemy に変える | 候補を更新し、元の NPC 配置を削除して **+ Spawn** で置き直します |
 
 行に **!** が付いたら、配置の `type`、ファイル名、定義の `id` と Role を確認します。参照先が見つからない行は保存しても残ります。候補にあるのに生成されない場合は、Hero が動いているか、モデルのクリップ番号や JSON のエラーがログに出ていないかを確認します。定義を修正したら **Reload** します。

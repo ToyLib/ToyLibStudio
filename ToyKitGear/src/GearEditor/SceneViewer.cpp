@@ -361,6 +361,7 @@ void SceneViewer::DrawPanel()
     ImGui::PopStyleVar();
     ImGui::Separator();
 
+    ImGui::PushID(static_cast<int>(mTab));
     if (session.HasCodeLayout() || session.owner->HasCodeHud() || (env && env->IsCodeDefined()) || session.owner->GetAudio().IsCodeDefined())
     {
         ImGui::TextDisabled("%s", Tr("Disabled tabs are defined in C++."));
@@ -387,9 +388,10 @@ void SceneViewer::DrawPanel()
     else
     {
         auto& environment = session.owner->EnsureEnvironment();
-        session.environmentEditor.DrawContents(*GetApp(), environment);
         session.files.DrawEnvironment(session.owner->GetSceneID(), environment);
+        session.environmentEditor.DrawContents(*GetApp(), environment);
     }
+    ImGui::PopID();
     ImGui::End();
     ImGui::PopStyleVar(3);
     ImGui::PopFont();

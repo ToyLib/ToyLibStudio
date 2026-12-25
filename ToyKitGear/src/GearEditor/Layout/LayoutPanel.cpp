@@ -280,25 +280,13 @@ bool SceneViewer::Session::Layout(SceneEditorTab tab, Application& app, float sc
 {
     const bool stage = tab == SceneEditorTab::Stage;
     bool resume = false;
-    ImGui::BeginChild(stage ? "StageTab" : "LayoutTab",
-        {0, -ImGui::GetFrameHeightWithSpacing() - ImGui::GetTextLineHeightWithSpacing() - 8 * scale});
-    if (stage)
-    {
-        if (stagePanel.Draw(draft, paths, *owner, *app.GetAssetManager()))
-        {
-            fit = true;
-        }
-    }
-    else
-    {
-        Placements(app, scale);
-    }
-    ImGui::EndChild();
-    ImGui::Separator();
     const bool unsavedTabs = EnvironmentDirty() || (hud && hud->Dirty()) || audio.Dirty();
     const bool canRestart = !unsavedTabs && !document.path.empty() && owner->CanReload();
-    ImGui::BeginDisabled(!canRestart || (!LayoutDirty() && !document.isNew));
-    if (editor::FileButton(Label("Save JSON + restart"), editor::Action::FirstSave))
+    const char* reason = unsavedTabs ? Tr("Save or discard unsaved Environment, Audio and HUD changes.") :
+        !canRestart || document.isNew ? Tr("A saved, reloadable scene is required.") : nullptr;
+    const auto action = SceneFileBar{LayoutDirty(), canRestart && (LayoutDirty() || document.isNew),
+                                     canRestart && !document.isNew, true, true, reason}.Draw();
+    if (action == SceneFileBar::Action::Save)
     {
         auto next = owner->CreateReload();
         if (next && draft.Save(document))
@@ -311,12 +299,7 @@ bool SceneViewer::Session::Layout(SceneEditorTab tab, Application& app, float sc
             failed = true;
         }
     }
-    ImGui::EndDisabled();
-    if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
-    {
-        ImGui::SetTooltip(Tr("Saves Stage and Layout together and restarts.\nSave Environment, Audio and HUD changes first.\n%s"), document.path.c_str());
-    }
-    files.SaveAs("Layout.json", layoutStatus, [&](const std::string& path) {
+    files.SaveAs(action, "Layout.json", layoutStatus, [&](const std::string& path) {
         SceneLayoutDocument copy;
         const std::filesystem::path assets(ProjectPaths::Base(*app.GetAssetManager()));
         if (assets.empty())
@@ -325,10 +308,10 @@ bool SceneViewer::Session::Layout(SceneEditorTab tab, Application& app, float sc
         }
         copy.path = paths.Resolve(path).string();
         copy.isNew = true;
-        return draft.Save(copy);
+        failed = !draft.Save(copy);
+        return !failed;
     });
-    ImGui::BeginDisabled(!canRestart || document.isNew);
-    if (editor::FileButton(Label("Reload")))
+    if (action == SceneFileBar::Action::Reload)
     {
         if (LoadSceneLayout(document.path) && (reload = owner->CreateReload()))
         {
@@ -339,43 +322,31 @@ bool SceneViewer::Session::Layout(SceneEditorTab tab, Application& app, float sc
             failed = true;
         }
     }
-    ImGui::EndDisabled();
-    if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
-    {
-        ImGui::SetTooltip("%s", unsavedTabs ? Tr("Save or discard unsaved Environment, Audio and HUD changes.") :
-            !canRestart || document.isNew ? Tr("A saved, reloadable scene is required.") :
-            Tr("Discards unsaved changes and reloads the scene from file."));
-    }
-    // Stage と Layout は同じ下書きを共有する。実行中の表示を戻してから下書きを作り直す。
-    if (editor::FileButton(Label("Revert All")))
+    if (action == SceneFileBar::Action::Revert)
     {
         Restore();
         draft.RevertAll(document);
         failed = reveal = false;
         layoutStatus.clear();
     }
-    ImGui::SetItemTooltip("%s", Tr("Reverts all Stage and Layout changes to when editing began."));
-    if (failed)
+    const std::string message = failed ? Tr("File error. Check changes or permissions.") :
+        unsavedTabs ? Tr("Save or revert changes in Environment, Audio and HUD before restarting.") :
+        !layoutStatus.empty() ? layoutStatus :
+        !canRestart ? Tr("Use Save As when the scene cannot restart.") : Tr("Stage and Layout share Layout.json.");
+    SceneFileBar::Status(document.path, LayoutDirty(), message, failed);
+    ImGui::BeginChild(stage ? "StageTab" : "LayoutTab");
+    if (stage)
     {
-        ImGui::TextColored({1,0.5f,0.4f,1}, "%s", Tr("File error. Check changes or permissions."));
-    }
-    else if (!layoutStatus.empty())
-    {
-        ImGui::TextWrapped("%s", layoutStatus.c_str());
-    }
-    else if (unsavedTabs)
-    {
-        ImGui::TextDisabled("%s", Tr("Save or revert changes in Environment, Audio and HUD before restarting."));
-    }
-    else if (!canRestart)
-    {
-        ImGui::TextDisabled(Tr("Use Save As. %s"),
-            document.path.empty() ? Tr("No scene ID or layout failed to load.") : Tr("No scene restart factory."));
+        if (stagePanel.Draw(draft, paths, *owner, *app.GetAssetManager()))
+        {
+            fit = true;
+        }
     }
     else
     {
-        ImGui::TextDisabled("%s", Tr("Stage and Layout share Layout.json."));
+        Placements(app, scale);
     }
+    ImGui::EndChild();
     return resume;
 }
 

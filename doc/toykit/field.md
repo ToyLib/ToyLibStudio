@@ -59,7 +59,7 @@ protected:
 
 **Fit** は中央を基準に、**Cover** で画面を埋め、**Contain** で画像全体を収めます。どちらも縦横比を保ちます。**Stretch** は画面の幅と高さに合わせて伸縮します。空は背景の後に描かれるため、画像を覆う場合は **Environment → Sky** を確認してください。背景の設定は空や天候を変更しません。
 
-**Save JSON + restart** で地形や配置と一緒に `Layout.json` に保存します。例えば次の設定でゲームの `Assets/forest.jpg` を表示します。
+**Save and restart** で地形や配置と一緒に `Layout.json` に保存します。例えば次の設定でゲームの `Assets/forest.jpg` を表示します。
 
 ```json
 {
@@ -72,7 +72,7 @@ protected:
 1. 移動できる地面を `KitGear/Terrain/` に置きます。**F10 → Stage → Ground → + Add → Mesh** を開くと、このフォルダ以下の GLB、glTF が並びます。外部テクスチャなどはモデルからの相対位置を保ちます。
 2. **Position** はワールド座標、**Rotation (deg)** は XYZ 軸の回転角、**Scale** は各軸の正の倍率です。**Walkable** をオンにしたメッシュのポリゴンをまとめて地形として登録します。
 3. **Play Area** を **Auto** にした地形全体の XZ 外接矩形から各辺を 1 単位内側に寄せます。余白は X、Z それぞれの幅の 10% が上限です。手動指定の範囲と地形の当たり判定は変わりません。離れた地面の間も矩形に含まれます。見えるだけの遠景は Walkable をオフ、Play Area を **Off** にします。
-4. 一覧で行を選ぶと、その地形だけの設定が下に表示されます。**Duplicate** は同じアセットを参照する配置を複製します。**Remove** は選択した配置だけを取り除きます。**Save JSON + restart** で地形を作り直します。編集中の描画、当たり判定、Ground Snap は再起動前の地形を使います。
+4. 一覧で行を選ぶと、その地形だけの設定が下に表示されます。**Duplicate** は同じアセットを参照する配置を複製します。**Remove** は選択した配置だけを取り除きます。**Save and restart** で地形を作り直します。編集中の描画、当たり判定、Ground Snap は再起動前の地形を使います。
 
 `KitGear/Scenes/Meadow/Layout.json` の例です。`ground` は 1 件でも配列で指定します。省略した位置と回転はゼロ、倍率は 1、Walkable はオン、Play Area は Off です。JSON で Off を明示する場合は `"playArea": "None"` を指定します。
 
@@ -112,7 +112,7 @@ OniTaiji の [Field](../../Game/OniTaiji/KitGear/Scenes/Field/Layout.json) と [
 }
 ```
 
-**Quick Edit...** で高さだけを調整できます。**Save...** は確認後に共有アセットを上書きします。ほかのシーンに影響させたくない場合は **Save As** で別名保存します。選択中の Ground の下書きだけが新しいアセットを参照します。保存後に **Save JSON + restart** で描画・接地判定・海岸の高さマップを更新します。Stage の Revert All では、保存済みのアセットは戻りません。
+**Quick Edit...** で高さだけを調整できます。**Save...** は確認後に共有アセットを上書きします。ほかのシーンに影響させたくない場合は **Save As** で別名保存します。選択中の Ground の下書きだけが新しいアセットを参照します。保存後に **Save and restart** で描画・接地判定・海岸の高さマップを更新します。Stage の Discard changes では、保存済みのアセットは戻りません。
 
 ### GLB の起伏を調整する
 
@@ -122,9 +122,9 @@ Ground 一覧で GLB を選択し、**Terrain Edit...** でモデルの上面図
 - **Smooth** は隣の頂点との段差を緩め、**Flatten** は指定した Local Y に近づけます。
 - **Restore** はブラシ内、**Reset All** は全体を開いた時の高さに戻します。**Undo** または Cmd / Ctrl + Z で最大 32 操作を戻せます。Esc で保存せずに閉じます。
 
-**Save As** で新しい GLB を Terrain フォルダに書き出し、選択した Ground の下書きに割り当てます。続けて **Save JSON + restart** でシーンの参照を保存し、描画と接地判定を更新します。
+**Save As** で新しい GLB を Terrain フォルダに書き出し、選択した Ground の下書きに割り当てます。続けて **Save and restart** でシーンの参照を保存し、描画と接地判定を更新します。
 
-作成した GLB を再編集すると **Overwrite GLB** も選べます。上書きは同じファイルを使う全シーンに影響します。GLB の保存は即時で、Stage の Revert All ではファイルを元に戻せません。開いてから外部で変更された場合は別名で保存してください。
+作成した GLB を再編集すると **Overwrite GLB** も選べます。上書きは同じファイルを使う全シーンに影響します。GLB の保存は即時で、Stage の Discard changes ではファイルを元に戻せません。開いてから外部で変更された場合は別名で保存してください。
 
 ### 水平な地形を追加する
 
@@ -144,16 +144,16 @@ Ground 一覧で GLB を選択し、**Terrain Edit...** でモデルの上面図
 
 ### 平面を海に切り替える
 
-**Stage → Ground → + Add → Ocean** で海を追加します。既存の平面は一覧で選び、**Ocean** をオンにすると海に切り替えられます。**Save JSON + restart** で反映します。**Position X/Z** が海面の中心の水平位置、**Height** が海面の標高、Deep Color が水の基本色です。Plane と Ocean はどちらも `position` に X、Y、Z の順で保存します。色、Walkable、Play Area、Camera Floor の明示設定は切り替えても残ります。**Default** に戻すと Walkable と Camera Floor は地形種別に従い、Play Area はどの地形でも Off になります。色は **Override Color** で上書きし、解除すると通常平面は白、海は深い青に戻ります。
+**Stage → Ground → + Add → Ocean** で海を追加します。既存の平面は一覧で選び、**Ocean** をオンにすると海に切り替えられます。**Save and restart** で反映します。**Position X/Z** が海面の中心の水平位置、**Height** が海面の標高、Deep Color が水の基本色です。Plane と Ocean はどちらも `position` に X、Y、Z の順で保存します。色、Walkable、Play Area、Camera Floor の明示設定は切り替えても残ります。**Default** に戻すと Walkable と Camera Floor は地形種別に従い、Play Area はどの地形でも Off になります。色は **Override Color** で上書きし、解除すると通常平面は白、海は深い青に戻ります。
 
 ```json
 { "planeSize": 2000, "ocean": true, "position": [0, -7, 0],
   "collision": false, "cameraFloor": true, "playArea": "None" }
 ```
 
-**Camera Floor** は Ocean では既定でオン、通常の Plane ではオフです。オンにすると、平面の範囲内にある Orbit / Follow の視点を平面の高さ + 0.1 以上に保ちます。透視投影では、画面手前で水面が途切れないよう、近クリップ面の下端が平面より上に収まるまで視点を引き上げます。Walkable がオフでも有効で、キャラクターの接地や固定カメラには影響しません。海面下に視点を移したい場合は **Off**（`"cameraFloor": false`）を選び、**Save JSON + restart** で反映します。
+**Camera Floor** は Ocean では既定でオン、通常の Plane ではオフです。オンにすると、平面の範囲内にある Orbit / Follow の視点を平面の高さ + 0.1 以上に保ちます。透視投影では、画面手前で水面が途切れないよう、近クリップ面の下端が平面より上に収まるまで視点を引き上げます。Walkable がオフでも有効で、キャラクターの接地や固定カメラには影響しません。海面下に視点を移したい場合は **Off**（`"cameraFloor": false`）を選び、**Save and restart** で反映します。
 
-配置済みの海は Stage を開くと一時停止中でも波が動き、色やスライダーの変更をその場で確認できます。別タブに移ると元の海に戻り、Stage に戻ると下書きを再表示します。**Save JSON + restart** で保存し、**Revert All** で Stage と Layout の編集をまとめて破棄します。海の新規追加、位置、サイズ、接地判定は再起動後に反映されます。
+配置済みの海は Stage を開くと一時停止中でも波が動き、色やスライダーの変更をその場で確認できます。別タブに移ると元の海に戻り、Stage に戻ると下書きを再表示します。**Save and restart** で保存し、**Discard changes** で Stage と Layout の編集をまとめて破棄します。海の新規追加、位置、サイズ、接地判定は再起動後に反映されます。
 
 | Stage | Layout.json | 初期値 | 効果 |
 |---|---|---|---|
@@ -233,7 +233,7 @@ PlacePrimitive({.shape = primitive::Grid{12, 8, 12, 8},
 
 ## 2. 移動範囲と境界表示を設定する
 
-**F10 → Stage → Custom bounds** で **Min X/Z** と **Max X/Z** を指定できます。各軸で Min が Max より小さくなるようにします。**Layout → Top View** で下書きの枠を確認し、**Save JSON + restart** で移動制限と境界表示に反映します。C++ で範囲を設定する例は [Star Relay の MakeRunLayout](../../Game/StarRelay/Scenes/RunScene.cpp) です。
+**F10 → Stage → Custom bounds** で **Min X/Z** と **Max X/Z** を指定できます。各軸で Min が Max より小さくなるようにします。**Layout → Top View** で下書きの枠を確認し、**Save and restart** で移動制限と境界表示に反映します。C++ で範囲を設定する例は [Star Relay の MakeRunLayout](../../Game/StarRelay/Scenes/RunScene.cpp) です。
 
 ```json
 {
@@ -433,11 +433,13 @@ F10 でゲームが一時停止し、最初に **Layout** が開きます。タ�
 | **Layout** | プレイヤーの開始位置、静的オブジェクト、NPC、仲間、敵の出現地点、パーティクル、マーカー、NPC の巡回グループ |
 | **Environment** | 時刻、天候、照明、霧 |
 | **Audio** | シーン曲、音量、フェードイン、試聴 |
-| **[HUD](../reference/toykit/08-kit-hud.md)** | ゲーム画面上の表示枠の移動・リサイズ。Save HUD で個別に保存 |
+| **[HUD](../reference/toykit/08-kit-hud.md)** | ゲーム画面上の表示枠の移動・リサイズ。Save で個別に保存 |
 
-**Stage と Layout は同じ下書きを使います。** どちらからも **Save JSON + restart** でまとめて保存し、シーンを再起動できます。**Revert All** も両方に作用します。再起動の前に Environment、Audio、HUD の変更を保存するか **Revert** で破棄してください。
+タブの直下に **保存 → 別名で保存 → 再読込 → 変更を破棄** の操作バーがあります。編集欄をスクロールしても操作バーと保存先は表示されます。幅が狭い場合はボタンが2段に並びます。HUD の別名保存は無効です。使用する HUD の切り替えには編集欄の「HUD を割り当て」を使います。
 
-**Revert** は保存済みの定義に戻し、**Reload** はファイルを読み直します。F10 で閉じると全タブの未保存分を破棄します。Environment では固定光源を編集できます。動的光源はゲームが更新し、エディターでは現在値を確認できます。
+**Stage と Layout は同じ下書きを使います。** どちらからも **Save and restart** でまとめて保存し、シーンを再起動できます。**Discard changes** も両方に作用します。再起動の前に Environment、Audio、HUD の変更を保存するか **Discard changes** で破棄してください。
+
+**Discard changes** は保存時または初期の設定に戻し、**Reload** はファイルを読み直します。どちらも未保存の変更がある場合は確認画面が開きます。F10 で閉じると全タブの未保存分を破棄します。Environment では固定光源を編集できます。動的光源はゲームが更新し、エディターでは現在値を確認できます。
 
 ### 保存前にシーンを検査する
 
@@ -456,7 +458,7 @@ F10 でゲームが一時停止し、最初に **Layout** が開きます。タ�
 **F10 → Layout → Top View** で真上からの平行投影に切り替えます。右が +X、上が +Z です。プレイ範囲と配置地点が画面に収まるように表示します。プレイ範囲がない場合は地形の原点と配置地点を基準にします。
 
 - マーカーや白い点を左クリックすると、対応する配置が一覧で選択されます。重なった地点は一覧から選べます。
-- 点を左ドラッグすると、配置を XZ 平面上で移動できます。手動の Y は維持され、**Place on top** が有効な配置は移動先の床に追従します。移動は下書きに反映され、**Save JSON + restart** で保存できます。
+- 点を左ドラッグすると、配置を XZ 平面上で移動できます。手動の Y は維持され、**Place on top** が有効な配置は移動先の床に追従します。移動は下書きに反映され、**Save and restart** で保存できます。
 - 画面内表示では **Tab** で操作パネルだけを隠せます。配置点や選択枠は残るので、パネルに隠れていた場所でも選択・ドラッグできます。もう一度 **Tab** を押すとパネルが戻ります。
 - 右ドラッグで視点を移動し、ホイールで拡大縮小します。**Center Selected** で選択地点に移動し、**Fit All** で表示範囲を計算し直します。
 - 水色の枠はプレイ範囲です。Custom bounds の編集中は有効な下書きの値を表示します。黄色の矢印は [NPC の巡回グループ](../development/roadmap/scene-markers.md#npc-のグループ巡回) の目的地の順序を示します。実際に歩けるかどうかはゲーム内で確認してください。
@@ -509,7 +511,7 @@ RegisterStaticObject("Brick", [this](const toy::kit::PlacementDesc& item) {
 KitGear 管理中のゲームを開発者モードで起動し、**F10 → Environment** を開きます。シーン ID があるとプリセット欄が表示されます。
 
 1. **+ Preset** で現在の設定を複製します。例えば `Night` を入力して **Create** を押すと、編集中の変更を含めて新規保存し、そのプリセットに切り替わります。元のファイルは変わりません。
-2. 時刻・天候・照明などを調整し、**Save** で選択中のファイルを更新します。**Reload** と **Revert** も選択中の設定が対象です。**Save As...** は別シーン用の標準環境を作る既存の操作です。
+2. 時刻・天候・照明などを調整し、**Save** で選択中のファイルを更新します。**Reload** と **Discard changes** も選択中の設定が対象です。**Save As...** は別シーン用の標準環境を作る既存の操作です。
 3. **Preset** で環境を即時に切り替えます。変更を残したい場合は切り替え前に **Save** してください。シーンの再起動時は常に **Default** から始まります。
 
 `Default` は従来の `KitGear/Scenes/<SceneID>/Environment.json`、追加分は `KitGear/Scenes/<SceneID>/Environments/<PresetID>.json` です。標準ファイルがない場合、Default には編集開始時の設定を使います。追加 ID は英字で始まる英数字と単独のアンダースコアで指定し、同名ファイルは上書きできません。
@@ -556,11 +558,11 @@ GetPostEffect().SetPostEffectOverride(std::nullopt);
 
    **Place on top** をオンにすると、指定した X・Z で地形と Ground が有効なオブジェクトの最上面を比較します。Y 欄は自動計算した高さを表示し、手入力値はそのまま保存します。床がない場合やオフに戻した場合は手入力値を使います。壁だけの小物や当たり判定のないメッシュは床になりません。
 
-   固定位置の小物を先に配置し、自動配置の小物は Layout の順に積み上げます。箱の当たり判定があれば底面を合わせます。新規追加した床や地形の変更は **Save JSON + restart** で反映します。敵は再出現時にも各地点で高さを取り直します。
+   固定位置の小物を先に配置し、自動配置の小物は Layout の順に積み上げます。箱の当たり判定があれば底面を合わせます。新規追加した床や地形の変更は **Save and restart** で反映します。敵は再出現時にも各地点で高さを取り直します。
 4. 敵は難易度補正前の出現地点を編集します。Radius は複数体の配置半径、Max alive は同時出現数です。**Use group delay** で地点固有の待ち時間を解除します。新しい種類の初期再出現時間は 10 秒です。
-5. **Save JSON + restart** で配置を保存し、ステージを再起動します。追加・削除や出現設定は再起動後に反映します。外部変更があると上書きを中止します。ボタンにカーソルを置くと保存パスが分かります。実行用コピーに保存した場合は再ビルド前にソース側にも反映してください。
+5. **Save and restart** で配置を保存し、ステージを再起動します。追加・削除や出現設定は再起動後に反映します。外部変更があると上書きを中止します。ボタンにカーソルを置くと保存パスが分かります。実行用コピーに保存した場合は再ビルド前にソース側にも反映してください。
 
-**Revert** は選択行、**Revert All** は全配置を編集前に戻します。F10 で閉じると未保存の変更を破棄してゲームを再開します。**Reload** はディスクの設定でステージを再起動します。繰り返し配置は、各要素を個別に保存します。
+**Revert** は選択行、**Discard changes** は全配置を編集前に戻します。F10 で閉じると未保存の変更を破棄してゲームを再開します。**Reload** はディスクの設定でステージを再起動します。繰り返し配置は、各要素を個別に保存します。
 
 起動時は地形・静的配置とキャラクター定義の読込後、`OnLayoutLoaded` とキャラクター生成の前に `ValidateLayout` を呼びます。開始できない条件には `report.BlockLayout(id, reason)` を使い、ゲーム側の入力・進行処理で `LayoutBlocked()` を確認します。編集やエラー表示のため、シーンの初期化は続行します。Player の既定値と戦闘要件は `SpawnLayoutPlayer` で検査し、失敗時は nullptr を返します。
 

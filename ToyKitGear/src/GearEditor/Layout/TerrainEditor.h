@@ -373,7 +373,7 @@ public:
                     ImGui::EndPopup();
                 }
             }
-            ImGui::TextDisabled("%s", Tr("Save JSON + restart to apply."));
+            ImGui::TextDisabled("%s", Tr("Save and restart to apply."));
             if (copy || replace)
             {
                 try

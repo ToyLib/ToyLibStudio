@@ -340,7 +340,7 @@ NPC、Enemy、Companion の間で Role を変更すると旋回速度は維持�
 **Sound → Footstep WAV** で `KitGear/SE/` または `ToyKit/SE/` 以下の WAV を選ぶと、プレーヤーや NPC が地上を移動している間、キャラクターの位置から繰り返し再生される。歩くテンポに合わせた音源を使う。**Footstep Volume** でキャラクターごとに音量を 0〜100%（初期値 100%）で調整できる。**Preview** で距離減衰なしのループ試聴を開始し、再生中もスライダーで音量を調整できる。**Stop** で試聴を終了する。**None** で無音に戻せる。追加した WAV が見つからないときは **Refresh assets** を押す。
 
 - **Name board** で **Font** を選び、名前・文字サイズ・表示の高さ・色を調整する。名前は **Character** タブと共通。作品が HP を定義している場合は **Show HP** で名前の横に HP を表示できる。編集中は満タンの表示幅を確認し、Play 中は個体の現在 HP と最大 HP を表示する。HP 未設定なら数値は表示しない。**Font** を **None** にするとネームボードを非表示にできる。
-- **Use Scene Settings** は既定でオン。OniTaiji では各フィールドの **F10 → Stage → Name board** で距離を一括調整する。変更は即時反映され、**Save JSON + restart** で各フィールドの Layout.json に保存する。**Revert All** で最後の保存状態に戻せる。シーン設定がない場合とデザイナーの単体プレビューでは距離制限なし。キャラクターごとに指定する場合はチェックを外す。
+- **Use Scene Settings** は既定でオン。OniTaiji では各フィールドの **F10 → Stage → Name board** で距離を一括調整する。変更は即時反映され、**Save and restart** で各フィールドの Layout.json に保存する。**Discard changes** で最後の保存状態に戻せる。シーン設定がない場合とデザイナーの単体プレビューでは距離制限なし。キャラクターごとに指定する場合はチェックを外す。
 - **Max Distance** はカメラからネームボードの中心までの表示限界。0 なら常時表示。**Fade Distance** は限界の手前で透明になる幅（最大で表示限界まで）。0 なら即座に切り替わる。例えば 30 と 5 の場合は距離 25 まで通常表示、25〜30 でフェードし、30 以上で消える。
 - **Lock-on** で候補の画像を **Candidate**、ロック中の画像を **Locked** に指定する。どちらも **None** で個別に非表示にできる。**Preview** で足元に表示する画像を切り替える。プレビューの選択は保存されない。
 - 画像は `KitGear/Textures/`、フォントは `Assets/` 以下から選ぶ。フォント（TTF・OTF・TTC）や画像（PNG・JPEG・BMP）を追加したら **Refresh assets** で一覧を更新する。JSON には素材の相対パスを保存する。
@@ -405,7 +405,7 @@ NPC、Enemy、Companion の間で Role を変更すると旋回速度は維持�
 
 リポジトリのルートから起動すると、Designer はソース側の JSON を直接編集する。リポジトリのルートから起動すれば、ゲームも同じ JSON を読む。実行ファイルのあるディレクトリから起動する場合は、[環境構築](../../../doc/setup/README.md) の `PrepareRun` で変更を反映する。保存確認画面でパスを確認できる。
 
-OniTaiji の通常フィールドと雪原では、保存後に **F10 → Layout → Refresh Assets** で候補を更新する。NPC は **+ NPC**、Companion は **+ Companion**、Enemy は **+ Spawn** から選び、**Save JSON + restart** で[配置を保存](../../../doc/examples/onitaiji-npc.md)する。既存の種類は JSON を更新してシーンを読み直す。テストの相手、カメラ、ガイド、再生状態は保存されない。
+OniTaiji の通常フィールドと雪原では、保存後に **F10 → Layout → Refresh Assets** で候補を更新する。NPC は **+ NPC**、Companion は **+ Companion**、Enemy は **+ Spawn** から選び、**Save and restart** で[配置を保存](../../../doc/examples/onitaiji-npc.md)する。既存の種類は JSON を更新してシーンを読み直す。テストの相手、カメラ、ガイド、再生状態は保存されない。
 
 ## 既存の設定を引き継ぐ
 

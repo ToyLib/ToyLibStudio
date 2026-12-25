@@ -30,7 +30,7 @@
 
 ## Run を仕上げる
 
-1. ゲーム内で F10 を開き、Layout の **Refresh Assets** で追加した定義が候補に出るか確認します。配置したものは **Save JSON + restart** で確定します。
+1. ゲーム内で F10 を開き、Layout の **Refresh Assets** で追加した定義が候補に出るか確認します。配置したものは **Save and restart** で確定します。
 2. Environment で時間帯を変えます。師匠が背景に紛れたら、目印の位置や明るさを調整します。環境設定は Layout と別に保存します。
 3. HUD で Goal の位置を変えます。文字列を更新するコードは ID を使うため、Goal という名前を残します。時間が 2 桁でもはみ出さないか確認します。
 4. [BGM の指定](../../reference/toykit/01-kit-core.md) と [効果音](../../reference/toylib/10-audio.md) を区別し、再挑戦しても音が重ならないか確認します。

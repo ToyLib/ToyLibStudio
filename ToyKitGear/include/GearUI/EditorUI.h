@@ -9,10 +9,10 @@ namespace toy::kit::gear::editor {
 enum class Action { First, Next, FirstSave, NextSave };
 
 // First は行の先頭、Next は直前のボタンの右に配置する。Save 付きの指定では保存操作を強調する。
-inline bool FileButton(const char* label, Action action = Action::Next)
+inline bool FileButton(const char* label, Action action = Action::Next, float fixedWidth = 0)
 {
     const auto& style = ImGui::GetStyle();
-    const float width = std::max(4.f * ImGui::GetFontSize(),
+    const float width = fixedWidth > 0 ? fixedWidth : std::max(4.f * ImGui::GetFontSize(),
         ImGui::CalcTextSize(label, nullptr, true).x + 2 * style.FramePadding.x);
     if (action == Action::Next || action == Action::NextSave)
     {
