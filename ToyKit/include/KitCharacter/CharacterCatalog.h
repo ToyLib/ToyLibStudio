@@ -3,6 +3,7 @@
 
 #include "CharacterFile.h"
 #include <map>
+#include <functional>
 
 namespace toy::kit::character {
 
@@ -21,6 +22,7 @@ struct CharacterEntry
 
 // ID 順。メッシュやアニメーションの読み込みは生成時まで行わない。
 using CharacterCatalog = std::map<std::string, CharacterEntry>;
-CharacterCatalog ScanCharacters(const DefinitionPaths& paths);
+CharacterCatalog ScanCharacters(const DefinitionPaths& paths,
+    const std::function<void(const std::string&, const std::string&, const std::string&)>& onError = {});
 
 } // namespace toy::kit::character

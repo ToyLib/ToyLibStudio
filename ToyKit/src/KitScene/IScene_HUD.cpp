@@ -24,17 +24,11 @@ void IScene::SetHudLayout(HudLayoutDesc layout)
     mCodeHud = std::move(layout);
 }
 
-std::optional<HudLayoutDesc> IScene::ResolveHud(SceneDiagnostics& report, const HudLayoutDesc* draft) const
+std::optional<HudLayoutDesc> IScene::ResolveHud(SceneDiagnostics& report) const
 {
     const std::string id = GetSceneID();
     try
     {
-        if (draft)
-        {
-            report.hudFile = DefinitionPaths::HUD(draft->id).filename().string();
-            draft->Validate();
-            return *draft;
-        }
         if (mCodeHud)
         {
             report.hudFile = mCodeHud->id + " (C++ HUD)";
@@ -57,7 +51,9 @@ std::optional<HudLayoutDesc> IScene::ResolveHud(SceneDiagnostics& report, const 
 bool IScene::ReloadHud()
 {
     SceneDiagnostics report{*mApp->GetAssetManager()};
-    auto layout = ResolveHud(report, nullptr);
+    auto layout = ResolveHud(report);
+    mHudFile = report.hudFile;
+    mHudLoadIssues = report.issues;
     if (layout) InspectHud(report, *layout);
     for (const auto& issue : report.issues)
     {

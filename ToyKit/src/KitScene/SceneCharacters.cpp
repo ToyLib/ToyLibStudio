@@ -330,9 +330,15 @@ void SceneCharacters::Refresh()
             mScene.ConfigureRuntime(resolver.registry);
         return runtime::ResolveCharacterTemplate(std::move(resolver), data);
     };
-    if (paths.Enabled()) mCatalog = character::ScanCharacters(paths);
+    auto& references = mScene.mReferences;
+    references.characters.clear();
+    if (paths.Enabled())
+        mCatalog = character::ScanCharacters(paths, [&](const auto& id, const auto& file, const auto& error) {
+            references.characters[id] = {file, {}, error};
+        });
     for (const auto& [id, entry] : mCatalog)
     {
+        references.AddCharacter(entry.path.generic_string(), entry.data);
         if (mPlayerDefinitions.contains(id))
         {
             continue;
@@ -367,6 +373,7 @@ void SceneCharacters::Refresh()
         }
         catch (const std::exception& e)
         {
+            references.characters[id].error = e.what();
             toy::LogError("Character %s: %s", id.c_str(), e.what());
         }
         // 編集中の不完全な定義も一覧に残す。生成時にファイルへ戻らない。
@@ -386,7 +393,11 @@ void SceneCharacters::Refresh()
     for (const auto& [id, entry] : mPlayers)
     {
         try { mTemplates.emplace(id, resolve(entry.data)); }
-        catch (const std::exception& e) { toy::LogError("Player %s: %s", id.c_str(), e.what()); }
+        catch (const std::exception& e)
+        {
+            references.characters[id].error = e.what();
+            toy::LogError("Player %s: %s", id.c_str(), e.what());
+        }
     }
 }
 

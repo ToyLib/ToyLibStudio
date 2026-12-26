@@ -34,7 +34,7 @@ void IScene::InspectLayout(SceneDiagnostics& report, const SceneLayoutDesc* layo
     }
     if (layout)
     {
-        report.CheckLayout(*layout);
+        report.CheckLayout(*layout, mReferences);
         if (!layoutDraft)
         {
             for (const auto& preset : layout->capturePresets)
@@ -153,7 +153,22 @@ std::vector<std::string> IScene::CheckScene(SceneCheckInput input) const
     {
         report.Report("Audio", GetSceneID(), "Invalid scene audio settings");
     }
-    if (auto hud = ResolveHud(report, input.hud)) InspectHud(report, *hud);
+    if (input.hud)
+    {
+        report.hudFile = DefinitionPaths::HUD(input.hud->id).filename().string();
+        try
+        {
+            input.hud->Validate();
+            InspectHud(report, *input.hud);
+        }
+        catch (const std::exception& e) { report.Report(report.hudFile, GetSceneID(), e.what()); }
+    }
+    else
+    {
+        report.hudFile = mHudFile;
+        report.issues.insert(report.issues.end(), mHudLoadIssues.begin(), mHudLoadIssues.end());
+        if (mHudLoadIssues.empty()) InspectHud(report, mHud.Layout());
+    }
     return std::move(report.issues);
 }
 

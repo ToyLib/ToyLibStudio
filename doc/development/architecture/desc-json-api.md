@@ -121,6 +121,12 @@ C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Desig
 3. `Save` は割り当て、解決先、レイアウト原文を照合する。外部変更があれば上書きしない。共有 HUD の保存結果は同じ HUD を使う全シーンに反映される。
 4. 割り当てを変更する場合は `Assign` の後に `Reload` する。再読込が失敗しても、直前に読み込めた配置と編集中の値を保持する。
 
+## シーン診断
+
+- 地形、キャラクター、配置物、粒子の解決時に、定義の出所、素材パス、失敗理由を `SceneLayoutReferences` に記録する。`SceneDiagnostics::CheckLayout` は配置から参照された項目の記録を使い、素材の存在を検査する。診断時には JSON の再読込や Behavior の再登録を行わない。
+- Designer は下書きに追加した地形を `PrepareDraftTerrains` で事前解決する。HUD は下書きがあればそれを検査し、なければ最後の読み込み結果を使う。
+- ファイル変更を反映する場合は `RefreshCharacters`、`RefreshStudioObjects`、`ReloadHud` を明示的に呼ぶ。配置済み地形はシーンを再初期化して更新する。
+
 ## 設定項目を追加するとき
 
 1. ToyKit の定義型にフィールド、既定値、検証規則を追加する。
@@ -136,7 +142,7 @@ C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Desig
 
 ## 配置物と局所照明
 
-- `ObjectDesc::Validate()` は表示元の排他条件、判定箱、影、粒子参照、ライトを検証する。シーン登録時に `ResolveObject` が `DefinitionPaths` から粒子を解決し、配置時は `PlaceObject` がその結果を再利用する。
+- `ObjectDesc::Validate()` は表示元の排他条件、判定箱、影、粒子参照、ライトを検証する。シーン登録時に `ResolveObject` が読み込み済みの粒子カタログから参照を解決し、配置時は `PlaceObject` がその結果を再利用する。
 - `LocalLightDesc` は環境、キャラクター、配置物、粒子で共有する。各 JSON API は ToyKit 内部の共通変換処理を使う。ライトの生成と更新は `LocalLightRuntime` が担当する。
 - `EffectActorDesc` は粒子本体と上書き用ライト、倍率を持つ。直接指定と JSON 文字列からの復元に対応し、`EffectActor` と飛翔体は `AttachEffect` で共通の生成処理を使う。
 

@@ -318,6 +318,9 @@ void IScene::Unload()
     mHudMenu = nullptr;
     mHudConfirm = nullptr;
     mHud = {};
+    mHudFile.clear();
+    mHudLoadIssues.clear();
+    mReferences = {};
     mCodeHud.reset();
     mHudSample = nullptr;
     mHudImageActor = nullptr;

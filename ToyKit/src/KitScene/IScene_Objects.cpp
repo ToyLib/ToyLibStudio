@@ -160,10 +160,15 @@ void IScene::RefreshStudioObjects()
 
 void IScene::RefreshParticles()
 {
-    mParticles = ReadParticleCatalog(DefinitionPaths(*mApp->GetAssetManager()));
+    mReferences.particles.clear();
+    mParticles = ReadParticleCatalog(DefinitionPaths(*mApp->GetAssetManager()),
+        [this](const auto& id, const auto& file, const auto& error) {
+            mReferences.particles[id] = {file, {}, error};
+        });
     mParticleFactories.clear();
     for (const auto& [id, definition] : mParticles)
     {
+        mReferences.particles[id] = {{}, {definition.texture}, {}};
         mParticleFactories.emplace(id, [this, id](const PlacementDesc& item) {
             // 単発エフェクトの再生後も、レイアウトから参照される Actor を残す。
             auto* actor = CreateActor<Actor>();
@@ -180,6 +185,7 @@ void IScene::RefreshStaticObjects()
         mStaticFactories.erase(path);
     }
     mStudioObjects.clear();
+    mReferences.objects.clear();
     const DefinitionPaths paths(*mApp->GetAssetManager());
     if (!paths.Enabled())
     {
@@ -197,7 +203,13 @@ void IScene::RefreshStaticObjects()
             {
                 continue;
             }
-            RegisterStaticObject(type, [this, asset = ResolveObject(paths, std::move(object))](const PlacementDesc& item) {
+            auto resolved = ResolveObject(mParticles, std::move(object));
+            const auto& desc = resolved.desc;
+            auto& entry = mReferences.objects[id];
+            entry = {file, {desc.model, desc.texture, desc.sound}, {}};
+            for (const auto& [name, particle] : resolved.particles)
+                entry.assets.push_back(particle.texture);
+            RegisterStaticObject(type, [this, asset = std::move(resolved)](const PlacementDesc& item) {
                 auto* actor = CreateActor<toy::Actor>();
                 PlaceObject(*actor, asset, item);
                 BindPreview(item.position, actor);
@@ -206,6 +218,7 @@ void IScene::RefreshStaticObjects()
         }
         catch (const std::exception& e)
         {
+            mReferences.objects[id] = {file, {}, e.what()};
             toy::LogError("%s: %s", file.c_str(), e.what());
         }
     }

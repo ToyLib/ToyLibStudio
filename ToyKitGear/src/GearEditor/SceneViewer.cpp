@@ -291,6 +291,7 @@ void SceneViewer::DrawPanel()
     const bool layoutDirty = session.LayoutDirty();
     if (ImGui::Button(Label("Check")))
     {
+        if (layoutDirty) session.owner->PrepareDraftTerrains(session.draft.desc);
         session.diagnostics = session.owner->CheckScene({
             .layout = layoutDirty ? &session.draft.desc : nullptr,
             .audio = session.audio.Dirty() ? &session.audio.Draft() : nullptr,

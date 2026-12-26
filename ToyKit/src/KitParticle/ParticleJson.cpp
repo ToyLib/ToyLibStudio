@@ -156,7 +156,8 @@ std::vector<std::string> ListParticleIds(const DefinitionPaths& paths)
     return ids;
 }
 
-std::map<std::string, ParticleEffectDesc> ReadParticleCatalog(const DefinitionPaths& paths)
+std::map<std::string, ParticleEffectDesc> ReadParticleCatalog(const DefinitionPaths& paths,
+    const std::function<void(const std::string&, const std::string&, const std::string&)>& onError)
 {
     std::map<std::string, ParticleEffectDesc> catalog;
     if (!paths.Enabled())
@@ -173,6 +174,7 @@ std::map<std::string, ParticleEffectDesc> ReadParticleCatalog(const DefinitionPa
         }
         catch (const std::exception& e)
         {
+            if (onError) onError(id, file, e.what());
             toy::LogError("Particle %s: %s", id.c_str(), e.what());
         }
     }

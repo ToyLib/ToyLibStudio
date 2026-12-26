@@ -397,13 +397,16 @@ void StandardAssets()
         {"id":"Energy","type":"Gauge","widget":{},"layout":{"size":[200,24]}}]})");
     editor.Save();
     const auto hud = LoadSceneHud(game_entry::ProjectData(game), "Run");
+    SceneLayoutReferences references;
+    for (const auto& [id, entry] : character::ScanCharacters(paths))
+        references.AddCharacter(entry.path.generic_string(), entry.data);
     SceneDiagnostics check{assets, loaded->path, "HUDs/Run.json"};
-    check.CheckLayout(loaded->desc);
+    check.CheckLayout(loaded->desc, references);
     check.CheckHud(hud, {});
     check.RequireWidget(hud, "Energy", HudSlotType::Gauge);
     CHECK(check.issues.empty());
     fs::rename(mesh, standard / "Models/Hero/temp.gltf");
-    check.CheckLayout(loaded->desc);
+    check.CheckLayout(loaded->desc, references);
     CHECK(check.issues.size() == 1 && check.issues[0].find("Player.json [Player]") != std::string::npos &&
           check.issues[0].find(hero) != std::string::npos);
     fs::rename(standard / "Models/Hero/temp.gltf", mesh);
@@ -1035,7 +1038,7 @@ void StudioAssetPaths()
     prop.particles.push_back({"Fire",Vector3(0,-1,0),2});
     auto repeated = prop;
     repeated.particles.push_back({.type = "Fire"});
-    const auto resolved = ResolveObject(paths, repeated);
+    const auto resolved = ResolveObject(ReadParticleCatalog(paths), repeated);
     CHECK(resolved.desc == repeated && resolved.particles.size() == 1);
     CHECK(resolved.particles.at("Fire") == savedFx);
     SaveObject(definition, prop, {});
@@ -1045,6 +1048,34 @@ void StudioAssetPaths()
     CHECK(prop.Bounds({Vector3(1, 0, 0), Vector3(3, 2, 2)}).min == Vector3(0, 0, 0));
     town.RefreshStudioObjects();
     CHECK(town.StaticObjects().contains("Object/Rock"));
+    {
+        SceneLayoutDesc draft;
+        draft.staticObjects.push_back({.type="Object/Rock"});
+        draft.particles.push_back({.type="Fire"});
+        draft.npcs.push_back({.type="Guide"});
+        const auto inspect = [&] { return town.CheckScene({.layout=&draft}); };
+        const auto before = inspect();
+        // 検査は登録時の参照と失敗理由を使い、素材の存在だけを再確認する。
+        const auto guide = paths.Resolve(DefinitionPaths::Character("Guide"));
+        for (const auto& json : {definition, file, guide}) fs::rename(json, json.string() + ".saved");
+        CHECK(inspect() == before);
+        fs::rename(rock, rock.string() + ".saved");
+        const auto missing = inspect();
+        CHECK(std::ranges::any_of(missing, [](const auto& issue) {
+            return issue.find("Rock.json [Rock]") != std::string::npos && issue.find("Rock.glb") != std::string::npos;
+        }));
+        fs::rename(rock.string() + ".saved", rock);
+        for (const auto& json : {definition, file, guide}) fs::rename(json.string() + ".saved", json);
+        fs::copy_file(file, duplicate);
+        town.RefreshStudioObjects();
+        const auto errors = inspect();
+        CHECK(std::ranges::any_of(errors, [](const auto& issue) {
+            return issue.find("Duplicate Particles ID: Fire") != std::string::npos;
+        }));
+        fs::remove(duplicate);
+        town.RefreshStudioObjects();
+        CHECK(inspect() == before);
+    }
     const auto original = prop;
     prop.scale = 3;
     SaveObject(definition, prop, &original);

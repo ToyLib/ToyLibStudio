@@ -1,7 +1,6 @@
 #include "../JsonDocument.h"
 #include "../KitParticle/ParticleCodec.h"
 #include "KitObject/ObjectJson.h"
-#include "KitParticle/ParticleJson.h"
 #include "../KitLight/LocalLightCodec.h"
 #include "KitCore/DefinitionPaths.h"
 #include "Utils/JsonHelper.h"
@@ -242,16 +241,16 @@ ObjectDesc ParseObject(const std::string& json)
     return Decode(Json::parse(json));
 }
 
-ObjectAsset ResolveObject(const DefinitionPaths& paths, ObjectDesc desc)
+ObjectAsset ResolveObject(const std::map<std::string, ParticleEffectDesc>& catalog, ObjectDesc desc)
 {
     desc.Validate();
     ObjectAsset asset{std::move(desc), {}};
     for (const auto& ref : asset.desc.particles)
     {
         if (asset.particles.contains(ref.type)) continue;
-        auto particle = LoadParticle(paths, ref.type);
-        if (particle.id.empty()) throw std::runtime_error("Missing object particle: " + ref.type);
-        asset.particles.emplace(ref.type, std::move(particle));
+        const auto it = catalog.find(ref.type);
+        if (it == catalog.end()) throw std::runtime_error("Missing object particle: " + ref.type);
+        asset.particles.emplace(ref.type, it->second);
     }
     return asset;
 }

@@ -33,7 +33,7 @@ Spot の **Cast shadow**（`castShadow`、既定はオフ）を有効にする�
 
 通常は [Object Designer](../../toykit/designers/object.md) で保存した定義を **Layout → Refresh Assets → + Static** から `Object/<ID>` として選びます。`IScene::RefreshStudioObjects` が配置処理を登録するので、個別の生成関数は不要です。
 
-[ObjectJson.h](../../../ToyKit/include/KitObject/ObjectJson.h) の `ResolveObject(paths, desc)` が粒子参照を ID ごとに解決し、`ObjectAsset` を返します。参照が見つからない場合は登録時にエラーになります。
+[ObjectJson.h](../../../ToyKit/include/KitObject/ObjectJson.h) の `ResolveObject(catalog, desc)` が読み込み済みの粒子カタログから ID ごとに参照を解決し、`ObjectAsset` を返します。参照が見つからない場合は登録時にエラーになります。
 
 [ObjectRuntime.h](../../../ToyKit/include/KitObject/ObjectRuntime.h) の `PlaceObject(actor, asset, item)` は、生成したばかりの Actor にコンポーネントを追加します。位置は `PlacementDesc`、倍率は配置側の指定があればその値、なければ定義の値を使います。回転はモデルの補正と配置時の回転を合成します。プレビューと配置処理は `ApplyObjectMesh` または `ApplyObjectBillboard` と、当たり判定の `ObjectDesc::Bounds` を共有します。
 

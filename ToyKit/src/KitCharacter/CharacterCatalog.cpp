@@ -21,7 +21,8 @@ CharacterDesc ReadCharacterAsset(const DefinitionPaths& paths, const fs::path& r
     return c;
 }
 
-CharacterCatalog ScanCharacters(const DefinitionPaths& paths)
+CharacterCatalog ScanCharacters(const DefinitionPaths& paths,
+    const std::function<void(const std::string&, const std::string&, const std::string&)>& onError)
 {
     CharacterCatalog result;
     // 不正な定義はファイル単位で報告して走査を続ける。ID が重複した場合は先に登録した定義を残す。
@@ -39,6 +40,7 @@ CharacterCatalog ScanCharacters(const DefinitionPaths& paths)
         }
         catch (const std::exception& e)
         {
+            if (onError) onError(fs::path(file).stem().string(), file, e.what());
             toy::LogError("%s : %s", file.c_str(), e.what());
         }
     }

@@ -5,6 +5,7 @@
 #include "PlaceRegistered.h"
 #include "SceneLayoutValidation.h"
 #include <stdexcept>
+#include <set>
 #include "Asset/AssetManager.h"
 #include "KitPrefab/Prefab.h"
 #include "Physics/PhysWorld.h"
@@ -124,31 +125,54 @@ void IScene::ReadLayout(const std::string& dir)
 }
 
 namespace {
-SceneTerrains ResolveTerrains(const DefinitionPaths& paths, std::span<const GroundDesc> grounds)
+SceneTerrains ResolveTerrains(const DefinitionPaths& paths, std::span<const GroundDesc> grounds,
+                              SceneLayoutReferences::Entries& entries)
 {
     SceneTerrains result;
+    std::set<std::string> visited;
     for (const auto& ground : grounds)
     {
         const auto& key = ground.terrain;
-        if (key.empty() || result.contains(key)) continue;
-        try { result.emplace(key, ReadTerrain(paths.Resolve(key))); }
-        catch (const std::exception& ex) { LogError("Terrain %s: %s", key.c_str(), ex.what()); }
+        if (key.empty() || !visited.insert(key).second) continue;
+        auto& entry = entries[key];
+        entry = {key, {}, {}};
+        try
+        {
+            auto terrain = ReadTerrain(paths.Resolve(key));
+            entry.assets.push_back(terrain.texture);
+            result.emplace(key, std::move(terrain));
+        }
+        catch (const std::exception& ex)
+        {
+            entry.error = ex.what();
+            LogError("Terrain %s: %s", key.c_str(), ex.what());
+        }
     }
     return result;
 }
 }
 
+void IScene::PrepareDraftTerrains(const SceneLayoutDesc& draft)
+{
+    const DefinitionPaths paths(*mApp->GetAssetManager());
+    for (const auto& ground : draft.grounds)
+    {
+        if (!ground.terrain.empty() && !mReferences.terrains.contains(ground.terrain))
+            ResolveTerrains(paths, {&ground, 1}, mReferences.terrains);
+    }
+}
+
 std::optional<PlayArea> IScene::PlaceGround(const GroundDesc& desc)
 {
     const DefinitionPaths paths(*mApp->GetAssetManager());
-    return mStage.PlaceGround(desc, ResolveTerrains(paths, {&desc, 1}));
+    return mStage.PlaceGround(desc, ResolveTerrains(paths, {&desc, 1}, mReferences.terrains));
 }
 
 void IScene::ApplyLayout()
 {
     auto* layout = &mLayout.value();
     const DefinitionPaths paths(*mApp->GetAssetManager());
-    mStage.ApplyLayout(*layout, ResolveTerrains(paths, layout->grounds));
+    mStage.ApplyLayout(*layout, ResolveTerrains(paths, layout->grounds, mReferences.terrains));
     if (!layout->staticObjects.empty()) RefreshStaticObjects();
     // 固定位置の床を先に構築し、自動配置の小物は配列順に積み上げる。
     for (bool onTop : {false, true})

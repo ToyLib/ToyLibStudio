@@ -940,6 +940,21 @@ void GeneratedTerrain()
     scene.Init({&app});
     const auto* desc = scene.GetSceneLayoutDesc();
     CHECK(desc && desc->grounds.size() == 1 && desc->grounds[0].terrain == logical);
+    auto draft = *desc;
+    draft.grounds.front().terrain = DefinitionPaths::TerrainFile("Other").generic_string();
+    scene.PrepareDraftTerrains(draft);
+    const auto liveIssues = scene.CheckScene();
+    const auto draftIssues = scene.CheckScene({.layout=&draft});
+    CHECK(std::ranges::any_of(draftIssues, [](const auto& issue) {
+        return issue.find("Grass.png") != std::string::npos;
+    }));
+    fs::rename(file, file.string() + ".saved");
+    fs::rename(copy, copy.string() + ".saved");
+    scene.PrepareDraftTerrains(draft);
+    CHECK(scene.CheckScene() == liveIssues);
+    CHECK(scene.CheckScene({.layout=&draft}) == draftIssues);
+    fs::rename(file.string() + ".saved", file);
+    fs::rename(copy.string() + ".saved", copy);
     const auto* document = scene.GetLayoutDocument();
     CHECK(document && &document->desc != desc);
     CHECK(gear::LayoutDraft(*document).desc.grounds[0].terrain == logical);

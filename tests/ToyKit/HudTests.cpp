@@ -71,7 +71,9 @@ void HudReload()
     auto assignment = LoadHudAssignment(paths, "Room");
     SaveHudAssignment(paths, "Room", assignment, "Shared");
     CHECK(scene.ReloadHud() && scene.Hud().Layout() == shared);
+    const auto before = scene.CheckScene();
     std::ofstream(file) << "{";
+    CHECK(scene.CheckScene() == before);
     CHECK(!scene.ReloadHud() && scene.Hud().Layout() == shared);
     CHECK(!scene.CheckScene().empty());
     fs::remove(file);

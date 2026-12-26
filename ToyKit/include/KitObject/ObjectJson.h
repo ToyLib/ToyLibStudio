@@ -3,9 +3,8 @@
 #include <filesystem>
 
 namespace toy::kit {
-class DefinitionPaths;
 ObjectDesc ParseObject(const std::string& json);
-ObjectAsset ResolveObject(const DefinitionPaths& paths, ObjectDesc desc);
+ObjectAsset ResolveObject(const std::map<std::string, ParticleEffectDesc>& catalog, ObjectDesc desc);
 std::string ObjectJson(const ObjectDesc& object);
 ObjectDesc ReadObject(const std::filesystem::path& file);
 

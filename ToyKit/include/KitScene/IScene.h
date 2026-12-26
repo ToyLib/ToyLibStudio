@@ -14,6 +14,7 @@
 
 #include "KitScene/SceneLayoutDocument.h"
 #include "KitScene/SceneStage.h"
+#include "KitScene/SceneDiagnostics.h"
 #include "KitUI/HUD/HudBindings.h"
 #include "UI/MessageBoxActor.h"
 #include "KitScene/SceneCharacters.h"
@@ -60,7 +61,6 @@ struct NPCTalkDesc
 
 class Prefab;
 class DialogueController;
-struct SceneDiagnostics;
 
 // 指定した定義だけを検査中に差し替える。ポインタは CheckScene の呼び出し中だけ参照する。
 struct SceneCheckInput
@@ -128,6 +128,8 @@ public:
     // C++ 定義を再適用するか、ファイルから再読込する。登録済みのバインドは維持する。
     // 読み込みに失敗した場合は現在の表示を維持する。
     bool ReloadHud();
+    // 下書きで新たに参照された地形だけを検査前に解決する。
+    void PrepareDraftTerrains(const SceneLayoutDesc& draft);
     // 未保存の定義を検査する。プレイ中の配置や LayoutBlocked() の結果は変更しない。
     std::vector<std::string> CheckScene(SceneCheckInput input = {}) const;
     void Tick(float deltaTime);
@@ -486,9 +488,12 @@ private:
 
     void ReadLayout(const std::string& dir);
     void ApplyLayout();
+    SceneLayoutReferences mReferences;
+    std::string mHudFile;
+    std::vector<std::string> mHudLoadIssues;
     bool mLayoutBlocked = false;
     void InspectLayout(SceneDiagnostics& report, const SceneLayoutDesc* layoutDraft) const;
-    std::optional<HudLayoutDesc> ResolveHud(SceneDiagnostics& report, const HudLayoutDesc* draft) const;
+    std::optional<HudLayoutDesc> ResolveHud(SceneDiagnostics& report) const;
     void InspectHud(SceneDiagnostics& report, const HudLayoutDesc& hud) const;
     std::string mLayoutPath, mLayoutError;
     SceneStage mStage{*this};

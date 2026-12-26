@@ -173,7 +173,7 @@ void SceneChecks()
     CHECK(rects.size() == 7 && rects.at("Controls").pos.y == 669);
     CHECK(rects.at("Pulse").size.x == 285 && rects.at("Deliver").pos.x == 515);
     SceneDiagnostics report{*app.GetAssetManager(), "Run (C++ Layout)", "Run (C++ HUD)"};
-    report.CheckLayout(scene);
+    report.CheckLayout(scene, {});
     HudBindings bindings;
     bindings.BindText("Score", [] { return "Score"; });
     bindings.BindText("Goal", [] { return "Goal"; });
@@ -202,7 +202,7 @@ void SceneChecks()
     MarkerDesc start{"Spike", Vector3(30,0,0)};
     start.group = "Spikes";
     scene.markers.push_back(start);
-    report.CheckLayout(scene);
+    report.CheckLayout(scene, {});
     CheckRunLayout(scene, {}, report);
     CHECK(report.layoutBlocked);
     CHECK(has("Run (C++ Layout)", "ground[0]", "Missing.glb"));
