@@ -81,8 +81,10 @@ public:
     // 列挙済みの物理ディレクトリと論理パスでファイル名の規則を共有する。
     static Path SceneFileIn(const Path& directory, SceneFile kind);
     static Path ScenePath(const std::string& id, SceneFile kind) { return SceneFileIn(Scene(id), kind); }
-    // 新規保存用。対象の種類と論理パスを検証し、定義ルートからのリンクを拒否する。
+    // 保存のたびに対象の種類と論理パスを検証し、定義ルートからのリンクを拒否する。
     Path SceneDestination(const Path& logical, SceneFile kind) const;
+    bool IsSceneDestination(const Path& file, SceneFile kind) const;
+    Path HudDestination(const std::string& id) const;
     static Path EnvironmentPresets(const std::string& scene);
     static Path EnvironmentPreset(const std::string& scene, const std::string& preset);
     static std::string EnvironmentPresetId(const std::string& scene, const Path& logical);
@@ -278,22 +280,11 @@ private:
     // 設定後に作られたリンクも含め、スクリプトへの経路を毎回確認する。
     Path ScriptFile(const char* folder, const Path& name) const
     {
-        const auto& base = DataRoot();
-        if (!folder || base.empty() || name.empty() || name.has_root_path() || std::filesystem::is_symlink(base)) return {};
-        const auto relative = Directory(folder).lexically_relative(base);
-        if (relative.empty()) return {};
-        auto file = base;
-        for (const auto& component : relative / name)
-        {
-            if (component == ".." || component == ".") return {};
-            file /= component;
-            std::error_code ec;
-            const auto status = std::filesystem::symlink_status(file, ec);
-            if (std::filesystem::is_symlink(status) || (ec && ec != std::errc::no_such_file_or_directory))
-                return {};
-        }
-        return file;
+        if (!folder || name.empty() || name.has_root_path()) return {};
+        return CheckedFile(Directory(folder) / name);
     }
+
+    Path CheckedFile(const Path& file) const;
 
     void CheckRoot()
     {

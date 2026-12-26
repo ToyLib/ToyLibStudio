@@ -83,9 +83,11 @@ void EnvironmentFiles()
 {
     namespace fs = std::filesystem;
     const auto dir = fs::temp_directory_path() / ("Environment_" + std::to_string(SDL_GetTicksNS()));
-    fs::create_directories(dir);
-    const auto file = dir / "Environment.json";
+    const game_entry::ProjectData paths(dir);
+    const auto file = paths.Resolve(DefinitionPaths::ScenePath("Field", DefinitionPaths::SceneFile::Environment));
+    fs::create_directories(file.parent_path());
     toy::AssetManager assets;
+    game_entry::ProjectData::Mount(assets, dir);
     EnvironmentDocument doc(assets, "Field", {});
     EnvironmentDesc desc;
     desc.time.hour = 9;
@@ -171,23 +173,27 @@ void SceneAudioFiles()
 {
     namespace fs = std::filesystem;
     const auto dir = fs::temp_directory_path() / ("SceneAudio_" + std::to_string(SDL_GetTicksNS()));
-    const auto file = dir / "Audio.json";
+    const game_entry::ProjectData paths(dir);
+    const auto file = paths.Resolve(DefinitionPaths::ScenePath("Field", DefinitionPaths::SceneFile::Audio));
     SceneAudioDocument audio(file.string());
     CHECK(audio.Settings().mode == BGMMode::Continue);
     SceneAudioDesc play{BGMMode::Play, "Definitions/BGM/Music.ogg", .5f, 1.f};
-    CHECK(audio.Save(play));
-    CHECK(!SceneAudioDocument::SaveAs(file.string(), play));
+    CHECK(!SceneAudioDocument::SaveAs(paths, (dir / "Audio.json").string(), play));
+    CHECK(!SceneAudioDocument((dir / "Audio.json").string()).Save(paths, play));
+    CHECK(!fs::exists(dir / "Audio.json"));
+    CHECK(audio.Save(paths, play));
+    CHECK(!SceneAudioDocument::SaveAs(paths, file.string(), play));
     SceneAudioDocument other(file.string());
     CHECK(other.Reload());
     CHECK(other.Settings() == play);
-    CHECK(!audio.Save({BGMMode::Play, ""}));
-    CHECK(!audio.Save({BGMMode::Play, "Definitions/BGM/../other.ogg"}));
-    CHECK(!audio.Save({BGMMode::Play, play.file, 2}));
-    CHECK(!audio.Save({BGMMode::Play, play.file, 1, -1}));
-    CHECK(audio.Save({BGMMode::Stop}));
-    CHECK(!other.Save(play));
+    CHECK(!audio.Save(paths, {BGMMode::Play, ""}));
+    CHECK(!audio.Save(paths, {BGMMode::Play, "Definitions/BGM/../other.ogg"}));
+    CHECK(!audio.Save(paths, {BGMMode::Play, play.file, 2}));
+    CHECK(!audio.Save(paths, {BGMMode::Play, play.file, 1, -1}));
+    CHECK(audio.Save(paths, {BGMMode::Stop}));
+    CHECK(!other.Save(paths, play));
     CHECK(other.Reload() && other.Settings().mode == BGMMode::Stop);
-    CHECK(audio.Save({BGMMode::Continue}));
+    CHECK(audio.Save(paths, {BGMMode::Continue}));
     CHECK(other.Reload() && other.Settings().mode == BGMMode::Continue);
     // 同じ指定を C++、手書きの JSON、Gear の保存・別名保存から渡す。
     struct AudioScene final : IScene
@@ -207,11 +213,11 @@ void SceneAudioFiles()
         scene.Unload();
         std::ofstream(file) << text;
         CHECK(other.Reload() && other.Settings() == desc);
-        CHECK(other.Save(desc));
+        CHECK(other.Save(paths, desc));
         const auto saved = nlohmann::json::parse(std::ifstream(file));
         CHECK(saved == nlohmann::json::parse(text));
-        const auto copy = dir / "Copy.json";
-        CHECK(SceneAudioDocument::SaveAs(copy.string(), desc));
+        const auto copy = paths.Resolve(DefinitionPaths::ScenePath("Copy", DefinitionPaths::SceneFile::Audio));
+        CHECK(SceneAudioDocument::SaveAs(paths, copy.string(), desc));
         CHECK(nlohmann::json::parse(std::ifstream(copy)) == saved);
         fs::remove(copy);
         CHECK(other.Reload() && other.Settings() == desc);
@@ -226,7 +232,7 @@ void SceneAudioFiles()
             R"({"mode":"Stop","file":"Definitions/BGM/Music.ogg","volume":0.5,"fadeInSec":1})");
     auto resume = other.Settings();
     resume.mode = BGMMode::Play;
-    CHECK(resume == play && other.Save(resume));
+    CHECK(resume == play && other.Save(paths, resume));
     for (const auto* invalid : {
              R"({"bgm":{}})", R"({"mode":"Unknown"})", R"({"mode":"Play"})",
              R"({"mode":"Play","file":""})", R"({"mode":"Stop","file":null})",
@@ -236,7 +242,7 @@ void SceneAudioFiles()
         std::ofstream(file) << invalid;
         CHECK(!other.Reload() && other.Settings() == play);
     }
-    CHECK(!other.Save(play));
+    CHECK(!other.Save(paths, play));
     fs::remove_all(dir);
 }
 

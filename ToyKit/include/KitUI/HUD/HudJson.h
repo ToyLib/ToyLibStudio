@@ -29,6 +29,6 @@ HudLayoutDesc LoadSceneHud(const DefinitionPaths& paths, const std::string& scen
 HudLayoutDesc ParseHudLayout(const std::string& json);
 HudLayoutDesc LoadHudLayout(const std::filesystem::path& file);
 std::string HudLayoutJson(const HudLayoutDesc& hud);
-void SaveHudLayout(const std::filesystem::path& file, const HudLayoutDesc& hud, const std::string& original);
+void SaveHudLayout(const DefinitionPaths& paths, const HudLayoutDesc& hud, const std::string& original);
 
 } // namespace toy::kit

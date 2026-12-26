@@ -291,7 +291,7 @@ bool SceneViewer::Session::Layout(SceneEditorTab tab, Application& app, float sc
     if (action == SceneFileBar::Action::Save)
     {
         auto next = owner->CreateReload();
-        if (next && draft.Save(document))
+        if (next && draft.Save(paths, document))
         {
             reload = std::move(next);
             resume = true;
@@ -306,7 +306,7 @@ bool SceneViewer::Session::Layout(SceneEditorTab tab, Application& app, float sc
         copy.path = paths.SceneDestination(path, DefinitionPaths::SceneFile::Layout).string();
         if (copy.path.empty()) return false;
         copy.isNew = true;
-        failed = !draft.Save(copy);
+        failed = !draft.Save(paths, copy);
         return !failed;
     });
     if (action == SceneFileBar::Action::Reload)

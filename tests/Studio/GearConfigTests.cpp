@@ -171,6 +171,19 @@ void StudioProjectInitialization()
     CHECK(rejected && toy::kit::LoadDirectorySettings(game_entry::SettingsFile(game)).Value(game_entry::ProjectData::Models) == "Art");
     CHECK(fs::file_size(game / "Entry.h") == 8);
     CHECK(!fs::exists(root / "Runtime/KitGear"));
+    const auto settings = game_entry::SettingsFile(game);
+    std::ofstream(settings) << "{";
+    CHECK(studio::FindGames(root) == std::vector<fs::path>{root / "Managed"});
+    const auto repairable = studio::config::Projects(root);
+    CHECK(std::ranges::find(repairable, game) != repairable.end());
+    CHECK(fs::file_size(settings) == 1);
+    toy::kit::ResetInvalidDirectorySettings(settings);
+    CHECK(fs::file_size(game / "KitGear/Settings.json.bak02") == 1);
+    CHECK(studio::FindGames(root).size() == 2);
+    rejected = false;
+    try { toy::kit::ResetInvalidDirectorySettings(settings); }
+    catch (const std::runtime_error&) { rejected = true; }
+    CHECK(rejected);
     fs::remove_all(root);
 }
 
@@ -277,7 +290,7 @@ void StandardAssets()
     fs::create_directories(fs::path(blank.path).parent_path());
     gear::LayoutDraft draft(blank);
     draft.Add(gear::LayoutDraft::Player, "Player");
-    CHECK(draft.Save(blank));
+    CHECK(draft.Save(paths, blank));
     auto loaded = LoadSceneLayout(blank.path);
     CHECK(loaded && loaded->desc.player && loaded->desc.player->type == "Player");
     CHECK(gear::LayoutDraft(*loaded).desc.player->type == "Player");
@@ -399,7 +412,7 @@ void StandardAssets()
     example.Add(gear::LayoutDraft::NPC, "NPC");
     example.Current().Move(Vector3(3,0,0));
     example.AddGround({.model="ToyKit/Terrain/Field.glb"});
-    CHECK(example.Save(*loaded));
+    CHECK(example.Save(paths, *loaded));
     loaded = LoadSceneLayout(blank.path);
     CHECK(loaded && loaded->desc.grounds.size() == 1 && loaded->desc.npcs.size() == 1);
     CHECK(loaded->desc.staticObjects.size() == 1 && loaded->desc.staticObjects.front().type == "Object/Tree");
@@ -826,7 +839,11 @@ void StudioDirectorySettings()
     for (const char* bad : {"../escape", "/absolute", "bad/../path", "C:/outside", ""})
     {
         std::ofstream(file) << R"({"directories":{"models":")" << bad << R"("}})";
-        CHECK(game_entry::ProjectData(game).Resolve(hero.model) == game / "KitGear/Models/Hero.gltf");
+        bool rejected = false;
+        try { game_entry::ProjectData::Mount(assets, game); }
+        catch (const std::exception&) { rejected = true; }
+        CHECK(rejected);
+        CHECK(assets.ResolveLogicalPath(hero.model) == game_entry::ProjectData(other).Resolve(hero.model));
     }
     fs::remove_all(game);
 }
@@ -993,7 +1010,7 @@ void StudioAssetPaths()
     custom.Unload();
     town.RefreshDefinitions();
     CHECK(!town.Enemies().contains("Scout"));
-    CHECK(SaveSceneLayout(*town.Editing().Layout(), {}));
+    CHECK(SaveSceneLayout(paths, *town.Editing().Layout(), {}));
     CHECK(fs::is_regular_file(project / "KitGear/Scenes/Town/Layout.json"));
     toy::kit::ParticleEffectDesc fx;
     fx.id = "Fire";
@@ -1146,7 +1163,7 @@ void StudioAssetPaths()
     CHECK(placement.desc.particles[0].type == "Fire");
     const auto layoutFile = project / "KitGear/Scenes/Town/Layout.json";
     const auto layout = LoadSceneLayout(layoutFile.string());
-    CHECK(layout && placement.Save(*layout));
+    CHECK(layout && placement.Save(paths, *layout));
     const auto roundTrip = LoadSceneLayout(layoutFile.string());
     CHECK(roundTrip && roundTrip->desc.particles.size() == 1 && roundTrip->desc.particles[0].position == Vector3(1,2,3));
     CHECK(SceneLayoutJson(gear::LayoutDraft(*roundTrip).desc) == SceneLayoutJson(ParseSceneLayout(roundTrip->sourceJson)));

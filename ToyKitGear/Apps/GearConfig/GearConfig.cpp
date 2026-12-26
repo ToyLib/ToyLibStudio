@@ -284,6 +284,28 @@ struct GearConfig::Workspace
         {
             InitializePanel();
         }
+        if (!document && error && !game.empty() && !uninitialized)
+        {
+            ImGui::TextDisabled("%s", Utf8(game_entry::SettingsFile(game)).c_str());
+            if (ImGui::Button(Label("Restore all defaults"))) ImGui::OpenPopup("ResetSettings");
+            if (ImGui::BeginPopupModal("ResetSettings", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+            {
+                ImGui::TextWrapped("%s", Tr("Back up the invalid settings and replace them with defaults?"));
+                if (ImGui::Button(Label("Restore all defaults")))
+                {
+                    try
+                    {
+                        toy::kit::ResetInvalidDirectorySettings(game_entry::SettingsFile(game));
+                        Open(game);
+                    }
+                    catch (const std::exception& e) { status = e.what(); }
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::SameLine();
+                if (ImGui::Button(Label("Cancel"))) ImGui::CloseCurrentPopup();
+                ImGui::EndPopup();
+            }
+        }
         if (document)
         {
             ImGui::TextDisabled("%s", Utf8(document->File()).c_str());

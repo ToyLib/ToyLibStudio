@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../../../Game/ProjectData.h"
+#include "Utils/Log.h"
 #include <memory>
 
 namespace toy::kit { class EventRegistry; namespace gear { class EventCatalog; } }
@@ -59,9 +60,13 @@ inline std::vector<fs::path> FindGames(const fs::path& root = {})
     std::vector<fs::path> games;
     for (const auto& game : ProjectFolders(root))
     {
-        if (Project{game}.Paths().Enabled())
+        try
         {
-            games.push_back(fs::absolute(game));
+            if (Project{game}.Paths().Enabled()) games.push_back(fs::absolute(game));
+        }
+        catch (const std::exception& e)
+        {
+            toy::LogError("%s: %s", game_entry::SettingsFile(game).string().c_str(), e.what());
         }
     }
     std::sort(games.begin(), games.end());

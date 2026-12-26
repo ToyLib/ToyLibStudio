@@ -152,10 +152,11 @@ void SceneEditingSession::BindAudio(SceneAudioDocument document)
 bool SceneEditingSession::SaveAudioAs(const std::string& logicalPath, const SceneAudioDesc& settings)
 {
     if (!mScene.GetApp() || mScene.HasCodeAudio()) return false;
-    const auto file = DefinitionPaths(*mScene.GetApp()->GetAssetManager()).SceneDestination(
+    const DefinitionPaths paths(*mScene.GetApp()->GetAssetManager());
+    const auto file = paths.SceneDestination(
         logicalPath, DefinitionPaths::SceneFile::Audio);
     if (file.empty()) return false;
-    if (file.string() != mAudio.Path()) return SceneAudioDocument::SaveAs(file.string(), settings);
+    if (file.string() != mAudio.Path()) return SceneAudioDocument::SaveAs(paths, file.string(), settings);
     return !std::filesystem::exists(file) && SaveAudio(settings);
 }
 
@@ -168,7 +169,7 @@ bool SceneEditingSession::ReloadAudio()
 
 bool SceneEditingSession::SaveAudio(const SceneAudioDesc& settings)
 {
-    if (!mScene.GetApp() || mScene.HasCodeAudio() || !mAudio.Save(settings)) return false;
+    if (!mScene.GetApp() || mScene.HasCodeAudio() || !mAudio.Save(DefinitionPaths(*mScene.GetApp()->GetAssetManager()), settings)) return false;
     mScene.mAudio.Apply(mScene.GetApp()->GetAudioSystem(), mAudio.Settings());
     return true;
 }

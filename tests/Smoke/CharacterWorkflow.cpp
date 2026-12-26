@@ -663,8 +663,8 @@ void CheckSceneRoutes(toy::Application& app, bool writing)
         const auto dir = studio / "Scenes/RouteProbe";
         CHECK(fs::create_directory(dir));
         std::ofstream(dir / "Environment.json") << EnvironmentJson(env);
-        CHECK(SceneAudioDocument::SaveAs((dir / "Audio.json").string(), scene.audio));
-        SaveHudLayout(studio / "HUDs/RouteProbe.json", scene.hud, {});
+        CHECK(SceneAudioDocument::SaveAs(oni.Paths(), (dir / "Audio.json").string(), scene.audio));
+        SaveHudLayout(oni.Paths(), scene.hud, {});
     }
     scene.Init({&app});
     auto* live = scene.GetEnvironment();
@@ -691,7 +691,7 @@ void EditTrialField()
     edit.Add(gear::LayoutDraft::Companion, "TrialFollower");
     edit.Current().Move(Vector3(-3, 0, 0));
     edit.Current().Placement()->onTop = true;
-    CHECK(edit.Save(*doc));
+    CHECK(edit.Save(oni.Paths(), *doc));
     const auto reopened = LoadSceneLayout(doc->path);
     CHECK(reopened && reopened->desc == edit.desc);
 }

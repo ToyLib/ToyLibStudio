@@ -590,7 +590,7 @@ std::optional<SceneLayoutDocument> LoadSceneLayout(const std::string& path, std:
     return result;
 }
 
-bool SaveSceneLayout(const SceneLayoutDocument& document, const SceneLayoutDesc& scene)
+bool SaveSceneLayout(const DefinitionPaths& paths, const SceneLayoutDocument& document, const SceneLayoutDesc& scene)
 {
     Json root;
     try
@@ -603,6 +603,7 @@ bool SaveSceneLayout(const SceneLayoutDocument& document, const SceneLayoutDesc&
         return false;
     }
 
+    if (!paths.IsSceneDestination(document.path, DefinitionPaths::SceneFile::Layout)) return false;
     return detail::SaveJson(document.path, root, document.isNew ? "" : document.sourceJson);
 }
 

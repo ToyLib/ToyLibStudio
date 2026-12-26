@@ -255,7 +255,7 @@ public:
         selected = false;
     }
 
-    bool Save(const SceneLayoutDocument& document) const { return SaveSceneLayout(document, desc); }
+    bool Save(const DefinitionPaths& paths, const SceneLayoutDocument& document) const { return SaveSceneLayout(paths, document, desc); }
 
 private:
     const SceneLayoutDesc* source;

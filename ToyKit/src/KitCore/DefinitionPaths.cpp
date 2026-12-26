@@ -74,15 +74,41 @@ fs::path DefinitionPaths::SceneDestination(const Path& logical, SceneFile kind) 
         if (kind != SceneFile::Environment ||
             EnvironmentPresetId(parent.parent_path().filename().string(), logical).empty()) return {};
     }
+    return CheckedFile(Resolve(logical));
+}
+
+bool DefinitionPaths::IsSceneDestination(const Path& file, SceneFile kind) const
+{
+    if (file.empty()) return false;
+    const auto parent = file.parent_path();
+    if (file == SceneDestination(ScenePath(parent.filename().string(), kind), kind)) return true;
+    if (kind != SceneFile::Environment) return false;
+    const auto preset = EnvironmentPreset(parent.parent_path().filename().string(), file.stem().string());
+    return file == SceneDestination(preset, kind);
+}
+
+fs::path DefinitionPaths::HudDestination(const std::string& id) const
+{
+    return ValidId(id) ? CheckedFile(Resolve(HUD(id))) : Path{};
+}
+
+fs::path DefinitionPaths::CheckedFile(const Path& file) const
+{
     auto path = DataRoot();
-    if (fs::is_symlink(path)) return {};
-    const auto relative = Resolve(logical).lexically_relative(path);
+    if (path.empty() || file.empty()) return {};
+    const auto relative = file.lexically_relative(path);
     if (relative.empty()) return {};
+    auto valid = [](const Path& entry) {
+        std::error_code ec;
+        const auto status = fs::symlink_status(entry, ec);
+        return !fs::is_symlink(status) && (!ec || ec == std::errc::no_such_file_or_directory);
+    };
+    if (!valid(path)) return {};
     for (const auto& part : relative)
     {
         if (part == ".." || part == ".") return {};
         path /= part;
-        if (fs::is_symlink(path)) return {};
+        if (!valid(path)) return {};
     }
     return path;
 }

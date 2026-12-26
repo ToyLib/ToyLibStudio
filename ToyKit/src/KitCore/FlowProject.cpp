@@ -251,12 +251,14 @@ std::vector<std::string> PhaseFile::UnknownTargets(const PhaseDefinition& phase,
     return result;
 }
 
-void PhaseFile::Save(const fs::path& scenarioDirectory, const EventRegistry& events)
+void PhaseFile::Save(const DefinitionPaths& paths, const EventRegistry& events)
 {
+    if (!paths.IsSceneDestination(file, DefinitionPaths::SceneFile::Phases))
+        throw std::invalid_argument("Invalid phase destination");
     const auto current = ReadScenePlacements(file.parent_path());
     if (current.missingIDs)
         throw std::invalid_argument("Missing spawner ID or NPC target ID.");
-    const auto catalog = ScenarioCatalog::Scan(scenarioDirectory);
+    const auto catalog = ScenarioCatalog::Scan(paths.Directory(DefinitionPaths::Scenarios));
     data.ValidateDependencies(events,current.spawners,current.npcs,[&](const std::string& id) {
         return catalog.Get(id);
     });

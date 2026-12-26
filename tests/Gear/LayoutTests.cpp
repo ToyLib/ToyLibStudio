@@ -31,11 +31,11 @@ namespace tests {
 namespace {
 using namespace toy::kit;
 
-bool SaveJsonDraft(const SceneLayoutDocument& document, const std::string& json)
+bool SaveJsonDraft(const DefinitionPaths& paths, const SceneLayoutDocument& document, const std::string& json)
 {
     try
     {
-        return SaveSceneLayout(document, ParseSceneLayout(json));
+        return SaveSceneLayout(paths, document, ParseSceneLayout(json));
     }
     catch (const std::exception&)
     {
@@ -105,6 +105,7 @@ void LayoutTopSurface()
 {
     namespace fs = std::filesystem;
     const auto assets = fs::temp_directory_path() / ("ToyKitTop_" + std::to_string(SDL_GetTicksNS()));
+    const game_entry::ProjectData paths(assets);
     const auto dir = assets / "KitGear/Scenes/Top";
     fs::create_directories(dir);
     std::ofstream(dir / "Layout.json") << R"({
@@ -221,7 +222,7 @@ void LayoutTopSurface()
     CHECK(target->get().position.y == 6);
     box.Revert();
     areaDraft.desc.playArea->min.x = 16;
-    CHECK(!areaDraft.Save(*scene.Editing().Layout()));
+    CHECK(!areaDraft.Save(paths, *scene.Editing().Layout()));
     areaDraft.desc.playArea.reset();
     CHECK(!areaDraft.desc.playArea);
     CHECK(layout->npcs[0].position.y == 12 && layout->npcs[1].position.y == 9 && layout->npcs[2].position.y == 2);
@@ -232,7 +233,7 @@ void LayoutTopSurface()
     CHECK(saved["staticObjects"][0]["position"][1] == -30);
     const auto resolved = *layout;
     CHECK(scene.created.size() == 3);
-    CHECK(areaDraft.Save(*scene.Editing().Layout()));
+    CHECK(areaDraft.Save(paths, *scene.Editing().Layout()));
     scene.Unload();
     CHECK(!stage.GetPlayArea() && !app.GetNameBoardDistance());
     // 編集後のファイルが存在していても C++ は元の範囲と生成結果を使う。
@@ -254,7 +255,7 @@ void LayoutTopSurface()
     stale.desc.player->position.x = 9;
     const auto external = SceneLayoutJson(direct);
     std::ofstream(dir / "Layout.json") << external;
-    CHECK(!stale.Save(*restarted.Editing().Layout()));
+    CHECK(!stale.Save(paths, *restarted.Editing().Layout()));
     std::ifstream current(dir / "Layout.json");
     CHECK(std::string(std::istreambuf_iterator<char>(current), {}) == external);
     restarted.Unload();
@@ -419,28 +420,28 @@ void CheckLayoutRoutes(toy::Application& app)
 void SceneSettingsPaths()
 {
     namespace fs = std::filesystem;
-    const DefinitionPaths paths("Game", {"Data", {{"Scenes", "Maps/Levels"}, {"Terrain", "Maps/Ground"}}});
+    const DefinitionPaths customPaths("Game", {"Data", {{"Scenes", "Maps/Levels"}, {"Terrain", "Maps/Ground"}}});
     using File = DefinitionPaths::SceneFile;
-    const auto scene = paths.Resolve(DefinitionPaths::Scene("Snow_2"));
+    const auto scene = customPaths.Resolve(DefinitionPaths::Scene("Snow_2"));
     CHECK(scene == "Data/Maps/Levels/Snow_2");
     for (auto kind : {File::Layout, File::Environment, File::Audio, File::Phases, File::HudAssignment})
     {
-        CHECK(paths.Resolve(DefinitionPaths::ScenePath("Snow_2", kind)) == DefinitionPaths::SceneFileIn(scene, kind));
+        CHECK(customPaths.Resolve(DefinitionPaths::ScenePath("Snow_2", kind)) == DefinitionPaths::SceneFileIn(scene, kind));
         CHECK(DefinitionPaths::ScenePath("../Field", kind).empty());
     }
     const auto preset = DefinitionPaths::EnvironmentPreset("Snow_2", "Night");
-    CHECK(paths.Resolve(preset) == scene / "Environments/Night.json");
-    CHECK(paths.SceneDestination(preset, File::Environment) == paths.Resolve(preset));
-    CHECK(paths.SceneDestination(preset, File::Audio).empty());
-    CHECK(paths.SceneDestination(DefinitionPaths::Flow(), File::Environment).empty());
-    CHECK(paths.SceneDestination(preset.parent_path() / "Night", File::Environment).empty());
-    CHECK(paths.SceneDestination(preset.parent_path() / "../Night.json", File::Environment).empty());
+    CHECK(customPaths.Resolve(preset) == scene / "Environments/Night.json");
+    CHECK(customPaths.SceneDestination(preset, File::Environment) == customPaths.Resolve(preset));
+    CHECK(customPaths.SceneDestination(preset, File::Audio).empty());
+    CHECK(customPaths.SceneDestination(DefinitionPaths::Flow(), File::Environment).empty());
+    CHECK(customPaths.SceneDestination(preset.parent_path() / "Night", File::Environment).empty());
+    CHECK(customPaths.SceneDestination(preset.parent_path() / "../Night.json", File::Environment).empty());
     CHECK(DefinitionPaths::EnvironmentPresetId("Snow_2", preset) == "Night");
     CHECK(DefinitionPaths::EnvironmentPresetId("Other", preset).empty());
     CHECK(DefinitionPaths::EnvironmentPreset("Snow_2", "../Night").empty());
     CHECK(DefinitionPaths::EnvironmentPresetId("Snow_2", DefinitionPaths::ScenePath("Snow_2", File::Environment)) == "Default");
     CHECK(DefinitionPaths::EnvironmentPresetId("Snow_2", preset.parent_path() / "Default.json").empty());
-    const auto terrain = paths.Resolve(DefinitionPaths::TerrainFile("Hill"));
+    const auto terrain = customPaths.Resolve(DefinitionPaths::TerrainFile("Hill"));
     CHECK(DefinitionPaths::TerrainId(terrain) == "Hill");
     CHECK(DefinitionPaths::TerrainHeight(terrain) == "Data/Maps/Ground/Hill.height");
     CHECK(DefinitionPaths::TerrainId("Hill.json").empty());
@@ -490,7 +491,12 @@ void SceneSettingsPaths()
     CHECK(code.GetAudio().Settings().mode == BGMMode::Continue);
     code.Unload();
     game_entry::ProjectData::Mount(*app.GetAssetManager(), root);
+    const game_entry::ProjectData paths(root);
     const auto path = root / "KitGear" / "Scenes" / "Stage" / "Layout.json";
+    SceneLayoutDocument invalidTarget;
+    invalidTarget.path = (root / "Other/Stage/Layout.json").string();
+    invalidTarget.isNew = true;
+    CHECK(!SaveSceneLayout(paths, invalidTarget, {}));
     Stage first;
     first.Init({&app});
     const auto* draft = first.Editing().Layout();
@@ -560,16 +566,16 @@ void SceneSettingsPaths()
     markers.Duplicate();
     CHECK(markers.Current().MarkerData().id != "Eye");
     markers.Current().MarkerData().id = "Eye";
-    CHECK(!markers.Save(*draft));
+    CHECK(!markers.Save(paths, *draft));
     markers.Current().MarkerData().id = "  ";
-    CHECK(!markers.Save(*draft));
+    CHECK(!markers.Save(paths, *draft));
     markers.Delete();
     auto json = nlohmann::json::parse(SceneLayoutJson(markers.desc));
     CHECK(json.at("markers").size() == 1);
     auto& points = json["markers"];
     points[0]["group"] = "Spikes";
     points[0]["route"] = {{"to", "StartPoint"}, {"period", 4.5}, {"phase", 90}};
-    CHECK(!SaveJsonDraft(*draft, json.dump())); // missing destination
+    CHECK(!SaveJsonDraft(paths, *draft, json.dump())); // missing destination
     SceneLayoutDesc invalidDraft;
     invalidDraft.markers.push_back({.id="Eye", .route=MarkerRoute{"StartPoint"}});
     first.Hud().Bind("Life", HudSlotType::Gauge, {}, [](const auto&, const auto&) {});
@@ -584,21 +590,21 @@ void SceneSettingsPaths()
     auto invalidRoute = json;
     auto& route = invalidRoute["markers"][0]["route"];
     route["to"] = "Eye";
-    CHECK(!SaveJsonDraft(*draft, invalidRoute.dump()));
+    CHECK(!SaveJsonDraft(paths, *draft, invalidRoute.dump()));
     route["to"] = "StartPoint";
     route["period"] = 0;
-    CHECK(!SaveJsonDraft(*draft, invalidRoute.dump()));
+    CHECK(!SaveJsonDraft(paths, *draft, invalidRoute.dump()));
     route["period"] = 4;
     route["phase"] = true;
-    CHECK(!SaveJsonDraft(*draft, invalidRoute.dump()));
+    CHECK(!SaveJsonDraft(paths, *draft, invalidRoute.dump()));
     json["npcs"] = {{{"type", "Guide"}, {"position", {0,0,0}}, {"patrolGroup", "Town"}, {"patrolSpeed", 3}}};
     points.push_back({{"id", "Gate"}, {"group", "Town"}, {"position", {3,0,1}}, {"wait", .5}});
-    CHECK(!SaveJsonDraft(*draft, json.dump()));
+    CHECK(!SaveJsonDraft(paths, *draft, json.dump()));
     points.push_back({{"id", "House"}, {"group", "Town"}, {"position", {1,0,1}}});
     json["player"] = {{"position", {1,2,3}}};
     json["staticObjects"] = {{{"type", "Tree"}, {"position", {0,0,0}}}};
-    CHECK(SaveJsonDraft(*draft, json.dump()));
-    CHECK(!SaveJsonDraft(*draft, "{}"));
+    CHECK(SaveJsonDraft(paths, *draft, json.dump()));
+    CHECK(!SaveJsonDraft(paths, *draft, "{}"));
     std::unique_ptr<IScene> next;
     first.SetRequestChange([&](std::unique_ptr<IScene> scene) { next = std::move(scene); });
     first.Restart();
@@ -660,26 +666,26 @@ void SceneSettingsPaths()
         CHECK(reloaded.PatrolGroups(gear::LayoutDraft::PatrolFilter::Assigned).empty());
     }
     CHECK(second.FindMarker("House")->position == Vector3(1,0,1));
-    CHECK(!SaveJsonDraft(*loaded, R"({"markers":[{"id":"A","position":[0,1]}]})"));
-    CHECK(!SaveJsonDraft(*loaded, R"({"markers":[{"id":"A","position":[0,1,2],"yaw":true}]})"));
-    CHECK(!SaveJsonDraft(*loaded, R"({"ground":{"model":"Terrain/A.glb"}})"));
-    CHECK(!SaveJsonDraft(*loaded, R"({"npcs":[{"type":"Guide","position":[0,0,0],"repeat":{"count":2,"offset":[1,0,0]}}]})"));
-    CHECK(!SaveJsonDraft(*loaded, R"({"spawners":[{"type":"Scout","points":[{"position":[0,0,0]}]}]})"));
+    CHECK(!SaveJsonDraft(paths, *loaded, R"({"markers":[{"id":"A","position":[0,1]}]})"));
+    CHECK(!SaveJsonDraft(paths, *loaded, R"({"markers":[{"id":"A","position":[0,1,2],"yaw":true}]})"));
+    CHECK(!SaveJsonDraft(paths, *loaded, R"({"ground":{"model":"Terrain/A.glb"}})"));
+    CHECK(!SaveJsonDraft(paths, *loaded, R"({"npcs":[{"type":"Guide","position":[0,0,0],"repeat":{"count":2,"offset":[1,0,0]}}]})"));
+    CHECK(!SaveJsonDraft(paths, *loaded, R"({"spawners":[{"type":"Scout","points":[{"position":[0,0,0]}]}]})"));
     CHECK(loaded->desc.player->position == Vector3(1, 2, 3) && loaded->desc.player->type.empty());
-    CHECK(!SaveJsonDraft(*loaded, R"({"player":{"type":"../Hero","position":[1,2,3]}})"));
-    CHECK(!SaveJsonDraft(*loaded, R"({"player":{"type":"","position":[1,2,3]}})"));
+    CHECK(!SaveJsonDraft(paths, *loaded, R"({"player":{"type":"../Hero","position":[1,2,3]}})"));
+    CHECK(!SaveJsonDraft(paths, *loaded, R"({"player":{"type":"","position":[1,2,3]}})"));
     CHECK(loaded->desc.grounds.empty());
-    CHECK(!SaveJsonDraft(*loaded, R"({"ground":[{"model":"../bad.glb"}]})"));
-    CHECK(!SaveJsonDraft(*loaded, R"({"ground":[{"model":"x.glb","scale":[1,0,1]}]})"));
-    CHECK(!SaveJsonDraft(*loaded, R"({"ground":[{"model":"x.glb","playArea":"Unknown"}]})"));
-    CHECK(!SaveJsonDraft(*loaded, R"({"ground":[{"planeSize":0}]})"));
-    CHECK(!SaveJsonDraft(*loaded, R"({"ground":[{"planeSize":5,"model":"x.glb"}]})"));
-    CHECK(!SaveJsonDraft(*loaded, R"({"ground":[{"planeSize":5,"color":[0,1]}]})"));
+    CHECK(!SaveJsonDraft(paths, *loaded, R"({"ground":[{"model":"../bad.glb"}]})"));
+    CHECK(!SaveJsonDraft(paths, *loaded, R"({"ground":[{"model":"x.glb","scale":[1,0,1]}]})"));
+    CHECK(!SaveJsonDraft(paths, *loaded, R"({"ground":[{"model":"x.glb","playArea":"Unknown"}]})"));
+    CHECK(!SaveJsonDraft(paths, *loaded, R"({"ground":[{"planeSize":0}]})"));
+    CHECK(!SaveJsonDraft(paths, *loaded, R"({"ground":[{"planeSize":5,"model":"x.glb"}]})"));
+    CHECK(!SaveJsonDraft(paths, *loaded, R"({"ground":[{"planeSize":5,"color":[0,1]}]})"));
     std::string keyError;
     CHECK(!ParseSceneLayoutDocument("Layout.json", R"({"ground":[{"model":"Terrain/A.glb","tag":"keep"}]})", keyError));
     CHECK(keyError.find("ground[0]") != std::string::npos && keyError.find("tag") != std::string::npos);
-    CHECK(!SaveJsonDraft(*loaded, R"({"ground":[{"model":"Terrain/A.glb","tag":"keep"}]})"));
-    CHECK(SaveJsonDraft(*loaded, R"({"ground":[{"model":"Terrain/A.glb"}]})"));
+    CHECK(!SaveJsonDraft(paths, *loaded, R"({"ground":[{"model":"Terrain/A.glb","tag":"keep"}]})"));
+    CHECK(SaveJsonDraft(paths, *loaded, R"({"ground":[{"model":"Terrain/A.glb"}]})"));
     const auto single = LoadSceneLayout(path.string());
     CHECK(single && single->desc.grounds.size() == 1);
     const auto& ground = single->desc.grounds.front();
@@ -690,7 +696,7 @@ void SceneSettingsPaths()
     edit.AddGround({.model="Terrain/B.glb", .position=Vector3(1,2,3),
                     .rotation=Quaternion(0,.70710678f,0,.70710678f), .scale=1.5f,
                     .axisScale=Vector3(2,3,4), .collision=false, .autoPlayArea=false});
-    CHECK(edit.Save(*single));
+    CHECK(edit.Save(paths, *single));
     const auto multiple = LoadSceneLayout(path.string());
     CHECK(multiple && multiple->desc.grounds.size() == 2);
     CHECK(multiple->desc.background2D == edit.desc.background2D);
@@ -703,14 +709,14 @@ void SceneSettingsPaths()
     restored.RemoveGround();
     restored.AddGround({.position=Vector3(2,-3,4), .autoPlayArea=false, .planeSize=80,
                         .planeColor=Vector3(.25f,.5f,1)});
-    CHECK(restored.Save(*multiple));
+    CHECK(restored.Save(paths, *multiple));
     const auto mixed = LoadSceneLayout(path.string());
     CHECK(mixed && mixed->desc.grounds.size() == 2 && !mixed->desc.grounds.front().planeSize);
     const auto& plane = mixed->desc.grounds.back();
     CHECK(plane.planeSize == 80 && plane.position == Vector3(2,-3,4));
     CHECK(plane.planeColor == Vector3(.25f,.5f,1) && plane.ResolveCollision() && !plane.ResolveAutoPlayArea());
     restored.desc.grounds.back() = {.planeSize=2000, .ocean=true};
-    CHECK(restored.Save(*mixed));
+    CHECK(restored.Save(paths, *mixed));
     const auto sea = LoadSceneLayout(path.string());
     CHECK(sea && sea->desc.grounds.size() == 2);
     const auto& ocean = sea->desc.grounds.back();
@@ -733,7 +739,7 @@ void SceneSettingsPaths()
     {
         CHECK(entry.ResolveCollision() && entry.ResolvePlaneColor() == Vector3(1, 1, 1));
     }
-    CHECK(!SaveJsonDraft(*sea, R"({"ground":[{"model":"x.glb","ocean":true}]})"));
+    CHECK(!SaveJsonDraft(paths, *sea, R"({"ground":[{"model":"x.glb","ocean":true}]})"));
     CHECK(!ocean.oceanSettings.shore.depthColor && !ocean.oceanSettings.shore.foamEnabled);
     CHECK(ocean.oceanSettings.waveSpeed == 1 && ocean.oceanSettings.waveStrength == .22f);
     auto& seaDraft = restored.desc.grounds.back().oceanSettings;
@@ -750,7 +756,7 @@ void SceneSettingsPaths()
     seaDraft.shore.foamSpeed = 0;
     seaDraft.shore.foamStrength = .3f;
     seaDraft.shore.foamColor = Vector3(.8f,.9f,1);
-    CHECK(restored.Save(*sea));
+    CHECK(restored.Save(paths, *sea));
     const auto tuned = LoadSceneLayout(path.string());
     CHECK(tuned && tuned->desc.grounds.size() == 2);
     const auto& settings = tuned->desc.grounds.back().oceanSettings;
@@ -767,15 +773,15 @@ void SceneSettingsPaths()
     {
         auto invalid = nlohmann::json::parse(SceneLayoutJson(restored.desc));
         invalid["ground"][1][key] = -1;
-        CHECK(!SaveJsonDraft(*tuned, invalid.dump()));
+        CHECK(!SaveJsonDraft(paths, *tuned, invalid.dump()));
     }
-    CHECK(!SaveJsonDraft(*tuned, R"({"ground":[{"planeSize":1,"ocean":true,"reflectionStrength":2}]})"));
-    CHECK(!SaveJsonDraft(*tuned, R"({"ground":[{"planeSize":1,"ocean":true,"waveScale":0}]})"));
+    CHECK(!SaveJsonDraft(paths, *tuned, R"({"ground":[{"planeSize":1,"ocean":true,"reflectionStrength":2}]})"));
+    CHECK(!SaveJsonDraft(paths, *tuned, R"({"ground":[{"planeSize":1,"ocean":true,"waveScale":0}]})"));
     // 海の既定値と同じ値を明示した場合も、保存後に通常平面に戻すと違いが出る。
     gear::LayoutDraft draftSea(*tuned);
     draftSea.AddGround({.collision=false, .autoPlayArea=false, .planeSize=20,
                         .ocean=true, .planeColor=Vector3(.015f,.12f,.26f)});
-    CHECK(draftSea.Save(*tuned));
+    CHECK(draftSea.Save(paths, *tuned));
     const auto reopened = LoadSceneLayout(path.string());
     CHECK(reopened && reopened->desc.grounds.size() == 3);
     gear::LayoutDraft asPlanes(*reopened);
@@ -783,7 +789,7 @@ void SceneSettingsPaths()
     {
         asPlanes.desc.grounds[index].ocean = false;
     }
-    CHECK(asPlanes.Save(*reopened));
+    CHECK(asPlanes.Save(paths, *reopened));
     const auto changed = LoadSceneLayout(path.string());
     CHECK(changed && changed->desc.grounds.size() == 3);
     const auto& inherited = changed->desc.grounds[1];
@@ -989,8 +995,8 @@ void GeneratedTerrain()
     CHECK(std::abs(scene.TerrainPoint(3,7).y-10) < .001f);
     CHECK(scene.GetTerrainArea() && scene.GetTerrainArea()->min == Vector3(-16,0,3));
     CHECK(scene.GetPlayArea() && scene.GetPlayArea()->max == Vector3(22,0,11));
-    CHECK(!SaveJsonDraft(*document, R"({"ground":[{"terrain":"Hill.terrain.json","model":"Hill.glb"}]})"));
-    CHECK(!SaveJsonDraft(*document, R"({"ground":[{"terrain":"../Hill.terrain.json"}]})"));
+    CHECK(!SaveJsonDraft(paths, *document, R"({"ground":[{"terrain":"Hill.terrain.json","model":"Hill.glb"}]})"));
+    CHECK(!SaveJsonDraft(paths, *document, R"({"ground":[{"terrain":"../Hill.terrain.json"}]})"));
     scene.Unload();
     CHECK(!app.GetPhysWorld()->Terrain().PolygonCount());
     // JSON と高さを外した後も、解決済みの地形だけで衝突面を再構築できる。

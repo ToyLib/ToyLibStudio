@@ -30,7 +30,7 @@ struct Workspace : Navigation
         if (ImGui::Button(Label("Save")) || SaveShortcut())
         {
             Try([&] {
-                phases.draft.Save(scenarioDirectory, project.CurrentEvents());
+                phases.draft.Save(project.Paths(), project.CurrentEvents());
                 tree.Refresh(phases);
                 status = Tr("Saved  ") + Utf8(phases.draft.file);
             });

@@ -538,6 +538,9 @@ void SaveHudAssignment(const DefinitionPaths& paths, const std::string& sceneID,
     {
         throw std::runtime_error("Invalid HUD ID");
     }
+    constexpr auto kind = DefinitionPaths::SceneFile::HudAssignment;
+    const auto destination = paths.SceneDestination(DefinitionPaths::ScenePath(sceneID, kind), kind);
+    if (destination.empty()) throw std::runtime_error("Invalid scene HUD destination");
     const auto current = LoadHudAssignment(paths, sceneID);
     if (current.path != original.path || current.source != original.source)
     {
@@ -551,7 +554,7 @@ void SaveHudAssignment(const DefinitionPaths& paths, const std::string& sceneID,
     if (current.hudID != hudID)
     {
         const Json data = {{"version", 1}, {"hudID", hudID}};
-        const bool saved = detail::SaveJsonFromText(current.path, data, current.source);
+        const bool saved = detail::SaveJsonFromText(destination, data, current.source);
         if (!saved)
         {
             throw std::runtime_error("Cannot save scene HUD assignment");
@@ -614,8 +617,10 @@ std::string HudLayoutJson(const HudLayoutDesc& hud)
     return EncodeHudLayout(hud).dump(2) + "\n";
 }
 
-void SaveHudLayout(const std::filesystem::path& file, const HudLayoutDesc& hud, const std::string& original)
+void SaveHudLayout(const DefinitionPaths& paths, const HudLayoutDesc& hud, const std::string& original)
 {
+    const auto file = paths.HudDestination(hud.id);
+    if (file.empty()) throw std::runtime_error("Invalid HUD destination");
     const auto data = EncodeHudLayout(hud);
     const bool saved = detail::SaveJsonFromText(file, data, original);
     if (!saved)

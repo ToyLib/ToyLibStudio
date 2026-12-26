@@ -28,7 +28,8 @@ void HudDocument::Save(const HudLayoutDesc& layout)
     if (current.path != assignment.path || current.source != assignment.source ||
         current.layoutPath != file)
         throw std::runtime_error("Scene HUD changed on disk. Reload before saving.");
-    SaveHudLayout(file, layout, source);
+    if (root.HudDestination(layout.id) != file) throw std::runtime_error("Invalid HUD destination");
+    SaveHudLayout(root, layout, source);
     source = detail::ReadSourceFile(file);
     baseline = layout;
 }

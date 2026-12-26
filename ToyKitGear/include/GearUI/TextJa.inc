@@ -1620,6 +1620,7 @@
 {"  (not set up)", "  (未導入)"},
 {"No games available under Game.", "Game 以下に対象のゲームがありません。"},
 {"Saving does not move files. Move assets to the updated folders.", "保存しても既存のファイルは移動しません。変更したフォルダに素材を移してください。"},
+{"Back up the invalid settings and replace them with defaults?", "壊れた設定をバックアップし、既定値で置き換えますか？"},
 {"Restore all defaults", "すべて既定値に戻す"},
 {"Unsaved", "未保存"},
 {"Discard changes and reload?", "変更を破棄して読み込みますか？"},

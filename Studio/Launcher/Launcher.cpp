@@ -127,6 +127,7 @@ const GameRegistration* SelectGame(std::span<const GameRegistration> games,
 std::unique_ptr<Application> CreateGameApplication(
     const GameRegistration& game, RenderBackendType backend = RenderBackendType::Unknown,
     launcher::AssetLaunch asset = {})
+try
 {
     // 前のゲームで決まった値が残るので、起動のたびに設定ファイルから読み直す
     RenderBackendState::Get().Set(game.ResolveBackend(ReadPreferredBackend(), backend));
@@ -174,6 +175,12 @@ std::unique_ptr<Application> CreateGameApplication(
         game.setup(*app, std::move(stage));
     }
     return app;
+}
+catch (const std::exception& e)
+{
+    launcher::AssetLaunch::Current() = {};
+    toy::LogError("[Launch] %s: %s", game.ProjectDirectory().string().c_str(), e.what());
+    return nullptr;
 }
 
 } // namespace

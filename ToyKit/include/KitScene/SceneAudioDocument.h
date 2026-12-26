@@ -4,6 +4,7 @@
 #include <utility>
 
 namespace toy::kit {
+class DefinitionPaths;
 
 SceneAudioDesc ParseSceneAudio(const std::string& json);
 std::string SceneAudioJson(const SceneAudioDesc& desc);
@@ -16,8 +17,8 @@ public:
     const SceneAudioDesc& Settings() const { return mSettings; }
     const std::string& Path() const { return mPath; }
     bool Reload();
-    bool Save(const SceneAudioDesc& settings);
-    static bool SaveAs(const std::string& path, const SceneAudioDesc& settings);
+    bool Save(const DefinitionPaths& paths, const SceneAudioDesc& settings);
+    static bool SaveAs(const DefinitionPaths& paths, const std::string& path, const SceneAudioDesc& settings);
 
 private:
     SceneAudioDesc mSettings;

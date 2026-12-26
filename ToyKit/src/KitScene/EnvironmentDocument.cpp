@@ -144,6 +144,7 @@ bool EnvironmentDocument::Save(const EnvironmentDesc& settings)
     try
     {
         const auto root = detail::EncodeEnvironment(settings);
+        if (!DefinitionPaths(mAssets).IsSceneDestination(mCurrent.path, DefinitionPaths::SceneFile::Environment)) return false;
         if (!detail::SaveJson(mCurrent.path, root, mCurrent.source))
         {
             return false;

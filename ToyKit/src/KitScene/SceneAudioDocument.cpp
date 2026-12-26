@@ -1,6 +1,7 @@
 #include "../ProjectDefaultsCodec.h"
 #include "../JsonDocument.h"
 #include "KitScene/SceneAudioDocument.h"
+#include "KitCore/DefinitionPaths.h"
 #include "../JsonKeys.h"
 #include "Utils/Log.h"
 #include <fstream>
@@ -104,14 +105,14 @@ bool SceneAudioDocument::Reload()
     }
 }
 
-bool SceneAudioDocument::SaveAs(const std::string& path, const SceneAudioDesc& settings)
+bool SceneAudioDocument::SaveAs(const DefinitionPaths& paths, const std::string& path, const SceneAudioDesc& settings)
 {
-    return !path.empty() && settings.Valid() && detail::SaveJson(path, detail::EncodeSceneAudio(settings));
+    return paths.IsSceneDestination(path, DefinitionPaths::SceneFile::Audio) && settings.Valid() && detail::SaveJson(path, detail::EncodeSceneAudio(settings));
 }
 
-bool SceneAudioDocument::Save(const SceneAudioDesc& settings)
+bool SceneAudioDocument::Save(const DefinitionPaths& paths, const SceneAudioDesc& settings)
 {
-    if (mPath.empty() || !settings.Valid())
+    if (!paths.IsSceneDestination(mPath, DefinitionPaths::SceneFile::Audio) || !settings.Valid())
     {
         return false;
     }

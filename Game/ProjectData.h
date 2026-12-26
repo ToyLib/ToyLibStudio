@@ -2,7 +2,7 @@
 
 #include "KitCore/DefinitionPaths.h"
 #include "KitStudio/DirectorySettingsJson.h"
-#include "Utils/Log.h"
+
 
 namespace game_entry {
 
@@ -48,21 +48,8 @@ inline toy::kit::DefinitionPaths CatalogPaths(const std::filesystem::path& game,
 class ProjectData : public toy::kit::DefinitionPaths
 {
     using Path = std::filesystem::path;
-    static Config Configure(const Path& game)
-    {
-        if (game.empty()) return {};
-        try
-        {
-            return ProjectConfig(game);
-        }
-        catch (const std::exception& e)
-        {
-            toy::LogWarn("%s: %s (using default directories)", DefinitionRoot(game).string().c_str(), e.what());
-        }
-        return {DefinitionRoot(game), {}};
-    }
 public:
-    explicit ProjectData(const Path& game) : DefinitionPaths(game, Configure(game)) {}
+    explicit ProjectData(const Path& game) : DefinitionPaths(game, game.empty() ? Config{} : ProjectConfig(game)) {}
     static void Mount(toy::AssetManager& assets, const Path& game)
     {
         ProjectData(game).DefinitionPaths::Mount(assets);

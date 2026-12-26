@@ -24,7 +24,7 @@
 | HUD | ParseHudLayout | HudLayoutJson |
 | キャラクター | character::ParseCharacter | character::CharacterJson |
 
-名前空間は toy::kit。ParseSceneLayoutDocument は編集対象のパスと原文も必要な場合に使う。SaveSceneLayout は文書と変更後の SceneLayoutDesc を受け取る。HUD の割り当ては SaveHudAssignment、定義は SaveHudLayout が扱う。
+名前空間は toy::kit。ParseSceneLayoutDocument は編集対象のパスと原文も必要な場合に使う。SaveSceneLayout は DefinitionPaths、文書、変更後の SceneLayoutDesc を受け取る。HUD の割り当ては SaveHudAssignment、定義は SaveHudLayout が扱う。
 
 固定項目の未知キーは拒否する。キャラクターの parameters と combat.hitParameters では任意の名前を使える。ファイルを更新する場合、配置・環境・音声は JSON の内容、HUD とその割り当ては読み込み時の原文で競合を確認する。新規保存時は既存ファイルを置き換えない。
 

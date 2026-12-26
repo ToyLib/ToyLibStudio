@@ -71,7 +71,7 @@ void EquivalentSignals()
     flow_designer::PhaseDraft phase;
     phase.Open(gear / "Scenes/Room");
     phase.data = phases;
-    phase.Save(gear / "Scenarios",ProjectEvents(game_entry::ProjectData(game)));
+    phase.Save(game_entry::ProjectData(game), ProjectEvents(game_entry::ProjectData(game)));
     FlowDocument flow;
     flow.AddScene("Room",0,0);
     SaveFlow(gear / "GameFlow.json",flow,nullptr);
@@ -550,13 +550,13 @@ void IntegratedWorkspace()
     invalidTalk.nodes.front().routes.front().emission = EventEmissionDesc{"Missing.Event"};
     std::ofstream(talk.doc.file) << ScenarioJson(invalidTalk);
     bool refused = false;
-    try { talk.phases.draft.Save(talk.scenarioDirectory,talk.project.CurrentEvents()); }
+    try { talk.phases.draft.Save(talk.project.Paths(), talk.project.CurrentEvents()); }
     catch (const std::invalid_argument& e) {
         refused = std::string(e.what()).find("VillageTalk") != std::string::npos;
     }
     CHECK(refused && talk.phases.draft.Dirty() && ReadPhases(talk.phases.draft.file) == before);
     std::ofstream(talk.doc.file) << ScenarioJson(talk.doc.data);
-    talk.phases.draft.Save(talk.scenarioDirectory,talk.project.CurrentEvents());
+    talk.phases.draft.Save(talk.project.Paths(), talk.project.CurrentEvents());
     talk.tree.Refresh(talk.phases);
     talk.VisitBranch(snow,"MasterEvent");
     CHECK(!visible(ScenarioScope::Unreferenced,"VillageTalk"));
@@ -674,19 +674,23 @@ void PhaseEditing()
     editor.Add();
     CHECK(editor.Order().size() == 4 && editor.draft.Dirty());
 
-    const auto scene = fs::temp_directory_path() / ("PhaseEditing_" + std::to_string(SDL_GetTicksNS()));
+    const auto temp = fs::temp_directory_path() / ("PhaseEditing_" + std::to_string(SDL_GetTicksNS()));
+    const toy::kit::DefinitionPaths phasePaths(temp, {temp, {}});
+    const auto scene = temp / "Scenes/Field";
+    fs::create_directories(temp);
+    fs::copy(root / "Scenarios", temp / "Scenarios", fs::copy_options::recursive);
     fs::create_directories(scene);
     fs::copy_file(root / "Scenes/Field/Layout.json",scene / "Layout.json");
     PhaseDraft draft;
     draft.Open(scene);
     CHECK(draft.Dirty() && draft.data.initial == "Start");
-    draft.Save(root / "Scenarios", ScenarioEventsForTests());
+    draft.Save(phasePaths, ScenarioEventsForTests());
     CHECK(!draft.Dirty());
     draft.data.Rename("Start", "Temp");
     CHECK(draft.Dirty());
     draft.data.Rename("Temp", "Start");
     CHECK(!draft.Dirty());
-    draft.Save(root / "Scenarios", ScenarioEventsForTests());
+    draft.Save(phasePaths, ScenarioEventsForTests());
     CHECK(!fs::exists(scene / "Phases.json.bak01"));
     auto rejects = [](auto action) {
         try { action(); }
@@ -694,7 +698,7 @@ void PhaseEditing()
         return false;
     };
     fs::copy_file(root / "Scenes/Field/Phases.json",draft.file,fs::copy_options::overwrite_existing);
-    CHECK(rejects([&] { draft.Save(root / "Scenarios", ScenarioEventsForTests()); }));
+    CHECK(rejects([&] { draft.Save(phasePaths, ScenarioEventsForTests()); }));
     draft.Open(scene);
     CHECK(rejects([&] { draft.data.Remove("MasterEvent"); }));
     CHECK(rejects([&] { draft.data.Remove("Exploration"); }));
@@ -706,21 +710,21 @@ void PhaseEditing()
     CHECK(route.next == "MidBoss");
     CHECK(draft.data.phases.at("MidBoss").transitions.at(0).next == "Talk");
     route.when.count = 0;
-    CHECK(rejects([&] { draft.Save(root / "Scenarios", ScenarioEventsForTests()); }));
+    CHECK(rejects([&] { draft.Save(phasePaths, ScenarioEventsForTests()); }));
     route.when.count = 3;
     auto& talk = draft.data.phases.at("Talk");
     talk.SetState("OldCamp",SpawnerState::Active);
     CHECK(draft.UnknownTargets(talk,true) == std::vector<std::string>{"OldCamp"});
-    CHECK(rejects([&] { draft.Save(root / "Scenarios", ScenarioEventsForTests()); }));
+    CHECK(rejects([&] { draft.Save(phasePaths, ScenarioEventsForTests()); }));
     talk.SetState("OldCamp",SpawnerState::Inactive);
     CHECK(draft.UnknownTargets(talk,true).empty());
     talk.SetState("Master",NPCState::Absent);
-    CHECK(rejects([&] { draft.Save(root / "Scenarios", ScenarioEventsForTests()); }));
+    CHECK(rejects([&] { draft.Save(phasePaths, ScenarioEventsForTests()); }));
     talk.SetState("Master",NPCState::Present);
     talk.SetState("Noriko1",NPCState::Absent);
     talk.SetState("BunnyCamp",SpawnerState::Once);
-    CHECK(rejects([&] { draft.Save({}, ScenarioEventsForTests()); }));
-    draft.Save(root / "Scenarios", ScenarioEventsForTests());
+    CHECK(rejects([&] { draft.Save(toy::kit::DefinitionPaths(temp, {temp, {{"Scenarios", "Missing"}}}), ScenarioEventsForTests()); }));
+    draft.Save(phasePaths, ScenarioEventsForTests());
     CHECK(fs::exists(scene / "Phases.json.bak01"));
     draft.Open(scene);
     CHECK(draft.data.phases.at("Field").transitions[0].when.count == 3);
@@ -729,8 +733,8 @@ void PhaseEditing()
     CHECK(draft.data.phases.at("Talk").npcs.at("Noriko2") == NPCState::Present);
     draft.data.phases.at("MidBoss").transitions.clear();
     draft.data.Remove("Talk");
-    draft.Save(root / "Scenarios", ScenarioEventsForTests());
-    fs::remove_all(scene);
+    draft.Save(phasePaths, ScenarioEventsForTests());
+    fs::remove_all(temp);
 }
 
 void Scenarios()

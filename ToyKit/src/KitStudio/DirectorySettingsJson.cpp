@@ -16,6 +16,16 @@ std::string Key(std::string name)
     return name;
 }
 
+bool HasSettings(const fs::path& file)
+{
+    if (fs::is_symlink(file.parent_path())) throw std::runtime_error("Invalid directory settings root");
+    const auto status = fs::symlink_status(file);
+    if (status.type() == fs::file_type::not_found) return false;
+    if (!fs::is_regular_file(status))
+        throw std::runtime_error("Invalid directory settings file: " + file.string());
+    return true;
+}
+
 nlohmann::json ReadSettings(const fs::path& file)
 {
     std::ifstream input(file);
@@ -24,15 +34,13 @@ nlohmann::json ReadSettings(const fs::path& file)
         throw std::runtime_error("Cannot open directory settings");
     }
     auto result = nlohmann::json::parse(input);
-    if (!result.is_object() || (result.contains("directories") && !result.at("directories").is_object()))
-    {
-        throw std::invalid_argument("Expected a JSON object with an optional directories object");
-    }
     return result;
 }
 
 DirectorySettings Decode(const nlohmann::json& data)
 {
+    if (!data.is_object() || (data.contains("directories") && !data.at("directories").is_object()))
+        throw std::invalid_argument("Expected a JSON object with an optional directories object");
     DirectorySettings result;
     if (data.contains("directories"))
     {
@@ -50,13 +58,36 @@ DirectorySettings Decode(const nlohmann::json& data)
 
 DirectorySettings LoadDirectorySettings(const fs::path& file)
 {
-    return fs::exists(file) ? Decode(ReadSettings(file)) : DirectorySettings{};
+    return HasSettings(file) ? Decode(ReadSettings(file)) : DirectorySettings{};
 }
 
 void CreateDirectorySettings(const fs::path& file)
 {
-    if (!detail::SaveJson(file, {{"directories", nlohmann::json::object()}}))
+    if (fs::is_symlink(file.parent_path()) || !detail::SaveJson(file, {{"directories", nlohmann::json::object()}}))
         throw std::runtime_error("Cannot create " + file.string());
+}
+
+void ResetInvalidDirectorySettings(const fs::path& file)
+{
+    if (!HasSettings(file))
+        throw std::runtime_error("Invalid settings destination");
+    std::ifstream input(file, std::ios::binary);
+    if (!input) throw std::runtime_error("Cannot read directory settings");
+    const std::string source(std::istreambuf_iterator<char>(input), {});
+    if (input.bad()) throw std::runtime_error("Cannot read directory settings");
+    input.close();
+    try
+    {
+        Decode(nlohmann::json::parse(source));
+        throw std::runtime_error("Settings changed. Reload before editing.");
+    }
+    catch (const nlohmann::json::exception&) {}
+    catch (const std::invalid_argument&) {}
+    if (!detail::SaveJson(file, {{"directories", nlohmann::json::object()}}, false, [&] {
+        std::ifstream current(file, std::ios::binary);
+        return current && std::string(std::istreambuf_iterator<char>(current), {}) == source && !current.bad();
+    }))
+        throw std::runtime_error("Cannot reset directory settings. Check for external changes.");
 }
 
 struct DirectorySettingsDocument::Snapshot
@@ -67,7 +98,7 @@ struct DirectorySettingsDocument::Snapshot
 
 DirectorySettingsDocument::DirectorySettingsDocument(const fs::path& path) : file(path)
 {
-    if (fs::exists(file))
+    if (HasSettings(file))
     {
         auto data = ReadSettings(file);
         settings = Decode(data);
@@ -82,6 +113,7 @@ bool DirectorySettingsDocument::Dirty() const
 
 void DirectorySettingsDocument::Save()
 {
+    if (fs::is_symlink(file.parent_path())) throw std::runtime_error("Invalid directory settings root");
     settings.Directories(file.parent_path());
     const bool changed = Dirty();
     if (!original && !changed)

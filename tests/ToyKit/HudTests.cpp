@@ -36,7 +36,7 @@ void HudDocuments()
     doc.Reload();
     doc.Save(layout);
 
-    SaveHudLayout(game_entry::ProjectData(root).Resolve(DefinitionPaths::HUD("Shared")), {"Shared", {}}, {});
+    SaveHudLayout(game_entry::ProjectData(root), {"Shared", {}}, {});
     CHECK(doc.AvailableHuds() == std::vector<std::string>{"Shared"});
     auto original = LoadHudAssignment(game_entry::ProjectData(root), "Field");
     SaveHudAssignment(game_entry::ProjectData(root), "Field", original, "Shared");
@@ -51,6 +51,30 @@ void HudDocuments()
     recover.Assign("Field");
     recover.Reload();
     CHECK(recover.Baseline() == layout);
+
+    const game_entry::ProjectData paths(root);
+    const auto outside = root / "Outside";
+    fs::create_directory(outside);
+    const auto link = paths.Directory(DefinitionPaths::Scenes) / "Linked";
+    const auto linked = LoadHudAssignment(paths, "Linked");
+    std::error_code ec;
+    fs::create_directory_symlink(outside, link, ec);
+    if (!ec)
+    {
+        using Kind = DefinitionPaths::SceneFile;
+        for (auto kind : {Kind::Layout, Kind::Audio, Kind::Environment, Kind::Phases, Kind::HudAssignment})
+        {
+            const auto logical = DefinitionPaths::ScenePath("Linked", kind);
+            CHECK(paths.SceneDestination(logical, kind).empty());
+            CHECK(!paths.IsSceneDestination(paths.Resolve(logical), kind));
+        }
+        CHECK(rejects([&] { SaveHudAssignment(paths, "Linked", linked, "Field"); }));
+        CHECK(fs::is_empty(outside));
+        fs::rename(root / "KitGear/HUDs", root / "KitGear/OriginalHUDs");
+        fs::create_directory_symlink(outside, root / "KitGear/HUDs");
+        CHECK(rejects([&] { SaveHudLayout(paths, layout, {}); }));
+        CHECK(fs::is_empty(outside));
+    }
 }
 
 void HudReload()
@@ -67,7 +91,7 @@ void HudReload()
     CHECK(scene.Hud().Layout().slots.empty());
     const HudLayoutDesc shared{"Shared", {{.id="Header", .layout={.size=Vector2(120, 40)}}}};
     const auto file = paths.Resolve(DefinitionPaths::HUD("Shared"));
-    SaveHudLayout(file, shared, {});
+    SaveHudLayout(paths, shared, {});
     auto assignment = LoadHudAssignment(paths, "Room");
     SaveHudAssignment(paths, "Room", assignment, "Shared");
     CHECK(scene.ReloadHud() && scene.Hud().Layout() == shared);
