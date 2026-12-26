@@ -32,6 +32,7 @@ flowchart LR
 | HUD | `HudLayoutDesc` | `HudJson.h`、`HudDocument` | `HudBindings::SetLayout` |
 | 音声 | `SceneAudioDesc` | `SceneAudioDocument` | `SceneAudio::Apply` |
 | 環境 | `EnvironmentDesc` | `EnvironmentDocument` | `ResolveEnvironment` → `EnvironmentRuntime::SetSettings` |
+| 地形 | `TerrainDesc` | `ReadTerrain`、`SaveTerrain`、`TerrainDocument` | `TerrainGeometry`、`TerrainSurface`、`SceneStage` |
 | フェーズ | `PhaseDesc` | `ReadPhases`、`ParsePhases`、`PhasesJson` | `PhaseController::Start` |
 | シナリオ | `ScenarioDesc` | `LoadScenario`、`ParseScenarioDocument`、`ScenarioJson` | `ScenarioPlayer::Play` |
 
@@ -145,3 +146,11 @@ C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Desig
 - シーン初期化時に `ReadParticleCatalog` で粒子定義を読み込む。配置と `PlayParticle` は同じカタログを参照する。未登録の ID は `nullptr` を返す。編集後は `RefreshStudioObjects` で更新する。
 - `RefreshCharacters` はキャラクター JSON の走査結果を保持し、自動登録する型ごとに `CharacterTemplate` を準備する。演出専用の配置には身体の定義だけを使う。ゲームが手動登録した生成関数は自動登録より優先する。
 - `CharacterTemplate::Instantiate` は生成のたびに新しい Behavior と Lua VM を持つ `CharacterAsset` を作る。メッシュとモーションは生成時に確認する。更新済みの定義は次の配置・再出現から有効で、既存個体の状態は変えない。シーンを終了するとキャッシュを破棄する。
+
+### 地形の定義と配置
+
+[TerrainDesc](../../../ToyKit/include/KitTerrain/TerrainDesc.h) は高さグリッドと材質を保持する。コードから直接組み立てる場合も、読み込んだ場合も、同じ `Validate()` で寸法、高さの個数、色、UV の繰り返し、光沢を検証する。
+
+[TerrainJson](../../../ToyKit/include/KitTerrain/TerrainJson.h) は `.terrain.json` と同名の `.height` を一組で扱う。新規保存先は `paths.Resolve(DefinitionPaths::TerrainFile(id))` で取得する。Terrain Designer と Layout の簡易編集では [TerrainDocument](../../../ToyKit/include/KitStudio/TerrainDocument.h) の `desc` を編集する。`SaveAs` は新規作成、`Save` は読込時または前回保存時から両方のファイルが変わっていない場合の更新に使う。更新中に JSON の保存が失敗した場合は高さを元に戻す。
+
+`IScene` がレイアウト内の地形を論理パスごとに解決し、`SceneTerrains` を `SceneStage` に渡す。[TerrainRuntime](../../../ToyKit/include/KitTerrain/TerrainRuntime.h) が定義から頂点と材質を生成し、描画と衝突判定に同じ形状を使う。テクスチャを読み込めない場合も地形の色と衝突面を維持する。

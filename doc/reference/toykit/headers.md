@@ -225,7 +225,7 @@
 | [`KitScene/SceneLayoutDesc.h`](../../../ToyKit/include/KitScene/SceneLayoutDesc.h) | `PlacementDesc`, `MarkerRoute`, `MarkerDesc`, `ResolvedMarkerRoute`, `MarkerView`, `PlayArea`, `OceanSettings`, `GroundDesc`, `BackgroundFit`, `Background2DDesc`, `FixedCameraMarkers`, `DialogueStaging`, `DialogueStyle`, `SceneLayoutDesc` | 直接 |
 | [`KitScene/SceneLayoutDocument.h`](../../../ToyKit/include/KitScene/SceneLayoutDocument.h) | `SceneLayoutDocument` | 直接 |
 | [`KitScene/ScenePostEffect.h`](../../../ToyKit/include/KitScene/ScenePostEffect.h) | `SceneEffectStage`, `ScenePostEffectSettings`, `PostEffectPlayback`, `ScenePostEffect` | 個別 |
-| [`KitScene/SceneStage.h`](../../../ToyKit/include/KitScene/SceneStage.h) | `SceneStage` | 直接 |
+| [`KitScene/SceneStage.h`](../../../ToyKit/include/KitScene/SceneStage.h) | `SceneTerrains`, `SceneStage` | 直接 |
 | [`KitScene/WeatherNames.h`](../../../ToyKit/include/KitScene/WeatherNames.h) | — | 個別 |
 
 ## KitScript
@@ -252,8 +252,16 @@
 | [`KitStudio/HudDocument.h`](../../../ToyKit/include/KitStudio/HudDocument.h) | `HudDocument` | 個別 |
 | [`KitStudio/JsonDocument.h`](../../../ToyKit/include/KitStudio/JsonDocument.h) | — | 個別 |
 | [`KitStudio/ProjectileDocument.h`](../../../ToyKit/include/KitStudio/ProjectileDocument.h) | `ProjectileDocument` | 個別 |
-| [`KitStudio/TerrainAsset.h`](../../../ToyKit/include/KitStudio/TerrainAsset.h) | `TerrainAsset` | 個別 |
+| [`KitStudio/TerrainDocument.h`](../../../ToyKit/include/KitStudio/TerrainDocument.h) | `TerrainDocument` | 直接 |
 | [`KitStudio/WriteText.h`](../../../ToyKit/include/KitStudio/WriteText.h) | — | 個別 |
+
+## KitTerrain
+
+| 宣言元 | 型名の手掛かり | 読み込み |
+|---|---|---|
+| [`KitTerrain/TerrainDesc.h`](../../../ToyKit/include/KitTerrain/TerrainDesc.h) | `TerrainDesc` | 直接 |
+| [`KitTerrain/TerrainJson.h`](../../../ToyKit/include/KitTerrain/TerrainJson.h) | `TerrainSource` | 直接 |
+| [`KitTerrain/TerrainRuntime.h`](../../../ToyKit/include/KitTerrain/TerrainRuntime.h) | — | 直接 |
 
 ## KitUI
 

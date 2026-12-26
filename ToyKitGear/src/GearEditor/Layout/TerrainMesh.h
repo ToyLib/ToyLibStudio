@@ -270,7 +270,7 @@ public:
         namespace fs = std::filesystem;
         if (resolution)
         {
-            throw std::logic_error("Grid terrain must be saved through TerrainAsset");
+            throw std::logic_error("Grid terrain must be saved through TerrainDocument");
         }
         const auto data = Encode();
         fs::create_directories(path.parent_path());

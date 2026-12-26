@@ -1,4 +1,6 @@
 #include "KitCore/DefinitionPaths.h"
+#include "KitTerrain/TerrainRuntime.h"
+#include "KitStudio/TerrainDocument.h"
 #include "GearUI/Theme.h"
 #include "AssetDesigner/Editor.h"
 #include "TerrainPick.h"
@@ -31,11 +33,12 @@ struct Workspace final : studio::assets::Editor
     std::vector<std::string> textures;
     std::string opened, id, status, newTexture, newName, copyName;
     std::function<void()> pending;
-    TerrainAsset draft, baseline;
+    TerrainDocument document;
+    TerrainDesc baseline;
     bool Dirty() const override
     {
-        return studio::assets::NeedsSave(!opened.empty(), !draft.grid.heights.empty(),
-                                         draft != baseline);
+        return studio::assets::NeedsSave(!opened.empty(), !document.desc.grid.heights.empty(),
+                                         document.desc != baseline);
     }
     gear::TerrainEditor editor;
     std::optional<gear::TerrainEditor::BrushPreview> brush;
@@ -56,7 +59,7 @@ struct Workspace final : studio::assets::Editor
         Resume();
         newTexture = textures.empty() ? "" : textures.front();
         if (!key.logical.empty())
-            Try([&] { Set(TerrainAsset::Load(project.Paths().Resolve(key.logical)), studio::Utf8(key.logical)); });
+            Try([&] { Set(TerrainDocument::Open(project.Paths().Resolve(key.logical)), studio::Utf8(key.logical)); });
         else
         {
             requestNew = true;
@@ -65,7 +68,7 @@ struct Workspace final : studio::assets::Editor
         if (!key.logical.empty() && File() != key.logical) throw std::runtime_error(status);
     }
 
-    void ResetHistory() override { if (!draft.grid.heights.empty()) editor.Start(draft.grid); }
+    void ResetHistory() override { if (!document.desc.grid.heights.empty()) editor.Start(document.desc.grid); }
 
     fs::path File() const override { return opened; }
 
@@ -90,7 +93,7 @@ struct Workspace final : studio::assets::Editor
         app.GetRenderer()->SetClearColor(Vector3(.07f, .095f, .13f));
         Refresh();
         UpdateLighting();
-        geometryChanged = rebuild = !draft.grid.heights.empty();
+        geometryChanged = rebuild = !document.desc.grid.heights.empty();
         preview = app.GetActorManager()->Create<Actor>()->CreateComponent<MeshComponent>();
         preview->SetToonRender(false);
         preview->SetEnableShadow(false);
@@ -136,8 +139,10 @@ struct Workspace final : studio::assets::Editor
         const std::initializer_list<std::string_view> images = {".png",".jpg",".jpeg",".bmp"};
         const auto& paths = project.Paths();
         textures = paths.AssetFiles(toy::kit::DefinitionPaths::Terrain,images);
-        std::erase_if(textures,[](const auto& file) {
-            return !file.starts_with("ToyKit/Terrain/Textures/") && !file.starts_with("KitGear/Terrain/Textures/");
+        const auto projectPrefix = DefinitionPaths::Prefix(DefinitionPaths::Terrain) + "Textures/";
+        const auto standardPrefix = (fs::path(DefinitionPaths::Standard) / DefinitionPaths::Terrain / "Textures").generic_string() + "/";
+        std::erase_if(textures,[&](const auto& file) {
+            return !file.starts_with(standardPrefix) && !file.starts_with(projectPrefix);
         });
         const auto general = paths.AssetFiles(toy::kit::DefinitionPaths::Textures,images);
         textures.insert(textures.end(),general.begin(),general.end());
@@ -170,13 +175,13 @@ struct Workspace final : studio::assets::Editor
             nextPreview = SDL_GetTicks()+50;
             rebuild = false;
             Try([&] {
-                auto surface = relief ? std::make_shared<Material>() : draft.Surface(*app.GetAssetManager());
+                auto surface = relief ? std::make_shared<Material>() : TerrainSurface(*app.GetAssetManager(), document.desc);
                 if (relief)
                 {
                     surface->SetDiffuseColor(Vector3(.76f,.76f,.74f));
                 }
                 auto geometry = geometryChanged
-                    ? draft.grid.Geometry(draft.repeat[0],draft.repeat[1],relief ? 2.f : 1.f)
+                    ? TerrainGeometry(document.desc, relief ? 2.f : 1.f)
                     : preview->GetVertexArray(0);
                 app.GetRenderer()->WaitIdle();
                 preview->SetGeometry(geometry,surface);
@@ -188,17 +193,17 @@ struct Workspace final : studio::assets::Editor
 
     void Fit()
     {
-        distance = std::max(draft.grid.width,draft.grid.depth)*1.65f;
+        distance = std::max(document.desc.grid.width,document.desc.grid.depth)*1.65f;
         pitch = .75f;
         yaw = 0;
     }
 
-    void Set(TerrainAsset value, std::string path)
+    void Set(TerrainDocument value, std::string path)
     {
-        editor.Start(value.grid);
-        draft = std::move(value);
+        editor.Start(value.desc.grid);
+        document = std::move(value);
         opened = std::move(path);
-        baseline = draft;
+        baseline = document.desc;
         geometryChanged = rebuild = true;
         preview->SetVisible(false);
         Fit();
@@ -212,12 +217,13 @@ struct Workspace final : studio::assets::Editor
             {
                 throw std::runtime_error(Tr("Use an ID starting with a letter."));
             }
-            const auto target = copy ? (toy::kit::DefinitionPaths::Folder(toy::kit::DefinitionPaths::Terrain)/(name+".terrain.json")).generic_string() : opened;
-            draft.Surface(*app.GetAssetManager());
+            const auto target = copy ? DefinitionPaths::TerrainFile(name).generic_string() : opened;
+            TerrainSurface(*app.GetAssetManager(), document.desc);
             beforeSave(project.Paths().Resolve(target));
-            draft.Save(project.Paths().Resolve(target),!copy);
+            if (copy) document.SaveAs(project.Paths().Resolve(target));
+            else document.Save(project.Paths().Resolve(target));
             opened = target;
-            baseline = draft;
+            baseline = document.desc;
             ChangedDocument();
             status = Tr("Saved ") + opened;
             Refresh();
@@ -256,10 +262,10 @@ struct Workspace final : studio::assets::Editor
     {
         if (ImGui::Button(Label("Resize...")))
         {
-            dimensions[0] = draft.grid.width;
-            dimensions[1] = draft.grid.depth;
+            dimensions[0] = document.desc.grid.width;
+            dimensions[1] = document.desc.grid.depth;
             resolution = 0;
-            while (resolution < 3 && (32u << resolution)+1 < draft.grid.resolution)
+            while (resolution < 3 && (32u << resolution)+1 < document.desc.grid.resolution)
             {
                 ++resolution;
             }
@@ -273,8 +279,8 @@ struct Workspace final : studio::assets::Editor
         ImGui::TextUnformatted(Tr("Resampling clears brush history. Lower resolutions lose detail."));
         if (ImGui::Button(Label("Resample")))
         {
-            draft.grid = draft.grid.Resized(dimensions[0],dimensions[1],(32u << resolution)+1);
-            editor.Start(draft.grid);
+            document.desc.grid = document.desc.grid.Resized(dimensions[0],dimensions[1],(32u << resolution)+1);
+            editor.Start(document.desc.grid);
             Fit();
             geometryChanged = rebuild = true;
             ImGui::CloseCurrentPopup();
@@ -309,13 +315,13 @@ struct Workspace final : studio::assets::Editor
         if (ImGui::Button(Label("Create")))
         {
             Try([&] {
-                TerrainAsset value;
-                value.texture = newTexture;
-                value.grid.width = dimensions[0];
-                value.grid.depth = dimensions[1];
-                value.grid.resolution = (32u << resolution)+1;
-                value.grid.heights.resize(value.grid.resolution*value.grid.resolution);
-                value.Surface(*app.GetAssetManager());
+                TerrainDocument value;
+                value.desc.texture = newTexture;
+                value.desc.grid.width = dimensions[0];
+                value.desc.grid.depth = dimensions[1];
+                value.desc.grid.resolution = (32u << resolution)+1;
+                value.desc.grid.heights.resize(value.desc.grid.resolution*value.desc.grid.resolution);
+                TerrainSurface(*app.GetAssetManager(), value.desc);
                 Set(std::move(value),{});
                 ChangedDocument();
                 id = newName;
@@ -373,7 +379,7 @@ struct Workspace final : studio::assets::Editor
                 ImGui::EndPopup();
             }
         }
-        if (draft.grid.heights.empty())
+        if (document.desc.grid.heights.empty())
         {
             return;
         }
@@ -437,7 +443,7 @@ struct Workspace final : studio::assets::Editor
         ResizeDialog();
         ImGui::SameLine();
         ImGui::Text("%s%s   %.1f x %.1f   %u x %u",opened.empty() ? id.c_str() : opened.c_str(),
-                    Dirty() ? " *" : "",draft.grid.width,draft.grid.depth,draft.grid.resolution,draft.grid.resolution);
+                    Dirty() ? " *" : "",document.desc.grid.width,document.desc.grid.depth,document.desc.grid.resolution,document.desc.grid.resolution);
     }
 
     float Width() const { return std::min(450.f,ImGui::GetIO().DisplaySize.x*.49f); }
@@ -460,24 +466,24 @@ struct Workspace final : studio::assets::Editor
             {
                 ImGui::TextWrapped("%s",status.c_str());
             }
-            if (!draft.grid.heights.empty())
+            if (!document.desc.grid.heights.empty())
             {
                 if (ImGui::CollapsingHeader(Label("Material"),ImGuiTreeNodeFlags_DefaultOpen))
                 {
-                    bool edit = Texture(draft.texture);
-                    edit |= ImGui::ColorEdit3(Label("Tint"),draft.color.data());
-                    if (ImGui::DragFloat2(Label("UV repeat"),draft.repeat.data(),.1f,.01f,1024,"%.2f",ImGuiSliderFlags_AlwaysClamp))
+                    bool edit = Texture(document.desc.texture);
+                    edit |= ImGui::ColorEdit3(Label("Tint"),document.desc.color.data());
+                    if (ImGui::DragFloat2(Label("UV repeat"),document.desc.repeat.data(),.1f,.01f,1024,"%.2f",ImGuiSliderFlags_AlwaysClamp))
                     {
                         geometryChanged = edit = true;
                     }
-                    edit |= ImGui::SliderFloat(Label("Shininess"),&draft.shininess,1,256,"%.0f",ImGuiSliderFlags_AlwaysClamp);
+                    edit |= ImGui::SliderFloat(Label("Shininess"),&document.desc.shininess,1,256,"%.0f",ImGuiSliderFlags_AlwaysClamp);
                     if (edit)
                     {
                         rebuild = true;
                     }
                 }
                 ImGui::SeparatorText(Tr("Sculpt / Top view"));
-                if (editor.Sculpt(draft.grid,std::clamp(ImGui::GetContentRegionAvail().x,100.f,370.f),yaw,brush))
+                if (editor.Sculpt(document.desc.grid,std::clamp(ImGui::GetContentRegionAvail().x,100.f,370.f),yaw,brush))
                 {
                     geometryChanged = rebuild = true;
                 }
@@ -488,7 +494,7 @@ struct Workspace final : studio::assets::Editor
 
     void DrawBrush(const studio::PreviewGuides& world, const gear::TerrainEditor::BrushPreview& cursor)
     {
-        const auto& grid = draft.grid;
+        const auto& grid = document.desc.grid;
         const float cells = float(grid.resolution-1);
         const auto [x,z,r,color] = cursor;
         auto surface = [&](float px, float pz) {
@@ -526,7 +532,7 @@ struct Workspace final : studio::assets::Editor
 
     void Guides(const studio::PreviewGuides& world)
     {
-        const auto& grid = draft.grid;
+        const auto& grid = document.desc.grid;
         if (grid.heights.empty())
         {
             return;
@@ -597,7 +603,7 @@ struct Workspace final : studio::assets::Editor
             if (ImGui::Checkbox(Label("Relief"),&relief))
             {
                 UpdateLighting();
-                if (!draft.grid.heights.empty())
+                if (!document.desc.grid.heights.empty())
                 {
                     geometryChanged = rebuild = true;
                 }
@@ -652,16 +658,16 @@ struct Workspace final : studio::assets::Editor
             const auto proj = studio::assets::Projection(app, size, studio::assets::Sidebar(), width, 55.f, nearZ, farZ);
             const studio::PreviewGuides world{view,proj,size,ImGui::GetWindowDrawList()};
             auto cursor = controls ? brush : std::nullopt;
-            if (!draft.grid.heights.empty() && preview->IsVisible())
+            if (!document.desc.grid.heights.empty() && preview->IsVisible())
             {
                 if (!active && !io.WantTextInput && ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_Z)
-                    && editor.UndoStroke(draft.grid))
+                    && editor.UndoStroke(document.desc.grid))
                 {
                     geometryChanged = rebuild = true;
                 }
                 if (!orbiting && ImGui::IsItemHovered())
                 {
-                    const auto hit = PickTerrain(draft.grid,dir*distance,view,proj,
+                    const auto hit = PickTerrain(document.desc.grid,dir*distance,view,proj,
                         2*io.MousePos.x/size.x-1,1-2*io.MousePos.y/size.y,nearZ,farZ);
                     if (hit)
                     {
@@ -670,7 +676,7 @@ struct Workspace final : studio::assets::Editor
                         {
                             painting = true;
                         }
-                        if (painting && editor.SculptAt(draft.grid,*cursor,begin))
+                        if (painting && editor.SculptAt(document.desc.grid,*cursor,begin))
                         {
                             geometryChanged = rebuild = true;
                         }
@@ -678,7 +684,7 @@ struct Workspace final : studio::assets::Editor
                 }
             }
             Guides(world);
-            if (cursor && !draft.grid.heights.empty())
+            if (cursor && !document.desc.grid.heights.empty())
             {
                 DrawBrush(world,*cursor);
             }

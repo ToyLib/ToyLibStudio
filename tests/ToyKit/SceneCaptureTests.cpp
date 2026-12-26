@@ -1,6 +1,5 @@
 #include <chrono>
 #include <limits>
-#include "KitStudio/TerrainAsset.h"
 #include "Asset/Geometry/Mesh.h"
 #include "Asset/Geometry/VertexArray.h"
 #include "Asset/Geometry/Polygon.h"

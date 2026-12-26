@@ -2,7 +2,7 @@
 #include "KitParticle/ParticleJson.h"
 #include "KitStudio/AssetReferences.h"
 #include "KitCore/ProjectPaths.h"
-#include "KitStudio/TerrainAsset.h"
+#include "KitTerrain/TerrainJson.h"
 #include "KitScene/SceneDiagnostics.h"
 #include "KitCore/DefinitionPaths.h"
 #include "KitCharacter/CharacterFile.h"
@@ -76,7 +76,7 @@ void SceneDiagnostics::CheckLayout(const SceneLayoutDesc& scene)
         {
             try
             {
-                const auto terrain = TerrainAsset::Load(DefinitionPaths(assets).Resolve(ground.terrain));
+                const auto terrain = ReadTerrain(DefinitionPaths(assets).Resolve(ground.terrain));
                 Asset(ground.terrain,"material.texture",terrain.texture);
             }
             catch (const std::exception& ex)

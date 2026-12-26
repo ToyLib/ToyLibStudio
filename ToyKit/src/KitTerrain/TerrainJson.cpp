@@ -1,5 +1,6 @@
 #include "../JsonDocument.h"
-#include "KitStudio/TerrainAsset.h"
+#include "KitTerrain/TerrainJson.h"
+#include "KitCore/DefinitionPaths.h"
 #include "json.hpp"
 #include <cstring>
 #include <fstream>
@@ -46,34 +47,21 @@ std::string Base(const fs::path& file)
 }
 } // namespace
 
-std::vector<std::string> TerrainAsset::List(const DefinitionPaths& paths)
+std::vector<std::string> ListTerrains(const DefinitionPaths& paths)
 {
     auto files = paths.Files(DefinitionPaths::Terrain,{".json"});
     std::erase_if(files,[](const auto& file) { return !file.ends_with(".terrain.json"); });
     return files;
 }
 
-void TerrainAsset::Validate() const
+TerrainDesc ReadTerrain(const fs::path& file, TerrainSource* source)
 {
-    grid.Validate();
-    const fs::path path(texture);
-    if (texture.empty() || path.has_root_path() || texture.find_first_of("\\:") != std::string::npos ||
-        texture.find('\0') != std::string::npos || std::find(path.begin(),path.end(),"..") != path.end() ||
-        !std::all_of(color.begin(),color.end(),[](float v){ return v >= 0 && v <= 1; }) ||
-        !std::all_of(repeat.begin(),repeat.end(),[](float v){ return v > 0 && v <= 1024; }) ||
-        !(shininess >= 1 && shininess <= 256))
-    {
-        throw std::runtime_error("Invalid terrain material");
-    }
-}
-
-TerrainAsset TerrainAsset::Load(const fs::path& file)
-{
-    TerrainAsset result;
+    TerrainDesc result;
+    TerrainSource snapshot;
     const auto name = Base(file);
-    result.source = file;
-    result.originalJson = Read(file);
-    const auto doc = Json::parse(result.originalJson);
+    snapshot.file = file;
+    snapshot.json = Read(file);
+    const auto doc = Json::parse(snapshot.json);
     const auto& size = doc.at("size");
     const auto& res = doc.at("resolution");
     if (doc.at("version") != 1 || doc.at("name") != name || doc.at("heightMap") != name+".height" ||
@@ -86,30 +74,32 @@ TerrainAsset TerrainAsset::Load(const fs::path& file)
     grid.width = size.at(0);
     grid.depth = size.at(1);
     grid.resolution = res.at(0);
-    result.originalHeight = Read(file.parent_path()/(name+".height"));
+    snapshot.height = Read(file.parent_path()/(name+".height"));
     grid.heights.resize(grid.resolution*grid.resolution);
-    if (result.originalHeight.size() != grid.heights.size()*sizeof(float))
+    if (snapshot.height.size() != grid.heights.size()*sizeof(float))
     {
         throw std::runtime_error("Height map length does not match resolution");
     }
-    std::memcpy(grid.heights.data(),result.originalHeight.data(),result.originalHeight.size());
+    std::memcpy(grid.heights.data(),snapshot.height.data(),snapshot.height.size());
     const auto& mat = doc.at("material");
     mat.at("texture").get_to(result.texture);
     mat.at("color").get_to(result.color);
     mat.at("uvRepeat").get_to(result.repeat);
     mat.at("shininess").get_to(result.shininess);
     result.Validate();
+    if (source) *source = std::move(snapshot);
     return result;
 }
 
-void TerrainAsset::Save(const fs::path& file, bool overwrite)
+TerrainSource SaveTerrain(const fs::path& file, const TerrainDesc& desc, const TerrainSource* original)
 {
-    Validate();
+    desc.Validate();
+    const auto& grid = desc.grid;
     const auto name = Base(file);
     const auto height = file.parent_path()/(name+".height");
     Json doc = {{"version",1},{"name",name},{"size",{grid.width,grid.depth}},
                 {"resolution",{grid.resolution,grid.resolution}},{"heightMap",height.filename().string()},
-                {"material",{{"texture",texture},{"color",color},{"uvRepeat",repeat},{"shininess",shininess}}}};
+                {"material",{{"texture",desc.texture},{"color",desc.color},{"uvRepeat",desc.repeat},{"shininess",desc.shininess}}}};
     auto json = doc.dump(2)+"\n";
     std::string data(reinterpret_cast<const char*>(grid.heights.data()),grid.heights.size()*sizeof(float));
     fs::create_directories(file.parent_path());
@@ -122,9 +112,9 @@ void TerrainAsset::Save(const fs::path& file, bool overwrite)
     try
     {
         Write(staging/"data",data);
-        if (overwrite)
+        if (original)
         {
-            if (source != file || Read(file) != originalJson || Read(height) != originalHeight)
+            if (original->file != file || Read(file) != original->json || Read(height) != original->height)
             {
                 throw std::runtime_error("Terrain changed externally. Use Save As.");
             }
@@ -152,7 +142,7 @@ void TerrainAsset::Save(const fs::path& file, bool overwrite)
             // 高さデータを先に差し替えているため、定義ファイルの公開に失敗したら元の高さに戻す。
             try
             {
-                if (!detail::SaveJsonFromText(file, doc, originalJson))
+                if (!detail::SaveJsonFromText(file, doc, original->json))
                     throw std::runtime_error("Cannot save terrain: " + file.string());
             }
             catch (...)
@@ -182,24 +172,11 @@ void TerrainAsset::Save(const fs::path& file, bool overwrite)
         throw;
     }
     fs::remove_all(staging,ec);
-    source = file;
-    originalJson = std::move(json);
-    originalHeight = std::move(data);
+    TerrainSource saved;
+    saved.file = file;
+    saved.json = std::move(json);
+    saved.height = std::move(data);
+    return saved;
 }
 
-std::shared_ptr<Material> TerrainAsset::Surface(AssetManager& assets) const
-{
-    const auto [mount,path] = assets.SplitPath(texture);
-    auto diffuse = assets.GetTexture(mount,path);
-    if (!diffuse)
-    {
-        throw std::runtime_error("Cannot load texture " + texture);
-    }
-    auto material = std::make_shared<Material>();
-    material->SetDiffuseMap(diffuse);
-    material->SetRepeatUV(true);
-    material->SetDiffuseColor(Vector3(color[0],color[1],color[2]));
-    material->SetSpecPower(shininess);
-    return material;
-}
 } // namespace toy::kit

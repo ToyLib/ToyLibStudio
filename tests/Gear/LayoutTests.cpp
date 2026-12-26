@@ -1,7 +1,8 @@
 #include "KitUI/HUD/HudJson.h"
 #include <chrono>
 #include "../../ToyKitGear/src/GearEditor/Layout/LayoutRotation.h"
-#include "KitStudio/TerrainAsset.h"
+#include "KitStudio/TerrainDocument.h"
+#include "KitTerrain/TerrainRuntime.h"
 #include "../../ToyKitGear/src/GearEditor/Layout/TerrainEditor.h"
 #include "../../ToyKitGear/Apps/TerrainDesigner/TerrainPick.h"
 #include "Asset/Geometry/Mesh.h"
@@ -862,9 +863,10 @@ void GeneratedTerrain()
     const auto dir = root/"KitGear/Scenes/Hills";
     fs::create_directories(dir);
     game_entry::ProjectData paths(root);
-    const std::string logical = "KitGear/Terrain/Hill.terrain.json";
+    const auto logical = DefinitionPaths::TerrainFile("Hill").generic_string();
     const auto file = paths.Resolve(logical);
-    TerrainAsset asset;
+    TerrainDocument first;
+    auto& asset = first.desc;
     asset.texture = "KitGear/Textures/Grass.png";
     asset.color = {.5f,.6f,.7f};
     asset.repeat = {4,6};
@@ -880,12 +882,13 @@ void GeneratedTerrain()
     const auto expanded = asset.grid.Resized(40,30,65);
     CHECK(expanded.heights[32*65+32] == 1 && expanded.width == 40);
     CHECK(expanded.Resized(20,10,33).heights == asset.grid.heights);
-    asset.Save(file,false);
-    CHECK(TerrainAsset::List(paths) == std::vector<std::string>{logical});
-    auto loaded = TerrainAsset::Load(file);
+    first.SaveAs(file);
+    CHECK(ListTerrains(paths) == std::vector<std::string>{logical});
+    auto second = TerrainDocument::Open(file);
+    auto& loaded = second.desc;
     CHECK(loaded.grid.heights == asset.grid.heights);
     CHECK(loaded.color == asset.color && loaded.repeat == asset.repeat && loaded.texture == asset.texture);
-    auto geometry = loaded.Geometry();
+    auto geometry = TerrainGeometry(loaded);
     CHECK(geometry->GetNumVerts() == 1089 && geometry->GetPolygons().size() == 2048);
     const auto& face = geometry->GetPolygons().front();
     CHECK(Vector3::Cross(face.b-face.a,face.c-face.a).y < 0);
@@ -900,21 +903,21 @@ void GeneratedTerrain()
         }
         return false;
     };
-    CHECK(rejects([&] { loaded.Save(file,false); }));
+    CHECK(rejects([&] { second.SaveAs(file); }));
     loaded.grid.heights[16*33+16] = 2;
     CHECK(loaded != asset);
     std::ofstream(file.string() + ".tmp") << "busy";
-    CHECK(rejects([&] { loaded.Save(file,true); }));
-    CHECK(TerrainAsset::Load(file) == asset);
+    CHECK(rejects([&] { second.Save(file); }));
+    CHECK(ReadTerrain(file) == asset);
     fs::remove(file.string() + ".tmp");
-    loaded.Save(file,true);
+    second.Save(file);
     CHECK(fs::exists(file.string() + ".bak01"));
     CHECK(fs::exists(file.parent_path() / "Hill.height.bak01"));
-    CHECK(TerrainAsset::Load(file) == loaded);
-    CHECK(rejects([&] { asset.Save(file,true); }));
-    const auto copy = paths.Resolve("KitGear/Terrain/Other.terrain.json");
-    asset.Save(copy,false);
-    CHECK(TerrainAsset::Load(copy).grid.heights[16*33+16] == 1);
+    CHECK(ReadTerrain(file) == loaded);
+    CHECK(rejects([&] { first.Save(file); }));
+    const auto copy = paths.Resolve(DefinitionPaths::TerrainFile("Other"));
+    first.SaveAs(copy);
+    CHECK(ReadTerrain(copy).grid.heights[16*33+16] == 1);
 
     // Headless runtime still uses the height field when no texture backend is available.
     std::ofstream(dir/"Layout.json") << R"({"ground":[{"terrain":"KitGear/Terrain/Hill.terrain.json","playArea":"Auto",
@@ -936,8 +939,27 @@ void GeneratedTerrain()
     CHECK(!SaveJsonDraft(*document, R"({"ground":[{"terrain":"../Hill.terrain.json"}]})"));
     scene.Unload();
     CHECK(!app.GetPhysWorld()->Terrain().PolygonCount());
-    fs::resize_file(file.parent_path()/"Hill.height",4);
-    CHECK(rejects([&] { TerrainAsset::Load(file); }));
+    // JSON と高さを外した後も、解決済みの地形だけで衝突面を再構築できる。
+    const SceneTerrains terrains{{logical, ReadTerrain(file)}};
+    const auto height = file.parent_path()/"Hill.height";
+    fs::rename(file, dir/"Hill.terrain.json");
+    fs::rename(height, dir/"Hill.height");
+    Hills offline;
+    GroundDesc ground;
+    ground.terrain = logical;
+    ground.position = Vector3(3,4,7);
+    ground.axisScale = Vector3(2,3,1);
+    fs::remove(dir/"Layout.json");
+    offline.Init({&app});
+    offline.GetStage().PlaceGround(ground, terrains);
+    CHECK(std::abs(offline.TerrainPoint(3,7).y-10) < .001f);
+    offline.Unload();
+    fs::rename(dir/"Hill.terrain.json", file);
+    fs::rename(dir/"Hill.height", height);
+    fs::resize_file(height,4);
+    CHECK(rejects([&] { second.Save(file); }));
+    CHECK(fs::file_size(height) == 4);
+    CHECK(rejects([&] { ReadTerrain(file); }));
     fs::remove_all(root);
 }
 

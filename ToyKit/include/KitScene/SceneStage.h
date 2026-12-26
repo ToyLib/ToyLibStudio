@@ -1,6 +1,8 @@
 #pragma once
 
 #include "KitScene/SceneLayoutDesc.h"
+#include "KitTerrain/TerrainDesc.h"
+#include <map>
 #include <optional>
 #include <span>
 #include <vector>
@@ -11,6 +13,7 @@ namespace toy::kit {
 
 class IScene;
 class Prefab;
+using SceneTerrains = std::map<std::string, TerrainDesc>;
 
 // 地形と表示設定の実行時状態。生成した Actor の寿命は IScene に揃える。
 class SceneStage
@@ -27,7 +30,7 @@ public:
                           const Quaternion& rotation = Quaternion::Identity, float scale = 1.f, bool shadow = true);
 
     // コードで配置した場合は計算した範囲を返す。移動制限への採用は呼び出し側で決める。
-    std::optional<PlayArea> PlaceGround(const GroundDesc& desc);
+    std::optional<PlayArea> PlaceGround(const GroundDesc& desc, const SceneTerrains& terrains);
     const std::optional<PlayArea>& GetTerrainArea() const { return mTerrainArea; }
     const std::optional<PlayArea>& GetPlayArea() const { return mPlayArea; }
     void SetPlayArea(std::optional<PlayArea> area) { mPlayArea = area; }
@@ -40,10 +43,10 @@ public:
 private:
     friend class IScene;
     explicit SceneStage(IScene& scene) : mScene(scene) {}
-    void ApplyLayout(const SceneLayoutDesc& layout);
+    void ApplyLayout(const SceneLayoutDesc& layout, const SceneTerrains& terrains);
     void Release();
     void FollowBoundaryPlayer(const Prefab* player);
-    std::optional<PlayArea> PlaceGrounds(std::span<const GroundDesc> grounds, bool bindPreview);
+    std::optional<PlayArea> PlaceGrounds(std::span<const GroundDesc> grounds, const SceneTerrains& terrains, bool bindPreview);
 
     IScene& mScene;
     NameBoardDistance mNameBoard;

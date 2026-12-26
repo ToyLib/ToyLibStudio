@@ -2696,7 +2696,7 @@ void CheckMenus(toy::Application& app)
     CHECK(area && area->min == Vector3(-4,0,-6) && area->max == Vector3(14,0,12));
     CHECK(!app.GetPhysWorld()->Terrain().HighestAt(Vector3(6,5,3), hit));
     plane.planeSize = 1;
-    area = run->GetStage().PlaceGround(plane);
+    area = run->GetStage().PlaceGround(plane, {});
     CHECK(area && area->Valid() && std::abs(area->max.x - area->min.x - .8f) < .0001f);
     auto* ui = app.GetUIStack();
     auto top = [&] { return dynamic_cast<toy::ChoiceListActor*>(ui->GetTop()); };

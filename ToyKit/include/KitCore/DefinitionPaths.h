@@ -108,6 +108,7 @@ public:
     // 定義データのないゲームにも対応する探索には Relative / Directory を使う。
     static Path Folder(const char* name) { return Path(Root) / name; }
     static std::string Prefix(const char* name) { return Folder(name).generic_string() + "/"; }
+    static Path TerrainFile(const std::string& id) { return Folder(Terrain) / (id + ".terrain.json"); }
     static Path Character(const std::string& id) { return Folder(Characters) / (id + ".json"); }
     static Path Projectile(const std::string& id) { return Folder(Projectiles) / (id + ".json"); }
     static Path HUD(const std::string& id) { return Folder(HUDs) / (id + ".json"); }

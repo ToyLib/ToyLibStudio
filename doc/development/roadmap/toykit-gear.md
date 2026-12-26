@@ -60,7 +60,7 @@ GearUI     → ToyLib + GearImGui
 - **GearUI** は内部ターゲット。ImGui の初期化、描画、入力、IME、パネル登録を共用する。Debug と Editor が同時に有効でもゲーム側の UI を一度だけ取り付ける。Editor 専用の別ウィンドウ処理は依存を調べて分ける。
 - **GearDebug** は DebugMonitor、F3・F4、統計の表示と GPU 計測の操作を担当する。Editor、Launcher、StudioDocuments、Designer のいずれにも依存させない。
 - **GearEditor** は SceneViewer、Scene Selector、F9・F10、編集時の入力制御と再読み込みを担当する。既存の StudioTools と StudioDocuments は最初は維持する。
-- **KitStudio** はファイルごとに判断する。GearPaths のマウント・ID 検証や TerrainAsset など、ゲームも読むものは Kit に残す。AssetLaunch の起動要求は起動側で解釈し、必要な初期シーンなどを Kit に渡す。既存のファイル形式とプロジェクトパスを維持する。
+- **KitStudio** はファイルごとに判断する。GearPaths のマウント・ID 検証や TerrainDesc など、ゲームも読むものは Kit に残す。AssetLaunch の起動要求は起動側で解釈し、必要な初期シーンなどを Kit に渡す。既存のファイル形式とプロジェクトパスを維持する。
 
 CMake と Xcode のターゲット名は機能別ディレクトリ名に揃え、外部ライブラリの Dear ImGui は `GearImGui` とする。Gear の名前空間は `toy::kit::gear`。実装ファイル内では `namespace gear = toy::kit::gear;` と短縮できる。旧名前空間からの転送は設けない。
 

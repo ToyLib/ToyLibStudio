@@ -874,7 +874,7 @@ private:
         auto& files = terrain ? terrains : meshes;
         if (ImGui::IsWindowAppearing())
         {
-            files = terrain ? TerrainAsset::List(paths) : paths.Meshes(paths.Enabled() ? DefinitionPaths::Terrain : nullptr);
+            files = terrain ? ListTerrains(paths) : paths.Meshes(paths.Enabled() ? DefinitionPaths::Terrain : nullptr);
             if (!terrain && !paths.Enabled())
             {
                 std::stable_partition(files.begin(),files.end(),[](const auto& path) {

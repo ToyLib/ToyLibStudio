@@ -1,5 +1,7 @@
 #include "KitScene/IScene.h"
 #include "KitCore/DefinitionPaths.h"
+#include "KitTerrain/TerrainJson.h"
+#include "Utils/Log.h"
 #include "PlaceRegistered.h"
 #include "SceneLayoutValidation.h"
 #include <stdexcept>
@@ -121,10 +123,32 @@ void IScene::ReadLayout(const std::string& dir)
     }
 }
 
+namespace {
+SceneTerrains ResolveTerrains(const DefinitionPaths& paths, std::span<const GroundDesc> grounds)
+{
+    SceneTerrains result;
+    for (const auto& ground : grounds)
+    {
+        const auto& key = ground.terrain;
+        if (key.empty() || result.contains(key)) continue;
+        try { result.emplace(key, ReadTerrain(paths.Resolve(key))); }
+        catch (const std::exception& ex) { LogError("Terrain %s: %s", key.c_str(), ex.what()); }
+    }
+    return result;
+}
+}
+
+std::optional<PlayArea> IScene::PlaceGround(const GroundDesc& desc)
+{
+    const DefinitionPaths paths(*mApp->GetAssetManager());
+    return mStage.PlaceGround(desc, ResolveTerrains(paths, {&desc, 1}));
+}
+
 void IScene::ApplyLayout()
 {
     auto* layout = &mLayout.value();
-    mStage.ApplyLayout(*layout);
+    const DefinitionPaths paths(*mApp->GetAssetManager());
+    mStage.ApplyLayout(*layout, ResolveTerrains(paths, layout->grounds));
     if (!layout->staticObjects.empty()) RefreshStaticObjects();
     // 固定位置の床を先に構築し、自動配置の小物は配列順に積み上げる。
     for (bool onTop : {false, true})

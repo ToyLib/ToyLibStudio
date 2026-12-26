@@ -3,7 +3,7 @@
 
 #include "GearUI/Theme.h"
 #include "TerrainMesh.h"
-#include "KitStudio/TerrainAsset.h"
+#include "KitStudio/TerrainDocument.h"
 #include <imgui.h>
 #include <memory>
 #include <optional>
@@ -28,7 +28,7 @@ public:
 
 private:
     std::unique_ptr<TerrainMesh> mesh;
-    TerrainAsset asset;
+    TerrainDocument document;
     bool changed{};
     float falloff{2};
     std::string error;
@@ -296,8 +296,8 @@ public:
             {
                 if (generated)
                 {
-                    asset = TerrainAsset::Load(paths.Resolve(model));
-                    Start(asset.grid);
+                    document = TerrainDocument::Open(paths.Resolve(model));
+                    Start(document.desc.grid);
                 }
                 else
                 {
@@ -380,12 +380,13 @@ public:
             {
                 try
                 {
-                    const auto filename = std::string(name) + (generated ? ".terrain.json" : ".glb");
-                    auto target = replace ? source : DefinitionPaths::Folder(DefinitionPaths::Terrain) / filename;
+                    const auto target = replace ? source : generated ? DefinitionPaths::TerrainFile(name)
+                        : DefinitionPaths::Folder(DefinitionPaths::Terrain) / (std::string(name) + ".glb");
                     if (generated)
                     {
-                        asset.grid.heights = mesh->Heights();
-                        asset.Save(paths.Resolve(target),replace);
+                        document.desc.grid.heights = mesh->Heights();
+                        if (replace) document.Save(paths.Resolve(target));
+                        else document.SaveAs(paths.Resolve(target));
                     }
                     else
                     {

@@ -1,8 +1,7 @@
 #include "Graphics/Mesh/PrimitiveComponent.h"
 #include "KitObject/ObjectRuntime.h"
-#include "KitCore/DefinitionPaths.h"
 #include "Camera/CameraFloorComponent.h"
-#include "KitStudio/TerrainAsset.h"
+#include "KitTerrain/TerrainRuntime.h"
 #include "Utils/Log.h"
 #include "KitScene/SceneStage.h"
 #include "SceneLayoutValidation.h"
@@ -22,7 +21,7 @@
 
 namespace toy::kit {
 
-void SceneStage::ApplyLayout(const SceneLayoutDesc& layout)
+void SceneStage::ApplyLayout(const SceneLayoutDesc& layout, const SceneTerrains& terrains)
 {
     ApplyNameBoardDistance(layout.nameBoard);
     if (const auto* document = mScene.GetLayoutDocument(); !document || !document->isNew)
@@ -31,7 +30,7 @@ void SceneStage::ApplyLayout(const SceneLayoutDesc& layout)
     }
     if (!layout.grounds.empty())
     {
-        mTerrainArea = PlaceGrounds(layout.grounds, true);
+        mTerrainArea = PlaceGrounds(layout.grounds, terrains, true);
         mPlayArea = mTerrainArea;
     }
     if (layout.playArea)
@@ -190,13 +189,13 @@ OceanComponent* SceneStage::FindOcean(const GroundDesc& ground) const
     return actor ? actor->GetComponent<OceanComponent>() : nullptr;
 }
 
-std::optional<PlayArea> SceneStage::PlaceGround(const GroundDesc& desc)
+std::optional<PlayArea> SceneStage::PlaceGround(const GroundDesc& desc, const SceneTerrains& terrains)
 {
-    return PlaceGrounds({&desc, 1}, false);
+    return PlaceGrounds({&desc, 1}, terrains, false);
 }
 
 // 各地面の描画物と衝突面を組み立て、自動計算に参加する地面の範囲から移動可能領域を返す。
-std::optional<PlayArea> SceneStage::PlaceGrounds(std::span<const GroundDesc> grounds, bool bindPreview)
+std::optional<PlayArea> SceneStage::PlaceGrounds(std::span<const GroundDesc> grounds, const SceneTerrains& terrains, bool bindPreview)
 {
     std::optional<PlayArea> bounds;
     std::vector<Polygon> polygons;
@@ -279,16 +278,18 @@ std::optional<PlayArea> SceneStage::PlaceGrounds(std::span<const GroundDesc> gro
         std::shared_ptr<Material> material;
         if (!desc.terrain.empty())
         {
+            const auto it = terrains.find(desc.terrain);
+            if (it == terrains.end()) continue;
+            const auto& asset = it->second;
             try
             {
-                const auto asset = TerrainAsset::Load(DefinitionPaths(assets).Resolve(desc.terrain));
-                geometry = asset.Geometry();
+                geometry = TerrainGeometry(asset);
                 if (mScene.GetApp()->GetRenderer())
                 {
                     // Keep collision and use the terrain tint if the texture is missing.
                     try
                     {
-                        material = asset.Surface(assets);
+                        material = TerrainSurface(assets, asset);
                     }
                     catch (const std::runtime_error& ex)
                     {

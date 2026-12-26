@@ -19,7 +19,13 @@
 #include "KitCore/GameApplication.h"
 #include "KitCore/KitStateMachine.h"
 
+// KitTerrain
+#include "KitTerrain/TerrainDesc.h"
+#include "KitTerrain/TerrainJson.h"
+#include "KitTerrain/TerrainRuntime.h"
+
 // KitStudio
+#include "KitStudio/TerrainDocument.h"
 #include "KitCore/DefinitionPaths.h"
 
 // KitScene
