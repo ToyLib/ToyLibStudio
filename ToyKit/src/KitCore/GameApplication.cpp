@@ -1,4 +1,4 @@
-#include "KitCore/FlowJson.h"
+#include "FlowLoading.h"
 #include "KitCore/ProjectDefaultsJson.h"
 #include "KitEvent/EventDocument.h"
 #include "KitCore/GameApplication.h"
@@ -29,7 +29,7 @@ void GameApplication::InitGame()
     RegisterProjectEvents(mFlow.GetEventRegistry(), paths);
     auto initial = ConfigureGame(mFlow);
     // Studio が開始候補を列挙する前に、フローの未登録ノードだけを補う。
-    auto definition = LoadFlow(file);
+    auto definition = detail::LoadFlowFile(file, &mFlow.GetEventRegistry());
     if (definition && mDefaultFlowScene)
     {
         for (const auto& [id, node] : definition->scenes)
@@ -48,7 +48,7 @@ void GameApplication::InitGame()
         {
             definition->initial = requested;
         }
-        if (!mFlow.StartFlow(std::move(*definition)))
+        if (!mFlow.StartFlowImpl(std::move(*definition), GameFlow::FlowSource::ValidatedFile))
         {
             throw std::runtime_error("Cannot start flow: " + file.string());
         }

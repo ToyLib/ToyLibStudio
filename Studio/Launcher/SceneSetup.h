@@ -27,13 +27,11 @@ inline void AttachSceneEditor(kit::GameApplication& app, std::string stage = {})
         {
             return std::string{};
         }
+        // Flow Designer は未訪問のシーンもフォルダーから候補にする。ID は登録時に検証済み。
+        const kit::DefinitionPaths paths(*app.GetAssetManager());
         for (const auto& id : flow.RegisteredSceneIDs())
         {
-            if (!toy::kit::DefinitionPaths::ValidId(id))
-            {
-                continue;
-            }
-            const auto dir = toy::kit::DefinitionPaths(*app.GetAssetManager()).Resolve(toy::kit::DefinitionPaths::Scene(id));
+            const auto dir = paths.Resolve(kit::DefinitionPaths::Scene(id));
             std::error_code ec;
             std::filesystem::create_directories(dir, ec);
             if (ec)

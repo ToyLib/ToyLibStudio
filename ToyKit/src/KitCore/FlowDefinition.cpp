@@ -1,4 +1,4 @@
-#include "KitCore/FlowDocument.h"
+#include "FlowLoading.h"
 #include "KitCore/DefinitionPaths.h"
 #include <cmath>
 #include <algorithm>
@@ -64,10 +64,15 @@ void FlowDefinition::Validate(const EventRegistry* registry) const
 
 FlowDefinition FlowDocument::Build() const
 {
-    Validate();
+    return detail::BuildFlow(*this, nullptr);
+}
+
+FlowDefinition detail::BuildFlow(const FlowDocument& document, const EventRegistry* registry)
+{
+    document.Validate(registry);
     FlowDefinition result;
-    result.initial = initial;
-    for (const auto& [id,node] : scenes)
+    result.initial = document.initial;
+    for (const auto& [id,node] : document.scenes)
         result.scenes.emplace(id,FlowDefinition::Node{node.routes});
     return result;
 }

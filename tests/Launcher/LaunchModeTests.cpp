@@ -1,4 +1,5 @@
 #include "KitCore/FlowJson.h"
+#include "KitCore/FlowProject.h"
 #include "../../Game/ProjectData.h"
 #include "TestSupport.h"
 #include "../../Game/StarRelay/Entry.h"
@@ -231,6 +232,8 @@ void RunLaunchModeTests()
     edit("Definitions/Other/Run/Layout.json", true, "Title");
     edit(layout, true, "Run");
     CHECK(fs::is_directory(studio / "Scenes/Unvisited") && !fs::exists(studio / "Invalid"));
+    CHECK((kit::ListFlowScenes(game_entry::ProjectData(project)) ==
+           std::vector<std::string>{"Run", "Title", "Unvisited"}));
     CHECK(fs::file_size(game_entry::ProjectData(project).Resolve(layout)) == 2);
     edit("Definitions/Scenes/Unvisited/Layout.json", true, "Title");
     fs::create_directories(studio / "Scenes/Unknown");
@@ -246,6 +249,20 @@ void RunLaunchModeTests()
     kit::SaveFlow(kit::DefinitionPaths(project, {studio, {}}), definition, &original);
     edit(layout, true, "Run");
     start(launch({"--game", "OniTaiji"}), true, "Unvisited");
+    // 保存時には未確定の作品イベントも、起動時には登録が必要。
+    original = definition;
+    definition.scenes.at("Run").routes.push_back({{"Example.Unknown"}, "Unvisited"});
+    kit::SaveFlow(game_entry::ProjectData(project), definition, &original);
+    auto invalid = launch({"--game", "OniTaiji"});
+    CHECK(invalid);
+    auto& game = dynamic_cast<Game&>(*invalid);
+    bool rejected = false;
+    try { game.InitGame(); }
+    catch (const std::invalid_argument& error)
+    {
+        rejected = std::string(error.what()).find("Example.Unknown") != std::string::npos;
+    }
+    CHECK(rejected && !game.GetGameFlow().CurrentScene());
     fs::current_path(cwd);
     fs::remove_all(root);
     window(1, ExpectedUI::Debug);

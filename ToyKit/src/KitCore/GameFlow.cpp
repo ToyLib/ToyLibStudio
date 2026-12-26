@@ -46,11 +46,13 @@ const ProjectDefaults& GameFlow::Defaults() const
 
 bool GameFlow::StartFlow(FlowDefinition definition)
 {
-    if (mCurrentScene || mState != FlowState::Running)
-    {
-        return false;
-    }
-    definition.Validate(&mBus->Registry());
+    return StartFlowImpl(std::move(definition), FlowSource::Caller);
+}
+
+bool GameFlow::StartFlowImpl(FlowDefinition definition, FlowSource source)
+{
+    if (mCurrentScene || mState != FlowState::Running) return false;
+    if (source == FlowSource::Caller) definition.Validate(&mBus->Registry());
     for (const auto& [id, node] : definition.scenes)
     {
         if (!HasScene(id))
@@ -240,36 +242,31 @@ void GameFlow::SetInitialScene(std::unique_ptr<IScene> scene)
         return;
     }
 
-    mCurrentScene = std::move(scene);
-    AttachSceneHooks(mCurrentScene.get());
-
-    // 構築フック内から遷移を要求しても、最初のフェードインが終わるまで予約を保持する。
     mFadeAlpha = 1.0f;
-    mState = FlowState::FadeIn;
     if (auto* renderer = mApp->GetRenderer())
     {
         renderer->SetFade(mFadeAlpha);
     }
-    mCurrentScene->Init(mCtx);
+    EnterScene(std::move(scene));
 }
 
-void GameFlow::AttachSceneHooks(IScene* scene)
+void GameFlow::EnterScene(std::unique_ptr<IScene> scene)
 {
-    if (!scene)
-    {
-        return;
-    }
-    
-    scene->mFlow = this;
-    scene->mEvents = mBus;
-    auto node = scene->mRegistered ? mDefinition.scenes.find(scene->mSceneID) : mDefinition.scenes.end();
+    mCurrentScene = std::move(scene);
+    mCurrentScene->mFlow = this;
+    mCurrentScene->mEvents = mBus;
+    auto node = mCurrentScene->mRegistered ? mDefinition.scenes.find(mCurrentScene->mSceneID) : mDefinition.scenes.end();
     mRouteCounts.assign(node == mDefinition.scenes.end() ? 0 : node->second.routes.size(), 0);
-    scene->SetRequestChange(
+    mCurrentScene->SetRequestChange(
         [this](std::unique_ptr<IScene> next)
         {
             this->RequestChange(std::move(next));
         }
     );
+
+    // 構築中の遷移要求はフェードインが終わるまで予約する。
+    mState = FlowState::FadeIn;
+    mCurrentScene->Init(mCtx);
 }
 
 void GameFlow::RequestChange(std::unique_ptr<IScene> next)
@@ -371,13 +368,7 @@ void GameFlow::Update(float deltaTime)
             break;
 
         case FlowState::LoadScene:
-            mCurrentScene = std::move(mPendingScene);
-            AttachSceneHooks(mCurrentScene.get());
-
-            // フェードインに入ってから構築する。構築中の RequestChange() は
-            // 新しい予約として残り、通常状態に戻った後で処理される。
-            mState = FlowState::FadeIn;
-            mCurrentScene->Init(mCtx);
+            EnterScene(std::move(mPendingScene));
             break;
 
         case FlowState::FadeIn:

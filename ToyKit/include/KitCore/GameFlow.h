@@ -127,7 +127,9 @@ private:
     std::unique_ptr<IScene> CreateScene(const std::string& id) const;
 
     void UnloadCurrentScene();
-    void AttachSceneHooks(class IScene* scene);
+    void EnterScene(std::unique_ptr<IScene> scene);
+    enum class FlowSource { Caller, ValidatedFile };
+    bool StartFlowImpl(FlowDefinition definition, FlowSource source);
 
     void OpenPauseMenu(int initialIndex = 0);
 

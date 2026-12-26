@@ -1,3 +1,4 @@
+#include "FlowLoading.h"
 #include "../JsonDocument.h"
 #include "../KitEvent/EventFilterJson.h"
 #include "KitCore/FlowJson.h"
@@ -56,8 +57,13 @@ FlowDefinition ReadFlow(const std::filesystem::path& file)
 
 std::optional<FlowDefinition> LoadFlow(const std::filesystem::path& file)
 {
+    return detail::LoadFlowFile(file, nullptr);
+}
+
+std::optional<FlowDefinition> detail::LoadFlowFile(const std::filesystem::path& file, const EventRegistry* registry)
+{
     if (file.empty() || !std::filesystem::exists(file)) return std::nullopt;
-    return ReadFlow(file);
+    return BuildFlow(DecodeFlow(ReadJsonSource(file)), registry);
 }
 
 FlowDocument ReadFlowDocument(const std::filesystem::path& file)
