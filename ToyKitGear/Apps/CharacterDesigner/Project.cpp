@@ -1,3 +1,4 @@
+#include "KitCore/LuaSourceCache.h"
 #include "KitCore/DefinitionPaths.h"
 #include "KitEvent/EventDocument.h"
 #include "Project.h"

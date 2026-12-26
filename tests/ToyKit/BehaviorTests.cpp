@@ -1,4 +1,5 @@
 #include "KitProjectile/ProjectileJson.h"
+#include "KitProjectile/ProjectileResolver.h"
 #include <fstream>
 #include "KitStudio/ProjectileDocument.h"
 #include "KitProjectile/ProjectileCreateInfo.h"
@@ -402,7 +403,30 @@ void ProjectileFlight()
     std::ofstream(home) << "return {onTick=function(self,ctx) return 'Home' end}";
     std::ofstream(paths.ProjectileScript(config.groupScript)) << "return {onTick=function(self,ctx) return 'Release' end}";
     SaveProjectile(paths, file, config, &original);
-    auto saved = LoadProjectile(paths, file);
+    toy::kit::runtime::LuaSourceCache sources;
+    auto saved = toy::kit::runtime::ResolveProjectile(paths, file, sources);
+    {
+        const auto other = paths.Resolve(DefinitionPaths::Projectile("Shared"));
+        SaveProjectile(paths, other, config);
+        const auto updated = saved.individualSource + "\n-- changed";
+        std::ofstream(home) << updated;
+        CHECK(toy::kit::runtime::ResolveProjectile(paths, other, sources) == saved);
+        sources.Clear();
+        CHECK(toy::kit::runtime::ResolveProjectile(paths, other, sources).individualSource == updated);
+        sources.Clear();
+        std::filesystem::remove(home);
+        auto missing = [&] {
+            try { toy::kit::runtime::ResolveProjectile(paths, other, sources); }
+            catch (const std::runtime_error&) { return true; }
+            return false;
+        };
+        CHECK(missing());
+        std::ofstream(home) << saved.individualSource;
+        CHECK(missing());
+        sources.Clear();
+        CHECK(toy::kit::runtime::ResolveProjectile(paths, other, sources) == saved);
+        std::filesystem::remove(other);
+    }
     CHECK(saved.desc.impact == config.impact);
     CHECK(ProjectileJson(saved.desc) == ProjectileJson(config));
     {
@@ -419,11 +443,11 @@ void ProjectileFlight()
         CHECK(blocked && document.File() == file && document.Dirty(edit));
         CHECK(!fs::exists(paths.ProjectileScript("CopyIndividual.lua")));
         CHECK(!fs::exists(paths.ProjectileScript("CopyGroup.lua")));
-        CHECK(LoadProjectile(paths, file) == saved);
+        CHECK(toy::kit::runtime::ResolveProjectile(paths, file) == saved);
         fs::remove(copy);
         const auto created = document.Save(paths, copy, edit);
         CHECK(created.size() == 2 && !document.Dirty(edit));
-        CHECK(LoadProjectile(paths, copy) == edit && LoadProjectile(paths, file) == saved);
+        CHECK(toy::kit::runtime::ResolveProjectile(paths, copy) == edit && toy::kit::runtime::ResolveProjectile(paths, file) == saved);
 
         const auto external = edit.individualSource + "\n-- external";
         std::ofstream(paths.ProjectileScript(edit.desc.individualScript), std::ios::binary) << external;
@@ -432,12 +456,12 @@ void ProjectileFlight()
         try { document.Save(paths, copy, edit); }
         catch (const std::runtime_error&) { blocked = true; }
         CHECK(blocked && document.Dirty(edit));
-        CHECK(LoadProjectile(paths, copy).individualSource == external);
-        CHECK(LoadProjectile(paths, copy).groupSource == saved.groupSource);
+        CHECK(toy::kit::runtime::ResolveProjectile(paths, copy).individualSource == external);
+        CHECK(toy::kit::runtime::ResolveProjectile(paths, copy).groupSource == saved.groupSource);
         CHECK(document.AcceptScript(edit, edit.desc.individualScript, external) == ProjectileDocument::Update::Accepted);
         const auto changed = document.Save(paths, copy, edit);
         CHECK(changed.size() == 1 && changed.contains("CopyGroup.lua"));
-        CHECK(LoadProjectile(paths, copy) == edit && !document.Dirty(edit));
+        CHECK(toy::kit::runtime::ResolveProjectile(paths, copy) == edit && !document.Dirty(edit));
     }
     const auto json = nlohmann::json::parse(ProjectileJson(config));
     CHECK(json.at("format") == "ToyKit.Projectile.1" && json.at("motion").at("speed") == 7.75f);
@@ -447,7 +471,7 @@ void ProjectileFlight()
         auto bad = json;
         change(bad);
         std::ofstream(file) << bad;
-        try { LoadProjectile(paths, file); }
+        try { toy::kit::runtime::ResolveProjectile(paths, file); }
         catch (const std::exception&) { return true; }
         return false;
     };

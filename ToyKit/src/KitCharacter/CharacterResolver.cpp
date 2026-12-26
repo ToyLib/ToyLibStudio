@@ -1,7 +1,7 @@
 #include "KitCharacter/StateGraphJson.h"
 #include "KitCharacter/BehaviorJson.h"
 #include "KitScript/LuaEngine.h"
-#include "KitProjectile/ProjectileJson.h"
+#include "KitProjectile/ProjectileResolver.h"
 #include "KitParticle/ParticleJson.h"
 #include "KitCharacter/CharacterResolver.h"
 #include "BehaviorCatalog.h"
@@ -124,7 +124,7 @@ ResolvedBehaviorScript CharacterResolver::ResolveScript(const CharacterRegistry:
 {
     const auto file = ResolveScriptPath(paths, spec);
     auto source = spec.draftSource ? std::make_shared<const std::string>(*spec.draftSource)
-                                   : definitions->LuaSource(file);
+                                   : definitions->sources.Read(file);
     return {file, std::move(source), definitions->Modules(file.parent_path(), paths.Resolve(DefinitionPaths::StandardUtilities()))};
 }
 
@@ -148,7 +148,7 @@ std::shared_ptr<const LuaModules> CharacterDefinitions::Modules(const Path& loca
             try
             {
                 result->sources.emplace(std::string(prefix) + name,
-                    LuaModules::Module{"@" + file.generic_string(), LuaSource(file)});
+                    LuaModules::Module{"@" + file.generic_string(), sources.Read(file)});
             }
             catch (const std::runtime_error&)
             {
@@ -162,24 +162,6 @@ std::shared_ptr<const LuaModules> CharacterDefinitions::Modules(const Path& loca
     return result;
 }
 
-std::shared_ptr<const std::string> CharacterDefinitions::LuaSource(const Path& file)
-{
-    const auto key = Absolute(file).lexically_normal();
-    if (auto it = luaSources.find(key); it != luaSources.end()) return it->second;
-    if (auto it = failedLuaSources.find(key); it != failedLuaSources.end()) std::rethrow_exception(it->second);
-    try
-    {
-        auto source = std::make_shared<const std::string>(ReadLuaSource(file));
-        luaSources.emplace(key, source);
-        return source;
-    }
-    catch (...)
-    {
-        failedLuaSources.emplace(key, std::current_exception());
-        throw;
-    }
-}
-
 CharacterDefinitions::CharacterDefinitions(const DefinitionPaths& paths, std::shared_ptr<const ParticleCatalog> catalog)
 {
     if (!catalog) throw std::invalid_argument("Missing particle catalog");
@@ -190,8 +172,7 @@ void CharacterDefinitions::Clear()
 {
     scripts.clear();
     modules.clear();
-    luaSources.clear();
-    failedLuaSources.clear();
+    sources.Clear();
     verified.clear();
     graphs.clear();
     particles.clear();
@@ -210,7 +191,7 @@ const SkillProjectile& CharacterDefinitions::Projectile(const DefinitionPaths& p
     if (auto it = failedProjectiles.find(key); it != failedProjectiles.end()) std::rethrow_exception(it->second);
     try
     {
-        auto asset = LoadProjectile(paths, file);
+        auto asset = ResolveProjectile(paths, file, sources);
         auto& catalog = particles[directory];
         if (!catalog) catalog = std::make_shared<ParticleCatalog>(ReadParticleCatalog(paths));
         auto effects = ResolveProjectileParticles(*catalog, asset.desc);

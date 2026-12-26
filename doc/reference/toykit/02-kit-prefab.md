@@ -27,7 +27,7 @@ Prefab の実体は呼び出し側で所有します。Prefab の破棄時には
 
 ## 飛翔体の定義と生成
 
-[ProjectileDesc](../../../ToyKit/include/KitProjectile/ProjectileDesc.h) は Projectile Designer で編集する設定です。`ReadProjectile` と `SaveProjectile` で`ToyKit.Projectile.1` 形式を読み書きします。`LoadProjectile` は外部 Lua も読み込み、設定とソースを含む `ProjectileAsset` を返します。
+[ProjectileDesc](../../../ToyKit/include/KitProjectile/ProjectileDesc.h) は Projectile Designer で編集する設定です。`ReadProjectile` と `SaveProjectile` で`ToyKit.Projectile.1` 形式を読み書きします。`KitProjectile/ProjectileResolver.h` の `runtime::ResolveProjectile` は外部 Lua も読み込み、設定とソースを含む `ProjectileAsset` を返します。
 
 Lua と定義をまとめて編集する場合は [ProjectileDocument](../../../ToyKit/include/KitStudio/ProjectileDocument.h) を使います。`Open` で得た値を編集し、`ResolvePreview` で参照先を確認してから `Save` に渡します。別名保存時に同じ Lua を共有するには第 4 引数を `true` にします。
 
@@ -49,7 +49,7 @@ Lua と定義をまとめて編集する場合は [ProjectileDocument](../../../
 ```cpp
 // 単発。app は Application&、file は飛翔体 JSON のパス。
 const toy::kit::DefinitionPaths paths(*app.GetAssetManager());
-const auto asset = toy::kit::LoadProjectile(paths, file);
+const auto asset = toy::kit::runtime::ResolveProjectile(paths, file);
 const auto& desc = asset.desc;
 const auto info = toy::kit::MakeProjectileCreateInfo(app, desc);
 toy::kit::Projectile ball(&app, info);

@@ -1,3 +1,4 @@
+#include "KitCore/LuaSourceCache.h"
 #include "KitCharacter/StateGraphJson.h"
 #include "KitCharacter/BehaviorJson.h"
 #include "KitCore/DefinitionPaths.h"

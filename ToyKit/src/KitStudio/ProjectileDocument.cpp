@@ -1,4 +1,7 @@
+#include "KitCore/LuaSourceCache.h"
+#include "KitCharacter/CharacterResolver.h"
 #include "KitProjectile/ProjectileJson.h"
+#include "KitProjectile/ProjectileResolver.h"
 #include "KitParticle/ParticleJson.h"
 #include "KitStudio/ProjectileDocument.h"
 #include "FileChanges.h"
@@ -71,7 +74,7 @@ std::vector<std::string> ProjectileDocument::ListScripts(const DefinitionPaths& 
 
 ProjectileAsset ProjectileDocument::Open(const DefinitionPaths& paths, const fs::path& file)
 {
-    auto next = file.empty() ? ProjectileAsset{} : LoadProjectile(paths, file);
+    auto next = file.empty() ? ProjectileAsset{} : runtime::ResolveProjectile(paths, file);
     originals = Sources(next);
     opened = file;
     baseline = next;
@@ -80,7 +83,7 @@ ProjectileAsset ProjectileDocument::Open(const DefinitionPaths& paths, const fs:
 
 std::string ProjectileDocument::SelectScript(const DefinitionPaths& paths, const std::string& name)
 {
-    auto source = ReadProjectileScript(paths, name);
+    auto source = runtime::ReadLuaSource(paths.ProjectileScript(name));
     originals[name] = source;
     return source;
 }
@@ -133,7 +136,7 @@ ProjectileDocument::Scripts ProjectileDocument::Save(const DefinitionPaths& path
             detail::FileChange change{paths.ProjectileScript(name), std::nullopt, source};
             if (auto it = originals.find(name); it != originals.end())
             {
-                if (ReadProjectileScript(paths, name) != it->second)
+                if (runtime::ReadLuaSource(paths.ProjectileScript(name)) != it->second)
                     throw std::runtime_error("Script changed on disk. Reload " + name);
                 if (source == it->second) continue;
                 change.before = it->second;

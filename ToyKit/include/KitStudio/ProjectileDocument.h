@@ -1,6 +1,6 @@
 #pragma once
 #include "KitCore/DefinitionPaths.h"
-#include "KitProjectile/ProjectileJson.h"
+#include "KitProjectile/ProjectileAsset.h"
 #include <map>
 
 

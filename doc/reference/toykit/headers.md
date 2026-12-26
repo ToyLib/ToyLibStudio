@@ -103,6 +103,7 @@
 | [`KitCore/GameApplication.h`](../../../ToyKit/include/KitCore/GameApplication.h) | `GameApplication` | 直接 |
 | [`KitCore/GameFlow.h`](../../../ToyKit/include/KitCore/GameFlow.h) | `FlowState`, `GameFlow` | 直接 |
 | [`KitCore/KitStateMachine.h`](../../../ToyKit/include/KitCore/KitStateMachine.h) | `KitStateMachine` | 直接 |
+| [`KitCore/LuaSourceCache.h`](../../../ToyKit/include/KitCore/LuaSourceCache.h) | `LuaSourceCache` | 個別 |
 | [`KitCore/ProjectDefaults.h`](../../../ToyKit/include/KitCore/ProjectDefaults.h) | `ProjectDefaults` | 直接 |
 | [`KitCore/ProjectDefaultsJson.h`](../../../ToyKit/include/KitCore/ProjectDefaultsJson.h) | — | 直接 |
 | [`KitCore/ProjectPaths.h`](../../../ToyKit/include/KitCore/ProjectPaths.h) | `ProjectPaths` | 直接 |
@@ -198,6 +199,7 @@
 | [`KitProjectile/ProjectileGroup.h`](../../../ToyKit/include/KitProjectile/ProjectileGroup.h) | `OrbitStep`, `GroupBehavior`, `ProjectileGroup` | 直接 |
 | [`KitProjectile/ProjectileJson.h`](../../../ToyKit/include/KitProjectile/ProjectileJson.h) | — | 直接 |
 | [`KitProjectile/ProjectileMotion.h`](../../../ToyKit/include/KitProjectile/ProjectileMotion.h) | `ProjectileMotion` | 個別 |
+| [`KitProjectile/ProjectileResolver.h`](../../../ToyKit/include/KitProjectile/ProjectileResolver.h) | — | 直接 |
 | [`KitProjectile/ProjectileShot.h`](../../../ToyKit/include/KitProjectile/ProjectileShot.h) | `ProjectileShot` | 直接 |
 
 ## KitScenario

@@ -3,6 +3,7 @@
 #include "KitObject/ObjectJson.h"
 #include "KitLight/LocalLightRuntime.h"
 #include "KitProjectile/ProjectileJson.h"
+#include "KitProjectile/ProjectileResolver.h"
 #include "Engine/Core/Application.h"
 #include "KitCore/DefinitionPaths.h"
 #include "KitParticle/ParticleRuntime.h"
@@ -2196,11 +2197,11 @@ void CheckFlightEditor(toy::Application& app)
     std::ofstream(blocker) << "busy";
     bool rejected = false;
     try { editor.Save(); } catch (const std::runtime_error&) { rejected = true; }
-    CHECK(rejected && LoadProjectile(paths, file).individualSource == source);
+    CHECK(rejected && toy::kit::runtime::ResolveProjectile(paths, file).individualSource == source);
     fs::remove(blocker);
     editor.Save();
-    CHECK(LoadProjectile(paths, file).individualSource == editor.asset.individualSource);
-    const auto original = LoadProjectile(paths, file);
+    CHECK(toy::kit::runtime::ResolveProjectile(paths, file).individualSource == editor.asset.individualSource);
+    const auto original = toy::kit::runtime::ResolveProjectile(paths, file);
     editor.id = "VolleyCopy";
     editor.beforeSave = [](const fs::path&) { throw std::runtime_error("Destination open"); };
     rejected = false;
@@ -2211,22 +2212,22 @@ void CheckFlightEditor(toy::Application& app)
     editor.beforeSave = {};
     editor.asset.individualSource += "\n-- independent copy";
     editor.Save();
-    CHECK(LoadProjectile(paths, file) == original);
-    CHECK(LoadProjectile(paths, editor.document.File()) == editor.asset);
+    CHECK(toy::kit::runtime::ResolveProjectile(paths, file) == original);
+    CHECK(toy::kit::runtime::ResolveProjectile(paths, editor.document.File()) == editor.asset);
     CHECK(editor.draft.individualScript == "VolleyCopyIndividual.lua");
     CHECK(editor.draft.groupScript == "VolleyCopyGroup.lua");
     editor.Open(file);
     editor.id = "VolleyShared";
     editor.shareLua = true;
     editor.Save();
-    CHECK(LoadProjectile(paths, editor.document.File()) == original);
+    CHECK(toy::kit::runtime::ResolveProjectile(paths, editor.document.File()) == original);
     studio::projectile_editor::Editor peer(app);
     peer.paths = paths;
     peer.Open(file);
     editor.scriptSaved = [&](const auto& name, const auto& code) { CHECK(peer.AcceptScript(name, code)); };
     editor.asset.individualSource += "\n-- shared update";
     editor.Save();
-    CHECK(!peer.Dirty() && peer.asset == LoadProjectile(paths, file));
+    CHECK(!peer.Dirty() && peer.asset == toy::kit::runtime::ResolveProjectile(paths, file));
     peer.asset.individualSource += "\n-- local change";
     CHECK(!peer.AcceptScript(peer.draft.individualScript, source));
     CHECK(peer.Dirty() && peer.asset.individualSource.ends_with("-- local change"));
@@ -2237,7 +2238,7 @@ void CheckFlightEditor(toy::Application& app)
     CHECK(editor.effect->Count() == 8 && editor.effect->IsGrouped());
     DrawPreview([&] { editor.Draw(); });
 
-    const auto flight = LoadProjectile(paths, file);
+    const auto flight = toy::kit::runtime::ResolveProjectile(paths, file);
     auto pattern = MakeGroupBehavior(flight);
     ProjectileGroup group(pattern);
     const auto data = character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json");

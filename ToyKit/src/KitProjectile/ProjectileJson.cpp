@@ -30,24 +30,6 @@ std::vector<std::string> ListProjectileIds(const DefinitionPaths& paths)
     return ids;
 }
 
-std::string ReadProjectileScript(const DefinitionPaths& paths, const std::string& name)
-{
-    const auto path = paths.ProjectileScript(name);
-    std::ifstream input(path, std::ios::binary);
-    if (!input || !fs::is_regular_file(path)) throw std::runtime_error("Cannot read " + path.string());
-    return {std::istreambuf_iterator<char>(input), {}};
-}
-
-static ProjectileAsset Resolve(const DefinitionPaths& paths, const ProjectileDesc& desc)
-{
-    ProjectileAsset asset;
-    asset.desc = desc;
-    if (!desc.individualScript.empty()) asset.individualSource = ReadProjectileScript(paths, desc.individualScript);
-    if (!desc.groupScript.empty()) asset.groupSource = ReadProjectileScript(paths, desc.groupScript);
-    asset.Validate();
-    return asset;
-}
-
 std::string ProjectileJson(const ProjectileDesc& d)
 {
     d.Validate();
@@ -129,17 +111,10 @@ ProjectileDesc ReadProjectile(const fs::path& file)
     return Decode(Json::parse(input));
 }
 
-ProjectileAsset LoadProjectile(const DefinitionPaths& paths, const fs::path& file)
-{
-    paths.RequireJsonFile(DefinitionPaths::Projectiles, file, file.stem().string());
-    return Resolve(paths, ReadProjectile(file));
-}
-
 void SaveProjectile(const DefinitionPaths& paths, const fs::path& file, const ProjectileDesc& d, const ProjectileDesc* original)
 {
     paths.RequireJsonFile(DefinitionPaths::Projectiles, file, file.stem().string());
     const auto data = Json::parse(ProjectileJson(d));
-    Resolve(paths, d);
     if (!file.parent_path().empty()) fs::create_directories(file.parent_path());
     detail::SaveDefinition(file, data, original, ReadProjectile, [](const auto& value) {
         return Json::parse(ProjectileJson(value));

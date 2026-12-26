@@ -1,6 +1,7 @@
 #pragma once
 #include "KitCharacter/CharacterRegistry.h"
 #include "KitCore/DefinitionPaths.h"
+#include "KitCore/LuaSourceCache.h"
 #include <tuple>
 #include <exception>
 
@@ -30,10 +31,8 @@ private:
     std::map<ProjectileKey, std::exception_ptr> failedProjectiles;
     using Scripts = std::map<std::string, BehaviorDeclaration>;
     std::map<std::pair<std::filesystem::path, std::filesystem::path>, Scripts> scripts;
-    std::shared_ptr<const std::string> LuaSource(const Path& file);
+    LuaSourceCache sources;
     std::map<std::pair<Path, Path>, std::shared_ptr<const LuaModules>> modules;
-    std::map<Path, std::shared_ptr<const std::string>> luaSources;
-    std::map<Path, std::exception_ptr> failedLuaSources;
     std::set<std::filesystem::path> verified;
     std::map<std::filesystem::path, StateGraph> graphs;
 };

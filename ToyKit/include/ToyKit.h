@@ -94,6 +94,7 @@
 // KitProjectile
 #include "KitProjectile/ProjectileDesc.h"
 #include "KitProjectile/ProjectileJson.h"
+#include "KitProjectile/ProjectileResolver.h"
 #include "KitProjectile/ProjectileAsset.h"
 #include "KitProjectile/ProjectileCreateInfo.h"
 #include "KitProjectile/Projectile.h"

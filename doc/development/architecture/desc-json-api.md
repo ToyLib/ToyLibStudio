@@ -178,7 +178,7 @@ C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Desig
 ## 飛翔体と粒子
 
 - `ProjectileDesc::Validate()` と `ParticleEffectDesc::Validate()` は定義の値を検証する。ファイルや Actor は不要。粒子の挙動は ToyLib の `ParticleDesc`、ID・テクスチャ・ライトを含む定義は ToyKit の `ParticleEffectDesc` が持つ。
-- `ProjectileJson.h` と `ParticleJson.h` が JSON の変換と保存を担当する。`LoadProjectile` は Lua を読み込み、`ResolveProjectileParticles` は飛行用と任意の命中用の粒子を読み込み済みの `ParticleCatalog` から解決する。
+- `ProjectileJson.h` と `ParticleJson.h` が JSON の変換と保存を担当する。`runtime::ResolveProjectile` は Lua を解決し、同じパスの読み込み結果と失敗を Behavior と共通のキャッシュに保持する。`Clear()` で破棄する。Designer は開くたびに新しいキャッシュを使い、保存前の外部変更検出は直接ファイルを読み直す。`SaveProjectile` は JSON のみを扱う。`ResolveProjectileParticles` は飛行用と任意の命中用の粒子を読み込み済みの `ParticleCatalog` から解決する。
 - ゲームの自動配置ではシーンの定義更新時、Designer はプレビュー開始時に参照を解決する。`MakeProjectileCreateInfo` と `PlayProjectileImpact` は解決済みの粒子を受け取り、`AttachParticle` が配置ごとの倍率やオフセットを適用して Actor に取り付ける。
 
 - `SceneDefinitionResolver::Characters` が作る `CharacterDefinitions` は解決済みの飛翔体と失敗結果をキャラクター間で共有する。キャッシュのキーは飛翔体ファイル、粒子と Lua のディレクトリ。更新時は新しいキャッシュを作り、生成済みの個体は保持している定義を使い続ける。
