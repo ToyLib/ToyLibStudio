@@ -197,7 +197,7 @@ private:
 - `editorWindow` を false にすると従来どおりゲーム画面内に表示します。`enabled` が false の場合はどちらの表示方式でもゲーム内の開発機能は無効です。
 - OniTaiji では **F10** で Scene Editor を開閉します。画面内表示では右上に開きます。タイトルバーをドラッグして移動でき、右下の角でサイズを変更できます。タイトル画面を含む全シーンで **Layout** が最初に開き、一時停止します。**Stage** で地形、**Layout** で配置、**Environment** で環境、**[HUD](../toykit/08-kit-hud.md)** で画面上の表示枠を編集します。JSON がない場合もその場で編集を始められます。
 - Environment に移っても注視位置と配置の下書きを保ちます。**Play** でゲームのカメラと配置に戻り、**Pause** で下書きを再表示します。
-- 閉じると未保存の配置は破棄され、環境のプレビューはゲームに残ります。Stage と Layout は同じ下書きと `Layout.json` を共有します。保存や再読み込みでシーンを再起動する前に、必要な環境変更を Environment の **Save** で保存してください。
+- 閉じると未保存の配置と環境の変更は破棄されます。Stage と Layout は同じ下書きと `Layout.json` を共有します。保存や再読み込みでシーンを再起動する前に、必要な環境変更を Environment の **Save** で保存してください。
 - **F10** で Scene Editor を開いている間は、ゲーム画面の外周に赤い枠が表示されます。Tab でパネルを隠したときや別ウィンドウで編集するときも表示され、エディタを閉じると消えます。
 - Object Designer、Particle Designer、Character Designer、Terrain Designer では **F10** で操作パネルの表示を切り替えます。別ウィンドウを × で閉じた後も、プレビューで **F10** を押すか **Controls (F10)** をクリックすると再表示できます。
 - 画面内表示の Scene Editor と上記の Designer では **Tab** で操作パネルを隠し、もう一度押すと戻せます。Scene Editor の **Layout** と **HUD** ではガイドを残し、Top View の配置点や HUD の枠・ハンドルを引き続き操作できます。各 Designer ではグリッド、軸、選択枠なども一緒に隠れます。別ウィンドウ表示中、文字入力中、ポップアップ表示中は **Tab** では切り替わりません。
@@ -213,7 +213,9 @@ KitGear 管理中のゲームを開発者モードで起動し、**F10** で Sce
 
 ToyKit の [SceneEnvironment](../../../ToyKit/include/KitScene/SceneEnvironment.h) は天候や照明などの環境設定を管理します。`GetSceneID()` でシーン ID を返すと、`KitGear/Scenes/<ID>/Environment.json` があれば自動で読み込みます。[Field](../../../Game/OniTaiji/KitGear/Scenes/Field/Environment.json) と [SnowField](../../../Game/OniTaiji/KitGear/Scenes/Snow/Environment.json) が設定例です。読み込みに失敗した場合は false が返ります。実行中は Application の EnvironmentSystem から天候を変更できます。
 
-- **Time & weather** の Start は保存する開始時刻です。操作すると現在時刻にも反映します。Now は進行中の時刻で、保存しても Start に上書きしません。Running を外すと時計だけが止まります。
+- **Time & weather** は停止時の時刻と天候から編集できます。保存対象の開始時刻と天候も併記します。変更した項目だけが下書きに反映されるので、照明だけを保存してもフェーズの天候や進行中の時刻は書き込まれません。表示中の値をそのまま使うには「現在時刻を開始時刻にする」「現在の天候を基本設定にする」を押してから保存します。
+- 通常の保存先はシーンの基本設定（Default の `Environment.json`）です。ゲーム中に別のプリセットが適用されていても、F10 ではまず Default を編集します。エディタ内で明示的に別のプリセットを選ぶと、そのプリセットが保存対象になります。`Phases.json` は変更しません。
+- **Play** または **F10** で再開すると、フェーズ固有の天候・時刻が指定された項目はそちらを優先します。時刻の補間中に停止した場合は、停止時点から残りの補間を続けます。再生中の Start は保存する開始時刻です。Running を外すと時計の自動進行だけが止まります。
 - **Fog distance** で霧の開始距離と基準終了距離を指定します。終了距離は **Distance scale × 天候係数 × 基準終了距離** で計算し、**Effective range** に表示します。開始距離は変わりません。終了距離が開始距離以下になる場合は、開始距離をわずかに上回る値に補正します。
 - **Distance scale** は 0.1〜5 倍です。**Sky** が Weather で **Weather fog** がオンの場合に限り、SIMPLE 1.2、CLEAR 1、CLOUDY 0.8、RAIN 0.6、STORM 0.3、SNOW 0.4 の係数を使います。例えば雨天で倍率 2、基準終了距離 200 なら 2 × 0.6 × 200 = 240 です。
 - **Save** で Environment.json の `fog.distanceScale` と `fog.weatherEnabled` に保存します。省略時は倍率 1、天候補正オフです。`fog.far` は補正前の値を保持します。

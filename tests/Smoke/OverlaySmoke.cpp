@@ -13,6 +13,7 @@
 #include <imgui.h>
 #include <imgui_internal.h>
 #include <iostream>
+#include <fstream>
 #include <string_view>
 
 namespace gear = toy::kit::gear;
@@ -42,6 +43,7 @@ struct OverlaySmoke final : toy::Application
     VkDevice device{};
     bool vsync{};
     bool previousColliders{};
+    std::filesystem::path environmentDirectory;
 
     OverlaySmoke()
     {
@@ -62,7 +64,27 @@ struct OverlaySmoke final : toy::Application
             GetRenderer()->SetVSync(false);
         }
 #endif
-        CHECK(flow.RegisterScene<toy::kit::IScene>("Room"));
+        struct Room final : toy::kit::IScene
+        {
+            std::filesystem::path file;
+            explicit Room(std::filesystem::path path) : file(std::move(path)) {}
+            void DefineEnvironment() override { CHECK(LoadEnvironment(file.string())); }
+            void DefineWorld() override
+            {
+                toy::kit::PhaseDocument phases;
+                phases.initial = "Storm";
+                auto& storm = phases.phases["Storm"];
+                storm.weather = toy::WeatherType::STORM;
+                storm.time = toy::kit::PhaseTime{18, 0, 4};
+                SetPhases(std::move(phases));
+            }
+        };
+        environmentDirectory = std::filesystem::temp_directory_path() /
+            ("OverlayEnvironment_" + std::to_string(SDL_GetTicksNS()));
+        CHECK(std::filesystem::create_directory(environmentDirectory));
+        const auto file = environmentDirectory / "Environment.json";
+        std::ofstream(file) << toy::kit::EnvironmentJson({.time = {.hour = 12, .running = false}});
+        CHECK(flow.RegisterScene("Room", [file] { return std::make_unique<Room>(file); }));
         struct CodeLobby final : toy::kit::IScene
         {
             const char* GetSceneID() const override { return "Lobby"; }
@@ -90,11 +112,34 @@ struct OverlaySmoke final : toy::Application
         CHECK(viewer->HasSession() && GetUIStack()->IsGamePaused());
         auto& environment = flow.CurrentScene()->EnsureEnvironment();
         const auto baseline = environment.Settings();
+        auto& clock = *GetTimeOfDaySystem();
+        CHECK(clock.GetHour() == 12 && environment.CurrentWeather() == toy::WeatherType::STORM);
+        CHECK(baseline.weather.type == toy::WeatherType::CLEAR && !environment.HasUnsavedChanges());
         environment.Settings().time.hour = (baseline.time.hour + 1) % 24;
+        environment.Apply(true, environment.CurrentWeather());
+        CHECK(clock.GetHour() == 13 && environment.CurrentWeather() == toy::WeatherType::STORM);
         CHECK(environment.HasUnsavedChanges());
         PressEditorKey(SDL_SCANCODE_F10);
         CHECK(!viewer->HasSession());
         CHECK(environment.Settings() == baseline && !environment.HasUnsavedChanges());
+        CHECK(clock.GetHour() == 12 && environment.CurrentWeather() == toy::WeatherType::STORM);
+        clock.Update(2);
+        CHECK(clock.GetHour() == 15);
+        PressEditorKey(SDL_SCANCODE_F10);
+        CHECK(viewer->HasSession() && !environment.HasUnsavedChanges());
+        environment.Settings().time.hour = 8;
+        environment.Settings().weather.type = toy::WeatherType::SNOW;
+        environment.Apply(true);
+        CHECK(clock.GetHour() == 8 && environment.CurrentWeather() == toy::WeatherType::SNOW);
+        CHECK(environment.Save());
+        PressEditorKey(SDL_SCANCODE_F10);
+        CHECK(clock.GetHour() == 15 && environment.CurrentWeather() == toy::WeatherType::STORM);
+        clock.Update(2);
+        CHECK(clock.GetHour() == 18 && !clock.IsRunning());
+        std::ifstream saved(file);
+        const auto stored = toy::kit::ParseEnvironment(std::string(std::istreambuf_iterator<char>(saved), {}));
+        CHECK(stored.time.hour == 8 && stored.weather.type == toy::WeatherType::SNOW);
+
         if (auto* vk = dynamic_cast<toy::VKRenderer*>(GetRenderer()))
         {
             const auto info = vk->GetOverlayDevice();
@@ -514,6 +559,7 @@ struct OverlaySmoke final : toy::Application
     void ShutdownGame() override
     {
         flow.Shutdown();
+        std::filesystem::remove_all(environmentDirectory);
         CHECK(!viewer->HasSession() && !GetUIStack()->IsGamePaused());
     }
 };

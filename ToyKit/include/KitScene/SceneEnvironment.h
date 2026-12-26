@@ -111,7 +111,8 @@ public:
     // ゲーム中の一時的な変更も含む。Settings().weather には保存用の設定が残る。
     WeatherType CurrentWeather() const;
     // true は開始時刻も適用する。進行中の時刻を保って照明などを試すときは false を渡す。
-    void Apply(bool setClock);
+    // プレビュー時の天候は保存用の設定と分ける。
+    void Apply(bool setClock, std::optional<WeatherType> previewWeather = {});
     void RestartParticles();
     void UpdateParticles(float deltaTime, const std::string& type = {});
     void Update(float deltaTime);

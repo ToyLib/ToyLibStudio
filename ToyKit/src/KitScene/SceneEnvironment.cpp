@@ -119,7 +119,7 @@ SceneEnvironment::~SceneEnvironment()
     }
 }
 
-void SceneEnvironment::Apply(bool setClock)
+void SceneEnvironment::Apply(bool setClock, std::optional<WeatherType> previewWeather)
 {
     if (mPostEffect) mPostEffect->SetEnvironmentEffect(mSettings.postEffect);
     const auto& d = mSettings;
@@ -133,7 +133,7 @@ void SceneEnvironment::Apply(bool setClock)
     EnvironmentSettings settings;
     settings.sky = d.sky;
     settings.space = d.space;
-    settings.weather = {d.weather.type, d.weather.intensity, d.weather.overlay};
+    settings.weather = {previewWeather.value_or(d.weather.type), d.weather.intensity, d.weather.overlay};
     settings.lighting = {d.ResolveAutomaticLighting() ? LightingMode::Automatic : LightingMode::Manual,
                          d.lighting.sun, d.lighting.ambient, d.lighting.intensity};
     settings.fog = ResolveFog(d);

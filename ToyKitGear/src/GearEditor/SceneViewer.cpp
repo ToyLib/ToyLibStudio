@@ -1,4 +1,5 @@
 #include "GearUI/Theme.h"
+#include "Utils/Log.h"
 #include "KitCore/GameFlow.h"
 #include "Input/ToolShortcuts.h"
 #include "Camera/CameraManager.h"
@@ -113,6 +114,7 @@ void SceneViewer::Open(IScene& owner, bool stage)
             {pos.x + 1, pos.y + 1}, {pos.x + size.x - 1, pos.y + size.y - 1},
             IM_COL32(255, 48, 48, 230), 0.f, 3.f);
     });
+    SetPaused(true);
     mTab = SceneEditorTab::Environment;
     SelectTab(stage ? SceneEditorTab::Stage : SceneEditorTab::Layout);
 }
@@ -188,6 +190,7 @@ void SceneViewer::SetPaused(bool paused)
     if (paused)
     {
         // 再開時にカメラを戻せるように視点を保存し、下書きで変更した行だけプレビューに反映する。
+        mSession->pausedClock = *GetApp()->GetTimeOfDaySystem();
         mSession->view = GetApp()->GetRenderer()->GetViewMatrix();
         Show();
         for (const auto& group : mSession->draft.groups)
@@ -203,6 +206,7 @@ void SceneViewer::SetPaused(bool paused)
     }
     else
     {
+        mSession->RestorePhaseEnvironment(*GetApp(), mSession->pausedClock);
         // 再生中は配置プレビューを実体から外し、下書きだけを保持する。
         mMarker.reset();
         mSession->RestoreOverview(*GetApp()->GetRenderer());
@@ -224,9 +228,15 @@ void SceneViewer::Close()
         mSession->owner->Hud().SetImagePreview(false);
         mSession->owner->ReloadHud();
     }
-    if (mSession->EnvironmentDirty())
+    if (mSession->EnvironmentDirty() || !mSession->runtimePreset.empty())
     {
-        mSession->owner->GetEnvironment()->Reset();
+        const auto liveClock = *GetApp()->GetTimeOfDaySystem();
+        auto& env = *mSession->owner->GetEnvironment();
+        if (mSession->EnvironmentDirty()) env.Reset();
+        if (!mSession->runtimePreset.empty() && env.PresetID() == "Default" &&
+            !Session::SwitchPresetKeepingPreview(*GetApp(), env, mSession->runtimePreset))
+            toy::LogWarn("Failed to restore environment preset: %s", mSession->runtimePreset.c_str());
+        if (!IsOnUIStack()) mSession->RestorePhaseEnvironment(*GetApp(), liveClock);
     }
     mEditBorder.reset();
     mPanel.reset();
@@ -391,8 +401,23 @@ void SceneViewer::DrawPanel()
     else
     {
         auto& environment = session.owner->EnsureEnvironment();
-        session.files.DrawEnvironment(session.owner->GetSceneID(), environment);
-        session.environmentEditor.DrawContents(*GetApp(), environment);
+        const auto liveClock = *GetApp()->GetTimeOfDaySystem();
+        const bool paused = IsOnUIStack();
+        if (session.PrepareEnvironment(*GetApp(), environment))
+        {
+            session.files.DrawEnvironment(session.owner->GetSceneID(), environment);
+            const auto* phase = session.owner->Phases().State();
+            if (paused && phase && (phase->time || phase->weather))
+                ImGui::TextDisabled("%s", Tr("Phase overrides resume on Play."));
+            session.environmentEditor.DrawContents(*GetApp(), environment, paused);
+            if (session.editorPreset != environment.PresetID())
+            {
+                session.editorPreset = environment.PresetID();
+                session.runtimePreset.clear();
+            }
+            if (!paused) session.RestorePhaseEnvironment(*GetApp(), liveClock);
+        }
+        else ImGui::TextWrapped("%s", Tr("Cannot load the environment. The current settings are kept."));
     }
     ImGui::PopID();
     ImGui::End();

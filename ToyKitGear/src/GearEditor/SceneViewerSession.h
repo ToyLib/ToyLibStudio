@@ -14,6 +14,7 @@
 #include "UI/UIStack.h"
 #include "KitScene/IScene.h"
 #include "Engine/Core/Application.h"
+#include "Environment/EnvironmentSystem.h"
 #include "Render/IRenderer.h"
 #include "Render/LightingManager.h"
 #include "Asset/AssetManager.h"
@@ -90,6 +91,50 @@ struct SceneViewer::Session
     std::unique_ptr<IScene> reload;
 
     EnvironmentEditor environmentEditor;
+    // 補間の残り時間と秒の端数も含めて退避する。
+    TimeOfDaySystem pausedClock;
+    std::string editorPreset = "Default";
+    std::string runtimePreset;
+
+    static bool SwitchPresetKeepingPreview(Application& app, SceneEnvironment& env, const std::string& id)
+    {
+        const auto clock = *app.GetTimeOfDaySystem();
+        const auto weather = env.CurrentWeather();
+        if (!env.SwitchPreset(id)) return false;
+        *app.GetTimeOfDaySystem() = clock;
+        env.Apply(false, weather);
+        return true;
+    }
+
+    // ゲームが選んだプリセットを誤って上書きしない。エディタで明示的に選んだものは維持する。
+    bool PrepareEnvironment(Application& app, SceneEnvironment& env)
+    {
+        if (env.PresetID() == editorPreset) return true;
+        const auto current = env.PresetID();
+        if (env.HasUnsavedChanges() || !SwitchPresetKeepingPreview(app, env, "Default")) return false;
+        runtimePreset = current == "Default" ? "" : current;
+        editorPreset = "Default";
+        return true;
+    }
+
+    void RestorePhaseEnvironment(Application& app, const TimeOfDaySystem& snapshot)
+    {
+        const auto* phase = owner->Phases().State();
+        if (!phase) return;
+        if (phase->time)
+        {
+            auto& clock = *app.GetTimeOfDaySystem();
+            const bool running = clock.IsRunning();
+            const float scale = clock.GetTimeScale();
+            clock = snapshot;
+            clock.SetRunning(running);
+            clock.SetTimeScale(scale);
+        }
+        auto* system = app.GetEnvironmentSystem();
+        if (phase->weather && system->Settings().weather.type != *phase->weather)
+            system->SetWeather(*phase->weather, system->Settings().weather.intensity);
+    }
+
     AudioPanel audio;
     SceneFileControls files;
     StagePanel stagePanel;

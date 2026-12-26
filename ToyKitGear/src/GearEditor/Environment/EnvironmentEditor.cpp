@@ -63,7 +63,7 @@ void ShowEnvironment(Application& app, LightingManager& lighting)
     ImGui::Text(Tr("Fog range   %.2f - %.2f"), lighting.GetFogMinDist(), lighting.GetFogMaxDist());
 }
 
-void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock)
+void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock, bool paused = false)
 {
     auto& d = env.Settings();
     ImGui::Text(Tr("Now %02d:%02d"), clock.GetHour(), clock.GetMinute());
@@ -71,6 +71,8 @@ void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock)
     bool changed = ImGui::Checkbox(Label("Running"), &d.time.running);
     ImGui::SetItemTooltip("%s", Tr("Advances in-game time. When off, time stays where it is."));
     bool setClock = false;
+    // 表示中の値をそのまま保存用の下書きにコピーしない。操作した項目だけを書き込む。
+    auto weather = paused ? env.CurrentWeather() : d.weather.type;
     if (ImGui::CollapsingHeader(Label("Post Effect")))
     {
         bool enabled = d.postEffect.has_value();
@@ -93,10 +95,20 @@ void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock)
     }
     if (ImGui::CollapsingHeader(Label("Time & weather"), ImGuiTreeNodeFlags_DefaultOpen))
     {
-        int minutes = d.time.hour * 60 + d.time.minute;
+        const int start = d.time.hour * 60 + d.time.minute;
+        int minutes = paused ? clock.GetHour() * 60 + clock.GetMinute() : start;
+        if (paused)
+        {
+            ImGui::TextDisabled(Tr("Save values: %02d:%02d / %s"), d.time.hour, d.time.minute,
+                                WeatherNames[static_cast<int>(d.weather.type)]);
+        }
         char label[16];
-        std::snprintf(label, sizeof(label), "%02d:%02d", d.time.hour, d.time.minute);
-        if (ImGui::SliderInt(Label("Start"), &minutes, 0, 1439, label, ImGuiSliderFlags_AlwaysClamp))
+        std::snprintf(label, sizeof(label), "%02d:%02d", minutes / 60, minutes % 60);
+        bool editTime = ImGui::SliderInt(Label(paused ? "Time of day" : "Start"), &minutes, 0, 1439,
+                                         label, ImGuiSliderFlags_AlwaysClamp);
+        if (paused && minutes != start && ImGui::SmallButton(Label("Use current time as start")))
+            editTime = true;
+        if (editTime)
         {
             d.time.hour = minutes / 60;
             d.time.minute = minutes % 60;
@@ -122,10 +134,12 @@ void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock)
         }
         else
         {
-            int type = static_cast<int>(d.weather.type);
-            if (ImGui::Combo(Label("Weather"), &type, WeatherNames, IM_ARRAYSIZE(WeatherNames)))
+            int type = static_cast<int>(weather);
+            if (ImGui::Combo(Label("Weather"), &type, WeatherNames, IM_ARRAYSIZE(WeatherNames)) ||
+                (paused && weather != d.weather.type && ImGui::SmallButton(Label("Use current weather"))))
             {
-                d.weather.type = static_cast<WeatherType>(type);
+                weather = static_cast<WeatherType>(type);
+                d.weather.type = weather;
                 changed = true;
             }
             changed |= ImGui::Checkbox(Label("Overlay"), &d.weather.overlay);
@@ -146,7 +160,7 @@ void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock)
         {
             ImGui::TextDisabled("%s", Tr("Weather fog requires Sky = Weather."));
         }
-        const auto type = changed || setClock ? d.weather.type : env.CurrentWeather();
+        const auto type = changed || setClock ? weather : env.CurrentWeather();
         const float factor = d.FogFactor(type);
         const float far = d.fog.distanceScale * factor * d.fog.base.MaxDist;
         ImGui::TextWrapped(Tr("Scale x weather x far: %.2f x %.2f x %.2f = %.2f"),
@@ -193,7 +207,7 @@ void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock)
     }
     else if (changed || setClock)
     {
-        env.Apply(setClock);
+        env.Apply(setClock, weather);
     }
 }
 
@@ -311,7 +325,7 @@ void EnvironmentEditor::DrawPreview(Application& app, SceneEnvironment& environm
 }
 
 // 環境の編集項目を表示し、時刻や天候の変更をプレビューで確認できるようにする。
-void EnvironmentEditor::DrawContents(Application& app, SceneEnvironment& env)
+void EnvironmentEditor::DrawContents(Application& app, SceneEnvironment& env, bool paused)
 {
     auto lighting = app.GetRenderer()->GetLightingManager();
     if (!lighting)
@@ -321,7 +335,7 @@ void EnvironmentEditor::DrawContents(Application& app, SceneEnvironment& env)
 
     ImGui::BeginChild("EnvironmentTab");
     DrawPresets(env);
-    EditEnvironment(env, *app.GetTimeOfDaySystem());
+    EditEnvironment(env, *app.GetTimeOfDaySystem(), paused);
     if (EditParticles(app, env.Settings().particles, true))
     {
         env.RestartParticles();

@@ -12,7 +12,7 @@ namespace toy::kit::gear {
 class EnvironmentEditor
 {
 public:
-    void DrawContents(Application& app, SceneEnvironment& environment);
+    void DrawContents(Application& app, SceneEnvironment& environment, bool paused);
     static void DrawPreview(Application& app, SceneEnvironment& environment);
 
 private:
