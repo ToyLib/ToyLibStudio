@@ -200,9 +200,10 @@ std::map<std::string, BehaviorDeclaration> ReadBehaviorDeclarations(const Defini
     return result;
 }
 
-bool ReadBehaviorCatalog(CharacterRegistry& registry, const DefinitionPaths& paths,
+CatalogResult ReadBehaviorCatalog(CharacterRegistry& registry, const DefinitionPaths& paths,
                          const std::filesystem::path& file, bool linked)
 {
+    if (file.empty() || !std::filesystem::exists(file)) return CatalogResult::Missing;
     const auto name = paths.GameRoot().filename().string();
     std::ifstream input(file);
     const auto json = Json::parse(input);
@@ -212,7 +213,8 @@ bool ReadBehaviorCatalog(CharacterRegistry& registry, const DefinitionPaths& pat
     }
     if (linked)
     {
-        return json == Json::parse(CharacterAPIJson(CharacterRegistry::Catalog(name), name));
+        return json == Json::parse(CharacterAPIJson(CharacterRegistry::Catalog(name), name))
+            ? CatalogResult::Verified : CatalogResult::Stale;
     }
     else
     {
@@ -275,7 +277,7 @@ bool ReadBehaviorCatalog(CharacterRegistry& registry, const DefinitionPaths& pat
         }
         registry = std::move(copy);
     }
-    return false;
+    return CatalogResult::Imported;
 }
 
 std::string CharacterAPIJson(const CharacterRegistry& registry, const std::string& game)

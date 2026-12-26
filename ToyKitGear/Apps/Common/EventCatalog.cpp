@@ -1,6 +1,6 @@
 #include "KitCharacter/StateGraphJson.h"
 #include "KitCore/FlowJson.h"
-#include "KitScene/SceneDefinitionResolver.h"
+#include "KitScenario/ScenarioJson.h"
 #include "KitPhase/PhaseJson.h"
 #include "KitCore/DefinitionPaths.h"
 #include "EventCatalog.h"
@@ -128,8 +128,14 @@ void EventCatalog::Scan()
             references.push_back({std::move(ref),source,file});
     };
     const auto flow = paths.Resolve(DefinitionPaths::Flow());
-    if (fs::exists(flow)) inspect(flow, [&](const auto& file) { project.flow = ReadFlow(flow); collect(file, project.flow, flow); });
-    auto scripts = SceneDefinitionResolver::ReadScenarios(paths.Directory(toy::kit::DefinitionPaths::Scenarios));
+    inspect(flow, [&](const auto& file) {
+        if (auto definition = LoadFlow(flow))
+        {
+            project.flow = std::move(*definition);
+            collect(file, project.flow, flow);
+        }
+    });
+    auto scripts = ReadScenarios(paths.Directory(toy::kit::DefinitionPaths::Scenarios));
     for (const auto& entry : scripts.files)
         inspect(entry.file, [&](const auto& file) {
             if (!entry.error.empty()) throw std::runtime_error(entry.error);
@@ -139,11 +145,12 @@ void EventCatalog::Scan()
     for (const auto& id : ListFlowScenes(paths))
     {
         const auto path = paths.Resolve(DefinitionPaths::ScenePath(id, DefinitionPaths::SceneFile::Phases));
-        if (!fs::exists(path)) continue;
         inspect(path, [&](const auto& file) {
-            auto& scene = project.scenes[id];
-            scene.phases = ReadPhases(path);
-            collect(file,*scene.phases,path);
+            if (auto phases = LoadPhases(path))
+            {
+                collect(file, *phases, path);
+                project.scenes[id].phases = std::move(phases);
+            }
         });
     }
     transitions = project.ScenarioTransitions();

@@ -160,4 +160,28 @@ bool EnvironmentDocument::Save(const EnvironmentDesc& settings)
     return false;
 }
 
+std::vector<EnvironmentDocument> EnvironmentDocument::LoadPresets(const DefinitionPaths& paths, const std::string& id)
+{
+    std::vector<EnvironmentDocument> result;
+    for (const auto& name : EnvironmentDocument::ListPresets(paths, id))
+    {
+        if (name == "Default") continue;
+        EnvironmentDocument document(paths, id, {});
+        if (document.LoadNamedPreset(name)) result.push_back(std::move(document));
+        else toy::LogError("Cannot load environment preset %s", name.c_str());
+    }
+    return result;
+}
+
+std::optional<EnvironmentDocument> LoadSceneEnvironment(const DefinitionPaths& paths, const std::string& id)
+{
+    const auto file = paths.Resolve(DefinitionPaths::ScenePath(id, DefinitionPaths::SceneFile::Environment));
+    std::error_code ec;
+    if (file.empty() || !std::filesystem::exists(file, ec)) return std::nullopt;
+    EnvironmentDocument document(paths, id, {});
+    if (document.Open(file.string())) return document;
+    toy::LogError("Failed to load environment %s", file.string().c_str());
+    return std::nullopt;
+}
+
 } // namespace toy::kit

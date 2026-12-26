@@ -25,4 +25,6 @@ private:
     std::string mPath, mSource;
 };
 
+SceneAudioDocument LoadSceneAudio(const DefinitionPaths& paths, const std::string& id);
+
 } // namespace toy::kit

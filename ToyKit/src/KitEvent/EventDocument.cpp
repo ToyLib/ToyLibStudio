@@ -2,18 +2,11 @@
 #include "../KitStudio/JsonDocument.h"
 #include "KitCore/DefinitionPaths.h"
 #include "../JsonKeys.h"
-#include <fstream>
 #include <stdexcept>
 
 namespace toy::kit {
 namespace {
 using Json = nlohmann::json;
-std::string ReadText(const std::filesystem::path& path)
-{
-    std::ifstream file(path, std::ios::binary);
-    if (!file) throw std::runtime_error("Cannot open " + path.string());
-    return {std::istreambuf_iterator<char>(file), {}};
-}
 }
 
 EventRegistry EventDocument::Build(EventRegistry base) const
@@ -76,7 +69,7 @@ std::string EventsJson(const EventDocument& document)
 
 EventDocument ReadEvents(const std::filesystem::path& file)
 {
-    try { return ParseEvents(ReadText(file)); }
+    try { return ParseEvents(ReadJsonSource(file)); }
     catch (const std::exception& e) { throw std::runtime_error(file.string() + ": " + e.what()); }
 }
 
@@ -101,7 +94,7 @@ void EventFile::Open(const std::filesystem::path& path)
     next.file = path;
     if (std::filesystem::exists(path))
     {
-        next.source = ReadText(path);
+        next.source = ReadJsonSource(path);
         next.data = next.baseline = ParseEvents(*next.source);
     }
     *this = std::move(next);
@@ -110,7 +103,7 @@ void EventFile::Open(const std::filesystem::path& path)
 bool EventFile::ChangedOnDisk() const
 {
     if (!std::filesystem::exists(file)) return source.has_value();
-    return !source || ReadText(file) != *source;
+    return !source || ReadJsonSource(file) != *source;
 }
 
 void EventFile::Save(const DefinitionPaths& paths)

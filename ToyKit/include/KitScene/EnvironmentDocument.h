@@ -2,6 +2,7 @@
 
 #include "KitScene/EnvironmentDesc.h"
 #include "KitCore/DefinitionPaths.h"
+#include <optional>
 
 namespace toy::kit {
 
@@ -12,6 +13,7 @@ std::string EnvironmentJson(const EnvironmentDesc& desc);
 class EnvironmentDocument
 {
 public:
+    static std::vector<EnvironmentDocument> LoadPresets(const DefinitionPaths& paths, const std::string& sceneID);
     const DefinitionPaths& Paths() const { return paths; }
     EnvironmentDocument(DefinitionPaths mounted, std::string sceneID, EnvironmentDesc initial);
     const EnvironmentDesc& Settings() const { return mCurrent.settings; }
@@ -29,7 +31,6 @@ public:
 
 private:
     friend class EnvironmentDocuments;
-    friend class SceneDefinitionResolver;
     struct Snapshot
     {
         std::string path, source;
@@ -43,5 +44,7 @@ private:
     std::string mPresetID = "Default";
     Snapshot mCurrent;
 };
+
+std::optional<EnvironmentDocument> LoadSceneEnvironment(const DefinitionPaths& paths, const std::string& id);
 
 } // namespace toy::kit

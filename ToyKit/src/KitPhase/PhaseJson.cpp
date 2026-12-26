@@ -1,7 +1,7 @@
 #include "KitPhase/PhaseJson.h"
 #include "../KitEvent/EventFilterJson.h"
 #include <algorithm>
-#include <fstream>
+#include "../KitStudio/JsonDocument.h"
 #include <limits>
 
 namespace toy::kit {
@@ -53,12 +53,21 @@ void ReadStates(const Json& phase, const char* key, std::map<std::string, State>
 
 PhaseDesc ReadPhases(const std::filesystem::path& file)
 {
-    std::ifstream input(file);
-    if (!input)
+    return ParsePhases(ReadJsonSource(file));
+}
+
+std::optional<PhaseDesc> LoadPhases(const std::filesystem::path& file, std::optional<std::string>* source)
+{
+    if (file.empty() || !std::filesystem::exists(file))
     {
-        throw std::runtime_error("cannot open " + file.string());
+        if (source) source->reset();
+        return std::nullopt;
     }
-    return ParsePhases(std::string(std::istreambuf_iterator<char>(input), {}));
+    if (!source) return ReadPhases(file);
+    auto text = ReadJsonSource(file);
+    auto phases = ParsePhases(text);
+    *source = std::move(text);
+    return phases;
 }
 
 std::string PhasesJson(const PhaseDesc& document)

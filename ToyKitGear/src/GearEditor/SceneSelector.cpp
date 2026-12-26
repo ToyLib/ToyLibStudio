@@ -61,7 +61,7 @@ void SceneSelector::Open(GameFlow& flow, const SceneViewer& viewer)
             try
             {
                 const auto file = paths.Resolve(DefinitionPaths::ScenePath(id, DefinitionPaths::SceneFile::Phases));
-                if (std::filesystem::exists(file)) collect(ReadPhases(file));
+                if (auto phases = LoadPhases(file)) collect(*phases);
             }
             catch (const std::exception& e)
             {

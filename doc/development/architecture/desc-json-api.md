@@ -33,6 +33,8 @@ Scene Editor と HUD は実行時のマウントを共有する。Layout、Audio
 
 ## シーン定義と実行状態
 
+各 JSON API がファイルの有無を確認し、原文の取得と解析を行う。`LoadFlow` と `LoadPhases` は未配置時に `nullopt` を返し、既存ファイルの解析エラーは呼び出し側に伝える。`OpenSceneLayout` は未配置時に新規文書を返す。編集用の `ReadScenarioDocument` と `LoadPhases` は解析に使用した原文を返し、保存時の競合検出に利用する。Resolver は C++ 定義の優先順位、参照解決、登録、診断を担当する。
+
 [SceneDefinitionResolver](../../../ToyKit/include/KitScene/SceneDefinitionResolver.h) は `IScene::Init` で `DefinitionPaths` とシーン ID を受け取り、構築フックの順に定義を解決する。`IScene` はこの Resolver を `Unload` まで保持し、`RefreshDefinitions`、`ReloadHud`、地形の下書き解決にも再利用する。[SceneDefinitions](../../../ToyKit/include/KitScene/SceneDefinitions.h) は台本、実行用の配置、読み込みエラー、選択済みの難易度を保持する。編集原本は [SceneEditingSession](../../../ToyKit/include/KitScene/SceneEditingSession.h) がシーン終了まで保持する。
 
 1. 粒子を準備して `DefineEnvironment()` を呼ぶ。C++ で指定されなかった環境、プリセット、音声を解決する。
@@ -198,7 +200,7 @@ C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Desig
 
 ### 台本と難易度の事前解決
 
-- `SceneDefinitionResolver::ReadScenarios` が台本の走査、JSON API の呼び出し、重複 ID の除外を担当する。Gear は走査結果のファイル情報とエラーを利用する。シーン初期化時は `SceneDefinitionResolver::Scenarios` が有効な定義だけを `ScenarioCatalog` に登録し、ファイル情報は保持しない。`IScene::GetScenario` はコードで登録した台本を優先し、フェーズの依存検証と `DialogueController` の再生可否判定が同じ定義を参照する。シーン終了時に登録と読込結果を破棄する。
+- [ScenarioJson](../../../ToyKit/include/KitScenario/ScenarioJson.h) の `ReadScenarios` が台本の走査、解析、重複 ID の除外を担当する。Gear は走査結果のファイル情報とエラーを利用する。シーン初期化時は `SceneDefinitionResolver::Scenarios` が有効な定義だけを `ScenarioCatalog` に登録し、ファイル情報は保持しない。`IScene::GetScenario` はコードで登録した台本を優先し、フェーズの依存検証と `DialogueController` の再生可否判定が同じ定義を参照する。シーン終了時に登録と読込結果を破棄する。
 - 配置が確定した時点で、スポーナーがあり `SetSpawnDifficulty` が未指定のときだけプロジェクトの難易度を読む。`SceneCharacters` には選択済みの `SpawnDifficultyDesc` を渡す。補正対象は配置のコピーで、編集用の原本は保持する。
 
 ### シーンのキャッシュと再生成

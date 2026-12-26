@@ -21,6 +21,8 @@ struct SceneLayoutDocument
 bool SaveSceneLayout(const DefinitionPaths& paths, const SceneLayoutDocument& document, const SceneLayoutDesc& scene);
 
 std::optional<SceneLayoutDocument> ParseSceneLayoutDocument(const std::string& path, const std::string& json, std::string& error);
+// 未配置なら保存用の新規文書を返し、既存ファイルの異常はエラーとして返す。
+std::optional<SceneLayoutDocument> OpenSceneLayout(const std::string& path, std::string& error);
 std::optional<SceneLayoutDocument> LoadSceneLayout(const std::string& path, std::string* error = nullptr);
 
 } // namespace toy::kit

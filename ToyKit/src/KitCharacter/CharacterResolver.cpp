@@ -33,27 +33,31 @@ CharacterResolver CharacterResolver::ForProject(const DefinitionPaths& paths, co
     const auto file = paths.DataRoot().empty() ? std::filesystem::path{}
         : std::filesystem::absolute(paths.Resolve(DefinitionPaths::CharacterAPI()));
     const bool verified = linked && resolver.definitions->verified.contains(file);
-    if (!verified && std::filesystem::exists(file))
+    if (!verified)
     {
         TOY_PROFILE_SCOPE(catalog);
         try
         {
-            const bool matches = ReadBehaviorCatalog(registry, paths, file, linked);
-            if (!linked)
+            switch (ReadBehaviorCatalog(registry, paths, file, linked))
+            {
+            case CatalogResult::Missing:
+                if (!linked) registry.catalogStatus = "Kit 標準のみ。ゲーム API 未検証";
+                break;
+            case CatalogResult::Imported:
                 registry.catalogStatus = "生成済み API を参照中。ゲーム固有の C++ 実装は未リンクです。";
-            else if (!matches)
+                break;
+            case CatalogResult::Stale:
                 registry.catalogStatus = "API 一覧が古いためリンク済みの登録を使用します";
-            else
+                break;
+            case CatalogResult::Verified:
                 resolver.definitions->verified.insert(file);
+                break;
+            }
         }
         catch (const std::exception& e)
         {
             registry.catalogStatus = e.what();
         }
-    }
-    else if (!linked)
-    {
-        registry.catalogStatus = "Kit 標準のみ。ゲーム API 未検証";
     }
     resolver.LoadScripts();
     return resolver;

@@ -123,4 +123,14 @@ bool SceneAudioDocument::Save(const DefinitionPaths& paths, const SceneAudioDesc
     return true;
 }
 
+SceneAudioDocument LoadSceneAudio(const DefinitionPaths& paths, const std::string& id)
+{
+    const auto file = paths.Resolve(DefinitionPaths::ScenePath(id, DefinitionPaths::SceneFile::Audio));
+    SceneAudioDocument document(file.string());
+    std::error_code ec;
+    if (!file.empty() && std::filesystem::exists(file, ec) && !document.Reload())
+        toy::LogError("Failed to load scene audio: %s", file.string().c_str());
+    return document;
+}
+
 } // namespace toy::kit

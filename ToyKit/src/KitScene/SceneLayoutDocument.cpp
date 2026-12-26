@@ -566,6 +566,17 @@ std::optional<SceneLayoutDocument> ParseSceneLayoutDocument(const std::string& p
     }
 }
 
+std::optional<SceneLayoutDocument> OpenSceneLayout(const std::string& path, std::string& error)
+{
+    std::error_code ec;
+    if (!path.empty() && !std::filesystem::exists(path, ec) && !ec)
+    {
+        error.clear();
+        return SceneLayoutDocument{.path = path, .isNew = true};
+    }
+    return LoadSceneLayout(path, &error);
+}
+
 std::optional<SceneLayoutDocument> LoadSceneLayout(const std::string& path, std::string* error)
 {
     std::string reason;

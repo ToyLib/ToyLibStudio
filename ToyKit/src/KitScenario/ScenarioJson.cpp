@@ -3,7 +3,9 @@
 #include "../KitEvent/EventFilterJson.h"
 #include "KitCore/DefinitionPaths.h"
 #include <cmath>
-#include <fstream>
+#include "../KitStudio/JsonDocument.h"
+#include <algorithm>
+#include <set>
 
 namespace toy::kit {
 
@@ -210,14 +212,57 @@ std::string ScenarioJson(const ScenarioDocument& document)
     return root.dump(2);
 }
 
+ScenarioDocument ReadScenarioDocument(const std::filesystem::path& file, std::optional<std::string>& source)
+{
+    auto text = ReadJsonSource(file);
+    auto document = ParseScenarioDocument(text);
+    source = std::move(text);
+    return document;
+}
+
 ScenarioDesc LoadScenario(const std::filesystem::path& file)
 {
-    std::ifstream input(file, std::ios::binary);
-    if (!input)
+    return ParseScenario(ReadJsonSource(file));
+}
+
+ResolvedScenarios ReadScenarios(const std::filesystem::path& root)
+{
+    namespace fs = std::filesystem;
+    ResolvedScenarios result;
+    auto& entries = result.files;
+    std::set<std::string> duplicates;
+    if (!fs::exists(root))
     {
-        throw std::runtime_error("Cannot open scenario: " + file.string());
+        return result;
     }
-    return ParseScenario(std::string(std::istreambuf_iterator<char>(input), {}));
+    for (const auto& file : fs::recursive_directory_iterator(root))
+    {
+        if (!file.is_regular_file() || file.path().extension() != ".json")
+        {
+            continue;
+        }
+        ScenarioEntry entry{file.path(), {}, {}};
+        try
+        {
+            auto scenario = LoadScenario(file.path());
+            entry.id = scenario.eventID;
+            if (!result.definitions.try_emplace(entry.id, std::move(scenario)).second)
+                duplicates.insert(entry.id);
+        }
+        catch (const std::exception& e)
+        {
+            entry.error = e.what();
+        }
+        entries.push_back(std::move(entry));
+    }
+    // 走査順によって採用されるファイルが変わらないよう、重複した全件を除外する。
+    for (const auto& id : duplicates) result.definitions.erase(id);
+    for (auto& entry : entries)
+        if (duplicates.contains(entry.id)) entry.error = "Duplicate eventID";
+    std::sort(entries.begin(), entries.end(), [](const auto& a, const auto& b) {
+        return a.id == b.id ? a.file < b.file : a.id < b.id;
+    });
+    return result;
 }
 
 } // namespace toy::kit

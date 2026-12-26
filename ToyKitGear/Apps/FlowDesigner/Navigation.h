@@ -214,7 +214,7 @@ struct Navigation
     {
         const auto& next = projects.Get(path);
         auto directory = next.Scenarios();
-        auto list = SceneDefinitionResolver::ReadScenarios(directory).files;
+        auto list = ReadScenarios(directory).files;
         auto nextCameras = CameraOptions::Scan(next.Paths());
         auto nextEnvironments = ScanEnvironments(next.Paths());
         cameras = std::move(nextCameras);
@@ -265,7 +265,7 @@ struct Navigation
             if (creating)
             {
                 phases.draft.newTalk.reset();
-                entries = SceneDefinitionResolver::ReadScenarios(scenarioDirectory).files;
+                entries = ReadScenarios(scenarioDirectory).files;
             }
             status = Tr("Saved  ") + Utf8(doc.file.filename());
         });
@@ -453,7 +453,7 @@ struct Navigation
 
     void ReloadScenario()
     {
-        entries = SceneDefinitionResolver::ReadScenarios(scenarioDirectory).files;
+        entries = ReadScenarios(scenarioDirectory).files;
         cameras = CameraOptions::Scan(project.Paths());
         environments = ScanEnvironments(project.Paths());
         if (doc.file.empty() || !fs::exists(doc.file))

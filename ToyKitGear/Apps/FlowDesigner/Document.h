@@ -1,6 +1,6 @@
 #pragma once
 #include "KitScenario/ScenarioDocument.h"
-#include "KitScene/SceneDefinitionResolver.h"
+#include "KitScenario/ScenarioJson.h"
 #include "KitEvent/EventDocument.h"
 
 #include <optional>
@@ -39,7 +39,7 @@ struct CameraOptions
 };
 
 using Entry = toy::kit::ScenarioEntry;
-using toy::kit::SceneDefinitionResolver;
+using toy::kit::ReadScenarios;
 
 // 全フェーズで共有する配置 ID は Layout.json から取得する。
 struct PhaseDraft : toy::kit::PhaseFile

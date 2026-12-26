@@ -2,7 +2,7 @@
 #include "../KitEvent/EventFilterJson.h"
 #include "KitCore/FlowJson.h"
 #include "Utils/JsonHelper.h"
-#include <fstream>
+#include "../KitStudio/JsonDocument.h"
 #include <stdexcept>
 
 namespace toy::kit {
@@ -49,21 +49,20 @@ std::string FlowJson(const FlowDocument& flow)
     return nlohmann::json(flow).dump(2);
 }
 
-static std::string ReadFlowText(const std::filesystem::path& file)
-{
-    std::ifstream input(file, std::ios::binary);
-    if (!input) throw std::runtime_error("Cannot read flow: " + file.string());
-    return std::string(std::istreambuf_iterator<char>(input), {});
-}
-
 FlowDefinition ReadFlow(const std::filesystem::path& file)
 {
-    return ParseFlow(ReadFlowText(file));
+    return ParseFlow(ReadJsonSource(file));
+}
+
+std::optional<FlowDefinition> LoadFlow(const std::filesystem::path& file)
+{
+    if (file.empty() || !std::filesystem::exists(file)) return std::nullopt;
+    return ReadFlow(file);
 }
 
 FlowDocument ReadFlowDocument(const std::filesystem::path& file)
 {
-    return ParseFlowDocument(ReadFlowText(file));
+    return ParseFlowDocument(ReadJsonSource(file));
 }
 
 void SaveFlow(const DefinitionPaths& paths, const FlowDocument& flow, const FlowDocument* original)

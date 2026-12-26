@@ -41,76 +41,17 @@ ParticleCatalog SceneDefinitionResolver::Particles(SceneLayoutReferences& refere
 
 std::optional<EnvironmentDocument> SceneDefinitionResolver::Environment() const
 {
-    const auto file = paths.Resolve(DefinitionPaths::ScenePath(id, DefinitionPaths::SceneFile::Environment));
-    std::error_code ec;
-    if (file.empty() || !std::filesystem::exists(file, ec)) return std::nullopt;
-    EnvironmentDocument document(paths, id, {});
-    if (document.Open(file.string())) return document;
-    toy::LogError("Failed to load environment %s", file.string().c_str());
-    return std::nullopt;
+    return LoadSceneEnvironment(paths, id);
 }
 
 std::vector<EnvironmentDocument> SceneDefinitionResolver::EnvironmentPresets() const
 {
-    std::vector<EnvironmentDocument> result;
-    for (const auto& name : EnvironmentDocument::ListPresets(paths, id))
-    {
-        if (name == "Default") continue;
-        EnvironmentDocument document(paths, id, {});
-        if (document.LoadNamedPreset(name)) result.push_back(std::move(document));
-        else toy::LogError("Cannot load environment preset %s", name.c_str());
-    }
-    return result;
+    return EnvironmentDocument::LoadPresets(paths, id);
 }
 
 SceneAudioDocument SceneDefinitionResolver::Audio() const
 {
-    const auto file = paths.Resolve(DefinitionPaths::ScenePath(id, DefinitionPaths::SceneFile::Audio));
-    SceneAudioDocument document(file.string());
-    std::error_code ec;
-    if (!file.empty() && std::filesystem::exists(file, ec) && !document.Reload())
-        toy::LogError("Failed to load scene audio: %s", file.string().c_str());
-    return document;
-}
-
-ResolvedScenarios SceneDefinitionResolver::ReadScenarios(const std::filesystem::path& root)
-{
-    namespace fs = std::filesystem;
-    ResolvedScenarios result;
-    auto& entries = result.files;
-    std::set<std::string> duplicates;
-    if (!fs::exists(root))
-    {
-        return result;
-    }
-    for (const auto& file : fs::recursive_directory_iterator(root))
-    {
-        if (!file.is_regular_file() || file.path().extension() != ".json")
-        {
-            continue;
-        }
-        ScenarioEntry entry{file.path(), {}, {}};
-        try
-        {
-            auto scenario = LoadScenario(file.path());
-            entry.id = scenario.eventID;
-            if (!result.definitions.try_emplace(entry.id, std::move(scenario)).second)
-                duplicates.insert(entry.id);
-        }
-        catch (const std::exception& e)
-        {
-            entry.error = e.what();
-        }
-        entries.push_back(std::move(entry));
-    }
-    // 走査順によって採用されるファイルが変わらないよう、重複した全件を除外する。
-    for (const auto& id : duplicates) result.definitions.erase(id);
-    for (auto& entry : entries)
-        if (duplicates.contains(entry.id)) entry.error = "Duplicate eventID";
-    std::sort(entries.begin(), entries.end(), [](const auto& a, const auto& b) {
-        return a.id == b.id ? a.file < b.file : a.id < b.id;
-    });
-    return result;
+    return LoadSceneAudio(paths, id);
 }
 
 ScenarioCatalog SceneDefinitionResolver::Scenarios() const
@@ -158,15 +99,7 @@ std::optional<SceneLayoutDocument> SceneDefinitionResolver::ResolveWorld(SceneDe
     const auto file = paths.Resolve(DefinitionPaths::ScenePath(id, DefinitionPaths::SceneFile::Layout));
     if (!definitions.layout && definitions.layoutError.empty() && !file.empty())
     {
-        std::error_code ec;
-        if (!std::filesystem::exists(file, ec) && !ec)
-        {
-            document = SceneLayoutDocument{.path = file.string(), .isNew = true};
-        }
-        else
-        {
-            document = LoadSceneLayout(file.string(), &definitions.layoutError);
-        }
+        document = OpenSceneLayout(file.string(), definitions.layoutError);
         if (document) definitions.layout = document->desc;
         definitions.newLayout = document && document->isNew;
         definitions.layoutPath = file.string();
@@ -303,8 +236,8 @@ std::optional<PhaseDesc> SceneDefinitionResolver::Phases(std::optional<PhaseDesc
     {
         if (!code)
         {
-            if (file.empty() || !std::filesystem::exists(file)) return std::nullopt;
-            code = ReadPhases(file);
+            code = LoadPhases(file);
+            if (!code) return std::nullopt;
         }
         std::vector<std::string> spawners, npcs;
         if (layout)

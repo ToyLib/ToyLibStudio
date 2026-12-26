@@ -29,17 +29,13 @@ void GameApplication::InitGame()
     RegisterProjectEvents(mFlow.GetEventRegistry(), paths);
     auto initial = ConfigureGame(mFlow);
     // Studio が開始候補を列挙する前に、フローの未登録ノードだけを補う。
-    std::optional<FlowDefinition> definition;
-    if (!file.empty() && std::filesystem::exists(file))
+    auto definition = LoadFlow(file);
+    if (definition && mDefaultFlowScene)
     {
-        definition = ReadFlow(file);
-        if (mDefaultFlowScene)
+        for (const auto& [id, node] : definition->scenes)
         {
-            for (const auto& [id, node] : definition->scenes)
-            {
-                if (mFlow.HasScene(id)) continue;
-                mFlow.RegisterScene(id, [create = mDefaultFlowScene, id] { return create(id); });
-            }
+            if (mFlow.HasScene(id)) continue;
+            mFlow.RegisterScene(id, [create = mDefaultFlowScene, id] { return create(id); });
         }
     }
     auto select = std::exchange(mSelectInitial, {});
