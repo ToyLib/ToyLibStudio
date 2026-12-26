@@ -298,6 +298,35 @@ void CheckRoleRoute(toy::Application& app, bool writing, CharacterRole role, boo
     }
 }
 
+void CheckInumaruRush(toy::Application& app)
+{
+    auto dog = Open(oni, "Inumaru"), hero = Open(oni, "Momotaro");
+    auto registry = [&](const CharacterDesc& data) {
+        return rt::CharacterRegistry::ForRuntime(*app.GetAssetManager(), data);
+    };
+    rt::CharacterRuntime player(&app, hero, {}, nullptr, registry(hero));
+    auto& target = player.GetBody();
+    target.SetPosition(Vector3(0, 0, 10));
+    rt::CharacterRuntime enemy(&app, dog, {}, &target, registry(dog));
+    auto& body = enemy.GetBody();
+    auto* collider = AttackCollider(body);
+    auto rush = enemy.Actions().actions.at("OniTaiji.InumaruRush").create();
+    CHECK(rush->TryStart(body, {.target = &target}));
+    CHECK(collider->GetEnabled() && collider->GetKnockback().distance == 8.f);
+    CHECK(rush->Update(body, .1f) == rt::ActionStatus::Running);
+    CHECK(body.GetPosition().z > 2.f);
+    const int hp = target.GetStatus()->hp;
+    target.OnCollision().Emit({collider});
+    CHECK(target.GetStatus()->hp == hp - 24 && !target.IsMovable());
+    CHECK(!collider->GetEnabled() && rush->Update(body, .1f) == rt::ActionStatus::Completed);
+    rush->Finish(body, {});
+    CHECK(collider->GetKnockback() == body.GetAttackKnockback());
+    auto cancelled = enemy.Actions().actions.at("OniTaiji.InumaruRush").create();
+    CHECK(cancelled->TryStart(body, {.target = &target}));
+    cancelled->Finish(body, {.status = rt::ActionStatus::Cancelled});
+    CHECK(!collider->GetEnabled() && collider->GetKnockback() == body.GetAttackKnockback());
+}
+
 // モデルとグラフは実作品から借り、各経路の期待値は JSON への変換前に決める。
 void CheckCharacterRoutes(toy::Application& app, bool writing)
 {
@@ -463,6 +492,12 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
                 CHECK(body.GetStatus()->hp == hp - 3 && body.GetInt("hp") == hp - 3);
                 toy::kit::health::Heal(body, std::numeric_limits<int>::max());
                 CHECK(body.GetStatus()->hp == hp);
+                body.SetInt("defense", 3);
+                body.ReceiveHit({{"damage", 10}});
+                CHECK(body.GetStatus()->hp == hp - 7);
+                body.ReceiveHit({{"damage", 2}});
+                CHECK(body.GetStatus()->hp == hp - 8);
+                toy::kit::health::Heal(body, 8);
             }
             else
             {
@@ -863,6 +898,7 @@ struct Workflow : toy::Application
         }
         CheckSceneRoutes(*this, writing);
         CheckCharacterRoutes(*this, writing);
+        CheckInumaruRush(*this);
         // Designer と本編が同じ探索・戦闘用の Lua を読み込むことを確認する。
         {
             BehaviorIndex index;

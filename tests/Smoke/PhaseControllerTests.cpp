@@ -14,7 +14,15 @@ static void CheckField(const std::string& scene, const std::string& scenario)
     auto layout = LoadSceneLayout(root + "Layout.json");
     CHECK(layout);
     std::vector<std::string> enemies, npcs;
-    for (const auto& item : layout->desc.spawners) enemies.push_back(item.id);
+    for (const auto& item : layout->desc.spawners)
+    {
+        enemies.push_back(item.id);
+        if (item.id == "InumaruBoss")
+        {
+            CHECK(item.type == "Inumaru");
+            CHECK(item.points.size() == 1 && item.points.front().maxAlive == 1);
+        }
+    }
     for (const auto& item : layout->desc.npcs) npcs.push_back(item.targetId);
     document.ValidateReferences(enemies, npcs, [&](const auto& id) { return id == scenario; });
     CHECK(ParsePhases(PhasesJson(document)) == document);
@@ -30,12 +38,28 @@ static void CheckField(const std::string& scene, const std::string& scenario)
     CHECK(!phases.HandleEvent({.name="Character.Died", .payload={{"role","NPC"}}}));
     for (int i = 0; i < 9; ++i) phases.HandleEvent(death);
     CHECK(phases.Current() == "Exploration" && !phases.State()->Present("Master"));
-    for (const auto& id : enemies) CHECK(phases.State()->Spawner(id) == SpawnerState::Active);
+    for (const auto& id : enemies)
+    {
+        const auto expected = id == "InumaruBoss" ? SpawnerState::Inactive : SpawnerState::Active;
+        CHECK(phases.State()->Spawner(id) == expected);
+    }
     for (const auto& id : npcs) CHECK(phases.State()->Present(id) == (id != "Master"));
     phases.HandleEvent(death);
+    if (scene == "Field")
+    {
+        CHECK(phases.Current() == "MidBoss" && !phases.State()->Present("Master"));
+        CHECK(phases.State()->Spawner("InumaruBoss") == SpawnerState::Once);
+        for (const auto& id : enemies)
+            if (id != "InumaruBoss") CHECK(phases.State()->Spawner(id) == SpawnerState::Inactive);
+        phases.HandleEvent(death);
+    }
     CHECK(phases.Current() == "MasterEvent");
     phases.HandleEvent(death);
-    for (const auto& id : enemies) CHECK(phases.State()->Spawner(id) == SpawnerState::ExitStage);
+    for (const auto& id : enemies)
+    {
+        const bool cleared = scene == "Field" && id != "InumaruBoss";
+        CHECK(phases.State()->Spawner(id) == (cleared ? SpawnerState::Inactive : SpawnerState::ExitStage));
+    }
     for (const auto& id : npcs) CHECK(phases.State()->Present(id));
     CHECK(!phases.HandleEvent({.name="OniTaiji.GoSnow"}));
 }

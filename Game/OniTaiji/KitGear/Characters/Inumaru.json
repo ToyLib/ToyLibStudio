@@ -46,7 +46,7 @@
       ]
     },
     "hitParameters": {
-      "damage": 15
+      "damage": 24
     },
     "knockback": {
       "distance": 3.0,
@@ -86,8 +86,9 @@
   },
   "name": "犬丸",
   "parameters": {
+    "defense": 3,
     "despawnOnDeath": 1,
-    "maxHp": 100
+    "maxHp": 190
   },
   "role": "Enemy",
   "scale": 1.0,

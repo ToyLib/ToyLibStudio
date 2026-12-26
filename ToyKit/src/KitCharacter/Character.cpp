@@ -430,10 +430,11 @@ bool Character::IsAttackColliderActive() const
     return mAttackCollider && mAttackCollider->GetEnabled();
 }
 
-void Character::SetAttackColliderActive(bool active)
+void Character::SetAttackColliderActive(bool active, std::optional<toy::Knockback> knockback)
 {
     if (mAttackCollider)
     {
+        mAttackCollider->SetKnockback(knockback.value_or(mDesc.knockback));
         mAttackCollider->SetEnabled(active);
     }
 }

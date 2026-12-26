@@ -466,7 +466,7 @@ void IntegratedWorkspace()
     CHECK(!work.error && !work.doc.Dirty() && work.FlowDirty() && work.phases.draft.Dirty());
     Workspace reopened(game, "KitGear/Scenes/Field/Phases.json");
     CHECK(!reopened.error && reopened.view == View::Scene && !reopened.flowOpened);
-    CHECK(reopened.phases.Order().size() == 2);
+    CHECK(reopened.phases.Order().size() == 3);
     reopened.ShowFlow();
     CHECK(reopened.flow.flow == *work.flow.original);
     Workspace talk(game,work.doc.file.lexically_relative(game));
@@ -633,7 +633,7 @@ void PhaseEditing()
     PhaseEditor editor;
     editor.ScanScenes(root.parent_path());
     editor.Open(root / "Scenes/Field");
-    CHECK(editor.Order().size() == 2 && editor.selected == "Exploration");
+    CHECK(editor.Order().size() == 3 && editor.selected == "Exploration");
     auto* context = ImGui::CreateContext();
     auto& io = ImGui::GetIO();
     io.IniFilename = nullptr;
@@ -668,7 +668,7 @@ void PhaseEditing()
     }
     ImGui::DestroyContext(context);
     editor.Add();
-    CHECK(editor.Order().size() == 3 && editor.draft.Dirty());
+    CHECK(editor.Order().size() == 4 && editor.draft.Dirty());
 
     const auto scene = fs::temp_directory_path() / ("PhaseEditing_" + std::to_string(SDL_GetTicksNS()));
     fs::create_directories(scene);
@@ -699,7 +699,8 @@ void PhaseEditing()
     draft.data.Rename("MasterEvent","Talk");
     CHECK(draft.data.initial == "Field");
     auto& route = draft.data.phases.at("Field").transitions.at(0);
-    CHECK(route.next == "Talk");
+    CHECK(route.next == "MidBoss");
+    CHECK(draft.data.phases.at("MidBoss").transitions.at(0).next == "Talk");
     route.when.count = 0;
     CHECK(rejects([&] { draft.Save(root / "Scenarios", ScenarioEventsForTests()); }));
     route.when.count = 3;
@@ -722,7 +723,7 @@ void PhaseEditing()
     CHECK(draft.data.phases.at("Talk").spawners.at("BunnyCamp") == SpawnerState::Once);
     CHECK(!draft.data.phases.at("Talk").npcs.contains("Noriko1"));
     CHECK(draft.data.phases.at("Talk").npcs.at("Noriko2") == NPCState::Present);
-    draft.data.phases.at("Field").transitions.clear();
+    draft.data.phases.at("MidBoss").transitions.clear();
     draft.data.Remove("Talk");
     draft.Save(root / "Scenarios", ScenarioEventsForTests());
     fs::remove_all(scene);

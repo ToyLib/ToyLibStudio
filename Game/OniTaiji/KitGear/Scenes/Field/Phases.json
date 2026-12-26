@@ -23,6 +23,26 @@
           "filter": {
             "role": "Enemy"
           },
+          "next": "MidBoss"
+        }
+      ]
+    },
+    "MidBoss": {
+      "npcs": {
+        "Noriko1": "Present",
+        "Noriko2": "Present",
+        "Noriko3": "Present"
+      },
+      "spawners": {
+        "InumaruBoss": "Once"
+      },
+      "transitions": [
+        {
+          "count": 1,
+          "event": "Character.Died",
+          "filter": {
+            "role": "Enemy"
+          },
           "next": "MasterEvent"
         }
       ]
@@ -46,8 +66,7 @@
         "Noriko3": "Present"
       },
       "spawners": {
-        "BunnyCamp": "ExitStage",
-        "CactoroCamp": "ExitStage"
+        "InumaruBoss": "ExitStage"
       },
       "time": {
         "duration": 2.0,

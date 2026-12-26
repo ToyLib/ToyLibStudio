@@ -332,6 +332,22 @@
       ],
       "respawnDelaySec": 8.0,
       "type": "Bunny"
+    },
+    {
+      "id": "InumaruBoss",
+      "points": [
+        {
+          "maxAlive": 1,
+          "onTop": true,
+          "position": [
+            24.0,
+            0.0,
+            10.0
+          ],
+          "radius": 3.0
+        }
+      ],
+      "type": "Inumaru"
     }
   ],
   "staticObjects": [

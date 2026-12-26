@@ -1,5 +1,6 @@
 #include "../Entry.h"
 #include "Momotaro.h"
+#include "InumaruRush.h"
 #include "ToyLib.h"
 #include "FieldScene.h"
 #include "TitleScene.h"
@@ -19,6 +20,7 @@ void RegisterStatus(toy::kit::runtime::CharacterRegistry& registry)
 Application::Application() : GameApplication("OniTaiji", DisplayName, ProjectMount)
 {
     toy::kit::runtime::CharacterRegistry::AddModule("OniTaiji", RegisterStatus);
+    toy::kit::runtime::CharacterRegistry::AddModule("OniTaiji", onitaiji::RegisterInumaruRush);
     Register<onitaiji::Momotaro>();
 }
 

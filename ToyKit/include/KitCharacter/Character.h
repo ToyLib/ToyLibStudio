@@ -110,7 +110,7 @@ public:
                     const toy::ColliderComponent* target = nullptr);
     bool IsAttacking() const { return mCombat.IsAttacking(); }
     void CancelAttack();
-    void SetAttackColliderActive(bool active);
+    void SetAttackColliderActive(bool active, std::optional<toy::Knockback> knockback = {});
     bool IsAttackColliderActive() const;
 
     // ロックオン戦闘（L1/R1/B 相当）

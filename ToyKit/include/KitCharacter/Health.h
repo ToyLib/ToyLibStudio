@@ -27,7 +27,9 @@ inline void InitializeStatus(toy::kit::Character& body)
         const int damage = hit.GetInt("damage").value_or(0);
         if (status && damage > 0)
         {
-            target.SetInt("hp", std::max(0, status->hp - damage));
+            const int defense = std::max(0, target.GetInt("defense").value_or(0));
+            const int applied = std::max(1, damage - defense);
+            target.SetInt("hp", std::max(0, status->hp - applied));
         }
     });
 }

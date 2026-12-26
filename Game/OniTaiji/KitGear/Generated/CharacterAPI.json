@@ -1,6 +1,25 @@
 {
   "actions": [
     {
+      "cancelOnDamage": true,
+      "channels": [
+        "Movement",
+        "UpperBody"
+      ],
+      "description": "突進して最初に命中した相手を吹き飛ばす",
+      "duration": 0.800000011920929,
+      "id": "OniTaiji.InumaruRush",
+      "interruptible": false,
+      "ongoing": true,
+      "playerOnly": false,
+      "priority": 1,
+      "provider": "OniTaiji",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
       "cancelOnDamage": false,
       "channels": [
         "Movement"
