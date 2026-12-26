@@ -43,6 +43,7 @@ struct AssetDesigner::Workspace
 
     explicit Workspace(AssetDesigner& owner) : app(owner)
     {
+        DefaultLighting(app);
         auto launch = std::exchange(Launch::Current(), {});
         if (!launch.game.empty() && std::find(games.begin(), games.end(), launch.game) == games.end())
             games.push_back(launch.game);
