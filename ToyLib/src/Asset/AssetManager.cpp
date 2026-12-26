@@ -1,5 +1,6 @@
 #include "Utils/Log.h"
 #include <limits>
+#include <stdexcept>
 #include "Asset/AssetManager.h"
 #include "Asset/Material/Texture.h"
 #include "Asset/Geometry/Mesh.h"
@@ -20,7 +21,13 @@ AssetManager::~AssetManager()
 
 void AssetManager::Mount(const std::string& name, const std::filesystem::path& root, Directories directories)
 {
-    if (mMounts.Mount(name, root, std::move(directories)))
+    if (mMounts.use_count() > 1)
+    {
+        const auto* current = FindMount(name);
+        if (current && current->root == root && current->directories == directories) return;
+        throw std::logic_error("Cannot change an active asset mount: " + name);
+    }
+    if (mMounts->Mount(name, root, std::move(directories)))
     {
         UnloadData(name);
     }
@@ -28,7 +35,9 @@ void AssetManager::Mount(const std::string& name, const std::filesystem::path& r
 
 void AssetManager::Unmount(const std::string& name)
 {
-    if (mMounts.Unmount(name))
+    if (mMounts.use_count() > 1 && FindMount(name))
+        throw std::logic_error("Cannot remove an active asset mount: " + name);
+    if (mMounts->Unmount(name))
     {
         UnloadData(name);
     }
@@ -36,17 +45,17 @@ void AssetManager::Unmount(const std::string& name)
 
 std::filesystem::path AssetManager::ResolvePath(const std::string& mount, const std::filesystem::path& path) const
 {
-    return mMounts.ResolvePath(mount, path);
+    return mMounts->ResolvePath(mount, path);
 }
 
 std::pair<std::string, std::string> AssetManager::SplitPath(const std::string& logical) const
 {
-    return mMounts.SplitPath(logical);
+    return mMounts->SplitPath(logical);
 }
 
 std::filesystem::path AssetManager::ResolveLogicalPath(const std::filesystem::path& logical) const
 {
-    return mMounts.ResolveLogicalPath(logical);
+    return mMounts->ResolveLogicalPath(logical);
 }
 
 AssetStats AssetManager::GetStats() const
@@ -104,7 +113,7 @@ void AssetManager::UnloadData()
 void AssetManager::InvalidateMesh(const std::string& logicalPath)
 {
     const auto [mount, path] = SplitPath(logicalPath);
-    const auto relative = mMounts.Relative(mount, path);
+    const auto relative = mMounts->Relative(mount, path);
     for (bool rightHanded : {false, true})
     {
         mMeshes.Erase({mount, relative, rightHanded});
@@ -113,7 +122,7 @@ void AssetManager::InvalidateMesh(const std::string& logicalPath)
 
 std::shared_ptr<Mesh> AssetManager::GetMesh(const std::string& mount, const std::string& path, bool isRightHanded)
 {
-    const auto relative = mMounts.Relative(mount, path);
+    const auto relative = mMounts->Relative(mount, path);
     return mMeshes.Get({mount, relative, isRightHanded}, [&](Mesh& asset) {
         return asset.Load(mount + "/" + relative, this, isRightHanded);
     });
@@ -121,7 +130,7 @@ std::shared_ptr<Mesh> AssetManager::GetMesh(const std::string& mount, const std:
 
 std::shared_ptr<Texture> AssetManager::GetTexture(const std::string& mount, const std::string& path)
 {
-    const auto relative = mMounts.Relative(mount, path);
+    const auto relative = mMounts->Relative(mount, path);
     return mTextures.Get({mount, relative}, [&](Texture& asset) {
         return asset.Load(mount + "/" + relative, this);
     });
@@ -129,7 +138,7 @@ std::shared_ptr<Texture> AssetManager::GetTexture(const std::string& mount, cons
 
 std::shared_ptr<SoundEffect> AssetManager::GetSoundEffect(const std::string& mount, const std::string& path)
 {
-    const auto relative = mMounts.Relative(mount, path);
+    const auto relative = mMounts->Relative(mount, path);
     return mSoundEffects.Get({mount, relative}, [&](SoundEffect& asset) {
         return asset.Load(mount + "/" + relative, this);
     });
@@ -137,7 +146,7 @@ std::shared_ptr<SoundEffect> AssetManager::GetSoundEffect(const std::string& mou
 
 std::shared_ptr<Music> AssetManager::GetMusic(const std::string& mount, const std::string& path)
 {
-    const auto relative = mMounts.Relative(mount, path);
+    const auto relative = mMounts->Relative(mount, path);
     return mMusics.Get({mount, relative}, [&](Music& asset) {
         return asset.Load(mount + "/" + relative, this);
     });
@@ -145,7 +154,7 @@ std::shared_ptr<Music> AssetManager::GetMusic(const std::string& mount, const st
 
 std::shared_ptr<TextFont> AssetManager::GetFont(const std::string& mount, const std::string& path, int pointSize)
 {
-    const auto relative = mMounts.Relative(mount, path);
+    const auto relative = mMounts->Relative(mount, path);
     return mTextFonts.Get({mount, relative, pointSize}, [&](TextFont& asset) {
         const auto file = ResolvePath(mount, relative).string();
         if (asset.Load(file, pointSize))

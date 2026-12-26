@@ -1,4 +1,5 @@
 #pragma once
+#include "Asset/AssetMountTable.h"
 
 #include "KitCore/ProjectDefaults.h"
 #include "KitScene/SceneDefinitions.h"
@@ -493,6 +494,7 @@ private:
     SceneStage mStage{*this};
     SceneAudio mAudio;
     friend class SceneEditingSession;
+    std::shared_ptr<const toy::AssetMountTable> mActiveMounts;
     std::unique_ptr<const SceneDefinitionResolver> mResolver;
     SceneEditingSession mEditing{*this};
     bool mCodeAudio = false;

@@ -79,7 +79,7 @@ Gear の Asset Designer、Asset Browser、Flow Designer は、それぞれのワ
 
 GearConfig の標準素材コピーには、開いている `DirectorySettingsDocument` の保存済み設定を使う。作品の切り替えと設定の保存時にコピー先のキャッシュを破棄する。
 
-[ToyKit の DefinitionPaths](../../../ToyKit/include/KitCore/DefinitionPaths.h) は作品ルートと、定義ルートおよび論理フォルダー名からの割り当てを受け取る。実行中の `DefinitionPaths(assets)` は `AssetManager` のマウント表を作成時点でコピーし、同じ `AssetMountTable` の処理で論理パスを解決する。`DefinitionPaths` のコピーは読み取り専用の設定を共有する。シーン内では `IScene::Paths()` を使い、診断、編集用 Document、Gear の素材候補と保存先も同じ設定を参照する。再マウントは次の `Init` で反映する。初回シーン生成前の編集可否はアプリのマウントで判定する。未登録の `Definitions/` と `ToyKit/` は空のパスになり、Assets 内の同名フォルダーを探索しない。作品ごとに異なる保存先を指定でき、設定ファイルも必須ではない。
+[ToyKit の DefinitionPaths](../../../ToyKit/include/KitCore/DefinitionPaths.h) は作品ルートと、定義ルートおよび論理フォルダー名からの割り当てを受け取る。実行中の `DefinitionPaths(assets)` は `AssetManager` のマウント表を作成時点でコピーし、同じ `AssetMountTable` の処理で論理パスを解決する。`DefinitionPaths` のコピーは読み取り専用の設定を共有する。シーン内では `IScene::Paths()` を使い、診断、編集用 Document、Gear の素材候補と保存先も同じ設定を参照する。`AssetManager::PinMounts()` でゲームの初期化開始から終了まで、単独シーンでは初期化開始からアンロードまでマウントを固定する。利用中に異なる設定を指定すると、マウント表とキャッシュを変更する前に `std::logic_error` を送出する。終了後に再マウントすると次の初期化で反映される。初回シーン生成前の編集可否はアプリのマウントで判定する。未登録の `Definitions/` と `ToyKit/` は空のパスになり、Assets 内の同名フォルダーを探索しない。作品ごとに異なる保存先を指定でき、設定ファイルも必須ではない。
 
 ```cpp
 using toy::kit::DefinitionPaths;

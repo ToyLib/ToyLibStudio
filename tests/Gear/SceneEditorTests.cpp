@@ -120,7 +120,9 @@ void RunSceneEditorTests()
     press(SDL_SCANCODE_F9);
     CHECK(app.GetUIStack()->IsEmpty());
     app.SetDeveloperMode(true);
-    app.GetAssetManager()->Mount(toy::Mount::Definitions, studio / "Missing");
+    try { app.GetAssetManager()->Mount(toy::Mount::Definitions, studio / "Missing"); CHECK(false); }
+    catch (const std::logic_error&) {}
+    CHECK(app.GetAssetManager()->ResolvePath(toy::Mount::Definitions, {}) == room->Paths().DataRoot());
     press(SDL_SCANCODE_F9);
     press(SDL_SCANCODE_F10);
     CHECK(app.GetUIStack()->IsEmpty() && !app.GetUIStack()->IsGamePaused());
@@ -159,9 +161,10 @@ void RunSceneEditorTests()
     flow.EmitSignal("Test.Exit");
     flow.Update(.1f);
     CHECK(flow.CurrentRegisteredID() == "Lobby");
-    CHECK(!press(SDL_SCANCODE_F9));
+    CHECK(flow.CurrentScene()->Paths().DataRoot() == studio);
     app.GetAssetManager()->Mount(toy::Mount::Definitions, studio);
-    CHECK(!press(SDL_SCANCODE_F9));
+    CHECK(press(SDL_SCANCODE_F9));
+    CHECK(press(SDL_SCANCODE_ESCAPE));
     CHECK(flow.RequestChange("Room"));
     finish();
     CHECK(visits == 2);
@@ -171,6 +174,8 @@ void RunSceneEditorTests()
     CHECK(press(SDL_SCANCODE_F9));
     CHECK(!app.GetUIStack()->IsEmpty());
     flow.Shutdown();
+    app.GetAssetManager()->Mount(toy::Mount::Definitions, studio / "Missing");
+    CHECK(!DefinitionPaths(*app.GetAssetManager()).Enabled());
     CHECK(!app.GetUIStack()->IsGamePaused() && !flow.RequestChange("Room"));
     CHECK(!press(SDL_SCANCODE_F9) && !press(SDL_SCANCODE_F10));
     std::filesystem::remove_all(studio);

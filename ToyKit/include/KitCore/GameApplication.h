@@ -69,6 +69,7 @@ protected:
 private:
     std::string mProject;
     std::string mTitle;
+    std::shared_ptr<const toy::AssetMountTable> mActiveMounts;
     GameFlow mFlow;
     InitialSceneSelector mSelectInitial;
     std::function<std::unique_ptr<IScene>(const std::string&)> mDefaultFlowScene;

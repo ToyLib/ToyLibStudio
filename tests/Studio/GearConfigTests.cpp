@@ -74,6 +74,20 @@ void AssetMounts()
         CHECK(assets.ResolvePath("Alias", "./UI/icon.png") == fonts / "icon.png");
         auto previous = assets.GetFont("Alias", "UI/Hermit-Bold.otf", 16);
         CHECK(previous);
+        {
+            auto first = assets.PinMounts();
+            auto second = assets.PinMounts();
+            first.reset();
+            assets.Mount("Alias", kit, {{"UI", "Font"}});
+            assets.Unmount("Absent");
+            try { assets.Mount("Alias", kit, {{"UI", "Models"}}); CHECK(false); }
+            catch (const std::logic_error&) {}
+            try { assets.Mount("New", fonts); CHECK(false); }
+            catch (const std::logic_error&) {}
+            CHECK(!assets.FindMount("New"));
+            CHECK(second->ResolvePath("Alias", "UI/icon.png") == fonts / "icon.png");
+            CHECK(assets.GetFont("Alias", "UI/Hermit-Bold.otf", 16) == previous);
+        }
         assets.Mount("Alias", kit, {{"UI", "Font"}, {"Other", "Models"}});
         auto replacement = assets.GetFont("Alias", "UI/Hermit-Bold.otf", 16);
         CHECK(replacement && previous != replacement);

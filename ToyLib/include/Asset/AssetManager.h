@@ -31,6 +31,8 @@ class AssetManager
 {
 public:
     AssetManager();
+    AssetManager(const AssetManager&) = delete;
+    AssetManager& operator=(const AssetManager&) = delete;
     virtual ~AssetManager();
     geometry::PrimitiveCache& GetPrimitiveCache() { return mPrimitives; }
 
@@ -93,8 +95,10 @@ public:
     // マウント直下の論理ディレクトリ名を、任意の相対ディレクトリへ対応付ける。
     using Directories = AssetMountTable::Directories;
     using MountPoint = AssetMountTable::MountPoint;
-    const AssetMountTable& Mounts() const { return mMounts; }
-    const MountPoint* FindMount(const std::string& name) const { return mMounts.Find(name); }
+    // 参照を保持している間、マウント表の変更を拒否する。同じ設定の再指定は許可する。
+    [[nodiscard]] std::shared_ptr<const AssetMountTable> PinMounts() const { return mMounts; }
+    const AssetMountTable& Mounts() const { return *mMounts; }
+    const MountPoint* FindMount(const std::string& name) const { return mMounts->Find(name); }
     void Mount(const std::string& name, const std::filesystem::path& root, Directories directories = {});
     // 登録を解除すると、そのマウントのキャッシュも外れる。
     // 呼び出し側が shared_ptr を保持しているアセットは最後の参照がなくなるまで残る。
@@ -127,7 +131,7 @@ private:
     detail::AssetCache<Music> mMusics;
     detail::AssetCache<TextFont, int> mTextFonts;
     geometry::PrimitiveCache mPrimitives;
-    AssetMountTable mMounts;
+    std::shared_ptr<AssetMountTable> mMounts = std::make_shared<AssetMountTable>();
 
 };
 

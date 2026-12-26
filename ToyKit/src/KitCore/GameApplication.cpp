@@ -20,6 +20,7 @@ GameApplication::GameApplication(const std::string& project, std::string title,
 void GameApplication::InitGame()
 {
     const auto& assets = *GetAssetManager();
+    auto mounts = assets.PinMounts();
     const DefinitionPaths paths(assets);
     auto defaults = LoadProjectDefaults(paths);
     ConfigureDefaults(defaults);
@@ -55,6 +56,7 @@ void GameApplication::InitGame()
         {
             throw std::runtime_error("Cannot start flow: " + file.string());
         }
+        mActiveMounts = std::move(mounts);
         return;
     }
     if (initial.empty())
@@ -70,6 +72,7 @@ void GameApplication::InitGame()
     {
         throw std::runtime_error("Cannot start initial scene: " + initial);
     }
+    mActiveMounts = std::move(mounts);
 }
 
 void GameApplication::ProcessInput(const InputState& input) { mFlow.ProcessInput(input); }
@@ -79,6 +82,7 @@ void GameApplication::ShutdownGame()
 {
     mFlow.Shutdown();
     GetAudioSystem()->StopAllMusic();
+    mActiveMounts.reset();
 }
 
 } // namespace toy::kit

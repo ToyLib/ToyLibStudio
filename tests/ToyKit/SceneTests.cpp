@@ -130,6 +130,9 @@ void GameApplicationLifecycle()
         Room* room = nullptr;
         void ConfigureDefaults(ProjectDefaults& defaults) override
         {
+            // 初期シーンの生成前も、設定と素材の参照先を切り替えない。
+            try { GetAssetManager()->Unmount(toy::Mount::Definitions); CHECK(false); }
+            catch (const std::logic_error&) {}
             CHECK(defaults.audio.volume == .5f);
             defaults.audio.volume = 0;
         }
@@ -171,6 +174,8 @@ void GameApplicationLifecycle()
     CHECK(app.created == 2 && app.room->inputs == 0);
     CHECK(&app.room->Defaults() == shared && shared->character.vision.fov == 75);
     app.ShutdownGame();
+    app.GetAssetManager()->Unmount(toy::Mount::Definitions);
+    CHECK(!app.GetAssetManager()->FindMount(toy::Mount::Definitions));
     CHECK(!app.GetUIStack()->IsGamePaused());
     App invalid;
     paths.Mount(*invalid.GetAssetManager());
@@ -178,6 +183,8 @@ void GameApplicationLifecycle()
     try { invalid.InitGame(); }
     catch (const std::runtime_error& e) { rejected = std::string(e.what()).find(file.string()) != std::string::npos; }
     CHECK(rejected && !invalid.GetGameFlow().HasScene("Room"));
+    invalid.GetAssetManager()->Unmount(toy::Mount::Definitions);
+    paths.Mount(*invalid.GetAssetManager());
     std::ofstream(file) << R"({"audio":{"volume":0.25}})";
     GameFlow standard(&invalid);
     CHECK(standard.Defaults() == ProjectDefaults{});
@@ -277,7 +284,19 @@ void SceneDefinitionResolution()
     const auto other = root / "Other";
     fs::create_directories(other / "HUDs");
     std::ofstream(other / "HUDs/Room.json") << "broken";
-    app.GetAssetManager()->Mount(toy::Mount::Definitions, other);
+    auto& manager = *app.GetAssetManager();
+    const auto rejectsChange = [](auto action) {
+        try { action(); }
+        catch (const std::logic_error&) { return true; }
+        return false;
+    };
+    snapshot.Mount(manager);
+    CHECK(rejectsChange([&] { manager.Mount(toy::Mount::Definitions, other); }));
+    CHECK(rejectsChange([&] { manager.Mount(toy::Mount::Definitions, root); }));
+    CHECK(rejectsChange([&] { manager.Unmount(toy::Mount::Definitions); }));
+    CHECK(rejectsChange([&] { DefinitionPaths(other, {other, {}}).Mount(manager); }));
+    CHECK(manager.ResolveLogicalPath(DefinitionPaths::Scene("Room")) == dir);
+    CHECK(manager.ResolvePath(toy::Mount::Assets, {}) == snapshot.Resolve("Assets"));
     CHECK(room.Paths().DataRoot() == root);
     CHECK(&snapshot.DataRoot() == &room.Paths().DataRoot());
     CHECK(room.ReloadHud());
@@ -306,6 +325,7 @@ void SceneDefinitionResolution()
     CHECK(!editing.Layout() && editing.Audio().Path().empty() && !editing.SaveAudio({}));
     CHECK(!fs::exists(other / "Scenes"));
     CHECK(snapshot.DataRoot() == root);
+    manager.Mount(toy::Mount::Definitions, other);
     fs::remove(other / "HUDs/Room.json");
     room.Init({&app});
     CHECK(room.Paths().DataRoot() == other);

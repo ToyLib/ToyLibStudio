@@ -107,7 +107,9 @@ void IScene::Init(const SceneContext& ctx)
 {
     const std::string id = mRegisteredID.empty() ? GetSceneID() : mRegisteredID;
     if (!ctx.app) throw std::invalid_argument("Scene requires an application");
-    mResolver = std::make_unique<SceneDefinitionResolver>(DefinitionPaths(*ctx.app->GetAssetManager()), GetSceneID());
+    const auto& assets = *ctx.app->GetAssetManager();
+    auto mounts = assets.PinMounts();
+    mResolver = std::make_unique<SceneDefinitionResolver>(DefinitionPaths(assets), GetSceneID());
     const auto& resolver = *mResolver;
     if (!mFlow)
         mStandaloneDefaults = std::make_unique<ProjectDefaults>(resolver.StandaloneDefaults(mEvents->Registry()));
@@ -147,6 +149,7 @@ void IScene::Init(const SceneContext& ctx)
     mApp = ctx.app;
     mPostEffect.Bind(mApp->GetRenderer());
     InitScene(resolver);
+    mActiveMounts = std::move(mounts);
 }
 
 bool IScene::UseFixedCamera(const Vector3& eye, const Vector3& target)
@@ -347,6 +350,7 @@ void IScene::Unload()
     DestroyAllActors();
     mDefinitions = {};
     mResolver.reset();
+    mActiveMounts.reset();
     mApp = nullptr;
 }
 
