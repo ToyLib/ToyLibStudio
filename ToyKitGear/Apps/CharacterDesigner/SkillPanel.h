@@ -3,6 +3,7 @@
 #include "KitProjectile/ProjectileDesc.h"
 #include "KitCharacter/Health.h"
 #include "KitCharacter/CharacterRegistry.h"
+#include <climits>
 
 namespace character_designer::parameters {
 
