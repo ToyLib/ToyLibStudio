@@ -1,7 +1,7 @@
 #pragma once
 
 #include "KitCore/ProjectDefaults.h"
-#include "KitScenario/ScenarioCatalog.h"
+#include "KitScene/SceneDefinitions.h"
 #include "Camera/CameraRegistry.h"
 
 #include "Engine/Core/Application.h"
@@ -38,6 +38,7 @@ namespace toy { class ConfirmDialogActor; class NineSliceSpriteComponent; }
 
 namespace toy::kit {
 
+class SceneDefinitionResolver;
 namespace runtime { struct CharacterRegistry; }
 
 struct PlayerSpawnDesc
@@ -142,7 +143,7 @@ public:
     // ポーズメニュー（GameFlow::EnablePauseMenu() したゲームのみ）
     //========================================================
     // この Scene でポーズメニューを開けるか（タイトル / ムービー等は false にする）
-    virtual bool AllowsPause() const { return !mLayout || mLayout->allowPause; }
+    virtual bool AllowsPause() const { return !mDefinitions.layout || mDefinitions.layout->allowPause; }
 
     // JSON がない場合は、最初の編集・演出時点の環境を初期値にする。
     SceneEnvironment& EnsureEnvironment();
@@ -160,9 +161,9 @@ public:
     const MarkerDesc* FindMarker(std::string_view id) const { return Markers().Find(id); }
     const std::optional<PlayArea>& GetTerrainArea() const { return mStage.GetTerrainArea(); }
     const std::optional<PlayArea>& GetPlayArea() const { return mStage.GetPlayArea(); }
-    const SceneLayoutDesc* GetSceneLayoutDesc() const { return mLayout ? &*mLayout : nullptr; }
+    const SceneLayoutDesc* GetSceneLayoutDesc() const { return mDefinitions.layout ? &*mDefinitions.layout : nullptr; }
     // C++ 定義、シーン ID なし、読み込み失敗の場合は文書を持たない。
-    const SceneLayoutDocument* GetLayoutDocument() const { return mLayoutDocument ? &*mLayoutDocument : nullptr; }
+    const SceneLayoutDocument* GetLayoutDocument() const { return mDefinitions.document ? &*mDefinitions.document : nullptr; }
     using PlacementFactory = detail::SceneCharacters::PlacementFactory;
     using EnemyFactory = detail::SceneCharacters::EnemyFactory;
     const auto& Particles() const { return mParticleFactories; }
@@ -333,9 +334,6 @@ protected:
     void RegisterEnemy(std::string type, EnemyFactory fn)
     { mCharacters.RegisterEnemy(std::move(type), std::move(fn)); }
 
-    // シーンの環境設定を読み込み、終了時の復元を予約する。
-    bool LoadEnvironment(const std::string& file);
-
     //========================================================
     // Scene 管理下の Actor を生成する
     //  - ActorManager::Create() をラップ
@@ -486,25 +484,20 @@ private:
         return next;
     }
 
-    void ReadLayout(const std::string& dir);
-    void ApplyLayout();
+    void ApplyLayout(const SceneTerrains& terrains);
     SceneLayoutReferences mReferences;
     std::string mHudFile;
     std::vector<std::string> mHudLoadIssues;
     bool mLayoutBlocked = false;
     void InspectLayout(SceneDiagnostics& report, const SceneLayoutDesc* layoutDraft) const;
-    std::optional<HudLayoutDesc> ResolveHud(SceneDiagnostics& report) const;
+    bool ApplyHud(const SceneDefinitionResolver& resolver);
     void InspectHud(SceneDiagnostics& report, const HudLayoutDesc& hud) const;
-    std::string mLayoutPath, mLayoutError;
+    SceneDefinitions mDefinitions;
     SceneStage mStage{*this};
     SceneAudio mAudio;
     SceneAudioDocument mAudioDocument;
     bool mCodeAudio = false;
     ScenePostEffect mPostEffect;
-    // 接地などで実行用の座標だけを変更する。保存・編集には読み込み時の値を使う。
-    std::optional<SceneLayoutDesc> mLayout;
-    std::optional<SceneLayoutDocument> mLayoutDocument;
-
     std::optional<std::string> mLayoutPlayerDefault;
     bool mPlayerRequiresCombat { false };
     std::map<std::string, PlacementFactory> mStaticFactories, mParticleFactories;
@@ -515,12 +508,11 @@ private:
     Actor* EnsureHudCapture(const std::string& preset);
     std::vector<Connection> mConnections;
     std::shared_ptr<EventBus> mEvents = std::make_shared<EventBus>();
-    void LoadPhases(const std::filesystem::path& file);
+    void StartPhases(const SceneDefinitionResolver& resolver);
     void RegisterPhaseTalks(const std::string& targetId, Prefab& npc);
     std::optional<SpawnDifficultyDesc> mCodeDifficulty;
     std::optional<PhaseDesc> mCodePhases;
     std::map<std::string, ScenarioDesc> mCodeScenarios;
-    ScenarioCatalog mFileScenarios;
     std::string mEntryPhase;
     PhaseController mPhases;
     std::function<void(const std::string&)> mPhaseScenarioPlayer;
@@ -544,8 +536,8 @@ private:
     toy::CameraHandle mFixedCamera;
     void BindCaptureTargets();
     // Scene が生成した Actor 一覧
-    void RefreshParticles();
-    void RefreshStaticObjects();
+    void BindParticles(ParticleCatalog particles);
+    void RefreshStaticObjects(const SceneDefinitionResolver& resolver);
     std::shared_ptr<ParticleCatalog> mParticles = std::make_shared<ParticleCatalog>();
     struct TimedParticle { std::unique_ptr<StandaloneActor> actor; float remaining; };
     std::vector<TimedParticle> mTimedParticles;
@@ -554,7 +546,9 @@ private:
 
     // シーン開始時に4フェーズを順番に呼ぶ（Init() から呼ばれる。派生Sceneは
     // このメソッド自体ではなく、上記の4フェーズを override する）
-    void InitScene();
+    void InitScene(const SceneDefinitionResolver& resolver);
+    void InitEnvironment(const SceneDefinitionResolver& resolver);
+    void InitWorld(const SceneDefinitionResolver& resolver);
 
     // Scene 終了時の一括破棄
     void DestroyAllActors();

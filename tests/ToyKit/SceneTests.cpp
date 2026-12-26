@@ -21,6 +21,7 @@
 #include "KitObject/ObjectDesc.h"
 #include "json.hpp"
 #include "KitScene/IScene.h"
+#include "KitScene/SceneDefinitionResolver.h"
 #include <optional>
 #include "KitObject/EffectActor.h"
 
@@ -227,6 +228,49 @@ void LayoutRotations()
     CHECK(rejected);
 }
 
+void SceneDefinitionResolution()
+{
+    namespace fs = std::filesystem;
+    const auto root = fs::temp_directory_path() / ("SceneResolution_" + std::to_string(SDL_GetTicksNS()));
+    const auto dir = root / "Levels/Room";
+    fs::create_directories(dir);
+    toy::AssetManager assets;
+    assets.Mount(toy::Mount::Definitions, root, {{DefinitionPaths::Scenes, "Levels"}});
+    SceneDefinitionResolver resolver(assets, "Room");
+    const auto layout = dir / DefinitionPaths::LayoutFile;
+    SceneDefinitions empty;
+    resolver.ResolveWorld(empty, {});
+    CHECK(empty.layout && empty.document && empty.document->isNew);
+    CHECK(empty.document->path == layout.string() && !fs::exists(layout));
+
+    std::ofstream(layout) << "broken";
+    SceneDefinitions broken;
+    resolver.ResolveWorld(broken, {});
+    CHECK(!broken.layout && !broken.layoutError.empty() && broken.layoutPath == layout.string());
+    SceneDefinitions code;
+    code.layout.emplace().spawners.emplace_back();
+    std::ofstream(root / "Difficulty.json") << R"({"active":"Hard","Hard":{"spawnPointRatio":0.5,"respawnTimeScale":2}})";
+    resolver.ResolveWorld(code, {});
+    CHECK(code.layout && !code.document && code.layoutError.empty());
+    CHECK(code.difficulty.spawnPointRatio == .5 && code.difficulty.respawnTimeScale == 2);
+    const SpawnDifficultyDesc overrideDifficulty{.75, 1.5f};
+    resolver.ResolveWorld(code, overrideDifficulty);
+    CHECK(code.difficulty == overrideDifficulty);
+
+    std::ofstream(layout) << SceneLayoutJson({});
+    SceneDefinitions invalidCode;
+    invalidCode.layoutError = "invalid C++ layout";
+    resolver.ResolveWorld(invalidCode, {});
+    CHECK(!invalidCode.layout && !invalidCode.document && invalidCode.layoutError == "invalid C++ layout");
+    SceneDefinitions loaded;
+    resolver.ResolveWorld(loaded, {});
+    CHECK(loaded.layout && loaded.document && !loaded.document->isNew);
+    const auto original = loaded.document->desc.allowPause;
+    loaded.layout->allowPause = !original;
+    CHECK(loaded.document->desc.allowPause == original);
+    fs::remove_all(root);
+}
+
 void CodeLayout()
 {
     struct Room : IScene
@@ -250,6 +294,10 @@ void CodeLayout()
         void OnLayoutLoaded() override
         {
             CHECK(FindMarker("Start") && FindMarker("Start")->position == Vector3(1, 0, 2));
+            PhaseDesc phases;
+            phases.initial = "Ready";
+            phases.phases.emplace("Ready", PhaseDefinition{});
+            SetPhases(std::move(phases));
         }
     };
     namespace fs = std::filesystem;
@@ -267,6 +315,7 @@ void CodeLayout()
     CHECK(flow.SetInitialScene("Room"));
     auto* room = flow.CurrentScene();
     CHECK(room && !room->LayoutBlocked() && room->FindMarker("Start"));
+    CHECK(room->Phases().Current() == "Ready");
     CHECK(room->HasCodeHud() && room->CheckScene().empty());
     SceneLayoutDesc invalidLayout;
     invalidLayout.grounds.push_back({.planeSize = 0});
@@ -1059,6 +1108,7 @@ void RunSceneTests()
     PrimitiveObjects();
     GameApplicationLifecycle();
     LayoutRotations();
+    SceneDefinitionResolution();
     CodeLayout();
     FlowFiles();
     SceneFlowLifecycle();

@@ -41,7 +41,7 @@ flowchart TD
 | 調べたいこと | 最初に読む実装 | 次に確認すること |
 |---|---|---|
 | 遷移要求がいつ反映されるか | [GameFlow.cpp](../../../ToyKit/src/KitCore/GameFlow.cpp) | `RequestChange` と `Update` の状態分岐 |
-| ステージの配置が決まる場所 | [IScene_Layout.cpp](../../../ToyKit/src/KitScene/IScene_Layout.cpp) | `ReadLayout` と [シーン構成](../../toykit/architecture.md) |
+| ステージの配置が決まる場所 | [IScene_Layout.cpp](../../../ToyKit/src/KitScene/IScene_Layout.cpp) | [SceneDefinitionResolver](../../../ToyKit/src/KitScene/SceneDefinitionResolver.cpp) と [シーン構成](../../toykit/architecture.md) |
 | キャラクターの行動 | [CharacterRuntime.cpp](../../../ToyKit/src/KitCharacter/CharacterRuntime.cpp) | 状態遷移と Action の実行。単一行動は [KitBehavior](../../reference/toykit/03-kit-behavior.md) |
 | 飛翔体と弾幕 | [KitProjectile](../../reference/toykit/02-kit-prefab.md) | [Projectile Designer](../../../ToyKitGear/Apps/ProjectileDesigner/README.md) での編集と軌道確認 |
 | メニュー裏で操作できる理由 | [UIStack.cpp](../../../ToyLib/src/UI/UIStack.cpp) | [ActorManager.cpp](../../../ToyLib/src/Engine/Core/ActorManager.cpp) の入力と更新の条件 |

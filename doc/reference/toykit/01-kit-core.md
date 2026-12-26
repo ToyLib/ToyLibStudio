@@ -129,7 +129,7 @@ std::unique_ptr<toy::kit::GameFlow> StartGame(toy::Application& app)
 
 ## シーン環境
 
-`DefineEnvironment()` はファイル読み込み前に呼ばれます。JSON の内容を参照する処理は `DefineWorld()` 以降に置きます。環境と音声の設定元はそれぞれ `IsCodeDefined()` で確認できます。
+`DefineEnvironment()` は粒子カタログの準備後、環境と音声のファイルを読み込む前に呼ばれます。JSON の内容を参照する処理は `DefineWorld()` 以降に置きます。環境と音声の設定元はそれぞれ `IsCodeDefined()` で確認できます。
 
 `IScene::EnsureEnvironment()` はシーンに紐づく `SceneEnvironment` を返します。`Runtime().Settings()` を編集して `Runtime().Apply(true)` で開始時刻を含めて反映します。`Apply(false)` は現在時刻を維持します。プリセット切り替えには `SwitchPreset(id)` を使います。シーン初期化後に `CreatePreset(id)` で作成した設定や、`Save()`、`Reload()` で確定した設定にも、ファイルを読み直さずに切り替えられます。ゲーム中の一時的な天候変更には `GetApp()->GetEnvironmentSystem()->SetWeather(type)` を使います。
 

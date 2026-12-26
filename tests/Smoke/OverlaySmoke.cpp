@@ -67,9 +67,7 @@ struct OverlaySmoke final : toy::Application
 #endif
         struct Room final : toy::kit::IScene
         {
-            std::filesystem::path file;
-            explicit Room(std::filesystem::path path) : file(std::move(path)) {}
-            void DefineEnvironment() override { CHECK(LoadEnvironment(file.string())); }
+            const char* GetSceneID() const override { return "Room"; }
             void DefineWorld() override
             {
                 toy::kit::PhaseDesc phases;
@@ -83,9 +81,12 @@ struct OverlaySmoke final : toy::Application
         environmentDirectory = std::filesystem::temp_directory_path() /
             ("OverlayEnvironment_" + std::to_string(SDL_GetTicksNS()));
         CHECK(std::filesystem::create_directory(environmentDirectory));
-        const auto file = environmentDirectory / "Environment.json";
+        const toy::kit::DefinitionPaths paths("Game/OniTaiji", {environmentDirectory, {}});
+        paths.Mount(*GetAssetManager());
+        const auto file = paths.Resolve(paths.SceneDirectory("Room") + toy::kit::DefinitionPaths::EnvironmentFile);
+        std::filesystem::create_directories(file.parent_path());
         std::ofstream(file) << toy::kit::EnvironmentJson({.time = {.hour = 12, .running = false}});
-        CHECK(flow.RegisterScene("Room", [file] { return std::make_unique<Room>(file); }));
+        CHECK(flow.RegisterScene("Room", [] { return std::make_unique<Room>(); }));
         struct CodeLobby final : toy::kit::IScene
         {
             const char* GetSceneID() const override { return "Lobby"; }

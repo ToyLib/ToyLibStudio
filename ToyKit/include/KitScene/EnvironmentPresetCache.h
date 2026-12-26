@@ -23,9 +23,7 @@ public:
     ParticleCatalog RefreshParticles(const EnvironmentDesc& draft);
 
 private:
-    friend class IScene;
-    // シーン初期化時、EnvironmentDocument が列挙した名前だけを受け取る。
-    void Prepare(const std::vector<std::string>& ids);
+    friend class SceneEnvironment;
     struct Preset
     {
         EnvironmentDocument::Snapshot document;

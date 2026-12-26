@@ -1,0 +1,243 @@
+#include "KitScene/SceneDefinitionResolver.h"
+#include "KitCore/ProjectDefaultsJson.h"
+#include "KitEvent/EventDocument.h"
+#include "KitObject/ObjectJson.h"
+#include "KitObject/SceneCaptureJson.h"
+#include "KitParticle/ParticleJson.h"
+#include "KitPhase/PhaseJson.h"
+#include "KitSpawn/SpawnDifficultyJson.h"
+#include "KitStudio/AssetReferences.h"
+#include "KitTerrain/TerrainJson.h"
+#include "KitUI/HUD/HudJson.h"
+#include "Utils/Log.h"
+#include <set>
+
+namespace toy::kit {
+
+SceneDefinitionResolver::SceneDefinitionResolver(const AssetManager& assets, std::string sceneID)
+    : mAssets(assets), paths(assets), id(std::move(sceneID)), directory(paths.SceneDirectory(id))
+{
+}
+
+std::filesystem::path SceneDefinitionResolver::File(const char* name) const
+{
+    return directory.empty() ? std::filesystem::path{} : paths.Resolve(directory + name);
+}
+
+ProjectDefaults SceneDefinitionResolver::StandaloneDefaults(EventRegistry& events) const
+{
+    auto defaults = LoadProjectDefaults(paths);
+    RegisterProjectEvents(events, mAssets);
+    return defaults;
+}
+
+ParticleCatalog SceneDefinitionResolver::Particles(SceneLayoutReferences& references) const
+{
+    references.particles.clear();
+    auto catalog = ReadParticleCatalog(paths, [&](const auto& key, const auto& file, const auto& error) {
+        references.particles[key] = {file, {}, error};
+    });
+    for (const auto& [key, definition] : catalog)
+        references.particles[key] = {{}, {definition.texture}, {}};
+    return catalog;
+}
+
+std::optional<EnvironmentDocument> SceneDefinitionResolver::Environment() const
+{
+    const auto file = File(DefinitionPaths::EnvironmentFile);
+    std::error_code ec;
+    if (file.empty() || !std::filesystem::exists(file, ec)) return std::nullopt;
+    EnvironmentDocument document(mAssets, id, {});
+    if (document.Open(file.string())) return document;
+    toy::LogError("Failed to load environment %s", file.string().c_str());
+    return std::nullopt;
+}
+
+std::vector<EnvironmentDocument> SceneDefinitionResolver::EnvironmentPresets() const
+{
+    std::vector<EnvironmentDocument> result;
+    for (const auto& name : EnvironmentDocument::ListPresets(paths, id))
+    {
+        if (name == "Default") continue;
+        EnvironmentDocument document(mAssets, id, {});
+        if (document.LoadNamedPreset(name)) result.push_back(std::move(document));
+        else toy::LogError("Cannot load environment preset %s", name.c_str());
+    }
+    return result;
+}
+
+SceneAudioDocument SceneDefinitionResolver::Audio() const
+{
+    const auto file = File(DefinitionPaths::AudioFile);
+    SceneAudioDocument document(file.string());
+    std::error_code ec;
+    if (!file.empty() && std::filesystem::exists(file, ec) && !document.Reload())
+        toy::LogError("Failed to load scene audio: %s", file.string().c_str());
+    return document;
+}
+
+ScenarioCatalog SceneDefinitionResolver::Scenarios() const
+{
+    ScenarioCatalog catalog;
+    if (paths.Enabled())
+    {
+        try { catalog.Load(paths); }
+        catch (const std::exception& e) { toy::LogWarn("[Scenarios] %s", e.what()); }
+    }
+    return catalog;
+}
+
+namespace {
+SpawnDifficultyDesc ResolveDifficulty(const DefinitionPaths& paths, const SceneLayoutDesc* layout,
+                                      const std::optional<SpawnDifficultyDesc>& code)
+{
+    if (code) return *code;
+    if (!layout || layout->spawners.empty() || !paths.Enabled()) return {};
+    const auto file = paths.Resolve(DefinitionPaths::Difficulty());
+    try
+    {
+        const auto settings = LoadSpawnDifficulty(file);
+        if (settings.source) return settings.Selected();
+    }
+    catch (const std::exception& e)
+    {
+        toy::LogWarn("[Difficulty] %s: %s", file.string().c_str(), e.what());
+    }
+    return {};
+}
+}
+
+void SceneDefinitionResolver::ResolveWorld(SceneDefinitions& definitions,
+                                           const std::optional<SpawnDifficultyDesc>& code) const
+{
+    // C++ 定義にエラーがある場合もファイルで上書きしない。
+    if (!definitions.layout && definitions.layoutError.empty() && !directory.empty())
+    {
+        const auto file = File(DefinitionPaths::LayoutFile);
+        std::error_code ec;
+        if (!std::filesystem::exists(file, ec) && !ec)
+        {
+            definitions.document = SceneLayoutDocument{.path = file.string(), .isNew = true};
+        }
+        else
+        {
+            definitions.document = LoadSceneLayout(file.string(), &definitions.layoutError);
+        }
+        if (definitions.document) definitions.layout = definitions.document->desc;
+        else definitions.layoutPath = file.string();
+    }
+    definitions.difficulty = ResolveDifficulty(paths, definitions.layout ? &*definitions.layout : nullptr, code);
+}
+
+SceneCaptureDesc SceneDefinitionResolver::Capture(const std::string& name) const
+{
+    return LoadCapture(paths, name);
+}
+
+std::map<std::string, TerrainDesc> SceneDefinitionResolver::Terrains(
+    std::span<const GroundDesc> grounds, SceneLayoutReferences::Entries& entries) const
+{
+    std::map<std::string, TerrainDesc> result;
+    std::set<std::string> visited;
+    for (const auto& ground : grounds)
+    {
+        const auto& key = ground.terrain;
+        if (key.empty() || !visited.insert(key).second) continue;
+        auto& entry = entries[key];
+        entry = {key, {}, {}};
+        try
+        {
+            auto terrain = ReadTerrain(paths.Resolve(key));
+            entry.assets.push_back(terrain.texture);
+            result.emplace(key, std::move(terrain));
+        }
+        catch (const std::exception& ex)
+        {
+            entry.error = ex.what();
+            LogError("Terrain %s: %s", key.c_str(), ex.what());
+        }
+    }
+    return result;
+}
+
+SceneObjects SceneDefinitionResolver::Objects(const ParticleCatalog& particles, SceneLayoutReferences& references,
+                                              const std::function<bool(const std::string&)>& registered) const
+{
+    SceneObjects result;
+    references.objects.clear();
+    if (!paths.Enabled()) return result;
+    const DefinitionFiles objects(paths, DefinitionPaths::Objects);
+    for (const auto& [key, file] : objects.Entries())
+    {
+        const auto type = "Object/" + key;
+        if (registered(type)) continue;
+        try
+        {
+            auto resolved = ResolveObject(particles, ReadObject(paths.Resolve(objects.Require(key))));
+            const auto& desc = resolved.desc;
+            auto& entry = references.objects[key];
+            entry = {file, {desc.model, desc.texture, desc.sound}, {}};
+            for (const auto& [name, particle] : resolved.particles)
+                entry.assets.push_back(particle.texture);
+            result.objects.emplace(type, std::move(resolved));
+        }
+        catch (const std::exception& e)
+        {
+            references.objects[key] = {file, {}, e.what()};
+            toy::LogError("%s: %s", file.c_str(), e.what());
+        }
+    }
+    result.meshes = paths.Meshes(DefinitionPaths::Objects);
+    return result;
+}
+
+std::optional<PhaseDesc> SceneDefinitionResolver::Phases(std::optional<PhaseDesc> code,
+    const SceneLayoutDesc* layout, const EventRegistry& events, const ScenarioResolver& scenarios) const
+{
+    const auto file = code ? std::filesystem::path{} : File(DefinitionPaths::PhasesFile);
+    try
+    {
+        if (!code)
+        {
+            if (file.empty() || !std::filesystem::exists(file)) return std::nullopt;
+            code = ReadPhases(file);
+        }
+        std::vector<std::string> spawners, npcs;
+        if (layout)
+        {
+            for (const auto& item : layout->spawners) spawners.push_back(item.id);
+            for (const auto& item : layout->npcs) npcs.push_back(item.targetId);
+        }
+        code->ValidateDependencies(events, spawners, npcs, scenarios);
+    }
+    catch (const std::exception& e)
+    {
+        throw std::runtime_error((file.empty() ? "SetPhases" : file.string()) + ": " + e.what());
+    }
+    return code;
+}
+
+std::optional<HudLayoutDesc> SceneDefinitionResolver::Hud(const std::optional<HudLayoutDesc>& code,
+                                                           SceneDiagnostics& report) const
+{
+    try
+    {
+        if (code)
+        {
+            report.hudFile = code->id + " (C++ HUD)";
+            return *code;
+        }
+        if (!DefinitionPaths::ValidId(id) || !paths.Enabled()) return HudLayoutDesc{};
+        report.hudFile = File(DefinitionPaths::HudAssignmentFile).string();
+        const auto assignment = LoadHudAssignment(paths, id);
+        report.hudFile = assignment.layoutPath.string();
+        return ReadAssignedHud(assignment).layout;
+    }
+    catch (const std::exception& e)
+    {
+        report.Report(report.hudFile, id, e.what());
+        return std::nullopt;
+    }
+}
+
+} // namespace toy::kit

@@ -1,6 +1,5 @@
 #include "KitScene/IScene.h"
-#include "KitCore/DefinitionPaths.h"
-#include "KitTerrain/TerrainJson.h"
+#include "KitScene/SceneDefinitionResolver.h"
 #include "Utils/Log.h"
 #include "PlaceRegistered.h"
 #include "SceneLayoutValidation.h"
@@ -89,91 +88,40 @@ bool IScene::SnapToTop(Vector3& position, const Vector3* source) const
 
 void IScene::SetLayout(SceneLayoutDesc layout)
 {
-    mLayoutError.clear();
+    mDefinitions.layoutError.clear();
     std::string location;
     try
     {
         detail::ValidateSceneLayout(layout, location);
-        mLayout = std::move(layout);
+        mDefinitions.layout = std::move(layout);
     }
     catch (const std::invalid_argument& e)
     {
-        mLayout.reset();
-        mLayoutError = location + ": " + e.what();
+        mDefinitions.layout.reset();
+        mDefinitions.layoutError = location + ": " + e.what();
     }
-}
-
-void IScene::ReadLayout(const std::string& dir)
-{
-    const auto path = DefinitionPaths(*mApp->GetAssetManager()).Resolve(dir + DefinitionPaths::LayoutFile);
-    std::error_code ec;
-    if (!std::filesystem::exists(path, ec) && !ec)
-    {
-        // 初回保存まではファイルを作らない。
-        mLayout.emplace();
-        mLayoutDocument = SceneLayoutDocument{.path = path.string(), .isNew = true};
-    }
-    else if (auto document = LoadSceneLayout(path.string(), &mLayoutError))
-    {
-        mLayout = document->desc;
-        mLayoutDocument = std::move(*document);
-    }
-    else
-    {
-        mLayoutPath = path.string();
-    }
-}
-
-namespace {
-SceneTerrains ResolveTerrains(const DefinitionPaths& paths, std::span<const GroundDesc> grounds,
-                              SceneLayoutReferences::Entries& entries)
-{
-    SceneTerrains result;
-    std::set<std::string> visited;
-    for (const auto& ground : grounds)
-    {
-        const auto& key = ground.terrain;
-        if (key.empty() || !visited.insert(key).second) continue;
-        auto& entry = entries[key];
-        entry = {key, {}, {}};
-        try
-        {
-            auto terrain = ReadTerrain(paths.Resolve(key));
-            entry.assets.push_back(terrain.texture);
-            result.emplace(key, std::move(terrain));
-        }
-        catch (const std::exception& ex)
-        {
-            entry.error = ex.what();
-            LogError("Terrain %s: %s", key.c_str(), ex.what());
-        }
-    }
-    return result;
-}
 }
 
 void IScene::PrepareDraftTerrains(const SceneLayoutDesc& draft)
 {
-    const DefinitionPaths paths(*mApp->GetAssetManager());
+    const SceneDefinitionResolver resolver(*mApp->GetAssetManager(), GetSceneID());
     for (const auto& ground : draft.grounds)
     {
         if (!ground.terrain.empty() && !mReferences.terrains.contains(ground.terrain))
-            ResolveTerrains(paths, {&ground, 1}, mReferences.terrains);
+            resolver.Terrains({&ground, 1}, mReferences.terrains);
     }
 }
 
 std::optional<PlayArea> IScene::PlaceGround(const GroundDesc& desc)
 {
-    const DefinitionPaths paths(*mApp->GetAssetManager());
-    return mStage.PlaceGround(desc, ResolveTerrains(paths, {&desc, 1}, mReferences.terrains));
+    const SceneDefinitionResolver resolver(*mApp->GetAssetManager(), GetSceneID());
+    return mStage.PlaceGround(desc, resolver.Terrains({&desc, 1}, mReferences.terrains));
 }
 
-void IScene::ApplyLayout()
+void IScene::ApplyLayout(const SceneTerrains& terrains)
 {
-    auto* layout = &mLayout.value();
-    const DefinitionPaths paths(*mApp->GetAssetManager());
-    mStage.ApplyLayout(*layout, ResolveTerrains(paths, layout->grounds, mReferences.terrains));
-    if (!layout->staticObjects.empty()) RefreshStaticObjects();
+    auto* layout = &mDefinitions.layout.value();
+    mStage.ApplyLayout(*layout, terrains);
     // 固定位置の床を先に構築し、自動配置の小物は配列順に積み上げる。
     for (bool onTop : {false, true})
     {

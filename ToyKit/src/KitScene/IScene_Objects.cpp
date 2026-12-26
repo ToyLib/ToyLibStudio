@@ -1,17 +1,13 @@
-#include "KitObject/ObjectJson.h"
+#include "KitScene/SceneDefinitionResolver.h"
 #include "Engine/Core/Application.h"
 #include "KitParticle/ParticleRuntime.h"
-#include "KitParticle/ParticleJson.h"
-#include "KitStudio/AssetReferences.h"
 #include "KitCore/ProjectPaths.h"
 #include "Utils/Log.h"
 #include "KitScene/IScene.h"
-#include "KitCore/DefinitionPaths.h"
 #include "Asset/AssetManager.h"
 #include "Asset/Geometry/Mesh.h"
 #include "Graphics/Mesh/MeshComponent.h"
 #include "KitObject/ObjectRuntime.h"
-#include "KitObject/SceneCaptureJson.h"
 #include "KitObject/SceneCaptureRuntime.h"
 
 namespace toy::kit {
@@ -64,7 +60,7 @@ SceneCaptureDesc& IScene::RegisterSceneCapture(const std::string& id)
     if (auto it = mCapturePresets.find(id); it != mCapturePresets.end())
         return it->second;
 
-    return RegisterSceneCapture(LoadCapture(DefinitionPaths(*mApp->GetAssetManager()), id));
+    return RegisterSceneCapture(SceneDefinitionResolver(*mApp->GetAssetManager(), GetSceneID()).Capture(id));
 }
 
 SceneCaptureDesc& IScene::RegisterSceneCapture(SceneCaptureDesc desc)
@@ -154,22 +150,18 @@ void IScene::BindCaptureTargets()
 
 void IScene::RefreshStudioObjects()
 {
-    RefreshParticles();
+    const SceneDefinitionResolver resolver(*mApp->GetAssetManager(), GetSceneID());
+    BindParticles(resolver.Particles(mReferences));
     if (mEnvironment) mEnvironment->ReloadParticles();
-    RefreshStaticObjects();
+    RefreshStaticObjects(resolver);
 }
 
-void IScene::RefreshParticles()
+void IScene::BindParticles(ParticleCatalog particles)
 {
-    mReferences.particles.clear();
-    *mParticles = ReadParticleCatalog(DefinitionPaths(*mApp->GetAssetManager()),
-        [this](const auto& id, const auto& file, const auto& error) {
-            mReferences.particles[id] = {file, {}, error};
-        });
+    *mParticles = std::move(particles);
     mParticleFactories.clear();
     for (const auto& [id, definition] : *mParticles)
     {
-        mReferences.particles[id] = {{}, {definition.texture}, {}};
         mParticleFactories.emplace(id, [this, id](const PlacementDesc& item) {
             // 単発エフェクトの再生後も、レイアウトから参照される Actor を残す。
             auto* actor = CreateActor<Actor>();
@@ -179,51 +171,25 @@ void IScene::RefreshParticles()
     }
 }
 
-void IScene::RefreshStaticObjects()
+void IScene::RefreshStaticObjects(const SceneDefinitionResolver& resolver)
 {
     for (const auto& path : mStudioObjects)
     {
         mStaticFactories.erase(path);
     }
     mStudioObjects.clear();
-    mReferences.objects.clear();
-    const DefinitionPaths paths(*mApp->GetAssetManager());
-    if (!paths.Enabled())
+    auto definitions = resolver.Objects(*mParticles, mReferences,
+        [this](const auto& type) { return mStaticFactories.contains(type); });
+    for (auto& [type, resolved] : definitions.objects)
     {
-        return;
+        RegisterStaticObject(type, [this, asset = std::move(resolved)](const PlacementDesc& item) {
+            auto* actor = CreateActor<toy::Actor>();
+            PlaceObject(*actor, asset, item);
+            BindPreview(item.position, actor);
+        });
+        mStudioObjects.push_back(type);
     }
-
-    const DefinitionFiles objects(paths, DefinitionPaths::Objects);
-    for (const auto& [id, file] : objects.Entries())
-    {
-        try
-        {
-            auto object = ReadObject(paths.Resolve(objects.Require(id)));
-            const auto type = "Object/" + object.id;
-            if (mStaticFactories.contains(type))
-            {
-                continue;
-            }
-            auto resolved = ResolveObject(*mParticles, std::move(object));
-            const auto& desc = resolved.desc;
-            auto& entry = mReferences.objects[id];
-            entry = {file, {desc.model, desc.texture, desc.sound}, {}};
-            for (const auto& [name, particle] : resolved.particles)
-                entry.assets.push_back(particle.texture);
-            RegisterStaticObject(type, [this, asset = std::move(resolved)](const PlacementDesc& item) {
-                auto* actor = CreateActor<toy::Actor>();
-                PlaceObject(*actor, asset, item);
-                BindPreview(item.position, actor);
-            });
-            mStudioObjects.push_back(type);
-        }
-        catch (const std::exception& e)
-        {
-            mReferences.objects[id] = {file, {}, e.what()};
-            toy::LogError("%s: %s", file.c_str(), e.what());
-        }
-    }
-    for (const auto& path : paths.Meshes(DefinitionPaths::Objects))
+    for (const auto& path : definitions.meshes)
     {
         // 相対パスを配置 ID に使う。独自動作を登録済みならそちらを優先する。
         if (mStaticFactories.contains(path))

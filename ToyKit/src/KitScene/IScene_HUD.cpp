@@ -1,7 +1,7 @@
 #include "Utils/Log.h"
 #include "KitScene/IScene.h"
 #include "KitScene/SceneDiagnostics.h"
-#include "KitUI/HUD/HudJson.h"
+#include "KitScene/SceneDefinitionResolver.h"
 #include "KitCharacter/AttackAction.h"
 #include <limits>
 #include "KitCore/GameFlow.h"
@@ -24,34 +24,15 @@ void IScene::SetHudLayout(HudLayoutDesc layout)
     mCodeHud = std::move(layout);
 }
 
-std::optional<HudLayoutDesc> IScene::ResolveHud(SceneDiagnostics& report) const
-{
-    const std::string id = GetSceneID();
-    try
-    {
-        if (mCodeHud)
-        {
-            report.hudFile = mCodeHud->id + " (C++ HUD)";
-            return *mCodeHud;
-        }
-        const DefinitionPaths paths(report.assets);
-        if (!DefinitionPaths::ValidId(id) || !paths.Enabled()) return HudLayoutDesc{};
-        report.hudFile = paths.Resolve(DefinitionPaths::Scene(id) / DefinitionPaths::HudAssignmentFile).string();
-        const auto assignment = LoadHudAssignment(paths, id);
-        report.hudFile = assignment.layoutPath.string();
-        return ReadAssignedHud(assignment).layout;
-    }
-    catch (const std::exception& e)
-    {
-        report.Report(report.hudFile, id, e.what());
-        return std::nullopt;
-    }
-}
-
 bool IScene::ReloadHud()
 {
+    return ApplyHud(SceneDefinitionResolver(*mApp->GetAssetManager(), GetSceneID()));
+}
+
+bool IScene::ApplyHud(const SceneDefinitionResolver& resolver)
+{
     SceneDiagnostics report{*mApp->GetAssetManager()};
-    auto layout = ResolveHud(report);
+    auto layout = resolver.Hud(mCodeHud, report);
     mHudFile = report.hudFile;
     mHudLoadIssues = report.issues;
     if (layout) InspectHud(report, *layout);

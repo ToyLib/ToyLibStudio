@@ -507,7 +507,7 @@ const char* GetSceneID() const override { return "Meadow"; }
 
 - **Save** はシーン ID から保存先を決めます。JSON がない場合、Environment は最初にエディタを開いた時点の設定、Layout は空の配置から始めます。保存すると次回から読み込まれます。既存ファイルの上書き前にはバックアップを作成します。
 - **Save As...** は対象の JSON（Stage と Layout は共通）を別の ID に新規保存します。たとえば `MeadowNight` なら `KitGear/Scenes/MeadowNight/` に保存します。既存ファイルは上書きしません。元のシーン ID は変わりません。
-- ID を指定しないシーンは従来どおりコードで設定できます。Environment を別名保存しても次回はコードの設定で開始します。環境は `LoadEnvironment(file)` で指定できます。
+- ID を指定しないシーンは `DefineEnvironment()` で `SetEnvironment(desc)` を呼びます。ファイルから読み込む場合は `GetSceneID()` を返すようにし、定義マウントのシーンディレクトリに `Environment.json` を配置します。
 - 起動時に実行用の Assets コピーを参照している場合、再ビルド前に編集した JSON をソース側にも反映してください。
 
 OniTaiji では **F9** で [Scene Selector](../reference/toykit/01-kit-core.md) を開き、移動後に **F10** で編集できます。[Scene Editor のタブ操作](../reference/toylib/12-engine-developer.md)も参照してください。

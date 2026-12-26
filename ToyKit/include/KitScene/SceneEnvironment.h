@@ -14,6 +14,9 @@ public:
     SceneEnvironment(Application& app, ScenePostEffect* postEffect,
                      std::shared_ptr<const ParticleCatalog> catalog, const EnvironmentDesc& settings);
 
+    SceneEnvironment(Application& app, ScenePostEffect* postEffect,
+                     std::shared_ptr<const ParticleCatalog> catalog, EnvironmentDocument document);
+
     EnvironmentRuntime& Runtime() { return mRuntime; }
     const EnvironmentRuntime& Runtime() const { return mRuntime; }
     const EnvironmentDocument& Document() const { return mPresets.Document(); }
@@ -38,6 +41,7 @@ public:
 
 private:
     friend class IScene;
+    void InstallPresets(const std::vector<EnvironmentDocument>& documents);
     EnvironmentRuntime mRuntime;
     EnvironmentPresetCache mPresets;
     bool mCodeDefined = false;

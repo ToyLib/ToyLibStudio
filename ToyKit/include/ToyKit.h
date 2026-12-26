@@ -33,6 +33,8 @@
 
 // KitScene
 #include "KitScene/EnvironmentDesc.h"
+#include "KitScene/SceneDefinitions.h"
+#include "KitScene/SceneDefinitionResolver.h"
 #include "KitScene/EnvironmentDocument.h"
 #include "KitScene/EnvironmentAsset.h"
 #include "KitScene/EnvironmentPresetCache.h"

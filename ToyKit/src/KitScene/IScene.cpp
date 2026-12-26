@@ -1,10 +1,4 @@
-#include "KitSpawn/SpawnDifficultyJson.h"
-#include "KitCore/ProjectDefaultsJson.h"
-#include "KitScene/SceneAudioDocument.h"
-#include "KitScenario/ScenarioCatalog.h"
-#include "KitPhase/PhaseJson.h"
-#include "KitCore/DefinitionPaths.h"
-#include "KitEvent/EventDocument.h"
+#include "KitScene/SceneDefinitionResolver.h"
 #include "Environment/TimeOfDaySystem.h"
 #include "Environment/EnvironmentSystem.h"
 #include "KitCharacter/CharacterRuntime.h"
@@ -22,7 +16,7 @@
 #include "Asset/AssetManager.h"
 #include "KitPrefab/Prefab.h"
 #include <algorithm>
-#include <filesystem>
+#include <stdexcept>
 
 namespace toy::kit {
 
@@ -105,12 +99,10 @@ IScene::~IScene()
 void IScene::Init(const SceneContext& ctx)
 {
     const std::string id = mRegisteredID.empty() ? GetSceneID() : mRegisteredID;
-    if (!mFlow && ctx.app)
-    {
-        const auto& assets = *ctx.app->GetAssetManager();
-        mStandaloneDefaults = std::make_unique<ProjectDefaults>(LoadProjectDefaults(DefinitionPaths(assets)));
-        RegisterProjectEvents(mEvents->Registry(), assets);
-    }
+    if (!ctx.app) throw std::invalid_argument("Scene requires an application");
+    const SceneDefinitionResolver resolver(*ctx.app->GetAssetManager(), GetSceneID());
+    if (!mFlow)
+        mStandaloneDefaults = std::make_unique<ProjectDefaults>(resolver.StandaloneDefaults(mEvents->Registry()));
     mEvents->progress = [this](const Event& event, bool samePhase) {
         if (mFlow && mFlow->mPendingScene) return;
         if (samePhase && mPhases.HandleEvent(event)) return;
@@ -145,8 +137,8 @@ void IScene::Init(const SceneContext& ctx)
     });
     EmitSignal(Events::Scene::Entered, {{"sceneId",id}});
     mApp = ctx.app;
-    mPostEffect.Bind(mApp ? mApp->GetRenderer() : nullptr);
-    InitScene();
+    mPostEffect.Bind(mApp->GetRenderer());
+    InitScene(resolver);
 }
 
 bool IScene::UseFixedCamera(const Vector3& eye, const Vector3& target)
@@ -178,83 +170,45 @@ bool IScene::UseFixedCamera(const std::string& eyeID, const std::string& targetI
     return eye && target && UseFixedCamera(eye->position, target->position);
 }
 
-namespace {
-SpawnDifficultyDesc ResolveDifficulty(const DefinitionPaths& paths, const SceneLayoutDesc* layout,
-                                      const std::optional<SpawnDifficultyDesc>& code)
+void IScene::InitEnvironment(const SceneDefinitionResolver& resolver)
 {
-    if (code) return *code;
-    if (!layout || layout->spawners.empty() || !paths.Enabled()) return {};
-    const auto file = paths.Resolve(DefinitionPaths::Difficulty());
-    try
-    {
-        const auto settings = LoadSpawnDifficulty(file);
-        if (settings.source) return settings.Selected();
-    }
-    catch (const std::exception& e)
-    {
-        toy::LogWarn("[Difficulty] %s: %s", file.string().c_str(), e.what());
-    }
-    return {};
-}
-}
-
-//============================================================
-// シーンの初期化。配置の検査はキャラクター定義を更新した後に行い、
-// HUD の初回表示はウィジェットの生成と会話の登録が済んでから更新する。
-//============================================================
-void IScene::InitScene()
-{
-    const auto& assets = *mApp->GetAssetManager();
-    const DefinitionPaths paths(assets);
-    const auto dir = paths.SceneDirectory(GetSceneID());
-    RefreshParticles();
+    BindParticles(resolver.Particles(mReferences));
     DefineEnvironment();
-    if (!mEnvironment && !dir.empty())
+    if (!mEnvironment)
     {
-        const auto file = dir + DefinitionPaths::EnvironmentFile;
-        std::error_code ec;
-        if (std::filesystem::exists(paths.Resolve(file), ec))
-        {
-            LoadEnvironment(file);
-        }
+        if (auto document = resolver.Environment())
+            mEnvironment = std::make_unique<SceneEnvironment>(*mApp, &mPostEffect, mParticles, std::move(*document));
     }
     if (!mCodeAudio)
     {
-        const auto path = dir.empty() ? std::string{} : paths.Resolve(dir + DefinitionPaths::AudioFile).string();
-        mAudioDocument = SceneAudioDocument(path);
-        std::error_code ec;
-        if (!path.empty() && std::filesystem::exists(path, ec) && !mAudioDocument.Reload())
-            toy::LogError("Failed to load scene audio: %s", path.c_str());
+        mAudioDocument = resolver.Audio();
         mAudio.Apply(mApp->GetAudioSystem(), mAudioDocument.Settings());
     }
-    mLayout.reset();
-    mLayoutDocument.reset();
-    mLayoutPath.clear();
-    mLayoutError.clear();
-    if (!dir.empty() && (!mEnvironment || !mEnvironment->IsCodeDefined()))
+    if (!mEnvironment || !mEnvironment->IsCodeDefined())
     {
-        const auto ids = EnvironmentDocument::ListPresets(paths, GetSceneID());
-        if (ids.size() > 1) EnsureEnvironment().mPresets.Prepare(ids);
+        auto presets = resolver.EnvironmentPresets();
+        if (!presets.empty()) EnsureEnvironment().InstallPresets(presets);
     }
-    if (paths.Enabled())
-    {
-        try { mFileScenarios.Load(paths); }
-        catch (const std::exception& e) { toy::LogWarn("[Scenarios] %s", e.what()); }
-    }
+}
+
+void IScene::InitWorld(const SceneDefinitionResolver& resolver)
+{
+    // DefineWorld はファイルの台本を参照し、配置と難易度を上書きできる。
+    mDefinitions = {};
+    mDefinitions.scenarios = resolver.Scenarios();
     DefineWorld();
-    if (!GetSceneLayoutDesc() && mLayoutError.empty() && !dir.empty())
-    {
-        ReadLayout(dir);
-    }
-    const auto difficulty = ResolveDifficulty(paths, GetSceneLayoutDesc(), mCodeDifficulty);
+    resolver.ResolveWorld(mDefinitions, mCodeDifficulty);
     if (const auto* layout = GetSceneLayoutDesc())
     {
         for (const auto& id : layout->capturePresets)
         {
-            try { RegisterSceneCapture(id); }
+            if (mCapturePresets.contains(id)) continue;
+            try { RegisterSceneCapture(resolver.Capture(id)); }
             catch (const std::exception& e) { toy::LogWarn("[Scene] %s", e.what()); }
         }
-        ApplyLayout();
+        auto terrains = resolver.Terrains(layout->grounds, mReferences.terrains);
+        if (!layout->staticObjects.empty()) RefreshStaticObjects(resolver);
+        ApplyLayout(terrains);
         mPostEffect.SetSettings(layout->postEffect);
         if (const auto& camera = layout->fixedCamera) UseFixedCamera(camera->eye, camera->target);
     }
@@ -271,15 +225,19 @@ void IScene::InitScene()
         if (const auto& color = GetSceneLayoutDesc()->boundaryColor) CreatePlayAreaBoundary(*color);
         OnLayoutLoaded();
     }
-    if (mCodePhases || !dir.empty())
-    {
-        LoadPhases(mCodePhases ? std::filesystem::path{} : paths.Resolve(dir + DefinitionPaths::PhasesFile));
-    }
+}
+
+void IScene::InitScene(const SceneDefinitionResolver& resolver)
+{
+    InitEnvironment(resolver);
+    InitWorld(resolver);
+    // OnLayoutLoaded までに登録されたフェーズと台本を優先する。
+    StartPhases(resolver);
     SpawnCharacters();
     mStage.FollowBoundaryPlayer(mCharacters.Player());
     if (const auto* layout = GetSceneLayoutDesc())
     {
-        mCharacters.PlaceLayout(*layout, difficulty);
+        mCharacters.PlaceLayout(*layout, mDefinitions.difficulty);
         BindCaptureTargets();
     }
     mHud.SetGaugeReader([this](const HudGaugeSource& source, HudGauge& gauge) {
@@ -288,7 +246,7 @@ void IScene::InitScene()
     mHud.SetWidgetFactory([this] { return CreateActor<Actor>(); });
     DefineUI();
     BindTalks();
-    ReloadHud();
+    ApplyHud(resolver);
     UpdateHud();
 }
 
@@ -335,7 +293,6 @@ void IScene::Unload()
     mCodeDifficulty.reset();
     mCodePhases.reset();
     mCodeScenarios.clear();
-    mFileScenarios = {};
     mCharacters.Clear();
 
     mLayoutPlayerDefault.reset();
@@ -355,6 +312,7 @@ void IScene::Unload()
     mPostEffect.Release();
     mEnvironment.reset();
     DestroyAllActors();
+    mDefinitions = {};
     mApp = nullptr;
 }
 
@@ -408,45 +366,23 @@ void IScene::RegisterScenario(ScenarioDesc scenario)
 const ScenarioDesc& IScene::GetScenario(const std::string& eventID) const
 {
     if (const auto it = mCodeScenarios.find(eventID); it != mCodeScenarios.end()) return it->second;
-    return mFileScenarios.Get(eventID);
+    return mDefinitions.scenarios.Get(eventID);
 }
 
-void IScene::LoadPhases(const std::filesystem::path& file)
+void IScene::StartPhases(const SceneDefinitionResolver& resolver)
 {
-    if (!mCodePhases && !std::filesystem::exists(file))
-    {
-        return;
-    }
-    PhaseDesc document;
     try
     {
-        if (mCodePhases)
-        {
-            document = std::move(*mCodePhases);
-            mCodePhases.reset();
-        }
-        else
-        {
-            document = ReadPhases(file);
-        }
-        const auto* layout = GetSceneLayoutDesc();
-        std::vector<std::string> spawners, npcs;
-        if (layout)
-        {
-            for (const auto& item : layout->spawners) spawners.push_back(item.id);
-            for (const auto& item : layout->npcs) npcs.push_back(item.targetId);
-        }
-        document.ValidateDependencies(mEvents->Registry(),spawners,npcs,[&](const std::string& id) {
-            return GetScenario(id);
-        });
-        mPhases.Start(std::move(document), std::exchange(mEntryPhase, {}));
+        auto phases = resolver.Phases(std::exchange(mCodePhases, {}), GetSceneLayoutDesc(),
+            mEvents->Registry(), [this](const std::string& id) { return GetScenario(id); });
+        if (phases) mPhases.Start(std::move(*phases), std::exchange(mEntryPhase, {}));
     }
     catch (const std::exception& e)
     {
-        toy::LogError("Scene %s [%s]: %s", GetSceneID(), file.empty() ? "SetPhases" : file.string().c_str(), e.what());
+        toy::LogError("Scene %s [Phases]: %s", GetSceneID(), e.what());
         mLayoutBlocked = true;
         // 設定エラーで全配置が意図せず有効になるのを防ぐ。
-        document = {};
+        PhaseDesc document;
         document.initial = "Invalid";
         document.phases.emplace(document.initial, PhaseDefinition{});
         mPhases.Start(std::move(document));

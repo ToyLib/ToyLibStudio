@@ -28,6 +28,7 @@ public:
 
 private:
     friend class EnvironmentPresetCache;
+    friend class SceneDefinitionResolver;
     struct Snapshot
     {
         std::string path, source;

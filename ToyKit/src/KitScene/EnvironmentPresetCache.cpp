@@ -26,21 +26,6 @@ EnvironmentAsset EnvironmentPresetCache::Current() const
     return {mDocument.Settings(), mPresets.at(mDocument.PresetID()).particles};
 }
 
-void EnvironmentPresetCache::Prepare(const std::vector<std::string>& ids)
-{
-    auto document = mDocument;
-    for (const auto& id : ids)
-    {
-        if (id == "Default") continue;
-        if (!DefinitionPaths::ValidId(id) || !document.LoadNamedPreset(id))
-        {
-            LogError("Cannot load environment preset %s", id.c_str());
-            continue;
-        }
-        Store(document);
-    }
-}
-
 bool EnvironmentPresetCache::Select(const std::string& id)
 {
     if (!mDocument.SupportsPresets() || id.empty()) return false;

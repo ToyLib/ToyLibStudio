@@ -25,6 +25,13 @@ flowchart LR
 
 ## シーン定義と実行状態
 
+[SceneDefinitionResolver](../../../ToyKit/include/KitScene/SceneDefinitionResolver.h) はシーン開始時にマウント設定とシーン ID を受け取り、構築フックの順に定義を解決する。[SceneDefinitions](../../../ToyKit/include/KitScene/SceneDefinitions.h) は台本、実行用の配置、編集原本、読み込みエラー、選択済みの難易度を保持する。
+
+1. 粒子を準備して `DefineEnvironment()` を呼ぶ。C++ で指定されなかった環境、プリセット、音声を解決する。
+2. 台本を準備して `DefineWorld()` を呼ぶ。配置と難易度を確定し、キャプチャ、地形、配置物の定義を解決する。C++ の配置が不正なときはエラーを保持し、ファイルへ切り替えない。
+3. `IScene` が配置を適用し、キャラクター定義を更新して検査する。`OnLayoutLoaded()` 後にフェーズと依存先を検証し、開始後にキャラクターを生成する。
+4. `DefineUI()` と会話登録の後に HUD を解決し、バインドを検査して表示する。Designer の再読込も同じ解決処理を使う。
+
 ゲームは C++ で組み立てた Desc と、JSON API から取得した Desc を同じ実行処理に渡せる。実行側は保存先や JSON のキーを扱わない。
 
 | 対象 | 定義 | 読み書き・編集 | 実行 |

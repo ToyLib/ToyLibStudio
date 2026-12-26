@@ -20,6 +20,19 @@ SceneEnvironment::SceneEnvironment(Application& app, ScenePostEffect* postEffect
     Reset();
 }
 
+SceneEnvironment::SceneEnvironment(Application& app, ScenePostEffect* postEffect,
+                                   std::shared_ptr<const ParticleCatalog> catalog, EnvironmentDocument document)
+    : mRuntime(app, postEffect)
+    , mPresets(std::move(document), std::move(catalog))
+{
+    Reset();
+}
+
+void SceneEnvironment::InstallPresets(const std::vector<EnvironmentDocument>& documents)
+{
+    for (const auto& document : documents) mPresets.Store(document);
+}
+
 void SceneEnvironment::Reset()
 {
     mRuntime.SetSettings(mPresets.Current());

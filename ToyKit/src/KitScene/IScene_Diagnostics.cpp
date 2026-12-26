@@ -9,8 +9,8 @@ void IScene::InspectLayout(SceneDiagnostics& report, const SceneLayoutDesc* layo
 {
     const std::string id = GetSceneID();
     const auto* document = GetLayoutDocument();
-    report.layoutFile = document ? document->path : mLayoutPath;
-    if ((layoutDraft || GetSceneLayoutDesc() || !mLayoutError.empty()) && report.layoutFile.empty())
+    report.layoutFile = document ? document->path : mDefinitions.layoutPath;
+    if ((layoutDraft || GetSceneLayoutDesc() || !mDefinitions.layoutError.empty()) && report.layoutFile.empty())
     {
         report.layoutFile = id + " (C++ Layout)";
     }
@@ -28,9 +28,9 @@ void IScene::InspectLayout(SceneDiagnostics& report, const SceneLayoutDesc* layo
             return;
         }
     }
-    else if (!mLayoutError.empty())
+    else if (!mDefinitions.layoutError.empty())
     {
-        report.BlockLayout(id, mLayoutError);
+        report.BlockLayout(id, mDefinitions.layoutError);
     }
     if (layout)
     {
