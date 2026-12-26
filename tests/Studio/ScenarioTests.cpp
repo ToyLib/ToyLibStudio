@@ -1,3 +1,6 @@
+#include "KitScenario/ScenarioCatalog.h"
+#include "KitScenario/ScenarioJson.h"
+#include "KitPhase/PhaseJson.h"
 #include <chrono>
 #include "TestSupport.h"
 #include "Common/EventPanel.h"
@@ -49,7 +52,7 @@ void EquivalentSignals()
     code.lines["start"] = {.text="Done", .routes={{.emission=EventEmissionDesc{"Test.Result",payload}}}};
     const auto json = ParseScenario(R"({"eventID":"Result","start":"start","nodes":[
         {"id":"start","text":"Done","event":"Test.Result","payload":{"score":7}}]})");
-    PhaseDocument phases;
+    PhaseDesc phases;
     phases.initial = "Start";
     phases.phases["Start"].transitions.push_back({"End",{"Test.Result",payload}});
     phases.phases["End"] = {};
@@ -89,7 +92,7 @@ void EquivalentSignals()
     CHECK(rejects([&] { draft.Save(ProjectEvents(game_entry::ProjectData(game))); }));
     CHECK(draft.Dirty() && LoadScenario(draft.file).lines == code.lines);
 
-    auto exercise = [&](EventRegistry registry, PhaseDocument data, auto emit) {
+    auto exercise = [&](EventRegistry registry, PhaseDesc data, auto emit) {
         EventBus bus;
         bus.Registry() = std::move(registry);
         PhaseController controller;

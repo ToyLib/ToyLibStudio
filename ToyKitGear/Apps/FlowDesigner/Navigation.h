@@ -1,4 +1,5 @@
 #pragma once
+#include "KitScenario/ScenarioCatalog.h"
 #include "../../../Game/ProjectData.h"
 #include "KitCore/DefinitionPaths.h"
 #include "FlowEditor.h"

@@ -1,0 +1,48 @@
+#pragma once
+
+#include "KitScene/EnvironmentDesc.h"
+#include <memory>
+
+namespace toy {
+class Application;
+class Actor;
+class StandaloneActor;
+}
+
+namespace toy::kit {
+
+// 照明・時計・空・パーティクルを適用し、終了時に開始前の環境を復元する。
+class EnvironmentRuntime
+{
+public:
+    explicit EnvironmentRuntime(Application& app, ScenePostEffect* postEffect = nullptr);
+    ~EnvironmentRuntime();
+    void SetSettings(const EnvironmentDesc& settings);
+    // ゲーム中の一時的な変更も含む。Settings().weather には保存用の設定が残る。
+    WeatherType CurrentWeather() const;
+    // true は開始時刻も適用する。進行中の時刻を保って照明などを試すときは false を渡す。
+    // プレビュー時の天候は保存用の設定と分ける。
+    void Apply(bool setClock, std::optional<WeatherType> previewWeather = {});
+    void RestartParticles();
+    void UpdateParticles(float deltaTime, const std::string& type = {});
+    void Update(float deltaTime);
+    const EnvironmentDesc& Settings() const { return mSettings; }
+    EnvironmentDesc& Settings() { return mSettings; }
+    bool AddLight(const LocalLightDesc& light);
+    void RemoveLight(size_t index);
+    PointLightComponent* Light(size_t index) const;
+    bool Owns(const PointLightComponent* light) const;
+    void ApplyLight(size_t index);
+
+private:
+    ScenePostEffect* mPostEffect = nullptr;
+    Application& mApp;
+    EnvironmentDesc mSettings;
+    std::optional<EnvironmentSettings> mPreviousEnvironment;
+    TimeOfDaySystem mPreviousClock;
+    EnvironmentDesc mPrevious;
+    std::vector<std::unique_ptr<Actor>> mLights;
+    std::vector<std::unique_ptr<StandaloneActor>> mParticles;
+};
+
+} // namespace toy::kit

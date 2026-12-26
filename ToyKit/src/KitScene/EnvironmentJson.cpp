@@ -1,3 +1,4 @@
+#include "KitScene/EnvironmentDocument.h"
 #include "EnvironmentJson.h"
 #include "KitLight/LocalLightJson.h"
 #include "../JsonKeys.h"
@@ -33,44 +34,6 @@ Vector3 ReadVector(const Json& v)
 }
 
 } // namespace
-
-// データの入力元にかかわらず、描画や時計に渡す前に値の範囲を確認する。
-void detail::ValidateEnvironment(const EnvironmentDesc& d)
-{
-    auto range = [](float value, float low, float high) {
-        return std::isfinite(value) && low <= value && value <= high;
-    };
-    auto positive = [](float v) { return std::isfinite(v) && v >= 0; };
-    auto vector = [](const Vector3& v) { return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z); };
-    auto color = [&](const Vector3& v) { return positive(v.x) && positive(v.y) && positive(v.z); };
-    if (d.postEffect)
-    {
-        Require(static_cast<size_t>(d.postEffect->type) < std::size(PostEffectNames) &&
-                range(d.postEffect->intensity, 0, 1), "postEffect");
-    }
-    Require(d.time.hour >= 0 && d.time.hour < 24 && d.time.minute >= 0 && d.time.minute < 60, "time");
-    Require(range(d.time.scale, 0, 86400), "time.scale");
-    Require(static_cast<size_t>(d.weather.type) < std::size(WeatherNames) && range(d.weather.intensity, 0, 1), "weather");
-    Require(static_cast<size_t>(d.sky) < std::size(SkyNames), "sky");
-    Require(range(d.space.starDensity, 0, 1) && range(d.space.starBrightness, 0, 5) &&
-            range(d.space.nebulaStrength, 0, 3) && range(d.space.rotationSpeed, -1, 1), "sky");
-    const auto& sun = d.lighting.sun;
-    Require(vector(sun.Position) && vector(sun.Target) && sun.Position != sun.Target,
-            "directional position equals target");
-    Require(color(sun.DiffuseColor) && color(sun.SpecColor) && positive(d.lighting.intensity) &&
-            color(d.lighting.ambient), "lighting");
-    Require(color(d.fog.base.Color) && positive(d.fog.base.MinDist) && std::isfinite(d.fog.base.MaxDist) &&
-            d.fog.base.MaxDist > d.fog.base.MinDist && range(d.fog.distanceScale, .1f, 5.f), "fog range");
-    for (const auto& particle : d.particles)
-    {
-        Require(DefinitionPaths::ValidId(particle.type) && vector(particle.offset) &&
-                std::isfinite(particle.scale) && particle.scale > 0, "particle");
-    }
-    for (const auto& light : d.lighting.localLights)
-    {
-        Require(light.IsValid(), "localLight");
-    }
-}
 
 namespace {
 
@@ -202,13 +165,13 @@ EnvironmentDesc detail::DecodeEnvironment(const Json& root)
     Read(base, "far", d.fog.base.MaxDist);
     Read(fog, "distanceScale", d.fog.distanceScale);
     Read(fog, "weatherEnabled", d.fog.weatherEnabled);
-    ValidateEnvironment(d);
+    d.Validate();
     return d;
 }
 
 Json detail::EncodeEnvironment(const EnvironmentDesc& d)
 {
-    ValidateEnvironment(d);
+    d.Validate();
     auto vec = [](const Vector3& v) { return Json::array({v.x, v.y, v.z}); };
     const auto& s = d.lighting.sun;
     Json root = {

@@ -739,7 +739,7 @@ private:
         {
             ImGui::TextColored(toy::kit::gear::theme::Error(), "%s", Tr("Select a readable image."));
         }
-        if (bg.enabled && scene.GetEnvironment() && scene.GetEnvironment()->Settings().sky != SkyType::None)
+        if (bg.enabled && scene.GetEnvironment() && scene.GetEnvironment()->Runtime().Settings().sky != SkyType::None)
         {
             ImGui::TextWrapped("%s", Tr("If the sky covers the background, set Sky to None under Environment."));
         }

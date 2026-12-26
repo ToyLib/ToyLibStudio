@@ -65,14 +65,14 @@ void ShowEnvironment(Application& app, LightingManager& lighting)
 
 void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock, bool paused = false)
 {
-    auto& d = env.Settings();
+    auto& d = env.Runtime().Settings();
     ImGui::Text(Tr("Now %02d:%02d"), clock.GetHour(), clock.GetMinute());
     ImGui::SameLine();
     bool changed = ImGui::Checkbox(Label("Running"), &d.time.running);
     ImGui::SetItemTooltip("%s", Tr("Advances in-game time. When off, time stays where it is."));
     bool setClock = false;
     // 表示中の値をそのまま保存用の下書きにコピーしない。操作した項目だけを書き込む。
-    auto weather = paused ? env.CurrentWeather() : d.weather.type;
+    auto weather = paused ? env.Runtime().CurrentWeather() : d.weather.type;
     if (ImGui::CollapsingHeader(Label("Post Effect")))
     {
         bool enabled = d.postEffect.has_value();
@@ -160,7 +160,7 @@ void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock, bool paused 
         {
             ImGui::TextDisabled("%s", Tr("Weather fog requires Sky = Weather."));
         }
-        const auto type = changed || setClock ? weather : env.CurrentWeather();
+        const auto type = changed || setClock ? weather : env.Runtime().CurrentWeather();
         const float factor = d.FogFactor(type);
         const float far = d.fog.distanceScale * factor * d.fog.base.MaxDist;
         ImGui::TextWrapped(Tr("Scale x weather x far: %.2f x %.2f x %.2f = %.2f"),
@@ -207,7 +207,7 @@ void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock, bool paused 
     }
     else if (changed || setClock)
     {
-        env.Apply(setClock, weather);
+        env.Runtime().Apply(setClock, weather);
     }
 }
 
@@ -216,18 +216,18 @@ void EditEnvironment(SceneEnvironment& env, TimeOfDaySystem& clock, bool paused 
 // 環境プリセットの選択と保存を扱い、編集中の設定に反映する。
 void EnvironmentEditor::DrawPresets(SceneEnvironment& env)
 {
-    if (!env.SupportsPresets())
+    if (!env.Document().SupportsPresets())
     {
         return;
     }
 
     std::string selected;
     ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * .46f);
-    if (ImGui::BeginCombo(Label("Preset"), env.PresetID().c_str()))
+    if (ImGui::BeginCombo(Label("Preset"), env.Document().PresetID().c_str()))
     {
-        for (const auto& id : env.Presets())
+        for (const auto& id : env.Document().Presets())
         {
-            const bool active = id == env.PresetID();
+            const bool active = id == env.Document().PresetID();
             if (ImGui::Selectable(id.c_str(), active) && !active)
             {
                 selected = id;
@@ -249,7 +249,7 @@ void EnvironmentEditor::DrawPresets(SceneEnvironment& env)
     ImGui::SetItemTooltip("%s", Tr("Saves the current settings as a new environment and switches to it."));
     if (ImGui::BeginPopupModal(Label("New environment preset"), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
     {
-        ImGui::Text(Tr("Copy from %s"), env.PresetID().c_str());
+        ImGui::Text(Tr("Copy from %s"), env.Document().PresetID().c_str());
         if (ImGui::IsWindowAppearing())
         {
             ImGui::SetKeyboardFocusHere();
@@ -295,7 +295,7 @@ void EnvironmentEditor::DrawPresets(SceneEnvironment& env)
     if (ImGui::BeginPopupModal(Label("Switch environment?"), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
     {
         ImGui::Text(Tr("Discard unsaved changes to %s and switch to %s?"),
-                    env.PresetID().c_str(), mPendingPreset.c_str());
+                    env.Document().PresetID().c_str(), mPendingPreset.c_str());
         if (ImGui::Button(Label("Discard and switch")))
         {
             selected = mPendingPreset;
@@ -336,25 +336,25 @@ void EnvironmentEditor::DrawContents(Application& app, SceneEnvironment& env, bo
     ImGui::BeginChild("EnvironmentTab");
     DrawPresets(env);
     EditEnvironment(env, *app.GetTimeOfDaySystem(), paused);
-    if (EditParticles(app, env.Settings().particles, true))
+    if (EditParticles(app, env.Runtime().Settings().particles, true))
     {
-        env.RestartParticles();
+        env.Runtime().RestartParticles();
     }
     ShowEnvironment(app, *lighting);
     ImGui::Separator();
     // ライトの生成・破棄に追従するため、フレームをまたいで参照を保持しない。
     if (ImGui::Button(Label("Add point light")))
     {
-        env.AddLight({.name = "Point"});
+        env.Runtime().AddLight({.name = "Point"});
     }
     ImGui::SameLine();
     if (ImGui::Button(Label("Add spot light")))
-        env.AddLight({.name = "Spot", .type = LocalLightType::Spot});
+        env.Runtime().AddLight({.name = "Spot", .type = LocalLightType::Spot});
     const auto& lights = lighting->GetPointLights();
-    auto& entries = env.Settings().lighting.localLights;
+    auto& entries = env.Runtime().Settings().lighting.localLights;
     std::unordered_map<const PointLightComponent*, size_t> fixed;
     fixed.reserve(entries.size());
-    for (size_t i = 0; i < entries.size(); ++i) fixed.emplace(env.Light(i), i);
+    for (size_t i = 0; i < entries.size(); ++i) fixed.emplace(env.Runtime().Light(i), i);
 
     const auto selected = lighting->SelectLocalLights(app.GetRenderer()->GetCameraPosition());
     const auto drawn = std::count_if(selected.begin(), selected.end(), [](auto* l) { return l != nullptr; });
@@ -397,7 +397,7 @@ void EnvironmentEditor::DrawContents(Application& app, SceneEnvironment& env, bo
                 if (EditLocalLight(entries[j]))
                 {
                     replaced = type != entries[j].type;
-                    env.ApplyLight(j);
+                    env.Runtime().ApplyLight(j);
                 }
                 if (mGuides)
                 {
@@ -421,7 +421,7 @@ void EnvironmentEditor::DrawContents(Application& app, SceneEnvironment& env, bo
         if (replaced) break; // 登録リストが変更された。
         if (remove)
         {
-            env.RemoveLight(entry->second);
+            env.Runtime().RemoveLight(entry->second);
             break; // 登録リストが変わるので次フレームで再列挙する。
         }
     }

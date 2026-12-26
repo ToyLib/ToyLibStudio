@@ -241,7 +241,7 @@ ToyKit の [SceneEnvironment](../../../ToyKit/include/KitScene/SceneEnvironment.
 
 `mode` の省略時は `Continue` です。`Stop` と `Continue` はモードだけで指定できます。たとえば停止する場合は `{"mode":"Stop"}` です。`Play` は `file` も必要です。`volume` は省略時に 1、`fadeInSec` は 0 になります。保存時は固定の既定値を省きます。モードを切り替えても、選択済みの曲や調整した値は保持されます。
 
-以下は [Field](../../../Game/OniTaiji/KitGear/Scenes/Field/Audio.json) の設定例です。[SceneAudio](../../../ToyKit/include/KitScene/SceneAudio.h) はシーン開始時に `Audio.json` を読み込みます。ファイルがなければ直前の曲を継続します。環境プリセットを切り替えても曲は変わりません。
+以下は [Field](../../../Game/OniTaiji/KitGear/Scenes/Field/Audio.json) の設定例です。シーン開始時に [SceneAudioDocument](../../../ToyKit/include/KitScene/SceneAudioDocument.h) が `Audio.json` を読み込み、`SceneAudio` がその設定を再生に反映します。ファイルがなければ直前の曲を継続します。環境プリセットを切り替えても曲は変わりません。
 
 ```json
 {

@@ -1,3 +1,5 @@
+#include "KitScenario/ScenarioCatalog.h"
+#include "KitPhase/PhaseJson.h"
 #include "../../../Game/ProjectData.h"
 #include "EventCatalog.h"
 #include "Project.h"

@@ -99,18 +99,18 @@ struct SceneViewer::Session
     static bool SwitchPresetKeepingPreview(Application& app, SceneEnvironment& env, const std::string& id)
     {
         const auto clock = *app.GetTimeOfDaySystem();
-        const auto weather = env.CurrentWeather();
+        const auto weather = env.Runtime().CurrentWeather();
         if (!env.SwitchPreset(id)) return false;
         *app.GetTimeOfDaySystem() = clock;
-        env.Apply(false, weather);
+        env.Runtime().Apply(false, weather);
         return true;
     }
 
     // ゲームが選んだプリセットを誤って上書きしない。エディタで明示的に選んだものは維持する。
     bool PrepareEnvironment(Application& app, SceneEnvironment& env)
     {
-        if (env.PresetID() == editorPreset) return true;
-        const auto current = env.PresetID();
+        if (env.Document().PresetID() == editorPreset) return true;
+        const auto current = env.Document().PresetID();
         if (env.HasUnsavedChanges() || !SwitchPresetKeepingPreview(app, env, "Default")) return false;
         runtimePreset = current == "Default" ? "" : current;
         editorPreset = "Default";
@@ -163,7 +163,7 @@ struct SceneViewer::Session
     Session(IScene& owner, Application& app)
         : owner(&owner), assetRoot(ProjectPaths::Base(*app.GetAssetManager()).string()), paths(*app.GetAssetManager()),
           document(LayoutSource(owner)), draft(document, owner.GetLayoutDocument() ? owner.GetSceneLayoutDesc() : nullptr),
-          preview(owner), audio(owner.GetAudio()), files(assetRoot) {}
+          preview(owner), audio(owner), files(assetRoot) {}
 
     void Restore()
     {

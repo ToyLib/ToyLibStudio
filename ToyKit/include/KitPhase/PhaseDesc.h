@@ -5,7 +5,6 @@
 #include <array>
 #include <functional>
 #include <optional>
-#include <filesystem>
 #include <utility>
 #include <map>
 #include <string>
@@ -72,9 +71,9 @@ struct PhaseDefinition
     void SetState(const std::string& id, NPCState state);
 };
 
-struct PhaseDocument
+struct PhaseDesc
 {
-    bool operator==(const PhaseDocument&) const = default;
+    bool operator==(const PhaseDesc&) const = default;
     std::string initial;
     std::map<std::string, PhaseDefinition> phases;
     void Rename(std::string from, std::string to);
@@ -90,10 +89,5 @@ struct PhaseDocument
                               const std::vector<std::string>& npcIds,
                               const ScenarioResolver& resolve) const;
 };
-
-// Phases.json の全遷移先を検査してから返す。
-std::string PhasesJson(const PhaseDocument& document);
-PhaseDocument ParsePhases(const std::string& json);
-PhaseDocument ReadPhases(const std::filesystem::path& file);
 
 } // namespace toy::kit

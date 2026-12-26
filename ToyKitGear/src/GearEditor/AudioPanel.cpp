@@ -1,3 +1,4 @@
+#include "KitScene/SceneAudioDocument.h"
 #include "KitCore/DefinitionPaths.h"
 #include "KitCore/ProjectPaths.h"
 #include "AudioPanel.h"
@@ -17,33 +18,33 @@ void AudioPanel::Revert(Application& app)
 {
     app.GetAudioSystem()->StopMusic(toy::MusicLayer::Preview);
     mPreviewFailed = false;
-    bgm = mAudio.Settings();
+    bgm = mScene.GetAudio().Settings();
     mStatus = Tr("Restored last saved settings");
 }
 
 void AudioPanel::Draw(Application& app, SceneFileControls& files)
 {
-    const bool hasPath = !mAudio.Path().empty();
+    const bool hasPath = !mScene.AudioDocument().Path().empty();
     const auto action = SceneFileBar{Dirty(), hasPath, hasPath}.Draw();
     if (action == SceneFileBar::Action::Save)
     {
-        const bool saved = mAudio.Save(bgm);
+        const bool saved = mScene.SaveAudio(bgm);
         if (saved) mPreviewFailed = false;
         mStatus = saved ? Tr("Saved") : Tr("Save failed. Check file and values.");
     }
     files.SaveAs(action, toy::kit::DefinitionPaths::AudioFile, mStatus, [&](const std::string& path) {
         const auto dest = DefinitionPaths::ResolveMounted(*app.GetAssetManager(), path).string();
-        if (dest != mAudio.Path())
+        if (dest != mScene.AudioDocument().Path())
         {
-            return SceneAudio::SaveAs(dest, bgm);
+            return SceneAudioDocument::SaveAs(dest, bgm);
         }
-        return !std::filesystem::exists(dest) && mAudio.Save(bgm);
+        return !std::filesystem::exists(dest) && mScene.SaveAudio(bgm);
     });
     if (action == SceneFileBar::Action::Reload)
     {
-        if (mAudio.Reload())
+        if (mScene.ReloadAudio())
         {
-            bgm = mAudio.Settings();
+            bgm = mScene.GetAudio().Settings();
             mPreviewFailed = false;
             mStatus = Tr("Reloaded");
         }
@@ -56,7 +57,7 @@ void AudioPanel::Draw(Application& app, SceneFileControls& files)
     {
         Revert(app);
     }
-    SceneFileBar::Status(mAudio.Path(), Dirty(), mStatus);
+    SceneFileBar::Status(mScene.AudioDocument().Path(), Dirty(), mStatus);
     ImGui::BeginChild("AudioTab");
     ImGui::SeparatorText("BGM");
     DrawBGM(app);
@@ -116,7 +117,7 @@ void AudioPanel::DrawBGM(Application& app)
     ImGui::BeginDisabled(!bgm.Valid());
     if (ImGui::Button(Label("Preview##bgm")))
     {
-        mPreviewFailed = !bgm.Play(audioSystem, MusicLayer::Preview);
+        mPreviewFailed = !SceneAudio::Play(audioSystem, MusicLayer::Preview, bgm);
     }
     ImGui::EndDisabled();
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))

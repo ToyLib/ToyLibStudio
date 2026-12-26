@@ -1,3 +1,4 @@
+#include "KitPhase/PhaseJson.h"
 #include "GearUI/Theme.h"
 #include "GearEditor/SceneSelector.h"
 #include "GearEditor/SceneViewer.h"
@@ -46,13 +47,13 @@ void SceneSelector::Open(GameFlow& flow, const SceneViewer& viewer)
     {
         Row row{id, id.empty() ? flow.CurrentScene()->GetSceneID() : id, {}};
         if (row.label.empty()) row.label = Tr("(unnamed)");
-        auto collect = [&](const PhaseDocument& doc) {
+        auto collect = [&](const PhaseDesc& doc) {
             for (const auto& [name, phase] : doc.phases) row.phases.push_back(name);
         };
         if (id == current)
         {
             mScene = static_cast<int>(mRows.size());
-            collect(flow.CurrentScene()->Phases().Document());
+            collect(flow.CurrentScene()->Phases().Desc());
         }
         else if (!DefinitionPaths::SceneDirectory(id).empty())
         {

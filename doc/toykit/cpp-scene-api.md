@@ -55,9 +55,9 @@ FlowDefinition MakeFlow()
     return flow;
 }
 
-PhaseDocument MakeFieldPhases()
+PhaseDesc MakeFieldPhases()
 {
-    PhaseDocument doc;
+    PhaseDesc doc;
     doc.initial = "Exploration";
     auto& field = doc.phases["Exploration"];
     field.spawners["Camp"] = SpawnerState::Active;
@@ -98,7 +98,7 @@ protected:
 
 ## シーン内の進行
 
-`DefineWorld()` で `SetPhases(PhaseDocument)` を呼ぶと、そのシーンの Phases.json を読みません。省略した場合は [Phases.json](phases.md) を使います。配置は別に選べるので、`SetLayout()` と Layout.json のどちらとも組み合わせられます。
+`DefineWorld()` で `SetPhases(PhaseDesc)` を呼ぶと、そのシーンの Phases.json を読みません。省略した場合は [Phases.json](phases.md) を使います。配置は別に選べるので、`SetLayout()` と Layout.json のどちらとも組み合わせられます。
 
 上の例は進行部分の抜粋です。実行には次の準備が必要です。
 

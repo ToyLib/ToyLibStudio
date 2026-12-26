@@ -1,4 +1,5 @@
 #pragma once
+#include "KitPhase/PhaseJson.h"
 #include "PhaseEditor.h"
 #include <set>
 
@@ -8,7 +9,7 @@ enum class ScenarioScope { Phase, Scene, All, Unreferenced };
 // 未選択のシーンは保存済みの構成を使い、編集中のシーンだけ下書きを優先する。
 struct ScenarioTree
 {
-    std::map<fs::path, toy::kit::PhaseDocument> saved;
+    std::map<fs::path, toy::kit::PhaseDesc> saved;
     std::map<fs::path, std::string> errors;
     ScenarioScope scope = ScenarioScope::All;
 
@@ -27,7 +28,7 @@ struct ScenarioTree
         }
     }
 
-    const toy::kit::PhaseDocument* Data(const PhaseEditor& editor, const fs::path& scene) const
+    const toy::kit::PhaseDesc* Data(const PhaseEditor& editor, const fs::path& scene) const
     {
         if (editor.draft.file.parent_path() == scene) return &editor.draft.data;
         auto it = saved.find(scene);

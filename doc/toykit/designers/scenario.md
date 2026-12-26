@@ -117,6 +117,6 @@ Layout Designer で配置 ID を変更または削除したら、フェーズを
 
 ## C++ と共有するデータ API
 
-フェーズの編集には `PhaseDocument` を使います。`Rename` は初期フェーズと遷移先をまとめて更新し、`Remove` は参照が残るフェーズの削除を拒否します。`PhaseDefinition::SetState` で配置の状態を変更できます。`ParsePhases` と `PhasesJson` は遷移と会話イベントの配列順を保持します。
+フェーズの編集には `PhaseDesc` を使います。`Rename` は初期フェーズと遷移先をまとめて更新し、`Remove` は参照が残るフェーズの削除を拒否します。`PhaseDefinition::SetState` で配置の状態を変更できます。`ParsePhases` と `PhasesJson` は遷移と会話イベントの配列順を保持します。
 
 会話の編集には `ParseScenarioDocument` で読み込んだ `ScenarioDocument` を使います。`ScenarioJson` で保存するとノード順と座標も残ります。プレビューとゲームは `Build()` で検証した `ScenarioDesc` を再生します。C++ だけで再生するときは `ScenarioDesc` を直接組み立てて `RegisterScenario()` に渡せます。

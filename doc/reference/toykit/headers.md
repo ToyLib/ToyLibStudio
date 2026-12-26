@@ -158,7 +158,8 @@
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
 | [`KitPhase/PhaseController.h`](../../../ToyKit/include/KitPhase/PhaseController.h) | `PhaseController` | 直接 |
-| [`KitPhase/PhaseDesc.h`](../../../ToyKit/include/KitPhase/PhaseDesc.h) | `ScenarioResolver`, `SpawnerState`, `NPCState`, `PhaseTalk`, `PhaseTransition`, `PhaseTime`, `PhaseDefinition`, `PhaseDocument` | 直接 |
+| [`KitPhase/PhaseDesc.h`](../../../ToyKit/include/KitPhase/PhaseDesc.h) | `ScenarioResolver`, `SpawnerState`, `NPCState`, `PhaseTalk`, `PhaseTransition`, `PhaseTime`, `PhaseDefinition`, `PhaseDesc` | 直接 |
+| [`KitPhase/PhaseJson.h`](../../../ToyKit/include/KitPhase/PhaseJson.h) | — | 直接 |
 
 ## KitPrefab
 
@@ -186,19 +187,28 @@
 |---|---|---|
 | [`KitScenario/DialogueController.h`](../../../ToyKit/include/KitScenario/DialogueController.h) | `DialogueActor`, `DialogueController` | 直接 |
 | [`KitScenario/DialogueShot.h`](../../../ToyKit/include/KitScenario/DialogueShot.h) | `DialogueShotDesc`, `DialogueShot` | 直接 |
-| [`KitScenario/ScenarioPlayer.h`](../../../ToyKit/include/KitScenario/ScenarioPlayer.h) | `ScenarioRoute`, `ScenarioCamera`, `ScenarioLine`, `ScenarioDesc`, `ScenarioNode`, `ScenarioDocument`, `ScenarioEntry`, `ScenarioCatalog`, `ScenarioPlayer` | 直接 |
+| [`KitScenario/ScenarioCatalog.h`](../../../ToyKit/include/KitScenario/ScenarioCatalog.h) | `ScenarioEntry`, `ScenarioCatalog` | 直接 |
+| [`KitScenario/ScenarioDesc.h`](../../../ToyKit/include/KitScenario/ScenarioDesc.h) | `ScenarioRoute`, `ScenarioCamera`, `ScenarioLine`, `ScenarioDesc` | 直接 |
+| [`KitScenario/ScenarioDocument.h`](../../../ToyKit/include/KitScenario/ScenarioDocument.h) | `ScenarioNode`, `ScenarioDocument` | 直接 |
+| [`KitScenario/ScenarioJson.h`](../../../ToyKit/include/KitScenario/ScenarioJson.h) | — | 直接 |
+| [`KitScenario/ScenarioPlayer.h`](../../../ToyKit/include/KitScenario/ScenarioPlayer.h) | `ScenarioPlayer` | 直接 |
 
 ## KitScene
 
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
 | [`KitScene/CastActor.h`](../../../ToyKit/include/KitScene/CastActor.h) | `CastActor` | 個別 |
+| [`KitScene/EnvironmentDesc.h`](../../../ToyKit/include/KitScene/EnvironmentDesc.h) | `SkyType`, `TimeDesc`, `WeatherDesc`, `LightingDesc`, `FogDesc`, `EnvironmentDesc` | 直接 |
+| [`KitScene/EnvironmentDocument.h`](../../../ToyKit/include/KitScene/EnvironmentDocument.h) | `EnvironmentDocument` | 直接 |
+| [`KitScene/EnvironmentRuntime.h`](../../../ToyKit/include/KitScene/EnvironmentRuntime.h) | `EnvironmentRuntime` | 直接 |
 | [`KitScene/IScene.h`](../../../ToyKit/include/KitScene/IScene.h) | `PlayerSpawnDesc`, `NPCTalkDesc`, `SceneCheckInput`, `SceneContext`, `IScene` | 直接 |
 | [`KitScene/PrimitiveDesc.h`](../../../ToyKit/include/KitScene/PrimitiveDesc.h) | `Box`, `Sphere`, `Plane`, `Cylinder`, `Cone`, `Capsule`, `Ring`, `Grid`, `Shape`, `PrimitiveDesc` | 直接 |
-| [`KitScene/SceneAudio.h`](../../../ToyKit/include/KitScene/SceneAudio.h) | `BGMMode`, `SceneAudioDesc`, `SceneAudio` | 個別 |
+| [`KitScene/SceneAudio.h`](../../../ToyKit/include/KitScene/SceneAudio.h) | `SceneAudio` | 直接 |
+| [`KitScene/SceneAudioDesc.h`](../../../ToyKit/include/KitScene/SceneAudioDesc.h) | `BGMMode`, `SceneAudioDesc` | 直接 |
+| [`KitScene/SceneAudioDocument.h`](../../../ToyKit/include/KitScene/SceneAudioDocument.h) | `SceneAudioDocument` | 直接 |
 | [`KitScene/SceneCharacters.h`](../../../ToyKit/include/KitScene/SceneCharacters.h) | `SceneCharacters` | 個別 |
 | [`KitScene/SceneDiagnostics.h`](../../../ToyKit/include/KitScene/SceneDiagnostics.h) | `SceneDiagnostics` | 直接 |
-| [`KitScene/SceneEnvironment.h`](../../../ToyKit/include/KitScene/SceneEnvironment.h) | `SkyType`, `TimeDesc`, `WeatherDesc`, `LightingDesc`, `FogDesc`, `EnvironmentDesc`, `SceneEnvironment` | 個別 |
+| [`KitScene/SceneEnvironment.h`](../../../ToyKit/include/KitScene/SceneEnvironment.h) | `SceneEnvironment` | 直接 |
 | [`KitScene/SceneLayoutDesc.h`](../../../ToyKit/include/KitScene/SceneLayoutDesc.h) | `PlacementDesc`, `MarkerRoute`, `MarkerDesc`, `ResolvedMarkerRoute`, `MarkerView`, `PlayArea`, `OceanSettings`, `GroundDesc`, `BackgroundFit`, `Background2DDesc`, `FixedCameraMarkers`, `DialogueStaging`, `DialogueStyle`, `SceneLayoutDesc` | 直接 |
 | [`KitScene/SceneLayoutDocument.h`](../../../ToyKit/include/KitScene/SceneLayoutDocument.h) | `SceneLayoutDocument` | 直接 |
 | [`KitScene/ScenePostEffect.h`](../../../ToyKit/include/KitScene/ScenePostEffect.h) | `SceneEffectStage`, `ScenePostEffectSettings`, `PostEffectPlayback`, `ScenePostEffect` | 個別 |

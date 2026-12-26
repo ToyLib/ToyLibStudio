@@ -1,4 +1,5 @@
 #pragma once
+#include "KitScenario/ScenarioCatalog.h"
 #include "Camera/CameraRegistry.h"
 
 #include "Engine/Core/Application.h"
@@ -6,6 +7,7 @@
 #include "Input/InputSystem.h"
 #include "KitScene/SceneEnvironment.h"
 #include "KitScene/SceneAudio.h"
+#include "KitScene/SceneAudioDocument.h"
 #include "KitUI/PauseMenu.h"
 
 #include "KitScene/SceneLayoutDocument.h"
@@ -92,7 +94,11 @@ public:
     const PhaseController& Phases() const { return mPhases; }
     SceneStage& GetStage() { return mStage; }
     const SceneStage& GetStage() const { return mStage; }
-    SceneAudio& GetAudio() { return mAudio; }
+    const SceneAudio& GetAudio() const { return mAudio; }
+    bool HasCodeAudio() const { return mCodeAudio; }
+    const SceneAudioDocument& AudioDocument() const { return mAudioDocument; }
+    bool ReloadAudio();
+    bool SaveAudio(const SceneAudioDesc& settings);
     ScenePostEffect& GetPostEffect() { return mPostEffect; }
     SceneEnvironment* GetEnvironment() const { return mEnvironment.get(); }
 
@@ -422,7 +428,7 @@ protected:
         mCodeDifficulty = difficulty;
     }
     // DefineWorld で指定した場合は Phases.json を読まず、確定した配置に対して検証する。
-    void SetPhases(PhaseDocument phases);
+    void SetPhases(PhaseDesc phases);
     // Layout の二人の演者とカメラを使って PhaseStart の台本を再生する。
     bool SetupStagedDialogue(std::function<void()> onFailure);
     // DefineUI で会話枠と配役を準備し、PhaseStart の再生方法を登録する。
@@ -479,6 +485,8 @@ private:
     std::string mLayoutPath, mLayoutError;
     SceneStage mStage{*this};
     SceneAudio mAudio;
+    SceneAudioDocument mAudioDocument;
+    bool mCodeAudio = false;
     ScenePostEffect mPostEffect;
     // 接地などで実行用の座標だけを変更する。保存・編集には読み込み時の値を使う。
     std::optional<SceneLayoutDesc> mLayout;
@@ -497,7 +505,7 @@ private:
     void LoadPhases(const std::filesystem::path& file);
     void RegisterPhaseTalks(const std::string& targetId, Prefab& npc);
     std::optional<SpawnDifficultyDesc> mCodeDifficulty;
-    std::optional<PhaseDocument> mCodePhases;
+    std::optional<PhaseDesc> mCodePhases;
     std::map<std::string, ScenarioDesc> mCodeScenarios;
     std::map<std::filesystem::path, ScenarioCatalog> mScenarioCatalogs;
     const ScenarioCatalog& Scenarios(const class DefinitionPaths& paths);

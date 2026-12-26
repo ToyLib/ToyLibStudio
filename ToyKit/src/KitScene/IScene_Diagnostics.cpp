@@ -1,5 +1,4 @@
 #include "KitCore/ProjectPaths.h"
-#include "EnvironmentJson.h"
 #include "SceneLayoutValidation.h"
 #include "Utils/Log.h"
 #include "KitScene/IScene.h"
@@ -191,13 +190,13 @@ std::vector<std::string> IScene::CheckScene(SceneCheckInput input) const
     const auto* environment = input.environment;
     if (!environment && mEnvironment)
     {
-        environment = &mEnvironment->Settings();
+        environment = &mEnvironment->Runtime().Settings();
     }
     if (environment)
     {
         try
         {
-            detail::ValidateEnvironment(*environment);
+            environment->Validate();
         }
         catch (const std::invalid_argument& e)
         {

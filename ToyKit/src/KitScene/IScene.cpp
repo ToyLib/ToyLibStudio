@@ -1,3 +1,6 @@
+#include "KitScene/SceneAudioDocument.h"
+#include "KitScenario/ScenarioCatalog.h"
+#include "KitPhase/PhaseJson.h"
 #include "KitCore/DefinitionPaths.h"
 #include "KitEvent/EventDocument.h"
 #include "Environment/TimeOfDaySystem.h"
@@ -53,7 +56,7 @@ void IScene::Tick(float deltaTime)
     // Environment.json の粒子は天候と同じ時間で進める。攻撃などの一時エフェクトは停止する。
     if (mEnvironment)
     {
-        mEnvironment->Update(ui ? ui->EnvironmentDeltaTime(deltaTime) : deltaTime);
+        mEnvironment->Runtime().Update(ui ? ui->EnvironmentDeltaTime(deltaTime) : deltaTime);
     }
     if (paused)
     {
@@ -107,13 +110,13 @@ void IScene::Init(const SceneContext& ctx)
             EmitSignal(Events::Phase::Exited, {{"sceneId",id},{"phaseId",before}});
         }
         const auto& phase = *mPhases.State();
-        const auto* previous = before.empty() ? nullptr : &mPhases.Document().phases.at(before);
+        const auto* previous = before.empty() ? nullptr : &mPhases.Desc().phases.at(before);
         // 基本設定同士の遷移では、進行中の時計やシナリオによる変更を維持する。
         const bool restoreTime = previous && previous->time && !phase.time;
         const bool restoreWeather = previous && previous->weather && !phase.weather;
         if (phase.time || phase.weather || restoreTime || restoreWeather)
         {
-            const auto& base = EnsureEnvironment().Settings();
+            const auto& base = EnsureEnvironment().Runtime().Settings();
             auto* clock = mApp->GetTimeOfDaySystem();
             if (const auto& time = phase.time)
                 clock->TransitionTo(time->hour, time->minute, time->duration);
@@ -179,10 +182,14 @@ void IScene::InitScene()
             LoadEnvironment(file);
         }
     }
-    if (!mAudio.IsCodeDefined())
+    if (!mCodeAudio)
     {
         const auto path = dir.empty() ? std::string{} : DefinitionPaths::ResolveMounted(assets, dir + DefinitionPaths::AudioFile).string();
-        mAudio.Init(mApp->GetAudioSystem(), path);
+        mAudioDocument = SceneAudioDocument(path);
+        std::error_code ec;
+        if (!path.empty() && std::filesystem::exists(path, ec) && !mAudioDocument.Reload())
+            toy::LogError("Failed to load scene audio: %s", path.c_str());
+        mAudio.Apply(mApp->GetAudioSystem(), mAudioDocument.Settings());
     }
     mLayout.reset();
     mLayoutDocument.reset();
@@ -292,6 +299,8 @@ void IScene::Unload()
 
     mFixedCamera = {};
     mAudio.Release();
+    mCodeAudio = false;
+    mAudioDocument = SceneAudioDocument{};
     mStage.Release();
     mPostEffect.Release();
     mEnvironment.reset();
@@ -329,7 +338,7 @@ void IScene::DestroyAllActors()
     mActors.clear();
 }
 
-void IScene::SetPhases(PhaseDocument phases)
+void IScene::SetPhases(PhaseDesc phases)
 {
     mCodePhases = std::move(phases);
 }
@@ -359,7 +368,7 @@ void IScene::LoadPhases(const std::filesystem::path& file)
     {
         return;
     }
-    PhaseDocument document;
+    PhaseDesc document;
     try
     {
         if (mCodePhases)
@@ -422,7 +431,7 @@ bool IScene::SetupStagedDialogue(std::function<void()> onFailure)
 
 void IScene::RegisterPhaseTalks(const std::string& targetId, Prefab& npc)
 {
-    for (const auto& [id, phase] : mPhases.Document().phases)
+    for (const auto& [id, phase] : mPhases.Desc().phases)
     {
         for (const auto& talk : phase.events)
         {

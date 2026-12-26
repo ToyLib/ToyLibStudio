@@ -1,4 +1,5 @@
 #pragma once
+#include "KitScenario/ScenarioDocument.h"
 #include "GearUI/Theme.h"
 #include "Navigation.h"
 

@@ -67,12 +67,12 @@ int main(int argc, char** argv)
         if (dynamic_cast<toy::MessageBoxActor*>(ui->GetTop()))
         {
             const auto effect = intro->GetPostEffect().Current().stage0;
-            if (intro->GetEnvironment()->PresetID() == "Narration")
+            if (intro->GetEnvironment()->Document().PresetID() == "Narration")
             {
                 CHECK(effect.type == toy::PostEffectType::Sepia && effect.intensity == 1.f);
                 narration = true;
             }
-            else if (intro->GetEnvironment()->PresetID() == "Default")
+            else if (intro->GetEnvironment()->Document().PresetID() == "Default")
             {
                 CHECK(narration && effect.type == toy::PostEffectType::None);
                 conversation = true;
@@ -149,29 +149,25 @@ int main(int argc, char** argv)
         step();
         CHECK(reported == defeated);
     }
-    std::set<uint64_t> survivors;
-    auto remaining = enemies();
-    CHECK(!remaining.empty());
-    for (auto enemy : remaining) survivors.insert(enemy.InstanceId());
+    CHECK(field->Phases().Current() == "MidBoss" && !master());
+    for (int i = 0; i < 20; ++i) step();
+    auto bosses = enemies();
+    CHECK(bosses.size() == 1 && !master());
+    auto boss = bosses.front();
+    CHECK(defeated.insert(boss.InstanceId()).second);
+    boss.Resolve()->ReceiveHit({{"damage",10000}});
+    CHECK(boss.Resolve()->IsDefeated());
+    step();
+    CHECK(reported == defeated && field->Phases().Current() == "MasterEvent");
     step();
     CHECK(master() && master()->IsActive());
-    bool walking = false;
-    // 両キャンプの再出現間隔（15 秒、8 秒）を超えても新しい個体がいない。
+    // 両キャンプの再出現間隔を超えても雑魚・中ボスが再出現しない。
     for (int i = 0; i < 500; ++i)
     {
         step();
-        for (auto enemy : enemies()) CHECK(survivors.contains(enemy.InstanceId()));
-        for (auto enemy : remaining)
-        {
-            if (auto* body = enemy.Resolve(); body && body->IsExiting())
-            {
-                walking = true;
-                body->ReceiveHit({{"damage",10000}});
-                CHECK(!body->IsDefeated());
-            }
-        }
+        CHECK(enemies().empty());
     }
-    CHECK(walking && exited == survivors && reported == defeated && enemies().empty());
+    CHECK(reported == defeated);
     auto* target = field->FindPreviewTarget(layout->player->position);
     CHECK(target && target->prefab.Resolve());
     target->prefab.Resolve()->SetPosition(master()->GetPosition());
@@ -204,24 +200,47 @@ int main(int argc, char** argv)
     exited.clear();
     defeated.clear();
     reported.clear();
-    survivors.clear();
+    std::set<uint64_t> survivors;
     for (int i = 0; i < 20; ++i) step();
-    for (int i = 0; i < 10; ++i)
+    // 再出現待ちの間に仲間が倒した敵もフェーズの撃破数に含まれる。
+    for (int wave = 0; wave < 3 && reported.size() < 10; ++wave)
     {
-        if (i == 5 || i == 9)
-            for (int frame = 0; frame < 500; ++frame) step();
-        auto live = enemies();
-        CHECK(!live.empty());
-        auto victim = i % 2 ? live.back() : live.front();
-        CHECK(defeated.insert(victim.InstanceId()).second);
-        victim.Resolve()->ReceiveHit({{"damage",10000}});
-        step();
-        CHECK(reported == defeated);
+        if (wave != 0)
+            for (int frame = 0; frame < 500 && reported.size() < 10; ++frame) step();
+        const size_t goal = wave == 0 ? 5 : wave == 1 ? 9 : 10;
+        while (reported.size() < goal)
+        {
+            auto live = enemies();
+            CHECK(!live.empty());
+            auto victim = reported.size() % 2 ? live.back() : live.front();
+            CHECK(defeated.insert(victim.InstanceId()).second);
+            victim.Resolve()->ReceiveHit({{"damage",10000}});
+            CHECK(victim.Resolve()->IsDefeated());
+            step();
+            CHECK(reported.contains(victim.InstanceId()));
+        }
     }
-    for (auto enemy : enemies()) survivors.insert(enemy.InstanceId());
-    CHECK(survivors.size() == 5); // Normal の両キャンプ各3体から最後の1体を撃破。
-    for (int i = 0; i < 500; ++i) step();
-    CHECK(exited == survivors && reported == defeated && enemies().empty());
+    CHECK(reported.size() == 10 && snow->Phases().Current() == "MasterEvent");
+    const auto snowDeaths = reported;
+    const auto remaining = enemies();
+    for (auto enemy : remaining) survivors.insert(enemy.InstanceId());
+    CHECK(!survivors.empty() && survivors.size() <= 5);
+    bool walking = false;
+    for (int i = 0; i < 500; ++i)
+    {
+        step();
+        for (auto enemy : enemies()) CHECK(survivors.contains(enemy.InstanceId()));
+        for (auto enemy : remaining)
+        {
+            if (auto* body = enemy.Resolve(); body && body->IsExiting())
+            {
+                walking = true;
+                body->ReceiveHit({{"damage",10000}});
+                CHECK(!body->IsDefeated());
+            }
+        }
+    }
+    CHECK(walking && exited == survivors && reported == snowDeaths && enemies().empty());
     const auto back = snow->GetPauseMenuItems();
     CHECK(back.size() == 1 && back.front().label == "草原へ移動");
     back.front().onSelect();
@@ -236,5 +255,5 @@ int main(int argc, char** argv)
     ready();
     CHECK(flow.CurrentRegisteredID() == "Title");
     app.Shutdown();
-    std::cout << "OniTaiji: Title -> Prologue -> Field, 10 defeats, MasterTalk -> Snow, 10 defeats -> Field passed\n";
+    std::cout << "OniTaiji: Title -> Prologue -> Field, 10 defeats, MidBoss, MasterTalk -> Snow, 10 defeats -> Field passed\n";
 }

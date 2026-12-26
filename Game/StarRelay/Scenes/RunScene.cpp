@@ -102,9 +102,9 @@ CharacterDesc MakeMaster()
 }
 
 // 星を集める間は師匠を配置せず、最後の星を拾ったら受け渡しへ進みます。
-PhaseDocument MakeRunPhases(int starCount)
+PhaseDesc MakeRunPhases(int starCount)
 {
-    PhaseDocument phases;
+    PhaseDesc phases;
     phases.initial = "Collect";
     // UpdateStars が送る Item.Collected のうち、itemId が Star のものを starCount 回受け取ると Deliver に進みます。
     phases.phases["Collect"].transitions.push_back({"Deliver", {Events::Item::Collected, {{"itemId","Star"}}, starCount}});

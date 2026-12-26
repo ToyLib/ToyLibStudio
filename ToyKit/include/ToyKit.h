@@ -20,6 +20,13 @@
 #include "KitCore/DefinitionPaths.h"
 
 // KitScene
+#include "KitScene/EnvironmentDesc.h"
+#include "KitScene/EnvironmentDocument.h"
+#include "KitScene/EnvironmentRuntime.h"
+#include "KitScene/SceneEnvironment.h"
+#include "KitScene/SceneAudioDesc.h"
+#include "KitScene/SceneAudioDocument.h"
+#include "KitScene/SceneAudio.h"
 #include "KitScene/PrimitiveDesc.h"
 #include "KitScene/IScene.h"
 #include "KitScene/SceneLayoutDesc.h"
@@ -73,6 +80,7 @@
 
 // KitPhase
 #include "KitPhase/PhaseDesc.h"
+#include "KitPhase/PhaseJson.h"
 #include "KitPhase/PhaseController.h"
 
 // KitSpawn
@@ -97,5 +105,9 @@
 
 // KitScenario
 #include "KitScenario/DialogueShot.h"
+#include "KitScenario/ScenarioDesc.h"
+#include "KitScenario/ScenarioDocument.h"
+#include "KitScenario/ScenarioJson.h"
+#include "KitScenario/ScenarioCatalog.h"
 #include "KitScenario/ScenarioPlayer.h"
 #include "KitScenario/DialogueController.h"

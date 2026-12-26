@@ -1,3 +1,4 @@
+#include "KitScenario/ScenarioCatalog.h"
 #include "KitStudio/AssetReferences.h"
 #include "KitStudio/BehaviorProject.h"
 #include "KitStudio/ProjectileDocument.h"

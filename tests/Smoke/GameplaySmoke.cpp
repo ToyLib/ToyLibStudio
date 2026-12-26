@@ -1696,7 +1696,7 @@ void CheckSkyAndWeather(toy::Application& app)
     clock->SetTime(12, 13);
     env->SetWeather(toy::WeatherType::RAIN, .25f);
     {
-        toy::kit::SceneEnvironment scene(app, "");
+        toy::kit::EnvironmentRuntime scene(app);
         auto& d = scene.Settings();
         d.time.restoreOnExit = true;
         d.time.hour = 22;
@@ -1711,7 +1711,7 @@ void CheckSkyAndWeather(toy::Application& app)
     CHECK(env->State().overlay.rain == .1f);
     env->Clear();
     {
-        toy::kit::SceneEnvironment scene(app, "");
+        toy::kit::EnvironmentRuntime scene(app);
         scene.Settings().time.hour = 17;
         scene.Apply(true);
     }
@@ -2838,10 +2838,10 @@ void CheckFieldBoundary(toy::Application& app)
         CHECK(fs::create_directory(dir));
         struct Cleanup { fs::path dir; ~Cleanup() { std::error_code ec; fs::remove_all(dir, ec); } } cleanup{dir};
         const auto file = dir / "Environment.json";
-        fs::copy_file(env->Path(), file);
-        SceneEnvironment edited(app, file.string());
-        CHECK(edited.Reload());
-        auto& draft = edited.Settings();
+        fs::copy_file(env->Document().Path(), file);
+        SceneEnvironment edited(app, nullptr, "Field");
+        CHECK(edited.Open(file.string()));
+        auto& draft = edited.Runtime().Settings();
         draft.sky = SkyType::Weather;
         draft.lighting.automatic = false;
         CHECK(edited.Save() && edited.Reload());
@@ -2851,42 +2851,42 @@ void CheckFieldBoundary(toy::Application& app)
         CHECK(edited.HasUnsavedChanges() && edited.Save() && edited.Reload());
         CHECK(!draft.lighting.automatic.has_value() && !edited.HasUnsavedChanges());
         CHECK(app.GetEnvironmentSystem()->Settings().lighting.mode == toy::LightingMode::Automatic);
-        while (draft.lighting.localLights.size() < 32) CHECK(edited.AddLight({}));
+        while (draft.lighting.localLights.size() < 32) CHECK(edited.Runtime().AddLight({}));
         draft.lighting.localLights.front().intensity = 4.f;
-        edited.ApplyLight(0);
-        CHECK(edited.Light(0)->GetIntensity() == 4.f);
+        edited.Runtime().ApplyLight(0);
+        CHECK(edited.Runtime().Light(0)->GetIntensity() == 4.f);
         auto& local = draft.lighting.localLights.front();
         const auto saved = local;
         const auto registered = app.GetRenderer()->GetLightingManager()->GetPointLights().size();
         local.type = LocalLightType::Spot;
         local.target = local.position + Vector3::UnitZ;
-        edited.ApplyLight(0);
-        CHECK(dynamic_cast<toy::SpotLightComponent*>(edited.Light(0)));
+        edited.Runtime().ApplyLight(0);
+        CHECK(dynamic_cast<toy::SpotLightComponent*>(edited.Runtime().Light(0)));
         local = saved;
-        edited.ApplyLight(0);
+        edited.Runtime().ApplyLight(0);
         CHECK(app.GetRenderer()->GetLightingManager()->GetPointLights().size() == registered);
-        edited.Light(0)->SetIntensity(8.f);
+        edited.Runtime().Light(0)->SetIntensity(8.f);
         CHECK(edited.Save() && edited.Reload());
-        CHECK(draft.lighting.localLights.size() == 32 && edited.Light(31));
+        CHECK(draft.lighting.localLights.size() == 32 && edited.Runtime().Light(31));
         CHECK(draft.lighting.localLights.front().intensity == 4.f);
-        CHECK(edited.Light(0)->GetIntensity() == 4.f && !edited.HasUnsavedChanges());
+        CHECK(edited.Runtime().Light(0)->GetIntensity() == 4.f && !edited.HasUnsavedChanges());
         draft.sky = SkyType::Space;
-        edited.Apply(false);
+        edited.Runtime().Apply(false);
         CHECK(app.GetEnvironmentSystem()->Settings().lighting.mode == toy::LightingMode::Manual);
     }
-    auto& settings = env->Settings();
+    auto& settings = env->Runtime().Settings();
     settings.sky = SkyType::Weather;
     settings.weather.type = toy::WeatherType::RAIN;
     settings.fog.base.MinDist = 2.f;
     settings.fog.base.MaxDist = 200.f;
     settings.fog.distanceScale = 2.f;
     settings.fog.weatherEnabled = true;
-    env->Apply(false);
-    env->Apply(false);
+    env->Runtime().Apply(false);
+    env->Runtime().Apply(false);
     auto lights = app.GetRenderer()->GetLightingManager();
     CHECK(std::abs(lights->GetFogMaxDist() - 240.f) < .001f);
     app.GetEnvironmentSystem()->SetWeather(toy::WeatherType::STORM);
-    env->Update(0);
+    env->Runtime().Update(0);
     CHECK(std::abs(lights->GetFogMaxDist() - 120.f) < .001f);
     CHECK(settings.fog.base.MaxDist == 200.f && lights->GetFogMinDist() == 2.f);
     CHECK(std::abs(area.min.x + 99.f) < .001f && std::abs(area.max.z - 99.f) < .001f);
@@ -3053,18 +3053,18 @@ struct SmokeApp : toy::Application
             auto& audio = *GetAudioSystem();
             SceneAudioDesc song{BGMMode::Play, path, 0, 0};
             const auto baseline = assets.use_count();
-            CHECK(song.Play(audio, MusicLayer::Scene));
+            CHECK(SceneAudio::Play(audio, MusicLayer::Scene, song));
             CHECK(assets.use_count() == baseline + 1);
             song.file = "KitGear/" + path;
             const auto beforePreview = studio.use_count();
-            CHECK(song.Play(audio, MusicLayer::Preview));
+            CHECK(SceneAudio::Play(audio, MusicLayer::Preview, song));
             CHECK(studio.use_count() == beforePreview + 1);
             CHECK(!audio.IsPlaying(MusicLayer::Scene) && audio.IsPlaying(MusicLayer::Preview));
             audio.SetLayerVolume(MusicLayer::Preview, 0);
             audio.StopAllMusic();
             CHECK(assets.use_count() == baseline && studio.use_count() == beforePreview);
             audio.SetMusicEnabled(false);
-            CHECK(!song.Play(audio, MusicLayer::Scene));
+            CHECK(!SceneAudio::Play(audio, MusicLayer::Scene, song));
             audio.SetMusicEnabled(true);
         }
         CheckPlayerCombat(*this);
@@ -3159,8 +3159,8 @@ struct SmokeApp : toy::Application
         if (frame == 0)
         {
             auto& environment = room.EnsureEnvironment();
-            environment.Settings().particles = {{.type = "Snow"}};
-            environment.RestartParticles();
+            environment.Runtime().Settings().particles = {{.type = "Snow"}};
+            environment.Runtime().RestartParticles();
             GetEnvironmentSystem()->SetWeather(toy::WeatherType::RAIN);
             room.ProcessInput({});
             CHECK(room.mp.TryConsume(5));

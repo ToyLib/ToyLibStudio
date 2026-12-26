@@ -93,7 +93,7 @@ void RunSceneEditorTests()
     definition.scenes["Lobby"] = {};
     CHECK(flow.StartFlow(definition) && visits == 1 && room->CanReload());
     flow.Update(2);
-    gear::AudioPanel audio(room->GetAudio());
+    gear::AudioPanel audio(*room);
     CHECK(!audio.Dirty());
     audio.Draft().mode = BGMMode::Play;
     CHECK(audio.Dirty() && !audio.Draft().Valid());

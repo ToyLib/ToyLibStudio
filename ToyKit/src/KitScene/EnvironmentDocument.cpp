@@ -1,9 +1,7 @@
+#include "KitScene/EnvironmentDocument.h"
 #include "../JsonDocument.h"
 #include "KitCore/ProjectPaths.h"
 #include "EnvironmentJson.h"
-#include "KitCore/DefinitionPaths.h"
-#include "Engine/Core/Application.h"
-#include "Asset/AssetManager.h"
 #include "Utils/Log.h"
 #include <algorithm>
 #include <filesystem>
@@ -40,9 +38,24 @@ std::vector<std::string> PresetNames(const fs::path& dir)
 }
 } // namespace
 
-std::vector<std::string> SceneEnvironment::Presets() const
+EnvironmentDocument::EnvironmentDocument(const AssetManager& assets, std::string sceneID, EnvironmentDesc initial)
+    : mAssets(assets), mSceneID(DefinitionPaths::SceneDirectory(sceneID).empty() ? "" : std::move(sceneID)),
+      mInitial(initial), mSaved(std::move(initial))
 {
-    const auto& assets = *mApp.GetAssetManager();
+}
+
+bool EnvironmentDocument::Open(const std::string& path)
+{
+    if (!LoadFile(path)) return false;
+    mDefaultPath = path;
+    mInitial.reset();
+    mPresetID = "Default";
+    return true;
+}
+
+std::vector<std::string> EnvironmentDocument::Presets() const
+{
+    const auto& assets = mAssets;
     const auto dir = DefinitionPaths::SceneDirectory(assets, mSceneID);
     if (dir.empty())
     {
@@ -51,7 +64,7 @@ std::vector<std::string> SceneEnvironment::Presets() const
     return PresetNames(DefinitionPaths::ResolveMounted(assets, dir) / DefinitionPaths::Environments);
 }
 
-std::vector<std::string> SceneEnvironment::ListPresets(const DefinitionPaths& paths, const std::string& sceneID)
+std::vector<std::string> EnvironmentDocument::ListPresets(const DefinitionPaths& paths, const std::string& sceneID)
 {
     if (paths.GameRoot().empty() || DefinitionPaths::SceneDirectory(sceneID).empty())
     {
@@ -60,14 +73,14 @@ std::vector<std::string> SceneEnvironment::ListPresets(const DefinitionPaths& pa
     return PresetNames(paths.Directory(DefinitionPaths::Scenes) / sceneID / DefinitionPaths::Environments);
 }
 
-bool SceneEnvironment::CreatePreset(const std::string& id)
+bool EnvironmentDocument::CreatePreset(const std::string& id, const EnvironmentDesc& settings)
 {
     if (!SupportsPresets() || id == "Default" || !DefinitionPaths::ValidId(id))
     {
         return false;
     }
-    const auto dir = DefinitionPaths::SceneDirectory(*mApp.GetAssetManager(), mSceneID);
-    if (dir.empty() || !SaveAs(dir + DefinitionPaths::Environments + "/" + id + ".json"))
+    const auto dir = DefinitionPaths::SceneDirectory(mAssets, mSceneID);
+    if (dir.empty() || !SaveAs(dir + DefinitionPaths::Environments + "/" + id + ".json", settings))
     {
         return false;
     }
@@ -75,7 +88,7 @@ bool SceneEnvironment::CreatePreset(const std::string& id)
     return true;
 }
 
-bool SceneEnvironment::SwitchPreset(const std::string& id)
+bool EnvironmentDocument::SwitchPreset(const std::string& id)
 {
     if (!SupportsPresets())
     {
@@ -93,7 +106,6 @@ bool SceneEnvironment::SwitchPreset(const std::string& id)
             mPath.clear();
             mSource.clear();
             mSaved = *mInitial;
-            Reset();
         }
         else if (!LoadFile(mDefaultPath))
         {
@@ -107,7 +119,7 @@ bool SceneEnvironment::SwitchPreset(const std::string& id)
         {
             return false;
         }
-        const auto& assets = *mApp.GetAssetManager();
+        const auto& assets = mAssets;
         const auto path = DefinitionPaths::ResolveMounted(assets, DefinitionPaths::SceneDirectory(assets, mSceneID)) / DefinitionPaths::Environments / (id + ".json");
         if (!LoadFile(path.string()))
         {
@@ -118,21 +130,12 @@ bool SceneEnvironment::SwitchPreset(const std::string& id)
     return true;
 }
 
-void SceneEnvironment::InitFromCode(EnvironmentDesc settings)
-{
-    detail::ValidateEnvironment(settings);
-    mCodeDefined = true;
-    mInitial.reset();
-    mSaved = std::move(settings);
-    Reset();
-}
-
-bool SceneEnvironment::Reload()
+bool EnvironmentDocument::Reload()
 {
     return LoadFile(mPath);
 }
 
-bool SceneEnvironment::LoadFile(const std::string& path)
+bool EnvironmentDocument::LoadFile(const std::string& path)
 {
     // 全項目の検証が済むまではプレビュー中の環境に触れない。
     try
@@ -153,7 +156,6 @@ bool SceneEnvironment::LoadFile(const std::string& path)
         toy::LogError("Environment %s: %s", path.c_str(), e.what());
         return false;
     }
-    Reset();
     return true;
 }
 
@@ -189,12 +191,8 @@ fs::path ResolveNewFile(const AssetManager& assets, const fs::path& file)
 }
 } // namespace
 
-bool SceneEnvironment::SaveAs(const std::string& relativePath, bool useAsCurrent)
+bool EnvironmentDocument::SaveAs(const std::string& relativePath, const EnvironmentDesc& settings, bool useAsCurrent)
 {
-    if (mCodeDefined)
-    {
-        return false;
-    }
     try
     {
         fs::path file(relativePath);
@@ -211,7 +209,7 @@ bool SceneEnvironment::SaveAs(const std::string& relativePath, bool useAsCurrent
             return false;
         }
 
-        const auto& manager = *mApp.GetAssetManager();
+        const auto& manager = mAssets;
         const auto project = ProjectPaths::Base(manager);
         if (project.empty())
         {
@@ -223,7 +221,7 @@ bool SceneEnvironment::SaveAs(const std::string& relativePath, bool useAsCurrent
             return false;
         }
 
-        const auto root = detail::EncodeEnvironment(mSettings);
+        const auto root = detail::EncodeEnvironment(settings);
         if (!detail::SaveJson(path, root))
         {
             return false;
@@ -240,7 +238,7 @@ bool SceneEnvironment::SaveAs(const std::string& relativePath, bool useAsCurrent
             mInitial.reset();
             mPresetID = "Default";
         }
-        mSaved = mSettings;
+        mSaved = settings;
         mSource = root.dump();
         return true;
     }
@@ -251,16 +249,16 @@ bool SceneEnvironment::SaveAs(const std::string& relativePath, bool useAsCurrent
     }
 }
 
-bool SceneEnvironment::Save()
+bool EnvironmentDocument::Save(const EnvironmentDesc& settings)
 {
     try
     {
-        const auto root = detail::EncodeEnvironment(mSettings);
+        const auto root = detail::EncodeEnvironment(settings);
         if (!detail::SaveJson(mPath, root, mSource))
         {
             return false;
         }
-        mSaved = mSettings;
+        mSaved = settings;
         mSource = root.dump();
         return true;
     }

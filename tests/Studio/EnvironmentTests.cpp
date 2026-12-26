@@ -1,3 +1,6 @@
+#include "KitScene/EnvironmentDocument.h"
+#include "KitScene/SceneAudioDocument.h"
+#include "KitScenario/ScenarioJson.h"
 #include "KitSpawn/SpawnDifficulty.h"
 #include "TestSupport.h"
 #include "FlowDesigner/Document.h"
@@ -75,19 +78,44 @@ void ProjectSceneRoundTrips()
     }
 }
 
+void EnvironmentFiles()
+{
+    namespace fs = std::filesystem;
+    const auto dir = fs::temp_directory_path() / ("Environment_" + std::to_string(SDL_GetTicksNS()));
+    fs::create_directories(dir);
+    const auto file = dir / "Environment.json";
+    toy::AssetManager assets;
+    EnvironmentDocument doc(assets, "Field", {});
+    EnvironmentDesc desc;
+    desc.time.hour = 9;
+    std::ofstream(file) << EnvironmentJson(desc);
+    CHECK(doc.Open(file.string()));
+    CHECK(doc.Settings().time.hour == 9);
+    auto edited = doc.Settings();
+    edited.time.hour = 15;
+    CHECK(doc.Save(edited));
+    CHECK(doc.Reload() && doc.Settings() == edited);
+    std::ofstream(file) << EnvironmentJson(desc);
+    CHECK(!doc.Save(edited) && doc.Settings() == edited);
+    CHECK(doc.Reload() && doc.Settings().time.hour == 9);
+    std::ofstream(file) << "{";
+    CHECK(!doc.Reload() && doc.Settings().time.hour == 9);
+    CHECK(!doc.Open((dir / "Missing.json").string()) && doc.Path() == file.string());
+    fs::remove_all(dir);
+}
+
 void SceneAudioFiles()
 {
     namespace fs = std::filesystem;
     const auto dir = fs::temp_directory_path() / ("SceneAudio_" + std::to_string(SDL_GetTicksNS()));
     const auto file = dir / "Audio.json";
-    SceneAudio audio;
-    audio.Init(nullptr, file.string());
+    SceneAudioDocument audio(file.string());
     CHECK(audio.Settings().mode == BGMMode::Continue);
     SceneAudioDesc play{BGMMode::Play, "KitGear/BGM/Music.ogg", .5f, 1.f};
     CHECK(audio.Save(play));
-    CHECK(!SceneAudio::SaveAs(file.string(), play));
-    SceneAudio other;
-    other.Init(nullptr, file.string());
+    CHECK(!SceneAudioDocument::SaveAs(file.string(), play));
+    SceneAudioDocument other(file.string());
+    CHECK(other.Reload());
     CHECK(other.Settings() == play);
     CHECK(!audio.Save({BGMMode::Play, ""}));
     CHECK(!audio.Save({BGMMode::Play, "KitGear/BGM/../other.ogg"}));
@@ -112,7 +140,7 @@ void SceneAudioFiles()
         AudioScene scene;
         scene.desc = desc;
         scene.Init({&app});
-        CHECK(scene.GetAudio().IsCodeDefined() && scene.GetAudio().Settings() == desc);
+        CHECK(scene.HasCodeAudio() && scene.GetAudio().Settings() == desc);
         scene.Unload();
         std::ofstream(file) << text;
         CHECK(other.Reload() && other.Settings() == desc);
@@ -120,7 +148,7 @@ void SceneAudioFiles()
         const auto saved = nlohmann::json::parse(std::ifstream(file));
         CHECK(saved == nlohmann::json::parse(text));
         const auto copy = dir / "Copy.json";
-        CHECK(SceneAudio::SaveAs(copy.string(), desc));
+        CHECK(SceneAudioDocument::SaveAs(copy.string(), desc));
         CHECK(nlohmann::json::parse(std::ifstream(copy)) == saved);
         fs::remove(copy);
         CHECK(other.Reload() && other.Settings() == desc);
@@ -164,11 +192,11 @@ void EnvironmentPresets()
     }
     std::ofstream(scenes / "Snow/Environments/Storm.json") << data;
     const std::vector<std::string> field{"Default", "Night", "Sunset"};
-    CHECK(SceneEnvironment::ListPresets(game_entry::ProjectData(root.string()), "Field") == field);
+    CHECK(EnvironmentDocument::ListPresets(game_entry::ProjectData(root.string()), "Field") == field);
     const std::vector<std::string> snow{"Default", "Storm"};
-    CHECK(SceneEnvironment::ListPresets(game_entry::ProjectData(root.string()), "Snow") == snow);
-    CHECK(SceneEnvironment::ListPresets(game_entry::ProjectData(root.string()), "Title") == std::vector<std::string>{"Default"});
-    CHECK(SceneEnvironment::ListPresets(game_entry::ProjectData(root.string()), "../Field").empty());
+    CHECK(EnvironmentDocument::ListPresets(game_entry::ProjectData(root.string()), "Snow") == snow);
+    CHECK(EnvironmentDocument::ListPresets(game_entry::ProjectData(root.string()), "Title") == std::vector<std::string>{"Default"});
+    CHECK(EnvironmentDocument::ListPresets(game_entry::ProjectData(root.string()), "../Field").empty());
     std::ofstream(scenes / "Snow/Environments/Night.json") << data;
     const auto choices = flow_designer::ScanEnvironments(root);
     CHECK(choices.size() == 3);
@@ -254,7 +282,7 @@ void CodeEnvironmentValidation()
     auto rejects = [](EnvironmentDesc settings) {
         try
         {
-            toy::kit::detail::ValidateEnvironment(settings);
+            settings.Validate();
         }
         catch (const std::invalid_argument&)
         {
@@ -514,6 +542,7 @@ void RunEnvironmentTests()
         try { ParseSceneLayout(invalid); CHECK(false); }
         catch (const std::invalid_argument&) {}
     }
+    EnvironmentFiles();
     SceneAudioFiles();
     EnvironmentPresets();
     EnvironmentDefaults();

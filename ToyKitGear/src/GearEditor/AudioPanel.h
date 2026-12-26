@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitScene/SceneAudio.h"
+#include "KitScene/IScene.h"
 #include <vector>
 
 namespace toy { class Application; }
@@ -11,16 +11,16 @@ namespace toy::kit::gear {
 class AudioPanel
 {
 public:
-    explicit AudioPanel(SceneAudio& audio) : mAudio(audio), bgm(audio.Settings()) {}
+    explicit AudioPanel(IScene& scene) : mScene(scene), bgm(scene.GetAudio().Settings()) {}
     SceneAudioDesc& Draft() { return bgm; }
     const SceneAudioDesc& Draft() const { return bgm; }
-    bool Dirty() const { return bgm != mAudio.Settings(); }
+    bool Dirty() const { return bgm != mScene.GetAudio().Settings(); }
     void Revert(Application& app);
     void Draw(Application& app, class SceneFileControls& files);
 
 private:
     void DrawBGM(Application& app);
-    SceneAudio& mAudio;
+    IScene& mScene;
     SceneAudioDesc bgm;
     std::vector<std::string> mTracks;
     bool mPreviewFailed = false;

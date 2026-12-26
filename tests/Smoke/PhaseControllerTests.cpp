@@ -1,3 +1,4 @@
+#include "KitPhase/PhaseJson.h"
 #include "Environment/TimeOfDaySystem.h"
 #include "KitPhase/PhaseController.h"
 #include "KitScene/SceneLayoutDocument.h"
@@ -31,7 +32,7 @@ static void CheckField(const std::string& scene, const std::string& scenario)
 
     PhaseController phases;
     phases.Start(document, "MasterEvent");
-    CHECK(phases.Current() == "MasterEvent" && phases.Document().initial == "Exploration");
+    CHECK(phases.Current() == "MasterEvent" && phases.Desc().initial == "Exploration");
     phases.Start(document, "Removed");
     CHECK(phases.Current() == "Exploration");
     phases.Start(std::move(document));
@@ -66,7 +67,7 @@ static void CheckField(const std::string& scene, const std::string& scenario)
 
 int main()
 {
-    PhaseDocument doc;
+    PhaseDesc doc;
     doc.initial = "Evening";
     doc.phases["Evening"].time = PhaseTime{18,30,2.5f};
     doc.phases["Evening"].weather = toy::WeatherType::RAIN;
@@ -106,7 +107,7 @@ int main()
     ordered.Rename("A", "Loop");
     CHECK(ParsePhases(PhasesJson(ordered)) == ordered);
     CHECK(ordered.phases.at("Loop").transitions[1].when.count == 2);
-    PhaseDocument invalidCode;
+    PhaseDesc invalidCode;
     invalidCode.initial = "A";
     invalidCode.phases["A"].transitions.push_back({"Missing", {"Test.Next"}});
     try

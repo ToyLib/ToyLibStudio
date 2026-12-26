@@ -1,3 +1,5 @@
+#include "KitScenario/ScenarioJson.h"
+#include "KitPhase/PhaseJson.h"
 #include "../../Game/ProjectData.h"
 #include "KitCore/GameFlow.h"
 #include "KitCore/FlowProject.h"
@@ -176,13 +178,13 @@ void EventDocuments()
     ready.scope = EventScope::Scene;
     CHECK(!ScopeMismatch(EventUse::SceneTransition,ready.scope));
     // ファイルを必要としない C++ 定義と、同じ内容を JSON から構築した場合を比較する。
-    PhaseDocument linked;
+    PhaseDesc linked;
     linked.initial = "Talk";
     auto& phase = linked.phases["Talk"];
     phase.SetState("Guide",NPCState::Present);
     phase.events.push_back({"Guide","Result","Hero","Talk"});
     linked.phases["Again"] = phase;
-    auto validate = [&](const PhaseDocument& data, const ScenarioDesc& result) {
+    auto validate = [&](const PhaseDesc& data, const ScenarioDesc& result) {
         int reads = 0;
         data.ValidateDependencies(bus.Registry(),{},{"Guide"},[&](const std::string& id) {
             CHECK(id == "Result");

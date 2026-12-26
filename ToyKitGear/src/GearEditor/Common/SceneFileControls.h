@@ -80,13 +80,13 @@ public:
 
     void DrawEnvironment(const char* sceneID, SceneEnvironment& environment)
     {
-        if (lastPreset != environment.PresetID())
+        if (lastPreset != environment.Document().PresetID())
         {
             environmentStatus.clear();
-            lastPreset = environment.PresetID();
+            lastPreset = environment.Document().PresetID();
         }
         const auto dir = DefinitionPaths::SceneDirectory(sceneID, paths.Enabled());
-        const bool saved = !environment.Path().empty();
+        const bool saved = !environment.Document().Path().empty();
         const auto file = dir + toy::kit::DefinitionPaths::EnvironmentFile;
         const auto action = SceneFileBar{environment.HasUnsavedChanges(), saved || !dir.empty(), saved}.Draw();
         if (action == SceneFileBar::Action::Save)
@@ -104,7 +104,7 @@ public:
             environment.Reset();
             environmentStatus = saved ? Tr("Restored last saved settings") : Tr("Restored initial settings");
         }
-        const auto target = environment.Path().empty() && !dir.empty() ? paths.Resolve(file).string() : environment.Path();
+        const auto target = environment.Document().Path().empty() && !dir.empty() ? paths.Resolve(file).string() : environment.Document().Path();
         SceneFileBar::Status(target, environment.HasUnsavedChanges(), environmentStatus);
     }
 

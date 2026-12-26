@@ -45,9 +45,9 @@ toby.vision.distance = 40;
 | JSON キー | C++ の型 | 主な項目と省略時の扱い |
 |---|---|---|
 | `character` | [CharacterDesc](../../../ToyKit/include/KitCharacter/CharacterDesc.h) | `body` は当たり判定、`vision` は視界、`appearance` は外見、`motions` はクリップ番号。視野角は 60 度、距離は 15。既定値では ID とモデルを空にできます。バージョンを明記する場合は 13 です。 |
-| `environment` | [EnvironmentDesc](../../../ToyKit/include/KitScene/SceneEnvironment.h) | `time`、`weather`、`sky`、`space`、`lighting`、`fog`、`particles`。正午から開始し、空は Weather。照明の自動制御を省略すると空の種類から決まります。 |
+| `environment` | [EnvironmentDesc](../../../ToyKit/include/KitScene/EnvironmentDesc.h) | `time`、`weather`、`sky`、`space`、`lighting`、`fog`、`particles`。正午から開始し、空は Weather。照明の自動制御を省略すると空の種類から決まります。 |
 | `layout` | [SceneLayoutDesc](../../../ToyKit/include/KitScene/SceneLayoutDesc.h) | `ground` は C++ の `grounds`、`staticObjects` は [基本図形を含む配置物](06-kit-object.md)、`markers` は地点、`player` と `npcs` は配置。地形・配置の回転は四元数 `[x,y,z,w]`。地形の `scale` は均一倍率、`axisScale` は軸別倍率です。 |
-| `audio` | [SceneAudioDesc](../../../ToyKit/include/KitScene/SceneAudio.h) | `mode` は Continue、Stop、Play。既定は Continue、音量 1、フェードイン 0 秒。Play では `file` に曲を指定します。 |
+| `audio` | [SceneAudioDesc](../../../ToyKit/include/KitScene/SceneAudioDesc.h) | `mode` は Continue、Stop、Play。既定は Continue、音量 1、フェードイン 0 秒。Play では `file` に曲を指定します。 |
 | `hud` | [HudLayoutDesc](../../../ToyKit/include/KitUI/HUD/HudLayoutDesc.h) | `id` と `slots` は既定値では空にできます。バージョンは 1。枠を追加する場合は [HUD の定義](08-kit-hud.md) に従い、ID、種類、配置を指定します。 |
 
 `layout.ground` の各要素は `GroundDesc` に対応します。`planeSize` を指定した平面では、`cameraFloor` で追従カメラの高さ制限を設定できます。省略すると `ResolveCameraFloor()` は `ocean` の値を使います。[平面と海の設定例](../../toykit/field.md#ground) も参照してください。

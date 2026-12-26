@@ -8,7 +8,7 @@ namespace game_entry::StarRelay {
 toy::kit::CharacterDesc MakeToby();
 toy::kit::CharacterDesc MakeMaster();
 toy::kit::SceneLayoutDesc MakeRunLayout();
-toy::kit::PhaseDocument MakeRunPhases(int starCount);
+toy::kit::PhaseDesc MakeRunPhases(int starCount);
 toy::kit::HudLayoutDesc MakeRunHud();
 
 // Delivery.cpp で、操作や師匠の反応を下の 4 種類に分けて登録します。

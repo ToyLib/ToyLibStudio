@@ -13,15 +13,30 @@ void IScene::SetEnvironment(EnvironmentDesc settings)
     {
         throw std::logic_error("Scene environment is already initialized");
     }
-    auto environment = std::make_unique<SceneEnvironment>(*mApp, "");
-    environment->mPostEffect = &mPostEffect;
-    environment->InitFromCode(std::move(settings));
-    mEnvironment = std::move(environment);
+    settings.Validate();
+    mEnvironment = std::make_unique<SceneEnvironment>(*mApp, &mPostEffect, settings);
 }
 
 void IScene::SetAudio(SceneAudioDesc settings)
 {
-    mAudio.InitFromCode(mApp->GetAudioSystem(), std::move(settings));
+    if (mCodeAudio || !mAudioDocument.Path().empty())
+        throw std::logic_error("Scene audio is already initialized");
+    mAudio.Apply(mApp->GetAudioSystem(), std::move(settings));
+    mCodeAudio = true;
+}
+
+bool IScene::ReloadAudio()
+{
+    if (mCodeAudio || !mAudioDocument.Reload()) return false;
+    mAudio.Apply(mApp->GetAudioSystem(), mAudioDocument.Settings());
+    return true;
+}
+
+bool IScene::SaveAudio(const SceneAudioDesc& settings)
+{
+    if (mCodeAudio || !mAudioDocument.Save(settings)) return false;
+    mAudio.Apply(mApp->GetAudioSystem(), mAudioDocument.Settings());
+    return true;
 }
 
 bool IScene::LoadEnvironment(const std::string& file)
@@ -29,14 +44,13 @@ bool IScene::LoadEnvironment(const std::string& file)
     const auto path = DefinitionPaths::ResolveMounted(*mApp->GetAssetManager(), file).string();
     if (mEnvironment)
     {
-        return mEnvironment->Path() == path && mEnvironment->Reload();
+        return mEnvironment->Document().Path() == path && mEnvironment->Reload();
     }
     // 読み込みが成功してからシーンに登録する。失敗時は別のファイルで再試行できる。
-    auto env = std::make_unique<SceneEnvironment>(*mApp, path, GetSceneID());
-    env->mPostEffect = &mPostEffect;
-    if (!env->Reload())
+    auto env = std::make_unique<SceneEnvironment>(*mApp, &mPostEffect, GetSceneID());
+    if (!env->Open(path))
     {
-        toy::LogError("Failed to load environment %s", env->Path().c_str());
+        toy::LogError("Failed to load environment %s", path.c_str());
         return false;
     }
     mEnvironment = std::move(env);
@@ -50,8 +64,7 @@ SceneEnvironment& IScene::EnsureEnvironment()
         return *mEnvironment;
     }
     // 環境ファイルのないシーンでも、最初に編集した時点の時計と照明を復元できるようにする。
-    mEnvironment = std::make_unique<SceneEnvironment>(*mApp, "", GetSceneID());
-    mEnvironment->mPostEffect = &mPostEffect;
+    mEnvironment = std::make_unique<SceneEnvironment>(*mApp, &mPostEffect, GetSceneID());
     return *mEnvironment;
 }
 

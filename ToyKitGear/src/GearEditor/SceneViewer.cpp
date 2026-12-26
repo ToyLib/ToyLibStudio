@@ -131,7 +131,7 @@ void SceneViewer::SelectTab(SceneEditorTab tab)
         {
             tab = SceneEditorTab::HUD;
         }
-        else if (!mSession->owner->GetAudio().IsCodeDefined())
+        else if (!mSession->owner->HasCodeAudio())
         {
             tab = SceneEditorTab::Audio;
         }
@@ -233,7 +233,7 @@ void SceneViewer::Close()
         const auto liveClock = *GetApp()->GetTimeOfDaySystem();
         auto& env = *mSession->owner->GetEnvironment();
         if (mSession->EnvironmentDirty()) env.Reset();
-        if (!mSession->runtimePreset.empty() && env.PresetID() == "Default" &&
+        if (!mSession->runtimePreset.empty() && env.Document().PresetID() == "Default" &&
             !Session::SwitchPresetKeepingPreview(*GetApp(), env, mSession->runtimePreset))
             toy::LogWarn("Failed to restore environment preset: %s", mSession->runtimePreset.c_str());
         if (!IsOnUIStack()) mSession->RestorePhaseEnvironment(*GetApp(), liveClock);
@@ -363,7 +363,7 @@ void SceneViewer::DrawPanel()
     tab(envDirty ? Label("Environment *") : Label("Environment"), SceneEditorTab::Environment, Tr("Edits time, weather and lighting. Environment settings are saved separately."));
     ImGui::EndDisabled();
     ImGui::SameLine();
-    ImGui::BeginDisabled(session.owner->GetAudio().IsCodeDefined());
+    ImGui::BeginDisabled(session.owner->HasCodeAudio());
     tab(session.audio.Dirty() ? Label("Audio *") : Label("Audio"), SceneEditorTab::Audio, Tr("Previews the scene BGM and saves it to Audio.json."));
     ImGui::EndDisabled();
     ImGui::SameLine();
@@ -375,7 +375,7 @@ void SceneViewer::DrawPanel()
     ImGui::Separator();
 
     ImGui::PushID(static_cast<int>(mTab));
-    if (session.HasCodeLayout() || session.owner->HasCodeHud() || (env && env->IsCodeDefined()) || session.owner->GetAudio().IsCodeDefined())
+    if (session.HasCodeLayout() || session.owner->HasCodeHud() || (env && env->IsCodeDefined()) || session.owner->HasCodeAudio())
     {
         ImGui::TextDisabled("%s", Tr("Disabled tabs are defined in C++."));
     }
@@ -410,9 +410,9 @@ void SceneViewer::DrawPanel()
             if (paused && phase && (phase->time || phase->weather))
                 ImGui::TextDisabled("%s", Tr("Phase overrides resume on Play."));
             session.environmentEditor.DrawContents(*GetApp(), environment, paused);
-            if (session.editorPreset != environment.PresetID())
+            if (session.editorPreset != environment.Document().PresetID())
             {
-                session.editorPreset = environment.PresetID();
+                session.editorPreset = environment.Document().PresetID();
                 session.runtimePreset.clear();
             }
             if (!paused) session.RestorePhaseEnvironment(*GetApp(), liveClock);

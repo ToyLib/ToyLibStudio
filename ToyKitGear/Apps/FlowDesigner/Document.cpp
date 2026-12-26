@@ -1,8 +1,9 @@
+#include "KitScenario/ScenarioDocument.h"
 #include "KitPhase/PhaseDesc.h"
 #include "Document.h"
 #include "KitCharacter/CharacterCatalog.h"
 #include "KitScene/SceneLayoutDocument.h"
-#include "KitScene/SceneEnvironment.h"
+#include "KitScene/EnvironmentDocument.h"
 #include "../../../Game/ProjectData.h"
 #include <algorithm>
 #include <map>
@@ -23,7 +24,7 @@ EnvironmentOptions ScanEnvironments(const fs::path& assets)
             continue;
         }
         const auto scene = it->path().filename().string();
-        for (const auto& id : toy::kit::SceneEnvironment::ListPresets(paths, scene))
+        for (const auto& id : toy::kit::EnvironmentDocument::ListPresets(paths, scene))
         {
             if (id != "Default")
             {

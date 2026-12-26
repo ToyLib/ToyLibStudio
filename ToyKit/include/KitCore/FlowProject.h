@@ -3,7 +3,7 @@
 #include "KitCore/FlowDefinition.h"
 #include "KitEvent/EventDocument.h"
 #include "KitPhase/PhaseDesc.h"
-#include "KitScenario/ScenarioPlayer.h"
+#include "KitScenario/ScenarioDocument.h"
 
 namespace toy::kit {
 struct ScenePlacements
@@ -22,7 +22,7 @@ struct ScenarioTransition
 struct FlowScene
 {
     ScenePlacements placements;
-    std::optional<PhaseDocument> phases;
+    std::optional<PhaseDesc> phases;
 };
 
 // ファイルを使わずに構築可能。シーンと台本はフローから未参照のものも含める。
@@ -54,7 +54,7 @@ struct ScenarioFile
 struct PhaseFile
 {
     std::filesystem::path file;
-    PhaseDocument data, baseline;
+    PhaseDesc data, baseline;
     std::optional<std::string> source;
     ScenePlacements placements;
     std::vector<std::string> UnknownTargets(const PhaseDefinition& phase, bool enemy) const;

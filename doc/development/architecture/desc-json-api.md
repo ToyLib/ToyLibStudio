@@ -23,6 +23,21 @@ flowchart LR
 | Document / Project | 保存先、読み込み時の状態、競合検出、複数ファイルの保存・復元 | `ProjectileDocument`、`HudDocument`、`BehaviorProject` |
 | Designer | 編集値と閲覧状態、入力、プレビュー、タブ間の通知、エラーの表示 | カメラ位置や選択中のスロットは保存対象外 |
 
+## シーン定義と実行状態
+
+ゲームは C++ で組み立てた Desc と、JSON API から取得した Desc を同じ実行処理に渡せる。実行側は保存先や JSON のキーを扱わない。
+
+| 対象 | 定義 | 読み書き・編集 | 実行 |
+|---|---|---|---|
+| 音声 | `SceneAudioDesc` | `SceneAudioDocument` | `SceneAudio::Apply` |
+| 環境 | `EnvironmentDesc` | `EnvironmentDocument` | `EnvironmentRuntime::SetSettings` |
+| フェーズ | `PhaseDesc` | `ReadPhases`、`ParsePhases`、`PhasesJson` | `PhaseController::Start` |
+| シナリオ | `ScenarioDesc` | `LoadScenario`、`ParseScenarioDocument`、`ScenarioJson` | `ScenarioPlayer::Play` |
+
+音声は `IScene`、環境は `SceneEnvironment` が読み込みと実行をつなぐ。Document は読み込み・保存に成功した時点の設定と競合検出用の原本を保持する。再読み込みが失敗した場合は実行中の設定を維持する。環境の保存先は `Document().Path()`、プレビュー中の設定は `Runtime().Settings()` で参照する。
+
+フェーズの実行状態は `PhaseController::Current()`、定義は `Desc()` で参照する。シナリオの編集座標は `ScenarioDocument` に保持し、`Build()` で再生用の定義を作る。
+
 ## 作品が渡す保存先
 
 [Game/ProjectData.h](../../../Game/ProjectData.h) はこのリポジトリのゲームと Designer が共有する配置規約を定める。作品の `Entry.h` が `game_entry::ProjectData::Mount` を選び、起動時に `KitGear/Settings.json` を ToyKit の `DirectorySettings` API で読む。設定がなければ標準のフォルダー名を使う。Designer も同じ `ProjectData` を編集用 API とプレビューに渡す。

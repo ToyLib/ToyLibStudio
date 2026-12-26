@@ -1,3 +1,6 @@
+#include "KitScenario/ScenarioCatalog.h"
+#include "KitScenario/ScenarioJson.h"
+#include "KitPhase/PhaseJson.h"
 #include "KitStudio/JsonDocument.h"
 #include <fstream>
 #include <algorithm>

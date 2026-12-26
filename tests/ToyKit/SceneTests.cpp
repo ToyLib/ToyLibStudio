@@ -228,8 +228,8 @@ void CodeLayout()
     CHECK(!room->LayoutBlocked() && room->CheckScene().empty() && room->FindMarker("Start"));
     room->ReloadHud();
     auto& audio = room->GetAudio();
-    CHECK(audio.IsCodeDefined() && audio.Settings().mode == BGMMode::Stop);
-    CHECK(!audio.Reload() && !audio.Save({}));
+    CHECK(room->HasCodeAudio() && audio.Settings().mode == BGMMode::Stop);
+    CHECK(!room->ReloadAudio() && !room->SaveAudio({}));
     const auto* layout = room->GetSceneLayoutDesc();
     CHECK(layout && !room->GetLayoutDocument());
     static_assert(!std::is_invocable_v<decltype(SaveSceneLayout), const SceneLayoutDesc&, const std::string&>);
@@ -436,7 +436,7 @@ void SimultaneousEvents(bool fromDocument)
     {
         void DefineWorld() override
         {
-            PhaseDocument doc{.initial = "Fight"};
+            PhaseDesc doc{.initial = "Fight"};
             doc.phases["Fight"].transitions = {{"Talk", {"Character.Died", {{"role","Enemy"}}}}};
             doc.phases["Talk"].transitions = {{"Fight", {"Character.Died", {{"role","Enemy"}}}}};
             SetPhases(std::move(doc));
@@ -483,7 +483,7 @@ void ProgressEvents()
     {
         void DefineWorld() override
         {
-            PhaseDocument doc{.initial = "First"};
+            PhaseDesc doc{.initial = "First"};
             doc.phases["First"].transitions = {{"Second", {"Character.Died", {{"role","Enemy"}}, 2}}};
             doc.phases["Second"].transitions = {{"First", {"Character.Died", {{"role","Enemy"}}}}};
             SetPhases(std::move(doc));
@@ -550,7 +550,7 @@ void PhaseNPCs(bool useCode)
             SceneLayoutDesc layout;
             if (useCode)
             {
-                PhaseDocument doc;
+                PhaseDesc doc;
                 doc.initial = "A";
                 auto& a = doc.phases["A"];
                 auto& b = doc.phases["B"];

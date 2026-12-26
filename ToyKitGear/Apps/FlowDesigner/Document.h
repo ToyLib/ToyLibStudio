@@ -1,4 +1,6 @@
 #pragma once
+#include "KitScenario/ScenarioDocument.h"
+#include "KitScenario/ScenarioCatalog.h"
 #include "KitEvent/EventDocument.h"
 
 #include <optional>

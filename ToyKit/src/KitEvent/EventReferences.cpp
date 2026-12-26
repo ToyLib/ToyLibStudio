@@ -1,7 +1,7 @@
 #include "KitEvent/EventDocument.h"
 #include "KitCore/FlowDefinition.h"
 #include "KitPhase/PhaseDesc.h"
-#include "KitScenario/ScenarioPlayer.h"
+#include "KitScenario/ScenarioDesc.h"
 #include "KitCharacter/CharacterBehavior.h"
 
 namespace toy::kit {
@@ -46,7 +46,7 @@ std::vector<EventReference> CollectEventReferences(const FlowDocument& flow)
     return FlowReferences(flow);
 }
 
-std::vector<EventReference> CollectEventReferences(const PhaseDocument& document)
+std::vector<EventReference> CollectEventReferences(const PhaseDesc& document)
 {
     std::vector<EventReference> refs;
     for (const auto& [id, phase] : document.phases)

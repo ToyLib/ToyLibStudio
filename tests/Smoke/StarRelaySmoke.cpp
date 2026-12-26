@@ -74,8 +74,8 @@ struct RelaySmoke final : toy::Application
 #endif
         if (timeout)
         {
-            toy::kit::SceneEnvironment probe(*this, "", "Run");
-            CHECK(probe.Presets() == std::vector<std::string>({"Default", "Local"}));
+            toy::kit::SceneEnvironment probe(*this, nullptr, "Run");
+            CHECK(probe.Document().Presets() == std::vector<std::string>({"Default", "Local"}));
             CHECK(!probe.SwitchPreset("Old"));
             CHECK(!probe.SaveAs("KitGear/Scenes/Run/Environments/Unexpected.json", false));
         }

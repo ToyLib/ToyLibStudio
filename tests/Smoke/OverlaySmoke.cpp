@@ -1,3 +1,4 @@
+#include "KitScene/EnvironmentDocument.h"
 #include "KitScene/SceneEnvironment.h"
 // 実ウィンドウでメイン画面と Scene Editor の併用、再作成、終了を検証する。
 #include "TestSupport.h"
@@ -71,7 +72,7 @@ struct OverlaySmoke final : toy::Application
             void DefineEnvironment() override { CHECK(LoadEnvironment(file.string())); }
             void DefineWorld() override
             {
-                toy::kit::PhaseDocument phases;
+                toy::kit::PhaseDesc phases;
                 phases.initial = "Storm";
                 auto& storm = phases.phases["Storm"];
                 storm.weather = toy::WeatherType::STORM;
@@ -96,7 +97,7 @@ struct OverlaySmoke final : toy::Application
             void DefineWorld() override
             {
                 SetLayout({});
-                toy::kit::PhaseDocument phases;
+                toy::kit::PhaseDesc phases;
                 phases.initial = "Arrival";
                 phases.phases["Arrival"] = {};
                 phases.phases["Evening"].time = toy::kit::PhaseTime{18, 0, 0};
@@ -111,29 +112,29 @@ struct OverlaySmoke final : toy::Application
         flow.Update(2.f);
         CHECK(viewer->HasSession() && GetUIStack()->IsGamePaused());
         auto& environment = flow.CurrentScene()->EnsureEnvironment();
-        const auto baseline = environment.Settings();
+        const auto baseline = environment.Runtime().Settings();
         auto& clock = *GetTimeOfDaySystem();
-        CHECK(clock.GetHour() == 12 && environment.CurrentWeather() == toy::WeatherType::STORM);
+        CHECK(clock.GetHour() == 12 && environment.Runtime().CurrentWeather() == toy::WeatherType::STORM);
         CHECK(baseline.weather.type == toy::WeatherType::CLEAR && !environment.HasUnsavedChanges());
-        environment.Settings().time.hour = (baseline.time.hour + 1) % 24;
-        environment.Apply(true, environment.CurrentWeather());
-        CHECK(clock.GetHour() == 13 && environment.CurrentWeather() == toy::WeatherType::STORM);
+        environment.Runtime().Settings().time.hour = (baseline.time.hour + 1) % 24;
+        environment.Runtime().Apply(true, environment.Runtime().CurrentWeather());
+        CHECK(clock.GetHour() == 13 && environment.Runtime().CurrentWeather() == toy::WeatherType::STORM);
         CHECK(environment.HasUnsavedChanges());
         PressEditorKey(SDL_SCANCODE_F10);
         CHECK(!viewer->HasSession());
-        CHECK(environment.Settings() == baseline && !environment.HasUnsavedChanges());
-        CHECK(clock.GetHour() == 12 && environment.CurrentWeather() == toy::WeatherType::STORM);
+        CHECK(environment.Runtime().Settings() == baseline && !environment.HasUnsavedChanges());
+        CHECK(clock.GetHour() == 12 && environment.Runtime().CurrentWeather() == toy::WeatherType::STORM);
         clock.Update(2);
         CHECK(clock.GetHour() == 15);
         PressEditorKey(SDL_SCANCODE_F10);
         CHECK(viewer->HasSession() && !environment.HasUnsavedChanges());
-        environment.Settings().time.hour = 8;
-        environment.Settings().weather.type = toy::WeatherType::SNOW;
-        environment.Apply(true);
-        CHECK(clock.GetHour() == 8 && environment.CurrentWeather() == toy::WeatherType::SNOW);
+        environment.Runtime().Settings().time.hour = 8;
+        environment.Runtime().Settings().weather.type = toy::WeatherType::SNOW;
+        environment.Runtime().Apply(true);
+        CHECK(clock.GetHour() == 8 && environment.Runtime().CurrentWeather() == toy::WeatherType::SNOW);
         CHECK(environment.Save());
         PressEditorKey(SDL_SCANCODE_F10);
-        CHECK(clock.GetHour() == 15 && environment.CurrentWeather() == toy::WeatherType::STORM);
+        CHECK(clock.GetHour() == 15 && environment.Runtime().CurrentWeather() == toy::WeatherType::STORM);
         clock.Update(2);
         CHECK(clock.GetHour() == 18 && !clock.IsRunning());
         std::ifstream saved(file);

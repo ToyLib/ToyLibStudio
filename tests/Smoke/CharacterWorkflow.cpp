@@ -1,3 +1,5 @@
+#include "KitScene/EnvironmentDocument.h"
+#include "KitScene/SceneAudioDocument.h"
 #include "../../Game/ProjectData.h"
 #include "Render/RenderQueue.h"
 #include "Graphics/Mesh/SkeletalMeshComponent.h"
@@ -660,15 +662,15 @@ void CheckSceneRoutes(toy::Application& app, bool writing)
         const auto dir = studio / "Scenes/RouteProbe";
         CHECK(fs::create_directory(dir));
         std::ofstream(dir / "Environment.json") << EnvironmentJson(env);
-        CHECK(SceneAudio::SaveAs((dir / "Audio.json").string(), scene.audio));
+        CHECK(SceneAudioDocument::SaveAs((dir / "Audio.json").string(), scene.audio));
         SaveHudLayout(studio / "HUDs/RouteProbe.json", scene.hud, {});
     }
     scene.Init({&app});
     auto* live = scene.GetEnvironment();
-    CHECK(live && live->IsCodeDefined() == writing && live->Settings() == env);
-    CHECK(!live->Settings().ResolveAutomaticLighting() && live->Light(0)->GetIntensity() == 2.5f);
+    CHECK(live && live->IsCodeDefined() == writing && live->Runtime().Settings() == env);
+    CHECK(!live->Runtime().Settings().ResolveAutomaticLighting() && live->Runtime().Light(0)->GetIntensity() == 2.5f);
     CHECK(app.GetTimeOfDaySystem()->GetHour() == 17 && app.GetTimeOfDaySystem()->GetMinute() == 23);
-    CHECK(scene.GetAudio().IsCodeDefined() == writing && scene.GetAudio().Settings() == scene.audio);
+    CHECK(scene.HasCodeAudio() == writing && scene.GetAudio().Settings() == scene.audio);
     CHECK(scene.HasCodeHud() == writing && scene.Hud().Layout() == scene.hud);
     CHECK(scene.Hud().Text("Title") && scene.Hud().Text("Title")->GetText() == "Ready");
     CHECK(scene.CheckScene().empty());
