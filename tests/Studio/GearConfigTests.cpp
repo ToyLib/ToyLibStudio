@@ -3,7 +3,6 @@
 #include "KitObject/ObjectJson.h"
 #include "KitProjectile/ProjectileJson.h"
 #include "KitParticle/ParticleJson.h"
-#include "KitScenario/ScenarioCatalog.h"
 #include "KitStudio/AssetReferences.h"
 #include "KitStudio/BehaviorProject.h"
 #include "KitStudio/ProjectileDocument.h"
@@ -813,8 +812,7 @@ void StudioDirectorySettings()
     CHECK(flow_designer::CameraOptions::Scan(game).actors.contains("Hero"));
 
     std::ofstream(studio / "Story/Talk.json") << R"({"eventID":"Talk","start":"a","nodes":[{"id":"a","text":"Hello"}]})";
-    ScenarioCatalog catalog;
-    catalog.Load(game_entry::ProjectData(game));
+    const auto catalog = SceneDefinitionResolver(paths, "Snow").Scenarios();
     CHECK(catalog.Get("Talk").start == "a");
     std::ofstream(studio / "UI/Field.json") << R"({"version":1,"id":"Field","slots":[]})";
     gear::HudEditor editor(game_entry::ProjectData(game), "Snow");

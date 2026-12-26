@@ -5,6 +5,8 @@
 #include "KitObject/SceneCaptureJson.h"
 #include "KitParticle/ParticleJson.h"
 #include "KitPhase/PhaseJson.h"
+#include "KitScenario/ScenarioJson.h"
+#include <algorithm>
 #include "KitSpawn/SpawnDifficultyJson.h"
 #include "KitStudio/AssetReferences.h"
 #include "KitTerrain/TerrainJson.h"
@@ -71,14 +73,60 @@ SceneAudioDocument SceneDefinitionResolver::Audio() const
     return document;
 }
 
+ResolvedScenarios SceneDefinitionResolver::ReadScenarios(const std::filesystem::path& root)
+{
+    namespace fs = std::filesystem;
+    ResolvedScenarios result;
+    auto& entries = result.files;
+    std::set<std::string> duplicates;
+    if (!fs::exists(root))
+    {
+        return result;
+    }
+    for (const auto& file : fs::recursive_directory_iterator(root))
+    {
+        if (!file.is_regular_file() || file.path().extension() != ".json")
+        {
+            continue;
+        }
+        ScenarioEntry entry{file.path(), {}, {}};
+        try
+        {
+            auto scenario = LoadScenario(file.path());
+            entry.id = scenario.eventID;
+            if (!result.definitions.try_emplace(entry.id, std::move(scenario)).second)
+                duplicates.insert(entry.id);
+        }
+        catch (const std::exception& e)
+        {
+            entry.error = e.what();
+        }
+        entries.push_back(std::move(entry));
+    }
+    // 走査順によって採用されるファイルが変わらないよう、重複した全件を除外する。
+    for (const auto& id : duplicates) result.definitions.erase(id);
+    for (auto& entry : entries)
+        if (duplicates.contains(entry.id)) entry.error = "Duplicate eventID";
+    std::sort(entries.begin(), entries.end(), [](const auto& a, const auto& b) {
+        return a.id == b.id ? a.file < b.file : a.id < b.id;
+    });
+    return result;
+}
+
 ScenarioCatalog SceneDefinitionResolver::Scenarios() const
 {
     ScenarioCatalog catalog;
-    if (paths.Enabled())
+    if (!paths.Enabled()) return catalog;
+    try
     {
-        try { catalog.Load(paths); }
-        catch (const std::exception& e) { toy::LogWarn("[Scenarios] %s", e.what()); }
+        auto resolved = ReadScenarios(paths.Directory(DefinitionPaths::Scenarios));
+        for (const auto& entry : resolved.files)
+            if (!entry.error.empty())
+                toy::LogError("%s [%s]: %s", entry.file.string().c_str(), entry.id.c_str(), entry.error.c_str());
+        for (auto& [id, scenario] : resolved.definitions)
+            catalog.Register(std::move(scenario));
     }
+    catch (const std::exception& e) { toy::LogWarn("[Scenarios] %s", e.what()); }
     return catalog;
 }
 

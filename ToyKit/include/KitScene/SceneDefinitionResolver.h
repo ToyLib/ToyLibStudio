@@ -18,6 +18,19 @@
 
 namespace toy::kit {
 
+struct ScenarioEntry
+{
+    std::filesystem::path file;
+    std::string id, error;
+};
+
+// 編集・検証用。重複や不正な台本は files にだけ残す。
+struct ResolvedScenarios
+{
+    std::vector<ScenarioEntry> files;
+    std::map<std::string, ScenarioDesc> definitions;
+};
+
 struct ResolvedSceneCharacters
 {
     character::CharacterCatalog catalog; // 演出用に手動登録と同名の定義も残す。
@@ -50,6 +63,7 @@ public:
     std::optional<EnvironmentDocument> Environment() const;
     std::vector<EnvironmentDocument> EnvironmentPresets() const;
     SceneAudioDocument Audio() const;
+    static ResolvedScenarios ReadScenarios(const std::filesystem::path& directory);
     ScenarioCatalog Scenarios() const;
 
     std::optional<SceneLayoutDocument> ResolveWorld(SceneDefinitions& definitions, const std::optional<SpawnDifficultyDesc>& code) const;

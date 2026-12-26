@@ -1,5 +1,5 @@
 #include "KitCore/FlowJson.h"
-#include "KitScenario/ScenarioCatalog.h"
+#include "KitScene/SceneDefinitionResolver.h"
 #include "KitScenario/ScenarioJson.h"
 #include "KitPhase/PhaseJson.h"
 #include <chrono>
@@ -593,12 +593,12 @@ void IntegratedWorkspace()
     copy.DiscardDraft();
     CHECK(rows.size() == 2 && rows.back().scenario == "MasterTalk");
     // 実データの複製で、台本だけを変更して Gear と一括検証の診断を照合する。
-    const auto snapshot = ScenarioCatalog::Scan(talk.scenarioDirectory);
+    const auto snapshot = SceneDefinitionResolver::ReadScenarios(talk.scenarioDirectory);
     auto& offer = talk.doc.data.nodes.at(talk.doc.data.Find("offer"));
     offer.routes.front().emission->scope = EventScope::Phase;
     talk.Save();
     CHECK(!talk.error && !talk.doc.Dirty());
-    CHECK(!snapshot.Get("MasterTalk").lines.at("offer").routes.front().emission->scope);
+    CHECK(!snapshot.definitions.at("MasterTalk").lines.at("offer").routes.front().emission->scope);
     auto saved = ReadFlowProject(game_entry::ProjectData(game));
     const auto registry = ProjectEvents(game_entry::ProjectData(game));
     saved.Validate(registry);
@@ -633,7 +633,7 @@ void PhaseEditing()
 {
     using namespace flow_designer;
     const auto root = fs::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji/KitGear";
-    const auto entries = ScanScenarios(root / "Scenarios");
+    const auto entries = SceneDefinitionResolver::ReadScenarios(root / "Scenarios").files;
     PhaseEditor editor;
     editor.ScanScenes(root.parent_path());
     editor.Open(root / "Scenes/Field");
@@ -741,8 +741,7 @@ void Scenarios()
 {
     const auto dir = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path()
         / "Game/OniTaiji/KitGear/Scenarios";
-    ScenarioCatalog catalog;
-    catalog.Load(game_entry::ProjectData(dir.parent_path().parent_path()));
+    const auto catalog = SceneDefinitionResolver(game_entry::ProjectData(dir.parent_path().parent_path()), "Field").Scenarios();
     const auto& intro = catalog.Get("Prologue");
     const auto& opening = intro.lines.at(intro.start);
     CHECK(opening.speaker.empty() && opening.camera && opening.environment == "Narration");
@@ -831,8 +830,8 @@ void ScenarioEvents()
     const auto file = dir / "renamed.json";
     std::ofstream(file) << R"({"eventID":"Talk","start":"a","nodes":[{"id":"a","text":"Hello"}]})";
 
-    ScenarioCatalog catalog;
-    catalog.Load(game_entry::ProjectData(assets));
+    const SceneDefinitionResolver resolver(game_entry::ProjectData(assets), "Field");
+    auto catalog = resolver.Scenarios();
     toy::Application app;
     Body npc(app);
     EventBus bus;
@@ -862,9 +861,25 @@ void ScenarioEvents()
     };
     CHECK(unavailable("renamed"));
     fs::copy_file(file, dir.parent_path() / "other.json");
-    catalog.Load(game_entry::ProjectData(assets));
-    CHECK(unavailable("Talk"));
+    std::ofstream(dir / "bad.json") << "{";
+    std::ofstream(dir / "valid.json") << R"({"eventID":"Other","start":"a","nodes":[{"id":"a","text":"Valid"}]})";
+    const auto resolved = SceneDefinitionResolver::ReadScenarios(dir.parent_path());
+    CHECK(resolved.files.size() == 4 && resolved.definitions.size() == 1);
+    CHECK(resolved.definitions.contains("Other"));
+    CHECK(!resolved.files.front().error.empty() && resolved.files.front().id.empty());
+    CHECK(resolved.files[1].id == "Other" && resolved.files[1].error.empty());
+    CHECK(resolved.files[2].error == "Duplicate eventID" && resolved.files[3].error == "Duplicate eventID");
+    CHECK(catalog.Contains("Talk") && !catalog.Contains("Other"));
+    catalog = resolver.Scenarios();
+    CHECK(unavailable("Talk") && catalog.Contains("Other"));
     fs::remove_all(assets);
+    ScenarioCatalog code;
+    code.Register(catalog.Get("Other"));
+    bool duplicate = false;
+    try { code.Register(catalog.Get("Other")); }
+    catch (const std::invalid_argument&) { duplicate = true; }
+    CHECK(duplicate && code.Get("Other").lines.at("a").text == "Valid");
+    CHECK(!resolver.Scenarios().Contains("Other"));
 
     for (auto json : {
              R"({"start":"a","nodes":[{"id":"a","text":"Hello"}]})",
@@ -940,7 +955,7 @@ void ScenarioEditing()
     const auto source = fs::path(__FILE__).parent_path().parent_path().parent_path() /
         "Game/OniTaiji/KitGear/Scenarios/MasterTalk.json";
     fs::copy_file(source, file);
-    auto entries = ScanScenarios(dir);
+    auto entries = SceneDefinitionResolver::ReadScenarios(dir).files;
     CHECK(entries.size() == 1 && entries[0].id == "MasterTalk" && entries[0].error.empty());
     toy::kit::ScenarioFile draft;
     draft.Open(entries.front().file);
@@ -1002,7 +1017,7 @@ void ScenarioEditing()
     CHECK(draft.data.nodes[i].routes.front().next == "opening");
     draft.data.Remove(draft.data.Add());
     fs::copy_file(source, dir / "duplicate.json");
-    for (const auto& e : ScanScenarios(dir))
+    for (const auto& e : SceneDefinitionResolver::ReadScenarios(dir).files)
     {
         CHECK(!e.error.empty());
     }

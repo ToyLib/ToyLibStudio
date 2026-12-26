@@ -511,7 +511,7 @@ private:
     void RegisterPhaseTalks(const std::string& targetId, Prefab& npc);
     std::optional<SpawnDifficultyDesc> mCodeDifficulty;
     std::optional<PhaseDesc> mCodePhases;
-    std::map<std::string, ScenarioDesc> mCodeScenarios;
+    ScenarioCatalog mCodeScenarios;
     std::string mEntryPhase;
     PhaseController mPhases;
     std::function<void(const std::string&)> mPhaseScenarioPlayer;

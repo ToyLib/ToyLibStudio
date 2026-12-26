@@ -189,7 +189,7 @@ C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Desig
 
 ### 台本と難易度の事前解決
 
-- シーンの初期化時に `DefinitionPaths` から台本を一括取得する。`IScene::GetScenario` はコードで登録した台本を優先し、フェーズの依存検証と `DialogueController` の再生可否判定が同じ定義を参照する。シーン終了時に登録と読込結果を破棄する。
+- `SceneDefinitionResolver::ReadScenarios` が台本の走査、JSON API の呼び出し、重複 ID の除外を担当する。Gear は走査結果のファイル情報とエラーを利用する。シーン初期化時は `SceneDefinitionResolver::Scenarios` が有効な定義だけを `ScenarioCatalog` に登録し、ファイル情報は保持しない。`IScene::GetScenario` はコードで登録した台本を優先し、フェーズの依存検証と `DialogueController` の再生可否判定が同じ定義を参照する。シーン終了時に登録と読込結果を破棄する。
 - 配置が確定した時点で、スポーナーがあり `SetSpawnDifficulty` が未指定のときだけプロジェクトの難易度を読む。`SceneCharacters` には選択済みの `SpawnDifficultyDesc` を渡す。補正対象は配置のコピーで、編集用の原本は保持する。
 
 ### シーンのキャッシュと再生成

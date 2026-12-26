@@ -1,5 +1,5 @@
 #include "KitCore/FlowJson.h"
-#include "KitScenario/ScenarioCatalog.h"
+#include "KitScene/SceneDefinitionResolver.h"
 #include "KitScenario/ScenarioJson.h"
 #include "KitPhase/PhaseJson.h"
 #include "KitStudio/JsonDocument.h"
@@ -123,10 +123,10 @@ FlowProject ReadFlowProject(const DefinitionPaths& paths)
 {
     FlowProject result;
     result.flow = ReadFlow(paths.Resolve(DefinitionPaths::Flow()));
-    auto catalog = ScenarioCatalog::Scan(paths.Directory(DefinitionPaths::Scenarios));
-    for (const auto& entry : catalog.Files())
+    auto catalog = SceneDefinitionResolver::ReadScenarios(paths.Directory(DefinitionPaths::Scenarios));
+    for (const auto& entry : catalog.files)
         if (!entry.error.empty()) throw std::invalid_argument(entry.file.string() + ": " + entry.error);
-    result.scenarios = std::move(catalog).TakeDefinitions();
+    result.scenarios = std::move(catalog.definitions);
     for (const auto& id : ListFlowScenes(paths))
     {
         auto& scene = result.scenes[id];
@@ -178,7 +178,7 @@ void CheckNew(const fs::path& root, const std::string& id)
     {
         throw std::runtime_error("A file with that name already exists.");
     }
-    for (const auto& entry : ScanScenarios(root))
+    for (const auto& entry : SceneDefinitionResolver::ReadScenarios(root).files)
     {
         if (entry.id == id)
         {
@@ -258,9 +258,11 @@ void PhaseFile::Save(const DefinitionPaths& paths, const EventRegistry& events)
     const auto current = ReadScenePlacements(file.parent_path());
     if (current.missingIDs)
         throw std::invalid_argument("Missing spawner ID or NPC target ID.");
-    const auto catalog = ScenarioCatalog::Scan(paths.Directory(DefinitionPaths::Scenarios));
+    const auto catalog = SceneDefinitionResolver::ReadScenarios(paths.Directory(DefinitionPaths::Scenarios));
     data.ValidateDependencies(events,current.spawners,current.npcs,[&](const std::string& id) {
-        return catalog.Get(id);
+        const auto it = catalog.definitions.find(id);
+        if (it == catalog.definitions.end()) throw std::invalid_argument("Unavailable scenario eventID: " + id);
+        return it->second;
     });
     SaveJsonDocument(file, source, PhasesJson(data), Dirty());
     baseline = data;

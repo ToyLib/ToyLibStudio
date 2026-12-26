@@ -325,7 +325,7 @@ void IScene::Unload()
     mPhases = {};
     mCodeDifficulty.reset();
     mCodePhases.reset();
-    mCodeScenarios.clear();
+    mCodeScenarios = {};
     mCharacters.Clear();
 
     mLayoutPlayerDefault.reset();
@@ -390,17 +390,12 @@ void IScene::SetPhases(PhaseDesc phases)
 
 void IScene::RegisterScenario(ScenarioDesc scenario)
 {
-    scenario.Validate();
-    const auto id = scenario.eventID;
-    if (!mCodeScenarios.emplace(id, std::move(scenario)).second)
-    {
-        throw std::invalid_argument("Duplicate scenario eventID: " + id);
-    }
+    mCodeScenarios.Register(std::move(scenario));
 }
 
 const ScenarioDesc& IScene::GetScenario(const std::string& eventID) const
 {
-    if (const auto it = mCodeScenarios.find(eventID); it != mCodeScenarios.end()) return it->second;
+    if (mCodeScenarios.Contains(eventID)) return mCodeScenarios.Get(eventID);
     return mDefinitions.scenarios.Get(eventID);
 }
 

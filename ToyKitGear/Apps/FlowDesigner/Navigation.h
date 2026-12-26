@@ -1,5 +1,4 @@
 #pragma once
-#include "KitScenario/ScenarioCatalog.h"
 #include "../../../Game/ProjectData.h"
 #include "KitCore/DefinitionPaths.h"
 #include "FlowEditor.h"
@@ -214,7 +213,7 @@ struct Navigation
     void Switch(fs::path path, fs::path prefer = {})
     {
         auto directory = studio::Project{path}.Scenarios();
-        auto list = ScanScenarios(directory);
+        auto list = SceneDefinitionResolver::ReadScenarios(directory).files;
         auto nextCameras = CameraOptions::Scan(path);
         auto nextEnvironments = ScanEnvironments(path);
         cameras = std::move(nextCameras);
@@ -265,7 +264,7 @@ struct Navigation
             if (creating)
             {
                 phases.draft.newTalk.reset();
-                entries = ScanScenarios(scenarioDirectory);
+                entries = SceneDefinitionResolver::ReadScenarios(scenarioDirectory).files;
             }
             status = Tr("Saved  ") + Utf8(doc.file.filename());
         });
@@ -453,7 +452,7 @@ struct Navigation
 
     void ReloadScenario()
     {
-        entries = ScanScenarios(scenarioDirectory);
+        entries = SceneDefinitionResolver::ReadScenarios(scenarioDirectory).files;
         cameras = CameraOptions::Scan(project.game);
         environments = ScanEnvironments(project.game);
         if (doc.file.empty() || !fs::exists(doc.file))

@@ -206,7 +206,7 @@
 |---|---|---|
 | [`KitScenario/DialogueController.h`](../../../ToyKit/include/KitScenario/DialogueController.h) | `DialogueActor`, `DialogueController` | 直接 |
 | [`KitScenario/DialogueShot.h`](../../../ToyKit/include/KitScenario/DialogueShot.h) | `DialogueShotDesc`, `DialogueShot` | 直接 |
-| [`KitScenario/ScenarioCatalog.h`](../../../ToyKit/include/KitScenario/ScenarioCatalog.h) | `ScenarioEntry`, `ScenarioCatalog` | 直接 |
+| [`KitScenario/ScenarioCatalog.h`](../../../ToyKit/include/KitScenario/ScenarioCatalog.h) | `ScenarioCatalog` | 直接 |
 | [`KitScenario/ScenarioDesc.h`](../../../ToyKit/include/KitScenario/ScenarioDesc.h) | `ScenarioRoute`, `ScenarioCamera`, `ScenarioLine`, `ScenarioDesc` | 直接 |
 | [`KitScenario/ScenarioDocument.h`](../../../ToyKit/include/KitScenario/ScenarioDocument.h) | `ScenarioNode`, `ScenarioDocument` | 直接 |
 | [`KitScenario/ScenarioJson.h`](../../../ToyKit/include/KitScenario/ScenarioJson.h) | — | 直接 |
@@ -228,7 +228,7 @@
 | [`KitScene/SceneAudioDesc.h`](../../../ToyKit/include/KitScene/SceneAudioDesc.h) | `BGMMode`, `SceneAudioDesc` | 直接 |
 | [`KitScene/SceneAudioDocument.h`](../../../ToyKit/include/KitScene/SceneAudioDocument.h) | `SceneAudioDocument` | 直接 |
 | [`KitScene/SceneCharacters.h`](../../../ToyKit/include/KitScene/SceneCharacters.h) | `SceneCharacters` | 個別 |
-| [`KitScene/SceneDefinitionResolver.h`](../../../ToyKit/include/KitScene/SceneDefinitionResolver.h) | `ResolvedSceneCharacters`, `SceneLayoutAssets`, `SceneObjects`, `SceneDefinitionResolver` | 直接 |
+| [`KitScene/SceneDefinitionResolver.h`](../../../ToyKit/include/KitScene/SceneDefinitionResolver.h) | `ScenarioEntry`, `ResolvedScenarios`, `ResolvedSceneCharacters`, `SceneLayoutAssets`, `SceneObjects`, `SceneDefinitionResolver` | 直接 |
 | [`KitScene/SceneDefinitions.h`](../../../ToyKit/include/KitScene/SceneDefinitions.h) | `SceneDefinitions` | 直接 |
 | [`KitScene/SceneDiagnostics.h`](../../../ToyKit/include/KitScene/SceneDiagnostics.h) | `SceneLayoutReferences`, `SceneDiagnostics` | 直接 |
 | [`KitScene/SceneEditingSession.h`](../../../ToyKit/include/KitScene/SceneEditingSession.h) | `EnvironmentDocuments`, `EnvironmentEditing`, `SceneEditingSession` | 直接 |
