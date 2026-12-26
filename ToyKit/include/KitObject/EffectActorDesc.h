@@ -1,5 +1,12 @@
 #pragma once
 #include "KitParticle/ParticleEffectDesc.h"
+#include <optional>
+
+namespace toy {
+class Actor;
+class ParticleComponent;
+class PointLightComponent;
+}
 
 namespace toy::kit {
 

@@ -3,6 +3,7 @@
 #include "KitEvent/EventBus.h"
 #include "KitEvent/StandardEvents.h"
 #include "UI/MessageBoxActor.h"
+#include "Utils/Log.h"
 #include <stdexcept>
 
 namespace toy::kit {

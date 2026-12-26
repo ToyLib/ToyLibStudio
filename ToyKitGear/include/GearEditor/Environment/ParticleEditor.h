@@ -1,6 +1,11 @@
 #pragma once
 
 #include "KitParticle/ParticleEffectDesc.h"
+#include <vector>
+
+namespace toy {
+class Application;
+}
 
 namespace toy::kit::gear {
 
