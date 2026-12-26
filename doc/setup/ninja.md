@@ -9,7 +9,7 @@
 | Debian 系 | `sudo apt install ninja-build` | `build/ninja-debug` |
 | macOS | `brew install ninja` | `build/ninja-debug` |
 
-従来の Makefiles や Visual Studio のビルド結果はそのまま残せます。新しい出力先には初回だけフルビルドが必要です。リンカの変更や ccache の導入は任意です。
+従来の Makefiles や Visual Studio のビルド結果はそのまま残せます。新しい出力先には初回だけフルビルドが必要です。Linux では [LLD を導入](linux.md#リンク時間を短縮する任意)すると、利用可能な場合に自動で使われます。
 
 ## VS Code
 

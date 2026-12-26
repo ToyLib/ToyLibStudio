@@ -26,6 +26,17 @@ sudo pacman -Syu --needed base-devel cmake ninja libglvnd vulkan-headers vulkan-
 
 `glslc` は `shaderc` に含まれます。Vulkan で起動する場合は、GPU に対応する Vulkan ドライバーも必要です。 [shaderc のファイル一覧](https://archlinux.org/packages/extra/x86_64/shaderc/files/) · [Vulkan ドライバー一覧](https://archlinux.org/packages/extra/x86_64/vulkan-icd-loader/#pkgdeps)
 
+## リンク時間を短縮する（任意）
+
+Linux では CMake の構成時に `ld.lld` を探し、C++ のリンクテストに成功すると LLD を自動で使います。未導入の場合やテストに失敗した場合は、コンパイラ標準のリンカを使います。
+
+| 環境 | インストール |
+|---|---|
+| [CachyOS・Arch Linux](https://archlinux.org/packages/extra/x86_64/lld/) | `sudo pacman -S --needed lld` |
+| [Debian 系](https://packages.debian.org/trixie/lld) | `sudo apt install lld` |
+
+ビルド環境を作った後に LLD を追加・削除した場合は、`cmake --preset debug`（Release なら `cmake --preset release`）を再実行します。構成ログの `Linux linker: LLD` または `Linux linker: compiler default` で選択結果を確認できます。ビルドディレクトリの削除は不要です。
+
 ## ビルドして起動する
 
 ```sh

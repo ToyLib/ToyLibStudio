@@ -6,6 +6,29 @@ set(GAME_TARGET GameApp)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+# Recheck on configure so installing or removing lld needs no cache reset.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT CMAKE_LINKER_TYPE
+   AND NOT CMAKE_EXE_LINKER_FLAGS MATCHES "-fuse-ld=")
+    unset(TOY_LLD_EXECUTABLE CACHE)
+    find_program(TOY_LLD_EXECUTABLE ld.lld)
+    unset(TOY_CAN_LINK_LLD CACHE)
+    if(TOY_LLD_EXECUTABLE)
+        include(CheckCXXSourceCompiles)
+        include(CMakePushCheckState)
+        cmake_push_check_state(RESET)
+        set(CMAKE_REQUIRED_LINK_OPTIONS "-fuse-ld=lld")
+        check_cxx_source_compiles("int main() { return 0; }" TOY_CAN_LINK_LLD)
+        cmake_pop_check_state()
+    endif()
+
+    if(TOY_CAN_LINK_LLD)
+        add_link_options(-fuse-ld=lld)
+        message(STATUS "Linux linker: LLD")
+    else()
+        message(STATUS "Linux linker: compiler default")
+    endif()
+endif()
+
 # ============================================================
 # Project paths
 # ============================================================
