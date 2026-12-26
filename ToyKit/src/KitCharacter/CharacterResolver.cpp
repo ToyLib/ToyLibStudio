@@ -1,3 +1,4 @@
+#include "KitCharacter/StateGraphJson.h"
 #include "KitCharacter/CharacterResolver.h"
 #include "BehaviorCatalog.h"
 #include "CharacterValidation.h"

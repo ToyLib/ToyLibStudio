@@ -41,6 +41,17 @@ flowchart LR
 
 フェーズの実行状態は `PhaseController::Current()`、定義は `Desc()` で参照する。シナリオの編集座標は `ScenarioDocument` に保持し、`Build()` で再生用の定義を作る。
 
+## 定義と JSON API のヘッダー
+
+定義を受け取るコードは定義ヘッダーを使う。ファイルの読み書きや JSON 文字列の変換を行う箇所で JSON API をインクルードする。
+
+| 対象 | 定義 | JSON API | 実行時の利用 |
+|---|---|---|---|
+| 作品の既定値 | `KitCore/ProjectDefaults.h` | `KitCore/ProjectDefaultsJson.h` | `GameFlow` が確定した値を保持する |
+| シーン遷移 | `KitCore/FlowDefinition.h` | `KitCore/FlowJson.h` | `StartFlow` が遷移図を受け取る。編集座標は `FlowDocument.h` に閉じる |
+| キャラクターの状態遷移 | `KitCharacter/StateGraph.h` | `KitCharacter/StateGraphJson.h` | `ValidateStructure` はメモリ上のグラフを検証する。差分の読み書きは JSON API が担う |
+| 出現難易度 | `KitSpawn/SpawnDifficultyDesc.h` | `KitSpawn/SpawnDifficultyJson.h` | 選択済みの `SpawnDifficultyDesc` をスポーナー設定に適用する |
+
 ## 作品の既定値
 
 `GameApplication` はマウント後に `LoadProjectDefaults(paths)` で定義ルート直下の `Defaults.json` を読み、`ConfigureDefaults` を呼ぶ。`GameFlow` は確定した [ProjectDefaults](../../reference/toykit/10-kit-defaults.md) を保持し、`ConfigureGame` と各シーンに同じ値を公開する。シーンごとに必要な Desc をコピーして個別設定を上書きする。既存の個別 JSON には暗黙にマージしない。

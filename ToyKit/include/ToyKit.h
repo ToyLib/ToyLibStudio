@@ -1,5 +1,6 @@
 #pragma once
 #include "KitCharacter/CharacterAsset.h"
+#include "KitCharacter/StateGraphJson.h"
 #include "KitEvent/EventFilter.h"
 
 //=============================================================================
@@ -14,8 +15,10 @@
 // KitCore
 #include "KitCore/ProjectPaths.h"
 #include "KitCore/ProjectDefaults.h"
+#include "KitCore/ProjectDefaultsJson.h"
 #include "KitCore/Audio.h"
 #include "KitCore/GameFlow.h"
+#include "KitCore/FlowJson.h"
 #include "KitCore/GameApplication.h"
 #include "KitCore/KitStateMachine.h"
 
@@ -108,6 +111,7 @@
 // KitSpawn
 #include "KitSpawn/SpawnGroup.h"
 #include "KitSpawn/Spawner.h"
+#include "KitSpawn/SpawnDifficultyJson.h"
 
 // KitBehavior
 #include "KitBehavior/IBehavior.h"

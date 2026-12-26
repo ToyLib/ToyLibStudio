@@ -79,7 +79,7 @@ Ninja の例では停止 2 m、開始 4 m、索敵再開 4 m、離脱 20 m。停
 
 ## データと実行
 
-- [現行の StateGraph](../../ToyKit/src/KitCharacter/StateGraph.cpp) の implementation は Lua / C++ を維持する。Preset はカタログの提供元から判別する UI 分類。例として State の behavior を ToyKit.Preset.FollowLeader、implementation を Lua、parameters を数値の差分とする。既存の C++ ToyKit.Idle も識別できる。
+- [現行の StateGraph](../../ToyKit/src/KitCharacter/StateGraphJson.cpp) の implementation は Lua / C++ を維持する。Preset はカタログの提供元から判別する UI 分類。例として State の behavior を ToyKit.Preset.FollowLeader、implementation を Lua、parameters を数値の差分とする。既存の C++ ToyKit.Idle も識別できる。
 - Kit の候補配置先は ToyKit/Assets/Behaviors。登録定義と Lua を一組にし、ゲーム側も KitGear/Scripts/Behaviors で同名の JSON と Lua を一組にする。両方を同じレジストリに登録し、予約 ID の上書きと重複を拒否する。Kit とゲームを別ルートで検証し、現行のパス制限を緩めない。初回の Kit Lua は単独で複製可能にし、ゲーム固有モジュールに依存させない。
 - 登録定義は ID、表示名、説明、必要 Action、必要な対象・サービス、defaults、項目メタデータを持つ。既存の数値型 BehaviorArgs を利用し、項目にラベル、単位、範囲、刻み、説明を付ける。C++ 登録からも同じ情報を生成できるようにする。情報のない既存定義には数値入力を使う。文字列・列挙・参照型は初回対象外。
 - 値は State の上書き、定義の defaults の順で解決し、Lua は ctx:param で取得する。リセットは上書きを削除する。キャラクター特性・観測値は ctx:trait で読む。Ninja の現行 FollowLeader.lua は距離を trait から読むため移行時に既存値を転記し、実行側と保存側を同時に切り替える。既存の個別 Lua の trait 参照は監査する。

@@ -1,3 +1,5 @@
+#include "KitCore/FlowJson.h"
+#include "KitCore/ProjectDefaultsJson.h"
 #include "KitEvent/EventDocument.h"
 #include "KitCore/GameApplication.h"
 #include "KitCore/DefinitionPaths.h"
@@ -21,7 +23,7 @@ void GameApplication::InitGame()
     const DefinitionPaths paths(assets);
     auto defaults = LoadProjectDefaults(paths);
     ConfigureDefaults(defaults);
-    mFlow.mDefaults.emplace(std::move(defaults));
+    mFlow.mDefaults = std::move(defaults);
     const auto file = paths.Enabled() ? paths.Resolve(DefinitionPaths::Flow()) : std::filesystem::path{};
     RegisterProjectEvents(mFlow.GetEventRegistry(), assets);
     auto initial = ConfigureGame(mFlow);

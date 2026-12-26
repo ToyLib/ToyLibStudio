@@ -107,7 +107,7 @@ RegisterEnemy("Cactoro", std::move(create));
 
 ### 出現と再出現を管理する
 
-[SpawnDifficultyDesc::Apply](../../ToyKit/src/KitSpawn/SpawnDifficulty.cpp) はスポーナー設定のコピーに難易度設定を適用する。出現地点ごとに地面の高さを調べ、Y 座標を地面の高さ + 0.2 に合わせてから生成関数を呼ぶ。再出現時は現在の生成関数から新しい個体を作る。キャラクター JSON や StateGraph を再読込するには、シーンを読み直すか、Layout の **Refresh Assets** を使う。
+[SpawnDifficultyDesc::Apply](../../ToyKit/src/KitSpawn/SpawnDifficultyDesc.cpp) はスポーナー設定のコピーに難易度設定を適用する。出現地点ごとに地面の高さを調べ、Y 座標を地面の高さ + 0.2 に合わせてから生成関数を呼ぶ。再出現時は現在の生成関数から新しい個体を作る。キャラクター JSON や StateGraph を再読込するには、シーンを読み直すか、Layout の **Refresh Assets** を使う。
 
 地面を取得できない場合は生成を見送り、後の更新で再試行する。生成関数が `nullptr` を返した場合は、そのスポーナーでの生成関数の呼び出しをシーン再読み込みまで止める。定義を修正したらシーンを読み直す。
 

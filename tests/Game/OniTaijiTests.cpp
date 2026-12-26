@@ -1,3 +1,4 @@
+#include "KitCharacter/StateGraphJson.h"
 #include "KitCharacter/CharacterAsset.h"
 #include "KitCharacter/BehaviorJson.h"
 #include "../../Game/ProjectData.h"

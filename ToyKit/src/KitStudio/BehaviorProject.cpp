@@ -1,3 +1,4 @@
+#include "KitCharacter/StateGraphJson.h"
 #include "KitCharacter/BehaviorJson.h"
 #include "KitCore/DefinitionPaths.h"
 #include "KitStudio/BehaviorProject.h"

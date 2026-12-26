@@ -1,4 +1,4 @@
-#include "KitSpawn/SpawnDifficulty.h"
+#include "KitSpawn/SpawnDifficultyDesc.h"
 #include <span>
 #include "KitScene/CastActor.h"
 #include "KitEvent/StandardEvents.h"

@@ -1,3 +1,4 @@
+#include "KitCharacter/StateGraphJson.h"
 #include "KitCharacter/CharacterAsset.h"
 #include "KitObject/ObjectJson.h"
 #include "KitLight/LocalLightRuntime.h"

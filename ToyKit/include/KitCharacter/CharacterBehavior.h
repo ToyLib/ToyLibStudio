@@ -1,7 +1,7 @@
 #pragma once
 #include "KitBehavior/Agent.h"
 #include "KitEvent/EventBus.h"
-#include "KitCharacter/BehaviorData.h"
+#include "KitCharacter/StateGraph.h"
 #include "KitCharacter/CharacterFactory.h"
 #include <algorithm>
 #include <cstdint>
@@ -17,7 +17,6 @@
 namespace toy::kit { class LuaLog; }
 namespace toy::kit::runtime {
 
-enum class Operation { Change, Push, Pop, Reset };
 struct Transition
 {
     Operation operation;
@@ -56,7 +55,6 @@ private:
     Notify notify;
 };
 
-enum class TransitionTrigger { Condition, Event };
 
 struct Observation
 {
@@ -308,30 +306,5 @@ public:
 std::unique_ptr<Behavior> MakeLuaStateBehavior(const std::filesystem::path& file, std::string label,
                                                std::string source,
                                                const std::filesystem::path& utilityDirectory = {});
-
-struct StateGraph
-{
-    bool operator==(const StateGraph&) const = default;
-    struct TransitionRule
-    {
-        bool operator==(const TransitionRule&) const = default;
-        std::string from, to, name;
-        Operation operation = Operation::Change;
-        TransitionTrigger trigger = TransitionTrigger::Condition;
-        bool IsEvent() const { return trigger == TransitionTrigger::Event; }
-    };
-    std::string id, initial;
-    std::vector<character::StateDefinition> states;
-    std::vector<TransitionRule> transitions;
-    character::AgentSettings agent{};
-};
-
-void ValidateStructure(const StateGraph& definition);
-StateGraph ParseDefinition(const std::string& json, const std::string& expectedId);
-StateGraph ReadDefinition(const std::filesystem::path& file);
-std::string BehaviorOverrides(const StateGraph& original, const StateGraph& edited);
-StateGraph ApplyOverrides(const StateGraph& original, const std::filesystem::path& file);
-std::string DefinitionJson(const StateGraph& definition);
-void WriteDefinition(const std::filesystem::path& directory, const StateGraph& definition, const StateGraph* original = nullptr);
 
 } // namespace toy::kit::runtime

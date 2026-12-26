@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitSpawn/SpawnDifficulty.h"
+#include "KitSpawn/SpawnDifficultyJson.h"
 #include "KitCore/DefinitionPaths.h"
 #include "GearUI/Text.h"
 #include <imgui.h>

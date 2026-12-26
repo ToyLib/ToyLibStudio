@@ -1,3 +1,4 @@
+#include "KitCore/FlowJson.h"
 #include "../../Game/ProjectData.h"
 #include "TestSupport.h"
 #include "../../Game/StarRelay/Entry.h"

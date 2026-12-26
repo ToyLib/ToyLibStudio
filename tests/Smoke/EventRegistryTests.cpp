@@ -1,3 +1,4 @@
+#include "KitCore/FlowJson.h"
 #include "KitScenario/ScenarioJson.h"
 #include "KitPhase/PhaseJson.h"
 #include "../../Game/ProjectData.h"

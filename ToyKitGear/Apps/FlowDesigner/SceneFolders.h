@@ -2,6 +2,7 @@
 #include "../../../Game/ProjectData.h"
 
 #include "Common/Project.h"
+#include "KitCore/FlowDocument.h"
 #include "KitCore/FlowProject.h"
 #include <ranges>
 

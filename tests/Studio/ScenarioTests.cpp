@@ -1,3 +1,4 @@
+#include "KitCore/FlowJson.h"
 #include "KitScenario/ScenarioCatalog.h"
 #include "KitScenario/ScenarioJson.h"
 #include "KitPhase/PhaseJson.h"

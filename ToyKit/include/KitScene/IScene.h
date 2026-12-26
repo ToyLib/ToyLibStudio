@@ -18,7 +18,7 @@
 #include "KitUI/HUD/HudBindings.h"
 #include "UI/MessageBoxActor.h"
 #include "KitScene/SceneCharacters.h"
-#include "KitSpawn/SpawnDifficulty.h"
+#include "KitSpawn/SpawnDifficultyDesc.h"
 #include "KitPhase/PhaseController.h"
 #include "KitScenario/ScenarioPlayer.h"
 #include "KitEvent/EventBus.h"

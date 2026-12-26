@@ -1,3 +1,4 @@
+#include "KitCharacter/StateGraphJson.h"
 #include "../KitStudio/FileChanges.h"
 #include "KitCharacter/BehaviorJson.h"
 #include "BehaviorCatalog.h"

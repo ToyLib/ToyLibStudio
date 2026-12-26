@@ -1,3 +1,5 @@
+#include "KitCore/FlowJson.h"
+#include "KitCore/ProjectDefaultsJson.h"
 #include "KitObject/EffectActorJson.h"
 #include "KitLight/LocalLightJson.h"
 #include "KitObject/ObjectJson.h"
@@ -176,11 +178,16 @@ void GameApplicationLifecycle()
     catch (const std::runtime_error& e) { rejected = std::string(e.what()).find(file.string()) != std::string::npos; }
     CHECK(rejected && !invalid.GetGameFlow().HasScene("Room"));
     std::ofstream(file) << R"({"audio":{"volume":0.25}})";
-    GameFlow separate(&invalid);
+    GameFlow standard(&invalid);
+    CHECK(standard.Defaults() == ProjectDefaults{});
+    GameFlow separate(&invalid, LoadProjectDefaults(paths));
     CHECK(separate.Defaults().audio.volume == .25f);
     Room preview;
     preview.Init({&invalid});
     CHECK(preview.Defaults() == separate.Defaults());
+    std::ofstream(file) << "invalid";
+    CHECK(separate.Defaults().audio.volume == .25f);
+    CHECK(standard.Defaults() == ProjectDefaults{});
     preview.Unload();
     fs::remove_all(root);
 }

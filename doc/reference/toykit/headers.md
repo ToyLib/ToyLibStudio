@@ -63,7 +63,7 @@
 | [`KitCharacter/Character.h`](../../../ToyKit/include/KitCharacter/Character.h) | `Character` | 直接 |
 | [`KitCharacter/CharacterAPIExporter.h`](../../../ToyKit/include/KitCharacter/CharacterAPIExporter.h) | `CharacterAPIExporter` | 個別 |
 | [`KitCharacter/CharacterAsset.h`](../../../ToyKit/include/KitCharacter/CharacterAsset.h) | `PreparedBehavior`, `PreparedBehaviors`, `CharacterTemplate`, `CharacterAsset` | 直接 |
-| [`KitCharacter/CharacterBehavior.h`](../../../ToyKit/include/KitCharacter/CharacterBehavior.h) | `Operation`, `Transition`, `Phase`, `CharacterStateMachine`, `TransitionTrigger`, `Observation`, `Condition`, `Rule`, `RuleBasedAgent`, `ActionResult`, `WalkOffset`, `LightSwitch`, `MotionRequest`, `ActionRequest`, `ActionHandler`, `ActionHandle`, `ActionStatus`, `ActionRun`, `ActionInstance`, `ActionPolicy`, `ActionSpec`, `ActionController`, `ActionReceipt`, `BehaviorContext`, `Behavior`, `StateGraph` | 個別 |
+| [`KitCharacter/CharacterBehavior.h`](../../../ToyKit/include/KitCharacter/CharacterBehavior.h) | `Transition`, `Phase`, `CharacterStateMachine`, `Observation`, `Condition`, `Rule`, `RuleBasedAgent`, `ActionResult`, `WalkOffset`, `LightSwitch`, `MotionRequest`, `ActionRequest`, `ActionHandler`, `ActionHandle`, `ActionStatus`, `ActionRun`, `ActionInstance`, `ActionPolicy`, `ActionSpec`, `ActionController`, `ActionReceipt`, `BehaviorContext`, `Behavior` | 個別 |
 | [`KitCharacter/CharacterCatalog.h`](../../../ToyKit/include/KitCharacter/CharacterCatalog.h) | `CharacterEntry`, `CharacterCatalog` | 直接 |
 | [`KitCharacter/CharacterCombat.h`](../../../ToyKit/include/KitCharacter/CharacterCombat.h) | `AttackTiming`, `CharacterCombat` | 個別 |
 | [`KitCharacter/CharacterCreateInfo.h`](../../../ToyKit/include/KitCharacter/CharacterCreateInfo.h) | `CharacterStatus`, `CharacterStatusRules`, `CharacterCreateInfo` | 直接 |
@@ -86,6 +86,8 @@
 | [`KitCharacter/PlayerSkills.h`](../../../ToyKit/include/KitCharacter/PlayerSkills.h) | `PlayerSkills` | 個別 |
 | [`KitCharacter/ResidentActions.h`](../../../ToyKit/include/KitCharacter/ResidentActions.h) | `ResidentActions` | 個別 |
 | [`KitCharacter/SkillProjectiles.h`](../../../ToyKit/include/KitCharacter/SkillProjectiles.h) | `SkillProjectile`, `SkillProjectiles` | 個別 |
+| [`KitCharacter/StateGraph.h`](../../../ToyKit/include/KitCharacter/StateGraph.h) | `Operation`, `TransitionTrigger`, `StateGraph` | 個別 |
+| [`KitCharacter/StateGraphJson.h`](../../../ToyKit/include/KitCharacter/StateGraphJson.h) | — | 直接 |
 | [`KitCharacter/StateMachinePresets.h`](../../../ToyKit/include/KitCharacter/StateMachinePresets.h) | `StateMachinePreset`, `EmptyStateMachine`, `IdleStateMachine`, `PlayerStateMachine`, `NpcPatrolStateMachine`, `PatrolStateMachine`, `EnemyStateMachine`, `CompanionStateMachine`, `StateMachineOption` | 直接 |
 
 ## KitCore
@@ -94,12 +96,15 @@
 |---|---|---|
 | [`KitCore/Audio.h`](../../../ToyKit/include/KitCore/Audio.h) | — | 直接 |
 | [`KitCore/DefinitionPaths.h`](../../../ToyKit/include/KitCore/DefinitionPaths.h) | `DefinitionPaths` | 直接 |
-| [`KitCore/FlowDefinition.h`](../../../ToyKit/include/KitCore/FlowDefinition.h) | `FlowDefinition`, `FlowDocument` | 個別 |
+| [`KitCore/FlowDefinition.h`](../../../ToyKit/include/KitCore/FlowDefinition.h) | `FlowDefinition` | 個別 |
+| [`KitCore/FlowDocument.h`](../../../ToyKit/include/KitCore/FlowDocument.h) | `FlowDocument` | 個別 |
+| [`KitCore/FlowJson.h`](../../../ToyKit/include/KitCore/FlowJson.h) | — | 直接 |
 | [`KitCore/FlowProject.h`](../../../ToyKit/include/KitCore/FlowProject.h) | `ScenePlacements`, `ScenarioTransition`, `FlowScene`, `FlowProject`, `ScenarioFile`, `PhaseFile` | 個別 |
 | [`KitCore/GameApplication.h`](../../../ToyKit/include/KitCore/GameApplication.h) | `GameApplication` | 直接 |
 | [`KitCore/GameFlow.h`](../../../ToyKit/include/KitCore/GameFlow.h) | `FlowState`, `GameFlow` | 直接 |
 | [`KitCore/KitStateMachine.h`](../../../ToyKit/include/KitCore/KitStateMachine.h) | `KitStateMachine` | 直接 |
 | [`KitCore/ProjectDefaults.h`](../../../ToyKit/include/KitCore/ProjectDefaults.h) | `ProjectDefaults` | 直接 |
+| [`KitCore/ProjectDefaultsJson.h`](../../../ToyKit/include/KitCore/ProjectDefaultsJson.h) | — | 直接 |
 | [`KitCore/ProjectPaths.h`](../../../ToyKit/include/KitCore/ProjectPaths.h) | `ProjectPaths` | 直接 |
 
 ## KitEvent
@@ -238,7 +243,8 @@
 
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
-| [`KitSpawn/SpawnDifficulty.h`](../../../ToyKit/include/KitSpawn/SpawnDifficulty.h) | `SpawnDifficultyDesc`, `SpawnDifficultyDocument` | 個別 |
+| [`KitSpawn/SpawnDifficultyDesc.h`](../../../ToyKit/include/KitSpawn/SpawnDifficultyDesc.h) | `SpawnDifficultyDesc` | 個別 |
+| [`KitSpawn/SpawnDifficultyJson.h`](../../../ToyKit/include/KitSpawn/SpawnDifficultyJson.h) | `SpawnDifficultyDocument` | 直接 |
 | [`KitSpawn/SpawnGroup.h`](../../../ToyKit/include/KitSpawn/SpawnGroup.h) | `SpawnGroup` | 直接 |
 | [`KitSpawn/Spawner.h`](../../../ToyKit/include/KitSpawn/Spawner.h) | `SpawnPointDesc`, `SpawnerDesc`, `Spawner` | 直接 |
 

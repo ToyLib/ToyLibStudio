@@ -27,7 +27,7 @@ void DefineEnvironment() override
 }
 ```
 
-[StarRelay の RunScene](../../../Game/StarRelay/Scenes/RunScene.cpp) は各 Desc を値渡しで受け取り、主人公と師匠の設定を別々に変更します。`GameFlow` 単体で使うときは初回参照時に読み込み、単独のシーンプレビューでは `IScene::Init` で読み込みます。作品アプリの `ConfigureDefaults` が呼ばれるのは `GameApplication` 経由の起動時です。
+[StarRelay の RunScene](../../../Game/StarRelay/Scenes/RunScene.cpp) は各 Desc を値渡しで受け取り、主人公と師匠の設定を別々に変更します。`GameFlow` 単体では Kit 標準値を使います。作品の設定を使う場合は [ProjectDefaultsJson.h](../../../ToyKit/include/KitCore/ProjectDefaultsJson.h) をインクルードし、`GameFlow flow(&app, LoadProjectDefaults(paths));` のように渡します。単独のシーンプレビューでは `IScene::Init` で読み込みます。作品アプリの `ConfigureDefaults` が呼ばれるのは `GameApplication` 経由の起動時です。
 
 作品の既定値は明示的にコピーした箇所にだけ適用されます。通常の `CharacterDesc{}` や個別ファイルの読み込み、ほかの作品には影響しません。配列はコピー後に追加するか置き換えるかを作品が決めます。星や HUD の枠を追加する場合は、共通設定と ID が重複しないようにします。
 

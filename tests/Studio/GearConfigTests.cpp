@@ -1,3 +1,5 @@
+#include "KitCharacter/StateGraphJson.h"
+#include "KitCore/FlowJson.h"
 #include "KitObject/ObjectJson.h"
 #include "KitProjectile/ProjectileJson.h"
 #include "KitParticle/ParticleJson.h"

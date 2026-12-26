@@ -1,5 +1,5 @@
 #include "KitEvent/EventDocument.h"
-#include "KitCore/FlowDefinition.h"
+#include "KitCore/FlowDocument.h"
 #include "KitPhase/PhaseDesc.h"
 #include "KitScenario/ScenarioDesc.h"
 #include "KitCharacter/CharacterBehavior.h"

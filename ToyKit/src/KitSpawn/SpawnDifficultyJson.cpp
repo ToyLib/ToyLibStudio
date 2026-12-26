@@ -1,18 +1,10 @@
 #include "KitStudio/JsonDocument.h"
-#include "KitSpawn/SpawnDifficulty.h"
+#include "KitSpawn/SpawnDifficultyJson.h"
 #include "KitCore/DefinitionPaths.h"
 #include "Utils/JsonHelper.h"
 #include <fstream>
 
 namespace toy::kit {
-
-void SpawnDifficultyDesc::Validate() const
-{
-    if (!std::isfinite(spawnPointRatio) || spawnPointRatio < 0 || spawnPointRatio > 1)
-        throw std::invalid_argument("spawnPointRatio must be in [0,1]");
-    if (!std::isfinite(respawnTimeScale) || respawnTimeScale <= 0)
-        throw std::invalid_argument("respawnTimeScale must be positive");
-}
 
 const SpawnDifficultyDesc& SpawnDifficultyDocument::Selected() const
 {
@@ -75,26 +67,6 @@ std::string SpawnDifficultyJson(const SpawnDifficultyDocument& doc)
 void SaveSpawnDifficulty(const std::filesystem::path& file, SpawnDifficultyDocument& doc)
 {
     SaveJsonDocument(file, doc.source, SpawnDifficultyJson(doc), true);
-}
-
-// 元の並びの先頭から出現地点を残し、再出現までの時間に倍率を掛ける。
-void SpawnDifficultyDesc::Apply(toy::kit::SpawnerDesc& spawner) const
-{
-    Validate();
-    // JSON の並び順を出現の優先順位とする。難易度を上げても既存の地点は残る。
-    // 端数は切り上げる。地点があれば正の比率で最低 1 地点、0 なら出現なし。
-    const auto count = static_cast<size_t>(std::ceil(spawner.points.size() * spawnPointRatio));
-    spawner.points.resize(count);
-
-    // 地点別の指定があるときも倍率は一度だけ掛ける。
-    spawner.respawnDelaySec *= respawnTimeScale;
-    for (auto& point : spawner.points)
-    {
-        if (point.respawnDelaySec)
-        {
-            *point.respawnDelaySec *= respawnTimeScale;
-        }
-    }
 }
 
 } // namespace toy::kit

@@ -1,7 +1,7 @@
 #include "KitScene/EnvironmentDocument.h"
 #include "KitScene/SceneAudioDocument.h"
 #include "KitScenario/ScenarioJson.h"
-#include "KitSpawn/SpawnDifficulty.h"
+#include "KitSpawn/SpawnDifficultyJson.h"
 #include "TestSupport.h"
 #include "FlowDesigner/Document.h"
 #include "../../ToyKit/src/KitScene/EnvironmentJson.h"

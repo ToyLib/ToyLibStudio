@@ -1,3 +1,5 @@
+#include "KitCharacter/StateGraphJson.h"
+#include "KitCore/FlowJson.h"
 #include "KitScenario/ScenarioCatalog.h"
 #include "KitPhase/PhaseJson.h"
 #include "../../../Game/ProjectData.h"

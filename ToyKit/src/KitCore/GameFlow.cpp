@@ -1,6 +1,6 @@
 #include "Utils/Log.h"
 #include "KitCore/GameFlow.h"
-#include "KitCore/DefinitionPaths.h"
+#include <utility>
 #include "KitScene/IScene.h"
 #include "Render/IRenderer.h"
 #include "Engine/Core/Application.h"
@@ -28,8 +28,9 @@ void WaitRendererIdleSafe(toy::Application* app)
 }
 } // namespace
 
-GameFlow::GameFlow(toy::Application* app)
+GameFlow::GameFlow(toy::Application* app, ProjectDefaults defaults)
     : mApp(app)
+    , mDefaults(std::move(defaults))
     , mFadeAlpha(0.0f)
     , mFadeOutSec(1.25f)
     , mFadeInSec(1.25f)
@@ -39,10 +40,7 @@ GameFlow::GameFlow(toy::Application* app)
 
 const ProjectDefaults& GameFlow::Defaults() const
 {
-    // GameApplication を使わずに GameFlow を直接作った場合も作品単位で共有する。
-    if (!mDefaults)
-        mDefaults.emplace(mApp ? LoadProjectDefaults(DefinitionPaths(*mApp->GetAssetManager())) : ProjectDefaults{});
-    return *mDefaults;
+    return mDefaults;
 }
 
 bool GameFlow::StartFlow(FlowDefinition definition)

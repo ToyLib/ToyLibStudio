@@ -1,3 +1,5 @@
+#include "KitSpawn/SpawnDifficultyJson.h"
+#include "KitCore/ProjectDefaultsJson.h"
 #include "KitScene/SceneAudioDocument.h"
 #include "KitScenario/ScenarioCatalog.h"
 #include "KitPhase/PhaseJson.h"

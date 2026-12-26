@@ -1,7 +1,7 @@
-#include "KitCore/ProjectDefaults.h"
+#include "KitCore/ProjectDefaultsJson.h"
 #include "KitCore/DefinitionPaths.h"
 #include "../JsonKeys.h"
-#include "../ProjectDefaultsJson.h"
+#include "../ProjectDefaultsCodec.h"
 #include "../KitScene/EnvironmentJson.h"
 #include "../KitScene/SceneLayoutJson.h"
 #include <fstream>

@@ -1,3 +1,5 @@
+#include "KitSpawn/SpawnDifficultyJson.h"
+#include "KitCore/ProjectDefaultsJson.h"
 #include "KitUI/HUD/HudJson.h"
 #include <chrono>
 #include "../../ToyKitGear/src/GearEditor/Layout/LayoutRotation.h"

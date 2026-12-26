@@ -30,7 +30,7 @@ enum class FlowState
 class GameFlow
 {
 public:
-    explicit GameFlow(class toy::Application* app);
+    explicit GameFlow(class toy::Application* app, ProjectDefaults defaults = {});
 
     const ProjectDefaults& Defaults() const;
 
@@ -135,7 +135,7 @@ private:
 private:
     class toy::Application* mApp { nullptr };
     struct SceneContext mCtx;
-    mutable std::optional<ProjectDefaults> mDefaults;
+    ProjectDefaults mDefaults;
 
     friend class IScene;
     friend class GameApplication;
