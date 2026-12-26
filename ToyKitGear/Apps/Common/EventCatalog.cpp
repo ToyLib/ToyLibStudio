@@ -6,7 +6,7 @@
 #include "KitCore/FlowDefinition.h"
 #include "KitPhase/PhaseDesc.h"
 #include "KitScenario/ScenarioPlayer.h"
-#include "KitCharacter/CharacterRegistry.h"
+#include "KitCharacter/CharacterResolver.h"
 #include <algorithm>
 #include <fstream>
 #include <regex>
@@ -152,7 +152,7 @@ void EventCatalog::Scan()
     }
     transitions = project.ScenarioTransitions();
     inspect(paths.Resolve(DefinitionPaths::CharacterAPI()), [&](const auto&) {
-        auto catalog = runtime::CharacterRegistry::ForProject(paths, {});
+        auto catalog = runtime::CharacterResolver::ForProject(paths, {}).registry;
         for (const auto& [id,data] : catalog.nativeGraphs) collect("C++ / "+id, data);
     });
     for (const auto& entry : fs::recursive_directory_iterator(root))

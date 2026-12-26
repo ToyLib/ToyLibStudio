@@ -1,5 +1,5 @@
 #pragma once
-#include "KitCharacter/CharacterRegistry.h"
+#include "KitCharacter/CharacterResolver.h"
 
 namespace toy::kit::runtime {
 
@@ -16,7 +16,7 @@ struct CharacterAsset;
 // シーン内で共有する定義。Lua VM と Behavior は生成のたびに作る。
 struct CharacterTemplate
 {
-    struct Script { std::filesystem::path file; std::string source; };
+    struct Script { std::filesystem::path file; std::string source; std::filesystem::path standardRoot; };
     CharacterDesc data;
     CharacterRegistry registry;
     StateGraph graph;
@@ -25,7 +25,7 @@ struct CharacterTemplate
     CharacterAsset Instantiate() const;
 };
 
-CharacterTemplate ResolveCharacterTemplate(CharacterRegistry registry, const CharacterDesc& data,
+CharacterTemplate ResolveCharacterTemplate(CharacterResolver resolver, const CharacterDesc& data,
                                            const StateGraph* draft = nullptr);
 
 struct CharacterAsset
@@ -36,10 +36,10 @@ struct CharacterAsset
     PreparedBehaviors behaviors;
 };
 
-std::unique_ptr<Behavior> ResolveBehavior(const CharacterRegistry& registry,
+std::unique_ptr<Behavior> ResolveBehavior(const CharacterResolver& resolver,
                                           const character::StateDefinition& row, const std::string& actor);
-PreparedBehaviors ResolveScripts(const CharacterRegistry& registry, const StateGraph& graph,
+PreparedBehaviors ResolveScripts(const CharacterResolver& resolver, const StateGraph& graph,
                                  const std::string& actor);
-CharacterAsset ResolveCharacter(CharacterRegistry registry, const CharacterDesc& data,
+CharacterAsset ResolveCharacter(CharacterResolver resolver, const CharacterDesc& data,
                                 const StateGraph* draft = nullptr);
 }

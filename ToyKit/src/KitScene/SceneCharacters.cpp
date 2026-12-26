@@ -325,10 +325,10 @@ void SceneCharacters::Refresh()
     const DefinitionPaths paths(assets);
     const auto definitions = std::make_shared<runtime::CharacterDefinitions>();
     auto resolve = [&](const CharacterDesc& data) {
-        auto registry = runtime::CharacterRegistry::ForRuntime(assets, data, definitions);
+        auto resolver = runtime::CharacterResolver::ForRuntime(assets, data, definitions);
         if (data.role == CharacterRole::NPC || data.role == CharacterRole::Player)
-            mScene.ConfigureRuntime(registry);
-        return runtime::ResolveCharacterTemplate(std::move(registry), data);
+            mScene.ConfigureRuntime(resolver.registry);
+        return runtime::ResolveCharacterTemplate(std::move(resolver), data);
     };
     if (paths.Enabled()) mCatalog = character::ScanCharacters(paths);
     for (const auto& [id, entry] : mCatalog)

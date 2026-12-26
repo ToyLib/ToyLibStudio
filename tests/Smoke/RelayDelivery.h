@@ -11,11 +11,12 @@ inline void CheckRelayDelivery(toy::Application& app)
     const auto master = MakeMaster({});
     CHECK(master.stateGraph.empty());
     CHECK(master.UsesAgentMovement() && master.turnSpeedDegPerSec == 720.f);
-    auto registry = runtime::CharacterRegistry::ForRuntime(*app.GetAssetManager(), master);
+    auto resolver = runtime::CharacterResolver::ForRuntime(*app.GetAssetManager(), master);
+    auto& registry = resolver.registry;
     CHECK(registry.GraphId(master) == "Receptionist");
     // The definition is shared. Reject an incompatible character before entering Waiting.
-    auto invalid = registry;
-    invalid.behaviors.at("StarRelay.Welcome").requiredActions.push_back("Missing.Action");
+    auto invalid = resolver;
+    invalid.registry.behaviors.at("StarRelay.Welcome").requiredActions.push_back("Missing.Action");
     bool rejected = false;
     try
     {
@@ -29,8 +30,8 @@ inline void CheckRelayDelivery(toy::Application& app)
     auto target = std::make_unique<Character>(&app, character::MakeNPCCreateInfo(master));
     target->SetPosition(Vector3(10, 0, 0));
     {
-        auto patrol = registry;
-        patrol.assignments.at(master.id) = "ReceptionistPatrol";
+        auto patrol = resolver;
+        patrol.registry.assignments.at(master.id) = "ReceptionistPatrol";
         runtime::CharacterRuntime guard(&app, ResolveCharacter(std::move(patrol), master), {}, target.get());
         auto advance = [&](int frames) {
             for (int i = 0; i < frames; ++i)
@@ -56,7 +57,7 @@ inline void CheckRelayDelivery(toy::Application& app)
     {
         auto guest = std::make_unique<Character>(&app, character::MakeNPCCreateInfo(master));
         guest->SetPosition(Vector3(5, 0, 0));
-        runtime::CharacterRuntime npc(&app, ResolveCharacter(registry, master), {}, guest.get());
+        runtime::CharacterRuntime npc(&app, ResolveCharacter(resolver, master), {}, guest.get());
         const auto& states = npc.Machine();
         CHECK(npc.GetBody().GetAgentMove());
         auto tick = [&] {

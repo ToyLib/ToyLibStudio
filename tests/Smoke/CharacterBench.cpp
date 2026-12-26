@@ -83,7 +83,8 @@ struct Bench : toy::Application
                 data.stateGraph = "Benchmark";
             }
             const auto loaded = split ? Clock::now() : Clock::time_point{};
-            auto registry = rt::CharacterRegistry::ForRuntime(*GetAssetManager(), data, definitions);
+            auto resolver = rt::CharacterResolver::ForRuntime(*GetAssetManager(), data, definitions);
+            auto& registry = resolver.registry;
             CHECK(!registry.offline && registry.catalogStatus.empty());
             if (!battle && scenario != "idle")
             {
@@ -107,7 +108,7 @@ struct Bench : toy::Application
                 pos = Vector3(std::sin(angle)*radius, 0, std::cos(angle)*radius);
             }
             const auto registered = split ? Clock::now() : Clock::time_point{};
-            auto actor = std::make_unique<rt::CharacterRuntime>(this, ResolveCharacter(std::move(registry), data), AgentPlacement{pos}, target.get());
+            auto actor = std::make_unique<rt::CharacterRuntime>(this, ResolveCharacter(std::move(resolver), data), AgentPlacement{pos}, target.get());
             if (auto* gravity = actor->GetBody().GetActorHandle().Resolve()->GetComponent<toy::GravityComponent>())
             {
                 gravity->SetGravityAccel(0);
@@ -155,7 +156,7 @@ struct Bench : toy::Application
         desc.control = toy::kit::CharacterCreateInfo::Control::None;
         desc.enableLockOnCombat = desc.useGravity = false;
         target = std::make_unique<Character>(this, desc);
-        target->BindStatus(rt::CharacterRegistry::ForRuntime(*GetAssetManager(), hero).status);
+        target->BindStatus(rt::CharacterResolver::ForRuntime(*GetAssetManager(), hero).registry.status);
         GetRenderer()->SetViewMatrix(Matrix4::CreateLookAt(Vector3(0, 35, -45), Vector3::Zero, Vector3::UnitY));
         report["baseline"] = memory();
         const auto begin = Clock::now();

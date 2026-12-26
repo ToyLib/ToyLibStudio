@@ -298,12 +298,12 @@ int main()
     npc.role = CharacterRole::NPC;
     StateGraph graph{"Probe", "Wait", {{"Wait","Test.Wait",{},{}}, {"Later","Test.Wait",{},{}}}, {}};
     registration.behaviors.at("Test.Wait").requiredActions = {"Test.Action", "Test.Action"};
-    registration.Validate(npc, graph);
+    ValidateCharacterGraph(registration, npc, graph);
     auto invalidNpc = npc;
     invalidNpc.combat.emplace();
     try
     {
-        registration.Validate(invalidNpc, graph);
+        ValidateCharacterGraph(registration, invalidNpc, graph);
         CHECK(false);
     }
     catch (const std::invalid_argument& e)
@@ -315,7 +315,7 @@ int main()
     registration.actions.at("Test.Action").playerOnly = true;
     try
     {
-        registration.Validate(npc, graph);
+        ValidateCharacterGraph(registration, npc, graph);
         CHECK(false);
     }
     catch (const std::invalid_argument& e)
@@ -323,7 +323,7 @@ int main()
         CHECK(std::string(e.what()).find("player-only") != std::string::npos);
     }
     npc.role = CharacterRole::Player;
-    registration.Validate(npc, graph);
+    ValidateCharacterGraph(registration, npc, graph);
     CharacterStateMachine machine;
     std::vector<std::pair<std::string, Phase>> events;
     machine.Start("Patrol", {"Patrol","Battle","Event","Talk","Dead"},

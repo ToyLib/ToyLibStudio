@@ -646,8 +646,9 @@ class BehaviorDesigner
     }
 
     // 選択状態に割り当てた実装を調べ、その振る舞いで利用できる引数やアクションを編集する。
-    void Inspector(const Project& project, const rt::CharacterRegistry& registry, const CharacterDesc& actor)
+    void Inspector(const Project& project, const rt::CharacterResolver& resolver, const CharacterDesc& actor)
     {
+        const auto& registry = resolver.registry;
         auto& row = draft.states[selected];
         ImGui::SeparatorText(row.id.c_str());
         if (ImGui::CollapsingHeader(Label("State parameters"), ImGuiTreeNodeFlags_DefaultOpen))
@@ -728,7 +729,7 @@ class BehaviorDesigner
                     {
                         try
                         {
-                            next = edits.Copy(project, edits.Name(project, actor.id + "_" + row.id), registry, id);
+                            next = edits.Copy(project, edits.Name(project, actor.id + "_" + row.id), resolver, id);
                         }
                         catch (const std::exception& e)
                         {
@@ -813,7 +814,7 @@ class BehaviorDesigner
             {
                 try
                 {
-                    row.behavior = edits.Copy(project, copyName, registry, row.behavior);
+                    row.behavior = edits.Copy(project, copyName, resolver, row.behavior);
                     row.implementation = "Lua";
                     kind = Kind::Lua;
                     message = Tr("Copied to draft with existing settings.");
@@ -829,7 +830,7 @@ class BehaviorDesigner
             {
                 try
                 {
-                    const auto source = rt::ReadLuaSource(registry.ScriptPath(spec));
+                    const auto source = rt::ReadLuaSource(rt::ResolveScriptPath(resolver.paths, spec));
                     ImGui::TextUnformatted(source.c_str());
                 }
                 catch (const std::exception& e)
@@ -1341,7 +1342,7 @@ public:
         }
         try
         {
-            auto registry = rt::CharacterRegistry::ForProject(project.Paths(), character);
+            auto registry = rt::CharacterResolver::ForProject(project.Paths(), character).registry;
             edits.Apply(registry);
             Code(project, registry, character);
         }
@@ -1367,11 +1368,12 @@ public:
             }
             ImGui::SameLine();
         }
-        auto registry = rt::CharacterRegistry::ForProject(project.Paths(), character);
+        auto resolver = rt::CharacterResolver::ForProject(project.Paths(), character);
+        auto& registry = resolver.registry;
         edits.Apply(registry);
         try
         {
-            registry.Validate(character, draft);
+            ValidateCharacterGraph(registry, character, draft);
             toy::kit::ValidateEventReferences(eventPanel.Registry(),draft);
         }
         catch (const std::exception& e)
@@ -1626,7 +1628,7 @@ public:
                     }
                     else
                     {
-                        Inspector(project, registry, character);
+                        Inspector(project, resolver, character);
                         if (ImGui::CollapsingHeader(Label("Transitions"), ImGuiTreeNodeFlags_DefaultOpen))
                         {
                             Rules(registry);

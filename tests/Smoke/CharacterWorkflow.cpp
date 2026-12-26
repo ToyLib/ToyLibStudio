@@ -60,9 +60,9 @@ void CheckSavedBehavior(toy::Application& app, const Project& project, bool writ
     {
         auto data = Open(project, field ? "Master" : "Guide");
         data.id = name;
-        auto registry = rt::CharacterRegistry::ForProject(game_entry::ProjectData(project.game), data);
+        auto resolver = rt::CharacterResolver::ForProject(game_entry::ProjectData(project.game), data);
         BehaviorDraft edits;
-        auto id = edits.Copy(project, "TrialPreset_Move", registry, "ToyKit.Preset.Wander");
+        auto id = edits.Copy(project, "TrialPreset_Move", resolver, "ToyKit.Preset.Wander");
         auto& source = *edits.scripts.at(id).draftSource;
         source.insert(source.find("self.goal = nil"), "self.project = '" + game +
                       "'\n    self.radius = ctx:param('radius')\n    ");
@@ -74,7 +74,7 @@ void CheckSavedBehavior(toy::Application& app, const Project& project, bool writ
     const auto data = Open(project, name);
     CHECK(data.stateGraph == name);
     const auto graph = rt::ReadDefinition(project.game / "KitGear/StateGraphs/TrialPreset.json");
-    const auto registry = rt::CharacterRegistry::ForProject(game_entry::ProjectData(project.game), data);
+    const auto registry = rt::CharacterResolver::ForProject(game_entry::ProjectData(project.game), data).registry;
     CHECK(!registry.offline && registry.behaviors.at("ToyKit.Preset.Idle").preset);
     CHECK(!registry.behaviors.contains(field ? "StarRelay.TrialPreset_Move" : "OniTaiji.TrialPreset_Move"));
     CHECK(graph.states.at(1).behavior == game + ".TrialPreset_Move");
@@ -114,7 +114,7 @@ auto Bounds(const toy::ColliderComponent& collider)
 void CheckMeleeRoute(toy::Application& app, const CharacterDesc& player, const CharacterDesc& enemy, int hp)
 {
     auto registry = [&](const CharacterDesc& data) {
-        return rt::CharacterRegistry::ForRuntime(*app.GetAssetManager(), data);
+        return rt::CharacterResolver::ForRuntime(*app.GetAssetManager(), data);
     };
     rt::CharacterRuntime hero(&app, ResolveCharacter(registry(player), player), {}, nullptr);
     rt::CharacterRuntime first(&app, ResolveCharacter(registry(enemy), enemy), {}, nullptr);
@@ -260,8 +260,8 @@ void CheckRoleRoute(toy::Application& app, bool writing, CharacterRole role, boo
         CHECK(rejection([&] { ParseCharacter(input.dump()); }) == error);
         CHECK(rejection([&] { SaveCharacter(project.Characters(), direct); }) == error);
         CHECK(!fs::exists(project.Characters() / (direct.id + ".json")));
-        const auto registry = rt::CharacterRegistry::ForProject(game_entry::ProjectData(oni.game), direct);
-        CHECK(rejection([&] { registry.Validate(direct, graph); }) == error);
+        const auto registry = rt::CharacterResolver::ForProject(game_entry::ProjectData(oni.game), direct).registry;
+        CHECK(rejection([&] { ValidateCharacterGraph(registry, direct, graph); }) == error);
         CHECK(!edited.player && edited.combat.has_value() == fighter);
         return;
     }
@@ -275,10 +275,10 @@ void CheckRoleRoute(toy::Application& app, bool writing, CharacterRole role, boo
     for (const auto* data : {static_cast<const CharacterDesc*>(&direct), &json, &saved})
     {
         CHECK(*data == direct);
-        auto registry = rt::CharacterRegistry::ForRuntime(*app.GetAssetManager(), *data);
+        auto resolver = rt::CharacterResolver::ForRuntime(*app.GetAssetManager(), *data);
         if (role == CharacterRole::None)
         {
-            CHECK(rejection([&] { rt::CharacterRuntime actor(&app, ResolveCharacter(registry, *data, &graph), {}, nullptr); })
+            CHECK(rejection([&] { rt::CharacterRuntime actor(&app, ResolveCharacter(resolver, *data, &graph), {}, nullptr); })
                   == "Character runtime requires a role");
             continue;
         }
@@ -296,7 +296,7 @@ void CheckRoleRoute(toy::Application& app, bool writing, CharacterRole role, boo
             CHECK((owner->GetComponent<toy::SensorComponent>() != nullptr) == (!player || lockOn));
         };
         {
-            rt::CharacterRuntime actor(&app, ResolveCharacter(registry, *data, &graph), {}, nullptr);
+            rt::CharacterRuntime actor(&app, ResolveCharacter(resolver, *data, &graph), {}, nullptr);
             check(actor.GetBody(), actor.Machine());
         }
         RuntimePreview preview(app, oni, *data, graph, *data, Vector3(0, 0, 3));
@@ -308,7 +308,7 @@ void CheckInumaruRush(toy::Application& app)
 {
     auto dog = Open(oni, "Inumaru"), hero = Open(oni, "Momotaro");
     auto registry = [&](const CharacterDesc& data) {
-        return rt::CharacterRegistry::ForRuntime(*app.GetAssetManager(), data);
+        return rt::CharacterResolver::ForRuntime(*app.GetAssetManager(), data);
     };
     rt::CharacterRuntime player(&app, ResolveCharacter(registry(hero), hero), {}, nullptr);
     auto& target = player.GetBody();
@@ -498,10 +498,10 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
                     CHECK(data->ResolvePlayerMotions().*binding.member == direct.ResolvePlayerMotions().*binding.member);
                 }
             }
-            auto registry = rt::CharacterRegistry::ForRuntime(*app.GetAssetManager(), *data);
+            auto resolver = rt::CharacterResolver::ForRuntime(*app.GetAssetManager(), *data);
             // 非戦闘用の Player には Melee を要求しないグラフを使用する。
             const rt::StateGraph peaceful{data->id, "Field", {{"Field", "ToyKit.Inactive"}}, {}};
-            rt::CharacterRuntime actor(&app, ResolveCharacter(registry, *data, role == CharacterRole::Player && !combat ? &peaceful : nullptr), {}, nullptr);
+            rt::CharacterRuntime actor(&app, ResolveCharacter(resolver, *data, role == CharacterRole::Player && !combat ? &peaceful : nullptr), {}, nullptr);
             auto& body = actor.GetBody();
             const auto* collider = body.GetBodyCollider();
             CHECK(collider);
@@ -585,7 +585,7 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
 void SaveCopies()
 {
     auto hero = Open(oni, "Momotaro");
-    hero.stateGraph = rt::CharacterRegistry::ForProject(game_entry::ProjectData(oni.game), hero).GraphId(hero);
+    hero.stateGraph = rt::CharacterResolver::ForProject(game_entry::ProjectData(oni.game), hero).registry.GraphId(hero);
     hero.id = "TrialHero";
     hero.name = "Trial hero";
     hero.player->breakDistance = 17;
@@ -707,7 +707,7 @@ struct TrialField : onitaiji::FieldScene
         auto resolve = [this](const std::string& id) {
             const auto& assets = *GetApp()->GetAssetManager();
             auto data = ReadCharacterAsset(DefinitionPaths(assets), DefinitionPaths::Character(id));
-            return ResolveCharacterTemplate(rt::CharacterRegistry::ForRuntime(assets, data), data);
+            return ResolveCharacterTemplate(rt::CharacterResolver::ForRuntime(assets, data), data);
         };
         // 本編と同じ生成関数を通し、各種の最初の個体だけを観測する。
         for (std::string id : {"Ninja", "TrialFollower"})
@@ -961,8 +961,8 @@ struct Workflow : toy::Application
             CHECK(graph.states.front().implementation == "Lua");
             CHECK(graph.states.at(1).implementation == "Lua");
             const auto before = LuaEngine::LiveStates();
-            auto registry = rt::CharacterRegistry::ForRuntime(*GetAssetManager(), momotaro);
-            rt::CharacterRuntime actor(this, ResolveCharacter(registry, momotaro), {}, nullptr);
+            auto resolver = rt::CharacterResolver::ForRuntime(*GetAssetManager(), momotaro);
+            rt::CharacterRuntime actor(this, ResolveCharacter(resolver, momotaro), {}, nullptr);
             CHECK(LuaEngine::LiveStates() == before + 2);
         }
         if (writing)
@@ -1041,7 +1041,7 @@ struct Workflow : toy::Application
         CheckSavedBehavior(*this, trial, writing);
         {
             const auto other = Open(trial, "Toby");
-            CHECK(!rt::CharacterRegistry::ForProject(game_entry::ProjectData(trial.game), other).behaviors.contains("OniTaiji.Momotaro.Field"));
+            CHECK(!rt::CharacterResolver::ForProject(game_entry::ProjectData(trial.game), other).registry.behaviors.contains("OniTaiji.Momotaro.Field"));
         }
         Switch(relay);
         const auto deliveryStart = Clock::now();
@@ -1049,7 +1049,7 @@ struct Workflow : toy::Application
         const auto deliveryTime = Clock::now() - deliveryStart;
         Switch(oni);
         CheckSavedBehavior(*this, oni, false);
-        const auto back = rt::CharacterRegistry::ForProject(game_entry::ProjectData(oni.game), hero);
+        const auto back = rt::CharacterResolver::ForProject(game_entry::ProjectData(oni.game), hero).registry;
         CHECK(!back.behaviors.contains("StarRelay.Welcome"));
         CHECK(!back.conditions.contains("StarRelay.InDeliveryRange"));
         CHECK(Open(oni, hero.id) == hero);

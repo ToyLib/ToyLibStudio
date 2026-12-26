@@ -82,7 +82,7 @@ ctx -- receiver
     {
         const auto& data = oni.characters.at(id);
         CHECK(data.stateGraph == id);
-        auto registry = rt::CharacterRegistry::ForProject(game_entry::ProjectData("Game/OniTaiji"), data);
+        auto registry = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), data).registry;
         for (const auto& row : oni.definitions.at(data.stateGraph).states)
         {
             const bool native = row.behavior == "ToyKit.Inactive" || row.behavior == "ToyKit.ExitStage";
@@ -115,20 +115,22 @@ ctx -- receiver
         CHECK(states.front().behavior == "ToyKit.Preset.Idle");
     }
     const auto& ninja = oni.characters.at("Ninja");
-    auto kit = rt::CharacterRegistry::ForProject(game_entry::ProjectData("Game/OniTaiji"), ninja);
+    auto kitResolver = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), ninja);
+    auto& kit = kitResolver.registry;
     {
         const auto& master = oni.characters.at("Master");
-        const auto npc = rt::CharacterRegistry::ForProject(game_entry::ProjectData("Game/OniTaiji"), master);
+        const auto npcResolver = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), master);
+        auto& npc = npcResolver.registry;
         for (const auto& [id, spec] : npc.behaviors)
         {
             if (!id.starts_with("ToyKit.Preset.")) continue;
             CHECK(spec.preset && spec.create && !spec.script.empty());
             toy::kit::character::StateDefinition row{"Trial", id, {}, {}, "Lua"};
             const auto defaults = npc.ResolveParameters(row);
-            CHECK(ResolveBehavior(npc, row, master.id)->PrepareEnter().empty());
+            CHECK(ResolveBehavior(npcResolver, row, master.id)->PrepareEnter().empty());
             row.implementation = "C++";
             CHECK(npc.ResolveParameters(row) == defaults);
-            CHECK(ResolveBehavior(npc, row, master.id)->PrepareEnter().empty());
+            CHECK(ResolveBehavior(npcResolver, row, master.id)->PrepareEnter().empty());
         }
         CHECK(ActionArguments(npc.actions.at("ToyKit.RunToTarget")) == ", {speed=8, stopDistance=2}");
         CHECK(ActionArguments(npc.actions.at("ToyKit.AdjustDistance")) == ", {speed=2, stopDistance=2}");
@@ -142,35 +144,36 @@ ctx -- receiver
             const auto id = std::string("ToyKit.Preset.") + name;
             const auto& spec = npc.behaviors.at(id);
             CHECK(spec.preset && spec.parameterSchema == id && !spec.ParameterIssue({}));
-            std::ifstream file(npc.ScriptPath(spec));
+            std::ifstream file(rt::ResolveScriptPath(npcResolver.paths, spec));
             const std::string source{std::istreambuf_iterator<char>(file), {}};
             CHECK(std::ranges::is_permutation(ScanActions(source).ids, spec.requiredActions));
             rt::StateGraph graph{master.stateGraph, "Trial", {{"Trial", id, {}, {}, "Lua"}}, {}};
-            npc.Validate(master, graph);
-            CHECK(ResolveBehavior(npc, graph.states.front(), master.id)->Diagnostic().empty());
+            ValidateCharacterGraph(npc, master, graph);
+            CHECK(ResolveBehavior(npcResolver, graph.states.front(), master.id)->Diagnostic().empty());
         }
         CHECK(npc.behaviors.at("ToyKit.Preset.Timid").ParameterIssue({{"safeDistance", 6}}));
         CHECK(npc.behaviors.at("ToyKit.Preset.Friendly").ParameterIssue({{"greetDistance", 8}}));
         CHECK(npc.behaviors.at("ToyKit.Preset.Territorial").ParameterIssue({{"guardRadius", 2}}));
         const auto& orc = oni.characters.at("Orc");
-        const auto enemy = rt::CharacterRegistry::ForProject(game_entry::ProjectData("Game/OniTaiji"), orc);
+        const auto enemyResolver = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), orc);
+        auto& enemy = enemyResolver.registry;
         for (const auto* name : {"AggressiveMelee", "DefensiveMelee", "HitAndRun",
                                  "StrafeAndAttack", "Coward", "Berserker"})
         {
             const auto id = std::string("ToyKit.Preset.") + name;
             const auto& spec = enemy.behaviors.at(id);
             CHECK(spec.library.category == "Combat" && !spec.ParameterIssue({}));
-            std::ifstream file(enemy.ScriptPath(spec));
+            std::ifstream file(rt::ResolveScriptPath(enemyResolver.paths, spec));
             const std::string source{std::istreambuf_iterator<char>(file), {}};
             CHECK(std::ranges::is_permutation(ScanActions(source).ids, spec.requiredActions));
             auto graph = oni.definitions.at("Orc");
             auto& battle = graph.states.at(1);
             CHECK(battle.id == "Battle" && battle.parameterSchema == "ToyKit.Battle");
             battle.behavior = id;
-            enemy.Validate(orc, graph);
-            CHECK(ResolveBehavior(enemy, battle, orc.id)->PrepareEnter().empty());
+            ValidateCharacterGraph(enemy, orc, graph);
+            CHECK(ResolveBehavior(enemyResolver, battle, orc.id)->PrepareEnter().empty());
             rt::StateGraph standalone{ninja.stateGraph, "Trial", {{"Trial", id, {}, {}, "Lua"}}, {}};
-            kit.Validate(ninja, standalone);
+            ValidateCharacterGraph(kit, ninja, standalone);
         }
         CHECK(npc.behaviors.at("ToyKit.Preset.Flee").ParameterIssue({{"safeDistance", 4}}));
         CHECK(npc.behaviors.at("ToyKit.Preset.Shy").ParameterIssue({{"followDistance", 2}}));
@@ -184,11 +187,11 @@ ctx -- receiver
     CHECK(toy::kit::character::CharacterJson(ninja).find("followDistance") == std::string::npos);
     CHECK(toy::kit::character::CharacterJson(ninja).find("\"companion\"") == std::string::npos);
     first.parameters = {{"followDistance", 2}, {"stopDistance", 1}, {"returnDistance", 3}};
-    kit.Validate(toy::kit::character::ParseCharacter(toy::kit::character::CharacterJson(ninja)), idle);
+    ValidateCharacterGraph(kit, toy::kit::character::ParseCharacter(toy::kit::character::CharacterJson(ninja)), idle);
     CHECK(first.parameterSchema == "ToyKit.Preset.FollowLeader");
     first.behavior = "ToyKit.Idle";
     first.implementation = "C++";
-    kit.Validate(ninja, idle);
+    ValidateCharacterGraph(kit, ninja, idle);
     CHECK(kit.ResolveParameters(first).at("returnDistance") == 3);
     CHECK(kit.ResolveParameters(first).at("delay") == 3);
     CHECK(kit.CompanionDistances(idle).returnDistance == 3);
@@ -197,13 +200,13 @@ ctx -- receiver
     first.implementation = "Lua";
     first.behavior = "ToyKit.Preset.Idle";
     CHECK(kit.behaviors.at(first.behavior).preset);
-    kit.Validate(ninja, idle);
-    CHECK(ResolveBehavior(kit, first, "Ninja")->PrepareEnter().empty());
+    ValidateCharacterGraph(kit, ninja, idle);
+    CHECK(ResolveBehavior(kitResolver, first, "Ninja")->PrepareEnter().empty());
     first.behavior = "ToyKit.Preset.FollowLeader";
     auto invalid = [&](const auto& data) {
         try
         {
-            kit.Validate(data, idle);
+            ValidateCharacterGraph(kit, data, idle);
             CHECK(false);
         }
         catch (const std::invalid_argument&)
@@ -211,7 +214,7 @@ ctx -- receiver
         }
     };
     first.parameters = {{"followDistance", 3}, {"stopDistance", 1}};
-    kit.Validate(ninja, idle);
+    ValidateCharacterGraph(kit, ninja, idle);
     first.parameters["followDistance"] = 5;
     invalid(ninja);
     first.parameters["followDistance"] = 1;
@@ -225,7 +228,7 @@ ctx -- receiver
     first.parameters = {{"radius", 101}};
     invalid(walker);
     first.parameters = {{"radius", 6}};
-    kit.Validate(walker, idle);
+    ValidateCharacterGraph(kit, walker, idle);
     auto dir = fs::temp_directory_path() / ("ToyBehavior-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     CHECK(fs::create_directory(dir));
     struct Cleanup { fs::path path; ~Cleanup() { std::error_code ec; fs::remove_all(path, ec); } } cleanup{dir};
@@ -256,7 +259,7 @@ ctx -- receiver
         battle.parameters["disengageDistance"] = 23;
         battle.behavior = "ToyKit.Idle";
         battle.implementation = "C++";
-        kit.Validate(ninja, graph);
+        ValidateCharacterGraph(kit, ninja, graph);
         const auto file = dir / (graph.id + ".json");
         std::ofstream(file) << rt::DefinitionJson(graph);
         const auto saved = rt::ReadDefinition(file);
@@ -267,7 +270,7 @@ ctx -- receiver
         graph.agent.detectionDistance = -1;
         try
         {
-            kit.Validate(ninja, graph);
+            ValidateCharacterGraph(kit, ninja, graph);
             CHECK(false);
         }
         catch (const std::invalid_argument&)
@@ -277,7 +280,7 @@ ctx -- receiver
         graph.states.at(1).parameters["retreatChance"] = 2;
         try
         {
-            kit.Validate(ninja, graph);
+            ValidateCharacterGraph(kit, ninja, graph);
             CHECK(false);
         }
         catch (const std::invalid_argument&)
@@ -287,18 +290,18 @@ ctx -- receiver
     {
         const auto& bunny = oni.characters.at("Bunny");
         auto graph = oni.definitions.at(bunny.stateGraph);
-        auto registry = rt::CharacterRegistry::ForProject(game_entry::ProjectData("Game/OniTaiji"), bunny);
+        auto registry = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), bunny).registry;
         auto& roam = graph.states.front();
         CHECK(roam.parameterSchema == "ToyKit.Flee");
         roam.parameters["radius"] = 5;
-        registry.Validate(bunny, graph);
+        ValidateCharacterGraph(registry, bunny, graph);
         const auto args = registry.ResolveParameters(roam);
         CHECK(args.at("radius") == 5 && args.contains("moveSpeed"));
         roam.parameters["fleeDurationMin"] = 8;
         roam.parameters["fleeDurationMax"] = 1;
         try
         {
-            registry.Validate(bunny, graph);
+            ValidateCharacterGraph(registry, bunny, graph);
             CHECK(false);
         }
         catch (const std::invalid_argument&)
@@ -324,7 +327,8 @@ ctx -- receiver
     const auto blank = *LoadLuaTemplate(Project{"Game/OniTaiji"}, 0).draftSource;
     BehaviorDraft probeDraft;
     const auto probeId = probeDraft.Add(project, "Probe", {}, blank);
-    const auto linked = rt::CharacterRegistry::ForProject(game_entry::ProjectData(project.game), guide);
+    const auto linkedResolver = rt::CharacterResolver::ForProject(game_entry::ProjectData(project.game), guide);
+    auto& linked = linkedResolver.registry;
     CHECK(linked.catalogStatus.empty());
     {
         // A Designer-authored pair exercises manifest caching independently of the linked module.
@@ -334,7 +338,7 @@ ctx -- receiver
         std::ofstream(scripts / "CacheProbe.lua") << "return {}";
         auto cache = std::make_shared<rt::CharacterDefinitions>();
         auto create = [&](const auto& data) {
-            return rt::CharacterRegistry::ForProject(game_entry::ProjectData(project.game), data, cache);
+            return rt::CharacterResolver::ForProject(game_entry::ProjectData(project.game), data, cache).registry;
         };
         auto first = create(guide);
         first.services["Patrol"] = [](auto&, const auto&) { return true; };
@@ -345,7 +349,7 @@ ctx -- receiver
         CHECK(second.behaviors.at("StarRelay.Patrol").defaults.at("delay") == 4);
         CHECK(second.behaviors.at("StarRelay.Courier").create);
         CHECK(!second.behaviors.at("StarRelay.Courier").script.empty());
-        auto other = rt::CharacterRegistry::ForProject(game_entry::ProjectData("Game/OniTaiji"), ninja, cache);
+        auto other = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), ninja, cache).registry;
         CHECK(!other.behaviors.contains("StarRelay.Patrol"));
         CHECK(other.behaviors.contains("OniTaiji.Ninja_Battle"));
 
@@ -358,7 +362,7 @@ ctx -- receiver
         }
         CHECK(cache->Graph(file).initial == "Waiting");
         CHECK(create(guide).behaviors.contains("StarRelay.CacheProbe"));
-        CHECK(!rt::CharacterRegistry::ForProject(game_entry::ProjectData(project.game), guide).behaviors.contains("StarRelay.CacheProbe"));
+        CHECK(!rt::CharacterResolver::ForProject(game_entry::ProjectData(project.game), guide).registry.behaviors.contains("StarRelay.CacheProbe"));
         cache->Clear();
         CHECK(!create(guide).behaviors.contains("StarRelay.CacheProbe"));
         bool failed = false;
@@ -399,9 +403,9 @@ ctx -- receiver
     auto patrolGuide = guide;
     patrolGuide.stateGraph = "TestPatrol";
     const auto& route = index.definitions.at(patrolGuide.stateGraph);
-    linked.Validate(patrolGuide, route);
+    ValidateCharacterGraph(linked, patrolGuide, route);
     CHECK(linked.CollectActionUsers(route).at("ToyKit.WalkToOffset") == std::vector<std::string>{"Patrol"});
-    const auto player = rt::CharacterRegistry::ForProject(game_entry::ProjectData(project.game), index.characters.at("Toby"));
+    const auto player = rt::CharacterResolver::ForProject(game_entry::ProjectData(project.game), index.characters.at("Toby")).registry;
     for (std::string code : {"ctx:request(\"Toy", "ctx:request('Toy')", "ctx:request(\"Toy\", input)"})
     {
         std::string text = "-- 日本語 ctx:request('Ignored')\n" + code;
@@ -415,9 +419,9 @@ ctx -- receiver
         CHECK(text.ends_with("ctx:request('ToyKit.Move', input)") ||
               text.ends_with("ctx:request(\"ToyKit.Move\", input)"));
     }
-    auto staged = linked;
-    probeDraft.Apply(staged);
-    CHECK(staged.behaviors.at(probeId).requiredActions.empty());
+    auto staged = linkedResolver;
+    probeDraft.Apply(staged.registry);
+    CHECK(staged.registry.behaviors.at(probeId).requiredActions.empty());
     auto lua = ResolveBehavior(staged, {"Test", probeId, {}, {}, "Lua"}, guide.id);
     CHECK(lua->PrepareEnter().empty());
     auto offline = dir / "Offline";
@@ -426,10 +430,10 @@ ctx -- receiver
     std::ofstream(api) << CharacterAPIJson(rt::CharacterRegistry::Catalog("StarRelay"), "Offline");
     toy::AssetManager assets;
     game_entry::ProjectData::Mount(assets, offline);
-    const auto runtimeOnly = rt::CharacterRegistry::ForRuntime(assets, guide);
+    const auto runtimeOnly = rt::CharacterResolver::ForRuntime(assets, guide).registry;
     CHECK(!runtimeOnly.offline && runtimeOnly.catalogStatus.empty());
     CHECK(!runtimeOnly.actions.contains("StarRelay.Magnet"));
-    auto catalog = rt::CharacterRegistry::ForProject(game_entry::ProjectData(offline), guide);
+    auto catalog = rt::CharacterResolver::ForProject(game_entry::ProjectData(offline), guide).registry;
     CHECK(catalog.offline && !catalog.actions.at("StarRelay.Magnet").handler);
     CHECK(catalog.behaviors.at("StarRelay.Welcome").script == "GameBehaviorScripts/Welcome.lua");
     const auto& patrol = catalog.behaviors.at("StarRelay.Patrol");
@@ -445,35 +449,35 @@ ctx -- receiver
     catalog.behaviors.at(probe.states.front().behavior).requiredActions.push_back("StarRelay.Magnet");
     CHECK(catalog.UnlinkedDependency(probe).find("Action StarRelay.Magnet") != std::string::npos);
     std::ofstream(api) << CharacterAPIJson(rt::CharacterRegistry::Catalog("StarRelay"), "Other");
-    auto foreign = rt::CharacterRegistry::ForProject(game_entry::ProjectData(offline), guide);
+    auto foreign = rt::CharacterResolver::ForProject(game_entry::ProjectData(offline), guide).registry;
     CHECK(!foreign.actions.contains("StarRelay.Magnet") && !foreign.catalogStatus.empty());
     std::ofstream(api) << "{";
-    CHECK(rt::CharacterRegistry::ForRuntime(assets, guide).catalogStatus.empty());
-    CHECK(!rt::CharacterRegistry::ForProject(game_entry::ProjectData(offline), guide).catalogStatus.empty());
+    CHECK(rt::CharacterResolver::ForRuntime(assets, guide).registry.catalogStatus.empty());
+    CHECK(!rt::CharacterResolver::ForProject(game_entry::ProjectData(offline), guide).registry.catalogStatus.empty());
     fs::create_directories(offline / "KitGear/Scripts/Behaviors");
     const auto pairs = offline / "KitGear/Scripts/Behaviors";
     std::ofstream(pairs / "Fake.json") << R"({"version":1,"id":"StarRelay.Test","requiredActions":[]})";
     try
     {
-        rt::CharacterRegistry::ForProject(game_entry::ProjectData(offline), guide);
+        rt::CharacterResolver::ForProject(game_entry::ProjectData(offline), guide);
         CHECK(false);
     }
     catch (const std::invalid_argument&)
     {
     }
     std::ofstream(pairs / "Fake.lua") << "return {}";
-    CHECK(rt::CharacterRegistry::ForProject(game_entry::ProjectData(offline), guide).behaviors.at("StarRelay.Test").script == "Fake.lua");
+    CHECK(rt::CharacterResolver::ForProject(game_entry::ProjectData(offline), guide).registry.behaviors.at("StarRelay.Test").script == "Fake.lua");
     // 同じ作品でも、Studio 宣言を含むキャッシュを Kit 単体に持ち込まない。
     auto cache = std::make_shared<rt::CharacterDefinitions>();
-    CHECK(rt::CharacterRegistry::ForRuntime(assets, guide, cache).behaviors.contains("StarRelay.Test"));
+    CHECK(rt::CharacterResolver::ForRuntime(assets, guide, cache).registry.behaviors.contains("StarRelay.Test"));
     assets.Unmount(toy::Mount::Definitions);
-    CHECK(!rt::CharacterRegistry::ForRuntime(assets, guide, cache).behaviors.contains("StarRelay.Test"));
+    CHECK(!rt::CharacterResolver::ForRuntime(assets, guide, cache).registry.behaviors.contains("StarRelay.Test"));
     CHECK(toy::kit::character::BehaviorScriptPath(game_entry::ProjectData(offline), "../Fake.lua").empty());
     std::ofstream(pairs / "Fake.json")
         << R"({"version":1,"id":"ToyKit.Preset.Fake","requiredActions":[]})";
     try
     {
-        rt::CharacterRegistry::ForProject(game_entry::ProjectData(offline), guide);
+        rt::CharacterResolver::ForProject(game_entry::ProjectData(offline), guide);
         CHECK(false);
     }
     catch (const std::invalid_argument&)
@@ -486,7 +490,7 @@ ctx -- receiver
         auto graph = d;
         auto& row = graph.states.front();
         row.implementation = "Lua";
-        row.behavior = edits.Copy(project, "PrivateGuide_Waiting", kit, "ToyKit.Preset.Idle");
+        row.behavior = edits.Copy(project, "PrivateGuide_Waiting", kitResolver, "ToyKit.Preset.Idle");
         const auto source = ReadScript(game_entry::ProjectData(project.game), "GameBehaviorScripts/Welcome.lua");
         const auto modified = source + "\n-- only on the copy";
         edits.Edit("StarRelay.Welcome", linked.behaviors.at("StarRelay.Welcome"), source, modified);
@@ -535,7 +539,7 @@ ctx -- receiver
         CHECK(ReadScript(game_entry::ProjectData(project.game), "PrivateGuide_Greeting.lua") == modified);
         CHECK(ReadScript(game_entry::ProjectData(project.game), "GameBehaviorScripts/Welcome.lua") == source);
         CHECK(rt::DefinitionJson(index.definitions.at(d.id)) == rt::DefinitionJson(d));
-        const auto local = rt::CharacterRegistry::ForProject(game_entry::ProjectData(project.game), copy);
+        const auto local = rt::CharacterResolver::ForProject(game_entry::ProjectData(project.game), copy).registry;
         const auto& id = privateGraph.states.front().behavior;
         CHECK(!local.behaviors.at(id).preset);
         auto text = ReadScript(game_entry::ProjectData(project.game), local.behaviors.at(id).script);
@@ -561,12 +565,12 @@ ctx -- receiver
         update.Apply(preview);
         const std::vector<std::string> expected{"ToyKit.FaceTarget"};
         CHECK(preview.behaviors.at(id).requiredActions == expected);
-        preview.Validate(copy, privateGraph);
+        ValidateCharacterGraph(preview, copy, privateGraph);
         CHECK(preview.CollectActionUsers(privateGraph).at("ToyKit.FaceTarget").size() == 2);
         preview.actions.erase("ToyKit.FaceTarget");
         try
         {
-            preview.Validate(copy, privateGraph);
+            ValidateCharacterGraph(preview, copy, privateGraph);
             CHECK(false);
         }
         catch (const std::invalid_argument&)
@@ -583,7 +587,7 @@ ctx -- receiver
         {
         }
         CHECK(ReadScript(game_entry::ProjectData(project.game), old.script) == text);
-        CHECK(rt::CharacterRegistry::ForProject(game_entry::ProjectData(project.game), copy).behaviors.at(id).requiredActions == old.requiredActions);
+        CHECK(rt::CharacterResolver::ForProject(game_entry::ProjectData(project.game), copy).registry.behaviors.at(id).requiredActions == old.requiredActions);
         fs::remove(blocker);
         BehaviorDraft reverted;
         reverted.Edit(id, old, text, text + "\n-- edit");
@@ -592,7 +596,7 @@ ctx -- receiver
         BehaviorDraft stale;
         stale.Edit(id, old, text, text + "\n-- stale");
         update.Save(project, copy, privateGraph, baseline);
-        auto updated = rt::CharacterRegistry::ForProject(game_entry::ProjectData(project.game), copy).behaviors.at(id);
+        auto updated = rt::CharacterResolver::ForProject(game_entry::ProjectData(project.game), copy).registry.behaviors.at(id);
         CHECK(updated.requiredActions == expected && updated.parameterSchema == old.parameterSchema);
         try
         {
@@ -607,7 +611,7 @@ ctx -- receiver
         BehaviorDraft clear;
         clear.Edit(id, updated, text, blank);
         clear.Save(project, copy, privateGraph, baseline);
-        auto empty = rt::CharacterRegistry::ForProject(game_entry::ProjectData(project.game), copy).behaviors.at(id);
+        auto empty = rt::CharacterResolver::ForProject(game_entry::ProjectData(project.game), copy).registry.behaviors.at(id);
         CHECK(empty.requiredActions.empty());
         text = blank;
         BehaviorDraft conflict;
@@ -697,7 +701,7 @@ ctx -- receiver
             CHECK(native.Effective(actor).transitions.size() == graph.transitions.size());
             CHECK(actor.stateGraph.empty());
             CHECK(native.definitions.at("Momotaro").states.front().implementation == "C++");
-            const auto registry = rt::CharacterRegistry::ForProject(game_entry::ProjectData(temp.game), actor);
+            const auto registry = rt::CharacterResolver::ForProject(game_entry::ProjectData(temp.game), actor).registry;
             CHECK(registry.offline && registry.nativeGraphs.at("Momotaro") == original);
             auto other = actor;
             other.id = "Another";
@@ -747,7 +751,7 @@ ctx -- receiver
             params["maxLeaderDistance"] = 12;
             try
             {
-                kit.Validate(actor, graph);
+                ValidateCharacterGraph(kit, actor, graph);
                 CHECK(false);
             }
             catch (const std::invalid_argument&)
@@ -761,7 +765,7 @@ ctx -- receiver
             graph.states.back().parameters["returnDistance"] = 13;
             try
             {
-                kit.Validate(actor, graph);
+                ValidateCharacterGraph(kit, actor, graph);
                 CHECK(false);
             }
             catch (const std::invalid_argument&)
@@ -793,7 +797,8 @@ ctx -- receiver
         auto orc = check.characters.at("Orc");
         auto guard = check.definitions.at("Orc");
         const auto dino = check.definitions.at("Dino");
-        const auto registry = rt::CharacterRegistry::ForProject(game_entry::ProjectData(temp.game), orc);
+        const auto resolver = rt::CharacterResolver::ForProject(game_entry::ProjectData(temp.game), orc);
+        auto& registry = resolver.registry;
         BehaviorDraft edits;
         auto battle = guard.states[1].behavior;
         auto spec = registry.behaviors.at(battle);
@@ -809,7 +814,7 @@ ctx -- receiver
         CHECK(ReadScript(game_entry::ProjectData(temp.game), spec.script) == text);
         const auto edited = check.definitions.at("Orc").states.at(1).behavior;
         CHECK(edited != battle);
-        const auto updated = rt::CharacterRegistry::ForProject(game_entry::ProjectData(temp.game), orc);
+        const auto updated = rt::CharacterResolver::ForProject(game_entry::ProjectData(temp.game), orc).registry;
         CHECK(ReadScript(game_entry::ProjectData(temp.game), updated.behaviors.at(edited).script).ends_with("-- Orc"));
         CHECK(check.definitions.at("Orc").states.back().behavior == "ToyKit.Inactive");
         // Model a pre-migration project without keeping shared definitions in the sample.
@@ -825,30 +830,31 @@ ctx -- receiver
         CHECK(check.definitions.at("Dino") == dino);
         CHECK(ReadScript(game_entry::ProjectData(temp.game), "Dino_Battle.lua") == text);
         auto isolated = check.definitions.at(orc.stateGraph).states[1].behavior;
-        auto isolatedRegistry = rt::CharacterRegistry::ForProject(game_entry::ProjectData(temp.game), orc);
+        auto isolatedRegistry = rt::CharacterResolver::ForProject(game_entry::ProjectData(temp.game), orc).registry;
         CHECK(ReadScript(game_entry::ProjectData(temp.game), isolatedRegistry.behaviors.at(isolated).script).ends_with("-- private battle"));
         BehaviorDraft bunny;
-        auto id = bunny.Copy(temp, "Trial_Roam", registry, "OniTaiji.Bunny_Roam");
+        auto id = bunny.Copy(temp, "Trial_Roam", resolver, "OniTaiji.Bunny_Roam");
         CHECK(bunny.scripts.at(id).draftSource->find("require(") == std::string::npos);
         auto trial = check.characters.at("Dino");
         auto graph = check.definitions.at(trial.stateGraph);
         const auto initial = graph;
         BehaviorDraft convert;
         auto& state = graph.states.front();
-        state.behavior = convert.Copy(temp, "Dino_Test", registry, "ToyKit.Preset.Wander");
+        state.behavior = convert.Copy(temp, "Dino_Test", resolver, "ToyKit.Preset.Wander");
         // 複製先と同名のローカル補助ファイルがあっても標準 Utility を使う。
         std::ofstream(temp.game / "KitGear/Scripts/Behaviors/Random.lua") << "error('wrong module')";
         CHECK(convert.scripts.at(state.behavior).draftSource->find("ToyKit.Utilities.Random") != std::string::npos);
-        auto previewRegistry = registry;
-        convert.Apply(previewRegistry);
+        auto previewRegistry = resolver;
+        convert.Apply(previewRegistry.registry);
         CHECK(ResolveBehavior(previewRegistry, state, trial.id)->PrepareEnter().empty());
         state.parameters = {{"radius", 7}};
         convert.Save(temp, trial, graph, initial);
         check.Refresh(temp);
         CHECK(check.issues.empty() && check.definitions.at(trial.stateGraph).states.front().parameters.at("radius") == 7);
-        auto reloaded = rt::CharacterRegistry::ForProject(game_entry::ProjectData(temp.game), trial);
+        auto reloadedResolver = rt::CharacterResolver::ForProject(game_entry::ProjectData(temp.game), trial);
+        auto& reloaded = reloadedResolver.registry;
         auto result = reloaded.behaviors.at(state.behavior);
-        CHECK(ResolveBehavior(reloaded, state, trial.id)->PrepareEnter().empty());
+        CHECK(ResolveBehavior(reloadedResolver, state, trial.id)->PrepareEnter().empty());
         CHECK(result.fields.at("radius").unit == "m" && result.defaults.at("radius") == 4);
         CHECK(result.requiredActions == registry.behaviors.at("ToyKit.Preset.Wander").requiredActions);
         CHECK(!result.preset && result.parameterSchema == "ToyKit.Preset.Wander");
@@ -886,21 +892,23 @@ ctx -- receiver
             row.behavior = draft.Add(temp, name, spec, *spec.draftSource);
             const auto folder = temp.game / "KitGear/Scripts/Behaviors";
             CHECK(!fs::exists(folder / (name + ".json")) && !fs::exists(folder / (name + ".lua")));
-            auto preview = rt::CharacterRegistry::ForProject(game_entry::ProjectData(temp.game), trial);
+            auto previewResolver = rt::CharacterResolver::ForProject(game_entry::ProjectData(temp.game), trial);
+            auto& preview = previewResolver.registry;
             draft.Apply(preview);
-            preview.Validate(trial, next);
-            CHECK(ResolveBehavior(preview, row, trial.id)->PrepareEnter().empty());
+            ValidateCharacterGraph(preview, trial, next);
+            CHECK(ResolveBehavior(previewResolver, row, trial.id)->PrepareEnter().empty());
             draft.Save(temp, trial, next, baseline);
             check.Refresh(temp);
             CHECK(check.issues.empty());
             CHECK(check.definitions.at(trial.stateGraph).states.front().behavior == row.behavior);
-            const auto saved = rt::CharacterRegistry::ForProject(game_entry::ProjectData(temp.game), trial);
+            const auto savedResolver = rt::CharacterResolver::ForProject(game_entry::ProjectData(temp.game), trial);
+            auto& saved = savedResolver.registry;
             const auto& actual = saved.behaviors.at(row.behavior);
             CHECK(!actual.preset && !actual.draftSource && actual.description == spec.description);
             CHECK(actual.defaults == spec.defaults && actual.fields.size() == spec.fields.size());
             CHECK(actual.requiredActions == spec.requiredActions);
             CHECK(ReadScript(game_entry::ProjectData(temp.game), actual.script) == *spec.draftSource);
-            CHECK(ResolveBehavior(saved, row, trial.id)->PrepareEnter().empty());
+            CHECK(ResolveBehavior(savedResolver, row, trial.id)->PrepareEnter().empty());
         }
     }
     auto original = rt::DefinitionJson(d);

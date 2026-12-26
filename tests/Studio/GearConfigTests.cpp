@@ -17,7 +17,7 @@
 #include "../../Game/ProjectData.h"
 #include "KitCharacter/CharacterCatalog.h"
 #include "KitCharacter/StateMachinePresets.h"
-#include "KitCharacter/CharacterRegistry.h"
+#include "KitCharacter/CharacterResolver.h"
 #include "CharacterDesigner/Project.h"
 #include "GearConfig/Projects.h"
 #include "GearConfig/StandardAssets.h"
@@ -291,7 +291,7 @@ void StandardAssets()
             const auto expected = id == "Enemy" ? EnemyStateMachine{}.Build(id) : CompanionStateMachine{}.Build(id);
             const auto definition = runtime::ParseDefinition(graph.dump(), id);
             CHECK(runtime::DefinitionJson(definition) == runtime::DefinitionJson(expected));
-            runtime::CharacterRegistry::ForProject(game_entry::ProjectData(game), data).Validate(data, definition);
+            ValidateCharacterGraph(runtime::CharacterResolver::ForProject(game_entry::ProjectData(game), data).registry, data, definition);
         }
     }
     const auto images = paths.AssetFiles(game_entry::ProjectData::Textures, {".png"});
@@ -667,8 +667,8 @@ void RemappedDefinitions()
     CHECK(!project.NameAvailable("Dog"));
     std::ofstream(data / "Code/AI/Dog.json") << R"({"version":1,"id":"Test.Dog","requiredActions":[]})";
     const auto cache = std::make_shared<runtime::CharacterDefinitions>();
-    const auto registry = runtime::CharacterRegistry::ForRuntime(assets, {}, cache);
-    CHECK(registry.ScriptPath(registry.behaviors.at("Test.Dog")) == data / "Code/AI/Dog.lua");
+    const auto registry = runtime::CharacterResolver::ForRuntime(assets, {}, cache).registry;
+    CHECK(runtime::ResolveScriptPath(runtimePaths, registry.behaviors.at("Test.Dog")) == data / "Code/AI/Dog.lua");
     CHECK(ProjectileDocument::Destination(editor, "Ice") == data / "Magic/Spells/Ice.json");
     CHECK(ProjectileScriptPath(runtimePaths, "Ice.lua") == data / "Code/Flight/Ice.lua");
     CHECK(assets.ResolveLogicalPath(D::Projectile("Ice")) == data / "Magic/Spells/Ice.json");
@@ -677,7 +677,7 @@ void RemappedDefinitions()
     settings.Save();
     CHECK(game_entry::ProjectData(game).Directory(D::BehaviorScripts) == data / "Scripts/Behaviors");
     game_entry::ProjectData::Mount(assets, game);
-    CHECK(!runtime::CharacterRegistry::ForRuntime(assets, {}, cache).behaviors.contains("Test.Dog"));
+    CHECK(!runtime::CharacterResolver::ForRuntime(assets, {}, cache).registry.behaviors.contains("Test.Dog"));
     CHECK(runtime::ReadScript(runtimePaths, "Dog.lua") == "return {}");
     fs::remove_all(game);
 }

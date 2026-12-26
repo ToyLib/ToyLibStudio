@@ -1,4 +1,5 @@
 #pragma once
+#include "KitCore/DefinitionPaths.h"
 #include "KitCharacter/CharacterRegistry.h"
 
 namespace toy::kit::runtime {

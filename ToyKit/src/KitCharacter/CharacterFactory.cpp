@@ -170,15 +170,15 @@ CharacterCreateInfo MakeEnemyCreateInfo(const CharacterDesc& c, EnemyTargeting t
 std::unique_ptr<TypedAgent<Character>> CreateEnemy(const CharacterDesc& c, toy::Application* app,
                                                     const Vector3& pos, Prefab* target)
 {
-    auto registry = runtime::CharacterRegistry::ForRuntime(*app->GetAssetManager(), c);
-    return std::make_unique<runtime::CharacterRuntime>(app, ResolveCharacter(std::move(registry), c), AgentPlacement{pos}, target);
+    auto resolver = runtime::CharacterResolver::ForRuntime(*app->GetAssetManager(), c);
+    return std::make_unique<runtime::CharacterRuntime>(app, ResolveCharacter(std::move(resolver), c), AgentPlacement{pos}, target);
 }
 
 std::unique_ptr<IAgent> CreateNPC(const CharacterDesc& c, toy::Application* app,
                                   const Vector3& pos, Prefab* target)
 {
-    auto registry = runtime::CharacterRegistry::ForRuntime(*app->GetAssetManager(), c);
-    return std::make_unique<runtime::CharacterRuntime>(app, ResolveCharacter(std::move(registry), c), AgentPlacement{pos}, target);
+    auto resolver = runtime::CharacterResolver::ForRuntime(*app->GetAssetManager(), c);
+    return std::make_unique<runtime::CharacterRuntime>(app, ResolveCharacter(std::move(resolver), c), AgentPlacement{pos}, target);
 }
 
 } // namespace toy::kit::character

@@ -1157,7 +1157,7 @@ struct Workspace final : studio::assets::Editor
                 parameters::Integers(Label("Hit parameters"), character.combat->hitParameters, hitParameterName);
             }
             ImGui::TextWrapped("%s", Tr("Tune targeting and behavior in Behavior Designer under Agent and State parameters."));
-            const auto registry = rt::CharacterRegistry::ForProject(project.Paths(), character);
+            const auto registry = rt::CharacterResolver::ForProject(project.Paths(), character).registry;
             if (IsPlayer() && (registry.readResource || !character.actions.empty() || !character.resources.empty()))
                 skills.Draw(character, registry, project.game);
             Assignment(registry);
@@ -1596,7 +1596,7 @@ struct Workspace final : studio::assets::Editor
                 {
                     try
                     {
-                        const auto registry = rt::CharacterRegistry::ForProject(project.Paths(), character);
+                        const auto registry = rt::CharacterResolver::ForProject(project.Paths(), character).registry;
                         blocked = registry.UnlinkedDependency(index.Effective(character));
                     }
                     catch (const std::exception& e)

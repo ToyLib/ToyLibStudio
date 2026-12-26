@@ -143,7 +143,8 @@ C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Desig
 ## 実行前の参照解決
 
 - `SceneEnvironment` は `ResolveEnvironment` で環境内の粒子 ID を解決し、設定と粒子定義をまとめた `EnvironmentAsset` を Runtime に渡す。同じ ID は一度だけ読み込む。再生をやり直すときは `EnvironmentRuntime::RestartParticles`、編集した定義を読み直すときは `SceneEnvironment::ReloadParticles` を使う。
-- `ResolveCharacterTemplate` はキャラクター ID ごとに StateGraph と各状態の Lua ソースを解決する。プレイヤースキルが有効な場合は、弾と飛翔時・着弾時の粒子もここで解決する。ファイルの参照にはレジストリの `definitionPaths` を使う。
+- `ResolveCharacterTemplate` はキャラクター ID ごとに StateGraph と各状態の Lua ソースを解決する。プレイヤースキルが有効な場合は、弾と飛翔時・着弾時の粒子もここで解決する。ファイルの参照には `CharacterResolver` が保持する `DefinitionPaths` を使う。
+- `CharacterRegistry` は登録と検索を担当する。`CharacterResolver` が Lua 宣言の読み込み、制作時の API 照合、`CharacterDefinitions` のキャッシュ利用を担当し、グラフと登録内容の整合性は `ValidateCharacterGraph` で検証する。`CharacterTemplate` と個体にはキャッシュを引き継がない。
 - `CharacterRuntime` は準備済みの `CharacterAsset` を受け取る。状態への進入やスキル発動時に定義ファイルを読み直す必要はない。
 
 ### 台本と難易度の事前解決

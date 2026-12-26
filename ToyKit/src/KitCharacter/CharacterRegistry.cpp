@@ -1,14 +1,10 @@
-#include "BehaviorCatalog.h"
-#include "CharacterValidation.h"
 #include "Actions/RegisterActions.h"
 #include "KitCharacter/CharacterRegistry.h"
 #include "KitCharacter/StateMachinePresets.h"
-#include "KitCore/DefinitionPaths.h"
 #include <algorithm>
 #include <sstream>
 #include "PresetBehaviors.h"
 #include "Input/InputSystem.h"
-#include "../CharacterProfile.h"
 
 namespace toy::kit::runtime {
 namespace {
@@ -178,118 +174,11 @@ void CharacterRegistry::AddModule(const std::string& game, Module module)
     modules.push_back(module);
 }
 
-static bool RegisterProject(CharacterRegistry& registry, const std::filesystem::path& game,
-                            const CharacterDesc& data, std::shared_ptr<CharacterDefinitions> definitions)
+bool CharacterRegistry::RegisterProject(const std::string& game, const CharacterDesc& data)
 {
-    registry.definitions = std::move(definitions);
-    const bool linked = InstallModules(game.filename().string(), registry);
-    registry.Standard(data);
+    const bool linked = InstallModules(game, *this);
+    Standard(data);
     return linked;
-}
-
-CharacterRegistry CharacterRegistry::ForRuntime(const AssetManager& assets, const CharacterDesc& data,
-                                                  std::shared_ptr<CharacterDefinitions> definitions)
-{
-    CharacterRegistry registry;
-    const DefinitionPaths paths(assets);
-    RegisterProject(registry, paths.GameRoot(), data, std::move(definitions));
-    registry.LoadScripts(paths);
-    return registry;
-}
-
-CharacterRegistry CharacterRegistry::ForProject(const DefinitionPaths& paths, const CharacterDesc& data,
-                                                  std::shared_ptr<CharacterDefinitions> definitions)
-{
-    CharacterRegistry registry;
-    const auto& game = paths.GameRoot();
-    const bool linked = RegisterProject(registry, game, data, std::move(definitions));
-    const auto file = paths.DataRoot().empty() ? std::filesystem::path{}
-        : std::filesystem::absolute(paths.Resolve(DefinitionPaths::CharacterAPI()));
-    const bool verified = linked && registry.definitions && registry.definitions->verified.contains(file);
-    if (!verified && std::filesystem::exists(file))
-    {
-        TOY_PROFILE_SCOPE(catalog);
-        try
-        {
-            const bool matches = ReadBehaviorCatalog(registry, paths, file, linked);
-            if (!linked)
-                registry.catalogStatus = "生成済み API を参照中。ゲーム固有の C++ 実装は未リンクです。";
-            else if (!matches)
-                registry.catalogStatus = "API 一覧が古いためリンク済みの登録を使用します";
-            else if (registry.definitions)
-                registry.definitions->verified.insert(file);
-        }
-        catch (const std::exception& e)
-        {
-            registry.catalogStatus = e.what();
-        }
-    }
-    else if (!linked)
-    {
-        registry.catalogStatus = "Kit 標準のみ。ゲーム API 未検証";
-    }
-    registry.LoadScripts(paths);
-    return registry;
-}
-
-std::filesystem::path CharacterRegistry::ScriptPath(const BehaviorSpec& spec) const
-{
-    if (spec.preset)
-    {
-        return definitionPaths.Resolve(DefinitionPaths::StandardBehaviors()) / spec.script;
-    }
-    return character::BehaviorScriptPath(definitionPaths, spec.script);
-}
-
-void CharacterRegistry::LoadScripts(const DefinitionPaths& paths)
-{
-    const auto& root = paths.GameRoot();
-    definitionPaths = paths;
-    CharacterDefinitions local;
-    auto& cache = definitions ? definitions->scripts : local.scripts;
-    const auto key = std::pair{std::filesystem::absolute(root),
-        paths.DataRoot().empty() ? std::filesystem::path{} : paths.Directory(DefinitionPaths::BehaviorScripts)};
-    auto found = cache.find(key);
-    if (found == cache.end())
-    {
-        found = cache.emplace(key, ReadBehaviorDeclarations(paths)).first;
-    }
-    for (const auto& [id, declaration] : found->second)
-    {
-        if (!declaration.inherits)
-        {
-            if (!behaviors.emplace(id, declaration.spec).second)
-            {
-                throw std::invalid_argument("Duplicate behavior spec " + id);
-            }
-            continue;
-        }
-        auto it = behaviors.find(id);
-        if (it == behaviors.end())
-        {
-            if (!catalogStatus.empty() && !offline)
-            {
-                continue;
-            }
-            throw std::invalid_argument("Missing Behavior spec " + id);
-        }
-        if (it->second.preset || !it->second.script.empty())
-        {
-            throw std::invalid_argument("Duplicate behavior spec " + id);
-        }
-        it->second.script = declaration.spec.script;
-    }
-}
-
-const StateGraph& CharacterDefinitions::Graph(const std::filesystem::path& file,
-                                              const StateGraph* native)
-{
-    const auto key = std::filesystem::absolute(file);
-    if (auto it = graphs.find(key); it != graphs.end())
-    {
-        return it->second;
-    }
-    return graphs.emplace(key, native ? ApplyOverrides(*native, file) : ReadDefinition(file)).first->second;
 }
 
 std::string CharacterRegistry::GraphId(const CharacterDesc& data) const
@@ -533,7 +422,7 @@ CharacterRegistry::ActionUsers CharacterRegistry::CollectActionUsers(const State
         const auto it = behaviors.find(row.behavior);
         if (it == behaviors.end())
         {
-            continue; // Incomplete drafts are diagnosed by Validate.
+            continue; // Incomplete drafts are diagnosed by ValidateCharacterGraph.
         }
         for (const auto& id : it->second.requiredActions)
         {
@@ -611,87 +500,6 @@ character::CompanionDesc CharacterRegistry::CompanionDistances(const StateGraph&
         }
     }
     return resolved.value_or(character::CompanionDesc{});
-}
-
-// 状態グラフから参照する振る舞い、条件、アクションが登録内容と整合するかを検証する。
-void CharacterRegistry::Validate(const CharacterDesc& data, const StateGraph& d) const
-{
-    ValidateStructure(d);
-    toy::kit::detail::ValidateCharacterBody(data);
-    if (const auto expected = GraphId(data); d.id != expected)
-    {
-        throw std::invalid_argument("Expected behavior " + expected);
-    }
-    for (const auto& row : d.states)
-    {
-        if (!behaviors.contains(row.behavior))
-        {
-            throw std::invalid_argument(row.id + ": unknown behavior " + row.behavior);
-        }
-        const auto& spec = behaviors.at(row.behavior);
-        if ((row.implementation == "Lua" && spec.script.empty()) ||
-            (row.implementation == "C++" && !spec.create && !spec.catalogOnly) ||
-            (row.implementation != "Lua" && row.implementation != "C++"))
-        {
-            throw std::invalid_argument(row.id + ": missing implementation " + row.implementation);
-        }
-        const auto& schema = StateParameters(row);
-        if ((schema.parameterSchema == "ToyKit.Preset.FollowLeader" || spec.parameterSchema == "ToyKit.Preset.FollowLeader")
-            && data.role != CharacterRole::Companion)
-        {
-            throw std::invalid_argument(row.id + "：FollowLeader は Companion 専用です。");
-        }
-        auto stateValues = row.parameters;
-        if (StandardSchemas().contains(row.parameterSchema))
-        {
-            std::erase_if(stateValues, [&](const auto& item) {
-                return !schema.defaults.contains(item.first) && spec.defaults.contains(item.first);
-            });
-        }
-        if (auto issue = schema.ParameterIssue(stateValues))
-        {
-            throw std::invalid_argument(row.id + "：" + issue->message);
-        }
-        if (&schema != &spec)
-        {
-            auto shared = schema.Resolve(row.parameters);
-            std::erase_if(shared, [&](const auto& pair) { return !spec.defaults.contains(pair.first); });
-            if (auto issue = spec.ParameterIssue(shared))
-            {
-                throw std::invalid_argument(row.id + "：" + issue->message);
-            }
-        }
-        for (const auto& action : spec.requiredActions)
-        {
-            const auto it = actions.find(action);
-            if (it == actions.end())
-            {
-                throw std::invalid_argument(row.id + ": missing action " + action);
-            }
-            if (it->second.playerOnly && data.role != CharacterRole::Player)
-            {
-                throw std::invalid_argument(row.id + ": player-only action " + action);
-            }
-        }
-    }
-    if (data.role == CharacterRole::Companion)
-    {
-        CompanionDistances(d);
-    }
-    for (const auto& r : d.transitions)
-    {
-        if (r.IsEvent())
-        {
-            if (!EventDesc::ValidName(r.name))
-            {
-                throw std::invalid_argument(r.from + ": invalid Behavior event " + r.name);
-            }
-        }
-        else if (!conditions.contains(r.name))
-        {
-            throw std::invalid_argument(r.from + ": unknown condition " + r.name);
-        }
-    }
 }
 
 CharacterRegistry CharacterRegistry::Catalog(const std::string& game)

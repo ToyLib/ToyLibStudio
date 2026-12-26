@@ -1,0 +1,193 @@
+#include "KitCharacter/CharacterResolver.h"
+#include "BehaviorCatalog.h"
+#include "CharacterValidation.h"
+#include "../CharacterProfile.h"
+
+namespace toy::kit::runtime {
+
+CharacterResolver CharacterResolver::ForRuntime(const AssetManager& assets, const CharacterDesc& data,
+                                                  std::shared_ptr<CharacterDefinitions> definitions)
+{
+    CharacterResolver resolver{{}, DefinitionPaths(assets), std::move(definitions)};
+    resolver.registry.RegisterProject(resolver.paths.GameRoot().filename().string(), data);
+    resolver.LoadScripts();
+    return resolver;
+}
+
+CharacterResolver CharacterResolver::ForProject(const DefinitionPaths& paths, const CharacterDesc& data,
+                                                  std::shared_ptr<CharacterDefinitions> definitions)
+{
+    CharacterResolver resolver{{}, paths, std::move(definitions)};
+    auto& registry = resolver.registry;
+    const bool linked = registry.RegisterProject(paths.GameRoot().filename().string(), data);
+    const auto file = paths.DataRoot().empty() ? std::filesystem::path{}
+        : std::filesystem::absolute(paths.Resolve(DefinitionPaths::CharacterAPI()));
+    const bool verified = linked && resolver.definitions && resolver.definitions->verified.contains(file);
+    if (!verified && std::filesystem::exists(file))
+    {
+        TOY_PROFILE_SCOPE(catalog);
+        try
+        {
+            const bool matches = ReadBehaviorCatalog(registry, paths, file, linked);
+            if (!linked)
+                registry.catalogStatus = "生成済み API を参照中。ゲーム固有の C++ 実装は未リンクです。";
+            else if (!matches)
+                registry.catalogStatus = "API 一覧が古いためリンク済みの登録を使用します";
+            else if (resolver.definitions)
+                resolver.definitions->verified.insert(file);
+        }
+        catch (const std::exception& e)
+        {
+            registry.catalogStatus = e.what();
+        }
+    }
+    else if (!linked)
+    {
+        registry.catalogStatus = "Kit 標準のみ。ゲーム API 未検証";
+    }
+    resolver.LoadScripts();
+    return resolver;
+}
+
+std::filesystem::path ResolveScriptPath(const DefinitionPaths& paths,
+                                        const CharacterRegistry::BehaviorSpec& spec)
+{
+    if (spec.preset)
+    {
+        return paths.Resolve(DefinitionPaths::StandardBehaviors()) / spec.script;
+    }
+    return character::BehaviorScriptPath(paths, spec.script);
+}
+
+void CharacterResolver::LoadScripts()
+{
+    const auto& root = paths.GameRoot();
+    CharacterDefinitions local;
+    auto& cache = definitions ? definitions->scripts : local.scripts;
+    const auto key = std::pair{std::filesystem::absolute(root),
+        paths.DataRoot().empty() ? std::filesystem::path{} : paths.Directory(DefinitionPaths::BehaviorScripts)};
+    auto found = cache.find(key);
+    if (found == cache.end())
+    {
+        found = cache.emplace(key, ReadBehaviorDeclarations(paths)).first;
+    }
+    for (const auto& [id, declaration] : found->second)
+    {
+        if (!declaration.inherits)
+        {
+            if (!registry.behaviors.emplace(id, declaration.spec).second)
+            {
+                throw std::invalid_argument("Duplicate behavior spec " + id);
+            }
+            continue;
+        }
+        auto it = registry.behaviors.find(id);
+        if (it == registry.behaviors.end())
+        {
+            if (!registry.catalogStatus.empty() && !registry.offline)
+            {
+                continue;
+            }
+            throw std::invalid_argument("Missing Behavior spec " + id);
+        }
+        if (it->second.preset || !it->second.script.empty())
+        {
+            throw std::invalid_argument("Duplicate behavior spec " + id);
+        }
+        it->second.script = declaration.spec.script;
+    }
+}
+
+const StateGraph& CharacterDefinitions::Graph(const std::filesystem::path& file,
+                                              const StateGraph* native)
+{
+    const auto key = std::filesystem::absolute(file);
+    if (auto it = graphs.find(key); it != graphs.end())
+    {
+        return it->second;
+    }
+    return graphs.emplace(key, native ? ApplyOverrides(*native, file) : ReadDefinition(file)).first->second;
+}
+
+// 状態グラフから参照する振る舞い、条件、アクションが登録内容と整合するかを検証する。
+void ValidateCharacterGraph(const CharacterRegistry& registry, const CharacterDesc& data, const StateGraph& d)
+{
+    ValidateStructure(d);
+    toy::kit::detail::ValidateCharacterBody(data);
+    if (const auto expected = registry.GraphId(data); d.id != expected)
+    {
+        throw std::invalid_argument("Expected behavior " + expected);
+    }
+    for (const auto& row : d.states)
+    {
+        if (!registry.behaviors.contains(row.behavior))
+        {
+            throw std::invalid_argument(row.id + ": unknown behavior " + row.behavior);
+        }
+        const auto& spec = registry.behaviors.at(row.behavior);
+        if ((row.implementation == "Lua" && spec.script.empty()) ||
+            (row.implementation == "C++" && !spec.create && !spec.catalogOnly) ||
+            (row.implementation != "Lua" && row.implementation != "C++"))
+        {
+            throw std::invalid_argument(row.id + ": missing implementation " + row.implementation);
+        }
+        const auto& schema = registry.StateParameters(row);
+        if ((schema.parameterSchema == "ToyKit.Preset.FollowLeader" || spec.parameterSchema == "ToyKit.Preset.FollowLeader")
+            && data.role != CharacterRole::Companion)
+        {
+            throw std::invalid_argument(row.id + "：FollowLeader は Companion 専用です。");
+        }
+        auto stateValues = row.parameters;
+        if (registry.StandardSchemas().contains(row.parameterSchema))
+        {
+            std::erase_if(stateValues, [&](const auto& item) {
+                return !schema.defaults.contains(item.first) && spec.defaults.contains(item.first);
+            });
+        }
+        if (auto issue = schema.ParameterIssue(stateValues))
+        {
+            throw std::invalid_argument(row.id + "：" + issue->message);
+        }
+        if (&schema != &spec)
+        {
+            auto shared = schema.Resolve(row.parameters);
+            std::erase_if(shared, [&](const auto& pair) { return !spec.defaults.contains(pair.first); });
+            if (auto issue = spec.ParameterIssue(shared))
+            {
+                throw std::invalid_argument(row.id + "：" + issue->message);
+            }
+        }
+        for (const auto& action : spec.requiredActions)
+        {
+            const auto it = registry.actions.find(action);
+            if (it == registry.actions.end())
+            {
+                throw std::invalid_argument(row.id + ": missing action " + action);
+            }
+            if (it->second.playerOnly && data.role != CharacterRole::Player)
+            {
+                throw std::invalid_argument(row.id + ": player-only action " + action);
+            }
+        }
+    }
+    if (data.role == CharacterRole::Companion)
+    {
+        registry.CompanionDistances(d);
+    }
+    for (const auto& r : d.transitions)
+    {
+        if (r.IsEvent())
+        {
+            if (!EventDesc::ValidName(r.name))
+            {
+                throw std::invalid_argument(r.from + ": invalid Behavior event " + r.name);
+            }
+        }
+        else if (!registry.conditions.contains(r.name))
+        {
+            throw std::invalid_argument(r.from + ": unknown condition " + r.name);
+        }
+    }
+}
+
+} // namespace toy::kit::runtime

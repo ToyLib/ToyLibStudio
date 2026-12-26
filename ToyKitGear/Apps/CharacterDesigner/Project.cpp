@@ -164,9 +164,9 @@ std::string BehaviorDraft::Add(const Project& project, const std::string& name, 
 }
 
 std::string BehaviorDraft::Copy(const Project& project, const std::string& name,
-                                const rt::CharacterRegistry& registry, const std::string& id)
+                                const rt::CharacterResolver& resolver, const std::string& id)
 {
-    auto spec = registry.behaviors.at(id);
+    auto spec = resolver.registry.behaviors.at(id);
     if (spec.script.empty())
     {
         throw std::invalid_argument("Missing Lua: " + id);
@@ -178,7 +178,7 @@ std::string BehaviorDraft::Copy(const Project& project, const std::string& name,
     }
     else
     {
-        text = rt::ReadLuaSource(registry.ScriptPath(spec));
+        text = rt::ReadLuaSource(rt::ResolveScriptPath(resolver.paths, spec));
     }
     // Older behaviors may start with a local module import. Embed the module in
     // the copy so editing an existing helper does not change the new character.
@@ -193,7 +193,7 @@ std::string BehaviorDraft::Copy(const Project& project, const std::string& name,
         // 標準 Utility は複製先でも共通のルートを参照する。ローカルの補助関数だけを展開する。
         if (!module.starts_with("ToyKit.Utilities.") && ValidId(module))
         {
-            const auto body = ReadScript(project.Paths(), module + ".lua");
+            const auto body = ReadScript(resolver.paths, module + ".lua");
             text.replace(pos, line.size() - pos, " = (function()\n" + body + "\nend)()");
         }
     }
@@ -258,7 +258,8 @@ void BehaviorDraft::Save(const Project& project, CharacterDesc& actor, rt::State
 
     auto data = actor;
     auto pending = *this;
-    auto registry = rt::CharacterRegistry::ForProject(project.Paths(), data);
+    auto resolver = rt::CharacterResolver::ForProject(project.Paths(), data);
+    auto& registry = resolver.registry;
     for (const auto& [id, text] : originals)
     {
         const auto& spec = registry.behaviors.at(id);
@@ -353,7 +354,7 @@ void BehaviorDraft::Save(const Project& project, CharacterDesc& actor, rt::State
         if (!staged && (fork || copyOnEdit))
         {
             const auto name = pending.Name(project, data.id + "_" + row.id);
-            row.behavior = pending.Copy(project, name, registry, row.behavior);
+            row.behavior = pending.Copy(project, name, resolver, row.behavior);
         }
         used.insert(row.behavior);
     }
@@ -364,7 +365,7 @@ void BehaviorDraft::Save(const Project& project, CharacterDesc& actor, rt::State
             throw std::runtime_error("Behavior ID already exists: " + id);
         }
     }
-    registry.Validate(data, graph);
+    ValidateCharacterGraph(registry, data, graph);
     rt::BehaviorSave save{data, graph, fork ? nullptr : &index.definitions.at(graph.id),
                           native && !fork ? &baseline : nullptr, characterDirectory, originalCharacter, {}};
     for (const auto& id : used)
@@ -466,14 +467,14 @@ void BehaviorIndex::Validate(const Project& project, const CharacterDesc& c, con
 {
     try
     {
-        const auto registry = rt::CharacterRegistry::ForProject(project.Paths(), c);
-        registry.Validate(c, d);
+        const auto registry = rt::CharacterResolver::ForProject(project.Paths(), c).registry;
+        ValidateCharacterGraph(registry, c, d);
         toy::kit::ValidateEventReferences(project.CurrentEvents(), d);
         for (const auto& state : d.states)
         {
             const auto& spec = registry.behaviors.at(state.behavior);
             const auto& script = spec.script;
-            if (!script.empty() && !fs::is_regular_file(registry.ScriptPath(spec)))
+            if (!script.empty() && !fs::is_regular_file(rt::ResolveScriptPath(project.Paths(), spec)))
             {
                 throw std::runtime_error(state.id + ": missing " + script);
             }
@@ -495,7 +496,7 @@ void BehaviorIndex::Refresh(const Project& project)
     // 同名 JSON があっても C++ が構造を所有する。
     try
     {
-        const auto registry = rt::CharacterRegistry::ForProject(project.Paths(), {});
+        const auto registry = rt::CharacterResolver::ForProject(project.Paths(), {}).registry;
         status = registry.status;
         assignments = registry.assignments;
         for (const auto& [id, graph] : registry.nativeGraphs)

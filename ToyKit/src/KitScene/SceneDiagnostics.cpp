@@ -6,7 +6,7 @@
 #include "KitScene/SceneDiagnostics.h"
 #include "KitCore/DefinitionPaths.h"
 #include "KitCharacter/CharacterFile.h"
-#include "KitCharacter/CharacterRegistry.h"
+#include "KitCharacter/CharacterResolver.h"
 #include "KitObject/ObjectDesc.h"
 #include <algorithm>
 #include <set>
@@ -153,7 +153,7 @@ void SceneDiagnostics::CheckLayout(const SceneLayoutDesc& scene)
         const auto graph = DefinitionPaths::Graph(c.stateGraph).generic_string();
         if (c.stateGraph.empty() || !std::filesystem::is_regular_file(DefinitionPaths(assets).Resolve(graph)))
         {
-            const auto registry = runtime::CharacterRegistry::ForRuntime(assets, c);
+            const auto registry = runtime::CharacterResolver::ForRuntime(assets, c).registry;
             const auto machine = registry.GraphId(c);
             if (!registry.nativeGraphs.contains(machine))
             {

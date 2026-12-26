@@ -84,24 +84,25 @@ void DeliveryRegistration()
     const auto clips = toby.ResolvePlayerMotions();
     CHECK(clips.idle == 17 && clips.run == 11 && clips.jump == 4 && clips.lockOnMove == 19);
     CHECK(clips.attack == 13 && clips.hitReact == 2 && clips.death == 0);
-    const auto player = runtime::CharacterRegistry::ForRuntime(assets, toby);
+    const auto player = runtime::CharacterResolver::ForRuntime(assets, toby).registry;
     CHECK(toby.stateGraph.empty() && player.GraphId(toby) == "Courier");
     const auto& courier = player.nativeGraphs.at("Courier");
     CHECK(courier.initial == "Field" && courier.states.size() == 1 && courier.transitions.empty());
     CHECK(courier.states.front().behavior == "StarRelay.Courier" && courier.states.front().implementation == "C++");
-    player.Validate(toby, courier);
+    ValidateCharacterGraph(player, toby, courier);
     const auto master = game_entry::StarRelay::MakeMaster({});
     CHECK(character::ParseCharacter(character::CharacterJson(master)) == master);
     CHECK(master.id == "Master" && master.role == CharacterRole::NPC && !master.combat.has_value());
-    const auto registry = runtime::CharacterRegistry::ForRuntime(assets, master);
+    const auto resolver = runtime::CharacterResolver::ForRuntime(assets, master);
+    auto& registry = resolver.registry;
     CHECK(master.stateGraph.empty() && registry.GraphId(master) == "Receptionist");
     const auto& definition = registry.nativeGraphs.at("Receptionist");
     CHECK(definition.initial == "Waiting" && definition.states.size() == 2);
     CHECK(definition.states.at(1).implementation == "C++");
-    registry.Validate(master, definition);
+    ValidateCharacterGraph(registry, master, definition);
     auto patrol = registry;
     patrol.assignments.at(master.id) = "ReceptionistPatrol";
-    patrol.Validate(master, patrol.nativeGraphs.at("ReceptionistPatrol"));
+    ValidateCharacterGraph(patrol, master, patrol.nativeGraphs.at("ReceptionistPatrol"));
     for (const auto* id : {"StarRelay.Courier", "StarRelay.Welcome", "StarRelay.Patrol"})
     {
         const auto& behavior = registry.behaviors.at(id);
@@ -111,7 +112,7 @@ void DeliveryRegistration()
     auto rejects = [&](const std::string& id) {
         try
         {
-            missing.Validate(master, definition);
+            ValidateCharacterGraph(missing, master, definition);
         }
         catch (const std::invalid_argument& e)
         {
@@ -124,13 +125,13 @@ void DeliveryRegistration()
     missing = registry;
     missing.conditions.erase("StarRelay.InDeliveryRange");
     CHECK(rejects("StarRelay.InDeliveryRange"));
-    auto greeting = ResolveBehavior(registry, definition.states.at(1), master.id);
+    auto greeting = ResolveBehavior(resolver, definition.states.at(1), master.id);
     CHECK(greeting->PrepareEnter().empty());
-    auto absent = registry;
-    absent.definitionPaths = game_entry::ProjectData(game);
+    auto absent = resolver;
+    absent.paths = game_entry::ProjectData(game);
     auto row = definition.states.at(1);
     row.implementation = "Lua";
-    absent.behaviors.at(row.behavior).script = "Missing.lua";
+    absent.registry.behaviors.at(row.behavior).script = "Missing.lua";
     bool rejected = false;
     try { ResolveBehavior(absent, row, master.id); }
     catch (const std::runtime_error& e) { rejected = std::string(e.what()).find("Missing.lua") != std::string::npos; }

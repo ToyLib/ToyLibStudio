@@ -47,7 +47,7 @@ body.SetHitReceiver([](toy::kit::Character& target, const toy::IntParameters& hi
 
 [OniTaiji の規則](../../../ToyKit/include/KitCharacter/Health.h) は正の `maxHp` から `hp` を初期化し、正の `damage` を引きます。`despawnOnDeath` は 0 で残留、1 で退場です。これらのキーの意味は作品が決めます。
 
-ゲーム中は `CharacterRegistry::ForRuntime(*app.GetAssetManager(), data)` で登録済みの行動と標準プリセットを取得します。定義ルートを設定しない作品では、C++ で登録したキャラクターと標準プリセットを使います。`game_entry::ProjectData::Mount` を指定した作品では、さらに KitGear のキャラクター定義、Lua 宣言、状態グラフ、行動の差分を利用できます。Designer は `ForProject(paths, data)` に作品の `DefinitionPaths` を渡し、編集用に生成した API も照合します。
+ゲーム中は `CharacterResolver::ForRuntime(*app.GetAssetManager(), data)` で登録済みの行動と標準プリセットを取得します。定義ルートを設定しない作品では、C++ で登録したキャラクターと標準プリセットを使います。`game_entry::ProjectData::Mount` を指定した作品では、さらに KitGear のキャラクター定義、Lua 宣言、状態グラフ、行動の差分を利用できます。Designer は `CharacterResolver::ForProject(paths, data)` に作品の `DefinitionPaths` を渡し、編集用に生成した API も照合します。
 
 | 決める内容 | 場所 |
 |---|---|
@@ -143,8 +143,8 @@ return toy::kit::character::CreateEnemy(*c, app, pos, target);
 繰り返し生成する場合は、登録時に一度だけ定義を解決する。次の例では `data` に敵の `CharacterDesc` を渡す。
 
 ```cpp
-auto registry = toy::kit::runtime::CharacterRegistry::ForRuntime(*app->GetAssetManager(), data);
-auto resolved = toy::kit::runtime::ResolveCharacterTemplate(std::move(registry), data);
+auto resolver = toy::kit::runtime::CharacterResolver::ForRuntime(*app->GetAssetManager(), data);
+auto resolved = toy::kit::runtime::ResolveCharacterTemplate(std::move(resolver), data);
 auto create = toy::kit::character::MakeEnemyFactory(std::move(resolved));
 auto enemy = create(app, pos, target);
 ```

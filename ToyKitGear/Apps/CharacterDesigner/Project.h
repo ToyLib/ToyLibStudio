@@ -60,7 +60,7 @@ struct BehaviorDraft
     void Apply(rt::CharacterRegistry& registry) const;
     std::string Add(const Project& project, const std::string& name, Spec spec, std::string source);
     std::string Copy(const Project& project, const std::string& name,
-                     const rt::CharacterRegistry& registry, const std::string& id);
+                     const rt::CharacterResolver& resolver, const std::string& id);
     std::string Name(const Project& project, std::string base) const;
     void Edit(const std::string& id, Spec spec, const std::string& original, const std::string& source);
     void Save(const Project& project, CharacterDesc& actor, rt::StateGraph graph,

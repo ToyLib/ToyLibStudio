@@ -37,7 +37,7 @@ class RuntimePreview final
     bool stepped = false, present = true;
     std::string selected, reloadStatus;
     rt::StateGraph definition;
-    rt::CharacterRegistry registry;
+    rt::CharacterResolver resolver;
     bool hasScripts = false, sampleRoute = false;
     std::vector<std::string> ids;
     std::vector<std::string> history, actions;
@@ -69,7 +69,8 @@ public:
         {
             checkClips(other);
         }
-        registry = rt::CharacterRegistry::ForProject(project.Paths(), c);
+        resolver = rt::CharacterResolver::ForProject(project.Paths(), c);
+        auto& registry = resolver.registry;
         if (edits)
         {
             edits->Apply(registry);
@@ -208,7 +209,7 @@ public:
                                result == rt::ActionResult::Rejected ? Tr("Rejected") : Tr("Unavailable");
             lastAction = actor ? actor->Machine().Current() + " / " : "";
             lastAction += id + "  /  " + label;
-            if (auto it = registry.actions.find(id); it != registry.actions.end() && !it->second.Executable())
+            if (auto it = resolver.registry.actions.find(id); it != resolver.registry.actions.end() && !it->second.Executable())
             {
                 lastAction += Tr(" (requires ") + it->second.service + ")";
             }
@@ -225,7 +226,7 @@ public:
                 actions.push_back(lastAction);
             }
         };
-        actor = std::make_unique<rt::CharacterRuntime>(&app, ResolveCharacter(registry, c, &draft), toy::kit::AgentPlacement{}, target.get());
+        actor = std::make_unique<rt::CharacterRuntime>(&app, ResolveCharacter(resolver, c, &draft), toy::kit::AgentPlacement{}, target.get());
         bus->Registry() = project.CurrentEvents();
         actor->AttachEventBus(bus);
         Body().SetPositionBoundsXZ(Vector3(-48,0,-48), Vector3(48,0,48));
@@ -292,7 +293,7 @@ public:
     }
     void PlaceEnemy()
     {
-        enemy->BindStatus(registry.status);
+        enemy->BindStatus(resolver.registry.status);
         enemy->SetPosition(Body().GetPosition() + Body().GetForward() * 6.f);
         enemy->SetCollisionEnabled(true);
         enemy->SetVisible(true);
@@ -347,14 +348,14 @@ public:
     {
         for (const auto& [id, spec] : edits.scripts)
         {
-            registry.behaviors[id] = spec;
+            resolver.registry.behaviors[id] = spec;
         }
     }
     bool Reload()
     {
         try
         {
-            actor->ReloadScripts(ResolveScripts(registry, definition, actor->DefinitionId()));
+            actor->ReloadScripts(ResolveScripts(resolver, definition, actor->DefinitionId()));
             reloadStatus = "Lua reloaded";
             return true;
         }

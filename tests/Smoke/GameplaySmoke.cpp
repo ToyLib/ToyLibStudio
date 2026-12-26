@@ -213,14 +213,16 @@ void CheckPlayerSkills(toy::Application& app)
 {
     namespace rt = toy::kit::runtime;
     const auto momotaro = character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json");
-    auto registry = rt::CharacterRegistry::ForProject(game_entry::ProjectData("Game/OniTaiji"), momotaro);
-    auto prepared = ResolveCharacter(registry, momotaro);
+    const auto paths = game_entry::ProjectData("Game/OniTaiji");
+    auto cache = std::make_shared<rt::CharacterDefinitions>();
+    std::weak_ptr<rt::CharacterDefinitions> lifetime = cache;
+    auto prepared = ResolveCharacterTemplate(rt::CharacterResolver::ForProject(paths, momotaro, std::move(cache)), momotaro);
+    CHECK(lifetime.expired());
     CHECK(prepared.registry.skillProjectiles->contains("Heal"));
     CHECK(prepared.registry.skillProjectiles->at("Heal").particles.flight.id == "Heal");
-    prepared.registry.definitionPaths = DefinitionPaths({}, {});
-    rt::CharacterRuntime first(&app, std::move(prepared), {}, nullptr);
+    rt::CharacterRuntime first(&app, prepared.Instantiate(), {}, nullptr);
     auto firstMp = first.Resource("MP").lock();
-    rt::CharacterRuntime second(&app, ResolveCharacter(registry, momotaro), {}, nullptr);
+    rt::CharacterRuntime second(&app, prepared.Instantiate(), {}, nullptr);
     auto secondMp = second.Resource("MP").lock();
     CHECK(firstMp && secondMp && firstMp != secondMp);
     CHECK(first.GetBody().GetStatus()->hp == 100 && second.GetBody().GetStatus()->hp == 100);
@@ -263,7 +265,8 @@ void CheckPlayerSkills(toy::Application& app)
     volley.projectile = "OrbitVolley";
     spells.actions.push_back(volley);
     spells = character::ParseCharacter(character::CharacterJson(spells));
-    auto skills = rt::CharacterRegistry::ForProject(game_entry::ProjectData("Game/OniTaiji"), spells);
+    auto skillsResolver = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), spells);
+    auto& skills = skillsResolver.registry;
     bool checked = false;
     skills.binders.emplace_back([&](auto& bound, auto*, auto&, const auto& data) {
         for (const auto& skill : data.actions)
@@ -276,7 +279,7 @@ void CheckPlayerSkills(toy::Application& app)
         checked = true;
         return rt::CharacterRegistry::Resident{};
     });
-    rt::CharacterRuntime caster(&app, ResolveCharacter(skills, spells), {}, nullptr);
+    rt::CharacterRuntime caster(&app, ResolveCharacter(skillsResolver, spells), {}, nullptr);
     CHECK(checked);
 
     // Gear の値だけを変え、同じ Lua と C++ で別の回復量・消費・回復速度を再現する。
@@ -289,7 +292,7 @@ void CheckPlayerSkills(toy::Application& app)
     skill.cooldown = 1;
     skill.motion = 15;
     custom = character::ParseCharacter(character::CharacterJson(custom));
-    rt::CharacterRuntime changed(&app, ResolveCharacter(rt::CharacterRegistry::ForProject(game_entry::ProjectData("Game/OniTaiji"), custom), custom), {}, nullptr);
+    rt::CharacterRuntime changed(&app, ResolveCharacter(rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), custom), custom), {}, nullptr);
     const auto resource = changed.Resource("MP").lock();
     CHECK(resource && resource->pool.Value() == 120);
     changed.GetBody().ReceiveHit({{"damage", 70}});
@@ -337,12 +340,13 @@ void CheckPlayerInputRequests(const toy::AssetManager& assets, toy::kit::Charact
     CHECK(first->Update(body, .01f) == rt::ActionStatus::Completed);
     CHECK(second->Update(body, .01f) == rt::ActionStatus::Running);
 
-    const auto registry = rt::CharacterRegistry::ForRuntime(assets, player);
+    const auto resolver = rt::CharacterResolver::ForRuntime(assets, player);
+    auto& registry = resolver.registry;
     CHECK(registry.binders.size() == 2 && registry.actions.contains("OniTaiji.InumaruRush"));
     CHECK(registry.status.read && registry.status.initialize);
     // 標準操作は B → L2 → 左右の優先順。Momotaro では L2 を技の修飾に使う。
     {
-        auto control = ResolveBehavior(registry, {"Default", "ToyKit.PlayerControl", {}, {}}, player.id);
+        auto control = ResolveBehavior(resolver, {"Default", "ToyKit.PlayerControl", {}, {}}, player.id);
         rt::ActionController controller;
         controller.actions = registry.actions;
         rt::BehaviorContext ctx{body, {}, controller};
@@ -362,7 +366,7 @@ void CheckPlayerInputRequests(const toy::AssetManager& assets, toy::kit::Charact
     {
         toy::kit::character::StateDefinition row{state, std::string("OniTaiji.Momotaro.") + state, {}, {}};
         row.implementation = "Lua";
-        auto script = ResolveBehavior(registry, row, player.id);
+        auto script = ResolveBehavior(resolver, row, player.id);
         CHECK(script->PrepareEnter().empty());
         rt::ActionController controller;
         rt::BehaviorContext ctx{body, {}, controller};
@@ -420,7 +424,8 @@ void CheckPlayerDesigner(toy::Application& app, bool draft)
     auto graph = index.Effective(momotaro);
     // 保存済みの Lua と Designer で複製した下書きの両方を試す。
     BehaviorDraft edits;
-    auto registry = rt::CharacterRegistry::ForProject(game_entry::ProjectData(game.game), momotaro);
+    auto resolver = rt::CharacterResolver::ForProject(game_entry::ProjectData(game.game), momotaro);
+    auto& registry = resolver.registry;
     for (auto& row : graph.states)
     {
         if (row.id != "Field" && row.id != "Battle")
@@ -432,7 +437,7 @@ void CheckPlayerDesigner(toy::Application& app, bool draft)
         {
             continue;
         }
-        const auto id = edits.Copy(game, edits.Name(game, momotaro.id + "_" + row.id), registry, row.behavior);
+        const auto id = edits.Copy(game, edits.Name(game, momotaro.id + "_" + row.id), resolver, row.behavior);
         CHECK(edits.scripts.at(id).requiredActions == registry.behaviors.at(row.behavior).requiredActions);
         row.behavior = id;
     }
@@ -662,7 +667,7 @@ void CheckStatusTraits(toy::Application& app)
         auto preview = data;
         preview.name = "InitialStatus";
         preview.parameters = {{"maxHp", 100}, {"hp", 30}};
-        const auto rules = rt::CharacterRegistry::ForProject(game_entry::ProjectData("Game/OniTaiji"), preview).status;
+        const auto rules = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), preview).registry.status;
         character_designer::AppearancePanel panel(app);
         panel.Update(preview, true, rules);
         CHECK(hasText("InitialStatus  HP 100/100"));
@@ -678,7 +683,8 @@ void CheckStatusTraits(toy::Application& app)
     data.parameters = {};
     // 作品のステータス読取が setInt 中に例外を投げても、Lua の診断として扱う。
     {
-        auto registry = rt::CharacterRegistry::ForProject(game_entry::ProjectData("Game/OniTaiji"), data);
+        auto resolver = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), data);
+        auto& registry = resolver.registry;
         registry.status.read = [](const toy::IntParameters& values) -> std::optional<CharacterStatus> {
             if (values.GetInt("throwOnce") == 1)
                 throw std::runtime_error("status read failed");
@@ -691,7 +697,7 @@ void CheckStatusTraits(toy::Application& app)
             ctx:setInt("afterError", 1)
         end})lua";
         rt::StateGraph graph{data.id, "Check", {{"Check", "Test.Throw", {}, {}, "Lua"}}, {}};
-        rt::CharacterRuntime actor(&app, ResolveCharacter(registry, data, &graph), {}, nullptr);
+        rt::CharacterRuntime actor(&app, ResolveCharacter(resolver, data, &graph), {}, nullptr);
         actor.ProcessInput({});
         auto& body = actor.GetBody();
         // setInt 自体の書き込みは残る。通常の C++ 更新で再度例外を起こさないよう戻す。
@@ -718,8 +724,9 @@ void CheckStatusTraits(toy::Application& app)
     };
     for (bool lua : {false, true})
     {
-        auto registry = lua ? rt::CharacterRegistry::ForProject(game_entry::ProjectData("Game/OniTaiji"), data)
-                            : rt::CharacterRegistry::ForRuntime(*app.GetAssetManager(), data);
+        auto resolver = lua ? rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), data)
+                            : rt::CharacterResolver::ForRuntime(*app.GetAssetManager(), data);
+        auto& registry = resolver.registry;
         auto& spec = registry.behaviors["Test.Health"];
         spec.create = [](const auto&) { return std::make_unique<Probe>(); };
         spec.script = "Health.lua";
@@ -735,7 +742,7 @@ void CheckStatusTraits(toy::Application& app)
             ctx:trait("healthTypo")
         end})lua";
         rt::StateGraph graph{data.id, "Check", {{"Check", "Test.Health", {}, {}, lua ? "Lua" : "C++"}}, {}};
-        rt::CharacterRuntime actor(&app, ResolveCharacter(registry, data, &graph), {}, nullptr);
+        rt::CharacterRuntime actor(&app, ResolveCharacter(resolver, data, &graph), {}, nullptr);
         auto& body = actor.GetBody();
         CHECK(actor.GetBehavior()->Diagnostic().empty() && body.GetInt("hp") == 10);
         CHECK(!body.GetStatus() && !body.IsDefeated());
@@ -780,11 +787,12 @@ void CheckSceneCombatUpdates(toy::Application& app)
 
         auto Create(toy::Application* app, Vector3 pos, Prefab* player)
         {
-            auto registry = rt::CharacterRegistry::ForProject(game_entry::ProjectData("Game/OniTaiji"), data);
+            auto resolver = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), data);
+            auto& registry = resolver.registry;
             registry.binders.push_back([this](auto&, auto*, auto&, const auto&) {
                 return rt::CharacterRegistry::Resident{{}, [this](float) { ++ticks; }};
             });
-            auto result = std::make_unique<rt::CharacterRuntime>(app, ResolveCharacter(registry, data), AgentPlacement{pos}, player);
+            auto result = std::make_unique<rt::CharacterRuntime>(app, ResolveCharacter(resolver, data), AgentPlacement{pos}, player);
             actor = result.get();
             return result;
         }
@@ -1072,7 +1080,8 @@ void CheckCombatPresets(toy::Application& app)
     namespace rt = toy::kit::runtime;
     const auto enemy = ReadCharacter("Game/OniTaiji/KitGear/Characters/Orc.json");
     Character target(&app, MakePlayerCreateInfo(ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json")));
-    auto registry = rt::CharacterRegistry::ForProject(game_entry::ProjectData("Game/OniTaiji"), enemy);
+    auto resolver = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), enemy);
+    auto& registry = resolver.registry;
     int residentTicks = 0;
     registry.binders.push_back([&](auto&, auto*, auto&, const auto&) {
         return rt::CharacterRegistry::Resident{{}, [&](float) { ++residentTicks; }};
@@ -1085,7 +1094,7 @@ void CheckCombatPresets(toy::Application& app)
     for (const auto* language : {"Lua", "C++"})
     {
         rt::StateGraph graph{enemy.stateGraph, "Trial", {{"Trial", "ToyKit.Preset.ReturnHome", {}, {}, language}}, {}};
-        rt::CharacterRuntime returning(&app, ResolveCharacter(registry, enemy, &graph), {}, &target);
+        rt::CharacterRuntime returning(&app, ResolveCharacter(resolver, enemy, &graph), {}, &target);
         returning.GetBody().SetPosition(Vector3(3, 0, 0));
         last.clear();
         returning.Update(.1f);
@@ -1096,7 +1105,7 @@ void CheckCombatPresets(toy::Application& app)
                                    "StrafeAndAttack", "Coward", "Berserker"})
     {
         rt::StateGraph graph{enemy.stateGraph, "Trial", {{"Trial", "ToyKit.Preset." + name, {}, {}, language}}, {}};
-        rt::CharacterRuntime npc(&app, ResolveCharacter(registry, enemy, &graph), {}, &target);
+        rt::CharacterRuntime npc(&app, ResolveCharacter(resolver, enemy, &graph), {}, &target);
         auto& body = npc.GetBody();
         auto step = [&] {
             last.clear();
@@ -1307,7 +1316,8 @@ void CheckRuntimeNPC(toy::Application& app)
     for (const auto* language : {"Lua", "C++"})
     for (const std::string name : {"Chase", "Guard", "TimedFlee"})
     {
-        auto registry = rt::CharacterRegistry::ForProject(game_entry::ProjectData("Game/OniTaiji"), noriko);
+        auto resolver = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), noriko);
+        auto& registry = resolver.registry;
         std::string last;
         registry.onResult = [&](const auto& id, auto result, auto) {
             if (result == rt::ActionResult::Started) last = id;
@@ -1316,7 +1326,7 @@ void CheckRuntimeNPC(toy::Application& app)
         if (name == "TimedFlee")
             graph.states.front().parameters = {{"fleeDurationMin", .25f}, {"fleeDurationMax", .25f},
                                                 {"observeDurationMin", .25f}, {"observeDurationMax", .25f}, {"stopRange", 0}};
-        rt::CharacterRuntime trial(&app, ResolveCharacter(registry, noriko, &graph), {}, &player);
+        rt::CharacterRuntime trial(&app, ResolveCharacter(resolver, noriko, &graph), {}, &player);
         auto& cat = trial.GetBody();
         player.SetPosition(cat.GetForward() * 5.f);
         for (int i = 0; i < 3; ++i)
@@ -1350,7 +1360,7 @@ void CheckRuntimeNPC(toy::Application& app)
     {
         rt::StateGraph graph{master.stateGraph, "Exit", {{"Exit", "ToyKit.ExitStage", {},
             {{"distance", 1.f}, {"speed", 4.f}, {"fadeSec", 0.f}, {"timeoutSec", .5f}}}}, {}};
-        rt::CharacterRuntime npc(&app, ResolveCharacter(rt::CharacterRegistry::ForProject(game_entry::ProjectData("Game/OniTaiji"), master), master, &graph), {}, nullptr);
+        rt::CharacterRuntime npc(&app, ResolveCharacter(rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), master), master, &graph), {}, nullptr);
         auto& body = npc.GetBody();
         body.SetPosition(Vector3(2,0,0));
         body.SetStageCenter(Vector3(4,0,0));
@@ -1387,7 +1397,8 @@ void CheckRuntimeNPC(toy::Application& app)
             app.GetActorManager()->Update(.5f, false);
             CHECK(std::abs(previewBody.GetForward().x - .707107f) < .001f);
         }
-        auto registry = rt::CharacterRegistry::ForProject(game_entry::ProjectData(game.game), master);
+        auto resolver = rt::CharacterResolver::ForProject(game_entry::ProjectData(game.game), master);
+        auto& registry = resolver.registry;
         std::string last;
         registry.onResult = [&](const auto& id, auto, auto) { last = id; };
         {
@@ -1413,8 +1424,8 @@ void CheckRuntimeNPC(toy::Application& app)
             events.states.push_back({"Wrong", "ToyKit.Inactive", {}, {}, "C++"});
             events.transitions = {{"Trial", "Next", "Test.Done", rt::Operation::Change, rt::TransitionTrigger::Event}, {"Trial", "Wrong", "Test.Other", rt::Operation::Change, rt::TransitionTrigger::Event},
                                   {"Next", "Wrong", "Test.Other", rt::Operation::Change, rt::TransitionTrigger::Event}};
-            auto probe = registry;
-            probe.behaviors.at("ToyKit.Preset.Patrol").draftSource =
+            auto probe = resolver;
+            probe.registry.behaviors.at("ToyKit.Preset.Patrol").draftSource =
                 "return {onTick=function(self,ctx) ctx:emitSignal('Test.Other'); ctx:emitSignal('Test.Done'); ctx:emitSignal('Test.Done') end}";
             rt::CharacterRuntime signal(&app, ResolveCharacter(probe, master, &events), {}, &player);
             signal.AttachEventBus(bus);
@@ -1439,7 +1450,7 @@ void CheckRuntimeNPC(toy::Application& app)
             auto native = events;
             native.states.front().implementation = "C++";
             native.states.front().behavior = "Test.Notify";
-            probe.behaviors["Test.Notify"].create = [](const auto&) { return std::make_unique<Notify>(); };
+            probe.registry.behaviors["Test.Notify"].create = [](const auto&) { return std::make_unique<Notify>(); };
             {
                 rt::CharacterRuntime notify(&app, ResolveCharacter(probe, master, &native), {}, &player);
                 notify.AttachEventBus(bus);
@@ -1467,7 +1478,7 @@ void CheckRuntimeNPC(toy::Application& app)
                 listeners.states.front().behavior = "ToyKit.Inactive";
                 listeners.states.front().implementation = "C++";
                 auto spawn = [&](const auto& scene) {
-                    auto actor = std::make_unique<rt::CharacterRuntime>(&app, ResolveCharacter(registry, master, &listeners), AgentPlacement{}, nullptr);
+                    auto actor = std::make_unique<rt::CharacterRuntime>(&app, ResolveCharacter(resolver, master, &listeners), AgentPlacement{}, nullptr);
                     actor->AttachEventBus(scene);
                     return actor;
                 };
@@ -1487,11 +1498,11 @@ void CheckRuntimeNPC(toy::Application& app)
                     }
                 };
                 auto send = [&](Prefab* target, EventScope destination) {
-                    auto spec = registry;
+                    auto spec = resolver;
                     const auto route = destination == EventScope::Target ? "Target" : "Broadcast";
-                    spec.behaviors.at("ToyKit.Preset.Patrol").draftSource =
+                    spec.registry.behaviors.at("ToyKit.Preset.Patrol").draftSource =
                         std::string("return {onEnter=function(self,ctx) ctx:emitSignal('Test.Done','") + route + "') end}";
-                    spec.behaviors["Test.Notify"].create = [destination](const auto&) {
+                    spec.registry.behaviors["Test.Notify"].create = [destination](const auto&) {
                         return std::make_unique<Send>(destination);
                     };
                     auto actor = std::make_unique<rt::CharacterRuntime>(&app, ResolveCharacter(spec, master, lua ? &events : &native), AgentPlacement{}, target);
@@ -1532,14 +1543,14 @@ void CheckRuntimeNPC(toy::Application& app)
 
             // 通常のイベントが先に書かれても、観測条件による Reset を優先する。
             events.transitions.push_back({"Trial", "Wrong", "ToyKit.AfterDelay", rt::Operation::Reset});
-            probe.behaviors.at("ToyKit.Preset.Patrol").draftSource =
+            probe.registry.behaviors.at("ToyKit.Preset.Patrol").draftSource =
                 "return {onEnter=function(self,ctx) ctx:emitSignal('Test.Done') end}";
-            probe.conditions.at("ToyKit.AfterDelay") = [](const rt::Observation&) { return true; };
+            probe.registry.conditions.at("ToyKit.AfterDelay") = [](const rt::Observation&) { return true; };
             rt::CharacterRuntime reset(&app, ResolveCharacter(probe, master, &events), {}, &player);
             reset.Update(.1f);
             CHECK(reset.Machine().Current() == "Wrong" && reset.Reason() == "ToyKit.AfterDelay");
         }
-        rt::CharacterRuntime missing(&app, ResolveCharacter(registry, master, &draft), {}, &player);
+        rt::CharacterRuntime missing(&app, ResolveCharacter(resolver, master, &draft), {}, &player);
         missing.Update(.1f);
         CHECK(last == "ToyKit.Idle");
         for (const auto* language : {"Lua", "C++"})
@@ -1548,14 +1559,14 @@ void CheckRuntimeNPC(toy::Application& app)
             draft.states.front().parameters.clear();
             draft.states.front().behavior = "ToyKit.Preset.Idle";
             last.clear();
-            rt::CharacterRuntime idle(&app, ResolveCharacter(registry, master, &draft), {}, &player);
+            rt::CharacterRuntime idle(&app, ResolveCharacter(resolver, master, &draft), {}, &player);
             idle.Update(.1f);
             CHECK(last == "ToyKit.Idle");
             {
                 const auto saved = player.GetPosition();
                 auto trial = [&](const char* name) {
                     draft.states.front().behavior = std::string("ToyKit.Preset.") + name;
-                    return rt::CharacterRuntime(&app, ResolveCharacter(registry, master, &draft), {}, &player);
+                    return rt::CharacterRuntime(&app, ResolveCharacter(resolver, master, &draft), {}, &player);
                 };
                 auto step = [&](rt::CharacterRuntime& npc, float distance, const char* action, float dt = .1f) {
                     player.SetPosition(npc.GetBody().GetPosition() + Vector3(distance, 0, 0));
@@ -1566,9 +1577,9 @@ void CheckRuntimeNPC(toy::Application& app)
                     CHECK(last == action);
                     return GetDistanceXZ(npc.GetBody(), player.GetPosition());
                 };
-                auto patrolRegistry = registry;
+                auto patrolRegistry = resolver;
                 int visits = 0;
-                patrolRegistry.services["Patrol"] = [&](Character&, const auto&) { ++visits; return true; };
+                patrolRegistry.registry.services["Patrol"] = [&](Character&, const auto&) { ++visits; return true; };
                 draft.states.front().behavior = "ToyKit.Preset.Patrol";
                 rt::CharacterRuntime patrol(&app, ResolveCharacter(patrolRegistry, master, &draft), {}, &player);
                 step(patrol, 5, "ToyKit.Patrol");
@@ -1665,7 +1676,7 @@ void CheckRuntimeNPC(toy::Application& app)
             draft.states.front().parameters = {{"radius", 2}, {"waitMin", 0}, {"waitMax", 0},
                                                {"walkMin", 1}, {"walkMax", 1}};
             auto walker = master;
-            rt::CharacterRuntime wander(&app, ResolveCharacter(registry, walker, &draft), {}, &player);
+            rt::CharacterRuntime wander(&app, ResolveCharacter(resolver, walker, &draft), {}, &player);
             for (int i = 0; i < 10; ++i)
             {
                 wander.Update(.1f);
@@ -1678,10 +1689,11 @@ void CheckRuntimeNPC(toy::Application& app)
             CHECK(wander.GetBehavior()->Diagnostic().empty());
         }
     }
-    auto registry = rt::CharacterRegistry::ForProject(game_entry::ProjectData("Game/OniTaiji"), master);
+    auto resolver = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), master);
+    auto& registry = resolver.registry;
     int waypoint = 0;
     registry.services["Patrol"] = [&](Character&, const auto&) { ++waypoint; return true; };
-    rt::CharacterRuntime guide(&app, ResolveCharacter(std::move(registry), master), {}, &player);
+    rt::CharacterRuntime guide(&app, ResolveCharacter(std::move(resolver), master), {}, &player);
     guide.Update(.1f);
     CHECK(waypoint == 1);
     guide.SetDialogue(true);
@@ -2344,7 +2356,7 @@ void CheckProjectile(toy::Application& app)
 
     desc.hitParameters = {{"damage", 7}, {"fire", 2}};
     const auto orc = character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Orc.json");
-    const auto status = runtime::CharacterRegistry::ForProject(game_entry::ProjectData("Game/OniTaiji"), orc).status;
+    const auto status = runtime::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), orc).registry.status;
     // Actor の生成順だけを変える。複数接触では必ず最初の接触先だけが被弾する。
     for (int count : {1, 2})
     for (int shotIndex = 0; shotIndex <= count; ++shotIndex)

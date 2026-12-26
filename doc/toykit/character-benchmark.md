@@ -59,7 +59,7 @@ python3 -B tests/Smoke/character_bench.py build/phase160/CharacterBench build/ba
 
 ## Phase 16.1 で先に調べる箇所
 
-1. **個体ごとの登録準備**。128 体巡回の Lua 版で初回生成 169.9 ms のうち 129.4 ms が registry 区間。戦闘でも 181.2 ms のうち 131.8 ms を占める。ここには配置準備も含む。まず [ForProject](../../ToyKit/src/KitCharacter/StateGraph.cpp) のカタログ比較・宣言読み込みを分けて測り、プロジェクト単位で共有できる読み取り専用データを特定する。個体の状態やサービスのキャプチャは共有しない。再生成中央値と p95、プロジェクト切替、外部編集後の再読み込みを再検証する。
+1. **個体ごとの登録準備**。128 体巡回の Lua 版で初回生成 169.9 ms のうち 129.4 ms が registry 区間。戦闘でも 181.2 ms のうち 131.8 ms を占める。ここには配置準備も含む。まず [CharacterResolver::ForProject](../../ToyKit/src/KitCharacter/CharacterResolver.cpp) のカタログ比較・宣言読み込みを分けて測り、プロジェクト単位で共有できる読み取り専用データを特定する。個体の状態やサービスのキャプチャは共有しない。再生成中央値と p95、プロジェクト切替、外部編集後の再読み込みを再検証する。
 2. **描画と Actor 更新**。128 体巡回の Lua 版は Draw 7.885 ms、更新全体 1.863 ms、うち Runtime 更新 0.224 ms。C++ と Lua の Runtime 更新差は約 0.113 ms。フレーム間隔の差のすべてを言語に帰属できない。巡回は 2,442、戦闘は 522 ドローコールでモデルも異なる。描画の比較には同じモデルと配置を使う。
 3. **VM の保持量**。128 体戦闘では 3 状態分ずつ 384 VM、全 GC の前後で 8.44 → 6.18 MiB。全 GC は 2.42 ms。全 17 条件で再生成直後の Lua ヒープ量は 20 回を通じて一定で、破棄後に VM と Lua ヒープはゼロに戻った。長時間プレイのメモリ推移は別に調べる。今回の数値だけでは VM の共有を優先する根拠は弱い。
 
@@ -67,7 +67,7 @@ python3 -B tests/Smoke/character_bench.py build/phase160/CharacterBench build/ba
 
 変更前に登録準備を分けて計測した。64 体巡回の Lua 版では 68.78 ms のうち宣言の走査と検証が 56.40 ms、API 照合が 12.13 ms。戦闘でも同じ順に 67.30 ms、55.18 ms、11.86 ms。グラフ読み込みは別に 1.50 ms、1.72 ms を要した。
 
-[CharacterDefinitions](../../ToyKit/include/KitCharacter/CharacterRegistry.h) はゲーム API の照合成功、解析済みの Lua 宣言と Kit プリセット、StateGraph をシーン単位で保持する。各レジストリでは引き続きネイティブ実装を登録し、ロールやモーション、個体の設定に応じて Action を構築する。自動配置ではキャラクター JSON と Lua のソースをシーンの定義更新時に読み、型ごとに `CharacterTemplate` を保持する。ルート、HUD などのサービスと Lua VM は共有しない。
+[CharacterDefinitions](../../ToyKit/include/KitCharacter/CharacterResolver.h) はゲーム API の照合成功、解析済みの Lua 宣言と Kit プリセット、StateGraph をシーン単位で保持する。各レジストリでは引き続きネイティブ実装を登録し、ロールやモーション、個体の設定に応じて Action を構築する。自動配置ではキャラクター JSON と Lua のソースをシーンの定義更新時に読み、型ごとに `CharacterTemplate` を保持する。ルート、HUD などのサービスと Lua VM は共有しない。
 
 - 自動配置の Player・NPC・Enemy・Companion が対象。再出現時も同じ定義を参照する。宣言やグラフを外部編集したら、Layout の **Refresh Assets** またはシーン再読み込みでキャッシュを破棄する。Refresh Assets は次の生成から反映し、既存個体を置き換えない。
 - Designer の下書きやキャッシュを渡さない ForProject は都度読み込む。独自の一括生成では同じ `std::shared_ptr<runtime::CharacterDefinitions>` を ForProject の第 3 引数に渡せる。生成の合間に Clear() で無効化する。

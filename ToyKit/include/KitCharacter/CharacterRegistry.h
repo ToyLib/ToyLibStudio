@@ -1,15 +1,11 @@
 #pragma once
 #include "KitCharacter/SkillProjectiles.h"
-#include "KitCore/DefinitionPaths.h"
 #include "KitCharacter/CharacterBehavior.h"
 #include "KitCharacter/CharacterCreateInfo.h"
 #include <any>
 
-namespace toy { class AssetManager; }
-
 namespace toy::kit::runtime {
 
-class CharacterDefinitions;
 class CharacterRuntime;
 struct AbilityResource;
 
@@ -74,21 +70,13 @@ struct CharacterRegistry
     using Module = void (*)(CharacterRegistry&);
     static bool Link(const std::string& game, void (*load)());
     static void AddModule(const std::string& game, Module module);
-    // 本編は作品がマウントした入力だけを使い、Generated は参照しない。
-    static CharacterRegistry ForRuntime(const AssetManager& assets, const CharacterDesc& data,
-                                         std::shared_ptr<CharacterDefinitions> definitions = {});
-    // 制作時のみ Generated の照合と未リンク API の復元を行う。
-    static CharacterRegistry ForProject(const DefinitionPaths& paths, const CharacterDesc& data,
-                                         std::shared_ptr<CharacterDefinitions> definitions = {});
-    std::shared_ptr<CharacterDefinitions> definitions;
-    DefinitionPaths definitionPaths{{}, {}};
+    bool RegisterProject(const std::string& game, const CharacterDesc& data);
     LuaLog* console = nullptr;
     bool offline = false;
     std::string catalogStatus;
     // 登録入口はあるが CharacterModule がない作品だけを自動生成から除外する。
     static std::optional<CharacterRegistry> TryCatalog(const std::string& game);
     static CharacterRegistry Catalog(const std::string& game);
-    std::filesystem::path ScriptPath(const BehaviorSpec& spec) const;
     void Standard(const CharacterDesc& data);
     void CombatActions(const CharacterDesc& data);
     // Empty when the graph needs no implementation from an unlinked game.
@@ -99,16 +87,12 @@ struct CharacterRegistry
     const BehaviorSpec& StateParameters(const character::StateDefinition& row) const;
     character::BehaviorArgs ResolveParameters(const character::StateDefinition& row) const;
     character::CompanionDesc CompanionDistances(const StateGraph& definition) const;
-    void Validate(const CharacterDesc& data, const StateGraph& definition) const;
     std::map<std::string, std::string> assignments;
     std::string GraphId(const CharacterDesc& data) const;
     std::map<std::string, StateGraph> nativeGraphs;
     std::map<std::string, BehaviorSpec> behaviors;
     std::map<std::string, Condition> conditions;
     std::map<std::string, ActionSpec> actions;
-
-private:
-    void LoadScripts(const DefinitionPaths& paths);
 };
 
 // ゲーム固有の Lua 宣言。requiredActions を省略した宣言は登録済みの定義を継承する。
@@ -117,23 +101,6 @@ struct BehaviorDeclaration
     std::string id;
     CharacterRegistry::BehaviorSpec spec;
     bool inherits = false;
-};
-
-// One snapshot per scene. Refresh invalidates definitions for future spawns only.
-// Never cache native handlers, actor bindings, Lua VMs or mutable editor drafts.
-class CharacterDefinitions
-{
-public:
-    void Clear() { scripts.clear(); verified.clear(); graphs.clear(); }
-    const StateGraph& Graph(const std::filesystem::path& file,
-                            const StateGraph* native = nullptr);
-
-private:
-    friend struct CharacterRegistry;
-    using Scripts = std::map<std::string, BehaviorDeclaration>;
-    std::map<std::pair<std::filesystem::path, std::filesystem::path>, Scripts> scripts;
-    std::set<std::filesystem::path> verified;
-    std::map<std::filesystem::path, StateGraph> graphs;
 };
 
 } // namespace toy::kit::runtime

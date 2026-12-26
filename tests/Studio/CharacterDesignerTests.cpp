@@ -414,7 +414,7 @@ void PresetSearch()
     BehaviorIndex index;
     index.Refresh(project);
     const auto& actor = index.characters.at("Master");
-    const auto registry = rt::CharacterRegistry::ForProject(game_entry::ProjectData(project.game), actor);
+    const auto registry = rt::CharacterResolver::ForProject(game_entry::ProjectData(project.game), actor).registry;
     const auto& specs = registry.behaviors;
     const auto& shy = specs.at("ToyKit.Preset.Shy");
     for (std::size_t i = 0; i < LuaTemplates().size(); ++i)
@@ -778,7 +778,7 @@ void SkillDefinitions()
     heal.amount = 80;
     player.actions.push_back(heal);
     CHECK(ParseCharacter(CharacterJson(player)) == player);
-    auto registry = toy::kit::runtime::CharacterRegistry::ForProject(game_entry::ProjectData(game), player);
+    auto registry = toy::kit::runtime::CharacterResolver::ForProject(game_entry::ProjectData(game), player).registry;
     CHECK(registry.actions.at(heal.id).Ongoing());
     auto rejects = [&](auto change) {
         auto data = nlohmann::json::parse(CharacterJson(player));

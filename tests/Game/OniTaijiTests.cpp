@@ -15,8 +15,9 @@ void RunOniTaijiTests()
     for (const auto* name : {"Momotaro", "Master", "Orc", "Ninja"})
     {
         const auto actor = toy::kit::character::ReadCharacter(game / "KitGear/Characters" / (std::string(name) + ".json"));
-        const auto kit = toy::kit::runtime::CharacterRegistry::ForRuntime(assets, actor);
-        const auto designer = toy::kit::runtime::CharacterRegistry::ForProject(game_entry::ProjectData(game), actor);
+        const auto kitResolver = toy::kit::runtime::CharacterResolver::ForRuntime(assets, actor);
+        auto& kit = kitResolver.registry;
+        const auto designer = toy::kit::runtime::CharacterResolver::ForProject(game_entry::ProjectData(game), actor).registry;
         CHECK(kit.status.read && kit.status.read == designer.status.read);
         CHECK(kit.status.initialize && kit.status.initialize == designer.status.initialize);
         const auto status = kit.status.read(actor.parameters);
@@ -42,10 +43,10 @@ void RunOniTaijiTests()
             }
             CHECK(choices.insert(preset.name).second);
             auto graph = preset.build(kit.GraphId(actor));
-            kit.Validate(actor, graph);
+            ValidateCharacterGraph(kit, actor, graph);
             for (const auto& row : graph.states)
             {
-                CHECK(ResolveBehavior(kit, row, actor.id)->PrepareEnter().empty());
+                CHECK(ResolveBehavior(kitResolver, row, actor.id)->PrepareEnter().empty());
             }
             graph.states.clear();
             CHECK(!preset.build(kit.GraphId(actor)).states.empty());
@@ -61,7 +62,7 @@ void RunOniTaijiTests()
         CHECK(actor.id == id && actor.stateGraph == id);
         CHECK(actor.role == (id.ends_with("Companion") ? Role::Companion : Role::Enemy));
         const auto graph = toy::kit::runtime::ReadDefinition(game / "KitGear/StateGraphs" / (id + ".json"));
-        toy::kit::runtime::CharacterRegistry::ForProject(game_entry::ProjectData(game), actor).Validate(actor, graph);
+        ValidateCharacterGraph(toy::kit::runtime::CharacterResolver::ForProject(game_entry::ProjectData(game), actor).registry, actor, graph);
     }
     struct Swimmer final : toy::kit::PlayerStateMachine
     {
@@ -76,10 +77,10 @@ void RunOniTaijiTests()
     CHECK(swimmer.states.front().behavior == "ToyKit.Idle" && swimmer.states.back().implementation == "Lua");
 
     const auto player = toy::kit::character::ReadCharacter(game / "KitGear/Characters/Momotaro.json");
-    const auto registry = toy::kit::runtime::CharacterRegistry::ForProject(game_entry::ProjectData(game), player);
+    const auto registry = toy::kit::runtime::CharacterResolver::ForProject(game_entry::ProjectData(game), player).registry;
     CHECK(player.stateGraph == "Momotaro" && !registry.nativeGraphs.contains(player.id));
     const auto graph = toy::kit::runtime::ReadDefinition(game / "KitGear/StateGraphs/Momotaro.json");
-    registry.Validate(player, graph);
+    ValidateCharacterGraph(registry, player, graph);
     CHECK(graph.initial == "Field" && graph.states.size() == 4);
     CHECK(graph.transitions.front().operation == toy::kit::runtime::Operation::Reset);
     CHECK(graph.transitions.at(2).operation == toy::kit::runtime::Operation::Pop);
@@ -100,24 +101,26 @@ void RunOniTaijiTests()
         CHECK(gameApp.GetAssetManager()->ResolvePath(toy::Mount::Definitions, "GameFlow.json")
               == "Game/OniTaiji/KitGear/GameFlow.json");
     }
-    CHECK(CharacterAPIJson(toy::kit::runtime::CharacterRegistry::ForProject(game_entry::ProjectData(game), player), "OniTaiji") == before);
+    CHECK(CharacterAPIJson(toy::kit::runtime::CharacterResolver::ForProject(game_entry::ProjectData(game), player).registry, "OniTaiji") == before);
 
     for (const std::string id : {"Momotaro", "Cactoro", "Bunny"})
     {
         const auto actor = toy::kit::character::ReadCharacter(game / "KitGear/Characters" / (id + ".json"));
-        const auto runtime = toy::kit::runtime::CharacterRegistry::ForRuntime(assets, actor);
-        const auto designer = toy::kit::runtime::CharacterRegistry::ForProject(game_entry::ProjectData(game), actor);
+        const auto runtimeResolver = toy::kit::runtime::CharacterResolver::ForRuntime(assets, actor);
+        auto& runtime = runtimeResolver.registry;
+        const auto designerResolver = toy::kit::runtime::CharacterResolver::ForProject(game_entry::ProjectData(game), actor);
+        auto& designer = designerResolver.registry;
         CHECK(actor.stateGraph == id && runtime.GraphId(actor) == id && designer.GraphId(actor) == id);
         CHECK(!runtime.nativeGraphs.contains(id) && !designer.nativeGraphs.contains(id));
         const auto definition = toy::kit::runtime::ReadDefinition(game / "KitGear/StateGraphs" / (id + ".json"));
-        runtime.Validate(actor, definition);
-        designer.Validate(actor, definition);
+        ValidateCharacterGraph(runtime, actor, definition);
+        ValidateCharacterGraph(designer, actor, definition);
         for (const auto& row : definition.states)
         {
             if (row.behavior == "ToyKit.Inactive") continue;
             CHECK(row.implementation == (row.behavior == "ToyKit.ExitStage" ? "C++" : "Lua"));
-            CHECK(ResolveBehavior(runtime, row, id)->PrepareEnter().empty());
-            CHECK(ResolveBehavior(designer, row, id)->PrepareEnter().empty());
+            CHECK(ResolveBehavior(runtimeResolver, row, id)->PrepareEnter().empty());
+            CHECK(ResolveBehavior(designerResolver, row, id)->PrepareEnter().empty());
         }
     }
 }
