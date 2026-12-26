@@ -62,7 +62,7 @@ F10 の編集中に移動や再読み込みを選ぶと、下書きを破棄す�
 | `IScene::PlacePrimitive(desc, position, rotation, scale, shadow)` / `SceneStage::PlacePrimitive` | `PrimitiveDesc` に形状・色・描画モードを指定。位置・回転・倍率・影の既定値は原点・無回転・1・有効です。表示専用の `Actor*` を返し、寸法不正や描画環境がない場合は nullptr。[配置例](../../toykit/field.md#基本図形で目印を置く) |
 | `IScene::AddCube(position, size, color)` / `IScene::AddSphere(position, radius, color)` | 立方体と球を配置します。位置と RGB は Vector3、辺の長さと半径は float です。 |
 | `IScene::GetSceneLayoutDesc()` | C++ と JSON のどちらでも、適用中の配置を参照します。配置がなければ nullptr を返します。 |
-| `IScene::GetLayoutDocument()` | ファイル用の文書を参照します。初回保存前は isNew が true です。C++ 定義、ID なし、読み込み失敗時は nullptr を返します。 |
+| `IScene::Editing().Layout()` | ファイル用の文書を参照します。初回保存前は isNew が true です。C++ 定義、ID なし、読み込み失敗時は nullptr を返します。 |
 | `IScene::CreateActor<T>(args...)` | `ActorManager` に生成を依頼し、シーンの終了処理に `ActorHandle` を登録します。 |
 | `IScene::UnloadScene()` | シーン独自の終了処理を行います。続いて、登録された Actor の破棄が予約されます。 |
 
@@ -131,7 +131,9 @@ std::unique_ptr<toy::kit::GameFlow> StartGame(toy::Application& app)
 
 `DefineEnvironment()` は粒子カタログの準備後、環境と音声のファイルを読み込む前に呼ばれます。JSON の内容を参照する処理は `DefineWorld()` 以降に置きます。環境と音声の設定元はそれぞれ `IsCodeDefined()` で確認できます。
 
-`IScene::EnsureEnvironment()` はシーンに紐づく `SceneEnvironment` を返します。`Runtime().Settings()` を編集して `Runtime().Apply(true)` で開始時刻を含めて反映します。`Apply(false)` は現在時刻を維持します。プリセット切り替えには `SwitchPreset(id)` を使います。シーン初期化後に `CreatePreset(id)` で作成した設定や、`Save()`、`Reload()` で確定した設定にも、ファイルを読み直さずに切り替えられます。ゲーム中の一時的な天候変更には `GetApp()->GetEnvironmentSystem()->SetWeather(type)` を使います。
+シーンの編集は [SceneEditingSession](../../../ToyKit/include/KitScene/SceneEditingSession.h) を使います。`Editing().Layout()` が接地補正前の原本を返します。音声は `Editing().Audio()` で参照し、`SaveAudio()`、`SaveAudioAs()`、`ReloadAudio()` を同じセッションで呼びます。環境の編集には `Editing().Environment()` を使い、C++ で定義した環境は編集対象から外します。シーン終了時に文書は破棄されます。
+
+`IScene::EnsureEnvironment()` はシーンに紐づく `SceneEnvironment` を返します。`Runtime().Settings()` を編集して `Runtime().Apply(true)` で開始時刻を含めて反映します。`Apply(false)` は現在時刻を維持します。プリセット切り替えには `SwitchPreset(id)` を使います。編集用の `Editing().Environment()` で `CreatePreset(id)` を使って作成した設定や、`Save()`、`Reload()` で確定した設定にも、ファイルを読み直さずに切り替えられます。ゲーム中の一時的な天候変更には `GetApp()->GetEnvironmentSystem()->SetWeather(type)` を使います。
 
 `Environment.json` のパーティクルは、会話中も雨や雲と同じ時間で動きます。会話中に `UpdatePaused()` で個別に進める必要はありません。通常のポーズメニューでは停止します。
 

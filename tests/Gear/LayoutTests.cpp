@@ -169,7 +169,7 @@ void LayoutTopSurface()
         {.type="Guide", .position=Vector3(4,-3,1), .onTop=true}
     };
     direct.spawners = {{"Scout", 1, {{.position=Vector3(1,0,1), .onTop=true}}}};
-    CHECK(scene.GetLayoutDocument() && scene.GetLayoutDocument()->desc == direct);
+    CHECK(scene.Editing().Layout() && scene.Editing().Layout()->desc == direct);
     auto* layout = scene.GetSceneLayoutDesc();
     CHECK(layout && layout->staticObjects[0].position.y == 6);
     CHECK(layout->player->position.y == 7);
@@ -189,14 +189,14 @@ void LayoutTopSurface()
     CHECK(!scene.UseFixedCamera("Eye", "Eye") && !scene.UseFixedCamera("Missing", "Target"));
     CHECK(scene.UseFixedCamera(Vector3(1,2,3), Vector3::Zero));
     CHECK(app.GetCameraManager()->GetActiveCamera() == camera && camera->GetCameraTarget() == Vector3::Zero);
-    gear::LayoutDraft areaDraft(*scene.GetLayoutDocument(), layout);
+    gear::LayoutDraft areaDraft(*scene.Editing().Layout(), layout);
     areaDraft.Add(gear::LayoutDraft::Static, "Object/Pillar");
     areaDraft.Current().Move(Vector3(3,4,5));
     areaDraft.Duplicate();
     CHECK(areaDraft.Current().Placement()->type == "Object/Pillar");
     CHECK(areaDraft.Current().Position() == Vector3(4,4,5));
     areaDraft.Delete();
-    areaDraft.RevertAll(*scene.GetLayoutDocument());
+    areaDraft.RevertAll(*scene.Editing().Layout());
     CHECK(areaDraft.Current().source == &layout->player->position);
     CHECK(areaDraft.Current().Position().y == -10 && !areaDraft.Current().Changed());
     gear::LayoutPreview preview(scene);
@@ -221,7 +221,7 @@ void LayoutTopSurface()
     CHECK(target->get().position.y == 6);
     box.Revert();
     areaDraft.desc.playArea->min.x = 16;
-    CHECK(!areaDraft.Save(*scene.GetLayoutDocument()));
+    CHECK(!areaDraft.Save(*scene.Editing().Layout()));
     areaDraft.desc.playArea.reset();
     CHECK(!areaDraft.desc.playArea);
     CHECK(layout->npcs[0].position.y == 12 && layout->npcs[1].position.y == 9 && layout->npcs[2].position.y == 2);
@@ -232,29 +232,29 @@ void LayoutTopSurface()
     CHECK(saved["staticObjects"][0]["position"][1] == -30);
     const auto resolved = *layout;
     CHECK(scene.created.size() == 3);
-    CHECK(areaDraft.Save(*scene.GetLayoutDocument()));
+    CHECK(areaDraft.Save(*scene.Editing().Layout()));
     scene.Unload();
     CHECK(!stage.GetPlayArea() && !app.GetNameBoardDistance());
     // 編集後のファイルが存在していても C++ は元の範囲と生成結果を使う。
     Scene coded;
     coded.fromCode = &direct;
     coded.Init({&app});
-    CHECK(!coded.GetLayoutDocument() && coded.GetSceneLayoutDesc());
+    CHECK(!coded.Editing().Layout() && coded.GetSceneLayoutDesc());
     CHECK(*coded.GetSceneLayoutDesc() == resolved && coded.created == scene.created);
     CHECK(coded.GetPlayArea() == direct.playArea);
     coded.Unload();
 
     Scene restarted;
     restarted.Init({&app});
-    CHECK(restarted.GetLayoutDocument() && restarted.GetLayoutDocument()->desc == areaDraft.desc);
+    CHECK(restarted.Editing().Layout() && restarted.Editing().Layout()->desc == areaDraft.desc);
     CHECK(restarted.GetSceneLayoutDesc()->player->position.y == 7);
     CHECK(restarted.GetSceneLayoutDesc()->staticObjects[0].position.y == 6);
     CHECK(restarted.created == scene.created && !restarted.GetPlayArea());
-    gear::LayoutDraft stale(*restarted.GetLayoutDocument(), restarted.GetSceneLayoutDesc());
+    gear::LayoutDraft stale(*restarted.Editing().Layout(), restarted.GetSceneLayoutDesc());
     stale.desc.player->position.x = 9;
     const auto external = SceneLayoutJson(direct);
     std::ofstream(dir / "Layout.json") << external;
-    CHECK(!stale.Save(*restarted.GetLayoutDocument()));
+    CHECK(!stale.Save(*restarted.Editing().Layout()));
     std::ifstream current(dir / "Layout.json");
     CHECK(std::string(std::istreambuf_iterator<char>(current), {}) == external);
     restarted.Unload();
@@ -366,7 +366,7 @@ void CheckLayoutRoutes(toy::Application& app)
         scene.layout = std::move(layout);
         scene.Init({&app});
         CHECK(scene.LayoutBlocked() && !scene.applied);
-        CHECK(!scene.GetSceneLayoutDesc() && !scene.GetLayoutDocument());
+        CHECK(!scene.GetSceneLayoutDesc() && !scene.Editing().Layout());
         const auto issues = scene.CheckScene();
         CHECK(issues.size() == 1 && issues.front().find(reason) != std::string::npos);
         CHECK(scene.CheckScene({.layout = &scene.layout}) == issues);
@@ -410,7 +410,7 @@ void CheckLayoutRoutes(toy::Application& app)
     CodeScene valid;
     valid.layout.markers = {{.id = "Eye", .route = MarkerRoute{"Gate"}}, {.id = "Gate"}};
     valid.Init({&app});
-    CHECK(!valid.LayoutBlocked() && valid.applied && !valid.GetLayoutDocument());
+    CHECK(!valid.LayoutBlocked() && valid.applied && !valid.Editing().Layout());
     CHECK(valid.FindMarker("Gate") && valid.CheckScene().empty());
     valid.Unload();
 }
@@ -462,7 +462,7 @@ void SceneSettingsPaths()
         {
             CHECK(checks == 1);
             CHECK(GetSceneLayoutDesc());
-            CHECK(phase == (GetLayoutDocument()->isNew ? 0 : 1));
+            CHECK(phase == (Editing().Layout()->isNew ? 0 : 1));
             phase = 2;
         }
         void SpawnCharacters() override { CHECK(phase++ == 2); }
@@ -481,14 +481,14 @@ void SceneSettingsPaths()
         const char* GetSceneID() const override { return "Stage"; }
     } code;
     code.Init({&app});
-    CHECK(!code.GetLayoutDocument() && !code.GetSceneLayoutDesc());
+    CHECK(!code.Editing().Layout() && !code.GetSceneLayoutDesc());
     CHECK(code.GetAudio().Settings().mode == BGMMode::Continue);
     code.Unload();
     game_entry::ProjectData::Mount(*app.GetAssetManager(), root);
     const auto path = root / "KitGear" / "Scenes" / "Stage" / "Layout.json";
     Stage first;
     first.Init({&app});
-    const auto* draft = first.GetLayoutDocument();
+    const auto* draft = first.Editing().Layout();
     CHECK(draft && draft->isNew && !fs::exists(path));
     CHECK(first.phase == 3);
     first.ReloadHud();
@@ -606,7 +606,7 @@ void SceneSettingsPaths()
 
     Stage second;
     second.Init({&app});
-    const auto* loaded = second.GetLayoutDocument();
+    const auto* loaded = second.Editing().Layout();
     CHECK(loaded && !loaded->isNew && loaded->desc.player);
     CHECK(second.GetSceneLayoutDesc() != &loaded->desc);
     CHECK(second.phase == 3);
@@ -978,7 +978,7 @@ void GeneratedTerrain()
     CHECK(scene.CheckScene({.layout=&draft}) == draftIssues);
     fs::rename(file.string() + ".saved", file);
     fs::rename(copy.string() + ".saved", copy);
-    const auto* document = scene.GetLayoutDocument();
+    const auto* document = scene.Editing().Layout();
     CHECK(document && &document->desc != desc);
     CHECK(gear::LayoutDraft(*document).desc.grounds[0].terrain == logical);
     CHECK(std::abs(scene.TerrainPoint(3,7).y-10) < .001f);

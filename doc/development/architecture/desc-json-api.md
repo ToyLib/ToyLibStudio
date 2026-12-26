@@ -25,7 +25,7 @@ flowchart LR
 
 ## シーン定義と実行状態
 
-[SceneDefinitionResolver](../../../ToyKit/include/KitScene/SceneDefinitionResolver.h) はシーン開始時にマウント設定とシーン ID を受け取り、構築フックの順に定義を解決する。[SceneDefinitions](../../../ToyKit/include/KitScene/SceneDefinitions.h) は台本、実行用の配置、編集原本、読み込みエラー、選択済みの難易度を保持する。
+[SceneDefinitionResolver](../../../ToyKit/include/KitScene/SceneDefinitionResolver.h) はシーン開始時にマウント設定とシーン ID を受け取り、構築フックの順に定義を解決する。[SceneDefinitions](../../../ToyKit/include/KitScene/SceneDefinitions.h) は台本、実行用の配置、読み込みエラー、選択済みの難易度を保持する。編集原本は [SceneEditingSession](../../../ToyKit/include/KitScene/SceneEditingSession.h) がシーン終了まで保持する。
 
 1. 粒子を準備して `DefineEnvironment()` を呼ぶ。C++ で指定されなかった環境、プリセット、音声を解決する。
 2. 台本を準備して `DefineWorld()` を呼ぶ。配置と難易度を確定し、キャプチャ、地形、配置物の定義を解決する。C++ の配置が不正なときはエラーを保持し、ファイルへ切り替えない。
@@ -44,7 +44,7 @@ flowchart LR
 | 敵の難易度 | `SpawnDifficultyDesc` | `LoadSpawnDifficulty`、`SaveSpawnDifficulty` | `SceneCharacters::PlaceLayout` |
 | シナリオ | `ScenarioDesc` | `LoadScenario`、`ParseScenarioDocument`、`ScenarioJson` | `ScenarioPlayer::Play` |
 
-音声は `IScene`、環境は `SceneEnvironment` が読み込みと実行をつなぐ。Document は読み込み・保存に成功した時点の設定と競合検出用の原本を保持する。再読み込みが失敗した場合は実行中の設定を維持する。環境の保存先は `Document().Path()`、プレビュー中の設定は `Runtime().Settings()` で参照する。
+Gear は `IScene::Editing()` から Layout、Audio、Environment の編集 API を利用する。Document は読み込み・保存に成功した時点の設定と競合検出用の原本を保持する。再読み込みが失敗した場合は実行中の設定を維持する。環境の保存先は `Document().Path()`、プレビュー中の設定は `Runtime().Settings()` で参照する。
 
 フェーズの実行状態は `PhaseController::Current()`、定義は `Desc()` で参照する。シナリオの編集座標は `ScenarioDocument` に保持し、`Build()` で再生用の定義を作る。
 
@@ -174,7 +174,7 @@ C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Desig
 
 ## 実行前の参照解決
 
-- `EnvironmentDocument` がファイルの読み書きと保存競合の検出を担当する。`EnvironmentPresetCache` はシーンごとに設定、パス、競合検出用の原本、解決済み粒子をプリセット ID で保持する。環境ファイルがない場合も初期設定を Default として保持する。
+- `EnvironmentDocument` がファイルの読み書きと保存競合の検出を担当する。`EnvironmentDocuments` はプリセット ID ごとの保存先と原本を保持し、`EnvironmentPresetCache` は解決済みの設定と粒子を保持する。環境ファイルがない場合も初期設定を Default として保持する。
 - `SceneEnvironment::SwitchPreset` はキャッシュだけを参照し、未登録の ID では現在の環境を維持する。Designer の `OpenPresetForEditing` はファイルから開く。保存・作成・再読込の成功時だけ該当するキャッシュを更新する。別シーンへのコピーは編集元を変更しない。
 - `EnvironmentAsset.h` の参照解決 API はシーンの `ParticleCatalog` を使う。`SceneEnvironment` が確定した `EnvironmentAsset` を Runtime に渡す。粒子の更新時には保存済みの各プリセットと編集中の設定を分けて再解決する。
 - `ResolveCharacterTemplate` はキャラクター ID ごとに StateGraph と各状態の Lua ソースを解決する。プレイヤースキルが有効な場合は、弾と飛翔時・着弾時の粒子もここで解決する。ファイルの参照には `CharacterResolver` が保持する `DefinitionPaths` を使う。

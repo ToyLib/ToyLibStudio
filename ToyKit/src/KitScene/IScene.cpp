@@ -87,6 +87,7 @@ void IScene::Tick(float deltaTime)
 
 IScene::~IScene()
 {
+    mEditing.Clear();
     mAudio.Release();
     mStage.Release();
     mPostEffect.Release();
@@ -177,17 +178,16 @@ void IScene::InitEnvironment(const SceneDefinitionResolver& resolver)
     if (!mEnvironment)
     {
         if (auto document = resolver.Environment())
-            mEnvironment = std::make_unique<SceneEnvironment>(*mApp, &mPostEffect, mParticles, std::move(*document));
+            mEditing.BindEnvironment(EnsureEnvironment(), std::move(*document));
     }
     if (!mCodeAudio)
     {
-        mAudioDocument = resolver.Audio();
-        mAudio.Apply(mApp->GetAudioSystem(), mAudioDocument.Settings());
+        mEditing.BindAudio(resolver.Audio());
     }
     if (!mEnvironment || !mEnvironment->IsCodeDefined())
     {
         auto presets = resolver.EnvironmentPresets();
-        if (!presets.empty()) EnsureEnvironment().InstallPresets(presets);
+        if (!presets.empty()) mEditing.InstallPresets(std::move(presets));
     }
 }
 
@@ -209,7 +209,7 @@ void IScene::InitWorld(const SceneDefinitionResolver& resolver)
     mDefinitions = {};
     mDefinitions.scenarios = resolver.Scenarios();
     DefineWorld();
-    resolver.ResolveWorld(mDefinitions, mCodeDifficulty);
+    mEditing.mLayout = resolver.ResolveWorld(mDefinitions, mCodeDifficulty);
     if (const auto* layout = GetSceneLayoutDesc())
     {
         auto assets = resolver.LayoutAssets(*layout, mReferences, mCapturePresets);
@@ -320,7 +320,7 @@ void IScene::Unload()
     mFixedCamera = {};
     mAudio.Release();
     mCodeAudio = false;
-    mAudioDocument = SceneAudioDocument{};
+    mEditing.Clear();
     mStage.Release();
     mPostEffect.Release();
     mEnvironment.reset();

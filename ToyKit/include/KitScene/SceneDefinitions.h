@@ -1,7 +1,7 @@
 #pragma once
 
 #include "KitScenario/ScenarioCatalog.h"
-#include "KitScene/SceneLayoutDocument.h"
+#include "KitScene/SceneLayoutDesc.h"
 #include "KitSpawn/SpawnDifficultyDesc.h"
 #include <optional>
 
@@ -12,7 +12,7 @@ struct SceneDefinitions
 {
     ScenarioCatalog scenarios;
     std::optional<SceneLayoutDesc> layout;
-    std::optional<SceneLayoutDocument> document;
+    bool newLayout = false;
     std::string layoutPath, layoutError;
     SpawnDifficultyDesc difficulty;
 };

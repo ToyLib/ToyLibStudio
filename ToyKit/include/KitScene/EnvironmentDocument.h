@@ -27,7 +27,7 @@ public:
     bool CreatePreset(const std::string& id, const EnvironmentDesc& settings);
 
 private:
-    friend class EnvironmentPresetCache;
+    friend class EnvironmentDocuments;
     friend class SceneDefinitionResolver;
     struct Snapshot
     {

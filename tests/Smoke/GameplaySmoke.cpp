@@ -2264,7 +2264,7 @@ void CheckFlightEditor(toy::Application& app)
         std::ofstream(presets / "Broken.json") << "invalid";
         scene.Init({&app});
         CHECK(scene.Particles().contains("FireBall"));
-        auto& env = scene.EnsureEnvironment();
+        auto& env = scene.Editing().Environment();
         env.Runtime().Settings().time.hour = 7;
         CHECK(env.Save());
         env.Runtime().Settings().time.hour = 18;
@@ -2273,9 +2273,9 @@ void CheckFlightEditor(toy::Application& app)
         CHECK(env.Save());
         fs::remove_all(paths.Directory(DefinitionPaths::Particles));
         fs::remove_all(dir);
-        CHECK(env.SwitchPreset("Default") && env.Runtime().Settings().time.hour == 7);
-        CHECK(env.SwitchPreset("Evening") && env.Runtime().Settings().time.hour == 19);
-        CHECK(!env.HasUnsavedChanges() && env.SwitchPreset("Default"));
+        CHECK(scene.EnsureEnvironment().SwitchPreset("Default") && env.Runtime().Settings().time.hour == 7);
+        CHECK(scene.EnsureEnvironment().SwitchPreset("Evening") && env.Runtime().Settings().time.hour == 19);
+        CHECK(!env.HasUnsavedChanges() && scene.EnsureEnvironment().SwitchPreset("Default"));
         const auto& sceneLights = app.GetRenderer()->GetLightingManager()->GetPointLights();
         const auto initialLights = sceneLights.size();
         auto select = scene.EnvironmentHandler();
@@ -2819,8 +2819,8 @@ void CheckOcean(toy::Application& app)
 void CheckOceanPanel(IScene& field, toy::Application& app)
 {
     const auto& scene = *field.GetSceneLayoutDesc();
-    CHECK(field.GetLayoutDocument());
-    toy::kit::gear::LayoutDraft draft(*field.GetLayoutDocument(), &scene);
+    CHECK(field.Editing().Layout());
+    toy::kit::gear::LayoutDraft draft(*field.Editing().Layout(), &scene);
     const auto it = std::find_if(scene.grounds.begin(), scene.grounds.end(),
                                  [](const auto& ground) { return ground.ocean; });
     CHECK(it != scene.grounds.end());
@@ -2959,8 +2959,9 @@ void CheckFieldBoundary(toy::Application& app)
         CHECK(fs::create_directory(dir));
         struct Cleanup { fs::path dir; ~Cleanup() { std::error_code ec; fs::remove_all(dir, ec); } } cleanup{dir};
         const auto file = dir / "Environment.json";
-        fs::copy_file(env->Document().Path(), file);
-        SceneEnvironment edited(app, nullptr, std::make_shared<ParticleCatalog>(ReadParticleCatalog(DefinitionPaths(*app.GetAssetManager()))), "Field");
+        fs::copy_file(field.Editing().Environment().Document().Path(), file);
+        SceneEnvironment preview(app, nullptr, std::make_shared<ParticleCatalog>(ReadParticleCatalog(DefinitionPaths(*app.GetAssetManager()))));
+        EnvironmentEditing edited(preview, EnvironmentDocument(*app.GetAssetManager(), "Field", preview.Runtime().Settings()));
         CHECK(edited.Open(file.string()));
         auto& draft = edited.Runtime().Settings();
         draft.sky = SkyType::Weather;

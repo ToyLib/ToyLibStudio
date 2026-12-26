@@ -80,7 +80,7 @@
 
 ## 環境と音声
 
-DefineEnvironment で SetEnvironment と SetAudio を個別に呼ぶ。[EnvironmentDesc](../../../ToyKit/include/KitScene/SceneEnvironment.h) の値検査は [ValidateEnvironment](../../../ToyKit/src/KitScene/EnvironmentJson.cpp) を共有し、Environment.json は DecodeEnvironment が読む。[SceneAudioDesc](../../../ToyKit/include/KitScene/SceneAudio.h) は [SceneAudio](../../../ToyKit/src/KitScene/SceneAudio.cpp) の InitFromCode と Reload が Valid を共有する。ファイルの必須キーは各デコーダで別に検査する。
+DefineEnvironment で SetEnvironment と SetAudio を個別に呼ぶ。[EnvironmentDesc](../../../ToyKit/include/KitScene/EnvironmentDesc.h) の値検査は [ValidateEnvironment](../../../ToyKit/src/KitScene/EnvironmentJson.cpp) を共有し、Environment.json は DecodeEnvironment が読む。[SceneAudioDesc](../../../ToyKit/include/KitScene/SceneAudioDesc.h) は SceneAudio::Apply で検証する。音声の保存と再読み込みは SceneEditingSession が担当する。ファイルの必須キーは各デコーダで別に検査する。
 
 | Desc の項目と初期値 | 現行 JSON の表現・省略 | [Environment](../../../ToyKitGear/src/GearEditor/Environment)・[AudioPanel](../../../ToyKitGear/src/GearEditor/AudioPanel.cpp) |
 |---|---|---|
@@ -180,7 +180,7 @@ DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/Hud
 
 ## Phase 5 の編集経路で維持する規則
 
-- LayoutDraft は SceneLayoutDesc を一つ編集する。行の ID、初期値、実行時の対象への対応は保存しない。GetLayoutDocument の desc は接地前の原値、GetSceneLayoutDesc は実行時の座標を保持する。
+- LayoutDraft は SceneLayoutDesc を一つ編集する。行の ID、初期値、実行時の対象への対応は保存しない。Editing().Layout() の desc は接地前の原値、GetSceneLayoutDesc は実行時の座標を保持する。
 - 固定光源は EnvironmentDesc から実体に反映し、ゲーム中の時刻・動的光源・試聴状態は保存しない。シーン編集を閉じると未保存分を破棄する。
 - HUD は `HudLayoutDesc::Validate()` を通った下書きだけを表示する。キャラクターの変更と競合は CharacterDesc を比較し、個体の実行状態は含めない。
 

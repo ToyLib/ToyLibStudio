@@ -102,9 +102,10 @@ SpawnDifficultyDesc ResolveDifficulty(const DefinitionPaths& paths, const SceneL
 }
 }
 
-void SceneDefinitionResolver::ResolveWorld(SceneDefinitions& definitions,
+std::optional<SceneLayoutDocument> SceneDefinitionResolver::ResolveWorld(SceneDefinitions& definitions,
                                            const std::optional<SpawnDifficultyDesc>& code) const
 {
+    std::optional<SceneLayoutDocument> document;
     // C++ 定義にエラーがある場合もファイルで上書きしない。
     const auto file = paths.Resolve(DefinitionPaths::ScenePath(id, DefinitionPaths::SceneFile::Layout));
     if (!definitions.layout && definitions.layoutError.empty() && !file.empty())
@@ -112,16 +113,18 @@ void SceneDefinitionResolver::ResolveWorld(SceneDefinitions& definitions,
         std::error_code ec;
         if (!std::filesystem::exists(file, ec) && !ec)
         {
-            definitions.document = SceneLayoutDocument{.path = file.string(), .isNew = true};
+            document = SceneLayoutDocument{.path = file.string(), .isNew = true};
         }
         else
         {
-            definitions.document = LoadSceneLayout(file.string(), &definitions.layoutError);
+            document = LoadSceneLayout(file.string(), &definitions.layoutError);
         }
-        if (definitions.document) definitions.layout = definitions.document->desc;
-        else definitions.layoutPath = file.string();
+        if (document) definitions.layout = document->desc;
+        definitions.newLayout = document && document->isNew;
+        definitions.layoutPath = file.string();
     }
     definitions.difficulty = ResolveDifficulty(paths, definitions.layout ? &*definitions.layout : nullptr, code);
+    return document;
 }
 
 ResolvedSceneCharacters SceneDefinitionResolver::Characters(std::shared_ptr<const ParticleCatalog> particles,

@@ -9,10 +9,9 @@
 #include "Input/InputSystem.h"
 #include "KitScene/SceneEnvironment.h"
 #include "KitScene/SceneAudio.h"
-#include "KitScene/SceneAudioDocument.h"
+#include "KitScene/SceneEditingSession.h"
 #include "KitUI/PauseMenu.h"
 
-#include "KitScene/SceneLayoutDocument.h"
 #include "KitScene/SceneStage.h"
 #include "KitScene/SceneDiagnostics.h"
 #include "KitUI/HUD/HudBindings.h"
@@ -101,9 +100,8 @@ public:
     const SceneStage& GetStage() const { return mStage; }
     const SceneAudio& GetAudio() const { return mAudio; }
     bool HasCodeAudio() const { return mCodeAudio; }
-    const SceneAudioDocument& AudioDocument() const { return mAudioDocument; }
-    bool ReloadAudio();
-    bool SaveAudio(const SceneAudioDesc& settings);
+    SceneEditingSession& Editing() { return mEditing; }
+    const SceneEditingSession& Editing() const { return mEditing; }
     ScenePostEffect& GetPostEffect() { return mPostEffect; }
     SceneEnvironment* GetEnvironment() const { return mEnvironment.get(); }
 
@@ -162,8 +160,6 @@ public:
     const std::optional<PlayArea>& GetTerrainArea() const { return mStage.GetTerrainArea(); }
     const std::optional<PlayArea>& GetPlayArea() const { return mStage.GetPlayArea(); }
     const SceneLayoutDesc* GetSceneLayoutDesc() const { return mDefinitions.layout ? &*mDefinitions.layout : nullptr; }
-    // C++ 定義、シーン ID なし、読み込み失敗の場合は文書を持たない。
-    const SceneLayoutDocument* GetLayoutDocument() const { return mDefinitions.document ? &*mDefinitions.document : nullptr; }
     using PlacementFactory = detail::SceneCharacters::PlacementFactory;
     using EnemyFactory = detail::SceneCharacters::EnemyFactory;
     const auto& Particles() const { return mParticleFactories; }
@@ -491,7 +487,8 @@ private:
     SceneDefinitions mDefinitions;
     SceneStage mStage{*this};
     SceneAudio mAudio;
-    SceneAudioDocument mAudioDocument;
+    friend class SceneEditingSession;
+    SceneEditingSession mEditing{*this};
     bool mCodeAudio = false;
     ScenePostEffect mPostEffect;
     std::optional<std::string> mLayoutPlayerDefault;

@@ -10,9 +10,14 @@ struct RelayProbe
 {
     static void Ready(RelayScene& scene, bool gear = false)
     {
-        CHECK(scene.GetSceneLayoutDesc() && (scene.GetLayoutDocument() != nullptr) == gear);
+        CHECK(scene.GetSceneLayoutDesc() && (scene.Editing().Layout() != nullptr) == gear);
         auto* env = scene.GetEnvironment();
-        CHECK(env && env->IsCodeDefined() != gear && env->Document().Path().empty() != gear && env->Document().SupportsPresets() == gear);
+        CHECK(env && env->IsCodeDefined() != gear);
+        if (gear)
+        {
+            const auto& document = scene.Editing().Environment().Document();
+            CHECK(!document.Path().empty() && document.SupportsPresets());
+        }
         const auto& settings = env->Runtime().Settings();
         CHECK(settings.time.hour == 14 && settings.time.minute == 43 && !settings.time.running && settings.time.scale == 0.f);
         const auto* clock = scene.GetApp()->GetTimeOfDaySystem();
@@ -20,7 +25,7 @@ struct RelayProbe
         CHECK(!scene.GetApp()->GetAudioSystem()->IsPlaying(toy::MusicLayer::Scene));
         CHECK(settings.sky == toy::SkyMode::Weather && settings.weather.type == toy::WeatherType::CLEAR);
         CHECK(settings.fog.base.MaxDist == 200.f && settings.lighting.sun.Position == Vector3(0, 10, -20));
-        CHECK(scene.HasCodeAudio() != gear && scene.AudioDocument().Path().empty() != gear);
+        CHECK(scene.HasCodeAudio() != gear && scene.Editing().Audio().Path().empty() != gear);
         CHECK(scene.GetAudio().Settings().mode == toy::kit::BGMMode::Stop);
         const auto count = gear ? std::ranges::distance(scene.GetSceneLayoutDesc()->Markers().Group("Stars")) : 8;
         CHECK(count > 0 && std::ssize(scene.stars) == count && scene.spikes.size() == 3);

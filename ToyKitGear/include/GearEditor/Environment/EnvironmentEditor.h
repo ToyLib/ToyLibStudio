@@ -4,7 +4,7 @@
 
 namespace toy { class Application; }
 
-namespace toy::kit { class SceneEnvironment; }
+namespace toy::kit { class SceneEnvironment; class EnvironmentEditing; }
 
 namespace toy::kit::gear {
 
@@ -12,11 +12,11 @@ namespace toy::kit::gear {
 class EnvironmentEditor
 {
 public:
-    void DrawContents(Application& app, SceneEnvironment& environment, bool paused);
+    void DrawContents(Application& app, EnvironmentEditing& environment, bool paused);
     static void DrawPreview(Application& app, SceneEnvironment& environment);
 
 private:
-    void DrawPresets(SceneEnvironment& environment);
+    void DrawPresets(EnvironmentEditing& environment);
     std::string mNewPreset, mPendingPreset;
     bool mGuides = false;
     bool mCreateFailed = false, mSwitchFailed = false;

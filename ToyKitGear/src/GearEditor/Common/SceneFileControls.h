@@ -3,7 +3,7 @@
 
 #include "SceneFileBar.h"
 #include "KitScene/SceneLayoutDesc.h"
-#include "KitScene/SceneEnvironment.h"
+#include "KitScene/SceneEditingSession.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <string>
@@ -78,7 +78,7 @@ public:
         ImGui::EndPopup();
     }
 
-    void DrawEnvironment(const char* sceneID, SceneEnvironment& environment)
+    void DrawEnvironment(const char* sceneID, EnvironmentEditing& environment)
     {
         if (lastPreset != environment.Document().PresetID())
         {

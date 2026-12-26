@@ -112,7 +112,7 @@ struct OverlaySmoke final : toy::Application
         CHECK(!viewer->HasSession());
         flow.Update(2.f);
         CHECK(viewer->HasSession() && GetUIStack()->IsGamePaused());
-        auto& environment = flow.CurrentScene()->EnsureEnvironment();
+        auto& environment = flow.CurrentScene()->Editing().Environment();
         const auto baseline = environment.Runtime().Settings();
         auto& clock = *GetTimeOfDaySystem();
         CHECK(clock.GetHour() == 12 && environment.Runtime().CurrentWeather() == toy::WeatherType::STORM);
@@ -505,7 +505,7 @@ struct OverlaySmoke final : toy::Application
         case 46:
         {
             // C++ の配置を JSON 下書きに変換せず、他のタブを描画してから閉じる。
-            CHECK(viewer->HasSession() && flow.CurrentScene()->GetSceneLayoutDesc() && !flow.CurrentScene()->GetLayoutDocument());
+            CHECK(viewer->HasSession() && flow.CurrentScene()->GetSceneLayoutDesc() && !flow.CurrentScene()->Editing().Layout());
             CHECK(flow.RequestChange("Lobby") && !viewer->HasSession());
             CHECK(flow.RequestChange("Room") && !GetUIStack()->IsGamePaused());
             break;

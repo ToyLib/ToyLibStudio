@@ -239,9 +239,9 @@ void SceneDefinitionResolution()
     SceneDefinitionResolver resolver(assets, "Room");
     const auto layout = DefinitionPaths::SceneFileIn(dir, DefinitionPaths::SceneFile::Layout);
     SceneDefinitions empty;
-    resolver.ResolveWorld(empty, {});
-    CHECK(empty.layout && empty.document && empty.document->isNew);
-    CHECK(empty.document->path == layout.string() && !fs::exists(layout));
+    auto emptyDocument = resolver.ResolveWorld(empty, {});
+    CHECK(empty.layout && emptyDocument && emptyDocument->isNew);
+    CHECK(emptyDocument->path == layout.string() && !fs::exists(layout));
 
     std::ofstream(layout) << "broken";
     SceneDefinitions broken;
@@ -250,8 +250,8 @@ void SceneDefinitionResolution()
     SceneDefinitions code;
     code.layout.emplace().spawners.emplace_back();
     std::ofstream(root / "Difficulty.json") << R"({"active":"Hard","Hard":{"spawnPointRatio":0.5,"respawnTimeScale":2}})";
-    resolver.ResolveWorld(code, {});
-    CHECK(code.layout && !code.document && code.layoutError.empty());
+    auto codeDocument = resolver.ResolveWorld(code, {});
+    CHECK(code.layout && !codeDocument && code.layoutError.empty());
     CHECK(code.difficulty.spawnPointRatio == .5 && code.difficulty.respawnTimeScale == 2);
     const SpawnDifficultyDesc overrideDifficulty{.75, 1.5f};
     resolver.ResolveWorld(code, overrideDifficulty);
@@ -260,14 +260,36 @@ void SceneDefinitionResolution()
     std::ofstream(layout) << SceneLayoutJson({});
     SceneDefinitions invalidCode;
     invalidCode.layoutError = "invalid C++ layout";
-    resolver.ResolveWorld(invalidCode, {});
-    CHECK(!invalidCode.layout && !invalidCode.document && invalidCode.layoutError == "invalid C++ layout");
+    auto invalidCodeDocument = resolver.ResolveWorld(invalidCode, {});
+    CHECK(!invalidCode.layout && !invalidCodeDocument && invalidCode.layoutError == "invalid C++ layout");
     SceneDefinitions loaded;
-    resolver.ResolveWorld(loaded, {});
-    CHECK(loaded.layout && loaded.document && !loaded.document->isNew);
-    const auto original = loaded.document->desc.allowPause;
+    auto loadedDocument = resolver.ResolveWorld(loaded, {});
+    CHECK(loaded.layout && loadedDocument && !loadedDocument->isNew);
+    const auto original = loadedDocument->desc.allowPause;
     loaded.layout->allowPause = !original;
-    CHECK(loaded.document->desc.allowPause == original);
+    CHECK(loadedDocument->desc.allowPause == original);
+
+    struct Room : IScene { const char* GetSceneID() const override { return "Room"; } } room;
+    toy::Application app;
+    app.GetAssetManager()->Mount(toy::Mount::Definitions, root, {{DefinitionPaths::Scenes, "Levels"}});
+    room.Init({&app});
+    auto& editing = room.Editing();
+    CHECK(editing.Layout() && editing.Layout()->path == layout.string());
+    const SceneAudioDesc stop{.mode = BGMMode::Stop};
+    CHECK(editing.SaveAudio(stop) && room.GetAudio().Settings() == stop);
+    const auto copy = DefinitionPaths::ScenePath("Copy", DefinitionPaths::SceneFile::Audio);
+    CHECK(editing.SaveAudioAs(copy.generic_string(), {}));
+    CHECK(fs::exists(root / "Levels/Copy/Audio.json") && room.GetAudio().Settings() == stop);
+    CHECK(!editing.SaveAudioAs(copy.generic_string(), stop));
+    CHECK(!editing.SaveAudioAs(DefinitionPaths::Flow().generic_string(), stop));
+    const auto file = DefinitionPaths::SceneFileIn(dir, DefinitionPaths::SceneFile::Audio);
+    std::ofstream(file) << "broken";
+    CHECK(!editing.ReloadAudio() && !editing.SaveAudio({}));
+    CHECK(editing.Audio().Settings() == stop && room.GetAudio().Settings() == stop);
+    std::ofstream(file) << SceneAudioJson({});
+    CHECK(editing.ReloadAudio() && room.GetAudio().Settings().mode == BGMMode::Continue);
+    room.Unload();
+    CHECK(!editing.Layout() && editing.Audio().Path().empty() && !editing.SaveAudio({}));
     fs::remove_all(root);
 }
 
@@ -332,9 +354,9 @@ void CodeLayout()
     room->ReloadHud();
     auto& audio = room->GetAudio();
     CHECK(room->HasCodeAudio() && audio.Settings().mode == BGMMode::Stop);
-    CHECK(!room->ReloadAudio() && !room->SaveAudio({}));
+    CHECK(!room->Editing().ReloadAudio() && !room->Editing().SaveAudio({}));
     const auto* layout = room->GetSceneLayoutDesc();
-    CHECK(layout && !room->GetLayoutDocument());
+    CHECK(layout && !room->Editing().Layout());
     static_assert(!std::is_invocable_v<decltype(SaveSceneLayout), const SceneLayoutDesc&, const std::string&>);
     CHECK(fs::file_size(file) == 6);
     flow.Shutdown();

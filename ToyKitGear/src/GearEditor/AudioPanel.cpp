@@ -24,25 +24,20 @@ void AudioPanel::Revert(Application& app)
 
 void AudioPanel::Draw(Application& app, SceneFileControls& files)
 {
-    const bool hasPath = !mScene.AudioDocument().Path().empty();
+    const bool hasPath = !mScene.Editing().Audio().Path().empty();
     const auto action = SceneFileBar{Dirty(), hasPath, hasPath}.Draw();
     if (action == SceneFileBar::Action::Save)
     {
-        const bool saved = mScene.SaveAudio(bgm);
+        const bool saved = mScene.Editing().SaveAudio(bgm);
         if (saved) mPreviewFailed = false;
         mStatus = saved ? Tr("Saved") : Tr("Save failed. Check file and values.");
     }
     files.SaveAs(action, toy::kit::DefinitionPaths::SceneFile::Audio, mStatus, [&](const std::string& path) {
-        const auto dest = DefinitionPaths(*app.GetAssetManager()).Resolve(path).string();
-        if (dest != mScene.AudioDocument().Path())
-        {
-            return SceneAudioDocument::SaveAs(dest, bgm);
-        }
-        return !std::filesystem::exists(dest) && mScene.SaveAudio(bgm);
+        return mScene.Editing().SaveAudioAs(path, bgm);
     });
     if (action == SceneFileBar::Action::Reload)
     {
-        if (mScene.ReloadAudio())
+        if (mScene.Editing().ReloadAudio())
         {
             bgm = mScene.GetAudio().Settings();
             mPreviewFailed = false;
@@ -57,7 +52,7 @@ void AudioPanel::Draw(Application& app, SceneFileControls& files)
     {
         Revert(app);
     }
-    SceneFileBar::Status(mScene.AudioDocument().Path(), Dirty(), mStatus);
+    SceneFileBar::Status(mScene.Editing().Audio().Path(), Dirty(), mStatus);
     ImGui::BeginChild("AudioTab");
     ImGui::SeparatorText("BGM");
     DrawBGM(app);

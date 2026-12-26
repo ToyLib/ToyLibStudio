@@ -25,7 +25,7 @@ namespace toy::kit {
 void SceneStage::ApplyLayout(const SceneLayoutDesc& layout, const SceneTerrains& terrains)
 {
     ApplyNameBoardDistance(layout.nameBoard);
-    if (const auto* document = mScene.GetLayoutDocument(); !document || !document->isNew)
+    if (!mScene.mDefinitions.newLayout)
     {
         ApplyBackground(layout.background2D);
     }

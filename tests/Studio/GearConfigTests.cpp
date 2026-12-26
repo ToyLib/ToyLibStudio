@@ -929,7 +929,7 @@ void StudioAssetPaths()
     }
     Town town;
     town.Init({&app});
-    CHECK(town.GetLayoutDocument() && town.GetLayoutDocument()->isNew);
+    CHECK(town.Editing().Layout() && town.Editing().Layout()->isNew);
     CHECK(town.NPCs().contains("Guide") && town.Enemies().contains("Scout"));
     CHECK(town.Companions().contains("Ally") && !town.NPCs().contains("Ally"));
     CHECK(town.CharacterNames().size() == 3);
@@ -993,7 +993,7 @@ void StudioAssetPaths()
     custom.Unload();
     town.RefreshCharacters();
     CHECK(!town.Enemies().contains("Scout"));
-    CHECK(SaveSceneLayout(*town.GetLayoutDocument(), {}));
+    CHECK(SaveSceneLayout(*town.Editing().Layout(), {}));
     CHECK(fs::is_regular_file(project / "KitGear/Scenes/Town/Layout.json"));
     toy::kit::ParticleEffectDesc fx;
     fx.id = "Fire";
@@ -1105,7 +1105,7 @@ void StudioAssetPaths()
     CHECK(invalid(savedFx));
     town.RefreshStudioObjects();
     CHECK(town.Particles().contains("Fire"));
-    gear::LayoutDraft placement(*town.GetLayoutDocument());
+    gear::LayoutDraft placement(*town.Editing().Layout());
     placement.Add(gear::LayoutDraft::Companion,"Ally");
     CHECK(placement.desc.companions[0].type == "Ally");
     placement.Add(gear::LayoutDraft::Particle,"Fire");

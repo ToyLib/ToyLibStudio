@@ -81,12 +81,12 @@ int main(int argc, char** argv)
         if (dynamic_cast<toy::MessageBoxActor*>(ui->GetTop()))
         {
             const auto effect = intro->GetPostEffect().Current().stage0;
-            if (intro->GetEnvironment()->Document().PresetID() == "Narration")
+            if (intro->GetEnvironment()->PresetID() == "Narration")
             {
                 CHECK(effect.type == toy::PostEffectType::Sepia && effect.intensity == 1.f);
                 narration = true;
             }
-            else if (intro->GetEnvironment()->Document().PresetID() == "Default")
+            else if (intro->GetEnvironment()->PresetID() == "Default")
             {
                 CHECK(narration && effect.type == toy::PostEffectType::None);
                 conversation = true;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "KitScene/SceneDefinitions.h"
+#include "KitScene/SceneLayoutDocument.h"
 #include "KitCharacter/CharacterAsset.h"
 #include "KitCharacter/CharacterCatalog.h"
 #include "KitScene/SceneAudioDocument.h"
@@ -50,7 +51,7 @@ public:
     SceneAudioDocument Audio() const;
     ScenarioCatalog Scenarios() const;
 
-    void ResolveWorld(SceneDefinitions& definitions, const std::optional<SpawnDifficultyDesc>& code) const;
+    std::optional<SceneLayoutDocument> ResolveWorld(SceneDefinitions& definitions, const std::optional<SpawnDifficultyDesc>& code) const;
     ResolvedSceneCharacters Characters(std::shared_ptr<const ParticleCatalog> particles,
         SceneLayoutReferences& references, const std::map<std::string, CharacterDesc>& players,
         const std::function<bool(const std::string&)>& registered,

@@ -8,8 +8,7 @@ namespace toy::kit {
 void IScene::InspectLayout(SceneDiagnostics& report, const SceneLayoutDesc* layoutDraft) const
 {
     const std::string id = GetSceneID();
-    const auto* document = GetLayoutDocument();
-    report.layoutFile = document ? document->path : mDefinitions.layoutPath;
+    report.layoutFile = mDefinitions.layoutPath;
     if ((layoutDraft || GetSceneLayoutDesc() || !mDefinitions.layoutError.empty()) && report.layoutFile.empty())
     {
         report.layoutFile = id + " (C++ Layout)";

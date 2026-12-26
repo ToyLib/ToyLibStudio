@@ -230,7 +230,7 @@ void SceneViewer::Close()
     if (mSession->EnvironmentDirty() || !mSession->runtimePreset.empty())
     {
         const auto liveClock = *GetApp()->GetTimeOfDaySystem();
-        auto& env = *mSession->owner->GetEnvironment();
+        auto& env = mSession->owner->Editing().Environment();
         if (mSession->EnvironmentDirty()) env.Reset();
         if (!mSession->runtimePreset.empty() && env.Document().PresetID() == "Default" &&
             !Session::SwitchPresetKeepingPreview(*GetApp(), env, mSession->runtimePreset))
@@ -400,7 +400,7 @@ void SceneViewer::DrawPanel()
     }
     else
     {
-        auto& environment = session.owner->EnsureEnvironment();
+        auto& environment = session.owner->Editing().Environment();
         const auto liveClock = *GetApp()->GetTimeOfDaySystem();
         const bool paused = IsOnUIStack();
         if (session.PrepareEnvironment(*GetApp(), environment))

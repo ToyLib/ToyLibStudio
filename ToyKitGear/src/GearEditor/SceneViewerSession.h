@@ -96,7 +96,7 @@ struct SceneViewer::Session
     std::string editorPreset = "Default";
     std::string runtimePreset;
 
-    static bool SwitchPresetKeepingPreview(Application& app, SceneEnvironment& env, const std::string& id)
+    static bool SwitchPresetKeepingPreview(Application& app, EnvironmentEditing& env, const std::string& id)
     {
         const auto clock = *app.GetTimeOfDaySystem();
         const auto weather = env.Runtime().CurrentWeather();
@@ -107,7 +107,7 @@ struct SceneViewer::Session
     }
 
     // ゲームが選んだプリセットを誤って上書きしない。エディタで明示的に選んだものは維持する。
-    bool PrepareEnvironment(Application& app, SceneEnvironment& env)
+    bool PrepareEnvironment(Application& app, EnvironmentEditing& env)
     {
         if (env.Document().PresetID() == editorPreset) return true;
         const auto current = env.Document().PresetID();
@@ -145,24 +145,24 @@ struct SceneViewer::Session
     static const SceneLayoutDocument& LayoutSource(IScene& owner)
     {
         static const SceneLayoutDocument empty;
-        const auto* source = owner.GetLayoutDocument();
+        const auto* source = owner.Editing().Layout();
         return source ? *source : empty;
     }
 
     bool EnvironmentDirty() const
     {
         const auto* env = owner->GetEnvironment();
-        return env && !env->IsCodeDefined() && env->HasUnsavedChanges();
+        return env && !env->IsCodeDefined() && owner->Editing().Environment().HasUnsavedChanges();
     }
 
     bool HasCodeLayout() const
     {
-        return owner->GetSceneLayoutDesc() && !owner->GetLayoutDocument();
+        return owner->GetSceneLayoutDesc() && !owner->Editing().Layout();
     }
 
     Session(IScene& owner, Application& app)
         : owner(&owner), assetRoot(ProjectPaths::Base(*app.GetAssetManager()).string()), paths(*app.GetAssetManager()),
-          document(LayoutSource(owner)), draft(document, owner.GetLayoutDocument() ? owner.GetSceneLayoutDesc() : nullptr),
+          document(LayoutSource(owner)), draft(document, owner.Editing().Layout() ? owner.GetSceneLayoutDesc() : nullptr),
           preview(owner), audio(owner), files(assetRoot) {}
 
     void Restore()

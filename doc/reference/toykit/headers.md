@@ -231,6 +231,7 @@
 | [`KitScene/SceneDefinitionResolver.h`](../../../ToyKit/include/KitScene/SceneDefinitionResolver.h) | `ResolvedSceneCharacters`, `SceneLayoutAssets`, `SceneObjects`, `SceneDefinitionResolver` | 直接 |
 | [`KitScene/SceneDefinitions.h`](../../../ToyKit/include/KitScene/SceneDefinitions.h) | `SceneDefinitions` | 直接 |
 | [`KitScene/SceneDiagnostics.h`](../../../ToyKit/include/KitScene/SceneDiagnostics.h) | `SceneLayoutReferences`, `SceneDiagnostics` | 直接 |
+| [`KitScene/SceneEditingSession.h`](../../../ToyKit/include/KitScene/SceneEditingSession.h) | `EnvironmentDocuments`, `EnvironmentEditing`, `SceneEditingSession` | 直接 |
 | [`KitScene/SceneEnvironment.h`](../../../ToyKit/include/KitScene/SceneEnvironment.h) | `SceneEnvironment` | 直接 |
 | [`KitScene/SceneLayoutDesc.h`](../../../ToyKit/include/KitScene/SceneLayoutDesc.h) | `PlacementDesc`, `MarkerRoute`, `MarkerDesc`, `ResolvedMarkerRoute`, `MarkerView`, `PlayArea`, `OceanSettings`, `GroundDesc`, `BackgroundFit`, `Background2DDesc`, `FixedCameraMarkers`, `DialogueStaging`, `DialogueStyle`, `SceneLayoutDesc` | 直接 |
 | [`KitScene/SceneLayoutDocument.h`](../../../ToyKit/include/KitScene/SceneLayoutDocument.h) | `SceneLayoutDocument` | 直接 |

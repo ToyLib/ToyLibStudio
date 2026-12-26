@@ -18,24 +18,10 @@ void IScene::SetEnvironment(EnvironmentDesc settings)
 
 void IScene::SetAudio(SceneAudioDesc settings)
 {
-    if (mCodeAudio || !mAudioDocument.Path().empty())
+    if (mCodeAudio || !mEditing.Audio().Path().empty())
         throw std::logic_error("Scene audio is already initialized");
     mAudio.Apply(mApp->GetAudioSystem(), std::move(settings));
     mCodeAudio = true;
-}
-
-bool IScene::ReloadAudio()
-{
-    if (mCodeAudio || !mAudioDocument.Reload()) return false;
-    mAudio.Apply(mApp->GetAudioSystem(), mAudioDocument.Settings());
-    return true;
-}
-
-bool IScene::SaveAudio(const SceneAudioDesc& settings)
-{
-    if (mCodeAudio || !mAudioDocument.Save(settings)) return false;
-    mAudio.Apply(mApp->GetAudioSystem(), mAudioDocument.Settings());
-    return true;
 }
 
 SceneEnvironment& IScene::EnsureEnvironment()
@@ -45,7 +31,7 @@ SceneEnvironment& IScene::EnsureEnvironment()
         return *mEnvironment;
     }
     // 環境ファイルのないシーンでも、最初に編集した時点の時計と照明を復元できるようにする。
-    mEnvironment = std::make_unique<SceneEnvironment>(*mApp, &mPostEffect, mParticles, GetSceneID());
+    mEnvironment = std::make_unique<SceneEnvironment>(*mApp, &mPostEffect, mParticles);
     return *mEnvironment;
 }
 

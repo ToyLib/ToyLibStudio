@@ -40,6 +40,7 @@
 #include "KitScene/EnvironmentPresetCache.h"
 #include "KitScene/EnvironmentRuntime.h"
 #include "KitScene/SceneEnvironment.h"
+#include "KitScene/SceneEditingSession.h"
 #include "KitScene/SceneAudioDesc.h"
 #include "KitScene/SceneAudioDocument.h"
 #include "KitScene/SceneAudio.h"
