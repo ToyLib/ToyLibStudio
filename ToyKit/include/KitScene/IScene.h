@@ -89,6 +89,7 @@ public:
 
     // 空なら自動読込を行わず、コード設定を使う。
     virtual const char* GetSceneID() const { return ""; }
+    const PhaseController& Phases() const { return mPhases; }
     SceneStage& GetStage() { return mStage; }
     const SceneStage& GetStage() const { return mStage; }
     SceneAudio& GetAudio() { return mAudio; }
@@ -500,6 +501,7 @@ private:
     std::map<std::string, ScenarioDesc> mCodeScenarios;
     std::map<std::filesystem::path, ScenarioCatalog> mScenarioCatalogs;
     const ScenarioCatalog& Scenarios(const std::filesystem::path& assets);
+    std::string mEntryPhase;
     PhaseController mPhases;
     std::function<void(const std::string&)> mPhaseScenarioPlayer;
     detail::SceneCharacters mCharacters { *this };

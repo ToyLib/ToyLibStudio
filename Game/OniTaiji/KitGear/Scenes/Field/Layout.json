@@ -1,13 +1,18 @@
 {
-  "capturePresets": ["FieldMirror", "FieldWater"],
-  "boundaryColor": [1.0, 0.2, 0.2],
-  "debugDraw": true,
-  "dialogueStyle": {"fontSize": 24, "choiceWidth": 250},
   "background2D": {
     "enabled": false,
     "fit": "Cover",
     "texture": ""
   },
+  "boundaryColor": [
+    1.0,
+    0.20000000298023224,
+    0.20000000298023224
+  ],
+  "capturePresets": [
+    "FieldMirror",
+    "FieldWater"
+  ],
   "companions": [
     {
       "onTop": true,
@@ -25,6 +30,11 @@
       "type": "Ninja"
     }
   ],
+  "debugDraw": true,
+  "dialogueStyle": {
+    "choiceWidth": 250.0,
+    "fontSize": 24
+  },
   "ground": [
     {
       "cameraFloor": true,
@@ -90,9 +100,9 @@
     {
       "onTop": true,
       "position": [
-        -30.0,
+        49.50250244140625,
         3.0,
-        10.0
+        -21.152002334594727
       ],
       "rotation": [
         0.0,
@@ -117,6 +127,22 @@
         1.0
       ],
       "targetId": "Noriko2",
+      "type": "Noriko"
+    },
+    {
+      "onTop": true,
+      "position": [
+        -47.58250427246094,
+        3.0,
+        3.5099992752075195
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "targetId": "Noriko3",
       "type": "Noriko"
     }
   ],
@@ -164,6 +190,7 @@
   },
   "spawners": [
     {
+      "id": "CactoroCamp",
       "points": [
         {
           "maxAlive": 1,
@@ -237,10 +264,10 @@
         }
       ],
       "respawnDelaySec": 15.0,
-      "id": "CactoroCamp",
       "type": "Cactoro"
     },
     {
+      "id": "BunnyCamp",
       "points": [
         {
           "maxAlive": 1,
@@ -304,7 +331,6 @@
         }
       ],
       "respawnDelaySec": 8.0,
-      "id": "BunnyCamp",
       "type": "Bunny"
     }
   ],

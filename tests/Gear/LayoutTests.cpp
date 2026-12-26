@@ -445,6 +445,17 @@ void SceneSettingsPaths()
     first.ReloadHud();
     CHECK(first.checks == 1 && !first.LayoutBlocked());
     CHECK(!first.FindMarker("Eye"));
+    gear::LayoutDraft numbered(*draft);
+    numbered.desc.companions.push_back({.type="Ally", .targetId="Noriko1"});
+    numbered.desc.staticObjects.push_back({.type="Tree", .targetId="Noriko3"});
+    numbered.Add(gear::LayoutDraft::NPC, "Noriko");
+    CHECK(numbered.Current().Placement()->targetId == "Noriko2");
+    numbered.Duplicate();
+    CHECK(numbered.Current().Placement()->targetId == "Noriko4");
+    numbered.Current().Revert();
+    CHECK(numbered.desc.npcs.back().targetId == "Noriko4");
+    CHECK(numbered.desc.npcs.front().targetId == "Noriko2");
+
     gear::LayoutDraft identity(*draft);
     identity.Add(gear::LayoutDraft::NPC, "First");
     const auto firstId = identity.Current().editId;

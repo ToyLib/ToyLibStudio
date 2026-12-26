@@ -347,6 +347,38 @@ struct PhaseEditor
         States(Order(),true);
     }
 
+    void PhaseEnvironment()
+    {
+        auto& phase = Phases().at(selected);
+        ImGui::SeparatorText(Tr("Environment"));
+        auto source = [](const char* label, auto& setting, auto initial) {
+            const char* choices[] = {Tr("Scene defaults"), Tr("Phase override")};
+            int mode = setting ? 1 : 0;
+            if (ImGui::Combo(Label(label), &mode, choices, IM_ARRAYSIZE(choices)))
+            {
+                if (mode) setting = initial;
+                else setting.reset();
+            }
+        };
+        source("Weather", phase.weather, toy::WeatherType::CLEAR);
+        if (phase.weather)
+        {
+            const auto& names = toy::kit::WeatherNames;
+            int type = static_cast<int>(*phase.weather);
+            if (ImGui::Combo(Label("Weather type"), &type, names, IM_ARRAYSIZE(names)))
+                phase.weather = static_cast<toy::WeatherType>(type);
+        }
+        source("Time of day", phase.time, toy::kit::PhaseTime{});
+        if (auto& time = phase.time)
+        {
+            ImGui::SliderInt(Label("Hour"), &time->hour, 0, 23, "%02d", ImGuiSliderFlags_AlwaysClamp);
+            ImGui::SliderInt(Label("Minute"), &time->minute, 0, 59, "%02d", ImGuiSliderFlags_AlwaysClamp);
+            ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.45f);
+            ImGui::DragFloat(Label("Blend seconds"), &time->duration, 0.1f, 0.f, 0.f, "%.2f");
+            time->duration = std::max(0.f, time->duration);
+        }
+    }
+
     void Transitions(const toy::kit::EventRegistry& registry)
     {
         const auto ids = Order();
@@ -380,6 +412,7 @@ struct PhaseEditor
         }
         ImGui::PushID(selected.c_str());
         auto& phase = Phases().at(selected);
+        PhaseEnvironment();
         Items(phase.transitions,"transitions","Transitions",{ids.front(),{}},[&](auto& item) {
             toy::kit::gear::EditEventFilter(registry,item.when,toy::kit::EventUse::PhaseTransition);
             Pick("Next",item.next,ids);

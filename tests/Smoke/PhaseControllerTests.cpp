@@ -1,3 +1,4 @@
+#include "Environment/TimeOfDaySystem.h"
 #include "KitPhase/PhaseController.h"
 #include "KitScene/SceneLayoutDocument.h"
 #include "TestSupport.h"
@@ -21,6 +22,10 @@ static void CheckField(const std::string& scene, const std::string& scenario)
     CHECK(talk.target == "Master" && talk.scenario == scenario && talk.requireGrounded);
 
     PhaseController phases;
+    phases.Start(document, "MasterEvent");
+    CHECK(phases.Current() == "MasterEvent" && phases.Document().initial == "Exploration");
+    phases.Start(document, "Removed");
+    CHECK(phases.Current() == "Exploration");
     phases.Start(std::move(document));
     CHECK(!phases.HandleEvent({.name="Character.Died", .payload={{"role","NPC"}}}));
     for (int i = 0; i < 9; ++i) phases.HandleEvent(death);
@@ -37,6 +42,37 @@ static void CheckField(const std::string& scene, const std::string& scenario)
 
 int main()
 {
+    PhaseDocument doc;
+    doc.initial = "Evening";
+    doc.phases["Evening"].time = PhaseTime{18,30,2.5f};
+    doc.phases["Evening"].weather = toy::WeatherType::RAIN;
+    doc.phases["Snow"].weather = toy::WeatherType::SNOW;
+    CHECK(ParsePhases(PhasesJson(doc)) == doc);
+    for (const auto invalid : {PhaseTime{24,0,0}, PhaseTime{12,60,0}, PhaseTime{12,0,-1}})
+    {
+        doc.phases["Evening"].time = invalid;
+        bool rejected = false;
+        try { doc.Validate(); }
+        catch (const std::invalid_argument&) { rejected = true; }
+        CHECK(rejected);
+    }
+
+    toy::TimeOfDaySystem clock;
+    clock.SetRunning(false);
+    clock.TransitionTo(23,30,0);
+    CHECK(clock.GetHour() == 23 && clock.GetMinute() == 30);
+    clock.TransitionTo(0,30,2);
+    clock.Update(1);
+    CHECK(clock.GetHour() == 0 && clock.GetMinute() == 0);
+    clock.TransitionTo(22,0,2);
+    clock.Update(1);
+    CHECK(clock.GetHour() == 23);
+    clock.Update(2);
+    CHECK(clock.GetHour() == 22 && clock.GetGameTime().day == 1 && !clock.IsRunning());
+    clock.SetRunning(true);
+    clock.Update(1);
+    CHECK(clock.GetMinute() == 1);
+
     CheckField("Field", "MasterTalk");
     CheckField("Snow", "SnowMasterTalk");
     auto ordered = ParsePhases(R"({"initial":"A","phases":{"A":{"transitions":[
@@ -111,6 +147,8 @@ int main()
         R"({"npcs":{"Master":"Active"}})",
         R"({"spawners":{"BadID":"Active"}})",
         R"({"onExit":[{"type":"StartSpawner"}]})",
+        R"({"weather":"UNKNOWN"})",
+        R"({"time":{"hour":12.5}})",
         R"({"onEnter":[{"type":"SpawnNPC","target":"Master"}]})",
         R"({"onEnter":[{"type":"StopSpawner"}]})"})
     {

@@ -71,7 +71,15 @@ struct OverlaySmoke final : toy::Application
                 SetEnvironment({.time = {.hour = 9}});
                 SetAudio({.mode = toy::kit::BGMMode::Continue});
             }
-            void DefineWorld() override { SetLayout({}); }
+            void DefineWorld() override
+            {
+                SetLayout({});
+                toy::kit::PhaseDocument phases;
+                phases.initial = "Arrival";
+                phases.phases["Arrival"] = {};
+                phases.phases["Evening"].time = toy::kit::PhaseTime{18, 0, 0};
+                SetPhases(std::move(phases));
+            }
             void DefineUI() override { SetHudLayout({.id = "Lobby"}); }
         };
         CHECK(flow.RegisterScene<CodeLobby>("Lobby"));
@@ -472,6 +480,26 @@ struct OverlaySmoke final : toy::Application
             panel.reset();
             CHECK(monitor->AreCollidersVisible() != previousColliders);
             CHECK(flow.IsSceneReady() && flow.CurrentRegisteredID() == "Room" && !viewer->HasSession());
+            CHECK(flow.RequestChange("Lobby"));
+            break;
+        }
+        case 57:
+        {
+            CHECK(flow.IsSceneReady() && flow.CurrentScene()->Phases().Current() == "Arrival");
+            PressEditorKey(SDL_SCANCODE_F9);
+            panel = gui->RegisterPanel([this] {
+                const ImGuiKey keys[] = {ImGuiKey_RightArrow, ImGuiKey_LeftArrow, ImGuiKey_RightArrow,
+                                         ImGuiKey_DownArrow, ImGuiKey_Enter};
+                const int n = frame - 60;
+                if (n >= 0 && n < 10) ImGui::GetIO().AddKeyEvent(keys[n / 2], n % 2 == 0);
+            });
+            break;
+        }
+        case 74:
+        {
+            panel.reset();
+            CHECK(flow.IsSceneReady() && flow.CurrentScene()->Phases().Current() == "Evening");
+            CHECK(flow.CurrentRegisteredID() == "Lobby" && !GetUIStack()->IsGamePaused());
             PressEditorKey(SDL_SCANCODE_F10);
             PressEditorKey(SDL_SCANCODE_F9);
             CHECK(viewer->HasSession() && GetUIStack()->IsGamePaused());
@@ -504,6 +532,6 @@ int main(int argc, char** argv)
     }
     app.RunLoop();
     app.Shutdown();
-    CHECK(app.frame >= 52 && app.draws >= 12);
+    CHECK(app.frame >= 74 && app.draws >= 12);
     std::cout << "OverlaySmoke passed (" << (app.UsesEditorWindow() ? "window" : "overlay") << ")\n";
 }

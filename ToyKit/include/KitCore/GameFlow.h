@@ -85,6 +85,8 @@ public:
     bool RequestChange(const std::string& id);
     // 登録済みの現在のシーンを作り直す。遷移中や予約済みの場合は何もしない。
     bool RequestRestart();
+    // 開発用。空の登録 ID は直接生成した現在のシーンを再生成する。
+    bool RequestPhaseStart(const std::string& id, const std::string& phase);
 
     // 起動時に最初のシーンを設定する。以降の変更は RequestChange() を使う。
     template<class Scene>

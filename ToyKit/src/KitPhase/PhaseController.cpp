@@ -107,6 +107,9 @@ std::string PhasesJson(const PhaseDocument& document)
     for (const auto& [id, phase] : document.phases)
     {
         auto& value = root["phases"][id] = Json::object();
+        if (const auto& time = phase.time)
+            value["time"] = {{"hour",time->hour},{"minute",time->minute},{"duration",time->duration}};
+        if (phase.weather) value["weather"] = WeatherNames[static_cast<size_t>(*phase.weather)];
         auto write = [&](const char* key, const auto& states, const auto& names) {
             for (const auto& [target, state] : states)
                 for (const auto& [name, candidate] : names)
@@ -149,8 +152,27 @@ PhaseDocument ParsePhases(const std::string& json)
     }
     for (const auto& [id, value] : phases.items())
     {
-        CheckKeys(value, {"spawners", "npcs", "events", "transitions"});
+        CheckKeys(value, {"spawners", "npcs", "events", "transitions", "time", "weather"});
         auto& phase = document.phases[id];
+        if (value.contains("weather"))
+        {
+            const auto name = Name(value, "weather");
+            const auto it = std::ranges::find(WeatherNames, name);
+            if (it == std::end(WeatherNames)) throw std::invalid_argument("invalid weather in " + id);
+            phase.weather = static_cast<WeatherType>(it - WeatherNames);
+        }
+        if (value.contains("time"))
+        {
+            const auto& time = value.at("time");
+            CheckKeys(time, {"hour", "minute", "duration"});
+            const auto hour = time.at("hour");
+            const auto minute = time.value("minute", Json(0));
+            if (!hour.is_number_integer() || hour < 0 || hour > 23 ||
+                !minute.is_number_integer() || minute < 0 || minute > 59 ||
+                (time.contains("duration") && !time.at("duration").is_number()))
+                throw std::invalid_argument("invalid phase time in " + id);
+            phase.time = PhaseTime{hour.get<int>(), minute.get<int>(), time.value("duration", 0.f)};
+        }
         ReadStates(value, "spawners", phase.spawners, SpawnerStates);
         ReadStates(value, "npcs", phase.npcs, NPCStates);
         for (const auto& event : List(value, "events"))
@@ -215,6 +237,14 @@ void PhaseDocument::Validate() const
                 }
             }
         };
+        if (const auto& time = phase.time)
+        {
+            if (time->hour < 0 || time->hour > 23 || time->minute < 0 || time->minute > 59 ||
+                !std::isfinite(time->duration) || time->duration < 0)
+                throw std::invalid_argument("invalid phase time in " + id);
+        }
+        if (phase.weather && static_cast<size_t>(*phase.weather) >= std::size(WeatherNames))
+            throw std::invalid_argument("invalid weather in " + id);
         validateStates(phase.spawners, SpawnerStates);
         validateStates(phase.npcs, NPCStates);
         bool hasStart = false;
@@ -311,11 +341,12 @@ void PhaseDocument::ValidateDependencies(const EventRegistry& registry,
     });
 }
 
-void PhaseController::Start(PhaseDocument document)
+void PhaseController::Start(PhaseDocument document, std::string entry)
 {
     document.Validate();
     mDocument = std::move(document);
-    Transition(mDocument.initial);
+    // 選択後のファイル変更で指定先が消えていたら通常の開始位置を使う。
+    Transition(mDocument.phases.contains(entry) ? entry : mDocument.initial);
 }
 
 void PhaseController::Transition(std::string next)

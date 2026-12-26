@@ -51,6 +51,10 @@ public:
     // 日付を維持して時刻を指定する。範囲外の値は各項目の上限・下限に収める。
     //---------------------------------------------------------
     
+    // 通常の時計進行を一時的に置き換え、日付を保って最短方向に補間する。
+    void TransitionTo(int hour, int minute, float seconds);
+    void CancelTransition() { mDuration = 0; }
+
     void SetTime(int hour, int minute = 0, float second = 0.0f);
     
     
@@ -88,6 +92,9 @@ public:
     
     
 private:
+    void ApplyTime(int hour, int minute, float second);
+    double mStartSeconds {}, mOffsetSeconds {};
+    float mElapsed {}, mDuration {};
     GameTime mTime      {};         // 現在のゲーム内時刻
     float    mTimeScale { 60.0f };  // 進行速度倍率（例: 60 = 1秒で1分進む）
     bool     mRunning   { true };   // 時間が進むかどうか

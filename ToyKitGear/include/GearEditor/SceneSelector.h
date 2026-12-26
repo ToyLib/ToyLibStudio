@@ -5,6 +5,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace toy::kit { class GameFlow; }
 
@@ -27,7 +28,17 @@ private:
     toy::UIScreen mScreen;
     ImGuiSystem::PanelHandle mPanel;
     std::shared_ptr<void> mEvents;
-    std::optional<std::string> mConfirmScene;
+    struct Row
+    {
+        std::string id, label;
+        std::vector<std::string> phases;
+    };
+    struct Target { std::string scene, phase; };
+    std::vector<Row> mRows;
+    int mScene = 0;
+    int mPhase = -1; // -1 はシーン一覧
+    std::optional<Target> mConfirm;
+    bool mDiscard = false;
 };
 
 } // namespace toy::kit::gear

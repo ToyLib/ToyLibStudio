@@ -100,6 +100,16 @@ bool GameFlow::RequestRestart()
     return IsSceneReady() && !mCurrentScene->mRegisteredID.empty() && RequestChange(mCurrentScene->mRegisteredID);
 }
 
+bool GameFlow::RequestPhaseStart(const std::string& id, const std::string& phase)
+{
+    if (!IsSceneReady() || phase.empty()) return false;
+    auto scene = id.empty() ? mCurrentScene->CreateReload() : CreateScene(id);
+    if (!scene) return false;
+    scene->mEntryPhase = phase;
+    RequestChange(std::move(scene));
+    return true;
+}
+
 bool GameFlow::HasScene(const std::string& id) const
 {
     return std::ranges::any_of(mScenes, [&](const auto& scene) { return scene.id == id; });

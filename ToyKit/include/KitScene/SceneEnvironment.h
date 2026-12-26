@@ -1,4 +1,5 @@
 #pragma once
+#include "KitScene/WeatherNames.h"
 #include "KitLight/LocalLightDesc.h"
 #include "KitScene/ScenePostEffect.h"
 #include "KitParticle/ParticleDefinition.h"
@@ -83,8 +84,6 @@ struct EnvironmentDesc
 
 EnvironmentDesc ParseEnvironment(const std::string& json);
 std::string EnvironmentJson(const EnvironmentDesc& desc);
-
-inline constexpr const char* WeatherNames[] = {"SIMPLE", "CLEAR", "CLOUDY", "RAIN", "STORM", "SNOW"};
 
 //=============================================================================
 // SceneEnvironment

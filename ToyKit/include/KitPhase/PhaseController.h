@@ -11,7 +11,7 @@ class PhaseController
 public:
     // 不正な定義は遷移前に例外で通知し、実行中のフェーズは保持する。
     void SetOnTransition(std::function<void(const std::string&, const std::string&)> callback) { onTransition = std::move(callback); }
-    void Start(PhaseDocument document);
+    void Start(PhaseDocument document, std::string entry = {});
     const PhaseDefinition* State() const { return mCurrent.empty() ? nullptr : &mDocument.phases.at(mCurrent); }
     const std::string& Current() const { return mCurrent; }
     const PhaseDocument& Document() const { return mDocument; }

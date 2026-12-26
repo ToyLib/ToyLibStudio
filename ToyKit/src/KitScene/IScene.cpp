@@ -1,4 +1,6 @@
 #include "KitEvent/EventDocument.h"
+#include "Environment/TimeOfDaySystem.h"
+#include "Environment/EnvironmentSystem.h"
 #include "KitCharacter/CharacterRuntime.h"
 #include "Utils/Log.h"
 #include "KitScene/IScene.h"
@@ -103,6 +105,24 @@ void IScene::Init(const SceneContext& ctx)
         {
             mEvents->EndPhase();
             EmitSignal(Events::Phase::Exited, {{"sceneId",id},{"phaseId",before}});
+        }
+        const auto& phase = *mPhases.State();
+        const auto* previous = before.empty() ? nullptr : &mPhases.Document().phases.at(before);
+        // 基本設定同士の遷移では、進行中の時計やシナリオによる変更を維持する。
+        const bool restoreTime = previous && previous->time && !phase.time;
+        const bool restoreWeather = previous && previous->weather && !phase.weather;
+        if (phase.time || phase.weather || restoreTime || restoreWeather)
+        {
+            const auto& base = EnsureEnvironment().Settings();
+            auto* clock = mApp->GetTimeOfDaySystem();
+            if (const auto& time = phase.time)
+                clock->TransitionTo(time->hour, time->minute, time->duration);
+            else if (restoreTime)
+                clock->SetTime(base.time.hour, base.time.minute);
+
+            if (phase.weather || restoreWeather)
+                mApp->GetEnvironmentSystem()->SetWeather(phase.weather.value_or(base.weather.type),
+                                                         base.weather.intensity);
         }
         EmitSignal(Events::Phase::Entered, {{"sceneId",id},{"phaseId",after}});
     });
@@ -253,6 +273,7 @@ void IScene::Unload()
     mInteractions.Clear();
     mNPCInteractions.clear();
     mPhaseScenarioPlayer = {};
+    if (mPhases.State() && mPhases.State()->time) mApp->GetTimeOfDaySystem()->CancelTransition();
     mPhases = {};
     mCodeDifficulty.reset();
     mCodePhases.reset();
@@ -360,7 +381,7 @@ void IScene::LoadPhases(const std::filesystem::path& file)
             if (auto it = mCodeScenarios.find(id); it != mCodeScenarios.end()) return it->second;
             return Scenarios(ProjectPaths::Base(*mApp->GetAssetManager())).Get(id);
         });
-        mPhases.Start(std::move(document));
+        mPhases.Start(std::move(document), std::exchange(mEntryPhase, {}));
     }
     catch (const std::exception& e)
     {

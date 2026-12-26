@@ -1,4 +1,5 @@
 #pragma once
+#include "KitScene/WeatherNames.h"
 #include "KitEvent/EventFilter.h"
 
 #include <array>
@@ -48,6 +49,14 @@ struct PhaseTransition
     EventFilter when;
 };
 
+struct PhaseTime
+{
+    bool operator==(const PhaseTime&) const = default;
+    int hour {12};
+    int minute {};
+    float duration {};
+};
+
 struct PhaseDefinition
 {
     bool operator==(const PhaseDefinition&) const = default;
@@ -57,6 +66,8 @@ struct PhaseDefinition
     bool Present(const std::string& id) const;
     std::vector<PhaseTalk> events;
     std::vector<PhaseTransition> transitions;
+    std::optional<PhaseTime> time;
+    std::optional<WeatherType> weather;
     void SetState(const std::string& id, SpawnerState state);
     void SetState(const std::string& id, NPCState state);
 };
