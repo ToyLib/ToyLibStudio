@@ -16,6 +16,20 @@ int main(int argc, char** argv)
     using namespace toy::kit;
     toy::RenderBackendState::Get().Set(toy::ParseRenderBackend(argc > 1 ? argv[1] : "VK"));
     game_entry::OniTaiji::Application app;
+    // 通常の NPC と演出用の Player / NPC が同じカタログの相対パスを使うことを確認する。
+    namespace fs = std::filesystem;
+    auto& assets = *app.GetAssetManager();
+    const DefinitionPaths paths(assets);
+    const auto temp = fs::temp_directory_path() / ("OniCast_" + std::to_string(SDL_GetTicksNS()));
+    CHECK(fs::create_directory(temp));
+    const auto actorDir = temp / "Actors";
+    fs::copy(paths.Directory(DefinitionPaths::Characters), actorDir, fs::copy_options::recursive);
+    fs::create_directory(actorDir / "Cast");
+    for (const auto* file : {"Momotaro.json", "Master.json"})
+        fs::rename(actorDir / file, actorDir / "Cast" / file);
+    auto mount = *assets.FindMount(DefinitionPaths::Root);
+    mount.directories[DefinitionPaths::Characters] = actorDir;
+    assets.Mount(DefinitionPaths::Root, mount.root, mount.directories);
     bool selectorCalled = false;
     app.SetInitialSceneSelector([&](const GameFlow& available) {
         CHECK(available.HasScene("Title") && available.HasScene("Prologue"));
@@ -255,5 +269,6 @@ int main(int argc, char** argv)
     ready();
     CHECK(flow.CurrentRegisteredID() == "Title");
     app.Shutdown();
+    fs::remove_all(temp);
     std::cout << "OniTaiji: Title -> Prologue -> Field, 10 defeats, MidBoss, MasterTalk -> Snow, 10 defeats -> Field passed\n";
 }

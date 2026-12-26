@@ -116,6 +116,21 @@ public:
     static std::string Texture(const Path& file) { return (Folder(Textures) / file).generic_string(); }
     static std::string SEPath(const Path& file) { return (Folder(SE) / file).generic_string(); }
 
+    // スキル・命中音で共有するマウント付き論理パス。省略可否は呼び出し側で扱う。
+    static bool ValidSEPath(std::string_view file)
+    {
+        const auto slash = file.find('/');
+        const auto mount = file.substr(0, slash);
+        if (slash == file.npos || (mount != Root && mount != Standard && mount != toy::Mount::Assets))
+            return false;
+        const auto relative = file.substr(slash + 1);
+        return relative.substr(0, relative.find('/')) == SE && relative.find('/') != file.npos &&
+               !relative.ends_with('/') &&
+               relative.find("..") == file.npos && relative.find("//") == file.npos &&
+               relative.find("/./") == file.npos && !relative.ends_with("/.") &&
+               relative.find_first_of("\\:") == file.npos && relative.find('\0') == file.npos;
+    }
+
     // 定義ファイル名に使える ID。先頭は半角英字、以降は半角英数字と _ のみ。連続する _ は予約済み。
     static constexpr bool ValidId(std::string_view id)
     {

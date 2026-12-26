@@ -79,6 +79,7 @@ private:
 
     IScene& mScene;
     std::shared_ptr<runtime::CharacterDefinitions> mDefinitions;
+    character::CharacterCatalog mCatalog; // 演出には Player なども参加できる。
     character::CharacterCatalog mPlayers;
     std::map<std::string, CharacterDesc> mPlayerDefinitions;
     std::map<std::string, std::function<void(Prefab&)>> mNPCSpawned;

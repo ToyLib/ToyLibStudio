@@ -56,6 +56,7 @@ void SceneCharacters::Clear()
         mOwnedPlayer->Stop();
     }
     mNPCSpawned.clear();
+    mCatalog.clear();
     mPlayers.clear();
     mPlayerDefinitions.clear();
     mActive.reset();
@@ -322,6 +323,7 @@ void SceneCharacters::Refresh()
         const auto id = mCharacterNames.begin()->first;
         RemoveAutomatic(id);
     }
+    mCatalog.clear();
     mPlayers.clear();
     for (const auto& [id, data] : mPlayerDefinitions)
     {
@@ -333,8 +335,8 @@ void SceneCharacters::Refresh()
     {
         return;
     }
-    const auto catalog = character::ScanCharacters(paths);
-    for (const auto& [id, entry] : catalog)
+    mCatalog = character::ScanCharacters(paths);
+    for (const auto& [id, entry] : mCatalog)
     {
         if (mPlayerDefinitions.contains(id))
         {
@@ -410,7 +412,13 @@ void SceneCharacters::PlaceNPC(const SceneLayoutDesc& layout, const PlacementDes
     }
     // 同じ型でも演者に指定した配置だけは、入力や AI を持たない。
     auto* app = mScene.GetApp();
-    auto data = character::LoadCharacter(*app, DefinitionPaths::Character(item.type));
+    const auto entry = mCatalog.find(item.type);
+    if (entry == mCatalog.end())
+    {
+        toy::LogError("Missing staged character: %s", item.type.c_str());
+        return;
+    }
+    auto data = character::LoadCharacter(*app, entry->second.path);
     if (!data) return;
     auto desc = character::MakeNPCCreateInfo(*data);
     desc.displayName.clear();

@@ -224,7 +224,10 @@ Json Encode(const CharacterDesc& c)
     {
         Json row{{"id", a.id}, {"start", a.start}, {"end", a.end}, {"trail", a.trail}};
         auto sound = [&](const char* key, const SkillSound& s) {
-            if (!s.path.empty()) row[key] = {{"path", s.path}, {"volume", s.volume}};
+            if (s.path.empty()) return;
+            if (!DefinitionPaths::ValidSEPath(s.path))
+                throw std::invalid_argument("Invalid SE path: " + s.path);
+            row[key] = {{"path", s.path}, {"volume", s.volume}};
         };
         sound("cast", a.cast);
         if (a.type != SkillType::Heal) sound("hit", a.hit);
@@ -392,10 +395,7 @@ void ReadSkills(const Json& data, CharacterDesc& c)
             const auto& value = row.at(key);
             detail::CheckKeys(value, {"path", "volume"});
             s.path = value.at("path");
-            detail::ValidateCharacterAsset(s.path);
-            if ((!s.path.starts_with("ToyKit/SE/") && !s.path.starts_with(DefinitionPaths::Prefix(DefinitionPaths::SE)) &&
-                 !s.path.starts_with("Assets/SE/")) || s.path.find("..") != std::string::npos ||
-                s.path.find('\\') != std::string::npos || s.path.ends_with('/'))
+            if (!DefinitionPaths::ValidSEPath(s.path))
                 throw std::invalid_argument("Invalid SE path: " + s.path);
             s.volume = Number(value.at("volume"), 0.f, 1.f);
         };

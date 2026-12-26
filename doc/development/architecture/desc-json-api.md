@@ -62,6 +62,10 @@ auto catalog = toy::kit::character::ScanCharacters(DefinitionPaths(assets));
 
 定義の保存先は `paths.Directory(folder)`、ファイルは `paths.Resolve(logical)` で取得する。定義ルートが設定済みなら、ディレクトリが作成される前も同じ保存先になる。`Enabled()` はそのルートが実在するかを示す。定義ルート未設定時は定義パスが空になり、シーン定義を自動で読み込まない。素材の `Assets/Hero.gltf` と `Hero.gltf` は同じ作品の Assets マウントを参照する。
 
+通常のキャラクターと会話演出の演者は、どちらも `ScanCharacters` が返す `CharacterEntry::path` を使う。演者には Player も指定できる。配置時に ID からファイル名を組み立て直さない。
+
+スキルの発動音・命中音と飛翔体の命中音は `DefinitionPaths::ValidSEPath` で検証する。`KitGear/SE/`、`ToyKit/SE/`、`Assets/SE/` 以下のファイルを指定し、空の区切りや `.`、`..` を含む経路は使わない。
+
 ## パスと API の対応
 
 各定義の論理パスと標準フォルダー名は `DefinitionPaths` に集約する。ゲーム、Designer ともに同じ割り当てで JSON と Lua を個別に解決する。Gear Config で変更できる項目の例を示す。

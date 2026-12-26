@@ -35,10 +35,7 @@ void ProjectileDesc::Validate() const
             !std::isfinite(hit.volume) || hit.volume < 0 || hit.volume > 1 ||
             (!hit.particle.empty() && !DefinitionPaths::ValidId(hit.particle)))
             throw std::invalid_argument("Invalid projectile impact");
-        const auto& path = hit.hitSE;
-        if (!path.empty() && ((!path.starts_with(DefinitionPaths::Prefix(DefinitionPaths::SE)) && !path.starts_with("ToyKit/SE/") &&
-             !path.starts_with("Assets/SE/")) || path.find("..") != std::string::npos ||
-             path.find('\\') != std::string::npos || path.find('\0') != std::string::npos || path.ends_with('/')))
+        if (!hit.hitSE.empty() && !DefinitionPaths::ValidSEPath(hit.hitSE))
             throw std::invalid_argument("Invalid impact SE path");
     }
     if (!individualScript.empty()) ValidateScriptName(individualScript);

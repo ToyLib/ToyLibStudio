@@ -453,6 +453,9 @@ void ProjectileFlight()
     CHECK(invalid([](auto& j) { j["impact"]["colliderHalfSize"] = 0; }));
     CHECK(invalid([](auto& j) { j["impact"]["lingerSec"] = -1; }));
     CHECK(invalid([](auto& j) { j["impact"]["hitSE"] = "KitGear/SE/../file"; }));
+    CHECK(invalid([](auto& j) { j["impact"]["hitSE"] = "Assets/SE//Hit.wav"; }));
+    CHECK(invalid([](auto& j) { j["impact"]["hitSE"] = "ToyKit/SE/."; }));
+    CHECK(invalid([](auto& j) { j["impact"]["hitSE"] = "Other/SE/Hit.wav"; }));
     CHECK(invalid([](auto& j) { j["impact"]["volume"] = 1.1; }));
     CHECK(invalid([](auto& j) { j["impact"]["typo"] = 1; }));
     CHECK(invalid([](auto& j) { j["individualLua"] = "function onTick() end"; }));
