@@ -16,6 +16,7 @@
 #include "Physics/ColliderComponent.h"
 #include "ToyLib.h"
 #include <imgui_stdlib.h>
+#include <climits>
 #include <deque>
 #include "GearUI/Text.h"
 

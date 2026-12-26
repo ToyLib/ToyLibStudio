@@ -186,6 +186,10 @@ set(LUA_DIR "${CMAKE_SOURCE_DIR}/${TOYKIT_PATH}/External/lua")
 file(GLOB LUA_SOURCES CONFIGURE_DEPENDS "${LUA_DIR}/*.c")
 add_library(ToyKitLua STATIC ${LUA_SOURCES})
 target_include_directories(ToyKitLua PUBLIC "${LUA_DIR}")
+if(UNIX)
+    # os.tmpname で tmpnam の代わりに mkstemp を使う。
+    set_property(SOURCE "${LUA_DIR}/loslib.c" APPEND PROPERTY COMPILE_DEFINITIONS LUA_USE_POSIX)
+endif()
 
 add_library(ToyKit STATIC ${TOYKIT_SOURCES})
 option(TOY_CHARACTER_PROFILE "Instrument character simulation and Lua heap for CharacterBench" OFF)
