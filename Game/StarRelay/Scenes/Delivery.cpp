@@ -9,7 +9,8 @@ namespace {
 using namespace toy::kit;
 using namespace toy::kit::character;
 
-// シーンが提供するサービスの名前だけを登録する。
+// Y ボタンから磁石までの流れは CourierBehavior::Input → MagnetAction → RelayScene::ConfigureRuntime です。
+// Service() が返す名前で、シーンに登録した磁石の処理を呼び出します。
 class MagnetAction final : public toy::kit::ServiceAction
 {
     std::string Id() const override { return "StarRelay.Magnet"; }
@@ -18,7 +19,7 @@ class MagnetAction final : public toy::kit::ServiceAction
     std::string Service() const override { return "StarRelay.Pulse"; }
 };
 
-// 配達中の入力を移動、ジャンプ、磁石のアクション要求に変換する。
+// Behavior は「いつ何をするか」を決め、Action は移動やジャンプなどの動作を実行します。
 class CourierBehavior final : public toy::kit::Behavior
 {
     std::string Id() const override { return "StarRelay.Courier"; }
@@ -29,6 +30,7 @@ class CourierBehavior final : public toy::kit::Behavior
 
     void Input(runtime::BehaviorContext& ctx, const toy::InputState& input) override
     {
+        // 移動には方向を含む入力を毎回渡します。ジャンプと磁石はボタンを押した瞬間だけ要求します。
         ctx.Request("ToyKit.Move", &input);
         if (input.Pressed(toy::Button::A))
         {
@@ -41,7 +43,8 @@ class CourierBehavior final : public toy::kit::Behavior
     }
 };
 
-// 待機中のキャラクターが相手の方を向く時間を状態への入場時に決める。
+// 師匠が Greeting に切り替わると、Enter で一度だけ注視時間を決めます。
+// その後の Tick では、状態が始まってからの経過秒数と比べます。
 class WelcomeBehavior final : public toy::kit::Behavior
 {
     std::string Id() const override { return "StarRelay.Welcome"; }
@@ -68,7 +71,7 @@ class WelcomeBehavior final : public toy::kit::Behavior
     }
 };
 
-// 配置地点を基準に、巡回時間の前半で進み、後半で戻る。
+// 巡回を選んだ場合の動きです。前半は配置地点から離れ、後半は同じ地点に戻ります。
 class PatrolBehavior final : public toy::kit::Behavior
 {
     std::string Id() const override { return "StarRelay.Patrol"; }
@@ -85,7 +88,7 @@ class PatrolBehavior final : public toy::kit::Behavior
     }
 };
 
-// Toby は配達中ずっと Field でプレイヤー入力を受け取る。
+// Toby の状態は Field の 1 つだけです。星集め中も配達中も同じ入力処理を使います。
 class CourierStateMachine final : public StateMachinePreset
 {
     void Define() override
@@ -95,7 +98,8 @@ class CourierStateMachine final : public StateMachinePreset
     }
 };
 
-// 巡回時も、待ち時間の満了よりプレイヤーへの出迎えを優先する。
+// 通常は patrol が false なので、まず Waiting（待機）と Greeting（出迎え）だけを追ってみましょう。
+// true の場合は巡回も加えます。接近と時間切れが重なったら、先に登録した出迎えを優先します。
 template<bool patrol>
 class ReceptionistStateMachine final : public StateMachinePreset
 {
@@ -110,6 +114,7 @@ class ReceptionistStateMachine final : public StateMachinePreset
         }
         State("Greeting").template Behavior<WelcomeBehavior>();
 
+        // 「Waiting のとき、InDeliveryRange が成立したら Greeting に移る」と読みます。
         From("Waiting").On("StarRelay.InDeliveryRange", "Greeting");
         if constexpr (patrol)
         {
@@ -140,6 +145,7 @@ void Delivery::RegisterBehaviors()
 
 void Delivery::RegisterConditions()
 {
+    // 近づくときは 3.5 以内、離れるときは 4 を超えたら切り替えます。境目で状態が頻繁に変わるのを防ぎます。
     Condition("StarRelay.InDeliveryRange", [](const runtime::Observation& info) {
         return info.target && info.target->IsActive() &&
                NearXZ(info.body.GetPosition(), info.target->GetPosition(), DeliveryRadius);
@@ -152,6 +158,7 @@ void Delivery::RegisterConditions()
 
 void Delivery::RegisterStates()
 {
+    // AssignTo の引数は MakeToby と MakeMaster で決めた id です。巡回を試すには、.AssignTo("Master") を ReceptionistPatrol の行に移します。
     StateMachine<CourierStateMachine>("Courier").AssignTo("Toby");
     StateMachine<ReceptionistStateMachine<false>>("Receptionist").AssignTo("Master");
     StateMachine<ReceptionistStateMachine<true>>("ReceptionistPatrol");

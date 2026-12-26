@@ -12,7 +12,7 @@ namespace game_entry::StarRelay
 {
 using namespace toy::kit;
 
-// ToyKit 版と Gear 版で共通の操作、判定、表示更新。
+// ToyKit 版と Gear 版の共通部分です。まず OnLayoutLoaded で星を作り、Update から UpdateStars を呼んで拾います。
 // まずはここで判定の広さを変えてみましょう。磁石の半径を広げると、遠くの星も引き寄せられます。
 inline constexpr float MagnetRadius = 6.f;
 inline constexpr float CollectRadius = 1.5f;
@@ -56,7 +56,7 @@ inline void MakeToken(toy::Actor& actor, Token token)
     }
 }
 
-// 配達ステージの開始から終了まで、登場人物とゲームの進行を管理する。
+// 両版とも ToyKit が場面の準備や更新に合わせて override の付いた関数を呼びます。
 class RelayScene : public toy::kit::IScene
 {
 public:
@@ -65,7 +65,7 @@ public:
     const char* GetSceneID() const override { return SceneID; }
 
 protected:
-    // 全回収時の通知は作品のフェーズ定義に合わせる。
+    // C++ 版は星を拾った回数で配達に進みます。Gear 版だけがこの関数を上書きして全回収を知らせます。
     virtual void OnAllStarsCollected() {}
     void DefineUI() override;
 
@@ -97,7 +97,7 @@ private:
     void MoveSpikes();
     void CheckSpikeHits(const Vector3& pos);
     void UpdateStars(const Vector3& pos, float dt);
-    // 師匠との距離は RegisterNPCInteraction の radius で判定します。
+    // ここでは時間と星の数を確認します。師匠との距離は SpawnCharacters で指定した radius で判定します。
     bool CanDeliver() const { return round.Playing() && !stars.empty() && collected == stars.size(); }
 
     void ConfigureRuntime(toy::kit::runtime::CharacterRegistry&) override;
@@ -186,7 +186,7 @@ inline void RelayScene::SpawnCharacters()
 
 inline void RelayScene::DefineUI()
 {
-    // HUD の ID に「何を表示するか」を結び付けます。
+    // 画面に出す情報を HUD と呼びます。枠の ID は C++ 版の MakeRunHud と Gear 版の HUDs/Run.json で共通です。
     // 例えば Score の関数は表示を更新するときに呼ばれ、回収済みの星と配置総数を読み取ります。
     CreateInteractionHint("Deliver");
     Hud().BindText("Score", [this](auto& score, const Vector3&) {
@@ -220,12 +220,13 @@ inline void RelayScene::ProcessInput(const toy::InputState& input)
     {
         return;
     }
-    // 先に師匠への受け渡しを処理します。ここでクリアした場合、同じ入力で磁石は起動しません。
+    // ToyKit は A ボタンで師匠に渡せるかを先に確認します。渡せたら同じ入力でジャンプや磁石は発動しません。
     IScene::ProcessInput(input);
 }
 
 inline void RelayScene::ConfigureRuntime(runtime::CharacterRegistry& registry)
 {
+    // 磁石の処理に名前を付けて登録します。Y ボタンから要求が届いても、再使用待ちなら false を返します。
     registry.services.emplace("StarRelay.Pulse", [this](Character&, const runtime::ActionRequest&) {
         if (round.Finished() || !pulseCooldown.IsReady())
         {
@@ -294,7 +295,7 @@ inline void RelayScene::Update(float dt)
     {
         return;
     }
-    // 移動か磁石の初回使用で計測開始。Start はプレイ中に呼んでも時計をリセットしません。
+    // dt は今回の更新で進める秒数です。移動か磁石で計測を始め、以降は Start を呼んでも時計は戻りません。
     if (hero->IsMoving())
     {
         round.Start();
@@ -367,7 +368,9 @@ inline void RelayScene::UpdateStars(const Vector3& pos, float dt)
         star.actor->DestroyActor();
         star.actor = nullptr;
         ++collected;
+        // 1 個拾うたびに通知します。C++ 版の MakeRunPhases は、この通知を星の個数分だけ数えます。
         EmitSignal(Events::Item::Collected, {{"itemId","Star"}});
+        // 最後の 1 個では Gear 版の GameApp.cpp にも知らせます。
         if (collected == stars.size()) OnAllStarsCollected();
         PlaySE(GetApp(), toy::Mount::ToyKit, CollectSound, {.volume = .4f});
     }

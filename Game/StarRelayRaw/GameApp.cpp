@@ -5,6 +5,10 @@
 
 namespace game_entry::StarRelayRaw {
 using namespace toy;
+
+// ToyLib 版の読み方
+// InitGame で舞台を作り、ProcessInput でボタンを調べ、UpdateGame で時間と画面を更新します。
+// 星を拾ってから配達するまでを追うときは、UpdateStars → SpawnMaster → CanDeliver の順に読みます。
 namespace {
 
 // まずはここで判定の広さを変えてみましょう。磁石の半径を広げると、遠くの星も引き寄せられます。
@@ -53,7 +57,7 @@ void MakeToken(toy::Actor& actor, Token token)
     }
 }
 
-// Studio 版の Stars マーカーに相当する配置表です。2 つの数値は地面の X と Z を表します。
+// 星の配置表です。各組の数値は地面の X（左右）と Z（奥行き）です。
 // 星を増やすときは Round.h の StarCount も合わせて変更しましょう。
 const Vector2 locations[] = {
     Vector2(-13, 7), Vector2(-4, 7), Vector2(6, 6), Vector2(13, 2),
@@ -141,7 +145,7 @@ Actor* Application::CreateNameLabel(Actor* owner, const char* label, float heigh
 void Application::CreateHero()
 {
     auto* assets = GetAssetManager();
-    // 主人公には入力で移動する機能も加えます。ジャンプを担当する重力は Reset で初期化します。
+    // Actor は位置や向きを持つ本体です。移動、見た目、当たり判定、足音を Component として取り付けます。
     hero = GetActorManager()->Create<Actor>();
     hero->SetPositionBoundsXZ(Vector3{-16,0,-9}, Vector3{16,0,9});
     move = hero->CreateComponent<DirMoveComponent>();
@@ -160,7 +164,8 @@ void Application::CreateHero()
     footsteps->SetVolume(1.f);
     footsteps->SetLoop(true);
     footsteps->Enable3DSound(true);
-    heroLabel = CreateNameLabel(hero, "桃太郎", 3.5f);
+    // 名札は別の Actor です。UpdateHero で主人公の頭上に移動させます。
+    heroLabel = CreateNameLabel(hero, "Toby", 3.5f);
 }
 
 void Application::SpawnMaster()
@@ -245,11 +250,12 @@ void Application::CreateBoundary()
 
 void Application::Reset()
 {
+    // 配置した星の数とクリアに必要な数が違うと、ビルド時にここで気づけます。
     static_assert(std::size(locations) == Round::StarCount);
     DespawnMaster();
     round = {};
     footsteps->Stop();
-    // 空中でやり直した場合も、前のラウンドの鉛直速度や接地情報を残さない。
+    // 空中でやり直しても地面から始められるように、重力を担当する部品を作り直します。
     if (gravity)
     {
         hero->RemoveComponent(gravity);
@@ -294,6 +300,7 @@ void Application::MoveSpikes()
 
 bool Application::CanDeliver() const
 {
+    // 師匠がまだいないときは、&& の右側を実行しないので位置を調べずに済みます。
     return master && round.CanDeliver(Near(hero->GetPosition(), master->GetPosition(), DeliveryRadius));
 }
 
@@ -307,6 +314,7 @@ void Application::TogglePause()
     footsteps->Stop();
     move->SetForwardSpeed(0);
     move->SetRightSpeed(0);
+    // [this] から始まる関数は、プレイヤーが項目を選んだときに呼ばれます。「再開」は 0、「やり直す」は 1 です。
     pauseMenu->Show({"再開", "やり直す"}, [this](int index) {
         if (index == 1)
         {
@@ -334,7 +342,7 @@ void Application::ProcessInput(const InputState& input)
     {
         return TogglePause();
     }
-    // メニューを閉じたフレームの決定ボタンをジャンプに使わない。
+    // メニューを閉じたときの決定ボタンで、同時にジャンプしてしまうのを防ぎます。
     if (GetUIStack()->IsInputCaptured())
     {
         return;
@@ -379,6 +387,7 @@ void Application::UpdateGame(float dt)
 
 void Application::UpdateRound(float dt)
 {
+    // 移動を始めると計測開始です。先に磁石を使った場合は Round::Activate が計測を始めます。
     const bool moving = move->GetForwardSpeed() != 0 || move->GetRightSpeed() != 0;
     if (moving)
     {
@@ -490,12 +499,14 @@ void Application::UpdateStars(const Vector3& pos, float dt)
         ++round.collected;
         if (round.AllStarsCollected())
         {
+            // 最後の星を拾った時点で師匠を作ります。クリアは師匠の近くで A を押したときです。
             SpawnMaster();
         }
         GetAudioSystem()->PlaySE(toy::Mount::Assets, "SE/Cast.wav", {.volume = .4f});
     }
 }
 
+// HUD は星の数や残り時間を表示する部分です。ここで表示枠を作り、RefreshHUD で中身を更新します。
 void Application::CreateHUD()
 {
     auto* ui = GetActorManager()->Create<Actor>();
