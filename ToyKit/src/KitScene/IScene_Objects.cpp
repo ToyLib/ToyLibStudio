@@ -139,17 +139,10 @@ void IScene::BindCaptureTargets()
     }
 }
 
-void IScene::RefreshStudioObjects()
+void IScene::BindParticles(std::shared_ptr<const ParticleCatalog> particles)
 {
-    const SceneDefinitionResolver resolver(*mApp->GetAssetManager(), GetSceneID());
-    BindParticles(resolver.Particles(mReferences));
-    if (mEnvironment) mEnvironment->ReloadParticles();
-    RefreshStaticObjects(resolver);
-}
-
-void IScene::BindParticles(ParticleCatalog particles)
-{
-    *mParticles = std::move(particles);
+    mParticles = std::move(particles);
+    if (mEnvironment) mEnvironment->ReplaceParticleCatalog(mParticles);
     mParticleFactories.clear();
     for (const auto& [id, definition] : *mParticles)
     {
@@ -162,15 +155,23 @@ void IScene::BindParticles(ParticleCatalog particles)
     }
 }
 
-void IScene::RefreshStaticObjects(const SceneDefinitionResolver& resolver)
+SceneObjects IScene::ResolveObjects(const SceneDefinitionResolver& resolver, const ParticleCatalog& particles,
+                                   SceneLayoutReferences& references) const
 {
-    for (const auto& path : mStudioObjects)
-    {
-        mStaticFactories.erase(path);
-    }
-    mStudioObjects.clear();
-    auto definitions = resolver.Objects(*mParticles, mReferences,
-        [this](const auto& type) { return mStaticFactories.contains(type); });
+    return resolver.Objects(particles, references, [this](const auto& type) {
+        return mStaticFactories.contains(type) && !mAutomaticObjects.contains(type);
+    });
+}
+
+void IScene::ClearAutomaticObjects()
+{
+    for (const auto& type : mAutomaticObjects) mStaticFactories.erase(type);
+    mAutomaticObjects.clear();
+}
+
+void IScene::InstallObjects(SceneObjects definitions)
+{
+    ClearAutomaticObjects();
     for (auto& [type, resolved] : definitions.objects)
     {
         RegisterStaticObject(type, [this, asset = std::move(resolved)](const PlacementDesc& item) {
@@ -178,7 +179,7 @@ void IScene::RefreshStaticObjects(const SceneDefinitionResolver& resolver)
             PlaceObject(*actor, asset, item);
             BindPreview(item.position, actor);
         });
-        mStudioObjects.push_back(type);
+        mAutomaticObjects.insert(type);
     }
     for (const auto& path : definitions.meshes)
     {
@@ -201,7 +202,7 @@ void IScene::RefreshStaticObjects(const SceneDefinitionResolver& resolver)
             actor->CreateComponent<toy::MeshComponent>()->SetMesh(mesh);
             BindPreview(item.position, actor);
         });
-        mStudioObjects.push_back(path);
+        mAutomaticObjects.insert(path);
     }
 }
 

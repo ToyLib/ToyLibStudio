@@ -14,7 +14,8 @@ public:
     const EnvironmentAsset& Current() const { return mPresets.at(mCurrent); }
     void Store(const std::string& id, const EnvironmentDesc& settings);
     bool Select(const std::string& id);
-    ParticleCatalog RefreshParticles(const EnvironmentDesc& draft);
+    void ReplaceParticleCatalog(std::shared_ptr<const ParticleCatalog> catalog);
+    ParticleCatalog ParticlesFor(const EnvironmentDesc& settings) const;
 
 private:
     std::shared_ptr<const ParticleCatalog> mCatalog;

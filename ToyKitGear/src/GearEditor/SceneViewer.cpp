@@ -96,8 +96,7 @@ void SceneViewer::Open(IScene& owner, bool stage)
     {
         return;
     }
-    owner.RefreshStudioObjects();
-    owner.RefreshCharacters();
+    owner.RefreshDefinitions();
     mSession = std::make_unique<Session>(owner, *GetApp());
     mPanel = RegisterStudioPanel(*gui, "Scene Editor",
         [this] { DrawPanel(); }, [this] { Close(); });

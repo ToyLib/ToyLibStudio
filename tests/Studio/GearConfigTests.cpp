@@ -939,7 +939,7 @@ void StudioAssetPaths()
     peaceful.id = "Peaceful";
     peaceful.role = CharacterRole::Player;
     SaveCharacter(paths.Directory(game_entry::ProjectData::Characters), peaceful);
-    town.RefreshCharacters();
+    town.RefreshDefinitions();
     CHECK(town.Players().contains("Peaceful") && !town.PlayerIssue("Peaceful"));
     struct CodePlayerTown : Town {
         void DefineWorld() override
@@ -953,7 +953,7 @@ void StudioAssetPaths()
     } local;
     local.Init({&app});
     CHECK(local.Players().at("Player").name == "Local");
-    local.RefreshCharacters();
+    local.RefreshDefinitions();
     CHECK(local.Players().at("Player").path.empty() && !local.Players().at("Player").hasCombat);
     CHECK(local.Players().contains("Peaceful") && !local.PlayerIssue("Player"));
     local.Unload();
@@ -985,13 +985,13 @@ void StudioAssetPaths()
     } custom;
     custom.Init({&app});
     fs::remove(paths.Directory(game_entry::ProjectData::Characters) / "Scout.json");
-    custom.RefreshCharacters();
+    custom.RefreshDefinitions();
     CHECK(!custom.Enemies().contains("Scout"));
     CHECK(!custom.CharacterNames().contains("Guide"));
     custom.NPCs().at("Guide")(PlacementDesc{});
     CHECK(custom.calls == 1);
     custom.Unload();
-    town.RefreshCharacters();
+    town.RefreshDefinitions();
     CHECK(!town.Enemies().contains("Scout"));
     CHECK(SaveSceneLayout(*town.Editing().Layout(), {}));
     CHECK(fs::is_regular_file(project / "KitGear/Scenes/Town/Layout.json"));
@@ -1041,6 +1041,36 @@ void StudioAssetPaths()
         shot.impact.emplace().particle = "Fire";
         const auto projectile = paths.Resolve(DefinitionPaths::Projectile("Bolt"));
         SaveProjectile(paths, projectile, shot);
+        // 一度の更新で粒子の配置候補とプレイヤーの飛翔体の参照を一緒に更新する。
+        struct SkillScene : IScene
+        {
+            CharacterDesc player;
+            void DefineWorld() override { RegisterPlayer(player); }
+            void ConfigureRuntime(runtime::CharacterRegistry& registry) override
+            {
+                registry.skillProjectiles.emplace();
+            }
+        } skills;
+        skills.player = town.Players().at("Player").data;
+        skills.player.actions.push_back({.id="ToyKit.FireProjectile", .type=SkillType::FireProjectile, .projectile="Bolt"});
+        skills.Init({&app});
+        SceneLayoutDesc check;
+        check.player.emplace().type = "Player";
+        const auto missingFlight = [&] {
+            const auto issues = skills.CheckScene({.layout=&check});
+            return std::ranges::any_of(issues, [](const auto& issue) {
+                return issue.find("Missing particle: Fire") != std::string::npos;
+            });
+        };
+        CHECK(skills.Particles().contains("Fire") && !missingFlight());
+        fs::rename(file, file.string() + ".saved");
+        CHECK(skills.Particles().contains("Fire") && !missingFlight());
+        skills.RefreshDefinitions();
+        CHECK(!skills.Particles().contains("Fire") && missingFlight());
+        fs::rename(file.string() + ".saved", file);
+        skills.RefreshDefinitions();
+        CHECK(skills.Particles().contains("Fire") && !missingFlight());
+        skills.Unload();
         auto catalog = std::make_shared<ParticleCatalog>(ReadParticleCatalog(paths));
         runtime::CharacterDefinitions definitions(paths, catalog);
         // 飛行・命中とも、同じ粒子のファイルを再参照しない。
@@ -1103,7 +1133,7 @@ void StudioAssetPaths()
     fx.desc.emission.capacity = 20;
     fx.texture = "Definitions/Textures/../../escape.png";
     CHECK(invalid(savedFx));
-    town.RefreshStudioObjects();
+    town.RefreshDefinitions();
     CHECK(town.Particles().contains("Fire"));
     gear::LayoutDraft placement(*town.Editing().Layout());
     placement.Add(gear::LayoutDraft::Companion,"Ally");
@@ -1123,7 +1153,7 @@ void StudioAssetPaths()
     CHECK(SceneLayoutJson(roundTrip->desc) == SceneLayoutJson(placement.desc));
     const auto rock = project / "KitGear/Objects/Rock.glb";
     std::ofstream(rock) << "mesh";
-    town.RefreshStudioObjects();
+    town.RefreshDefinitions();
     CHECK(town.StaticObjects().contains("Definitions/Objects/Rock.glb"));
     const auto definition = project / "KitGear/Objects/Props/Rock.json";
     ObjectDesc prop;
@@ -1145,7 +1175,7 @@ void StudioAssetPaths()
     CHECK(objectJson.at("format") == "ToyKit.Object.1" && objectJson.at("simpleShadow").at("enabled") == false);
     CHECK(ObjectJson(ReadObject(definition)) == ObjectJson(prop));
     CHECK(prop.Bounds({Vector3(1, 0, 0), Vector3(3, 2, 2)}).min == Vector3(0, 0, 0));
-    town.RefreshStudioObjects();
+    town.RefreshDefinitions();
     CHECK(town.StaticObjects().contains("Object/Rock"));
     {
         SceneLayoutDesc draft;
@@ -1166,13 +1196,13 @@ void StudioAssetPaths()
         fs::rename(rock.string() + ".saved", rock);
         for (const auto& json : {definition, file, guide}) fs::rename(json.string() + ".saved", json);
         fs::copy_file(file, duplicate);
-        town.RefreshStudioObjects();
+        town.RefreshDefinitions();
         const auto errors = inspect();
         CHECK(std::ranges::any_of(errors, [](const auto& issue) {
             return issue.find("Duplicate Particles ID: Fire") != std::string::npos;
         }));
         fs::remove(duplicate);
-        town.RefreshStudioObjects();
+        town.RefreshDefinitions();
         CHECK(inspect() == before);
     }
     const auto original = prop;
@@ -1197,7 +1227,7 @@ void StudioAssetPaths()
     CHECK(ReadObject(definition) == saved);
     fs::remove(definition);
     fs::remove(rock);
-    town.RefreshStudioObjects();
+    town.RefreshDefinitions();
     CHECK(town.StaticObjects().empty());
     town.Unload();
     fs::remove_all(root);

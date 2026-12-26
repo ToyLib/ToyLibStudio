@@ -20,9 +20,15 @@ void SceneEnvironment::Reset()
     mRuntime.SetSettings(mPresets.Current());
 }
 
-void SceneEnvironment::ReloadParticles()
+void SceneEnvironment::ReplaceParticleCatalog(std::shared_ptr<const ParticleCatalog> catalog)
 {
-    mRuntime.SetParticles(mPresets.RefreshParticles(mRuntime.Settings()));
+    mPresets.ReplaceParticleCatalog(std::move(catalog));
+    ApplyParticleSettings();
+}
+
+void SceneEnvironment::ApplyParticleSettings()
+{
+    mRuntime.SetParticles(mPresets.ParticlesFor(mRuntime.Settings()));
 }
 
 bool SceneEnvironment::SwitchPreset(const std::string& id)

@@ -19,10 +19,12 @@ public:
     const std::string& PresetID() const { return mPresets.PresetID(); }
     bool SwitchPreset(const std::string& id);
     void Reset();
-    void ReloadParticles();
+    void ApplyParticleSettings();
 
 private:
     friend class EnvironmentEditing;
+    friend class IScene;
+    void ReplaceParticleCatalog(std::shared_ptr<const ParticleCatalog> catalog);
     EnvironmentRuntime mRuntime;
     EnvironmentPresetCache mPresets;
     bool mCodeDefined = false;

@@ -2291,7 +2291,7 @@ void CheckFlightEditor(toy::Application& app)
         auto* first = scene.PlayParticle("FireBall", Vector3::Zero);
         auto* second = scene.PlayParticle("FireBall", Vector3::UnitY);
         CHECK(first && second && first != second);
-        scene.RefreshStudioObjects();
+        scene.RefreshDefinitions();
         CHECK(!scene.PlayParticle("FireBall", Vector3::Zero));
         CHECK(!scene.Particles().contains("FireBall"));
         // 再生済みの 2 個は維持し、更新後のプリセットは古い光源を追加しない。
@@ -2920,7 +2920,7 @@ void CheckFieldBoundary(toy::Application& app)
     }
     CHECK(field.CaptureActor("FieldMirror") && field.CaptureActor("FieldWater"));
     CHECK(!field.StaticObjects().contains("Capture/PlayerCamera"));
-    field.RefreshStudioObjects();
+    field.RefreshDefinitions();
     CHECK(field.CapturePresets().size() == 2 && field.StaticObjects().contains("Capture/FieldMirror"));
     auto* mirror = field.CaptureActor("FieldMirror")->GetComponent<MountedCapture>();
     CHECK(mirror && mirror->GetColorTexture()->GetWidth() == 256);
@@ -3289,7 +3289,7 @@ struct SmokeApp : toy::Application
         {
             auto& environment = room.EnsureEnvironment();
             environment.Runtime().Settings().particles = {{.type = "Snow"}};
-            environment.ReloadParticles();
+            environment.ApplyParticleSettings();
             environment.Runtime().RestartParticles();
             GetEnvironmentSystem()->SetWeather(toy::WeatherType::RAIN);
             room.ProcessInput({});

@@ -62,7 +62,7 @@ private:
 
 [SceneCharacters](../../ToyKit/src/KitScene/SceneCharacters.cpp) が所有する Agent は、プレイヤー、ゲーム側の `Update()`、NPC、仲間、敵の順で更新します。退出時は NPC・仲間・敵を先に破棄し、プレイヤーを破棄してから `UnloadScene()` を呼びます。ゲームが所有を続ける場合は `SetCharacterPlayer(player->GetBody())` で参照だけを渡します。
 
-Scene Editor で `RefreshCharacters()` を呼ぶと、KitGear のキャラクター定義から自動登録した項目を読み直します。手動登録した生成関数と配置済みの個体は維持されます。
+Scene Editor は起動時と **Refresh Assets** で `IScene::RefreshDefinitions()` を呼びます。粒子定義を一度読み込み、同じカタログから配置物、キャラクターの飛翔体、環境プリセットと編集中の環境の粒子を更新します。手動登録した生成関数と配置済みの個体は維持されます。
 
 ## 3. 身体と行動の組み合わせ
 

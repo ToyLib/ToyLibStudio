@@ -148,7 +148,7 @@ C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Desig
 
 - 地形、キャラクター、配置物、粒子の解決時に、定義の出所、素材パス、失敗理由を `SceneLayoutReferences` に記録する。`SceneDiagnostics::CheckLayout` は配置から参照された項目の記録を使い、素材の存在を検査する。診断時には JSON の再読込や Behavior の再登録を行わない。
 - Designer は下書きに追加した地形を `PrepareDraftTerrains` で事前解決する。HUD は下書きがあればそれを検査し、なければ最後の読み込み結果を使う。
-- ファイル変更を反映する場合は `RefreshCharacters`、`RefreshStudioObjects`、`ReloadHud` を明示的に呼ぶ。配置済み地形はシーンを再初期化して更新する。
+- 配置候補の変更は `IScene::RefreshDefinitions` で一括反映する。粒子カタログを一度構築し、Object と Character の参照を解決してから登録を更新する。環境は保存済みの全プリセットと編集中の設定で粒子参照だけを更新し、編集原本と配置済みの個体を維持する。HUD は `ReloadHud` で再読み込みする。配置済み地形はシーンを再初期化して更新する。
 
 ## 設定項目を追加するとき
 
@@ -188,8 +188,8 @@ C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Desig
 
 ### シーンのキャッシュと再生成
 
-- シーン初期化時に `ReadParticleCatalog` で粒子定義を読み込む。配置、`PlayParticle`、環境とプリセット、プレイヤーの飛翔体が同じカタログを参照する。未登録の ID は `nullptr` を返す。編集後は `RefreshStudioObjects` で更新する。
-- `RefreshCharacters` はキャラクター JSON の走査結果を保持し、自動登録する型ごとに `CharacterTemplate` を準備する。演出専用の配置には身体の定義だけを使う。ゲームが手動登録した生成関数は自動登録より優先する。
+- シーン初期化時に `ReadParticleCatalog` で粒子定義を読み込む。配置、`PlayParticle`、環境とプリセット、プレイヤーの飛翔体が同じカタログを参照する。未登録の ID は `nullptr` を返す。編集後は `RefreshDefinitions` で更新する。
+- `RefreshDefinitions` はキャラクター JSON の走査結果を保持し、自動登録する型ごとに `CharacterTemplate` を準備する。演出専用の配置には身体の定義だけを使う。ゲームが手動登録した生成関数は自動登録より優先する。
 - 敵、NPC、仲間は `MakeEnemyFactory`、`MakeNPCFactory`、`MakeCompanionFactory` に解決済みの `CharacterTemplate` を渡して登録する。初回生成と再出現では同じ生成関数を使い、キャラクターやグラフの定義ファイルを読み直さない。
 - `CharacterTemplate::Instantiate` は生成のたびに新しい Behavior と Lua VM を持つ `CharacterAsset` を作る。メッシュとモーションは生成時に確認する。更新済みの定義は次の配置・再出現から有効で、既存個体の状態は変えない。シーンを終了するとキャッシュを破棄する。
 

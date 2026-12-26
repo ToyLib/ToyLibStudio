@@ -173,7 +173,7 @@ bool IScene::UseFixedCamera(const std::string& eyeID, const std::string& targetI
 
 void IScene::InitEnvironment(const SceneDefinitionResolver& resolver)
 {
-    BindParticles(resolver.Particles(mReferences));
+    BindParticles(std::make_shared<const ParticleCatalog>(resolver.Particles(mReferences)));
     DefineEnvironment();
     if (!mEnvironment)
     {
@@ -191,16 +191,29 @@ void IScene::InitEnvironment(const SceneDefinitionResolver& resolver)
     }
 }
 
-void IScene::RefreshCharacters()
+void IScene::RefreshDefinitions()
 {
-    if (mApp) ResolveCharacters(SceneDefinitionResolver(*mApp->GetAssetManager(), GetSceneID()));
+    if (!mApp) return;
+    // 同じマウントと粒子定義から依存先を解決してから、次の生成に使う登録を入れ替える。
+    const SceneDefinitionResolver resolver(*mApp->GetAssetManager(), GetSceneID());
+    SceneLayoutReferences references;
+    auto particles = std::make_shared<const ParticleCatalog>(resolver.Particles(references));
+    auto objects = ResolveObjects(resolver, *particles, references);
+    auto characters = ResolveCharacters(resolver, particles, references);
+
+    references.terrains = std::move(mReferences.terrains);
+    mReferences = std::move(references);
+    BindParticles(std::move(particles));
+    InstallObjects(std::move(objects));
+    mCharacters.Install(std::move(characters));
 }
 
-void IScene::ResolveCharacters(const SceneDefinitionResolver& resolver)
+ResolvedSceneCharacters IScene::ResolveCharacters(const SceneDefinitionResolver& resolver,
+    std::shared_ptr<const ParticleCatalog> particles, SceneLayoutReferences& references)
 {
-    mCharacters.Install(resolver.Characters(mParticles, mReferences, mCharacters.PlayerDefinitions(),
+    return resolver.Characters(std::move(particles), references, mCharacters.PlayerDefinitions(),
         [this](const auto& id) { return mCharacters.ManuallyRegistered(id); },
-        [this](auto& registry) { ConfigureRuntime(registry); }));
+        [this](auto& registry) { ConfigureRuntime(registry); });
 }
 
 void IScene::InitWorld(const SceneDefinitionResolver& resolver)
@@ -220,12 +233,12 @@ void IScene::InitWorld(const SceneDefinitionResolver& resolver)
             if (capture.id != id) throw std::invalid_argument("Cannot rename capture preset: " + id);
             RegisterSceneCapture(std::move(capture));
         }
-        if (!layout->staticObjects.empty()) RefreshStaticObjects(resolver);
+        if (!layout->staticObjects.empty()) InstallObjects(ResolveObjects(resolver, *mParticles, mReferences));
         ApplyLayout(assets.terrains);
         mPostEffect.SetSettings(layout->postEffect);
         if (const auto& camera = layout->fixedCamera) UseFixedCamera(camera->eye, camera->target);
     }
-    ResolveCharacters(resolver);
+    mCharacters.Install(ResolveCharacters(resolver, mParticles, mReferences));
     SceneDiagnostics report{*mApp->GetAssetManager()};
     InspectLayout(report, nullptr);
     mLayoutBlocked = report.layoutBlocked;
@@ -343,7 +356,8 @@ void IScene::DestroyAllActors()
     }
     mTimedParticles.clear();
     mParticleFactories.clear();
-    mParticles->clear();
+    mParticles = std::make_shared<const ParticleCatalog>();
+    ClearAutomaticObjects();
     mCaptures.clear();
     for (const auto& [id, handle] : mHudCaptures)
     {

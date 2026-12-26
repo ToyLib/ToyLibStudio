@@ -291,7 +291,7 @@ void SceneCharacterLifecycle()
     CHECK(scene.allies == std::vector<float>({5}));
     const auto original = scene.guide;
     scene.Tick(0.1f);
-    scene.RefreshCharacters();
+    scene.RefreshDefinitions();
     scene.Tick(0.1f);
     CHECK(original.Resolve() && original.Resolve() == scene.guide.Resolve());
     CHECK(scene.counter->updates == 2 && scene.spawned == 2);

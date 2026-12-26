@@ -24,6 +24,7 @@
 #include "KitGameplay/Interaction.h"
 #include "KitObject/SceneCaptureDesc.h"
 #include <map>
+#include <set>
 #include <span>
 #include <optional>
 #include <unordered_map>
@@ -38,6 +39,8 @@ namespace toy { class ConfirmDialogActor; class NineSliceSpriteComponent; }
 namespace toy::kit {
 
 class SceneDefinitionResolver;
+struct SceneObjects;
+struct ResolvedSceneCharacters;
 namespace runtime { struct CharacterRegistry; }
 
 struct PlayerSpawnDesc
@@ -182,8 +185,8 @@ public:
     const auto& Enemies() const { return mCharacters.Enemies(); }
 
     const auto& Companions() const { return mCharacters.Companions(); }
-    void RefreshCharacters();
-    void RefreshStudioObjects();
+    // 配置候補と今後の生成に使う定義を一括更新する。配置済みの個体と編集原本は維持する。
+    void RefreshDefinitions();
     const auto& CharacterNames() const { return mCharacters.CharacterNames(); }
 
     // この Scene の間だけ出す項目（「再開」の次に並ぶ）
@@ -495,7 +498,7 @@ private:
     bool mPlayerRequiresCombat { false };
     std::map<std::string, PlacementFactory> mStaticFactories, mParticleFactories;
     std::map<std::string, ActorHandle> mCaptures;
-    std::vector<std::string> mStudioObjects;
+    std::set<std::string> mAutomaticObjects;
     std::map<std::string, SceneCaptureDesc> mCapturePresets;
     std::map<std::string, ActorHandle> mHudCaptures;
     Actor* EnsureHudCapture(const std::string& preset);
@@ -528,11 +531,14 @@ private:
     toy::Application* mApp { nullptr };
     toy::CameraHandle mFixedCamera;
     void BindCaptureTargets();
-    // Scene が生成した Actor 一覧
-    void BindParticles(ParticleCatalog particles);
-    void ResolveCharacters(const SceneDefinitionResolver& resolver);
-    void RefreshStaticObjects(const SceneDefinitionResolver& resolver);
-    std::shared_ptr<ParticleCatalog> mParticles = std::make_shared<ParticleCatalog>();
+    void BindParticles(std::shared_ptr<const ParticleCatalog> particles);
+    ResolvedSceneCharacters ResolveCharacters(const SceneDefinitionResolver& resolver,
+        std::shared_ptr<const ParticleCatalog> particles, SceneLayoutReferences& references);
+    SceneObjects ResolveObjects(const SceneDefinitionResolver& resolver, const ParticleCatalog& particles,
+                                SceneLayoutReferences& references) const;
+    void InstallObjects(SceneObjects definitions);
+    void ClearAutomaticObjects();
+    std::shared_ptr<const ParticleCatalog> mParticles = std::make_shared<const ParticleCatalog>();
     struct TimedParticle { std::unique_ptr<StandaloneActor> actor; float remaining; };
     std::vector<TimedParticle> mTimedParticles;
     void UpdateParticles(float deltaTime);

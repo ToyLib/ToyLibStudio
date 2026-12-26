@@ -23,11 +23,17 @@ bool EnvironmentPresetCache::Select(const std::string& id)
     return true;
 }
 
-ParticleCatalog EnvironmentPresetCache::RefreshParticles(const EnvironmentDesc& draft)
+void EnvironmentPresetCache::ReplaceParticleCatalog(std::shared_ptr<const ParticleCatalog> catalog)
 {
+    if (!catalog) throw std::invalid_argument("Missing particle catalog");
+    mCatalog = std::move(catalog);
     for (auto& [id, preset] : mPresets)
         preset.particles = ResolveEnvironmentParticles(*mCatalog, preset.desc);
-    return ResolveEnvironmentParticles(*mCatalog, draft);
+}
+
+ParticleCatalog EnvironmentPresetCache::ParticlesFor(const EnvironmentDesc& settings) const
+{
+    return ResolveEnvironmentParticles(*mCatalog, settings);
 }
 
 } // namespace toy::kit

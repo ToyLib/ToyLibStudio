@@ -338,7 +338,7 @@ void EnvironmentEditor::DrawContents(Application& app, EnvironmentEditing& env, 
     EditEnvironment(env.Runtime(), *app.GetTimeOfDaySystem(), paused);
     if (EditParticles(app, env.Runtime().Settings().particles, true))
     {
-        env.ReloadParticles();
+        env.ApplyParticleSettings();
     }
     ShowEnvironment(app, *lighting);
     ImGui::Separator();

@@ -26,7 +26,7 @@ void SceneViewer::Session::AddMenu(const char* title, LayoutDraft::Kind kind, co
     {
         if (kind == LayoutDraft::Static || kind == LayoutDraft::Particle)
         {
-            owner->RefreshStudioObjects();
+            owner->RefreshDefinitions();
         }
         ImGui::OpenPopup(title);
     }
@@ -224,8 +224,7 @@ void SceneViewer::Session::Placements(Application& app, float scale)
         ImGui::SameLine();
         if (ImGui::Button(Label("Refresh Assets")))
         {
-            owner->RefreshStudioObjects();
-            owner->RefreshCharacters();
+            owner->RefreshDefinitions();
         }
         if (ImGui::IsItemHovered())
         {

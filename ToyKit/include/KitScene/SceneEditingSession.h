@@ -38,7 +38,7 @@ public:
     EnvironmentRuntime& Runtime() const { return mEnvironment.Runtime(); }
     bool HasUnsavedChanges() const { return Runtime().Settings() != Document().Settings(); }
     void Reset() { mEnvironment.Reset(); }
-    void ReloadParticles() { mEnvironment.ReloadParticles(); }
+    void ApplyParticleSettings() { mEnvironment.ApplyParticleSettings(); }
     bool Open(const std::string& path);
     bool OpenPresetForEditing(const std::string& id);
     bool Reload();
