@@ -406,10 +406,10 @@ void BehaviorDraft::Save(const Project& project, CharacterDesc& actor, rt::State
         if (originals.contains(row.behavior))
         {
             const auto manifest = (scriptsDir / spec.script).replace_extension(".json");
-            copyOnEdit = !spec.script.starts_with(actor.id + "_") || !fs::is_regular_file(manifest) ||
+            copyOnEdit = otherFiles.contains(spec.script) || !spec.script.starts_with(actor.id + "_") || !fs::is_regular_file(manifest) ||
                          rt::BehaviorDeclaration::Load(manifest).inherits;
         }
-        if (!staged && (fork || otherFiles.contains(spec.script) || copyOnEdit))
+        if (!staged && (fork || copyOnEdit))
         {
             const auto name = pending.Name(project, data.id + "_" + row.id);
             row.behavior = pending.Copy(project, name, registry, row.behavior);

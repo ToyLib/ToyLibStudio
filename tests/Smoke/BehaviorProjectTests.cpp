@@ -780,7 +780,12 @@ ctx -- receiver
         CHECK(check.characters.at("Orc").stateGraph == "Orc");
         CHECK(rt::DefinitionJson(check.definitions.at("Dino")) == dino);
         CHECK(ReadScript(temp.game, "Dino_Battle.lua") == text);
-        CHECK(ReadScript(temp.game, "Orc_Battle.lua").ends_with("-- Orc"));
+        // 他の敵も使う元の Lua は残し、編集した Orc だけを複製先に向ける。
+        CHECK(ReadScript(temp.game, spec.script) == text);
+        const auto edited = check.definitions.at("Orc").states.at(1).behavior;
+        CHECK(edited != battle);
+        const auto updated = rt::CharacterRegistry::ForProject(temp.game, orc);
+        CHECK(ReadScript(temp.game, updated.behaviors.at(edited).script).ends_with("-- Orc"));
         CHECK(check.definitions.at("Orc").states.back().behavior == "ToyKit.Inactive");
         // Model a pre-migration project without keeping shared definitions in the sample.
         orc.stateGraph = "Dino";
