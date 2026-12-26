@@ -770,7 +770,7 @@ struct Workspace final : studio::assets::Editor
             ParticleLink(draft.particles[i].type);
             ImGui::PopID();
         }
-        if (gear::EditParticles(app, draft.particles, false))
+        if (gear::EditParticles(project.Paths(), draft.particles, false))
         {
             RefreshEffects();
         }

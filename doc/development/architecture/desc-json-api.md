@@ -29,7 +29,7 @@ Scene Editor と HUD は実行時のマウントを共有する。Layout、Audio
 
 ## シーン定義と実行状態
 
-[SceneDefinitionResolver](../../../ToyKit/include/KitScene/SceneDefinitionResolver.h) はシーン開始時にマウント設定とシーン ID を受け取り、構築フックの順に定義を解決する。[SceneDefinitions](../../../ToyKit/include/KitScene/SceneDefinitions.h) は台本、実行用の配置、読み込みエラー、選択済みの難易度を保持する。編集原本は [SceneEditingSession](../../../ToyKit/include/KitScene/SceneEditingSession.h) がシーン終了まで保持する。
+[SceneDefinitionResolver](../../../ToyKit/include/KitScene/SceneDefinitionResolver.h) は `IScene::Init` で `DefinitionPaths` とシーン ID を受け取り、構築フックの順に定義を解決する。`IScene` はこの Resolver を `Unload` まで保持し、`RefreshDefinitions`、`ReloadHud`、地形の下書き解決にも再利用する。[SceneDefinitions](../../../ToyKit/include/KitScene/SceneDefinitions.h) は台本、実行用の配置、読み込みエラー、選択済みの難易度を保持する。編集原本は [SceneEditingSession](../../../ToyKit/include/KitScene/SceneEditingSession.h) がシーン終了まで保持する。
 
 1. 粒子を準備して `DefineEnvironment()` を呼ぶ。C++ で指定されなかった環境、プリセット、音声を解決する。
 2. 台本を準備して `DefineWorld()` を呼ぶ。配置と難易度を確定し、キャプチャ、地形、配置物の定義を解決する。C++ の配置が不正なときはエラーを保持し、ファイルへ切り替えない。
@@ -71,7 +71,7 @@ Gear は `IScene::Editing()` から Layout、Audio、Environment の編集 API �
 
 [Game/ProjectData.h](../../../Game/ProjectData.h) はこのリポジトリのゲームと Designer が共有する配置規約を定める。作品の `Entry.h` が `game_entry::ProjectData::Mount` を選び、起動時に `KitGear/Settings.json` を ToyKit の `LoadDirectorySettings` で読む。`DirectorySettings` は割り当てを保持し、指定されたルートに対して検証する。GearConfig は `DirectorySettingsDocument` で編集し、未知の項目の保持と保存時の競合検出は ToyKit の JSON 実装が行う。設定がなければ標準のフォルダー名を使う。Designer も同じ `ProjectData` を編集用 API とプレビューに渡す。
 
-[ToyKit の DefinitionPaths](../../../ToyKit/include/KitCore/DefinitionPaths.h) は作品ルートと、定義ルートおよび論理フォルダー名からの割り当てを受け取る。実行中の `DefinitionPaths(assets)` は `AssetManager` のマウント表を作成時点でコピーし、同じ `AssetMountTable` の処理で論理パスを解決する。再マウント後は新しい `DefinitionPaths` を取得する。未登録の `Definitions/` と `ToyKit/` は空のパスになり、Assets 内の同名フォルダーを探索しない。作品ごとに異なる保存先を指定でき、設定ファイルも必須ではない。
+[ToyKit の DefinitionPaths](../../../ToyKit/include/KitCore/DefinitionPaths.h) は作品ルートと、定義ルートおよび論理フォルダー名からの割り当てを受け取る。実行中の `DefinitionPaths(assets)` は `AssetManager` のマウント表を作成時点でコピーし、同じ `AssetMountTable` の処理で論理パスを解決する。`DefinitionPaths` のコピーは読み取り専用の設定を共有する。シーン内では `IScene::Paths()` を使い、診断、編集用 Document、Gear の素材候補と保存先も同じ設定を参照する。再マウントは次の `Init` で反映する。初回シーン生成前の編集可否はアプリのマウントで判定する。未登録の `Definitions/` と `ToyKit/` は空のパスになり、Assets 内の同名フォルダーを探索しない。作品ごとに異なる保存先を指定でき、設定ファイルも必須ではない。
 
 ```cpp
 using toy::kit::DefinitionPaths;

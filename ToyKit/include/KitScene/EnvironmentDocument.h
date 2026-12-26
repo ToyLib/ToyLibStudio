@@ -12,7 +12,8 @@ std::string EnvironmentJson(const EnvironmentDesc& desc);
 class EnvironmentDocument
 {
 public:
-    EnvironmentDocument(const AssetManager& assets, std::string sceneID, EnvironmentDesc initial);
+    const DefinitionPaths& Paths() const { return paths; }
+    EnvironmentDocument(DefinitionPaths mounted, std::string sceneID, EnvironmentDesc initial);
     const EnvironmentDesc& Settings() const { return mCurrent.settings; }
     const std::string& Path() const { return mCurrent.path; }
     bool Open(const std::string& path);
@@ -36,8 +37,8 @@ private:
     };
     // 呼び出し元が列挙済みのプリセットだけを読み込む。
     bool LoadNamedPreset(const std::string& id);
-    const AssetManager& mAssets;
     bool LoadFile(const std::string& path);
+    DefinitionPaths paths;
     std::string mSceneID;
     std::string mPresetID = "Default";
     Snapshot mCurrent;

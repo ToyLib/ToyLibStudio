@@ -236,7 +236,7 @@ void SceneDefinitionResolution()
     fs::create_directories(dir);
     toy::AssetManager assets;
     assets.Mount(toy::Mount::Definitions, root, {{DefinitionPaths::Scenes, "Levels"}});
-    SceneDefinitionResolver resolver(assets, "Room");
+    SceneDefinitionResolver resolver(DefinitionPaths(assets), "Room");
     const auto layout = DefinitionPaths::SceneFileIn(dir, DefinitionPaths::SceneFile::Layout);
     SceneDefinitions empty;
     auto emptyDocument = resolver.ResolveWorld(empty, {});
@@ -273,7 +273,21 @@ void SceneDefinitionResolution()
     toy::Application app;
     app.GetAssetManager()->Mount(toy::Mount::Definitions, root, {{DefinitionPaths::Scenes, "Levels"}});
     room.Init({&app});
+    const auto snapshot = room.Paths();
+    const auto other = root / "Other";
+    fs::create_directories(other / "HUDs");
+    std::ofstream(other / "HUDs/Room.json") << "broken";
+    app.GetAssetManager()->Mount(toy::Mount::Definitions, other);
+    CHECK(room.Paths().DataRoot() == root);
+    CHECK(&snapshot.DataRoot() == &room.Paths().DataRoot());
+    CHECK(room.ReloadHud());
+    room.RefreshDefinitions();
     auto& editing = room.Editing();
+    EnvironmentDocument env(room.Paths(), "Room", {});
+    CHECK(&env.Paths().DataRoot() == &room.Paths().DataRoot());
+    CHECK(env.CreatePreset("Evening", {}));
+    CHECK(fs::exists(dir / "Environments/Evening.json"));
+    CHECK(!fs::exists(other / "Scenes"));
     CHECK(editing.Layout() && editing.Layout()->path == layout.string());
     const SceneAudioDesc stop{.mode = BGMMode::Stop};
     CHECK(editing.SaveAudio(stop) && room.GetAudio().Settings() == stop);
@@ -290,6 +304,14 @@ void SceneDefinitionResolution()
     CHECK(editing.ReloadAudio() && room.GetAudio().Settings().mode == BGMMode::Continue);
     room.Unload();
     CHECK(!editing.Layout() && editing.Audio().Path().empty() && !editing.SaveAudio({}));
+    CHECK(!fs::exists(other / "Scenes"));
+    CHECK(snapshot.DataRoot() == root);
+    fs::remove(other / "HUDs/Room.json");
+    room.Init({&app});
+    CHECK(room.Paths().DataRoot() == other);
+    CHECK(editing.SaveAudio(stop));
+    CHECK(fs::exists(other / "Scenes/Room/Audio.json"));
+    room.Unload();
     fs::remove_all(root);
 }
 

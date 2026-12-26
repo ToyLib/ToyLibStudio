@@ -336,7 +336,7 @@ void EnvironmentEditor::DrawContents(Application& app, EnvironmentEditing& env, 
     ImGui::BeginChild("EnvironmentTab");
     DrawPresets(env);
     EditEnvironment(env.Runtime(), *app.GetTimeOfDaySystem(), paused);
-    if (EditParticles(app, env.Runtime().Settings().particles, true))
+    if (EditParticles(env.Document().Paths(), env.Runtime().Settings().particles, true))
     {
         env.ApplyParticleSettings();
     }

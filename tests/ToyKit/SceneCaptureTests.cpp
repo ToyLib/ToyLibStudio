@@ -92,7 +92,7 @@ void CaptureAssets()
         SceneLayoutDesc layout;
         layout.capturePresets = {d.id};
         SceneLayoutReferences references;
-        SceneDefinitionResolver resolver(*app.GetAssetManager(), "Test");
+        SceneDefinitionResolver resolver(paths, "Test");
         CHECK(resolver.LayoutAssets(layout, references, {{d.id, d}}).captures.empty());
         auto resolved = resolver.LayoutAssets(layout, references, {});
         CHECK(resolved.captures.size() == 1);

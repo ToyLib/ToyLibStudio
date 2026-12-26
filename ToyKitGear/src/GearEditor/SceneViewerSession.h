@@ -159,8 +159,8 @@ struct SceneViewer::Session
         return owner->GetSceneLayoutDesc() && !owner->Editing().Layout();
     }
 
-    Session(IScene& owner, Application& app)
-        : owner(&owner), paths(*app.GetAssetManager()),
+    explicit Session(IScene& owner)
+        : owner(&owner), paths(owner.Paths()),
           document(LayoutSource(owner)), draft(document, owner.Editing().Layout() ? owner.GetSceneLayoutDesc() : nullptr),
           preview(owner), audio(owner), files(paths) {}
 

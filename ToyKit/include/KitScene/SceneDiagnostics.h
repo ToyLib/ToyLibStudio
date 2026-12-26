@@ -1,10 +1,10 @@
 #pragma once
 
+#include "KitCore/DefinitionPaths.h"
 #include "KitScene/SceneLayoutDesc.h"
 #include "KitUI/HUD/HudBindings.h"
 #include <map>
 
-namespace toy { class AssetManager; }
 
 namespace toy::kit {
 
@@ -27,7 +27,7 @@ struct SceneLayoutReferences
 // 起動時とエディタの下書きで同じ検査を使う。素材のロードや Actor 生成は行わない。
 struct SceneDiagnostics
 {
-    const AssetManager& assets;
+    DefinitionPaths paths;
     std::string layoutFile, hudFile;
     std::vector<std::string> issues;
 

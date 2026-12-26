@@ -173,7 +173,7 @@ void SceneChecks()
     const auto rects = hud.Resolve({Vector2::Zero, Vector2(1280, 720)});
     CHECK(rects.size() == 7 && rects.at("Controls").pos.y == 669);
     CHECK(rects.at("Pulse").size.x == 285 && rects.at("Deliver").pos.x == 515);
-    SceneDiagnostics report{*app.GetAssetManager(), "Run (C++ Layout)", "Run (C++ HUD)"};
+    SceneDiagnostics report{DefinitionPaths(*app.GetAssetManager()), "Run (C++ Layout)", "Run (C++ HUD)"};
     report.CheckLayout(scene, {});
     HudBindings bindings;
     bindings.BindText("Score", [] { return "Score"; });
@@ -194,7 +194,7 @@ void SceneChecks()
     };
     auto wrongID = scene;
     wrongID.npcs.front().targetId = "Other";
-    SceneDiagnostics invalidTarget{*app.GetAssetManager()};
+    SceneDiagnostics invalidTarget{report.paths};
     CheckRunLayout(wrongID, {}, invalidTarget);
     CHECK(invalidTarget.layoutBlocked);
     scene.grounds.front().model = "ToyKit/Terrain/Missing.glb";

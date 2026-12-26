@@ -75,7 +75,7 @@ struct RelaySmoke final : toy::Application
         if (timeout)
         {
             toy::kit::SceneEnvironment runtime(*this, nullptr, std::make_shared<toy::kit::ParticleCatalog>());
-            toy::kit::EnvironmentEditing probe(runtime, toy::kit::EnvironmentDocument(*GetAssetManager(), "Run", runtime.Runtime().Settings()));
+            toy::kit::EnvironmentEditing probe(runtime, toy::kit::EnvironmentDocument(toy::kit::DefinitionPaths(*GetAssetManager()), "Run", runtime.Runtime().Settings()));
             CHECK(probe.Document().Presets() == std::vector<std::string>({"Default", "Local"}));
             CHECK(!runtime.SwitchPreset("Old"));
             CHECK(!probe.SaveAs("Definitions/Scenes/Run/Environments/Unexpected.json", false));

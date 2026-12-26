@@ -25,7 +25,7 @@ void GameApplication::InitGame()
     ConfigureDefaults(defaults);
     mFlow.mDefaults = std::move(defaults);
     const auto file = paths.Enabled() ? paths.Resolve(DefinitionPaths::Flow()) : std::filesystem::path{};
-    RegisterProjectEvents(mFlow.GetEventRegistry(), assets);
+    RegisterProjectEvents(mFlow.GetEventRegistry(), paths);
     auto initial = ConfigureGame(mFlow);
     // Studio が開始候補を列挙する前に、フローの未登録ノードだけを補う。
     std::optional<FlowDefinition> definition;

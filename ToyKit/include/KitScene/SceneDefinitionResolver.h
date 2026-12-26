@@ -43,7 +43,8 @@ struct SceneObjects
 class SceneDefinitionResolver
 {
 public:
-    SceneDefinitionResolver(const AssetManager& assets, std::string sceneID);
+    const DefinitionPaths& Paths() const { return paths; }
+    SceneDefinitionResolver(DefinitionPaths mounted, std::string sceneID);
     ProjectDefaults StandaloneDefaults(EventRegistry& events) const;
     ParticleCatalog Particles(SceneLayoutReferences& references) const;
     std::optional<EnvironmentDocument> Environment() const;
@@ -66,7 +67,6 @@ public:
     std::optional<HudLayoutDesc> Hud(const std::optional<HudLayoutDesc>& code, SceneDiagnostics& report) const;
 
 private:
-    const AssetManager& mAssets;
     DefinitionPaths paths;
     std::string id;
 };

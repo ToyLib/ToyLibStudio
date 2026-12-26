@@ -1004,7 +1004,7 @@ void GeneratedTerrain()
     SceneLayoutDesc layout;
     layout.grounds = {draft.grounds.front(), draft.grounds.front()};
     for (auto& item : layout.grounds) item.terrain = logical;
-    const auto resolved = SceneDefinitionResolver(*app.GetAssetManager(), "Hills").LayoutAssets(layout, references, {});
+    const auto resolved = SceneDefinitionResolver(paths, "Hills").LayoutAssets(layout, references, {});
     CHECK(resolved.terrains.size() == 1 && references.terrains.size() == 1);
     const auto height = file.parent_path()/"Hill.height";
     fs::rename(file, dir/"Hill.terrain.json");

@@ -425,7 +425,7 @@ void StandardAssets()
     SceneLayoutReferences references;
     for (const auto& [id, entry] : character::ScanCharacters(paths))
         references.AddCharacter(entry.path.generic_string(), entry.data);
-    SceneDiagnostics check{assets, loaded->path, "HUDs/Run.json"};
+    SceneDiagnostics check{paths, loaded->path, "HUDs/Run.json"};
     check.CheckLayout(loaded->desc, references);
     check.CheckHud(hud, {});
     check.RequireWidget(hud, "Energy", HudSlotType::Gauge);
@@ -927,7 +927,7 @@ void StudioAssetPaths()
     saveRole("Scout", CharacterRole::Enemy);
     saveRole("Player", CharacterRole::Player);
     {
-        SceneDefinitionResolver resolver(*app.GetAssetManager(), "Town");
+        SceneDefinitionResolver resolver(paths, "Town");
         SceneLayoutReferences references;
         auto particles = std::make_shared<ParticleCatalog>();
         auto failed = resolver.Characters(particles, references, {},

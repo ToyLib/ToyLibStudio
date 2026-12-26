@@ -4,8 +4,6 @@
 #include <filesystem>
 #include <optional>
 
-namespace toy { class AssetManager; }
-
 namespace toy::kit {
 struct FlowDefinition;
 struct FlowDocument;
@@ -25,7 +23,7 @@ struct EventDocument
 EventDocument ParseEvents(const std::string& json);
 std::string EventsJson(const EventDocument& document);
 EventDocument ReadEvents(const std::filesystem::path& file);
-void RegisterProjectEvents(EventRegistry& registry, const toy::AssetManager& assets);
+void RegisterProjectEvents(EventRegistry& registry, const DefinitionPaths& paths);
 EventRegistry ProjectEvents(const DefinitionPaths& paths);
 
 class EventFile

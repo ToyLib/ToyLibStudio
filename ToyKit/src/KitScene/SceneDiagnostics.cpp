@@ -43,7 +43,7 @@ void SceneDiagnostics::Asset(const std::string& file, const std::string& id, con
         return;
     }
     std::error_code ec;
-    if (!std::filesystem::is_regular_file(DefinitionPaths(assets).Resolve(path), ec))
+    if (!std::filesystem::is_regular_file(paths.Resolve(path), ec))
     {
         Report(file, id, "missing asset: " + path);
     }

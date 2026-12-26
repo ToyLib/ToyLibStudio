@@ -2958,10 +2958,12 @@ void CheckFieldBoundary(toy::Application& app)
         const auto dir = fs::temp_directory_path() / ("ToyLighting_" + std::to_string(SDL_GetTicksNS()));
         CHECK(fs::create_directory(dir));
         struct Cleanup { fs::path dir; ~Cleanup() { std::error_code ec; fs::remove_all(dir, ec); } } cleanup{dir};
-        const auto file = dir / "Environment.json";
+        const DefinitionPaths previewPaths(dir, {dir, {}});
+        const auto file = previewPaths.Resolve(DefinitionPaths::ScenePath("Field", DefinitionPaths::SceneFile::Environment));
+        fs::create_directories(file.parent_path());
         fs::copy_file(field.Editing().Environment().Document().Path(), file);
-        SceneEnvironment preview(app, nullptr, std::make_shared<ParticleCatalog>(ReadParticleCatalog(DefinitionPaths(*app.GetAssetManager()))));
-        EnvironmentEditing edited(preview, EnvironmentDocument(*app.GetAssetManager(), "Field", preview.Runtime().Settings()));
+        SceneEnvironment preview(app, nullptr, std::make_shared<ParticleCatalog>(ReadParticleCatalog(field.Paths())));
+        EnvironmentEditing edited(preview, EnvironmentDocument(previewPaths, "Field", preview.Runtime().Settings()));
         CHECK(edited.Open(file.string()));
         auto& draft = edited.Runtime().Settings();
         draft.sky = SkyType::Weather;

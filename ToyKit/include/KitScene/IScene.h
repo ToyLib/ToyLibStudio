@@ -97,6 +97,8 @@ public:
 
     // 空なら自動読込を行わず、コード設定を使う。
     virtual const char* GetSceneID() const { return ""; }
+    // Init から Unload まで共通。再マウントは次回の Init で反映する。
+    const DefinitionPaths& Paths() const;
     const ProjectDefaults& Defaults() const;
     const PhaseController& Phases() const { return mPhases; }
     SceneStage& GetStage() { return mStage; }
@@ -491,6 +493,7 @@ private:
     SceneStage mStage{*this};
     SceneAudio mAudio;
     friend class SceneEditingSession;
+    std::unique_ptr<const SceneDefinitionResolver> mResolver;
     SceneEditingSession mEditing{*this};
     bool mCodeAudio = false;
     ScenePostEffect mPostEffect;

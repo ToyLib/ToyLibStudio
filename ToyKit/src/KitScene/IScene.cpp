@@ -85,6 +85,12 @@ void IScene::Tick(float deltaTime)
     UpdateHud();
 }
 
+const DefinitionPaths& IScene::Paths() const
+{
+    if (!mResolver) throw std::logic_error("Scene is not initialized");
+    return mResolver->Paths();
+}
+
 IScene::~IScene()
 {
     mEditing.Clear();
@@ -101,7 +107,8 @@ void IScene::Init(const SceneContext& ctx)
 {
     const std::string id = mRegisteredID.empty() ? GetSceneID() : mRegisteredID;
     if (!ctx.app) throw std::invalid_argument("Scene requires an application");
-    const SceneDefinitionResolver resolver(*ctx.app->GetAssetManager(), GetSceneID());
+    mResolver = std::make_unique<SceneDefinitionResolver>(DefinitionPaths(*ctx.app->GetAssetManager()), GetSceneID());
+    const auto& resolver = *mResolver;
     if (!mFlow)
         mStandaloneDefaults = std::make_unique<ProjectDefaults>(resolver.StandaloneDefaults(mEvents->Registry()));
     mEvents->progress = [this](const Event& event, bool samePhase) {
@@ -195,7 +202,7 @@ void IScene::RefreshDefinitions()
 {
     if (!mApp) return;
     // 同じマウントと粒子定義から依存先を解決してから、次の生成に使う登録を入れ替える。
-    const SceneDefinitionResolver resolver(*mApp->GetAssetManager(), GetSceneID());
+    const auto& resolver = *mResolver;
     SceneLayoutReferences references;
     auto particles = std::make_shared<const ParticleCatalog>(resolver.Particles(references));
     auto objects = ResolveObjects(resolver, *particles, references);
@@ -239,7 +246,7 @@ void IScene::InitWorld(const SceneDefinitionResolver& resolver)
         if (const auto& camera = layout->fixedCamera) UseFixedCamera(camera->eye, camera->target);
     }
     mCharacters.Install(ResolveCharacters(resolver, mParticles, mReferences));
-    SceneDiagnostics report{*mApp->GetAssetManager()};
+    SceneDiagnostics report{Paths()};
     InspectLayout(report, nullptr);
     mLayoutBlocked = report.layoutBlocked;
     for (const auto& issue : report.issues)
@@ -339,6 +346,7 @@ void IScene::Unload()
     mEnvironment.reset();
     DestroyAllActors();
     mDefinitions = {};
+    mResolver.reset();
     mApp = nullptr;
 }
 

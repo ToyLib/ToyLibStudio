@@ -5,6 +5,7 @@
 #include <cctype>
 #include <filesystem>
 #include <initializer_list>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -59,21 +60,10 @@ public:
 
     // 物理ルートと論理フォルダーの割り当ては作品側が決める。
     using Config = AssetManager::MountPoint;
-    DefinitionPaths(const Path& game, Config config)
-        : mGame(game), mMounts(ProjectPaths::CreateMounts(game))
-    {
-        if (config.root.empty()) return;
-        for (auto folder : {BehaviorScripts, GameBehaviorScripts, ProjectileScripts})
-            config.directories.try_emplace(folder, DefaultDirectory(folder));
-        mMounts.Mount(Root, config.root, std::move(config.directories));
-        CheckRoot();
-    }
-
-    // 実行中の割り当てをそのまま保持する。再マウント後の設定は新しいインスタンスで取得する。
-    explicit DefinitionPaths(const AssetManager& assets)
-        : mGame(ProjectPaths::Base(assets)), mMounts(assets.Mounts()) { CheckRoot(); }
-
-    void Mount(AssetManager& assets) const { ProjectPaths::Apply(assets, mMounts); }
+    DefinitionPaths(const Path& game, Config config);
+    // コピーは同じ不変のマウント設定を共有する。再取得は次のシーン初期化時に行う。
+    explicit DefinitionPaths(const AssetManager& assets);
+    void Mount(AssetManager& assets) const { ProjectPaths::Apply(assets, mSnapshot->mounts); }
 
     enum class SceneFile { Layout, Environment, Audio, Phases, HudAssignment };
     static const char* SceneFilename(SceneFile kind);
@@ -157,7 +147,7 @@ public:
     }
 
     // ToyKit/ は共通素材、定義データ/ は設定を反映した保存先、その他の素材は Assets マウントを基準に解決する。
-    Path Resolve(const Path& logical) const { return mMounts.ResolveLogicalPath(logical); }
+    Path Resolve(const Path& logical) const { return mSnapshot->mounts.ResolveLogicalPath(logical); }
 
     static std::string StandardAsset(const Path& file) { return (Path(Standard) / file).generic_string(); }
     static bool IsSharedAsset(std::string_view file)
@@ -182,19 +172,19 @@ public:
     Path BehaviorScript(std::string_view script) const;
     Path ProjectileScript(const std::string& name) const;
 
-    const Path& GameRoot() const { return mGame; }
+    const Path& GameRoot() const { return mSnapshot->game; }
     const Path& DataRoot() const
     {
         static const Path empty;
-        const auto* mount = mMounts.Find(Root);
+        const auto* mount = mSnapshot->mounts.Find(Root);
         return mount ? mount->root : empty;
     }
-    bool Enabled() const { return mEnabled; }
+    bool Enabled() const { return mSnapshot->enabled; }
 
     // ゲーム選択時だけ作成する。参照するだけの実行環境では書き込まない。
     bool EnsureDirectories(std::error_code& ec) const
     {
-        if (!mEnabled)
+        if (!mSnapshot->enabled)
         {
             ec = std::make_error_code(std::errc::no_such_file_or_directory);
             return false;
@@ -258,7 +248,7 @@ public:
         // ゲーム独自のフォントは従来どおり Assets 以下を探索する。
         const bool font = folder && std::string_view(folder) == Font;
         auto result = font ? Files(nullptr, extensions) : Files(folder, extensions);
-        if (!mEnabled || !folder)
+        if (!mSnapshot->enabled || !folder)
         {
             return result;
         }
@@ -286,15 +276,14 @@ private:
 
     Path CheckedFile(const Path& file) const;
 
-    void CheckRoot()
+    struct Snapshot
     {
-        std::error_code ec;
-        mEnabled = !DataRoot().empty() && std::filesystem::is_directory(DataRoot(), ec);
-    }
-
-    Path mGame;
-    AssetMountTable mMounts;
-    bool mEnabled { false };
+        Snapshot(Path base, AssetMountTable table);
+        Path game;
+        AssetMountTable mounts;
+        bool enabled;
+    };
+    std::shared_ptr<const Snapshot> mSnapshot;
 };
 
 } // namespace toy::kit

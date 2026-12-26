@@ -85,7 +85,7 @@ void AudioPanel::DrawBGM(Application& app)
     {
         if (ImGui::IsWindowAppearing())
         {
-            const DefinitionPaths paths(*app.GetAssetManager());
+            const auto& paths = mScene.Paths();
             mTracks = paths.Files(DefinitionPaths::BGM, {".ogg"});
         }
         if (mTracks.empty())

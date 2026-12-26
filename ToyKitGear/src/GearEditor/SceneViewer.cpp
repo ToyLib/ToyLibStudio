@@ -49,7 +49,10 @@ SceneViewer::SceneViewer(Application& app, GameFlow& flow, std::string stage)
 
 bool SceneViewer::Available() const
 {
-    return mFlow && GetApp()->IsDeveloperMode() && DefinitionPaths(*GetApp()->GetAssetManager()).Enabled();
+    if (!mFlow || !GetApp()->IsDeveloperMode()) return false;
+    if (const auto* scene = mFlow->CurrentScene()) return scene->Paths().Enabled();
+    // 起動時のシーン選択は最初の Init より前に行われる。
+    return DefinitionPaths(*GetApp()->GetAssetManager()).Enabled();
 }
 
 bool SceneViewer::HandleInput(const InputState& input)
@@ -97,7 +100,7 @@ void SceneViewer::Open(IScene& owner, bool stage)
         return;
     }
     owner.RefreshDefinitions();
-    mSession = std::make_unique<Session>(owner, *GetApp());
+    mSession = std::make_unique<Session>(owner);
     mPanel = RegisterStudioPanel(*gui, "Scene Editor",
         [this] { DrawPanel(); }, [this] { Close(); });
     // 操作パネルの表示先やポーズ状態に関係なく、ゲーム画面に編集状態を示す。

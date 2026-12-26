@@ -129,7 +129,7 @@ void IScene::InspectHud(SceneDiagnostics& report, const HudLayoutDesc& hud) cons
 
 std::vector<std::string> IScene::CheckScene(SceneCheckInput input) const
 {
-    SceneDiagnostics report{*mApp->GetAssetManager()};
+    SceneDiagnostics report{Paths()};
     InspectLayout(report, input.layout);
     const auto* environment = input.environment;
     if (!environment && mEnvironment)

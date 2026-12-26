@@ -37,8 +37,8 @@ std::vector<std::string> PresetNames(const fs::path& dir)
 }
 } // namespace
 
-EnvironmentDocument::EnvironmentDocument(const AssetManager& assets, std::string sceneID, EnvironmentDesc initial)
-    : mAssets(assets), mSceneID(!DefinitionPaths::ValidId(sceneID) ? "" : std::move(sceneID)),
+EnvironmentDocument::EnvironmentDocument(DefinitionPaths mounted, std::string sceneID, EnvironmentDesc initial)
+    : paths(std::move(mounted)), mSceneID(!DefinitionPaths::ValidId(sceneID) ? "" : std::move(sceneID)),
       mCurrent{{}, {}, std::move(initial)}
 {
 }
@@ -52,7 +52,7 @@ bool EnvironmentDocument::Open(const std::string& path)
 
 std::vector<std::string> EnvironmentDocument::Presets() const
 {
-    return ListPresets(DefinitionPaths(mAssets), mSceneID);
+    return ListPresets(paths, mSceneID);
 }
 
 std::vector<std::string> EnvironmentDocument::ListPresets(const DefinitionPaths& paths, const std::string& sceneID)
@@ -75,7 +75,7 @@ bool EnvironmentDocument::CreatePreset(const std::string& id, const EnvironmentD
 
 bool EnvironmentDocument::LoadNamedPreset(const std::string& id)
 {
-    const auto path = DefinitionPaths(mAssets).Resolve(DefinitionPaths::EnvironmentPreset(mSceneID, id));
+    const auto path = paths.Resolve(DefinitionPaths::EnvironmentPreset(mSceneID, id));
     if (!LoadFile(path.string())) return false;
     mPresetID = id;
     return true;
@@ -115,7 +115,7 @@ bool EnvironmentDocument::SaveAs(const std::string& relativePath, const Environm
     try
     {
         const fs::path file(relativePath);
-        const auto path = DefinitionPaths(mAssets).SceneDestination(file, DefinitionPaths::SceneFile::Environment);
+        const auto path = paths.SceneDestination(file, DefinitionPaths::SceneFile::Environment);
         if (path.empty())
         {
             return false;
@@ -144,7 +144,7 @@ bool EnvironmentDocument::Save(const EnvironmentDesc& settings)
     try
     {
         const auto root = detail::EncodeEnvironment(settings);
-        if (!DefinitionPaths(mAssets).IsSceneDestination(mCurrent.path, DefinitionPaths::SceneFile::Environment)) return false;
+        if (!paths.IsSceneDestination(mCurrent.path, DefinitionPaths::SceneFile::Environment)) return false;
         if (!detail::SaveJson(mCurrent.path, root, mCurrent.source))
         {
             return false;

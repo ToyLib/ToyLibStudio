@@ -86,9 +86,7 @@ void EnvironmentFiles()
     const game_entry::ProjectData paths(dir);
     const auto file = paths.Resolve(DefinitionPaths::ScenePath("Field", DefinitionPaths::SceneFile::Environment));
     fs::create_directories(file.parent_path());
-    toy::AssetManager assets;
-    game_entry::ProjectData::Mount(assets, dir);
-    EnvironmentDocument doc(assets, "Field", {});
+    EnvironmentDocument doc(paths, "Field", {});
     EnvironmentDesc desc;
     desc.time.hour = 9;
     std::ofstream(file) << EnvironmentJson(desc);
@@ -113,13 +111,11 @@ void EnvironmentCacheEdits()
     const auto root = fs::temp_directory_path() / ("EnvironmentCache_" + std::to_string(SDL_GetTicksNS()));
     fs::create_directories(root / "Data");
     DefinitionPaths paths(root, {root / "Data", {{DefinitionPaths::Scenes, "Levels"}}});
-    toy::AssetManager assets;
-    paths.Mount(assets);
     auto catalog = std::make_shared<ParticleCatalog>();
     EnvironmentDesc initial;
     initial.time.hour = 8;
     EnvironmentPresetCache cache(initial, catalog);
-    EnvironmentDocuments documents(cache, EnvironmentDocument(assets, "Field", initial));
+    EnvironmentDocuments documents(cache, EnvironmentDocument(paths, "Field", initial));
     auto draft = initial;
     draft.time.hour = 19;
     CHECK(documents.Create("Dusk", draft));

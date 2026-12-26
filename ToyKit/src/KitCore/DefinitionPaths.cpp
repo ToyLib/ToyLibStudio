@@ -13,6 +13,31 @@ bool Inside(const fs::path& file, const fs::path& base)
 }
 }
 
+DefinitionPaths::Snapshot::Snapshot(Path base, AssetMountTable table)
+    : game(std::move(base)), mounts(std::move(table))
+{
+    const auto* data = mounts.Find(Root);
+    std::error_code ec;
+    enabled = data && !data->root.empty() && fs::is_directory(data->root, ec);
+}
+
+DefinitionPaths::DefinitionPaths(const Path& game, Config config)
+{
+    auto mounts = ProjectPaths::CreateMounts(game);
+    if (!config.root.empty())
+    {
+        for (auto folder : {BehaviorScripts, GameBehaviorScripts, ProjectileScripts})
+            config.directories.try_emplace(folder, DefaultDirectory(folder));
+        mounts.Mount(Root, config.root, std::move(config.directories));
+    }
+    mSnapshot = std::make_shared<const Snapshot>(game, std::move(mounts));
+}
+
+DefinitionPaths::DefinitionPaths(const AssetManager& assets)
+    : mSnapshot(std::make_shared<const Snapshot>(ProjectPaths::Base(assets), assets.Mounts()))
+{
+}
+
 bool DefinitionPaths::ValidBehaviorScriptName(std::string_view script)
 {
     if (script.starts_with(GameBehaviorPrefix))
@@ -154,7 +179,7 @@ std::filesystem::path DefinitionPaths::Logical(const Path& file) const
     Path best, logical;
     for (const auto* name : {Root, toy::Mount::Assets, Standard})
     {
-        const auto* mount = mMounts.Find(name);
+        const auto* mount = mSnapshot->mounts.Find(name);
         if (!mount) continue;
         auto consider = [&](const Path& base, const Path& prefix) {
             if (!Inside(file, base) || (!best.empty() && !Inside(base, best))) return;

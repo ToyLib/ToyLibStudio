@@ -91,6 +91,9 @@ void RunSceneEditorTests()
     flow.GetEventRegistry().Register({"Test.Exit"});
     definition.scenes["Room"].routes.push_back({{"Test.Exit"}, "Lobby"});
     definition.scenes["Lobby"] = {};
+    const auto studio = std::filesystem::temp_directory_path() / ("SceneTools_" + std::to_string(SDL_GetTicksNS()));
+    std::filesystem::create_directory(studio);
+    app.GetAssetManager()->Mount(toy::Mount::Definitions, studio);
     CHECK(flow.StartFlow(definition) && visits == 1 && room->CanReload());
     flow.Update(2);
     gear::AudioPanel audio(*room);
@@ -117,13 +120,11 @@ void RunSceneEditorTests()
     press(SDL_SCANCODE_F9);
     CHECK(app.GetUIStack()->IsEmpty());
     app.SetDeveloperMode(true);
-    const auto studio = std::filesystem::temp_directory_path() / ("SceneTools_" + std::to_string(SDL_GetTicksNS()));
-    app.GetAssetManager()->Mount(toy::Mount::Definitions, studio);
+    app.GetAssetManager()->Mount(toy::Mount::Definitions, studio / "Missing");
     press(SDL_SCANCODE_F9);
     press(SDL_SCANCODE_F10);
     CHECK(app.GetUIStack()->IsEmpty() && !app.GetUIStack()->IsGamePaused());
-    CHECK(!std::filesystem::exists(studio));
-    std::filesystem::create_directory(studio);
+    CHECK(!std::filesystem::exists(studio / "Missing"));
     flow.ProcessInput({});
     press(SDL_SCANCODE_F9);
     CHECK(app.GetUIStack()->IsEmpty());
@@ -158,6 +159,9 @@ void RunSceneEditorTests()
     flow.EmitSignal("Test.Exit");
     flow.Update(.1f);
     CHECK(flow.CurrentRegisteredID() == "Lobby");
+    CHECK(!press(SDL_SCANCODE_F9));
+    app.GetAssetManager()->Mount(toy::Mount::Definitions, studio);
+    CHECK(!press(SDL_SCANCODE_F9));
     CHECK(flow.RequestChange("Room"));
     finish();
     CHECK(visits == 2);

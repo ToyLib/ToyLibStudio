@@ -104,7 +104,7 @@ void IScene::SetLayout(SceneLayoutDesc layout)
 
 void IScene::PrepareDraftTerrains(const SceneLayoutDesc& draft)
 {
-    const SceneDefinitionResolver resolver(*mApp->GetAssetManager(), GetSceneID());
+    const auto& resolver = *mResolver;
     for (const auto& ground : draft.grounds)
     {
         if (!ground.terrain.empty() && !mReferences.terrains.contains(ground.terrain))

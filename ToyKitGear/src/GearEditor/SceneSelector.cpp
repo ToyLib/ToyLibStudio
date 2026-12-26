@@ -42,7 +42,7 @@ void SceneSelector::Open(GameFlow& flow, const SceneViewer& viewer)
     const auto current = flow.CurrentRegisteredID();
     auto ids = flow.RegisteredSceneIDs();
     if (current.empty() && flow.CurrentScene()->CanReload()) ids.insert(ids.begin(), "");
-    const auto& assets = *mScreen.GetApp()->GetAssetManager();
+    const auto& paths = flow.CurrentScene()->Paths();
     for (const auto& id : ids)
     {
         Row row{id, id.empty() ? flow.CurrentScene()->GetSceneID() : id, {}};
@@ -60,7 +60,7 @@ void SceneSelector::Open(GameFlow& flow, const SceneViewer& viewer)
             // 未入場のシーンは生成せず、登録 ID に対応するファイルのみ参照する。
             try
             {
-                const auto file = DefinitionPaths(assets).Resolve(DefinitionPaths::ScenePath(id, DefinitionPaths::SceneFile::Phases));
+                const auto file = paths.Resolve(DefinitionPaths::ScenePath(id, DefinitionPaths::SceneFile::Phases));
                 if (std::filesystem::exists(file)) collect(ReadPhases(file));
             }
             catch (const std::exception& e)

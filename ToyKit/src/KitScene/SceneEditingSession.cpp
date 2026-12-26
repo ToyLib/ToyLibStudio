@@ -137,7 +137,7 @@ EnvironmentEditing& SceneEditingSession::Environment()
     {
         if (!mScene.GetApp()) throw std::logic_error("Scene is not initialized");
         auto& environment = mScene.EnsureEnvironment();
-        BindEnvironment(environment, EnvironmentDocument(*mScene.GetApp()->GetAssetManager(),
+        BindEnvironment(environment, EnvironmentDocument(mScene.Paths(),
                                                          mScene.GetSceneID(), environment.Runtime().Settings()));
     }
     return *mEnvironment;
@@ -152,7 +152,7 @@ void SceneEditingSession::BindAudio(SceneAudioDocument document)
 bool SceneEditingSession::SaveAudioAs(const std::string& logicalPath, const SceneAudioDesc& settings)
 {
     if (!mScene.GetApp() || mScene.HasCodeAudio()) return false;
-    const DefinitionPaths paths(*mScene.GetApp()->GetAssetManager());
+    const auto& paths = mScene.Paths();
     const auto file = paths.SceneDestination(
         logicalPath, DefinitionPaths::SceneFile::Audio);
     if (file.empty()) return false;
@@ -169,7 +169,7 @@ bool SceneEditingSession::ReloadAudio()
 
 bool SceneEditingSession::SaveAudio(const SceneAudioDesc& settings)
 {
-    if (!mScene.GetApp() || mScene.HasCodeAudio() || !mAudio.Save(DefinitionPaths(*mScene.GetApp()->GetAssetManager()), settings)) return false;
+    if (!mScene.GetApp() || mScene.HasCodeAudio() || !mAudio.Save(mScene.Paths(), settings)) return false;
     mScene.mAudio.Apply(mScene.GetApp()->GetAudioSystem(), mAudio.Settings());
     return true;
 }

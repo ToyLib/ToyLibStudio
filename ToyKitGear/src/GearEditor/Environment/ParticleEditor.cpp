@@ -15,7 +15,7 @@ namespace toy::kit::gear {
 //  共有定義を参照する配置の一覧を編集する。環境に追加した粒子はカメラ追従を既定とする。
 //  設定を変更したときに加え、再生をやり直す操作でも true を返す。
 //=============================================================================
-bool EditParticles(Application& app, std::vector<ParticleRef>& refs, bool environment)
+bool EditParticles(const DefinitionPaths& paths, std::vector<ParticleRef>& refs, bool environment)
 {
     if (!ImGui::CollapsingHeader(Label("Particles")))
     {
@@ -24,7 +24,7 @@ bool EditParticles(Application& app, std::vector<ParticleRef>& refs, bool enviro
     bool changed = false;
     ImGui::PushID("Particles");
     auto choices = [&](std::string& type) {
-        auto ids = ListParticleIds(DefinitionPaths(*app.GetAssetManager()));
+        auto ids = ListParticleIds(paths);
         if (ids.empty())
         {
             ImGui::TextDisabled("%s", Tr("No particle definitions found"));

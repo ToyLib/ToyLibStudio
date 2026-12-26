@@ -80,9 +80,8 @@ EventDocument ReadEvents(const std::filesystem::path& file)
     catch (const std::exception& e) { throw std::runtime_error(file.string() + ": " + e.what()); }
 }
 
-void RegisterProjectEvents(EventRegistry& registry, const toy::AssetManager& assets)
+void RegisterProjectEvents(EventRegistry& registry, const DefinitionPaths& paths)
 {
-    const DefinitionPaths paths(assets);
     if (!paths.Enabled()) return;
     const auto file = paths.Resolve(DefinitionPaths::Events());
     if (std::filesystem::exists(file)) registry = ReadEvents(file).Build(registry);

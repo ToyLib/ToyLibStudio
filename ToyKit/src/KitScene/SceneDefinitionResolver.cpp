@@ -14,15 +14,15 @@
 
 namespace toy::kit {
 
-SceneDefinitionResolver::SceneDefinitionResolver(const AssetManager& assets, std::string sceneID)
-    : mAssets(assets), paths(assets), id(std::move(sceneID))
+SceneDefinitionResolver::SceneDefinitionResolver(DefinitionPaths mounted, std::string sceneID)
+    : paths(std::move(mounted)), id(std::move(sceneID))
 {
 }
 
 ProjectDefaults SceneDefinitionResolver::StandaloneDefaults(EventRegistry& events) const
 {
     auto defaults = LoadProjectDefaults(paths);
-    RegisterProjectEvents(events, mAssets);
+    RegisterProjectEvents(events, paths);
     return defaults;
 }
 
@@ -42,7 +42,7 @@ std::optional<EnvironmentDocument> SceneDefinitionResolver::Environment() const
     const auto file = paths.Resolve(DefinitionPaths::ScenePath(id, DefinitionPaths::SceneFile::Environment));
     std::error_code ec;
     if (file.empty() || !std::filesystem::exists(file, ec)) return std::nullopt;
-    EnvironmentDocument document(mAssets, id, {});
+    EnvironmentDocument document(paths, id, {});
     if (document.Open(file.string())) return document;
     toy::LogError("Failed to load environment %s", file.string().c_str());
     return std::nullopt;
@@ -54,7 +54,7 @@ std::vector<EnvironmentDocument> SceneDefinitionResolver::EnvironmentPresets() c
     for (const auto& name : EnvironmentDocument::ListPresets(paths, id))
     {
         if (name == "Default") continue;
-        EnvironmentDocument document(mAssets, id, {});
+        EnvironmentDocument document(paths, id, {});
         if (document.LoadNamedPreset(name)) result.push_back(std::move(document));
         else toy::LogError("Cannot load environment preset %s", name.c_str());
     }

@@ -26,12 +26,12 @@ void IScene::SetHudLayout(HudLayoutDesc layout)
 
 bool IScene::ReloadHud()
 {
-    return ApplyHud(SceneDefinitionResolver(*mApp->GetAssetManager(), GetSceneID()));
+    return mResolver && ApplyHud(*mResolver);
 }
 
 bool IScene::ApplyHud(const SceneDefinitionResolver& resolver)
 {
-    SceneDiagnostics report{*mApp->GetAssetManager()};
+    SceneDiagnostics report{Paths()};
     auto layout = resolver.Hud(mCodeHud, report);
     mHudFile = report.hudFile;
     mHudLoadIssues = report.issues;
