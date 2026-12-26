@@ -7,8 +7,9 @@
 リポジトリの [環境構築ガイド](../setup/README.md) に従って依存関係を準備し、ルートから CMake で `PrepareRun` をビルドします。macOS の例です。
 
 ```sh
-cmake -S . -B build
-cmake --build build --target PrepareRun
+cmake --preset debug
+cmake --build --preset debug-run
+./build/ninja-debug/GameApp
 ```
 
 `GameApp` を起動し、一覧から **Solar System** を選びます。OpenGL または Vulkan は実行ディレクトリの `Game/Settings/System/Application_Settings.json` の `renderer_backend` に `GL` または `VK` を指定します。

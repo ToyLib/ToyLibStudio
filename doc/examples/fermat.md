@@ -8,9 +8,9 @@ FERMAT は、整数の格子点とフェルマーの式を満たす曲面を3D�
 - **CMake** の macOS・Linux ビルドでは、リポジトリのルートから次のコマンドを実行します。`PrepareRun` はシェーダー、設定、効果音などを実行先にコピーします。依存関係と Windows のビルド手順は [環境構築ガイド](../setup/README.md) を参照してください。
 
 ```sh
-cmake -B build
-cmake --build build --target PrepareRun
-./build/GameApp
+cmake --preset debug
+cmake --build --preset debug-run
+./build/ninja-debug/GameApp
 ```
 
 `GameApp` を起動し、一覧から `Fermat` を選びます。

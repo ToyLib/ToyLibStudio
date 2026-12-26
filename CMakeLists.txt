@@ -318,8 +318,11 @@ if(WIN32)
             PUBLIC
             /utf-8
             /Zc:preprocessor
-            /MP
         )
+        # Ninja schedules individual translation units itself.
+        if(NOT CMAKE_GENERATOR MATCHES "^Ninja")
+            target_compile_options(ToyLib PUBLIC /MP)
+        endif()
 
         if(TOY_BUILD_GAMEAPP)
             target_link_options(${GAME_TARGET} PRIVATE /SUBSYSTEM:CONSOLE)

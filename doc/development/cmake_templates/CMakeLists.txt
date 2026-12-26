@@ -203,8 +203,11 @@ if(WIN32)
             ${PROJECT_NAME}
             PRIVATE
             /utf-8
-            /MP
         )
+        # Ninja schedules individual translation units itself.
+        if(NOT CMAKE_GENERATOR MATCHES "^Ninja")
+            target_compile_options(${PROJECT_NAME} PRIVATE /MP)
+        endif()
 
         target_link_options(
             ${PROJECT_NAME}

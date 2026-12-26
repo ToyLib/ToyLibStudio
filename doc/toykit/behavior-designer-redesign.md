@@ -171,9 +171,9 @@ python3 tools/Scripts/behavior_inventory.py --game StarRelay --scanner build/pha
 開発時に作品を指定するには、登録済みの作品 ID を GameApp に渡す。
 
 ~~~sh
-cmake --build build --target GameApp
-build/GameApp --game StarRelay
-build/GameApp --game OniTaiji
+cmake --build --preset debug-run
+build/ninja-debug/GameApp --game StarRelay
+build/ninja-debug/GameApp --game OniTaiji
 ~~~
 
 ## Phase 16.3　Inspector・Graph・Code の切り替え

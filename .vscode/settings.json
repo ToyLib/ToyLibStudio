@@ -5,10 +5,6 @@
   "C_Cpp.intelliSenseEngine": "default",
   "C_Cpp.configurationProvider": "ms-vscode.cmake-tools",
   "cmake.sourceDirectory": "${workspaceFolder}",
-  "cmake.buildDirectory": "${workspaceFolder}/build",
-  "cmake.preferredGenerators": [
-    "Visual Studio 18 2026",
-    "Ninja"
-  ],
-  "cmake.generator": "Visual Studio 18 2026"
+  "cmake.useCMakePresets": "always",
+  "cmake.configureOnOpen": false
 }

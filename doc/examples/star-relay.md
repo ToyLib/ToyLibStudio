@@ -20,8 +20,8 @@ C++ を初めて読む人は表の上から、まず画面で位置を変えた�
 
 | 環境 | 再ビルド | 起動 |
 |---|---|---|
-| macOS・Linux | `cmake --build build --target PrepareRun` | `./build/GameApp` |
-| Windows | `cmake --build --preset windows-debug-run` | `.\build\Debug\GameApp.exe` |
+| macOS・Linux | `cmake --build --preset debug-run` | `./build/ninja-debug/GameApp` |
+| Windows | `.\tools\Scripts\build-windows.cmd` | `.\build\ninja\Debug\GameApp.exe` |
 
 以降もリポジトリ直下で実行します。Xcode では作品を選んだ後、共有 Scheme でもう一度実行します。ToyKit 版の単独ビルド用に作った `build/relay-clean` には他の2作品が入りません。
 

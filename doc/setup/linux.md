@@ -2,10 +2,9 @@
 
 [取得手順](README.md)を済ませ、リポジトリ直下から進めます。
 
-
 ## ツールとライブラリをインストールする
 
-C++20 対応の GCC または Clang、CMake、OpenGL と Vulkan の開発ファイル、OpenAL、`glslc` を用意します。
+C++20 対応の GCC または Clang、CMake 3.21 以上、Ninja、OpenGL と Vulkan の開発ファイル、OpenAL、`glslc` を用意します。
 CMake の構成時に SDL3、SDL3_image、SDL3_ttf の各パッケージが必要です。
 
 ### Debian 系（APT）
@@ -14,14 +13,14 @@ CMake の構成時に SDL3、SDL3_image、SDL3_ttf の各パッケージが必�
 
 ```sh
 sudo apt update
-sudo apt install build-essential cmake libgl-dev libvulkan-dev glslc libopenal-dev
+sudo apt install build-essential cmake ninja-build libgl-dev libvulkan-dev glslc libopenal-dev
 sudo apt install libsdl3-dev libsdl3-image-dev libsdl3-ttf-dev
 ```
 
-### CachyOS（pacman）
+### CachyOS・Arch Linux（pacman）
 
 ```sh
-sudo pacman -Syu --needed base-devel cmake libglvnd vulkan-headers vulkan-icd-loader shaderc \
+sudo pacman -Syu --needed base-devel cmake ninja libglvnd vulkan-headers vulkan-icd-loader shaderc \
   openal sdl3 sdl3_image sdl3_ttf
 ```
 
@@ -30,10 +29,9 @@ sudo pacman -Syu --needed base-devel cmake libglvnd vulkan-headers vulkan-icd-lo
 ## ビルドして起動する
 
 ```sh
-cmake -S . -B build
-cmake --build build --target PrepareRun
-./build/GameApp
+cmake --preset debug
+cmake --build --preset debug-run
+./build/ninja-debug/GameApp
 ```
-
 
 ランチャーが開いたら [最初の作品を選択](launcher.md)。エラーが出たら [対処法](troubleshooting.md)。

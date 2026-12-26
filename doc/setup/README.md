@@ -15,7 +15,9 @@ cd ToyLibStudio
 
 [Windows](windows.md) · [macOS](macos.md) · [Linux](linux.md)
 
-各ページで依存ライブラリを導入し、`PrepareRun` をビルドします。初回にツールだけが表示されれば成功です。
+[Ninja の導入とビルド手順](ninja.md)
+
+各ページで依存ライブラリを導入し、`PrepareRun` をビルドします。初回はランチャーに制作ツールが表示され、未選択のゲームは灰色で表示されます。
 
 ## 最初の作品を遊ぶ
 
@@ -29,15 +31,24 @@ Vulkan バックエンドには Vulkan 1.4 以上のローダーとドライバ�
 
 ビルドには Vulkan 1.4 以上のヘッダーが必要です。本体と作品の Vulkan シェーダーは GLSL 460 で記述し、SPIR-V 1.6 で出力します。CMake・Xcode ともに `--target-env=vulkan1.4 --target-spv=spv1.6` を扱える `glslc` が必要です。
 
-ビルドには C++20 対応コンパイラと CMake が必要です。既定では CMake は OpenGL・Vulkan とその開発ファイルを参照し、Vulkan シェーダーのコンパイルに shaderc の `glslc` を使います。SDL3、SDL3_image、SDL3_ttf、OpenAL はOS 別の手順でインストールします。glad、stb_vorbis、nlohmann/json、Dear ImGui はリポジトリに含まれています。Dear ImGui は `ToyKitGear/External/imgui` にあり、ToyLib・ToyGen・ToyKit の各単体ビルドには含まれません。[Kit 単体と GearDebug の構成例](../development/architecture/toylib-toykit.md#cmake-のビルド単位)も参照してください。
+ビルドには C++20 対応コンパイラが必要です。標準の CMake プリセットと VS Code タスクでは CMake 3.21 以上と Ninja が必須です。既定では CMake は OpenGL・Vulkan とその開発ファイルを参照し、Vulkan シェーダーのコンパイルに shaderc の `glslc` を使います。SDL3、SDL3_image、SDL3_ttf、OpenAL はOS 別の手順でインストールします。glad、stb_vorbis、nlohmann/json、Dear ImGui はリポジトリに含まれています。Dear ImGui は `ToyKitGear/External/imgui` にあり、ToyLib・ToyGen・ToyKit の各単体ビルドには含まれません。[Kit 単体と GearDebug の構成例](../development/architecture/toylib-toykit.md#cmake-のビルド単位)も参照してください。
 
 ## Vulkan 専用ビルド
 
 全 OS で `TOY_ENABLE_OPENGL` の既定値は ON です。OFF にすると OpenGL の開発ファイル、GLAD、GL 描画実装、ImGui の OpenGL バックエンドが不要になります。CMake では過去にコピーした GL シェーダーが混ざらないよう、専用のビルド先を使います。
 
+Linux・macOS では次のように構成します。
+
 ```sh
-cmake -S . -B build/vk-only -DTOY_ENABLE_OPENGL=OFF
+cmake --preset debug -B build/vk-only -DTOY_ENABLE_OPENGL=OFF
 cmake --build build/vk-only --target PrepareRun
+```
+
+Windows では x64 の Developer PowerShell で `TOYLIBGAME_VCPKG_ROOT` を設定し、次を実行します。
+
+```powershell
+cmake --preset windows -B build/vk-only-win -DTOY_ENABLE_OPENGL=OFF
+cmake --build build/vk-only-win --config Debug --target PrepareRun
 ```
 
 Xcode ではプロジェクトの Build Settings で `TOY_ENABLE_OPENGL` を `NO` にするか、次のようにビルド時だけ上書きします。既定値は [RenderBackends.xcconfig](../../cmake/RenderBackends.xcconfig) で定義しています。

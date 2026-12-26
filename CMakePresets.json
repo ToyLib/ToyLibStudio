@@ -1,39 +1,61 @@
 {
   "version": 3,
-
   "cmakeMinimumRequired": {
     "major": 3,
-    "minor": 15,
+    "minor": 21,
     "patch": 0
   },
-
   "configurePresets": [
     {
       "name": "windows",
-      "displayName": "Windows x64 (vcpkg)",
-      "description": "Configure with MSVC + Visual Studio 2026 using vcpkg.",
-      "generator": "Visual Studio 18 2026",
-      "binaryDir": "${sourceDir}/build",
-
+      "displayName": "Windows x64 (MSVC + Ninja Multi-Config)",
+      "generator": "Ninja Multi-Config",
+      "binaryDir": "${sourceDir}/build/ninja",
       "environment": {
         "VCPKG_ROOT": "$penv{TOYLIBGAME_VCPKG_ROOT}"
       },
-
       "cacheVariables": {
         "CMAKE_TOOLCHAIN_FILE": "$penv{TOYLIBGAME_VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
         "VCPKG_INSTALLED_DIR": "$penv{TOYLIBGAME_VCPKG_ROOT}/installed",
-        "CMAKE_CXX_STANDARD": "20",
-        "CMAKE_CXX_STANDARD_REQUIRED": "ON"
+        "CMAKE_C_COMPILER": "cl",
+        "CMAKE_CXX_COMPILER": "cl",
+        "VCPKG_TARGET_TRIPLET": "x64-windows"
       },
-
       "condition": {
         "type": "equals",
         "lhs": "${hostSystemName}",
         "rhs": "Windows"
       }
+    },
+    {
+      "name": "debug",
+      "displayName": "Debug (Linux / macOS, Ninja)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/ninja-debug",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      },
+      "condition": {
+        "type": "notEquals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      }
+    },
+    {
+      "name": "release",
+      "displayName": "Release (Linux / macOS, Ninja)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/ninja-release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      },
+      "condition": {
+        "type": "notEquals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      }
     }
   ],
-
   "buildPresets": [
     {
       "name": "windows-debug",
@@ -41,14 +63,12 @@
       "configurePreset": "windows",
       "configuration": "Debug"
     },
-
     {
       "name": "windows-release",
       "displayName": "Build Windows Release",
       "configurePreset": "windows",
       "configuration": "Release"
     },
-
     {
       "name": "windows-debug-run",
       "displayName": "Prepare Run Windows Debug",
@@ -58,7 +78,6 @@
         "PrepareRun"
       ]
     },
-
     {
       "name": "windows-release-run",
       "displayName": "Prepare Run Windows Release",
@@ -67,9 +86,30 @@
       "targets": [
         "PrepareRun"
       ]
+    },
+    {
+      "name": "debug",
+      "configurePreset": "debug"
+    },
+    {
+      "name": "debug-run",
+      "configurePreset": "debug",
+      "targets": [
+        "PrepareRun"
+      ]
+    },
+    {
+      "name": "release",
+      "configurePreset": "release"
+    },
+    {
+      "name": "release-run",
+      "configurePreset": "release",
+      "targets": [
+        "PrepareRun"
+      ]
     }
   ],
-
   "testPresets": [
     {
       "name": "windows-debug-tests",

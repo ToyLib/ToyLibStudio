@@ -9,8 +9,8 @@
 
 | 環境 | 再ビルド | 起動 |
 |---|---|---|
-| Windows | `cmake --build --preset windows-debug-run` | `.\build\Debug\GameApp.exe` |
-| macOS・Linux | `cmake --build build --target PrepareRun` | `./build/GameApp` |
+| Windows | `.\tools\Scripts\build-windows.cmd` | `.\build\ninja\Debug\GameApp.exe` |
+| macOS・Linux | `cmake --build --preset debug-run` | `./build/ninja-debug/GameApp` |
 
 制作アプリは左ペインの **ToyKit Gear** から選びます。**Gear Config** を直接起動するには、上の起動コマンドに `--game GearConfig` を付けます。
 
@@ -46,7 +46,7 @@ Vulkan 専用作品は **VK** だけを表示し、通常起動・直接起動�
 
 ### 次回のビルド対象を選ぶ
 
-ゲーム一覧のチェック欄は作業ディレクトリから見て `Game/*/Entry.h` または `Sandbox/*/Entry.h` が1件以上ある場合だけ表示されます。リポジトリ直下で `./build/GameApp` を起動すると表示され、`build/` 内で `./GameApp` を起動すると非表示になります。チェックを変更すると、ソース側の `Game/ActiveGames.txt` にフォルダ名が1行ずつ自動保存されます。ランチャーを終了し、IDE または `cmake --build build --target PrepareRun` でビルドしてください。起動中のゲーム一覧は変わりません。左ペインの **ToyKit Gear** にあるツールは常に使えます。
+ゲーム一覧のチェック欄は作業ディレクトリから見て `Game/*/Entry.h` または `Sandbox/*/Entry.h` が1件以上ある場合だけ表示されます。リポジトリ直下で `./build/ninja-debug/GameApp` を起動すると表示され、`build/ninja-debug/` 内で `./GameApp` を起動すると非表示になります。チェックを変更すると、ソース側の `Game/ActiveGames.txt` にフォルダ名が1行ずつ自動保存されます。ランチャーを終了し、IDE または `cmake --build --preset debug-run` でビルドしてください。起動中のゲーム一覧は変わりません。左ペインの **ToyKit Gear** にあるツールは常に使えます。
 
 - 初回は全作品が未選択です。灰色の未ビルド作品にもチェックを入れられます。新作も初期状態は未選択です。「全選択」と「全解除」は「ビルド済みのみ表示」で隠れた作品にも適用されます。
 - 「次回追加」は再ビルド後に起動できます。「次回除外」は再ビルドまで起動できます。上下キーで起動可能な作品を選び、Enter またはタイトルのクリックで起動します。

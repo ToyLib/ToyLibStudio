@@ -1,252 +1,95 @@
 {
-    "version": "2.0.0",
-    "tasks": [
-        // ============================================================
-        // Clean
-        // ============================================================
-        {
-            "label": "Clean Build Folder (Unix)",
-            "type": "shell",
-            "command": "rm",
-            "args": [
-                "-rf",
-                "build",
-                "build-release"
-            ],
-            "problemMatcher": [],
-            "group": {
-                "kind": "build",
-                "isDefault": false
-            }
-        },
-        {
-            "label": "Clean Build Folder (Windows)",
-            "type": "shell",
-            "command": "Remove-Item -Recurse -Force build",
-            "problemMatcher": [],
-            "group": {
-                "kind": "build",
-                "isDefault": false
-            }
-        },
-
-        // ============================================================
-        // CMake Configure
-        // ============================================================
-
-        // ------------------------------------------------------------
-        // macOS
-        // ------------------------------------------------------------
-        {
-            "label": "CMake Configure (macOS)",
-            "type": "shell",
-            "command": "cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug",
-            "problemMatcher": [],
-            "group": {
-                "kind": "build",
-                "isDefault": false
-            }
-        },
-
-        // ------------------------------------------------------------
-        // Linux / Unix
-        // ------------------------------------------------------------
-        {
-            "label": "CMake Configure (Unix)",
-            "type": "shell",
-            "command": "cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug",
-            "problemMatcher": [],
-            "group": {
-                "kind": "build",
-                "isDefault": false
-            }
-        },
-
-        {
-            "label": "CMake Configure Release (macOS)",
-            "type": "shell",
-            "command": "cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release",
-            "problemMatcher": [],
-            "group": {
-                "kind": "build",
-                "isDefault": false
-            }
-        },
-
-        {
-            "label": "CMake Configure Release (Unix)",
-            "type": "shell",
-            "command": "cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release",
-            "problemMatcher": [],
-            "group": {
-                "kind": "build",
-                "isDefault": false
-            }
-        },
-
-        // ------------------------------------------------------------
-        // Windows
-        // ------------------------------------------------------------
-        {
-            "label": "CMake Configure (Windows)",
-            "type": "shell",
-            "command": "cmake",
-            "args": [
-                "-S", ".", "-B", "build",
-                "-DCMAKE_TOOLCHAIN_FILE=${env:VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
-                "-DVCPKG_INSTALLED_DIR=${env:VCPKG_ROOT}/installed"
-            ],
-            "problemMatcher": [],
-            "group": {
-                "kind": "build",
-                "isDefault": false
-            }
-        },
-
-        // ============================================================
-        // CMake Build - macOS / Unix
-        // ============================================================
-        {
-            "label": "CMake Build (Unix)",
-            "type": "shell",
-            "command": "cmake --build build --parallel $(getconf _NPROCESSORS_ONLN)",
-            "problemMatcher": [],
-            "group": {
-                "kind": "build",
-                "isDefault": true
-            },
-            "dependsOn": "CMake Configure (Unix)"
-        },
-        {
-            "label": "CMake Build (macOS)",
-            "type": "shell",
-            "command": "cmake --build build --parallel $(getconf _NPROCESSORS_ONLN)",
-            "problemMatcher": [],
-            "group": {
-                "kind": "build",
-                "isDefault": true
-            },
-            "dependsOn": "CMake Configure (macOS)"
-        },
-
-        {
-            "label": "CMake Build Release (Unix)",
-            "type": "shell",
-            "command": "cmake --build build-release --parallel $(getconf _NPROCESSORS_ONLN)",
-            "problemMatcher": [],
-            "group": {
-                "kind": "build",
-                "isDefault": false
-            },
-            "dependsOn": "CMake Configure Release (Unix)"
-        },
-
-        {
-            "label": "CMake Build Release (macOS)",
-            "type": "shell",
-            "command": "cmake --build build-release --parallel $(getconf _NPROCESSORS_ONLN)",
-            "problemMatcher": [],
-            "group": {
-                "kind": "build",
-                "isDefault": false
-            },
-            "dependsOn": "CMake Configure Release (macOS)"
-        },
-
-        // ============================================================
-        // CMake Build - Windows
-        // ============================================================
-        {
-            "label": "CMake Build Debug (Windows)",
-            "type": "shell",
-            "command": "cmake --build build --config Debug --parallel",
-            "problemMatcher": [],
-            "group": {
-                "kind": "build",
-                "isDefault": true
-            },
-            "dependsOn": "CMake Configure (Windows)"
-        },
-        {
-            "label": "CMake Build Release (Windows)",
-            "type": "shell",
-            "command": "cmake --build build --config Release --parallel",
-            "problemMatcher": [],
-            "group": {
-                "kind": "build",
-                "isDefault": false
-            },
-            "dependsOn": "CMake Configure (Windows)"
-        },
-
-        // ============================================================
-        // Prepare Run
-        //
-        // Configure
-        //   ↓
-        // 必要なら Shader / GameApp をビルド
-        //   ↓
-        // Runtime Resources をコピー
-        // ============================================================
-
-        // ------------------------------------------------------------
-        // macOS
-        // ------------------------------------------------------------
-        {
-            "label": "Prepare Run (macOS)",
-            "type": "shell",
-            "command": "cmake --build build --target PrepareRun --parallel $(getconf _NPROCESSORS_ONLN)",
-            "problemMatcher": [],
-            "dependsOn": "CMake Configure (macOS)"
-        },
-
-        // ------------------------------------------------------------
-        // Linux / Unix
-        // ------------------------------------------------------------
-        {
-            "label": "Prepare Run (Unix)",
-            "type": "shell",
-            "command": "cmake --build build --target PrepareRun --parallel $(getconf _NPROCESSORS_ONLN)",
-            "problemMatcher": [],
-            "dependsOn": "CMake Configure (Unix)"
-        },
-
-        {
-            "label": "Prepare Run Release (macOS)",
-            "type": "shell",
-            "command": "cmake --build build-release --target PrepareRun --parallel $(getconf _NPROCESSORS_ONLN)",
-            "problemMatcher": [],
-            "dependsOn": "CMake Configure Release (macOS)"
-        },
-
-        {
-            "label": "Prepare Run Release (Unix)",
-            "type": "shell",
-            "command": "cmake --build build-release --target PrepareRun --parallel $(getconf _NPROCESSORS_ONLN)",
-            "problemMatcher": [],
-            "dependsOn": "CMake Configure Release (Unix)"
-        },
-
-        // ------------------------------------------------------------
-        // Windows Debug
-        // ------------------------------------------------------------
-        {
-            "label": "Prepare Run Debug (Windows)",
-            "type": "shell",
-            "command": "cmake --build build --target PrepareRun --config Debug --parallel",
-            "problemMatcher": [],
-            "dependsOn": "CMake Configure (Windows)"
-        },
-
-        // ------------------------------------------------------------
-        // Windows Release
-        // ------------------------------------------------------------
-        {
-            "label": "Prepare Run Release (Windows)",
-            "type": "shell",
-            "command": "cmake --build build --target PrepareRun --config Release --parallel",
-            "problemMatcher": [],
-            "dependsOn": "CMake Configure (Windows)"
-        }
-    ]
+  "version": "2.0.0",
+  "options": {
+    "shell": {
+      "executable": "/bin/sh",
+      "args": [
+        "-c"
+      ]
+    }
+  },
+  "windows": {
+    "options": {
+      "shell": {
+        "executable": "cmd.exe",
+        "args": [
+          "/d",
+          "/c"
+        ]
+      }
+    }
+  },
+  "tasks": [
+    {
+      "label": "Configure (Debug)",
+      "type": "shell",
+      "command": "cmake --preset debug",
+      "windows": {
+        "command": "tools\\Scripts\\build-windows.cmd configure"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Build (Debug)",
+      "type": "shell",
+      "command": "if [ ! -f build/ninja-debug/build.ninja ]; then cmake --preset debug || exit 1; fi; cmake --build --preset debug",
+      "windows": {
+        "command": "tools\\Scripts\\build-windows.cmd debug"
+      },
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "Prepare Run (Debug)",
+      "type": "shell",
+      "command": "if [ ! -f build/ninja-debug/build.ninja ]; then cmake --preset debug || exit 1; fi; cmake --build --preset debug-run",
+      "windows": {
+        "command": "tools\\Scripts\\build-windows.cmd debug-run"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Configure (Release)",
+      "type": "shell",
+      "command": "cmake --preset release",
+      "windows": {
+        "command": "tools\\Scripts\\build-windows.cmd configure"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Build (Release)",
+      "type": "shell",
+      "command": "if [ ! -f build/ninja-release/build.ninja ]; then cmake --preset release || exit 1; fi; cmake --build --preset release",
+      "windows": {
+        "command": "tools\\Scripts\\build-windows.cmd release"
+      },
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": false
+      }
+    },
+    {
+      "label": "Prepare Run (Release)",
+      "type": "shell",
+      "command": "if [ ! -f build/ninja-release/build.ninja ]; then cmake --preset release || exit 1; fi; cmake --build --preset release-run",
+      "windows": {
+        "command": "tools\\Scripts\\build-windows.cmd release-run"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Clean Ninja Build Folders",
+      "type": "shell",
+      "command": "cmake -E rm -rf build/ninja-debug build/ninja-release",
+      "problemMatcher": [],
+      "windows": {
+        "command": "tools\\Scripts\\build-windows.cmd clean"
+      }
+    }
+  ]
 }

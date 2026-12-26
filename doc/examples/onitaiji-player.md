@@ -61,9 +61,10 @@ Momotaro は L2 を技の組み合わせに使う。L1 / R1 の対象選択は B
 通常構成で OniTaiji と StarRelay をビルド対象に含める。ローカルで Game/ActiveGames.txt を使う場合は両方の ID を一行ずつ書く。
 
 ```sh
-cmake --build build --target GameApp GameplaySmoke GenerateCharacterAPI
-(cd build && ./GameplaySmoke GL)
-python3 tests/Smoke/character_workflow.py build/GameplaySmoke GL
+cmake --preset debug -B build/ninja-tests -DBUILD_TESTING=ON
+cmake --build build/ninja-tests --target GameApp GameplaySmoke GenerateCharacterAPI
+(cd build/ninja-tests && ./GameplaySmoke GL)
+python3 tests/Smoke/character_workflow.py build/ninja-tests/GameplaySmoke GL
 ```
 
 GL を VK に変更すると Vulkan で同じ手順を確認できる。保存テストは一時コピーを使う。
