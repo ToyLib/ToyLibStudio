@@ -18,6 +18,16 @@ set "tools=%vsroot%\Common7\IDE\CommonExtensions\Microsoft\CMake"
 set "PATH=%tools%\CMake\bin;%tools%\Ninja;%PATH%"
 
 if /i "%~1"=="clean" goto clean
+rem Ninja must read localized MSVC /showIncludes in the encoding used by CMake.
+for /f "tokens=2 delims=:" %%i in ('chcp') do set "originalCP=%%i"
+if not defined originalCP exit /b 1
+chcp 65001 >nul || exit /b 1
+call :build "%~1"
+set "result=%errorlevel%"
+chcp %originalCP% >nul
+exit /b %result%
+
+:build
 if /i "%~1"=="configure" goto configure
 if not exist "build\ninja\build.ninja" (
     cmake --preset windows || exit /b 1
