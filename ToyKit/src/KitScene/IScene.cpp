@@ -234,7 +234,7 @@ void IScene::InitScene()
     if (!dir.empty() && (!mEnvironment || !mEnvironment->IsCodeDefined()))
     {
         const auto ids = EnvironmentDocument::ListPresets(paths, GetSceneID());
-        if (ids.size() > 1) EnsureEnvironment().PreparePresets(ids);
+        if (ids.size() > 1) EnsureEnvironment().mPresets.Prepare(ids);
     }
     if (paths.Enabled())
     {

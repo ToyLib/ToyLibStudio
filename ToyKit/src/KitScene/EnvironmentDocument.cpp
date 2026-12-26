@@ -39,15 +39,13 @@ std::vector<std::string> PresetNames(const fs::path& dir)
 
 EnvironmentDocument::EnvironmentDocument(const AssetManager& assets, std::string sceneID, EnvironmentDesc initial)
     : mAssets(assets), mSceneID(!DefinitionPaths::ValidId(sceneID) ? "" : std::move(sceneID)),
-      mInitial(initial), mCurrent{{}, {}, std::move(initial)}
+      mCurrent{{}, {}, std::move(initial)}
 {
 }
 
 bool EnvironmentDocument::Open(const std::string& path)
 {
     if (!LoadFile(path)) return false;
-    mDefaultPath = path;
-    mInitial.reset();
     mPresetID = "Default";
     return true;
 }
@@ -73,12 +71,8 @@ bool EnvironmentDocument::CreatePreset(const std::string& id, const EnvironmentD
         return false;
     }
     const auto dir = DefinitionPaths(mAssets).SceneDirectory(mSceneID);
-    if (dir.empty() || !SaveAs(dir + DefinitionPaths::Environments + "/" + DefinitionPaths::JsonFile(id).generic_string(), settings))
-    {
-        return false;
-    }
-    mPresetID = id;
-    return true;
+    return !dir.empty() && SaveAs(dir + DefinitionPaths::Environments + "/" +
+                                  DefinitionPaths::JsonFile(id).generic_string(), settings);
 }
 
 bool EnvironmentDocument::LoadNamedPreset(const std::string& id)
@@ -86,43 +80,6 @@ bool EnvironmentDocument::LoadNamedPreset(const std::string& id)
     const auto path = DefinitionPaths(mAssets).Resolve(DefinitionPaths::Scene(mSceneID)) /
                       DefinitionPaths::Environments / DefinitionPaths::JsonFile(id);
     if (!LoadFile(path.string())) return false;
-    mPresetID = id;
-    return true;
-}
-
-bool EnvironmentDocument::OpenPresetForEditing(const std::string& id)
-{
-    if (!SupportsPresets())
-    {
-        return false;
-    }
-    if (id == mPresetID)
-    {
-        return true;
-    }
-    if (id == "Default")
-    {
-        if (mDefaultPath.empty())
-        {
-            // Environment.json がないシーンでも、編集開始時の状態へ戻せる。
-            mCurrent.path.clear();
-            mCurrent.source.clear();
-            mCurrent.settings = *mInitial;
-        }
-        else if (!LoadFile(mDefaultPath))
-        {
-            return false;
-        }
-    }
-    else
-    {
-        const auto ids = Presets();
-        if (std::find(ids.begin(), ids.end(), id) == ids.end())
-        {
-            return false;
-        }
-        return LoadNamedPreset(id);
-    }
     mPresetID = id;
     return true;
 }
@@ -188,7 +145,7 @@ fs::path ResolveNewFile(const AssetManager& assets, const fs::path& file)
 }
 } // namespace
 
-bool EnvironmentDocument::SaveAs(const std::string& relativePath, const EnvironmentDesc& settings, bool useAsCurrent)
+bool EnvironmentDocument::SaveAs(const std::string& relativePath, const EnvironmentDesc& settings)
 {
     try
     {
@@ -218,17 +175,17 @@ bool EnvironmentDocument::SaveAs(const std::string& relativePath, const Environm
         {
             return false;
         }
-        // 別シーン用にコピーだけを作る場合は、編集中の保存先と変更判定の基準を維持する。
-        if (!useAsCurrent)
-        {
-            return true;
-        }
         mCurrent.path = path.string();
-        if (file == DefinitionPaths(manager).SceneDirectory(mSceneID) + DefinitionPaths::EnvironmentFile)
+        const auto dir = DefinitionPaths(manager).SceneDirectory(mSceneID);
+        mPresetID.clear();
+        if (!dir.empty() && file == dir + DefinitionPaths::EnvironmentFile)
         {
-            mDefaultPath = mCurrent.path;
-            mInitial.reset();
             mPresetID = "Default";
+        }
+        else if (!dir.empty() && file.parent_path() == dir + DefinitionPaths::Environments &&
+                 file.stem() != "Default" && DefinitionPaths::ValidId(file.stem().string()))
+        {
+            mPresetID = file.stem().string();
         }
         mCurrent.settings = settings;
         mCurrent.source = root.dump();

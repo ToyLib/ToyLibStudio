@@ -1,8 +1,7 @@
 #pragma once
 
-#include "KitScene/EnvironmentDesc.h"
+#include "KitScene/EnvironmentAsset.h"
 #include <memory>
-#include "KitParticle/ParticleCatalog.h"
 
 namespace toy {
 class Application;
@@ -12,12 +11,6 @@ class PointLightComponent;
 }
 
 namespace toy::kit {
-
-struct EnvironmentAsset
-{
-    EnvironmentDesc desc;
-    ParticleCatalog particles;
-};
 
 // 照明・時計・空・パーティクルを適用し、終了時に開始前の環境を復元する。
 class EnvironmentRuntime

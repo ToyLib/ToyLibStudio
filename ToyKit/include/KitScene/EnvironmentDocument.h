@@ -18,17 +18,16 @@ public:
     bool Open(const std::string& path);
     bool Reload();
     bool Save(const EnvironmentDesc& settings);
-    bool SaveAs(const std::string& relativePath, const EnvironmentDesc& settings, bool useAsCurrent = true);
+    bool SaveAs(const std::string& relativePath, const EnvironmentDesc& settings);
     // Default は既存の Environment.json。追加分は同じシーンの Environments/ に保存する。
     bool SupportsPresets() const { return !mSceneID.empty(); }
     const std::string& PresetID() const { return mPresetID; }
     std::vector<std::string> Presets() const;
     static std::vector<std::string> ListPresets(const DefinitionPaths& paths, const std::string& sceneID);
     bool CreatePreset(const std::string& id, const EnvironmentDesc& settings);
-    bool OpenPresetForEditing(const std::string& id);
 
 private:
-    friend class SceneEnvironment;
+    friend class EnvironmentPresetCache;
     struct Snapshot
     {
         std::string path, source;
@@ -39,8 +38,6 @@ private:
     const AssetManager& mAssets;
     bool LoadFile(const std::string& path);
     std::string mSceneID;
-    std::string mDefaultPath;
-    std::optional<EnvironmentDesc> mInitial;
     std::string mPresetID = "Default";
     Snapshot mCurrent;
 };

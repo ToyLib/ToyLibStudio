@@ -1,4 +1,5 @@
 #include "KitScene/EnvironmentDocument.h"
+#include "KitScene/EnvironmentPresetCache.h"
 #include "KitScene/SceneAudioDocument.h"
 #include "KitScenario/ScenarioJson.h"
 #include "KitSpawn/SpawnDifficultyJson.h"
@@ -102,6 +103,65 @@ void EnvironmentFiles()
     CHECK(!doc.Reload() && doc.Settings().time.hour == 9);
     CHECK(!doc.Open((dir / "Missing.json").string()) && doc.Path() == file.string());
     fs::remove_all(dir);
+}
+
+void EnvironmentCacheEdits()
+{
+    namespace fs = std::filesystem;
+    const auto root = fs::temp_directory_path() / ("EnvironmentCache_" + std::to_string(SDL_GetTicksNS()));
+    fs::create_directories(root / "Data");
+    DefinitionPaths paths(root, {root / "Data", {{DefinitionPaths::Scenes, "Levels"}}});
+    toy::AssetManager assets;
+    paths.Mount(assets);
+    auto catalog = std::make_shared<ParticleCatalog>();
+    EnvironmentDesc initial;
+    initial.time.hour = 8;
+    EnvironmentPresetCache cache(EnvironmentDocument(assets, "Field", initial), catalog);
+    const auto& doc = cache.Document();
+    auto draft = initial;
+    draft.time.hour = 19;
+    CHECK(cache.Create("Dusk", draft));
+    const auto dusk = paths.Directory(DefinitionPaths::Scenes) / "Field/Environments/Dusk.json";
+    CHECK(doc.Path() == dusk.string());
+    CHECK(cache.OpenForEditing("Default") && doc.Settings() == initial && doc.Path().empty());
+    CHECK(cache.Select("Dusk") && cache.Current().desc == draft);
+    draft.time.hour = 20;
+    CHECK(cache.Save(draft));
+    CHECK(cache.Select("Default") && cache.Select("Dusk"));
+    CHECK(doc.Settings() == draft);
+    // 切り替えで競合検出用の原本も復元する。
+    draft.time.hour = 21;
+    CHECK(cache.Save(draft));
+    std::ofstream(dusk) << "{";
+    CHECK(!cache.Reload() && !cache.Save(initial));
+    CHECK(cache.Select("Default") && cache.Select("Dusk") && doc.Settings() == draft);
+    draft.time.hour = 22;
+    std::ofstream(dusk) << EnvironmentJson(draft);
+    CHECK(cache.Reload());
+    CHECK(cache.Select("Default") && cache.Select("Dusk") && doc.Settings() == draft);
+    draft.time.hour = 23;
+    std::ofstream(dusk) << EnvironmentJson(draft);
+    CHECK(cache.Select("Default") && cache.OpenForEditing("Dusk"));
+    CHECK(doc.Settings() == draft);
+    const auto dir = paths.SceneDirectory("Field");
+    CHECK(cache.SaveAs(paths.SceneDirectory("Other") + DefinitionPaths::EnvironmentFile, initial, false));
+    CHECK(doc.PresetID() == "Dusk" && doc.Path() == dusk.string());
+    CHECK(cache.SaveAs(dir + DefinitionPaths::EnvironmentFile, initial, true));
+    CHECK(doc.PresetID() == "Default");
+    auto morning = initial;
+    morning.time.hour = 6;
+    CHECK(cache.SaveAs(dir + "Environments/Morning.json", morning, false));
+    CHECK(doc.PresetID() == "Default" && doc.Settings() == initial);
+    CHECK(!cache.Create("Morning", initial));
+    CHECK(cache.Select("Dusk"));
+    initial.time.hour = 10;
+    std::ofstream(paths.Resolve(dir + DefinitionPaths::EnvironmentFile)) << EnvironmentJson(initial);
+    CHECK(cache.OpenForEditing("Default") && doc.Settings() == initial);
+    fs::remove_all(root);
+    CHECK(cache.Select("Morning") && doc.Settings() == morning);
+    CHECK(cache.Select("Dusk") && doc.Settings() == draft);
+    CHECK(cache.Select("Default") && doc.Settings() == initial);
+    CHECK(!cache.Select("Unknown") && doc.PresetID() == "Default");
 }
 
 void SceneAudioFiles()
@@ -543,6 +603,7 @@ void RunEnvironmentTests()
         catch (const std::invalid_argument&) {}
     }
     EnvironmentFiles();
+    EnvironmentCacheEdits();
     SceneAudioFiles();
     EnvironmentPresets();
     EnvironmentDefaults();

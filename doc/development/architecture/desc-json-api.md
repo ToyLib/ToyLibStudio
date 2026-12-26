@@ -31,7 +31,7 @@ flowchart LR
 |---|---|---|---|
 | HUD | `HudLayoutDesc` | `HudJson.h`、`HudDocument` | `HudBindings::SetLayout` |
 | 音声 | `SceneAudioDesc` | `SceneAudioDocument` | `SceneAudio::Apply` |
-| 環境 | `EnvironmentDesc` | `EnvironmentDocument` | `ResolveEnvironment` → `EnvironmentRuntime::SetSettings` |
+| 環境 | `EnvironmentDesc` | `EnvironmentDocument` | `EnvironmentPresetCache` → `EnvironmentAsset` → `EnvironmentRuntime::SetSettings` |
 | 地形 | `TerrainDesc` | `ReadTerrain`、`SaveTerrain`、`TerrainDocument` | `TerrainGeometry`、`TerrainSurface`、`SceneStage` |
 | フェーズ | `PhaseDesc` | `ReadPhases`、`ParsePhases`、`PhasesJson` | `PhaseController::Start` |
 | 敵の難易度 | `SpawnDifficultyDesc` | `LoadSpawnDifficulty`、`SaveSpawnDifficulty` | `SceneCharacters::PlaceLayout` |
@@ -162,8 +162,9 @@ C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Desig
 
 ## 実行前の参照解決
 
-- シーン初期化時に `SceneEnvironment::PreparePresets` が環境プリセットと Default を保持し、粒子 ID はシーンのカタログで解決する。シナリオの `SwitchPreset` は解決済みの環境だけを適用する。未登録・読込失敗の ID は現在の環境を維持して false を返す。Designer は `OpenPresetForEditing` で編集対象をファイルから開く。
-- `SceneEnvironment` は `ResolveEnvironment` で環境内の粒子 ID を解決し、設定と粒子定義をまとめた `EnvironmentAsset` を Runtime に渡す。同じ ID は一度だけ読み込む。再生をやり直すときは `EnvironmentRuntime::RestartParticles`、編集した定義を読み直すときは `SceneEnvironment::ReloadParticles` を使う。
+- `EnvironmentDocument` がファイルの読み書きと保存競合の検出を担当する。`EnvironmentPresetCache` はシーンごとに設定、パス、競合検出用の原本、解決済み粒子をプリセット ID で保持する。環境ファイルがない場合も初期設定を Default として保持する。
+- `SceneEnvironment::SwitchPreset` はキャッシュだけを参照し、未登録の ID では現在の環境を維持する。Designer の `OpenPresetForEditing` はファイルから開く。保存・作成・再読込の成功時だけ該当するキャッシュを更新する。別シーンへのコピーは編集元を変更しない。
+- `EnvironmentAsset.h` の参照解決 API はシーンの `ParticleCatalog` を使う。`SceneEnvironment` が確定した `EnvironmentAsset` を Runtime に渡す。粒子の更新時には保存済みの各プリセットと編集中の設定を分けて再解決する。
 - `ResolveCharacterTemplate` はキャラクター ID ごとに StateGraph と各状態の Lua ソースを解決する。プレイヤースキルが有効な場合は、弾と飛翔時・着弾時の粒子もここで解決する。ファイルの参照には `CharacterResolver` が保持する `DefinitionPaths` を使う。
 - `CharacterRegistry` は登録と検索を担当する。`CharacterResolver` が Lua 宣言の読み込み、制作時の API 照合、`CharacterDefinitions` のキャッシュ利用を担当し、グラフと登録内容の整合性は `ValidateCharacterGraph` で検証する。`CharacterTemplate` と個体にはキャッシュを引き継がない。
 - `CharacterRuntime` は準備済みの `CharacterAsset` を受け取る。状態への進入やスキル発動時に定義ファイルを読み直す必要はない。
