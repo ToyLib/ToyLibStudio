@@ -10,8 +10,7 @@ namespace onitaiji {
 class FieldScene : public toy::kit::IScene
 {
 public:
-    explicit FieldScene(std::string id = "Field") : mSceneId(std::move(id)) {}
-    const char* GetSceneID() const override { return mSceneId.c_str(); }
+    explicit FieldScene(std::string id = "Field") : IScene(std::move(id)) {}
     void Update(float deltaTime) override;
 
 protected:
@@ -21,9 +20,6 @@ protected:
     // 配置で指定された戦闘可能なプレイヤーを生成する。
     void SpawnCharacters() override;
     toy::kit::Character* mPlayer = nullptr; // 本体の寿命はシーン側のランタイムが管理する。
-
-private:
-    std::string mSceneId;
 };
 
 } // namespace onitaiji

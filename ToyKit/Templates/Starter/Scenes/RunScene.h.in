@@ -11,7 +11,7 @@ struct RunScene final : toy::kit::IScene
 {
     // Run は KitGear/Scenes/Run/ の配置と KitGear/HUDs/Run.json を選ぶ名前です。
     static constexpr auto SceneID = "Run";
-    const char* GetSceneID() const override { return SceneID; }
+    RunScene() : IScene(SceneID) {}
 
     // まずはここで制限時間を変えてみましょう。単位は秒です。
     toy::kit::TimedRound round{15.f};

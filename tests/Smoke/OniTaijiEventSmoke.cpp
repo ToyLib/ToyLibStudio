@@ -8,6 +8,7 @@
 #include "Physics/ColliderComponent.h"
 #include "Render/RenderBackendState.h"
 #include "TestSupport.h"
+#include <chrono>
 #include <iostream>
 #include <set>
 
@@ -20,16 +21,17 @@ int main(int argc, char** argv)
     namespace fs = std::filesystem;
     auto& assets = *app.GetAssetManager();
     const DefinitionPaths paths(assets);
-    const auto temp = fs::temp_directory_path() / ("OniCast_" + std::to_string(SDL_GetTicksNS()));
+    const auto temp = fs::temp_directory_path() / ("OniCast_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     CHECK(fs::create_directory(temp));
     const auto actorDir = temp / "Actors";
-    fs::copy(paths.Directory(DefinitionPaths::Characters), actorDir, fs::copy_options::recursive);
+    fs::copy(paths.DataRoot(), temp, fs::copy_options::recursive);
+    fs::rename(temp / paths.Directory(DefinitionPaths::Characters).lexically_relative(paths.DataRoot()), actorDir);
     fs::create_directory(actorDir / "Cast");
     for (const auto* file : {"Momotaro.json", "Master.json"})
         fs::rename(actorDir / file, actorDir / "Cast" / file);
     auto mount = *assets.FindMount(DefinitionPaths::Root);
-    mount.directories[DefinitionPaths::Characters] = actorDir;
-    assets.Mount(DefinitionPaths::Root, mount.root, mount.directories);
+    mount.directories[DefinitionPaths::Characters] = actorDir.filename();
+    assets.Mount(DefinitionPaths::Root, temp, mount.directories);
     bool selectorCalled = false;
     app.SetInitialSceneSelector([&](const GameFlow& available) {
         CHECK(available.HasScene("Title") && available.HasScene("Prologue"));

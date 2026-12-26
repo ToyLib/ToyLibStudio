@@ -9,7 +9,7 @@ struct Field final : toy::kit::IScene
     using IScene::UseFixedCamera;
     toy::kit::Character* hero = nullptr;
 
-    const char* GetSceneID() const override { return "FieldSmoke"; }
+    Field() : IScene("FieldSmoke") {}
 
     void ConfigureCapture(toy::kit::SceneCaptureDesc& capture) override
     {

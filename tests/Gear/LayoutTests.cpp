@@ -127,7 +127,7 @@ void LayoutTopSurface()
     {
         const SceneLayoutDesc* fromCode = nullptr;
         std::vector<Vector3> created;
-        const char* GetSceneID() const override { return "Top"; }
+        Scene() : IScene("Top") {}
         using IScene::UseFixedCamera;
         void DefineWorld() override
         {
@@ -293,7 +293,7 @@ void CheckLayoutRoutes(toy::Application& app)
 {
     struct CodeScene final : IScene
     {
-        const char* GetSceneID() const override { return "Stage"; }
+        CodeScene() : IScene("Stage") {}
         SceneLayoutDesc layout;
         bool applied = false;
         void DefineWorld() override { SetLayout(layout); }
@@ -453,7 +453,7 @@ void SceneSettingsPaths()
 
     struct Stage final : IScene
     {
-        const char* GetSceneID() const override { return "Stage"; }
+        Stage() : IScene("Stage") {}
         int phase = 0;
         void DefineWorld() override
         {
@@ -484,7 +484,7 @@ void SceneSettingsPaths()
     DefinitionPaths(root, {}).Mount(*app.GetAssetManager());
     struct CodeScene final : IScene
     {
-        const char* GetSceneID() const override { return "Stage"; }
+        CodeScene() : IScene("Stage") {}
     } code;
     code.Init({&app});
     CHECK(!code.Editing().Layout() && !code.GetSceneLayoutDesc());
@@ -983,7 +983,7 @@ void GeneratedTerrain()
     // Headless runtime still uses the height field when no texture backend is available.
     std::ofstream(dir/"Layout.json") << R"({"ground":[{"terrain":"Definitions/Terrain/Hill.terrain.json","playArea":"Auto",
         "position":[3,4,7],"axisScale":[2,3,1]}]})";
-    struct Hills : IScene { const char* GetSceneID() const override { return "Hills"; } };
+    struct Hills : IScene { Hills() : IScene("Hills") {} };
     toy::Application app;
     game_entry::ProjectData::Mount(*app.GetAssetManager(), root);
     Hills scene;

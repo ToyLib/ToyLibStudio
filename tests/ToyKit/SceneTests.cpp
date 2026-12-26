@@ -276,7 +276,7 @@ void SceneDefinitionResolution()
     loaded.layout->allowPause = !original;
     CHECK(loadedDocument->desc.allowPause == original);
 
-    struct Room : IScene { const char* GetSceneID() const override { return "Room"; } } room;
+    struct Room : IScene { Room() : IScene("Room") {} } room;
     toy::Application app;
     app.GetAssetManager()->Mount(toy::Mount::Definitions, root, {{DefinitionPaths::Scenes, "Levels"}});
     room.Init({&app});
@@ -339,7 +339,7 @@ void CodeLayout()
 {
     struct Room : IScene
     {
-        const char* GetSceneID() const override { return "Room"; }
+        Room() : IScene("Room") {}
         void DefineEnvironment() override { SetAudio({.mode = BGMMode::Stop}); }
         void DefineUI() override
         {
@@ -480,7 +480,7 @@ void SceneFlowLifecycle()
 {
     struct Room : IScene
     {
-        const char* GetSceneID() const override { return "Room"; }
+        Room() : IScene("Room") {}
     };
     struct Redirect : IScene
     {
@@ -488,6 +488,13 @@ void SceneFlowLifecycle()
     };
     using Event = GameFlow::SceneEvent;
     toy::Application app;
+    namespace fs = std::filesystem;
+    const auto root = fs::temp_directory_path() / ("SceneId_" + std::to_string(SDL_GetTicksNS()));
+    fs::create_directories(root / "Scenes/Alias");
+    SceneLayoutDesc layout;
+    layout.markers.push_back({.id = "AliasOnly"});
+    std::ofstream(root / "Scenes/Alias/Layout.json") << SceneLayoutJson(layout);
+    app.GetAssetManager()->Mount(toy::Mount::Definitions, root);
     GameFlow flow(&app);
     CHECK(!flow.CurrentScene() && !flow.CanRequestChange() && !flow.IsSceneReady());
     CHECK(flow.RegisterScene<Room>("Alias"));
@@ -508,7 +515,10 @@ void SceneFlowLifecycle()
     });
     CHECK(flow.SetInitialScene("Alias"));
     CHECK(flow.CurrentRegisteredID() == "Alias");
-    CHECK(std::string(flow.CurrentScene()->GetSceneID()) == "Room");
+    CHECK(std::string(flow.CurrentScene()->GetSceneID()) == "Alias");
+    CHECK(flow.CurrentScene()->FindMarker("AliasOnly"));
+    auto reloaded = flow.CurrentScene()->CreateReload();
+    CHECK(reloaded && std::string(reloaded->GetSceneID()) == "Alias");
     CHECK(!flow.IsSceneReady() && flow.CanRequestChange() && events.empty());
     flow.Update(2);
     CHECK(!flow.RequestChange("Missing"));
@@ -542,14 +552,16 @@ void SceneFlowLifecycle()
     detached.reset();
     direct.SetInitialScene(std::make_unique<Room>());
     direct.Update(2);
+    CHECK(std::string(direct.CurrentScene()->GetSceneID()) == "Room");
     CHECK(direct.IsSceneReady() && direct.CurrentRegisteredID().empty() && !direct.RequestRestart());
     direct.RequestChange(std::make_unique<IScene>());
     for (int i = 0; i < 5; ++i)
     {
         direct.Update(2);
     }
-    CHECK(direct.IsSceneReady());
+    CHECK(direct.IsSceneReady() && std::string(direct.CurrentScene()->GetSceneID()).empty());
     direct.Shutdown();
+    fs::remove_all(root);
     CHECK(events.size() == 5);
 }
 
@@ -705,7 +717,7 @@ void PhaseNPCs(bool useCode)
 {
     struct Room : IScene
     {
-        const char* GetSceneID() const override { return "Room"; }
+        Room() : IScene("Room") {}
         using IScene::EmitSignal;
         bool useCode = false;
         void DefineWorld() override

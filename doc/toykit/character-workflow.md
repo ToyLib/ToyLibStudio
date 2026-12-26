@@ -110,7 +110,7 @@ namespace meadow {
 struct MeadowScene final : public toy::kit::IScene
 {
     static constexpr auto SceneID = "Meadow";
-    const char* GetSceneID() const override { return SceneID; }
+    MeadowScene() : IScene(SceneID) {}
 
     void SpawnCharacters() override
     {
@@ -165,7 +165,7 @@ private:
 ### 他のゲームに組み込むときの確認点
 
 - `GameApplication` が入力を GameFlow に渡します。**F9** で [Scene Selector](../reference/toykit/01-kit-core.md) が開きます。**Reload Current** で現在のシーンを再読み込みできます。
-- `GetSceneID()` には英字で始まる半角英数字とアンダースコアの ID を返します。`SetEnvironment()` を省略すると `DefineEnvironment()` の直後に `Environment.json` が読み込まれます。ファイルがない場合の初期値は `DefineWorld()` に置き、[地面と空の例](field.md) のように `if (GetEnvironment()) return;` を入れると保存値を優先できます。
+- 登録 ID は英字で始め、半角英数字と単独のアンダースコアを使います。`SetEnvironment()` を省略すると `DefineEnvironment()` の直後に `Environment.json` が読み込まれます。ファイルがない場合の初期値は `DefineWorld()` に置き、[地面と空の例](field.md) のように `if (GetEnvironment()) return;` を入れると保存値を優先できます。
 - タイトルを含む全シーンで F10 を押すと Layout が開きます。地形は Stage、配置は Layout、天候や音楽は Environment で編集します。配置する種類が未登録の場合は対応する追加ボタンが無効になります。ボタンにカーソルを合わせると理由が分かります。
 
 ### F10 で地形を選ぶ
@@ -240,7 +240,7 @@ Environment の **Revert** は最後に保存・読み込みした値（初回�
 ## 8. 同じ地形で夜のシーンを作る
 
 1. Environment の **Save As...** に `MeadowNight` を入力します。Stage または Layout のどちらか一方でも同じ ID に **Save As...** します。これで環境と地形・配置の 2 ファイルができます。既存のファイルは上書きできません。
-2. ゲーム側で `GetSceneID()` が `MeadowNight` を返すシーンを用意し、`flow.RegisterScene<meadow::MeadowNightScene>("MeadowNight");` を追加します。ゲームを起動し、**F9 → MeadowNight** を選択します。複製直後はまだ Meadow を編集中です。夜の設定を保存する前に、保存先が `KitGear/Scenes/MeadowNight/` になっていることを確認します。
+2. ゲーム側でシーンを用意し、`flow.RegisterScene<meadow::MeadowNightScene>("MeadowNight");` を追加します。ゲームを起動し、**F9 → MeadowNight** を選択します。複製直後はまだ Meadow を編集中です。夜の設定を保存する前に、保存先が `KitGear/Scenes/MeadowNight/` になっていることを確認します。
 3. Start を夜に変更し、**Add point light** で Guide の近くに明かりを置いて保存します。固定光源は Layout の移動に追従しないので、Guide を移したら位置を調整します。
 
 夜の草原でも同じ曲を流すなら **Play** で同じファイルを指定します。昼から移動したときは再生位置を保ち、夜から直接起動しても曲が流れます。会話シーンで直前の曲を引き継ぐなら **Continue**、タイトルで無音にするなら **Stop** を選びます。実例は OniTaiji の [Field](../../Game/OniTaiji/KitGear/Scenes/Field/Audio.json)、[Title](../../Game/OniTaiji/KitGear/Scenes/Title/Audio.json) です。

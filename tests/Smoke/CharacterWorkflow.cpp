@@ -634,7 +634,7 @@ void CheckSceneRoutes(toy::Application& app, bool writing)
 {
     struct Probe : IScene
     {
-        const char* GetSceneID() const override { return "RouteProbe"; }
+        Probe() : IScene("RouteProbe") {}
         bool code = false;
         EnvironmentDesc environment;
         SceneAudioDesc audio{.mode=BGMMode::Stop, .volume=0};

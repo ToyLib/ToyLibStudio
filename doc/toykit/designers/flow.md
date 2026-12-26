@@ -29,7 +29,7 @@ Asset Browser で GameFlow.json、Phases.json、会話の JSON を開くと、�
 
 草原と同じルールのステージを作る場合は、`KitGear/Scenes/Field` を新しい ID のフォルダに複製し、配置とフェーズを編集します。HUD も複製する場合はファイル名と内部の ID を新しいシーンに合わせます。**AVAILABLE SCENES** から新しい ID を追加し、行き先と戻り先、プレイヤー死亡時と生成失敗時の遷移をつないで保存します。
 
-[GameApp.cpp](../../../Game/OniTaiji/src/GameApp.cpp) の `SetDefaultFlowScene<onitaiji::FieldScene>()` により、次回起動時に GameFlow.json の未登録ノードを FieldScene として登録します。フォルダだけのシーンは対象外です。Title と Prologue は明示登録した専用クラスが優先されます。共通クラスはコンストラクタでシーン ID を受け取り、`GetSceneID()` で同じ ID を返します。
+[GameApp.cpp](../../../Game/OniTaiji/src/GameApp.cpp) の `SetDefaultFlowScene<onitaiji::FieldScene>()` により、次回起動時に GameFlow.json の未登録ノードを FieldScene として登録します。フォルダだけのシーンは対象外です。Title と Prologue は明示登録した専用クラスが優先されます。共通クラスは受け取った ID を基底の `IScene(id)` に渡します。
 
 ## 専用クラスのシーンをフローに追加する
 

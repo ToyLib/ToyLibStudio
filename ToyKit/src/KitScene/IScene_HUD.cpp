@@ -141,7 +141,7 @@ std::vector<PauseMenuItem> IScene::GetPauseMenuItems()
 bool IScene::ShowResult(const ResultDesc& desc)
 {
     if (!mFlow || mResultMenu || (!desc.retry && desc.titleScene.empty()) ||
-        (desc.retry && mRegisteredID.empty()) ||
+        (desc.retry && !mRegistered) ||
         (!desc.titleScene.empty() && !mFlow->HasScene(desc.titleScene)))
     {
         return false;

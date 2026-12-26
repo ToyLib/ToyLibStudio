@@ -11,7 +11,7 @@ class PrologueScene final : public toy::kit::IScene
 public:
     static constexpr auto SceneID = "Prologue";
     // GameFlow が序章を指定するための ID を返す。
-    const char* GetSceneID() const override { return SceneID; }
+    PrologueScene() : IScene(SceneID) {}
 
 protected:
     void OnUnhandledEvent(const toy::kit::Event& event) override

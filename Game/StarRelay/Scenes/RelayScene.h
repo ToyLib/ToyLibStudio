@@ -62,7 +62,7 @@ class RelayScene : public toy::kit::IScene
 public:
     // シーン登録と HUD の ID に使う名前です。
     static constexpr auto SceneID = "Run";
-    const char* GetSceneID() const override { return SceneID; }
+    RelayScene() : IScene(SceneID) {}
 
 protected:
     // C++ 版は星を拾った回数で配達に進みます。Gear 版だけがこの関数を上書きして全回収を知らせます。

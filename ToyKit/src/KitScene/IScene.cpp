@@ -20,7 +20,11 @@
 
 namespace toy::kit {
 
-IScene::IScene() = default;
+IScene::IScene(std::string id) : mSceneID(std::move(id))
+{
+    if (!mSceneID.empty() && !DefinitionPaths::ValidId(mSceneID))
+        throw std::invalid_argument("Invalid scene ID: " + mSceneID);
+}
 
 const ProjectDefaults& IScene::Defaults() const
 {
@@ -105,11 +109,11 @@ IScene::~IScene()
 //============================================================
 void IScene::Init(const SceneContext& ctx)
 {
-    const std::string id = mRegisteredID.empty() ? GetSceneID() : mRegisteredID;
+    const std::string id = mSceneID;
     if (!ctx.app) throw std::invalid_argument("Scene requires an application");
     const auto& assets = *ctx.app->GetAssetManager();
     auto mounts = assets.PinMounts();
-    mResolver = std::make_unique<SceneDefinitionResolver>(DefinitionPaths(assets), GetSceneID());
+    mResolver = std::make_unique<SceneDefinitionResolver>(DefinitionPaths(assets), id);
     const auto& resolver = *mResolver;
     if (!mFlow)
         mStandaloneDefaults = std::make_unique<ProjectDefaults>(resolver.StandaloneDefaults(mEvents->Registry()));
@@ -291,7 +295,7 @@ void IScene::InitScene(const SceneDefinitionResolver& resolver)
 //============================================================
 void IScene::Unload()
 {
-    const std::string id = mRegisteredID.empty() ? GetSceneID() : mRegisteredID;
+    const std::string id = mSceneID;
     if (mPhases.State())
     {
         mEvents->EndPhase();

@@ -52,7 +52,7 @@ C++ では `DefineWorld()` で `SetSpawnDifficulty({.spawnPointRatio = 0.5, .res
 class MeadowScene final : public toy::kit::IScene
 {
 public:
-    const char* GetSceneID() const override { return "Meadow"; }
+    MeadowScene() : IScene("Meadow") {}
 protected:
     void DefineWorld() override
     {
@@ -495,10 +495,10 @@ F10 でゲームが一時停止し、最初に **Layout** が開きます。タ�
 
 ### シーン ID と保存先
 
-`GetSceneID()` に英字で始まる ID（半角英数字とアンダースコア）を指定します。地形だけのシーンなら ID の指定だけで保存と自動読み込みができます。配置する種類がある場合は `DefineWorld()` で生成関数を登録します。
+登録時または直接生成時の `IScene` コンストラクタに英字で始まる ID（半角英数字とアンダースコア）を指定します。地形だけのシーンなら ID の指定だけで保存と自動読み込みができます。配置する種類がある場合は `DefineWorld()` で生成関数を登録します。
 
 ```cpp
-const char* GetSceneID() const override { return "Meadow"; }
+MeadowScene() : IScene("Meadow") {}
 ```
 
 | 設定 | ゲームの Assets からの相対パス | 読み込み |
@@ -509,7 +509,7 @@ const char* GetSceneID() const override { return "Meadow"; }
 
 - **Save** はシーン ID から保存先を決めます。JSON がない場合、Environment は最初にエディタを開いた時点の設定、Layout は空の配置から始めます。保存すると次回から読み込まれます。既存ファイルの上書き前にはバックアップを作成します。
 - **Save As...** は対象の JSON（Stage と Layout は共通）を別の ID に新規保存します。たとえば `MeadowNight` なら `KitGear/Scenes/MeadowNight/` に保存します。既存ファイルは上書きしません。元のシーン ID は変わりません。
-- ID を指定しないシーンは `DefineEnvironment()` で `SetEnvironment(desc)` を呼びます。ファイルから読み込む場合は `GetSceneID()` を返すようにし、定義マウントのシーンディレクトリに `Environment.json` を配置します。
+- ID を指定しないシーンは `DefineEnvironment()` で `SetEnvironment(desc)` を呼びます。ファイルから読み込む場合は シーン ID を指定し、定義マウントのシーンディレクトリに `Environment.json` を配置します。
 - 起動時に実行用の Assets コピーを参照している場合、再ビルド前に編集した JSON をソース側にも反映してください。
 
 OniTaiji では **F9** で [Scene Selector](../reference/toykit/01-kit-core.md) を開き、移動後に **F10** で編集できます。[Scene Editor のタブ操作](../reference/toylib/12-engine-developer.md)も参照してください。

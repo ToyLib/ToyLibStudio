@@ -251,7 +251,7 @@ void SceneCharacterLifecycle()
         using IScene::ProcessPlayerInput;
         Counter* counter = nullptr;
         std::vector<float> allies;
-        const char* GetSceneID() const override { return "Town"; }
+        Town() : IScene("Town") {}
         void DefineWorld() override
         {
             RegisterNPC("Guide", [this](toy::Application* app, const Vector3&, Prefab* target) {

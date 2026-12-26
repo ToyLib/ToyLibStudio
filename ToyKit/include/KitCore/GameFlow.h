@@ -42,10 +42,9 @@ public:
     // Application::ShutdownGame() から呼ぶ。終了したフローは再利用しない。
     void Shutdown();
 
-    // RegisteredSceneIDs() は登録順に返す。空の ID、重複 ID、空の生成関数、Shutdown 後の登録は false を返す。
+    // RegisteredSceneIDs() は登録順に返す。無効な ID、重複 ID、空の生成関数、Shutdown 後の登録は false を返す。
     // 登録時は生成関数だけを保存し、ID 指定の SetInitialScene / RequestChange でシーンを生成する。
-    // 引数を省略すると Scene::SceneID を使う。Studio の読込先はシーンの GetSceneID() が決める。
-    // 別名で登録しても、参照する Layout や HUD は切り替わらない。
+    // 引数を省略すると Scene::SceneID を使う。登録 ID がイベント、定義の読み込み、編集先に共通のシーン ID になる。
     template<class Scene>
     bool RegisterScene(std::string id = Scene::SceneID)
     {

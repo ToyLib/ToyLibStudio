@@ -19,7 +19,7 @@ class RunScene : public toy::kit::IScene
 {
 public:
     static constexpr auto SceneID = "Run";
-    const char* GetSceneID() const override { return SceneID; }
+    RunScene() : IScene(SceneID) {}
 };
 
 class ExampleApp : public toy::kit::GameApplication
@@ -42,7 +42,7 @@ private:
 
 再挑戦はシーン内から `RequestRestart()`、ポーズメニューから `flow.RequestRestart()` を呼ぶ。
 現在の登録 ID に対応する生成関数を再実行し、通常のフェード遷移で切り替える。
-未登録、遷移中、予約済みの場合は false を返す。引数なしの登録では SceneID を Studio と共有できる。別名登録は ID を明示する。
+未登録、遷移中、予約済みの場合は false を返す。登録時に ID を省略すると Scene::SceneID を使う。登録 ID は Studio、イベント、定義ファイルの参照で共通。
 実例は [Star Relay](../../Game/StarRelay/GameApp.cpp) と [OniTaiji](../../Game/OniTaiji/src/GameApp.cpp) を参照。
 
 ## 1. 全体の流れ

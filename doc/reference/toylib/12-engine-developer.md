@@ -211,7 +211,7 @@ KitGear 管理中のゲームを開発者モードで起動し、**F10** で Sce
 
 [EnvironmentEditor](../../../ToyKitGear/include/GearEditor/Environment/EnvironmentEditor.h) は SceneViewer の編集中だけ存在します。Environment タブを開くと `IScene::EnsureEnvironment()` から編集対象を取得します。
 
-ToyKit の [SceneEnvironment](../../../ToyKit/include/KitScene/SceneEnvironment.h) は天候や照明などの環境設定を管理します。`GetSceneID()` でシーン ID を返すと、`KitGear/Scenes/<ID>/Environment.json` があれば自動で読み込みます。[Field](../../../Game/OniTaiji/KitGear/Scenes/Field/Environment.json) と [SnowField](../../../Game/OniTaiji/KitGear/Scenes/Snow/Environment.json) が設定例です。読み込みに失敗した場合は false が返ります。実行中は Application の EnvironmentSystem から天候を変更できます。
+ToyKit の [SceneEnvironment](../../../ToyKit/include/KitScene/SceneEnvironment.h) は天候や照明などの環境設定を管理します。シーン ID を指定すると、`KitGear/Scenes/<ID>/Environment.json` があれば自動で読み込みます。[Field](../../../Game/OniTaiji/KitGear/Scenes/Field/Environment.json) と [SnowField](../../../Game/OniTaiji/KitGear/Scenes/Snow/Environment.json) が設定例です。読み込みに失敗した場合は false が返ります。実行中は Application の EnvironmentSystem から天候を変更できます。
 
 - **Time & weather** は停止時の時刻と天候から編集できます。保存対象の開始時刻と天候も併記します。変更した項目だけが下書きに反映されるので、照明だけを保存してもフェーズの天候や進行中の時刻は書き込まれません。表示中の値をそのまま使うには「現在時刻を開始時刻にする」「現在の天候を基本設定にする」を押してから保存します。
 - 通常の保存先はシーンの基本設定（Default の `Environment.json`）です。ゲーム中に別のプリセットが適用されていても、F10 ではまず Default を編集します。エディタ内で明示的に別のプリセットを選ぶと、そのプリセットが保存対象になります。`Phases.json` は変更しません。

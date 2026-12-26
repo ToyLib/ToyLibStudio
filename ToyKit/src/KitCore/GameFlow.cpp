@@ -1,5 +1,6 @@
 #include "Utils/Log.h"
 #include "KitCore/GameFlow.h"
+#include "KitCore/DefinitionPaths.h"
 #include <utility>
 #include "KitScene/IScene.h"
 #include "Render/IRenderer.h"
@@ -68,8 +69,8 @@ bool GameFlow::StartFlow(FlowDefinition definition)
 
 bool GameFlow::HandleEvent(const Event& event)
 {
-    if (!mCurrentScene || mPendingScene || !ReachesSceneTransitions(event.scope)) return false;
-    auto it = mDefinition.scenes.find(mCurrentScene->mRegisteredID);
+    if (!mCurrentScene || !mCurrentScene->mRegistered || mPendingScene || !ReachesSceneTransitions(event.scope)) return false;
+    auto it = mDefinition.scenes.find(mCurrentScene->mSceneID);
     if (it == mDefinition.scenes.end()) return false;
     const auto& routes = it->second.routes;
     for (size_t i = 0; i < routes.size(); ++i)
@@ -89,7 +90,7 @@ bool IScene::RequestRestart()
 
 std::string GameFlow::CurrentRegisteredID() const
 {
-    return mCurrentScene ? mCurrentScene->mRegisteredID : std::string{};
+    return mCurrentScene && mCurrentScene->mRegistered ? mCurrentScene->mSceneID : std::string{};
 }
 
 bool GameFlow::IsSceneReady() const
@@ -104,7 +105,7 @@ bool GameFlow::CanRequestChange() const
 
 bool GameFlow::RequestRestart()
 {
-    return IsSceneReady() && !mCurrentScene->mRegisteredID.empty() && RequestChange(mCurrentScene->mRegisteredID);
+    return IsSceneReady() && mCurrentScene->mRegistered && RequestChange(mCurrentScene->mSceneID);
 }
 
 bool GameFlow::RequestPhaseStart(const std::string& id, const std::string& phase)
@@ -135,7 +136,7 @@ std::vector<std::string> GameFlow::RegisteredSceneIDs() const
 
 bool GameFlow::RegisterScene(std::string id, IScene::ReloadFactory create)
 {
-    if (id.empty() || !create || mState == FlowState::Stopped)
+    if (!DefinitionPaths::ValidId(id) || !create || mState == FlowState::Stopped)
     {
         return false;
     }
@@ -161,7 +162,8 @@ std::unique_ptr<IScene> GameFlow::CreateScene(const std::string& id) const
         {
             break;
         }
-        scene->mRegisteredID = id;
+        scene->mSceneID = id;
+        scene->mRegistered = true;
         scene->SetReloadFactory(std::move(create));
         return scene;
     }
@@ -260,7 +262,7 @@ void GameFlow::AttachSceneHooks(IScene* scene)
     
     scene->mFlow = this;
     scene->mEvents = mBus;
-    auto node = mDefinition.scenes.find(scene->mRegisteredID);
+    auto node = scene->mRegistered ? mDefinition.scenes.find(scene->mSceneID) : mDefinition.scenes.end();
     mRouteCounts.assign(node == mDefinition.scenes.end() ? 0 : node->second.routes.size(), 0);
     scene->SetRequestChange(
         [this](std::unique_ptr<IScene> next)
@@ -490,7 +492,7 @@ void GameFlow::OpenPauseMenu(int initialIndex)
         items.push_back(item);
     }
 
-    if (mPauseDesc.restart && mCurrentScene && !mCurrentScene->mRegisteredID.empty())
+    if (mPauseDesc.restart && mCurrentScene && mCurrentScene->mRegistered)
     {
         items.push_back({mPauseDesc.restartText, [this] { RequestRestart(); }});
     }

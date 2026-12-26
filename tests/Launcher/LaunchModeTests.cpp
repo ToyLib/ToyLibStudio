@@ -27,7 +27,8 @@ struct Game : toy::kit::GameApplication
 
     std::string ConfigureGame(toy::kit::GameFlow& flow) override
     {
-        for (auto id : {"Title", "Run", "Unvisited", "../Invalid"})
+        CHECK(!flow.RegisterScene<toy::kit::IScene>("../Invalid"));
+        for (auto id : {"Title", "Run", "Unvisited"})
         {
             CHECK(flow.RegisterScene<toy::kit::IScene>(id));
         }

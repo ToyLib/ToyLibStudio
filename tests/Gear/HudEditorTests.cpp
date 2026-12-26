@@ -424,7 +424,7 @@ void HudAssignmentTests()
         toy::Application app;
         game_entry::ProjectData::Mount(*app.GetAssetManager(), assets);
         // 描画デバイスを使わず、保存済みの枠とプレビューの切り替えを確認する。
-        struct Room : IScene { const char* GetSceneID() const override { return "Room"; } } scene;
+        struct Room : IScene { Room() : IScene("Room") {} } scene;
         gear::HudEditor editor(game_entry::ProjectData(assets), "Room");
         editor.hud.slots.push_back({.id="Header", .layout={.size=Vector2(80, 30)}});
         editor.Save();

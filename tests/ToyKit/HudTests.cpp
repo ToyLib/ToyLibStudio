@@ -87,7 +87,7 @@ void HudReload()
     fs::create_directories(paths.Directory(DefinitionPaths::HUDs));
     toy::Application app;
     paths.Mount(*app.GetAssetManager());
-    struct Room : IScene { const char* GetSceneID() const override { return "Room"; } } scene;
+    struct Room : IScene { Room() : IScene("Room") {} } scene;
     scene.Init({&app});
     CHECK(scene.Hud().Layout().slots.empty());
     const HudLayoutDesc shared{"Shared", {{.id="Header", .layout={.size=Vector2(120, 40)}}}};

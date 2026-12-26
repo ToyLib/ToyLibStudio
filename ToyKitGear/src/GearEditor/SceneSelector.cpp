@@ -95,7 +95,7 @@ void SceneSelector::Draw(GameFlow& flow, const SceneViewer& viewer)
     std::optional<Target> selected;
     const auto registered = flow.CurrentRegisteredID();
 
-    const std::string current = registered.empty() ? flow.CurrentScene()->GetSceneID() : registered;
+    const std::string current = flow.CurrentScene()->GetSceneID();
     if (ImGui::Begin(shortcut::Selector.Title().c_str(), &open, ImGuiWindowFlags_NoCollapse |
                      ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize))
     {

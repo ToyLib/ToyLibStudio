@@ -93,11 +93,11 @@ struct SceneContext
 class IScene
 {
 public:
-    IScene();
+    explicit IScene(std::string id = {});
     virtual ~IScene();
 
     // 空なら自動読込を行わず、コード設定を使う。
-    virtual const char* GetSceneID() const { return ""; }
+    const char* GetSceneID() const { return mSceneID.c_str(); }
     // Init から Unload まで共通。再マウントは次回の Init で反映する。
     const DefinitionPaths& Paths() const;
     const ProjectDefaults& Defaults() const;
@@ -209,7 +209,8 @@ public:
         }
         if (next)
         {
-            next->mRegisteredID = mRegisteredID;
+            next->mSceneID = mSceneID;
+            next->mRegistered = mRegistered;
         }
         return next;
     }
@@ -562,7 +563,8 @@ private:
     RequestChangeFn mRequestChange;
     std::unique_ptr<ProjectDefaults> mStandaloneDefaults;
     class GameFlow* mFlow { nullptr };
-    std::string mRegisteredID;
+    std::string mSceneID;
+    bool mRegistered = false;
     void EmitHudEvent(const std::string& event);
     bool OpenHudMenu(const InputState& input);
     ChoiceListActor* mHudMenu = nullptr;

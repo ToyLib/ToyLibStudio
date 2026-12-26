@@ -2256,7 +2256,7 @@ void CheckFlightEditor(toy::Application& app)
         paths.DefinitionPaths::Mount(assets);
         struct PresetScene final : IScene
         {
-            const char* GetSceneID() const override { return "PresetTest"; }
+            PresetScene() : IScene("PresetTest") {}
         } scene;
         const auto dir = paths.Resolve(DefinitionPaths::Scene(scene.GetSceneID()));
         const auto presets = paths.Resolve(DefinitionPaths::EnvironmentPresets(scene.GetSceneID()));
@@ -3053,7 +3053,7 @@ void CheckFieldBoundary(toy::Application& app)
 
     struct Snow : IScene
     {
-        const char* GetSceneID() const override { return "Snow"; }
+        Snow() : IScene("Snow") {}
         Character* player = nullptr;
         void DefineWorld() override
         {

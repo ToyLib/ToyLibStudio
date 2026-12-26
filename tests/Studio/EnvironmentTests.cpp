@@ -194,7 +194,7 @@ void SceneAudioFiles()
     // 同じ指定を C++、手書きの JSON、Gear の保存・別名保存から渡す。
     struct AudioScene final : IScene
     {
-        const char* GetSceneID() const override { return "AudioTest"; }
+        AudioScene() : IScene("AudioTest") {}
         SceneAudioDesc desc;
         void DefineEnvironment() override { SetAudio(desc); }
     };

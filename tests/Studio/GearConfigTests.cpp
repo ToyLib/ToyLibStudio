@@ -547,9 +547,7 @@ void FlowSceneFolders()
     namespace fs = std::filesystem;
     struct Stage : IScene
     {
-        explicit Stage(std::string name) : id(std::move(name)) {}
-        std::string id;
-        const char* GetSceneID() const override { return id.c_str(); }
+        using IScene::IScene;
     };
     struct App : GameApplication
     {
@@ -561,7 +559,7 @@ void FlowSceneFolders()
         {
             CHECK(flow.RegisterScene<IScene>("Title"));
             CHECK(flow.RegisterScene<IScene>("Ending"));
-            CHECK(flow.RegisterScene<IScene>("../Outside"));
+            CHECK(!flow.RegisterScene<IScene>("../Outside"));
             if (automatic) SetDefaultFlowScene<Stage>();
             return "Title";
         }
@@ -637,7 +635,7 @@ void FlowSceneFolders()
         });
         app.InitGame();
         auto* stage = dynamic_cast<Stage*>(app.GetGameFlow().CurrentScene());
-        CHECK(stage && stage->id == "Bonus" && stage->CanReload());
+        CHECK(stage && std::string(stage->GetSceneID()) == "Bonus" && stage->CanReload());
         app.ShutdownGame();
     }
     fs::remove_all(game);
@@ -981,7 +979,7 @@ void StudioAssetPaths()
     CHECK(entries.at("Hero").path.generic_string() == "Definitions/Characters/Party/Hero.json");
     CHECK(character_designer::ListCharacters(character_designer::Project{root}.Paths()).size() == 1);
 
-    struct Town : IScene { const char* GetSceneID() const override { return "Town"; } };
+    struct Town : IScene { Town() : IScene("Town") {} };
     toy::Application app;
     game_entry::ProjectData::Mount(*app.GetAssetManager(), project);
     CHECK(app.GetAssetManager()->ResolvePath(toy::Mount::Assets, "Font/a.ttf") == assets / "Font/a.ttf");

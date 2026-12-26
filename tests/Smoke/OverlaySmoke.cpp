@@ -67,7 +67,7 @@ struct OverlaySmoke final : toy::Application
 #endif
         struct Room final : toy::kit::IScene
         {
-            const char* GetSceneID() const override { return "Room"; }
+            Room() : IScene("Room") {}
             void DefineWorld() override
             {
                 toy::kit::PhaseDesc phases;
@@ -89,7 +89,7 @@ struct OverlaySmoke final : toy::Application
         CHECK(flow.RegisterScene("Room", [] { return std::make_unique<Room>(); }));
         struct CodeLobby final : toy::kit::IScene
         {
-            const char* GetSceneID() const override { return "Lobby"; }
+            CodeLobby() : IScene("Lobby") {}
             void DefineEnvironment() override
             {
                 SetEnvironment({.time = {.hour = 9}});
