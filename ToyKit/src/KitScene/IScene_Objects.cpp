@@ -1,3 +1,6 @@
+#include "Engine/Core/Application.h"
+#include "KitParticle/ParticleRuntime.h"
+#include "KitParticle/ParticleJson.h"
 #include "KitStudio/AssetReferences.h"
 #include "KitCore/ProjectPaths.h"
 #include "Utils/Log.h"
@@ -12,19 +15,19 @@
 namespace toy::kit {
 
 namespace {
-void PlaceParticle(Actor& actor, ParticleDefinition definition, Vector3 position, float scale)
+void PlaceParticle(Actor& actor, ParticleEffectDesc definition, Vector3 position, float scale)
 {
     actor.SetActorID(definition.id);
     actor.SetPosition(position);
     actor.SetScale(scale);
     definition.desc.render.useActorScale = true;
-    definition.Attach(actor);
+    AttachParticle(actor, definition);
 }
 }
 
 toy::Actor* IScene::PlayParticle(const std::string& type, const Vector3& position, float scale)
 {
-    auto definition = LoadParticle(*mApp, type);
+    auto definition = LoadParticle(DefinitionPaths(*mApp->GetAssetManager()), type);
     if (definition.id.empty())
     {
         return nullptr;
@@ -165,10 +168,10 @@ void IScene::BindCaptureTargets()
 void IScene::RefreshStudioObjects()
 {
     mParticleFactories.clear();
-    for (const auto& id : ParticleIds(*mApp))
+    for (const auto& id : ListParticleIds(DefinitionPaths(*mApp->GetAssetManager())))
     {
         mParticleFactories.emplace(id, [this](const PlacementDesc& item) {
-            auto definition = LoadParticle(*mApp, item.type);
+            auto definition = LoadParticle(DefinitionPaths(*mApp->GetAssetManager()), item.type);
             if (definition.id.empty())
             {
                 return;

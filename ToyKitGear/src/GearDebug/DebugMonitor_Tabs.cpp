@@ -2,7 +2,7 @@
 #include "Engine/Core/Application.h"
 #include "Render/IRenderer.h"
 #include "Graphics/Effect/ParticleComponent.h"
-#include "KitParticle/ParticleDefinition.h"
+#include "KitParticle/ParticleEffectDesc.h"
 #include "Engine/Core/ActorManager.h"
 #include "Physics/PhysWorld.h"
 #include "UI/UIStack.h"

@@ -332,7 +332,7 @@ C++ からは [KitObject](../reference/toykit/06-kit-object.md) の `EffectActor
 
 ```cpp
 const toy::kit::EffectActorDesc flame{
-    .particle = toy::kit::LoadParticle(*GetApp(), "Fire"),
+    .particle = toy::kit::LoadParticle(toy::kit::DefinitionPaths(*GetApp()->GetAssetManager()), "Fire"),
     .light = toy::kit::LocalLightDesc{
         .color = Vector3(1.0f, 0.5f, 0.0f),
     },

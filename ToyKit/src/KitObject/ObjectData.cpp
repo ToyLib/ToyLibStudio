@@ -1,5 +1,5 @@
 #include "../JsonDocument.h"
-#include "KitParticle/ParticleJson.h"
+#include "../KitParticle/ParticleRefJson.h"
 #include "KitObject/ObjectData.h"
 #include "KitLight/LocalLightJson.h"
 #include "KitCore/DefinitionPaths.h"

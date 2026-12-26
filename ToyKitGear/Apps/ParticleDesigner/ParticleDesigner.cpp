@@ -1,3 +1,5 @@
+#include "KitParticle/ParticleRuntime.h"
+#include "KitParticle/ParticleJson.h"
 #include "GearUI/Theme.h"
 #include "KitStudio/AssetReferences.h"
 
@@ -9,7 +11,7 @@
 #include "GearEditor/PreviewGuides.h"
 #include "GearEditor/Environment/LocalLightEditor.h"
 #include "Graphics/Mesh/PrimitiveComponent.h"
-#include "KitParticle/ParticleDefinition.h"
+#include "KitParticle/ParticleEffectDesc.h"
 #include "ToyLib.h"
 #include "GearUI/ImGuiSystem.h"
 #include "GearUI/EditorUI.h"
@@ -37,10 +39,10 @@ struct Workspace final : studio::assets::Editor
     toy::Application& app;
     Project project;
     fs::path opened;
-    studio::assets::History<ParticleDefinition> history;
+    studio::assets::History<ParticleEffectDesc> history;
     std::vector<std::string> textures;
-    ParticleDefinition draft;
-    ParticleDefinition baseline;
+    ParticleEffectDesc draft;
+    ParticleEffectDesc baseline;
     std::string saveId, status;
     std::function<void()> pending;
     bool failed = false, grid = true;
@@ -151,7 +153,7 @@ struct Workspace final : studio::assets::Editor
         }
         floor->SetVisible(showFloor && draft.light.has_value());
         floor->SetLocalPositon(draft.desc.emission.offset - Vector3::UnitY);
-        auto* next = draft.Attach(*actor, {}, preview);
+        auto* next = AttachParticle(*actor, draft, {}, preview);
         if (!next)
         {
             RemovePreview();
@@ -174,7 +176,7 @@ struct Workspace final : studio::assets::Editor
             std::max(4.f, draft.desc.particle.size * 3 + draft.desc.motion.spread * draft.desc.particle.lifetime);
     }
 
-    void Load(ParticleDefinition value, const fs::path& file)
+    void Load(ParticleEffectDesc value, const fs::path& file)
     {
         draft = std::move(value);
         opened = file;
@@ -187,7 +189,7 @@ struct Workspace final : studio::assets::Editor
     void New()
     {
         Refresh();
-        ParticleDefinition fresh;
+        ParticleEffectDesc fresh;
         if (!textures.empty())
         {
             fresh.texture = textures.front();

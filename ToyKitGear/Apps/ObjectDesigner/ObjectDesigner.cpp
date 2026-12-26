@@ -1,3 +1,6 @@
+#include "Engine/Core/Application.h"
+#include "KitParticle/ParticleRuntime.h"
+#include "KitParticle/ParticleJson.h"
 #include "GearUI/Theme.h"
 #include "KitStudio/AssetReferences.h"
 #include "GearEditor/Environment/ParticleEditor.h"
@@ -281,7 +284,7 @@ struct Workspace final : studio::assets::Editor
         for (const auto& ref : draft.particles)
         {
             auto* reuse = used < effects.size() ? effects[used] : nullptr;
-            if (auto* effect = LoadParticle(app, ref.type).Attach(*actor, ref, reuse))
+            if (auto* effect = AttachParticle(*actor, LoadParticle(DefinitionPaths(*app.GetAssetManager()), ref.type), ref, reuse))
             {
                 if (!reuse)
                 {

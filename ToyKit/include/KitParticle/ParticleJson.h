@@ -1,9 +1,14 @@
 #pragma once
-#include "KitParticle/ParticleDefinition.h"
-#include "Utils/JsonHelper.h"
+#include "KitParticle/ParticleEffectDesc.h"
+#include <filesystem>
+#include <vector>
 
 namespace toy::kit {
-// シーンや配置物の JSON に埋め込む参照を変換する。粒子本体の設定は ParticleDefinition が持つ。
-void to_json(nlohmann::json& j, const ParticleRef& ref);
-void from_json(const nlohmann::json& j, ParticleRef& ref);
+class DefinitionPaths;
+ParticleEffectDesc ParseParticle(const std::string& json);
+std::string ParticleJson(const ParticleEffectDesc& value);
+ParticleEffectDesc ReadParticle(const std::filesystem::path& file);
+void SaveParticle(const std::filesystem::path& file, const ParticleEffectDesc& value, const ParticleEffectDesc* original = nullptr);
+ParticleEffectDesc LoadParticle(const DefinitionPaths& paths, const std::string& id);
+std::vector<std::string> ListParticleIds(const DefinitionPaths& paths);
 }

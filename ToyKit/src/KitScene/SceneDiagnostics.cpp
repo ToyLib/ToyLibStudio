@@ -1,3 +1,4 @@
+#include "KitParticle/ParticleJson.h"
 #include "KitStudio/AssetReferences.h"
 #include "KitCore/ProjectPaths.h"
 #include "KitStudio/TerrainAsset.h"

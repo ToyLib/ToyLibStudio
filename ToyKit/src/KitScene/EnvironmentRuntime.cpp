@@ -1,3 +1,6 @@
+#include "KitCore/DefinitionPaths.h"
+#include "KitParticle/ParticleRuntime.h"
+#include "KitParticle/ParticleJson.h"
 #include "KitScene/EnvironmentRuntime.h"
 #include "Graphics/Effect/ParticleComponent.h"
 #include "Environment/EnvironmentSystem.h"
@@ -131,7 +134,7 @@ void EnvironmentRuntime::RestartParticles()
         }
         actor->SetActorID(ref.type);
         auto* reuse = actor->GetComponent<ParticleComponent>();
-        if (!LoadParticle(mApp, ref.type).Attach(*actor, ref, reuse) && reuse)
+        if (!AttachParticle(*actor, LoadParticle(DefinitionPaths(*mApp.GetAssetManager()), ref.type), ref, reuse) && reuse)
         {
             actor->RemoveComponent(reuse);
         }

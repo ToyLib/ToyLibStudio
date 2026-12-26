@@ -1,3 +1,5 @@
+#include "KitProjectile/ProjectileJson.h"
+#include "KitParticle/ParticleJson.h"
 #include "KitScenario/ScenarioCatalog.h"
 #include "KitStudio/AssetReferences.h"
 #include "KitStudio/BehaviorProject.h"
@@ -912,9 +914,14 @@ void StudioAssetPaths()
     CHECK(!town.Enemies().contains("Scout"));
     CHECK(SaveSceneLayout(*town.GetLayoutDocument(), {}));
     CHECK(fs::is_regular_file(project / "KitGear/Scenes/Town/Layout.json"));
-    toy::kit::ParticleDefinition fx;
+    toy::kit::ParticleEffectDesc fx;
     fx.id = "Fire";
     fx.texture = "KitGear/Textures/Fire.png";
+    auto badParticle = fx;
+    badParticle.id = "../Fire";
+    bool invalidId = false;
+    try { badParticle.Validate(); } catch (const std::invalid_argument&) { invalidId = true; }
+    CHECK(invalidId);
     // 明示した値はどのモードでも保存・復元時にプリセットで上書きしない。
     for (auto mode : {toy::ParticleMode::Spark, toy::ParticleMode::Water,
                       toy::ParticleMode::Smoke, toy::ParticleMode::SnowField})
@@ -929,6 +936,7 @@ void StudioAssetPaths()
         sample.desc.motion.wind = Vector3(-1, 2, 3);
         sample.desc.emission.offset = Vector3(4, 5, 6);
         const auto path = paths.Directory(game_entry::ProjectData::Particles) / (sample.id + ".json");
+        CHECK(ParseParticle(ParticleJson(sample)) == sample);
         SaveParticle(path, sample, {});
         CHECK(ParticleJson(ReadParticle(path)) == ParticleJson(sample));
         auto misspelled = nlohmann::json::parse(ParticleJson(sample));
@@ -945,14 +953,14 @@ void StudioAssetPaths()
     const auto file = paths.Directory(game_entry::ProjectData::Particles) / "Fire.json";
     SaveParticle(file,fx,{});
     const auto initial = fx;
-    CHECK(toy::kit::LoadParticle(app,"Fire") == initial);
+    CHECK(toy::kit::LoadParticle(paths,"Fire") == initial);
     const auto duplicate = file.parent_path() / "Sub" / "Fire.json";
     fs::create_directories(duplicate.parent_path());
     fs::copy_file(file, duplicate);
-    CHECK(ParticleIds(app).empty());
-    CHECK(LoadParticle(app, "Fire").id.empty());
+    CHECK(ListParticleIds(paths).empty());
+    CHECK(LoadParticle(paths, "Fire").id.empty());
     fs::remove(duplicate);
-    CHECK(LoadParticle(app, "Fire") == fx);
+    CHECK(LoadParticle(paths, "Fire") == fx);
     ObjectData linked;
     linked.particles.push_back({.type = "Fire"});
     std::ofstream(paths.Resolve(fx.texture)) << "texture";
@@ -965,7 +973,7 @@ void StudioAssetPaths()
     fx.desc.particle.size = 3;
     SaveParticle(file,fx,&initial);
     CHECK(fs::exists(file.string()+".bak01"));
-    auto invalid = [&](const ParticleDefinition& before) {
+    auto invalid = [&](const ParticleEffectDesc& before) {
         try
         {
             SaveParticle(file,fx,&before);

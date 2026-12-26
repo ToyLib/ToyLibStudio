@@ -1,3 +1,6 @@
+#include "Engine/Core/Application.h"
+#include "KitCore/DefinitionPaths.h"
+#include "KitParticle/ParticleJson.h"
 #include "GearEditor/Environment/ParticleEditor.h"
 #include <imgui.h>
 #include "GearUI/EditorUI.h"
@@ -21,7 +24,7 @@ bool EditParticles(Application& app, std::vector<ParticleRef>& refs, bool enviro
     bool changed = false;
     ImGui::PushID("Particles");
     auto choices = [&](std::string& type) {
-        auto ids = ParticleIds(app);
+        auto ids = ListParticleIds(DefinitionPaths(*app.GetAssetManager()));
         if (ids.empty())
         {
             ImGui::TextDisabled("%s", Tr("No particle definitions found"));

@@ -33,7 +33,7 @@ ToyKit は ToyLib の Actor、Component、UI を組み合わせて、シーン�
 |---|---|---|
 | 作品の開始時に失敗 | [GameApplication](../../../ToyKit/include/KitCore/GameApplication.h) | ConfigureGame が返す ID が登録済みか。初期シーンを作れない場合は例外 |
 | 制限時間が減らない | [TimedRound](../../../ToyKit/include/KitGameplay/TimedRound.h) | Ready で Start し、Update に秒数を渡したか |
-| 演出が見えない | [ParticleDefinition](../../../ToyKit/include/KitParticle/ParticleDefinition.h) | Attach の戻り値と配置先 Actor の寿命を確認 |
+| 演出が見えない | [ParticleEffectDesc](../../../ToyKit/include/KitParticle/ParticleEffectDesc.h) | AttachParticle の戻り値と配置先 Actor の寿命を確認 |
 | 設定が別の場所に保存された | [DefinitionPaths](../../../ToyKit/include/KitCore/DefinitionPaths.h) | プロジェクトと実行時の作業ディレクトリを確認 |
 
 ## 開発機能とランチャー

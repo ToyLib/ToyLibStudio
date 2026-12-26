@@ -1,4 +1,5 @@
 #pragma once
+#include "KitProjectile/ProjectileJson.h"
 #include "KitCharacter/Actions/FireProjectileAction.h"
 #include "KitCharacter/Actions/HealAction.h"
 #include "KitCharacter/Actions/MeleeAction.h"
@@ -32,7 +33,12 @@ class PlayerSkills
     int idle;
     std::map<std::string, Pool> pools;
     std::map<std::string, Cooldown> lights;
-    std::map<std::string, ProjectileAsset> assets;
+    struct SkillProjectile
+    {
+        ProjectileAsset asset;
+        ProjectileParticles particles;
+    };
+    std::map<std::string, SkillProjectile> assets;
     std::vector<Bullet> shots;
     std::vector<Volley> groups;
     std::vector<std::unique_ptr<ProjectileEffect>> effects;
@@ -70,7 +76,9 @@ class PlayerSkills
             if (!assets.contains(a.projectile))
             {
                 const DefinitionPaths paths(*app->GetAssetManager());
-                assets.emplace(a.projectile, LoadProjectile(paths, paths.Resolve(DefinitionPaths::Projectile(a.projectile))));
+                auto asset = LoadProjectile(paths, paths.Resolve(DefinitionPaths::Projectile(a.projectile)));
+                auto particles = LoadProjectileParticles(paths, asset.desc);
+                assets.emplace(a.projectile, SkillProjectile{std::move(asset), std::move(particles)});
             }
             auto context = std::make_shared<CastContext>(CastContext{*this, a});
             spec.create = [context]() -> std::unique_ptr<runtime::ActionInstance> {

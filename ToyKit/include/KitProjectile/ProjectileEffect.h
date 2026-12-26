@@ -1,5 +1,6 @@
 #pragma once
 
+#include "KitProjectile/ProjectileAsset.h"
 #include "KitProjectile/Projectile.h"
 #include "KitProjectile/ProjectileGroup.h"
 
@@ -11,12 +12,12 @@ class ProjectileEffect
 public:
     using ScriptFactory = std::function<ProjectileBehavior(const std::string&, bool group)>;
 
-    ProjectileEffect(Application& app, const ProjectileAsset& asset, const Vector3& center,
+    ProjectileEffect(Application& app, const ProjectileAsset& asset, const ParticleEffectDesc& particle, const Vector3& center,
                      const Vector3& direction = Vector3::UnitZ, const ColliderComponent* target = nullptr,
                      const ScriptFactory& preview = {})
     {
         const auto& desc = asset.desc;
-        const auto info = MakeProjectileCreateInfo(app, desc);
+        const auto info = MakeProjectileCreateInfo(desc, particle);
         std::optional<GroupBehavior> pattern;
         if (desc.orbit)
         {

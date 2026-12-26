@@ -1,9 +1,9 @@
 #pragma once
 #include "KitCore/DefinitionPaths.h"
-#include "KitProjectile/ProjectileDesc.h"
+#include "KitProjectile/ProjectileJson.h"
 #include <map>
 
-namespace toy { class Application; }
+
 
 namespace toy::kit {
 
@@ -15,8 +15,8 @@ public:
 
     static std::filesystem::path Destination(const DefinitionPaths& paths, const std::string& id);
     static std::vector<std::string> ListScripts(const DefinitionPaths& paths);
-    static void ValidateImpact(Application& app, const ProjectileDesc& desc);
-    static void ValidateAssets(Application& app, const ProjectileDesc& desc);
+    static void ValidateImpact(const DefinitionPaths& paths, const ProjectileDesc& desc);
+    static void ValidateAssets(const DefinitionPaths& paths, const ProjectileDesc& desc);
 
     ProjectileAsset Open(const DefinitionPaths& paths, const std::filesystem::path& file);
     const std::filesystem::path& File() const { return opened; }

@@ -1,4 +1,5 @@
 #pragma once
+#include "KitProjectile/ProjectileJson.h"
 #include "../../../Game/ProjectData.h"
 #include "ParametersPanel.h"
 #include "KitProjectile/ProjectileDesc.h"

@@ -1,9 +1,9 @@
+#include "KitProjectile/ProjectileJson.h"
+#include "KitParticle/ParticleJson.h"
 #include "KitStudio/ProjectileDocument.h"
 #include "FileChanges.h"
-#include "Asset/AssetManager.h"
-#include "Engine/Core/Application.h"
 #include "KitCore/ProjectPaths.h"
-#include "KitParticle/ParticleDefinition.h"
+#include "KitParticle/ParticleEffectDesc.h"
 #include "KitStudio/AssetReferences.h"
 #include <algorithm>
 
@@ -24,28 +24,28 @@ ProjectileDocument::Scripts Sources(const ProjectileAsset& asset)
     return result;
 }
 
-void CheckParticle(Application& app, const std::string& id)
+void CheckParticle(const DefinitionPaths& paths, const std::string& id)
 {
-    const auto particle = LoadParticle(app, id);
+    const auto particle = LoadParticle(paths, id);
     if (particle.id.empty()) throw std::invalid_argument("Select an available particle.");
-    ValidateReferences(DefinitionPaths(*app.GetAssetManager()), particle);
+    ValidateReferences(paths, particle);
 }
 } // namespace
 
-void ProjectileDocument::ValidateImpact(Application& app, const ProjectileDesc& desc)
+void ProjectileDocument::ValidateImpact(const DefinitionPaths& paths, const ProjectileDesc& desc)
 {
-    ValidateProjectile(desc);
+    desc.Validate();
     if (!desc.impact) return;
     const auto& hit = *desc.impact;
-    if (!hit.particle.empty()) CheckParticle(app, hit.particle);
-    if (!hit.hitSE.empty() && !fs::is_regular_file(DefinitionPaths(*app.GetAssetManager()).Resolve(hit.hitSE)))
+    if (!hit.particle.empty()) CheckParticle(paths, hit.particle);
+    if (!hit.hitSE.empty() && !fs::is_regular_file(paths.Resolve(hit.hitSE)))
         throw std::invalid_argument("Missing impact sound " + hit.hitSE);
 }
 
-void ProjectileDocument::ValidateAssets(Application& app, const ProjectileDesc& desc)
+void ProjectileDocument::ValidateAssets(const DefinitionPaths& paths, const ProjectileDesc& desc)
 {
-    CheckParticle(app, desc.particle);
-    ValidateImpact(app, desc);
+    CheckParticle(paths, desc.particle);
+    ValidateImpact(paths, desc);
 }
 
 fs::path ProjectileDocument::Destination(const DefinitionPaths& paths, const std::string& id)
@@ -119,7 +119,7 @@ ProjectileDocument::Scripts ProjectileDocument::Save(const DefinitionPaths& path
         if (asset.desc.groupScript == asset.desc.individualScript) desc.groupScript = desc.individualScript;
         else clone(desc.groupScript, "Group");
     }
-    ValidateProjectileAsset(output);
+    output.Validate();
     auto sources = Sources(output);
     Scripts written;
     std::vector<detail::FileChange> changes;

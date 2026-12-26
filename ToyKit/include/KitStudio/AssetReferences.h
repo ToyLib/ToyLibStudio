@@ -4,7 +4,7 @@
 
 namespace toy::kit {
 struct ObjectData;
-struct ParticleDefinition;
+struct ParticleEffectDesc;
 
 // サブフォルダーを含む定義一覧。複数のファイルが同じ ID を持つ場合は解決しない。
 class DefinitionFiles
@@ -21,5 +21,5 @@ private:
 };
 
 void ValidateReferences(const DefinitionPaths& paths, const ObjectData& object);
-void ValidateReferences(const DefinitionPaths& paths, const ParticleDefinition& particle);
+void ValidateReferences(const DefinitionPaths& paths, const ParticleEffectDesc& particle);
 } // namespace toy::kit

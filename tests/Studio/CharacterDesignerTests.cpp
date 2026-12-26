@@ -1,3 +1,4 @@
+#include "KitProjectile/ProjectileJson.h"
 #include "KitCharacter/BehaviorJson.h"
 #include "../../Game/ProjectData.h"
 #include "KitProjectile/ProjectileDesc.h"

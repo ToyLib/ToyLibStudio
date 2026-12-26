@@ -54,7 +54,7 @@
 | 会話・シナリオ | DialogueShotDesc、ScenarioDesc |
 | UI | HudLayoutDesc、HudSlotDesc、HudGaugeDesc、PauseMenuDesc、ResultDesc |
 
-今回の詳細対象はシーン初期化で受け取る配置・環境・音声・HUD・キャラクター。SceneAudioDesc、HudLayoutDesc も含める。ScenarioDesc は ParseScenario と Play を持つ別の定義。ObjectData、SceneCaptureData、ParticleDefinition、TerrainAsset など参照先の独自形式は各定義の境界で扱う。生成用の型やコールバックを一律に JSON 化しない。
+今回の詳細対象はシーン初期化で受け取る配置・環境・音声・HUD・キャラクター。SceneAudioDesc、HudLayoutDesc も含める。ScenarioDesc は ParseScenario と Play を持つ別の定義。ObjectData、SceneCaptureData、ParticleEffectDesc、TerrainAsset など参照先の独自形式は各定義の境界で扱う。生成用の型やコールバックを一律に JSON 化しない。
 
 ## 配置
 

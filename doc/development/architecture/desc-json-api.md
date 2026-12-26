@@ -88,7 +88,7 @@ C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Desig
 | キャラクター | `KitGear/Characters/<ID>.json` | [ReadCharacter / SaveCharacter](../../../ToyKit/include/KitCharacter/CharacterFile.h) |
 | 行動定義 | `KitGear/StateGraphs/<ID>.json`、`KitGear/BehaviorOverrides/<キャラクターID>.json` | [BehaviorProject](../../../ToyKit/include/KitStudio/BehaviorProject.h) |
 | 飛翔体 | `KitGear/Projectiles/<ID>.json` | [ProjectileDocument](../../../ToyKit/include/KitStudio/ProjectileDocument.h) の `Destination`、`Open`、`Save` |
-| 飛翔体の Lua | `KitGear/Scripts/Projectiles/<名前>.lua` | `ProjectileDocument::SelectScript`、[ProjectileScriptPath](../../../ToyKit/include/KitProjectile/ProjectileDesc.h) |
+| 飛翔体の Lua | `KitGear/Scripts/Projectiles/<名前>.lua` | `ProjectileDocument::SelectScript`、[ProjectileScriptPath](../../../ToyKit/include/KitProjectile/ProjectileJson.h) |
 | HUD の割り当て | `KitGear/Scenes/<シーンID>/HUD.json` | [HudDocument](../../../ToyKit/include/KitStudio/HudDocument.h) の `Assign`、`Reload` |
 | HUD の配置 | `KitGear/HUDs/<HUD ID>.json` | `HudDocument::Reload`、`Baseline`、`Save` |
 
@@ -116,3 +116,9 @@ C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Desig
 2. ToyKit の読み書き処理と、実行時データへの変換を更新する。形式を変更する場合は既存データも移行する。
 3. Designer は型付きフィールドを編集し、対象の API を呼ぶ。API が足りない場合は ToyKit に追加する。
 4. 保存・再読込の一致、入力不正、外部変更、関連ファイルの復元、ゲームとプレビューへの反映を確認する。
+
+## 飛翔体と粒子
+
+- `ProjectileDesc::Validate()` と `ParticleEffectDesc::Validate()` は定義の値を検証する。ファイルや Actor は不要。粒子の挙動は ToyLib の `ParticleDesc`、ID・テクスチャ・ライトを含む定義は ToyKit の `ParticleEffectDesc` が持つ。
+- `ProjectileJson.h` と `ParticleJson.h` が JSON の変換と保存を担当する。`LoadProjectile` は Lua を読み込み、`LoadProjectileParticles` は飛行用と任意の命中用の粒子を `DefinitionPaths` から解決する。
+- ゲームはスキル登録時、Designer はプレビュー開始時に参照を解決する。`MakeProjectileCreateInfo` と `PlayProjectileImpact` は解決済みの粒子を受け取り、`AttachParticle` が配置ごとの倍率やオフセットを適用して Actor に取り付ける。

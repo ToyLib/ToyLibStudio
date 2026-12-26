@@ -32,9 +32,10 @@ struct ProjectileCreateInfo
     uint32_t colliderFlags    { 0 };
     toy::Knockback knockback;
     IntParameters hitParameters;
+    std::optional<ParticleEffectDesc> impactParticle;
 };
 
-// 粒子の解決と寿命の計算をゲームとプレビューで共有する。攻撃判定は発射側で補う。
-ProjectileCreateInfo MakeProjectileCreateInfo(Application& app, const ProjectileDesc& desc);
+// 解決済みの粒子の適用と寿命の計算をゲームとプレビューで共有する。攻撃判定は発射側で補う。
+ProjectileCreateInfo MakeProjectileCreateInfo(const ProjectileDesc& desc, const ParticleEffectDesc& particle);
 
 } // namespace toy::kit

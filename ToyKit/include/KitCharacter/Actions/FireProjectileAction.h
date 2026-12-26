@@ -42,10 +42,10 @@ private:
     {
         using Shot = typename Context::ShotType;
         auto& [player, skill] = this->State();
-        const auto& flight = player.assets.at(skill.projectile);
+        const auto& [flight, particles] = player.assets.at(skill.projectile);
         IntParameters overrides;
         if (skill.damage) overrides.SetInt("damage", *skill.damage);
-        const auto info = Shot::MakeCreateInfo(*player.app, flight.desc, player.body, overrides);
+        const auto info = Shot::MakeCreateInfo(particles, flight.desc, player.body, overrides);
         auto spawn = [&](Vector3 position) -> Shot& {
             auto shot = std::make_unique<Shot>(player.app, position, direction, target, player.body, flight, info);
             if constexpr (std::is_same_v<Shot, ProjectileShot>)

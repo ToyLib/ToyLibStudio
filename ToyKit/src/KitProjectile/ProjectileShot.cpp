@@ -1,11 +1,12 @@
 #include "KitProjectile/ProjectileShot.h"
 #include "KitCharacter/Character.h"
 #include "KitCore/Audio.h"
-#include "KitParticle/ParticleDefinition.h"
+#include "KitParticle/ParticleEffectDesc.h"
 
 namespace toy::kit {
 
 std::unique_ptr<Projectile> PlayProjectileImpact(Application& app, const ProjectileImpactDesc& hit,
+                                                 const std::optional<ParticleEffectDesc>& particle,
                                                  Vector3 position, bool hurtbox)
 {
     if (hurtbox && !hit.hitSE.empty())
@@ -14,10 +15,9 @@ std::unique_ptr<Projectile> PlayProjectileImpact(Application& app, const Project
         PlaySE(&app, hit.hitSE.substr(0, slash), hit.hitSE.substr(slash + 1), {.volume = hit.volume});
     }
     if (hit.particle.empty()) return {};
-    auto particle = LoadParticle(app, hit.particle);
-    if (particle.id.empty()) return {};
+    if (!particle || particle->id != hit.particle) throw std::invalid_argument("Impact particle ID mismatch");
     ProjectileCreateInfo info;
-    info.effect.particle = std::move(particle);
+    info.effect.particle = particle;
     info.lifeTime = hit.particleSec;
     auto effect = std::make_unique<Projectile>(&app, info);
     effect->SetPosition(position);
@@ -25,10 +25,11 @@ std::unique_ptr<Projectile> PlayProjectileImpact(Application& app, const Project
     return effect;
 }
 
-ProjectileCreateInfo ProjectileShot::MakeCreateInfo(Application& app, const ProjectileDesc& flight,
+ProjectileCreateInfo ProjectileShot::MakeCreateInfo(const ProjectileParticles& particles, const ProjectileDesc& flight,
                                                      const Character& shooter, const IntParameters& overrides)
 {
-    auto info = MakeProjectileCreateInfo(app, flight);
+    auto info = MakeProjectileCreateInfo(flight, particles.flight);
+    info.impactParticle = particles.impact;
     const auto hit = flight.impact.value_or(ProjectileImpactDesc{});
     info.colliderHalfSize = hit.colliderHalfSize;
     info.colliderFlags = C_PLAYER_TEAM | C_HITBOX;
@@ -41,7 +42,8 @@ ProjectileCreateInfo ProjectileShot::MakeCreateInfo(Application& app, const Proj
 
 ProjectileShot::ProjectileShot(Application* owner, Vector3 position, Vector3 direction, const ColliderComponent* target,
                                const Character& shooter, const ProjectileAsset& flight, const ProjectileCreateInfo& info)
-    : app(*owner), body(owner, info), impact(flight.desc.impact.value_or(ProjectileImpactDesc{}))
+    : app(*owner), body(owner, info), impact(flight.desc.impact.value_or(ProjectileImpactDesc{})),
+      impactParticle(info.impactParticle)
 {
     body.SetShooter(shooter);
     body.SetPosition(position);
@@ -66,7 +68,7 @@ bool ProjectileShot::Update(float dt, const ColliderComponent* lockedTarget)
     impacted = true;
     remaining = impact.lingerSec;
     if (remaining <= 0) body.SetVisible(false);
-    effect = PlayProjectileImpact(app, impact, body.GetPosition(), body.HasHitHurtbox());
+    effect = PlayProjectileImpact(app, impact, impactParticle, body.GetPosition(), body.HasHitHurtbox());
     return body.HasHitHurtbox();
 }
 

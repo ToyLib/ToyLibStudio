@@ -2,7 +2,7 @@
 #include "EnvironmentJson.h"
 #include "KitLight/LocalLightJson.h"
 #include "../JsonKeys.h"
-#include "KitParticle/ParticleJson.h"
+#include "../KitParticle/ParticleRefJson.h"
 #include "KitCore/DefinitionPaths.h"
 #include <algorithm>
 #include <cmath>

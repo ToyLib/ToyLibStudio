@@ -1,3 +1,4 @@
+#include "KitProjectile/ProjectileJson.h"
 #include <fstream>
 #include "KitStudio/ProjectileDocument.h"
 #include "KitProjectile/ProjectileCreateInfo.h"
@@ -385,6 +386,13 @@ void ProjectileFlight()
     config.motion.speed = 7.75f;
     config.motion.homingRate = 2.125f;
     config.flightSec = 8.5f;
+    config.Validate();
+    CHECK(ParseProjectile(ProjectileJson(config)) == config);
+    auto invalidOrbit = config;
+    invalidOrbit.orbit->radius = 0;
+    rejected = false;
+    try { invalidOrbit.Validate(); } catch (const std::invalid_argument&) { rejected = true; }
+    CHECK(rejected);
     std::filesystem::create_directories(dir / "Code/Flight");
     const auto home = ProjectileScriptPath(paths, config.individualScript);
     std::ofstream(home) << "return {onTick=function(self,ctx) return 'Home' end}";

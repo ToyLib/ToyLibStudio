@@ -1,5 +1,5 @@
 #pragma once
-#include "KitParticle/ParticleDefinition.h"
+#include "KitParticle/ParticleEffectDesc.h"
 
 namespace toy::kit {
 
@@ -13,7 +13,7 @@ struct EffectAttachment
 
 struct EffectActorDesc
 {
-    std::optional<ParticleDefinition> particle;
+    std::optional<ParticleEffectDesc> particle;
     // 指定時は粒子の付属光を置き換える。enabled=false で明示的に消灯。
     std::optional<LocalLightDesc> light;
     float scale { 1.f };

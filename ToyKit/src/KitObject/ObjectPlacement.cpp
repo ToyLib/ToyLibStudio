@@ -1,3 +1,6 @@
+#include "KitCore/DefinitionPaths.h"
+#include "KitParticle/ParticleRuntime.h"
+#include "KitParticle/ParticleJson.h"
 #include "KitObject/ObjectPlacement.h"
 #include "Asset/AssetManager.h"
 #include "Asset/Geometry/Mesh.h"
@@ -338,7 +341,7 @@ void PlaceObject(Actor& actor, const ObjectData& data, const PlacementDesc& item
     for (const auto& light : data.lights) ApplyLocalLight(actor, light);
     for (const auto& ref : data.particles)
     {
-        LoadParticle(*actor.GetApp(), ref.type).Attach(actor, ref);
+        AttachParticle(actor, LoadParticle(DefinitionPaths(*actor.GetApp()->GetAssetManager()), ref.type), ref);
     }
 }
 } // namespace toy::kit

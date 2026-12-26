@@ -1,3 +1,8 @@
+#include "KitProjectile/ProjectileJson.h"
+#include "Engine/Core/Application.h"
+#include "KitCore/DefinitionPaths.h"
+#include "KitParticle/ParticleRuntime.h"
+#include "KitParticle/ParticleJson.h"
 #include "KitUI/HUD/HudJson.h"
 #include "../../Game/ProjectData.h"
 #include <fstream>
@@ -2028,9 +2033,9 @@ void CheckLocalLights(toy::Application& app)
         ApplyLocalLight(owner, d, lamp);
         CHECK(lights.size() == initial + 1);
 
-        auto fx = LoadParticle(app, "FireBall");
+        auto fx = LoadParticle(DefinitionPaths(*app.GetAssetManager()), "FireBall");
         fx.light = LocalLightDesc{};
-        auto* effect = fx.Attach(owner, {.offset = Vector3::UnitX});
+        auto* effect = AttachParticle(owner, fx, {.offset = Vector3::UnitX});
         CHECK(effect && lights.size() == initial + 2);
         auto* light = lights.back();
         CHECK(light->IsEnabled() && light->GetPosition() == effect->GetEmitterPosition());
@@ -2047,13 +2052,13 @@ void CheckLocalLights(toy::Application& app)
         effect->Clear();
         CHECK(!light->IsEnabled());
         app.GetRenderer()->WaitIdle();
-        CHECK(fx.Attach(owner, {}, effect) == effect && lights.back() == light && light->IsEnabled());
+        CHECK(AttachParticle(owner, fx, {}, effect) == effect && lights.back() == light && light->IsEnabled());
         app.GetRenderer()->WaitIdle();
         fx.light->type = LocalLightType::Spot;
-        CHECK(fx.Attach(owner, {}, effect) == effect && lights.size() == initial + 2);
+        CHECK(AttachParticle(owner, fx, {}, effect) == effect && lights.size() == initial + 2);
         CHECK(dynamic_cast<toy::SpotLightComponent*>(lights.back()));
         app.GetRenderer()->WaitIdle();
-        CHECK(fx.Attach(owner, {.useLight = false}, effect) == effect && lights.size() == initial + 1);
+        CHECK(AttachParticle(owner, fx, {.useLight = false}, effect) == effect && lights.size() == initial + 1);
         std::vector<toy::PointLightComponent*> slots;
         SyncLocalLights(owner, std::vector<LocalLightDesc>(toy::kMaxScenePointLights), slots);
         CHECK(manager->BuildLightData(Matrix4::Identity).numPointLights == toy::kMaxScenePointLights);
@@ -2064,7 +2069,7 @@ void CheckLocalLights(toy::Application& app)
     CHECK(lights.size() == initial);
     {
         ProjectileCreateInfo desc;
-        desc.effect.particle = LoadParticle(app, "FireBall");
+        desc.effect.particle = LoadParticle(DefinitionPaths(*app.GetAssetManager()), "FireBall");
         CHECK(desc.effect.particle->light.has_value());
         desc.effect.light = LocalLightDesc{.type = LocalLightType::Spot};
         TestProjectile ball(&app, desc);
@@ -2087,8 +2092,10 @@ void CheckFlightEditor(toy::Application& app)
     const auto view = app.GetRenderer()->GetViewMatrix();
     studio::projectile_editor::Editor editor(app);
     editor.paths = game_entry::ProjectData("Game/OniTaiji");
-    const game_entry::ProjectData paths(root);
-    editor.particles = ParticleIds(app);
+    const auto project = root / "Game/Test";
+    fs::create_directories(project / "KitGear");
+    const game_entry::ProjectData paths(project);
+    editor.particles = ListParticleIds(editor.paths);
     editor.Open("Game/OniTaiji/KitGear/Projectiles/Heal.json");
     CHECK(editor.draft.particle == "Heal" && editor.draft.LifeTime() == 2.f);
     editor.Start();
@@ -2128,6 +2135,16 @@ void CheckFlightEditor(toy::Application& app)
     CHECK(editor.impactEffect && editor.lingering);
     editor.Open("Game/OniTaiji/KitGear/Projectiles/FireBall.json");
     CHECK(editor.draft.particle == "FireBall" && editor.draft.impact == impact);
+    // 保存先の作品だけで粒子、テクスチャ、命中音を解決できるようにする。
+    for (const auto& id : {editor.draft.particle, impact.particle})
+    {
+        auto particle = LoadParticle(editor.paths, id);
+        SaveParticle(paths.Directory(DefinitionPaths::Particles) / (id + ".json"), particle);
+        fs::create_directories(paths.Resolve(particle.texture).parent_path());
+        fs::copy_file(editor.paths.Resolve(particle.texture), paths.Resolve(particle.texture), fs::copy_options::skip_existing);
+    }
+    fs::create_directories(paths.Resolve(impact.hitSE).parent_path());
+    fs::copy_file(editor.paths.Resolve(impact.hitSE), paths.Resolve(impact.hitSE));
     editor.paths = paths;
     editor.id = "Volley";
     editor.draft.orbit = OrbitDesc{8, 2, .25f, .125f, 30, 120, true};
@@ -2193,14 +2210,17 @@ void CheckFlightEditor(toy::Application& app)
     ProjectileGroup group(pattern);
     const auto data = character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json");
     Character shooter(&app, character::MakePlayerCreateInfo(data));
-    const auto info = ProjectileShot::MakeCreateInfo(app, flight.desc, shooter, {});
+    const auto particles = LoadProjectileParticles(paths, flight.desc);
+    CHECK(particles.impact && particles.impact->id == impact.particle);
+    fs::remove_all(paths.Directory(DefinitionPaths::Particles));
+    const auto info = ProjectileShot::MakeCreateInfo(particles, flight.desc, shooter, {});
     CHECK(info.effect.particle && info.effect.particle->id == flight.desc.particle);
     CHECK(info.lifeTime == flight.desc.LifeTime() && info.colliderHalfSize == .5f);
     CHECK(info.hitParameters.GetInt("damage") == 6 && info.knockback == shooter.GetAttackKnockback());
     auto custom = flight.desc;
     custom.impact->inheritKnockback = false;
     custom.impact->colliderHalfSize = .75f;
-    const auto changed = ProjectileShot::MakeCreateInfo(app, custom, shooter, {{"damage", 12}});
+    const auto changed = ProjectileShot::MakeCreateInfo(particles, custom, shooter, {{"damage", 12}});
     CHECK(!changed.knockback.enabled && changed.colliderHalfSize == .75f && changed.hitParameters.GetInt("damage") == 12);
     for (bool hurtbox : {false, true})
     {

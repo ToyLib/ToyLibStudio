@@ -2,14 +2,7 @@
 #include "KitLight/LocalLightDesc.h"
 #include <optional>
 #include "Graphics/Effect/ParticleDesc.h"
-#include <filesystem>
-#include <vector>
-
-namespace toy {
-class Application;
-class Actor;
-class ParticleComponent;
-}
+#include <string>
 
 namespace toy::kit {
 
@@ -27,23 +20,15 @@ struct ParticleRef
 };
 
 //=============================================================================
-// ParticleDefinition
+// ParticleEffectDesc
 //  テクスチャと粒子の挙動をまとめた保存用の定義。
-//  Attach() で配置ごとの指定を反映し、Actor 上のコンポーネントに適用する。
 //=============================================================================
-struct ParticleDefinition
+struct ParticleEffectDesc
 {
-    bool operator==(const ParticleDefinition&) const = default;
+    bool operator==(const ParticleEffectDesc&) const = default;
     std::string id, texture;
     ParticleDesc desc;
     std::optional<LocalLightDesc> light;
-    ParticleComponent* Attach(Actor& actor, const ParticleRef& ref = {}, ParticleComponent* reuse = nullptr,
-                              bool play = true) const;
+    void Validate() const;
 };
-
-std::string ParticleJson(const ParticleDefinition& value);
-ParticleDefinition ReadParticle(const std::filesystem::path& file);
-void SaveParticle(const std::filesystem::path& file, const ParticleDefinition& value, const ParticleDefinition* original = nullptr);
-ParticleDefinition LoadParticle(Application& app, const std::string& id);
-std::vector<std::string> ParticleIds(Application& app);
 }

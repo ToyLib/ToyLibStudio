@@ -1,3 +1,4 @@
+#include "KitParticle/ParticleJson.h"
 #include "KitStudio/AssetReferences.h"
 #include "KitObject/ObjectData.h"
 #include <stdexcept>
@@ -38,7 +39,7 @@ void RequireAsset(const DefinitionPaths& paths, const std::string& path)
 }
 }
 
-void ValidateReferences(const DefinitionPaths& paths, const ParticleDefinition& particle)
+void ValidateReferences(const DefinitionPaths& paths, const ParticleEffectDesc& particle)
 {
     RequireAsset(paths, particle.texture);
 }

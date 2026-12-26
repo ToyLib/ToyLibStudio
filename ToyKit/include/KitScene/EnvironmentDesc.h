@@ -3,7 +3,7 @@
 #include "KitScene/WeatherNames.h"
 #include "KitLight/LocalLightDesc.h"
 #include "KitScene/ScenePostEffect.h"
-#include "KitParticle/ParticleDefinition.h"
+#include "KitParticle/ParticleEffectDesc.h"
 
 #include "Environment/EnvironmentState.h"
 #include "Environment/SpaceDomeComponent.h"

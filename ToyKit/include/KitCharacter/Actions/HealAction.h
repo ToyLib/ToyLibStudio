@@ -16,8 +16,9 @@ private:
     {
         auto& [player, skill] = this->State();
         health::Heal(actor, skill.amount);
+        const auto& [asset, particles] = player.assets.at(skill.projectile);
         player.effects.push_back(std::make_unique<ProjectileEffect>(
-            *player.app, player.assets.at(skill.projectile), actor.GetPosition()));
+            *player.app, asset, particles.flight, actor.GetPosition()));
     }
 };
 

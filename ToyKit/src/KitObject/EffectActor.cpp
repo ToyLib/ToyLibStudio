@@ -1,3 +1,4 @@
+#include "KitParticle/ParticleRuntime.h"
 #include "KitObject/EffectActor.h"
 
 #include "Engine/Core/Application.h"
@@ -65,7 +66,7 @@ EffectAttachment EffectActorDesc::Attach(Actor& actor, bool play) const
     {
         auto definition = *particle;
         if (light) definition.light = light;
-        result.particle = definition.Attach(actor, {}, nullptr, play);
+        result.particle = AttachParticle(actor, definition, {}, nullptr, play);
     }
     else if (light && light->enabled && light->IsValid())
     {

@@ -1,4 +1,5 @@
 #pragma once
+#include "KitProjectile/ProjectileJson.h"
 #include "../../../Game/ProjectData.h"
 #include "GearUI/Theme.h"
 #include "../Common/Project.h"
@@ -10,7 +11,7 @@
 #include "KitProjectile/ProjectileGroup.h"
 #include "KitProjectile/ProjectileEffect.h"
 #include "KitProjectile/ProjectileShot.h"
-#include "KitParticle/ParticleDefinition.h"
+#include "KitParticle/ParticleEffectDesc.h"
 #include "Physics/ColliderComponent.h"
 #include "ToyLib.h"
 #include <imgui_stdlib.h>
@@ -85,7 +86,7 @@ struct Editor
     void Save()
     {
         const auto file = ProjectileDocument::Destination(paths, id);
-        ProjectileDocument::ValidateAssets(app, draft);
+        ProjectileDocument::ValidateAssets(paths, draft);
         if (beforeSave) beforeSave(file);
         const auto written = document.Save(paths, file, asset, shareLua);
         shareLua = false;
@@ -129,13 +130,14 @@ struct Editor
     {
         Stop();
         diagnostic.clear();
-        ValidateProjectileAsset(asset);
+        asset.Validate();
+        const auto particles = LoadProjectileParticles(paths, draft);
         ProjectileCreateInfo marker;
         marker.lifeTime = draft.LifeTime();
         marker.colliderHalfSize = .1f;
         target = std::make_unique<Projectile>(&app, marker);
         target->SetPosition(aim);
-        effect = std::make_unique<ProjectileEffect>(app, asset, center, Lock() ? aim - center : Vector3::UnitZ,
+        effect = std::make_unique<ProjectileEffect>(app, asset, particles.flight, center, Lock() ? aim - center : Vector3::UnitZ,
             Lock(), [this](const auto& source, bool shared) { return ScriptBehavior(source, shared); });
         for (size_t i = 0; i < effect->Count(); ++i)
             trails.emplace_back().push_back(effect->Shot(i).GetPosition());
@@ -147,20 +149,21 @@ struct Editor
     void PreviewImpact(bool hurtbox)
     {
         if (!draft.impact) return;
-        ProjectileDocument::ValidateImpact(app, draft);
+        ProjectileDocument::ValidateImpact(paths, draft);
+        const auto particles = LoadProjectileParticles(paths, draft);
         const auto position = effect ? effect->Shot(0).GetPosition() : center;
         Stop();
         const auto& hit = *draft.impact;
         lingerRemaining = hit.lingerSec;
         if (lingerRemaining > 0)
         {
-            auto info = MakeProjectileCreateInfo(app, draft);
+            auto info = MakeProjectileCreateInfo(draft, particles.flight);
             info.lifeTime = lingerRemaining;
             lingering = std::make_unique<Projectile>(&app, info);
             lingering->SetPosition(position);
             lingering->SetVisible(true);
         }
-        impactEffect = PlayProjectileImpact(app, hit, position, hurtbox);
+        impactEffect = PlayProjectileImpact(app, hit, particles.impact, position, hurtbox);
         status = Tr(hurtbox ? "Target impact" : "Wall impact");
     }
 

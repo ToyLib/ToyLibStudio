@@ -3,7 +3,7 @@
 
 #include "Asset/Geometry/Polygon.h"
 #include "Graphics/Billboard/BillboardComponent.h"
-#include "KitParticle/ParticleDefinition.h"
+#include "KitParticle/ParticleEffectDesc.h"
 #include "KitScene/PrimitiveDesc.h"
 
 #include <filesystem>

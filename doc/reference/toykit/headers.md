@@ -151,8 +151,9 @@
 
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
-| [`KitParticle/ParticleDefinition.h`](../../../ToyKit/include/KitParticle/ParticleDefinition.h) | `ParticleRef`, `ParticleDefinition` | 直接 |
-| [`KitParticle/ParticleJson.h`](../../../ToyKit/include/KitParticle/ParticleJson.h) | — | 個別 |
+| [`KitParticle/ParticleEffectDesc.h`](../../../ToyKit/include/KitParticle/ParticleEffectDesc.h) | `ParticleRef`, `ParticleEffectDesc` | 直接 |
+| [`KitParticle/ParticleJson.h`](../../../ToyKit/include/KitParticle/ParticleJson.h) | — | 直接 |
+| [`KitParticle/ParticleRuntime.h`](../../../ToyKit/include/KitParticle/ParticleRuntime.h) | — | 直接 |
 
 ## KitPhase
 
@@ -174,11 +175,13 @@
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
 | [`KitProjectile/Projectile.h`](../../../ToyKit/include/KitProjectile/Projectile.h) | `Projectile` | 直接 |
+| [`KitProjectile/ProjectileAsset.h`](../../../ToyKit/include/KitProjectile/ProjectileAsset.h) | `ProjectileAsset`, `ProjectileParticles` | 直接 |
 | [`KitProjectile/ProjectileBehavior.h`](../../../ToyKit/include/KitProjectile/ProjectileBehavior.h) | `OrbitRates`, `FlightContext`, `ProjectileBehavior` | 個別 |
 | [`KitProjectile/ProjectileCreateInfo.h`](../../../ToyKit/include/KitProjectile/ProjectileCreateInfo.h) | `ProjectileCreateInfo` | 直接 |
-| [`KitProjectile/ProjectileDesc.h`](../../../ToyKit/include/KitProjectile/ProjectileDesc.h) | `ProjectileMotionDesc`, `OrbitDesc`, `ProjectileImpactDesc`, `ProjectileDesc`, `ProjectileAsset` | 直接 |
+| [`KitProjectile/ProjectileDesc.h`](../../../ToyKit/include/KitProjectile/ProjectileDesc.h) | `ProjectileMotionDesc`, `OrbitDesc`, `ProjectileImpactDesc`, `ProjectileDesc` | 直接 |
 | [`KitProjectile/ProjectileEffect.h`](../../../ToyKit/include/KitProjectile/ProjectileEffect.h) | `ProjectileEffect` | 直接 |
 | [`KitProjectile/ProjectileGroup.h`](../../../ToyKit/include/KitProjectile/ProjectileGroup.h) | `OrbitStep`, `GroupBehavior`, `ProjectileGroup` | 直接 |
+| [`KitProjectile/ProjectileJson.h`](../../../ToyKit/include/KitProjectile/ProjectileJson.h) | — | 直接 |
 | [`KitProjectile/ProjectileMotion.h`](../../../ToyKit/include/KitProjectile/ProjectileMotion.h) | `ProjectileMotion` | 個別 |
 | [`KitProjectile/ProjectileShot.h`](../../../ToyKit/include/KitProjectile/ProjectileShot.h) | `ProjectileShot` | 直接 |
 

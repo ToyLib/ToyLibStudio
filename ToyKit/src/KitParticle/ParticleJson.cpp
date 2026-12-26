@@ -1,16 +1,13 @@
+#include "ParticleRefJson.h"
 #include "KitStudio/AssetReferences.h"
 #include "../JsonDocument.h"
-#include "KitCore/ProjectPaths.h"
 #include "Utils/Log.h"
 #include "KitParticle/ParticleJson.h"
 #include "KitLight/LocalLightJson.h"
-#include "Graphics/Light/SpotLightComponent.h"
-#include "Graphics/Effect/ParticleComponent.h"
-#include "Asset/AssetManager.h"
 #include "KitCore/DefinitionPaths.h"
-#include "Engine/Core/Actor.h"
-#include "Engine/Core/Application.h"
 #include <fstream>
+#include <limits>
+#include <algorithm>
 #include <cmath>
 #include "../JsonKeys.h"
 
@@ -44,52 +41,45 @@ Vector3 Vector(const Json& j)
     return Vector3(j[0].get<float>(), j[1].get<float>(), j[2].get<float>());
 }
 
-ParticleDefinition Decode(const Json& j)
+ParticleEffectDesc Decode(const Json& j)
 {
     Check(j.at("format") == "ToyKit.Particle.1", "Unsupported particle format");
     detail::CheckKeys(j, {"format", "id", "texture", "light", "mode", "maxParticles", "particleLife", "componentLife",
                           "size", "spawnRatePerSec", "spawnRampSec", "spread", "gravity", "lift", "opacity", "tint",
                           "emitterOffset", "fieldExtent", "wind", "additiveBlend", "warmStart", "respawnTop"});
-    ParticleDefinition p;
+    ParticleEffectDesc p;
     p.id = j.at("id").get<std::string>();
-    ValidateId(p.id);
     p.texture = j.at("texture").get<std::string>();
-    const fs::path path(p.texture);
-    Check(p.texture.starts_with(DefinitionPaths::Prefix(DefinitionPaths::Textures)) && path.has_filename() &&
-          path.lexically_normal() == path && p.texture.find_first_of("\\:") == std::string::npos &&
-          p.texture.find('\0') == std::string::npos, "Invalid particle texture");
     if (j.contains("light")) p.light = j.at("light").get<LocalLightDesc>();
     auto& d = p.desc;
     const auto mode = std::find(std::begin(ParticleModes), std::end(ParticleModes), j.at("mode").get<std::string>());
     Check(mode != std::end(ParticleModes), "Unknown particle mode");
     d.mode = ParticleMode(mode - std::begin(ParticleModes));
     const auto& n = j.at("maxParticles");
-    Check(n.is_number_integer() && n >= 1 && n <= 65536, "Invalid particle count");
+    Check(n.is_number_integer() && n >= 0 && n <= std::numeric_limits<uint32_t>::max(), "Invalid particle count");
     d.emission.capacity = n.get<uint32_t>();
-    auto number = [&](const char* key, float min = 0.f) {
+    auto number = [&](const char* key) {
         const auto& value = j.at(key);
-        Check(value.is_number() && std::isfinite(value.get<float>()) && value.get<float>() >= min, key);
+        Check(value.is_number(), key);
         return value.get<float>();
     };
     d.emission.duration = number("componentLife");
-    d.particle.lifetime = number("particleLife", .01f);
-    d.particle.size = number("size", .01f);
+    d.particle.lifetime = number("particleLife");
+    d.particle.size = number("size");
     d.emission.rate = number("spawnRatePerSec");
     d.emission.ramp = number("spawnRampSec");
     d.motion.spread = number("spread");
     d.motion.gravity = number("gravity");
     d.motion.lift = number("lift");
     d.render.opacity = number("opacity");
-    Check(d.render.opacity <= 1, "Invalid opacity");
     d.render.tint = Vector(j.at("tint"));
     d.emission.offset = Vector(j.at("emitterOffset"));
     d.field.extent = Vector(j.at("fieldExtent"));
-    Check(d.field.extent.x > 0 && d.field.extent.y > 0 && d.field.extent.z > 0, "Invalid field extent");
     d.motion.wind = Vector(j.at("wind"));
     d.render.additive = j.at("additiveBlend").get<bool>();
     d.emission.warmStart = j.at("warmStart").get<bool>();
     d.field.respawnTop = j.at("respawnTop").get<bool>();
-    Check(d.IsValid(), "Invalid particle settings");
+    p.Validate();
     return p;
 }
 }
@@ -116,10 +106,10 @@ void from_json(const Json& j, ParticleRef& r)
     r.followCamera = j.value("followCamera",false);
 }
 
-std::string ParticleJson(const ParticleDefinition& p)
+std::string ParticleJson(const ParticleEffectDesc& p)
 {
     const auto& d = p.desc;
-    Check(d.IsValid(), "Invalid particle settings");
+    p.Validate();
     Json result{
         {"format","ToyKit.Particle.1"},{"id",p.id},{"texture",p.texture},{"mode",ParticleModes[int(d.mode)]},
         {"maxParticles",d.emission.capacity},{"particleLife",d.particle.lifetime},{"componentLife",d.emission.duration},
@@ -133,7 +123,7 @@ std::string ParticleJson(const ParticleDefinition& p)
     return result.dump(2);
 }
 
-ParticleDefinition ReadParticle(const fs::path& file)
+ParticleEffectDesc ReadParticle(const fs::path& file)
 {
     std::ifstream in(file);
     auto p = Decode(Json::parse(in));
@@ -141,19 +131,18 @@ ParticleDefinition ReadParticle(const fs::path& file)
     return p;
 }
 
-void SaveParticle(const fs::path& file, const ParticleDefinition& p, const ParticleDefinition* original)
+void SaveParticle(const fs::path& file, const ParticleEffectDesc& p, const ParticleEffectDesc* original)
 {
     auto data = Json::parse(ParticleJson(p));
-    Check(Decode(data).id == file.stem(), "Particle ID must match filename");
+    Check(p.id == file.stem(), "Particle ID must match filename");
     detail::SaveDefinition(file, data, original, ReadParticle, [](const auto& value) {
         return Json::parse(ParticleJson(value));
     });
 }
 
-std::vector<std::string> ParticleIds(Application& app)
+std::vector<std::string> ListParticleIds(const DefinitionPaths& paths)
 {
     std::vector<std::string> ids;
-    const DefinitionPaths paths(*app.GetAssetManager());
     if (!paths.Enabled())
     {
         return ids;
@@ -175,12 +164,11 @@ std::vector<std::string> ParticleIds(Application& app)
 }
 
 // 一覧と同じ規則で ID を解決する。
-ParticleDefinition LoadParticle(Application& app, const std::string& id)
+ParticleEffectDesc LoadParticle(const DefinitionPaths& paths, const std::string& id)
 {
     try
     {
         ValidateId(id);
-        const DefinitionPaths paths(*app.GetAssetManager());
         Check(paths.Enabled(), "Particle requires a definitions mount");
         const DefinitionFiles files(paths, DefinitionPaths::Particles);
         return ReadParticle(paths.Resolve(files.Require(id)));
@@ -192,92 +180,8 @@ ParticleDefinition LoadParticle(Application& app, const std::string& id)
     }
 }
 
-namespace {
-// 光源は粒子単位で所有する。Emitter の実際の座標と再生状態を描画時に参照し、
-// Stop 後の残存期間、Pause、Clear、カメラ追従に別のタイマーや更新処理を持たせない。
-template<class Base>
-class EmitterLight final : public Base
+ParticleEffectDesc ParseParticle(const std::string& json)
 {
-public:
-    explicit EmitterLight(ParticleComponent& effect) : Base(effect.GetOwner()), mEffect(effect) {}
-
-    bool IsEnabled() const override
-    {
-        return Base::IsEnabled() && mEffect.IsVisible() && mEffect.Emitter().Visible();
-    }
-    Vector3 GetPosition() const override
-    {
-        return mEffect.GetEmitterPosition() +
-               Vector3::Transform(this->GetLocalOffset(), this->GetOwner()->GetWorldTransform(), 0.f);
-    }
-private:
-    ParticleComponent& mEffect;
-};
-
-class ParticleAttachment final : public ParticleComponent
-{
-public:
-    using ParticleComponent::ParticleComponent;
-    void SetLight(const std::optional<LocalLightDesc>& light, const ParticleRef& ref)
-    {
-        if (!light || !ref.useLight)
-        {
-            mLight.reset();
-            return;
-        }
-        const bool spot = light->type == LocalLightType::Spot;
-        if (!mLight || spot != (dynamic_cast<SpotLightComponent*>(mLight.get()) != nullptr))
-        {
-            mLight.reset();
-            if (spot) mLight = std::make_unique<EmitterLight<SpotLightComponent>>(*this);
-            else mLight = std::make_unique<EmitterLight<PointLightComponent>>(*this);
-        }
-        auto d = *light;
-        d.position *= ref.scale;
-        d.target *= ref.scale;
-        ConfigureLocalLight(*mLight, d);
-    }
-private:
-    std::unique_ptr<PointLightComponent> mLight;
-};
-}
-
-//=============================================================================
-// パーティクルの取り付け
-//  同じ Actor のコンポーネントだけを再利用できる。
-//  定義内の位置と大きさに配置倍率を適用してから、配置先のオフセットを加える。
-//=============================================================================
-ParticleComponent* ParticleDefinition::Attach(Actor& actor, const ParticleRef& ref, ParticleComponent* reuse, bool play) const
-{
-    if (texture.empty() || (reuse && reuse->GetOwner() != &actor))
-    {
-        return nullptr;
-    }
-    const auto [textureMount, textureRelative] = actor.GetApp()->GetAssetManager()->SplitPath(texture);
-    auto tex = actor.GetApp()->GetAssetManager()->GetTexture(textureMount, textureRelative);
-    if (!tex)
-    {
-        return nullptr;
-    }
-    // 定義を共有する他の配置に影響しないよう、倍率とオフセットはコピーに適用する。
-    // 配置側の位置はそのまま使い、定義側の相対位置だけを拡大・縮小する。
-    auto d = desc;
-    d.emission.worldSpaceOffset = true;
-    d.field.followCamera = ref.followCamera;
-    d.particle.size *= ref.scale;
-    d.field.extent = d.field.extent * ref.scale;
-    d.emission.offset = ref.offset + d.emission.offset * ref.scale;
-    if (!d.IsValid())
-    {
-        return nullptr;
-    }
-    auto* effect = dynamic_cast<ParticleAttachment*>(reuse);
-    if (reuse && !effect) return nullptr;
-    if (!effect) effect = actor.CreateComponent<ParticleAttachment>();
-    effect->SetLight(light, ref);
-    effect->SetTexture(tex);
-    effect->Configure(d);
-    if (play) effect->Play();
-    return effect;
+    return Decode(Json::parse(json));
 }
 }

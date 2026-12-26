@@ -91,8 +91,8 @@ HUD の文字には `TextSpriteComponent`、Actor の頭上などに置く文字
 
 | API | 挙動 |
 |---|---|
-| `toy::kit::LoadParticle(app, id)` | KitGear/Particles から ID に対応する定義を読み込みます。 |
-| `toy::kit::ParticleDefinition::Attach(actor)` | テクスチャと設定を適用し、再生を開始します。 |
+| `toy::kit::LoadParticle(paths, id)` | KitGear/Particles から ID に対応する定義を読み込みます。 |
+| `toy::kit::AttachParticle(actor, definition)` | テクスチャと設定を適用し、再生を開始します。 |
 | `ParticleComponent::Configure(desc)` | 設定を検証して停止状態にします。失敗時は false を返し、直前の状態を保持します。 |
 | `Play()` / `Restart()` | 開始または一時停止から復帰します。Restart は初期配置からやり直します。 |
 | `Pause()` / `Resume()` | 描画を維持したまま時間を止め、再開します。 |
@@ -129,10 +129,14 @@ if (smoke->Configure(desc)) smoke->Play();
 
 ```cpp
 #include "ToyLib.h"
-#include "KitParticle/ParticleDefinition.h"
+#include "KitCore/DefinitionPaths.h"
+#include "KitParticle/ParticleJson.h"
+#include "KitParticle/ParticleRuntime.h"
 
 bool StartParticles(toy::Actor& actor, const std::string& id)
 {
-    return toy::kit::LoadParticle(*actor.GetApp(), id).Attach(actor) != nullptr;
+    const toy::kit::DefinitionPaths paths(*actor.GetApp()->GetAssetManager());
+    const auto definition = toy::kit::LoadParticle(paths, id);
+    return toy::kit::AttachParticle(actor, definition) != nullptr;
 }
 ```

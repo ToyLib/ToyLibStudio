@@ -1,3 +1,4 @@
+#include "KitParticle/ParticleJson.h"
 #include "KitCore/DefinitionPaths.h"
 #include "AssetDesigner/Editor.h"
 #include "GearUI/ImGuiSystem.h"
@@ -37,7 +38,7 @@ struct ProjectileEditor final : Editor
     void Resume() override
     {
         DefaultLighting(editor.app);
-        editor.particles = toy::kit::ParticleIds(editor.app);
+        editor.particles = toy::kit::ListParticleIds(editor.paths);
         editor.RefreshScripts();
         editor.play = restart || previewChanged;
         panel = toy::kit::gear::ImGuiSystem::Get(editor.app)->RegisterPanel([this] {

@@ -62,10 +62,14 @@
 #include "KitObject/EffectActor.h"
 
 // KitParticle
-#include "KitParticle/ParticleDefinition.h"
+#include "KitParticle/ParticleEffectDesc.h"
+#include "KitParticle/ParticleRuntime.h"
+#include "KitParticle/ParticleJson.h"
 
 // KitProjectile
 #include "KitProjectile/ProjectileDesc.h"
+#include "KitProjectile/ProjectileJson.h"
+#include "KitProjectile/ProjectileAsset.h"
 #include "KitProjectile/ProjectileCreateInfo.h"
 #include "KitProjectile/Projectile.h"
 #include "KitProjectile/ProjectileShot.h"
