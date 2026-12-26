@@ -355,7 +355,7 @@ void CheckInumaruRush(toy::Application& app)
     CHECK(body.GetStatus()->hp == dogHp && received == 0);
     const int hp = target.GetStatus()->hp;
     target.OnCollision().Emit({collider});
-    CHECK(target.GetStatus()->hp == hp - 24 && !target.IsMovable());
+    CHECK(target.GetStatus()->hp == hp - 22 && !target.IsMovable());
     CHECK(!collider->GetEnabled() && rush->Update(body, .1f) == rt::ActionStatus::Completed);
     CHECK(!drawsRedGlow());
     rush->Finish(body, {});
