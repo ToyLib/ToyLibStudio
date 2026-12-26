@@ -2239,10 +2239,33 @@ void CheckFlightEditor(toy::Application& app)
         auto& assets = *app.GetAssetManager();
         const DefinitionPaths originalPaths(assets);
         paths.DefinitionPaths::Mount(assets);
-        IScene scene;
+        struct PresetScene final : IScene
+        {
+            const char* GetSceneID() const override { return "PresetTest"; }
+        } scene;
+        const auto dir = paths.Resolve(DefinitionPaths::Scene(scene.GetSceneID()));
+        const auto presets = dir / DefinitionPaths::Environments;
+        fs::create_directories(presets);
+        std::ofstream(dir / DefinitionPaths::EnvironmentFile) << EnvironmentJson({});
+        std::ofstream(presets / "Flame.json") << EnvironmentJson(weather);
+        std::ofstream(presets / "Broken.json") << "invalid";
         scene.Init({&app});
         CHECK(scene.Particles().contains("FireBall"));
         fs::remove_all(paths.Directory(DefinitionPaths::Particles));
+        fs::remove_all(dir);
+        auto& env = scene.EnsureEnvironment();
+        const auto& sceneLights = app.GetRenderer()->GetLightingManager()->GetPointLights();
+        const auto initialLights = sceneLights.size();
+        auto select = scene.EnvironmentHandler();
+        CHECK(select("Flame"));
+        CHECK(env.Document().PresetID() == "Flame" && !env.HasUnsavedChanges());
+        CHECK(sceneLights.size() == initialLights + 2);
+        CHECK(!select("Broken") && !select("Unknown"));
+        CHECK(env.Document().PresetID() == "Flame");
+        CHECK(select("Default") && sceneLights.size() == initialLights);
+        CHECK(env.Document().Path() == (dir / DefinitionPaths::EnvironmentFile).string());
+        CHECK(!env.OpenPresetForEditing("Flame"));
+        CHECK(select("Flame") && select("Default"));
         auto* first = scene.PlayParticle("FireBall", Vector3::Zero);
         auto* second = scene.PlayParticle("FireBall", Vector3::UnitY);
         CHECK(first && second && first != second);

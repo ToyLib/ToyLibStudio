@@ -39,7 +39,7 @@ std::vector<std::string> PresetNames(const fs::path& dir)
 
 EnvironmentDocument::EnvironmentDocument(const AssetManager& assets, std::string sceneID, EnvironmentDesc initial)
     : mAssets(assets), mSceneID(!DefinitionPaths::ValidId(sceneID) ? "" : std::move(sceneID)),
-      mInitial(initial), mSaved(std::move(initial))
+      mInitial(initial), mCurrent{{}, {}, std::move(initial)}
 {
 }
 
@@ -81,7 +81,16 @@ bool EnvironmentDocument::CreatePreset(const std::string& id, const EnvironmentD
     return true;
 }
 
-bool EnvironmentDocument::SwitchPreset(const std::string& id)
+bool EnvironmentDocument::LoadNamedPreset(const std::string& id)
+{
+    const auto path = DefinitionPaths(mAssets).Resolve(DefinitionPaths::Scene(mSceneID)) /
+                      DefinitionPaths::Environments / DefinitionPaths::JsonFile(id);
+    if (!LoadFile(path.string())) return false;
+    mPresetID = id;
+    return true;
+}
+
+bool EnvironmentDocument::OpenPresetForEditing(const std::string& id)
 {
     if (!SupportsPresets())
     {
@@ -96,9 +105,9 @@ bool EnvironmentDocument::SwitchPreset(const std::string& id)
         if (mDefaultPath.empty())
         {
             // Environment.json がないシーンでも、編集開始時の状態へ戻せる。
-            mPath.clear();
-            mSource.clear();
-            mSaved = *mInitial;
+            mCurrent.path.clear();
+            mCurrent.source.clear();
+            mCurrent.settings = *mInitial;
         }
         else if (!LoadFile(mDefaultPath))
         {
@@ -112,12 +121,7 @@ bool EnvironmentDocument::SwitchPreset(const std::string& id)
         {
             return false;
         }
-        const auto path = DefinitionPaths(mAssets).Resolve(DefinitionPaths::Scene(mSceneID)) /
-                          DefinitionPaths::Environments / DefinitionPaths::JsonFile(id);
-        if (!LoadFile(path.string()))
-        {
-            return false;
-        }
+        return LoadNamedPreset(id);
     }
     mPresetID = id;
     return true;
@@ -125,7 +129,7 @@ bool EnvironmentDocument::SwitchPreset(const std::string& id)
 
 bool EnvironmentDocument::Reload()
 {
-    return LoadFile(mPath);
+    return LoadFile(mCurrent.path);
 }
 
 bool EnvironmentDocument::LoadFile(const std::string& path)
@@ -140,9 +144,9 @@ bool EnvironmentDocument::LoadFile(const std::string& path)
         }
         const auto root = nlohmann::json::parse(in);
         auto settings = detail::DecodeEnvironment(root);
-        mSource = root.dump();
-        mSaved = std::move(settings);
-        mPath = path;
+        mCurrent.source = root.dump();
+        mCurrent.settings = std::move(settings);
+        mCurrent.path = path;
     }
     catch (const std::exception& e)
     {
@@ -219,15 +223,15 @@ bool EnvironmentDocument::SaveAs(const std::string& relativePath, const Environm
         {
             return true;
         }
-        mPath = path.string();
+        mCurrent.path = path.string();
         if (file == DefinitionPaths(manager).SceneDirectory(mSceneID) + DefinitionPaths::EnvironmentFile)
         {
-            mDefaultPath = mPath;
+            mDefaultPath = mCurrent.path;
             mInitial.reset();
             mPresetID = "Default";
         }
-        mSaved = settings;
-        mSource = root.dump();
+        mCurrent.settings = settings;
+        mCurrent.source = root.dump();
         return true;
     }
     catch (const std::exception& e)
@@ -242,17 +246,17 @@ bool EnvironmentDocument::Save(const EnvironmentDesc& settings)
     try
     {
         const auto root = detail::EncodeEnvironment(settings);
-        if (!detail::SaveJson(mPath, root, mSource))
+        if (!detail::SaveJson(mCurrent.path, root, mCurrent.source))
         {
             return false;
         }
-        mSaved = settings;
-        mSource = root.dump();
+        mCurrent.settings = settings;
+        mCurrent.source = root.dump();
         return true;
     }
     catch (const std::exception& e)
     {
-        toy::LogError("Environment %s: %s", mPath.c_str(), e.what());
+        toy::LogError("Environment %s: %s", mCurrent.path.c_str(), e.what());
     }
     return false;
 }

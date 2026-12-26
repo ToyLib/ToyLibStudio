@@ -13,8 +13,8 @@ class EnvironmentDocument
 {
 public:
     EnvironmentDocument(const AssetManager& assets, std::string sceneID, EnvironmentDesc initial);
-    const EnvironmentDesc& Settings() const { return mSaved; }
-    const std::string& Path() const { return mPath; }
+    const EnvironmentDesc& Settings() const { return mCurrent.settings; }
+    const std::string& Path() const { return mCurrent.path; }
     bool Open(const std::string& path);
     bool Reload();
     bool Save(const EnvironmentDesc& settings);
@@ -25,18 +25,24 @@ public:
     std::vector<std::string> Presets() const;
     static std::vector<std::string> ListPresets(const DefinitionPaths& paths, const std::string& sceneID);
     bool CreatePreset(const std::string& id, const EnvironmentDesc& settings);
-    bool SwitchPreset(const std::string& id);
+    bool OpenPresetForEditing(const std::string& id);
 
 private:
+    friend class SceneEnvironment;
+    struct Snapshot
+    {
+        std::string path, source;
+        EnvironmentDesc settings;
+    };
+    // 呼び出し元が列挙済みのプリセットだけを読み込む。
+    bool LoadNamedPreset(const std::string& id);
     const AssetManager& mAssets;
     bool LoadFile(const std::string& path);
     std::string mSceneID;
     std::string mDefaultPath;
     std::optional<EnvironmentDesc> mInitial;
     std::string mPresetID = "Default";
-    std::string mPath;
-    std::string mSource;
-    EnvironmentDesc mSaved;
+    Snapshot mCurrent;
 };
 
 } // namespace toy::kit

@@ -229,6 +229,11 @@ void IScene::InitScene()
     mLayoutPath.clear();
     mLayoutError.clear();
     RefreshParticles();
+    if (!dir.empty() && (!mEnvironment || !mEnvironment->IsCodeDefined()))
+    {
+        const auto ids = EnvironmentDocument::ListPresets(paths, GetSceneID());
+        if (ids.size() > 1) EnsureEnvironment().PreparePresets(ids, mParticles);
+    }
     if (paths.Enabled())
     {
         try { mFileScenarios.Load(paths); }

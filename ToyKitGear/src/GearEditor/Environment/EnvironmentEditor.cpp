@@ -310,7 +310,7 @@ void EnvironmentEditor::DrawPresets(SceneEnvironment& env)
     }
     if (!selected.empty())
     {
-        mSwitchFailed = !env.SwitchPreset(selected);
+        mSwitchFailed = !env.OpenPresetForEditing(selected);
     }
     if (mSwitchFailed)
     {

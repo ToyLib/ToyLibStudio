@@ -1,6 +1,7 @@
 #include "KitScene/SceneEnvironment.h"
 #include "Engine/Core/Application.h"
 #include "KitParticle/ParticleJson.h"
+#include "Utils/Log.h"
 
 namespace toy::kit {
 
@@ -57,11 +58,47 @@ bool SceneEnvironment::Reload()
     return true;
 }
 
+void SceneEnvironment::PreparePresets(const std::vector<std::string>& ids, const EnvironmentParticles& catalog)
+{
+    mPresets.clear();
+    auto document = mDocument;
+    for (const auto& id : ids)
+    {
+        if (id != "Default" && !document.LoadNamedPreset(id))
+        {
+            LogError("Cannot load environment preset %s", id.c_str());
+            continue;
+        }
+        Preset preset{document.mCurrent, {}};
+        for (const auto& ref : preset.document.settings.particles)
+        {
+            if (auto it = catalog.find(ref.type); it != catalog.end())
+                preset.particles.try_emplace(ref.type, it->second);
+            else
+                LogError("Environment %s: missing particle %s", id.c_str(), ref.type.c_str());
+        }
+        mPresets.emplace(id, std::move(preset));
+    }
+}
+
 bool SceneEnvironment::SwitchPreset(const std::string& id)
 {
     if (!mDocument.SupportsPresets()) return false;
     if (id == mDocument.PresetID()) return true;
-    if (!mDocument.SwitchPreset(id)) return false;
+    const auto it = mPresets.find(id);
+    if (it == mPresets.end()) return false;
+    const auto& preset = it->second;
+    mRuntime.SetSettings({preset.document.settings, preset.particles});
+    mDocument.mCurrent = preset.document;
+    mDocument.mPresetID = id;
+    return true;
+}
+
+bool SceneEnvironment::OpenPresetForEditing(const std::string& id)
+{
+    if (!mDocument.SupportsPresets()) return false;
+    if (id == mDocument.PresetID()) return true;
+    if (!mDocument.OpenPresetForEditing(id)) return false;
     Reset();
     return true;
 }

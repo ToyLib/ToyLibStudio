@@ -100,7 +100,7 @@ struct SceneViewer::Session
     {
         const auto clock = *app.GetTimeOfDaySystem();
         const auto weather = env.Runtime().CurrentWeather();
-        if (!env.SwitchPreset(id)) return false;
+        if (!env.OpenPresetForEditing(id)) return false;
         *app.GetTimeOfDaySystem() = clock;
         env.Runtime().Apply(false, weather);
         return true;
