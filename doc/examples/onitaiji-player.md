@@ -54,7 +54,7 @@ Momotaro は L2 を技の組み合わせに使う。L1 / R1 の対象選択は B
 
 近接攻撃、飛翔体発射、回復は同じ種類から複数作れる。単発と連射を使い分ける場合、別の ID で飛翔体発射のアクションを追加し、片方の「飛翔体ID」に `FireBall`、もう片方に `OrbitVolley` を選ぶ。Behavior では各アクションの ID を指定して呼び出す。同じ MP を使う技は待ち時間を共有する。新しい種類の技は C++ で実装して登録する。火球の命中判定、ダメージ、爆発、命中音、残留時間は [FireBall.json](../../Game/OniTaiji/KitGear/Projectiles/FireBall.json) の `impact` を [Projectile Designer](../../ToyKitGear/Apps/ProjectileDesigner/README.md) で編集する。
 
-公開する ID や説明が変わった場合はビルド済みの `build/CharacterAPI OniTaiji Game/OniTaiji/KitGear/Generated --write` で一覧を更新する。
+公開する ID や説明が変わった場合はビルド済みの `build/CharacterAPI Game/OniTaiji --write` で一覧を更新する。
 
 ## 動作確認
 

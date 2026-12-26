@@ -17,6 +17,7 @@ public:
     std::vector<std::string> PlayerResources() const;
     std::vector<std::string> AvailableHuds() const;
 
+    const DefinitionPaths& Paths() const { return root; }
     const HudLayoutDesc& Baseline() const { return baseline; }
     const std::string& Id() const { return assignment.hudID; }
     const std::filesystem::path& File() const { return file; }

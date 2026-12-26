@@ -378,7 +378,7 @@ void HudEditor::DrawPanel(const UIRect& screen)
     }
     const bool shared = ready && document.Id() != scene;
     const auto& file = document.File();
-    const auto target = file.empty() ? std::string{} : file.lexically_relative(assetRoot).generic_string();
+    const auto target = file.empty() ? std::string{} : file.lexically_relative(document.Paths().GameRoot()).generic_string();
     SceneFileBar::Status(target, Dirty(), shared && status.empty() ?
         Tr("Shared. Saving also updates the source HUD.") : status, failed);
     ImGui::BeginChild("HudTab");

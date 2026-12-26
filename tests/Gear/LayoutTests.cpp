@@ -430,6 +430,11 @@ void SceneSettingsPaths()
     }
     const auto preset = DefinitionPaths::EnvironmentPreset("Snow_2", "Night");
     CHECK(paths.Resolve(preset) == scene / "Environments/Night.json");
+    CHECK(paths.SceneDestination(preset, File::Environment) == paths.Resolve(preset));
+    CHECK(paths.SceneDestination(preset, File::Audio).empty());
+    CHECK(paths.SceneDestination(DefinitionPaths::Flow(), File::Environment).empty());
+    CHECK(paths.SceneDestination(preset.parent_path() / "Night", File::Environment).empty());
+    CHECK(paths.SceneDestination(preset.parent_path() / "../Night.json", File::Environment).empty());
     CHECK(DefinitionPaths::EnvironmentPresetId("Snow_2", preset) == "Night");
     CHECK(DefinitionPaths::EnvironmentPresetId("Other", preset).empty());
     CHECK(DefinitionPaths::EnvironmentPreset("Snow_2", "../Night").empty());

@@ -81,6 +81,8 @@ public:
     // 列挙済みの物理ディレクトリと論理パスでファイル名の規則を共有する。
     static Path SceneFileIn(const Path& directory, SceneFile kind);
     static Path ScenePath(const std::string& id, SceneFile kind) { return SceneFileIn(Scene(id), kind); }
+    // 新規保存用。対象の種類と論理パスを検証し、定義ルートからのリンクを拒否する。
+    Path SceneDestination(const Path& logical, SceneFile kind) const;
     static Path EnvironmentPresets(const std::string& scene);
     static Path EnvironmentPreset(const std::string& scene, const std::string& preset);
     static std::string EnvironmentPresetId(const std::string& scene, const Path& logical);

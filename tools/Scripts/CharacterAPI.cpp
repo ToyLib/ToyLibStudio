@@ -1,37 +1,60 @@
+#include "../../Game/ProjectData.h"
 #include "KitCharacter/CharacterAPIExporter.h"
-#include "KitStudio/DirectorySettingsJson.h"
+#include "Utils/JsonHelper.h"
+#include <iostream>
 #include <stdexcept>
 #include <string_view>
-#include <iostream>
+
+namespace {
+namespace fs = std::filesystem;
+using toy::kit::DefinitionPaths;
+using toy::kit::CharacterAPIExporter;
+
+// オフライン監査でも実際の生成と同じマウント設定を使う。
+void PrintPaths(const DefinitionPaths& paths)
+{
+    nlohmann::json result;
+    const auto relative = [&](const fs::path& file) {
+        return file.lexically_relative(paths.GameRoot()).generic_string();
+    };
+    for (auto folder : DefinitionPaths::Folders)
+        result[folder] = relative(paths.Directory(folder));
+    result["CharacterAPI"] = relative(paths.Resolve(DefinitionPaths::CharacterAPI()));
+    result["BehaviorAPI"] = relative(paths.Resolve(DefinitionPaths::BehaviorAPI()));
+    result["StandardBehaviors"] = relative(paths.Resolve(DefinitionPaths::StandardBehaviors()));
+    result["StandardUtilities"] = relative(paths.Resolve(DefinitionPaths::StandardUtilities()));
+    std::cout << result.dump() << '\n';
+}
+}
 
 int main(int argc, char** argv) try
 {
-    if (argc != 4)
-    {
-        return 2;
-    }
-    const std::string_view mode(argv[3]);
+    if (argc < 3) return 2;
+    const std::string_view mode(argv[2]);
+    const bool build = mode == "--build-if-present";
     const bool check = mode == "--check" || mode == "--check-if-present";
-    const bool optional = mode == "--write-if-present" || mode == "--check-if-present";
-    if (!check && !optional && mode != "--write")
-    {
+    if (argc != (build ? 4 : 3) || (!check && !build && mode != "--write" && mode != "--paths"))
         return 2;
+
+    auto project = fs::absolute(argv[1]).lexically_normal();
+    if (!project.has_filename()) project = project.parent_path();
+    if (!fs::is_directory(project)) throw std::invalid_argument("Missing project: " + project.string());
+    const auto game = project.filename().string();
+    const auto paths = game_entry::CatalogPaths(project, build ? fs::path(argv[3]) : fs::path{});
+    if (mode == "--paths")
+    {
+        PrintPaths(paths);
+        return 0;
     }
-    // CLI の出力先と同じ定義ルートにある作品設定を生成時にも反映する。
-    const auto output = std::filesystem::absolute(argv[2]).lexically_normal();
-    const auto root = output.parent_path();
-    auto directories = toy::kit::LoadDirectorySettings(root / "Settings.json").Directories(root);
-    directories[toy::kit::DefinitionPaths::Generated] = output.filename();
-    const toy::kit::DefinitionPaths paths(root, {root, std::move(directories)});
-    const bool found = check ? toy::kit::CharacterAPIExporter::Verify(argv[1], paths)
-                             : toy::kit::CharacterAPIExporter::Export(argv[1], paths);
+    // C++ のみの作品ではソース側にも一覧を生成する。
+    if (build && paths.DataRoot() == project)
+        CharacterAPIExporter::Export(game, game_entry::CatalogPaths(project));
+    const bool found = check ? CharacterAPIExporter::Verify(game, paths) : CharacterAPIExporter::Export(game, paths);
     if (!found)
     {
-        if (!optional)
-        {
-            throw std::invalid_argument(std::string("No character modules: ") + argv[1]);
-        }
-        std::cout << "Skipping character API (no modules): " << argv[1] << '\n';
+        if (!build && mode != "--check-if-present")
+            throw std::invalid_argument("No character modules: " + game);
+        std::cout << "Skipping character API (no modules): " << game << '\n';
         return check ? 77 : 0;
     }
     return 0;

@@ -34,7 +34,6 @@ namespace toy::kit::gear {
 struct SceneViewer::Session
 {
     IScene* owner { nullptr };
-    const std::string assetRoot;
     const DefinitionPaths paths;
     const SceneLayoutDocument& document;
     LayoutDraft draft;
@@ -161,9 +160,9 @@ struct SceneViewer::Session
     }
 
     Session(IScene& owner, Application& app)
-        : owner(&owner), assetRoot(ProjectPaths::Base(*app.GetAssetManager()).string()), paths(*app.GetAssetManager()),
+        : owner(&owner), paths(*app.GetAssetManager()),
           document(LayoutSource(owner)), draft(document, owner.Editing().Layout() ? owner.GetSceneLayoutDesc() : nullptr),
-          preview(owner), audio(owner), files(assetRoot) {}
+          preview(owner), audio(owner), files(paths) {}
 
     void Restore()
     {

@@ -22,21 +22,12 @@ function(configure_character_api games launcher game_dir)
     endif()
     foreach(game IN LISTS games)
         target_sources(CharacterAPI PRIVATE $<TARGET_OBJECTS:${game}Project>)
-        if(EXISTS "${game_dir}/${game}/KitGear")
-            set(catalog "Game/${game}/KitGear/Generated")
-        else()
-            set(catalog "Game/${game}/Generated")
-            add_custom_command(TARGET GenerateCharacterAPI POST_BUILD
-                COMMAND CharacterAPI "${game}" "${game_dir}/${game}/Generated" --write-if-present
-                VERBATIM)
-        endif()
-        set(output "$<TARGET_FILE_DIR:${launcher}>/${catalog}")
+        set(project "${game_dir}/${game}")
         add_custom_command(TARGET GenerateCharacterAPI POST_BUILD
-            COMMAND CharacterAPI "${game}" "${output}" --write-if-present
+            COMMAND CharacterAPI "${project}" --build-if-present "$<TARGET_FILE_DIR:${launcher}>/Game/${game}"
             VERBATIM)
         if(BUILD_TESTING)
-            add_test(NAME ${game}APIIndex COMMAND CharacterAPI "${game}"
-                "${game_dir}/../${catalog}" --check-if-present)
+            add_test(NAME ${game}APIIndex COMMAND CharacterAPI "${project}" --check-if-present)
             set_tests_properties(${game}APIIndex PROPERTIES SKIP_RETURN_CODE 77)
         endif()
     endforeach()

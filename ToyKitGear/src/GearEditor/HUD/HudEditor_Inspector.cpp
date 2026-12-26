@@ -1,7 +1,6 @@
 #include "GearUI/Theme.h"
 #include "HudEditor.h"
 #include "KitEvent/EventDocument.h"
-#include "../../../../Game/ProjectData.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <SDL3/SDL.h>
@@ -30,7 +29,7 @@ void HudEditor::MenuItems(std::vector<HudMenuItem>& items, bool pause)
             }
             try
             {
-                const auto events = ProjectEvents(game_entry::ProjectData(assetRoot));
+                const auto events = ProjectEvents(document.Paths());
                 for (const auto& [name, desc] : events.Definitions())
                 {
                     if ((desc.defaultScope != EventScope::Scene && desc.defaultScope != EventScope::Game) ||
@@ -145,7 +144,7 @@ void HudEditor::WidgetInspector(HudSlotDesc& slot)
     {
         if (ImGui::IsWindowAppearing())
         {
-            fonts = game_entry::ProjectData(assetRoot).AssetFiles(DefinitionPaths::Font, {".ttf", ".otf", ".ttc"});
+            fonts = document.Paths().AssetFiles(DefinitionPaths::Font, {".ttf", ".otf", ".ttc"});
         }
         for (const auto& font : fonts)
         {
@@ -245,7 +244,7 @@ void HudEditor::WidgetInspector(HudSlotDesc& slot)
 void HudEditor::RefreshTextures()
 {
     measuredTexture.clear();
-    const game_entry::ProjectData paths(assetRoot);
+    const auto& paths = document.Paths();
     textures = paths.Files(DefinitionPaths::Textures, {".png", ".jpg", ".jpeg", ".bmp"});
 }
 
@@ -370,7 +369,7 @@ void HudEditor::ImageInspector(HudSlotDesc& slot)
         sourceWidth = sourceHeight = 0;
         if (!slot.texture.empty())
         {
-            if (auto* surface = IMG_Load((game_entry::ProjectData(assetRoot).Resolve(slot.texture)).string().c_str()))
+            if (auto* surface = IMG_Load((document.Paths().Resolve(slot.texture)).string().c_str()))
             {
                 sourceWidth = surface->w;
                 sourceHeight = surface->h;

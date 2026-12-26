@@ -303,12 +303,8 @@ bool SceneViewer::Session::Layout(SceneEditorTab tab, Application& app, float sc
     }
     files.SaveAs(action, toy::kit::DefinitionPaths::SceneFile::Layout, layoutStatus, [&](const std::string& path) {
         SceneLayoutDocument copy;
-        const std::filesystem::path assets(ProjectPaths::Base(*app.GetAssetManager()));
-        if (assets.empty())
-        {
-            return false;
-        }
-        copy.path = paths.Resolve(path).string();
+        copy.path = paths.SceneDestination(path, DefinitionPaths::SceneFile::Layout).string();
+        if (copy.path.empty()) return false;
         copy.isNew = true;
         failed = !draft.Save(copy);
         return !failed;

@@ -1,5 +1,4 @@
 #include "HudEditor.h"
-#include "../../../../Game/ProjectData.h"
 #include <stdexcept>
 #include "GearUI/Text.h"
 
@@ -7,10 +6,8 @@ using toy::kit::gear::Tr;
 
 namespace toy::kit::gear {
 
-namespace fs = std::filesystem;
-
-HudEditor::HudEditor(const fs::path& assets, const std::string& sceneID)
-    : assetRoot(assets), document(game_entry::ProjectData(assets), sceneID)
+HudEditor::HudEditor(DefinitionPaths paths, const std::string& sceneID)
+    : document(std::move(paths), sceneID)
 {
     if (!DefinitionPaths::ValidId(sceneID))
     {

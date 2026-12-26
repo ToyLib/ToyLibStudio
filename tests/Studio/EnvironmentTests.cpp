@@ -146,6 +146,9 @@ void EnvironmentCacheEdits()
     const auto defaultFile = DefinitionPaths::EnvironmentPreset("Field", "Default").generic_string();
     CHECK(documents.SaveAs(DefinitionPaths::EnvironmentPreset("Other", "Default").generic_string(), initial, false));
     CHECK(documents.Current().PresetID() == "Dusk" && documents.Current().Path() == dusk.string());
+    CHECK(!documents.SaveAs(DefinitionPaths::Flow().generic_string(), initial, true));
+    CHECK(!documents.SaveAs(defaultFile.substr(0, defaultFile.size() - 5), initial, true));
+    CHECK(documents.Current().PresetID() == "Dusk");
     CHECK(documents.SaveAs(defaultFile, initial, true));
     CHECK(documents.Current().PresetID() == "Default");
     auto morning = initial;

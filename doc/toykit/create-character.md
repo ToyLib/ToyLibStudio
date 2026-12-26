@@ -222,10 +222,11 @@ class CodeHero final : public toy::kit::CharacterModule
 
 ```sh
 cmake --build build/game --target GenerateCharacterAPI
-build/game/CharacterAPI OniTaiji Game/OniTaiji/KitGear/Generated --write
-build/game/CharacterAPI OniTaiji Game/OniTaiji/KitGear/Generated --check
+build/game/CharacterAPI Game/OniTaiji --paths
+build/game/CharacterAPI Game/OniTaiji --write
+build/game/CharacterAPI Game/OniTaiji --check
 ```
 
-最初のコマンドはビルド先の一覧を生成する。次の二つでゲーム側の `CharacterAPI.json` を更新、照合する。一覧を渡すと定義と割り当てを参照できる。ゲーム固有の C++ の実行にはリンク済みの Studio または本編を使う。本編は生成一覧に依存しない。
+最初のコマンドはビルド先の一覧を生成する。作品ディレクトリを指定すると `--paths` で割り当てを表示し、`--write` と `--check` でゲーム側の一覧を更新、照合する。定義フォルダーを使う作品はその配下の `Generated`、C++ のみの作品は作品直下の `Generated` を使う。一覧を渡すと定義と割り当てを参照できる。ゲーム固有の C++ の実行にはリンク済みの Studio または本編を使う。本編は生成一覧に依存しない。
 
 [Character Designer 操作ガイド](designers/character.md) · [Momotaro の技と入力](../examples/onitaiji-player.md) · [新しいゲームの最初のシーン](character-workflow.md)

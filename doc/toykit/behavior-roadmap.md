@@ -442,7 +442,7 @@ Application::Application() : GameApplication("OniTaiji", DisplayName, ProjectMou
 ### Designer が登録を取得する経路
 
 - **リンク済み Studio**　GameFactories.h の生成時に Game の Entry.h から Application の型を取得する。ゲーム名ごとの表に保持するのは起動用の関数とモジュールの登録関数。Designer は [CharacterResolver::ForProject](../../ToyKit/src/KitCharacter/CharacterResolver.cpp) で個別の Registry を組み立てる。最初の参照時に未登録なら Application を一時構築するため、ゲーム固有のウィンドウ操作やシーン初期化はコンストラクタに書かない。
-- **API 生成ツール**　ランチャーを使わず、[同じ Entry.h から生成した入口](../../cmake/CharacterProject.cpp.in) をリンクする。Catalog から CharacterAPI.json と BehaviorAPI.lua を生成する。CMake の通常ビルドは出力先のコピーを更新する。ソース側を更新するときはリポジトリ直下から `build/CharacterAPI OniTaiji Game/OniTaiji/KitGear/Generated --write` を実行する。ビルドディレクトリ名は環境に合わせる。
+- **API 生成ツール**　ランチャーを使わず、[同じ Entry.h から生成した入口](../../cmake/CharacterProject.cpp.in) をリンクする。Catalog から CharacterAPI.json と BehaviorAPI.lua を生成する。CMake の通常ビルドは出力先のコピーを更新する。ソース側を更新するときはリポジトリ直下から `build/CharacterAPI Game/OniTaiji --write` を実行する。ビルドディレクトリ名は環境に合わせる。
 - **未リンクの Designer**　生成済み一覧から候補と依存情報を復元する。ゲーム固有の C++ 実装が必要なプレビューでは未リンクの依存先を表示する。実際のサービスの挙動確認は Phase 17 で扱う。
 
 16.5.3 まで個別指定していた新規ゲームのリンク対象と出力先も、16.5.4 で自動化した。
@@ -464,7 +464,7 @@ Application::Application() : GameApplication("OniTaiji", DisplayName, ProjectMou
 1. Game 直下にゲームのフォルダを作り、[ActiveGames.txt](../../Game/ActiveGames.txt) にフォルダ名を一行追加する。フォルダ名は C++ の識別子にできる名前を使う。
 2. ゲーム直下の Entry.h から `game_entry::<ゲーム名>::Application` とランチャーの表示名を参照できるようにする。GameApplication に渡すプロジェクト名もフォルダ名に揃える。モジュールのファイル名は自由で、サブフォルダ内の .cpp も収集する。
 3. Application のコンストラクタで `Register<Hero>()` などを呼び、通常ビルドまたは `cmake --build build --target GenerateCharacterAPI` を実行する。Studio を起動せずに出力できる。PrepareRun でもリソースコピー後に生成する。
-4. ソース側の一覧を新規作成・更新するときだけ、リポジトリ直下から `build/CharacterAPI MyGame Game/MyGame/KitGear/Generated --write` を実行する。MyGame は実際のゲーム名に置き換える。自動生成された `MyGameAPIIndex` テストはソース側と登録内容の不一致を検出する。
+4. ソース側の一覧を新規作成・更新するときだけ、リポジトリ直下から `build/CharacterAPI Game/MyGame --write` を実行する。MyGame は実際のゲーム名に置き換える。自動生成された `MyGameAPIIndex` テストはソース側と登録内容の不一致を検出する。
 
 [選択処理](../../cmake/CharacterAPI.cmake)はビルド時のリンク範囲を決め、Register は実行時に公開する機能を決める。Studio と CharacterAPI は別の実行ファイルであり、Registry を直接共有しない。API 出力が不要な作品ではファイルを作らず、対応する検査がある場合は Skipped とする。
 
@@ -498,7 +498,7 @@ build/game/GameApp --game StarRelay
 cmake --build build/game --target GenerateCharacterAPI
 ```
 
-- GenerateCharacterAPI は任意。ActiveGames.txt で選択したゲームの登録から ToyKit の CharacterAPIExporter がビルド先の一覧を作る。ソース側を更新するときだけ、例えば単一構成のビルドならリポジトリ直下で `build/game/CharacterAPI OniTaiji Game/OniTaiji/KitGear/Generated --write` を実行する。照合だけなら `--check` を使う。
+- GenerateCharacterAPI は任意。ActiveGames.txt で選択したゲームの登録から ToyKit の CharacterAPIExporter がビルド先の一覧を作る。ソース側を更新するときだけ、例えば単一構成のビルドならリポジトリ直下で `build/game/CharacterAPI Game/OniTaiji --write` を実行する。照合だけなら `--check` を使う。
 - Game 配下の KitGear フォルダには実行用の Characters、StateGraphs、Scripts/Behaviors もあるため、フォルダごと削除しない。
 
 ## Phase 16.7　Action・Behavior を継承と override、型の一行登録に揃える

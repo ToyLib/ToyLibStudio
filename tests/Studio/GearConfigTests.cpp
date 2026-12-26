@@ -404,7 +404,7 @@ void StandardAssets()
     CHECK(loaded && loaded->desc.grounds.size() == 1 && loaded->desc.npcs.size() == 1);
     CHECK(loaded->desc.staticObjects.size() == 1 && loaded->desc.staticObjects.front().type == "Object/Tree");
     fs::create_directories(game / "KitGear/HUDs");
-    gear::HudEditor editor(game, "Run");
+    gear::HudEditor editor(game_entry::ProjectData(game), "Run");
     editor.hud = ParseHudLayout(R"({"version":1,"id":"Run","slots":[
         {"id":"Energy","type":"Gauge","widget":{},"layout":{"size":[200,24]}}]})");
     editor.Save();
@@ -804,7 +804,7 @@ void StudioDirectorySettings()
     catalog.Load(game_entry::ProjectData(game));
     CHECK(catalog.Get("Talk").start == "a");
     std::ofstream(studio / "UI/Field.json") << R"({"version":1,"id":"Field","slots":[]})";
-    gear::HudEditor editor(game, "Snow");
+    gear::HudEditor editor(game_entry::ProjectData(game), "Snow");
     editor.Assign("Field");
     CHECK(fs::is_regular_file(studio / "Maps/Snow/HUD.json"));
     CHECK(LoadSceneHud(game_entry::ProjectData(game), "Snow").id == "Field");

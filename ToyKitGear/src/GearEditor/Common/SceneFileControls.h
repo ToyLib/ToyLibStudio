@@ -1,5 +1,5 @@
 #pragma once
-#include "../../../../Game/ProjectData.h"
+#include "KitCore/DefinitionPaths.h"
 
 #include "SceneFileBar.h"
 #include "KitScene/SceneLayoutDesc.h"
@@ -23,7 +23,7 @@ namespace toy::kit::gear {
 class SceneFileControls
 {
 public:
-    explicit SceneFileControls(std::string root) : assetRoot(std::move(root)) {}
+    explicit SceneFileControls(const DefinitionPaths& mounted) : paths(mounted) {}
 
     // 別名保存では元のシーン ID と編集中の配置を変更しない。
     // save には決定した保存先を渡す。失敗時は false を返すと、同じダイアログで再入力できる。
@@ -46,14 +46,15 @@ public:
         }
         ImGui::SetItemTooltip("%s", Tr("Start with a letter; then letters, digits and underscores."));
         const auto file = DefinitionPaths::ScenePath(saveID, kind).generic_string();
-        const bool unavailable = file.empty() || paths.DataRoot().empty();
+        const auto destination = paths.SceneDestination(file, kind);
+        const bool unavailable = destination.empty();
         if (unavailable)
         {
             ImGui::TextDisabled("%s", Tr("Start with A-Z or a-z. Use letters, digits and _."));
         }
         else
         {
-            ImGui::Text("%s", paths.Resolve(file).string().c_str());
+            ImGui::Text("%s", destination.string().c_str());
         }
         ImGui::BeginDisabled(unavailable);
         if (ImGui::Button(Label("Create")))
@@ -86,7 +87,8 @@ public:
             lastPreset = environment.Document().PresetID();
         }
         const auto file = DefinitionPaths::EnvironmentPreset(sceneID, "Default").generic_string();
-        const bool available = !file.empty() && !paths.DataRoot().empty();
+        const auto destination = paths.SceneDestination(file, DefinitionPaths::SceneFile::Environment);
+        const bool available = !destination.empty();
         const bool saved = !environment.Document().Path().empty();
         const auto action = SceneFileBar{environment.HasUnsavedChanges(), saved || available, saved}.Draw();
         if (action == SceneFileBar::Action::Save)
@@ -104,13 +106,12 @@ public:
             environment.Reset();
             environmentStatus = saved ? Tr("Restored last saved settings") : Tr("Restored initial settings");
         }
-        const auto target = environment.Document().Path().empty() && available ? paths.Resolve(file).string() : environment.Document().Path();
+        const auto target = environment.Document().Path().empty() && available ? destination.string() : environment.Document().Path();
         SceneFileBar::Status(target, environment.HasUnsavedChanges(), environmentStatus);
     }
 
 private:
-    const std::string assetRoot;
-    const game_entry::ProjectData paths{assetRoot};
+    const DefinitionPaths& paths;
     std::string saveID;
     bool saveFailed { false };
     std::string environmentStatus, lastPreset;

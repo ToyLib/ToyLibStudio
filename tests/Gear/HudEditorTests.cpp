@@ -33,7 +33,7 @@ void OniTaijiHudSettings()
     CHECK(rejects(title));
     for (const auto* scene : {"Field", "Snow"})
     {
-        gear::HudEditor editor(game, scene);
+        gear::HudEditor editor(game_entry::ProjectData(game), scene);
         const auto resources = editor.PlayerResources();
         CHECK(std::ranges::find(resources, "MP") != resources.end());
         auto hud = LoadSceneHud(game_entry::ProjectData(game), scene);
@@ -77,7 +77,7 @@ void HudImages()
           {"id":"empty","type":"Image","layout":{"size":[20,20]}}
         ]})");
     std::ofstream(path) << data.dump();
-    gear::HudEditor editor(assets, "Images");
+    gear::HudEditor editor(game_entry::ProjectData(assets), "Images");
     HudBindings bindings;
     const auto root = toy::GetUIRootRect(nullptr);
     editor.Preview(bindings, root);
@@ -188,7 +188,7 @@ void StudioHudWidgets()
           {"id":"Footer","type":"Panel","layout":{"size":[640,60]},
            "children":[{"id":"Controls","type":"Text","layout":{"size":[600,30]},"widget":{}}]}
         ]})";
-    gear::HudEditor editor(game, "Run");
+    gear::HudEditor editor(game_entry::ProjectData(game), "Run");
     auto& controls = editor.hud.slots.front().children.at(0);
     CHECK(!editor.hud.slots.front().widget);
     CHECK(controls.widget && !controls.widget->text);
@@ -260,10 +260,10 @@ void HudHierarchy()
            "children":[{"id":"caption","type":"Text","layout":{"size":[80,20]}}]},
           {"id":"dialog","type":"MessageBox","layout":{"anchor":"Bottom","offset":[-110,-24],"size":[720,160]}}
         ]})";
-    gear::HudEditor editor(assets, "Hierarchy");
+    gear::HudEditor editor(game_entry::ProjectData(assets), "Hierarchy");
     const toy::UIRect root{Vector2(-160,0),Vector2(1600,720)};
     {
-        gear::HudEditor removal(assets, "Hierarchy");
+        gear::HudEditor removal(game_entry::ProjectData(assets), "Hierarchy");
         CHECK(!removal.DeleteSelected());
         CHECK(removal.Reparent("picture", "dialog", root));
         CHECK(removal.DeleteSelected() && removal.Dirty());
@@ -276,7 +276,7 @@ void HudHierarchy()
     }
     // 伸縮する子を別の親に移しても、表示矩形と固定サイズの設定は変えない。
     {
-        gear::HudEditor nested(assets, "Hierarchy");
+        gear::HudEditor nested(game_entry::ProjectData(assets), "Hierarchy");
         auto& caption = nested.hud.slots.front().children.front().layout;
         caption.stretch = toy::UIStretch::Both;
         caption.stretchMargin = Vector2(20, 15);
@@ -404,7 +404,7 @@ void HudAssignmentTests()
         {"id":"DialogueBox","type":"MessageBox","layout":{"size":[720,160]},"children":[
           {"id":"MboxPics","type":"Image","texture":"Definitions/Textures/UI/messagebox.png",
            "nineSlice":{"border":[24,24,24,24]},"layout":{"size":[760,180]}}]}]})";
-    gear::HudEditor snow(assets, "Snow");
+    gear::HudEditor snow(game_entry::ProjectData(assets), "Snow");
     CHECK(snow.AvailableHuds() == std::vector<std::string>{"Field"});
     CHECK(LoadSceneHud(game_entry::ProjectData(assets), "Snow").id == "Snow");
     const auto mapping = assets / "KitGear/Scenes/Snow/HUD.json";
@@ -412,7 +412,7 @@ void HudAssignmentTests()
     snow.Assign("Field");
     CHECK(fs::exists(mapping) && !fs::exists(dir / "Snow.json.bak01"));
     CHECK(LoadSceneHud(game_entry::ProjectData(assets), "Snow").id == "Field");
-    gear::HudEditor reopened(assets, "Snow");
+    gear::HudEditor reopened(game_entry::ProjectData(assets), "Snow");
     CHECK(reopened.hud.slots.at(0).children.at(0).nineSlice.enabled);
     HudBindings hud;
     const auto root = toy::GetUIRootRect(nullptr);
@@ -425,7 +425,7 @@ void HudAssignmentTests()
         game_entry::ProjectData::Mount(*app.GetAssetManager(), assets);
         // 描画デバイスを使わず、保存済みの枠とプレビューの切り替えを確認する。
         struct Room : IScene { const char* GetSceneID() const override { return "Room"; } } scene;
-        gear::HudEditor editor(assets, "Room");
+        gear::HudEditor editor(game_entry::ProjectData(assets), "Room");
         editor.hud.slots.push_back({.id="Header", .layout={.size=Vector2(80, 30)}});
         editor.Save();
         scene.Init({&app});
@@ -465,7 +465,7 @@ void HudAssignmentTests()
     snow.Reload();
     CHECK(snow.hud.id == "Snow");
     std::ofstream(mapping) << R"({"version":1,"hudID":"Missing"})";
-    gear::HudEditor broken(assets, "Snow");
+    gear::HudEditor broken(game_entry::ProjectData(assets), "Snow");
     broken.Assign("Field");
     CHECK(broken.Reparent("MboxPics", "", root));
     CHECK(rejects([&] { broken.Assign("Snow"); }));
@@ -496,11 +496,11 @@ void HudEditing()
         reason = e.what();
     }
     CHECK(reason.find("style") != std::string::npos);
-    gear::HudEditor rejected(assets, "Field");
+    gear::HudEditor rejected(game_entry::ProjectData(assets), "Field");
     CHECK(nlohmann::json::parse(std::ifstream(file)) == invalid);
     CHECK(!fs::exists(file.string() + ".bak01"));
     std::ofstream(file) << json.dump();
-    gear::HudEditor editor(assets, "Field");
+    gear::HudEditor editor(game_entry::ProjectData(assets), "Field");
     HudBindings bindings;
     toy::UIRect live;
     int updates = 0;
@@ -637,7 +637,7 @@ void HudEditing()
     }
     CHECK(conflict && LoadHudLayout(file).Resolve(root).at("PlayerHP").size.x == 316);
 
-    gear::HudEditor fresh(assets, "Snow");
+    gear::HudEditor fresh(game_entry::ProjectData(assets), "Snow");
     CHECK(fresh.hud.id == "Snow" && fresh.hud.slots.empty());
     fresh.hud.slots.push_back(editor.hud.slots.front());
     fresh.Save();

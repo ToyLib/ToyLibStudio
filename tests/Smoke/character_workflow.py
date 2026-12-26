@@ -1,6 +1,7 @@
 """Run after building GameplaySmoke. Work only on temporary copies of runtime data."""
 import argparse
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -10,7 +11,8 @@ import tempfile
 
 def check_runtime_assets(base):
     tool = Path(__file__).resolve().parents[2] / "tools/Scripts/behavior_inventory.py"
-    report = subprocess.check_output([sys.executable, tool, "--runtime-dir", base])
+    api = base / ("CharacterAPI.exe" if os.name == "nt" else "CharacterAPI")
+    report = subprocess.check_output([sys.executable, tool, "--character-api", api, "--runtime-dir", base])
     for item in json.loads(report)["games"]:
         print(f"{item['game']}: verified {len(item['graphs'])} graphs and behavior assets", flush=True)
 

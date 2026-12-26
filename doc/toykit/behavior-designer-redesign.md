@@ -137,11 +137,13 @@ done
 
 ### Behavior の直接依存一覧
 
+監査にはビルド済みの `CharacterAPI` を使用する。`--character-api` で指定するか、`--scanner` と同じディレクトリに置く。どちらも指定しないときは PATH から検索する。
+
 [behavior_inventory.py](../../tools/Scripts/behavior_inventory.py) は Lua を実行せず、v12 の直接参照を JSON に書き出す。Python が利用可能なら CTest の BehaviorInventory でもビルド直下に behavior-dependencies.json を生成する。
 
 ~~~sh
-python3 tools/Scripts/behavior_inventory.py --runtime-dir build/phase1456 --output build/phase1456/behavior-dependencies.json
-python3 tools/Scripts/behavior_inventory.py --game OniTaiji
+python3 tools/Scripts/behavior_inventory.py --character-api build/phase1456/CharacterAPI --runtime-dir build/phase1456 --output build/phase1456/behavior-dependencies.json
+python3 tools/Scripts/behavior_inventory.py --character-api build/phase1456/CharacterAPI --game OniTaiji
 ~~~
 
 - graphs は State ごとの実装、必要 Action、Lua 宣言・スクリプト、グラフの使用者、遷移条件を記録する。OniTaiji は8キャラ・8グラフ、StarRelay は2キャラ・3グラフ。未割り当ての ReceptionistPatrol も含む。

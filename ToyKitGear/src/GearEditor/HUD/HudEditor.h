@@ -26,7 +26,7 @@ struct HudDrag
 class HudEditor
 {
 public:
-    HudEditor(const std::filesystem::path& assets, const std::string& sceneID);
+    HudEditor(DefinitionPaths paths, const std::string& sceneID);
     void DrawPanel(const UIRect& screen);
     // parentID が空の場合は画面直下に戻す。子孫を含めて画面上の位置を保つ。
     bool Reparent(std::string id, std::string parentID, const UIRect& screen);
@@ -48,7 +48,6 @@ public:
     std::vector<std::string> captureIds, capturePresets;
 
 private:
-    std::filesystem::path assetRoot;
     std::string scene, candidate;
     HudDocument document;
     std::string selected, status, newId, deleteTarget;

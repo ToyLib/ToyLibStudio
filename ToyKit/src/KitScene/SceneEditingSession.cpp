@@ -152,11 +152,8 @@ void SceneEditingSession::BindAudio(SceneAudioDocument document)
 bool SceneEditingSession::SaveAudioAs(const std::string& logicalPath, const SceneAudioDesc& settings)
 {
     if (!mScene.GetApp() || mScene.HasCodeAudio()) return false;
-    const std::filesystem::path logical(logicalPath);
-    const auto id = logical.parent_path().filename().string();
-    if (logical.empty() || logical != DefinitionPaths::ScenePath(id, DefinitionPaths::SceneFile::Audio))
-        return false;
-    const auto file = DefinitionPaths(*mScene.GetApp()->GetAssetManager()).Resolve(logical);
+    const auto file = DefinitionPaths(*mScene.GetApp()->GetAssetManager()).SceneDestination(
+        logicalPath, DefinitionPaths::SceneFile::Audio);
     if (file.empty()) return false;
     if (file.string() != mAudio.Path()) return SceneAudioDocument::SaveAs(file.string(), settings);
     return !std::filesystem::exists(file) && SaveAudio(settings);

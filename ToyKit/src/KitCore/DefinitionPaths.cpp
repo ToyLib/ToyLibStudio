@@ -64,6 +64,29 @@ fs::path DefinitionPaths::SceneFileIn(const Path& directory, SceneFile kind)
     return directory.empty() ? Path{} : directory / SceneFilename(kind);
 }
 
+fs::path DefinitionPaths::SceneDestination(const Path& logical, SceneFile kind) const
+{
+    if (logical.empty() || DataRoot().empty() || logical.has_root_path()) return {};
+    const auto parent = logical.parent_path();
+    const auto scene = parent.filename().string();
+    if (logical != ScenePath(scene, kind))
+    {
+        if (kind != SceneFile::Environment ||
+            EnvironmentPresetId(parent.parent_path().filename().string(), logical).empty()) return {};
+    }
+    auto path = DataRoot();
+    if (fs::is_symlink(path)) return {};
+    const auto relative = Resolve(logical).lexically_relative(path);
+    if (relative.empty()) return {};
+    for (const auto& part : relative)
+    {
+        if (part == ".." || part == ".") return {};
+        path /= part;
+        if (fs::is_symlink(path)) return {};
+    }
+    return path;
+}
+
 fs::path DefinitionPaths::EnvironmentPresets(const std::string& scene)
 {
     return ValidId(scene) ? Scene(scene) / "Environments" : Path{};

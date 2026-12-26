@@ -3,6 +3,7 @@ import argparse
 import copy
 import json
 import math
+import os
 import re
 import subprocess
 import sys
@@ -27,33 +28,17 @@ def definitions(folder, *, recursive=False, match_stem=True, allow_empty=False):
     return result
 
 
-def definition_dirs(studio):
-    """Resolve the same per-project directory keys as Gear Config for offline audits."""
-    settings = studio / "Settings.json"
-    mapping = read(settings).get("directories", {}) if settings.is_file() else {}
-    result = {}
-    for key in ("Characters", "StateGraphs", "BehaviorOverrides", "BehaviorScripts", "GameBehaviorScripts"):
-        default = {"BehaviorScripts": "Scripts/Behaviors", "GameBehaviorScripts": "Scripts/GameBehaviors"}.get(key, key)
-        value = mapping.get(key.lower(), default)
-        if (not value or value.endswith("/") or "\\" in value or ":" in value
-                or Path(value).is_absolute() or any(part in (".", "..") for part in value.split("/"))):
-            raise ValueError(f"Invalid directory for {key}")
-        directory = studio
-        for part in Path(value).parts:
-            directory /= part
-            if directory.is_symlink() or (directory.exists() and not directory.is_dir()):
-                raise ValueError(f"Invalid directory: {directory}")
-        result[key] = directory
-    return result
-
-
-def inventory(root, game, scanner=None):
-    """キャラクター定義から振る舞いとスクリプトの参照をたどり、公開 API との不整合を報告する。"""
+def project_paths(tool, root, game):
+    """Use the same settings validation and directory mappings as CharacterAPI."""
     base = root / "Game" / game
-    studio = base / "KitGear"
-    dirs = definition_dirs(studio)
-    kit = root / "ToyKit/Assets/Behaviors"
-    catalog = (studio if studio.is_dir() else base) / "Generated/CharacterAPI.json"
+    data = subprocess.check_output([tool, base, "--paths"], text=True)
+    return {key: Path(os.path.normpath(base / value)) for key, value in json.loads(data).items()}
+
+
+def inventory(root, game, dirs, scanner=None):
+    """キャラクター定義から振る舞いとスクリプトの参照をたどり、公開 API との不整合を報告する。"""
+    kit = dirs["StandardBehaviors"]
+    catalog = dirs["CharacterAPI"]
     api = read(catalog)
     if api["game"] != game or api["version"] != 1:
         raise ValueError(f"Wrong CharacterAPI for {game}")
@@ -272,19 +257,21 @@ def inventory(root, game, scanner=None):
                             "id": key, "actions": sorted(actions)} for key, actions in sorted(equipped.items())]}
 
 
-def verify_runtime_dir(source, runtime_dir, games):
-    groups = {"ToyKit/Assets/Behaviors": ("*.lua", "*.json"), "ToyKit/Assets/Scripts/Utilities": ("*.lua",)}
-    for game in games:
-        relative = Path("Game") / game / "KitGear"
-        dirs = definition_dirs(source / relative)
-        expected = {key: runtime_dir / path.relative_to(source) for key, path in dirs.items()}
-        if definition_dirs(runtime_dir / relative) != expected:
-            raise ValueError(f"Different behavior directory settings: {game}")
-        for key, folder in dirs.items():
-            groups[folder.relative_to(source)] = {
-                "BehaviorScripts": ("*.lua", "*.json"), "GameBehaviorScripts": ("*.lua",)
-            }.get(key, ("*.json",))
-        groups[f"Game/{game}/KitGear/Generated"] = ("CharacterAPI.json", "BehaviorAPI.lua")
+def verify_runtime_dir(source, runtime_dir, projects, tool):
+    groups = {}
+    patterns = {"Characters": ("*.json",), "StateGraphs": ("*.json",), "BehaviorOverrides": ("*.json",),
+                "BehaviorScripts": ("*.lua", "*.json"), "GameBehaviorScripts": ("*.lua",),
+                "StandardBehaviors": ("*.lua", "*.json"), "StandardUtilities": ("*.lua",)}
+    for game, dirs in projects.items():
+        runtime = project_paths(tool, runtime_dir, game)
+        for key in (*patterns, "CharacterAPI", "BehaviorAPI"):
+            relative = dirs[key].relative_to(source)
+            if runtime[key] != runtime_dir / relative:
+                raise ValueError(f"Different directory settings: {game}/{key}")
+            if key in patterns:
+                groups.setdefault(relative, set()).update(patterns[key])
+            else:
+                groups.setdefault(relative.parent, set()).add(relative.name)
     for folder, patterns in groups.items():
         def files(root):
             return {p.relative_to(root) for pattern in patterns for p in (root / folder).rglob(pattern)}
@@ -301,16 +288,23 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     samples = ["OniTaiji", "StarRelay", "StarRelayGear"]
     parser.add_argument("--game", choices=samples)
+    parser.add_argument("--character-api", type=Path, help="CharacterAPI executable for project paths")
     parser.add_argument("--scanner", type=Path, help="Audit Lua sources with the LuaActionScan executable")
     parser.add_argument("--runtime-dir", type=Path, help="Compare a runtime directory against the source")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
     games = [args.game] if args.game else samples
+    tool = args.character_api
+    if not tool:
+        directory = args.scanner.parent if args.scanner else None
+        name = "CharacterAPI.exe" if os.name == "nt" else "CharacterAPI"
+        tool = (directory / name).resolve() if directory else name
+    projects = {game: project_paths(tool, root, game) for game in games}
     data = {"version": 1, "scope": "direct-state-dependencies",
-            "games": [inventory(root, game, args.scanner) for game in games]}
+            "games": [inventory(root, game, dirs, args.scanner) for game, dirs in projects.items()]}
     if args.runtime_dir:
-        verify_runtime_dir(root, args.runtime_dir, games)
+        verify_runtime_dir(root, args.runtime_dir, projects, tool)
     text = json.dumps(data, indent=2, ensure_ascii=False)
     if args.output:
         args.output.write_text(text + "\n", encoding="utf-8")

@@ -110,58 +110,12 @@ bool EnvironmentDocument::LoadFile(const std::string& path)
     return true;
 }
 
-namespace {
-// Studio とゲームの各マウント内だけに新規作成する。途中のリンクもたどらない。
-fs::path ResolveNewFile(const AssetManager& assets, const fs::path& file)
-{
-    const DefinitionPaths paths(assets);
-    if (*file.begin() != DefinitionPaths::Root || paths.DataRoot().empty())
-    {
-        return {};
-    }
-    auto path = paths.DataRoot();
-    if (fs::is_symlink(path)) return {};
-    const auto relative = paths.Resolve(file).lexically_relative(path);
-    if (relative.empty())
-    {
-        return {};
-    }
-    for (const auto& part : relative)
-    {
-        if (part == ".." || part == ".")
-        {
-            return {};
-        }
-        path /= part;
-        if (fs::is_symlink(path))
-        {
-            return {};
-        }
-    }
-    return path;
-}
-} // namespace
-
 bool EnvironmentDocument::SaveAs(const std::string& relativePath, const EnvironmentDesc& settings)
 {
     try
     {
-        fs::path file(relativePath);
-        if (file.empty() || file.has_root_path() || !file.has_filename())
-        {
-            return false;
-        }
-        if (!file.has_extension())
-        {
-            file += ".json";
-        }
-        if (file.extension() != ".json")
-        {
-            return false;
-        }
-
-        const auto& manager = mAssets;
-        const auto path = ResolveNewFile(manager, file);
+        const fs::path file(relativePath);
+        const auto path = DefinitionPaths(mAssets).SceneDestination(file, DefinitionPaths::SceneFile::Environment);
         if (path.empty())
         {
             return false;
