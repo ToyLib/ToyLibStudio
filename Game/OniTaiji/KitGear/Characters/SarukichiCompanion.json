@@ -1,0 +1,103 @@
+{
+  "appearance": {
+    "candidateTexture": "KitGear/Textures/UI/candidate.png",
+    "contour": 1.0,
+    "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
+    "fontSize": 40,
+    "fitToGroundPlane": true,
+    "lockedTexture": "KitGear/Textures/UI/lockon.png",
+    "nameColor": [
+      0.20000000298023224,
+      0.8999999761581421,
+      1.0
+    ],
+    "nameFadeDistance": 0.0,
+    "nameHeight": 4.2,
+    "nameMaxDistance": 0.0,
+    "rootBone": "",
+    "showHpOnNameBoard": true,
+    "toon": false,
+    "useSceneNameBoard": true
+  },
+  "stateGraph": "SarukichiCompanion",
+  "body": {
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      0.7,
+      1.85,
+      0.7
+    ]
+  },
+  "combat": {
+    "attack": {
+      "offset": [
+        0,
+        0,
+        2
+      ],
+      "scale": [
+        1,
+        1.85,
+        2
+      ]
+    },
+    "hitParameters": {
+      "damage": 10
+    },
+    "knockback": {
+      "distance": 1.2000000476837158,
+      "duration": 0.15000000596046448,
+      "enabled": false
+    }
+  },
+  "enableGroundPose": false,
+  "footstepSound": "ToyKit/SE/Walk.wav",
+  "footstepVolume": 0.800000011920929,
+  "id": "SarukichiCompanion",
+  "markers": [
+    {
+      "id": "Camera",
+      "position": [
+        0,
+        2.7750000000000004,
+        0
+      ]
+    }
+  ],
+  "model": "Assets/Sarukichi/Sarukichi.gltf",
+  "motions": {
+    "alert": 0,
+    "attack": 3,
+    "chase": 2,
+    "combatObserve": 0,
+    "death": 11,
+    "flee": 1,
+    "hitReact": 9,
+    "idle": 0,
+    "observe": 0,
+    "retreat": 1,
+    "returnHome": 1,
+    "strafe": 1,
+    "wander": 1
+  },
+  "name": "猿吉",
+  "parameters": {
+    "despawnOnDeath": 0,
+    "maxHp": 100
+  },
+  "role": "Companion",
+  "scale": 1.0,
+  "turnSpeedDegPerSec": 720.0,
+  "version": 14,
+  "vision": {
+    "distance": 17.799999237060547,
+    "fov": 120.0,
+    "nearDistance": 4.0,
+    "requireLOS": false
+  },
+  "yaw": 180.0
+}

@@ -1,0 +1,103 @@
+{
+  "appearance": {
+    "candidateTexture": "KitGear/Textures/UI/candidate.png",
+    "contour": 1.0,
+    "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
+    "fontSize": 40,
+    "fitToGroundPlane": true,
+    "lockedTexture": "KitGear/Textures/UI/lockon.png",
+    "nameColor": [
+      0.20000000298023224,
+      0.8999999761581421,
+      1.0
+    ],
+    "nameFadeDistance": 0.0,
+    "nameHeight": 5.7,
+    "nameMaxDistance": 0.0,
+    "rootBone": "",
+    "showHpOnNameBoard": true,
+    "toon": false,
+    "useSceneNameBoard": true
+  },
+  "stateGraph": "HisuiCompanion",
+  "body": {
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      0.85,
+      2.6,
+      0.85
+    ]
+  },
+  "combat": {
+    "attack": {
+      "offset": [
+        0,
+        0,
+        2
+      ],
+      "scale": [
+        1,
+        2.6,
+        2
+      ]
+    },
+    "hitParameters": {
+      "damage": 10
+    },
+    "knockback": {
+      "distance": 1.2000000476837158,
+      "duration": 0.15000000596046448,
+      "enabled": false
+    }
+  },
+  "enableGroundPose": false,
+  "footstepSound": "ToyKit/SE/Walk.wav",
+  "footstepVolume": 0.800000011920929,
+  "id": "HisuiCompanion",
+  "markers": [
+    {
+      "id": "Camera",
+      "position": [
+        0,
+        3.9000000000000004,
+        0
+      ]
+    }
+  ],
+  "model": "Assets/Hisui/Hisui.gltf",
+  "motions": {
+    "alert": 0,
+    "attack": 6,
+    "chase": 4,
+    "combatObserve": 0,
+    "death": 12,
+    "flee": 1,
+    "hitReact": 10,
+    "idle": 0,
+    "observe": 0,
+    "retreat": 1,
+    "returnHome": 1,
+    "strafe": 1,
+    "wander": 1
+  },
+  "name": "翡翠",
+  "parameters": {
+    "despawnOnDeath": 0,
+    "maxHp": 100
+  },
+  "role": "Companion",
+  "scale": 1.0,
+  "turnSpeedDegPerSec": 720.0,
+  "version": 14,
+  "vision": {
+    "distance": 17.799999237060547,
+    "fov": 120.0,
+    "nearDistance": 4.0,
+    "requireLOS": false
+  },
+  "yaw": 180.0
+}

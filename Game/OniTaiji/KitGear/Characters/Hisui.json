@@ -1,0 +1,103 @@
+{
+  "appearance": {
+    "candidateTexture": "KitGear/Textures/UI/candidate.png",
+    "contour": 1.0,
+    "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
+    "fontSize": 40,
+    "fitToGroundPlane": true,
+    "lockedTexture": "KitGear/Textures/UI/lockon.png",
+    "nameColor": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "nameFadeDistance": 0.0,
+    "nameHeight": 5.7,
+    "nameMaxDistance": 0.0,
+    "rootBone": "",
+    "showHpOnNameBoard": true,
+    "toon": false,
+    "useSceneNameBoard": true
+  },
+  "stateGraph": "Hisui",
+  "body": {
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      0.85,
+      2.6,
+      0.85
+    ]
+  },
+  "combat": {
+    "attack": {
+      "offset": [
+        0,
+        0,
+        2
+      ],
+      "scale": [
+        1,
+        2.6,
+        2
+      ]
+    },
+    "hitParameters": {
+      "damage": 15
+    },
+    "knockback": {
+      "distance": 3.0,
+      "duration": 0.30000001192092896,
+      "enabled": true
+    }
+  },
+  "enableGroundPose": false,
+  "footstepSound": "",
+  "footstepVolume": 1.0,
+  "id": "Hisui",
+  "markers": [
+    {
+      "id": "Camera",
+      "position": [
+        0,
+        3.9000000000000004,
+        0
+      ]
+    }
+  ],
+  "model": "Assets/Hisui/Hisui.gltf",
+  "motions": {
+    "alert": 0,
+    "attack": 6,
+    "chase": 4,
+    "combatObserve": 0,
+    "death": 12,
+    "flee": 1,
+    "hitReact": 10,
+    "idle": 0,
+    "observe": 0,
+    "retreat": 1,
+    "returnHome": 1,
+    "strafe": 1,
+    "wander": 1
+  },
+  "name": "翡翠",
+  "parameters": {
+    "despawnOnDeath": 1,
+    "maxHp": 100
+  },
+  "role": "Enemy",
+  "scale": 1.0,
+  "turnSpeedDegPerSec": 720.0,
+  "version": 14,
+  "vision": {
+    "distance": 15.0,
+    "fov": 90.0,
+    "nearDistance": 4.0,
+    "requireLOS": false
+  },
+  "yaw": 180.0
+}

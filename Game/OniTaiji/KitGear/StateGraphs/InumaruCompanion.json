@@ -1,0 +1,75 @@
+{
+  "id": "InumaruCompanion",
+  "agent": {
+    "policy": "Nearest",
+    "switchCooldownSec": 1.5,
+    "detectionDistance": 18.0
+  },
+  "initial": "Follow",
+  "states": [
+    {
+      "behavior": "ToyKit.Preset.FollowLeader",
+      "id": "Follow",
+      "implementation": "Lua",
+      "parameterSchema": "ToyKit.Preset.FollowLeader",
+      "parameters": {
+        "followDistance": 13.600000381469727,
+        "maxLeaderDistance": 19.200000762939453,
+        "returnDistance": 14.399999618530273,
+        "stopDistance": 5.800000190734863
+      }
+    },
+    {
+      "id": "Battle",
+      "behavior": "OniTaiji.Ninja_Battle",
+      "implementation": "Lua",
+      "parameterSchema": "ToyKit.Battle",
+      "parameters": {
+        "attackCooldownSec": 0.5,
+        "attackRange": 4.0,
+        "lowHpRatio": 0.20000000298023224,
+        "lowHpRetreatChance": 0.44999998807907104,
+        "moveSpeed": 8.0,
+        "observeSec": 0.30000001192092896,
+        "retreatChance": 0.15000000596046448,
+        "retreatSec": 0.6000000238418579,
+        "retreatSpeed": 6.0,
+        "strafeAfterObserveChance": 0.25,
+        "strafeSec": 0.800000011920929,
+        "strafeSpeed": 3.0,
+        "approachOnAttack": 1,
+        "maxApproach": 2.5,
+        "disengageDistance": 18.0
+      }
+    },
+    {
+      "behavior": "ToyKit.Inactive",
+      "id": "Dead",
+      "implementation": "C++"
+    }
+  ],
+  "transitions": [
+    {
+      "condition": "ToyKit.Defeated",
+      "from": "*",
+      "operation": "Reset",
+      "to": "Dead"
+    },
+    {
+      "condition": "ToyKit.Attacked",
+      "from": "Follow",
+      "to": "Battle"
+    },
+    {
+      "condition": "ToyKit.TargetSeen",
+      "from": "Follow",
+      "to": "Battle"
+    },
+    {
+      "condition": "ToyKit.TargetLost",
+      "from": "Battle",
+      "to": "Follow"
+    }
+  ],
+  "version": 1
+}

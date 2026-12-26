@@ -51,6 +51,16 @@ void RunOniTaijiTests()
         CHECK(choices.contains("Empty") && choices.contains("Idle"));
         CHECK(choices.size() == (actor.id == "Orc" ? 4 : 3));
     }
+    for (const std::string id : {"Inumaru", "Sarukichi", "Hisui", "Rasetsumaru",
+                                 "InumaruCompanion", "SarukichiCompanion", "HisuiCompanion"})
+    {
+        const auto actor = toy::kit::character::ReadCharacter(game / "KitGear/Characters" / (id + ".json"));
+        using Role = decltype(actor.role);
+        CHECK(actor.id == id && actor.stateGraph == id);
+        CHECK(actor.role == (id.ends_with("Companion") ? Role::Companion : Role::Enemy));
+        const auto graph = toy::kit::runtime::ReadDefinition(game / "KitGear/StateGraphs" / (id + ".json"));
+        toy::kit::runtime::CharacterRegistry::ForProject(game, actor).Validate(actor, graph);
+    }
     struct Swimmer final : toy::kit::PlayerStateMachine
     {
         void Configure() override

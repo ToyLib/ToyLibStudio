@@ -1,0 +1,103 @@
+{
+  "appearance": {
+    "candidateTexture": "KitGear/Textures/UI/candidate.png",
+    "contour": 1.0,
+    "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
+    "fontSize": 40,
+    "fitToGroundPlane": true,
+    "lockedTexture": "KitGear/Textures/UI/lockon.png",
+    "nameColor": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "nameFadeDistance": 0.0,
+    "nameHeight": 10.3,
+    "nameMaxDistance": 0.0,
+    "rootBone": "",
+    "showHpOnNameBoard": true,
+    "toon": false,
+    "useSceneNameBoard": true
+  },
+  "stateGraph": "Rasetsumaru",
+  "body": {
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "scale": [
+      2,
+      4.9,
+      2
+    ]
+  },
+  "combat": {
+    "attack": {
+      "offset": [
+        0,
+        0,
+        2
+      ],
+      "scale": [
+        2,
+        4.9,
+        2
+      ]
+    },
+    "hitParameters": {
+      "damage": 15
+    },
+    "knockback": {
+      "distance": 3.0,
+      "duration": 0.30000001192092896,
+      "enabled": true
+    }
+  },
+  "enableGroundPose": false,
+  "footstepSound": "",
+  "footstepVolume": 1.0,
+  "id": "Rasetsumaru",
+  "markers": [
+    {
+      "id": "Camera",
+      "position": [
+        0,
+        7.3500000000000005,
+        0
+      ]
+    }
+  ],
+  "model": "Assets/Rasetsumaru/Rasetsumaru.gltf",
+  "motions": {
+    "alert": 0,
+    "attack": 3,
+    "chase": 2,
+    "combatObserve": 0,
+    "death": 11,
+    "flee": 1,
+    "hitReact": 9,
+    "idle": 0,
+    "observe": 0,
+    "retreat": 1,
+    "returnHome": 1,
+    "strafe": 1,
+    "wander": 1
+  },
+  "name": "羅刹丸",
+  "parameters": {
+    "despawnOnDeath": 1,
+    "maxHp": 300
+  },
+  "role": "Enemy",
+  "scale": 1.0,
+  "turnSpeedDegPerSec": 720.0,
+  "version": 14,
+  "vision": {
+    "distance": 15.0,
+    "fov": 90.0,
+    "nearDistance": 4.0,
+    "requireLOS": false
+  },
+  "yaw": 180.0
+}
