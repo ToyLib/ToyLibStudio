@@ -11,6 +11,7 @@
 namespace toy::kit {
 
 class IScene;
+struct SpawnDifficultyDesc;
 namespace runtime { class CharacterRuntime; struct CharacterTemplate; }
 
 namespace detail {
@@ -63,7 +64,7 @@ public:
 
     // NPC、仲間、敵の出現地点の順に登録済みの生成関数へ渡す。プレイヤーは別途 SetPlayer で指定する。
     void ApplyPhase(const SceneLayoutDesc& layout);
-    void PlaceLayout(const SceneLayoutDesc& layout);
+    void PlaceLayout(const SceneLayoutDesc& layout, const SpawnDifficultyDesc& difficulty);
     void SyncPhase();
     void Update(float dt);
     void Clear();

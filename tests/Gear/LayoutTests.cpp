@@ -51,6 +51,11 @@ void SpawnDifficultyParity()
     {
         std::optional<SpawnDifficultyDesc> code;
         std::optional<SpawnerDesc> received;
+        fs::path removeBeforeSpawn;
+        void OnLayoutLoaded() override
+        {
+            if (!removeBeforeSpawn.empty()) CHECK(fs::remove(removeBeforeSpawn));
+        }
         void DefineWorld() override
         {
             if (code) SetSpawnDifficulty(*code);
@@ -82,6 +87,12 @@ void SpawnDifficultyParity()
     SaveSpawnDifficulty(file, settings);
     CHECK(run({}) == direct);
     CHECK(run(SpawnDifficultyDesc{}) == original);
+    Stage offline;
+    offline.removeBeforeSpawn = file;
+    offline.Init({&app});
+    CHECK(offline.received == direct);
+    offline.Unload();
+    CHECK(run({}) == original);
     std::ofstream(file) << R"({"active":"Missing"})";
     CHECK(run({}) == original);
     fs::remove_all(game);

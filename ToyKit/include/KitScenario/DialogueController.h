@@ -1,5 +1,4 @@
 #pragma once
-#include "KitCore/DefinitionPaths.h"
 
 #include "KitScenario/DialogueShot.h"
 
@@ -22,7 +21,7 @@ public:
         bool choices = false;
     };
 
-    DialogueController(IScene& scene, DialogueShot& shot, Display display, DefinitionPaths paths);
+    DialogueController(IScene& scene, DialogueShot& shot, Display display);
     DialogueController(const DialogueController&) = delete;
     DialogueController& operator=(const DialogueController&) = delete;
 
@@ -38,7 +37,6 @@ private:
     IScene& mScene;
     DialogueShot& mShot;
     Display mDisplay;
-    DefinitionPaths mPaths;
     ScenarioPlayer mPlayer;
 };
 

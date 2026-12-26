@@ -889,6 +889,14 @@ void DialoguePlayback()
     const DialogueActor first{"Hero", hero.GetTargetHandle()}, second{"Master", master.GetTargetHandle()};
     const auto assets = std::filesystem::path(__FILE__).parent_path().parent_path() / "fixtures/Dialogue";
 
+    namespace fs = std::filesystem;
+    const auto root = fs::temp_directory_path() / ("DialoguePlayback_" + std::to_string(SDL_GetTicksNS()));
+    fs::copy(assets, root, fs::copy_options::recursive);
+    game_entry::ProjectData::Mount(*app.GetAssetManager(), root);
+    scene.Init({&app});
+    // 初回の Supports / Play では台本ディレクトリが既になくてもよい。
+    fs::remove_all(root);
+
     // 画面だけを差し替え、実際のシナリオ、カメラと UIStack を進める。
     ScenarioPlayer::Decide decide;
     std::vector<std::string> lines, signals;
@@ -921,7 +929,7 @@ void DialoguePlayback()
         slots.push_back(bus.ConnectSlot(name, [&](const Event& event) { signals.push_back(event.name); }));
     }
     auto done = [&] { restored(); };
-    DialogueController intro(scene, shot, display, game_entry::ProjectData(assets));
+    DialogueController intro(scene, shot, display);
     CHECK(!intro.Play("Missing", first, second, done));
     CHECK(!intro.Play("Intro", first, {"Missing", {}}, done));
     CHECK(!intro.Play("Talk", first, second, done));
@@ -939,7 +947,7 @@ void DialoguePlayback()
     CHECK(signals.size() == 1 && signals.back() == "OniTaiji.GoField");
 
     display.choices = true;
-    DialogueController field(scene, shot, display, game_entry::ProjectData(assets));
+    DialogueController field(scene, shot, display);
     CHECK(field.Play("Talk", first, second, done));
     const auto stale = decide;
     const auto count = lines.size();
@@ -989,8 +997,7 @@ void DialoguePlayback()
     CHECK(rejects(bad));
     scene.RegisterScenario(code);
     CHECK(rejects(code));
-    DialogueController local(scene, shot, display, game_entry::ProjectData(assets / "NoFiles"));
-    CHECK(local.Supports("Intro"));
+    CHECK(intro.Supports("Intro"));
     CHECK(field.Play("Intro", first, second, done));
     CHECK(lines.back() == "From C++");
     shot.OnUpdate(1.f);
@@ -1004,6 +1011,10 @@ void DialoguePlayback()
     restored();
     bus.Dispatch();
     CHECK(signals.size() == 3);
+    scene.Unload();
+    scene.Init({&app});
+    CHECK(!field.Supports("Talk") && !intro.Supports("Intro"));
+    scene.Unload();
 }
 
 void StandaloneEffectActor()

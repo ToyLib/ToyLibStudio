@@ -482,7 +482,7 @@ void SceneCharacters::ApplyPhase(const SceneLayoutDesc& layout)
     }
 }
 
-void SceneCharacters::PlaceLayout(const SceneLayoutDesc& layout)
+void SceneCharacters::PlaceLayout(const SceneLayoutDesc& layout, const SpawnDifficultyDesc& difficulty)
 {
     if (mScene.mPhases.State())
     {
@@ -495,21 +495,6 @@ void SceneCharacters::PlaceLayout(const SceneLayoutDesc& layout)
     PlaceRegistered(layout.companions, mCompanionFactories);
     if (!layout.spawners.empty())
     {
-        const auto& assets = *mScene.GetApp()->GetAssetManager();
-        auto difficulty = mScene.mCodeDifficulty.value_or(SpawnDifficultyDesc{});
-        if (const DefinitionPaths paths(assets); !mScene.mCodeDifficulty && paths.Enabled())
-        {
-            const auto file = paths.Resolve(DefinitionPaths::Difficulty());
-            try
-            {
-                const auto settings = LoadSpawnDifficulty(file);
-                if (settings.source) difficulty = settings.Selected();
-            }
-            catch (const std::exception& e)
-            {
-                toy::LogWarn("[Difficulty] %s: %s", file.string().c_str(), e.what());
-            }
-        }
         // 標準・独自の生成関数に同じ補正済みの配置を渡す。編集用の原本は保つ。
         auto spawners = layout.spawners;
         for (auto& desc : spawners) difficulty.Apply(desc);

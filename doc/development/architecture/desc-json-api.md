@@ -34,6 +34,7 @@ flowchart LR
 | 環境 | `EnvironmentDesc` | `EnvironmentDocument` | `ResolveEnvironment` → `EnvironmentRuntime::SetSettings` |
 | 地形 | `TerrainDesc` | `ReadTerrain`、`SaveTerrain`、`TerrainDocument` | `TerrainGeometry`、`TerrainSurface`、`SceneStage` |
 | フェーズ | `PhaseDesc` | `ReadPhases`、`ParsePhases`、`PhasesJson` | `PhaseController::Start` |
+| 敵の難易度 | `SpawnDifficultyDesc` | `LoadSpawnDifficulty`、`SaveSpawnDifficulty` | `SceneCharacters::PlaceLayout` |
 | シナリオ | `ScenarioDesc` | `LoadScenario`、`ParseScenarioDocument`、`ScenarioJson` | `ScenarioPlayer::Play` |
 
 音声は `IScene`、環境は `SceneEnvironment` が読み込みと実行をつなぐ。Document は読み込み・保存に成功した時点の設定と競合検出用の原本を保持する。再読み込みが失敗した場合は実行中の設定を維持する。環境の保存先は `Document().Path()`、プレビュー中の設定は `Runtime().Settings()` で参照する。
@@ -140,6 +141,11 @@ C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Desig
 - `SceneEnvironment` は `ResolveEnvironment` で環境内の粒子 ID を解決し、設定と粒子定義をまとめた `EnvironmentAsset` を Runtime に渡す。同じ ID は一度だけ読み込む。再生をやり直すときは `EnvironmentRuntime::RestartParticles`、編集した定義を読み直すときは `SceneEnvironment::ReloadParticles` を使う。
 - `ResolveCharacterTemplate` はキャラクター ID ごとに StateGraph と各状態の Lua ソースを解決する。プレイヤースキルが有効な場合は、弾と飛翔時・着弾時の粒子もここで解決する。ファイルの参照にはレジストリの `definitionPaths` を使う。
 - `CharacterRuntime` は準備済みの `CharacterAsset` を受け取る。状態への進入やスキル発動時に定義ファイルを読み直す必要はない。
+
+### 台本と難易度の事前解決
+
+- シーンの初期化時に `DefinitionPaths` から台本を一括取得する。`IScene::GetScenario` はコードで登録した台本を優先し、フェーズの依存検証と `DialogueController` の再生可否判定が同じ定義を参照する。シーン終了時に登録と読込結果を破棄する。
+- 配置が確定した時点で、スポーナーがあり `SetSpawnDifficulty` が未指定のときだけプロジェクトの難易度を読む。`SceneCharacters` には選択済みの `SpawnDifficultyDesc` を渡す。補正対象は配置のコピーで、編集用の原本は保持する。
 
 ### シーンのキャッシュと再生成
 

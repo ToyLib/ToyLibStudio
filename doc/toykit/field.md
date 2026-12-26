@@ -34,7 +34,7 @@
 
 ## 敵の難易度を設定する
 
-C++ では `DefineWorld()` で `SetSpawnDifficulty({.spawnPointRatio = 0.5, .respawnTimeScale = 1.5f});` と指定できます。指定したシーンではファイルを読みません。どちらも `SpawnDifficultyDesc` で同じ検証と補正を行います。
+C++ では `DefineWorld()` で `SetSpawnDifficulty({.spawnPointRatio = 0.5, .respawnTimeScale = 1.5f});` と指定できます。指定したシーンでは難易度ファイルを読みません。未指定でスポーナーがある場合は、配置の確定後、`OnLayoutLoaded()` の前に選択中のプリセットを取得します。ファイルがない場合や不正な場合は標準倍率を使います。どちらも `SpawnDifficultyDesc` で同じ検証と補正を行います。
 
 ステージタブの「敵の難易度」で使用するプリセットを選び、「難易度を保存」を押してシーンを再起動します。設定は全ステージ共通の [KitGear/Difficulty.json](../../Game/OniTaiji/KitGear/Difficulty.json) に保存されます。新しい ID でプリセットを追加すると選択中の値を引き継ぎます。
 

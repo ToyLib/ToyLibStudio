@@ -81,20 +81,19 @@ const bool started = mDialogue->Play("MasterTalk", {"Momotaro", mHero}, {"Master
 シーンのメンバーに `toy::kit::ScenarioPlayer` を持たせます。再生前に `MessageBoxActor` に `ChoiceListActor` を接続します。会話中にゲームを止める場合は両方の `pauseGame` を有効にしてください。
 
 ```cpp
-// mScenarios はシーンが所有する toy::kit::ScenarioCatalog
-mScenarios.Load(toy::kit::ProjectPaths::Base(*GetApp()->GetAssetManager()));
+// シーン初期化時に解決した台本を GetScenario で参照する。
 // ConfigureGame で flow.GetEventRegistry().Register({"OniTaiji.TalkRequested"}); を実行しておく。
 auto& bus = GetEventBus();
 auto* trigger = master.CreateEventTrigger(bus, {.event = bus.Registry().Make("OniTaiji.TalkRequested")});
 ConnectSlot("OniTaiji.TalkRequested", [this](const auto&)
 {
-    mScenario.Play(GetEventBus(), *mDialogue, mScenarios.Get("MasterTalk"), {});
+    mScenario.Play(GetEventBus(), *mDialogue, GetScenario("MasterTalk"), {});
 });
 ```
 
 `ScenarioCatalog::Scan(directory)` で台本ディレクトリを走査すると、`Files()` でファイルごとの ID とエラー、`Get(id)` で解析済みの定義を取得できます。走査後の外部変更を取り込むには再走査します。`PhaseFile::Save(scenarioDirectory, events)` は保存直前に台本ディレクトリを走査します。
 
-`ScenarioCatalog::Load` は `KitGear/Scenarios/` 以下の JSON をサブフォルダも含めて読み込みます。形式が不正なファイルはログに記録して除外し、重複した ID は無効にします。`Get` は未登録または無効な ID に対して例外を投げます。Field ではシーンを読み直すと変更が反映されます。
+`IScene` は定義のマウントがある場合、`DefineWorld()` の前に `ScenarioCatalog::Load` で `DefinitionPaths::Scenarios` 以下の JSON を再帰的に読み込みます。フェーズ検証と会話再生は `GetScenario(eventID)` で同じ台本を参照します。`RegisterScenario` で登録した台本が同じ ID のファイルより優先されます。形式が不正なファイルはログに記録して除外し、重複した ID は無効にします。`Get` は未登録または無効な ID に対して例外を投げます。Field ではシーンを読み直すと変更が反映されます。
 
 `LoadScenario` は読み込み失敗時や未定義の分岐先がある場合に例外を投げます。鬼退治では [PrologueScene.cpp](../../../Game/OniTaiji/src/PrologueScene.cpp) から演出付き会話をセットアップします。再生中はプレイヤーとボックスを保持し、同じプレイヤーで別の会話を開始しないでください。中断時は先に `ScenarioPlayer::Cancel()` で進行を止めてからボックスを閉じます。
 

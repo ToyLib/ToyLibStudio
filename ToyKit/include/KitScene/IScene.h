@@ -441,6 +441,8 @@ protected:
     { mPhaseScenarioPlayer = std::move(play); }
     // このシーン内で同じ eventID のファイルより優先する。C++ 同士の重複はエラー。
     void RegisterScenario(ScenarioDesc scenario);
+    // シーン初期化時に読み込んだ台本より、コードで登録した同じ ID の台本を優先する。
+    const ScenarioDesc& GetScenario(const std::string& eventID) const;
     virtual void ConfigureRuntime(runtime::CharacterRegistry&) {}
     // 地形と静的オブジェクトの構築後、キャラクター生成前に境界線などを設定する。
     // Layout.json が未作成でも新規の空 Layout があれば呼ばれる。必須マーカーの有無は個別に確認する。
@@ -513,8 +515,7 @@ private:
     std::optional<SpawnDifficultyDesc> mCodeDifficulty;
     std::optional<PhaseDesc> mCodePhases;
     std::map<std::string, ScenarioDesc> mCodeScenarios;
-    std::map<std::filesystem::path, ScenarioCatalog> mScenarioCatalogs;
-    const ScenarioCatalog& Scenarios(const class DefinitionPaths& paths);
+    ScenarioCatalog mFileScenarios;
     std::string mEntryPhase;
     PhaseController mPhases;
     std::function<void(const std::string&)> mPhaseScenarioPlayer;

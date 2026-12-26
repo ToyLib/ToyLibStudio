@@ -176,6 +176,26 @@ bool IScene::UseFixedCamera(const std::string& eyeID, const std::string& targetI
     return eye && target && UseFixedCamera(eye->position, target->position);
 }
 
+namespace {
+SpawnDifficultyDesc ResolveDifficulty(const DefinitionPaths& paths, const SceneLayoutDesc* layout,
+                                      const std::optional<SpawnDifficultyDesc>& code)
+{
+    if (code) return *code;
+    if (!layout || layout->spawners.empty() || !paths.Enabled()) return {};
+    const auto file = paths.Resolve(DefinitionPaths::Difficulty());
+    try
+    {
+        const auto settings = LoadSpawnDifficulty(file);
+        if (settings.source) return settings.Selected();
+    }
+    catch (const std::exception& e)
+    {
+        toy::LogWarn("[Difficulty] %s: %s", file.string().c_str(), e.what());
+    }
+    return {};
+}
+}
+
 //============================================================
 // シーンの初期化。配置の検査はキャラクター定義を更新した後に行い、
 // HUD の初回表示はウィジェットの生成と会話の登録が済んでから更新する。
@@ -209,11 +229,17 @@ void IScene::InitScene()
     mLayoutPath.clear();
     mLayoutError.clear();
     RefreshParticles();
+    if (paths.Enabled())
+    {
+        try { mFileScenarios.Load(paths); }
+        catch (const std::exception& e) { toy::LogWarn("[Scenarios] %s", e.what()); }
+    }
     DefineWorld();
     if (!GetSceneLayoutDesc() && mLayoutError.empty() && !dir.empty())
     {
         ReadLayout(dir);
     }
+    const auto difficulty = ResolveDifficulty(paths, GetSceneLayoutDesc(), mCodeDifficulty);
     if (const auto* layout = GetSceneLayoutDesc())
     {
         for (const auto& id : layout->capturePresets)
@@ -246,7 +272,7 @@ void IScene::InitScene()
     mStage.FollowBoundaryPlayer(mCharacters.Player());
     if (const auto* layout = GetSceneLayoutDesc())
     {
-        mCharacters.PlaceLayout(*layout);
+        mCharacters.PlaceLayout(*layout, difficulty);
         BindCaptureTargets();
     }
     mHud.SetGaugeReader([this](const HudGaugeSource& source, HudGauge& gauge) {
@@ -299,7 +325,7 @@ void IScene::Unload()
     mCodeDifficulty.reset();
     mCodePhases.reset();
     mCodeScenarios.clear();
-    mScenarioCatalogs.clear();
+    mFileScenarios = {};
     mCharacters.Clear();
 
     mLayoutPlayerDefault.reset();
@@ -369,13 +395,10 @@ void IScene::RegisterScenario(ScenarioDesc scenario)
     }
 }
 
-const ScenarioCatalog& IScene::Scenarios(const DefinitionPaths& paths)
+const ScenarioDesc& IScene::GetScenario(const std::string& eventID) const
 {
-    const auto assets = paths.Directory(DefinitionPaths::Scenarios);
-    if (auto it = mScenarioCatalogs.find(assets); it != mScenarioCatalogs.end()) return it->second;
-    ScenarioCatalog catalog;
-    catalog.Load(paths);
-    return mScenarioCatalogs.emplace(assets, std::move(catalog)).first->second;
+    if (const auto it = mCodeScenarios.find(eventID); it != mCodeScenarios.end()) return it->second;
+    return mFileScenarios.Get(eventID);
 }
 
 void IScene::LoadPhases(const std::filesystem::path& file)
@@ -404,8 +427,7 @@ void IScene::LoadPhases(const std::filesystem::path& file)
             for (const auto& item : layout->npcs) npcs.push_back(item.targetId);
         }
         document.ValidateDependencies(mEvents->Registry(),spawners,npcs,[&](const std::string& id) {
-            if (auto it = mCodeScenarios.find(id); it != mCodeScenarios.end()) return it->second;
-            return Scenarios(DefinitionPaths(*mApp->GetAssetManager())).Get(id);
+            return GetScenario(id);
         });
         mPhases.Start(std::move(document), std::exchange(mEntryPhase, {}));
     }

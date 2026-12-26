@@ -7,9 +7,8 @@
 
 namespace toy::kit {
 
-DialogueController::DialogueController(IScene& scene, DialogueShot& shot, Display display,
-                                       DefinitionPaths paths)
-    : mScene(scene), mShot(shot), mDisplay(std::move(display)), mPaths(std::move(paths))
+DialogueController::DialogueController(IScene& scene, DialogueShot& shot, Display display)
+    : mScene(scene), mShot(shot), mDisplay(std::move(display))
 {
 }
 
@@ -17,10 +16,7 @@ const ScenarioDesc* DialogueController::FindPlayable(const std::string& eventID)
 {
     try
     {
-        // C++ のみのシーンでは Scenarios ディレクトリも不要。
-        const auto registered = mScene.mCodeScenarios.find(eventID);
-        const bool inScene = registered != mScene.mCodeScenarios.end();
-        const auto& scenario = inScene ? registered->second : mScene.Scenarios(mPaths).Get(eventID);
+        const auto& scenario = mScene.GetScenario(eventID);
         // リストなしで選択肢を開くと決定通知を受け取れず、会話が終了しない。
         if (!mDisplay.choices && std::ranges::any_of(scenario.lines, [](const auto& entry) {
                 return !entry.second.choices.empty();
