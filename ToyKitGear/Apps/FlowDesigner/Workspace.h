@@ -63,7 +63,7 @@ struct Workspace : Navigation
         if (status.empty() && !(view == View::Scene && phases.matrix))
         {
             const char* hint = view == View::Scene ? "Select a phase to edit transitions. Double-click for spawn states and talk triggers."
-                : view == View::Phase ? "Edit weather, time, spawn states and talk triggers for this phase."
+                : view == View::Phase ? "Edit weather, time, BGM, spawn states and talk triggers for this phase."
                 : "Drag a dot to connect  /  Drag background to pan  /  Wheel to zoom";
             ImGui::TextDisabled("%s",Tr(hint));
         }
@@ -91,7 +91,7 @@ struct Workspace : Navigation
             ImGui::SameLine();
             ImGui::BeginChild("PhaseTransitions",{0,0},true);
             ImGui::TextColored(toy::kit::gear::theme::Accent(),"%s",phases.selected.c_str());
-            phases.Transitions(eventPanel.Registry());
+            phases.Transitions(eventPanel.Registry(), project.Paths());
             ImGui::EndChild();
             if (previous != phases.selected) revealBranch = true;
             if (openDetails) VisitBranch(phases.draft.file.parent_path(),phases.selected);
@@ -100,7 +100,7 @@ struct Workspace : Navigation
         {
             ImGui::BeginChild("PhaseSpawns",{available*.46f,0},true);
             ImGui::PushID(phases.selected.c_str());
-            phases.PhaseEnvironment();
+            phases.PhaseEnvironment(project.Paths());
             ImGui::PopID();
             ImGui::SeparatorText(Tr("Spawn states"));
             phases.States({phases.selected},false);

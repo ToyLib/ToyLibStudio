@@ -31,13 +31,26 @@ void SceneAudio::Apply(AudioSystem* system, SceneAudioDesc settings)
     if (!settings.Valid()) throw std::invalid_argument("Invalid scene audio settings");
     mAudioSystem = system;
     mSettings = std::move(settings);
+    if (!mPhaseBGM) UpdateMusic();
+}
+
+void SceneAudio::ApplyPhase(const std::optional<SceneAudioDesc>& bgm)
+{
+    if (!bgm && !mPhaseBGM) return;
+    if (bgm && !bgm->Valid()) throw std::invalid_argument("Invalid phase audio settings");
+    mPhaseBGM = bgm;
+    UpdateMusic();
+}
+
+void SceneAudio::UpdateMusic()
+{
     if (!mAudioSystem)
     {
         return;
     }
     auto& audioSystem = *mAudioSystem;
     audioSystem.StopMusic(toy::MusicLayer::Preview);
-    const auto& bgm = mSettings;
+    const auto& bgm = mPhaseBGM ? *mPhaseBGM : mSettings;
     switch (bgm.mode)
     {
     case BGMMode::Continue:

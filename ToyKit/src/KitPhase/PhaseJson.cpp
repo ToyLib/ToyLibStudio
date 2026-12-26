@@ -2,6 +2,7 @@
 #include "../KitEvent/EventFilterJson.h"
 #include <algorithm>
 #include "../KitStudio/JsonDocument.h"
+#include "../ProjectDefaultsCodec.h"
 #include <limits>
 
 namespace toy::kit {
@@ -79,6 +80,7 @@ std::string PhasesJson(const PhaseDesc& document)
         auto& value = root["phases"][id] = Json::object();
         if (const auto& time = phase.time)
             value["time"] = {{"hour",time->hour},{"minute",time->minute},{"duration",time->duration}};
+        if (phase.bgm) value["bgm"] = detail::EncodeSceneAudio(*phase.bgm, true);
         if (phase.weather) value["weather"] = WeatherNames[static_cast<size_t>(*phase.weather)];
         auto write = [&](const char* key, const auto& states, const auto& names) {
             for (const auto& [target, state] : states)
@@ -122,8 +124,9 @@ PhaseDesc ParsePhases(const std::string& json)
     }
     for (const auto& [id, value] : phases.items())
     {
-        CheckKeys(value, {"spawners", "npcs", "events", "transitions", "time", "weather"});
+        CheckKeys(value, {"spawners", "npcs", "events", "transitions", "time", "weather", "bgm"});
         auto& phase = document.phases[id];
+        if (value.contains("bgm")) phase.bgm = detail::DecodeSceneAudio(value.at("bgm"));
         if (value.contains("weather"))
         {
             const auto name = Name(value, "weather");

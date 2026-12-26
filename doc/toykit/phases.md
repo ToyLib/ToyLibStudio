@@ -18,9 +18,29 @@
 | `phases` の各項目 | `PhaseDefinition` |
 | `spawners` / `npcs` | 配置 ID ごとの `SpawnerState` / `NPCState` |
 | `transitions` の `event`、`filter`、`count` と `next` | `PhaseTransition{.next = next, .when = {event, filter, count}}` |
+| `bgm` | `PhaseDefinition::bgm`（省略可能な `SceneAudioDesc`） |
 | `events` の Talk | `PhaseTalk` |
 
 単独で使う場合、`PhaseController::Start()` は定義を検証します。例外時は直前の実行状態が残ります。配置 ID と会話イベントの照合には `PhaseDesc::ValidateReferences(spawnerIds, npcIds, hasScenario)` を使います。`IScene` はこの照合も自動で行います。
+
+## フェーズ開始時の BGM
+
+GameFlowDesigner の「環境」で BGM を「フェーズ固有」にすると、フェーズ開始時の動作を指定できます。
+たとえばボス戦で次の設定を使うと、指定した曲が 1 秒かけて音量 80% までフェードインします。
+
+```json
+{
+  "bgm": { "mode": "Play", "file": "Definitions/BGM/Boss.ogg", "volume": 0.8, "fadeInSec": 1 }
+}
+```
+
+- `Play` は BGM フォルダの曲を再生します。音量は 0〜1、フェードインは 0 秒以上です。
+- `Stop` は曲を停止します。
+- `Continue` は直前の曲と音量を維持します。停止中なら無音のままです。
+
+「シーンの基本設定」では `bgm` を省略します。固有設定から基本設定へ移ると、シーンの音声設定を再適用します。
+シーン側が `Play` ならシーンの曲に戻り、`Continue` なら直前の状態を引き継ぎます。基本設定同士の遷移では再生に触れません。
+`IScene` は初期フェーズと遷移先で `SceneAudio::ApplyPhase` を呼びます。`SceneAudio::Settings()` は常にシーンの基本設定を返します。
 
 ## フェーズ開始時の天候と時刻
 

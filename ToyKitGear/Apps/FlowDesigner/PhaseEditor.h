@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GearUI/Theme.h"
+#include "GearUI/BGMFields.h"
 #include "Document.h"
 #include "RenameDialog.h"
 #include "KitCore/DefinitionPaths.h"
@@ -22,6 +23,7 @@ struct PhaseEditor
     std::string selected, openEvent, problem;
     RenameDialog renamePhase;
     std::vector<fs::path> scenes;
+    std::vector<std::string> tracks;
     bool focus = false;
     int focusRoute = -1;
 
@@ -346,7 +348,7 @@ struct PhaseEditor
         States(Order(),true);
     }
 
-    void PhaseEnvironment()
+    void PhaseEnvironment(const toy::kit::DefinitionPaths& paths)
     {
         auto& phase = Phases().at(selected);
         ImGui::SeparatorText(Tr("Environment"));
@@ -376,9 +378,12 @@ struct PhaseEditor
             ImGui::DragFloat(Label("Blend seconds"), &time->duration, 0.1f, 0.f, 0.f, "%.2f");
             time->duration = std::max(0.f, time->duration);
         }
+        source("BGM", phase.bgm, toy::kit::SceneAudioDesc{});
+        if (phase.bgm)
+            toy::kit::gear::DrawBGMFields(*phase.bgm, paths, tracks, "Stop music when the phase starts.");
     }
 
-    void Transitions(const toy::kit::EventRegistry& registry)
+    void Transitions(const toy::kit::EventRegistry& registry, const toy::kit::DefinitionPaths& paths)
     {
         const auto ids = Order();
         Pick("Initial",draft.data.initial,ids);
@@ -411,7 +416,7 @@ struct PhaseEditor
         }
         ImGui::PushID(selected.c_str());
         auto& phase = Phases().at(selected);
-        PhaseEnvironment();
+        PhaseEnvironment(paths);
         Items(phase.transitions,"transitions","Transitions",{ids.front(),{}},[&](auto& item) {
             toy::kit::gear::EditEventFilter(registry,item.when,toy::kit::EventUse::PhaseTransition);
             Pick("Next",item.next,ids);

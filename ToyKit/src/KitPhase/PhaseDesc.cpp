@@ -80,6 +80,8 @@ void PhaseDesc::Validate() const
                 !std::isfinite(time->duration) || time->duration < 0)
                 throw std::invalid_argument("invalid phase time in " + id);
         }
+        if (phase.bgm && !phase.bgm->Valid())
+            throw std::invalid_argument("invalid BGM in " + id);
         if (phase.weather && static_cast<size_t>(*phase.weather) >= std::size(WeatherNames))
             throw std::invalid_argument("invalid weather in " + id);
         validateStates(phase.spawners, SpawnerStates);

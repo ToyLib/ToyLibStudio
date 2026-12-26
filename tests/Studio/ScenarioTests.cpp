@@ -665,7 +665,7 @@ void PhaseEditing()
         ImGui::EndChild();
         ImGui::SameLine();
         ImGui::BeginChild("Inspector",{0,0});
-        editor.Transitions(ScenarioEventsForTests());
+        editor.Transitions(ScenarioEventsForTests(), project.Paths());
         editor.ScenarioTriggers(entries);
         ImGui::EndChild();
         ImGui::End();
@@ -687,7 +687,11 @@ void PhaseEditing()
     PhaseDraft draft;
     draft.Open(phasePaths, scene);
     CHECK(draft.Dirty() && draft.data.initial == "Start");
+    const SceneAudioDesc music{BGMMode::Play, "Definitions/BGM/Boss.ogg", .65f, 1.5f};
+    draft.data.phases.at("Start").bgm = music;
     draft.Save(phasePaths, ScenarioEventsForTests());
+    draft.Open(phasePaths, scene);
+    CHECK(draft.data.phases.at("Start").bgm == music);
     CHECK(!draft.Dirty());
     draft.data.Rename("Start", "Temp");
     CHECK(draft.Dirty());

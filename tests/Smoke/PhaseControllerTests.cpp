@@ -72,6 +72,8 @@ int main()
     doc.phases["Evening"].time = PhaseTime{18,30,2.5f};
     doc.phases["Evening"].weather = toy::WeatherType::RAIN;
     doc.phases["Snow"].weather = toy::WeatherType::SNOW;
+    doc.phases["Evening"].bgm = SceneAudioDesc{.mode = BGMMode::Stop};
+    doc.phases["Snow"].bgm = SceneAudioDesc{};
     CHECK(ParsePhases(PhasesJson(doc)) == doc);
     for (const auto invalid : {PhaseTime{24,0,0}, PhaseTime{12,60,0}, PhaseTime{12,0,-1}})
     {
@@ -173,6 +175,9 @@ int main()
         R"({"spawners":{"BadID":"Active"}})",
         R"({"onExit":[{"type":"StartSpawner"}]})",
         R"({"weather":"UNKNOWN"})",
+        R"({"bgm":{"mode":"Play"}})",
+        R"({"bgm":{"mode":"Play","file":"BGM/song.ogg","volume":2}})",
+        R"({"bgm":{"mode":"Unknown"}})",
         R"({"time":{"hour":12.5}})",
         R"({"onEnter":[{"type":"SpawnNPC","target":"Master"}]})",
         R"({"onEnter":[{"type":"StopSpawner"}]})"})

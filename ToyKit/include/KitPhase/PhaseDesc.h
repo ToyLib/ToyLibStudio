@@ -1,5 +1,6 @@
 #pragma once
 #include "KitScene/WeatherNames.h"
+#include "KitScene/SceneAudioDesc.h"
 #include "KitEvent/EventFilter.h"
 
 #include <array>
@@ -67,6 +68,7 @@ struct PhaseDefinition
     std::vector<PhaseTransition> transitions;
     std::optional<PhaseTime> time;
     std::optional<WeatherType> weather;
+    std::optional<SceneAudioDesc> bgm;
     void SetState(const std::string& id, SpawnerState state);
     void SetState(const std::string& id, NPCState state);
 };

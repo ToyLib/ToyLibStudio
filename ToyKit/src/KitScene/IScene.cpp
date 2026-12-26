@@ -130,6 +130,7 @@ void IScene::Init(const SceneContext& ctx)
             EmitSignal(Events::Phase::Exited, {{"sceneId",id},{"phaseId",before}});
         }
         const auto& phase = *mPhases.State();
+        mAudio.ApplyPhase(phase.bgm);
         const auto* previous = before.empty() ? nullptr : &mPhases.Desc().phases.at(before);
         // 基本設定同士の遷移では、進行中の時計やシナリオによる変更を維持する。
         const bool restoreTime = previous && previous->time && !phase.time;
