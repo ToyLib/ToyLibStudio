@@ -4,29 +4,30 @@ Desc はシーンやキャラクターを作る前に、配置や見た目、振
 
 ## 初期化と適用順
 
-1. `ProjectDefaults{}` で各 Desc の Kit 標準値を得ます。
-2. 作品の JSON を使う場合は、起動時に `LoadProjectDefaults(file)` を一度呼びます。省略したセクションには Kit 標準値が入ります。
-3. 必要な Desc を値でコピーし、シーンやキャラクター固有の項目を設定します。後から書いた `0` や `false` も有効です。
-4. 完成した Desc を `SetEnvironment`、`SetAudio`、`SetLayout`、`SetHudLayout`、`RegisterPlayer` や NPC の生成処理へ渡します。
+1. `GameApplication` は作品がマウントした定義ルートの直下から `DefinitionPaths::Defaults()` で `Defaults.json` を解決し、起動時に一度読み込みます。定義ルートやファイルがなければ Kit 標準値を使います。省略したセクションも同様です。
+2. `ConfigureDefaults(ProjectDefaults&)` で作品共通の値を C++ から設定できます。JSON と同じ項目を指定すると C++ の値が優先されます。
+3. `ConfigureGame` では `flow.Defaults()`、シーンの初期化中は `Defaults()` で同じ読み取り専用の値を参照します。再スタートでも再読み込みしません。
+4. 必要な Desc をコピーし、個別の設定を重ねて `SetEnvironment`、`SetAudio`、`SetLayout`、`SetHudLayout`、`RegisterPlayer` や NPC の生成処理へ渡します。
 
 ```cpp
-#include "ToyKit.h"
+// GameApplication 派生クラス
+void ConfigureDefaults(toy::kit::ProjectDefaults& defaults) override
+{
+    defaults.character.vision.fov = 75;
+    defaults.audio.volume = 0;
+}
 
-// GameApplication::ConfigureGame 内
-const auto file = GetAssetManager()->ResolvePath(toy::Mount::Assets, "Defaults.json");
-flow.RegisterScene(RunScene::SceneID, [defaults = toy::kit::LoadProjectDefaults(file)] {
-    return std::make_unique<RunScene>(defaults);
-});
+// IScene 派生クラス
+void DefineEnvironment() override
+{
+    auto env = Defaults().environment;
+    env.time.running = false;
+    SetEnvironment(std::move(env));
+    SetAudio(Defaults().audio);
+}
 ```
 
-この例ではファクトリーが読み込んだ値を保持します。やり直すときも同じ値でシーンを作ります。ファイル変更を反映するには実行先の Assets を更新してアプリを再起動します。
-
-```cpp
-// 同じ作品の 2 体に視野角を引き継ぎ、片方の距離だけ変更する例
-auto toby = defaults.character;
-auto master = defaults.character;
-toby.vision.distance = 40;
-```
+[StarRelay の RunScene](../../../Game/StarRelay/Scenes/RunScene.cpp) は各 Desc を値渡しで受け取り、主人公と師匠の設定を別々に変更します。`GameFlow` 単体で使うときは初回参照時に読み込み、単独のシーンプレビューでは `IScene::Init` で読み込みます。作品アプリの `ConfigureDefaults` が呼ばれるのは `GameApplication` 経由の起動時です。
 
 作品の既定値は明示的にコピーした箇所にだけ適用されます。通常の `CharacterDesc{}` や個別ファイルの読み込み、ほかの作品には影響しません。配列はコピー後に追加するか置き換えるかを作品が決めます。星や HUD の枠を追加する場合は、共通設定と ID が重複しないようにします。
 
@@ -60,13 +61,13 @@ toby.vision.distance = 40;
 
 | 関数 | 用途 |
 |---|---|
-| `LoadProjectDefaults(file)` | ファイルから 5 種類を一括で読み込みます。失敗時はパスを含む例外を送出します。 |
+| `LoadProjectDefaults(paths)` | `DefinitionPaths` で 5 種類を一括で読み込みます。既存ファイルの読み込みや検証に失敗するとパスを含む例外を送出し、起動時はシーン登録前に停止します。 |
 | `ParseProjectDefaults(json)` | メモリ上の JSON 文字列を同じ規則で読み込みます。 |
 | `ProjectDefaultsJson()` | Kit の標準値からテンプレートの JSON 文字列を生成します。 |
 | `ProjectDefaultsJson(defaults)` | C++ で設定した作品の既定値を JSON 文字列にします。`cameraFloor` は未指定なら省略し、明示した `false` も保存します。 |
 | `GroundDesc::ResolveCameraFloor() const` | 追従カメラの高さ制限が有効かを `bool` で返します。未指定の場合だけ Plane ならオフ、Ocean ならオンになります。 |
 
-読み込みが完了してから結果が返るため、途中で失敗しても一部だけが作品に適用されることはありません。ファイルを使わない作品は C++ で `toy::kit::ProjectDefaults defaults{};` を作って必要な値を直接設定できます。
+読み込みが完了してから結果が返るため、途中で失敗しても一部だけが作品に適用されることはありません。ファイルを使わない作品は `ConfigureDefaults` だけで共通の値を設定できます。
 
 ## 環境とキャラクターのライトを指定する
 

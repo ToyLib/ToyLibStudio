@@ -50,6 +50,9 @@ protected:
     explicit GameApplication(const std::string& project, std::string title = {},
                              void (&mount)(AssetManager&, const std::filesystem::path&) = ProjectPaths::Mount);
 
+    // 作品の JSON を読み込んだ後、シーン登録前に C++ の共通設定を重ねる。
+    virtual void ConfigureDefaults(ProjectDefaults&) {}
+
     // エンジン初期化後にシーンとメニューを登録し、最初のシーンの登録 ID を返す。
     // Studio 使用時は GameFlow.json を優先。空文字を返すとファイル必須。
     // 例：flow.RegisterScene<RunScene>(); で登録し、RunScene::SceneID を返す。

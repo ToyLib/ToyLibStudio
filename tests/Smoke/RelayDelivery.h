@@ -8,7 +8,7 @@ inline void CheckRelayDelivery(toy::Application& app)
 {
     using namespace toy::kit;
     using namespace game_entry::StarRelay;
-    const auto master = MakeMaster();
+    const auto master = MakeMaster({});
     CHECK(master.stateGraph.empty());
     CHECK(master.UsesAgentMovement() && master.turnSpeedDegPerSec == 720.f);
     auto registry = runtime::CharacterRegistry::ForRuntime(*app.GetAssetManager(), master);

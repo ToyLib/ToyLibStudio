@@ -1,4 +1,5 @@
 #include "KitCore/ProjectDefaults.h"
+#include "KitCore/DefinitionPaths.h"
 #include "../JsonKeys.h"
 #include "../ProjectDefaultsJson.h"
 #include "../KitScene/EnvironmentJson.h"
@@ -40,8 +41,11 @@ ProjectDefaults ParseProjectDefaults(const std::string& json)
     return Decode(Json::parse(json));
 }
 
-ProjectDefaults LoadProjectDefaults(const std::filesystem::path& file)
+ProjectDefaults LoadProjectDefaults(const DefinitionPaths& paths)
 {
+    if (paths.DataRoot().empty()) return {};
+    const auto file = paths.Resolve(DefinitionPaths::Defaults());
+    if (!std::filesystem::exists(file)) return {};
     try
     {
         std::ifstream input(file);

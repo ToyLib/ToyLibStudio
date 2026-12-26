@@ -29,18 +29,24 @@ void Defaults()
         "hud":{"slots":[{"id":"Extra","type":"Panel","layout":{"size":[20,20]}}]}
     })");
     CHECK(ParseProjectDefaults(ProjectDefaultsJson(defaults)) == defaults);
+    CHECK(MakeToby(defaults.character).vision.fov == 75);
+    CHECK(MakeMaster(defaults.character).vision.distance == 22);
+    CHECK(MakeToby(defaults.character).vision.distance == 40);
+    CHECK(defaults.character.vision.distance == 22);
     ProjectDefaults run;
-    run.character = MakeToby();
-    run.layout = MakeRunLayout();
-    run.hud = MakeRunHud();
+    run.character = MakeToby({});
+    run.layout = MakeRunLayout({});
+    run.hud = MakeRunHud({});
     run.environment.lighting.automatic = false;
     run.audio.mode = BGMMode::Stop;
     CHECK(ParseProjectDefaults(ProjectDefaultsJson(run)) == run);
     CHECK(!defaults.environment.time.running && defaults.audio.volume == 0);
     CHECK(defaults.character.vision.fov == 75 && defaults.character.vision.distance == 22);
     CHECK(defaults.layout.markers.front().id == "Extra" && defaults.hud.slots.front().id == "Extra");
-    CHECK(LoadProjectDefaults(std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() /
-                              "doc/reference/toykit/Defaults.json") == ProjectDefaults{});
+    const auto repo = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path();
+    const DefinitionPaths sample(repo, {repo / "doc/reference/toykit", {}});
+    CHECK(std::filesystem::is_regular_file(sample.Resolve(DefinitionPaths::Defaults())));
+    CHECK(LoadProjectDefaults(sample) == ProjectDefaults{});
     for (const auto* bad : {R"({"unknown":1})", R"({"character":{"vision":{"unknown":0}}})",
                             R"({"audio":{"volume":2}})", R"({"hud":{"slots":false}})",
                             R"({"character":{"model":"../bad"}})", R"({"hud":{"version":2}})"})
@@ -68,7 +74,7 @@ void DeliveryRegistration()
     CHECK(BehaviorScriptPath(game_entry::ProjectData(game), "Behaviors//Welcome.lua").empty());
     toy::AssetManager assets;
     ProjectPaths::Mount(assets, game);
-    const auto toby = game_entry::StarRelay::MakeToby();
+    const auto toby = game_entry::StarRelay::MakeToby({});
     CHECK(character::ParseCharacter(character::CharacterJson(toby)) == toby);
     CHECK(toby.id == "Toby" && toby.name == "Toby");
     CHECK(toby.role == CharacterRole::Player && !toby.combat.has_value() && toby.player && !toby.player->lockOn.has_value() && !toby.ResolveLockOn());
@@ -82,7 +88,7 @@ void DeliveryRegistration()
     CHECK(courier.initial == "Field" && courier.states.size() == 1 && courier.transitions.empty());
     CHECK(courier.states.front().behavior == "StarRelay.Courier" && courier.states.front().implementation == "C++");
     player.Validate(toby, courier);
-    const auto master = game_entry::StarRelay::MakeMaster();
+    const auto master = game_entry::StarRelay::MakeMaster({});
     CHECK(character::ParseCharacter(character::CharacterJson(master)) == master);
     CHECK(master.id == "Master" && master.role == CharacterRole::NPC && !master.combat.has_value());
     const auto registry = runtime::CharacterRegistry::ForRuntime(assets, master);
@@ -130,7 +136,7 @@ void SceneChecks()
     ProjectPaths::Mount(*app.GetAssetManager(), game);
     const auto base = ProjectPaths::Base(*app.GetAssetManager());
     CHECK(character::BehaviorScriptPath(game_entry::ProjectData(base), "Behaviors/Welcome.lua") == game / "Scripts/Behaviors/Welcome.lua");
-    auto scene = MakeRunLayout();
+    auto scene = MakeRunLayout({});
     CHECK(scene.playArea && scene.grounds.size() == 1);
     CHECK(scene.markers.size() == 14 && scene.Markers().Routes("Spikes").size() == 3);
     CHECK(scene.player && scene.player->type == "Toby" && scene.player->onTop);
@@ -149,7 +155,7 @@ void SceneChecks()
     CHECK(progress.HandleEvent(star));
     CHECK(progress.Current() == "Deliver" && progress.State()->Present(masterID));
     CHECK(!progress.HandleEvent(star));
-    auto hud = MakeRunHud();
+    auto hud = MakeRunHud({});
     CHECK(ParseSceneLayout(SceneLayoutJson(scene)) == scene);
     CHECK(ParseHudLayout(HudLayoutJson(hud)) == hud);
     const auto rects = hud.Resolve({Vector2::Zero, Vector2(1280, 720)});

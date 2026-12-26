@@ -18,8 +18,11 @@ GameApplication::GameApplication(const std::string& project, std::string title,
 void GameApplication::InitGame()
 {
     const auto& assets = *GetAssetManager();
-    const auto file = DefinitionPaths::IsManaged(assets)
-        ? DefinitionPaths(assets).Resolve(DefinitionPaths::Flow()) : std::filesystem::path{};
+    const DefinitionPaths paths(assets);
+    auto defaults = LoadProjectDefaults(paths);
+    ConfigureDefaults(defaults);
+    mFlow.mDefaults.emplace(std::move(defaults));
+    const auto file = paths.Enabled() ? paths.Resolve(DefinitionPaths::Flow()) : std::filesystem::path{};
     RegisterProjectEvents(mFlow.GetEventRegistry(), assets);
     auto initial = ConfigureGame(mFlow);
     // Studio が開始候補を列挙する前に、フローの未登録ノードだけを補う。

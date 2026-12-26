@@ -6,7 +6,7 @@ namespace game_entry::StarRelay
 void RunScene::DefineEnvironment()
 {
     // 晴れた午後の光に固定し、前のシーンで流れていた曲を止めます。
-    EnvironmentDesc env;
+    auto env = Defaults().environment;
     env.time.hour = 14;
     env.time.minute = 43;
     env.time.scale = 0;
@@ -18,12 +18,13 @@ void RunScene::DefineEnvironment()
     env.fog.base.Color = Vector3(.4f, .4f, .4f);
     SetEnvironment(std::move(env));
 
-    SetAudio({.mode = BGMMode::Stop});
+    auto audio = Defaults().audio;
+    audio.mode = BGMMode::Stop;
+    SetAudio(std::move(audio));
 }
 
-SceneLayoutDesc MakeRunLayout()
+SceneLayoutDesc MakeRunLayout(SceneLayoutDesc layout)
 {
-    SceneLayoutDesc layout;
     // マーカーは配置場所を示す目印です。X と Z をここで決め、RelayScene::OnLayoutLoaded で地形に合わせて星を作ります。
     auto star = [](const char* id, float x, float z) {
         return MarkerDesc{.id = id, .position = Vector3(x, 0, z), .group = "Stars"};
@@ -54,9 +55,8 @@ SceneLayoutDesc MakeRunLayout()
     return layout;
 }
 
-CharacterDesc MakeToby()
+CharacterDesc MakeToby(CharacterDesc toby)
 {
-    CharacterDesc toby;
     toby.model = "ToyKit/Models/Hero/hero_f.gltf";
     toby.markers.push_back({"Camera", {0, 2.3f, 0}});
     toby.footstepSound = "ToyKit/SE/Walk.wav";
@@ -84,9 +84,8 @@ CharacterDesc MakeToby()
     return toby;
 }
 
-CharacterDesc MakeMaster()
+CharacterDesc MakeMaster(CharacterDesc master)
 {
-    CharacterDesc master;
     master.model = "ToyKit/Models/RPGCharacters/Wizard.gltf";
     master.markers.push_back({"Camera", {0, 2.5f, 0}});
     master.id = "Master";
@@ -114,21 +113,20 @@ PhaseDesc MakeRunPhases(int starCount)
 
 void RunScene::DefineWorld()
 {
-    RegisterPlayer(MakeToby());
+    RegisterPlayer(MakeToby(Defaults().character));
     // ここで登録するのは師匠の作り方です。実際に登場するのは Deliver に切り替わったときです。
-    RegisterNPC("Master", [master = MakeMaster()](toy::Application* app, const Vector3& position, Prefab* player) {
+    RegisterNPC("Master", [master = MakeMaster(Defaults().character)](toy::Application* app, const Vector3& position, Prefab* player) {
         return character::CreateNPC(master, app, position, player);
     });
-    auto layout = MakeRunLayout();
+    auto layout = MakeRunLayout(Defaults().layout);
     // 配置表から星を数えるので、星を追加しても必要な個数を別に書き換える必要はありません。
     const auto count = std::ranges::distance(layout.Markers().Group("Stars"));
     SetPhases(MakeRunPhases(static_cast<int>(count)));
     SetLayout(std::move(layout));
 }
 
-HudLayoutDesc MakeRunHud()
+HudLayoutDesc MakeRunHud(HudLayoutDesc hud)
 {
-    HudLayoutDesc hud;
     // 子の位置は親パネルの左上から測ります。例えば Score は Header の左から 28、上から 18 の位置です。
     const HudWidgetStyle panel{.color = Vector3(.035f, .055f, .14f), .alpha = .92f};
     auto rect = [](float x, float y, float width, float height) {
@@ -154,7 +152,7 @@ HudLayoutDesc MakeRunHud()
 
 void RunScene::DefineUI()
 {
-    SetHudLayout(MakeRunHud());
+    SetHudLayout(MakeRunHud(Defaults().hud));
     // 作った枠に、星の数や残り時間を更新する関数を結び付けます。
     RelayScene::DefineUI();
 }

@@ -88,6 +88,16 @@ void PrimitiveObjects()
 
 void GameApplicationLifecycle()
 {
+    namespace fs = std::filesystem;
+    const auto root = fs::temp_directory_path() / ("Defaults_" + std::to_string(SDL_GetTicksNS()));
+    const DefinitionPaths paths(root, {root / "Data", {}});
+    const auto file = paths.Resolve(DefinitionPaths::Defaults());
+    fs::create_directories(file.parent_path());
+    fs::create_directories(root / "Assets");
+    std::ofstream(root / "Assets/Defaults.json") << "invalid";
+    CHECK(LoadProjectDefaults(paths) == ProjectDefaults{});
+    CHECK(LoadProjectDefaults(DefinitionPaths(root, {})) == ProjectDefaults{});
+    std::ofstream(file) << R"({"character":{"vision":{"fov":75}},"audio":{"volume":0.5}})";
     struct Room : IScene
     {
         int inputs = 0;
@@ -105,8 +115,15 @@ void GameApplicationLifecycle()
 
         int created = 0;
         Room* room = nullptr;
+        void ConfigureDefaults(ProjectDefaults& defaults) override
+        {
+            CHECK(defaults.audio.volume == .5f);
+            defaults.audio.volume = 0;
+        }
         std::string ConfigureGame(GameFlow& flow) override
         {
+            CHECK(flow.Defaults().audio.volume == 0);
+            CHECK(flow.Defaults().character.vision.fov == 75);
             CHECK(!flow.RequestRestart());
             CHECK(flow.RegisterScene("Room", [this] {
                 ++created;
@@ -122,7 +139,12 @@ void GameApplicationLifecycle()
     CHECK(std::string(app.GetGameWindowTitle()) == "Example Game");
     CHECK(std::filesystem::path(app.GetAssetManager()->GetAssetsPath()) == "Game/Example/Assets");
     CHECK(app.GetAssetManager()->SplitPath(toy::Mount::Definitions).first != toy::Mount::Definitions);
+    paths.Mount(*app.GetAssetManager());
     app.InitGame();
+    const auto* shared = &app.GetGameFlow().Defaults();
+    CHECK(&app.room->Defaults() == shared);
+    CHECK(shared->audio.volume == 0);
+    std::ofstream(file) << R"({"audio":{"volume":2}})";
     CHECK(app.created == 1 && !app.room->Restart());
     app.UpdateGame(2);
     app.ProcessInput({});
@@ -134,8 +156,23 @@ void GameApplicationLifecycle()
         app.UpdateGame(2);
     }
     CHECK(app.created == 2 && app.room->inputs == 0);
+    CHECK(&app.room->Defaults() == shared && shared->character.vision.fov == 75);
     app.ShutdownGame();
     CHECK(!app.GetUIStack()->IsGamePaused());
+    App invalid;
+    paths.Mount(*invalid.GetAssetManager());
+    bool rejected = false;
+    try { invalid.InitGame(); }
+    catch (const std::runtime_error& e) { rejected = std::string(e.what()).find(file.string()) != std::string::npos; }
+    CHECK(rejected && !invalid.GetGameFlow().HasScene("Room"));
+    std::ofstream(file) << R"({"audio":{"volume":0.25}})";
+    GameFlow separate(&invalid);
+    CHECK(separate.Defaults().audio.volume == .25f);
+    Room preview;
+    preview.Init({&invalid});
+    CHECK(preview.Defaults() == separate.Defaults());
+    preview.Unload();
+    fs::remove_all(root);
 }
 
 void LayoutRotations()

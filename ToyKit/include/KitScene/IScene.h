@@ -1,4 +1,6 @@
 #pragma once
+
+#include "KitCore/ProjectDefaults.h"
 #include "KitScenario/ScenarioCatalog.h"
 #include "Camera/CameraRegistry.h"
 
@@ -34,6 +36,7 @@
 namespace toy { class ConfirmDialogActor; class NineSliceSpriteComponent; }
 
 namespace toy::kit {
+
 namespace runtime { struct CharacterRegistry; }
 
 struct PlayerSpawnDesc
@@ -91,6 +94,7 @@ public:
 
     // 空なら自動読込を行わず、コード設定を使う。
     virtual const char* GetSceneID() const { return ""; }
+    const ProjectDefaults& Defaults() const;
     const PhaseController& Phases() const { return mPhases; }
     SceneStage& GetStage() { return mStage; }
     const SceneStage& GetStage() const { return mStage; }
@@ -546,6 +550,7 @@ private:
     
     std::unordered_map<const Vector3*, PreviewTarget> mPreviewTargets;
     RequestChangeFn mRequestChange;
+    std::unique_ptr<ProjectDefaults> mStandaloneDefaults;
     class GameFlow* mFlow { nullptr };
     std::string mRegisteredID;
     void EmitHudEvent(const std::string& event);

@@ -32,6 +32,8 @@ class GameFlow
 public:
     explicit GameFlow(class toy::Application* app);
 
+    const ProjectDefaults& Defaults() const;
+
     EventBus& GetEventBus() { return *mBus; }
     EventRegistry& GetEventRegistry() { return mBus->Registry(); }
     const EventRegistry& GetEventRegistry() const { return mBus->Registry(); }
@@ -133,8 +135,10 @@ private:
 private:
     class toy::Application* mApp { nullptr };
     struct SceneContext mCtx;
+    mutable std::optional<ProjectDefaults> mDefaults;
 
     friend class IScene;
+    friend class GameApplication;
     bool HandleEvent(const Event& event);
     std::vector<int> mRouteCounts;
     FlowDefinition mDefinition;

@@ -1,5 +1,6 @@
 #include "Utils/Log.h"
 #include "KitCore/GameFlow.h"
+#include "KitCore/DefinitionPaths.h"
 #include "KitScene/IScene.h"
 #include "Render/IRenderer.h"
 #include "Engine/Core/Application.h"
@@ -34,6 +35,14 @@ GameFlow::GameFlow(toy::Application* app)
     , mFadeInSec(1.25f)
 {
     mCtx.app = app;
+}
+
+const ProjectDefaults& GameFlow::Defaults() const
+{
+    // GameApplication を使わずに GameFlow を直接作った場合も作品単位で共有する。
+    if (!mDefaults)
+        mDefaults.emplace(mApp ? LoadProjectDefaults(DefinitionPaths(*mApp->GetAssetManager())) : ProjectDefaults{});
+    return *mDefaults;
 }
 
 bool GameFlow::StartFlow(FlowDefinition definition)

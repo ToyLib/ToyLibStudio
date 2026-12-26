@@ -50,7 +50,7 @@ struct RelaySmoke final : toy::Application
                 fs::create_directories(dir);
                 std::ofstream(dir / (root == studio ? "Old.json" : "Local.json")) << "{}";
             }
-            auto extra = game_entry::StarRelay::MakeMaster();
+            auto extra = game_entry::StarRelay::MakeMaster({});
             extra.id = "OldGuide";
             extra.stateGraph = "OldGuide";
             toy::kit::character::SaveCharacter(studio / "Characters", extra);

@@ -38,6 +38,10 @@ flowchart LR
 
 フェーズの実行状態は `PhaseController::Current()`、定義は `Desc()` で参照する。シナリオの編集座標は `ScenarioDocument` に保持し、`Build()` で再生用の定義を作る。
 
+## 作品の既定値
+
+`GameApplication` はマウント後に `LoadProjectDefaults(paths)` で定義ルート直下の `Defaults.json` を読み、`ConfigureDefaults` を呼ぶ。`GameFlow` は確定した [ProjectDefaults](../../reference/toykit/10-kit-defaults.md) を保持し、`ConfigureGame` と各シーンに同じ値を公開する。シーンごとに必要な Desc をコピーして個別設定を上書きする。既存の個別 JSON には暗黙にマージしない。
+
 ## 作品が渡す保存先
 
 [Game/ProjectData.h](../../../Game/ProjectData.h) はこのリポジトリのゲームと Designer が共有する配置規約を定める。作品の `Entry.h` が `game_entry::ProjectData::Mount` を選び、起動時に `KitGear/Settings.json` を ToyKit の `DirectorySettings` API で読む。設定がなければ標準のフォルダー名を使う。Designer も同じ `ProjectData` を編集用 API とプレビューに渡す。

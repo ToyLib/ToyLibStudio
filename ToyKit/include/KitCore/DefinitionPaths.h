@@ -110,6 +110,7 @@ public:
         return assets.ResolveLogicalPath(logical);
     }
 
+    static Path Defaults() { return Folder("Defaults.json"); }
     static Path Flow() { return Folder("GameFlow.json"); }
     static Path Events() { return Folder("Events.json"); }
     static Path Difficulty() { return Folder("Difficulty.json"); }

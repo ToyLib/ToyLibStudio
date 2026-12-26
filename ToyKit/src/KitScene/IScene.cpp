@@ -26,6 +26,13 @@ namespace toy::kit {
 
 IScene::IScene() = default;
 
+const ProjectDefaults& IScene::Defaults() const
+{
+    if (mFlow) return mFlow->Defaults();
+    if (!mStandaloneDefaults) throw std::logic_error("Scene is not initialized");
+    return *mStandaloneDefaults;
+}
+
 void IScene::SyncPlayerDialogue()
 {
     bool playing = false;
@@ -96,7 +103,12 @@ IScene::~IScene()
 void IScene::Init(const SceneContext& ctx)
 {
     const std::string id = mRegisteredID.empty() ? GetSceneID() : mRegisteredID;
-    if (!mFlow && ctx.app) RegisterProjectEvents(mEvents->Registry(), *ctx.app->GetAssetManager());
+    if (!mFlow && ctx.app)
+    {
+        const auto& assets = *ctx.app->GetAssetManager();
+        mStandaloneDefaults = std::make_unique<ProjectDefaults>(LoadProjectDefaults(DefinitionPaths(assets)));
+        RegisterProjectEvents(mEvents->Registry(), assets);
+    }
     mEvents->progress = [this](const Event& event, bool samePhase) {
         if (mFlow && mFlow->mPendingScene) return;
         if (samePhase && mPhases.HandleEvent(event)) return;

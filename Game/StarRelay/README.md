@@ -7,7 +7,7 @@ ToyKit の C++ API で、Toby が星を集めて師匠に届けるゲームを�
 ## コードを読む順番
 
 - [GameApp.cpp](GameApp.cpp) でキャラクターの行動と、ゲームの舞台になる Run シーンを登録します。
-- [RunScene.cpp](Scenes/RunScene.cpp) でキャラクター、配置、環境、画面の表示枠（HUD）、ゲームの進行段階（フェーズ）を定義します。主人公の名札は `MakeToby()` の `toby.name` で指定します。
+- [RunScene.cpp](Scenes/RunScene.cpp) でキャラクター、配置、環境、画面の表示枠（HUD）、ゲームの進行段階（フェーズ）を定義します。主人公の名札は `MakeToby` の `toby.name` で指定します。
 - [Delivery.cpp](Scenes/Delivery.cpp) で入力、師匠の出迎え、巡回の動きを定義します。
 - [RelayScene.h](Scenes/RelayScene.h) は [Gear 版](../StarRelayGear/README.md) と共通で、星の回収、勝敗判定、HUD の更新を担当します。
 
@@ -19,7 +19,7 @@ ToyKit の C++ API で、Toby が星を集めて師匠に届けるゲームを�
 
 以下のコマンドは macOS・Linux 向けです。Windows では [再ビルド手順](../../doc/setup/launcher.md) を参照してください。
 
-1. [RunScene.cpp](Scenes/RunScene.cpp) の `MakeRunLayout()` で `star("Star01", -13, 7)` の X を 0 に変更します。通常のビルドなら `cmake --build build --target PrepareRun`、単独ビルドなら `cmake --build build/relay-clean --target PrepareRun` を実行します。星が中央寄りに移り、表示が **0 / 8** のままなら成功です。
+1. [RunScene.cpp](Scenes/RunScene.cpp) の `MakeRunLayout` で `star("Star01", -13, 7)` の X を 0 に変更します。通常のビルドなら `cmake --build build --target PrepareRun`、単独ビルドなら `cmake --build build/relay-clean --target PrepareRun` を実行します。星が中央寄りに移り、表示が **0 / 8** のままなら成功です。
 2. [Delivery.cpp](Scenes/Delivery.cpp) の `WelcomeBehavior` で注視時間の係数を `1.5f` から `3.f` に変えて再ビルドします。星をすべて集めて師匠に近づき、左右に移動して反応を確認します。
 
 [9個目を追加する実習](../../doc/examples/star-relay.md#9個目の星を追加する) では、`DefineWorld` が星を数え、`MakeRunPhases` がその個数を師匠の登場条件に使う流れを追えます。
@@ -28,8 +28,8 @@ ToyKit の C++ API で、Toby が星を集めて師匠に届けるゲームを�
 
 `CharacterDesc` はキャラクターの名前、モデル、動きなどをまとめた設定です。行動を読むときは、いつ何をするか決める **Behavior** と、移動やジャンプを実行する **Action** を順に追います。
 
-- Toby の身体・モーション・入力設定は [RunScene.cpp](Scenes/RunScene.cpp) の `MakeToby()` で作り、`DefineWorld()` で `RegisterPlayer` に渡します。状態は [Delivery.cpp](Scenes/Delivery.cpp) の `CourierStateMachine` で定義し、`AssignTo("Toby")` で割り当てます。Field の入力から移動、ジャンプ、磁石を要求します。
-- Master は `MakeMaster()` で定義し、`RegisterNPC` に登録した生成関数から `CreateNPC` に渡します。状態には [Delivery.cpp](Scenes/Delivery.cpp) の `Receptionist` を割り当てます。Waiting と Greeting の遷移は `ReceptionistStateMachine` で定義します。
+- Toby の身体・モーション・入力設定は [RunScene.cpp](Scenes/RunScene.cpp) の `MakeToby` で作り、`DefineWorld()` で `RegisterPlayer` に渡します。状態は [Delivery.cpp](Scenes/Delivery.cpp) の `CourierStateMachine` で定義し、`AssignTo("Toby")` で割り当てます。Field の入力から移動、ジャンプ、磁石を要求します。
+- Master は `MakeMaster` で定義し、`RegisterNPC` に登録した生成関数から `CreateNPC` に渡します。状態には [Delivery.cpp](Scenes/Delivery.cpp) の `Receptionist` を割り当てます。Waiting と Greeting の遷移は `ReceptionistStateMachine` で定義します。
 - 各状態の Behavior が必要な Action を宣言し、キャラクター生成時に自動装備します。未登録の Action は生成時にエラーになります。配置の `type` と `AssignTo` には同じキャラクター ID を使います。
 
 ## 巡回の制作例
@@ -38,7 +38,7 @@ ToyKit の C++ API で、Toby が星を集めて師匠に届けるゲームを�
 
 ## C++ で配置を変える
 
-[RunScene.cpp](Scenes/RunScene.cpp) の `MakeRunLayout()` で初期配置を作り、`DefineWorld()` から `SetLayout()` に渡します。変更後は再ビルドします。
+[RunScene.cpp](Scenes/RunScene.cpp) の `MakeRunLayout` で初期配置を作り、`DefineWorld()` から `SetLayout()` に渡します。変更後は再ビルドします。
 
 - `star(id, x, z)` を追加すると必要な回収数が増えます。高さは地形に合わせます。
 - `spike(id, start, end, period, phase)` で往復経路を作ります。1 往復の時間は秒、開始角度は度で指定します。ID は重複させません。
@@ -50,7 +50,7 @@ ToyKit の C++ API で、Toby が星を集めて師匠に届けるゲームを�
 
 ## HUD
 
-[MakeRunHud()](Scenes/RunScene.cpp) で 7 個の枠を作り、`DefineUI()` から `SetHudLayout()` に渡します。Header と Footer の子要素は親の左上からの相対位置で指定します。色とサイズは各枠の `widget`、Controls の操作説明や Score・Goal・Pulse の更新は [RelayScene::DefineUI()](Scenes/RelayScene.h)、Deliver の表示条件は `CanDeliver()` で調整します。変更後は再ビルドします。
+[MakeRunHud](Scenes/RunScene.cpp) で 7 個の枠を作り、`DefineUI()` から `SetHudLayout()` に渡します。Header と Footer の子要素は親の左上からの相対位置で指定します。色とサイズは各枠の `widget`、Controls の操作説明や Score・Goal・Pulse の更新は [RelayScene::DefineUI()](Scenes/RelayScene.h)、Deliver の表示条件は `CanDeliver()` で調整します。変更後は再ビルドします。
 
 ## C++ でフェーズを切り替える
 
