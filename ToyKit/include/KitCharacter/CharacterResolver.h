@@ -40,7 +40,7 @@ struct CharacterResolver
     std::shared_ptr<CharacterDefinitions> definitions{};
 
     // 本編は作品がマウントした入力だけを使い、Generated は参照しない。
-    static CharacterResolver ForRuntime(const AssetManager& assets, const CharacterDesc& data,
+    static CharacterResolver ForRuntime(const DefinitionPaths& paths, const CharacterDesc& data,
                                          std::shared_ptr<CharacterDefinitions> definitions = {});
     // 制作時のみ Generated の照合と未リンク API の復元を行う。
     static CharacterResolver ForProject(const DefinitionPaths& paths, const CharacterDesc& data,

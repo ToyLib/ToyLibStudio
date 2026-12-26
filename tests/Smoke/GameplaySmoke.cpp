@@ -341,7 +341,7 @@ void CheckPlayerInputRequests(const toy::AssetManager& assets, toy::kit::Charact
     CHECK(first->Update(body, .01f) == rt::ActionStatus::Completed);
     CHECK(second->Update(body, .01f) == rt::ActionStatus::Running);
 
-    const auto resolver = rt::CharacterResolver::ForRuntime(assets, player);
+    const auto resolver = rt::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(assets), player);
     auto& registry = resolver.registry;
     CHECK(registry.binders.size() == 2 && registry.actions.contains("OniTaiji.InumaruRush"));
     CHECK(registry.status.read && registry.status.initialize);
@@ -726,7 +726,7 @@ void CheckStatusTraits(toy::Application& app)
     for (bool lua : {false, true})
     {
         auto resolver = lua ? rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), data)
-                            : rt::CharacterResolver::ForRuntime(*app.GetAssetManager(), data);
+                            : rt::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(*app.GetAssetManager()), data);
         auto& registry = resolver.registry;
         auto& spec = registry.behaviors["Test.Health"];
         spec.create = [](const auto&) { return std::make_unique<Probe>(); };
@@ -930,7 +930,7 @@ void CheckFighters(toy::Application& app)
     {
         auto data = ReadCharacter("Game/OniTaiji/KitGear/Characters/" + id + ".json");
         Character target(&app, MakePlayerCreateInfo(player));
-        auto create = MakeEnemyFactory(ResolveCharacterTemplate(rt::CharacterResolver::ForRuntime(*app.GetAssetManager(), data), data));
+        auto create = MakeEnemyFactory(ResolveCharacterTemplate(rt::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(*app.GetAssetManager()), data), data));
         auto agent = create(&app, Vector3::Zero, &target);
         auto* actor = dynamic_cast<rt::CharacterRuntime*>(agent.get());
         CHECK(actor);
@@ -1054,7 +1054,7 @@ void CheckFighters(toy::Application& app)
     rt::CharacterRuntime* live = nullptr;
     int count = 0;
     auto& assets = *app.GetAssetManager();
-    auto createEnemy = MakeEnemyFactory(ResolveCharacterTemplate(rt::CharacterResolver::ForRuntime(assets, enemy), enemy));
+    auto createEnemy = MakeEnemyFactory(ResolveCharacterTemplate(rt::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(assets), enemy), enemy));
     // 生成と再出現ではグラフと行動宣言を再読込しない。モデルのマウントは維持する。
     const auto original = *assets.FindMount(DefinitionPaths::Root);
     auto isolated = original.directories;
@@ -1243,7 +1243,7 @@ void CheckRuntimeNPC(toy::Application& app)
         controller.Leave(cat, ctx.owner, false, "Exit");
         CHECK(ctx.Status(loop.handle).status == rt::ActionStatus::Cancelled && player->CurrentClip() == 0);
     }
-    auto createNPC = MakeNPCFactory(ResolveCharacterTemplate(rt::CharacterResolver::ForRuntime(*app.GetAssetManager(), noriko), noriko));
+    auto createNPC = MakeNPCFactory(ResolveCharacterTemplate(rt::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(*app.GetAssetManager()), noriko), noriko));
     auto npc = createNPC(&app, Vector3::Zero, &player);
     auto* actor = dynamic_cast<rt::CharacterRuntime*>(npc.get());
     CHECK(actor && actor->Machine().Current() == "Roam");

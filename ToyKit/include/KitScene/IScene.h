@@ -186,7 +186,7 @@ public:
     const auto& Enemies() const { return mCharacters.Enemies(); }
 
     const auto& Companions() const { return mCharacters.Companions(); }
-    void RefreshCharacters() { mCharacters.Refresh(); }
+    void RefreshCharacters();
     void RefreshStudioObjects();
     const auto& CharacterNames() const { return mCharacters.CharacterNames(); }
 
@@ -537,6 +537,7 @@ private:
     void BindCaptureTargets();
     // Scene が生成した Actor 一覧
     void BindParticles(ParticleCatalog particles);
+    void ResolveCharacters(const SceneDefinitionResolver& resolver);
     void RefreshStaticObjects(const SceneDefinitionResolver& resolver);
     std::shared_ptr<ParticleCatalog> mParticles = std::make_shared<ParticleCatalog>();
     struct TimedParticle { std::unique_ptr<StandaloneActor> actor; float remaining; };

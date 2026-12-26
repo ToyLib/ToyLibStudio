@@ -191,6 +191,18 @@ void IScene::InitEnvironment(const SceneDefinitionResolver& resolver)
     }
 }
 
+void IScene::RefreshCharacters()
+{
+    if (mApp) ResolveCharacters(SceneDefinitionResolver(*mApp->GetAssetManager(), GetSceneID()));
+}
+
+void IScene::ResolveCharacters(const SceneDefinitionResolver& resolver)
+{
+    mCharacters.Install(resolver.Characters(mParticles, mReferences, mCharacters.PlayerDefinitions(),
+        [this](const auto& id) { return mCharacters.ManuallyRegistered(id); },
+        [this](auto& registry) { ConfigureRuntime(registry); }));
+}
+
 void IScene::InitWorld(const SceneDefinitionResolver& resolver)
 {
     // DefineWorld はファイルの台本を参照し、配置と難易度を上書きできる。
@@ -212,7 +224,7 @@ void IScene::InitWorld(const SceneDefinitionResolver& resolver)
         mPostEffect.SetSettings(layout->postEffect);
         if (const auto& camera = layout->fixedCamera) UseFixedCamera(camera->eye, camera->target);
     }
-    RefreshCharacters();
+    ResolveCharacters(resolver);
     SceneDiagnostics report{*mApp->GetAssetManager()};
     InspectLayout(report, nullptr);
     mLayoutBlocked = report.layoutBlocked;

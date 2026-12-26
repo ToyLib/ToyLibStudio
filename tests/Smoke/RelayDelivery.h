@@ -11,7 +11,7 @@ inline void CheckRelayDelivery(toy::Application& app)
     const auto master = MakeMaster({});
     CHECK(master.stateGraph.empty());
     CHECK(master.UsesAgentMovement() && master.turnSpeedDegPerSec == 720.f);
-    auto resolver = runtime::CharacterResolver::ForRuntime(*app.GetAssetManager(), master);
+    auto resolver = runtime::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(*app.GetAssetManager()), master);
     auto& registry = resolver.registry;
     CHECK(registry.GraphId(master) == "Receptionist");
     // The definition is shared. Reject an incompatible character before entering Waiting.

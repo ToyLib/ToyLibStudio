@@ -85,7 +85,7 @@ void DeliveryRegistration()
     const auto clips = toby.ResolvePlayerMotions();
     CHECK(clips.idle == 17 && clips.run == 11 && clips.jump == 4 && clips.lockOnMove == 19);
     CHECK(clips.attack == 13 && clips.hitReact == 2 && clips.death == 0);
-    const auto player = runtime::CharacterResolver::ForRuntime(assets, toby).registry;
+    const auto player = runtime::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(assets), toby).registry;
     CHECK(toby.stateGraph.empty() && player.GraphId(toby) == "Courier");
     const auto& courier = player.nativeGraphs.at("Courier");
     CHECK(courier.initial == "Field" && courier.states.size() == 1 && courier.transitions.empty());
@@ -94,7 +94,7 @@ void DeliveryRegistration()
     const auto master = game_entry::StarRelay::MakeMaster({});
     CHECK(character::ParseCharacter(character::CharacterJson(master)) == master);
     CHECK(master.id == "Master" && master.role == CharacterRole::NPC && !master.combat.has_value());
-    const auto resolver = runtime::CharacterResolver::ForRuntime(assets, master);
+    const auto resolver = runtime::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(assets), master);
     auto& registry = resolver.registry;
     CHECK(master.stateGraph.empty() && registry.GraphId(master) == "Receptionist");
     const auto& definition = registry.nativeGraphs.at("Receptionist");

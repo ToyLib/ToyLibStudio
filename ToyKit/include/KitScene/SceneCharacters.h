@@ -11,6 +11,7 @@
 namespace toy::kit {
 
 class IScene;
+struct ResolvedSceneCharacters;
 struct SpawnDifficultyDesc;
 namespace runtime { class CharacterRuntime; struct CharacterTemplate; }
 
@@ -60,7 +61,9 @@ public:
     runtime::CharacterRuntime* PlayerRuntime();
     TargetHandle PlacedNPC(const std::string& id) const;
     void SetNPCDialogue(Prefab* speaker, bool playing);
-    void Refresh();
+    const auto& PlayerDefinitions() const { return mPlayerDefinitions; }
+    bool ManuallyRegistered(const std::string& id) const;
+    void Install(ResolvedSceneCharacters definitions);
 
     // NPC、仲間、敵の出現地点の順に登録済みの生成関数へ渡す。プレイヤーは別途 SetPlayer で指定する。
     void ApplyPhase(const SceneLayoutDesc& layout);

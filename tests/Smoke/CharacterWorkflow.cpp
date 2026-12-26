@@ -115,7 +115,7 @@ auto Bounds(const toy::ColliderComponent& collider)
 void CheckMeleeRoute(toy::Application& app, const CharacterDesc& player, const CharacterDesc& enemy, int hp)
 {
     auto registry = [&](const CharacterDesc& data) {
-        return rt::CharacterResolver::ForRuntime(*app.GetAssetManager(), data);
+        return rt::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(*app.GetAssetManager()), data);
     };
     rt::CharacterRuntime hero(&app, ResolveCharacter(registry(player), player), {}, nullptr);
     rt::CharacterRuntime first(&app, ResolveCharacter(registry(enemy), enemy), {}, nullptr);
@@ -276,7 +276,7 @@ void CheckRoleRoute(toy::Application& app, bool writing, CharacterRole role, boo
     for (const auto* data : {static_cast<const CharacterDesc*>(&direct), &json, &saved})
     {
         CHECK(*data == direct);
-        auto resolver = rt::CharacterResolver::ForRuntime(*app.GetAssetManager(), *data);
+        auto resolver = rt::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(*app.GetAssetManager()), *data);
         if (role == CharacterRole::None)
         {
             CHECK(rejection([&] { rt::CharacterRuntime actor(&app, ResolveCharacter(resolver, *data, &graph), {}, nullptr); })
@@ -309,7 +309,7 @@ void CheckInumaruRush(toy::Application& app)
 {
     auto dog = Open(oni, "Inumaru"), hero = Open(oni, "Momotaro");
     auto registry = [&](const CharacterDesc& data) {
-        return rt::CharacterResolver::ForRuntime(*app.GetAssetManager(), data);
+        return rt::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(*app.GetAssetManager()), data);
     };
     rt::CharacterRuntime player(&app, ResolveCharacter(registry(hero), hero), {}, nullptr);
     auto& target = player.GetBody();
@@ -499,7 +499,7 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
                     CHECK(data->ResolvePlayerMotions().*binding.member == direct.ResolvePlayerMotions().*binding.member);
                 }
             }
-            auto resolver = rt::CharacterResolver::ForRuntime(*app.GetAssetManager(), *data);
+            auto resolver = rt::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(*app.GetAssetManager()), *data);
             // 非戦闘用の Player には Melee を要求しないグラフを使用する。
             const rt::StateGraph peaceful{data->id, "Field", {{"Field", "ToyKit.Inactive"}}, {}};
             rt::CharacterRuntime actor(&app, ResolveCharacter(resolver, *data, role == CharacterRole::Player && !combat ? &peaceful : nullptr), {}, nullptr);
@@ -708,7 +708,7 @@ struct TrialField : onitaiji::FieldScene
         auto resolve = [this](const std::string& id) {
             const auto& assets = *GetApp()->GetAssetManager();
             auto data = ReadCharacterAsset(DefinitionPaths(assets), DefinitionPaths::Character(id));
-            return ResolveCharacterTemplate(rt::CharacterResolver::ForRuntime(assets, data), data);
+            return ResolveCharacterTemplate(rt::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(assets), data), data);
         };
         // 本編と同じ生成関数を通し、各種の最初の個体だけを観測する。
         for (std::string id : {"Ninja", "TrialFollower"})
@@ -962,7 +962,7 @@ struct Workflow : toy::Application
             CHECK(graph.states.front().implementation == "Lua");
             CHECK(graph.states.at(1).implementation == "Lua");
             const auto before = LuaEngine::LiveStates();
-            auto resolver = rt::CharacterResolver::ForRuntime(*GetAssetManager(), momotaro);
+            auto resolver = rt::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(*GetAssetManager()), momotaro);
             rt::CharacterRuntime actor(this, ResolveCharacter(resolver, momotaro), {}, nullptr);
             CHECK(LuaEngine::LiveStates() == before + 2);
         }

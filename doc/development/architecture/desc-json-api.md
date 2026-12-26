@@ -163,7 +163,7 @@ C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Desig
 - `ProjectileJson.h` と `ParticleJson.h` が JSON の変換と保存を担当する。`LoadProjectile` は Lua を読み込み、`ResolveProjectileParticles` は飛行用と任意の命中用の粒子を読み込み済みの `ParticleCatalog` から解決する。
 - ゲームの自動配置ではシーンの定義更新時、Designer はプレビュー開始時に参照を解決する。`MakeProjectileCreateInfo` と `PlayProjectileImpact` は解決済みの粒子を受け取り、`AttachParticle` が配置ごとの倍率やオフセットを適用して Actor に取り付ける。
 
-- `SceneCharacters::Refresh` が作る `CharacterDefinitions` は解決済みの飛翔体と失敗結果をキャラクター間で共有する。キャッシュのキーは飛翔体ファイル、粒子と Lua のディレクトリ。更新時は新しいキャッシュを作り、生成済みの個体は保持している定義を使い続ける。
+- `SceneDefinitionResolver::Characters` が作る `CharacterDefinitions` は解決済みの飛翔体と失敗結果をキャラクター間で共有する。キャッシュのキーは飛翔体ファイル、粒子と Lua のディレクトリ。更新時は新しいキャッシュを作り、生成済みの個体は保持している定義を使い続ける。
 - ProjectileDesigner は `ProjectileDocument::ResolvePreview` で編集値が参照する粒子を ID ごとに一度だけ読み、素材を検証した結果をプレビューに使う。
 
 ## 配置物と局所照明

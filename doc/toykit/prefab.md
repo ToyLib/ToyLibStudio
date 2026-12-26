@@ -120,7 +120,7 @@ Character Designer で作った NPC の定義を読み込み、生成関数に�
 toy::kit::character::NPCFactory MakeWolfFactory(
     const toy::AssetManager& assets, const toy::kit::CharacterDesc& wolf)
 {
-    auto resolver = toy::kit::runtime::CharacterResolver::ForRuntime(assets, wolf);
+    auto resolver = toy::kit::runtime::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(assets), wolf);
     return toy::kit::character::MakeNPCFactory(ResolveCharacterTemplate(std::move(resolver), wolf));
 }
 ```

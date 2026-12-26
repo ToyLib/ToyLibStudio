@@ -16,7 +16,7 @@ void RunOniTaijiTests()
     for (const auto* name : {"Momotaro", "Master", "Orc", "Ninja"})
     {
         const auto actor = toy::kit::character::ReadCharacter(game / "KitGear/Characters" / (std::string(name) + ".json"));
-        const auto kitResolver = toy::kit::runtime::CharacterResolver::ForRuntime(assets, actor);
+        const auto kitResolver = toy::kit::runtime::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(assets), actor);
         auto& kit = kitResolver.registry;
         const auto designer = toy::kit::runtime::CharacterResolver::ForProject(game_entry::ProjectData(game), actor).registry;
         CHECK(kit.status.read && kit.status.read == designer.status.read);
@@ -107,7 +107,7 @@ void RunOniTaijiTests()
     for (const std::string id : {"Momotaro", "Cactoro", "Bunny"})
     {
         const auto actor = toy::kit::character::ReadCharacter(game / "KitGear/Characters" / (id + ".json"));
-        const auto runtimeResolver = toy::kit::runtime::CharacterResolver::ForRuntime(assets, actor);
+        const auto runtimeResolver = toy::kit::runtime::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(assets), actor);
         auto& runtime = runtimeResolver.registry;
         const auto designerResolver = toy::kit::runtime::CharacterResolver::ForProject(game_entry::ProjectData(game), actor);
         auto& designer = designerResolver.registry;

@@ -5,12 +5,10 @@
 #include "Camera/CameraManager.h"
 #include "KitCharacter/CharacterRuntime.h"
 #include "Utils/Log.h"
-#include "KitCore/ProjectPaths.h"
-#include "KitCore/DefinitionPaths.h"
+#include "KitScene/SceneDefinitionResolver.h"
 #include "KitCharacter/PatrolRoute.h"
 #include "KitScene/SceneCharacters.h"
 #include "KitScene/IScene.h"
-#include "KitCharacter/CharacterCatalog.h"
 #include "PlaceRegistered.h"
 #include "Asset/AssetManager.h"
 
@@ -296,109 +294,47 @@ void SceneCharacters::RegisterEnemy(std::string type, character::EnemyFactory cr
 // キャラクターの自動登録
 //  前回の自動登録分だけを入れ替える。同じ ID をゲーム側が登録済みなら、そちらを優先する。
 //=============================================================================
-void SceneCharacters::Refresh()
+bool SceneCharacters::ManuallyRegistered(const std::string& id) const
 {
-    auto* app = mScene.GetApp();
-    if (!app)
-    {
-        return;
-    }
-    if (!mActive)
-    {
-        mActive = std::make_unique<Active>();
-    }
+    return !mCharacterNames.contains(id) &&
+        (mNPCFactories.contains(id) || mCompanionFactories.contains(id) || mEnemyFactories.contains(id));
+}
+
+void SceneCharacters::Install(ResolvedSceneCharacters definitions)
+{
+    if (!mActive) mActive = std::make_unique<Active>();
     // 既存のスポーナーも次の生成時に ID で新しい定義を引く。
-    mTemplates.clear();
     mEnemyCreators.clear();
     while (!mCharacterNames.empty())
     {
         const auto id = mCharacterNames.begin()->first;
         RemoveAutomatic(id);
     }
-    mCatalog.clear();
-    mPlayers.clear();
-    for (const auto& [id, data] : mPlayerDefinitions)
+    mCatalog = std::move(definitions.catalog);
+    mPlayers = std::move(definitions.players);
+    mTemplates = std::move(definitions.templates);
+    for (const auto& [id, name] : definitions.automaticNames)
     {
-        mPlayers.emplace(id, character::CharacterEntry{data.name, data.role, {}, data.combat.has_value(), data});
-    }
-    const auto& assets = *app->GetAssetManager();
-    const DefinitionPaths paths(assets);
-    const auto definitions = std::make_shared<runtime::CharacterDefinitions>(paths, mScene.mParticles);
-    auto resolve = [&](const CharacterDesc& data) {
-        auto resolver = runtime::CharacterResolver::ForRuntime(assets, data, definitions);
-        if (data.role == CharacterRole::NPC || data.role == CharacterRole::Player)
-            mScene.ConfigureRuntime(resolver.registry);
-        return runtime::ResolveCharacterTemplate(std::move(resolver), data);
-    };
-    auto& references = mScene.mReferences;
-    references.characters.clear();
-    if (paths.Enabled())
-        mCatalog = character::ScanCharacters(paths, [&](const auto& id, const auto& file, const auto& error) {
-            references.characters[id] = {file, {}, error};
-        });
-    for (const auto& [id, entry] : mCatalog)
-    {
-        references.AddCharacter(entry.path.generic_string(), entry.data);
-        if (mPlayerDefinitions.contains(id))
-        {
-            continue;
-        }
-        if (entry.role == CharacterRole::Player)
-        {
-            mPlayers.emplace(id, entry);
-            continue;
-        }
-        if (mNPCFactories.contains(id) || mCompanionFactories.contains(id) || mEnemyFactories.contains(id))
-        {
-            continue;
-        }
-        if (entry.role == CharacterRole::None) continue;
-        try
-        {
-            auto resolved = resolve(entry.data);
-            switch (entry.role)
-            {
-            case CharacterRole::NPC:
-                mTemplates.emplace(id, std::move(resolved));
-                break;
-            case CharacterRole::Companion:
-                RegisterCompanion(id, character::MakeCompanionFactory(std::move(resolved)));
-                break;
-            case CharacterRole::Enemy:
-                mEnemyCreators.emplace(id, character::MakeEnemyFactory(std::move(resolved), character::EnemyTargeting::PlayerTeam));
-                break;
-            default:
-                continue;
-            }
-        }
-        catch (const std::exception& e)
-        {
-            references.characters[id].error = e.what();
-            toy::LogError("Character %s: %s", id.c_str(), e.what());
-        }
-        // 編集中の不完全な定義も一覧に残す。生成時にファイルへ戻らない。
-        if (entry.role == CharacterRole::NPC)
+        const auto role = mCatalog.at(id).role;
+        if (role == CharacterRole::NPC)
             RegisterNPC(id, [this, id](const PlacementDesc& item) { SpawnNPC(id, item); });
-        else if (entry.role == CharacterRole::Enemy)
+        else if (role == CharacterRole::Enemy)
+        {
+            if (auto resolved = mTemplates.extract(id))
+                mEnemyCreators.emplace(id, character::MakeEnemyFactory(std::move(resolved.mapped()), character::EnemyTargeting::PlayerTeam));
             RegisterEnemy(id, [this, id](toy::Application* app, const Vector3& pos, Prefab* target) {
                 auto it = mEnemyCreators.find(id);
                 return it == mEnemyCreators.end() ? nullptr : it->second(app, pos, target);
             });
-        else if (!mCompanionFactories.contains(id))
+        }
+        else if (auto resolved = mTemplates.extract(id))
+            RegisterCompanion(id, character::MakeCompanionFactory(std::move(resolved.mapped())));
+        else
             RegisterCompanion(id, [id](const PlacementDesc&) {
                 toy::LogError("Unavailable companion definition: %s", id.c_str());
             });
-        mCharacterNames.emplace(id, entry.name);
     }
-    for (const auto& [id, entry] : mPlayers)
-    {
-        try { mTemplates.emplace(id, resolve(entry.data)); }
-        catch (const std::exception& e)
-        {
-            references.characters[id].error = e.what();
-            toy::LogError("Player %s: %s", id.c_str(), e.what());
-        }
-    }
+    mCharacterNames = std::move(definitions.automaticNames);
 }
 
 void SceneCharacters::SpawnNPC(const std::string& id, const PlacementDesc& item)

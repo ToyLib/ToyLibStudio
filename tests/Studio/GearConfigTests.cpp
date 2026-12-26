@@ -10,6 +10,7 @@
 #include "../../Studio/Launcher/SceneSetup.h"
 #include "../../ToyKitGear/src/GearEditor/HUD/HudEditor.h"
 #include "KitScene/SceneDiagnostics.h"
+#include "KitScene/SceneDefinitionResolver.h"
 #include "FlowDesigner/Document.h"
 #include "KitScenario/ScenarioPlayer.h"
 #include "TestSupport.h"
@@ -651,7 +652,7 @@ void ExplicitDefinitionPaths()
         << R"({"version":1,"id":"ToyKit.Preset.Probe","requiredActions":[]})";
     std::ofstream(shared / "Logic/Presets/Probe.lua") << "return {}";
     auto cache = std::make_shared<runtime::CharacterDefinitions>();
-    CHECK(!runtime::CharacterResolver::ForRuntime(assets, {}, cache).registry.behaviors.contains("ToyKit.Preset.Probe"));
+    CHECK(!runtime::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(assets), {}, cache).registry.behaviors.contains("ToyKit.Preset.Probe"));
     assets.Mount(toy::Mount::Assets, local, {{"BGM","Music"}});
     assets.Mount(toy::Mount::ToyKit, shared, {{"Models","Art/Models"},{"Behaviors","Logic/Presets"}});
     assets.Mount(toy::Mount::Definitions, data, {{"BGM","Audio"},{"Models","Art"}});
@@ -666,7 +667,7 @@ void ExplicitDefinitionPaths()
     CHECK(moved.Resolve("ToyKit/Models/Dog.glb") == shared / "Art/Models/Dog.glb");
     CHECK(moved.LogicalModel(shared / "Art/Models/Dog.glb") == "ToyKit/Models/Dog.glb");
     CHECK(std::ranges::count(moved.Meshes(DefinitionPaths::Models), "ToyKit/Models/Dog.glb") == 1);
-    CHECK(runtime::CharacterResolver::ForRuntime(assets, {}, cache).registry.behaviors.contains("ToyKit.Preset.Probe"));
+    CHECK(runtime::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(assets), {}, cache).registry.behaviors.contains("ToyKit.Preset.Probe"));
     assets.Unmount(toy::Mount::ToyKit);
     CHECK(DefinitionPaths(assets).Resolve(DefinitionPaths::Standard).empty());
     runtime::CharacterRegistry::BehaviorSpec presetScript;
@@ -674,7 +675,7 @@ void ExplicitDefinitionPaths()
     presetScript.script = "Probe.lua";
     CHECK(runtime::ResolveScriptPath(DefinitionPaths(assets), presetScript).empty());
     CHECK(runtime::ResolveScriptPath(moved, presetScript) == shared / "Logic/Presets/Probe.lua");
-    CHECK(!runtime::CharacterResolver::ForRuntime(assets, {}, cache).registry.behaviors.contains("ToyKit.Preset.Probe"));
+    CHECK(!runtime::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(assets), {}, cache).registry.behaviors.contains("ToyKit.Preset.Probe"));
     moved.Mount(assets);
     CHECK(assets.ResolveLogicalPath("ToyKit/Models/Dog.glb") == shared / "Art/Models/Dog.glb");
     CHECK(assets.ResolveLogicalPath("BGM/Song.ogg") == local / "Music/Song.ogg");
@@ -719,7 +720,7 @@ void RemappedDefinitions()
     CHECK(!project.NameAvailable("Dog"));
     std::ofstream(data / "Code/AI/Dog.json") << R"({"version":1,"id":"Test.Dog","requiredActions":[]})";
     const auto cache = std::make_shared<runtime::CharacterDefinitions>();
-    const auto registry = runtime::CharacterResolver::ForRuntime(assets, {}, cache).registry;
+    const auto registry = runtime::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(assets), {}, cache).registry;
     CHECK(runtime::ResolveScriptPath(runtimePaths, registry.behaviors.at("Test.Dog")) == data / "Code/AI/Dog.lua");
     CHECK(ProjectileDocument::Destination(editor, "Ice") == data / "Magic/Spells/Ice.json");
     CHECK(runtimePaths.ProjectileScript("Ice.lua") == data / "Code/Flight/Ice.lua");
@@ -729,7 +730,7 @@ void RemappedDefinitions()
     document.Save();
     CHECK(game_entry::ProjectData(game).Directory(D::BehaviorScripts) == data / "Scripts/Behaviors");
     game_entry::ProjectData::Mount(assets, game);
-    CHECK(!runtime::CharacterResolver::ForRuntime(assets, {}, cache).registry.behaviors.contains("Test.Dog"));
+    CHECK(!runtime::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(assets), {}, cache).registry.behaviors.contains("Test.Dog"));
     CHECK(runtime::ReadScript(runtimePaths, "Dog.lua") == "return {}");
     fs::remove_all(game);
 }
@@ -908,6 +909,24 @@ void StudioAssetPaths()
     saveRole("Ally", CharacterRole::Companion);
     saveRole("Scout", CharacterRole::Enemy);
     saveRole("Player", CharacterRole::Player);
+    {
+        SceneDefinitionResolver resolver(*app.GetAssetManager(), "Town");
+        SceneLayoutReferences references;
+        auto particles = std::make_shared<ParticleCatalog>();
+        auto failed = resolver.Characters(particles, references, {},
+            [](const auto& id) { return id == "Scout"; },
+            [](auto&) {});
+        CHECK(failed.catalog.contains("Scout") && !failed.automaticNames.contains("Scout"));
+        CHECK(!failed.templates.contains("Scout"));
+        CHECK(failed.automaticNames.contains("Guide") && !failed.templates.contains("Guide"));
+        CHECK(!references.characters.at("Guide").error.empty());
+        runtime::WriteDefinition(paths.Directory(DefinitionPaths::StateGraphs),
+                                 {"Idle", "Idle", {{"Idle", "ToyKit.Idle"}}, {}});
+        auto restored = resolver.Characters(particles, references, {},
+            [](const auto&) { return false; }, [](auto&) {});
+        CHECK(restored.templates.contains("Guide") && restored.automaticNames.contains("Scout"));
+        CHECK(references.characters.at("Guide").error.empty());
+    }
     Town town;
     town.Init({&app});
     CHECK(town.GetLayoutDocument() && town.GetLayoutDocument()->isNew);

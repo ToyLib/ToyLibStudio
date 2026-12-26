@@ -8,10 +8,10 @@
 
 namespace toy::kit::runtime {
 
-CharacterResolver CharacterResolver::ForRuntime(const AssetManager& assets, const CharacterDesc& data,
+CharacterResolver CharacterResolver::ForRuntime(const DefinitionPaths& paths, const CharacterDesc& data,
                                                   std::shared_ptr<CharacterDefinitions> definitions)
 {
-    CharacterResolver resolver{{}, DefinitionPaths(assets), std::move(definitions)};
+    CharacterResolver resolver{{}, paths, std::move(definitions)};
     resolver.registry.RegisterProject(resolver.paths.GameRoot().filename().string(), data);
     resolver.LoadScripts();
     return resolver;

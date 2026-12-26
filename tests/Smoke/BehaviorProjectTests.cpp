@@ -431,7 +431,7 @@ ctx -- receiver
     std::ofstream(api) << CharacterAPIJson(rt::CharacterRegistry::Catalog("StarRelay"), "Offline");
     toy::AssetManager assets;
     game_entry::ProjectData::Mount(assets, offline);
-    const auto runtimeOnly = rt::CharacterResolver::ForRuntime(assets, guide).registry;
+    const auto runtimeOnly = rt::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(assets), guide).registry;
     CHECK(!runtimeOnly.offline && runtimeOnly.catalogStatus.empty());
     CHECK(!runtimeOnly.actions.contains("StarRelay.Magnet"));
     auto catalog = rt::CharacterResolver::ForProject(game_entry::ProjectData(offline), guide).registry;
@@ -453,7 +453,7 @@ ctx -- receiver
     auto foreign = rt::CharacterResolver::ForProject(game_entry::ProjectData(offline), guide).registry;
     CHECK(!foreign.actions.contains("StarRelay.Magnet") && !foreign.catalogStatus.empty());
     std::ofstream(api) << "{";
-    CHECK(rt::CharacterResolver::ForRuntime(assets, guide).registry.catalogStatus.empty());
+    CHECK(rt::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(assets), guide).registry.catalogStatus.empty());
     CHECK(!rt::CharacterResolver::ForProject(game_entry::ProjectData(offline), guide).registry.catalogStatus.empty());
     fs::create_directories(offline / "KitGear/Scripts/Behaviors");
     const auto pairs = offline / "KitGear/Scripts/Behaviors";
@@ -470,9 +470,9 @@ ctx -- receiver
     CHECK(rt::CharacterResolver::ForProject(game_entry::ProjectData(offline), guide).registry.behaviors.at("StarRelay.Test").script == "Fake.lua");
     // 同じ作品でも、Studio 宣言を含むキャッシュを Kit 単体に持ち込まない。
     auto cache = std::make_shared<rt::CharacterDefinitions>();
-    CHECK(rt::CharacterResolver::ForRuntime(assets, guide, cache).registry.behaviors.contains("StarRelay.Test"));
+    CHECK(rt::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(assets), guide, cache).registry.behaviors.contains("StarRelay.Test"));
     assets.Unmount(toy::Mount::Definitions);
-    CHECK(!rt::CharacterResolver::ForRuntime(assets, guide, cache).registry.behaviors.contains("StarRelay.Test"));
+    CHECK(!rt::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(assets), guide, cache).registry.behaviors.contains("StarRelay.Test"));
     CHECK(game_entry::ProjectData(offline).BehaviorScript("../Fake.lua").empty());
     std::ofstream(pairs / "Fake.json")
         << R"({"version":1,"id":"ToyKit.Preset.Fake","requiredActions":[]})";

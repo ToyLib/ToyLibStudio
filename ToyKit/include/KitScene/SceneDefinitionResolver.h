@@ -1,6 +1,8 @@
 #pragma once
 
 #include "KitScene/SceneDefinitions.h"
+#include "KitCharacter/CharacterAsset.h"
+#include "KitCharacter/CharacterCatalog.h"
 #include "KitScene/SceneAudioDocument.h"
 #include "KitScene/SceneDiagnostics.h"
 #include "KitTerrain/TerrainDesc.h"
@@ -14,6 +16,14 @@
 #include "KitCore/ProjectDefaults.h"
 
 namespace toy::kit {
+
+struct ResolvedSceneCharacters
+{
+    character::CharacterCatalog catalog; // 演出用に手動登録と同名の定義も残す。
+    character::CharacterCatalog players;
+    std::map<std::string, std::string> automaticNames;
+    std::map<std::string, runtime::CharacterTemplate> templates;
+};
 
 struct SceneObjects
 {
@@ -34,6 +44,10 @@ public:
     ScenarioCatalog Scenarios() const;
 
     void ResolveWorld(SceneDefinitions& definitions, const std::optional<SpawnDifficultyDesc>& code) const;
+    ResolvedSceneCharacters Characters(std::shared_ptr<const ParticleCatalog> particles,
+        SceneLayoutReferences& references, const std::map<std::string, CharacterDesc>& players,
+        const std::function<bool(const std::string&)>& registered,
+        const std::function<void(runtime::CharacterRegistry&)>& configure) const;
     SceneCaptureDesc Capture(const std::string& id) const;
     std::map<std::string, TerrainDesc> Terrains(std::span<const GroundDesc> grounds, SceneLayoutReferences::Entries& entries) const;
     SceneObjects Objects(const ParticleCatalog& particles, SceneLayoutReferences& references,

@@ -83,7 +83,7 @@ struct Bench : toy::Application
                 data.stateGraph = "Benchmark";
             }
             const auto loaded = split ? Clock::now() : Clock::time_point{};
-            auto resolver = rt::CharacterResolver::ForRuntime(*GetAssetManager(), data, definitions);
+            auto resolver = rt::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(*GetAssetManager()), data, definitions);
             auto& registry = resolver.registry;
             CHECK(!registry.offline && registry.catalogStatus.empty());
             if (!battle && scenario != "idle")
@@ -156,7 +156,7 @@ struct Bench : toy::Application
         desc.control = toy::kit::CharacterCreateInfo::Control::None;
         desc.enableLockOnCombat = desc.useGravity = false;
         target = std::make_unique<Character>(this, desc);
-        target->BindStatus(rt::CharacterResolver::ForRuntime(*GetAssetManager(), hero).registry.status);
+        target->BindStatus(rt::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(*GetAssetManager()), hero).registry.status);
         GetRenderer()->SetViewMatrix(Matrix4::CreateLookAt(Vector3(0, 35, -45), Vector3::Zero, Vector3::UnitY));
         report["baseline"] = memory();
         const auto begin = Clock::now();

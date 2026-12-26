@@ -228,7 +228,7 @@
 | [`KitScene/SceneAudioDesc.h`](../../../ToyKit/include/KitScene/SceneAudioDesc.h) | `BGMMode`, `SceneAudioDesc` | 直接 |
 | [`KitScene/SceneAudioDocument.h`](../../../ToyKit/include/KitScene/SceneAudioDocument.h) | `SceneAudioDocument` | 直接 |
 | [`KitScene/SceneCharacters.h`](../../../ToyKit/include/KitScene/SceneCharacters.h) | `SceneCharacters` | 個別 |
-| [`KitScene/SceneDefinitionResolver.h`](../../../ToyKit/include/KitScene/SceneDefinitionResolver.h) | `SceneObjects`, `SceneDefinitionResolver` | 直接 |
+| [`KitScene/SceneDefinitionResolver.h`](../../../ToyKit/include/KitScene/SceneDefinitionResolver.h) | `ResolvedSceneCharacters`, `SceneObjects`, `SceneDefinitionResolver` | 直接 |
 | [`KitScene/SceneDefinitions.h`](../../../ToyKit/include/KitScene/SceneDefinitions.h) | `SceneDefinitions` | 直接 |
 | [`KitScene/SceneDiagnostics.h`](../../../ToyKit/include/KitScene/SceneDiagnostics.h) | `SceneLayoutReferences`, `SceneDiagnostics` | 直接 |
 | [`KitScene/SceneEnvironment.h`](../../../ToyKit/include/KitScene/SceneEnvironment.h) | `SceneEnvironment` | 直接 |

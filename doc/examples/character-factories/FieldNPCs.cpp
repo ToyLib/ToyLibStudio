@@ -8,7 +8,7 @@ toy::kit::character::NPCFactory MakeNorikoFactory(const toy::AssetManager& asset
 {
     using namespace toy::kit;
     const auto data = character::ReadCharacterAsset(DefinitionPaths(assets), DefinitionPaths::Character("Noriko"));
-    auto resolver = runtime::CharacterResolver::ForRuntime(assets, data);
+    auto resolver = runtime::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(assets), data);
     return character::MakeNPCFactory(ResolveCharacterTemplate(std::move(resolver), data));
 }
 

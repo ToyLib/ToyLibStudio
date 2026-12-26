@@ -117,7 +117,7 @@ void RunScene::DefineWorld()
     RegisterPlayer(MakeToby(Defaults().character));
     // ここで登録するのは師匠の作り方です。実際に登場するのは Deliver に切り替わったときです。
     auto master = MakeMaster(Defaults().character);
-    auto resolver = runtime::CharacterResolver::ForRuntime(*GetApp()->GetAssetManager(), master);
+    auto resolver = runtime::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(*GetApp()->GetAssetManager()), master);
     RegisterNPC("Master", character::MakeNPCFactory(ResolveCharacterTemplate(std::move(resolver), master)));
     auto layout = MakeRunLayout(Defaults().layout);
     // 配置表から星を数えるので、星を追加しても必要な個数を別に書き換える必要はありません。

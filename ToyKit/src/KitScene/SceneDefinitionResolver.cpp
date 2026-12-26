@@ -124,6 +124,55 @@ void SceneDefinitionResolver::ResolveWorld(SceneDefinitions& definitions,
     definitions.difficulty = ResolveDifficulty(paths, definitions.layout ? &*definitions.layout : nullptr, code);
 }
 
+ResolvedSceneCharacters SceneDefinitionResolver::Characters(std::shared_ptr<const ParticleCatalog> particles,
+    SceneLayoutReferences& references, const std::map<std::string, CharacterDesc>& players,
+    const std::function<bool(const std::string&)>& registered,
+    const std::function<void(runtime::CharacterRegistry&)>& configure) const
+{
+    ResolvedSceneCharacters result;
+    references.characters.clear();
+    if (paths.Enabled())
+        result.catalog = character::ScanCharacters(paths, [&](const auto& key, const auto& file, const auto& error) {
+            references.characters[key] = {file, {}, error};
+        });
+
+    auto definitions = std::make_shared<runtime::CharacterDefinitions>(paths, std::move(particles));
+    auto resolve = [&](const std::string& key, const CharacterDesc& data) {
+        try
+        {
+            auto resolver = runtime::CharacterResolver::ForRuntime(paths, data, definitions);
+            if (data.role == CharacterRole::NPC || data.role == CharacterRole::Player)
+                configure(resolver.registry);
+            result.templates.emplace(key, runtime::ResolveCharacterTemplate(std::move(resolver), data));
+        }
+        catch (const std::exception& e)
+        {
+            references.characters[key].error = e.what();
+            toy::LogError("Character %s: %s", key.c_str(), e.what());
+        }
+    };
+
+    for (const auto& [key, data] : players)
+        result.players.emplace(key, character::CharacterEntry{data.name, data.role, {}, data.combat.has_value(), data});
+    for (const auto& [key, entry] : result.catalog)
+    {
+        references.AddCharacter(entry.path.generic_string(), entry.data);
+        if (players.contains(key)) continue;
+        if (entry.role == CharacterRole::Player)
+        {
+            result.players.emplace(key, entry);
+            continue;
+        }
+        if (entry.role == CharacterRole::None || registered(key)) continue;
+        // 編集中の不完全な定義も一覧に残す。生成時にファイルへ戻らない。
+        result.automaticNames.emplace(key, entry.name);
+        resolve(key, entry.data);
+    }
+    for (const auto& [key, entry] : result.players)
+        resolve(key, entry.data);
+    return result;
+}
+
 SceneCaptureDesc SceneDefinitionResolver::Capture(const std::string& name) const
 {
     return LoadCapture(paths, name);
