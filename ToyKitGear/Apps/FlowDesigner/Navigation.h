@@ -1,5 +1,4 @@
 #pragma once
-#include "../../../Game/ProjectData.h"
 #include "KitCore/DefinitionPaths.h"
 #include "FlowEditor.h"
 #include "Document.h"
@@ -23,7 +22,8 @@ using studio::Utf8;
 
 struct Navigation
 {
-    std::vector<fs::path> games = studio::FindGames();
+    studio::Projects projects;
+    std::vector<fs::path> games = projects.FindGames();
     studio::Project project;
     fs::path scenarioDirectory;
     std::vector<Entry> entries;
@@ -79,12 +79,12 @@ struct Navigation
         Try([&] {
             if (!game.empty())
             {
-                Switch(game, studio::Project{game}.Paths().Resolve(logical));
+                Switch(game, projects.Get(game).Paths().Resolve(logical));
                 return;
             }
             if (games.empty()) throw std::runtime_error("No KitGear projects found.");
-            auto it = std::find_if(games.begin(), games.end(), [](const auto& path) {
-                return fs::exists(game_entry::ProjectData(path).Resolve(toy::kit::DefinitionPaths::Flow()));
+            auto it = std::find_if(games.begin(), games.end(), [this](const auto& path) {
+                return fs::exists(projects.Get(path).Paths().Resolve(toy::kit::DefinitionPaths::Flow()));
             });
             Switch(it == games.end() ? games.front() : *it);
             ShowFlow();
@@ -212,13 +212,14 @@ struct Navigation
 
     void Switch(fs::path path, fs::path prefer = {})
     {
-        auto directory = studio::Project{path}.Scenarios();
+        const auto& next = projects.Get(path);
+        auto directory = next.Scenarios();
         auto list = SceneDefinitionResolver::ReadScenarios(directory).files;
-        auto nextCameras = CameraOptions::Scan(path);
-        auto nextEnvironments = ScanEnvironments(path);
+        auto nextCameras = CameraOptions::Scan(next.Paths());
+        auto nextEnvironments = ScanEnvironments(next.Paths());
         cameras = std::move(nextCameras);
         environments = std::move(nextEnvironments);
-        project = studio::Project{std::move(path)};
+        project = next;
         scenarioDirectory = std::move(directory);
         entries = std::move(list);
         doc = {};
@@ -280,7 +281,7 @@ struct Navigation
 
     void RefreshTree()
     {
-        phases.ScanScenes(project.game);
+        phases.ScanScenes(project.Paths());
         tree.Refresh(phases);
     }
 
@@ -453,8 +454,8 @@ struct Navigation
     void ReloadScenario()
     {
         entries = SceneDefinitionResolver::ReadScenarios(scenarioDirectory).files;
-        cameras = CameraOptions::Scan(project.game);
-        environments = ScanEnvironments(project.game);
+        cameras = CameraOptions::Scan(project.Paths());
+        environments = ScanEnvironments(project.Paths());
         if (doc.file.empty() || !fs::exists(doc.file))
         {
             phases.draft.DiscardDraft();

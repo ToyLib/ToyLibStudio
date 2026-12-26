@@ -73,7 +73,11 @@ Gear は `IScene::Editing()` から Layout、Audio、Environment の編集 API �
 
 ## 作品が渡す保存先
 
-[Game/ProjectData.h](../../../Game/ProjectData.h) はこのリポジトリのゲームと Designer が共有する配置規約を定める。作品の `Entry.h` が `game_entry::ProjectData::Mount` を選び、起動時に `KitGear/Settings.json` を ToyKit の `LoadDirectorySettings` で読む。`DirectorySettings` は割り当てを保持し、指定されたルートに対して検証する。GearConfig は `DirectorySettingsDocument` で編集し、未知の項目の保持と保存時の競合検出は ToyKit の JSON 実装が行う。設定がなければ標準のフォルダー名を使う。Designer も同じ `ProjectData` を編集用 API とプレビューに渡す。
+[Game/ProjectData.h](../../../Game/ProjectData.h) はこのリポジトリのゲームと Designer が共有する配置規約を定める。作品の `Entry.h` が `game_entry::ProjectData::Mount` を選び、起動時に `KitGear/Settings.json` を ToyKit の `LoadDirectorySettings` で読む。`DirectorySettings` は割り当てを保持し、指定されたルートに対して検証する。GearConfig は `DirectorySettingsDocument` で編集し、未知の項目の保持と保存時の競合検出は ToyKit の JSON 実装が行う。設定がなければ標準のフォルダー名を使う。Designer は作品ごとに同じ配置設定を編集用 API とプレビューに渡す。
+
+Gear の Asset Designer、Asset Browser、Flow Designer は、それぞれのワークスペースに [studio::Projects](../../../ToyKitGear/Apps/Common/Project.h) を持つ。作品の絶対パスをキーに、一覧取得または直接指定で初めて開いたときに `ProjectData` を読み込む。`Project` のコピーも同じ `DefinitionPaths` とイベントカタログを共有する。タブの切り替えや一覧更新では配置設定を読み直さない。設定変更はツールの再起動時に反映する。読み込みに失敗した作品は保持せず、設定修正後に再検索できる。
+
+GearConfig の標準素材コピーには、開いている `DirectorySettingsDocument` の保存済み設定を使う。作品の切り替えと設定の保存時にコピー先のキャッシュを破棄する。
 
 [ToyKit の DefinitionPaths](../../../ToyKit/include/KitCore/DefinitionPaths.h) は作品ルートと、定義ルートおよび論理フォルダー名からの割り当てを受け取る。実行中の `DefinitionPaths(assets)` は `AssetManager` のマウント表を作成時点でコピーし、同じ `AssetMountTable` の処理で論理パスを解決する。`DefinitionPaths` のコピーは読み取り専用の設定を共有する。シーン内では `IScene::Paths()` を使い、診断、編集用 Document、Gear の素材候補と保存先も同じ設定を参照する。再マウントは次の `Init` で反映する。初回シーン生成前の編集可否はアプリのマウントで判定する。未登録の `Definitions/` と `ToyKit/` は空のパスになり、Assets 内の同名フォルダーを探索しない。作品ごとに異なる保存先を指定でき、設定ファイルも必須ではない。
 

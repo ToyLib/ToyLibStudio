@@ -52,7 +52,7 @@ struct Workspace final : studio::assets::Editor
     int resolution{2};
     gear::ImGuiSystem::PanelHandle viewport, controls;
 
-    Workspace(toy::Application& owner, const studio::assets::Key& key) : app(owner), project{key.game} {}
+    Workspace(toy::Application& owner, const studio::Project& selected) : app(owner), project(selected) {}
 
     void Start(const studio::assets::Key& key) override
     {
@@ -696,7 +696,7 @@ struct Workspace final : studio::assets::Editor
 
 } // namespace terrain_designer
 
-studio::assets::Tool studio::assets::MakeTerrain(toy::Application& app, const Key& key)
+studio::assets::Tool studio::assets::MakeTerrain(toy::Application& app, const studio::Project& project)
 {
-    return std::make_unique<terrain_designer::Workspace>(app, key);
+    return std::make_unique<terrain_designer::Workspace>(app, project);
 }

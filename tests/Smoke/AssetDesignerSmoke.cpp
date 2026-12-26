@@ -24,7 +24,7 @@ int main(int argc, char** argv)
     const auto other = root / "Game/Other";
     fs::create_directories((game_entry::ProjectData(other).Resolve(shot)).parent_path());
     fs::copy_file(game_entry::ProjectData(game).Resolve(shot), game_entry::ProjectData(other).Resolve(shot));
-    studio::assets::Library library(game);
+    studio::assets::Library library(studio::Project{game});
     const std::array<fs::path, 5> files{
         "Definitions/Objects/Campfire.json", "Definitions/Particles/Fire.json",
         "Definitions/Projectiles/OrbitVolley.json", "Definitions/Characters/Cactoro.json",

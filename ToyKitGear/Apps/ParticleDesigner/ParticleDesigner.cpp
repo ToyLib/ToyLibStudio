@@ -55,7 +55,7 @@ struct Workspace final : studio::assets::Editor
     float yaw = .55f, pitch = .3f, distance = 5;
     gear::ImGuiSystem::PanelHandle panel, controls;
 
-    Workspace(toy::Application& owner, const studio::assets::Key& key) : app(owner), project{key.game} {}
+    Workspace(toy::Application& owner, const studio::Project& selected) : app(owner), project(selected) {}
 
     void Start(const studio::assets::Key& key) override
     {
@@ -549,7 +549,7 @@ struct Workspace final : studio::assets::Editor
 
 } // namespace particle_designer
 
-studio::assets::Tool studio::assets::MakeParticle(toy::Application& app, const Key& key)
+studio::assets::Tool studio::assets::MakeParticle(toy::Application& app, const studio::Project& project)
 {
-    return std::make_unique<particle_designer::Workspace>(app, key);
+    return std::make_unique<particle_designer::Workspace>(app, project);
 }

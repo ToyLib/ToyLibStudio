@@ -74,7 +74,8 @@ struct Application::Workspace
     toy::MeshComponent* mesh;
     toy::SkeletalMeshComponent* skin;
     Thumbnails images;
-    std::vector<Path> games{studio::FindGames()};
+    studio::Projects projects;
+    std::vector<Path> games = projects.FindGames();
     std::unique_ptr<Library> library;
     Path folder, target, selected, importSource;
     Kind kind{Kind::Folder};
@@ -148,7 +149,7 @@ struct Application::Workspace
 
     void OpenGame(const Path& game)
     {
-        auto next = std::make_unique<Library>(game);
+        auto next = std::make_unique<Library>(projects.Get(game));
         app.GetRenderer()->WaitIdle();
         Stop();
         mesh->SetMesh(nullptr);
@@ -790,7 +791,7 @@ struct Application::Workspace
         {
             Stop();
             library.reset();
-            games = studio::FindGames();
+            games = projects.FindGames();
             status.clear();
             ImGui::EndDisabled();
             return;
@@ -886,7 +887,7 @@ struct Application::Workspace
             }
             if (ImGui::Button(Label("Refresh")))
             {
-                games = studio::FindGames();
+                games = projects.FindGames();
             }
             ImGui::EndChild();
         }

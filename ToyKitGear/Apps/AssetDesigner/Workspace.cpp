@@ -1,4 +1,4 @@
-#include "../../../Game/ProjectData.h"
+#include "Common/Project.h"
 #include "KitStudio/AssetReferences.h"
 #include "Entry.h"
 #include "Editor.h"
@@ -14,20 +14,21 @@ using toy::kit::gear::Tr;
 using Gui = toy::kit::gear::ImGuiSystem;
 using Launch = toy::launcher::AssetLaunch;
 
-static Tool Create(toy::Application& app, const Key& key)
+static Tool Create(toy::Application& app, const Key& key, const Project& project)
 {
-    if (key.folder == "Objects") return MakeObject(app, key);
-    if (key.folder == "Particles") return MakeParticle(app, key);
-    if (key.folder == "Projectiles") return MakeProjectile(app, key);
-    if (key.folder == "Characters") return MakeCharacter(app, key);
-    if (key.folder == "Terrain") return MakeTerrain(app, key);
+    if (key.folder == "Objects") return MakeObject(app, project);
+    if (key.folder == "Particles") return MakeParticle(app, project);
+    if (key.folder == "Projectiles") return MakeProjectile(app, project);
+    if (key.folder == "Characters") return MakeCharacter(app, project);
+    if (key.folder == "Terrain") return MakeTerrain(app, project);
     throw std::runtime_error("Unknown asset type: " + key.folder);
 }
 
 struct AssetDesigner::Workspace
 {
     AssetDesigner& app;
-    std::vector<fs::path> games = FindGames();
+    Projects projects;
+    std::vector<fs::path> games = projects.FindGames();
     std::map<std::string, std::vector<std::string>> files;
     std::map<Key, Tool> documents;
     std::vector<Key> back, forward;
@@ -60,7 +61,7 @@ struct AssetDesigner::Workspace
     {
         files.clear();
         if (current.game.empty()) return;
-        Project project{current.game};
+        const auto& project = projects.Get(current.game);
         for (auto folder : folders)
         {
             auto& list = files[folder];
@@ -86,9 +87,9 @@ struct AssetDesigner::Workspace
         if (unload)
         {
             app.GetAssetManager()->UnloadData(toy::Mount::Assets);
-            app.GetAssetManager()->UnloadData(game_entry::ProjectData::Root);
+            app.GetAssetManager()->UnloadData(toy::kit::DefinitionPaths::Root);
         }
-        if (!key.folder.empty()) Project{key.game}.Mount(*app.GetAssetManager());
+        if (!key.folder.empty()) projects.Get(key.game).Mount(*app.GetAssetManager());
     }
 
     void Switch(Request request)
@@ -98,7 +99,7 @@ struct AssetDesigner::Workspace
         if (!next.folder.empty())
         {
             std::error_code ec;
-            if (!Project{next.game}.Paths().EnsureDirectories(ec)) throw std::runtime_error(ec.message());
+            if (!projects.Get(next.game).Paths().EnsureDirectories(ec)) throw std::runtime_error(ec.message());
         }
         const bool changeGame = current.game != next.game;
         app.GetRenderer()->WaitIdle();
@@ -119,7 +120,7 @@ struct AssetDesigner::Workspace
                 }
                 else
                 {
-                    editor = Create(app, next);
+                    editor = Create(app, next, projects.Get(next.game));
                     candidate = editor.get();
                     candidate->Start(next);
                 }
@@ -154,7 +155,7 @@ struct AssetDesigner::Workspace
         if (editor)
         {
             editor->beforeSave = [this](const fs::path& file) {
-                const Project project{current.game};
+                const auto& project = projects.Get(current.game);
                 for (const auto& [key, doc] : documents)
                 {
                     if (key == current || key.game != current.game || key.logical.empty()) continue;
@@ -172,7 +173,7 @@ struct AssetDesigner::Workspace
             editor->openParticle = [this](const std::string& id) {
                 try
                 {
-                    const Project project{current.game};
+                    const auto& project = projects.Get(current.game);
                     const toy::kit::DefinitionFiles particles(project.Paths(), toy::kit::DefinitionPaths::Particles);
                     Select({current.game, "Particles", particles.Require(id)});
                 }
@@ -285,7 +286,7 @@ struct AssetDesigner::Workspace
             ImGui::SameLine();
             if (ImGui::Button(">")) app.Forward();
             ImGui::SameLine();
-            if (ImGui::Button(Label("Refresh"))) { games = FindGames(); Refresh(); }
+            if (ImGui::Button(Label("Refresh"))) { games = projects.FindGames(); Refresh(); }
             ImGui::SetNextItemWidth(-1);
             if (ImGui::BeginCombo("##game", Utf8(current.game.filename()).c_str()))
             {

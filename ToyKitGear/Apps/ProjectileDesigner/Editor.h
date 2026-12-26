@@ -1,6 +1,6 @@
 #pragma once
 #include "KitProjectile/ProjectileJson.h"
-#include "../../../Game/ProjectData.h"
+#include "KitCore/DefinitionPaths.h"
 #include "GearUI/Theme.h"
 #include "../Common/Project.h"
 #include "../AssetDesigner/Preview.h"

@@ -59,7 +59,7 @@ struct ScenarioInspector
         {
             if (ImGui::IsWindowAppearing())
             {
-                nav.Try([&] { nav.environments = ScanEnvironments(nav.project.game); });
+                nav.Try([&] { nav.environments = ScanEnvironments(nav.project.Paths()); });
             }
             if (ImGui::Selectable(Label("Keep current"), id.empty()))
             {
@@ -122,7 +122,7 @@ struct ScenarioInspector
         ImGui::SameLine();
         if (ImGui::SmallButton(Label("Refresh markers")))
         {
-            nav.Try([&] { nav.cameras = CameraOptions::Scan(nav.project.game); });
+            nav.Try([&] { nav.cameras = CameraOptions::Scan(nav.project.Paths()); });
         }
 
         auto& camera = *node.camera;

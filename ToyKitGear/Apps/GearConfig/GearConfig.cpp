@@ -22,6 +22,7 @@ struct GearConfig::Workspace
     std::vector<fs::path> games = config::Projects();
     fs::path game, pending;
     std::optional<toy::kit::DirectorySettingsDocument> document;
+    std::optional<toy::kit::DefinitionPaths> paths;
     std::string status;
     bool error = false;
     bool uninitialized = false;
@@ -38,6 +39,7 @@ struct GearConfig::Workspace
     void Open(fs::path next)
     {
         game = std::move(next);
+        paths.reset();
         document.reset();
         uninitialized = false;
         status.clear();
@@ -76,6 +78,7 @@ struct GearConfig::Workspace
         try
         {
             document->Save();
+            paths.reset();
             status = Tr("Settings.json saved. Changes apply when you next start a game or tool.");
             error = false;
         }
@@ -110,7 +113,12 @@ struct GearConfig::Workspace
             }
             try
             {
-                config::CopyStandardGroup(game, i);
+                if (!paths)
+                {
+                    const auto root = document->File().parent_path();
+                    paths.emplace(game, toy::kit::DefinitionPaths::Config{root, document->settings.Directories(root)});
+                }
+                config::CopyStandardGroup(*paths, i);
                 status = std::string(Tr(group.label)) + Tr(" copied.");
                 error = false;
             }

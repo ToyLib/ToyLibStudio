@@ -3,7 +3,7 @@
 #include "GearUI/Theme.h"
 #include "Document.h"
 #include "RenameDialog.h"
-#include "../../../Game/ProjectData.h"
+#include "KitCore/DefinitionPaths.h"
 #include "../EventFilterEditor.h"
 #include "KitPhase/PhaseDesc.h"
 #include "GearUI/Text.h"
@@ -25,9 +25,8 @@ struct PhaseEditor
     bool focus = false;
     int focusRoute = -1;
 
-    void ScanScenes(const fs::path& game)
+    void ScanScenes(const toy::kit::DefinitionPaths& paths)
     {
-        const game_entry::ProjectData paths(game);
         std::vector<fs::path> found;
         for (const auto& id : toy::kit::ListFlowScenes(paths)) found.push_back(paths.Resolve(toy::kit::DefinitionPaths::Scene(id)));
         scenes = std::move(found);

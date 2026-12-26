@@ -145,11 +145,12 @@ void StudioProjectInitialization()
     std::ofstream(game / "Entry.h") << "original";
     const auto list = studio::config::Projects(root);
     CHECK(list.size() == 3 && list.front() == root / "Managed");
-    CHECK(studio::FindGames(root) == std::vector<fs::path>{root / "Managed"});
+    studio::Projects projects;
+    CHECK(projects.FindGames(root) == std::vector<fs::path>{root / "Managed"});
     CHECK(!fs::exists(game / "KitGear"));
     studio::config::Initialize(game);
-    CHECK((studio::FindGames(root) == std::vector<fs::path>{game, root / "Managed"}));
-    CHECK(studio::Project{game}.Paths().Enabled());
+    CHECK((projects.FindGames(root) == std::vector<fs::path>{game, root / "Managed"}));
+    CHECK(projects.Get(game).Paths().Enabled());
     CHECK(fs::is_regular_file(game / "KitGear/Settings.json"));
     for (auto folder : game_entry::ProjectData::Folders)
     {
@@ -171,14 +172,32 @@ void StudioProjectInitialization()
     CHECK(fs::file_size(game / "Entry.h") == 8);
     CHECK(!fs::exists(root / "Runtime/KitGear"));
     const auto settings = game_entry::SettingsFile(game);
+    studio::Projects session;
+    CHECK(session.FindGames(root).size() == 2);
+    // 一覧から開いた後に設定が壊れても、既存タブと同じ設定で編集を継続する。
     std::ofstream(settings) << "{";
-    CHECK(studio::FindGames(root) == std::vector<fs::path>{root / "Managed"});
+    const auto& selected = session.Get(game);
+    const auto tab = session.Get(game / ".");
+    CHECK(&selected.Paths().GameRoot() == &tab.Paths().GameRoot());
+    CHECK(selected.Events() == tab.Events());
+    CHECK(selected.Events() != session.Get(root / "Managed").Events());
+    CHECK(session.FindGames(root).size() == 2);
+    CHECK(tab.Paths().Directory(DefinitionPaths::Models) == game / "KitGear/Art");
+    CHECK(projects.Get(game).Paths().Directory(DefinitionPaths::Models) == game / "KitGear/Models");
+    toy::AssetManager mounted;
+    tab.Mount(mounted);
+    CHECK(mounted.ResolveLogicalPath("Definitions/Models/Dog.glb") == game / "KitGear/Art/Dog.glb");
+    tab.CurrentEvents();
+    tab.Events()->Scan();
+    CHECK(tab.Events()->errors.empty());
+    studio::Projects reopened;
+    CHECK(reopened.FindGames(root) == std::vector<fs::path>{root / "Managed"});
     const auto repairable = studio::config::Projects(root);
     CHECK(std::ranges::find(repairable, game) != repairable.end());
     CHECK(fs::file_size(settings) == 1);
     toy::kit::ResetInvalidDirectorySettings(settings);
     CHECK(fs::file_size(game / "KitGear/Settings.json.bak02") == 1);
-    CHECK(studio::FindGames(root).size() == 2);
+    CHECK(reopened.FindGames(root).size() == 2);
     rejected = false;
     try { toy::kit::ResetInvalidDirectorySettings(settings); }
     catch (const std::runtime_error&) { rejected = true; }
@@ -261,12 +280,12 @@ void StandardAssets()
     const std::string hero = "ToyKit/Models/Hero/hero_f.gltf";
     const auto mesh = standard / "Models/Hero/hero_f.gltf";
     CHECK(paths.Resolve(hero) == mesh && assets.ResolveLogicalPath(hero) == mesh);
-    CHECK(character_designer::ModelPath(game, mesh) == hero);
+    CHECK(character_designer::ModelPath(paths, mesh) == hero);
     const auto standardModels = paths.Meshes(game_entry::ProjectData::Models);
     for (const auto* animal : {"ToyKit/Models/Animals/cat.glb", "ToyKit/Models/Animals/wolf.glb"})
     {
         CHECK(std::ranges::find(standardModels, animal) != standardModels.end());
-        CHECK(character_designer::ModelPath(game, assets.ResolveLogicalPath(animal)) == animal);
+        CHECK(character_designer::ModelPath(paths, assets.ResolveLogicalPath(animal)) == animal);
     }
     CHECK(paths.Resolve("ToyKit/../escape").empty());
     std::ofstream(standard / "Terrain/legacy.obj") << "mesh";
@@ -296,7 +315,7 @@ void StandardAssets()
 
     for (size_t i = 0; i < std::size(StandardGroups); ++i)
     {
-        CopyStandardGroup(game, i);
+        CopyStandardGroup(paths, i);
     }
     CHECK(fs::is_regular_file(game / "KitGear/Art/Models/Animals/cat.glb"));
     CHECK(fs::is_regular_file(game / "KitGear/Art/Models/Animals/wolf.glb"));
@@ -439,7 +458,7 @@ void StandardAssets()
     CHECK(character::ReadCharacterAsset(game_entry::ProjectData(game), game_entry::ProjectData::Character("Player")).model == hero);
     CHECK(character::ReadCharacterAsset(game_entry::ProjectData(game), game_entry::ProjectData::Character("Player")).scale == 1.0f);
     const auto local = game / "KitGear/Art/Models/Hero/hero_f.gltf";
-    CHECK(character_designer::ModelPath(game, local) == "Definitions/Models/Hero/hero_f.gltf");
+    CHECK(character_designer::ModelPath(paths, local) == "Definitions/Models/Hero/hero_f.gltf");
     CHECK(paths.Resolve(hero) == mesh && fs::exists(local.parent_path() / "hero_f.bin"));
     // Player のモーション ID はモデルや配色を替えても同じ動作を指す。
     const std::vector<std::string> heroClips{
@@ -488,7 +507,7 @@ void StandardAssets()
         {
             if (StandardGroups[i].files.front() == "Hero/hero_f.gltf")
             {
-                CopyStandardGroup(game, i);
+                CopyStandardGroup(paths, i);
             }
         }
     }
@@ -569,16 +588,17 @@ void FlowSceneFolders()
     CHECK(fs::file_size(maps / "Title/Keep.txt") == 4);
     fs::create_directories(maps / "Invalid ID");
     std::ofstream(maps / "File") << "ignore";
+    const game_entry::ProjectData paths(game);
     flow_designer::SceneFolders folders;
-    folders.Refresh(game);
+    folders.Refresh(paths);
     flow_designer::PhaseEditor phases;
-    phases.ScanScenes(game);
+    phases.ScanScenes(paths);
     CHECK(std::ranges::equal(phases.scenes,folders.ids,{},[](const auto& path) { return path.filename().string(); }));
     CHECK(std::ranges::equal(folders.Candidates(flow), std::array{"Ending"}));
     flow.scenes["Ending"] = {};
     CHECK(folders.Candidates(flow).empty());
     fs::create_directories(maps / "Bonus");
-    folders.Refresh(game);
+    folders.Refresh(paths);
     CHECK(std::ranges::equal(folders.Candidates(flow), std::array{"Bonus"}));
     flow.scenes.erase("Ending");
     CHECK(std::ranges::equal(folders.Candidates(flow), std::array{"Bonus", "Ending"}));
@@ -804,7 +824,7 @@ void StudioDirectorySettings()
     const auto mesh = studio / "Art/Models/Hero.gltf";
     std::ofstream(mesh) << "mesh";
     CHECK(assets.ResolveLogicalPath(hero.model) == mesh);
-    CHECK(character_designer::ModelPath(game, mesh) == hero.model);
+    CHECK(character_designer::ModelPath(paths, mesh) == hero.model);
     for (const auto* name : {"legacy.obj", "legacy.DAE", "legacy.fbx"})
     {
         const auto legacy = mesh.parent_path() / name;
@@ -812,7 +832,7 @@ void StudioDirectorySettings()
         bool rejected = false;
         try
         {
-            character_designer::ModelPath(game, legacy);
+            character_designer::ModelPath(paths, legacy);
         }
         catch (const std::runtime_error&)
         {
@@ -832,7 +852,7 @@ void StudioDirectorySettings()
     CHECK(staleCharacter);
     CHECK(character::ReadCharacter(project.Characters() / "Hero.json").name == renamed.name);
     CHECK(ScanCharacters(game_entry::ProjectData(game)).at("Hero").path == game_entry::ProjectData::Character("Hero"));
-    CHECK(flow_designer::CameraOptions::Scan(game).actors.contains("Hero"));
+    CHECK(flow_designer::CameraOptions::Scan(paths).actors.contains("Hero"));
 
     std::ofstream(studio / "Story/Talk.json") << R"({"eventID":"Talk","start":"a","nodes":[{"id":"a","text":"Hello"}]})";
     const auto catalog = SceneDefinitionResolver(paths, "Snow").Scenarios();
@@ -924,7 +944,7 @@ void StudioAssetPaths()
     CHECK(paths.EnsureDirectories(ec));
     const auto entries = ScanCharacters(game_entry::ProjectData(project));
     CHECK(entries.size() == 1);
-    CHECK(character_designer::ModelPath(project, game_entry::ProjectData(project).Resolve(hero.model)) == hero.model);
+    CHECK(character_designer::ModelPath(paths, paths.Resolve(hero.model)) == hero.model);
     CHECK(entries.at("Hero").path.generic_string() == "Definitions/Characters/Party/Hero.json");
     CHECK(character_designer::ListCharacters(character_designer::Project{root}.Characters()).size() == 1);
 

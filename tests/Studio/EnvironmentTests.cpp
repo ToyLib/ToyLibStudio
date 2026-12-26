@@ -263,7 +263,7 @@ void EnvironmentPresets()
     CHECK(EnvironmentDocument::ListPresets(game_entry::ProjectData(root.string()), "Title") == std::vector<std::string>{"Default"});
     CHECK(EnvironmentDocument::ListPresets(game_entry::ProjectData(root.string()), "../Field").empty());
     std::ofstream(scenes / "Snow/Environments/Night.json") << data;
-    const auto choices = flow_designer::ScanEnvironments(root);
+    const auto choices = flow_designer::ScanEnvironments(game_entry::ProjectData(root));
     CHECK(choices.size() == 3);
     const std::vector<std::string> shared{"Field", "Snow"};
     CHECK(choices.at("Night") == shared && choices.at("Storm").front() == "Snow");

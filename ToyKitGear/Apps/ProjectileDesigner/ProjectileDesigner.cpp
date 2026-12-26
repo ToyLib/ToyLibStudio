@@ -12,13 +12,18 @@ struct ProjectileEditor final : Editor
     History<std::pair<std::string, toy::kit::ProjectileAsset>> history;
     bool restart = false;
 
-    ProjectileEditor(toy::Application& app, const Key& key) : editor(app)
+    ProjectileEditor(toy::Application& app, const Project& project) : editor(app)
     {
-        editor.paths = game_entry::ProjectData(key.game);
+        editor.paths = project.Paths();
         editor.beforeSave = [this](const fs::path& path) { beforeSave(path); };
         editor.scriptSaved = [this](const auto& name, const auto& source) { scriptSaved(name, source); };
         editor.saved = [this] { ChangedDocument(); };
+    }
+
+    void Start(const Key& key) override
+    {
         if (!key.logical.empty()) editor.Open(editor.paths.Resolve(key.logical));
+        Resume();
     }
 
     bool UsesParticle(const std::string& id) const override
@@ -79,8 +84,8 @@ struct ProjectileEditor final : Editor
     void Tick(float dt) override { editor.Update(dt); }
 };
 
-Tool MakeProjectile(toy::Application& app, const Key& key)
+Tool MakeProjectile(toy::Application& app, const studio::Project& project)
 {
-    return std::make_unique<ProjectileEditor>(app, key);
+    return std::make_unique<ProjectileEditor>(app, project);
 }
 }

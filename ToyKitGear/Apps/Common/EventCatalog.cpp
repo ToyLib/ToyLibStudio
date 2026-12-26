@@ -2,7 +2,7 @@
 #include "KitCore/FlowJson.h"
 #include "KitScene/SceneDefinitionResolver.h"
 #include "KitPhase/PhaseJson.h"
-#include "../../../Game/ProjectData.h"
+#include "KitCore/DefinitionPaths.h"
 #include "EventCatalog.h"
 #include "Project.h"
 #include "KitCore/FlowDefinition.h"
@@ -14,15 +14,9 @@
 #include <regex>
 #include <stdexcept>
 
-std::shared_ptr<toy::kit::gear::EventCatalog> studio::Project::Events() const
-{
-    if (!events) events = std::make_shared<toy::kit::gear::EventCatalog>();
-    return events;
-}
-
 const toy::kit::EventRegistry& studio::Project::CurrentEvents() const
 {
-    return Events()->Refresh(game);
+    return Events()->Refresh();
 }
 
 namespace toy::kit::gear {
@@ -41,24 +35,24 @@ std::string CatalogReference::DisplayLocation() const
     return label + " → " + location.targetID;
 }
 
-void EventCatalog::Open(const fs::path& game)
+void EventCatalog::Open()
 {
-    EventCatalog next;
-    next.root = game;
-    if (game.empty()) { *this = std::move(next); return; }
-    const auto path = game_entry::ProjectData(game).Resolve(toy::kit::DefinitionPaths::Events());
+    EventCatalog next(paths);
+    next.opened = true;
+    if (paths.GameRoot().empty()) { *this = std::move(next); return; }
+    const auto path = paths.Resolve(toy::kit::DefinitionPaths::Events());
     next.existed = fs::exists(path);
     next.file.Open(path);
     next.saved = next.file.data.Build();
     *this = std::move(next);
 }
 
-const EventRegistry& EventCatalog::Refresh(const fs::path& game)
+const EventRegistry& EventCatalog::Refresh()
 {
-    if (root != game || (!game.empty() && file.ChangedOnDisk()))
+    if (!opened || (!paths.GameRoot().empty() && file.ChangedOnDisk()))
     {
         if (Dirty()) throw std::runtime_error("Events.json changed while editing");
-        Open(game);
+        Open();
     }
     return saved;
 }
@@ -123,7 +117,7 @@ void EventCatalog::Scan()
     transitions.clear();
     FlowProject project;
     errors.clear();
-    const game_entry::ProjectData paths(root);
+    const auto& root = paths.GameRoot();
     auto inspect = [&](const fs::path& file, auto read) {
         auto location = studio::Utf8(file.lexically_relative(root));
         try { read(location); }
@@ -188,7 +182,7 @@ void EventCatalog::Save()
         if (!issue.empty() && ref.Issue(saved).empty())
             throw std::invalid_argument(ref.DisplayLocation() + ": " + issue);
     }
-    file.Save(game_entry::ProjectData(root));
+    file.Save(paths);
     saved = std::move(candidate);
     existed = true;
 }

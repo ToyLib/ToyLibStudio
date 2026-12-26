@@ -1,11 +1,11 @@
-#include "../../../Game/ProjectData.h"
+#include "KitCore/DefinitionPaths.h"
 #include "AssetDesigner/Document.h"
 #include "KitCore/ProjectPaths.h"
 #include "Library.h"
 #include <stdexcept>
 
 namespace studio::assets {
-using Paths = game_entry::ProjectData;
+using Paths = toy::kit::DefinitionPaths;
 
 std::string Lower(std::string text)
 {
@@ -44,8 +44,8 @@ static bool Inside(const Path& file, const Path& base)
     return !rel.empty() && std::find(rel.begin(), rel.end(), "..") == rel.end();
 }
 
-Library::Library(const Path& game)
-    : project{fs::absolute(game).lexically_normal()}, root(project.Paths().DataRoot()),
+Library::Library(const Project& selected)
+    : project(selected), root(project.Paths().DataRoot()),
       assets(project.Paths().Resolve(toy::Mount::Assets)), kit(project.Paths().Resolve(Paths::Standard)),
       engine(project.game.parent_path().parent_path() / "ToyLib")
 {

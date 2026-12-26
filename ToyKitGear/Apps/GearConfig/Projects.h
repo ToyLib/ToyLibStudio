@@ -46,7 +46,8 @@ inline void Initialize(const fs::path& game)
     // Git でも空の KitGear が残るよう、標準設定を明示する。
     toy::kit::CreateDirectorySettings(game_entry::SettingsFile(game));
     std::error_code ec;
-    if (!game_entry::ProjectData(game).EnsureDirectories(ec))
+    const toy::kit::DefinitionPaths paths(game, {root, {}});
+    if (!paths.EnsureDirectories(ec))
     {
         throw fs::filesystem_error("KitGear", root, ec);
     }

@@ -1,25 +1,30 @@
 #pragma once
 
 #include "../../../Game/ProjectData.h"
+#include "EventCatalog.h"
 #include "Utils/Log.h"
+#include <map>
 #include <memory>
 
-namespace toy::kit { class EventRegistry; namespace gear { class EventCatalog; } }
 
 namespace studio {
 namespace fs = std::filesystem;
 
 struct Project
 {
+    Project() = default;
+    explicit Project(const fs::path& path) : game(path) {}
     fs::path game;
-    toy::kit::DefinitionPaths paths{game_entry::ProjectData(game)};
-    mutable std::shared_ptr<toy::kit::gear::EventCatalog> events;
-    std::shared_ptr<toy::kit::gear::EventCatalog> Events() const;
+    std::shared_ptr<toy::kit::gear::EventCatalog> Events() const { return events; }
     const toy::kit::EventRegistry& CurrentEvents() const;
     void Mount(toy::AssetManager& assets) const { paths.Mount(assets); }
     const toy::kit::DefinitionPaths& Paths() const { return paths; }
     fs::path Scenarios() const { return paths.Directory(toy::kit::DefinitionPaths::Scenarios); }
-    fs::path Characters() const { return Paths().Directory(toy::kit::DefinitionPaths::Characters); }
+    fs::path Characters() const { return paths.Directory(toy::kit::DefinitionPaths::Characters); }
+
+private:
+    toy::kit::DefinitionPaths paths{game_entry::ProjectData(game)};
+    std::shared_ptr<toy::kit::gear::EventCatalog> events = std::make_shared<toy::kit::gear::EventCatalog>(paths);
 };
 
 inline std::string Utf8(const fs::path& path)
@@ -54,23 +59,37 @@ inline std::vector<fs::path> ProjectFolders(const fs::path& root)
     return folders;
 }
 
-// 全 Designer は KitGear 管理中のゲームだけを列挙する。導入操作は Gear Config が担当。
-inline std::vector<fs::path> FindGames(const fs::path& root = {})
+// 一覧、編集中のタブ、プレビューはツールを閉じるまで同じ配置設定を使う。
+class Projects
 {
-    std::vector<fs::path> games;
-    for (const auto& game : ProjectFolders(root))
+    std::map<fs::path, Project> entries;
+public:
+    const Project& Get(const fs::path& game)
     {
-        try
-        {
-            if (Project{game}.Paths().Enabled()) games.push_back(fs::absolute(game));
-        }
-        catch (const std::exception& e)
-        {
-            toy::LogError("%s: %s", game_entry::SettingsFile(game).string().c_str(), e.what());
-        }
+        auto key = fs::absolute(game).lexically_normal();
+        if (!key.has_filename()) key = key.parent_path();
+        return entries.try_emplace(key, key).first->second;
     }
-    std::sort(games.begin(), games.end());
-    return games;
-}
+
+    std::vector<fs::path> FindGames(const fs::path& root = {})
+    {
+        std::vector<fs::path> games;
+        for (const auto& game : ProjectFolders(root))
+        {
+            try
+            {
+                if (!fs::is_directory(game_entry::DefinitionRoot(game))) continue;
+                const auto& project = Get(game);
+                if (project.Paths().Enabled()) games.push_back(project.game);
+            }
+            catch (const std::exception& e)
+            {
+                toy::LogError("%s: %s", game_entry::SettingsFile(game).string().c_str(), e.what());
+            }
+        }
+        std::sort(games.begin(), games.end());
+        return games;
+    }
+};
 
 } // namespace studio

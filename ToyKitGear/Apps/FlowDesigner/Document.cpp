@@ -4,17 +4,16 @@
 #include "KitCharacter/CharacterCatalog.h"
 #include "KitScene/SceneLayoutDocument.h"
 #include "KitScene/EnvironmentDocument.h"
-#include "../../../Game/ProjectData.h"
+#include "KitCore/DefinitionPaths.h"
 #include <algorithm>
 #include <map>
 #include <stdexcept>
 #include <utility>
 
 namespace flow_designer {
-EnvironmentOptions ScanEnvironments(const fs::path& assets)
+EnvironmentOptions ScanEnvironments(const toy::kit::DefinitionPaths& paths)
 {
     EnvironmentOptions options;
-    const game_entry::ProjectData paths(assets);
     const auto root = paths.Directory(toy::kit::DefinitionPaths::Scenes);
     std::error_code ec;
     for (fs::directory_iterator it(root, ec), end; !ec && it != end; it.increment(ec))
@@ -39,11 +38,10 @@ EnvironmentOptions ScanEnvironments(const fs::path& assets)
     return options;
 }
 
-CameraOptions CameraOptions::Scan(const fs::path& assets)
+CameraOptions CameraOptions::Scan(const toy::kit::DefinitionPaths& paths)
 {
     CameraOptions options;
     std::map<std::string, std::map<std::string, std::string>> roles;
-    const game_entry::ProjectData paths(assets);
     for (const auto& file : paths.Files(toy::kit::DefinitionPaths::Scenes, {".json"}))
     {
         const fs::path path(std::u8string(file.begin(), file.end()));

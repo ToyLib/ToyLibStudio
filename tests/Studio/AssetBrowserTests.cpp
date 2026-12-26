@@ -43,7 +43,7 @@ void RunAssetBrowserTests()
     fs::create_directories(base / "ToyKit/Assets");
     const auto source = base / "ToyKit/Assets/Grass.PNG";
     std::ofstream(source) << "image";
-    Library lib(game);
+    Library lib(studio::Project{game});
     CHECK(lib.entries.size() == 4);
     CHECK(!lib.hasAssets);
     const auto model = game / "Assets/Inumaru/Inumaru.gltf";

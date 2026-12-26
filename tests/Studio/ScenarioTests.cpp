@@ -180,10 +180,10 @@ void EventDefinitions()
 {
     using namespace toy::kit::gear;
     namespace fs = std::filesystem;
-    EventCatalog catalog;
     const auto sample = fs::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji";
     ReadFlowProject(game_entry::ProjectData(sample)).Validate(ProjectEvents(game_entry::ProjectData(sample)));
-    catalog.Open(sample);
+    EventCatalog catalog{game_entry::ProjectData(sample)};
+    catalog.Open();
     catalog.Scan();
     CHECK(catalog.errors.empty());
     for (auto name : {"OniTaiji.GoSnow","Cactoro.Arrived"})
@@ -217,7 +217,8 @@ void EventDefinitions()
 
     auto game = fs::temp_directory_path() / ("EventDefinitions_" + std::to_string(SDL_GetTicksNS()));
     fs::create_directories(game/"KitGear/Scenarios");
-    catalog.Open(game);
+    catalog = EventCatalog{game_entry::ProjectData(game)};
+    catalog.Open();
     CHECK(!catalog.Dirty());
     catalog.Definitions().push_back({"Test.Choice",{},EventScope::Scene,
         {{"kind",EventFieldType::String,true,{"A","B"}},{"count",EventFieldType::Integer,false}}});
@@ -226,7 +227,7 @@ void EventDefinitions()
     CHECK(!catalog.Dirty());
     studio::Project project{game};
     auto shared = project.Events();
-    CHECK(shared->Refresh(game).Find("Test.Choice"));
+    CHECK(shared->Refresh().Find("Test.Choice"));
     const auto originalTime = fs::last_write_time(game/"KitGear/Events.json");
     auto external = catalog.Definitions().front();
     external.name = "Test.External";
@@ -238,10 +239,10 @@ void EventDefinitions()
     catalog.Definitions().pop_back();
     catalog.Save();
     bool conflict = false;
-    try { shared->Refresh(game); }
+    try { shared->Refresh(); }
     catch (const std::runtime_error&) { conflict = true; }
     CHECK(conflict && shared->Dirty() && shared->Definitions().front().description == "Draft");
-    shared->Open(game);
+    shared->Open();
     CHECK(!shared->Registry().Find("Test.External"));
     auto fields = RequiredFields(catalog.Registry().Get("Test.Choice"));
     CHECK(fields.size() == 1 && std::get<std::string>(fields.at("kind")) == "A");
@@ -270,7 +271,7 @@ void EventDefinitions()
     try { catalog.Save(); }
     catch (const std::invalid_argument&) { rejected = true; }
     CHECK(rejected && catalog.Dirty());
-    catalog.Open(game);
+    catalog.Open();
     CHECK(catalog.Definitions().front().fields.front().choices.size() == 2);
     catalog.Definitions().clear();
     rejected = false;
@@ -476,8 +477,8 @@ void IntegratedWorkspace()
     Workspace talk(game,work.doc.file.lexically_relative(game));
     CHECK(talk.view == View::Scenario && talk.doc.data.eventID == "MasterTalk");
     CHECK(talk.Nodes().front().text == work.Nodes().front().text);
-    gear::EventCatalog catalog;
-    catalog.Open(game);
+    gear::EventCatalog catalog{game_entry::ProjectData(game)};
+    catalog.Open();
     catalog.Scan();
     auto jump = [&](const char* name, const char* filename, const char* node) {
         auto it = std::ranges::find_if(catalog.references, [&](const auto& ref) {
@@ -635,7 +636,7 @@ void PhaseEditing()
     const auto root = fs::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji/KitGear";
     const auto entries = SceneDefinitionResolver::ReadScenarios(root / "Scenarios").files;
     PhaseEditor editor;
-    editor.ScanScenes(root.parent_path());
+    editor.ScanScenes(game_entry::ProjectData(root.parent_path()));
     editor.Open(root / "Scenes/Field");
     CHECK(editor.Order().size() == 3 && editor.selected == "Exploration");
     auto* context = ImGui::CreateContext();
@@ -903,7 +904,7 @@ void ScenarioCameraEditing()
 {
     using namespace flow_designer;
     const auto assets = fs::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji";
-    auto options = CameraOptions::Scan(assets);
+    auto options = CameraOptions::Scan(game_entry::ProjectData(assets));
     const auto& markers = options.scenes.at("Prologue");
     CHECK(std::find(markers.begin(), markers.end(), "HeroCloseUp") != markers.end());
     CHECK(options.actors.at("Momotaro").markers.front() == "Camera");

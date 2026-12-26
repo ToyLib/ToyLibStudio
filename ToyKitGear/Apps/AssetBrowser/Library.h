@@ -19,7 +19,7 @@ struct Library
     Path root, assets, kit, engine;
     bool hasAssets = false;
     std::vector<Item> entries;
-    explicit Library(const Path& game);
+    explicit Library(const Project& selected);
     void Refresh();
     Path Logical(const Path& file) const;
     std::string Designer(const Path& file) const;

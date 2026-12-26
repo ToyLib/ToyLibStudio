@@ -16,7 +16,7 @@ namespace fs = std::filesystem;
 
 // プリセット ID ごとに、それを持つシーン名を列挙する。
 using EnvironmentOptions = std::map<std::string, std::vector<std::string>>;
-EnvironmentOptions ScanEnvironments(const fs::path& assets);
+EnvironmentOptions ScanEnvironments(const toy::kit::DefinitionPaths& paths);
 
 struct CameraOptions
 {
@@ -34,7 +34,7 @@ struct CameraOptions
         auto it = casts.find(scene);
         return it == casts.end() ? actors : it->second;
     }
-    static CameraOptions Scan(const fs::path& assets);
+    static CameraOptions Scan(const toy::kit::DefinitionPaths& paths);
     void ChangeActor(toy::kit::ScenarioCamera& lookAt, const std::string& id, const std::string& scene = {}) const;
 };
 

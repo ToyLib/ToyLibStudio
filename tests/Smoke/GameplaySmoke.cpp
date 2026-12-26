@@ -668,8 +668,9 @@ void CheckStatusTraits(toy::Application& app)
         auto preview = data;
         preview.name = "InitialStatus";
         preview.parameters = {{"maxHp", 100}, {"hp", 30}};
-        const auto rules = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), preview).registry.status;
-        character_designer::AppearancePanel panel(app);
+        const game_entry::ProjectData paths("Game/OniTaiji");
+        const auto rules = rt::CharacterResolver::ForProject(paths, preview).registry.status;
+        character_designer::AppearancePanel panel(app, paths);
         panel.Update(preview, true, rules);
         CHECK(hasText("InitialStatus  HP 100/100"));
         panel.Update(preview, true, {});

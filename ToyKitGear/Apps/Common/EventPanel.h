@@ -9,8 +9,7 @@
 namespace toy::kit::gear {
 class EventPanel
 {
-    std::shared_ptr<EventCatalog> catalog = std::make_shared<EventCatalog>();
-    std::filesystem::path root;
+    std::shared_ptr<EventCatalog> catalog;
     std::string error, status, search;
     int selected = -1;
     std::string standard;
@@ -23,8 +22,8 @@ class EventPanel
         error.clear();
         try
         {
-            if (discard) catalog->Open(root);
-            else catalog->Refresh(root);
+            if (discard) catalog->Open();
+            else catalog->Refresh();
             status.clear();
             selected = -1;
             standard.clear();
@@ -184,17 +183,20 @@ public:
         return result;
     }
 
-    const EventRegistry& Registry() const { return catalog->Registry(); }
+    const EventRegistry& Registry() const
+    {
+        static const EventRegistry empty;
+        return catalog ? catalog->Registry() : empty;
+    }
 
     void Draw(const studio::Project& project)
     {
         const auto& game = project.game;
         if (game.empty()) return;
         const auto title = Label("Event definitions");
-        if (catalog != project.Events() || game != root)
+        if (catalog != project.Events())
         {
             catalog = project.Events();
-            root = game;
             search.clear();
             Refresh();
         }

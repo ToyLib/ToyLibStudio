@@ -1,4 +1,4 @@
-#include "../../../Game/ProjectData.h"
+#include "KitCore/DefinitionPaths.h"
 #include "KitEvent/EventDocument.h"
 #include "Project.h"
 #include "LuaAssist.h"
@@ -413,10 +413,8 @@ std::vector<CharacterEntry> ListCharacters(const fs::path& directory)
 
 // 選択した実ファイルを、キャラクター定義に保存する Definitions/Models または ToyKit/Models の論理パスに戻す。
 // ファイルダイアログから直接選んだ場合も、解決後の拡張子と配置先をここで検査する。
-std::string ModelPath(const fs::path& game, const fs::path& file)
+std::string ModelPath(const toy::kit::DefinitionPaths& paths, const fs::path& file)
 {
-    const game_entry::ProjectData paths(game);
-
     const auto logical = paths.LogicalModel(file);
     if (!logical.empty())
     {

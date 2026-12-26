@@ -3,7 +3,7 @@
 
 #include "KitCore/ProjectPaths.h"
 #include "Common/Project.h"
-#include "../../../Game/ProjectData.h"
+#include "KitCore/DefinitionPaths.h"
 #include <stdexcept>
 
 namespace studio::config {
@@ -48,20 +48,20 @@ inline const AssetGroup StandardGroups[] = {
     {"Sound effects", toy::kit::DefinitionPaths::SE, {"Cast.wav", "FireCast.wav", "Hit.wav", "Walk.wav", "MenuDecide.wav", "MenuCancel.wav"}},
 };
 
-inline void CopyStandardGroup(const fs::path& game, size_t index)
+inline void CopyStandardGroup(const toy::kit::DefinitionPaths& paths, size_t index)
 {
     if (index >= std::size(StandardGroups))
     {
         throw std::out_of_range("Unknown asset group");
     }
     const auto& group = StandardGroups[index];
-    const auto studio = game_entry::DefinitionRoot(game);
+    const auto& game = paths.GameRoot();
+    const auto& studio = paths.DataRoot();
     if (fs::is_symlink(studio) || !fs::is_directory(studio))
     {
         throw std::runtime_error(toy::kit::gear::Tr("Check the KitGear folder."));
     }
 
-    const toy::kit::DefinitionPaths paths(game, game_entry::ProjectConfig(game));
     const auto standard = paths.Resolve(toy::kit::DefinitionPaths::Standard);
     const auto templates = [&](const char* folder) {
         return paths.Resolve(toy::kit::DefinitionPaths::StandardTemplates(folder)).lexically_relative(standard);

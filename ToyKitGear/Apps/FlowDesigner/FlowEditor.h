@@ -1,6 +1,6 @@
 #pragma once
 #include "KitCore/FlowJson.h"
-#include "../../../Game/ProjectData.h"
+#include "KitCore/DefinitionPaths.h"
 #include "GearUI/Theme.h"
 #include "KitCore/FlowProject.h"
 #include "KitEvent/EventDocument.h"
@@ -50,7 +50,7 @@ struct FlowEditor
     {
         try
         {
-            folders.Refresh(project.game);
+            folders.Refresh(project.Paths());
             status.clear();
         }
         catch (const std::exception& e)
@@ -407,7 +407,7 @@ struct FlowEditor
             try
             {
                 const auto saved = toy::kit::ReadFlowProject(project.Paths());
-                const auto events = toy::kit::ProjectEvents(project.Paths());
+                const auto& events = project.CurrentEvents();
                 saved.Validate(events);
                 status = Tr("Saved project validated.");
                 for (const auto& link : saved.ScenarioTransitions())

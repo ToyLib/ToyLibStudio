@@ -193,7 +193,7 @@ struct Workspace final : studio::assets::Editor
     float height = 1.6f;
     float distance = 8;
 
-    Workspace(toy::Application& owner, const studio::assets::Key& key) : app(owner), project{key.game} {}
+    Workspace(toy::Application& owner, const studio::Project& selected) : app(owner), project(selected) {}
 
     void Start(const studio::assets::Key& key) override
     {
@@ -251,7 +251,7 @@ struct Workspace final : studio::assets::Editor
         // テスト中もゲームと同じ接地・重力処理を通すための水平な床。
         const Vector3 a(-60, 0, -60), b(-60, 0, 60), c(60, 0, 60), d(60, 0, -60);
         app.GetPhysWorld()->Terrain().SetPolygons({{a, b, c}, {a, c, d}});
-        appearance.emplace(app);
+        appearance.emplace(app, project.Paths());
         skin = app.GetActorManager()->Create<toy::Actor>()->CreateComponent<toy::SkeletalMeshComponent>();
         Refresh();
         if (!character.model.empty())
@@ -429,7 +429,7 @@ struct Workspace final : studio::assets::Editor
     // 選び直したモデルに合わせて、外観とアニメーションの参照を更新する。
     void ApplyModel(const fs::path& file)
     {
-        const auto path = ModelPath(project.game, file);
+        const auto path = ModelPath(project.Paths(), file);
         if (!newModel && path == character.model)
         {
             error.clear();
@@ -1159,7 +1159,7 @@ struct Workspace final : studio::assets::Editor
             ImGui::TextWrapped("%s", Tr("Tune targeting and behavior in Behavior Designer under Agent and State parameters."));
             const auto registry = rt::CharacterResolver::ForProject(project.Paths(), character).registry;
             if (IsPlayer() && (registry.readResource || !character.actions.empty() || !character.resources.empty()))
-                skills.Draw(character, registry, project.game);
+                skills.Draw(character, registry, project.Paths());
             Assignment(registry);
             return;
         }
@@ -1786,7 +1786,7 @@ struct Workspace final : studio::assets::Editor
 
 } // namespace character_designer
 
-studio::assets::Tool studio::assets::MakeCharacter(toy::Application& app, const Key& key)
+studio::assets::Tool studio::assets::MakeCharacter(toy::Application& app, const studio::Project& project)
 {
-    return std::make_unique<character_designer::Workspace>(app, key);
+    return std::make_unique<character_designer::Workspace>(app, project);
 }

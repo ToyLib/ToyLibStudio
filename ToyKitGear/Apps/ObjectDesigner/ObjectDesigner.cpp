@@ -147,7 +147,7 @@ struct Workspace final : studio::assets::Editor
     float yaw = .55f, pitch = .3f, distance = 5;
     gear::ImGuiSystem::PanelHandle panel, controls;
 
-    Workspace(toy::Application& owner, const studio::assets::Key& key) : app(owner), project{key.game} {}
+    Workspace(toy::Application& owner, const studio::Project& selected) : app(owner), project(selected) {}
 
     void Start(const studio::assets::Key& key) override
     {
@@ -287,7 +287,7 @@ struct Workspace final : studio::assets::Editor
         for (const auto& ref : draft.particles)
         {
             auto* reuse = used < effects.size() ? effects[used] : nullptr;
-            if (auto* effect = AttachParticle(*actor, LoadParticle(DefinitionPaths(*app.GetAssetManager()), ref.type), ref, reuse))
+            if (auto* effect = AttachParticle(*actor, LoadParticle(project.Paths(), ref.type), ref, reuse))
             {
                 if (!reuse)
                 {
@@ -862,7 +862,7 @@ struct Workspace final : studio::assets::Editor
 
 } // namespace object_designer
 
-studio::assets::Tool studio::assets::MakeObject(toy::Application& app, const Key& key)
+studio::assets::Tool studio::assets::MakeObject(toy::Application& app, const studio::Project& project)
 {
-    return std::make_unique<object_designer::Workspace>(app, key);
+    return std::make_unique<object_designer::Workspace>(app, project);
 }

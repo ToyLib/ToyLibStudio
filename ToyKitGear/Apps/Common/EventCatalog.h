@@ -22,9 +22,10 @@ struct CatalogReference : EventReference
 class EventCatalog
 {
 public:
-    void Open(const std::filesystem::path& game);
+    explicit EventCatalog(const DefinitionPaths& projectPaths) : paths(projectPaths) {}
+    void Open();
     // 保存やプレビューの直前に、日時が同じ外部変更も検出する。
-    const EventRegistry& Refresh(const std::filesystem::path& game);
+    const EventRegistry& Refresh();
     void Scan();
     void Save();
     bool Dirty() const { return file.Dirty() && (existed || !file.data.events.empty()); }
@@ -34,7 +35,8 @@ public:
     std::vector<ScenarioTransition> transitions;
     std::vector<std::string> errors;
 private:
-    std::filesystem::path root;
+    DefinitionPaths paths;
+    bool opened = false;
     EventFile file;
     bool existed = false;
     EventRegistry saved;

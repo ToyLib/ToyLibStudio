@@ -22,7 +22,8 @@ namespace character_designer {
 class AppearancePanel
 {
 public:
-    explicit AppearancePanel(toy::Application& app) : assets(*app.GetAssetManager())
+    AppearancePanel(toy::Application& app, const toy::kit::DefinitionPaths& projectPaths)
+        : assets(*app.GetAssetManager()), paths(projectPaths)
     {
         board = app.GetActorManager()->Create<toy::Actor>()->CreateComponent<toy::TextBillboardComponent>(101);
         previewSound = board->GetOwner()->CreateComponent<toy::SoundComponent>();
@@ -237,7 +238,6 @@ private:
 
     void Scan()
     {
-        const toy::kit::DefinitionPaths paths(assets);
         fonts = paths.AssetFiles(toy::kit::DefinitionPaths::Font, {".ttf", ".otf", ".ttc"});
         sounds = paths.AssetFiles(toy::kit::DefinitionPaths::SE, {".wav"});
         images = paths.Files(toy::kit::DefinitionPaths::Textures, {".png", ".jpg", ".jpeg", ".bmp"});
@@ -280,6 +280,7 @@ private:
     }
 
     toy::AssetManager& assets;
+    toy::kit::DefinitionPaths paths;
     toy::SoundComponent* previewSound{};
     bool previewGlow = false;
     bool panelVisible = false;

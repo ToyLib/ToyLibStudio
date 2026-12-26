@@ -16,7 +16,6 @@ using toy::kit::character::ValidId;
 
 using studio::Project;
 using studio::Utf8;
-using studio::FindGames;
 
 std::string MotionIssue(const CharacterDesc& data, std::size_t clipCount);
 
@@ -93,7 +92,7 @@ using rt::ReadScript;
 using rt::SaveScript;
 
 std::vector<CharacterEntry> ListCharacters(const std::filesystem::path& directory);
-std::string ModelPath(const std::filesystem::path& game, const std::filesystem::path& file);
+std::string ModelPath(const toy::kit::DefinitionPaths& paths, const std::filesystem::path& file);
 
 // 大文字小文字を区別せず、"Armature|" のような接頭辞は省いて指定できる。無ければ -1。
 int FindClip(const std::vector<std::string>& clips, const std::string& name);
