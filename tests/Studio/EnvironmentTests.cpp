@@ -111,14 +111,14 @@ void SceneAudioFiles()
     const auto file = dir / "Audio.json";
     SceneAudioDocument audio(file.string());
     CHECK(audio.Settings().mode == BGMMode::Continue);
-    SceneAudioDesc play{BGMMode::Play, "KitGear/BGM/Music.ogg", .5f, 1.f};
+    SceneAudioDesc play{BGMMode::Play, "Definitions/BGM/Music.ogg", .5f, 1.f};
     CHECK(audio.Save(play));
     CHECK(!SceneAudioDocument::SaveAs(file.string(), play));
     SceneAudioDocument other(file.string());
     CHECK(other.Reload());
     CHECK(other.Settings() == play);
     CHECK(!audio.Save({BGMMode::Play, ""}));
-    CHECK(!audio.Save({BGMMode::Play, "KitGear/BGM/../other.ogg"}));
+    CHECK(!audio.Save({BGMMode::Play, "Definitions/BGM/../other.ogg"}));
     CHECK(!audio.Save({BGMMode::Play, play.file, 2}));
     CHECK(!audio.Save({BGMMode::Play, play.file, 1, -1}));
     CHECK(audio.Save({BGMMode::Stop}));
@@ -157,10 +157,10 @@ void SceneAudioFiles()
     compare({BGMMode::Continue}, "{}");
     CHECK(ParseSceneAudio(R"({"mode":"Continue"})") == SceneAudioDesc{});
     compare({BGMMode::Play, "BGM/A.ogg"}, R"({"mode":"Play","file":"BGM/A.ogg"})");
-    compare({BGMMode::Play, "KitGear/BGM/A.ogg", 0},
-            R"({"mode":"Play","file":"KitGear/BGM/A.ogg","volume":0})");
+    compare({BGMMode::Play, "Definitions/BGM/A.ogg", 0},
+            R"({"mode":"Play","file":"Definitions/BGM/A.ogg","volume":0})");
     compare({BGMMode::Stop, play.file, .5f, 1},
-            R"({"mode":"Stop","file":"KitGear/BGM/Music.ogg","volume":0.5,"fadeInSec":1})");
+            R"({"mode":"Stop","file":"Definitions/BGM/Music.ogg","volume":0.5,"fadeInSec":1})");
     auto resume = other.Settings();
     resume.mode = BGMMode::Play;
     CHECK(resume == play && other.Save(resume));

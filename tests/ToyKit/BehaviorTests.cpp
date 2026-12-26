@@ -382,7 +382,7 @@ void ProjectileFlight()
     config.individualScript = "Home.lua";
     config.groupScript = "Release.lua";
     config.orbit = OrbitDesc{257, 3.5f, 2.25f, .125f, -45, 135, true};
-    config.impact = ProjectileImpactDesc{.25f, 9, false, .8f, "Burst", .4f, "KitGear/SE/Ping.wav", .75f};
+    config.impact = ProjectileImpactDesc{.25f, 9, false, .8f, "Burst", .4f, "Definitions/SE/Ping.wav", .75f};
     config.motion.speed = 7.75f;
     config.motion.homingRate = 2.125f;
     config.flightSec = 8.5f;
@@ -452,7 +452,7 @@ void ProjectileFlight()
     CHECK(invalid([](auto& j) { j["impact"]["damage"] = 2.5; }));
     CHECK(invalid([](auto& j) { j["impact"]["colliderHalfSize"] = 0; }));
     CHECK(invalid([](auto& j) { j["impact"]["lingerSec"] = -1; }));
-    CHECK(invalid([](auto& j) { j["impact"]["hitSE"] = "KitGear/SE/../file"; }));
+    CHECK(invalid([](auto& j) { j["impact"]["hitSE"] = "Definitions/SE/../file"; }));
     CHECK(invalid([](auto& j) { j["impact"]["hitSE"] = "Assets/SE//Hit.wav"; }));
     CHECK(invalid([](auto& j) { j["impact"]["hitSE"] = "ToyKit/SE/."; }));
     CHECK(invalid([](auto& j) { j["impact"]["hitSE"] = "Other/SE/Hit.wav"; }));

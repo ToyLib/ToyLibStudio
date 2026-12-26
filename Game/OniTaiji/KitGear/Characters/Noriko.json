@@ -46,7 +46,7 @@
       ]
     }
   ],
-  "model": "KitGear/Models/Field/NorikoNew.glb",
+  "model": "Definitions/Models/Field/NorikoNew.glb",
   "motions": {
     "chase": 1,
     "custom": {

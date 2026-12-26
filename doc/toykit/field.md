@@ -105,8 +105,8 @@ protected:
 ```json
 {
   "ground": [
-    { "model": "KitGear/Terrain/ground.glb", "playArea": "Auto" },
-    { "model": "KitGear/Terrain/hills.glb", "position": [0, 0, 80],
+    { "model": "Definitions/Terrain/ground.glb", "playArea": "Auto" },
+    { "model": "Definitions/Terrain/hills.glb", "position": [0, 0, 80],
       "rotation": [0, 45, 0], "scale": [2, 1, 2],
       "collision": false, "playArea": "None" }
   ]
@@ -118,7 +118,7 @@ OniTaiji の [Field](../../Game/OniTaiji/KitGear/Scenes/Field/Layout.json) と [
 ### Terrain Designer でテクスチャから地形を作る
 
 1. ランチャーから **Terrain Designer** を開き、**Game** で KitGear を導入したプロジェクトを選びます。
-2. **New Terrain...** で名前、X/Z のサイズ、解像度、テクスチャを指定し、**Create** を押します。名前は半角英字で始め、英数字とアンダースコアを使います。テクスチャ候補の先頭には `KitGear/Terrain/Textures/` と `ToyKit/Terrain/Textures/` の地形用素材が並びます。通常の `KitGear/Textures/` と `ToyKit/Textures/` も選べます。
+2. **New Terrain...** で名前、X/Z のサイズ、解像度、テクスチャを指定し、**Create** を押します。名前は半角英字で始め、英数字とアンダースコアを使います。テクスチャ候補の先頭には `Definitions/Terrain/Textures/` と `ToyKit/Terrain/Textures/` の地形用素材が並びます。通常の `KitGear/Textures/` と `ToyKit/Textures/` も選べます。
 3. **Material** で色、UV の繰り返し回数、光沢を調整します。サイズ・解像度を変更するときは **Resize...** で高さを再サンプリングします。ブラシの履歴は消え、解像度を下げると細部が失われます。
 4. 上面図をドラッグして起伏を付けます。**+ Raise** は盛り上げ、**- Lower** は掘り下げです。Shift を押している間は方向が反転します。**Smooth** は段差を緩め、**Flatten** は指定した高さに近づけ、**Restore** は編集開始時の形に戻します。ホイールで半径、**Strength** で強さ、**Falloff** で中心からの減衰を調整します。**Undo / Redo** は最大 32 操作です。
 5. 3D ビューはドラッグで回転、ホイールで拡大縮小、**Fit** で視点を戻します。**Wire grid** と **Slope** は地形を間引いた確認用の格子です。**Sea level** は高さの目安を示す青い格子で、海面の設定は Stage で行います。
@@ -133,7 +133,7 @@ OniTaiji の [Field](../../Game/OniTaiji/KitGear/Scenes/Field/Layout.json) と [
 ```json
 {
   "ground": [
-    { "terrain": "KitGear/Terrain/Field.terrain.json", "collision": true, "playArea": "Auto" }
+    { "terrain": "Definitions/Terrain/Field.terrain.json", "collision": true, "playArea": "Auto" }
   ]
 }
 ```
@@ -272,7 +272,7 @@ Custom bounds を外すと、各地形の **Play Area** が **Auto** のもの�
 コードで地面を置く場合は `PlaceGround()` の戻り値を `SetPlayArea()` に渡します。地面を遠景まで描きたい場合は、地面を配置してから遊べる範囲を手動で指定します。
 
 ```cpp
-PlaceGround({.model = "KitGear/Terrain/ground.glb"});
+PlaceGround({.model = "Definitions/Terrain/ground.glb"});
 SetPlayArea(toy::kit::PlayArea{
     .min = Vector3(-80.0f, 0.0f, -60.0f),
     .max = Vector3( 80.0f, 0.0f,  60.0f),
@@ -314,7 +314,7 @@ std::vector<std::unique_ptr<toy::kit::StaticObject>> mStaticObjects;
 // DefineWorld() の中
 mStaticObjects.push_back(toy::kit::MakeStaticObject(GetApp(), {
     .desc = {
-        .model = "KitGear/Objects/brick.glb",
+        .model = "Definitions/Objects/brick.glb",
         .actorScale = 1.0f,
         .colliderFlags = toy::C_GROUND | toy::C_WALL,
     },
@@ -514,14 +514,14 @@ OniTaiji では **F9** で [Scene Selector](../reference/toykit/01-kit-core.md) 
 
 当たり判定を付ける場合は、ランチャーの [Object Designer](designers/object.md) でモデルと箱の大きさを調整して保存します。**F10 → Layout → Refresh Assets → + Static** で `Object/<ID>` を選びます。モデルだけを選んだ場合は定義の当たり判定や音を使いません。
 
-表示だけの小物は `KitGear/Objects/` にモデルを置き、**Layout → + Static** から選択します。ファイルの Assets 相対パスが配置の `type` になります。起動中に追加したら **Refresh Assets** で更新します。自動登録したメッシュには当たり判定や演出は付きません。OniTaiji では [Object/Campfire](../../Game/OniTaiji/KitGear/Objects/Campfire.json) で炎と燃焼音を含む焚き火、[Object/Brick](../../Game/OniTaiji/KitGear/Objects/Brick.json) で上に乗れる煉瓦を配置できます。
+表示だけの小物は `KitGear/Objects/` にモデルを置き、**Layout → + Static** から選択します。ファイルの論理パス（`Definitions/Objects/...`）が配置の `type` になります。起動中に追加したら **Refresh Assets** で更新します。自動登録したメッシュには当たり判定や演出は付きません。OniTaiji では [Object/Campfire](../../Game/OniTaiji/KitGear/Objects/Campfire.json) で炎と燃焼音を含む焚き火、[Object/Brick](../../Game/OniTaiji/KitGear/Objects/Brick.json) で上に乗れる煉瓦を配置できます。
 
 この例では `Application_Settings.json` の `developerMode.enabled` を有効にします。`DefineWorld()` で配置する種類を登録します。以下は静的オブジェクトだけを扱う例です。第 3 節の `mStaticObjects` を使い、シーン名とファイル名を自作のものに合わせます。
 
 ```cpp
 RegisterStaticObject("Brick", [this](const toy::kit::PlacementDesc& item) {
     mStaticObjects.push_back(toy::kit::MakeStaticObject(GetApp(), {
-        .desc = {.model = "KitGear/Objects/brick.glb", .actorScale = item.scale.value_or(1.0f)},
+        .desc = {.model = "Definitions/Objects/brick.glb", .actorScale = item.scale.value_or(1.0f)},
         .position = item.position,
         .rotation = item.rotation,
     }));

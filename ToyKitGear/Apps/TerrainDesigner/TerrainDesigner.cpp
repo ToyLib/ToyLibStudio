@@ -304,7 +304,8 @@ struct Workspace final : studio::assets::Editor
         Texture(newTexture);
         if (textures.empty())
         {
-            ImGui::TextWrapped("%s", Tr("Add an image to KitGear/Textures."));
+            ImGui::TextWrapped(Tr("Add an image to %s."),
+                               studio::Utf8(project.Paths().Directory(DefinitionPaths::Textures)).c_str());
         }
         const bool valid = toy::kit::DefinitionPaths::ValidId(newName);
         if (!valid)

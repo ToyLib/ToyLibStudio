@@ -42,7 +42,7 @@ Designer はゲーム直下の `KitGear/` を検出します。ゲーム中に�
 
 この例では地面を `KitGear/Terrain/ground.glb`、キャラクターのモデルを `KitGear/Models/` に置きます。音楽を使う場合は `KitGear/BGM/Meadow.ogg` を用意します。モデルが参照する画像や BIN はモデルとの相対位置を保ちます。素材はサブフォルダに分けられます。候補を開き直すか、Layout の **Refresh Assets** を押すと追加した素材を選べます。
 
-**ゲーム直下の `Assets/` と `KitGear/` を別々にマウントします。** JSON やコードでは `KitGear/` から始まる相対パスを使います。フォント、ゲーム専用の UI や Settings は従来どおり Assets 直下に置けます。定義ルート未設定のゲームは C++ でシーンを定義します。`Assets/Scenes` 内のファイルは自動で読み込みません。既存ゲームに Studio を追加する場合は、定義とシーン設定もまとめて移し、参照パスを更新してください。
+**ゲーム直下の `Assets/` と `KitGear/` を別々にマウントします。** JSON やコードでは `Definitions/` から始まる論理パスを使います。フォント、ゲーム専用の UI や Settings は従来どおり Assets 直下に置けます。定義ルート未設定のゲームは C++ でシーンを定義します。`Assets/Scenes` 内のファイルは自動で読み込みません。既存ゲームに Studio を追加する場合は、定義とシーン設定もまとめて移し、参照パスを更新してください。
 
 ### ゲームごとに保存先を変える場合
 
@@ -62,7 +62,7 @@ Designer はゲーム直下の `KitGear/` を検出します。ゲーム中に�
 
 キーは `characters`、`models`、`textures`、`particles`、`se`、`terrain`、`objects`、`bgm`、`scenes`、`huds`、`scenarios`、`captures`、`stategraphs`、`behavioroverrides`、`behaviorscripts`、`gamebehaviorscripts`、`projectiles`、`projectilescripts` です。[定義と Lua の配置例](../development/architecture/desc-json-api.md#パスと-api-の対応) も参照してください。未指定の項目には標準名を使います。区切りは `/` を使い、絶対パスや `..` は指定できません。設定の読み込みや検証に失敗するとログを出し、標準構成で開きます。
 
-上の例では実ファイルを `KitGear/Art/Models/Guide.glb` に置き、コードや JSON は引き続き `KitGear/Models/Guide.glb` を参照します。既存ファイルは自動で移動しません。ゲームと Designer を閉じてから設定とファイル配置を揃え、起動し直してください。
+上の例では実ファイルを `KitGear/Art/Models/Guide.glb` に置き、コードや JSON は `Definitions/Models/Guide.glb` を参照します。既存ファイルは自動で移動しません。ゲームと Designer を閉じてから設定とファイル配置を揃え、起動し直してください。
 
 ここではゲーム名とシーン ID がどちらも `Meadow` です。前者は `Game/` 直下のフォルダー、後者は `KitGear/Scenes/` 内の保存先を決めます。
 
@@ -70,7 +70,7 @@ Designer はゲーム直下の `KitGear/` を検出します。ゲーム中に�
 
 ```json
 {
-  "ground": [{ "model": "KitGear/Terrain/ground.glb" }],
+  "ground": [{ "model": "Definitions/Terrain/ground.glb" }],
   "player": { "type": "Hero", "position": [0, 2, 0] },
   "npcs": [],
   "spawners": []
@@ -168,7 +168,7 @@ private:
 
 ### F10 で地形を選ぶ
 
-**F10 → Stage → Ground** を開き、**Mesh** に `KitGear/Terrain/ground.glb` が表示されることを確認します。別の地形を試すには、ファイルを `KitGear/Terrain/` に置き、Mesh の一覧を開き直して選択します。最初の JSON に `ground` がない場合もこの操作で追加できます。
+**F10 → Stage → Ground** を開き、**Mesh** に `Definitions/Terrain/ground.glb` が表示されることを確認します。別の地形を試すには、ファイルを `KitGear/Terrain/` に置き、Mesh の一覧を開き直して選択します。最初の JSON に `ground` がない場合もこの操作で追加できます。
 
 まず **Walkable** をオン、**Play Area** を **Auto** にします。変更したら **Save and restart** で反映し、Hero が地面に立つことを確認します。変更前の地形で **Ground Snap** しないよう、NPC の配置は再起動後に行います。[複数の地形と移動範囲の設定](field.md#ground) も参照してください。
 
@@ -180,7 +180,7 @@ private:
 1. **Time & weather** で **Running** をオフにし、**Start** を朝 8 時にします。保存される開始時刻は Start です。**Now** はプレイ中の時刻を示します。
 2. **Dome** をオンにして晴天を選びます。霧の距離を **Fog distance** で変え、遠くの地面の見え方を確認します。光の色を手動で決めたい場合は Dome をオフにします。
 3. **Stage → Name board** で **Max Distance** を 30、**Fade Distance** を 5 にします。カメラから離れると最後の 5 の範囲で名前が薄くなり、30 で消えます。常時表示は Max Distance を 0 にします。Designer で **Use Scene Settings** を外したキャラクターは個別設定を使います。
-4. 音源を用意した場合は **Audio → BGM → Play** で `KitGear/BGM/Meadow.ogg` を選び、**Fade In (sec)** を 1 にします。**Preview** で聴きながら **Volume** を調整します。実際の音量は F2 の BGM 音量との掛け算です。試聴の **Stop** は元の曲に戻す操作です。
+4. 音源を用意した場合は **Audio → BGM → Play** で `Definitions/BGM/Meadow.ogg` を選び、**Fade In (sec)** を 1 にします。**Preview** で聴きながら **Volume** を調整します。実際の音量は F2 の BGM 音量との掛け算です。試聴の **Stop** は元の曲に戻す操作です。
 5. **Environment → Save** を押し、`Game/Meadow/KitGear/Scenes/Meadow/Environment.json` ができたことを確認します。BGM は **Audio → Save** で `Audio.json` に保存して適用します。Name board は Stage と一緒に保存します。
 
 **Environment、Audio、HUD の変更は先に保存するか Revert で破棄します。** Stage と Layout は下書きを共有し、どちらから保存してもシーンが再起動します。
@@ -198,7 +198,7 @@ private:
 
 ```json
 {
-  "ground": [{ "model": "KitGear/Terrain/ground.glb" }],
+  "ground": [{ "model": "Definitions/Terrain/ground.glb" }],
   "player": { "type": "Hero", "position": [0, 2, 0] },
   "npcs": [{ "type": "Guide", "position": [3, 0, 0] }],
   "spawners": [

@@ -11,12 +11,12 @@ void RunAssetBrowserTests()
 {
     using namespace studio::assets;
     namespace fs = std::filesystem;
-    CHECK(Folder("KitGear/Objects/Props/Box.json") == "Objects");
-    CHECK(Folder("KitGear/Terrain/Box.json").empty());
-    CHECK(Folder("KitGear/Objects/Sub/../Box.json").empty());
-    CHECK(Folder("KitGear/Projectiles/Sub/Box.json").empty());
-    CHECK(Folder("KitGear/Particles/Fx/Box.json") == "Particles");
-    CHECK(Folder("KitGear/Characters/Nested/Box.json").empty());
+    CHECK(Folder("Definitions/Objects/Props/Box.json") == "Objects");
+    CHECK(Folder("Definitions/Terrain/Box.json").empty());
+    CHECK(Folder("Definitions/Objects/Sub/../Box.json").empty());
+    CHECK(Folder("Definitions/Projectiles/Sub/Box.json").empty());
+    CHECK(Folder("Definitions/Particles/Fx/Box.json") == "Particles");
+    CHECK(Folder("Definitions/Characters/Nested/Box.json").empty());
     CHECK(!NeedsSave(false, false, false));
     CHECK(NeedsSave(false, true, false));
     CHECK(!NeedsSave(true, true, false));
@@ -70,8 +70,10 @@ void RunAssetBrowserTests()
     CHECK(lib.Designer(source).empty());
     auto dir = lib.Create(root / "Art/Images","Terrain");
     auto file = lib.Create(dir,"Grass.PNG",source);
-    CHECK(lib.Logical(file) == "KitGear/Textures/Terrain/Grass.PNG");
+    CHECK(lib.Logical(file) == "Definitions/Textures/Terrain/Grass.PNG");
     CHECK(lib.Logical(source) == "ToyKit/Grass.PNG");
+    CHECK(lib.Logical(root / "Textures/Grass.PNG").empty());
+    CHECK(lib.Logical(root) == "Definitions");
     auto rejects = [](auto fn) {
         try
         {
@@ -110,7 +112,7 @@ void RunAssetBrowserTests()
     std::ofstream(root / "Particles/Fire/Trail.json") << "{}";
     const game_entry::ProjectData paths(game);
     const toy::kit::DefinitionFiles particles(paths, "Particles");
-    CHECK(particles.Require("Trail") == "KitGear/Particles/Fire/Trail.json");
+    CHECK(particles.Require("Trail") == "Definitions/Particles/Fire/Trail.json");
     CHECK(rejects([&] { particles.Require("Missing"); }));
     std::ofstream(root / "Particles/Trail.json") << "{}";
     CHECK(rejects([&] { toy::kit::DefinitionFiles(paths, "Particles").Require("Trail"); }));

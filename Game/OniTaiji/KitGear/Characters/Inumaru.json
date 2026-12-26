@@ -1,6 +1,6 @@
 {
   "appearance": {
-    "candidateTexture": "KitGear/Textures/UI/candidate.png",
+    "candidateTexture": "Definitions/Textures/UI/candidate.png",
     "contour": 1.0,
     "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
     "fontSize": 40,
@@ -10,7 +10,7 @@
       0.025,
       0.01
     ],
-    "lockedTexture": "KitGear/Textures/UI/lockon.png",
+    "lockedTexture": "Definitions/Textures/UI/lockon.png",
     "nameColor": [
       1.0,
       0.0,

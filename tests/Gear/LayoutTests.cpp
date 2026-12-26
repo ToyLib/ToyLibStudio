@@ -417,7 +417,7 @@ void SceneSettingsPaths()
 {
     namespace fs = std::filesystem;
     const DefinitionPaths paths("Game", {"Data", {}});
-    CHECK(paths.SceneDirectory("Snow_2") == "KitGear/Scenes/Snow_2/");
+    CHECK(paths.SceneDirectory("Snow_2") == "Definitions/Scenes/Snow_2/");
     CHECK(paths.SceneDirectory("").empty());
     CHECK(paths.SceneDirectory("../Field").empty());
     CHECK(paths.SceneDirectory("A/B").empty());
@@ -658,7 +658,7 @@ void SceneSettingsPaths()
     CHECK(!ground.collision.has_value() && !ground.autoPlayArea.has_value());
     CHECK(ground.ResolveCollision() && !ground.ResolveAutoPlayArea() && ground.axisScale == Vector3(1, 1, 1));
     gear::LayoutDraft edit(*single);
-    edit.desc.background2D = {true, "KitGear/Textures/Sky.png", BackgroundFit::Contain};
+    edit.desc.background2D = {true, "Definitions/Textures/Sky.png", BackgroundFit::Contain};
     edit.AddGround({.model="Terrain/B.glb", .position=Vector3(1,2,3),
                     .rotation=Quaternion(0,.70710678f,0,.70710678f), .scale=1.5f,
                     .axisScale=Vector3(2,3,4), .collision=false, .autoPlayArea=false});
@@ -815,7 +815,7 @@ void GroundSelection()
     CHECK(draft.groundSources[0] == &scene.desc.grounds[1]);
     CHECK(draft.groundSources[1] == nullptr);
     CHECK(draft.desc.grounds[1].model == "B.glb");
-    draft.AddGround({.terrain="KitGear/Terrain/Hill.terrain.json"});
+    draft.AddGround({.terrain="Definitions/Terrain/Hill.terrain.json"});
     CHECK(draft.groundIndex == 2);
     draft.RemoveGround();
     CHECK(draft.groundIndex == 1);
@@ -878,7 +878,7 @@ void GeneratedTerrain()
     const auto file = paths.Resolve(logical);
     TerrainDocument first;
     auto& asset = first.desc;
-    asset.texture = "KitGear/Textures/Grass.png";
+    asset.texture = "Definitions/Textures/Grass.png";
     asset.color = {.5f,.6f,.7f};
     asset.repeat = {4,6};
     asset.grid = {20,10,33,std::vector<float>(33*33)};
@@ -931,7 +931,7 @@ void GeneratedTerrain()
     CHECK(ReadTerrain(copy).grid.heights[16*33+16] == 1);
 
     // Headless runtime still uses the height field when no texture backend is available.
-    std::ofstream(dir/"Layout.json") << R"({"ground":[{"terrain":"KitGear/Terrain/Hill.terrain.json","playArea":"Auto",
+    std::ofstream(dir/"Layout.json") << R"({"ground":[{"terrain":"Definitions/Terrain/Hill.terrain.json","playArea":"Auto",
         "position":[3,4,7],"axisScale":[2,3,1]}]})";
     struct Hills : IScene { const char* GetSceneID() const override { return "Hills"; } };
     toy::Application app;
@@ -1029,7 +1029,7 @@ void TerrainEditing()
         CHECK(std::abs(height(runtime)-32) < .001f);
         edited.Brush(gear::TerrainMesh::RaiseLower,p.x,p.z,1,-1,0);
         edited.Save(copy,true);
-        assets.InvalidateMesh("KitGear/" + name);
+        assets.InvalidateMesh("Definitions/" + name);
         const auto updated = assets.GetMesh(toy::Mount::Definitions, name);
         CHECK(updated && updated != runtime);
         CHECK(std::abs(height(updated)-31) < .001f);
@@ -1109,7 +1109,7 @@ void RunLayoutTests()
         std::string error;
         for (auto fit : {BackgroundFit::Cover, BackgroundFit::Contain, BackgroundFit::Stretch})
         {
-            draft.desc.background2D = {true, "KitGear/Textures/Forest.jpg", fit};
+            draft.desc.background2D = {true, "Definitions/Textures/Forest.jpg", fit};
             auto json = nlohmann::json::parse(SceneLayoutJson(draft.desc));
             auto loaded = ParseSceneLayoutDocument("Layout.json", json.dump(), error);
             CHECK(loaded && loaded->desc.nameBoard.maxDistance == 30 && loaded->desc.nameBoard.fadeDistance == 5);
@@ -1122,7 +1122,7 @@ void RunLayoutTests()
         CHECK(disabled && disabled->desc.background2D == draft.desc.background2D);
         auto& bg = saved["background2D"];
         bg["enabled"] = true;
-        for (auto path : {"", "../outside.jpg", "/outside.jpg", "KitGear/Textures/../outside.jpg"})
+        for (auto path : {"", "../outside.jpg", "/outside.jpg", "Definitions/Textures/../outside.jpg"})
         {
             bg["texture"] = path;
             CHECK(!ParseSceneLayoutDocument("Layout.json", saved.dump(), error));

@@ -100,7 +100,7 @@ using namespace toy::kit::character;
 std::unique_ptr<TypedAgent<Character>> MakeCactoro(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
-    const auto loaded = LoadCharacter(*app, "KitGear/Characters/Cactoro.json");
+    const auto loaded = LoadCharacter(*app, "Definitions/Characters/Cactoro.json");
     if (!loaded) return nullptr;
     return CreateEnemy(*loaded, app, pos, target);
 }
@@ -130,7 +130,7 @@ std::unique_ptr<TypedAgent<Character>> MakeCactoro(
 `MakeNPCFactory` は Role が NPC か確認する。手動登録用の [MakeNoriko](character-factories/FieldNPCs.cpp) も読み込み手順は同じ。最後に `CreateNPC` を呼ぶ。
 
 ```cpp
-const auto loaded = toy::kit::character::LoadCharacter(*app, "KitGear/Characters/Noriko.json");
+const auto loaded = toy::kit::character::LoadCharacter(*app, "Definitions/Characters/Noriko.json");
 if (!loaded) return nullptr;
 return toy::kit::character::CreateNPC(*loaded, app, pos, target);
 ```

@@ -173,8 +173,7 @@ struct Workspace final : studio::assets::Editor
 
     fs::path File() const override
     {
-        if (opened.empty()) return {};
-        return toy::kit::DefinitionPaths::Folder(toy::kit::DefinitionPaths::Objects) / opened.lexically_relative(project.Paths().Directory(toy::kit::DefinitionPaths::Objects));
+        return project.Paths().Logical(opened);
     }
 
     void Commands() override
@@ -370,7 +369,7 @@ struct Workspace final : studio::assets::Editor
         {
             fresh.id = stem;
             const auto dir = project.Paths().Directory(toy::kit::DefinitionPaths::Objects);
-            for (int suffix = 2; fs::exists(dir / (fresh.id + ".json")); ++suffix)
+            for (int suffix = 2; fs::exists(dir / toy::kit::DefinitionPaths::JsonFile(fresh.id)); ++suffix)
             {
                 fresh.id = stem + std::to_string(suffix);
             }

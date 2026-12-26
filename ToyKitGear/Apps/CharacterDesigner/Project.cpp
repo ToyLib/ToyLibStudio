@@ -418,34 +418,19 @@ std::vector<CharacterEntry> ListCharacters(const fs::path& directory)
     return entries;
 }
 
-// 選択した実ファイルを、キャラクター定義に保存する KitGear/Models または ToyKit/Models の論理パスに戻す。
+// 選択した実ファイルを、キャラクター定義に保存する Definitions/Models または ToyKit/Models の論理パスに戻す。
 // ファイルダイアログから直接選んだ場合も、解決後の拡張子と配置先をここで検査する。
 std::string ModelPath(const fs::path& game, const fs::path& file)
 {
     const game_entry::ProjectData paths(game);
 
-    const auto model = fs::canonical(file);
-    const auto ext = StringUtil::ToLower(Utf8(model.extension()));
-    if (ext != ".gltf" && ext != ".glb")
+    const auto logical = paths.LogicalModel(file);
+    if (!logical.empty())
     {
-        throw std::runtime_error(Tr("Specify a glTF or GLB model."));
-    }
-    if (fs::is_regular_file(model))
-    {
-        for (const auto* mount : {game_entry::ProjectData::Root, toy::kit::DefinitionPaths::Standard})
-        {
-            const auto prefix = fs::path(mount) / toy::kit::DefinitionPaths::Models;
-            const auto root = paths.Resolve(prefix);
-            if (!fs::is_directory(root))
-            {
-                continue;
-            }
-            const auto relative = model.lexically_relative(fs::canonical(root));
-            if (!relative.empty() && *relative.begin() != "..")
-            {
-                return Utf8(prefix / relative);
-            }
-        }
+        const auto ext = StringUtil::ToLower(Utf8(logical.extension()));
+        if (ext != ".gltf" && ext != ".glb")
+            throw std::runtime_error(Tr("Specify a glTF or GLB model."));
+        return Utf8(logical);
     }
     throw std::runtime_error(Tr("Specify a model inside the game's or ToyKit's Models."));
 }

@@ -37,7 +37,7 @@ static void CheckSceneFileBar()
             CHECK((width < 400) == (last.y > origin.y));
             if (width < 400)
                 target = {reload ? origin.x + 10 : last.x + 10, last.y + 8};
-            Bar::Status("KitGear/Scenes/Field/Audio.json", dirty, "");
+            Bar::Status("Definitions/Scenes/Field/Audio.json", dirty, "");
             ImGui::BeginChild("Editor");
             if (scroll) ImGui::SetScrollY(150);
             ImGui::Dummy({50, 1000});

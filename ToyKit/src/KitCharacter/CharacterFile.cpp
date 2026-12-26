@@ -673,7 +673,7 @@ void SaveCharacter(const std::filesystem::path& directory, const CharacterDesc& 
 {
     const auto data = Encode(c);
     Decode(data);
-    const auto file = directory / (c.id + ".json");
+    const auto file = directory / DefinitionPaths::JsonFile(c.id);
     detail::SaveDefinition(file, data, original, ReadCharacter, Encode);
 }
 } // namespace toy::kit::character

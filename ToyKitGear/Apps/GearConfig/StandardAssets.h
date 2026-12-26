@@ -55,7 +55,7 @@ inline void CopyStandardGroup(const fs::path& game, size_t index)
         throw std::out_of_range("Unknown asset group");
     }
     const auto& group = StandardGroups[index];
-    const auto studio = game / game_entry::ProjectData::Root;
+    const auto studio = game_entry::DefinitionRoot(game);
     if (fs::is_symlink(studio) || !fs::is_directory(studio))
     {
         throw std::runtime_error(toy::kit::gear::Tr("Check the KitGear folder."));

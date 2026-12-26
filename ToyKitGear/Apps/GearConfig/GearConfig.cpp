@@ -44,7 +44,7 @@ struct GearConfig::Workspace
         error = false;
         try
         {
-            if (!fs::is_directory(game / game_entry::ProjectData::Root))
+            if (!fs::is_directory(game_entry::DefinitionRoot(game)))
             {
                 uninitialized = true;
                 return;
@@ -131,7 +131,7 @@ struct GearConfig::Workspace
     {
         ImGui::Separator();
         ImGui::TextColored(toy::kit::gear::theme::Warning(), "%s", Tr("KitGear is not set up for this game."));
-        const auto target = Utf8(game / game_entry::ProjectData::Root);
+        const auto target = Utf8(game_entry::DefinitionRoot(game));
         ImGui::TextWrapped(Tr("Destination  %s"), target.c_str());
         ImGui::TextWrapped("%s", Tr("Create default folders and Settings.json and list this game in the designers."));
         ImGui::TextDisabled("%s", Tr("Assets and game code will not change."));
@@ -254,7 +254,7 @@ struct GearConfig::Workspace
             {
                 std::error_code ec;
                 auto label = Utf8(path.filename());
-                if (!fs::is_directory(path / game_entry::ProjectData::Root, ec))
+                if (!fs::is_directory(game_entry::DefinitionRoot(path), ec))
                 {
                     label += Tr("  (not set up)");
                 }

@@ -36,7 +36,7 @@ void HudDocuments()
     doc.Reload();
     doc.Save(layout);
 
-    SaveHudLayout(root / game_entry::ProjectData::HUD("Shared"), {"Shared", {}}, {});
+    SaveHudLayout(game_entry::ProjectData(root).Resolve(DefinitionPaths::HUD("Shared")), {"Shared", {}}, {});
     CHECK(doc.AvailableHuds() == std::vector<std::string>{"Shared"});
     auto original = LoadHudAssignment(game_entry::ProjectData(root), "Field");
     SaveHudAssignment(game_entry::ProjectData(root), "Field", original, "Shared");

@@ -213,6 +213,7 @@ struct Application::Workspace
         }
         Stop();
         auto logical = library->Logical(selected);
+        if (logical.empty()) throw std::runtime_error("File is outside the configured asset folders.");
         auto tool = library->Designer(selected);
         if (!tool.empty())
         {
@@ -533,7 +534,7 @@ struct Application::Workspace
             return;
         }
         auto logical = Utf8(library->Logical(selected));
-        ImGui::TextWrapped("%s",logical.c_str());
+        ImGui::TextWrapped("%s",logical.empty() ? Utf8(selected).c_str() : logical.c_str());
         if (kind != Kind::Folder)
         {
             std::error_code ec;
@@ -571,15 +572,17 @@ struct Application::Workspace
         {
             label = Tr("Show in folder");
         }
+        ImGui::BeginDisabled(logical.empty() && kind != Kind::Folder);
         if (ImGui::Button(label.c_str(),{-1,0}))
         {
             Try([&] { Open(); });
         }
+        ImGui::EndDisabled();
         if (kind == Kind::Audio && ImGui::Button(Label("Stop"),{-1,0}))
         {
             Stop();
         }
-        if (ImGui::Button(Label("Copy asset path"),{-1,0}))
+        if (!logical.empty() && ImGui::Button(Label("Copy asset path"),{-1,0}))
         {
             if (SDL_SetClipboardText(logical.c_str()))
             {

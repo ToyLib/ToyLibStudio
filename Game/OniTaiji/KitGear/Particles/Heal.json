@@ -8,7 +8,7 @@
     "radius": 28.0
   },
   "mode": "Smoke",
-  "texture": "KitGear/Textures/Magic/parts.jpg",
+  "texture": "Definitions/Textures/Magic/parts.jpg",
   "maxParticles": 50,
   "particleLife": 0.8,
   "componentLife": 0,

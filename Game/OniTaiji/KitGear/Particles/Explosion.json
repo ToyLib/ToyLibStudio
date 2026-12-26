@@ -8,7 +8,7 @@
     "radius": 28.0
   },
   "mode": "Spark",
-  "texture": "KitGear/Textures/Magic/fire.png",
+  "texture": "Definitions/Textures/Magic/fire.png",
   "maxParticles": 80,
   "particleLife": 0.35,
   "componentLife": 0.35,

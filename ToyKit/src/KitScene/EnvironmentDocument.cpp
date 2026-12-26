@@ -73,7 +73,7 @@ bool EnvironmentDocument::CreatePreset(const std::string& id, const EnvironmentD
         return false;
     }
     const auto dir = DefinitionPaths(mAssets).SceneDirectory(mSceneID);
-    if (dir.empty() || !SaveAs(dir + DefinitionPaths::Environments + "/" + id + ".json", settings))
+    if (dir.empty() || !SaveAs(dir + DefinitionPaths::Environments + "/" + DefinitionPaths::JsonFile(id).generic_string(), settings))
     {
         return false;
     }
@@ -113,7 +113,7 @@ bool EnvironmentDocument::SwitchPreset(const std::string& id)
             return false;
         }
         const auto path = DefinitionPaths(mAssets).Resolve(DefinitionPaths::Scene(mSceneID)) /
-                          DefinitionPaths::Environments / (id + ".json");
+                          DefinitionPaths::Environments / DefinitionPaths::JsonFile(id);
         if (!LoadFile(path.string()))
         {
             return false;

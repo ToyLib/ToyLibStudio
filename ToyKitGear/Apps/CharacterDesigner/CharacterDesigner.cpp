@@ -212,8 +212,7 @@ struct Workspace final : studio::assets::Editor
 
     fs::path File() const override
     {
-        if (opened.empty()) return {};
-        return toy::kit::DefinitionPaths::Folder("Characters") / opened.filename();
+        return project.Paths().Logical(opened);
     }
 
     void Commands() override
@@ -729,7 +728,7 @@ struct Workspace final : studio::assets::Editor
             ImGui::TextUnformatted(Utf8(directory).c_str());
             ImGui::PopTextWrapPos();
             const bool valid = ValidId(saveId);
-            const auto file = directory / (valid ? saveId + ".json" : "");
+            const auto file = valid ? directory / toy::kit::DefinitionPaths::JsonFile(saveId) : directory;
             std::error_code ec;
             const bool exists = valid && fs::exists(file, ec);
             const bool duplicate = valid && std::any_of(entries.begin(), entries.end(), [&](const auto& entry) {

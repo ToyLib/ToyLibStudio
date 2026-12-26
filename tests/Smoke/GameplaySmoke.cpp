@@ -3119,7 +3119,7 @@ struct SmokeApp : toy::Application
             const auto baseline = assets.use_count();
             CHECK(SceneAudio::Play(audio, MusicLayer::Scene, song));
             CHECK(assets.use_count() == baseline + 1);
-            song.file = "KitGear/" + path;
+            song.file = "Definitions/" + path;
             const auto beforePreview = studio.use_count();
             CHECK(SceneAudio::Play(audio, MusicLayer::Preview, song));
             CHECK(studio.use_count() == beforePreview + 1);

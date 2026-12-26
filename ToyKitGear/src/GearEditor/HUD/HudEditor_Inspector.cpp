@@ -316,7 +316,7 @@ void HudEditor::ImageInspector(HudSlotDesc& slot)
         static const auto prefix = DefinitionPaths::Prefix(DefinitionPaths::Textures);
         return path.starts_with(prefix) ? path.c_str() + prefix.size() : path.c_str();
     };
-    ImGui::TextDisabled("%s", Tr("Texture   /   KitGear/Textures"));
+    ImGui::TextDisabled(Tr("Texture   /   %s"), DefinitionPaths::Prefix(DefinitionPaths::Textures).c_str());
     ImGui::SetNextItemWidth(-100);
     if (ImGui::BeginCombo("##texture", slot.texture.empty() ? Tr("(None)") : display(slot.texture)))
     {

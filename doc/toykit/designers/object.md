@@ -29,7 +29,7 @@ Point と Spot の登録数に上限はありません。カメラから光源�
 ## レンガを作る
 
 1. **Game** で OniTaiji を選びます。`Game/<ゲーム名>/KitGear/` または `Sandbox/<ゲーム名>/KitGear/` があるゲームが候補です。1 件なら自動で開きます。
-2. **New → Mesh → KitGear/Objects/brick.glb** を選び、ID に `StepBlock` と入力します。ID は英字で始め、半角英数字とアンダースコアを使います。サブフォルダをまたいで同じ ID を付けないでください。
+2. **New → Mesh → Definitions/Objects/brick.glb** を選び、ID に `StepBlock` と入力します。ID は英字で始め、半角英数字とアンダースコアを使います。サブフォルダをまたいで同じ ID を付けないでください。
 3. **Scale** を 4 にします。**Frame mesh** でモデルを画面に収め、ドラッグで視点を回転し、ホイールで拡大・縮小します。**Grid** で床と原点の軸を表示できます。
 4. **Box collider** の **Wall**、**Ground**、**Ceiling** をオンにします。**Show box** で水色の枠を表示し、側面、上面、下面を確認します。すべてオフなら薄い枠は目安で、ゲームに当たり判定は付きません。
 5. **Save** で `KitGear/Objects/StepBlock.json` を保存します。

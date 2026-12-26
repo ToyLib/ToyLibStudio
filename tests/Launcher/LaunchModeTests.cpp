@@ -171,7 +171,7 @@ void RunLaunchModeTests()
         CHECK(launcher::AssetLaunch::Current().game.empty());
         start(std::move(app), developer, expected);
     };
-    const auto layout = "KitGear/Scenes/Run/Layout.json";
+    const auto layout = "Definitions/Scenes/Run/Layout.json";
     // 同じ ID でも登録元が Sandbox なら Game 側の古いファイルを使わない。
     {
         auto sandbox = std::to_array(games);
@@ -179,7 +179,7 @@ void RunLaunchModeTests()
         sandbox[1].sandbox = true;
         const auto folder = root / "Sandbox/OniTaiji";
         fs::create_directories(folder / "KitGear/Scenes/Run");
-        std::ofstream(folder / layout) << "{}";
+        std::ofstream(game_entry::ProjectData(folder).Resolve(layout)) << "{}";
         selection = {.row = 0};
         auto fromList = CreateLauncherApplication(sandbox, mode);
         CHECK(fromList && fromList->GetAssetManager()->ResolvePath(Mount::Definitions, {}) == "Sandbox/OniTaiji/KitGear");
@@ -198,11 +198,11 @@ void RunLaunchModeTests()
     start(launch({"--game", "OniTaiji"}), false, "Title");
     CHECK(fs::is_empty(studio));
     fs::create_directories(studio / "Scenes/Run");
-    std::ofstream(project / layout) << "{}";
+    std::ofstream(game_entry::ProjectData(project).Resolve(layout)) << "{}";
     options.nextGame = "FlowDesigner";
-    launcher::AssetLaunch::Current() = {project, "KitGear/GameFlow.json"};
+    launcher::AssetLaunch::Current() = {project, "Definitions/GameFlow.json"};
     CHECK(launch({}) && options.nextGame.empty());
-    CHECK(launcher::AssetLaunch::Current().logical == "KitGear/GameFlow.json");
+    CHECK(launcher::AssetLaunch::Current().logical == "Definitions/GameFlow.json");
     options.nextGame = "OniTaiji";
     launcher::AssetLaunch::Current() = {root / "Sandbox/OniTaiji", layout};
     auto mismatch = launch({});
@@ -226,14 +226,14 @@ void RunLaunchModeTests()
     CHECK(!launch({"--game"}) && options.nextGame.empty());
     CHECK(launcher::AssetLaunch::Current().game.empty());
     edit(layout, false, "Title");
-    edit("KitGear/Other/Run/Layout.json", true, "Title");
+    edit("Definitions/Other/Run/Layout.json", true, "Title");
     edit(layout, true, "Run");
     CHECK(fs::is_directory(studio / "Scenes/Unvisited") && !fs::exists(studio / "Invalid"));
-    CHECK(fs::file_size(project / layout) == 2);
-    edit("KitGear/Scenes/Unvisited/Layout.json", true, "Title");
+    CHECK(fs::file_size(game_entry::ProjectData(project).Resolve(layout)) == 2);
+    edit("Definitions/Scenes/Unvisited/Layout.json", true, "Title");
     fs::create_directories(studio / "Scenes/Unknown");
     std::ofstream(studio / "Scenes/Unknown/Layout.json") << "{}";
-    edit("KitGear/Scenes/Unknown/Layout.json", true, "Title");
+    edit("Definitions/Scenes/Unknown/Layout.json", true, "Title");
     kit::FlowDocument definition;
     definition.initial = "Unvisited";
     definition.scenes["Unvisited"] = {};

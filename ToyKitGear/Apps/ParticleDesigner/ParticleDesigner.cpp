@@ -80,8 +80,7 @@ struct Workspace final : studio::assets::Editor
 
     fs::path File() const override
     {
-        if (opened.empty()) return {};
-        return toy::kit::DefinitionPaths::Folder(toy::kit::DefinitionPaths::Particles) / opened.lexically_relative(project.Paths().Directory(toy::kit::DefinitionPaths::Particles));
+        return project.Paths().Logical(opened);
     }
 
     void Commands() override

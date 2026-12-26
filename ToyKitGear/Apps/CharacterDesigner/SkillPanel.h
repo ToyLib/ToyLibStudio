@@ -31,7 +31,7 @@ inline void Health(toy::IntParameters& p)
 inline void Sound(const char* label, toy::kit::SkillSound& sound)
 {
     ImGui::PushID(label);
-    ImGui::InputTextWithHint(label, "KitGear/SE/...", &sound.path);
+    ImGui::InputTextWithHint(label, toy::kit::DefinitionPaths::SEPath("...").c_str(), &sound.path);
     if (!sound.path.empty()) ImGui::SliderFloat(Label("Volume"), &sound.volume, 0, 1, "%.2f", clamp);
     ImGui::PopID();
 }

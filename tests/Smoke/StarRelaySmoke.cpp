@@ -77,7 +77,7 @@ struct RelaySmoke final : toy::Application
             toy::kit::SceneEnvironment probe(*this, nullptr, "Run");
             CHECK(probe.Document().Presets() == std::vector<std::string>({"Default", "Local"}));
             CHECK(!probe.SwitchPreset("Old"));
-            CHECK(!probe.SaveAs("KitGear/Scenes/Run/Environments/Unexpected.json", false));
+            CHECK(!probe.SaveAs("Definitions/Scenes/Run/Environments/Unexpected.json", false));
         }
         CheckRelayDelivery(*this);
         GetActorManager()->Finalize();

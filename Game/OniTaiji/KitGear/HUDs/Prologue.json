@@ -17,7 +17,7 @@
               210.37109375
             ]
           },
-          "texture": "KitGear/Textures/UI/messageframe.png",
+          "texture": "Definitions/Textures/UI/messageframe.png",
           "type": "Image"
         }
       ],

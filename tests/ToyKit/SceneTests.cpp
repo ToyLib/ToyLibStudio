@@ -79,7 +79,7 @@ void PrimitiveObjects()
     object.primitive = PrimitiveDesc{};
     object.particles = {{.type = "Fire"}};
     auto invalid = object;
-    invalid.texture = "KitGear/Textures/Tree.png";
+    invalid.texture = "Definitions/Textures/Tree.png";
     bool mixed = false;
     try { invalid.Validate(); } catch (const std::invalid_argument&) { mixed = true; }
     CHECK(mixed);
@@ -1026,7 +1026,7 @@ void StandaloneEffectActor()
     EffectActorDesc fx;
     fx.particle.emplace();
     fx.particle->id = "Fire";
-    fx.particle->texture = "KitGear/Textures/Fire.png";
+    fx.particle->texture = "Definitions/Textures/Fire.png";
     fx.particle->light = spot;
     fx.light = LocalLightDesc{.enabled = false};
     fx.scale = 1.5f;

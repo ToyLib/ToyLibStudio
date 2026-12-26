@@ -245,7 +245,7 @@ struct Editor
             }
             if (!h.particle.empty())
                 ImGui::DragFloat(Label("Impact duration (s)"), &h.particleSec, .01f, .001f, 1000, "%.3f", ImGuiSliderFlags_AlwaysClamp);
-            ImGui::InputTextWithHint(Label("Target hit SE"), "KitGear/SE/...", &h.hitSE);
+            ImGui::InputTextWithHint(Label("Target hit SE"), toy::kit::DefinitionPaths::SEPath("...").c_str(), &h.hitSE);
             if (!h.hitSE.empty()) ImGui::SliderFloat(Label("Volume"), &h.volume, 0, 1, "%.2f", ImGuiSliderFlags_AlwaysClamp);
             const bool targetHit = ImGui::Button(Label("Target impact"));
             ImGui::SameLine();

@@ -276,7 +276,7 @@ void WriteDefinition(const std::filesystem::path& dir, const StateGraph& d, cons
 {
     ValidateStructure(d);
     std::filesystem::create_directories(dir);
-    auto file = dir / (d.id + ".json");
+    auto file = dir / DefinitionPaths::JsonFile(d.id);
     auto json = Json::parse(DefinitionJson(d));
     detail::SaveDefinition(file, json, original, ReadDefinition, [](const auto& value) {
         return Json::parse(DefinitionJson(value));

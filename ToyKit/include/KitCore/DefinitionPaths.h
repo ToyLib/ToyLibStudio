@@ -98,10 +98,11 @@ public:
     static constexpr const char* Generated = "Generated";
     static Path CharacterAPI() { return Folder(Generated) / "CharacterAPI.json"; }
     static Path BehaviorAPI() { return Folder(Generated) / "BehaviorAPI.lua"; }
-    static Path Graph(const std::string& id) { return Folder(StateGraphs) / (id + ".json"); }
-    static Path Override(const std::string& id) { return Folder(BehaviorOverrides) / (id + ".json"); }
-    static Path Capture(const std::string& id) { return Folder(Captures) / (id + ".json"); }
-    static Path StandardCapture(const std::string& id) { return Path(Standard) / "Templates" / Captures / (id + ".json"); }
+    static Path JsonFile(const std::string& id) { return id + ".json"; }
+    static Path Graph(const std::string& id) { return Folder(StateGraphs) / JsonFile(id); }
+    static Path Override(const std::string& id) { return Folder(BehaviorOverrides) / JsonFile(id); }
+    static Path Capture(const std::string& id) { return Folder(Captures) / JsonFile(id); }
+    static Path StandardCapture(const std::string& id) { return Path(Standard) / "Templates" / Captures / JsonFile(id); }
     static Path StandardBehaviors() { return Path(Standard) / "Behaviors"; }
 
     // 定義データを明示して参照する場合のマウント相対パス。
@@ -109,9 +110,9 @@ public:
     static Path Folder(const char* name) { return Path(Root) / name; }
     static std::string Prefix(const char* name) { return Folder(name).generic_string() + "/"; }
     static Path TerrainFile(const std::string& id) { return Folder(Terrain) / (id + ".terrain.json"); }
-    static Path Character(const std::string& id) { return Folder(Characters) / (id + ".json"); }
-    static Path Projectile(const std::string& id) { return Folder(Projectiles) / (id + ".json"); }
-    static Path HUD(const std::string& id) { return Folder(HUDs) / (id + ".json"); }
+    static Path Character(const std::string& id) { return Folder(Characters) / JsonFile(id); }
+    static Path Projectile(const std::string& id) { return Folder(Projectiles) / JsonFile(id); }
+    static Path HUD(const std::string& id) { return Folder(HUDs) / JsonFile(id); }
     static Path Scene(const std::string& id) { return Folder(Scenes) / id; }
     static std::string Model(const Path& file) { return (Folder(Models) / file).generic_string(); }
     static std::string Texture(const Path& file) { return (Folder(Textures) / file).generic_string(); }
@@ -174,6 +175,11 @@ public:
         }
         return mDefinitions.Resolve(logical.lexically_relative(Root));
     }
+
+    // 実ファイルから保存用の論理パスに戻す。割り当ての内側では最も深いフォルダーを優先する。
+    Path Logical(const Path& file) const;
+    // ファイル選択ダイアログではリンク解決後も Models 配下にあることを確認する。
+    Path LogicalModel(const Path& file) const;
 
     // 定義の出力先は初回保存前（まだディレクトリがない場合）も同じ設定で解決する。
     Path Directory(const char* folder) const { return Resolve(Folder(folder)); }

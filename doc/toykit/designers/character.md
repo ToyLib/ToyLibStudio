@@ -6,7 +6,7 @@
 
 ランチャーの **ToyKit Gear → Asset Designer → キャラクター** を開く。`Game/<ゲーム名>/KitGear/` または `Sandbox/<ゲーム名>/KitGear/` があるゲームが対象になる。左上の一覧でゲームを選ぶ。候補がなければフォルダを作って **Refresh** を押す。空のフォルダでも始められる。選択時に不足している [KitGear の標準フォルダ](../../../doc/toykit/character-workflow.md) を作成する。
 
-開いた後は、左上の一覧 でゲームを切り替える。ゲーム直下の `Assets/` と `KitGear/` を別々にマウントする。モデルや画像には `KitGear/Models/oni.glb` のようなパスを、フォントには `Assets/` からの相対パスを使う。`Game/` は作業ディレクトリから探すので、開発中はリポジトリのルートから起動する。
+開いた後は、左上の一覧 でゲームを切り替える。ゲーム直下の `Assets/` と `KitGear/` を別々にマウントする。モデルや画像には `Definitions/Models/oni.glb` のようなパスを、フォントには `Assets/` からの相対パスを使う。`Game/` は作業ディレクトリから探すので、開発中はリポジトリのルートから起動する。
 
 ## State Machine Preset からグラフを作る
 
@@ -139,7 +139,7 @@ ConnectSlot("Patrol.BossDefeated", [this](const toy::kit::Event& event) {
 
 - **リソース** に ID、最大値、毎秒の回復量を入力します。同じリソースを使う技は残量と再使用までの待ち時間を共有します。個体が違えば別々に管理されます。
 - **プレイヤーのアクション** で種類を選び、`Game.HighHeal` のように名前を区切った ID を指定します。近接攻撃には戦闘設定が、回復と飛翔体発射にはリソースが必要です。
-- 近接攻撃はキャラクターの攻撃モーションと命中パラメーターを使います。技ごとに判定期間、射程、踏み込み、命中時の停止やライトを設定できます。回復と飛翔体発射では「飛翔体ID」を開き、現在の作品の `KitGear/Projectiles` 直下にある定義から選択します。選択した ID は `actionDefinitions` の `projectile` に保存されます。開始音と命中音には `KitGear/SE/Attack.wav` のようなパスを指定します。
+- 近接攻撃はキャラクターの攻撃モーションと命中パラメーターを使います。技ごとに判定期間、射程、踏み込み、命中時の停止やライトを設定できます。回復と飛翔体発射では「飛翔体ID」を開き、現在の作品の `KitGear/Projectiles` 直下にある定義から選択します。選択した ID は `actionDefinitions` の `projectile` に保存されます。開始音と命中音には `Definitions/SE/Attack.wav` のようなパスを指定します。
 
 定義はキャラクター JSON の `resources` と `actionDefinitions` に保存されます。Lua では `ctx:request` に技の ID を渡します。技の種類を実行する C++ は作品の CharacterModule で `PlayerSkills<Shot>::Install(Registry())` を使って登録します。鬼退治は標準の `PlayerSkills<>` を使います。飛翔体のダメージと命中音は [Projectile Designer](../../../ToyKitGear/Apps/ProjectileDesigner/README.md) で設定し、技ごとに変えたい場合だけ上書きします。
 
@@ -358,7 +358,7 @@ NPC、Enemy、Companion の間で Role を変更すると旋回速度は維持�
 
 **Rendering** の **Toon** で陰影を段階的に描画する。**Outline width** は輪郭用モデルの拡大率で、Toon のオン・オフに関係なく −10〜20%（倍率 0.9〜1.2）で調整できる。0% 以下では輪郭を描画しない。細い線は 0.1%、太めの線は 1% を目安に、プレビューを見ながら調整する。
 
-**Sound → Footstep WAV** で `KitGear/SE/` または `ToyKit/SE/` 以下の WAV を選ぶと、プレーヤーや NPC が地上を移動している間、キャラクターの位置から繰り返し再生される。歩くテンポに合わせた音源を使う。**Footstep Volume** でキャラクターごとに音量を 0〜100%（初期値 100%）で調整できる。**Preview** で距離減衰なしのループ試聴を開始し、再生中もスライダーで音量を調整できる。**Stop** で試聴を終了する。**None** で無音に戻せる。追加した WAV が見つからないときは **Refresh assets** を押す。
+**Sound → Footstep WAV** で `Definitions/SE/` または `ToyKit/SE/` 以下の WAV を選ぶと、プレーヤーや NPC が地上を移動している間、キャラクターの位置から繰り返し再生される。歩くテンポに合わせた音源を使う。**Footstep Volume** でキャラクターごとに音量を 0〜100%（初期値 100%）で調整できる。**Preview** で距離減衰なしのループ試聴を開始し、再生中もスライダーで音量を調整できる。**Stop** で試聴を終了する。**None** で無音に戻せる。追加した WAV が見つからないときは **Refresh assets** を押す。
 
 - **Name board** で **Font** を選び、名前・文字サイズ・表示の高さ・色を調整する。名前は **Character** タブと共通。作品が HP を定義している場合は **Show HP** で名前の横に HP を表示できる。編集中は満タンの表示幅を確認し、Play 中は個体の現在 HP と最大 HP を表示する。HP 未設定なら数値は表示しない。**Font** を **None** にするとネームボードを非表示にできる。
 - **Use Scene Settings** は既定でオン。OniTaiji では各フィールドの **F10 → Stage → Name board** で距離を一括調整する。変更は即時反映され、**Save and restart** で各フィールドの Layout.json に保存する。**Discard changes** で最後の保存状態に戻せる。シーン設定がない場合とデザイナーの単体プレビューでは距離制限なし。キャラクターごとに指定する場合はチェックを外す。

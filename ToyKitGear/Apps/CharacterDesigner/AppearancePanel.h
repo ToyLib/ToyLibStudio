@@ -70,7 +70,9 @@ public:
         {
             Scan();
         }
-        ImGui::TextWrapped("%s", Tr("Images come from KitGear/Textures and footsteps from KitGear/SE. Choose None to clear."));
+        using Paths = toy::kit::DefinitionPaths;
+        ImGui::TextWrapped(Tr("Images come from %s and footsteps from %s. Choose None to clear."),
+                           Paths::Prefix(Paths::Textures).c_str(), Paths::Prefix(Paths::SE).c_str());
         ImGui::SeparatorText(Tr("Sound"));
         panelVisible = true;
         if (Pick(Label("Footstep WAV"), c.footstepSound, sounds))

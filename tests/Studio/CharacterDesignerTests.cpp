@@ -787,13 +787,13 @@ void SkillDefinitions()
         catch (const std::exception&) { return true; }
         return false;
     };
-    for (const auto* sound : {"KitGear/SE/Skills/Fire.wav", "Assets/SE/Hit.wav", "ToyKit/SE/Hit.wav"})
+    for (const auto* sound : {"Definitions/SE/Skills/Fire.wav", "Assets/SE/Hit.wav", "ToyKit/SE/Hit.wav"})
     {
         auto copy = player;
         copy.actions.front().cast.path = sound;
         CHECK(ParseCharacter(CharacterJson(copy)) == copy);
     }
-    CHECK(rejects([](auto& a) { a[0]["cast"]["path"] = "KitGear/SE/../Fire.wav"; }));
+    CHECK(rejects([](auto& a) { a[0]["cast"]["path"] = "Definitions/SE/../Fire.wav"; }));
     CHECK(rejects([](auto& a) { a[0]["hit"]["path"] = "Assets/SE//Hit.wav"; }));
     CHECK(rejects([](auto& a) { a[0]["cast"]["path"] = "ToyKit/SE/."; }));
     CHECK(rejects([](auto& a) { a[3]["id"] = a[2]["id"]; }));

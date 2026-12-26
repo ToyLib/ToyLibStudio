@@ -42,7 +42,7 @@
         1.0
       ],
       "collision": true,
-      "model": "KitGear/Terrain/Snow.glb",
+      "model": "Definitions/Terrain/Snow.glb",
       "playArea": "Auto",
       "position": [
         0.0,

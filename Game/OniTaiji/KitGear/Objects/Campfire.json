@@ -17,7 +17,7 @@
   },
   "format": "ToyKit.Object.1",
   "id": "Campfire",
-  "model": "KitGear/Objects/campfire.glb",
+  "model": "Definitions/Objects/campfire.glb",
   "offset": [
     0.0,
     0.0,
@@ -78,7 +78,7 @@
     "scale": 1.0
   },
   "sound": {
-    "file": "KitGear/SE/fire.wav",
+    "file": "Definitions/SE/fire.wav",
     "loop": true,
     "volume": 1.0
   },

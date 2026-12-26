@@ -28,7 +28,7 @@ fs::path DefinitionFiles::Destination(const DefinitionPaths& paths, const std::s
     if (!DefinitionPaths::ValidId(id)) throw std::invalid_argument("Invalid " + folder + " ID: " + id);
     if (files.contains(id) && paths.Resolve(Require(id)) != opened)
         throw std::runtime_error("ID already exists: " + id);
-    return opened.empty() ? paths.Directory(folder.c_str()) / (id + ".json") : opened;
+    return opened.empty() ? paths.Directory(folder.c_str()) / DefinitionPaths::JsonFile(id) : opened;
 }
 
 namespace {

@@ -102,10 +102,10 @@ OniTaiji のCactoroを例に、**定義を読む → 行動を決める → 身�
 
 ### ① キャラクターの定義を読む
 
-Character Designer で Cactoro を選んで **Save** を押すと、[Cactoro.json](../../../Game/OniTaiji/KitGear/Characters/Cactoro.json) に保存される。生成関数の中で、`KitGear/` で始まるパスを指定する。
+Character Designer で Cactoro を選んで **Save** を押すと、[Cactoro.json](../../../Game/OniTaiji/KitGear/Characters/Cactoro.json) に保存される。生成関数の中で、`Definitions/` で始まるパスを指定する。
 
 ```cpp
-auto c = toy::kit::character::LoadCharacter(*app, "KitGear/Characters/Cactoro.json");
+auto c = toy::kit::character::LoadCharacter(*app, "Definitions/Characters/Cactoro.json");
 if (!c)
 {
     return nullptr;
@@ -156,7 +156,7 @@ std::unique_ptr<toy::kit::TypedAgent<toy::kit::Character>> MakeCactoro(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
     using namespace toy::kit::character;
-    auto c = LoadCharacter(*app, "KitGear/Characters/Cactoro.json");
+    auto c = LoadCharacter(*app, "Definitions/Characters/Cactoro.json");
     if (!c)
     {
         return nullptr;
@@ -175,7 +175,7 @@ std::unique_ptr<toy::kit::IAgent> MakeNoriko(
     toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
 {
     using namespace toy::kit::character;
-    auto c = LoadCharacter(*app, "KitGear/Characters/Noriko.json");
+    auto c = LoadCharacter(*app, "Definitions/Characters/Noriko.json");
     if (!c)
     {
         return nullptr;

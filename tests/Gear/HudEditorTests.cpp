@@ -69,10 +69,10 @@ void HudImages()
         "version":1, "id":"Images", "slots":[
           {"id":"frame","type":"Panel","layout":{"offset":[10,20],"size":[300,200]},
            "children":[
-              {"id":"icon","type":"Image","texture":"KitGear/Textures/UI/lockon.png","drawOrder":120,
+              {"id":"icon","type":"Image","texture":"Definitions/Textures/UI/lockon.png","drawOrder":120,
                "layout":{"offset":[20,30],"size":[64,64]}}
            ]},
-          {"id":"bg","type":"Image","texture":"KitGear/Textures/Field/tree.png",
+          {"id":"bg","type":"Image","texture":"Definitions/Textures/Field/tree.png",
            "layout":{"size":[300,200]}},
           {"id":"empty","type":"Image","layout":{"size":[20,20]}}
         ]})");
@@ -84,7 +84,7 @@ void HudImages()
     const auto& images = bindings.Images();
     CHECK(bindings.ImagesChanged() && images.size() == 2);
     CHECK(images[0].drawOrder == 100 && images[1].drawOrder == 120);
-    CHECK(images[1].texture == "KitGear/Textures/UI/lockon.png");
+    CHECK(images[1].texture == "Definitions/Textures/UI/lockon.png");
     CHECK(images[1].rect.Left() == 30 && images[1].rect.Top() == 50);
     CHECK(images[1].rect.size.x == 64 && images[1].rect.size.y == 64);
     bindings.MarkImagesApplied();
@@ -100,7 +100,7 @@ void HudImages()
     editor.Revert();
     CHECK(!editor.Dirty() && editor.hud == baseline);
     auto& icon = editor.hud.slots.at(0).children.at(0);
-    icon.texture = "KitGear/Textures/UI/candidate.png";
+    icon.texture = "Definitions/Textures/UI/candidate.png";
     icon.drawOrder = 80;
     CHECK(!images[1].nineSlice.enabled);
     icon.nineSlice = {true, 8, 10, 12, 14, .5f};
@@ -108,7 +108,7 @@ void HudImages()
     editor.Reload();
     editor.Preview(bindings, root);
     CHECK(images.size() == 2 && images[0].drawOrder == 80);
-    CHECK(images[0].texture == "KitGear/Textures/UI/candidate.png");
+    CHECK(images[0].texture == "Definitions/Textures/UI/candidate.png");
     const HudNineSlice expected{true, 8, 10, 12, 14, .5f};
     CHECK(images[0].nineSlice == expected);
     CHECK(expected.Fits(21,25) && !expected.Fits(20,25) && !expected.Fits(21,24));
@@ -163,9 +163,9 @@ void HudImages()
     image.erase("capturePreset");
     image["captureId"] = "../camera";
     CHECK(rejected(capture));
-    data["slots"][1]["texture"] = "KitGear/Textures/../outside.png";
+    data["slots"][1]["texture"] = "Definitions/Textures/../outside.png";
     CHECK(rejected(data));
-    data["slots"][1]["texture"] = "KitGear/Textures/UI/lockon.png";
+    data["slots"][1]["texture"] = "Definitions/Textures/UI/lockon.png";
     auto& bg = data["slots"][1];
     bg["nineSlice"] = {{"border", {4,4,-1,4}}};
     CHECK(rejected(data));
@@ -255,7 +255,7 @@ void HudHierarchy()
     fs::create_directories(path.parent_path());
     std::ofstream(path) << R"({
         "version":1, "id":"Hierarchy", "slots":[
-          {"id":"picture","type":"Image","texture":"KitGear/Textures/UI/messagebox.png",
+          {"id":"picture","type":"Image","texture":"Definitions/Textures/UI/messagebox.png",
            "drawOrder":80,"layout":{"anchor":"Center","size":[760,180]},
            "children":[{"id":"caption","type":"Text","layout":{"size":[80,20]}}]},
           {"id":"dialog","type":"MessageBox","layout":{"anchor":"Bottom","offset":[-110,-24],"size":[720,160]}}
@@ -402,7 +402,7 @@ void HudAssignmentTests()
     std::ofstream(dir / "Snow.json") << R"({"version":1,"id":"Snow","slots":[]})";
     std::ofstream(dir / "Field.json") << R"({"version":1,"id":"Field","slots":[
         {"id":"DialogueBox","type":"MessageBox","layout":{"size":[720,160]},"children":[
-          {"id":"MboxPics","type":"Image","texture":"KitGear/Textures/UI/messagebox.png",
+          {"id":"MboxPics","type":"Image","texture":"Definitions/Textures/UI/messagebox.png",
            "nineSlice":{"border":[24,24,24,24]},"layout":{"size":[760,180]}}]}]})";
     gear::HudEditor snow(assets, "Snow");
     CHECK(snow.AvailableHuds() == std::vector<std::string>{"Field"});

@@ -3,13 +3,13 @@
     {
       "approach": 2.5,
       "cast": {
-        "path": "KitGear/SE/Shake.wav",
+        "path": "Definitions/SE/Shake.wav",
         "volume": 0.5
       },
       "end": 0.550000011920929,
       "flashSeconds": 0.11999999731779099,
       "hit": {
-        "path": "KitGear/SE/Attack.wav",
+        "path": "Definitions/SE/Attack.wav",
         "volume": 1.0
       },
       "hitStop": 0.07999999821186066,

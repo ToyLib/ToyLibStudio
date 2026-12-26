@@ -17,7 +17,7 @@
   },
   "format": "ToyKit.Object.1",
   "id": "Brick",
-  "model": "KitGear/Objects/brick.glb",
+  "model": "Definitions/Objects/brick.glb",
   "offset": [
     0.0,
     0.0,

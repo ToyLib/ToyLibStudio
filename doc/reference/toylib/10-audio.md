@@ -14,7 +14,7 @@ ToyKit の [UI を登録したアプリ](12-engine-developer.md#imgui-の開発�
 
 ## BGM と全体設定
 
-[AudioSystem](../../../ToyLib/include/Audio/AudioSystem.h) は Application が初期化・終了します。[AssetManager](03-asset.md) と同じくマウントと相対パスを別々に指定します。KitGear の Audio.json は従来どおり `BGM/...` を Assets、`KitGear/BGM/...` を KitGear として読み込みます。
+[AudioSystem](../../../ToyLib/include/Audio/AudioSystem.h) は Application が初期化・終了します。[AssetManager](03-asset.md) と同じくマウントと相対パスを別々に指定します。Audio.json では `BGM/...` を Assets、`Definitions/BGM/...` をゲームの定義マウントから読み込みます。
 
 ```cpp
 auto* audio = GetApp()->GetAudioSystem();

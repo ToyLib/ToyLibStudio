@@ -60,13 +60,17 @@ paths.Mount(assets);
 auto catalog = toy::kit::character::ScanCharacters(DefinitionPaths(assets));
 ```
 
-この例では `Content/Actors` を走査する。既存 JSON 内の `KitGear/Models/...` は論理パスで、物理的には `Content/Art/Models/...` を参照する。論理マウント名は ToyLib の `Mount::Definitions` に集約している。
+この例では `Content/Actors` を走査する。JSON 内の `Definitions/Models/...` は論理パスで、物理的には `Content/Art/Models/...` を参照する。論理マウント名は ToyLib の `Mount::Definitions` に集約している。`paths.Mount(assets)` が物理ルートとフォルダー設定を `AssetManager` に登録する。ゲームと Designer は同じ論理パスを使う。
+
+このリポジトリでは `game_entry::DefinitionRoot(game)` が既定の物理ルート `game/KitGear` を返す。外部プロジェクトを移行するときは JSON やコード内の論理参照を `Definitions/...` に変更する。実フォルダー名、設定ファイルの場所、物理ファイルを指定するビルド手順は変えない。旧論理名の別名登録は行わない。
+
+実ファイルから論理パスへの変換には `paths.Logical(file)` を使う。設定した保存先に戻せないファイルは空のパスを返す。モデル選択時は `paths.LogicalModel(file)` がリンク解決後の配置先を検査する。
 
 定義の保存先は `paths.Directory(folder)`、ファイルは `paths.Resolve(logical)` で取得する。定義ルートが設定済みなら、ディレクトリが作成される前も同じ保存先になる。`Enabled()` はそのルートが実在するかを示す。定義ルート未設定時は定義パスが空になり、シーン定義を自動で読み込まない。素材の `Assets/Hero.gltf` と `Hero.gltf` は同じ作品の Assets マウントを参照する。
 
 通常のキャラクターと会話演出の演者は、どちらも `ScanCharacters` が返す `CharacterEntry::path` を使う。演者には Player も指定できる。配置時に ID からファイル名を組み立て直さない。
 
-スキルの発動音・命中音と飛翔体の命中音は `DefinitionPaths::ValidSEPath` で検証する。`KitGear/SE/`、`ToyKit/SE/`、`Assets/SE/` 以下のファイルを指定し、空の区切りや `.`、`..` を含む経路は使わない。
+スキルの発動音・命中音と飛翔体の命中音は `DefinitionPaths::ValidSEPath` で検証する。`Definitions/SE/`、`ToyKit/SE/`、`Assets/SE/` 以下のファイルを指定し、空の区切りや `.`、`..` を含む経路は使わない。
 
 ## パスと API の対応
 
@@ -89,7 +93,7 @@ C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Desig
 
 以下は作品ルートからの標準パス。
 
-| データ | 標準パス | API |
+| データ | 標準の物理パス | API |
 |---|---|---|
 | 撮影カメラ | `KitGear/Captures/<ID>.json` | [SceneCaptureJson](../../../ToyKit/include/KitObject/SceneCaptureJson.h) の `LoadCapture`、`ReadCapture`、`SaveCapture` |
 | キャラクター | `KitGear/Characters/<ID>.json` | [ReadCharacter / SaveCharacter](../../../ToyKit/include/KitCharacter/CharacterFile.h) |

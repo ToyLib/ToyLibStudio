@@ -17,7 +17,7 @@
   },
   "format": "ToyKit.Object.1",
   "id": "Logo",
-  "model": "KitGear/Objects/Logo.gltf",
+  "model": "Definitions/Objects/Logo.gltf",
   "offset": [
     0.0,
     0.0,

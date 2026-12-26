@@ -21,7 +21,7 @@ inline std::vector<fs::path> Projects(const fs::path& root = {})
     for (const auto& game : ProjectFolders(root))
     {
         std::error_code check;
-        if (fs::is_directory(game / game_entry::ProjectData::Root, check))
+        if (fs::is_directory(game_entry::DefinitionRoot(game), check))
         {
             managed.push_back(fs::absolute(game));
         }
@@ -38,7 +38,7 @@ inline std::vector<fs::path> Projects(const fs::path& root = {})
 
 inline void Initialize(const fs::path& game)
 {
-    const auto root = game / game_entry::ProjectData::Root;
+    const auto root = game_entry::DefinitionRoot(game);
     if (!CanInitialize(game) || !fs::create_directory(root))
     {
         throw std::runtime_error(toy::kit::gear::Tr("Cannot create KitGear. Reload the project."));

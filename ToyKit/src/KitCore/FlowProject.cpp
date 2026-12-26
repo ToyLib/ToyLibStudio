@@ -173,7 +173,7 @@ void CheckNew(const fs::path& root, const std::string& id)
     {
         throw std::runtime_error("Start with a letter. Use A-Z, a-z, 0-9 and single underscores.");
     }
-    if (fs::exists(root / (id + ".json")))
+    if (fs::exists(root / DefinitionPaths::JsonFile(id)))
     {
         throw std::runtime_error("A file with that name already exists.");
     }
@@ -190,7 +190,7 @@ void CheckNew(const fs::path& root, const std::string& id)
 void ScenarioFile::New(const fs::path& root, const std::string& eventID)
 {
     CheckNew(root, eventID);
-    file = root / (eventID + ".json");
+    file = root / DefinitionPaths::JsonFile(eventID);
     baseline = {};
     source.reset();
     data = {};

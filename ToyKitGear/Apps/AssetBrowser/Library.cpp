@@ -45,7 +45,7 @@ static bool Inside(const Path& file, const Path& base)
 }
 
 Library::Library(const Path& game)
-    : project{fs::absolute(game).lexically_normal()}, root(project.game / Paths::Root),
+    : project{fs::absolute(game).lexically_normal()}, root(project.Paths().DataRoot()),
       assets(project.game / "Assets"), kit(toy::kit::ProjectPaths::StandardRoot(project.game)),
       engine(project.game.parent_path().parent_path() / "ToyLib")
 {
@@ -99,41 +99,17 @@ void Library::Refresh()
 
 Path Library::Logical(const Path& file) const
 {
-    if (Inside(file, assets))
-    {
-        return file.lexically_relative(project.game);
-    }
-    if (file == kit)
-    {
-        return "ToyKit";
-    }
     if (file == engine)
     {
         return "ToyLib";
-    }
-    if (Inside(file, kit))
-    {
-        return Path("ToyKit") / file.lexically_relative(kit);
     }
     if (Inside(file, engine))
     {
         return Path("ToyLib") / file.lexically_relative(engine);
     }
-    if (!Inside(file, root))
-    {
-        throw std::runtime_error("Outside KitGear.");
-    }
-    Path best = root, logical = Paths::Root;
-    for (auto name : Paths::Folders)
-    {
-        auto dir = project.Paths().Directory(name);
-        if (Inside(file, dir) && Inside(dir, best))
-        {
-            best = dir;
-            logical = Paths::Folder(name);
-        }
-    }
-    return file == best ? logical : logical / file.lexically_relative(best);
+    const auto logical = project.Paths().Logical(file);
+    if (logical.empty() && !Inside(file, root)) throw std::runtime_error("No logical path for this file.");
+    return logical;
 }
 
 std::string Library::Designer(const Path& file) const

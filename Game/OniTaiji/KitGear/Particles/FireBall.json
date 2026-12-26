@@ -44,7 +44,7 @@
   "spawnRampSec": 0.0,
   "spawnRatePerSec": 4.0,
   "spread": 1.399999976158142,
-  "texture": "KitGear/Textures/Magic/fire.png",
+  "texture": "Definitions/Textures/Magic/fire.png",
   "tint": [
     1.0,
     1.0,

@@ -341,7 +341,7 @@ void IntegratedWorkspace()
         fs::create_directories(dest.parent_path());
         fs::copy_file(entry.path(), dest);
     }
-    Workspace work(game, "KitGear/GameFlow.json");
+    Workspace work(game, "Definitions/GameFlow.json");
     CHECK(!work.error && work.view == View::Flow && !work.FlowDirty());
     CHECK(work.flow.flow.scenes.at("Title").routes.front().target == "Prologue");
     CHECK(work.flow.flow.scenes.at("Prologue").routes.front().target == "Field");
@@ -467,7 +467,7 @@ void IntegratedWorkspace()
     work.view = View::Scenario;
     work.Save();
     CHECK(!work.error && !work.doc.Dirty() && work.FlowDirty() && work.phases.draft.Dirty());
-    Workspace reopened(game, "KitGear/Scenes/Field/Phases.json");
+    Workspace reopened(game, "Definitions/Scenes/Field/Phases.json");
     CHECK(!reopened.error && reopened.view == View::Scene && !reopened.flowOpened);
     CHECK(reopened.phases.Order().size() == 3);
     reopened.ShowFlow();
@@ -619,7 +619,7 @@ void IntegratedWorkspace()
     CHECK(!talk.fromPhase && talk.tree.scope == ScenarioScope::All);
     const auto fresh = game / "Other";
     fs::create_directories(fresh / "KitGear/Scenes/Intro");
-    Workspace empty(fresh, "KitGear/GameFlow.json");
+    Workspace empty(fresh, "Definitions/GameFlow.json");
     CHECK(empty.FlowDirty() && empty.flow.flow.scenes.contains("Intro"));
     empty.flow.openScene = "Intro";
     empty.FollowScene();

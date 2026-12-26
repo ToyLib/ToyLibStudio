@@ -1,3 +1,4 @@
+#include "../../Game/ProjectData.h"
 #include "AssetDesigner/Entry.h"
 #include "AssetBrowser/Library.h"
 #include "GearUI/ImGuiSystem.h"
@@ -15,24 +16,24 @@ int main(int argc, char** argv)
     namespace fs = std::filesystem;
     if (argc > 1) toy::RenderBackendState::Get().Set(toy::ParseRenderBackend(argv[1]));
     const auto game = fs::absolute("Game/OniTaiji");
-    const fs::path shot = "KitGear/Projectiles/FireBall.json";
+    const fs::path shot = "Definitions/Projectiles/FireBall.json";
     const auto root = fs::temp_directory_path() / ("AssetDesigner-" +
         std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     CHECK(fs::create_directory(root));
     struct Cleanup { fs::path root; ~Cleanup() { std::error_code ec; fs::remove_all(root, ec); } } cleanup{root};
     const auto other = root / "Game/Other";
-    fs::create_directories((other / shot).parent_path());
-    fs::copy_file(game / shot, other / shot);
+    fs::create_directories((game_entry::ProjectData(other).Resolve(shot)).parent_path());
+    fs::copy_file(game_entry::ProjectData(game).Resolve(shot), game_entry::ProjectData(other).Resolve(shot));
     studio::assets::Library library(game);
     const std::array<fs::path, 5> files{
-        "KitGear/Objects/Campfire.json", "KitGear/Particles/Fire.json",
-        "KitGear/Projectiles/OrbitVolley.json", "KitGear/Characters/Cactoro.json",
-        "KitGear/Terrain/Field.terrain.json"
+        "Definitions/Objects/Campfire.json", "Definitions/Particles/Fire.json",
+        "Definitions/Projectiles/OrbitVolley.json", "Definitions/Characters/Cactoro.json",
+        "Definitions/Terrain/Field.terrain.json"
     };
     for (auto& file : files)
     {
-        CHECK(fs::is_regular_file(game / file));
-        CHECK(library.Designer(game / file) == "AssetDesigner");
+        CHECK(fs::is_regular_file(game_entry::ProjectData(game).Resolve(file)));
+        CHECK(library.Designer(game_entry::ProjectData(game).Resolve(file)) == "AssetDesigner");
     }
     toy::launcher::AssetLaunch::Current() = {game, files.front()};
     studio::assets::AssetDesigner app;
@@ -73,7 +74,7 @@ int main(int argc, char** argv)
         if (step == 1)
         {
             CHECK(app.ActiveFile() == files[1]);
-            app.Open(game, "KitGear/Objects/MissingPreviewFixture.json");
+            app.Open(game, "Definitions/Objects/MissingPreviewFixture.json");
             return;
         }
         if (step > 1) --step;
@@ -101,12 +102,12 @@ int main(int argc, char** argv)
                 break;
             case 12:
                 CHECK(app.ActiveGame() == other && app.ActiveFile() == shot);
-                fs::rename(other / shot, other / "temporarily-hidden");
+                fs::rename(game_entry::ProjectData(other).Resolve(shot), other / "temporarily-hidden");
                 CHECK(app.ReloadActive());
                 break;
             case 13:
                 CHECK(app.ActiveFile() == shot && app.ActiveGame() == other);
-                fs::rename(other / "temporarily-hidden", other / shot);
+                fs::rename(other / "temporarily-hidden", game_entry::ProjectData(other).Resolve(shot));
                 app.Back();
                 break;
             case 14:

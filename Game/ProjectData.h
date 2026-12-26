@@ -7,10 +7,15 @@
 namespace game_entry {
 
 // このリポジトリの作品と Designer で共有する保存先の規約。
+inline std::filesystem::path DefinitionRoot(const std::filesystem::path& game)
+{
+    return game / "KitGear";
+}
+
 class ProjectSettings : public toy::kit::DirectorySettings
 {
     using Path = std::filesystem::path;
-    static Path FileFor(const Path& game) { return game / "KitGear/Settings.json"; }
+    static Path FileFor(const Path& game) { return DefinitionRoot(game) / "Settings.json"; }
 public:
     explicit ProjectSettings(const Path& game) : DirectorySettings(FileFor(game)) {}
     static void Create(const Path& game) { DirectorySettings::Create(FileFor(game)); }
@@ -22,7 +27,7 @@ class ProjectData : public toy::kit::DefinitionPaths
     static Config Configure(const Path& game)
     {
         if (game.empty()) return {};
-        Config config{game / "KitGear", {}};
+        Config config{DefinitionRoot(game), {}};
         try
         {
             config.directories = ProjectSettings(game).Directories();

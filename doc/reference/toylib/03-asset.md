@@ -11,7 +11,7 @@
 | マウント名 | 読み込み先 |
 |---|---|
 | `toy::Mount::Assets` | 作品の `Assets/` |
-| `toy::Mount::Definitions` | 作品の `KitGear/`。Gear Config のフォルダ設定を反映 |
+| `toy::Mount::Definitions` | 論理名は `Definitions/`。ゲーム側が定義ルートとフォルダーの対応を登録する。このリポジトリの既定の保存先は作品の `KitGear/` |
 | `toy::Mount::ToyKit` | 共通の `ToyKit/Assets/` |
 
 ```cpp

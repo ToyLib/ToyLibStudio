@@ -3,7 +3,7 @@
 [GameApplication](architecture.md) はゲームと同じ配布先の `ToyKit/Assets` を `ToyKit` という名前でマウントする。
 独自の Application では [ProjectPaths](../../ToyKit/include/KitCore/ProjectPaths.h) の `ProjectPaths::Mount(*GetAssetManager(), "Game/Example")` で Assets、ToyKit 標準素材、Shaders を登録する。`ProjectPaths::Base(assets)` は Assets の親を返す。作品の Lua はこのルートの Scripts から読み込む。
 KitGear の設定も使う場合は `game_entry::ProjectData::Mount(*GetAssetManager(), "Game/Example")` を呼ぶ。標準の登録もこの中で行う。
-ゲーム固有の `KitGear/...` と `Assets` からの相対パスは引き続き使用できる。同名ファイルを置いても参照先は自動で切り替わらない。
+ゲーム固有の `Definitions/...` と `Assets` からの相対パスは引き続き使用できる。同名ファイルを置いても参照先は自動で切り替わらない。
 
 | 論理パス | 用途 |
 |---|---|
@@ -64,7 +64,7 @@ Enemy と Companion は標準のステートマシンを複製する。複製後
 ## ゲーム専用に加工する
 
 共有素材をそのまま使う場合はコピー不要。編集する場合は Gear Config でフォルダー設定を保存し、**標準素材を複製** から対象を選ぶ。主人公はモデル・BIN・画像を一緒にコピーする。既存のファイルは上書きしない。
-フォントはゲームの `Assets/Font`、他の素材は Studio の各フォルダーに保存する。各エディタで使いたい箇所だけ複製先を選び直す。例えば足音は `ToyKit/SE/Walk.wav` から `KitGear/SE/Walk.wav` に変更する。
+フォントはゲームの `Assets/Font`、他の素材は Studio の各フォルダーに保存する。各エディタで使いたい箇所だけ複製先を選び直す。例えば足音は `ToyKit/SE/Walk.wav` から `Definitions/SE/Walk.wav` に変更する。
 
 ## 配布と由来
 

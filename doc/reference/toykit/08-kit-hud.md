@@ -79,7 +79,7 @@ HUD タブで MessageBox を選ぶと **Sample Text** の先頭ページをゲ�
   "id": "StatusIcon",
   "type": "Image",
   "layout": { "anchor": "TopLeft", "offset": [12, 12], "size": [48, 48] },
-  "texture": "KitGear/Textures/UI/lockon.png",
+  "texture": "Definitions/Textures/UI/lockon.png",
   "drawOrder": 94
 }
 ```
