@@ -47,7 +47,7 @@ body.SetHitReceiver([](toy::kit::Character& target, const toy::IntParameters& hi
 
 [OniTaiji の規則](../../../ToyKit/include/KitCharacter/Health.h) は正の `maxHp` から `hp` を初期化し、正の `damage` を引きます。`despawnOnDeath` は 0 で残留、1 で退場です。これらのキーの意味は作品が決めます。
 
-ゲーム中は `CharacterRegistry::ForRuntime(*app.GetAssetManager(), data)` で登録済みの行動と標準プリセットを取得します。Kit 単体では C++ で登録したキャラクターと作品の `Scripts/` を使います。`game_entry::ProjectData::Mount` を指定した作品では、さらに KitGear のキャラクター定義、Lua 宣言、状態グラフ、行動の差分を利用できます。Designer は `ForProject(paths, data)` に作品の `DefinitionPaths`を渡し、編集用に生成した API も照合します。
+ゲーム中は `CharacterRegistry::ForRuntime(*app.GetAssetManager(), data)` で登録済みの行動と標準プリセットを取得します。定義ルートを設定しない作品では、C++ で登録したキャラクターと標準プリセットを使います。`game_entry::ProjectData::Mount` を指定した作品では、さらに KitGear のキャラクター定義、Lua 宣言、状態グラフ、行動の差分を利用できます。Designer は `ForProject(paths, data)` に作品の `DefinitionPaths` を渡し、編集用に生成した API も照合します。
 
 | 決める内容 | 場所 |
 |---|---|
@@ -75,6 +75,8 @@ body.SetHitReceiver([](toy::kit::Character& target, const toy::IntParameters& hi
 Gear で追加した技は `actionDefinitions` の `type` を確認します。弾の型を差し替えられるテンプレート実装は [FireProjectileAction.h](../../../ToyKit/include/KitCharacter/Actions/FireProjectileAction.h) と [HealAction.h](../../../ToyKit/include/KitCharacter/Actions/HealAction.h) にあります。[桃太郎の操作と実装の対応表](../../examples/onitaiji-player.md#入力から-action-を選ぶ) も参照してください。
 
 ## 1. ゲームとCharacter Designerの関係
+
+[BehaviorJson.h](../../../ToyKit/include/KitCharacter/BehaviorJson.h) の `ParseBehaviorDeclaration`、`LoadBehaviorDeclaration`、`BehaviorDeclarationJson`、`UpdateBehaviorActions` が行動宣言の JSON を扱います。`CharacterAPIJson` と `BehaviorLuaAnnotations` は登録情報から開発用の一覧を生成します。CharacterAPI ツールは出力先の親にある `Settings.json` のキャラクター保存先を使って、個体別の技も補完候補に含めます。
 
 CharacterDesigner は [BehaviorProject](../../../ToyKit/include/KitStudio/BehaviorProject.h) を通じて行動定義を扱います。`Scan` でグラフを列挙し、`Effective` で個体の差分を適用します。`Save` は Lua と宣言を先に保存し、参照の検証後にグラフとキャラクターを保存します。失敗時は変更を逆順に復元します。保存中に外部で変更されたファイルは残し、復元できなかったパスを報告します。
 

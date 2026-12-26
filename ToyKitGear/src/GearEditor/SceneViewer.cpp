@@ -49,7 +49,7 @@ SceneViewer::SceneViewer(Application& app, GameFlow& flow, std::string stage)
 
 bool SceneViewer::Available() const
 {
-    return mFlow && GetApp()->IsDeveloperMode() && DefinitionPaths::IsManaged(*GetApp()->GetAssetManager());
+    return mFlow && GetApp()->IsDeveloperMode() && DefinitionPaths(*GetApp()->GetAssetManager()).Enabled();
 }
 
 bool SceneViewer::HandleInput(const InputState& input)

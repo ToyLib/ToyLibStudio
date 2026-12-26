@@ -85,8 +85,6 @@ struct CharacterRegistry
     // 登録入口はあるが CharacterModule がない作品だけを自動生成から除外する。
     static std::optional<CharacterRegistry> TryCatalog(const std::string& game);
     static CharacterRegistry Catalog(const std::string& game);
-    std::string Metadata(const std::string& game) const;
-    std::string LuaAnnotations() const;
     std::filesystem::path ScriptPath(const BehaviorSpec& spec) const;
     std::unique_ptr<Behavior> Create(const character::StateDefinition& row, const std::string& actor) const;
     void Standard(const CharacterDesc& data);
@@ -117,14 +115,6 @@ struct BehaviorDeclaration
     std::string id;
     CharacterRegistry::BehaviorSpec spec;
     bool inherits = false;
-
-    static BehaviorDeclaration Parse(const std::string& source);
-    static BehaviorDeclaration Load(const std::filesystem::path& file);
-    std::string ToJson() const;
-    // 外部で変更された他の項目を保持し、アクション一覧だけを更新する。
-    static std::string UpdateActions(const std::string& source, const std::string& expectedId,
-                                     const std::vector<std::string>& original,
-                                     const std::vector<std::string>& actions);
 };
 
 // One snapshot per scene. Refresh invalidates definitions for future spawns only.
@@ -139,7 +129,6 @@ public:
 private:
     friend struct CharacterRegistry;
     using Scripts = std::map<std::string, BehaviorDeclaration>;
-    static Scripts ReadScripts(const DefinitionPaths& paths);
     std::map<std::pair<std::filesystem::path, std::filesystem::path>, Scripts> scripts;
     std::set<std::filesystem::path> verified;
     std::map<std::filesystem::path, StateGraph> graphs;

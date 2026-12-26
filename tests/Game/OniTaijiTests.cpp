@@ -1,3 +1,4 @@
+#include "KitCharacter/BehaviorJson.h"
 #include "../../Game/ProjectData.h"
 #include "TestSupport.h"
 #include "KitCharacter/StateMachinePresets.h"
@@ -92,13 +93,13 @@ void RunOniTaijiTests()
     toy::kit::runtime::CharacterRegistry unarmed;
     unarmed.Standard(peaceful);
     CHECK(!unarmed.actions.contains("ToyKit.Melee"));
-    const auto before = registry.Metadata("OniTaiji");
+    const auto before = CharacterAPIJson(registry, "OniTaiji");
     {
         game_entry::OniTaiji::Application gameApp;
         CHECK(gameApp.GetAssetManager()->ResolvePath(toy::Mount::Definitions, "GameFlow.json")
               == "Game/OniTaiji/KitGear/GameFlow.json");
     }
-    CHECK(toy::kit::runtime::CharacterRegistry::ForProject(game_entry::ProjectData(game), player).Metadata("OniTaiji") == before);
+    CHECK(CharacterAPIJson(toy::kit::runtime::CharacterRegistry::ForProject(game_entry::ProjectData(game), player), "OniTaiji") == before);
 
     for (const std::string id : {"Momotaro", "Cactoro", "Bunny"})
     {

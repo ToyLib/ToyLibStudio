@@ -67,7 +67,7 @@ inline void CopyStandardGroup(const fs::path& game, size_t index)
     const toy::kit::DefinitionPaths paths(game, {studio, settings.Directories()}); // 無効な設定で既定の保存先へ書き込まない。
     const bool font = std::string_view(group.folder) == toy::kit::DefinitionPaths::Font;
     const auto to = font ? fs::path("Assets") / group.folder
-                         : paths.DefinitionDirectory(group.folder).lexically_relative(game);
+                         : paths.Directory(group.folder).lexically_relative(game);
 
     auto checked = [](fs::path root, const fs::path& relative) {
         for (const auto& part : relative)
@@ -101,7 +101,7 @@ inline void CopyStandardGroup(const fs::path& game, size_t index)
         enqueue(from / file, to / file);
         if (std::string_view(group.folder) == toy::kit::DefinitionPaths::Characters)
         {
-            enqueue("Templates/StateGraphs" / file, (paths.DefinitionDirectory(toy::kit::DefinitionPaths::StateGraphs) / file).lexically_relative(game));
+            enqueue("Templates/StateGraphs" / file, (paths.Directory(toy::kit::DefinitionPaths::StateGraphs) / file).lexically_relative(game));
         }
     }
     size_t copied = 0;

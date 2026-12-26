@@ -97,7 +97,7 @@ std::optional<CharacterDesc> LoadCharacter(toy::Application& app, const std::fil
     try
     {
         const auto path = relativePath.lexically_normal();
-        if (!path.empty() && *path.begin() == DefinitionPaths::Root && !DefinitionPaths::IsManaged(*assets))
+        if (!path.empty() && *path.begin() == DefinitionPaths::Root && !root.Enabled())
         {
             throw std::runtime_error("Character requires a definitions mount");
         }

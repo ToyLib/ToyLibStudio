@@ -1,6 +1,5 @@
 #include "KitScene/EnvironmentDocument.h"
 #include "../JsonDocument.h"
-#include "KitCore/ProjectPaths.h"
 #include "EnvironmentJson.h"
 #include "Utils/Log.h"
 #include <algorithm>
@@ -39,7 +38,7 @@ std::vector<std::string> PresetNames(const fs::path& dir)
 } // namespace
 
 EnvironmentDocument::EnvironmentDocument(const AssetManager& assets, std::string sceneID, EnvironmentDesc initial)
-    : mAssets(assets), mSceneID(DefinitionPaths::SceneDirectory(sceneID).empty() ? "" : std::move(sceneID)),
+    : mAssets(assets), mSceneID(!DefinitionPaths::ValidId(sceneID) ? "" : std::move(sceneID)),
       mInitial(initial), mSaved(std::move(initial))
 {
 }
@@ -55,22 +54,16 @@ bool EnvironmentDocument::Open(const std::string& path)
 
 std::vector<std::string> EnvironmentDocument::Presets() const
 {
-    const auto& assets = mAssets;
-    const auto dir = DefinitionPaths::SceneDirectory(assets, mSceneID);
-    if (dir.empty())
-    {
-        return {};
-    }
-    return PresetNames(DefinitionPaths::ResolveMounted(assets, dir) / DefinitionPaths::Environments);
+    return ListPresets(DefinitionPaths(mAssets), mSceneID);
 }
 
 std::vector<std::string> EnvironmentDocument::ListPresets(const DefinitionPaths& paths, const std::string& sceneID)
 {
-    if (paths.GameRoot().empty() || DefinitionPaths::SceneDirectory(sceneID).empty())
+    if (paths.DataRoot().empty() || !DefinitionPaths::ValidId(sceneID))
     {
         return {};
     }
-    return PresetNames(paths.Directory(DefinitionPaths::Scenes) / sceneID / DefinitionPaths::Environments);
+    return PresetNames(paths.Resolve(DefinitionPaths::Scene(sceneID)) / DefinitionPaths::Environments);
 }
 
 bool EnvironmentDocument::CreatePreset(const std::string& id, const EnvironmentDesc& settings)
@@ -79,7 +72,7 @@ bool EnvironmentDocument::CreatePreset(const std::string& id, const EnvironmentD
     {
         return false;
     }
-    const auto dir = DefinitionPaths::SceneDirectory(mAssets, mSceneID);
+    const auto dir = DefinitionPaths(mAssets).SceneDirectory(mSceneID);
     if (dir.empty() || !SaveAs(dir + DefinitionPaths::Environments + "/" + id + ".json", settings))
     {
         return false;
@@ -119,8 +112,8 @@ bool EnvironmentDocument::SwitchPreset(const std::string& id)
         {
             return false;
         }
-        const auto& assets = mAssets;
-        const auto path = DefinitionPaths::ResolveMounted(assets, DefinitionPaths::SceneDirectory(assets, mSceneID)) / DefinitionPaths::Environments / (id + ".json");
+        const auto path = DefinitionPaths(mAssets).Resolve(DefinitionPaths::Scene(mSceneID)) /
+                          DefinitionPaths::Environments / (id + ".json");
         if (!LoadFile(path.string()))
         {
             return false;
@@ -163,14 +156,14 @@ namespace {
 // Studio とゲームの各マウント内だけに新規作成する。途中のリンクもたどらない。
 fs::path ResolveNewFile(const AssetManager& assets, const fs::path& file)
 {
-    const bool inStudio = *file.begin() == DefinitionPaths::Root;
-    if (inStudio && !DefinitionPaths::IsManaged(assets))
+    const DefinitionPaths paths(assets);
+    if (*file.begin() != DefinitionPaths::Root || paths.DataRoot().empty())
     {
         return {};
     }
-    auto path = inStudio ? assets.ResolvePath(DefinitionPaths::Root, {}) : fs::path(assets.GetAssetsPath());
+    auto path = paths.DataRoot();
     if (fs::is_symlink(path)) return {};
-    const auto relative = DefinitionPaths::ResolveMounted(assets, file).lexically_relative(path);
+    const auto relative = paths.Resolve(file).lexically_relative(path);
     if (relative.empty())
     {
         return {};
@@ -210,11 +203,6 @@ bool EnvironmentDocument::SaveAs(const std::string& relativePath, const Environm
         }
 
         const auto& manager = mAssets;
-        const auto project = ProjectPaths::Base(manager);
-        if (project.empty())
-        {
-            return false;
-        }
         const auto path = ResolveNewFile(manager, file);
         if (path.empty())
         {
@@ -232,7 +220,7 @@ bool EnvironmentDocument::SaveAs(const std::string& relativePath, const Environm
             return true;
         }
         mPath = path.string();
-        if (file == DefinitionPaths::SceneDirectory(manager, mSceneID) + DefinitionPaths::EnvironmentFile)
+        if (file == DefinitionPaths(manager).SceneDirectory(mSceneID) + DefinitionPaths::EnvironmentFile)
         {
             mDefaultPath = mPath;
             mInitial.reset();

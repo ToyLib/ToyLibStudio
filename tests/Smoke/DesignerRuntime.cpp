@@ -1,3 +1,4 @@
+#include "KitCharacter/BehaviorJson.h"
 #include "../../Game/ProjectData.h"
 #include <imgui_internal.h>
 #include "Render/RenderBackendState.h"
@@ -72,7 +73,7 @@ void CheckDesignerRuntime(toy::Application& app)
         auto offline = dir / "NativeOnly";
         fs::create_directories(offline / "KitGear/Generated");
         std::ofstream(offline / "KitGear/Generated/CharacterAPI.json") <<
-            rt::CharacterRegistry::Catalog("StarRelay").Metadata("NativeOnly");
+            CharacterAPIJson(rt::CharacterRegistry::Catalog("StarRelay"), "NativeOnly");
         auto native = rt::CharacterRegistry::ForProject(game_entry::ProjectData(offline), data);
         CHECK(native.offline && native.behaviors.at("StarRelay.Welcome").catalogOnly);
         CHECK(native.behaviors.at("ToyKit.Patrol").preset);
@@ -239,7 +240,7 @@ void CheckDesignerRuntime(toy::Application& app)
         CHECK(debug.Machine().Current() == "Waiting");
     }
     const auto gameRoot = game.game;
-    const std::string file = "Behaviors/Welcome.lua";
+    const std::string file = "GameBehaviorScripts/Welcome.lua";
     {
         // Recreate the sample with the same creation/save operations as the editor.
         auto npc = guide;
@@ -247,7 +248,7 @@ void CheckDesignerRuntime(toy::Application& app)
         BehaviorDraft route;
         BehaviorDraft::Spec spec;
         spec.defaults = {{"delay",4},{"distance",2},{"speed",2}};
-        route.Add(game, "Route", spec, ReadScript(game_entry::ProjectData(root), "Behaviors/Patrol.lua"));
+        route.Add(game, "Route", spec, ReadScript(game_entry::ProjectData(root), "GameBehaviorScripts/Patrol.lua"));
         auto graph = d;
         graph.id = npc.stateGraph = "RouteTest";
         graph.states.push_back({"Patrol","StarRelay.Route",{},{}, "Lua"});

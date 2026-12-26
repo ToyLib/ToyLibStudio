@@ -1,4 +1,5 @@
 #include "KitCharacter/CharacterAPIExporter.h"
+#include "KitStudio/DirectorySettings.h"
 #include <stdexcept>
 #include <string_view>
 #include <iostream>
@@ -16,8 +17,14 @@ int main(int argc, char** argv) try
     {
         return 2;
     }
-    const bool found = check ? toy::kit::CharacterAPIExporter::Verify(argv[1], argv[2])
-                             : toy::kit::CharacterAPIExporter::Export(argv[1], argv[2]);
+    // CLI の出力先と同じ定義ルートにある作品設定を生成時にも反映する。
+    const auto output = std::filesystem::absolute(argv[2]).lexically_normal();
+    const auto root = output.parent_path();
+    auto directories = toy::kit::DirectorySettings(root / "Settings.json").Directories();
+    directories[toy::kit::DefinitionPaths::Generated] = output.filename();
+    const toy::kit::DefinitionPaths paths(root, {root, std::move(directories)});
+    const bool found = check ? toy::kit::CharacterAPIExporter::Verify(argv[1], paths)
+                             : toy::kit::CharacterAPIExporter::Export(argv[1], paths);
     if (!found)
     {
         if (!optional)

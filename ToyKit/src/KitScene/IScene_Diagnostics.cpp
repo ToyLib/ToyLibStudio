@@ -127,12 +127,12 @@ HudLayoutDesc IScene::InspectHud(SceneDiagnostics& report, const HudLayoutDesc* 
     else
     {
         const std::string id = GetSceneID();
-        if (!DefinitionPaths::ValidId(id) || report.assets.SplitPath(toy::Mount::Definitions).first != toy::Mount::Definitions)
+        const DefinitionPaths paths(report.assets);
+        if (!DefinitionPaths::ValidId(id) || !paths.Enabled())
         {
             return {};
         }
-        const DefinitionPaths paths(report.assets);
-        report.hudFile = (paths.Resolve(DefinitionPaths::Scene(id)) / DefinitionPaths::HudAssignmentFile).string();
+        report.hudFile = paths.Resolve(DefinitionPaths::Scene(id) / DefinitionPaths::HudAssignmentFile).string();
         try
         {
             const auto assignment = LoadHudAssignment(paths, id);

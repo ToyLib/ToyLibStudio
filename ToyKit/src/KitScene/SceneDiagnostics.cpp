@@ -49,7 +49,7 @@ void SceneDiagnostics::Asset(const std::string& file, const std::string& id, con
         return;
     }
     std::error_code ec;
-    if (!std::filesystem::is_regular_file(DefinitionPaths::ResolveMounted(assets, path), ec))
+    if (!std::filesystem::is_regular_file(DefinitionPaths(assets).Resolve(path), ec))
     {
         Report(file, id, "missing asset: " + path);
     }
@@ -74,7 +74,7 @@ void SceneDiagnostics::CheckLayout(const SceneLayoutDesc& scene)
         {
             try
             {
-                const auto terrain = TerrainAsset::Load(DefinitionPaths::ResolveMounted(assets, ground.terrain));
+                const auto terrain = TerrainAsset::Load(DefinitionPaths(assets).Resolve(ground.terrain));
                 Asset(ground.terrain,"material.texture",terrain.texture);
             }
             catch (const std::exception& ex)
@@ -118,11 +118,12 @@ void SceneDiagnostics::CheckLayout(const SceneLayoutDesc& scene)
     }
 
     // C++ 登録も可能なため定義のない ID はシーンの登録一覧と照合する。
-    if (!DefinitionPaths::IsManaged(assets))
+    const DefinitionPaths paths(assets);
+    if (!paths.Enabled())
     {
         return;
     }
-    const DefinitionPaths paths(assets);
+
     auto definitions = [&](const char* folder, const auto& ids, auto inspect) {
         if (ids.empty())
         {
@@ -146,9 +147,9 @@ void SceneDiagnostics::CheckLayout(const SceneLayoutDesc& scene)
         }
     };
     definitions(DefinitionPaths::Characters, characters, [&](const auto& file, const auto& id) {
-        const auto c = character::ReadCharacter(DefinitionPaths::ResolveMounted(assets, file));
+        const auto c = character::ReadCharacter(DefinitionPaths(assets).Resolve(file));
         const auto graph = DefinitionPaths::Graph(c.stateGraph).generic_string();
-        if (c.stateGraph.empty() || !std::filesystem::is_regular_file(DefinitionPaths::ResolveMounted(assets, graph)))
+        if (c.stateGraph.empty() || !std::filesystem::is_regular_file(DefinitionPaths(assets).Resolve(graph)))
         {
             const auto registry = runtime::CharacterRegistry::ForRuntime(assets, c);
             const auto machine = registry.GraphId(c);

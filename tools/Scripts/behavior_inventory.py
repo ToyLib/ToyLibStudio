@@ -32,8 +32,8 @@ def definition_dirs(studio):
     settings = studio / "Settings.json"
     mapping = read(settings).get("directories", {}) if settings.is_file() else {}
     result = {}
-    for key in ("Characters", "StateGraphs", "BehaviorOverrides", "BehaviorScripts"):
-        default = "Scripts/Behaviors" if key == "BehaviorScripts" else key
+    for key in ("Characters", "StateGraphs", "BehaviorOverrides", "BehaviorScripts", "GameBehaviorScripts"):
+        default = {"BehaviorScripts": "Scripts/Behaviors", "GameBehaviorScripts": "Scripts/GameBehaviors"}.get(key, key)
         value = mapping.get(key.lower(), default)
         if (not value or value.endswith("/") or "\\" in value or ":" in value
                 or Path(value).is_absolute() or any(part in (".", "..") for part in value.split("/"))):
@@ -79,12 +79,12 @@ def inventory(root, game, scanner=None):
             raise ValueError(f"Invalid preset ID: {path}")
         scripts[spec["id"]] = (path, path.with_suffix(".lua"), spec)
     directory = dirs["BehaviorScripts"]
-    game_scripts = base / "Scripts/Behaviors"
+    game_scripts = dirs["GameBehaviorScripts"]
     for name, spec in native.items():
         if "script" not in spec:
             continue
         script = spec["script"]
-        filename = script.removeprefix("Behaviors/")
+        filename = script.removeprefix("GameBehaviorScripts/")
         if (not filename.endswith(".lua") or filename.startswith(".")
                 or any(c in filename for c in "/\\:\0") or name in scripts):
             raise ValueError(f"Invalid registered Lua script: {game}/{name}")
@@ -281,8 +281,9 @@ def verify_runtime_dir(source, runtime_dir, games):
         if definition_dirs(runtime_dir / relative) != expected:
             raise ValueError(f"Different behavior directory settings: {game}")
         for key, folder in dirs.items():
-            groups[folder.relative_to(source)] = ("*.lua", "*.json") if key == "BehaviorScripts" else ("*.json",)
-        groups[f"Game/{game}/Scripts/Behaviors"] = ("*.lua",)
+            groups[folder.relative_to(source)] = {
+                "BehaviorScripts": ("*.lua", "*.json"), "GameBehaviorScripts": ("*.lua",)
+            }.get(key, ("*.json",))
         groups[f"Game/{game}/KitGear/Generated"] = ("CharacterAPI.json", "BehaviorAPI.lua")
     for folder, patterns in groups.items():
         def files(root):

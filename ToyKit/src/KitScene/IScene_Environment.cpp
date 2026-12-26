@@ -41,7 +41,7 @@ bool IScene::SaveAudio(const SceneAudioDesc& settings)
 
 bool IScene::LoadEnvironment(const std::string& file)
 {
-    const auto path = DefinitionPaths::ResolveMounted(*mApp->GetAssetManager(), file).string();
+    const auto path = DefinitionPaths(*mApp->GetAssetManager()).Resolve(file).string();
     if (mEnvironment)
     {
         return mEnvironment->Document().Path() == path && mEnvironment->Reload();

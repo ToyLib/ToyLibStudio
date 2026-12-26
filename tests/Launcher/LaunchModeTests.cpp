@@ -217,7 +217,7 @@ void RunLaunchModeTests()
     launcher::AssetLaunch::Current() = {root / "Game/StarRelay", layout};
     auto plain = launch({});
     CHECK(plain && kit::gear::ImGuiSystem::Get(*plain) && launcher::AssetLaunch::Current().game.empty());
-    CHECK(!game_entry::ProjectData::IsManaged(*plain->GetAssetManager()));
+    CHECK(!kit::DefinitionPaths(*plain->GetAssetManager()).Enabled());
     CHECK(kit::ProjectPaths::Base(*plain->GetAssetManager()) == "Game/StarRelay");
     start(std::move(plain), true, "Title");
     CHECK(!fs::exists(stale / "Scenes"));

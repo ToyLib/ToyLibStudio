@@ -1,3 +1,4 @@
+#include "KitCharacter/BehaviorJson.h"
 #include "KitCharacter/CharacterAPIExporter.h"
 #include "KitCharacter/CharacterRegistry.h"
 #include "KitCharacter/CharacterFile.h"
@@ -7,7 +8,7 @@
 
 namespace toy::kit {
 namespace {
-bool ProcessCatalog(const std::string& game, const std::filesystem::path& directory, bool verify)
+bool ProcessCatalog(const std::string& game, const DefinitionPaths& paths, bool verify)
 {
     auto catalog = runtime::CharacterRegistry::TryCatalog(game);
     if (!catalog)
@@ -15,8 +16,9 @@ bool ProcessCatalog(const std::string& game, const std::filesystem::path& direct
         return false;
     }
 
-    const auto process = [&](const char* name, const std::string& text) {
-        const auto path = directory / name;
+    if (paths.DataRoot().empty()) throw std::invalid_argument("Missing definition root");
+    const auto process = [&](const std::filesystem::path& logical, const std::string& text) {
+        const auto path = paths.Resolve(logical);
         {
             std::ifstream input(path, std::ios::binary);
             if (input && std::string(std::istreambuf_iterator<char>(input), {}) == text)
@@ -28,7 +30,7 @@ bool ProcessCatalog(const std::string& game, const std::filesystem::path& direct
         {
             throw std::runtime_error("Stale API: " + path.string());
         }
-        std::filesystem::create_directories(directory);
+        std::filesystem::create_directories(path.parent_path());
         std::ofstream output(path, std::ios::binary);
         output << text;
         output.close();
@@ -37,9 +39,9 @@ bool ProcessCatalog(const std::string& game, const std::filesystem::path& direct
             throw std::runtime_error("Cannot write API: " + path.string());
         }
     };
-    const auto metadata = catalog->Metadata(game);
+    const auto metadata = CharacterAPIJson(*catalog, game);
     // C++ API と個体別の技を区別する。Lua 補完には全キャラクターの技を含める。
-    const auto characters = directory.parent_path() / "Characters";
+    const auto characters = paths.Directory(DefinitionPaths::Characters);
     if (std::filesystem::is_directory(characters))
     {
         for (const auto& entry : std::filesystem::recursive_directory_iterator(characters))
@@ -50,19 +52,19 @@ bool ProcessCatalog(const std::string& game, const std::filesystem::path& direct
             catalog->actions.merge(local.actions);
         }
     }
-    process("CharacterAPI.json", metadata);
-    process("BehaviorAPI.lua", catalog->LuaAnnotations());
+    process(DefinitionPaths::CharacterAPI(), metadata);
+    process(DefinitionPaths::BehaviorAPI(), BehaviorLuaAnnotations(*catalog));
     return true;
 }
 } // namespace
 
-bool CharacterAPIExporter::Export(const std::string& game, const std::filesystem::path& directory)
+bool CharacterAPIExporter::Export(const std::string& game, const DefinitionPaths& paths)
 {
-    return ProcessCatalog(game, directory, false);
+    return ProcessCatalog(game, paths, false);
 }
 
-bool CharacterAPIExporter::Verify(const std::string& game, const std::filesystem::path& directory)
+bool CharacterAPIExporter::Verify(const std::string& game, const DefinitionPaths& paths)
 {
-    return ProcessCatalog(game, directory, true);
+    return ProcessCatalog(game, paths, true);
 }
 } // namespace toy::kit

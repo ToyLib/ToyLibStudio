@@ -82,8 +82,9 @@ EventDocument ReadEvents(const std::filesystem::path& file)
 
 void RegisterProjectEvents(EventRegistry& registry, const toy::AssetManager& assets)
 {
-    if (!DefinitionPaths::IsManaged(assets)) return;
-    const auto file = DefinitionPaths(assets).Resolve(DefinitionPaths::Events());
+    const DefinitionPaths paths(assets);
+    if (!paths.Enabled()) return;
+    const auto file = paths.Resolve(DefinitionPaths::Events());
     if (std::filesystem::exists(file)) registry = ReadEvents(file).Build(registry);
 }
 

@@ -17,9 +17,9 @@ def create_designer_fixture(root):
     api = json.loads((repo / "Game/StarRelay/Generated/CharacterAPI.json").read_text())
     for behavior in api["behaviors"]:
         if behavior["id"] in ("StarRelay.Welcome", "StarRelay.Patrol", "StarRelay.Courier"):
-            behavior["script"] = "Behaviors/" + behavior["id"].split(".")[1] + ".lua"
+            behavior["script"] = "GameBehaviorScripts/" + behavior["id"].split(".")[1] + ".lua"
     (root / catalog).write_text(json.dumps(api))
-    scripts = studio.parent / "Scripts/Behaviors"
+    scripts = studio / "Scripts/GameBehaviors"
     (root / scripts).mkdir(parents=True)
     for name in ("Welcome.lua", "Patrol.lua", "Courier.lua"):
         script = scripts / name

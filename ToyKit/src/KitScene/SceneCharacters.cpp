@@ -328,11 +328,12 @@ void SceneCharacters::Refresh()
         mPlayers.emplace(id, character::CharacterEntry{data.name, data.role, {}, data.combat.has_value()});
     }
     const auto& assets = *app->GetAssetManager();
-    if (!DefinitionPaths::IsManaged(assets))
+    const DefinitionPaths paths(assets);
+    if (!paths.Enabled())
     {
         return;
     }
-    const auto catalog = character::ScanCharacters(DefinitionPaths(assets));
+    const auto catalog = character::ScanCharacters(paths);
     for (const auto& [id, entry] : catalog)
     {
         if (mPlayerDefinitions.contains(id))
@@ -469,9 +470,9 @@ void SceneCharacters::PlaceLayout(const SceneLayoutDesc& layout)
     {
         const auto& assets = *mScene.GetApp()->GetAssetManager();
         auto difficulty = mScene.mCodeDifficulty.value_or(SpawnDifficultyDesc{});
-        if (!mScene.mCodeDifficulty && DefinitionPaths::IsManaged(assets))
+        if (const DefinitionPaths paths(assets); !mScene.mCodeDifficulty && paths.Enabled())
         {
-            const auto file = DefinitionPaths(assets).Resolve(DefinitionPaths::Difficulty());
+            const auto file = paths.Resolve(DefinitionPaths::Difficulty());
             try
             {
                 const auto settings = LoadSpawnDifficulty(file);

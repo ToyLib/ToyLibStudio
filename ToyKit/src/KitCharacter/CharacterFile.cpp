@@ -78,8 +78,11 @@ std::filesystem::path BehaviorScriptPath(const DefinitionPaths& paths, const std
 {
     namespace fs = std::filesystem;
     if (!ValidBehaviorScriptName(script)) return {};
-    const auto folder = script.starts_with(GameBehaviorPrefix) ? nullptr : DefinitionPaths::BehaviorScripts;
-    return paths.ScriptFile(folder, fs::path(std::u8string(script.begin(), script.end())));
+    std::string_view name(script);
+    const bool registered = name.starts_with(GameBehaviorPrefix);
+    if (registered) name.remove_prefix(GameBehaviorPrefix.size());
+    return paths.ScriptFile(registered ? DefinitionPaths::GameBehaviorScripts : DefinitionPaths::BehaviorScripts,
+                            fs::path(std::u8string(name.begin(), name.end())));
 }
 
 bool ValidId(const std::string& id)

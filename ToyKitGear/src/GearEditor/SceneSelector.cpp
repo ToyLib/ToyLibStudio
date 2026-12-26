@@ -55,12 +55,12 @@ void SceneSelector::Open(GameFlow& flow, const SceneViewer& viewer)
             mScene = static_cast<int>(mRows.size());
             collect(flow.CurrentScene()->Phases().Desc());
         }
-        else if (!DefinitionPaths::SceneDirectory(id).empty())
+        else if (DefinitionPaths::ValidId(id))
         {
             // 未入場のシーンは生成せず、登録 ID に対応するファイルのみ参照する。
             try
             {
-                const auto file = DefinitionPaths::ResolveMounted(assets, DefinitionPaths::Scene(id) / DefinitionPaths::PhasesFile);
+                const auto file = DefinitionPaths(assets).Resolve(DefinitionPaths::Scene(id) / DefinitionPaths::PhasesFile);
                 if (std::filesystem::exists(file)) collect(ReadPhases(file));
             }
             catch (const std::exception& e)

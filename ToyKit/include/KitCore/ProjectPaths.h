@@ -7,7 +7,6 @@
 namespace toy::kit {
 
 // 作品の Assets と共通素材、実行ファイル側のシェーダーを登録する。
-// Scripts は Base(assets) / "Scripts" から読み、素材検索には含めない。
 class ProjectPaths
 {
     using Path = std::filesystem::path;

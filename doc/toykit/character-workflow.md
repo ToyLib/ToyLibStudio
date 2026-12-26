@@ -22,10 +22,12 @@
 
 Designer はゲーム直下の `KitGear/` を検出します。ゲーム中にもその定義を使う場合は、[Entry.h の ProjectMount](../setup/launcher.md#作品ごとの開発機能) を `GameApplication` の第3引数に指定します。導入前は各 Designer のゲーム一覧に表示されず、開発者モードでも F9・F10 のシーンツールは開きません。**Gear Config** のみ、未導入ゲームを選んで管理を開始できます。ゲームを選ぶだけではフォルダーは作成されません。
 
-[環境構築](../setup/README.md) を済ませ、**ToyLib Game Launcher → ToyKit Gear → Gear Config** で未導入の **Meadow** を選びます。**KitGear 管理を開始…** で作成先を確認して **作成** を押すと、`Game/Meadow/KitGear/` に標準フォルダーと `Settings.json` ができます。ビルド先から起動するとコピー側に作成されるため、開発中はリポジトリ直下で起動してください。ランチャーで **ToyKit Gear → Asset Designer → キャラクター** を開き、**Meadow** を選びます。候補が 1 件なら自動で開きます。空の KitGear でも選択でき、初回に以下の 11 フォルダが作成されます。
+[環境構築](../setup/README.md) を済ませ、**ToyLib Game Launcher → ToyKit Gear → Gear Config** で未導入の **Meadow** を選びます。**KitGear 管理を開始…** で作成先を確認して **作成** を押すと、`Game/Meadow/KitGear/` に標準フォルダーと `Settings.json` ができます。ビルド先から起動するとコピー側に作成されるため、開発中はリポジトリ直下で起動してください。ランチャーで **ToyKit Gear → Asset Designer → キャラクター** を開き、**Meadow** を選びます。候補が 1 件なら自動で開きます。空の KitGear でも選択でき、初回に以下を含む標準フォルダーが作成されます。
 
 | KitGear 以下 | 置くもの | 使う場所 |
 |---|---|---|
+| `Scripts/Behaviors/` | Designer で作る Lua と宣言 JSON | Behavior Designer |
+| `Scripts/GameBehaviors/` | C++ で登録する Lua | `GameBehaviorScripts/Guard.lua` |
 | `Characters/` | キャラクター定義 JSON | Designer の「編集中」、Layout の NPC、仲間、敵 |
 | `Models/` | アニメーション付きモデルと関連ファイル | Designer → New |
 | `Textures/` | PNG、JPEG、BMP | マーカー画像、パーティクル画像 |
@@ -40,7 +42,7 @@ Designer はゲーム直下の `KitGear/` を検出します。ゲーム中に�
 
 この例では地面を `KitGear/Terrain/ground.glb`、キャラクターのモデルを `KitGear/Models/` に置きます。音楽を使う場合は `KitGear/BGM/Meadow.ogg` を用意します。モデルが参照する画像や BIN はモデルとの相対位置を保ちます。素材はサブフォルダに分けられます。候補を開き直すか、Layout の **Refresh Assets** を押すと追加した素材を選べます。
 
-**ゲーム直下の `Assets/` と `KitGear/` を別々にマウントします。** JSON やコードでは `KitGear/` から始まる相対パスを使います。フォント、ゲーム専用の UI や Settings は従来どおり Assets 直下に置けます。KitGear のないゲームでは従来の読み込み先を使います。既存ゲームに Studio を追加する場合は、定義とシーン設定もまとめて移し、参照パスを更新してください。
+**ゲーム直下の `Assets/` と `KitGear/` を別々にマウントします。** JSON やコードでは `KitGear/` から始まる相対パスを使います。フォント、ゲーム専用の UI や Settings は従来どおり Assets 直下に置けます。定義ルート未設定のゲームは C++ でシーンを定義します。`Assets/Scenes` 内のファイルは自動で読み込みません。既存ゲームに Studio を追加する場合は、定義とシーン設定もまとめて移し、参照パスを更新してください。
 
 ### ゲームごとに保存先を変える場合
 
@@ -58,7 +60,7 @@ Designer はゲーム直下の `KitGear/` を検出します。ゲーム中に�
 }
 ```
 
-キーは `characters`、`models`、`textures`、`particles`、`se`、`terrain`、`objects`、`bgm`、`scenes`、`huds`、`scenarios`、`captures`、`stategraphs`、`behavioroverrides`、`behaviorscripts`、`projectiles`、`projectilescripts` です。[定義と Lua の配置例](../development/architecture/desc-json-api.md#パスと-api-の対応) も参照してください。未指定の項目には標準名を使います。区切りは `/` を使い、絶対パスや `..` は指定できません。設定の読み込みや検証に失敗するとログを出し、標準構成で開きます。
+キーは `characters`、`models`、`textures`、`particles`、`se`、`terrain`、`objects`、`bgm`、`scenes`、`huds`、`scenarios`、`captures`、`stategraphs`、`behavioroverrides`、`behaviorscripts`、`gamebehaviorscripts`、`projectiles`、`projectilescripts` です。[定義と Lua の配置例](../development/architecture/desc-json-api.md#パスと-api-の対応) も参照してください。未指定の項目には標準名を使います。区切りは `/` を使い、絶対パスや `..` は指定できません。設定の読み込みや検証に失敗するとログを出し、標準構成で開きます。
 
 上の例では実ファイルを `KitGear/Art/Models/Guide.glb` に置き、コードや JSON は引き続き `KitGear/Models/Guide.glb` を参照します。既存ファイルは自動で移動しません。ゲームと Designer を閉じてから設定とファイル配置を揃え、起動し直してください。
 

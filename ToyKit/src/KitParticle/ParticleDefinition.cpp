@@ -153,11 +153,12 @@ void SaveParticle(const fs::path& file, const ParticleDefinition& p, const Parti
 std::vector<std::string> ParticleIds(Application& app)
 {
     std::vector<std::string> ids;
-    if (!DefinitionPaths::IsManaged(*app.GetAssetManager()))
+    const DefinitionPaths paths(*app.GetAssetManager());
+    if (!paths.Enabled())
     {
         return ids;
     }
-    const DefinitionPaths paths(*app.GetAssetManager());
+
     const DefinitionFiles files(paths, DefinitionPaths::Particles);
     for (const auto& [id, file] : files.Entries())
     {
@@ -179,8 +180,8 @@ ParticleDefinition LoadParticle(Application& app, const std::string& id)
     try
     {
         ValidateId(id);
-        Check(DefinitionPaths::IsManaged(*app.GetAssetManager()), "Particle requires a definitions mount");
         const DefinitionPaths paths(*app.GetAssetManager());
+        Check(paths.Enabled(), "Particle requires a definitions mount");
         const DefinitionFiles files(paths, DefinitionPaths::Particles);
         return ReadParticle(paths.Resolve(files.Require(id)));
     }

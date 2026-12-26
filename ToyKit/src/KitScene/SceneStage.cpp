@@ -279,7 +279,7 @@ std::optional<PlayArea> SceneStage::PlaceGrounds(std::span<const GroundDesc> gro
         {
             try
             {
-                const auto asset = TerrainAsset::Load(DefinitionPaths::ResolveMounted(assets, desc.terrain));
+                const auto asset = TerrainAsset::Load(DefinitionPaths(assets).Resolve(desc.terrain));
                 geometry = asset.Geometry();
                 if (mScene.GetApp()->GetRenderer())
                 {

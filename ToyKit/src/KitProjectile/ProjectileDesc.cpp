@@ -20,7 +20,7 @@ std::vector<std::string> ListProjectileIds(const DefinitionPaths& paths)
     std::vector<std::string> ids;
     if (paths.DataRoot().empty()) return ids;
     std::error_code ec;
-    const auto dir = paths.DefinitionDirectory(DefinitionPaths::Projectiles);
+    const auto dir = paths.Directory(DefinitionPaths::Projectiles);
     for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec))
     {
         const auto& path = it->path();

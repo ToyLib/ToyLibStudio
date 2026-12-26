@@ -608,7 +608,12 @@ void ExplicitDefinitionPaths()
     CHECK(paths.Resolve(DefinitionPaths::HUD("Battle")) == data / "UI/Battle.json");
     CHECK(BehaviorScriptPath(paths, "Dog.lua") == data / "Scripts/Behaviors/Dog.lua");
     DefinitionPaths(game, {}).Mount(assets);
-    CHECK(!DefinitionPaths::IsManaged(assets));
+    const DefinitionPaths bare(assets);
+    CHECK(!bare.Enabled() && bare.SceneDirectory("Field").empty());
+    CHECK(bare.Directory(DefinitionPaths::Scenes).empty());
+    CHECK(bare.Resolve(DefinitionPaths::Scene("Field")).empty());
+    CHECK(bare.Resolve("Assets/Hero.gltf") == assets.ResolveLogicalPath("Assets/Hero.gltf"));
+    CHECK(bare.Resolve("BGM/Song.ogg") == assets.ResolveLogicalPath("BGM/Song.ogg"));
     fs::remove_all(root);
 }
 
@@ -623,6 +628,7 @@ void RemappedDefinitions()
     settings.Set(D::StateGraphs, "AI/States");
     settings.Set(D::BehaviorOverrides, "AI/Overrides");
     settings.Set(D::BehaviorScripts, "Code/AI");
+    settings.Set(D::GameBehaviorScripts, "Code/Registered");
     settings.Set(D::Projectiles, "Magic/Spells");
     settings.Set(D::ProjectileScripts, "Code/Flight");
     settings.Save();
@@ -641,6 +647,11 @@ void RemappedDefinitions()
     runtime::SaveScript(editor, "Dog.lua", "return {}", nullptr);
     CHECK(fs::exists(data / "Code/AI/Dog.lua"));
     CHECK(runtime::ReadScript(runtimePaths, "Dog.lua") == "return {}");
+    fs::create_directories(data / "Code/Registered");
+    std::ofstream(data / "Code/Registered/Dog.lua") << "return 42";
+    CHECK(runtime::ReadScript(editor, "GameBehaviorScripts/Dog.lua") == "return 42");
+    CHECK(runtime::ReadScript(runtimePaths, "GameBehaviorScripts/Dog.lua") == "return 42");
+    CHECK(character::BehaviorScriptPath(editor, "Behaviors/Dog.lua").empty());
     CHECK(!project.NameAvailable("Dog"));
     std::ofstream(data / "Code/AI/Dog.json") << R"({"version":1,"id":"Test.Dog","requiredActions":[]})";
     const auto cache = std::make_shared<runtime::CharacterDefinitions>();
@@ -652,7 +663,7 @@ void RemappedDefinitions()
     CHECK(!fs::exists(data / "StateGraphs") && !fs::exists(data / "Scripts"));
     settings.Reset();
     settings.Save();
-    CHECK(game_entry::ProjectData(game).DefinitionDirectory(D::BehaviorScripts) == data / "Scripts/Behaviors");
+    CHECK(game_entry::ProjectData(game).Directory(D::BehaviorScripts) == data / "Scripts/Behaviors");
     game_entry::ProjectData::Mount(assets, game);
     CHECK(!runtime::CharacterRegistry::ForRuntime(assets, {}, cache).behaviors.contains("Test.Dog"));
     CHECK(runtime::ReadScript(runtimePaths, "Dog.lua") == "return {}");
@@ -771,14 +782,14 @@ void StudioAssetPaths()
         CHECK(!game_entry::ProjectData::ValidId(id) && !ValidId(id));
     }
     CHECK(!game_entry::ProjectData(assets).Enabled());
-    CHECK(game_entry::ProjectData(assets).Directory(game_entry::ProjectData::Particles) == assets / "Particles");
+    CHECK(game_entry::ProjectData(assets).Directory(game_entry::ProjectData::Particles) == assets / "KitGear/Particles");
     CHECK(game_entry::ProjectData::Character("Master").generic_string() == "KitGear/Characters/Master.json");
     CHECK(game_entry::ProjectData::HUD("Field").generic_string() == "KitGear/HUDs/Field.json");
     CHECK(game_entry::ProjectData::Scene("Town").generic_string() == "KitGear/Scenes/Town");
     CHECK(game_entry::ProjectData::Texture("UI/frame.png") == "KitGear/Textures/UI/frame.png");
     CHECK(game_entry::ProjectData::Model("Hero/model.glb") == "KitGear/Models/Hero/model.glb");
     CHECK(game_entry::ProjectData::SEPath("Hit.wav") == "KitGear/SE/Hit.wav");
-    CHECK(DefinitionPaths::SceneDirectory("Town", game_entry::ProjectData(assets).Enabled()) == "Scenes/Town/");
+    CHECK(game_entry::ProjectData(assets).SceneDirectory("Town") == "KitGear/Scenes/Town/");
     CHECK(!fs::exists(assets / "KitGear"));
 
     fs::create_directory(assets / "KitGear");
@@ -793,8 +804,8 @@ void StudioAssetPaths()
     {
         CHECK(fs::is_directory(project / "KitGear" / folder));
     }
-    CHECK(DefinitionPaths::SceneDirectory("Town", game_entry::ProjectData(project).Enabled()) == "KitGear/Scenes/Town/");
-    CHECK(DefinitionPaths::SceneDirectory("../bad", game_entry::ProjectData(project).Enabled()).empty());
+    CHECK(paths.SceneDirectory("Town") == "KitGear/Scenes/Town/");
+    CHECK(paths.SceneDirectory("../bad").empty());
     CHECK(paths.Meshes(game_entry::ProjectData::Terrain).empty());
     fs::create_directory(paths.Directory(game_entry::ProjectData::Terrain) / "Maps");
     std::ofstream(paths.Directory(game_entry::ProjectData::Terrain) / "Maps" / "town.GLB") << "mesh";

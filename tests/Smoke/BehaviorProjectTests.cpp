@@ -1,3 +1,4 @@
+#include "KitCharacter/BehaviorJson.h"
 #include "../../Game/ProjectData.h"
 #include "KitEvent/EventDocument.h"
 #include "DesignerFixture.h"
@@ -52,21 +53,21 @@ ctx -- receiver
         declaration.spec.fields["speed"] = {"Speed", "m/s", 0.f, 10.f, .1f};
         declaration.spec.description = "Idle";
         declaration.spec.parameterSchema = "Movement";
-        const auto source = declaration.ToJson();
-        const auto updated = rt::BehaviorDeclaration::UpdateActions(
+        const auto source = rt::BehaviorDeclarationJson(declaration);
+        const auto updated = rt::UpdateBehaviorActions(
             source, declaration.id, declaration.spec.requiredActions, {"ToyKit.Move"});
-        auto parsed = rt::BehaviorDeclaration::Parse(updated);
+        auto parsed = rt::ParseBehaviorDeclaration(updated);
         CHECK(parsed.spec.requiredActions == std::vector<std::string>{"ToyKit.Move"});
         CHECK(parsed.spec.defaults == declaration.spec.defaults);
         CHECK(parsed.spec.fields.at("speed").unit == "m/s");
         CHECK(parsed.spec.description == "Idle" && parsed.spec.parameterSchema == "Movement");
         try
         {
-            rt::BehaviorDeclaration::UpdateActions(updated, declaration.id, declaration.spec.requiredActions, {});
+            rt::UpdateBehaviorActions(updated, declaration.id, declaration.spec.requiredActions, {});
             CHECK(false);
         }
         catch (const std::runtime_error&) {}
-        CHECK(rt::BehaviorDeclaration::Parse(R"({"version":1,"id":"Hero.Shared"})").inherits);
+        CHECK(rt::ParseBehaviorDeclaration(R"({"version":1,"id":"Hero.Shared"})").inherits);
     }
     BehaviorIndex oni;
     oni.Refresh(Project{"Game/OniTaiji"});
@@ -421,7 +422,7 @@ ctx -- receiver
     auto offline = dir / "Offline";
     fs::create_directories(offline / "KitGear/Generated");
     const auto api = offline / "KitGear/Generated/CharacterAPI.json";
-    std::ofstream(api) << rt::CharacterRegistry::Catalog("StarRelay").Metadata("Offline");
+    std::ofstream(api) << CharacterAPIJson(rt::CharacterRegistry::Catalog("StarRelay"), "Offline");
     toy::AssetManager assets;
     game_entry::ProjectData::Mount(assets, offline);
     const auto runtimeOnly = rt::CharacterRegistry::ForRuntime(assets, guide);
@@ -429,9 +430,9 @@ ctx -- receiver
     CHECK(!runtimeOnly.actions.contains("StarRelay.Magnet"));
     auto catalog = rt::CharacterRegistry::ForProject(game_entry::ProjectData(offline), guide);
     CHECK(catalog.offline && !catalog.actions.at("StarRelay.Magnet").handler);
-    CHECK(catalog.behaviors.at("StarRelay.Welcome").script == "Behaviors/Welcome.lua");
+    CHECK(catalog.behaviors.at("StarRelay.Welcome").script == "GameBehaviorScripts/Welcome.lua");
     const auto& patrol = catalog.behaviors.at("StarRelay.Patrol");
-    CHECK(!patrol.create && patrol.catalogOnly && patrol.script == "Behaviors/Patrol.lua");
+    CHECK(!patrol.create && patrol.catalogOnly && patrol.script == "GameBehaviorScripts/Patrol.lua");
     CHECK(patrol.defaults.at("distance") == 2 && patrol.requiredActions.at(0) == "ToyKit.WalkToOffset");
     auto probe = d;
     probe.states[1].implementation = "C++";
@@ -442,7 +443,7 @@ ctx -- receiver
     CHECK(catalog.UnlinkedDependency(probe).empty());
     catalog.behaviors.at(probe.states.front().behavior).requiredActions.push_back("StarRelay.Magnet");
     CHECK(catalog.UnlinkedDependency(probe).find("Action StarRelay.Magnet") != std::string::npos);
-    std::ofstream(api) << rt::CharacterRegistry::Catalog("StarRelay").Metadata("Other");
+    std::ofstream(api) << CharacterAPIJson(rt::CharacterRegistry::Catalog("StarRelay"), "Other");
     auto foreign = rt::CharacterRegistry::ForProject(game_entry::ProjectData(offline), guide);
     CHECK(!foreign.actions.contains("StarRelay.Magnet") && !foreign.catalogStatus.empty());
     std::ofstream(api) << "{";
@@ -485,7 +486,7 @@ ctx -- receiver
         auto& row = graph.states.front();
         row.implementation = "Lua";
         row.behavior = edits.Copy(project, "PrivateGuide_Waiting", kit, "ToyKit.Preset.Idle");
-        const auto source = ReadScript(game_entry::ProjectData(project.game), "Behaviors/Welcome.lua");
+        const auto source = ReadScript(game_entry::ProjectData(project.game), "GameBehaviorScripts/Welcome.lua");
         const auto modified = source + "\n-- only on the copy";
         edits.Edit("StarRelay.Welcome", linked.behaviors.at("StarRelay.Welcome"), source, modified);
         const auto path = project.game / "KitGear/Scripts/Behaviors/PrivateGuide_Waiting.lua";
@@ -531,7 +532,7 @@ ctx -- receiver
         const auto privateGraph = index.definitions.at(copy.id);
         CHECK(privateGraph.states[1].behavior == "StarRelay.PrivateGuide_Greeting");
         CHECK(ReadScript(game_entry::ProjectData(project.game), "PrivateGuide_Greeting.lua") == modified);
-        CHECK(ReadScript(game_entry::ProjectData(project.game), "Behaviors/Welcome.lua") == source);
+        CHECK(ReadScript(game_entry::ProjectData(project.game), "GameBehaviorScripts/Welcome.lua") == source);
         CHECK(rt::DefinitionJson(index.definitions.at(d.id)) == rt::DefinitionJson(d));
         const auto local = rt::CharacterRegistry::ForProject(game_entry::ProjectData(project.game), copy);
         const auto& id = privateGraph.states.front().behavior;

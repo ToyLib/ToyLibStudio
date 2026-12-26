@@ -38,7 +38,7 @@ void ProjectileDocument::ValidateImpact(Application& app, const ProjectileDesc& 
     if (!desc.impact) return;
     const auto& hit = *desc.impact;
     if (!hit.particle.empty()) CheckParticle(app, hit.particle);
-    if (!hit.hitSE.empty() && !fs::is_regular_file(DefinitionPaths::ResolveMounted(*app.GetAssetManager(), hit.hitSE)))
+    if (!hit.hitSE.empty() && !fs::is_regular_file(DefinitionPaths(*app.GetAssetManager()).Resolve(hit.hitSE)))
         throw std::invalid_argument("Missing impact sound " + hit.hitSE);
 }
 
@@ -58,7 +58,7 @@ fs::path ProjectileDocument::Destination(const DefinitionPaths& paths, const std
 std::vector<std::string> ProjectileDocument::ListScripts(const DefinitionPaths& paths)
 {
     std::vector<std::string> scripts;
-    const auto folder = paths.DefinitionDirectory(DefinitionPaths::ProjectileScripts);
+    const auto folder = paths.Directory(DefinitionPaths::ProjectileScripts);
     if (!fs::is_directory(folder)) return scripts;
     for (const auto& entry : fs::directory_iterator(folder))
         if (!entry.is_symlink() && entry.is_regular_file() && entry.path().extension() == ".lua" &&

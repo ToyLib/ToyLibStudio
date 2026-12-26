@@ -356,7 +356,7 @@ public:
             bool copy = ImGui::Button(Label("Save As"));
             ImGui::EndDisabled();
             bool replace = false;
-            if (generated || (mesh->EditedCopy() && source.parent_path() == paths.Relative(DefinitionPaths::Terrain)))
+            if (generated || (mesh->EditedCopy() && source.parent_path() == DefinitionPaths::Folder(DefinitionPaths::Terrain)))
             {
                 ImGui::SameLine();
                 if (ImGui::Button(generated ? Label("Save...") : Label("Overwrite GLB...")))
@@ -381,7 +381,7 @@ public:
                 try
                 {
                     const auto filename = std::string(name) + (generated ? ".terrain.json" : ".glb");
-                    auto target = replace ? source : paths.Relative(DefinitionPaths::Terrain) / filename;
+                    auto target = replace ? source : DefinitionPaths::Folder(DefinitionPaths::Terrain) / filename;
                     if (generated)
                     {
                         asset.grid.heights = mesh->Heights();

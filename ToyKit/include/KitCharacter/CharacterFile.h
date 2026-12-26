@@ -17,7 +17,7 @@ using MotionClips = std::map<std::string, int, std::less<>>;
 MotionClips ResolveMotionClips(const CharacterDesc& data);
 bool ValidCustomMotionKey(const std::string& key);
 bool ValidMotions(const CharacterDesc& character, std::size_t clipCount);
-inline constexpr std::string_view GameBehaviorPrefix = "Behaviors/";
+inline const std::string GameBehaviorPrefix = std::string(DefinitionPaths::GameBehaviorScripts) + "/";
 inline bool ValidBehaviorScriptName(std::string_view script)
 {
     if (script.starts_with(GameBehaviorPrefix))
@@ -28,7 +28,7 @@ inline bool ValidBehaviorScriptName(std::string_view script)
            script.find_first_of("/\\:") == std::string::npos && script.find('\0') == std::string::npos;
 }
 
-// Behaviors/ はゲームの Scripts 基準。Designer の単一ファイル名は Studio 側に限定する。
+// ゲーム登録分と編集可能な宣言は別の論理フォルダーに解決する。
 std::filesystem::path BehaviorScriptPath(const DefinitionPaths& paths, const std::string& script);
 bool ValidId(const std::string& id);
 bool ValidSkillId(const std::string& id);

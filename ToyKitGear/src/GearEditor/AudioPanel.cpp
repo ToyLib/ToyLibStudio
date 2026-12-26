@@ -33,7 +33,7 @@ void AudioPanel::Draw(Application& app, SceneFileControls& files)
         mStatus = saved ? Tr("Saved") : Tr("Save failed. Check file and values.");
     }
     files.SaveAs(action, toy::kit::DefinitionPaths::AudioFile, mStatus, [&](const std::string& path) {
-        const auto dest = DefinitionPaths::ResolveMounted(*app.GetAssetManager(), path).string();
+        const auto dest = DefinitionPaths(*app.GetAssetManager()).Resolve(path).string();
         if (dest != mScene.AudioDocument().Path())
         {
             return SceneAudioDocument::SaveAs(dest, bgm);

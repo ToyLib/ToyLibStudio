@@ -1,3 +1,4 @@
+#include "KitCharacter/BehaviorJson.h"
 #include "../../Game/ProjectData.h"
 #include "KitProjectile/ProjectileDesc.h"
 #include "KitScript/LuaEngine.h"
@@ -713,7 +714,7 @@ void LuaEditing()
         editor.Open(code);
         return editor.Candidates(code,pos,api,CharacterDesc{});
     };
-    const auto annotations = api.LuaAnnotations();
+    const auto annotations = BehaviorLuaAnnotations(api);
     auto allMethods = candidates("ctx:",4);
     CHECK(allMethods.size() == rt::BehaviorContextMethods().size());
     for (const auto& candidate : allMethods)

@@ -212,7 +212,7 @@ struct Workspace final : studio::assets::Editor
             {
                 throw std::runtime_error(Tr("Use an ID starting with a letter."));
             }
-            const auto target = copy ? (project.Paths().Relative(toy::kit::DefinitionPaths::Terrain)/(name+".terrain.json")).generic_string() : opened;
+            const auto target = copy ? (toy::kit::DefinitionPaths::Folder(toy::kit::DefinitionPaths::Terrain)/(name+".terrain.json")).generic_string() : opened;
             draft.Surface(*app.GetAssetManager());
             beforeSave(project.Paths().Resolve(target));
             draft.Save(project.Paths().Resolve(target),!copy);

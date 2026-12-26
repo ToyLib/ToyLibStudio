@@ -183,20 +183,21 @@ bool IScene::UseFixedCamera(const std::string& eyeID, const std::string& targetI
 void IScene::InitScene()
 {
     const auto& assets = *mApp->GetAssetManager();
-    const auto dir = DefinitionPaths::SceneDirectory(assets, GetSceneID());
+    const DefinitionPaths paths(assets);
+    const auto dir = paths.SceneDirectory(GetSceneID());
     DefineEnvironment();
     if (!mEnvironment && !dir.empty())
     {
         const auto file = dir + DefinitionPaths::EnvironmentFile;
         std::error_code ec;
-        if (std::filesystem::exists(DefinitionPaths::ResolveMounted(assets, file), ec))
+        if (std::filesystem::exists(paths.Resolve(file), ec))
         {
             LoadEnvironment(file);
         }
     }
     if (!mCodeAudio)
     {
-        const auto path = dir.empty() ? std::string{} : DefinitionPaths::ResolveMounted(assets, dir + DefinitionPaths::AudioFile).string();
+        const auto path = dir.empty() ? std::string{} : paths.Resolve(dir + DefinitionPaths::AudioFile).string();
         mAudioDocument = SceneAudioDocument(path);
         std::error_code ec;
         if (!path.empty() && std::filesystem::exists(path, ec) && !mAudioDocument.Reload())
@@ -238,7 +239,7 @@ void IScene::InitScene()
     }
     if (mCodePhases || !dir.empty())
     {
-        LoadPhases(mCodePhases ? std::filesystem::path{} : DefinitionPaths::ResolveMounted(assets, dir + DefinitionPaths::PhasesFile));
+        LoadPhases(mCodePhases ? std::filesystem::path{} : paths.Resolve(dir + DefinitionPaths::PhasesFile));
     }
     SpawnCharacters();
     mStage.FollowBoundaryPlayer(mCharacters.Player());

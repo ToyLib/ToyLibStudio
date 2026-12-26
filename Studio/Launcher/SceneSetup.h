@@ -14,7 +14,7 @@ inline void AttachSceneEditor(kit::GameApplication& app, std::string stage = {})
     {
         const auto layout = toy::kit::DefinitionPaths::Scene(stage) / toy::kit::DefinitionPaths::LayoutFile;
         std::error_code ec;
-        if (!std::filesystem::is_regular_file(toy::kit::DefinitionPaths::ResolveMounted(*app.GetAssetManager(), layout), ec))
+        if (!std::filesystem::is_regular_file(toy::kit::DefinitionPaths(*app.GetAssetManager()).Resolve(layout), ec))
         {
             stage.clear();
         }
@@ -33,7 +33,7 @@ inline void AttachSceneEditor(kit::GameApplication& app, std::string stage = {})
             {
                 continue;
             }
-            const auto dir = toy::kit::DefinitionPaths::ResolveMounted(*app.GetAssetManager(), toy::kit::DefinitionPaths::Scene(id));
+            const auto dir = toy::kit::DefinitionPaths(*app.GetAssetManager()).Resolve(toy::kit::DefinitionPaths::Scene(id));
             std::error_code ec;
             std::filesystem::create_directories(dir, ec);
             if (ec)

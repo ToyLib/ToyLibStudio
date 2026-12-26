@@ -65,10 +65,11 @@ SceneCaptureData& IScene::RegisterSceneCapture(const std::string& id)
     }
 
     auto& assets = *mApp->GetAssetManager();
-    auto file = DefinitionPaths::ResolveMounted(assets, DefinitionPaths::Capture(id));
+    const DefinitionPaths paths(assets);
+    auto file = paths.Resolve(DefinitionPaths::Capture(id));
     if (!std::filesystem::exists(file))
     {
-        file = DefinitionPaths::ResolveMounted(assets, DefinitionPaths::StandardCapture(id));
+        file = paths.Resolve(DefinitionPaths::StandardCapture(id));
     }
     if (!std::filesystem::exists(file))
     {
@@ -183,11 +184,12 @@ void IScene::RefreshStudioObjects()
         mStaticFactories.erase(path);
     }
     mStudioObjects.clear();
-    if (!DefinitionPaths::IsManaged(*mApp->GetAssetManager()))
+    const DefinitionPaths paths(*mApp->GetAssetManager());
+    if (!paths.Enabled())
     {
         return;
     }
-    const DefinitionPaths paths(*mApp->GetAssetManager());
+
     const DefinitionFiles objects(paths, DefinitionPaths::Objects);
     for (const auto& [id, file] : objects.Entries())
     {

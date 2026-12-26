@@ -160,7 +160,7 @@ void EventCatalog::Scan()
         const auto& path = entry.path();
         if (entry.is_symlink() || !entry.is_regular_file()) continue;
         const auto ext = path.extension();
-        if (ext == ".json" && path.parent_path() == paths.DefinitionDirectory(DefinitionPaths::StateGraphs))
+        if (ext == ".json" && path.parent_path() == paths.Directory(DefinitionPaths::StateGraphs))
             inspect(path, [&](const auto& file) { collect(file, runtime::ReadDefinition(path), path); });
         else if (ext == ".cpp" || ext == ".h" || ext == ".hpp" || ext == ".lua")
             inspect(path, [&](const auto& file) { ScanSource(path,file,references); });

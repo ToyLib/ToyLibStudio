@@ -102,7 +102,7 @@ void IScene::SetLayout(SceneLayoutDesc layout)
 
 void IScene::ReadLayout(const std::string& dir)
 {
-    const auto path = DefinitionPaths::ResolveMounted(*mApp->GetAssetManager(), dir) / DefinitionPaths::LayoutFile;
+    const auto path = DefinitionPaths(*mApp->GetAssetManager()).Resolve(dir + DefinitionPaths::LayoutFile);
     std::error_code ec;
     if (!std::filesystem::exists(path, ec) && !ec)
     {

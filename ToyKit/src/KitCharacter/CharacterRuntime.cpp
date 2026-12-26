@@ -154,9 +154,9 @@ CharacterRuntime::CharacterRuntime(Application* app, const CharacterDesc& data,
         auto& definitions = registry.definitions ? *registry.definitions : local;
         const auto& assets = *app->GetAssetManager();
         const auto* selected = draft;
-        if (!selected && DefinitionPaths::IsManaged(assets))
+        if (const DefinitionPaths paths(assets); !selected && paths.Enabled())
         {
-            path = DefinitionPaths(assets).Resolve(native ? DefinitionPaths::Override(data.id)
+            path = paths.Resolve(native ? DefinitionPaths::Override(data.id)
                                                          : DefinitionPaths::Graph(id));
             selected = &definitions.Graph(path, native);
         }

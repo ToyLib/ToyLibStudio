@@ -59,6 +59,8 @@ auto catalog = toy::kit::character::ScanCharacters(DefinitionPaths(assets));
 
 この例では `Content/Actors` を走査する。既存 JSON 内の `KitGear/Models/...` は論理パスで、物理的には `Content/Art/Models/...` を参照する。論理マウント名は ToyLib の `Mount::Definitions` に集約している。
 
+定義の保存先は `paths.Directory(folder)`、ファイルは `paths.Resolve(logical)` で取得する。定義ルートが設定済みなら、ディレクトリが作成される前も同じ保存先になる。`Enabled()` はそのルートが実在するかを示す。定義ルート未設定時は定義パスが空になり、シーン定義を自動で読み込まない。素材の `Assets/Hero.gltf` と `Hero.gltf` は同じ作品の Assets マウントを参照する。
+
 ## パスと API の対応
 
 各定義の論理パスと標準フォルダー名は `DefinitionPaths` に集約する。ゲーム、Designer ともに同じ割り当てで JSON と Lua を個別に解決する。Gear Config で変更できる項目の例を示す。
@@ -68,10 +70,15 @@ auto catalog = toy::kit::character::ScanCharacters(DefinitionPaths(assets));
 | StateGraphs | stategraphs | StateGraphs |
 | BehaviorOverrides | behavioroverrides | BehaviorOverrides |
 | BehaviorScripts | behaviorscripts | Scripts/Behaviors |
+| GameBehaviorScripts | gamebehaviorscripts | Scripts/GameBehaviors |
 | Projectiles | projectiles | Projectiles |
 | ProjectileScripts | projectilescripts | Scripts/Projectiles |
 
-例えば `projectiles` を `Magic/Spells`、`projectilescripts` を `Code/Flight` に割り当てると、`Magic/Spells/Ice.json` が参照する `Ice.lua` は `Code/Flight/Ice.lua` から読む。変更時は既存ファイルも移動してから再起動する。旧配置の探索は行わない。C++ が `Behaviors/` を付けて参照するゲーム固有の Lua は作品ルートの `Scripts` を基準とする。
+例えば `projectiles` を `Magic/Spells`、`projectilescripts` を `Code/Flight` に割り当てると、`Magic/Spells/Ice.json` が参照する `Ice.lua` は `Code/Flight/Ice.lua` から読む。変更時は既存ファイルも移動してから再起動する。旧配置の探索は行わない。
+
+C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Designer で宣言する Lua は `Guard.lua` と指定する。同名でも別のフォルダーに解決される。移行時は作品直下の `Scripts/Behaviors` から登録用ファイルを定義ルートの `Scripts/GameBehaviors` に移し、登録名を変更して Character API を再生成する。
+
+[BehaviorJson](../../../ToyKit/include/KitCharacter/BehaviorJson.h) が宣言の解析・保存用文字列の作成・アクション更新・API 一覧と Lua 補完の生成を担当する。Registry は読み込まれた宣言と登録済みの実装を結び付ける。
 
 以下は作品ルートからの標準パス。
 

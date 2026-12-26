@@ -55,7 +55,7 @@ def run(executable, backend, profile=False):
         originals = {file: file.read_bytes()
                      for game in ("OniTaiji", "StarRelay")
                      for folder in ("KitGear/Characters", "KitGear/StateGraphs", "KitGear/BehaviorOverrides",
-                                    "KitGear/Scripts/Behaviors", "Scripts/Behaviors")
+                                    "KitGear/Scripts/Behaviors", "KitGear/Scripts/GameBehaviors")
                      for file in (root / "Game" / game / folder).rglob("*")
                      if file.is_file()}
         subprocess.run([executable, backend, "--workflow-write"], cwd=root, check=True)

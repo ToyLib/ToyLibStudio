@@ -1,3 +1,4 @@
+#include "KitCharacter/BehaviorJson.h"
 #include "KitCharacter/CharacterRuntime.h"
 #include "TestSupport.h"
 #include "KitCharacter/CharacterAPIExporter.h"
@@ -92,7 +93,7 @@ int main()
     });
     auto probe = CharacterRegistry::Catalog("Probe");
     CharacterRegistry::AddModule("Probe", &CharacterModule::Install<Skills>);
-    CHECK(CharacterRegistry::Catalog("Probe").Metadata("Probe") == probe.Metadata("Probe"));
+    CHECK(CharacterAPIJson(CharacterRegistry::Catalog("Probe"), "Probe") == CharacterAPIJson(probe, "Probe"));
     CHECK(probe.actions.contains("Probe.Go") && probe.conditions.contains("Probe.Ready"));
     CHECK(probe.behaviors.at("Probe.Wait").requiredActions.at(0) == "Probe.Go");
     CHECK(probe.behaviors.at("Probe.Wait").defaults.at("seconds") == 2.f);
@@ -159,10 +160,11 @@ int main()
         using toy::kit::CharacterAPIExporter;
         const auto dir = fs::temp_directory_path() /
             ("ToyApi-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
-        CHECK(!CharacterAPIExporter::Export("WithoutModules", dir));
+        const toy::kit::DefinitionPaths paths(dir, {dir, {{"Characters", "Actors"}}});
+        CHECK(!CharacterAPIExporter::Export("WithoutModules", paths));
         CHECK(!fs::exists(dir));
-        CHECK(CharacterAPIExporter::Export("Probe", dir));
-        CHECK(CharacterAPIExporter::Verify("Probe", dir));
+        CHECK(CharacterAPIExporter::Export("Probe", paths));
+        CHECK(CharacterAPIExporter::Verify("Probe", paths));
         CharacterDefinitions cache;
         const auto path = dir / "Probe.json";
         CharacterDesc one;
@@ -215,20 +217,27 @@ int main()
         catch (const std::invalid_argument&)
         {
         }
-        const auto lua = dir / "BehaviorAPI.lua";
+        const auto lua = dir / "Generated/BehaviorAPI.lua";
+        fs::create_directories(dir / "Actors");
+        std::ofstream(dir / "Actors/Bad.json") << "{";
+        bool invalid = false;
+        try { CharacterAPIExporter::Verify("Probe", paths); }
+        catch (const std::exception&) { invalid = true; }
+        CHECK(invalid);
+        fs::remove(dir / "Actors/Bad.json");
         std::ofstream(lua) << "stale";
         bool stale = false;
         try
         {
-            CharacterAPIExporter::Verify("Probe", dir);
+            CharacterAPIExporter::Verify("Probe", paths);
         }
         catch (const std::runtime_error&)
         {
             stale = true;
         }
         CHECK(stale && fs::file_size(lua) == 5);
-        CHECK(CharacterAPIExporter::Export("Probe", dir));
-        CHECK(CharacterAPIExporter::Verify("Probe", dir));
+        CHECK(CharacterAPIExporter::Export("Probe", paths));
+        CHECK(CharacterAPIExporter::Verify("Probe", paths));
         fs::remove_all(dir);
     }
 

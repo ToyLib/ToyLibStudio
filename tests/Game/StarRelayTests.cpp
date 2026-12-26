@@ -70,8 +70,8 @@ void DeliveryRegistration()
     const auto game = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "Game/StarRelay";
     CHECK(!std::filesystem::exists(game / "KitGear"));
     CHECK(!std::filesystem::exists(game / "Scripts"));
-    CHECK(BehaviorScriptPath(game_entry::ProjectData(game), "Behaviors/../Welcome.lua").empty());
-    CHECK(BehaviorScriptPath(game_entry::ProjectData(game), "Behaviors//Welcome.lua").empty());
+    CHECK(BehaviorScriptPath(game_entry::ProjectData(game), "GameBehaviorScripts/../Welcome.lua").empty());
+    CHECK(BehaviorScriptPath(game_entry::ProjectData(game), "GameBehaviorScripts//Welcome.lua").empty());
     toy::AssetManager assets;
     ProjectPaths::Mount(assets, game);
     const auto toby = game_entry::StarRelay::MakeToby({});
@@ -135,7 +135,7 @@ void SceneChecks()
     toy::Application app;
     ProjectPaths::Mount(*app.GetAssetManager(), game);
     const auto base = ProjectPaths::Base(*app.GetAssetManager());
-    CHECK(character::BehaviorScriptPath(game_entry::ProjectData(base), "Behaviors/Welcome.lua") == game / "Scripts/Behaviors/Welcome.lua");
+    CHECK(character::BehaviorScriptPath(game_entry::ProjectData(base), "GameBehaviorScripts/Welcome.lua") == game / "KitGear/Scripts/GameBehaviors/Welcome.lua");
     auto scene = MakeRunLayout({});
     CHECK(scene.playArea && scene.grounds.size() == 1);
     CHECK(scene.markers.size() == 14 && scene.Markers().Routes("Spikes").size() == 3);

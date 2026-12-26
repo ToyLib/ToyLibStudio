@@ -45,7 +45,7 @@ public:
             saveFailed = false;
         }
         ImGui::SetItemTooltip("%s", Tr("Start with a letter; then letters, digits and underscores."));
-        const auto directory = DefinitionPaths::SceneDirectory(saveID, paths.Enabled());
+        const auto directory = paths.SceneDirectory(saveID);
         const auto file = directory + filename;
         if (directory.empty())
         {
@@ -85,7 +85,7 @@ public:
             environmentStatus.clear();
             lastPreset = environment.Document().PresetID();
         }
-        const auto dir = DefinitionPaths::SceneDirectory(sceneID, paths.Enabled());
+        const auto dir = paths.SceneDirectory(sceneID);
         const bool saved = !environment.Document().Path().empty();
         const auto file = dir + toy::kit::DefinitionPaths::EnvironmentFile;
         const auto action = SceneFileBar{environment.HasUnsavedChanges(), saved || !dir.empty(), saved}.Draw();

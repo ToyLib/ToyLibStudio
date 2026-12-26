@@ -41,7 +41,7 @@ def exercise(root, scanner):
     draft.pop("turnSpeedDegPerSec", None)
     (characters / "Draft.json").write_text(json.dumps(draft))
 
-    welcome = root / "Game/StarRelay/Scripts/Behaviors/Welcome.lua"
+    welcome = root / "Game/StarRelay/KitGear/Scripts/GameBehaviors/Welcome.lua"
     original = welcome.read_text()
     # Welcome inherits its dependencies from the C++ catalog. Never run the script.
     welcome.write_text('error("must not execute")\n-- ctx:request("Ignored")\n' + original.replace(

@@ -404,10 +404,11 @@ void CheckLayoutRoutes(toy::Application& app)
 void SceneSettingsPaths()
 {
     namespace fs = std::filesystem;
-    CHECK(DefinitionPaths::SceneDirectory("Snow_2") == "Scenes/Snow_2/");
-    CHECK(DefinitionPaths::SceneDirectory("").empty());
-    CHECK(DefinitionPaths::SceneDirectory("../Field").empty());
-    CHECK(DefinitionPaths::SceneDirectory("A/B").empty());
+    const DefinitionPaths paths("Game", {"Data", {}});
+    CHECK(paths.SceneDirectory("Snow_2") == "KitGear/Scenes/Snow_2/");
+    CHECK(paths.SceneDirectory("").empty());
+    CHECK(paths.SceneDirectory("../Field").empty());
+    CHECK(paths.SceneDirectory("A/B").empty());
 
     struct Stage final : IScene
     {
@@ -435,8 +436,21 @@ void SceneSettingsPaths()
     const auto root = fs::temp_directory_path() / ("ToyKitSceneTest_" + std::to_string(SDL_GetTicksNS()));
     CHECK(fs::create_directory(root));
     toy::Application app;
+    const auto old = root / "Assets/Scenes/Stage";
+    fs::create_directories(old);
+    std::ofstream(old / "Layout.json") << "{}";
+    std::ofstream(old / "Audio.json") << R"({"mode":"Stop"})";
+    DefinitionPaths(root, {}).Mount(*app.GetAssetManager());
+    struct CodeScene final : IScene
+    {
+        const char* GetSceneID() const override { return "Stage"; }
+    } code;
+    code.Init({&app});
+    CHECK(!code.GetLayoutDocument() && !code.GetSceneLayoutDesc());
+    CHECK(code.GetAudio().Settings().mode == BGMMode::Continue);
+    code.Unload();
     game_entry::ProjectData::Mount(*app.GetAssetManager(), root);
-    const auto path = root / "Assets" / "Scenes" / "Stage" / "Layout.json";
+    const auto path = root / "KitGear" / "Scenes" / "Stage" / "Layout.json";
     Stage first;
     first.Init({&app});
     const auto* draft = first.GetLayoutDocument();

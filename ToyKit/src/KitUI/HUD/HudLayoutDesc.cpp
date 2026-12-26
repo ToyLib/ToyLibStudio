@@ -652,7 +652,8 @@ HudAssignment LoadHudAssignment(const DefinitionPaths& paths, const std::string&
     {
         throw std::runtime_error("Invalid HUD scene ID");
     }
-    HudAssignment result{paths.Resolve(DefinitionPaths::Scene(sceneID)) / DefinitionPaths::HudAssignmentFile, sceneID, {}};
+    if (paths.DataRoot().empty()) throw std::runtime_error("HUD assignment requires a definition root");
+    HudAssignment result{paths.Resolve(DefinitionPaths::Scene(sceneID) / DefinitionPaths::HudAssignmentFile), sceneID, {}};
     if (!std::filesystem::exists(result.path))
     {
         return result;

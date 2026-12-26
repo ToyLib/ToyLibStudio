@@ -1,3 +1,4 @@
+#include "KitCharacter/BehaviorJson.h"
 #include "KitCore/DefinitionPaths.h"
 #include "KitStudio/BehaviorProject.h"
 #include "KitStudio/JsonDocument.h"
@@ -43,7 +44,7 @@ void SaveScript(const DefinitionPaths& paths, const std::string& script, const s
 
 BehaviorCatalog BehaviorProject::Scan() const
 {
-    const auto dir = paths.DefinitionDirectory(DefinitionPaths::StateGraphs);
+    const auto dir = paths.Directory(DefinitionPaths::StateGraphs);
     BehaviorCatalog result;
     const auto files = fs::is_directory(dir) ? fs::recursive_directory_iterator(dir) : fs::recursive_directory_iterator{};
     for (const auto& file : files)
@@ -86,7 +87,7 @@ bool BehaviorProject::CanEditDeclaration(const std::string& script) const
 {
     if (script.starts_with(character::GameBehaviorPrefix)) return false;
     const auto path = Script(paths, script).replace_extension(".json");
-    return fs::is_regular_file(fs::symlink_status(path)) && !BehaviorDeclaration::Load(path).inherits;
+    return fs::is_regular_file(fs::symlink_status(path)) && !LoadBehaviorDeclaration(path).inherits;
 }
 
 fs::path BehaviorProject::Overrides(const std::string& actorId) const
@@ -102,7 +103,7 @@ StateGraph BehaviorProject::Effective(const StateGraph& original, const std::str
 
 void BehaviorProject::SaveGraph(const StateGraph& graph, const StateGraph* original) const
 {
-    WriteDefinition(paths.DefinitionDirectory(DefinitionPaths::StateGraphs), graph, original);
+    WriteDefinition(paths.Directory(DefinitionPaths::StateGraphs), graph, original);
 }
 
 void BehaviorProject::Save(const BehaviorSave& save, const std::function<void()>& validate) const
@@ -143,8 +144,8 @@ void BehaviorProject::Save(const BehaviorSave& save, const std::function<void()>
             std::optional<std::string> source;
             if (edit.original) source = detail::ReadSourceFile(file);
             const auto before = source;
-            auto output = source ? BehaviorDeclaration::UpdateActions(*source, id, edit.original->actions, spec.requiredActions)
-                                 : edit.declaration.ToJson();
+            auto output = source ? UpdateBehaviorActions(*source, id, edit.original->actions, spec.requiredActions)
+                                 : BehaviorDeclarationJson(edit.declaration);
             SaveJsonDocument(file, source, std::move(output), true);
             changes.push_back({file, before, detail::ReadSourceFile(file)});
         }
