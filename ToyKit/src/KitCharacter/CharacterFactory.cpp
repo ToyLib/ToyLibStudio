@@ -28,6 +28,8 @@ void ApplyBody(const CharacterDesc& c, CharacterCreateInfo& body)
     body.markers = c.markers;
     body.lights = c.appearance.lights;
     body.idleClip = c.motions.idle;
+    body.invulnerableDuringAttack = c.invulnerableDuringAttack;
+    body.invulnerableGlowColor = XYZ(c.appearance.invulnerableGlowColor);
     body.enableGroundPose = c.enableGroundPose;
     body.footstepSound = c.footstepSound;
     body.footstepVolume = c.footstepVolume;

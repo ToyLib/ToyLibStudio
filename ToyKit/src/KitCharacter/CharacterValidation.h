@@ -115,6 +115,10 @@ inline void ValidateCharacterBody(const CharacterDesc& desc)
     range("appearance.nameMaxDistance", look.nameMaxDistance, 0.f, 1000.f);
     range("appearance.nameFadeDistance", look.nameFadeDistance, 0.f, 1000.f);
     range("appearance.contour", look.contour, .9f, 1.2f);
+    for (float component : look.invulnerableGlowColor)
+    {
+        range("appearance.invulnerableGlowColor", component, 0.f, 1.f);
+    }
     for (float component : look.nameColor)
     {
         range("appearance.nameColor", component, 0.f, 1.f);

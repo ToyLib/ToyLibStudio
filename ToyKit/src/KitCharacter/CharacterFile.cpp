@@ -181,6 +181,11 @@ Json Encode(const CharacterDesc& c)
         {"nameMaxDistance", look.nameMaxDistance}, {"nameFadeDistance", look.nameFadeDistance},
         {"nameHeight", look.nameHeight}, {"toon", look.toon}, {"contour", look.contour}
     };
+    if (c.invulnerableDuringAttack) data["invulnerableDuringAttack"] = true;
+    if (look.invulnerableGlowColor != AppearanceDesc{}.invulnerableGlowColor)
+    {
+        data["appearance"]["invulnerableGlowColor"] = look.invulnerableGlowColor;
+    }
     for (const auto& entry : look.lights)
     {
         data["appearance"]["lights"].push_back({{"bone", entry.bone}, {"light", entry.light}});
@@ -330,7 +335,7 @@ void ReadVision(const Json& source, VisionDesc& vision)
 void ReadAppearance(const Json& source, AppearanceDesc& look)
 {
     detail::CheckKeys(source, {"font", "candidateTexture", "lockedTexture", "fitToGroundPlane", "rootBone",
-                               "fontSize", "nameColor", "showHpOnNameBoard", "nameHeight", "useSceneNameBoard",
+                               "fontSize", "nameColor", "invulnerableGlowColor", "showHpOnNameBoard", "nameHeight", "useSceneNameBoard",
                                "nameMaxDistance", "nameFadeDistance", "toon", "contour", "lights"});
     if (source.contains("lights"))
     {
@@ -350,6 +355,10 @@ void ReadAppearance(const Json& source, AppearanceDesc& look)
     if (source.contains("fontSize"))
     {
         look.fontSize = Number(source.at("fontSize"), std::numeric_limits<int>::min(), std::numeric_limits<int>::max());
+    }
+    if (source.contains("invulnerableGlowColor"))
+    {
+        look.invulnerableGlowColor = ReadTriple(source.at("invulnerableGlowColor"), "appearance.invulnerableGlowColor");
     }
     if (source.contains("nameColor"))
     {
@@ -460,7 +469,7 @@ CharacterDesc Decode(const Json& data, bool prototype = false)
     }
 
     detail::CheckKeys(data, {"version", "id", "role", "name", "model", "scale", "yaw", "markers", "stateGraph",
-                             "enableGroundPose", "footstepVolume", "footstepSound", "body", "vision", "appearance",
+                             "invulnerableDuringAttack", "enableGroundPose", "footstepVolume", "footstepSound", "body", "vision", "appearance",
                              "motions", "combat", "player", "parameters", "resources", "actionDefinitions", "turnSpeedDegPerSec"});
     CharacterDesc c;
     c.parameters = ReadParameters(data, "parameters");
@@ -498,6 +507,7 @@ CharacterDesc Decode(const Json& data, bool prototype = false)
     c.footstepVolume = Number(data.at("footstepVolume"), 0.f, 1.f);
     data.at("footstepSound").get_to(c.footstepSound);
     c.role = ReadEnum<CharacterRole>(data, "role", RoleNames);
+    c.invulnerableDuringAttack = data.value("invulnerableDuringAttack", false);
     data.at("enableGroundPose").get_to(c.enableGroundPose);
 
     if (c.UsesAgentMovement())

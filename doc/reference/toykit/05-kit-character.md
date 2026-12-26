@@ -25,6 +25,8 @@ JSON でも `scale`、`yaw`、`body`、`vision`、`appearance` は全体また�
 
 Designer で保存すると、この 5 項目は 0 や false も含めてすべて書き出されます。モデルの倍率は 1（0.1〜6）、向きは 180 度（−180〜180）が既定です。`body.offset` は原点、`body.scale` は各軸 1 です。配列を指定するときは XYZ の 3 要素が必要です。攻撃判定を `combat.attack` に書く場合は引き続き offset と scale の両方を指定します。
 
+キャラクター直下の `invulnerableDuringAttack` を `true` にすると、攻撃モーション中と攻撃判定の有効中は被弾を無効にします。既定値は `false` です。CharacterDesigner の外観パネルで無敵の有無と `appearance.invulnerableGlowColor` を設定できます。
+
 作品独自の整数は `CharacterDesc::parameters` に指定します。例えば `toby.parameters = {{"strength", 12}};` に対応する JSON は直下の `"parameters": {"strength": 12}` です。空なら省略します。生成した各個体が初期値のコピーを持ち、C++ では `body.GetInt("strength")` と `body.SetInt("strength", 15)`、Lua では `ctx:getInt("strength")` と `ctx:setInt("strength", 15)` で同じ値を扱えます。未設定なら C++ では `std::nullopt`、Lua では `nil` です。ステートが変わっても個体の値は残ります。
 
 個体の保持値と命中時の通知には同じ `toy::IntParameters` を使います。近接は `desc.combat->hitParameters`、飛び道具は `ProjectileCreateInfo::hitParameters` で指定し、直接通知は `body.ReceiveHit({{"damage", 10}, {"fire", 2}})` で送れます。どの経路でも一度に全キーを渡します。命中情報は個体の保持値に自動で書き込まれません。
@@ -74,6 +76,8 @@ Gear で追加した技は `actionDefinitions` の `type` を確認します。�
 
 ## 1. ゲームとCharacter Designerの関係
 
+CharacterDesigner は [BehaviorProject](../../../ToyKit/include/KitStudio/BehaviorProject.h) を通じて行動定義を扱います。`Scan` でグラフを列挙し、`Effective` で個体の差分を適用します。`Save` は Lua と宣言を先に保存し、参照の検証後にグラフとキャラクターを保存します。失敗時は変更を逆順に復元します。保存中に外部で変更されたファイルは残し、復元できなかったパスを報告します。
+
 Character Designer で保存する v14 の JSON では、外部の行動定義を使う場合に `stateGraph` を指定する。Behavior Designer で編集したグラフは `KitGear/StateGraphs/<ID>.json` に保存される。
 
 `appearance.lights` は `CharacterLightDesc` の配列。各要素は取り付け先の `bone` と `LocalLightDesc` 型の `light` を持つ。位置とスポットライトの照射先は指定ボーンのローカル座標で、空文字なら Actor のローカル座標で指定する。指定ボーンが見つからない場合は消灯する。
@@ -83,6 +87,7 @@ Character Designer で保存する v14 の JSON では、外部の行動定義�
 | 項目 | 値 | 初期値 |
 |---|---|---|
 | `fontSize` | 1〜256 の整数 | 40 |
+| `invulnerableGlowColor` | 攻撃中の無敵時に加算する RGB。各成分は 0〜1。黒で発光を無効化 | `[0, 0, 0]` |
 | `nameColor` | RGB の配列。各成分は 0〜1 | `[1, 0, 0]` |
 | `showHpOnNameBoard` | HP がある個体の名前に HP を併記するか | `true` |
 

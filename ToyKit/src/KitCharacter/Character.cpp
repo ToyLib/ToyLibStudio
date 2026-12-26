@@ -300,6 +300,11 @@ std::optional<DamageEvent> Character::DispatchHit(const AttackReceivedEvent& hit
     {
         return std::nullopt;
     }
+    // 通常攻撃は予備動作から終了まで、突進などは攻撃判定が出ている間を保護する。
+    if (IsInvulnerableDuringAttack())
+    {
+        return std::nullopt;
+    }
     OnAttackReceived().Emit(hit);
     if (!mReceiveHit || !IsActive() || IsDefeated())
     {
@@ -425,6 +430,11 @@ void Character::CancelAttack()
     mCombat.CancelAttack(*this);
 }
 
+bool Character::IsInvulnerableDuringAttack() const
+{
+    return (IsAttacking() || IsAttackColliderActive()) && mDesc.invulnerableDuringAttack;
+}
+
 bool Character::IsAttackColliderActive() const
 {
     return mAttackCollider && mAttackCollider->GetEnabled();
@@ -436,6 +446,10 @@ void Character::SetAttackColliderActive(bool active, std::optional<toy::Knockbac
     {
         mAttackCollider->SetKnockback(knockback.value_or(mDesc.knockback));
         mAttackCollider->SetEnabled(active);
+    }
+    if (mMesh && mDesc.invulnerableDuringAttack)
+    {
+        mMesh->SetGlowColor(IsInvulnerableDuringAttack() ? mDesc.invulnerableGlowColor : Vector3::Zero);
     }
 }
 

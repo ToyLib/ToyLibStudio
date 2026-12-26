@@ -39,6 +39,9 @@ public:
     void SetOpacity(float opacity) { mOpacity = std::clamp(opacity, 0.0f, 1.0f); }
     float GetOpacity() const { return mOpacity; }
 
+    void SetGlowColor(const Vector3& color) { mGlowColor = color; }
+    const Vector3& GetGlowColor() const { return mGlowColor; }
+
     SkeletalMeshComponent(class Actor* a,
                           int drawOrder = 100,
                           VisualLayer layer = VisualLayer::Object3D);
@@ -59,6 +62,7 @@ public:
 
 private:
     float mOpacity { 1.0f };
+    Vector3 mGlowColor = Vector3::Zero;
     struct TrailSample
     {
         std::vector<Matrix4> palette;

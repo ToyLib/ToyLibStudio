@@ -355,6 +355,13 @@ void CharacterBodyValidation()
         configured["turnSpeedDegPerSec"] = invalid;
         CHECK(!reason([&] { ParseCharacter(configured.dump()); }).empty());
     }
+    auto glowing = valid;
+    glowing.invulnerableDuringAttack = true;
+    glowing.appearance.invulnerableGlowColor = {.125f, .75f, .5f};
+    const auto savedGlow = ParseCharacter(CharacterJson(glowing));
+    CHECK(savedGlow == glowing);
+    const auto info = MakeNPCCreateInfo(savedGlow);
+    CHECK(info.invulnerableDuringAttack && info.invulnerableGlowColor.y == .75f);
     auto arbitrary = original;
     arbitrary["parameters"]["typo"] = 42;
     CHECK(ParseCharacter(arbitrary.dump()).parameters.GetInt("typo") == 42);
@@ -383,6 +390,10 @@ void CharacterBodyValidation()
     reject([](auto& c, auto& j) { j["vision"]["distance"] = c.vision.distance = 0; });
     reject([](auto& c, auto& j) { j["vision"]["nearDistance"] = c.vision.nearDistance = -1; });
     reject([](auto& c, auto& j) { j["appearance"]["fontSize"] = c.appearance.fontSize = 257; });
+    reject([](auto& c, auto& j) {
+        c.appearance.invulnerableGlowColor[0] = 1.1f;
+        j["appearance"]["invulnerableGlowColor"] = c.appearance.invulnerableGlowColor;
+    });
     reject([](auto& c, auto& j) { j["appearance"]["nameColor"][0] = c.appearance.nameColor[0] = 2; });
     reject([](auto& c, auto& j) { j["appearance"]["nameHeight"] = c.appearance.nameHeight = -6; });
     reject([](auto& c, auto& j) { j["appearance"]["nameMaxDistance"] = c.appearance.nameMaxDistance = -1; });

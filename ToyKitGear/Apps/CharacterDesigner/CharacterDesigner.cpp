@@ -801,7 +801,7 @@ struct Workspace final : studio::assets::Editor
                         const bool assignedElsewhere = std::ranges::any_of(users, [&](const auto& id) { return id != saveId; });
                         if (saveAs || opened.empty() || assignedElsewhere)
                         {
-                            BehaviorDraft{}.Save(project, copy, graph, rt::DefinitionJson(graph), {}, directory, original);
+                            BehaviorDraft{}.Save(project, copy, graph, graph, {}, directory, original);
                         }
                         else
                         {
@@ -1698,6 +1698,7 @@ struct Workspace final : studio::assets::Editor
         const auto& c = character;
         skin->SetToonRender(c.appearance.toon);
         skin->SetContourFactor(c.appearance.contour);
+        skin->SetGlowColor(appearance->PreviewGlow(c));
         skin->SetLocalScale(c.scale);
         skin->SetYawOffset(Math::ToRadians(c.yaw));
         // 統合表示は投影中心だけを左へ移す。ガイドも同じ投影行列を使う。

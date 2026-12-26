@@ -151,6 +151,7 @@ private:
     void RefreshNameBoard(const std::optional<CharacterStatus>& status);
     void SetupMesh(const CharacterCreateInfo& desc);
     void SetupCollider(const CharacterCreateInfo& desc);
+    bool IsInvulnerableDuringAttack() const;
     void SetupAttackCollider(const CharacterCreateInfo& desc);
     void SetupGravity(const CharacterCreateInfo& desc);
     void SetupMove();

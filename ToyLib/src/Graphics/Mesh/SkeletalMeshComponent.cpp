@@ -192,6 +192,20 @@ void SkeletalMeshComponent::GatherRenderItems(RenderQueue& queue)
         it.pipeline = renderer->GetDrawPipeline(it);
         queue.Push(it);
 
+        // 本体と同じ姿勢に発光色を加算する。影や深度には書き込まない。
+        if (mGlowColor.LengthSq() > 0.f && mOpacity > 0.f)
+        {
+            SkinnedMeshPayload glow {};
+            glow.overrideColor = true;
+            glow.overrideColorValue = mGlowColor * mOpacity;
+            RenderItem overlay = it;
+            overlay.blend = BlendMode::Additive;
+            overlay.depthWrite = false;
+            overlay.payloadIndex = queue.PushSkinnedMeshPayload(glow);
+            overlay.pipeline = renderer->GetDrawPipeline(overlay);
+            queue.Push(overlay);
+        }
+
         //=====================================================
         // Trail（残像）
         //  - 加算合成・深度は書かない。影は落とさない

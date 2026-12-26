@@ -1,6 +1,7 @@
 #pragma once
 
 #include "KitCharacter/CharacterFile.h"
+#include "KitStudio/BehaviorProject.h"
 #include "Common/Project.h"
 #include "KitCharacter/CharacterRuntime.h"
 
@@ -63,7 +64,7 @@ struct BehaviorDraft
     std::string Name(const Project& project, std::string base) const;
     void Edit(const std::string& id, Spec spec, const std::string& original, const std::string& source);
     void Save(const Project& project, CharacterDesc& actor, rt::StateGraph graph,
-              const std::string& baseline, const std::string& newGraph = {},
+              const rt::StateGraph& baseline, const std::string& newGraph = {},
               const std::filesystem::path& characterDirectory = {}, const CharacterDesc* originalCharacter = nullptr,
               std::optional<bool> expectedNative = {}) const;
 };
@@ -88,9 +89,8 @@ struct CharacterEntry
     std::string label;
 };
 
-std::string ReadScript(const std::filesystem::path& gameRoot, const std::string& script);
-void SaveScript(const std::filesystem::path& gameRoot, const std::string& script,
-                const std::string& source, const std::string* original);
+using rt::ReadScript;
+using rt::SaveScript;
 
 std::vector<CharacterEntry> ListCharacters(const std::filesystem::path& directory);
 std::string ModelPath(const std::filesystem::path& game, const std::filesystem::path& file);

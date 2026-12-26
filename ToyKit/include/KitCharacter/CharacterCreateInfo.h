@@ -72,6 +72,8 @@ struct CharacterCreateInfo
 
     // 重力（GravityComponent 自体の既定値と揃えてある）
     bool  useGravity       { true };
+    bool invulnerableDuringAttack { false };
+    Vector3 invulnerableGlowColor { 0, 0, 0 };
     bool  enableGroundPose { false };
     float gravityAccel     { -60.0f };
     float jumpSpeed        { 22.0f };

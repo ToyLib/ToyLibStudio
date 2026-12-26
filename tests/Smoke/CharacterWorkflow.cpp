@@ -1,3 +1,5 @@
+#include "Render/RenderQueue.h"
+#include "Graphics/Mesh/SkeletalMeshComponent.h"
 #include "Graphics/Light/PointLightComponent.h"
 #include "DesignerFixture.h"
 #include "../../ToyKitGear/src/GearEditor/Layout/LayoutDraft.h"
@@ -310,21 +312,63 @@ void CheckInumaruRush(toy::Application& app)
     rt::CharacterRuntime enemy(&app, dog, {}, &target, registry(dog));
     auto& body = enemy.GetBody();
     auto* collider = AttackCollider(body);
+    auto* mesh = collider->GetOwner()->GetComponent<toy::SkeletalMeshComponent>();
+    CHECK(mesh);
+    // 出現フェード後の通常描画を確認する。
+    mesh->SetOpacity(1.f);
+    mesh->OnUpdate(1.f / 60.f);
+    auto drawsRedGlow = [&] {
+        toy::RenderQueue queue;
+        mesh->GatherRenderItems(queue);
+        CHECK(!queue.Items().empty());
+        for (const auto& item : queue.Items())
+        {
+            if (item.type != toy::RenderItemType::SkinnedMesh || item.blend != toy::BlendMode::Additive) continue;
+            const auto& payload = queue.GetSkinnedMeshPayload(item.payloadIndex);
+            const auto color = payload.overrideColorValue;
+            if (payload.overrideColor && color.x > .8f && color.y < .1f && color.z < .1f)
+            {
+                CHECK(item.depthTest && !item.depthWrite);
+                return true;
+            }
+        }
+        return false;
+    };
+    CHECK(!drawsRedGlow());
+    const int dogHp = body.GetStatus()->hp;
+    int received = 0;
+    auto listener = body.OnAttackReceived().Subscribe([&](const auto&) { ++received; });
     auto rush = enemy.Actions().actions.at("OniTaiji.InumaruRush").create();
     CHECK(rush->TryStart(body, {.target = &target}));
     CHECK(collider->GetEnabled() && collider->GetKnockback().distance == 8.f);
+    CHECK(drawsRedGlow());
     CHECK(rush->Update(body, .1f) == rt::ActionStatus::Running);
     CHECK(body.GetPosition().z > 2.f);
+    target.SetAttackColliderActive(true);
+    body.OnCollision().Emit({AttackCollider(target)});
+    target.SetAttackColliderActive(false);
+    CHECK(body.GetStatus()->hp == dogHp && received == 0);
     const int hp = target.GetStatus()->hp;
     target.OnCollision().Emit({collider});
     CHECK(target.GetStatus()->hp == hp - 24 && !target.IsMovable());
     CHECK(!collider->GetEnabled() && rush->Update(body, .1f) == rt::ActionStatus::Completed);
+    CHECK(!drawsRedGlow());
     rush->Finish(body, {});
     CHECK(collider->GetKnockback() == body.GetAttackKnockback());
     auto cancelled = enemy.Actions().actions.at("OniTaiji.InumaruRush").create();
     CHECK(cancelled->TryStart(body, {.target = &target}));
     cancelled->Finish(body, {.status = rt::ActionStatus::Cancelled});
     CHECK(!collider->GetEnabled() && collider->GetKnockback() == body.GetAttackKnockback());
+    CHECK(!drawsRedGlow());
+    CHECK(body.PlayAttack(dog.motions.attack, dog.motions.idle, {}));
+    CHECK(body.IsAttacking() && !body.IsAttackColliderActive());
+    CHECK(drawsRedGlow());
+    body.ReceiveHit({{"damage", 10}});
+    CHECK(body.GetStatus()->hp == dogHp && received == 0);
+    body.CancelAttack();
+    CHECK(!drawsRedGlow());
+    body.ReceiveHit({{"damage", 10}});
+    CHECK(body.GetStatus()->hp == dogHp - 7 && received == 1);
 }
 
 // モデルとグラフは実作品から借り、各経路の期待値は JSON への変換前に決める。

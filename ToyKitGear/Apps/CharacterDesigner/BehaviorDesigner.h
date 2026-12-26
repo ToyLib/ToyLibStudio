@@ -10,7 +10,6 @@
 #include "KitScript/LuaEngine.h"
 #include <algorithm>
 #include <array>
-#include <fstream>
 #include "GearUI/EditorUI.h"
 
 namespace character_designer {
@@ -828,11 +827,14 @@ class BehaviorDesigner
             ImGui::EndDisabled();
             if (ImGui::TreeNode(Label("View Lua source (read only)")))
             {
-                std::ifstream file(registry.ScriptPath(spec));
-                std::string line;
-                while (std::getline(file, line))
+                try
                 {
-                    ImGui::TextUnformatted(line.c_str());
+                    const auto source = rt::ReadLuaSource(registry.ScriptPath(spec));
+                    ImGui::TextUnformatted(source.c_str());
+                }
+                catch (const std::exception& e)
+                {
+                    ImGui::TextUnformatted(e.what());
                 }
                 ImGui::TreePop();
             }
@@ -1280,7 +1282,7 @@ class BehaviorDesigner
         {
             throw std::runtime_error(Tr("The character was changed outside the editor. Reload it."));
         }
-        edits.Save(project, character, draft, saved.id.empty() ? "" : rt::DefinitionJson(saved),
+        edits.Save(project, character, draft, saved,
                    {}, file.parent_path(), file.empty() ? nullptr : &baseline.value(), nativeSource);
         index.Refresh(project);
         const auto previous = selected;

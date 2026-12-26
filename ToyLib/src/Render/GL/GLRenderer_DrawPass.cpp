@@ -42,7 +42,9 @@ void GLRenderer::ApplyState(const RenderItem& it)
     }
 
     // depth func
-    if (it.type == RenderItemType::SkyDome)
+    // スキンメッシュの加算描画は本体と同じ深度でも通す。
+    if (it.type == RenderItemType::SkyDome ||
+        (it.type == RenderItemType::SkinnedMesh && it.blend == BlendMode::Additive && !it.depthWrite))
     {
         glDepthFunc(GL_LEQUAL);
     }

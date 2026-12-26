@@ -813,24 +813,13 @@ void ProjectCharacterRoundTrip()
             CHECK(CharacterJson(ParseCharacter(saved)) == saved);
             auto original = nlohmann::json::parse(std::ifstream(file.path()));
             const auto result = nlohmann::json::parse(saved);
-            // Marker coordinates are stored as floats in the descriptor.
-            if (original.contains("markers"))
-            {
-                for (auto& marker : original.at("markers"))
-                {
-                    for (auto& coordinate : marker.at("position"))
-                    {
-                        coordinate = coordinate.get<float>();
-                    }
-                }
-            }
-            if (original.contains("actionDefinitions"))
-            {
-                // Clip ratios, offsets and durations are stored as floats.
-                for (auto& action : original.at("actionDefinitions"))
-                    for (auto& value : action)
-                        if (value.is_number_float()) value = value.get<float>();
-            }
+            // Desc の浮動小数点数は float。JSON の倍精度表現との差だけを除く。
+            const auto normalizeFloats = [](auto&& self, nlohmann::json& value) -> void {
+                if (value.is_number_float()) value = value.get<float>();
+                else if (value.is_structured())
+                    for (auto& child : value) self(self, child);
+            };
+            normalizeFloats(normalizeFloats, original);
             CHECK(result == original);
             CHECK(!result.contains("actions"));
         }

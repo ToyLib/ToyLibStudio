@@ -58,6 +58,12 @@ public:
             look.contour = 1.f + width / 100.f;
         }
         ImGui::SetItemTooltip("%s", Tr("Scale of the outline model. 0% or less hides it. Try 0.1-1% first."));
+        ImGui::Checkbox(Label("Invulnerable during attacks"), &c.invulnerableDuringAttack);
+        ImGui::BeginDisabled(!c.invulnerableDuringAttack);
+        ImGui::ColorEdit3(Label("Invulnerable glow"), look.invulnerableGlowColor.data());
+        ImGui::SetItemTooltip("%s", Tr("Black disables the glow without disabling invulnerability."));
+        ImGui::Checkbox(Label("Preview glow"), &previewGlow);
+        ImGui::EndDisabled();
         ImGui::SeparatorText(Tr("Assets"));
         if (ImGui::Button(Label("Refresh assets")))
         {
@@ -65,7 +71,7 @@ public:
         }
         ImGui::TextWrapped("%s", Tr("Images come from KitGear/Textures and footsteps from KitGear/SE. Choose None to clear."));
         ImGui::SeparatorText(Tr("Sound"));
-        soundPanelVisible = true;
+        panelVisible = true;
         if (Pick(Label("Footstep WAV"), c.footstepSound, sounds))
         {
             StopPreview();
@@ -156,15 +162,22 @@ public:
         }
     }
 
-    void Reload() { StopPreview(); dirty = true; }
+    void Reload() { StopPreview(); dirty = true; previewGlow = false; }
+
+    Vector3 PreviewGlow(const CharacterDesc& c) const
+    {
+        const auto& rgb = c.appearance.invulnerableGlowColor;
+        return previewGlow && c.invulnerableDuringAttack ? Vector3(rgb[0], rgb[1], rgb[2]) : Vector3::Zero;
+    }
 
     void Update(const CharacterDesc& c, bool visible, const toy::kit::CharacterStatusRules& rules)
     {
-        if (!visible || !soundPanelVisible)
+        if (!visible || !panelVisible)
         {
+            previewGlow = false;
             StopPreview();
         }
-        soundPanelVisible = false;
+        panelVisible = false;
         const auto& look = c.appearance;
         if (dirty)
         {
@@ -265,7 +278,8 @@ private:
 
     toy::AssetManager& assets;
     toy::SoundComponent* previewSound{};
-    bool soundPanelVisible = false;
+    bool previewGlow = false;
+    bool panelVisible = false;
     bool previewFailed = false;
     toy::TextBillboardComponent* board;
     toy::GroundConformSpriteComponent* marker;
