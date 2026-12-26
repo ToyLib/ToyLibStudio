@@ -1,3 +1,4 @@
+#include "KitLight/LocalLightRuntime.h"
 #include "KitCore/DefinitionPaths.h"
 #include "KitParticle/ParticleRuntime.h"
 #include "KitParticle/ParticleJson.h"

@@ -14,6 +14,8 @@
 #include <string>
 #include <vector>
 
+namespace toy { class Actor; class PointLightComponent; }
+
 namespace toy::kit {
 
 // offset は元モデルの単位で、キャラクターの scale に追従する。scale の倍率は掛からない。

@@ -1,3 +1,5 @@
+#include "Graphics/Mesh/PrimitiveComponent.h"
+#include "KitObject/ObjectRuntime.h"
 #include "KitCore/DefinitionPaths.h"
 #include "Camera/CameraFloorComponent.h"
 #include "KitStudio/TerrainAsset.h"
@@ -58,7 +60,7 @@ Actor* SceneStage::PlacePrimitive(const PrimitiveDesc& desc, const Vector3& posi
     actor->SetScale(scale);
     auto* visual = actor->CreateComponent<PrimitiveComponent>();
     visual->SetEnableShadow(shadow);
-    if (!desc.Apply(*visual))
+    if (!ApplyPrimitive(*visual, desc))
     {
         actor->DestroyActor();
         return nullptr;

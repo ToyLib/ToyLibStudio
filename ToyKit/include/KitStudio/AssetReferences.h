@@ -3,7 +3,7 @@
 #include <map>
 
 namespace toy::kit {
-struct ObjectData;
+struct ObjectDesc;
 struct ParticleEffectDesc;
 
 // サブフォルダーを含む定義一覧。複数のファイルが同じ ID を持つ場合は解決しない。
@@ -20,6 +20,6 @@ private:
     std::map<std::string, std::string> files;
 };
 
-void ValidateReferences(const DefinitionPaths& paths, const ObjectData& object);
+void ValidateReferences(const DefinitionPaths& paths, const ObjectDesc& object);
 void ValidateReferences(const DefinitionPaths& paths, const ParticleEffectDesc& particle);
 } // namespace toy::kit

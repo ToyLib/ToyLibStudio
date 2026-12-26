@@ -1,3 +1,7 @@
+#include "KitObject/ObjectJson.h"
+#include "Graphics/Billboard/BillboardComponent.h"
+#include "Graphics/Mesh/PrimitiveComponent.h"
+#include "KitLight/LocalLightRuntime.h"
 #include "Engine/Core/Application.h"
 #include "KitParticle/ParticleRuntime.h"
 #include "KitParticle/ParticleJson.h"
@@ -12,7 +16,7 @@
 #include "Common/Project.h"
 #include "KitCore/DefinitionPaths.h"
 #include "GearEditor/PreviewGuides.h"
-#include "KitObject/ObjectPlacement.h"
+#include "KitObject/ObjectRuntime.h"
 #include "ToyLib.h"
 #include "GearUI/ImGuiSystem.h"
 #include "GearUI/EditorUI.h"
@@ -122,10 +126,10 @@ struct Workspace final : studio::assets::Editor
     toy::Application& app;
     Project project;
     fs::path opened;
-    studio::assets::History<ObjectData> history;
+    studio::assets::History<ObjectDesc> history;
     std::vector<std::string> models, textures, sounds;
-    ObjectData draft;
-    ObjectData baseline;
+    ObjectDesc draft;
+    ObjectDesc baseline;
     std::string saveId, status;
     std::function<void()> pending;
     bool failed = false, grid = true, guide = true;
@@ -300,7 +304,7 @@ struct Workspace final : studio::assets::Editor
         }
     }
 
-    void Load(ObjectData value, const fs::path& file, bool replaceAsset = false)
+    void Load(ObjectDesc value, const fs::path& file, bool replaceAsset = false)
     {
         auto* assets = app.GetAssetManager();
         if (value.IsBillboard())
@@ -316,7 +320,7 @@ struct Workspace final : studio::assets::Editor
         }
         else if (value.primitive)
         {
-            if (!value.primitive->Apply(*figure)) throw std::runtime_error("Cannot create primitive");
+            if (!ApplyPrimitive(*figure, *value.primitive)) throw std::runtime_error("Cannot create primitive");
         }
         else
         {
@@ -350,7 +354,7 @@ struct Workspace final : studio::assets::Editor
 
     void New(const std::string& path, bool texture = false, const ShapeOption* shape = nullptr)
     {
-        ObjectData fresh;
+        ObjectDesc fresh;
         if (shape) fresh.primitive = PrimitiveDesc{shape->shape};
         else if (texture)
         {
@@ -563,7 +567,7 @@ struct Workspace final : studio::assets::Editor
         if (value.primitive)
         {
             EditPrimitive(*value.primitive);
-            if (value.primitive != draft.primitive && value.primitive->Apply(*figure))
+            if (value.primitive != draft.primitive && ApplyPrimitive(*figure, *value.primitive))
                 draft.primitive = value.primitive;
         }
         else if (image ? Pick(Label("Texture"), textures, value.texture, false) : Pick(Label("Model"), models, value.model, false))
@@ -595,14 +599,14 @@ struct Workspace final : studio::assets::Editor
             int pivot = static_cast<int>(draft.pivot);
             if (ImGui::Combo(Label("Pivot"), &pivot, Items("Center\0BottomCenter\0")))
             {
-                draft.pivot = static_cast<BillboardComponent::Pivot>(pivot);
+                draft.pivot = static_cast<BillboardPivot>(pivot);
                 Transform();
                 Fit();
             }
             int shading = static_cast<int>(draft.shading);
             if (ImGui::Combo(Label("Shading"), &shading, Items("Unlit\0SimpleLit\0")))
             {
-                draft.shading = static_cast<BillboardComponent::Shading>(shading);
+                draft.shading = static_cast<BillboardShading>(shading);
             }
             ImGui::Checkbox(Label("Fog"), &draft.fog);
             ImGui::SameLine();

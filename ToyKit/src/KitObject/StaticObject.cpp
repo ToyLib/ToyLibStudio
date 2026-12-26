@@ -1,3 +1,4 @@
+#include "KitLight/LocalLightRuntime.h"
 #include "KitObject/StaticObject.h"
 
 #include "Engine/Core/Actor.h"

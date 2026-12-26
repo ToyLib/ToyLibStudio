@@ -124,7 +124,7 @@ static void CheckTextBillboard(Application& app)
     sun.DiffuseColor = Vector3(.5f, .25f, 0);
     lights->SetDirectionalLight(sun);
     lights->SetAmbientColor(Vector3(.25f, 0, .125f));
-    image->SetShading(BillboardComponent::Shading::SimpleLit);
+    image->SetShading(BillboardShading::SimpleLit);
     image->SetEnableFog(true);
     for (float x : {-6.f, 6.f})
     {

@@ -2,11 +2,11 @@
 #include "KitLight/LocalLightDesc.h"
 
 #include "Asset/Geometry/Polygon.h"
-#include "Graphics/Billboard/BillboardComponent.h"
+#include "Graphics/Billboard/BillboardTypes.h"
 #include "KitParticle/ParticleEffectDesc.h"
 #include "KitScene/PrimitiveDesc.h"
 
-#include <filesystem>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -25,9 +25,9 @@ struct ObjectOutline
 enum class SimpleShadowMode { Contact, Directional };
 
 // 定義データ/Objects の保存データ。配置先の Actor やシーンへの参照は持たない。
-struct ObjectData
+struct ObjectDesc
 {
-    bool operator==(const ObjectData&) const = default;
+    bool operator==(const ObjectDesc&) const = default;
     std::string id, model;
     float scale      { 1 };
     Vector3 rotation { Vector3::Zero };
@@ -52,8 +52,8 @@ struct ObjectData
     std::optional<PrimitiveDesc> primitive;
     Cube PrimitiveBounds() const;
     BillboardFacing facing { BillboardFacing::YAxis };
-    BillboardComponent::Pivot pivot { BillboardComponent::Pivot::BottomCenter };
-    BillboardComponent::Shading shading { BillboardComponent::Shading::SimpleLit };
+    BillboardPivot pivot { BillboardPivot::BottomCenter };
+    BillboardShading shading { BillboardShading::SimpleLit };
     bool fog { true };
     bool alphaMask { true };
 
@@ -63,18 +63,12 @@ struct ObjectData
     float shadowScale { 1.f };
     float shadowAlpha { .65f };
 
+    void Validate() const;
     bool IsBillboard() const { return !texture.empty(); }
     Cube BillboardBounds(int width, int height) const;
 
     // メッシュの中心を基準に判定箱の寸法を調整し、表示用と判定用のオフセットを加える。
     Cube Bounds(Cube mesh) const;
 };
-
-std::string ObjectJson(const ObjectData& object);
-ObjectData ReadObject(const std::filesystem::path& file);
-
-// 新規作成時は original を省略する。更新時は読み込み直後の ObjectData を渡し、
-// 編集中にファイルが変更されていないか確認する。ファイル名の拡張子を除いた部分は ID に揃える。
-void SaveObject(const std::filesystem::path& file, const ObjectData& object, const ObjectData* original = nullptr);
 
 } // namespace toy::kit

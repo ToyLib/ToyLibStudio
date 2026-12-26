@@ -1,4 +1,5 @@
 #pragma once
+#include "Graphics/Mesh/PrimitiveDrawMode.h"
 
 #include "Asset/Geometry/PrimitiveCache.h"
 #include "Graphics/Mesh/MeshComponent.h"
@@ -6,13 +7,6 @@
 
 namespace toy
 {
-
-enum class PrimitiveDrawMode
-{
-    Lit,
-    Unlit,
-    Wire
-};
 
 // ローカル原点に基本図形を配置する。生成・切り替えは描画項目の収集前に行う。
 // 不正な寸法や分割数は false を返し、表示中の形状を維持する。

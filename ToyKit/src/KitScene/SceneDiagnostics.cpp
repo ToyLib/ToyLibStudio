@@ -1,3 +1,4 @@
+#include "KitObject/ObjectJson.h"
 #include "KitParticle/ParticleJson.h"
 #include "KitStudio/AssetReferences.h"
 #include "KitCore/ProjectPaths.h"
@@ -6,7 +7,7 @@
 #include "KitCore/DefinitionPaths.h"
 #include "KitCharacter/CharacterFile.h"
 #include "KitCharacter/CharacterRegistry.h"
-#include "KitObject/ObjectData.h"
+#include "KitObject/ObjectDesc.h"
 #include <algorithm>
 #include <set>
 

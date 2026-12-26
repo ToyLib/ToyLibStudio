@@ -1,8 +1,8 @@
 #include "KitScene/EnvironmentDocument.h"
 #include "EnvironmentJson.h"
-#include "KitLight/LocalLightJson.h"
+#include "../KitLight/LocalLightCodec.h"
 #include "../JsonKeys.h"
-#include "../KitParticle/ParticleRefJson.h"
+#include "../KitParticle/ParticleCodec.h"
 #include "KitCore/DefinitionPaths.h"
 #include <algorithm>
 #include <cmath>

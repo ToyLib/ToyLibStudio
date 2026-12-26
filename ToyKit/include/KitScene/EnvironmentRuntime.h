@@ -9,6 +9,8 @@ class Actor;
 class StandaloneActor;
 }
 
+namespace toy { class PointLightComponent; }
+
 namespace toy::kit {
 
 // 照明・時計・空・パーティクルを適用し、終了時に開始前の環境を復元する。

@@ -1,6 +1,6 @@
 #include "KitParticle/ParticleJson.h"
 #include "KitStudio/AssetReferences.h"
-#include "KitObject/ObjectData.h"
+#include "KitObject/ObjectDesc.h"
 #include <stdexcept>
 
 namespace toy::kit {
@@ -44,7 +44,7 @@ void ValidateReferences(const DefinitionPaths& paths, const ParticleEffectDesc& 
     RequireAsset(paths, particle.texture);
 }
 
-void ValidateReferences(const DefinitionPaths& paths, const ObjectData& object)
+void ValidateReferences(const DefinitionPaths& paths, const ObjectDesc& object)
 {
     RequireAsset(paths, object.model);
     RequireAsset(paths, object.texture);

@@ -1,7 +1,8 @@
-#include "KitCore/DefinitionPaths.h"
+#include "KitLight/LocalLightRuntime.h"
 #include "KitParticle/ParticleRuntime.h"
-#include "KitParticle/ParticleJson.h"
-#include "KitObject/ObjectPlacement.h"
+#include "Graphics/Mesh/PrimitiveComponent.h"
+#include "Graphics/Billboard/BillboardComponent.h"
+#include "KitObject/ObjectRuntime.h"
 #include "Asset/AssetManager.h"
 #include "Asset/Geometry/Mesh.h"
 #include "Audio/SoundComponent.h"
@@ -32,7 +33,7 @@ public:
         SetGroundLift(.025f);
     }
 
-    void Configure(const ObjectData& data, const Cube& bounds, bool preview)
+    void Configure(const ObjectDesc& data, const Cube& bounds, bool preview)
     {
         mPreview = preview;
         mBottom = (bounds.min + bounds.max) * .5f;
@@ -189,10 +190,10 @@ private:
 };
 }
 
-bool PrimitiveDesc::Apply(PrimitiveComponent& visual) const
+bool ApplyPrimitive(PrimitiveComponent& visual, const PrimitiveDesc& desc)
 {
-    visual.SetDrawMode(this->mode);
-    visual.SetColor(this->color);
+    visual.SetDrawMode(desc.mode);
+    visual.SetColor(desc.color);
     return std::visit([&](const auto& shape) {
         using T = std::decay_t<decltype(shape)>;
         if constexpr (std::is_same_v<T, primitive::Box>) return visual.SetBox(shape.size);
@@ -204,10 +205,10 @@ bool PrimitiveDesc::Apply(PrimitiveComponent& visual) const
         if constexpr (std::is_same_v<T, primitive::Ring>) return visual.SetRing(shape.innerRadius, shape.outerRadius);
         if constexpr (std::is_same_v<T, primitive::Grid>)
             return visual.SetGrid(shape.width, shape.depth, shape.xDivisions, shape.zDivisions);
-    }, this->shape);
+    }, desc.shape);
 }
 
-void ApplyObjectShadow(Actor& actor, const ObjectData& data, const Cube& bounds, bool preview)
+void ApplyObjectShadow(Actor& actor, const ObjectDesc& data, const Cube& bounds, bool preview)
 {
     auto* shadow = actor.GetComponent<ObjectShadow>();
     if (!data.simpleShadow)
@@ -232,7 +233,7 @@ void ApplyObjectShadow(Actor& actor, const ObjectData& data, const Cube& bounds,
     shadow->SetVisible(true);
 }
 
-void ApplyObjectBillboard(BillboardComponent& board, const ObjectData& data)
+void ApplyObjectBillboard(BillboardComponent& board, const ObjectDesc& data)
 {
     board.SetFacing(data.facing);
     board.SetPivot(data.pivot);
@@ -242,7 +243,7 @@ void ApplyObjectBillboard(BillboardComponent& board, const ObjectData& data)
     board.SetAlphaMask(data.alphaMask);
 }
 
-void ApplyObjectMesh(MeshComponent& mesh, const ObjectData& data)
+void ApplyObjectMesh(MeshComponent& mesh, const ObjectDesc& data)
 {
     mesh.SetLocalPositon(data.offset);
     mesh.SetToonRender(data.toon);
@@ -265,8 +266,9 @@ void ApplyObjectMesh(MeshComponent& mesh, const ObjectData& data)
     }
 }
 
-void PlaceObject(Actor& actor, const ObjectData& data, const PlacementDesc& item)
+void PlaceObject(Actor& actor, const ObjectAsset& asset, const PlacementDesc& item)
 {
+    const auto& data = asset.desc;
     auto* assets = actor.GetApp()->GetAssetManager();
     Cube bounds;
     const bool needsCollider = data.wall || data.ground || data.ceiling || data.gravity;
@@ -286,7 +288,7 @@ void PlaceObject(Actor& actor, const ObjectData& data, const PlacementDesc& item
     else if (data.primitive)
     {
         auto* visual = actor.CreateComponent<PrimitiveComponent>();
-        if (!data.primitive->Apply(*visual)) return;
+        if (!ApplyPrimitive(*visual, *data.primitive)) return;
         ApplyObjectMesh(*visual, data);
         bounds = data.PrimitiveBounds();
     }
@@ -341,7 +343,7 @@ void PlaceObject(Actor& actor, const ObjectData& data, const PlacementDesc& item
     for (const auto& light : data.lights) ApplyLocalLight(actor, light);
     for (const auto& ref : data.particles)
     {
-        AttachParticle(actor, LoadParticle(DefinitionPaths(*actor.GetApp()->GetAssetManager()), ref.type), ref);
+        AttachParticle(actor, asset.particles.at(ref.type), ref);
     }
 }
 } // namespace toy::kit

@@ -1,3 +1,4 @@
+#include "KitObject/ObjectJson.h"
 #include "../../Game/ProjectData.h"
 #include "TestSupport.h"
 #include "ToyKit.h"
@@ -60,7 +61,7 @@ struct Smoke final : Application
         const auto dir = root / "KitGear/Objects";
         std::filesystem::create_directories(dir);
         auto save = [&](std::string id, primitive::Shape shape, PrimitiveDrawMode mode = PrimitiveDrawMode::Lit) {
-            ObjectData data;
+            ObjectDesc data;
             data.id = id;
             data.primitive = PrimitiveDesc{shape, Vector3{0.2f,1,0.5f}, mode};
             data.wall = id == "Pillar";

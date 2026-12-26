@@ -1,4 +1,4 @@
-#include "KitParticle/ParticleRuntime.h"
+#include "KitObject/EffectActorRuntime.h"
 #include "KitObject/EffectActor.h"
 
 #include "Engine/Core/Application.h"
@@ -24,7 +24,7 @@ EffectActor::EffectActor(Application* app, const EffectActorDesc& desc, const Ve
     : Actor(app)
 {
     SetPosition(position);
-    desc.Attach(*this);
+    AttachEffect(*this, desc);
 }
 
 EffectActor::EffectActor(Application* app, const EffectActorDesc& desc, StaticObject& parent,
@@ -39,7 +39,7 @@ EffectActor::EffectActor(Application* app, const EffectActorDesc& desc, StaticOb
     }
     mParent.emplace(lifetime->token);
     SetPosition(Vector3::Transform(mLocalOffset, parentActor->GetWorldTransform()));
-    desc.Attach(*this);
+    AttachEffect(*this, desc);
 }
 
 void EffectActor::OnUpdate(float)
@@ -56,34 +56,6 @@ void EffectActor::OnUpdate(float)
         return;
     }
     SetPosition(Vector3::Transform(mLocalOffset, (*parent)->GetWorldTransform()));
-}
-
-EffectAttachment EffectActorDesc::Attach(Actor& actor, bool play) const
-{
-    actor.SetScale(scale);
-    EffectAttachment result;
-    if (particle)
-    {
-        auto definition = *particle;
-        if (light) definition.light = light;
-        result.particle = AttachParticle(actor, definition, {}, nullptr, play);
-    }
-    else if (light && light->enabled && light->IsValid())
-    {
-        result.light = ApplyLocalLight(actor, *light);
-        result.light->SetEnabled(play);
-    }
-    return result;
-}
-
-void EffectAttachment::SetVisible(bool visible) const
-{
-    if (particle)
-    {
-        if (visible) particle->Play();
-        else particle->Clear();
-    }
-    if (light) light->SetEnabled(visible);
 }
 
 } // namespace toy::kit

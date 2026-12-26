@@ -1,9 +1,9 @@
-#include "ParticleRefJson.h"
+#include "ParticleCodec.h"
 #include "KitStudio/AssetReferences.h"
 #include "../JsonDocument.h"
 #include "Utils/Log.h"
 #include "KitParticle/ParticleJson.h"
-#include "KitLight/LocalLightJson.h"
+#include "../KitLight/LocalLightCodec.h"
 #include "KitCore/DefinitionPaths.h"
 #include <fstream>
 #include <limits>
@@ -106,11 +106,16 @@ void from_json(const Json& j, ParticleRef& r)
     r.followCamera = j.value("followCamera",false);
 }
 
-std::string ParticleJson(const ParticleEffectDesc& p)
+void from_json(const Json& j, ParticleEffectDesc& p)
+{
+    p = Decode(j);
+}
+
+void to_json(Json& result, const ParticleEffectDesc& p)
 {
     const auto& d = p.desc;
     p.Validate();
-    Json result{
+    result = Json{
         {"format","ToyKit.Particle.1"},{"id",p.id},{"texture",p.texture},{"mode",ParticleModes[int(d.mode)]},
         {"maxParticles",d.emission.capacity},{"particleLife",d.particle.lifetime},{"componentLife",d.emission.duration},
         {"size",d.particle.size},{"spawnRatePerSec",d.emission.rate},{"spawnRampSec",d.emission.ramp},
@@ -120,7 +125,11 @@ std::string ParticleJson(const ParticleEffectDesc& p)
         {"respawnTop",d.field.respawnTop}
     };
     if (p.light) result["light"] = *p.light;
-    return result.dump(2);
+}
+
+std::string ParticleJson(const ParticleEffectDesc& p)
+{
+    return Json(p).dump(2);
 }
 
 ParticleEffectDesc ReadParticle(const fs::path& file)
@@ -133,10 +142,10 @@ ParticleEffectDesc ReadParticle(const fs::path& file)
 
 void SaveParticle(const fs::path& file, const ParticleEffectDesc& p, const ParticleEffectDesc* original)
 {
-    auto data = Json::parse(ParticleJson(p));
+    auto data = Json(p);
     Check(p.id == file.stem(), "Particle ID must match filename");
     detail::SaveDefinition(file, data, original, ReadParticle, [](const auto& value) {
-        return Json::parse(ParticleJson(value));
+        return Json(value);
     });
 }
 

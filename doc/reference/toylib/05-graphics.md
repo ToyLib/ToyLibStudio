@@ -65,7 +65,7 @@ shape->SetEnableShadow(true);
 | `TextSpriteComponent::SetFont(font)` / `SetText(text)` | 画面に表示する文字のフォントと内容を設定します。 |
 | `NineSliceSpriteComponent::SetBorder(px)` / `SetSize(size)` | 端を分割する幅と、拡縮後のサイズを設定します。 |
 | `BillboardComponent::SetFacing(facing)` / `GetFacing()` | 画像・文字の向きを `BillboardFacing` で指定・取得します。 |
-| `BillboardComponent::SetShading(mode)` | 画像の既定は `Shading::Unlit` です。`Shading::SimpleLit` は環境光と上向きの法線に対する平行光の拡散色を画像に掛けます。点光源と影は使いません。 |
+| `BillboardComponent::SetShading(mode)` | 画像の既定は `BillboardShading::Unlit` です。`BillboardShading::SimpleLit` は環境光と上向きの法線に対する平行光の拡散色を画像に掛けます。点光源と影は使いません。 |
 | `BillboardComponent::SetEnableFog(enabled)` | 画像にシーンの霧を適用します。既定は無効です。 |
 | `BillboardComponent::SetAlphaMask(enabled)` | 有効にするとアルファ値 0.5 未満を破棄し、残りを不透明として深度を書き込みます。加算合成より優先します。既定は無効です。 |
 | `TextBillboardComponent` | ビルボードでワールド空間に文字を表示します。 |

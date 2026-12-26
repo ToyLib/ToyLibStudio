@@ -1,15 +1,9 @@
 #pragma once
+#include "Graphics/Billboard/BillboardTypes.h"
 
 #include "Graphics/VisualComponent.h"
 
 namespace toy {
-
-enum class BillboardFacing
-{
-    YAxis,         // ワールドの Y 軸まわりのみ回転
-    CameraFacing,  // カメラ位置に正対
-    ScreenAligned  // 画面の水平・垂直に合わせる
-};
 
 //======================================================================
 // BillboardComponent
@@ -31,15 +25,13 @@ public:
     bool GetCullingBounds(Cube& bounds) const override;
 
     // 画像用。TextBillboard は従来どおり照明・霧を使わない。
-    enum class Shading { Unlit, SimpleLit };
-    void SetShading(Shading shading) { mShading = shading; }
+    void SetShading(BillboardShading shading) { mShading = shading; }
     void SetEnableFog(bool enabled) { mEnableFog = enabled; }
 
     // マスク有効時は加算合成より優先し、残った画素に深度を書き込む。
     void SetAlphaMask(bool enabled) { mAlphaMask = enabled; }
 
-    enum class Pivot { Center, BottomCenter };
-    void SetPivot(Pivot pivot) { mPivot = pivot; }
+    void SetPivot(BillboardPivot pivot) { mPivot = pivot; }
     void SetLocalOffset(const Vector3& offset) { mLocalOffset = offset; }
 
     void SetScale(float s) { mScale = s; }
@@ -57,9 +49,9 @@ protected:
     Matrix4 BillboardWorld(const Vector3& position, const Matrix4& invView) const;
 
 private:
-    Pivot mPivot { Pivot::Center };
+    BillboardPivot mPivot { BillboardPivot::Center };
     Vector3 mLocalOffset { Vector3::Zero };
-    Shading mShading { Shading::Unlit };
+    BillboardShading mShading { BillboardShading::Unlit };
     bool mAlphaMask { false };
     bool mEnableFog { false };
     float mScale { 1.0f };

@@ -1,3 +1,4 @@
+#include "KitObject/ObjectJson.h"
 #include "KitProjectile/ProjectileJson.h"
 #include "KitParticle/ParticleJson.h"
 #include "KitScenario/ScenarioCatalog.h"
@@ -24,7 +25,7 @@
 #include "KitCore/GameApplication.h"
 #include "FlowDesigner/SceneFolders.h"
 #include "FlowDesigner/PhaseEditor.h"
-#include "KitObject/ObjectData.h"
+#include "KitObject/ObjectDesc.h"
 #include "../../ToyKitGear/src/GearEditor/Layout/LayoutDraft.h"
 #include "KitCharacter/CharacterFile.h"
 #include "KitCharacter/CharacterFactory.h"
@@ -308,7 +309,7 @@ void StandardAssets()
         CHECK(nlohmann::json::parse(std::ifstream(entry.path())) ==
               nlohmann::json::parse(ObjectJson(ReadObject(entry.path()))));
     }
-    ObjectData board;
+    ObjectDesc board;
     board.id = "Tree";
     board.texture = tree;
     board.scale = .01f;
@@ -323,8 +324,8 @@ void StandardAssets()
     CHECK(!fs::exists(treeFile.string() + ".bak01"));
     board.texture = "KitGear/Textures/Field/tree.png";
     board.facing = toy::BillboardFacing::ScreenAligned;
-    board.pivot = toy::BillboardComponent::Pivot::Center;
-    board.shading = toy::BillboardComponent::Shading::Unlit;
+    board.pivot = toy::BillboardPivot::Center;
+    board.shading = toy::BillboardShading::Unlit;
     board.fog = board.alphaMask = false;
     board.simpleShadow = true;
     board.shadowScale = .85f;
@@ -471,7 +472,7 @@ void StandardAssets()
     CHECK(rejected && fs::file_size(local) == 6 && fs::file_size(mesh) > 6);
     CHECK(!fs::exists(local.parent_path() / "hero_f.bin"));
 
-    ObjectData object;
+    ObjectDesc object;
     object.id = "Shared";
     object.model = hero;
     object.sound = "ToyKit/SE/Hit.wav";
@@ -961,7 +962,7 @@ void StudioAssetPaths()
     CHECK(LoadParticle(paths, "Fire").id.empty());
     fs::remove(duplicate);
     CHECK(LoadParticle(paths, "Fire") == fx);
-    ObjectData linked;
+    ObjectDesc linked;
     linked.particles.push_back({.type = "Fire"});
     std::ofstream(paths.Resolve(fx.texture)) << "texture";
     ValidateReferences(paths, linked);
@@ -1014,7 +1015,7 @@ void StudioAssetPaths()
     town.RefreshStudioObjects();
     CHECK(town.StaticObjects().contains("KitGear/Objects/Rock.glb"));
     const auto definition = project / "KitGear/Objects/Props/Rock.json";
-    ObjectData prop;
+    ObjectDesc prop;
     prop.id = "Rock";
     prop.model = "KitGear/Objects/Rock.glb";
     prop.scale = 2;
@@ -1023,6 +1024,11 @@ void StudioAssetPaths()
     prop.boxScale = Vector3(2, 1, 1);
     prop.sound = "KitGear/SE/Rock.wav";
     prop.particles.push_back({"Fire",Vector3(0,-1,0),2});
+    auto repeated = prop;
+    repeated.particles.push_back({.type = "Fire"});
+    const auto resolved = ResolveObject(paths, repeated);
+    CHECK(resolved.desc == repeated && resolved.particles.size() == 1);
+    CHECK(resolved.particles.at("Fire") == savedFx);
     SaveObject(definition, prop, {});
     const auto objectJson = nlohmann::json::parse(ObjectJson(prop));
     CHECK(objectJson.at("format") == "ToyKit.Object.1" && objectJson.at("simpleShadow").at("enabled") == false);
@@ -1034,7 +1040,7 @@ void StudioAssetPaths()
     prop.scale = 3;
     SaveObject(definition, prop, &original);
     CHECK(fs::exists(definition.string() + ".bak01"));
-    auto rejected = [&](const ObjectData* previous) {
+    auto rejected = [&](const ObjectDesc* previous) {
         try
         {
             SaveObject(definition, prop, previous);

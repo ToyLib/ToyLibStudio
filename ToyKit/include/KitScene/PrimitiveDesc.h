@@ -1,6 +1,7 @@
 #pragma once
 
-#include "Graphics/Mesh/PrimitiveComponent.h"
+#include "Graphics/Mesh/PrimitiveDrawMode.h"
+#include "Utils/MathUtil.h"
 #include <variant>
 
 namespace toy::kit {
@@ -60,7 +61,6 @@ struct PrimitiveDesc
     primitive::Shape shape;
     Vector3 color {1, 1, 1};
     PrimitiveDrawMode mode = PrimitiveDrawMode::Lit;
-    bool Apply(PrimitiveComponent& visual) const;
     bool operator==(const PrimitiveDesc&) const = default;
 };
 

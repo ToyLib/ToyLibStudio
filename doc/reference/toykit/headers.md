@@ -132,16 +132,21 @@
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
 | [`KitLight/LocalLightDesc.h`](../../../ToyKit/include/KitLight/LocalLightDesc.h) | `LocalLightType`, `LocalLightDesc` | 直接 |
-| [`KitLight/LocalLightJson.h`](../../../ToyKit/include/KitLight/LocalLightJson.h) | — | 個別 |
+| [`KitLight/LocalLightJson.h`](../../../ToyKit/include/KitLight/LocalLightJson.h) | — | 直接 |
+| [`KitLight/LocalLightRuntime.h`](../../../ToyKit/include/KitLight/LocalLightRuntime.h) | — | 直接 |
 
 ## KitObject
 
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
 | [`KitObject/EffectActor.h`](../../../ToyKit/include/KitObject/EffectActor.h) | `EffectActor` | 直接 |
-| [`KitObject/EffectActorDesc.h`](../../../ToyKit/include/KitObject/EffectActorDesc.h) | `EffectAttachment`, `EffectActorDesc` | 個別 |
-| [`KitObject/ObjectData.h`](../../../ToyKit/include/KitObject/ObjectData.h) | `ObjectOutline`, `SimpleShadowMode`, `ObjectData` | 直接 |
-| [`KitObject/ObjectPlacement.h`](../../../ToyKit/include/KitObject/ObjectPlacement.h) | — | 直接 |
+| [`KitObject/EffectActorDesc.h`](../../../ToyKit/include/KitObject/EffectActorDesc.h) | `EffectActorDesc` | 直接 |
+| [`KitObject/EffectActorJson.h`](../../../ToyKit/include/KitObject/EffectActorJson.h) | — | 直接 |
+| [`KitObject/EffectActorRuntime.h`](../../../ToyKit/include/KitObject/EffectActorRuntime.h) | `EffectAttachment` | 直接 |
+| [`KitObject/ObjectAsset.h`](../../../ToyKit/include/KitObject/ObjectAsset.h) | `ObjectAsset` | 直接 |
+| [`KitObject/ObjectDesc.h`](../../../ToyKit/include/KitObject/ObjectDesc.h) | `ObjectOutline`, `SimpleShadowMode`, `ObjectDesc` | 直接 |
+| [`KitObject/ObjectJson.h`](../../../ToyKit/include/KitObject/ObjectJson.h) | — | 直接 |
+| [`KitObject/ObjectRuntime.h`](../../../ToyKit/include/KitObject/ObjectRuntime.h) | — | 直接 |
 | [`KitObject/SceneCaptureDesc.h`](../../../ToyKit/include/KitObject/SceneCaptureDesc.h) | `CaptureMount`, `CaptureAttachment`, `CaptureCameraDesc`, `SceneCaptureDesc` | 直接 |
 | [`KitObject/SceneCaptureJson.h`](../../../ToyKit/include/KitObject/SceneCaptureJson.h) | — | 直接 |
 | [`KitObject/SceneCaptureRuntime.h`](../../../ToyKit/include/KitObject/SceneCaptureRuntime.h) | `MountedCapture` | 直接 |

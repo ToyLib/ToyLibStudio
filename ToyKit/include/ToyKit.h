@@ -8,6 +8,8 @@
 //=============================================================================
 
 #include "KitLight/LocalLightDesc.h"
+#include "KitLight/LocalLightJson.h"
+#include "KitLight/LocalLightRuntime.h"
 // KitCore
 #include "KitCore/ProjectPaths.h"
 #include "KitCore/ProjectDefaults.h"
@@ -56,12 +58,17 @@
 #include "KitObject/StaticObjectDesc.h"
 #include "KitObject/StaticObject.h"
 #include "KitObject/StaticObjectPlacement.h"
-#include "KitObject/ObjectData.h"
+#include "KitObject/ObjectDesc.h"
+#include "KitObject/ObjectAsset.h"
+#include "KitObject/ObjectJson.h"
 #include "KitObject/SceneCaptureDesc.h"
 #include "KitObject/SceneCaptureJson.h"
 #include "KitObject/SceneCaptureRuntime.h"
-#include "KitObject/ObjectPlacement.h"
+#include "KitObject/ObjectRuntime.h"
 #include "KitObject/EffectActor.h"
+#include "KitObject/EffectActorDesc.h"
+#include "KitObject/EffectActorJson.h"
+#include "KitObject/EffectActorRuntime.h"
 
 // KitParticle
 #include "KitParticle/ParticleEffectDesc.h"

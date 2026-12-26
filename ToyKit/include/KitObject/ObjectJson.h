@@ -1,0 +1,16 @@
+#pragma once
+#include "KitObject/ObjectAsset.h"
+#include <filesystem>
+
+namespace toy::kit {
+class DefinitionPaths;
+ObjectDesc ParseObject(const std::string& json);
+ObjectAsset ResolveObject(const DefinitionPaths& paths, ObjectDesc desc);
+std::string ObjectJson(const ObjectDesc& object);
+ObjectDesc ReadObject(const std::filesystem::path& file);
+
+// 新規作成時は original を省略する。更新時は読み込み直後の ObjectDesc を渡し、
+// 編集中にファイルが変更されていないか確認する。ファイル名の拡張子を除いた部分は ID に揃える。
+void SaveObject(const std::filesystem::path& file, const ObjectDesc& object, const ObjectDesc* original = nullptr);
+
+} // namespace toy::kit

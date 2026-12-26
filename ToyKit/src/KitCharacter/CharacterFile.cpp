@@ -1,7 +1,7 @@
 #include "../JsonDocument.h"
 #include "../ProjectDefaultsJson.h"
 #include "CharacterValidation.h"
-#include "KitLight/LocalLightJson.h"
+#include "../KitLight/LocalLightCodec.h"
 #include "../JsonKeys.h"
 #include "KitCore/DefinitionPaths.h"
 #include "KitCharacter/CharacterFile.h"

@@ -1,3 +1,4 @@
+#include "KitObject/ObjectJson.h"
 #include "Engine/Core/Application.h"
 #include "KitParticle/ParticleRuntime.h"
 #include "KitParticle/ParticleJson.h"
@@ -9,7 +10,7 @@
 #include "Asset/AssetManager.h"
 #include "Asset/Geometry/Mesh.h"
 #include "Graphics/Mesh/MeshComponent.h"
-#include "KitObject/ObjectPlacement.h"
+#include "KitObject/ObjectRuntime.h"
 #include "KitObject/SceneCaptureJson.h"
 #include "KitObject/SceneCaptureRuntime.h"
 
@@ -189,9 +190,9 @@ void IScene::RefreshStudioObjects()
             {
                 continue;
             }
-            RegisterStaticObject(type, [this, object](const PlacementDesc& item) {
+            RegisterStaticObject(type, [this, asset = ResolveObject(paths, std::move(object))](const PlacementDesc& item) {
                 auto* actor = CreateActor<toy::Actor>();
-                PlaceObject(*actor, object, item);
+                PlaceObject(*actor, asset, item);
                 BindPreview(item.position, actor);
             });
             mStudioObjects.push_back(type);

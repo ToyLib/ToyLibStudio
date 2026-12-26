@@ -57,7 +57,7 @@
 
 ## 6〜9. Object Designer と Layout
 
-画像の Pivot、ObjectData の texture と billboard、Object Designer の New → Texture、Layout からの配置に対応した。OniTaiji の PlaceTree は Object/Tree に移行した。旧 Layout を手動で持ち込む場合は type の Tree を Object/Tree に変更する。
+画像の Pivot、ObjectDesc の texture と billboard、Object Designer の New → Texture、Layout からの配置に対応した。OniTaiji の PlaceTree は Object/Tree に移行した。旧 Layout を手動で持ち込む場合は type の Tree を Object/Tree に変更する。
 
 ## 10. Object Designer の簡易影
 

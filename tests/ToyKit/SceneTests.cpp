@@ -1,3 +1,6 @@
+#include "KitObject/EffectActorJson.h"
+#include "KitLight/LocalLightJson.h"
+#include "KitObject/ObjectJson.h"
 #include "../../Game/ProjectData.h"
 #include "TestSupport.h"
 #include "TestBody.h"
@@ -13,7 +16,7 @@
 #include <fstream>
 #include "Input/Shortcuts.h"
 #include "KitCore/GameApplication.h"
-#include "KitObject/ObjectData.h"
+#include "KitObject/ObjectDesc.h"
 #include "json.hpp"
 #include "KitScene/IScene.h"
 #include <optional>
@@ -29,7 +32,7 @@ void PrimitiveObjects()
     const auto dir = fs::temp_directory_path() / ("PrimitiveObjects_" + std::to_string(SDL_GetTicksNS()));
     fs::create_directories(dir);
     const auto file = dir / "Block.json";
-    ObjectData object;
+    ObjectDesc object;
     object.id = "Block";
     object.lights = {{.name = "Bulb"}, {.name = "Beam", .type = LocalLightType::Spot}};
     object.wall = true;
@@ -44,6 +47,8 @@ void PrimitiveObjects()
     for (auto shape : shapes)
     {
         object.primitive = PrimitiveDesc{shape, Vector3{.3f,1,.5f}, toy::PrimitiveDrawMode::Wire};
+        object.Validate();
+        CHECK(ParseObject(ObjectJson(object)) == object);
         SaveObject(file, object, {});
         const auto restored = ReadObject(file);
         CHECK(restored.lights == object.lights);
@@ -73,6 +78,11 @@ void PrimitiveObjects()
     }
     object.primitive = PrimitiveDesc{};
     object.particles = {{.type = "Fire"}};
+    auto invalid = object;
+    invalid.texture = "KitGear/Textures/Tree.png";
+    bool mixed = false;
+    try { invalid.Validate(); } catch (const std::invalid_argument&) { mixed = true; }
+    CHECK(mixed);
     const auto valid = nlohmann::json::parse(ObjectJson(object));
     for (const char* pointer : {"", "/collider", "/sound", "/simpleShadow", "/outline", "/particles/0"})
     {
@@ -999,6 +1009,23 @@ void DialoguePlayback()
 void StandaloneEffectActor()
 {
     toy::Application app;
+    LocalLightDesc spot{.name = "Spark", .type = LocalLightType::Spot};
+    spot.castShadow = true;
+    CHECK(ParseLocalLight(LocalLightJson(spot)) == spot);
+    EffectActorDesc fx;
+    fx.particle.emplace();
+    fx.particle->id = "Fire";
+    fx.particle->texture = "KitGear/Textures/Fire.png";
+    fx.particle->light = spot;
+    fx.light = LocalLightDesc{.enabled = false};
+    fx.scale = 1.5f;
+    const auto restored = ParseEffectActor(EffectActorJson(fx));
+    CHECK(restored.particle == fx.particle && restored.light == fx.light && restored.scale == fx.scale);
+    fx.scale = 0;
+    bool rejected = false;
+    try { fx.Validate(); } catch (const std::invalid_argument&) { rejected = true; }
+    CHECK(rejected);
+
     EffectActorDesc desc;
     desc.scale = 2.5f;
     const Vector3 position(3, 4, 5);

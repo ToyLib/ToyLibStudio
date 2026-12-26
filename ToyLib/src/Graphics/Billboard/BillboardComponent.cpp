@@ -63,9 +63,9 @@ bool BillboardComponent::GetCullingBounds(Cube& bounds) const
     {
         return false;
     }
-    // Pivot から最も遠い角までの距離なら、どのカメラ向きでも画像全体が収まる。
+    // BillboardPivot から最も遠い角までの距離なら、どのカメラ向きでも画像全体が収まる。
     const float x = mTexture->GetWidth() * .5f;
-    const float y = mTexture->GetHeight() * (mPivot == Pivot::Center ? .5f : 1.f);
+    const float y = mTexture->GetHeight() * (mPivot == BillboardPivot::Center ? .5f : 1.f);
     const float radius = std::sqrt(x*x + y*y) * std::abs(GetScale() * GetOwner()->GetScale());
     const auto pos = BillboardPosition();
     const Vector3 extent(radius, radius, radius);
@@ -78,7 +78,7 @@ Matrix4 BillboardComponent::BillboardWorld(const Vector3& position, const Matrix
     const float scale = GetScale() * GetOwner()->GetScale();
     const auto rotation = FacingRotation(mFacing, position, invView);
     const float height = mTexture->GetHeight() * scale;
-    const auto center = mPivot == Pivot::BottomCenter
+    const auto center = mPivot == BillboardPivot::BottomCenter
         ? position + rotation.GetYAxis() * (height * .5f) : position;
     return Matrix4::CreateScale(mTexture->GetWidth() * scale, height, 1.f)
          * rotation * Matrix4::CreateTranslation(center);
@@ -105,7 +105,7 @@ void BillboardComponent::GatherRenderItems(RenderQueue& out)
     UnlitQuadPayload bp{};
     bp.alphaMask = mAlphaMask;
     bp.useFog = mEnableFog;
-    if (mShading == Shading::SimpleLit)
+    if (mShading == BillboardShading::SimpleLit)
     {
         if (auto lights = renderer->GetLightingManager())
         {

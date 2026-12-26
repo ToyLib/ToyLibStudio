@@ -11,7 +11,7 @@ Projectile::Projectile(toy::Application* app, const ProjectileCreateInfo& desc)
     : Prefab(app)
     , mLifeTime(desc.lifeTime)
 {
-    mEffect = desc.effect.Attach(*GetActor(), false);
+    mEffect = AttachEffect(*GetActor(), desc.effect, false);
 
     if (desc.colliderHalfSize > 0.0f)
     {

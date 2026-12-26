@@ -1,5 +1,6 @@
 #pragma once
 
+#include "KitObject/EffectActorRuntime.h"
 #include "KitPrefab/Prefab.h"
 #include "KitProjectile/ProjectileCreateInfo.h"
 #include "KitProjectile/ProjectileMotion.h"

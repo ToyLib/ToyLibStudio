@@ -1,8 +1,7 @@
 #pragma once
 #include "KitLight/LocalLightDesc.h"
-#include "Utils/JsonHelper.h"
 
 namespace toy::kit {
-void to_json(nlohmann::json& j, const LocalLightDesc& light);
-void from_json(const nlohmann::json& j, LocalLightDesc& light);
+LocalLightDesc ParseLocalLight(const std::string& json);
+std::string LocalLightJson(const LocalLightDesc& light);
 }

@@ -1,3 +1,4 @@
+#include "KitLight/LocalLightRuntime.h"
 #include "KitParticle/ParticleRuntime.h"
 #include "Graphics/Light/SpotLightComponent.h"
 #include "Graphics/Effect/ParticleComponent.h"

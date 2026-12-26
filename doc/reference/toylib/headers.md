@@ -106,7 +106,8 @@
 
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
-| [`Graphics/Billboard/BillboardComponent.h`](../../../ToyLib/include/Graphics/Billboard/BillboardComponent.h) | `BillboardFacing`, `BillboardComponent` | 直接 |
+| [`Graphics/Billboard/BillboardComponent.h`](../../../ToyLib/include/Graphics/Billboard/BillboardComponent.h) | `BillboardComponent` | 直接 |
+| [`Graphics/Billboard/BillboardTypes.h`](../../../ToyLib/include/Graphics/Billboard/BillboardTypes.h) | `BillboardFacing`, `BillboardShading`, `BillboardPivot` | 個別 |
 | [`Graphics/Billboard/NameBoardDistance.h`](../../../ToyLib/include/Graphics/Billboard/NameBoardDistance.h) | `NameBoardDistance` | 個別 |
 | [`Graphics/Billboard/TextBillboardComponent.h`](../../../ToyLib/include/Graphics/Billboard/TextBillboardComponent.h) | `TextBillboardComponent` | 直接 |
 | [`Graphics/Effect/ComputeProgramComponent.h`](../../../ToyLib/include/Graphics/Effect/ComputeProgramComponent.h) | `ComputeStorage`, `ComputeProgramComponent` | 個別 |
@@ -126,7 +127,8 @@
 | [`Graphics/Light/PointLightComponent.h`](../../../ToyLib/include/Graphics/Light/PointLightComponent.h) | `PointLightComponent` | 直接 |
 | [`Graphics/Light/SpotLightComponent.h`](../../../ToyLib/include/Graphics/Light/SpotLightComponent.h) | `SpotLightComponent` | 直接 |
 | [`Graphics/Mesh/MeshComponent.h`](../../../ToyLib/include/Graphics/Mesh/MeshComponent.h) | `MeshComponent` | 直接 |
-| [`Graphics/Mesh/PrimitiveComponent.h`](../../../ToyLib/include/Graphics/Mesh/PrimitiveComponent.h) | `PrimitiveDrawMode`, `PrimitiveComponent` | 直接 |
+| [`Graphics/Mesh/PrimitiveComponent.h`](../../../ToyLib/include/Graphics/Mesh/PrimitiveComponent.h) | `PrimitiveComponent` | 直接 |
+| [`Graphics/Mesh/PrimitiveDrawMode.h`](../../../ToyLib/include/Graphics/Mesh/PrimitiveDrawMode.h) | `PrimitiveDrawMode` | 個別 |
 | [`Graphics/Mesh/SkeletalMeshComponent.h`](../../../ToyLib/include/Graphics/Mesh/SkeletalMeshComponent.h) | `TrailStyle`, `SkeletalMeshComponent` | 直接 |
 | [`Graphics/Mesh/UnlitMeshComponent.h`](../../../ToyLib/include/Graphics/Mesh/UnlitMeshComponent.h) | `UnlitMeshComponent` | 個別 |
 | [`Graphics/Mesh/WireframeComponent.h`](../../../ToyLib/include/Graphics/Mesh/WireframeComponent.h) | `WireframeComponent` | 直接 |

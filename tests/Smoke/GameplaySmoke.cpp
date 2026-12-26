@@ -1,3 +1,5 @@
+#include "KitObject/ObjectJson.h"
+#include "KitLight/LocalLightRuntime.h"
 #include "KitProjectile/ProjectileJson.h"
 #include "Engine/Core/Application.h"
 #include "KitCore/DefinitionPaths.h"
@@ -34,7 +36,7 @@
 #include "KitSpawn/Spawner.h"
 #include <cstdlib>
 #include <limits>
-#include "KitObject/ObjectPlacement.h"
+#include "KitObject/ObjectRuntime.h"
 #include "Asset/Geometry/VertexArray.h"
 #include "Physics/PhysWorld.h"
 #include "Render/LightingManager.h"
@@ -1828,7 +1830,7 @@ void CheckSimpleShadow(toy::Application& app)
         {Vector3(-20,20,-20), Vector3(0,20,20), Vector3(20,20,-20)}
     });
     toy::Actor actor(&app);
-    ObjectData data;
+    ObjectDesc data;
     data.simpleShadow = true;
     data.shadowAlpha = .45f;
     const toy::Cube bounds{Vector3(-4,0,-4), Vector3(4,8,4)};

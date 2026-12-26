@@ -1,19 +1,17 @@
 #include "../JsonDocument.h"
-#include "../KitParticle/ParticleRefJson.h"
-#include "KitObject/ObjectData.h"
-#include "KitLight/LocalLightJson.h"
+#include "../KitParticle/ParticleCodec.h"
+#include "KitObject/ObjectJson.h"
+#include "KitParticle/ParticleJson.h"
+#include "../KitLight/LocalLightCodec.h"
 #include "KitCore/DefinitionPaths.h"
-#include "Physics/BoundingVolumeComponent.h"
 #include "Utils/JsonHelper.h"
 #include "../JsonKeys.h"
-#include "../KitScene/SceneLayoutValidation.h"
 #include <fstream>
 #include <cmath>
 
 namespace toy::kit {
 namespace {
 using Json = nlohmann::json;
-namespace fs = std::filesystem;
 
 void Check(bool valid, const char* key)
 {
@@ -77,7 +75,6 @@ PrimitiveDesc ReadPrimitive(const Json& item, const auto& xyz, const auto& scala
         p.shape = primitive::Grid{number("width"), number("depth"), count("xDivisions"), count("zDivisions")};
     }
     else throw std::invalid_argument("unknown primitive shape: " + shape);
-    detail::ValidatePrimitive(p, Vector3::Zero, Quaternion::Identity, 1.f);
     return p;
 }
 
@@ -128,23 +125,13 @@ Json EncodePrimitive(const PrimitiveDesc& p, const auto& xyz)
 }
 
 // オブジェクトの JSON を実行用の定義に変換し、種類ごとの設定とアセット参照を検証する。
-ObjectData Decode(const Json& j)
+ObjectDesc Decode(const Json& j)
 {
     detail::CheckKeys(j, {"format", "id", "model", "texture", "primitive", "billboard", "rotation", "shadow", "toon",
                           "outline", "scale", "offset", "simpleShadow", "collider", "sound", "particles", "lights"});
-    ObjectData o;
+    ObjectDesc o;
     Check(j.at("format") == "ToyKit.Object.1", "Unsupported object format");
     o.id = j.at("id").get<std::string>();
-    Check(DefinitionPaths::ValidId(o.id), "Invalid object ID");
-    auto inFolder = [](const std::string& file, const char* folder) {
-        return file.starts_with(DefinitionPaths::Prefix(folder)) ||
-               file.starts_with(std::string(DefinitionPaths::Standard) + "/" + folder + "/");
-    };
-    auto asset = [&](const std::string& file, const char* folder) {
-        const fs::path path(file);
-        Check(inFolder(file, folder) && path.has_filename() && path.lexically_normal() == path &&
-              file.find_first_of("\\:") == std::string::npos && file.find('\0') == std::string::npos, folder);
-    };
     auto number = [](const Json& value) {
         Check(value.is_number() && std::isfinite(value.get<float>()), "Expected finite number");
         return value.get<float>();
@@ -157,7 +144,6 @@ ObjectData Decode(const Json& j)
     if (j.contains("texture"))
     {
         o.texture = j.at("texture").get<std::string>();
-        asset(o.texture, DefinitionPaths::Textures);
         const auto& board = j.at("billboard");
         detail::CheckKeys(board, {"facing", "pivot", "shading", "fog", "alphaMask"});
         const auto& facing = board.at("facing");
@@ -176,7 +162,7 @@ ObjectData Decode(const Json& j)
         const auto& pivot = board.at("pivot");
         if (pivot == "Center")
         {
-            o.pivot = BillboardComponent::Pivot::Center;
+            o.pivot = BillboardPivot::Center;
         }
         else
         {
@@ -185,7 +171,7 @@ ObjectData Decode(const Json& j)
         const auto& shading = board.at("shading");
         if (shading == "Unlit")
         {
-            o.shading = BillboardComponent::Shading::Unlit;
+            o.shading = BillboardShading::Unlit;
         }
         else
         {
@@ -204,7 +190,6 @@ ObjectData Decode(const Json& j)
         else
         {
             o.model = j.at("model").get<std::string>();
-            asset(o.model, inFolder(o.model, DefinitionPaths::Models) ? DefinitionPaths::Models : DefinitionPaths::Objects);
         }
         o.rotation = xyz(j.at("rotation"));
         o.shadow = j.at("shadow").get<bool>();
@@ -215,10 +200,8 @@ ObjectData Decode(const Json& j)
         o.outline.start = xyz(line.at("start"));
         o.outline.end = xyz(line.at("end"));
         o.outline.cycleSec = number(line.at("cycleSec"));
-        Check(o.outline.factor >= 1 && o.outline.cycleSec >= 0, "Invalid outline");
     }
     o.scale = number(j.at("scale"));
-    Check(o.scale > 0, "Invalid scale");
     o.offset = xyz(j.at("offset"));
 
     const auto& shadow = j.at("simpleShadow");
@@ -231,10 +214,8 @@ ObjectData Decode(const Json& j)
         o.shadowMode = SimpleShadowMode::Directional;
     }
     o.maxStretch = number(shadow.at("maxStretch"));
-    Check(o.maxStretch >= 1.f && o.maxStretch <= 8.f, "Invalid maximum shadow stretch");
     o.shadowScale = number(shadow.at("scale"));
     o.shadowAlpha = number(shadow.at("alpha"));
-    Check(o.shadowScale > 0 && o.shadowAlpha >= 0 && o.shadowAlpha <= 1, "Invalid simple shadow");
 
     const auto& box = j.at("collider");
     detail::CheckKeys(box, {"wall", "ground", "ceiling", "gravity", "offset", "scale"});
@@ -244,25 +225,40 @@ ObjectData Decode(const Json& j)
     o.gravity = box.at("gravity").get<bool>();
     o.boxOffset = xyz(box.at("offset"));
     o.boxScale = xyz(box.at("scale"));
-    Check(o.boxScale.x > 0 && o.boxScale.y > 0 && o.boxScale.z > 0, "Invalid collider scale");
     const auto& sound = j.at("sound");
     detail::CheckKeys(sound, {"file", "loop", "volume"});
     o.sound = sound.at("file").get<std::string>();
-    if (!o.sound.empty())
-    {
-        asset(o.sound, DefinitionPaths::SE);
-    }
     o.loop = sound.at("loop").get<bool>();
     o.volume = number(sound.at("volume"));
-    Check(o.volume >= 0 && o.volume <= 1, "Invalid volume");
     j.at("particles").get_to(o.particles);
     if (j.contains("lights")) j.at("lights").get_to(o.lights);
+    o.Validate();
     return o;
 }
 } // namespace
 
-std::string ObjectJson(const ObjectData& o)
+ObjectDesc ParseObject(const std::string& json)
 {
+    return Decode(Json::parse(json));
+}
+
+ObjectAsset ResolveObject(const DefinitionPaths& paths, ObjectDesc desc)
+{
+    desc.Validate();
+    ObjectAsset asset{std::move(desc), {}};
+    for (const auto& ref : asset.desc.particles)
+    {
+        if (asset.particles.contains(ref.type)) continue;
+        auto particle = LoadParticle(paths, ref.type);
+        if (particle.id.empty()) throw std::runtime_error("Missing object particle: " + ref.type);
+        asset.particles.emplace(ref.type, std::move(particle));
+    }
+    return asset;
+}
+
+static Json Encode(const ObjectDesc& o)
+{
+    o.Validate();
     auto xyz = [](Vector3 v) { return Json::array({v.x, v.y, v.z}); };
     Json result{
         {"format","ToyKit.Object.1"}, {"id",o.id}, {"scale",o.scale},
@@ -278,13 +274,12 @@ std::string ObjectJson(const ObjectData& o)
                               {"mode", directional ? "Directional" : "Contact"}, {"maxStretch", o.maxStretch}};
     if (o.IsBillboard())
     {
-        Check(o.model.empty() && !o.primitive, "Expected only texture");
         result["texture"] = o.texture;
         result["billboard"] = {
             {"facing", o.facing == BillboardFacing::CameraFacing ? "CameraFacing" :
                        o.facing == BillboardFacing::ScreenAligned ? "ScreenAligned" : "YAxis"},
-            {"pivot", o.pivot == BillboardComponent::Pivot::Center ? "Center" : "BottomCenter"},
-            {"shading", o.shading == BillboardComponent::Shading::Unlit ? "Unlit" : "SimpleLit"},
+            {"pivot", o.pivot == BillboardPivot::Center ? "Center" : "BottomCenter"},
+            {"shading", o.shading == BillboardShading::Unlit ? "Unlit" : "SimpleLit"},
             {"fog", o.fog}, {"alphaMask", o.alphaMask}
         };
     }
@@ -292,7 +287,6 @@ std::string ObjectJson(const ObjectData& o)
     {
         if (o.primitive)
         {
-            Check(o.model.empty(), "Expected only primitive");
             result["primitive"] = EncodePrimitive(*o.primitive, xyz);
         }
         else result["model"] = o.model;
@@ -302,10 +296,15 @@ std::string ObjectJson(const ObjectData& o)
         result["outline"] = {{"factor",o.outline.factor}, {"start",xyz(o.outline.start)},
                              {"end",xyz(o.outline.end)}, {"cycleSec",o.outline.cycleSec}};
     }
-    return result.dump(2);
+    return result;
 }
 
-ObjectData ReadObject(const std::filesystem::path& file)
+std::string ObjectJson(const ObjectDesc& o)
+{
+    return Encode(o).dump(2);
+}
+
+ObjectDesc ReadObject(const std::filesystem::path& file)
 {
     std::ifstream in(file);
     auto o = Decode(Json::parse(in));
@@ -318,44 +317,13 @@ ObjectData ReadObject(const std::filesystem::path& file)
 //  original が空なら新規作成する。更新時はディスク上の定義と読み込み時の内容を照合し、
 //  外部で変更されていなければバックアップを取って置き換える。
 //=============================================================================
-void SaveObject(const std::filesystem::path& file, const ObjectData& object, const ObjectData* original)
+void SaveObject(const std::filesystem::path& file, const ObjectDesc& object, const ObjectDesc* original)
 {
-    auto data = Json::parse(ObjectJson(object));
-    Check(Decode(data).id == file.stem(), "Object ID must match filename");
+    auto data = Encode(object);
+    Check(object.id == file.stem(), "Object ID must match filename");
     detail::SaveDefinition(file, data, original, ReadObject, [](const auto& value) {
-        return Json::parse(ObjectJson(value));
+        return Encode(value);
     });
-}
-
-Cube ObjectData::PrimitiveBounds() const
-{
-    const Vector3 half = std::visit([](const auto& shape) -> Vector3 {
-        using T = std::decay_t<decltype(shape)>;
-        // 水平な面には上面を Y=0 に保ったまま判定用の厚みを持たせる。
-        if constexpr (std::is_same_v<T, primitive::Box>) return shape.size * .5f;
-        else if constexpr (requires { shape.width; }) return Vector3{shape.width*.5f, 0, shape.depth*.5f};
-        else if constexpr (std::is_same_v<T, primitive::Ring>) return Vector3{shape.outerRadius, 0, shape.outerRadius};
-        else if constexpr (std::is_same_v<T, primitive::Sphere>) return Vector3::One * shape.radius;
-        else return Vector3{shape.radius, shape.height*.5f, shape.radius};
-    }, primitive.value().shape);
-    return {Vector3{-half.x, half.y == 0 ? -.01f : -half.y, -half.z}, half};
-}
-
-Cube ObjectData::BillboardBounds(int width, int height) const
-{
-    // カメラに追従しない判定箱。奥行きは幅を基準に Box scale で調整する。
-    const float half = width * .5f;
-    const float bottom = pivot == BillboardComponent::Pivot::Center ? -height * .5f : 0.f;
-    return {Vector3(-half, bottom, -half), Vector3(half, bottom + height, half)};
-}
-
-Cube ObjectData::Bounds(Cube mesh) const
-{
-    // 寸法を変更しても箱の中心は移動させない。
-    const auto center = (mesh.min + mesh.max) * .5f;
-    mesh.min = mesh.min - center;
-    mesh.max = mesh.max - center;
-    return BoundingVolumeComponent::AdjustedBounds(mesh, center + offset + boxOffset, boxScale);
 }
 
 } // namespace toy::kit
