@@ -1,0 +1,254 @@
+{
+  "background2D": {
+    "enabled": false,
+    "fit": "Cover",
+    "texture": ""
+  },
+  "ground": [
+    {
+      "axisScale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "model": "ToyKit/Terrain/Field.glb",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "scale": 1.0
+    }
+  ],
+  "markers": [
+    {
+      "group": "Stars",
+      "id": "Star01",
+      "position": [
+        -13.0,
+        0.0,
+        7.0
+      ],
+      "wait": 0.0,
+      "yaw": 0.0
+    },
+    {
+      "group": "Stars",
+      "id": "Star02",
+      "position": [
+        -4.0,
+        0.0,
+        7.0
+      ],
+      "wait": 0.0,
+      "yaw": 0.0
+    },
+    {
+      "group": "Stars",
+      "id": "Star03",
+      "position": [
+        6.0,
+        0.0,
+        6.0
+      ],
+      "wait": 0.0,
+      "yaw": 0.0
+    },
+    {
+      "group": "Stars",
+      "id": "Star04",
+      "position": [
+        13.0,
+        0.0,
+        2.0
+      ],
+      "wait": 0.0,
+      "yaw": 0.0
+    },
+    {
+      "group": "Stars",
+      "id": "Star05",
+      "position": [
+        11.0,
+        0.0,
+        -6.0
+      ],
+      "wait": 0.0,
+      "yaw": 0.0
+    },
+    {
+      "group": "Stars",
+      "id": "Star06",
+      "position": [
+        3.0,
+        0.0,
+        -7.0
+      ],
+      "wait": 0.0,
+      "yaw": 0.0
+    },
+    {
+      "group": "Stars",
+      "id": "Star07",
+      "position": [
+        -7.0,
+        0.0,
+        -6.0
+      ],
+      "wait": 0.0,
+      "yaw": 0.0
+    },
+    {
+      "group": "Stars",
+      "id": "Star08",
+      "position": [
+        -13.0,
+        0.0,
+        -1.0
+      ],
+      "wait": 0.0,
+      "yaw": 0.0
+    },
+    {
+      "group": "Spikes",
+      "id": "Spike1A",
+      "position": [
+        -9.0,
+        0.0,
+        -7.0
+      ],
+      "route": {
+        "period": 5.235988140106201,
+        "phase": 0.0,
+        "to": "Spike1B"
+      },
+      "wait": 0.0,
+      "yaw": 0.0
+    },
+    {
+      "id": "Spike1B",
+      "position": [
+        -9.0,
+        0.0,
+        7.0
+      ],
+      "wait": 0.0,
+      "yaw": 0.0
+    },
+    {
+      "group": "Spikes",
+      "id": "Spike2A",
+      "position": [
+        9.0,
+        0.0,
+        -7.0
+      ],
+      "route": {
+        "period": 4.1887898445129395,
+        "phase": 90.0,
+        "to": "Spike2B"
+      },
+      "wait": 0.0,
+      "yaw": 0.0
+    },
+    {
+      "id": "Spike2B",
+      "position": [
+        9.0,
+        0.0,
+        7.0
+      ],
+      "wait": 0.0,
+      "yaw": 0.0
+    },
+    {
+      "group": "Spikes",
+      "id": "Spike3A",
+      "position": [
+        -13.0,
+        0.0,
+        4.0
+      ],
+      "route": {
+        "period": 6.283185005187988,
+        "phase": 0.0,
+        "to": "Spike3B"
+      },
+      "wait": 0.0,
+      "yaw": 0.0
+    },
+    {
+      "id": "Spike3B",
+      "position": [
+        13.0,
+        0.0,
+        4.0
+      ],
+      "wait": 0.0,
+      "yaw": 0.0
+    }
+  ],
+  "nameBoard": {
+    "fadeDistance": 5.0,
+    "maxDistance": 30.0
+  },
+  "npcs": [
+    {
+      "onTop": true,
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        1.0,
+        0.0,
+        -4.371138828673793e-08
+      ],
+      "targetId": "Master",
+      "type": "Master"
+    }
+  ],
+  "playArea": {
+    "max": [
+      16.0,
+      9.0
+    ],
+    "min": [
+      -16.0,
+      -9.0
+    ]
+  },
+  "player": {
+    "onTop": true,
+    "position": [
+      0.0,
+      0.0,
+      -3.0
+    ],
+    "rotation": [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ],
+    "type": "Toby"
+  },
+  "postEffect": {
+    "stage0": {
+      "intensity": 0.30000001192092896,
+      "type": "Sepia"
+    },
+    "stage1": {
+      "intensity": 1.0,
+      "type": "None"
+    }
+  }
+}

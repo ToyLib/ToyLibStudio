@@ -1,6 +1,11 @@
 # Star Relay
 
-[GameApp.cpp](GameApp.cpp) で `Run` シーンとキャラクターの登録を行う。配置・表示・入力は C++、師匠の出迎えは Lua で実装している。ゲーム固有のデータは `Assets/` と `Scripts/` に置き、モデルや音声は ToyKit 標準素材を使う。
+ToyKit の C++ API だけで星集めと配達を作るサンプル。主人公 Toby を動かし、星をすべて集めて中央の師匠に渡す。モデル・音声は ToyKit 標準素材を使う。
+
+- [GameApp.cpp](GameApp.cpp) でキャラクターの行動と Run シーンを登録する。
+- [RunScene.cpp](Scenes/RunScene.cpp) でキャラクター、配置、環境、HUD、フェーズを定義する。主人公のネームボードは `MakeToby()` の `toby.name` で指定する。
+- [Delivery.cpp](Scenes/Delivery.cpp) で入力、師匠の出迎え、巡回の動きを定義する。
+- [RelayScene.h](Scenes/RelayScene.h) は [Gear 版](../StarRelayGear/README.md) と共通で、星の回収、勝敗判定、HUD の更新を担当する。
 
 ## ビルドと起動
 
@@ -18,8 +23,7 @@ cd build/relay-clean
 ## 最初に変更するところ
 
 1. [RunScene.cpp](Scenes/RunScene.cpp) の `MakeRunLayout()` で `Star01` の座標を変更する。リポジトリ直下から `cmake --build build/relay-clean --target PrepareRun` を実行し、星の位置を確認する。
-2. [Welcome.lua](Scripts/Behaviors/Welcome.lua) の `self.duration` の係数を 1.5 から 3 に変更する。ビルド先から起動する場合は `cmake --build build/relay-clean --target CopyRuntimeResources` で反映し、ゲームを再起動する。星をすべて集めてから師匠に近づいて左右に動き、注視時間を確認する。
-3. 行動を追加するときは [Delivery.cpp](Scenes/Delivery.cpp) で必要な Action、既定値、状態遷移を登録する。登録を変えたら下記の生成 API も更新する。
+2. [Delivery.cpp](Scenes/Delivery.cpp) の `WelcomeBehavior` で注視時間の係数を `1.5f` から `3.f` に変えて再ビルドする。星をすべて集めて師匠に近づき、左右に移動して反応を確認する。
 
 ## 独立性の確認
 
@@ -39,9 +43,7 @@ Kit 単体だけを確認する場合は `--target StarRelayAppSmoke` でビル�
 
 ## キャラクターと行動定義
 
-起動時に [Assets/Defaults.json](Assets/Defaults.json) を一度読み、シーンを作るたびに各 Desc の初期値としてコピーする。同梱の値は Kit 標準値と同じ。項目と適用順は [Desc と作品の既定値](../../doc/reference/toykit/10-kit-defaults.md) を参照。
-
-Toby と Master は [RunScene.cpp](Scenes/RunScene.cpp) で定義する。身体やモーションを変える場合は C++ を編集して再ビルドする。Character Designer の編集テストでは [専用のデータ](../../tests/fixtures/Designer) を使う。
+各シーンの生成時に Kit 標準の Desc を作り、作品固有の項目を C++ で設定する。
 
 - Toby の身体・モーション・入力設定は [RunScene.cpp](Scenes/RunScene.cpp) の `MakeToby()` で作り、`DefineWorld()` で `RegisterPlayer` に渡す。状態は [Delivery.cpp](Scenes/Delivery.cpp) の `CourierStateMachine` で定義し、`AssignTo("Toby")` で割り当てる。Field の入力から移動、ジャンプ、磁石を要求する。
 - Master は `MakeMaster()` で定義し、`RegisterNPC` に登録した生成関数から `CreateNPC` に渡す。状態には [Delivery.cpp](Scenes/Delivery.cpp) の `Receptionist` を割り当てる。Waiting と Greeting の遷移は `ReceptionistStateMachine` で定義する。
@@ -49,32 +51,11 @@ Toby と Master は [RunScene.cpp](Scenes/RunScene.cpp) で定義する。身体
 
 ## 巡回の制作例
 
-[Delivery.cpp](Scenes/Delivery.cpp) の `Delivery::RegisterStates()` で `.AssignTo("Master")` を `Receptionist` から `ReceptionistPatrol` に移して再ビルドする。[Patrol.lua](Scripts/Behaviors/Patrol.lua) が待機と往復を繰り返し、プレイヤーが近づくと出迎える。試した後は割り当てを `Receptionist` に戻す。
+[Delivery.cpp](Scenes/Delivery.cpp) の `Delivery::RegisterStates()` で `.AssignTo("Master")` を `Receptionist` から `ReceptionistPatrol` に移して再ビルドする。`PatrolBehavior` が配置地点から X 方向へ 2 進み、元の位置に戻る。待機中も巡回中もプレイヤーが近づくと出迎える。
 
-## Action と Lua
+## 登録情報の確認
 
-Kit 単体でも Gear 連携時でも [Delivery::RegisterBehaviors()](Scenes/Delivery.cpp) から同じレジストリに登録する。スクリプトは [Scripts](Scripts) からの相対パス `Behaviors/<名前>.lua` で指定する。個別の登録 JSON は不要。
-
-```cpp
-Behavior<CourierBehavior>().Lua("Behaviors/Courier.lua");
-Behavior<WelcomeBehavior>().Lua("Behaviors/Welcome.lua");
-LuaBehavior("StarRelay.Patrol")
-    .Script("Behaviors/Patrol.lua")
-    .Require("ToyKit.WalkToOffset")
-    .Defaults({{"delay", 4}, {"distance", 2}, {"speed", 2}});
-```
-
-Courier と Welcome は C++ 実装の必要 Action と既定値を Lua と共有する。Patrol は Lua 専用で、必要な Action と既定値を登録時に指定する。実装の選択は状態ごとに行う。
-
-[API 一覧](Generated/CharacterAPI.json) と [LuaLS 型定義](Generated/BehaviorAPI.lua) は登録コードから生成する。通常のランチャービルドでは GenerateCharacterAPI が作品内の Generated とビルド先を更新する。手動で再生成する場合はリポジトリ直下で次を実行する。
-
-```sh
-cmake --build build/relay-clean --target CharacterAPI
-./build/relay-clean/CharacterAPI StarRelay Game/StarRelay/Generated --write
-ctest --test-dir build/relay-clean -R StarRelayAPIIndex
-```
-
-外部エディタでは StarRelay をワークスペースとして開き、LuaLS が Generated を参照できるようにする。配布検査は API 一覧の割り当てからキャラクターごとの行動を追跡する。Magnet は RunScene が StarRelay.Pulse を提供しているときのみ発動する。
+`Delivery::RegisterBehaviors()` で C++ の Behavior を登録し、各状態で `.Behavior<WelcomeBehavior>()` のように型を指定する。[API 一覧](Generated/CharacterAPI.json) と LuaLS 用の型定義は共通ビルドが出力する開発用資料。ゲームはこれらを読み込まない。登録を変更したら `PrepareRun` で再生成し、`ctest --test-dir build/relay-clean -R StarRelayAPIIndex` で確認する。
 
 ## C++ で配置を変える
 
@@ -101,10 +82,10 @@ ctest --test-dir build/relay-clean -R StarRelayAPIIndex
 Run で星をすべて集めてから Toby を師匠に近づけ、向きと距離を変えて確認する。
 
 1. 水平距離が 3.5 以内になると、条件 `StarRelay.InDeliveryRange` が成立して Waiting から Greeting に切り替わる。星を持っていなくても出迎える。
-2. Greeting に入ると [Welcome.lua](Scripts/Behaviors/Welcome.lua) の `onEnter` が注視時間を設定し、`onTick` が `ToyKit.FaceTarget` を要求する。既定は 1.5 秒。watchScale を 0 にすると追わない。
+2. `WelcomeBehavior::Lifecycle` が入場時に停止を要求し、注視時間を決める。`Tick` はその間だけ `ToyKit.FaceTarget` を要求する。既定は 1.5 秒。
 3. 距離が 4 を超えるか、対象が消えると Waiting に戻る。もう一度近づくと出迎えが始まる。
 
-[GameApp.cpp](GameApp.cpp) のコンストラクタで `Register<Delivery>()` を呼ぶ。[Delivery.cpp](Scenes/Delivery.cpp) で登録するのは磁石の Action、配達と出迎えの Behavior、距離を判定する遷移条件。磁石の効果は RunScene が `StarRelay.Pulse` サービスとして提供する。[StarRelaySmoke](../../tests/Smoke/StarRelaySmoke.cpp) では Master の Greeting をメモリ上で C++ と Lua に切り替えて動作を比較する。時間切れのテストでは、一時コピーに古い KitGear の NPC・Lua 宣言・行動差分を置き、再開後も無視されることを確認する。既定は Toby が C++、Master が Lua。星の所持数と受け渡し成立は RunScene が判定する。スクリプトを編集したら実行先へ反映してシーンを再起動する。
+星の所持数と受け渡し成立は RunScene が判定する。磁石の効果も RunScene が `StarRelay.Pulse` サービスとして提供する。
 
 ## シーンの検査
 
@@ -112,7 +93,7 @@ Run で星をすべて集めてから Toby を師匠に近づけ、向きと距�
 
 ## 時間の調整
 
-[RunScene.cpp](Scenes/RunScene.cpp) の `PulseCooldownSec` は発動から再使用までの秒数（5 秒）、`PulseDurationSec` は磁石と無敵の持続時間（1.5 秒）、`HitProtectionSec` は被弾後の無敵時間（1.3 秒）。磁石はゲージが 100% になると再使用できる。ポーズ中は制限時間と各タイマーが止まる。
+[RelayScene.h](Scenes/RelayScene.h) の `PulseCooldownSec` は発動から再使用までの秒数（5 秒）、`PulseDurationSec` は磁石と無敵の持続時間（1.5 秒）、`HitProtectionSec` は被弾後の無敵時間（1.3 秒）。磁石はゲージが 100% になると再使用できる。ポーズ中は制限時間と各タイマーが止まる。
 
-制限時間は [RunScene.h](Scenes/RunScene.h)、固定カメラの既定位置は RunScene.cpp で設定する。
+制限時間と固定カメラの既定位置は [RelayScene.h](Scenes/RelayScene.h) で設定する。
 モデル・地形・効果音・フォントは [ToyKit 標準アセット](../../doc/toykit/standard-assets.md) を参照する。キャラクター設定とシーンは Star Relay 専用。

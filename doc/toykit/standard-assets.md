@@ -27,7 +27,7 @@ KitGear の設定も使う場合は `GearPaths::Mount(*GetAssetManager(), "Game/
 
 ## 動物モデル
 
-CoolClock の FBX から変換したモデルで、テクスチャは各 GLB に埋め込んでいる。どちらもアニメーション番号 0 をループ再生する。狼の毛を半透明で描く例は [CoolClock の WolfMesh](../../Game/CoolClock/GameApp.cpp) を参照。
+CoolClock の FBX から変換したモデルで、テクスチャは各 GLB に埋め込んでいる。どちらもアニメーション番号 0 をループ再生する。CoolClock は [作品内のコピー](../../Game/CoolClock/Assets) を読み込む。狼の毛を半透明で描く例は [CoolClock の WolfMesh](../../Game/CoolClock/GameApp.cpp) を参照。
 
 ## 主人公の色を選ぶ
 

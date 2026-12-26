@@ -15,7 +15,7 @@
 | `IScene::ProcessInput` / `Update` | `ProcessPlayerInput`, `RequestChange`, `EmitSignal` | 入力、ゲームルール、進行 |
 | `IScene::UnloadScene` | 自前の状態を解除 | シーン所有のキャラクターは解放済み |
 
-[IScene.h](../../ToyKit/include/KitScene/IScene.h) と [StarRelay の RunScene.cpp](../../Game/StarRelay/Scenes/RunScene.cpp) が実装の参照先です。StarRelay 自体は設定ファイルや Lua も利用します。
+[IScene.h](../../ToyKit/include/KitScene/IScene.h) と [StarRelay の RunScene.cpp](../../Game/StarRelay/Scenes/RunScene.cpp) が実装の参照先です。StarRelay の配置や行動はすべて C++ で定義しています。
 
 ## C++ と Gear で定義を共有する
 

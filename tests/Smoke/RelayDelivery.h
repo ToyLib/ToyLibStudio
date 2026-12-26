@@ -53,14 +53,10 @@ inline void CheckRelayDelivery(toy::Application& app)
         CHECK(guard.Machine().Current() == "Greeting");
     }
     target.reset();
-    // 同じ登録内容で C++ と Lua の出迎えを比較する。作品のファイルは変更しない。
-    for (const auto* language : {"C++", "Lua"})
     {
         auto guest = std::make_unique<Character>(&app, character::MakeNPCCreateInfo(master));
         guest->SetPosition(Vector3(5, 0, 0));
-        auto graph = registry.nativeGraphs.at("Receptionist");
-        graph.states.at(1).implementation = language;
-        runtime::CharacterRuntime npc(&app, master, {}, guest.get(), registry, &graph);
+        runtime::CharacterRuntime npc(&app, master, {}, guest.get(), registry);
         const auto& states = npc.Machine();
         CHECK(npc.GetBody().GetAgentMove());
         auto tick = [&] {

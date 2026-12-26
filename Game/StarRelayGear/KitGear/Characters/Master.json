@@ -1,0 +1,68 @@
+{
+  "appearance": {
+    "candidateTexture": "",
+    "contour": 1.0,
+    "fitToGroundPlane": true,
+    "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
+    "fontSize": 40,
+    "lockedTexture": "",
+    "nameColor": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "nameFadeDistance": 0.0,
+    "nameHeight": 4.0,
+    "nameMaxDistance": 0.0,
+    "rootBone": "",
+    "showHpOnNameBoard": false,
+    "toon": false,
+    "useSceneNameBoard": true
+  },
+  "body": {
+    "offset": [
+      0.0,
+      0.36000001430511475,
+      -0.2199999988079071
+    ],
+    "scale": [
+      0.3700000047683716,
+      0.8600000143051147,
+      0.46000000834465027
+    ]
+  },
+  "enableGroundPose": false,
+  "footstepSound": "",
+  "footstepVolume": 1.0,
+  "id": "Master",
+  "markers": [
+    {
+      "id": "Camera",
+      "position": [
+        0.0,
+        2.5,
+        0.0
+      ]
+    }
+  ],
+  "model": "ToyKit/Models/RPGCharacters/Wizard.gltf",
+  "motions": {
+    "chase": 9,
+    "flee": 9,
+    "idle": 1,
+    "wander": 14
+  },
+  "name": " 師匠",
+  "role": "NPC",
+  "scale": 1.0,
+  "stateGraph": "Receptionist",
+  "turnSpeedDegPerSec": 720.0,
+  "version": 14,
+  "vision": {
+    "distance": 15.0,
+    "fov": 60.0,
+    "nearDistance": 4.0,
+    "requireLOS": false
+  },
+  "yaw": 180.0
+}

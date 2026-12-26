@@ -1,0 +1,10 @@
+{
+  "initial": "Run",
+  "scenes": {
+    "Run": {
+      "routes": [],
+      "x": 60,
+      "y": 50
+    }
+  }
+}

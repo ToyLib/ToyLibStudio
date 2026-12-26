@@ -19,7 +19,7 @@ void ProjectSceneRoundTrips()
 {
     namespace fs = std::filesystem;
     const auto root = fs::path(__FILE__).parent_path().parent_path().parent_path();
-    for (const auto& project : {root / "Game/OniTaiji", root / "Game/CoolClock", root / "ToyKit/Templates/Starter"})
+    for (const auto& project : {root / "Game/OniTaiji", root / "Game/StarRelayGear", root / "ToyKit/Templates/Starter"})
     {
         const auto studio = project / "KitGear";
         for (const auto& file : fs::recursive_directory_iterator(studio / "Scenes"))

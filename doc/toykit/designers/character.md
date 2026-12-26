@@ -123,13 +123,13 @@ ConnectSlot("Patrol.BossDefeated", [this](const toy::kit::Event& event) {
 
 
 
-[StarRelay](../../../Game/StarRelay/README.md) の Toby と Master は C++ で定義する。Designer で以下の操作を試すには、StarRelay に編集用の NPC を作り、Waiting と Greeting を持つグラフを用意する。[テスト用の定義](../../../tests/fixtures/Designer/StateGraphs/TestGreeting.json) に設定例がある。Character JSON は v14 のみ読み込める。
+[StarRelayGear](../../../Game/StarRelayGear/README.md) を選び、Master の [Receptionist](../../../Game/StarRelayGear/KitGear/StateGraphs/Receptionist.json) を開く。Character JSON は v14 のみ読み込める。
 
 1. **Character Designer → Attributes** で `State Machine` を選ぶ。**Actions** には保存済みグラフから自動装備する動作と使用元の State が並ぶ。**Try** はその動作だけを実行する。複数のステートで使用する場合、一覧の先頭のステートの設定を使う。動作の不足はキャラクター、定義、状態、動作 ID とともに表示する。星やラウンドが必要な磁石の Try は無効。プレビューで Behavior から要求すると Rejected になり、実際の効果は Run で確認する。
 2. **Behavior Designer** でキャラクターの State を編集する。Designer 管理の場合、**Save As** で新規キャラクターを作ると、専用グラフとゲーム側の Lua も複製する。Kit のプリセットと C++ 実装は参照を維持する。別名のグラフを作りたい場合は **More → Duplicate graph... → Duplicate & save** で自動採番し、割り当てとキャラクター設定も保存する。
-3. **States** で編集する状態を選ぶ。右クリックで **Set initial**（初期状態は * 印）、**Rename**、**Delete** を選べる。初期状態と遷移で参照中の状態は削除できない。改名すると初期状態と遷移先も更新される。Greeting の `watchScale` は注視時間に掛ける倍率。**Transitions** では条件と遷移操作を編集する。Change は切替、Push は割り込み、Pop は復帰、Reset は復帰先の破棄を伴う切替。Reset が優先され、同じ優先度では上の行から判定する。
+3. **States** で編集する状態を選ぶ。右クリックで **Set initial**（初期状態は * 印）、**Rename**、**Delete** を選べる。初期状態と遷移で参照中の状態は削除できない。改名すると初期状態と遷移先も更新される。Greeting の `duration` は注視時間（秒）。**Transitions** では条件と遷移操作を編集する。Change は切替、Push は割り込み、Pop は復帰、Reset は復帰先の破棄を伴う切替。Reset が優先され、同じ優先度では上の行から判定する。
 4. **Play** は親で選択中のキャラクターを下書きで動かす。**Save** は選択したグラフと使用中のスクリプトをまとめて保存する。画面を往復しても未保存の設定は残る。**Test Character** は保存済みの行動定義を使う。
-5. **Greeting → Lua** で `Welcome.lua` の `self.duration = 1.5 * ctx:param("watchScale")` の秒数を変更し **Play** で試す。**API Reference** で選択した State が使用する Action を確認し、Copy で呼び出しをコピーできる。保存時に旧共有 Lua から独立したファイルが作られる。注視の開始は水平距離 3.5 以内、終了後に再び出迎えるには一度 4 より遠くに離れる。
+5. **Greeting → Lua** で [Welcome.lua](../../../Game/StarRelayGear/KitGear/Scripts/Behaviors/Welcome.lua) を確認する。`duration` を 3 に変えて **Play** で試す。**API Reference** で選択した State が使用する Action を確認し、Copy で呼び出しをコピーできる。注視の開始は水平距離 3.5 以内、終了後に再び出迎えるには一度 4 より遠くに離れる。
 6. **Runtime Preview** では上面図をクリックするか Target XZ を調整する。Target present で標的を外せる。Pause 中は Step で 1 フレーム進む。Manual Transition は次の更新に遷移を要求する。Reason、Resume、履歴と Recent actions を確認する。
 7. 定義から起動したテストでは **Edit Lua / selected state** と **Reload Lua** も使える。構文や依存モジュールの読み込みに失敗したときは修正して再読込する。割り込み中は Pop で復帰してから再読込する。再読込は状態の時計を保ち、Lua の内部変数を作り直す。
 
@@ -151,7 +151,7 @@ ConnectSlot("Patrol.BossDefeated", [this](const toy::kit::Event& event) {
 親の一覧は保存済みのグラフを参照し、**Play** は下書きを使う。
 再生中に依存が変わったら **Stop → Play** で装備を作り直す。
 
-StarRelay の Master は Receptionist では Idle と FaceTarget を使う。
+StarRelayGear の Master は Receptionist では Idle と FaceTarget を使う。
 ReceptionistPatrol に替えると Patrol から WalkToOffset が加わる。
 
 Behavior の依存だけが変わった場合、キャラクターの再保存は不要。
@@ -182,7 +182,7 @@ Ninja の Follow では **停止 < 追従開始 ≦ 合流 < 離脱** にする�
 
 | 作品 / キャラクター / State | 選ぶプリセット | Play で確認すること |
 |---|---|---|
-| StarRelay / 編集用 NPC / Waiting | ToyKit.Preset.Idle | 標的が遠い間は待機。遷移条件はそのまま |
+| StarRelayGear / Master / Waiting | ToyKit.Preset.Idle | 標的が遠い間は待機。遷移条件はそのまま |
 | OniTaiji / Cactoro / Patrol | ToyKit.Preset.Wander | 標的を外して移動半径と待機・歩行時間の変化を確認 |
 | OniTaiji / Master / Roam | ToyKit.Preset.Patrol | 仮の2地点を往復。本編では Layout の巡回グループを使用し、未指定なら待機 |
 | OniTaiji / Ninja / Follow | ToyKit.Preset.FollowLeader | 開始 3 m、停止 1 m に設定し、Leader XZ を変更。合流・離脱距離も State parameters で設定 |
@@ -236,7 +236,7 @@ ctx:request(action)
 
 States で対象を選び、右ペインの **C++** または **Lua** から実装を選ぶ。選択後 **Play** で試し、**Save** で保存する。言語を切り替えても Action の実装と Agent の遷移ルールは変わらない。
 
-[StarRelay](../../../Game/StarRelay/README.md#action-と-lua) は Kit の CharacterModule で Lua ファイルを登録する。Gear は同じ登録情報を使い、ゲーム未リンク時は生成 API から読み取る。コード登録済みの Lua を編集すると、保存時に編集用のコピーを作る。
+StarRelayGear は [GameApp.cpp](../../../Game/StarRelayGear/GameApp.cpp) で磁石と遷移条件を登録し、各 Lua の隣の JSON で必要な Action とパラメーターを宣言する。Gear は同じ登録情報を使い、ゲーム未リンク時は生成 API から読み取る。コード登録済みの Lua を編集すると、保存時に編集用のコピーを作る。
 
 Designer で作成した Lua Behavior は各ゲームの `KitGear/Scripts/Behaviors/` に保存する。例えば `Momotaro_Field.json` に登録 ID や設定を、`Momotaro_Field.lua` に処理を書く。JSON のファイル名から同名の Lua を読み込むため、名前を変えるときは必ず両方を変更する。State Graph は JSON 内の ID を参照する。
 
@@ -277,9 +277,9 @@ ActionSequence と Combat は近接攻撃に対応したキャラクターで使
 
 ### Master で巡回を試す（Phase 13.6）
 
-本編の Master は [巡回の制作例](../../../Game/StarRelay/README.md#巡回の制作例) に沿って割り当てを変更し、再ビルドする。以下は Designer で同じ動きを試す手順。
+StarRelayGear の Master には巡回用のグラフも用意している。
 
-1. 編集用の NPC に、次節の手順で [巡回の設定例](../../../tests/fixtures/Designer/StateGraphs/TestPatrol.json) と同じ状態と遷移を設定する。
+1. State Machine に [ReceptionistPatrol](../../../Game/StarRelayGear/KitGear/StateGraphs/ReceptionistPatrol.json) を割り当てる。
 2. **Behavior Designer → States** で Patrol を選ぶ。Patrol の distance は X 方向の移動距離、speed は毎秒の速さ、delay は滞在秒数。Graph で全体図も表示できる。
 3. **Play** で標的を遠くに置く。Waiting で 3 秒待ち、Patrol で 4 秒間往復する。標的が水平距離 3.5 以内に入れば Greeting に切り替わり、4 を超えると Waiting に戻る。Live State Graph で現在地と直前の経路を確認する。
 4. **Auto Agent** を外すと自動判定だけが止まる。Manual Transition の **Queue transition** で一度だけ要求し、Pause と Step で追跡する。Push と Pop の復帰先は Stack に表示される。**Pin state** は現在と違う状態を選ぶと次の更新で Reset し、復帰先を破棄する。Off に戻すまで自動・手動遷移を止める。入力と Tick は続く。
@@ -287,11 +287,11 @@ ActionSequence と Combat は近接攻撃に対応したキャラクターで使
 
 ### グラフを自分で作る
 
-Designer 管理のキャラクターに Waiting と Greeting を用意し、Receptionist と同じ出迎えの遷移を設定する。**States → + Add state** で State ID に Patrol を入力して **Add**、Behavior に StarRelay.Patrol を選択する。**Graph** で始点を選び **Connect from selected**、終点をクリックして Condition を選び **Connect** を押す。新しい接続は Change で追加される。Transitions で Push、Pop、Reset、全状態に適用する * や優先順を設定できる。
+Designer 管理のキャラクターに Waiting と Greeting を用意し、Receptionist と同じ出迎えの遷移を設定する。**States → + Add state** で State ID に Patrol を入力して **Add**、Behavior に StarRelayGear.Patrol を選択する。**Graph** で始点を選び **Connect from selected**、終点をクリックして Condition を選び **Connect** を押す。新しい接続は Change で追加される。Transitions で Push、Pop、Reset、全状態に適用する * や優先順を設定できる。
 
-- Patrol → Greeting に StarRelay.InDeliveryRange を設定する。
+- Patrol → Greeting に StarRelayGear.InDeliveryRange を設定する。
 - Waiting → Patrol と Patrol → Waiting に ToyKit.AfterDelay を設定する。delay が未指定なら 3 秒。どちらの状態でも接近条件を時間条件より上に置く。
-- 新しく Lua を作る場合はコードで `ctx:request("ToyKit.WalkToOffset", {x=x, z=0, speed=2})` を呼び、Parameter defaults で delay、distance、speed をそれぞれ 4、2、2 に設定する。[巡回スクリプト](../../../Game/StarRelay/Scripts/Behaviors/Patrol.lua)を参考にする。歩行は Tick で要求し、配置位置からの相対座標 x と z、速さ speed を渡す。障害物で停止しても時間条件は進む。
+- 新しく Lua を作る場合はコードで `ctx:request("ToyKit.WalkToOffset", {x=x, z=0, speed=2})` を呼び、Parameter defaults で delay、distance、speed をそれぞれ 4、2、2 に設定する。[巡回スクリプト](../../../Game/StarRelayGear/KitGear/Scripts/Behaviors/Patrol.lua)を参考にする。歩行は Tick で要求し、配置位置からの相対座標 x と z、速さ speed を渡す。障害物で停止しても時間条件は進む。
 
 Lua ペインで `ctx:request("` と入力すると候補が表示される。選択すると入力や歩行の引数も挿入する。Insert hook は末尾でテーブルを返す標準の雛形に未定義のコールバックを追加する。Unknown Action と Go to error で該当行へ移動する。動的に生成する ID は実行時に確認する。
 

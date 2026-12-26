@@ -11,9 +11,8 @@ Application::Application() : GameApplication("StarRelay", DisplayName)
 std::string Application::ConfigureGame(toy::kit::GameFlow& flow)
 {
     // 「Run」という ID でシーンを登録します。実際のゲームの処理は Scenes/RunScene.cpp にあります。
-    const auto file = GetAssetManager()->ResolvePath(toy::Mount::Assets, "Defaults.json");
-    flow.RegisterScene(RunScene::SceneID, [defaults = toy::kit::LoadProjectDefaults(file)] {
-        return std::make_unique<RunScene>(defaults);
+    flow.RegisterScene(RunScene::SceneID, [] {
+        return std::make_unique<RunScene>();
     });
     // ポーズ中の「やり直す」は、同じシーンを作り直す仕組みを利用します。
     flow.EnablePauseMenu({.restart = true});

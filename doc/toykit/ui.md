@@ -113,7 +113,7 @@ if (auto* gauge = Hud().Gauge("Pulse"))
 }
 ```
 
-`IsReady()` は再使用可能、`IsActive()` は計時中を表す。効果時間と再使用時間が異なる場合は、[Star Relay](../../Game/StarRelay/Scenes/RunScene.cpp) のように別々のタイマーで管理する。
+`IsReady()` は再使用可能、`IsActive()` は計時中を表す。効果時間と再使用時間が異なる場合は、[Star Relay](../../Game/StarRelay/Scenes/RelayScene.h) のように別々のタイマーで管理する。
 
 ## 1. 部品一覧
 

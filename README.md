@@ -31,10 +31,11 @@ ToyLib Studio は、軽量ゲームエンジン ToyLib を基盤に、C++20 で�
 
 ## サンプルから学ぶ
 
-[ランチャー](doc/setup/launcher.md)で `StarRelayRaw` と `StarRelay` を選び、再ビルドすると、同じ星集めゲームの実装を比較できます。
+[ランチャー](doc/setup/launcher.md)で `StarRelayRaw`、`StarRelay`、`StarRelayGear` を選び、再ビルドすると、同じ星集めゲームの実装を比較できます。
 
 - [StarRelayRaw](Game/StarRelayRaw/README.md) では、入力から勝敗判定までの更新順を C++ で追えます。
-- [StarRelay](Game/StarRelay/README.md) は ToyKit 単体で動くサンプルです。C++ でシーンにキャラクターを登録し、師匠の反応を Lua で制御します。[Welcome.lua](Game/StarRelay/Scripts/Behaviors/Welcome.lua) の `1.5` を `3.0` に変えると、師匠がプレイヤーの方を向く時間が倍になります。
+- [StarRelay](Game/StarRelay/README.md) は ToyKit 単体で動くサンプルです。キャラクターの登録から師匠の反応まで C++ で定義します。[Delivery.cpp](Game/StarRelay/Scenes/Delivery.cpp) の `WelcomeBehavior` で `1.5f` を `3.f` に変えて再ビルドすると、師匠がプレイヤーの方を向く時間が倍になります。
+- [StarRelayGear](Game/StarRelayGear/README.md) では、星の位置を Layout で、師匠の注視時間を Character Designer で変更できます。[Toby の入力](Game/StarRelayGear/KitGear/Scripts/Behaviors/Courier.lua) も Lua で編集できます。
 
 ## ToyKit と ToyKit Gear の関係
 

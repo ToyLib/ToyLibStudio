@@ -4,7 +4,15 @@
 #include <filesystem>
 #include <fstream>
 
-// Use the linked StarRelay module and its Lua implementations, but edit only test documents.
+// Only Designer tests offer Lua alternatives to the native sample.
+inline void InstallDesignerScripts(toy::kit::runtime::CharacterRegistry& registry)
+{
+    for (const std::string name : {"Welcome", "Patrol", "Courier"})
+    {
+        registry.behaviors.at("StarRelay." + name).script = "Behaviors/" + name + ".lua";
+    }
+}
+
 inline void CreateDesignerFixture(const std::filesystem::path& game)
 {
     namespace fs = std::filesystem;
@@ -13,12 +21,11 @@ inline void CreateDesignerFixture(const std::filesystem::path& game)
     fs::create_directories(game);
     fs::copy(source, studio, fs::copy_options::recursive);
     fs::create_directories(studio / "Scripts/Behaviors");
-    fs::create_directories(game / "Scripts/Behaviors");
-    for (const auto* name : {"Welcome.lua", "Patrol.lua", "Courier.lua"})
-    {
-        fs::copy_file(fs::path("Game/StarRelay/Scripts/Behaviors") / name,
-                      game / "Scripts/Behaviors" / name);
-    }
+    fs::copy(source.parent_path() / "DesignerScripts", game / "Scripts", fs::copy_options::recursive);
+    using Registry = toy::kit::runtime::CharacterRegistry;
+    // Load the application module before adding the test implementations.
+    Registry::Catalog("StarRelay");
+    Registry::AddModule("StarRelay", InstallDesignerScripts);
     fs::create_directory(studio / "Generated");
     std::ofstream(studio / "Generated/CharacterAPI.json")
         << toy::kit::runtime::CharacterRegistry::Catalog("StarRelay").Metadata("StarRelay");

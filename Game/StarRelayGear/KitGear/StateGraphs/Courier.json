@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "id": "Courier",
+  "initial": "Field",
+  "states": [
+    {
+      "id": "Field",
+      "behavior": "StarRelayGear.Courier",
+      "implementation": "Lua"
+    }
+  ],
+  "transitions": []
+}

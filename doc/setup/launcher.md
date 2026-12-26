@@ -27,8 +27,8 @@
 [ランチャー](../../Studio/Launcher/Launcher.cpp) が全作品に GearDebug を登録します。開発者モードでは F3 でパフォーマンス表示、F4 で詳細モニターを切り替えられます。ゲーム側で Gear や ImGui を参照する必要はありません。
 
 - StarRelay は Kit 単体で動作し、シーン編集は無効です。
-- OniTaiji は GearDebug と GearEditor を使います。開発者モードで F3〜F8 とシーン編集の F9・F10 を使えます。
-- StarRelayRaw など GameFlow のない ToyLib 作品はデバッグ表示のみ使えます。
+- [StarRelayGear](../../Game/StarRelayGear/README.md) と OniTaiji は GearDebug と GearEditor を使います。開発者モードで F3〜F8 とシーン編集の F9・F10 を使えます。
+- CoolClock、StarRelayRaw など GameFlow のない ToyLib 作品はデバッグ表示のみ使えます。
 
 [登録コードの生成](../../cmake/GenerateGameFactories.cmake)で `Entry.h` ごとに初期化処理を決めます。Kit 単体の作品は `Entry.h` の先頭付近に `// @project ToyKit` を1行で記載します。ToyGen 専用作品は `// @project ToyGen` を使います。指定のない作品のシーン編集は [Studio 側](../../Studio/Launcher/SceneSetup.h) で登録します。
 

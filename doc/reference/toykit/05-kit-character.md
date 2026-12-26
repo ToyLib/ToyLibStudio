@@ -187,7 +187,7 @@ KitGear をマウントした作品では [IScene](../../../ToyKit/src/KitScene/
 
 `DefineWorld()` または `SpawnCharacters()` で `OnNPCSpawned("Master", [this](toy::kit::Prefab& body) { /* ... */ });` を登録する。自動登録または NPCFactory が返した個体ごとに位置、向き、倍率を適用してから呼ばれる。型ごとに最後の登録が有効。配置をすべて自前で処理する PlacementFactory には適用されない。
 
-操作は `RegisterNPCInteraction` と `RegisterNPCTalk` のうち型ごとに最後の登録が有効。`OnNPCSpawned` と併用できる。[Star Relay](../../../Game/StarRelay/Scenes/RunScene.cpp) は `RegisterNPCInteraction` で星の受け渡しを登録する。
+操作は `RegisterNPCInteraction` と `RegisterNPCTalk` のうち型ごとに最後の登録が有効。`OnNPCSpawned` と併用できる。[Star Relay](../../../Game/StarRelay/Scenes/RelayScene.h) は `RegisterNPCInteraction` で星の受け渡しを登録する。
 
 ### Player を生成する
 

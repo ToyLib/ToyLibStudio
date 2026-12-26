@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "StarRelayGear.Courier",
+  "requiredActions": [
+    "ToyKit.Move",
+    "ToyKit.Jump",
+    "StarRelayGear.Magnet"
+  ]
+}

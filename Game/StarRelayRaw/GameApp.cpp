@@ -82,8 +82,8 @@ Vector3 Application::Ground(float x, float z, float height) const
 void Application::InitGame()
 {
     auto* assets = GetAssetManager();
-    // 1. 地面を描きます。ToyKit はここでは素材のマウント名です。読み込みには ToyLib を使います。
-    auto terrain = assets->GetMesh(toy::Mount::ToyKit, "Terrain/Field.glb");
+    // 1. 作品の Assets から地形を読み込み、地面を描きます。
+    auto terrain = assets->GetMesh(toy::Mount::Assets, "Terrain/Field.glb");
     if (!terrain)
     {
         throw std::runtime_error("StarRelayRaw: Field.glb is missing");
@@ -129,7 +129,7 @@ Actor* Application::CreateNameLabel(Actor* owner, const char* label, float heigh
     auto* assets = GetAssetManager();
     auto* labelActor = GetActorManager()->Create<Actor>();
     auto* board = labelActor->CreateComponent<TextBillboardComponent>(101);
-    board->SetFont(assets->GetFont(toy::Mount::ToyKit, "Font/rounded-mplus-1c-bold.ttf", 40));
+    board->SetFont(assets->GetFont(toy::Mount::Assets, "Font/rounded-mplus-1c-bold.ttf", 40));
     board->SetText(label);
     board->SetScale(.01f);
     board->SetColor(Vector3(1,0,0));
@@ -146,7 +146,7 @@ void Application::CreateHero()
     hero->SetPositionBoundsXZ(Vector3{-16,0,-9}, Vector3{16,0,9});
     move = hero->CreateComponent<DirMoveComponent>();
     model = hero->CreateComponent<SkeletalMeshComponent>();
-    model->SetMesh(assets->GetMesh(toy::Mount::ToyKit, "Models/Hero/hero_f.gltf"));
+    model->SetMesh(assets->GetMesh(toy::Mount::Assets, "Models/Hero/hero_f.gltf"));
     model->SetYawOffset(Math::Pi);
     model->SetToonRender(true);
     model->SetContourFactor(1.01f);
@@ -156,7 +156,7 @@ void Application::CreateHero()
     body->SetFlags(C_FOOT | C_BODY | C_PLAYER_TEAM);
     body->SetEnabled(true);
     footsteps = hero->CreateComponent<SoundComponent>();
-    footsteps->SetSound(toy::Mount::ToyKit, "SE/Walk.wav");
+    footsteps->SetSound(toy::Mount::Assets, "SE/Walk.wav");
     footsteps->SetVolume(1.f);
     footsteps->SetLoop(true);
     footsteps->Enable3DSound(true);
@@ -175,7 +175,7 @@ void Application::SpawnMaster()
     master->SetPosition(Ground(0, 0));
     master->SetRotation(Quaternion(Vector3::UnitY, Math::Pi));
     auto* wizard = master->CreateComponent<SkeletalMeshComponent>();
-    wizard->SetMesh(assets->GetMesh(toy::Mount::ToyKit, "Models/RPGCharacters/Wizard.gltf"));
+    wizard->SetMesh(assets->GetMesh(toy::Mount::Assets, "Models/RPGCharacters/Wizard.gltf"));
     wizard->SetToonRender(false);
     wizard->SetYawOffset(Math::Pi);
     if (auto* player = wizard->Animation())
@@ -352,7 +352,7 @@ void Application::ProcessInput(const InputState& input)
     }
     if (input.Pressed(Button::Y) && round.Activate())
     {
-        GetAudioSystem()->PlaySE(toy::Mount::ToyKit, "SE/FireCast.wav", {.volume = .5f});
+        GetAudioSystem()->PlaySE(toy::Mount::Assets, "SE/FireCast.wav", {.volume = .5f});
     }
 }
 
@@ -457,7 +457,7 @@ void Application::CheckSpikeHits(const Vector3& pos)
         }
         if (round.Hit())
         {
-            GetAudioSystem()->PlaySE(toy::Mount::ToyKit, "SE/Hit.wav", {.volume = .6f});
+            GetAudioSystem()->PlaySE(toy::Mount::Assets, "SE/Hit.wav", {.volume = .6f});
         }
     }
 }
@@ -492,7 +492,7 @@ void Application::UpdateStars(const Vector3& pos, float dt)
         {
             SpawnMaster();
         }
-        GetAudioSystem()->PlaySE(toy::Mount::ToyKit, "SE/Cast.wav", {.volume = .4f});
+        GetAudioSystem()->PlaySE(toy::Mount::Assets, "SE/Cast.wav", {.volume = .4f});
     }
 }
 
@@ -512,7 +512,7 @@ void Application::CreateHUD()
     };
     auto text = [&](float x, float y, Vector3 color, int order = 110) {
         auto* t = ui->CreateComponent<TextSpriteComponent>(order);
-        t->SetFont(GetAssetManager()->GetFont(toy::Mount::ToyKit, "Font/rounded-mplus-1c-bold.ttf", 22));
+        t->SetFont(GetAssetManager()->GetFont(toy::Mount::Assets, "Font/rounded-mplus-1c-bold.ttf", 22));
         t->SetOffset(Vector3(x,y,0));
         t->SetColor(color);
         return t;
@@ -534,7 +534,7 @@ void Application::CreateHUD()
 
     // 一時停止と結果画面で見た目を共有します。結果画面はキャンセルでゲームに戻れないようにします。
     ChoiceListActor::Desc list;
-    list.defaultFontPath = "ToyKit/Font/rounded-mplus-1c-bold.ttf";
+    list.defaultFontPath = "Assets/Font/rounded-mplus-1c-bold.ttf";
     list.defaultFontSize = 22;
     list.layout.size = Vector2(300, 0);
     list.frame.bgColor = Vector3(.045f, .075f, .14f);
@@ -543,8 +543,8 @@ void Application::CreateHUD()
     list.cursorColor = Vector3(.12f, .45f, .76f);
     list.cursorAlpha = .8f;
     list.textColor = Vector3(.76f, .83f, .92f);
-    list.decideSound = "ToyKit/SE/MenuDecide.wav";
-    list.cancelSound = "ToyKit/SE/MenuCancel.wav";
+    list.decideSound = "Assets/SE/MenuDecide.wav";
+    list.cancelSound = "Assets/SE/MenuCancel.wav";
     list.pauseGame = true;
     list.allowCancel = true;
     pauseMenu = GetActorManager()->Create<ChoiceListActor>(list);

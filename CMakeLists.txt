@@ -1101,6 +1101,13 @@ if(BUILD_TESTING)
         WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 endif()
 
+if(BUILD_TESTING AND TARGET StarRelayGearProject)
+    add_executable(StarRelayGearSmoke EXCLUDE_FROM_ALL tests/Smoke/StarRelayGearSmoke.cpp)
+    target_link_libraries(StarRelayGearSmoke PRIVATE StarRelayGearProject ToyKit)
+    target_include_directories(StarRelayGearSmoke PRIVATE tests/Common)
+    add_dependencies(StarRelayGearSmoke CopyRuntimeResources)
+endif()
+
 if(BUILD_TESTING AND TARGET StarRelayProject)
     # 実アプリの起動、ゲームの操作、Designer 連携をそれぞれ独立して検証する。
     set(relay_smokes StarRelaySmoke StarRelayAppSmoke)

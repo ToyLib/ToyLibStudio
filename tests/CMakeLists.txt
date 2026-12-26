@@ -47,9 +47,15 @@ endif()
 add_regression_tests(Game ToyKit OniTaiji StarRelay StarRelayRaw)
 target_sources(GameTests PRIVATE $<TARGET_OBJECTS:StarRelayProject> $<TARGET_OBJECTS:OniTaijiProject>)
 
+add_executable(CoolClockSmoke EXCLUDE_FROM_ALL Smoke/CoolClockSmoke.cpp ../Game/CoolClock/GameApp.cpp)
+target_link_libraries(CoolClockSmoke PRIVATE ToyLib)
+target_include_directories(CoolClockSmoke PRIVATE Common)
+add_dependencies(CoolClockSmoke CopyRuntimeResources)
+
 add_executable(StarRelayRawSmoke EXCLUDE_FROM_ALL Smoke/StarRelayRawSmoke.cpp
     ../Game/StarRelayRaw/GameApp.cpp)
 target_link_libraries(StarRelayRawSmoke PRIVATE ToyLib)
+add_dependencies(StarRelayRawSmoke CopyRuntimeResources)
 
 add_test(NAME ActiveCharacterAPI COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_SOURCE_DIR}/ActiveCharacterAPI.cmake")
 add_test(NAME ActiveGamesXcode COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_SOURCE_DIR}/ActiveGamesXcode.cmake")

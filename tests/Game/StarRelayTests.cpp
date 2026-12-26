@@ -36,13 +36,10 @@ void Defaults()
     run.audio.mode = BGMMode::Stop;
     CHECK(ParseProjectDefaults(ProjectDefaultsJson(run)) == run);
     CHECK(!defaults.environment.time.running && defaults.audio.volume == 0);
-    auto toby = MakeToby(defaults.character);
-    CHECK(toby.vision.fov == 75 && toby.vision.distance == 40);
-    toby.vision.fov = 45;
-    const auto master = MakeMaster(defaults.character);
-    CHECK(master.vision.fov == 75 && master.vision.distance == 22 && master.footstepVolume == 0);
-    CHECK(MakeRunLayout(defaults.layout).markers.front().id == "Extra");
-    CHECK(MakeRunHud(defaults.hud).slots.front().id == "Extra");
+    CHECK(defaults.character.vision.fov == 75 && defaults.character.vision.distance == 22);
+    CHECK(defaults.layout.markers.front().id == "Extra" && defaults.hud.slots.front().id == "Extra");
+    CHECK(LoadProjectDefaults(std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() /
+                              "doc/reference/toykit/Defaults.json") == ProjectDefaults{});
     for (const auto* bad : {R"({"unknown":1})", R"({"character":{"vision":{"unknown":0}}})",
                             R"({"audio":{"volume":2}})", R"({"hud":{"slots":false}})",
                             R"({"character":{"model":"../bad"}})", R"({"hud":{"version":2}})"})
@@ -65,14 +62,14 @@ void DeliveryRegistration()
     using namespace toy::kit::character;
     const auto game = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "Game/StarRelay";
     CHECK(!std::filesystem::exists(game / "KitGear"));
-    CHECK(LoadProjectDefaults(game / "Assets/Defaults.json") == ProjectDefaults{});
+    CHECK(!std::filesystem::exists(game / "Scripts"));
     CHECK(BehaviorScriptPath(game, "Behaviors/../Welcome.lua").empty());
     CHECK(BehaviorScriptPath(game, "Behaviors//Welcome.lua").empty());
     toy::AssetManager assets;
     ProjectPaths::Mount(assets, game);
     const auto toby = game_entry::StarRelay::MakeToby();
     CHECK(character::ParseCharacter(character::CharacterJson(toby)) == toby);
-    CHECK(toby.id == "Toby" && toby.name == "桃太郎");
+    CHECK(toby.id == "Toby" && toby.name == "Toby");
     CHECK(toby.role == CharacterRole::Player && !toby.combat.has_value() && toby.player && !toby.player->lockOn.has_value() && !toby.ResolveLockOn());
     CHECK(!toby.player->motions.idle && !toby.player->motions.run);
     const auto clips = toby.ResolvePlayerMotions();
@@ -91,10 +88,16 @@ void DeliveryRegistration()
     CHECK(master.stateGraph.empty() && registry.GraphId(master) == "Receptionist");
     const auto& definition = registry.nativeGraphs.at("Receptionist");
     CHECK(definition.initial == "Waiting" && definition.states.size() == 2);
-    CHECK(definition.states.at(1).implementation == "Lua");
+    CHECK(definition.states.at(1).implementation == "C++");
     registry.Validate(master, definition);
-    CHECK(registry.behaviors.at("StarRelay.Welcome").script == "Behaviors/Welcome.lua");
-    CHECK(registry.behaviors.at("StarRelay.Courier").script == "Behaviors/Courier.lua");
+    auto patrol = registry;
+    patrol.assignments.at(master.id) = "ReceptionistPatrol";
+    patrol.Validate(master, patrol.nativeGraphs.at("ReceptionistPatrol"));
+    for (const auto* id : {"StarRelay.Courier", "StarRelay.Welcome", "StarRelay.Patrol"})
+    {
+        const auto& behavior = registry.behaviors.at(id);
+        CHECK(behavior.create && behavior.script.empty());
+    }
     auto missing = registry;
     auto rejects = [&](const std::string& id) {
         try
@@ -112,8 +115,8 @@ void DeliveryRegistration()
     missing = registry;
     missing.conditions.erase("StarRelay.InDeliveryRange");
     CHECK(rejects("StarRelay.InDeliveryRange"));
-    auto lua = registry.Create(definition.states.at(1), master.id);
-    CHECK(lua->PrepareEnter().empty());
+    auto greeting = registry.Create(definition.states.at(1), master.id);
+    CHECK(greeting->PrepareEnter().empty());
     CHECK(!runtime::MakeLuaStateBehavior(game / "MissingAssets/Welcome.lua", "Master")->PrepareEnter().empty());
 }
 

@@ -46,7 +46,7 @@ Prefab は Actor と Component を組み合わせ、移動やモーション再�
 - **Behavior** が入力や対象との距離などから次の行動を選ぶ。C++ の `ctx.Request("ToyKit.FireProjectile")` や Lua の `ctx:request("ToyKit.Idle")` で登録済みの Action を要求する。
 - **Action** が移動、攻撃、発射などの手順を実行する。同じ操作を複数の Behavior から要求できるようにする。
 
-[OniTaiji の Momotaro](../../../Game/OniTaiji/KitGear/Scripts/Behaviors/Momotaro_Field.lua) は Lua、[StarRelay の Welcome](../../../Game/StarRelay/Scripts/Behaviors/Welcome.lua) は Lua の例。Lua には判断に必要な値と操作を公開し、Actor の所有や Component の構築は C++ 側に置く。利用できる操作は [Lua API](../../toykit/lua-api-reference.md) と作品の生成済み API 定義で確認する。
+[OniTaiji の Momotaro](../../../Game/OniTaiji/KitGear/Scripts/Behaviors/Momotaro_Field.lua) は Lua、[StarRelayGear の Welcome](../../../Game/StarRelayGear/KitGear/Scripts/Behaviors/Welcome.lua) は Lua の例。Lua には判断に必要な値と操作を公開し、Actor の所有や Component の構築は C++ 側に置く。利用できる操作は [Lua API](../../toykit/lua-api-reference.md) と作品の生成済み API 定義で確認する。
 
 ## 発射後の制御を射手から分ける
 

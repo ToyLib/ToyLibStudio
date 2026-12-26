@@ -1,0 +1,18 @@
+{
+  "initial": "Collect",
+  "phases": {
+    "Collect": {
+      "transitions": [
+        {
+          "event": "StarRelayGear.AllStarsCollected",
+          "next": "Deliver"
+        }
+      ]
+    },
+    "Deliver": {
+      "npcs": {
+        "Master": "Present"
+      }
+    }
+  }
+}

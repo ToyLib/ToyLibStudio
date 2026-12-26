@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "id": "StarRelayGear.Welcome",
+  "requiredActions": [
+    "ToyKit.Idle",
+    "ToyKit.FaceTarget"
+  ],
+  "defaults": {
+    "duration": 1.5
+  },
+  "fields": {
+    "duration": {
+      "label": "注視時間",
+      "unit": "s",
+      "min": 0,
+      "max": 10,
+      "step": 0.1
+    }
+  }
+}

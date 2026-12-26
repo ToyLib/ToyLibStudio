@@ -1,4 +1,5 @@
 """Assemble editable Designer documents with the current module catalog and Lua code."""
+import json
 from pathlib import Path
 import shutil
 
@@ -13,9 +14,13 @@ def create_designer_fixture(root):
     shutil.copytree(repo / "tests/fixtures/Designer", root / studio)
     catalog = studio / "Generated/CharacterAPI.json"
     (root / catalog).parent.mkdir()
-    shutil.copyfile(repo / "Game/StarRelay/Generated/CharacterAPI.json", root / catalog)
+    api = json.loads((repo / "Game/StarRelay/Generated/CharacterAPI.json").read_text())
+    for behavior in api["behaviors"]:
+        if behavior["id"] in ("StarRelay.Welcome", "StarRelay.Patrol", "StarRelay.Courier"):
+            behavior["script"] = "Behaviors/" + behavior["id"].split(".")[1] + ".lua"
+    (root / catalog).write_text(json.dumps(api))
     scripts = studio.parent / "Scripts/Behaviors"
     (root / scripts).mkdir(parents=True)
     for name in ("Welcome.lua", "Patrol.lua", "Courier.lua"):
         script = scripts / name
-        shutil.copyfile(repo / script, root / script)
+        shutil.copyfile(repo / "tests/fixtures/DesignerScripts/Behaviors" / name, root / script)

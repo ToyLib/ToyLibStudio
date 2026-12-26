@@ -1,0 +1,8 @@
+{
+  "events": [
+    {
+      "name": "StarRelayGear.AllStarsCollected",
+      "description": "最後の星を回収した"
+    }
+  ]
+}

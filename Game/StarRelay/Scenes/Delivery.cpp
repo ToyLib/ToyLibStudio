@@ -68,6 +68,23 @@ class WelcomeBehavior final : public toy::kit::Behavior
     }
 };
 
+// 配置地点を基準に、巡回時間の前半で進み、後半で戻る。
+class PatrolBehavior final : public toy::kit::Behavior
+{
+    std::string Id() const override { return "StarRelay.Patrol"; }
+    std::vector<std::string> RequiredActions() const override { return {"ToyKit.WalkToOffset"}; }
+    character::BehaviorArgs Defaults() const override
+    {
+        return {{"delay", 4.f}, {"distance", 2.f}, {"speed", 2.f}};
+    }
+
+    void Tick(runtime::BehaviorContext& ctx, float) override
+    {
+        const float x = ctx.Elapsed() < ctx.Param("delay") * .5f ? ctx.Param("distance") : 0.f;
+        ctx.Request("ToyKit.WalkToOffset", nullptr, {.x = x, .speed = ctx.Param("speed")});
+    }
+};
+
 // Toby は配達中ずっと Field でプレイヤー入力を受け取る。
 class CourierStateMachine final : public StateMachinePreset
 {
@@ -89,9 +106,9 @@ class ReceptionistStateMachine final : public StateMachinePreset
         if constexpr (patrol)
         {
             State("Waiting").Parameters({{"delay", 3.f}});
-            State("Patrol").Lua("StarRelay.Patrol").Parameters({{"delay", 4.f}});
+            State("Patrol").template Behavior<PatrolBehavior>().Parameters({{"delay", 4.f}});
         }
-        State("Greeting").Lua("StarRelay.Welcome");
+        State("Greeting").template Behavior<WelcomeBehavior>();
 
         From("Waiting").On("StarRelay.InDeliveryRange", "Greeting");
         if constexpr (patrol)
@@ -116,12 +133,9 @@ void Delivery::RegisterActions()
 
 void Delivery::RegisterBehaviors()
 {
-    Behavior<CourierBehavior>().Lua("Behaviors/Courier.lua");
-    Behavior<WelcomeBehavior>().Lua(WelcomeScript);
-    LuaBehavior("StarRelay.Patrol")
-        .Script("Behaviors/Patrol.lua")
-        .Require("ToyKit.WalkToOffset")
-        .Defaults({{"delay", 4.f}, {"distance", 2.f}, {"speed", 2.f}});
+    Behavior<CourierBehavior>();
+    Behavior<WelcomeBehavior>();
+    Behavior<PatrolBehavior>();
 }
 
 void Delivery::RegisterConditions()

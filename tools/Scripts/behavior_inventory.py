@@ -273,13 +273,14 @@ def verify_runtime_dir(source, runtime_dir, games):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--game", choices=["OniTaiji", "StarRelay"])
+    samples = ["OniTaiji", "StarRelay", "StarRelayGear"]
+    parser.add_argument("--game", choices=samples)
     parser.add_argument("--scanner", type=Path, help="Audit Lua sources with the LuaActionScan executable")
     parser.add_argument("--runtime-dir", type=Path, help="Compare a runtime directory against the source")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
-    games = [args.game] if args.game else ["OniTaiji", "StarRelay"]
+    games = [args.game] if args.game else samples
     data = {"version": 1, "scope": "direct-state-dependencies",
             "games": [inventory(root, game, args.scanner) for game in games]}
     if args.runtime_dir:

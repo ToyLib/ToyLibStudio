@@ -23,15 +23,15 @@
 - [GameApp.cpp](GameApp.cpp) で地形、カメラ、キャラクター、星、トゲ、HUD を直接構築する。移動は DirMoveComponent、ジャンプと接地は GravityComponent と足元の ColliderComponent を使う。
 - 足音はプレイヤーの SoundComponent で管理し、両版とも接地して水平移動している間だけループ再生する。停止・ジャンプ・ポーズ・結果表示で止める。ポーズと結果表示には ChoiceListActor と UIStack を使う。
 - [Round.h](Round.h) で制限時間、ペナルティ、無敵時間、受け渡し条件を管理する。
-- モデル、音声、フォント、地形は ToyKit/Assets から読み込む。元版の Studio JSON を変更しても配置とルールは変わらない。F10 編集・配置チェックは対象外。
+- モデル、音声、フォント、地形はすべて [作品内の Assets](Assets) から読み込む。主人公の glTF は同じフォルダの BIN と PNG も使う。F10 編集・配置チェックは対象外。
 
 ## 動作確認
 
-共通ランチャーには ToyKit が含まれる。StarRelayRawSmoke は ToyLib だけにリンクし、起動後に足音の再生・停止、ジャンプ、着地、ポーズ、再挑戦を検証し、約 1.5 秒描画して終了する。リポジトリのルートから以下を実行する。
+共通ランチャーには ToyKit が含まれる。StarRelayRawSmoke は ToyLib だけにリンクし、ToyKit の素材も使わない。起動後に足音の再生・停止、ジャンプ、着地、ポーズ、再挑戦を検証し、約 1.5 秒描画して終了する。リポジトリのルートから以下を実行する。
 
 ```sh
 cmake -S . -B build -DBUILD_TESTING=ON
 cmake --build build --target GameApp GameTests StarRelayRawSmoke
-ctest --test-dir build -R StarRelay --output-on-failure
+ctest --test-dir build -R StarRelayRawTests --output-on-failure
 (cd build && ./tests/StarRelayRawSmoke)
 ```

@@ -19,7 +19,7 @@ flow.RegisterScene(RunScene::SceneID, [defaults = toy::kit::LoadProjectDefaults(
 });
 ```
 
-[StarRelay の初期化](../../../Game/StarRelay/GameApp.cpp) ではファクトリーが読み込んだ値を保持します。やり直すときも同じ値で [RunScene](../../../Game/StarRelay/Scenes/RunScene.cpp) を作ります。ファイル変更を反映するには実行先の Assets を更新してアプリを再起動します。
+この例ではファクトリーが読み込んだ値を保持します。やり直すときも同じ値でシーンを作ります。ファイル変更を反映するには実行先の Assets を更新してアプリを再起動します。
 
 ```cpp
 // 同じ作品の 2 体に視野角を引き継ぎ、片方の距離だけ変更する例
@@ -28,11 +28,11 @@ auto master = defaults.character;
 toby.vision.distance = 40;
 ```
 
-作品の既定値は明示的にコピーした箇所にだけ適用されます。通常の `CharacterDesc{}` や個別ファイルの読み込み、ほかの作品には影響しません。配列はコピー後に追加するか置き換えるかを作品が決めます。StarRelay は星や HUD の枠を追加するため、共通設定には同じ ID を使わないでください。
+作品の既定値は明示的にコピーした箇所にだけ適用されます。通常の `CharacterDesc{}` や個別ファイルの読み込み、ほかの作品には影響しません。配列はコピー後に追加するか置き換えるかを作品が決めます。星や HUD の枠を追加する場合は、共通設定と ID が重複しないようにします。
 
 ## JSON の構成
 
-[StarRelay の Defaults.json](../../../Game/StarRelay/Assets/Defaults.json) は Kit 標準値を記載したテンプレートです。空の `{}` でも現在の結果は同じです。明記した値は Kit の標準値が将来変わっても固定されます。次の例では視野角、時刻の進行、音量だけを指定します。
+[Defaults.json](Defaults.json) は Kit 標準値を記載したテンプレートです。空の `{}` でも現在の結果は同じです。明記した値は Kit の標準値が将来変わっても固定されます。次の例では視野角、時刻の進行、音量だけを指定します。
 
 ```json
 {

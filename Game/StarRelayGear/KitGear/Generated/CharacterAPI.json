@@ -1,0 +1,687 @@
+{
+  "actions": [
+    {
+      "cancelOnDamage": false,
+      "channels": [],
+      "description": "磁石と無敵を発動する",
+      "duration": 0.0,
+      "id": "StarRelayGear.Magnet",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": true,
+      "priority": 0,
+      "provider": "StarRelayGear",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "StarRelay.Pulse",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [
+        "Movement"
+      ],
+      "description": "対象との距離を stopDistance まで調整する (speed 指定可)",
+      "duration": 0.0,
+      "id": "ToyKit.AdjustDistance",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [],
+      "description": "対象を警戒する",
+      "duration": 0.0,
+      "id": "ToyKit.Alert",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [
+        "Movement"
+      ],
+      "description": "近接攻撃の間合いまで追う",
+      "duration": 0.0,
+      "id": "ToyKit.Chase",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [
+        "Movement",
+        "UpperBody"
+      ],
+      "description": "ステージ中心から外側へ歩いて退場する (AwayFromCenter)",
+      "duration": 0.0,
+      "id": "ToyKit.ExitStage",
+      "interruptible": false,
+      "ongoing": true,
+      "playerOnly": false,
+      "priority": 2,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [],
+      "description": "対象の方向を向く。Agent は turnSpeedDegPerSec に従って旋回を続ける",
+      "duration": 0.0,
+      "id": "ToyKit.FaceTarget",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [
+        "Movement"
+      ],
+      "description": "対象に背を向けて逃げる。Agent は逃走方向との角度差が60度以内で走り出す",
+      "duration": 0.0,
+      "id": "ToyKit.Flee",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [
+        "Movement"
+      ],
+      "description": "リーダーの停止距離まで走る",
+      "duration": 0.0,
+      "id": "ToyKit.FollowLeader",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [],
+      "description": "待機モーションを再生する",
+      "duration": 0.0,
+      "id": "ToyKit.Idle",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [
+        "Movement"
+      ],
+      "description": "ジャンプする",
+      "duration": 0.0,
+      "id": "ToyKit.Jump",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": true,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [],
+      "description": "候補から対象をロックする",
+      "duration": 0.0,
+      "id": "ToyKit.LockTarget",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": true,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": true,
+      "channels": [
+        "Movement",
+        "UpperBody"
+      ],
+      "description": "割り当てた攻撃モーションで近接攻撃する",
+      "duration": 0.0,
+      "id": "ToyKit.Melee",
+      "interruptible": false,
+      "ongoing": true,
+      "playerOnly": false,
+      "priority": 1,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [
+        "Movement"
+      ],
+      "description": "入力で移動する",
+      "duration": 0.0,
+      "id": "ToyKit.Move",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": true,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": true,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [],
+      "description": "対象に向き直り様子を見る",
+      "duration": 0.0,
+      "id": "ToyKit.Observe",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [],
+      "description": "配置した経路を巡回する",
+      "duration": 0.0,
+      "id": "ToyKit.Patrol",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "Patrol",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": true,
+      "channels": [
+        "Movement"
+      ],
+      "description": "Animation で割り当てたキーを単発またはループ再生する",
+      "duration": 0.0,
+      "id": "ToyKit.PlayMotion",
+      "interruptible": true,
+      "ongoing": true,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [],
+      "description": "ロックを解除する",
+      "duration": 0.0,
+      "id": "ToyKit.ReleaseTarget",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": true,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [
+        "Movement"
+      ],
+      "description": "戦闘対象から離脱する",
+      "duration": 0.0,
+      "id": "ToyKit.Retreat",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [
+        "Movement"
+      ],
+      "description": "出現地点に戻る",
+      "duration": 0.0,
+      "id": "ToyKit.ReturnHome",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [
+        "Movement"
+      ],
+      "description": "指定した停止距離まで対象に向かって走る",
+      "duration": 0.0,
+      "id": "ToyKit.RunToTarget",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [],
+      "description": "L1 / R1 で対象を選択・切り替え",
+      "duration": 0.0,
+      "id": "ToyKit.SelectTarget",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": true,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": true,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [],
+      "description": "指定したキャラクターライトを点灯・消灯する",
+      "duration": 0.0,
+      "id": "ToyKit.SetLight",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [
+        "Movement"
+      ],
+      "description": "対象の周りを横移動する (x の符号が左右)",
+      "duration": 0.0,
+      "id": "ToyKit.Strafe",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": true
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [
+        "Movement"
+      ],
+      "description": "配置位置からの相対座標へ歩く (Tick)",
+      "duration": 0.0,
+      "id": "ToyKit.WalkToOffset",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": true
+    }
+  ],
+  "behaviors": [
+    {
+      "defaults": {
+        "approachOnAttack": 0.0,
+        "attackCooldownSec": 1.0,
+        "attackRange": 4.0,
+        "disengageDistance": 37.5,
+        "lowHpRatio": 0.4000000059604645,
+        "lowHpRetreatChance": 0.8999999761581421,
+        "maxApproach": 2.5,
+        "moveSpeed": 8.0,
+        "observeSec": 1.0,
+        "retreatChance": 0.550000011920929,
+        "retreatSec": 1.5,
+        "retreatSpeed": 6.0,
+        "strafeAfterObserveChance": 0.6000000238418579,
+        "strafeSec": 0.800000011920929,
+        "strafeSpeed": 3.0
+      },
+      "fields": {
+        "approachOnAttack": {
+          "label": "攻撃時に踏み込む",
+          "max": 1.0,
+          "min": 0.0,
+          "step": 1.0,
+          "unit": ""
+        },
+        "attackCooldownSec": {
+          "label": "Cooldown (s)",
+          "max": 10.0,
+          "min": 0.0,
+          "step": 0.009999999776482582,
+          "unit": ""
+        },
+        "attackRange": {
+          "label": "Attack range",
+          "max": 20.0,
+          "min": 0.10000000149011612,
+          "step": 0.009999999776482582,
+          "unit": ""
+        },
+        "disengageDistance": {
+          "label": "戦闘終了距離",
+          "max": 100.0,
+          "min": 1.0,
+          "step": 0.10000000149011612,
+          "unit": "m"
+        },
+        "lowHpRatio": {
+          "label": "Low HP threshold",
+          "max": 1.0,
+          "min": 0.0,
+          "step": 0.009999999776482582,
+          "unit": ""
+        },
+        "lowHpRetreatChance": {
+          "label": "Low HP retreat",
+          "max": 1.0,
+          "min": 0.0,
+          "step": 0.009999999776482582,
+          "unit": ""
+        },
+        "maxApproach": {
+          "label": "最大踏み込み距離",
+          "max": 20.0,
+          "min": 0.0,
+          "step": 0.10000000149011612,
+          "unit": "m"
+        },
+        "moveSpeed": {
+          "label": "Chase speed",
+          "max": 20.0,
+          "min": 0.10000000149011612,
+          "step": 0.009999999776482582,
+          "unit": ""
+        },
+        "observeSec": {
+          "label": "Watch (s)",
+          "max": 10.0,
+          "min": 0.10000000149011612,
+          "step": 0.009999999776482582,
+          "unit": ""
+        },
+        "retreatChance": {
+          "label": "Retreat chance",
+          "max": 1.0,
+          "min": 0.0,
+          "step": 0.009999999776482582,
+          "unit": ""
+        },
+        "retreatSec": {
+          "label": "Retreat (s)",
+          "max": 10.0,
+          "min": 0.10000000149011612,
+          "step": 0.009999999776482582,
+          "unit": ""
+        },
+        "retreatSpeed": {
+          "label": "Retreat speed",
+          "max": 20.0,
+          "min": 0.10000000149011612,
+          "step": 0.009999999776482582,
+          "unit": ""
+        },
+        "strafeAfterObserveChance": {
+          "label": "Watch to strafe",
+          "max": 1.0,
+          "min": 0.0,
+          "step": 0.009999999776482582,
+          "unit": ""
+        },
+        "strafeSec": {
+          "label": "Strafe (s)",
+          "max": 10.0,
+          "min": 0.10000000149011612,
+          "step": 0.009999999776482582,
+          "unit": ""
+        },
+        "strafeSpeed": {
+          "label": "Strafe speed",
+          "max": 20.0,
+          "min": 0.10000000149011612,
+          "step": 0.009999999776482582,
+          "unit": ""
+        }
+      },
+      "id": "ToyKit.BasicMelee",
+      "preset": true,
+      "requiredActions": [
+        "ToyKit.Chase",
+        "ToyKit.Melee",
+        "ToyKit.Observe"
+      ]
+    },
+    {
+      "defaults": {
+        "distance": 5.0,
+        "fadeSec": 1.0,
+        "speed": 2.0,
+        "timeoutSec": 5.0
+      },
+      "description": "ステージ中心から外側へ歩いて退場する (AwayFromCenter)",
+      "fields": {
+        "distance": {
+          "label": "Exit distance",
+          "max": 500.0,
+          "min": 0.0,
+          "step": 0.009999999776482582,
+          "unit": ""
+        },
+        "fadeSec": {
+          "label": "Exit fade (s)",
+          "max": 30.0,
+          "min": 0.0,
+          "step": 0.009999999776482582,
+          "unit": ""
+        },
+        "speed": {
+          "label": "Exit speed",
+          "max": 50.0,
+          "min": 0.10000000149011612,
+          "step": 0.009999999776482582,
+          "unit": ""
+        },
+        "timeoutSec": {
+          "label": "Exit timeout (s)",
+          "max": 120.0,
+          "min": 0.10000000149011612,
+          "step": 0.009999999776482582,
+          "unit": ""
+        }
+      },
+      "id": "ToyKit.ExitStage",
+      "preset": true,
+      "requiredActions": [
+        "ToyKit.ExitStage"
+      ]
+    },
+    {
+      "defaults": {
+        "delay": 3.0
+      },
+      "id": "ToyKit.Idle",
+      "preset": true,
+      "requiredActions": [
+        "ToyKit.Idle"
+      ]
+    },
+    {
+      "defaults": {},
+      "id": "ToyKit.Inactive",
+      "preset": true,
+      "requiredActions": []
+    },
+    {
+      "defaults": {},
+      "id": "ToyKit.Patrol",
+      "preset": true,
+      "requiredActions": [
+        "ToyKit.Idle",
+        "ToyKit.Patrol"
+      ]
+    },
+    {
+      "defaults": {},
+      "id": "ToyKit.PlayerControl",
+      "preset": true,
+      "requiredActions": [
+        "ToyKit.Move",
+        "ToyKit.Jump",
+        "ToyKit.SelectTarget",
+        "ToyKit.LockTarget",
+        "ToyKit.ReleaseTarget"
+      ]
+    },
+    {
+      "defaults": {},
+      "id": "ToyKit.Pursue",
+      "preset": true,
+      "requiredActions": [
+        "ToyKit.Chase"
+      ]
+    },
+    {
+      "defaults": {},
+      "id": "ToyKit.Regroup",
+      "preset": true,
+      "requiredActions": [
+        "ToyKit.FollowLeader"
+      ]
+    },
+    {
+      "defaults": {
+        "delay": 1.0
+      },
+      "id": "ToyKit.Watch",
+      "preset": true,
+      "requiredActions": [
+        "ToyKit.Alert"
+      ]
+    }
+  ],
+  "conditions": [
+    "StarRelayGear.InDeliveryRange",
+    "StarRelayGear.LeftDeliveryRange",
+    "ToyKit.AfterDelay",
+    "ToyKit.AtHome",
+    "ToyKit.Attacked",
+    "ToyKit.Defeated",
+    "ToyKit.Dialogue",
+    "ToyKit.DialogueEnded",
+    "ToyKit.InMeleeRange",
+    "ToyKit.Regrouped",
+    "ToyKit.Regrouping",
+    "ToyKit.TargetLocked",
+    "ToyKit.TargetLost",
+    "ToyKit.TargetReleased",
+    "ToyKit.TargetSeen"
+  ],
+  "game": "StarRelayGear",
+  "hooks": [
+    "onEnter",
+    "onSuspend",
+    "onResume",
+    "onExit",
+    "onInput",
+    "onTick"
+  ],
+  "version": 1
+}

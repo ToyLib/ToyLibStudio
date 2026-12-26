@@ -20,7 +20,7 @@ static void CheckTextBillboard(Application& app)
     auto* actor = app.GetActorManager()->Create<Actor>();
     actor->SetScale(2.f);
     auto* text = actor->CreateComponent<TextBillboardComponent>(101);
-    text->SetFont(app.GetAssetManager()->GetFont(toy::Mount::ToyKit, "Font/rounded-mplus-1c-bold.ttf", 40));
+    text->SetFont(app.GetAssetManager()->GetFont(toy::Mount::Assets, "Font/rounded-mplus-1c-bold.ttf", 40));
     text->SetText("HP 10");
     text->SetScale(.01f);
     text->SetDistanceFade(10, 4);
@@ -303,6 +303,7 @@ int main(int argc, char** argv)
         toy::RenderBackendState::Get().Set(toy::ParseRenderBackend(argv[1]));
     }
     game_entry::StarRelayRaw::Application app;
+    app.GetAssetManager()->Mount(toy::Mount::Assets, "Game/StarRelayRaw/Assets");
     if (!app.Initialize())
     {
         return 1;

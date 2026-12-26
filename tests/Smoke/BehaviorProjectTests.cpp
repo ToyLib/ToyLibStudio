@@ -431,7 +431,7 @@ ctx -- receiver
     CHECK(catalog.offline && !catalog.actions.at("StarRelay.Magnet").handler);
     CHECK(catalog.behaviors.at("StarRelay.Welcome").script == "Behaviors/Welcome.lua");
     const auto& patrol = catalog.behaviors.at("StarRelay.Patrol");
-    CHECK(!patrol.create && !patrol.catalogOnly && patrol.script == "Behaviors/Patrol.lua");
+    CHECK(!patrol.create && patrol.catalogOnly && patrol.script == "Behaviors/Patrol.lua");
     CHECK(patrol.defaults.at("distance") == 2 && patrol.requiredActions.at(0) == "ToyKit.WalkToOffset");
     auto probe = d;
     probe.states[1].implementation = "C++";
