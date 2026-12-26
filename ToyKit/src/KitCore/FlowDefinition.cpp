@@ -1,7 +1,7 @@
 #include "../JsonDocument.h"
 #include "../KitEvent/EventFilterJson.h"
 #include "KitCore/FlowDefinition.h"
-#include "KitStudio/GearPaths.h"
+#include "KitCore/DefinitionPaths.h"
 #include "Utils/JsonHelper.h"
 #include <cmath>
 #include <fstream>
@@ -23,7 +23,7 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(FlowDocument, initial, scenes)
 
 bool FlowDocument::CanAddScene(const std::string& id) const
 {
-    return GearPaths::ValidId(id) && !scenes.contains(id);
+    return DefinitionPaths::ValidId(id) && !scenes.contains(id);
 }
 
 void FlowDocument::AddScene(const std::string& id, float x, float y)
@@ -52,7 +52,7 @@ void ValidateFlow(const std::string& initial, const Scenes& scenes, const EventR
     }
     for (const auto& [id, node] : scenes)
     {
-        if (!GearPaths::ValidId(id))
+        if (!DefinitionPaths::ValidId(id))
         {
             throw std::runtime_error("Invalid scene: " + id);
         }

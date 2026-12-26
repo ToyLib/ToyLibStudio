@@ -69,7 +69,7 @@ public:
         {
             checkClips(other);
         }
-        registry = rt::CharacterRegistry::ForProject(project.game, c);
+        registry = rt::CharacterRegistry::ForProject(project.Paths(), c);
         if (edits)
         {
             edits->Apply(registry);

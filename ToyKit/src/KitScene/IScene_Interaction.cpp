@@ -1,6 +1,6 @@
 #include "Utils/Log.h"
 #include "KitScene/IScene.h"
-#include "KitCore/ProjectPaths.h"
+#include "KitCore/DefinitionPaths.h"
 #include "KitScenario/DialogueController.h"
 #include "KitUI/HUD/HudWidgets.h"
 #include "Graphics/Sprite/TextSpriteComponent.h"
@@ -174,7 +174,7 @@ DialogueController* IScene::CreateDialogue(std::string id, MessageBoxActor::Desc
     DialogueController::Display display{
         ScenarioPlayer::MessageBox(*message), [message] { message->Hide(); }, choices.has_value()};
     auto& controller = mDialogues.emplace_back(std::move(id), std::make_unique<DialogueController>(
-        *this, *shot, std::move(display), ProjectPaths::Base(*mApp->GetAssetManager())));
+        *this, *shot, std::move(display), DefinitionPaths(*mApp->GetAssetManager())));
     return controller.second.get();
 }
 

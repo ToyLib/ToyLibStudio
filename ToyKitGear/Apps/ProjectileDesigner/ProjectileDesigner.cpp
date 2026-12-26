@@ -1,3 +1,4 @@
+#include "KitCore/DefinitionPaths.h"
 #include "AssetDesigner/Editor.h"
 #include "GearUI/ImGuiSystem.h"
 #include "Editor.h"
@@ -12,11 +13,11 @@ struct ProjectileEditor final : Editor
 
     ProjectileEditor(toy::Application& app, const Key& key) : editor(app)
     {
-        editor.game = key.game;
+        editor.paths = game_entry::ProjectData(key.game);
         editor.beforeSave = [this](const fs::path& path) { beforeSave(path); };
         editor.scriptSaved = [this](const auto& name, const auto& source) { scriptSaved(name, source); };
         editor.saved = [this] { ChangedDocument(); };
-        if (!key.logical.empty()) editor.Open(Project{key.game}.Paths().Resolve(key.logical));
+        if (!key.logical.empty()) editor.Open(editor.paths.Resolve(key.logical));
     }
 
     bool UsesParticle(const std::string& id) const override
@@ -67,12 +68,12 @@ struct ProjectileEditor final : Editor
 
     fs::path File() const override
     {
-        if (editor.opened.empty()) return {};
-        return fs::path("KitGear/Projectiles") / editor.opened.filename();
+        if (editor.document.File().empty()) return {};
+        return toy::kit::DefinitionPaths::Projectile(editor.document.File().stem().string());
     }
     bool Dirty() const override
     {
-        return NeedsSave(!editor.opened.empty(), !editor.id.empty() || !editor.draft.particle.empty(), editor.Dirty());
+        return NeedsSave(!editor.document.File().empty(), !editor.id.empty() || !editor.draft.particle.empty(), editor.Dirty());
     }
     void Tick(float dt) override { editor.Update(dt); }
 };

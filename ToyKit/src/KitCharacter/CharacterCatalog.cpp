@@ -1,19 +1,18 @@
 #include "Utils/Log.h"
-#include "KitStudio/GearPaths.h"
+#include "KitCore/DefinitionPaths.h"
 #include "KitCharacter/CharacterCatalog.h"
 
 namespace toy::kit::character {
 
 namespace fs = std::filesystem;
 
-CharacterDesc ReadCharacterAsset(const fs::path& root, const fs::path& relativePath)
+CharacterDesc ReadCharacterAsset(const DefinitionPaths& paths, const fs::path& relativePath)
 {
     if (relativePath.has_root_path() || relativePath.extension() != ".json" ||
         *relativePath.lexically_normal().begin() == "..")
     {
         throw std::runtime_error("Expected a relative character JSON path");
     }
-    const GearPaths paths(root);
     auto c = ReadCharacter(paths.Resolve(relativePath));
     if (relativePath.stem() != c.id || !fs::is_regular_file(paths.Resolve(c.model)))
     {
@@ -22,17 +21,16 @@ CharacterDesc ReadCharacterAsset(const fs::path& root, const fs::path& relativeP
     return c;
 }
 
-CharacterCatalog ScanCharacters(const std::filesystem::path& assets)
+CharacterCatalog ScanCharacters(const DefinitionPaths& paths)
 {
     CharacterCatalog result;
-    const GearPaths paths(assets);
     // 不正な定義はファイル単位で報告して走査を続ける。ID が重複した場合は先に登録した定義を残す。
-    for (const auto& file : paths.Files(GearPaths::Characters, {".json"}))
+    for (const auto& file : paths.Files(DefinitionPaths::Characters, {".json"}))
     {
         try
         {
             const fs::path path(std::u8string(file.begin(), file.end()));
-            const auto c = ReadCharacterAsset(assets, path);
+            const auto c = ReadCharacterAsset(paths, path);
             if (!result.emplace(c.id, CharacterEntry{c.name, c.role, path, c.combat.has_value()}).second)
             {
                 toy::LogWarn("%s : duplicate character ID %s", file.c_str(), c.id.c_str());

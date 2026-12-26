@@ -1,17 +1,15 @@
-#include "GearUI/Theme.h"
-#include "KitStudio/AssetReferences.h"
 #pragma once
+#include "../../../Game/ProjectData.h"
+#include "GearUI/Theme.h"
 #include "../Common/Project.h"
 #include "../AssetDesigner/Preview.h"
-#include "../Common/WriteText.h"
-#include <map>
+#include "KitStudio/ProjectileDocument.h"
 #include "Camera/CameraManager.h"
 #include "GearEditor/PreviewGuides.h"
 #include "KitProjectile/ProjectileDesc.h"
 #include "KitProjectile/ProjectileGroup.h"
 #include "KitProjectile/ProjectileEffect.h"
 #include "KitProjectile/ProjectileShot.h"
-#include "KitCore/ProjectPaths.h"
 #include "KitParticle/ParticleDefinition.h"
 #include "Physics/ColliderComponent.h"
 #include "ToyLib.h"
@@ -28,13 +26,13 @@ using toy::kit::gear::Tr;
 struct Editor
 {
     toy::Application& app;
-    fs::path game, opened;
+    DefinitionPaths paths{{}, {}};
+    ProjectileDocument document;
     std::vector<std::string> particles;
     std::string id, status, diagnostic;
-    ProjectileAsset asset, baseline;
-    bool Dirty() const { return id != opened.stem().string() || asset != baseline; }
+    ProjectileAsset asset;
+    bool Dirty() const { return id != document.File().stem().string() || document.Dirty(asset); }
     ProjectileDesc& draft = asset.desc;
-    std::map<std::string, std::string> originals;
     std::vector<std::string> scripts;
     bool shareLua = false;
     bool play = false, loop = false, aiming = true;
@@ -49,8 +47,6 @@ struct Editor
 
     explicit Editor(toy::Application& owner) : app(owner) {}
 
-    fs::path Directory() const { return game / "KitGear" / "Projectiles"; }
-
     void Stop()
     {
         impactEffect.reset();
@@ -64,18 +60,13 @@ struct Editor
 
     void Open(const fs::path& path)
     {
-        auto next = path.empty() ? ProjectileAsset{} : LoadProjectile(path);
+        auto next = document.Open(paths, path);
         shareLua = false;
-        originals.clear();
-        if (!next.desc.individualScript.empty()) originals[next.desc.individualScript] = next.individualSource;
-        if (!next.desc.groupScript.empty()) originals[next.desc.groupScript] = next.groupSource;
         Stop();
         asset = std::move(next);
         center = Vector3::Zero;
         pitch = draft.orbit && draft.orbit->startHeight != 0 ? .45f : 1.46f;
-        opened = path;
         id = path.stem().string();
-        baseline = asset;
         status.clear();
     }
 
@@ -83,131 +74,29 @@ struct Editor
     std::function<void()> saved;
     std::function<void(const std::string&, const std::string&)> scriptSaved;
 
-    // A local script edit keeps its original disk baseline so Save detects the conflict.
     bool AcceptScript(const std::string& name, const std::string& source)
     {
-        auto it = originals.find(name);
-        if (it == originals.end() || it->second == source) return false;
-        if ((draft.individualScript == name && asset.individualSource != it->second) ||
-            (draft.groupScript == name && asset.groupSource != it->second))
-        {
+        const auto result = document.AcceptScript(asset, name, source);
+        if (result == ProjectileDocument::Update::Conflict)
             status = Tr("Script changed on disk. Reload ") + name;
-            return false;
-        }
-        auto refresh = [&](ProjectileAsset& value) {
-            if (value.desc.individualScript == name) value.individualSource = source;
-            if (value.desc.groupScript == name) value.groupSource = source;
-        };
-        refresh(asset);
-        refresh(baseline);
-        it->second = source;
-        return true;
-    }
-
-    void ValidateImpact() const
-    {
-        ValidateProjectile(draft);
-        if (!draft.impact) return;
-        const auto& hit = *draft.impact;
-        if (!hit.particle.empty())
-        {
-            const auto p = LoadParticle(app, hit.particle);
-            if (p.id.empty()) throw std::invalid_argument(Tr("Select an available impact particle."));
-            ValidateReferences(GearPaths(ProjectPaths::Base(*app.GetAssetManager())), p);
-        }
-        if (!hit.hitSE.empty() && !fs::is_regular_file(app.GetAssetManager()->ResolveLogicalPath(hit.hitSE)))
-            throw std::invalid_argument(std::string(Tr("Missing impact sound")) + " " + hit.hitSE);
+        return result == ProjectileDocument::Update::Accepted;
     }
 
     void Save()
     {
-        if (id.empty() || id.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_") != std::string::npos)
-            throw std::invalid_argument(Tr("Use letters, digits and _ for the name."));
-        const auto particle = LoadParticle(app, draft.particle);
-        if (particle.id.empty()) throw std::invalid_argument(Tr("Select an available particle."));
-        ValidateReferences(GearPaths(ProjectPaths::Base(*app.GetAssetManager())), particle);
-        ValidateImpact();
-        const auto file = Directory() / (id + ".json");
+        const auto file = ProjectileDocument::Destination(paths, id);
+        ProjectileDocument::ValidateAssets(app, draft);
         if (beforeSave) beforeSave(file);
-        auto output = asset;
-        const bool duplicate = !opened.empty() && file != opened && !shareLua;
-        if (duplicate)
-        {
-            // Keep a single shared script within the copy if both slots use the same source.
-            auto clone = [&](std::string& name, const char* suffix) {
-                if (!originals.contains(name)) return;
-                auto target = id + suffix + ".lua";
-                const auto path = ProjectileScriptPath(file, target);
-                if (originals.contains(target) || fs::exists(path))
-                    throw std::runtime_error("Lua already exists: " + target);
-                name = target;
-            };
-            clone(output.desc.individualScript, "Individual");
-            if (draft.groupScript == draft.individualScript)
-                output.desc.groupScript = output.desc.individualScript;
-            else clone(output.desc.groupScript, "Group");
-        }
-        ValidateProjectileAsset(output);
-        const auto& desc = output.desc;
-        std::map<std::string, std::string> changes;
-        if (!desc.individualScript.empty()) changes[desc.individualScript] = asset.individualSource;
-        if (!desc.groupScript.empty())
-        {
-            if (changes.contains(desc.groupScript) && changes.at(desc.groupScript) != asset.groupSource)
-                throw std::runtime_error(Tr("Use different filenames for different scripts."));
-            changes[desc.groupScript] = asset.groupSource;
-        }
-        std::vector<std::string> written;
-        try
-        {
-            for (const auto& [name, source] : changes)
-            {
-                const auto path = ProjectileScriptPath(file, name);
-                const bool replace = originals.contains(name);
-                if (replace)
-                {
-                    if (ReadProjectileScript(file, name) != originals.at(name))
-                        throw std::runtime_error(Tr("Script changed on disk. Reload ") + name);
-                    if (source == originals.at(name)) continue;
-                }
-                WriteText(path, source, replace);
-                written.push_back(name);
-            }
-            SaveProjectile(file, desc, file == opened ? &baseline.desc : nullptr);
-        }
-        catch (...)
-        {
-            for (const auto& name : written)
-            {
-                const auto path = ProjectileScriptPath(file, name);
-                if (originals.contains(name)) WriteText(path, originals.at(name), true);
-                else fs::remove(path);
-            }
-            throw;
-        }
-        asset = std::move(output);
+        const auto written = document.Save(paths, file, asset, shareLua);
         shareLua = false;
-        originals = changes;
-        opened = file;
-        baseline = asset;
         if (saved) saved();
         if (scriptSaved)
-            for (const auto& name : written) scriptSaved(name, changes.at(name));
+            for (const auto& [name, source] : written) scriptSaved(name, source);
         RefreshScripts();
         status = Tr("Saved ") + id;
     }
 
-    void RefreshScripts()
-    {
-        scripts.clear();
-        const auto folder = game / "KitGear" / "Scripts" / "Projectiles";
-        if (!fs::is_directory(folder)) return;
-        for (const auto& entry : fs::directory_iterator(folder))
-            if (!entry.is_symlink() && entry.is_regular_file() && entry.path().extension() == ".lua" &&
-                GearPaths::ValidId(entry.path().stem().string()))
-                scripts.push_back(entry.path().filename().string());
-        std::sort(scripts.begin(), scripts.end());
-    }
+    void RefreshScripts() { scripts = ProjectileDocument::ListScripts(paths); }
 
     const toy::ColliderComponent* Lock() const
     {
@@ -258,7 +147,7 @@ struct Editor
     void PreviewImpact(bool hurtbox)
     {
         if (!draft.impact) return;
-        ValidateImpact();
+        ProjectileDocument::ValidateImpact(app, draft);
         const auto position = effect ? effect->Shot(0).GetPosition() : center;
         Stop();
         const auto& hit = *draft.impact;
@@ -307,14 +196,14 @@ struct Editor
     {
         ImGui::TextColored(toy::kit::gear::theme::Accent(), "%s", Tr("PROJECTILE DESIGNER"));
         if (ImGui::InputText(Label("Name"), &id)) shareLua = false;
-        const bool copy = !opened.empty() && opened.stem() != id;
-        if (copy && (originals.contains(draft.individualScript) || originals.contains(draft.groupScript)))
+        const bool copy = !document.File().empty() && document.File().stem() != id;
+        if (copy && (document.HasOriginal(draft.individualScript) || document.HasOriginal(draft.groupScript)))
         {
             ImGui::Checkbox(Label("Share original Lua files"), &shareLua);
             ImGui::TextWrapped("%s", Tr(shareLua ? "Edits affect all users of these scripts." :
                                                   "Copy Lua files under the new name."));
         }
-        if (ImGui::Button(Label(copy ? "Save As..." : "Save")) && !game.empty()) Save();
+        if (ImGui::Button(Label(copy ? "Save As..." : "Save")) && !paths.GameRoot().empty()) Save();
         ImGui::TextWrapped("%s", status.c_str());
         if (!diagnostic.empty()) ImGui::TextWrapped("%s", diagnostic.c_str());
         if (ImGui::Button(Label("Play / Restart"))) play = true;
@@ -436,8 +325,7 @@ struct Editor
         ImGui::PopID();
         if (!selected.empty())
         {
-            auto source = ReadProjectileScript(Directory() / "draft.json", selected);
-            originals[selected] = source;
+            auto source = document.SelectScript(paths, selected);
             name = selected;
             code = std::move(source);
         }
@@ -455,7 +343,13 @@ struct Editor
             {
                 Controls();
             }
-            catch (const std::exception& e) { status = e.what(); }
+            catch (const std::exception& e)
+            {
+                const std::string message = e.what();
+                status = Tr(e.what());
+                for (const char* prefix : {"Script changed on disk. Reload ", "Missing impact sound"})
+                    if (message.starts_with(prefix)) status = Tr(prefix) + message.substr(std::char_traits<char>::length(prefix));
+            }
         }
         ImGui::End();
         if (size.x <= width || size.y <= 0) return;

@@ -1,3 +1,4 @@
+#include "../../Game/ProjectData.h"
 #include <imgui_internal.h>
 #include "Render/RenderBackendState.h"
 #include "DesignerFixture.h"
@@ -72,7 +73,7 @@ void CheckDesignerRuntime(toy::Application& app)
         fs::create_directories(offline / "KitGear/Generated");
         std::ofstream(offline / "KitGear/Generated/CharacterAPI.json") <<
             rt::CharacterRegistry::Catalog("StarRelay").Metadata("NativeOnly");
-        auto native = rt::CharacterRegistry::ForProject(offline, data);
+        auto native = rt::CharacterRegistry::ForProject(game_entry::ProjectData(offline), data);
         CHECK(native.offline && native.behaviors.at("StarRelay.Welcome").catalogOnly);
         CHECK(native.behaviors.at("ToyKit.Patrol").preset);
         CHECK(native.behaviors.at("ToyKit.Idle").preset && native.behaviors.at("ToyKit.Inactive").preset);
@@ -93,7 +94,7 @@ void CheckDesignerRuntime(toy::Application& app)
     }
     {
         const auto root = game.game;
-        SaveScript(root, "Cast.lua", R"(
+        SaveScript(game_entry::ProjectData(root), "Cast.lua", R"(
             local M = {}
             function M:onEnter(ctx)
                 local result, first = ctx:request("Test.Cast")
@@ -117,7 +118,7 @@ void CheckDesignerRuntime(toy::Application& app)
         )", nullptr);
         auto data = guide;
         action_tests::Counters counts;
-        auto registry = rt::CharacterRegistry::ForProject(game.game, data);
+        auto registry = rt::CharacterRegistry::ForProject(game_entry::ProjectData(game.game), data);
         registry.RegisterAction(action_tests::Spell(counts));
         registry.behaviors["Test.Caster"] = {{"Test.Cast"}, {}, "Cast.lua"};
         rt::StateGraph graph{data.stateGraph, "Test", {{"Test", "Test.Caster", {}, {}, "Lua"}}, {}};
@@ -141,13 +142,13 @@ void CheckDesignerRuntime(toy::Application& app)
         CHECK(counts.shots == 1 && counts.ends == 2);
     }
     const auto toby = index.characters.at("Toby");
-    SaveScript(game.game, "Channel.lua",
+    SaveScript(game_entry::ProjectData(game.game), "Channel.lua",
         R"(return {onEnter=function(self,ctx) self.handle=select(2,ctx:request("Test.Cast")) end})", nullptr);
     for (auto language : {"C++","Lua"})
     {
         action_tests::CheckStates(app, toby, game.game, language);
     }
-    SaveScript(game.game, "Combo.lua", R"(
+    SaveScript(game_entry::ProjectData(game.game), "Combo.lua", R"(
         return {onEnter=function(self, ctx)
             ctx:request("Test.Cast")
             ctx:request("Test.Stride")
@@ -246,7 +247,7 @@ void CheckDesignerRuntime(toy::Application& app)
         BehaviorDraft route;
         BehaviorDraft::Spec spec;
         spec.defaults = {{"delay",4},{"distance",2},{"speed",2}};
-        route.Add(game, "Route", spec, ReadScript(root, "Behaviors/Patrol.lua"));
+        route.Add(game, "Route", spec, ReadScript(game_entry::ProjectData(root), "Behaviors/Patrol.lua"));
         auto graph = d;
         graph.id = npc.stateGraph = "RouteTest";
         graph.states.push_back({"Patrol","StarRelay.Route",{},{}, "Lua"});
@@ -268,7 +269,7 @@ void CheckDesignerRuntime(toy::Application& app)
     CHECK(ConnectStates(linked, "Waiting", "Greeting", d.transitions.front().name));
     CHECK(!ConnectStates(linked, "Waiting", "Greeting", d.transitions.front().name));
     CHECK(!ConnectStates(linked, "Waiting", "Waiting", "invalid"));
-    auto original = ReadScript(gameRoot, file);
+    auto original = ReadScript(game_entry::ProjectData(gameRoot), file);
     for (auto language : {"C++", "Lua"})
     {
         auto graph = d;
@@ -293,7 +294,7 @@ void CheckDesignerRuntime(toy::Application& app)
     }
     {
         const std::string probe = "Probe.lua";
-        SaveScript(gameRoot, probe, R"(
+        SaveScript(game_entry::ProjectData(gameRoot), probe, R"(
             local M = {}
             function M:onEnter(ctx)
                 assert(#ctx:actions() == 1 and ctx:describe("Test.Probe").description == "probe")
@@ -311,7 +312,7 @@ void CheckDesignerRuntime(toy::Application& app)
             return M
         )", nullptr);
         int calls = 0;
-        auto registry = rt::CharacterRegistry::ForProject(game.game, guide);
+        auto registry = rt::CharacterRegistry::ForProject(game_entry::ProjectData(game.game), guide);
         toy::kit::LuaLog console;
         registry.console = &console;
         registry.RegisterAction({"Test.Probe", "probe", [&](auto&, const auto&) { ++calls; return true; }});
@@ -352,7 +353,7 @@ void CheckDesignerRuntime(toy::Application& app)
         preview.Update(.016f);
         CHECK(preview.lastAction.find("FaceTarget") != std::string::npos);
         const std::string broken = "return require('Missing13')";
-        SaveScript(gameRoot, file, broken, &original);
+        SaveScript(game_entry::ProjectData(gameRoot), file, broken, &original);
         CHECK(!preview.Reload());
         preview.MoveTarget(Vector3(-2,0,0));
         preview.Update(.016f);
@@ -360,7 +361,7 @@ void CheckDesignerRuntime(toy::Application& app)
         CHECK(preview.Body().GetForward().x < -.99f);
         auto fixed = original;
         fixed.replace(fixed.find("1.5 *"), 3, "0.1");
-        SaveScript(gameRoot, file, fixed, &broken);
+        SaveScript(game_entry::ProjectData(gameRoot), file, fixed, &broken);
         CHECK(preview.Reload());
         preview.Update(.2f);
         preview.MoveTarget(Vector3(2,0,0));
@@ -386,7 +387,7 @@ void CheckDesignerRuntime(toy::Application& app)
         index.Validate(game, guide, preset);
         {
             BehaviorDraft edits;
-            auto registry = rt::CharacterRegistry::ForProject(game.game, guide);
+            auto registry = rt::CharacterRegistry::ForProject(game_entry::ProjectData(game.game), guide);
             auto graph = preset;
             auto& row = graph.states.front();
             row.behavior = edits.Copy(game, "ProbeIdle", registry, row.behavior);
@@ -512,7 +513,7 @@ void CheckDesignerRuntime(toy::Application& app)
     }
     // Restart from disk, then run the exact same definition through gameplay.
     index.Refresh(game);
-    auto registry = rt::CharacterRegistry::ForProject(game.game, guide);
+    auto registry = rt::CharacterRegistry::ForProject(game_entry::ProjectData(game.game), guide);
     toy::kit::Character target(&app, toy::kit::character::MakeNPCCreateInfo(guide));
     target.SetPosition(Vector3(2,0,0));
     rt::CharacterRuntime actor(&app, guide, {}, &target, registry, &index.definitions.at("TestGreeting"));
@@ -522,7 +523,7 @@ void CheckDesignerRuntime(toy::Application& app)
     target.SetPosition(Vector3(-2,0,0));
     actor.Update(.016f);
     CHECK(actor.GetBody().GetForward().x > .99f);
-    CHECK(!rt::CharacterRegistry::ForProject(dir / "Other", guide).behaviors.contains("StarRelay.Welcome"));
+    CHECK(!rt::CharacterRegistry::ForProject(game_entry::ProjectData(dir / "Other"), guide).behaviors.contains("StarRelay.Welcome"));
 }
 
 void CompareCourier(toy::Application& app, const toy::InputState& input)
@@ -543,7 +544,7 @@ void CompareCourier(toy::Application& app, const toy::InputState& input)
         CHECK(!view.Body().IsGrounded() && view.Body().GetVerticalVelocity() == 0);
         CHECK(view.lastAction.find(std::string("StarRelay.Magnet  /  ") + toy::kit::gear::Tr("Rejected")) != std::string::npos);
         CHECK(view.lastAction.find("StarRelay.Pulse") != std::string::npos);
-        auto registry = rt::CharacterRegistry::ForProject(game.game, toby);
+        auto registry = rt::CharacterRegistry::ForProject(game_entry::ProjectData(game.game), toby);
         int count = 0;
         registry.services.emplace("StarRelay.Pulse", [&](auto&, const auto&) { return ++count == 1; });
         using Result = rt::ActionResult;
@@ -585,7 +586,7 @@ int main(int argc, char** argv)
         toy::RenderBackendState::Get().Set(toy::ParseRenderBackend(argv[1]));
     }
     PreviewSmoke app;
-    toy::kit::GearPaths::Mount(*app.GetAssetManager(), "Game/StarRelay");
+    game_entry::ProjectData::Mount(*app.GetAssetManager(), "Game/StarRelay");
     CHECK(app.Initialize());
     app.RunLoop();
     app.Shutdown();

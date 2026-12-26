@@ -218,7 +218,7 @@ void HudBindings::UpdateValues()
     {
         auto* owner = w.owner.Resolve();
         if (!owner) continue;
-        // 既存のシーンが明示的に登録した値を優先し、未登録の部品は Gear の設定を読む。
+        // 既存のシーンが明示的に登録した値を優先し、未登録の部品は HUD 定義から読む。
         if (auto it = values.find(id); it != values.end() && w.type == it->second.type)
         {
             w.available = true;

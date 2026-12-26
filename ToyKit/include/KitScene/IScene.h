@@ -500,7 +500,7 @@ private:
     std::optional<PhaseDocument> mCodePhases;
     std::map<std::string, ScenarioDesc> mCodeScenarios;
     std::map<std::filesystem::path, ScenarioCatalog> mScenarioCatalogs;
-    const ScenarioCatalog& Scenarios(const std::filesystem::path& assets);
+    const ScenarioCatalog& Scenarios(const class DefinitionPaths& paths);
     std::string mEntryPhase;
     PhaseController mPhases;
     std::function<void(const std::string&)> mPhaseScenarioPlayer;

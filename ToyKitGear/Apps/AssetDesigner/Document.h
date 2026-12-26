@@ -1,4 +1,5 @@
 #pragma once
+#include "KitCore/DefinitionPaths.h"
 #include "Common/Project.h"
 #include <optional>
 
@@ -25,7 +26,7 @@ inline std::string Folder(const fs::path& path)
     if (path != path.lexically_normal() || path.is_absolute()) return {};
     for (auto name : folders)
     {
-        const auto relative = path.lexically_relative(toy::kit::GearPaths::Folder(name));
+        const auto relative = path.lexically_relative(toy::kit::DefinitionPaths::Folder(name));
         if (relative.empty() || *relative.begin() == ".." || relative.extension() != ".json") continue;
         const std::string_view kind(name);
         if ((kind == "Characters" || kind == "Projectiles") && relative.has_parent_path()) continue;

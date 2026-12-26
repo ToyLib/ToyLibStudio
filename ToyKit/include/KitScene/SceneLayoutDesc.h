@@ -82,8 +82,6 @@ private:
     std::span<const MarkerDesc> mMarkers;
 };
 
-// ID を持たないシーンや不正な ID では空文字列を返す。
-std::string SceneDirectory(const std::string& id, const std::string& assets = {});
 
 // ワールド座標の XZ 矩形。移動制限と境界表示で共有し、Y は使わない。
 struct PlayArea

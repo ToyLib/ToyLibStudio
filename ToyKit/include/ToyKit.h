@@ -17,7 +17,7 @@
 #include "KitCore/KitStateMachine.h"
 
 // KitStudio
-#include "KitStudio/GearPaths.h"
+#include "KitCore/DefinitionPaths.h"
 
 // KitScene
 #include "KitScene/PrimitiveDesc.h"

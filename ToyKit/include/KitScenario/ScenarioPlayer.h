@@ -1,4 +1,5 @@
 #pragma once
+#include "KitCore/DefinitionPaths.h"
 #include "KitEvent/EventDesc.h"
 
 #include <array>
@@ -90,14 +91,14 @@ struct ScenarioEntry
     std::string id, error;
 };
 std::vector<ScenarioEntry> ScanScenarios(const std::filesystem::path& directory);
-// KitGear/Scenarios 以下を再帰的に読み込み、ファイル名と独立した ID で参照する。
+// 定義データ/Scenarios 以下を再帰的に読み込み、ファイル名と独立した ID で参照する。
 class ScenarioCatalog
 {
 public:
     static ScenarioCatalog Scan(const std::filesystem::path& directory);
     const auto& Files() const { return mFiles; }
     std::map<std::string,ScenarioDesc> TakeDefinitions() && { return std::move(mEntries); }
-    void Load(const std::filesystem::path& assets);
+    void Load(const DefinitionPaths& paths);
     bool Contains(const std::string& id) const { return mEntries.contains(id); }
     const ScenarioDesc& Get(const std::string& eventID) const;
 

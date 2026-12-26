@@ -2,7 +2,7 @@
 
 #include "KitCore/ProjectPaths.h"
 #include "GearEditor/EditorPanel.h"
-#include "KitStudio/GearPaths.h"
+#include "KitCore/DefinitionPaths.h"
 #include "GearEditor/SceneViewer.h"
 #include "Layout/LayoutPreview.h"
 #include "Layout/LayoutOverview.h"
@@ -35,7 +35,7 @@ struct SceneViewer::Session
 {
     IScene* owner { nullptr };
     const std::string assetRoot;
-    const GearPaths paths;
+    const DefinitionPaths paths;
     const SceneLayoutDocument& document;
     LayoutDraft draft;
     std::unique_ptr<HudEditor> hud;
@@ -161,7 +161,7 @@ struct SceneViewer::Session
     }
 
     Session(IScene& owner, Application& app)
-        : owner(&owner), assetRoot(ProjectPaths::Base(*app.GetAssetManager()).string()), paths(assetRoot),
+        : owner(&owner), assetRoot(ProjectPaths::Base(*app.GetAssetManager()).string()), paths(*app.GetAssetManager()),
           document(LayoutSource(owner)), draft(document, owner.GetLayoutDocument() ? owner.GetSceneLayoutDesc() : nullptr),
           preview(owner), audio(owner.GetAudio()), files(assetRoot) {}
 

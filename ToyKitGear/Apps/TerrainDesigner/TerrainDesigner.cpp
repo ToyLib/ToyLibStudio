@@ -1,3 +1,4 @@
+#include "KitCore/DefinitionPaths.h"
 #include "GearUI/Theme.h"
 #include "AssetDesigner/Editor.h"
 #include "TerrainPick.h"
@@ -134,11 +135,11 @@ struct Workspace final : studio::assets::Editor
     {
         const std::initializer_list<std::string_view> images = {".png",".jpg",".jpeg",".bmp"};
         const auto& paths = project.Paths();
-        textures = paths.AssetFiles(GearPaths::Terrain,images);
+        textures = paths.AssetFiles(toy::kit::DefinitionPaths::Terrain,images);
         std::erase_if(textures,[](const auto& file) {
             return !file.starts_with("ToyKit/Terrain/Textures/") && !file.starts_with("KitGear/Terrain/Textures/");
         });
-        const auto general = paths.AssetFiles(GearPaths::Textures,images);
+        const auto general = paths.AssetFiles(toy::kit::DefinitionPaths::Textures,images);
         textures.insert(textures.end(),general.begin(),general.end());
     }
 
@@ -207,11 +208,11 @@ struct Workspace final : studio::assets::Editor
     {
         Try([&] {
             const auto& name = targetId.empty() ? id : targetId;
-            if (copy && !GearPaths::ValidId(name))
+            if (copy && !toy::kit::DefinitionPaths::ValidId(name))
             {
                 throw std::runtime_error(Tr("Use an ID starting with a letter."));
             }
-            const auto target = copy ? (project.Paths().Relative(GearPaths::Terrain)/(name+".terrain.json")).generic_string() : opened;
+            const auto target = copy ? (project.Paths().Relative(toy::kit::DefinitionPaths::Terrain)/(name+".terrain.json")).generic_string() : opened;
             draft.Surface(*app.GetAssetManager());
             beforeSave(project.Paths().Resolve(target));
             draft.Save(project.Paths().Resolve(target),!copy);
@@ -299,7 +300,7 @@ struct Workspace final : studio::assets::Editor
         {
             ImGui::TextWrapped("%s", Tr("Add an image to KitGear/Textures."));
         }
-        const bool valid = GearPaths::ValidId(newName);
+        const bool valid = toy::kit::DefinitionPaths::ValidId(newName);
         if (!valid)
         {
             ImGui::TextDisabled("%s", Tr("Start with a letter. Use letters, digits and _."));
@@ -412,7 +413,7 @@ struct Workspace final : studio::assets::Editor
         if (ImGui::BeginPopupModal(Label("Save As"),nullptr,ImGuiWindowFlags_AlwaysAutoResize))
         {
             ImGui::InputText(Label("Name"),&copyName);
-            ImGui::BeginDisabled(!GearPaths::ValidId(copyName));
+            ImGui::BeginDisabled(!toy::kit::DefinitionPaths::ValidId(copyName));
             if (ImGui::Button(Label("Save copy")))
             {
                 Save(true,copyName);

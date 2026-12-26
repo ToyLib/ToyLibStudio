@@ -2,11 +2,11 @@
 #include "GearUI/Text.h"
 
 #include "Common/Project.h"
-#include "KitStudio/StudioSettings.h"
+#include "../../../Game/ProjectData.h"
 #include <stdexcept>
 
 namespace studio::config {
-using toy::kit::GearPaths;
+
 
 inline bool CanInitialize(const fs::path& game)
 {
@@ -21,7 +21,7 @@ inline std::vector<fs::path> Projects(const fs::path& root = {})
     for (const auto& game : ProjectFolders(root))
     {
         std::error_code check;
-        if (fs::is_directory(game / GearPaths::Root, check))
+        if (fs::is_directory(game / game_entry::ProjectData::Root, check))
         {
             managed.push_back(fs::absolute(game));
         }
@@ -38,15 +38,15 @@ inline std::vector<fs::path> Projects(const fs::path& root = {})
 
 inline void Initialize(const fs::path& game)
 {
-    const auto root = game / GearPaths::Root;
+    const auto root = game / game_entry::ProjectData::Root;
     if (!CanInitialize(game) || !fs::create_directory(root))
     {
         throw std::runtime_error(toy::kit::gear::Tr("Cannot create KitGear. Reload the project."));
     }
     // Git でも空の KitGear が残るよう、標準設定を明示する。
-    toy::kit::StudioSettings::Create(game);
+    game_entry::ProjectSettings::Create(game);
     std::error_code ec;
-    if (!GearPaths(game).EnsureDirectories(ec))
+    if (!game_entry::ProjectData(game).EnsureDirectories(ec))
     {
         throw fs::filesystem_error("KitGear", root, ec);
     }

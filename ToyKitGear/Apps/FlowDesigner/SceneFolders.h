@@ -1,4 +1,5 @@
 #pragma once
+#include "../../../Game/ProjectData.h"
 
 #include "Common/Project.h"
 #include "KitCore/FlowProject.h"
@@ -11,7 +12,7 @@ struct SceneFolders
 
     void Refresh(const std::filesystem::path& game)
     {
-        ids = toy::kit::ListFlowScenes(game);
+        ids = toy::kit::ListFlowScenes(game_entry::ProjectData(game));
     }
 
     auto Candidates(const toy::kit::FlowDocument& flow) const

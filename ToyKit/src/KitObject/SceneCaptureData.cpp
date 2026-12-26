@@ -1,6 +1,6 @@
 #include "../JsonDocument.h"
 #include "KitObject/SceneCaptureData.h"
-#include "KitStudio/GearPaths.h"
+#include "KitCore/DefinitionPaths.h"
 #include "Engine/Core/Actor.h"
 #include "Utils/JsonHelper.h"
 #include <fstream>
@@ -28,7 +28,7 @@ SceneCaptureData Decode(const Json& j)
     detail::CheckKeys(j, {"format", "id", "capture", "surface", "attachment"});
     SceneCaptureData d;
     d.id = j.at("id");
-    if (j.at("format") != "ToyKit.SceneCapture.1" || !GearPaths::ValidId(d.id))
+    if (j.at("format") != "ToyKit.SceneCapture.1" || !DefinitionPaths::ValidId(d.id))
     {
         throw std::invalid_argument("Invalid SceneCapture format or ID");
     }

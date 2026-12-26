@@ -1,4 +1,5 @@
 #pragma once
+#include "KitCore/DefinitionPaths.h"
 #include "KitCore/FlowDefinition.h"
 #include "KitEvent/EventDocument.h"
 #include "KitPhase/PhaseDesc.h"
@@ -34,9 +35,9 @@ struct FlowProject
     std::vector<ScenarioTransition> ScenarioTransitions() const;
 };
 
-std::vector<std::string> ListFlowScenes(const std::filesystem::path& game);
+std::vector<std::string> ListFlowScenes(const DefinitionPaths& paths);
 ScenePlacements ReadScenePlacements(const std::filesystem::path& scene);
-FlowProject ReadFlowProject(const std::filesystem::path& game);
+FlowProject ReadFlowProject(const DefinitionPaths& paths);
 
 struct ScenarioFile
 {

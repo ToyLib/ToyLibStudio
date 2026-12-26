@@ -11,7 +11,7 @@ int main()
     assets->Mount(toy::Mount::Assets, "Game/CoolClock/Assets");
     CHECK(app.Initialize());
     CHECK(!app.GetApplicationUI());
-    CHECK(assets->SplitPath(toy::Mount::KitGear).first != toy::Mount::KitGear);
+    CHECK(assets->SplitPath(toy::Mount::Definitions).first != toy::Mount::Definitions);
     for (const auto* file : {"dial.glb", "hour.glb", "min.glb", "sec.glb", "cat.glb", "wolf.glb"})
     {
         CHECK(assets->GetMesh(toy::Mount::Assets, file));

@@ -30,7 +30,11 @@ def exercise(root, scanner):
     (root / tool.parent).mkdir(parents=True)
     shutil.copyfile(repo / tool, root / tool)
     create_designer_fixture(root)
-    characters = root / "Game/StarRelay/KitGear/Characters"
+    studio = root / "Game/StarRelay/KitGear"
+    (studio / "AI").mkdir()
+    (studio / "StateGraphs").rename(studio / "AI/Graphs")
+    (studio / "Settings.json").write_text(json.dumps({"directories": {"stategraphs": "AI/Graphs"}}))
+    characters = studio / "Characters"
     draft = json.loads((characters / "Guide.json").read_text())
     draft.update(id="Draft", role="None")
     draft.pop("stateGraph", None)
@@ -55,7 +59,7 @@ def exercise(root, scanner):
 
     welcome.write_text(original)
     # A native preset shares the Lua declaration, without requiring a project catalog entry.
-    path = root / "Game/StarRelay/KitGear/StateGraphs/TestPatrol.json"
+    path = studio / "AI/Graphs/TestPatrol.json"
     graph = json.loads(path.read_text())
     for language in ("C++", "Lua"):
         graph["states"][0].update(behavior="ToyKit.Preset.Follow", implementation=language, parameters={})

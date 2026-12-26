@@ -1,3 +1,4 @@
+#include "../../Game/ProjectData.h"
 #include "KitCore/GameFlow.h"
 #include "KitCore/FlowProject.h"
 #include "KitEvent/EventDocument.h"
@@ -85,7 +86,7 @@ void EventDocuments()
     const auto game = fs::temp_directory_path() / ("KitEvents_" + std::to_string(SDL_GetTicksNS()));
     struct Cleanup { fs::path dir; ~Cleanup() { std::error_code ec; fs::remove_all(dir, ec); } } cleanup{game};
     const auto file = game / "KitGear/Events.json";
-    CHECK(!ProjectEvents(game).Find("Trial.Finished"));
+    CHECK(!ProjectEvents(game_entry::ProjectData(game)).Find("Trial.Finished"));
     auto document = ParseEvents(R"({"events":[
         {"name":"Trial.Finished","description":"終了","fields":[
             {"name":"stars","type":"Integer"},
@@ -112,7 +113,7 @@ void EventDocuments()
     CHECK(concurrent.Dirty() && ReadEvents(file) == draft.data);
 
     EventBus bus;
-    bus.Registry() = ProjectEvents(game);
+    bus.Registry() = ProjectEvents(game_entry::ProjectData(game));
     CHECK(bus.Registry().Make("Trial.Ready").scope == EventScope::Phase);
     EventRegistry conflict;
     conflict.Register({"Trial.Ready"});

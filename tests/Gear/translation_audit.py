@@ -20,6 +20,9 @@ def sources():
     yield ROOT / "ToyKit/include/KitCharacter/BehaviorData.h"
     yield ROOT / "ToyLib/include/Input/ToolShortcuts.h"
     yield ROOT / "ToyKit/include/KitScene/SceneAudio.h"
+    # Editors pass document errors to Tr(e.what()).
+    yield ROOT / "ToyKit/src/KitStudio/HudDocument.cpp"
+    yield ROOT / "ToyKit/src/KitStudio/ProjectileDocument.cpp"
 
 
 def audit(table, files):

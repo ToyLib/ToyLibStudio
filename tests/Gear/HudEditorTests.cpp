@@ -4,7 +4,7 @@
 #include "../../ToyKit/src/KitUI/HUD/HudWidgetBinding.h"
 #include <imgui.h>
 #include "../../ToyKitGear/src/GearEditor/HUD/HudEditor.h"
-#include "KitStudio/GearPaths.h"
+#include "../../Game/ProjectData.h"
 #include "KitScene/IScene.h"
 #include <fstream>
 #include <filesystem>
@@ -19,7 +19,7 @@ using namespace toy::kit;
 void OniTaijiHudSettings()
 {
     const auto game = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji";
-    auto title = LoadSceneHud(game, "Title");
+    auto title = LoadSceneHud(game_entry::ProjectData(game), "Title");
     CHECK(ParseHudLayout(HudLayoutJson(title)) == title);
     auto& menu = title.slots.at(0).menu.value();
     CHECK(menu.items.at(0).event == "OniTaiji.Started");
@@ -36,7 +36,7 @@ void OniTaijiHudSettings()
         gear::HudEditor editor(game, scene);
         const auto resources = editor.PlayerResources();
         CHECK(std::ranges::find(resources, "MP") != resources.end());
-        auto hud = LoadSceneHud(game, scene);
+        auto hud = LoadSceneHud(game_entry::ProjectData(game), scene);
         CHECK(ParseHudLayout(HudLayoutJson(hud)) == hud);
         CHECK(!hud.pauseItems.at(0).question.empty());
         auto& status = hud.slots.at(0).children;
@@ -406,12 +406,12 @@ void HudAssignmentTests()
            "nineSlice":{"border":[24,24,24,24]},"layout":{"size":[760,180]}}]}]})";
     gear::HudEditor snow(assets, "Snow");
     CHECK(snow.AvailableHuds() == std::vector<std::string>{"Field"});
-    CHECK(LoadSceneHud(assets, "Snow").id == "Snow");
+    CHECK(LoadSceneHud(game_entry::ProjectData(assets), "Snow").id == "Snow");
     const auto mapping = assets / "KitGear/Scenes/Snow/HUD.json";
     CHECK(!fs::exists(mapping));
     snow.Assign("Field");
     CHECK(fs::exists(mapping) && !fs::exists(dir / "Snow.json.bak01"));
-    CHECK(LoadSceneHud(assets, "Snow").id == "Field");
+    CHECK(LoadSceneHud(game_entry::ProjectData(assets), "Snow").id == "Field");
     gear::HudEditor reopened(assets, "Snow");
     CHECK(reopened.hud.slots.at(0).children.at(0).nineSlice.enabled);
     HudBindings hud;
@@ -422,8 +422,8 @@ void HudAssignmentTests()
     CHECK(!hud.Images().at(0).visible);
     reopened.hud.slots.at(0).message.start.x = 31;
     reopened.Save();
-    CHECK(LoadSceneHud(assets, "Field").slots.at(0).message.start.x == 31);
-    CHECK(LoadSceneHud(assets, "Snow").slots.at(0).message.start.x == 31);
+    CHECK(LoadSceneHud(game_entry::ProjectData(assets), "Field").slots.at(0).message.start.x == 31);
+    CHECK(LoadSceneHud(game_entry::ProjectData(assets), "Snow").slots.at(0).message.start.x == 31);
     auto rejects = [](auto action) {
         try
         {
@@ -437,10 +437,10 @@ void HudAssignmentTests()
     };
     CHECK(rejects([&] { reopened.Assign("../Field"); }));
     CHECK(rejects([&] { reopened.Assign("Missing"); }));
-    CHECK(LoadSceneHud(assets, "Snow").id == "Field");
+    CHECK(LoadSceneHud(game_entry::ProjectData(assets), "Snow").id == "Field");
     reopened.Assign("Snow");
     CHECK(fs::exists(mapping.string() + ".bak01"));
-    CHECK(LoadSceneHud(assets, "Snow").slots.empty());
+    CHECK(LoadSceneHud(game_entry::ProjectData(assets), "Snow").slots.empty());
     CHECK(rejects([&] { snow.Save(); }));
     CHECK(rejects([&] { snow.Assign("Snow"); }));
     snow.Reload();
@@ -450,7 +450,7 @@ void HudAssignmentTests()
     broken.Assign("Field");
     CHECK(broken.Reparent("MboxPics", "", root));
     CHECK(rejects([&] { broken.Assign("Snow"); }));
-    CHECK(LoadSceneHud(assets, "Snow").id == "Field");
+    CHECK(LoadSceneHud(game_entry::ProjectData(assets), "Snow").id == "Field");
     fs::remove_all(assets);
 }
 

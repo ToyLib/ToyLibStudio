@@ -3,11 +3,11 @@
 
 #include "KitCore/ProjectPaths.h"
 #include "Common/Project.h"
-#include "KitStudio/StudioSettings.h"
+#include "../../../Game/ProjectData.h"
 #include <stdexcept>
 
 namespace studio::config {
-using toy::kit::GearPaths;
+
 
 // 複製単位を固定し、モデルが相対パスで参照するファイルもまとめて扱う。
 struct AssetGroup
@@ -18,11 +18,11 @@ struct AssetGroup
 };
 
 inline const AssetGroup StandardGroups[] = {
-    {"Player template", GearPaths::Characters, {"Player.json"}},
-    {"NPC template", GearPaths::Characters, {"NPC.json"}},
-    {"Enemy template", GearPaths::Characters, {"Enemy.json"}},
-    {"Companion template", GearPaths::Characters, {"Companion.json"}},
-    {"Player models (7 colors each)", GearPaths::Models,
+    {"Player template", toy::kit::DefinitionPaths::Characters, {"Player.json"}},
+    {"NPC template", toy::kit::DefinitionPaths::Characters, {"NPC.json"}},
+    {"Enemy template", toy::kit::DefinitionPaths::Characters, {"Enemy.json"}},
+    {"Companion template", toy::kit::DefinitionPaths::Characters, {"Companion.json"}},
+    {"Player models (7 colors each)", toy::kit::DefinitionPaths::Models,
      {"Hero/hero_f.gltf", "Hero/AceRTP_heroFUVW.png",
       "Hero/hero_f_original.gltf", "Hero/AceRTP_heroFUV0.png",
       "Hero/hero_f_blue.gltf", "Hero/AceRTP_heroFUVB.png",
@@ -38,14 +38,14 @@ inline const AssetGroup StandardGroups[] = {
       "Hero/hero_m_white.gltf", "Hero/AceRTP_heroMUVW.png",
       "Hero/hero_m_yellow.gltf", "Hero/AceRTP_heroMUVY.png",
       "Hero/hero_f.bin", "Hero/hero_m.bin", "Hero/AceRTP_shieldUV.png", "Hero/AceRTP_swordUV.png"}},
-    {"Tree image", GearPaths::Textures, {"Field/tree.png"}},
-    {"Wizard NPC model", GearPaths::Models, {"RPGCharacters/Wizard.gltf"}},
-    {"Cat model", GearPaths::Models, {"Animals/cat.glb"}},
-    {"Wolf model", GearPaths::Models, {"Animals/wolf.glb"}},
-    {"Field terrain", GearPaths::Terrain, {"Field.glb"}},
-    {"Rounded M+ 1c Bold font", GearPaths::Font, {"rounded-mplus-1c-bold.ttf"}},
-    {"Hermit Bold font", GearPaths::Font, {"Hermit-Bold.otf"}},
-    {"Sound effects", GearPaths::SE, {"Cast.wav", "FireCast.wav", "Hit.wav", "Walk.wav", "MenuDecide.wav", "MenuCancel.wav"}},
+    {"Tree image", toy::kit::DefinitionPaths::Textures, {"Field/tree.png"}},
+    {"Wizard NPC model", toy::kit::DefinitionPaths::Models, {"RPGCharacters/Wizard.gltf"}},
+    {"Cat model", toy::kit::DefinitionPaths::Models, {"Animals/cat.glb"}},
+    {"Wolf model", toy::kit::DefinitionPaths::Models, {"Animals/wolf.glb"}},
+    {"Field terrain", toy::kit::DefinitionPaths::Terrain, {"Field.glb"}},
+    {"Rounded M+ 1c Bold font", toy::kit::DefinitionPaths::Font, {"rounded-mplus-1c-bold.ttf"}},
+    {"Hermit Bold font", toy::kit::DefinitionPaths::Font, {"Hermit-Bold.otf"}},
+    {"Sound effects", toy::kit::DefinitionPaths::SE, {"Cast.wav", "FireCast.wav", "Hit.wav", "Walk.wav", "MenuDecide.wav", "MenuCancel.wav"}},
 };
 
 inline void CopyStandardGroup(const fs::path& game, size_t index)
@@ -55,19 +55,19 @@ inline void CopyStandardGroup(const fs::path& game, size_t index)
         throw std::out_of_range("Unknown asset group");
     }
     const auto& group = StandardGroups[index];
-    const auto studio = game / GearPaths::Root;
+    const auto studio = game / game_entry::ProjectData::Root;
     if (fs::is_symlink(studio) || !fs::is_directory(studio))
     {
         throw std::runtime_error(toy::kit::gear::Tr("Check the KitGear folder."));
     }
 
     const auto standard = toy::kit::ProjectPaths::StandardRoot(game);
-    const auto from = std::string_view(group.folder) == GearPaths::Characters ? fs::path("Templates/Characters") : fs::path(group.folder);
-    const toy::kit::StudioSettings settings(game);
-    settings.Directories(); // 無効な設定で既定の保存先へ書き込まない。
-    const bool font = std::string_view(group.folder) == GearPaths::Font;
-    const auto value = font ? std::string(group.folder) : settings.Value(group.folder);
-    const fs::path to(std::u8string(value.begin(), value.end()));
+    const auto from = std::string_view(group.folder) == toy::kit::DefinitionPaths::Characters ? fs::path("Templates/Characters") : fs::path(group.folder);
+    const game_entry::ProjectSettings settings(game);
+    const toy::kit::DefinitionPaths paths(game, {studio, settings.Directories()}); // 無効な設定で既定の保存先へ書き込まない。
+    const bool font = std::string_view(group.folder) == toy::kit::DefinitionPaths::Font;
+    const auto to = font ? fs::path("Assets") / group.folder
+                         : paths.DefinitionDirectory(group.folder).lexically_relative(game);
 
     auto checked = [](fs::path root, const fs::path& relative) {
         for (const auto& part : relative)
@@ -98,10 +98,10 @@ inline void CopyStandardGroup(const fs::path& game, size_t index)
     };
     for (const auto& file : group.files)
     {
-        enqueue(from / file, fs::path(font ? "Assets" : GearPaths::Root) / to / file);
-        if (std::string_view(group.folder) == GearPaths::Characters)
+        enqueue(from / file, to / file);
+        if (std::string_view(group.folder) == toy::kit::DefinitionPaths::Characters)
         {
-            enqueue("Templates/StateGraphs" / file, fs::path(GearPaths::Root) / "StateGraphs" / file);
+            enqueue("Templates/StateGraphs" / file, (paths.DefinitionDirectory(toy::kit::DefinitionPaths::StateGraphs) / file).lexically_relative(game));
         }
     }
     size_t copied = 0;

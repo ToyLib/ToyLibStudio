@@ -1,6 +1,6 @@
 #include "../JsonDocument.h"
 #include "KitCharacter/CharacterBehavior.h"
-#include "KitStudio/GearPaths.h"
+#include "KitCore/DefinitionPaths.h"
 #include "Utils/JsonHelper.h"
 #include <algorithm>
 #include <fstream>
@@ -22,14 +22,14 @@ void ValidateStructure(const StateGraph& d)
     {
         throw std::invalid_argument("Agent の検知距離は 1〜100 m、切替間隔は 0〜10 秒で指定してください。");
     }
-    if (!GearPaths::ValidId(d.id))
+    if (!DefinitionPaths::ValidId(d.id))
     {
         throw std::invalid_argument("Invalid definition ID: " + d.id);
     }
     std::set<std::string> ids;
     for (const auto& row : d.states)
     {
-        if (!GearPaths::ValidId(row.id) || !ids.insert(row.id).second)
+        if (!DefinitionPaths::ValidId(row.id) || !ids.insert(row.id).second)
         {
             throw std::invalid_argument("Invalid or duplicate state: " + row.id);
         }

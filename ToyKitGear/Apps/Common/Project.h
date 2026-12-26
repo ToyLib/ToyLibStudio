@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitStudio/GearPaths.h"
+#include "../../../Game/ProjectData.h"
 #include <memory>
 
 namespace toy::kit { class EventRegistry; namespace gear { class EventCatalog; } }
@@ -11,14 +11,14 @@ namespace fs = std::filesystem;
 struct Project
 {
     fs::path game;
-    toy::kit::GearPaths paths{game};
+    toy::kit::DefinitionPaths paths{game_entry::ProjectData(game)};
     mutable std::shared_ptr<toy::kit::gear::EventCatalog> events;
     std::shared_ptr<toy::kit::gear::EventCatalog> Events() const;
     const toy::kit::EventRegistry& CurrentEvents() const;
-    void Mount(toy::AssetManager& assets) const { toy::kit::GearPaths::Mount(assets, game); }
-    const toy::kit::GearPaths& Paths() const { return paths; }
-    fs::path Scenarios() const { return paths.Directory(toy::kit::GearPaths::Scenarios); }
-    fs::path Characters() const { return Paths().Directory(toy::kit::GearPaths::Characters); }
+    void Mount(toy::AssetManager& assets) const { paths.Mount(assets); }
+    const toy::kit::DefinitionPaths& Paths() const { return paths; }
+    fs::path Scenarios() const { return paths.Directory(toy::kit::DefinitionPaths::Scenarios); }
+    fs::path Characters() const { return Paths().Directory(toy::kit::DefinitionPaths::Characters); }
 };
 
 inline std::string Utf8(const fs::path& path)

@@ -2,7 +2,7 @@
 #include "TestSupport.h"
 #include "FlowDesigner/Document.h"
 #include "../../ToyKit/src/KitScene/EnvironmentJson.h"
-#include "KitStudio/GearPaths.h"
+#include "../../Game/ProjectData.h"
 #include "KitScene/IScene.h"
 #include "KitUI/HUD/HudLayoutDesc.h"
 #include "../../ToyKitGear/src/GearEditor/Layout/LayoutDraft.h"
@@ -56,7 +56,7 @@ void ProjectSceneRoundTrips()
             else if (path.filename() == "HUD.json")
             {
                 const auto scene = path.parent_path().filename().string();
-                CHECK(!LoadSceneHud(project, scene).id.empty());
+                CHECK(!LoadSceneHud(game_entry::ProjectData(project), scene).id.empty());
             }
         }
         if (fs::exists(studio / "HUDs"))
@@ -164,11 +164,11 @@ void EnvironmentPresets()
     }
     std::ofstream(scenes / "Snow/Environments/Storm.json") << data;
     const std::vector<std::string> field{"Default", "Night", "Sunset"};
-    CHECK(SceneEnvironment::ListPresets(root.string(), "Field") == field);
+    CHECK(SceneEnvironment::ListPresets(game_entry::ProjectData(root.string()), "Field") == field);
     const std::vector<std::string> snow{"Default", "Storm"};
-    CHECK(SceneEnvironment::ListPresets(root.string(), "Snow") == snow);
-    CHECK(SceneEnvironment::ListPresets(root.string(), "Title") == std::vector<std::string>{"Default"});
-    CHECK(SceneEnvironment::ListPresets(root.string(), "../Field").empty());
+    CHECK(SceneEnvironment::ListPresets(game_entry::ProjectData(root.string()), "Snow") == snow);
+    CHECK(SceneEnvironment::ListPresets(game_entry::ProjectData(root.string()), "Title") == std::vector<std::string>{"Default"});
+    CHECK(SceneEnvironment::ListPresets(game_entry::ProjectData(root.string()), "../Field").empty());
     std::ofstream(scenes / "Snow/Environments/Night.json") << data;
     const auto choices = flow_designer::ScanEnvironments(root);
     CHECK(choices.size() == 3);
@@ -180,13 +180,13 @@ void EnvironmentPresets()
     auto& node = draft.data.nodes[0];
     node.text = "Good evening";
     node.environment = "Night";
-    draft.Save(toy::kit::ProjectEvents(root));
+    draft.Save(toy::kit::ProjectEvents(game_entry::ProjectData(root)));
     CHECK(LoadScenario(draft.file).lines.at("start").environment == "Night");
     node.environment = "Default";
-    draft.Save(toy::kit::ProjectEvents(root));
+    draft.Save(toy::kit::ProjectEvents(game_entry::ProjectData(root)));
     CHECK(LoadScenario(draft.file).lines.at("start").environment == "Default");
     node.environment.reset();
-    draft.Save(toy::kit::ProjectEvents(root));
+    draft.Save(toy::kit::ProjectEvents(game_entry::ProjectData(root)));
     CHECK(!LoadScenario(draft.file).lines.at("start").environment);
     fs::remove_all(root);
 }

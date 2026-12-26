@@ -1,4 +1,5 @@
 #pragma once
+#include "../../Game/ProjectData.h"
 #include "KitCharacter/CharacterRuntime.h"
 #include "TestSupport.h"
 
@@ -189,7 +190,7 @@ inline void CheckStates(toy::Application& app, CharacterDesc data,
     data.parameters = {{"life", 10}};
     Counters counts;
     rt::CharacterRegistry registry;
-    registry.gameRoot = gameRoot;
+    registry.scriptPaths = game_entry::ProjectData(gameRoot);
     auto spec = Spell(counts);
     spec.policy.cancelOnDamage = true;
     spec.policy.resumeOnPop = true;
@@ -296,7 +297,7 @@ inline void CheckCombo(toy::Application& app, CharacterDesc data,
     };
     Counters cast, stride, slash;
     rt::CharacterRegistry registry;
-    registry.gameRoot = gameRoot;
+    registry.scriptPaths = game_entry::ProjectData(gameRoot);
     registry.RegisterAction(Spell(cast));
     auto moving = Spell(stride, "Test.Stride");
     moving.policy.channels = {"Movement"};

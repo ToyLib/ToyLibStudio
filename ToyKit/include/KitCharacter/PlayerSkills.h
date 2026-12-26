@@ -4,6 +4,7 @@
 #include "KitCharacter/Actions/MeleeAction.h"
 #include "KitCore/Audio.h"
 #include "Asset/AssetManager.h"
+#include "KitCore/DefinitionPaths.h"
 
 namespace toy::kit {
 
@@ -67,8 +68,10 @@ class PlayerSkills
                 continue;
             }
             if (!assets.contains(a.projectile))
-                assets.emplace(a.projectile, LoadProjectile(app->GetAssetManager()->ResolvePath(
-                    Mount::KitGear, "Projectiles/" + a.projectile + ".json")));
+            {
+                const DefinitionPaths paths(*app->GetAssetManager());
+                assets.emplace(a.projectile, LoadProjectile(paths, paths.Resolve(DefinitionPaths::Projectile(a.projectile))));
+            }
             auto context = std::make_shared<CastContext>(CastContext{*this, a});
             spec.create = [context]() -> std::unique_ptr<runtime::ActionInstance> {
                 std::unique_ptr<PlayerAttack<CastContext>> action;

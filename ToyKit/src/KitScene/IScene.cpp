@@ -1,3 +1,4 @@
+#include "KitCore/DefinitionPaths.h"
 #include "KitEvent/EventDocument.h"
 #include "Environment/TimeOfDaySystem.h"
 #include "Environment/EnvironmentSystem.h"
@@ -7,7 +8,6 @@
 #include "KitScene/SceneDiagnostics.h"
 #include "Camera/FixedCameraComponent.h"
 #include "Camera/CameraManager.h"
-#include "RuntimeSceneDirectory.h"
 #include "KitCore/GameFlow.h"
 #include "KitEvent/StandardEvents.h"
 #include "KitCore/ProjectPaths.h"
@@ -168,20 +168,20 @@ bool IScene::UseFixedCamera(const std::string& eyeID, const std::string& targetI
 void IScene::InitScene()
 {
     const auto& assets = *mApp->GetAssetManager();
-    const auto dir = detail::RuntimeSceneDirectory(assets, GetSceneID());
+    const auto dir = DefinitionPaths::SceneDirectory(assets, GetSceneID());
     DefineEnvironment();
     if (!mEnvironment && !dir.empty())
     {
-        const auto file = dir + "Environment.json";
+        const auto file = dir + DefinitionPaths::EnvironmentFile;
         std::error_code ec;
-        if (std::filesystem::exists(mApp->GetAssetManager()->ResolveLogicalPath(file), ec))
+        if (std::filesystem::exists(DefinitionPaths::ResolveMounted(assets, file), ec))
         {
             LoadEnvironment(file);
         }
     }
     if (!mAudio.IsCodeDefined())
     {
-        const auto path = dir.empty() ? std::string{} : mApp->GetAssetManager()->ResolveLogicalPath(dir + "Audio.json").string();
+        const auto path = dir.empty() ? std::string{} : DefinitionPaths::ResolveMounted(assets, dir + DefinitionPaths::AudioFile).string();
         mAudio.Init(mApp->GetAudioSystem(), path);
     }
     mLayout.reset();
@@ -219,7 +219,7 @@ void IScene::InitScene()
     }
     if (mCodePhases || !dir.empty())
     {
-        LoadPhases(mCodePhases ? std::filesystem::path{} : assets.ResolveLogicalPath(dir + "Phases.json"));
+        LoadPhases(mCodePhases ? std::filesystem::path{} : DefinitionPaths::ResolveMounted(assets, dir + DefinitionPaths::PhasesFile));
     }
     SpawnCharacters();
     mStage.FollowBoundaryPlayer(mCharacters.Player());
@@ -344,11 +344,12 @@ void IScene::RegisterScenario(ScenarioDesc scenario)
     }
 }
 
-const ScenarioCatalog& IScene::Scenarios(const std::filesystem::path& assets)
+const ScenarioCatalog& IScene::Scenarios(const DefinitionPaths& paths)
 {
+    const auto assets = paths.Directory(DefinitionPaths::Scenarios);
     if (auto it = mScenarioCatalogs.find(assets); it != mScenarioCatalogs.end()) return it->second;
     ScenarioCatalog catalog;
-    catalog.Load(assets);
+    catalog.Load(paths);
     return mScenarioCatalogs.emplace(assets, std::move(catalog)).first->second;
 }
 
@@ -379,7 +380,7 @@ void IScene::LoadPhases(const std::filesystem::path& file)
         }
         document.ValidateDependencies(mEvents->Registry(),spawners,npcs,[&](const std::string& id) {
             if (auto it = mCodeScenarios.find(id); it != mCodeScenarios.end()) return it->second;
-            return Scenarios(ProjectPaths::Base(*mApp->GetAssetManager())).Get(id);
+            return Scenarios(DefinitionPaths(*mApp->GetAssetManager())).Get(id);
         });
         mPhases.Start(std::move(document), std::exchange(mEntryPhase, {}));
     }

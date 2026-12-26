@@ -58,7 +58,7 @@ Designer はゲーム直下の `KitGear/` を検出します。ゲーム中に�
 }
 ```
 
-キーは `characters`、`models`、`textures`、`particles`、`se`、`terrain`、`objects`、`bgm`、`scenes`、`huds`、`scenarios` です。未指定の項目には標準名を使います。区切りは `/` を使い、絶対パスや `..` は指定できません。設定の読み込みや検証に失敗するとログを出し、標準構成で開きます。
+キーは `characters`、`models`、`textures`、`particles`、`se`、`terrain`、`objects`、`bgm`、`scenes`、`huds`、`scenarios`、`captures`、`stategraphs`、`behavioroverrides`、`behaviorscripts`、`projectiles`、`projectilescripts` です。[定義と Lua の配置例](../development/architecture/desc-json-api.md#パスと-api-の対応) も参照してください。未指定の項目には標準名を使います。区切りは `/` を使い、絶対パスや `..` は指定できません。設定の読み込みや検証に失敗するとログを出し、標準構成で開きます。
 
 上の例では実ファイルを `KitGear/Art/Models/Guide.glb` に置き、コードや JSON は引き続き `KitGear/Models/Guide.glb` を参照します。既存ファイルは自動で移動しません。ゲームと Designer を閉じてから設定とファイル配置を揃え、起動し直してください。
 
@@ -135,11 +135,11 @@ struct MeadowScene final : public toy::kit::IScene
 
 ```cpp
 #include "KitCore/GameApplication.h"
-#include "KitStudio/GearPaths.h"
+#include "../ProjectData.h"
 
 namespace game_entry::Meadow {
 inline constexpr char DisplayName[] = "Meadow";
-inline constexpr auto& ProjectMount = toy::kit::GearPaths::Mount;
+inline constexpr auto& ProjectMount = game_entry::ProjectData::Mount;
 
 class Application final : public toy::kit::GameApplication
 {

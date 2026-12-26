@@ -1,7 +1,7 @@
 #include "CharacterValidation.h"
 #include "Utils/Log.h"
 #include "KitCore/ProjectPaths.h"
-#include "KitStudio/GearPaths.h"
+#include "KitCore/DefinitionPaths.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "KitCharacter/CharacterRuntime.h"
 #include "KitCharacter/CharacterCatalog.h"
@@ -93,13 +93,13 @@ std::optional<CharacterDesc> LoadCharacter(toy::Application& app, const std::fil
 {
     namespace fs = std::filesystem;
     auto* assets = app.GetAssetManager();
-    const fs::path root = ProjectPaths::Base(*assets);
+    const DefinitionPaths root(*assets);
     try
     {
         const auto path = relativePath.lexically_normal();
-        if (!path.empty() && *path.begin() == GearPaths::Root && !GearPaths::IsManaged(*assets))
+        if (!path.empty() && *path.begin() == DefinitionPaths::Root && !DefinitionPaths::IsManaged(*assets))
         {
-            throw std::runtime_error("Character requires a KitGear project");
+            throw std::runtime_error("Character requires a definitions mount");
         }
         auto c = ReadCharacterAsset(root, path);
         const auto [meshMount, meshRelative] = assets->SplitPath(c.model);

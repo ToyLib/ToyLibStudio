@@ -81,7 +81,7 @@ StateGraph を使う場合、C++ や [Lua の Behavior](lua-behavior.md) が状�
 | `RequestChange("登録 ID")`、`RequestChange(std::make_unique<NextScene>())` | C++ のコード |
 | `EmitSignal("イベント名")` | 遷移表。現在の Scene の登録 ID と イベント名から行き先を選びます |
 
-[Game Flow Designer](designers/flow.md) では [FlowDocument](../../ToyKit/include/KitCore/FlowDefinition.h) を編集し、ノード座標も含めて `KitGear/GameFlow.json` に保存します。実行用の `FlowDefinition` には開始シーンと遷移表だけを渡します。`GearPaths::Mount` を使う作品にこのファイルがあると起動時に読み込み、`ConfigureGame` の戻り値より、ファイルに指定した開始 Scene を優先します。コードだけで組み立てる場合は `flow.StartFlow()` に渡せます。`EmitSignal()` はイベントをキューに追加します。遷移条件は配送時に評価されます。実例は [OniTaiji のフロー定義](../../Game/OniTaiji/KitGear/GameFlow.json) を参照してください。
+[Game Flow Designer](designers/flow.md) では [FlowDocument](../../ToyKit/include/KitCore/FlowDefinition.h) を編集し、ノード座標も含めて `KitGear/GameFlow.json` に保存します。実行用の `FlowDefinition` には開始シーンと遷移表だけを渡します。`game_entry::ProjectData::Mount` を使う作品にこのファイルがあると起動時に読み込み、`ConfigureGame` の戻り値より、ファイルに指定した開始 Scene を優先します。コードだけで組み立てる場合は `flow.StartFlow()` に渡せます。`EmitSignal()` はイベントをキューに追加します。遷移条件は配送時に評価されます。実例は [OniTaiji のフロー定義](../../Game/OniTaiji/KitGear/GameFlow.json) を参照してください。
 
 ---
 

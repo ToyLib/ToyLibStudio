@@ -1,5 +1,5 @@
 #pragma once
-#include "KitStudio/GearPaths.h"
+#include "../../../../Game/ProjectData.h"
 
 #include "SceneFileBar.h"
 #include "KitScene/SceneLayoutDesc.h"
@@ -45,7 +45,7 @@ public:
             saveFailed = false;
         }
         ImGui::SetItemTooltip("%s", Tr("Start with a letter; then letters, digits and underscores."));
-        const auto directory = SceneDirectory(saveID, assetRoot);
+        const auto directory = DefinitionPaths::SceneDirectory(saveID, paths.Enabled());
         const auto file = directory + filename;
         if (directory.empty())
         {
@@ -85,16 +85,16 @@ public:
             environmentStatus.clear();
             lastPreset = environment.PresetID();
         }
-        const auto dir = SceneDirectory(sceneID, assetRoot);
+        const auto dir = DefinitionPaths::SceneDirectory(sceneID, paths.Enabled());
         const bool saved = !environment.Path().empty();
-        const auto file = dir + "Environment.json";
+        const auto file = dir + toy::kit::DefinitionPaths::EnvironmentFile;
         const auto action = SceneFileBar{environment.HasUnsavedChanges(), saved || !dir.empty(), saved}.Draw();
         if (action == SceneFileBar::Action::Save)
         {
             const bool ok = saved ? environment.Save() : environment.SaveAs(file);
             environmentStatus = ok ? Tr("Saved") : Tr("Save failed. Check file and values.");
         }
-        SaveAs(action, "Environment.json", environmentStatus, [&](const std::string& path) {
+        SaveAs(action, toy::kit::DefinitionPaths::EnvironmentFile, environmentStatus, [&](const std::string& path) {
             return environment.SaveAs(path, !saved && (dir.empty() || file == path));
         });
         if (action == SceneFileBar::Action::Reload)
@@ -110,7 +110,7 @@ public:
 
 private:
     const std::string assetRoot;
-    const GearPaths paths{assetRoot};
+    const game_entry::ProjectData paths{assetRoot};
     std::string saveID;
     bool saveFailed { false };
     std::string environmentStatus, lastPreset;

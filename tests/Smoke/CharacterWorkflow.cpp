@@ -1,3 +1,4 @@
+#include "../../Game/ProjectData.h"
 #include "Render/RenderQueue.h"
 #include "Graphics/Mesh/SkeletalMeshComponent.h"
 #include "Graphics/Light/PointLightComponent.h"
@@ -56,7 +57,7 @@ void CheckSavedBehavior(toy::Application& app, const Project& project, bool writ
     {
         auto data = Open(project, field ? "Master" : "Guide");
         data.id = name;
-        auto registry = rt::CharacterRegistry::ForProject(project.game, data);
+        auto registry = rt::CharacterRegistry::ForProject(game_entry::ProjectData(project.game), data);
         BehaviorDraft edits;
         auto id = edits.Copy(project, "TrialPreset_Move", registry, "ToyKit.Preset.Wander");
         auto& source = *edits.scripts.at(id).draftSource;
@@ -70,7 +71,7 @@ void CheckSavedBehavior(toy::Application& app, const Project& project, bool writ
     const auto data = Open(project, name);
     CHECK(data.stateGraph == name);
     const auto graph = rt::ReadDefinition(project.game / "KitGear/StateGraphs/TrialPreset.json");
-    const auto registry = rt::CharacterRegistry::ForProject(project.game, data);
+    const auto registry = rt::CharacterRegistry::ForProject(game_entry::ProjectData(project.game), data);
     CHECK(!registry.offline && registry.behaviors.at("ToyKit.Preset.Idle").preset);
     CHECK(!registry.behaviors.contains(field ? "StarRelay.TrialPreset_Move" : "OniTaiji.TrialPreset_Move"));
     CHECK(graph.states.at(1).behavior == game + ".TrialPreset_Move");
@@ -256,7 +257,7 @@ void CheckRoleRoute(toy::Application& app, bool writing, CharacterRole role, boo
         CHECK(rejection([&] { ParseCharacter(input.dump()); }) == error);
         CHECK(rejection([&] { SaveCharacter(project.Characters(), direct); }) == error);
         CHECK(!fs::exists(project.Characters() / (direct.id + ".json")));
-        const auto registry = rt::CharacterRegistry::ForProject(oni.game, direct);
+        const auto registry = rt::CharacterRegistry::ForProject(game_entry::ProjectData(oni.game), direct);
         CHECK(rejection([&] { registry.Validate(direct, graph); }) == error);
         CHECK(!edited.player && edited.combat.has_value() == fighter);
         return;
@@ -582,7 +583,7 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
 void SaveCopies()
 {
     auto hero = Open(oni, "Momotaro");
-    hero.stateGraph = rt::CharacterRegistry::ForProject(oni.game, hero).GraphId(hero);
+    hero.stateGraph = rt::CharacterRegistry::ForProject(game_entry::ProjectData(oni.game), hero).GraphId(hero);
     hero.id = "TrialHero";
     hero.name = "Trial hero";
     hero.player->breakDistance = 17;
@@ -704,7 +705,7 @@ struct TrialField : onitaiji::FieldScene
         // 本編と同じ生成関数を通し、各種の最初の個体だけを観測する。
         for (std::string id : {"Ninja", "TrialFollower"})
         {
-            auto create = MakeCompanionFactory(GearPaths::Character(id));
+            auto create = MakeCompanionFactory(game_entry::ProjectData::Character(id));
             RegisterCompanion(id, [this, id, create](toy::Application* app, const Vector3& pos, Prefab& leader) {
                 auto agent = create(app, pos, leader);
                 CHECK(agent);
@@ -714,7 +715,7 @@ struct TrialField : onitaiji::FieldScene
         }
         for (std::string id : {"Cactoro", "Bunny"})
         {
-            auto create = MakeEnemyFactory(GearPaths::Character(id), EnemyTargeting::PlayerTeam);
+            auto create = MakeEnemyFactory(game_entry::ProjectData::Character(id), EnemyTargeting::PlayerTeam);
             RegisterEnemy(id, [this, id, create](toy::Application* app, const Vector3& pos, Prefab* target) {
                 auto agent = create(app, pos, target);
                 ++enemyCount;
@@ -735,7 +736,7 @@ void CheckSharedModule(toy::Application& app, CharacterDesc npc, const Character
     const std::string module = "TrialShared.lua";
     const std::string original = "return { offset = 1 }";
     const std::string broken = "return require('TrialMissing')";
-    SaveScript(gameRoot, module, original, nullptr);
+    SaveScript(game_entry::ProjectData(gameRoot), module, original, nullptr);
     const std::string entry = R"lua(
         local data = require("TrialShared")
         return {onEnter=function(self,ctx) self.value = ctx:param("radius") + data.offset end}
@@ -757,10 +758,10 @@ void CheckSharedModule(toy::Application& app, CharacterDesc npc, const Character
     preview.Request(rt::Operation::Change, "Far");
     preview.Update(.016f);
     value(8);
-    SaveScript(gameRoot, module, broken, &original);
+    SaveScript(game_entry::ProjectData(gameRoot), module, broken, &original);
     CHECK(!preview.Reload());
     value(8);
-    SaveScript(gameRoot, "TrialMissing.lua", "return { offset = 2 }", nullptr);
+    SaveScript(game_entry::ProjectData(gameRoot), "TrialMissing.lua", "return { offset = 2 }", nullptr);
     CHECK(preview.Reload());
     value(9);
     preview.Request(rt::Operation::Change, "Near");
@@ -854,7 +855,7 @@ struct Workflow : toy::Application
         GetRenderer()->WaitIdle();
         GetActorManager()->Finalize();
         GetAssetManager()->UnloadData(toy::Mount::Assets);
-        GetAssetManager()->UnloadData(GearPaths::Root);
+        GetAssetManager()->UnloadData(game_entry::ProjectData::Root);
         project.Mount(*GetAssetManager());
     }
 
@@ -1033,7 +1034,7 @@ struct Workflow : toy::Application
         CheckSavedBehavior(*this, trial, writing);
         {
             const auto other = Open(trial, "Toby");
-            CHECK(!rt::CharacterRegistry::ForProject(trial.game, other).behaviors.contains("OniTaiji.Momotaro.Field"));
+            CHECK(!rt::CharacterRegistry::ForProject(game_entry::ProjectData(trial.game), other).behaviors.contains("OniTaiji.Momotaro.Field"));
         }
         Switch(relay);
         const auto deliveryStart = Clock::now();
@@ -1041,7 +1042,7 @@ struct Workflow : toy::Application
         const auto deliveryTime = Clock::now() - deliveryStart;
         Switch(oni);
         CheckSavedBehavior(*this, oni, false);
-        const auto back = rt::CharacterRegistry::ForProject(oni.game, hero);
+        const auto back = rt::CharacterRegistry::ForProject(game_entry::ProjectData(oni.game), hero);
         CHECK(!back.behaviors.contains("StarRelay.Welcome"));
         CHECK(!back.conditions.contains("StarRelay.InDeliveryRange"));
         CHECK(Open(oni, hero.id) == hero);

@@ -1,4 +1,5 @@
 #pragma once
+#include "KitCore/DefinitionPaths.h"
 
 #include "KitCore/ProjectPaths.h"
 #include "Project.h"
@@ -234,10 +235,10 @@ private:
 
     void Scan()
     {
-        const toy::kit::GearPaths paths(toy::kit::ProjectPaths::Base(assets));
-        fonts = paths.AssetFiles(toy::kit::GearPaths::Font, {".ttf", ".otf", ".ttc"});
-        sounds = paths.AssetFiles(toy::kit::GearPaths::SE, {".wav"});
-        images = paths.Files(toy::kit::GearPaths::Textures, {".png", ".jpg", ".jpeg", ".bmp"});
+        const toy::kit::DefinitionPaths paths(assets);
+        fonts = paths.AssetFiles(toy::kit::DefinitionPaths::Font, {".ttf", ".otf", ".ttc"});
+        sounds = paths.AssetFiles(toy::kit::DefinitionPaths::SE, {".wav"});
+        images = paths.Files(toy::kit::DefinitionPaths::Textures, {".png", ".jpg", ".jpeg", ".bmp"});
         dirty = true;
     }
 

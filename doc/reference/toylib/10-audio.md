@@ -19,7 +19,7 @@ ToyKit の [UI を登録したアプリ](12-engine-developer.md#imgui-の開発�
 ```cpp
 auto* audio = GetApp()->GetAudioSystem();
 audio->PlayMusic(toy::MusicLayer::Scene, toy::Mount::Assets, "BGM/Field.ogg");
-audio->PlayMusic(toy::MusicLayer::Override, toy::Mount::KitGear, "BGM/Battle.ogg",
+audio->PlayMusic(toy::MusicLayer::Override, toy::Mount::Definitions, "BGM/Battle.ogg",
                  {.volume = 0.8f, .fadeInSec = 1.0f});
 
 // 戦闘終了時に元の曲へ戻す。

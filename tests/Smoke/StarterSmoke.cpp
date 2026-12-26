@@ -1,3 +1,4 @@
+#include "../../Game/ProjectData.h"
 #include "Render/RenderBackendState.h"
 #include "Entry.h"
 #include "Scenes/RunScene.h"
@@ -12,7 +13,7 @@ struct StarterSmoke final : toy::Application
     int frame = 0;
     StarterSmoke()
     {
-        toy::kit::GearPaths::Mount(*GetAssetManager(), "Fixtures/StarterFixture");
+        game_entry::ProjectData::Mount(*GetAssetManager(), "Fixtures/StarterFixture");
     }
     void InitGame() override
     {
@@ -61,7 +62,7 @@ int main(int argc, char** argv)
     }
     {
         game_entry::StarterFixture::Application project;
-        CHECK(project.GetAssetManager()->ResolvePath(toy::Mount::KitGear, {}) == "Game/StarterFixture/KitGear");
+        CHECK(project.GetAssetManager()->ResolvePath(toy::Mount::Definitions, {}) == "Game/StarterFixture/KitGear");
     }
     StarterSmoke app;
     if (!app.Initialize())

@@ -13,9 +13,10 @@
 | `ProjectPaths::Mount(assets, game)` | 作品の Assets、ToyKit 標準素材、実行ファイル側の ProjectShaders を登録します。KitGear の設定は読みません。 |
 | `ProjectPaths::Base(assets)` | Assets の親ディレクトリを返します。作品固有の Lua はこの下の Scripts に置きます。 |
 | `ProjectPaths::StandardRoot(game)` | Game または Sandbox と同じ階層にある ToyKit/Assets を返します。 |
-| `GearPaths::Mount(assets, game)` | 標準のマウントに加え、作品の KitGear 設定に従って編集用のパスを登録します。 |
+| `DefinitionPaths(game, config).Mount(assets)` | 作品が渡した定義ルートとフォルダーの割り当てを登録します。 |
+| `game_entry::ProjectData::Mount(assets, game)` | 標準のマウントに加え、作品の KitGear 設定に従って編集用のパスを登録します。 |
 
-`GameApplication` は既定で `ProjectPaths::Mount` を使います。KitGear を使用する作品は、[Entry.h](../../../Game/OniTaiji/Entry.h) で `inline constexpr auto& ProjectMount = toy::kit::GearPaths::Mount;` を宣言し、[コンストラクタ](../../../Game/OniTaiji/src/GameApp.cpp)の第3引数に `ProjectMount` を指定します。この場合のみ `KitGear/GameFlow.json` が開始シーンの指定に優先します。ランチャーでの起動と作品の直接生成で同じ指定を使います。
+`GameApplication` は既定で `ProjectPaths::Mount` を使います。KitGear を使用する作品は、[Entry.h](../../../Game/OniTaiji/Entry.h) で `inline constexpr auto& ProjectMount = game_entry::ProjectData::Mount;` を宣言し、[コンストラクタ](../../../Game/OniTaiji/src/GameApp.cpp)の第3引数に `ProjectMount` を指定します。この場合のみ `KitGear/GameFlow.json` が開始シーンの指定に優先します。ランチャーでの起動と作品の直接生成で同じ指定を使います。
 
 ## F9 でシーンを選択する
 

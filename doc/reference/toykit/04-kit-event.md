@@ -22,7 +22,7 @@ void RegisterEvents(toy::kit::GameFlow& flow)
 
 ## ゲーム固有のイベントを JSON で定義する
 
-本編と Designer で共有する定義は [鬼退治の例](../../../Game/OniTaiji/KitGear/Events.json) と同じ場所に `KitGear/Events.json` として保存します。`GearPaths::Mount` を使う `GameApplication` は `ConfigureGame` の前に読み込みます。ファイルがなければ標準定義だけで開始できます。C++ で登録済みの名前を重ねて登録するとエラーになります。
+本編と Designer で共有する定義は [鬼退治の例](../../../Game/OniTaiji/KitGear/Events.json) と同じ場所に `KitGear/Events.json` として保存します。`game_entry::ProjectData::Mount` を使う `GameApplication` は `ConfigureGame` の前に読み込みます。ファイルがなければ標準定義だけで開始できます。C++ で登録済みの名前を重ねて登録するとエラーになります。
 
 ```json
 {

@@ -1,3 +1,4 @@
+#include "../../Game/ProjectData.h"
 #include "FieldSmoke.h"
 #include "../../Game/OniTaiji/Entry.h"
 // Compiled by GraphicsBaseline.py using the same renderer as GameApp.
@@ -151,7 +152,7 @@ int main()
     toy::RenderBackendState::Get().Set(toy::ParseRenderBackend("VK"));
     game_entry::OniTaiji::Application registration;
     Probe app;
-    toy::kit::GearPaths::Mount(*app.GetAssetManager(), "Game/OniTaiji");
+    game_entry::ProjectData::Mount(*app.GetAssetManager(), "Game/OniTaiji");
     if (!app.Initialize())
     {
         return 1;

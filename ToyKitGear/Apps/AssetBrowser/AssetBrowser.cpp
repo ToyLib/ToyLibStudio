@@ -169,7 +169,7 @@ struct Application::Workspace
                 app.GetRenderer()->WaitIdle();
                 mesh->SetMesh(nullptr);
                 skin->SetMesh(nullptr);
-                for (auto mount : {toy::Mount::KitGear, toy::Mount::Assets, toy::Mount::ToyKit})
+                for (auto mount : {toy::Mount::Definitions, toy::Mount::Assets, toy::Mount::ToyKit})
                 {
                     app.GetAssetManager()->UnloadData(mount);
                 }

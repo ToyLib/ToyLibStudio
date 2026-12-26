@@ -46,7 +46,7 @@ protected:
         runtime::CharacterRegistry::AddModule(mProject, &CharacterModule::Install<T>);
     }
 
-    // KitGear の定義を使う作品は第3引数に GearPaths::Mount を指定する。
+    // 第3引数の作品側コールバックで DefinitionPaths に保存先を渡し、Mount を呼ぶ。
     explicit GameApplication(const std::string& project, std::string title = {},
                              void (&mount)(AssetManager&, const std::filesystem::path&) = ProjectPaths::Mount);
 

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "KitSpawn/SpawnDifficulty.h"
-#include "KitStudio/GearPaths.h"
+#include "KitCore/DefinitionPaths.h"
 #include "GearUI/Text.h"
 #include <imgui.h>
 
@@ -11,12 +11,12 @@ namespace toy::kit::gear {
 class DifficultyPanel
 {
 public:
-    void Draw(const GearPaths& paths)
+    void Draw(const DefinitionPaths& paths)
     {
         if (!ImGui::CollapsingHeader(Label("Enemy difficulty"))) return;
         ImGui::PushID("Difficulty.json");
         ImGui::TextWrapped("%s", Tr("Shared by all stages. Save separately and restart the scene."));
-        const auto file = paths.Resolve(GearPaths::Root) / "Difficulty.json";
+        const auto file = paths.Resolve(DefinitionPaths::Difficulty());
         if (file != mFile || ImGui::Button(Label("Reload")))
         {
             mFile = file;
@@ -84,7 +84,7 @@ private:
             ImGui::EndDisabled();
         }
         ImGui::InputText(Label("Preset ID"), mId, sizeof(mId));
-        ImGui::BeginDisabled(!GearPaths::ValidId(mId) || std::string_view(mId) == "active" || presets.contains(mId));
+        ImGui::BeginDisabled(!DefinitionPaths::ValidId(mId) || std::string_view(mId) == "active" || presets.contains(mId));
         if (ImGui::Button(Label("Add preset")))
         {
             presets.emplace(mId, presets.empty() ? SpawnDifficultyDesc{} : presets.at(active));

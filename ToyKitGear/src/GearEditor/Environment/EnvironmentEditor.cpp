@@ -3,7 +3,7 @@
 #include "GearEditor/Environment/LocalLightEditor.h"
 #include "GearEditor/PreviewGuides.h"
 #include "Environment/EnvironmentSystem.h"
-#include "KitStudio/GearPaths.h"
+#include "KitCore/DefinitionPaths.h"
 #include "GearEditor/Environment/EnvironmentEditor.h"
 #include "Engine/Core/Application.h"
 #include "Engine/Core/Actor.h"
@@ -258,7 +258,7 @@ void EnvironmentEditor::DrawPresets(SceneEnvironment& env)
         {
             mCreateFailed = false;
         }
-        const bool valid = GearPaths::ValidId(mNewPreset) && mNewPreset != "Default";
+        const bool valid = DefinitionPaths::ValidId(mNewPreset) && mNewPreset != "Default";
         ImGui::TextDisabled("%s", Tr("Start with a letter; use letters, digits and _. No consecutive _ and not Default."));
         if (valid)
         {

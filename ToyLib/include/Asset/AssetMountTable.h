@@ -8,7 +8,7 @@ namespace toy {
 
 namespace Mount {
 inline constexpr char Assets[] = "Assets";
-inline constexpr char KitGear[] = "KitGear";
+inline constexpr char Definitions[] = "KitGear";
 inline constexpr char ToyKit[] = "ToyKit";
 inline constexpr char Shaders[] = "Shaders";
 } // namespace Mount
@@ -25,6 +25,11 @@ public:
         Directories directories;
         std::filesystem::path Resolve(const std::filesystem::path& relative) const;
     };
+    const MountPoint* Find(const std::string& name) const
+    {
+        const auto it = mRoots.find(name);
+        return it == mRoots.end() ? nullptr : &it->second;
+    }
     bool Mount(const std::string& name, const std::filesystem::path& root, Directories directories);
     bool Unmount(const std::string& name);
     std::string Relative(const std::string& name, const std::string& path) const;

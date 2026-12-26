@@ -1,4 +1,5 @@
 #pragma once
+#include "../../../Game/ProjectData.h"
 #include "GearUI/Theme.h"
 #include "KitCore/FlowProject.h"
 #include "KitEvent/EventDocument.h"
@@ -42,7 +43,7 @@ struct FlowEditor
     bool resetScroll = true;
     static constexpr float nodeWidth = 185, rowHeight = 29, headerHeight = 36;
 
-    fs::path File() const { return project.game / "KitGear/GameFlow.json"; }
+    fs::path File() const { return project.Paths().Resolve(toy::kit::DefinitionPaths::Flow()); }
 
     void RefreshFolders()
     {
@@ -404,8 +405,8 @@ struct FlowEditor
         {
             try
             {
-                const auto saved = toy::kit::ReadFlowProject(project.game);
-                const auto events = toy::kit::ProjectEvents(project.game);
+                const auto saved = toy::kit::ReadFlowProject(project.Paths());
+                const auto events = toy::kit::ProjectEvents(project.Paths());
                 saved.Validate(events);
                 status = Tr("Saved project validated.");
                 for (const auto& link : saved.ScenarioTransitions())

@@ -1,12 +1,13 @@
 #pragma once
+#include "KitCore/DefinitionPaths.h"
 
 #include "KitCharacter/CharacterRegistry.h"
 
 namespace toy::kit::runtime {
 
 std::string ReadLuaSource(const std::filesystem::path& file);
-std::string ReadScript(const std::filesystem::path& game, const std::string& script);
-void SaveScript(const std::filesystem::path& game, const std::string& script,
+std::string ReadScript(const DefinitionPaths& paths, const std::string& script);
+void SaveScript(const DefinitionPaths& paths, const std::string& script,
                 const std::string& source, const std::string* original);
 
 struct BehaviorCatalog
@@ -42,7 +43,7 @@ struct BehaviorSave
 class BehaviorProject
 {
 public:
-    explicit BehaviorProject(std::filesystem::path root) : game(std::move(root)) {}
+    explicit BehaviorProject(DefinitionPaths root) : paths(std::move(root)) {}
     BehaviorCatalog Scan() const;
     bool NameAvailable(const std::string& name) const;
     bool CanEditDeclaration(const std::string& script) const;
@@ -53,7 +54,7 @@ public:
     void Save(const BehaviorSave& save, const std::function<void()>& validate) const;
 
 private:
-    std::filesystem::path game;
+    DefinitionPaths paths;
     std::filesystem::path Overrides(const std::string& actorId) const;
 };
 

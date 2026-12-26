@@ -5,7 +5,7 @@
 #include "../../JsonDocument.h"
 #include "Engine/Core/Application.h"
 #include "UI/MessageBoxActor.h"
-#include "KitStudio/GearPaths.h"
+#include "KitCore/DefinitionPaths.h"
 #include "json.hpp"
 #include <algorithm>
 #include <array>
@@ -542,7 +542,7 @@ static void ValidateSlots(const HudLayoutDesc& hud)
                 const auto& source = *style.source;
                 if (slot.type != HudSlotType::Gauge || static_cast<size_t>(source.kind) >= sources.size() ||
                     (source.kind == HudGaugeSource::Kind::PlayerHP ? !source.resource.empty() :
-                     !GearPaths::ValidId(source.resource))) invalid();
+                     !DefinitionPaths::ValidId(source.resource))) invalid();
             }
             if (style.clockFormat && (slot.type != HudSlotType::Text || style.text || style.clockFormat->empty())) invalid();
             if (style.gauge)
@@ -571,7 +571,7 @@ static void ValidateSlots(const HudLayoutDesc& hud)
             if (!slot.texture.empty())
             {
                 const auto& path = slot.texture;
-                if (!path.starts_with(GearPaths::Prefix(GearPaths::Textures)) || path.ends_with('/') ||
+                if (!path.starts_with(DefinitionPaths::Prefix(DefinitionPaths::Textures)) || path.ends_with('/') ||
                     path.find_first_of("\\:") != std::string::npos || path.find('\0') != std::string::npos ||
                     path.find("/../") != std::string::npos || path.ends_with("/.."))
                 {
@@ -580,8 +580,8 @@ static void ValidateSlots(const HudLayoutDesc& hud)
             }
             const auto& slice = slot.nineSlice;
             auto edge = [](int n) { return n >= 0 && n <= 16384; };
-            if ((!slot.capturePreset.empty() && (!GearPaths::ValidId(slot.capturePreset) || !slot.captureId.empty())) ||
-                (!slot.captureId.empty() && !GearPaths::ValidId(slot.captureId)) ||
+            if ((!slot.capturePreset.empty() && (!DefinitionPaths::ValidId(slot.capturePreset) || !slot.captureId.empty())) ||
+                (!slot.captureId.empty() && !DefinitionPaths::ValidId(slot.captureId)) ||
                 ((!slot.capturePreset.empty() || !slot.captureId.empty()) && (!slot.texture.empty() || slice != HudNineSlice{})) ||
                 !edge(slice.left) || !edge(slice.top) || !edge(slice.right) || !edge(slice.bottom) ||
                 !(slice.cornerScale >= .01f && slice.cornerScale <= 100.f))
@@ -646,13 +646,13 @@ HudLayoutDesc ParseHudLayout(const std::string& json)
     return DecodeHudLayout(Json::parse(json), false);
 }
 
-HudAssignment LoadHudAssignment(const std::filesystem::path& assets, const std::string& sceneID)
+HudAssignment LoadHudAssignment(const DefinitionPaths& paths, const std::string& sceneID)
 {
-    if (!GearPaths::ValidId(sceneID))
+    if (!DefinitionPaths::ValidId(sceneID))
     {
         throw std::runtime_error("Invalid HUD scene ID");
     }
-    HudAssignment result{GearPaths(assets).Resolve(GearPaths::Scene(sceneID)) / "HUD.json", sceneID, {}};
+    HudAssignment result{paths.Resolve(DefinitionPaths::Scene(sceneID)) / DefinitionPaths::HudAssignmentFile, sceneID, {}};
     if (!std::filesystem::exists(result.path))
     {
         return result;
@@ -670,26 +670,26 @@ HudAssignment LoadHudAssignment(const std::filesystem::path& assets, const std::
         throw std::runtime_error("Unsupported scene HUD version");
     }
     result.hudID = data.at("hudID").get<std::string>();
-    if (!GearPaths::ValidId(result.hudID))
+    if (!DefinitionPaths::ValidId(result.hudID))
     {
         throw std::runtime_error("Invalid scene HUD ID");
     }
     return result;
 }
 
-void SaveHudAssignment(const std::filesystem::path& assets, const std::string& sceneID,
+void SaveHudAssignment(const DefinitionPaths& paths, const std::string& sceneID,
                        const HudAssignment& original, const std::string& hudID)
 {
-    if (!GearPaths::ValidId(hudID))
+    if (!DefinitionPaths::ValidId(hudID))
     {
         throw std::runtime_error("Invalid HUD ID");
     }
-    const auto current = LoadHudAssignment(assets, sceneID);
+    const auto current = LoadHudAssignment(paths, sceneID);
     if (current.path != original.path || current.source != original.source)
     {
         throw std::runtime_error("Scene HUD changed on disk. Reload before assigning.");
     }
-    const auto target = GearPaths(assets).Resolve(GearPaths::HUD(hudID));
+    const auto target = paths.Resolve(DefinitionPaths::HUD(hudID));
     if (hudID != sceneID || std::filesystem::exists(target))
     {
         LoadHudLayout(target);
@@ -705,10 +705,10 @@ void SaveHudAssignment(const std::filesystem::path& assets, const std::string& s
     }
 }
 
-HudLayoutDesc LoadSceneHud(const std::filesystem::path& assets, const std::string& sceneID)
+HudLayoutDesc LoadSceneHud(const DefinitionPaths& paths, const std::string& sceneID)
 {
-    const auto assignment = LoadHudAssignment(assets, sceneID);
-    const auto path = GearPaths(assets).Resolve(GearPaths::HUD(assignment.hudID));
+    const auto assignment = LoadHudAssignment(paths, sceneID);
+    const auto path = paths.Resolve(DefinitionPaths::HUD(assignment.hudID));
     if (assignment.hudID == sceneID && !std::filesystem::exists(path))
     {
         return {};

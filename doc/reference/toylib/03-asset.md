@@ -11,13 +11,13 @@
 | マウント名 | 読み込み先 |
 |---|---|
 | `toy::Mount::Assets` | 作品の `Assets/` |
-| `toy::Mount::KitGear` | 作品の `KitGear/`。Gear Config のフォルダ設定を反映 |
+| `toy::Mount::Definitions` | 作品の `KitGear/`。Gear Config のフォルダ設定を反映 |
 | `toy::Mount::ToyKit` | 共通の `ToyKit/Assets/` |
 
 ```cpp
 auto* assets = GetAssetManager();
 auto image = assets->GetTexture(toy::Mount::Assets, "Textures/player.png");
-auto mesh = assets->GetMesh(toy::Mount::KitGear, "Models/hero.glb", true);
+auto mesh = assets->GetMesh(toy::Mount::Definitions, "Models/hero.glb", true);
 auto font = assets->GetFont(toy::Mount::ToyKit, "Font/Hermit-Bold.otf", 16);
 auto path = assets->ResolvePath(toy::Mount::Assets, "Data/stage.json");
 

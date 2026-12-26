@@ -1,3 +1,4 @@
+#include "KitCore/DefinitionPaths.h"
 #include "GearUI/Theme.h"
 #include "Camera/CameraManager.h"
 #include "Common/DesignerControls.h"
@@ -212,7 +213,7 @@ struct Workspace final : studio::assets::Editor
     fs::path File() const override
     {
         if (opened.empty()) return {};
-        return toy::kit::GearPaths::Folder("Characters") / opened.filename();
+        return toy::kit::DefinitionPaths::Folder("Characters") / opened.filename();
     }
 
     void Commands() override
@@ -360,7 +361,7 @@ struct Workspace final : studio::assets::Editor
         auto reply = std::make_unique<std::promise<std::string>>();
         selection = reply->get_future();
         static constexpr SDL_DialogFileFilter filter{"Animated model", "gltf;glb"};
-        SDL_ShowOpenFileDialog(Selected, reply.release(), nullptr, &filter, 1, Utf8(project.Paths().Directory(toy::kit::GearPaths::Models)).c_str(), false);
+        SDL_ShowOpenFileDialog(Selected, reply.release(), nullptr, &filter, 1, Utf8(project.Paths().Directory(toy::kit::DefinitionPaths::Models)).c_str(), false);
     }
 
     void Refresh()
@@ -586,7 +587,7 @@ struct Workspace final : studio::assets::Editor
         }
         if (ImGui::IsWindowAppearing())
         {
-            models = project.Paths().Meshes(toy::kit::GearPaths::Models);
+            models = project.Paths().Meshes(toy::kit::DefinitionPaths::Models);
         }
         if (ImGui::Selectable(Label("Browse...")))
         {
@@ -595,7 +596,7 @@ struct Workspace final : studio::assets::Editor
         ImGui::Separator();
         if (models.empty())
         {
-            ImGui::TextDisabled(Tr("Place animated models in %s"), Utf8(project.Paths().Directory(toy::kit::GearPaths::Models)).c_str());
+            ImGui::TextDisabled(Tr("Place animated models in %s"), Utf8(project.Paths().Directory(toy::kit::DefinitionPaths::Models)).c_str());
         }
         for (const auto& model : models)
         {
@@ -1157,7 +1158,7 @@ struct Workspace final : studio::assets::Editor
                 parameters::Integers(Label("Hit parameters"), character.combat->hitParameters, hitParameterName);
             }
             ImGui::TextWrapped("%s", Tr("Tune targeting and behavior in Behavior Designer under Agent and State parameters."));
-            const auto registry = rt::CharacterRegistry::ForProject(project.game, character);
+            const auto registry = rt::CharacterRegistry::ForProject(project.Paths(), character);
             if (IsPlayer() && (registry.readResource || !character.actions.empty() || !character.resources.empty()))
                 skills.Draw(character, registry, project.game);
             Assignment(registry);
@@ -1596,7 +1597,7 @@ struct Workspace final : studio::assets::Editor
                 {
                     try
                     {
-                        const auto registry = rt::CharacterRegistry::ForProject(project.game, character);
+                        const auto registry = rt::CharacterRegistry::ForProject(project.Paths(), character);
                         blocked = registry.UnlinkedDependency(index.Effective(character));
                     }
                     catch (const std::exception& e)

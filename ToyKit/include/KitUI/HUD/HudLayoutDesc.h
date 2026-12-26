@@ -1,4 +1,5 @@
 #pragma once
+#include "KitCore/DefinitionPaths.h"
 
 #include "UI/UILayout.h"
 #include "Input/InputSystem.h"
@@ -123,17 +124,17 @@ struct HudLayoutDesc
     std::map<std::string, UIRect> Resolve(const UIRect& root) const;
 };
 
-// KitGear/Scenes/<scene>/HUD.json がなければシーンと同名の HUD を使う。
+// 定義データ/Scenes/<scene>/HUD.json がなければシーンと同名の HUD を使う。
 struct HudAssignment
 {
     std::filesystem::path path;
     std::string hudID;
     std::string source;
 };
-HudAssignment LoadHudAssignment(const std::filesystem::path& assets, const std::string& sceneID);
-void SaveHudAssignment(const std::filesystem::path& assets, const std::string& sceneID,
+HudAssignment LoadHudAssignment(const DefinitionPaths& paths, const std::string& sceneID);
+void SaveHudAssignment(const DefinitionPaths& paths, const std::string& sceneID,
                        const HudAssignment& original, const std::string& hudID);
-HudLayoutDesc LoadSceneHud(const std::filesystem::path& assets, const std::string& sceneID);
+HudLayoutDesc LoadSceneHud(const DefinitionPaths& paths, const std::string& sceneID);
 
 void ValidateHudLayout(const HudLayoutDesc& hud);
 HudLayoutDesc ParseHudLayout(const std::string& json);

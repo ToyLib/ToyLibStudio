@@ -11,7 +11,7 @@
 #include "../../ToyKit/src/KitScript/LuaCallback.h"
 #include "../../ToyKit/src/KitScript/LuaSignal.h"
 #include "KitPhase/PhaseController.h"
-#include "KitStudio/GearPaths.h"
+#include "../../Game/ProjectData.h"
 #include "KitScene/IScene.h"
 #include <fstream>
 #include <filesystem>
@@ -23,7 +23,7 @@ using namespace toy::kit;
 
 EventRegistry ScenarioEventsForTests()
 {
-    auto events = ProjectEvents(std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji");
+    auto events = ProjectEvents(game_entry::ProjectData(std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji"));
     events.Register({"Test.Done"});
     return events;
 }
@@ -63,16 +63,16 @@ void EquivalentSignals()
     draft.New(gear / "Scenarios","Result");
     draft.data.nodes.front().text = "Done";
     draft.data.nodes.front().routes = code.lines.at("start").routes;
-    draft.Save(ProjectEvents(game));
+    draft.Save(ProjectEvents(game_entry::ProjectData(game)));
     flow_designer::PhaseDraft phase;
     phase.Open(gear / "Scenes/Room");
     phase.data = phases;
-    phase.Save(gear / "Scenarios",ProjectEvents(game));
+    phase.Save(gear / "Scenarios",ProjectEvents(game_entry::ProjectData(game)));
     FlowDocument flow;
     flow.AddScene("Room",0,0);
     SaveFlow(gear / "GameFlow.json",flow,nullptr);
-    auto saved = ReadFlowProject(game);
-    saved.Validate(ProjectEvents(game));
+    auto saved = ReadFlowProject(game_entry::ProjectData(game));
+    saved.Validate(ProjectEvents(game_entry::ProjectData(game)));
     CHECK(saved.scenarios.at("Result").lines == code.lines && json.lines == code.lines);
     CHECK(saved.scenes.at("Room").phases == phases);
 
@@ -85,8 +85,8 @@ void EquivalentSignals()
     CHECK(rejects([&] { definitions.Build().Make("Test.Result",{{"score",7.0}}); }));
     draft.data.nodes.front().routes.front().emission->payload["score"] = 7.0;
     auto invalid = ParseScenario(ScenarioJson(draft.data));
-    CHECK(rejects([&] { ValidateEventReferences(ProjectEvents(game),invalid); }));
-    CHECK(rejects([&] { draft.Save(ProjectEvents(game)); }));
+    CHECK(rejects([&] { ValidateEventReferences(ProjectEvents(game_entry::ProjectData(game)),invalid); }));
+    CHECK(rejects([&] { draft.Save(ProjectEvents(game_entry::ProjectData(game))); }));
     CHECK(draft.Dirty() && LoadScenario(draft.file).lines == code.lines);
 
     auto exercise = [&](EventRegistry registry, PhaseDocument data, auto emit) {
@@ -148,7 +148,7 @@ void EquivalentSignals()
         {"id":"a","text":"Done","scope":"Scene"}]})"); }));
     exercise(definitions.Build(),phases,play(code));
     exercise(ParseEvents(EventsJson(definitions)).Build(),ParsePhases(PhasesJson(phases)),play(json));
-    exercise(ProjectEvents(game),*saved.scenes.at("Room").phases,play(saved.scenarios.at("Result")));
+    exercise(ProjectEvents(game_entry::ProjectData(game)),*saved.scenes.at("Room").phases,play(saved.scenarios.at("Result")));
     exercise(definitions.Build(),phases,[&](EventBus& bus) {
         bus.EmitSignal("Test.Result",payload);
     });
@@ -178,7 +178,7 @@ void EventDefinitions()
     namespace fs = std::filesystem;
     EventCatalog catalog;
     const auto sample = fs::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji";
-    ReadFlowProject(sample).Validate(ProjectEvents(sample));
+    ReadFlowProject(game_entry::ProjectData(sample)).Validate(ProjectEvents(game_entry::ProjectData(sample)));
     catalog.Open(sample);
     catalog.Scan();
     CHECK(catalog.errors.empty());
@@ -272,12 +272,12 @@ void EventDefinitions()
     rejected = false;
     try { catalog.Save(); }
     catch (const std::invalid_argument&) { rejected = true; }
-    CHECK(rejected && ProjectEvents(game).Find("Test.Choice"));
+    CHECK(rejected && ProjectEvents(game_entry::ProjectData(game)).Find("Test.Choice"));
     std::ofstream(game/"KitGear/Scenarios/Talk.json") << "{";
     rejected = false;
     try { catalog.Save(); }
     catch (const std::invalid_argument&) { rejected = true; }
-    CHECK(rejected && !catalog.errors.empty() && ProjectEvents(game).Find("Test.Choice"));
+    CHECK(rejected && !catalog.errors.empty() && ProjectEvents(game_entry::ProjectData(game)).Find("Test.Choice"));
     fs::remove_all(game);
 }
 
@@ -595,8 +595,8 @@ void IntegratedWorkspace()
     talk.Save();
     CHECK(!talk.error && !talk.doc.Dirty());
     CHECK(!snapshot.Get("MasterTalk").lines.at("offer").routes.front().emission->scope);
-    auto saved = ReadFlowProject(game);
-    const auto registry = ProjectEvents(game);
+    auto saved = ReadFlowProject(game_entry::ProjectData(game));
+    const auto registry = ProjectEvents(game_entry::ProjectData(game));
     saved.Validate(registry);
     catalog.Scan();
     auto warnings = [&](const auto& links) {
@@ -734,7 +734,7 @@ void Scenarios()
     const auto dir = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path()
         / "Game/OniTaiji/KitGear/Scenarios";
     ScenarioCatalog catalog;
-    catalog.Load(dir.parent_path().parent_path());
+    catalog.Load(game_entry::ProjectData(dir.parent_path().parent_path()));
     const auto& intro = catalog.Get("Prologue");
     const auto& opening = intro.lines.at(intro.start);
     CHECK(opening.speaker.empty() && opening.camera && opening.environment == "Narration");
@@ -824,7 +824,7 @@ void ScenarioEvents()
     std::ofstream(file) << R"({"eventID":"Talk","start":"a","nodes":[{"id":"a","text":"Hello"}]})";
 
     ScenarioCatalog catalog;
-    catalog.Load(assets);
+    catalog.Load(game_entry::ProjectData(assets));
     toy::Application app;
     Body npc(app);
     EventBus bus;
@@ -854,7 +854,7 @@ void ScenarioEvents()
     };
     CHECK(unavailable("renamed"));
     fs::copy_file(file, dir.parent_path() / "other.json");
-    catalog.Load(assets);
+    catalog.Load(game_entry::ProjectData(assets));
     CHECK(unavailable("Talk"));
     fs::remove_all(assets);
 

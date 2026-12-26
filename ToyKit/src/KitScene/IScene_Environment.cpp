@@ -1,3 +1,4 @@
+#include "KitCore/DefinitionPaths.h"
 #include "Utils/Log.h"
 #include "KitScene/IScene.h"
 #include "Engine/Core/Application.h"
@@ -25,7 +26,7 @@ void IScene::SetAudio(SceneAudioDesc settings)
 
 bool IScene::LoadEnvironment(const std::string& file)
 {
-    const auto path = (mApp->GetAssetManager()->ResolveLogicalPath(file)).string();
+    const auto path = DefinitionPaths::ResolveMounted(*mApp->GetAssetManager(), file).string();
     if (mEnvironment)
     {
         return mEnvironment->Path() == path && mEnvironment->Reload();

@@ -46,7 +46,7 @@ void ApplyLighting(LightingManager& lm, const EnvironmentDesc& d)
 
 SceneEnvironment::SceneEnvironment(Application& app, std::string path,
                                    const std::string& sceneID)
-    : mApp(app), mSceneID(SceneDirectory(sceneID).empty() ? "" : sceneID),
+    : mApp(app), mSceneID(DefinitionPaths::SceneDirectory(sceneID).empty() ? "" : sceneID),
       mDefaultPath(path), mPath(std::move(path))
 {
     auto lm = app.GetRenderer()->GetLightingManager();

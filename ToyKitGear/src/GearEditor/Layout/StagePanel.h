@@ -7,7 +7,7 @@
 #include "DifficultyPanel.h"
 #include "LayoutRotation.h"
 #include "TerrainEditor.h"
-#include "KitStudio/GearPaths.h"
+#include "KitCore/DefinitionPaths.h"
 #include <imgui.h>
 #include <algorithm>
 #include <array>
@@ -31,7 +31,7 @@ class StagePanel
 {
 public:
     // この描画で下書きが変更されたかを返す。ファイルへの保存は呼び出し側が行う。
-    bool Draw(LayoutDraft& draft, const GearPaths& paths, IScene& scene, AssetManager& assets)
+    bool Draw(LayoutDraft& draft, const DefinitionPaths& paths, IScene& scene, AssetManager& assets)
     {
         bool dirty = BackgroundControls(draft.desc.background2D, paths, scene);
         mDifficulty.Draw(paths);
@@ -147,7 +147,7 @@ public:
 private:
     DifficultyPanel mDifficulty;
 
-    static bool EditSettings(SceneLayoutDesc& layout, const GearPaths& paths, AssetManager& assets)
+    static bool EditSettings(SceneLayoutDesc& layout, const DefinitionPaths& paths, AssetManager& assets)
     {
         if (!ImGui::CollapsingHeader(Label("Scene settings"))) return false;
         ImGui::TextDisabled("%s", Tr("Save and restart the scene to apply."));
@@ -161,7 +161,7 @@ private:
         {
             namespace fs = std::filesystem;
             std::set<std::string> options(ids.begin(), ids.end());
-            for (const auto& dir : {paths.Directory(GearPaths::Captures),
+            for (const auto& dir : {paths.Directory(DefinitionPaths::Captures),
                                     fs::path(assets.ResolvePath(toy::Mount::ToyKit, "Templates/Captures"))})
             {
                 std::error_code ec;
@@ -169,7 +169,7 @@ private:
                 {
                     const auto& path = it->path();
                     const auto id = path.stem().string();
-                    if (path.extension() == ".json" && GearPaths::ValidId(id)) options.insert(id);
+                    if (path.extension() == ".json" && DefinitionPaths::ValidId(id)) options.insert(id);
                 }
             }
             for (const auto& id : options)
@@ -259,7 +259,7 @@ private:
         return source && source->ocean ? scene.GetStage().FindOcean(*source) : nullptr;
     }
 
-    bool AddGroundMenu(LayoutDraft& draft, const GearPaths& paths)
+    bool AddGroundMenu(LayoutDraft& draft, const DefinitionPaths& paths)
     {
         if (ImGui::Button(Label("+ Add")))
         {
@@ -362,7 +362,7 @@ private:
         ImGui::EndListBox();
     }
 
-    bool Grounds(LayoutDraft& draft, const GearPaths& paths, IScene& scene, AssetManager& assets)
+    bool Grounds(LayoutDraft& draft, const DefinitionPaths& paths, IScene& scene, AssetManager& assets)
     {
         bool dirty = AddGroundMenu(draft,paths);
         ImGui::SameLine();
@@ -418,7 +418,7 @@ private:
     }
 
     // 地面の種類に応じて形状、衝突、移動範囲への参加を編集する。
-    bool GroundInspector(GroundDesc& entry, const GearPaths& paths, AssetManager& assets,
+    bool GroundInspector(GroundDesc& entry, const DefinitionPaths& paths, AssetManager& assets,
                          OceanComponent* preview)
     {
         bool dirty = false;
@@ -687,7 +687,7 @@ private:
     std::optional<Background2DDesc> previewBackground;
     bool imageLoaded = true;
 
-    bool BackgroundControls(Background2DDesc& bg, const GearPaths& paths, IScene& scene)
+    bool BackgroundControls(Background2DDesc& bg, const DefinitionPaths& paths, IScene& scene)
     {
         ImGui::SeparatorText(Tr("Background 2D"));
         ImGui::PushID("Background2D");
@@ -697,10 +697,10 @@ private:
             if (ImGui::IsWindowAppearing())
             {
                 const std::initializer_list<std::string_view> images = {".png", ".jpg", ".jpeg", ".bmp"};
-                textures = paths.AssetFiles(GearPaths::Textures, images);
+                textures = paths.AssetFiles(DefinitionPaths::Textures, images);
                 if (paths.Enabled())
                 {
-                    const auto local = GearPaths(paths.Resolve("Assets")).Files(nullptr, images);
+                    const auto local = DefinitionPaths(paths.Resolve("Assets"), {}).Files(nullptr, images);
                     textures.insert(textures.end(), local.begin(), local.end());
                 }
             }
@@ -858,7 +858,7 @@ private:
 
     std::vector<std::string> terrains, meshes;
 
-    bool AssetPicker(const GearPaths& paths, const char* label, std::string& selected, bool terrain)
+    bool AssetPicker(const DefinitionPaths& paths, const char* label, std::string& selected, bool terrain)
     {
         if (!ImGui::BeginCombo(label,selected.c_str()))
         {
@@ -869,12 +869,12 @@ private:
         return changed;
     }
 
-    bool AssetChoices(const GearPaths& paths, std::string& selected, bool terrain)
+    bool AssetChoices(const DefinitionPaths& paths, std::string& selected, bool terrain)
     {
         auto& files = terrain ? terrains : meshes;
         if (ImGui::IsWindowAppearing())
         {
-            files = terrain ? TerrainAsset::List(paths) : paths.Meshes(paths.Enabled() ? GearPaths::Terrain : nullptr);
+            files = terrain ? TerrainAsset::List(paths) : paths.Meshes(paths.Enabled() ? DefinitionPaths::Terrain : nullptr);
             if (!terrain && !paths.Enabled())
             {
                 std::stable_partition(files.begin(),files.end(),[](const auto& path) {

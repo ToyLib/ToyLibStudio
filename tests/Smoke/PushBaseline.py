@@ -27,12 +27,12 @@ compilefile('FirstLight/FirstLight.cpp','PushGame',[
     ('    const unsigned steps=paused ? 0 : stepper.Advance(deltaTime*Rates[speed]);',code)])
 
 main = next(x for x in commands if x["file"].endswith("/RegisterGame.cpp"))
-compile_source(main, "PushMain", r"""#include "KitStudio/GearPaths.h"
+compile_source(main, "PushMain", r"""#include "ProjectData.h"
 #include "FirstLight/Entry.h"
 #include "Render/RenderBackendState.h"
 int main(int argc,char** argv){
  toy::RenderBackendState::Get().Set(toy::ParseRenderBackend(argv[1]));
- game_entry::FirstLight::Application app; toy::kit::GearPaths::Mount(*app.GetAssetManager(), "Game/FirstLight");
+ game_entry::FirstLight::Application app; game_entry::ProjectData::Mount(*app.GetAssetManager(), "Game/FirstLight");
  if(!app.Initialize())return 1;
  auto timer=SDL_AddTimer(30000,[](void*,SDL_TimerID,Uint32)->Uint32{
  SDL_Event e{};e.type=SDL_EVENT_QUIT;SDL_PushEvent(&e);return 0;},nullptr);

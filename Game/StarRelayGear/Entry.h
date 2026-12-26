@@ -1,12 +1,12 @@
 #pragma once
-#include "KitStudio/GearPaths.h"
+#include "../ProjectData.h"
 
 #include "KitCore/GameApplication.h"
 
 namespace game_entry::StarRelayGear
 {
 // ランチャーとゲームの両方がこの関数を使い、KitGear フォルダから編集済みのデータを読み込めるようにします。
-inline constexpr auto& ProjectMount = toy::kit::GearPaths::Mount;
+inline constexpr auto& ProjectMount = game_entry::ProjectData::Mount;
 inline constexpr char DisplayName[] = "Star Relay Gear";
 inline constexpr int VirtualWidth = 1280;
 inline constexpr int VirtualHeight = 720;

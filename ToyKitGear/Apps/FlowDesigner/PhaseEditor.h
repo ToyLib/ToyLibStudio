@@ -3,7 +3,7 @@
 #include "GearUI/Theme.h"
 #include "Document.h"
 #include "RenameDialog.h"
-#include "KitStudio/GearPaths.h"
+#include "../../../Game/ProjectData.h"
 #include "../EventFilterEditor.h"
 #include "KitPhase/PhaseDesc.h"
 #include "GearUI/Text.h"
@@ -27,9 +27,10 @@ struct PhaseEditor
 
     void ScanScenes(const fs::path& game)
     {
-        const auto root = toy::kit::GearPaths(game).Directory(toy::kit::GearPaths::Scenes);
+        const game_entry::ProjectData paths(game);
+        const auto root = paths.Directory(toy::kit::DefinitionPaths::Scenes);
         std::vector<fs::path> found;
-        for (const auto& id : toy::kit::ListFlowScenes(game)) found.push_back(root / id);
+        for (const auto& id : toy::kit::ListFlowScenes(paths)) found.push_back(root / id);
         scenes = std::move(found);
     }
 

@@ -1,7 +1,7 @@
 #include "GearUI/Theme.h"
 #include "HudEditor.h"
 #include "KitEvent/EventDocument.h"
-#include "KitStudio/GearPaths.h"
+#include "../../../../Game/ProjectData.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <SDL3/SDL.h>
@@ -30,7 +30,7 @@ void HudEditor::MenuItems(std::vector<HudMenuItem>& items, bool pause)
             }
             try
             {
-                const auto events = ProjectEvents(assetRoot);
+                const auto events = ProjectEvents(game_entry::ProjectData(assetRoot));
                 for (const auto& [name, desc] : events.Definitions())
                 {
                     if ((desc.defaultScope != EventScope::Scene && desc.defaultScope != EventScope::Game) ||
@@ -145,7 +145,7 @@ void HudEditor::WidgetInspector(HudSlotDesc& slot)
     {
         if (ImGui::IsWindowAppearing())
         {
-            fonts = GearPaths(assetRoot).AssetFiles(GearPaths::Font, {".ttf", ".otf", ".ttc"});
+            fonts = game_entry::ProjectData(assetRoot).AssetFiles(DefinitionPaths::Font, {".ttf", ".otf", ".ttc"});
         }
         for (const auto& font : fonts)
         {
@@ -245,8 +245,8 @@ void HudEditor::WidgetInspector(HudSlotDesc& slot)
 void HudEditor::RefreshTextures()
 {
     measuredTexture.clear();
-    const GearPaths paths(assetRoot);
-    textures = paths.Files(GearPaths::Textures, {".png", ".jpg", ".jpeg", ".bmp"});
+    const game_entry::ProjectData paths(assetRoot);
+    textures = paths.Files(DefinitionPaths::Textures, {".png", ".jpg", ".jpeg", ".bmp"});
 }
 
 // 画像スロットの表示元と、サイズ変更時に維持する画像の縁を設定する。
@@ -313,7 +313,7 @@ void HudEditor::ImageInspector(HudSlotDesc& slot)
         return;
     }
     const auto display = [](const std::string& path) {
-        static const auto prefix = GearPaths::Prefix(GearPaths::Textures);
+        static const auto prefix = DefinitionPaths::Prefix(DefinitionPaths::Textures);
         return path.starts_with(prefix) ? path.c_str() + prefix.size() : path.c_str();
     };
     ImGui::TextDisabled("%s", Tr("Texture   /   KitGear/Textures"));
@@ -370,7 +370,7 @@ void HudEditor::ImageInspector(HudSlotDesc& slot)
         sourceWidth = sourceHeight = 0;
         if (!slot.texture.empty())
         {
-            if (auto* surface = IMG_Load((GearPaths(assetRoot).Resolve(slot.texture)).string().c_str()))
+            if (auto* surface = IMG_Load((game_entry::ProjectData(assetRoot).Resolve(slot.texture)).string().c_str()))
             {
                 sourceWidth = surface->w;
                 sourceHeight = surface->h;

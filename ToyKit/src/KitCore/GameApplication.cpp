@@ -1,6 +1,6 @@
 #include "KitEvent/EventDocument.h"
 #include "KitCore/GameApplication.h"
-#include "KitStudio/GearPaths.h"
+#include "KitCore/DefinitionPaths.h"
 #include "Audio/AudioSystem.h"
 #include <optional>
 #include <stdexcept>
@@ -18,8 +18,8 @@ GameApplication::GameApplication(const std::string& project, std::string title,
 void GameApplication::InitGame()
 {
     const auto& assets = *GetAssetManager();
-    const auto file = GearPaths::IsManaged(assets)
-        ? assets.ResolvePath(toy::Mount::KitGear, "GameFlow.json") : std::filesystem::path{};
+    const auto file = DefinitionPaths::IsManaged(assets)
+        ? DefinitionPaths(assets).Resolve(DefinitionPaths::Flow()) : std::filesystem::path{};
     RegisterProjectEvents(mFlow.GetEventRegistry(), assets);
     auto initial = ConfigureGame(mFlow);
     // Studio が開始候補を列挙する前に、フローの未登録ノードだけを補う。
@@ -54,7 +54,7 @@ void GameApplication::InitGame()
     }
     if (initial.empty())
     {
-        throw std::runtime_error(file.empty() ? "No initial scene or KitGear project for " + mProject
+        throw std::runtime_error(file.empty() ? "No initial scene or definitions mount for " + mProject
                                               : "Missing required flow: " + file.string());
     }
     if (overrideInitial)

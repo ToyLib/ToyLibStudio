@@ -14,7 +14,7 @@ int main(int argc, char** argv)
         toy::RenderBackendState::Get().Set(toy::ParseRenderBackend(argv[1]));
     }
     Application app;
-    CHECK(app.GetAssetManager()->SplitPath(toy::Mount::KitGear).first != toy::Mount::KitGear);
+    CHECK(app.GetAssetManager()->SplitPath(toy::Mount::Definitions).first != toy::Mount::Definitions);
     app.SetInitialVirtualResolution(VirtualWidth, VirtualHeight);
     CHECK(!app.GetApplicationUI());
     auto& flow = app.GetGameFlow();

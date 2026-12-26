@@ -1,7 +1,7 @@
 #pragma once
 
 #include "KitScene/SceneLayoutDocument.h"
-#include "KitStudio/GearPaths.h"
+#include "KitCore/DefinitionPaths.h"
 #include <unordered_set>
 #include <variant>
 #include <algorithm>
@@ -285,7 +285,7 @@ private:
         for (const auto* items : {&desc.npcs, &desc.companions, &desc.staticObjects})
             for (const auto& item : *items) used.insert(item.targetId);
 
-        const std::string prefix = GearPaths::ValidId(type) ? type : "NPC";
+        const std::string prefix = DefinitionPaths::ValidId(type) ? type : "NPC";
         for (size_t n = 1; ; ++n)
         {
             auto id = prefix + std::to_string(n);

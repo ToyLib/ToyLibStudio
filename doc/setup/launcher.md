@@ -32,7 +32,7 @@
 
 [登録コードの生成](../../cmake/GenerateGameFactories.cmake)で `Entry.h` ごとに初期化処理を決めます。Kit 単体の作品は `Entry.h` の先頭付近に `// @project ToyKit` を1行で記載します。ToyGen 専用作品は `// @project ToyGen` を使います。指定のない作品のシーン編集は [Studio 側](../../Studio/Launcher/SceneSetup.h) で登録します。
 
-KitGear のデータを使う作品は [OniTaiji の Entry.h](../../Game/OniTaiji/Entry.h) のように、作品の名前空間で `inline constexpr auto& ProjectMount = toy::kit::GearPaths::Mount;` を宣言します。同じ `ProjectMount` を `GameApplication` の第3引数に渡します。省略時は `ProjectPaths::Mount` が使われます。
+KitGear のデータを使う作品は [OniTaiji の Entry.h](../../Game/OniTaiji/Entry.h) のように、作品の名前空間で `inline constexpr auto& ProjectMount = game_entry::ProjectData::Mount;` を宣言します。同じ `ProjectMount` を `GameApplication` の第3引数に渡します。省略時は `ProjectPaths::Mount` が使われます。
 
 一覧の **Gear** はこの登録を示します。ToyKit 単体の作品には **ToyKit**、ToyGen の作品には **ToyGen** が表示されます。古い KitGear フォルダが残っていても表示は変わりません。Sandbox の作品にも同じ登録が適用されます。
 

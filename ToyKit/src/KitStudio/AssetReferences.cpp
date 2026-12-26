@@ -5,7 +5,7 @@
 namespace toy::kit {
 namespace fs = std::filesystem;
 
-DefinitionFiles::DefinitionFiles(const GearPaths& paths, const char* directory) : folder(directory)
+DefinitionFiles::DefinitionFiles(const DefinitionPaths& paths, const char* directory) : folder(directory)
 {
     for (const auto& file : paths.Files(directory, {".json"}))
     {
@@ -22,34 +22,34 @@ const std::string& DefinitionFiles::Require(const std::string& id) const
     return it->second;
 }
 
-fs::path DefinitionFiles::Destination(const GearPaths& paths, const std::string& id, const fs::path& opened) const
+fs::path DefinitionFiles::Destination(const DefinitionPaths& paths, const std::string& id, const fs::path& opened) const
 {
-    if (!GearPaths::ValidId(id)) throw std::invalid_argument("Invalid " + folder + " ID: " + id);
+    if (!DefinitionPaths::ValidId(id)) throw std::invalid_argument("Invalid " + folder + " ID: " + id);
     if (files.contains(id) && paths.Resolve(Require(id)) != opened)
         throw std::runtime_error("ID already exists: " + id);
     return opened.empty() ? paths.Directory(folder.c_str()) / (id + ".json") : opened;
 }
 
 namespace {
-void RequireAsset(const GearPaths& paths, const std::string& path)
+void RequireAsset(const DefinitionPaths& paths, const std::string& path)
 {
     if (!path.empty() && !fs::is_regular_file(paths.Resolve(path)))
         throw std::runtime_error("Missing asset: " + path);
 }
 }
 
-void ValidateReferences(const GearPaths& paths, const ParticleDefinition& particle)
+void ValidateReferences(const DefinitionPaths& paths, const ParticleDefinition& particle)
 {
     RequireAsset(paths, particle.texture);
 }
 
-void ValidateReferences(const GearPaths& paths, const ObjectData& object)
+void ValidateReferences(const DefinitionPaths& paths, const ObjectData& object)
 {
     RequireAsset(paths, object.model);
     RequireAsset(paths, object.texture);
     RequireAsset(paths, object.sound);
     if (object.particles.empty()) return;
-    const DefinitionFiles particles(paths, GearPaths::Particles);
+    const DefinitionFiles particles(paths, DefinitionPaths::Particles);
     for (const auto& ref : object.particles)
         ValidateReferences(paths, ReadParticle(paths.Resolve(particles.Require(ref.type))));
 }

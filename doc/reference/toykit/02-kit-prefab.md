@@ -29,6 +29,8 @@ Prefab の実体は呼び出し側で所有します。Prefab の破棄時には
 
 [ProjectileDesc](../../../ToyKit/include/KitProjectile/ProjectileDesc.h) は Projectile Designer で編集する設定です。`ReadProjectile` と `SaveProjectile` で`ToyKit.Projectile.1` 形式を読み書きします。`LoadProjectile` は外部 Lua も読み込み、設定とソースを含む `ProjectileAsset` を返します。
 
+Lua と定義をまとめて編集する場合は [ProjectileDocument](../../../ToyKit/include/KitStudio/ProjectileDocument.h) を使います。`Open` で得た値を編集し、`ValidateAssets` で参照先を確認してから `Save` に渡します。別名保存時に同じ Lua を共有するには第 3 引数を `true` にします。
+
 | 設定 | 用途 |
 |---|---|
 | `particle` | Particle Designer で作成した粒子の ID（必須） |
@@ -36,7 +38,7 @@ Prefab の実体は呼び出し側で所有します。Prefab の破棄時には
 | `flightSec` | 溜めを除く飛行時間。周回や停止中も経過 |
 | `orbit` | 単発では省略。弾幕では `OrbitDesc` に弾数、配置、離脱条件を指定 |
 | `impact` | 攻撃弾の判定サイズ、ダメージ、ノックバック継承、残留時間、着弾粒子と表示時間、命中音と音量 |
-| `individualScript` / `groupScript` | `KitGear/Scripts/Projectiles` 配下の Lua ファイル名。単発では `groupScript` を省略 |
+| `individualScript` / `groupScript` | `ProjectileScripts` 配下の Lua ファイル名（既定は `KitGear/Scripts/Projectiles`）。単発では `groupScript` を省略 |
 
 `MakeProjectileCreateInfo(app, desc)` は粒子を解決し、溜めと飛行時間の合計を [ProjectileCreateInfo](../../../ToyKit/include/KitProjectile/ProjectileCreateInfo.h) の寿命に設定します。プレイヤーの攻撃弾は `ProjectileShot::MakeCreateInfo` が判定とダメージを追加します。弾幕では一回の発射でこの生成情報を共有し、個別の Behavior は弾ごとに生成します。
 
@@ -46,7 +48,8 @@ Prefab の実体は呼び出し側で所有します。Prefab の破棄時には
 
 ```cpp
 // 単発。app は Application&、file は飛翔体 JSON のパス。
-const auto asset = toy::kit::LoadProjectile(file);
+const toy::kit::DefinitionPaths paths(*app.GetAssetManager());
+const auto asset = toy::kit::LoadProjectile(paths, file);
 const auto& desc = asset.desc;
 const auto info = toy::kit::MakeProjectileCreateInfo(app, desc);
 toy::kit::Projectile ball(&app, info);

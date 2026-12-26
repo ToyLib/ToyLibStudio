@@ -27,10 +27,31 @@ def definitions(folder, *, recursive=False, match_stem=True, allow_empty=False):
     return result
 
 
+def definition_dirs(studio):
+    """Resolve the same per-project directory keys as Gear Config for offline audits."""
+    settings = studio / "Settings.json"
+    mapping = read(settings).get("directories", {}) if settings.is_file() else {}
+    result = {}
+    for key in ("Characters", "StateGraphs", "BehaviorOverrides", "BehaviorScripts"):
+        default = "Scripts/Behaviors" if key == "BehaviorScripts" else key
+        value = mapping.get(key.lower(), default)
+        if (not value or value.endswith("/") or "\\" in value or ":" in value
+                or Path(value).is_absolute() or any(part in (".", "..") for part in value.split("/"))):
+            raise ValueError(f"Invalid directory for {key}")
+        directory = studio
+        for part in Path(value).parts:
+            directory /= part
+            if directory.is_symlink() or (directory.exists() and not directory.is_dir()):
+                raise ValueError(f"Invalid directory: {directory}")
+        result[key] = directory
+    return result
+
+
 def inventory(root, game, scanner=None):
     """キャラクター定義から振る舞いとスクリプトの参照をたどり、公開 API との不整合を報告する。"""
     base = root / "Game" / game
     studio = base / "KitGear"
+    dirs = definition_dirs(studio)
     kit = root / "ToyKit/Assets/Behaviors"
     catalog = (studio if studio.is_dir() else base) / "Generated/CharacterAPI.json"
     api = read(catalog)
@@ -40,7 +61,7 @@ def inventory(root, game, scanner=None):
     actions = {item["id"] for item in api["actions"]}
     player_only = {item["id"] for item in api["actions"] if item.get("playerOnly")}
     conditions = set(api["conditions"])
-    graphs = definitions(studio / "StateGraphs", allow_empty=True)
+    graphs = definitions(dirs["StateGraphs"], allow_empty=True)
     for key, graph in api.get("stateGraphs", {}).items():
         if graph["id"] != key or graph["version"] != 1:
             raise ValueError(f"Invalid native graph: {game}/{key}")
@@ -48,7 +69,7 @@ def inventory(root, game, scanner=None):
             raise ValueError(f"StateGraph JSON conflicts with C++: {game}/{key}")
         graphs[key] = (None, graph)
     assignments = api.get("assignments", {})
-    characters = definitions(studio / "Characters", recursive=True, allow_empty=bool(assignments))
+    characters = definitions(dirs["Characters"], recursive=True, allow_empty=bool(assignments))
     scripts = {}
     if not kit.is_dir():
         raise ValueError(f"Missing Kit presets: {kit}")
@@ -57,7 +78,7 @@ def inventory(root, game, scanner=None):
         if spec["id"] != "ToyKit.Preset." + path.stem:
             raise ValueError(f"Invalid preset ID: {path}")
         scripts[spec["id"]] = (path, path.with_suffix(".lua"), spec)
-    directory = studio / "Scripts/Behaviors"
+    directory = dirs["BehaviorScripts"]
     game_scripts = base / "Scripts/Behaviors"
     for name, spec in native.items():
         if "script" not in spec:
@@ -120,7 +141,7 @@ def inventory(root, game, scanner=None):
     for name, key in sorted(bindings.items()):
         if name in assignments and key not in api.get("stateGraphs", {}):
             raise ValueError(f"Missing C++ StateGraph: {game}/{name}")
-        patch = studio / "BehaviorOverrides" / f"{name}.json"
+        patch = dirs["BehaviorOverrides"] / f"{name}.json"
         if key in api.get("stateGraphs", {}) and patch.exists():
             path = relative(patch)
             delta = read(patch)
@@ -254,10 +275,14 @@ def inventory(root, game, scanner=None):
 def verify_runtime_dir(source, runtime_dir, games):
     groups = {"ToyKit/Assets/Behaviors": ("*.lua", "*.json"), "ToyKit/Assets/Scripts/Utilities": ("*.lua",)}
     for game in games:
-        for folder in ("Characters", "StateGraphs", "BehaviorOverrides"):
-            groups[f"Game/{game}/KitGear/{folder}"] = ("*.json",)
+        relative = Path("Game") / game / "KitGear"
+        dirs = definition_dirs(source / relative)
+        expected = {key: runtime_dir / path.relative_to(source) for key, path in dirs.items()}
+        if definition_dirs(runtime_dir / relative) != expected:
+            raise ValueError(f"Different behavior directory settings: {game}")
+        for key, folder in dirs.items():
+            groups[folder.relative_to(source)] = ("*.lua", "*.json") if key == "BehaviorScripts" else ("*.json",)
         groups[f"Game/{game}/Scripts/Behaviors"] = ("*.lua",)
-        groups[f"Game/{game}/KitGear/Scripts/Behaviors"] = ("*.lua", "*.json")
         groups[f"Game/{game}/KitGear/Generated"] = ("CharacterAPI.json", "BehaviorAPI.lua")
     for folder, patterns in groups.items():
         def files(root):

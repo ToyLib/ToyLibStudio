@@ -1,3 +1,4 @@
+#include "../../../Game/ProjectData.h"
 #include "KitEvent/EventDocument.h"
 #include "Project.h"
 #include "LuaAssist.h"
@@ -133,7 +134,7 @@ std::string BehaviorDraft::Name(const Project& project, std::string base) const
     {
         throw std::invalid_argument("Invalid Behavior ID: " + base);
     }
-    const rt::BehaviorProject files(project.game);
+    const rt::BehaviorProject files(project.Paths());
     for (int n = 1; ; ++n)
     {
         const auto name = n == 1 ? base : base + std::to_string(n);
@@ -192,7 +193,7 @@ std::string BehaviorDraft::Copy(const Project& project, const std::string& name,
         // 標準 Utility は複製先でも共通のルートを参照する。ローカルの補助関数だけを展開する。
         if (!module.starts_with("ToyKit.Utilities.") && ValidId(module))
         {
-            const auto body = ReadScript(project.game, module + ".lua");
+            const auto body = ReadScript(project.Paths(), module + ".lua");
             text.replace(pos, line.size() - pos, " = (function()\n" + body + "\nend)()");
         }
     }
@@ -228,7 +229,7 @@ void BehaviorDraft::Save(const Project& project, CharacterDesc& actor, rt::State
                          const fs::path& characterDirectory, const CharacterDesc* originalCharacter,
                          std::optional<bool> expectedNative) const
 {
-    const rt::BehaviorProject files(project.game);
+    const rt::BehaviorProject files(project.Paths());
     BehaviorIndex index;
     index.Refresh(project);
     const bool fresh = baseline.id.empty();
@@ -257,7 +258,7 @@ void BehaviorDraft::Save(const Project& project, CharacterDesc& actor, rt::State
 
     auto data = actor;
     auto pending = *this;
-    auto registry = rt::CharacterRegistry::ForProject(project.game, data);
+    auto registry = rt::CharacterRegistry::ForProject(project.Paths(), data);
     for (const auto& [id, text] : originals)
     {
         const auto& spec = registry.behaviors.at(id);
@@ -265,7 +266,7 @@ void BehaviorDraft::Save(const Project& project, CharacterDesc& actor, rt::State
         {
             throw std::runtime_error("Action declaration changed externally: " + id);
         }
-        if (spec.script != scripts.at(id).script || ReadScript(project.game, spec.script) != text)
+        if (spec.script != scripts.at(id).script || ReadScript(project.Paths(), spec.script) != text)
         {
             throw std::runtime_error("Lua changed externally: " + id);
         }
@@ -421,8 +422,8 @@ std::vector<CharacterEntry> ListCharacters(const fs::path& directory)
 // ファイルダイアログから直接選んだ場合も、解決後の拡張子と配置先をここで検査する。
 std::string ModelPath(const fs::path& game, const fs::path& file)
 {
-    const toy::kit::GearPaths paths(game);
-    using toy::kit::GearPaths;
+    const game_entry::ProjectData paths(game);
+
     const auto model = fs::canonical(file);
     const auto ext = StringUtil::ToLower(Utf8(model.extension()));
     if (ext != ".gltf" && ext != ".glb")
@@ -431,9 +432,9 @@ std::string ModelPath(const fs::path& game, const fs::path& file)
     }
     if (fs::is_regular_file(model))
     {
-        for (const auto* mount : {GearPaths::Root, GearPaths::Standard})
+        for (const auto* mount : {game_entry::ProjectData::Root, toy::kit::DefinitionPaths::Standard})
         {
-            const auto prefix = fs::path(mount) / GearPaths::Models;
+            const auto prefix = fs::path(mount) / toy::kit::DefinitionPaths::Models;
             const auto root = paths.Resolve(prefix);
             if (!fs::is_directory(root))
             {
@@ -480,7 +481,7 @@ void BehaviorIndex::Validate(const Project& project, const CharacterDesc& c, con
 {
     try
     {
-        const auto registry = rt::CharacterRegistry::ForProject(project.game, c);
+        const auto registry = rt::CharacterRegistry::ForProject(project.Paths(), c);
         registry.Validate(c, d);
         toy::kit::ValidateEventReferences(project.CurrentEvents(), d);
         for (const auto& state : d.states)
@@ -502,14 +503,14 @@ void BehaviorIndex::Validate(const Project& project, const CharacterDesc& c, con
 void BehaviorIndex::Refresh(const Project& project)
 {
     *this = {};
-    const rt::BehaviorProject files(project.game);
+    const rt::BehaviorProject files(project.Paths());
     auto catalog = files.Scan();
     definitions = std::move(catalog.definitions);
     issues = std::move(catalog.issues);
     // 同名 JSON があっても C++ が構造を所有する。
     try
     {
-        const auto registry = rt::CharacterRegistry::ForProject(project.game, {});
+        const auto registry = rt::CharacterRegistry::ForProject(project.Paths(), {});
         status = registry.status;
         assignments = registry.assignments;
         for (const auto& [id, graph] : registry.nativeGraphs)
@@ -579,7 +580,7 @@ void BehaviorIndex::Save(const Project& project, const rt::StateGraph& d, bool o
     {
         Validate(project, characters.at(id), d);
     }
-    rt::BehaviorProject(project.game).SaveGraph(d, original ? &*original : nullptr);
+    rt::BehaviorProject(project.Paths()).SaveGraph(d, original ? &*original : nullptr);
     Refresh(project);
 }
 

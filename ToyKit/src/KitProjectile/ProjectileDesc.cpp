@@ -6,7 +6,7 @@
 #include "../JsonKeys.h"
 #include <algorithm>
 #include <fstream>
-#include "KitStudio/GearPaths.h"
+#include "KitCore/DefinitionPaths.h"
 #include <cmath>
 #include <limits>
 
@@ -15,18 +15,18 @@ using Json = nlohmann::json;
 
 namespace fs = std::filesystem;
 
-std::vector<std::string> ListProjectileIds(const fs::path& game)
+std::vector<std::string> ListProjectileIds(const DefinitionPaths& paths)
 {
     std::vector<std::string> ids;
-    if (game.empty()) return ids;
+    if (paths.DataRoot().empty()) return ids;
     std::error_code ec;
-    const auto dir = game / GearPaths::Root / "Projectiles";
+    const auto dir = paths.DefinitionDirectory(DefinitionPaths::Projectiles);
     for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec))
     {
         const auto& path = it->path();
         if (path.extension() != ".json" || !it->is_regular_file(ec)) continue;
         const auto id = path.stem().string();
-        if (GearPaths::ValidId(id)) ids.push_back(id);
+        if (DefinitionPaths::ValidId(id)) ids.push_back(id);
     }
     std::sort(ids.begin(), ids.end());
     return ids;
@@ -34,26 +34,21 @@ std::vector<std::string> ListProjectileIds(const fs::path& game)
 
 static void CheckScriptName(const std::string& name)
 {
-    if (!name.ends_with(".lua") || !GearPaths::ValidId(name.substr(0, name.size() - 4)))
+    if (!name.ends_with(".lua") || !DefinitionPaths::ValidId(name.substr(0, name.size() - 4)))
         throw std::invalid_argument("Expected a Lua filename such as Orbit.lua");
 }
 
-fs::path ProjectileScriptPath(const fs::path& file, const std::string& name)
+fs::path ProjectileScriptPath(const DefinitionPaths& paths, const std::string& name)
 {
     CheckScriptName(name);
-    auto path = file.parent_path().parent_path();
-    for (const auto& part : fs::path("Scripts") / "Projectiles" / name)
-    {
-        path /= part;
-        if (fs::is_symlink(fs::symlink_status(path)))
-            throw std::invalid_argument("Symlink in projectile script path");
-    }
+    const auto path = paths.ScriptFile(DefinitionPaths::ProjectileScripts, name);
+    if (path.empty()) throw std::invalid_argument("Invalid projectile script path");
     return path;
 }
 
-std::string ReadProjectileScript(const fs::path& file, const std::string& name)
+std::string ReadProjectileScript(const DefinitionPaths& paths, const std::string& name)
 {
-    const auto path = ProjectileScriptPath(file, name);
+    const auto path = ProjectileScriptPath(paths, name);
     std::ifstream input(path, std::ios::binary);
     if (!input || !fs::is_regular_file(path)) throw std::runtime_error("Cannot read " + path.string());
     return {std::istreambuf_iterator<char>(input), {}};
@@ -85,7 +80,7 @@ ProjectileCreateInfo MakeProjectileCreateInfo(Application& app, const Projectile
 
 void ValidateProjectile(const ProjectileDesc& d)
 {
-    if (!GearPaths::ValidId(d.particle)) throw std::invalid_argument("Select a valid particle ID");
+    if (!DefinitionPaths::ValidId(d.particle)) throw std::invalid_argument("Select a valid particle ID");
     const auto& m = d.motion;
     if (!std::isfinite(m.speed) || !std::isfinite(m.homingRate) || !std::isfinite(d.LifeTime()) ||
         m.speed < 0 || m.chargeSec < 0 || m.homingRate < 0 || d.flightSec <= 0)
@@ -97,10 +92,10 @@ void ValidateProjectile(const ProjectileDesc& d)
             !std::isfinite(hit.lingerSec) || hit.lingerSec < 0 ||
             !std::isfinite(hit.particleSec) || hit.particleSec <= 0 ||
             !std::isfinite(hit.volume) || hit.volume < 0 || hit.volume > 1 ||
-            (!hit.particle.empty() && !GearPaths::ValidId(hit.particle)))
+            (!hit.particle.empty() && !DefinitionPaths::ValidId(hit.particle)))
             throw std::invalid_argument("Invalid projectile impact");
         const auto& path = hit.hitSE;
-        if (!path.empty() && ((!path.starts_with("KitGear/SE/") && !path.starts_with("ToyKit/SE/") &&
+        if (!path.empty() && ((!path.starts_with(DefinitionPaths::Prefix(DefinitionPaths::SE)) && !path.starts_with("ToyKit/SE/") &&
              !path.starts_with("Assets/SE/")) || path.find("..") != std::string::npos ||
              path.find('\\') != std::string::npos || path.find('\0') != std::string::npos || path.ends_with('/')))
             throw std::invalid_argument("Invalid impact SE path");
@@ -128,12 +123,12 @@ void ValidateProjectileAsset(const ProjectileAsset& asset)
     if (asset.desc.orbit) MakeGroupBehavior(asset);
 }
 
-static ProjectileAsset Resolve(const fs::path& file, const ProjectileDesc& desc)
+static ProjectileAsset Resolve(const DefinitionPaths& paths, const ProjectileDesc& desc)
 {
     ProjectileAsset asset;
     asset.desc = desc;
-    if (!desc.individualScript.empty()) asset.individualSource = ReadProjectileScript(file, desc.individualScript);
-    if (!desc.groupScript.empty()) asset.groupSource = ReadProjectileScript(file, desc.groupScript);
+    if (!desc.individualScript.empty()) asset.individualSource = ReadProjectileScript(paths, desc.individualScript);
+    if (!desc.groupScript.empty()) asset.groupSource = ReadProjectileScript(paths, desc.groupScript);
     ValidateProjectileAsset(asset);
     return asset;
 }
@@ -209,15 +204,15 @@ ProjectileDesc ReadProjectile(const fs::path& file)
     return d;
 }
 
-ProjectileAsset LoadProjectile(const fs::path& file)
+ProjectileAsset LoadProjectile(const DefinitionPaths& paths, const fs::path& file)
 {
-    return Resolve(file, ReadProjectile(file));
+    return Resolve(paths, ReadProjectile(file));
 }
 
-void SaveProjectile(const fs::path& file, const ProjectileDesc& d, const ProjectileDesc* original)
+void SaveProjectile(const DefinitionPaths& paths, const fs::path& file, const ProjectileDesc& d, const ProjectileDesc* original)
 {
     const auto data = Json::parse(ProjectileJson(d));
-    Resolve(file, d);
+    Resolve(paths, d);
     if (!file.parent_path().empty()) fs::create_directories(file.parent_path());
     detail::SaveDefinition(file, data, original, ReadProjectile, [](const auto& value) {
         return Json::parse(ProjectileJson(value));

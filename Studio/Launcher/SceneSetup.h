@@ -2,7 +2,7 @@
 
 #include "GearEditor/SceneViewer.h"
 #include "KitCore/GameApplication.h"
-#include "KitStudio/GearPaths.h"
+#include "KitCore/DefinitionPaths.h"
 #include "Utils/Log.h"
 
 namespace toy::launcher {
@@ -12,9 +12,9 @@ inline void AttachSceneEditor(kit::GameApplication& app, std::string stage = {})
 {
     if (!stage.empty())
     {
-        const auto layout = kit::GearPaths::Scene(stage) / "Layout.json";
+        const auto layout = toy::kit::DefinitionPaths::Scene(stage) / toy::kit::DefinitionPaths::LayoutFile;
         std::error_code ec;
-        if (!std::filesystem::is_regular_file(app.GetAssetManager()->ResolveLogicalPath(layout), ec))
+        if (!std::filesystem::is_regular_file(toy::kit::DefinitionPaths::ResolveMounted(*app.GetAssetManager(), layout), ec))
         {
             stage.clear();
         }
@@ -29,11 +29,11 @@ inline void AttachSceneEditor(kit::GameApplication& app, std::string stage = {})
         }
         for (const auto& id : flow.RegisteredSceneIDs())
         {
-            if (!kit::GearPaths::ValidId(id))
+            if (!toy::kit::DefinitionPaths::ValidId(id))
             {
                 continue;
             }
-            const auto dir = app.GetAssetManager()->ResolveLogicalPath(kit::GearPaths::Scene(id));
+            const auto dir = toy::kit::DefinitionPaths::ResolveMounted(*app.GetAssetManager(), toy::kit::DefinitionPaths::Scene(id));
             std::error_code ec;
             std::filesystem::create_directories(dir, ec);
             if (ec)

@@ -2,7 +2,7 @@
 #include "Launcher/Launcher.h"
 #include "GearDebug/DebugMonitor.h"
 #include "Utils/Log.h"
-#include "KitStudio/GearPaths.h"
+#include "../../Game/ProjectData.h"
 #include "LauncherWindow.h"
 #include "../ToyLua/ToyPreview.h"
 #include "Render/RenderBackendState.h"
@@ -85,7 +85,7 @@ const GameRegistration* FindGame(std::span<const GameRegistration> games, std::s
 
 bool UsesStudio(const GameRegistration& game)
 {
-    return !game.isTool && game.mount == kit::GearPaths::Mount;
+    return !game.isTool && game.mount == game_entry::ProjectData::Mount;
 }
 
 const GameRegistration* SelectGame(std::span<const GameRegistration> games,
@@ -161,7 +161,7 @@ std::unique_ptr<Application> CreateGameApplication(
             std::filesystem::equivalent(asset.game, directory, ec))
         {
             const auto id = asset.logical.parent_path().filename().string();
-            if (kit::GearPaths::ValidId(id) && asset.logical == kit::GearPaths::Scene(id) / "Layout.json")
+            if (toy::kit::DefinitionPaths::ValidId(id) && asset.logical == toy::kit::DefinitionPaths::Scene(id) / toy::kit::DefinitionPaths::LayoutFile)
             {
                 stage = id;
             }

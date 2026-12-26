@@ -1,3 +1,4 @@
+#include "../../Game/ProjectData.h"
 #include "KitStudio/AssetReferences.h"
 #include "TestSupport.h"
 #include "AssetDesigner/Document.h"
@@ -107,7 +108,7 @@ void RunAssetBrowserTests()
     lib.Remove(dir);
     fs::create_directories(root / "Particles/Fire");
     std::ofstream(root / "Particles/Fire/Trail.json") << "{}";
-    const toy::kit::GearPaths paths(game);
+    const game_entry::ProjectData paths(game);
     const toy::kit::DefinitionFiles particles(paths, "Particles");
     CHECK(particles.Require("Trail") == "KitGear/Particles/Fire/Trail.json");
     CHECK(rejects([&] { particles.Require("Missing"); }));

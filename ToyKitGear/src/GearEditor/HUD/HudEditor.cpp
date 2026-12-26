@@ -1,7 +1,7 @@
 #include "GearUI/Theme.h"
 #include "HudEditor.h"
 #include "../Common/SceneFileBar.h"
-#include "KitStudio/GearPaths.h"
+#include "KitCore/DefinitionPaths.h"
 #include "Engine/Core/Application.h"
 #include "GearUI/EditorUI.h"
 #include <imgui.h>
@@ -306,7 +306,7 @@ bool HudEditor::DeleteSelected()
 
 void HudEditor::AddSlot()
 {
-    if (!GearPaths::ValidId(newId) || Find(hud.slots, newId))
+    if (!DefinitionPaths::ValidId(newId) || Find(hud.slots, newId))
     {
         status = Tr("Use a unique ID starting with a letter (A-Z, a-z, 0-9, _).");
         failed = true;
@@ -349,7 +349,7 @@ void HudEditor::DrawPanel(const UIRect& screen)
         catch (const std::exception& e)
         {
             failed = true;
-            status = e.what();
+            status = Tr(e.what());
         }
     }
     if (editor::FileButton(Label("Revert")))
@@ -366,7 +366,8 @@ void HudEditor::DrawPanel(const UIRect& screen)
         Revert();
         status = Tr("Restored last saved settings");
     }
-    const bool shared = ready && assignment.hudID != scene;
+    const bool shared = ready && document.Id() != scene;
+    const auto& file = document.File();
     const auto target = file.empty() ? std::string{} : file.lexically_relative(assetRoot).generic_string();
     SceneFileBar::Status(target, Dirty(), shared && status.empty() ?
         Tr("Shared. Saving also updates the source HUD.") : status, failed);
@@ -399,7 +400,7 @@ void HudEditor::DrawContents(const UIRect& screen, bool shared)
             ImGui::EndCombo();
         }
         ImGui::SameLine();
-        ImGui::BeginDisabled(candidate.empty() || candidate == assignment.hudID);
+        ImGui::BeginDisabled(candidate.empty() || candidate == document.Id());
         if (ImGui::Button(Label("Assign HUD")))
         {
             try

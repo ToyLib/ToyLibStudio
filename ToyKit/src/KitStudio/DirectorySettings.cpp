@@ -1,6 +1,5 @@
 #include "../JsonDocument.h"
-#include "Utils/Log.h"
-#include "KitStudio/StudioSettings.h"
+#include "KitStudio/DirectorySettings.h"
 #include <fstream>
 #include <stdexcept>
 
@@ -21,7 +20,7 @@ nlohmann::json ReadSettings(const fs::path& file)
     std::ifstream input(file);
     if (!input)
     {
-        throw std::runtime_error("Cannot open Settings.json");
+        throw std::runtime_error("Cannot open directory settings");
     }
     auto result = nlohmann::json::parse(input);
     if (!result.is_object() || (result.contains("directories") && !result.at("directories").is_object()))
@@ -32,34 +31,33 @@ nlohmann::json ReadSettings(const fs::path& file)
 }
 }
 
-void StudioSettings::Create(const fs::path& game)
+void DirectorySettings::Create(const fs::path& file)
 {
-    const auto file = game / GearPaths::Root / "Settings.json";
     if (!detail::SaveJson(file, {{"directories", nlohmann::json::object()}}))
         throw std::runtime_error("Cannot create " + file.string());
 }
 
-StudioSettings::StudioSettings(const fs::path& game)
-    : file(game / GearPaths::Root / "Settings.json"), existed(fs::exists(file))
+DirectorySettings::DirectorySettings(const fs::path& settingsFile)
+    : file(settingsFile), existed(fs::exists(file))
 {
     // 保存時の競合検出用に読み込み時の内容を残し、編集は data にだけ反映する。
     original = existed ? ReadSettings(file) : nlohmann::json::object();
     data = original;
 }
 
-std::string StudioSettings::Value(const char* folder) const
+std::string DirectorySettings::Value(const char* folder) const
 {
     const auto key = Key(folder);
     if (data.contains("directories") && data.at("directories").contains(key))
     {
         return data.at("directories").at(key).get<std::string>();
     }
-    return folder;
+    return DefinitionPaths::DefaultDirectory(folder);
 }
 
-void StudioSettings::Set(const char* folder, const std::string& value)
+void DirectorySettings::Set(const char* folder, const std::string& value)
 {
-    if (value != folder)
+    if (value != DefinitionPaths::DefaultDirectory(folder))
     {
         data["directories"][Key(folder)] = value;
     }
@@ -73,22 +71,22 @@ void StudioSettings::Set(const char* folder, const std::string& value)
     }
 }
 
-void StudioSettings::Reset()
+void DirectorySettings::Reset()
 {
-    for (auto folder : GearPaths::Folders)
+    for (auto folder : DefinitionPaths::Folders)
     {
-        Set(folder, folder);
+        Set(folder, DefinitionPaths::DefaultDirectory(folder));
     }
 }
 
-AssetManager::Directories StudioSettings::Directories() const
+AssetManager::Directories DirectorySettings::Directories() const
 {
     // 既定のフォルダ名はそのまま解決できるため、変更した相対パスだけをマウントに渡す。
     AssetManager::Directories dirs;
-    for (auto folder : GearPaths::Folders)
+    for (auto folder : DefinitionPaths::Folders)
     {
         const auto value = Value(folder);
-        if (value == folder)
+        if (value == DefinitionPaths::DefaultDirectory(folder))
         {
             continue;
         }
@@ -117,37 +115,19 @@ AssetManager::Directories StudioSettings::Directories() const
     return dirs;
 }
 
-void StudioSettings::Save()
+void DirectorySettings::Save()
 {
     Directories();
     if (!existed && !Dirty())
     {
         if (fs::exists(file) || fs::is_symlink(file))
-            throw std::runtime_error("Settings.json changed on disk. Reload before saving.");
+            throw std::runtime_error("directory settings changed on disk. Reload before saving.");
         return;
     }
     if (!detail::SaveJson(file, data, !existed, [&] { return ReadSettings(file) == original; }, Dirty()))
-        throw std::runtime_error("Cannot save Settings.json. Check for external changes.");
+        throw std::runtime_error("Cannot save directory settings. Check for external changes.");
     original = data;
     existed = true;
 }
 
-GearPaths::GearPaths(const Path& assets)
-    : mAssets(assets), mStudio{assets / Root, {}}
-{
-    std::error_code ec;
-    mEnabled = !assets.empty() && fs::is_directory(mStudio.root, ec);
-    if (!mEnabled)
-    {
-        return;
-    }
-    try
-    {
-        mStudio.directories = StudioSettings(assets).Directories();
-    }
-    catch (const std::exception& e)
-    {
-        toy::LogWarn("%s/Settings.json: %s (using default directories)", mStudio.root.string().c_str(), e.what());
-    }
-}
 } // namespace toy::kit

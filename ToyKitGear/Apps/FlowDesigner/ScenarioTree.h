@@ -20,7 +20,7 @@ struct ScenarioTree
         {
             try
             {
-                const auto file = scene / "Phases.json";
+                const auto file = scene / toy::kit::DefinitionPaths::PhasesFile;
                 if (fs::exists(file)) saved.emplace(scene, toy::kit::ReadPhases(file));
             }
             catch (const std::exception& e) { errors[scene] = e.what(); }

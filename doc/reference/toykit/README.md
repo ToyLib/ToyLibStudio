@@ -34,7 +34,7 @@ ToyKit は ToyLib の Actor、Component、UI を組み合わせて、シーン�
 | 作品の開始時に失敗 | [GameApplication](../../../ToyKit/include/KitCore/GameApplication.h) | ConfigureGame が返す ID が登録済みか。初期シーンを作れない場合は例外 |
 | 制限時間が減らない | [TimedRound](../../../ToyKit/include/KitGameplay/TimedRound.h) | Ready で Start し、Update に秒数を渡したか |
 | 演出が見えない | [ParticleDefinition](../../../ToyKit/include/KitParticle/ParticleDefinition.h) | Attach の戻り値と配置先 Actor の寿命を確認 |
-| 設定が別の場所に保存された | [GearPaths](../../../ToyKit/include/KitStudio/GearPaths.h) | プロジェクトと実行時の作業ディレクトリを確認 |
+| 設定が別の場所に保存された | [DefinitionPaths](../../../ToyKit/include/KitCore/DefinitionPaths.h) | プロジェクトと実行時の作業ディレクトリを確認 |
 
 ## 開発機能とランチャー
 
@@ -60,6 +60,8 @@ ToyKit は ToyLib の Actor、Component、UI を組み合わせて、シーン�
 
 ## 定義の編集と保存
 
+[Desc・JSON・API の関係](../../development/architecture/desc-json-api.md) に、パスの決め方と Designer からの保存手順をまとめています。
+
 読み込んだ定義を保存時の比較用に残し、そのコピーを編集します。値を元に戻すと未保存の表示も消えます。プレビューの視点や再生位置は比較に含めません。
 
 ```cpp
@@ -71,11 +73,12 @@ toy::kit::SaveObject(file, draft, &original);
 original = draft;
 ```
 
-ここで `paths` は対象ゲームの `GearPaths`、`file` はオブジェクト定義の実ファイルです。保存が失敗した場合は比較用の値を更新せず、ファイルを再読み込みして差分を確認します。
+ここで `paths` は対象ゲームの `DefinitionPaths`、`file` はオブジェクト定義の実ファイルです。保存が失敗した場合は比較用の値を更新せず、ファイルを再読み込みして差分を確認します。
 
 | API | 新規作成 | 更新 |
 |---|---|---|
-| `SaveObject`、`SaveParticle`、`SaveProjectile`、`SaveCapture` | 第 3 引数を省略 | 読み込み時の定義へのポインター |
+| `SaveProjectile(paths, file, desc, original)` | 第 4 引数を省略 | 読み込み時の定義へのポインター |
+| `SaveObject`、`SaveParticle`、`SaveCapture` | 第 3 引数を省略 | 読み込み時の定義へのポインター |
 | `character::SaveCharacter`、`runtime::WriteDefinition` | 第 3 引数を省略 | 読み込み時の定義へのポインター。第 1 引数は保存先ディレクトリ |
 | `SaveFlow` | 第 3 引数に `nullptr` | 読み込み時の `FlowDocument` へのポインター |
 

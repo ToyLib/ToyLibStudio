@@ -1,10 +1,11 @@
+#include "../../../Game/ProjectData.h"
 #include "AssetDesigner/Document.h"
 #include "KitCore/ProjectPaths.h"
 #include "Library.h"
 #include <stdexcept>
 
 namespace studio::assets {
-using Paths = toy::kit::GearPaths;
+using Paths = game_entry::ProjectData;
 
 std::string Lower(std::string text)
 {
@@ -143,7 +144,7 @@ std::string Library::Designer(const Path& file) const
     }
     auto logical = Logical(file);
     auto folder = logical.parent_path();
-    if (logical == "KitGear/GameFlow.json")
+    if (logical == Paths::Flow())
     {
         return "FlowDesigner";
     }
@@ -151,11 +152,11 @@ std::string Library::Designer(const Path& file) const
     {
         return "AssetDesigner";
     }
-    if (Inside(folder, "KitGear/Scenarios") || (Inside(folder, "KitGear/Scenes") && logical.filename() == "Phases.json"))
+    if (Inside(folder, Paths::Folder(Paths::Scenarios)) || (Inside(folder, Paths::Folder(Paths::Scenes)) && logical.filename() == toy::kit::DefinitionPaths::PhasesFile))
     {
         return "FlowDesigner";
     }
-    if (folder.parent_path() == "KitGear/Scenes" && file.filename() == "Layout.json")
+    if (folder.parent_path() == Paths::Folder(Paths::Scenes) && file.filename() == toy::kit::DefinitionPaths::LayoutFile)
     {
         return Utf8(project.game.filename());
     }

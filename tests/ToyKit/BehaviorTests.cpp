@@ -1,4 +1,5 @@
 #include <fstream>
+#include "KitStudio/ProjectileDocument.h"
 #include "KitProjectile/ProjectileCreateInfo.h"
 #include "KitProjectile/Projectile.h"
 #include "KitScript/LuaEngine.h"
@@ -362,16 +363,18 @@ void ProjectileFlight()
 {
     toy::Application app;
     const auto dir = std::filesystem::temp_directory_path() / ("Flight_" + std::to_string(SDL_GetTicksNS()));
-    const auto file = dir / "Projectiles/Test.json";
+    const DefinitionPaths paths(dir, {dir, {{DefinitionPaths::Projectiles, "Data/Weapons/Spells"},
+                                            {DefinitionPaths::ProjectileScripts, "Code/Flight"}}});
+    const auto file = paths.Resolve(DefinitionPaths::Projectile("Test"));
     ProjectileDesc config;
     CHECK(std::abs(config.LifeTime() - 1.8f) < .00001f);
     config.particle = "FireBall";
-    SaveProjectile(file, config, {});
+    SaveProjectile(paths, file, config, {});
     const auto original = ReadProjectile(file);
     CHECK(original == config);
     config.orbit = OrbitDesc{};
     bool rejected = false;
-    try { SaveProjectile(file, config, &original); }
+    try { SaveProjectile(paths, file, config, &original); }
     catch (const std::invalid_argument&) { rejected = true; }
     CHECK(rejected);
     config.motion.chargeSec = 0;
@@ -382,14 +385,48 @@ void ProjectileFlight()
     config.motion.speed = 7.75f;
     config.motion.homingRate = 2.125f;
     config.flightSec = 8.5f;
-    std::filesystem::create_directories(dir / "Scripts/Projectiles");
-    const auto home = ProjectileScriptPath(file, config.individualScript);
+    std::filesystem::create_directories(dir / "Code/Flight");
+    const auto home = ProjectileScriptPath(paths, config.individualScript);
     std::ofstream(home) << "return {onTick=function(self,ctx) return 'Home' end}";
-    std::ofstream(ProjectileScriptPath(file, config.groupScript)) << "return {onTick=function(self,ctx) return 'Release' end}";
-    SaveProjectile(file, config, &original);
-    auto saved = LoadProjectile(file);
+    std::ofstream(ProjectileScriptPath(paths, config.groupScript)) << "return {onTick=function(self,ctx) return 'Release' end}";
+    SaveProjectile(paths, file, config, &original);
+    auto saved = LoadProjectile(paths, file);
     CHECK(saved.desc.impact == config.impact);
     CHECK(ProjectileJson(saved.desc) == ProjectileJson(config));
+    {
+        namespace fs = std::filesystem;
+        ProjectileDocument document;
+        auto edit = document.Open(paths, file);
+        CHECK(!document.Dirty(edit));
+        edit.individualSource += "\n-- edited";
+        const auto copy = paths.Resolve(DefinitionPaths::Projectile("Copy"));
+        std::ofstream(copy) << "occupied";
+        bool blocked = false;
+        try { document.Save(paths, copy, edit); }
+        catch (const std::runtime_error&) { blocked = true; }
+        CHECK(blocked && document.File() == file && document.Dirty(edit));
+        CHECK(!fs::exists(ProjectileScriptPath(paths, "CopyIndividual.lua")));
+        CHECK(!fs::exists(ProjectileScriptPath(paths, "CopyGroup.lua")));
+        CHECK(LoadProjectile(paths, file) == saved);
+        fs::remove(copy);
+        const auto created = document.Save(paths, copy, edit);
+        CHECK(created.size() == 2 && !document.Dirty(edit));
+        CHECK(LoadProjectile(paths, copy) == edit && LoadProjectile(paths, file) == saved);
+
+        const auto external = edit.individualSource + "\n-- external";
+        std::ofstream(ProjectileScriptPath(paths, edit.desc.individualScript), std::ios::binary) << external;
+        edit.groupSource += "\n-- local";
+        blocked = false;
+        try { document.Save(paths, copy, edit); }
+        catch (const std::runtime_error&) { blocked = true; }
+        CHECK(blocked && document.Dirty(edit));
+        CHECK(LoadProjectile(paths, copy).individualSource == external);
+        CHECK(LoadProjectile(paths, copy).groupSource == saved.groupSource);
+        CHECK(document.AcceptScript(edit, edit.desc.individualScript, external) == ProjectileDocument::Update::Accepted);
+        const auto changed = document.Save(paths, copy, edit);
+        CHECK(changed.size() == 1 && changed.contains("CopyGroup.lua"));
+        CHECK(LoadProjectile(paths, copy) == edit && !document.Dirty(edit));
+    }
     const auto json = nlohmann::json::parse(ProjectileJson(config));
     CHECK(json.at("format") == "ToyKit.Projectile.1" && json.at("motion").at("speed") == 7.75f);
     CHECK(json.at("groupScript") == "Release.lua" && json.at("individualScript") == "Home.lua");
@@ -398,7 +435,7 @@ void ProjectileFlight()
         auto bad = json;
         change(bad);
         std::ofstream(file) << bad;
-        try { LoadProjectile(file); }
+        try { LoadProjectile(paths, file); }
         catch (const std::exception&) { return true; }
         return false;
     };

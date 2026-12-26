@@ -2,7 +2,8 @@
 #include "Asset/Font/TextFont.h"
 #include "KitUI/HUD/HudLayoutDesc.h"
 #include "../../ToyKit/src/KitUI/HUD/HudWidgetBinding.h"
-#include "KitStudio/GearPaths.h"
+#include "../../Game/ProjectData.h"
+#include "KitStudio/HudDocument.h"
 #include "KitScene/IScene.h"
 #include <fstream>
 #include <filesystem>
@@ -11,6 +12,46 @@
 namespace tests {
 namespace {
 using namespace toy::kit;
+
+void HudDocuments()
+{
+    namespace fs = std::filesystem;
+    const auto root = fs::temp_directory_path() / ("HudDocument_" + std::to_string(SDL_GetTicksNS()));
+    fs::create_directories(root / "KitGear/Scenes/Field");
+    struct Cleanup { fs::path path; ~Cleanup() { std::error_code ec; fs::remove_all(path, ec); } } cleanup{root};
+    auto rejects = [](auto save) {
+        try { save(); }
+        catch (const std::runtime_error&) { return true; }
+        return false;
+    };
+    HudDocument doc(game_entry::ProjectData(root), "Field");
+    doc.Reload();
+    CHECK(doc.IsNew() && doc.Baseline().id == "Field");
+    auto layout = doc.Baseline();
+    doc.Save(layout);
+    CHECK(!doc.IsNew() && LoadSceneHud(game_entry::ProjectData(root), "Field") == layout);
+    doc.Save(layout);
+    std::ofstream(doc.File(), std::ios::app) << " ";
+    CHECK(rejects([&] { doc.Save(layout); }));
+    doc.Reload();
+    doc.Save(layout);
+
+    SaveHudLayout(root / game_entry::ProjectData::HUD("Shared"), {"Shared", {}}, {});
+    CHECK(doc.AvailableHuds() == std::vector<std::string>{"Shared"});
+    auto original = LoadHudAssignment(game_entry::ProjectData(root), "Field");
+    SaveHudAssignment(game_entry::ProjectData(root), "Field", original, "Shared");
+    CHECK(rejects([&] { doc.Save(layout); }));
+    doc.Reload();
+    CHECK(doc.Id() == "Shared" && doc.Baseline().id == "Shared");
+    fs::remove(doc.File());
+    CHECK(rejects([&] { doc.Reload(); }));
+    CHECK(doc.Baseline().id == "Shared");
+    HudDocument recover(game_entry::ProjectData(root), "Field");
+    CHECK(rejects([&] { recover.Reload(); }));
+    recover.Assign("Field");
+    recover.Reload();
+    CHECK(recover.Baseline() == layout);
+}
 
 void HudLayouts()
 {
@@ -135,6 +176,7 @@ void HudWidgets()
 
 void RunHudTests()
 {
+    HudDocuments();
     HudLayouts();
     HudWidgets();
 }

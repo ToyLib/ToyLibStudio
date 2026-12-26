@@ -2,7 +2,7 @@
 #include "../JsonDocument.h"
 #include "KitScene/SceneAudio.h"
 #include "../JsonKeys.h"
-#include "KitStudio/GearPaths.h"
+#include "KitCore/DefinitionPaths.h"
 #include "Audio/AudioSystem.h"
 #include "Utils/Log.h"
 #include <algorithm>
@@ -26,8 +26,8 @@ bool SceneAudioDesc::Valid() const
         return bgm.mode != BGMMode::Play;
     }
     const std::filesystem::path path(bgm.file);
-    return (bgm.file.starts_with(std::string(GearPaths::BGM) + "/") ||
-               bgm.file.starts_with(GearPaths::Prefix(GearPaths::BGM))) &&
+    return (bgm.file.starts_with(std::string(DefinitionPaths::BGM) + "/") ||
+               bgm.file.starts_with(DefinitionPaths::Prefix(DefinitionPaths::BGM))) &&
            path.has_filename() && path.lexically_normal().generic_string() == bgm.file &&
            bgm.file.find('\\') == std::string::npos;
 }
@@ -106,16 +106,16 @@ std::string SceneAudioJson(const SceneAudioDesc& desc)
     return detail::EncodeSceneAudio(desc).dump(2) + "\n";
 }
 
-// 保存済みの BGM/... と KitGear/BGM/... を API 境界で分ける。
+// 保存済みの BGM/... と 定義データ/BGM/... を API 境界で分ける。
 bool SceneAudioDesc::Play(AudioSystem& audio, MusicLayer layer) const
 {
     if (mode != BGMMode::Play || !Valid())
     {
         return false;
     }
-    const bool studio = file.starts_with(GearPaths::Prefix(GearPaths::BGM));
+    const bool studio = file.starts_with(DefinitionPaths::Prefix(DefinitionPaths::BGM));
     const auto path = studio ? file.substr(file.find('/') + 1) : file;
-    return audio.PlayMusic(layer, studio ? Mount::KitGear : Mount::Assets, path,
+    return audio.PlayMusic(layer, studio ? Mount::Definitions : Mount::Assets, path,
                             {.volume = volume, .fadeInSec = fadeInSec});
 }
 

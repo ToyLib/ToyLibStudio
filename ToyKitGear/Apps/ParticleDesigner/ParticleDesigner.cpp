@@ -5,7 +5,7 @@
 #include "Common/DesignerControls.h"
 #include "AssetDesigner/Editor.h"
 #include "Common/Project.h"
-#include "KitStudio/GearPaths.h"
+#include "KitCore/DefinitionPaths.h"
 #include "GearEditor/PreviewGuides.h"
 #include "GearEditor/Environment/LocalLightEditor.h"
 #include "Graphics/Mesh/PrimitiveComponent.h"
@@ -79,7 +79,7 @@ struct Workspace final : studio::assets::Editor
     fs::path File() const override
     {
         if (opened.empty()) return {};
-        return GearPaths::Folder(GearPaths::Particles) / opened.lexically_relative(project.Paths().Directory(GearPaths::Particles));
+        return toy::kit::DefinitionPaths::Folder(toy::kit::DefinitionPaths::Particles) / opened.lexically_relative(project.Paths().Directory(toy::kit::DefinitionPaths::Particles));
     }
 
     void Commands() override
@@ -123,7 +123,7 @@ struct Workspace final : studio::assets::Editor
     void Refresh()
     {
         auto paths = project.Paths();
-        textures = paths.Files(GearPaths::Textures, {".png", ".jpg", ".jpeg", ".bmp"});
+        textures = paths.Files(toy::kit::DefinitionPaths::Textures, {".png", ".jpg", ".jpeg", ".bmp"});
     }
 
     void Message(std::string message = {}, bool error = false)
@@ -205,7 +205,7 @@ struct Workspace final : studio::assets::Editor
     void Save(const std::string& id, bool copy)
     {
         const auto paths = project.Paths();
-        const DefinitionFiles files(paths, GearPaths::Particles);
+        const DefinitionFiles files(paths, toy::kit::DefinitionPaths::Particles);
         const auto file = files.Destination(paths, id, copy ? fs::path{} : opened);
         ValidateReferences(paths, draft);
         auto value = draft;
@@ -268,7 +268,7 @@ struct Workspace final : studio::assets::Editor
         if (ImGui::BeginPopupModal(Label("Save As"), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
             ImGui::InputText(Label("New ID"), &saveId);
-            ImGui::Text("%s/%s.json", Utf8(project.Paths().Directory(GearPaths::Particles).lexically_relative(project.game)).c_str(), saveId.c_str());
+            ImGui::Text("%s/%s.json", Utf8(project.Paths().Directory(toy::kit::DefinitionPaths::Particles).lexically_relative(project.game)).c_str(), saveId.c_str());
             if (failed)
             {
                 ImGui::TextWrapped("%s", status.c_str());
@@ -307,7 +307,7 @@ struct Workspace final : studio::assets::Editor
         ImGui::BeginDisabled(!opened.empty());
         ImGui::InputText("ID", &draft.id);
         ImGui::EndDisabled();
-        if (opened.empty() && !GearPaths::ValidId(draft.id))
+        if (opened.empty() && !toy::kit::DefinitionPaths::ValidId(draft.id))
         {
             ImGui::TextDisabled("%s", Tr("ID: letters, digits and _ starting with a letter"));
         }

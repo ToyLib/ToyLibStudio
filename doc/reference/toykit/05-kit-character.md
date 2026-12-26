@@ -47,7 +47,7 @@ body.SetHitReceiver([](toy::kit::Character& target, const toy::IntParameters& hi
 
 [OniTaiji の規則](../../../ToyKit/include/KitCharacter/Health.h) は正の `maxHp` から `hp` を初期化し、正の `damage` を引きます。`despawnOnDeath` は 0 で残留、1 で退場です。これらのキーの意味は作品が決めます。
 
-ゲーム中は `CharacterRegistry::ForRuntime(*app.GetAssetManager(), data)` で登録済みの行動と標準プリセットを取得します。Kit 単体では C++ で登録したキャラクターと作品の `Scripts/` を使います。`GearPaths::Mount` を指定した作品では、さらに KitGear のキャラクター定義、Lua 宣言、状態グラフ、行動の差分を利用できます。Designer は `ForProject(game, data)` に作品パスを渡し、編集用に生成した API も照合します。
+ゲーム中は `CharacterRegistry::ForRuntime(*app.GetAssetManager(), data)` で登録済みの行動と標準プリセットを取得します。Kit 単体では C++ で登録したキャラクターと作品の `Scripts/` を使います。`game_entry::ProjectData::Mount` を指定した作品では、さらに KitGear のキャラクター定義、Lua 宣言、状態グラフ、行動の差分を利用できます。Designer は `ForProject(paths, data)` に作品の `DefinitionPaths`を渡し、編集用に生成した API も照合します。
 
 | 決める内容 | 場所 |
 |---|---|

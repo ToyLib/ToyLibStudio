@@ -4,7 +4,7 @@
 #include "KitCore/ProjectPaths.h"
 #include "KitCharacter/CharacterRegistry.h"
 #include "KitCharacter/StateMachinePresets.h"
-#include "KitStudio/GearPaths.h"
+#include "KitCore/DefinitionPaths.h"
 #include "Utils/JsonHelper.h"
 #include <algorithm>
 #include <fstream>
@@ -218,16 +218,17 @@ CharacterRegistry CharacterRegistry::ForRuntime(const AssetManager& assets, cons
     CharacterRegistry registry;
     const auto game = ProjectPaths::Base(assets);
     RegisterProject(registry, game, data, std::move(definitions));
-    registry.LoadScripts(game, GearPaths::IsManaged(assets));
+    registry.LoadScripts(DefinitionPaths(assets));
     return registry;
 }
 
-CharacterRegistry CharacterRegistry::ForProject(const std::filesystem::path& game, const CharacterDesc& data,
+CharacterRegistry CharacterRegistry::ForProject(const DefinitionPaths& paths, const CharacterDesc& data,
                                                   std::shared_ptr<CharacterDefinitions> definitions)
 {
     CharacterRegistry registry;
+    const auto& game = paths.GameRoot();
     const bool linked = RegisterProject(registry, game, data, std::move(definitions));
-    const auto file = std::filesystem::absolute(game / "KitGear/Generated/CharacterAPI.json");
+    const auto file = std::filesystem::absolute(paths.Resolve(DefinitionPaths::CharacterAPI()));
     const auto name = game.filename().string();
     const bool verified = linked && registry.definitions && registry.definitions->verified.contains(file);
     if (!verified && std::filesystem::exists(file))
@@ -299,7 +300,7 @@ CharacterRegistry CharacterRegistry::ForProject(const std::filesystem::path& gam
                         BehaviorSpec spec{b.at("requiredActions"), {}, b.value("script", ""),
                                           b.at("defaults"), !b.value("luaOnly", false)};
                         if ((!spec.catalogOnly || b.contains("script")) &&
-                            character::BehaviorScriptPath(game, spec.script).empty())
+                            character::BehaviorScriptPath(paths, spec.script).empty())
                         {
                             throw std::invalid_argument("Invalid Behavior script: " + id);
                         }
@@ -324,7 +325,7 @@ CharacterRegistry CharacterRegistry::ForProject(const std::filesystem::path& gam
     {
         registry.catalogStatus = "Kit 標準のみ。ゲーム API 未検証";
     }
-    registry.LoadScripts(game, true);
+    registry.LoadScripts(paths);
     return registry;
 }
 
@@ -332,9 +333,9 @@ std::filesystem::path CharacterRegistry::ScriptPath(const BehaviorSpec& spec) co
 {
     if (spec.preset)
     {
-        return ProjectPaths::StandardRoot(gameRoot) / "Behaviors" / spec.script;
+        return scriptPaths.Resolve(DefinitionPaths::StandardBehaviors()) / spec.script;
     }
-    return character::BehaviorScriptPath(gameRoot, spec.script);
+    return character::BehaviorScriptPath(scriptPaths, spec.script);
 }
 
 namespace {
@@ -408,13 +409,13 @@ std::string BehaviorDeclaration::UpdateActions(const std::string& source, const 
 }
 
 // プロジェクトで定義されたスクリプトを読み込み、振る舞いの識別子から参照できるようにする。
-CharacterDefinitions::Scripts CharacterDefinitions::ReadScripts(const std::filesystem::path& root, bool studio)
+CharacterDefinitions::Scripts CharacterDefinitions::ReadScripts(const DefinitionPaths& paths)
 {
     TOY_PROFILE_SCOPE(declarations);
     Scripts result;
     namespace fs = std::filesystem;
-    const auto standard = ProjectPaths::StandardRoot(root);
-    const auto presets = standard / "Behaviors";
+    const auto standard = ProjectPaths::StandardRoot(paths.GameRoot());
+    const auto presets = paths.Resolve(DefinitionPaths::StandardBehaviors());
     if (fs::is_directory(presets))
     {
         if (fs::canonical(presets).parent_path() != fs::canonical(standard))
@@ -434,7 +435,7 @@ CharacterDefinitions::Scripts CharacterDefinitions::ReadScripts(const std::files
             spec.parameterSchema = id;
             spec.script = name + ".lua";
             const auto lua = presets / spec.script;
-            if (!GearPaths::ValidId(name) || file.is_symlink() || !file.is_regular_file() ||
+            if (!DefinitionPaths::ValidId(name) || file.is_symlink() || !file.is_regular_file() ||
                 fs::is_symlink(lua) || !fs::is_regular_file(lua) || result.contains(id))
             {
                 throw std::invalid_argument("Invalid or duplicate preset " + id);
@@ -464,11 +465,11 @@ CharacterDefinitions::Scripts CharacterDefinitions::ReadScripts(const std::files
             result.emplace(id, BehaviorDeclaration{id, std::move(spec)});
         }
     }
-    if (!studio)
+    if (paths.DataRoot().empty())
     {
         return result;
     }
-    const auto dir = root / character::BehaviorDirectory;
+    const auto dir = paths.DefinitionDirectory(DefinitionPaths::BehaviorScripts);
     if (!fs::is_directory(dir))
     {
         return result;
@@ -480,7 +481,7 @@ CharacterDefinitions::Scripts CharacterDefinitions::ReadScripts(const std::files
             continue;
         }
         const auto script = file.path().stem().string() + ".lua";
-        const auto lua = character::BehaviorScriptPath(root, script);
+        const auto lua = character::BehaviorScriptPath(paths, script);
         if (file.is_symlink() || !file.is_regular_file() || lua.empty() || !fs::is_regular_file(lua))
         {
             throw std::invalid_argument("Invalid Lua behavior pair " + file.path().string());
@@ -494,16 +495,18 @@ CharacterDefinitions::Scripts CharacterDefinitions::ReadScripts(const std::files
     return result;
 }
 
-void CharacterRegistry::LoadScripts(const std::filesystem::path& root, bool studio)
+void CharacterRegistry::LoadScripts(const DefinitionPaths& paths)
 {
-    gameRoot = root.filename().empty() ? root.parent_path() : root;
+    const auto& root = paths.GameRoot();
+    scriptPaths = paths;
     CharacterDefinitions local;
     auto& cache = definitions ? definitions->scripts : local.scripts;
-    const auto key = std::pair{std::filesystem::absolute(gameRoot), studio};
+    const auto key = std::pair{std::filesystem::absolute(root),
+        paths.DataRoot().empty() ? std::filesystem::path{} : paths.DefinitionDirectory(DefinitionPaths::BehaviorScripts)};
     auto found = cache.find(key);
     if (found == cache.end())
     {
-        found = cache.emplace(key, CharacterDefinitions::ReadScripts(gameRoot, studio)).first;
+        found = cache.emplace(key, CharacterDefinitions::ReadScripts(paths)).first;
     }
     for (const auto& [id, declaration] : found->second)
     {
@@ -562,7 +565,7 @@ std::unique_ptr<Behavior> CharacterRegistry::Create(const character::StateDefini
     if (row.implementation == "Lua")
     {
         auto lua = MakeLuaStateBehavior(ScriptPath(spec), actor + "/" + row.id, spec.draftSource,
-                                        ProjectPaths::StandardRoot(gameRoot));
+                                        ProjectPaths::StandardRoot(scriptPaths.GameRoot()));
         lua->CaptureConsole(console);
         return lua;
     }

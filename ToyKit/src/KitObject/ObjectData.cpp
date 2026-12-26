@@ -2,7 +2,7 @@
 #include "KitParticle/ParticleJson.h"
 #include "KitObject/ObjectData.h"
 #include "KitLight/LocalLightJson.h"
-#include "KitStudio/GearPaths.h"
+#include "KitCore/DefinitionPaths.h"
 #include "Physics/BoundingVolumeComponent.h"
 #include "Utils/JsonHelper.h"
 #include "../JsonKeys.h"
@@ -135,10 +135,10 @@ ObjectData Decode(const Json& j)
     ObjectData o;
     Check(j.at("format") == "ToyKit.Object.1", "Unsupported object format");
     o.id = j.at("id").get<std::string>();
-    Check(GearPaths::ValidId(o.id), "Invalid object ID");
+    Check(DefinitionPaths::ValidId(o.id), "Invalid object ID");
     auto inFolder = [](const std::string& file, const char* folder) {
-        return file.starts_with(GearPaths::Prefix(folder)) ||
-               file.starts_with(std::string(GearPaths::Standard) + "/" + folder + "/");
+        return file.starts_with(DefinitionPaths::Prefix(folder)) ||
+               file.starts_with(std::string(DefinitionPaths::Standard) + "/" + folder + "/");
     };
     auto asset = [&](const std::string& file, const char* folder) {
         const fs::path path(file);
@@ -157,7 +157,7 @@ ObjectData Decode(const Json& j)
     if (j.contains("texture"))
     {
         o.texture = j.at("texture").get<std::string>();
-        asset(o.texture, GearPaths::Textures);
+        asset(o.texture, DefinitionPaths::Textures);
         const auto& board = j.at("billboard");
         detail::CheckKeys(board, {"facing", "pivot", "shading", "fog", "alphaMask"});
         const auto& facing = board.at("facing");
@@ -204,7 +204,7 @@ ObjectData Decode(const Json& j)
         else
         {
             o.model = j.at("model").get<std::string>();
-            asset(o.model, inFolder(o.model, GearPaths::Models) ? GearPaths::Models : GearPaths::Objects);
+            asset(o.model, inFolder(o.model, DefinitionPaths::Models) ? DefinitionPaths::Models : DefinitionPaths::Objects);
         }
         o.rotation = xyz(j.at("rotation"));
         o.shadow = j.at("shadow").get<bool>();
@@ -250,7 +250,7 @@ ObjectData Decode(const Json& j)
     o.sound = sound.at("file").get<std::string>();
     if (!o.sound.empty())
     {
-        asset(o.sound, GearPaths::SE);
+        asset(o.sound, DefinitionPaths::SE);
     }
     o.loop = sound.at("loop").get<bool>();
     o.volume = number(sound.at("volume"));

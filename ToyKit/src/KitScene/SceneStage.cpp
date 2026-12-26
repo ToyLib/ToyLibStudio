@@ -1,3 +1,4 @@
+#include "KitCore/DefinitionPaths.h"
 #include "Camera/CameraFloorComponent.h"
 #include "KitStudio/TerrainAsset.h"
 #include "Utils/Log.h"
@@ -278,7 +279,7 @@ std::optional<PlayArea> SceneStage::PlaceGrounds(std::span<const GroundDesc> gro
         {
             try
             {
-                const auto asset = TerrainAsset::Load(assets.ResolveLogicalPath(desc.terrain));
+                const auto asset = TerrainAsset::Load(DefinitionPaths::ResolveMounted(assets, desc.terrain));
                 geometry = asset.Geometry();
                 if (mScene.GetApp()->GetRenderer())
                 {

@@ -4,7 +4,7 @@
 #include "KitEvent/EventBus.h"
 #include "KitEvent/StandardEvents.h"
 #include "UI/MessageBoxActor.h"
-#include "KitStudio/GearPaths.h"
+#include "KitCore/DefinitionPaths.h"
 #include "json.hpp"
 #include "../KitEvent/EventFilterJson.h"
 #include <cmath>
@@ -126,7 +126,7 @@ static ScenarioDocument DecodeScenario(const std::string& json)
         {
             detail::CheckKeys(item.at("environment"), {"id"});
             auto preset = Required(item.at("environment"), "id");
-            if (!GearPaths::ValidId(preset))
+            if (!DefinitionPaths::ValidId(preset))
             {
                 throw std::runtime_error("Invalid environment ID: " + preset);
             }
@@ -358,7 +358,7 @@ void ScenarioDesc::Validate() const
         {
             if (choice.empty()) throw std::runtime_error("Empty choice: " + id);
         }
-        if (line.environment && !GearPaths::ValidId(*line.environment))
+        if (line.environment && !DefinitionPaths::ValidId(*line.environment))
         {
             throw std::runtime_error("Invalid environment ID: " + *line.environment);
         }
@@ -465,9 +465,9 @@ ScenarioCatalog ScenarioCatalog::Scan(const std::filesystem::path& directory)
     return catalog;
 }
 
-void ScenarioCatalog::Load(const std::filesystem::path& assets)
+void ScenarioCatalog::Load(const DefinitionPaths& paths)
 {
-    *this = Scan(GearPaths(assets).Directory(GearPaths::Scenarios));
+    *this = Scan(paths.Directory(DefinitionPaths::Scenarios));
     for (const auto& entry : mFiles)
         if (!entry.error.empty())
             toy::LogError("%s [%s]: %s", entry.file.string().c_str(), entry.id.c_str(), entry.error.c_str());

@@ -1,3 +1,4 @@
+#include "../../../Game/ProjectData.h"
 #include "EventCatalog.h"
 #include "Project.h"
 #include "KitCore/FlowDefinition.h"
@@ -41,7 +42,7 @@ void EventCatalog::Open(const fs::path& game)
     EventCatalog next;
     next.root = game;
     if (game.empty()) { *this = std::move(next); return; }
-    const auto path = game / "KitGear/Events.json";
+    const auto path = game_entry::ProjectData(game).Resolve(toy::kit::DefinitionPaths::Events());
     next.existed = fs::exists(path);
     next.file.Open(path);
     next.saved = next.file.data.Build();
@@ -118,8 +119,7 @@ void EventCatalog::Scan()
     transitions.clear();
     FlowProject project;
     errors.clear();
-    const auto gear = root / "KitGear";
-    const GearPaths paths(root);
+    const game_entry::ProjectData paths(root);
     auto inspect = [&](const fs::path& file, auto read) {
         auto location = studio::Utf8(file.lexically_relative(root));
         try { read(location); }
@@ -129,18 +129,18 @@ void EventCatalog::Scan()
         for (auto& ref : CollectEventReferences(data))
             references.push_back({std::move(ref),source,file});
     };
-    const auto flow = gear / "GameFlow.json";
+    const auto flow = paths.Resolve(DefinitionPaths::Flow());
     if (fs::exists(flow)) inspect(flow, [&](const auto& file) { project.flow = ReadFlow(flow); collect(file, project.flow, flow); });
-    auto scripts = ScenarioCatalog::Scan(paths.Directory(GearPaths::Scenarios));
+    auto scripts = ScenarioCatalog::Scan(paths.Directory(toy::kit::DefinitionPaths::Scenarios));
     for (const auto& entry : scripts.Files())
         inspect(entry.file, [&](const auto& file) {
             if (!entry.error.empty()) throw std::runtime_error(entry.error);
             collect(file,scripts.Get(entry.id),entry.file);
         });
     project.scenarios = std::move(scripts).TakeDefinitions();
-    for (const auto& id : ListFlowScenes(root))
+    for (const auto& id : ListFlowScenes(paths))
     {
-        const auto path = paths.Directory(GearPaths::Scenes) / id / "Phases.json";
+        const auto path = paths.Resolve(DefinitionPaths::Scene(id)) / DefinitionPaths::PhasesFile;
         if (!fs::exists(path)) continue;
         inspect(path, [&](const auto& file) {
             auto& scene = project.scenes[id];
@@ -149,8 +149,8 @@ void EventCatalog::Scan()
         });
     }
     transitions = project.ScenarioTransitions();
-    inspect(gear / "Generated/CharacterAPI.json", [&](const auto&) {
-        auto catalog = runtime::CharacterRegistry::ForProject(root, {});
+    inspect(paths.Resolve(DefinitionPaths::CharacterAPI()), [&](const auto&) {
+        auto catalog = runtime::CharacterRegistry::ForProject(paths, {});
         for (const auto& [id,data] : catalog.nativeGraphs) collect("C++ / "+id, data);
     });
     for (const auto& entry : fs::recursive_directory_iterator(root))
@@ -158,7 +158,7 @@ void EventCatalog::Scan()
         const auto& path = entry.path();
         if (entry.is_symlink() || !entry.is_regular_file()) continue;
         const auto ext = path.extension();
-        if (ext == ".json" && path.parent_path() == gear / "StateGraphs")
+        if (ext == ".json" && path.parent_path() == paths.DefinitionDirectory(DefinitionPaths::StateGraphs))
             inspect(path, [&](const auto& file) { collect(file, runtime::ReadDefinition(path), path); });
         else if (ext == ".cpp" || ext == ".h" || ext == ".hpp" || ext == ".lua")
             inspect(path, [&](const auto& file) { ScanSource(path,file,references); });

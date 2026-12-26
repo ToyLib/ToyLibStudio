@@ -1,4 +1,5 @@
 #pragma once
+#include "KitCore/DefinitionPaths.h"
 
 #include "KitCharacter/CharacterDesc.h"
 #include <filesystem>
@@ -16,7 +17,6 @@ using MotionClips = std::map<std::string, int, std::less<>>;
 MotionClips ResolveMotionClips(const CharacterDesc& data);
 bool ValidCustomMotionKey(const std::string& key);
 bool ValidMotions(const CharacterDesc& character, std::size_t clipCount);
-inline constexpr char BehaviorDirectory[] = "KitGear/Scripts/Behaviors";
 inline constexpr std::string_view GameBehaviorPrefix = "Behaviors/";
 inline bool ValidBehaviorScriptName(std::string_view script)
 {
@@ -29,7 +29,7 @@ inline bool ValidBehaviorScriptName(std::string_view script)
 }
 
 // Behaviors/ はゲームの Scripts 基準。Designer の単一ファイル名は Studio 側に限定する。
-std::filesystem::path BehaviorScriptPath(const std::filesystem::path& game, const std::string& script);
+std::filesystem::path BehaviorScriptPath(const DefinitionPaths& paths, const std::string& script);
 bool ValidId(const std::string& id);
 bool ValidSkillId(const std::string& id);
 std::string CharacterJson(const CharacterDesc& character);

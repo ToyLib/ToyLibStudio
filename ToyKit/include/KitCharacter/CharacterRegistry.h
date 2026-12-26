@@ -1,4 +1,5 @@
 #pragma once
+#include "KitCore/DefinitionPaths.h"
 #include "KitCharacter/CharacterBehavior.h"
 #include "KitCharacter/CharacterCreateInfo.h"
 #include <any>
@@ -74,10 +75,10 @@ struct CharacterRegistry
     static CharacterRegistry ForRuntime(const AssetManager& assets, const CharacterDesc& data,
                                          std::shared_ptr<CharacterDefinitions> definitions = {});
     // 制作時のみ Generated の照合と未リンク API の復元を行う。
-    static CharacterRegistry ForProject(const std::filesystem::path& game, const CharacterDesc& data,
+    static CharacterRegistry ForProject(const DefinitionPaths& paths, const CharacterDesc& data,
                                          std::shared_ptr<CharacterDefinitions> definitions = {});
     std::shared_ptr<CharacterDefinitions> definitions;
-    std::filesystem::path gameRoot;
+    DefinitionPaths scriptPaths{{}, {}};
     LuaLog* console = nullptr;
     bool offline = false;
     std::string catalogStatus;
@@ -107,7 +108,7 @@ struct CharacterRegistry
     std::map<std::string, ActionSpec> actions;
 
 private:
-    void LoadScripts(const std::filesystem::path& root, bool studio);
+    void LoadScripts(const DefinitionPaths& paths);
 };
 
 // ゲーム固有の Lua 宣言。requiredActions を省略した宣言は登録済みの定義を継承する。
@@ -138,8 +139,8 @@ public:
 private:
     friend struct CharacterRegistry;
     using Scripts = std::map<std::string, BehaviorDeclaration>;
-    static Scripts ReadScripts(const std::filesystem::path& root, bool studio);
-    std::map<std::pair<std::filesystem::path, bool>, Scripts> scripts;
+    static Scripts ReadScripts(const DefinitionPaths& paths);
+    std::map<std::pair<std::filesystem::path, std::filesystem::path>, Scripts> scripts;
     std::set<std::filesystem::path> verified;
     std::map<std::filesystem::path, StateGraph> graphs;
 };

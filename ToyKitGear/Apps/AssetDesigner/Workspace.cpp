@@ -1,3 +1,4 @@
+#include "../../../Game/ProjectData.h"
 #include "KitStudio/AssetReferences.h"
 #include "Entry.h"
 #include "Editor.h"
@@ -85,7 +86,7 @@ struct AssetDesigner::Workspace
         if (unload)
         {
             app.GetAssetManager()->UnloadData(toy::Mount::Assets);
-            app.GetAssetManager()->UnloadData(toy::kit::GearPaths::Root);
+            app.GetAssetManager()->UnloadData(game_entry::ProjectData::Root);
         }
         if (!key.folder.empty()) Project{key.game}.Mount(*app.GetAssetManager());
     }
@@ -172,7 +173,7 @@ struct AssetDesigner::Workspace
                 try
                 {
                     const Project project{current.game};
-                    const toy::kit::DefinitionFiles particles(project.Paths(), toy::kit::GearPaths::Particles);
+                    const toy::kit::DefinitionFiles particles(project.Paths(), toy::kit::DefinitionPaths::Particles);
                     Select({current.game, "Particles", particles.Require(id)});
                 }
                 catch (const std::exception& e) { error = id + ": " + e.what(); }
@@ -228,7 +229,7 @@ struct AssetDesigner::Workspace
     void Row(const Key& key)
     {
         auto name = key.temporary ? std::string(Tr("New")) + " #" + std::to_string(key.temporary) :
-            Utf8(key.logical.lexically_relative(toy::kit::GearPaths::Folder(key.folder.c_str())));
+            Utf8(key.logical.lexically_relative(toy::kit::DefinitionPaths::Folder(key.folder.c_str())));
         if (!filter.empty() && name.find(filter) == std::string::npos) return;
         if (auto it = documents.find(key); it != documents.end())
         {

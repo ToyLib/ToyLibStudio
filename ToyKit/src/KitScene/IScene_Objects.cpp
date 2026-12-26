@@ -2,7 +2,7 @@
 #include "KitCore/ProjectPaths.h"
 #include "Utils/Log.h"
 #include "KitScene/IScene.h"
-#include "KitStudio/GearPaths.h"
+#include "KitCore/DefinitionPaths.h"
 #include "Asset/AssetManager.h"
 #include "Asset/Geometry/Mesh.h"
 #include "Graphics/Mesh/MeshComponent.h"
@@ -55,7 +55,7 @@ void IScene::UpdateParticles(float deltaTime)
 
 SceneCaptureData& IScene::RegisterSceneCapture(const std::string& id)
 {
-    if (!GearPaths::ValidId(id))
+    if (!DefinitionPaths::ValidId(id))
     {
         throw std::invalid_argument("Invalid capture ID: " + id);
     }
@@ -65,10 +65,10 @@ SceneCaptureData& IScene::RegisterSceneCapture(const std::string& id)
     }
 
     auto& assets = *mApp->GetAssetManager();
-    auto file = assets.ResolveLogicalPath(GearPaths::Folder(GearPaths::Captures) / (id + ".json"));
+    auto file = DefinitionPaths::ResolveMounted(assets, DefinitionPaths::Capture(id));
     if (!std::filesystem::exists(file))
     {
-        file = assets.ResolvePath(toy::Mount::ToyKit, "Templates/Captures/" + id + ".json");
+        file = DefinitionPaths::ResolveMounted(assets, DefinitionPaths::StandardCapture(id));
     }
     if (!std::filesystem::exists(file))
     {
@@ -183,12 +183,12 @@ void IScene::RefreshStudioObjects()
         mStaticFactories.erase(path);
     }
     mStudioObjects.clear();
-    if (!GearPaths::IsManaged(*mApp->GetAssetManager()))
+    if (!DefinitionPaths::IsManaged(*mApp->GetAssetManager()))
     {
         return;
     }
-    const GearPaths paths(ProjectPaths::Base(*mApp->GetAssetManager()));
-    const DefinitionFiles objects(paths, GearPaths::Objects);
+    const DefinitionPaths paths(*mApp->GetAssetManager());
+    const DefinitionFiles objects(paths, DefinitionPaths::Objects);
     for (const auto& [id, file] : objects.Entries())
     {
         try
@@ -211,7 +211,7 @@ void IScene::RefreshStudioObjects()
             toy::LogError("%s: %s", file.c_str(), e.what());
         }
     }
-    for (const auto& path : paths.Meshes(GearPaths::Objects))
+    for (const auto& path : paths.Meshes(DefinitionPaths::Objects))
     {
         // 相対パスを配置 ID に使う。独自動作を登録済みならそちらを優先する。
         if (mStaticFactories.contains(path))

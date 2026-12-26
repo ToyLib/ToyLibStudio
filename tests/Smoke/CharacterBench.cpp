@@ -1,3 +1,4 @@
+#include "../../Game/ProjectData.h"
 #include "Render/RenderBackendState.h"
 #include "TestSupport.h"
 #include "ToyKit.h"
@@ -62,7 +63,7 @@ struct Bench : toy::Application
     {
         CHECK(count >= 0 && count <= 128);
         CHECK(battle || scenario == "idle" || scenario == "native" || scenario == "lua");
-        GearPaths::Mount(*GetAssetManager(), project);
+        game_entry::ProjectData::Mount(*GetAssetManager(), project);
         samples.reserve(frames);
         breakdown.resize(detail);
         actors.reserve(count);

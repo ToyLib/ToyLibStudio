@@ -90,6 +90,7 @@
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
 | [`KitCore/Audio.h`](../../../ToyKit/include/KitCore/Audio.h) | — | 直接 |
+| [`KitCore/DefinitionPaths.h`](../../../ToyKit/include/KitCore/DefinitionPaths.h) | `DefinitionPaths` | 直接 |
 | [`KitCore/FlowDefinition.h`](../../../ToyKit/include/KitCore/FlowDefinition.h) | `FlowDefinition`, `FlowDocument` | 個別 |
 | [`KitCore/FlowProject.h`](../../../ToyKit/include/KitCore/FlowProject.h) | `ScenePlacements`, `ScenarioTransition`, `FlowScene`, `FlowProject`, `ScenarioFile`, `PhaseFile` | 個別 |
 | [`KitCore/GameApplication.h`](../../../ToyKit/include/KitCore/GameApplication.h) | `GameApplication` | 直接 |
@@ -157,7 +158,7 @@
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
 | [`KitPhase/PhaseController.h`](../../../ToyKit/include/KitPhase/PhaseController.h) | `PhaseController` | 直接 |
-| [`KitPhase/PhaseDesc.h`](../../../ToyKit/include/KitPhase/PhaseDesc.h) | `ScenarioResolver`, `SpawnerState`, `NPCState`, `PhaseTalk`, `PhaseTransition`, `PhaseDefinition`, `PhaseDocument` | 直接 |
+| [`KitPhase/PhaseDesc.h`](../../../ToyKit/include/KitPhase/PhaseDesc.h) | `ScenarioResolver`, `SpawnerState`, `NPCState`, `PhaseTalk`, `PhaseTransition`, `PhaseTime`, `PhaseDefinition`, `PhaseDocument` | 直接 |
 
 ## KitPrefab
 
@@ -202,6 +203,7 @@
 | [`KitScene/SceneLayoutDocument.h`](../../../ToyKit/include/KitScene/SceneLayoutDocument.h) | `SceneLayoutDocument` | 直接 |
 | [`KitScene/ScenePostEffect.h`](../../../ToyKit/include/KitScene/ScenePostEffect.h) | `SceneEffectStage`, `ScenePostEffectSettings`, `PostEffectPlayback`, `ScenePostEffect` | 個別 |
 | [`KitScene/SceneStage.h`](../../../ToyKit/include/KitScene/SceneStage.h) | `SceneStage` | 直接 |
+| [`KitScene/WeatherNames.h`](../../../ToyKit/include/KitScene/WeatherNames.h) | — | 個別 |
 
 ## KitScript
 
@@ -222,10 +224,13 @@
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
 | [`KitStudio/AssetReferences.h`](../../../ToyKit/include/KitStudio/AssetReferences.h) | `DefinitionFiles` | 個別 |
-| [`KitStudio/GearPaths.h`](../../../ToyKit/include/KitStudio/GearPaths.h) | `GearPaths` | 直接 |
+| [`KitStudio/BehaviorProject.h`](../../../ToyKit/include/KitStudio/BehaviorProject.h) | `BehaviorCatalog`, `BehaviorEdit`, `BehaviorSave`, `BehaviorProject` | 個別 |
+| [`KitStudio/DirectorySettings.h`](../../../ToyKit/include/KitStudio/DirectorySettings.h) | `DirectorySettings` | 個別 |
+| [`KitStudio/HudDocument.h`](../../../ToyKit/include/KitStudio/HudDocument.h) | `HudDocument` | 個別 |
 | [`KitStudio/JsonDocument.h`](../../../ToyKit/include/KitStudio/JsonDocument.h) | — | 個別 |
-| [`KitStudio/StudioSettings.h`](../../../ToyKit/include/KitStudio/StudioSettings.h) | `StudioSettings` | 個別 |
+| [`KitStudio/ProjectileDocument.h`](../../../ToyKit/include/KitStudio/ProjectileDocument.h) | `ProjectileDocument` | 個別 |
 | [`KitStudio/TerrainAsset.h`](../../../ToyKit/include/KitStudio/TerrainAsset.h) | `TerrainAsset` | 個別 |
+| [`KitStudio/WriteText.h`](../../../ToyKit/include/KitStudio/WriteText.h) | — | 個別 |
 
 ## KitUI
 

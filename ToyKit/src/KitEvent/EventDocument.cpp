@@ -1,6 +1,6 @@
 #include "KitEvent/EventDocument.h"
 #include "KitStudio/JsonDocument.h"
-#include "KitStudio/GearPaths.h"
+#include "KitCore/DefinitionPaths.h"
 #include "../JsonKeys.h"
 #include <fstream>
 #include <stdexcept>
@@ -82,16 +82,16 @@ EventDocument ReadEvents(const std::filesystem::path& file)
 
 void RegisterProjectEvents(EventRegistry& registry, const toy::AssetManager& assets)
 {
-    if (!GearPaths::IsManaged(assets)) return;
-    const auto file = assets.ResolvePath(toy::Mount::KitGear, "Events.json");
+    if (!DefinitionPaths::IsManaged(assets)) return;
+    const auto file = DefinitionPaths(assets).Resolve(DefinitionPaths::Events());
     if (std::filesystem::exists(file)) registry = ReadEvents(file).Build(registry);
 }
 
-EventRegistry ProjectEvents(const std::filesystem::path& game)
+EventRegistry ProjectEvents(const DefinitionPaths& paths)
 {
     EventRegistry registry;
-    const auto file = game / "KitGear/Events.json";
-    if (!game.empty() && std::filesystem::exists(file)) registry = ReadEvents(file).Build(registry);
+    const auto file = paths.Resolve(DefinitionPaths::Events());
+    if (!paths.DataRoot().empty() && std::filesystem::exists(file)) registry = ReadEvents(file).Build(registry);
     return registry;
 }
 

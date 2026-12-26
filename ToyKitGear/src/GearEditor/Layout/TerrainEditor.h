@@ -1,4 +1,5 @@
 #pragma once
+#include "KitCore/DefinitionPaths.h"
 
 #include "GearUI/Theme.h"
 #include "TerrainMesh.h"
@@ -278,7 +279,7 @@ public:
     }
 
     // 生成地形と持ち込んだ GLB を区別して開き、ブラシ操作と保存を編集対象に反映する。
-    bool Draw(const GearPaths& paths, std::string& model)
+    bool Draw(const DefinitionPaths& paths, std::string& model)
     {
         namespace fs = std::filesystem;
         const fs::path source(model);
@@ -346,7 +347,7 @@ public:
             BrushControls(false);
             ImGui::SeparatorText(generated ? Tr("Terrain asset") : Tr("Terrain GLB"));
             ImGui::InputText(generated ? ".terrain.json" : ".glb",name,sizeof name);
-            const bool valid = GearPaths::ValidId(name);
+            const bool valid = DefinitionPaths::ValidId(name);
             if (!valid)
             {
                 ImGui::TextDisabled("%s", Tr("Use A-Z, a-z, digits and _"));
@@ -355,7 +356,7 @@ public:
             bool copy = ImGui::Button(Label("Save As"));
             ImGui::EndDisabled();
             bool replace = false;
-            if (generated || (mesh->EditedCopy() && source.parent_path() == paths.Relative(GearPaths::Terrain)))
+            if (generated || (mesh->EditedCopy() && source.parent_path() == paths.Relative(DefinitionPaths::Terrain)))
             {
                 ImGui::SameLine();
                 if (ImGui::Button(generated ? Label("Save...") : Label("Overwrite GLB...")))
@@ -380,7 +381,7 @@ public:
                 try
                 {
                     const auto filename = std::string(name) + (generated ? ".terrain.json" : ".glb");
-                    auto target = replace ? source : paths.Relative(GearPaths::Terrain) / filename;
+                    auto target = replace ? source : paths.Relative(DefinitionPaths::Terrain) / filename;
                     if (generated)
                     {
                         asset.grid.heights = mesh->Heights();

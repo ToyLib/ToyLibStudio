@@ -4,7 +4,7 @@
 #include "KitCore/FlowProject.h"
 #include <set>
 #include "KitScene/SceneLayoutDocument.h"
-#include "KitStudio/GearPaths.h"
+#include "KitCore/DefinitionPaths.h"
 #include <stdexcept>
 
 namespace toy::kit {
@@ -98,7 +98,7 @@ void FlowProject::Validate(const EventRegistry& events) const
 ScenePlacements ReadScenePlacements(const fs::path& scene)
 {
     ScenePlacements ids;
-    const auto file = scene / "Layout.json";
+    const auto file = scene / DefinitionPaths::LayoutFile;
     if (!fs::exists(file)) return ids;
     const auto layout = LoadSceneLayout(file.string());
     if (!layout) throw std::invalid_argument("Invalid layout: " + file.string());
@@ -115,39 +115,38 @@ ScenePlacements ReadScenePlacements(const fs::path& scene)
     return ids;
 }
 
-FlowProject ReadFlowProject(const fs::path& game)
+FlowProject ReadFlowProject(const DefinitionPaths& paths)
 {
-    const GearPaths paths(game);
     FlowProject result;
-    result.flow = ReadFlow(game / "KitGear/GameFlow.json");
-    auto catalog = ScenarioCatalog::Scan(paths.Directory(GearPaths::Scenarios));
+    result.flow = ReadFlow(paths.Resolve(DefinitionPaths::Flow()));
+    auto catalog = ScenarioCatalog::Scan(paths.Directory(DefinitionPaths::Scenarios));
     for (const auto& entry : catalog.Files())
         if (!entry.error.empty()) throw std::invalid_argument(entry.file.string() + ": " + entry.error);
     result.scenarios = std::move(catalog).TakeDefinitions();
-    const auto root = paths.Directory(GearPaths::Scenes);
-    for (const auto& id : ListFlowScenes(game))
+    const auto root = paths.Directory(DefinitionPaths::Scenes);
+    for (const auto& id : ListFlowScenes(paths))
     {
         auto& scene = result.scenes[id];
         const auto dir = root / id;
-        if (fs::exists(dir / "Phases.json"))
+        if (fs::exists(dir / DefinitionPaths::PhasesFile))
         {
-            scene.phases = ReadPhases(dir / "Phases.json");
+            scene.phases = ReadPhases(dir / DefinitionPaths::PhasesFile);
             scene.placements = ReadScenePlacements(dir);
         }
     }
     return result;
 }
 
-std::vector<std::string> ListFlowScenes(const fs::path& game)
+std::vector<std::string> ListFlowScenes(const DefinitionPaths& paths)
 {
-    const auto root = GearPaths(game).Directory(GearPaths::Scenes);
+    const auto root = paths.Directory(DefinitionPaths::Scenes);
     std::vector<std::string> ids;
     if (!fs::exists(root)) return ids;
     for (const auto& entry : fs::directory_iterator(root))
     {
         const auto name = entry.path().filename().generic_u8string();
         std::string id(name.begin(),name.end());
-        if (GearPaths::ValidId(id) && !entry.is_symlink() && entry.is_directory())
+        if (DefinitionPaths::ValidId(id) && !entry.is_symlink() && entry.is_directory())
             ids.push_back(std::move(id));
     }
     std::ranges::sort(ids);
@@ -167,7 +166,7 @@ std::string Read(const fs::path& file)
 
 void CheckNew(const fs::path& root, const std::string& id)
 {
-    if (!GearPaths::ValidId(id))
+    if (!DefinitionPaths::ValidId(id))
     {
         throw std::runtime_error("Start with a letter. Use A-Z, a-z, 0-9 and single underscores.");
     }
@@ -219,7 +218,7 @@ void ScenarioFile::Save(const EventRegistry& events)
 void PhaseFile::Open(const fs::path& scene)
 {
     PhaseFile draft;
-    draft.file = scene / "Phases.json";
+    draft.file = scene / DefinitionPaths::PhasesFile;
     draft.placements = ReadScenePlacements(scene);
     if (fs::exists(draft.file))
     {

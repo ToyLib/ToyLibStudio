@@ -2,7 +2,7 @@
 #include "KitCore/ProjectPaths.h"
 #include "KitStudio/TerrainAsset.h"
 #include "KitScene/SceneDiagnostics.h"
-#include "KitStudio/GearPaths.h"
+#include "KitCore/DefinitionPaths.h"
 #include "KitCharacter/CharacterFile.h"
 #include "KitCharacter/CharacterRegistry.h"
 #include "KitObject/ObjectData.h"
@@ -49,7 +49,7 @@ void SceneDiagnostics::Asset(const std::string& file, const std::string& id, con
         return;
     }
     std::error_code ec;
-    if (!std::filesystem::is_regular_file(assets.ResolveLogicalPath(path), ec))
+    if (!std::filesystem::is_regular_file(DefinitionPaths::ResolveMounted(assets, path), ec))
     {
         Report(file, id, "missing asset: " + path);
     }
@@ -74,7 +74,7 @@ void SceneDiagnostics::CheckLayout(const SceneLayoutDesc& scene)
         {
             try
             {
-                const auto terrain = TerrainAsset::Load(assets.ResolveLogicalPath(ground.terrain));
+                const auto terrain = TerrainAsset::Load(DefinitionPaths::ResolveMounted(assets, ground.terrain));
                 Asset(ground.terrain,"material.texture",terrain.texture);
             }
             catch (const std::exception& ex)
@@ -111,18 +111,18 @@ void SceneDiagnostics::CheckLayout(const SceneLayoutDesc& scene)
         {
             objects.insert(item.type.substr(7));
         }
-        else if (item.type.starts_with("KitGear/") || item.type.starts_with("ToyKit/"))
+        else if (item.type.starts_with(std::string(DefinitionPaths::Root) + "/") || item.type.starts_with("ToyKit/"))
         {
             Asset(layoutFile, item.type, item.type);
         }
     }
 
     // C++ 登録も可能なため定義のない ID はシーンの登録一覧と照合する。
-    if (!GearPaths::IsManaged(assets))
+    if (!DefinitionPaths::IsManaged(assets))
     {
         return;
     }
-    const GearPaths paths(ProjectPaths::Base(assets));
+    const DefinitionPaths paths(assets);
     auto definitions = [&](const char* folder, const auto& ids, auto inspect) {
         if (ids.empty())
         {
@@ -145,10 +145,10 @@ void SceneDiagnostics::CheckLayout(const SceneLayoutDesc& scene)
             }
         }
     };
-    definitions(GearPaths::Characters, characters, [&](const auto& file, const auto& id) {
-        const auto c = character::ReadCharacter(assets.ResolveLogicalPath(file));
-        const auto graph = "KitGear/StateGraphs/" + c.stateGraph + ".json";
-        if (c.stateGraph.empty() || !std::filesystem::is_regular_file(assets.ResolveLogicalPath(graph)))
+    definitions(DefinitionPaths::Characters, characters, [&](const auto& file, const auto& id) {
+        const auto c = character::ReadCharacter(DefinitionPaths::ResolveMounted(assets, file));
+        const auto graph = DefinitionPaths::Graph(c.stateGraph).generic_string();
+        if (c.stateGraph.empty() || !std::filesystem::is_regular_file(DefinitionPaths::ResolveMounted(assets, graph)))
         {
             const auto registry = runtime::CharacterRegistry::ForRuntime(assets, c);
             const auto machine = registry.GraphId(c);
@@ -166,7 +166,7 @@ void SceneDiagnostics::CheckLayout(const SceneLayoutDesc& scene)
     // オブジェクトは C++ で登録されることもある。ファイルがある場合は ID の重複も検査する。
     if (!objects.empty())
     {
-        const DefinitionFiles files(paths, GearPaths::Objects);
+        const DefinitionFiles files(paths, DefinitionPaths::Objects);
         for (const auto& id : objects)
         {
             if (!files.Entries().contains(id)) continue;
@@ -179,7 +179,7 @@ void SceneDiagnostics::CheckLayout(const SceneLayoutDesc& scene)
     }
     if (!particles.empty())
     {
-        const DefinitionFiles files(paths, GearPaths::Particles);
+        const DefinitionFiles files(paths, DefinitionPaths::Particles);
         for (const auto& id : particles)
         {
             try

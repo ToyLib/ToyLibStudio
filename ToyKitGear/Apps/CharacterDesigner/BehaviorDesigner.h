@@ -1220,7 +1220,7 @@ class BehaviorDesigner
         const auto& spec = it->second;
         if (script != state.behavior)
         {
-            source = spec.draftSource ? *spec.draftSource : ReadScript(project.game, spec.script);
+            source = spec.draftSource ? *spec.draftSource : ReadScript(project.Paths(), spec.script);
             script = state.behavior;
             editor.Open(source);
         }
@@ -1341,7 +1341,7 @@ public:
         }
         try
         {
-            auto registry = rt::CharacterRegistry::ForProject(project.game, character);
+            auto registry = rt::CharacterRegistry::ForProject(project.Paths(), character);
             edits.Apply(registry);
             Code(project, registry, character);
         }
@@ -1367,7 +1367,7 @@ public:
             }
             ImGui::SameLine();
         }
-        auto registry = rt::CharacterRegistry::ForProject(project.game, character);
+        auto registry = rt::CharacterRegistry::ForProject(project.Paths(), character);
         edits.Apply(registry);
         try
         {
@@ -1381,9 +1381,9 @@ public:
         ImGui::BeginDisabled(!validation.empty());
         const bool save = ImGui::Button(creating ? Label("Save & assign") : nativeSource ? Label("Save overrides") : Label("Save"));
         BehaviorTip(!validation.empty() ? validation.c_str() : nativeSource ?
-            Tr("Save only this character's behavior and parameter overrides in KitGear/BehaviorOverrides. The C++ original stays unchanged.") :
+            Tr("Save only this character's behavior and parameter overrides. The C++ original stays unchanged.") :
             creating || shared ? Tr("Create a dedicated graph and save the character assignment.") :
-                                 Tr("Save the graph in StateGraphs and its active Lua scripts."));
+                                 Tr("Save the graph and its active Lua scripts."));
         ImGui::EndDisabled();
         if (save)
         {

@@ -1,4 +1,5 @@
 #pragma once
+#include "KitCore/DefinitionPaths.h"
 #include "KitEvent/EventRegistry.h"
 #include <filesystem>
 #include <optional>
@@ -12,7 +13,7 @@ struct PhaseDocument;
 struct ScenarioDesc;
 namespace runtime { struct StateGraph; }
 
-// KitGear/Events.json はゲーム固有の定義だけを保持する。
+// 定義データ/Events.json はゲーム固有の定義だけを保持する。
 struct EventDocument
 {
     std::vector<EventDesc> events;
@@ -25,7 +26,7 @@ EventDocument ParseEvents(const std::string& json);
 std::string EventsJson(const EventDocument& document);
 EventDocument ReadEvents(const std::filesystem::path& file);
 void RegisterProjectEvents(EventRegistry& registry, const toy::AssetManager& assets);
-EventRegistry ProjectEvents(const std::filesystem::path& game);
+EventRegistry ProjectEvents(const DefinitionPaths& paths);
 
 class EventFile
 {

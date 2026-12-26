@@ -1,5 +1,5 @@
 #include "SceneLayoutValidation.h"
-#include "KitStudio/GearPaths.h"
+#include "KitCore/DefinitionPaths.h"
 
 #include <algorithm>
 #include <cmath>
@@ -148,7 +148,7 @@ void Placements(const SceneLayoutDesc& scene, std::string& location)
     {
         location = "player";
         Placement(*scene.player, location);
-        Require(scene.player->type.empty() || GearPaths::ValidId(scene.player->type), "invalid player character ID");
+        Require(scene.player->type.empty() || DefinitionPaths::ValidId(scene.player->type), "invalid player character ID");
     }
     std::unordered_set<std::string> targets{"Player"}, captures;
     auto check = [&](const std::vector<PlacementDesc>& entries, std::string_view key) {
@@ -160,13 +160,13 @@ void Placements(const SceneLayoutDesc& scene, std::string& location)
             Placement(item, key);
             if (!item.targetId.empty())
             {
-                Require(GearPaths::ValidId(item.targetId) && item.targetId != "Player" &&
+                Require(DefinitionPaths::ValidId(item.targetId) && item.targetId != "Player" &&
                         !item.type.starts_with("Capture/") && key != "particles", "Invalid targetId");
                 Require(targets.insert(item.targetId).second, "Duplicate targetId: " + item.targetId);
             }
             if (!item.captureId.empty())
             {
-                Require(GearPaths::ValidId(item.captureId), "Invalid captureId");
+                Require(DefinitionPaths::ValidId(item.captureId), "Invalid captureId");
                 Require(captures.insert(item.captureId).second, "Duplicate captureId: " + item.captureId);
             }
             if (!item.patrolGroup.empty())
@@ -238,7 +238,7 @@ void ValidateSpawners(const std::vector<SpawnerDesc>& spawners, std::string& loc
         const auto& spawner = spawners[i];
         const auto prefix = "spawners[" + std::to_string(i) + "]";
         location = prefix;
-        Require(spawner.id.empty() || (GearPaths::ValidId(spawner.id) && ids.insert(spawner.id).second),
+        Require(spawner.id.empty() || (DefinitionPaths::ValidId(spawner.id) && ids.insert(spawner.id).second),
                 "Invalid or duplicate spawner ID: " + spawner.id);
         Require(!spawner.type.empty(), "empty type");
         Number(spawner.respawnDelaySec, "respawnDelaySec");
@@ -285,7 +285,7 @@ void ValidateSceneLayout(const SceneLayoutDesc& scene, std::string& location)
     location = "capturePresets";
     std::unordered_set<std::string> captures;
     for (const auto& id : scene.capturePresets)
-        Require(GearPaths::ValidId(id) && captures.insert(id).second, "invalid or duplicate capture preset: " + id);
+        Require(DefinitionPaths::ValidId(id) && captures.insert(id).second, "invalid or duplicate capture preset: " + id);
     if (const auto& color = scene.boundaryColor)
     {
         location = "boundaryColor";

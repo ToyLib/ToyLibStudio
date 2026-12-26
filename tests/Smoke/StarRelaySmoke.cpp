@@ -1,3 +1,4 @@
+#include "../../Game/ProjectData.h"
 #include "KitCore/ProjectPaths.h"
 #include "KitCharacter/CharacterCatalog.h"
 #include "Render/RenderBackendState.h"
@@ -53,7 +54,7 @@ struct RelaySmoke final : toy::Application
             extra.id = "OldGuide";
             extra.stateGraph = "OldGuide";
             toy::kit::character::SaveCharacter(studio / "Characters", extra);
-            CHECK(toy::kit::character::ScanCharacters(game).contains(extra.id));
+            CHECK(toy::kit::character::ScanCharacters(game_entry::ProjectData(game)).contains(extra.id));
             fs::create_directories(studio / "Scripts/Behaviors");
             std::ofstream(studio / "Scripts/Behaviors/Welcome.json") << "broken";
             fs::create_directories(studio / "BehaviorOverrides");

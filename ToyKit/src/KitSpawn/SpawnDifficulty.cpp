@@ -1,6 +1,6 @@
 #include "KitStudio/JsonDocument.h"
 #include "KitSpawn/SpawnDifficulty.h"
-#include "KitStudio/GearPaths.h"
+#include "KitCore/DefinitionPaths.h"
 #include "Utils/JsonHelper.h"
 #include <fstream>
 
@@ -26,7 +26,7 @@ void SpawnDifficultyDocument::Validate() const
     Selected();
     for (const auto& [id, preset] : presets)
     {
-        if (id == "active" || !GearPaths::ValidId(id))
+        if (id == "active" || !DefinitionPaths::ValidId(id))
             throw std::invalid_argument("Invalid difficulty preset: " + id);
         try { preset.Validate(); }
         catch (const std::invalid_argument& e) { throw std::invalid_argument(id + ": " + e.what()); }

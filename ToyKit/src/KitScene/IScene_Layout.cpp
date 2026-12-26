@@ -1,4 +1,5 @@
 #include "KitScene/IScene.h"
+#include "KitCore/DefinitionPaths.h"
 #include "PlaceRegistered.h"
 #include "SceneLayoutValidation.h"
 #include <stdexcept>
@@ -101,7 +102,7 @@ void IScene::SetLayout(SceneLayoutDesc layout)
 
 void IScene::ReadLayout(const std::string& dir)
 {
-    const auto path = mApp->GetAssetManager()->ResolveLogicalPath(dir) / "Layout.json";
+    const auto path = DefinitionPaths::ResolveMounted(*mApp->GetAssetManager(), dir) / DefinitionPaths::LayoutFile;
     std::error_code ec;
     if (!std::filesystem::exists(path, ec) && !ec)
     {

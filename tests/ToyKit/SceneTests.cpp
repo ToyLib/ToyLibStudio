@@ -1,3 +1,4 @@
+#include "../../Game/ProjectData.h"
 #include "TestSupport.h"
 #include "TestBody.h"
 #include "KitGameplay/Cooldown.h"
@@ -120,7 +121,7 @@ void GameApplicationLifecycle()
     CHECK(!app.GetApplicationUI());
     CHECK(std::string(app.GetGameWindowTitle()) == "Example Game");
     CHECK(std::filesystem::path(app.GetAssetManager()->GetAssetsPath()) == "Game/Example/Assets");
-    CHECK(app.GetAssetManager()->SplitPath(toy::Mount::KitGear).first != toy::Mount::KitGear);
+    CHECK(app.GetAssetManager()->SplitPath(toy::Mount::Definitions).first != toy::Mount::Definitions);
     app.InitGame();
     CHECK(app.created == 1 && !app.room->Restart());
     app.UpdateGame(2);
@@ -206,7 +207,7 @@ void CodeLayout()
     std::ofstream(file.parent_path() / "Audio.json")
         << R"({"mode":"Continue","file":"","volume":0.5,"fadeInSec":0})";
     toy::Application app;
-    app.GetAssetManager()->Mount(toy::Mount::KitGear, root);
+    app.GetAssetManager()->Mount(toy::Mount::Definitions, root);
     GameFlow flow(&app);
     CHECK(flow.RegisterScene<Room>("Room"));
     CHECK(flow.SetInitialScene("Room"));
@@ -579,7 +580,7 @@ void PhaseNPCs(bool useCode)
         std::ofstream(root / "Scenes/Room/Phases.json") << "broken";
     }
     toy::Application app;
-    app.GetAssetManager()->Mount(toy::Mount::KitGear, root);
+    app.GetAssetManager()->Mount(toy::Mount::Definitions, root);
     GameFlow flow(&app);
     flow.GetEventRegistry().Register({"Test.Next"});
     CHECK(flow.RegisterScene("Room", [useCode] {
@@ -873,7 +874,7 @@ void DialoguePlayback()
         slots.push_back(bus.ConnectSlot(name, [&](const Event& event) { signals.push_back(event.name); }));
     }
     auto done = [&] { restored(); };
-    DialogueController intro(scene, shot, display, assets);
+    DialogueController intro(scene, shot, display, game_entry::ProjectData(assets));
     CHECK(!intro.Play("Missing", first, second, done));
     CHECK(!intro.Play("Intro", first, {"Missing", {}}, done));
     CHECK(!intro.Play("Talk", first, second, done));
@@ -891,7 +892,7 @@ void DialoguePlayback()
     CHECK(signals.size() == 1 && signals.back() == "OniTaiji.GoField");
 
     display.choices = true;
-    DialogueController field(scene, shot, display, assets);
+    DialogueController field(scene, shot, display, game_entry::ProjectData(assets));
     CHECK(field.Play("Talk", first, second, done));
     const auto stale = decide;
     const auto count = lines.size();
@@ -941,7 +942,7 @@ void DialoguePlayback()
     CHECK(rejects(bad));
     scene.RegisterScenario(code);
     CHECK(rejects(code));
-    DialogueController local(scene, shot, display, assets / "NoFiles");
+    DialogueController local(scene, shot, display, game_entry::ProjectData(assets / "NoFiles"));
     CHECK(local.Supports("Intro"));
     CHECK(field.Play("Intro", first, second, done));
     CHECK(lines.back() == "From C++");

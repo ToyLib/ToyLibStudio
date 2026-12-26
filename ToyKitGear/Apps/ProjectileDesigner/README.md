@@ -4,7 +4,7 @@
 
 ## 調整と保存
 
-- Particle は Particle Designer で作った粒子の ID。飛翔体の見た目と飛び方の組み合わせを KitGear/Projectiles/名前.json に保存する。
+- Particle は Particle Designer で作った粒子の ID。飛翔体の見た目と飛び方の組み合わせを Projectiles の保存先（既定は `KitGear/Projectiles/名前.json`）に保存する。Gear Config では JSON と Lua のフォルダーを個別に設定できる。
 - Single は単発。Charge は発射前の待ち時間、Lifetime は発射後の秒数。Homing が 0 の場合は追尾しない。
 - Barrage で Ring、Fan、Spiral を選ぶ。Count は発射数、Radius は配置半径、Start angle と Arc は開始角と広がり。Orbit が 0 の場合は静止配置から発射する。Interval が 0 なら一斉に、それ以外は番号順に離脱する。Radial release で外向きに飛び、オフなら接線方向に飛ぶ。周回中も寿命が減る。
 - 変更後は **Play / Restart** で反映する。別名保存には未使用の Name を入力する。既存の Lua は新しい名前に Individual または Group を付けて複製する。元の Lua を共有する場合だけ「元の Lua ファイルを共有」を選ぶ。共有中の変更は参照元にも反映される。編集中の設定を破棄して開き直すには 左の「再読込」を使う。
@@ -31,7 +31,7 @@ OniTaiji の [Heal.json](../../../Game/OniTaiji/KitGear/Projectiles/Heal.json) �
 
 **Individual Behavior** と **Group Behavior** から既存の Lua ファイルを選ぶ。**New Lua...** でひな形を作成し、**Built-in** で参照を外す。弾幕の Count は 1〜4096 発。粒子と弾数によって描画負荷が変わる。
 
-**Play / Restart** は編集中の Lua をそのまま実行する。**Save** は Lua を `KitGear/Scripts/Projectiles/` に保存し、JSON には `individualScript` と `groupScript` のファイル名だけを記録する。同じファイルを参照する設定には変更が共有される。別の挙動に分けるには **Lua file** に未使用の名前を指定する。JSON の Name だけを変えても Lua の参照は変わらない。
+**Play / Restart** は編集中の Lua をそのまま実行する。**Save** は Lua を ProjectileScripts の保存先（既定は `KitGear/Scripts/Projectiles/`）に保存し、JSON には `individualScript` と `groupScript` のファイル名だけを記録する。同じファイルを参照する設定には変更が共有される。別の挙動に分けるには **Lua file** に未使用の名前を指定する。JSON の Name だけを変えても Lua の参照は変わらない。
 
 Lua は `onTick(self, ctx)` を持つテーブルを返す。C++ の `FlightContext` と同じ `elapsed`（経過秒）、`dt`（更新秒）、`hasTarget`（初期対象のロック継続）を読める。グループは独自の対象を持たず、`hasTarget` は false。
 

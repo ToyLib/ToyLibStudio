@@ -7,7 +7,7 @@
 #include "Graphics/Light/SpotLightComponent.h"
 #include "Graphics/Effect/ParticleComponent.h"
 #include "Asset/AssetManager.h"
-#include "KitStudio/GearPaths.h"
+#include "KitCore/DefinitionPaths.h"
 #include "Engine/Core/Actor.h"
 #include "Engine/Core/Application.h"
 #include <fstream>
@@ -29,7 +29,7 @@ void Check(bool valid, const char* field)
 
 void ValidateId(const std::string& id)
 {
-    Check(GearPaths::ValidId(id), "Invalid particle ID");
+    Check(DefinitionPaths::ValidId(id), "Invalid particle ID");
 }
 
 Json XYZ(Vector3 v) { return {v.x,v.y,v.z}; }
@@ -55,7 +55,7 @@ ParticleDefinition Decode(const Json& j)
     ValidateId(p.id);
     p.texture = j.at("texture").get<std::string>();
     const fs::path path(p.texture);
-    Check(p.texture.starts_with(GearPaths::Prefix(GearPaths::Textures)) && path.has_filename() &&
+    Check(p.texture.starts_with(DefinitionPaths::Prefix(DefinitionPaths::Textures)) && path.has_filename() &&
           path.lexically_normal() == path && p.texture.find_first_of("\\:") == std::string::npos &&
           p.texture.find('\0') == std::string::npos, "Invalid particle texture");
     if (j.contains("light")) p.light = j.at("light").get<LocalLightDesc>();
@@ -153,12 +153,12 @@ void SaveParticle(const fs::path& file, const ParticleDefinition& p, const Parti
 std::vector<std::string> ParticleIds(Application& app)
 {
     std::vector<std::string> ids;
-    if (!GearPaths::IsManaged(*app.GetAssetManager()))
+    if (!DefinitionPaths::IsManaged(*app.GetAssetManager()))
     {
         return ids;
     }
-    const GearPaths paths(ProjectPaths::Base(*app.GetAssetManager()));
-    const DefinitionFiles files(paths, GearPaths::Particles);
+    const DefinitionPaths paths(*app.GetAssetManager());
+    const DefinitionFiles files(paths, DefinitionPaths::Particles);
     for (const auto& [id, file] : files.Entries())
     {
         try
@@ -179,10 +179,9 @@ ParticleDefinition LoadParticle(Application& app, const std::string& id)
     try
     {
         ValidateId(id);
-        Check(GearPaths::IsManaged(*app.GetAssetManager()), "Particle requires a KitGear project");
-        const fs::path assets(ProjectPaths::Base(*app.GetAssetManager()));
-        const GearPaths paths(assets);
-        const DefinitionFiles files(paths, GearPaths::Particles);
+        Check(DefinitionPaths::IsManaged(*app.GetAssetManager()), "Particle requires a definitions mount");
+        const DefinitionPaths paths(*app.GetAssetManager());
+        const DefinitionFiles files(paths, DefinitionPaths::Particles);
         return ReadParticle(paths.Resolve(files.Require(id)));
     }
     catch (const std::exception& e)

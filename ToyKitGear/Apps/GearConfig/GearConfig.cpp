@@ -2,7 +2,7 @@
 #include "GearUI/Text.h"
 #include "Entry.h"
 #include "GearUI/ImGuiSystem.h"
-#include "KitStudio/StudioSettings.h"
+#include "../../../Game/ProjectData.h"
 #include "Projects.h"
 #include "StandardAssets.h"
 #include <imgui.h>
@@ -13,15 +13,15 @@
 namespace studio {
 using toy::kit::gear::Label;
 using toy::kit::gear::Tr;
-using toy::kit::GearPaths;
-using toy::kit::StudioSettings;
+
+
 
 struct GearConfig::Workspace
 {
     toy::kit::gear::ImGuiSystem::PanelHandle panel;
     std::vector<fs::path> games = config::Projects();
     fs::path game, pending;
-    std::optional<StudioSettings> settings;
+    std::optional<game_entry::ProjectSettings> settings;
     std::string status;
     bool error = false;
     bool uninitialized = false;
@@ -44,13 +44,13 @@ struct GearConfig::Workspace
         error = false;
         try
         {
-            if (!fs::is_directory(game / GearPaths::Root))
+            if (!fs::is_directory(game / game_entry::ProjectData::Root))
             {
                 uninitialized = true;
                 return;
             }
             settings.emplace(game);
-            for (auto folder : GearPaths::Folders)
+            for (auto folder : toy::kit::DefinitionPaths::Folders)
             {
                 settings->Value(folder);
             }
@@ -131,7 +131,7 @@ struct GearConfig::Workspace
     {
         ImGui::Separator();
         ImGui::TextColored(toy::kit::gear::theme::Warning(), "%s", Tr("KitGear is not set up for this game."));
-        const auto target = Utf8(game / GearPaths::Root);
+        const auto target = Utf8(game / game_entry::ProjectData::Root);
         ImGui::TextWrapped(Tr("Destination  %s"), target.c_str());
         ImGui::TextWrapped("%s", Tr("Create default folders and Settings.json and list this game in the designers."));
         ImGui::TextDisabled("%s", Tr("Assets and game code will not change."));
@@ -144,9 +144,9 @@ struct GearConfig::Workspace
             ImGui::TextUnformatted(Tr("Create KitGear here?"));
             ImGui::TextUnformatted(target.c_str());
             ImGui::Separator();
-            for (auto folder : GearPaths::Folders)
+            for (auto folder : toy::kit::DefinitionPaths::Folders)
             {
-                ImGui::BulletText("%s", folder);
+                ImGui::BulletText("%s", toy::kit::DefinitionPaths::DefaultDirectory(folder));
             }
             if (ImGui::Button(Label("Create"), {105, 0}))
             {
@@ -185,19 +185,19 @@ struct GearConfig::Workspace
             return;
         }
         const float unit = ImGui::GetFontSize();
-        ImGui::TableSetupColumn(Label("Default name"), ImGuiTableColumnFlags_WidthFixed, unit * 7);
+        ImGui::TableSetupColumn(Label("Default name"), ImGuiTableColumnFlags_WidthFixed, unit * 11);
         ImGui::TableSetupColumn(Label("Path relative to KitGear"), ImGuiTableColumnFlags_WidthStretch);
         ImGui::TableSetupColumn(Label("State"), ImGuiTableColumnFlags_WidthFixed, unit * 6);
         ImGui::TableSetupColumn(Label("Operation"), ImGuiTableColumnFlags_WidthFixed, unit * 6);
         ImGui::TableSetupScrollFreeze(0, 1);
         ImGui::TableHeadersRow();
-        for (auto folder : GearPaths::Folders)
+        for (auto folder : toy::kit::DefinitionPaths::Folders)
         {
             ImGui::PushID(folder);
             ImGui::TableNextRow();
             ImGui::TableSetColumnIndex(0);
             ImGui::AlignTextToFramePadding();
-            ImGui::TextUnformatted(folder);
+            ImGui::TextUnformatted(toy::kit::DefinitionPaths::DefaultDirectory(folder));
             ImGui::TableSetColumnIndex(1);
             auto value = settings->Value(folder);
             ImGui::SetNextItemWidth(-1);
@@ -223,10 +223,10 @@ struct GearConfig::Workspace
                 ImGui::TextColored(toy::kit::gear::theme::Warning(), "%s", Tr("Missing"));
             }
             ImGui::TableSetColumnIndex(3);
-            ImGui::BeginDisabled(value == folder);
+            ImGui::BeginDisabled(value == toy::kit::DefinitionPaths::DefaultDirectory(folder));
             if (ImGui::SmallButton(Label("Restore default")))
             {
-                settings->Set(folder, folder);
+                settings->Set(folder, toy::kit::DefinitionPaths::DefaultDirectory(folder));
                 status.clear();
             }
             ImGui::EndDisabled();
@@ -254,7 +254,7 @@ struct GearConfig::Workspace
             {
                 std::error_code ec;
                 auto label = Utf8(path.filename());
-                if (!fs::is_directory(path / GearPaths::Root, ec))
+                if (!fs::is_directory(path / game_entry::ProjectData::Root, ec))
                 {
                     label += Tr("  (not set up)");
                 }

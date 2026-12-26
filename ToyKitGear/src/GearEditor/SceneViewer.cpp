@@ -4,7 +4,7 @@
 #include "Input/ToolShortcuts.h"
 #include "Camera/CameraManager.h"
 #include "SceneViewerSession.h"
-#include "KitStudio/GearPaths.h"
+#include "KitCore/DefinitionPaths.h"
 #include "GearUI/Text.h"
 
 using toy::kit::gear::Label;
@@ -49,7 +49,7 @@ SceneViewer::SceneViewer(Application& app, GameFlow& flow, std::string stage)
 
 bool SceneViewer::Available() const
 {
-    return mFlow && GetApp()->IsDeveloperMode() && GearPaths::IsManaged(*GetApp()->GetAssetManager());
+    return mFlow && GetApp()->IsDeveloperMode() && DefinitionPaths::IsManaged(*GetApp()->GetAssetManager());
 }
 
 bool SceneViewer::HandleInput(const InputState& input)

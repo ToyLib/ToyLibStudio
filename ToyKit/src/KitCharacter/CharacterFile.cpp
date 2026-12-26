@@ -3,7 +3,7 @@
 #include "CharacterValidation.h"
 #include "KitLight/LocalLightJson.h"
 #include "../JsonKeys.h"
-#include "KitStudio/GearPaths.h"
+#include "KitCore/DefinitionPaths.h"
 #include "KitCharacter/CharacterFile.h"
 #include "Utils/JsonHelper.h"
 #include <algorithm>
@@ -74,32 +74,17 @@ bool ValidMotions(const CharacterDesc& c, std::size_t clipCount)
     return true;
 }
 
-std::filesystem::path BehaviorScriptPath(const std::filesystem::path& game, const std::string& script)
+std::filesystem::path BehaviorScriptPath(const DefinitionPaths& paths, const std::string& script)
 {
     namespace fs = std::filesystem;
-    if (game.empty() || !ValidBehaviorScriptName(script))
-    {
-        return {};
-    }
-    auto file = game;
-    const fs::path directory = script.starts_with(GameBehaviorPrefix) ? "Scripts" : BehaviorDirectory;
-    const auto relative = directory / fs::path(std::u8string(script.begin(), script.end()));
-    for (const auto& component : relative)
-    {
-        file /= component;
-        std::error_code ec;
-        const auto status = fs::symlink_status(file, ec);
-        if (fs::is_symlink(status) || (ec && ec != std::errc::no_such_file_or_directory))
-        {
-            return {};
-        }
-    }
-    return file;
+    if (!ValidBehaviorScriptName(script)) return {};
+    const auto folder = script.starts_with(GameBehaviorPrefix) ? nullptr : DefinitionPaths::BehaviorScripts;
+    return paths.ScriptFile(folder, fs::path(std::u8string(script.begin(), script.end())));
 }
 
 bool ValidId(const std::string& id)
 {
-    return GearPaths::ValidId(id);
+    return DefinitionPaths::ValidId(id);
 }
 
 bool ValidSkillId(const std::string& id)
@@ -405,7 +390,7 @@ void ReadSkills(const Json& data, CharacterDesc& c)
             detail::CheckKeys(value, {"path", "volume"});
             s.path = value.at("path");
             detail::ValidateCharacterAsset(s.path);
-            if ((!s.path.starts_with("ToyKit/SE/") && !s.path.starts_with("KitGear/SE/") &&
+            if ((!s.path.starts_with("ToyKit/SE/") && !s.path.starts_with(DefinitionPaths::Prefix(DefinitionPaths::SE)) &&
                  !s.path.starts_with("Assets/SE/")) || s.path.find("..") != std::string::npos ||
                 s.path.find('\\') != std::string::npos || s.path.ends_with('/'))
                 throw std::invalid_argument("Invalid SE path: " + s.path);

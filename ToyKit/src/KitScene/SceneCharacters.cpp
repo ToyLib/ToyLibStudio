@@ -6,7 +6,7 @@
 #include "KitCharacter/CharacterRuntime.h"
 #include "Utils/Log.h"
 #include "KitCore/ProjectPaths.h"
-#include "KitStudio/GearPaths.h"
+#include "KitCore/DefinitionPaths.h"
 #include "KitCharacter/PatrolRoute.h"
 #include "KitScene/SceneCharacters.h"
 #include "KitScene/IScene.h"
@@ -328,11 +328,11 @@ void SceneCharacters::Refresh()
         mPlayers.emplace(id, character::CharacterEntry{data.name, data.role, {}, data.combat.has_value()});
     }
     const auto& assets = *app->GetAssetManager();
-    if (!GearPaths::IsManaged(assets))
+    if (!DefinitionPaths::IsManaged(assets))
     {
         return;
     }
-    const auto catalog = character::ScanCharacters(ProjectPaths::Base(assets));
+    const auto catalog = character::ScanCharacters(DefinitionPaths(assets));
     for (const auto& [id, entry] : catalog)
     {
         if (mPlayerDefinitions.contains(id))
@@ -409,7 +409,7 @@ void SceneCharacters::PlaceNPC(const SceneLayoutDesc& layout, const PlacementDes
     }
     // 同じ型でも演者に指定した配置だけは、入力や AI を持たない。
     auto* app = mScene.GetApp();
-    auto data = character::LoadCharacter(*app, GearPaths::Character(item.type));
+    auto data = character::LoadCharacter(*app, DefinitionPaths::Character(item.type));
     if (!data) return;
     auto desc = character::MakeNPCCreateInfo(*data);
     desc.displayName.clear();
@@ -469,9 +469,9 @@ void SceneCharacters::PlaceLayout(const SceneLayoutDesc& layout)
     {
         const auto& assets = *mScene.GetApp()->GetAssetManager();
         auto difficulty = mScene.mCodeDifficulty.value_or(SpawnDifficultyDesc{});
-        if (!mScene.mCodeDifficulty && GearPaths::IsManaged(assets))
+        if (!mScene.mCodeDifficulty && DefinitionPaths::IsManaged(assets))
         {
-            const auto file = assets.ResolvePath(toy::Mount::KitGear, "Difficulty.json");
+            const auto file = DefinitionPaths(assets).Resolve(DefinitionPaths::Difficulty());
             try
             {
                 const auto settings = LoadSpawnDifficulty(file);

@@ -1,3 +1,4 @@
+#include "../../Game/ProjectData.h"
 #include "KitProjectile/ProjectileDesc.h"
 #include "KitScript/LuaEngine.h"
 #include <limits>
@@ -411,7 +412,7 @@ void PresetSearch()
     BehaviorIndex index;
     index.Refresh(project);
     const auto& actor = index.characters.at("Master");
-    const auto registry = rt::CharacterRegistry::ForProject(project.game, actor);
+    const auto registry = rt::CharacterRegistry::ForProject(game_entry::ProjectData(project.game), actor);
     const auto& specs = registry.behaviors;
     const auto& shy = specs.at("ToyKit.Preset.Shy");
     for (std::size_t i = 0; i < LuaTemplates().size(); ++i)
@@ -757,25 +758,25 @@ void SkillDefinitions()
     const auto game = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji";
     auto player = ReadCharacter(game / "KitGear/Characters/Momotaro.json");
     CHECK(player.resources.at("MP").maximum == 100 && player.actions.size() == 3);
-    const auto ids = toy::kit::ListProjectileIds(game);
+    const auto ids = toy::kit::ListProjectileIds(game_entry::ProjectData(game));
     for (const auto& action : player.actions)
         if (action.type != toy::kit::SkillType::Melee)
             CHECK(std::ranges::find(ids, action.projectile) != ids.end());
     const auto temp = std::filesystem::temp_directory_path() / ("ProjectileIds_" + std::to_string(SDL_GetTicksNS()));
     const auto folder = temp / "KitGear/Projectiles";
-    CHECK(toy::kit::ListProjectileIds(temp).empty());
+    CHECK(toy::kit::ListProjectileIds(game_entry::ProjectData(temp)).empty());
     std::filesystem::create_directories(folder / "nested");
     for (auto name : {"Volley.json", "nested/Ice.json", "bad name.json", "Fire.json.bak01", "Fire.json"})
         std::ofstream(folder / name) << "{}";
     const std::vector<std::string> expected{"Fire", "Volley"};
-    CHECK(toy::kit::ListProjectileIds(temp) == expected);
+    CHECK(toy::kit::ListProjectileIds(game_entry::ProjectData(temp)) == expected);
     std::filesystem::remove_all(temp);
     auto heal = player.actions.at(2);
     heal.id = "Test.HighHeal";
     heal.amount = 80;
     player.actions.push_back(heal);
     CHECK(ParseCharacter(CharacterJson(player)) == player);
-    auto registry = toy::kit::runtime::CharacterRegistry::ForProject(game, player);
+    auto registry = toy::kit::runtime::CharacterRegistry::ForProject(game_entry::ProjectData(game), player);
     CHECK(registry.actions.at(heal.id).Ongoing());
     auto rejects = [&](auto change) {
         auto data = nlohmann::json::parse(CharacterJson(player));

@@ -1,7 +1,7 @@
 #include "KitEvent/StandardEvents.h"
 #include "KitCharacter/CharacterRuntime.h"
 #include "../CharacterProfile.h"
-#include "KitStudio/GearPaths.h"
+#include "KitCore/DefinitionPaths.h"
 #include "Utils/Log.h"
 #include "Input/InputSystem.h"
 #include <algorithm>
@@ -154,15 +154,15 @@ CharacterRuntime::CharacterRuntime(Application* app, const CharacterDesc& data,
         auto& definitions = registry.definitions ? *registry.definitions : local;
         const auto& assets = *app->GetAssetManager();
         const auto* selected = draft;
-        if (!selected && GearPaths::IsManaged(assets))
+        if (!selected && DefinitionPaths::IsManaged(assets))
         {
-            path = assets.ResolvePath(toy::Mount::KitGear,
-                native ? "BehaviorOverrides/" + data.id + ".json" : "StateGraphs/" + id + ".json");
+            path = DefinitionPaths(assets).Resolve(native ? DefinitionPaths::Override(data.id)
+                                                         : DefinitionPaths::Graph(id));
             selected = &definitions.Graph(path, native);
         }
         if (!selected && !native)
         {
-            throw std::invalid_argument("Missing KitGear mount for StateGraph " + id);
+            throw std::invalid_argument("Missing definitions mount for StateGraph " + id);
         }
         const auto& definition = selected ? *selected : *native;
         registry.Validate(data, definition);

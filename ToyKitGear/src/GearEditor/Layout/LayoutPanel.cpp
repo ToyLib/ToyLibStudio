@@ -302,7 +302,7 @@ bool SceneViewer::Session::Layout(SceneEditorTab tab, Application& app, float sc
             failed = true;
         }
     }
-    files.SaveAs(action, "Layout.json", layoutStatus, [&](const std::string& path) {
+    files.SaveAs(action, toy::kit::DefinitionPaths::LayoutFile, layoutStatus, [&](const std::string& path) {
         SceneLayoutDocument copy;
         const std::filesystem::path assets(ProjectPaths::Base(*app.GetAssetManager()));
         if (assets.empty())

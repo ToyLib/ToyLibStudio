@@ -1,16 +1,16 @@
 #pragma once
 
-#include "KitStudio/GearPaths.h"
+#include "KitCore/DefinitionPaths.h"
 #include "Utils/JsonHelper.h"
 
 namespace toy::kit {
 
-// ゲーム直下の KitGear/Settings.json。未知の項目は編集時にも保持する。
-class StudioSettings
+// 呼び出し元が指定したディレクトリ設定ファイル。未知の項目は編集時にも保持する。
+class DirectorySettings
 {
 public:
-    static void Create(const std::filesystem::path& game);
-    explicit StudioSettings(const std::filesystem::path& game);
+    static void Create(const std::filesystem::path& settingsFile);
+    explicit DirectorySettings(const std::filesystem::path& settingsFile);
     std::string Value(const char* folder) const;
     void Set(const char* folder, const std::string& value);
     // 既知のフォルダーだけを既定名に戻す。変更は Save までメモリ上に保持する。

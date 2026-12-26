@@ -3,7 +3,7 @@
 #include "ToyGen/ToyGen.h"
 #include "Launcher/ActiveGames.h"
 #include "Launcher/Launcher.h"
-#include "KitStudio/GearPaths.h"
+#include "../../Game/ProjectData.h"
 #include <chrono>
 
 namespace tests {
@@ -105,8 +105,8 @@ void RunActiveGamesTests()
 
     struct ShaderApp : toygen::App { using App::ComputeShaderPath; } app;
     auto& assets = *app.GetAssetManager();
-    toy::kit::GearPaths::Mount(assets, workspace / trial.ProjectDirectory());
-    CHECK(assets.ResolvePath(toy::Mount::KitGear, "Settings.json") == sandbox / "Trial/KitGear/Settings.json");
+    game_entry::ProjectData::Mount(assets, workspace / trial.ProjectDirectory());
+    CHECK(assets.ResolvePath(toy::Mount::Definitions, "Settings.json") == sandbox / "Trial/KitGear/Settings.json");
     const auto shaderRoot = fs::path(SDL_GetBasePath()) / "ProjectShaders";
     const auto binary = shaderRoot / "Trial/sim/Move.comp.spv";
     const auto project = sandbox / "Trial";
@@ -117,9 +117,9 @@ void RunActiveGamesTests()
         CHECK(app.ComputeShaderPath("sim/Move.comp") == binary);
     };
     checkProject();
-    assets.Unmount(toy::Mount::KitGear);
+    assets.Unmount(toy::Mount::Definitions);
     checkProject();
-    assets.Mount(toy::Mount::KitGear, root / "First/KitGear");
+    assets.Mount(toy::Mount::Definitions, root / "First/KitGear");
     checkProject();
     for (const auto& name : {"../other/Move.comp", "sim/../Move.comp", "Move.vert", "/Move.comp"})
     {
@@ -135,10 +135,10 @@ void RunActiveGamesTests()
         CHECK(rejected);
     }
     trial.sandbox = false;
-    toy::kit::GearPaths::Mount(assets, workspace / trial.ProjectDirectory());
+    game_entry::ProjectData::Mount(assets, workspace / trial.ProjectDirectory());
     CHECK(assets.ResolvePath(toy::Mount::Assets, "clip.wav") == root / "Trial/Assets/clip.wav");
     CHECK(app.ComputeShaderPath("sim/Move.comp") == binary);
-    toy::kit::GearPaths::Mount(assets, root / "First");
+    game_entry::ProjectData::Mount(assets, root / "First");
     CHECK(app.ComputeShaderPath("sim/Move.comp") == shaderRoot / "First/sim/Move.comp.spv");
     fs::remove_all(workspace);
 }

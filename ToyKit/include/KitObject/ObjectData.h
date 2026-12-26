@@ -24,7 +24,7 @@ struct ObjectOutline
 
 enum class SimpleShadowMode { Contact, Directional };
 
-// KitGear/Objects の保存データ。配置先の Actor やシーンへの参照は持たない。
+// 定義データ/Objects の保存データ。配置先の Actor やシーンへの参照は持たない。
 struct ObjectData
 {
     bool operator==(const ObjectData&) const = default;

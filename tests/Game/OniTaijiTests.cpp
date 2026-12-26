@@ -1,4 +1,4 @@
-#include "KitStudio/GearPaths.h"
+#include "../../Game/ProjectData.h"
 #include "TestSupport.h"
 #include "KitCharacter/StateMachinePresets.h"
 #include "../../Game/OniTaiji/Entry.h"
@@ -8,13 +8,13 @@ void RunOniTaijiTests()
 {
     const auto game = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji";
     toy::AssetManager assets;
-    toy::kit::GearPaths::Mount(assets, game);
+    game_entry::ProjectData::Mount(assets, game);
     // Designer に提示する全候補が実際の役割で初期化できることを確認する。
     for (const auto* name : {"Momotaro", "Master", "Orc", "Ninja"})
     {
         const auto actor = toy::kit::character::ReadCharacter(game / "KitGear/Characters" / (std::string(name) + ".json"));
         const auto kit = toy::kit::runtime::CharacterRegistry::ForRuntime(assets, actor);
-        const auto designer = toy::kit::runtime::CharacterRegistry::ForProject(game, actor);
+        const auto designer = toy::kit::runtime::CharacterRegistry::ForProject(game_entry::ProjectData(game), actor);
         CHECK(kit.status.read && kit.status.read == designer.status.read);
         CHECK(kit.status.initialize && kit.status.initialize == designer.status.initialize);
         const auto status = kit.status.read(actor.parameters);
@@ -59,7 +59,7 @@ void RunOniTaijiTests()
         CHECK(actor.id == id && actor.stateGraph == id);
         CHECK(actor.role == (id.ends_with("Companion") ? Role::Companion : Role::Enemy));
         const auto graph = toy::kit::runtime::ReadDefinition(game / "KitGear/StateGraphs" / (id + ".json"));
-        toy::kit::runtime::CharacterRegistry::ForProject(game, actor).Validate(actor, graph);
+        toy::kit::runtime::CharacterRegistry::ForProject(game_entry::ProjectData(game), actor).Validate(actor, graph);
     }
     struct Swimmer final : toy::kit::PlayerStateMachine
     {
@@ -74,7 +74,7 @@ void RunOniTaijiTests()
     CHECK(swimmer.states.front().behavior == "ToyKit.Idle" && swimmer.states.back().implementation == "Lua");
 
     const auto player = toy::kit::character::ReadCharacter(game / "KitGear/Characters/Momotaro.json");
-    const auto registry = toy::kit::runtime::CharacterRegistry::ForProject(game, player);
+    const auto registry = toy::kit::runtime::CharacterRegistry::ForProject(game_entry::ProjectData(game), player);
     CHECK(player.stateGraph == "Momotaro" && !registry.nativeGraphs.contains(player.id));
     const auto graph = toy::kit::runtime::ReadDefinition(game / "KitGear/StateGraphs/Momotaro.json");
     registry.Validate(player, graph);
@@ -95,16 +95,16 @@ void RunOniTaijiTests()
     const auto before = registry.Metadata("OniTaiji");
     {
         game_entry::OniTaiji::Application gameApp;
-        CHECK(gameApp.GetAssetManager()->ResolvePath(toy::Mount::KitGear, "GameFlow.json")
+        CHECK(gameApp.GetAssetManager()->ResolvePath(toy::Mount::Definitions, "GameFlow.json")
               == "Game/OniTaiji/KitGear/GameFlow.json");
     }
-    CHECK(toy::kit::runtime::CharacterRegistry::ForProject(game, player).Metadata("OniTaiji") == before);
+    CHECK(toy::kit::runtime::CharacterRegistry::ForProject(game_entry::ProjectData(game), player).Metadata("OniTaiji") == before);
 
     for (const std::string id : {"Momotaro", "Cactoro", "Bunny"})
     {
         const auto actor = toy::kit::character::ReadCharacter(game / "KitGear/Characters" / (id + ".json"));
         const auto runtime = toy::kit::runtime::CharacterRegistry::ForRuntime(assets, actor);
-        const auto designer = toy::kit::runtime::CharacterRegistry::ForProject(game, actor);
+        const auto designer = toy::kit::runtime::CharacterRegistry::ForProject(game_entry::ProjectData(game), actor);
         CHECK(actor.stateGraph == id && runtime.GraphId(actor) == id && designer.GraphId(actor) == id);
         CHECK(!runtime.nativeGraphs.contains(id) && !designer.nativeGraphs.contains(id));
         const auto definition = toy::kit::runtime::ReadDefinition(game / "KitGear/StateGraphs" / (id + ".json"));

@@ -1,3 +1,4 @@
+#include "../../Game/ProjectData.h"
 #include "TestSupport.h"
 #include "../../Game/StarRelay/Entry.h"
 #include "Launcher/Launcher.h"
@@ -43,7 +44,7 @@ void CheckGear(toy::Application& app, ExpectedUI expected)
     auto* ui = toy::kit::gear::ImGuiSystem::Get(app);
     CHECK(ui);
     // 作品のビルド選択や実ファイルに依存せず、管理対象のプロジェクトを模擬する。
-    app.GetAssetManager()->Mount(toy::Mount::KitGear, std::filesystem::current_path());
+    app.GetAssetManager()->Mount(toy::Mount::Definitions, std::filesystem::current_path());
     app.SetDeveloperMode(false);
     CHECK(!ui->CanEditScenes());
     app.SetDeveloperMode(true);
@@ -76,8 +77,8 @@ void RunLaunchModeTests()
     using namespace toy;
     static const GameRegistration games[] = {
         {.id = "OniTaiji", .label = "Oni", .create = []() -> std::unique_ptr<Application> {
-            return std::make_unique<Game>(kit::GearPaths::Mount);
-        }, .setup = launcher::SetupGame, .mount = kit::GearPaths::Mount},
+            return std::make_unique<Game>(game_entry::ProjectData::Mount);
+        }, .setup = launcher::SetupGame, .mount = game_entry::ProjectData::Mount},
         {.id = "StarRelay", .label = "Star", .create = CreateGame, .frameworkBadge = "ToyKit"},
         {.id = "StarRelayRaw", .label = "Raw", .create = []() -> std::unique_ptr<Application> { return std::make_unique<Application>(); }, .setup = launcher::SetupGame},
         {.id = "AssetDesigner", .label = "Asset Designer", .create = CreateGame, .isTool = true},
@@ -112,7 +113,7 @@ void RunLaunchModeTests()
         CHECK(mode == (args.size() ? LaunchMode::RunOnce : LaunchMode::ReturnToLauncher));
         CHECK(args.size() ? lastSelected == -1 : lastSelected >= 0);
         CHECK(kit::gear::ImGuiSystem::Get(*app));
-        CHECK(app->GetAssetManager()->SplitPath(Mount::KitGear).first != Mount::KitGear);
+        CHECK(app->GetAssetManager()->SplitPath(Mount::Definitions).first != Mount::Definitions);
     };
     relay({});
     relay({"--game", "StarRelay"});
@@ -181,7 +182,7 @@ void RunLaunchModeTests()
         std::ofstream(folder / layout) << "{}";
         selection = {.row = 0};
         auto fromList = CreateLauncherApplication(sandbox, mode);
-        CHECK(fromList && fromList->GetAssetManager()->ResolvePath(Mount::KitGear, {}) == "Sandbox/OniTaiji/KitGear");
+        CHECK(fromList && fromList->GetAssetManager()->ResolvePath(Mount::Definitions, {}) == "Sandbox/OniTaiji/KitGear");
         options.nextGame = "OniTaiji";
         launcher::AssetLaunch::Current() = {project, layout};
         start(CreateLauncherApplication(sandbox, mode), true, "Title");
@@ -191,7 +192,7 @@ void RunLaunchModeTests()
         options.nextGame = "StarRelay";
         auto kitOnly = CreateLauncherApplication(sandbox, mode);
         CHECK(kitOnly && kit::ProjectPaths::Base(*kitOnly->GetAssetManager()) == "Sandbox/StarRelay");
-        CHECK(kitOnly->GetAssetManager()->SplitPath(Mount::KitGear).first != Mount::KitGear);
+        CHECK(kitOnly->GetAssetManager()->SplitPath(Mount::Definitions).first != Mount::Definitions);
         CHECK(!fs::exists(root / "Sandbox/StarRelay/KitGear"));
     }
     start(launch({"--game", "OniTaiji"}), false, "Title");
@@ -216,7 +217,7 @@ void RunLaunchModeTests()
     launcher::AssetLaunch::Current() = {root / "Game/StarRelay", layout};
     auto plain = launch({});
     CHECK(plain && kit::gear::ImGuiSystem::Get(*plain) && launcher::AssetLaunch::Current().game.empty());
-    CHECK(!kit::GearPaths::IsManaged(*plain->GetAssetManager()));
+    CHECK(!game_entry::ProjectData::IsManaged(*plain->GetAssetManager()));
     CHECK(kit::ProjectPaths::Base(*plain->GetAssetManager()) == "Game/StarRelay");
     start(std::move(plain), true, "Title");
     CHECK(!fs::exists(stale / "Scenes"));

@@ -2,7 +2,7 @@
 
 [GameApplication](architecture.md) はゲームと同じ配布先の `ToyKit/Assets` を `ToyKit` という名前でマウントする。
 独自の Application では [ProjectPaths](../../ToyKit/include/KitCore/ProjectPaths.h) の `ProjectPaths::Mount(*GetAssetManager(), "Game/Example")` で Assets、ToyKit 標準素材、Shaders を登録する。`ProjectPaths::Base(assets)` は Assets の親を返す。作品の Lua はこのルートの Scripts から読み込む。
-KitGear の設定も使う場合は `GearPaths::Mount(*GetAssetManager(), "Game/Example")` を呼ぶ。標準の登録もこの中で行う。
+KitGear の設定も使う場合は `game_entry::ProjectData::Mount(*GetAssetManager(), "Game/Example")` を呼ぶ。標準の登録もこの中で行う。
 ゲーム固有の `KitGear/...` と `Assets` からの相対パスは引き続き使用できる。同名ファイルを置いても参照先は自動で切り替わらない。
 
 | 論理パス | 用途 |

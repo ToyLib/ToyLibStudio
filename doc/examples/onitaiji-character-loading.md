@@ -23,7 +23,7 @@ Character Designer で Cactoro の行動を変えると、ゲームのどこに�
 [Entry.h](../../Game/OniTaiji/Entry.h) は Studio の入口で、ゲームの C++ 実装は `src` にまとめている。[GameApp.h](../../Game/OniTaiji/src/GameApp.h) でプロジェクト名 `OniTaiji` を渡すと、[GameApplication](../../ToyKit/src/KitCore/GameApplication.cpp) が次のようにアセットの基準ディレクトリを設定する。
 
 ```cpp
-toy::kit::GearPaths::Mount(*GetAssetManager(), "Game/OniTaiji");
+game_entry::ProjectData::Mount(*GetAssetManager(), "Game/OniTaiji");
 ```
 
 以下は [Field/Layout.json](../../Game/OniTaiji/KitGear/Scenes/Field/Layout.json) から、プレイヤー、NPC 1人、敵の出現地点1か所を抜き出した例。座標や向きはシーンが持つ。

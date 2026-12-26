@@ -3,7 +3,7 @@
 #include "KitCharacter/CharacterCatalog.h"
 #include "KitScene/SceneLayoutDocument.h"
 #include "KitScene/SceneEnvironment.h"
-#include "KitStudio/GearPaths.h"
+#include "../../../Game/ProjectData.h"
 #include <algorithm>
 #include <map>
 #include <stdexcept>
@@ -13,8 +13,8 @@ namespace flow_designer {
 EnvironmentOptions ScanEnvironments(const fs::path& assets)
 {
     EnvironmentOptions options;
-    const toy::kit::GearPaths paths(assets);
-    const auto root = paths.Directory(toy::kit::GearPaths::Scenes);
+    const game_entry::ProjectData paths(assets);
+    const auto root = paths.Directory(toy::kit::DefinitionPaths::Scenes);
     std::error_code ec;
     for (fs::directory_iterator it(root, ec), end; !ec && it != end; it.increment(ec))
     {
@@ -23,7 +23,7 @@ EnvironmentOptions ScanEnvironments(const fs::path& assets)
             continue;
         }
         const auto scene = it->path().filename().string();
-        for (const auto& id : toy::kit::SceneEnvironment::ListPresets(assets.string(), scene))
+        for (const auto& id : toy::kit::SceneEnvironment::ListPresets(paths, scene))
         {
             if (id != "Default")
             {
@@ -42,11 +42,11 @@ CameraOptions CameraOptions::Scan(const fs::path& assets)
 {
     CameraOptions options;
     std::map<std::string, std::map<std::string, std::string>> roles;
-    const toy::kit::GearPaths paths(assets);
-    for (const auto& file : paths.Files(toy::kit::GearPaths::Scenes, {".json"}))
+    const game_entry::ProjectData paths(assets);
+    for (const auto& file : paths.Files(toy::kit::DefinitionPaths::Scenes, {".json"}))
     {
         const fs::path path(std::u8string(file.begin(), file.end()));
-        if (path.filename() != "Layout.json")
+        if (path.filename() != toy::kit::DefinitionPaths::LayoutFile)
         {
             continue;
         }
@@ -64,7 +64,7 @@ CameraOptions CameraOptions::Scan(const fs::path& assets)
             }
         }
     }
-    for (const auto& [id, entry] : toy::kit::character::ScanCharacters(assets))
+    for (const auto& [id, entry] : toy::kit::character::ScanCharacters(paths))
     {
         const auto data = toy::kit::character::ReadCharacter(paths.Resolve(entry.path));
         auto& actor = options.actors[id];

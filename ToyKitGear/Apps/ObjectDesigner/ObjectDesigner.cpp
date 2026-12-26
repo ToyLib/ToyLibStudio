@@ -7,7 +7,7 @@
 #include "Common/DesignerControls.h"
 #include "AssetDesigner/Editor.h"
 #include "Common/Project.h"
-#include "KitStudio/GearPaths.h"
+#include "KitCore/DefinitionPaths.h"
 #include "GearEditor/PreviewGuides.h"
 #include "KitObject/ObjectPlacement.h"
 #include "ToyLib.h"
@@ -167,7 +167,7 @@ struct Workspace final : studio::assets::Editor
     fs::path File() const override
     {
         if (opened.empty()) return {};
-        return GearPaths::Folder(GearPaths::Objects) / opened.lexically_relative(project.Paths().Directory(GearPaths::Objects));
+        return toy::kit::DefinitionPaths::Folder(toy::kit::DefinitionPaths::Objects) / opened.lexically_relative(project.Paths().Directory(toy::kit::DefinitionPaths::Objects));
     }
 
     void Commands() override
@@ -218,11 +218,11 @@ struct Workspace final : studio::assets::Editor
     void Refresh()
     {
         auto paths = project.Paths();
-        models = paths.Meshes(GearPaths::Objects);
-        auto shared = paths.Meshes(GearPaths::Models);
+        models = paths.Meshes(toy::kit::DefinitionPaths::Objects);
+        auto shared = paths.Meshes(toy::kit::DefinitionPaths::Models);
         models.insert(models.end(), shared.begin(), shared.end());
-        textures = paths.AssetFiles(GearPaths::Textures, {".png", ".jpg", ".jpeg", ".bmp"});
-        sounds = paths.AssetFiles(GearPaths::SE, {".wav"});
+        textures = paths.AssetFiles(toy::kit::DefinitionPaths::Textures, {".png", ".jpg", ".jpeg", ".bmp"});
+        sounds = paths.AssetFiles(toy::kit::DefinitionPaths::SE, {".wav"});
     }
 
     void Message(std::string message = {}, bool error = false)
@@ -359,10 +359,10 @@ struct Workspace final : studio::assets::Editor
             fresh.model = path;
         }
         auto stem = fs::path(path).stem().string();
-        if (GearPaths::ValidId(stem))
+        if (toy::kit::DefinitionPaths::ValidId(stem))
         {
             fresh.id = stem;
-            const auto dir = project.Paths().Directory(GearPaths::Objects);
+            const auto dir = project.Paths().Directory(toy::kit::DefinitionPaths::Objects);
             for (int suffix = 2; fs::exists(dir / (fresh.id + ".json")); ++suffix)
             {
                 fresh.id = stem + std::to_string(suffix);
@@ -381,7 +381,7 @@ struct Workspace final : studio::assets::Editor
     void Save(const std::string& id, bool copy)
     {
         const auto paths = project.Paths();
-        const DefinitionFiles files(paths, GearPaths::Objects);
+        const DefinitionFiles files(paths, toy::kit::DefinitionPaths::Objects);
         const auto file = files.Destination(paths, id, copy ? fs::path{} : opened);
         ValidateReferences(paths, draft);
         auto value = draft;
@@ -475,7 +475,7 @@ struct Workspace final : studio::assets::Editor
         if (ImGui::BeginPopupModal(Label("Save As"), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
             ImGui::InputText(Label("New ID"), &saveId);
-            ImGui::Text("%s/%s.json", Utf8(project.Paths().Directory(GearPaths::Objects).lexically_relative(project.game)).c_str(), saveId.c_str());
+            ImGui::Text("%s/%s.json", Utf8(project.Paths().Directory(toy::kit::DefinitionPaths::Objects).lexically_relative(project.game)).c_str(), saveId.c_str());
             if (failed)
             {
                 ImGui::TextWrapped("%s", status.c_str());
@@ -514,7 +514,7 @@ struct Workspace final : studio::assets::Editor
         ImGui::BeginDisabled(!opened.empty());
         ImGui::InputText("ID", &draft.id);
         ImGui::EndDisabled();
-        if (opened.empty() && !GearPaths::ValidId(draft.id))
+        if (opened.empty() && !toy::kit::DefinitionPaths::ValidId(draft.id))
         {
             ImGui::TextDisabled("%s", Tr("ID: letters, digits and _ starting with a letter"));
         }

@@ -1,3 +1,5 @@
+#include "../../Game/ProjectData.h"
+#include <fstream>
 #include "KitCharacter/CharacterModule.h"
 #include "Graphics/Mesh/UnlitMeshComponent.h"
 #include "FieldSmoke.h"
@@ -200,7 +202,7 @@ void CheckPlayerSkills(toy::Application& app)
 {
     namespace rt = toy::kit::runtime;
     const auto momotaro = character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json");
-    auto registry = rt::CharacterRegistry::ForProject("Game/OniTaiji", momotaro);
+    auto registry = rt::CharacterRegistry::ForProject(game_entry::ProjectData("Game/OniTaiji"), momotaro);
     rt::CharacterRuntime first(&app, momotaro, {}, nullptr, registry);
     auto firstMp = first.Resource("MP").lock();
     rt::CharacterRuntime second(&app, momotaro, {}, nullptr, registry);
@@ -246,7 +248,7 @@ void CheckPlayerSkills(toy::Application& app)
     volley.projectile = "OrbitVolley";
     spells.actions.push_back(volley);
     spells = character::ParseCharacter(character::CharacterJson(spells));
-    auto skills = rt::CharacterRegistry::ForProject("Game/OniTaiji", spells);
+    auto skills = rt::CharacterRegistry::ForProject(game_entry::ProjectData("Game/OniTaiji"), spells);
     bool checked = false;
     skills.binders.emplace_back([&](auto& bound, auto*, auto&, const auto& data) {
         for (const auto& skill : data.actions)
@@ -272,7 +274,7 @@ void CheckPlayerSkills(toy::Application& app)
     skill.cooldown = 1;
     skill.motion = 15;
     custom = character::ParseCharacter(character::CharacterJson(custom));
-    rt::CharacterRuntime changed(&app, custom, {}, nullptr, rt::CharacterRegistry::ForProject("Game/OniTaiji", custom));
+    rt::CharacterRuntime changed(&app, custom, {}, nullptr, rt::CharacterRegistry::ForProject(game_entry::ProjectData("Game/OniTaiji"), custom));
     const auto resource = changed.Resource("MP").lock();
     CHECK(resource && resource->pool.Value() == 120);
     changed.GetBody().ReceiveHit({{"damage", 70}});
@@ -321,7 +323,8 @@ void CheckPlayerInputRequests(const toy::AssetManager& assets, toy::kit::Charact
     CHECK(second->Update(body, .01f) == rt::ActionStatus::Running);
 
     const auto registry = rt::CharacterRegistry::ForRuntime(assets, player);
-    CHECK(registry.binders.size() == 1 && registry.status.read && registry.status.initialize);
+    CHECK(registry.binders.size() == 2 && registry.actions.contains("OniTaiji.InumaruRush"));
+    CHECK(registry.status.read && registry.status.initialize);
     // 標準操作は B → L2 → 左右の優先順。Momotaro では L2 を技の修飾に使う。
     {
         auto control = registry.Create({"Default", "ToyKit.PlayerControl", {}, {}}, player.id);
@@ -402,7 +405,7 @@ void CheckPlayerDesigner(toy::Application& app, bool draft)
     auto graph = index.Effective(momotaro);
     // 保存済みの Lua と Designer で複製した下書きの両方を試す。
     BehaviorDraft edits;
-    auto registry = rt::CharacterRegistry::ForProject(game.game, momotaro);
+    auto registry = rt::CharacterRegistry::ForProject(game_entry::ProjectData(game.game), momotaro);
     for (auto& row : graph.states)
     {
         if (row.id != "Field" && row.id != "Battle")
@@ -644,7 +647,7 @@ void CheckStatusTraits(toy::Application& app)
         auto preview = data;
         preview.name = "InitialStatus";
         preview.parameters = {{"maxHp", 100}, {"hp", 30}};
-        const auto rules = rt::CharacterRegistry::ForProject("Game/OniTaiji", preview).status;
+        const auto rules = rt::CharacterRegistry::ForProject(game_entry::ProjectData("Game/OniTaiji"), preview).status;
         character_designer::AppearancePanel panel(app);
         panel.Update(preview, true, rules);
         CHECK(hasText("InitialStatus  HP 100/100"));
@@ -660,7 +663,7 @@ void CheckStatusTraits(toy::Application& app)
     data.parameters = {};
     // 作品のステータス読取が setInt 中に例外を投げても、Lua の診断として扱う。
     {
-        auto registry = rt::CharacterRegistry::ForProject("Game/OniTaiji", data);
+        auto registry = rt::CharacterRegistry::ForProject(game_entry::ProjectData("Game/OniTaiji"), data);
         registry.status.read = [](const toy::IntParameters& values) -> std::optional<CharacterStatus> {
             if (values.GetInt("throwOnce") == 1)
                 throw std::runtime_error("status read failed");
@@ -700,7 +703,7 @@ void CheckStatusTraits(toy::Application& app)
     };
     for (bool lua : {false, true})
     {
-        auto registry = lua ? rt::CharacterRegistry::ForProject("Game/OniTaiji", data)
+        auto registry = lua ? rt::CharacterRegistry::ForProject(game_entry::ProjectData("Game/OniTaiji"), data)
                             : rt::CharacterRegistry::ForRuntime(*app.GetAssetManager(), data);
         auto& spec = registry.behaviors["Test.Health"];
         spec.create = [](const auto&) { return std::make_unique<Probe>(); };
@@ -762,7 +765,7 @@ void CheckSceneCombatUpdates(toy::Application& app)
 
         auto Create(toy::Application* app, Vector3 pos, Prefab* player)
         {
-            auto registry = rt::CharacterRegistry::ForProject("Game/OniTaiji", data);
+            auto registry = rt::CharacterRegistry::ForProject(game_entry::ProjectData("Game/OniTaiji"), data);
             registry.binders.push_back([this](auto&, auto*, auto&, const auto&) {
                 return rt::CharacterRegistry::Resident{{}, [this](float) { ++ticks; }};
             });
@@ -1054,7 +1057,7 @@ void CheckCombatPresets(toy::Application& app)
     namespace rt = toy::kit::runtime;
     const auto enemy = ReadCharacter("Game/OniTaiji/KitGear/Characters/Orc.json");
     Character target(&app, MakePlayerCreateInfo(ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json")));
-    auto registry = rt::CharacterRegistry::ForProject("Game/OniTaiji", enemy);
+    auto registry = rt::CharacterRegistry::ForProject(game_entry::ProjectData("Game/OniTaiji"), enemy);
     int residentTicks = 0;
     registry.binders.push_back([&](auto&, auto*, auto&, const auto&) {
         return rt::CharacterRegistry::Resident{{}, [&](float) { ++residentTicks; }};
@@ -1289,7 +1292,7 @@ void CheckRuntimeNPC(toy::Application& app)
     for (const auto* language : {"Lua", "C++"})
     for (const std::string name : {"Chase", "Guard", "TimedFlee"})
     {
-        auto registry = rt::CharacterRegistry::ForProject("Game/OniTaiji", noriko);
+        auto registry = rt::CharacterRegistry::ForProject(game_entry::ProjectData("Game/OniTaiji"), noriko);
         std::string last;
         registry.onResult = [&](const auto& id, auto result, auto) {
             if (result == rt::ActionResult::Started) last = id;
@@ -1332,7 +1335,7 @@ void CheckRuntimeNPC(toy::Application& app)
     {
         rt::StateGraph graph{master.stateGraph, "Exit", {{"Exit", "ToyKit.ExitStage", {},
             {{"distance", 1.f}, {"speed", 4.f}, {"fadeSec", 0.f}, {"timeoutSec", .5f}}}}, {}};
-        rt::CharacterRuntime npc(&app, master, {}, nullptr, rt::CharacterRegistry::ForProject("Game/OniTaiji", master), &graph);
+        rt::CharacterRuntime npc(&app, master, {}, nullptr, rt::CharacterRegistry::ForProject(game_entry::ProjectData("Game/OniTaiji"), master), &graph);
         auto& body = npc.GetBody();
         body.SetPosition(Vector3(2,0,0));
         body.SetStageCenter(Vector3(4,0,0));
@@ -1369,7 +1372,7 @@ void CheckRuntimeNPC(toy::Application& app)
             app.GetActorManager()->Update(.5f, false);
             CHECK(std::abs(previewBody.GetForward().x - .707107f) < .001f);
         }
-        auto registry = rt::CharacterRegistry::ForProject(game.game, master);
+        auto registry = rt::CharacterRegistry::ForProject(game_entry::ProjectData(game.game), master);
         std::string last;
         registry.onResult = [&](const auto& id, auto, auto) { last = id; };
         {
@@ -1662,7 +1665,7 @@ void CheckRuntimeNPC(toy::Application& app)
             CHECK(wander.GetBehavior()->Diagnostic().empty());
         }
     }
-    auto registry = rt::CharacterRegistry::ForProject("Game/OniTaiji", master);
+    auto registry = rt::CharacterRegistry::ForProject(game_entry::ProjectData("Game/OniTaiji"), master);
     int waypoint = 0;
     registry.services["Patrol"] = [&](Character&, const auto&) { ++waypoint; return true; };
     rt::CharacterRuntime guide(&app, master, {}, &player, std::move(registry));
@@ -2082,7 +2085,8 @@ void CheckFlightEditor(toy::Application& app)
     const auto projection = app.GetRenderer()->GetProjectionMatrix();
     const auto view = app.GetRenderer()->GetViewMatrix();
     studio::projectile_editor::Editor editor(app);
-    editor.game = root;
+    editor.paths = game_entry::ProjectData("Game/OniTaiji");
+    const game_entry::ProjectData paths(root);
     editor.particles = ParticleIds(app);
     editor.Open("Game/OniTaiji/KitGear/Projectiles/Heal.json");
     CHECK(editor.draft.particle == "Heal" && editor.draft.LifeTime() == 2.f);
@@ -2123,6 +2127,7 @@ void CheckFlightEditor(toy::Application& app)
     CHECK(editor.impactEffect && editor.lingering);
     editor.Open("Game/OniTaiji/KitGear/Projectiles/FireBall.json");
     CHECK(editor.draft.particle == "FireBall" && editor.draft.impact == impact);
+    editor.paths = paths;
     editor.id = "Volley";
     editor.draft.orbit = OrbitDesc{8, 2, .25f, .125f, 30, 120, true};
     editor.draft.motion = {4, 0, 3};
@@ -2131,45 +2136,47 @@ void CheckFlightEditor(toy::Application& app)
     editor.draft.individualScript = "Straight.lua";
     editor.asset.individualSource = "return {onTick=function(self,ctx) if ctx.elapsed < .125 then return 'Stop' end return 'Straight' end}";
     editor.Save();
-    const auto file = editor.opened;
+    const auto file = editor.document.File();
     editor.Open(file);
     CHECK(editor.scripts.size() == 2);
     const auto source = editor.asset.individualSource;
-    const auto baseline = editor.baseline;
     editor.asset.individualSource += "\n-- edited";
-    editor.baseline.desc.flightSec += 1.f;
+    // JSON の保存を失敗させ、先に更新した Lua が元に戻ることを確認する。
+    const auto blocker = file.string() + ".tmp";
+    std::ofstream(blocker) << "busy";
     bool rejected = false;
     try { editor.Save(); } catch (const std::runtime_error&) { rejected = true; }
-    CHECK(rejected && LoadProjectile(file).individualSource == source);
-    editor.baseline = baseline;
+    CHECK(rejected && LoadProjectile(paths, file).individualSource == source);
+    fs::remove(blocker);
     editor.Save();
-    CHECK(LoadProjectile(file).individualSource == editor.asset.individualSource);
-    const auto original = LoadProjectile(file);
+    CHECK(LoadProjectile(paths, file).individualSource == editor.asset.individualSource);
+    const auto original = LoadProjectile(paths, file);
     editor.id = "VolleyCopy";
     editor.beforeSave = [](const fs::path&) { throw std::runtime_error("Destination open"); };
     rejected = false;
     try { editor.Save(); } catch (const std::runtime_error&) { rejected = true; }
-    CHECK(rejected && editor.opened == file && editor.Dirty());
-    CHECK(!fs::exists(editor.Directory() / "VolleyCopy.json"));
-    CHECK(!fs::exists(ProjectileScriptPath(file, "VolleyCopyIndividual.lua")));
+    CHECK(rejected && editor.document.File() == file && editor.Dirty());
+    CHECK(!fs::exists(ProjectileDocument::Destination(game_entry::ProjectData(root), "VolleyCopy")));
+    CHECK(!fs::exists(ProjectileScriptPath(paths, "VolleyCopyIndividual.lua")));
     editor.beforeSave = {};
     editor.asset.individualSource += "\n-- independent copy";
     editor.Save();
-    CHECK(LoadProjectile(file) == original);
-    CHECK(LoadProjectile(editor.opened) == editor.asset);
+    CHECK(LoadProjectile(paths, file) == original);
+    CHECK(LoadProjectile(paths, editor.document.File()) == editor.asset);
     CHECK(editor.draft.individualScript == "VolleyCopyIndividual.lua");
     CHECK(editor.draft.groupScript == "VolleyCopyGroup.lua");
     editor.Open(file);
     editor.id = "VolleyShared";
     editor.shareLua = true;
     editor.Save();
-    CHECK(LoadProjectile(editor.opened) == original);
+    CHECK(LoadProjectile(paths, editor.document.File()) == original);
     studio::projectile_editor::Editor peer(app);
+    peer.paths = paths;
     peer.Open(file);
     editor.scriptSaved = [&](const auto& name, const auto& code) { CHECK(peer.AcceptScript(name, code)); };
     editor.asset.individualSource += "\n-- shared update";
     editor.Save();
-    CHECK(!peer.Dirty() && peer.asset == LoadProjectile(file));
+    CHECK(!peer.Dirty() && peer.asset == LoadProjectile(paths, file));
     peer.asset.individualSource += "\n-- local change";
     CHECK(!peer.AcceptScript(peer.draft.individualScript, source));
     CHECK(peer.Dirty() && peer.asset.individualSource.ends_with("-- local change"));
@@ -2180,7 +2187,7 @@ void CheckFlightEditor(toy::Application& app)
     CHECK(editor.effect->Count() == 8 && editor.effect->IsGrouped());
     DrawPreview([&] { editor.Draw(); });
 
-    const auto flight = LoadProjectile(file);
+    const auto flight = LoadProjectile(paths, file);
     auto pattern = MakeGroupBehavior(flight);
     ProjectileGroup group(pattern);
     const auto data = character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json");
@@ -2278,7 +2285,7 @@ void CheckProjectile(toy::Application& app)
 
     desc.hitParameters = {{"damage", 7}, {"fire", 2}};
     const auto orc = character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Orc.json");
-    const auto status = runtime::CharacterRegistry::ForProject("Game/OniTaiji", orc).status;
+    const auto status = runtime::CharacterRegistry::ForProject(game_entry::ProjectData("Game/OniTaiji"), orc).status;
     // Actor の生成順だけを変える。複数接触では必ず最初の接触先だけが被弾する。
     for (int count : {1, 2})
     for (int shotIndex = 0; shotIndex <= count; ++shotIndex)
@@ -2583,7 +2590,7 @@ void CheckStudioHud(Room& room)
     });
     for (const auto* scene : {"Field", "Snow"})
     {
-        hud.SetLayout(LoadSceneHud("Game/OniTaiji", scene), root);
+        hud.SetLayout(LoadSceneHud(game_entry::ProjectData("Game/OniTaiji"), scene), root);
         CHECK(hud.Panel("PlayerStatus") && hud.Panel("PlayerStatus")->GetAlpha() == .6f);
         CHECK(hud.Gauge("PlayerHP") && hud.Gauge("PlayerHP")->Ratio() == .3f);
         CHECK(hud.Gauge("PlayerMP") && hud.Gauge("MagicCooldown"));
@@ -2729,7 +2736,7 @@ void CheckOceanPanel(IScene& field, toy::Application& app)
     io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
     io.DeltaTime = .125f;
     toy::kit::gear::StagePanel panel;
-    GearPaths paths(ProjectPaths::Base(*app.GetAssetManager()).string());
+    game_entry::ProjectData paths(ProjectPaths::Base(*app.GetAssetManager()).string());
     ImGui::NewFrame();
     ImGui::SetNextWindowSize({580, 1000});
     ImGui::Begin("Stage");
@@ -2812,7 +2819,7 @@ void CheckFieldBoundary(toy::Application& app)
     toy::RenderQueue shadows;
     shadow->GatherRenderItems(shadows);
     CHECK(shadows.Items().size() == 1);
-    const auto treeDef = ReadObject(app.GetAssetManager()->ResolvePath(toy::Mount::KitGear, "Objects/Tree.json"));
+    const auto treeDef = ReadObject(app.GetAssetManager()->ResolvePath(toy::Mount::Definitions, "Objects/Tree.json"));
     CHECK(treeDef.simpleShadow && treeDef.shadowMode == SimpleShadowMode::Directional);
     CHECK(actor->GetScale() == .02f && actor->GetComponent<toy::GravityComponent>());
     auto* collider = actor->GetComponent<toy::ColliderComponent>();
@@ -3025,7 +3032,7 @@ struct SmokeApp : toy::Application
 {
     Room room;
     int frame = 0;
-    SmokeApp() { GearPaths::Mount(*GetAssetManager(), "Game/OniTaiji"); }
+    SmokeApp() { game_entry::ProjectData::Mount(*GetAssetManager(), "Game/OniTaiji"); }
 
     void InitGame() override
     {
@@ -3041,7 +3048,7 @@ struct SmokeApp : toy::Application
             using toy::MusicLayer;
             const std::string path = "BGM/MusMus-BGM-112.ogg";
             auto assets = GetAssetManager()->GetMusic(toy::Mount::Assets, path);
-            auto studio = GetAssetManager()->GetMusic(toy::Mount::KitGear, path);
+            auto studio = GetAssetManager()->GetMusic(toy::Mount::Definitions, path);
             CHECK(assets && studio && assets != studio);
             auto& audio = *GetAudioSystem();
             SceneAudioDesc song{BGMMode::Play, path, 0, 0};

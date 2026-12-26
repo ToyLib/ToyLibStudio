@@ -2,6 +2,8 @@
 
 HUD Designer とゲームが共有する配置データです。1 ファイルは 1 レイアウトで、保存先は `Game/<ゲーム名>/KitGear/HUDs/<ID>.json` です。実例は [OniTaiji の Field.json](../../../Game/OniTaiji/KitGear/HUDs/Field.json) にあります。F10 の HUD タブで表示枠を編集できます。OniTaiji の Field と Snow ではステータスパネル、HP、MP、魔法ゲージ、時計が枠に追従します。Field の操作案内と会話ボックスも同じ配置を使い、それぞれ通常の表示条件を満たしたときに確認できます。
 
+[HudDocument](../../../ToyKit/include/KitStudio/HudDocument.h) はシーンの割り当てと配置の原文を管理します。`Reload` 後に `Baseline()` のコピーを編集し、`Save` に渡します。割り当てを `Assign` で変更した後は `Reload` で新しい配置を取得します。
+
 ## ゲームの値を表示する
 
 `Hud().BindText(id, ...)` と `Hud().BindGauge(id, ...)` は、それぞれ Text と Gauge の自動生成部品を要求します。起動時と Check で ID、型、Create widget を確認します。編集で部品が消えたり別の型になったりすると更新を休止し、部品が戻ると現在の値を表示します。[登録例](../../toykit/ui.md) を参照してください。
@@ -189,7 +191,8 @@ F10 の HUD で編集中の変更はゲームにプレビューされます。�
 ```cpp
 #include "KitUI/HUD/HudLayoutDesc.h"
 
-auto hud = toy::kit::LoadSceneHud(assets, "Field");
+const toy::kit::DefinitionPaths paths(*app.GetAssetManager());
+auto hud = toy::kit::LoadSceneHud(paths, "Field");
 const auto rects = hud.Resolve(toy::GetUIRootRect(renderer));
 const auto& hp = rects.at("PlayerHP");
 ```

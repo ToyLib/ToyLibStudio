@@ -1,4 +1,5 @@
 #pragma once
+#include "KitCore/DefinitionPaths.h"
 #include "KitScene/WeatherNames.h"
 #include "KitLight/LocalLightDesc.h"
 #include "KitScene/ScenePostEffect.h"
@@ -99,7 +100,7 @@ public:
     bool SupportsPresets() const { return !mSceneID.empty(); }
     const std::string& PresetID() const { return mPresetID; }
     std::vector<std::string> Presets() const;
-    static std::vector<std::string> ListPresets(const std::string& assets, const std::string& sceneID);
+    static std::vector<std::string> ListPresets(const DefinitionPaths& paths, const std::string& sceneID);
     bool CreatePreset(const std::string& id);
     bool SwitchPreset(const std::string& id);
     bool HasUnsavedChanges() const { return mSettings != mSaved; }

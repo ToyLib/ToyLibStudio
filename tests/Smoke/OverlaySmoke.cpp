@@ -7,7 +7,7 @@
 #include "Input/ToolShortcuts.h"
 #include "GearDebug/DebugMonitor.h"
 #include "GearEditor/SceneViewer.h"
-#include "KitStudio/GearPaths.h"
+#include "../../Game/ProjectData.h"
 #include "Render/RenderBackendState.h"
 #include "Render/VK/VKRenderer.h"
 #include <imgui.h>
@@ -50,7 +50,7 @@ struct OverlaySmoke final : toy::Application
         SetInitialVirtualResolution(320, 240);
         gear::DebugMonitor::Attach(*this);
         viewer = &gear::SceneViewer::Attach(*this, flow, "Room");
-        toy::kit::GearPaths::Mount(*GetAssetManager(), "Game/OniTaiji");
+        game_entry::ProjectData::Mount(*GetAssetManager(), "Game/OniTaiji");
     }
 
     void InitGame() override

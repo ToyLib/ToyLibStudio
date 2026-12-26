@@ -3,7 +3,7 @@
 #include "GearEditor/SceneViewer.h"
 #include "Input/ToolShortcuts.h"
 #include "KitCore/GameFlow.h"
-#include "KitStudio/GearPaths.h"
+#include "KitCore/DefinitionPaths.h"
 #include "Engine/Core/Application.h"
 #include "Utils/Log.h"
 #include <imgui.h>
@@ -54,12 +54,12 @@ void SceneSelector::Open(GameFlow& flow, const SceneViewer& viewer)
             mScene = static_cast<int>(mRows.size());
             collect(flow.CurrentScene()->Phases().Document());
         }
-        else if (!SceneDirectory(id).empty())
+        else if (!DefinitionPaths::SceneDirectory(id).empty())
         {
             // 未入場のシーンは生成せず、登録 ID に対応するファイルのみ参照する。
             try
             {
-                const auto file = assets.ResolveLogicalPath(GearPaths::Scene(id).generic_string() + "/Phases.json");
+                const auto file = DefinitionPaths::ResolveMounted(assets, DefinitionPaths::Scene(id) / DefinitionPaths::PhasesFile);
                 if (std::filesystem::exists(file)) collect(ReadPhases(file));
             }
             catch (const std::exception& e)

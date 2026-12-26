@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitUI/HUD/HudLayoutDesc.h"
+#include "KitStudio/HudDocument.h"
 #include <optional>
 
 namespace toy { class Application; }
@@ -32,7 +32,7 @@ public:
     void DrawCanvas(const UIRect& root, Vector2 toolMouse, bool focused);
     void Preview(HudBindings& bindings, const UIRect& root);
     void CancelDrag() { drag.reset(); }
-    bool Dirty() const { return ready && hud != baseline; }
+    bool Dirty() const { return ready && hud != document.Baseline(); }
     void Revert();
 
     void Reload();
@@ -44,11 +44,10 @@ public:
     std::vector<std::string> captureIds, capturePresets;
 
 private:
-    std::filesystem::path assetRoot, file;
+    std::filesystem::path assetRoot;
     std::string scene, candidate;
-    HudAssignment assignment;
-    std::string original, selected, status, newId, deleteTarget;
-    HudLayoutDesc baseline;
+    HudDocument document;
+    std::string selected, status, newId, deleteTarget;
     bool ready = false, failed = false;
     bool previewPending = false;
     bool showNames = true;

@@ -1,4 +1,5 @@
 #pragma once
+#include "../../../Game/ProjectData.h"
 #include "ParametersPanel.h"
 #include "KitProjectile/ProjectileDesc.h"
 #include "KitCharacter/Health.h"
@@ -66,7 +67,7 @@ inline void Skill(toy::kit::SkillDesc& a, const CharacterDesc& c, const std::fil
     ImGui::DragInt(Label("Cast clip"), &a.motion, 1, 0, INT_MAX, "%d", clamp);
     if (ImGui::BeginCombo(Label("Projectile ID"), a.projectile.c_str()))
     {
-        const auto ids = ListProjectileIds(game);
+        const auto ids = ListProjectileIds(game_entry::ProjectData(game));
         if (ids.empty()) ImGui::TextDisabled("%s", Tr("No projectiles in this project."));
         for (const auto& id : ids)
         {

@@ -1,3 +1,4 @@
+#include "../../Game/ProjectData.h"
 #include "TestSupport.h"
 #include "ToyKit.h"
 #include "Physics/ColliderComponent.h"
@@ -73,7 +74,7 @@ struct Smoke final : Application
         save("Ring", primitive::Ring{.7f,1}, PrimitiveDrawMode::Wire);
         save("Cylinder", primitive::Cylinder{.5f,1});
         save("Cone", primitive::Cone{.5f,1});
-        GearPaths::Mount(*GetAssetManager(), root);
+        game_entry::ProjectData::Mount(*GetAssetManager(), root);
         CHECK(flow.RegisterScene<Room>("Room"));
         CHECK(flow.SetInitialScene("Room"));
         CHECK(!flow.CurrentScene()->LayoutBlocked());

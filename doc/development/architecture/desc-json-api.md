@@ -1,0 +1,89 @@
+# Desc・JSON・API の関係
+
+[全体構成](toylib-toykit.md) · [ToyKit の定義と保存](../../reference/toykit/README.md#定義の編集と保存)
+
+ゲームと Designer は ToyKit の型と API を共有する。Designer で項目を変更すると、メモリ上の編集値が変わる。保存時に ToyKit が値を検証し、ファイルへ反映する。
+
+```mermaid
+flowchart LR
+    D["ToyKitGear<br/>入力・プレビュー・保存操作"] -->|"編集した値"| A["ToyKit API<br/>検証・変換・競合検出"]
+    A -->|"Desc・Asset"| D
+    A <-->|"読み書き"| J["JSON・関連する Lua"]
+    G["ゲーム"] -->|"ID・パス"| A
+    A -->|"読み込んだ定義"| G
+```
+
+## どこに何を持たせるか
+
+| 対象 | 責務 | 例 |
+|---|---|---|
+| Desc | ゲームと編集画面が使う型付きの定義、既定値 | `ProjectileDesc`、`HudLayoutDesc` |
+| Asset | 定義と、解決した外部データ | `ProjectileAsset` は定義と個別・グループ用 Lua のソースを持つ |
+| JSON | ディスク上の保存形式。キー、バージョン、値の省略規則は ToyKit が管理する | 飛翔体の JSON は Lua のファイル名を記録する |
+| Document / Project | 保存先、読み込み時の状態、競合検出、複数ファイルの保存・復元 | `ProjectileDocument`、`HudDocument`、`BehaviorProject` |
+| Designer | 編集値と閲覧状態、入力、プレビュー、タブ間の通知、エラーの表示 | カメラ位置や選択中のスロットは保存対象外 |
+
+## 作品が渡す保存先
+
+[Game/ProjectData.h](../../../Game/ProjectData.h) はこのリポジトリのゲームと Designer が共有する配置規約を定める。作品の `Entry.h` が `game_entry::ProjectData::Mount` を選び、起動時に `KitGear/Settings.json` を ToyKit の `DirectorySettings` API で読む。設定がなければ標準のフォルダー名を使う。Designer も同じ `ProjectData` を編集用 API とプレビューに渡す。
+
+[ToyKit の DefinitionPaths](../../../ToyKit/include/KitCore/DefinitionPaths.h) は作品ルートと、定義ルートおよび論理フォルダー名からの割り当てを受け取る。実行中は `AssetManager` に登録済みの設定を使う。作品ごとに異なる保存先を指定でき、設定ファイルも必須ではない。
+
+```cpp
+using toy::kit::DefinitionPaths;
+DefinitionPaths paths(game, {game / "Content", {
+    {"Characters", "Actors"}, {"Models", "Art/Models"}, {"HUDs", "UI"}
+}});
+paths.Mount(assets);
+auto catalog = toy::kit::character::ScanCharacters(DefinitionPaths(assets));
+```
+
+この例では `Content/Actors` を走査する。既存 JSON 内の `KitGear/Models/...` は論理パスで、物理的には `Content/Art/Models/...` を参照する。論理マウント名は ToyLib の `Mount::Definitions` に集約している。
+
+## パスと API の対応
+
+各定義の論理パスと標準フォルダー名は `DefinitionPaths` に集約する。ゲーム、Designer ともに同じ割り当てで JSON と Lua を個別に解決する。Gear Config で変更できる項目の例を示す。
+
+| 論理名 | Settings.json の directories キー | 定義ルートからの標準位置 |
+|---|---|---|
+| StateGraphs | stategraphs | StateGraphs |
+| BehaviorOverrides | behavioroverrides | BehaviorOverrides |
+| BehaviorScripts | behaviorscripts | Scripts/Behaviors |
+| Projectiles | projectiles | Projectiles |
+| ProjectileScripts | projectilescripts | Scripts/Projectiles |
+
+例えば `projectiles` を `Magic/Spells`、`projectilescripts` を `Code/Flight` に割り当てると、`Magic/Spells/Ice.json` が参照する `Ice.lua` は `Code/Flight/Ice.lua` から読む。変更時は既存ファイルも移動してから再起動する。旧配置の探索は行わない。C++ が `Behaviors/` を付けて参照するゲーム固有の Lua は作品ルートの `Scripts` を基準とする。
+
+以下は作品ルートからの標準パス。
+
+| データ | 標準パス | API |
+|---|---|---|
+| キャラクター | `KitGear/Characters/<ID>.json` | [ReadCharacter / SaveCharacter](../../../ToyKit/include/KitCharacter/CharacterFile.h) |
+| 行動定義 | `KitGear/StateGraphs/<ID>.json`、`KitGear/BehaviorOverrides/<キャラクターID>.json` | [BehaviorProject](../../../ToyKit/include/KitStudio/BehaviorProject.h) |
+| 飛翔体 | `KitGear/Projectiles/<ID>.json` | [ProjectileDocument](../../../ToyKit/include/KitStudio/ProjectileDocument.h) の `Destination`、`Open`、`Save` |
+| 飛翔体の Lua | `KitGear/Scripts/Projectiles/<名前>.lua` | `ProjectileDocument::SelectScript`、[ProjectileScriptPath](../../../ToyKit/include/KitProjectile/ProjectileDesc.h) |
+| HUD の割り当て | `KitGear/Scenes/<シーンID>/HUD.json` | [HudDocument](../../../ToyKit/include/KitStudio/HudDocument.h) の `Assign`、`Reload` |
+| HUD の配置 | `KitGear/HUDs/<HUD ID>.json` | `HudDocument::Reload`、`Baseline`、`Save` |
+
+## 編集から保存まで
+
+### 飛翔体
+
+1. `Open` が JSON と参照先の Lua を読み、編集用の `ProjectileAsset` を返す。Document は比較用の状態を保持する。
+2. Designer が編集値を変更し、`ValidateAssets` でパーティクルや効果音の参照を確認する。別タブで保存先を開いていないかは Designer が確認する。
+3. `Save` が Lua を検証し、変更分を先に書き、最後に `SaveProjectile` で JSON を保存する。別名保存時は既存 Lua を複製する。共有を選ぶと同じ Lua を参照する。
+4. 保存に失敗すると、先に書いたファイルを逆順に復元する。書き込み後に外部で変更されたファイルは残し、復元できなかったパスを報告する。成功時は変更した Lua の一覧を返し、Designer が他のタブに通知する。
+
+### HUD
+
+1. `Reload` がシーンの割り当てと配置を読み込む。割り当てがなければシーンと同じ ID を使う。既定の配置がなければ新規作成できる。指定された共有 HUD が見つからない場合はエラーを返す。
+2. Designer は `Baseline()` のコピーを編集する。取り消し時は保存済みの値に戻す。
+3. `Save` は割り当て、解決先、レイアウト原文を照合する。外部変更があれば上書きしない。共有 HUD の保存結果は同じ HUD を使う全シーンに反映される。
+4. 割り当てを変更する場合は `Assign` の後に `Reload` する。再読込が失敗しても、直前に読み込めた配置と編集中の値を保持する。
+
+## 設定項目を追加するとき
+
+1. ToyKit の定義型にフィールド、既定値、検証規則を追加する。
+2. ToyKit の読み書き処理と、実行時データへの変換を更新する。形式を変更する場合は既存データも移行する。
+3. Designer は型付きフィールドを編集し、対象の API を呼ぶ。API が足りない場合は ToyKit に追加する。
+4. 保存・再読込の一致、入力不正、外部変更、関連ファイルの復元、ゲームとプレビューへの反映を確認する。

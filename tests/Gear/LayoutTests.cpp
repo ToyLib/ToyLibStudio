@@ -9,7 +9,7 @@
 #include "Physics/PhysicsQueries.h"
 #include "TestSupport.h"
 #include "TestBody.h"
-#include "KitStudio/GearPaths.h"
+#include "../../Game/ProjectData.h"
 #include "KitObject/SceneCaptureData.h"
 #include "KitScene/IScene.h"
 #include "KitCore/GameFlow.h"
@@ -45,7 +45,7 @@ void SpawnDifficultyParity()
     const auto game = fs::temp_directory_path() / ("SpawnParity_" + std::to_string(SDL_GetTicksNS()));
     fs::create_directories(game / "KitGear");
     toy::Application app;
-    GearPaths::Mount(*app.GetAssetManager(), game);
+    game_entry::ProjectData::Mount(*app.GetAssetManager(), game);
     struct Stage : IScene
     {
         std::optional<SpawnDifficultyDesc> code;
@@ -133,7 +133,7 @@ void LayoutTopSurface()
         }
     };
     toy::Application app;
-    toy::kit::GearPaths::Mount(*app.GetAssetManager(), assets);
+    game_entry::ProjectData::Mount(*app.GetAssetManager(), assets);
     app.GetPhysWorld()->Terrain().SetPolygons({toy::Polygon{Vector3(0,2,0),Vector3(0,2,10),Vector3(10,2,0)}});
     Scene scene;
     scene.Init({&app});
@@ -404,10 +404,10 @@ void CheckLayoutRoutes(toy::Application& app)
 void SceneSettingsPaths()
 {
     namespace fs = std::filesystem;
-    CHECK(SceneDirectory("Snow_2") == "Scenes/Snow_2/");
-    CHECK(SceneDirectory("").empty());
-    CHECK(SceneDirectory("../Field").empty());
-    CHECK(SceneDirectory("A/B").empty());
+    CHECK(DefinitionPaths::SceneDirectory("Snow_2") == "Scenes/Snow_2/");
+    CHECK(DefinitionPaths::SceneDirectory("").empty());
+    CHECK(DefinitionPaths::SceneDirectory("../Field").empty());
+    CHECK(DefinitionPaths::SceneDirectory("A/B").empty());
 
     struct Stage final : IScene
     {
@@ -435,7 +435,7 @@ void SceneSettingsPaths()
     const auto root = fs::temp_directory_path() / ("ToyKitSceneTest_" + std::to_string(SDL_GetTicksNS()));
     CHECK(fs::create_directory(root));
     toy::Application app;
-    toy::kit::GearPaths::Mount(*app.GetAssetManager(), root);
+    game_entry::ProjectData::Mount(*app.GetAssetManager(), root);
     const auto path = root / "Assets" / "Scenes" / "Stage" / "Layout.json";
     Stage first;
     first.Init({&app});
@@ -847,7 +847,7 @@ void GeneratedTerrain()
     const auto root = fs::temp_directory_path()/("ToyTerrain_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     const auto dir = root/"KitGear/Scenes/Hills";
     fs::create_directories(dir);
-    GearPaths paths(root);
+    game_entry::ProjectData paths(root);
     const std::string logical = "KitGear/Terrain/Hill.terrain.json";
     const auto file = paths.Resolve(logical);
     TerrainAsset asset;
@@ -907,7 +907,7 @@ void GeneratedTerrain()
         "position":[3,4,7],"axisScale":[2,3,1]}]})";
     struct Hills : IScene { const char* GetSceneID() const override { return "Hills"; } };
     toy::Application app;
-    toy::kit::GearPaths::Mount(*app.GetAssetManager(), root);
+    game_entry::ProjectData::Mount(*app.GetAssetManager(), root);
     Hills scene;
     scene.Init({&app});
     const auto* desc = scene.GetSceneLayoutDesc();
@@ -968,9 +968,9 @@ void TerrainEditing()
         gear::TerrainMesh edited(copy);
         CHECK(edited.EditedCopy() && edited.vertices[i].y == 32);
         toy::AssetManager assets;
-        assets.Mount(toy::Mount::KitGear, root);
+        assets.Mount(toy::Mount::Definitions, root);
         const auto name = copy.filename().string();
-        const auto runtime = assets.GetMesh(toy::Mount::KitGear, name);
+        const auto runtime = assets.GetMesh(toy::Mount::Definitions, name);
         CHECK(runtime);
         auto height = [&](const auto& loaded) {
             toy::TerrainCollision terrain;
@@ -983,7 +983,7 @@ void TerrainEditing()
         edited.Brush(gear::TerrainMesh::RaiseLower,p.x,p.z,1,-1,0);
         edited.Save(copy,true);
         assets.InvalidateMesh("KitGear/" + name);
-        const auto updated = assets.GetMesh(toy::Mount::KitGear, name);
+        const auto updated = assets.GetMesh(toy::Mount::Definitions, name);
         CHECK(updated && updated != runtime);
         CHECK(std::abs(height(updated)-31) < .001f);
         CHECK(std::abs(height(runtime)-32) < .001f);

@@ -1,3 +1,4 @@
+#include "KitCore/DefinitionPaths.h"
 #include "KitCore/ProjectPaths.h"
 #include "AudioPanel.h"
 #include "Common/SceneFileControls.h"
@@ -30,8 +31,8 @@ void AudioPanel::Draw(Application& app, SceneFileControls& files)
         if (saved) mPreviewFailed = false;
         mStatus = saved ? Tr("Saved") : Tr("Save failed. Check file and values.");
     }
-    files.SaveAs(action, "Audio.json", mStatus, [&](const std::string& path) {
-        const auto dest = app.GetAssetManager()->ResolveLogicalPath(path).string();
+    files.SaveAs(action, toy::kit::DefinitionPaths::AudioFile, mStatus, [&](const std::string& path) {
+        const auto dest = DefinitionPaths::ResolveMounted(*app.GetAssetManager(), path).string();
         if (dest != mAudio.Path())
         {
             return SceneAudio::SaveAs(dest, bgm);
@@ -88,8 +89,8 @@ void AudioPanel::DrawBGM(Application& app)
     {
         if (ImGui::IsWindowAppearing())
         {
-            const GearPaths paths(ProjectPaths::Base(*app.GetAssetManager()).string());
-            mTracks = paths.Files(GearPaths::BGM, {".ogg"});
+            const DefinitionPaths paths(*app.GetAssetManager());
+            mTracks = paths.Files(DefinitionPaths::BGM, {".ogg"});
         }
         if (mTracks.empty())
         {

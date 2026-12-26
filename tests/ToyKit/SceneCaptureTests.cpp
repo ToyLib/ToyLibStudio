@@ -6,7 +6,7 @@
 #include "Physics/PhysicsQueries.h"
 #include "TestSupport.h"
 #include "TestBody.h"
-#include "KitStudio/GearPaths.h"
+#include "../../Game/ProjectData.h"
 #include "KitObject/SceneCaptureData.h"
 #include "KitScene/IScene.h"
 #include "KitCore/GameFlow.h"
@@ -248,7 +248,7 @@ void SceneCharacterLifecycle()
         }
     };
     toy::Application app;
-    toy::kit::GearPaths::Mount(*app.GetAssetManager(), root);
+    game_entry::ProjectData::Mount(*app.GetAssetManager(), root);
     Town scene;
     scene.Init({&app});
     CHECK(scene.guide.Resolve() && scene.guide.Resolve()->GetPosition().x == 3);
