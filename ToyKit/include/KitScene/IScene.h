@@ -539,6 +539,9 @@ private:
     toy::CameraHandle mFixedCamera;
     void BindCaptureTargets();
     // Scene が生成した Actor 一覧
+    void RefreshParticles();
+    void RefreshStaticObjects();
+    std::map<std::string, ParticleEffectDesc> mParticles;
     struct TimedParticle { std::unique_ptr<StandaloneActor> actor; float remaining; };
     std::vector<TimedParticle> mTimedParticles;
     void UpdateParticles(float deltaTime);

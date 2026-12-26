@@ -67,7 +67,7 @@ python3 -B tests/Smoke/character_bench.py build/phase160/CharacterBench build/ba
 
 変更前に登録準備を分けて計測した。64 体巡回の Lua 版では 68.78 ms のうち宣言の走査と検証が 56.40 ms、API 照合が 12.13 ms。戦闘でも同じ順に 67.30 ms、55.18 ms、11.86 ms。グラフ読み込みは別に 1.50 ms、1.72 ms を要した。
 
-[CharacterDefinitions](../../ToyKit/include/KitCharacter/CharacterRuntime.h) はゲーム API の照合成功、解析済みの Lua 宣言と Kit プリセット、StateGraph をシーン単位で保持する。各レジストリでは引き続きネイティブ実装を登録し、ロールやモーション、個体の設定に応じて Action を構築する。Lua のソースとキャラクター JSON は生成時に読み込む。ルート、HUD などのサービスと Lua VM は共有しない。
+[CharacterDefinitions](../../ToyKit/include/KitCharacter/CharacterRegistry.h) はゲーム API の照合成功、解析済みの Lua 宣言と Kit プリセット、StateGraph をシーン単位で保持する。各レジストリでは引き続きネイティブ実装を登録し、ロールやモーション、個体の設定に応じて Action を構築する。自動配置ではキャラクター JSON と Lua のソースをシーンの定義更新時に読み、型ごとに `CharacterTemplate` を保持する。ルート、HUD などのサービスと Lua VM は共有しない。
 
 - 自動配置の Player・NPC・Enemy・Companion が対象。再出現時も同じ定義を参照する。宣言やグラフを外部編集したら、Layout の **Refresh Assets** またはシーン再読み込みでキャッシュを破棄する。Refresh Assets は次の生成から反映し、既存個体を置き換えない。
 - Designer の下書きやキャッシュを渡さない ForProject は都度読み込む。独自の一括生成では同じ `std::shared_ptr<runtime::CharacterDefinitions>` を ForProject の第 3 引数に渡せる。生成の合間に Clear() で無効化する。

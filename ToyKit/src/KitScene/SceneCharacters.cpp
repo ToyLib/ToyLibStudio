@@ -13,7 +13,6 @@
 #include "KitCharacter/CharacterCatalog.h"
 #include "PlaceRegistered.h"
 #include "Asset/AssetManager.h"
-#include "Asset/Animation/AnimationClip.h"
 
 namespace toy::kit::detail {
 
@@ -34,7 +33,7 @@ struct SceneCharacters::Active
     }};
 };
 
-SceneCharacters::SceneCharacters(IScene& scene) : mScene(scene), mDefinitions(std::make_shared<runtime::CharacterDefinitions>()) {}
+SceneCharacters::SceneCharacters(IScene& scene) : mScene(scene) {}
 SceneCharacters::~SceneCharacters() = default;
 
 void SceneCharacters::Clear()
@@ -56,11 +55,17 @@ void SceneCharacters::Clear()
         mOwnedPlayer->Stop();
     }
     mNPCSpawned.clear();
+    while (!mCharacterNames.empty())
+    {
+        const auto id = mCharacterNames.begin()->first;
+        RemoveAutomatic(id);
+    }
     mCatalog.clear();
     mPlayers.clear();
     mPlayerDefinitions.clear();
     mActive.reset();
-    mDefinitions->Clear();
+    mTemplates.clear();
+    mEnemyCreators.clear();
     mPlayer = {};
     mOwnedPlayer.reset();
 }
@@ -75,24 +80,10 @@ void SceneCharacters::RegisterPlayer(CharacterDesc data)
     mPlayerDefinitions.insert_or_assign(id, std::move(data));
 }
 
-std::optional<CharacterDesc> SceneCharacters::LoadPlayer(const std::string& id) const
+const runtime::CharacterTemplate* SceneCharacters::PlayerTemplate(const std::string& id) const
 {
-    auto& app = *mScene.GetApp();
-    const auto it = mPlayerDefinitions.find(id);
-    if (it == mPlayerDefinitions.end())
-    {
-        return character::LoadForRole(app, mPlayers.at(id).path, CharacterRole::Player);
-    }
-    const auto& data = it->second;
-    auto* assets = app.GetAssetManager();
-    const auto [mount, path] = assets->SplitPath(data.model);
-    const auto mesh = assets->GetMesh(mount, path);
-    if (!mesh || !character::ValidMotions(data, mesh->GetAnimationClips().size()))
-    {
-        toy::LogError("%s: Invalid player model or animation", id.c_str());
-        return std::nullopt;
-    }
-    return data;
+    const auto it = mTemplates.find(id);
+    return it == mTemplates.end() ? nullptr : &it->second;
 }
 
 void SceneCharacters::PlaceCharacter(Prefab& body, const PlacementDesc& item)
@@ -316,8 +307,9 @@ void SceneCharacters::Refresh()
     {
         mActive = std::make_unique<Active>();
     }
-    // Existing spawners retain the same cache object across a refresh.
-    mDefinitions->Clear();
+    // 既存のスポーナーも次の生成時に ID で新しい定義を引く。
+    mTemplates.clear();
+    mEnemyCreators.clear();
     while (!mCharacterNames.empty())
     {
         const auto id = mCharacterNames.begin()->first;
@@ -327,15 +319,18 @@ void SceneCharacters::Refresh()
     mPlayers.clear();
     for (const auto& [id, data] : mPlayerDefinitions)
     {
-        mPlayers.emplace(id, character::CharacterEntry{data.name, data.role, {}, data.combat.has_value()});
+        mPlayers.emplace(id, character::CharacterEntry{data.name, data.role, {}, data.combat.has_value(), data});
     }
     const auto& assets = *app->GetAssetManager();
     const DefinitionPaths paths(assets);
-    if (!paths.Enabled())
-    {
-        return;
-    }
-    mCatalog = character::ScanCharacters(paths);
+    const auto definitions = std::make_shared<runtime::CharacterDefinitions>();
+    auto resolve = [&](const CharacterDesc& data) {
+        auto registry = runtime::CharacterRegistry::ForRuntime(assets, data, definitions);
+        if (data.role == CharacterRole::NPC || data.role == CharacterRole::Player)
+            mScene.ConfigureRuntime(registry);
+        return runtime::ResolveCharacterTemplate(std::move(registry), data);
+    };
+    if (paths.Enabled()) mCatalog = character::ScanCharacters(paths);
     for (const auto& [id, entry] : mCatalog)
     {
         if (mPlayerDefinitions.contains(id))
@@ -351,48 +346,73 @@ void SceneCharacters::Refresh()
         {
             continue;
         }
-        switch (entry.role)
+        if (entry.role == CharacterRole::None) continue;
+        try
         {
-        case CharacterRole::NPC:
-            RegisterNPC(id, [this, path = entry.path](const PlacementDesc& item) {
-                auto* app = mScene.GetApp();
-                const auto c = character::LoadForRole(*app, path, CharacterRole::NPC);
-                if (!c)
-                {
-                    return;
-                }
-                try
-                {
-                    auto registry = runtime::CharacterRegistry::ForRuntime(*app->GetAssetManager(), *c, mDefinitions);
-                    mScene.ConfigureRuntime(registry);
-                    if (!item.patrolGroup.empty())
-                    {
-                        const auto* layout = mScene.GetSceneLayoutDesc();
-                        if (!layout)
-                        {
-                            return;
-                        }
-                        registry.services["Patrol"] = MakePatrolAction(*layout, item.patrolGroup,
-                            item.patrolSpeed, c->motions.wander, c->motions.idle);
-                    }
-                    AddNPC(item, std::make_unique<runtime::CharacterRuntime>(app, ResolveCharacter(std::move(registry), *c), AgentPlacement{item.position, item.rotation, item.scale}, Player()));
-                }
-                catch (const std::exception& e)
-                {
-                    toy::LogError("NPC %s: %s", item.type.c_str(), e.what());
-                }
-            });
-            break;
-        case CharacterRole::Companion:
-            RegisterCompanion(id, character::MakeCompanionFactory(entry.path, mDefinitions));
-            break;
-        case CharacterRole::Enemy:
-            RegisterEnemy(id, character::MakeEnemyFactory(entry.path, character::EnemyTargeting::PlayerTeam, mDefinitions));
-            break;
-        default:
-            continue;
+            auto resolved = resolve(entry.data);
+            switch (entry.role)
+            {
+            case CharacterRole::NPC:
+                mTemplates.emplace(id, std::move(resolved));
+                break;
+            case CharacterRole::Companion:
+                RegisterCompanion(id, character::MakeCompanionFactory(std::move(resolved)));
+                break;
+            case CharacterRole::Enemy:
+                mEnemyCreators.emplace(id, character::MakeEnemyFactory(std::move(resolved), character::EnemyTargeting::PlayerTeam));
+                break;
+            default:
+                continue;
+            }
         }
+        catch (const std::exception& e)
+        {
+            toy::LogError("Character %s: %s", id.c_str(), e.what());
+        }
+        // 編集中の不完全な定義も一覧に残す。生成時にファイルへ戻らない。
+        if (entry.role == CharacterRole::NPC)
+            RegisterNPC(id, [this, id](const PlacementDesc& item) { SpawnNPC(id, item); });
+        else if (entry.role == CharacterRole::Enemy)
+            RegisterEnemy(id, [this, id](toy::Application* app, const Vector3& pos, Prefab* target) {
+                auto it = mEnemyCreators.find(id);
+                return it == mEnemyCreators.end() ? nullptr : it->second(app, pos, target);
+            });
+        else if (!mCompanionFactories.contains(id))
+            RegisterCompanion(id, [id](const PlacementDesc&) {
+                toy::LogError("Unavailable companion definition: %s", id.c_str());
+            });
         mCharacterNames.emplace(id, entry.name);
+    }
+    for (const auto& [id, entry] : mPlayers)
+    {
+        try { mTemplates.emplace(id, resolve(entry.data)); }
+        catch (const std::exception& e) { toy::LogError("Player %s: %s", id.c_str(), e.what()); }
+    }
+}
+
+void SceneCharacters::SpawnNPC(const std::string& id, const PlacementDesc& item)
+{
+    auto* app = mScene.GetApp();
+    const auto it = mTemplates.find(id);
+    if (it == mTemplates.end()) return;
+    try
+    {
+        const auto& data = it->second.data;
+        if (!character::ValidCharacterModel(*app, data)) throw std::runtime_error("Invalid model or animation");
+        auto asset = it->second.Instantiate();
+        if (!item.patrolGroup.empty())
+        {
+            const auto* layout = mScene.GetSceneLayoutDesc();
+            if (!layout) return;
+            asset.registry.services["Patrol"] = MakePatrolAction(*layout, item.patrolGroup,
+                item.patrolSpeed, data.motions.wander, data.motions.idle);
+        }
+        AddNPC(item, std::make_unique<runtime::CharacterRuntime>(app, std::move(asset),
+            AgentPlacement{item.position, item.rotation, item.scale}, Player()));
+    }
+    catch (const std::exception& e)
+    {
+        toy::LogError("NPC %s: %s", id.c_str(), e.what());
     }
 }
 
@@ -417,9 +437,9 @@ void SceneCharacters::PlaceNPC(const SceneLayoutDesc& layout, const PlacementDes
         toy::LogError("Missing staged character: %s", item.type.c_str());
         return;
     }
-    auto data = character::LoadCharacter(*app, entry->second.path);
-    if (!data) return;
-    auto desc = character::MakeNPCCreateInfo(*data);
+    const auto& data = entry->second.data;
+    if (!character::ValidCharacterModel(*app, data)) return;
+    auto desc = character::MakeNPCCreateInfo(data);
     desc.displayName.clear();
     AddNPC(item, std::make_unique<CastActor>(app, desc, item.position));
 }

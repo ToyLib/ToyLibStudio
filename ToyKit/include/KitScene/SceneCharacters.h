@@ -11,7 +11,7 @@
 namespace toy::kit {
 
 class IScene;
-namespace runtime { class CharacterRuntime; }
+namespace runtime { class CharacterRuntime; struct CharacterTemplate; }
 
 namespace detail {
 
@@ -39,7 +39,7 @@ public:
     void RegisterEnemy(std::string type, EnemyFactory fn);
 
     void RegisterPlayer(CharacterDesc data);
-    std::optional<CharacterDesc> LoadPlayer(const std::string& id) const;
+    const runtime::CharacterTemplate* PlayerTemplate(const std::string& id) const;
     const auto& Players() const { return mPlayers; }
     void OnNPCSpawned(std::string type, std::function<void(Prefab&)> callback)
     {
@@ -60,7 +60,6 @@ public:
     TargetHandle PlacedNPC(const std::string& id) const;
     void SetNPCDialogue(Prefab* speaker, bool playing);
     void Refresh();
-    const auto& Definitions() const { return mDefinitions; }
 
     // NPC、仲間、敵の出現地点の順に登録済みの生成関数へ渡す。プレイヤーは別途 SetPlayer で指定する。
     void ApplyPhase(const SceneLayoutDesc& layout);
@@ -73,12 +72,14 @@ private:
     void AttachEvents(IAgent& agent, std::string role);
     void RemoveAutomatic(const std::string& id);
     void PlaceNPC(const SceneLayoutDesc& layout, const PlacementDesc& item);
+    void SpawnNPC(const std::string& id, const PlacementDesc& item);
     void AddNPC(const PlacementDesc& item, std::unique_ptr<IAgent> npc);
     void PlaceCharacter(Prefab& body, const PlacementDesc& item);
     void SpawnEnemies(const SpawnerDesc& desc, character::EnemyFactory create);
 
     IScene& mScene;
-    std::shared_ptr<runtime::CharacterDefinitions> mDefinitions;
+    std::map<std::string, runtime::CharacterTemplate> mTemplates;
+    std::map<std::string, character::EnemyFactory> mEnemyCreators;
     character::CharacterCatalog mCatalog; // 演出には Player なども参加できる。
     character::CharacterCatalog mPlayers;
     std::map<std::string, CharacterDesc> mPlayerDefinitions;

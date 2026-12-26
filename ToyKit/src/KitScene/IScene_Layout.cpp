@@ -125,10 +125,7 @@ void IScene::ApplyLayout()
 {
     auto* layout = &mLayout.value();
     mStage.ApplyLayout(*layout);
-    if (!layout->staticObjects.empty() || !layout->particles.empty())
-    {
-        RefreshStudioObjects();
-    }
+    if (!layout->staticObjects.empty()) RefreshStaticObjects();
     // 固定位置の床を先に構築し、自動配置の小物は配列順に積み上げる。
     for (bool onTop : {false, true})
     {

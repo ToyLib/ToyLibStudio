@@ -102,9 +102,7 @@ std::optional<CharacterDesc> LoadCharacter(toy::Application& app, const std::fil
             throw std::runtime_error("Character requires a definitions mount");
         }
         auto c = ReadCharacterAsset(root, path);
-        const auto [meshMount, meshRelative] = assets->SplitPath(c.model);
-        auto mesh = assets->GetMesh(meshMount, meshRelative);
-        if (!mesh || !ValidMotions(c, mesh->GetAnimationClips().size()))
+        if (!ValidCharacterModel(app, c))
         {
             throw std::runtime_error("Invalid character animation");
         }
@@ -117,34 +115,48 @@ std::optional<CharacterDesc> LoadCharacter(toy::Application& app, const std::fil
     }
 }
 
-// 再出現までに JSON が更新される場合があるので、生成のたびに Role も確認する。
-std::optional<CharacterDesc> LoadForRole(toy::Application& app, const std::filesystem::path& path,
-                                            CharacterRole role)
+bool ValidCharacterModel(toy::Application& app, const CharacterDesc& data)
 {
-    auto c = LoadCharacter(app, path);
-    if (c && c->role != role)
-    {
-        toy::LogError("%s : expected role %s", path.string().c_str(), RoleNames[static_cast<int>(role)]);
-        return std::nullopt;
-    }
-    return c;
+    auto* assets = app.GetAssetManager();
+    const auto [mount, path] = assets->SplitPath(data.model);
+    const auto mesh = assets->GetMesh(mount, path);
+    return mesh && ValidMotions(data, mesh->GetAnimationClips().size());
 }
 
-CompanionFactory MakeCompanionFactory(std::filesystem::path path,
-                                      std::shared_ptr<runtime::CharacterDefinitions> definitions)
+namespace {
+auto Factory(runtime::CharacterTemplate resolved, CharacterRole role, EnemyTargeting targeting)
 {
-    return [path = std::move(path), definitions = std::move(definitions)](toy::Application* app, const Vector3& pos, Prefab& leader) {
-        auto c = LoadForRole(*app, path, CharacterRole::Companion);
-        return c ? CreateCompanion(*c, app, pos, leader, definitions) : nullptr;
+    if (resolved.data.role != role) throw std::invalid_argument("Unexpected role for " + resolved.data.id);
+    return [definition = std::make_shared<const runtime::CharacterTemplate>(std::move(resolved)), targeting]
+        (toy::Application* app, const Vector3& pos, Prefab* target) -> std::unique_ptr<runtime::CharacterRuntime> {
+        try
+        {
+            if (!ValidCharacterModel(*app, definition->data)) throw std::runtime_error("Invalid model or animation");
+            return std::make_unique<runtime::CharacterRuntime>(app, definition->Instantiate(), AgentPlacement{pos}, target, targeting);
+        }
+        catch (const std::exception& e)
+        {
+            toy::LogError("%s: %s", definition->data.id.c_str(), e.what());
+            return nullptr;
+        }
     };
 }
+}
 
-NPCFactory MakeNPCFactory(std::filesystem::path path)
+CompanionFactory MakeCompanionFactory(runtime::CharacterTemplate resolved)
 {
-    return [path = std::move(path)](toy::Application* app, const Vector3& pos, Prefab* target) {
-        auto c = LoadForRole(*app, path, CharacterRole::NPC);
-        return c ? CreateNPC(*c, app, pos, target) : nullptr;
-    };
+    return [create = Factory(std::move(resolved), CharacterRole::Companion, EnemyTargeting::Fixed)]
+        (toy::Application* app, const Vector3& pos, Prefab& leader) { return create(app, pos, &leader); };
+}
+
+NPCFactory MakeNPCFactory(runtime::CharacterTemplate resolved)
+{
+    return Factory(std::move(resolved), CharacterRole::NPC, EnemyTargeting::Fixed);
+}
+
+EnemyFactory MakeEnemyFactory(runtime::CharacterTemplate resolved, EnemyTargeting targeting)
+{
+    return Factory(std::move(resolved), CharacterRole::Enemy, targeting);
 }
 
 CharacterCreateInfo MakeEnemyCreateInfo(const CharacterDesc& c, EnemyTargeting targeting)
@@ -155,35 +167,11 @@ CharacterCreateInfo MakeEnemyCreateInfo(const CharacterDesc& c, EnemyTargeting t
     return body;
 }
 
-static std::unique_ptr<TypedAgent<Character>> MakeEnemy(const CharacterDesc& c, toy::Application* app,
-    const Vector3& pos, Prefab* target, EnemyTargeting targeting,
-    const std::shared_ptr<runtime::CharacterDefinitions>& definitions = {})
-{
-    auto registry = runtime::CharacterRegistry::ForRuntime(*app->GetAssetManager(), c, definitions);
-    return std::make_unique<runtime::CharacterRuntime>(app, ResolveCharacter(std::move(registry), c), AgentPlacement{pos}, target, targeting);
-}
-
-EnemyFactory MakeEnemyFactory(std::filesystem::path path, EnemyTargeting targeting,
-                              std::shared_ptr<runtime::CharacterDefinitions> definitions)
-{
-    return [path = std::move(path), targeting, definitions = std::move(definitions)](toy::Application* app, const Vector3& pos, Prefab* target) {
-        auto c = LoadForRole(*app, path, CharacterRole::Enemy);
-        try
-        {
-            return c ? MakeEnemy(*c, app, pos, target, targeting, definitions) : nullptr;
-        }
-        catch (const std::exception& e)
-        {
-            toy::LogError("[Enemy] %s: %s", path.string().c_str(), e.what());
-            return std::unique_ptr<TypedAgent<Character>>{};
-        }
-    };
-}
-
 std::unique_ptr<TypedAgent<Character>> CreateEnemy(const CharacterDesc& c, toy::Application* app,
                                                     const Vector3& pos, Prefab* target)
 {
-    return MakeEnemy(c, app, pos, target, EnemyTargeting::Fixed);
+    auto registry = runtime::CharacterRegistry::ForRuntime(*app->GetAssetManager(), c);
+    return std::make_unique<runtime::CharacterRuntime>(app, ResolveCharacter(std::move(registry), c), AgentPlacement{pos}, target);
 }
 
 std::unique_ptr<IAgent> CreateNPC(const CharacterDesc& c, toy::Application* app,

@@ -10,7 +10,7 @@ Character Designer で Cactoro の行動を変えると、ゲームのどこに�
 
 | 変更したいこと | 編集する場所 | 反映のタイミング |
 |---|---|---|
-| Cactoro を徘徊から待機に変える | Behavior Designer の Patrol で ToyKit.Preset.Idle を選んで保存 | 次にその個体を生成するとき |
+| Cactoro を徘徊から待機に変える | Behavior Designer の Patrol で ToyKit.Preset.Idle を選んで保存 | 定義の更新後に個体を生成するとき |
 | Cactoro の出現位置や再出現までの時間を変える | [Field/Layout.json](../../Game/OniTaiji/KitGear/Scenes/Field/Layout.json) の `spawners` | シーンを読み直すとき |
 | Noriko をもう1人配置する | 同じシーンの `npcs` | シーンを読み直すとき |
 | Momotaro のジャンプモーションを変える | [Momotaro.json](../../Game/OniTaiji/KitGear/Characters/Momotaro.json) の `player.motions.jump` | プレイヤーを生成するとき |
@@ -85,14 +85,14 @@ Field/Layout.json の spawners[].type = "Cactoro"
   → SceneCharacters::SpawnEnemies
   → 出現地点の地面の高さを取得
   → MakeEnemyFactory が返した生成関数(app, pos, player)
-      → LoadCharacter(*app, "KitGear/Characters/Cactoro.json")
-      → CreateEnemy(c, app, pos, player, factory)
+      → CharacterTemplate::Instantiate()
+      → CharacterRuntime
   → 敵のグループに追加
 ```
 
 ### JSON から CharacterDesc を取得する
 
-自動登録では `EnemyTargeting::PlayerTeam` を指定して Player と Ninja を索敵し、生成のたびに Role が Enemy か確認する。既定の `EnemyTargeting::Fixed` や下記の手動生成例では、渡した対象を固定して使う。手動登録用の例として残した [FieldEnemies.cpp](character-factories/FieldEnemies.cpp) の `MakeCactoro` を簡略化すると、次の処理になる。
+自動登録では `EnemyTargeting::PlayerTeam` を指定して Player と Ninja を索敵し、生成関数の登録時に Role が Enemy か確認する。既定の `EnemyTargeting::Fixed` や下記の手動生成例では、渡した対象を固定して使う。手動登録用の例として残した [FieldEnemies.cpp](character-factories/FieldEnemies.cpp) の `MakeCactoro` を簡略化すると、次の処理になる。
 
 ```cpp
 using namespace toy::kit::character;
@@ -121,7 +121,7 @@ std::unique_ptr<TypedAgent<Character>> MakeCactoro(
 
 ### 出現と再出現を管理する
 
-[SpawnDifficultyDesc::Apply](../../ToyKit/src/KitSpawn/SpawnDifficulty.cpp) はスポーナー設定のコピーに難易度設定を適用する。出現地点ごとに地面の高さを調べ、Y 座標を地面の高さ + 0.2 に合わせてから生成関数を呼ぶ。再出現時も同じ関数を通るため、再びキャラクター JSON を読み込む。
+[SpawnDifficultyDesc::Apply](../../ToyKit/src/KitSpawn/SpawnDifficulty.cpp) はスポーナー設定のコピーに難易度設定を適用する。出現地点ごとに地面の高さを調べ、Y 座標を地面の高さ + 0.2 に合わせてから生成関数を呼ぶ。再出現時は現在の生成関数から新しい個体を作る。キャラクター JSON や StateGraph を再読込するには、シーンを読み直すか、Layout の **Refresh Assets** を使う。
 
 地面を取得できない場合は生成を見送り、後の更新で再試行する。生成関数が `nullptr` を返した場合は、そのスポーナーでの生成関数の呼び出しをシーン再読み込みまで止める。定義を修正したらシーンを読み直す。
 

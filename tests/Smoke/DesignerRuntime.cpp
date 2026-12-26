@@ -50,6 +50,32 @@ void CheckDesignerRuntime(toy::Application& app)
     CHECK(index.issues.empty());
     auto guide = index.characters.at("Guide");
     {
+        using namespace toy::kit;
+        struct Scene : IScene { using IScene::OnNPCSpawned; } scene;
+        auto& assets = *app.GetAssetManager();
+        const DefinitionPaths original(assets);
+        const auto root = game.game / "KitGear";
+        assets.Mount(toy::Mount::Definitions, root, {});
+        scene.Init({&app});
+        int spawned = 0;
+        scene.OnNPCSpawned("Guide", [&](Prefab&) { ++spawned; });
+        const auto offline = game.game / "Offline";
+        fs::rename(root, offline);
+        PlacementDesc item;
+        item.type = "Guide";
+        scene.NPCs().at(item.type)(item);
+        scene.NPCs().at(item.type)(item);
+        CHECK(spawned == 2);
+        scene.RefreshCharacters();
+        CHECK(!scene.NPCs().contains(item.type));
+        fs::rename(offline, root);
+        scene.RefreshCharacters();
+        scene.NPCs().at(item.type)(item);
+        CHECK(spawned == 3);
+        scene.Unload();
+        original.Mount(assets);
+    }
+    {
         auto draft = guide;
         draft.id = "Unassigned";
         draft.role = CharacterRole::None;
@@ -123,11 +149,14 @@ void CheckDesignerRuntime(toy::Application& app)
         registry.RegisterAction(action_tests::Spell(counts));
         registry.behaviors["Test.Caster"] = {{"Test.Cast"}, {}, "Cast.lua"};
         rt::StateGraph graph{data.stateGraph, "Test", {{"Test", "Test.Caster", {}, {}, "Lua"}}, {}};
-        auto prepared = ResolveCharacter(registry, data, &graph);
+        const auto resolved = ResolveCharacterTemplate(registry, data, &graph);
         const auto file = registry.ScriptPath(registry.behaviors.at("Test.Caster"));
         auto moved = file;
         moved += ".offline";
         std::filesystem::rename(file, moved);
+        auto prepared = resolved.Instantiate();
+        const auto other = resolved.Instantiate();
+        CHECK(prepared.behaviors.at("Test").instance != other.behaviors.at("Test").instance);
         rt::CharacterRuntime caster(&app, std::move(prepared), {}, nullptr);
         for (int i = 0; i < 3; ++i)
         {

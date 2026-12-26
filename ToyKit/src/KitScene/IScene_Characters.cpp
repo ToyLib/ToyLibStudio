@@ -35,15 +35,10 @@ Character* IScene::SpawnLayoutPlayer(const std::string& fallback, const PlayerSp
         toy::LogError("Scene %s [%s]: %s", GetSceneID(), id.c_str(), issue);
         return nullptr;
     }
-    auto data = mCharacters.LoadPlayer(id);
-    if (!data)
+    const auto* resolved = mCharacters.PlayerTemplate(id);
+    if (!resolved || !character::ValidCharacterModel(*mApp, resolved->data))
     {
-        return nullptr;
-    }
-    // カタログ走査後に定義が編集された場合も生成前に確認する。
-    if (desc.requiresCombat && !data->combat.has_value())
-    {
-        toy::LogError("Scene %s [%s]: Player requires combat", GetSceneID(), id.c_str());
+        toy::LogError("Scene %s [%s]: Invalid player definition or model", GetSceneID(), id.c_str());
         return nullptr;
     }
     const auto placement = item ? AgentPlacement{item->position, item->rotation, item->scale}
@@ -51,9 +46,7 @@ Character* IScene::SpawnLayoutPlayer(const std::string& fallback, const PlayerSp
     std::unique_ptr<IAgent> player;
     try
     {
-        auto registry = runtime::CharacterRegistry::ForRuntime(*mApp->GetAssetManager(), *data, mCharacters.Definitions());
-        ConfigureRuntime(registry);
-        player = std::make_unique<runtime::CharacterRuntime>(mApp, ResolveCharacter(std::move(registry), *data), placement, nullptr);
+        player = std::make_unique<runtime::CharacterRuntime>(mApp, resolved->Instantiate(), placement, nullptr);
     }
     catch (const std::exception& e)
     {

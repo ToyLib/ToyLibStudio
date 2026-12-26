@@ -11,6 +11,23 @@ struct PreparedBehavior
 };
 using PreparedBehaviors = std::map<std::string, PreparedBehavior>;
 
+struct CharacterAsset;
+
+// シーン内で共有する定義。Lua VM と Behavior は生成のたびに作る。
+struct CharacterTemplate
+{
+    struct Script { std::filesystem::path file; std::string source; };
+    CharacterDesc data;
+    CharacterRegistry registry;
+    StateGraph graph;
+    std::map<std::string, Script> scripts;
+
+    CharacterAsset Instantiate() const;
+};
+
+CharacterTemplate ResolveCharacterTemplate(CharacterRegistry registry, const CharacterDesc& data,
+                                           const StateGraph* draft = nullptr);
+
 struct CharacterAsset
 {
     CharacterDesc data;

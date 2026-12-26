@@ -126,7 +126,7 @@ C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Desig
 
 - `ProjectileDesc::Validate()` と `ParticleEffectDesc::Validate()` は定義の値を検証する。ファイルや Actor は不要。粒子の挙動は ToyLib の `ParticleDesc`、ID・テクスチャ・ライトを含む定義は ToyKit の `ParticleEffectDesc` が持つ。
 - `ProjectileJson.h` と `ParticleJson.h` が JSON の変換と保存を担当する。`LoadProjectile` は Lua を読み込み、`LoadProjectileParticles` は飛行用と任意の命中用の粒子を `DefinitionPaths` から解決する。
-- ゲームはキャラクター生成前、Designer はプレビュー開始時に参照を解決する。`MakeProjectileCreateInfo` と `PlayProjectileImpact` は解決済みの粒子を受け取り、`AttachParticle` が配置ごとの倍率やオフセットを適用して Actor に取り付ける。
+- ゲームの自動配置ではシーンの定義更新時、Designer はプレビュー開始時に参照を解決する。`MakeProjectileCreateInfo` と `PlayProjectileImpact` は解決済みの粒子を受け取り、`AttachParticle` が配置ごとの倍率やオフセットを適用して Actor に取り付ける。
 
 ## 配置物と局所照明
 
@@ -137,5 +137,11 @@ C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Desig
 ## 実行前の参照解決
 
 - `SceneEnvironment` は `ResolveEnvironment` で環境内の粒子 ID を解決し、設定と粒子定義をまとめた `EnvironmentAsset` を Runtime に渡す。同じ ID は一度だけ読み込む。再生をやり直すときは `EnvironmentRuntime::RestartParticles`、編集した定義を読み直すときは `SceneEnvironment::ReloadParticles` を使う。
-- `ResolveCharacter` は個体ごとに StateGraph を確定し、各状態の Behavior と Lua を準備する。プレイヤースキルが有効な場合は、弾と飛翔時・着弾時の粒子もここで解決する。ファイルの参照にはレジストリの `definitionPaths` を使う。
+- `ResolveCharacterTemplate` はキャラクター ID ごとに StateGraph と各状態の Lua ソースを解決する。プレイヤースキルが有効な場合は、弾と飛翔時・着弾時の粒子もここで解決する。ファイルの参照にはレジストリの `definitionPaths` を使う。
 - `CharacterRuntime` は準備済みの `CharacterAsset` を受け取る。状態への進入やスキル発動時に定義ファイルを読み直す必要はない。
+
+### シーンのキャッシュと再生成
+
+- シーン初期化時に `ReadParticleCatalog` で粒子定義を読み込む。配置と `PlayParticle` は同じカタログを参照する。未登録の ID は `nullptr` を返す。編集後は `RefreshStudioObjects` で更新する。
+- `RefreshCharacters` はキャラクター JSON の走査結果を保持し、自動登録する型ごとに `CharacterTemplate` を準備する。演出専用の配置には身体の定義だけを使う。ゲームが手動登録した生成関数は自動登録より優先する。
+- `CharacterTemplate::Instantiate` は生成のたびに新しい Behavior と Lua VM を持つ `CharacterAsset` を作る。メッシュとモーションは生成時に確認する。更新済みの定義は次の配置・再出現から有効で、既存個体の状態は変えない。シーンを終了するとキャッシュを破棄する。

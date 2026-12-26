@@ -140,6 +140,15 @@ return toy::kit::character::CreateEnemy(*c, app, pos, target);
 
 直接生成する場合は、個体ごとに [ResolveCharacter](../../../ToyKit/include/KitCharacter/CharacterAsset.h) にレジストリと `CharacterDesc` を渡す。戻り値の `CharacterAsset` には状態ごとの Behavior インスタンスが含まれるため、生成する個体ごとに用意して `CharacterRuntime` に移す。
 
+繰り返し生成する場合は、登録時に一度だけ定義を解決する。次の例では `data` に敵の `CharacterDesc` を渡す。
+
+```cpp
+auto registry = toy::kit::runtime::CharacterRegistry::ForRuntime(*app->GetAssetManager(), data);
+auto resolved = toy::kit::runtime::ResolveCharacterTemplate(std::move(registry), data);
+auto create = toy::kit::character::MakeEnemyFactory(std::move(resolved));
+auto enemy = create(app, pos, target);
+```
+
 **敵の例** — [FieldEnemies.cpp](../../examples/character-factories/FieldEnemies.cpp) のCactoroは、徘徊中に相手を発見すると戦闘に入る。
 
 ```cpp
@@ -176,7 +185,7 @@ std::unique_ptr<toy::kit::IAgent> MakeNoriko(
 }
 ```
 
-[CharacterFactory.cpp](../../../ToyKit/src/KitCharacter/CharacterFactory.cpp) の `CreateEnemy` と `CreateNPC` は行動定義を解決して `CharacterRuntime` を生成する。`CreateEnemy` では追跡対象を指定した個体に固定する。プレイヤー陣営から対象を選び直す場合は `MakeEnemyFactory(path, EnemyTargeting::PlayerTeam)` を使う。被弾時の反撃や仲間の再合流は [CharacterRuntime::ConfigureCombat](../../../ToyKit/src/KitCharacter/EnemyRuntime.cpp) が扱う。
+[CharacterFactory.cpp](../../../ToyKit/src/KitCharacter/CharacterFactory.cpp) の `CreateEnemy` と `CreateNPC` は行動定義を解決して `CharacterRuntime` を生成する。`CreateEnemy` では追跡対象を指定した個体に固定する。プレイヤー陣営から対象を選び直す場合は `MakeEnemyFactory(std::move(resolved), EnemyTargeting::PlayerTeam)` を使う。被弾時の反撃や仲間の再合流は [CharacterRuntime::ConfigureCombat](../../../ToyKit/src/KitCharacter/EnemyRuntime.cpp) が扱う。
 
 #### ゲーム固有の AI を渡す
 
@@ -288,7 +297,7 @@ return toy::kit::character::CreateEnemy(guard, app, pos, target);
 
 ## Companion の生成と索敵
 
-`CreateCompanion(c, app, position, leader)` に読み込み済みの定義とリーダーの Prefab 参照を渡す。ファイルから生成する場合は `MakeCompanionFactory(path)` が Role を確認する。リーダーと戦闘対象は別々の TargetHandle で保持する。
+`CreateCompanion(c, app, position, leader)` に読み込み済みの定義とリーダーの Prefab 参照を渡す。自動配置では `MakeCompanionFactory(std::move(resolved))` が Role を確認する。リーダーと戦闘対象は別々の TargetHandle で保持する。
 
 [Ninja.json](../../../Game/OniTaiji/KitGear/Characters/Ninja.json) の身体・戦闘設定と [Ninja のグラフ](../../../Game/OniTaiji/KitGear/StateGraphs/Ninja.json) の追従・戦闘・帰還を合わせて参照する。
 

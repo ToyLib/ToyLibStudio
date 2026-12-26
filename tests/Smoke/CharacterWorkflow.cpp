@@ -704,10 +704,15 @@ struct TrialField : onitaiji::FieldScene
     void DefineWorld() override
     {
         FieldScene::DefineWorld();
+        auto resolve = [this](const std::string& id) {
+            const auto& assets = *GetApp()->GetAssetManager();
+            auto data = ReadCharacterAsset(DefinitionPaths(assets), DefinitionPaths::Character(id));
+            return ResolveCharacterTemplate(rt::CharacterRegistry::ForRuntime(assets, data), data);
+        };
         // 本編と同じ生成関数を通し、各種の最初の個体だけを観測する。
         for (std::string id : {"Ninja", "TrialFollower"})
         {
-            auto create = MakeCompanionFactory(game_entry::ProjectData::Character(id));
+            auto create = MakeCompanionFactory(resolve(id));
             RegisterCompanion(id, [this, id, create](toy::Application* app, const Vector3& pos, Prefab& leader) {
                 auto agent = create(app, pos, leader);
                 CHECK(agent);
@@ -717,7 +722,7 @@ struct TrialField : onitaiji::FieldScene
         }
         for (std::string id : {"Cactoro", "Bunny"})
         {
-            auto create = MakeEnemyFactory(game_entry::ProjectData::Character(id), EnemyTargeting::PlayerTeam);
+            auto create = MakeEnemyFactory(resolve(id), EnemyTargeting::PlayerTeam);
             RegisterEnemy(id, [this, id, create](toy::Application* app, const Vector3& pos, Prefab* target) {
                 auto agent = create(app, pos, target);
                 ++enemyCount;

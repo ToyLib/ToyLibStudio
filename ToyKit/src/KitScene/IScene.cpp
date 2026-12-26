@@ -208,6 +208,7 @@ void IScene::InitScene()
     mLayoutDocument.reset();
     mLayoutPath.clear();
     mLayoutError.clear();
+    RefreshParticles();
     DefineWorld();
     if (!GetSceneLayoutDesc() && mLayoutError.empty() && !dir.empty())
     {
@@ -334,6 +335,8 @@ void IScene::DestroyAllActors()
         }
     }
     mTimedParticles.clear();
+    mParticleFactories.clear();
+    mParticles.clear();
     mCaptures.clear();
     for (const auto& [id, handle] : mHudCaptures)
     {

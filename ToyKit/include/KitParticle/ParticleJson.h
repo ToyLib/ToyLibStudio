@@ -2,6 +2,7 @@
 #include "KitParticle/ParticleEffectDesc.h"
 #include <filesystem>
 #include <vector>
+#include <map>
 
 namespace toy::kit {
 class DefinitionPaths;
@@ -10,5 +11,6 @@ std::string ParticleJson(const ParticleEffectDesc& value);
 ParticleEffectDesc ReadParticle(const std::filesystem::path& file);
 void SaveParticle(const std::filesystem::path& file, const ParticleEffectDesc& value, const ParticleEffectDesc* original = nullptr);
 ParticleEffectDesc LoadParticle(const DefinitionPaths& paths, const std::string& id);
+std::map<std::string, ParticleEffectDesc> ReadParticleCatalog(const DefinitionPaths& paths);
 std::vector<std::string> ListParticleIds(const DefinitionPaths& paths);
 }

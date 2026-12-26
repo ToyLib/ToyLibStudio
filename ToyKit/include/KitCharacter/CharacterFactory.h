@@ -6,21 +6,21 @@
 #include <optional>
 #include "Companion.h"
 
+namespace toy::kit::runtime { struct CharacterTemplate; }
+
 namespace toy::kit::character {
 
 // Assets からの相対パスで1件読み込む。検証に失敗した場合はログを出して nullopt を返す。
 std::optional<CharacterDesc> LoadCharacter(toy::Application& app, const std::filesystem::path& relativePath);
 
-std::optional<CharacterDesc> LoadForRole(toy::Application& app, const std::filesystem::path& path,
-                                        CharacterRole role);
+bool ValidCharacterModel(toy::Application& app, const CharacterDesc& data);
 
 // 生成する本体の型をシーン側で固定しなくて済むよう、NPC は IAgent 経由で受け取る。
 using NPCFactory = std::function<std::unique_ptr<IAgent>(toy::Application*, const Vector3&, Prefab*)>;
 using EnemyFactory = std::function<std::unique_ptr<TypedAgent<Character>>(toy::Application*, const Vector3&, toy::kit::Prefab*)>;
 using CompanionFactory = std::function<std::unique_ptr<TypedAgent<Character>>(toy::Application*, const Vector3&, Prefab&)>;
-CompanionFactory MakeCompanionFactory(std::filesystem::path path,
-                                      std::shared_ptr<runtime::CharacterDefinitions> definitions = {});
-NPCFactory MakeNPCFactory(std::filesystem::path path);
+CompanionFactory MakeCompanionFactory(runtime::CharacterTemplate resolved);
+NPCFactory MakeNPCFactory(runtime::CharacterTemplate resolved);
 // 標準 AI の追跡対象。Fixed は指定した個体に固定し、PlayerTeam はプレイヤー陣営から選び直す。
 enum class EnemyTargeting { Fixed, PlayerTeam };
 
@@ -39,8 +39,7 @@ inline toy::ColliderFilter EnemyVisionFilter(EnemyTargeting targeting)
     return { .anyOf = toy::C_BODY };
 }
 
-EnemyFactory MakeEnemyFactory(std::filesystem::path path, EnemyTargeting targeting = EnemyTargeting::Fixed,
-                              std::shared_ptr<runtime::CharacterDefinitions> definitions = {});
+EnemyFactory MakeEnemyFactory(runtime::CharacterTemplate resolved, EnemyTargeting targeting = EnemyTargeting::Fixed);
 
 // 身体と戦闘能力を反映する。所属チーム、索敵・ロックオンの有効化は呼び出し側で決める。
 CharacterCreateInfo MakeCharacterCreateInfo(const CharacterDesc& c);

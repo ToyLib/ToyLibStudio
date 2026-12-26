@@ -2223,7 +2223,23 @@ void CheckFlightEditor(toy::Application& app)
     weather.particles = {{.type = "FireBall"}, {.type = "FireBall", .offset = Vector3::UnitY}};
     auto environment = ResolveEnvironment(paths, weather);
     CHECK(environment.particles.size() == 1 && environment.particles.at("FireBall").light);
-    fs::remove_all(paths.Directory(DefinitionPaths::Particles));
+    {
+        auto& assets = *app.GetAssetManager();
+        const DefinitionPaths originalPaths(assets);
+        paths.DefinitionPaths::Mount(assets);
+        IScene scene;
+        scene.Init({&app});
+        CHECK(scene.Particles().contains("FireBall"));
+        fs::remove_all(paths.Directory(DefinitionPaths::Particles));
+        auto* first = scene.PlayParticle("FireBall", Vector3::Zero);
+        auto* second = scene.PlayParticle("FireBall", Vector3::UnitY);
+        CHECK(first && second && first != second);
+        scene.RefreshStudioObjects();
+        CHECK(!scene.PlayParticle("FireBall", Vector3::Zero));
+        CHECK(!scene.Particles().contains("FireBall"));
+        scene.Unload();
+        originalPaths.Mount(assets);
+    }
     const auto& lights = app.GetRenderer()->GetLightingManager()->GetPointLights();
     const auto before = lights.size();
     {

@@ -29,11 +29,12 @@ void PlaceParticle(Actor& actor, ParticleEffectDesc definition, Vector3 position
 
 toy::Actor* IScene::PlayParticle(const std::string& type, const Vector3& position, float scale)
 {
-    auto definition = LoadParticle(DefinitionPaths(*mApp->GetAssetManager()), type);
-    if (definition.id.empty())
+    const auto it = mParticles.find(type);
+    if (it == mParticles.end())
     {
         return nullptr;
     }
+    const auto& definition = it->second;
     const float life = definition.desc.emission.duration;
     Actor* actor;
     if (life > 0)
@@ -45,7 +46,7 @@ toy::Actor* IScene::PlayParticle(const std::string& type, const Vector3& positio
     {
         actor = CreateActor<Actor>();
     }
-    PlaceParticle(*actor, std::move(definition), position, scale);
+    PlaceParticle(*actor, definition, position, scale);
     return actor;
 }
 
@@ -153,21 +154,27 @@ void IScene::BindCaptureTargets()
 
 void IScene::RefreshStudioObjects()
 {
+    RefreshParticles();
+    RefreshStaticObjects();
+}
+
+void IScene::RefreshParticles()
+{
+    mParticles = ReadParticleCatalog(DefinitionPaths(*mApp->GetAssetManager()));
     mParticleFactories.clear();
-    for (const auto& id : ListParticleIds(DefinitionPaths(*mApp->GetAssetManager())))
+    for (const auto& [id, definition] : mParticles)
     {
-        mParticleFactories.emplace(id, [this](const PlacementDesc& item) {
-            auto definition = LoadParticle(DefinitionPaths(*mApp->GetAssetManager()), item.type);
-            if (definition.id.empty())
-            {
-                return;
-            }
+        mParticleFactories.emplace(id, [this, id](const PlacementDesc& item) {
             // 単発エフェクトの再生後も、レイアウトから参照される Actor を残す。
             auto* actor = CreateActor<Actor>();
-            PlaceParticle(*actor, std::move(definition), item.position, item.scale.value_or(1));
+            PlaceParticle(*actor, mParticles.at(id), item.position, item.scale.value_or(1));
             BindPreview(item.position, actor);
         });
     }
+}
+
+void IScene::RefreshStaticObjects()
+{
     for (const auto& path : mStudioObjects)
     {
         mStaticFactories.erase(path);

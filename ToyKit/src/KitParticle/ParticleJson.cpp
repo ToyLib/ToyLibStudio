@@ -152,9 +152,16 @@ void SaveParticle(const fs::path& file, const ParticleEffectDesc& p, const Parti
 std::vector<std::string> ListParticleIds(const DefinitionPaths& paths)
 {
     std::vector<std::string> ids;
+    for (const auto& [id, particle] : ReadParticleCatalog(paths)) ids.push_back(id);
+    return ids;
+}
+
+std::map<std::string, ParticleEffectDesc> ReadParticleCatalog(const DefinitionPaths& paths)
+{
+    std::map<std::string, ParticleEffectDesc> catalog;
     if (!paths.Enabled())
     {
-        return ids;
+        return catalog;
     }
 
     const DefinitionFiles files(paths, DefinitionPaths::Particles);
@@ -162,14 +169,14 @@ std::vector<std::string> ListParticleIds(const DefinitionPaths& paths)
     {
         try
         {
-            ids.push_back(ReadParticle(paths.Resolve(files.Require(id))).id);
+            catalog.emplace(id, ReadParticle(paths.Resolve(files.Require(id))));
         }
         catch (const std::exception& e)
         {
             toy::LogError("Particle %s: %s", id.c_str(), e.what());
         }
     }
-    return ids;
+    return catalog;
 }
 
 // 一覧と同じ規則で ID を解決する。

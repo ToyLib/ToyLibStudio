@@ -30,10 +30,11 @@ CharacterCatalog ScanCharacters(const DefinitionPaths& paths)
         try
         {
             const fs::path path(std::u8string(file.begin(), file.end()));
-            const auto c = ReadCharacterAsset(paths, path);
-            if (!result.emplace(c.id, CharacterEntry{c.name, c.role, path, c.combat.has_value()}).second)
+            auto c = ReadCharacterAsset(paths, path);
+            const auto id = c.id;
+            if (!result.emplace(id, CharacterEntry{c.name, c.role, path, c.combat.has_value(), std::move(c)}).second)
             {
-                toy::LogWarn("%s : duplicate character ID %s", file.c_str(), c.id.c_str());
+                toy::LogWarn("%s : duplicate character ID %s", file.c_str(), id.c_str());
             }
         }
         catch (const std::exception& e)
