@@ -27,26 +27,6 @@
         }
       ]
     },
-    "MidBoss": {
-      "npcs": {
-        "Noriko1": "Present",
-        "Noriko2": "Present",
-        "Noriko3": "Present"
-      },
-      "spawners": {
-        "InumaruBoss": "Once"
-      },
-      "transitions": [
-        {
-          "count": 1,
-          "event": "Character.Died",
-          "filter": {
-            "role": "Enemy"
-          },
-          "next": "MasterEvent"
-        }
-      ]
-    },
     "MasterEvent": {
       "events": [
         {
@@ -73,6 +53,31 @@
         "hour": 17,
         "minute": 45
       }
+    },
+    "MidBoss": {
+      "bgm": {
+        "fadeInSec": 2.0,
+        "file": "Definitions/BGM/MusMus-BGM-196.ogg",
+        "mode": "Play",
+        "volume": 1.0
+      },
+      "npcs": {
+        "Noriko1": "Present",
+        "Noriko2": "Present",
+        "Noriko3": "Present"
+      },
+      "spawners": {
+        "InumaruBoss": "Once"
+      },
+      "transitions": [
+        {
+          "event": "Character.Died",
+          "filter": {
+            "role": "Enemy"
+          },
+          "next": "MasterEvent"
+        }
+      ]
     }
   }
 }

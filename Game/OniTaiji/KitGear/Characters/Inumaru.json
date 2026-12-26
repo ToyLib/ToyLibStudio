@@ -50,7 +50,7 @@
       ]
     },
     "hitParameters": {
-      "damage": 20
+      "damage": 15
     },
     "knockback": {
       "distance": 3.0,
@@ -91,7 +91,7 @@
   },
   "name": "犬丸",
   "parameters": {
-    "defense": 3,
+    "defense": 2,
     "despawnOnDeath": 1,
     "maxHp": 190
   },
