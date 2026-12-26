@@ -1,3 +1,4 @@
+#include "KitCharacter/CharacterFile.h"
 #include "ActionFactories.h"
 #include <cmath>
 

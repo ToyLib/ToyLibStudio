@@ -328,7 +328,7 @@ NPC、Enemy、Companion の間で Role を変更すると旋回速度は維持�
 
 ## キャラクター定義をゲームで使う
 
-**Save** で Character JSON を保存する。C++ からは [CharacterFactory.h](../../../ToyKit/include/KitCharacter/CharacterFactory.h) の LoadCharacter で同じ定義を読み込める。行動や対象選択は Behavior Designer の **Save** で StateGraph に保存する。JSON と C++ の出力タブは廃止した。
+**Save** で Character JSON を保存する。C++ からは [CharacterCatalog.h](../../../ToyKit/include/KitCharacter/CharacterCatalog.h) の `ReadCharacterAsset` で同じ定義を読み込める。行動や対象選択は Behavior Designer の **Save** で StateGraph に保存する。JSON と C++ の出力タブは廃止した。
 
 ## 新しいモデルから作成する
 

@@ -1,10 +1,8 @@
 #include "CharacterValidation.h"
 #include "Utils/Log.h"
-#include "KitCore/ProjectPaths.h"
-#include "KitCore/DefinitionPaths.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "KitCharacter/CharacterRuntime.h"
-#include "KitCharacter/CharacterCatalog.h"
+#include "KitCharacter/CharacterFile.h"
 #include "Asset/Animation/AnimationClip.h"
 #include "Asset/AssetManager.h"
 
@@ -89,32 +87,6 @@ CharacterCreateInfo MakeNPCCreateInfo(const CharacterDesc& c)
     return body;
 }
 
-std::optional<CharacterDesc> LoadCharacter(toy::Application& app, const std::filesystem::path& relativePath)
-{
-    namespace fs = std::filesystem;
-    auto* assets = app.GetAssetManager();
-    const DefinitionPaths root(*assets);
-    try
-    {
-        const auto path = relativePath.lexically_normal();
-        if (!path.empty() && *path.begin() == DefinitionPaths::Root && !root.Enabled())
-        {
-            throw std::runtime_error("Character requires a definitions mount");
-        }
-        auto c = ReadCharacterAsset(root, path);
-        if (!ValidCharacterModel(app, c))
-        {
-            throw std::runtime_error("Invalid character animation");
-        }
-        return c;
-    }
-    catch (const std::exception& e)
-    {
-        toy::LogError("%s : %s", relativePath.string().c_str(), e.what());
-        return std::nullopt;
-    }
-}
-
 bool ValidCharacterModel(toy::Application& app, const CharacterDesc& data)
 {
     auto* assets = app.GetAssetManager();
@@ -167,18 +139,14 @@ CharacterCreateInfo MakeEnemyCreateInfo(const CharacterDesc& c, EnemyTargeting t
     return body;
 }
 
-std::unique_ptr<TypedAgent<Character>> CreateEnemy(const CharacterDesc& c, toy::Application* app,
-                                                    const Vector3& pos, Prefab* target)
+CharacterCreateInfo MakeCompanionCreateInfo(const CharacterDesc& c)
 {
-    auto resolver = runtime::CharacterResolver::ForRuntime(*app->GetAssetManager(), c);
-    return std::make_unique<runtime::CharacterRuntime>(app, ResolveCharacter(std::move(resolver), c), AgentPlacement{pos}, target);
-}
+    auto body = MakeCharacterCreateInfo(c);
+    body.colliderFlags = toy::C_PLAYER_TEAM | toy::C_BODY | toy::C_FOOT | toy::C_GROUND | toy::C_WALL;
+    body.enableVision = true;
+    body.visionFilter = EnemyBodyFilter();
 
-std::unique_ptr<IAgent> CreateNPC(const CharacterDesc& c, toy::Application* app,
-                                  const Vector3& pos, Prefab* target)
-{
-    auto resolver = runtime::CharacterResolver::ForRuntime(*app->GetAssetManager(), c);
-    return std::make_unique<runtime::CharacterRuntime>(app, ResolveCharacter(std::move(resolver), c), AgentPlacement{pos}, target);
+    return body;
 }
 
 } // namespace toy::kit::character

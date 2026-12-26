@@ -1,13 +1,10 @@
 #pragma once
 
-#include "KitBehavior/Agent.h"
-#include "KitCharacter/Character.h"
+#include "KitCharacter/CharacterFactory.h"
 
 namespace onitaiji {
 
-std::unique_ptr<toy::kit::TypedAgent<toy::kit::Character>> MakeDino(
-    toy::Application* app, const Vector3& pos, toy::kit::Prefab* target);
-std::unique_ptr<toy::kit::TypedAgent<toy::kit::Character>> MakeOrc(
-    toy::Application* app, const Vector3& pos, toy::kit::Prefab* target);
+toy::kit::character::EnemyFactory MakeDinoFactory(const toy::AssetManager& assets);
+toy::kit::character::EnemyFactory MakeOrcFactory(const toy::AssetManager& assets);
 
 } // namespace onitaiji

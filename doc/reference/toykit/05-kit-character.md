@@ -53,7 +53,7 @@ body.SetHitReceiver([](toy::kit::Character& target, const toy::IntParameters& hi
 |---|---|
 | モデル、大きさ、向き、見た目、コライダー、モーション、個体値、命中パラメーター、視界、役割、グラフ ID と調整値 | `CharacterDesc`（C++ で直接定義、または Character Designer で JSON を編集） |
 | 生成関数の選択、配置、標準設定の上書き、独自の行動 | ゲームのコード |
-| 身体と行動を組み合わせて個体を生成する処理 | ToyKit の `SpawnLayoutPlayer` / `CreateEnemy` / `CreateNPC` |
+| 身体と行動を組み合わせて個体を生成する処理 | ToyKit の `SpawnLayoutPlayer` / `MakeEnemyFactory` / `MakeNPCFactory` |
 | 配置する種類、座標、敵の再出現までの時間 | `SceneLayoutDesc`（C++ で直接定義、または Scene Viewer で JSON を編集） |
 
 | 役割 | 参照先 |
@@ -102,90 +102,51 @@ OniTaiji のCactoroを例に、**定義を読む → 行動を決める → 身�
 
 ### ① キャラクターの定義を読む
 
-Character Designer で Cactoro を選んで **Save** を押すと、[Cactoro.json](../../../Game/OniTaiji/KitGear/Characters/Cactoro.json) に保存される。生成関数の中で、`Definitions/` で始まるパスを指定する。
+Character Designer で Cactoro を選んで **Save** を押すと、[Cactoro.json](../../../Game/OniTaiji/KitGear/Characters/Cactoro.json) に保存される。シーン初期化時に、`Definitions/` で始まるパスを指定する。
 
 ```cpp
-auto c = toy::kit::character::LoadCharacter(*app, "Definitions/Characters/Cactoro.json");
-if (!c)
-{
-    return nullptr;
-}
+const auto& assets = *app->GetAssetManager();
+const auto c = toy::kit::character::ReadCharacterAsset(
+    toy::kit::DefinitionPaths(assets), toy::kit::DefinitionPaths::Character("Cactoro"));
 ```
 
-成功すると `*c` から `CharacterDesc` を取り出せる。この時点ではまだ個体は生成されていない。
+戻り値は `CharacterDesc`。この時点ではまだ個体は生成されていない。
 
 | 読み込んだ値 | 用途 |
 |---|---|
-| `c->id`、`c->name`、`c->model`、`c->appearance` | 識別、表示名、モデル、ネームボードやロックオン画像 |
-| `c->body` | 体の当たり判定 |
-| `c->vision.fov`、`c->vision.distance`、`c->vision.nearDistance`、`c->vision.requireLOS` | 視野角、索敵距離、全方向検知、遮蔽判定 |
-| `c->motions` | [MotionDesc](../../../ToyKit/include/KitCharacter/MotionDesc.h) で指定する共通の動作クリップ |
-| `c->player` | [PlayerControlDesc](../../../ToyKit/include/KitCharacter/Control/PlayerControlDesc.h) で指定する操作専用のクリップ、ロックオン、カメラの壁判定 |
-| `c->parameters`、`c->combat->hitParameters`、`c->combat->attack` | 個体値、命中パラメーター、攻撃判定 |
-| `c->stateGraph` | 状態グラフの参照先。C++ 側で行動を定義する個体では省略できる。
+| `c.id`、`c.name`、`c.model`、`c.appearance` | 識別、表示名、モデル、ネームボードやロックオン画像 |
+| `c.body` | 体の当たり判定 |
+| `c.vision.fov`、`c.vision.distance`、`c.vision.nearDistance`、`c.vision.requireLOS` | 視野角、索敵距離、全方向検知、遮蔽判定 |
+| `c.motions` | [MotionDesc](../../../ToyKit/include/KitCharacter/MotionDesc.h) で指定する共通の動作クリップ |
+| `c.player` | [PlayerControlDesc](../../../ToyKit/include/KitCharacter/Control/PlayerControlDesc.h) で指定する操作専用のクリップ、ロックオン、カメラの壁判定 |
+| `c.parameters`、`c.combat->hitParameters`、`c.combat->attack` | 個体値、命中パラメーター、攻撃判定 |
+| `c.stateGraph` | 状態グラフの参照先。C++ 側で行動を定義する個体では省略できる。
 
-ファイル名と ID の不一致やモデルの欠落、無効なクリップ番号などは `LoadCharacter` がログに残し、`std::nullopt` を返す。OniTaiji はその個体の生成を見送り、敵の場合は該当するスポーナーでの生成をシーン再読込まで停止する。
+ファイル名と ID の不一致やモデルの欠落は読み込み時に例外になる。生成時にはモデルの取得とクリップ番号を確認し、失敗した場合はログを出して `nullptr` を返す。
 
 ### ② 行動を決める
 
 ```cpp
-return toy::kit::character::CreateEnemy(*c, app, pos, target);
+auto resolver = toy::kit::runtime::CharacterResolver::ForRuntime(assets, c);
+auto resolved = toy::kit::runtime::ResolveCharacterTemplate(std::move(resolver), c);
 ```
 
-[Cactoro の StateGraph](../../../Game/OniTaiji/KitGear/StateGraphs/Cactoro.json) が初期状態と遷移を定め、各状態の Behavior が登録済みの Action を要求する。NPC は `CreateNPC(*c, app, pos, target)` を使う。C++ で独自の行動を追加するときは、ゲームで実装を登録し、Behavior Designer でその ID を選択する。
+[Cactoro の StateGraph](../../../Game/OniTaiji/KitGear/StateGraphs/Cactoro.json) が初期状態と遷移を定め、各状態の Behavior が登録済みの Action を要求する。NPC は `MakeNPCFactory(std::move(resolved))` を使う。C++ で独自の行動を追加するときは、ゲームで実装を登録し、Behavior Designer でその ID を選択する。
 
 ### ③ 身体と行動を組み立てる
 
 `CharacterRuntime` が身体と状態グラフを個体ごとに管理する。生成関数にはアプリケーション `app`、出現位置 `pos`、追跡や逃走の対象 `target` を渡す。OniTaiji ではプレイヤーの身体が `target` になる。
 
-直接生成する場合は、個体ごとに [ResolveCharacter](../../../ToyKit/include/KitCharacter/CharacterAsset.h) にレジストリと `CharacterDesc` を渡す。戻り値の `CharacterAsset` には状態ごとの Behavior インスタンスが含まれるため、生成する個体ごとに用意して `CharacterRuntime` に移す。
+### ④ 生成関数を登録する
 
-繰り返し生成する場合は、登録時に一度だけ定義を解決する。次の例では `data` に敵の `CharacterDesc` を渡す。
+シーン初期化時に解決済みのテンプレートを渡す。個体ごとに `CharacterTemplate::Instantiate()` が独立した Behavior と Lua VM を用意する。再出現時も同じ生成関数を使う。
 
 ```cpp
-auto resolver = toy::kit::runtime::CharacterResolver::ForRuntime(*app->GetAssetManager(), data);
-auto resolved = toy::kit::runtime::ResolveCharacterTemplate(std::move(resolver), data);
 auto create = toy::kit::character::MakeEnemyFactory(std::move(resolved));
-auto enemy = create(app, pos, target);
+RegisterEnemy(c.id, std::move(create));
 ```
 
-**敵の例** — [FieldEnemies.cpp](../../examples/character-factories/FieldEnemies.cpp) のCactoroは、徘徊中に相手を発見すると戦闘に入る。
-
-```cpp
-std::unique_ptr<toy::kit::TypedAgent<toy::kit::Character>> MakeCactoro(
-    toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
-{
-    using namespace toy::kit::character;
-    auto c = LoadCharacter(*app, "Definitions/Characters/Cactoro.json");
-    if (!c)
-    {
-        return nullptr;
-    }
-
-    return CreateEnemy(*c, app, pos, target);
-}
-```
-
-Behavior Designer で Patrol の Behavior を ToyKit.Idle に替えて Save overrides を押すと、持ち場で待機する見張り役になる。[雪原の Dino と Orc](../../examples/character-factories/SnowEnemies.cpp) もこの組み合わせを使う。
-
-**NPC の例** — [FieldNPCs.cpp](../../examples/character-factories/FieldNPCs.cpp) の Noriko は、相手を検知すると逃げる。
-
-```cpp
-std::unique_ptr<toy::kit::IAgent> MakeNoriko(
-    toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
-{
-    using namespace toy::kit::character;
-    auto c = LoadCharacter(*app, "Definitions/Characters/Noriko.json");
-    if (!c)
-    {
-        return nullptr;
-    }
-
-    return CreateNPC(*c, app, pos, target);
-}
-```
-
-[CharacterFactory.cpp](../../../ToyKit/src/KitCharacter/CharacterFactory.cpp) の `CreateEnemy` と `CreateNPC` は行動定義を解決して `CharacterRuntime` を生成する。`CreateEnemy` では追跡対象を指定した個体に固定する。プレイヤー陣営から対象を選び直す場合は `MakeEnemyFactory(std::move(resolved), EnemyTargeting::PlayerTeam)` を使う。被弾時の反撃や仲間の再合流は [CharacterRuntime::ConfigureCombat](../../../ToyKit/src/KitCharacter/EnemyRuntime.cpp) が扱う。
+[敵の例](../../examples/character-factories/FieldEnemies.cpp) と [NPC の例](../../examples/character-factories/FieldNPCs.cpp) は登録時に定義を解決する。敵は既定で渡された対象を追跡する。プレイヤー陣営から対象を選び直す場合は第2引数に `EnemyTargeting::PlayerTeam` を指定する。
 
 #### ゲーム固有の AI を渡す
 
@@ -193,9 +154,9 @@ std::unique_ptr<toy::kit::IAgent> MakeNoriko(
 
 固定の追跡先は `CharacterRuntime::SetTarget` で指定する。被弾で反撃させる場合は StateGraph に `ToyKit.Attacked` から Battle への遷移を設定する。[標準プリセットと移動 Action](03-kit-behavior.md) を参照。
 
-### ④ 生成関数を登録し、シーンに配置する
+### ⑤ シーンに配置する
 
-KitGear をマウントした作品では [IScene](../../../ToyKit/src/KitScene/SceneCharacters.cpp) が `SpawnCharacters()` の直前に [ScanCharacters](../../../ToyKit/include/KitCharacter/CharacterCatalog.h) を実行し、KitGear/Characters の定義を Role 別に登録する。Player は `Players()` の選択候補になり、None は対象外。独自の処理は `DefineWorld()` で同じ ID に手動登録する。**Refresh Assets** は自動登録の候補だけを更新する。
+定義ルートをマウントした作品では [IScene](../../../ToyKit/src/KitScene/SceneCharacters.cpp) が シーン初期化時に [ScanCharacters](../../../ToyKit/include/KitCharacter/CharacterCatalog.h) を実行し、KitGear/Characters の定義を Role 別に登録する。Player は `Players()` の選択候補になり、None は対象外。独自の処理は `DefineWorld()` で同じ ID に手動登録する。**Refresh Assets** は自動登録の候補だけを更新する。
 
 [Field/Layout.json](../../../Game/OniTaiji/KitGear/Scenes/Field/Layout.json) の `spawners` には Cactoro、`npcs` には Noriko、`companions` には Ninja がある。[FieldScene](../../../Game/OniTaiji/src/FieldScene.cpp) がプレイヤーを生成し、`SetPlayer` で Agent を渡す。
 
@@ -284,9 +245,10 @@ JSON では `combat` オブジェクトの有無が有効・無効を表しま�
 生成前に `CharacterDesc` をコピーし、個体ごとの値を変えられる。行動定義は参照先のグラフを使用する。
 
 ```cpp
-auto guard = *c;
-guard.parameters.SetInt("maxHp", 120); // OniTaiji
-return toy::kit::character::CreateEnemy(guard, app, pos, target);
+auto guard = c;
+guard.parameters.SetInt("maxHp", 120);
+auto setup = toy::kit::runtime::CharacterResolver::ForRuntime(assets, guard);
+return toy::kit::character::MakeEnemyFactory(ResolveCharacterTemplate(std::move(setup), guard));
 ```
 
 ## 4. 別のゲームをCharacter Designerで編集する
@@ -297,7 +259,7 @@ return toy::kit::character::CreateEnemy(guard, app, pos, target);
 
 ## Companion の生成と索敵
 
-`CreateCompanion(c, app, position, leader)` に読み込み済みの定義とリーダーの Prefab 参照を渡す。自動配置では `MakeCompanionFactory(std::move(resolved))` が Role を確認する。リーダーと戦闘対象は別々の TargetHandle で保持する。
+`auto create = MakeCompanionFactory(std::move(resolved));` で生成関数を作り、`create(app, position, leader)` にリーダーの Prefab 参照を渡す。リーダーと戦闘対象は別々の TargetHandle で保持する。
 
 [Ninja.json](../../../Game/OniTaiji/KitGear/Characters/Ninja.json) の身体・戦闘設定と [Ninja のグラフ](../../../Game/OniTaiji/KitGear/StateGraphs/Ninja.json) の追従・戦闘・帰還を合わせて参照する。
 

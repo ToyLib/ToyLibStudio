@@ -29,7 +29,7 @@ ToyKit の C++ API で、Toby が星を集めて師匠に届けるゲームを�
 `CharacterDesc` はキャラクターの名前、モデル、動きなどをまとめた設定です。行動を読むときは、いつ何をするか決める **Behavior** と、移動やジャンプを実行する **Action** を順に追います。
 
 - Toby の身体・モーション・入力設定は [RunScene.cpp](Scenes/RunScene.cpp) の `MakeToby` で作り、`DefineWorld()` で `RegisterPlayer` に渡します。状態は [Delivery.cpp](Scenes/Delivery.cpp) の `CourierStateMachine` で定義し、`AssignTo("Toby")` で割り当てます。Field の入力から移動、ジャンプ、磁石を要求します。
-- Master は `MakeMaster` で定義し、`RegisterNPC` に登録した生成関数から `CreateNPC` に渡します。状態には [Delivery.cpp](Scenes/Delivery.cpp) の `Receptionist` を割り当てます。Waiting と Greeting の遷移は `ReceptionistStateMachine` で定義します。
+- Master は `MakeMaster` で定義し、解決済みのテンプレートから `MakeNPCFactory` で作った生成関数を `RegisterNPC` に渡します。状態には [Delivery.cpp](Scenes/Delivery.cpp) の `Receptionist` を割り当てます。Waiting と Greeting の遷移は `ReceptionistStateMachine` で定義します。
 - 各状態の Behavior が必要な Action を宣言し、キャラクター生成時に自動装備します。未登録の Action は生成時にエラーになります。配置の `type` と `AssignTo` には同じキャラクター ID を使います。
 
 ## 巡回の制作例

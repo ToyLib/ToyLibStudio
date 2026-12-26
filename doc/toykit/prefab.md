@@ -117,11 +117,11 @@ Character Designer で作った NPC の定義を読み込み、生成関数に�
 ```cpp
 #include "ToyKit.h"
 
-std::unique_ptr<toy::kit::IAgent> MakeWolf(
-    toy::Application* app, const toy::kit::CharacterDesc& wolf,
-    const Vector3& pos, toy::kit::Prefab* target)
+toy::kit::character::NPCFactory MakeWolfFactory(
+    const toy::AssetManager& assets, const toy::kit::CharacterDesc& wolf)
 {
-    return toy::kit::character::CreateNPC(wolf, app, pos, target);
+    auto resolver = toy::kit::runtime::CharacterResolver::ForRuntime(assets, wolf);
+    return toy::kit::character::MakeNPCFactory(ResolveCharacterTemplate(std::move(resolver), wolf));
 }
 ```
 

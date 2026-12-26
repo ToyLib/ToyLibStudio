@@ -1,3 +1,4 @@
+#include "KitCharacter/CharacterFile.h"
 #include "KitCharacter/CharacterAsset.h"
 #include "KitProjectile/ProjectileJson.h"
 #include "KitCharacter/BehaviorJson.h"

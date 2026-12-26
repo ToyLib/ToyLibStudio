@@ -1,3 +1,4 @@
+#include "KitCharacter/CharacterFile.h"
 #include "KitCharacter/BehaviorJson.h"
 #include "KitCharacter/CharacterRuntime.h"
 #include "TestSupport.h"

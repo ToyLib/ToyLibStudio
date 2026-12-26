@@ -1,20 +1,17 @@
 #pragma once
 
-#include "CharacterFile.h"
+#include "CharacterDesc.h"
 #include "KitBehavior/Agent.h"
+#include "Character.h"
 #include <functional>
-#include <optional>
-#include "Companion.h"
 
 namespace toy::kit::runtime { struct CharacterTemplate; }
 
 namespace toy::kit::character {
 
-// Assets からの相対パスで1件読み込む。検証に失敗した場合はログを出して nullopt を返す。
-std::optional<CharacterDesc> LoadCharacter(toy::Application& app, const std::filesystem::path& relativePath);
-
 bool ValidCharacterModel(toy::Application& app, const CharacterDesc& data);
 
+// シーンの定義解決時に一度だけ作成し、再出現時も同じテンプレートを使う。
 // 生成する本体の型をシーン側で固定しなくて済むよう、NPC は IAgent 経由で受け取る。
 using NPCFactory = std::function<std::unique_ptr<IAgent>(toy::Application*, const Vector3&, Prefab*)>;
 using EnemyFactory = std::function<std::unique_ptr<TypedAgent<Character>>(toy::Application*, const Vector3&, toy::kit::Prefab*)>;
@@ -51,9 +48,5 @@ CharacterCreateInfo MakeEnemyCreateInfo(const CharacterDesc& c, EnemyTargeting t
 
 void BindPlayerCamera(toy::Application* app, toy::kit::Character& body);
 CharacterCreateInfo MakePlayerCreateInfo(const CharacterDesc& c);
-std::unique_ptr<TypedAgent<Character>> CreateEnemy(const CharacterDesc& c, toy::Application* app,
-                                                    const Vector3& pos, Prefab* target);
-std::unique_ptr<IAgent> CreateNPC(const CharacterDesc& c, toy::Application* app,
-                                  const Vector3& pos, Prefab* target);
 
 } // namespace toy::kit::character

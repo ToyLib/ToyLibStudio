@@ -1,11 +1,9 @@
 #pragma once
 
-#include "KitBehavior/IAgent.h"
-#include <memory>
+#include "KitCharacter/CharacterFactory.h"
 
 namespace onitaiji {
 
-std::unique_ptr<toy::kit::IAgent> MakeNoriko(
-    toy::Application* app, const Vector3& pos, toy::kit::Prefab* target);
+toy::kit::character::NPCFactory MakeNorikoFactory(const toy::AssetManager& assets);
 
 } // namespace onitaiji

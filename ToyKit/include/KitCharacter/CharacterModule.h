@@ -1,4 +1,5 @@
 #pragma once
+#include "KitCharacter/CharacterFile.h"
 #include "KitCharacter/ResidentActions.h"
 
 #include <algorithm>

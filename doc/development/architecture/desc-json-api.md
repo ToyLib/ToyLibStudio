@@ -163,6 +163,7 @@ C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Desig
 
 - シーン初期化時に `ReadParticleCatalog` で粒子定義を読み込む。配置と `PlayParticle` は同じカタログを参照する。未登録の ID は `nullptr` を返す。編集後は `RefreshStudioObjects` で更新する。
 - `RefreshCharacters` はキャラクター JSON の走査結果を保持し、自動登録する型ごとに `CharacterTemplate` を準備する。演出専用の配置には身体の定義だけを使う。ゲームが手動登録した生成関数は自動登録より優先する。
+- 敵、NPC、仲間は `MakeEnemyFactory`、`MakeNPCFactory`、`MakeCompanionFactory` に解決済みの `CharacterTemplate` を渡して登録する。初回生成と再出現では同じ生成関数を使い、キャラクターやグラフの定義ファイルを読み直さない。
 - `CharacterTemplate::Instantiate` は生成のたびに新しい Behavior と Lua VM を持つ `CharacterAsset` を作る。メッシュとモーションは生成時に確認する。更新済みの定義は次の配置・再出現から有効で、既存個体の状態は変えない。シーンを終了するとキャッシュを破棄する。
 
 ### 地形の定義と配置

@@ -125,5 +125,5 @@ routine.add(*ai);
 Character Designer で行動を追加・削除する案（第2段階）は取り下げた。Character Designer は ToyKit の標準キャラクターの見た目と数値を決めるところまでとし、行動の選択と組み立てはプログラムで書く。
 
 - キャラクターJSON（version 5）は `type`、`routine`、`trigger` を持たない。
-- ゲームは `CreateEnemy(c, {routine, trigger}, ...)`、`CreateNPC(c, routine, ...)` で動き方を指定する。
+- シーン登録時に行動を解決し、`CharacterTemplate` を `MakeEnemyFactory` や `MakeNPCFactory` に渡す。
 - この分割でできた部品は、プログラムから行動を組み合わせるときの土台にする。

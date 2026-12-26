@@ -123,7 +123,7 @@ toy::kit::CharacterCreateInfo body = toy::kit::character::MakeNPCCreateInfo(npc)
 
 - `BehaviorSpec` には説明、数値引数の範囲と必須指定、必要なモーション、状態ごとに行動を生成する関数を渡す。標準は `ToyKit.Idle`、`ToyKit.Wander`（任意の `radius`）、`ToyKit.Flee`、`ToyKit.Chase`、`ToyKit.Lua`。
 - `ConditionSpec` は数値引数から判定関数を作る。標準は `ToyKit.HasTarget`、`ToyKit.NoTarget`、下例の距離条件、入場から指定秒数以上で成立する `ToyKit.Elapsed`（`seconds`）。
-- 通常の `CreateNPC` は `behavior.machine` があれば登録を解決して Agent を構築する。明示的に Routine を渡すオーバーロードは単一行動で上書きする。
+- シーン登録時に行動を解決し、`CharacterTemplate` を `MakeEnemyFactory` や `MakeNPCFactory` に渡す。
 - [GameplaySmoke](../../tests/Smoke/GameplaySmoke.cpp) では JSON を読み込み、下例の距離条件と対象消失による復帰を検証する。
 
 ### Character JSON

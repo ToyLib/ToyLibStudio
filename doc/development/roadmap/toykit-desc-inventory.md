@@ -138,7 +138,7 @@ DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/Hud
 
 ## キャラクター
 
-作品定義は [CharacterDesc](../../../ToyKit/include/KitCharacter/CharacterDesc.h)。DefineWorld で RegisterPlayer に渡すと ID と Player ロールを検査する。StarRelay の NPC は登録した生成関数から CreateNPC に渡す。[CharacterFactory](../../../ToyKit/include/KitCharacter/CharacterFactory.h) が生成用の CharacterCreateInfo に変換する。生成設定は [CharacterCreateInfo.h](../../../ToyKit/include/KitCharacter/CharacterCreateInfo.h) に分離した。
+作品定義は [CharacterDesc](../../../ToyKit/include/KitCharacter/CharacterDesc.h)。DefineWorld で RegisterPlayer に渡すと ID と Player ロールを検査する。StarRelay の NPC はMakeNPCFactory で生成関数を登録する。[CharacterFactory](../../../ToyKit/include/KitCharacter/CharacterFactory.h) が生成用の CharacterCreateInfo に変換する。生成設定は [CharacterCreateInfo.h](../../../ToyKit/include/KitCharacter/CharacterCreateInfo.h) に分離した。
 
 ファイルは [CharacterFile.cpp](../../../ToyKit/src/KitCharacter/CharacterFile.cpp) の Decode が形式を検査し、[CharacterValidation](../../../ToyKit/src/KitCharacter/CharacterValidation.h) が生成・保存・読込で同じ範囲を検査する。UsesMotion が必要なモーションを判定する。編集は Gear のゲーム内パネルとは別の [Studio CharacterDesigner](../../../ToyKitGear/Apps/CharacterDesigner) が担当し、SaveCharacter を使う。
 

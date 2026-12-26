@@ -57,7 +57,7 @@ game_entry::ProjectData::Mount(*GetAssetManager(), "Game/OniTaiji");
 | 項目 | 誰が使うか | Cactoro の例 |
 |---|---|---|
 | シーンの `type` | シーンが登録済みの生成関数を探す | `"Cactoro"` から Cactoro.json 用の生成関数を選ぶ |
-| 定義の `id` | `LoadCharacter` がファイル名と照合する | `Cactoro.json` の ID は `"Cactoro"` |
+| 定義の `id` | `ReadCharacterAsset` がファイル名と照合する | `Cactoro.json` の ID は `"Cactoro"` |
 | 定義の `role` | Designer がテスト方法を、フィールドが登録先を選ぶ | `"Enemy"` なら標準の敵 AI を試せる |
 
 **自動登録では配置の type、定義の id、ファイル名の拡張子を除いた部分を一致させる。** Role が Enemy なら `spawners`、NPC なら `npcs`、Companion なら `companions` に配置する。Player と None は候補から除外する。Role を変更しても既存の配置は自動変換されない。移行する場合は、元の配置を削除して新しい Role のメニューから追加する。
@@ -92,28 +92,14 @@ Field/Layout.json の spawners[].type = "Cactoro"
 
 ### JSON から CharacterDesc を取得する
 
-自動登録では `EnemyTargeting::PlayerTeam` を指定して Player と Ninja を索敵し、生成関数の登録時に Role が Enemy か確認する。既定の `EnemyTargeting::Fixed` や下記の手動生成例では、渡した対象を固定して使う。手動登録用の例として残した [FieldEnemies.cpp](character-factories/FieldEnemies.cpp) の `MakeCactoro` を簡略化すると、次の処理になる。
+自動登録では `EnemyTargeting::PlayerTeam` を指定して Player と Ninja を索敵し、生成関数の登録時に Role が Enemy か確認する。既定の `EnemyTargeting::Fixed` や下記の手動生成例では、渡した対象を固定して使う。手動登録用の例として残した [FieldEnemies.cpp](character-factories/FieldEnemies.cpp) の `MakeCactoroFactory` を簡略化すると、次の処理になる。
 
 ```cpp
-using namespace toy::kit::character;
-
-std::unique_ptr<TypedAgent<Character>> MakeCactoro(
-    toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
-{
-    const auto loaded = LoadCharacter(*app, "Definitions/Characters/Cactoro.json");
-    if (!loaded) return nullptr;
-    return CreateEnemy(*loaded, app, pos, target);
-}
+auto create = MakeCactoroFactory(*GetApp()->GetAssetManager());
+RegisterEnemy("Cactoro", std::move(create));
 ```
 
-[LoadCharacter](../../ToyKit/src/KitCharacter/CharacterFactory.cpp) の戻り値は `std::optional<CharacterDesc>`。次の確認を通ると `*loaded` から定義を取得できる。
-
-- 引数が Assets からの相対パスで、拡張子が `.json` である。
-- [ReadCharacter](../../ToyKit/src/KitCharacter/CharacterFile.cpp) がバージョンに応じて定義を読み、必須項目や数値の範囲を検証できる。
-- ファイル名から拡張子を除いた文字列が `id` と一致し、モデルが存在する。
-- AssetManager でモデルを取得でき、必要なモーション番号がクリップ数の範囲内にある。
-
-失敗時はパスと理由を標準エラーに出し、`std::nullopt` を返す。生成関数はその場合に `nullptr` を返す。
+[ReadCharacterAsset](../../ToyKit/src/KitCharacter/CharacterCatalog.cpp) が定義の ID とモデルを確認し、登録時に `ResolveCharacterTemplate` がグラフと行動を解決する。モデルやモーションが個体生成時の検査に失敗すると、生成関数は `nullptr` を返す。
 
 ### Gear のグラフから行動を組み立てる
 
@@ -127,15 +113,11 @@ std::unique_ptr<TypedAgent<Character>> MakeCactoro(
 
 ## 4. Noriko は配置1件につき1人生成する
 
-`MakeNPCFactory` は Role が NPC か確認する。手動登録用の [MakeNoriko](character-factories/FieldNPCs.cpp) も読み込み手順は同じ。最後に `CreateNPC` を呼ぶ。
+[MakeNorikoFactory](character-factories/FieldNPCs.cpp) は `MakeNPCFactory` に解決済みのテンプレートを渡す。各個体は独立した状態を持つ。
 
 ```cpp
-const auto loaded = toy::kit::character::LoadCharacter(*app, "Definitions/Characters/Noriko.json");
-if (!loaded) return nullptr;
-return toy::kit::character::CreateNPC(*loaded, app, pos, target);
+RegisterNPC("Noriko", MakeNorikoFactory(*GetApp()->GetAssetManager()));
 ```
-
-[Noriko.json](../../Game/OniTaiji/KitGear/Characters/Noriko.json) の Routine は Flee。`CreateNPC` は `Character` に逃走用の `FleeBehavior` を組み合わせ、プレイヤーを対象に設定する。Idle を選ぶと待機する。
 
 通常フィールドには `type: Noriko` の配置が2件あるため、同じ定義から2人生成される。それぞれに `PlaceCharacter` で位置、回転、指定があればスケールを適用し、ToyKit が保持する。片方の位置だけを変えたい場合はシーンの該当する配置を編集する。
 
@@ -170,7 +152,7 @@ Field と Battle の Lua が入力を解釈する。剣、火球、回復の処�
 対象シーンの `DefineWorld()` で、自動登録より前に手動登録する。例えば [手動生成の作例](character-factories/) の FieldEnemies.cpp と FieldEnemies.h をゲームの `src` にコピーし、対象シーンの .cpp に `#include "FieldEnemies.h"` を追加して、次のように書く。
 
 ```cpp
-RegisterEnemy("Cactoro", MakeCactoro);
+RegisterEnemy("Cactoro", MakeCactoroFactory(*GetApp()->GetAssetManager()));
 ```
 
 この場合は Cactoro だけが手動登録した関数を使う。**Refresh Assets** でもその登録を維持する。NPC の場合は `RegisterNPC` を使う。独自の AI を追加する場合にこの方法を使い、標準動作だけなら JSON の保存と配置で完結する。

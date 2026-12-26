@@ -1,20 +1,15 @@
-#include "KitCore/DefinitionPaths.h"
 #include "FieldNPCs.h"
-#include "KitCharacter/CharacterFactory.h"
+#include "KitCharacter/CharacterAsset.h"
+#include "KitCharacter/CharacterCatalog.h"
 
 namespace onitaiji {
 
-std::unique_ptr<toy::kit::IAgent> MakeNoriko(
-    toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
+toy::kit::character::NPCFactory MakeNorikoFactory(const toy::AssetManager& assets)
 {
-    const auto loaded = toy::kit::character::LoadCharacter(*app, toy::kit::DefinitionPaths::Character("Noriko"));
-    if (!loaded)
-    {
-        return nullptr;
-    }
-    const auto& c = *loaded;
-
-    return CreateNPC(c, app, pos, target);
+    using namespace toy::kit;
+    const auto data = character::ReadCharacterAsset(DefinitionPaths(assets), DefinitionPaths::Character("Noriko"));
+    auto resolver = runtime::CharacterResolver::ForRuntime(assets, data);
+    return character::MakeNPCFactory(ResolveCharacterTemplate(std::move(resolver), data));
 }
 
 } // namespace onitaiji

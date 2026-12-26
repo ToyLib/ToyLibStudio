@@ -1,33 +1,23 @@
-#include "KitCore/DefinitionPaths.h"
 #include "FieldEnemies.h"
-#include "KitCharacter/CharacterFactory.h"
+#include "KitCharacter/CharacterAsset.h"
+#include "KitCharacter/CharacterCatalog.h"
 
 namespace onitaiji {
 
-std::unique_ptr<toy::kit::TypedAgent<toy::kit::Character>> MakeCactoro(
-    toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
+toy::kit::character::EnemyFactory MakeCactoroFactory(const toy::AssetManager& assets)
 {
-    const auto loaded = toy::kit::character::LoadCharacter(*app, toy::kit::DefinitionPaths::Character("Cactoro"));
-    if (!loaded)
-    {
-        return nullptr;
-    }
-    const auto& c = *loaded;
-
-    return CreateEnemy(c, app, pos, target);
+    using namespace toy::kit;
+    const auto data = character::ReadCharacterAsset(DefinitionPaths(assets), DefinitionPaths::Character("Cactoro"));
+    auto resolver = runtime::CharacterResolver::ForRuntime(assets, data);
+    return character::MakeEnemyFactory(ResolveCharacterTemplate(std::move(resolver), data));
 }
 
-std::unique_ptr<toy::kit::TypedAgent<toy::kit::Character>> MakeBunny(
-    toy::Application* app, const Vector3& pos, toy::kit::Prefab* target)
+toy::kit::character::EnemyFactory MakeBunnyFactory(const toy::AssetManager& assets)
 {
-    const auto loaded = toy::kit::character::LoadCharacter(*app, toy::kit::DefinitionPaths::Character("Bunny"));
-    if (!loaded)
-    {
-        return nullptr;
-    }
-    const auto& c = *loaded;
-
-    return CreateEnemy(c, app, pos, target);
+    using namespace toy::kit;
+    const auto data = character::ReadCharacterAsset(DefinitionPaths(assets), DefinitionPaths::Character("Bunny"));
+    auto resolver = runtime::CharacterResolver::ForRuntime(assets, data);
+    return character::MakeEnemyFactory(ResolveCharacterTemplate(std::move(resolver), data));
 }
 
 } // namespace onitaiji

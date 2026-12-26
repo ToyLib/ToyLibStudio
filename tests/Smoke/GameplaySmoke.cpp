@@ -929,7 +929,8 @@ void CheckFighters(toy::Application& app)
     {
         auto data = ReadCharacter("Game/OniTaiji/KitGear/Characters/" + id + ".json");
         Character target(&app, MakePlayerCreateInfo(player));
-        auto agent = CreateEnemy(data, &app, Vector3::Zero, &target);
+        auto create = MakeEnemyFactory(ResolveCharacterTemplate(rt::CharacterResolver::ForRuntime(*app.GetAssetManager(), data), data));
+        auto agent = create(&app, Vector3::Zero, &target);
         auto* actor = dynamic_cast<rt::CharacterRuntime*>(agent.get());
         CHECK(actor);
         auto& body = actor->GetBody();
@@ -1051,8 +1052,16 @@ void CheckFighters(toy::Application& app)
     SpawnGroup<Fighter> group;
     rt::CharacterRuntime* live = nullptr;
     int count = 0;
+    auto& assets = *app.GetAssetManager();
+    auto createEnemy = MakeEnemyFactory(ResolveCharacterTemplate(rt::CharacterResolver::ForRuntime(assets, enemy), enemy));
+    // 生成と再出現ではグラフと行動宣言を再読込しない。モデルのマウントは維持する。
+    const auto original = *assets.FindMount(DefinitionPaths::Root);
+    auto isolated = original.directories;
+    isolated[DefinitionPaths::StateGraphs] = "Unavailable/Graphs";
+    isolated[DefinitionPaths::BehaviorScripts] = "Unavailable/Behaviors";
+    assets.Mount(DefinitionPaths::Root, original.root, isolated);
     Spawner<Fighter> spawner(.1f, [&](const Vector3& position) {
-        auto agent = CreateEnemy(enemy, &app, position, nullptr);
+        auto agent = createEnemy(&app, position, nullptr);
         live = dynamic_cast<rt::CharacterRuntime*>(agent.get());
         ++count;
         return agent;
@@ -1071,6 +1080,7 @@ void CheckFighters(toy::Application& app)
     CHECK(live->Machine().Current() == "Patrol" && live->Machine().Elapsed() == dt);
     CHECK(live->Reason() == "Initial");
     group.StopAll();
+    assets.Mount(DefinitionPaths::Root, original.root, original.directories);
 }
 
 // 同じ敵と標的で、標準 Lua の攻撃前後の違いを確認する。
@@ -1232,7 +1242,8 @@ void CheckRuntimeNPC(toy::Application& app)
         controller.Leave(cat, ctx.owner, false, "Exit");
         CHECK(ctx.Status(loop.handle).status == rt::ActionStatus::Cancelled && player->CurrentClip() == 0);
     }
-    auto npc = CreateNPC(noriko, &app, Vector3::Zero, &player);
+    auto createNPC = MakeNPCFactory(ResolveCharacterTemplate(rt::CharacterResolver::ForRuntime(*app.GetAssetManager(), noriko), noriko));
+    auto npc = createNPC(&app, Vector3::Zero, &player);
     auto* actor = dynamic_cast<rt::CharacterRuntime*>(npc.get());
     CHECK(actor && actor->Machine().Current() == "Roam");
     auto& body = actor->GetBody();

@@ -1,3 +1,4 @@
+#include "KitCharacter/CharacterFile.h"
 #include "Actions/RegisterActions.h"
 #include "KitCharacter/CharacterRegistry.h"
 #include "KitCharacter/StateMachinePresets.h"
