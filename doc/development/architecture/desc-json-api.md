@@ -92,6 +92,11 @@ auto catalog = toy::kit::character::ScanCharacters(DefinitionPaths(assets));
 
 ## パスと API の対応
 
+- シーン ID と `DefinitionPaths::SceneFile` から `ScenePath(id, kind)` で論理パスを作り、`paths.Resolve(...)` でマウント先を取得する。列挙済みのシーンディレクトリには `SceneFileIn(directory, kind)` を使う。無効なシーン ID の場合は空のパスを返す。
+- `EnvironmentPreset(scene, id)` は Default をシーン直下の環境ファイル、名前付きプリセットを Environments 配下に割り当てる。保存後の ID は `EnvironmentPresetId` で判定する。
+- `TerrainId` で地形のファイル名を検証し、`TerrainHeight` で同じディレクトリの高さデータを取得する。読み込み、保存、一覧、編集で同じ規則を使う。
+- `paths.BehaviorScript(name)` と `paths.ProjectileScript(name)` は Lua のファイル名を検査し、フォルダー割り当てと経路上のリンクを確認した物理パスを返す。
+
 各定義の論理パスと標準フォルダー名は `DefinitionPaths` に集約する。ゲーム、Designer ともに同じ割り当てで JSON と Lua を個別に解決する。Gear Config で変更できる項目の例を示す。
 
 | 論理名 | Settings.json の directories キー | 定義ルートからの標準位置 |
@@ -117,7 +122,7 @@ C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Desig
 | キャラクター | `KitGear/Characters/<ID>.json` | [ReadCharacter / SaveCharacter](../../../ToyKit/include/KitCharacter/CharacterFile.h) |
 | 行動定義 | `KitGear/StateGraphs/<ID>.json`、`KitGear/BehaviorOverrides/<キャラクターID>.json` | [BehaviorProject](../../../ToyKit/include/KitStudio/BehaviorProject.h) |
 | 飛翔体 | `KitGear/Projectiles/<ID>.json` | [ProjectileDocument](../../../ToyKit/include/KitStudio/ProjectileDocument.h) の `Destination`、`Open`、`Save` |
-| 飛翔体の Lua | `KitGear/Scripts/Projectiles/<名前>.lua` | `ProjectileDocument::SelectScript`、[ProjectileScriptPath](../../../ToyKit/include/KitProjectile/ProjectileJson.h) |
+| 飛翔体の Lua | `KitGear/Scripts/Projectiles/<名前>.lua` | `ProjectileDocument::SelectScript`、[DefinitionPaths::ProjectileScript](../../../ToyKit/include/KitCore/DefinitionPaths.h) |
 | HUD の割り当て | `KitGear/Scenes/<シーンID>/HUD.json` | [HudDocument](../../../ToyKit/include/KitStudio/HudDocument.h) の `Assign`、`Reload` |
 | HUD の配置 | `KitGear/HUDs/<HUD ID>.json` | `HudDocument::Reload`、`Baseline`、`Save` |
 

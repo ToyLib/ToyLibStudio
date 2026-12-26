@@ -30,7 +30,7 @@ inline std::string Folder(const fs::path& path)
         if (relative.empty() || *relative.begin() == ".." || relative.extension() != ".json") continue;
         const std::string_view kind(name);
         if ((kind == "Characters" || kind == "Projectiles") && relative.has_parent_path()) continue;
-        if (kind == "Terrain" && !Utf8(relative).ends_with(".terrain.json")) continue;
+        if (kind == "Terrain" && toy::kit::DefinitionPaths::TerrainId(relative).empty()) continue;
         return name;
     }
     return {};

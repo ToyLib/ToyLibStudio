@@ -144,7 +144,7 @@ void EventCatalog::Scan()
     project.scenarios = std::move(scripts).TakeDefinitions();
     for (const auto& id : ListFlowScenes(paths))
     {
-        const auto path = paths.Resolve(DefinitionPaths::Scene(id)) / DefinitionPaths::PhasesFile;
+        const auto path = paths.Resolve(DefinitionPaths::ScenePath(id, DefinitionPaths::SceneFile::Phases));
         if (!fs::exists(path)) continue;
         inspect(path, [&](const auto& file) {
             auto& scene = project.scenes[id];

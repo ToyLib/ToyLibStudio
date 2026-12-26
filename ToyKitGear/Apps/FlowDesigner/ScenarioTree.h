@@ -21,7 +21,7 @@ struct ScenarioTree
         {
             try
             {
-                const auto file = scene / toy::kit::DefinitionPaths::PhasesFile;
+                const auto file = toy::kit::DefinitionPaths::SceneFileIn(scene, toy::kit::DefinitionPaths::SceneFile::Phases);
                 if (fs::exists(file)) saved.emplace(scene, toy::kit::ReadPhases(file));
             }
             catch (const std::exception& e) { errors[scene] = e.what(); }

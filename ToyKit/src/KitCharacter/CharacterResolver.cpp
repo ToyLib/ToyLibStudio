@@ -57,9 +57,9 @@ std::filesystem::path ResolveScriptPath(const DefinitionPaths& paths,
 {
     if (spec.preset)
     {
-        return paths.Resolve(DefinitionPaths::StandardBehaviors()) / spec.script;
+        return paths.Resolve(DefinitionPaths::StandardBehaviors() / spec.script);
     }
-    return character::BehaviorScriptPath(paths, spec.script);
+    return paths.BehaviorScript(spec.script);
 }
 
 void CharacterResolver::LoadScripts()

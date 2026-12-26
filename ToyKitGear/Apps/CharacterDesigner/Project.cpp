@@ -90,8 +90,8 @@ const std::vector<LuaTemplate>& LuaTemplates()
 BehaviorDraft::Spec LoadLuaTemplate(const Project& project, std::size_t index)
 {
     const auto& item = LuaTemplates().at(index);
-    const auto dir = project.Paths().Resolve(toy::kit::DefinitionPaths::StandardAsset("Scripts/Templates"));
-    const auto file = dir / (item.name + ".lua");
+    using Paths = toy::kit::DefinitionPaths;
+    const auto file = project.Paths().Resolve(Paths::StandardLuaTemplates() / Paths::LuaFile(item.name));
     if (!fs::is_regular_file(fs::symlink_status(file)))
     {
         throw std::runtime_error("Cannot read " + Utf8(file));
@@ -101,7 +101,7 @@ BehaviorDraft::Spec LoadLuaTemplate(const Project& project, std::size_t index)
     spec.draftSource = rt::ReadLuaSource(file);
     if (const auto error = toy::kit::LuaEngine::CheckSyntax(*spec.draftSource); !error.empty())
     {
-        throw std::runtime_error(item.name + ".lua " + error);
+        throw std::runtime_error(Paths::LuaFile(item.name) + " " + error);
     }
     spec.requiredActions = ScanActions(*spec.draftSource).ids;
     for (const auto& param : item.parameters)
@@ -156,7 +156,7 @@ std::string BehaviorDraft::Add(const Project& project, const std::string& name, 
     spec.preset = spec.catalogOnly = false;
     spec.library = {};
     spec.create = {};
-    spec.script = name + ".lua";
+    spec.script = toy::kit::DefinitionPaths::LuaFile(name);
     spec.requiredActions = ScanActions(source).ids;
     spec.draftSource = std::move(source);
     scripts.emplace(id, std::move(spec));
@@ -193,7 +193,7 @@ std::string BehaviorDraft::Copy(const Project& project, const std::string& name,
         // 標準 Utility は複製先でも共通のルートを参照する。ローカルの補助関数だけを展開する。
         if (!module.starts_with("ToyKit.Utilities.") && ValidId(module))
         {
-            const auto body = ReadScript(resolver.paths, module + ".lua");
+            const auto body = ReadScript(resolver.paths, toy::kit::DefinitionPaths::LuaFile(module));
             text.replace(pos, line.size() - pos, " = (function()\n" + body + "\nend)()");
         }
     }

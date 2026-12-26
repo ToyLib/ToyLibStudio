@@ -283,7 +283,7 @@ public:
     {
         namespace fs = std::filesystem;
         const fs::path source(model);
-        const bool generated = model.ends_with(".terrain.json");
+        const bool generated = !DefinitionPaths::TerrainId(source).empty();
         if (!generated && source.extension() != ".glb")
         {
             return false;
@@ -310,7 +310,7 @@ public:
                     throw std::runtime_error(Tr("Terrain preview exceeds 18,000 triangles on this renderer."));
                 }
                 radius = std::max(mesh->high.x-mesh->low.x,mesh->high.z-mesh->low.z)*.07f;
-                std::snprintf(name,sizeof name,"%s_Edit",(generated ? source.stem().stem() : source.stem()).string().c_str());
+                std::snprintf(name,sizeof name,"%s_Edit",(generated ? DefinitionPaths::TerrainId(source) : source.stem().string()).c_str());
                 tool = TerrainMesh::RaiseLower;
                 lower = false;
                 level = 0;
@@ -346,7 +346,7 @@ public:
             ImGui::TextUnformatted(source.filename().string().c_str());
             BrushControls(false);
             ImGui::SeparatorText(generated ? Tr("Terrain asset") : Tr("Terrain GLB"));
-            ImGui::InputText(generated ? ".terrain.json" : ".glb",name,sizeof name);
+            ImGui::InputText(generated ? DefinitionPaths::TerrainSuffix : ".glb",name,sizeof name);
             const bool valid = DefinitionPaths::ValidId(name);
             if (!valid)
             {
@@ -381,7 +381,7 @@ public:
                 try
                 {
                     const auto target = replace ? source : generated ? DefinitionPaths::TerrainFile(name)
-                        : DefinitionPaths::Folder(DefinitionPaths::Terrain) / (std::string(name) + ".glb");
+                        : DefinitionPaths::TerrainMesh(name);
                     if (generated)
                     {
                         document.desc.grid.heights = mesh->Heights();

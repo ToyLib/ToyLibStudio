@@ -1,4 +1,5 @@
 #include "KitCore/DefinitionPaths.h"
+#include <stdexcept>
 
 namespace toy::kit {
 namespace {
@@ -10,6 +11,92 @@ bool Inside(const fs::path& file, const fs::path& base)
     const auto relative = file.lexically_relative(base);
     return !relative.empty() && std::find(relative.begin(), relative.end(), "..") == relative.end();
 }
+}
+
+bool DefinitionPaths::ValidBehaviorScriptName(std::string_view script)
+{
+    if (script.starts_with(GameBehaviorPrefix))
+    {
+        script.remove_prefix(GameBehaviorPrefix.size());
+    }
+    return script.ends_with(".lua") && script.front() != '.' &&
+           script.find_first_of("/\\:") == std::string::npos && script.find('\0') == std::string::npos;
+}
+
+fs::path DefinitionPaths::BehaviorScript(std::string_view script) const
+{
+    if (!ValidBehaviorScriptName(script)) return {};
+    const bool registered = script.starts_with(GameBehaviorPrefix);
+    if (registered) script.remove_prefix(GameBehaviorPrefix.size());
+    return ScriptFile(registered ? GameBehaviorScripts : BehaviorScripts,
+                      fs::path(std::u8string(script.begin(), script.end())));
+}
+
+void DefinitionPaths::ValidateProjectileScriptName(std::string_view name)
+{
+    if (!name.ends_with(".lua") || !ValidId(name.substr(0, name.size() - 4)))
+        throw std::invalid_argument("Expected a Lua filename such as Orbit.lua");
+}
+
+fs::path DefinitionPaths::ProjectileScript(const std::string& name) const
+{
+    ValidateProjectileScriptName(name);
+    const auto path = ScriptFile(ProjectileScripts, name);
+    if (path.empty()) throw std::invalid_argument("Invalid projectile script path");
+    return path;
+}
+
+const char* DefinitionPaths::SceneFilename(SceneFile kind)
+{
+    switch (kind)
+    {
+    case SceneFile::Layout: return "Layout.json";
+    case SceneFile::Environment: return "Environment.json";
+    case SceneFile::Audio: return "Audio.json";
+    case SceneFile::Phases: return "Phases.json";
+    case SceneFile::HudAssignment: return "HUD.json";
+    }
+    throw std::invalid_argument("Invalid scene file kind");
+}
+
+fs::path DefinitionPaths::SceneFileIn(const Path& directory, SceneFile kind)
+{
+    return directory.empty() ? Path{} : directory / SceneFilename(kind);
+}
+
+fs::path DefinitionPaths::EnvironmentPresets(const std::string& scene)
+{
+    return ValidId(scene) ? Scene(scene) / "Environments" : Path{};
+}
+
+fs::path DefinitionPaths::EnvironmentPreset(const std::string& scene, const std::string& preset)
+{
+    if (!ValidId(scene) || !ValidId(preset)) return {};
+    if (preset == "Default") return ScenePath(scene, SceneFile::Environment);
+    return EnvironmentPresets(scene) / JsonFile(preset);
+}
+
+std::string DefinitionPaths::EnvironmentPresetId(const std::string& scene, const Path& logical)
+{
+    if (!ValidId(scene) || logical.empty()) return {};
+    if (logical == EnvironmentPreset(scene, "Default")) return "Default";
+    const auto id = logical.stem().string();
+    return logical == EnvironmentPreset(scene, id) ? id : std::string{};
+}
+
+std::string DefinitionPaths::TerrainId(const Path& file)
+{
+    const auto name = file.filename().string();
+    if (!name.ends_with(TerrainSuffix)) return {};
+    const auto id = name.substr(0, name.size() - std::string_view(TerrainSuffix).size());
+    return ValidId(id) ? id : std::string{};
+}
+
+fs::path DefinitionPaths::TerrainHeight(const Path& file)
+{
+    const auto id = TerrainId(file);
+    if (id.empty()) throw std::invalid_argument("Invalid terrain file: " + file.string());
+    return file.parent_path() / (id + ".height");
 }
 
 std::filesystem::path DefinitionPaths::Logical(const Path& file) const

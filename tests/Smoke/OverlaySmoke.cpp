@@ -83,7 +83,7 @@ struct OverlaySmoke final : toy::Application
         CHECK(std::filesystem::create_directory(environmentDirectory));
         const toy::kit::DefinitionPaths paths("Game/OniTaiji", {environmentDirectory, {}});
         paths.Mount(*GetAssetManager());
-        const auto file = paths.Resolve(paths.SceneDirectory("Room") + toy::kit::DefinitionPaths::EnvironmentFile);
+        const auto file = paths.Resolve(toy::kit::DefinitionPaths::EnvironmentPreset("Room", "Default"));
         std::filesystem::create_directories(file.parent_path());
         std::ofstream(file) << toy::kit::EnvironmentJson({.time = {.hour = 12, .running = false}});
         CHECK(flow.RegisterScene("Room", [] { return std::make_unique<Room>(); }));

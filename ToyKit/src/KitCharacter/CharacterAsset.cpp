@@ -9,7 +9,7 @@ CharacterTemplate::Script ReadScript(const CharacterResolver& resolver, const Ch
 {
     auto file = ResolveScriptPath(resolver.paths, spec);
     return {file, spec.draftSource ? *spec.draftSource : ReadLuaSource(file),
-            resolver.paths.Resolve(DefinitionPaths::StandardAsset("Scripts/Utilities"))};
+            resolver.paths.Resolve(DefinitionPaths::StandardUtilities())};
 }
 
 using Scripts = std::map<std::string, CharacterTemplate::Script>;

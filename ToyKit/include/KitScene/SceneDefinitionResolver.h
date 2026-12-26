@@ -43,10 +43,9 @@ public:
     std::optional<HudLayoutDesc> Hud(const std::optional<HudLayoutDesc>& code, SceneDiagnostics& report) const;
 
 private:
-    std::filesystem::path File(const char* name) const;
     const AssetManager& mAssets;
     DefinitionPaths paths;
-    std::string id, directory;
+    std::string id;
 };
 
 } // namespace toy::kit

@@ -289,7 +289,7 @@ protected:
 
         BehaviorBinding& Lua(std::string script)
         {
-            if (!spec.script.empty() || !character::ValidBehaviorScriptName(script))
+            if (!spec.script.empty() || !DefinitionPaths::ValidBehaviorScriptName(script))
             {
                 throw std::invalid_argument("Invalid or duplicate Lua script: " + script);
             }

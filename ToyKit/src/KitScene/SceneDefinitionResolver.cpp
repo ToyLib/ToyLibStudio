@@ -15,13 +15,8 @@
 namespace toy::kit {
 
 SceneDefinitionResolver::SceneDefinitionResolver(const AssetManager& assets, std::string sceneID)
-    : mAssets(assets), paths(assets), id(std::move(sceneID)), directory(paths.SceneDirectory(id))
+    : mAssets(assets), paths(assets), id(std::move(sceneID))
 {
-}
-
-std::filesystem::path SceneDefinitionResolver::File(const char* name) const
-{
-    return directory.empty() ? std::filesystem::path{} : paths.Resolve(directory + name);
 }
 
 ProjectDefaults SceneDefinitionResolver::StandaloneDefaults(EventRegistry& events) const
@@ -44,7 +39,7 @@ ParticleCatalog SceneDefinitionResolver::Particles(SceneLayoutReferences& refere
 
 std::optional<EnvironmentDocument> SceneDefinitionResolver::Environment() const
 {
-    const auto file = File(DefinitionPaths::EnvironmentFile);
+    const auto file = paths.Resolve(DefinitionPaths::ScenePath(id, DefinitionPaths::SceneFile::Environment));
     std::error_code ec;
     if (file.empty() || !std::filesystem::exists(file, ec)) return std::nullopt;
     EnvironmentDocument document(mAssets, id, {});
@@ -68,7 +63,7 @@ std::vector<EnvironmentDocument> SceneDefinitionResolver::EnvironmentPresets() c
 
 SceneAudioDocument SceneDefinitionResolver::Audio() const
 {
-    const auto file = File(DefinitionPaths::AudioFile);
+    const auto file = paths.Resolve(DefinitionPaths::ScenePath(id, DefinitionPaths::SceneFile::Audio));
     SceneAudioDocument document(file.string());
     std::error_code ec;
     if (!file.empty() && std::filesystem::exists(file, ec) && !document.Reload())
@@ -111,9 +106,9 @@ void SceneDefinitionResolver::ResolveWorld(SceneDefinitions& definitions,
                                            const std::optional<SpawnDifficultyDesc>& code) const
 {
     // C++ 定義にエラーがある場合もファイルで上書きしない。
-    if (!definitions.layout && definitions.layoutError.empty() && !directory.empty())
+    const auto file = paths.Resolve(DefinitionPaths::ScenePath(id, DefinitionPaths::SceneFile::Layout));
+    if (!definitions.layout && definitions.layoutError.empty() && !file.empty())
     {
-        const auto file = File(DefinitionPaths::LayoutFile);
         std::error_code ec;
         if (!std::filesystem::exists(file, ec) && !ec)
         {
@@ -194,7 +189,7 @@ SceneObjects SceneDefinitionResolver::Objects(const ParticleCatalog& particles, 
 std::optional<PhaseDesc> SceneDefinitionResolver::Phases(std::optional<PhaseDesc> code,
     const SceneLayoutDesc* layout, const EventRegistry& events, const ScenarioResolver& scenarios) const
 {
-    const auto file = code ? std::filesystem::path{} : File(DefinitionPaths::PhasesFile);
+    const auto file = code ? std::filesystem::path{} : paths.Resolve(DefinitionPaths::ScenePath(id, DefinitionPaths::SceneFile::Phases));
     try
     {
         if (!code)
@@ -228,7 +223,7 @@ std::optional<HudLayoutDesc> SceneDefinitionResolver::Hud(const std::optional<Hu
             return *code;
         }
         if (!DefinitionPaths::ValidId(id) || !paths.Enabled()) return HudLayoutDesc{};
-        report.hudFile = File(DefinitionPaths::HudAssignmentFile).string();
+        report.hudFile = paths.Resolve(DefinitionPaths::ScenePath(id, DefinitionPaths::SceneFile::HudAssignment)).string();
         const auto assignment = LoadHudAssignment(paths, id);
         report.hudFile = assignment.layoutPath.string();
         return ReadAssignedHud(assignment).layout;

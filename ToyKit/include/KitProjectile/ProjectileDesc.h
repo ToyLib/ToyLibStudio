@@ -56,7 +56,6 @@ struct ProjectileDesc
     std::optional<ProjectileImpactDesc> impact;
 
     void Validate() const;
-    static void ValidateScriptName(const std::string& name);
     float LifeTime() const { return motion.chargeSec + flightSec; }
 };
 

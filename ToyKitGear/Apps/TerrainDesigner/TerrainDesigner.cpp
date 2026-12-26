@@ -139,8 +139,8 @@ struct Workspace final : studio::assets::Editor
         const std::initializer_list<std::string_view> images = {".png",".jpg",".jpeg",".bmp"};
         const auto& paths = project.Paths();
         textures = paths.AssetFiles(toy::kit::DefinitionPaths::Terrain,images);
-        const auto projectPrefix = DefinitionPaths::Prefix(DefinitionPaths::Terrain) + "Textures/";
-        const auto standardPrefix = (fs::path(DefinitionPaths::Standard) / DefinitionPaths::Terrain / "Textures").generic_string() + "/";
+        const auto projectPrefix = DefinitionPaths::TerrainTexturePrefix(DefinitionPaths::Root);
+        const auto standardPrefix = DefinitionPaths::TerrainTexturePrefix(DefinitionPaths::Standard);
         std::erase_if(textures,[&](const auto& file) {
             return !file.starts_with(standardPrefix) && !file.starts_with(projectPrefix);
         });
@@ -414,7 +414,7 @@ struct Workspace final : studio::assets::Editor
         ImGui::SameLine();
         if (ImGui::Button(Label("Save As...")))
         {
-            copyName = opened.empty() ? id : fs::path(opened).stem().stem().string()+"_Copy";
+            copyName = opened.empty() ? id : DefinitionPaths::TerrainId(opened)+"_Copy";
             ImGui::OpenPopup(Label("Save As"));
         }
         if (ImGui::BeginPopupModal(Label("Save As"),nullptr,ImGuiWindowFlags_AlwaysAutoResize))

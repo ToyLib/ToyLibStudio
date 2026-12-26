@@ -394,9 +394,9 @@ void ProjectileFlight()
     try { invalidOrbit.Validate(); } catch (const std::invalid_argument&) { rejected = true; }
     CHECK(rejected);
     std::filesystem::create_directories(dir / "Code/Flight");
-    const auto home = ProjectileScriptPath(paths, config.individualScript);
+    const auto home = paths.ProjectileScript(config.individualScript);
     std::ofstream(home) << "return {onTick=function(self,ctx) return 'Home' end}";
-    std::ofstream(ProjectileScriptPath(paths, config.groupScript)) << "return {onTick=function(self,ctx) return 'Release' end}";
+    std::ofstream(paths.ProjectileScript(config.groupScript)) << "return {onTick=function(self,ctx) return 'Release' end}";
     SaveProjectile(paths, file, config, &original);
     auto saved = LoadProjectile(paths, file);
     CHECK(saved.desc.impact == config.impact);
@@ -413,8 +413,8 @@ void ProjectileFlight()
         try { document.Save(paths, copy, edit); }
         catch (const std::runtime_error&) { blocked = true; }
         CHECK(blocked && document.File() == file && document.Dirty(edit));
-        CHECK(!fs::exists(ProjectileScriptPath(paths, "CopyIndividual.lua")));
-        CHECK(!fs::exists(ProjectileScriptPath(paths, "CopyGroup.lua")));
+        CHECK(!fs::exists(paths.ProjectileScript("CopyIndividual.lua")));
+        CHECK(!fs::exists(paths.ProjectileScript("CopyGroup.lua")));
         CHECK(LoadProjectile(paths, file) == saved);
         fs::remove(copy);
         const auto created = document.Save(paths, copy, edit);
@@ -422,7 +422,7 @@ void ProjectileFlight()
         CHECK(LoadProjectile(paths, copy) == edit && LoadProjectile(paths, file) == saved);
 
         const auto external = edit.individualSource + "\n-- external";
-        std::ofstream(ProjectileScriptPath(paths, edit.desc.individualScript), std::ios::binary) << external;
+        std::ofstream(paths.ProjectileScript(edit.desc.individualScript), std::ios::binary) << external;
         edit.groupSource += "\n-- local";
         blocked = false;
         try { document.Save(paths, copy, edit); }

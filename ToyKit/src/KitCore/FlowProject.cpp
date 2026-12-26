@@ -102,7 +102,7 @@ void FlowProject::Validate(const EventRegistry& events) const
 ScenePlacements ReadScenePlacements(const fs::path& scene)
 {
     ScenePlacements ids;
-    const auto file = scene / DefinitionPaths::LayoutFile;
+    const auto file = DefinitionPaths::SceneFileIn(scene, DefinitionPaths::SceneFile::Layout);
     if (!fs::exists(file)) return ids;
     const auto layout = LoadSceneLayout(file.string());
     if (!layout) throw std::invalid_argument("Invalid layout: " + file.string());
@@ -127,14 +127,14 @@ FlowProject ReadFlowProject(const DefinitionPaths& paths)
     for (const auto& entry : catalog.Files())
         if (!entry.error.empty()) throw std::invalid_argument(entry.file.string() + ": " + entry.error);
     result.scenarios = std::move(catalog).TakeDefinitions();
-    const auto root = paths.Directory(DefinitionPaths::Scenes);
     for (const auto& id : ListFlowScenes(paths))
     {
         auto& scene = result.scenes[id];
-        const auto dir = root / id;
-        if (fs::exists(dir / DefinitionPaths::PhasesFile))
+        const auto dir = paths.Resolve(DefinitionPaths::Scene(id));
+        const auto file = DefinitionPaths::SceneFileIn(dir, DefinitionPaths::SceneFile::Phases);
+        if (fs::exists(file))
         {
-            scene.phases = ReadPhases(dir / DefinitionPaths::PhasesFile);
+            scene.phases = ReadPhases(file);
             scene.placements = ReadScenePlacements(dir);
         }
     }
@@ -222,7 +222,7 @@ void ScenarioFile::Save(const EventRegistry& events)
 void PhaseFile::Open(const fs::path& scene)
 {
     PhaseFile draft;
-    draft.file = scene / DefinitionPaths::PhasesFile;
+    draft.file = DefinitionPaths::SceneFileIn(scene, DefinitionPaths::SceneFile::Phases);
     draft.placements = ReadScenePlacements(scene);
     if (fs::exists(draft.file))
     {

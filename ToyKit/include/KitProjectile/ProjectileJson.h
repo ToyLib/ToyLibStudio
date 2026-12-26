@@ -8,7 +8,6 @@ namespace toy::kit {
 std::vector<std::string> ListProjectileIds(const DefinitionPaths& paths);
 
 // JSON の配置にかかわらず、Lua は作品が指定したスクリプトディレクトリから解決する。
-std::filesystem::path ProjectileScriptPath(const DefinitionPaths& paths, const std::string& name);
 std::string ReadProjectileScript(const DefinitionPaths& paths, const std::string& name);
 std::string ProjectileJson(const ProjectileDesc& desc);
 // Read は JSON の構造と値、Load は参照する Lua まで検証する。

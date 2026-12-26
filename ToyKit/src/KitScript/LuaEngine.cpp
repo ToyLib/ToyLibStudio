@@ -1,4 +1,5 @@
 #include "KitScript/LuaEngine.h"
+#include "KitCore/DefinitionPaths.h"
 #include "Utils/Log.h"
 #include "LuaCallback.h"
 #include <fstream>
@@ -132,7 +133,7 @@ bool CompileModule(lua_State* state, const char* name, bool utility)
             }
         }
     }
-    const auto path = directory / (std::string(leaf) + ".lua");
+    const auto path = directory / DefinitionPaths::LuaFile(std::string(leaf));
     std::string source;
     if (!std::filesystem::is_regular_file(std::filesystem::symlink_status(path, ec)) ||
         !ReadScript(path, source))

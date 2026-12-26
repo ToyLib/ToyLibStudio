@@ -47,7 +47,7 @@ CameraOptions CameraOptions::Scan(const fs::path& assets)
     for (const auto& file : paths.Files(toy::kit::DefinitionPaths::Scenes, {".json"}))
     {
         const fs::path path(std::u8string(file.begin(), file.end()));
-        if (path.filename() != toy::kit::DefinitionPaths::LayoutFile)
+        if (path.filename() != toy::kit::DefinitionPaths::SceneFilename(toy::kit::DefinitionPaths::SceneFile::Layout))
         {
             continue;
         }

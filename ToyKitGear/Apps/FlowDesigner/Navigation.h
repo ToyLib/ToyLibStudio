@@ -228,7 +228,7 @@ struct Navigation
         RefreshTree();
         flowOpened = false;
         fromPhase = false;
-        view = prefer.filename() == toy::kit::DefinitionPaths::PhasesFile && prefer.parent_path().parent_path() ==
+        view = prefer.filename() == toy::kit::DefinitionPaths::SceneFilename(toy::kit::DefinitionPaths::SceneFile::Phases) && prefer.parent_path().parent_path() ==
             project.Paths().Directory(toy::kit::DefinitionPaths::Scenes) ? View::Scene : View::Scenario;
         if (prefer == flow.File()) ShowFlow();
         if (view == View::Scene)
@@ -288,7 +288,7 @@ struct Navigation
     // 別シーンの台本を直接開く場合も、両方の読込が成功してから下書きを置き換える。
     void VisitBranch(fs::path scene, std::string phaseID, std::string scenario = {})
     {
-        const bool changeScene = scene / toy::kit::DefinitionPaths::PhasesFile != phases.draft.file;
+        const bool changeScene = toy::kit::DefinitionPaths::SceneFileIn(scene, toy::kit::DefinitionPaths::SceneFile::Phases) != phases.draft.file;
         const bool changeDoc = !scenario.empty() && scenario != doc.data.eventID;
         ConfirmReplace((changeScene && phases.draft.Dirty()) || (changeDoc && doc.Dirty()),
                        [this, scene, phaseID, scenario, changeScene, changeDoc] {
@@ -421,7 +421,7 @@ struct Navigation
 
     void VisitScene(const fs::path& scene)
     {
-        const bool replace = phases.draft.file != scene / toy::kit::DefinitionPaths::PhasesFile;
+        const bool replace = phases.draft.file != toy::kit::DefinitionPaths::SceneFileIn(scene, toy::kit::DefinitionPaths::SceneFile::Phases);
         ConfirmReplace(replace && phases.draft.Dirty(), [this, scene, replace] {
             if (replace) phases.Open(scene);
             tree.scope = ScenarioScope::Scene;

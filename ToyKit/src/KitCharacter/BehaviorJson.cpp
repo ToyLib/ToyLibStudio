@@ -138,8 +138,8 @@ std::map<std::string, BehaviorDeclaration> ReadBehaviorDeclarations(const Defini
             CharacterRegistry::BehaviorSpec spec;
             spec.preset = true;
             spec.parameterSchema = id;
-            spec.script = name + ".lua";
-            const auto lua = presets / spec.script;
+            spec.script = DefinitionPaths::LuaFile(name);
+            const auto lua = paths.Resolve(DefinitionPaths::StandardBehaviors() / spec.script);
             if (!DefinitionPaths::ValidId(name) || file.is_symlink() || !file.is_regular_file() ||
                 fs::is_symlink(lua) || !fs::is_regular_file(lua) || result.contains(id))
             {
@@ -185,8 +185,8 @@ std::map<std::string, BehaviorDeclaration> ReadBehaviorDeclarations(const Defini
         {
             continue;
         }
-        const auto script = file.path().stem().string() + ".lua";
-        const auto lua = character::BehaviorScriptPath(paths, script);
+        const auto script = DefinitionPaths::LuaFile(file.path().stem().string());
+        const auto lua = paths.BehaviorScript(script);
         if (file.is_symlink() || !file.is_regular_file() || lua.empty() || !fs::is_regular_file(lua))
         {
             throw std::invalid_argument("Invalid Lua behavior pair " + file.path().string());
@@ -261,7 +261,7 @@ bool ReadBehaviorCatalog(CharacterRegistry& registry, const DefinitionPaths& pat
                 CharacterRegistry::BehaviorSpec spec{b.at("requiredActions"), {}, b.value("script", ""),
                                   b.at("defaults"), !b.value("luaOnly", false)};
                 if ((!spec.catalogOnly || b.contains("script")) &&
-                    character::BehaviorScriptPath(paths, spec.script).empty())
+                    paths.BehaviorScript(spec.script).empty())
                 {
                     throw std::invalid_argument("Invalid Behavior script: " + id);
                 }

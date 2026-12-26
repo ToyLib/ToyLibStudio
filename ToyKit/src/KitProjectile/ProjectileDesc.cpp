@@ -4,12 +4,6 @@
 #include <stdexcept>
 
 namespace toy::kit {
-void ProjectileDesc::ValidateScriptName(const std::string& name)
-{
-    if (!name.ends_with(".lua") || !DefinitionPaths::ValidId(name.substr(0, name.size() - 4)))
-        throw std::invalid_argument("Expected a Lua filename such as Orbit.lua");
-}
-
 void OrbitDesc::Validate(float speed) const
 {
     if (!std::isfinite(startHeight) || !std::isfinite(startDeg) || !(arcDeg > 0 && arcDeg <= 360) ||
@@ -38,11 +32,11 @@ void ProjectileDesc::Validate() const
         if (!hit.hitSE.empty() && !DefinitionPaths::ValidSEPath(hit.hitSE))
             throw std::invalid_argument("Invalid impact SE path");
     }
-    if (!individualScript.empty()) ValidateScriptName(individualScript);
+    if (!individualScript.empty()) DefinitionPaths::ValidateProjectileScriptName(individualScript);
     if (!groupScript.empty())
     {
         if (!orbit) throw std::invalid_argument("Group script requires an orbit");
-        ValidateScriptName(groupScript);
+        DefinitionPaths::ValidateProjectileScriptName(groupScript);
     }
     if (orbit)
     {

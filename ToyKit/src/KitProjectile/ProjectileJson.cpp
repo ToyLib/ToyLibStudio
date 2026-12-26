@@ -30,17 +30,9 @@ std::vector<std::string> ListProjectileIds(const DefinitionPaths& paths)
     return ids;
 }
 
-fs::path ProjectileScriptPath(const DefinitionPaths& paths, const std::string& name)
-{
-    ProjectileDesc::ValidateScriptName(name);
-    const auto path = paths.ScriptFile(DefinitionPaths::ProjectileScripts, name);
-    if (path.empty()) throw std::invalid_argument("Invalid projectile script path");
-    return path;
-}
-
 std::string ReadProjectileScript(const DefinitionPaths& paths, const std::string& name)
 {
-    const auto path = ProjectileScriptPath(paths, name);
+    const auto path = paths.ProjectileScript(name);
     std::ifstream input(path, std::ios::binary);
     if (!input || !fs::is_regular_file(path)) throw std::runtime_error("Cannot read " + path.string());
     return {std::istreambuf_iterator<char>(input), {}};

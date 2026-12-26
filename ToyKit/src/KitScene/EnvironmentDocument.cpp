@@ -61,7 +61,7 @@ std::vector<std::string> EnvironmentDocument::ListPresets(const DefinitionPaths&
     {
         return {};
     }
-    return PresetNames(paths.Resolve(DefinitionPaths::Scene(sceneID)) / DefinitionPaths::Environments);
+    return PresetNames(paths.Resolve(DefinitionPaths::EnvironmentPresets(sceneID)));
 }
 
 bool EnvironmentDocument::CreatePreset(const std::string& id, const EnvironmentDesc& settings)
@@ -70,15 +70,12 @@ bool EnvironmentDocument::CreatePreset(const std::string& id, const EnvironmentD
     {
         return false;
     }
-    const auto dir = DefinitionPaths(mAssets).SceneDirectory(mSceneID);
-    return !dir.empty() && SaveAs(dir + DefinitionPaths::Environments + "/" +
-                                  DefinitionPaths::JsonFile(id).generic_string(), settings);
+    return SaveAs(DefinitionPaths::EnvironmentPreset(mSceneID, id).generic_string(), settings);
 }
 
 bool EnvironmentDocument::LoadNamedPreset(const std::string& id)
 {
-    const auto path = DefinitionPaths(mAssets).Resolve(DefinitionPaths::Scene(mSceneID)) /
-                      DefinitionPaths::Environments / DefinitionPaths::JsonFile(id);
+    const auto path = DefinitionPaths(mAssets).Resolve(DefinitionPaths::EnvironmentPreset(mSceneID, id));
     if (!LoadFile(path.string())) return false;
     mPresetID = id;
     return true;
@@ -176,17 +173,7 @@ bool EnvironmentDocument::SaveAs(const std::string& relativePath, const Environm
             return false;
         }
         mCurrent.path = path.string();
-        const auto dir = DefinitionPaths(manager).SceneDirectory(mSceneID);
-        mPresetID.clear();
-        if (!dir.empty() && file == dir + DefinitionPaths::EnvironmentFile)
-        {
-            mPresetID = "Default";
-        }
-        else if (!dir.empty() && file.parent_path() == dir + DefinitionPaths::Environments &&
-                 file.stem() != "Default" && DefinitionPaths::ValidId(file.stem().string()))
-        {
-            mPresetID = file.stem().string();
-        }
+        mPresetID = DefinitionPaths::EnvironmentPresetId(mSceneID, file);
         mCurrent.settings = settings;
         mCurrent.source = root.dump();
         return true;

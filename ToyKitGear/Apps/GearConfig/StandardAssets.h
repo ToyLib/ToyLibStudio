@@ -61,10 +61,14 @@ inline void CopyStandardGroup(const fs::path& game, size_t index)
         throw std::runtime_error(toy::kit::gear::Tr("Check the KitGear folder."));
     }
 
-    const auto from = std::string_view(group.folder) == toy::kit::DefinitionPaths::Characters ? fs::path("Templates/Characters") : fs::path(group.folder);
     const game_entry::ProjectSettings settings(game);
     const toy::kit::DefinitionPaths paths(game, {studio, settings.Directories()}); // 無効な設定で既定の保存先へ書き込まない。
     const auto standard = paths.Resolve(toy::kit::DefinitionPaths::Standard);
+    const auto templates = [&](const char* folder) {
+        return paths.Resolve(toy::kit::DefinitionPaths::StandardTemplates(folder)).lexically_relative(standard);
+    };
+    const auto from = std::string_view(group.folder) == toy::kit::DefinitionPaths::Characters
+        ? templates(group.folder) : fs::path(group.folder);
     const bool font = std::string_view(group.folder) == toy::kit::DefinitionPaths::Font;
     const auto to = font ? paths.Resolve(fs::path(toy::Mount::Assets) / group.folder).lexically_relative(game)
                          : paths.Directory(group.folder).lexically_relative(game);
@@ -101,7 +105,7 @@ inline void CopyStandardGroup(const fs::path& game, size_t index)
         enqueue(from / file, to / file);
         if (std::string_view(group.folder) == toy::kit::DefinitionPaths::Characters)
         {
-            enqueue("Templates/StateGraphs" / file, (paths.Directory(toy::kit::DefinitionPaths::StateGraphs) / file).lexically_relative(game));
+            enqueue(templates(toy::kit::DefinitionPaths::StateGraphs) / file, (paths.Directory(toy::kit::DefinitionPaths::StateGraphs) / file).lexically_relative(game));
         }
     }
     size_t copied = 0;

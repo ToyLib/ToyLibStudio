@@ -74,17 +74,6 @@ bool ValidMotions(const CharacterDesc& c, std::size_t clipCount)
     return true;
 }
 
-std::filesystem::path BehaviorScriptPath(const DefinitionPaths& paths, const std::string& script)
-{
-    namespace fs = std::filesystem;
-    if (!ValidBehaviorScriptName(script)) return {};
-    std::string_view name(script);
-    const bool registered = name.starts_with(GameBehaviorPrefix);
-    if (registered) name.remove_prefix(GameBehaviorPrefix.size());
-    return paths.ScriptFile(registered ? DefinitionPaths::GameBehaviorScripts : DefinitionPaths::BehaviorScripts,
-                            fs::path(std::u8string(name.begin(), name.end())));
-}
-
 bool ValidId(const std::string& id)
 {
     return DefinitionPaths::ValidId(id);

@@ -28,9 +28,8 @@ struct PhaseEditor
     void ScanScenes(const fs::path& game)
     {
         const game_entry::ProjectData paths(game);
-        const auto root = paths.Directory(toy::kit::DefinitionPaths::Scenes);
         std::vector<fs::path> found;
-        for (const auto& id : toy::kit::ListFlowScenes(paths)) found.push_back(root / id);
+        for (const auto& id : toy::kit::ListFlowScenes(paths)) found.push_back(paths.Resolve(toy::kit::DefinitionPaths::Scene(id)));
         scenes = std::move(found);
     }
 

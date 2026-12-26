@@ -237,7 +237,7 @@ void SceneDefinitionResolution()
     toy::AssetManager assets;
     assets.Mount(toy::Mount::Definitions, root, {{DefinitionPaths::Scenes, "Levels"}});
     SceneDefinitionResolver resolver(assets, "Room");
-    const auto layout = dir / DefinitionPaths::LayoutFile;
+    const auto layout = DefinitionPaths::SceneFileIn(dir, DefinitionPaths::SceneFile::Layout);
     SceneDefinitions empty;
     resolver.ResolveWorld(empty, {});
     CHECK(empty.layout && empty.document && empty.document->isNew);

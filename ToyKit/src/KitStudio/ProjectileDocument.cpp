@@ -111,8 +111,8 @@ ProjectileDocument::Scripts ProjectileDocument::Save(const DefinitionPaths& path
     {
         auto clone = [&](std::string& name, const char* suffix) {
             if (!originals.contains(name)) return;
-            auto target = file.stem().string() + suffix + ".lua";
-            if (originals.contains(target) || fs::exists(ProjectileScriptPath(paths, target)))
+            auto target = DefinitionPaths::LuaFile(file.stem().string() + suffix);
+            if (originals.contains(target) || fs::exists(paths.ProjectileScript(target)))
                 throw std::runtime_error("Lua already exists: " + target);
             name = target;
         };
@@ -129,7 +129,7 @@ ProjectileDocument::Scripts ProjectileDocument::Save(const DefinitionPaths& path
     {
         for (const auto& [name, source] : sources)
         {
-            detail::FileChange change{ProjectileScriptPath(paths, name), std::nullopt, source};
+            detail::FileChange change{paths.ProjectileScript(name), std::nullopt, source};
             if (auto it = originals.find(name); it != originals.end())
             {
                 if (ReadProjectileScript(paths, name) != it->second)

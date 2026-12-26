@@ -2206,7 +2206,7 @@ void CheckFlightEditor(toy::Application& app)
     try { editor.Save(); } catch (const std::runtime_error&) { rejected = true; }
     CHECK(rejected && editor.document.File() == file && editor.Dirty());
     CHECK(!fs::exists(ProjectileDocument::Destination(game_entry::ProjectData(root), "VolleyCopy")));
-    CHECK(!fs::exists(ProjectileScriptPath(paths, "VolleyCopyIndividual.lua")));
+    CHECK(!fs::exists(paths.ProjectileScript("VolleyCopyIndividual.lua")));
     editor.beforeSave = {};
     editor.asset.individualSource += "\n-- independent copy";
     editor.Save();
@@ -2257,9 +2257,9 @@ void CheckFlightEditor(toy::Application& app)
             const char* GetSceneID() const override { return "PresetTest"; }
         } scene;
         const auto dir = paths.Resolve(DefinitionPaths::Scene(scene.GetSceneID()));
-        const auto presets = dir / DefinitionPaths::Environments;
+        const auto presets = paths.Resolve(DefinitionPaths::EnvironmentPresets(scene.GetSceneID()));
         fs::create_directories(presets);
-        std::ofstream(dir / DefinitionPaths::EnvironmentFile) << EnvironmentJson({});
+        std::ofstream(DefinitionPaths::SceneFileIn(dir, DefinitionPaths::SceneFile::Environment)) << EnvironmentJson({});
         std::ofstream(presets / "Flame.json") << EnvironmentJson(weather);
         std::ofstream(presets / "Broken.json") << "invalid";
         scene.Init({&app});
@@ -2285,7 +2285,7 @@ void CheckFlightEditor(toy::Application& app)
         CHECK(!select("Broken") && !select("Unknown"));
         CHECK(env.Document().PresetID() == "Flame");
         CHECK(select("Default") && sceneLights.size() == initialLights);
-        CHECK(env.Document().Path() == (dir / DefinitionPaths::EnvironmentFile).string());
+        CHECK(env.Document().Path() == (DefinitionPaths::SceneFileIn(dir, DefinitionPaths::SceneFile::Environment)).string());
         CHECK(!env.OpenPresetForEditing("Flame"));
         CHECK(select("Flame") && select("Default"));
         auto* first = scene.PlayParticle("FireBall", Vector3::Zero);

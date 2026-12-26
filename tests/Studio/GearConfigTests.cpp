@@ -623,10 +623,11 @@ void ExplicitDefinitionPaths()
     CHECK(assets.ResolveLogicalPath(entry.path) == data / "Actors/Enemies/Dog.json");
     CHECK(LoadHudAssignment(paths, "Field").path == data / "Maps/Field/HUD.json");
     CHECK(paths.Resolve(DefinitionPaths::HUD("Battle")) == data / "UI/Battle.json");
-    CHECK(BehaviorScriptPath(paths, "Dog.lua") == data / "Scripts/Behaviors/Dog.lua");
+    CHECK(paths.BehaviorScript("Dog.lua") == data / "Scripts/Behaviors/Dog.lua");
     DefinitionPaths(game, {}).Mount(assets);
     const DefinitionPaths bare(assets);
-    CHECK(!bare.Enabled() && bare.SceneDirectory("Field").empty());
+    CHECK(!bare.Enabled() && bare.Resolve(DefinitionPaths::ScenePath("Field", DefinitionPaths::SceneFile::Layout)).empty());
+    CHECK(DefinitionFiles(bare, DefinitionPaths::Objects).Destination(bare, "Tree", {}).empty());
     CHECK(bare.Directory(DefinitionPaths::Scenes).empty());
     CHECK(bare.Resolve(DefinitionPaths::Scene("Field")).empty());
     CHECK(bare.Resolve("Assets/Hero.gltf") == assets.ResolveLogicalPath("Assets/Hero.gltf"));
@@ -659,6 +660,11 @@ void ExplicitDefinitionPaths()
     CHECK(runtime::CharacterResolver::ForRuntime(assets, {}, cache).registry.behaviors.contains("ToyKit.Preset.Probe"));
     assets.Unmount(toy::Mount::ToyKit);
     CHECK(DefinitionPaths(assets).Resolve(DefinitionPaths::Standard).empty());
+    runtime::CharacterRegistry::BehaviorSpec presetScript;
+    presetScript.preset = true;
+    presetScript.script = "Probe.lua";
+    CHECK(runtime::ResolveScriptPath(DefinitionPaths(assets), presetScript).empty());
+    CHECK(runtime::ResolveScriptPath(moved, presetScript) == shared / "Logic/Presets/Probe.lua");
     CHECK(!runtime::CharacterResolver::ForRuntime(assets, {}, cache).registry.behaviors.contains("ToyKit.Preset.Probe"));
     moved.Mount(assets);
     CHECK(assets.ResolveLogicalPath("ToyKit/Models/Dog.glb") == shared / "Art/Models/Dog.glb");
@@ -700,14 +706,14 @@ void RemappedDefinitions()
     std::ofstream(data / "Code/Registered/Dog.lua") << "return 42";
     CHECK(runtime::ReadScript(editor, "GameBehaviorScripts/Dog.lua") == "return 42");
     CHECK(runtime::ReadScript(runtimePaths, "GameBehaviorScripts/Dog.lua") == "return 42");
-    CHECK(character::BehaviorScriptPath(editor, "Behaviors/Dog.lua").empty());
+    CHECK(editor.BehaviorScript("Behaviors/Dog.lua").empty());
     CHECK(!project.NameAvailable("Dog"));
     std::ofstream(data / "Code/AI/Dog.json") << R"({"version":1,"id":"Test.Dog","requiredActions":[]})";
     const auto cache = std::make_shared<runtime::CharacterDefinitions>();
     const auto registry = runtime::CharacterResolver::ForRuntime(assets, {}, cache).registry;
     CHECK(runtime::ResolveScriptPath(runtimePaths, registry.behaviors.at("Test.Dog")) == data / "Code/AI/Dog.lua");
     CHECK(ProjectileDocument::Destination(editor, "Ice") == data / "Magic/Spells/Ice.json");
-    CHECK(ProjectileScriptPath(runtimePaths, "Ice.lua") == data / "Code/Flight/Ice.lua");
+    CHECK(runtimePaths.ProjectileScript("Ice.lua") == data / "Code/Flight/Ice.lua");
     CHECK(assets.ResolveLogicalPath(D::Projectile("Ice")) == data / "Magic/Spells/Ice.json");
     CHECK(!fs::exists(data / "StateGraphs") && !fs::exists(data / "Scripts"));
     settings.Reset();
@@ -838,7 +844,7 @@ void StudioAssetPaths()
     CHECK(game_entry::ProjectData::Texture("UI/frame.png") == "Definitions/Textures/UI/frame.png");
     CHECK(game_entry::ProjectData::Model("Hero/model.glb") == "Definitions/Models/Hero/model.glb");
     CHECK(game_entry::ProjectData::SEPath("Hit.wav") == "Definitions/SE/Hit.wav");
-    CHECK(game_entry::ProjectData(assets).SceneDirectory("Town") == "Definitions/Scenes/Town/");
+    CHECK(game_entry::ProjectData(assets).Resolve(DefinitionPaths::Scene("Town")) == assets / "KitGear/Scenes/Town");
     CHECK(!fs::exists(assets / "KitGear"));
 
     fs::create_directory(assets / "KitGear");
@@ -853,8 +859,8 @@ void StudioAssetPaths()
     {
         CHECK(fs::is_directory(project / "KitGear" / folder));
     }
-    CHECK(paths.SceneDirectory("Town") == "Definitions/Scenes/Town/");
-    CHECK(paths.SceneDirectory("../bad").empty());
+    CHECK(paths.Resolve(DefinitionPaths::Scene("Town")) == paths.Directory(DefinitionPaths::Scenes) / "Town");
+    CHECK(DefinitionPaths::Scene("../bad").empty());
     CHECK(paths.Meshes(game_entry::ProjectData::Terrain).empty());
     fs::create_directory(paths.Directory(game_entry::ProjectData::Terrain) / "Maps");
     std::ofstream(paths.Directory(game_entry::ProjectData::Terrain) / "Maps" / "town.GLB") << "mesh";

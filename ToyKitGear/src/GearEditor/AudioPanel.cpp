@@ -32,7 +32,7 @@ void AudioPanel::Draw(Application& app, SceneFileControls& files)
         if (saved) mPreviewFailed = false;
         mStatus = saved ? Tr("Saved") : Tr("Save failed. Check file and values.");
     }
-    files.SaveAs(action, toy::kit::DefinitionPaths::AudioFile, mStatus, [&](const std::string& path) {
+    files.SaveAs(action, toy::kit::DefinitionPaths::SceneFile::Audio, mStatus, [&](const std::string& path) {
         const auto dest = DefinitionPaths(*app.GetAssetManager()).Resolve(path).string();
         if (dest != mScene.AudioDocument().Path())
         {

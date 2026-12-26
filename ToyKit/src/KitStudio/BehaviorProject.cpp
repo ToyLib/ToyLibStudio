@@ -12,8 +12,8 @@ namespace fs = std::filesystem;
 namespace {
 fs::path Script(const DefinitionPaths& paths, const std::string& script)
 {
-    const auto path = character::BehaviorScriptPath(paths, script);
-    if (path.empty() || script.starts_with(character::GameBehaviorPrefix))
+    const auto path = paths.BehaviorScript(script);
+    if (path.empty() || script.starts_with(DefinitionPaths::GameBehaviorPrefix))
         throw std::invalid_argument("Invalid editable script: " + script);
     return path;
 }
@@ -22,13 +22,13 @@ fs::path Script(const DefinitionPaths& paths, const std::string& script)
 
 std::string ReadScript(const DefinitionPaths& paths, const std::string& script)
 {
-    return ReadLuaSource(character::BehaviorScriptPath(paths, script));
+    return ReadLuaSource(paths.BehaviorScript(script));
 }
 
 void SaveScript(const DefinitionPaths& paths, const std::string& script, const std::string& source,
                 const std::string* original)
 {
-    const auto file = character::BehaviorScriptPath(paths, script);
+    const auto file = paths.BehaviorScript(script);
     if (file.empty()) throw std::runtime_error("Invalid script path.");
     if (original && detail::ReadSourceFile(file) != *original)
         throw std::runtime_error("Lua changed externally: " + script);
@@ -72,14 +72,14 @@ BehaviorCatalog BehaviorProject::Scan() const
 bool BehaviorProject::NameAvailable(const std::string& name) const
 {
     if (!character::ValidId(name)) return false;
-    auto file = Script(paths, name + ".lua");
-    return !fs::exists(file) && !fs::exists(file.replace_extension(".json"));
+    auto file = Script(paths, DefinitionPaths::LuaFile(name));
+    return !fs::exists(file) && !fs::exists(DefinitionPaths::BehaviorDeclaration(file));
 }
 
 bool BehaviorProject::CanEditDeclaration(const std::string& script) const
 {
-    if (script.starts_with(character::GameBehaviorPrefix)) return false;
-    const auto path = Script(paths, script).replace_extension(".json");
+    if (script.starts_with(DefinitionPaths::GameBehaviorPrefix)) return false;
+    const auto path = DefinitionPaths::BehaviorDeclaration(Script(paths, script));
     return fs::is_regular_file(fs::symlink_status(path)) && !LoadBehaviorDeclaration(path).inherits;
 }
 
@@ -128,8 +128,7 @@ void BehaviorProject::Save(const BehaviorSave& save, const std::function<void()>
             const auto& spec = edit.declaration.spec;
             if (!spec.draftSource) throw std::invalid_argument("Missing Lua source: " + id);
             const auto lua = Script(paths, spec.script);
-            auto file = lua;
-            file.replace_extension(".json");
+            const auto file = DefinitionPaths::BehaviorDeclaration(lua);
             SaveScript(paths, spec.script, *spec.draftSource, edit.original ? &edit.original->source : nullptr);
             changes.push_back({lua, edit.original ? std::optional{edit.original->source} : std::nullopt, *spec.draftSource});
 

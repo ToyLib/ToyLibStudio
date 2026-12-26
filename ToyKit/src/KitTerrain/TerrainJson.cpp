@@ -36,21 +36,12 @@ void Write(const fs::path& file, const std::string& data)
     out.close();
 }
 
-std::string Base(const fs::path& file)
-{
-    if (!file.filename().string().ends_with(".terrain.json") ||
-        !DefinitionPaths::ValidId(file.stem().stem().string()))
-    {
-        throw std::runtime_error("Expected Name.terrain.json");
-    }
-    return file.stem().stem().string();
-}
 } // namespace
 
 std::vector<std::string> ListTerrains(const DefinitionPaths& paths)
 {
     auto files = paths.Files(DefinitionPaths::Terrain,{".json"});
-    std::erase_if(files,[](const auto& file) { return !file.ends_with(".terrain.json"); });
+    std::erase_if(files,[](const auto& file) { return DefinitionPaths::TerrainId(file).empty(); });
     return files;
 }
 
@@ -58,13 +49,14 @@ TerrainDesc ReadTerrain(const fs::path& file, TerrainSource* source)
 {
     TerrainDesc result;
     TerrainSource snapshot;
-    const auto name = Base(file);
+    const auto name = DefinitionPaths::TerrainId(file);
+    const auto height = DefinitionPaths::TerrainHeight(file);
     snapshot.file = file;
     snapshot.json = Read(file);
     const auto doc = Json::parse(snapshot.json);
     const auto& size = doc.at("size");
     const auto& res = doc.at("resolution");
-    if (doc.at("version") != 1 || doc.at("name") != name || doc.at("heightMap") != name+".height" ||
+    if (doc.at("version") != 1 || doc.at("name") != name || doc.at("heightMap") != height.filename().string() ||
         size.size() != 2 || res.size() != 2 || res.at(0) != res.at(1) ||
         !res.at(0).is_number_unsigned() || res.at(0) < 2 || res.at(0) > 257)
     {
@@ -74,7 +66,7 @@ TerrainDesc ReadTerrain(const fs::path& file, TerrainSource* source)
     grid.width = size.at(0);
     grid.depth = size.at(1);
     grid.resolution = res.at(0);
-    snapshot.height = Read(file.parent_path()/(name+".height"));
+    snapshot.height = Read(height);
     grid.heights.resize(grid.resolution*grid.resolution);
     if (snapshot.height.size() != grid.heights.size()*sizeof(float))
     {
@@ -95,8 +87,8 @@ TerrainSource SaveTerrain(const fs::path& file, const TerrainDesc& desc, const T
 {
     desc.Validate();
     const auto& grid = desc.grid;
-    const auto name = Base(file);
-    const auto height = file.parent_path()/(name+".height");
+    const auto name = DefinitionPaths::TerrainId(file);
+    const auto height = DefinitionPaths::TerrainHeight(file);
     Json doc = {{"version",1},{"name",name},{"size",{grid.width,grid.depth}},
                 {"resolution",{grid.resolution,grid.resolution}},{"heightMap",height.filename().string()},
                 {"material",{{"texture",desc.texture},{"color",desc.color},{"uvRepeat",desc.repeat},{"shininess",desc.shininess}}}};

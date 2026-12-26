@@ -128,11 +128,11 @@ std::string Library::Designer(const Path& file) const
     {
         return "AssetDesigner";
     }
-    if (Inside(folder, Paths::Folder(Paths::Scenarios)) || (Inside(folder, Paths::Folder(Paths::Scenes)) && logical.filename() == toy::kit::DefinitionPaths::PhasesFile))
+    if (Inside(folder, Paths::Folder(Paths::Scenarios)) || (Inside(folder, Paths::Folder(Paths::Scenes)) && logical.filename() == Paths::SceneFilename(Paths::SceneFile::Phases)))
     {
         return "FlowDesigner";
     }
-    if (folder.parent_path() == Paths::Folder(Paths::Scenes) && file.filename() == toy::kit::DefinitionPaths::LayoutFile)
+    if (folder.parent_path() == Paths::Folder(Paths::Scenes) && file.filename() == Paths::SceneFilename(Paths::SceneFile::Layout))
     {
         return Utf8(project.game.filename());
     }

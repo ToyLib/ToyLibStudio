@@ -35,7 +35,7 @@ public:
     {
         bool dirty = BackgroundControls(draft.desc.background2D, paths, scene);
         mDifficulty.Draw(paths);
-        dirty |= EditSettings(draft.desc, paths, assets);
+        dirty |= EditSettings(draft.desc, paths);
         dirty |= EditStaging(draft.desc);
         dirty |= EditPostEffect(draft.desc.postEffect, scene.GetPostEffect());
         if (ImGui::CollapsingHeader(Label("Name board")))
@@ -147,7 +147,7 @@ public:
 private:
     DifficultyPanel mDifficulty;
 
-    static bool EditSettings(SceneLayoutDesc& layout, const DefinitionPaths& paths, AssetManager& assets)
+    static bool EditSettings(SceneLayoutDesc& layout, const DefinitionPaths& paths)
     {
         if (!ImGui::CollapsingHeader(Label("Scene settings"))) return false;
         ImGui::TextDisabled("%s", Tr("Save and restart the scene to apply."));
@@ -162,7 +162,7 @@ private:
             namespace fs = std::filesystem;
             std::set<std::string> options(ids.begin(), ids.end());
             for (const auto& dir : {paths.Directory(DefinitionPaths::Captures),
-                                    fs::path(assets.ResolvePath(toy::Mount::ToyKit, "Templates/Captures"))})
+                                    paths.Resolve(DefinitionPaths::StandardTemplates(DefinitionPaths::Captures))})
             {
                 std::error_code ec;
                 for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec))
@@ -319,7 +319,7 @@ private:
             auto name = std::filesystem::path(path).filename();
             if (terrain)
             {
-                name = name.stem().stem();
+                name = DefinitionPaths::TerrainId(name);
             }
             const auto pos = std::array<float,3>{entry.position.x,entry.position.y,entry.position.z};
             ImGui::PushID(static_cast<int>(i));

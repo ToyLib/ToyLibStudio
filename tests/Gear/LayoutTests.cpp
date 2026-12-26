@@ -418,11 +418,31 @@ void CheckLayoutRoutes(toy::Application& app)
 void SceneSettingsPaths()
 {
     namespace fs = std::filesystem;
-    const DefinitionPaths paths("Game", {"Data", {}});
-    CHECK(paths.SceneDirectory("Snow_2") == "Definitions/Scenes/Snow_2/");
-    CHECK(paths.SceneDirectory("").empty());
-    CHECK(paths.SceneDirectory("../Field").empty());
-    CHECK(paths.SceneDirectory("A/B").empty());
+    const DefinitionPaths paths("Game", {"Data", {{"Scenes", "Maps/Levels"}, {"Terrain", "Maps/Ground"}}});
+    using File = DefinitionPaths::SceneFile;
+    const auto scene = paths.Resolve(DefinitionPaths::Scene("Snow_2"));
+    CHECK(scene == "Data/Maps/Levels/Snow_2");
+    for (auto kind : {File::Layout, File::Environment, File::Audio, File::Phases, File::HudAssignment})
+    {
+        CHECK(paths.Resolve(DefinitionPaths::ScenePath("Snow_2", kind)) == DefinitionPaths::SceneFileIn(scene, kind));
+        CHECK(DefinitionPaths::ScenePath("../Field", kind).empty());
+    }
+    const auto preset = DefinitionPaths::EnvironmentPreset("Snow_2", "Night");
+    CHECK(paths.Resolve(preset) == scene / "Environments/Night.json");
+    CHECK(DefinitionPaths::EnvironmentPresetId("Snow_2", preset) == "Night");
+    CHECK(DefinitionPaths::EnvironmentPresetId("Other", preset).empty());
+    CHECK(DefinitionPaths::EnvironmentPreset("Snow_2", "../Night").empty());
+    CHECK(DefinitionPaths::EnvironmentPresetId("Snow_2", DefinitionPaths::ScenePath("Snow_2", File::Environment)) == "Default");
+    CHECK(DefinitionPaths::EnvironmentPresetId("Snow_2", preset.parent_path() / "Default.json").empty());
+    const auto terrain = paths.Resolve(DefinitionPaths::TerrainFile("Hill"));
+    CHECK(DefinitionPaths::TerrainId(terrain) == "Hill");
+    CHECK(DefinitionPaths::TerrainHeight(terrain) == "Data/Maps/Ground/Hill.height");
+    CHECK(DefinitionPaths::TerrainId("Hill.json").empty());
+    CHECK(DefinitionPaths::TerrainId("Hill.bad.terrain.json").empty());
+    CHECK(DefinitionPaths::Scene("Snow_2") == "Definitions/Scenes/Snow_2");
+    CHECK(DefinitionPaths::Scene("").empty());
+    CHECK(DefinitionPaths::Scene("../Field").empty());
+    CHECK(DefinitionPaths::Scene("A/B").empty());
 
     struct Stage final : IScene
     {

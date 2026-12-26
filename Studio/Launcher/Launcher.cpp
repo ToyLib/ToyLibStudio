@@ -161,7 +161,7 @@ std::unique_ptr<Application> CreateGameApplication(
             std::filesystem::equivalent(asset.game, directory, ec))
         {
             const auto id = asset.logical.parent_path().filename().string();
-            if (toy::kit::DefinitionPaths::ValidId(id) && asset.logical == toy::kit::DefinitionPaths::Scene(id) / toy::kit::DefinitionPaths::LayoutFile)
+            if (toy::kit::DefinitionPaths::ValidId(id) && asset.logical == toy::kit::DefinitionPaths::ScenePath(id, toy::kit::DefinitionPaths::SceneFile::Layout))
             {
                 stage = id;
             }

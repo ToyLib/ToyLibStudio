@@ -12,7 +12,7 @@ inline void AttachSceneEditor(kit::GameApplication& app, std::string stage = {})
 {
     if (!stage.empty())
     {
-        const auto layout = toy::kit::DefinitionPaths::Scene(stage) / toy::kit::DefinitionPaths::LayoutFile;
+        const auto layout = toy::kit::DefinitionPaths::ScenePath(stage, toy::kit::DefinitionPaths::SceneFile::Layout);
         std::error_code ec;
         if (!std::filesystem::is_regular_file(toy::kit::DefinitionPaths(*app.GetAssetManager()).Resolve(layout), ec))
         {

@@ -473,7 +473,7 @@ ctx -- receiver
     CHECK(rt::CharacterResolver::ForRuntime(assets, guide, cache).registry.behaviors.contains("StarRelay.Test"));
     assets.Unmount(toy::Mount::Definitions);
     CHECK(!rt::CharacterResolver::ForRuntime(assets, guide, cache).registry.behaviors.contains("StarRelay.Test"));
-    CHECK(toy::kit::character::BehaviorScriptPath(game_entry::ProjectData(offline), "../Fake.lua").empty());
+    CHECK(game_entry::ProjectData(offline).BehaviorScript("../Fake.lua").empty());
     std::ofstream(pairs / "Fake.json")
         << R"({"version":1,"id":"ToyKit.Preset.Fake","requiredActions":[]})";
     try

@@ -75,18 +75,15 @@ public:
 
     void Mount(AssetManager& assets) const { ProjectPaths::Apply(assets, mMounts); }
 
-    static constexpr const char* LayoutFile = "Layout.json";
-    static constexpr const char* EnvironmentFile = "Environment.json";
-    static constexpr const char* AudioFile = "Audio.json";
-    static constexpr const char* PhasesFile = "Phases.json";
-    static constexpr const char* HudAssignmentFile = "HUD.json";
-    static constexpr const char* Environments = "Environments";
-    // 定義ルートを指定した作品だけがシーンファイルを持つ。初回保存前も同じ場所を使う。
-    std::string SceneDirectory(const std::string& id) const
-    {
-        if (DataRoot().empty() || !ValidId(id)) return {};
-        return Scene(id).generic_string() + "/";
-    }
+    enum class SceneFile { Layout, Environment, Audio, Phases, HudAssignment };
+    static const char* SceneFilename(SceneFile kind);
+    static Path Scene(const std::string& id) { return ValidId(id) ? Folder(Scenes) / id : Path{}; }
+    // 列挙済みの物理ディレクトリと論理パスでファイル名の規則を共有する。
+    static Path SceneFileIn(const Path& directory, SceneFile kind);
+    static Path ScenePath(const std::string& id, SceneFile kind) { return SceneFileIn(Scene(id), kind); }
+    static Path EnvironmentPresets(const std::string& scene);
+    static Path EnvironmentPreset(const std::string& scene, const std::string& preset);
+    static std::string EnvironmentPresetId(const std::string& scene, const Path& logical);
 
     static Path Defaults() { return Folder("Defaults.json"); }
     static Path Flow() { return Folder("GameFlow.json"); }
@@ -99,18 +96,30 @@ public:
     static Path Graph(const std::string& id) { return Folder(StateGraphs) / JsonFile(id); }
     static Path Override(const std::string& id) { return Folder(BehaviorOverrides) / JsonFile(id); }
     static Path Capture(const std::string& id) { return Folder(Captures) / JsonFile(id); }
-    static Path StandardCapture(const std::string& id) { return Path(Standard) / "Templates" / Captures / JsonFile(id); }
+    static Path StandardTemplates(const char* folder) { return Path(Standard) / "Templates" / folder; }
+    static Path StandardCapture(const std::string& id) { return StandardTemplates(Captures) / JsonFile(id); }
+    static Path StandardUtilities() { return Path(Standard) / "Scripts/Utilities"; }
+    static Path StandardLuaTemplates() { return Path(Standard) / "Scripts/Templates"; }
+    static std::string LuaFile(const std::string& id) { return id + ".lua"; }
+    static Path BehaviorDeclaration(Path script) { return script.replace_extension(".json"); }
     static Path StandardBehaviors() { return Path(Standard) / "Behaviors"; }
 
     // 定義データを明示して参照する場合のマウント相対パス。
     // 定義データのないゲームにも対応する探索には Relative / Directory を使う。
     static Path Folder(const char* name) { return Path(Root) / name; }
     static std::string Prefix(const char* name) { return Folder(name).generic_string() + "/"; }
-    static Path TerrainFile(const std::string& id) { return Folder(Terrain) / (id + ".terrain.json"); }
+    static constexpr const char* TerrainSuffix = ".terrain.json";
+    static Path TerrainFile(const std::string& id) { return Folder(Terrain) / (id + TerrainSuffix); }
+    static Path TerrainMesh(const std::string& id) { return Folder(Terrain) / (id + ".glb"); }
+    static std::string TerrainTexturePrefix(const char* mount)
+    {
+        return (Path(mount) / Terrain / Textures).generic_string() + "/";
+    }
+    static std::string TerrainId(const Path& file);
+    static Path TerrainHeight(const Path& file);
     static Path Character(const std::string& id) { return Folder(Characters) / JsonFile(id); }
     static Path Projectile(const std::string& id) { return Folder(Projectiles) / JsonFile(id); }
     static Path HUD(const std::string& id) { return Folder(HUDs) / JsonFile(id); }
-    static Path Scene(const std::string& id) { return Folder(Scenes) / id; }
     static std::string Model(const Path& file) { return (Folder(Models) / file).generic_string(); }
     static std::string Texture(const Path& file) { return (Folder(Textures) / file).generic_string(); }
     static std::string SEPath(const Path& file) { return (Folder(SE) / file).generic_string(); }
@@ -162,26 +171,12 @@ public:
     // 定義の出力先は初回保存前（まだディレクトリがない場合）も同じ設定で解決する。
     Path Directory(const char* folder) const { return Resolve(Folder(folder)); }
 
-    // Lua の種類ごとに指定された論理フォルダーから解決する。
-    // 設定後に作られたリンクも含め、スクリプトへの経路を毎回確認する。
-    Path ScriptFile(const char* folder, const Path& name) const
-    {
-        const auto& base = DataRoot();
-        if (!folder || base.empty() || name.empty() || name.has_root_path() || std::filesystem::is_symlink(base)) return {};
-        const auto relative = Directory(folder).lexically_relative(base);
-        if (relative.empty()) return {};
-        auto file = base;
-        for (const auto& component : relative / name)
-        {
-            if (component == ".." || component == ".") return {};
-            file /= component;
-            std::error_code ec;
-            const auto status = std::filesystem::symlink_status(file, ec);
-            if (std::filesystem::is_symlink(status) || (ec && ec != std::errc::no_such_file_or_directory))
-                return {};
-        }
-        return file;
-    }
+    inline static const std::string GameBehaviorPrefix = std::string(GameBehaviorScripts) + "/";
+    static bool ValidBehaviorScriptName(std::string_view script);
+    static void ValidateProjectileScriptName(std::string_view name);
+    // ゲーム登録分と編集可能な宣言は別の論理フォルダーに解決する。
+    Path BehaviorScript(std::string_view script) const;
+    Path ProjectileScript(const std::string& name) const;
 
     const Path& GameRoot() const { return mGame; }
     const Path& DataRoot() const
@@ -277,6 +272,27 @@ public:
     }
 
 private:
+    // Lua の種類ごとに指定された論理フォルダーから解決する。
+    // 設定後に作られたリンクも含め、スクリプトへの経路を毎回確認する。
+    Path ScriptFile(const char* folder, const Path& name) const
+    {
+        const auto& base = DataRoot();
+        if (!folder || base.empty() || name.empty() || name.has_root_path() || std::filesystem::is_symlink(base)) return {};
+        const auto relative = Directory(folder).lexically_relative(base);
+        if (relative.empty()) return {};
+        auto file = base;
+        for (const auto& component : relative / name)
+        {
+            if (component == ".." || component == ".") return {};
+            file /= component;
+            std::error_code ec;
+            const auto status = std::filesystem::symlink_status(file, ec);
+            if (std::filesystem::is_symlink(status) || (ec && ec != std::errc::no_such_file_or_directory))
+                return {};
+        }
+        return file;
+    }
+
     void CheckRoot()
     {
         std::error_code ec;

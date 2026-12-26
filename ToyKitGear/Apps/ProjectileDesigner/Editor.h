@@ -311,7 +311,7 @@ struct Editor
             if (ImGui::Selectable(Label("Built-in"))) { name.clear(); code.clear(); }
             if (ImGui::Selectable(Label("New Lua...")))
             {
-                name = (id.empty() ? "Projectile" : id) + suffix + ".lua";
+                name = DefinitionPaths::LuaFile((id.empty() ? "Projectile" : id) + suffix);
                 code = example;
             }
             for (const auto& script : scripts)

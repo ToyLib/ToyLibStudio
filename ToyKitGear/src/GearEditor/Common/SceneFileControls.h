@@ -27,7 +27,7 @@ public:
 
     // 別名保存では元のシーン ID と編集中の配置を変更しない。
     // save には決定した保存先を渡す。失敗時は false を返すと、同じダイアログで再入力できる。
-    void SaveAs(SceneFileBar::Action action, const char* filename, std::string& status, const auto& save)
+    void SaveAs(SceneFileBar::Action action, DefinitionPaths::SceneFile kind, std::string& status, const auto& save)
     {
         if (action == SceneFileBar::Action::SaveAs)
         {
@@ -45,9 +45,9 @@ public:
             saveFailed = false;
         }
         ImGui::SetItemTooltip("%s", Tr("Start with a letter; then letters, digits and underscores."));
-        const auto directory = paths.SceneDirectory(saveID);
-        const auto file = directory + filename;
-        if (directory.empty())
+        const auto file = DefinitionPaths::ScenePath(saveID, kind).generic_string();
+        const bool unavailable = file.empty() || paths.DataRoot().empty();
+        if (unavailable)
         {
             ImGui::TextDisabled("%s", Tr("Start with A-Z or a-z. Use letters, digits and _."));
         }
@@ -55,7 +55,7 @@ public:
         {
             ImGui::Text("%s", paths.Resolve(file).string().c_str());
         }
-        ImGui::BeginDisabled(directory.empty());
+        ImGui::BeginDisabled(unavailable);
         if (ImGui::Button(Label("Create")))
         {
             saveFailed = !save(file);
@@ -85,17 +85,17 @@ public:
             environmentStatus.clear();
             lastPreset = environment.Document().PresetID();
         }
-        const auto dir = paths.SceneDirectory(sceneID);
+        const auto file = DefinitionPaths::EnvironmentPreset(sceneID, "Default").generic_string();
+        const bool available = !file.empty() && !paths.DataRoot().empty();
         const bool saved = !environment.Document().Path().empty();
-        const auto file = dir + toy::kit::DefinitionPaths::EnvironmentFile;
-        const auto action = SceneFileBar{environment.HasUnsavedChanges(), saved || !dir.empty(), saved}.Draw();
+        const auto action = SceneFileBar{environment.HasUnsavedChanges(), saved || available, saved}.Draw();
         if (action == SceneFileBar::Action::Save)
         {
             const bool ok = saved ? environment.Save() : environment.SaveAs(file);
             environmentStatus = ok ? Tr("Saved") : Tr("Save failed. Check file and values.");
         }
-        SaveAs(action, toy::kit::DefinitionPaths::EnvironmentFile, environmentStatus, [&](const std::string& path) {
-            return environment.SaveAs(path, !saved && (dir.empty() || file == path));
+        SaveAs(action, toy::kit::DefinitionPaths::SceneFile::Environment, environmentStatus, [&](const std::string& path) {
+            return environment.SaveAs(path, !saved && (!available || file == path));
         });
         if (action == SceneFileBar::Action::Reload)
             environmentStatus = environment.Reload() ? Tr("Reloaded") : Tr("Reload failed.");
@@ -104,7 +104,7 @@ public:
             environment.Reset();
             environmentStatus = saved ? Tr("Restored last saved settings") : Tr("Restored initial settings");
         }
-        const auto target = environment.Document().Path().empty() && !dir.empty() ? paths.Resolve(file).string() : environment.Document().Path();
+        const auto target = environment.Document().Path().empty() && available ? paths.Resolve(file).string() : environment.Document().Path();
         SceneFileBar::Status(target, environment.HasUnsavedChanges(), environmentStatus);
     }
 
