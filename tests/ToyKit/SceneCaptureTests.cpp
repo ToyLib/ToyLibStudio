@@ -10,6 +10,7 @@
 #include "KitObject/SceneCaptureJson.h"
 #include "KitObject/SceneCaptureRuntime.h"
 #include "KitScene/IScene.h"
+#include "KitScene/SceneDefinitionResolver.h"
 #include "KitCore/GameFlow.h"
 #include "KitCharacter/CharacterFactory.h"
 #include <fstream>
@@ -85,6 +86,21 @@ void CaptureAssets()
     CHECK(LoadCapture(paths, "Monitor").id == "Monitor");
     SaveCapture(paths.Resolve(DefinitionPaths::Capture(d.id)), d);
     CHECK(CaptureJson(LoadCapture(paths, d.id)) == CaptureJson(d));
+    {
+        toy::Application app;
+        paths.Mount(*app.GetAssetManager());
+        SceneLayoutDesc layout;
+        layout.capturePresets = {d.id};
+        SceneLayoutReferences references;
+        SceneDefinitionResolver resolver(*app.GetAssetManager(), "Test");
+        CHECK(resolver.LayoutAssets(layout, references, {{d.id, d}}).captures.empty());
+        auto resolved = resolver.LayoutAssets(layout, references, {});
+        CHECK(resolved.captures.size() == 1);
+        fs::remove(paths.Resolve(DefinitionPaths::Capture(d.id)));
+        struct Scene : IScene { using IScene::RegisterSceneCapture; } scene;
+        scene.RegisterSceneCapture(std::move(resolved.captures.front()));
+        CHECK(CaptureJson(scene.CapturePresets().at(d.id)) == CaptureJson(d));
+    }
     auto baseline = ReadCapture(file);
     CHECK(CaptureJson(baseline) == CaptureJson(d));
     d.camera.updateHz = 0;

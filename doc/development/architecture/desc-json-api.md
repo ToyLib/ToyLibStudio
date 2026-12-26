@@ -199,4 +199,4 @@ C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Desig
 
 [TerrainJson](../../../ToyKit/include/KitTerrain/TerrainJson.h) は `.terrain.json` と同名の `.height` を一組で扱う。新規保存先は `paths.Resolve(DefinitionPaths::TerrainFile(id))` で取得する。Terrain Designer と Layout の簡易編集では [TerrainDocument](../../../ToyKit/include/KitStudio/TerrainDocument.h) の `desc` を編集する。`SaveAs` は新規作成、`Save` は読込時または前回保存時から両方のファイルが変わっていない場合の更新に使う。更新中に JSON の保存が失敗した場合は高さを元に戻す。
 
-`IScene` がレイアウト内の地形を論理パスごとに解決し、`SceneTerrains` を `SceneStage` に渡す。[TerrainRuntime](../../../ToyKit/include/KitTerrain/TerrainRuntime.h) が定義から頂点と材質を生成し、描画と衝突判定に同じ形状を使う。テクスチャを読み込めない場合も地形の色と衝突面を維持する。
+`SceneDefinitionResolver::LayoutAssets` が配置前に `capturePresets` と地形を解決する。カメラは登録済みの C++ 定義を優先し、配置と HUD は登録済みの定義だけを使う。地形は論理パスごとに一度解決し、`SceneTerrains` を `SceneStage` に渡す。[TerrainRuntime](../../../ToyKit/include/KitTerrain/TerrainRuntime.h) が定義から頂点と材質を生成し、描画と衝突判定に同じ形状を使う。テクスチャを読み込めない場合も地形の色と衝突面を維持する。

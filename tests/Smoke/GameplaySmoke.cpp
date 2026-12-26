@@ -2720,7 +2720,7 @@ void CheckStudioHud(Room& room)
 
 void CheckMenus(toy::Application& app)
 {
-    struct Run : IScene { using IScene::ShowResult; using IScene::PlaceGround; };
+    struct Run : IScene { using IScene::ShowResult; };
     GameFlow flow(&app);
     Run* run = nullptr;
     int visits = 0;
@@ -2737,24 +2737,24 @@ void CheckMenus(toy::Application& app)
     GroundDesc plane;
     plane.position = Vector3(5, -2, 3);
     plane.planeSize = 20;
-    CHECK(!run->PlaceGround(plane));
+    CHECK(!run->GetStage().PlaceGround(plane, {}));
     GroundDesc sea = plane;
     plane.autoPlayArea = true;
-    auto area = run->PlaceGround(plane);
+    auto area = run->GetStage().PlaceGround(plane, {});
     CHECK(area && area->min == Vector3(-4,0,-6) && area->max == Vector3(14,0,12));
     toy::GroundHit hit;
     CHECK(app.GetPhysWorld()->Terrain().HighestAt(Vector3(6,5,3), hit) && hit.y == -2);
     CHECK(!app.GetPhysWorld()->Terrain().HighestAt(Vector3(16,5,3), hit));
     CHECK(app.GetPhysWorld()->Terrain().HighestAt(Vector3(14.5f,5,3), hit));
     sea.ocean = true;
-    CHECK(!run->PlaceGround(sea));
+    CHECK(!run->GetStage().PlaceGround(sea, {}));
     CHECK(!app.GetPhysWorld()->Terrain().HighestAt(Vector3(6,5,3), hit));
     sea.collision = true;
-    CHECK(!run->PlaceGround(sea));
+    CHECK(!run->GetStage().PlaceGround(sea, {}));
     CHECK(app.GetPhysWorld()->Terrain().HighestAt(Vector3(6,5,3), hit) && hit.y == -2);
     sea.collision = false;
     sea.autoPlayArea = true;
-    area = run->PlaceGround(sea);
+    area = run->GetStage().PlaceGround(sea, {});
     CHECK(area && area->min == Vector3(-4,0,-6) && area->max == Vector3(14,0,12));
     CHECK(!app.GetPhysWorld()->Terrain().HighestAt(Vector3(6,5,3), hit));
     plane.planeSize = 1;
@@ -3060,20 +3060,22 @@ void CheckFieldBoundary(toy::Application& app)
             custom.id = "CodeOnlyCamera";
             custom.camera.width = 384;
             RegisterSceneCapture(custom);
-            CHECK(RegisterSceneCapture(custom.id).camera.width == 384);
-            auto& playerView = RegisterSceneCapture("PlayerCamera");
-            CHECK(playerView.material == toy::SurfaceMode::Monitor); // project overrides standard
-            for (const char* id : {"Mirror", "Water", "Monitor", "RearView", "MiniMap"})
-            {
-                RegisterSceneCapture(id);
-            }
-            RegisterSceneCapture("MiniMap").camera.width = 192;
+            SceneLayoutDesc layout;
+            layout.capturePresets = {"CodeOnlyCamera", "PlayerCamera", "Mirror", "Water", "Monitor", "RearView", "MiniMap"};
+            SetLayout(std::move(layout));
             CHECK(Captures().empty() && !HudCaptureActor("PlayerCamera"));
+        }
+        void ConfigureCapture(toy::kit::SceneCaptureDesc& preset) override
+        {
+            CHECK(preset.id != "CodeOnlyCamera");
+            if (preset.id == "MiniMap") preset.camera.width = 192;
         }
         void SpawnCharacters() override { player = SpawnLayoutPlayer("Momotaro", {}); }
     } snow;
     snow.Init({&app});
     CHECK(snow.CapturePresets().size() == 7 && snow.Captures().empty());
+    CHECK(snow.CapturePresets().at("CodeOnlyCamera").camera.width == 384);
+    CHECK(snow.CapturePresets().at("PlayerCamera").material == toy::SurfaceMode::Monitor);
     CHECK(!snow.HudCaptureActor("MiniMap"));
     auto* camera = snow.HudCaptureActor("PlayerCamera");
     CHECK(camera && !camera->GetComponent<toy::RenderSurfaceComponent>());

@@ -112,12 +112,6 @@ void IScene::PrepareDraftTerrains(const SceneLayoutDesc& draft)
     }
 }
 
-std::optional<PlayArea> IScene::PlaceGround(const GroundDesc& desc)
-{
-    const SceneDefinitionResolver resolver(*mApp->GetAssetManager(), GetSceneID());
-    return mStage.PlaceGround(desc, resolver.Terrains({&desc, 1}, mReferences.terrains));
-}
-
 void IScene::ApplyLayout(const SceneTerrains& terrains)
 {
     auto* layout = &mDefinitions.layout.value();

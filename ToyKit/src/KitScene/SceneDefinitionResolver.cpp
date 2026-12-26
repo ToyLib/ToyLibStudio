@@ -173,9 +173,18 @@ ResolvedSceneCharacters SceneDefinitionResolver::Characters(std::shared_ptr<cons
     return result;
 }
 
-SceneCaptureDesc SceneDefinitionResolver::Capture(const std::string& name) const
+SceneLayoutAssets SceneDefinitionResolver::LayoutAssets(const SceneLayoutDesc& layout,
+    SceneLayoutReferences& references, const std::map<std::string, SceneCaptureDesc>& registered) const
 {
-    return LoadCapture(paths, name);
+    SceneLayoutAssets result;
+    for (const auto& key : layout.capturePresets)
+    {
+        if (registered.contains(key)) continue;
+        try { result.captures.push_back(LoadCapture(paths, key)); }
+        catch (const std::exception& e) { toy::LogWarn("[Scene] %s", e.what()); }
+    }
+    result.terrains = Terrains(layout.grounds, references.terrains);
+    return result;
 }
 
 std::map<std::string, TerrainDesc> SceneDefinitionResolver::Terrains(

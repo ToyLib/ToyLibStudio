@@ -2,6 +2,7 @@
 #include "KitObject/ObjectRuntime.h"
 #include "Camera/CameraFloorComponent.h"
 #include "KitTerrain/TerrainRuntime.h"
+#include <stdexcept>
 #include "Utils/Log.h"
 #include "KitScene/SceneStage.h"
 #include "SceneLayoutValidation.h"
@@ -191,6 +192,8 @@ OceanComponent* SceneStage::FindOcean(const GroundDesc& ground) const
 
 std::optional<PlayArea> SceneStage::PlaceGround(const GroundDesc& desc, const SceneTerrains& terrains)
 {
+    if (!desc.terrain.empty() && !terrains.contains(desc.terrain))
+        throw std::invalid_argument("Unresolved terrain: " + desc.terrain);
     return PlaceGrounds({&desc, 1}, terrains, false);
 }
 

@@ -212,15 +212,16 @@ void IScene::InitWorld(const SceneDefinitionResolver& resolver)
     resolver.ResolveWorld(mDefinitions, mCodeDifficulty);
     if (const auto* layout = GetSceneLayoutDesc())
     {
-        for (const auto& id : layout->capturePresets)
+        auto assets = resolver.LayoutAssets(*layout, mReferences, mCapturePresets);
+        for (auto& capture : assets.captures)
         {
-            if (mCapturePresets.contains(id)) continue;
-            try { RegisterSceneCapture(resolver.Capture(id)); }
-            catch (const std::exception& e) { toy::LogWarn("[Scene] %s", e.what()); }
+            const auto id = capture.id;
+            ConfigureCapture(capture);
+            if (capture.id != id) throw std::invalid_argument("Cannot rename capture preset: " + id);
+            RegisterSceneCapture(std::move(capture));
         }
-        auto terrains = resolver.Terrains(layout->grounds, mReferences.terrains);
         if (!layout->staticObjects.empty()) RefreshStaticObjects(resolver);
-        ApplyLayout(terrains);
+        ApplyLayout(assets.terrains);
         mPostEffect.SetSettings(layout->postEffect);
         if (const auto& camera = layout->fixedCamera) UseFixedCamera(camera->eye, camera->target);
     }

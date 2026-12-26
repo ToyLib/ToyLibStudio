@@ -29,6 +29,7 @@ public:
     Actor* PlacePrimitive(const PrimitiveDesc& desc, const Vector3& position = Vector3::Zero,
                           const Quaternion& rotation = Quaternion::Identity, float scale = 1.f, bool shadow = true);
 
+    // terrain 指定時は解決済みの定義が必須。平面とメッシュは空のマップを渡す。
     // コードで配置した場合は計算した範囲を返す。移動制限への採用は呼び出し側で決める。
     std::optional<PlayArea> PlaceGround(const GroundDesc& desc, const SceneTerrains& terrains);
     const std::optional<PlayArea>& GetTerrainArea() const { return mTerrainArea; }

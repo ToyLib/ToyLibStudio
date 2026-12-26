@@ -39,20 +39,28 @@ Spot の **Cast shadow**（`castShadow`、既定はオフ）を有効にする�
 
 ## SceneCapture の登録と配置
 
-シーンの `DefineWorld()` で使うプリセットを登録します。登録した ID だけが Layout と HUD の候補に出ます。登録だけでは Actor や RenderTexture を生成しません。
+Layout の `capturePresets` に必要な ID を列挙します。シーン初期化時に `SceneDefinitionResolver::LayoutAssets` が定義を解決し、配置前に登録します。実際に Layout や HUD で使用するまで Actor や RenderTexture は生成しません。
 
-```cpp
-void FieldScene::DefineWorld()
+```json
 {
-    RegisterSceneCapture("Mirror");
-    RegisterSceneCapture("Water");
-    auto& camera = RegisterSceneCapture("PlayerCamera");
-    camera.camera.fov = 60.f;
-    camera.attachment.position = Vector3(0, 3, 0);
+  "capturePresets": ["Mirror", "Water", "PlayerCamera"]
 }
 ```
 
-同じ ID では、ゲームの `KitGear/Captures/<ID>.json` を [ToyKit の標準定義](../../../ToyKit/Assets/Templates/Captures) より優先します。ID で登録を繰り返すと同じ定義への参照が返ります。解像度や更新頻度、板のサイズ、反転、色などは [SceneCaptureDesc](../../../ToyKit/include/KitObject/SceneCaptureDesc.h) で生成前に調整できます。ID が不正、定義が見つからない、または読み込めない場合は例外になります。
+C++ の Layout では `SceneLayoutDesc::capturePresets` に同じ ID を指定します。ファイルから解決した定義は登録前に調整できます。ID は変更できません。
+
+```cpp
+void FieldScene::ConfigureCapture(toy::kit::SceneCaptureDesc& preset)
+{
+    if (preset.id == "PlayerCamera")
+    {
+        preset.camera.fov = 60.f;
+        preset.attachment.position = Vector3(0, 3, 0);
+    }
+}
+```
+
+同じ ID では、`DefineWorld()` で登録した C++ 定義、ゲームの `KitGear/Captures/<ID>.json`、[ToyKit の標準定義](../../../ToyKit/Assets/Templates/Captures) の順に優先します。読み込みに失敗したプリセットは警告を記録し、配置時には再読み込みしません。
 
 C++ からは `SceneCaptureDesc` に固有の ID を付けて `RegisterSceneCapture(desc)` に渡せます。登録時に `Validate()` が値を検証します。同じ ID での定義の二重登録は例外になります。
 

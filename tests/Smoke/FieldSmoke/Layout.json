@@ -4,6 +4,7 @@
     "fit": "Cover",
     "texture": ""
   },
+  "capturePresets": ["FieldMirror", "FieldWater"],
   "companions": [
     {
       "onTop": true,

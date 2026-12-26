@@ -4,6 +4,7 @@
 #include <chrono>
 #include "../../ToyKitGear/src/GearEditor/Layout/LayoutRotation.h"
 #include "KitStudio/TerrainDocument.h"
+#include "KitScene/SceneDefinitionResolver.h"
 #include "KitTerrain/TerrainRuntime.h"
 #include "../../ToyKitGear/src/GearEditor/Layout/TerrainEditor.h"
 #include "../../ToyKitGear/Apps/TerrainDesigner/TerrainPick.h"
@@ -988,7 +989,12 @@ void GeneratedTerrain()
     scene.Unload();
     CHECK(!app.GetPhysWorld()->Terrain().PolygonCount());
     // JSON と高さを外した後も、解決済みの地形だけで衝突面を再構築できる。
-    const SceneTerrains terrains{{logical, ReadTerrain(file)}};
+    SceneLayoutReferences references;
+    SceneLayoutDesc layout;
+    layout.grounds = {draft.grounds.front(), draft.grounds.front()};
+    for (auto& item : layout.grounds) item.terrain = logical;
+    const auto resolved = SceneDefinitionResolver(*app.GetAssetManager(), "Hills").LayoutAssets(layout, references, {});
+    CHECK(resolved.terrains.size() == 1 && references.terrains.size() == 1);
     const auto height = file.parent_path()/"Hill.height";
     fs::rename(file, dir/"Hill.terrain.json");
     fs::rename(height, dir/"Hill.height");
@@ -999,7 +1005,8 @@ void GeneratedTerrain()
     ground.axisScale = Vector3(2,3,1);
     fs::remove(dir/"Layout.json");
     offline.Init({&app});
-    offline.GetStage().PlaceGround(ground, terrains);
+    offline.GetStage().PlaceGround(ground, resolved.terrains);
+    CHECK(rejects([&] { offline.GetStage().PlaceGround(ground, {}); }));
     CHECK(std::abs(offline.TerrainPoint(3,7).y-10) < .001f);
     offline.Unload();
     fs::rename(dir/"Hill.terrain.json", file);

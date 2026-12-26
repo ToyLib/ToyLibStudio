@@ -316,9 +316,10 @@ protected:
     // 操作対象が応答したフレームは Player に入力を渡さず、会話開始とジャンプの同時発動を防ぐ。
     void ProcessPlayerInput(const InputState& input, bool interactPressed);
 
-    // DefineWorld で登録・調整する。実体は Layout 配置時または HUD 使用時に生成する。
-    SceneCaptureDesc& RegisterSceneCapture(const std::string& id);
-    SceneCaptureDesc& RegisterSceneCapture(SceneCaptureDesc desc);
+    // Layout が参照するファイル定義を登録前に調整する。ID は変更しない。
+    virtual void ConfigureCapture(SceneCaptureDesc&) {}
+    // DefineWorld で C++ 定義を登録する。実体は Layout 配置時または HUD 使用時に生成する。
+    void RegisterSceneCapture(SceneCaptureDesc desc);
     void RegisterStaticObject(std::string type, PlacementFactory fn) { mStaticFactories.emplace(std::move(type), std::move(fn)); }
     // Agent を返す関数なら標準の配置・更新・再出現を利用できる。
     void RegisterNPC(std::string type, character::NPCFactory create)
@@ -360,11 +361,6 @@ protected:
     { return PlacePrimitive({primitive::Cube(size), color}, position); }
     Actor* AddSphere(const Vector3& position, float radius, const Vector3& color)
     { return PlacePrimitive({primitive::Sphere{radius}, color}, position); }
-
-    // 地面を描画し、メッシュのポリゴンで物理ワールドの地形を置き換える。
-    // 登録した地形はシーン終了時に解除する。
-    // Auto 対象の XZ 外接矩形から端の余白を引いた移動範囲を返す。
-    std::optional<PlayArea> PlaceGround(const GroundDesc& desc);
 
     // スポーン時に ConstrainToPlayArea() で指定した Actor に適用する。
     void SetPlayArea(std::optional<PlayArea> area) { mStage.SetPlayArea(area); }

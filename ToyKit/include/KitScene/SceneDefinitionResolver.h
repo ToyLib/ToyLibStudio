@@ -25,6 +25,13 @@ struct ResolvedSceneCharacters
     std::map<std::string, runtime::CharacterTemplate> templates;
 };
 
+// 配置前に解決し、地形の高さデータは配置後に解放する。
+struct SceneLayoutAssets
+{
+    std::map<std::string, TerrainDesc> terrains;
+    std::vector<SceneCaptureDesc> captures;
+};
+
 struct SceneObjects
 {
     std::map<std::string, ObjectAsset> objects;
@@ -48,7 +55,8 @@ public:
         SceneLayoutReferences& references, const std::map<std::string, CharacterDesc>& players,
         const std::function<bool(const std::string&)>& registered,
         const std::function<void(runtime::CharacterRegistry&)>& configure) const;
-    SceneCaptureDesc Capture(const std::string& id) const;
+    SceneLayoutAssets LayoutAssets(const SceneLayoutDesc& layout, SceneLayoutReferences& references,
+                                   const std::map<std::string, SceneCaptureDesc>& registered) const;
     std::map<std::string, TerrainDesc> Terrains(std::span<const GroundDesc> grounds, SceneLayoutReferences::Entries& entries) const;
     SceneObjects Objects(const ParticleCatalog& particles, SceneLayoutReferences& references,
                          const std::function<bool(const std::string&)>& registered) const;

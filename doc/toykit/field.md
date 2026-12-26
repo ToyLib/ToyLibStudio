@@ -216,8 +216,10 @@ floor.autoPlayArea = true;
 floor.position = Vector3(0, -2, 0);
 floor.planeColor = Vector3(.35f, .48f, .25f);
 floor.cameraFloor = true;  // 通常の平面でも視点を平面より上に保つ
-SetPlayArea(PlaceGround(floor));
+SetPlayArea(GetStage().PlaceGround(floor, {}));
 ```
+
+`GetStage().PlaceGround(desc, terrains)` の第2引数には、平面やモデルの場合は空のマップ、`desc.terrain` を使う場合はその論理パスをキーとする解決済みの `SceneTerrains` を渡します。指定した地形がマップにない場合は例外になります。ファイルから定義を読み込む場合は Layout の `ground` に指定してください。
 
 同じ地面を二重に生成しないよう、コードで地形を置くシーンでは Layout の `ground` を省きます。`PlaceGround()` は地面メッシュを表示し、そのポリゴンを物理ワールドの地形として登録します。`GroundDesc` の `position`、`rotation`、`scale` も指定できます。`autoPlayArea` が true の場合は余白を取った移動範囲を返し、未指定または false の場合は `std::nullopt` を返します。メッシュを読み込めない場合やポリゴンが空の場合は `std::nullopt` を返します。登録した地形はシーン終了時に解除されます。
 
@@ -272,7 +274,7 @@ Custom bounds を外すと、各地形の **Play Area** が **Auto** のもの�
 コードで地面を置く場合は `PlaceGround()` の戻り値を `SetPlayArea()` に渡します。地面を遠景まで描きたい場合は、地面を配置してから遊べる範囲を手動で指定します。
 
 ```cpp
-PlaceGround({.model = "Definitions/Terrain/ground.glb"});
+GetStage().PlaceGround({.model = "Definitions/Terrain/ground.glb"}, {});
 SetPlayArea(toy::kit::PlayArea{
     .min = Vector3(-80.0f, 0.0f, -60.0f),
     .max = Vector3( 80.0f, 0.0f,  60.0f),

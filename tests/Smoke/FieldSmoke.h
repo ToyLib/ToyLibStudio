@@ -11,10 +11,9 @@ struct Field final : toy::kit::IScene
 
     const char* GetSceneID() const override { return "FieldSmoke"; }
 
-    void DefineWorld() override
+    void ConfigureCapture(toy::kit::SceneCaptureDesc& capture) override
     {
-        RegisterSceneCapture("FieldMirror").camera.width = 256;
-        RegisterSceneCapture("FieldWater");
+        if (capture.id == "FieldMirror") capture.camera.width = 256;
     }
 
     void SpawnCharacters() override { hero = SpawnLayoutPlayer("Momotaro", {}); }

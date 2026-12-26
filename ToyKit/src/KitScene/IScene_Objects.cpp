@@ -55,15 +55,7 @@ void IScene::UpdateParticles(float deltaTime)
     });
 }
 
-SceneCaptureDesc& IScene::RegisterSceneCapture(const std::string& id)
-{
-    if (auto it = mCapturePresets.find(id); it != mCapturePresets.end())
-        return it->second;
-
-    return RegisterSceneCapture(SceneDefinitionResolver(*mApp->GetAssetManager(), GetSceneID()).Capture(id));
-}
-
-SceneCaptureDesc& IScene::RegisterSceneCapture(SceneCaptureDesc desc)
+void IScene::RegisterSceneCapture(SceneCaptureDesc desc)
 {
     desc.Validate();
     const auto id = desc.id;
@@ -72,7 +64,7 @@ SceneCaptureDesc& IScene::RegisterSceneCapture(SceneCaptureDesc desc)
     {
         throw std::invalid_argument("Duplicate static type: " + type);
     }
-    auto& data = mCapturePresets.emplace(id, std::move(desc)).first->second;
+    mCapturePresets.emplace(id, std::move(desc));
     RegisterStaticObject(type, [this, id](const PlacementDesc& item) {
         auto instance = mCapturePresets.at(id);
         instance.surface = item.worldSurface.value_or(instance.surface);
@@ -87,7 +79,6 @@ SceneCaptureDesc& IScene::RegisterSceneCapture(SceneCaptureDesc desc)
         }
         BindPreview(item.position, actor);
     });
-    return data;
 }
 
 bool IScene::IsMountedCapture(const std::string& type) const
