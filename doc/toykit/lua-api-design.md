@@ -20,7 +20,7 @@
 ### 実行環境とデータ
 
 - [LuaEngine.cpp](../../ToyKit/src/KitScript/LuaEngine.cpp) は基本関数の一部、`math`、`string`、`table`、`utf8` を開く。`print(...)` はログに出力する。`dofile`、`loadfile`、`load`、`collectgarbage`、`setmetatable`、`pcall`、`xpcall`、`warn` は無効。`io`、`os`、`debug`、`package`、`coroutine` は開かない。実行時に命令数フックを設定する。
-- ファイル実行時の `require("Name")` はエントリと同じフォルダの `Name.lua` を読む。英数字と _ の 1〜128 文字。戻り値はテーブル。環境ごとにキャッシュし循環参照を検出する。
+- `require("Name")` は定義解決時にエントリと同じフォルダから取得した `Name.lua` のソースを使う。英数字と _ の 1〜128 文字。戻り値はテーブル。環境ごとにキャッシュし循環参照を検出する。
 - `self` は個体ごとのテーブル。任意の状態を保持できる。NPC では `self.idleClip`、`self.walkClip` が設定される。標準のメソッド名を上書きしないこと。
 - [CharacterRuntime](../../ToyKit/src/KitCharacter/CharacterRuntime.cpp) は State の設定を C++ と Lua に渡す。Lua では `ctx:param("名前")` で読み取る。
 - 構文検査、ログ表示、`self` の検査、一時停止、ステップ、依存ファイル監視、再読み込みはホスト側の開発機能。Lua から呼ぶメソッドには含めない。

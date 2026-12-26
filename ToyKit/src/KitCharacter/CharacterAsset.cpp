@@ -24,7 +24,7 @@ std::unique_ptr<Behavior> CreateBehavior(const CharacterRegistry& registry,
     if (row.implementation != "Lua") return spec.create(registry.ResolveParameters(row));
     const auto& script = scripts.at(row.behavior);
     auto lua = MakeLuaStateBehavior(script.file, actor + "/" + row.id, script.source,
-                                    script.utilityDirectory);
+                                    script.modules);
     lua->CaptureConsole(registry.console);
     return lua;
 }

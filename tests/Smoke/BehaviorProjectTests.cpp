@@ -1,5 +1,6 @@
 #include "KitCharacter/StateGraphJson.h"
 #include "KitCharacter/CharacterAsset.h"
+#include "KitScript/LuaEngine.h"
 #include "KitCharacter/BehaviorJson.h"
 #include "../../Game/ProjectData.h"
 #include "KitEvent/EventDocument.h"
@@ -118,6 +119,12 @@ ctx -- receiver
     const auto& ninja = oni.characters.at("Ninja");
     auto kitResolver = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), ninja);
     auto& kit = kitResolver.registry;
+    {
+        const auto follow = kitResolver.ResolveScript(kit.behaviors.at("ToyKit.Preset.FollowLeader"));
+        const auto utilities = follow.modules->sources.at("ToyKit.Utilities.Distance").source;
+        const auto other = kitResolver.ResolveScript(kit.behaviors.at("OniTaiji.Ninja_Battle"));
+        CHECK(other.modules->sources.at("ToyKit.Utilities.Distance").source == utilities);
+    }
     {
         const auto& master = oni.characters.at("Master");
         const auto npcResolver = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), master);
@@ -336,7 +343,15 @@ ctx -- receiver
         const auto scripts = project.game / "KitGear/Scripts/Behaviors";
         const auto manifest = scripts / "CacheProbe.json";
         std::ofstream(manifest) << R"({"version":1,"id":"StarRelay.CacheProbe","requiredActions":[]})";
-        std::ofstream(scripts / "CacheProbe.lua") << "return {}";
+        const std::string behavior = R"lua(
+            local helper = require("CacheHelper")
+            assert(helper.value == 1 and helper == require("CacheHelper"))
+            helper.value = 2
+            return {}
+        )lua";
+        std::ofstream(scripts / "CacheProbe.lua") << behavior;
+        std::ofstream(scripts / "CacheHelper.lua") << "return require('CacheNested')";
+        std::ofstream(scripts / "CacheNested.lua") << "return {value=1}";
         auto cache = std::make_shared<rt::CharacterDefinitions>();
         // 別のキャラクターと解決経路でも同じファイルを一度だけ読み込む。
         const auto lua = scripts / "CacheProbe.lua";
@@ -346,13 +361,18 @@ ctx -- receiver
         auto runtime = rt::CharacterResolver::ForRuntime(project.Paths(), guide, cache);
         auto firstTemplate = rt::ResolveCharacterTemplate(runtime, guide, &graph);
         const auto originalSource = firstTemplate.scripts.at(id).source;
-        CHECK(*originalSource == "return {}");
+        CHECK(*originalSource == behavior);
+        const auto modules = firstTemplate.scripts.at(id).modules;
+        CHECK(modules->sources.at("CacheProbe").source == originalSource);
+        CHECK(fs::remove(scripts / "CacheHelper.lua"));
+        CHECK(fs::remove(scripts / "CacheNested.lua"));
         fs::remove(lua);
         auto another = guide;
         another.id = "OtherGuide";
         auto designer = rt::CharacterResolver::ForProject(project.Paths(), another, cache);
         const auto secondTemplate = rt::ResolveCharacterTemplate(designer, another, &graph);
         CHECK(secondTemplate.scripts.at(id).source == originalSource);
+        CHECK(secondTemplate.scripts.at(id).modules == modules);
         const auto& row = graph.states.back();
         CHECK(rt::ResolveBehavior(designer, row, another.id)->PrepareEnter().empty());
         CHECK(rt::ResolveScripts(runtime, graph, guide.id).contains(row.id));
@@ -371,8 +391,10 @@ ctx -- receiver
         std::ofstream(lua) << "return {updated=true}";
         CHECK(missing());
         cache->Clear();
-        CHECK(*designer.ResolveScript(spec).source == "return {updated=true}");
-        CHECK(*originalSource == "return {}");
+        const auto updated = designer.ResolveScript(spec);
+        CHECK(*updated.source == "return {updated=true}");
+        CHECK(!updated.modules->sources.contains("CacheHelper"));
+        CHECK(*originalSource == behavior);
         auto one = firstTemplate.Instantiate();
         auto two = secondTemplate.Instantiate();
         CHECK(one.behaviors.at(row.id).instance != two.behaviors.at(row.id).instance);

@@ -1,8 +1,6 @@
 #include "KitScript/LuaEngine.h"
-#include "KitCore/DefinitionPaths.h"
 #include "Utils/Log.h"
 #include "LuaCallback.h"
-#include <fstream>
 #include <atomic>
 #include "../CharacterProfile.h"
 #ifdef TOY_CHARACTER_PROFILE
@@ -29,6 +27,12 @@ void CollectLua()
 #endif
 
 namespace toy::kit {
+
+bool LuaModules::ValidName(std::string_view name)
+{
+    constexpr std::string_view allowed = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_";
+    return !name.empty() && name.size() <= 128 && name.find_first_not_of(allowed) == name.npos;
+}
 
 void LuaLog::Append(std::string_view text)
 {
@@ -94,70 +98,28 @@ int Print(lua_State* state)
     return 0;
 }
 
-bool ReadScript(const std::filesystem::path& path, std::string& source)
+// VM の寿命中は LuaEngine がソースを保持する。読み込み失敗時は旧 VM の参照を維持する。
+bool CompileModule(lua_State* state, const char* name)
 {
-    std::ifstream file(path, std::ios::binary | std::ios::ate);
-    const auto size = file.tellg();
-    if (size < 0)
-    {
-        return false;
-    }
-    source.resize(static_cast<std::size_t>(size));
-    file.seekg(0);
-    return static_cast<bool>(file.read(source.data(), size));
-}
-
-// lua_error / lua_call の前に C++ のローカル変数を破棄する。
-constexpr std::string_view UtilitiesPrefix = "ToyKit.Utilities.";
-
-bool CompileModule(lua_State* state, const char* name, bool utility)
-{
-    const auto* root = reinterpret_cast<const char8_t*>(lua_tostring(state, lua_upvalueindex(utility ? 3 : 1)));
-    if (!root || !*root)
-    {
-        lua_pushfstring(state, "No module root for %s", name);
-        return false;
-    }
-    std::filesystem::path directory(root);
-    std::error_code ec;
-    const char* leaf = name;
-    if (utility)
-    {
-        leaf += UtilitiesPrefix.size();
-        for (const auto& part : {directory.parent_path(), directory})
-        {
-            if (!std::filesystem::is_directory(std::filesystem::symlink_status(part, ec)))
-            {
-                lua_pushfstring(state, "Cannot read Lua module: %s", name);
-                return false;
-            }
-        }
-    }
-    const auto path = directory / DefinitionPaths::LuaFile(std::string(leaf));
-    std::string source;
-    if (!std::filesystem::is_regular_file(std::filesystem::symlink_status(path, ec)) ||
-        !ReadScript(path, source))
+    const auto* modules = static_cast<const LuaModules*>(lua_touserdata(state, lua_upvalueindex(1)));
+    const auto it = modules->sources.find(name);
+    if (it == modules->sources.end() || !it->second.source)
     {
         lua_pushfstring(state, "Cannot read Lua module: %s", name);
         return false;
     }
-    return luaL_loadbufferx(state, source.data(), source.size(),
-                            ("@" + path.generic_string()).c_str(), "t") == LUA_OK;
+    const auto& module = it->second;
+    return luaL_loadbufferx(state, module.source->data(), module.source->size(),
+                            module.chunkName.c_str(), "t") == LUA_OK;
 }
 
 int Require(lua_State* state)
 {
     std::size_t size;
     const char* name = luaL_checklstring(state, 1, &size);
-    constexpr std::string_view allowed = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_";
     std::string_view leaf(name, size);
-    const bool utility = leaf.starts_with(UtilitiesPrefix);
-    if (utility)
-    {
-        leaf.remove_prefix(UtilitiesPrefix.size());
-    }
-    luaL_argcheck(state, !leaf.empty() && leaf.size() <= 128 && leaf.find_first_not_of(allowed) == leaf.npos,
-                  1, "invalid module name");
+    if (leaf.starts_with(LuaModules::UtilitiesPrefix)) leaf.remove_prefix(LuaModules::UtilitiesPrefix.size());
+    luaL_argcheck(state, LuaModules::ValidName(leaf), 1, "invalid module name");
 
     // キャッシュは Lua 環境ごとに持ち、読み込み中だけ false を置いて循環を検出する。
     const int cache = lua_upvalueindex(2);
@@ -170,7 +132,7 @@ int Require(lua_State* state)
         return 1;
     }
     lua_pop(state, 1);
-    if (!CompileModule(state, name, utility))
+    if (!CompileModule(state, name))
     {
         return lua_error(state);
     }
@@ -248,30 +210,8 @@ void LuaEngine::Close::operator()(lua_State* state) const
     --liveStates;
 }
 
-bool LuaEngine::LoadFile(const std::filesystem::path& path)
-{
-    std::string source;
-    if (!ReadScript(path, source))
-    {
-        mError = "Cannot read Lua script: " + path.generic_string();
-        return false;
-    }
-    std::error_code error;
-    const auto root = std::filesystem::absolute(path, error).parent_path();
-    if (error)
-    {
-        mError = error.message();
-        return false;
-    }
-    return Load(source, path.generic_string(), &root);
-}
-
-bool LuaEngine::LoadSource(std::string_view source, const std::string& name)
-{
-    return Load(source, name, nullptr);
-}
-
-bool LuaEngine::Load(std::string_view source, const std::string& name, const std::filesystem::path* root)
+bool LuaEngine::LoadSource(std::string_view source, const std::string& name,
+                           std::shared_ptr<const LuaModules> modules)
 {
     std::unique_ptr<lua_State, Close> next(NewState());
     if (!next)
@@ -280,16 +220,11 @@ bool LuaEngine::Load(std::string_view source, const std::string& name, const std
         return false;
     }
     OpenLibraries(next.get(), mConsole);
-    if (root || !mUtilityDirectory.empty())
+    if (modules)
     {
-        const auto pushPath = [&](const std::filesystem::path& path) {
-            const auto bytes = path.u8string();
-            lua_pushlstring(next.get(), reinterpret_cast<const char*>(bytes.data()), bytes.size());
-        };
-        pushPath(root ? *root : std::filesystem::path{});
+        lua_pushlightuserdata(next.get(), const_cast<LuaModules*>(modules.get()));
         lua_newtable(next.get());
-        pushPath(mUtilityDirectory);
-        lua_pushcclosure(next.get(), detail::LuaCallback<Require>, 3);
+        lua_pushcclosure(next.get(), detail::LuaCallback<Require>, 2);
         lua_setglobal(next.get(), "require");
     }
     if (luaL_loadbufferx(next.get(), source.data(), source.size(), ("@" + name).c_str(), "t") != LUA_OK)
@@ -301,6 +236,7 @@ bool LuaEngine::Load(std::string_view source, const std::string& name, const std
         return false;
     }
     mState = std::move(next);
+    mModules = std::move(modules);
     return true;
 }
 

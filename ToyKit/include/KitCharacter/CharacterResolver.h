@@ -14,6 +14,8 @@ public:
     CharacterDefinitions() = default;
     CharacterDefinitions(const DefinitionPaths& paths, std::shared_ptr<const ParticleCatalog> catalog);
     void Clear();
+    std::shared_ptr<const LuaModules> Modules(const std::filesystem::path& local,
+                                              const std::filesystem::path& utilities);
     const SkillProjectile& Projectile(const DefinitionPaths& paths, const std::string& id);
     const StateGraph& Graph(const std::filesystem::path& file,
                             const StateGraph* native = nullptr);
@@ -28,6 +30,8 @@ private:
     std::map<ProjectileKey, std::exception_ptr> failedProjectiles;
     using Scripts = std::map<std::string, BehaviorDeclaration>;
     std::map<std::pair<std::filesystem::path, std::filesystem::path>, Scripts> scripts;
+    std::shared_ptr<const std::string> LuaSource(const Path& file);
+    std::map<std::pair<Path, Path>, std::shared_ptr<const LuaModules>> modules;
     std::map<Path, std::shared_ptr<const std::string>> luaSources;
     std::map<Path, std::exception_ptr> failedLuaSources;
     std::set<std::filesystem::path> verified;
@@ -38,7 +42,7 @@ struct ResolvedBehaviorScript
 {
     std::filesystem::path file;
     std::shared_ptr<const std::string> source;
-    std::filesystem::path utilityDirectory;
+    std::shared_ptr<const LuaModules> modules;
 };
 
 // 定義解決中だけ保持する。生成した個体にはパス設定やキャッシュを渡さない。

@@ -18,6 +18,7 @@ class LuaStateBehavior final : public Behavior
     std::filesystem::path file;
     std::string label;
     std::shared_ptr<const std::string> source;
+    std::shared_ptr<const LuaModules> modules;
     bool failed = false;
     std::string diagnostic;
     BehaviorContext* context = nullptr;
@@ -392,17 +393,15 @@ class LuaStateBehavior final : public Behavior
     }
 public:
     LuaStateBehavior(std::filesystem::path path, std::string name, std::shared_ptr<const std::string> text,
-                     const std::filesystem::path& utilityDirectory)
-        : file(std::move(path)), label(std::move(name)), source(std::move(text))
+                     std::shared_ptr<const LuaModules> dependencies)
+        : file(std::move(path)), label(std::move(name)), source(std::move(text)), modules(std::move(dependencies))
     {
         if (!source) throw std::invalid_argument("Missing Lua behavior source");
-        engine.SetUtilityDirectory(utilityDirectory);
     }
     std::string PrepareEnter() override
     {
         engine.mModule = true;
-        const auto root = std::filesystem::absolute(file).parent_path();
-        if (!engine.Load(*source, file.generic_string(), &root))
+        if (!engine.LoadSource(*source, file.generic_string(), modules))
         {
             return engine.LastError();
         }
@@ -498,8 +497,8 @@ std::span<const BehaviorContextMethod> BehaviorContextMethods()
 
 std::unique_ptr<Behavior> MakeLuaStateBehavior(const std::filesystem::path& path, std::string label,
                                                std::shared_ptr<const std::string> source,
-                                               const std::filesystem::path& utilityDirectory)
+                                               std::shared_ptr<const LuaModules> dependencies)
 {
-    return std::make_unique<LuaStateBehavior>(path, std::move(label), std::move(source), utilityDirectory);
+    return std::make_unique<LuaStateBehavior>(path, std::move(label), std::move(source), std::move(dependencies));
 }
 } // namespace toy::kit::runtime

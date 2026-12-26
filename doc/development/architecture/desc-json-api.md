@@ -183,6 +183,7 @@ C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Desig
 - `EnvironmentAsset.h` の参照解決 API はシーンの `ParticleCatalog` を使う。`SceneEnvironment` が確定した `EnvironmentAsset` を Runtime に渡す。粒子の更新時には保存済みの各プリセットと編集中の設定を分けて再解決する。
 - `ResolveCharacterTemplate` はキャラクター ID ごとに StateGraph と各状態の Lua ソースを解決する。プレイヤースキルが有効な場合は、弾と飛翔時・着弾時の粒子もここで解決する。ファイルの参照には `CharacterResolver` が保持する `DefinitionPaths` を使う。
 - `CharacterResolver::ResolveScript` は解決済みの絶対パスをキーに、Lua Behavior の本文と読み込み失敗を `CharacterDefinitions` に保存する。複数のキャラクターや状態が同じファイルを参照しても、同じキャッシュでは一度だけ読み込む。未保存の `draftSource` は空文字列でも優先し、キャッシュには書き込まない。
+- `CharacterDefinitions::Modules` は Behavior と標準 Utilities のディレクトリの組ごとに `LuaModules` を作る。動的なモジュール名にも対応するため、各ディレクトリ直下の有効な名前の Lua ファイルを事前取得する。ソースは Behavior 本体と同じ絶対パスのキャッシュで共有する。個体生成時と実行中の `require` はメモリ上のソースだけを参照し、実際に要求されたモジュールだけを VM 内でコンパイルして実行する。
 - `CharacterTemplate` と各 Behavior は読み取り専用の本文を共有し、Lua VM とモジュールの状態は個別に持つ。シーンの `RefreshDefinitions` は新しいキャッシュで解決し直す。Designer ではグラフを開き直すときとプレビューの明示的な再読み込み時に各キャッシュをクリアする。保存時の外部変更検出はディスク上の最新の原文を使う。
 - `CharacterRegistry` は登録と検索を担当する。`CharacterResolver` が Lua 宣言の読み込み、制作時の API 照合、`CharacterDefinitions` のキャッシュ利用を担当し、グラフと登録内容の整合性は `ValidateCharacterGraph` で検証する。`CharacterTemplate` と個体にはキャッシュを引き継がない。
 - `CharacterRuntime` は準備済みの `CharacterAsset` を受け取る。状態への進入やスキル発動時に定義ファイルを読み直す必要はない。

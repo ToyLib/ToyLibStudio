@@ -1,5 +1,6 @@
 #include "TestSupport.h"
 #include "KitScript/LuaEngine.h"
+#include "KitCharacter/CharacterResolver.h"
 #include "../../ToyKit/src/KitScript/LuaCallback.h"
 #include <stdexcept>
 
@@ -44,8 +45,10 @@ void RunLuaEngineTests()
     const auto path = std::filesystem::path(__FILE__).parent_path().parent_path()
                     / "fixtures" / "LuaEngine.lua";
     LuaEngine utilities;
-    utilities.SetUtilityDirectory(path.parent_path().parent_path().parent_path() / "ToyKit/Assets/Scripts/Utilities");
-    CHECK(utilities.LoadSource(R"lua(
+    toy::kit::runtime::CharacterDefinitions definitions;
+    const auto standard = definitions.Modules({}, path.parent_path().parent_path().parent_path() / "ToyKit/Assets/Scripts/Utilities");
+    auto load = [&](std::string_view script) { return utilities.LoadSource(script, "Utilities", standard); };
+    CHECK(load(R"lua(
         local Timer = require("ToyKit.Utilities.Timer")
         local Cooldown = require("ToyKit.Utilities.Cooldown")
         local Random = require("ToyKit.Utilities.Random")
@@ -72,17 +75,28 @@ void RunLuaEngineTests()
             assert(not busy and status == key and elapsed == 1 and reason == "reason")
         end
     )lua"));
-    CHECK(!utilities.LoadSource("require('ToyKit.Utilities.../Timer')"));
-    CHECK(!utilities.LoadSource("require('ToyKit.Utilities.Timer.lua')"));
-    CHECK(!utilities.LoadSource("require('ToyKit.Other.Timer')"));
-    CHECK(!utilities.LoadSource("require('Timer')"));
-    CHECK(!utilities.LoadSource("require('ToyKit.Utilities.Missing')"));
+    CHECK(!load("require('ToyKit.Utilities.../Timer')"));
+    CHECK(!load("require('ToyKit.Utilities.Timer.lua')"));
+    CHECK(!load("require('ToyKit.Other.Timer')"));
+    CHECK(!load("require('Timer')"));
+    CHECK(!load("require('ToyKit.Utilities.Missing')"));
     CHECK(utilities.LastError().find("ToyKit.Utilities.Missing") != std::string::npos);
+
+    // 最後の外部参照を解放し、失敗した再読み込み後に初めて require する。
+    LuaEngine delayed;
+    {
+        auto modules = std::make_shared<toy::kit::LuaModules>();
+        modules->sources["Late"] = {"@Late.lua", std::make_shared<const std::string>("return {ok=true}")};
+        CHECK(delayed.LoadSource("function run() assert(require('La' .. 'te').ok) end", "delayed", modules));
+    }
+    CHECK(!delayed.LoadSource("require('Absent')", "failed", standard));
+    CHECK(delayed.Call("run"));
 
     LuaEngine engine;
     CHECK(!engine.Call("update"));
-    CHECK(!engine.LoadFile(path.string() + ".missing"));
-    CHECK(engine.LoadFile(path));
+    const auto local = definitions.Modules(path.parent_path(), {});
+    const auto& entry = *local->sources.at("LuaEngine").source;
+    CHECK(engine.LoadSource(entry, path.string(), local));
     CHECK(engine.Call("update", 0.25));
     CHECK(engine.Call("check"));
 
@@ -94,7 +108,7 @@ void RunLuaEngineTests()
     CHECK(engine.LastError().find("NoSuchModule") != std::string::npos);
 
     LuaEngine other;
-    CHECK(other.LoadFile(path));
+    CHECK(other.LoadSource(entry, path.string(), local));
     CHECK(!other.Call("check"));
     CHECK(other.LastError().find("LuaEngine.lua:") != std::string::npos);
     CHECK(engine.Call("check"));

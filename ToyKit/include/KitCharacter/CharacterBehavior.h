@@ -15,7 +15,7 @@
 #include <string_view>
 #include <stdexcept>
 
-namespace toy::kit { class LuaLog; }
+namespace toy::kit { class LuaLog; struct LuaModules; }
 namespace toy::kit::runtime {
 
 struct Transition
@@ -306,6 +306,6 @@ public:
 
 std::unique_ptr<Behavior> MakeLuaStateBehavior(const std::filesystem::path& file, std::string label,
                                                std::shared_ptr<const std::string> source,
-                                               const std::filesystem::path& utilityDirectory = {});
+                                               std::shared_ptr<const LuaModules> modules = {});
 
 } // namespace toy::kit::runtime

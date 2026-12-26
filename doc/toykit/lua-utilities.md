@@ -41,5 +41,6 @@ return Watch
 
 - `require("ToyKit.Utilities.Timer")` は [標準の Utilities フォルダ](../../ToyKit/Assets/Scripts/Utilities) を参照します。`require("Timer")` は Behavior と同じフォルダの Timer.lua を参照します。読み込み結果は Lua 環境ごとにそれぞれの名前で保持されます。
 - Character Designer の **Convert to Lua** でプリセットを複製しても標準の参照は維持されます。共通関数を更新すると複製した Behavior にも反映されます。
-- C++ から LuaEngine を直接使う場合は、読み込み前に `SetUtilityDirectory` で ToyKit/Assets/Scripts/Utilities を指定します。キャラクターの Lua では定義解決時に取得した標準モジュールのディレクトリを自動で設定します。ファイルの場所がない `LoadSource` では標準モジュールのみ利用できます。
+- `CharacterResolver` は定義解決時に、Behavior と同じフォルダと標準 Utilities フォルダの直下から、モジュール名として有効な通常の `.lua` ファイルをまとめて読み込みます。入れ子の依存や関数内で初めて呼ぶ `require` も、この時点のソースを使います。ファイルを変更した場合はプレビューの再読み込みかシーンの定義更新を行ってください。
+- C++ から直接使う場合は `CharacterDefinitions::Modules(local, utilities)` の戻り値を `LuaEngine::LoadSource(source, name, modules)` に渡します。空のパスを指定したフォルダは対象外です。第 3 引数を省略すると `require` は登録されません。未登録の名前や循環参照は `require` の実行時にエラーになります。
 - 新しい Utility は英数字と下線の 1〜128 文字で命名し、ファイル名と大文字小文字を合わせてください。Utility 内の依存も `require("ToyKit.Utilities.Timer")` のように文字列で明記します。

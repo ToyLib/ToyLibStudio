@@ -1,5 +1,6 @@
 #include "KitCharacter/StateGraphJson.h"
 #include "KitCharacter/BehaviorJson.h"
+#include "KitScript/LuaEngine.h"
 #include "KitProjectile/ProjectileJson.h"
 #include "KitParticle/ParticleJson.h"
 #include "KitCharacter/CharacterResolver.h"
@@ -118,25 +119,59 @@ std::filesystem::path Absolute(const std::filesystem::path& path)
 ResolvedBehaviorScript CharacterResolver::ResolveScript(const CharacterRegistry::BehaviorSpec& spec) const
 {
     const auto file = ResolveScriptPath(paths, spec);
-    const auto utilities = paths.Resolve(DefinitionPaths::StandardUtilities());
-    // 下書きは空文字列も含めて優先し、保存済みのソースと混ぜない。
-    if (spec.draftSource)
-        return {file, std::make_shared<const std::string>(*spec.draftSource), utilities};
+    auto source = spec.draftSource ? std::make_shared<const std::string>(*spec.draftSource)
+                                   : definitions->LuaSource(file);
+    return {file, std::move(source), definitions->Modules(file.parent_path(), paths.Resolve(DefinitionPaths::StandardUtilities()))};
+}
 
+std::shared_ptr<const LuaModules> CharacterDefinitions::Modules(const Path& local, const Path& utilities)
+{
+    namespace fs = std::filesystem;
+    const auto key = std::pair{Absolute(local).lexically_normal(), Absolute(utilities).lexically_normal()};
+    if (auto it = modules.find(key); it != modules.end()) return it->second;
+    auto result = std::make_shared<LuaModules>();
+    // 動的な名前や入れ子の require にも対応するため、許可された直下の候補を一括取得する。
+    auto collect = [&](const Path& dir, std::string_view prefix) {
+        std::error_code ec;
+        if (dir.empty() || !fs::is_directory(fs::symlink_status(dir, ec))) return;
+        if (!prefix.empty() && !fs::is_directory(fs::symlink_status(dir.parent_path(), ec))) return;
+        for (const auto& entry : fs::directory_iterator(dir))
+        {
+            const auto& file = entry.path();
+            if (file.extension() != ".lua" || !fs::is_regular_file(entry.symlink_status(ec))) continue;
+            const auto name = file.stem().string();
+            if (!LuaModules::ValidName(name)) continue;
+            try
+            {
+                result->sources.emplace(std::string(prefix) + name,
+                    LuaModules::Module{"@" + file.generic_string(), LuaSource(file)});
+            }
+            catch (const std::runtime_error&)
+            {
+                // 無関係なファイルの破損では停止しない。要求された場合だけ VM がエラーを返す。
+            }
+        }
+    };
+    collect(key.first, {});
+    collect(key.second, LuaModules::UtilitiesPrefix);
+    modules.emplace(key, result);
+    return result;
+}
+
+std::shared_ptr<const std::string> CharacterDefinitions::LuaSource(const Path& file)
+{
     const auto key = Absolute(file).lexically_normal();
-    auto& sources = definitions->luaSources;
-    auto& failures = definitions->failedLuaSources;
-    if (auto it = sources.find(key); it != sources.end()) return {file, it->second, utilities};
-    if (auto it = failures.find(key); it != failures.end()) std::rethrow_exception(it->second);
+    if (auto it = luaSources.find(key); it != luaSources.end()) return it->second;
+    if (auto it = failedLuaSources.find(key); it != failedLuaSources.end()) std::rethrow_exception(it->second);
     try
     {
         auto source = std::make_shared<const std::string>(ReadLuaSource(file));
-        sources.emplace(key, source);
-        return {file, std::move(source), utilities};
+        luaSources.emplace(key, source);
+        return source;
     }
     catch (...)
     {
-        failures.emplace(key, std::current_exception());
+        failedLuaSources.emplace(key, std::current_exception());
         throw;
     }
 }
@@ -150,6 +185,7 @@ CharacterDefinitions::CharacterDefinitions(const DefinitionPaths& paths, std::sh
 void CharacterDefinitions::Clear()
 {
     scripts.clear();
+    modules.clear();
     luaSources.clear();
     failedLuaSources.clear();
     verified.clear();
