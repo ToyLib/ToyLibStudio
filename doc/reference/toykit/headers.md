@@ -73,7 +73,7 @@
 | [`KitCharacter/CharacterMarker.h`](../../../ToyKit/include/KitCharacter/CharacterMarker.h) | `CharacterMarker` | 個別 |
 | [`KitCharacter/CharacterModule.h`](../../../ToyKit/include/KitCharacter/CharacterModule.h) | `ActionDefinition`, `ResidentAction`, `InstantAction`, `ServiceAction`, `Action`, `Behavior`, `StateGraphBuilder`, `CharacterModule` | 個別 |
 | [`KitCharacter/CharacterRegistry.h`](../../../ToyKit/include/KitCharacter/CharacterRegistry.h) | `CharacterRegistry`, `BehaviorDeclaration` | 個別 |
-| [`KitCharacter/CharacterResolver.h`](../../../ToyKit/include/KitCharacter/CharacterResolver.h) | `CharacterDefinitions`, `CharacterResolver` | 個別 |
+| [`KitCharacter/CharacterResolver.h`](../../../ToyKit/include/KitCharacter/CharacterResolver.h) | `CharacterDefinitions`, `ResolvedBehaviorScript`, `CharacterResolver` | 個別 |
 | [`KitCharacter/CharacterRuntime.h`](../../../ToyKit/include/KitCharacter/CharacterRuntime.h) | `CharacterRuntime` | 個別 |
 | [`KitCharacter/CombatSettings.h`](../../../ToyKit/include/KitCharacter/CombatSettings.h) | `CombatStyle`, `CombatPersonality`, `TargetingDesc` | 直接 |
 | [`KitCharacter/Control/PlayerControlDesc.h`](../../../ToyKit/include/KitCharacter/Control/PlayerControlDesc.h) | `PlayerMotionDesc`, `PlayerMotions`, `PlayerControlDesc`, `PlayerMotionBinding` | 個別 |

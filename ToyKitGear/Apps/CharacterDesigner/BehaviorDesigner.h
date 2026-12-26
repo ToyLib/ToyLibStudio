@@ -95,6 +95,8 @@ class BehaviorDesigner
         ImGui::PopStyleColor();
     }
     BehaviorDraft edits;
+    // フレームごとに作る Resolver も、同じ編集対象の間は定義を共有する。
+    std::shared_ptr<rt::CharacterDefinitions> definitions = std::make_shared<rt::CharacterDefinitions>();
     std::string script, source;
     std::string copyName;
     BehaviorLua editor;
@@ -830,8 +832,8 @@ class BehaviorDesigner
             {
                 try
                 {
-                    const auto source = rt::ReadLuaSource(rt::ResolveScriptPath(resolver.paths, spec));
-                    ImGui::TextUnformatted(source.c_str());
+                    const auto resolved = resolver.ResolveScript(spec);
+                    ImGui::TextUnformatted(resolved.source->c_str());
                 }
                 catch (const std::exception& e)
                 {
@@ -854,7 +856,7 @@ class BehaviorDesigner
             ImGui::SameLine();
             try
             {
-                Code(project, registry, actor);
+                Code(resolver, actor);
             }
             catch (const std::exception& e)
             {
@@ -1210,8 +1212,9 @@ class BehaviorDesigner
         }
     }
 
-    void Code(const Project& project, const rt::CharacterRegistry& registry, const CharacterDesc& character)
+    void Code(const rt::CharacterResolver& resolver, const CharacterDesc& character)
     {
+        const auto& registry = resolver.registry;
         const auto& state = draft.states[selected];
         auto it = registry.behaviors.find(state.behavior);
         if (it == registry.behaviors.end() || state.implementation != "Lua" || it->second.preset)
@@ -1221,7 +1224,7 @@ class BehaviorDesigner
         const auto& spec = it->second;
         if (script != state.behavior)
         {
-            source = spec.draftSource ? *spec.draftSource : ReadScript(project.Paths(), spec.script);
+            source = *resolver.ResolveScript(spec).source;
             script = state.behavior;
             editor.Open(source);
         }
@@ -1307,6 +1310,7 @@ public:
     bool Dirty() const { return creating || !edits.scripts.empty() || Changed(); }
     void Open(const rt::StateGraph& d, bool native = false)
     {
+        definitions->Clear();
         nativeSource = native;
         creating = false;
         Switch(Mode::Inspector);
@@ -1342,9 +1346,9 @@ public:
         }
         try
         {
-            auto registry = rt::CharacterResolver::ForProject(project.Paths(), character).registry;
-            edits.Apply(registry);
-            Code(project, registry, character);
+            auto resolver = rt::CharacterResolver::ForProject(project.Paths(), character, definitions);
+            edits.Apply(resolver.registry);
+            Code(resolver, character);
         }
         catch (const std::exception& e)
         {
@@ -1368,7 +1372,7 @@ public:
             }
             ImGui::SameLine();
         }
-        auto resolver = rt::CharacterResolver::ForProject(project.Paths(), character);
+        auto resolver = rt::CharacterResolver::ForProject(project.Paths(), character, definitions);
         auto& registry = resolver.registry;
         edits.Apply(registry);
         try
@@ -1604,7 +1608,7 @@ public:
                     ImGui::SameLine();
                     try
                     {
-                        Code(project, registry, character);
+                        Code(resolver, character);
                     }
                     catch (const std::exception& e)
                     {

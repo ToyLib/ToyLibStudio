@@ -8,6 +8,7 @@
 #include <deque>
 #include <functional>
 #include <map>
+#include <memory>
 #include <optional>
 #include <vector>
 #include <set>
@@ -304,7 +305,7 @@ public:
 };
 
 std::unique_ptr<Behavior> MakeLuaStateBehavior(const std::filesystem::path& file, std::string label,
-                                               std::string source,
+                                               std::shared_ptr<const std::string> source,
                                                const std::filesystem::path& utilityDirectory = {});
 
 } // namespace toy::kit::runtime

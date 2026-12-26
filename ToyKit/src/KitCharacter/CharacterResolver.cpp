@@ -1,4 +1,5 @@
 #include "KitCharacter/StateGraphJson.h"
+#include "KitCharacter/BehaviorJson.h"
 #include "KitProjectile/ProjectileJson.h"
 #include "KitParticle/ParticleJson.h"
 #include "KitCharacter/CharacterResolver.h"
@@ -8,10 +9,15 @@
 
 namespace toy::kit::runtime {
 
+CharacterResolver::CharacterResolver(DefinitionPaths mounted, std::shared_ptr<CharacterDefinitions> cache)
+    : paths(std::move(mounted)), definitions(cache ? std::move(cache) : std::make_shared<CharacterDefinitions>())
+{
+}
+
 CharacterResolver CharacterResolver::ForRuntime(const DefinitionPaths& paths, const CharacterDesc& data,
                                                   std::shared_ptr<CharacterDefinitions> definitions)
 {
-    CharacterResolver resolver{{}, paths, std::move(definitions)};
+    CharacterResolver resolver(paths, std::move(definitions));
     resolver.registry.RegisterProject(resolver.paths.GameRoot().filename().string(), data);
     resolver.LoadScripts();
     return resolver;
@@ -20,12 +26,12 @@ CharacterResolver CharacterResolver::ForRuntime(const DefinitionPaths& paths, co
 CharacterResolver CharacterResolver::ForProject(const DefinitionPaths& paths, const CharacterDesc& data,
                                                   std::shared_ptr<CharacterDefinitions> definitions)
 {
-    CharacterResolver resolver{{}, paths, std::move(definitions)};
+    CharacterResolver resolver(paths, std::move(definitions));
     auto& registry = resolver.registry;
     const bool linked = registry.RegisterProject(paths.GameRoot().filename().string(), data);
     const auto file = paths.DataRoot().empty() ? std::filesystem::path{}
         : std::filesystem::absolute(paths.Resolve(DefinitionPaths::CharacterAPI()));
-    const bool verified = linked && resolver.definitions && resolver.definitions->verified.contains(file);
+    const bool verified = linked && resolver.definitions->verified.contains(file);
     if (!verified && std::filesystem::exists(file))
     {
         TOY_PROFILE_SCOPE(catalog);
@@ -36,7 +42,7 @@ CharacterResolver CharacterResolver::ForProject(const DefinitionPaths& paths, co
                 registry.catalogStatus = "生成済み API を参照中。ゲーム固有の C++ 実装は未リンクです。";
             else if (!matches)
                 registry.catalogStatus = "API 一覧が古いためリンク済みの登録を使用します";
-            else if (resolver.definitions)
+            else
                 resolver.definitions->verified.insert(file);
         }
         catch (const std::exception& e)
@@ -64,8 +70,7 @@ std::filesystem::path ResolveScriptPath(const DefinitionPaths& paths,
 
 void CharacterResolver::LoadScripts()
 {
-    CharacterDefinitions local;
-    auto& cache = definitions ? definitions->scripts : local.scripts;
+    auto& cache = definitions->scripts;
     const auto absolute = [](const std::filesystem::path& dir) {
         return dir.empty() ? dir : std::filesystem::absolute(dir);
     };
@@ -110,6 +115,32 @@ std::filesystem::path Absolute(const std::filesystem::path& path)
 }
 }
 
+ResolvedBehaviorScript CharacterResolver::ResolveScript(const CharacterRegistry::BehaviorSpec& spec) const
+{
+    const auto file = ResolveScriptPath(paths, spec);
+    const auto utilities = paths.Resolve(DefinitionPaths::StandardUtilities());
+    // 下書きは空文字列も含めて優先し、保存済みのソースと混ぜない。
+    if (spec.draftSource)
+        return {file, std::make_shared<const std::string>(*spec.draftSource), utilities};
+
+    const auto key = Absolute(file).lexically_normal();
+    auto& sources = definitions->luaSources;
+    auto& failures = definitions->failedLuaSources;
+    if (auto it = sources.find(key); it != sources.end()) return {file, it->second, utilities};
+    if (auto it = failures.find(key); it != failures.end()) std::rethrow_exception(it->second);
+    try
+    {
+        auto source = std::make_shared<const std::string>(ReadLuaSource(file));
+        sources.emplace(key, source);
+        return {file, std::move(source), utilities};
+    }
+    catch (...)
+    {
+        failures.emplace(key, std::current_exception());
+        throw;
+    }
+}
+
 CharacterDefinitions::CharacterDefinitions(const DefinitionPaths& paths, std::shared_ptr<const ParticleCatalog> catalog)
 {
     if (!catalog) throw std::invalid_argument("Missing particle catalog");
@@ -119,6 +150,8 @@ CharacterDefinitions::CharacterDefinitions(const DefinitionPaths& paths, std::sh
 void CharacterDefinitions::Clear()
 {
     scripts.clear();
+    luaSources.clear();
+    failedLuaSources.clear();
     verified.clear();
     graphs.clear();
     particles.clear();

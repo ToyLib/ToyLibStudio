@@ -60,7 +60,7 @@ inline void CheckContext(toy::Application& app, const CharacterDesc& npc)
     CHECK(ctx.OffsetDistance() == 5 && ctx.OffsetDistance(3, 4) == 0);
     CHECK(!ctx.HasTarget() && !ctx.CanSee() && !ctx.Distance() && !ctx.TargetHomeDistance());
 
-    auto script = rt::MakeLuaStateBehavior("Context.lua", "Test.Context", R"lua(
+    auto script = rt::MakeLuaStateBehavior("Context.lua", "Test.Context", std::make_shared<const std::string>(R"lua(
         return {onTick=function(self, ctx)
             local n = ctx:getInt("visits")
             assert(ctx:offsetDistance() == ctx:param("radius") and ctx:offsetDistance(3, 4) == 0)
@@ -74,7 +74,7 @@ inline void CheckContext(toy::Application& app, const CharacterDesc& npc)
             end
             ctx:setInt("visits", n + 1)
         end}
-    )lua");
+    )lua"));
     CHECK(script->PrepareEnter().empty());
     auto tick = [&](int visits) {
         script->Tick(ctx, .01f);
@@ -189,7 +189,7 @@ inline void CheckStates(toy::Application& app, CharacterDesc data,
 {
     data.parameters = {{"life", 10}};
     Counters counts;
-    rt::CharacterResolver resolver{{}, game_entry::ProjectData(gameRoot)};
+    rt::CharacterResolver resolver{game_entry::ProjectData(gameRoot)};
     auto& registry = resolver.registry;
     auto spec = Spell(counts);
     spec.policy.cancelOnDamage = true;
@@ -296,7 +296,7 @@ inline void CheckCombo(toy::Application& app, CharacterDesc data,
         Status Update(Character&, float) override { throw std::runtime_error("probe"); }
     };
     Counters cast, stride, slash;
-    rt::CharacterResolver resolver{{}, game_entry::ProjectData(gameRoot)};
+    rt::CharacterResolver resolver{game_entry::ProjectData(gameRoot)};
     auto& registry = resolver.registry;
     registry.RegisterAction(Spell(cast));
     auto moving = Spell(stride, "Test.Stride");

@@ -1,26 +1,18 @@
 #include "KitCharacter/CharacterFile.h"
 #include "KitCharacter/CharacterAsset.h"
-#include "KitCharacter/BehaviorJson.h"
 
 namespace toy::kit::runtime {
 
 namespace {
-CharacterTemplate::Script ReadScript(const CharacterResolver& resolver, const CharacterRegistry::BehaviorSpec& spec)
-{
-    auto file = ResolveScriptPath(resolver.paths, spec);
-    return {file, spec.draftSource ? *spec.draftSource : ReadLuaSource(file),
-            resolver.paths.Resolve(DefinitionPaths::StandardUtilities())};
-}
+using Scripts = std::map<std::string, ResolvedBehaviorScript>;
 
-using Scripts = std::map<std::string, CharacterTemplate::Script>;
-
-Scripts ReadScripts(const CharacterResolver& resolver, const StateGraph& graph)
+Scripts ResolveGraphScripts(const CharacterResolver& resolver, const StateGraph& graph)
 {
     Scripts scripts;
     for (const auto& row : graph.states)
     {
         if (row.implementation == "Lua" && !scripts.contains(row.behavior))
-            scripts.emplace(row.behavior, ReadScript(resolver, resolver.registry.behaviors.at(row.behavior)));
+            scripts.emplace(row.behavior, resolver.ResolveScript(resolver.registry.behaviors.at(row.behavior)));
     }
     return scripts;
 }
@@ -71,14 +63,14 @@ std::unique_ptr<Behavior> ResolveBehavior(const CharacterResolver& resolver,
 {
     Scripts scripts;
     if (row.implementation == "Lua")
-        scripts.emplace(row.behavior, ReadScript(resolver, resolver.registry.behaviors.at(row.behavior)));
+        scripts.emplace(row.behavior, resolver.ResolveScript(resolver.registry.behaviors.at(row.behavior)));
     return CreateBehavior(resolver.registry, row, actor, scripts);
 }
 
 PreparedBehaviors ResolveScripts(const CharacterResolver& resolver, const StateGraph& graph,
                                  const std::string& actor)
 {
-    return Prepare(resolver.registry, graph, actor, ReadScripts(resolver, graph), true);
+    return Prepare(resolver.registry, graph, actor, ResolveGraphScripts(resolver, graph), true);
 }
 
 CharacterTemplate ResolveCharacterTemplate(CharacterResolver resolver, const CharacterDesc& data, const StateGraph* draft)
@@ -96,8 +88,7 @@ CharacterTemplate ResolveCharacterTemplate(CharacterResolver resolver, const Cha
     std::filesystem::path path;
     try
     {
-        CharacterDefinitions local;
-        auto& definitions = resolver.definitions ? *resolver.definitions : local;
+        auto& definitions = resolver.Definitions();
         const auto& paths = resolver.paths;
         const auto* selected = draft;
         if (!selected && paths.Enabled())
@@ -117,7 +108,7 @@ CharacterTemplate ResolveCharacterTemplate(CharacterResolver resolver, const Cha
         if (data.role == CharacterRole::Player && registry.skillProjectiles)
             registry.skillProjectiles = ResolveSkills(definitions, paths, data);
         StateGraph graph = definition;
-        auto scripts = ReadScripts(resolver, graph);
+        auto scripts = ResolveGraphScripts(resolver, graph);
         return {data, std::move(registry), std::move(graph), std::move(scripts)};
     }
     catch (const std::exception& e)

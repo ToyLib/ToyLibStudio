@@ -141,6 +141,8 @@ auto resolved = toy::kit::runtime::ResolveCharacterTemplate(std::move(resolver),
 
 シーン初期化時に解決済みのテンプレートを渡す。個体ごとに `CharacterTemplate::Instantiate()` が独立した Behavior と Lua VM を用意する。再出現時も同じ生成関数を使う。
 
+複数のキャラクターをまとめて解決するときは、同じ `std::shared_ptr<toy::kit::runtime::CharacterDefinitions>` を `CharacterResolver::ForRuntime` または `ForProject` の第 3 引数に渡す。`ResolveScript(spec)` が返す `ResolvedBehaviorScript::source` は読み取り専用の共有文字列。ファイルの修正後に読み直すには、新しいキャッシュで解決するか `CharacterDefinitions::Clear()` を呼ぶ。既存のテンプレートと個体は解決時の本文を保持する。
+
 ```cpp
 auto create = toy::kit::character::MakeEnemyFactory(std::move(resolved));
 RegisterEnemy(c.id, std::move(create));

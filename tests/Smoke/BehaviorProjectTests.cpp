@@ -338,6 +338,44 @@ ctx -- receiver
         std::ofstream(manifest) << R"({"version":1,"id":"StarRelay.CacheProbe","requiredActions":[]})";
         std::ofstream(scripts / "CacheProbe.lua") << "return {}";
         auto cache = std::make_shared<rt::CharacterDefinitions>();
+        // 別のキャラクターと解決経路でも同じファイルを一度だけ読み込む。
+        const auto lua = scripts / "CacheProbe.lua";
+        const std::string id = "StarRelay.CacheProbe";
+        auto graph = d;
+        graph.states.back().behavior = id;
+        auto runtime = rt::CharacterResolver::ForRuntime(project.Paths(), guide, cache);
+        auto firstTemplate = rt::ResolveCharacterTemplate(runtime, guide, &graph);
+        const auto originalSource = firstTemplate.scripts.at(id).source;
+        CHECK(*originalSource == "return {}");
+        fs::remove(lua);
+        auto another = guide;
+        another.id = "OtherGuide";
+        auto designer = rt::CharacterResolver::ForProject(project.Paths(), another, cache);
+        const auto secondTemplate = rt::ResolveCharacterTemplate(designer, another, &graph);
+        CHECK(secondTemplate.scripts.at(id).source == originalSource);
+        const auto& row = graph.states.back();
+        CHECK(rt::ResolveBehavior(designer, row, another.id)->PrepareEnter().empty());
+        CHECK(rt::ResolveScripts(runtime, graph, guide.id).contains(row.id));
+        auto& spec = designer.registry.behaviors.at(id);
+        spec.draftSource = "return {draft=true}";
+        CHECK(*designer.ResolveScript(spec).source == *spec.draftSource);
+        spec.draftSource.reset();
+        CHECK(designer.ResolveScript(spec).source == originalSource);
+        cache->Clear();
+        auto missing = [&] {
+            try { designer.ResolveScript(spec); }
+            catch (const std::exception&) { return true; }
+            return false;
+        };
+        CHECK(missing());
+        std::ofstream(lua) << "return {updated=true}";
+        CHECK(missing());
+        cache->Clear();
+        CHECK(*designer.ResolveScript(spec).source == "return {updated=true}");
+        CHECK(*originalSource == "return {}");
+        auto one = firstTemplate.Instantiate();
+        auto two = secondTemplate.Instantiate();
+        CHECK(one.behaviors.at(row.id).instance != two.behaviors.at(row.id).instance);
         auto create = [&](const auto& data) {
             return rt::CharacterResolver::ForProject(game_entry::ProjectData(project.game), data, cache).registry;
         };

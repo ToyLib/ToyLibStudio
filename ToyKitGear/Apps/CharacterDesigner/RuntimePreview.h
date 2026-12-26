@@ -355,6 +355,7 @@ public:
     {
         try
         {
+            resolver.Definitions().Clear();
             actor->ReloadScripts(ResolveScripts(resolver, definition, actor->DefinitionId()));
             reloadStatus = "Lua reloaded";
             return true;

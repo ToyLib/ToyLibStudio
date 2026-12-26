@@ -171,15 +171,7 @@ std::string BehaviorDraft::Copy(const Project& project, const std::string& name,
     {
         throw std::invalid_argument("Missing Lua: " + id);
     }
-    std::string text;
-    if (spec.draftSource)
-    {
-        text = *spec.draftSource;
-    }
-    else
-    {
-        text = rt::ReadLuaSource(rt::ResolveScriptPath(resolver.paths, spec));
-    }
+    std::string text = *resolver.ResolveScript(spec).source;
     // Older behaviors may start with a local module import. Embed the module in
     // the copy so editing an existing helper does not change the new character.
     const std::string call = " = require(\"";

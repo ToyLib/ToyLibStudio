@@ -28,8 +28,17 @@ private:
     std::map<ProjectileKey, std::exception_ptr> failedProjectiles;
     using Scripts = std::map<std::string, BehaviorDeclaration>;
     std::map<std::pair<std::filesystem::path, std::filesystem::path>, Scripts> scripts;
+    std::map<Path, std::shared_ptr<const std::string>> luaSources;
+    std::map<Path, std::exception_ptr> failedLuaSources;
     std::set<std::filesystem::path> verified;
     std::map<std::filesystem::path, StateGraph> graphs;
+};
+
+struct ResolvedBehaviorScript
+{
+    std::filesystem::path file;
+    std::shared_ptr<const std::string> source;
+    std::filesystem::path utilityDirectory;
 };
 
 // 定義解決中だけ保持する。生成した個体にはパス設定やキャッシュを渡さない。
@@ -37,7 +46,11 @@ struct CharacterResolver
 {
     CharacterRegistry registry;
     DefinitionPaths paths{{}, {}};
-    std::shared_ptr<CharacterDefinitions> definitions{};
+    CharacterResolver() = default;
+    explicit CharacterResolver(DefinitionPaths mounted, std::shared_ptr<CharacterDefinitions> cache = {});
+    CharacterDefinitions& Definitions() const { return *definitions; }
+
+    ResolvedBehaviorScript ResolveScript(const CharacterRegistry::BehaviorSpec& spec) const;
 
     // 本編は作品がマウントした入力だけを使い、Generated は参照しない。
     static CharacterResolver ForRuntime(const DefinitionPaths& paths, const CharacterDesc& data,
@@ -48,6 +61,7 @@ struct CharacterResolver
 
 private:
     void LoadScripts();
+    std::shared_ptr<CharacterDefinitions> definitions = std::make_shared<CharacterDefinitions>();
 };
 
 void ValidateCharacterGraph(const CharacterRegistry& registry, const CharacterDesc& data, const StateGraph& graph);

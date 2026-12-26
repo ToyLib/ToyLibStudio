@@ -1220,7 +1220,7 @@ void CheckRuntimeNPC(toy::Application& app)
             controller.Update(cat, .05f);
         }
         CHECK(ctx.Status(once.handle).status == rt::ActionStatus::Completed && player->CurrentClip() == 0);
-        auto script = rt::MakeLuaStateBehavior({}, "Motion", R"lua(
+        auto script = rt::MakeLuaStateBehavior({}, "Motion", std::make_shared<const std::string>(R"lua(
             return {onEnter=function(self,ctx)
                 assert(ctx:request("ToyKit.PlayMotion", {name="CAT_PUNCH"}) == "Rejected")
                 local result, handle = ctx:request("ToyKit.PlayMotion", {name="punch", loop=true, blendIn=0, blendOut=0.1})
@@ -1230,7 +1230,7 @@ void CheckRuntimeNPC(toy::Application& app)
                 assert(ctx:cancel(self.handle))
                 assert(ctx:status(self.handle) == "Cancelled")
             end}
-        )lua");
+        )lua"));
         CHECK(script->PrepareEnter().empty());
         script->Lifecycle(ctx, rt::Phase::Enter);
         CHECK(script->Diagnostic().empty() && player->IsLooping() && player->CurrentClip() == 4);
@@ -1956,7 +1956,7 @@ void CheckCharacterLights(toy::Application& app)
         controller.actions.emplace("ToyKit.SetLight", registry.actions.at("ToyKit.SetLight"));
         rt::BehaviorContext ctx{body, {}, controller};
         ctx.allowed = {"ToyKit.SetLight"};
-        auto script = rt::MakeLuaStateBehavior({}, "Lights", R"lua(
+        auto script = rt::MakeLuaStateBehavior({}, "Lights", std::make_shared<const std::string>(R"lua(
             return {
                 onEnter=function(self, ctx)
                     assert(ctx:request("ToyKit.SetLight", {name="missing", enabled=true}) == "Rejected")
@@ -1966,17 +1966,17 @@ void CheckCharacterLights(toy::Application& app)
                     ctx:request("ToyKit.SetLight", {name="MasterSpot", enabled=true})
                 end
             }
-        )lua");
+        )lua"));
         CHECK(script->PrepareEnter().empty());
         script->Lifecycle(ctx, rt::Phase::Enter);
         CHECK(script->Diagnostic().empty() && !spot->IsEnabled());
         script->Lifecycle(ctx, rt::Phase::Exit);
         CHECK(script->Diagnostic().empty() && spot->IsEnabled() && registered.size() == initial + 1);
-        auto invalid = rt::MakeLuaStateBehavior({}, "Invalid", R"lua(
+        auto invalid = rt::MakeLuaStateBehavior({}, "Invalid", std::make_shared<const std::string>(R"lua(
             return {onEnter=function(self,ctx)
                 ctx:request("ToyKit.SetLight", {name="MasterSpot", enabled="false"})
             end}
-        )lua");
+        )lua"));
         CHECK(invalid->PrepareEnter().empty());
         invalid->Lifecycle(ctx, rt::Phase::Enter);
         CHECK(!invalid->Diagnostic().empty() && spot->IsEnabled());
