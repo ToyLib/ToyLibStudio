@@ -155,8 +155,8 @@ void StudioProjectInitialization()
     {
         CHECK(fs::is_directory(game / "KitGear" / DefinitionPaths::DefaultDirectory(folder)));
     }
-    game_entry::ProjectSettings config(game);
-    config.Set(game_entry::ProjectData::Models, "Art");
+    toy::kit::DirectorySettingsDocument config(game_entry::SettingsFile(game));
+    config.settings.Set(game_entry::ProjectData::Models, "Art");
     config.Save();
     bool rejected = false;
     try
@@ -167,7 +167,7 @@ void StudioProjectInitialization()
     {
         rejected = true;
     }
-    CHECK(rejected && game_entry::ProjectSettings(game).Value(game_entry::ProjectData::Models) == "Art");
+    CHECK(rejected && toy::kit::LoadDirectorySettings(game_entry::SettingsFile(game)).Value(game_entry::ProjectData::Models) == "Art");
     CHECK(fs::file_size(game / "Entry.h") == 8);
     CHECK(!fs::exists(root / "Runtime/KitGear"));
     fs::remove_all(root);
@@ -178,16 +178,25 @@ void GearConfigSaving()
     namespace fs = std::filesystem;
     const auto game = NewTestDirectory("GearConfig");
     fs::create_directories(game / "KitGear");
-    game_entry::ProjectSettings config(game);
+    toy::kit::DirectorySettingsDocument config(game_entry::SettingsFile(game));
     const auto file = game / "KitGear/Settings.json";
     CHECK(config.File() == file && !fs::exists(file) && !config.Dirty());
-    CHECK(config.Value(game_entry::ProjectData::SE) == "SE");
-    config.Set(game_entry::ProjectData::Models, "Art/Meshes");
+    CHECK(config.settings.Value(game_entry::ProjectData::SE) == "SE");
+    toy::kit::DirectorySettings values;
+    values.Set(game_entry::ProjectData::Models, "Art/Meshes");
+    CHECK(values.Directories(file.parent_path()).at(game_entry::ProjectData::Models) == "Art/Meshes");
+    config.settings = values;
+    CHECK(config.Dirty());
+    config.settings.Reset();
+    CHECK(!config.Dirty());
+    config.Save();
+    CHECK(!fs::exists(file));
+    config.settings = values;
     CHECK(config.Dirty());
     config.Save();
     CHECK(!config.Dirty() && game_entry::ProjectData(game).Directory(game_entry::ProjectData::Models) == game / "KitGear/Art/Meshes");
     CHECK(!fs::exists(game / "KitGear/Art"));
-    config.Set(game_entry::ProjectData::Models, "../outside");
+    config.settings.Set(game_entry::ProjectData::Models, "../outside");
     bool rejected = false;
     try
     {
@@ -197,8 +206,8 @@ void GearConfigSaving()
     {
         rejected = true;
     }
-    CHECK(rejected && game_entry::ProjectSettings(game).Value(game_entry::ProjectData::Models) == "Art/Meshes");
-    config.Reset();
+    CHECK(rejected && toy::kit::LoadDirectorySettings(game_entry::SettingsFile(game)).Value(game_entry::ProjectData::Models) == "Art/Meshes");
+    config.settings.Reset();
     std::ofstream(file) << R"({"other":42,"directories":{"se":"SFX","future":"Extra"}})";
     rejected = false;
     try
@@ -210,8 +219,8 @@ void GearConfigSaving()
         rejected = true;
     }
     CHECK(rejected);
-    game_entry::ProjectSettings reload(game);
-    reload.Reset();
+    toy::kit::DirectorySettingsDocument reload(game_entry::SettingsFile(game));
+    reload.settings.Reset();
     reload.Save();
     CHECK(fs::exists(game / "KitGear/Settings.json.bak01"));
     const auto saved = nlohmann::json::parse(std::ifstream(file));
@@ -679,14 +688,14 @@ void RemappedDefinitions()
     const auto game = NewTestDirectory("RemappedDefinitions");
     const auto data = game / "KitGear";
     fs::create_directory(data);
-    game_entry::ProjectSettings settings(game);
-    settings.Set(D::StateGraphs, "AI/States");
-    settings.Set(D::BehaviorOverrides, "AI/Overrides");
-    settings.Set(D::BehaviorScripts, "Code/AI");
-    settings.Set(D::GameBehaviorScripts, "Code/Registered");
-    settings.Set(D::Projectiles, "Magic/Spells");
-    settings.Set(D::ProjectileScripts, "Code/Flight");
-    settings.Save();
+    toy::kit::DirectorySettingsDocument document(game_entry::SettingsFile(game));
+    document.settings.Set(D::StateGraphs, "AI/States");
+    document.settings.Set(D::BehaviorOverrides, "AI/Overrides");
+    document.settings.Set(D::BehaviorScripts, "Code/AI");
+    document.settings.Set(D::GameBehaviorScripts, "Code/Registered");
+    document.settings.Set(D::Projectiles, "Magic/Spells");
+    document.settings.Set(D::ProjectileScripts, "Code/Flight");
+    document.Save();
 
     const game_entry::ProjectData editor(game);
     toy::AssetManager assets;
@@ -716,8 +725,8 @@ void RemappedDefinitions()
     CHECK(runtimePaths.ProjectileScript("Ice.lua") == data / "Code/Flight/Ice.lua");
     CHECK(assets.ResolveLogicalPath(D::Projectile("Ice")) == data / "Magic/Spells/Ice.json");
     CHECK(!fs::exists(data / "StateGraphs") && !fs::exists(data / "Scripts"));
-    settings.Reset();
-    settings.Save();
+    document.settings.Reset();
+    document.Save();
     CHECK(game_entry::ProjectData(game).Directory(D::BehaviorScripts) == data / "Scripts/Behaviors");
     game_entry::ProjectData::Mount(assets, game);
     CHECK(!runtime::CharacterResolver::ForRuntime(assets, {}, cache).registry.behaviors.contains("Test.Dog"));

@@ -44,7 +44,7 @@ inline void Initialize(const fs::path& game)
         throw std::runtime_error(toy::kit::gear::Tr("Cannot create KitGear. Reload the project."));
     }
     // Git でも空の KitGear が残るよう、標準設定を明示する。
-    game_entry::ProjectSettings::Create(game);
+    toy::kit::CreateDirectorySettings(game_entry::SettingsFile(game));
     std::error_code ec;
     if (!game_entry::ProjectData(game).EnsureDirectories(ec))
     {

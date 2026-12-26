@@ -21,7 +21,7 @@ struct GearConfig::Workspace
     toy::kit::gear::ImGuiSystem::PanelHandle panel;
     std::vector<fs::path> games = config::Projects();
     fs::path game, pending;
-    std::optional<game_entry::ProjectSettings> settings;
+    std::optional<toy::kit::DirectorySettingsDocument> document;
     std::string status;
     bool error = false;
     bool uninitialized = false;
@@ -38,7 +38,7 @@ struct GearConfig::Workspace
     void Open(fs::path next)
     {
         game = std::move(next);
-        settings.reset();
+        document.reset();
         uninitialized = false;
         status.clear();
         error = false;
@@ -49,15 +49,11 @@ struct GearConfig::Workspace
                 uninitialized = true;
                 return;
             }
-            settings.emplace(game);
-            for (auto folder : toy::kit::DefinitionPaths::Folders)
-            {
-                settings->Value(folder);
-            }
+            document.emplace(game_entry::SettingsFile(game));
         }
         catch (const std::exception& e)
         {
-            settings.reset();
+            document.reset();
             error = true;
             status = e.what();
         }
@@ -65,7 +61,7 @@ struct GearConfig::Workspace
 
     void RequestOpen(const fs::path& next)
     {
-        if (settings && settings->Dirty())
+        if (document && document->Dirty())
         {
             pending = next;
         }
@@ -79,7 +75,7 @@ struct GearConfig::Workspace
     {
         try
         {
-            settings->Save();
+            document->Save();
             status = Tr("Settings.json saved. Changes apply when you next start a game or tool.");
             error = false;
         }
@@ -92,7 +88,7 @@ struct GearConfig::Workspace
 
     void StandardAssets()
     {
-        ImGui::BeginDisabled(settings->Dirty());
+        ImGui::BeginDisabled(document->Dirty());
         if (ImGui::Button(Label("Copy built-in assets")))
         {
             ImGui::OpenPopup("ToyKit Assets");
@@ -154,7 +150,7 @@ struct GearConfig::Workspace
                 {
                     config::Initialize(game);
                     Open(game);
-                    if (settings)
+                    if (document)
                     {
                         status = Tr("KitGear created.");
                     }
@@ -199,11 +195,11 @@ struct GearConfig::Workspace
             ImGui::AlignTextToFramePadding();
             ImGui::TextUnformatted(toy::kit::DefinitionPaths::DefaultDirectory(folder));
             ImGui::TableSetColumnIndex(1);
-            auto value = settings->Value(folder);
+            auto value = document->settings.Value(folder);
             ImGui::SetNextItemWidth(-1);
             if (ImGui::InputText("##path", &value))
             {
-                settings->Set(folder, value);
+                document->settings.Set(folder, value);
                 status.clear();
             }
             ImGui::TableSetColumnIndex(2);
@@ -214,7 +210,7 @@ struct GearConfig::Workspace
             {
                 ImGui::TextColored(toy::kit::gear::theme::Warning(), "%s", Tr("Check##Folder"));
             }
-            else if (fs::is_directory(settings->File().parent_path() / dir, ec))
+            else if (fs::is_directory(document->File().parent_path() / dir, ec))
             {
                 ImGui::TextColored(toy::kit::gear::theme::Accent(), "%s", Tr("Exists"));
             }
@@ -226,7 +222,7 @@ struct GearConfig::Workspace
             ImGui::BeginDisabled(value == toy::kit::DefinitionPaths::DefaultDirectory(folder));
             if (ImGui::SmallButton(Label("Restore default")))
             {
-                settings->Set(folder, toy::kit::DefinitionPaths::DefaultDirectory(folder));
+                document->settings.Set(folder, toy::kit::DefinitionPaths::DefaultDirectory(folder));
                 status.clear();
             }
             ImGui::EndDisabled();
@@ -273,10 +269,10 @@ struct GearConfig::Workspace
             {
                 RequestOpen(std::find(games.begin(), games.end(), game) == games.end() ? games.front() : game);
             }
-            else if (!settings || !settings->Dirty())
+            else if (!document || !document->Dirty())
             {
                 game.clear();
-                settings.reset();
+                document.reset();
                 status.clear();
             }
         }
@@ -288,12 +284,12 @@ struct GearConfig::Workspace
         {
             InitializePanel();
         }
-        if (settings)
+        if (document)
         {
-            ImGui::TextDisabled("%s", Utf8(settings->File()).c_str());
+            ImGui::TextDisabled("%s", Utf8(document->File()).c_str());
             ImGui::TextWrapped("%s", Tr("Saving does not move files. Move assets to the updated folders."));
             DirectoryTable();
-            const bool dirty = settings->Dirty();
+            const bool dirty = document->Dirty();
             ImGui::BeginDisabled(!dirty);
             if (ImGui::Button(Label("Save"), {110, 0}) ||
                 (dirty && ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_S, false)))
@@ -304,12 +300,12 @@ struct GearConfig::Workspace
             ImGui::SameLine();
             if (ImGui::Button(Label("Restore all defaults")))
             {
-                settings->Reset();
+                document->settings.Reset();
                 status.clear();
             }
             ImGui::SameLine();
             StandardAssets();
-            if (settings->Dirty())
+            if (document->Dirty())
             {
                 ImGui::SameLine();
                 ImGui::TextColored(toy::kit::gear::theme::Warning(), "%s", Tr("Unsaved"));

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "KitCore/DefinitionPaths.h"
-#include "KitStudio/DirectorySettings.h"
+#include "KitStudio/DirectorySettingsJson.h"
 #include "Utils/Log.h"
 
 namespace game_entry {
@@ -12,14 +12,10 @@ inline std::filesystem::path DefinitionRoot(const std::filesystem::path& game)
     return game / "KitGear";
 }
 
-class ProjectSettings : public toy::kit::DirectorySettings
+inline std::filesystem::path SettingsFile(const std::filesystem::path& game)
 {
-    using Path = std::filesystem::path;
-    static Path FileFor(const Path& game) { return DefinitionRoot(game) / "Settings.json"; }
-public:
-    explicit ProjectSettings(const Path& game) : DirectorySettings(FileFor(game)) {}
-    static void Create(const Path& game) { DirectorySettings::Create(FileFor(game)); }
-};
+    return DefinitionRoot(game) / "Settings.json";
+}
 
 class ProjectData : public toy::kit::DefinitionPaths
 {
@@ -30,7 +26,7 @@ class ProjectData : public toy::kit::DefinitionPaths
         Config config{DefinitionRoot(game), {}};
         try
         {
-            config.directories = ProjectSettings(game).Directories();
+            config.directories = toy::kit::LoadDirectorySettings(SettingsFile(game)).Directories(config.root);
         }
         catch (const std::exception& e)
         {
