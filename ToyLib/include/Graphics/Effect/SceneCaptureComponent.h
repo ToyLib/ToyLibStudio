@@ -1,4 +1,5 @@
 #pragma once
+#include "Graphics/Effect/SceneCaptureTypes.h"
 
 #include "Engine/Core/Component.h"
 #include "Utils/MathUtil.h" // Matrix4, Vector3
@@ -7,25 +8,6 @@
 #include "Engine/Core/Actor.h"
 
 namespace toy {
-
-//==============================================================================
-// キャプチャーモード
-//==============================================================================
-enum class CaptureMode
-{
-    Fixed,   // Actor基準の固定カメラ
-    Mirror,  // 鏡：メインカメラを反射
-    Water    // 水面：
-};
-
-//==============================================================================
-// レンダリング先のサーフェス情報
-//==============================================================================
-struct SurfaceInfo
-{
-    float scWidth  { 1.0f };  // スクリーン上にスケールされる実サイズ
-    float scHeight { 1.0f };
-};
 
 // レンダラーに渡す視点と描画先の指定。
 struct SceneCaptureRequest;

@@ -25,6 +25,8 @@
 #include "KitCharacter/AttackAction.h"
 #include "../../ToyKitGear/Apps/ProjectileDesigner/Editor.h"
 #include "KitProjectile/ProjectileShot.h"
+#include "KitObject/SceneCaptureRuntime.h"
+#include "Graphics/Effect/RenderSurfaceComponent.h"
 #include "KitScene/CastActor.h"
 #include "KitScene/SceneAudio.h"
 #include "KitCharacter/CharacterFactory.h"
@@ -2956,6 +2958,11 @@ void CheckFieldBoundary(toy::Application& app)
             SetHudLayout(ParseHudLayout(R"({"version":1,"id":"Snow","slots":[
                 {"id":"View","type":"Image","capturePreset":"PlayerCamera","layout":{"size":[320,180]}}
             ]})"));
+            toy::kit::SceneCaptureDesc custom;
+            custom.id = "CodeOnlyCamera";
+            custom.camera.width = 384;
+            RegisterSceneCapture(custom);
+            CHECK(RegisterSceneCapture(custom.id).camera.width == 384);
             auto& playerView = RegisterSceneCapture("PlayerCamera");
             CHECK(playerView.material == toy::SurfaceMode::Monitor); // project overrides standard
             for (const char* id : {"Mirror", "Water", "Monitor", "RearView", "MiniMap"})
@@ -2968,7 +2975,7 @@ void CheckFieldBoundary(toy::Application& app)
         void SpawnCharacters() override { player = SpawnLayoutPlayer("Momotaro", {}); }
     } snow;
     snow.Init({&app});
-    CHECK(snow.CapturePresets().size() == 6 && snow.Captures().empty());
+    CHECK(snow.CapturePresets().size() == 7 && snow.Captures().empty());
     CHECK(!snow.HudCaptureActor("MiniMap"));
     auto* camera = snow.HudCaptureActor("PlayerCamera");
     CHECK(camera && !camera->GetComponent<toy::RenderSurfaceComponent>());

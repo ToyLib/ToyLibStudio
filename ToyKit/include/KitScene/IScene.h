@@ -22,7 +22,7 @@
 #include "KitScenario/ScenarioPlayer.h"
 #include "KitEvent/EventBus.h"
 #include "KitGameplay/Interaction.h"
-#include "KitObject/SceneCaptureData.h"
+#include "KitObject/SceneCaptureDesc.h"
 #include <map>
 #include <span>
 #include <optional>
@@ -314,7 +314,8 @@ protected:
     void ProcessPlayerInput(const InputState& input, bool interactPressed);
 
     // DefineWorld で登録・調整する。実体は Layout 配置時または HUD 使用時に生成する。
-    SceneCaptureData& RegisterSceneCapture(const std::string& id);
+    SceneCaptureDesc& RegisterSceneCapture(const std::string& id);
+    SceneCaptureDesc& RegisterSceneCapture(SceneCaptureDesc desc);
     void RegisterStaticObject(std::string type, PlacementFactory fn) { mStaticFactories.emplace(std::move(type), std::move(fn)); }
     // Agent を返す関数なら標準の配置・更新・再出現を利用できる。
     void RegisterNPC(std::string type, character::NPCFactory create)
@@ -503,7 +504,7 @@ private:
     std::map<std::string, PlacementFactory> mStaticFactories, mParticleFactories;
     std::map<std::string, ActorHandle> mCaptures;
     std::vector<std::string> mStudioObjects;
-    std::map<std::string, SceneCaptureData> mCapturePresets;
+    std::map<std::string, SceneCaptureDesc> mCapturePresets;
     std::map<std::string, ActorHandle> mHudCaptures;
     Actor* EnsureHudCapture(const std::string& preset);
     std::vector<Connection> mConnections;

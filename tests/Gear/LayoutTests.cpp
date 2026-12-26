@@ -11,7 +11,6 @@
 #include "TestSupport.h"
 #include "TestBody.h"
 #include "../../Game/ProjectData.h"
-#include "KitObject/SceneCaptureData.h"
 #include "KitScene/IScene.h"
 #include "KitCore/GameFlow.h"
 #include "KitCore/ProjectDefaults.h"

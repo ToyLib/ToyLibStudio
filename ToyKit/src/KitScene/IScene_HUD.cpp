@@ -12,7 +12,7 @@
 #include "UI/UIStack.h"
 #include "Asset/AssetManager.h"
 #include "Graphics/Sprite/NineSliceSpriteComponent.h"
-#include "Graphics/Effect/SceneCaptureComponent.h"
+#include "KitObject/SceneCaptureRuntime.h"
 #include "Engine/Core/ActorManager.h"
 #include <algorithm>
 
@@ -231,10 +231,6 @@ Actor* IScene::EnsureHudCapture(const std::string& preset)
     auto* actor = mApp->GetActorManager()->Create<Actor>();
     mHudCaptures[preset] = actor->GetHandle();
     actor->SetUpdateWhilePaused(true);
-    if (data.mode == CaptureMode::Water)
-    {
-        actor->SetRotation(Quaternion(Vector3::UnitX, Math::ToRadians(90.f)));
-    }
     auto* capture = AttachCapture(*actor, data);
     if (data.attachment.mode != CaptureMount::World)
     {

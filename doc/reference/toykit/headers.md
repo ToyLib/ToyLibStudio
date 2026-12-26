@@ -142,7 +142,9 @@
 | [`KitObject/EffectActorDesc.h`](../../../ToyKit/include/KitObject/EffectActorDesc.h) | `EffectAttachment`, `EffectActorDesc` | 個別 |
 | [`KitObject/ObjectData.h`](../../../ToyKit/include/KitObject/ObjectData.h) | `ObjectOutline`, `SimpleShadowMode`, `ObjectData` | 直接 |
 | [`KitObject/ObjectPlacement.h`](../../../ToyKit/include/KitObject/ObjectPlacement.h) | — | 直接 |
-| [`KitObject/SceneCaptureData.h`](../../../ToyKit/include/KitObject/SceneCaptureData.h) | `CaptureMount`, `CaptureAttachment`, `MountedCapture`, `SceneCaptureData` | 直接 |
+| [`KitObject/SceneCaptureDesc.h`](../../../ToyKit/include/KitObject/SceneCaptureDesc.h) | `CaptureMount`, `CaptureAttachment`, `CaptureCameraDesc`, `SceneCaptureDesc` | 直接 |
+| [`KitObject/SceneCaptureJson.h`](../../../ToyKit/include/KitObject/SceneCaptureJson.h) | — | 直接 |
+| [`KitObject/SceneCaptureRuntime.h`](../../../ToyKit/include/KitObject/SceneCaptureRuntime.h) | `MountedCapture` | 直接 |
 | [`KitObject/StaticObject.h`](../../../ToyKit/include/KitObject/StaticObject.h) | `StaticObject` | 直接 |
 | [`KitObject/StaticObjectDesc.h`](../../../ToyKit/include/KitObject/StaticObjectDesc.h) | `StaticObjectDesc` | 直接 |
 | [`KitObject/StaticObjectPlacement.h`](../../../ToyKit/include/KitObject/StaticObjectPlacement.h) | `StaticObjectPlacement` | 直接 |

@@ -7,7 +7,7 @@ Object Designer の配置物と SceneCapture、C++ から配置するエフェ�
 | 作りたいもの | 使用する型と関数 | 所有者 |
 |---|---|---|
 | Object Designer で定義した配置物 | `ObjectData`、`PlaceObject` | シーンが配置先の Actor を管理 |
-| 鏡、水面、HUD 用のカメラ | `IScene::RegisterSceneCapture`、`SceneCaptureData` | シーンが配置先の Actor を管理 |
+| 鏡、水面、HUD 用のカメラ | `IScene::RegisterSceneCapture`、`SceneCaptureDesc` | シーンが配置先の Actor を管理 |
 | パーティクルやライトを持つ演出 | `EffectActorDesc`、`CreateActor<EffectActor>` | シーンが Actor を管理 |
 | コードから生成し、表示や当たり判定を切り替える配置物 | [KitPrefab](02-kit-prefab.md) の `StaticObjectDesc`、`MakeStaticObject` | 呼び出し側が `unique_ptr<StaticObject>` を保持 |
 
@@ -46,7 +46,11 @@ void FieldScene::DefineWorld()
 }
 ```
 
-同じ ID では、ゲームの `KitGear/Captures/<ID>.json` を [ToyKit の標準定義](../../../ToyKit/Assets/Templates/Captures) より優先します。登録を繰り返すと同じ定義への参照が返ります。解像度や更新頻度、板のサイズ、反転、色などは [SceneCaptureData](../../../ToyKit/include/KitObject/SceneCaptureData.h) で生成前に調整できます。ID が不正、定義が見つからない、または読み込めない場合は例外になります。
+同じ ID では、ゲームの `KitGear/Captures/<ID>.json` を [ToyKit の標準定義](../../../ToyKit/Assets/Templates/Captures) より優先します。ID で登録を繰り返すと同じ定義への参照が返ります。解像度や更新頻度、板のサイズ、反転、色などは [SceneCaptureDesc](../../../ToyKit/include/KitObject/SceneCaptureDesc.h) で生成前に調整できます。ID が不正、定義が見つからない、または読み込めない場合は例外になります。
+
+C++ からは `SceneCaptureDesc` に固有の ID を付けて `RegisterSceneCapture(desc)` に渡せます。登録時に `Validate()` が値を検証します。同じ ID での定義の二重登録は例外になります。
+
+[SceneCaptureJson.h](../../../ToyKit/include/KitObject/SceneCaptureJson.h) の `LoadCapture(paths, id)` が保存先を解決します。文字列には `ParseCapture` と `CaptureJson`、ファイルには `ReadCapture` と `SaveCapture` を使います。[SceneCaptureRuntime.h](../../../ToyKit/include/KitObject/SceneCaptureRuntime.h) の `AttachCapture` は定義を受け取ってカメラと表示面を生成します。水面の向き補正はここで行います。
 
 定義は各 Captures ディレクトリの直下に `<ID>.json` として置きます。`ToyKit.SceneCapture.1` の `surface` には `tint`（RGB）と `scanlineStrength`（0〜1）も必ず指定します。無着色なら `[1, 1, 1]`、標準の走査線強度は `1` です。固定配置では `attachment` を省略できます。追従させる場合は [PlayerCamera.json](../../../ToyKit/Assets/Templates/Captures/PlayerCamera.json) と同じ項目をすべて記述し、ボーンを使わない場合も `"bone": ""` とします。
 

@@ -89,6 +89,7 @@ C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Desig
 
 | データ | 標準パス | API |
 |---|---|---|
+| 撮影カメラ | `KitGear/Captures/<ID>.json` | [SceneCaptureJson](../../../ToyKit/include/KitObject/SceneCaptureJson.h) の `LoadCapture`、`ReadCapture`、`SaveCapture` |
 | キャラクター | `KitGear/Characters/<ID>.json` | [ReadCharacter / SaveCharacter](../../../ToyKit/include/KitCharacter/CharacterFile.h) |
 | 行動定義 | `KitGear/StateGraphs/<ID>.json`、`KitGear/BehaviorOverrides/<キャラクターID>.json` | [BehaviorProject](../../../ToyKit/include/KitStudio/BehaviorProject.h) |
 | 飛翔体 | `KitGear/Projectiles/<ID>.json` | [ProjectileDocument](../../../ToyKit/include/KitStudio/ProjectileDocument.h) の `Destination`、`Open`、`Save` |

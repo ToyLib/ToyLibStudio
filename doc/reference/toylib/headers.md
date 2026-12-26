@@ -118,8 +118,9 @@
 | [`Graphics/Effect/PointCloudComponent.h`](../../../ToyLib/include/Graphics/Effect/PointCloudComponent.h) | `CloudPoint`, `PointStream`, `PointCloudComponent` | 個別 |
 | [`Graphics/Effect/PointComputeComponent.h`](../../../ToyLib/include/Graphics/Effect/PointComputeComponent.h) | `PointComputeComponent` | 個別 |
 | [`Graphics/Effect/PulseComponent.h`](../../../ToyLib/include/Graphics/Effect/PulseComponent.h) | `PulseComponent` | 直接 |
-| [`Graphics/Effect/RenderSurfaceComponent.h`](../../../ToyLib/include/Graphics/Effect/RenderSurfaceComponent.h) | `SurfaceMode`, `RenderSurfaceComponent` | 直接 |
-| [`Graphics/Effect/SceneCaptureComponent.h`](../../../ToyLib/include/Graphics/Effect/SceneCaptureComponent.h) | `CaptureMode`, `SurfaceInfo`, `SceneCaptureComponent` | 直接 |
+| [`Graphics/Effect/RenderSurfaceComponent.h`](../../../ToyLib/include/Graphics/Effect/RenderSurfaceComponent.h) | `RenderSurfaceComponent` | 直接 |
+| [`Graphics/Effect/SceneCaptureComponent.h`](../../../ToyLib/include/Graphics/Effect/SceneCaptureComponent.h) | `SceneCaptureComponent` | 直接 |
+| [`Graphics/Effect/SceneCaptureTypes.h`](../../../ToyLib/include/Graphics/Effect/SceneCaptureTypes.h) | `CaptureMode`, `SurfaceInfo`, `SurfaceMode` | 個別 |
 | [`Graphics/Effect/VKParticleBackend.h`](../../../ToyLib/include/Graphics/Effect/VKParticleBackend.h) | `VKParticleBackend` | 個別 |
 | [`Graphics/Effect/VKSimulationBuffers.h`](../../../ToyLib/include/Graphics/Effect/VKSimulationBuffers.h) | `VKSimulationBuffers` | 個別 |
 | [`Graphics/Light/PointLightComponent.h`](../../../ToyLib/include/Graphics/Light/PointLightComponent.h) | `PointLightComponent` | 直接 |

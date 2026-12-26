@@ -1,4 +1,5 @@
 #include <chrono>
+#include <limits>
 #include "KitStudio/TerrainAsset.h"
 #include "Asset/Geometry/Mesh.h"
 #include "Asset/Geometry/VertexArray.h"
@@ -7,7 +8,8 @@
 #include "TestSupport.h"
 #include "TestBody.h"
 #include "../../Game/ProjectData.h"
-#include "KitObject/SceneCaptureData.h"
+#include "KitObject/SceneCaptureJson.h"
+#include "KitObject/SceneCaptureRuntime.h"
 #include "KitScene/IScene.h"
 #include "KitCore/GameFlow.h"
 #include "KitCharacter/CharacterFactory.h"
@@ -52,7 +54,7 @@ void CaptureAssets()
         }
     }
     auto file = root / "Monitor.json";
-    SceneCaptureData d;
+    SceneCaptureDesc d;
     d.id = "Monitor";
     d.mode = toy::CaptureMode::Fixed;
     d.surface = false;
@@ -64,7 +66,26 @@ void CaptureAssets()
     d.scanlineStrength = .35f;
     d.camera.width = 320;
     d.camera.height = 240;
+    d.Validate();
+    CHECK(CaptureJson(ParseCapture(CaptureJson(d))) == CaptureJson(d));
+    auto rejects = [&](auto change) {
+        auto value = d;
+        change(value);
+        try { value.Validate(); }
+        catch (const std::invalid_argument&) { return true; }
+        return false;
+    };
+    CHECK(rejects([](auto& v) { v.id = "../Monitor"; }));
+    CHECK(rejects([](auto& v) { v.camera.height = 4097; }));
+    CHECK(rejects([](auto& v) { v.attachment.mode = CaptureMount::FollowBone; }));
+    CHECK(rejects([](auto& v) { v.mode = toy::CaptureMode::Mirror; }));
+    CHECK(rejects([](auto& v) { v.material = static_cast<toy::SurfaceMode>(99); }));
+    CHECK(rejects([](auto& v) { v.camera.updateHz = std::numeric_limits<float>::quiet_NaN(); }));
     SaveCapture(file, d);
+    const DefinitionPaths paths(repo / "Game/OniTaiji", {root, {{DefinitionPaths::Captures, "Presets"}}});
+    CHECK(LoadCapture(paths, "Monitor").id == "Monitor");
+    SaveCapture(paths.Resolve(DefinitionPaths::Capture(d.id)), d);
+    CHECK(CaptureJson(LoadCapture(paths, d.id)) == CaptureJson(d));
     auto baseline = ReadCapture(file);
     CHECK(CaptureJson(baseline) == CaptureJson(d));
     d.camera.updateHz = 0;

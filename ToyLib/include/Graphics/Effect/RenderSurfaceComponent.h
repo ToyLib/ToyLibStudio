@@ -1,4 +1,5 @@
 #pragma once
+#include "Graphics/Effect/SceneCaptureTypes.h"
 
 //==============================================================================
 // RenderSurfaceComponent
@@ -12,14 +13,6 @@
 #include <memory>
 
 namespace toy {
-
-enum class SurfaceMode
-{
-    Plain   = 0,
-    Monitor = 1,
-    Mirror  = 2,
-    Water   = 3
-};
 
 //==============================================================================
 // RenderSurfaceComponent

@@ -10,7 +10,8 @@
 #include "Asset/Geometry/Mesh.h"
 #include "Graphics/Mesh/MeshComponent.h"
 #include "KitObject/ObjectPlacement.h"
-#include "KitObject/SceneCaptureData.h"
+#include "KitObject/SceneCaptureJson.h"
+#include "KitObject/SceneCaptureRuntime.h"
 
 namespace toy::kit {
 
@@ -56,47 +57,31 @@ void IScene::UpdateParticles(float deltaTime)
     });
 }
 
-SceneCaptureData& IScene::RegisterSceneCapture(const std::string& id)
+SceneCaptureDesc& IScene::RegisterSceneCapture(const std::string& id)
 {
-    if (!DefinitionPaths::ValidId(id))
-    {
-        throw std::invalid_argument("Invalid capture ID: " + id);
-    }
     if (auto it = mCapturePresets.find(id); it != mCapturePresets.end())
-    {
         return it->second;
-    }
 
-    auto& assets = *mApp->GetAssetManager();
-    const DefinitionPaths paths(assets);
-    auto file = paths.Resolve(DefinitionPaths::Capture(id));
-    if (!std::filesystem::exists(file))
-    {
-        file = paths.Resolve(DefinitionPaths::StandardCapture(id));
-    }
-    if (!std::filesystem::exists(file))
-    {
-        throw std::runtime_error("Missing capture preset: " + id);
-    }
+    return RegisterSceneCapture(LoadCapture(DefinitionPaths(*mApp->GetAssetManager()), id));
+}
 
+SceneCaptureDesc& IScene::RegisterSceneCapture(SceneCaptureDesc desc)
+{
+    desc.Validate();
+    const auto id = desc.id;
     const auto type = "Capture/" + id;
     if (mStaticFactories.contains(type))
     {
         throw std::invalid_argument("Duplicate static type: " + type);
     }
-    auto& data = mCapturePresets.emplace(id, ReadCapture(file)).first->second;
+    auto& data = mCapturePresets.emplace(id, std::move(desc)).first->second;
     RegisterStaticObject(type, [this, id](const PlacementDesc& item) {
         auto instance = mCapturePresets.at(id);
         instance.surface = item.worldSurface.value_or(instance.surface);
         auto* actor = CreateActor<Actor>();
         actor->SetPosition(item.position);
         actor->SetScale(item.scale.value_or(1.f));
-        auto rotation = item.rotation;
-        if (instance.mode == CaptureMode::Water)
-        {
-            rotation = Quaternion::Concatenate(Quaternion(Vector3::UnitX, Math::ToRadians(90.f)), rotation);
-        }
-        actor->SetRotation(rotation);
+        actor->SetRotation(item.rotation);
         AttachCapture(*actor, instance);
         if (!item.captureId.empty())
         {
