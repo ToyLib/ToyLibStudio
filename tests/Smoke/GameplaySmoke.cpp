@@ -1,3 +1,4 @@
+#include "KitUI/HUD/HudJson.h"
 #include "../../Game/ProjectData.h"
 #include <fstream>
 #include "KitCharacter/CharacterModule.h"

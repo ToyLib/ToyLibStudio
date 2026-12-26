@@ -13,24 +13,12 @@ void HudDocument::Reload()
     auto next = LoadHudAssignment(root, scene);
     // 初回に共有先が壊れていても、別の HUD に割り当て直せるようにする。
     if (file.empty()) assignment = next;
-    auto path = root.Resolve(DefinitionPaths::HUD(next.hudID));
-    std::string text;
-    HudLayoutDesc layout;
-    if (fs::exists(path))
-    {
-        text = detail::ReadSourceFile(path);
-        layout = ParseHudLayout(text);
-    }
-    else
-    {
-        if (next.hudID != scene)
-            throw std::runtime_error("Missing shared HUD. Assign another HUD or choose Scene Default.");
-        layout.id = scene;
-    }
+    auto loaded = ReadAssignedHud(next);
+    if (loaded.source.empty()) loaded.layout.id = scene;
+    file = next.layoutPath;
     assignment = std::move(next);
-    file = std::move(path);
-    source = std::move(text);
-    baseline = std::move(layout);
+    source = std::move(loaded.source);
+    baseline = std::move(loaded.layout);
 }
 
 void HudDocument::Save(const HudLayoutDesc& layout)
@@ -38,7 +26,7 @@ void HudDocument::Save(const HudLayoutDesc& layout)
     if (file.empty()) throw std::runtime_error("No HUD loaded");
     const auto current = LoadHudAssignment(root, scene);
     if (current.path != assignment.path || current.source != assignment.source ||
-        root.Resolve(DefinitionPaths::HUD(current.hudID)) != file)
+        current.layoutPath != file)
         throw std::runtime_error("Scene HUD changed on disk. Reload before saving.");
     SaveHudLayout(file, layout, source);
     source = detail::ReadSourceFile(file);
@@ -73,7 +61,7 @@ std::vector<std::string> HudDocument::AvailableHuds() const
 {
     std::vector<std::string> ids;
     std::error_code ec;
-    const auto dir = root.Resolve(DefinitionPaths::Folder(DefinitionPaths::HUDs));
+    const auto dir = root.Directory(DefinitionPaths::HUDs);
     for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec))
     {
         const auto& path = it->path();

@@ -9,7 +9,7 @@
 #include "KitScenario/ScenarioPlayer.h"
 #include "TestSupport.h"
 #include "Asset/Font/TextFont.h"
-#include "KitUI/HUD/HudLayoutDesc.h"
+#include "KitUI/HUD/HudJson.h"
 #include "TestBody.h"
 #include "../../Game/ProjectData.h"
 #include "KitCharacter/CharacterCatalog.h"

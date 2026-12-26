@@ -225,8 +225,7 @@ void SceneViewer::Close()
     GetApp()->GetAudioSystem()->StopMusic(toy::MusicLayer::Preview);
     if (mSession->hud)
     {
-        mSession->owner->Hud().SetImagePreview(false);
-        mSession->owner->ReloadHud();
+        mSession->hud->EndPreview(*mSession->owner, GetUIRootRect(GetApp()->GetRenderer()));
     }
     if (mSession->EnvironmentDirty() || !mSession->runtimePreset.empty())
     {

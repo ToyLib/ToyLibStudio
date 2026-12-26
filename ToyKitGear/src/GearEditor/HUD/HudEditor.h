@@ -1,9 +1,12 @@
 #pragma once
 
 #include "KitStudio/HudDocument.h"
+#include "KitUI/HUD/HudBindings.h"
 #include <optional>
 
 namespace toy { class Application; }
+
+namespace toy::kit { class IScene; }
 
 namespace toy::kit::gear {
 
@@ -31,6 +34,7 @@ public:
     void DrawOverlay(Application& app);
     void DrawCanvas(const UIRect& root, Vector2 toolMouse, bool focused);
     void Preview(HudBindings& bindings, const UIRect& root);
+    void EndPreview(IScene& owner, const UIRect& root) const;
     void CancelDrag() { drag.reset(); }
     bool Dirty() const { return ready && hud != document.Baseline(); }
     void Revert();

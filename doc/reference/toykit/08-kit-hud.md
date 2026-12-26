@@ -1,8 +1,18 @@
-# KitUI/HUD のレイアウト JSON（v1 案）
+# KitUI/HUD のレイアウト JSON（v1）
 
 HUD Designer とゲームが共有する配置データです。1 ファイルは 1 レイアウトで、保存先は `Game/<ゲーム名>/KitGear/HUDs/<ID>.json` です。実例は [OniTaiji の Field.json](../../../Game/OniTaiji/KitGear/HUDs/Field.json) にあります。F10 の HUD タブで表示枠を編集できます。OniTaiji の Field と Snow ではステータスパネル、HP、MP、魔法ゲージ、時計が枠に追従します。Field の操作案内と会話ボックスも同じ配置を使い、それぞれ通常の表示条件を満たしたときに確認できます。
 
 [HudDocument](../../../ToyKit/include/KitStudio/HudDocument.h) はシーンの割り当てと配置の原文を管理します。`Reload` 後に `Baseline()` のコピーを編集し、`Save` に渡します。割り当てを `Assign` で変更した後は `Reload` で新しい配置を取得します。
+
+## 定義、読み書き、表示
+
+| 担当 | API |
+|---|---|
+| [HudLayoutDesc](../../../ToyKit/include/KitUI/HUD/HudLayoutDesc.h) | `Validate()` で ID と各スロットを検証し、`Resolve()` で親子の配置を計算します。作品の既定値は `ValidateSlots()` で HUD 自体の ID を省略できます。 |
+| [HudJson](../../../ToyKit/include/KitUI/HUD/HudJson.h) | `LoadHudAssignment` で割り当てと配置ファイルのパスを解決し、`ReadAssignedHud` で検証済みの配置と原文を取得します。ゲームから配置だけを取得する場合は `LoadSceneHud` を使います。 |
+| [HudBindings](../../../ToyKit/include/KitUI/HUD/HudBindings.h) | `SetLayout` で配置を反映し、ウィジェットの更新、表示判定、画面サイズの変更を処理します。メッセージ枠の見た目は `ApplyHudMessageStyle` で反映します。 |
+
+`IScene::ReloadHud()` は、C++ で `SetHudLayout` を呼んだシーンではその定義を再適用します。ファイルから読み込む場合、シーンと同名の既定 HUD が未作成なら空の配置を使います。割り当てや配置の JSON が不正な場合、または指定した共有 HUD が見つからない場合は `false` を返し、表示中の配置を維持します。F10 の編集を閉じるときに再読み込みが失敗した場合は、直近に読み込みまたは保存に成功した配置に戻します。
 
 ## ゲームの値を表示する
 
@@ -189,7 +199,7 @@ F10 の HUD で編集中の変更はゲームにプレビューされます。�
 ## 読み込みと座標の取得
 
 ```cpp
-#include "KitUI/HUD/HudLayoutDesc.h"
+#include "KitUI/HUD/HudJson.h"
 
 const toy::kit::DefinitionPaths paths(*app.GetAssetManager());
 auto hud = toy::kit::LoadSceneHud(paths, "Field");

@@ -1,3 +1,4 @@
+#include "KitUI/HUD/HudJson.h"
 #include "KitScene/EnvironmentDocument.h"
 #include "KitScene/SceneAudioDocument.h"
 #include "../../Game/ProjectData.h"

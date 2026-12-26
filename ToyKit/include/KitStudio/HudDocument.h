@@ -1,6 +1,6 @@
 #pragma once
 #include "KitCore/DefinitionPaths.h"
-#include "KitUI/HUD/HudLayoutDesc.h"
+#include "KitUI/HUD/HudJson.h"
 
 namespace toy::kit {
 

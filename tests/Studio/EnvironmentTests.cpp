@@ -7,7 +7,7 @@
 #include "../../ToyKit/src/KitScene/EnvironmentJson.h"
 #include "../../Game/ProjectData.h"
 #include "KitScene/IScene.h"
-#include "KitUI/HUD/HudLayoutDesc.h"
+#include "KitUI/HUD/HudJson.h"
 #include "../../ToyKitGear/src/GearEditor/Layout/LayoutDraft.h"
 #include <fstream>
 #include <filesystem>

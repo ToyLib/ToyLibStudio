@@ -1,3 +1,4 @@
+#include "KitUI/HUD/HudJson.h"
 #include <chrono>
 #include "../../ToyKitGear/src/GearEditor/Layout/LayoutRotation.h"
 #include "KitStudio/TerrainAsset.h"

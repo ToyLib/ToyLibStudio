@@ -1,7 +1,7 @@
 #pragma once
 
 #include "KitScene/SceneLayoutDesc.h"
-#include "KitUI/HUD/HudLayoutDesc.h"
+#include "KitUI/HUD/HudBindings.h"
 
 namespace toy { class AssetManager; }
 

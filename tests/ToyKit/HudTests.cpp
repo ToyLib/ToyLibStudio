@@ -1,6 +1,6 @@
 #include "TestSupport.h"
 #include "Asset/Font/TextFont.h"
-#include "KitUI/HUD/HudLayoutDesc.h"
+#include "KitUI/HUD/HudJson.h"
 #include "../../ToyKit/src/KitUI/HUD/HudWidgetBinding.h"
 #include "../../Game/ProjectData.h"
 #include "KitStudio/HudDocument.h"
@@ -51,6 +51,36 @@ void HudDocuments()
     recover.Assign("Field");
     recover.Reload();
     CHECK(recover.Baseline() == layout);
+}
+
+void HudReload()
+{
+    namespace fs = std::filesystem;
+    const auto root = fs::temp_directory_path() / ("HudReload_" + std::to_string(SDL_GetTicksNS()));
+    struct Cleanup { fs::path path; ~Cleanup() { std::error_code ec; fs::remove_all(path, ec); } } cleanup{root};
+    DefinitionPaths paths(root, {root / "Data", {{"Scenes", "Maps"}, {"HUDs", "UI"}}});
+    fs::create_directories(paths.Directory(DefinitionPaths::HUDs));
+    toy::Application app;
+    paths.Mount(*app.GetAssetManager());
+    struct Room : IScene { const char* GetSceneID() const override { return "Room"; } } scene;
+    scene.Init({&app});
+    CHECK(scene.Hud().Layout().slots.empty());
+    const HudLayoutDesc shared{"Shared", {{.id="Header", .layout={.size=Vector2(120, 40)}}}};
+    const auto file = paths.Resolve(DefinitionPaths::HUD("Shared"));
+    SaveHudLayout(file, shared, {});
+    auto assignment = LoadHudAssignment(paths, "Room");
+    SaveHudAssignment(paths, "Room", assignment, "Shared");
+    CHECK(scene.ReloadHud() && scene.Hud().Layout() == shared);
+    std::ofstream(file) << "{";
+    CHECK(!scene.ReloadHud() && scene.Hud().Layout() == shared);
+    CHECK(!scene.CheckScene().empty());
+    fs::remove(file);
+    CHECK(!scene.ReloadHud() && scene.Hud().Layout() == shared);
+    std::ofstream(assignment.path) << R"({"version":1,"hudID":"../Bad"})";
+    CHECK(!scene.ReloadHud() && scene.Hud().Layout() == shared);
+    fs::remove(assignment.path);
+    CHECK(scene.ReloadHud() && scene.Hud().Layout().slots.empty());
+    scene.Unload();
 }
 
 void HudLayouts()
@@ -177,6 +207,7 @@ void HudWidgets()
 void RunHudTests()
 {
     HudDocuments();
+    HudReload();
     HudLayouts();
     HudWidgets();
 }

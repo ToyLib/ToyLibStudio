@@ -1,5 +1,7 @@
 #include "Utils/Log.h"
 #include "KitScene/IScene.h"
+#include "KitScene/SceneDiagnostics.h"
+#include "KitUI/HUD/HudJson.h"
 #include "KitCharacter/AttackAction.h"
 #include <limits>
 #include "KitCore/GameFlow.h"
@@ -15,6 +17,57 @@
 #include <algorithm>
 
 namespace toy::kit {
+
+void IScene::SetHudLayout(HudLayoutDesc layout)
+{
+    layout.Validate();
+    mCodeHud = std::move(layout);
+}
+
+std::optional<HudLayoutDesc> IScene::ResolveHud(SceneDiagnostics& report, const HudLayoutDesc* draft) const
+{
+    const std::string id = GetSceneID();
+    try
+    {
+        if (draft)
+        {
+            report.hudFile = DefinitionPaths::HUD(draft->id).filename().string();
+            draft->Validate();
+            return *draft;
+        }
+        if (mCodeHud)
+        {
+            report.hudFile = mCodeHud->id + " (C++ HUD)";
+            return *mCodeHud;
+        }
+        const DefinitionPaths paths(report.assets);
+        if (!DefinitionPaths::ValidId(id) || !paths.Enabled()) return HudLayoutDesc{};
+        report.hudFile = paths.Resolve(DefinitionPaths::Scene(id) / DefinitionPaths::HudAssignmentFile).string();
+        const auto assignment = LoadHudAssignment(paths, id);
+        report.hudFile = assignment.layoutPath.string();
+        return ReadAssignedHud(assignment).layout;
+    }
+    catch (const std::exception& e)
+    {
+        report.Report(report.hudFile, id, e.what());
+        return std::nullopt;
+    }
+}
+
+bool IScene::ReloadHud()
+{
+    SceneDiagnostics report{*mApp->GetAssetManager()};
+    auto layout = ResolveHud(report, nullptr);
+    if (layout) InspectHud(report, *layout);
+    for (const auto& issue : report.issues)
+    {
+        toy::LogWarn("[Scene] %s", issue.c_str());
+    }
+    if (!layout) return false;
+    mHud.SetLayout(std::move(*layout), GetUIRootRect(mApp->GetRenderer()));
+    return true;
+}
+
 
 bool IScene::ReadPlayerGauge(const HudGaugeSource& source, HudGauge& gauge)
 {
@@ -225,7 +278,7 @@ void IScene::UpdateHud()
                 desc.font = mApp->GetAssetManager()->GetFont(fontMount, fontRelative, 24);
                 mHudSample = CreateActor<MessageBoxActor>(desc);
             }
-            sample.style.ApplyTo(*mHudSample, sample.rect);
+            ApplyHudMessageStyle(*mHudSample, sample.rect, sample.style);
             sample.pages = mHudSample->PreviewMessage(sample.text);
         }
     }

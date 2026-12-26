@@ -1,6 +1,6 @@
 #include "TestSupport.h"
 #include "Asset/Font/TextFont.h"
-#include "KitUI/HUD/HudLayoutDesc.h"
+#include "KitUI/HUD/HudJson.h"
 #include "../../ToyKit/src/KitUI/HUD/HudWidgetBinding.h"
 #include <imgui.h>
 #include "../../ToyKitGear/src/GearEditor/HUD/HudEditor.h"
@@ -25,7 +25,7 @@ void OniTaijiHudSettings()
     CHECK(menu.items.at(0).event == "OniTaiji.Started");
     CHECK(menu.items.at(1).event.empty());
     auto rejects = [](const HudLayoutDesc& hud) {
-        try { ValidateHudLayout(hud); }
+        try { hud.Validate(); }
         catch (const std::exception&) { return true; }
         return false;
     };
@@ -420,6 +420,25 @@ void HudAssignmentTests()
     CHECK(hud.Images().at(0).visible);
     hud.SetImagePreview(false);
     CHECK(!hud.Images().at(0).visible);
+    {
+        toy::Application app;
+        game_entry::ProjectData::Mount(*app.GetAssetManager(), assets);
+        // 描画デバイスを使わず、保存済みの枠とプレビューの切り替えを確認する。
+        struct Room : IScene { const char* GetSceneID() const override { return "Room"; } } scene;
+        gear::HudEditor editor(assets, "Room");
+        editor.hud.slots.push_back({.id="Header", .layout={.size=Vector2(80, 30)}});
+        editor.Save();
+        scene.Init({&app});
+        const auto saved = scene.Hud().Layout();
+        editor.hud.slots.front().layout.size.x = 99;
+        editor.Preview(scene.Hud(), root);
+        CHECK(scene.Hud().Layout() != saved);
+        std::ofstream(dir / "Room.json") << "{";
+        editor.EndPreview(scene, root);
+        CHECK(scene.Hud().Layout() == saved);
+        fs::remove(dir / "Room.json");
+        scene.Unload();
+    }
     reopened.hud.slots.at(0).message.start.x = 31;
     reopened.Save();
     CHECK(LoadSceneHud(game_entry::ProjectData(assets), "Field").slots.at(0).message.start.x == 31);

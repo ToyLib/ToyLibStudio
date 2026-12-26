@@ -1,3 +1,4 @@
+#include "KitUI/HUD/HudJson.h"
 #include "../../Game/ProjectData.h"
 #include "../../Game/StarRelay/Scenes/RunScene.h"
 #include "KitCharacter/CharacterRuntime.h"

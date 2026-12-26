@@ -1,11 +1,7 @@
-#include "KitCore/ProjectPaths.h"
 #include "SceneLayoutValidation.h"
-#include "Utils/Log.h"
 #include "KitScene/IScene.h"
 #include "KitScene/SceneDiagnostics.h"
-#include "KitCore/DefinitionPaths.h"
 #include "Asset/AssetManager.h"
-#include <filesystem>
 
 namespace toy::kit {
 
@@ -96,58 +92,8 @@ void IScene::InspectLayout(SceneDiagnostics& report, const SceneLayoutDesc* layo
     }
 }
 
-void IScene::SetHudLayout(HudLayoutDesc layout)
+void IScene::InspectHud(SceneDiagnostics& report, const HudLayoutDesc& hud) const
 {
-    ValidateHudLayout(layout);
-    mCodeHud = std::move(layout);
-}
-
-HudLayoutDesc IScene::InspectHud(SceneDiagnostics& report, const HudLayoutDesc* hudDraft) const
-{
-    HudLayoutDesc hud;
-    if (hudDraft)
-    {
-        report.hudFile = hudDraft->id + ".json";
-        try
-        {
-            ValidateHudLayout(*hudDraft);
-            hud = *hudDraft;
-        }
-        catch (const std::exception& e)
-        {
-            report.Report(report.hudFile, GetSceneID(), e.what());
-            return {};
-        }
-    }
-    else if (mCodeHud)
-    {
-        report.hudFile = mCodeHud->id + " (C++ HUD)";
-        hud = *mCodeHud;
-    }
-    else
-    {
-        const std::string id = GetSceneID();
-        const DefinitionPaths paths(report.assets);
-        if (!DefinitionPaths::ValidId(id) || !paths.Enabled())
-        {
-            return {};
-        }
-        report.hudFile = paths.Resolve(DefinitionPaths::Scene(id) / DefinitionPaths::HudAssignmentFile).string();
-        try
-        {
-            const auto assignment = LoadHudAssignment(paths, id);
-            report.hudFile = paths.Resolve(DefinitionPaths::HUD(assignment.hudID)).string();
-            if (assignment.hudID != id || std::filesystem::exists(report.hudFile))
-            {
-                hud = LoadHudLayout(report.hudFile);
-            }
-        }
-        catch (const std::exception& e)
-        {
-            report.Report(report.hudFile, id, e.what());
-            return {};
-        }
-    }
     report.CheckHud(hud, mHud);
     auto checkItems = [&](const std::vector<HudMenuItem>& items) {
         for (const auto& item : items)
@@ -180,7 +126,6 @@ HudLayoutDesc IScene::InspectHud(SceneDiagnostics& report, const HudLayoutDesc* 
     };
     checkCaptures(checkCaptures, hud.slots);
     ValidateHud(hud, report);
-    return hud;
 }
 
 std::vector<std::string> IScene::CheckScene(SceneCheckInput input) const
@@ -208,19 +153,8 @@ std::vector<std::string> IScene::CheckScene(SceneCheckInput input) const
     {
         report.Report("Audio", GetSceneID(), "Invalid scene audio settings");
     }
-    InspectHud(report, input.hud);
+    if (auto hud = ResolveHud(report, input.hud)) InspectHud(report, *hud);
     return std::move(report.issues);
-}
-
-void IScene::ReloadHud()
-{
-    SceneDiagnostics report{*mApp->GetAssetManager()};
-    auto layout = InspectHud(report, nullptr);
-    for (const auto& issue : report.issues)
-    {
-        toy::LogWarn("[Scene] %s", issue.c_str());
-    }
-    mHud.SetLayout(std::move(layout), GetUIRootRect(mApp->GetRenderer()));
 }
 
 } // namespace toy::kit

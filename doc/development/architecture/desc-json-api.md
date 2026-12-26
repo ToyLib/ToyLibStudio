@@ -29,6 +29,7 @@ flowchart LR
 
 | 対象 | 定義 | 読み書き・編集 | 実行 |
 |---|---|---|---|
+| HUD | `HudLayoutDesc` | `HudJson.h`、`HudDocument` | `HudBindings::SetLayout` |
 | 音声 | `SceneAudioDesc` | `SceneAudioDocument` | `SceneAudio::Apply` |
 | 環境 | `EnvironmentDesc` | `EnvironmentDocument` | `EnvironmentRuntime::SetSettings` |
 | フェーズ | `PhaseDesc` | `ReadPhases`、`ParsePhases`、`PhasesJson` | `PhaseController::Start` |
@@ -101,6 +102,8 @@ C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Desig
 4. 保存に失敗すると、先に書いたファイルを逆順に復元する。書き込み後に外部で変更されたファイルは残し、復元できなかったパスを報告する。成功時は変更した Lua の一覧を返し、Designer が他のタブに通知する。
 
 ### HUD
+
+シーンと Designer は [HudJson](../../../ToyKit/include/KitUI/HUD/HudJson.h) の `LoadHudAssignment` と `ReadAssignedHud` を共有する。シーンの診断は型付きの配置とゲーム内の参照先を照合する。表示中のウィジェットは [HudBindings](../../../ToyKit/include/KitUI/HUD/HudBindings.h) が管理する。
 
 1. `Reload` がシーンの割り当てと配置を読み込む。割り当てがなければシーンと同じ ID を使う。既定の配置がなければ新規作成できる。指定された共有 HUD が見つからない場合はエラーを返す。
 2. Designer は `Baseline()` のコピーを編集する。取り消し時は保存済みの値に戻す。

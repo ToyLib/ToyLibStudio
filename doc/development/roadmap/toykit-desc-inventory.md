@@ -125,7 +125,7 @@ const auto json = toy::kit::ProjectDefaultsJson(defaults);
 
 ## HUD
 
-DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/HudLayoutDesc.cpp) が ValidateHudLayout を使う。[HudLayoutDesc](../../../ToyKit/include/KitUI/HUD/HudLayoutDesc.h) は表示定義。シーンから HUD への割り当て、保存先、原文は HudAssignment が管理する。[HudEditor](../../../ToyKitGear/src/GearEditor/HUD) は SaveHudLayout を通して Kit と同じ形式で保存する。
+DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/HudJson.cpp) が `HudLayoutDesc::Validate()` を使う。[HudLayoutDesc](../../../ToyKit/include/KitUI/HUD/HudLayoutDesc.h) は表示定義。シーンから HUD への割り当て、保存先、原文は HudAssignment が管理する。[HudEditor](../../../ToyKitGear/src/GearEditor/HUD) は SaveHudLayout を通して Kit と同じ形式で保存する。
 
 | Desc の項目と初期値 | 現行 JSON の表現・省略 | Gear の操作と制約 |
 |---|---|---|
@@ -182,6 +182,6 @@ DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/Hud
 
 - LayoutDraft は SceneLayoutDesc を一つ編集する。行の ID、初期値、実行時の対象への対応は保存しない。GetLayoutDocument の desc は接地前の原値、GetSceneLayoutDesc は実行時の座標を保持する。
 - 固定光源は EnvironmentDesc から実体に反映し、ゲーム中の時刻・動的光源・試聴状態は保存しない。シーン編集を閉じると未保存分を破棄する。
-- HUD は ValidateHudLayout を通った下書きだけを表示する。キャラクターの変更と競合は CharacterDesc を比較し、個体の実行状態は含めない。
+- HUD は `HudLayoutDesc::Validate()` を通った下書きだけを表示する。キャラクターの変更と競合は CharacterDesc を比較し、個体の実行状態は含めない。
 
 - HUD の nineSlice はブロックの有無に意味がある。未指定は無効、border だけを指定すると有効。固定の既定値を省く処理でこの区別を失わない。

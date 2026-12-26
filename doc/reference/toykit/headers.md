@@ -247,7 +247,9 @@
 
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
-| [`KitUI/HUD/HudLayoutDesc.h`](../../../ToyKit/include/KitUI/HUD/HudLayoutDesc.h) | `HudSlotType`, `HudMessageStyle`, `HudNineSlice`, `HudMenuItem`, `HudMenu`, `HudGaugeSource`, `HudGaugeStyle`, `HudWidgetStyle`, `HudSlotDesc`, `HudLayoutDesc`, `HudAssignment`, `HudImage`, `HudBindings` | 個別 |
+| [`KitUI/HUD/HudBindings.h`](../../../ToyKit/include/KitUI/HUD/HudBindings.h) | `HudImage`, `HudBindings` | 直接 |
+| [`KitUI/HUD/HudJson.h`](../../../ToyKit/include/KitUI/HUD/HudJson.h) | `HudAssignment`, `HudLayoutSource` | 直接 |
+| [`KitUI/HUD/HudLayoutDesc.h`](../../../ToyKit/include/KitUI/HUD/HudLayoutDesc.h) | `HudSlotType`, `HudMessageStyle`, `HudNineSlice`, `HudMenuItem`, `HudMenu`, `HudGaugeSource`, `HudGaugeStyle`, `HudWidgetStyle`, `HudSlotDesc`, `HudLayoutDesc` | 個別 |
 | [`KitUI/HUD/HudWidgets.h`](../../../ToyKit/include/KitUI/HUD/HudWidgets.h) | `HudGaugeDesc`, `HudGauge` | 直接 |
 | [`KitUI/PauseMenu.h`](../../../ToyKit/include/KitUI/PauseMenu.h) | `PauseMenuItem`, `PauseMenuDesc` | 個別 |
 | [`KitUI/StandardUI.h`](../../../ToyKit/include/KitUI/StandardUI.h) | `StandardUI`, `ResultDesc` | 直接 |

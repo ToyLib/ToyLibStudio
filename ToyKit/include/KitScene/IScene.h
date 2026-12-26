@@ -14,7 +14,7 @@
 
 #include "KitScene/SceneLayoutDocument.h"
 #include "KitScene/SceneStage.h"
-#include "KitUI/HUD/HudLayoutDesc.h"
+#include "KitUI/HUD/HudBindings.h"
 #include "UI/MessageBoxActor.h"
 #include "KitScene/SceneCharacters.h"
 #include "KitSpawn/SpawnDifficulty.h"
@@ -126,7 +126,8 @@ public:
     bool LayoutBlocked() const { return mLayoutBlocked; }
     bool HasCodeHud() const { return mCodeHud.has_value(); }
     // C++ 定義を再適用するか、ファイルから再読込する。登録済みのバインドは維持する。
-    void ReloadHud();
+    // 読み込みに失敗した場合は現在の表示を維持する。
+    bool ReloadHud();
     // 未保存の定義を検査する。プレイ中の配置や LayoutBlocked() の結果は変更しない。
     std::vector<std::string> CheckScene(SceneCheckInput input = {}) const;
     void Tick(float deltaTime);
@@ -485,7 +486,8 @@ private:
     void ApplyLayout();
     bool mLayoutBlocked = false;
     void InspectLayout(SceneDiagnostics& report, const SceneLayoutDesc* layoutDraft) const;
-    HudLayoutDesc InspectHud(SceneDiagnostics& report, const HudLayoutDesc* hudDraft) const;
+    std::optional<HudLayoutDesc> ResolveHud(SceneDiagnostics& report, const HudLayoutDesc* draft) const;
+    void InspectHud(SceneDiagnostics& report, const HudLayoutDesc& hud) const;
     std::string mLayoutPath, mLayoutError;
     SceneStage mStage{*this};
     SceneAudio mAudio;
