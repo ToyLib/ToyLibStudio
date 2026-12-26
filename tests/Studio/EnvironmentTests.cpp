@@ -273,13 +273,13 @@ void EnvironmentPresets()
     auto& node = draft.data.nodes[0];
     node.text = "Good evening";
     node.environment = "Night";
-    draft.Save(toy::kit::ProjectEvents(game_entry::ProjectData(root)));
+    draft.Save(game_entry::ProjectData(root), toy::kit::ProjectEvents(game_entry::ProjectData(root)));
     CHECK(LoadScenario(draft.file).lines.at("start").environment == "Night");
     node.environment = "Default";
-    draft.Save(toy::kit::ProjectEvents(game_entry::ProjectData(root)));
+    draft.Save(game_entry::ProjectData(root), toy::kit::ProjectEvents(game_entry::ProjectData(root)));
     CHECK(LoadScenario(draft.file).lines.at("start").environment == "Default");
     node.environment.reset();
-    draft.Save(toy::kit::ProjectEvents(game_entry::ProjectData(root)));
+    draft.Save(game_entry::ProjectData(root), toy::kit::ProjectEvents(game_entry::ProjectData(root)));
     CHECK(!LoadScenario(draft.file).lines.at("start").environment);
     fs::remove_all(root);
 }
@@ -571,12 +571,15 @@ void SpawnDifficultySettings()
     SpawnDifficultyDesc{0, 1}.Apply(normal);
     CHECK(normal.points.empty());
 
-    const auto file = fs::temp_directory_path() / ("Difficulty_" + std::to_string(SDL_GetTicksNS()) + ".json");
+    const auto root = fs::temp_directory_path() / ("Difficulty_" + std::to_string(SDL_GetTicksNS()));
+    fs::create_directories(root);
+    const DefinitionPaths paths(root, {root, {}});
+    const auto file = paths.Resolve(DefinitionPaths::Difficulty());
     auto draft = LoadSpawnDifficulty(file);
     CHECK(!draft.source);
     draft.presets = doc.presets;
     draft.active = "Hard";
-    SaveSpawnDifficulty(file, draft);
+    SaveSpawnDifficulty(paths, draft);
     const auto loaded = LoadSpawnDifficulty(file);
     CHECK(loaded.active == "Hard" && loaded.presets.at("Hard").respawnTimeScale == .7f);
     for (const auto invalid : {SpawnDifficultyDesc{-1, 1}, SpawnDifficultyDesc{1.1, 1}, SpawnDifficultyDesc{1, 0}})
@@ -585,11 +588,11 @@ void SpawnDifficultySettings()
         catch (const std::invalid_argument&) {}
         CHECK(original.points.size() == 7 && original.respawnDelaySec == 10);
         draft.presets["Hard"] = invalid;
-        try { SaveSpawnDifficulty(file, draft); CHECK(false); }
+        try { SaveSpawnDifficulty(paths, draft); CHECK(false); }
         catch (const std::invalid_argument&) {}
     }
     CHECK(LoadSpawnDifficulty(file).source == loaded.source);
-    fs::remove(file);
+    fs::remove_all(root);
 }
 } // namespace
 

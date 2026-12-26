@@ -1,4 +1,5 @@
 #pragma once
+#include "KitCore/DefinitionPaths.h"
 
 #include "KitCore/FlowDocument.h"
 #include <filesystem>
@@ -11,5 +12,5 @@ FlowDefinition ParseFlow(const std::string& json);
 std::string FlowJson(const FlowDocument& flow);
 FlowDefinition ReadFlow(const std::filesystem::path& file);
 // 新規作成時は original に nullptr を渡す。更新時は外部変更を検出する。
-void SaveFlow(const std::filesystem::path& file, const FlowDocument& flow, const FlowDocument* original);
+void SaveFlow(const DefinitionPaths& paths, const FlowDocument& flow, const FlowDocument* original);
 }

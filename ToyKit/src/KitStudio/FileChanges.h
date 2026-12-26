@@ -1,5 +1,6 @@
 #pragma once
-#include "KitStudio/WriteText.h"
+#include "KitCore/DefinitionPaths.h"
+#include "WriteText.h"
 #include <fstream>
 #include <optional>
 #include <vector>
@@ -21,14 +22,15 @@ struct FileChange
     std::string written;
 };
 
-inline void RollbackFiles(const std::vector<FileChange>& changes)
+inline void RollbackFiles(const DefinitionPaths& paths, const std::vector<FileChange>& changes)
 {
     std::string failed;
     for (auto it = changes.rbegin(); it != changes.rend(); ++it)
     {
         try
         {
-            if (ReadSourceFile(it->file) != it->written) failed += " " + it->file.string();
+            if (!DefinitionPaths::IsFileDestination(paths.DataRoot(), it->file) || ReadSourceFile(it->file) != it->written)
+                failed += " " + it->file.string();
             else if (it->before) WriteText(it->file, *it->before, true);
             else std::filesystem::remove(it->file);
         }

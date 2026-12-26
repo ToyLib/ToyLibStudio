@@ -62,19 +62,19 @@ void EquivalentSignals()
     EventFile events;
     events.Open(gear / "Events.json");
     events.data = definitions;
-    events.Save();
+    events.Save(game_entry::ProjectData(game));
     ScenarioFile draft;
     draft.New(gear / "Scenarios","Result");
     draft.data.nodes.front().text = "Done";
     draft.data.nodes.front().routes = code.lines.at("start").routes;
-    draft.Save(ProjectEvents(game_entry::ProjectData(game)));
+    draft.Save(game_entry::ProjectData(game), ProjectEvents(game_entry::ProjectData(game)));
     flow_designer::PhaseDraft phase;
     phase.Open(gear / "Scenes/Room");
     phase.data = phases;
     phase.Save(game_entry::ProjectData(game), ProjectEvents(game_entry::ProjectData(game)));
     FlowDocument flow;
     flow.AddScene("Room",0,0);
-    SaveFlow(gear / "GameFlow.json",flow,nullptr);
+    SaveFlow(game_entry::ProjectData(game),flow,nullptr);
     auto saved = ReadFlowProject(game_entry::ProjectData(game));
     saved.Validate(ProjectEvents(game_entry::ProjectData(game)));
     CHECK(saved.scenarios.at("Result").lines == code.lines && json.lines == code.lines);
@@ -90,7 +90,7 @@ void EquivalentSignals()
     draft.data.nodes.front().routes.front().emission->payload["score"] = 7.0;
     auto invalid = ParseScenario(ScenarioJson(draft.data));
     CHECK(rejects([&] { ValidateEventReferences(ProjectEvents(game_entry::ProjectData(game)),invalid); }));
-    CHECK(rejects([&] { draft.Save(ProjectEvents(game_entry::ProjectData(game))); }));
+    CHECK(rejects([&] { draft.Save(game_entry::ProjectData(game), ProjectEvents(game_entry::ProjectData(game))); }));
     CHECK(draft.Dirty() && LoadScenario(draft.file).lines == code.lines);
 
     auto exercise = [&](EventRegistry registry, PhaseDesc data, auto emit) {
@@ -131,7 +131,7 @@ void EquivalentSignals()
     auto& emission = *draft.data.nodes.front().routes.front().emission;
     emission.payload = payload;
     emission.scope = EventScope::Phase;
-    draft.Save(overridden.Build());
+    draft.Save(game_entry::ProjectData(game), overridden.Build());
     CHECK(LoadScenario(draft.file).lines.at("start").routes.front().emission == emission);
     exercise(overridden.Build(),phases,play(LoadScenario(draft.file)));
     emission.scope = EventScope::Game;
@@ -146,7 +146,7 @@ void EquivalentSignals()
     for (auto address : {EventScope::Self, EventScope::Target})
     {
         emission.scope = address;
-        CHECK(rejects([&] { draft.Save(definitions.Build()); }));
+        CHECK(rejects([&] { draft.Save(game_entry::ProjectData(game), definitions.Build()); }));
     }
     CHECK(rejects([] { ParseScenario(R"({"eventID":"X","start":"a","nodes":[
         {"id":"a","text":"Done","scope":"Scene"}]})"); }));
@@ -913,6 +913,7 @@ void ScenarioCameraEditing()
     CHECK(options.ActorsFor("Field").size() == options.actors.size());
 
     const auto dir = fs::temp_directory_path() / ("CameraEdit_" + std::to_string(SDL_GetTicksNS()));
+    const toy::kit::DefinitionPaths scenarioPaths(dir.parent_path(), {dir.parent_path(), {{"Scenarios", dir.filename()}}});
     fs::create_directories(dir);
     const auto file = dir / "Prologue.json";
     fs::copy_file(assets / "KitGear/Scenarios/Prologue.json", file);
@@ -926,7 +927,7 @@ void ScenarioCameraEditing()
     CHECK(camera.marker == "Camera");
     camera.duration = 0.25;
     camera.offset = {0, .2f, 0};
-    draft.Save(ScenarioEventsForTests());
+    draft.Save(scenarioPaths, ScenarioEventsForTests());
     const auto saved = LoadScenario(file);
     const auto& cue = saved.lines.at("dumplings").camera;
     CHECK(cue && cue->actor == "Master" && cue->position == "MasterCloseUp");
@@ -940,7 +941,7 @@ void ScenarioCameraEditing()
     options.ChangeActor(camera, "Other");
     CHECK(camera.marker.empty());
     node.camera.reset();
-    draft.Save(ScenarioEventsForTests());
+    draft.Save(scenarioPaths, ScenarioEventsForTests());
     CHECK(!LoadScenario(file).lines.at("dumplings").camera);
     fs::remove_all(dir);
 }
@@ -950,6 +951,7 @@ void ScenarioEditing()
     namespace fs = std::filesystem;
     using namespace flow_designer;
     const auto dir = fs::temp_directory_path() / ("ScenarioEdit_" + std::to_string(SDL_GetTicksNS()));
+    const toy::kit::DefinitionPaths scenarioPaths(dir.parent_path(), {dir.parent_path(), {{"Scenarios", dir.filename()}}});
     fs::create_directories(dir / "Field");
     const auto file = dir / "Field/renamed.json";
     const auto source = fs::path(__FILE__).parent_path().parent_path().parent_path() /
@@ -972,13 +974,15 @@ void ScenarioEditing()
         return false;
     };
     CHECK(!draft.Dirty());
+    const toy::kit::DefinitionPaths otherPaths(dir, {dir, {}});
+    CHECK(rejects([&] { draft.Save(otherPaths, ScenarioEventsForTests()); }));
     CHECK(rejects([&] { draft.data.Remove(draft.data.Find("later")); }));
     CHECK(rejects([&] { draft.data.Rename(draft.data.Find("ask"), "tracks"); }));
     draft.data.Rename(draft.data.Find("tracks"), "opening");
     draft.data.Rename(draft.data.Find("later"), "return");
     draft.data.Rename(draft.data.Find("ask"), "reply");
     int i = draft.data.Add();
-    CHECK(rejects([&] { draft.Save(ScenarioEventsForTests()); }));
+    CHECK(rejects([&] { draft.Save(scenarioPaths, ScenarioEventsForTests()); }));
     auto& nodes = draft.data.nodes;
     nodes[i].text = "また会おう。";
     nodes[i].editorPos = {10, 25};
@@ -990,7 +994,7 @@ void ScenarioEditing()
     nodes[i].choices[1] = "終わる";
     nodes[i].routes[1].emission = EventEmissionDesc{"Test.Done"};
     nodes[i].defaultChoice = 1;
-    draft.Save(ScenarioEventsForTests());
+    draft.Save(scenarioPaths, ScenarioEventsForTests());
     CHECK(!draft.Dirty() && fs::exists(file.string() + ".bak01"));
     const auto saved = LoadScenario(file);
     CHECK(saved.start == "opening" && saved.lines.at("opening").routes.front().next == "reply");
@@ -1022,7 +1026,7 @@ void ScenarioEditing()
         CHECK(!e.error.empty());
     }
     fs::copy_file(source, file, fs::copy_options::overwrite_existing);
-    CHECK(rejects([&] { draft.Save(ScenarioEventsForTests()); }));
+    CHECK(rejects([&] { draft.Save(scenarioPaths, ScenarioEventsForTests()); }));
     CHECK(LoadScenario(file).start == "tracks");
     fs::remove_all(dir);
 }
@@ -1033,6 +1037,7 @@ void NewScenarioAndPreview()
     using namespace flow_designer;
     const auto assets = fs::temp_directory_path() / ("ScenarioNew_" + std::to_string(SDL_GetTicksNS()));
     const auto dir = assets / "KitGear/Scenarios";
+    const toy::kit::DefinitionPaths scenarioPaths(dir.parent_path(), {dir.parent_path(), {{"Scenarios", dir.filename()}}});
     auto rejects = [](auto action) {
         try
         {
@@ -1049,11 +1054,11 @@ void NewScenarioAndPreview()
     CHECK(rejects([&] { draft.New(dir, "../bad"); }));
     draft.New(dir, "VillageTalk");
     CHECK(draft.Dirty() && !fs::exists(draft.file));
-    CHECK(rejects([&] { draft.Save(ScenarioEventsForTests()); }));
+    CHECK(rejects([&] { draft.Save(scenarioPaths, ScenarioEventsForTests()); }));
     CHECK(!fs::exists(draft.file));
     auto& opening = draft.data.nodes.at(0);
     opening.text = "旅立ちの朝。";
-    draft.Save(ScenarioEventsForTests());
+    draft.Save(scenarioPaths, ScenarioEventsForTests());
     CHECK(!draft.Dirty() && fs::exists(dir / "VillageTalk.json"));
     CHECK(LoadScenario(draft.file).eventID == "VillageTalk");
 
@@ -1088,8 +1093,8 @@ void NewScenarioAndPreview()
     toy::kit::ScenarioFile first;
     first.New(dir / "Field", "Camp");
     first.data.nodes[0].text = "first";
-    first.Save(ScenarioEventsForTests());
-    CHECK(rejects([&] { other.Save(ScenarioEventsForTests()); }));
+    first.Save(scenarioPaths, ScenarioEventsForTests());
+    CHECK(rejects([&] { other.Save(scenarioPaths, ScenarioEventsForTests()); }));
     CHECK(!fs::exists(other.file));
     fs::remove_all(assets);
 

@@ -316,10 +316,10 @@ ObjectDesc ReadObject(const std::filesystem::path& file)
 //  original が空なら新規作成する。更新時はディスク上の定義と読み込み時の内容を照合し、
 //  外部で変更されていなければバックアップを取って置き換える。
 //=============================================================================
-void SaveObject(const std::filesystem::path& file, const ObjectDesc& object, const ObjectDesc* original)
+void SaveObject(const DefinitionPaths& paths, const std::filesystem::path& file, const ObjectDesc& object, const ObjectDesc* original)
 {
+    paths.RequireJsonDestination(DefinitionPaths::Objects, file, object.id);
     auto data = Encode(object);
-    Check(object.id == file.stem(), "Object ID must match filename");
     detail::SaveDefinition(file, data, original, ReadObject, [](const auto& value) {
         return Encode(value);
     });

@@ -1,4 +1,4 @@
-#include "KitStudio/JsonDocument.h"
+#include "../KitStudio/JsonDocument.h"
 #include "KitSpawn/SpawnDifficultyJson.h"
 #include "KitCore/DefinitionPaths.h"
 #include "Utils/JsonHelper.h"
@@ -64,8 +64,9 @@ std::string SpawnDifficultyJson(const SpawnDifficultyDocument& doc)
     return root.dump(2) + "\n";
 }
 
-void SaveSpawnDifficulty(const std::filesystem::path& file, SpawnDifficultyDocument& doc)
+void SaveSpawnDifficulty(const DefinitionPaths& paths, SpawnDifficultyDocument& doc)
 {
+    const auto file = paths.RequireDestination(DefinitionPaths::Difficulty());
     SaveJsonDocument(file, doc.source, SpawnDifficultyJson(doc), true);
 }
 

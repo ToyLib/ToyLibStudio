@@ -69,7 +69,7 @@ auto original = toy::kit::ReadObject(file);
 auto draft = original;
 draft.scale = 2.f;
 toy::kit::ValidateReferences(paths, draft);
-toy::kit::SaveObject(file, draft, &original);
+toy::kit::SaveObject(paths, file, draft, &original);
 original = draft;
 ```
 
@@ -82,6 +82,6 @@ original = draft;
 | `character::SaveCharacter`、`runtime::WriteDefinition` | 第 3 引数を省略 | 読み込み時の定義へのポインター。第 1 引数は保存先ディレクトリ |
 | `SaveFlow` | 第 3 引数に `nullptr` | 読み込み時の `FlowDocument` へのポインター |
 
-新規作成は既存ファイルを上書きしません。更新では保存済みの定義とディスク上の内容を照合し、変更を書き込む前に元ファイルを `.bak01` などに退避します。フェーズと会話の編集では [SaveJsonDocument](../../../ToyKit/include/KitStudio/JsonDocument.h) が読み込み時の原文を保持する変数を更新します。HUD と地形は空白や改行も含めて原文を照合します。地形を復元するときは同じ番号の定義と高さデータを組み合わせます。
+新規作成は既存ファイルを上書きしません。更新では保存済みの定義とディスク上の内容を照合し、変更を書き込む前に元ファイルを `.bak01` などに退避します。フェーズと会話の編集では [SaveJsonDocument](../../../ToyKit/src/KitStudio/JsonDocument.h) が読み込み時の原文を保持する変数を更新します。HUD と地形は空白や改行も含めて原文を照合します。地形を復元するときは同じ番号の定義と高さデータを組み合わせます。
 
 [DefinitionFiles](../../../ToyKit/include/KitStudio/AssetReferences.h) はサブフォルダーも含めて ID を照合します。Object と Particle は同じ種類の定義に同名のファイルが複数あると解決できません。フェーズの配置 ID と会話 ID の確認方法は [KitPhase](../../toykit/phases.md) を参照してください。

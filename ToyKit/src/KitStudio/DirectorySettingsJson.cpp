@@ -18,7 +18,7 @@ std::string Key(std::string name)
 
 bool HasSettings(const fs::path& file)
 {
-    if (fs::is_symlink(file.parent_path())) throw std::runtime_error("Invalid directory settings root");
+    if (!DefinitionPaths::IsFileDestination(file.parent_path(), file)) throw std::runtime_error("Invalid directory settings root");
     const auto status = fs::symlink_status(file);
     if (status.type() == fs::file_type::not_found) return false;
     if (!fs::is_regular_file(status))
@@ -63,7 +63,7 @@ DirectorySettings LoadDirectorySettings(const fs::path& file)
 
 void CreateDirectorySettings(const fs::path& file)
 {
-    if (fs::is_symlink(file.parent_path()) || !detail::SaveJson(file, {{"directories", nlohmann::json::object()}}))
+    if (!DefinitionPaths::IsFileDestination(file.parent_path(), file) || !detail::SaveJson(file, {{"directories", nlohmann::json::object()}}))
         throw std::runtime_error("Cannot create " + file.string());
 }
 
@@ -113,7 +113,7 @@ bool DirectorySettingsDocument::Dirty() const
 
 void DirectorySettingsDocument::Save()
 {
-    if (fs::is_symlink(file.parent_path())) throw std::runtime_error("Invalid directory settings root");
+    if (!DefinitionPaths::IsFileDestination(file.parent_path(), file)) throw std::runtime_error("Invalid directory settings root");
     settings.Directories(file.parent_path());
     const bool changed = Dirty();
     if (!original && !changed)

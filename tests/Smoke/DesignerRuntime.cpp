@@ -80,16 +80,16 @@ void CheckDesignerRuntime(toy::Application& app)
         draft.id = "Unassigned";
         draft.role = CharacterRole::None;
         draft.stateGraph.clear();
-        toy::kit::character::SaveCharacter(game.Characters(), draft);
+        toy::kit::character::SaveCharacter(game.Paths(), game.Characters(), draft);
         BehaviorIndex check;
         check.Refresh(game);
         CHECK(check.issues.empty() && check.characters.contains(draft.id) && !check.users.contains(""));
         draft.role = CharacterRole::NPC;
-        toy::kit::character::SaveCharacter(game.Characters(), draft, &check.characters.at(draft.id));
+        toy::kit::character::SaveCharacter(game.Paths(), game.Characters(), draft, &check.characters.at(draft.id));
         check.Refresh(game);
         CHECK(check.issues.size() == 1 && check.issues.front().find("missing State Machine") != std::string::npos);
         draft.role = CharacterRole::None;
-        toy::kit::character::SaveCharacter(game.Characters(), draft, &check.characters.at(draft.id));
+        toy::kit::character::SaveCharacter(game.Paths(), game.Characters(), draft, &check.characters.at(draft.id));
     }
     action_tests::Check(app, guide);
     {

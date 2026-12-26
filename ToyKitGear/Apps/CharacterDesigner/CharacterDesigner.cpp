@@ -781,13 +781,13 @@ struct Workspace final : studio::assets::Editor
                     const auto* original = !saveAs && savedCharacter ? &*savedCharacter : nullptr;
                     if (copy.role == CharacterRole::None && index.Id(copy).empty())
                     {
-                        toy::kit::character::SaveCharacter(directory, copy, original);
+                        toy::kit::character::SaveCharacter(project.Paths(), directory, copy, original);
                     }
                     else if (index.assignments.contains(saveId) || (!newPreset && index.nativeOnly.contains(index.Id(character))))
                     {
                         copy.stateGraph = index.assignments.contains(saveId) ? "" : index.Id(character);
                         index.Validate(project, copy, index.Effective(copy));
-                        toy::kit::character::SaveCharacter(directory, copy, original);
+                        toy::kit::character::SaveCharacter(project.Paths(), directory, copy, original);
                     }
                     else if (newPreset)
                     {
@@ -806,7 +806,7 @@ struct Workspace final : studio::assets::Editor
                         else
                         {
                             index.Validate(project, copy, graph);
-                            toy::kit::character::SaveCharacter(directory, copy, original);
+                            toy::kit::character::SaveCharacter(project.Paths(), directory, copy, original);
                         }
                     }
                     character = copy;

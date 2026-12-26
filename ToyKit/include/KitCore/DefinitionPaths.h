@@ -74,6 +74,11 @@ public:
     // 保存のたびに対象の種類と論理パスを検証し、定義ルートからのリンクを拒否する。
     Path SceneDestination(const Path& logical, SceneFile kind) const;
     bool IsSceneDestination(const Path& file, SceneFile kind) const;
+    static bool IsDirectoryDestination(const Path& root, const Path& directory);
+    static bool IsFileDestination(const Path& root, const Path& file);
+    Path RequireDestination(const Path& logical) const;
+    void RequireJsonDestination(const char* folder, const Path& file, const std::string& id = {}) const;
+    void RequireTerrainDestination(const Path& file, bool mesh = false) const;
     Path HudDestination(const std::string& id) const;
     static Path EnvironmentPresets(const std::string& scene);
     static Path EnvironmentPreset(const std::string& scene, const std::string& preset);
@@ -191,7 +196,13 @@ public:
         }
         for (auto name : Folders)
         {
-            std::filesystem::create_directories(Directory(name), ec);
+            const auto directory = Directory(name);
+            if (!IsDirectoryDestination(DataRoot(), directory))
+            {
+                ec = std::make_error_code(std::errc::invalid_argument);
+                return false;
+            }
+            std::filesystem::create_directories(directory, ec);
             if (ec)
             {
                 return false;

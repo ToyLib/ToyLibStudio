@@ -188,7 +188,7 @@ void EventCatalog::Save()
         if (!issue.empty() && ref.Issue(saved).empty())
             throw std::invalid_argument(ref.DisplayLocation() + ": " + issue);
     }
-    file.Save();
+    file.Save(game_entry::ProjectData(root));
     saved = std::move(candidate);
     existed = true;
 }

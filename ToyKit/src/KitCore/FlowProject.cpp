@@ -2,7 +2,7 @@
 #include "KitScene/SceneDefinitionResolver.h"
 #include "KitScenario/ScenarioJson.h"
 #include "KitPhase/PhaseJson.h"
-#include "KitStudio/JsonDocument.h"
+#include "../KitStudio/JsonDocument.h"
 #include <fstream>
 #include <algorithm>
 #include "KitCore/FlowProject.h"
@@ -211,8 +211,9 @@ void ScenarioFile::Open(const fs::path& path)
     data = baseline = std::move(parsed);
 }
 
-void ScenarioFile::Save(const EventRegistry& events)
+void ScenarioFile::Save(const DefinitionPaths& paths, const EventRegistry& events)
 {
+    paths.RequireJsonDestination(DefinitionPaths::Scenarios, file);
     ValidateEventReferences(events, data.Build());
     if (!source) CheckNew(file.parent_path(), data.eventID);
     SaveJsonDocument(file, source, ScenarioJson(data), Dirty());

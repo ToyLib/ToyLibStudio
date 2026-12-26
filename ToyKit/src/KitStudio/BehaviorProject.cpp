@@ -2,7 +2,7 @@
 #include "KitCharacter/BehaviorJson.h"
 #include "KitCore/DefinitionPaths.h"
 #include "KitStudio/BehaviorProject.h"
-#include "KitStudio/JsonDocument.h"
+#include "JsonDocument.h"
 #include "FileChanges.h"
 #include "KitCharacter/CharacterFile.h"
 #include <stdexcept>
@@ -96,7 +96,7 @@ StateGraph BehaviorProject::Effective(const StateGraph& original, const std::str
 
 void BehaviorProject::SaveGraph(const StateGraph& graph, const StateGraph* original) const
 {
-    WriteDefinition(paths.Directory(DefinitionPaths::StateGraphs), graph, original);
+    WriteDefinition(paths, graph, original);
 }
 
 void BehaviorProject::Save(const BehaviorSave& save, const std::function<void()>& validate) const
@@ -110,6 +110,7 @@ void BehaviorProject::Save(const BehaviorSave& save, const std::function<void()>
     {
         if (!save.original || !save.characterDirectory.empty())
             throw std::invalid_argument("Invalid native graph save");
+        paths.RequireDestination(DefinitionPaths::Override(actor.id));
         if (fs::exists(overrides)) overrideSource = detail::ReadSourceFile(overrides);
         if (Effective(*save.original, actor.id) != *save.nativeBaseline)
             throw std::runtime_error("Overrides changed externally: " + graph.id);
@@ -129,6 +130,7 @@ void BehaviorProject::Save(const BehaviorSave& save, const std::function<void()>
             if (!spec.draftSource) throw std::invalid_argument("Missing Lua source: " + id);
             const auto lua = Script(paths, spec.script);
             const auto file = DefinitionPaths::BehaviorDeclaration(lua);
+            if (!DefinitionPaths::IsFileDestination(paths.DataRoot(), file)) throw std::runtime_error("Invalid behavior declaration destination");
             SaveScript(paths, spec.script, *spec.draftSource, edit.original ? &edit.original->source : nullptr);
             changes.push_back({lua, edit.original ? std::optional{edit.original->source} : std::nullopt, *spec.draftSource});
 
@@ -144,6 +146,7 @@ void BehaviorProject::Save(const BehaviorSave& save, const std::function<void()>
         validate();
         if (save.nativeBaseline)
         {
+            paths.RequireDestination(DefinitionPaths::Override(actor.id));
             if (graph != *save.original)
                 SaveJsonDocument(overrides, overrideSource, std::move(patch), true);
             else if (overrideSource)
@@ -159,12 +162,12 @@ void BehaviorProject::Save(const BehaviorSave& save, const std::function<void()>
         {
             const auto file = paths.Resolve(DefinitionPaths::Graph(graph.id));
             changes.push_back({file, std::nullopt, detail::ReadSourceFile(file)});
-            character::SaveCharacter(save.characterDirectory, actor, save.originalCharacter);
+            character::SaveCharacter(paths, save.characterDirectory, actor, save.originalCharacter);
         }
     }
     catch (...)
     {
-        detail::RollbackFiles(changes);
+        detail::RollbackFiles(paths, changes);
         throw;
     }
 }

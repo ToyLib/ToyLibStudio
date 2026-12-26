@@ -1,5 +1,5 @@
 #include "KitEvent/EventDocument.h"
-#include "KitStudio/JsonDocument.h"
+#include "../KitStudio/JsonDocument.h"
 #include "KitCore/DefinitionPaths.h"
 #include "../JsonKeys.h"
 #include <fstream>
@@ -113,8 +113,9 @@ bool EventFile::ChangedOnDisk() const
     return !source || ReadText(file) != *source;
 }
 
-void EventFile::Save()
+void EventFile::Save(const DefinitionPaths& paths)
 {
+    if (file != paths.RequireDestination(DefinitionPaths::Events())) throw std::runtime_error("Invalid events destination");
     if (file.empty()) throw std::logic_error("Open an event file before saving");
     SaveJsonDocument(file, source, EventsJson(data), Dirty());
     baseline = data;

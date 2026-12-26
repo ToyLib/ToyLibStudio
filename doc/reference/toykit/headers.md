@@ -263,10 +263,8 @@
 | [`KitStudio/DirectorySettings.h`](../../../ToyKit/include/KitStudio/DirectorySettings.h) | `DirectorySettings` | 個別 |
 | [`KitStudio/DirectorySettingsJson.h`](../../../ToyKit/include/KitStudio/DirectorySettingsJson.h) | `DirectorySettingsDocument` | 個別 |
 | [`KitStudio/HudDocument.h`](../../../ToyKit/include/KitStudio/HudDocument.h) | `HudDocument` | 個別 |
-| [`KitStudio/JsonDocument.h`](../../../ToyKit/include/KitStudio/JsonDocument.h) | — | 個別 |
 | [`KitStudio/ProjectileDocument.h`](../../../ToyKit/include/KitStudio/ProjectileDocument.h) | `ProjectileDocument` | 個別 |
 | [`KitStudio/TerrainDocument.h`](../../../ToyKit/include/KitStudio/TerrainDocument.h) | `TerrainDocument` | 直接 |
-| [`KitStudio/WriteText.h`](../../../ToyKit/include/KitStudio/WriteText.h) | — | 個別 |
 
 ## KitTerrain
 

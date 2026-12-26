@@ -658,11 +658,12 @@ CharacterDesc ReadCharacter(const std::filesystem::path& file)
 //  書き出した JSON を読み込み時と同じ規則で検証してからファイルを開く。
 //  既存ファイルはバックアップを取って置き換え、新規作成時は同名ファイルの上書きを防ぐ。
 //=============================================================================
-void SaveCharacter(const std::filesystem::path& directory, const CharacterDesc& c, const CharacterDesc* original)
+void SaveCharacter(const DefinitionPaths& paths, const std::filesystem::path& directory, const CharacterDesc& c, const CharacterDesc* original)
 {
     const auto data = Encode(c);
     Decode(data);
     const auto file = directory / DefinitionPaths::JsonFile(c.id);
+    paths.RequireJsonDestination(DefinitionPaths::Characters, file, c.id);
     detail::SaveDefinition(file, data, original, ReadCharacter, Encode);
 }
 } // namespace toy::kit::character

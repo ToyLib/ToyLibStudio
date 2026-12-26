@@ -51,9 +51,9 @@ ProjectileParticles ProjectileDocument::ResolvePreview(const DefinitionPaths& pa
 
 fs::path ProjectileDocument::Destination(const DefinitionPaths& paths, const std::string& id)
 {
-    if (id.empty() || id.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_") != std::string::npos)
+    if (!DefinitionPaths::ValidId(id))
         throw std::invalid_argument("Use letters, digits and _ for the name.");
-    return paths.Resolve(DefinitionPaths::Projectile(id));
+    return paths.RequireDestination(DefinitionPaths::Projectile(id));
 }
 
 std::vector<std::string> ProjectileDocument::ListScripts(const DefinitionPaths& paths)
@@ -105,6 +105,7 @@ ProjectileDocument::Update ProjectileDocument::AcceptScript(ProjectileAsset& ass
 
 ProjectileDocument::Scripts ProjectileDocument::Save(const DefinitionPaths& paths, const fs::path& file, ProjectileAsset& asset, bool shareLua)
 {
+    if (file != Destination(paths, file.stem().string())) throw std::runtime_error("Invalid projectile destination");
     auto output = asset;
     auto& desc = output.desc;
     if (!opened.empty() && file != opened && !shareLua)
@@ -145,7 +146,7 @@ ProjectileDocument::Scripts ProjectileDocument::Save(const DefinitionPaths& path
     }
     catch (...)
     {
-        detail::RollbackFiles(changes);
+        detail::RollbackFiles(paths, changes);
         throw;
     }
     asset = std::move(output);

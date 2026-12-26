@@ -35,7 +35,7 @@ public:
             {
                 try
                 {
-                    SaveSpawnDifficulty(file, mDoc);
+                    SaveSpawnDifficulty(paths, mDoc);
                     mDirty = false;
                     mError.clear();
                 }

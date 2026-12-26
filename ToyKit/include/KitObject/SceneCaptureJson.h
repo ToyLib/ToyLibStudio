@@ -1,4 +1,5 @@
 #pragma once
+#include "KitCore/DefinitionPaths.h"
 #include "KitObject/SceneCaptureDesc.h"
 #include <filesystem>
 
@@ -12,7 +13,7 @@ std::string CaptureJson(const SceneCaptureDesc& data);
 SceneCaptureDesc ReadCapture(const std::filesystem::path& file);
 // 新規作成時は original を省略する。更新時は読み込み直後の SceneCaptureDesc を渡す。
 // ファイル名から拡張子を除いた部分と data.id は一致させる。
-void SaveCapture(const std::filesystem::path& file, const SceneCaptureDesc& data,
+void SaveCapture(const DefinitionPaths& paths, const std::filesystem::path& file, const SceneCaptureDesc& data,
                  const SceneCaptureDesc* original = nullptr);
 
 } // namespace toy::kit

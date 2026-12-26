@@ -370,6 +370,10 @@ void ProjectileFlight()
     ProjectileDesc config;
     CHECK(std::abs(config.LifeTime() - 1.8f) < .00001f);
     config.particle = "FireBall";
+    const auto misplaced = dir / "Projectiles/Test.json";
+    try { SaveProjectile(paths, misplaced, config); CHECK(false); }
+    catch (const std::runtime_error&) {}
+    CHECK(!std::filesystem::exists(misplaced.parent_path()));
     SaveProjectile(paths, file, config, {});
     const auto original = ReadProjectile(file);
     CHECK(original == config);

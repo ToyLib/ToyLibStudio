@@ -339,12 +339,12 @@ void StandardAssets()
     board.scale = .01f;
     const auto treeFile = game / "KitGear/Objects/Tree.json";
     fs::create_directories(treeFile.parent_path());
-    SaveObject(treeFile, board, {});
+    SaveObject(paths, treeFile, board, {});
     CHECK(ObjectJson(ReadObject(treeFile)) == ObjectJson(board));
     const auto box = board.BillboardBounds(512, 256);
     CHECK(box.min == Vector3(-256, 0, -256) && box.max == Vector3(256, 256, 256));
     const auto previous = board;
-    SaveObject(treeFile, board, &previous);
+    SaveObject(paths, treeFile, board, &previous);
     CHECK(!fs::exists(treeFile.string() + ".bak01"));
     board.texture = "Definitions/Textures/Field/tree.png";
     board.facing = toy::BillboardFacing::ScreenAligned;
@@ -356,7 +356,7 @@ void StandardAssets()
     board.shadowAlpha = .45f;
     board.shadowMode = SimpleShadowMode::Directional;
     board.maxStretch = 4.5f;
-    SaveObject(treeFile, board, &previous);
+    SaveObject(paths, treeFile, board, &previous);
     CHECK(ObjectJson(ReadObject(treeFile)) == ObjectJson(board));
     const auto savedBoard = board;
     const auto updated = ObjectJson(board);
@@ -382,7 +382,7 @@ void StandardAssets()
     bool invalidStretch = false;
     try
     {
-        SaveObject(treeFile, invalidShadow, &savedBoard);
+        SaveObject(paths, treeFile, invalidShadow, &savedBoard);
     }
     catch (const std::invalid_argument&)
     {
@@ -395,7 +395,7 @@ void StandardAssets()
         bool invalid = false;
         try
         {
-            SaveObject(treeFile, board, &savedBoard);
+            SaveObject(paths, treeFile, board, &savedBoard);
         }
         catch (const std::invalid_argument&)
         {
@@ -504,7 +504,7 @@ void StandardAssets()
     object.model = hero;
     object.sound = "ToyKit/SE/Hit.wav";
     const auto file = game / "KitGear/Objects/Shared.json";
-    SaveObject(file, object, {});
+    SaveObject(game_entry::ProjectData(game), file, object, {});
     CHECK(ReadObject(file).model == hero && ReadObject(file).sound == object.sound);
     fs::remove_all(root);
 }
@@ -556,7 +556,7 @@ void FlowSceneFolders()
     FlowDocument flow;
     flow.initial = "Title";
     flow.scenes["Title"].routes.push_back({{"Test.Retry"}, "Title"});
-    toy::kit::SaveFlow(studio / "GameFlow.json", flow, nullptr);
+    toy::kit::SaveFlow(game_entry::ProjectData(game), flow, nullptr);
     run(false, true);
     CHECK(!fs::exists(maps));
     run(true, false);
@@ -585,7 +585,7 @@ void FlowSceneFolders()
     auto saved = toy::kit::ReadFlowDocument(studio / "GameFlow.json");
     CHECK(saved.scenes.size() == 1 && saved.scenes.at("Title").routes.front().when.event == "Test.Retry");
     flow.scenes["Bonus"] = {};
-    SaveFlow(studio / "GameFlow.json", flow, &saved);
+    SaveFlow(game_entry::ProjectData(game), flow, &saved);
     {
         App app(game);
         bool rejected = false;
@@ -623,13 +623,36 @@ void ExplicitDefinitionPaths()
     dog.id = "Dog";
     dog.stateGraph = "Idle";
     dog.model = DefinitionPaths::Model("Dog.gltf");
-    SaveCharacter(data / "Actors/Enemies", dog);
 
     toy::AssetManager assets;
     DefinitionPaths(game, {data, {{"Characters", "Actors"}, {"Models", "Art"},
                                  {"Scenes", "Maps"}, {"HUDs", "UI"}}}).Mount(assets);
     const DefinitionPaths paths(assets);
+    SaveCharacter(paths, data / "Actors/Enemies", dog);
     CHECK(paths.GameRoot() == game && paths.DataRoot() == data);
+    const auto rejected = [](auto action) {
+        try { action(); }
+        catch (const std::exception&) { return true; }
+        return false;
+    };
+    CHECK(rejected([&] { SaveCharacter(paths, data / "Characters", dog); }));
+    CHECK(rejected([&] { SaveCharacter(paths, data / "Actors/../Art", dog); }));
+    CHECK(rejected([&] { SaveCharacter(paths, root, dog); }));
+    CHECK(!fs::exists(data / "Characters") && !fs::exists(data / "Art/Dog.json") && !fs::exists(root / "Dog.json"));
+
+    // マウント後の差し替えは、保存の直前にも検出する。
+    std::error_code linkError;
+    fs::create_directory_symlink(root, data / "Actors/Link", linkError);
+    if (!linkError)
+    {
+        CHECK(rejected([&] { SaveCharacter(paths, data / "Actors/Link", dog); }));
+        CHECK(!fs::exists(root / "Dog.json"));
+        fs::remove(data / "Actors/Link");
+        fs::create_directory_symlink(root, data / "Particles");
+        CHECK(rejected([&] { DirectorySettings{}.Directories(data); }));
+        CHECK(!paths.EnsureDirectories(linkError));
+        fs::remove(data / "Particles");
+    }
     CHECK(dog.model == "Definitions/Models/Dog.gltf");
     CHECK(assets.ResolveLogicalPath(dog.model) == data / "Art/Dog.gltf");
     CHECK(!assets.FindMount("KitGear"));
@@ -798,13 +821,13 @@ void StudioDirectorySettings()
         CHECK(rejected);
     }
     CHECK(paths.Meshes(game_entry::ProjectData::Models) == std::vector<std::string>{hero.model});
-    SaveCharacter(project.Characters(), hero);
+    SaveCharacter(project.Paths(), project.Characters(), hero);
     const auto savedHero = character::ReadCharacter(project.Characters() / "Hero.json");
     auto renamed = savedHero;
     renamed.name = "External edit";
-    SaveCharacter(project.Characters(), renamed, &savedHero);
+    SaveCharacter(project.Paths(), project.Characters(), renamed, &savedHero);
     bool staleCharacter = false;
-    try { SaveCharacter(project.Characters(), savedHero, &savedHero); }
+    try { SaveCharacter(project.Paths(), project.Characters(), savedHero, &savedHero); }
     catch (const std::runtime_error&) { staleCharacter = true; }
     CHECK(staleCharacter);
     CHECK(character::ReadCharacter(project.Characters() / "Hero.json").name == renamed.name);
@@ -897,7 +920,7 @@ void StudioAssetPaths()
     hero.id = "Hero";
     hero.model = "Definitions/Models/Hero.gltf";
     std::ofstream(game_entry::ProjectData(project).Resolve(hero.model)) << "model";
-    SaveCharacter(paths.Directory(game_entry::ProjectData::Characters) / "Party", hero);
+    SaveCharacter(paths, paths.Directory(game_entry::ProjectData::Characters) / "Party", hero);
     CHECK(paths.EnsureDirectories(ec));
     const auto entries = ScanCharacters(game_entry::ProjectData(project));
     CHECK(entries.size() == 1);
@@ -918,7 +941,7 @@ void StudioAssetPaths()
         {
             c.combat.emplace();
         }
-        SaveCharacter(paths.Directory(game_entry::ProjectData::Characters), c);
+        SaveCharacter(paths, paths.Directory(game_entry::ProjectData::Characters), c);
     };
     saveRole("Guide", CharacterRole::NPC);
     saveRole("Ally", CharacterRole::Companion);
@@ -935,7 +958,7 @@ void StudioAssetPaths()
         CHECK(!failed.templates.contains("Scout"));
         CHECK(failed.automaticNames.contains("Guide") && !failed.templates.contains("Guide"));
         CHECK(!references.characters.at("Guide").error.empty());
-        runtime::WriteDefinition(paths.Directory(DefinitionPaths::StateGraphs),
+        runtime::WriteDefinition(paths,
                                  {"Idle", "Idle", {{"Idle", "ToyKit.Idle"}}, {}});
         auto restored = resolver.Characters(particles, references, {},
             [](const auto&) { return false; }, [](auto&) {});
@@ -953,7 +976,7 @@ void StudioAssetPaths()
     auto peaceful = hero;
     peaceful.id = "Peaceful";
     peaceful.role = CharacterRole::Player;
-    SaveCharacter(paths.Directory(game_entry::ProjectData::Characters), peaceful);
+    SaveCharacter(paths, paths.Directory(game_entry::ProjectData::Characters), peaceful);
     town.RefreshDefinitions();
     CHECK(town.Players().contains("Peaceful") && !town.PlayerIssue("Peaceful"));
     struct CodePlayerTown : Town {
@@ -1033,7 +1056,7 @@ void StudioAssetPaths()
         sample.desc.emission.offset = Vector3(4, 5, 6);
         const auto path = paths.Directory(game_entry::ProjectData::Particles) / (sample.id + ".json");
         CHECK(ParseParticle(ParticleJson(sample)) == sample);
-        SaveParticle(path, sample, {});
+        SaveParticle(paths, path, sample, {});
         CHECK(ParticleJson(ReadParticle(path)) == ParticleJson(sample));
         auto misspelled = nlohmann::json::parse(ParticleJson(sample));
         misspelled["ligth"] = misspelled.at("light");
@@ -1047,7 +1070,7 @@ void StudioAssetPaths()
     fx.desc.render.tint = Vector3(1,.5f,.25f);
     fx.desc.render.opacity = .7f;
     const auto file = paths.Directory(game_entry::ProjectData::Particles) / "Fire.json";
-    SaveParticle(file,fx,{});
+    SaveParticle(paths, file,fx,{});
     const auto initial = fx;
     CHECK(toy::kit::LoadParticle(paths,"Fire") == initial);
     {
@@ -1105,7 +1128,7 @@ void StudioAssetPaths()
         try { definitions.Projectile(paths, "Bolt"); }
         catch (const std::runtime_error&) { missing = true; }
         CHECK(missing);
-        SaveParticle(file, fx);
+        SaveParticle(paths, file, fx);
         definitions.Clear();
         CHECK(definitions.Projectile(paths, "Bolt").asset.desc == shot);
         fs::remove(projectile);
@@ -1128,12 +1151,12 @@ void StudioAssetPaths()
     catch (const std::runtime_error&) { missingEffect = true; }
     CHECK(missingEffect);
     fx.desc.particle.size = 3;
-    SaveParticle(file,fx,&initial);
+    SaveParticle(paths, file,fx,&initial);
     CHECK(fs::exists(file.string()+".bak01"));
     auto invalid = [&](const ParticleEffectDesc& before) {
         try
         {
-            SaveParticle(file,fx,&before);
+            SaveParticle(paths, file,fx,&before);
         }
         catch (const std::exception&)
         {
@@ -1185,7 +1208,7 @@ void StudioAssetPaths()
     const auto resolved = ResolveObject(ReadParticleCatalog(paths), repeated);
     CHECK(resolved.desc == repeated && resolved.particles.size() == 1);
     CHECK(resolved.particles.at("Fire") == savedFx);
-    SaveObject(definition, prop, {});
+    SaveObject(paths, definition, prop, {});
     const auto objectJson = nlohmann::json::parse(ObjectJson(prop));
     CHECK(objectJson.at("format") == "ToyKit.Object.1" && objectJson.at("simpleShadow").at("enabled") == false);
     CHECK(ObjectJson(ReadObject(definition)) == ObjectJson(prop));
@@ -1222,12 +1245,12 @@ void StudioAssetPaths()
     }
     const auto original = prop;
     prop.scale = 3;
-    SaveObject(definition, prop, &original);
+    SaveObject(paths, definition, prop, &original);
     CHECK(fs::exists(definition.string() + ".bak01"));
     auto rejected = [&](const ObjectDesc* previous) {
         try
         {
-            SaveObject(definition, prop, previous);
+            SaveObject(paths, definition, prop, previous);
         }
         catch (const std::exception&)
         {

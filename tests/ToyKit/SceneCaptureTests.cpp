@@ -53,7 +53,8 @@ void CaptureAssets()
             }
         }
     }
-    auto file = root / "Monitor.json";
+    const DefinitionPaths local(root, {root, {}});
+    auto file = local.Resolve(DefinitionPaths::Capture("Monitor"));
     SceneCaptureDesc d;
     d.id = "Monitor";
     d.mode = toy::CaptureMode::Fixed;
@@ -81,10 +82,10 @@ void CaptureAssets()
     CHECK(rejects([](auto& v) { v.mode = toy::CaptureMode::Mirror; }));
     CHECK(rejects([](auto& v) { v.material = static_cast<toy::SurfaceMode>(99); }));
     CHECK(rejects([](auto& v) { v.camera.updateHz = std::numeric_limits<float>::quiet_NaN(); }));
-    SaveCapture(file, d);
+    SaveCapture(local, file, d);
     const DefinitionPaths paths(repo / "Game/OniTaiji", {root, {{DefinitionPaths::Captures, "Presets"}}});
     CHECK(LoadCapture(paths, "Monitor").id == "Monitor");
-    SaveCapture(paths.Resolve(DefinitionPaths::Capture(d.id)), d);
+    SaveCapture(paths, paths.Resolve(DefinitionPaths::Capture(d.id)), d);
     CHECK(CaptureJson(LoadCapture(paths, d.id)) == CaptureJson(d));
     {
         toy::Application app;
@@ -104,12 +105,12 @@ void CaptureAssets()
     auto baseline = ReadCapture(file);
     CHECK(CaptureJson(baseline) == CaptureJson(d));
     d.camera.updateHz = 0;
-    SaveCapture(file, d, &baseline);
+    SaveCapture(local, file, d, &baseline);
     CHECK(ReadCapture(file).camera.updateHz == 0);
     bool conflict = false;
     try
     {
-        SaveCapture(file, d, &baseline);
+        SaveCapture(local, file, d, &baseline);
     }
     catch (const std::runtime_error&)
     {
@@ -133,7 +134,7 @@ void CaptureAssets()
     bool rejected = false;
     try
     {
-        SaveCapture(file, badTint, &d);
+        SaveCapture(local, file, badTint, &d);
     }
     catch (const std::invalid_argument&)
     {
@@ -145,7 +146,7 @@ void CaptureAssets()
     bool invalid = false;
     try
     {
-        SaveCapture(file, d, &beforeInvalid);
+        SaveCapture(local, file, d, &beforeInvalid);
     }
     catch (const std::invalid_argument&)
     {

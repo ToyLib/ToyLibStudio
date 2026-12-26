@@ -1,4 +1,5 @@
 #pragma once
+#include "KitCore/DefinitionPaths.h"
 
 #include "KitCharacter/StateGraph.h"
 #include <filesystem>
@@ -10,6 +11,6 @@ StateGraph ReadDefinition(const std::filesystem::path& file);
 std::string BehaviorOverrides(const StateGraph& original, const StateGraph& edited);
 StateGraph ApplyOverrides(const StateGraph& original, const std::filesystem::path& file);
 std::string DefinitionJson(const StateGraph& definition);
-void WriteDefinition(const std::filesystem::path& directory, const StateGraph& definition, const StateGraph* original = nullptr);
+void WriteDefinition(const DefinitionPaths& paths, const StateGraph& definition, const StateGraph* original = nullptr);
 
 } // namespace toy::kit::runtime

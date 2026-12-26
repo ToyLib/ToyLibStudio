@@ -15,14 +15,14 @@ public:
         return document;
     }
 
-    void Save(const std::filesystem::path& file)
+    void Save(const DefinitionPaths& paths, const std::filesystem::path& file)
     {
-        source = SaveTerrain(file, desc, &source);
+        source = SaveTerrain(paths, file, desc, &source);
     }
 
-    void SaveAs(const std::filesystem::path& file)
+    void SaveAs(const DefinitionPaths& paths, const std::filesystem::path& file)
     {
-        source = SaveTerrain(file, desc);
+        source = SaveTerrain(paths, file, desc);
     }
 
 private:

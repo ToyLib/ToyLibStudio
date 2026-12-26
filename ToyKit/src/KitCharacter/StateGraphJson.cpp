@@ -236,11 +236,11 @@ StateGraph ApplyOverrides(const StateGraph& original, const std::filesystem::pat
     return graph;
 }
 
-void WriteDefinition(const std::filesystem::path& dir, const StateGraph& d, const StateGraph* original)
+void WriteDefinition(const DefinitionPaths& paths, const StateGraph& d, const StateGraph* original)
 {
     ValidateStructure(d);
-    std::filesystem::create_directories(dir);
-    auto file = dir / DefinitionPaths::JsonFile(d.id);
+    const auto file = paths.RequireDestination(DefinitionPaths::Graph(d.id));
+    std::filesystem::create_directories(file.parent_path());
     auto json = Json::parse(DefinitionJson(d));
     detail::SaveDefinition(file, json, original, ReadDefinition, [](const auto& value) {
         return Json::parse(DefinitionJson(value));

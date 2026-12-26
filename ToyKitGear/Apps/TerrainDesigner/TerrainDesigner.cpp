@@ -220,8 +220,8 @@ struct Workspace final : studio::assets::Editor
             const auto target = copy ? DefinitionPaths::TerrainFile(name).generic_string() : opened;
             TerrainSurface(*app.GetAssetManager(), document.desc);
             beforeSave(project.Paths().Resolve(target));
-            if (copy) document.SaveAs(project.Paths().Resolve(target));
-            else document.Save(project.Paths().Resolve(target));
+            if (copy) document.SaveAs(project.Paths(), project.Paths().Resolve(target));
+            else document.Save(project.Paths(), project.Paths().Resolve(target));
             opened = target;
             baseline = document.desc;
             ChangedDocument();

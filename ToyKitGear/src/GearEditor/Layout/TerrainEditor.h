@@ -385,12 +385,12 @@ public:
                     if (generated)
                     {
                         document.desc.grid.heights = mesh->Heights();
-                        if (replace) document.Save(paths.Resolve(target));
-                        else document.SaveAs(paths.Resolve(target));
+                        if (replace) document.Save(paths, paths.Resolve(target));
+                        else document.SaveAs(paths, paths.Resolve(target));
                     }
                     else
                     {
-                        mesh->Save(paths.Resolve(target),replace);
+                        mesh->Save(paths, paths.Resolve(target),replace);
                     }
                     model = target.generic_string();
                     saved = true;

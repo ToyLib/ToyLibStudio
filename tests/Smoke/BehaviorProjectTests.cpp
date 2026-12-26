@@ -880,7 +880,7 @@ ctx -- receiver
         CHECK(check.definitions.at("Orc").states.back().behavior == "ToyKit.Inactive");
         // Model a pre-migration project without keeping shared definitions in the sample.
         orc.stateGraph = "Dino";
-        toy::kit::character::SaveCharacter(temp.Characters(), orc, &check.characters.at("Orc"));
+        toy::kit::character::SaveCharacter(temp.Paths(), temp.Characters(), orc, &check.characters.at("Orc"));
         auto legacy = check.definitions.at("Dino");
         BehaviorDraft isolate;
         const auto oldBattle = legacy.states[1].behavior;
@@ -974,7 +974,7 @@ ctx -- receiver
     }
     auto original = rt::DefinitionJson(d);
     guide.id = "SecondGuide";
-    toy::kit::character::SaveCharacter(project.Characters(), guide);
+    toy::kit::character::SaveCharacter(project.Paths(), project.Characters(), guide);
     index.Refresh(project);
     CHECK(index.users.at(d.id).size() == 2);
     d.id = "Copy";
@@ -992,7 +992,7 @@ ctx -- receiver
     toy::kit::EventFile events;
     events.Open(project.game / "KitGear/Events.json");
     events.data.events.push_back({"Test.LowHP"});
-    events.Save();
+    events.Save(project.Paths());
     const auto encoded = rt::DefinitionJson(d);
     CHECK(encoded.find("Event:Test.LowHP") == std::string::npos);
     CHECK(rt::ParseDefinition(encoded, d.id).transitions.front() == d.transitions.front());

@@ -117,25 +117,79 @@ fs::path DefinitionPaths::HudDestination(const std::string& id) const
     return ValidId(id) ? CheckedFile(Resolve(HUD(id))) : Path{};
 }
 
-fs::path DefinitionPaths::CheckedFile(const Path& file) const
+namespace {
+bool SafeTarget(const fs::path& root, const fs::path& target, fs::file_type type)
 {
-    auto path = DataRoot();
-    if (path.empty() || file.empty()) return {};
-    const auto relative = file.lexically_relative(path);
-    if (relative.empty()) return {};
-    auto valid = [](const Path& entry) {
+    if (root.empty() || !target.has_filename()) return false;
+    const auto relative = target.lexically_relative(root);
+    if (relative.empty()) return false;
+    auto valid = [](const fs::path& path, fs::file_type expected) {
         std::error_code ec;
-        const auto status = fs::symlink_status(entry, ec);
-        return !fs::is_symlink(status) && (!ec || ec == std::errc::no_such_file_or_directory);
+        const auto status = fs::symlink_status(path, ec);
+        return status.type() == fs::file_type::not_found || (!ec && status.type() == expected);
     };
-    if (!valid(path)) return {};
+    auto path = root;
+    if (!valid(path, fs::file_type::directory)) return false;
     for (const auto& part : relative)
     {
-        if (part == ".." || part == ".") return {};
+        const auto name = part.string();
+        if (part == ".." || part == "." || name.find_first_of("\\:") != std::string::npos ||
+            name.find('\0') != std::string::npos) return false;
         path /= part;
-        if (!valid(path)) return {};
+        if (!valid(path, path == target ? type : fs::file_type::directory)) return false;
     }
-    return path;
+    return path == target;
+}
+}
+
+bool DefinitionPaths::IsDirectoryDestination(const Path& root, const Path& directory)
+{
+    return SafeTarget(root, directory, fs::file_type::directory);
+}
+
+bool DefinitionPaths::IsFileDestination(const Path& root, const Path& file)
+{
+    return SafeTarget(root, file, fs::file_type::regular);
+}
+
+fs::path DefinitionPaths::CheckedFile(const Path& file) const
+{
+    return IsFileDestination(DataRoot(), file) ? file : Path{};
+}
+
+fs::path DefinitionPaths::RequireDestination(const Path& logical) const
+{
+    const auto resolved = Resolve(logical);
+    // ビルド用カタログだけは入力側とは別の出力ルートにマウントできる。
+    if (logical == CharacterAPI() || logical == BehaviorAPI())
+    {
+        const auto generated = Directory(Generated);
+        if (resolved == generated / logical.filename() && IsFileDestination(generated.parent_path(), resolved))
+            return resolved;
+        throw std::runtime_error("Invalid generated destination: " + logical.string());
+    }
+    const auto file = CheckedFile(resolved);
+    if (file.empty()) throw std::runtime_error("Invalid definition destination: " + logical.string());
+    return file;
+}
+
+void DefinitionPaths::RequireJsonDestination(const char* folder, const Path& file, const std::string& id) const
+{
+    const auto base = Directory(folder);
+    const std::string_view kind(folder);
+    const bool flat = kind == Captures || kind == Projectiles;
+    // 台本は eventID とファイル名が独立している。その他の定義では ID と一致させる。
+    if (!Inside(file, base) || file.extension() != ".json" || (flat && file.parent_path() != base) ||
+        (kind != Scenarios && (!ValidId(id) || file.filename() != JsonFile(id))) || CheckedFile(file).empty())
+        throw std::runtime_error("Invalid definition destination: " + file.string());
+}
+
+void DefinitionPaths::RequireTerrainDestination(const Path& file, bool mesh) const
+{
+    const auto id = mesh ? file.stem().string() : TerrainId(file);
+    if (!ValidId(id) || file != RequireDestination(mesh ? TerrainMesh(id) : TerrainFile(id)) ||
+        (!mesh && CheckedFile(TerrainHeight(file)).empty()))
+        throw std::runtime_error("Invalid terrain destination: " + file.string());
 }
 
 fs::path DefinitionPaths::EnvironmentPresets(const std::string& scene)

@@ -28,31 +28,11 @@ AssetManager::Directories DirectorySettings::Directories(const fs::path& root) c
     for (auto folder : DefinitionPaths::Folders)
     {
         const auto value = Value(folder);
-        if (value == DefinitionPaths::DefaultDirectory(folder))
-        {
-            continue;
-        }
         const fs::path path(std::u8string(value.begin(), value.end()));
-        if (!path.has_filename() || path.has_root_path() || value.find_first_of("\\:") != std::string::npos ||
-            value.find('\0') != std::string::npos || std::find(path.begin(), path.end(), "..") != path.end() ||
-            std::find(path.begin(), path.end(), ".") != path.end())
-        {
+        if (value.find('\\') != std::string::npos || path.has_root_path() ||
+            !DefinitionPaths::IsDirectoryDestination(root, root / path))
             throw std::invalid_argument("Invalid directory: " + std::string(folder));
-        }
-        auto target = root;
-        for (const auto& part : path)
-        {
-            target /= part;
-            if (fs::is_symlink(target))
-            {
-                throw std::invalid_argument("Symlink in directory: " + std::string(folder));
-            }
-            if (fs::exists(target) && !fs::is_directory(target))
-            {
-                throw std::invalid_argument("Not a directory: " + std::string(folder));
-            }
-        }
-        dirs.emplace(folder, path);
+        if (value != DefinitionPaths::DefaultDirectory(folder)) dirs.emplace(folder, path);
     }
     return dirs;
 }

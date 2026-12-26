@@ -260,7 +260,7 @@ struct Navigation
     {
         Try([&] {
             const bool creating = !doc.source;
-            doc.Save(project.CurrentEvents());
+            doc.Save(project.Paths(), project.CurrentEvents());
             if (creating)
             {
                 phases.draft.newTalk.reset();

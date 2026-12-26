@@ -1,4 +1,5 @@
 #pragma once
+#include "KitCore/DefinitionPaths.h"
 
 #include "Utils/MathUtil.h"
 #include "Environment/TerrainData.h"
@@ -265,8 +266,9 @@ public:
                asset.at("extras").contains("toyTerrainEdit") && asset.at("extras").at("toyTerrainEdit") == 1;
     }
 
-    void Save(const Path& path, bool replace = false) const
+    void Save(const toy::kit::DefinitionPaths& paths, const Path& path, bool replace = false) const
     {
+        paths.RequireTerrainDestination(path, true);
         namespace fs = std::filesystem;
         if (resolution)
         {

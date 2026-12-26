@@ -1,4 +1,5 @@
 #pragma once
+#include "KitCore/DefinitionPaths.h"
 #include "KitTerrain/TerrainDesc.h"
 #include <filesystem>
 #include <vector>
@@ -12,12 +13,12 @@ class TerrainSource
     std::filesystem::path file;
     std::string json, height;
     friend TerrainDesc ReadTerrain(const std::filesystem::path&, TerrainSource*);
-    friend TerrainSource SaveTerrain(const std::filesystem::path&, const TerrainDesc&, const TerrainSource*);
+    friend TerrainSource SaveTerrain(const DefinitionPaths& paths, const std::filesystem::path&, const TerrainDesc&, const TerrainSource*);
 };
 
 std::vector<std::string> ListTerrains(const DefinitionPaths& paths);
 TerrainDesc ReadTerrain(const std::filesystem::path& file, TerrainSource* source = nullptr);
-TerrainSource SaveTerrain(const std::filesystem::path& file, const TerrainDesc& desc,
+TerrainSource SaveTerrain(const DefinitionPaths& paths, const std::filesystem::path& file, const TerrainDesc& desc,
                           const TerrainSource* original = nullptr);
 
 } // namespace toy::kit

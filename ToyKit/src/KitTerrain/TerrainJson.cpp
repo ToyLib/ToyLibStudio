@@ -83,8 +83,9 @@ TerrainDesc ReadTerrain(const fs::path& file, TerrainSource* source)
     return result;
 }
 
-TerrainSource SaveTerrain(const fs::path& file, const TerrainDesc& desc, const TerrainSource* original)
+TerrainSource SaveTerrain(const DefinitionPaths& paths, const fs::path& file, const TerrainDesc& desc, const TerrainSource* original)
 {
+    paths.RequireTerrainDestination(file);
     desc.Validate();
     const auto& grid = desc.grid;
     const auto name = DefinitionPaths::TerrainId(file);

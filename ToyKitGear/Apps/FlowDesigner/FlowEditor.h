@@ -386,7 +386,7 @@ struct FlowEditor
             try
             {
                 flow.Validate(&project.CurrentEvents());
-                toy::kit::SaveFlow(File(), flow, original ? &*original : nullptr);
+                toy::kit::SaveFlow(project.Paths(), flow, original ? &*original : nullptr);
                 original = flow;
                 status = Tr("Saved ") + Utf8(File());
             }

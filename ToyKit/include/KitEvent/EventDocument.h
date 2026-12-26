@@ -33,7 +33,7 @@ public:
     void Open(const std::filesystem::path& path);
     bool ChangedOnDisk() const;
     bool Dirty() const { return !source || data != baseline; }
-    void Save();
+    void Save(const DefinitionPaths& paths);
 private:
     std::filesystem::path file;
     std::optional<std::string> source;

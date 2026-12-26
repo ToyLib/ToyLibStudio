@@ -136,6 +136,7 @@ ProjectileAsset LoadProjectile(const DefinitionPaths& paths, const fs::path& fil
 
 void SaveProjectile(const DefinitionPaths& paths, const fs::path& file, const ProjectileDesc& d, const ProjectileDesc* original)
 {
+    paths.RequireJsonDestination(DefinitionPaths::Projectiles, file, file.stem().string());
     const auto data = Json::parse(ProjectileJson(d));
     Resolve(paths, d);
     if (!file.parent_path().empty()) fs::create_directories(file.parent_path());

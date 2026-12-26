@@ -102,17 +102,17 @@ void EventDocuments()
     draft.Open(file);
     draft.data = document;
     CHECK(draft.Dirty());
-    draft.Save();
+    draft.Save(game_entry::ProjectData(game));
     CHECK(!draft.Dirty() && ReadEvents(file) == document);
-    draft.Save();
+    draft.Save(game_entry::ProjectData(game));
     CHECK(!fs::exists(file.string() + ".bak01"));
     EventFile concurrent;
     concurrent.Open(file);
     draft.data.events.front().description = "変更";
-    draft.Save();
+    draft.Save(game_entry::ProjectData(game));
     CHECK(fs::exists(file.string() + ".bak01"));
     concurrent.data.events.clear();
-    try { concurrent.Save(); CHECK(false); } catch (const std::runtime_error&) {}
+    try { concurrent.Save(game_entry::ProjectData(game)); CHECK(false); } catch (const std::runtime_error&) {}
     CHECK(concurrent.Dirty() && ReadEvents(file) == draft.data);
 
     EventBus bus;
@@ -151,12 +151,12 @@ void EventDocuments()
     CHECK(Rejects([&] { numeric.Build().Validate(&bus.Registry()); }));
     CHECK(ParseFlowDocument(FlowJson(numeric)) == numeric);
     const auto path = game / "KitGear/GameFlow.json";
-    toy::kit::SaveFlow(path, numeric, nullptr);
+    toy::kit::SaveFlow(game_entry::ProjectData(game), numeric, nullptr);
     auto updated = numeric;
     updated.scenes.at("Play").routes.front().when.filter["time"] = 3.0;
-    toy::kit::SaveFlow(path, updated, &numeric);
+    toy::kit::SaveFlow(game_entry::ProjectData(game), updated, &numeric);
     CHECK(toy::kit::ReadFlow(path) == updated.Build());
-    try { toy::kit::SaveFlow(path, numeric, &numeric); CHECK(false); } catch (const std::runtime_error&) {}
+    try { toy::kit::SaveFlow(game_entry::ProjectData(game), numeric, &numeric); CHECK(false); } catch (const std::runtime_error&) {}
     CHECK(Rejects([&] { ValidateEventReferences(EventRegistry{}, flow); }));
     auto phases = ParsePhases(R"({"initial":"A","phases":{"A":{"transitions":[
         {"event":"Trial.Finished","filter":{"stars":5,"time":3.0},"next":"A"}]}}})");

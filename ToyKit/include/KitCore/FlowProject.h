@@ -47,7 +47,7 @@ struct ScenarioFile
 
     void New(const std::filesystem::path& root, const std::string& eventID);
     void Open(const std::filesystem::path& path);
-    void Save(const EventRegistry& events);
+    void Save(const DefinitionPaths& paths, const EventRegistry& events);
     bool Dirty() const { return data != baseline; }
 };
 

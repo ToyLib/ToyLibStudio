@@ -393,7 +393,7 @@ struct Workspace final : studio::assets::Editor
         auto value = draft;
         value.id = id;
         beforeSave(file);
-        SaveObject(file, value, copy || opened.empty() ? nullptr : &baseline);
+        SaveObject(paths, file, value, copy || opened.empty() ? nullptr : &baseline);
         opened = file;
         draft = value;
         baseline = draft;

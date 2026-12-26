@@ -67,7 +67,7 @@ struct Smoke final : Application
             data.wall = id == "Pillar";
             data.ground = id == "Floor";
             data.shadow = !data.wall;
-            SaveObject(dir / (id + ".json"), data, {});
+            SaveObject(toy::kit::DefinitionPaths(root, {dir.parent_path(), {}}), dir / (id + ".json"), data, {});
         };
         save("Pillar", primitive::Capsule{.6f,2}, PrimitiveDrawMode::Unlit);
         save("Grid", primitive::Grid{10,6,10,6});

@@ -23,6 +23,10 @@ flowchart LR
 | Document / Project | 保存先、読み込み時の状態、競合検出、複数ファイルの保存・復元 | `ProjectileDocument`、`HudDocument`、`BehaviorProject` |
 | Designer | 編集値と閲覧状態、入力、プレビュー、タブ間の通知、エラーの表示 | カメラ位置や選択中のスロットは保存対象外 |
 
+保存 API には作品の `DefinitionPaths` を渡す。GameFlow、Events、Difficulty、StateGraph は論理パスから保存先を確定する。Character、Object、Particle は割り当て先のサブフォルダーを許可し、ファイル名と ID の一致を確認する。Scenario はファイル名と eventID を独立して扱う。Capture と Projectile は割り当て先の直下に保存する。Terrain は JSON と高さデータの両方を保存前に検証する。
+
+既定配置とカスタム配置の両方で、定義ルートから保存先までのシンボリックリンクや親ディレクトリ参照を拒否する。マウント後にフォルダーが差し替わる場合に備え、書き込み時にも検証する。ビルド用の API 一覧は生成用マウントの出力先を基準に検証する。
+
 作品の配置規約は `Game/ProjectData.h` が管理する。ゲーム起動、標準素材の配置、API 生成は `ProjectConfig` で同じ設定を解決する。設定ファイルが存在しない場合だけ標準配置を使う。設定が読めない場合や保存先が不正な場合はマウント前に失敗し、既存のマウントを維持する。Designer は該当作品を一覧から除外し、GearConfig では修正用に表示する。生成ツールは作品ディレクトリを入力にして、ビルド時は生成先だけを切り替える。監査ツールも `CharacterAPI Game/OniTaiji --paths` の結果を使う。
 
 Scene Editor と HUD は実行時のマウントを共有する。Layout、Audio、Environment、Phases、HUD 割り当ての保存では `DefinitionPaths::SceneDestination` でファイル種別、シーン ID、プリセット ID を検証する。既存の物理パスも `IsSceneDestination` で同じ規則と照合する。HUD 本体は `HudDestination` で ID から決定する。いずれも保存のたびに定義ルートからファイルまでのシンボリックリンクを拒否する。

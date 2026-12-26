@@ -259,7 +259,7 @@ void CheckRoleRoute(toy::Application& app, bool writing, CharacterRole role, boo
         const auto error = rejection([&] { MakeCharacterCreateInfo(direct); });
         CHECK(!error.empty());
         CHECK(rejection([&] { ParseCharacter(input.dump()); }) == error);
-        CHECK(rejection([&] { SaveCharacter(project.Characters(), direct); }) == error);
+        CHECK(rejection([&] { SaveCharacter(project.Paths(), project.Characters(), direct); }) == error);
         CHECK(!fs::exists(project.Characters() / (direct.id + ".json")));
         const auto registry = rt::CharacterResolver::ForProject(game_entry::ProjectData(oni.game), direct).registry;
         CHECK(rejection([&] { ValidateCharacterGraph(registry, direct, graph); }) == error);
@@ -269,7 +269,7 @@ void CheckRoleRoute(toy::Application& app, bool writing, CharacterRole role, boo
 
     if (writing)
     {
-        SaveCharacter(project.Characters(), edited);
+        SaveCharacter(project.Paths(), project.Characters(), edited);
     }
     const auto json = ParseCharacter(input.dump());
     const auto saved = Open(project, direct.id);
@@ -414,7 +414,7 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
         }
         if (writing)
         {
-            SaveCharacter(scratch.Characters(), direct);
+            SaveCharacter(scratch.Paths(), scratch.Characters(), direct);
         }
         direct.parameters = {{"score", 0}};
         if (hp > 0)
@@ -448,7 +448,7 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
             edited.body = direct.body;
             edited.combat = direct.combat;
             edited.player = direct.player;
-            SaveCharacter(scratch.Characters(), edited, &original);
+            SaveCharacter(scratch.Paths(), scratch.Characters(), edited, &original);
         }
         auto input = nlohmann::json::parse(CharacterJson(direct));
         input.erase("scale");
@@ -590,11 +590,11 @@ void SaveCopies()
     hero.id = "TrialHero";
     hero.name = "Trial hero";
     hero.player->breakDistance = 17;
-    SaveCharacter(oni.Characters(), hero);
+    SaveCharacter(oni.Paths(), oni.Characters(), hero);
 
     auto follower = Open(oni, "Ninja");
     follower.id = "TrialFollower";
-    SaveCharacter(oni.Characters(), follower);
+    SaveCharacter(oni.Paths(), oni.Characters(), follower);
     CHECK(Open(oni, follower.id).stateGraph == "Ninja");
 
     auto npc = Open(oni, "Noriko");

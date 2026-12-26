@@ -140,10 +140,10 @@ ParticleEffectDesc ReadParticle(const fs::path& file)
     return p;
 }
 
-void SaveParticle(const fs::path& file, const ParticleEffectDesc& p, const ParticleEffectDesc* original)
+void SaveParticle(const DefinitionPaths& paths, const fs::path& file, const ParticleEffectDesc& p, const ParticleEffectDesc* original)
 {
+    paths.RequireJsonDestination(DefinitionPaths::Particles, file, p.id);
     auto data = Json(p);
-    Check(p.id == file.stem(), "Particle ID must match filename");
     detail::SaveDefinition(file, data, original, ReadParticle, [](const auto& value) {
         return Json(value);
     });

@@ -34,7 +34,7 @@ void PrimitiveObjects()
     namespace fs = std::filesystem;
     const auto dir = fs::temp_directory_path() / ("PrimitiveObjects_" + std::to_string(SDL_GetTicksNS()));
     fs::create_directories(dir);
-    const auto file = dir / "Block.json";
+    const auto file = dir / "Objects/Block.json";
     ObjectDesc object;
     object.id = "Block";
     object.lights = {{.name = "Bulb"}, {.name = "Beam", .type = LocalLightType::Spot}};
@@ -52,7 +52,7 @@ void PrimitiveObjects()
         object.primitive = PrimitiveDesc{shape, Vector3{.3f,1,.5f}, toy::PrimitiveDrawMode::Wire};
         object.Validate();
         CHECK(ParseObject(ObjectJson(object)) == object);
-        SaveObject(file, object, {});
+        SaveObject(DefinitionPaths(dir, {dir, {}}), file, object, {});
         const auto restored = ReadObject(file);
         CHECK(restored.lights == object.lights);
         CHECK(restored.primitive == object.primitive && restored.wall);
@@ -406,17 +406,17 @@ void FlowFiles()
     CHECK(ParseFlowDocument(FlowJson(moved)) == moved);
     const auto dir = fs::temp_directory_path() / ("FlowTest_" + std::to_string(SDL_GetTicksNS()));
     const auto file = dir / "GameFlow.json";
-    toy::kit::SaveFlow(file, flow, nullptr);
+    toy::kit::SaveFlow(DefinitionPaths(dir, {dir, {}}), flow, nullptr);
     auto original = toy::kit::ReadFlowDocument(file);
-    SaveFlow(file,moved,&original);
+    SaveFlow(DefinitionPaths(dir, {dir, {}}),moved,&original);
     CHECK(ReadFlowDocument(file) == moved && ReadFlow(file) == runtime);
     bool conflict = false;
-    try { SaveFlow(file,flow,&original); }
+    try { SaveFlow(DefinitionPaths(dir, {dir, {}}),flow,&original); }
     catch (const std::runtime_error&) { conflict = true; }
     CHECK(conflict);
     original = moved;
     flow.initial = "Snow";
-    toy::kit::SaveFlow(file, flow, &original);
+    toy::kit::SaveFlow(DefinitionPaths(dir, {dir, {}}), flow, &original);
     CHECK(toy::kit::ReadFlow(file).initial == "Snow");
     auto rejects = [](auto action) {
         try
@@ -429,10 +429,10 @@ void FlowFiles()
         }
         return false;
     };
-    CHECK(rejects([&] { toy::kit::SaveFlow(file, original, &original); }));
+    CHECK(rejects([&] { toy::kit::SaveFlow(DefinitionPaths(dir, {dir, {}}), original, &original); }));
     moved.scenes.at("Title").x = std::numeric_limits<float>::infinity();
     CHECK(rejects([&] { moved.Build(); }));
-    CHECK(rejects([&] { SaveFlow(file,moved,&flow); }));
+    CHECK(rejects([&] { SaveFlow(DefinitionPaths(dir, {dir, {}}),moved,&flow); }));
     CHECK(ReadFlowDocument(file) == flow);
     FlowDocument draft;
     draft.AddScene("Start", 10, 20);

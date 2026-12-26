@@ -2170,7 +2170,7 @@ void CheckFlightEditor(toy::Application& app)
     for (const auto& id : {editor.draft.particle, impact.particle})
     {
         auto particle = LoadParticle(editor.paths, id);
-        SaveParticle(paths.Directory(DefinitionPaths::Particles) / (id + ".json"), particle);
+        SaveParticle(paths, paths.Directory(DefinitionPaths::Particles) / (id + ".json"), particle);
         fs::create_directories(paths.Resolve(particle.texture).parent_path());
         fs::copy_file(editor.paths.Resolve(particle.texture), paths.Resolve(particle.texture), fs::copy_options::skip_existing);
     }

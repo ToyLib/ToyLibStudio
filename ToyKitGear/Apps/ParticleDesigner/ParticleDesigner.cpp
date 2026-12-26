@@ -212,7 +212,7 @@ struct Workspace final : studio::assets::Editor
         auto value = draft;
         value.id = id;
         beforeSave(file);
-        SaveParticle(file, value, copy || opened.empty() ? nullptr : &baseline);
+        SaveParticle(paths, file, value, copy || opened.empty() ? nullptr : &baseline);
         opened = file;
         draft = value;
         baseline = draft;

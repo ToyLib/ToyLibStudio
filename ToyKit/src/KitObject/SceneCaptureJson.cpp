@@ -138,13 +138,10 @@ SceneCaptureDesc ReadCapture(const std::filesystem::path& file)
     return d;
 }
 
-void SaveCapture(const std::filesystem::path& file, const SceneCaptureDesc& data, const SceneCaptureDesc* original)
+void SaveCapture(const DefinitionPaths& paths, const std::filesystem::path& file, const SceneCaptureDesc& data, const SceneCaptureDesc* original)
 {
+    paths.RequireJsonDestination(DefinitionPaths::Captures, file, data.id);
     auto j = Json::parse(CaptureJson(data));
-    if (data.id != file.stem())
-    {
-        throw std::invalid_argument("Capture ID must match filename");
-    }
     detail::SaveDefinition(file, j, original, ReadCapture, [](const auto& value) {
         return Json::parse(CaptureJson(value));
     });

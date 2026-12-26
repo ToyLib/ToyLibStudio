@@ -18,7 +18,7 @@ bool ProcessCatalog(const std::string& game, const DefinitionPaths& paths, bool 
 
     if (paths.DataRoot().empty()) throw std::invalid_argument("Missing definition root");
     const auto process = [&](const std::filesystem::path& logical, const std::string& text) {
-        const auto path = paths.Resolve(logical);
+        const auto path = verify ? paths.Resolve(logical) : paths.RequireDestination(logical);
         {
             std::ifstream input(path, std::ios::binary);
             if (input && std::string(std::istreambuf_iterator<char>(input), {}) == text)

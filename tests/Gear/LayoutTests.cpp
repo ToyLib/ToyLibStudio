@@ -87,7 +87,7 @@ void SpawnDifficultyParity()
     CHECK(direct.points.size() == 2 && direct.respawnDelaySec == 15 && direct.points.front().respawnDelaySec == 3);
     SpawnDifficultyDocument settings{"Easy", {{"Easy", easy}}, {}};
     const auto file = game / "KitGear/Difficulty.json";
-    SaveSpawnDifficulty(file, settings);
+    SaveSpawnDifficulty(game_entry::ProjectData(game), settings);
     CHECK(run({}) == direct);
     CHECK(run(SpawnDifficultyDesc{}) == original);
     Stage offline;
@@ -927,7 +927,7 @@ void GeneratedTerrain()
     const auto expanded = asset.grid.Resized(40,30,65);
     CHECK(expanded.heights[32*65+32] == 1 && expanded.width == 40);
     CHECK(expanded.Resized(20,10,33).heights == asset.grid.heights);
-    first.SaveAs(file);
+    first.SaveAs(paths, file);
     CHECK(ListTerrains(paths) == std::vector<std::string>{logical});
     auto second = TerrainDocument::Open(file);
     auto& loaded = second.desc;
@@ -948,20 +948,30 @@ void GeneratedTerrain()
         }
         return false;
     };
-    CHECK(rejects([&] { second.SaveAs(file); }));
+    CHECK(rejects([&] { second.SaveAs(paths, file); }));
+    CHECK(rejects([&] { second.SaveAs(paths, dir / "Outside.terrain.json"); }));
+    const auto linked = file.parent_path() / "Linked.terrain.json";
+    std::error_code linkError;
+    fs::create_symlink(root / "missing", DefinitionPaths::TerrainHeight(linked), linkError);
+    if (!linkError)
+    {
+        CHECK(rejects([&] { second.SaveAs(paths, linked); }));
+        CHECK(!fs::exists(linked) && !fs::exists(root / "missing"));
+        fs::remove(DefinitionPaths::TerrainHeight(linked));
+    }
     loaded.grid.heights[16*33+16] = 2;
     CHECK(loaded != asset);
     std::ofstream(file.string() + ".tmp") << "busy";
-    CHECK(rejects([&] { second.Save(file); }));
+    CHECK(rejects([&] { second.Save(paths, file); }));
     CHECK(ReadTerrain(file) == asset);
     fs::remove(file.string() + ".tmp");
-    second.Save(file);
+    second.Save(paths, file);
     CHECK(fs::exists(file.string() + ".bak01"));
     CHECK(fs::exists(file.parent_path() / "Hill.height.bak01"));
     CHECK(ReadTerrain(file) == loaded);
-    CHECK(rejects([&] { first.Save(file); }));
+    CHECK(rejects([&] { first.Save(paths, file); }));
     const auto copy = paths.Resolve(DefinitionPaths::TerrainFile("Other"));
-    first.SaveAs(copy);
+    first.SaveAs(paths, copy);
     CHECK(ReadTerrain(copy).grid.heights[16*33+16] == 1);
 
     // Headless runtime still uses the height field when no texture backend is available.
@@ -1023,7 +1033,7 @@ void GeneratedTerrain()
     fs::rename(dir/"Hill.terrain.json", file);
     fs::rename(dir/"Hill.height", height);
     fs::resize_file(height,4);
-    CHECK(rejects([&] { second.Save(file); }));
+    CHECK(rejects([&] { second.Save(paths, file); }));
     CHECK(fs::file_size(height) == 4);
     CHECK(rejects([&] { ReadTerrain(file); }));
     fs::remove_all(root);
@@ -1053,14 +1063,15 @@ void TerrainEditing()
         mesh.Brush(gear::TerrainMesh::Restore,p.x,p.z,1,1,0);
         CHECK(std::abs(mesh.vertices[i].y-p.y) < .00001f);
         mesh.Brush(gear::TerrainMesh::Flatten,p.x,p.z,1,1,32);
-        const auto copy = root / fs::path(file).filename();
-        mesh.Save(copy);
+        const toy::kit::DefinitionPaths paths(root, {root, {}});
+        const auto copy = root / "Terrain" / fs::path(file).filename();
+        mesh.Save(paths, copy);
         mesh.Reset();
         CHECK(mesh.vertices[i] == p);
         bool rejected = false;
         try
         {
-            mesh.Save(copy);
+            mesh.Save(paths, copy);
         }
         catch (const fs::filesystem_error&)
         {
@@ -1070,7 +1081,7 @@ void TerrainEditing()
         gear::TerrainMesh edited(copy);
         CHECK(edited.EditedCopy() && edited.vertices[i].y == 32);
         toy::AssetManager assets;
-        assets.Mount(toy::Mount::Definitions, root);
+        assets.Mount(toy::Mount::Definitions, copy.parent_path());
         const auto name = copy.filename().string();
         const auto runtime = assets.GetMesh(toy::Mount::Definitions, name);
         CHECK(runtime);
@@ -1083,7 +1094,7 @@ void TerrainEditing()
         };
         CHECK(std::abs(height(runtime)-32) < .001f);
         edited.Brush(gear::TerrainMesh::RaiseLower,p.x,p.z,1,-1,0);
-        edited.Save(copy,true);
+        edited.Save(paths, copy, true);
         assets.InvalidateMesh("Definitions/" + name);
         const auto updated = assets.GetMesh(toy::Mount::Definitions, name);
         CHECK(updated && updated != runtime);
@@ -1092,7 +1103,7 @@ void TerrainEditing()
         rejected = false;
         try
         {
-            edited.Save(copy,true);
+            edited.Save(paths, copy, true);
         }
         catch (const std::runtime_error&)
         {
