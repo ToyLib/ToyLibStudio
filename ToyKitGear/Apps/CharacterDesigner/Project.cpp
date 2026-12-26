@@ -90,7 +90,7 @@ const std::vector<LuaTemplate>& LuaTemplates()
 BehaviorDraft::Spec LoadLuaTemplate(const Project& project, std::size_t index)
 {
     const auto& item = LuaTemplates().at(index);
-    const auto dir = toy::kit::ProjectPaths::StandardRoot(project.game) / "Scripts/Templates";
+    const auto dir = project.Paths().Resolve(toy::kit::DefinitionPaths::StandardAsset("Scripts/Templates"));
     const auto file = dir / (item.name + ".lua");
     if (!fs::is_regular_file(fs::symlink_status(file)))
     {

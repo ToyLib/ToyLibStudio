@@ -12,7 +12,7 @@
 |---|---|
 | `ProjectPaths::Mount(assets, game)` | 作品の Assets、ToyKit 標準素材、実行ファイル側の ProjectShaders を登録します。KitGear の設定は読みません。 |
 | `ProjectPaths::Base(assets)` | Assets の親ディレクトリを返します。作品固有の Lua はこの下の Scripts に置きます。 |
-| `ProjectPaths::StandardRoot(game)` | Game または Sandbox と同じ階層にある ToyKit/Assets を返します。 |
+| `DefinitionPaths(assets).Resolve(DefinitionPaths::Standard)` | 登録済みの標準素材ルートを返します。未マウント時は空です。 |
 | `DefinitionPaths(game, config).Mount(assets)` | 作品が渡した定義ルートとフォルダーの割り当てを登録します。 |
 | `game_entry::ProjectData::Mount(assets, game)` | 標準のマウントに加え、作品の KitGear 設定に従って編集用のパスを登録します。 |
 

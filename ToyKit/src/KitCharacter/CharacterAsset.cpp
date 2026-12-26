@@ -10,7 +10,7 @@ CharacterTemplate::Script ReadScript(const CharacterResolver& resolver, const Ch
 {
     auto file = ResolveScriptPath(resolver.paths, spec);
     return {file, spec.draftSource ? *spec.draftSource : ReadLuaSource(file),
-            resolver.paths.Resolve(DefinitionPaths::Standard)};
+            resolver.paths.Resolve(DefinitionPaths::StandardAsset("Scripts/Utilities"))};
 }
 
 using Scripts = std::map<std::string, CharacterTemplate::Script>;
@@ -33,7 +33,7 @@ std::unique_ptr<Behavior> CreateBehavior(const CharacterRegistry& registry,
     if (row.implementation != "Lua") return spec.create(registry.ResolveParameters(row));
     const auto& script = scripts.at(row.behavior);
     auto lua = MakeLuaStateBehavior(script.file, actor + "/" + row.id, script.source,
-                                    script.standardRoot);
+                                    script.utilityDirectory);
     lua->CaptureConsole(registry.console);
     return lua;
 }

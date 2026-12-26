@@ -123,10 +123,9 @@ bool CompileModule(lua_State* state, const char* name, bool utility)
     if (utility)
     {
         leaf += UtilitiesPrefix.size();
-        for (const auto* part : {"Scripts", "Utilities"})
+        for (const auto& part : {directory.parent_path(), directory})
         {
-            directory /= part;
-            if (!std::filesystem::is_directory(std::filesystem::symlink_status(directory, ec)))
+            if (!std::filesystem::is_directory(std::filesystem::symlink_status(part, ec)))
             {
                 lua_pushfstring(state, "Cannot read Lua module: %s", name);
                 return false;
@@ -280,7 +279,7 @@ bool LuaEngine::Load(std::string_view source, const std::string& name, const std
         return false;
     }
     OpenLibraries(next.get(), mConsole);
-    if (root || !mStandardRoot.empty())
+    if (root || !mUtilityDirectory.empty())
     {
         const auto pushPath = [&](const std::filesystem::path& path) {
             const auto bytes = path.u8string();
@@ -288,7 +287,7 @@ bool LuaEngine::Load(std::string_view source, const std::string& name, const std
         };
         pushPath(root ? *root : std::filesystem::path{});
         lua_newtable(next.get());
-        pushPath(mStandardRoot);
+        pushPath(mUtilityDirectory);
         lua_pushcclosure(next.get(), detail::LuaCallback<Require>, 3);
         lua_setglobal(next.get(), "require");
     }

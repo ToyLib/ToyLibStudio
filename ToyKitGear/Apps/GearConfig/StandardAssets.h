@@ -61,12 +61,12 @@ inline void CopyStandardGroup(const fs::path& game, size_t index)
         throw std::runtime_error(toy::kit::gear::Tr("Check the KitGear folder."));
     }
 
-    const auto standard = toy::kit::ProjectPaths::StandardRoot(game);
     const auto from = std::string_view(group.folder) == toy::kit::DefinitionPaths::Characters ? fs::path("Templates/Characters") : fs::path(group.folder);
     const game_entry::ProjectSettings settings(game);
     const toy::kit::DefinitionPaths paths(game, {studio, settings.Directories()}); // 無効な設定で既定の保存先へ書き込まない。
+    const auto standard = paths.Resolve(toy::kit::DefinitionPaths::Standard);
     const bool font = std::string_view(group.folder) == toy::kit::DefinitionPaths::Font;
-    const auto to = font ? fs::path("Assets") / group.folder
+    const auto to = font ? paths.Resolve(fs::path(toy::Mount::Assets) / group.folder).lexically_relative(game)
                          : paths.Directory(group.folder).lexically_relative(game);
 
     auto checked = [](fs::path root, const fs::path& relative) {

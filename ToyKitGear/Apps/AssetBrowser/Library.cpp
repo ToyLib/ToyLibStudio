@@ -46,7 +46,7 @@ static bool Inside(const Path& file, const Path& base)
 
 Library::Library(const Path& game)
     : project{fs::absolute(game).lexically_normal()}, root(project.Paths().DataRoot()),
-      assets(project.game / "Assets"), kit(toy::kit::ProjectPaths::StandardRoot(project.game)),
+      assets(project.Paths().Resolve(toy::Mount::Assets)), kit(project.Paths().Resolve(Paths::Standard)),
       engine(project.game.parent_path().parent_path() / "ToyLib")
 {
     if (!project.Paths().Enabled() || fs::is_symlink(root) || fs::is_symlink(project.game))

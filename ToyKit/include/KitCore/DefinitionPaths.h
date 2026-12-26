@@ -60,23 +60,20 @@ public:
     // 物理ルートと論理フォルダーの割り当ては作品側が決める。
     using Config = AssetManager::MountPoint;
     DefinitionPaths(const Path& game, Config config)
-        : mAssets(game), mDefinitions(std::move(config))
+        : mGame(game), mMounts(ProjectPaths::CreateMounts(game))
     {
+        if (config.root.empty()) return;
         for (auto folder : {BehaviorScripts, GameBehaviorScripts, ProjectileScripts})
-            mDefinitions.directories.try_emplace(folder, DefaultDirectory(folder));
-        std::error_code ec;
-        mEnabled = !mDefinitions.root.empty() && std::filesystem::is_directory(mDefinitions.root, ec);
+            config.directories.try_emplace(folder, DefaultDirectory(folder));
+        mMounts.Mount(Root, config.root, std::move(config.directories));
+        CheckRoot();
     }
 
+    // 実行中の割り当てをそのまま保持する。再マウント後の設定は新しいインスタンスで取得する。
     explicit DefinitionPaths(const AssetManager& assets)
-        : DefinitionPaths(ProjectPaths::Base(assets), Mounted(assets)) {}
+        : mGame(ProjectPaths::Base(assets)), mMounts(assets.Mounts()) { CheckRoot(); }
 
-    void Mount(AssetManager& assets) const
-    {
-        ProjectPaths::Mount(assets, mAssets);
-        if (mDefinitions.root.empty()) assets.Unmount(Root);
-        else assets.Mount(Root, mDefinitions.root, mDefinitions.directories);
-    }
+    void Mount(AssetManager& assets) const { ProjectPaths::Apply(assets, mMounts); }
 
     static constexpr const char* LayoutFile = "Layout.json";
     static constexpr const char* EnvironmentFile = "Environment.json";
@@ -87,7 +84,7 @@ public:
     // 定義ルートを指定した作品だけがシーンファイルを持つ。初回保存前も同じ場所を使う。
     std::string SceneDirectory(const std::string& id) const
     {
-        if (mDefinitions.root.empty() || !ValidId(id)) return {};
+        if (DataRoot().empty() || !ValidId(id)) return {};
         return Scene(id).generic_string() + "/";
     }
 
@@ -147,33 +144,14 @@ public:
     }
 
     // ToyKit/ は共通素材、定義データ/ は設定を反映した保存先、その他の素材は Assets マウントを基準に解決する。
-    Path Resolve(const Path& logical) const
+    Path Resolve(const Path& logical) const { return mMounts.ResolveLogicalPath(logical); }
+
+    static std::string StandardAsset(const Path& file) { return (Path(Standard) / file).generic_string(); }
+    static bool IsSharedAsset(std::string_view file)
     {
-        if (logical.empty() || logical.is_absolute()) return logical;
-        if (*logical.begin() == Standard)
-        {
-            const auto relative = logical.lexically_relative(Standard);
-            if (logical == Standard)
-            {
-                return ProjectPaths::StandardRoot(mAssets);
-            }
-            if (std::find(relative.begin(), relative.end(), "..") != relative.end())
-            {
-                return {};
-            }
-            return ProjectPaths::StandardRoot(mAssets) / relative;
-        }
-        if (*logical.begin() == toy::Mount::Assets) return mAssets / logical;
-        if (*logical.begin() != Root)
-        {
-            return mAssets / toy::Mount::Assets / logical;
-        }
-        if (mDefinitions.root.empty()) return {};
-        if (logical == Root)
-        {
-            return mDefinitions.root;
-        }
-        return mDefinitions.Resolve(logical.lexically_relative(Root));
+        const auto slash = file.find('/');
+        const auto mount = file.substr(0, slash);
+        return slash != file.npos && (mount == Root || mount == Standard);
     }
 
     // 実ファイルから保存用の論理パスに戻す。割り当ての内側では最も深いフォルダーを優先する。
@@ -188,7 +166,7 @@ public:
     // 設定後に作られたリンクも含め、スクリプトへの経路を毎回確認する。
     Path ScriptFile(const char* folder, const Path& name) const
     {
-        const auto& base = mDefinitions.root;
+        const auto& base = DataRoot();
         if (!folder || base.empty() || name.empty() || name.has_root_path() || std::filesystem::is_symlink(base)) return {};
         const auto relative = Directory(folder).lexically_relative(base);
         if (relative.empty()) return {};
@@ -205,8 +183,13 @@ public:
         return file;
     }
 
-    const Path& GameRoot() const { return mAssets; }
-    const Path& DataRoot() const { return mDefinitions.root; }
+    const Path& GameRoot() const { return mGame; }
+    const Path& DataRoot() const
+    {
+        static const Path empty;
+        const auto* mount = mMounts.Find(Root);
+        return mount ? mount->root : empty;
+    }
     bool Enabled() const { return mEnabled; }
 
     // ゲーム選択時だけ作成する。参照するだけの実行環境では書き込まない。
@@ -232,14 +215,19 @@ public:
     // 拡張子はドット付きの小文字で指定する。空のリストなら全種類を対象にする。
     std::vector<std::string> Files(const char* folder, std::initializer_list<std::string_view> extensions) const
     {
+        const auto prefix = folder ? Folder(folder) : Path(toy::Mount::Assets);
+        return Enumerate(prefix, extensions, !folder);
+    }
+
+private:
+    std::vector<std::string> Enumerate(const Path& prefix, std::initializer_list<std::string_view> extensions,
+                                       bool relativeNames = false) const
+    {
         namespace fs = std::filesystem;
         std::vector<std::string> result;
-        if (mAssets.empty() || (folder && mDefinitions.root.empty()))
-        {
-            return result;
-        }
+        const auto dir = Resolve(prefix);
+        if (dir.empty()) return result;
         std::error_code ec;
-        const auto dir = folder ? Directory(folder) : mAssets;
         for (fs::recursive_directory_iterator it(dir, fs::directory_options::skip_permission_denied, ec), end;
              !ec && it != end; it.increment(ec))
         {
@@ -257,28 +245,26 @@ public:
                 continue;
             }
             const auto relative = it->path().lexically_relative(dir);
-            const auto text = (folder ? Folder(folder) / relative : relative).generic_u8string();
+            const auto text = (relativeNames ? relative : prefix / relative).generic_u8string();
             result.emplace_back(reinterpret_cast<const char*>(text.data()), text.size());
         }
         std::sort(result.begin(), result.end());
         return result;
     }
 
+public:
     // 定義ファイルの探索と分け、素材選択時だけ標準セットも列挙する。
     std::vector<std::string> AssetFiles(const char* folder, std::initializer_list<std::string_view> extensions) const
     {
         // ゲーム独自のフォントは従来どおり Assets 以下を探索する。
         const bool font = folder && std::string_view(folder) == Font;
-        auto result = font ? DefinitionPaths(mAssets / "Assets", {}).Files(nullptr, extensions) : Files(folder, extensions);
+        auto result = font ? Files(nullptr, extensions) : Files(folder, extensions);
         if (!mEnabled || !folder)
         {
             return result;
         }
-        const auto standard = Resolve(Standard);
-        for (const auto& file : DefinitionPaths(standard / folder, {}).Files(nullptr, extensions))
-        {
-            result.emplace_back((Path(Standard) / folder / file).generic_string());
-        }
+        const auto common = Enumerate(Path(Standard) / folder, extensions);
+        result.insert(result.end(), common.begin(), common.end());
         std::sort(result.begin(), result.end());
         return result;
     }
@@ -291,14 +277,14 @@ public:
     }
 
 private:
-    static Config Mounted(const AssetManager& assets)
+    void CheckRoot()
     {
-        const auto* mount = assets.FindMount(Root);
-        return mount ? *mount : Config{};
+        std::error_code ec;
+        mEnabled = !DataRoot().empty() && std::filesystem::is_directory(DataRoot(), ec);
     }
 
-    Path mAssets;
-    AssetManager::MountPoint mDefinitions;
+    Path mGame;
+    AssetMountTable mMounts;
     bool mEnabled { false };
 };
 

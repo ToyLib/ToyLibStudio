@@ -85,7 +85,9 @@ std::string AssetMountTable::Relative(const std::string& mount, const std::strin
 
 std::filesystem::path AssetMountTable::ResolvePath(const std::string& name, const std::filesystem::path& path) const
 {
-    const auto relative = Relative(name, path.generic_string());
+    const std::filesystem::path relative = Relative(name, path.generic_string());
+    if (name == Mount::ToyKit && std::find(relative.begin(), relative.end(), "..") != relative.end())
+        return {};
     return mRoots.at(name).Resolve(relative);
 }
 
@@ -95,6 +97,8 @@ std::pair<std::string, std::string> AssetMountTable::SplitPath(const std::string
     auto name = logical.substr(0, separator);
     if (!mRoots.contains(name))
     {
+        // 未登録の予約名を Assets 配下の同名フォルダーとして扱わない。
+        if (name == Mount::Definitions || name == Mount::ToyKit) return {};
         return {Mount::Assets, logical};
     }
     return {std::move(name), separator == std::string::npos ? std::string{} : logical.substr(separator + 1)};
@@ -102,11 +106,12 @@ std::pair<std::string, std::string> AssetMountTable::SplitPath(const std::string
 
 std::filesystem::path AssetMountTable::ResolveLogicalPath(const std::filesystem::path& logical) const
 {
-    if (logical.is_absolute())
+    if (logical.empty() || logical.is_absolute())
     {
         return logical;
     }
     const auto [mount, path] = SplitPath(logical.generic_string());
+    if (mount.empty()) return {};
     return ResolvePath(mount, path);
 }
 

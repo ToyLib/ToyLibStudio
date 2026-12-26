@@ -22,7 +22,7 @@ void ObjectDesc::Validate() const
     Check(DefinitionPaths::ValidId(id), "Invalid object ID");
     auto inFolder = [](const std::string& file, const char* folder) {
         return file.starts_with(DefinitionPaths::Prefix(folder)) ||
-               file.starts_with(std::string(DefinitionPaths::Standard) + "/" + folder + "/");
+               file.starts_with(DefinitionPaths::StandardAsset(folder) + "/");
     };
     auto asset = [&](const std::string& file, const char* folder) {
         const fs::path path(file);

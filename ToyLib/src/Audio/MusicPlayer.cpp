@@ -37,6 +37,12 @@ void MusicPlayer::Replace(MusicLayer layer, std::unique_ptr<MusicStream> next)
     }
 }
 
+bool MusicPlayer::PlayLogical(MusicLayer layer, const std::string& logical, MusicParams params)
+{
+    const auto [mount, path] = mAssets.SplitPath(logical);
+    return !mount.empty() && Play(layer, mount, path, params);
+}
+
 bool MusicPlayer::Play(MusicLayer layer, const std::string& mount, const std::string& path, MusicParams params)
 {
     if (!mEnabled || !mDevice.Ready())

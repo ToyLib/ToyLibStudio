@@ -12,31 +12,36 @@ class ProjectPaths
     using Path = std::filesystem::path;
 
 public:
+    static AssetMountTable CreateMounts(const Path& game)
+    {
+        AssetMountTable mounts;
+        mounts.Mount(toy::Mount::Assets, game / toy::Mount::Assets, {});
+        mounts.Mount(toy::Mount::ToyKit, game.parent_path().parent_path() / "ToyKit" / "Assets", {});
+        if (const char* base = SDL_GetBasePath())
+            mounts.Mount(toy::Mount::Shaders, Path(base) / "ProjectShaders" / game.filename(), {});
+        return mounts;
+    }
+
+    static void Apply(AssetManager& assets, const AssetMountTable& mounts)
+    {
+        for (const auto* name : {toy::Mount::Assets, toy::Mount::ToyKit, toy::Mount::Shaders, toy::Mount::Definitions})
+        {
+            if (const auto* mount = mounts.Find(name))
+                assets.Mount(name, mount->root, mount->directories);
+            else
+                assets.Unmount(name);
+        }
+    }
+
     static void Mount(AssetManager& assets, const Path& game)
     {
-        assets.Mount(toy::Mount::Assets, game / toy::Mount::Assets);
-        assets.Mount(toy::Mount::ToyKit, StandardRoot(game));
-        // Xcode launches from the source tree. Binaries always live beside the executable.
-        if (const char* base = SDL_GetBasePath())
-        {
-            assets.Mount(toy::Mount::Shaders, Path(base) / "ProjectShaders" / game.filename());
-        }
-        else
-        {
-            assets.Unmount(toy::Mount::Shaders);
-        }
+        Apply(assets, CreateMounts(game));
     }
 
     // 作品ルート。定義データ の有無や編集先の変更に影響されない。
     static Path Base(const AssetManager& assets)
     {
         return assets.ResolvePath(toy::Mount::Assets, {}).parent_path();
-    }
-
-    // Game/<project> と同じ配布先の ToyKit/Assets。絶対パスで開いた Designer でも共通。
-    static Path StandardRoot(const Path& game)
-    {
-        return game.parent_path().parent_path() / "ToyKit" / "Assets";
     }
 };
 

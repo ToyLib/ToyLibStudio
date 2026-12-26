@@ -93,6 +93,7 @@ public:
     // マウント直下の論理ディレクトリ名を、任意の相対ディレクトリへ対応付ける。
     using Directories = AssetMountTable::Directories;
     using MountPoint = AssetMountTable::MountPoint;
+    const AssetMountTable& Mounts() const { return mMounts; }
     const MountPoint* FindMount(const std::string& name) const { return mMounts.Find(name); }
     void Mount(const std::string& name, const std::filesystem::path& root, Directories directories = {});
     // 登録を解除すると、そのマウントのキャッシュも外れる。

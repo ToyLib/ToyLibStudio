@@ -32,8 +32,8 @@ public:
 
     // コンパイルのみ。成功時は空文字列を返す。
     static std::string CheckSyntax(std::string_view source);
-    // ToyKit/Assets を指定した環境だけで ToyKit.Utilities.* を解決する。次の Load から有効。
-    void SetStandardRoot(const std::filesystem::path& root) { mStandardRoot = root; }
+    // ToyKit/Assets/Scripts/Utilities を指定した環境だけで ToyKit.Utilities.* を解決する。次の Load から有効。
+    void SetUtilityDirectory(const std::filesystem::path& root) { mUtilityDirectory = root; }
     bool LoadFile(const std::filesystem::path& path);
     bool LoadSource(std::string_view source, const std::string& name = "script");
 
@@ -45,7 +45,7 @@ public:
 private:
     friend class runtime::LuaStateBehavior;
     friend class FlightScript;
-    std::filesystem::path mStandardRoot;
+    std::filesystem::path mUtilityDirectory;
     bool mModule = false;
     LuaLog* mConsole = nullptr;
     struct Close { void operator()(lua_State* state) const; };

@@ -47,6 +47,7 @@ public:
     ~AudioSystem();
 
     // Scene の同一曲は再開位置を保ち、音量だけ変更する。
+    bool PlayLogicalMusic(MusicLayer layer, const std::string& logical, MusicParams params = {});
     bool PlayMusic(MusicLayer layer, const std::string& mount, const std::string& path,
                    MusicParams params = {});
     // 一時的な曲を終えるときはその層だけを止める。下位の曲も破棄する場合は StopAllMusic() を使う。

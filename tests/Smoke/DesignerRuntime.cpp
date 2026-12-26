@@ -55,7 +55,7 @@ void CheckDesignerRuntime(toy::Application& app)
         auto& assets = *app.GetAssetManager();
         const DefinitionPaths original(assets);
         const auto root = game.game / "KitGear";
-        assets.Mount(toy::Mount::Definitions, root, {});
+        DefinitionPaths(original.GameRoot(), {root, {}}).Mount(assets);
         scene.Init({&app});
         int spawned = 0;
         scene.OnNPCSpawned("Guide", [&](Prefab&) { ++spawned; });

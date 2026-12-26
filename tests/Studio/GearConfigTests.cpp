@@ -110,7 +110,7 @@ void AssetMounts()
         assets.Mount(toy::Mount::Definitions, "Two/KitGear");
         CHECK(assets.ResolvePath(toy::Mount::Definitions, "file") == fs::path("Two/KitGear/file"));
         assets.Unmount(toy::Mount::Definitions);
-        CHECK(assets.ResolveLogicalPath("Definitions/file") == fs::path("Other/Definitions/file"));
+        CHECK(assets.ResolveLogicalPath("Definitions/file").empty());
         assets.UnloadData(toy::Mount::ToyKit);
         CHECK(assets.GetFont(toy::Mount::ToyKit, "Font/Hermit-Bold.otf", 16) != common);
     }
@@ -249,7 +249,7 @@ void StandardAssets()
     std::ofstream(standard / "Terrain/legacy.dae") << "mesh";
     CHECK(paths.Meshes(game_entry::ProjectData::Terrain) == std::vector<std::string>{"ToyKit/Terrain/Field.glb"});
     const auto sounds = paths.AssetFiles(game_entry::ProjectData::SE, {".wav"});
-    for (const auto* sound : {StandardUI::DecideSound, StandardUI::CancelSound, "ToyKit/SE/Walk.wav",
+    for (const auto* sound : {StandardUI::DecideSound.c_str(), StandardUI::CancelSound.c_str(), "ToyKit/SE/Walk.wav",
                               "ToyKit/SE/Cast.wav", "ToyKit/SE/FireCast.wav", "ToyKit/SE/Hit.wav"})
     {
         CHECK(std::ranges::find(sounds, sound) != sounds.end());
@@ -629,6 +629,38 @@ void ExplicitDefinitionPaths()
     CHECK(bare.Resolve(DefinitionPaths::Scene("Field")).empty());
     CHECK(bare.Resolve("Assets/Hero.gltf") == assets.ResolveLogicalPath("Assets/Hero.gltf"));
     CHECK(bare.Resolve("BGM/Song.ogg") == assets.ResolveLogicalPath("BGM/Song.ogg"));
+    CHECK(assets.ResolveLogicalPath(DefinitionPaths::Scene("Field")).empty());
+    const auto shared = root / "Shared";
+    const auto local = root / "Game/Example/Resources";
+    fs::create_directories(shared / "Art/Models");
+    fs::create_directories(shared / "Logic/Presets");
+    std::ofstream(shared / "Art/Models/Dog.glb") << "mesh";
+    std::ofstream(shared / "Logic/Presets/Probe.json")
+        << R"({"version":1,"id":"ToyKit.Preset.Probe","requiredActions":[]})";
+    std::ofstream(shared / "Logic/Presets/Probe.lua") << "return {}";
+    auto cache = std::make_shared<runtime::CharacterDefinitions>();
+    CHECK(!runtime::CharacterResolver::ForRuntime(assets, {}, cache).registry.behaviors.contains("ToyKit.Preset.Probe"));
+    assets.Mount(toy::Mount::Assets, local, {{"BGM","Music"}});
+    assets.Mount(toy::Mount::ToyKit, shared, {{"Models","Art/Models"},{"Behaviors","Logic/Presets"}});
+    assets.Mount(toy::Mount::Definitions, data, {{"BGM","Audio"},{"Models","Art"}});
+    const DefinitionPaths moved(assets);
+    for (const auto* key : {"ToyKit/Models/Dog.glb", "Assets/BGM/Song.ogg", "Definitions/BGM/Song.ogg"})
+    {
+        CHECK(moved.Resolve(key) == assets.ResolveLogicalPath(key));
+        CHECK(moved.Logical(moved.Resolve(key)) == key);
+    }
+    CHECK(moved.Resolve("BGM/Song.ogg") == local / "Music/Song.ogg");
+    CHECK(moved.Resolve("Definitions/BGM/Song.ogg") == data / "Audio/Song.ogg");
+    CHECK(moved.Resolve("ToyKit/Models/Dog.glb") == shared / "Art/Models/Dog.glb");
+    CHECK(moved.LogicalModel(shared / "Art/Models/Dog.glb") == "ToyKit/Models/Dog.glb");
+    CHECK(std::ranges::count(moved.Meshes(DefinitionPaths::Models), "ToyKit/Models/Dog.glb") == 1);
+    CHECK(runtime::CharacterResolver::ForRuntime(assets, {}, cache).registry.behaviors.contains("ToyKit.Preset.Probe"));
+    assets.Unmount(toy::Mount::ToyKit);
+    CHECK(DefinitionPaths(assets).Resolve(DefinitionPaths::Standard).empty());
+    CHECK(!runtime::CharacterResolver::ForRuntime(assets, {}, cache).registry.behaviors.contains("ToyKit.Preset.Probe"));
+    moved.Mount(assets);
+    CHECK(assets.ResolveLogicalPath("ToyKit/Models/Dog.glb") == shared / "Art/Models/Dog.glb");
+    CHECK(assets.ResolveLogicalPath("BGM/Song.ogg") == local / "Music/Song.ogg");
     fs::remove_all(root);
 }
 

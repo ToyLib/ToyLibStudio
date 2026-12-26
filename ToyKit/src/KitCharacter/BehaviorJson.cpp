@@ -121,7 +121,8 @@ std::map<std::string, BehaviorDeclaration> ReadBehaviorDeclarations(const Defini
     const auto presets = paths.Resolve(DefinitionPaths::StandardBehaviors());
     if (fs::is_directory(presets))
     {
-        if (fs::canonical(presets).parent_path() != fs::canonical(standard))
+        const auto relative = fs::canonical(presets).lexically_relative(fs::canonical(standard));
+        if (relative.empty() || relative == "." || *relative.begin() == ".." || fs::is_symlink(presets))
         {
             throw std::invalid_argument("Invalid preset directory");
         }

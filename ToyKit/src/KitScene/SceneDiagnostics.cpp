@@ -84,8 +84,7 @@ void SceneDiagnostics::CheckLayout(const SceneLayoutDesc& scene, const SceneLayo
     for (const auto& item : scene.staticObjects)
     {
         if (item.type.starts_with("Object/")) check(references.objects, item.type.substr(7));
-        else if (item.type.starts_with(std::string(DefinitionPaths::Root) + "/") ||
-                 item.type.starts_with(std::string(DefinitionPaths::Standard) + "/"))
+        else if (DefinitionPaths::IsSharedAsset(item.type))
             Asset(layoutFile, item.type, item.type);
     }
 }

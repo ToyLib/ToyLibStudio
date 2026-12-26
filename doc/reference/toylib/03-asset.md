@@ -27,7 +27,7 @@ auto frame = assets->GetTexture("Shared", "UI/frame.png");
 
 マウントの登録はフォルダの存在を要求しません。未登録のマウント名や絶対パスを取得 API に渡すと `std::invalid_argument` が発生します。登録済みのマウントでファイルの読み込みに失敗した場合は `nullptr` が返ります。`ResolvePath` は存在確認をせずにパスを組み立てます。
 
-JSON などの既存の論理パスはそのまま使えます。`SplitPath` は先頭の登録名を分離し、名前のない相対パスには `Assets` を補います。ファイルシステム上のパスが必要な場合は `ResolveLogicalPath` で変換します。
+JSON などの既存の論理パスはそのまま使えます。`SplitPath` は先頭の登録名を分離し、名前のない相対パスには `Assets` を補います。ファイルシステム上のパスが必要な場合は `ResolveLogicalPath` で変換します。予約名 `Definitions` と `ToyKit` が未登録の場合、`SplitPath` は空の組、`ResolveLogicalPath` は空のパスを返します。素材を取得する前にマウント名を確認してください。
 
 ```cpp
 const auto [mount, relative] = assets->SplitPath(description.model);

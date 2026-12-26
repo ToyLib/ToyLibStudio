@@ -49,7 +49,7 @@ flowchart LR
 
 [Game/ProjectData.h](../../../Game/ProjectData.h) はこのリポジトリのゲームと Designer が共有する配置規約を定める。作品の `Entry.h` が `game_entry::ProjectData::Mount` を選び、起動時に `KitGear/Settings.json` を ToyKit の `DirectorySettings` API で読む。設定がなければ標準のフォルダー名を使う。Designer も同じ `ProjectData` を編集用 API とプレビューに渡す。
 
-[ToyKit の DefinitionPaths](../../../ToyKit/include/KitCore/DefinitionPaths.h) は作品ルートと、定義ルートおよび論理フォルダー名からの割り当てを受け取る。実行中は `AssetManager` に登録済みの設定を使う。作品ごとに異なる保存先を指定でき、設定ファイルも必須ではない。
+[ToyKit の DefinitionPaths](../../../ToyKit/include/KitCore/DefinitionPaths.h) は作品ルートと、定義ルートおよび論理フォルダー名からの割り当てを受け取る。実行中の `DefinitionPaths(assets)` は `AssetManager` のマウント表を作成時点でコピーし、同じ `AssetMountTable` の処理で論理パスを解決する。再マウント後は新しい `DefinitionPaths` を取得する。未登録の `Definitions/` と `ToyKit/` は空のパスになり、Assets 内の同名フォルダーを探索しない。作品ごとに異なる保存先を指定でき、設定ファイルも必須ではない。
 
 ```cpp
 using toy::kit::DefinitionPaths;

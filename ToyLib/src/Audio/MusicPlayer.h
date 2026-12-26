@@ -11,6 +11,7 @@ class MusicPlayer
 {
 public:
     MusicPlayer(AssetManager& assets, AudioDevice& device) : mAssets(assets), mDevice(device) {}
+    bool PlayLogical(MusicLayer layer, const std::string& logical, MusicParams params);
     bool Play(MusicLayer layer, const std::string& mount, const std::string& path, MusicParams params);
     void Stop(MusicLayer layer) { Replace(layer, nullptr); }
     void StopAll() { mTracks = {}; }

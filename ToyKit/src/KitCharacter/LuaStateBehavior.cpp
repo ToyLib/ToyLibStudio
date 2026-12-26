@@ -392,10 +392,10 @@ class LuaStateBehavior final : public Behavior
     }
 public:
     LuaStateBehavior(std::filesystem::path path, std::string name, std::string text,
-                     const std::filesystem::path& standardRoot)
+                     const std::filesystem::path& utilityDirectory)
         : file(std::move(path)), label(std::move(name)), source(std::move(text))
     {
-        engine.SetStandardRoot(standardRoot);
+        engine.SetUtilityDirectory(utilityDirectory);
     }
     std::string PrepareEnter() override
     {
@@ -497,8 +497,8 @@ std::span<const BehaviorContextMethod> BehaviorContextMethods()
 
 std::unique_ptr<Behavior> MakeLuaStateBehavior(const std::filesystem::path& path, std::string label,
                                                std::string source,
-                                               const std::filesystem::path& standardRoot)
+                                               const std::filesystem::path& utilityDirectory)
 {
-    return std::make_unique<LuaStateBehavior>(path, std::move(label), std::move(source), standardRoot);
+    return std::make_unique<LuaStateBehavior>(path, std::move(label), std::move(source), utilityDirectory);
 }
 } // namespace toy::kit::runtime

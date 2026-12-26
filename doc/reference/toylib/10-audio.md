@@ -14,7 +14,7 @@ ToyKit の [UI を登録したアプリ](12-engine-developer.md#imgui-の開発�
 
 ## BGM と全体設定
 
-[AudioSystem](../../../ToyLib/include/Audio/AudioSystem.h) は Application が初期化・終了します。[AssetManager](03-asset.md) と同じくマウントと相対パスを別々に指定します。Audio.json では `BGM/...` を Assets、`Definitions/BGM/...` をゲームの定義マウントから読み込みます。
+[AudioSystem](../../../ToyLib/include/Audio/AudioSystem.h) は Application が初期化・終了します。論理パスを受け取る `PlayLogicalMusic` は [AssetManager](03-asset.md) のマウント表で再生元を決めます。マウントと相対パスを個別に渡す場合は `PlayMusic` を使います。Audio.json では `BGM/...` を Assets、`Definitions/BGM/...` をゲームの定義マウントから読み込みます。
 
 ```cpp
 auto* audio = GetApp()->GetAudioSystem();

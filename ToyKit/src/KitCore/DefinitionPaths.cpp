@@ -15,35 +15,23 @@ bool Inside(const fs::path& file, const fs::path& base)
 std::filesystem::path DefinitionPaths::Logical(const Path& file) const
 {
     if (file.empty()) return {};
-    Path base, prefix;
-    if (Inside(file, DataRoot()))
+    Path best, logical;
+    for (const auto* name : {Root, toy::Mount::Assets, Standard})
     {
-        base = DataRoot();
-        prefix = Root;
-        for (auto name : Folders)
-        {
-            const auto directory = Directory(name);
-            if (Inside(directory, base) && Inside(file, directory))
-            {
-                base = directory;
-                prefix = Folder(name);
-            }
-        }
+        const auto* mount = mMounts.Find(name);
+        if (!mount) continue;
+        auto consider = [&](const Path& base, const Path& prefix) {
+            if (!Inside(file, base) || (!best.empty() && !Inside(base, best))) return;
+            const auto candidate = file == base ? prefix : prefix / file.lexically_relative(base);
+            if (Resolve(candidate) != file) return;
+            best = base;
+            logical = candidate;
+        };
+        for (const auto& [folder, directory] : mount->directories)
+            consider(mount->root / directory, Path(name) / folder);
+        if (best.empty() || best != mount->root) consider(mount->root, name);
     }
-    else
-    {
-        for (const auto* mount : {toy::Mount::Assets, Standard})
-        {
-            const auto directory = Resolve(mount);
-            if (!Inside(file, directory)) continue;
-            base = directory;
-            prefix = mount;
-            break;
-        }
-    }
-    if (base.empty()) return {};
-    const auto logical = file == base ? prefix : prefix / file.lexically_relative(base);
-    return Resolve(logical) == file ? logical : Path{};
+    return logical;
 }
 
 std::filesystem::path DefinitionPaths::LogicalModel(const Path& file) const

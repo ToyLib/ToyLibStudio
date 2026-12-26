@@ -1,5 +1,4 @@
 #include "KitScene/SceneAudio.h"
-#include "KitCore/DefinitionPaths.h"
 #include "Audio/AudioSystem.h"
 #include "Utils/Log.h"
 #include <stdexcept>
@@ -7,18 +6,14 @@
 
 namespace toy::kit {
 
-// 保存済みの BGM/... と 定義データ/BGM/... を API 境界で分ける。
 bool SceneAudio::Play(AudioSystem& audio, MusicLayer layer, const SceneAudioDesc& settings)
 {
     if (settings.mode != BGMMode::Play || !settings.Valid())
     {
         return false;
     }
-    const auto& file = settings.file;
-    const bool studio = file.starts_with(DefinitionPaths::Prefix(DefinitionPaths::BGM));
-    const auto path = studio ? file.substr(file.find('/') + 1) : file;
-    return audio.PlayMusic(layer, studio ? Mount::Definitions : Mount::Assets, path,
-                            {.volume = settings.volume, .fadeInSec = settings.fadeInSec});
+    return audio.PlayLogicalMusic(layer, settings.file,
+                                  {.volume = settings.volume, .fadeInSec = settings.fadeInSec});
 }
 
 void SceneAudio::Release()

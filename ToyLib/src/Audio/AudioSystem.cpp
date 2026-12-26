@@ -52,6 +52,11 @@ void AudioSystem::SetMusicEnabled(bool enabled) { mMusic->SetEnabled(enabled); }
 void AudioSystem::SetMusicVolume(float volume) { mMusic->SetVolume(volume); }
 float AudioSystem::GetMusicVolume() const { return mMusic->Volume(); }
 
+bool AudioSystem::PlayLogicalMusic(MusicLayer layer, const std::string& logical, MusicParams params)
+{
+    return mMusic->PlayLogical(layer, logical, params);
+}
+
 bool AudioSystem::PlayMusic(MusicLayer layer, const std::string& mount, const std::string& path,
                             MusicParams params)
 {

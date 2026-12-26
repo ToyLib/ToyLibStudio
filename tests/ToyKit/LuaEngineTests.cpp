@@ -44,7 +44,7 @@ void RunLuaEngineTests()
     const auto path = std::filesystem::path(__FILE__).parent_path().parent_path()
                     / "fixtures" / "LuaEngine.lua";
     LuaEngine utilities;
-    utilities.SetStandardRoot(path.parent_path().parent_path().parent_path() / "ToyKit/Assets");
+    utilities.SetUtilityDirectory(path.parent_path().parent_path().parent_path() / "ToyKit/Assets/Scripts/Utilities");
     CHECK(utilities.LoadSource(R"lua(
         local Timer = require("ToyKit.Utilities.Timer")
         local Cooldown = require("ToyKit.Utilities.Cooldown")

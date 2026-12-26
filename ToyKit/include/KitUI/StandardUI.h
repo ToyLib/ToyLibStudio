@@ -1,16 +1,17 @@
 #pragma once
 
 #include "UI/ChoiceListActor.h"
+#include "KitCore/DefinitionPaths.h"
 
 namespace toy::kit {
 
 // 標準アセットを使うメニュー。返された設定はシーンごとに上書きできる。
 struct StandardUI
 {
-    static constexpr auto FontPath = "ToyKit/Font/rounded-mplus-1c-bold.ttf";
+    inline static const auto FontPath = DefinitionPaths::StandardAsset(std::filesystem::path(DefinitionPaths::Font) / "rounded-mplus-1c-bold.ttf");
     static constexpr int MenuFontSize = 22;
-    static constexpr auto DecideSound = "ToyKit/SE/MenuDecide.wav";
-    static constexpr auto CancelSound = "ToyKit/SE/MenuCancel.wav";
+    inline static const auto DecideSound = DefinitionPaths::StandardAsset(std::filesystem::path(DefinitionPaths::SE) / "MenuDecide.wav");
+    inline static const auto CancelSound = DefinitionPaths::StandardAsset(std::filesystem::path(DefinitionPaths::SE) / "MenuCancel.wav");
 
     static ChoiceListActor::Desc Menu()
     {

@@ -61,11 +61,13 @@ std::filesystem::path ResolveScriptPath(const DefinitionPaths& paths,
 
 void CharacterResolver::LoadScripts()
 {
-    const auto& root = paths.GameRoot();
     CharacterDefinitions local;
     auto& cache = definitions ? definitions->scripts : local.scripts;
-    const auto key = std::pair{std::filesystem::absolute(root),
-        paths.DataRoot().empty() ? std::filesystem::path{} : paths.Directory(DefinitionPaths::BehaviorScripts)};
+    const auto absolute = [](const std::filesystem::path& dir) {
+        return dir.empty() ? dir : std::filesystem::absolute(dir);
+    };
+    const auto key = std::pair{absolute(paths.Resolve(DefinitionPaths::StandardBehaviors())),
+                               absolute(paths.Directory(DefinitionPaths::BehaviorScripts))};
     auto found = cache.find(key);
     if (found == cache.end())
     {

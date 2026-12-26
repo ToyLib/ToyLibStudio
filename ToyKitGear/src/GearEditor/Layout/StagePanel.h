@@ -700,7 +700,7 @@ private:
                 textures = paths.AssetFiles(DefinitionPaths::Textures, images);
                 if (paths.Enabled())
                 {
-                    const auto local = DefinitionPaths(paths.Resolve(toy::Mount::Assets), {}).Files(nullptr, images);
+                    const auto local = paths.Files(nullptr, images);
                     textures.insert(textures.end(), local.begin(), local.end());
                 }
             }
