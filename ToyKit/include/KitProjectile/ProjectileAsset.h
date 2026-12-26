@@ -1,6 +1,6 @@
 #pragma once
 #include "KitProjectile/ProjectileDesc.h"
-#include "KitParticle/ParticleEffectDesc.h"
+#include "KitParticle/ParticleCatalog.h"
 
 namespace toy::kit {
 // 実行用に読み込んだソースと Designer の編集中のソース。JSON にはファイル名だけを記録する。
@@ -18,4 +18,6 @@ struct ProjectileParticles
     ParticleEffectDesc flight;
     std::optional<ParticleEffectDesc> impact;
 };
+
+ProjectileParticles ResolveProjectileParticles(const ParticleCatalog& catalog, const ProjectileDesc& desc);
 }

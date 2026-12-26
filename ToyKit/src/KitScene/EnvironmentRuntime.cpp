@@ -116,7 +116,7 @@ void EnvironmentRuntime::Apply(bool setClock, std::optional<WeatherType> preview
     mApp.GetEnvironmentSystem()->Configure(settings);
 }
 
-void EnvironmentRuntime::SetParticles(EnvironmentParticles particles)
+void EnvironmentRuntime::SetParticles(ParticleCatalog particles)
 {
     mDefinitions = std::move(particles);
     RestartParticles();

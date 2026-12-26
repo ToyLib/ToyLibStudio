@@ -24,28 +24,29 @@ ProjectileDocument::Scripts Sources(const ProjectileAsset& asset)
     return result;
 }
 
-void CheckParticle(const DefinitionPaths& paths, const std::string& id)
-{
-    const auto particle = LoadParticle(paths, id);
-    if (particle.id.empty()) throw std::invalid_argument("Select an available particle.");
-    ValidateReferences(paths, particle);
-}
 } // namespace
 
-void ProjectileDocument::ValidateImpact(const DefinitionPaths& paths, const ProjectileDesc& desc)
+ProjectileParticles ProjectileDocument::ResolvePreview(const DefinitionPaths& paths, const ProjectileDesc& desc)
 {
     desc.Validate();
-    if (!desc.impact) return;
-    const auto& hit = *desc.impact;
-    if (!hit.particle.empty()) CheckParticle(paths, hit.particle);
-    if (!hit.hitSE.empty() && !fs::is_regular_file(paths.Resolve(hit.hitSE)))
-        throw std::invalid_argument("Missing impact sound " + hit.hitSE);
-}
-
-void ProjectileDocument::ValidateAssets(const DefinitionPaths& paths, const ProjectileDesc& desc)
-{
-    CheckParticle(paths, desc.particle);
-    ValidateImpact(paths, desc);
+    const DefinitionFiles files(paths, DefinitionPaths::Particles);
+    ParticleCatalog particles;
+    auto add = [&](const std::string& id) {
+        if (particles.contains(id)) return;
+        if (!files.Entries().contains(id)) throw std::invalid_argument("Select an available particle.");
+        auto particle = ReadParticle(paths.Resolve(files.Require(id)));
+        ValidateReferences(paths, particle);
+        particles.emplace(id, std::move(particle));
+    };
+    add(desc.particle);
+    if (desc.impact)
+    {
+        const auto& hit = *desc.impact;
+        if (!hit.particle.empty()) add(hit.particle);
+        if (!hit.hitSE.empty() && !fs::is_regular_file(paths.Resolve(hit.hitSE)))
+            throw std::invalid_argument("Missing impact sound " + hit.hitSE);
+    }
+    return ResolveProjectileParticles(particles, desc);
 }
 
 fs::path ProjectileDocument::Destination(const DefinitionPaths& paths, const std::string& id)

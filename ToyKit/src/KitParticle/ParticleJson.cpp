@@ -156,10 +156,10 @@ std::vector<std::string> ListParticleIds(const DefinitionPaths& paths)
     return ids;
 }
 
-std::map<std::string, ParticleEffectDesc> ReadParticleCatalog(const DefinitionPaths& paths,
+ParticleCatalog ReadParticleCatalog(const DefinitionPaths& paths,
     const std::function<void(const std::string&, const std::string&, const std::string&)>& onError)
 {
-    std::map<std::string, ParticleEffectDesc> catalog;
+    ParticleCatalog catalog;
     if (!paths.Enabled())
     {
         return catalog;

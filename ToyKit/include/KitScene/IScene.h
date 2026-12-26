@@ -546,7 +546,7 @@ private:
     // Scene が生成した Actor 一覧
     void RefreshParticles();
     void RefreshStaticObjects();
-    std::map<std::string, ParticleEffectDesc> mParticles;
+    std::shared_ptr<ParticleCatalog> mParticles = std::make_shared<ParticleCatalog>();
     struct TimedParticle { std::unique_ptr<StandaloneActor> actor; float remaining; };
     std::vector<TimedParticle> mTimedParticles;
     void UpdateParticles(float deltaTime);

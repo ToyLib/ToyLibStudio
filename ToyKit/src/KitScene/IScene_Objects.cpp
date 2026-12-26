@@ -29,8 +29,8 @@ void PlaceParticle(Actor& actor, ParticleEffectDesc definition, Vector3 position
 
 toy::Actor* IScene::PlayParticle(const std::string& type, const Vector3& position, float scale)
 {
-    const auto it = mParticles.find(type);
-    if (it == mParticles.end())
+    const auto it = mParticles->find(type);
+    if (it == mParticles->end())
     {
         return nullptr;
     }
@@ -155,24 +155,25 @@ void IScene::BindCaptureTargets()
 void IScene::RefreshStudioObjects()
 {
     RefreshParticles();
+    if (mEnvironment) mEnvironment->ReloadParticles();
     RefreshStaticObjects();
 }
 
 void IScene::RefreshParticles()
 {
     mReferences.particles.clear();
-    mParticles = ReadParticleCatalog(DefinitionPaths(*mApp->GetAssetManager()),
+    *mParticles = ReadParticleCatalog(DefinitionPaths(*mApp->GetAssetManager()),
         [this](const auto& id, const auto& file, const auto& error) {
             mReferences.particles[id] = {file, {}, error};
         });
     mParticleFactories.clear();
-    for (const auto& [id, definition] : mParticles)
+    for (const auto& [id, definition] : *mParticles)
     {
         mReferences.particles[id] = {{}, {definition.texture}, {}};
         mParticleFactories.emplace(id, [this, id](const PlacementDesc& item) {
             // 単発エフェクトの再生後も、レイアウトから参照される Actor を残す。
             auto* actor = CreateActor<Actor>();
-            PlaceParticle(*actor, mParticles.at(id), item.position, item.scale.value_or(1));
+            PlaceParticle(*actor, mParticles->at(id), item.position, item.scale.value_or(1));
             BindPreview(item.position, actor);
         });
     }
@@ -203,7 +204,7 @@ void IScene::RefreshStaticObjects()
             {
                 continue;
             }
-            auto resolved = ResolveObject(mParticles, std::move(object));
+            auto resolved = ResolveObject(*mParticles, std::move(object));
             const auto& desc = resolved.desc;
             auto& entry = mReferences.objects[id];
             entry = {file, {desc.model, desc.texture, desc.sound}, {}};

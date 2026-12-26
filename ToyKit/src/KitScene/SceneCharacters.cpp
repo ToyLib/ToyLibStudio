@@ -323,7 +323,7 @@ void SceneCharacters::Refresh()
     }
     const auto& assets = *app->GetAssetManager();
     const DefinitionPaths paths(assets);
-    const auto definitions = std::make_shared<runtime::CharacterDefinitions>();
+    const auto definitions = std::make_shared<runtime::CharacterDefinitions>(paths, mScene.mParticles);
     auto resolve = [&](const CharacterDesc& data) {
         auto resolver = runtime::CharacterResolver::ForRuntime(assets, data, definitions);
         if (data.role == CharacterRole::NPC || data.role == CharacterRole::Player)

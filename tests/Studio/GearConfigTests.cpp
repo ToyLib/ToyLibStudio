@@ -1001,6 +1001,37 @@ void StudioAssetPaths()
     SaveParticle(file,fx,{});
     const auto initial = fx;
     CHECK(toy::kit::LoadParticle(paths,"Fire") == initial);
+    {
+        ProjectileDesc shot;
+        shot.particle = "Fire";
+        shot.impact.emplace().particle = "Fire";
+        const auto projectile = paths.Resolve(DefinitionPaths::Projectile("Bolt"));
+        SaveProjectile(paths, projectile, shot);
+        auto catalog = std::make_shared<ParticleCatalog>(ReadParticleCatalog(paths));
+        runtime::CharacterDefinitions definitions(paths, catalog);
+        // 飛行・命中とも、同じ粒子のファイルを再参照しない。
+        fs::remove(file);
+        const auto& first = definitions.Projectile(paths, "Bolt");
+        CHECK(first.particles.flight == fx && first.particles.impact == fx);
+        fs::remove(projectile);
+        CHECK(&definitions.Projectile(paths, "Bolt") == &first);
+        DefinitionPaths other(project, {paths.DataRoot(), {{DefinitionPaths::Projectiles, "OtherShots"}}});
+        shot.flightSec = 4;
+        SaveProjectile(other, other.Resolve(DefinitionPaths::Projectile("Bolt")), shot);
+        CHECK(definitions.Projectile(other, "Bolt").asset.desc.flightSec == 4);
+        CHECK(definitions.Projectile(paths, "Bolt").asset.desc.flightSec != 4);
+        SaveProjectile(paths, projectile, shot);
+        definitions.Clear();
+        bool missing = false;
+        try { definitions.Projectile(paths, "Bolt"); }
+        catch (const std::runtime_error&) { missing = true; }
+        CHECK(missing);
+        SaveParticle(file, fx);
+        definitions.Clear();
+        CHECK(definitions.Projectile(paths, "Bolt").asset.desc == shot);
+        fs::remove(projectile);
+        fs::remove(other.Resolve(DefinitionPaths::Projectile("Bolt")));
+    }
     const auto duplicate = file.parent_path() / "Sub" / "Fire.json";
     fs::create_directories(duplicate.parent_path());
     fs::copy_file(file, duplicate);

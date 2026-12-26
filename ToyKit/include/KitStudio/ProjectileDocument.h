@@ -15,8 +15,7 @@ public:
 
     static std::filesystem::path Destination(const DefinitionPaths& paths, const std::string& id);
     static std::vector<std::string> ListScripts(const DefinitionPaths& paths);
-    static void ValidateImpact(const DefinitionPaths& paths, const ProjectileDesc& desc);
-    static void ValidateAssets(const DefinitionPaths& paths, const ProjectileDesc& desc);
+    static ProjectileParticles ResolvePreview(const DefinitionPaths& paths, const ProjectileDesc& desc);
 
     ProjectileAsset Open(const DefinitionPaths& paths, const std::filesystem::path& file);
     const std::filesystem::path& File() const { return opened; }

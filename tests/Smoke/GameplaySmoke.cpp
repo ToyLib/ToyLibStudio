@@ -2241,11 +2241,12 @@ void CheckFlightEditor(toy::Application& app)
     ProjectileGroup group(pattern);
     const auto data = character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json");
     Character shooter(&app, character::MakePlayerCreateInfo(data));
-    const auto particles = LoadProjectileParticles(paths, flight.desc);
+    const auto catalog = std::make_shared<ParticleCatalog>(ReadParticleCatalog(paths));
+    const auto particles = ResolveProjectileParticles(*catalog, flight.desc);
     CHECK(particles.impact && particles.impact->id == impact.particle);
     EnvironmentDesc weather;
     weather.particles = {{.type = "FireBall"}, {.type = "FireBall", .offset = Vector3::UnitY}};
-    auto environment = ResolveEnvironment(paths, weather);
+    auto environment = ResolveEnvironment(*catalog, weather);
     CHECK(environment.particles.size() == 1 && environment.particles.at("FireBall").light);
     {
         auto& assets = *app.GetAssetManager();
@@ -2284,6 +2285,11 @@ void CheckFlightEditor(toy::Application& app)
         scene.RefreshStudioObjects();
         CHECK(!scene.PlayParticle("FireBall", Vector3::Zero));
         CHECK(!scene.Particles().contains("FireBall"));
+        // 再生済みの 2 個は維持し、更新後のプリセットは古い光源を追加しない。
+        CHECK(sceneLights.size() == initialLights + 2);
+        CHECK(select("Flame"));
+        CHECK(sceneLights.size() == initialLights + 2);
+        CHECK(select("Default"));
         scene.Unload();
         originalPaths.Mount(assets);
     }
@@ -2945,7 +2951,7 @@ void CheckFieldBoundary(toy::Application& app)
         struct Cleanup { fs::path dir; ~Cleanup() { std::error_code ec; fs::remove_all(dir, ec); } } cleanup{dir};
         const auto file = dir / "Environment.json";
         fs::copy_file(env->Document().Path(), file);
-        SceneEnvironment edited(app, nullptr, "Field");
+        SceneEnvironment edited(app, nullptr, std::make_shared<ParticleCatalog>(ReadParticleCatalog(DefinitionPaths(*app.GetAssetManager()))), "Field");
         CHECK(edited.Open(file.string()));
         auto& draft = edited.Runtime().Settings();
         draft.sky = SkyType::Weather;

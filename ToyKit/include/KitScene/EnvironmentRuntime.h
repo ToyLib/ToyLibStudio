@@ -2,7 +2,7 @@
 
 #include "KitScene/EnvironmentDesc.h"
 #include <memory>
-#include <map>
+#include "KitParticle/ParticleCatalog.h"
 
 namespace toy {
 class Application;
@@ -13,12 +13,10 @@ class PointLightComponent;
 
 namespace toy::kit {
 
-using EnvironmentParticles = std::map<std::string, ParticleEffectDesc>;
-
 struct EnvironmentAsset
 {
     EnvironmentDesc desc;
-    EnvironmentParticles particles;
+    ParticleCatalog particles;
 };
 
 // 照明・時計・空・パーティクルを適用し、終了時に開始前の環境を復元する。
@@ -28,7 +26,7 @@ public:
     explicit EnvironmentRuntime(Application& app, ScenePostEffect* postEffect = nullptr);
     ~EnvironmentRuntime();
     void SetSettings(EnvironmentAsset asset);
-    void SetParticles(EnvironmentParticles particles);
+    void SetParticles(ParticleCatalog particles);
     // ゲーム中の一時的な変更も含む。Settings().weather には保存用の設定が残る。
     WeatherType CurrentWeather() const;
     // true は開始時刻も適用する。進行中の時刻を保って照明などを試すときは false を渡す。
@@ -49,7 +47,7 @@ private:
     ScenePostEffect* mPostEffect = nullptr;
     Application& mApp;
     EnvironmentDesc mSettings;
-    EnvironmentParticles mDefinitions;
+    ParticleCatalog mDefinitions;
     std::optional<EnvironmentSettings> mPreviousEnvironment;
     TimeOfDaySystem mPreviousClock;
     EnvironmentDesc mPrevious;

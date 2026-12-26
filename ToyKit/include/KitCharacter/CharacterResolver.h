@@ -1,6 +1,8 @@
 #pragma once
 #include "KitCharacter/CharacterRegistry.h"
 #include "KitCore/DefinitionPaths.h"
+#include <tuple>
+#include <exception>
 
 namespace toy::kit::runtime {
 
@@ -9,12 +11,21 @@ namespace toy::kit::runtime {
 class CharacterDefinitions
 {
 public:
-    void Clear() { scripts.clear(); verified.clear(); graphs.clear(); }
+    CharacterDefinitions() = default;
+    CharacterDefinitions(const DefinitionPaths& paths, std::shared_ptr<const ParticleCatalog> catalog);
+    void Clear();
+    const SkillProjectile& Projectile(const DefinitionPaths& paths, const std::string& id);
     const StateGraph& Graph(const std::filesystem::path& file,
                             const StateGraph* native = nullptr);
 
 private:
     friend struct CharacterResolver;
+    using Path = std::filesystem::path;
+    // マウント変更後は同じ ID でも別の定義として扱う。
+    using ProjectileKey = std::tuple<Path, Path, Path>;
+    std::map<Path, std::shared_ptr<const ParticleCatalog>> particles;
+    std::map<ProjectileKey, SkillProjectile> projectiles;
+    std::map<ProjectileKey, std::exception_ptr> failedProjectiles;
     using Scripts = std::map<std::string, BehaviorDeclaration>;
     std::map<std::pair<std::filesystem::path, std::filesystem::path>, Scripts> scripts;
     std::set<std::filesystem::path> verified;

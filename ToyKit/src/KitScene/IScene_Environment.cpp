@@ -14,7 +14,7 @@ void IScene::SetEnvironment(EnvironmentDesc settings)
         throw std::logic_error("Scene environment is already initialized");
     }
     settings.Validate();
-    mEnvironment = std::make_unique<SceneEnvironment>(*mApp, &mPostEffect, settings);
+    mEnvironment = std::make_unique<SceneEnvironment>(*mApp, &mPostEffect, mParticles, settings);
 }
 
 void IScene::SetAudio(SceneAudioDesc settings)
@@ -47,7 +47,7 @@ bool IScene::LoadEnvironment(const std::string& file)
         return mEnvironment->Document().Path() == path && mEnvironment->Reload();
     }
     // 読み込みが成功してからシーンに登録する。失敗時は別のファイルで再試行できる。
-    auto env = std::make_unique<SceneEnvironment>(*mApp, &mPostEffect, GetSceneID());
+    auto env = std::make_unique<SceneEnvironment>(*mApp, &mPostEffect, mParticles, GetSceneID());
     if (!env->Open(path))
     {
         toy::LogError("Failed to load environment %s", path.c_str());
@@ -64,7 +64,7 @@ SceneEnvironment& IScene::EnsureEnvironment()
         return *mEnvironment;
     }
     // 環境ファイルのないシーンでも、最初に編集した時点の時計と照明を復元できるようにする。
-    mEnvironment = std::make_unique<SceneEnvironment>(*mApp, &mPostEffect, GetSceneID());
+    mEnvironment = std::make_unique<SceneEnvironment>(*mApp, &mPostEffect, mParticles, GetSceneID());
     return *mEnvironment;
 }
 

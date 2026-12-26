@@ -83,6 +83,7 @@
 // KitParticle
 #include "KitParticle/ParticleEffectDesc.h"
 #include "KitParticle/ParticleRuntime.h"
+#include "KitParticle/ParticleCatalog.h"
 #include "KitParticle/ParticleJson.h"
 
 // KitProjectile

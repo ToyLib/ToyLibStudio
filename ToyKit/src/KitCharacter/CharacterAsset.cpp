@@ -1,6 +1,5 @@
 #include "KitCharacter/CharacterFile.h"
 #include "KitCharacter/CharacterAsset.h"
-#include "KitProjectile/ProjectileJson.h"
 #include "KitCharacter/BehaviorJson.h"
 
 namespace toy::kit::runtime {
@@ -55,15 +54,13 @@ PreparedBehaviors Prepare(const CharacterRegistry& registry, const StateGraph& g
     return result;
 }
 
-SkillProjectiles ResolveSkills(const DefinitionPaths& paths, const CharacterDesc& data)
+SkillProjectiles ResolveSkills(CharacterDefinitions& definitions, const DefinitionPaths& paths, const CharacterDesc& data)
 {
     SkillProjectiles result;
     for (const auto& action : data.actions)
     {
         if (action.type == SkillType::Melee || result.contains(action.projectile)) continue;
-        auto asset = LoadProjectile(paths, paths.Resolve(DefinitionPaths::Projectile(action.projectile)));
-        auto particles = LoadProjectileParticles(paths, asset.desc);
-        result.emplace(action.projectile, SkillProjectile{std::move(asset), std::move(particles)});
+        result.emplace(action.projectile, definitions.Projectile(paths, action.projectile));
     }
     return result;
 }
@@ -118,7 +115,7 @@ CharacterTemplate ResolveCharacterTemplate(CharacterResolver resolver, const Cha
         if (auto reason = registry.UnlinkedDependency(definition); !reason.empty())
             throw std::invalid_argument(reason);
         if (data.role == CharacterRole::Player && registry.skillProjectiles)
-            registry.skillProjectiles = ResolveSkills(paths, data);
+            registry.skillProjectiles = ResolveSkills(definitions, paths, data);
         StateGraph graph = definition;
         auto scripts = ReadScripts(resolver, graph);
         return {data, std::move(registry), std::move(graph), std::move(scripts)};

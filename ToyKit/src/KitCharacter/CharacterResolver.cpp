@@ -1,4 +1,6 @@
 #include "KitCharacter/StateGraphJson.h"
+#include "KitProjectile/ProjectileJson.h"
+#include "KitParticle/ParticleJson.h"
 #include "KitCharacter/CharacterResolver.h"
 #include "BehaviorCatalog.h"
 #include "CharacterValidation.h"
@@ -98,6 +100,53 @@ void CharacterResolver::LoadScripts()
             throw std::invalid_argument("Duplicate behavior spec " + id);
         }
         it->second.script = declaration.spec.script;
+    }
+}
+
+namespace {
+std::filesystem::path Absolute(const std::filesystem::path& path)
+{
+    return path.empty() ? path : std::filesystem::absolute(path);
+}
+}
+
+CharacterDefinitions::CharacterDefinitions(const DefinitionPaths& paths, std::shared_ptr<const ParticleCatalog> catalog)
+{
+    if (!catalog) throw std::invalid_argument("Missing particle catalog");
+    particles.emplace(Absolute(paths.Directory(DefinitionPaths::Particles)), std::move(catalog));
+}
+
+void CharacterDefinitions::Clear()
+{
+    scripts.clear();
+    verified.clear();
+    graphs.clear();
+    particles.clear();
+    projectiles.clear();
+    failedProjectiles.clear();
+}
+
+const SkillProjectile& CharacterDefinitions::Projectile(const DefinitionPaths& paths, const std::string& id)
+{
+    if (!paths.Enabled() || !DefinitionPaths::ValidId(id))
+        throw std::invalid_argument("Invalid projectile reference: " + id);
+    const auto file = Absolute(paths.Resolve(DefinitionPaths::Projectile(id)));
+    const auto directory = Absolute(paths.Directory(DefinitionPaths::Particles));
+    const ProjectileKey key{file, directory, Absolute(paths.Directory(DefinitionPaths::ProjectileScripts))};
+    if (auto it = projectiles.find(key); it != projectiles.end()) return it->second;
+    if (auto it = failedProjectiles.find(key); it != failedProjectiles.end()) std::rethrow_exception(it->second);
+    try
+    {
+        auto asset = LoadProjectile(paths, file);
+        auto& catalog = particles[directory];
+        if (!catalog) catalog = std::make_shared<ParticleCatalog>(ReadParticleCatalog(paths));
+        auto effects = ResolveProjectileParticles(*catalog, asset.desc);
+        return projectiles.emplace(key, SkillProjectile{std::move(asset), std::move(effects)}).first->second;
+    }
+    catch (...)
+    {
+        failedProjectiles.emplace(key, std::current_exception());
+        throw;
     }
 }
 

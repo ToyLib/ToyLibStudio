@@ -5,14 +5,16 @@
 
 namespace toy::kit {
 
-EnvironmentAsset ResolveEnvironment(const DefinitionPaths& paths, const EnvironmentDesc& desc);
+EnvironmentAsset ResolveEnvironment(const ParticleCatalog& catalog, const EnvironmentDesc& desc);
 
 // シーンと編集画面の窓口。読み込みに成功したときだけ Runtime へ反映する。
 class SceneEnvironment
 {
 public:
-    SceneEnvironment(Application& app, ScenePostEffect* postEffect, const std::string& sceneID);
-    SceneEnvironment(Application& app, ScenePostEffect* postEffect, const EnvironmentDesc& settings);
+    SceneEnvironment(Application& app, ScenePostEffect* postEffect,
+                     std::shared_ptr<const ParticleCatalog> catalog, const std::string& sceneID);
+    SceneEnvironment(Application& app, ScenePostEffect* postEffect,
+                     std::shared_ptr<const ParticleCatalog> catalog, const EnvironmentDesc& settings);
 
     EnvironmentRuntime& Runtime() { return mRuntime; }
     const EnvironmentRuntime& Runtime() const { return mRuntime; }
@@ -38,14 +40,14 @@ public:
 
 private:
     friend class IScene;
-    void PreparePresets(const std::vector<std::string>& ids, const EnvironmentParticles& catalog);
+    void PreparePresets(const std::vector<std::string>& ids);
     struct Preset
     {
         EnvironmentDocument::Snapshot document;
-        EnvironmentParticles particles;
+        ParticleCatalog particles;
     };
     std::map<std::string, Preset> mPresets;
-    const AssetManager& mAssets;
+    std::shared_ptr<const ParticleCatalog> mCatalog;
     EnvironmentRuntime mRuntime;
     EnvironmentDocument mDocument;
     bool mCodeDefined = false;

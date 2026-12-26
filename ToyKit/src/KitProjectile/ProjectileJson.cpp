@@ -1,5 +1,4 @@
 #include "KitProjectile/ProjectileJson.h"
-#include "KitParticle/ParticleJson.h"
 #include "../JsonDocument.h"
 #include "Utils/JsonHelper.h"
 #include "../JsonKeys.h"
@@ -45,20 +44,6 @@ std::string ReadProjectileScript(const DefinitionPaths& paths, const std::string
     std::ifstream input(path, std::ios::binary);
     if (!input || !fs::is_regular_file(path)) throw std::runtime_error("Cannot read " + path.string());
     return {std::istreambuf_iterator<char>(input), {}};
-}
-
-ProjectileParticles LoadProjectileParticles(const DefinitionPaths& paths, const ProjectileDesc& desc)
-{
-    desc.Validate();
-    auto require = [&](const std::string& id) {
-        auto particle = LoadParticle(paths, id);
-        if (particle.id.empty()) throw std::runtime_error("Missing particle: " + id);
-        return particle;
-    };
-    ProjectileParticles result;
-    result.flight = require(desc.particle);
-    if (desc.impact && !desc.impact->particle.empty()) result.impact = require(desc.impact->particle);
-    return result;
 }
 
 static ProjectileAsset Resolve(const DefinitionPaths& paths, const ProjectileDesc& desc)

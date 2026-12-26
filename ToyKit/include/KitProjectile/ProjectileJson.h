@@ -4,7 +4,6 @@
 #include <vector>
 
 namespace toy::kit {
-ProjectileParticles LoadProjectileParticles(const DefinitionPaths& paths, const ProjectileDesc& desc);
 // 作品ルートから、Action が ID で参照できる直下の定義ファイルを列挙する。
 std::vector<std::string> ListProjectileIds(const DefinitionPaths& paths);
 

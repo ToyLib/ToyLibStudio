@@ -4,6 +4,20 @@
 
 namespace toy::kit {
 
+ProjectileParticles ResolveProjectileParticles(const ParticleCatalog& catalog, const ProjectileDesc& desc)
+{
+    desc.Validate();
+    auto require = [&](const std::string& id) {
+        auto particle = catalog.find(id);
+        if (particle == catalog.end()) throw std::runtime_error("Missing particle: " + id);
+        return particle->second;
+    };
+    ProjectileParticles result;
+    result.flight = require(desc.particle);
+    if (desc.impact && !desc.impact->particle.empty()) result.impact = require(desc.impact->particle);
+    return result;
+}
+
 ProjectileBehavior MakeProjectileBehavior(const ProjectileAsset& asset)
 {
     return asset.desc.individualScript.empty() ? ProjectileBehavior{} : LuaProjectileBehavior(asset.individualSource);

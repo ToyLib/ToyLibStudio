@@ -1,47 +1,57 @@
 #include "KitScene/SceneEnvironment.h"
 #include "Engine/Core/Application.h"
-#include "KitParticle/ParticleJson.h"
+#include <stdexcept>
 #include "Utils/Log.h"
 
 namespace toy::kit {
 
-SceneEnvironment::SceneEnvironment(Application& app, ScenePostEffect* postEffect, const std::string& sceneID)
-    : mAssets(*app.GetAssetManager()), mRuntime(app, postEffect), mDocument(mAssets, sceneID, mRuntime.Settings())
+SceneEnvironment::SceneEnvironment(Application& app, ScenePostEffect* postEffect,
+                                   std::shared_ptr<const ParticleCatalog> catalog, const std::string& sceneID)
+    : mCatalog(std::move(catalog)), mRuntime(app, postEffect), mDocument(*app.GetAssetManager(), sceneID, mRuntime.Settings())
 {
+    if (!mCatalog) throw std::invalid_argument("Missing particle catalog");
 }
 
-SceneEnvironment::SceneEnvironment(Application& app, ScenePostEffect* postEffect, const EnvironmentDesc& settings)
-    : mAssets(*app.GetAssetManager()), mRuntime(app, postEffect), mDocument(mAssets, {}, settings), mCodeDefined(true)
+SceneEnvironment::SceneEnvironment(Application& app, ScenePostEffect* postEffect,
+                                   std::shared_ptr<const ParticleCatalog> catalog, const EnvironmentDesc& settings)
+    : mCatalog(std::move(catalog)), mRuntime(app, postEffect), mDocument(*app.GetAssetManager(), {}, settings), mCodeDefined(true)
 {
+    if (!mCatalog) throw std::invalid_argument("Missing particle catalog");
     Reset();
 }
 
 namespace {
-EnvironmentParticles ResolveParticles(const DefinitionPaths& paths, const EnvironmentDesc& desc)
+ParticleCatalog ResolveParticles(const ParticleCatalog& catalog, const EnvironmentDesc& desc)
 {
-    EnvironmentParticles result;
+    ParticleCatalog result;
     for (const auto& ref : desc.particles)
     {
-        if (!result.contains(ref.type)) result.emplace(ref.type, LoadParticle(paths, ref.type));
+        if (result.contains(ref.type)) continue;
+        if (auto it = catalog.find(ref.type); it != catalog.end())
+            result.emplace(*it);
+        else
+            LogError("Environment: missing particle %s", ref.type.c_str());
     }
     return result;
 }
 }
 
-EnvironmentAsset ResolveEnvironment(const DefinitionPaths& paths, const EnvironmentDesc& desc)
+EnvironmentAsset ResolveEnvironment(const ParticleCatalog& catalog, const EnvironmentDesc& desc)
 {
     desc.Validate();
-    return {desc, ResolveParticles(paths, desc)};
+    return {desc, ResolveParticles(catalog, desc)};
 }
 
 void SceneEnvironment::Reset()
 {
-    mRuntime.SetSettings(ResolveEnvironment(DefinitionPaths(mAssets), mDocument.Settings()));
+    mRuntime.SetSettings(ResolveEnvironment(*mCatalog, mDocument.Settings()));
 }
 
 void SceneEnvironment::ReloadParticles()
 {
-    mRuntime.SetParticles(ResolveParticles(DefinitionPaths(mAssets), mRuntime.Settings()));
+    mRuntime.SetParticles(ResolveParticles(*mCatalog, mRuntime.Settings()));
+    for (auto& [id, preset] : mPresets)
+        preset.particles = ResolveParticles(*mCatalog, preset.document.settings);
 }
 
 bool SceneEnvironment::Open(const std::string& path)
@@ -58,7 +68,7 @@ bool SceneEnvironment::Reload()
     return true;
 }
 
-void SceneEnvironment::PreparePresets(const std::vector<std::string>& ids, const EnvironmentParticles& catalog)
+void SceneEnvironment::PreparePresets(const std::vector<std::string>& ids)
 {
     mPresets.clear();
     auto document = mDocument;
@@ -69,14 +79,7 @@ void SceneEnvironment::PreparePresets(const std::vector<std::string>& ids, const
             LogError("Cannot load environment preset %s", id.c_str());
             continue;
         }
-        Preset preset{document.mCurrent, {}};
-        for (const auto& ref : preset.document.settings.particles)
-        {
-            if (auto it = catalog.find(ref.type); it != catalog.end())
-                preset.particles.try_emplace(ref.type, it->second);
-            else
-                LogError("Environment %s: missing particle %s", id.c_str(), ref.type.c_str());
-        }
+        Preset preset{document.mCurrent, ResolveParticles(*mCatalog, document.Settings())};
         mPresets.emplace(id, std::move(preset));
     }
 }

@@ -207,6 +207,7 @@ void IScene::InitScene()
     const auto& assets = *mApp->GetAssetManager();
     const DefinitionPaths paths(assets);
     const auto dir = paths.SceneDirectory(GetSceneID());
+    RefreshParticles();
     DefineEnvironment();
     if (!mEnvironment && !dir.empty())
     {
@@ -230,11 +231,10 @@ void IScene::InitScene()
     mLayoutDocument.reset();
     mLayoutPath.clear();
     mLayoutError.clear();
-    RefreshParticles();
     if (!dir.empty() && (!mEnvironment || !mEnvironment->IsCodeDefined()))
     {
         const auto ids = EnvironmentDocument::ListPresets(paths, GetSceneID());
-        if (ids.size() > 1) EnsureEnvironment().PreparePresets(ids, mParticles);
+        if (ids.size() > 1) EnsureEnvironment().PreparePresets(ids);
     }
     if (paths.Enabled())
     {
@@ -372,7 +372,7 @@ void IScene::DestroyAllActors()
     }
     mTimedParticles.clear();
     mParticleFactories.clear();
-    mParticles.clear();
+    mParticles->clear();
     mCaptures.clear();
     for (const auto& [id, handle] : mHudCaptures)
     {

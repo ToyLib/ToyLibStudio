@@ -119,7 +119,7 @@ C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Desig
 ### 飛翔体
 
 1. `Open` が JSON と参照先の Lua を読み、編集用の `ProjectileAsset` を返す。Document は比較用の状態を保持する。
-2. Designer が編集値を変更し、`ValidateAssets` でパーティクルや効果音の参照を確認する。別タブで保存先を開いていないかは Designer が確認する。
+2. Designer が編集値を変更し、`ResolvePreview` でパーティクルや効果音の参照を確認する。別タブで保存先を開いていないかは Designer が確認する。
 3. `Save` が Lua を検証し、変更分を先に書き、最後に `SaveProjectile` で JSON を保存する。別名保存時は既存 Lua を複製する。共有を選ぶと同じ Lua を参照する。
 4. 保存に失敗すると、先に書いたファイルを逆順に復元する。書き込み後に外部で変更されたファイルは残し、復元できなかったパスを報告する。成功時は変更した Lua の一覧を返し、Designer が他のタブに通知する。
 
@@ -148,8 +148,11 @@ C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Desig
 ## 飛翔体と粒子
 
 - `ProjectileDesc::Validate()` と `ParticleEffectDesc::Validate()` は定義の値を検証する。ファイルや Actor は不要。粒子の挙動は ToyLib の `ParticleDesc`、ID・テクスチャ・ライトを含む定義は ToyKit の `ParticleEffectDesc` が持つ。
-- `ProjectileJson.h` と `ParticleJson.h` が JSON の変換と保存を担当する。`LoadProjectile` は Lua を読み込み、`LoadProjectileParticles` は飛行用と任意の命中用の粒子を `DefinitionPaths` から解決する。
+- `ProjectileJson.h` と `ParticleJson.h` が JSON の変換と保存を担当する。`LoadProjectile` は Lua を読み込み、`ResolveProjectileParticles` は飛行用と任意の命中用の粒子を読み込み済みの `ParticleCatalog` から解決する。
 - ゲームの自動配置ではシーンの定義更新時、Designer はプレビュー開始時に参照を解決する。`MakeProjectileCreateInfo` と `PlayProjectileImpact` は解決済みの粒子を受け取り、`AttachParticle` が配置ごとの倍率やオフセットを適用して Actor に取り付ける。
+
+- `SceneCharacters::Refresh` が作る `CharacterDefinitions` は解決済みの飛翔体と失敗結果をキャラクター間で共有する。キャッシュのキーは飛翔体ファイル、粒子と Lua のディレクトリ。更新時は新しいキャッシュを作り、生成済みの個体は保持している定義を使い続ける。
+- ProjectileDesigner は `ProjectileDocument::ResolvePreview` で編集値が参照する粒子を ID ごとに一度だけ読み、素材を検証した結果をプレビューに使う。
 
 ## 配置物と局所照明
 
@@ -172,7 +175,7 @@ C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Desig
 
 ### シーンのキャッシュと再生成
 
-- シーン初期化時に `ReadParticleCatalog` で粒子定義を読み込む。配置と `PlayParticle` は同じカタログを参照する。未登録の ID は `nullptr` を返す。編集後は `RefreshStudioObjects` で更新する。
+- シーン初期化時に `ReadParticleCatalog` で粒子定義を読み込む。配置、`PlayParticle`、環境とプリセット、プレイヤーの飛翔体が同じカタログを参照する。未登録の ID は `nullptr` を返す。編集後は `RefreshStudioObjects` で更新する。
 - `RefreshCharacters` はキャラクター JSON の走査結果を保持し、自動登録する型ごとに `CharacterTemplate` を準備する。演出専用の配置には身体の定義だけを使う。ゲームが手動登録した生成関数は自動登録より優先する。
 - 敵、NPC、仲間は `MakeEnemyFactory`、`MakeNPCFactory`、`MakeCompanionFactory` に解決済みの `CharacterTemplate` を渡して登録する。初回生成と再出現では同じ生成関数を使い、キャラクターやグラフの定義ファイルを読み直さない。
 - `CharacterTemplate::Instantiate` は生成のたびに新しい Behavior と Lua VM を持つ `CharacterAsset` を作る。メッシュとモーションは生成時に確認する。更新済みの定義は次の配置・再出現から有効で、既存個体の状態は変えない。シーンを終了するとキャッシュを破棄する。

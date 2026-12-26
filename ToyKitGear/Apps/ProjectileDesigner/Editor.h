@@ -86,7 +86,7 @@ struct Editor
     void Save()
     {
         const auto file = ProjectileDocument::Destination(paths, id);
-        ProjectileDocument::ValidateAssets(paths, draft);
+        ProjectileDocument::ResolvePreview(paths, draft);
         if (beforeSave) beforeSave(file);
         const auto written = document.Save(paths, file, asset, shareLua);
         shareLua = false;
@@ -131,7 +131,7 @@ struct Editor
         Stop();
         diagnostic.clear();
         asset.Validate();
-        const auto particles = LoadProjectileParticles(paths, draft);
+        const auto particles = ProjectileDocument::ResolvePreview(paths, draft);
         ProjectileCreateInfo marker;
         marker.lifeTime = draft.LifeTime();
         marker.colliderHalfSize = .1f;
@@ -149,8 +149,7 @@ struct Editor
     void PreviewImpact(bool hurtbox)
     {
         if (!draft.impact) return;
-        ProjectileDocument::ValidateImpact(paths, draft);
-        const auto particles = LoadProjectileParticles(paths, draft);
+        const auto particles = ProjectileDocument::ResolvePreview(paths, draft);
         const auto position = effect ? effect->Shot(0).GetPosition() : center;
         Stop();
         const auto& hit = *draft.impact;
