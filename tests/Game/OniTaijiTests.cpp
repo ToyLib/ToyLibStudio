@@ -1,3 +1,4 @@
+#include "KitCharacter/CharacterAsset.h"
 #include "KitCharacter/BehaviorJson.h"
 #include "../../Game/ProjectData.h"
 #include "TestSupport.h"
@@ -44,7 +45,7 @@ void RunOniTaijiTests()
             kit.Validate(actor, graph);
             for (const auto& row : graph.states)
             {
-                CHECK(kit.Create(row, actor.id)->PrepareEnter().empty());
+                CHECK(ResolveBehavior(kit, row, actor.id)->PrepareEnter().empty());
             }
             graph.states.clear();
             CHECK(!preset.build(kit.GraphId(actor)).states.empty());
@@ -115,8 +116,8 @@ void RunOniTaijiTests()
         {
             if (row.behavior == "ToyKit.Inactive") continue;
             CHECK(row.implementation == (row.behavior == "ToyKit.ExitStage" ? "C++" : "Lua"));
-            CHECK(runtime.Create(row, id)->PrepareEnter().empty());
-            CHECK(designer.Create(row, id)->PrepareEnter().empty());
+            CHECK(ResolveBehavior(runtime, row, id)->PrepareEnter().empty());
+            CHECK(ResolveBehavior(designer, row, id)->PrepareEnter().empty());
         }
     }
 }

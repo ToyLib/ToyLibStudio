@@ -31,7 +31,7 @@ flowchart LR
 |---|---|---|---|
 | HUD | `HudLayoutDesc` | `HudJson.h`、`HudDocument` | `HudBindings::SetLayout` |
 | 音声 | `SceneAudioDesc` | `SceneAudioDocument` | `SceneAudio::Apply` |
-| 環境 | `EnvironmentDesc` | `EnvironmentDocument` | `EnvironmentRuntime::SetSettings` |
+| 環境 | `EnvironmentDesc` | `EnvironmentDocument` | `ResolveEnvironment` → `EnvironmentRuntime::SetSettings` |
 | フェーズ | `PhaseDesc` | `ReadPhases`、`ParsePhases`、`PhasesJson` | `PhaseController::Start` |
 | シナリオ | `ScenarioDesc` | `LoadScenario`、`ParseScenarioDocument`、`ScenarioJson` | `ScenarioPlayer::Play` |
 
@@ -126,10 +126,16 @@ C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Desig
 
 - `ProjectileDesc::Validate()` と `ParticleEffectDesc::Validate()` は定義の値を検証する。ファイルや Actor は不要。粒子の挙動は ToyLib の `ParticleDesc`、ID・テクスチャ・ライトを含む定義は ToyKit の `ParticleEffectDesc` が持つ。
 - `ProjectileJson.h` と `ParticleJson.h` が JSON の変換と保存を担当する。`LoadProjectile` は Lua を読み込み、`LoadProjectileParticles` は飛行用と任意の命中用の粒子を `DefinitionPaths` から解決する。
-- ゲームはスキル登録時、Designer はプレビュー開始時に参照を解決する。`MakeProjectileCreateInfo` と `PlayProjectileImpact` は解決済みの粒子を受け取り、`AttachParticle` が配置ごとの倍率やオフセットを適用して Actor に取り付ける。
+- ゲームはキャラクター生成前、Designer はプレビュー開始時に参照を解決する。`MakeProjectileCreateInfo` と `PlayProjectileImpact` は解決済みの粒子を受け取り、`AttachParticle` が配置ごとの倍率やオフセットを適用して Actor に取り付ける。
 
 ## 配置物と局所照明
 
 - `ObjectDesc::Validate()` は表示元の排他条件、判定箱、影、粒子参照、ライトを検証する。シーン登録時に `ResolveObject` が `DefinitionPaths` から粒子を解決し、配置時は `PlaceObject` がその結果を再利用する。
 - `LocalLightDesc` は環境、キャラクター、配置物、粒子で共有する。各 JSON API は ToyKit 内部の共通変換処理を使う。ライトの生成と更新は `LocalLightRuntime` が担当する。
 - `EffectActorDesc` は粒子本体と上書き用ライト、倍率を持つ。直接指定と JSON 文字列からの復元に対応し、`EffectActor` と飛翔体は `AttachEffect` で共通の生成処理を使う。
+
+## 実行前の参照解決
+
+- `SceneEnvironment` は `ResolveEnvironment` で環境内の粒子 ID を解決し、設定と粒子定義をまとめた `EnvironmentAsset` を Runtime に渡す。同じ ID は一度だけ読み込む。再生をやり直すときは `EnvironmentRuntime::RestartParticles`、編集した定義を読み直すときは `SceneEnvironment::ReloadParticles` を使う。
+- `ResolveCharacter` は個体ごとに StateGraph を確定し、各状態の Behavior と Lua を準備する。プレイヤースキルが有効な場合は、弾と飛翔時・着弾時の粒子もここで解決する。ファイルの参照にはレジストリの `definitionPaths` を使う。
+- `CharacterRuntime` は準備済みの `CharacterAsset` を受け取る。状態への進入やスキル発動時に定義ファイルを読み直す必要はない。

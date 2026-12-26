@@ -1,5 +1,5 @@
 #pragma once
-#include "KitCharacter/CharacterRegistry.h"
+#include "KitCharacter/CharacterAsset.h"
 
 namespace toy::kit::runtime {
 
@@ -7,8 +7,8 @@ namespace toy::kit::runtime {
 class CharacterRuntime final : public TypedAgent<Character>
 {
 public:
-    CharacterRuntime(Application* app, const CharacterDesc& data, const AgentPlacement& placement,
-                     Prefab* target, CharacterRegistry registry, const StateGraph* draft = nullptr,
+    CharacterRuntime(Application* app, CharacterAsset asset, const AgentPlacement& placement,
+                     Prefab* target,
                      character::EnemyTargeting targeting = character::EnemyTargeting::Fixed);
     ~CharacterRuntime() override { Stop(); }
     void Update(float dt) override { Advance(dt, true); }
@@ -20,7 +20,7 @@ public:
     const Character& GetBody() const override { return body; }
     Behavior* GetBehavior() override;
     const Behavior* GetBehavior() const override;
-    void ReloadScripts(const CharacterRegistry& registry, const StateGraph& definition);
+    void ReloadScripts(PreparedBehaviors prepared);
     void SetDialogue(bool playing);
     const std::string& DefinitionId() const { return actorId; }
     void AttachEventBus(const std::shared_ptr<EventBus>& router);

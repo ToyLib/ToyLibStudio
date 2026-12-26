@@ -116,9 +116,9 @@ void CheckMeleeRoute(toy::Application& app, const CharacterDesc& player, const C
     auto registry = [&](const CharacterDesc& data) {
         return rt::CharacterRegistry::ForRuntime(*app.GetAssetManager(), data);
     };
-    rt::CharacterRuntime hero(&app, player, {}, nullptr, registry(player));
-    rt::CharacterRuntime first(&app, enemy, {}, nullptr, registry(enemy));
-    rt::CharacterRuntime second(&app, enemy, {}, nullptr, registry(enemy));
+    rt::CharacterRuntime hero(&app, ResolveCharacter(registry(player), player), {}, nullptr);
+    rt::CharacterRuntime first(&app, ResolveCharacter(registry(enemy), enemy), {}, nullptr);
+    rt::CharacterRuntime second(&app, ResolveCharacter(registry(enemy), enemy), {}, nullptr);
     auto& attacker = hero.GetBody();
     auto& target = first.GetBody();
     auto& other = second.GetBody();
@@ -278,7 +278,7 @@ void CheckRoleRoute(toy::Application& app, bool writing, CharacterRole role, boo
         auto registry = rt::CharacterRegistry::ForRuntime(*app.GetAssetManager(), *data);
         if (role == CharacterRole::None)
         {
-            CHECK(rejection([&] { rt::CharacterRuntime actor(&app, *data, {}, nullptr, registry, &graph); })
+            CHECK(rejection([&] { rt::CharacterRuntime actor(&app, ResolveCharacter(registry, *data, &graph), {}, nullptr); })
                   == "Character runtime requires a role");
             continue;
         }
@@ -296,7 +296,7 @@ void CheckRoleRoute(toy::Application& app, bool writing, CharacterRole role, boo
             CHECK((owner->GetComponent<toy::SensorComponent>() != nullptr) == (!player || lockOn));
         };
         {
-            rt::CharacterRuntime actor(&app, *data, {}, nullptr, registry, &graph);
+            rt::CharacterRuntime actor(&app, ResolveCharacter(registry, *data, &graph), {}, nullptr);
             check(actor.GetBody(), actor.Machine());
         }
         RuntimePreview preview(app, oni, *data, graph, *data, Vector3(0, 0, 3));
@@ -310,10 +310,10 @@ void CheckInumaruRush(toy::Application& app)
     auto registry = [&](const CharacterDesc& data) {
         return rt::CharacterRegistry::ForRuntime(*app.GetAssetManager(), data);
     };
-    rt::CharacterRuntime player(&app, hero, {}, nullptr, registry(hero));
+    rt::CharacterRuntime player(&app, ResolveCharacter(registry(hero), hero), {}, nullptr);
     auto& target = player.GetBody();
     target.SetPosition(Vector3(0, 0, 10));
-    rt::CharacterRuntime enemy(&app, dog, {}, &target, registry(dog));
+    rt::CharacterRuntime enemy(&app, ResolveCharacter(registry(dog), dog), {}, &target);
     auto& body = enemy.GetBody();
     auto* collider = AttackCollider(body);
     auto* mesh = collider->GetOwner()->GetComponent<toy::SkeletalMeshComponent>();
@@ -501,8 +501,7 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
             auto registry = rt::CharacterRegistry::ForRuntime(*app.GetAssetManager(), *data);
             // 非戦闘用の Player には Melee を要求しないグラフを使用する。
             const rt::StateGraph peaceful{data->id, "Field", {{"Field", "ToyKit.Inactive"}}, {}};
-            rt::CharacterRuntime actor(&app, *data, {}, nullptr, registry,
-                                       role == CharacterRole::Player && !combat ? &peaceful : nullptr);
+            rt::CharacterRuntime actor(&app, ResolveCharacter(registry, *data, role == CharacterRole::Player && !combat ? &peaceful : nullptr), {}, nullptr);
             auto& body = actor.GetBody();
             const auto* collider = body.GetBodyCollider();
             CHECK(collider);
@@ -958,7 +957,7 @@ struct Workflow : toy::Application
             CHECK(graph.states.at(1).implementation == "Lua");
             const auto before = LuaEngine::LiveStates();
             auto registry = rt::CharacterRegistry::ForRuntime(*GetAssetManager(), momotaro);
-            rt::CharacterRuntime actor(this, momotaro, {}, nullptr, registry);
+            rt::CharacterRuntime actor(this, ResolveCharacter(registry, momotaro), {}, nullptr);
             CHECK(LuaEngine::LiveStates() == before + 2);
         }
         if (writing)

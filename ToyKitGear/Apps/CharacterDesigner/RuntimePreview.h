@@ -225,8 +225,7 @@ public:
                 actions.push_back(lastAction);
             }
         };
-        actor = std::make_unique<rt::CharacterRuntime>(&app, c, toy::kit::AgentPlacement{}, target.get(),
-                                                       registry, &draft);
+        actor = std::make_unique<rt::CharacterRuntime>(&app, ResolveCharacter(registry, c, &draft), toy::kit::AgentPlacement{}, target.get());
         bus->Registry() = project.CurrentEvents();
         actor->AttachEventBus(bus);
         Body().SetPositionBoundsXZ(Vector3(-48,0,-48), Vector3(48,0,48));
@@ -355,7 +354,7 @@ public:
     {
         try
         {
-            actor->ReloadScripts(registry, definition);
+            actor->ReloadScripts(ResolveScripts(registry, definition, actor->DefinitionId()));
             reloadStatus = "Lua reloaded";
             return true;
         }

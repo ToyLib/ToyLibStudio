@@ -62,6 +62,7 @@
 | [`KitCharacter/BehaviorJson.h`](../../../ToyKit/include/KitCharacter/BehaviorJson.h) | — | 個別 |
 | [`KitCharacter/Character.h`](../../../ToyKit/include/KitCharacter/Character.h) | `Character` | 直接 |
 | [`KitCharacter/CharacterAPIExporter.h`](../../../ToyKit/include/KitCharacter/CharacterAPIExporter.h) | `CharacterAPIExporter` | 個別 |
+| [`KitCharacter/CharacterAsset.h`](../../../ToyKit/include/KitCharacter/CharacterAsset.h) | `PreparedBehavior`, `PreparedBehaviors`, `CharacterAsset` | 直接 |
 | [`KitCharacter/CharacterBehavior.h`](../../../ToyKit/include/KitCharacter/CharacterBehavior.h) | `Operation`, `Transition`, `Phase`, `CharacterStateMachine`, `TransitionTrigger`, `Observation`, `Condition`, `Rule`, `RuleBasedAgent`, `ActionResult`, `WalkOffset`, `LightSwitch`, `MotionRequest`, `ActionRequest`, `ActionHandler`, `ActionHandle`, `ActionStatus`, `ActionRun`, `ActionInstance`, `ActionPolicy`, `ActionSpec`, `ActionController`, `ActionReceipt`, `BehaviorContext`, `Behavior`, `StateGraph` | 個別 |
 | [`KitCharacter/CharacterCatalog.h`](../../../ToyKit/include/KitCharacter/CharacterCatalog.h) | `CharacterEntry`, `CharacterCatalog` | 直接 |
 | [`KitCharacter/CharacterCombat.h`](../../../ToyKit/include/KitCharacter/CharacterCombat.h) | `AttackTiming`, `CharacterCombat` | 個別 |
@@ -84,6 +85,7 @@
 | [`KitCharacter/PatrolRoute.h`](../../../ToyKit/include/KitCharacter/PatrolRoute.h) | `PatrolRoute` | 直接 |
 | [`KitCharacter/PlayerSkills.h`](../../../ToyKit/include/KitCharacter/PlayerSkills.h) | `PlayerSkills` | 個別 |
 | [`KitCharacter/ResidentActions.h`](../../../ToyKit/include/KitCharacter/ResidentActions.h) | `ResidentActions` | 個別 |
+| [`KitCharacter/SkillProjectiles.h`](../../../ToyKit/include/KitCharacter/SkillProjectiles.h) | `SkillProjectile`, `SkillProjectiles` | 個別 |
 | [`KitCharacter/StateMachinePresets.h`](../../../ToyKit/include/KitCharacter/StateMachinePresets.h) | `StateMachinePreset`, `EmptyStateMachine`, `IdleStateMachine`, `PlayerStateMachine`, `NpcPatrolStateMachine`, `PatrolStateMachine`, `EnemyStateMachine`, `CompanionStateMachine`, `StateMachineOption` | 直接 |
 
 ## KitCore
@@ -211,7 +213,7 @@
 | [`KitScene/CastActor.h`](../../../ToyKit/include/KitScene/CastActor.h) | `CastActor` | 個別 |
 | [`KitScene/EnvironmentDesc.h`](../../../ToyKit/include/KitScene/EnvironmentDesc.h) | `SkyType`, `TimeDesc`, `WeatherDesc`, `LightingDesc`, `FogDesc`, `EnvironmentDesc` | 直接 |
 | [`KitScene/EnvironmentDocument.h`](../../../ToyKit/include/KitScene/EnvironmentDocument.h) | `EnvironmentDocument` | 直接 |
-| [`KitScene/EnvironmentRuntime.h`](../../../ToyKit/include/KitScene/EnvironmentRuntime.h) | `EnvironmentRuntime` | 直接 |
+| [`KitScene/EnvironmentRuntime.h`](../../../ToyKit/include/KitScene/EnvironmentRuntime.h) | `EnvironmentParticles`, `EnvironmentAsset`, `EnvironmentRuntime` | 直接 |
 | [`KitScene/IScene.h`](../../../ToyKit/include/KitScene/IScene.h) | `PlayerSpawnDesc`, `NPCTalkDesc`, `SceneCheckInput`, `SceneContext`, `IScene` | 直接 |
 | [`KitScene/PrimitiveDesc.h`](../../../ToyKit/include/KitScene/PrimitiveDesc.h) | `Box`, `Sphere`, `Plane`, `Cylinder`, `Cone`, `Capsule`, `Ring`, `Grid`, `Shape`, `PrimitiveDesc` | 直接 |
 | [`KitScene/SceneAudio.h`](../../../ToyKit/include/KitScene/SceneAudio.h) | `SceneAudio` | 直接 |

@@ -1,3 +1,4 @@
+#include "KitCharacter/CharacterAsset.h"
 #include "KitCharacter/BehaviorJson.h"
 #include "../../Game/ProjectData.h"
 #include "KitEvent/EventDocument.h"
@@ -124,10 +125,10 @@ ctx -- receiver
             CHECK(spec.preset && spec.create && !spec.script.empty());
             toy::kit::character::StateDefinition row{"Trial", id, {}, {}, "Lua"};
             const auto defaults = npc.ResolveParameters(row);
-            CHECK(npc.Create(row, master.id)->PrepareEnter().empty());
+            CHECK(ResolveBehavior(npc, row, master.id)->PrepareEnter().empty());
             row.implementation = "C++";
             CHECK(npc.ResolveParameters(row) == defaults);
-            CHECK(npc.Create(row, master.id)->PrepareEnter().empty());
+            CHECK(ResolveBehavior(npc, row, master.id)->PrepareEnter().empty());
         }
         CHECK(ActionArguments(npc.actions.at("ToyKit.RunToTarget")) == ", {speed=8, stopDistance=2}");
         CHECK(ActionArguments(npc.actions.at("ToyKit.AdjustDistance")) == ", {speed=2, stopDistance=2}");
@@ -146,7 +147,7 @@ ctx -- receiver
             CHECK(std::ranges::is_permutation(ScanActions(source).ids, spec.requiredActions));
             rt::StateGraph graph{master.stateGraph, "Trial", {{"Trial", id, {}, {}, "Lua"}}, {}};
             npc.Validate(master, graph);
-            CHECK(npc.Create(graph.states.front(), master.id)->Diagnostic().empty());
+            CHECK(ResolveBehavior(npc, graph.states.front(), master.id)->Diagnostic().empty());
         }
         CHECK(npc.behaviors.at("ToyKit.Preset.Timid").ParameterIssue({{"safeDistance", 6}}));
         CHECK(npc.behaviors.at("ToyKit.Preset.Friendly").ParameterIssue({{"greetDistance", 8}}));
@@ -167,7 +168,7 @@ ctx -- receiver
             CHECK(battle.id == "Battle" && battle.parameterSchema == "ToyKit.Battle");
             battle.behavior = id;
             enemy.Validate(orc, graph);
-            CHECK(enemy.Create(battle, orc.id)->PrepareEnter().empty());
+            CHECK(ResolveBehavior(enemy, battle, orc.id)->PrepareEnter().empty());
             rt::StateGraph standalone{ninja.stateGraph, "Trial", {{"Trial", id, {}, {}, "Lua"}}, {}};
             kit.Validate(ninja, standalone);
         }
@@ -197,7 +198,7 @@ ctx -- receiver
     first.behavior = "ToyKit.Preset.Idle";
     CHECK(kit.behaviors.at(first.behavior).preset);
     kit.Validate(ninja, idle);
-    CHECK(kit.Create(first, "Ninja")->PrepareEnter().empty());
+    CHECK(ResolveBehavior(kit, first, "Ninja")->PrepareEnter().empty());
     first.behavior = "ToyKit.Preset.FollowLeader";
     auto invalid = [&](const auto& data) {
         try
@@ -417,7 +418,7 @@ ctx -- receiver
     auto staged = linked;
     probeDraft.Apply(staged);
     CHECK(staged.behaviors.at(probeId).requiredActions.empty());
-    auto lua = staged.Create({"Test", probeId, {}, {}, "Lua"}, guide.id);
+    auto lua = ResolveBehavior(staged, {"Test", probeId, {}, {}, "Lua"}, guide.id);
     CHECK(lua->PrepareEnter().empty());
     auto offline = dir / "Offline";
     fs::create_directories(offline / "KitGear/Generated");
@@ -840,14 +841,14 @@ ctx -- receiver
         CHECK(convert.scripts.at(state.behavior).draftSource->find("ToyKit.Utilities.Random") != std::string::npos);
         auto previewRegistry = registry;
         convert.Apply(previewRegistry);
-        CHECK(previewRegistry.Create(state, trial.id)->PrepareEnter().empty());
+        CHECK(ResolveBehavior(previewRegistry, state, trial.id)->PrepareEnter().empty());
         state.parameters = {{"radius", 7}};
         convert.Save(temp, trial, graph, initial);
         check.Refresh(temp);
         CHECK(check.issues.empty() && check.definitions.at(trial.stateGraph).states.front().parameters.at("radius") == 7);
         auto reloaded = rt::CharacterRegistry::ForProject(game_entry::ProjectData(temp.game), trial);
         auto result = reloaded.behaviors.at(state.behavior);
-        CHECK(reloaded.Create(state, trial.id)->PrepareEnter().empty());
+        CHECK(ResolveBehavior(reloaded, state, trial.id)->PrepareEnter().empty());
         CHECK(result.fields.at("radius").unit == "m" && result.defaults.at("radius") == 4);
         CHECK(result.requiredActions == registry.behaviors.at("ToyKit.Preset.Wander").requiredActions);
         CHECK(!result.preset && result.parameterSchema == "ToyKit.Preset.Wander");
@@ -888,7 +889,7 @@ ctx -- receiver
             auto preview = rt::CharacterRegistry::ForProject(game_entry::ProjectData(temp.game), trial);
             draft.Apply(preview);
             preview.Validate(trial, next);
-            CHECK(preview.Create(row, trial.id)->PrepareEnter().empty());
+            CHECK(ResolveBehavior(preview, row, trial.id)->PrepareEnter().empty());
             draft.Save(temp, trial, next, baseline);
             check.Refresh(temp);
             CHECK(check.issues.empty());
@@ -899,7 +900,7 @@ ctx -- receiver
             CHECK(actual.defaults == spec.defaults && actual.fields.size() == spec.fields.size());
             CHECK(actual.requiredActions == spec.requiredActions);
             CHECK(ReadScript(game_entry::ProjectData(temp.game), actual.script) == *spec.draftSource);
-            CHECK(saved.Create(row, trial.id)->PrepareEnter().empty());
+            CHECK(ResolveBehavior(saved, row, trial.id)->PrepareEnter().empty());
         }
     }
     auto original = rt::DefinitionJson(d);

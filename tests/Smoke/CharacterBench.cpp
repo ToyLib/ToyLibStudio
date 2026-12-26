@@ -107,8 +107,7 @@ struct Bench : toy::Application
                 pos = Vector3(std::sin(angle)*radius, 0, std::cos(angle)*radius);
             }
             const auto registered = split ? Clock::now() : Clock::time_point{};
-            auto actor = std::make_unique<rt::CharacterRuntime>(this, data, AgentPlacement{pos},
-                                                               target.get(), std::move(registry));
+            auto actor = std::make_unique<rt::CharacterRuntime>(this, ResolveCharacter(std::move(registry), data), AgentPlacement{pos}, target.get());
             if (auto* gravity = actor->GetBody().GetActorHandle().Resolve()->GetComponent<toy::GravityComponent>())
             {
                 gravity->SetGravityAccel(0);

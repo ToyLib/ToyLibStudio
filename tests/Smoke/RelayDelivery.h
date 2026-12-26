@@ -19,7 +19,7 @@ inline void CheckRelayDelivery(toy::Application& app)
     bool rejected = false;
     try
     {
-        runtime::CharacterRuntime incomplete(&app, master, {}, nullptr, invalid);
+        runtime::CharacterRuntime incomplete(&app, ResolveCharacter(invalid, master), {}, nullptr);
     }
     catch (const std::runtime_error& e)
     {
@@ -31,7 +31,7 @@ inline void CheckRelayDelivery(toy::Application& app)
     {
         auto patrol = registry;
         patrol.assignments.at(master.id) = "ReceptionistPatrol";
-        runtime::CharacterRuntime guard(&app, master, {}, target.get(), std::move(patrol));
+        runtime::CharacterRuntime guard(&app, ResolveCharacter(std::move(patrol), master), {}, target.get());
         auto advance = [&](int frames) {
             for (int i = 0; i < frames; ++i)
             {
@@ -56,7 +56,7 @@ inline void CheckRelayDelivery(toy::Application& app)
     {
         auto guest = std::make_unique<Character>(&app, character::MakeNPCCreateInfo(master));
         guest->SetPosition(Vector3(5, 0, 0));
-        runtime::CharacterRuntime npc(&app, master, {}, guest.get(), registry);
+        runtime::CharacterRuntime npc(&app, ResolveCharacter(registry, master), {}, guest.get());
         const auto& states = npc.Machine();
         CHECK(npc.GetBody().GetAgentMove());
         auto tick = [&] {

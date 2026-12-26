@@ -55,7 +55,7 @@ toy::kit::CharacterCreateInfo body = toy::kit::character::MakeNPCCreateInfo(npc)
 - 複数状態では `states.SetTarget` のハンドルを Lua と CompositeBehavior が共有する。単一行動では従来の個別設定を使う。Lua の `onStart` からも対象を参照できる。
 - 入場ごとに `onEnter(self)`、離脱と明示的な Stop で `onExit(self)` を実行する。通常の再入場では `self` を保持する。徘徊に戻ると内部の経過時間と目的地を引き継ぎ、`IAction::OnResume` で表示を復元する。
 - 遷移前の `PrepareEnter` でファイルとトップレベルで読み込む依存モジュールを検査する。読み込めない場合は元の行動を継続し、`States()->TransitionError()` から理由を確認できる。初期状態には戻る先がない。初期化・入場の実行エラーは `LuaBehavior::LastError()` を確認する。
-- 現在の Character Designer は `CharacterRuntime::ReloadScripts()` で再読み込みする。全スクリプトの準備に成功するまで既存の振る舞いを保持し、状態の中断中は再読み込みを受け付けない。
+- Character Designer は `ResolveScripts` で Lua を準備し、結果を `CharacterRuntime::ReloadScripts` に渡す。全スクリプトの準備に成功するまで既存の振る舞いを保持し、状態の中断中は再読み込みを受け付けない。
 - Designer から単独で Watch.lua を試すこともできる。状態の組み合わせと遷移条件はC++ または v10 の JSON で設定する。
 
 ## 実装調査と設計への影響

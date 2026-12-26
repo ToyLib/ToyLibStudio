@@ -18,7 +18,7 @@ std::unique_ptr<TypedAgent<Character>> CreateCompanion(const CharacterDesc& c, t
                                            std::shared_ptr<runtime::CharacterDefinitions> definitions)
 {
     auto registry = runtime::CharacterRegistry::ForRuntime(*app->GetAssetManager(), c, std::move(definitions));
-    return std::make_unique<runtime::CharacterRuntime>(app, c, AgentPlacement{pos}, &leader, std::move(registry));
+    return std::make_unique<runtime::CharacterRuntime>(app, ResolveCharacter(std::move(registry), c), AgentPlacement{pos}, &leader);
 }
 
 } // namespace toy::kit::character

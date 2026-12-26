@@ -1,11 +1,10 @@
 #pragma once
 #include "KitCore/DefinitionPaths.h"
 
-#include "KitCharacter/CharacterRegistry.h"
+#include "KitCharacter/BehaviorJson.h"
 
 namespace toy::kit::runtime {
 
-std::string ReadLuaSource(const std::filesystem::path& file);
 std::string ReadScript(const DefinitionPaths& paths, const std::string& script);
 void SaveScript(const DefinitionPaths& paths, const std::string& script,
                 const std::string& source, const std::string* original);

@@ -5,6 +5,8 @@
 
 namespace toy::kit {
 
+EnvironmentAsset ResolveEnvironment(const DefinitionPaths& paths, const EnvironmentDesc& desc);
+
 // シーンと編集画面の窓口。読み込みに成功したときだけ Runtime へ反映する。
 class SceneEnvironment
 {
@@ -20,7 +22,8 @@ public:
     bool Open(const std::string& path);
     bool Reload();
     bool SwitchPreset(const std::string& id);
-    void Reset() { mRuntime.SetSettings(mDocument.Settings()); }
+    void Reset();
+    void ReloadParticles();
     bool Save() { return !mCodeDefined && mDocument.Save(mRuntime.Settings()); }
     bool SaveAs(const std::string& relativePath, bool useAsCurrent = true)
     {
@@ -32,6 +35,7 @@ public:
     }
 
 private:
+    const AssetManager& mAssets;
     EnvironmentRuntime mRuntime;
     EnvironmentDocument mDocument;
     bool mCodeDefined = false;

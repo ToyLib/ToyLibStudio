@@ -375,8 +375,7 @@ void SceneCharacters::Refresh()
                         registry.services["Patrol"] = MakePatrolAction(*layout, item.patrolGroup,
                             item.patrolSpeed, c->motions.wander, c->motions.idle);
                     }
-                    AddNPC(item, std::make_unique<runtime::CharacterRuntime>(app, *c,
-                        AgentPlacement{item.position, item.rotation, item.scale}, Player(), std::move(registry)));
+                    AddNPC(item, std::make_unique<runtime::CharacterRuntime>(app, ResolveCharacter(std::move(registry), *c), AgentPlacement{item.position, item.rotation, item.scale}, Player()));
                 }
                 catch (const std::exception& e)
                 {

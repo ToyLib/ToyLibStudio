@@ -138,6 +138,8 @@ return toy::kit::character::CreateEnemy(*c, app, pos, target);
 
 `CharacterRuntime` が身体と状態グラフを個体ごとに管理する。生成関数にはアプリケーション `app`、出現位置 `pos`、追跡や逃走の対象 `target` を渡す。OniTaiji ではプレイヤーの身体が `target` になる。
 
+直接生成する場合は、個体ごとに [ResolveCharacter](../../../ToyKit/include/KitCharacter/CharacterAsset.h) にレジストリと `CharacterDesc` を渡す。戻り値の `CharacterAsset` には状態ごとの Behavior インスタンスが含まれるため、生成する個体ごとに用意して `CharacterRuntime` に移す。
+
 **敵の例** — [FieldEnemies.cpp](../../examples/character-factories/FieldEnemies.cpp) のCactoroは、徘徊中に相手を発見すると戦闘に入る。
 
 ```cpp

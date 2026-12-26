@@ -1,7 +1,6 @@
 #include "KitEvent/StandardEvents.h"
 #include "KitCharacter/CharacterRuntime.h"
 #include "../CharacterProfile.h"
-#include "KitCore/DefinitionPaths.h"
 #include "Utils/Log.h"
 #include "Input/InputSystem.h"
 #include <algorithm>
@@ -113,11 +112,14 @@ CharacterCreateInfo RuntimeBody(const CharacterDesc& data, character::EnemyTarge
 } // namespace
 
 // 個体ごとに依存アクションと振る舞いを解決し、ライフサイクル通知を接続してから初期状態に入る。
-CharacterRuntime::CharacterRuntime(Application* app, const CharacterDesc& data,
-                                   const AgentPlacement& placement, Prefab* target, CharacterRegistry registry, const StateGraph* draft, character::EnemyTargeting targeting)
-    : body(app, RuntimeBody(data, targeting)),
+CharacterRuntime::CharacterRuntime(Application* app, CharacterAsset asset,
+                                   const AgentPlacement& placement, Prefab* target, character::EnemyTargeting targeting)
+    : body(app, RuntimeBody(asset.data, targeting)),
       context{body, target ? target->GetTargetHandle() : TargetHandle{}, controller}
 {
+    const auto& data = asset.data;
+    auto& registry = asset.registry;
+    const auto& definition = asset.graph;
     actorId = data.id;
     readResource = registry.readResource;
     body.BindStatus(registry.status);
@@ -133,139 +135,94 @@ CharacterRuntime::CharacterRuntime(Application* app, const CharacterDesc& data,
         body.SetScale(*placement.scale);
     }
     context.onResult = std::move(registry.onResult);
-    registry.Standard(data);
     if (data.role == CharacterRole::Player)
     {
         body.PlayAnimation(data.ResolvePlayerMotions().idle);
         body.UseBehaviorMovement();
         character::BindPlayerCamera(app, body);
     }
-    const auto id = registry.GraphId(data);
-    const auto source = registry.nativeGraphs.find(id);
-    const auto* native = source == registry.nativeGraphs.end() ? nullptr : &source->second;
-    if (native && !character::ValidId(data.id))
+    settings = definition.agent;
+    if (data.role == CharacterRole::Enemy || data.role == CharacterRole::Companion)
     {
-        throw std::invalid_argument("Invalid character ID");
+        ConfigureCombat(data, targeting, target, data.role == CharacterRole::Companion
+            ? registry.CompanionDistances(definition) : character::CompanionDesc{});
     }
-    std::filesystem::path path;
-    try
+    for (const auto& bind : registry.binders)
     {
-        CharacterDefinitions local;
-        auto& definitions = registry.definitions ? *registry.definitions : local;
-        const auto& assets = *app->GetAssetManager();
-        const auto* selected = draft;
-        if (const DefinitionPaths paths(assets); !selected && paths.Enabled())
+        auto resident = bind(registry, app, body, data);
+        if (resident.update)
         {
-            path = paths.Resolve(native ? DefinitionPaths::Override(data.id)
-                                                         : DefinitionPaths::Graph(id));
-            selected = &definitions.Graph(path, native);
+            residents.push_back(std::move(resident));
         }
-        if (!selected && !native)
-        {
-            throw std::invalid_argument("Missing definitions mount for StateGraph " + id);
-        }
-        const auto& definition = selected ? *selected : *native;
-        registry.Validate(data, definition);
-        settings = definition.agent;
-        if (auto reason = registry.UnlinkedDependency(definition); !reason.empty())
-        {
-            throw std::invalid_argument(reason);
-        }
-        if (data.role == CharacterRole::Enemy || data.role == CharacterRole::Companion)
-        {
-            ConfigureCombat(data, targeting, target, data.role == CharacterRole::Companion
-                ? registry.CompanionDistances(definition) : character::CompanionDesc{});
-        }
-        for (const auto& bind : registry.binders)
-        {
-            auto resident = bind(registry, app, body, data);
-            if (resident.update)
-            {
-                residents.push_back(std::move(resident));
-            }
-        }
-        for (const auto& [id, users] : registry.CollectActionUsers(definition))
-        {
-            auto spec = registry.actions.at(id);
-            if (spec.catalogOngoing && !spec.create)
-            {
-                throw std::invalid_argument("Unbound Action " + id);
-            }
-            if (!spec.service.empty())
-            {
-                spec.handler = registry.services[spec.service];
-            }
-            controller.actions.emplace(id, std::move(spec));
-        }
-        std::set<std::string> ids;
-        for (const auto& row : definition.states)
-        {
-            if ((registry.behaviors.at(row.behavior).parameterSchema == "ToyKit.Preset.Patrol" || row.behavior == "ToyKit.Patrol") &&
-                !registry.services.contains("Patrol"))
-            {
-                toy::LogWarn("Patrol: %s/%s has no route, using Idle", actorId.c_str(), row.id.c_str());
-            }
-            ids.insert(row.id);
-            const auto& spec = registry.behaviors.at(row.behavior);
-            auto& binding = bindings[row.id];
-            binding = {spec.requiredActions, registry.ResolveParameters(row), registry.StateParameters(row).parameterSchema};
-            auto behavior = registry.Create(row, actorId);
-            if (!behavior)
-            {
-                throw std::runtime_error("Cannot create " + row.behavior);
-            }
-            if (auto error = behavior->PrepareEnter(); !error.empty())
-            {
-                throw std::runtime_error(row.id + ": " + error);
-            }
-            behaviors.emplace(row.id, std::move(behavior));
-        }
-        for (const auto& row : definition.transitions)
-        {
-            Condition when;
-            if (row.IsEvent())
-            {
-                eventReferences.push_back(row.name);
-                when = [name = eventReferences.back()](const Observation& info) {
-                    return info.events && info.events->contains(name);
-                };
-            }
-            else
-            {
-                when = registry.conditions.at(row.name);
-            }
-            agent.rules.push_back({row.from, std::move(when), {row.operation, row.to, row.name}});
-        }
-        // 初回 Enter は生成関数が個体をシーンへ渡す前に走る。
-        context.emitSignal = [this](EventEmissionDesc emission) {
-            EmitSignal(std::move(emission));
-        };
-        machine.Start(definition.initial, std::move(ids), [this](const auto& id, Phase phase) {
-            Select(id);
-            if (phase == Phase::Resume)
-            {
-                controller.Resume(id);
-            }
-            behaviors.at(id)->Lifecycle(context, phase);
-            if (phase == Phase::Exit || phase == Phase::Suspend)
-            {
-                context.events.clear();
-            }
-            if (phase == Phase::Exit)
-            {
-                controller.Leave(body, id, false, exitReason);
-            }
-            if (phase == Phase::Suspend)
-            {
-                controller.Leave(body, id, true, "Suspend");
-            }
-        });
-        starting = false;
     }
-    catch (const std::exception& e)
+    for (const auto& [id, users] : registry.CollectActionUsers(definition))
     {
-        throw std::runtime_error(data.id + " " + path.string() + ": " + e.what());
+        auto spec = registry.actions.at(id);
+        if (spec.catalogOngoing && !spec.create)
+        {
+            throw std::invalid_argument("Unbound Action " + id);
+        }
+        if (!spec.service.empty())
+        {
+            spec.handler = registry.services[spec.service];
+        }
+        controller.actions.emplace(id, std::move(spec));
     }
+    std::set<std::string> ids;
+    for (const auto& row : definition.states)
+    {
+        if ((registry.behaviors.at(row.behavior).parameterSchema == "ToyKit.Preset.Patrol" || row.behavior == "ToyKit.Patrol") &&
+            !registry.services.contains("Patrol"))
+        {
+            toy::LogWarn("Patrol: %s/%s has no route, using Idle", actorId.c_str(), row.id.c_str());
+        }
+        ids.insert(row.id);
+        const auto& spec = registry.behaviors.at(row.behavior);
+        auto& binding = bindings[row.id];
+        binding = {spec.requiredActions, registry.ResolveParameters(row), registry.StateParameters(row).parameterSchema};
+        behaviors.emplace(row.id, std::move(asset.behaviors.at(row.id).instance));
+    }
+    for (const auto& row : definition.transitions)
+    {
+        Condition when;
+        if (row.IsEvent())
+        {
+            eventReferences.push_back(row.name);
+            when = [name = eventReferences.back()](const Observation& info) {
+                return info.events && info.events->contains(name);
+            };
+        }
+        else
+        {
+            when = registry.conditions.at(row.name);
+        }
+        agent.rules.push_back({row.from, std::move(when), {row.operation, row.to, row.name}});
+    }
+    // 初回 Enter は生成関数が個体をシーンへ渡す前に走る。
+    context.emitSignal = [this](EventEmissionDesc emission) {
+        EmitSignal(std::move(emission));
+    };
+    machine.Start(definition.initial, std::move(ids), [this](const auto& id, Phase phase) {
+        Select(id);
+        if (phase == Phase::Resume)
+        {
+            controller.Resume(id);
+        }
+        behaviors.at(id)->Lifecycle(context, phase);
+        if (phase == Phase::Exit || phase == Phase::Suspend)
+        {
+            context.events.clear();
+        }
+        if (phase == Phase::Exit)
+        {
+            controller.Leave(body, id, false, exitReason);
+        }
+        if (phase == Phase::Suspend)
+        {
+            controller.Leave(body, id, true, "Suspend");
+        }
+    });
+    starting = false;
 }
 
 void CharacterRuntime::EmitSignal(EventEmissionDesc emission)
@@ -492,35 +449,14 @@ void CharacterRuntime::Advance(float dt, bool runAgent)
 }
 
 // 全スクリプトを準備してから差し替える。中断中の状態に古い実行環境が残る場合は再読み込みを受け付けない。
-void CharacterRuntime::ReloadScripts(const CharacterRegistry& registry, const StateGraph& definition)
+void CharacterRuntime::ReloadScripts(PreparedBehaviors prepared)
 {
-    // Stage every script before replacing any instance. Suspended states keep
-    // their original instance until a fresh test to preserve resume semantics.
     if (machine.Depth() != 1)
-    {
         throw std::runtime_error("Resume before reloading scripts");
-    }
-    std::map<std::string, std::unique_ptr<Behavior>> prepared;
-    for (const auto& row : definition.states)
+    for (const auto& [id, next] : prepared)
     {
-        if (row.implementation != "Lua")
-        {
-            continue;
-        }
-        if (!std::ranges::is_permutation(bindings.at(row.id).actions, registry.behaviors.at(row.behavior).requiredActions))
-        {
-            throw std::runtime_error(row.id + ": Actions changed. Stop and Play to rebuild the character.");
-        }
-        auto next = registry.Create(row, actorId);
-        if (!next)
-        {
-            throw std::runtime_error(row.id + ": cannot create " + row.behavior);
-        }
-        if (auto error = next->PrepareEnter(); !error.empty())
-        {
-            throw std::runtime_error(row.id + ": " + error);
-        }
-        prepared.emplace(row.id, std::move(next));
+        if (!next.instance || !std::ranges::is_permutation(bindings.at(id).actions, next.actions))
+            throw std::runtime_error(id + ": Actions changed. Stop and Play to rebuild the character.");
     }
     for (auto& [id, next] : prepared)
     {
@@ -530,7 +466,7 @@ void CharacterRuntime::ReloadScripts(const CharacterRegistry& registry, const St
             current->Lifecycle(context, Phase::Exit);
         }
         controller.Leave(body, id, false, "Reload");
-        current = std::move(next);
+        current = std::move(next.instance);
         if (machine.Current() == id)
         {
             current->Lifecycle(context, Phase::Enter);

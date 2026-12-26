@@ -1,4 +1,5 @@
 #pragma once
+#include "KitCharacter/SkillProjectiles.h"
 #include "KitCore/DefinitionPaths.h"
 #include "KitCharacter/CharacterBehavior.h"
 #include "KitCharacter/CharacterCreateInfo.h"
@@ -68,6 +69,8 @@ struct CharacterRegistry
     bool standardInstalled = false;
     using ResourceReader = std::weak_ptr<const AbilityResource> (*)(const CharacterRuntime&, const std::string&);
     ResourceReader readResource = nullptr;
+    // PlayerSkills の登録時に有効化し、個体生成前に参照を解決する。
+    std::optional<SkillProjectiles> skillProjectiles;
     using Module = void (*)(CharacterRegistry&);
     static bool Link(const std::string& game, void (*load)());
     static void AddModule(const std::string& game, Module module);
@@ -78,7 +81,7 @@ struct CharacterRegistry
     static CharacterRegistry ForProject(const DefinitionPaths& paths, const CharacterDesc& data,
                                          std::shared_ptr<CharacterDefinitions> definitions = {});
     std::shared_ptr<CharacterDefinitions> definitions;
-    DefinitionPaths scriptPaths{{}, {}};
+    DefinitionPaths definitionPaths{{}, {}};
     LuaLog* console = nullptr;
     bool offline = false;
     std::string catalogStatus;
@@ -86,7 +89,6 @@ struct CharacterRegistry
     static std::optional<CharacterRegistry> TryCatalog(const std::string& game);
     static CharacterRegistry Catalog(const std::string& game);
     std::filesystem::path ScriptPath(const BehaviorSpec& spec) const;
-    std::unique_ptr<Behavior> Create(const character::StateDefinition& row, const std::string& actor) const;
     void Standard(const CharacterDesc& data);
     void CombatActions(const CharacterDesc& data);
     // Empty when the graph needs no implementation from an unlinked game.

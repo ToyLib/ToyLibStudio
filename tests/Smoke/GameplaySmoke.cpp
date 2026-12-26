@@ -1,3 +1,4 @@
+#include "KitCharacter/CharacterAsset.h"
 #include "KitObject/ObjectJson.h"
 #include "KitLight/LocalLightRuntime.h"
 #include "KitProjectile/ProjectileJson.h"
@@ -213,9 +214,13 @@ void CheckPlayerSkills(toy::Application& app)
     namespace rt = toy::kit::runtime;
     const auto momotaro = character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json");
     auto registry = rt::CharacterRegistry::ForProject(game_entry::ProjectData("Game/OniTaiji"), momotaro);
-    rt::CharacterRuntime first(&app, momotaro, {}, nullptr, registry);
+    auto prepared = ResolveCharacter(registry, momotaro);
+    CHECK(prepared.registry.skillProjectiles->contains("Heal"));
+    CHECK(prepared.registry.skillProjectiles->at("Heal").particles.flight.id == "Heal");
+    prepared.registry.definitionPaths = DefinitionPaths({}, {});
+    rt::CharacterRuntime first(&app, std::move(prepared), {}, nullptr);
     auto firstMp = first.Resource("MP").lock();
-    rt::CharacterRuntime second(&app, momotaro, {}, nullptr, registry);
+    rt::CharacterRuntime second(&app, ResolveCharacter(registry, momotaro), {}, nullptr);
     auto secondMp = second.Resource("MP").lock();
     CHECK(firstMp && secondMp && firstMp != secondMp);
     CHECK(first.GetBody().GetStatus()->hp == 100 && second.GetBody().GetStatus()->hp == 100);
@@ -271,7 +276,7 @@ void CheckPlayerSkills(toy::Application& app)
         checked = true;
         return rt::CharacterRegistry::Resident{};
     });
-    rt::CharacterRuntime caster(&app, spells, {}, nullptr, skills);
+    rt::CharacterRuntime caster(&app, ResolveCharacter(skills, spells), {}, nullptr);
     CHECK(checked);
 
     // Gear の値だけを変え、同じ Lua と C++ で別の回復量・消費・回復速度を再現する。
@@ -284,7 +289,7 @@ void CheckPlayerSkills(toy::Application& app)
     skill.cooldown = 1;
     skill.motion = 15;
     custom = character::ParseCharacter(character::CharacterJson(custom));
-    rt::CharacterRuntime changed(&app, custom, {}, nullptr, rt::CharacterRegistry::ForProject(game_entry::ProjectData("Game/OniTaiji"), custom));
+    rt::CharacterRuntime changed(&app, ResolveCharacter(rt::CharacterRegistry::ForProject(game_entry::ProjectData("Game/OniTaiji"), custom), custom), {}, nullptr);
     const auto resource = changed.Resource("MP").lock();
     CHECK(resource && resource->pool.Value() == 120);
     changed.GetBody().ReceiveHit({{"damage", 70}});
@@ -337,7 +342,7 @@ void CheckPlayerInputRequests(const toy::AssetManager& assets, toy::kit::Charact
     CHECK(registry.status.read && registry.status.initialize);
     // 標準操作は B → L2 → 左右の優先順。Momotaro では L2 を技の修飾に使う。
     {
-        auto control = registry.Create({"Default", "ToyKit.PlayerControl", {}, {}}, player.id);
+        auto control = ResolveBehavior(registry, {"Default", "ToyKit.PlayerControl", {}, {}}, player.id);
         rt::ActionController controller;
         controller.actions = registry.actions;
         rt::BehaviorContext ctx{body, {}, controller};
@@ -357,7 +362,7 @@ void CheckPlayerInputRequests(const toy::AssetManager& assets, toy::kit::Charact
     {
         toy::kit::character::StateDefinition row{state, std::string("OniTaiji.Momotaro.") + state, {}, {}};
         row.implementation = "Lua";
-        auto script = registry.Create(row, player.id);
+        auto script = ResolveBehavior(registry, row, player.id);
         CHECK(script->PrepareEnter().empty());
         rt::ActionController controller;
         rt::BehaviorContext ctx{body, {}, controller};
@@ -686,7 +691,7 @@ void CheckStatusTraits(toy::Application& app)
             ctx:setInt("afterError", 1)
         end})lua";
         rt::StateGraph graph{data.id, "Check", {{"Check", "Test.Throw", {}, {}, "Lua"}}, {}};
-        rt::CharacterRuntime actor(&app, data, {}, nullptr, registry, &graph);
+        rt::CharacterRuntime actor(&app, ResolveCharacter(registry, data, &graph), {}, nullptr);
         actor.ProcessInput({});
         auto& body = actor.GetBody();
         // setInt 自体の書き込みは残る。通常の C++ 更新で再度例外を起こさないよう戻す。
@@ -730,7 +735,7 @@ void CheckStatusTraits(toy::Application& app)
             ctx:trait("healthTypo")
         end})lua";
         rt::StateGraph graph{data.id, "Check", {{"Check", "Test.Health", {}, {}, lua ? "Lua" : "C++"}}, {}};
-        rt::CharacterRuntime actor(&app, data, {}, nullptr, registry, &graph);
+        rt::CharacterRuntime actor(&app, ResolveCharacter(registry, data, &graph), {}, nullptr);
         auto& body = actor.GetBody();
         CHECK(actor.GetBehavior()->Diagnostic().empty() && body.GetInt("hp") == 10);
         CHECK(!body.GetStatus() && !body.IsDefeated());
@@ -779,7 +784,7 @@ void CheckSceneCombatUpdates(toy::Application& app)
             registry.binders.push_back([this](auto&, auto*, auto&, const auto&) {
                 return rt::CharacterRegistry::Resident{{}, [this](float) { ++ticks; }};
             });
-            auto result = std::make_unique<rt::CharacterRuntime>(app, data, AgentPlacement{pos}, player, registry);
+            auto result = std::make_unique<rt::CharacterRuntime>(app, ResolveCharacter(registry, data), AgentPlacement{pos}, player);
             actor = result.get();
             return result;
         }
@@ -1080,7 +1085,7 @@ void CheckCombatPresets(toy::Application& app)
     for (const auto* language : {"Lua", "C++"})
     {
         rt::StateGraph graph{enemy.stateGraph, "Trial", {{"Trial", "ToyKit.Preset.ReturnHome", {}, {}, language}}, {}};
-        rt::CharacterRuntime returning(&app, enemy, {}, &target, registry, &graph);
+        rt::CharacterRuntime returning(&app, ResolveCharacter(registry, enemy, &graph), {}, &target);
         returning.GetBody().SetPosition(Vector3(3, 0, 0));
         last.clear();
         returning.Update(.1f);
@@ -1091,7 +1096,7 @@ void CheckCombatPresets(toy::Application& app)
                                    "StrafeAndAttack", "Coward", "Berserker"})
     {
         rt::StateGraph graph{enemy.stateGraph, "Trial", {{"Trial", "ToyKit.Preset." + name, {}, {}, language}}, {}};
-        rt::CharacterRuntime npc(&app, enemy, {}, &target, registry, &graph);
+        rt::CharacterRuntime npc(&app, ResolveCharacter(registry, enemy, &graph), {}, &target);
         auto& body = npc.GetBody();
         auto step = [&] {
             last.clear();
@@ -1311,7 +1316,7 @@ void CheckRuntimeNPC(toy::Application& app)
         if (name == "TimedFlee")
             graph.states.front().parameters = {{"fleeDurationMin", .25f}, {"fleeDurationMax", .25f},
                                                 {"observeDurationMin", .25f}, {"observeDurationMax", .25f}, {"stopRange", 0}};
-        rt::CharacterRuntime trial(&app, noriko, {}, &player, registry, &graph);
+        rt::CharacterRuntime trial(&app, ResolveCharacter(registry, noriko, &graph), {}, &player);
         auto& cat = trial.GetBody();
         player.SetPosition(cat.GetForward() * 5.f);
         for (int i = 0; i < 3; ++i)
@@ -1345,7 +1350,7 @@ void CheckRuntimeNPC(toy::Application& app)
     {
         rt::StateGraph graph{master.stateGraph, "Exit", {{"Exit", "ToyKit.ExitStage", {},
             {{"distance", 1.f}, {"speed", 4.f}, {"fadeSec", 0.f}, {"timeoutSec", .5f}}}}, {}};
-        rt::CharacterRuntime npc(&app, master, {}, nullptr, rt::CharacterRegistry::ForProject(game_entry::ProjectData("Game/OniTaiji"), master), &graph);
+        rt::CharacterRuntime npc(&app, ResolveCharacter(rt::CharacterRegistry::ForProject(game_entry::ProjectData("Game/OniTaiji"), master), master, &graph), {}, nullptr);
         auto& body = npc.GetBody();
         body.SetPosition(Vector3(2,0,0));
         body.SetStageCenter(Vector3(4,0,0));
@@ -1411,7 +1416,7 @@ void CheckRuntimeNPC(toy::Application& app)
             auto probe = registry;
             probe.behaviors.at("ToyKit.Preset.Patrol").draftSource =
                 "return {onTick=function(self,ctx) ctx:emitSignal('Test.Other'); ctx:emitSignal('Test.Done'); ctx:emitSignal('Test.Done') end}";
-            rt::CharacterRuntime signal(&app, master, {}, &player, probe, &events);
+            rt::CharacterRuntime signal(&app, ResolveCharacter(probe, master, &events), {}, &player);
             signal.AttachEventBus(bus);
             signal.Update(.1f);
             CHECK(signal.Machine().Current() == "Trial");
@@ -1436,7 +1441,7 @@ void CheckRuntimeNPC(toy::Application& app)
             native.states.front().behavior = "Test.Notify";
             probe.behaviors["Test.Notify"].create = [](const auto&) { return std::make_unique<Notify>(); };
             {
-                rt::CharacterRuntime notify(&app, master, {}, &player, probe, &native);
+                rt::CharacterRuntime notify(&app, ResolveCharacter(probe, master, &native), {}, &player);
                 notify.AttachEventBus(bus);
                 notify.Update(.1f);
                 notify.Update(.1f);
@@ -1462,8 +1467,7 @@ void CheckRuntimeNPC(toy::Application& app)
                 listeners.states.front().behavior = "ToyKit.Inactive";
                 listeners.states.front().implementation = "C++";
                 auto spawn = [&](const auto& scene) {
-                    auto actor = std::make_unique<rt::CharacterRuntime>(
-                        &app, master, AgentPlacement{}, nullptr, registry, &listeners);
+                    auto actor = std::make_unique<rt::CharacterRuntime>(&app, ResolveCharacter(registry, master, &listeners), AgentPlacement{}, nullptr);
                     actor->AttachEventBus(scene);
                     return actor;
                 };
@@ -1490,8 +1494,7 @@ void CheckRuntimeNPC(toy::Application& app)
                     spec.behaviors["Test.Notify"].create = [destination](const auto&) {
                         return std::make_unique<Send>(destination);
                     };
-                    auto actor = std::make_unique<rt::CharacterRuntime>(
-                        &app, master, AgentPlacement{}, target, spec, lua ? &events : &native);
+                    auto actor = std::make_unique<rt::CharacterRuntime>(&app, ResolveCharacter(spec, master, lua ? &events : &native), AgentPlacement{}, target);
                     actor->AttachEventBus(local);
                     return actor;
                 };
@@ -1532,11 +1535,11 @@ void CheckRuntimeNPC(toy::Application& app)
             probe.behaviors.at("ToyKit.Preset.Patrol").draftSource =
                 "return {onEnter=function(self,ctx) ctx:emitSignal('Test.Done') end}";
             probe.conditions.at("ToyKit.AfterDelay") = [](const rt::Observation&) { return true; };
-            rt::CharacterRuntime reset(&app, master, {}, &player, probe, &events);
+            rt::CharacterRuntime reset(&app, ResolveCharacter(probe, master, &events), {}, &player);
             reset.Update(.1f);
             CHECK(reset.Machine().Current() == "Wrong" && reset.Reason() == "ToyKit.AfterDelay");
         }
-        rt::CharacterRuntime missing(&app, master, {}, &player, registry, &draft);
+        rt::CharacterRuntime missing(&app, ResolveCharacter(registry, master, &draft), {}, &player);
         missing.Update(.1f);
         CHECK(last == "ToyKit.Idle");
         for (const auto* language : {"Lua", "C++"})
@@ -1545,14 +1548,14 @@ void CheckRuntimeNPC(toy::Application& app)
             draft.states.front().parameters.clear();
             draft.states.front().behavior = "ToyKit.Preset.Idle";
             last.clear();
-            rt::CharacterRuntime idle(&app, master, {}, &player, registry, &draft);
+            rt::CharacterRuntime idle(&app, ResolveCharacter(registry, master, &draft), {}, &player);
             idle.Update(.1f);
             CHECK(last == "ToyKit.Idle");
             {
                 const auto saved = player.GetPosition();
                 auto trial = [&](const char* name) {
                     draft.states.front().behavior = std::string("ToyKit.Preset.") + name;
-                    return rt::CharacterRuntime(&app, master, {}, &player, registry, &draft);
+                    return rt::CharacterRuntime(&app, ResolveCharacter(registry, master, &draft), {}, &player);
                 };
                 auto step = [&](rt::CharacterRuntime& npc, float distance, const char* action, float dt = .1f) {
                     player.SetPosition(npc.GetBody().GetPosition() + Vector3(distance, 0, 0));
@@ -1567,7 +1570,7 @@ void CheckRuntimeNPC(toy::Application& app)
                 int visits = 0;
                 patrolRegistry.services["Patrol"] = [&](Character&, const auto&) { ++visits; return true; };
                 draft.states.front().behavior = "ToyKit.Preset.Patrol";
-                rt::CharacterRuntime patrol(&app, master, {}, &player, patrolRegistry, &draft);
+                rt::CharacterRuntime patrol(&app, ResolveCharacter(patrolRegistry, master, &draft), {}, &player);
                 step(patrol, 5, "ToyKit.Patrol");
                 CHECK(visits == 1);
                 auto territory = trial("Territorial");
@@ -1662,7 +1665,7 @@ void CheckRuntimeNPC(toy::Application& app)
             draft.states.front().parameters = {{"radius", 2}, {"waitMin", 0}, {"waitMax", 0},
                                                {"walkMin", 1}, {"walkMax", 1}};
             auto walker = master;
-            rt::CharacterRuntime wander(&app, walker, {}, &player, registry, &draft);
+            rt::CharacterRuntime wander(&app, ResolveCharacter(registry, walker, &draft), {}, &player);
             for (int i = 0; i < 10; ++i)
             {
                 wander.Update(.1f);
@@ -1678,7 +1681,7 @@ void CheckRuntimeNPC(toy::Application& app)
     auto registry = rt::CharacterRegistry::ForProject(game_entry::ProjectData("Game/OniTaiji"), master);
     int waypoint = 0;
     registry.services["Patrol"] = [&](Character&, const auto&) { ++waypoint; return true; };
-    rt::CharacterRuntime guide(&app, master, {}, &player, std::move(registry));
+    rt::CharacterRuntime guide(&app, ResolveCharacter(std::move(registry), master), {}, &player);
     guide.Update(.1f);
     CHECK(waypoint == 1);
     guide.SetDialogue(true);
@@ -2216,7 +2219,22 @@ void CheckFlightEditor(toy::Application& app)
     Character shooter(&app, character::MakePlayerCreateInfo(data));
     const auto particles = LoadProjectileParticles(paths, flight.desc);
     CHECK(particles.impact && particles.impact->id == impact.particle);
+    EnvironmentDesc weather;
+    weather.particles = {{.type = "FireBall"}, {.type = "FireBall", .offset = Vector3::UnitY}};
+    auto environment = ResolveEnvironment(paths, weather);
+    CHECK(environment.particles.size() == 1 && environment.particles.at("FireBall").light);
     fs::remove_all(paths.Directory(DefinitionPaths::Particles));
+    const auto& lights = app.GetRenderer()->GetLightingManager()->GetPointLights();
+    const auto before = lights.size();
+    {
+        EnvironmentRuntime runtime(app);
+        runtime.SetSettings(std::move(environment));
+        CHECK(lights.size() == before + 2);
+        runtime.RestartParticles();
+        CHECK(lights.size() == before + 2);
+        app.GetRenderer()->WaitIdle();
+    }
+    CHECK(lights.size() == before);
     const auto info = ProjectileShot::MakeCreateInfo(particles, flight.desc, shooter, {});
     CHECK(info.effect.particle && info.effect.particle->id == flight.desc.particle);
     CHECK(info.lifeTime == flight.desc.LifeTime() && info.colliderHalfSize == .5f);
@@ -3190,6 +3208,7 @@ struct SmokeApp : toy::Application
         {
             auto& environment = room.EnsureEnvironment();
             environment.Runtime().Settings().particles = {{.type = "Snow"}};
+            environment.ReloadParticles();
             environment.Runtime().RestartParticles();
             GetEnvironmentSystem()->SetWeather(toy::WeatherType::RAIN);
             room.ProcessInput({});

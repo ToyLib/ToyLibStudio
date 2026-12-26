@@ -1,11 +1,9 @@
 #pragma once
-#include "KitProjectile/ProjectileJson.h"
+#include "KitCharacter/SkillProjectiles.h"
 #include "KitCharacter/Actions/FireProjectileAction.h"
 #include "KitCharacter/Actions/HealAction.h"
 #include "KitCharacter/Actions/MeleeAction.h"
 #include "KitCore/Audio.h"
-#include "Asset/AssetManager.h"
-#include "KitCore/DefinitionPaths.h"
 
 namespace toy::kit {
 
@@ -33,12 +31,7 @@ class PlayerSkills
     int idle;
     std::map<std::string, Pool> pools;
     std::map<std::string, Cooldown> lights;
-    struct SkillProjectile
-    {
-        ProjectileAsset asset;
-        ProjectileParticles particles;
-    };
-    std::map<std::string, SkillProjectile> assets;
+    SkillProjectiles assets;
     std::vector<Bullet> shots;
     std::vector<Volley> groups;
     std::vector<std::unique_ptr<ProjectileEffect>> effects;
@@ -64,6 +57,7 @@ class PlayerSkills
 
     void Bind(runtime::CharacterRegistry& registry, const CharacterDesc& data)
     {
+        assets = std::move(registry.skillProjectiles.value());
         for (const auto& a : data.actions)
         {
             auto& spec = registry.actions.at(a.id);
@@ -72,13 +66,6 @@ class PlayerSkills
                 spec = runtime::MakePlayerMeleeAction(data, a, body, lights,
                     [this](const SkillSound& sound) { Sound(sound); });
                 continue;
-            }
-            if (!assets.contains(a.projectile))
-            {
-                const DefinitionPaths paths(*app->GetAssetManager());
-                auto asset = LoadProjectile(paths, paths.Resolve(DefinitionPaths::Projectile(a.projectile)));
-                auto particles = LoadProjectileParticles(paths, asset.desc);
-                assets.emplace(a.projectile, SkillProjectile{std::move(asset), std::move(particles)});
             }
             auto context = std::make_shared<CastContext>(CastContext{*this, a});
             spec.create = [context]() -> std::unique_ptr<runtime::ActionInstance> {
@@ -111,6 +98,7 @@ public:
     {
         if (registry.readResource) throw std::invalid_argument("PlayerSkills already installed");
         registry.readResource = Resource;
+        registry.skillProjectiles.emplace();
         runtime::ResidentActions<PlayerSkills>::OnBind(registry, [](auto& bound, const auto& data, auto state) {
             state->Bind(bound, data);
         });

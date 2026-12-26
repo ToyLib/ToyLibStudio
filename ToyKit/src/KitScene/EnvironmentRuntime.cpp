@@ -1,7 +1,5 @@
 #include "KitLight/LocalLightRuntime.h"
-#include "KitCore/DefinitionPaths.h"
 #include "KitParticle/ParticleRuntime.h"
-#include "KitParticle/ParticleJson.h"
 #include "KitScene/EnvironmentRuntime.h"
 #include "Graphics/Effect/ParticleComponent.h"
 #include "Environment/EnvironmentSystem.h"
@@ -118,6 +116,12 @@ void EnvironmentRuntime::Apply(bool setClock, std::optional<WeatherType> preview
     mApp.GetEnvironmentSystem()->Configure(settings);
 }
 
+void EnvironmentRuntime::SetParticles(EnvironmentParticles particles)
+{
+    mDefinitions = std::move(particles);
+    RestartParticles();
+}
+
 void EnvironmentRuntime::RestartParticles()
 {
     if (!mParticles.empty())
@@ -135,7 +139,8 @@ void EnvironmentRuntime::RestartParticles()
         }
         actor->SetActorID(ref.type);
         auto* reuse = actor->GetComponent<ParticleComponent>();
-        if (!AttachParticle(*actor, LoadParticle(DefinitionPaths(*mApp.GetAssetManager()), ref.type), ref, reuse) && reuse)
+        const auto it = mDefinitions.find(ref.type);
+        if ((it == mDefinitions.end() || !AttachParticle(*actor, it->second, ref, reuse)) && reuse)
         {
             actor->RemoveComponent(reuse);
         }
@@ -162,13 +167,13 @@ void EnvironmentRuntime::Update(float deltaTime)
     UpdateParticles(deltaTime);
 }
 
-void EnvironmentRuntime::SetSettings(const EnvironmentDesc& settings)
+void EnvironmentRuntime::SetSettings(EnvironmentAsset asset)
 {
-    settings.Validate();
-    const auto lights = settings.lighting.localLights;
+    asset.desc.Validate();
+    const auto lights = std::move(asset.desc.lighting.localLights);
     mLights.clear();
-    mSettings = settings;
-    RestartParticles();
+    mSettings = std::move(asset.desc);
+    SetParticles(std::move(asset.particles));
     mSettings.lighting.localLights.clear();
     for (const auto& l : lights)
     {

@@ -236,15 +236,15 @@ std::filesystem::path CharacterRegistry::ScriptPath(const BehaviorSpec& spec) co
 {
     if (spec.preset)
     {
-        return scriptPaths.Resolve(DefinitionPaths::StandardBehaviors()) / spec.script;
+        return definitionPaths.Resolve(DefinitionPaths::StandardBehaviors()) / spec.script;
     }
-    return character::BehaviorScriptPath(scriptPaths, spec.script);
+    return character::BehaviorScriptPath(definitionPaths, spec.script);
 }
 
 void CharacterRegistry::LoadScripts(const DefinitionPaths& paths)
 {
     const auto& root = paths.GameRoot();
-    scriptPaths = paths;
+    definitionPaths = paths;
     CharacterDefinitions local;
     auto& cache = definitions ? definitions->scripts : local.scripts;
     const auto key = std::pair{std::filesystem::absolute(root),
@@ -303,19 +303,6 @@ std::string CharacterRegistry::GraphId(const CharacterDesc& data) const
         throw std::invalid_argument(data.id + ": State Machine が未設定です。C++ の AssignTo と Character の設定を確認してください。");
     }
     return data.stateGraph;
-}
-
-std::unique_ptr<Behavior> CharacterRegistry::Create(const character::StateDefinition& row, const std::string& actor) const
-{
-    const auto& spec = behaviors.at(row.behavior);
-    if (row.implementation == "Lua")
-    {
-        auto lua = MakeLuaStateBehavior(ScriptPath(spec), actor + "/" + row.id, spec.draftSource,
-                                        scriptPaths.Resolve(DefinitionPaths::Standard));
-        lua->CaptureConsole(console);
-        return lua;
-    }
-    return spec.create(ResolveParameters(row));
 }
 
 const std::map<std::string, CharacterRegistry::BehaviorSpec>& CharacterRegistry::StandardSchemas()

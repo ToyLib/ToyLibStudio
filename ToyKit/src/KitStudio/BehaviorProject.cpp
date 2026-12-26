@@ -19,14 +19,6 @@ fs::path Script(const DefinitionPaths& paths, const std::string& script)
 
 } // namespace
 
-std::string ReadLuaSource(const fs::path& file)
-{
-    if (file.extension() != ".lua") throw std::invalid_argument("Invalid Lua path: " + file.string());
-    auto text = detail::ReadSourceFile(file);
-    if (text.find('\0') != std::string::npos) throw std::runtime_error("Expected a text file.");
-    return text;
-}
-
 std::string ReadScript(const DefinitionPaths& paths, const std::string& script)
 {
     return ReadLuaSource(character::BehaviorScriptPath(paths, script));

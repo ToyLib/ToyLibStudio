@@ -17,7 +17,7 @@ class LuaStateBehavior final : public Behavior
     LuaEngine engine;
     std::filesystem::path file;
     std::string label;
-    std::optional<std::string> source;
+    std::string source;
     bool failed = false;
     std::string diagnostic;
     BehaviorContext* context = nullptr;
@@ -391,7 +391,7 @@ class LuaStateBehavior final : public Behavior
         }
     }
 public:
-    LuaStateBehavior(std::filesystem::path path, std::string name, std::optional<std::string> text,
+    LuaStateBehavior(std::filesystem::path path, std::string name, std::string text,
                      const std::filesystem::path& standardRoot)
         : file(std::move(path)), label(std::move(name)), source(std::move(text))
     {
@@ -401,7 +401,7 @@ public:
     {
         engine.mModule = true;
         const auto root = std::filesystem::absolute(file).parent_path();
-        if (!(source ? engine.Load(*source, file.generic_string(), &root) : engine.LoadFile(file)))
+        if (!engine.Load(source, file.generic_string(), &root))
         {
             return engine.LastError();
         }
@@ -496,7 +496,7 @@ std::span<const BehaviorContextMethod> BehaviorContextMethods()
 }
 
 std::unique_ptr<Behavior> MakeLuaStateBehavior(const std::filesystem::path& path, std::string label,
-                                               std::optional<std::string> source,
+                                               std::string source,
                                                const std::filesystem::path& standardRoot)
 {
     return std::make_unique<LuaStateBehavior>(path, std::move(label), std::move(source), standardRoot);

@@ -83,7 +83,7 @@ void CheckDesignerRuntime(toy::Application& app)
         rt::StateGraph graph{data.stateGraph, "Waiting",
             {{"Waiting", "ToyKit.Idle", {}, {{"delay", .1f}}}, {"Route", "ToyKit.Patrol", {}, {}}},
             {{"Waiting", "Route", "ToyKit.AfterDelay"}}};
-        rt::CharacterRuntime actor(&app, data, {}, nullptr, native, &graph);
+        rt::CharacterRuntime actor(&app, ResolveCharacter(native, data, &graph), {}, nullptr);
         for (int i = 0; i < 6; ++i)
         {
             actor.Update(.05f);
@@ -123,16 +123,22 @@ void CheckDesignerRuntime(toy::Application& app)
         registry.RegisterAction(action_tests::Spell(counts));
         registry.behaviors["Test.Caster"] = {{"Test.Cast"}, {}, "Cast.lua"};
         rt::StateGraph graph{data.stateGraph, "Test", {{"Test", "Test.Caster", {}, {}, "Lua"}}, {}};
-        rt::CharacterRuntime caster(&app, data, {}, nullptr, registry, &graph);
+        auto prepared = ResolveCharacter(registry, data, &graph);
+        const auto file = registry.ScriptPath(registry.behaviors.at("Test.Caster"));
+        auto moved = file;
+        moved += ".offline";
+        std::filesystem::rename(file, moved);
+        rt::CharacterRuntime caster(&app, std::move(prepared), {}, nullptr);
         for (int i = 0; i < 3; ++i)
         {
             caster.Update(.25f);
         }
         CHECK(caster.GetBehavior()->Diagnostic().empty());
+        std::filesystem::rename(moved, file);
         registry.behaviors.at("Test.Caster").requiredActions.push_back("ToyKit.Idle");
         try
         {
-            caster.ReloadScripts(registry, graph);
+            caster.ReloadScripts(ResolveScripts(registry, graph, caster.DefinitionId()));
             CHECK(false);
         }
         catch (const std::runtime_error& e)
@@ -320,8 +326,8 @@ void CheckDesignerRuntime(toy::Application& app)
         registry.behaviors["Test.State"] = {{"Test.Probe"}, {}, probe};
         auto data = guide;
         rt::StateGraph graph{data.stateGraph, "Test", {{"Test", "Test.State", {}, {}, "Lua"}}, {}};
-        rt::CharacterRuntime a(&app, data, {}, nullptr, registry, &graph);
-        rt::CharacterRuntime b(&app, data, {}, nullptr, registry, &graph);
+        rt::CharacterRuntime a(&app, ResolveCharacter(registry, data, &graph), {}, nullptr);
+        rt::CharacterRuntime b(&app, ResolveCharacter(registry, data, &graph), {}, nullptr);
         CHECK(console.Lines().size() == 2 && console.Lines().front() == "probe");
         a.Update(.1f);
         b.Update(.1f);
@@ -517,7 +523,7 @@ void CheckDesignerRuntime(toy::Application& app)
     auto registry = rt::CharacterRegistry::ForProject(game_entry::ProjectData(game.game), guide);
     toy::kit::Character target(&app, toy::kit::character::MakeNPCCreateInfo(guide));
     target.SetPosition(Vector3(2,0,0));
-    rt::CharacterRuntime actor(&app, guide, {}, &target, registry, &index.definitions.at("TestGreeting"));
+    rt::CharacterRuntime actor(&app, ResolveCharacter(registry, guide, &index.definitions.at("TestGreeting")), {}, &target);
     actor.Update(.2f);
     app.GetActorManager()->Update(.2f, false);
     CHECK(actor.GetBody().GetForward().x > .99f);
@@ -551,7 +557,7 @@ void CompareCourier(toy::Application& app, const toy::InputState& input)
         using Result = rt::ActionResult;
         std::vector<std::pair<std::string, Result>> actual;
         registry.onResult = [&](auto id, auto result, const char*) { actual.emplace_back(id, result); };
-        rt::CharacterRuntime actor(&app, toby, {}, nullptr, registry, &graph);
+        rt::CharacterRuntime actor(&app, ResolveCharacter(registry, toby, &graph), {}, nullptr);
         actor.ProcessInput(input);
         const decltype(actual) expected{{"ToyKit.Move", Result::Started}, {"ToyKit.Jump", Result::Rejected},
                                         {"StarRelay.Magnet", Result::Started}};

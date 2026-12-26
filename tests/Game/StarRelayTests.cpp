@@ -1,3 +1,4 @@
+#include "KitCharacter/CharacterAsset.h"
 #include "KitUI/HUD/HudJson.h"
 #include "../../Game/ProjectData.h"
 #include "../../Game/StarRelay/Scenes/RunScene.h"
@@ -123,9 +124,17 @@ void DeliveryRegistration()
     missing = registry;
     missing.conditions.erase("StarRelay.InDeliveryRange");
     CHECK(rejects("StarRelay.InDeliveryRange"));
-    auto greeting = registry.Create(definition.states.at(1), master.id);
+    auto greeting = ResolveBehavior(registry, definition.states.at(1), master.id);
     CHECK(greeting->PrepareEnter().empty());
-    CHECK(!runtime::MakeLuaStateBehavior(game / "MissingAssets/Welcome.lua", "Master")->PrepareEnter().empty());
+    auto absent = registry;
+    absent.definitionPaths = game_entry::ProjectData(game);
+    auto row = definition.states.at(1);
+    row.implementation = "Lua";
+    absent.behaviors.at(row.behavior).script = "Missing.lua";
+    bool rejected = false;
+    try { ResolveBehavior(absent, row, master.id); }
+    catch (const std::runtime_error& e) { rejected = std::string(e.what()).find("Missing.lua") != std::string::npos; }
+    CHECK(rejected);
 }
 
 void SceneChecks()

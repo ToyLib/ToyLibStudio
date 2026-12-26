@@ -160,8 +160,7 @@ static std::unique_ptr<TypedAgent<Character>> MakeEnemy(const CharacterDesc& c, 
     const std::shared_ptr<runtime::CharacterDefinitions>& definitions = {})
 {
     auto registry = runtime::CharacterRegistry::ForRuntime(*app->GetAssetManager(), c, definitions);
-    return std::make_unique<runtime::CharacterRuntime>(app, c, AgentPlacement{pos}, target,
-                                                        std::move(registry), nullptr, targeting);
+    return std::make_unique<runtime::CharacterRuntime>(app, ResolveCharacter(std::move(registry), c), AgentPlacement{pos}, target, targeting);
 }
 
 EnemyFactory MakeEnemyFactory(std::filesystem::path path, EnemyTargeting targeting,
@@ -191,7 +190,7 @@ std::unique_ptr<IAgent> CreateNPC(const CharacterDesc& c, toy::Application* app,
                                   const Vector3& pos, Prefab* target)
 {
     auto registry = runtime::CharacterRegistry::ForRuntime(*app->GetAssetManager(), c);
-    return std::make_unique<runtime::CharacterRuntime>(app, c, AgentPlacement{pos}, target, std::move(registry));
+    return std::make_unique<runtime::CharacterRuntime>(app, ResolveCharacter(std::move(registry), c), AgentPlacement{pos}, target);
 }
 
 } // namespace toy::kit::character

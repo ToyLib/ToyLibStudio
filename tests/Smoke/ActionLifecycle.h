@@ -190,7 +190,7 @@ inline void CheckStates(toy::Application& app, CharacterDesc data,
     data.parameters = {{"life", 10}};
     Counters counts;
     rt::CharacterRegistry registry;
-    registry.scriptPaths = game_entry::ProjectData(gameRoot);
+    registry.definitionPaths = game_entry::ProjectData(gameRoot);
     auto spec = Spell(counts);
     spec.policy.cancelOnDamage = true;
     spec.policy.resumeOnPop = true;
@@ -203,7 +203,7 @@ inline void CheckStates(toy::Application& app, CharacterDesc data,
         {{"Cast", "Test.Caster", {}, {}, language}, {"Event", "ToyKit.Idle", {}, {}}}, {}};
     graph.transitions.push_back({"*", "Event", "Test.Defeated", rt::Operation::Reset});
     registry.conditions["Test.Defeated"] = [](const rt::Observation& info) { return info.body.IsDefeated(); };
-    rt::CharacterRuntime actor(&app, data, {}, nullptr, registry, &graph);
+    rt::CharacterRuntime actor(&app, ResolveCharacter(registry, data, &graph), {}, nullptr);
     actor.GetBody().ReceiveHit({{"damage", 2}});
     CHECK(!actor.GetBody().GetStatus() && !actor.GetBody().IsDefeated());
     CHECK(actor.GetBody().GetInt("life") == 10);
@@ -241,7 +241,7 @@ inline void CheckStates(toy::Application& app, CharacterDesc data,
         broken.behaviors.at("Test.Caster").script = "Absent.lua";
         try
         {
-            actor.ReloadScripts(broken, graph);
+            actor.ReloadScripts(ResolveScripts(broken, graph, actor.DefinitionId()));
             CHECK(false);
         }
         catch (const std::runtime_error& e)
@@ -249,7 +249,7 @@ inline void CheckStates(toy::Application& app, CharacterDesc data,
             CHECK(std::string(e.what()).find("Absent.lua") != std::string::npos);
         }
         CHECK(actions.Active().contains(id));
-        actor.ReloadScripts(registry, graph);
+        actor.ReloadScripts(ResolveScripts(registry, graph, actor.DefinitionId()));
         CHECK(actions.History().back().reason == "Reload" && !actions.Active().contains(id));
     }
     actor.Update(.5f);
@@ -262,7 +262,7 @@ inline void CheckStates(toy::Application& app, CharacterDesc data,
     CHECK(counts.shots == 1 && counts.ends == counts.starts);
 
     registry.actions.at("Test.Cast").policy.resumeOnPop = false;
-    rt::CharacterRuntime normal(&app, data, {}, nullptr, registry, &graph);
+    rt::CharacterRuntime normal(&app, ResolveCharacter(registry, data, &graph), {}, nullptr);
     normal.Request({rt::Operation::Push, "Event"});
     normal.Update(.25f);
     CHECK(normal.Actions().Active().empty() && normal.Actions().History().back().reason == "Suspend");
@@ -297,7 +297,7 @@ inline void CheckCombo(toy::Application& app, CharacterDesc data,
     };
     Counters cast, stride, slash;
     rt::CharacterRegistry registry;
-    registry.scriptPaths = game_entry::ProjectData(gameRoot);
+    registry.definitionPaths = game_entry::ProjectData(gameRoot);
     registry.RegisterAction(Spell(cast));
     auto moving = Spell(stride, "Test.Stride");
     moving.policy.channels = {"Movement"};
@@ -312,7 +312,7 @@ inline void CheckCombo(toy::Application& app, CharacterDesc data,
     }, "Combo.lua"};
     data.stateGraph = "ActionCombo";
     rt::StateGraph graph{data.stateGraph, "Battle", {{"Battle","Test.Combat",{}, {},language}}, {}};
-    rt::CharacterRuntime actor(&app, data, {}, nullptr, registry, &graph);
+    rt::CharacterRuntime actor(&app, ResolveCharacter(registry, data, &graph), {}, nullptr);
     CHECK(results.size() == 4 && results.back() == rt::ActionResult::Rejected);
     CHECK(actor.Actions().Active().size() == 2 && actor.Actions().History().size() == 1);
     CHECK(actor.Actions().History().back().reason == "Preempted");
@@ -323,7 +323,7 @@ inline void CheckCombo(toy::Application& app, CharacterDesc data,
     CHECK(stride.shots == 1 && slash.shots == 1 && actor.Actions().Active().empty());
     CHECK(actor.GetBehavior()->Diagnostic().empty());
     registry.actions.at("Test.Slash").create = [] { return std::make_unique<Failure>(); };
-    rt::CharacterRuntime failed(&app, data, {}, nullptr, registry, &graph);
+    rt::CharacterRuntime failed(&app, ResolveCharacter(registry, data, &graph), {}, nullptr);
     failed.Update(.125f);
     CHECK(failed.Actions().History().back().status == Status::Failed);
     failed.Stop();

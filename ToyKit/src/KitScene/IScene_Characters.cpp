@@ -53,7 +53,7 @@ Character* IScene::SpawnLayoutPlayer(const std::string& fallback, const PlayerSp
     {
         auto registry = runtime::CharacterRegistry::ForRuntime(*mApp->GetAssetManager(), *data, mCharacters.Definitions());
         ConfigureRuntime(registry);
-        player = std::make_unique<runtime::CharacterRuntime>(mApp, *data, placement, nullptr, std::move(registry));
+        player = std::make_unique<runtime::CharacterRuntime>(mApp, ResolveCharacter(std::move(registry), *data), placement, nullptr);
     }
     catch (const std::exception& e)
     {

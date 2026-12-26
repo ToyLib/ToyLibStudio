@@ -4,6 +4,7 @@
 
 namespace toy::kit::runtime {
 
+std::string ReadLuaSource(const std::filesystem::path& file);
 BehaviorDeclaration ParseBehaviorDeclaration(const std::string& source);
 BehaviorDeclaration LoadBehaviorDeclaration(const std::filesystem::path& file);
 std::string BehaviorDeclarationJson(const BehaviorDeclaration& declaration);

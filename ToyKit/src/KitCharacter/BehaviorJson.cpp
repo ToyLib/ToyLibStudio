@@ -1,3 +1,4 @@
+#include "../KitStudio/FileChanges.h"
 #include "KitCharacter/BehaviorJson.h"
 #include "BehaviorCatalog.h"
 #include "KitCharacter/BehaviorContextAPI.h"
@@ -8,6 +9,14 @@
 #include <fstream>
 
 namespace toy::kit::runtime {
+std::string ReadLuaSource(const std::filesystem::path& file)
+{
+    if (file.extension() != ".lua") throw std::invalid_argument("Invalid Lua path: " + file.string());
+    auto text = detail::ReadSourceFile(file);
+    if (text.find('\0') != std::string::npos) throw std::runtime_error("Expected a text file.");
+    return text;
+}
+
 namespace {
 using Json = nlohmann::json;
 
