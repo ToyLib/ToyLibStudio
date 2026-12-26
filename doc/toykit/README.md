@@ -13,18 +13,21 @@
 
 ## 作品ごとの編集方法
 
-[ランチャー](../setup/launcher.md)の作品一覧で **Gear** と **ToyKit** の表示を確認してください。
+[Star Relay の比較実習](../examples/star-relay.md) では、同じゲームを3つの方法で編集します。[ランチャー](../setup/launcher.md)で作品 ID と表示を確認してください。
 
 | 表示 | 作品例 | 配置を変える場所 |
 |---|---|---|
+| バッジなし | [StarRelayRaw](../../Game/StarRelayRaw/README.md) | [GameApp.cpp](../../Game/StarRelayRaw/GameApp.cpp) の `locations` と [Round.h](../../Game/StarRelayRaw/Round.h) の `StarCount` で配置と個数を指定します。 |
 | Gear | [StarRelayGear](../../Game/StarRelayGear/README.md) | 開発者モードで起動し、[F10 → Layout](layout.md) で編集します。保存先は `KitGear/Scenes/Run/Layout.json` です。 |
 | ToyKit | [StarRelay](../../Game/StarRelay/README.md) | [RunScene.cpp](../../Game/StarRelay/Scenes/RunScene.cpp) の `MakeRunLayout` を変更して再ビルドします。 |
 
 StarRelay は C++ で各 Desc を作ります。初期値は [Desc と作品の既定値](../reference/toykit/10-kit-defaults.md) で確認できます。
 
-## C++ で師匠の反応を変える
+## 師匠がこちらを向く時間を変える
 
 [Delivery.cpp](../../Game/StarRelay/Scenes/Delivery.cpp) の `WelcomeBehavior` で `1.5f` を `3.f` に変えて再ビルドします。星をすべて集めて中央に登場した師匠に近づき、横に移動して、向きを変えてくれる時間を比べてみてください。
+
+Gear 版では [Master の Greeting](designers/character.md) で `duration` を 1.5 秒から 3 秒に変更して保存します。[Welcome.lua](../../Game/StarRelayGear/KitGear/Scripts/Behaviors/Welcome.lua) がこの秒数を読み取ります。
 
 ## 目的別の補講
 

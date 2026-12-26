@@ -36,4 +36,4 @@ Enter でポーズし、解除後に時計が進むこと、時間切れとク�
 
 ## 次に読む
 
-[ToyKit 単体で同じ題材を扱う](../../Game/StarRelay/README.md) · [描画先とポスト処理](../reference/toylib/06-render.md) · [GPU 計算の実例](../../Game/FirstLight/FirstLight.cpp)
+[同じ星を Raw・ToyKit・Gear で動かす](../examples/star-relay.md) · [描画先とポスト処理](../reference/toylib/06-render.md) · [GPU 計算の実例](../../Game/FirstLight/FirstLight.cpp)
