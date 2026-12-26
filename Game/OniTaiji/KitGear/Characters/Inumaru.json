@@ -2,13 +2,13 @@
   "appearance": {
     "candidateTexture": "Definitions/Textures/UI/candidate.png",
     "contour": 1.0,
+    "fitToGroundPlane": true,
     "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
     "fontSize": 40,
-    "fitToGroundPlane": true,
     "invulnerableGlowColor": [
-      0.9,
-      0.025,
-      0.01
+      0.8999999761581421,
+      0.02500000037252903,
+      0.009999999776482582
     ],
     "lockedTexture": "Definitions/Textures/UI/lockon.png",
     "nameColor": [
@@ -24,34 +24,33 @@
     "toon": false,
     "useSceneNameBoard": true
   },
-  "stateGraph": "Inumaru",
   "body": {
     "offset": [
-      0,
-      0,
-      0
+      0.0,
+      0.0,
+      0.0
     ],
     "scale": [
-      1.4,
+      1.399999976158142,
       2.5,
-      1.4
+      1.399999976158142
     ]
   },
   "combat": {
     "attack": {
       "offset": [
-        0,
-        0,
-        2
+        0.0,
+        0.0,
+        2.0
       ],
       "scale": [
-        1.4,
+        1.399999976158142,
         2.5,
-        2
+        2.0
       ]
     },
     "hitParameters": {
-      "damage": 22
+      "damage": 20
     },
     "knockback": {
       "distance": 3.0,
@@ -68,9 +67,9 @@
     {
       "id": "Camera",
       "position": [
-        0,
+        0.0,
         3.75,
-        0
+        0.0
       ]
     }
   ],
@@ -98,6 +97,7 @@
   },
   "role": "Enemy",
   "scale": 1.0,
+  "stateGraph": "Inumaru",
   "turnSpeedDegPerSec": 720.0,
   "version": 14,
   "vision": {
