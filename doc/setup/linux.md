@@ -6,6 +6,7 @@
 ## ツールとライブラリをインストールする
 
 C++20 対応の GCC または Clang、CMake、OpenGL と Vulkan の開発ファイル、OpenAL、`glslc` を用意します。
+CMake の構成時に SDL3、SDL3_image、SDL3_ttf の各パッケージが必要です。
 
 ### Debian 系（APT）
 
@@ -25,16 +26,6 @@ sudo pacman -Syu --needed base-devel cmake libglvnd vulkan-headers vulkan-icd-lo
 ```
 
 `glslc` は `shaderc` に含まれます。Vulkan で起動する場合は、GPU に対応する Vulkan ドライバーも必要です。 [shaderc のファイル一覧](https://archlinux.org/packages/extra/x86_64/shaderc/files/) · [Vulkan ドライバー一覧](https://archlinux.org/packages/extra/x86_64/vulkan-icd-loader/#pkgdeps)
-
-### SDL3 系のパッケージがない場合
-
-不足するライブラリのソースを下表のディレクトリに配置します。各ディレクトリの直下に `CMakeLists.txt` がある状態で構成すると、ToyLib の CMake がシステムパッケージの見つからなかったライブラリをソースからビルドします。SDL3_image と SDL3_ttf は、使用する SDL3 と互換性のあるリリースを選んでください。
-
-| ライブラリ | ソースの配置先 |
-|---|---|
-| [SDL3](https://github.com/libsdl-org/SDL/releases) | `ToyLib/External/SDL3/` |
-| [SDL3_image](https://github.com/libsdl-org/SDL_image/releases) | `ToyLib/External/SDL3_image/` |
-| [SDL3_ttf](https://github.com/libsdl-org/SDL_ttf/releases) | `ToyLib/External/SDL3_ttf/` |
 
 ## ビルドして起動する
 
