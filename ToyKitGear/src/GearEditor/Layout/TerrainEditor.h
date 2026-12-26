@@ -296,7 +296,7 @@ public:
             {
                 if (generated)
                 {
-                    document = TerrainDocument::Open(paths.Resolve(model));
+                    document = TerrainDocument::Open(paths, paths.Source(model));
                     Start(document.desc.grid);
                 }
                 else

@@ -16,7 +16,7 @@ public:
     explicit SceneAudioDocument(std::string path = {}) : mPath(std::move(path)) {}
     const SceneAudioDesc& Settings() const { return mSettings; }
     const std::string& Path() const { return mPath; }
-    bool Reload();
+    bool Reload(const DefinitionPaths& paths);
     bool Save(const DefinitionPaths& paths, const SceneAudioDesc& settings);
     static bool SaveAs(const DefinitionPaths& paths, const std::string& path, const SceneAudioDesc& settings);
 

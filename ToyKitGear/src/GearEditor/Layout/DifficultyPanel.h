@@ -16,7 +16,7 @@ public:
         if (!ImGui::CollapsingHeader(Label("Enemy difficulty"))) return;
         ImGui::PushID("Difficulty.json");
         ImGui::TextWrapped("%s", Tr("Shared by all stages. Save separately and restart the scene."));
-        const auto file = paths.Resolve(DefinitionPaths::Difficulty());
+        const auto file = paths.Source(DefinitionPaths::Difficulty());
         if (file != mFile || ImGui::Button(Label("Reload")))
         {
             mFile = file;

@@ -8,10 +8,10 @@ class TerrainDocument
 public:
     TerrainDesc desc;
 
-    static TerrainDocument Open(const std::filesystem::path& file)
+    static TerrainDocument Open(const DefinitionPaths& paths, const std::filesystem::path& file)
     {
         TerrainDocument document;
-        document.desc = ReadTerrain(file, &document.source);
+        document.desc = ReadTerrain(paths, file, &document.source);
         return document;
     }
 

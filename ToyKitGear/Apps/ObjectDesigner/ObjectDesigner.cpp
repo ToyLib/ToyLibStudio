@@ -155,7 +155,7 @@ struct Workspace final : studio::assets::Editor
         Try([&] {
             if (!key.logical.empty())
             {
-                auto file = project.Paths().Resolve(key.logical);
+                auto file = project.Paths().JsonSource(toy::kit::DefinitionPaths::Objects, key.logical);
                 Load(ReadObject(file), file);
             }
             else if (!models.empty()) New(models.front());

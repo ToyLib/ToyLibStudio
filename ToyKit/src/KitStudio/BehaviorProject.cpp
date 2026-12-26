@@ -37,7 +37,7 @@ void SaveScript(const DefinitionPaths& paths, const std::string& script, const s
 
 BehaviorCatalog BehaviorProject::Scan() const
 {
-    const auto dir = paths.Directory(DefinitionPaths::StateGraphs);
+    const auto dir = paths.SourceDirectory(DefinitionPaths::StateGraphs);
     BehaviorCatalog result;
     const auto files = fs::is_directory(dir) ? fs::recursive_directory_iterator(dir) : fs::recursive_directory_iterator{};
     for (const auto& file : files)
@@ -54,12 +54,12 @@ BehaviorCatalog BehaviorProject::Scan() const
         }
         if (file.path().parent_path() != dir)
         {
-            result.issues.push_back("Expected " + paths.Resolve(DefinitionPaths::Graph(id)).string() + ": " + file.path().string());
+            result.issues.push_back("Expected " + paths.Source(DefinitionPaths::Graph(id)).string() + ": " + file.path().string());
             continue;
         }
         try
         {
-            result.definitions.emplace(id, ReadDefinition(file.path()));
+            result.definitions.emplace(id, ReadDefinition(paths.Source(DefinitionPaths::Graph(id))));
         }
         catch (const std::exception& e)
         {
@@ -86,7 +86,7 @@ bool BehaviorProject::CanEditDeclaration(const std::string& script) const
 fs::path BehaviorProject::Overrides(const std::string& actorId) const
 {
     if (!character::ValidId(actorId)) throw std::invalid_argument("Invalid character ID");
-    return paths.Resolve(DefinitionPaths::Override(actorId));
+    return paths.Source(DefinitionPaths::Override(actorId));
 }
 
 StateGraph BehaviorProject::Effective(const StateGraph& original, const std::string& actorId) const
@@ -110,7 +110,7 @@ void BehaviorProject::Save(const BehaviorSave& save, const std::function<void()>
     {
         if (!save.original || !save.characterDirectory.empty())
             throw std::invalid_argument("Invalid native graph save");
-        paths.RequireDestination(DefinitionPaths::Override(actor.id));
+        paths.RequireDefinitionFile(DefinitionPaths::Override(actor.id));
         if (fs::exists(overrides)) overrideSource = detail::ReadSourceFile(overrides);
         if (Effective(*save.original, actor.id) != *save.nativeBaseline)
             throw std::runtime_error("Overrides changed externally: " + graph.id);
@@ -130,7 +130,7 @@ void BehaviorProject::Save(const BehaviorSave& save, const std::function<void()>
             if (!spec.draftSource) throw std::invalid_argument("Missing Lua source: " + id);
             const auto lua = Script(paths, spec.script);
             const auto file = DefinitionPaths::BehaviorDeclaration(lua);
-            if (!DefinitionPaths::IsFileDestination(paths.DataRoot(), file)) throw std::runtime_error("Invalid behavior declaration destination");
+            if (!DefinitionPaths::IsFilePath(paths.DataRoot(), file)) throw std::runtime_error("Invalid behavior declaration destination");
             SaveScript(paths, spec.script, *spec.draftSource, edit.original ? &edit.original->source : nullptr);
             changes.push_back({lua, edit.original ? std::optional{edit.original->source} : std::nullopt, *spec.draftSource});
 
@@ -146,7 +146,7 @@ void BehaviorProject::Save(const BehaviorSave& save, const std::function<void()>
         validate();
         if (save.nativeBaseline)
         {
-            paths.RequireDestination(DefinitionPaths::Override(actor.id));
+            paths.RequireDefinitionFile(DefinitionPaths::Override(actor.id));
             if (graph != *save.original)
                 SaveJsonDocument(overrides, overrideSource, std::move(patch), true);
             else if (overrideSource)
@@ -160,7 +160,7 @@ void BehaviorProject::Save(const BehaviorSave& save, const std::function<void()>
         SaveGraph(graph, save.original);
         if (!save.characterDirectory.empty())
         {
-            const auto file = paths.Resolve(DefinitionPaths::Graph(graph.id));
+            const auto file = paths.Source(DefinitionPaths::Graph(graph.id));
             changes.push_back({file, std::nullopt, detail::ReadSourceFile(file)});
             character::SaveCharacter(paths, save.characterDirectory, actor, save.originalCharacter);
         }

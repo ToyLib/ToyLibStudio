@@ -97,10 +97,11 @@ void FlowProject::Validate(const EventRegistry& events) const
     }
 }
 
-ScenePlacements ReadScenePlacements(const fs::path& scene)
+ScenePlacements ReadScenePlacements(const DefinitionPaths& paths, const fs::path& scene)
 {
     ScenePlacements ids;
     const auto file = DefinitionPaths::SceneFileIn(scene, DefinitionPaths::SceneFile::Layout);
+    if (!paths.IsSceneDestination(file, DefinitionPaths::SceneFile::Layout)) throw std::invalid_argument("Invalid layout source");
     std::string error;
     const auto layout = OpenSceneLayout(file.string(), error);
     if (!layout) throw std::invalid_argument("Invalid layout: " + file.string() + ": " + error);
@@ -121,8 +122,8 @@ ScenePlacements ReadScenePlacements(const fs::path& scene)
 FlowProject ReadFlowProject(const DefinitionPaths& paths)
 {
     FlowProject result;
-    result.flow = ReadFlow(paths.Resolve(DefinitionPaths::Flow()));
-    auto catalog = ReadScenarios(paths.Directory(DefinitionPaths::Scenarios));
+    result.flow = ReadFlow(paths.Source(DefinitionPaths::Flow()));
+    auto catalog = ReadScenarios(paths);
     for (const auto& entry : catalog.files)
         if (!entry.error.empty()) throw std::invalid_argument(entry.file.string() + ": " + entry.error);
     result.scenarios = std::move(catalog.definitions);
@@ -130,16 +131,16 @@ FlowProject ReadFlowProject(const DefinitionPaths& paths)
     {
         auto& scene = result.scenes[id];
         const auto dir = paths.Resolve(DefinitionPaths::Scene(id));
-        const auto file = DefinitionPaths::SceneFileIn(dir, DefinitionPaths::SceneFile::Phases);
+        const auto file = paths.Source(DefinitionPaths::ScenePath(id, DefinitionPaths::SceneFile::Phases));
         scene.phases = LoadPhases(file);
-        if (scene.phases) scene.placements = ReadScenePlacements(dir);
+        if (scene.phases) scene.placements = ReadScenePlacements(paths, dir);
     }
     return result;
 }
 
 std::vector<std::string> ListFlowScenes(const DefinitionPaths& paths)
 {
-    const auto root = paths.Directory(DefinitionPaths::Scenes);
+    const auto root = paths.SourceDirectory(DefinitionPaths::Scenes);
     std::vector<std::string> ids;
     if (!fs::exists(root)) return ids;
     for (const auto& entry : fs::directory_iterator(root))
@@ -154,17 +155,18 @@ std::vector<std::string> ListFlowScenes(const DefinitionPaths& paths)
 }
 
 namespace {
-void CheckNew(const fs::path& root, const std::string& id)
+void CheckNew(const DefinitionPaths& paths, const fs::path& root, const std::string& id)
 {
     if (!DefinitionPaths::ValidId(id))
     {
         throw std::runtime_error("Start with a letter. Use A-Z, a-z, 0-9 and single underscores.");
     }
+    paths.RequireJsonFile(DefinitionPaths::Scenarios, root / DefinitionPaths::JsonFile(id));
     if (fs::exists(root / DefinitionPaths::JsonFile(id)))
     {
         throw std::runtime_error("A file with that name already exists.");
     }
-    for (const auto& entry : ReadScenarios(root).files)
+    for (const auto& entry : ReadScenarios(paths).files)
     {
         if (entry.id == id)
         {
@@ -174,9 +176,9 @@ void CheckNew(const fs::path& root, const std::string& id)
 }
 } // namespace
 
-void ScenarioFile::New(const fs::path& root, const std::string& eventID)
+void ScenarioFile::New(const DefinitionPaths& paths, const fs::path& root, const std::string& eventID)
 {
-    CheckNew(root, eventID);
+    CheckNew(paths, root, eventID);
     file = root / DefinitionPaths::JsonFile(eventID);
     baseline = {};
     source.reset();
@@ -188,8 +190,9 @@ void ScenarioFile::New(const fs::path& root, const std::string& eventID)
     node.routes.emplace_back();
 }
 
-void ScenarioFile::Open(const fs::path& path)
+void ScenarioFile::Open(const DefinitionPaths& paths, const fs::path& path)
 {
+    paths.RequireJsonFile(DefinitionPaths::Scenarios, path);
     auto parsed = ReadScenarioDocument(path, source);
     file = path;
     data = baseline = std::move(parsed);
@@ -197,18 +200,19 @@ void ScenarioFile::Open(const fs::path& path)
 
 void ScenarioFile::Save(const DefinitionPaths& paths, const EventRegistry& events)
 {
-    paths.RequireJsonDestination(DefinitionPaths::Scenarios, file);
+    paths.RequireJsonFile(DefinitionPaths::Scenarios, file);
     ValidateEventReferences(events, data.Build());
-    if (!source) CheckNew(file.parent_path(), data.eventID);
+    if (!source) CheckNew(paths, file.parent_path(), data.eventID);
     SaveJsonDocument(file, source, ScenarioJson(data), Dirty());
     baseline = data;
 }
 
-void PhaseFile::Open(const fs::path& scene)
+void PhaseFile::Open(const DefinitionPaths& paths, const fs::path& scene)
 {
     PhaseFile draft;
     draft.file = DefinitionPaths::SceneFileIn(scene, DefinitionPaths::SceneFile::Phases);
-    draft.placements = ReadScenePlacements(scene);
+    if (!paths.IsSceneDestination(draft.file, DefinitionPaths::SceneFile::Phases)) throw std::invalid_argument("Invalid phase source");
+    draft.placements = ReadScenePlacements(paths, scene);
     if (auto phases = LoadPhases(draft.file, &draft.source))
     {
         draft.data = std::move(*phases);
@@ -239,10 +243,10 @@ void PhaseFile::Save(const DefinitionPaths& paths, const EventRegistry& events)
 {
     if (!paths.IsSceneDestination(file, DefinitionPaths::SceneFile::Phases))
         throw std::invalid_argument("Invalid phase destination");
-    const auto current = ReadScenePlacements(file.parent_path());
+    const auto current = ReadScenePlacements(paths, file.parent_path());
     if (current.missingIDs)
         throw std::invalid_argument("Missing spawner ID or NPC target ID.");
-    const auto catalog = ReadScenarios(paths.Directory(DefinitionPaths::Scenarios));
+    const auto catalog = ReadScenarios(paths);
     data.ValidateDependencies(events,current.spawners,current.npcs,[&](const std::string& id) {
         const auto it = catalog.definitions.find(id);
         if (it == catalog.definitions.end()) throw std::invalid_argument("Unavailable scenario eventID: " + id);

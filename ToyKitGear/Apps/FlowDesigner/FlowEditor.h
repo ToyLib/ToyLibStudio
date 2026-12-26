@@ -44,7 +44,7 @@ struct FlowEditor
     bool resetScroll = true;
     static constexpr float nodeWidth = 185, rowHeight = 29, headerHeight = 36;
 
-    fs::path File() const { return project.Paths().Resolve(toy::kit::DefinitionPaths::Flow()); }
+    fs::path File() const { return project.Paths().Source(toy::kit::DefinitionPaths::Flow()); }
 
     void RefreshFolders()
     {

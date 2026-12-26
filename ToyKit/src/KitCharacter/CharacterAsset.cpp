@@ -93,7 +93,7 @@ CharacterTemplate ResolveCharacterTemplate(CharacterResolver resolver, const Cha
         const auto* selected = draft;
         if (!selected && paths.Enabled())
         {
-            path = paths.Resolve(native ? DefinitionPaths::Override(data.id)
+            path = paths.Source(native ? DefinitionPaths::Override(data.id)
                                         : DefinitionPaths::Graph(id));
             selected = &definitions.Graph(path, native);
         }

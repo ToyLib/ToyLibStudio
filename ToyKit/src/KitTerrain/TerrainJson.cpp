@@ -41,12 +41,13 @@ void Write(const fs::path& file, const std::string& data)
 std::vector<std::string> ListTerrains(const DefinitionPaths& paths)
 {
     auto files = paths.Files(DefinitionPaths::Terrain,{".json"});
-    std::erase_if(files,[](const auto& file) { return DefinitionPaths::TerrainId(file).empty(); });
+    std::erase_if(files,[](const auto& file) { return !DefinitionPaths::ValidTerrainPath(file); });
     return files;
 }
 
-TerrainDesc ReadTerrain(const fs::path& file, TerrainSource* source)
+TerrainDesc ReadTerrain(const DefinitionPaths& paths, const fs::path& file, TerrainSource* source)
 {
+    paths.RequireTerrainFile(file);
     TerrainDesc result;
     TerrainSource snapshot;
     const auto name = DefinitionPaths::TerrainId(file);
@@ -85,7 +86,7 @@ TerrainDesc ReadTerrain(const fs::path& file, TerrainSource* source)
 
 TerrainSource SaveTerrain(const DefinitionPaths& paths, const fs::path& file, const TerrainDesc& desc, const TerrainSource* original)
 {
-    paths.RequireTerrainDestination(file);
+    paths.RequireTerrainFile(file);
     desc.Validate();
     const auto& grid = desc.grid;
     const auto name = DefinitionPaths::TerrainId(file);

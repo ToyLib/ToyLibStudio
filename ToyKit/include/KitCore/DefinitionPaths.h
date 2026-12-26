@@ -74,11 +74,15 @@ public:
     // 保存のたびに対象の種類と論理パスを検証し、定義ルートからのリンクを拒否する。
     Path SceneDestination(const Path& logical, SceneFile kind) const;
     bool IsSceneDestination(const Path& file, SceneFile kind) const;
-    static bool IsDirectoryDestination(const Path& root, const Path& directory);
-    static bool IsFileDestination(const Path& root, const Path& file);
-    Path RequireDestination(const Path& logical) const;
-    void RequireJsonDestination(const char* folder, const Path& file, const std::string& id = {}) const;
-    void RequireTerrainDestination(const Path& file, bool mesh = false) const;
+    static bool IsDirectoryPath(const Path& root, const Path& directory);
+    static bool IsFilePath(const Path& root, const Path& file);
+    // 未配置は各 JSON API が扱う。ルート外・リンク・種別違いはファイルを開く前に拒否する。
+    Path Source(const Path& logical) const;
+    Path JsonSource(const char* folder, const Path& logical) const;
+    Path SourceDirectory(const char* folder) const;
+    Path RequireDefinitionFile(const Path& logical) const;
+    void RequireJsonFile(const char* folder, const Path& file, const std::string& id = {}) const;
+    void RequireTerrainFile(const Path& file, bool mesh = false) const;
     Path HudDestination(const std::string& id) const;
     static Path EnvironmentPresets(const std::string& scene);
     static Path EnvironmentPreset(const std::string& scene, const std::string& preset);
@@ -115,6 +119,11 @@ public:
         return (Path(mount) / Terrain / Textures).generic_string() + "/";
     }
     static std::string TerrainId(const Path& file);
+    static bool ValidTerrainPath(const Path& logical)
+    {
+        const auto id = TerrainId(logical);
+        return !id.empty() && logical == TerrainFile(id);
+    }
     static Path TerrainHeight(const Path& file);
     static Path Character(const std::string& id) { return Folder(Characters) / JsonFile(id); }
     static Path Projectile(const std::string& id) { return Folder(Projectiles) / JsonFile(id); }
@@ -197,7 +206,7 @@ public:
         for (auto name : Folders)
         {
             const auto directory = Directory(name);
-            if (!IsDirectoryDestination(DataRoot(), directory))
+            if (!IsDirectoryPath(DataRoot(), directory))
             {
                 ec = std::make_error_code(std::errc::invalid_argument);
                 return false;

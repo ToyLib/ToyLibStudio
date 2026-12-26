@@ -180,7 +180,7 @@ void SceneAudioFiles()
     CHECK(audio.Save(paths, play));
     CHECK(!SceneAudioDocument::SaveAs(paths, file.string(), play));
     SceneAudioDocument other(file.string());
-    CHECK(other.Reload());
+    CHECK(other.Reload(paths));
     CHECK(other.Settings() == play);
     CHECK(!audio.Save(paths, {BGMMode::Play, ""}));
     CHECK(!audio.Save(paths, {BGMMode::Play, "Definitions/BGM/../other.ogg"}));
@@ -188,9 +188,9 @@ void SceneAudioFiles()
     CHECK(!audio.Save(paths, {BGMMode::Play, play.file, 1, -1}));
     CHECK(audio.Save(paths, {BGMMode::Stop}));
     CHECK(!other.Save(paths, play));
-    CHECK(other.Reload() && other.Settings().mode == BGMMode::Stop);
+    CHECK(other.Reload(paths) && other.Settings().mode == BGMMode::Stop);
     CHECK(audio.Save(paths, {BGMMode::Continue}));
-    CHECK(other.Reload() && other.Settings().mode == BGMMode::Continue);
+    CHECK(other.Reload(paths) && other.Settings().mode == BGMMode::Continue);
     // 同じ指定を C++、手書きの JSON、Gear の保存・別名保存から渡す。
     struct AudioScene final : IScene
     {
@@ -208,7 +208,7 @@ void SceneAudioFiles()
         CHECK(scene.HasCodeAudio() && scene.GetAudio().Settings() == desc);
         scene.Unload();
         std::ofstream(file) << text;
-        CHECK(other.Reload() && other.Settings() == desc);
+        CHECK(other.Reload(paths) && other.Settings() == desc);
         CHECK(other.Save(paths, desc));
         const auto saved = nlohmann::json::parse(std::ifstream(file));
         CHECK(saved == nlohmann::json::parse(text));
@@ -216,7 +216,7 @@ void SceneAudioFiles()
         CHECK(SceneAudioDocument::SaveAs(paths, copy.string(), desc));
         CHECK(nlohmann::json::parse(std::ifstream(copy)) == saved);
         fs::remove(copy);
-        CHECK(other.Reload() && other.Settings() == desc);
+        CHECK(other.Reload(paths) && other.Settings() == desc);
     };
     compare({BGMMode::Stop}, R"({"mode":"Stop"})");
     compare({BGMMode::Continue}, "{}");
@@ -236,7 +236,7 @@ void SceneAudioFiles()
              R"({"mode":"Play","file":"BGM/A.ogg","fadeInSec":-1})"})
     {
         std::ofstream(file) << invalid;
-        CHECK(!other.Reload() && other.Settings() == play);
+        CHECK(!other.Reload(paths) && other.Settings() == play);
     }
     CHECK(!other.Save(paths, play));
     fs::remove_all(dir);
@@ -269,7 +269,7 @@ void EnvironmentPresets()
     CHECK(choices.at("Night") == shared && choices.at("Storm").front() == "Snow");
 
     toy::kit::ScenarioFile draft;
-    draft.New(root / "KitGear/Scenarios", "Dusk");
+    draft.New(game_entry::ProjectData(root), root / "KitGear/Scenarios", "Dusk");
     auto& node = draft.data.nodes[0];
     node.text = "Good evening";
     node.environment = "Night";

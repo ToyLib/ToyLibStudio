@@ -75,7 +75,7 @@ bool EnvironmentDocument::CreatePreset(const std::string& id, const EnvironmentD
 
 bool EnvironmentDocument::LoadNamedPreset(const std::string& id)
 {
-    const auto path = paths.Resolve(DefinitionPaths::EnvironmentPreset(mSceneID, id));
+    const auto path = paths.Source(DefinitionPaths::EnvironmentPreset(mSceneID, id));
     if (!LoadFile(path.string())) return false;
     mPresetID = id;
     return true;
@@ -91,6 +91,7 @@ bool EnvironmentDocument::LoadFile(const std::string& path)
     // 全項目の検証が済むまではプレビュー中の環境に触れない。
     try
     {
+        if (!paths.IsSceneDestination(path, DefinitionPaths::SceneFile::Environment)) return false;
         std::ifstream in(path);
         if (!in)
         {
@@ -175,7 +176,7 @@ std::vector<EnvironmentDocument> EnvironmentDocument::LoadPresets(const Definiti
 
 std::optional<EnvironmentDocument> LoadSceneEnvironment(const DefinitionPaths& paths, const std::string& id)
 {
-    const auto file = paths.Resolve(DefinitionPaths::ScenePath(id, DefinitionPaths::SceneFile::Environment));
+    const auto file = paths.Source(DefinitionPaths::ScenePath(id, DefinitionPaths::SceneFile::Environment));
     std::error_code ec;
     if (file.empty() || !std::filesystem::exists(file, ec)) return std::nullopt;
     EnvironmentDocument document(paths, id, {});

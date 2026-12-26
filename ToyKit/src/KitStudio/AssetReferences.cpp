@@ -29,7 +29,7 @@ fs::path DefinitionFiles::Destination(const DefinitionPaths& paths, const std::s
     if (files.contains(id) && paths.Resolve(Require(id)) != opened)
         throw std::runtime_error("ID already exists: " + id);
     const auto file = opened.empty() ? paths.Resolve(DefinitionPaths::Folder(folder.c_str()) / DefinitionPaths::JsonFile(id)) : opened;
-    if (!file.empty()) paths.RequireJsonDestination(folder.c_str(), file, id);
+    if (!file.empty()) paths.RequireJsonFile(folder.c_str(), file, id);
     return file;
 }
 
@@ -54,6 +54,6 @@ void ValidateReferences(const DefinitionPaths& paths, const ObjectDesc& object)
     if (object.particles.empty()) return;
     const DefinitionFiles particles(paths, DefinitionPaths::Particles);
     for (const auto& ref : object.particles)
-        ValidateReferences(paths, ReadParticle(paths.Resolve(particles.Require(ref.type))));
+        ValidateReferences(paths, ReadParticle(paths.JsonSource(DefinitionPaths::Particles, particles.Require(ref.type))));
 }
 } // namespace toy::kit

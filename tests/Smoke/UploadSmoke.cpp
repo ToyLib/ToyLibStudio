@@ -224,6 +224,7 @@ int main(int argc, char** argv)
 {
     toy::RenderBackendState::Get().Set(toy::ParseRenderBackend("VK"));
     UploadSmoke app;
+    app.GetAssetManager()->Mount(toy::Mount::ToyKit, "ToyKit/Assets");
     app.profile = argc > 1 && std::string_view(argv[1]) == "--profile";
     CHECK(app.Initialize());
     app.RunLoop();

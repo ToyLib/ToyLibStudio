@@ -12,12 +12,12 @@ class TerrainSource
 {
     std::filesystem::path file;
     std::string json, height;
-    friend TerrainDesc ReadTerrain(const std::filesystem::path&, TerrainSource*);
+    friend TerrainDesc ReadTerrain(const DefinitionPaths& paths, const std::filesystem::path&, TerrainSource*);
     friend TerrainSource SaveTerrain(const DefinitionPaths& paths, const std::filesystem::path&, const TerrainDesc&, const TerrainSource*);
 };
 
 std::vector<std::string> ListTerrains(const DefinitionPaths& paths);
-TerrainDesc ReadTerrain(const std::filesystem::path& file, TerrainSource* source = nullptr);
+TerrainDesc ReadTerrain(const DefinitionPaths& paths, const std::filesystem::path& file, TerrainSource* source = nullptr);
 TerrainSource SaveTerrain(const DefinitionPaths& paths, const std::filesystem::path& file, const TerrainDesc& desc,
                           const TerrainSource* original = nullptr);
 

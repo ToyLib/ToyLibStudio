@@ -251,8 +251,6 @@ bool Application::Initialize()
         SetFullscreen(mIsFullScreen);
     }
 
-    // 共通アセットはゲームの切り替え後も保持する。
-    mAssetManager->Mount(toy::Mount::ToyKit, "ToyKit/Assets");
     if (mApplicationUI)
     {
         mApplicationUI->Initialize();

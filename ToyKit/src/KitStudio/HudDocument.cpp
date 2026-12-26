@@ -46,7 +46,7 @@ std::vector<std::string> HudDocument::PlayerResources() const
     {
         try
         {
-            const auto player = character::ReadCharacter(root.Resolve(path));
+            const auto player = character::ReadCharacter(root.JsonSource(DefinitionPaths::Characters, path));
             if (player.role != CharacterRole::Player) continue;
             for (const auto& [id, desc] : player.resources) ids.insert(id);
         }

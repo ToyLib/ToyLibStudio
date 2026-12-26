@@ -8,12 +8,7 @@ namespace fs = std::filesystem;
 
 CharacterDesc ReadCharacterAsset(const DefinitionPaths& paths, const fs::path& relativePath)
 {
-    if (relativePath.has_root_path() || relativePath.extension() != ".json" ||
-        *relativePath.lexically_normal().begin() == "..")
-    {
-        throw std::runtime_error("Expected a relative character JSON path");
-    }
-    auto c = ReadCharacter(paths.Resolve(relativePath));
+    auto c = ReadCharacter(paths.JsonSource(DefinitionPaths::Characters, relativePath));
     if (relativePath.stem() != c.id || !fs::is_regular_file(paths.Resolve(c.model)))
     {
         throw std::runtime_error("Invalid character ID or model");

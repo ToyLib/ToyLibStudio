@@ -34,6 +34,8 @@ const auto [mount, relative] = assets->SplitPath(description.model);
 auto model = assets->GetMesh(mount, relative);
 ```
 
+共通素材を使う場合はアプリ側で初期化前にマウントします。ToyKit のゲームでは `ProjectPaths` が登録します。ToyLib 単体では `Application::Initialize()` による共通素材の自動登録はありません。
+
 `auto mounts = assets.PinMounts();` で使用中のマウント表を保持できます。最後の参照を解放するまで、マウントの追加・変更・解除は `std::logic_error` になります。同じルートとディレクトリ割り当ての再指定、未登録名の解除は何も変更しません。参照を保持していても、明示的なキャッシュ解放は可能です。
 
 `UnloadData(toy::Mount::Assets)` は作品素材だけ、`UnloadData()` は全体のキャッシュを解放します。同じ相対パスでもマウント名ごとにキャッシュされます。登録先を変更したり、`Unmount("Shared")` で登録を解除したりすると、そのマウントのキャッシュを破棄します。

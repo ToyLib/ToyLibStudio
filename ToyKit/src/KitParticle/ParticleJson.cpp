@@ -142,7 +142,7 @@ ParticleEffectDesc ReadParticle(const fs::path& file)
 
 void SaveParticle(const DefinitionPaths& paths, const fs::path& file, const ParticleEffectDesc& p, const ParticleEffectDesc* original)
 {
-    paths.RequireJsonDestination(DefinitionPaths::Particles, file, p.id);
+    paths.RequireJsonFile(DefinitionPaths::Particles, file, p.id);
     auto data = Json(p);
     detail::SaveDefinition(file, data, original, ReadParticle, [](const auto& value) {
         return Json(value);
@@ -170,7 +170,7 @@ ParticleCatalog ReadParticleCatalog(const DefinitionPaths& paths,
     {
         try
         {
-            catalog.emplace(id, ReadParticle(paths.Resolve(files.Require(id))));
+            catalog.emplace(id, ReadParticle(paths.JsonSource(DefinitionPaths::Particles, files.Require(id))));
         }
         catch (const std::exception& e)
         {
@@ -189,7 +189,7 @@ ParticleEffectDesc LoadParticle(const DefinitionPaths& paths, const std::string&
         ValidateId(id);
         Check(paths.Enabled(), "Particle requires a definitions mount");
         const DefinitionFiles files(paths, DefinitionPaths::Particles);
-        return ReadParticle(paths.Resolve(files.Require(id)));
+        return ReadParticle(paths.JsonSource(DefinitionPaths::Particles, files.Require(id)));
     }
     catch (const std::exception& e)
     {

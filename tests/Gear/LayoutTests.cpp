@@ -929,7 +929,7 @@ void GeneratedTerrain()
     CHECK(expanded.Resized(20,10,33).heights == asset.grid.heights);
     first.SaveAs(paths, file);
     CHECK(ListTerrains(paths) == std::vector<std::string>{logical});
-    auto second = TerrainDocument::Open(file);
+    auto second = TerrainDocument::Open(paths, file);
     auto& loaded = second.desc;
     CHECK(loaded.grid.heights == asset.grid.heights);
     CHECK(loaded.color == asset.color && loaded.repeat == asset.repeat && loaded.texture == asset.texture);
@@ -958,21 +958,27 @@ void GeneratedTerrain()
         CHECK(rejects([&] { second.SaveAs(paths, linked); }));
         CHECK(!fs::exists(linked) && !fs::exists(root / "missing"));
         fs::remove(DefinitionPaths::TerrainHeight(linked));
+        const auto stored = DefinitionPaths::TerrainHeight(file);
+        fs::rename(stored, root / "outside.height");
+        fs::create_symlink(root / "outside.height", stored);
+        CHECK(rejects([&] { ReadTerrain(paths, file); }));
+        fs::remove(stored);
+        fs::rename(root / "outside.height", stored);
     }
     loaded.grid.heights[16*33+16] = 2;
     CHECK(loaded != asset);
     std::ofstream(file.string() + ".tmp") << "busy";
     CHECK(rejects([&] { second.Save(paths, file); }));
-    CHECK(ReadTerrain(file) == asset);
+    CHECK(ReadTerrain(paths, file) == asset);
     fs::remove(file.string() + ".tmp");
     second.Save(paths, file);
     CHECK(fs::exists(file.string() + ".bak01"));
     CHECK(fs::exists(file.parent_path() / "Hill.height.bak01"));
-    CHECK(ReadTerrain(file) == loaded);
+    CHECK(ReadTerrain(paths, file) == loaded);
     CHECK(rejects([&] { first.Save(paths, file); }));
     const auto copy = paths.Resolve(DefinitionPaths::TerrainFile("Other"));
     first.SaveAs(paths, copy);
-    CHECK(ReadTerrain(copy).grid.heights[16*33+16] == 1);
+    CHECK(ReadTerrain(paths, copy).grid.heights[16*33+16] == 1);
 
     // Headless runtime still uses the height field when no texture backend is available.
     std::ofstream(dir/"Layout.json") << R"({"ground":[{"terrain":"Definitions/Terrain/Hill.terrain.json","playArea":"Auto",
@@ -1006,7 +1012,9 @@ void GeneratedTerrain()
     CHECK(scene.GetTerrainArea() && scene.GetTerrainArea()->min == Vector3(-16,0,3));
     CHECK(scene.GetPlayArea() && scene.GetPlayArea()->max == Vector3(22,0,11));
     CHECK(!SaveJsonDraft(paths, *document, R"({"ground":[{"terrain":"Hill.terrain.json","model":"Hill.glb"}]})"));
-    CHECK(!SaveJsonDraft(paths, *document, R"({"ground":[{"terrain":"../Hill.terrain.json"}]})"));
+    for (auto path : {"Hill.terrain.json", "Assets/Hill.terrain.json", "Definitions/Models/Hill.terrain.json",
+                      "Definitions/Terrain/Nested/Hill.terrain.json", "../Hill.terrain.json"})
+        CHECK(!SaveJsonDraft(paths, *document, std::string(R"({"ground":[{"terrain":")") + path + R"("}]})"));
     scene.Unload();
     CHECK(!app.GetPhysWorld()->Terrain().PolygonCount());
     // JSON と高さを外した後も、解決済みの地形だけで衝突面を再構築できる。
@@ -1035,7 +1043,7 @@ void GeneratedTerrain()
     fs::resize_file(height,4);
     CHECK(rejects([&] { second.Save(paths, file); }));
     CHECK(fs::file_size(height) == 4);
-    CHECK(rejects([&] { ReadTerrain(file); }));
+    CHECK(rejects([&] { ReadTerrain(paths, file); }));
     fs::remove_all(root);
 }
 

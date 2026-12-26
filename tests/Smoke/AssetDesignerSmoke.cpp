@@ -37,6 +37,7 @@ int main(int argc, char** argv)
     }
     toy::launcher::AssetLaunch::Current() = {game, files.front()};
     studio::assets::AssetDesigner app;
+    app.GetAssetManager()->Mount(toy::Mount::ToyKit, toy::kit::ProjectPaths::StandardRoot({}));
     app.SetDesktopWindowSize(1440, 900);
     auto& gui = toy::kit::gear::ImGuiSystem::Attach(app);
     CHECK(app.Initialize());

@@ -66,7 +66,7 @@ std::string SpawnDifficultyJson(const SpawnDifficultyDocument& doc)
 
 void SaveSpawnDifficulty(const DefinitionPaths& paths, SpawnDifficultyDocument& doc)
 {
-    const auto file = paths.RequireDestination(DefinitionPaths::Difficulty());
+    const auto file = paths.RequireDefinitionFile(DefinitionPaths::Difficulty());
     SaveJsonDocument(file, doc.source, SpawnDifficultyJson(doc), true);
 }
 

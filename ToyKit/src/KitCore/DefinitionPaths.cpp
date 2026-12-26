@@ -142,38 +142,68 @@ bool SafeTarget(const fs::path& root, const fs::path& target, fs::file_type type
 }
 }
 
-bool DefinitionPaths::IsDirectoryDestination(const Path& root, const Path& directory)
+bool DefinitionPaths::IsDirectoryPath(const Path& root, const Path& directory)
 {
     return SafeTarget(root, directory, fs::file_type::directory);
 }
 
-bool DefinitionPaths::IsFileDestination(const Path& root, const Path& file)
+bool DefinitionPaths::IsFilePath(const Path& root, const Path& file)
 {
     return SafeTarget(root, file, fs::file_type::regular);
 }
 
 fs::path DefinitionPaths::CheckedFile(const Path& file) const
 {
-    return IsFileDestination(DataRoot(), file) ? file : Path{};
+    return IsFilePath(DataRoot(), file) ? file : Path{};
 }
 
-fs::path DefinitionPaths::RequireDestination(const Path& logical) const
+fs::path DefinitionPaths::SourceDirectory(const char* folder) const
 {
+    const auto dir = Directory(folder);
+    if (dir.empty() || IsDirectoryPath(DataRoot(), dir)) return dir;
+    throw std::runtime_error("Invalid definition directory: " + dir.string());
+}
+
+fs::path DefinitionPaths::Source(const Path& logical) const
+{
+    if (logical.empty()) return {};
+    if (*logical.begin() == Standard)
+    {
+        const auto file = Resolve(logical);
+        if (file.empty() || IsFilePath(Resolve(Standard), file)) return file;
+        throw std::runtime_error("Invalid standard source: " + logical.string());
+    }
+    if (*logical.begin() != Root) throw std::runtime_error("Expected a definition path: " + logical.string());
+    if (DataRoot().empty()) return {};
+    return RequireDefinitionFile(logical);
+}
+
+fs::path DefinitionPaths::JsonSource(const char* folder, const Path& logical) const
+{
+    if (!Inside(logical, Folder(folder))) throw std::runtime_error("Invalid JSON source: " + logical.string());
+    const auto file = Resolve(logical);
+    RequireJsonFile(folder, file, logical.stem().string());
+    return file;
+}
+
+fs::path DefinitionPaths::RequireDefinitionFile(const Path& logical) const
+{
+    if (logical.empty() || *logical.begin() != Root) throw std::runtime_error("Expected a definition path: " + logical.string());
     const auto resolved = Resolve(logical);
     // ビルド用カタログだけは入力側とは別の出力ルートにマウントできる。
     if (logical == CharacterAPI() || logical == BehaviorAPI())
     {
         const auto generated = Directory(Generated);
-        if (resolved == generated / logical.filename() && IsFileDestination(generated.parent_path(), resolved))
+        if (resolved == generated / logical.filename() && IsFilePath(generated.parent_path(), resolved))
             return resolved;
-        throw std::runtime_error("Invalid generated destination: " + logical.string());
+        throw std::runtime_error("Invalid generated file: " + logical.string());
     }
     const auto file = CheckedFile(resolved);
-    if (file.empty()) throw std::runtime_error("Invalid definition destination: " + logical.string());
+    if (file.empty()) throw std::runtime_error("Invalid definition file: " + logical.string());
     return file;
 }
 
-void DefinitionPaths::RequireJsonDestination(const char* folder, const Path& file, const std::string& id) const
+void DefinitionPaths::RequireJsonFile(const char* folder, const Path& file, const std::string& id) const
 {
     const auto base = Directory(folder);
     const std::string_view kind(folder);
@@ -181,15 +211,15 @@ void DefinitionPaths::RequireJsonDestination(const char* folder, const Path& fil
     // 台本は eventID とファイル名が独立している。その他の定義では ID と一致させる。
     if (!Inside(file, base) || file.extension() != ".json" || (flat && file.parent_path() != base) ||
         (kind != Scenarios && (!ValidId(id) || file.filename() != JsonFile(id))) || CheckedFile(file).empty())
-        throw std::runtime_error("Invalid definition destination: " + file.string());
+        throw std::runtime_error("Invalid definition file: " + file.string());
 }
 
-void DefinitionPaths::RequireTerrainDestination(const Path& file, bool mesh) const
+void DefinitionPaths::RequireTerrainFile(const Path& file, bool mesh) const
 {
     const auto id = mesh ? file.stem().string() : TerrainId(file);
-    if (!ValidId(id) || file != RequireDestination(mesh ? TerrainMesh(id) : TerrainFile(id)) ||
+    if (!ValidId(id) || file != RequireDefinitionFile(mesh ? TerrainMesh(id) : TerrainFile(id)) ||
         (!mesh && CheckedFile(TerrainHeight(file)).empty()))
-        throw std::runtime_error("Invalid terrain destination: " + file.string());
+        throw std::runtime_error("Invalid terrain file: " + file.string());
 }
 
 fs::path DefinitionPaths::EnvironmentPresets(const std::string& scene)

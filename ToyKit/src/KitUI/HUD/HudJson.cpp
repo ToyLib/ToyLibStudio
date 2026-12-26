@@ -503,8 +503,8 @@ HudAssignment LoadHudAssignment(const DefinitionPaths& paths, const std::string&
         throw std::runtime_error("Invalid HUD scene ID");
     }
     if (paths.DataRoot().empty()) throw std::runtime_error("HUD assignment requires a definition root");
-    HudAssignment result{paths.Resolve(DefinitionPaths::ScenePath(sceneID, DefinitionPaths::SceneFile::HudAssignment)),
-                         sceneID, {}, paths.Resolve(DefinitionPaths::HUD(sceneID))};
+    HudAssignment result{paths.Source(DefinitionPaths::ScenePath(sceneID, DefinitionPaths::SceneFile::HudAssignment)),
+                         sceneID, {}, paths.Source(DefinitionPaths::HUD(sceneID))};
     if (!std::filesystem::exists(result.path))
     {
         return result;
@@ -526,7 +526,7 @@ HudAssignment LoadHudAssignment(const DefinitionPaths& paths, const std::string&
     {
         throw std::runtime_error("Invalid scene HUD ID");
     }
-    result.layoutPath = paths.Resolve(DefinitionPaths::HUD(result.hudID));
+    result.layoutPath = paths.Source(DefinitionPaths::HUD(result.hudID));
     result.shared = result.hudID != sceneID;
     return result;
 }
@@ -546,7 +546,7 @@ void SaveHudAssignment(const DefinitionPaths& paths, const std::string& sceneID,
     {
         throw std::runtime_error("Scene HUD changed on disk. Reload before assigning.");
     }
-    const auto target = paths.Resolve(DefinitionPaths::HUD(hudID));
+    const auto target = paths.Source(DefinitionPaths::HUD(hudID));
     if (hudID != sceneID || std::filesystem::exists(target))
     {
         LoadHudLayout(target);

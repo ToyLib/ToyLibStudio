@@ -8,6 +8,8 @@
 
 namespace toy::kit {
 
+class DefinitionPaths;
+
 struct ScenarioEntry
 {
     std::filesystem::path file;
@@ -21,7 +23,7 @@ struct ResolvedScenarios
     std::map<std::string, ScenarioDesc> definitions;
 };
 
-ResolvedScenarios ReadScenarios(const std::filesystem::path& directory);
+ResolvedScenarios ReadScenarios(const DefinitionPaths& paths);
 ScenarioDocument ReadScenarioDocument(const std::filesystem::path& file, std::optional<std::string>& source);
 ScenarioDocument ParseScenarioDocument(const std::string& json);
 std::string ScenarioJson(const ScenarioDocument& document);

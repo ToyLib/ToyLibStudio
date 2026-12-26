@@ -169,6 +169,10 @@ try
         }
     }
 
+    // 作品未選択のツールでも共通フォントを使う。作品のマウントを優先する。
+    auto& assets = *app->GetAssetManager();
+    if (!assets.FindMount(Mount::ToyKit))
+        assets.Mount(Mount::ToyKit, kit::ProjectPaths::StandardRoot({}));
     kit::gear::DebugMonitor::Attach(*app);
     if (game.setup)
     {

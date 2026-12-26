@@ -41,7 +41,7 @@ const Project oni{"Game/OniTaiji"}, relay{"Game/StarRelay"};
 
 CharacterDesc Open(const Project& project, const std::string& id)
 {
-    const auto entries = ListCharacters(project.Characters());
+    const auto entries = ListCharacters(project.Paths());
     const auto file = project.Characters() / (id + ".json");
     CHECK(std::ranges::any_of(entries, [&](const auto& e) { return e.file == file; }));
     auto data = ReadCharacter(file);

@@ -59,7 +59,7 @@ struct Workspace final : studio::assets::Editor
         Resume();
         newTexture = textures.empty() ? "" : textures.front();
         if (!key.logical.empty())
-            Try([&] { Set(TerrainDocument::Open(project.Paths().Resolve(key.logical)), studio::Utf8(key.logical)); });
+            Try([&] { Set(TerrainDocument::Open(project.Paths(), project.Paths().Source(key.logical)), studio::Utf8(key.logical)); });
         else
         {
             requestNew = true;

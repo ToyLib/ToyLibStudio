@@ -122,11 +122,8 @@ std::map<std::string, BehaviorDeclaration> ReadBehaviorDeclarations(const Defini
     const auto presets = paths.Resolve(DefinitionPaths::StandardBehaviors());
     if (fs::is_directory(presets))
     {
-        const auto relative = fs::canonical(presets).lexically_relative(fs::canonical(standard));
-        if (relative.empty() || relative == "." || *relative.begin() == ".." || fs::is_symlink(presets))
-        {
+        if (!DefinitionPaths::IsDirectoryPath(standard, presets))
             throw std::invalid_argument("Invalid preset directory");
-        }
         for (const auto& file : fs::directory_iterator(presets))
         {
             if (file.path().extension() != ".json")
@@ -139,7 +136,7 @@ std::map<std::string, BehaviorDeclaration> ReadBehaviorDeclarations(const Defini
             spec.preset = true;
             spec.parameterSchema = id;
             spec.script = DefinitionPaths::LuaFile(name);
-            const auto lua = paths.Resolve(DefinitionPaths::StandardBehaviors() / spec.script);
+            const auto lua = paths.Source(DefinitionPaths::StandardBehaviors() / spec.script);
             if (!DefinitionPaths::ValidId(name) || file.is_symlink() || !file.is_regular_file() ||
                 fs::is_symlink(lua) || !fs::is_regular_file(lua) || result.contains(id))
             {
@@ -174,7 +171,7 @@ std::map<std::string, BehaviorDeclaration> ReadBehaviorDeclarations(const Defini
     {
         return result;
     }
-    const auto dir = paths.Directory(DefinitionPaths::BehaviorScripts);
+    const auto dir = paths.SourceDirectory(DefinitionPaths::BehaviorScripts);
     if (!fs::is_directory(dir))
     {
         return result;

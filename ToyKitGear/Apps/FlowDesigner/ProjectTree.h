@@ -30,7 +30,7 @@ struct ProjectTree
         ImGui::TextDisabled("%s",Tr("Project"));
         ImGui::SameLine();
         if (ImGui::SmallButton(Label("Refresh")))
-            nav.Try([&] { nav.RefreshTree(); nav.entries = ReadScenarios(nav.scenarioDirectory).files; });
+            nav.Try([&] { nav.RefreshTree(); nav.entries = ReadScenarios(nav.project.Paths()).files; });
 
         // 末端も同じ TreeNode で描き、各階層のラベルを一段ずつ下げる。
         ImGui::PushStyleVar(ImGuiStyleVar_IndentSpacing,ImGui::GetTreeNodeToLabelSpacing());

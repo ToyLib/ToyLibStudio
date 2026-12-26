@@ -12,11 +12,16 @@ class ProjectPaths
     using Path = std::filesystem::path;
 
 public:
+    static Path StandardRoot(const Path& workspace)
+    {
+        return workspace / "ToyKit" / "Assets";
+    }
+
     static AssetMountTable CreateMounts(const Path& game)
     {
         AssetMountTable mounts;
         mounts.Mount(toy::Mount::Assets, game / toy::Mount::Assets, {});
-        mounts.Mount(toy::Mount::ToyKit, game.parent_path().parent_path() / "ToyKit" / "Assets", {});
+        mounts.Mount(toy::Mount::ToyKit, StandardRoot(game.parent_path().parent_path()), {});
         if (const char* base = SDL_GetBasePath())
             mounts.Mount(toy::Mount::Shaders, Path(base) / "ProjectShaders" / game.filename(), {});
         return mounts;

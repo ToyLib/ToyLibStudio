@@ -38,9 +38,9 @@ struct PhaseEditor
         problem.clear();
     }
 
-    void Open(const fs::path& scene)
+    void Open(const toy::kit::DefinitionPaths& paths, const fs::path& scene)
     {
-        draft.Open(scene);
+        draft.Open(paths, scene);
         Select(draft.data.initial);
         focus = true;
     }

@@ -14,7 +14,7 @@ namespace flow_designer {
 EnvironmentOptions ScanEnvironments(const toy::kit::DefinitionPaths& paths)
 {
     EnvironmentOptions options;
-    const auto root = paths.Directory(toy::kit::DefinitionPaths::Scenes);
+    const auto root = paths.SourceDirectory(toy::kit::DefinitionPaths::Scenes);
     std::error_code ec;
     for (fs::directory_iterator it(root, ec), end; !ec && it != end; it.increment(ec))
     {
@@ -49,7 +49,7 @@ CameraOptions CameraOptions::Scan(const toy::kit::DefinitionPaths& paths)
         {
             continue;
         }
-        if (const auto scene = toy::kit::LoadSceneLayout((paths.Resolve(path)).string()))
+        if (const auto scene = toy::kit::LoadSceneLayout((paths.Source(path)).string()))
         {
             if (const auto& staging = scene->desc.staging)
             {
@@ -65,7 +65,7 @@ CameraOptions CameraOptions::Scan(const toy::kit::DefinitionPaths& paths)
     }
     for (const auto& [id, entry] : toy::kit::character::ScanCharacters(paths))
     {
-        const auto data = toy::kit::character::ReadCharacter(paths.Resolve(entry.path));
+        const auto& data = entry.data;
         auto& actor = options.actors[id];
         actor.name = entry.name;
         for (const auto& marker : data.markers)

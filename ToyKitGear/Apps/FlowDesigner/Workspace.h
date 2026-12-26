@@ -20,7 +20,7 @@ struct Workspace : Navigation
         {
             ConfirmReplace(phases.draft.Dirty(), [this] {
                 const auto id = phases.selected;
-                phases.Open(phases.draft.file.parent_path());
+                phases.Open(project.Paths(), phases.draft.file.parent_path());
                 if (phases.Phases().contains(id)) phases.Select(id);
                 else VisitScene(phases.draft.file.parent_path());
                 tree.Refresh(phases);

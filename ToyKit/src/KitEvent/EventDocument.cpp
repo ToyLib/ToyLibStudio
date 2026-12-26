@@ -76,14 +76,14 @@ EventDocument ReadEvents(const std::filesystem::path& file)
 void RegisterProjectEvents(EventRegistry& registry, const DefinitionPaths& paths)
 {
     if (!paths.Enabled()) return;
-    const auto file = paths.Resolve(DefinitionPaths::Events());
+    const auto file = paths.Source(DefinitionPaths::Events());
     if (std::filesystem::exists(file)) registry = ReadEvents(file).Build(registry);
 }
 
 EventRegistry ProjectEvents(const DefinitionPaths& paths)
 {
     EventRegistry registry;
-    const auto file = paths.Resolve(DefinitionPaths::Events());
+    const auto file = paths.Source(DefinitionPaths::Events());
     if (!paths.DataRoot().empty() && std::filesystem::exists(file)) registry = ReadEvents(file).Build(registry);
     return registry;
 }
@@ -108,7 +108,7 @@ bool EventFile::ChangedOnDisk() const
 
 void EventFile::Save(const DefinitionPaths& paths)
 {
-    if (file != paths.RequireDestination(DefinitionPaths::Events())) throw std::runtime_error("Invalid events destination");
+    if (file != paths.RequireDefinitionFile(DefinitionPaths::Events())) throw std::runtime_error("Invalid events destination");
     if (file.empty()) throw std::logic_error("Open an event file before saving");
     SaveJsonDocument(file, source, EventsJson(data), Dirty());
     baseline = data;

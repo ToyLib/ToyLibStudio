@@ -60,7 +60,7 @@ void SceneSelector::Open(GameFlow& flow, const SceneViewer& viewer)
             // 未入場のシーンは生成せず、登録 ID に対応するファイルのみ参照する。
             try
             {
-                const auto file = paths.Resolve(DefinitionPaths::ScenePath(id, DefinitionPaths::SceneFile::Phases));
+                const auto file = paths.Source(DefinitionPaths::ScenePath(id, DefinitionPaths::SceneFile::Phases));
                 if (auto phases = LoadPhases(file)) collect(*phases);
             }
             catch (const std::exception& e)

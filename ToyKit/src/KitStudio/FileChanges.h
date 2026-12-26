@@ -29,7 +29,7 @@ inline void RollbackFiles(const DefinitionPaths& paths, const std::vector<FileCh
     {
         try
         {
-            if (!DefinitionPaths::IsFileDestination(paths.DataRoot(), it->file) || ReadSourceFile(it->file) != it->written)
+            if (!DefinitionPaths::IsFilePath(paths.DataRoot(), it->file) || ReadSourceFile(it->file) != it->written)
                 failed += " " + it->file.string();
             else if (it->before) WriteText(it->file, *it->before, true);
             else std::filesystem::remove(it->file);

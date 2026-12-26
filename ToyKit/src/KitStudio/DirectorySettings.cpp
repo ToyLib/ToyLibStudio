@@ -30,7 +30,7 @@ AssetManager::Directories DirectorySettings::Directories(const fs::path& root) c
         const auto value = Value(folder);
         const fs::path path(std::u8string(value.begin(), value.end()));
         if (value.find('\\') != std::string::npos || path.has_root_path() ||
-            !DefinitionPaths::IsDirectoryDestination(root, root / path))
+            !DefinitionPaths::IsDirectoryPath(root, root / path))
             throw std::invalid_argument("Invalid directory: " + std::string(folder));
         if (value != DefinitionPaths::DefaultDirectory(folder)) dirs.emplace(folder, path);
     }

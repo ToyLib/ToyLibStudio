@@ -36,7 +36,7 @@ struct FlowProject
 };
 
 std::vector<std::string> ListFlowScenes(const DefinitionPaths& paths);
-ScenePlacements ReadScenePlacements(const std::filesystem::path& scene);
+ScenePlacements ReadScenePlacements(const DefinitionPaths& paths, const std::filesystem::path& scene);
 FlowProject ReadFlowProject(const DefinitionPaths& paths);
 
 struct ScenarioFile
@@ -45,8 +45,8 @@ struct ScenarioFile
     ScenarioDocument data, baseline;
     std::optional<std::string> source;
 
-    void New(const std::filesystem::path& root, const std::string& eventID);
-    void Open(const std::filesystem::path& path);
+    void New(const DefinitionPaths& paths, const std::filesystem::path& root, const std::string& eventID);
+    void Open(const DefinitionPaths& paths, const std::filesystem::path& path);
     void Save(const DefinitionPaths& paths, const EventRegistry& events);
     bool Dirty() const { return data != baseline; }
 };
@@ -58,7 +58,7 @@ struct PhaseFile
     std::optional<std::string> source;
     ScenePlacements placements;
     std::vector<std::string> UnknownTargets(const PhaseDefinition& phase, bool enemy) const;
-    void Open(const std::filesystem::path& scene);
+    void Open(const DefinitionPaths& paths, const std::filesystem::path& scene);
     void Save(const DefinitionPaths& paths, const EventRegistry& events);
     bool Dirty() const { return data != baseline; }
 };

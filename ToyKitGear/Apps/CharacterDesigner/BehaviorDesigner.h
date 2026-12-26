@@ -1282,6 +1282,7 @@ class BehaviorDesigner
     void Save(const Project& project, BehaviorIndex& index, CharacterDesc& character,
               const std::filesystem::path& file, const std::optional<CharacterDesc>& baseline)
     {
+        if (!file.empty()) project.Paths().RequireJsonFile(toy::kit::DefinitionPaths::Characters, file, file.stem().string());
         if (!file.empty() && toy::kit::character::ReadCharacter(file) != baseline)
         {
             throw std::runtime_error(Tr("The character was changed outside the editor. Reload it."));

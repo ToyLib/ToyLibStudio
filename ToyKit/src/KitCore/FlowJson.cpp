@@ -67,7 +67,7 @@ FlowDocument ReadFlowDocument(const std::filesystem::path& file)
 
 void SaveFlow(const DefinitionPaths& paths, const FlowDocument& flow, const FlowDocument* original)
 {
-    const auto file = paths.RequireDestination(DefinitionPaths::Flow());
+    const auto file = paths.RequireDefinitionFile(DefinitionPaths::Flow());
     flow.Validate();
     detail::SaveDefinition(file, flow, original, ReadFlowDocument, [](const auto& value) { return nlohmann::json(value); });
 }

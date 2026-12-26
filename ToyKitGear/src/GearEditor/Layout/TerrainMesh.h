@@ -268,7 +268,7 @@ public:
 
     void Save(const toy::kit::DefinitionPaths& paths, const Path& path, bool replace = false) const
     {
-        paths.RequireTerrainDestination(path, true);
+        paths.RequireTerrainFile(path, true);
         namespace fs = std::filesystem;
         if (resolution)
         {

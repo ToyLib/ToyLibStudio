@@ -162,7 +162,7 @@ bool SceneEditingSession::SaveAudioAs(const std::string& logicalPath, const Scen
 
 bool SceneEditingSession::ReloadAudio()
 {
-    if (!mScene.GetApp() || mScene.HasCodeAudio() || !mAudio.Reload()) return false;
+    if (!mScene.GetApp() || mScene.HasCodeAudio() || !mAudio.Reload(mScene.Paths())) return false;
     mScene.mAudio.Apply(mScene.GetApp()->GetAudioSystem(), mAudio.Settings());
     return true;
 }

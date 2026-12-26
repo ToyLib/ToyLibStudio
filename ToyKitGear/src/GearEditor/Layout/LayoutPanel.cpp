@@ -311,7 +311,8 @@ bool SceneViewer::Session::Layout(SceneEditorTab tab, Application& app, float sc
     });
     if (action == SceneFileBar::Action::Reload)
     {
-        if (LoadSceneLayout(document.path) && (reload = owner->CreateReload()))
+        if (paths.IsSceneDestination(document.path, DefinitionPaths::SceneFile::Layout) &&
+            LoadSceneLayout(document.path) && (reload = owner->CreateReload()))
         {
             resume = true;
         }

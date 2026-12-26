@@ -31,7 +31,7 @@ CharacterResolver CharacterResolver::ForProject(const DefinitionPaths& paths, co
     auto& registry = resolver.registry;
     const bool linked = registry.RegisterProject(paths.GameRoot().filename().string(), data);
     const auto file = paths.DataRoot().empty() ? std::filesystem::path{}
-        : std::filesystem::absolute(paths.Resolve(DefinitionPaths::CharacterAPI()));
+        : std::filesystem::absolute(paths.Source(DefinitionPaths::CharacterAPI()));
     const bool verified = linked && resolver.definitions->verified.contains(file);
     if (!verified)
     {
@@ -68,7 +68,7 @@ std::filesystem::path ResolveScriptPath(const DefinitionPaths& paths,
 {
     if (spec.preset)
     {
-        return paths.Resolve(DefinitionPaths::StandardBehaviors() / spec.script);
+        return paths.Source(DefinitionPaths::StandardBehaviors() / spec.script);
     }
     return paths.BehaviorScript(spec.script);
 }
@@ -203,9 +203,9 @@ const SkillProjectile& CharacterDefinitions::Projectile(const DefinitionPaths& p
 {
     if (!paths.Enabled() || !DefinitionPaths::ValidId(id))
         throw std::invalid_argument("Invalid projectile reference: " + id);
-    const auto file = Absolute(paths.Resolve(DefinitionPaths::Projectile(id)));
+    const auto file = paths.Resolve(DefinitionPaths::Projectile(id));
     const auto directory = Absolute(paths.Directory(DefinitionPaths::Particles));
-    const ProjectileKey key{file, directory, Absolute(paths.Directory(DefinitionPaths::ProjectileScripts))};
+    const ProjectileKey key{Absolute(file), directory, Absolute(paths.Directory(DefinitionPaths::ProjectileScripts))};
     if (auto it = projectiles.find(key); it != projectiles.end()) return it->second;
     if (auto it = failedProjectiles.find(key); it != failedProjectiles.end()) std::rethrow_exception(it->second);
     try

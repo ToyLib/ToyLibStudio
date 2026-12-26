@@ -91,7 +91,7 @@ struct CharacterEntry
 using rt::ReadScript;
 using rt::SaveScript;
 
-std::vector<CharacterEntry> ListCharacters(const std::filesystem::path& directory);
+std::vector<CharacterEntry> ListCharacters(const toy::kit::DefinitionPaths& paths);
 std::string ModelPath(const toy::kit::DefinitionPaths& paths, const std::filesystem::path& file);
 
 // 大文字小文字を区別せず、"Armature|" のような接頭辞は省いて指定できる。無ければ -1。

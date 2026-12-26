@@ -2,6 +2,7 @@
 #include "TestSupport.h"
 #include "../../ToyLib/src/Input/InputDevices.h"
 #include "Engine/Core/Application.h"
+#include "Asset/AssetManager.h"
 #include "GearDebug/DebugMonitor.h"
 #include "Render/RenderBackendState.h"
 #include <iostream>
@@ -75,6 +76,7 @@ int main(int argc, char** argv)
     gear::DebugMonitor::Attach(app);
     CHECK(ui && app.GetApplicationUI() == ui);
     CHECK(app.Initialize());
+    CHECK(!app.GetAssetManager()->FindMount(toy::Mount::ToyKit));
     app.RunLoop();
     app.Shutdown();
     CHECK(app.frame >= 8 && !gear::DebugMonitor::Get(app));

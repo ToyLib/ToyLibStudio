@@ -385,19 +385,21 @@ void BehaviorDraft::Save(const Project& project, CharacterDesc& actor, rt::State
     if (!save.nativeBaseline) actor.stateGraph = graph.id;
 }
 
-std::vector<CharacterEntry> ListCharacters(const fs::path& directory)
+std::vector<CharacterEntry> ListCharacters(const toy::kit::DefinitionPaths& paths)
 {
+    const auto directory = paths.SourceDirectory(toy::kit::DefinitionPaths::Characters);
     std::vector<CharacterEntry> entries;
     for (const auto& item : fs::recursive_directory_iterator(directory, fs::directory_options::skip_permission_denied))
     {
         const auto& file = item.path();
-        if (file.extension() != ".json" || !item.is_regular_file())
+        if (file.extension() != ".json" || item.is_symlink() || !item.is_regular_file())
         {
             continue;
         }
         auto label = Utf8(file.lexically_relative(directory).replace_extension());
         try
         {
+            paths.RequireJsonFile(toy::kit::DefinitionPaths::Characters, file, file.stem().string());
             const auto name = toy::kit::character::ReadCharacter(file).name;
             if (!name.empty() && name != label) label += "    " + name;
         }
@@ -507,10 +509,11 @@ void BehaviorIndex::Refresh(const Project& project)
     {
         return;
     }
-    for (const auto& entry : ListCharacters(project.Characters()))
+    for (const auto& entry : ListCharacters(project.Paths()))
     {
         try
         {
+            project.Paths().RequireJsonFile(toy::kit::DefinitionPaths::Characters, entry.file, entry.file.stem().string());
             auto c = toy::kit::character::ReadCharacter(entry.file);
             if (entry.file.stem() != c.id || !characters.emplace(c.id, c).second)
             {

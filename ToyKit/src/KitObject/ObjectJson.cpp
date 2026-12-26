@@ -318,7 +318,7 @@ ObjectDesc ReadObject(const std::filesystem::path& file)
 //=============================================================================
 void SaveObject(const DefinitionPaths& paths, const std::filesystem::path& file, const ObjectDesc& object, const ObjectDesc* original)
 {
-    paths.RequireJsonDestination(DefinitionPaths::Objects, file, object.id);
+    paths.RequireJsonFile(DefinitionPaths::Objects, file, object.id);
     auto data = Encode(object);
     detail::SaveDefinition(file, data, original, ReadObject, [](const auto& value) {
         return Encode(value);

@@ -198,7 +198,7 @@ struct Workspace final : studio::assets::Editor
     void Start(const studio::assets::Key& key) override
     {
         Resume();
-        if (!key.logical.empty()) OpenCharacter(project.Paths().Resolve(key.logical));
+        if (!key.logical.empty()) OpenCharacter(project.Paths().JsonSource(toy::kit::DefinitionPaths::Characters, key.logical));
         if (!key.logical.empty() && File() != key.logical) throw std::runtime_error(error);
     }
 
@@ -368,7 +368,7 @@ struct Workspace final : studio::assets::Editor
         try
         {
             index.Refresh(project);
-            entries = ListCharacters(project.Characters());
+            entries = ListCharacters(project.Paths());
             if (std::none_of(entries.begin(), entries.end(), [&](const auto& e) { return e.file == targetFile; }))
             {
                 targetFile.clear();
@@ -382,6 +382,7 @@ struct Workspace final : studio::assets::Editor
 
     CharacterDesc Read(const fs::path& file)
     {
+        project.Paths().RequireJsonFile(toy::kit::DefinitionPaths::Characters, file, file.stem().string());
         auto c = toy::kit::character::ReadCharacter(file);
         if (c.id != Utf8(file.stem()))
         {

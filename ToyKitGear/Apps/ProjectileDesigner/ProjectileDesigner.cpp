@@ -22,7 +22,7 @@ struct ProjectileEditor final : Editor
 
     void Start(const Key& key) override
     {
-        if (!key.logical.empty()) editor.Open(editor.paths.Resolve(key.logical));
+        if (!key.logical.empty()) editor.Open(editor.paths.JsonSource(toy::kit::DefinitionPaths::Projectiles, key.logical));
         Resume();
     }
 

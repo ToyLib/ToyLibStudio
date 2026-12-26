@@ -482,7 +482,10 @@ int main(int argc, char** argv)
         toy::RenderBackendState::Get().Set(toy::ParseRenderBackend(argv[1]));
     }
     MaterialSmoke app;
+    const auto shared = std::filesystem::absolute("ToyKit/Assets");
+    app.GetAssetManager()->Mount(toy::Mount::ToyKit, shared);
     CHECK(app.Initialize());
+    CHECK(app.GetAssetManager()->ResolvePath(toy::Mount::ToyKit, {}) == shared);
     app.RunLoop();
     app.Shutdown();
     CHECK(app.frame >= 26);

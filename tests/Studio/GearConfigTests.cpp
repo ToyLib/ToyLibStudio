@@ -695,6 +695,25 @@ void ExplicitDefinitionPaths()
     CHECK(paths.Enabled() && !fs::exists(game / "KitGear"));
     const auto entry = ScanCharacters(paths).at("Dog");
     CHECK(ReadCharacterAsset(paths, entry.path).id == "Dog");
+    const auto dogFile = data / "Actors/Enemies/Dog.json";
+    fs::copy_file(dogFile, data / "Art/Dog.json");
+    CHECK(rejected([&] { ReadCharacterAsset(paths, "Definitions/Models/Dog.json"); }));
+    CHECK(rejected([&] { ReadCharacterAsset(paths, "Definitions/Characters/Enemies/../Enemies/Dog.json"); }));
+    CHECK(rejected([&] { ReadCharacterAsset(paths, dogFile); }));
+    CHECK(rejected([&] { ReadCharacterAsset(paths, ""); }));
+    fs::create_directory_symlink(data / "Art", data / "Actors/Linked", linkError);
+    if (!linkError)
+    {
+        CHECK(rejected([&] { ReadCharacterAsset(paths, "Definitions/Characters/Linked/Dog.json"); }));
+        fs::remove(data / "Actors/Linked");
+        fs::create_symlink(dogFile, data / "Actors/Dog.json");
+        CHECK(rejected([&] { ReadCharacterAsset(paths, "Definitions/Characters/Dog.json"); }));
+        fs::remove(data / "Actors/Dog.json");
+        fs::create_directory_symlink(data / "Art", data / "Scenarios");
+        CHECK(rejected([&] { paths.SourceDirectory(DefinitionPaths::Scenarios); }));
+        fs::remove(data / "Scenarios");
+    }
+    fs::remove(data / "Art/Dog.json");
     CHECK(paths.Logical(data / "Actors/Enemies/Dog.json") == entry.path);
     CHECK(paths.LogicalModel(data / "Art/Dog.gltf") == dog.model);
     CHECK(paths.Logical(data / "Models/Dog.gltf").empty());
@@ -960,7 +979,7 @@ void StudioAssetPaths()
     CHECK(entries.size() == 1);
     CHECK(character_designer::ModelPath(paths, paths.Resolve(hero.model)) == hero.model);
     CHECK(entries.at("Hero").path.generic_string() == "Definitions/Characters/Party/Hero.json");
-    CHECK(character_designer::ListCharacters(character_designer::Project{root}.Characters()).size() == 1);
+    CHECK(character_designer::ListCharacters(character_designer::Project{root}.Paths()).size() == 1);
 
     struct Town : IScene { const char* GetSceneID() const override { return "Town"; } };
     toy::Application app;

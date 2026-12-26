@@ -225,8 +225,9 @@ ScenarioDesc LoadScenario(const std::filesystem::path& file)
     return ParseScenario(ReadJsonSource(file));
 }
 
-ResolvedScenarios ReadScenarios(const std::filesystem::path& root)
+ResolvedScenarios ReadScenarios(const DefinitionPaths& paths)
 {
+    const auto root = paths.SourceDirectory(DefinitionPaths::Scenarios);
     namespace fs = std::filesystem;
     ResolvedScenarios result;
     auto& entries = result.files;
@@ -244,6 +245,7 @@ ResolvedScenarios ReadScenarios(const std::filesystem::path& root)
         ScenarioEntry entry{file.path(), {}, {}};
         try
         {
+            paths.RequireJsonFile(DefinitionPaths::Scenarios, file.path());
             auto scenario = LoadScenario(file.path());
             entry.id = scenario.eventID;
             if (!result.definitions.try_emplace(entry.id, std::move(scenario)).second)

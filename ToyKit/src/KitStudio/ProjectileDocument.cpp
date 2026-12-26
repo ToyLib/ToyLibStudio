@@ -34,7 +34,7 @@ ProjectileParticles ProjectileDocument::ResolvePreview(const DefinitionPaths& pa
     auto add = [&](const std::string& id) {
         if (particles.contains(id)) return;
         if (!files.Entries().contains(id)) throw std::invalid_argument("Select an available particle.");
-        auto particle = ReadParticle(paths.Resolve(files.Require(id)));
+        auto particle = ReadParticle(paths.JsonSource(DefinitionPaths::Particles, files.Require(id)));
         ValidateReferences(paths, particle);
         particles.emplace(id, std::move(particle));
     };
@@ -53,7 +53,7 @@ fs::path ProjectileDocument::Destination(const DefinitionPaths& paths, const std
 {
     if (!DefinitionPaths::ValidId(id))
         throw std::invalid_argument("Use letters, digits and _ for the name.");
-    return paths.RequireDestination(DefinitionPaths::Projectile(id));
+    return paths.RequireDefinitionFile(DefinitionPaths::Projectile(id));
 }
 
 std::vector<std::string> ProjectileDocument::ListScripts(const DefinitionPaths& paths)

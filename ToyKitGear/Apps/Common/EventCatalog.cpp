@@ -40,7 +40,7 @@ void EventCatalog::Open()
     EventCatalog next(paths);
     next.opened = true;
     if (paths.GameRoot().empty()) { *this = std::move(next); return; }
-    const auto path = paths.Resolve(toy::kit::DefinitionPaths::Events());
+    const auto path = paths.Source(toy::kit::DefinitionPaths::Events());
     next.existed = fs::exists(path);
     next.file.Open(path);
     next.saved = next.file.data.Build();
@@ -127,7 +127,7 @@ void EventCatalog::Scan()
         for (auto& ref : CollectEventReferences(data))
             references.push_back({std::move(ref),source,file});
     };
-    const auto flow = paths.Resolve(DefinitionPaths::Flow());
+    const auto flow = paths.Source(DefinitionPaths::Flow());
     inspect(flow, [&](const auto& file) {
         if (auto definition = LoadFlow(flow))
         {
@@ -135,7 +135,7 @@ void EventCatalog::Scan()
             collect(file, project.flow, flow);
         }
     });
-    auto scripts = ReadScenarios(paths.Directory(toy::kit::DefinitionPaths::Scenarios));
+    auto scripts = ReadScenarios(paths);
     for (const auto& entry : scripts.files)
         inspect(entry.file, [&](const auto& file) {
             if (!entry.error.empty()) throw std::runtime_error(entry.error);
@@ -144,7 +144,7 @@ void EventCatalog::Scan()
     project.scenarios = std::move(scripts.definitions);
     for (const auto& id : ListFlowScenes(paths))
     {
-        const auto path = paths.Resolve(DefinitionPaths::ScenePath(id, DefinitionPaths::SceneFile::Phases));
+        const auto path = paths.Source(DefinitionPaths::ScenePath(id, DefinitionPaths::SceneFile::Phases));
         inspect(path, [&](const auto& file) {
             if (auto phases = LoadPhases(path))
             {
@@ -154,7 +154,7 @@ void EventCatalog::Scan()
         });
     }
     transitions = project.ScenarioTransitions();
-    inspect(paths.Resolve(DefinitionPaths::CharacterAPI()), [&](const auto&) {
+    inspect(paths.Source(DefinitionPaths::CharacterAPI()), [&](const auto&) {
         auto catalog = runtime::CharacterResolver::ForProject(paths, {}).registry;
         for (const auto& [id,data] : catalog.nativeGraphs) collect("C++ / "+id, data);
     });

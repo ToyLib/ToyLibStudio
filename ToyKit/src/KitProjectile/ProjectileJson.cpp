@@ -18,11 +18,11 @@ std::vector<std::string> ListProjectileIds(const DefinitionPaths& paths)
     std::vector<std::string> ids;
     if (paths.DataRoot().empty()) return ids;
     std::error_code ec;
-    const auto dir = paths.Directory(DefinitionPaths::Projectiles);
+    const auto dir = paths.SourceDirectory(DefinitionPaths::Projectiles);
     for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec))
     {
         const auto& path = it->path();
-        if (path.extension() != ".json" || !it->is_regular_file(ec)) continue;
+        if (path.extension() != ".json" || it->is_symlink(ec) || !it->is_regular_file(ec)) continue;
         const auto id = path.stem().string();
         if (DefinitionPaths::ValidId(id)) ids.push_back(id);
     }
@@ -131,12 +131,13 @@ ProjectileDesc ReadProjectile(const fs::path& file)
 
 ProjectileAsset LoadProjectile(const DefinitionPaths& paths, const fs::path& file)
 {
+    paths.RequireJsonFile(DefinitionPaths::Projectiles, file, file.stem().string());
     return Resolve(paths, ReadProjectile(file));
 }
 
 void SaveProjectile(const DefinitionPaths& paths, const fs::path& file, const ProjectileDesc& d, const ProjectileDesc* original)
 {
-    paths.RequireJsonDestination(DefinitionPaths::Projectiles, file, file.stem().string());
+    paths.RequireJsonFile(DefinitionPaths::Projectiles, file, file.stem().string());
     const auto data = Json::parse(ProjectileJson(d));
     Resolve(paths, d);
     if (!file.parent_path().empty()) fs::create_directories(file.parent_path());

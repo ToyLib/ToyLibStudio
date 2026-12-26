@@ -97,8 +97,8 @@ SceneCaptureDesc ParseCapture(const std::string& json)
 SceneCaptureDesc LoadCapture(const DefinitionPaths& paths, const std::string& id)
 {
     if (!DefinitionPaths::ValidId(id)) throw std::invalid_argument("Invalid capture ID: " + id);
-    auto file = paths.Resolve(DefinitionPaths::Capture(id));
-    if (!std::filesystem::exists(file)) file = paths.Resolve(DefinitionPaths::StandardCapture(id));
+    auto file = paths.Source(DefinitionPaths::Capture(id));
+    if (!std::filesystem::exists(file)) file = paths.Source(DefinitionPaths::StandardCapture(id));
     if (!std::filesystem::exists(file)) throw std::runtime_error("Missing capture preset: " + id);
     return ReadCapture(file);
 }
@@ -140,7 +140,7 @@ SceneCaptureDesc ReadCapture(const std::filesystem::path& file)
 
 void SaveCapture(const DefinitionPaths& paths, const std::filesystem::path& file, const SceneCaptureDesc& data, const SceneCaptureDesc* original)
 {
-    paths.RequireJsonDestination(DefinitionPaths::Captures, file, data.id);
+    paths.RequireJsonFile(DefinitionPaths::Captures, file, data.id);
     auto j = Json::parse(CaptureJson(data));
     detail::SaveDefinition(file, j, original, ReadCapture, [](const auto& value) {
         return Json::parse(CaptureJson(value));

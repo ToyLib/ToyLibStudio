@@ -64,12 +64,12 @@ void EquivalentSignals()
     events.data = definitions;
     events.Save(game_entry::ProjectData(game));
     ScenarioFile draft;
-    draft.New(gear / "Scenarios","Result");
+    draft.New(game_entry::ProjectData(game), gear / "Scenarios","Result");
     draft.data.nodes.front().text = "Done";
     draft.data.nodes.front().routes = code.lines.at("start").routes;
     draft.Save(game_entry::ProjectData(game), ProjectEvents(game_entry::ProjectData(game)));
     flow_designer::PhaseDraft phase;
-    phase.Open(gear / "Scenes/Room");
+    phase.Open(game_entry::ProjectData(game), gear / "Scenes/Room");
     phase.data = phases;
     phase.Save(game_entry::ProjectData(game), ProjectEvents(game_entry::ProjectData(game)));
     FlowDocument flow;
@@ -594,7 +594,7 @@ void IntegratedWorkspace()
     copy.DiscardDraft();
     CHECK(rows.size() == 2 && rows.back().scenario == "MasterTalk");
     // 実データの複製で、台本だけを変更して Gear と一括検証の診断を照合する。
-    const auto snapshot = ReadScenarios(talk.scenarioDirectory);
+    const auto snapshot = ReadScenarios(talk.project.Paths());
     auto& offer = talk.doc.data.nodes.at(talk.doc.data.Find("offer"));
     offer.routes.front().emission->scope = EventScope::Phase;
     talk.Save();
@@ -634,10 +634,10 @@ void PhaseEditing()
 {
     using namespace flow_designer;
     const auto root = fs::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji/KitGear";
-    const auto entries = ReadScenarios(root / "Scenarios").files;
+    const auto entries = ReadScenarios(game_entry::ProjectData(root.parent_path())).files;
     PhaseEditor editor;
     editor.ScanScenes(game_entry::ProjectData(root.parent_path()));
-    editor.Open(root / "Scenes/Field");
+    editor.Open(game_entry::ProjectData(root.parent_path()), root / "Scenes/Field");
     CHECK(editor.Order().size() == 3 && editor.selected == "Exploration");
     CHECK(editor.draft.source && ParsePhases(*editor.draft.source) == editor.draft.data);
     CHECK(LoadPhases(editor.draft.file) == editor.draft.data);
@@ -685,7 +685,7 @@ void PhaseEditing()
     fs::create_directories(scene);
     fs::copy_file(root / "Scenes/Field/Layout.json",scene / "Layout.json");
     PhaseDraft draft;
-    draft.Open(scene);
+    draft.Open(phasePaths, scene);
     CHECK(draft.Dirty() && draft.data.initial == "Start");
     draft.Save(phasePaths, ScenarioEventsForTests());
     CHECK(!draft.Dirty());
@@ -702,7 +702,7 @@ void PhaseEditing()
     };
     fs::copy_file(root / "Scenes/Field/Phases.json",draft.file,fs::copy_options::overwrite_existing);
     CHECK(rejects([&] { draft.Save(phasePaths, ScenarioEventsForTests()); }));
-    draft.Open(scene);
+    draft.Open(phasePaths, scene);
     CHECK(rejects([&] { draft.data.Remove("MasterEvent"); }));
     CHECK(rejects([&] { draft.data.Remove("Exploration"); }));
     CHECK(rejects([&] { draft.data.Rename("MasterEvent","Exploration"); }));
@@ -729,7 +729,7 @@ void PhaseEditing()
     CHECK(rejects([&] { draft.Save(toy::kit::DefinitionPaths(temp, {temp, {{"Scenarios", "Missing"}}}), ScenarioEventsForTests()); }));
     draft.Save(phasePaths, ScenarioEventsForTests());
     CHECK(fs::exists(scene / "Phases.json.bak01"));
-    draft.Open(scene);
+    draft.Open(phasePaths, scene);
     CHECK(draft.data.phases.at("Field").transitions[0].when.count == 3);
     CHECK(draft.data.phases.at("Talk").spawners.at("BunnyCamp") == SpawnerState::Once);
     CHECK(!draft.data.phases.at("Talk").npcs.contains("Noriko1"));
@@ -885,7 +885,7 @@ void ScenarioEvents()
     fs::copy_file(file, dir.parent_path() / "other.json");
     std::ofstream(dir / "bad.json") << "{";
     std::ofstream(dir / "valid.json") << R"({"eventID":"Other","start":"a","nodes":[{"id":"a","text":"Valid"}]})";
-    const auto resolved = ReadScenarios(dir.parent_path());
+    const auto resolved = ReadScenarios(resolver.Paths());
     CHECK(resolved.files.size() == 4 && resolved.definitions.size() == 1);
     CHECK(resolved.definitions.contains("Other"));
     CHECK(!resolved.files.front().error.empty() && resolved.files.front().id.empty());
@@ -940,7 +940,7 @@ void ScenarioCameraEditing()
     const auto file = dir / "Prologue.json";
     fs::copy_file(assets / "KitGear/Scenarios/Prologue.json", file);
     toy::kit::ScenarioFile draft;
-    draft.Open(file);
+    draft.Open(scenarioPaths, file);
     CHECK(!draft.Dirty());
     auto& node = draft.data.nodes[draft.data.Find("dumplings")];
     auto& camera = *node.camera;
@@ -979,10 +979,10 @@ void ScenarioEditing()
     const auto source = fs::path(__FILE__).parent_path().parent_path().parent_path() /
         "Game/OniTaiji/KitGear/Scenarios/MasterTalk.json";
     fs::copy_file(source, file);
-    auto entries = ReadScenarios(dir).files;
+    auto entries = ReadScenarios(scenarioPaths).files;
     CHECK(entries.size() == 1 && entries[0].id == "MasterTalk" && entries[0].error.empty());
     toy::kit::ScenarioFile draft;
-    draft.Open(entries.front().file);
+    draft.Open(scenarioPaths, entries.front().file);
     CHECK(ParseScenarioDocument(ScenarioJson(draft.data)) == draft.data);
     auto rejects = [](auto action) {
         try
@@ -1023,7 +1023,7 @@ void ScenarioEditing()
     CHECK(saved.lines.at("offer").routes.at(1).next == "return");
     CHECK(saved.lines.at("node1").defaultChoice == 1);
     CHECK(saved.lines.at("node1").routes.at(1).emission->event == "Test.Done");
-    draft.Open(file);
+    draft.Open(scenarioPaths, file);
     CHECK(ParseScenarioDocument(ScenarioJson(draft.data)) == draft.data);
     CHECK(draft.data.nodes.at(i).editorPos->at(1) == 25);
     auto& node = draft.data.nodes[i];
@@ -1043,7 +1043,7 @@ void ScenarioEditing()
     CHECK(draft.data.nodes[i].routes.front().next == "opening");
     draft.data.Remove(draft.data.Add());
     fs::copy_file(source, dir / "duplicate.json");
-    for (const auto& e : ReadScenarios(dir).files)
+    for (const auto& e : ReadScenarios(scenarioPaths).files)
     {
         CHECK(!e.error.empty());
     }
@@ -1073,8 +1073,8 @@ void NewScenarioAndPreview()
     };
 
     toy::kit::ScenarioFile draft;
-    CHECK(rejects([&] { draft.New(dir, "../bad"); }));
-    draft.New(dir, "VillageTalk");
+    CHECK(rejects([&] { draft.New(scenarioPaths, dir, "../bad"); }));
+    draft.New(scenarioPaths, dir, "VillageTalk");
     CHECK(draft.Dirty() && !fs::exists(draft.file));
     CHECK(rejects([&] { draft.Save(scenarioPaths, ScenarioEventsForTests()); }));
     CHECK(!fs::exists(draft.file));
@@ -1106,22 +1106,22 @@ void NewScenarioAndPreview()
     CHECK(draft.Dirty());
 
     toy::kit::ScenarioFile other;
-    CHECK(rejects([&] { other.New(dir, "VillageTalk"); }));
-    other.New(dir, "Camp");
+    CHECK(rejects([&] { other.New(scenarioPaths, dir, "VillageTalk"); }));
+    other.New(scenarioPaths, dir, "Camp");
     other.data.nodes[0].text = "hello";
     fs::create_directories(dir / "Field");
     fs::rename(draft.file, dir / "Field/renamed.json");
-    CHECK(rejects([&] { draft.New(dir, "VillageTalk"); }));
+    CHECK(rejects([&] { draft.New(scenarioPaths, dir, "VillageTalk"); }));
     toy::kit::ScenarioFile first;
-    first.New(dir / "Field", "Camp");
+    first.New(scenarioPaths, dir / "Field", "Camp");
     first.data.nodes[0].text = "first";
     first.Save(scenarioPaths, ScenarioEventsForTests());
     CHECK(rejects([&] { other.Save(scenarioPaths, ScenarioEventsForTests()); }));
     CHECK(!fs::exists(other.file));
     fs::remove_all(assets);
 
-    draft.Open(fs::path(__FILE__).parent_path().parent_path().parent_path() /
-        "Game/OniTaiji/KitGear/Scenarios/MasterTalk.json");
+    const auto game = fs::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji";
+    draft.Open(game_entry::ProjectData(game), game / "KitGear/Scenarios/MasterTalk.json");
     preview.Start(draft.data, ScenarioEventsForTests(), "offer");
     preview.Advance(1);
     CHECK(preview.Node() == "later");

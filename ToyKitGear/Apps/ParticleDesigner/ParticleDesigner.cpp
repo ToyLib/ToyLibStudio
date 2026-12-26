@@ -63,7 +63,7 @@ struct Workspace final : studio::assets::Editor
         Try([&] {
             if (!key.logical.empty())
             {
-                auto file = project.Paths().Resolve(key.logical);
+                auto file = project.Paths().JsonSource(toy::kit::DefinitionPaths::Particles, key.logical);
                 Load(ReadParticle(file), file);
             }
             else New();

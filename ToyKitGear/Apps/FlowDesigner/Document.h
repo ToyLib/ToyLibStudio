@@ -57,9 +57,9 @@ struct PhaseDraft : toy::kit::PhaseFile
     void RemovePhase(const std::string& id);
     void MoveTalkUp(const std::string& phase, size_t index);
     void RemoveTalk(const std::string& phase, size_t index);
-    void Open(const fs::path& scene)
+    void Open(const toy::kit::DefinitionPaths& paths, const fs::path& scene)
     {
-        PhaseFile::Open(scene);
+        PhaseFile::Open(paths, scene);
         newTalk.reset();
     }
 };

@@ -18,7 +18,7 @@ bool ProcessCatalog(const std::string& game, const DefinitionPaths& paths, bool 
 
     if (paths.DataRoot().empty()) throw std::invalid_argument("Missing definition root");
     const auto process = [&](const std::filesystem::path& logical, const std::string& text) {
-        const auto path = verify ? paths.Resolve(logical) : paths.RequireDestination(logical);
+        const auto path = paths.RequireDefinitionFile(logical);
         {
             std::ifstream input(path, std::ios::binary);
             if (input && std::string(std::istreambuf_iterator<char>(input), {}) == text)
@@ -41,12 +41,13 @@ bool ProcessCatalog(const std::string& game, const DefinitionPaths& paths, bool 
     };
     const auto metadata = CharacterAPIJson(*catalog, game);
     // C++ API と個体別の技を区別する。Lua 補完には全キャラクターの技を含める。
-    const auto characters = paths.Directory(DefinitionPaths::Characters);
+    const auto characters = paths.SourceDirectory(DefinitionPaths::Characters);
     if (std::filesystem::is_directory(characters))
     {
         for (const auto& entry : std::filesystem::recursive_directory_iterator(characters))
         {
             if (entry.path().extension() != ".json" || !entry.is_regular_file()) continue;
+            paths.RequireJsonFile(DefinitionPaths::Characters, entry.path(), entry.path().stem().string());
             runtime::CharacterRegistry local;
             local.RegisterSkills(character::ReadCharacter(entry.path()));
             catalog->actions.merge(local.actions);

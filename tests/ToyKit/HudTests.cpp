@@ -68,6 +68,7 @@ void HudDocuments()
             CHECK(paths.SceneDestination(logical, kind).empty());
             CHECK(!paths.IsSceneDestination(paths.Resolve(logical), kind));
         }
+        CHECK(rejects([&] { LoadHudAssignment(paths, "Linked"); }));
         CHECK(rejects([&] { SaveHudAssignment(paths, "Linked", linked, "Field"); }));
         CHECK(fs::is_empty(outside));
         fs::rename(root / "KitGear/HUDs", root / "KitGear/OriginalHUDs");
