@@ -31,7 +31,7 @@ Spot の **Cast shadow**（`castShadow`、既定はオフ）を有効にする�
 
 基本図形は `ObjectDesc::primitive` に `PrimitiveDesc` を指定します。JSON では `model`、`texture`、`primitive` は排他です。`primitive` の例は `{"shape":"Box","size":[2,1,2],"color":[0.2,0.6,1],"mode":"Lit"}` です。回転、倍率、オフセット、影、判定箱はオブジェクト共通の設定です。[各形状の寸法](../../toykit/field.md#基本図形で目印を置く) から `ObjectDesc::PrimitiveBounds()` で原寸の箱を求め、`Bounds()` でオフセットと箱の倍率を反映します。
 
-通常は [Object Designer](../../toykit/designers/object.md) で保存した定義を **Layout → Refresh Assets → + Static** から `Object/<ID>` として選びます。`IScene::RefreshDefinitions` が配置処理を登録するので、個別の生成関数は不要です。
+通常は [Object Designer](../../toykit/designers/object.md) で保存した定義を **Layout → Refresh Assets → + Static** から `Object/<ID>` として選びます。`IScene::ReloadDefinitions(SceneReloadScope::SpawnAssets)` が配置処理を登録するので、個別の生成関数は不要です。
 
 [ObjectJson.h](../../../ToyKit/include/KitObject/ObjectJson.h) の `ResolveObject(catalog, desc)` が読み込み済みの粒子カタログから ID ごとに参照を解決し、`ObjectAsset` を返します。参照が見つからない場合は登録時にエラーになります。
 

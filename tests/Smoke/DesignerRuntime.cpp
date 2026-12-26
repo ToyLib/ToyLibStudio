@@ -66,10 +66,10 @@ void CheckDesignerRuntime(toy::Application& app)
         scene.NPCs().at(item.type)(item);
         scene.NPCs().at(item.type)(item);
         CHECK(spawned == 2);
-        scene.RefreshDefinitions();
+        scene.ReloadDefinitions(toy::kit::SceneReloadScope::SpawnAssets);
         CHECK(!scene.NPCs().contains(item.type));
         fs::rename(offline, root);
-        scene.RefreshDefinitions();
+        scene.ReloadDefinitions(toy::kit::SceneReloadScope::SpawnAssets);
         scene.NPCs().at(item.type)(item);
         CHECK(spawned == 3);
         scene.Unload();

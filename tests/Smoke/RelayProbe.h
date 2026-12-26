@@ -33,7 +33,7 @@ struct RelayProbe
         CHECK(scene.CharacterNames().empty() != gear);
         CHECK(scene.Players().at("Toby").path.empty() != gear && !scene.PlayerIssue("Toby"));
         CHECK(scene.HasCodeHud() != gear && !scene.Hud().Empty());
-        scene.ReloadHud();
+        scene.ReloadDefinitions(toy::kit::SceneReloadScope::Hud);
         CHECK(scene.Hud().Panel("Header") && scene.Hud().Panel("Footer") && scene.Hud().Gauge("Pulse"));
         CHECK(scene.Hud().Text("Controls") && scene.Hud().Text("Deliver") && scene.Hud().Text("Goal"));
         CHECK(scene.Hud().Text("Score") && scene.Hud().Text("Score")->GetText().find("0 / " + std::to_string(count)) != std::string::npos);

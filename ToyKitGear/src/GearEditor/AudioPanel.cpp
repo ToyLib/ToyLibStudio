@@ -37,7 +37,7 @@ void AudioPanel::Draw(Application& app, SceneFileControls& files)
     });
     if (action == SceneFileBar::Action::Reload)
     {
-        if (mScene.Editing().ReloadAudio())
+        if (mScene.ReloadDefinitions(toy::kit::SceneReloadScope::Audio))
         {
             bgm = mScene.GetAudio().Settings();
             mPreviewFailed = false;

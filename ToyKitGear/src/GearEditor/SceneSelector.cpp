@@ -41,7 +41,7 @@ void SceneSelector::Open(GameFlow& flow, const SceneViewer& viewer)
     mPhase = -1;
     const auto current = flow.CurrentRegisteredID();
     auto ids = flow.RegisteredSceneIDs();
-    if (current.empty() && flow.CurrentScene()->CanReload()) ids.insert(ids.begin(), "");
+    if (current.empty() && flow.CurrentScene()->CanReloadScene()) ids.insert(ids.begin(), "");
     const auto& paths = flow.CurrentScene()->Paths();
     for (const auto& id : ids)
     {
@@ -171,7 +171,7 @@ void SceneSelector::Draw(GameFlow& flow, const SceneViewer& viewer)
             }
         }
         ImGui::EndDisabled();
-        ImGui::BeginDisabled(!flow.CurrentScene()->CanReload());
+        ImGui::BeginDisabled(!flow.CurrentScene()->CanReloadScene());
         if (ImGui::Button(Label("Reload Current")))
         {
             selected = Target{registered, {}}; // 未登録なら空 ID で直接再生成する
@@ -216,7 +216,7 @@ void SceneSelector::Draw(GameFlow& flow, const SceneViewer& viewer)
         }
         else if (selected->scene.empty())
         {
-            flow.RequestChange(flow.CurrentScene()->CreateReload());
+            flow.RequestChange(flow.CurrentScene()->CreateSceneReload());
         }
         else if (selected->scene == registered)
         {

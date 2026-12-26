@@ -95,18 +95,18 @@ void HudReload()
     SaveHudLayout(paths, shared, {});
     auto assignment = LoadHudAssignment(paths, "Room");
     SaveHudAssignment(paths, "Room", assignment, "Shared");
-    CHECK(scene.ReloadHud() && scene.Hud().Layout() == shared);
+    CHECK(scene.ReloadDefinitions(toy::kit::SceneReloadScope::Hud) && scene.Hud().Layout() == shared);
     const auto before = scene.CheckScene();
     std::ofstream(file) << "{";
     CHECK(scene.CheckScene() == before);
-    CHECK(!scene.ReloadHud() && scene.Hud().Layout() == shared);
+    CHECK(!scene.ReloadDefinitions(toy::kit::SceneReloadScope::Hud) && scene.Hud().Layout() == shared);
     CHECK(!scene.CheckScene().empty());
     fs::remove(file);
-    CHECK(!scene.ReloadHud() && scene.Hud().Layout() == shared);
+    CHECK(!scene.ReloadDefinitions(toy::kit::SceneReloadScope::Hud) && scene.Hud().Layout() == shared);
     std::ofstream(assignment.path) << R"({"version":1,"hudID":"../Bad"})";
-    CHECK(!scene.ReloadHud() && scene.Hud().Layout() == shared);
+    CHECK(!scene.ReloadDefinitions(toy::kit::SceneReloadScope::Hud) && scene.Hud().Layout() == shared);
     fs::remove(assignment.path);
-    CHECK(scene.ReloadHud() && scene.Hud().Layout().slots.empty());
+    CHECK(scene.ReloadDefinitions(toy::kit::SceneReloadScope::Hud) && scene.Hud().Layout().slots.empty());
     scene.Unload();
 }
 

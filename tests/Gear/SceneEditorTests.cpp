@@ -94,7 +94,7 @@ void RunSceneEditorTests()
     const auto studio = std::filesystem::temp_directory_path() / ("SceneTools_" + std::to_string(SDL_GetTicksNS()));
     std::filesystem::create_directory(studio);
     app.GetAssetManager()->Mount(toy::Mount::Definitions, studio);
-    CHECK(flow.StartFlow(definition) && visits == 1 && room->CanReload());
+    CHECK(flow.StartFlow(definition) && visits == 1 && room->CanReloadScene());
     flow.Update(2);
     gear::AudioPanel audio(*room);
     CHECK(!audio.Dirty());
@@ -168,7 +168,7 @@ void RunSceneEditorTests()
     CHECK(flow.RequestChange("Room"));
     finish();
     CHECK(visits == 2);
-    flow.RequestChange(room->CreateReload());
+    flow.RequestChange(room->CreateSceneReload());
     finish();
     CHECK(visits == 3);
     CHECK(press(SDL_SCANCODE_F9));

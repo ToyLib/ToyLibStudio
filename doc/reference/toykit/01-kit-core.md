@@ -132,7 +132,18 @@ std::unique_ptr<toy::kit::GameFlow> StartGame(toy::Application& app)
 
 `DefineEnvironment()` は粒子カタログの準備後、環境と音声のファイルを読み込む前に呼ばれます。JSON の内容を参照する処理は `DefineWorld()` 以降に置きます。環境と音声の設定元はそれぞれ `IsCodeDefined()` で確認できます。
 
-シーンの編集は [SceneEditingSession](../../../ToyKit/include/KitScene/SceneEditingSession.h) を使います。`Editing().Layout()` が接地補正前の原本を返します。音声は `Editing().Audio()` で参照し、`SaveAudio()`、`SaveAudioAs()`、`ReloadAudio()` を同じセッションで呼びます。環境の編集には `Editing().Environment()` を使い、C++ で定義した環境は編集対象から外します。シーン終了時に文書は破棄されます。
+シーンの一部を更新するには `scene.ReloadDefinitions(toy::kit::SceneReloadScope::Hud)` のように対象を指定します。未初期化、終了後、対象の設定を適用できない場合は `false` が返ります。
+
+| SceneReloadScope | 更新範囲 | 保持するもの |
+|---|---|---|
+| `SpawnAssets` | 粒子、環境の粒子参照、Object、Character と依存する Projectile・Lua | 手動登録、配置済みの個体、編集原本と下書き |
+| `Hud` | HUD の割り当てと配置、または C++ 定義の再適用 | バインド、読み込み失敗時の表示 |
+| `Audio` | ファイル由来の音声設定と編集原本 | C++ 定義、読み込み失敗時の設定 |
+| `CurrentEnvironment` | 選択中の環境プリセットと編集原本。成功時に未保存の変更を破棄 | 他のプリセット、読み込み失敗時の下書き |
+
+配置、地形、SceneCapture、台本、フェーズ、出現難易度、環境プリセット一覧はシーンを再生成して反映します。`CanReloadScene()` で生成可否を確認し、`CreateSceneReload()` が返す新しいシーンを `GameFlow::RequestChange` に渡します。定義を読み込むのは遷移先の初期化時です。
+
+シーンの編集は [SceneEditingSession](../../../ToyKit/include/KitScene/SceneEditingSession.h) を使います。`Editing().Layout()` が接地補正前の原本を返します。音声は `Editing().Audio()` で参照し、保存は同じセッションの `SaveAudio()` と `SaveAudioAs()` を使います。環境の編集には `Editing().Environment()` を使い、C++ で定義した環境は編集対象から外します。シーン終了時に文書は破棄されます。
 
 `IScene::EnsureEnvironment()` はシーンに紐づく `SceneEnvironment` を返します。`Runtime().Settings()` を編集して `Runtime().Apply(true)` で開始時刻を含めて反映します。`Apply(false)` は現在時刻を維持します。プリセット切り替えには `SwitchPreset(id)` を使います。編集用の `Editing().Environment()` で `CreatePreset(id)` を使って作成した設定や、`Save()`、`Reload()` で確定した設定にも、ファイルを読み直さずに切り替えられます。ゲーム中の一時的な天候変更には `GetApp()->GetEnvironmentSystem()->SetWeather(type)` を使います。
 

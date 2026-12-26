@@ -221,7 +221,7 @@ void HudEditor::EndPreview(IScene& owner, const UIRect& root) const
     bindings.SetImagePreview(false);
     bindings.SetMessagePreview({}, {});
     // ディスク上のファイルが壊れていても、未保存の配置で再生を続けない。
-    if (!owner.ReloadHud() && ready) bindings.SetLayout(document.Baseline(), root);
+    if (!owner.ReloadDefinitions(toy::kit::SceneReloadScope::Hud) && ready) bindings.SetLayout(document.Baseline(), root);
 }
 
 void HudEditor::Preview(HudBindings& bindings, const UIRect& root)

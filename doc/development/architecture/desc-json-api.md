@@ -39,7 +39,7 @@ Scene Editor と HUD は実行時のマウントを共有する。Layout、Audio
 
 各 JSON API がファイルの有無を確認し、原文の取得と解析を行う。`LoadFlow` と `LoadPhases` は未配置時に `nullopt` を返し、既存ファイルの解析エラーは呼び出し側に伝える。`OpenSceneLayout` は未配置時に新規文書を返す。編集用の `ReadScenarioDocument` と `LoadPhases` は解析に使用した原文を返し、保存時の競合検出に利用する。Resolver は C++ 定義の優先順位、参照解決、登録、診断を担当する。
 
-[SceneDefinitionResolver](../../../ToyKit/include/KitScene/SceneDefinitionResolver.h) は `IScene::Init` で `DefinitionPaths` とシーン ID を受け取り、構築フックの順に定義を解決する。`IScene` はこの Resolver を `Unload` まで保持し、`RefreshDefinitions`、`ReloadHud`、地形の下書き解決にも再利用する。[SceneDefinitions](../../../ToyKit/include/KitScene/SceneDefinitions.h) は台本、実行用の配置、読み込みエラー、選択済みの難易度を保持する。編集原本は [SceneEditingSession](../../../ToyKit/include/KitScene/SceneEditingSession.h) がシーン終了まで保持する。
+[SceneDefinitionResolver](../../../ToyKit/include/KitScene/SceneDefinitionResolver.h) は `IScene::Init` で `DefinitionPaths` とシーン ID を受け取り、構築フックの順に定義を解決する。`IScene` はこの Resolver を `Unload` まで保持し、`ReloadDefinitions`、地形の下書き解決にも再利用する。[SceneDefinitions](../../../ToyKit/include/KitScene/SceneDefinitions.h) は台本、実行用の配置、読み込みエラー、選択済みの難易度を保持する。編集原本は [SceneEditingSession](../../../ToyKit/include/KitScene/SceneEditingSession.h) がシーン終了まで保持する。
 
 1. 粒子を準備して `DefineEnvironment()` を呼ぶ。C++ で指定されなかった環境、プリセット、音声を解決する。
 2. 台本を準備して `DefineWorld()` を呼ぶ。配置と難易度を確定し、キャプチャ、地形、配置物の定義を解決する。C++ の配置が不正なときはエラーを保持し、ファイルへ切り替えない。
@@ -166,7 +166,7 @@ C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Desig
 
 - 地形、キャラクター、配置物、粒子の解決時に、定義の出所、素材パス、失敗理由を `SceneLayoutReferences` に記録する。`SceneDiagnostics::CheckLayout` は配置から参照された項目の記録を使い、素材の存在を検査する。診断時には JSON の再読込や Behavior の再登録を行わない。
 - Designer は下書きに追加した地形を `PrepareDraftTerrains` で事前解決する。HUD は下書きがあればそれを検査し、なければ最後の読み込み結果を使う。
-- 配置候補の変更は `IScene::RefreshDefinitions` で一括反映する。粒子カタログを一度構築し、Object と Character の参照を解決してから登録を更新する。環境は保存済みの全プリセットと編集中の設定で粒子参照だけを更新し、編集原本と配置済みの個体を維持する。HUD は `ReloadHud` で再読み込みする。配置済み地形はシーンを再初期化して更新する。
+- 配置候補の変更は `IScene::ReloadDefinitions(SceneReloadScope::SpawnAssets)` で一括反映する。粒子カタログを一度構築し、Object と Character の参照を解決してから登録を更新する。環境は保存済みの全プリセットと編集中の設定で粒子参照だけを更新し、編集原本と配置済みの個体を維持する。HUD は `ReloadDefinitions(SceneReloadScope::Hud)` で再読み込みする。配置済み地形はシーンを再初期化して更新する。
 
 ## 設定項目を追加するとき
 
@@ -198,7 +198,7 @@ C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Desig
 - `ResolveCharacterTemplate` はキャラクター ID ごとに StateGraph と各状態の Lua ソースを解決する。プレイヤースキルが有効な場合は、弾と飛翔時・着弾時の粒子もここで解決する。ファイルの参照には `CharacterResolver` が保持する `DefinitionPaths` を使う。
 - `CharacterResolver::ResolveScript` は解決済みの絶対パスをキーに、Lua Behavior の本文と読み込み失敗を `CharacterDefinitions` に保存する。複数のキャラクターや状態が同じファイルを参照しても、同じキャッシュでは一度だけ読み込む。未保存の `draftSource` は空文字列でも優先し、キャッシュには書き込まない。
 - `CharacterDefinitions::Modules` は Behavior と標準 Utilities のディレクトリの組ごとに `LuaModules` を作る。動的なモジュール名にも対応するため、各ディレクトリ直下の有効な名前の Lua ファイルを事前取得する。ソースは Behavior 本体と同じ絶対パスのキャッシュで共有する。個体生成時と実行中の `require` はメモリ上のソースだけを参照し、実際に要求されたモジュールだけを VM 内でコンパイルして実行する。
-- `CharacterTemplate` と各 Behavior は読み取り専用の本文を共有し、Lua VM とモジュールの状態は個別に持つ。シーンの `RefreshDefinitions` は新しいキャッシュで解決し直す。Designer ではグラフを開き直すときとプレビューの明示的な再読み込み時に各キャッシュをクリアする。保存時の外部変更検出はディスク上の最新の原文を使う。
+- `CharacterTemplate` と各 Behavior は読み取り専用の本文を共有し、Lua VM とモジュールの状態は個別に持つ。シーンの `ReloadDefinitions(SceneReloadScope::SpawnAssets)` は新しいキャッシュで解決し直す。Designer ではグラフを開き直すときとプレビューの明示的な再読み込み時に各キャッシュをクリアする。保存時の外部変更検出はディスク上の最新の原文を使う。
 - `CharacterRegistry` は登録と検索を担当する。`CharacterResolver` が Lua 宣言の読み込み、制作時の API 照合、`CharacterDefinitions` のキャッシュ利用を担当し、グラフと登録内容の整合性は `ValidateCharacterGraph` で検証する。`CharacterTemplate` と個体にはキャッシュを引き継がない。
 - `CharacterRuntime` は準備済みの `CharacterAsset` を受け取る。状態への進入やスキル発動時に定義ファイルを読み直す必要はない。
 
@@ -209,8 +209,8 @@ C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Desig
 
 ### シーンのキャッシュと再生成
 
-- シーン初期化時に `ReadParticleCatalog` で粒子定義を読み込む。配置、`PlayParticle`、環境とプリセット、プレイヤーの飛翔体が同じカタログを参照する。未登録の ID は `nullptr` を返す。編集後は `RefreshDefinitions` で更新する。
-- `RefreshDefinitions` はキャラクター JSON の走査結果を保持し、自動登録する型ごとに `CharacterTemplate` を準備する。演出専用の配置には身体の定義だけを使う。ゲームが手動登録した生成関数は自動登録より優先する。
+- シーン初期化時に `ReadParticleCatalog` で粒子定義を読み込む。配置、`PlayParticle`、環境とプリセット、プレイヤーの飛翔体が同じカタログを参照する。未登録の ID は `nullptr` を返す。編集後は `ReloadDefinitions(SceneReloadScope::SpawnAssets)` で更新する。
+- `ReloadDefinitions(SceneReloadScope::SpawnAssets)` はキャラクター JSON の走査結果を保持し、自動登録する型ごとに `CharacterTemplate` を準備する。演出専用の配置には身体の定義だけを使う。ゲームが手動登録した生成関数は自動登録より優先する。
 - 敵、NPC、仲間は `MakeEnemyFactory`、`MakeNPCFactory`、`MakeCompanionFactory` に解決済みの `CharacterTemplate` を渡して登録する。初回生成と再出現では同じ生成関数を使い、キャラクターやグラフの定義ファイルを読み直さない。
 - `CharacterTemplate::Instantiate` は生成のたびに新しい Behavior と Lua VM を持つ `CharacterAsset` を作る。メッシュとモーションは生成時に確認する。更新済みの定義は次の配置・再出現から有効で、既存個体の状態は変えない。シーンを終了するとキャッシュを破棄する。
 

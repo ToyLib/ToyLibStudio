@@ -292,7 +292,7 @@ void SceneCharacterLifecycle()
     CHECK(scene.allies == std::vector<float>({5}));
     const auto original = scene.guide;
     scene.Tick(0.1f);
-    scene.RefreshDefinitions();
+    scene.ReloadDefinitions(toy::kit::SceneReloadScope::SpawnAssets);
     scene.Tick(0.1f);
     CHECK(original.Resolve() && original.Resolve() == scene.guide.Resolve());
     CHECK(scene.counter->updates == 2 && scene.spawned == 2);

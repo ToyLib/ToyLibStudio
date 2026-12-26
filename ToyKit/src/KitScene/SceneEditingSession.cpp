@@ -106,7 +106,7 @@ bool EnvironmentEditing::OpenPresetForEditing(const std::string& id)
     return true;
 }
 
-bool EnvironmentEditing::Reload()
+bool EnvironmentEditing::ReloadCurrentPreset()
 {
     if (!mDocuments.Reload()) return false;
     Reset();
@@ -160,7 +160,7 @@ bool SceneEditingSession::SaveAudioAs(const std::string& logicalPath, const Scen
     return !std::filesystem::exists(file) && SaveAudio(settings);
 }
 
-bool SceneEditingSession::ReloadAudio()
+bool SceneEditingSession::ReloadAudioDocument()
 {
     if (!mScene.GetApp() || mScene.HasCodeAudio() || !mAudio.Reload(mScene.Paths())) return false;
     mScene.mAudio.Apply(mScene.GetApp()->GetAudioSystem(), mAudio.Settings());

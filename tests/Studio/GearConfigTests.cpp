@@ -635,7 +635,7 @@ void FlowSceneFolders()
         });
         app.InitGame();
         auto* stage = dynamic_cast<Stage*>(app.GetGameFlow().CurrentScene());
-        CHECK(stage && std::string(stage->GetSceneID()) == "Bonus" && stage->CanReload());
+        CHECK(stage && std::string(stage->GetSceneID()) == "Bonus" && stage->CanReloadScene());
         app.ShutdownGame();
     }
     fs::remove_all(game);
@@ -1028,7 +1028,7 @@ void StudioAssetPaths()
     peaceful.id = "Peaceful";
     peaceful.role = CharacterRole::Player;
     SaveCharacter(paths, paths.Directory(game_entry::ProjectData::Characters), peaceful);
-    town.RefreshDefinitions();
+    town.ReloadDefinitions(toy::kit::SceneReloadScope::SpawnAssets);
     CHECK(town.Players().contains("Peaceful") && !town.PlayerIssue("Peaceful"));
     struct CodePlayerTown : Town {
         void DefineWorld() override
@@ -1042,7 +1042,7 @@ void StudioAssetPaths()
     } local;
     local.Init({&app});
     CHECK(local.Players().at("Player").name == "Local");
-    local.RefreshDefinitions();
+    local.ReloadDefinitions(toy::kit::SceneReloadScope::SpawnAssets);
     CHECK(local.Players().at("Player").path.empty() && !local.Players().at("Player").hasCombat);
     CHECK(local.Players().contains("Peaceful") && !local.PlayerIssue("Player"));
     local.Unload();
@@ -1074,13 +1074,13 @@ void StudioAssetPaths()
     } custom;
     custom.Init({&app});
     fs::remove(paths.Directory(game_entry::ProjectData::Characters) / "Scout.json");
-    custom.RefreshDefinitions();
+    custom.ReloadDefinitions(toy::kit::SceneReloadScope::SpawnAssets);
     CHECK(!custom.Enemies().contains("Scout"));
     CHECK(!custom.CharacterNames().contains("Guide"));
     custom.NPCs().at("Guide")(PlacementDesc{});
     CHECK(custom.calls == 1);
     custom.Unload();
-    town.RefreshDefinitions();
+    town.ReloadDefinitions(toy::kit::SceneReloadScope::SpawnAssets);
     CHECK(!town.Enemies().contains("Scout"));
     CHECK(SaveSceneLayout(paths, *town.Editing().Layout(), {}));
     CHECK(fs::is_regular_file(project / "KitGear/Scenes/Town/Layout.json"));
@@ -1154,10 +1154,10 @@ void StudioAssetPaths()
         CHECK(skills.Particles().contains("Fire") && !missingFlight());
         fs::rename(file, file.string() + ".saved");
         CHECK(skills.Particles().contains("Fire") && !missingFlight());
-        skills.RefreshDefinitions();
+        skills.ReloadDefinitions(toy::kit::SceneReloadScope::SpawnAssets);
         CHECK(!skills.Particles().contains("Fire") && missingFlight());
         fs::rename(file.string() + ".saved", file);
-        skills.RefreshDefinitions();
+        skills.ReloadDefinitions(toy::kit::SceneReloadScope::SpawnAssets);
         CHECK(skills.Particles().contains("Fire") && !missingFlight());
         skills.Unload();
         auto catalog = std::make_shared<ParticleCatalog>(ReadParticleCatalog(paths));
@@ -1222,7 +1222,7 @@ void StudioAssetPaths()
     fx.desc.emission.capacity = 20;
     fx.texture = "Definitions/Textures/../../escape.png";
     CHECK(invalid(savedFx));
-    town.RefreshDefinitions();
+    town.ReloadDefinitions(toy::kit::SceneReloadScope::SpawnAssets);
     CHECK(town.Particles().contains("Fire"));
     gear::LayoutDraft placement(*town.Editing().Layout());
     placement.Add(gear::LayoutDraft::Companion,"Ally");
@@ -1242,7 +1242,7 @@ void StudioAssetPaths()
     CHECK(SceneLayoutJson(roundTrip->desc) == SceneLayoutJson(placement.desc));
     const auto rock = project / "KitGear/Objects/Rock.glb";
     std::ofstream(rock) << "mesh";
-    town.RefreshDefinitions();
+    town.ReloadDefinitions(toy::kit::SceneReloadScope::SpawnAssets);
     CHECK(town.StaticObjects().contains("Definitions/Objects/Rock.glb"));
     const auto definition = project / "KitGear/Objects/Props/Rock.json";
     ObjectDesc prop;
@@ -1264,7 +1264,7 @@ void StudioAssetPaths()
     CHECK(objectJson.at("format") == "ToyKit.Object.1" && objectJson.at("simpleShadow").at("enabled") == false);
     CHECK(ObjectJson(ReadObject(definition)) == ObjectJson(prop));
     CHECK(prop.Bounds({Vector3(1, 0, 0), Vector3(3, 2, 2)}).min == Vector3(0, 0, 0));
-    town.RefreshDefinitions();
+    town.ReloadDefinitions(toy::kit::SceneReloadScope::SpawnAssets);
     CHECK(town.StaticObjects().contains("Object/Rock"));
     {
         SceneLayoutDesc draft;
@@ -1285,13 +1285,13 @@ void StudioAssetPaths()
         fs::rename(rock.string() + ".saved", rock);
         for (const auto& json : {definition, file, guide}) fs::rename(json.string() + ".saved", json);
         fs::copy_file(file, duplicate);
-        town.RefreshDefinitions();
+        town.ReloadDefinitions(toy::kit::SceneReloadScope::SpawnAssets);
         const auto errors = inspect();
         CHECK(std::ranges::any_of(errors, [](const auto& issue) {
             return issue.find("Duplicate Particles ID: Fire") != std::string::npos;
         }));
         fs::remove(duplicate);
-        town.RefreshDefinitions();
+        town.ReloadDefinitions(toy::kit::SceneReloadScope::SpawnAssets);
         CHECK(inspect() == before);
     }
     const auto original = prop;
@@ -1316,7 +1316,7 @@ void StudioAssetPaths()
     CHECK(ReadObject(definition) == saved);
     fs::remove(definition);
     fs::remove(rock);
-    town.RefreshDefinitions();
+    town.ReloadDefinitions(toy::kit::SceneReloadScope::SpawnAssets);
     CHECK(town.StaticObjects().empty());
     town.Unload();
     fs::remove_all(root);

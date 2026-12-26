@@ -111,7 +111,7 @@ bool GameFlow::RequestRestart()
 bool GameFlow::RequestPhaseStart(const std::string& id, const std::string& phase)
 {
     if (!IsSceneReady() || phase.empty()) return false;
-    auto scene = id.empty() ? mCurrentScene->CreateReload() : CreateScene(id);
+    auto scene = id.empty() ? mCurrentScene->CreateSceneReload() : CreateScene(id);
     if (!scene) return false;
     scene->mEntryPhase = phase;
     RequestChange(std::move(scene));

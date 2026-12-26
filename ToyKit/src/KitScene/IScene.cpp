@@ -205,9 +205,27 @@ void IScene::InitEnvironment(const SceneDefinitionResolver& resolver)
     }
 }
 
-void IScene::RefreshDefinitions()
+bool IScene::ReloadDefinitions(SceneReloadScope scope)
 {
-    if (!mApp) return;
+    if (!mApp || !mResolver) return false;
+    switch (scope)
+    {
+    case SceneReloadScope::SpawnAssets:
+        ReloadSpawnAssets();
+        return true;
+    case SceneReloadScope::Hud:
+        return ApplyHud(*mResolver);
+    case SceneReloadScope::Audio:
+        return mEditing.ReloadAudioDocument();
+    case SceneReloadScope::CurrentEnvironment:
+        return mEditing.mEnvironment && !mEnvironment->IsCodeDefined() &&
+               mEditing.mEnvironment->ReloadCurrentPreset();
+    }
+    return false;
+}
+
+void IScene::ReloadSpawnAssets()
+{
     // 同じマウントと粒子定義から依存先を解決してから、次の生成に使う登録を入れ替える。
     const auto& resolver = *mResolver;
     SceneLayoutReferences references;

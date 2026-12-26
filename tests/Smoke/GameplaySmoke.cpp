@@ -2272,6 +2272,9 @@ void CheckFlightEditor(toy::Application& app)
         env.Runtime().Settings().time.hour = 18;
         CHECK(env.CreatePreset("Evening"));
         env.Runtime().Settings().time.hour = 19;
+        CHECK(scene.ReloadDefinitions(SceneReloadScope::CurrentEnvironment));
+        CHECK(env.Document().PresetID() == "Evening" && env.Runtime().Settings().time.hour == 18);
+        env.Runtime().Settings().time.hour = 19;
         CHECK(env.Save());
         fs::remove_all(paths.Directory(DefinitionPaths::Particles));
         fs::remove_all(dir);
@@ -2293,7 +2296,11 @@ void CheckFlightEditor(toy::Application& app)
         auto* first = scene.PlayParticle("FireBall", Vector3::Zero);
         auto* second = scene.PlayParticle("FireBall", Vector3::UnitY);
         CHECK(first && second && first != second);
-        scene.RefreshDefinitions();
+        env.Runtime().Settings().time.hour = 9;
+        CHECK(!scene.ReloadDefinitions(SceneReloadScope::CurrentEnvironment));
+        CHECK(scene.ReloadDefinitions(SceneReloadScope::SpawnAssets));
+        CHECK(env.HasUnsavedChanges() && env.Runtime().Settings().time.hour == 9);
+        env.Reset();
         CHECK(!scene.PlayParticle("FireBall", Vector3::Zero));
         CHECK(!scene.Particles().contains("FireBall"));
         // 再生済みの 2 個は維持し、更新後のプリセットは古い光源を追加しない。
@@ -2922,7 +2929,7 @@ void CheckFieldBoundary(toy::Application& app)
     }
     CHECK(field.CaptureActor("FieldMirror") && field.CaptureActor("FieldWater"));
     CHECK(!field.StaticObjects().contains("Capture/PlayerCamera"));
-    field.RefreshDefinitions();
+    field.ReloadDefinitions(toy::kit::SceneReloadScope::SpawnAssets);
     CHECK(field.CapturePresets().size() == 2 && field.StaticObjects().contains("Capture/FieldMirror"));
     auto* mirror = field.CaptureActor("FieldMirror")->GetComponent<MountedCapture>();
     CHECK(mirror && mirror->GetColorTexture()->GetWidth() == 256);
@@ -2970,11 +2977,11 @@ void CheckFieldBoundary(toy::Application& app)
         auto& draft = edited.Runtime().Settings();
         draft.sky = SkyType::Weather;
         draft.lighting.automatic = false;
-        CHECK(edited.Save() && edited.Reload());
+        CHECK(edited.Save() && edited.ReloadCurrentPreset());
         CHECK(draft.lighting.automatic == false);
         CHECK(app.GetEnvironmentSystem()->Settings().lighting.mode == toy::LightingMode::Manual);
         draft.lighting.automatic.reset();
-        CHECK(edited.HasUnsavedChanges() && edited.Save() && edited.Reload());
+        CHECK(edited.HasUnsavedChanges() && edited.Save() && edited.ReloadCurrentPreset());
         CHECK(!draft.lighting.automatic.has_value() && !edited.HasUnsavedChanges());
         CHECK(app.GetEnvironmentSystem()->Settings().lighting.mode == toy::LightingMode::Automatic);
         while (draft.lighting.localLights.size() < 32) CHECK(edited.Runtime().AddLight({}));
@@ -2992,7 +2999,7 @@ void CheckFieldBoundary(toy::Application& app)
         edited.Runtime().ApplyLight(0);
         CHECK(app.GetRenderer()->GetLightingManager()->GetPointLights().size() == registered);
         edited.Runtime().Light(0)->SetIntensity(8.f);
-        CHECK(edited.Save() && edited.Reload());
+        CHECK(edited.Save() && edited.ReloadCurrentPreset());
         CHECK(draft.lighting.localLights.size() == 32 && edited.Runtime().Light(31));
         CHECK(draft.lighting.localLights.front().intensity == 4.f);
         CHECK(edited.Runtime().Light(0)->GetIntensity() == 4.f && !edited.HasUnsavedChanges());
@@ -3153,7 +3160,7 @@ void CheckFieldBoundary(toy::Application& app)
     snow.Hud().SetLayout({}, root);
     snow.Tick(0);
     CHECK(!snow.HudCaptureActor("MiniMap"));
-    snow.ReloadHud();
+    snow.ReloadDefinitions(toy::kit::SceneReloadScope::Hud);
     snow.Tick(0);
     auto finalCamera = snow.HudCaptureActor("PlayerCamera")->GetHandle();
     snow.Unload();

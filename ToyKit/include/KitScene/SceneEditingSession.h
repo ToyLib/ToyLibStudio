@@ -41,7 +41,7 @@ public:
     void ApplyParticleSettings() { mEnvironment.ApplyParticleSettings(); }
     bool Open(const std::string& path);
     bool OpenPresetForEditing(const std::string& id);
-    bool Reload();
+    bool ReloadCurrentPreset();
     bool Save() { return mDocuments.Save(Runtime().Settings()); }
     bool SaveAs(const std::string& path, bool useAsCurrent = true)
     { return mDocuments.SaveAs(path, Runtime().Settings(), useAsCurrent); }
@@ -63,13 +63,13 @@ public:
     const SceneLayoutDocument* Layout() const { return mLayout ? &*mLayout : nullptr; }
     const SceneAudioDocument& Audio() const { return mAudio; }
     bool SaveAudioAs(const std::string& logicalPath, const SceneAudioDesc& settings);
-    bool ReloadAudio();
     bool SaveAudio(const SceneAudioDesc& settings);
     EnvironmentEditing& Environment();
 
 private:
     friend class IScene;
     void Clear();
+    bool ReloadAudioDocument();
     void BindAudio(SceneAudioDocument document);
     void BindEnvironment(SceneEnvironment& environment, EnvironmentDocument initial);
     void InstallPresets(std::vector<EnvironmentDocument> presets);

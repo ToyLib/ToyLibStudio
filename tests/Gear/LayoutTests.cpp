@@ -502,7 +502,7 @@ void SceneSettingsPaths()
     const auto* draft = first.Editing().Layout();
     CHECK(draft && draft->isNew && !fs::exists(path));
     CHECK(first.phase == 3);
-    first.ReloadHud();
+    first.ReloadDefinitions(toy::kit::SceneReloadScope::Hud);
     CHECK(first.checks == 1 && !first.LayoutBlocked());
     CHECK(!first.FindMarker("Eye"));
     gear::LayoutDraft numbered(*draft);
@@ -608,10 +608,10 @@ void SceneSettingsPaths()
     std::unique_ptr<IScene> next;
     first.SetRequestChange([&](std::unique_ptr<IScene> scene) { next = std::move(scene); });
     first.Restart();
-    CHECK(next && next->CanReload());
-    auto again = next->CreateReload();
-    CHECK(again && again->CanReload());
-    CHECK(dynamic_cast<Stage*>(again->CreateReload().get()));
+    CHECK(next && next->CanReloadScene());
+    auto again = next->CreateSceneReload();
+    CHECK(again && again->CanReloadScene());
+    CHECK(dynamic_cast<Stage*>(again->CreateSceneReload().get()));
     first.Unload();
     CheckLayoutRoutes(app);
 

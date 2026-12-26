@@ -12,7 +12,7 @@ HUD Designer とゲームが共有する配置データです。1 ファイル�
 | [HudJson](../../../ToyKit/include/KitUI/HUD/HudJson.h) | `LoadHudAssignment` で割り当てと配置ファイルのパスを解決し、`ReadAssignedHud` で検証済みの配置と原文を取得します。ゲームから配置だけを取得する場合は `LoadSceneHud` を使います。 |
 | [HudBindings](../../../ToyKit/include/KitUI/HUD/HudBindings.h) | `SetLayout` で配置を反映し、ウィジェットの更新、表示判定、画面サイズの変更を処理します。メッセージ枠の見た目は `ApplyHudMessageStyle` で反映します。 |
 
-`IScene::ReloadHud()` は、C++ で `SetHudLayout` を呼んだシーンではその定義を再適用します。ファイルから読み込む場合、シーンと同名の既定 HUD が未作成なら空の配置を使います。割り当てや配置の JSON が不正な場合、または指定した共有 HUD が見つからない場合は `false` を返し、表示中の配置を維持します。F10 の編集を閉じるときに再読み込みが失敗した場合は、直近に読み込みまたは保存に成功した配置に戻します。
+`IScene::ReloadDefinitions(SceneReloadScope::Hud)` は、C++ で `SetHudLayout` を呼んだシーンではその定義を再適用します。ファイルから読み込む場合、シーンと同名の既定 HUD が未作成なら空の配置を使います。割り当てや配置の JSON が不正な場合、または指定した共有 HUD が見つからない場合は `false` を返し、表示中の配置を維持します。F10 の編集を閉じるときに再読み込みが失敗した場合は、直近に読み込みまたは保存に成功した配置に戻します。
 
 ## ゲームの値を表示する
 

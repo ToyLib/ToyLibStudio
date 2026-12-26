@@ -3,7 +3,7 @@
 
 #include "SceneFileBar.h"
 #include "KitScene/SceneLayoutDesc.h"
-#include "KitScene/SceneEditingSession.h"
+#include "KitScene/IScene.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <string>
@@ -79,14 +79,15 @@ public:
         ImGui::EndPopup();
     }
 
-    void DrawEnvironment(const char* sceneID, EnvironmentEditing& environment)
+    void DrawEnvironment(IScene& scene)
     {
+        auto& environment = scene.Editing().Environment();
         if (lastPreset != environment.Document().PresetID())
         {
             environmentStatus.clear();
             lastPreset = environment.Document().PresetID();
         }
-        const auto file = DefinitionPaths::EnvironmentPreset(sceneID, "Default").generic_string();
+        const auto file = DefinitionPaths::EnvironmentPreset(scene.GetSceneID(), "Default").generic_string();
         const auto destination = paths.SceneDestination(file, DefinitionPaths::SceneFile::Environment);
         const bool available = !destination.empty();
         const bool saved = !environment.Document().Path().empty();
@@ -100,7 +101,7 @@ public:
             return environment.SaveAs(path, !saved && (!available || file == path));
         });
         if (action == SceneFileBar::Action::Reload)
-            environmentStatus = environment.Reload() ? Tr("Reloaded") : Tr("Reload failed.");
+            environmentStatus = scene.ReloadDefinitions(SceneReloadScope::CurrentEnvironment) ? Tr("Reloaded") : Tr("Reload failed.");
         if (action == SceneFileBar::Action::Revert)
         {
             environment.Reset();

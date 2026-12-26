@@ -24,10 +24,6 @@ void SceneViewer::Session::AddMenu(const char* title, LayoutDraft::Kind kind, co
     ImGui::BeginDisabled(registry.empty());
     if (ImGui::Button(title))
     {
-        if (kind == LayoutDraft::Static || kind == LayoutDraft::Particle)
-        {
-            owner->RefreshDefinitions();
-        }
         ImGui::OpenPopup(title);
     }
     if (registry.empty() && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
@@ -224,7 +220,7 @@ void SceneViewer::Session::Placements(Application& app, float scale)
         ImGui::SameLine();
         if (ImGui::Button(Label("Refresh Assets")))
         {
-            owner->RefreshDefinitions();
+            owner->ReloadDefinitions(toy::kit::SceneReloadScope::SpawnAssets);
         }
         if (ImGui::IsItemHovered())
         {
@@ -283,14 +279,14 @@ bool SceneViewer::Session::Layout(SceneEditorTab tab, Application& app, float sc
     const bool stage = tab == SceneEditorTab::Stage;
     bool resume = false;
     const bool unsavedTabs = EnvironmentDirty() || (hud && hud->Dirty()) || audio.Dirty();
-    const bool canRestart = !unsavedTabs && !document.path.empty() && owner->CanReload();
+    const bool canRestart = !unsavedTabs && !document.path.empty() && owner->CanReloadScene();
     const char* reason = unsavedTabs ? Tr("Save or discard unsaved Environment, Audio and HUD changes.") :
         !canRestart || document.isNew ? Tr("A saved, reloadable scene is required.") : nullptr;
     const auto action = SceneFileBar{LayoutDirty(), canRestart && (LayoutDirty() || document.isNew),
                                      canRestart && !document.isNew, true, true, reason}.Draw();
     if (action == SceneFileBar::Action::Save)
     {
-        auto next = owner->CreateReload();
+        auto next = owner->CreateSceneReload();
         if (next && draft.Save(paths, document))
         {
             reload = std::move(next);
@@ -312,7 +308,7 @@ bool SceneViewer::Session::Layout(SceneEditorTab tab, Application& app, float sc
     if (action == SceneFileBar::Action::Reload)
     {
         if (paths.IsSceneDestination(document.path, DefinitionPaths::SceneFile::Layout) &&
-            LoadSceneLayout(document.path) && (reload = owner->CreateReload()))
+            LoadSceneLayout(document.path) && (reload = owner->CreateSceneReload()))
         {
             resume = true;
         }

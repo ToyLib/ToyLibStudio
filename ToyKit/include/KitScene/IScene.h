@@ -85,6 +85,14 @@ struct SceneContext
     toy::Application* app   { nullptr };
 };
 
+enum class SceneReloadScope
+{
+    SpawnAssets,        // 粒子、環境の粒子参照、配置候補、Character とその Projectile・Lua
+    Hud,                // 割り当てとレイアウト。C++ 定義は再適用し、バインドは維持する
+    Audio,              // ファイル由来の音声設定と編集原本
+    CurrentEnvironment  // 選択中のプリセットと編集原本。未保存の変更は破棄する
+};
+
 //============================================================
 // IScene
 //  - ゲームの 1 状態（タイトル / ステージ / ムービー等）の基底
@@ -130,9 +138,6 @@ public:
     // ゲーム開始を止める場合は ProcessInput と Update でこの値を確認する。
     bool LayoutBlocked() const { return mLayoutBlocked; }
     bool HasCodeHud() const { return mCodeHud.has_value(); }
-    // C++ 定義を再適用するか、ファイルから再読込する。登録済みのバインドは維持する。
-    // 読み込みに失敗した場合は現在の表示を維持する。
-    bool ReloadHud();
     // 下書きで新たに参照された地形だけを検査前に解決する。
     void PrepareDraftTerrains(const SceneLayoutDesc& draft);
     // 未保存の定義を検査する。プレイ中の配置や LayoutBlocked() の結果は変更しない。
@@ -188,8 +193,9 @@ public:
     const auto& Enemies() const { return mCharacters.Enemies(); }
 
     const auto& Companions() const { return mCharacters.Companions(); }
-    // 配置候補と今後の生成に使う定義を一括更新する。配置済みの個体と編集原本は維持する。
-    void RefreshDefinitions();
+    // 指定範囲だけを更新する。未初期化・対象外・適用失敗時は false。
+    // 配置済みの個体、地形、台本、フェーズの更新には CreateSceneReload で再生成する。
+    bool ReloadDefinitions(SceneReloadScope scope);
     const auto& CharacterNames() const { return mCharacters.CharacterNames(); }
 
     // この Scene の間だけ出す項目（「再開」の次に並ぶ）
@@ -199,8 +205,8 @@ public:
     // 保存後は通常のシーン遷移で物理・スポーン枠も再構築する。
     using ReloadFactory = std::function<std::unique_ptr<IScene>()>;
     void SetReloadFactory(ReloadFactory factory) { mReload = std::move(factory); }
-    bool CanReload() const { return bool(mReload); }
-    std::unique_ptr<IScene> CreateReload() const
+    bool CanReloadScene() const { return bool(mReload); }
+    std::unique_ptr<IScene> CreateSceneReload() const
     {
         auto next = mReload ? mReload() : nullptr;
         if (next && !next->mReload)
@@ -489,6 +495,7 @@ private:
     std::vector<std::string> mHudLoadIssues;
     bool mLayoutBlocked = false;
     void InspectLayout(SceneDiagnostics& report, const SceneLayoutDesc* layoutDraft) const;
+    void ReloadSpawnAssets();
     bool ApplyHud(const SceneDefinitionResolver& resolver);
     void InspectHud(SceneDiagnostics& report, const HudLayoutDesc& hud) const;
     SceneDefinitions mDefinitions;

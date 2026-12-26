@@ -99,7 +99,7 @@ void SceneViewer::Open(IScene& owner, bool stage)
     {
         return;
     }
-    owner.RefreshDefinitions();
+    owner.ReloadDefinitions(toy::kit::SceneReloadScope::SpawnAssets);
     mSession = std::make_unique<Session>(owner);
     mPanel = RegisterStudioPanel(*gui, "Scene Editor",
         [this] { DrawPanel(); }, [this] { Close(); });
@@ -407,7 +407,7 @@ void SceneViewer::DrawPanel()
         const bool paused = IsOnUIStack();
         if (session.PrepareEnvironment(*GetApp(), environment))
         {
-            session.files.DrawEnvironment(session.owner->GetSceneID(), environment);
+            session.files.DrawEnvironment(*session.owner);
             const auto* phase = session.owner->Phases().State();
             if (paused && phase && (phase->time || phase->weather))
                 ImGui::TextDisabled("%s", Tr("Phase overrides resume on Play."));

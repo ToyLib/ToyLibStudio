@@ -299,8 +299,8 @@ void SceneDefinitionResolution()
     CHECK(manager.ResolvePath(toy::Mount::Assets, {}) == snapshot.Resolve("Assets"));
     CHECK(room.Paths().DataRoot() == root);
     CHECK(&snapshot.DataRoot() == &room.Paths().DataRoot());
-    CHECK(room.ReloadHud());
-    room.RefreshDefinitions();
+    CHECK(room.ReloadDefinitions(toy::kit::SceneReloadScope::Hud));
+    CHECK(room.ReloadDefinitions(SceneReloadScope::SpawnAssets));
     auto& editing = room.Editing();
     EnvironmentDocument env(room.Paths(), "Room", {});
     CHECK(&env.Paths().DataRoot() == &room.Paths().DataRoot());
@@ -317,11 +317,17 @@ void SceneDefinitionResolution()
     CHECK(!editing.SaveAudioAs(DefinitionPaths::Flow().generic_string(), stop));
     const auto file = DefinitionPaths::SceneFileIn(dir, DefinitionPaths::SceneFile::Audio);
     std::ofstream(file) << "broken";
-    CHECK(!editing.ReloadAudio() && !editing.SaveAudio({}));
+    CHECK(!room.ReloadDefinitions(toy::kit::SceneReloadScope::Audio) && !editing.SaveAudio({}));
     CHECK(editing.Audio().Settings() == stop && room.GetAudio().Settings() == stop);
     std::ofstream(file) << SceneAudioJson({});
-    CHECK(editing.ReloadAudio() && room.GetAudio().Settings().mode == BGMMode::Continue);
+    CHECK(room.ReloadDefinitions(SceneReloadScope::SpawnAssets));
+    CHECK(room.ReloadDefinitions(SceneReloadScope::Hud));
+    CHECK(room.GetAudio().Settings() == stop);
+    CHECK(room.ReloadDefinitions(SceneReloadScope::Audio) && room.GetAudio().Settings().mode == BGMMode::Continue);
     room.Unload();
+    for (auto scope : {SceneReloadScope::SpawnAssets, SceneReloadScope::CurrentEnvironment,
+                       SceneReloadScope::Audio, SceneReloadScope::Hud})
+        CHECK(!room.ReloadDefinitions(scope));
     CHECK(!editing.Layout() && editing.Audio().Path().empty() && !editing.SaveAudio({}));
     CHECK(!fs::exists(other / "Scenes"));
     CHECK(snapshot.DataRoot() == root);
@@ -393,10 +399,10 @@ void CodeLayout()
     CHECK(issues[1].find("Environment") != std::string::npos);
     CHECK(issues[2].find("Audio") != std::string::npos);
     CHECK(!room->LayoutBlocked() && room->CheckScene().empty() && room->FindMarker("Start"));
-    room->ReloadHud();
+    room->ReloadDefinitions(toy::kit::SceneReloadScope::Hud);
     auto& audio = room->GetAudio();
     CHECK(room->HasCodeAudio() && audio.Settings().mode == BGMMode::Stop);
-    CHECK(!room->Editing().ReloadAudio() && !room->Editing().SaveAudio({}));
+    CHECK(!room->ReloadDefinitions(toy::kit::SceneReloadScope::Audio) && !room->Editing().SaveAudio({}));
     const auto* layout = room->GetSceneLayoutDesc();
     CHECK(layout && !room->Editing().Layout());
     static_assert(!std::is_invocable_v<decltype(SaveSceneLayout), const SceneLayoutDesc&, const std::string&>);
@@ -517,7 +523,7 @@ void SceneFlowLifecycle()
     CHECK(flow.CurrentRegisteredID() == "Alias");
     CHECK(std::string(flow.CurrentScene()->GetSceneID()) == "Alias");
     CHECK(flow.CurrentScene()->FindMarker("AliasOnly"));
-    auto reloaded = flow.CurrentScene()->CreateReload();
+    auto reloaded = flow.CurrentScene()->CreateSceneReload();
     CHECK(reloaded && std::string(reloaded->GetSceneID()) == "Alias");
     CHECK(!flow.IsSceneReady() && flow.CanRequestChange() && events.empty());
     flow.Update(2);

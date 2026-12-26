@@ -24,11 +24,6 @@ void IScene::SetHudLayout(HudLayoutDesc layout)
     mCodeHud = std::move(layout);
 }
 
-bool IScene::ReloadHud()
-{
-    return mResolver && ApplyHud(*mResolver);
-}
-
 bool IScene::ApplyHud(const SceneDefinitionResolver& resolver)
 {
     SceneDiagnostics report{Paths()};
