@@ -1,4 +1,5 @@
 #include "KitPhase/PhaseJson.h"
+#include "KitObject/ObjectJson.h"
 #include "KitCharacter/CharacterFile.h"
 #include "Environment/TimeOfDaySystem.h"
 #include "KitPhase/PhaseController.h"
@@ -39,7 +40,24 @@ static void CheckField(const std::string& scene, const std::string& scenario)
     CHECK(slot.signal == spec.signal && slot.target == "Master" && slot.playerRole == "Momotaro" && slot.scenario == scenario);
     CHECK(slot.SlotFilter().Matches({.name=spec.signal, .payload={{"placementId","Master"}}}));
     CHECK(!slot.SlotFilter().Matches({.name=spec.signal, .payload={{"placementId","Other"}}}));
-    document.ValidateInteractions({{"Master", *master.interaction}}, [&](const auto& id) { return id == scenario; });
+    std::map<std::string, InteractionSpec> interactions{{"Master", *master.interaction}};
+    if (scene == "Field")
+    {
+        const auto object = ReadObject("Game/OniTaiji/KitGear/Objects/Peach.json");
+        CHECK(object.interaction && !object.interaction->enabled && object.interaction->itemId == "Peach");
+        interactions.emplace("Object/Peach", *object.interaction);
+        int count = 0;
+        for (const auto& item : layout->desc.staticObjects)
+        {
+            if (item.type != "Object/Peach") continue;
+            CHECK(!item.targetId.empty());
+            ++count;
+            for (const auto& [id, state] : document.phases)
+                CHECK(state.InteractionEnabled(item.targetId, *object.interaction, item.type) == (id == "Exploration"));
+        }
+        CHECK(count == 3);
+    }
+    document.ValidateInteractions(interactions, [&](const auto& id) { return id == scenario; });
     for (const auto& [id, phase] : document.phases)
         CHECK(phase.events.size() == (id == "MasterEvent" ? 1u : 0u));
 
@@ -61,6 +79,13 @@ static void CheckField(const std::string& scene, const std::string& scenario)
     phases.HandleEvent(death);
     if (scene == "Field")
     {
+        CHECK(phases.Current() == "Exploration");
+        const Event peach{.name="Item.Collected", .payload={{"itemId","Peach"}}};
+        CHECK(!phases.HandleEvent(peach));
+        CHECK(!phases.HandleEvent({.name="Item.Collected", .payload={{"itemId","Apple"}}}));
+        CHECK(!phases.HandleEvent(peach) && phases.Current() == "Exploration");
+        CHECK(phases.HandleEvent(peach));
+        CHECK(!phases.HandleEvent(peach));
         CHECK(phases.Current() == "MidBoss" && !phases.State()->Present("Master"));
         CHECK(phases.State()->Spawner("InumaruBoss") == SpawnerState::Once);
         for (const auto& id : enemies)

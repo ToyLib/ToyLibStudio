@@ -2,6 +2,7 @@
   "initial": "Exploration",
   "phases": {
     "Exploration": {
+      "interactions": {"Object/Peach": true},
       "npcs": {
         "Noriko1": "Present",
         "Noriko2": "Present",
@@ -18,10 +19,10 @@
       },
       "transitions": [
         {
-          "count": 10,
-          "event": "Character.Died",
+          "count": 3,
+          "event": "Item.Collected",
           "filter": {
-            "role": "Enemy"
+            "itemId": "Peach"
           },
           "next": "MidBoss"
         }

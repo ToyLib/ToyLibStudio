@@ -1,0 +1,69 @@
+{
+  "collider": {
+    "ceiling": false,
+    "gravity": false,
+    "ground": false,
+    "offset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "wall": false
+  },
+  "format": "ToyKit.Object.1",
+  "id": "Peach",
+  "model": "Definitions/Objects/Peach.glb",
+  "offset": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "outline": {
+    "cycleSec": 0.0,
+    "end": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "factor": 1.0,
+    "start": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "particles": [],
+  "rotation": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "scale": 1.0,
+  "shadow": true,
+  "simpleShadow": {
+    "alpha": 0.5,
+    "enabled": true,
+    "maxStretch": 3.0,
+    "mode": "Contact",
+    "scale": 0.75
+  },
+  "sound": {
+    "file": "",
+    "loop": true,
+    "volume": 1.0
+  },
+  "toon": false,
+  "interaction": {
+    "enabled": false,
+    "signal": "Item.Collected",
+    "itemId": "Peach",
+    "prompt": "桃を拾う",
+    "radius": 2.5,
+    "requireGrounded": true
+  }
+}

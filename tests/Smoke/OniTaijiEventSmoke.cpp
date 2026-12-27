@@ -1,4 +1,9 @@
 #include "Physics/PhysWorld.h"
+#include "KitCore/FlowProject.h"
+#include <algorithm>
+#include "KitScene/SceneLayoutDocument.h"
+#include "Graphics/Mesh/MeshComponent.h"
+#include "Asset/Geometry/Mesh.h"
 #include "Graphics/Sprite/TextSpriteComponent.h"
 #include "KitUI/HUD/HudWidgets.h"
 #include "../../Game/OniTaiji/src/TitleScene.h"
@@ -32,6 +37,37 @@ int main(int argc, char** argv)
     auto mount = *assets.FindMount(DefinitionPaths::Root);
     mount.directories[DefinitionPaths::Characters] = actorDir.filename();
     assets.Mount(DefinitionPaths::Root, temp, mount.directories);
+    const std::string_view mode = argc > 2 ? argv[2] : "";
+    const int peachCount = mode == "--peach100" ? 100 : 3;
+    if (peachCount == 100)
+    {
+        // Designer と同じ保存 API で一時コピーだけを拡張する。
+        const DefinitionPaths project(assets);
+        const auto dir = project.Source(DefinitionPaths::ScenePath("Field", DefinitionPaths::SceneFile::Layout)).parent_path();
+        auto layout = LoadSceneLayout((dir / "Layout.json").string());
+        CHECK(layout);
+        auto expanded = layout->desc;
+        auto& objects = expanded.staticObjects;
+        auto fruit = std::ranges::find(objects, "Object/Peach", &PlacementDesc::type);
+        CHECK(fruit != objects.end());
+        const auto peach = *fruit;
+        std::erase_if(objects, [](const auto& item) { return item.type == "Object/Peach"; });
+        for (int i = 0; i < peachCount; ++i)
+        {
+            auto copy = peach;
+            copy.targetId = "Peach" + std::to_string(i + 1);
+            copy.position = Vector3(4.f + (i%10)*1.5f, 0, (i/10-5)*1.5f);
+            objects.push_back(copy);
+        }
+        CHECK(SaveSceneLayout(project, *layout, expanded));
+        PhaseFile phases;
+        phases.Open(project, dir);
+        CHECK(phases.placements.collectibleTypes.size() == 100);
+        auto& collect = phases.data.phases.at("Exploration");
+        CHECK(collect.interactions.size() == 1 && collect.transitions.size() == 1);
+        collect.transitions.front().when.count = peachCount;
+        phases.Save(project, ProjectEvents(project));
+    }
     bool selectorCalled = false;
     app.SetInitialSceneSelector([&](const GameFlow& available) {
         CHECK(available.HasScene("Title") && available.HasScene("Prologue"));
@@ -165,7 +201,61 @@ int main(int argc, char** argv)
         step();
         CHECK(reported == defeated);
     }
-    CHECK(field->Phases().Current() == "MidBoss" && !master(field));
+    // 草原は敵を10体倒しても探索中。別種の取得も桃の個数に加算しない。
+    CHECK(field->Phases().Current() == "Exploration");
+    const auto& collect = field->Phases().Desc().phases.at("Exploration");
+    CHECK(collect.interactions.size() == 1 && collect.interactions.at("Object/Peach"));
+    CHECK(collect.transitions.size() == 1 && collect.transitions.front().when.count == peachCount);
+    const auto* hero = field->FindPreviewTarget(layout->player->position);
+    CHECK(hero && hero->prefab.Resolve());
+    auto* player = hero->prefab.Resolve();
+    int midBossEntries = 0;
+    std::set<std::string> picked;
+    std::set<uint64_t> instances;
+    auto enter = flow.GetEventBus().ConnectSlot(Events::Phase::Entered, [&](const Event& e) {
+        if (std::get<std::string>(e.payload.at("phaseId")) == "MidBoss") ++midBossEntries;
+    });
+    std::map<std::string, TargetHandle> peaches;
+    for (const auto& item : layout->staticObjects)
+    {
+        if (item.type != "Object/Peach") continue;
+        auto* binding = field->FindPreviewTarget(item.position);
+        CHECK(binding && binding->prefab.Resolve() && binding->actor.Resolve());
+        auto* mesh = binding->actor.Resolve()->GetComponent<toy::MeshComponent>();
+        CHECK(mesh && mesh->IsVisible() && mesh->GetMesh() && !mesh->GetMesh()->GetVertexArray().empty());
+        CHECK(peaches.emplace(item.targetId, binding->prefab).second);
+    }
+    CHECK(peaches.size() == peachCount);
+    auto pickup = flow.GetEventBus().ConnectSlot(Events::Item::Collected, [&](const Event& e) {
+        if (std::get<std::string>(e.payload.at("itemId")) != "Peach") return;
+        CHECK(std::get<std::string>(e.payload.at("collectorId")) == "Momotaro");
+        CHECK(picked.insert(e.source.id).second && instances.insert(e.source.instanceId).second);
+        CHECK(!peaches.at(e.source.id).Resolve());
+        peaches.erase(e.source.id);
+    });
+    CHECK(!master(field));
+    flow.EmitSignal(Events::Item::Collected, {{"itemId","Apple"}});
+    step();
+    // 密集時は接地までに隣の桃が最寄りになることもある。実際に取得した配置を除外する。
+    while (!peaches.empty())
+    {
+        CHECK(field->Phases().Current() == "Exploration" && !midBossEntries);
+        const auto before = picked.size();
+        const auto handle = peaches.begin()->second;
+        CHECK(handle.Resolve());
+        player->SetPosition(handle.Resolve()->GetPosition());
+        const auto* hint = field->Hud().Text("InteractionHint");
+        for (int i = 0; i < 30; ++i)
+        {
+            step();
+            if (hint->IsVisible() && hint->GetText().find("桃を拾う") != std::string::npos) break;
+        }
+        CHECK(hint->IsVisible() && hint->GetText().find("桃を拾う") != std::string::npos);
+        confirm();
+        CHECK(picked.size() == before + 1);
+    }
+    CHECK(picked.size() == peachCount && midBossEntries == 1 && field->Phases().Current() == "MidBoss");
+    CHECK(!master(field));
     for (int i = 0; i < 20; ++i) step();
     auto bosses = enemies();
     CHECK(bosses.size() == 1 && !master(field));
@@ -280,7 +370,7 @@ int main(int argc, char** argv)
     auto returnTrip = flow.GetEventBus().ConnectSlot("OniTaiji.GoField", [&](const Event&) { ++goField; });
     chooseTravel(1);
     CHECK(goField == 0 && flow.CurrentScene() == snow);
-    if (argc > 2 && std::string_view(argv[2]) == "--pause-return")
+    if (mode == "--pause-return")
     {
         back.front().onSelect();
         for (int i = 0; i < 6; ++i) step();
@@ -301,5 +391,5 @@ int main(int argc, char** argv)
     CHECK(flow.CurrentRegisteredID() == "Title");
     app.Shutdown();
     fs::remove_all(temp);
-    std::cout << "OniTaiji: Title -> Prologue -> Field, 10 defeats, MidBoss, MasterTalk -> Snow, 10 defeats -> Field passed\n";
+    std::cout << "OniTaiji: Title -> Prologue -> Field, " << peachCount << " peaches, MidBoss, MasterTalk -> Snow, 10 defeats -> Field passed\n";
 }

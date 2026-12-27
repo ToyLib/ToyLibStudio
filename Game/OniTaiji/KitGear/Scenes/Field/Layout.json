@@ -1160,6 +1160,24 @@
         1.0
       ],
       "type": "Object/Tree"
+    },
+    {
+      "onTop": true,
+      "position": [4.0, 0.0, -3.0],
+      "targetId": "Peach1",
+      "type": "Object/Peach"
+    },
+    {
+      "onTop": true,
+      "position": [10.0, 0.0, 1.0],
+      "targetId": "Peach2",
+      "type": "Object/Peach"
+    },
+    {
+      "onTop": true,
+      "position": [16.0, 0.0, 6.0],
+      "targetId": "Peach3",
+      "type": "Object/Peach"
     }
   ]
 }

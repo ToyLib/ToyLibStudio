@@ -517,7 +517,7 @@ void IntegratedWorkspace()
     };
     jump("OniTaiji.GoSnow", "GameFlow.json", "Field");
     CHECK(talk.view == View::Flow && talk.flow.selected == "Field");
-    jump("Character.Died", "Phases.json", "Exploration");
+    jump("Item.Collected", "Phases.json", "Exploration");
     CHECK(talk.view == View::Scene && talk.phases.selected == "Exploration");
     auto line = jump("OniTaiji.GoSnow", "MasterTalk.json", nullptr);
     CHECK(talk.view == View::Scenario && talk.Nodes()[talk.selected].id == line);
@@ -711,6 +711,8 @@ void PhaseEditing()
     character::SaveCharacter(phasePaths, temp / "Characters", master);
     CHECK(character::ReadCharacter(temp / "Characters/Master.json") == master);
     fs::create_directories(scene);
+    fs::create_directories(temp / "Objects");
+    fs::copy_file(root / "Objects/Peach.json", temp / "Objects/Peach.json");
     fs::copy_file(root / "Scenes/Field/Layout.json",scene / "Layout.json");
     PhaseDraft draft;
     draft.Open(phasePaths, scene);

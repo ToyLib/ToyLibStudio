@@ -3,10 +3,7 @@
 シーンの `Layout.json` と同じディレクトリに `Phases.json` を置くと、入場時に
 `initial` で指定したフェーズが始まります。ファイルのないシーンにはフェーズがありません。
 
-[鬼退治の草原](../../Game/OniTaiji/KitGear/Scenes/Field/Phases.json)では、
-`Exploration` の `count` を 10 から 3 に変えてシーンに入り直すと、
-3 体目の撃破で中ボス戦に進みます。中ボスを倒すと師匠が登場します。会話本文と選択肢は
-[MasterTalk](../../Game/OniTaiji/KitGear/Scenarios/MasterTalk.json) で編集します。
+[鬼退治の草原](../../Game/OniTaiji/KitGear/Scenes/Field/Phases.json) では、桃を3個拾うと中ボスが登場します。中ボスを倒すと師匠に話しかけられます。会話本文と選択肢は [MasterTalk](../../Game/OniTaiji/KitGear/Scenarios/MasterTalk.json) で編集します。
 
 ## C++ と JSON の対応
 
@@ -71,6 +68,7 @@ Environment の空や照明は、シーンで設定した時刻ごとの演出�
 
 各フェーズの `transitions` に次の形式で条件を追加します。
 
+- `{"event":"Item.Collected","filter":{"itemId":"Peach"},"count":3,"next":"MidBoss"}` は桃の取得だけを3回数えます。
 - `{"event":"Character.Died","filter":{"role":"Enemy"},"count":10,"next":"MasterEvent"}` は敵の死亡だけを10回数えます。
 - `{"event":"Scenario.Finished","filter":{"eventID":"Intro"},"next":"Battle"}` は Intro の会話が完了すると遷移します。
 
@@ -146,7 +144,7 @@ Environment の空や照明は、シーンで設定した時刻ごとの演出�
 
 ## 本編でフェーズ遷移を確認する
 
-- **鬼退治（JSON）**　草原で敵を10体倒します。`Character.Died` のうち `role` が `Enemy` の通知が10回届くと、`Exploration` から `MidBoss` に移り、中ボスの撃破で `MasterEvent` に進みます。両キャンプが `ExitStage` になり、生き残った敵が外側に歩いて退場します。師匠の近くで地面に立って話しかけ、「雪原へ行く」を選ぶと、`OniTaiji.GoSnow` が [GameFlow.json](../../Game/OniTaiji/KitGear/GameFlow.json) のルートに届いて雪原へ移ります。
+- **鬼退治（JSON）**　草原の開始位置から中ボスの出現地点に向かって [桃が3個](../../Game/OniTaiji/KitGear/Scenes/Field/Layout.json) あります。地面に立ち「桃を拾う」と表示されたら A ボタンを押します。2個目までは `Exploration` が続きます。3個目で `MidBoss` に移り、通常の敵の出現が止まります。中ボスを倒すと `MasterEvent` です。師匠に話しかけて「雪原へ行く」を選ぶと雪原へ移ります。雪原は敵を10体倒すと師匠が登場します。
 - **StarRelay（C++）**　[RunScene](../../Game/StarRelay/Scenes/RunScene.cpp) は `Item.Collected` の `itemId` が `Star` のときだけ数えます。8個すべて集めると `Collect` から `Deliver` に移り、師匠が登場します。近づいて決定ボタンで星を渡し、クリア記録が秒単位で表示されることを確認します。
 
 通常の Studio 構成では、ビルド先から次のテストを実行できます。画面を開ける環境が必要です。
@@ -154,8 +152,9 @@ Environment の空や照明は、シーンで設定した時刻ごとの演出�
 ```sh
 cmake --build build --target OniTaijiEventSmoke StarRelaySmoke
 (cd build && ./OniTaijiEventSmoke VK)
+(cd build && ./OniTaijiEventSmoke VK --peach100)
 (cd build && ./StarRelaySmoke VK --clear)
 (cd build && ./StarRelaySmoke VK --timeout)
 ```
 
-[鬼退治のテスト](../../tests/Smoke/OniTaijiEventSmoke.cpp) は序章のセピアと会話への切り替えを確認して草原へ進み、生成された敵にダメージを与えます。撃破した個体と通知元の一致、25秒分の更新中に新しい個体が出ないこと、会話から雪原への遷移を検査します。[StarRelay のテスト](../../tests/Smoke/StarRelaySmoke.cpp) は星と師匠の位置へ主人公を移し、仮想ゲームパッドで引き渡します。
+[鬼退治のテスト](../../tests/Smoke/OniTaijiEventSmoke.cpp) は序章のセピアと会話への切り替えを確認して草原へ進み、敵を10体倒しても探索が続くことと、別種の取得が進行に影響しないことを確認します。仮想 A ボタンで桃を3個拾い、中ボスを撃破してから、25秒分の更新中に新しい個体が出ないこと、会話から雪原への遷移を検査します。追加の `--peach100` ではテスト用コピーで桃の配置数と必要数を100に増やし、全個体の取得を確認します。[StarRelay のテスト](../../tests/Smoke/StarRelaySmoke.cpp) は星と師匠の位置へ主人公を移し、仮想ゲームパッドで引き渡します。

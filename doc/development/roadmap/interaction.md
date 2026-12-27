@@ -1,13 +1,13 @@
 # Interaction と Signal / Slot の共通化、マスター会話の移行
 
-手順1〜6の実装とマスターのデータ移行を完了。操作条件は CharacterDesc の InteractionSpec、フェーズごとの有効状態は PhaseDefinition::interactions、会話を始める Slot は PhaseScenario で管理する。[現行の設定方法](../../toykit/phases.md) を参照。次は手順7で Designer から作る収集例を検証する。
+手順1〜7の実装とマスターのデータ移行を完了。操作条件は CharacterDesc の InteractionSpec、フェーズごとの有効状態は PhaseDefinition::interactions、会話を始める Slot は PhaseScenario で管理する。[現行の設定方法](../../toykit/phases.md) を参照。草原の桃収集を Designer の設定例とする。
 
 ## どこに何を設定するか
 
 | 設定先 | 持つもの | 例 |
 |---|---|---|
 | Character / StaticObject の型定義 | 基本の操作、距離、案内文、実行条件、成功時の処理 | Master の Interaction.Activated、Peach の Collect |
-| Scene Layout | 型、位置、個体を参照するための targetId | Peach01、Peach02、Peach03 |
+| Scene Layout | 型、位置、個体を参照するための targetId | Peach1、Peach2、Peach3 |
 | 配置された個体 | 取得済みなどの実行時状態 | Peach01 だけ取得済み |
 | Phase | 必要な個体の有効化・無効化、会話先の差し替え、進行条件 | MasterEvent で会話を有効化、桃を3個取得して遷移 |
 | Scenario / GameFlow | 会話の分岐、選択結果の通知、遷移先 | 「雪原へ行く」で OniTaiji.GoSnow |
@@ -155,11 +155,9 @@ Debug ビルド成功。CTest は51件成功、モジュールのない6件の A
 
 検証記録：SceneTests で Object の保存往復・空 ID の拒否・有効状態の優先順位、LayoutTests で配置の追加と複製を確認。GameplaySmoke で桃とマスターの操作候補、取得時の非表示・衝突停止、連打と再配置、シーン再開、別の配置物の購読とフェーズ切替を確認。Designer の手操作と実機ゲームパッドは手順7で確認する。
 
-### 7. 収集例で共通化を検証して公開する
+### 7. 草原で桃を3個拾って中ボス戦に進む（実装完了）
 
-- 検証用シーンで Peach を3個以上配置し、基本は無効とし、Collect フェーズで Peach 型を一括で有効にする。既存の EventFilter に Item.Collected、itemId = Peach、count = 3 を設定する。対象フェーズ外で先に拾えて進行不能にならないようにする。
-- 2個目まで遷移せず、別種の取得を除外し、3個目で一度だけ遷移することを確認する。計数対象はフェーズ中の取得成功回数。所持数は参照しない。
-- 100個に複製しても操作定義と遷移条件を追加せず、個体ごとに取得できることを確認する。
-- ToyKit、関連 Designer、OniTaiji、StarRelay をビルドし、操作・Phase・Scenario・データ保存の関連 CTest と実機での A ボタン操作を確認する。公開 API、Designer 操作手順、移行後のサンプルを更新し、実施結果と未確認事項を残す。
-
-完了条件は、作品固有の取得コードを追加せず、Designer だけで配置からフェーズ遷移まで再現できること。
+- [Object Designer](../../toykit/designers/object.md) で Peach に取得操作を定義し、草原に3個配置。基本は無効で、Exploration の間だけ Object/Peach を一括で有効にする。
+- [フェーズの遷移条件](../../toykit/phases.md) は Item.Collected、itemId = Peach、count = 3。探索中の取得成功を数え、3個目で MidBoss に進む。草原の敵10体撃破条件は削除し、雪原は維持した。作品固有のコードや新規 API の追加はない。
+- Vulkan の仮想 A ボタン操作で、敵10体の撃破、別種の取得、桃2個では探索が続き、3個目で一度だけ遷移することを確認。中ボス撃破後の師匠との会話、雪原往復も確認した。
+- テスト用コピーで配置を100個、条件の count を100に変更し、保存・再読み込み後に全個体を取得できた。操作定義と遷移条件の数は同じ。Designer の手操作と実機ゲームパッドは未確認。

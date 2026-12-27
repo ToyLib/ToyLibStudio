@@ -15,6 +15,8 @@
 
 ゲームで操作案内を確認し、A ボタンを押します。最寄りの候補が案内から変わったときは押し直します。取得した配置はシーンを開き直すまで復活しません。
 
+**鬼退治のサンプル**　[Peach.json](../../../Game/OniTaiji/KitGear/Objects/Peach.json) は [Peach.glb](../../../Game/OniTaiji/KitGear/Objects/Peach.glb) を使います。Field の配置 ID は Peach1、Peach2、Peach3 です。基本の操作は無効で、Game Flow Designer の Field → Exploration だけで `Object/Peach` を有効にしています。配置を増やす場合も取得設定は1件です。必要な個数は Exploration → MidBoss の回数で変更します。
+
 ## 物にライトを取り付ける
 
 **Lights → Add point light** で点光源、**Add spot light** でスポットライトを追加します。**Light guides** で点光源の半径、スポットの内外角と照射先を確認できます。
