@@ -1,4 +1,4 @@
-#include "KitUI/HUD/HudLayoutDesc.h"
+#include "KitUI/HUD/StandardHud.h"
 #include "KitCore/DefinitionPaths.h"
 #include "KitEvent/EventDesc.h"
 #include <algorithm>
@@ -31,15 +31,25 @@ void Place(const std::vector<HudSlotDesc>& slots, const UIRect& parent, std::map
 }
 } // namespace
 
+const std::vector<StandardHud::Entry>& StandardHud::Catalog()
+{
+    static const std::vector<Entry> entries{
+        {"Interaction hint", {.id = InteractionHint, .type = HudSlotType::Text,
+            .layout = {.anchor = UIAnchor::Bottom, .offset = Vector2(0, -98), .size = Vector2(340, 32)},
+            .widget = HudWidgetStyle{.fontSize = 24}}},
+        {"Dialogue box", {.id = DialogueBox, .type = HudSlotType::MessageBox,
+            .layout = {.anchor = UIAnchor::Bottom, .offset = Vector2(0, -24), .size = Vector2(720, 160)}}}
+    };
+    return entries;
+}
+
 const std::vector<HudSlotDesc>& StandardHud::Slots()
 {
-    static const std::vector<HudSlotDesc> slots{
-        {.id = InteractionHint, .type = HudSlotType::Text,
-         .layout = {.anchor = UIAnchor::Bottom, .offset = Vector2(0, -98), .size = Vector2(340, 32)},
-         .widget = HudWidgetStyle{.fontSize = 24}},
-        {.id = DialogueBox, .type = HudSlotType::MessageBox,
-         .layout = {.anchor = UIAnchor::Bottom, .offset = Vector2(0, -24), .size = Vector2(720, 160)}}
-    };
+    static const auto slots = [] {
+        std::vector<HudSlotDesc> result;
+        for (const auto& entry : Catalog()) result.push_back(entry.preset);
+        return result;
+    }();
     return slots;
 }
 

@@ -23,7 +23,7 @@ HUD Designer の **標準HUDを追加** から選ぶと画面の下部に配置�
 | 操作案内 | `InteractionHint` | Text | 操作対象の案内を表示します。対象がなければ非表示です。フォントと色を変更できます。固定文と時計は指定できません。 |
 | 会話枠 | `DialogueBox` | MessageBox | 台本を再生すると会話と選択肢を表示します。台本の開始条件は [Scene Slot](07-kit-scenario.md#配置したnpcに話しかける) などで設定します。 |
 
-ToyKit の `StandardHud::Slots()` が初期配置の一覧、`StandardHud::Find(id)` が予約 ID に対応するテンプレートを返します。C++ では必要なテンプレートをコピーして配置します。両方を使う例は `SetHudLayout({"Field", StandardHud::Slots()});` です。`HudLayoutDesc::Find(id)` は現在の配置を子まで検索します。
+[StandardHud::Catalog()](../../../ToyKit/include/KitUI/HUD/StandardHud.h) は表示名と初期配置を返し、Gear が表示名を翻訳します。`StandardHud::Slots()` が初期配置の一覧、`StandardHud::Find(id)` が予約 ID に対応するテンプレートを返します。C++ では必要なテンプレートをコピーして配置します。両方を使う例は `SetHudLayout({"Field", StandardHud::Slots()});` です。`HudLayoutDesc::Find(id)` は現在の配置を子まで検索します。
 
 会話の Scene Slot または演出用の会話を登録したシーンで会話枠がない場合は、Check とロード時に警告します。操作案内は任意です。予約 ID への手動バインドはできません。HUD から操作案内を外しても操作は可能です。会話枠を外すと再生中の会話を中断し、再配置するまで `IScene::Dialogue()` は `nullptr` を返します。通常の Text と MessageBox に任意の ID を付けた場合は自動接続されません。
 

@@ -1,3 +1,4 @@
+#include "KitUI/HUD/StandardHud.h"
 #include "TestSupport.h"
 #include "Asset/Font/TextFont.h"
 #include "KitUI/HUD/HudJson.h"
@@ -24,6 +25,11 @@ void HudDocuments()
         catch (const std::runtime_error&) { return true; }
         return false;
     };
+    for (const auto& entry : StandardHud::Catalog())
+    {
+        CHECK(*entry.displayName);
+        CHECK(*StandardHud::Find(entry.preset.id) == entry.preset);
+    }
     HudBindings bindings;
     for (const auto& slot : StandardHud::Slots())
     {

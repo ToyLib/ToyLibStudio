@@ -23,6 +23,7 @@ def sources():
     # Editors pass document errors to Tr(e.what()).
     yield ROOT / "ToyKit/src/KitStudio/HudDocument.cpp"
     yield ROOT / "ToyKit/src/KitUI/HUD/HudJson.cpp"
+    yield ROOT / "ToyKit/src/KitUI/HUD/HudLayoutDesc.cpp"
     yield ROOT / "ToyKit/src/KitStudio/ProjectileDocument.cpp"
 
 

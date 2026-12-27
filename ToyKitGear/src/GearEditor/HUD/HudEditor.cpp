@@ -1,3 +1,4 @@
+#include "KitUI/HUD/StandardHud.h"
 #include "GearUI/Theme.h"
 #include "HudEditor.h"
 #include "KitScene/IScene.h"
@@ -489,10 +490,10 @@ void HudEditor::DrawContents(const UIRect& screen, bool shared)
     if (ImGui::BeginCombo("##standardHud", Tr("Add standard HUD")))
     {
         bool added = false;
-        for (const auto& standard : StandardHud::Slots())
+        for (const auto& entry : StandardHud::Catalog())
         {
-            const char* title = standard.id == StandardHud::InteractionHint ? Tr("Interaction hint") : Tr("Dialogue box");
-            const auto name = std::string(title) + "  (" + standard.id + ")";
+            const auto& standard = entry.preset;
+            const auto name = std::string(Tr(entry.displayName)) + "  (" + standard.id + ")";
             ImGui::BeginDisabled(hud.Find(standard.id) != nullptr);
             if (ImGui::Selectable(name.c_str())) added = AddStandardSlot(standard.id);
             ImGui::EndDisabled();
