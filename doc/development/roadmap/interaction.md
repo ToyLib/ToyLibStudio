@@ -1,6 +1,6 @@
 # Interaction と Signal / Slot の共通化、マスター会話の移行
 
-手順1〜7の実装とマスターのデータ移行を完了。操作条件は CharacterDesc の InteractionSpec、フェーズごとの有効状態は PhaseDefinition::interactions、会話を始める Slot は PhaseScenario で管理する。[現行の設定方法](../../toykit/phases.md) を参照。草原の桃収集を Designer の設定例とする。
+手順1〜8の実装とマスターのデータ移行を完了。操作条件は CharacterDesc の InteractionSpec、フェーズごとの有効状態は PhaseDefinition::interactions、会話を始める Slot は PhaseScenario で管理する。[現行の設定方法](../../toykit/phases.md) を参照。草原の桃収集を Designer の設定例とする。
 
 ## どこに何を設定するか
 
@@ -104,7 +104,7 @@
 | 致死打 | 通常の被弾通知に加えて Character.Died が1件 | 攻撃元が特定できれば1件。撃破数は Character.Died だけで数える |
 
 - [標準定義](../../../ToyKit/src/KitEvent/StandardEvents.cpp) に Scene 宛ての Attack.Hit を追加。OnDamaged の橋渡しを唯一の発行箇所とし、DamageEvent の attacker から攻撃者を解決する。OnAttackHit や弾の衝突から重ねて発行しない。発行時点で攻撃元が失効していれば被弾通知だけを残す。
-- EventSource は攻撃者の定義 ID と実行時個体 ID。payload は被弾者の定義 ID・個体 ID、実減少量 amount、remainingHp。配置 ID、定義 ID、個体 ID の区別と、整数型・文字列型の変換規則を EventDesc とテストで固定する。Scope の配送先と被弾者を混同しない。
+- EventSource は攻撃者の定義 ID、配置 ID（配置がある場合）、実行時個体 ID。payload は被弾者の定義 ID・個体 ID、実減少量 amount、remainingHp。配置 ID、定義 ID、個体 ID の区別と、整数型・文字列型の変換規則を EventDesc とテストで固定する。Scope の配送先と被弾者を混同しない。
 - 同一フレームに2回 HP が減れば2件、1回の範囲攻撃で3体に与えれば3件。既存の被弾系列の後に Attack.Hit を追加し、致死打で Phase が変わる場合も含めて検証する。同じ打撃で次の Phase の条件まで進めない。
 
 完了条件は [CharacterWorkflow](../../../tests/Smoke/CharacterWorkflow.cpp) と GameplaySmoke で上表、同時命中、発射後の退場、ヒットストップと突進の回数を確認できること。
@@ -148,7 +148,7 @@ Debug ビルド成功。CTest は51件成功、モジュールのない6件の A
 
 - StaticObjectDesc に InteractionSpec を追加し、同じ編集パネルで Collect と itemId を設定する。空の itemId を拒否し、保存・再読み込みで設定が一致することを確認する。
 - 配置 ID と TargetHandle を対応付け、Character と同じ経路で操作を登録する。
-- Collect は取得成功時に個体を取得済みにして候補から外し、表示と衝突を無効化してから Scene に Item.Collected を1回送る。EventSource に配置 ID と実行時の個体 ID、payload に itemId と取得者の collectorId を入れる。失敗時は状態を変えず通知もしない。
+- Collect は取得成功時に個体を取得済みにして候補から外し、表示と衝突を無効化してから Scene に Item.Collected を1回送る。EventSource に定義 ID、配置 ID と実行時の個体 ID、payload に itemId と取得者の collectorId を入れる。失敗時は状態を変えず通知もしない。
 - 取得済みの配置 ID はシーン内で保持し、Phase 変更や同一配置の再生成で復活させない。シーンを新規開始したら初期化する。
 
 完了条件は、NPC と桃が重なる場所でも案内した対象だけが反応し、連打や再登録で二重取得しないこと。
@@ -162,9 +162,9 @@ Debug ビルド成功。CTest は51件成功、モジュールのない6件の A
 - Vulkan の仮想 A ボタン操作で、敵10体の撃破、別種の取得、桃2個では探索が続き、3個目で一度だけ遷移することを確認。中ボス撃破後の師匠との会話、雪原往復も確認した。
 - テスト用コピーで配置を100個、条件の count を100に変更し、保存・再読み込み後に全個体を取得できた。操作定義と遷移条件の数は同じ。Designer の手操作と実機ゲームパッドは未確認。
 
-## Phase 8　責務分離と移行後の整理
+## Phase 8　責務分離と移行後の整理（実装完了）
 
-各段階で関連ターゲットをビルドし、テスト結果を確認して個別にコミットする。保存形式を変える場合は既存データを移行し、旧キーを拒否する。
+[標準 HUD](../../reference/toykit/08-kit-hud.md) と [Scene Slot の設定](../../reference/toykit/04-kit-event.md) を参照。発行元の条件は source に集約し、旧キー sourceId と selfOnly を拒否する。既存ゲームに旧キーを含む定義はなかった。
 
 | 段階 | 実装と確認内容 |
 |---|---|
@@ -174,3 +174,10 @@ Debug ビルド成功。CTest は51件成功、モジュールのない6件の A
 | 8.4 | Signal 発行元の定義 ID、配置 ID、個体 ID を分離し、発行・配送経路を検証する。 |
 | 8.5 | Scene Slot の発行元選択を共通化し、保存往復、絞り込み、旧形式の拒否を検証する。 |
 | 8.6 | 旧名称と未使用 API を整理し、文書、全体ビルド、CTest、ゲームの実行を確認する。 |
+
+### Phase 8 の検証記録
+
+- 8.1〜8.3 で会話枠と案内の診断、標準 HUD の追加・保存往復・翻訳、配置 ID の重複回避とフェーズの上書き解除を確認した。
+- 8.4〜8.5 で初回 Enter の発行元、定義と配置の区別、取得物による別オブジェクトの反応、購読設定の保存往復と旧キーの拒否を確認した。
+- 8.6 で全体ビルドと CTest を実施。51 件成功、モジュールのない API 索引 6 件はスキップ。Vulkan で GameplaySmoke、鬼退治の通常・ポーズ帰還・桃100個、StarRelaySmoke、AssetDesignerSmoke、DesignerPreviewSmoke が成功した。Designer の手操作と物理ゲームパッドは未確認。
+- DialogueController::Supports は台本の登録とシーン退出後の解除を確認する SceneTests で利用しているため維持した。

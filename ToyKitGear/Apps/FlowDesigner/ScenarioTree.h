@@ -76,8 +76,8 @@ struct ScenarioTree
         const auto& phase = editor.draft.data.phases.at(editor.selected);
         for (const auto& id : editor.draft.placements.npcs)
         {
-            if (editor.draft.placements.interactions.contains(id) && phase.Present(id) && std::ranges::none_of(phase.events, [&](const auto& talk) {
-                return talk.target == id;
+            if (editor.draft.placements.interactions.contains(id) && phase.Present(id) && std::ranges::none_of(phase.events, [&](const auto& trigger) {
+                return trigger.target == id;
             })) result.push_back(id);
         }
         return result;

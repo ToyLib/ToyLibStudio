@@ -197,7 +197,7 @@ struct PhaseEditor
                     ImGui::SameLine();
                     if (ImGui::SmallButton(Label("Move up")))
                     {
-                        if constexpr (std::is_same_v<T,toy::kit::PhaseScenario>) draft.MoveTalkUp(selected,i);
+                        if constexpr (std::is_same_v<T,toy::kit::PhaseScenario>) draft.MoveTriggerUp(selected,i);
                         else std::swap(items[i],items[i-1]);
                     }
                 }
@@ -205,7 +205,7 @@ struct PhaseEditor
                 ImGui::Spacing();
                 if (remove)
                 {
-                    if constexpr (std::is_same_v<T,toy::kit::PhaseScenario>) draft.RemoveTalk(selected,i);
+                    if constexpr (std::is_same_v<T,toy::kit::PhaseScenario>) draft.RemoveTrigger(selected,i);
                     else items.erase(items.begin()+i);
                     break;
                 }

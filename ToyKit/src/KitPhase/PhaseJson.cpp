@@ -90,17 +90,17 @@ std::string PhasesJson(const PhaseDesc& document)
         write("spawners", phase.spawners, SpawnerStates);
         write("npcs", phase.npcs, NPCStates);
         if (!phase.interactions.empty()) value["interactions"] = phase.interactions;
-        for (const auto& talk : phase.events)
+        for (const auto& trigger : phase.events)
         {
-            if (talk.startDelay)
+            if (trigger.startDelay)
             {
-                value["events"].push_back({{"trigger","PhaseStart"}, {"scenario",talk.scenario},
-                                           {"delay",*talk.startDelay}});
+                value["events"].push_back({{"trigger","PhaseStart"}, {"scenario",trigger.scenario},
+                                           {"delay",*trigger.startDelay}});
                 continue;
             }
-            value["events"].push_back({{"trigger","SceneSlot"}, {"event",talk.signal},
-                {"placementId",talk.target}, {"action","StartScenario"},
-                {"scenario",talk.scenario}, {"playerRole",talk.playerRole}});
+            value["events"].push_back({{"trigger","SceneSlot"}, {"event",trigger.signal},
+                {"placementId",trigger.target}, {"action","StartScenario"},
+                {"scenario",trigger.scenario}, {"playerRole",trigger.playerRole}});
         }
         for (const auto& route : phase.transitions)
         {

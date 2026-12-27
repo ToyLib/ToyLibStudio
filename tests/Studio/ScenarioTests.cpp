@@ -610,8 +610,8 @@ void IntegratedWorkspace()
     copy.RenamePhase("MasterEvent","Renamed");
     auto& rows = copy.data.phases.at("Renamed").events;
     copy.data.phases.at("Exploration").events.push_back(rows.back());
-    copy.MoveTalkUp("Renamed",2);
-    copy.RemoveTalk("Renamed",0);
+    copy.MoveTriggerUp("Renamed",2);
+    copy.RemoveTrigger("Renamed",0);
     copy.DiscardDraft();
     CHECK(rows.size() == 1 && rows.front().scenario == "VillageTalk");
     CHECK(copy.data.phases.at("Exploration").events.size() == 1);

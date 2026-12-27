@@ -264,7 +264,7 @@ struct Navigation
             doc.Save(project.Paths(), project.CurrentEvents());
             if (creating)
             {
-                phases.draft.newTalk.reset();
+                phases.draft.draftLink.reset();
                 entries = ReadScenarios(project.Paths()).files;
             }
             status = Tr("Saved  ") + Utf8(doc.file.filename());
@@ -296,8 +296,8 @@ struct Navigation
             if (changeScene) next.Open(project.Paths(), scene);
             const auto& data = changeScene ? next.data : phases.draft.data;
             const auto& phase = data.phases.at(phaseID);
-            if (!scenario.empty() && std::ranges::none_of(phase.events, [&](const auto& talk) {
-                return talk.scenario == scenario;
+            if (!scenario.empty() && std::ranges::none_of(phase.events, [&](const auto& trigger) {
+                return trigger.scenario == scenario;
             })) throw std::runtime_error(Tr("The file has changed. Open it again."));
             if (changeDoc)
             {
@@ -339,7 +339,7 @@ struct Navigation
         {
             auto available = ScenarioTree::Speakers(phases);
             if (std::ranges::find(available,npc) == available.end())
-                throw std::invalid_argument(Tr("Show an NPC without a talk trigger first."));
+                throw std::invalid_argument(Tr("Show an interactive NPC without a scene slot first."));
         }
         ConfirmReplace(doc.Dirty(), [this, draft = std::move(draft), npc]() mutable {
             Load(std::move(draft));
@@ -467,7 +467,7 @@ struct Navigation
         Open(doc.file);
         const auto it = phases.Phases().find(phases.selected);
         fromPhase = linked && it != phases.Phases().end() &&
-            std::ranges::any_of(it->second.events,[&](const auto& talk) { return talk.scenario == doc.data.eventID; });
+            std::ranges::any_of(it->second.events,[&](const auto& trigger) { return trigger.scenario == doc.data.eventID; });
         revealBranch = fromPhase;
         if (linked && !fromPhase) tree.scope = ScenarioScope::All;
     }

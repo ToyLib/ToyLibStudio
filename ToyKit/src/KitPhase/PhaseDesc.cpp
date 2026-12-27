@@ -100,18 +100,18 @@ void PhaseDesc::Validate() const
                 throw std::invalid_argument("Empty interaction key in " + id + ": " + target);
         bool hasStart = false;
         std::set<std::string> speakers;
-        for (const auto& talk : phase.events)
+        for (const auto& trigger : phase.events)
         {
-            if (talk.startDelay)
+            if (trigger.startDelay)
             {
-                if (!talk.target.empty() || hasStart || talk.scenario.empty() || !std::isfinite(*talk.startDelay) || *talk.startDelay < 0)
+                if (!trigger.target.empty() || hasStart || trigger.scenario.empty() || !std::isfinite(*trigger.startDelay) || *trigger.startDelay < 0)
                     throw std::invalid_argument("Invalid or duplicate PhaseStart in " + id);
                 hasStart = true;
                 continue;
             }
-            talk.SlotFilter();
-            if (!speakers.insert(talk.target).second)
-                throw std::invalid_argument("Duplicate StartScenario slot in " + id + ": " + talk.target);
+            trigger.SlotFilter();
+            if (!speakers.insert(trigger.target).second)
+                throw std::invalid_argument("Duplicate StartScenario slot in " + id + ": " + trigger.target);
         }
     }
 }
@@ -197,12 +197,12 @@ void PhaseDesc::ValidateReferences(const std::vector<std::string>& spawnerIds,
         for (const auto& [target, enabled] : phase.interactions)
             if (std::ranges::find(npcIds, target) != npcIds.end() && !phase.Present(target))
                 throw std::invalid_argument(name + ": Interaction requires Present NPC " + target);
-        for (const auto& talk : phase.events)
+        for (const auto& trigger : phase.events)
         {
-            if (!talk.scenario.empty() && !hasScenario(talk.scenario))
-                throw std::invalid_argument(name + ": Unknown scenario: " + talk.scenario);
-            if (!talk.startDelay && !phase.Present(talk.target))
-                throw std::invalid_argument(name + ": Interaction requires Present NPC " + talk.target);
+            if (!trigger.scenario.empty() && !hasScenario(trigger.scenario))
+                throw std::invalid_argument(name + ": Unknown scenario: " + trigger.scenario);
+            if (!trigger.startDelay && !phase.Present(trigger.target))
+                throw std::invalid_argument(name + ": Interaction requires Present NPC " + trigger.target);
         }
     }
 }

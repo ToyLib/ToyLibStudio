@@ -81,17 +81,17 @@ struct ProjectTree
                     if (active && nav.view == View::Scene) ImGui::PopStyleColor();
                     if (click()) visit = [this,scene,id] { nav.VisitBranch(scene,id); };
                     if (!show) continue;
-                    for (const auto& talk : scenarios)
+                    for (const auto& trigger : scenarios)
                     {
-                        if (talk.scenario.empty()) continue;
-                        const bool same = talk.scenario == nav.doc.data.eventID;
-                        const bool selectedTalk = active && nav.fromPhase && nav.view == View::Scenario && same;
-                        ImGui::TreeNodeEx(talk.startDelay ? "##auto" : talk.target.c_str(),flags | ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_Bullet |
-                            ImGuiTreeNodeFlags_NoTreePushOnOpen | (selectedTalk ? ImGuiTreeNodeFlags_Selected : 0),
-                            "%s%s%s",talk.scenario.c_str(),talk.startDelay ? Tr(" (auto)") : "",same && dirty ? " *" : "");
+                        if (trigger.scenario.empty()) continue;
+                        const bool same = trigger.scenario == nav.doc.data.eventID;
+                        const bool selectedTrigger = active && nav.fromPhase && nav.view == View::Scenario && same;
+                        ImGui::TreeNodeEx(trigger.startDelay ? "##auto" : trigger.target.c_str(),flags | ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_Bullet |
+                            ImGuiTreeNodeFlags_NoTreePushOnOpen | (selectedTrigger ? ImGuiTreeNodeFlags_Selected : 0),
+                            "%s%s%s",trigger.scenario.c_str(),trigger.startDelay ? Tr(" (auto)") : "",same && dirty ? " *" : "");
                         if (ImGui::IsItemClicked())
-                            visit = [this,scene,id,key = talk.scenario] { nav.VisitBranch(scene,id,key); };
-                        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s / %s",talk.startDelay ? Tr("Phase start") : talk.target.c_str(),talk.scenario.c_str());
+                            visit = [this,scene,id,key = trigger.scenario] { nav.VisitBranch(scene,id,key); };
+                        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s / %s",trigger.startDelay ? Tr("Phase start") : trigger.target.c_str(),trigger.scenario.c_str());
                     }
                     ImGui::TreePop();
                 }
@@ -214,7 +214,7 @@ struct ProjectTree
         if (linked)
         {
             ImGui::Text("%s / %s",Utf8(nav.phases.draft.file.parent_path().filename()).c_str(),nav.phases.selected.c_str());
-            if (speakers.empty()) ImGui::TextWrapped("%s",Tr("Show an NPC without a talk trigger first."));
+            if (speakers.empty()) ImGui::TextWrapped("%s",Tr("Show an interactive NPC without a scene slot first."));
             else PhaseEditor::Pick("NPC",speaker,speakers);
             ImGui::TextWrapped("%s",Tr("Save the scenario first, then save the phase."));
         }

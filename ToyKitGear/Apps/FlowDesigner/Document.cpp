@@ -145,16 +145,16 @@ void Preview::Restart()
     finished = false;
 }
 
-void PhaseDraft::LinkDraft(const std::string& phase, toy::kit::PhaseScenario talk)
+void PhaseDraft::LinkDraft(const std::string& phase, toy::kit::PhaseScenario trigger)
 {
     auto& rows = data.phases.at(phase).events;
-    rows.push_back(std::move(talk));
-    newTalk = NewTalk{phase, rows.back().scenario, rows.size()-1};
+    rows.push_back(std::move(trigger));
+    draftLink = DraftScenarioLink{phase, rows.back().scenario, rows.size()-1};
 }
 
 void PhaseDraft::DiscardDraft()
 {
-    auto link = std::exchange(newTalk, {});
+    auto link = std::exchange(draftLink, {});
     if (!link || !data.phases.contains(link->phase)) return;
     auto& rows = data.phases.at(link->phase).events;
     if (link->index < rows.size() && rows[link->index].scenario == link->scenario)
@@ -164,33 +164,33 @@ void PhaseDraft::DiscardDraft()
 void PhaseDraft::RenamePhase(const std::string& from, const std::string& to)
 {
     data.Rename(from,to);
-    if (newTalk && newTalk->phase == from) newTalk->phase = to;
+    if (draftLink && draftLink->phase == from) draftLink->phase = to;
 }
 
 void PhaseDraft::RemovePhase(const std::string& id)
 {
     data.Remove(id);
-    if (newTalk && newTalk->phase == id) newTalk.reset();
+    if (draftLink && draftLink->phase == id) draftLink.reset();
 }
 
-void PhaseDraft::MoveTalkUp(const std::string& phase, size_t index)
+void PhaseDraft::MoveTriggerUp(const std::string& phase, size_t index)
 {
     auto& rows = data.phases.at(phase).events;
     if (!index || index >= rows.size()) return;
     std::swap(rows[index],rows[index-1]);
-    if (!newTalk || newTalk->phase != phase) return;
-    if (newTalk->index == index) --newTalk->index;
-    else if (newTalk->index == index-1) ++newTalk->index;
+    if (!draftLink || draftLink->phase != phase) return;
+    if (draftLink->index == index) --draftLink->index;
+    else if (draftLink->index == index-1) ++draftLink->index;
 }
 
-void PhaseDraft::RemoveTalk(const std::string& phase, size_t index)
+void PhaseDraft::RemoveTrigger(const std::string& phase, size_t index)
 {
     auto& rows = data.phases.at(phase).events;
     if (index >= rows.size()) return;
     rows.erase(rows.begin()+index);
-    if (!newTalk || newTalk->phase != phase) return;
-    if (newTalk->index == index) newTalk.reset();
-    else if (newTalk->index > index) --newTalk->index;
+    if (!draftLink || draftLink->phase != phase) return;
+    if (draftLink->index == index) draftLink.reset();
+    else if (draftLink->index > index) --draftLink->index;
 }
 
 } // namespace flow_designer

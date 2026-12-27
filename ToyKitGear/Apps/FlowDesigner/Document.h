@@ -45,22 +45,22 @@ using toy::kit::ReadScenarios;
 struct PhaseDraft : toy::kit::PhaseFile
 {
     // この下書きで新規台本と同時に作った行だけを追跡する。再読込・シーン変更で破棄される。
-    struct NewTalk
+    struct DraftScenarioLink
     {
         std::string phase, scenario;
         size_t index;
     };
-    std::optional<NewTalk> newTalk;
-    void LinkDraft(const std::string& phase, toy::kit::PhaseScenario talk);
+    std::optional<DraftScenarioLink> draftLink;
+    void LinkDraft(const std::string& phase, toy::kit::PhaseScenario trigger);
     void DiscardDraft();
     void RenamePhase(const std::string& from, const std::string& to);
     void RemovePhase(const std::string& id);
-    void MoveTalkUp(const std::string& phase, size_t index);
-    void RemoveTalk(const std::string& phase, size_t index);
+    void MoveTriggerUp(const std::string& phase, size_t index);
+    void RemoveTrigger(const std::string& phase, size_t index);
     void Open(const toy::kit::DefinitionPaths& paths, const fs::path& scene)
     {
         PhaseFile::Open(paths, scene);
-        newTalk.reset();
+        draftLink.reset();
     }
 };
 

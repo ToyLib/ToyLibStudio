@@ -62,8 +62,8 @@ struct Workspace : Navigation
         else PhaseToolbar();
         if (status.empty() && !(view == View::Scene && phases.matrix))
         {
-            const char* hint = view == View::Scene ? "Select a phase to edit transitions. Double-click for spawn states and talk triggers."
-                : view == View::Phase ? "Edit weather, time, BGM, spawn states and talk triggers for this phase."
+            const char* hint = view == View::Scene ? "Select a phase to edit transitions. Double-click for spawn states and scenario triggers."
+                : view == View::Phase ? "Edit weather, time, BGM, spawn states and scenario triggers for this phase."
                 : "Drag a dot to connect  /  Drag background to pan  /  Wheel to zoom";
             ImGui::TextDisabled("%s",Tr(hint));
         }

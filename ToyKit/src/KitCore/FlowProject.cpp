@@ -39,10 +39,10 @@ std::vector<ScenarioTransition> FlowProject::ScenarioTransitions() const
         for (const auto& [phaseID,phase] : scene.phases->phases)
         {
             std::set<std::string> seen;
-            for (const auto& talk : phase.events)
+            for (const auto& trigger : phase.events)
             {
-                auto it = scenarios.find(talk.scenario);
-                if (it == scenarios.end() || !seen.insert(talk.scenario).second) continue;
+                auto it = scenarios.find(trigger.scenario);
+                if (it == scenarios.end() || !seen.insert(trigger.scenario).second) continue;
                 for (const auto& signal : CollectEventReferences(it->second))
                 {
                     auto match = [&](const auto& routes, const auto& owner) {
