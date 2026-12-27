@@ -9,6 +9,7 @@ void MenuEditor::Load(const std::string& id)
     document.Open(id);
     testing = false;
     draft = document.Baseline();
+    staticRows.clear();
     selected = 0;
     error.clear();
 }
@@ -39,7 +40,7 @@ void MenuEditor::StartTest()
     error.clear();
 }
 
-void MenuEditor::Draw()
+void MenuEditor::Draw(const std::vector<std::string>& providers)
 {
     ImGui::SeparatorText(Tr("Menu Designer"));
     if (testing) { Test(); return; }
@@ -58,6 +59,7 @@ void MenuEditor::Draw()
         if (create)
         {
             document.Create(newId);
+            staticRows.clear();
             draft = document.Baseline();
             draft.items.push_back({.label = Tr("Close"), .action = MenuActionType::Close});
             newId.clear();
@@ -102,7 +104,7 @@ void MenuEditor::Draw()
             {
                 StartTest();
             }
-            Inspector();
+            Inspector(providers);
         }
     }
     catch (const std::exception& e) { error = e.what(); }
@@ -131,7 +133,8 @@ void MenuEditor::Test()
         bool decide = keys && ImGui::IsKeyPressed(ImGuiKey_Enter, false);
         bool back = keys && ImGui::IsKeyPressed(ImGuiKey_Backspace, false);
         if (keys) preview.Move(ImGui::IsKeyPressed(ImGuiKey_DownArrow) - ImGui::IsKeyPressed(ImGuiKey_UpArrow));
-        if (preview.asking)
+        if (page.dynamic) Sample(page);
+        else if (preview.asking)
         {
             ImGui::TextWrapped("%s", page.items.at(preview.Index()).question.c_str());
             if (ImGui::Button(Label("Yes"))) decide = true;
@@ -162,14 +165,90 @@ void MenuEditor::Test()
     for (const auto& entry : preview.events) ImGui::TextUnformatted(entry.c_str());
 }
 
-void MenuEditor::Inspector()
+void MenuEditor::Sample(const MenuDesc& page)
+{
+    const auto& settings = *page.dynamic;
+    if (ImGui::SliderInt(Label("Sample rows"), &preview.sampleCount, 0, 32)) preview.Index() = 0;
+    if (!preview.sampleCount)
+        ImGui::TextWrapped("%s", settings.emptyText.empty() ? "—" : settings.emptyText.c_str());
+    const bool detail = settings.layout == MenuLayout::DetailList;
+    const int rows = detail ? settings.visibleRows : preview.sampleCount;
+    const int first = std::max(0, preview.Index() - rows + 1);
+    for (int i = first; i < std::min(preview.sampleCount, first + rows); ++i)
+    {
+        std::string label = std::string(Tr("Sample")) + " " + std::to_string(i+1);
+        if (settings.showValue) label += "     × " + std::to_string(i+1);
+        if (ImGui::Selectable(label.c_str(), preview.Index() == i, 0, {0, page.itemHeight})) preview.Index() = i;
+    }
+    if (detail && preview.sampleCount)
+    {
+        ImGui::Separator();
+        if (settings.showIcon)
+        {
+            const auto p = ImGui::GetCursorScreenPos();
+            ImGui::GetWindowDrawList()->AddCircleFilled({p.x+20,p.y+20}, 18.f, IM_COL32(247,143,96,255));
+            ImGui::Dummy({40,40});
+            ImGui::SameLine();
+        }
+        if (settings.showDescription) ImGui::TextWrapped("%s %d", Tr("Sample description"), preview.Index()+1);
+    }
+    if (ImGui::Button(Label("Back"))) preview.Back();
+}
+
+void MenuEditor::Inspector(const std::vector<std::string>& providers)
 {
     ImGui::InputText(Label("Title"), &draft.title);
     ImGui::Checkbox(Label("Pause game"), &draft.pauseGame);
     ImGui::SameLine();
+    ImGui::BeginDisabled(draft.dynamic.has_value());
     ImGui::Checkbox(Label("Allow cancel"), &draft.allowCancel);
+    ImGui::EndDisabled();
+    bool dynamic = draft.dynamic.has_value();
+    if (ImGui::Checkbox(Label("Dynamic list"), &dynamic))
+    {
+        selected = 0;
+        if (dynamic)
+        {
+            staticRows = std::move(draft.items);
+            draft.items.clear();
+            draft.dynamic.emplace();
+            draft.allowCancel = true;
+            draft.width = std::max(520.f, draft.width);
+            draft.itemHeight = std::max(36.f, draft.itemHeight);
+        }
+        else
+        {
+            draft.dynamic.reset();
+            draft.items = std::move(staticRows);
+        }
+    }
     ImGui::DragFloat(Label("Width"), &draft.width, 1, 64, 4096, "%.0f");
     ImGui::DragFloat(Label("Row height"), &draft.itemHeight, 1, 16, 256, "%.0f");
+    if (draft.dynamic)
+    {
+        auto& spec = *draft.dynamic;
+        ImGui::InputText(Label("Provider ID"), &spec.provider);
+        if (ImGui::BeginCombo(Label("Scene providers"), spec.provider.c_str()))
+        {
+            for (const auto& id : providers)
+                if (ImGui::Selectable(id.c_str(), id == spec.provider)) spec.provider = id;
+            ImGui::EndCombo();
+        }
+        if (std::ranges::find(providers, spec.provider) == providers.end())
+            ImGui::TextWrapped("%s", Tr("Provider not registered in this scene."));
+        bool detail = spec.layout == MenuLayout::DetailList;
+        if (ImGui::Checkbox(Label("Detail list"), &detail))
+            spec.layout = detail ? MenuLayout::DetailList : MenuLayout::ChoiceList;
+        ImGui::InputText(Label("Empty text"), &spec.emptyText);
+        ImGui::Checkbox(Label("Show value"), &spec.showValue);
+        if (detail)
+        {
+            ImGui::SliderInt(Label("Visible rows"), &spec.visibleRows, 1, 16);
+            ImGui::Checkbox(Label("Show icon"), &spec.showIcon);
+            ImGui::Checkbox(Label("Show description"), &spec.showDescription);
+        }
+        return;
+    }
     ImGui::SeparatorText(Tr("Menu items"));
     auto& items = draft.items;
     for (int i = 0; i < int(items.size()); ++i)

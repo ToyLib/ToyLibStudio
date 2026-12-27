@@ -9,6 +9,7 @@ class MenuPreview
     MenuTree menus;
     std::vector<Page> pages;
 public:
+    int sampleCount = 8;
     bool asking = false;
     std::vector<std::string> events;
     void Start(MenuTree tree, const std::string& id)
@@ -24,7 +25,8 @@ public:
     void Move(int step)
     {
         if (!Active() || asking) return;
-        const int n = int(Current().items.size());
+        const int n = Current().dynamic ? sampleCount : int(Current().items.size());
+        if (!n) return;
         Index() = (Index() + step + n) % n;
     }
     void Back()
@@ -35,6 +37,11 @@ public:
     void Decide()
     {
         if (!Active()) return;
+        if (Current().dynamic)
+        {
+            if (sampleCount) events.push_back(Current().dynamic->provider + " → #" + std::to_string(Index()+1));
+            return;
+        }
         const auto& item = Current().items.at(Index());
         if (!asking && !item.question.empty()) { asking = true; return; }
         asking = false;

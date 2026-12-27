@@ -38,6 +38,10 @@ void MenuFiles()
     doc.Save(details);
     doc.Open("Details");
     CHECK(doc.Baseline() == details);
+    HudLayoutDesc pause;
+    pause.id = "Field";
+    pause.pauseMenu = "Details";
+    CHECK(rejects([&] { SaveHudLayout(paths, pause, {}); }));
     details.items.push_back({"Mix", "Test.Pick"});
     CHECK(rejects([&] { doc.Save(details); }));
     details.items.clear();
@@ -151,6 +155,11 @@ void OniTaijiHudSettings()
     draw();
     io.AddKeyEvent(ImGuiKey_DownArrow, false);
     io.AddKeyEvent(ImGuiKey_Enter, true);
+    draw();
+    io.AddKeyEvent(ImGuiKey_Enter, false);
+    menuEditor.Open("Inventory");
+    draw();
+    menuEditor.StartTest();
     draw();
     ImGui::DestroyContext(context);
     ImGui::SetCurrentContext(previous);

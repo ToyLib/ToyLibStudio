@@ -8,7 +8,7 @@ class MenuEditor
 public:
     explicit MenuEditor(const DefinitionPaths& paths) : document(paths) {}
     void Open(const std::string& id);
-    void Draw();
+    void Draw(const std::vector<std::string>& providers = {});
     void StartTest();
     void Check(std::vector<std::string>& issues) const;
     bool Dirty() const { return !draft.id.empty() && (document.IsNew() || draft != document.Baseline()); }
@@ -20,7 +20,9 @@ private:
     MenuPreview preview;
     bool testing = false;
     void Test();
-    void Inspector();
+    std::vector<MenuItemDesc> staticRows;
+    void Inspector(const std::vector<std::string>& providers);
+    void Sample(const MenuDesc& page);
     void Load(const std::string& id);
 };
 } // namespace toy::kit::gear

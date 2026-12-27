@@ -598,7 +598,12 @@ void SaveHudLayout(const DefinitionPaths& paths, const HudLayoutDesc& hud, const
     const auto file = paths.HudDestination(hud.id);
     if (file.empty()) throw std::runtime_error("Invalid HUD destination");
     const auto data = EncodeHudLayout(hud);
-    if (!hud.pauseMenu.empty()) ResolveMenus(paths, ReadMenu(paths, hud.pauseMenu));
+    if (!hud.pauseMenu.empty())
+    {
+        const auto menu = ReadMenu(paths, hud.pauseMenu);
+        if (menu.dynamic) throw std::runtime_error("Pause menu requires static actions");
+        ResolveMenus(paths, menu);
+    }
     for (const auto& slot : hud.slots)
         if (slot.menu) ResolveMenus(paths, ReadMenu(paths, slot.menu->id));
     const bool saved = detail::SaveJsonFromText(file, data, original);

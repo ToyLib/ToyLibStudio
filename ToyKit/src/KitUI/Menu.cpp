@@ -183,6 +183,7 @@ std::vector<MenuAction> IScene::PauseActions(const std::string& id)
     try
     {
         const auto menu = ReadMenu(Paths(), id);
+        if (menu.dynamic) throw std::runtime_error("Pause menu requires static actions");
         for (const auto& item : menu.items) result.push_back(BindMenuAction(item, id, true));
     }
     catch (const std::exception& e) { toy::LogWarn("Pause menu %s: %s", id.c_str(), e.what()); }
