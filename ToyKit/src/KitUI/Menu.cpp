@@ -1,6 +1,8 @@
 #include "KitUI/Menu.h"
 #include "KitScene/IScene.h"
 #include "UI/UIStack.h"
+#include <memory>
+#include <utility>
 
 namespace toy::kit {
 
@@ -46,13 +48,14 @@ bool IScene::RegisterMenu(MenuDesc desc, MenuHandler handler, MenuItemsProvider 
 bool IScene::OpenMenu(const std::string& id)
 {
     auto it = mMenus.find(id);
-    if (!mApp || it == mMenus.end() || IsMenuOpen(id))
+    if (!mApp || it == mMenus.end() || (it->second.screen && it->second.screen->IsOpen()))
     {
         return false;
     }
     auto& menu = it->second;
     const auto& desc = menu.desc;
-    const auto items = menu.provider ? menu.provider() : desc.items;
+    const auto supplied = menu.provider ? menu.provider() : std::vector<MenuItemDesc>{};
+    const auto& items = menu.provider ? supplied : desc.items;
     if (!ValidMenuItems(items))
     {
         return false;

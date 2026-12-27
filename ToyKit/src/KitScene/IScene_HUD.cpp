@@ -93,18 +93,20 @@ bool IScene::OpenHudMenu(const InputState& input)
 {
     for (const auto& slot : mHud.Layout().slots)
     {
-        if (!slot.menu || !std::ranges::any_of(slot.menu->buttons, [&](Button b) { return input.Pressed(b); }))
+        if (!slot.menu || slot.menu->items.empty() || !std::ranges::any_of(slot.menu->buttons, [&](Button b) { return input.Pressed(b); }))
             continue;
         if (!mHudMenu) mHudMenu = CreateActor<ChoiceListActor>(StandardUI::Menu());
         auto layout = slot.layout;
         layout.size.y = 0; // 高さは項目数に追従する。
         mHudMenu->SetListLayout(layout);
-        std::vector<std::string> labels;
-        for (const auto& item : slot.menu->items) labels.push_back(item.label);
-        mHudMenu->Show(labels, [this, items = slot.menu->items](int index) {
-            if (index >= 0 && size_t(index) < items.size() && !items[index].event.empty())
-                EmitHudEvent(items[index].event);
-        });
+        std::vector<MenuAction> actions;
+        for (const auto& item : slot.menu->items)
+        {
+            actions.push_back({item.label, [this, event = item.event] {
+                if (!event.empty()) EmitHudEvent(event);
+            }});
+        }
+        detail::ShowMenuActions(*mHudMenu, std::move(actions));
         return true;
     }
     return false;
