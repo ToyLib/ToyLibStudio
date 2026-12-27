@@ -18,6 +18,7 @@
 #include "KitGameplay/MovementUtil.h"
 #include "KitGameplay/ResourcePool.h"
 #include "KitProjectile/ProjectileMotion.h"
+#include "KitUI/MenuDesc.h"
 #include "KitUI/PauseMenu.h"
 #include "KitCharacter/CharacterFile.h"
 #include "Utils/JsonHelper.h"
@@ -554,6 +555,11 @@ void ProjectileFlight()
 
 void ConfirmedMenu()
 {
+    CHECK(!ValidMenuItems({}));
+    CHECK(!ValidMenuItems({{"", "use"}}));
+    CHECK(!ValidMenuItems({{"Potion", ""}}));
+    CHECK(ValidMenuItems({{"Potion", "use"}, {"Bag", "open", false}}));
+
     struct Dialog
     {
         std::function<void(bool)> result;
