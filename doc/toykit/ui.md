@@ -371,7 +371,9 @@ void ProcessInput(const toy::InputState& input) override
 - `closeMenu` の既定値は true です。false の場合、同じ一覧と選択位置を復元してから通知するので、子画面から戻ると元の項目が選択されています。
 - 入力はメニューが占有します。`pauseGame` の既定値は false です。親が停止を要求していれば、子が false でも停止が続きます。
 - `items` と `dynamic` は排他です。動的一覧は開くたびに供給元を呼び出し、0 件なら `emptyText` を表示します。B で戻れる設定が必要です。供給元が未登録なら開けません。
-- `RegisterMenuProvider` の第3引数を省くと閲覧専用になります。指定すると決定時にメニュー ID と行 ID を通知します。[持ち物の例](inventory.md) を参照してください。
+- `RegisterMenuProvider` の第3引数を省くと閲覧専用になります。指定する `MenuSelection` はメニュー ID と行 ID を受け取り、結果メッセージを文字列で返します。空文字なら操作案内を表示します。
+- `DetailList` の `actionLabel` は決定操作の表示名です。`question` は選択行の表示名を `{label}` に展開します。空欄で確認を省略します。キャンセル時は通知しません。
+- `refreshOnSelect` が true なら開いたまま供給元を再取得し、行 ID を基準に選択を復元して結果を表示します。行が消えた場合は同じ位置か末尾を選びます。false なら閉じてから通知します。[持ち物の例](inventory.md) を参照してください。
 - 登録はシーン単位です。未登録の ID は保存済み定義を検索します。表示中のメニューは再度開けません。`IsMenuOpen(id)` は親も含めて判定し、`CloseMenu(id)` は最前面だけを閉じます。
 
 [MenuDocument](../../ToyKit/include/KitStudio/MenuDocument.h) が編集と競合検出を担当し、[MenuJson](../../ToyKit/include/KitUI/MenuJson.h) が `KitGear/Menus/<ID>.json` を型付きデータに変換します。保存済み HUD、既定の HUD、他のメニューから参照中の定義は削除できません。C++ の文字列や未保存の下書きからの参照は削除検査に含まれません。

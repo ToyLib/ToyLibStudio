@@ -1,6 +1,6 @@
 # 持ち物と動的一覧
 
-鬼退治では草原と雪原で **X**（キーボードの **C**）を押し、**持ち物** を **A**（Z）で選びます。上下で説明を切り替え、**B**（X）で一階層戻ります。L2＋X は回復、Start はポーズです。持ち物は閲覧専用です。
+鬼退治では草原と雪原で **X**（キーボードの **C**）を押し、**持ち物** を **A**（Z）で選びます。上下で説明を切り替え、**B**（X）で一階層戻ります。L2＋X は回復、Start はポーズです。桃を選んで **A** を押し、「はい」で1個食べると HP が最大30回復します。確認中の **B** はキャンセルです。
 
 ## 桃を追加する仕組み
 
@@ -9,7 +9,7 @@
 3. Game は起動時に `LoadItemCatalog(paths)` で定義を読み、プレイ中の `Inventory` を `BindInventory` で各フィールドに渡します。定義変更は次回起動時に反映されます。
 4. 取得成功時に配置が消え、[イベント](../reference/toykit/04-kit-event.md)が発行されます。桃は999個までです。上限時には配置が残り、フェーズの取得回数も増えません。
 
-草原に戻ると桃は再配置されます。中ボス出現にはそのフェーズで3回取得する必要があります。所持数は雪原へ引き継ぎ、タイトルに戻るとリセットします。使用効果とセーブは未実装です。
+草原に戻ると桃は再配置されます。中ボス出現にはそのフェーズで3回取得する必要があります。所持数は雪原へ引き継ぎ、タイトルに戻るとリセットします。セーブにはまだ対応していません。
 
 ## 定義と状態
 
@@ -17,10 +17,37 @@ ToyKit の [ItemDesc](../../ToyKit/include/KitItem/ItemDesc.h) が定義を表�
 
 [Inventory](../../ToyKit/include/KitItem/Inventory.h) の `Count`、`Has`、`CanAdd` で照会します。`Add` と `Remove` は未定義 ID、非正数、上限超過や不足で false を返し、個数を変更しません。`Items()` は所持中の項目を sortOrder、ID の順に返します。直接の増減や `Clear()` はフィールドの取得イベントを発行しません。
 
+## 使用効果を編集する
+
+Asset Designer で「使用可能」をオンにして HP 回復量を指定します。「使用時に消費」をオンにすると、使うたびに1個減ります。「HP回復を追加」で効果を追加でき、複数あれば順に適用します。使用不可の収集品は「使用可能」をオフにします。
+
+`ItemDesc::use` は任意です。指定する場合は `consume` と1件以上の `effects` が必要です。現在の効果は `HealHP` のみで、`amount` は正の整数です。未対応の効果や不正な値を含む定義は保存・読み込みの段階で拒否します。
+
+[ItemUse API](../../ToyKit/include/KitItem/ItemUse.h) は所持品、アイテム ID、対象の Character を受け取ります。
+
+```cpp
+using namespace toy::kit;
+const bool enabled = item_use::CanUse(bag, "Peach", player) == ItemUseResult::Success;
+// 決定時には Use が現在の状態でもう一度判定する。
+const auto result = item_use::Use(bag, "Peach", player);
+```
+
+| 結果 | 動作 |
+|---|---|
+| Success | 最大 HP を上限に回復。消費設定は効果数にかかわらず1回適用 |
+| NotOwned | 未所持 |
+| NotUsable | 使用設定なし |
+| InvalidTarget | HP 情報なし、または戦闘不能 |
+| NoEffect | HP 満タン |
+
+失敗時に HP と所持数は変わりません。鬼退治では使用できない行でも説明を読めます。成功すると Game 側が HUD を更新し、[使用イベント](../reference/toykit/04-kit-event.md)を送ります。イベントの購読側で同じアイテムを再度消費しないでください。
+
 ## Menu Designer で一覧を作る
 
 [MainMenu](../../Game/OniTaiji/KitGear/Menus/MainMenu.json) の静的な項目から OpenMenu で [Inventory](../../Game/OniTaiji/KitGear/Menus/Inventory.json) に遷移します。HUD のポーズ追加項目にも静的メニューを指定し、動的一覧には OpenMenu で移動します。
 
 一覧では供給元に `PlayerInventory`、レイアウトに `DetailList` を選びます。表示行数、空のときの文言、アイコン、値、説明の表示を調整できます。プレビューはサンプル行で空状態とスクロールを確認できます。ゲームの所持品や選択処理には触れません。
 
-実行時は [Game 側の登録処理](../../Game/OniTaiji/src/GameApp.cpp) が開くたびに所持品を汎用の `MenuEntry` に変換します。別の一覧を作るときも同じ[メニュー API](ui.md)で供給元を追加できます。
+「決定操作の表示名」を「使う」、「確認メッセージ」を「{label}を食べますか？」に設定します。「決定後も開いたまま再取得」をオンにすると、決定後に所持数と使用可否が更新されます。最後の1個を使い切るとその行が消えます。プレビューでの決定はログに記録されます。
+
+実行時は [Game 側の登録処理](../../Game/OniTaiji/src/FieldScene.cpp) が開くたびに所持品を汎用の `MenuEntry` に変換します。別の一覧を作るときも同じ[メニュー API](ui.md)で供給元を追加できます。

@@ -151,6 +151,8 @@ void LogGrounding(toy::kit::Prefab& body)
 
 Scene と Character Designer のプレビューは [BindDamageEvents](../../../ToyKit/include/KitScene/SceneCharacters.h) を個体ごとに一度呼びます。通常のシーンに登録した個体には追加の接続は不要です。
 
+鬼退治では使用成功時に `Item.Used`（itemId、実際の回復量 healed）を送ります。消費時には続けて `Inventory.Changed`（itemId、消費後の count）を送ります。キャンセルや使用不可の場合はどちらも送りません。[ItemUse API](../../toykit/inventory.md) 自体はイベントを発行しません。
+
 所持品に追加できたときに `Inventory.Changed`（itemId、追加後の count）を、上限超過時に `Inventory.Full`（itemId）を送ります。失敗した配置は残ります。
 
 StaticObject の取得が成立すると表示と衝突を無効にしてから `Item.Collected` を1件送ります。発行元の `definitionId` は型名（例 `Object/Peach`）、`placementId` は配置の `targetId`、`instanceId` は実行時の個体 ID、payload の `itemId` は取得種別、`collectorId` はプレイヤーの定義 ID です。`CollectEventReferences(const ObjectDesc&)` で保存済みの取得設定を検索できます。
