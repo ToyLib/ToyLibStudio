@@ -184,7 +184,7 @@ void CheckMeleeRoute(toy::Application& app, const CharacterDesc& player, const C
 void CheckPreviewRoute(toy::Application& app, CharacterDesc hero, const CharacterDesc& enemy)
 {
     hero.player->lockOn = false;
-    hero.sceneSlots = {{{"Attack.Hit", {{"amount", 19}}}, "", true}};
+    hero.sceneSlots = {{{"Attack.Hit", {{"amount", 19}}}, {SourceKind::Self}}};
     const auto before = hero;
     rt::StateGraph graph{hero.stateGraph, "Waiting",
         {{"Waiting", "ToyKit.Inactive", {}, {}, "C++"}, {"Confirmed", "ToyKit.Inactive", {}, {}, "C++"}},

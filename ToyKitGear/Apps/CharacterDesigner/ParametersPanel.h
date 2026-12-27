@@ -91,7 +91,7 @@ inline void ChangeRole(CharacterDesc& c, CharacterRole role)
 }
 
 inline void SceneSlots(CharacterDesc& actor, const toy::kit::EventRegistry& registry,
-                       const std::map<std::string, CharacterDesc>& characters)
+                       const std::vector<toy::kit::SlotSource>& sources)
 {
     using namespace toy::kit;
     ImGui::PushID("SceneSlots");
@@ -102,28 +102,16 @@ inline void SceneSlots(CharacterDesc& actor, const toy::kit::EventRegistry& regi
         ImGui::PushID(static_cast<int>(i));
         auto& slot = slots[i];
         gear::EditEventFilter(registry, slot.when, EventUse::SceneSlot);
-        const char* current = slot.selfOnly ? Tr("This instance") :
-                              slot.sourceId.empty() ? Tr("All sources") : slot.sourceId.c_str();
-        if (ImGui::BeginCombo(Label("Signal source"), current))
+        auto label = [](const SlotSource& source) -> std::string {
+            if (source.kind == SourceKind::All) return Tr("All sources");
+            if (source.kind == SourceKind::Self) return Tr("This instance");
+            return std::string(source.kind == SourceKind::Definition ? Tr("Definition ID") : Tr("Placement ID"))
+                + " / " + source.id;
+        };
+        if (ImGui::BeginCombo(Label("Signal source"), label(slot.source).c_str()))
         {
-            if (ImGui::Selectable(Tr("All sources"), !slot.selfOnly && slot.sourceId.empty()))
-            {
-                slot.selfOnly = false;
-                slot.sourceId.clear();
-            }
-            if (ImGui::Selectable(Tr("This instance"), slot.selfOnly))
-            {
-                slot.selfOnly = true;
-                slot.sourceId.clear();
-            }
-            for (const auto& [id, data] : characters)
-            {
-                if (data.role != CharacterRole::None && ImGui::Selectable(id.c_str(), id == slot.sourceId))
-                {
-                    slot.selfOnly = false;
-                    slot.sourceId = id;
-                }
-            }
+            for (const auto& source : sources)
+                if (ImGui::Selectable(label(source).c_str(), slot.source == source)) slot.source = source;
             ImGui::EndCombo();
         }
         bool remove = ImGui::SmallButton(Label("Remove"));
@@ -135,9 +123,7 @@ inline void SceneSlots(CharacterDesc& actor, const toy::kit::EventRegistry& regi
     try
     {
         ValidateSceneSlots(slots, &registry);
-        character::ValidateSlotSources(actor, [&](const auto& id) {
-            return characters.contains(id) && characters.at(id).role != CharacterRole::None;
-        });
+        character::ValidateSlotSources(actor, sources);
     }
     catch (const std::exception& e) { gear::EventProblem(e.what()); }
     ImGui::PopID();

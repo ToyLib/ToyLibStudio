@@ -41,6 +41,7 @@ struct BehaviorIndex
         }
         return definitions.at(Id(c));
     }
+    std::vector<toy::kit::SlotSource> slotSources;
     std::map<std::string, CharacterDesc> characters;
     std::map<std::string, std::vector<std::string>> users;
     std::vector<std::string> issues;

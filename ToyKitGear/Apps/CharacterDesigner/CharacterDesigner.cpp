@@ -1154,7 +1154,7 @@ struct Workspace final : studio::assets::Editor
         parameters::Integers(Label("Integer parameters"), character.parameters, parameterName, health);
         if (character.role != CharacterRole::None)
         {
-            try { parameters::SceneSlots(character, project.CurrentEvents(), index.characters); }
+            try { parameters::SceneSlots(character, project.CurrentEvents(), index.slotSources); }
             catch (const std::exception& e) { toy::kit::gear::EventProblem(e.what()); }
             if (IsPlayer())
             {

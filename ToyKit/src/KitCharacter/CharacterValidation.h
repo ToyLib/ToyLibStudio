@@ -40,9 +40,6 @@ inline void ValidateCharacterBody(const CharacterDesc& desc)
     if (!desc.sceneSlots.empty() && desc.role == CharacterRole::None)
         throw std::invalid_argument("Scene slots require a character role");
     ValidateSceneSlots(desc.sceneSlots);
-    for (const auto& slot : desc.sceneSlots)
-        if (!slot.sourceId.empty() && !character::ValidId(slot.sourceId))
-            throw std::invalid_argument("Invalid scene slot source: " + slot.sourceId);
     if (desc.interaction)
     {
         if (desc.role != CharacterRole::NPC || desc.interaction->IsCollect())

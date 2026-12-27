@@ -349,10 +349,12 @@ void IntegratedWorkspace()
     auto villager = character::ReadCharacter(actors / "Noriko.json");
     const auto original = villager;
     villager.interaction = character::ReadCharacter(actors / "Master.json").interaction;
-    villager.sceneSlots = {{{"Attack.Hit", {{"amount", 19}}, 2}, "", true}, {{"Character.Damaged"}, "Momotaro"}};
+    villager.sceneSlots = {{{"Attack.Hit", {{"amount", 19}}, 2}, {SourceKind::Self}}, {{"Character.Damaged"}, {SourceKind::Definition, "Momotaro"}}};
+    villager.sceneSlots.push_back({{"Item.Collected"}, {SourceKind::Definition, "Object/Peach"}});
+    villager.sceneSlots.push_back({{"Item.Collected"}, {SourceKind::Placement, "Peach1"}});
     character::SaveCharacter(game_entry::ProjectData(game), actors, villager, &original);
     auto invalid = villager;
-    invalid.sceneSlots.back().sourceId = "MissingSource";
+    invalid.sceneSlots.back().source.id = "MissingSource";
     bool rejected = false;
     try { character::SaveCharacter(game_entry::ProjectData(game), actors, invalid, &villager); }
     catch (const std::invalid_argument&) { rejected = true; }

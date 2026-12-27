@@ -1,4 +1,5 @@
 #include "KitEvent/SceneSlotDesc.h"
+#include "KitCore/DefinitionPaths.h"
 #include <algorithm>
 #include <stdexcept>
 
@@ -6,17 +7,28 @@ namespace toy::kit {
 void SceneSlotDesc::Validate(const EventRegistry* registry) const
 {
     when.Validate(registry);
-    if (selfOnly && !sourceId.empty())
-        throw std::invalid_argument("Conflicting scene slot sources: " + when.event);
+    auto id = source.id;
+    if (source.kind == SourceKind::Definition && id.starts_with("Object/")) id.erase(0, 7);
+    const bool named = source.kind == SourceKind::Definition || source.kind == SourceKind::Placement;
+    if (source.kind > SourceKind::Placement || source.kind < SourceKind::All ||
+        (named ? !DefinitionPaths::ValidId(id) : !id.empty()))
+        throw std::invalid_argument("Invalid scene slot source: " + source.id);
     static const EventRegistry standard;
     const auto* desc = (registry ? *registry : standard).Find(when.event);
     if (desc && desc->defaultScope != EventScope::Scene)
         throw std::invalid_argument("Expected Scene scope: " + when.event);
 }
 
-bool SceneSlotDesc::Accepts(const EventSource& source, std::uint64_t owner) const
+bool SceneSlotDesc::Accepts(const EventSource& emitter, std::uint64_t owner) const
 {
-    return selfOnly ? owner && source.instanceId == owner : sourceId.empty() || source.definitionId == sourceId;
+    switch (source.kind)
+    {
+        case SourceKind::All: return true;
+        case SourceKind::Self: return owner && emitter.instanceId == owner;
+        case SourceKind::Definition: return emitter.definitionId == source.id;
+        case SourceKind::Placement: return emitter.placementId == source.id;
+    }
+    return false;
 }
 
 void ValidateSceneSlots(const std::vector<SceneSlotDesc>& slots, const EventRegistry* registry)

@@ -122,7 +122,7 @@
 | [`KitEvent/EventScope.h`](../../../ToyKit/include/KitEvent/EventScope.h) | `EventScope` | 個別 |
 | [`KitEvent/EventTriggerComponent.h`](../../../ToyKit/include/KitEvent/EventTriggerComponent.h) | `EventTriggerComponent` | 直接 |
 | [`KitEvent/Events.h`](../../../ToyKit/include/KitEvent/Events.h) | `CollisionEvent`, `GroundedEvent`, `AttackActiveEvent`, `DamageEvent`, `AttackReceivedEvent`, `AttackHitEvent`, `PlayModeEvent` | 直接 |
-| [`KitEvent/SceneSlotDesc.h`](../../../ToyKit/include/KitEvent/SceneSlotDesc.h) | `SceneSlotDesc` | 直接 |
+| [`KitEvent/SceneSlotDesc.h`](../../../ToyKit/include/KitEvent/SceneSlotDesc.h) | `SourceKind`, `SlotSource`, `SceneSlotDesc` | 直接 |
 | [`KitEvent/Signal.h`](../../../ToyKit/include/KitEvent/Signal.h) | `Signal` | 直接 |
 | [`KitEvent/StandardEvents.h`](../../../ToyKit/include/KitEvent/StandardEvents.h) | — | 直接 |
 

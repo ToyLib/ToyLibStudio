@@ -4,12 +4,19 @@
 
 namespace toy::kit {
 
-// 空の sourceId は全発行元。selfOnly は定義 ID ではなく購読個体の ID で照合する。
+enum class SourceKind { All, Self, Definition, Placement };
+
+struct SlotSource
+{
+    SourceKind kind = SourceKind::All;
+    std::string id;
+    bool operator==(const SlotSource&) const = default;
+};
+
 struct SceneSlotDesc
 {
     EventFilter when;
-    std::string sourceId;
-    bool selfOnly = false;
+    SlotSource source;
     bool operator==(const SceneSlotDesc&) const = default;
     void Validate(const EventRegistry* registry = nullptr) const;
     bool Accepts(const EventSource& source, std::uint64_t owner) const;

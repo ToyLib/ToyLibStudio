@@ -1486,7 +1486,7 @@ void CheckRuntimeNPC(toy::Application& app)
                 scene->Registry().Register({"Test.Done"});
                 scene->Registry().Register({"Test.Other"});
                 auto data = master;
-                data.sceneSlots = {{{"Test.Done", {}, 2}, "", selfOnly}};
+                data.sceneSlots = {{{"Test.Done", {}, 2}, {selfOnly ? SourceKind::Self : SourceKind::All}}};
                 auto graph = events;
                 graph.states.front().behavior = "ToyKit.Inactive";
                 graph.states.front().implementation = "C++";
@@ -2656,7 +2656,7 @@ void CheckPhasedPickup(toy::Application& app)
             CHECK(gate && gate->prefab.Resolve());
             auto* door = dynamic_cast<StaticObject*>(gate->prefab.Resolve());
             CHECK(door);
-            door->ConnectSceneSlot(GetEventBus(), {{"Item.Collected"}, "Brick"}, [this, door](const Event&) {
+            door->ConnectSceneSlot(GetEventBus(), {{"Item.Collected"}, {SourceKind::Placement, "Brick1"}}, [this, door](const Event&) {
                 ++reactions;
                 door->SetVisible(false);
                 door->SetCollisionEnabled(false);

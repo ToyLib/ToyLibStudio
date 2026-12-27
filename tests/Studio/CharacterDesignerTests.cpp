@@ -256,7 +256,7 @@ void PlayerOverrides()
         CHECK(!omitted.player && MakePlayerCreateInfo(omitted).enableLockOnCombat == combat);
         ImGui::NewFrame();
         ImGui::Begin("Player settings");
-        c.sceneSlots = {{{"Attack.Hit", {{"amount", 19}}, 2}, "", true}};
+        c.sceneSlots = {{{"Attack.Hit", {{"amount", 19}}, 2}, {SourceKind::Self}}};
         const auto slots = c.sceneSlots;
         character_designer::parameters::SceneSlots(c, EventRegistry{}, {});
         CHECK(c.sceneSlots == slots);

@@ -174,13 +174,12 @@ void EventCatalog::Scan()
             actors.emplace(actor.id, actor);
         });
     }
+    const auto sources = character::ReadSlotSources(paths);
     for (const auto& [id, actor] : actors)
     {
         try
         {
-            character::ValidateSlotSources(actor, [&](const auto& source) {
-                return actors.contains(source) && actors.at(source).role != CharacterRole::None;
-            });
+            character::ValidateSlotSources(actor, sources);
         }
         catch (const std::exception& e) { errors.push_back(id + ": " + e.what()); }
     }

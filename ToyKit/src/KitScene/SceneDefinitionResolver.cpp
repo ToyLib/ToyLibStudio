@@ -125,8 +125,10 @@ ResolvedSceneCharacters SceneDefinitionResolver::Characters(std::shared_ptr<cons
         try
         {
             character::ValidateSlotSources(data, [&](const auto& source) {
-                const auto it = result.catalog.find(source);
-                return players.contains(source) || registered(source) ||
+                // 配置と Object は他のシーンにも属し得る。プロジェクトでの保存時に照合する。
+                if (source.kind == SourceKind::Placement || source.id.starts_with("Object/")) return true;
+                const auto it = result.catalog.find(source.id);
+                return players.contains(source.id) || registered(source.id) ||
                        (it != result.catalog.end() && it->second.role != CharacterRole::None);
             });
             auto resolver = runtime::CharacterResolver::ForRuntime(paths, data, definitions);

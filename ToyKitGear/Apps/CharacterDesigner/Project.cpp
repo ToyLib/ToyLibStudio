@@ -484,6 +484,7 @@ void BehaviorIndex::Refresh(const Project& project)
 {
     *this = {};
     const rt::BehaviorProject files(project.Paths());
+    slotSources = toy::kit::character::ReadSlotSources(project.Paths());
     auto catalog = files.Scan();
     definitions = std::move(catalog.definitions);
     issues = std::move(catalog.issues);

@@ -113,8 +113,8 @@ void CharacterRoleRequirements()
             base.radius = 3.5f;
             base.requireGrounded = true;
             c.interaction = base;
-            c.sceneSlots = {{{"Attack.Hit", {{"amount", 3}}, 2}, "", true},
-                            {{"Character.Damaged"}, "Momotaro"}};
+            c.sceneSlots = {{{"Attack.Hit", {{"amount", 3}}, 2}, {SourceKind::Self}},
+                            {{"Character.Damaged"}, {SourceKind::Definition, "Momotaro"}}};
             CHECK(ParseCharacter(CharacterJson(c)).sceneSlots == c.sceneSlots);
             c.sceneSlots.clear();
             CHECK(ParseCharacter(CharacterJson(c)).interaction == c.interaction);
@@ -123,6 +123,12 @@ void CharacterRoleRequirements()
                 return false;
             };
             auto old = nlohmann::json::parse(CharacterJson(c));
+            for (const auto* key : {"sourceId", "selfOnly"})
+            {
+                auto legacy = old;
+                legacy["sceneSlots"] = {{{"event","Attack.Hit"}, {key,true}}};
+                CHECK(rejects([&] { ParseCharacter(legacy.dump()); }));
+            }
             old["interaction"]["talk"] = {{"playerRole","Hero"},{"scenario","Greeting"}};
             CHECK(rejects([&] { ParseCharacter(old.dump()); }));
             c.interaction->radius = -1;

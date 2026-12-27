@@ -7,6 +7,11 @@
 #include "../KitEvent/EventFilterJson.h"
 #include "KitCore/DefinitionPaths.h"
 #include "KitCharacter/CharacterFile.h"
+#include "KitObject/ObjectJson.h"
+#include "KitScene/SceneLayoutDocument.h"
+#include "KitStudio/AssetReferences.h"
+#include "KitCore/FlowProject.h"
+#include <set>
 #include "KitEvent/EventDocument.h"
 #include "Utils/JsonHelper.h"
 #include <algorithm>
@@ -663,11 +668,62 @@ CharacterDesc ReadCharacter(const std::filesystem::path& file)
     return Decode(Json::parse(input));
 }
 
-void ValidateSlotSources(const CharacterDesc& data, const std::function<bool(const std::string&)>& exists)
+std::vector<SlotSource> ReadSlotSources(const DefinitionPaths& paths)
+{
+    std::vector<SlotSource> sources{{SourceKind::All}, {SourceKind::Self}};
+    std::set<std::string> emitters;
+    for (const auto* folder : {DefinitionPaths::Characters, DefinitionPaths::Objects})
+    {
+        const DefinitionFiles files(paths, folder);
+        for (const auto& [id, relative] : files.Entries())
+        {
+            if (relative.empty()) continue;
+            try
+            {
+                const auto path = paths.JsonSource(folder, relative);
+                if (std::string_view(folder) == DefinitionPaths::Characters)
+                {
+                    const auto actor = ReadCharacter(path);
+                    if (actor.id == id && actor.role != CharacterRole::None)
+                        emitters.insert(id);
+                }
+                else
+                {
+                    const auto object = ReadObject(path);
+                    if (object.id == id && object.interaction)
+                        emitters.insert("Object/" + id);
+                }
+            }
+            catch (const std::exception&) { continue; } // 壊れた定義は候補に含めない。
+        }
+    }
+    for (const auto& type : emitters) sources.push_back({SourceKind::Definition, type});
+    std::set<std::string> ids;
+    for (const auto& scene : ListFlowScenes(paths))
+    {
+        const auto path = paths.Source(DefinitionPaths::ScenePath(scene, DefinitionPaths::SceneFile::Layout));
+        if (path.empty()) continue;
+        std::string error;
+        const auto layout = OpenSceneLayout(path.string(), error);
+        if (!layout) continue;
+        const auto& desc = layout->desc;
+        for (const auto* items : {&desc.npcs, &desc.companions, &desc.staticObjects})
+            for (const auto& item : *items)
+                if (!item.targetId.empty() && emitters.contains(item.type)) ids.insert(item.targetId);
+    }
+    for (const auto& id : ids) sources.push_back({SourceKind::Placement, id});
+    return sources;
+}
+
+void ValidateSlotSources(const CharacterDesc& data, const std::function<bool(const SlotSource&)>& exists)
 {
     for (const auto& slot : data.sceneSlots)
-        if (!slot.sourceId.empty() && slot.sourceId != data.id && !exists(slot.sourceId))
-            throw std::invalid_argument("Unknown scene slot source: " + slot.sourceId);
+    {
+        const auto& source = slot.source;
+        if (source.kind == SourceKind::All || source.kind == SourceKind::Self ||
+            (source.kind == SourceKind::Definition && source.id == data.id)) continue;
+        if (!exists(source)) throw std::invalid_argument("Unknown scene slot source: " + source.id);
+    }
 }
 
 //=============================================================================
@@ -683,17 +739,8 @@ void SaveCharacter(const DefinitionPaths& paths, const std::filesystem::path& di
     {
         const auto registry = ProjectEvents(paths);
         ValidateSceneSlots(c.sceneSlots, &registry);
-        const auto files = paths.Files(DefinitionPaths::Characters, {".json"});
-        ValidateSlotSources(c, [&](const auto& id) {
-            for (const auto& name : files)
-            {
-                const std::filesystem::path path(std::u8string(name.begin(), name.end()));
-                if (path.stem() != id) continue;
-                const auto source = ReadCharacter(paths.JsonSource(DefinitionPaths::Characters, path));
-                return source.id == id && source.role != CharacterRole::None;
-            }
-            return false;
-        });
+        const auto sources = ReadSlotSources(paths);
+        ValidateSlotSources(c, sources);
     }
     const auto file = directory / DefinitionPaths::JsonFile(c.id);
     paths.RequireJsonFile(DefinitionPaths::Characters, file, c.id);

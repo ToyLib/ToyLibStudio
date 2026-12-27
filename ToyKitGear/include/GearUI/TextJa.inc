@@ -998,6 +998,7 @@
 {"Add scene slot", "購読を追加"},
 {"All sources", "すべての発行元"},
 {"This instance", "自分自身"},
+{"Definition ID", "定義 ID"},
 {"Signal source", "発行元"},
 {"Subscribed in Character Designer.", "キャラクター側で購読を設定済みです。"},
 {"To receive this scene event, add a slot under Attributes.", "シーンから受信するには「能力」で購読を追加してください。"},

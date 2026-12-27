@@ -53,16 +53,40 @@ inline void WriteFilter(nlohmann::json& json, const EventFilter& when)
 
 inline SceneSlotDesc ReadSceneSlot(const nlohmann::json& json)
 {
-    CheckKeys(json, {"event", "filter", "count", "sourceId", "selfOnly"});
-    return {ReadFilter(json), json.value("sourceId", std::string{}), json.value("selfOnly", false)};
+    CheckKeys(json, {"event", "filter", "count", "source"});
+    SceneSlotDesc slot{ReadFilter(json)};
+    if (json.contains("source"))
+    {
+        const auto& source = json.at("source");
+        const auto kind = source.at("kind").get<std::string>();
+        if (kind == "Self")
+        {
+            CheckKeys(source, {"kind"});
+            slot.source.kind = SourceKind::Self;
+        }
+        else
+        {
+            CheckKeys(source, {"kind", "id"});
+            if (kind == "Definition") slot.source.kind = SourceKind::Definition;
+            else if (kind == "Placement") slot.source.kind = SourceKind::Placement;
+            else throw std::invalid_argument("Unknown slot source: " + kind);
+            slot.source.id = source.at("id").get<std::string>();
+        }
+    }
+    return slot;
 }
 
 inline nlohmann::json WriteSceneSlot(const SceneSlotDesc& slot)
 {
     nlohmann::json json;
     WriteFilter(json, slot.when);
-    if (!slot.sourceId.empty()) json["sourceId"] = slot.sourceId;
-    if (slot.selfOnly) json["selfOnly"] = true;
+    switch (slot.source.kind)
+    {
+        case SourceKind::All: break;
+        case SourceKind::Self: json["source"] = {{"kind", "Self"}}; break;
+        case SourceKind::Definition: json["source"] = {{"kind", "Definition"}, {"id", slot.source.id}}; break;
+        case SourceKind::Placement: json["source"] = {{"kind", "Placement"}, {"id", slot.source.id}}; break;
+    }
     return json;
 }
 }

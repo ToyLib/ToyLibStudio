@@ -48,7 +48,7 @@ OniTaiji では **Integer parameters** の `maxHp` から生成時に `hp` を�
 
 ## 自分の攻撃が2回当たったら状態を変える
 
-1. Character Designer の **Attributes → Scene slots → Add scene slot** で `Attack.Hit` を選ぶ。**Signal source** は **This instance**、回数は 2 にする。定義 ID を選ぶと、その定義から生成した全個体の命中を合算する。
+1. Character Designer の **Attributes → Scene slots → Add scene slot** で `Attack.Hit` を選ぶ。**Signal source** は **This instance**、回数は 2 にする。定義 ID を選ぶと、その定義から生成した全個体の命中を合算する。取得通知を購読する場合は `Item.Collected` を選び、全ての桃なら **定義 ID / Object/Peach**、1個だけなら **配置 ID / Peach1** を選ぶ。
 2. Behavior Designer の遷移元で **Behavior event** に同じ `Attack.Hit` を選び、遷移先を指定する。購読条件はキャラクターごとに設定する。グラフを共有する別のキャラクターにも反応させる場合は、その側にも購読を追加する。
 3. Runtime Preview で標的の HP が実際に2回減った後、次の Agent 判定で遷移することを確認する。保存後は **Signal / Slot** でイベント名を検索すると、購読元の定義と発行元条件を確認できる。
 

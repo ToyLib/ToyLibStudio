@@ -42,7 +42,9 @@ std::vector<EventReference> CollectEventReferences(const CharacterDesc& data)
     int index = 0;
     for (const auto& slot : data.sceneSlots)
     {
-        const auto source = slot.selfOnly ? "Self" : slot.sourceId.empty() ? "*" : slot.sourceId;
+        const auto source = slot.source.kind == SourceKind::Self ? "Self" :
+            slot.source.kind == SourceKind::All ? "*" :
+            slot.source.kind == SourceKind::Placement ? "Placement/" + slot.source.id : slot.source.id;
         refs.push_back({slot.when.event, EventUse::SceneSlot, slot.when.filter, slot.when.count,
                         {data.id, source, index++}, EventScope::Scene});
     }

@@ -97,7 +97,13 @@ void EventDelivery()
 void SceneSubscriptions()
 {
     EventBus bus;
-    const SceneSlotDesc own{{"Item.Collected", {{"itemId", "Star"}}, 2}, "", true};
+    const EventSource source{"Object/Peach", 42, {}, "Peach1"};
+    const SceneSlotDesc placement{{"Item.Collected"}, {SourceKind::Placement, "Peach1"}};
+    const SceneSlotDesc definition{{"Item.Collected"}, {SourceKind::Definition, "Object/Peach"}};
+    CHECK(placement.Accepts(source, 1) && definition.Accepts(source, 1));
+    CHECK(!placement.Accepts({"Peach1", 42}, 1));
+    CHECK(!definition.Accepts({"Peach1", 42, {}, "Object/Peach"}, 1));
+    const SceneSlotDesc own{{"Item.Collected", {{"itemId", "Star"}}, 2}, {SourceKind::Self}};
     auto emit = [&](uint64_t owner, const char* item = "Star") {
         bus.EmitSignal("Item.Collected", {{"itemId", item}}, {"Hero", owner});
     };
@@ -120,11 +126,11 @@ void SceneSubscriptions()
     CHECK(Rejects([&] { ValidateSceneSlots({own, own}); }));
     CHECK(Rejects([&] { ValidateSceneSlots({{{"Unknown.Event"}}}, &bus.Registry()); }));
     CHECK(Rejects([&] { ValidateSceneSlots({{{"Character.ExitRequested"}}}); }));
-    CHECK(Rejects([&] { ValidateSceneSlots({{{"Item.Collected"}, "Hero", true}}); }));
+    CHECK(Rejects([&] { ValidateSceneSlots({{{"Item.Collected"}, {SourceKind::Self, "Hero"}}}); }));
     CHECK(Rejects([&] { auto invalid = bus.ConnectSceneSlot(0, own, [](auto&) {}); }));
 
     int calls = 0;
-    auto echo = bus.ConnectSceneSlot(3, {{"Item.Collected"}, "Hero"}, [&](const Event& event) {
+    auto echo = bus.ConnectSceneSlot(3, {{"Item.Collected"}, {SourceKind::Definition, "Hero"}}, [&](const Event& event) {
         ++calls;
         bus.EmitSignal(event);
         bus.Dispatch();

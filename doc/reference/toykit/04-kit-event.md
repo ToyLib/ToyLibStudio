@@ -167,14 +167,14 @@ NPC の操作が成立すると `Interaction.Activated` を Scene に1件送り�
 
 ```json
 "sceneSlots": [
-  {"event": "Attack.Hit", "selfOnly": true, "count": 2},
-  {"event": "Character.Damaged", "sourceId": "Momotaro", "filter": {"role": "Player"}}
+  {"event": "Attack.Hit", "source": {"kind": "Self"}, "count": 2},
+  {"event": "Character.Damaged", "source": {"kind": "Definition", "id": "Momotaro"}, "filter": {"role": "Player"}}
 ]
 ```
 
-既定 Scope が Scene のイベントを選びます。実際に Scene 宛てに発行されたものだけを受信します。発行元を省略すると全員が対象です。`selfOnly` は自分の個体 ID、`sourceId` は定義 ID と照合し、併用できません。条件に一致した回数は接続ごとに保持し、指定回数で通知してゼロに戻します。Phase の切り替えではリセットしません。
+既定 Scope が Scene のイベントを選びます。実際に Scene 宛てに発行されたものだけを受信します。発行元を省略すると全員が対象です。`source.kind` は `Self`（自分の個体）、`Definition`（定義 ID）、`Placement`（配置 ID）から選びます。`Self` のときは id を省略します。例えば桃全体は `{"kind":"Definition","id":"Object/Peach"}`、配置した1個は `{"kind":"Placement","id":"Peach1"}` です。同じ配置 ID が複数シーンにある場合は、購読中のシーン内だけで照合します。条件に一致した回数は接続ごとに保持し、指定回数で通知してゼロに戻します。Phase の切り替えではリセットしません。
 
-`CollectEventReferences(const CharacterDesc&)` は各購読を `EventUse::SceneSlot` として返します。`character::SaveCharacter` はプロジェクトのイベント定義と照合し、`character::ValidateSlotSources` で発行元の定義 ID を検証してから書き込みます。個体 ID、接続、受信済みの通知、回数の進捗は保存しません。
+`CollectEventReferences(const CharacterDesc&)` は各購読を `EventUse::SceneSlot` として返します。`character::SaveCharacter` はプロジェクトのイベント定義と照合し、`character::ReadSlotSources(paths)` の候補と `character::ValidateSlotSources` で発行元の定義 ID・配置 ID を検証してから書き込みます。個体 ID、接続、受信済みの通知、回数の進捗は保存しません。
 
 C++ で使う場合は `EventBus::ConnectSceneSlot(ownerInstanceId, desc, callback)` の戻り値を所有します。発行後に作った購読はそのイベントを受け取りません。コールバック内の再発行は次回の Dispatch に送り、同じ再発行の連鎖では通過済みの個体 Slot に戻りません。通常の名前付き ConnectSlot や別の更新での新規発行はこの制限の対象外です。
 
