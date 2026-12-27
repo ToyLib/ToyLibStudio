@@ -207,7 +207,7 @@ void DefinitionPaths::RequireJsonFile(const char* folder, const Path& file, cons
 {
     const auto base = Directory(folder);
     const std::string_view kind(folder);
-    const bool flat = kind == Captures || kind == Projectiles;
+    const bool flat = kind == Captures || kind == Projectiles || kind == Items || kind == Menus;
     // 台本は eventID とファイル名が独立している。その他の定義では ID と一致させる。
     if (!Inside(file, base) || file.extension() != ".json" || (flat && file.parent_path() != base) ||
         (kind != Scenarios && (!ValidId(id) || file.filename() != JsonFile(id))) || CheckedFile(file).empty())

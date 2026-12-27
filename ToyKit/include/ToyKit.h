@@ -23,6 +23,10 @@
 #include "KitCore/GameApplication.h"
 #include "KitCore/KitStateMachine.h"
 
+// KitItem
+#include "KitItem/ItemJson.h"
+#include "KitItem/Inventory.h"
+
 // KitTerrain
 #include "KitTerrain/TerrainDesc.h"
 #include "KitTerrain/TerrainJson.h"

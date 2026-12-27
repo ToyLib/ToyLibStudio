@@ -36,6 +36,7 @@ public:
     static constexpr const char* SE         { "SE" };
     static constexpr const char* Scenes     { "Scenes" };
 
+    static constexpr const char* Items      { "Items" };
     static constexpr const char* Menus      { "Menus" };
     static constexpr const char* HUDs       { "HUDs" };
     static constexpr const char* Scenarios  { "Scenarios" };
@@ -55,7 +56,7 @@ public:
     }
 
     static constexpr const char* Folders[] = {
-        Characters, Models, Terrain, Particles, Objects, Captures, Textures, BGM, SE, Scenes, HUDs, Menus, Scenarios,
+        Characters, Models, Terrain, Particles, Objects, Captures, Textures, BGM, SE, Scenes, HUDs, Menus, Items, Scenarios,
         StateGraphs, BehaviorOverrides, BehaviorScripts, GameBehaviorScripts, Projectiles, ProjectileScripts
     };
 

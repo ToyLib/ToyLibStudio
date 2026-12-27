@@ -1,3 +1,5 @@
+#include "KitItem/Inventory.h"
+#include "KitItem/ItemJson.h"
 #include "KitCore/FlowJson.h"
 #include "KitEvent/EventDocument.h"
 #include "KitCore/ProjectDefaultsJson.h"
@@ -1217,6 +1219,16 @@ void StandaloneEffectActor()
 
 void RunSceneTests()
 {
+    ItemDesc peach{.id = "Peach", .name = "桃", .description = "果物", .maxStack = 3};
+    CHECK(ParseItem(ItemJson(peach)) == peach);
+    Inventory bag(ItemCatalog({peach, {.id = "Tea", .name = "茶", .sortOrder = -1}}));
+    CHECK(!bag.Add("Missing") && !bag.Add("Peach", 0) && !bag.Has("Peach", -1));
+    CHECK(bag.Add("Peach", 2) && bag.Add("Tea") && bag.Items().front().itemId == "Tea");
+    CHECK(!bag.Add("Peach", 2147483647) && !bag.Remove("Peach", 3));
+    CHECK(bag.Count("Peach") == 2 && bag.Add("Peach") && !bag.CanAdd("Peach"));
+    CHECK(bag.Remove("Peach", 3) && !bag.Has("Peach") && bag.Items().size() == 1);
+    bag.Clear();
+    CHECK(bag.Items().empty());
     PrimitiveObjects();
     GameApplicationLifecycle();
     LayoutRotations();
