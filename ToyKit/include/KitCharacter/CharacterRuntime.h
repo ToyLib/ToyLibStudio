@@ -1,4 +1,5 @@
 #pragma once
+#include "KitCharacter/SkillUse.h"
 #include "KitCharacter/CharacterAsset.h"
 
 namespace toy::kit::runtime {
@@ -44,13 +45,16 @@ public:
     // HUD からは作品固有の技や弾の型を意識せず、現在の個体のリソースを参照できる。
     std::weak_ptr<const AbilityResource> Resource(const std::string& id) const
     {
-        if (readResource) return readResource(*this, id);
+        if (auto it = resources.find(id); it != resources.end()) return it->second;
         return {};
     }
+    const std::vector<SkillDesc>& Skills() const { return skills; }
     float AttackRange() const { return context.tuning.combat.attackRange; }
     const CharacterStateMachine& Machine() const { return machine; }
 private:
-    CharacterRegistry::ResourceReader readResource = nullptr;
+    friend SkillUseReport skill_use::UseFromMenu(CharacterRuntime&, const std::string&);
+    std::map<std::string, std::weak_ptr<AbilityResource>> resources;
+    std::vector<SkillDesc> skills;
     const char* exitReason = "Exit";
     std::string actorId;
     character::AgentSettings settings;

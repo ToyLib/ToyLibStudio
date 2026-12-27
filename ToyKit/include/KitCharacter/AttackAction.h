@@ -12,11 +12,18 @@ struct AbilityResource
     ResourcePool pool;
     Cooldown cooldown;
 
-    bool TryUse(float cost, float seconds, auto start)
+    bool CanUse(float cost, float seconds) const
     {
         auto remaining = pool;
-        if (!cooldown.IsReady() || !std::isfinite(seconds) || seconds < 0 ||
-            !remaining.TryConsume(cost) || !start())
+        return cooldown.IsReady() && std::isfinite(seconds) && seconds >= 0 && remaining.TryConsume(cost);
+    }
+
+    bool TryUse(float cost, float seconds, auto start)
+    {
+        if (!CanUse(cost, seconds)) return false;
+        auto remaining = pool;
+        remaining.TryConsume(cost);
+        if (!start())
         {
             return false;
         }

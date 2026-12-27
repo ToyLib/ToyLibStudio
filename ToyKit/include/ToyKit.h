@@ -1,5 +1,7 @@
 #pragma once
 #include "KitCharacter/CharacterAsset.h"
+#include "KitCharacter/SkillUse.h"
+#include "KitGameplay/GameplayEffect.h"
 #include "KitCharacter/StateGraphJson.h"
 #include "KitEvent/EventFilter.h"
 #include "KitEvent/SceneSlotDesc.h"

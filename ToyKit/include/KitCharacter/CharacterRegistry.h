@@ -63,8 +63,8 @@ struct CharacterRegistry
     CharacterStatusRules status;
     std::vector<Bind> binders;
     bool standardInstalled = false;
-    using ResourceReader = std::weak_ptr<const AbilityResource> (*)(const CharacterRuntime&, const std::string&);
-    ResourceReader readResource = nullptr;
+    // 個体を生成するときに PlayerSkills が登録する。所有権は resident にある。
+    std::map<std::string, std::weak_ptr<AbilityResource>> resources;
     // PlayerSkills の登録時に有効化し、個体生成前に参照を解決する。
     std::optional<SkillProjectiles> skillProjectiles;
     using Module = void (*)(CharacterRegistry&);

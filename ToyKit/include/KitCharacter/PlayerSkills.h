@@ -96,20 +96,13 @@ public:
 
     static void Install(runtime::CharacterRegistry& registry)
     {
-        if (registry.readResource) throw std::invalid_argument("PlayerSkills already installed");
-        registry.readResource = Resource;
+        if (registry.skillProjectiles) throw std::invalid_argument("PlayerSkills already installed");
         registry.skillProjectiles.emplace();
         runtime::ResidentActions<PlayerSkills>::OnBind(registry, [](auto& bound, const auto& data, auto state) {
             state->Bind(bound, data);
+            for (auto& [id, pool] : state->pools)
+                bound.resources.emplace(id, std::shared_ptr<runtime::AbilityResource>(state, &pool.resource));
         });
-    }
-
-    static std::weak_ptr<const runtime::AbilityResource> Resource(const runtime::CharacterRuntime& player,
-                                                                const std::string& id)
-    {
-        auto state = player.ResidentState<PlayerSkills>();
-        if (!state || !state->pools.contains(id)) return {};
-        return std::shared_ptr<const runtime::AbilityResource>(state, &state->pools.at(id).resource);
     }
 
     void Update(float dt)

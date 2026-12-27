@@ -126,7 +126,13 @@ CharacterRuntime::CharacterRuntime(Application* app, CharacterAsset asset,
         sceneSlots.clear();
         context.events.clear();
     });
-    readResource = registry.readResource;
+    if (data.role == CharacterRole::Player)
+    {
+        skills = data.actions;
+        std::ranges::sort(skills, [](const SkillDesc& a, const SkillDesc& b) {
+            return std::tie(a.sortOrder, a.id) < std::tie(b.sortOrder, b.id);
+        });
+    }
     body.BindStatus(registry.status);
     body.OnDamaged().Connect([this](const DamageEvent&) {
         controller.Damaged(body, body.IsDefeated());
@@ -160,6 +166,7 @@ CharacterRuntime::CharacterRuntime(Application* app, CharacterAsset asset,
             residents.push_back(std::move(resident));
         }
     }
+    resources = std::move(registry.resources);
     for (const auto& [id, users] : registry.CollectActionUsers(definition))
     {
         auto spec = registry.actions.at(id);
