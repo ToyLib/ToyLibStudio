@@ -151,6 +151,8 @@ void LogGrounding(toy::kit::Prefab& body)
 
 Scene と Character Designer のプレビューは [BindDamageEvents](../../../ToyKit/include/KitScene/SceneCharacters.h) を個体ごとに一度呼びます。通常のシーンに登録した個体には追加の接続は不要です。
 
+所持品に追加できたときに `Inventory.Changed`（itemId、追加後の count）を、上限超過時に `Inventory.Full`（itemId）を送ります。失敗した配置は残ります。
+
 StaticObject の取得が成立すると表示と衝突を無効にしてから `Item.Collected` を1件送ります。発行元の `definitionId` は型名（例 `Object/Peach`）、`placementId` は配置の `targetId`、`instanceId` は実行時の個体 ID、payload の `itemId` は取得種別、`collectorId` はプレイヤーの定義 ID です。`CollectEventReferences(const ObjectDesc&)` で保存済みの取得設定を検索できます。
 
 NPC の操作が成立すると `Interaction.Activated` を Scene に1件送ります。発行元の `id` は定義 ID、`instanceId` は実行中の個体 ID、payload の `placementId` は配置 ID です。[会話を開始する Slot](../../toykit/phases.md#npc-の操作をフェーズで切り替える) は `PhaseScenario::SlotFilter()` で名前と配置を照合し、現在のフェーズと個体の生存を確認します。Signal / Slot の検索では Character の発行と Phase の購読を確認できます。

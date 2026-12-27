@@ -39,7 +39,7 @@ Spot の **Cast shadow**（`castShadow`、既定はオフ）を有効にする�
 
 ## StaticObject の取得と購読
 
-`ObjectDesc::interaction` と `StaticObjectDesc::interaction` は同じ [InteractionSpec](../../../ToyKit/include/KitGameplay/InteractionSpec.h) を使います。取得には `Events::Item::Collected` と空白だけでない `itemId` が必要です。操作なしの配置には指定を省略します。
+`ObjectDesc::interaction` と `StaticObjectDesc::interaction` は同じ [InteractionSpec](../../../ToyKit/include/KitGameplay/InteractionSpec.h) を使います。取得には `Events::Item::Collected` と登録済みの `itemId` が必要です。シーンに `IScene::BindInventory` で[所持品](../../toykit/inventory.md)を関連付けます。操作なしの配置には指定を省略します。
 
 ```cpp
 StaticObjectDesc peach;

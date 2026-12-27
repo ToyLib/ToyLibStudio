@@ -91,7 +91,8 @@ F10 の編集中に移動や再読み込みを選ぶと、下書きを破棄す�
 
 | API | 挙動 |
 |---|---|
-| `IScene::RegisterMenu(desc, handler, provider = {})` | シーンに静的項目または動的な項目供給元を登録します。決定時は ID とイベント名を同期通知します。 |
+| `IScene::RegisterMenu(desc, handler = {})` | シーンにメニュー定義を登録します。EmitEvent の決定時は ID とイベント名を同期通知します。 |
+| `IScene::RegisterMenuProvider(id, provider, select = {})` / `MenuProviderIds()` | 動的一覧の供給元を登録し、登録済み ID を列挙します。[持ち物](../../toykit/inventory.md)を参照してください。 |
 | `IScene::OpenMenu(id)` / `IsMenuOpen(id)` / `CloseMenu(id)` | ID で表示・状態確認・最前面の終了を行います。未登録ならプロジェクトのメニュー定義を読み込みます。各操作は成功または状態を bool で返します。 |
 | `EnablePauseMenu(desc, handler = {})` / `IsPauseMenuOpen()` / `ClosePauseMenu()` | 共通ポーズメニューを設定し、開閉状態の確認や明示的な終了を行います。 |
 | `IScene::AllowsPause()` / `GetPauseMenuItems()` | シーンでポーズ可能か、シーン固有の項目があるかを指定します。項目は再開、シーン固有、ゲーム共通の順です。 |

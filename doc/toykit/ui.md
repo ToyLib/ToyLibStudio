@@ -347,23 +347,22 @@ HUD から開く場合はパネルの位置と幅を使い、高さは項目数�
 void DefineUI() override
 {
     using namespace toy::kit;
-    MenuHandler select = [this](const std::string& menu, const std::string& event) {
-        if (menu == "inventory") InspectItem(event); // Game 側で実装
-    };
-    RegisterMenu({.id = "main", .title = "メニュー", .pauseGame = true,
-                  .items = {{"持ち物", "inventory", true, MenuActionType::OpenMenu},
-                            {.label = "閉じる", .action = MenuActionType::Close}}}, select);
-    RegisterMenu({.id = "inventory", .title = "持ち物"}, select, [this] {
-        std::vector<MenuItemDesc> rows;
-        for (const auto& item : Inventory()) // Game 側の所持品
-            rows.push_back({item.name, item.id});
+    // MainMenu と Inventory は保存済みのメニュー定義。bag は Game が保持する Inventory。
+    RegisterMenuProvider("PlayerInventory", [this] {
+        std::vector<MenuEntry> rows;
+        for (const auto& stack : bag->Items())
+        {
+            const auto& item = *bag->Catalog().Find(stack.itemId);
+            rows.push_back({item.id, item.name, "× " + std::to_string(stack.count),
+                            item.description, item.icon});
+        }
         return rows;
     });
 }
 
 void ProcessInput(const toy::InputState& input) override
 {
-    if (input.Pressed(toy::Button::Y) && OpenMenu("main")) return;
+    if (input.Pressed(toy::Button::X) && !input.Down(toy::Button::L2) && OpenMenu("MainMenu")) return;
     IScene::ProcessInput(input);
 }
 ```
@@ -371,8 +370,9 @@ void ProcessInput(const toy::InputState& input) override
 - C++ 登録の EmitEvent 決定時はメニュー ID とイベント名を登録先に同期通知します。B は通知せずに戻ります。`allowCancel = false` なら B を無効にします。
 - `closeMenu` の既定値は true です。false の場合、同じ一覧と選択位置を復元してから通知するので、子画面から戻ると元の項目が選択されています。
 - 入力はメニューが占有します。`pauseGame` の既定値は false です。親が停止を要求していれば、子が false でも停止が続きます。
-- 静的な `items` と動的な供給関数はどちらか一方を指定します。動的な一覧は開くたびに取得します。空の一覧、空の表示名、必要な通知先や遷移先の欠落は静的なら登録時、動的なら開くときに false になります。
-- 登録はシーン単位です。空 ID、重複登録、通知先の未指定は登録できません。未登録の ID は保存済み定義を検索します。表示中のメニューは再度開けません。`IsMenuOpen(id)` は親も含めて判定し、`CloseMenu(id)` は最前面だけを閉じます。
+- `items` と `dynamic` は排他です。動的一覧は開くたびに供給元を呼び出し、0 件なら `emptyText` を表示します。B で戻れる設定が必要です。供給元が未登録なら開けません。
+- `RegisterMenuProvider` の第3引数を省くと閲覧専用になります。指定すると決定時にメニュー ID と行 ID を通知します。[持ち物の例](inventory.md) を参照してください。
+- 登録はシーン単位です。未登録の ID は保存済み定義を検索します。表示中のメニューは再度開けません。`IsMenuOpen(id)` は親も含めて判定し、`CloseMenu(id)` は最前面だけを閉じます。
 
 [MenuDocument](../../ToyKit/include/KitStudio/MenuDocument.h) が編集と競合検出を担当し、[MenuJson](../../ToyKit/include/KitUI/MenuJson.h) が `KitGear/Menus/<ID>.json` を型付きデータに変換します。保存済み HUD、既定の HUD、他のメニューから参照中の定義は削除できません。C++ の文字列や未保存の下書きからの参照は削除検査に含まれません。
 
