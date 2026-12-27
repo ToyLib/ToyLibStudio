@@ -29,7 +29,7 @@ Asset Designer で「使用可能」をオンにして HP 回復量を指定し�
 using namespace toy::kit;
 const bool enabled = item_use::CanUse(bag, "Peach", player) == ItemUseResult::Success;
 // 決定時には Use が現在の状態でもう一度判定する。
-const auto result = item_use::Use(bag, "Peach", player);
+const auto [result, healed] = item_use::Use(bag, "Peach", player);
 ```
 
 | 結果 | 動作 |
@@ -40,7 +40,7 @@ const auto result = item_use::Use(bag, "Peach", player);
 | InvalidTarget | HP 情報なし、または戦闘不能 |
 | NoEffect | HP 満タン |
 
-失敗時に HP と所持数は変わりません。鬼退治では使用できない行でも説明を読めます。成功すると Game 側が HUD を更新し、[使用イベント](../reference/toykit/04-kit-event.md)を送ります。イベントの購読側で同じアイテムを再度消費しないでください。
+`ItemUseReport::healed` は実際に回復した HP です。効果の検証と適用は[回復魔法](magic.md)と共通です。失敗時に HP と所持数は変わりません。鬼退治では使用できない行でも説明を読めます。成功すると Game 側が HUD を更新し、[使用イベント](../reference/toykit/04-kit-event.md)を送ります。イベントの購読側で同じアイテムを再度消費しないでください。
 
 ## Menu Designer で一覧を作る
 

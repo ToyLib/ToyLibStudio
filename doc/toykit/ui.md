@@ -349,14 +349,14 @@ void DefineUI() override
     using namespace toy::kit;
     // MainMenu と Inventory は保存済みのメニュー定義。bag は Game が保持する Inventory。
     RegisterMenuProvider("PlayerInventory", [this] {
-        std::vector<MenuEntry> rows;
+        MenuContent content;
         for (const auto& stack : bag->Items())
         {
             const auto& item = *bag->Catalog().Find(stack.itemId);
-            rows.push_back({item.id, item.name, "× " + std::to_string(stack.count),
+            content.entries.push_back({item.id, item.name, "× " + std::to_string(stack.count),
                             item.description, item.icon});
         }
-        return rows;
+        return content;
     });
 }
 
@@ -371,6 +371,7 @@ void ProcessInput(const toy::InputState& input) override
 - `closeMenu` の既定値は true です。false の場合、同じ一覧と選択位置を復元してから通知するので、子画面から戻ると元の項目が選択されています。
 - 入力はメニューが占有します。`pauseGame` の既定値は false です。親が停止を要求していれば、子が false でも停止が続きます。
 - `items` と `dynamic` は排他です。動的一覧は開くたびに供給元を呼び出し、0 件なら `emptyText` を表示します。B で戻れる設定が必要です。供給元が未登録なら開けません。
+- `MenuContentProvider` は `MenuContent` を返します。`entries` に行を格納し、`status` に一覧全体の状態を指定します。詳細一覧で `showStatus` をオンにすると、状態が空でないときに行番号の位置へ表示します。`showDisabledReason` をオンにすると、選べない行でもカーソルを合わせて `disabledReason` を読めます。[魔法メニュー](magic.md) での設定例も参照してください。
 - `RegisterMenuProvider` の第3引数を省くと閲覧専用になります。指定する `MenuSelection` はメニュー ID と行 ID を受け取り、結果メッセージを文字列で返します。空文字なら操作案内を表示します。
 - `DetailList` の `actionLabel` は決定操作の表示名です。`question` は選択行の表示名を `{label}` に展開します。空欄で確認を省略します。キャンセル時は通知しません。
 - `refreshOnSelect` が true なら開いたまま供給元を再取得し、行 ID を基準に選択を復元して結果を表示します。行が消えた場合は同じ位置か末尾を選びます。false なら閉じてから通知します。[持ち物の例](inventory.md) を参照してください。

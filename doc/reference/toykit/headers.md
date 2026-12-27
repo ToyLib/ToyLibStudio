@@ -68,7 +68,7 @@
 | [`KitCharacter/CharacterCatalog.h`](../../../ToyKit/include/KitCharacter/CharacterCatalog.h) | `CharacterEntry`, `CharacterCatalog` | 直接 |
 | [`KitCharacter/CharacterCombat.h`](../../../ToyKit/include/KitCharacter/CharacterCombat.h) | `AttackTiming`, `CharacterCombat` | 個別 |
 | [`KitCharacter/CharacterCreateInfo.h`](../../../ToyKit/include/KitCharacter/CharacterCreateInfo.h) | `CharacterStatus`, `CharacterStatusRules`, `CharacterCreateInfo` | 直接 |
-| [`KitCharacter/CharacterDesc.h`](../../../ToyKit/include/KitCharacter/CharacterDesc.h) | `Collider`, `CharacterRole`, `CombatRequirement`, `CharacterLightDesc`, `AppearanceDesc`, `VisionDesc`, `CombatDesc`, `ResourceDesc`, `SkillType`, `SkillSound`, `SkillDesc`, `CharacterDesc` | 直接 |
+| [`KitCharacter/CharacterDesc.h`](../../../ToyKit/include/KitCharacter/CharacterDesc.h) | `Collider`, `CharacterRole`, `CombatRequirement`, `CharacterLightDesc`, `AppearanceDesc`, `VisionDesc`, `CombatDesc`, `ResourceDesc`, `SkillCategory`, `SkillType`, `SkillSound`, `SkillDesc`, `CharacterDesc` | 直接 |
 | [`KitCharacter/CharacterFactory.h`](../../../ToyKit/include/KitCharacter/CharacterFactory.h) | `NPCFactory`, `EnemyFactory`, `CompanionFactory`, `EnemyTargeting` | 直接 |
 | [`KitCharacter/CharacterFile.h`](../../../ToyKit/include/KitCharacter/CharacterFile.h) | `MotionClips` | 個別 |
 | [`KitCharacter/CharacterMarker.h`](../../../ToyKit/include/KitCharacter/CharacterMarker.h) | `CharacterMarker` | 個別 |
@@ -87,6 +87,7 @@
 | [`KitCharacter/PlayerSkills.h`](../../../ToyKit/include/KitCharacter/PlayerSkills.h) | `PlayerSkills` | 個別 |
 | [`KitCharacter/ResidentActions.h`](../../../ToyKit/include/KitCharacter/ResidentActions.h) | `ResidentActions` | 個別 |
 | [`KitCharacter/SkillProjectiles.h`](../../../ToyKit/include/KitCharacter/SkillProjectiles.h) | `SkillProjectile`, `SkillProjectiles` | 個別 |
+| [`KitCharacter/SkillUse.h`](../../../ToyKit/include/KitCharacter/SkillUse.h) | `SkillUseResult`, `SkillUseReport` | 直接 |
 | [`KitCharacter/StateGraph.h`](../../../ToyKit/include/KitCharacter/StateGraph.h) | `Operation`, `TransitionTrigger`, `StateGraph` | 個別 |
 | [`KitCharacter/StateGraphJson.h`](../../../ToyKit/include/KitCharacter/StateGraphJson.h) | — | 直接 |
 | [`KitCharacter/StateMachinePresets.h`](../../../ToyKit/include/KitCharacter/StateMachinePresets.h) | `StateMachinePreset`, `EmptyStateMachine`, `IdleStateMachine`, `PlayerStateMachine`, `NpcPatrolStateMachine`, `PatrolStateMachine`, `EnemyStateMachine`, `CompanionStateMachine`, `StateMachineOption` | 直接 |
@@ -131,6 +132,7 @@
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
 | [`KitGameplay/Cooldown.h`](../../../ToyKit/include/KitGameplay/Cooldown.h) | `Cooldown` | 直接 |
+| [`KitGameplay/GameplayEffect.h`](../../../ToyKit/include/KitGameplay/GameplayEffect.h) | `GameplayEffectType`, `GameplayEffectDesc`, `Result`, `Report` | 直接 |
 | [`KitGameplay/Interaction.h`](../../../ToyKit/include/KitGameplay/Interaction.h) | `InteractionDesc`, `InteractionList` | 直接 |
 | [`KitGameplay/InteractionSpec.h`](../../../ToyKit/include/KitGameplay/InteractionSpec.h) | `InteractionKind`, `InteractionSpec` | 直接 |
 | [`KitGameplay/MovementUtil.h`](../../../ToyKit/include/KitGameplay/MovementUtil.h) | — | 直接 |
@@ -144,9 +146,9 @@
 |---|---|---|
 | [`KitItem/Inventory.h`](../../../ToyKit/include/KitItem/Inventory.h) | `ItemStack`, `Inventory` | 直接 |
 | [`KitItem/ItemCatalog.h`](../../../ToyKit/include/KitItem/ItemCatalog.h) | `ItemCatalog` | 個別 |
-| [`KitItem/ItemDesc.h`](../../../ToyKit/include/KitItem/ItemDesc.h) | `ItemEffectType`, `ItemEffectDesc`, `ItemUseDesc`, `ItemDesc` | 個別 |
+| [`KitItem/ItemDesc.h`](../../../ToyKit/include/KitItem/ItemDesc.h) | `ItemUseDesc`, `ItemDesc` | 個別 |
 | [`KitItem/ItemJson.h`](../../../ToyKit/include/KitItem/ItemJson.h) | — | 直接 |
-| [`KitItem/ItemUse.h`](../../../ToyKit/include/KitItem/ItemUse.h) | `ItemUseResult` | 直接 |
+| [`KitItem/ItemUse.h`](../../../ToyKit/include/KitItem/ItemUse.h) | `ItemUseResult`, `ItemUseReport` | 直接 |
 
 ## KitLight
 
@@ -301,7 +303,7 @@
 | [`KitUI/HUD/HudLayoutDesc.h`](../../../ToyKit/include/KitUI/HUD/HudLayoutDesc.h) | `HudSlotType`, `HudMessageStyle`, `HudNineSlice`, `HudMenu`, `HudGaugeSource`, `HudGaugeStyle`, `HudWidgetStyle`, `HudSlotDesc`, `HudLayoutDesc` | 個別 |
 | [`KitUI/HUD/HudWidgets.h`](../../../ToyKit/include/KitUI/HUD/HudWidgets.h) | `HudGaugeDesc`, `HudGauge` | 直接 |
 | [`KitUI/HUD/StandardHud.h`](../../../ToyKit/include/KitUI/HUD/StandardHud.h) | `Entry` | 個別 |
-| [`KitUI/Menu.h`](../../../ToyKit/include/KitUI/Menu.h) | `MenuHandler`, `MenuEntry`, `MenuSelection`, `MenuItemsProvider`, `MenuAction` | 個別 |
+| [`KitUI/Menu.h`](../../../ToyKit/include/KitUI/Menu.h) | `MenuHandler`, `MenuEntry`, `MenuContent`, `MenuSelection`, `MenuContentProvider`, `MenuAction` | 個別 |
 | [`KitUI/MenuDesc.h`](../../../ToyKit/include/KitUI/MenuDesc.h) | `MenuActionType`, `MenuItemDesc`, `MenuLayout`, `DynamicMenuDesc`, `MenuDesc` | 個別 |
 | [`KitUI/MenuJson.h`](../../../ToyKit/include/KitUI/MenuJson.h) | `MenuTree` | 個別 |
 | [`KitUI/PauseMenu.h`](../../../ToyKit/include/KitUI/PauseMenu.h) | `PauseMenuDesc` | 個別 |

@@ -151,6 +151,8 @@ void LogGrounding(toy::kit::Prefab& body)
 
 Scene と Character Designer のプレビューは [BindDamageEvents](../../../ToyKit/include/KitScene/SceneCharacters.h) を個体ごとに一度呼びます。通常のシーンに登録した個体には追加の接続は不要です。
 
+鬼退治の魔法メニューで発動に成功すると `Skill.Used`（skillId は文字列、healed は実回復量の整数）をシーンへ1件送ります。キャンセル、使用不可の行、戦闘入力からの詠唱では送りません。[魔法の使用 API](../../toykit/magic.md) の呼び出し側が通知します。
+
 鬼退治では使用成功時に `Item.Used`（itemId、実際の回復量 healed）を送ります。消費時には続けて `Inventory.Changed`（itemId、消費後の count）を送ります。キャンセルや使用不可の場合はどちらも送りません。[ItemUse API](../../toykit/inventory.md) 自体はイベントを発行しません。
 
 所持品に追加できたときに `Inventory.Changed`（itemId、追加後の count）を、上限超過時に `Inventory.Full`（itemId）を送ります。失敗した配置は残ります。

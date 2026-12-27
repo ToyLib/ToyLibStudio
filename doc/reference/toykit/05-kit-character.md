@@ -64,6 +64,8 @@ body.SetHitReceiver([](toy::kit::Character& target, const toy::IntParameters& hi
 | 定義の読み込み、敵・NPCの生成 | [CharacterFactory.cpp](../../../ToyKit/src/KitCharacter/CharacterFactory.cpp) |
 | 行動パラメーターとモーションの対応 | [BehaviorData.h](../../../ToyKit/include/KitCharacter/BehaviorData.h)、[MotionDesc.h](../../../ToyKit/include/KitCharacter/MotionDesc.h) |
 | 標準 Action の登録 | [RegisterActions.cpp](../../../ToyKit/src/KitCharacter/Actions/RegisterActions.cpp) |
+| メニューからの使用判定と即時発動 | [SkillUse.h](../../../ToyKit/include/KitCharacter/SkillUse.h)・[魔法の定義と使用](../../toykit/magic.md) |
+| アイテムと魔法の共通効果 | [GameplayEffect.h](../../../ToyKit/include/KitGameplay/GameplayEffect.h) |
 | キャラクター別の技とリソース | [PlayerSkills.h](../../../ToyKit/include/KitCharacter/PlayerSkills.h) |
 | 敵と仲間の初期姿勢、被弾・死亡 | [EnemyRuntime.cpp](../../../ToyKit/src/KitCharacter/EnemyRuntime.cpp) |
 | 状態ごとの Behavior と Action の実行 | [CharacterRuntime.cpp](../../../ToyKit/src/KitCharacter/CharacterRuntime.cpp) |
