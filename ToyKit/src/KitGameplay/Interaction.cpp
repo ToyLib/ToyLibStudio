@@ -8,6 +8,20 @@
 
 namespace toy::kit {
 
+InteractionSpec InteractionSpec::Create(InteractionKind kind, std::string prompt, std::string itemId)
+{
+    InteractionSpec spec;
+    spec.prompt = std::move(prompt);
+    if (kind == InteractionKind::Collect)
+    {
+        spec.signal = Events::Item::Collected;
+        spec.itemId = std::move(itemId);
+    }
+    else if (!itemId.empty())
+        throw std::invalid_argument("Talk does not accept an item ID");
+    return spec;
+}
+
 void InteractionSpec::Validate() const
 {
     if (!std::isfinite(radius) || radius <= 0 || prompt.empty()

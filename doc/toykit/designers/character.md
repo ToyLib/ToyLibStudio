@@ -10,9 +10,9 @@
 
 ## NPC に話しかける操作を設定する
 
-**能力 → 操作** をオンにして、操作案内、半径、接地条件を指定します。操作成立時の Signal は `Interaction.Activated` です。操作の設定自体を外すと、その NPC の操作定義を削除します。
+Role を NPC にすると **インタラクション** タブが表示されます。**操作を設定** をオンにし、操作案内、操作半径、接地条件を指定します。種類は「会話」、発行シグナルは `Interaction.Activated` です。操作の設定自体を外すと、その NPC の操作定義を削除します。
 
-鬼退治の Master は操作を設定したまま **有効** をオフにし、[フェーズ側](../phases.md) で有効化して草原と雪原の台本を切り替えます。案内文にボタン名は不要です。保存後はゲームフローでフェーズを再読み込みしてください。
+鬼退治の Master は操作を設定したまま **初期状態で有効** をオフにし、[フェーズ側](../phases.md) で有効化して草原と雪原の台本を切り替えます。案内文にボタン名は不要です。保存後はゲームフローでフェーズを再読み込みしてください。
 
 ## State Machine Preset からグラフを作る
 
@@ -403,7 +403,7 @@ NPC、Enemy、Companion の間で Role を変更すると旋回速度は維持�
 
 ## Attributes で数値を調整する
 
-**Character → Role** で役割を選び、隣の **Attributes** タブを開く。Role に応じて能力値や操作設定が表示される。状態ごとの行動と遷移は **Behavior Designer** で編集する。
+**Character → Role** で役割を選び、**Attributes** タブを開く。Role に応じて能力値や操作設定が表示される。状態ごとの行動と遷移は **Behavior Designer** で編集する。
 
 - **Companion** の追従と帰還の距離は Behavior Designer の **State parameters** で設定する。**Melee attack** が必須で、選択時にオンになる。
 - **Player** の壁判定は **Orbit wall collision**（自由移動、既定オン）と **Follow wall collision**（ロックオン、既定オフ）で個別に設定する。

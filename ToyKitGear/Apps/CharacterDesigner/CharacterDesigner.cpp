@@ -2,6 +2,7 @@
 #include "GearUI/Theme.h"
 #include "Camera/CameraManager.h"
 #include "Common/DesignerControls.h"
+#include "../Common/InteractionEditor.h"
 #include "AssetDesigner/Editor.h"
 #include "Project.h"
 #include "SkillPanel.h"
@@ -1141,6 +1142,11 @@ struct Workspace final : studio::assets::Editor
         }
     }
 
+    void Interaction()
+    {
+        gear::EditInteraction(character.interaction, toy::kit::InteractionKind::Talk);
+    }
+
     void Attributes()
     {
         const bool health = index.status.read == toy::kit::health::ReadStatus;
@@ -1150,8 +1156,6 @@ struct Workspace final : studio::assets::Editor
         {
             try { parameters::SceneSlots(character, project.CurrentEvents(), index.characters); }
             catch (const std::exception& e) { toy::kit::gear::EventProblem(e.what()); }
-            if (character.role == CharacterRole::NPC)
-                toy::kit::gear::EditInteraction(character.interaction, false);
             if (IsPlayer())
             {
                 parameters::Player(character);
@@ -1685,6 +1689,8 @@ struct Workspace final : studio::assets::Editor
                     ImGui::EndTabItem();
                 };
                 tab(Label("Character##Basic"), &Workspace::Inspector);
+                if (character.role == CharacterRole::NPC)
+                    tab(Label("Interaction"), &Workspace::Interaction);
                 tab(Label("Attributes"), &Workspace::Attributes);
                 tab(Label("Appearance"), &Workspace::Appearance);
                 tab(Label("Animation"), &Workspace::Animations);

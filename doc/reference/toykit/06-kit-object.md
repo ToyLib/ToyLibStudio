@@ -44,7 +44,8 @@ Spot の **Cast shadow**（`castShadow`、既定はオフ）を有効にする�
 ```cpp
 StaticObjectDesc peach;
 peach.model = "Definitions/Objects/peach.glb";
-peach.interaction = InteractionSpec{true, 2.f, "桃を拾う", false, Events::Item::Collected, "Peach"};
+peach.interaction = InteractionSpec::Create(InteractionKind::Collect, "桃を拾う", "Peach");
+peach.interaction->enabled = true;
 RegisterStaticObject("Peach", peach); // DefineWorld で登録。Layout の targetId は配置ごとに一意にする。
 ```
 

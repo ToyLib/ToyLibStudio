@@ -38,7 +38,11 @@ void PrimitiveObjects()
     const auto file = dir / "Objects/Block.json";
     ObjectDesc object;
     object.id = "Block";
-    object.interaction = InteractionSpec{true, 3.f, "拾う", true, Events::Item::Collected, "Peach"};
+    object.interaction = InteractionSpec::Create(InteractionKind::Collect, "拾う", "Peach");
+    CHECK(object.interaction->IsCollect() && !object.interaction->enabled);
+    object.interaction->enabled = true;
+    object.interaction->radius = 3.f;
+    object.interaction->requireGrounded = true;
     const auto refs = CollectEventReferences(object);
     CHECK(refs.size() == 1 && refs[0].name == "Item.Collected" && refs[0].use == EventUse::Signal);
     PhaseDefinition phase;

@@ -2,7 +2,6 @@
 
 #include "KitCharacter/CharacterFile.h"
 #include "../EventFilterEditor.h"
-#include "../Common/InteractionEditor.h"
 #include <algorithm>
 #include <limits>
 #include <imgui.h>

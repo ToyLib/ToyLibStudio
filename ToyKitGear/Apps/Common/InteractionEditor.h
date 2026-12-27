@@ -3,37 +3,34 @@
 #include "GearUI/Text.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
+#include <algorithm>
 #include <optional>
 
 namespace toy::kit::gear {
-inline void EditInteraction(std::optional<InteractionSpec>& spec, bool collect)
+inline void EditInteraction(std::optional<InteractionSpec>& spec, InteractionKind kind)
 {
     ImGui::PushID("Interaction");
+    const bool collect = kind == InteractionKind::Collect;
     bool configured = spec.has_value();
-    if (ImGui::Checkbox(Label("Interaction"), &configured))
+    if (ImGui::Checkbox(Label("Configure interaction"), &configured))
     {
         if (configured)
-        {
-            spec.emplace();
-            spec->prompt = Tr(collect ? "Pick up" : "Talk");
-            if (collect) spec->signal = Events::Item::Collected;
-        }
-        else spec.reset();
+            spec = InteractionSpec::Create(kind, Tr(collect ? "Pick up" : "Talk"));
+        else
+            spec.reset();
     }
     if (spec)
     {
-        ImGui::Indent();
-        if (collect)
-        {
-            ImGui::SeparatorText(Tr("Collect"));
+        ImGui::LabelText(Label("Type"), "%s", Tr(collect ? "Collect" : "Conversation"));
+        if (spec->IsCollect())
             ImGui::InputText(Label("Item ID"), &spec->itemId);
-        }
-        ImGui::Checkbox(Label("Enabled"), &spec->enabled);
         ImGui::InputText(Label("Prompt"), &spec->prompt);
-        if (ImGui::InputFloat(Label("Radius"), &spec->radius)) spec->radius = std::max(.01f, spec->radius);
+        if (ImGui::InputFloat(Label("Interaction radius"), &spec->radius))
+            spec->radius = std::max(.01f, spec->radius);
         ImGui::Checkbox(Label("Require grounded"), &spec->requireGrounded);
-        ImGui::TextDisabled("Signal: %s", spec->signal.c_str());
-        ImGui::Unindent();
+        ImGui::Checkbox(Label("Enabled by default"), &spec->enabled);
+        ImGui::SeparatorText("Signal");
+        ImGui::LabelText(Label("Emitted signal"), "%s", spec->signal.c_str());
     }
     ImGui::PopID();
 }

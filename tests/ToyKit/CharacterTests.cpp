@@ -108,7 +108,10 @@ void CharacterRoleRequirements()
         }
         if (role == CharacterRole::NPC)
         {
-            const InteractionSpec base{false, 3.5f, "話す", true};
+            auto base = InteractionSpec::Create(InteractionKind::Talk, "話す");
+            CHECK(base.signal == Events::Interaction::Activated && base.itemId.empty() && !base.enabled);
+            base.radius = 3.5f;
+            base.requireGrounded = true;
             c.interaction = base;
             c.sceneSlots = {{{"Attack.Hit", {{"amount", 3}}, 2}, "", true},
                             {{"Character.Damaged"}, "Momotaro"}};

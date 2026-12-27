@@ -675,7 +675,6 @@ struct Workspace final : studio::assets::Editor
             ImGui::SliderFloat(Label("Shadow alpha"), &draft.shadowAlpha, 0.f, 1.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
         }
         Transform();
-        gear::EditInteraction(draft.interaction, true);
         if (ImGui::CollapsingHeader(Label("Box collider"), ImGuiTreeNodeFlags_DefaultOpen))
         {
             ImGui::Checkbox(Label("Wall"), &draft.wall); ImGui::SameLine();
@@ -803,9 +802,22 @@ struct Workspace final : studio::assets::Editor
                 ImGui::TextWrapped("%s", status.c_str());
                 ImGui::PopStyleColor();
             }
-            if (actor)
+            if (actor && ImGui::BeginTabBar("Settings"))
             {
-                Inspector();
+                if (ImGui::BeginTabItem(Label("Settings")))
+                {
+                    if (ImGui::BeginChild("ObjectSettings")) Inspector();
+                    ImGui::EndChild();
+                    ImGui::EndTabItem();
+                }
+                if (HasVisual() && ImGui::BeginTabItem(Label("Interaction")))
+                {
+                    if (ImGui::BeginChild("ObjectInteraction"))
+                        gear::EditInteraction(draft.interaction, InteractionKind::Collect);
+                    ImGui::EndChild();
+                    ImGui::EndTabItem();
+                }
+                ImGui::EndTabBar();
             }
         }
         ImGui::End();

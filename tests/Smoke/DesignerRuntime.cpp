@@ -3,6 +3,7 @@
 #include <imgui_internal.h>
 #include "Render/RenderBackendState.h"
 #include "DesignerFixture.h"
+#include "Common/InteractionEditor.h"
 #include "ActionLifecycle.h"
 #include "ToyLib.h"
 #include "ToyKit.h"
@@ -419,6 +420,35 @@ void CheckDesignerRuntime(toy::Application& app)
         unsigned char* pixels;
         int w, h;
         io.Fonts->GetTexDataAsRGBA32(&pixels, &w, &h);
+        for (auto kind : {toy::kit::InteractionKind::Talk, toy::kit::InteractionKind::Collect})
+        {
+            std::optional<toy::kit::InteractionSpec> spec;
+            auto draw = [&](const char* activate = nullptr) {
+                ImGui::NewFrame();
+                ImGui::SetNextWindowSize({450, 600});
+                ImGui::Begin("Interaction editor");
+                toy::kit::gear::EditInteraction(spec, kind);
+                if (activate)
+                {
+                    ImGui::PushID("Interaction");
+                    ImGui::ActivateItemByID(ImGui::GetID(toy::kit::gear::Label(activate)));
+                    ImGui::PopID();
+                }
+                ImGui::End();
+                ImGui::Render();
+            };
+            draw("Configure interaction");
+            draw("Enabled by default");
+            CHECK(spec && !spec->enabled && !spec->prompt.empty());
+            CHECK(spec->IsCollect() == (kind == toy::kit::InteractionKind::Collect));
+            if (spec->IsCollect()) spec->itemId = "Peach";
+            spec->prompt = "Custom";
+            draw("Configure interaction");
+            CHECK(spec && spec->enabled && spec->prompt == "Custom");
+            spec->Validate();
+            draw();
+            CHECK(!spec);
+        }
         BehaviorDesigner designer;
         auto preset = d;
         preset.states.front().implementation = "Lua";

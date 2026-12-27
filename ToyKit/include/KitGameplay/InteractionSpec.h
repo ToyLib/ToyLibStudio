@@ -5,6 +5,8 @@
 
 namespace toy::kit {
 
+enum class InteractionKind { Talk, Collect };
+
 // 保存する操作条件。実行用のコールバックや配置個体の状態は持たない。
 struct InteractionSpec
 {
@@ -14,6 +16,7 @@ struct InteractionSpec
     bool requireGrounded = false;
     std::string signal = Events::Interaction::Activated;
     std::string itemId;
+    static InteractionSpec Create(InteractionKind kind, std::string prompt, std::string itemId = {});
     bool IsCollect() const { return signal == Events::Item::Collected; }
     bool operator==(const InteractionSpec&) const = default;
     void Validate() const;
