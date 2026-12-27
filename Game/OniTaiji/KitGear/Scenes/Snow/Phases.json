@@ -27,12 +27,15 @@
       ]
     },
     "MasterEvent": {
+      "interactions": {"Master": true},
       "events": [
         {
-          "enabled": true,
+          "action": "StartScenario",
+          "event": "Interaction.Activated",
+          "placementId": "Master",
+          "playerRole": "Momotaro",
           "scenario": "SnowMasterTalk",
-          "target": "Master",
-          "trigger": "Interaction"
+          "trigger": "SceneSlot"
         }
       ],
       "npcs": {

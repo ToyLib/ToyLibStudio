@@ -499,6 +499,13 @@ void IntegratedWorkspace()
         return ref.use == EventUse::SceneSlot && ref.name == "Attack.Hit" && ref.location.ownerID == "Noriko"
             && ref.count == 2 && MatchesReference(ref, villager);
     }));
+    CHECK(std::ranges::any_of(catalog.references, [](const auto& ref) {
+        return ref.use == EventUse::Signal && ref.name == "Interaction.Activated" && ref.location.ownerID == "Master";
+    }));
+    CHECK(std::ranges::count_if(catalog.references, [](const auto& ref) {
+        return ref.use == EventUse::SceneSlot && ref.name == "Interaction.Activated"
+            && ref.location.ownerID == "MasterEvent" && ref.location.targetID == "Master";
+    }) == 2);
     auto jump = [&](const char* name, const char* filename, const char* node) {
         auto it = std::ranges::find_if(catalog.references, [&](const auto& ref) {
             return ref.name == name && ref.file.filename() == filename && (!node || ref.location.ownerID == node);
@@ -588,7 +595,7 @@ void IntegratedWorkspace()
     talk.VisitBranch(field,"MasterEvent");
     talk.CreateScenario("DraftTalk","Noriko2");
     auto& draftTalk = talk.phases.Phases().at("MasterEvent").events.back();
-    draftTalk.enabled = false;
+    draftTalk.playerRole = "Hero";
     CHECK(talk.phases.draft.Dirty());
     talk.VisitBranch(field,"MasterEvent","MasterTalk");
     CHECK(talk.pending);

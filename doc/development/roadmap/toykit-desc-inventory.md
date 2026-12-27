@@ -46,7 +46,7 @@
 |---|---|
 | シーン配置 | SceneLayoutDesc、PlacementDesc、MarkerDesc、GroundDesc、Background2DDesc、SpawnerDesc、SpawnPointDesc |
 | 環境・音声 | EnvironmentDesc、TimeDesc、WeatherDesc、LightingDesc、FogDesc、SceneAudioDesc |
-| キャラクター定義・制御 | CharacterDesc、AppearanceDesc、VisionDesc、CombatDesc、MotionDesc、PlayerMotionDesc、PlayerControlDesc、PlayerSpawnDesc、NPCTalkDesc |
+| キャラクター定義・制御 | CharacterDesc、AppearanceDesc、VisionDesc、CombatDesc、MotionDesc、PlayerMotionDesc、PlayerControlDesc、PlayerSpawnDesc、InteractionSpec |
 | ローカルライト | LocalLightDesc、CharacterLightDesc |
 | 行動・戦闘 | CompanionDesc、ChaseBehaviorDesc、FleeBehaviorDesc、TargetingDesc、CombatBehaviorDesc |
 | オブジェクト・生成管理 | StaticObjectDesc、EffectActorDesc、LifecycleDesc |

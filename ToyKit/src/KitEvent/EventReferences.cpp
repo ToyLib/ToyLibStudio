@@ -29,11 +29,14 @@ std::string EventReference::Issue(const EventRegistry& registry) const
 std::vector<EventReference> CollectEventReferences(const CharacterDesc& data)
 {
     std::vector<EventReference> refs;
+    if (data.interaction)
+        refs.push_back({data.interaction->signal, EventUse::Signal, {}, 1, {data.id, "Interaction", 0}});
+    int index = 0;
     for (const auto& slot : data.sceneSlots)
     {
         const auto source = slot.selfOnly ? "Self" : slot.sourceId.empty() ? "*" : slot.sourceId;
         refs.push_back({slot.when.event, EventUse::SceneSlot, slot.when.filter, slot.when.count,
-                        {data.id, source, static_cast<int>(refs.size())}, EventScope::Scene});
+                        {data.id, source, index++}, EventScope::Scene});
     }
     return refs;
 }
@@ -64,6 +67,14 @@ std::vector<EventReference> CollectEventReferences(const FlowDocument& flow)
 std::vector<EventReference> CollectEventReferences(const PhaseDesc& document)
 {
     std::vector<EventReference> refs;
+    for (const auto& [id, phase] : document.phases)
+        for (int i = 0; i < static_cast<int>(phase.events.size()); ++i)
+        {
+            const auto& row = phase.events[i];
+            if (!row.startDelay)
+                refs.push_back({row.signal, EventUse::SceneSlot, row.SlotFilter().filter, 1,
+                                {id, row.target, i}, EventScope::Scene});
+        }
     for (const auto& [id, phase] : document.phases)
         for (int i = 0; i < static_cast<int>(phase.transitions.size()); ++i)
         {

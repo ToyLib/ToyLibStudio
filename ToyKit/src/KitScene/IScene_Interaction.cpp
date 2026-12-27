@@ -19,6 +19,7 @@ void IScene::ProcessPlayerInput(const InputState& input, bool interactPressed)
         return;
     }
     // 決定したフレームの入力をジャンプなどへ重ねて渡さない。
+    if (mPendingInteraction) return;
     if (interactPressed && mInteractions.TryInteract(mCharacters.Player()))
     {
         SyncPlayerDialogue();
@@ -28,19 +29,28 @@ void IScene::ProcessPlayerInput(const InputState& input, bool interactPressed)
     mCharacters.ProcessPlayerInput(input);
 }
 
-void IScene::BindInteraction(Prefab& npc, const std::string& target, const InteractionSpec& spec,
-                             const std::string& phase)
+void IScene::BindInteraction(Prefab& npc, const std::string& target, const InteractionSpec& spec)
 {
-    RegisterTalk(npc, {
-        .scenario = spec.talk.scenario,
-        .playerRole = spec.talk.playerRole,
-        .npcRole = target,
+    spec.Validate();
+    if (target.empty()) return;
+    auto* body = dynamic_cast<Character*>(&npc);
+    if (!body) return;
+    EventSource source{body->DefinitionId(), npc.GetTargetHandle().InstanceId()};
+    RegisterInteraction(npc, {
         .radius = spec.radius,
         .prompt = "［" + ButtonLabel(toy::Button::A) + "］" + spec.prompt,
-        .available = [this, phase, grounded = spec.requireGrounded] {
+        .available = [this, target, spec] {
+            const auto* phase = mPhases.State();
+            if (mPendingInteraction || !(phase ? phase->InteractionEnabled(target, spec) : spec.enabled)) return false;
+            for (const auto& entry : mDialogues)
+                if (entry.second->IsPlaying()) return false;
             auto* player = PlayerRuntime();
-            return (phase.empty() || mPhases.Current() == phase) && player && player->GetBody().IsMovable()
-                && (!grounded || player->GetBody().IsGrounded());
+            return player && player->GetBody().IsMovable()
+                && (!spec.requireGrounded || player->GetBody().IsGrounded());
+        },
+        .onInteract = [this, source, target, signal = spec.signal] {
+            mEvents->EmitSignal(signal, {{"placementId", target}}, source);
+            mPendingInteraction = source.instanceId;
         }
     });
 }
@@ -52,87 +62,32 @@ void IScene::RegisterNPCInteraction(std::string type, InteractionDesc desc)
     });
 }
 
-void IScene::RegisterNPCTalk(std::string type, NPCTalkDesc desc)
+void IScene::RegisterScenarioSlot(const PhaseScenario& slot, std::string phase)
 {
-    if (desc.npcRole.empty())
+    const auto filter = slot.SlotFilter();
+    if (mDialogues.size() != 1 || !mDialogues.front().second->Supports(slot.scenario))
     {
-        desc.npcRole = type;
-    }
-    mNPCInteractions.insert_or_assign(std::move(type), [this, desc = std::move(desc)](Prefab& npc) {
-        RegisterTalk(npc, desc);
-    });
-}
-
-void IScene::RegisterTalk(Prefab& target, NPCTalkDesc desc)
-{
-    if (desc.scenario.empty() || desc.playerRole.empty() || desc.npcRole.empty() || desc.playerRole == desc.npcRole)
-    {
-        toy::LogError("Scene %s: talk requires a scenario and two distinct roles", GetSceneID());
+        toy::LogError("Scene %s: missing or ambiguous dialogue for %s", GetSceneID(), slot.scenario.c_str());
         return;
     }
-    mPendingTalks.emplace_back(target.GetTargetHandle(), std::move(desc));
-}
-
-// NPC 配置後に DefineUI が作った会話枠を一度だけ解決する。
-void IScene::BindTalks()
-{
-    for (auto& [target, desc] : mPendingTalks)
-    {
-        auto* body = target.Resolve();
-        if (!body)
+    auto* dialogue = mDialogues.front().second.get();
+    ConnectSlot(slot.signal, [this, slot, filter, phase = std::move(phase), dialogue](const Event& event) {
+        if ((!phase.empty() && phase != mPhases.Current()) || dialogue->IsPlaying()
+            || !mPendingInteraction || event.source.instanceId != mPendingInteraction
+            || !filter.Matches(event)) return;
+        const auto npc = mCharacters.PlacedNPC(slot.target);
+        auto* player = mCharacters.Player();
+        const auto* body = npc.Resolve();
+        if (!player || !player->IsActive() || player->IsDefeated() || !body || !body->IsActive()
+            || body->IsDefeated() || npc.InstanceId() != event.source.instanceId) return;
+        dialogue->Play(slot.scenario, {slot.playerRole, player->GetTargetHandle()}, {slot.target, npc},
+            [this, npc] { mCharacters.SetNPCDialogue(npc.Resolve(), false); });
+        if (dialogue->IsPlaying())
         {
-            continue;
+            mCharacters.SetNPCDialogue(npc.Resolve(), true);
+            SyncPlayerDialogue();
         }
-        DialogueController* dialogue = nullptr;
-        for (const auto& [id, controller] : mDialogues)
-        {
-            if (!desc.dialogue.empty() && desc.dialogue != id)
-            {
-                continue;
-            }
-            if (dialogue)
-            {
-                dialogue = nullptr;
-                break;
-            }
-            dialogue = controller.get();
-        }
-        if (!dialogue)
-        {
-            toy::LogError("Scene %s [%s]: missing or ambiguous dialogue '%s'", GetSceneID(),
-                    desc.scenario.c_str(), desc.dialogue.c_str());
-            continue;
-        }
-        if (!dialogue->Supports(desc.scenario))
-        {
-            continue;
-        }
-        RegisterInteraction(*body, {
-            .radius = desc.radius,
-            .prompt = std::move(desc.prompt),
-            .available = [dialogue, condition = std::move(desc.available)] {
-                return !dialogue->IsPlaying() && (!condition || condition());
-            },
-            .onInteract = [this, dialogue, npc = target, talk = std::move(desc)] {
-                if (auto* player = mCharacters.Player())
-                {
-                    dialogue->Play(talk.scenario, {talk.playerRole, player->GetTargetHandle()},
-                                   {talk.npcRole, npc}, [this, npc, end = talk.onEnd]() {
-                                       mCharacters.SetNPCDialogue(npc.Resolve(), false);
-                                       if (end)
-                                       {
-                                           end();
-                                       }
-                                   });
-                    if (dialogue->IsPlaying())
-                    {
-                        mCharacters.SetNPCDialogue(npc.Resolve(), true);
-                    }
-                }
-            }
-        });
-    }
-    mPendingTalks.clear();
+    });
 }
 
 void IScene::CreateInteractionHint(std::string id)

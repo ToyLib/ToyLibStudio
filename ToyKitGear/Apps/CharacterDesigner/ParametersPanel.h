@@ -149,7 +149,7 @@ inline void Interaction(std::optional<toy::kit::InteractionSpec>& spec)
     bool configured = spec.has_value();
     if (ImGui::Checkbox(Label("Interaction"), &configured))
     {
-        if (configured) spec.emplace(toy::kit::InteractionSpec{false, 2.f, Tr("Talk"), false, {"Player", {}}});
+        if (configured) spec.emplace(toy::kit::InteractionSpec{false, 2.f, Tr("Talk"), false});
         else spec.reset();
     }
     if (spec)
@@ -159,8 +159,7 @@ inline void Interaction(std::optional<toy::kit::InteractionSpec>& spec)
         ImGui::InputText(Label("Prompt"), &spec->prompt);
         if (ImGui::InputFloat(Label("Radius"), &spec->radius)) spec->radius = std::max(.01f, spec->radius);
         ImGui::Checkbox(Label("Require grounded"), &spec->requireGrounded);
-        ImGui::InputText(Label("Player role"), &spec->talk.playerRole);
-        ImGui::InputText(Label("Scenario"), &spec->talk.scenario);
+        ImGui::TextDisabled("Signal: %s", spec->signal.c_str());
         ImGui::Unindent();
     }
     ImGui::PopID();

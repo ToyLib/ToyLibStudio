@@ -392,7 +392,7 @@ RegisterNPCInteraction("Guide", {
 });
 ```
 
-会話を始める場合は [RegisterNPCTalk の例](../reference/toykit/07-kit-scenario.md#配置したnpcに話しかける) を参照してください。手動で生成した対象には `RegisterInteraction(guide, ...)` で Prefab の参照を渡せます。
+会話を始める場合は [Scene Slot の例](../reference/toykit/07-kit-scenario.md#配置したnpcに話しかける) を参照してください。手動で生成した対象には `RegisterInteraction(guide, ...)` で Prefab の参照を渡せます。
 
 ```cpp
 // DefineUI() 内

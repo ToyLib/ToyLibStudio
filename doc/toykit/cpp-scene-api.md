@@ -68,8 +68,9 @@ PhaseDesc MakeFieldPhases()
     auto& talk = doc.phases["MasterEvent"];
     talk.spawners["Camp"] = SpawnerState::Paused;
     talk.npcs["Master"] = NPCState::Present;
+    talk.interactions["Master"] = true;
     talk.events.push_back({.target = "Master", .scenario = "MasterTalk",
-                           .playerRole = "Momotaro", .prompt = "師匠に話しかける"});
+                           .playerRole = "Momotaro"});
     return doc;
 }
 
@@ -112,7 +113,7 @@ protected:
 
 ## 会話
 
-`RegisterScenario(ScenarioDesc)` はシーンごとに台本を登録します。フェーズの Talk、`RegisterNPCTalk()`、`DialogueController::Play()` はまず登録済みのイベント ID を探し、未登録の ID だけファイルから探します。全台本を登録すれば Scenarios ディレクトリは不要です。シーンを退出すると登録が解除されます。
+`RegisterScenario(ScenarioDesc)` はシーンごとに台本を登録します。フェーズの Scene Slot、`RegisterScenarioSlot()`、`DialogueController::Play()` はまず登録済みのイベント ID を探し、未登録の ID だけファイルから探します。全台本を登録すれば Scenarios ディレクトリは不要です。シーンを退出すると登録が解除されます。
 
 通常の行は `routes` を 1 件、選択肢がある行は選択肢と同じ件数だけ指定します。終了する行は `.routes = {{}}` と書けます。不正な台本や同一シーンでの C++ 登録の重複は登録時に例外になります。
 

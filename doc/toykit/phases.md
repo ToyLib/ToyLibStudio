@@ -19,7 +19,8 @@
 | `spawners` / `npcs` | 配置 ID ごとの `SpawnerState` / `NPCState` |
 | `transitions` の `event`、`filter`、`count` と `next` | `PhaseTransition{.next = next, .when = {event, filter, count}}` |
 | `bgm` | `PhaseDefinition::bgm`（省略可能な `SceneAudioDesc`） |
-| `events` の Interaction / PhaseStart | `PhaseScenario` |
+| `interactions` | 配置 ID ごとの操作可否 |
+| `events` の SceneSlot / PhaseStart | `PhaseScenario` |
 
 単独で使う場合、`PhaseController::Start()` は定義を検証します。例外時は直前の実行状態が残ります。配置 ID と会話イベントの照合には `PhaseDesc::ValidateReferences(spawnerIds, npcIds, hasScenario)` を使います。`IScene` はこの照合も自動で行います。
 
@@ -122,15 +123,22 @@ Environment の空や照明は、シーンで設定した時刻ごとの演出�
 
 ### NPC の操作をフェーズで切り替える
 
-[師匠のキャラクター定義](../../Game/OniTaiji/KitGear/Characters/Master.json) の `interaction` に案内文、距離、接地条件、プレイヤー役を設定します。師匠の操作は基本設定で無効です。草原では MasterEvent の `events` に次の1件を登録します。
+[師匠のキャラクター定義](../../Game/OniTaiji/KitGear/Characters/Master.json) は案内文、距離、接地条件、基本の有効状態、発行する `Interaction.Activated` を持ちます。草原では MasterEvent の一部を次のように設定します。
 
 ```json
-{"trigger":"Interaction","target":"Master","enabled":true,"scenario":"MasterTalk"}
+{
+  "npcs": {"Master": "Present"},
+  "interactions": {"Master": true},
+  "events": [{
+    "trigger": "SceneSlot", "event": "Interaction.Activated", "placementId": "Master",
+    "action": "StartScenario", "scenario": "MasterTalk", "playerRole": "Momotaro"
+  }]
+}
 ```
 
-`target` は登場中の NPC の配置 ID で、会話中の役名にも使います。雪原では同じ操作に `SnowMasterTalk` を指定します。移動イベントは台本で移動を選んだときだけ発行します。会話枠と操作案内は [FieldScene](../../Game/OniTaiji/src/FieldScene.cpp) が用意します。
+`PhaseDefinition::InteractionEnabled` は登場中の配置について、上書きがあればその値、なければ基本設定を使います。購読を追加しただけでは無効な操作は有効になりません。`PhaseDesc::ValidateInteractions` で発行元と台本を照合します。操作成立から配送まで再入力を抑止します。
 
-指定がなければ基本設定を使います。`enabled: true` で台本を省略する場合は基本設定の台本が必要です。`enabled: false` には台本を指定できません。同じ配置への指定は1フェーズ1件です。`PhaseDefinition::InteractionFor` は基本設定を変更せず、そのフェーズで使う設定を返します。`PhaseDesc::ValidateInteractions` は配置ごとの操作と台本を照合します。
+`placementId` は配置 ID と会話の NPC 役を兼ねます。雪原の Slot では `SnowMasterTalk` を指定します。移動イベントは台本で移動を選んだときだけ発行します。会話枠と操作案内は [FieldScene](../../Game/OniTaiji/src/FieldScene.cpp) が用意します。
 
 ## 本編でフェーズ遷移を確認する
 

@@ -33,23 +33,9 @@
 
 ## 配置したNPCに話しかける
 
-`DefineWorld()` または `SpawnCharacters()` で、NPC の型とシナリオの `eventID` を指定します。
+[フェーズの Scene Slot](../../toykit/phases.md#npc-の操作をフェーズで切り替える) で `Interaction.Activated` の配置 ID と開始する台本、プレイヤー役を指定します。シーンは `DefineUI()` で `CreateDialogue` を1つと [操作ヒント](../../toykit/field.md#話しかける調べる) を用意します。会話枠が特定できない、必要な選択肢リストがない、台本が見つからない場合はログを出し、Slot の登録を見送ります。
 
-```cpp
-RegisterNPCTalk("Master", {
-    .scenario = "MasterTalk",
-    .playerRole = "Momotaro",
-    .radius = 3.5f,
-    .prompt = "師匠に話しかける",
-    .available = [this] { return mPlayer && mPlayer->IsMovable() && mPlayer->IsGrounded(); },
-});
-```
-
-`DefineUI()` で下記の `CreateDialogue` と [操作ヒント](../../toykit/field.md#話しかける調べる) を用意します。会話枠を複数作る場合は `playerRole` の後に `.dialogue = "DialogueBox"` を指定してください。枠が特定できない、シナリオが見つからない、必要な選択肢リストがない場合はログを出し、操作を登録しません。
-
-`playerRole` と `npcRole` はシナリオの演者 ID です。プレイヤーを別のキャラクターに差し替えても同じ役名を使えます。`npcRole` の既定値は NPC の型名です。自前で生成した相手には `DefineUI()` の終了までに `RegisterTalk(body, desc)` を呼び、両方の役名を指定します。
-
-会話中とカメラ復帰中はその会話枠の操作が無効になります。カメラ復帰後に終了イベントをキューに入れ、引数のない `onEnd` を呼びます。
+C++ でフェーズを使わない場合は、配置 ID のある NPC に操作を設定し、会話枠の生成後に `RegisterScenarioSlot({"Master", "MasterTalk", "Momotaro"})` を呼びます。フェーズの Slot は自動登録されます。会話中とカメラ復帰中は操作を抑止します。
 
 ## 二人の会話をシーンから再生する
 

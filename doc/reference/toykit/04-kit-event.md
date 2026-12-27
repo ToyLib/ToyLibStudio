@@ -151,6 +151,8 @@ void LogGrounding(toy::kit::Prefab& body)
 
 Scene と Character Designer のプレビューは [BindDamageEvents](../../../ToyKit/include/KitScene/SceneCharacters.h) を個体ごとに一度呼びます。通常のシーンに登録した個体には追加の接続は不要です。
 
+NPC の操作が成立すると `Interaction.Activated` を Scene に1件送ります。発行元の `id` は定義 ID、`instanceId` は実行中の個体 ID、payload の `placementId` は配置 ID です。[会話を開始する Slot](../../toykit/phases.md#npc-の操作をフェーズで切り替える) は `PhaseScenario::SlotFilter()` で名前と配置を照合し、現在のフェーズと個体の生存を確認します。Signal / Slot の検索では Character の発行と Phase の購読を確認できます。
+
 シーンに登録した Character の HP が減ると、被弾者を発行元として `Character.Damaged`、`Status.HPChanged`、撃破時のみ `Character.Died` を順に送ります。その時点で攻撃者を特定できれば、続いて攻撃者を発行元とする `Attack.Hit` を Scene に1件送ります。飛び道具では発射者が発行元です。発射者の消滅後や攻撃者のない直接ダメージでは被弾側の通知だけが届きます。
 
 `source.id` と `victimId` は Character の定義 ID です。手動生成時は `CharacterCreateInfo::definitionId` に指定し、未指定では空文字列になります。`source.instanceId` は発行元の個体 ID、`victimInstanceId` は符号なし64ビットの値を失わないよう十進文字列にした被弾者の個体 ID です。`amount` と `remainingHp` は実減少量と残り HP を表す整数です。配置 ID や配送用の targetId とは区別します。

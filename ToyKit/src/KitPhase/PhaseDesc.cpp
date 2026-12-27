@@ -8,6 +8,14 @@
 
 namespace toy::kit {
 
+EventFilter PhaseScenario::SlotFilter() const
+{
+    if (startDelay || target.empty() || scenario.empty() || playerRole.empty()
+        || playerRole == target || signal != Events::Interaction::Activated)
+        throw std::invalid_argument("Invalid StartScenario slot: " + target);
+    return {signal, {{"placementId", target}}};
+}
+
 void PhaseDefinition::SetState(const std::string& id, SpawnerState state)
 {
     if (state == SpawnerState::Inactive) spawners.erase(id);
@@ -16,6 +24,7 @@ void PhaseDefinition::SetState(const std::string& id, SpawnerState state)
 
 void PhaseDefinition::SetState(const std::string& id, NPCState state)
 {
+    if (state != NPCState::Present) interactions.erase(id);
     if (state == NPCState::Absent) npcs.erase(id);
     else npcs[id] = state;
 }
@@ -86,20 +95,23 @@ void PhaseDesc::Validate() const
             throw std::invalid_argument("invalid weather in " + id);
         validateStates(phase.spawners, SpawnerStates);
         validateStates(phase.npcs, NPCStates);
+        for (const auto& [target, enabled] : phase.interactions)
+            if (target.empty() || !phase.Present(target))
+                throw std::invalid_argument("Interaction requires Present NPC in " + id + ": " + target);
         bool hasStart = false;
         std::set<std::string> speakers;
         for (const auto& talk : phase.events)
         {
             if (talk.startDelay)
             {
-                if (!talk.target.empty() || !talk.enabled || hasStart || talk.scenario.empty() || !std::isfinite(*talk.startDelay) || *talk.startDelay < 0)
+                if (!talk.target.empty() || hasStart || talk.scenario.empty() || !std::isfinite(*talk.startDelay) || *talk.startDelay < 0)
                     throw std::invalid_argument("Invalid or duplicate PhaseStart in " + id);
                 hasStart = true;
                 continue;
             }
-            if (talk.target.empty() || (!talk.enabled && !talk.scenario.empty())
-                || !speakers.insert(talk.target).second)
-                throw std::invalid_argument("Invalid or duplicate Interaction in " + id);
+            talk.SlotFilter();
+            if (!speakers.insert(talk.target).second)
+                throw std::invalid_argument("Duplicate StartScenario slot in " + id + ": " + talk.target);
         }
     }
 }
@@ -116,17 +128,10 @@ bool PhaseDefinition::Present(const std::string& id) const
     return it != npcs.end() && it->second == NPCState::Present;
 }
 
-std::optional<InteractionSpec> PhaseDefinition::InteractionFor(const std::string& target,
-                                                               const InteractionSpec& base) const
+bool PhaseDefinition::InteractionEnabled(const std::string& target, const InteractionSpec& base) const
 {
-    if (!Present(target)) return std::nullopt;
-    for (const auto& row : events)
-    {
-        if (row.startDelay || row.target != target) continue;
-        const InteractionOverride change{row.enabled, row.scenario};
-        return ResolveInteraction(base, &change, target);
-    }
-    return ResolveInteraction(base, nullptr, target);
+    const auto it = interactions.find(target);
+    return Present(target) && (it == interactions.end() ? base.enabled : it->second);
 }
 
 void PhaseDesc::ValidateInteractions(const std::map<std::string, InteractionSpec>& placements,
@@ -134,14 +139,18 @@ void PhaseDesc::ValidateInteractions(const std::map<std::string, InteractionSpec
 {
     for (const auto& [id, phase] : phases)
     {
+        for (const auto& [target, enabled] : phase.interactions)
+            if (!placements.contains(target))
+                throw std::invalid_argument(id + ": Invalid interaction placement: " + target);
         for (const auto& row : phase.events)
-            if (!row.startDelay && !placements.contains(row.target))
-                throw std::invalid_argument(id + ": NPC has no interaction: " + row.target);
-        for (const auto& [target, spec] : placements)
         {
-            const auto resolved = phase.InteractionFor(target, spec);
-            if (resolved && !hasScenario(resolved->talk.scenario))
-                throw std::invalid_argument(id + ": Unknown scenario: " + resolved->talk.scenario);
+            if (row.startDelay) continue;
+            auto it = placements.find(row.target);
+            if (it == placements.end() || it->second.signal != row.signal)
+                throw std::invalid_argument(id + ": Missing signal source: " + row.target);
+            it->second.Validate();
+            if (!hasScenario(row.scenario))
+                throw std::invalid_argument(id + ": Unknown scenario: " + row.scenario);
         }
     }
 }

@@ -89,6 +89,7 @@ std::string PhasesJson(const PhaseDesc& document)
         };
         write("spawners", phase.spawners, SpawnerStates);
         write("npcs", phase.npcs, NPCStates);
+        if (!phase.interactions.empty()) value["interactions"] = phase.interactions;
         for (const auto& talk : phase.events)
         {
             if (talk.startDelay)
@@ -97,9 +98,9 @@ std::string PhasesJson(const PhaseDesc& document)
                                            {"delay",*talk.startDelay}});
                 continue;
             }
-            Json item{{"trigger","Interaction"}, {"target",talk.target}, {"enabled",talk.enabled}};
-            if (!talk.scenario.empty()) item["scenario"] = talk.scenario;
-            value["events"].push_back(std::move(item));
+            value["events"].push_back({{"trigger","SceneSlot"}, {"event",talk.signal},
+                {"placementId",talk.target}, {"action","StartScenario"},
+                {"scenario",talk.scenario}, {"playerRole",talk.playerRole}});
         }
         for (const auto& route : phase.transitions)
         {
@@ -124,7 +125,7 @@ PhaseDesc ParsePhases(const std::string& json)
     }
     for (const auto& [id, value] : phases.items())
     {
-        CheckKeys(value, {"spawners", "npcs", "events", "transitions", "time", "weather", "bgm"});
+        CheckKeys(value, {"spawners", "npcs", "interactions", "events", "transitions", "time", "weather", "bgm"});
         auto& phase = document.phases[id];
         if (value.contains("bgm")) phase.bgm = detail::DecodeSceneAudio(value.at("bgm"));
         if (value.contains("weather"))
@@ -147,6 +148,8 @@ PhaseDesc ParsePhases(const std::string& json)
             phase.time = PhaseTime{hour.get<int>(), minute.get<int>(), time.value("duration", 0.f)};
         }
         ReadStates(value, "spawners", phase.spawners, SpawnerStates);
+        if (value.contains("interactions"))
+            value.at("interactions").get_to(phase.interactions);
         ReadStates(value, "npcs", phase.npcs, NPCStates);
         for (const auto& event : List(value, "events"))
         {
@@ -159,11 +162,11 @@ PhaseDesc ParsePhases(const std::string& json)
                 phase.events.push_back(std::move(item));
                 continue;
             }
-            if (Name(event, "trigger") != "Interaction")
-                throw std::invalid_argument("Unknown phase trigger in " + id);
-            CheckKeys(event, {"trigger", "target", "scenario", "enabled"});
-            phase.events.push_back({Name(event, "target"), event.value("scenario", std::string{}),
-                                    event.at("enabled").get<bool>()});
+            if (Name(event, "trigger") != "SceneSlot" || Name(event, "action") != "StartScenario")
+                throw std::invalid_argument("Unknown phase trigger or action in " + id);
+            CheckKeys(event, {"trigger", "event", "placementId", "action", "scenario", "playerRole"});
+            phase.events.push_back({Name(event, "placementId"), Name(event, "scenario"),
+                                    Name(event, "playerRole"), Name(event, "event")});
         }
         for (const auto& route : List(value, "transitions"))
         {

@@ -108,22 +108,20 @@ void CharacterRoleRequirements()
         }
         if (role == CharacterRole::NPC)
         {
-            const InteractionSpec base{false, 3.5f, "話す", true, {"Hero", ""}};
+            const InteractionSpec base{false, 3.5f, "話す", true};
             c.interaction = base;
             c.sceneSlots = {{{"Attack.Hit", {{"amount", 3}}, 2}, "", true},
                             {{"Character.Damaged"}, "Momotaro"}};
             CHECK(ParseCharacter(CharacterJson(c)).sceneSlots == c.sceneSlots);
             c.sceneSlots.clear();
             CHECK(ParseCharacter(CharacterJson(c)).interaction == c.interaction);
-            CHECK(!ResolveInteraction(base, nullptr, "Guide"));
-            InteractionOverride enable{true, "Greeting"};
-            CHECK(ResolveInteraction(base, &enable, "Guide")->talk.scenario == "Greeting");
-            CHECK(base.talk.scenario.empty());
             auto rejects = [](auto fn) {
                 try { fn(); } catch (const std::invalid_argument&) { return true; }
                 return false;
             };
-            CHECK(rejects([&] { ResolveInteraction(base, &enable, "Hero"); }));
+            auto old = nlohmann::json::parse(CharacterJson(c));
+            old["interaction"]["talk"] = {{"playerRole","Hero"},{"scenario","Greeting"}};
+            CHECK(rejects([&] { ParseCharacter(old.dump()); }));
             c.interaction->radius = -1;
             CHECK(rejects([&] { CharacterJson(c); }));
             c.interaction.reset();

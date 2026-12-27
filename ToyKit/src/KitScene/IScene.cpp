@@ -69,6 +69,7 @@ void IScene::Tick(float deltaTime)
     {
         UpdatePaused(deltaTime);
         mEvents->Dispatch();
+        mPendingInteraction = 0;
         mCharacters.SyncPhase();
         UpdateHud();
         return;
@@ -83,6 +84,7 @@ void IScene::Tick(float deltaTime)
     Update(deltaTime);
     mCharacters.Update(deltaTime);
     mEvents->Dispatch();
+    mPendingInteraction = 0;
     mCharacters.SyncPhase();
     mStage.FollowBoundaryPlayer(mCharacters.Player());
     mHud.UpdateValues();
@@ -126,6 +128,7 @@ void IScene::Init(const SceneContext& ctx)
     mPhases.SetOnTransition([this, id](const std::string& before, const std::string& after) {
         if (!before.empty())
         {
+            mPendingInteraction = 0;
             mEvents->EndPhase();
             EmitSignal(Events::Phase::Exited, {{"sceneId",id},{"phaseId",before}});
         }
@@ -304,7 +307,9 @@ void IScene::InitScene(const SceneDefinitionResolver& resolver)
     });
     mHud.SetWidgetFactory([this] { return CreateActor<Actor>(); });
     DefineUI();
-    BindTalks();
+    for (const auto& [id, phase] : mPhases.Desc().phases)
+        for (const auto& slot : phase.events)
+            if (!slot.startDelay) RegisterScenarioSlot(slot, id);
     ApplyHud(resolver);
     UpdateHud();
 }
@@ -326,7 +331,7 @@ void IScene::Unload()
     {
         dialogue->Cancel();
     }
-    mPendingTalks.clear();
+    mPendingInteraction = 0;
     if (mResultMenu)
     {
         mResultMenu->Hide();

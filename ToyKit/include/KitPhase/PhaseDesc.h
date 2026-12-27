@@ -37,9 +37,12 @@ struct PhaseScenario
     bool operator==(const PhaseScenario&) const = default;
     std::string target; // Interaction の配置 ID。PhaseStart は空。
     std::string scenario;
-    bool enabled = true;
+    std::string playerRole = "Player";
+    std::string signal = Events::Interaction::Activated;
     // 値があれば NPC 会話ではなく、フェーズに入るたび一度だけ再生する。
     std::optional<float> startDelay = std::nullopt;
+    // Scene Slot の検証と配置条件を実行時と参照検索で共有する。
+    EventFilter SlotFilter() const;
 };
 
 struct PhaseTransition
@@ -63,7 +66,8 @@ struct PhaseDefinition
     std::map<std::string, SpawnerState> spawners;
     std::map<std::string, NPCState> npcs;
     SpawnerState Spawner(const std::string& id) const;
-    std::optional<InteractionSpec> InteractionFor(const std::string& target, const InteractionSpec& base) const;
+    std::map<std::string, bool> interactions;
+    bool InteractionEnabled(const std::string& target, const InteractionSpec& base) const;
     bool Present(const std::string& id) const;
     std::vector<PhaseScenario> events;
     std::vector<PhaseTransition> transitions;

@@ -10,23 +10,9 @@ namespace toy::kit {
 
 void InteractionSpec::Validate() const
 {
-    if (!std::isfinite(radius) || radius <= 0 || prompt.empty() || talk.playerRole.empty()
-        || (enabled && talk.scenario.empty()))
-        throw std::invalid_argument("Invalid Talk interaction conditions or roles");
-}
-
-std::optional<InteractionSpec> ResolveInteraction(const InteractionSpec& base,
-    const InteractionOverride* change, const std::string& targetId)
-{
-    base.Validate();
-    if (!(change ? change->enabled : base.enabled)) return std::nullopt;
-    auto result = base;
-    result.enabled = true;
-    if (change && !change->scenario.empty()) result.talk.scenario = change->scenario;
-    result.Validate();
-    if (targetId.empty() || targetId == result.talk.playerRole)
-        throw std::invalid_argument("Talk requires distinct player and NPC roles: " + targetId);
-    return result;
+    if (!std::isfinite(radius) || radius <= 0 || prompt.empty()
+        || signal != Events::Interaction::Activated)
+        throw std::invalid_argument("Invalid interaction conditions or signal");
 }
 
 void InteractionList::Add(Prefab& target, InteractionDesc desc)

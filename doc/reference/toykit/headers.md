@@ -132,7 +132,7 @@
 |---|---|---|
 | [`KitGameplay/Cooldown.h`](../../../ToyKit/include/KitGameplay/Cooldown.h) | `Cooldown` | 直接 |
 | [`KitGameplay/Interaction.h`](../../../ToyKit/include/KitGameplay/Interaction.h) | `InteractionDesc`, `InteractionList` | 直接 |
-| [`KitGameplay/InteractionSpec.h`](../../../ToyKit/include/KitGameplay/InteractionSpec.h) | `TalkAction`, `InteractionSpec`, `InteractionOverride` | 直接 |
+| [`KitGameplay/InteractionSpec.h`](../../../ToyKit/include/KitGameplay/InteractionSpec.h) | `InteractionSpec` | 直接 |
 | [`KitGameplay/MovementUtil.h`](../../../ToyKit/include/KitGameplay/MovementUtil.h) | — | 直接 |
 | [`KitGameplay/ResourcePool.h`](../../../ToyKit/include/KitGameplay/ResourcePool.h) | `ResourcePool` | 直接 |
 | [`KitGameplay/TargetSelector.h`](../../../ToyKit/include/KitGameplay/TargetSelector.h) | `TargetPolicy`, `TargetSelector` | 直接 |
@@ -227,7 +227,7 @@
 | [`KitScene/EnvironmentDocument.h`](../../../ToyKit/include/KitScene/EnvironmentDocument.h) | `EnvironmentDocument` | 直接 |
 | [`KitScene/EnvironmentPresetCache.h`](../../../ToyKit/include/KitScene/EnvironmentPresetCache.h) | `EnvironmentPresetCache` | 直接 |
 | [`KitScene/EnvironmentRuntime.h`](../../../ToyKit/include/KitScene/EnvironmentRuntime.h) | `EnvironmentRuntime` | 直接 |
-| [`KitScene/IScene.h`](../../../ToyKit/include/KitScene/IScene.h) | `PlayerSpawnDesc`, `NPCTalkDesc`, `SceneCheckInput`, `SceneContext`, `SceneReloadScope`, `IScene` | 直接 |
+| [`KitScene/IScene.h`](../../../ToyKit/include/KitScene/IScene.h) | `PlayerSpawnDesc`, `SceneCheckInput`, `SceneContext`, `SceneReloadScope`, `IScene` | 直接 |
 | [`KitScene/PrimitiveDesc.h`](../../../ToyKit/include/KitScene/PrimitiveDesc.h) | `Box`, `Sphere`, `Plane`, `Cylinder`, `Cone`, `Capsule`, `Ring`, `Grid`, `Shape`, `PrimitiveDesc` | 直接 |
 | [`KitScene/SceneAudio.h`](../../../ToyKit/include/KitScene/SceneAudio.h) | `SceneAudio` | 直接 |
 | [`KitScene/SceneAudioDesc.h`](../../../ToyKit/include/KitScene/SceneAudioDesc.h) | `BGMMode`, `SceneAudioDesc` | 直接 |

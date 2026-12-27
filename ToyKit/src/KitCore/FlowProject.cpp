@@ -26,27 +26,6 @@ std::string ScenarioTransition::Warning(const EventRegistry& events) const
 }
 
 // 台本が実際に紐づくシーン・フェーズの遷移だけを照合する。別の発行元は妨げない。
-std::vector<PhaseScenario> ScenePlacements::Scenarios(const PhaseDefinition& phase) const
-{
-    std::vector<PhaseScenario> result;
-    std::set<std::string> overridden;
-    for (auto row : phase.events)
-    {
-        if (!row.startDelay)
-        {
-            overridden.insert(row.target);
-            if (!row.enabled) continue;
-            auto it = interactions.find(row.target);
-            if (row.scenario.empty() && it != interactions.end()) row.scenario = it->second.talk.scenario;
-        }
-        if (!row.scenario.empty()) result.push_back(std::move(row));
-    }
-    for (const auto& [target, spec] : interactions)
-        if (spec.enabled && phase.Present(target) && !overridden.contains(target))
-            result.push_back({target, spec.talk.scenario});
-    return result;
-}
-
 std::vector<ScenarioTransition> FlowProject::ScenarioTransitions() const
 {
     std::vector<ScenarioTransition> result;
@@ -58,7 +37,7 @@ std::vector<ScenarioTransition> FlowProject::ScenarioTransitions() const
         for (const auto& [phaseID,phase] : scene.phases->phases)
         {
             std::set<std::string> seen;
-            for (const auto& talk : scene.placements.Scenarios(phase))
+            for (const auto& talk : phase.events)
             {
                 auto it = scenarios.find(talk.scenario);
                 if (it == scenarios.end() || !seen.insert(talk.scenario).second) continue;
@@ -66,7 +45,7 @@ std::vector<ScenarioTransition> FlowProject::ScenarioTransitions() const
                 {
                     auto match = [&](const auto& routes, const auto& owner) {
                         for (const auto& route : routes)
-                            if (route.location.ownerID == owner && route.name == signal.name &&
+                            if (route.use != EventUse::SceneSlot && route.location.ownerID == owner && route.name == signal.name &&
                                 EventFilter{route.name,route.fields,route.count}.Matches(
                                     Event{.name=signal.name,.payload=signal.fields}))
                                 result.push_back({sceneID,phaseID,signal,route});

@@ -73,10 +73,7 @@
     "prompt": "師匠に話しかける",
     "radius": 3.5,
     "requireGrounded": true,
-    "talk": {
-      "playerRole": "Momotaro",
-      "scenario": ""
-    }
+    "signal": "Interaction.Activated"
   },
   "markers": [
     {

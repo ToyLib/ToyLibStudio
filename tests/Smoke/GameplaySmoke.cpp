@@ -2645,6 +2645,7 @@ struct Room : IScene
     DialogueController* dialogue = nullptr;
     using IScene::PlayerRuntime;
     using IScene::ProcessPlayerInput;
+    int activations = 0;
     using IScene::CurrentInteraction;
     using IScene::UseFixedCamera;
 
@@ -2658,12 +2659,16 @@ struct Room : IScene
         CHECK(hero->GetScale() == 1.25f);
         CHECK(Vector3::Transform(Vector3::UnitZ, hero->GetRotation()).z < -.99f);
         CHECK(hero && !SpawnLayoutPlayer("Momotaro"));
-        RegisterNPCTalk("Master", {
-            .scenario = "MasterTalk", .playerRole = "Momotaro",
-            .radius = 4.f, .prompt = "話しかける"
+        OnNPCSpawned("Master", [this](Prefab& npc) {
+            BindInteraction(npc, "Master", {true, 4.f, "話しかける"});
+        });
+        ConnectSlot("Interaction.Activated", [this](const Event& event) {
+            CHECK(event.source.id == "Master" && event.source.instanceId != 0);
+            CHECK(std::get<std::string>(event.payload.at("placementId")) == "Master");
+            ++activations;
         });
         // Layout ファイルを持たないテストシーンで、通常の配置と同じ生成関数を呼ぶ。
-        NPCs().at("Master")({.type = "Master", .position = Vector3(2, 0, 0)});
+        NPCs().at("Master")({.type = "Master", .position = Vector3(2, 0, 0), .targetId = "Master"});
         // 生成後に接続しても初回の配送に間に合う。再 Init で二重接続しない。
         ConnectSlot("Test.Ready", [this](const Event& event) {
             CHECK(event.name == "Test.Ready" && event.source.id == "Master" && event.source.state == "Roam");
@@ -2684,6 +2689,7 @@ struct Room : IScene
         toy::MessageBoxActor::Desc box;
         box.font = font;
         dialogue = CreateDialogue("DialogueBox", box, toy::ChoiceListActor::Desc{});
+        RegisterScenarioSlot({"Master", "MasterTalk", "Momotaro"});
         CreateInteractionHint("Hint", {Vector2(20, 60), Vector2(316, 26)}, font);
     }
 
@@ -3388,9 +3394,12 @@ struct SmokeApp : toy::Application
         }
         if (frame == 1)
         {
-            CHECK(room.CurrentInteraction() && room.CurrentInteraction()->prompt == "話しかける");
+            CHECK(room.CurrentInteraction() && room.CurrentInteraction()->prompt.ends_with("話しかける"));
             room.ProcessPlayerInput({}, true);
-            CHECK(!room.CurrentInteraction());
+            CHECK(!room.CurrentInteraction() && !room.dialogue->IsPlaying());
+            room.ProcessPlayerInput({}, true);
+            room.Tick(dt);
+            CHECK(room.activations == 1);
             CHECK(room.dialogue->IsPlaying() && GetUIStack()->IsGamePaused());
             CHECK(room.PlayerRuntime()->Machine().Current() == "Dialogue" && room.PlayerRuntime()->Machine().Elapsed() == 0);
         }

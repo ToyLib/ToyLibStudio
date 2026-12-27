@@ -144,7 +144,7 @@ Json Encode(const CharacterDesc& c)
         const auto& spec = *c.interaction;
         data["interaction"] = {{"enabled", spec.enabled}, {"radius", spec.radius},
             {"prompt", spec.prompt}, {"requireGrounded", spec.requireGrounded},
-            {"talk", {{"playerRole", spec.talk.playerRole}, {"scenario", spec.talk.scenario}}}};
+            {"signal", spec.signal}};
     }
     if (c.UsesAgentMovement())
     {
@@ -466,12 +466,10 @@ CharacterDesc Decode(const Json& data, bool prototype = false)
     if (data.contains("interaction"))
     {
         const auto& entry = data.at("interaction");
-        detail::CheckKeys(entry, {"enabled", "radius", "prompt", "requireGrounded", "talk"});
-        const auto& talk = entry.at("talk");
-        detail::CheckKeys(talk, {"playerRole", "scenario"});
+        detail::CheckKeys(entry, {"enabled", "radius", "prompt", "requireGrounded", "signal"});
         c.interaction = InteractionSpec{entry.value("enabled", false), entry.value("radius", 2.f),
             entry.at("prompt").get<std::string>(), entry.value("requireGrounded", false),
-            {talk.at("playerRole").get<std::string>(), talk.value("scenario", std::string{})}};
+            entry.at("signal").get<std::string>()};
     }
     c.parameters = ReadParameters(data, "parameters");
     data.at("model").get_to(c.model);

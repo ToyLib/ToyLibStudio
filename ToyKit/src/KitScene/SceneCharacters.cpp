@@ -281,16 +281,7 @@ void SceneCharacters::AddNPC(const PlacementDesc& item, std::unique_ptr<IAgent> 
     }
     else if (const auto entry = mCatalog.find(item.type); entry != mCatalog.end() && entry->second.data.interaction)
     {
-        const auto& base = *entry->second.data.interaction;
-        if (!mScene.mPhases.State())
-        {
-            if (auto spec = ResolveInteraction(base, nullptr, item.targetId))
-                mScene.BindInteraction(body, item.targetId, *spec, {});
-            return;
-        }
-        for (const auto& [id, phase] : mScene.mPhases.Desc().phases)
-            if (auto spec = phase.InteractionFor(item.targetId, base))
-                mScene.BindInteraction(body, item.targetId, *spec, id);
+        mScene.BindInteraction(body, item.targetId, *entry->second.data.interaction);
     }
 }
 
@@ -536,7 +527,6 @@ void SceneCharacters::SyncPhase()
     if (const auto* layout = mScene.GetSceneLayoutDesc())
     {
         ApplyPhase(*layout);
-        mScene.BindTalks();
     }
 }
 

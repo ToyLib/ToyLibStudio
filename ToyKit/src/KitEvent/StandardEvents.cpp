@@ -14,6 +14,7 @@ std::span<const EventDesc> StandardEvents()
 
     // 退出時にも届くよう、Scene と Phase の境界通知は親の範囲に送る。
     static const EventDesc definitions[] = {
+        {Events::Interaction::Activated, "配置への操作が成立した", EventScope::Scene, {{"placementId", Type::String}}},
         {Events::Attack::Hit, "攻撃で HP を減らした", EventScope::Scene,
             {{"victimId", Type::String}, {"victimInstanceId", Type::String},
              {"amount", Type::Integer}, {"remainingHp", Type::Integer}}},

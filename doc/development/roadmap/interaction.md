@@ -1,12 +1,12 @@
 # Interaction と Signal / Slot の共通化、マスター会話の移行
 
-手順1〜5の実装とマスターのデータ移行を完了。操作条件は CharacterDesc の InteractionSpec、フェーズごとの有効状態と台本は PhaseScenario で管理する。[現行の設定方法](../../toykit/phases.md) を参照。次は手順6〜7で StaticObject と収集例へ展開する。
+手順1〜5の実装とマスターのデータ移行を完了。操作条件は CharacterDesc の InteractionSpec、フェーズごとの有効状態は PhaseDefinition::interactions、会話を始める Slot は PhaseScenario で管理する。[現行の設定方法](../../toykit/phases.md) を参照。次は手順6〜7で StaticObject と収集例へ展開する。
 
 ## どこに何を設定するか
 
 | 設定先 | 持つもの | 例 |
 |---|---|---|
-| Character / StaticObject の型定義 | 基本の操作、距離、案内文、実行条件、成功時の処理 | Master の Talk、Peach の Collect |
+| Character / StaticObject の型定義 | 基本の操作、距離、案内文、実行条件、成功時の処理 | Master の Interaction.Activated、Peach の Collect |
 | Scene Layout | 型、位置、個体を参照するための targetId | Peach01、Peach02、Peach03 |
 | 配置された個体 | 取得済みなどの実行時状態 | Peach01 だけ取得済み |
 | Phase | 必要な個体の有効化・無効化、会話先の差し替え、進行条件 | MasterEvent で会話を有効化、桃を3個取得して遷移 |
@@ -26,7 +26,7 @@
 
 ### 2. ToyKit に保存可能な共通定義を追加する
 
-- 既存のコールバック型 InteractionDesc は実行用に使う。保存用の InteractionSpec は StaticObject と共有できる型として設計し、まず CharacterDesc に任意で持たせる。初版は1定義につき操作1件とし、Talk のシナリオとプレイヤー役を扱う。
+- 既存のコールバック型 InteractionDesc は実行用に使う。保存用の InteractionSpec は StaticObject と共有できる型として設計し、まず CharacterDesc に任意で持たせる。初版は1定義につき操作1件とし、操作成立時の Signal を扱う。
 - 基本設定に現在の Phase の targetId 別指定を適用する。型別の一括指定は手順6で追加する。未指定は基本値を継承し、Phase を離れると差し替えを解除する。共有定義は書き換えない。無効時は案内も入力も止める。
 - ToyKit の読み込み、検証、保存、削除、外部変更検出、保存失敗時の復元を整備する。距離の負値・非有限値、存在しない対象、重複する参照先、操作種別と矛盾する指定を拒否する。シナリオと役名はシーンごとに有効な組み合わせを検証する。
 
@@ -48,7 +48,7 @@
 
 #### マスター移行表
 
-[Master の定義](../../../Game/OniTaiji/KitGear/Characters/Master.json) に Talk、案内「師匠に話しかける」、半径 3.5、接地必須、プレイヤー役 Momotaro を集約する。NPC 役は配置の Master を使う。基本は無効とし、会話先を指定した対象フェーズでのみ有効にする。繰り返し会話できるようにする。
+[Master の定義](../../../Game/OniTaiji/KitGear/Characters/Master.json) に Interaction.Activated、案内「師匠に話しかける」、半径 3.5、接地必須を集約する。プレイヤー役 Momotaro は Slot が持つ。NPC 役は配置の Master を使う。基本は無効とし、会話先を指定した対象フェーズでのみ有効にする。繰り返し会話できるようにする。
 
 | 対象 | 新しい設定 | 動作確認 |
 |---|---|---|
@@ -67,17 +67,17 @@
 
 ### 5. Signal / Slot を共通化する
 
-手順5.1〜5.4を完了。攻撃命中を含む Scene イベントを複数の個体が購読できる。手順6で StaticObject も同じ購読 API を使う。物理判定、HP 更新、ヒットストップの決定は同期処理に残す。
+手順5.1〜5.5を完了。攻撃命中を含む Scene イベントを複数の個体が購読できる。手順6で StaticObject も同じ購読 API を使う。物理判定、HP 更新、ヒットストップの決定は同期処理に残す。
 
 #### 5.1 現行の棚卸しと回帰テスト
 
-基点は `2c1fcc71`。[KitEvent の設計](kit-event.md) と [現行 API](../../reference/toykit/04-kit-event.md) を参照。以下は現行実装で、後続の型名と `Attack.Hit` は提案。
+基点は `2c1fcc71`。[KitEvent の設計](kit-event.md) と [現行 API](../../reference/toykit/04-kit-event.md) を参照。以下は棚卸し後の変更を反映した配送経路。
 
 | 経路 | 現在の発行元と受信先 | 共通化で守ること |
 |---|---|---|
 | [Signal<T>](../../../ToyKit/include/KitEvent/Signal.h) | Prefab の登場・退場・衝突・接地・攻撃受付、Character の攻撃判定・命中・被弾・操作モード変更、GameFlow のシーン状態を同期通知 | 発行中だけ有効な Actor ポインターを遅延配送に持ち込まない。接触の継続を毎回ゲームイベントに変換しない |
 | [SceneCharacters](../../../ToyKit/src/KitScene/SceneCharacters.cpp) | OnDamaged から Character.Damaged、Status.HPChanged、撃破時に Character.Died。退場時は Character.Exited | 発行元は被弾・退場した個体。既存の発行順と回数、退場と死亡の区別を維持 |
-| [Interaction](../../../ToyKit/src/KitScene/IScene_Interaction.cpp) / [ScenarioPlayer](../../../ToyKit/src/KitScenario/ScenarioPlayer.cpp) | 操作成立で台本を開始。Scenario.Started / Finished と選択結果を通知 | 師匠の移動イベントは選択結果から一度だけ発行。操作ボタンと会話終了で重複発行しない |
+| [Interaction](../../../ToyKit/src/KitScene/IScene_Interaction.cpp) / [ScenarioPlayer](../../../ToyKit/src/KitScenario/ScenarioPlayer.cpp) | 操作成立をキューに送り、Scene Slot で台本を開始。Scenario.Started / Finished と選択結果を通知 | 師匠の移動イベントは選択結果から一度だけ発行。操作ボタンと会話終了で重複発行しない |
 | [IScene](../../../ToyKit/src/KitScene/IScene.cpp) / [GameFlow](../../../ToyKit/src/KitCore/GameFlow.cpp) | Phase.Entered / Exited は Scene 宛て、Scene.Entered / Exited は Game 宛て。通常更新とポーズ中に Dispatch | 同じ Phase の遷移判定、GameFlow の遷移判定、未処理通知の順と退出時の処理を保持 |
 | [CharacterRuntime](../../../ToyKit/src/KitCharacter/CharacterRuntime.cpp) / Lua | Behavior の emitSignal と ConnectActor。Character.Greeted は Self、Character.ExitRequested は Target。受信名を context.events に格納 | 同名の複数回受信、発行元、payload は名前だけでは表現できない。既存の StateGraph の成立条件を保つ |
 | [EventTriggerComponent](../../../ToyKit/include/KitEvent/EventTriggerComponent.h) / [StarRelay](../../../Game/StarRelay/Scenes/RelayScene.h) | 前者は明示的な Fire と once・cooldown を提供。後者は星の取得成功時に Item.Collected を発行 | 発行済みの結果を Slot が再発行しない。既存の取得回数による進行を維持 |
@@ -134,6 +134,13 @@
 Debug ビルド成功。CTest は51件成功、モジュールのない6件の API 索引をスキップ。Vulkan で CharacterWorkflow の保存・再読込、GameplaySmoke、OniTaijiEventSmoke（通常とポーズ帰還）、StarRelaySmoke が成功。Designer の手操作と実機コントローラーは未確認。
 
 次の手順6では、検証済みの購読 API に StaticObject の反応を接続する。例としてレバーの通知を扉と NPC が購読し、Phase も同じ通知を1回だけ数える。
+
+#### 5.5 Interaction の発行と会話開始を分ける
+
+- Character は操作条件と標準 Signal `Interaction.Activated` を持つ。操作成立時に定義 ID、個体 ID、配置 ID を付けて Scene のキューへ1件送る。
+- Phase は配置単位の操作可否と Scene Slot を別々に管理する。現在の Phase、配置、個体を照合して StartScenario を実行する。重複入力、退出済みの個体、前フェーズの通知から会話を開始しない。
+- ToyKit に型、JSON 変換、照合・検証 API を置き、Designer は型を編集する。草原と雪原を同時に移行し、旧 Talk と Interaction の台本直指定を削除する。
+- 検証では Character と Phase の保存往復、旧形式の拒否、配置 ID の絞り込み、発行元と購読先の参照検索を確認。GameplaySmoke では配送前の再入力を含めて1件だけ発行し、配送後に会話を開始。OniTaijiEventSmoke では再会話、移動選択、草原・雪原の往復、ポーズ帰還を確認。
 
 ### 6. StaticObject に展開する
 

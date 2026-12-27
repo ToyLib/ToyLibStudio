@@ -57,7 +57,7 @@ struct ScenarioTree
             for (const auto& [id,phase] : data->phases)
             {
                 if (scope == ScenarioScope::Phase && id != editor.selected) continue;
-                for (const auto& row : Placements(editor, scene).Scenarios(phase)) ids.insert(row.scenario);
+                for (const auto& row : phase.events) ids.insert(row.scenario);
             }
         }
         return ids;

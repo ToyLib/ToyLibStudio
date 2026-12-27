@@ -30,10 +30,15 @@ static void CheckField(const std::string& scene, const std::string& scenario)
     CHECK(ParsePhases(PhasesJson(document)) == document);
     const auto master = character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Master.json");
     CHECK(master.interaction && !master.interaction->enabled);
-    const auto spec = document.phases.at("MasterEvent").InteractionFor("Master", *master.interaction);
-    CHECK(spec && spec->talk.scenario == scenario && spec->requireGrounded);
-    CHECK(spec->radius == 3.5f && spec->prompt == "師匠に話しかける" && spec->talk.playerRole == "Momotaro");
-    CHECK(!document.phases.at("Exploration").InteractionFor("Master", *master.interaction));
+    const auto& spec = *master.interaction;
+    const auto& phase = document.phases.at("MasterEvent");
+    CHECK(phase.InteractionEnabled("Master", spec) && spec.requireGrounded);
+    CHECK(spec.radius == 3.5f && spec.prompt == "師匠に話しかける" && spec.signal == "Interaction.Activated");
+    CHECK(!document.phases.at("Exploration").InteractionEnabled("Master", spec));
+    const auto& slot = phase.events.at(0);
+    CHECK(slot.signal == spec.signal && slot.target == "Master" && slot.playerRole == "Momotaro" && slot.scenario == scenario);
+    CHECK(slot.SlotFilter().Matches({.name=spec.signal, .payload={{"placementId","Master"}}}));
+    CHECK(!slot.SlotFilter().Matches({.name=spec.signal, .payload={{"placementId","Other"}}}));
     document.ValidateInteractions({{"Master", *master.interaction}}, [&](const auto& id) { return id == scenario; });
     for (const auto& [id, phase] : document.phases)
         CHECK(phase.events.size() == (id == "MasterEvent" ? 1u : 0u));
@@ -182,6 +187,9 @@ int main()
         R"({"npcs":{"Master":"Active"}})",
         R"({"npcs":{"Master":"Present"},"events":[{"trigger":"Talk","target":"Master","scenario":"Intro","playerRole":"Hero","prompt":"Hi"}]})",
         R"({"npcs":{"Master":"Present"},"events":[{"trigger":"Interaction","target":"Master","enabled":false,"scenario":"Intro"}]})",
+        R"({"npcs":{"Master":"Present"},"events":[{"trigger":"Interaction","target":"Master","enabled":true,"scenario":"Intro"}]})",
+        R"({"npcs":{"Master":"Present"},"events":[{"trigger":"SceneSlot","event":"Attack.Hit","placementId":"Master","playerRole":"Hero","action":"StartScenario","scenario":"Intro"}]})",
+        R"({"interactions":{"Master":true}})",
         R"({"spawners":{"BadID":"Active"}})",
         R"({"onExit":[{"type":"StartSpawner"}]})",
         R"({"weather":"UNKNOWN"})",

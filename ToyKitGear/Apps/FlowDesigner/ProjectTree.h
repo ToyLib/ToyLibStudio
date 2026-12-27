@@ -69,7 +69,7 @@ struct ProjectTree
                 }
                 for (const auto& [id,phase] : data->phases)
                 {
-                    const auto scenarios = nav.tree.Placements(nav.phases, scene).Scenarios(phase);
+                    const auto& scenarios = phase.events;
                     const bool active = current && nav.phases.selected == id;
                     const auto& baseline = nav.phases.draft.baseline.phases;
                     const bool edited = current && (!baseline.contains(id) || baseline.at(id) != phase);

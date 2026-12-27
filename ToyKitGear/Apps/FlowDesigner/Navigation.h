@@ -296,8 +296,7 @@ struct Navigation
             if (changeScene) next.Open(project.Paths(), scene);
             const auto& data = changeScene ? next.data : phases.draft.data;
             const auto& phase = data.phases.at(phaseID);
-            const auto& placements = changeScene ? next.placements : phases.draft.placements;
-            if (!scenario.empty() && std::ranges::none_of(placements.Scenarios(phase), [&](const auto& talk) {
+            if (!scenario.empty() && std::ranges::none_of(phase.events, [&](const auto& talk) {
                 return talk.scenario == scenario;
             })) throw std::runtime_error(Tr("The file has changed. Open it again."));
             if (changeDoc)
@@ -468,7 +467,7 @@ struct Navigation
         Open(doc.file);
         const auto it = phases.Phases().find(phases.selected);
         fromPhase = linked && it != phases.Phases().end() &&
-            std::ranges::any_of(phases.draft.placements.Scenarios(it->second),[&](const auto& talk) { return talk.scenario == doc.data.eventID; });
+            std::ranges::any_of(it->second.events,[&](const auto& talk) { return talk.scenario == doc.data.eventID; });
         revealBranch = fromPhase;
         if (linked && !fromPhase) tree.scope = ScenarioScope::All;
     }

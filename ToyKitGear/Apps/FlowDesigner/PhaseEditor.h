@@ -429,8 +429,34 @@ struct PhaseEditor
         ImGui::PushID(selected.c_str());
         auto& phase = Phases().at(selected);
         std::vector<std::string> targets;
+        for (auto it = phase.interactions.begin(); it != phase.interactions.end();)
+        {
+            if (draft.placements.interactions.contains(it->first) && phase.Present(it->first))
+            {
+                ++it;
+                continue;
+            }
+            ImGui::PushID(it->first.c_str());
+            ImGui::TextWrapped("%s / %s", it->first.c_str(), Tr("Configure an NPC interaction first."));
+            if (ImGui::SmallButton(Label("Remove reference"))) it = phase.interactions.erase(it);
+            else ++it;
+            ImGui::PopID();
+        }
         for (const auto& [id, spec] : draft.placements.interactions)
-            if (phase.Present(id)) targets.push_back(id);
+        {
+            if (!phase.Present(id)) continue;
+            targets.push_back(id);
+            ImGui::PushID(id.c_str());
+            bool enabled = phase.InteractionEnabled(id, spec);
+            if (ImGui::Checkbox(id.c_str(), &enabled))
+            {
+                if (enabled == spec.enabled) phase.interactions.erase(id);
+                else phase.interactions[id] = enabled;
+            }
+            ImGui::SameLine();
+            ImGui::TextDisabled("%s / %s", spec.prompt.c_str(), spec.signal.c_str());
+            ImGui::PopID();
+        }
         const auto npc = targets.empty() ? std::string{} : targets.front();
         std::vector<std::string> scenarios;
         for (const auto& entry : entries)
@@ -440,9 +466,9 @@ struct PhaseEditor
         Items(phase.events,"events","Scenario triggers",
               {npc,scenarios.empty() ? "" : scenarios.front()},[&](auto& item) {
             const bool automatic = item.startDelay.has_value();
-            if (ImGui::BeginCombo(Label("Start condition"), Tr(automatic ? "Phase start" : "Interaction")))
+            if (ImGui::BeginCombo(Label("Start condition"), Tr(automatic ? "Phase start" : "Scene Slot")))
             {
-                if (ImGui::Selectable(Tr("Interaction"), !automatic) && automatic)
+                if (ImGui::Selectable(Tr("Scene Slot"), !automatic) && automatic)
                     item = {npc,item.scenario};
                 const bool alreadySet = std::ranges::any_of(phase.events, [](const auto& row) {
                     return row.startDelay.has_value();
@@ -473,20 +499,13 @@ struct PhaseEditor
                     return;
                 }
                 const auto& base = it->second;
-                ImGui::TextDisabled("%s / %s / %.2f", base.prompt.c_str(), base.talk.playerRole.c_str(), base.radius);
-                if (base.requireGrounded) ImGui::TextDisabled("%s", Tr("Require grounded"));
-                if (ImGui::Checkbox(Label("Enabled"), &item.enabled) && !item.enabled) item.scenario.clear();
-                if (!item.enabled) return;
-                if (!base.talk.scenario.empty())
-                {
-                    ImGui::TextDisabled("%s: %s", Tr("Default scenario"), base.talk.scenario.c_str());
-                    if (ImGui::SmallButton(Label("Use default scenario"))) item.scenario.clear();
-                }
+                ImGui::TextDisabled("%s → StartScenario", item.signal.c_str());
+                ImGui::InputText(Label("Player role"), &item.playerRole);
+                if (!phase.InteractionEnabled(item.target, base)) ImGui::TextDisabled("%s", Tr("Disabled"));
             }
             Pick("Scenario",item.scenario,scenarios);
             if (ImGui::SmallButton(Label("Open scenario")))
-                openEvent = item.scenario.empty() && !item.startDelay
-                    ? draft.placements.interactions.at(item.target).talk.scenario : item.scenario;
+                openEvent = item.scenario;
         });
         ImGui::PopID();
     }
