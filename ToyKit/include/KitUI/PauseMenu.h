@@ -41,6 +41,7 @@ struct PauseMenuDesc
     // ゲーム全体の項目（どの Scene でも出る）
     // 特定のシーンにだけ表示する項目は IScene::GetPauseMenuItems() で返す。
     std::vector<MenuItemDesc> items;
+    std::string menuId; // プロジェクト共通の追加項目
 
     // 先頭の「再開」の表示名
     std::string resumeText { "再開" };

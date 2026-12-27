@@ -586,6 +586,10 @@ private:
     };
     std::map<std::string, RegisteredMenu> mMenus;
     void CloseMenus();
+    bool ShowMenu(const std::string& id, const UILayout* placement);
+    MenuAction BindMenuAction(const MenuItemDesc& item, const std::string& id, bool pause, MenuHandler handler = {});
+    std::vector<MenuAction> PauseActions(const std::string& id);
+    ConfirmDialogActor* mMenuConfirm = nullptr;
 
     ChoiceListActor* mHudMenu = nullptr;
     ConfirmDialogActor* mHudConfirm = nullptr;

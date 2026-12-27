@@ -2989,6 +2989,16 @@ void CheckMenus(toy::Application& app)
     top()->Cancel();
     CHECK(top()->GetSelectedIndex() == 1 && flow.TogglePauseMenu());
     CHECK(!ui->IsGamePaused());
+    CHECK(run->RegisterMenu({.id = "leaf", .items = {
+        {.label = "Done", .action = MenuActionType::CloseAll}}}, handle));
+    CHECK(run->RegisterMenu({.id = "branch", .pauseGame = true, .items = {
+        {"Next", "leaf", true, MenuActionType::OpenMenu}}}, handle));
+    CHECK(run->OpenMenu("branch"));
+    top()->Decide();
+    CHECK(run->IsMenuOpen("branch") && run->IsMenuOpen("leaf") && ui->IsGamePaused());
+    top()->Decide();
+    CHECK(!run->IsMenuOpen("branch") && !run->IsMenuOpen("leaf") && !ui->IsGamePaused());
+    CHECK(events.size() == 3);
     CHECK(!run->ShowResult({.retry = false}) && !run->ShowResult({.titleScene = "Unknown"}));
     CHECK(run->ShowResult({.title = "CLEAR!", .titleScene = "Title"}));
     CHECK(!run->ShowResult() && !flow.TogglePauseMenu());

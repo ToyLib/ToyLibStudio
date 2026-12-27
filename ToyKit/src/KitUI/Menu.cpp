@@ -1,4 +1,8 @@
 #include "KitUI/Menu.h"
+#include "KitUI/MenuJson.h"
+#include "KitCore/GameFlow.h"
+#include "UI/ConfirmDialogActor.h"
+#include "Utils/Log.h"
 #include "KitScene/IScene.h"
 #include "UI/UIStack.h"
 #include <memory>
@@ -47,10 +51,28 @@ bool IScene::RegisterMenu(MenuDesc desc, MenuHandler handler, MenuItemsProvider 
 
 bool IScene::OpenMenu(const std::string& id)
 {
+    return ShowMenu(id, nullptr);
+}
+
+bool IScene::ShowMenu(const std::string& id, const UILayout* placement)
+{
+    if (!mApp || IsMenuOpen(id)) return false;
     auto it = mMenus.find(id);
-    if (!mApp || it == mMenus.end() || (it->second.screen && it->second.screen->IsOpen()))
+    if (it == mMenus.end())
     {
-        return false;
+        try
+        {
+            auto tree = ResolveMenus(Paths(), ReadMenu(Paths(), id));
+            for (auto& [key, desc] : tree)
+                RegisterMenu(std::move(desc), [this](const auto&, const auto& event) { EmitHudEvent(event); });
+            it = mMenus.find(id);
+            if (it == mMenus.end()) return false;
+        }
+        catch (const std::exception& e)
+        {
+            toy::LogWarn("Menu %s: %s", id.c_str(), e.what());
+            return false;
+        }
     }
     auto& menu = it->second;
     const auto& desc = menu.desc;
@@ -64,20 +86,71 @@ bool IScene::OpenMenu(const std::string& id)
     {
         auto list = StandardUI::Menu();
         list.heading = desc.title;
+        list.itemHeight = desc.itemHeight;
         list.pauseGame = desc.pauseGame;
         list.allowCancel = desc.allowCancel;
         menu.screen = CreateActor<ChoiceListActor>(list);
     }
+    auto layout = placement ? *placement : StandardUI::Menu().layout;
+    if (!placement) layout.size.x = desc.width;
+    layout.size.y = 0;
+    menu.screen->SetListLayout(layout);
     std::vector<MenuAction> actions;
     actions.reserve(items.size());
     for (const auto& item : items)
-    {
-        actions.push_back({item.label, [&menu, event = item.target] {
-            menu.handler(menu.desc.id, event);
-        }, item.closeMenu});
-    }
+        actions.push_back(BindMenuAction(item, id, false));
     detail::ShowMenuActions(*menu.screen, std::move(actions));
     return true;
+}
+
+MenuAction IScene::BindMenuAction(const MenuItemDesc& item, const std::string& id, bool pause, MenuHandler handler)
+{
+    const bool close = item.action != MenuActionType::OpenMenu &&
+                       (item.action != MenuActionType::EmitEvent || item.closeMenu);
+    auto execute = [this, id, item, pause, close, handler = std::move(handler)] {
+        // 確認を挟んだときだけ、決定前に復元した親をここで閉じる。
+        if (close && !item.question.empty())
+        {
+            if (pause && mFlow) mFlow->ClosePauseMenu();
+            else CloseMenu(id);
+        }
+        switch (item.action)
+        {
+        case MenuActionType::OpenMenu: OpenMenu(item.target); break;
+        case MenuActionType::Close: break;
+        case MenuActionType::CloseAll:
+            CloseMenus();
+            if (mFlow) mFlow->ClosePauseMenu();
+            break;
+        case MenuActionType::EmitEvent:
+            if (handler) handler(id, item.target);
+            else if (pause) EmitHudEvent(item.target);
+            else mMenus.at(id).handler(id, item.target);
+            break;
+        }
+    };
+    if (item.question.empty()) return {item.label, std::move(execute), close};
+    if (!mMenuConfirm)
+    {
+        ConfirmDialogActor::Desc dialog;
+        dialog.font = StandardFont();
+        dialog.pauseGame = false; // 停止は背後の親メニューに従う。
+        mMenuConfirm = CreateActor<ConfirmDialogActor>(dialog);
+    }
+    return ConfirmedPauseItem(*mMenuConfirm, item.label, item.question, std::move(execute));
+}
+
+std::vector<MenuAction> IScene::PauseActions(const std::string& id)
+{
+    std::vector<MenuAction> result;
+    if (id.empty()) return result;
+    try
+    {
+        const auto menu = ReadMenu(Paths(), id);
+        for (const auto& item : menu.items) result.push_back(BindMenuAction(item, id, true));
+    }
+    catch (const std::exception& e) { toy::LogWarn("Pause menu %s: %s", id.c_str(), e.what()); }
+    return result;
 }
 
 bool IScene::IsMenuOpen(const std::string& id) const
@@ -97,6 +170,7 @@ bool IScene::CloseMenu(const std::string& id)
 
 void IScene::CloseMenus()
 {
+    if (mMenuConfirm) mMenuConfirm->Hide();
     for (auto& [id, menu] : mMenus)
     {
         if (menu.screen && menu.screen->IsOpen()) menu.screen->Hide();

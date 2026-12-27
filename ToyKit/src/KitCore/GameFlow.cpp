@@ -395,7 +395,11 @@ void GameFlow::Update(float deltaTime)
 bool GameFlow::EnablePauseMenu(const PauseMenuDesc& desc, MenuHandler handler)
 {
     if (mState == FlowState::Stopped || IsPauseMenuOpen() ||
-        (!desc.items.empty() && (!handler || !ValidMenuItems(desc.items))))
+        (!desc.menuId.empty() && !DefinitionPaths::ValidId(desc.menuId)) ||
+        (!desc.items.empty() && !ValidMenuItems(desc.items)) ||
+        (!handler && std::ranges::any_of(desc.items, [](const auto& item) {
+            return item.action == MenuActionType::EmitEvent;
+        })))
     {
         return false;
     }
@@ -479,12 +483,10 @@ void GameFlow::OpenPauseMenu()
             items.push_back(std::move(item));
         }
     }
+    for (auto& item : mCurrentScene->PauseActions(mPauseDesc.menuId))
+        items.push_back(std::move(item));
     for (const auto& item : mPauseDesc.items)
-    {
-        items.push_back({item.label, [this, event = item.target] {
-            mPauseHandler("pause", event);
-        }, item.closeMenu});
-    }
+        items.push_back(mCurrentScene->BindMenuAction(item, "pause", true, mPauseHandler));
 
     if (mPauseDesc.restart && mCurrentScene && mCurrentScene->mRegistered)
     {
