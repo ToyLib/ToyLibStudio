@@ -146,7 +146,7 @@ void EventCatalog::Scan()
             collect(file,scripts.definitions.at(entry.id),entry.file);
         });
     project.scenarios = std::move(scripts.definitions);
-    for (const auto& id : ListFlowScenes(paths))
+    for (const auto& id : SceneCatalog(paths).ids)
     {
         const auto path = paths.Source(DefinitionPaths::ScenePath(id, DefinitionPaths::SceneFile::Phases));
         inspect(path, [&](const auto& file) {

@@ -30,7 +30,7 @@ struct PhaseEditor
     void ScanScenes(const toy::kit::DefinitionPaths& paths)
     {
         std::vector<fs::path> found;
-        for (const auto& id : toy::kit::ListFlowScenes(paths)) found.push_back(paths.Resolve(toy::kit::DefinitionPaths::Scene(id)));
+        for (const auto& id : toy::kit::SceneCatalog(paths).ids) found.push_back(paths.Resolve(toy::kit::DefinitionPaths::Scene(id)));
         scenes = std::move(found);
     }
 

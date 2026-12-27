@@ -721,7 +721,7 @@ std::vector<SlotSource> ReadSlotSources(const DefinitionPaths& paths)
     }
     for (const auto& type : emitters) sources.push_back({SourceKind::Definition, type});
     std::set<std::string> ids;
-    for (const auto& scene : ListFlowScenes(paths))
+    for (const auto& scene : SceneCatalog(paths).ids)
     {
         const auto path = paths.Source(DefinitionPaths::ScenePath(scene, DefinitionPaths::SceneFile::Layout));
         if (path.empty()) continue;

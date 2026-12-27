@@ -1,6 +1,7 @@
 #include "KitScenario/ScenarioDocument.h"
 #include "KitPhase/PhaseDesc.h"
 #include "Document.h"
+#include "KitCore/FlowProject.h"
 #include "KitCharacter/CharacterCatalog.h"
 #include "KitScene/SceneLayoutDocument.h"
 #include "KitScene/EnvironmentDocument.h"
@@ -14,15 +15,8 @@ namespace flow_designer {
 EnvironmentOptions ScanEnvironments(const toy::kit::DefinitionPaths& paths)
 {
     EnvironmentOptions options;
-    const auto root = paths.SourceDirectory(toy::kit::DefinitionPaths::Scenes);
-    std::error_code ec;
-    for (fs::directory_iterator it(root, ec), end; !ec && it != end; it.increment(ec))
+    for (const auto& scene : toy::kit::SceneCatalog(paths).ids)
     {
-        if (!it->is_directory(ec) || it->is_symlink(ec))
-        {
-            continue;
-        }
-        const auto scene = it->path().filename().string();
         for (const auto& id : toy::kit::EnvironmentDocument::ListPresets(paths, scene))
         {
             if (id != "Default")
