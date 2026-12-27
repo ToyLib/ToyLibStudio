@@ -332,6 +332,8 @@ void IScene::Unload()
         mResultMenu->Hide();
     }
     mResultMenu = nullptr;
+    CloseMenus();
+    mMenus.clear();
     if (mHudMenu) mHudMenu->Hide();
     if (mHudConfirm) mHudConfirm->Hide();
     mHudMenu = nullptr;

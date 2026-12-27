@@ -333,6 +333,7 @@ void GameFlow::Update(float deltaTime)
             {
                 if (mCurrentScene)
                 {
+                    mCurrentScene->CloseMenus();
                     mCurrentScene->UpdateHud();
                 }
                 ClosePauseMenu();

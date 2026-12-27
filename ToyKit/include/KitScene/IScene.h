@@ -11,6 +11,7 @@
 #include "KitScene/SceneEnvironment.h"
 #include "KitScene/SceneAudio.h"
 #include "KitScene/SceneEditingSession.h"
+#include "KitUI/Menu.h"
 #include "KitUI/PauseMenu.h"
 
 #include "KitScene/SceneStage.h"
@@ -187,6 +188,12 @@ public:
     // 配置済みの個体、地形、台本、フェーズの更新には CreateSceneReload で再生成する。
     bool ReloadDefinitions(SceneReloadScope scope);
     const auto& CharacterNames() const { return mCharacters.CharacterNames(); }
+
+    // 静的な items または開くたびに評価する provider の片方を指定する。
+    bool RegisterMenu(MenuDesc desc, MenuHandler handler, MenuItemsProvider provider = {});
+    bool OpenMenu(const std::string& id);
+    bool IsMenuOpen(const std::string& id) const;
+    bool CloseMenu(const std::string& id); // 最前面のみ
 
     // この Scene の間だけ出す項目（「再開」の次に並ぶ）
     virtual std::vector<PauseMenuItem> GetPauseMenuItems();
@@ -570,6 +577,16 @@ private:
     bool mRegistered = false;
     void EmitHudEvent(const std::string& event);
     bool OpenHudMenu(const InputState& input);
+    struct RegisteredMenu
+    {
+        MenuDesc desc;
+        MenuHandler handler;
+        MenuItemsProvider provider;
+        ChoiceListActor* screen = nullptr;
+    };
+    std::map<std::string, RegisteredMenu> mMenus;
+    void CloseMenus();
+
     ChoiceListActor* mHudMenu = nullptr;
     ConfirmDialogActor* mHudConfirm = nullptr;
     ChoiceListActor* mResultMenu = nullptr;
