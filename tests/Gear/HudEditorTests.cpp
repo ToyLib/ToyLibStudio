@@ -2,6 +2,7 @@
 #include "Asset/Font/TextFont.h"
 #include "KitUI/HUD/HudJson.h"
 #include "KitStudio/MenuDocument.h"
+#include "../../ToyKitGear/src/GearEditor/Menu/MenuPreview.h"
 #include "../../ToyKit/src/KitUI/HUD/HudWidgetBinding.h"
 #include <imgui.h>
 #include "../../ToyKitGear/src/GearEditor/HUD/HudEditor.h"
@@ -45,6 +46,23 @@ void MenuFiles()
     doc.Open("Root");
     CHECK(doc.Baseline() == root && doc.Preview(root).size() == 2);
     CHECK(MenuIds(paths).size() == 2);
+    gear::MenuPreview preview;
+    auto tree = doc.Preview(root);
+    tree.at("Child").items.push_back({"Pick", "Test.Pick"});
+    preview.Start(std::move(tree), "Root");
+    preview.Decide();
+    CHECK(preview.asking);
+    preview.Back();
+    CHECK(!preview.asking && preview.Current().id == "Root");
+    preview.Decide();
+    preview.Decide();
+    CHECK(preview.Current().id == "Child");
+    preview.Move(-1);
+    preview.Decide();
+    CHECK(preview.events.size() == 1 && preview.Current().id == "Root" && preview.Index() == 0);
+    preview.Move(1);
+    preview.Decide();
+    CHECK(!preview.Active());
     doc.Open("Child");
     CHECK(rejects([&] { doc.Delete(); }));
     child.items.push_back({"Next", "Root", true, MenuActionType::OpenMenu});

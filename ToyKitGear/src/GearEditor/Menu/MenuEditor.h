@@ -1,5 +1,6 @@
 #pragma once
 #include "KitStudio/MenuDocument.h"
+#include "MenuPreview.h"
 
 namespace toy::kit::gear {
 class MenuEditor
@@ -14,6 +15,9 @@ private:
     MenuDesc draft;
     std::string newId, error;
     int selected = 0;
+    MenuPreview preview;
+    bool testing = false;
+    void Test();
     void Inspector();
     void Load(const std::string& id);
 };

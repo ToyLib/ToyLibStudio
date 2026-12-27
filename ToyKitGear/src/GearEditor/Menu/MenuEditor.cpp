@@ -8,6 +8,7 @@ namespace toy::kit::gear {
 void MenuEditor::Load(const std::string& id)
 {
     document.Open(id);
+    testing = false;
     draft = document.Baseline();
     selected = 0;
     error.clear();
@@ -28,6 +29,7 @@ void MenuEditor::Open(const std::string& id)
 void MenuEditor::Draw()
 {
     ImGui::SeparatorText(Tr("Menu Designer"));
+    if (testing) { Test(); return; }
     try
     {
         ImGui::BeginDisabled(Dirty());
@@ -81,10 +83,72 @@ void MenuEditor::Draw()
                 }
             }
         }
-        if (!draft.id.empty()) Inspector();
+        if (!draft.id.empty())
+        {
+            if (ImGui::Button(Label("Test menu")))
+            {
+                preview.Start(document.Preview(draft), draft.id);
+                testing = true;
+                error.clear();
+            }
+            Inspector();
+        }
     }
     catch (const std::exception& e) { error = e.what(); }
     if (!error.empty()) ImGui::TextWrapped("%s", error.c_str());
+}
+
+void MenuEditor::Test()
+{
+    if (ImGui::Button(Label("End test"))) { testing = false; return; }
+    ImGui::SameLine();
+    if (ImGui::Button(Label("Restart")))
+    {
+        try { preview.Start(document.Preview(draft), draft.id); }
+        catch (const std::exception& e) { error = e.what(); testing = false; return; }
+    }
+    ImGui::TextWrapped("%s", Tr("Up / Down: select   Enter: confirm   Backspace: back"));
+    if (preview.Active())
+    {
+        const auto& page = preview.Current();
+        ImGui::SeparatorText(page.id.c_str());
+        const float width = std::min(page.width, ImGui::GetContentRegionAvail().x);
+        ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(.045f, .075f, .14f, .96f));
+        ImGui::BeginChild("preview", {width, 0}, ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY);
+        if (!page.title.empty()) ImGui::TextUnformatted(page.title.c_str());
+        const bool keys = ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows);
+        bool decide = keys && ImGui::IsKeyPressed(ImGuiKey_Enter, false);
+        bool back = keys && ImGui::IsKeyPressed(ImGuiKey_Backspace, false);
+        if (keys) preview.Move(ImGui::IsKeyPressed(ImGuiKey_DownArrow) - ImGui::IsKeyPressed(ImGuiKey_UpArrow));
+        if (preview.asking)
+        {
+            ImGui::TextWrapped("%s", page.items.at(preview.Index()).question.c_str());
+            if (ImGui::Button(Label("Yes"))) decide = true;
+            ImGui::SameLine();
+            if (ImGui::Button(Label("No"))) back = true;
+        }
+        else
+        {
+            for (int i = 0; i < int(page.items.size()); ++i)
+            {
+                ImGui::PushID(i);
+                if (ImGui::Selectable(page.items[i].label.c_str(), preview.Index() == i, 0, {0, page.itemHeight}))
+                {
+                    preview.Index() = i;
+                    decide = true;
+                }
+                ImGui::PopID();
+            }
+            if (page.allowCancel && ImGui::Button(Label("Back"))) back = true;
+        }
+        ImGui::EndChild();
+        ImGui::PopStyleColor();
+        if (back) preview.Back();
+        else if (decide) preview.Decide();
+    }
+    else ImGui::TextDisabled("%s", Tr("Menu closed"));
+    ImGui::SeparatorText(Tr("Event log (preview only)"));
+    for (const auto& entry : preview.events) ImGui::TextUnformatted(entry.c_str());
 }
 
 void MenuEditor::Inspector()

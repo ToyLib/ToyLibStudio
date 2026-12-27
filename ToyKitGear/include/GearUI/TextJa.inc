@@ -1827,3 +1827,8 @@
 {"Close all", "すべて閉じる"},
 {"Close before event", "発行前に閉じる"},
 {"Submenu", "サブメニュー"},
+{"Test menu", "メニューをテスト"},
+{"End test", "テスト終了"},
+{"Up / Down: select   Enter: confirm   Backspace: back", "↑ ↓ 選択　Enter 決定　Backspace 戻る"},
+{"Menu closed", "メニューを閉じました"},
+{"Event log (preview only)", "イベント履歴（プレビューのみ）"},
