@@ -156,7 +156,7 @@ Gear フルは GearUI を共有する GearDebug と GearEditor の両方を指�
 
 #### 4.5　制作ツールからの起動を通常プレイから分ける
 
-- [Studio の起動処理](../../../Studio/Launcher/SceneSetup.h) は、Gear フル・開発者モード・KitGear 管理中の条件がそろった場合だけ未訪問シーンのフォルダを準備する。Gear Config の保存先を使い、既存ファイルを保持する。
+- [Studio の起動処理](../../../Studio/Launcher/SceneSetup.h) はシーンフォルダを作らない。候補の取得には `SceneCatalog` を使う。
 - [AssetLaunch](../../../Studio/Launcher/AssetLaunch.h) は Studio が管理する。ゲーム宛ての編集要求はランチャーで消費し、Designer 宛ての選択は対象ツールに引き渡す。対象作品、論理パス、Layout.json の存在を確認し、編集可能な場合だけ開始シーンを指定する。
 - [GameApplication](../../../ToyKit/src/KitCore/GameApplication.cpp) はシーン登録後に起動側の指定を一度だけ受け取り、登録内容と GameFlow.json に従って開始先を決める。GearEditor は指定 ID が最初の Ready と一致した場合だけ Stage を開く。
 - LaunchModeTests・GearConfigTests で通常起動、無効な要求、保存先、次回起動への持ち越しを検証する。OverlaySmoke は初回 Stage 表示と再読み込み後の非表示も確認する。

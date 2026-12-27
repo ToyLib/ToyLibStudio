@@ -24,3 +24,12 @@
 変更前は Launcher がマウントと UI を準備し、Application の Initialize 中に GameApplication が設定・イベント・作品登録・フローを順に解決する。Scene の環境、ワールド、フェーズ、生成、UI、HUD の後にフェードインし、鬼退治は Ready で所持品を接続していた。Studio の開始シーン選択にはフォルダー作成の副作用があった。
 
 変更後もシーンの構築順を維持する。プロジェクト定義とセッションはシーンより長く保持し、シーン固有の登録と検査を Ready より前に終える。ファイル操作は ToyKit の API から行い、Gear が JSON の内部形式や復元手順を持たないようにする。
+
+## 実装と検証結果
+
+Phase 1〜14 の実装を完了。詳細は [定義と API の境界](../architecture/desc-json-api.md#起動とセッションの境界) と [Flow Designer の操作](../../toykit/designers/flow.md#専用クラスのシーンをフローに追加する) を参照。
+
+- CMake Ninja Debug の全体ビルド成功。CTest 57 件中 51 件成功、キャラクターモジュールのない作品の API Index 6 件はスキップ。
+- Xcode の ToyLibStudio Debug ビルド成功。ToyKit の同期グループで新規実装 7 本を自動検出し、リンク入力を確認。個別のプロジェクト登録は不要。
+- OpenGL で Gameplay、Asset Designer、Designer Preview、StarRelay、鬼退治の通常進行・ポーズ復帰・桃 100 個の計 7 ケース成功。
+- 起動異常は例外の工程と原因をテスト。OS のエラーダイアログの目視確認と Vulkan の実機確認は未実施。
