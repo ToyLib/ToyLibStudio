@@ -135,6 +135,13 @@ Json Encode(const CharacterDesc& c)
         {"vision", {{"fov", c.vision.fov}, {"distance", c.vision.distance},
                     {"nearDistance", c.vision.nearDistance}, {"requireLOS", c.vision.requireLOS}}}
     };
+    if (c.interaction)
+    {
+        const auto& spec = *c.interaction;
+        data["interaction"] = {{"enabled", spec.enabled}, {"radius", spec.radius},
+            {"prompt", spec.prompt}, {"requireGrounded", spec.requireGrounded},
+            {"talk", {{"playerRole", spec.talk.playerRole}, {"scenario", spec.talk.scenario}}}};
+    }
     if (c.UsesAgentMovement())
     {
         data["turnSpeedDegPerSec"] = c.turnSpeedDegPerSec;
@@ -445,10 +452,20 @@ CharacterDesc Decode(const Json& data, bool prototype = false)
         throw std::runtime_error("Unsupported character version. Expected 14.");
     }
 
-    detail::CheckKeys(data, {"version", "id", "role", "name", "model", "scale", "yaw", "markers", "stateGraph",
+    detail::CheckKeys(data, {"version", "id", "role", "name", "model", "scale", "yaw", "markers", "stateGraph", "interaction",
                              "invulnerableDuringAttack", "enableGroundPose", "footstepVolume", "footstepSound", "body", "vision", "appearance",
                              "motions", "combat", "player", "parameters", "resources", "actionDefinitions", "turnSpeedDegPerSec"});
     CharacterDesc c;
+    if (data.contains("interaction"))
+    {
+        const auto& entry = data.at("interaction");
+        detail::CheckKeys(entry, {"enabled", "radius", "prompt", "requireGrounded", "talk"});
+        const auto& talk = entry.at("talk");
+        detail::CheckKeys(talk, {"playerRole", "scenario"});
+        c.interaction = InteractionSpec{entry.value("enabled", false), entry.value("radius", 2.f),
+            entry.at("prompt").get<std::string>(), entry.value("requireGrounded", false),
+            {talk.at("playerRole").get<std::string>(), talk.value("scenario", std::string{})}};
+    }
     c.parameters = ReadParameters(data, "parameters");
     data.at("model").get_to(c.model);
     if (!prototype && c.model.empty())

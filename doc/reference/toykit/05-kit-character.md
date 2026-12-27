@@ -166,6 +166,8 @@ RegisterEnemy(c.id, std::move(create));
 
 ### 配置済み NPC に処理を追加する
 
+`CharacterDesc::interaction` は任意の [InteractionSpec](../../../ToyKit/include/KitGameplay/InteractionSpec.h)。NPC の案内文、距離、接地条件、基本の有効状態、会話のプレイヤー役と台本を保持する。無効な基本設定では台本を空にできる。`ResolveInteraction` は配置 ID と上書き指定を検証し、有効な場合だけ設定のコピーを返す。保存と再読み込みは Character の API を使う。
+
 `DefineWorld()` または `SpawnCharacters()` で `OnNPCSpawned("Master", [this](toy::kit::Prefab& body) { /* ... */ });` を登録する。自動登録または NPCFactory が返した個体ごとに位置、向き、倍率を適用してから呼ばれる。型ごとに最後の登録が有効。配置をすべて自前で処理する PlacementFactory には適用されない。
 
 操作は `RegisterNPCInteraction` と `RegisterNPCTalk` のうち型ごとに最後の登録が有効。`OnNPCSpawned` と併用できる。[Star Relay](../../../Game/StarRelay/Scenes/RelayScene.h) は `RegisterNPCInteraction` で星の受け渡しを登録する。

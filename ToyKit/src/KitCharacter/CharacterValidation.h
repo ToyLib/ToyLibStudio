@@ -37,6 +37,12 @@ inline void ValidateCollider(const Collider& box)
 
 inline void ValidateCharacterBody(const CharacterDesc& desc)
 {
+    if (desc.interaction)
+    {
+        if (desc.role != CharacterRole::NPC)
+            throw std::invalid_argument("Talk interaction requires an NPC");
+        desc.interaction->Validate();
+    }
     std::set<std::string> names;
     for (const auto& entry : desc.appearance.lights)
     {

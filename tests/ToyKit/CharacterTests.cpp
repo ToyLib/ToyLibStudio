@@ -96,6 +96,24 @@ void CharacterRoleRequirements()
         {
             c.combat.emplace();
         }
+        if (role == CharacterRole::NPC)
+        {
+            const InteractionSpec base{false, 3.5f, "話す", true, {"Hero", ""}};
+            c.interaction = base;
+            CHECK(ParseCharacter(CharacterJson(c)).interaction == c.interaction);
+            CHECK(!ResolveInteraction(base, nullptr, "Guide"));
+            InteractionOverride enable{true, "Greeting"};
+            CHECK(ResolveInteraction(base, &enable, "Guide")->talk.scenario == "Greeting");
+            CHECK(base.talk.scenario.empty());
+            auto rejects = [](auto fn) {
+                try { fn(); } catch (const std::invalid_argument&) { return true; }
+                return false;
+            };
+            CHECK(rejects([&] { ResolveInteraction(base, &enable, "Hero"); }));
+            c.interaction->radius = -1;
+            CHECK(rejects([&] { CharacterJson(c); }));
+            c.interaction.reset();
+        }
         const auto valid = nlohmann::json::parse(CharacterJson(c));
         const auto loaded = ParseCharacter(valid.dump());
         CHECK(loaded.role == role && loaded.combat.has_value() == c.combat.has_value());

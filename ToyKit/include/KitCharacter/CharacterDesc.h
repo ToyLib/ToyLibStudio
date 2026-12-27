@@ -1,5 +1,6 @@
 #pragma once
 
+#include "KitGameplay/InteractionSpec.h"
 #include "Physics/Knockback.h"
 #include "KitCharacter/CharacterMarker.h"
 #include "KitLight/LocalLightDesc.h"
@@ -162,6 +163,7 @@ struct CharacterDesc
     VisionDesc vision;
     std::optional<CombatDesc> combat;
     std::string stateGraph;
+    std::optional<InteractionSpec> interaction;
     MotionDesc motions;
     AppearanceDesc appearance;
     CharacterRole role { CharacterRole::None };
