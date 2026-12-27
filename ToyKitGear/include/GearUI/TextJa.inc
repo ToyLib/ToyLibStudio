@@ -207,7 +207,7 @@
 {"Check sun direction and fog range", "太陽の向きと霧の範囲を確認してください"},
 {"Check the marker IDs and positions.", "Markers の ID と座標を確認してください。"},
 {"Check", "チェック"},
-{"Checks the current scene, including Stage, Layout, Environment, Audio and HUD drafts. Nothing is saved.", "ステージ・配置・環境・音声・HUD の未保存の変更も含めてチェックします。保存は行いません。"},
+{"Checks the current scene, including Stage, Layout, Environment, Audio, HUD and Menu drafts. Nothing is saved.", "ステージ・配置・環境・音声・HUD・メニューの未保存の変更も含めてチェックします。保存は行いません。"},
 {"Choose Project folder", "プロジェクトのフォルダを選んでください"},
 {"Choose a Role on the Character tab to run a test.", "動作テストには Character で Role を選んでください。"},
 {"Choose a model to create a character with its own state machine.", "モデルを選び、新しいキャラクターと専用のステートマシンを作成します。"},

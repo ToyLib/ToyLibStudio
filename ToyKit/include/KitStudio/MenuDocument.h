@@ -14,6 +14,7 @@ public:
     bool IsNew() const { return source.empty(); }
     const MenuDesc& Baseline() const { return baseline; }
     const DefinitionPaths& Paths() const { return paths; }
+    std::vector<std::string> EventNames() const;
     MenuTree Preview(const MenuDesc& draft) const;
 private:
     DefinitionPaths paths;

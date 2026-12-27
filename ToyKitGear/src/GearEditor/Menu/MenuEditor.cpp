@@ -1,6 +1,5 @@
 #include "MenuEditor.h"
 #include "GearUI/Text.h"
-#include "KitEvent/EventDocument.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
 
@@ -24,6 +23,20 @@ void MenuEditor::Open(const std::string& id)
     }
     try { Load(id); }
     catch (const std::exception& e) { error = e.what(); }
+}
+
+void MenuEditor::Check(std::vector<std::string>& issues) const
+{
+    if (!Dirty()) return;
+    try { document.Preview(draft); }
+    catch (const std::exception& e) { issues.push_back(draft.id + ": " + e.what()); }
+}
+
+void MenuEditor::StartTest()
+{
+    preview.Start(document.Preview(draft), draft.id);
+    testing = true;
+    error.clear();
 }
 
 void MenuEditor::Draw()
@@ -87,9 +100,7 @@ void MenuEditor::Draw()
         {
             if (ImGui::Button(Label("Test menu")))
             {
-                preview.Start(document.Preview(draft), draft.id);
-                testing = true;
-                error.clear();
+                StartTest();
             }
             Inspector();
         }
@@ -104,7 +115,7 @@ void MenuEditor::Test()
     ImGui::SameLine();
     if (ImGui::Button(Label("Restart")))
     {
-        try { preview.Start(document.Preview(draft), draft.id); }
+        try { StartTest(); }
         catch (const std::exception& e) { error = e.what(); testing = false; return; }
     }
     ImGui::TextWrapped("%s", Tr("Up / Down: select   Enter: confirm   Backspace: back"));
@@ -214,13 +225,8 @@ void MenuEditor::Inspector()
         {
             try
             {
-                const auto events = ProjectEvents(document.Paths());
-                for (const auto& [name, desc] : events.Definitions())
-                {
-                    if ((desc.defaultScope != EventScope::Scene && desc.defaultScope != EventScope::Game) ||
-                        std::ranges::any_of(desc.fields, &EventFieldDesc::required)) continue;
+                for (const auto& name : document.EventNames())
                     if (ImGui::Selectable(name.c_str(), item.target == name)) item.target = name;
-                }
             }
             catch (const std::exception& e) { ImGui::TextWrapped("%s", e.what()); }
             ImGui::EndCombo();

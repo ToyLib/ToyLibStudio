@@ -2,7 +2,7 @@
 #include "Asset/Font/TextFont.h"
 #include "KitUI/HUD/HudJson.h"
 #include "KitStudio/MenuDocument.h"
-#include "../../ToyKitGear/src/GearEditor/Menu/MenuPreview.h"
+#include "../../ToyKitGear/src/GearEditor/Menu/MenuEditor.h"
 #include "../../ToyKit/src/KitUI/HUD/HudWidgetBinding.h"
 #include <imgui.h>
 #include "../../ToyKitGear/src/GearEditor/HUD/HudEditor.h"
@@ -30,6 +30,8 @@ void MenuFiles()
         return false;
     };
     CHECK(rejects([&] { doc.Create("../Escape"); }));
+    CHECK(rejects([] { ParseHudLayout(R"({"version":1,"id":"Old","pauseItems":[],"slots":[]})"); }));
+    CHECK(rejects([] { ParseMenu(R"({"version":1,"id":"Old","items":[{"label":"X","event":"Pick"}]})"); }));
     doc.Create("Child");
     auto child = doc.Baseline();
     child.items = {{.label = "Back", .action = MenuActionType::Close}};
@@ -110,6 +112,36 @@ void OniTaijiHudSettings()
     CHECK(titleMenu.items.at(1).action == MenuActionType::Close);
     CHECK(saved.Preview(titleMenu).size() == 1);
     CHECK(ParseMenu(MenuJson(titleMenu)) == titleMenu);
+    const auto names = saved.EventNames();
+    CHECK(std::ranges::find(names, "OniTaiji.Started") != names.end());
+    auto* previous = ImGui::GetCurrentContext();
+    auto* context = ImGui::CreateContext();
+    ImGui::SetCurrentContext(context);
+    auto& io = ImGui::GetIO();
+    io.IniFilename = nullptr;
+    io.DisplaySize = {600, 800};
+    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+    gear::MenuEditor menuEditor{game_entry::ProjectData(game)};
+    menuEditor.Open(menu.id);
+    auto draw = [&] {
+        ImGui::NewFrame();
+        ImGui::SetNextWindowSize({520, 720});
+        ImGui::Begin("Menu");
+        menuEditor.Draw();
+        ImGui::End();
+        ImGui::Render();
+        CHECK(ImGui::GetDrawData()->TotalVtxCount > 0 && !menuEditor.Dirty());
+    };
+    draw();
+    menuEditor.StartTest();
+    draw();
+    io.AddKeyEvent(ImGuiKey_DownArrow, true);
+    draw();
+    io.AddKeyEvent(ImGuiKey_DownArrow, false);
+    io.AddKeyEvent(ImGuiKey_Enter, true);
+    draw();
+    ImGui::DestroyContext(context);
+    ImGui::SetCurrentContext(previous);
     auto rejects = [](const HudLayoutDesc& hud) {
         try { hud.Validate(); }
         catch (const std::exception&) { return true; }

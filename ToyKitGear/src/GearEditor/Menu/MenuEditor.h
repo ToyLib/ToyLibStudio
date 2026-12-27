@@ -9,6 +9,8 @@ public:
     explicit MenuEditor(const DefinitionPaths& paths) : document(paths) {}
     void Open(const std::string& id);
     void Draw();
+    void StartTest();
+    void Check(std::vector<std::string>& issues) const;
     bool Dirty() const { return !draft.id.empty() && (document.IsNew() || draft != document.Baseline()); }
 private:
     MenuDocument document;

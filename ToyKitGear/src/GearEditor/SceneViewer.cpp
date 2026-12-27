@@ -298,9 +298,10 @@ void SceneViewer::DrawPanel()
             .layout = layoutDirty ? &session.draft.desc : nullptr,
             .audio = session.audio.Dirty() ? &session.audio.Draft() : nullptr,
             .hud = session.hud && session.hud->Dirty() ? &session.hud->hud : nullptr});
+        session.menu.Check(session.diagnostics);
         ImGui::OpenPopup(Label("Scene Check"));
     }
-    ImGui::SetItemTooltip("%s\n%s", Tr("Scene Check"), Tr("Checks the current scene, including Stage, Layout, Environment, Audio and HUD drafts. Nothing is saved."));
+    ImGui::SetItemTooltip("%s\n%s", Tr("Scene Check"), Tr("Checks the current scene, including Stage, Layout, Environment, Audio, HUD and Menu drafts. Nothing is saved."));
     ImGui::SetNextWindowSizeConstraints({0,0}, {size.x * .9f, size.y * .75f});
     if (ImGui::BeginPopup(Label("Scene Check")))
     {

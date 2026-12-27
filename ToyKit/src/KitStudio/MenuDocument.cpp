@@ -37,6 +37,19 @@ bool MenuDocument::ChangedOnDisk() const
     return IsNew() || detail::ReadSourceFile(file) != source;
 }
 
+std::vector<std::string> MenuDocument::EventNames() const
+{
+    const auto events = ProjectEvents(paths);
+    std::vector<std::string> names;
+    for (const auto& [name, desc] : events.Definitions())
+    {
+        if ((desc.defaultScope == EventScope::Scene || desc.defaultScope == EventScope::Game) &&
+            !std::ranges::any_of(desc.fields, &EventFieldDesc::required)) names.push_back(name);
+    }
+    std::ranges::sort(names);
+    return names;
+}
+
 MenuTree MenuDocument::Preview(const MenuDesc& draft) const
 {
     auto tree = ResolveMenus(paths, draft);
