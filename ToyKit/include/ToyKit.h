@@ -2,6 +2,7 @@
 #include "KitCharacter/CharacterAsset.h"
 #include "KitCharacter/StateGraphJson.h"
 #include "KitEvent/EventFilter.h"
+#include "KitEvent/SceneSlotDesc.h"
 
 //=============================================================================
 // ToyKit.h

@@ -1478,6 +1478,31 @@ void CheckRuntimeNPC(toy::Application& app)
             bus->Dispatch();
             CHECK(delivered == 5);
 
+            // 定義が同じ2体で、自分の発行回数と全員が受ける Scene 通知を独立に扱う。
+            for (const bool selfOnly : {true, false})
+            {
+                auto scene = std::make_shared<EventBus>();
+                scene->Registry().Register({"Test.Done"});
+                scene->Registry().Register({"Test.Other"});
+                auto data = master;
+                data.sceneSlots = {{{"Test.Done", {}, 2}, "", selfOnly}};
+                auto graph = events;
+                graph.states.front().behavior = "ToyKit.Inactive";
+                graph.states.front().implementation = "C++";
+                rt::CharacterRuntime first(&app, ResolveCharacter(resolver, data, &graph), {}, nullptr);
+                rt::CharacterRuntime second(&app, ResolveCharacter(resolver, data, &graph), {}, nullptr);
+                first.AttachEventBus(scene);
+                second.AttachEventBus(scene);
+                auto source = first.GetBody().GetTargetHandle().InstanceId();
+                for (int i = 0; i < 2; ++i) scene->EmitSignal("Test.Done", {}, {master.id, source});
+                scene->Dispatch();
+                CHECK(first.Machine().Current() == "Trial");
+                first.Update(.1f);
+                second.Update(.1f);
+                CHECK(first.Machine().Current() == "Next");
+                CHECK(second.Machine().Current() == (selfOnly ? "Trial" : "Next"));
+            }
+
             // 同一の定義から作った個体を区別し、別シーンに通知を漏らさない。
             for (bool lua : {false, true})
             {

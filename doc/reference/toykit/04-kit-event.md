@@ -154,3 +154,20 @@ void LogGrounding(toy::kit::Prefab& body)
 `source.id` と `victimId` は Character の定義 ID です。手動生成時は `CharacterCreateInfo::definitionId` に指定し、未指定では空文字列になります。`source.instanceId` は発行元の個体 ID、`victimInstanceId` は符号なし64ビットの値を失わないよう十進文字列にした被弾者の個体 ID です。`amount` と `remainingHp` は実減少量と残り HP を表す整数です。配置 ID や配送用の targetId とは区別します。
 
 近接の `OnAttackHit` は従来どおり同期通知です。突進の停止など即時の反応に使い、同じ打撃を Scene に二重に送らないでください。
+
+## 個体ごとに Scene を購読する
+
+`CharacterDesc::sceneSlots` に [SceneSlotDesc](../../../ToyKit/include/KitEvent/SceneSlotDesc.h) を追加します。次の例では自分の命中2回ごとに Attack.Hit、仲間 Momotaro が被弾するたびに Character.Damaged を受け取ります。
+
+```json
+"sceneSlots": [
+  {"event": "Attack.Hit", "selfOnly": true, "count": 2},
+  {"event": "Character.Damaged", "sourceId": "Momotaro", "filter": {"role": "Player"}}
+]
+```
+
+既定 Scope が Scene のイベントを選びます。実際に Scene 宛てに発行されたものだけを受信します。発行元を省略すると全員が対象です。`selfOnly` は自分の個体 ID、`sourceId` は定義 ID と照合し、併用できません。条件に一致した回数は接続ごとに保持し、指定回数で通知してゼロに戻します。Phase の切り替えではリセットしません。
+
+C++ で使う場合は `EventBus::ConnectSceneSlot(ownerInstanceId, desc, callback)` の戻り値を所有します。発行後に作った購読はそのイベントを受け取りません。コールバック内の再発行は次回の Dispatch に送り、同じ再発行の連鎖では通過済みの個体 Slot に戻りません。通常の名前付き ConnectSlot や別の更新での新規発行はこの制限の対象外です。
+
+CharacterRuntime は次の Agent 判定で `Observation::events` を参照し、判定後にクリアします。`contains(name)` は遷移条件、`Entries()` は発行元と payload を含む受信順の列です。同名の受信も保持しますが、遷移の選択は1回の判定で1件です。停止・退場・状態終了・中断時にも破棄します。ポーズなどで判定が遅れた場合は個体ごとに最大256件を保持し、退場要求以外の古い通知から捨てます。退場要求だけで満杯なら新しい通知を捨てます。

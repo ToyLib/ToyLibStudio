@@ -1,5 +1,5 @@
 #pragma once
-#include "KitEvent/EventRegistry.h"
+#include "KitEvent/SceneSlotDesc.h"
 #include <functional>
 #include <memory>
 #include <utility>
@@ -18,6 +18,7 @@ class Connection
         std::uint64_t actor;
         Slot slot;
         bool active = true;
+        std::uint64_t subscription = 0; // 個体の Scene 購読だけに割り当てる。
     };
     std::shared_ptr<Entry> entry;
     explicit Connection(std::shared_ptr<Entry> value) : entry(std::move(value)) {}
@@ -44,6 +45,7 @@ public:
     EventRegistry& Registry() { return registry; }
     const EventRegistry& Registry() const { return registry; }
     [[nodiscard]] Connection ConnectSlot(std::string_view name, Slot slot, EventScope scope = EventScope::Scene);
+    [[nodiscard]] Connection ConnectSceneSlot(std::uint64_t owner, const SceneSlotDesc& desc, Slot slot);
     [[nodiscard]] Connection ConnectActor(std::uint64_t instanceId, Slot slot);
     void EmitSignal(Event event);
     void EmitSignal(EventEmissionDesc emission, EventSource source = {}, std::uint64_t targetId = 0);
@@ -68,12 +70,16 @@ private:
         Event event;
         std::uint64_t scene, phase;
         std::vector<Recipient> actors;
+        std::uint64_t lastSubscription;
+        std::vector<std::uint64_t> origin;
     };
     Connection Add(Connection::Entry entry);
     EventRegistry registry;
     std::vector<Recipient> slots;
     std::vector<Pending> pending;
     std::uint64_t scene = 0, phase = 0;
+    std::uint64_t lastSubscription = 0;
+    std::vector<std::uint64_t> origin;
     bool dispatching = false;
 };
 

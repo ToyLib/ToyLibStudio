@@ -121,6 +121,11 @@ CharacterRuntime::CharacterRuntime(Application* app, CharacterAsset asset,
     auto& registry = asset.registry;
     const auto& definition = asset.graph;
     actorId = data.id;
+    subscriptions = data.sceneSlots;
+    body.OnDespawnStarted().Connect([this](const LifecycleEvent&) {
+        sceneSlots.clear();
+        context.events.clear();
+    });
     readResource = registry.readResource;
     body.BindStatus(registry.status);
     body.OnDamaged().Connect([this](const DamageEvent&) {
@@ -249,6 +254,29 @@ void CharacterRuntime::Send(EventBus& bus, PendingSignal signal)
                    scope == EventScope::Target ? signal.target : 0);
 }
 
+void EventInbox::Push(const Event& event)
+{
+    if (entries.size() == Capacity)
+    {
+        // 退場要求は通常の通知で押し出さない。
+        auto it = std::ranges::find_if(entries, [](const Event& e) {
+            return e.name != Events::Character::ExitRequested;
+        });
+        if (it == entries.end()) return;
+        entries.erase(it);
+    }
+    entries.push_back(event);
+}
+
+void CharacterRuntime::Receive(const Event& event)
+{
+    if (event.scope == EventScope::Self && !event.source.state.empty() && event.source.state != context.owner) return;
+    const bool pendingExit = event.name == Events::Character::ExitRequested &&
+                             body.GetLifecycleState() == LifecycleState::Spawning;
+    if ((body.IsActive() || pendingExit) && !body.IsDefeated() && machine.Depth())
+        context.events.Push(event);
+}
+
 void CharacterRuntime::AttachEventBus(const std::shared_ptr<EventBus>& bus)
 {
     if (!bus)
@@ -257,16 +285,15 @@ void CharacterRuntime::AttachEventBus(const std::shared_ptr<EventBus>& bus)
     }
     const auto id = body.GetTargetHandle().InstanceId();
     for (const auto& name : eventReferences) bus->Registry().Get(name);
+    ValidateSceneSlots(subscriptions, &bus->Registry());
+    auto receive = [this](const Event& event) { Receive(event); };
+    std::vector<Connection> connections;
+    for (const auto& slot : subscriptions)
+        connections.push_back(bus->ConnectSceneSlot(id, slot, receive));
+    actorSlot = bus->ConnectActor(id, receive);
+    sceneSlots = std::move(connections);
+    context.events.clear();
     sceneEvents = bus;
-    actorSlot = bus->ConnectActor(id, [this](const Event& event) {
-        if (event.scope == EventScope::Self && !event.source.state.empty() && event.source.state != context.owner) return;
-        const bool pendingExit = event.name == Events::Character::ExitRequested &&
-                                 body.GetLifecycleState() == LifecycleState::Spawning;
-        if ((body.IsActive() || pendingExit) && !body.IsDefeated() && machine.Depth())
-        {
-            context.events.insert(event.name);
-        }
-    });
     for (auto& event : initialEvents)
     {
         Send(*bus, std::move(event));
@@ -280,6 +307,8 @@ void CharacterRuntime::Stop()
     machine.Stop();
     controller.Stop(body, "Stop");
     actorSlot.Disconnect();
+    sceneSlots.clear();
+    context.events.clear();
     sceneEvents.reset();
 }
 

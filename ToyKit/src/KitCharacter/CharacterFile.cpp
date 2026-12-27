@@ -3,6 +3,7 @@
 #include "CharacterValidation.h"
 #include "../KitLight/LocalLightCodec.h"
 #include "../JsonKeys.h"
+#include "../KitEvent/EventFilterJson.h"
 #include "KitCore/DefinitionPaths.h"
 #include "KitCharacter/CharacterFile.h"
 #include "Utils/JsonHelper.h"
@@ -135,6 +136,8 @@ Json Encode(const CharacterDesc& c)
         {"vision", {{"fov", c.vision.fov}, {"distance", c.vision.distance},
                     {"nearDistance", c.vision.nearDistance}, {"requireLOS", c.vision.requireLOS}}}
     };
+    for (const auto& slot : c.sceneSlots)
+        data["sceneSlots"].push_back(detail::WriteSceneSlot(slot));
     if (c.interaction)
     {
         const auto& spec = *c.interaction;
@@ -452,10 +455,13 @@ CharacterDesc Decode(const Json& data, bool prototype = false)
         throw std::runtime_error("Unsupported character version. Expected 14.");
     }
 
-    detail::CheckKeys(data, {"version", "id", "role", "name", "model", "scale", "yaw", "markers", "stateGraph", "interaction",
+    detail::CheckKeys(data, {"version", "id", "role", "name", "model", "scale", "yaw", "markers", "stateGraph", "interaction", "sceneSlots",
                              "invulnerableDuringAttack", "enableGroundPose", "footstepVolume", "footstepSound", "body", "vision", "appearance",
                              "motions", "combat", "player", "parameters", "resources", "actionDefinitions", "turnSpeedDegPerSec"});
     CharacterDesc c;
+    if (data.contains("sceneSlots"))
+        for (const auto& item : data.at("sceneSlots").get_ref<const Json::array_t&>())
+            c.sceneSlots.push_back(detail::ReadSceneSlot(item));
     if (data.contains("interaction"))
     {
         const auto& entry = data.at("interaction");

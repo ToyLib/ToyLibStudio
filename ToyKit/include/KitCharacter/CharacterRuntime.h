@@ -75,6 +75,9 @@ private:
     BehaviorContext context;
     bool starting = true;
     Connection actorSlot;
+    std::vector<SceneSlotDesc> subscriptions;
+    std::vector<Connection> sceneSlots;
+    void Receive(const Event& event);
     std::weak_ptr<EventBus> sceneEvents;
     struct PendingSignal
     {

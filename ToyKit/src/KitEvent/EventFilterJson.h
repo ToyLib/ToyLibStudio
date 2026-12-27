@@ -1,5 +1,5 @@
 #pragma once
-#include "KitEvent/EventFilter.h"
+#include "KitEvent/SceneSlotDesc.h"
 #include "../JsonKeys.h"
 #include <limits>
 
@@ -49,5 +49,20 @@ inline void WriteFilter(nlohmann::json& json, const EventFilter& when)
     json["event"] = when.event;
     if (when.count != 1) json["count"] = when.count;
     if (!when.filter.empty()) json["filter"] = WriteFields(when.filter);
+}
+
+inline SceneSlotDesc ReadSceneSlot(const nlohmann::json& json)
+{
+    CheckKeys(json, {"event", "filter", "count", "sourceId", "selfOnly"});
+    return {ReadFilter(json), json.value("sourceId", std::string{}), json.value("selfOnly", false)};
+}
+
+inline nlohmann::json WriteSceneSlot(const SceneSlotDesc& slot)
+{
+    nlohmann::json json;
+    WriteFilter(json, slot.when);
+    if (!slot.sourceId.empty()) json["sourceId"] = slot.sourceId;
+    if (slot.selfOnly) json["selfOnly"] = true;
+    return json;
 }
 }

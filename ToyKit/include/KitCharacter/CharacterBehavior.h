@@ -57,6 +57,22 @@ private:
 };
 
 
+// 受信順・発行元・payload を次の判断まで保持する。ポーズ中も容量は固定。
+class EventInbox
+{
+public:
+    static constexpr size_t Capacity = 256;
+    void Push(const Event& event);
+    bool contains(std::string_view name) const
+    {
+        return std::ranges::any_of(entries, [&](const auto& e) { return e.name == name; });
+    }
+    const std::deque<Event>& Entries() const { return entries; }
+    void clear() { entries.clear(); }
+private:
+    std::deque<Event> entries;
+};
+
 struct Observation
 {
     const Character& body;
@@ -70,7 +86,7 @@ struct Observation
     float detectionDistance = 37.5f, disengageDistance = 37.5f;
     float meleeReach = 0.f;
     bool regrouping = false;
-    const std::set<std::string>* events = nullptr;
+    const EventInbox* events = nullptr;
 };
 
 using Condition = std::function<bool(const Observation&)>;
@@ -242,8 +258,7 @@ struct BehaviorContext
     character::BehaviorArgs traits;
     TargetHandle leader;
     character::StateTuning tuning{};
-    // 次の Agent 判定まで、現在の状態で発行された名前だけを保持する。
-    std::set<std::string> events;
+    EventInbox events;
     std::function<void(EventEmissionDesc)> emitSignal;
     void EmitSignal(EventEmissionDesc emission)
     {

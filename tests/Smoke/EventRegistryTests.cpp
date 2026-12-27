@@ -7,6 +7,7 @@
 #include "KitEvent/EventDocument.h"
 #include "KitScenario/ScenarioPlayer.h"
 #include <chrono>
+#include <iostream>
 #include "KitEvent/EventRegistry.h"
 #include "KitEvent/StandardEvents.h"
 #include "TestSupport.h"
@@ -91,6 +92,63 @@ void EventDelivery()
     bus.EmitSignal("Test.Tick");
     bus.Dispatch();
     CHECK(trace == "ACACYZPGIIIL");
+}
+
+void SceneSubscriptions()
+{
+    EventBus bus;
+    const SceneSlotDesc own{{"Item.Collected", {{"itemId", "Star"}}, 2}, "", true};
+    auto emit = [&](uint64_t owner, const char* item = "Star") {
+        bus.EmitSignal("Item.Collected", {{"itemId", item}}, {"Hero", owner});
+    };
+    int a = 0, b = 0, all = 0;
+    auto hud = bus.ConnectSlot("Item.Collected", [&](auto&) { ++all; });
+    emit(1);
+    auto first = bus.ConnectSceneSlot(1, own, [&](auto&) { ++a; });
+    auto second = bus.ConnectSceneSlot(2, own, [&](auto&) { ++b; });
+    emit(1); emit(2); emit(2, "Other");
+    bus.Dispatch();
+    CHECK(!a && !b && all == 4);
+    emit(1); emit(2); emit(1); emit(1);
+    bus.Dispatch();
+    CHECK(a == 2 && b == 1 && all == 8);
+    emit(1);
+    first = bus.ConnectSceneSlot(1, own, [&](auto&) { ++a; });
+    emit(1);
+    bus.Dispatch();
+    CHECK(a == 2);
+    CHECK(Rejects([&] { ValidateSceneSlots({own, own}); }));
+    CHECK(Rejects([&] { ValidateSceneSlots({{{"Unknown.Event"}}}, &bus.Registry()); }));
+    CHECK(Rejects([&] { ValidateSceneSlots({{{"Character.ExitRequested"}}}); }));
+    CHECK(Rejects([&] { ValidateSceneSlots({{{"Item.Collected"}, "Hero", true}}); }));
+    CHECK(Rejects([&] { auto invalid = bus.ConnectSceneSlot(0, own, [](auto&) {}); }));
+
+    int calls = 0;
+    auto echo = bus.ConnectSceneSlot(3, {{"Item.Collected"}, "Hero"}, [&](const Event& event) {
+        ++calls;
+        bus.EmitSignal(event);
+        bus.Dispatch();
+    });
+    emit(2);
+    bus.Dispatch();
+    CHECK(calls == 1);
+    bus.Dispatch();
+    bus.Dispatch();
+    CHECK(calls == 1 && all == 12);
+    bus.EndScene();
+    CHECK(!echo.Connected() && !first.Connected() && !second.Connected());
+
+    // 再現可能な計測条件。マシン依存の時間は合否に使わない。
+    std::vector<Connection> slots;
+    for (uint64_t id = 1; id <= 64; ++id)
+        slots.push_back(bus.ConnectSceneSlot(id, {{"Item.Collected"}}, [&](auto&) { ++calls; }));
+    for (int i = 0; i < 1000; ++i) emit(1);
+    const auto start = std::chrono::steady_clock::now();
+    bus.Dispatch();
+    const auto elapsed = std::chrono::steady_clock::now() - start;
+    CHECK(calls == 64001);
+    std::cout << "Scene dispatch 1000 events x 64 slots: "
+              << std::chrono::duration_cast<std::chrono::microseconds>(elapsed).count() << " us\n";
 }
 
 void EventDocuments()
@@ -293,6 +351,7 @@ int main()
 {
     EventDocuments();
     EventDelivery();
+    SceneSubscriptions();
     GameFlow flow(nullptr);
     auto& registry = flow.GetEventRegistry();
     CHECK(registry.Definitions().size() == StandardEvents().size());

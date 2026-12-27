@@ -25,6 +25,16 @@ Connection EventBus::ConnectSlot(std::string_view name, Slot slot, EventScope sc
     return Add({registry.Get(name).name, scope, 0, std::move(slot)});
 }
 
+Connection EventBus::ConnectSceneSlot(std::uint64_t owner, const SceneSlotDesc& desc, Slot slot)
+{
+    if (!owner || !slot) throw std::invalid_argument("Invalid scene slot owner or handler");
+    desc.Validate(&registry);
+    auto receive = [owner, desc, slot = std::move(slot), hits = 0](const Event& event) mutable {
+        if (desc.Accepts(event.source, owner) && desc.when.Advance(event, hits)) slot(event);
+    };
+    return Add({desc.when.event, EventScope::Scene, 0, std::move(receive), true, ++lastSubscription});
+}
+
 Connection EventBus::ConnectActor(std::uint64_t id, Slot slot)
 {
     if (!id || !slot) throw std::invalid_argument("Invalid actor slot");
@@ -49,7 +59,7 @@ void EventBus::EmitSignal(Event event)
 
 void EventBus::Enqueue(Event event)
 {
-    Pending item{std::move(event), scene, phase, {}};
+    Pending item{std::move(event), scene, phase, {}, lastSubscription, origin};
     const auto& e = item.event;
     // 個体は発行時の接続を記録する。同じ ID で再生成されても転送しない。
     if (e.scope == EventScope::Self || e.scope == EventScope::Target || e.scope == EventScope::Broadcast)
@@ -69,7 +79,11 @@ void EventBus::Dispatch()
 {
     if (dispatching || pending.empty()) return;
     dispatching = true;
-    struct Guard { bool& flag; ~Guard() { flag = false; } } guard{dispatching};
+    struct Guard
+    {
+        EventBus& bus;
+        ~Guard() { bus.dispatching = false; bus.origin.clear(); }
+    } guard{*this};
     auto batch = std::exchange(pending, {});
     // 初回 Enter 後に登録されたシーンの Slot も含め、配送中の追加は次回から。
     const auto snapshot = slots;
@@ -78,13 +92,22 @@ void EventBus::Dispatch()
         const auto& e = item.event;
         if (e.scope != EventScope::Game && item.scene != scene) continue;
         if (e.scope == EventScope::Phase && item.phase != phase) continue;
+        origin = item.origin;
         const bool named = ReachesPhaseTransitions(e.scope);
         for (const auto& weak : named ? snapshot : item.actors)
         {
             auto s = weak.lock();
             if (!s || !s->active) continue;
             if (named && (s->scope != e.scope || s->name != e.name)) continue;
+            // 発行後に生成された個体と、その通知の再発行元には戻さない。
+            if (s->subscription)
+            {
+                if (s->subscription > item.lastSubscription ||
+                    std::ranges::find(origin, s->subscription) != origin.end()) continue;
+                origin.push_back(s->subscription);
+            }
             s->slot(e);
+            if (s->subscription) origin.pop_back();
         }
         if (named && item.scene == scene && progress &&
             (e.scope != EventScope::Phase || item.phase == phase))

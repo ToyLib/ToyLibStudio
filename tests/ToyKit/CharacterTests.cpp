@@ -1,4 +1,5 @@
 #include "KitGameplay/MovementUtil.h"
+#include "KitCharacter/CharacterBehavior.h"
 #include "TestSupport.h"
 #include "KitCharacter/Control/PlayerControls.h"
 #include "TestBody.h"
@@ -79,6 +80,15 @@ void MeleeApproach()
 void CharacterRoleRequirements()
 {
     using namespace toy::kit::character;
+    toy::kit::runtime::EventInbox inbox;
+    inbox.Push({.name="Character.ExitRequested"});
+    for (size_t n = 1; n <= inbox.Capacity; ++n)
+        inbox.Push({.name="Attack.Hit", .source={.instanceId=n}, .payload={{"amount", int(n)}}});
+    CHECK(inbox.Entries().size() == inbox.Capacity && inbox.contains("Character.ExitRequested"));
+    CHECK(inbox.Entries()[1].source.instanceId == 2);
+    CHECK(std::get<int64_t>(inbox.Entries().back().payload.at("amount")) == inbox.Capacity);
+    inbox.clear();
+    CHECK(inbox.Entries().empty());
     struct Case { CharacterRole role; CombatRequirement requirement; };
     for (const auto& [role, requirement] : {
              Case{CharacterRole::None, CombatRequirement::Forbidden},
@@ -100,6 +110,10 @@ void CharacterRoleRequirements()
         {
             const InteractionSpec base{false, 3.5f, "話す", true, {"Hero", ""}};
             c.interaction = base;
+            c.sceneSlots = {{{"Attack.Hit", {{"amount", 3}}, 2}, "", true},
+                            {{"Character.Damaged"}, "Momotaro"}};
+            CHECK(ParseCharacter(CharacterJson(c)).sceneSlots == c.sceneSlots);
+            c.sceneSlots.clear();
             CHECK(ParseCharacter(CharacterJson(c)).interaction == c.interaction);
             CHECK(!ResolveInteraction(base, nullptr, "Guide"));
             InteractionOverride enable{true, "Greeting"};
