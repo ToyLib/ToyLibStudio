@@ -7,8 +7,9 @@ class DetailListActor final : public UIScreen
 {
 public:
     DetailListActor(Application* app, const MenuDesc& desc);
-    void Present(UILayout layout, std::vector<MenuEntry> entries, MenuHandler select);
-    void Reload(std::vector<MenuEntry> entries, std::string message);
+    void Present(UILayout layout, MenuContent content, MenuHandler select);
+    void Reload(MenuContent content, std::string message);
+    const std::string& Status() const { return status; }
     const std::string& Feedback() const { return feedback; }
     int SelectedIndex() const { return selected; }
     int FirstRow() const { return first; }
@@ -23,8 +24,8 @@ private:
     MenuDesc desc;
     UIFrame frame;
     NineSliceSpriteComponent *cursor, *separator, *icon;
-    TextSpriteComponent *title, *position, *description, *empty, *footer;
-    std::string feedback;
+    TextSpriteComponent *title, *position, *description, *empty, *footer, *reason;
+    std::string feedback, status;
     struct Row { TextSpriteComponent *label, *value; };
     std::vector<Row> rows;
     std::vector<MenuEntry> entries;

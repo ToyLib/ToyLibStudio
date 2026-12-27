@@ -2991,11 +2991,11 @@ void CheckMenus(toy::Application& app)
     CHECK(!run->RegisterMenu(mainMenu, handle));
     CHECK(run->RegisterMenu({.id = "bag", .dynamic = DynamicMenuDesc{"BagRows", MenuLayout::ChoiceList}}));
     CHECK(!run->OpenMenu("bag"));
-    CHECK(run->RegisterMenuProvider("BagRows", [&] { return bag; }, [&](const auto& menu, const auto& key) {
+    CHECK(run->RegisterMenuProvider("BagRows", [&] { return MenuContent{"MP 25", bag}; }, [&](const auto& menu, const auto& key) {
         handle(menu, key);
         return std::string{};
     }));
-    CHECK(!run->RegisterMenuProvider("BagRows", [&] { return bag; }));
+    CHECK(!run->RegisterMenuProvider("BagRows", [&] { return MenuContent{"MP 25", bag}; }));
     CHECK(!run->OpenMenu("unknown") && run->OpenMenu("bag"));
     CHECK(run->CloseMenu("bag"));
     bag = {{"use", "Potion"}};
@@ -3062,9 +3062,10 @@ void CheckMenus(toy::Application& app)
     CHECK(details->IsOpen() && events.size() == 3);
     auto reordered = bag;
     std::swap(reordered.front(), reordered.back());
-    details->Reload(reordered, "updated");
+    details->Reload({"MP 0", reordered}, "updated");
+    CHECK(details->Status() == "MP 0");
     CHECK(details->SelectedIndex() == 0 && details->FirstRow() == 0 && details->Feedback() == "updated");
-    details->Reload(bag, {});
+    details->Reload({"MP 25", bag}, {});
     CHECK(details->SelectedIndex() == 2 && details->FirstRow() == 1);
     press(toy::Button::DPadDown);
     CHECK(details->SelectedIndex() == 0 && details->FirstRow() == 0);

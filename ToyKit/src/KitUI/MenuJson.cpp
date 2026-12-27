@@ -12,6 +12,7 @@ bool MenuDesc::ValidSource() const
     return items.empty() && allowCancel && DefinitionPaths::ValidId(dynamic->provider) &&
            dynamic->visibleRows >= 1 && dynamic->visibleRows <= 16 &&
            ((dynamic->layout == MenuLayout::ChoiceList && !dynamic->refreshOnSelect &&
+             !dynamic->showStatus && !dynamic->showDisabledReason &&
              dynamic->question.empty() && dynamic->actionLabel.empty()) ||
             (dynamic->layout == MenuLayout::DetailList && width >= 360 && itemHeight >= 28));
 }
@@ -54,7 +55,7 @@ MenuDesc ParseMenu(const std::string& source)
     if (data.contains("dynamic"))
     {
         const auto& spec = data.at("dynamic");
-        detail::CheckKeys(spec, {"provider","layout","visibleRows","emptyText","showIcon","showValue","showDescription","refreshOnSelect","actionLabel","question"});
+        detail::CheckKeys(spec, {"provider","layout","visibleRows","emptyText","showIcon","showValue","showDescription","showStatus","showDisabledReason","refreshOnSelect","actionLabel","question"});
         auto& dynamic = menu.dynamic.emplace();
         dynamic.provider = spec.at("provider");
         const auto layout = spec.at("layout").get<std::string>();
@@ -67,6 +68,8 @@ MenuDesc ParseMenu(const std::string& source)
         dynamic.emptyText = spec.value("emptyText", "");
         dynamic.showIcon = spec.value("showIcon", true);
         dynamic.showValue = spec.value("showValue", true);
+        dynamic.showStatus = spec.value("showStatus", false);
+        dynamic.showDisabledReason = spec.value("showDisabledReason", false);
         dynamic.refreshOnSelect = spec.value("refreshOnSelect", false);
         dynamic.actionLabel = spec.value("actionLabel", "");
         dynamic.question = spec.value("question", "");
@@ -99,6 +102,7 @@ std::string MenuJson(const MenuDesc& menu)
         data["dynamic"] = {{"provider",d.provider},{"layout",d.layout == MenuLayout::DetailList ? "DetailList" : "ChoiceList"},
                            {"visibleRows",d.visibleRows},{"emptyText",d.emptyText},{"showIcon",d.showIcon},
                            {"showValue",d.showValue},{"showDescription",d.showDescription},
+                           {"showStatus",d.showStatus},{"showDisabledReason",d.showDisabledReason},
                            {"refreshOnSelect",d.refreshOnSelect},{"actionLabel",d.actionLabel},{"question",d.question}};
     }
     for (const auto& item : menu.items)

@@ -55,7 +55,7 @@ bool IScene::RegisterMenu(MenuDesc desc, MenuHandler handler)
     return mMenus.try_emplace(id, std::move(desc), std::move(handler)).second;
 }
 
-bool IScene::RegisterMenuProvider(std::string id, MenuItemsProvider provider, MenuSelection select)
+bool IScene::RegisterMenuProvider(std::string id, MenuContentProvider provider, MenuSelection select)
 {
     if (!DefinitionPaths::ValidId(id) || !provider) return false;
     return mMenuProviders.try_emplace(std::move(id), std::move(provider), std::move(select)).second;
@@ -108,7 +108,8 @@ bool IScene::ShowMenu(const std::string& id, const UILayout* placement)
             toy::LogWarn("Missing menu provider: %s", source.provider.c_str());
             return false;
         }
-        auto entries = provider->second.entries();
+        auto content = provider->second.content();
+        const auto& entries = content.entries;
         if (!ValidEntries(entries)) return false;
         auto& select = provider->second.select;
         if (source.layout == MenuLayout::DetailList)
@@ -124,8 +125,8 @@ bool IScene::ShowMenu(const std::string& id, const UILayout* placement)
                         if (!source.refreshOnSelect) list->Hide();
                         auto message = callbacks.select(menuId, key);
                         if (!source.refreshOnSelect || !list->IsOpen()) return;
-                        auto values = callbacks.entries();
-                        if (!ValidEntries(values))
+                        auto values = callbacks.content();
+                        if (!ValidEntries(values.entries))
                         {
                             toy::LogWarn("Invalid entries for %s", menuId.c_str());
                             list->Hide();
@@ -138,7 +139,7 @@ bool IScene::ShowMenu(const std::string& id, const UILayout* placement)
                                                  std::move(apply));
                 };
             }
-            list->Present(layout, std::move(entries), std::move(decide));
+            list->Present(layout, std::move(content), std::move(decide));
             return true;
         }
         for (const auto& entry : entries)

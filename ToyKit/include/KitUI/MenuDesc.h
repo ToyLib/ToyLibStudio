@@ -31,6 +31,8 @@ struct DynamicMenuDesc
     bool showIcon = true;
     bool showValue = true;
     bool showDescription = true;
+    bool showStatus = false;
+    bool showDisabledReason = false;
     bool refreshOnSelect = false;
     std::string actionLabel, question;
 

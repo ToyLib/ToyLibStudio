@@ -16,7 +16,9 @@ void FieldScene::SetupInventory(std::shared_ptr<toy::kit::Inventory> bag)
             rows.push_back({item.id, item.name, "× " + std::to_string(stack.count),
                             item.description, item.icon, enabled});
         }
-        return rows;
+        const auto status = mPlayer ? mPlayer->GetStatus() : std::nullopt;
+        return MenuContent{status ? "HP " + std::to_string(status->hp) + " / " + std::to_string(status->maxHp) : "",
+                           std::move(rows)};
     }, [this, bag](const std::string&, const std::string& id) -> std::string {
         if (!mPlayer) return "使用できません";
         const int count = bag->Count(id);

@@ -171,6 +171,7 @@ void MenuEditor::Test()
 void MenuEditor::Sample(const MenuDesc& page)
 {
     const auto& settings = *page.dynamic;
+    if (settings.showStatus) ImGui::TextUnformatted(Tr("Sample status 75 / 100"));
     if (ImGui::SliderInt(Label("Sample rows"), &preview.sampleCount, 0, 32)) preview.Index() = 0;
     if (!preview.sampleCount)
         ImGui::TextWrapped("%s", settings.emptyText.empty() ? "—" : settings.emptyText.c_str());
@@ -194,7 +195,12 @@ void MenuEditor::Sample(const MenuDesc& page)
             ImGui::SameLine();
         }
         if (settings.showDescription) ImGui::TextWrapped("%s %d", Tr("Sample description"), preview.Index()+1);
+        ImGui::Checkbox(Label("Unavailable"), &preview.sampleDisabled);
+        if (preview.sampleDisabled && settings.showDisabledReason)
+            ImGui::TextWrapped("%s", Tr("Sample unavailable reason"));
+        ImGui::BeginDisabled(preview.sampleDisabled);
         if (!settings.actionLabel.empty() && ImGui::Button(settings.actionLabel.c_str())) preview.Decide();
+        ImGui::EndDisabled();
     }
     if (ImGui::Button(Label("Back"))) preview.Back();
 }
@@ -246,6 +252,7 @@ void MenuEditor::Inspector(const std::vector<std::string>& providers)
             spec.layout = detail ? MenuLayout::DetailList : MenuLayout::ChoiceList;
             if (!detail)
             {
+                spec.showStatus = spec.showDisabledReason = false;
                 spec.refreshOnSelect = false;
                 spec.question.clear();
                 spec.actionLabel.clear();
@@ -258,6 +265,8 @@ void MenuEditor::Inspector(const std::vector<std::string>& providers)
             ImGui::SliderInt(Label("Visible rows"), &spec.visibleRows, 1, 16);
             ImGui::Checkbox(Label("Show icon"), &spec.showIcon);
             ImGui::Checkbox(Label("Show description"), &spec.showDescription);
+            ImGui::Checkbox(Label("Show status"), &spec.showStatus);
+            ImGui::Checkbox(Label("Show unavailable reason"), &spec.showDisabledReason);
             ImGui::Checkbox(Label("Refresh after selection"), &spec.refreshOnSelect);
             ImGui::InputText(Label("Action caption"), &spec.actionLabel);
             ImGui::InputText(Label("Confirmation question"), &spec.question);

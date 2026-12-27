@@ -11,11 +11,13 @@ class MenuPreview
 public:
     int sampleCount = 8;
     bool asking = false;
+    bool sampleDisabled = false;
     std::vector<std::string> events;
     void Start(MenuTree tree, const std::string& id)
     {
         menus = std::move(tree);
         pages = {{id}};
+        sampleDisabled = false;
         events.clear();
         asking = false;
     }
@@ -39,7 +41,7 @@ public:
         if (!Active()) return;
         if (Current().dynamic)
         {
-            if (!sampleCount) return;
+            if (!sampleCount || sampleDisabled) return;
             const auto& spec = *Current().dynamic;
             if (!asking && !spec.question.empty()) { asking = true; return; }
             asking = false;

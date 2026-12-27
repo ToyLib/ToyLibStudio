@@ -1861,3 +1861,7 @@
 {"Use {label} for the selected name. Leave empty to skip confirmation.", "{label} は選択した名前に置き換わります。空欄なら確認を省略します。"},
 {"Magic skill", "魔法に分類"},
 {"Usable from menu", "メニューから使用可能"},
+{"Show status", "ステータスを表示"},
+{"Show unavailable reason", "使用できない理由を表示"},
+{"Sample status 75 / 100", "ステータス例 75 / 100"},
+{"Sample unavailable reason", "使用できない理由の例"},

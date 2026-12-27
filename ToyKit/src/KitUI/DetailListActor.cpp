@@ -67,6 +67,7 @@ DetailListActor::DetailListActor(Application* app, const MenuDesc& definition)
     position = text(accent);
     empty = text(style.textColor);
     footer = text(accent);
+    reason = text(Vector3(1.f, .78f, .47f));
     description = text(style.selectedTextColor);
     for (int i = 0; i < desc.dynamic->visibleRows; ++i)
         rows.push_back({text(style.selectedTextColor), text(accent)});
@@ -84,15 +85,17 @@ DetailListActor::DetailListActor(Application* app, const MenuDesc& definition)
     OnHidden();
 }
 
-void DetailListActor::Present(UILayout layout, std::vector<MenuEntry> values, MenuHandler handler)
+void DetailListActor::Present(UILayout layout, MenuContent values, MenuHandler handler)
 {
-    entries = std::move(values);
+    entries = std::move(values.entries);
+    status = std::move(values.status);
     select = std::move(handler);
     first = selected = 0;
     feedback.clear();
     const auto& options = *desc.dynamic;
     layout.size.y = 64 + options.visibleRows * desc.itemHeight + (options.showIcon || options.showDescription ? 112 : 0);
     if (select && (!options.actionLabel.empty() || options.refreshOnSelect)) layout.size.y += 40;
+    if (options.showDisabledReason) layout.size.y += 36;
     SetLayout(layout);
     Show();
 }
@@ -101,7 +104,7 @@ void DetailListActor::OnHidden()
 {
     frame.SetVisible(false);
     for (auto* part : {cursor, separator, icon}) part->SetVisible(false);
-    for (auto* part : {title, position, empty, description, footer}) part->SetVisible(false);
+    for (auto* part : {title, position, empty, description, footer, reason}) part->SetVisible(false);
     for (auto row : rows) { row.label->SetVisible(false); row.value->SetVisible(false); }
     select = {};
 }
@@ -125,10 +128,11 @@ void DetailListActor::OnUIInput(const UIInput& input)
     }
 }
 
-void DetailListActor::Reload(std::vector<MenuEntry> values, std::string message)
+void DetailListActor::Reload(MenuContent values, std::string message)
 {
     const std::string key = entries.empty() ? "" : entries[selected].id;
-    entries = std::move(values);
+    entries = std::move(values.entries);
+    status = std::move(values.status);
     feedback = std::move(message);
     const auto it = std::ranges::find(entries, key, &MenuEntry::id);
     selected = it == entries.end() ? std::min(selected, std::max(0, int(entries.size())-1)) : int(it-entries.begin());
@@ -143,9 +147,10 @@ void DetailListActor::Refresh()
     frame.SetVisible(true);
     frame.SetRect(GetLocalRect());
     const float width = GetRect().size.x, h = desc.itemHeight;
-    Text(title, desc.title, 22, 8, width-152, 36);
-    Text(position, entries.empty() ? "" : std::to_string(selected+1) + " / " + std::to_string(entries.size()),
-         width-124, 8, 102, 36, true);
+    const auto heading = options.showStatus && !status.empty() ? status :
+        (entries.empty() ? "" : std::to_string(selected+1) + " / " + std::to_string(entries.size()));
+    Text(title, desc.title, 22, 8, width*.52f-22, 36);
+    Text(position, heading, width*.55f, 8, width*.45f-22, 36, true);
     Text(empty, entries.empty() ? (options.emptyText.empty() ? "—" : options.emptyText) : "", 22, 48, width-44, h);
     cursor->SetVisible(!entries.empty());
     cursor->SetOffset(Vector3(12, 48 + (selected-first)*h, 0));
@@ -180,6 +185,9 @@ void DetailListActor::Refresh()
         if (!entries.empty() && entries[selected].enabled) hint = "A  " + options.actionLabel + "      ";
         hint += "B  戻る";
     }
+    const bool disabled = !entries.empty() && !entries[selected].enabled;
+    Text(reason, options.showDisabledReason && disabled ? entries[selected].disabledReason : "",
+         24, y + (options.showIcon || options.showDescription ? 110 : 0), width-48, 34);
     Text(footer, hint, 24, GetRect().size.y-44, width-48, 36, true);
     if (entries.empty()) return;
     const auto& entry = entries[selected];

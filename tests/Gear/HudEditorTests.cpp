@@ -35,6 +35,7 @@ void MenuFiles()
     doc.Create("Details");
     MenuDesc details{.id="Details", .pauseGame=true, .width=520,
                      .dynamic = DynamicMenuDesc{.provider="Bag", .visibleRows=3, .emptyText="Empty", .showIcon=false,
+                                                .showStatus=true, .showDisabledReason=true,
                                                 .refreshOnSelect=true, .actionLabel="Use", .question="Use {label}?"}};
     doc.Save(details);
     doc.Open("Details");
@@ -43,6 +44,10 @@ void MenuFiles()
     gear::MenuPreview sample;
     sample.Start(doc.Preview(details), "Details");
     sample.Move(1);
+    sample.sampleDisabled = true;
+    sample.Decide();
+    CHECK(!sample.asking && sample.events.empty());
+    sample.sampleDisabled = false;
     sample.Decide();
     CHECK(sample.asking && sample.events.empty());
     sample.Back();

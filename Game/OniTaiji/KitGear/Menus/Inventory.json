@@ -12,6 +12,7 @@
     "emptyText": "まだ何も持っていません。",
     "showIcon": true,
     "showValue": true,
+    "showStatus": true,
     "showDescription": true,
     "refreshOnSelect": true,
     "actionLabel": "使う",

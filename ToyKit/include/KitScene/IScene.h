@@ -191,7 +191,7 @@ public:
     const auto& CharacterNames() const { return mCharacters.CharacterNames(); }
 
     bool RegisterMenu(MenuDesc desc, MenuHandler handler = {});
-    bool RegisterMenuProvider(std::string id, MenuItemsProvider provider, MenuSelection select = {});
+    bool RegisterMenuProvider(std::string id, MenuContentProvider provider, MenuSelection select = {});
     std::vector<std::string> MenuProviderIds() const;
     bool OpenMenu(const std::string& id);
     bool IsMenuOpen(const std::string& id) const;
@@ -592,7 +592,7 @@ private:
     };
     struct MenuProvider
     {
-        MenuItemsProvider entries;
+        MenuContentProvider content;
         MenuSelection select;
     };
     std::map<std::string, RegisteredMenu> mMenus;
