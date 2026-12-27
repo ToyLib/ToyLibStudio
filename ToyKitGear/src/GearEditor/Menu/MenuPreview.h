@@ -39,7 +39,12 @@ public:
         if (!Active()) return;
         if (Current().dynamic)
         {
-            if (sampleCount) events.push_back(Current().dynamic->provider + " → #" + std::to_string(Index()+1));
+            if (!sampleCount) return;
+            const auto& spec = *Current().dynamic;
+            if (!asking && !spec.question.empty()) { asking = true; return; }
+            asking = false;
+            events.push_back(spec.provider + " → #" + std::to_string(Index()+1));
+            if (!spec.refreshOnSelect) pages.pop_back();
             return;
         }
         const auto& item = Current().items.at(Index());

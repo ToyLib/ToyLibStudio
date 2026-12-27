@@ -34,10 +34,22 @@ void MenuFiles()
     CHECK(rejects([] { ParseMenu(R"({"version":1,"id":"Old","items":[{"label":"X","event":"Pick"}]})"); }));
     doc.Create("Details");
     MenuDesc details{.id="Details", .pauseGame=true, .width=520,
-                     .dynamic = DynamicMenuDesc{.provider="Bag", .visibleRows=3, .emptyText="Empty", .showIcon=false}};
+                     .dynamic = DynamicMenuDesc{.provider="Bag", .visibleRows=3, .emptyText="Empty", .showIcon=false,
+                                                .refreshOnSelect=true, .actionLabel="Use", .question="Use {label}?"}};
     doc.Save(details);
     doc.Open("Details");
     CHECK(doc.Baseline() == details);
+    CHECK(details.dynamic->QuestionFor("Peach") == "Use Peach?");
+    gear::MenuPreview sample;
+    sample.Start(doc.Preview(details), "Details");
+    sample.Move(1);
+    sample.Decide();
+    CHECK(sample.asking && sample.events.empty());
+    sample.Back();
+    CHECK(!sample.asking && sample.Index() == 1);
+    sample.Decide();
+    sample.Decide();
+    CHECK(sample.Active() && !sample.asking && sample.events.size() == 1 && sample.Index() == 1);
     HudLayoutDesc pause;
     pause.id = "Field";
     pause.pauseMenu = "Details";

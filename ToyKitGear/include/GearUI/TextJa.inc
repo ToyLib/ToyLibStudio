@@ -1856,3 +1856,6 @@
 {"Usable item", "使用可能"},
 {"Consume on use", "使用時に消費"},
 {"Add HP recovery", "HP回復を追加"},
+{"Refresh after selection", "決定後も開いたまま再取得"},
+{"Action caption", "決定操作の表示名"},
+{"Use {label} for the selected name. Leave empty to skip confirmation.", "{label} は選択した名前に置き換わります。空欄なら確認を省略します。"},

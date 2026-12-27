@@ -133,10 +133,13 @@ void MenuEditor::Test()
         bool decide = keys && ImGui::IsKeyPressed(ImGuiKey_Enter, false);
         bool back = keys && ImGui::IsKeyPressed(ImGuiKey_Backspace, false);
         if (keys) preview.Move(ImGui::IsKeyPressed(ImGuiKey_DownArrow) - ImGui::IsKeyPressed(ImGuiKey_UpArrow));
-        if (page.dynamic) Sample(page);
+        if (page.dynamic && !preview.asking) Sample(page);
         else if (preview.asking)
         {
-            ImGui::TextWrapped("%s", page.items.at(preview.Index()).question.c_str());
+            const auto question = page.dynamic
+                ? page.dynamic->QuestionFor(std::string(Tr("Sample")) + " " + std::to_string(preview.Index()+1))
+                : page.items.at(preview.Index()).question;
+            ImGui::TextWrapped("%s", question.c_str());
             if (ImGui::Button(Label("Yes"))) decide = true;
             ImGui::SameLine();
             if (ImGui::Button(Label("No"))) back = true;
@@ -191,6 +194,7 @@ void MenuEditor::Sample(const MenuDesc& page)
             ImGui::SameLine();
         }
         if (settings.showDescription) ImGui::TextWrapped("%s %d", Tr("Sample description"), preview.Index()+1);
+        if (!settings.actionLabel.empty() && ImGui::Button(settings.actionLabel.c_str())) preview.Decide();
     }
     if (ImGui::Button(Label("Back"))) preview.Back();
 }
@@ -238,7 +242,15 @@ void MenuEditor::Inspector(const std::vector<std::string>& providers)
             ImGui::TextWrapped("%s", Tr("Provider not registered in this scene."));
         bool detail = spec.layout == MenuLayout::DetailList;
         if (ImGui::Checkbox(Label("Detail list"), &detail))
+        {
             spec.layout = detail ? MenuLayout::DetailList : MenuLayout::ChoiceList;
+            if (!detail)
+            {
+                spec.refreshOnSelect = false;
+                spec.question.clear();
+                spec.actionLabel.clear();
+            }
+        }
         ImGui::InputText(Label("Empty text"), &spec.emptyText);
         ImGui::Checkbox(Label("Show value"), &spec.showValue);
         if (detail)
@@ -246,6 +258,10 @@ void MenuEditor::Inspector(const std::vector<std::string>& providers)
             ImGui::SliderInt(Label("Visible rows"), &spec.visibleRows, 1, 16);
             ImGui::Checkbox(Label("Show icon"), &spec.showIcon);
             ImGui::Checkbox(Label("Show description"), &spec.showDescription);
+            ImGui::Checkbox(Label("Refresh after selection"), &spec.refreshOnSelect);
+            ImGui::InputText(Label("Action caption"), &spec.actionLabel);
+            ImGui::InputText(Label("Confirmation question"), &spec.question);
+            ImGui::TextWrapped("%s", Tr("Use {label} for the selected name. Leave empty to skip confirmation."));
         }
         return;
     }
