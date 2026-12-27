@@ -1,6 +1,6 @@
 #include "KitItem/ItemJson.h"
 #include "../KitCore/SourceFile.h"
-#include "../JsonKeys.h"
+#include "../KitGameplay/GameplayEffectJson.h"
 #include <limits>
 
 namespace toy::kit {
@@ -10,13 +10,7 @@ void ItemDesc::Validate() const
 {
     if (!DefinitionPaths::ValidId(id) || name.find_first_not_of(" \t\r\n") == std::string::npos || maxStack < 1)
         throw std::invalid_argument("Invalid item ID, name or stack limit: " + id);
-    if (use)
-    {
-        if (use->effects.empty()) throw std::invalid_argument("Missing item effects: " + id);
-        for (const auto& effect : use->effects)
-            if (effect.type != ItemEffectType::HealHP || effect.amount <= 0)
-                throw std::invalid_argument("Invalid item effect: " + id);
-    }
+    if (use && !effect::Valid(use->effects)) throw std::invalid_argument("Invalid item effects: " + id);
     if (!icon.empty())
     {
         const std::filesystem::path path(icon);
@@ -64,13 +58,7 @@ ItemDesc ParseItem(const std::string& source)
         detail::CheckKeys(spec, {"consume", "effects"});
         auto& use = item.use.emplace();
         use.consume = spec.at("consume").get<bool>();
-        if (!spec.at("effects").is_array()) throw std::invalid_argument("Expected effect array");
-        for (const auto& effect : spec.at("effects"))
-        {
-            detail::CheckKeys(effect, {"type", "amount"});
-            if (effect.at("type") != "HealHP") throw std::invalid_argument("Unknown item effect");
-            use.effects.push_back({ItemEffectType::HealHP, integer(effect, "amount", 0)});
-        }
+        use.effects = detail::ReadEffects(spec.at("effects"));
     }
     item.Validate();
     return item;
@@ -84,10 +72,7 @@ std::string ItemJson(const ItemDesc& item)
                 {"sortOrder",item.sortOrder}};
     if (item.use)
     {
-        auto effects = Json::array();
-        for (const auto& effect : item.use->effects)
-            effects.push_back({{"type","HealHP"},{"amount",effect.amount}});
-        data["use"] = {{"consume",item.use->consume},{"effects",std::move(effects)}};
+        data["use"] = {{"consume",item.use->consume},{"effects",detail::WriteEffects(item.use->effects)}};
     }
     return data.dump(2) + "\n";
 }

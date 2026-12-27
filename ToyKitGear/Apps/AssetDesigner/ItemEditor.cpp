@@ -1,4 +1,5 @@
 #include "Editor.h"
+#include "../Common/GameplayEffectEditor.h"
 #include "KitStudio/ItemDocument.h"
 #include "GearUI/ImGuiSystem.h"
 #include "Graphics/Sprite/NineSliceSpriteComponent.h"
@@ -64,16 +65,7 @@ class ItemEditor final : public Editor
             if (draft.use)
             {
                 ImGui::Checkbox(Label("Consume on use"), &draft.use->consume);
-                auto& effects = draft.use->effects;
-                for (int i = 0; i < int(effects.size()); ++i)
-                {
-                    ImGui::PushID(i);
-                    ImGui::InputInt(Label("HP restored"), &effects[i].amount);
-                    const bool remove = ImGui::Button(Label("Remove"));
-                    ImGui::PopID();
-                    if (remove) { effects.erase(effects.begin()+i); break; }
-                }
-                if (ImGui::Button(Label("Add HP recovery"))) effects.emplace_back();
+                gear::EditGameplayEffects(draft.use->effects);
             }
             if (ImGui::Button(Label("Save")))
             {

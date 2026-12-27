@@ -44,7 +44,7 @@ void PrimitiveObjects()
     CHECK(!items.ChangedOnDisk());
     auto peach = items.Baseline();
     peach.maxStack = 999;
-    peach.use = ItemUseDesc{false, {{ItemEffectType::HealHP, 30}, {ItemEffectType::HealHP, 5}}};
+    peach.use = ItemUseDesc{false, {{GameplayEffectType::HealHP, 30}, {GameplayEffectType::HealHP, 5}}};
     const auto path = items.Destination("Peach");
     std::ofstream(path.string() + ".tmp") << "busy";
     try { items.Save(peach); CHECK(false); } catch (const std::runtime_error&) {}

@@ -19,10 +19,9 @@ void FieldScene::SetupInventory(std::shared_ptr<toy::kit::Inventory> bag)
         return rows;
     }, [this, bag](const std::string&, const std::string& id) -> std::string {
         if (!mPlayer) return "使用できません";
-        const auto before = mPlayer->GetStatus();
         const int count = bag->Count(id);
-        if (item_use::Use(*bag, id, *mPlayer) != ItemUseResult::Success) return "使用できません";
-        const int healed = mPlayer->GetStatus()->hp - before->hp;
+        const auto [result, healed] = item_use::Use(*bag, id, *mPlayer);
+        if (result != ItemUseResult::Success) return "使用できません";
         Hud().UpdateValues();
         EmitSignal(Events::Item::Used, {{"itemId", id}, {"healed", std::int64_t(healed)}});
         if (bag->Count(id) != count)

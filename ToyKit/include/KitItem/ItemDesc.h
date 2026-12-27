@@ -1,22 +1,14 @@
 #pragma once
+#include "KitGameplay/GameplayEffect.h"
 #include <string>
 #include <optional>
 #include <vector>
 
 namespace toy::kit {
-enum class ItemEffectType { HealHP };
-
-struct ItemEffectDesc
-{
-    ItemEffectType type = ItemEffectType::HealHP;
-    int amount = 1;
-    bool operator==(const ItemEffectDesc&) const = default;
-};
-
 struct ItemUseDesc
 {
     bool consume = true;
-    std::vector<ItemEffectDesc> effects;
+    std::vector<GameplayEffectDesc> effects;
     bool operator==(const ItemUseDesc&) const = default;
 };
 

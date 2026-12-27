@@ -234,17 +234,17 @@ void CheckPlayerSkills(toy::Application& app)
     const auto fire = toy::InputState::FromPressed({toy::Button::L2, toy::Button::Y});
     auto& body = first.GetBody();
     {
-        Inventory bag(ItemCatalog({{.id="Tea", .name="Tea", .use=ItemUseDesc{false, {{ItemEffectType::HealHP, 5}, {ItemEffectType::HealHP, 10}}}},
+        Inventory bag(ItemCatalog({{.id="Tea", .name="Tea", .use=ItemUseDesc{false, {{GameplayEffectType::HealHP, 5}, {GameplayEffectType::HealHP, 10}}}},
                                    {.id="Rock", .name="Rock"}}));
-        CHECK(item_use::Use(bag, "Tea", body) == ItemUseResult::NotOwned);
+        CHECK(item_use::Use(bag, "Tea", body).result == ItemUseResult::NotOwned);
         CHECK(bag.Add("Tea") && bag.Add("Rock"));
-        CHECK(item_use::Use(bag, "Rock", body) == ItemUseResult::NotUsable);
-        CHECK(item_use::Use(bag, "Tea", body) == ItemUseResult::NoEffect);
+        CHECK(item_use::Use(bag, "Rock", body).result == ItemUseResult::NotUsable);
+        CHECK(item_use::Use(bag, "Tea", body).result == ItemUseResult::NoEffect);
         body.SetInt("hp", 0);
-        CHECK(item_use::Use(bag, "Tea", body) == ItemUseResult::InvalidTarget);
+        CHECK(item_use::Use(bag, "Tea", body).result == ItemUseResult::InvalidTarget);
         body.SetInt("hp", 80);
-        CHECK(item_use::Use(bag, "Tea", body) == ItemUseResult::Success && body.GetStatus()->hp == 95);
-        CHECK(item_use::Use(bag, "Tea", body) == ItemUseResult::Success && body.GetStatus()->hp == 100);
+        CHECK(item_use::Use(bag, "Tea", body).result == ItemUseResult::Success && body.GetStatus()->hp == 95);
+        CHECK(item_use::Use(bag, "Tea", body).result == ItemUseResult::Success && body.GetStatus()->hp == 100);
         CHECK(bag.Has("Tea") && bag.Has("Rock"));
     }
     first.ProcessInput(toy::InputState::FromPressed({toy::Button::L2, toy::Button::B}));
