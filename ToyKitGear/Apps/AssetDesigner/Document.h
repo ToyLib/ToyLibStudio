@@ -19,7 +19,7 @@ struct Key
     auto operator<=>(const Key&) const = default;
 };
 
-inline constexpr const char* folders[]{"Objects", "Particles", "Projectiles", "Characters", "Terrain"};
+inline constexpr const char* folders[]{"Items", "Objects", "Particles", "Projectiles", "Characters", "Terrain"};
 
 inline std::string Folder(const fs::path& path)
 {
@@ -29,7 +29,7 @@ inline std::string Folder(const fs::path& path)
         const auto relative = path.lexically_relative(toy::kit::DefinitionPaths::Folder(name));
         if (relative.empty() || *relative.begin() == ".." || relative.extension() != ".json") continue;
         const std::string_view kind(name);
-        if ((kind == "Characters" || kind == "Projectiles") && relative.has_parent_path()) continue;
+        if ((kind == "Items" || kind == "Characters" || kind == "Projectiles") && relative.has_parent_path()) continue;
         if (kind == "Terrain" && toy::kit::DefinitionPaths::TerrainId(relative).empty()) continue;
         return name;
     }

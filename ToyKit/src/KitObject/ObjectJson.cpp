@@ -1,6 +1,7 @@
 #include "../JsonDocument.h"
 #include "../KitParticle/ParticleCodec.h"
 #include "KitObject/ObjectJson.h"
+#include "KitItem/ItemJson.h"
 #include "../KitLight/LocalLightCodec.h"
 #include "KitCore/DefinitionPaths.h"
 #include "Utils/JsonHelper.h"
@@ -322,6 +323,7 @@ ObjectDesc ReadObject(const std::filesystem::path& file)
 void SaveObject(const DefinitionPaths& paths, const std::filesystem::path& file, const ObjectDesc& object, const ObjectDesc* original)
 {
     paths.RequireJsonFile(DefinitionPaths::Objects, file, object.id);
+    if (object.interaction && object.interaction->IsCollect()) ReadItem(paths, object.interaction->itemId);
     auto data = Encode(object);
     detail::SaveDefinition(file, data, original, ReadObject, [](const auto& value) {
         return Encode(value);

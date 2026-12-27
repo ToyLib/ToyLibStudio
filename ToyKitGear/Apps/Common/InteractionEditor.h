@@ -1,5 +1,6 @@
 #pragma once
 #include "KitGameplay/InteractionSpec.h"
+#include "KitItem/ItemJson.h"
 #include "GearUI/Text.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
@@ -7,7 +8,7 @@
 #include <optional>
 
 namespace toy::kit::gear {
-inline void EditInteraction(std::optional<InteractionSpec>& spec, InteractionKind kind)
+inline void EditInteraction(std::optional<InteractionSpec>& spec, InteractionKind kind, const DefinitionPaths* paths = nullptr)
 {
     ImGui::PushID("Interaction");
     const bool collect = kind == InteractionKind::Collect;
@@ -22,8 +23,13 @@ inline void EditInteraction(std::optional<InteractionSpec>& spec, InteractionKin
     if (spec)
     {
         ImGui::LabelText(Label("Type"), "%s", Tr(collect ? "Collect" : "Conversation"));
-        if (spec->IsCollect())
-            ImGui::InputText(Label("Item ID"), &spec->itemId);
+        if (spec->IsCollect() && ImGui::BeginCombo(Label("Item ID"), spec->itemId.c_str()))
+        {
+            if (paths)
+                for (const auto& id : ItemIds(*paths))
+                    if (ImGui::Selectable(id.c_str(), id == spec->itemId)) spec->itemId = id;
+            ImGui::EndCombo();
+        }
         ImGui::InputText(Label("Prompt"), &spec->prompt);
         if (ImGui::InputFloat(Label("Interaction radius"), &spec->radius))
             spec->radius = std::max(.01f, spec->radius);

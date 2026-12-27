@@ -1,3 +1,4 @@
+#include "KitStudio/ItemDocument.h"
 #include "KitItem/Inventory.h"
 #include "KitItem/ItemJson.h"
 #include "KitCore/FlowJson.h"
@@ -37,6 +38,24 @@ void PrimitiveObjects()
     namespace fs = std::filesystem;
     const auto dir = fs::temp_directory_path() / ("PrimitiveObjects_" + std::to_string(SDL_GetTicksNS()));
     fs::create_directories(dir);
+    ItemDocument items(DefinitionPaths(dir, {dir, {}}));
+    items.Save({.id="Peach", .name="桃"});
+    items.Open("Peach");
+    CHECK(!items.ChangedOnDisk());
+    auto peach = items.Baseline();
+    peach.maxStack = 999;
+    const auto path = items.Destination("Peach");
+    std::ofstream(path.string() + ".tmp") << "busy";
+    try { items.Save(peach); CHECK(false); } catch (const std::runtime_error&) {}
+    CHECK(!items.ChangedOnDisk() && items.Baseline().maxStack == 99);
+    fs::remove(path.string() + ".tmp");
+    items.Save(peach);
+    items.Open("Peach");
+    CHECK(items.Baseline() == peach);
+    std::ofstream(path, std::ios::app) << " ";
+    CHECK(items.ChangedOnDisk());
+    try { items.Save(peach); CHECK(false); } catch (const std::runtime_error&) {}
+    items.Open("Peach");
     const auto file = dir / "Objects/Block.json";
     ObjectDesc object;
     object.id = "Block";
@@ -80,6 +99,8 @@ void PrimitiveObjects()
         object.Validate();
         CHECK(ParseObject(ObjectJson(object)) == object);
         SaveObject(DefinitionPaths(dir, {dir, {}}), file, object, {});
+        CHECK(items.References().size() == 1);
+        try { items.Delete(); CHECK(false); } catch (const std::runtime_error&) {}
         const auto restored = ReadObject(file);
         CHECK(restored.lights == object.lights);
         CHECK(restored.primitive == object.primitive && restored.wall);
@@ -91,6 +112,10 @@ void PrimitiveObjects()
         }
         fs::remove(file);
     }
+    items.Delete();
+    CHECK(!fs::exists(path));
+    try { SaveObject(DefinitionPaths(dir, {dir, {}}), file, object); CHECK(false); }
+    catch (const std::runtime_error&) {}
     std::string error;
     CHECK(!ParseSceneLayoutDocument("Layout.json", R"({"primitives":[]})", error));
     for (auto item : {

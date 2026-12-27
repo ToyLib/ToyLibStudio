@@ -25,10 +25,10 @@ int main(int argc, char** argv)
     fs::create_directories((game_entry::ProjectData(other).Resolve(shot)).parent_path());
     fs::copy_file(game_entry::ProjectData(game).Resolve(shot), game_entry::ProjectData(other).Resolve(shot));
     studio::assets::Library library(studio::Project{game});
-    const std::array<fs::path, 5> files{
+    const std::array<fs::path, 6> files{
         "Definitions/Objects/Campfire.json", "Definitions/Particles/Fire.json",
         "Definitions/Projectiles/OrbitVolley.json", "Definitions/Characters/Cactoro.json",
-        "Definitions/Terrain/Field.terrain.json"
+        "Definitions/Terrain/Field.terrain.json", "Definitions/Items/Peach.json"
     };
     for (auto& file : files)
     {
@@ -79,9 +79,9 @@ int main(int argc, char** argv)
             return;
         }
         if (step > 1) --step;
-        if (step >= 8)
+        if (step >= 10)
         {
-            switch (step)
+            switch (step - 2)
             {
             case 8:
                 CHECK(app.ActiveFile() == files.front());
@@ -131,9 +131,9 @@ int main(int argc, char** argv)
             }
             return;
         }
-        int index = step < 5 ? step : 8 - step;
+        int index = step < 6 ? step : 10 - step;
         CHECK(app.ActiveFile() == files.at(index));
-        if (step < 4) app.Open(game, files.at(index+1));
+        if (step < 5) app.Open(game, files.at(index+1));
         else app.Back();
     });
     app.RunLoop();

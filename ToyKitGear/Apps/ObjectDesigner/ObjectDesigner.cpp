@@ -813,7 +813,7 @@ struct Workspace final : studio::assets::Editor
                 if (HasVisual() && ImGui::BeginTabItem(Label("Interaction")))
                 {
                     if (ImGui::BeginChild("ObjectInteraction"))
-                        gear::EditInteraction(draft.interaction, InteractionKind::Collect);
+                        gear::EditInteraction(draft.interaction, InteractionKind::Collect, &project.Paths());
                     ImGui::EndChild();
                     ImGui::EndTabItem();
                 }

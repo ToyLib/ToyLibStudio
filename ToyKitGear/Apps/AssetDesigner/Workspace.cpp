@@ -16,6 +16,7 @@ using Launch = toy::launcher::AssetLaunch;
 
 static Tool Create(toy::Application& app, const Key& key, const Project& project)
 {
+    if (key.folder == "Items") return MakeItem(app, project);
     if (key.folder == "Objects") return MakeObject(app, project);
     if (key.folder == "Particles") return MakeParticle(app, project);
     if (key.folder == "Projectiles") return MakeProjectile(app, project);
