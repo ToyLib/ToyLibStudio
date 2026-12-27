@@ -1,6 +1,9 @@
 #include "Engine/Core/ApplicationEntry.h"
 #include "Engine/Core/Application.h"
 #include "Engine/Runtime/SingleInstance.h"
+#include "Utils/Log.h"
+
+#include <SDL3/SDL_messagebox.h>
 
 #include <iostream>
 
@@ -45,7 +48,18 @@ int main(int argc, char** argv)
     while (true)
     {
         auto mode = toy::LaunchMode::RunOnce;
-        auto app = CreateUserApplication(mode);
+        std::unique_ptr<toy::Application> app;
+        try
+        {
+            app = CreateUserApplication(mode);
+        }
+        catch (const std::exception& e)
+        {
+            // Initialize より前（生成とマウント）の失敗もここで表示する。
+            toy::LogError("Application startup failed: %s", e.what());
+            SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Application startup failed", e.what(), nullptr);
+            return 2;
+        }
         if (mode == toy::LaunchMode::Cancelled)
         {
             return 0;
