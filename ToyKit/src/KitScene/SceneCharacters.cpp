@@ -12,6 +12,18 @@
 #include "PlaceRegistered.h"
 #include "Asset/AssetManager.h"
 
+namespace toy::kit {
+
+void BindDamageEvents(Character& body, CharacterRole role, const std::shared_ptr<EventBus>& bus)
+{
+    body.OnDamaged().Connect([dest = std::weak_ptr<EventBus>(bus), &body, role](const DamageEvent& hit) {
+        if (auto events = dest.lock())
+            detail::EmitDamageEvents(*events, body, character::RoleNames[static_cast<int>(role)], hit);
+    });
+}
+
+} // namespace toy::kit
+
 namespace toy::kit::detail {
 
 struct SceneCharacters::Active
@@ -141,8 +153,9 @@ void EmitDamageEvents(EventBus& bus, const Character& victim, const std::string&
 }
 
 // 初回 Enter の通知もここでシーンに移す。CharacterRuntime 以外の Agent は Update で更新する。
-void SceneCharacters::AttachEvents(IAgent& agent, std::string role)
+void SceneCharacters::AttachEvents(IAgent& agent, CharacterRole type)
 {
+    const std::string role = character::RoleNames[static_cast<int>(type)];
     auto* character = dynamic_cast<Character*>(&agent.GetBody());
     if (character)
     {
@@ -151,9 +164,7 @@ void SceneCharacters::AttachEvents(IAgent& agent, std::string role)
         character->OnDespawned().Connect([this, character, role, source](const LifecycleEvent&) {
             if (character->IsStageExit()) mScene.mEvents->EmitSignal(Events::Character::Exited, {{"role", role}}, source);
         });
-        character->OnDamaged().Connect([this, character, role](const DamageEvent& hit) {
-            EmitDamageEvents(*mScene.mEvents, *character, role, hit);
-        });
+        BindDamageEvents(*character, type, mScene.mEvents);
     }
     if (auto* actor = dynamic_cast<runtime::CharacterRuntime*>(&agent))
     {
@@ -168,7 +179,7 @@ bool SceneCharacters::OwnPlayer(std::unique_ptr<IAgent> player, bool placed)
         return false;
     }
     SetPlayer(player->GetBody(), placed);
-    AttachEvents(*player, "Player");
+    AttachEvents(*player, CharacterRole::Player);
     mOwnedPlayer = std::move(player);
     return true;
 }
@@ -257,7 +268,7 @@ void SceneCharacters::AddNPC(const PlacementDesc& item, std::unique_ptr<IAgent> 
     auto& body = npc->GetBody();
     PlaceCharacter(body, item);
     body.EnableSensorDebugLines();
-    AttachEvents(*npc, "NPC");
+    AttachEvents(*npc, CharacterRole::NPC);
     mActive->npcs.push_back(std::move(npc));
     if (!item.targetId.empty()) mActive->placedNPCs[item.targetId] = body.GetTargetHandle();
     if (auto it = mNPCSpawned.find(item.type); it != mNPCSpawned.end() && it->second)
@@ -299,7 +310,7 @@ void SceneCharacters::RegisterCompanion(std::string type, character::CompanionFa
         }
         PlaceCharacter(companion->GetBody(), item);
         companion->GetBody().EnableSensorDebugLines();
-        AttachEvents(*companion, "Companion");
+        AttachEvents(*companion, CharacterRole::Companion);
         mActive->companions.push_back(std::move(companion));
     });
 }
@@ -507,7 +518,7 @@ void SceneCharacters::SpawnEnemies(const SpawnerDesc& desc, character::EnemyFact
                     create = nullptr;
                     return enemy;
                 }
-                AttachEvents(*enemy, "Enemy");
+                AttachEvents(*enemy, CharacterRole::Enemy);
                 enemy->GetBody().EnableSensorDebugLines();
                 mScene.GetStage().ConstrainToPlayArea(enemy->GetBody());
                 return enemy;

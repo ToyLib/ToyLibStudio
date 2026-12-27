@@ -184,8 +184,11 @@ void CheckMeleeRoute(toy::Application& app, const CharacterDesc& player, const C
 void CheckPreviewRoute(toy::Application& app, CharacterDesc hero, const CharacterDesc& enemy)
 {
     hero.player->lockOn = false;
+    hero.sceneSlots = {{{"Attack.Hit", {{"amount", 19}}}, "", true}};
     const auto before = hero;
-    const auto graph = rt::ReadDefinition(oni.game / "KitGear/StateGraphs" / (hero.stateGraph + ".json"));
+    rt::StateGraph graph{hero.stateGraph, "Waiting",
+        {{"Waiting", "ToyKit.Inactive", {}, {}, "C++"}, {"Confirmed", "ToyKit.Inactive", {}, {}, "C++"}},
+        {{"Waiting", "Confirmed", "Attack.Hit", rt::Operation::Change, rt::TransitionTrigger::Event}}};
     RuntimePreview preview(app, oni, hero, graph, enemy, Vector3(0, 0, 2));
     auto& target = preview.TargetBody();
     CHECK(!hero.ResolveLockOn() && target.GetBodyCollider()->HasFlag(toy::C_HURTBOX));
@@ -196,6 +199,9 @@ void CheckPreviewRoute(toy::Application& app, CharacterDesc hero, const Characte
     CHECK(attack && target.GetStatus()->hp == 73);
     target.OnCollision().Emit({attack});
     CHECK(target.GetStatus()->hp == 54);
+    preview.Update(.016f);
+    preview.Update(.016f);
+    CHECK(preview.Machine().Current() == "Confirmed");
     CHECK(hero == before && !enemy.parameters.GetInt("hp"));
 }
 

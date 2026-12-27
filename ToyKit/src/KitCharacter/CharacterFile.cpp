@@ -6,6 +6,7 @@
 #include "../KitEvent/EventFilterJson.h"
 #include "KitCore/DefinitionPaths.h"
 #include "KitCharacter/CharacterFile.h"
+#include "KitEvent/EventDocument.h"
 #include "Utils/JsonHelper.h"
 #include <algorithm>
 #include <cmath>
@@ -676,6 +677,13 @@ CharacterDesc ReadCharacter(const std::filesystem::path& file)
     return Decode(Json::parse(input));
 }
 
+void ValidateSlotSources(const CharacterDesc& data, const std::function<bool(const std::string&)>& exists)
+{
+    for (const auto& slot : data.sceneSlots)
+        if (!slot.sourceId.empty() && slot.sourceId != data.id && !exists(slot.sourceId))
+            throw std::invalid_argument("Unknown scene slot source: " + slot.sourceId);
+}
+
 //=============================================================================
 // キャラクター定義の保存
 //  書き出した JSON を読み込み時と同じ規則で検証してからファイルを開く。
@@ -685,6 +693,22 @@ void SaveCharacter(const DefinitionPaths& paths, const std::filesystem::path& di
 {
     const auto data = Encode(c);
     Decode(data);
+    if (!c.sceneSlots.empty())
+    {
+        const auto registry = ProjectEvents(paths);
+        ValidateSceneSlots(c.sceneSlots, &registry);
+        const auto files = paths.Files(DefinitionPaths::Characters, {".json"});
+        ValidateSlotSources(c, [&](const auto& id) {
+            for (const auto& name : files)
+            {
+                const std::filesystem::path path(std::u8string(name.begin(), name.end()));
+                if (path.stem() != id) continue;
+                const auto source = ReadCharacter(paths.JsonSource(DefinitionPaths::Characters, path));
+                return source.id == id && source.role != CharacterRole::None;
+            }
+            return false;
+        });
+    }
     const auto file = directory / DefinitionPaths::JsonFile(c.id);
     paths.RequireJsonFile(DefinitionPaths::Characters, file, c.id);
     detail::SaveDefinition(file, data, original, ReadCharacter, Encode);

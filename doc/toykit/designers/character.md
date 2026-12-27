@@ -46,6 +46,12 @@ OniTaiji では **Integer parameters** の `maxHp` から生成時に `hp` を�
 
 同じ C++ 原本を使う別のキャラクターには反映されない。**Save As** で別 ID にした場合も差分は元の ID に残る。未リンクの Designer は生成済み API 一覧から原本と割り当てを取得する。ゲーム固有の処理を再生するにはリンク済みの Studio が必要。
 
+## 自分の攻撃が2回当たったら状態を変える
+
+1. Character Designer の **Attributes → Scene slots → Add scene slot** で `Attack.Hit` を選ぶ。**Signal source** は **This instance**、回数は 2 にする。定義 ID を選ぶと、その定義から生成した全個体の命中を合算する。
+2. Behavior Designer の遷移元で **Behavior event** に同じ `Attack.Hit` を選び、遷移先を指定する。購読条件はキャラクターごとに設定する。グラフを共有する別のキャラクターにも反応させる場合は、その側にも購読を追加する。
+3. Runtime Preview で標的の HP が実際に2回減った後、次の Agent 判定で遷移することを確認する。保存後は **Signal / Slot** でイベント名を検索すると、購読元の定義と発行元条件を確認できる。
+
 ## Behavior からイベントで遷移する
 
 例えば巡回中の Lua が経路を一周したときに、待機へ移る設定を作る。Designer 管理のグラフに Patrol と Idle を用意し、Patrol に編集可能な Lua を割り当てる。
@@ -55,7 +61,7 @@ OniTaiji では **Integer parameters** の `maxHp` から生成時に `hp` を�
 3. **Copy Lua emitSignal** で `ctx:emitSignal("Patrol.RouteCompleted")` をコピーし、Lua の一周が完了した分岐に貼る。動作確認だけなら onTick 内に一時的に `if ctx:elapsed() >= 3 then ctx:emitSignal("Patrol.RouteCompleted") end` と書く。C++ の場合は `ctx.EmitSignal("Patrol.RouteCompleted");` を使う。Action の登録は不要。
 4. **Play** で動かし、次の Agent 判定で Idle に移り、Reason に `Patrol.RouteCompleted` が出ることを確認する。**Stop** して **Save**。遷移しないときは発行元の状態、イベント名、上位の条件を確認する。
 
-イベントはその個体と状態だけに届く。発行した瞬間には状態が変わらず、コールバックは続行する。同名の通知は一度にまとめ、Reset を優先し、同順位なら条件とイベントを区別せず上の行から判定する。採用されなかった通知も判定後に消える。Exit と Suspend で通知は破棄される。[Cactoro のグラフ](../../../Game/OniTaiji/KitGear/StateGraphs/Cactoro.json) では帰還時のイベントで巡回に戻る。
+イベントはその個体と状態だけに届く。発行した瞬間には状態が変わらず、コールバックは続行する。同名の通知も個別に保持し、遷移条件はその名前の有無を一度判定する。Reset を優先し、同順位なら条件とイベントを区別せず上の行から判定する。採用されなかった通知も判定後に消える。Exit と Suspend で通知は破棄される。[Cactoro のグラフ](../../../Game/OniTaiji/KitGear/StateGraphs/Cactoro.json) では帰還時のイベントで巡回に戻る。
 
 ### 別のキャラクターに知らせる場合
 
@@ -66,7 +72,7 @@ OniTaiji では **Integer parameters** の `maxHp` から生成時に `hp` を�
 | Self（定義が Self の場合は省略可） | `ctx:emitSignal("Patrol.Arrived")` | `ctx.EmitSignal("Patrol.Arrived");` | 自分の Agent |
 | Target | `ctx:emitSignal("Patrol.Provoked", "Target")` | `ctx.EmitSignal({.event="Patrol.Provoked", .scope=EventScope::Target});` | 発行時に選んでいた標的の Agent |
 | Broadcast | `ctx:emitSignal("Patrol.Alarm", "Broadcast")` | `ctx.EmitSignal({.event="Patrol.Alarm", .scope=EventScope::Broadcast});` | 発行時から同じシーンにいる活動中の全 Agent。発行者も含む |
-| Scene | `ctx:emitSignal("Patrol.Ready", "Scene")` | `ctx.EmitSignal({.event="Patrol.Ready", .scope=EventScope::Scene});` | シーンの名前別 Slot |
+| Scene | `ctx:emitSignal("Patrol.Ready", "Scene")` | `ctx.EmitSignal({.event="Patrol.Ready", .scope=EventScope::Scene});` | シーンの名前別 Slot と条件に一致した個体の Scene slots |
 
 1. 受信者の **Inspector → Transitions** で、待機から警戒へ移る条件として **Behavior event** を選び、Patrol から登録済みの `Patrol.Alarm` を選ぶ。発行者自身を警戒に移したくない場合は、発行元の状態にはその規則を置かない。
 2. 発行側の Behavior で、敵を初めて見つけたときなどに Broadcast を一度発行する。毎回の Tick に書くと更新ごとに通知される。特定の相手だけに送りたい場合は Target を使い、受信側のイベント名も合わせる。
@@ -74,11 +80,11 @@ OniTaiji では **Integer parameters** の `maxHp` から生成時に `hp` を�
 
 Target はロック中ならロック対象、それ以外は BehaviorContext の標的を使う。発行後に対象を変更しても宛先は変わらない。標的なし、別シーン、配送前に消滅した場合は届かない。再出現した同じ種類の個体にも届かない。
 
-Target と Broadcast の対象はシーンに接続された CharacterRuntime。停止中、非アクティブ、死亡済みの個体は除く。チームによる絞り込みは行わない。Designer の単体プレビューはシーン配送を行わない。
+Target と Broadcast の対象はシーンに接続された CharacterRuntime。停止中、非アクティブ、死亡済みの個体は除く。チームによる絞り込みは行わない。Designer の単体プレビューでは専用の EventBus を使い、本編の個体には配送しない。
 
 ### Scene に知らせる場合
 
-ボスを倒したらカットシーンを開始する例。`KitGear/Events.json` に `{"name":"Patrol.BossDefeated"}` を追加しておく。発行先を省略すると定義の送信範囲（この例では Scene）が使われる。`Self` を指定すると自分の Agent が判定する。`Scene` を指定すると所属シーンだけが受け取る。Scene 宛てには Inspector の Transitions を追加する必要はない。
+ボスを倒したらカットシーンを開始する例。`KitGear/Events.json` に `{"name":"Patrol.BossDefeated"}` を追加しておく。発行先を省略すると定義の送信範囲（この例では Scene）が使われる。`Self` を指定すると自分の Agent が判定する。`Scene` を指定すると所属シーンとそのイベントを購読した個体が受け取る。Scene 宛てには Inspector の Transitions を追加する必要はない。
 
 1. ボスの Dead に専用 Behavior を割り当て、Enter で一度だけ通知する。標準の Inactive は通知しない。死亡後は通常の Tick が止まるため、死亡演出の終了を待つ場合はシーン側でその時間を管理する。
 2. シーンの DefineWorld など、初期化ごとに一度呼ばれる場所で受信処理を登録する。
@@ -103,7 +109,7 @@ ConnectSlot("Patrol.BossDefeated", [this](const toy::kit::Event& event) {
 });
 ```
 
-[EventBus](../../../ToyKit/include/KitEvent/EventBus.h) は発行時の名前、定義 ID、個体 ID、ステート名をコピーする。シーンが所有する Player、NPC、Companion、Enemy の CharacterRuntime が対象。初回 Enter から受け取り、ポーズしていない更新で全キャラクターの処理後に発行順で届ける。Self と違い、同名の通知もすべて届く。
+[EventBus](../../../ToyKit/include/KitEvent/EventBus.h) は発行時の名前、定義 ID、個体 ID、ステート名をコピーする。シーンが所有する Player、NPC、Companion、Enemy の CharacterRuntime が対象。初回 Enter から受け取り、ポーズしていない更新で全キャラクターの処理後に発行順で届ける。同名の通知も個別に配送する。
 
 シーンの ConnectSlot はアンロード時に解除される。途中で解除する場合は GetEventBus().ConnectSlot の戻り値を保持し、Disconnect() を呼ぶ。
 

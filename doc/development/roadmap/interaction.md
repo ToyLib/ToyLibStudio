@@ -1,6 +1,6 @@
 # Interaction と Signal / Slot の共通化、マスター会話の移行
 
-手順1〜4の実装とマスターのデータ移行を完了。操作条件は CharacterDesc の InteractionSpec、フェーズごとの有効状態と台本は PhaseScenario で管理する。[現行の設定方法](../../toykit/phases.md) を参照。次は手順5で攻撃命中を含む Signal / Slot を共通化し、手順6〜7で StaticObject と収集例へ展開する。
+手順1〜5の実装とマスターのデータ移行を完了。操作条件は CharacterDesc の InteractionSpec、フェーズごとの有効状態と台本は PhaseScenario で管理する。[現行の設定方法](../../toykit/phases.md) を参照。次は手順6〜7で StaticObject と収集例へ展開する。
 
 ## どこに何を設定するか
 
@@ -67,7 +67,7 @@
 
 ### 5. Signal / Slot を共通化する
 
-手順5は計画段階。まず Character の攻撃命中を題材に、シーン内の出来事を複数の個体が購読できるようにする。手順6で StaticObject も同じ購読 API を使う。物理判定、HP 更新、ヒットストップの決定は同期処理に残す。
+手順5.1〜5.4を完了。攻撃命中を含む Scene イベントを複数の個体が購読できる。手順6で StaticObject も同じ購読 API を使う。物理判定、HP 更新、ヒットストップの決定は同期処理に残す。
 
 #### 5.1 現行の棚卸しと回帰テスト
 
@@ -103,9 +103,9 @@
 | 無敵、HP 減少なし、壁への着弾 | なし | なし |
 | 致死打 | 通常の被弾通知に加えて Character.Died が1件 | 攻撃元が特定できれば1件。撃破数は Character.Died だけで数える |
 
-- [標準定義](../../../ToyKit/src/KitEvent/StandardEvents.cpp) に Scene 宛ての Attack.Hit を追加する案。OnDamaged の橋渡しを唯一の発行箇所とし、DamageEvent の attacker から攻撃者を解決する。OnAttackHit や弾の衝突から重ねて発行しない。発行時点で攻撃元が失効していれば被弾通知だけを残す。
+- [標準定義](../../../ToyKit/src/KitEvent/StandardEvents.cpp) に Scene 宛ての Attack.Hit を追加。OnDamaged の橋渡しを唯一の発行箇所とし、DamageEvent の attacker から攻撃者を解決する。OnAttackHit や弾の衝突から重ねて発行しない。発行時点で攻撃元が失効していれば被弾通知だけを残す。
 - EventSource は攻撃者の定義 ID と実行時個体 ID。payload は被弾者の定義 ID・個体 ID、実減少量 amount、remainingHp。配置 ID、定義 ID、個体 ID の区別と、整数型・文字列型の変換規則を EventDesc とテストで固定する。Scope の配送先と被弾者を混同しない。
-- 同一フレームに2回 HP が減れば2件、1回の範囲攻撃で3体に与えれば3件。既存の被弾系列の後に Attack.Hit を追加する案を、致死打で Phase が変わる場合も含めて検証する。同じ打撃で次の Phase の条件まで進めない。
+- 同一フレームに2回 HP が減れば2件、1回の範囲攻撃で3体に与えれば3件。既存の被弾系列の後に Attack.Hit を追加し、致死打で Phase が変わる場合も含めて検証する。同じ打撃で次の Phase の条件まで進めない。
 
 完了条件は [CharacterWorkflow](../../../tests/Smoke/CharacterWorkflow.cpp) と GameplaySmoke で上表、同時命中、発射後の退場、ヒットストップと突進の回数を確認できること。
 
@@ -124,7 +124,16 @@
 - ToyKitGear は既存のイベント定義・条件編集 UI と Signal / Slot の参照検索を再利用する。Character Designer で購読を設定し、Behavior Designer で遷移条件に使う。未登録イベント、届かない Scope、存在しない発行元、重複購読を診断する。
 - OniTaiji の師匠の再会話・往復、敵撃破と退場、StarRelay の星の計数を再確認する。公開 API と操作ガイドを更新し、対象ビルド、CTest、保存往復と実行テストの結果を記録する。
 
-手順5.1〜5.4を個別に検証・コミットする。次の手順6では、検証済みの購読 API に StaticObject の反応を接続する。例としてレバーの通知を扉と NPC が購読し、Phase も同じ通知を1回だけ数える。
+### 手順5の検証記録
+
+- 5.1 は SceneTests と GameplaySmoke で配送順、会話中の停止、Phase 切替時の計数を確認。
+- 5.2 は CharacterWorkflow と GameplaySmoke で近接・弾・致死打、既存の同期反応を確認。
+- 5.3 は保存往復、同一定義の2体の購読と解除を確認。Debug の EventRegistryTests で、キュー1,000件、全64購読が一致する配送は一例で19,063 µs。全件一致では名前による絞り込みの効果を判断できないため、索引の追加は保留。
+- 5.4 は [操作ガイド](../../toykit/designers/character.md) と [API](../../reference/toykit/04-kit-event.md) を更新。Character Designer の購読表示、保存往復、不正な発行元の保存拒否、参照検索、プレビューでの命中から遷移までを自動テストの対象にした。
+
+Debug ビルド成功。CTest は51件成功、モジュールのない6件の API 索引をスキップ。Vulkan で CharacterWorkflow の保存・再読込、GameplaySmoke、OniTaijiEventSmoke（通常とポーズ帰還）、StarRelaySmoke が成功。Designer の手操作と実機コントローラーは未確認。
+
+次の手順6では、検証済みの購読 API に StaticObject の反応を接続する。例としてレバーの通知を扉と NPC が購読し、Phase も同じ通知を1回だけ数える。
 
 ### 6. StaticObject に展開する
 

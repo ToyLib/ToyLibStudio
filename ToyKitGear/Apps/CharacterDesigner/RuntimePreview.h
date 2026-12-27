@@ -1,4 +1,5 @@
 #pragma once
+#include "KitScene/SceneCharacters.h"
 #include "KitEvent/EventDocument.h"
 #include "Project.h"
 #include "KitCharacter/PatrolRoute.h"
@@ -229,6 +230,9 @@ public:
         actor = std::make_unique<rt::CharacterRuntime>(&app, ResolveCharacter(resolver, c, &draft), toy::kit::AgentPlacement{}, target.get());
         bus->Registry() = project.CurrentEvents();
         actor->AttachEventBus(bus);
+        toy::kit::BindDamageEvents(Body(), c.role, bus);
+        toy::kit::BindDamageEvents(*target, other.role, bus);
+        if (enemy) toy::kit::BindDamageEvents(*enemy, CharacterRole::Enemy, bus);
         Body().SetPositionBoundsXZ(Vector3(-48,0,-48), Vector3(48,0,48));
     }
     ~RuntimePreview()

@@ -349,7 +349,14 @@ void IntegratedWorkspace()
     auto villager = character::ReadCharacter(actors / "Noriko.json");
     const auto original = villager;
     villager.interaction = character::ReadCharacter(actors / "Master.json").interaction;
+    villager.sceneSlots = {{{"Attack.Hit", {{"amount", 19}}, 2}, "", true}, {{"Character.Damaged"}, "Momotaro"}};
     character::SaveCharacter(game_entry::ProjectData(game), actors, villager, &original);
+    auto invalid = villager;
+    invalid.sceneSlots.back().sourceId = "MissingSource";
+    bool rejected = false;
+    try { character::SaveCharacter(game_entry::ProjectData(game), actors, invalid, &villager); }
+    catch (const std::invalid_argument&) { rejected = true; }
+    CHECK(rejected && character::ReadCharacter(actors / "Noriko.json").sceneSlots == villager.sceneSlots);
     CHECK(character::ReadCharacter(actors / "Noriko.json").interaction == villager.interaction);
     Workspace work(game, "Definitions/GameFlow.json");
     CHECK(!work.error && work.view == View::Flow && !work.FlowDirty());
@@ -488,6 +495,10 @@ void IntegratedWorkspace()
     gear::EventCatalog catalog{game_entry::ProjectData(game)};
     catalog.Open();
     catalog.Scan();
+    CHECK(std::ranges::any_of(catalog.references, [&](const auto& ref) {
+        return ref.use == EventUse::SceneSlot && ref.name == "Attack.Hit" && ref.location.ownerID == "Noriko"
+            && ref.count == 2 && MatchesReference(ref, villager);
+    }));
     auto jump = [&](const char* name, const char* filename, const char* node) {
         auto it = std::ranges::find_if(catalog.references, [&](const auto& ref) {
             return ref.name == name && ref.file.filename() == filename && (!node || ref.location.ownerID == node);

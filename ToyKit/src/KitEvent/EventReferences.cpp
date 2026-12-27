@@ -9,6 +9,9 @@ void EventReference::Validate(const EventRegistry& registry) const
 {
     switch (use)
     {
+        case EventUse::SceneSlot:
+            SceneSlotDesc{{name, fields, count}}.Validate(&registry);
+            break;
         case EventUse::SceneTransition:
         case EventUse::PhaseTransition: EventFilter{name, fields, count}.Validate(&registry); break;
         case EventUse::Scenario: registry.Make(EventEmissionDesc{name,fields,scope}); break;
@@ -21,6 +24,18 @@ std::string EventReference::Issue(const EventRegistry& registry) const
 {
     try { Validate(registry); return {}; }
     catch (const std::exception& e) { return e.what(); }
+}
+
+std::vector<EventReference> CollectEventReferences(const CharacterDesc& data)
+{
+    std::vector<EventReference> refs;
+    for (const auto& slot : data.sceneSlots)
+    {
+        const auto source = slot.selfOnly ? "Self" : slot.sourceId.empty() ? "*" : slot.sourceId;
+        refs.push_back({slot.when.event, EventUse::SceneSlot, slot.when.filter, slot.when.count,
+                        {data.id, source, static_cast<int>(refs.size())}, EventScope::Scene});
+    }
+    return refs;
 }
 
 static std::vector<EventReference> FlowReferences(const auto& flow)

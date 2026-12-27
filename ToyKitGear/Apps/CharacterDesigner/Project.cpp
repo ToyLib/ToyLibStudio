@@ -462,6 +462,7 @@ void BehaviorIndex::Validate(const Project& project, const CharacterDesc& c, con
     {
         const auto registry = rt::CharacterResolver::ForProject(project.Paths(), c).registry;
         ValidateCharacterGraph(registry, c, d);
+        toy::kit::ValidateSceneSlots(c.sceneSlots, &project.CurrentEvents());
         toy::kit::ValidateEventReferences(project.CurrentEvents(), d);
         for (const auto& state : d.states)
         {

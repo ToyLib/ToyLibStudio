@@ -124,6 +124,11 @@ ResolvedSceneCharacters SceneDefinitionResolver::Characters(std::shared_ptr<cons
     auto resolve = [&](const std::string& key, const CharacterDesc& data) {
         try
         {
+            character::ValidateSlotSources(data, [&](const auto& source) {
+                const auto it = result.catalog.find(source);
+                return players.contains(source) || registered(source) ||
+                       (it != result.catalog.end() && it->second.role != CharacterRole::None);
+            });
             auto resolver = runtime::CharacterResolver::ForRuntime(paths, data, definitions);
             if (data.role == CharacterRole::NPC || data.role == CharacterRole::Player)
                 configure(resolver.registry);

@@ -1,4 +1,5 @@
 #include "KitCharacter/StateGraphJson.h"
+#include "KitCharacter/CharacterFile.h"
 #include "KitCore/FlowJson.h"
 #include "KitScenario/ScenarioJson.h"
 #include "KitPhase/PhaseJson.h"
@@ -26,6 +27,8 @@ std::string CatalogReference::DisplayLocation() const
 {
     if (line) return source + ":" + std::to_string(line);
     std::string label = source + " / " + location.ownerID;
+    if (use == EventUse::SceneSlot)
+        return label + " / Scene Slot #" + std::to_string(location.routeIndex + 1) + " ← " + location.targetID;
     if (use == EventUse::Scenario)
     {
         label += " #" + std::to_string(location.routeIndex+1);
@@ -152,6 +155,27 @@ void EventCatalog::Scan()
                 project.scenes[id].phases = std::move(phases);
             }
         });
+    }
+    std::map<std::string, CharacterDesc> actors;
+    for (const auto& name : paths.Files(DefinitionPaths::Characters, {".json"}))
+    {
+        const fs::path relative(std::u8string(name.begin(), name.end()));
+        const auto path = paths.JsonSource(DefinitionPaths::Characters, relative);
+        inspect(path, [&](const auto& file) {
+            const auto actor = character::ReadCharacter(path);
+            collect(file, actor, path);
+            actors.emplace(actor.id, actor);
+        });
+    }
+    for (const auto& [id, actor] : actors)
+    {
+        try
+        {
+            character::ValidateSlotSources(actor, [&](const auto& source) {
+                return actors.contains(source) && actors.at(source).role != CharacterRole::None;
+            });
+        }
+        catch (const std::exception& e) { errors.push_back(id + ": " + e.what()); }
     }
     transitions = project.ScenarioTransitions();
     inspect(paths.Source(DefinitionPaths::CharacterAPI()), [&](const auto&) {

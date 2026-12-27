@@ -17,6 +17,9 @@ struct ResolvedSceneCharacters;
 struct SpawnDifficultyDesc;
 namespace runtime { class CharacterRuntime; struct CharacterTemplate; }
 
+// Scene と Preview で被弾通知を共有する。生成した個体ごとに一度だけ接続する。
+void BindDamageEvents(Character& body, CharacterRole role, const std::shared_ptr<EventBus>& bus);
+
 namespace detail {
 
 // OnDamaged から一度だけ呼ぶ。個体への参照はキューに残さない。
@@ -79,7 +82,7 @@ public:
     void Clear();
 
 private:
-    void AttachEvents(IAgent& agent, std::string role);
+    void AttachEvents(IAgent& agent, CharacterRole role);
     void RemoveAutomatic(const std::string& id);
     void PlaceNPC(const SceneLayoutDesc& layout, const PlacementDesc& item);
     void SpawnNPC(const std::string& id, const PlacementDesc& item);

@@ -5,6 +5,7 @@
 #include <optional>
 
 namespace toy::kit {
+struct CharacterDesc;
 struct FlowDefinition;
 struct FlowDocument;
 struct PhaseDesc;
@@ -40,11 +41,12 @@ private:
     EventDocument baseline;
 };
 
-enum class EventUse { Signal, Slot, Scenario, SceneTransition, PhaseTransition };
+enum class EventUse { Signal, Slot, SceneSlot, Scenario, SceneTransition, PhaseTransition };
 
 constexpr bool ScopeMismatch(EventUse use, EventScope scope)
 {
-    return (use == EventUse::SceneTransition && !ReachesSceneTransitions(scope)) ||
+    return (use == EventUse::SceneSlot && scope != EventScope::Scene) ||
+           (use == EventUse::SceneTransition && !ReachesSceneTransitions(scope)) ||
            (use == EventUse::PhaseTransition && !ReachesPhaseTransitions(scope));
 }
 
@@ -72,6 +74,7 @@ struct EventReference
     std::string Issue(const EventRegistry& registry) const;
 };
 
+std::vector<EventReference> CollectEventReferences(const CharacterDesc&);
 std::vector<EventReference> CollectEventReferences(const FlowDefinition&);
 std::vector<EventReference> CollectEventReferences(const FlowDocument&);
 std::vector<EventReference> CollectEventReferences(const PhaseDesc&);

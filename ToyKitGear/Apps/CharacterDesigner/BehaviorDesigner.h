@@ -204,7 +204,7 @@ class BehaviorDesigner
     std::string browsing;
     std::string fromNode, linkCondition;
     rt::TransitionTrigger linkTrigger = rt::TransitionTrigger::Condition;
-    void Graph(const rt::CharacterRegistry& registry, bool narrow, float footer)
+    void Graph(const CharacterDesc& actor, const rt::CharacterRegistry& registry, bool narrow, float footer)
     {
         const float width = ImGui::GetContentRegionAvail().x;
         const float height = ImGui::GetContentRegionAvail().y - footer;
@@ -228,7 +228,7 @@ class BehaviorDesigner
             ImGui::SeparatorText(draft.states[selected].id.c_str());
             if (!nativeSource)
             {
-                Connect(registry);
+                Connect(actor, registry);
             }
             else
             {
@@ -236,13 +236,13 @@ class BehaviorDesigner
                 BehaviorTip(Tr(StructureTip));
             }
             ImGui::SeparatorText(Tr("Transitions"));
-            Rules(registry);
+            Rules(actor, registry);
         }
         ImGui::EndChild();
     }
 
     // Inspector と Graph で同じ条件の表現を編集する。
-    void Trigger(std::string& name, rt::TransitionTrigger& trigger, const std::vector<std::string>& conditions)
+    void Trigger(const CharacterDesc& actor, std::string& name, rt::TransitionTrigger& trigger, const std::vector<std::string>& conditions)
     {
         bool event = trigger == rt::TransitionTrigger::Event;
         if (ImGui::Checkbox(Label("Behavior event"), &event))
@@ -257,13 +257,22 @@ class BehaviorDesigner
             return;
         }
         toy::kit::gear::PickEvent(eventPanel.Registry(),name);
-        if (eventPanel.Registry().Find(name) && ImGui::SmallButton(Label("Copy Lua emitSignal")))
+        const auto* desc = eventPanel.Registry().Find(name);
+        if (desc && desc->defaultScope == toy::kit::EventScope::Scene)
+        {
+            const auto subscribed = std::ranges::any_of(actor.sceneSlots, [&](const auto& slot) {
+                return slot.when.event == name;
+            });
+            ImGui::TextWrapped("%s", subscribed ? Tr("Subscribed in Character Designer.") :
+                Tr("To receive this scene event, add a slot under Attributes."));
+        }
+        if (desc && ImGui::SmallButton(Label("Copy Lua emitSignal")))
         {
             ImGui::SetClipboardText(("ctx:emitSignal(\"" + name + "\")").c_str());
         }
     }
 
-    void Connect(const rt::CharacterRegistry& registry)
+    void Connect(const CharacterDesc& actor, const rt::CharacterRegistry& registry)
     {
         if (registry.conditions.empty() || draft.states.size() < 2)
         {
@@ -287,7 +296,7 @@ class BehaviorDesigner
             linkCondition = conditions.front();
         }
         ImGui::TextWrapped(Tr("Select a destination node from %s"), fromNode.c_str());
-        Trigger(linkCondition, linkTrigger, conditions);
+        Trigger(actor, linkCondition, linkTrigger, conditions);
         ImGui::BeginDisabled(fromNode == draft.states[selected].id ||
             (linkTrigger == rt::TransitionTrigger::Event && !eventPanel.Registry().Find(linkCondition)));
         if (ImGui::Button(Label("Connect")))
@@ -1120,7 +1129,7 @@ class BehaviorDesigner
         ImGui::PopTextWrapPos();
     }
 
-    void Rules(const rt::CharacterRegistry& registry)
+    void Rules(const CharacterDesc& actor, const rt::CharacterRegistry& registry)
     {
         if (nativeSource)
         {
@@ -1179,7 +1188,7 @@ class BehaviorDesigner
             bool up = ImGui::SmallButton(Label("Up"));
             ImGui::EndDisabled();
             Choose("From", r.from, sources);
-            Trigger(r.name, r.trigger, conditions);
+            Trigger(actor, r.name, r.trigger, conditions);
             int op = int(r.operation);
             if (ImGui::Combo(Label("Operation"), &op, toy::kit::gear::Items("Change\0Push\0Pop\0Reset##State\0")))
             {
@@ -1379,6 +1388,7 @@ public:
         try
         {
             ValidateCharacterGraph(registry, character, draft);
+            toy::kit::ValidateSceneSlots(character.sceneSlots, &eventPanel.Registry());
             toy::kit::ValidateEventReferences(eventPanel.Registry(),draft);
         }
         catch (const std::exception& e)
@@ -1573,7 +1583,7 @@ public:
         const bool narrow = width < 510.f;
         if (mode == Mode::Graph)
         {
-            Graph(registry, narrow, footer);
+            Graph(character, registry, narrow, footer);
         }
         else
         {
@@ -1636,7 +1646,7 @@ public:
                         Inspector(project, resolver, character);
                         if (ImGui::CollapsingHeader(Label("Transitions"), ImGuiTreeNodeFlags_DefaultOpen))
                         {
-                            Rules(registry);
+                            Rules(character, registry);
                         }
                     }
                 }

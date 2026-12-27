@@ -149,6 +149,8 @@ void LogGrounding(toy::kit::Prefab& body)
 
 ## 攻撃が命中したとき
 
+Scene と Character Designer のプレビューは [BindDamageEvents](../../../ToyKit/include/KitScene/SceneCharacters.h) を個体ごとに一度呼びます。通常のシーンに登録した個体には追加の接続は不要です。
+
 シーンに登録した Character の HP が減ると、被弾者を発行元として `Character.Damaged`、`Status.HPChanged`、撃破時のみ `Character.Died` を順に送ります。その時点で攻撃者を特定できれば、続いて攻撃者を発行元とする `Attack.Hit` を Scene に1件送ります。飛び道具では発射者が発行元です。発射者の消滅後や攻撃者のない直接ダメージでは被弾側の通知だけが届きます。
 
 `source.id` と `victimId` は Character の定義 ID です。手動生成時は `CharacterCreateInfo::definitionId` に指定し、未指定では空文字列になります。`source.instanceId` は発行元の個体 ID、`victimInstanceId` は符号なし64ビットの値を失わないよう十進文字列にした被弾者の個体 ID です。`amount` と `remainingHp` は実減少量と残り HP を表す整数です。配置 ID や配送用の targetId とは区別します。
@@ -167,6 +169,8 @@ void LogGrounding(toy::kit::Prefab& body)
 ```
 
 既定 Scope が Scene のイベントを選びます。実際に Scene 宛てに発行されたものだけを受信します。発行元を省略すると全員が対象です。`selfOnly` は自分の個体 ID、`sourceId` は定義 ID と照合し、併用できません。条件に一致した回数は接続ごとに保持し、指定回数で通知してゼロに戻します。Phase の切り替えではリセットしません。
+
+`CollectEventReferences(const CharacterDesc&)` は各購読を `EventUse::SceneSlot` として返します。`character::SaveCharacter` はプロジェクトのイベント定義と照合し、`character::ValidateSlotSources` で発行元の定義 ID を検証してから書き込みます。個体 ID、接続、受信済みの通知、回数の進捗は保存しません。
 
 C++ で使う場合は `EventBus::ConnectSceneSlot(ownerInstanceId, desc, callback)` の戻り値を所有します。発行後に作った購読はそのイベントを受け取りません。コールバック内の再発行は次回の Dispatch に送り、同じ再発行の連鎖では通過済みの個体 Slot に戻りません。通常の名前付き ConnectSlot や別の更新での新規発行はこの制限の対象外です。
 

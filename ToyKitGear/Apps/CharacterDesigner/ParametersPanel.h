@@ -1,6 +1,7 @@
 #pragma once
 
 #include "KitCharacter/CharacterFile.h"
+#include "../EventFilterEditor.h"
 #include <algorithm>
 #include <limits>
 #include <imgui.h>
@@ -80,12 +81,66 @@ inline void ChangeRole(CharacterDesc& c, CharacterRole role)
     }
     c.player.reset();
     c.interaction.reset();
+    if (role == CharacterRole::None) c.sceneSlots.clear();
     c.role = role;
     if (!c.UsesAgentMovement())
     {
         c.turnSpeedDegPerSec = toy::kit::DefaultTurnSpeedDegPerSec;
     }
     SetMelee(c, c.combat.has_value());
+}
+
+inline void SceneSlots(CharacterDesc& actor, const toy::kit::EventRegistry& registry,
+                       const std::map<std::string, CharacterDesc>& characters)
+{
+    using namespace toy::kit;
+    ImGui::PushID("SceneSlots");
+    ImGui::SeparatorText(Tr("Scene slots"));
+    auto& slots = actor.sceneSlots;
+    for (size_t i = 0; i < slots.size(); ++i)
+    {
+        ImGui::PushID(static_cast<int>(i));
+        auto& slot = slots[i];
+        gear::EditEventFilter(registry, slot.when, EventUse::SceneSlot);
+        const char* current = slot.selfOnly ? Tr("This instance") :
+                              slot.sourceId.empty() ? Tr("All sources") : slot.sourceId.c_str();
+        if (ImGui::BeginCombo(Label("Signal source"), current))
+        {
+            if (ImGui::Selectable(Tr("All sources"), !slot.selfOnly && slot.sourceId.empty()))
+            {
+                slot.selfOnly = false;
+                slot.sourceId.clear();
+            }
+            if (ImGui::Selectable(Tr("This instance"), slot.selfOnly))
+            {
+                slot.selfOnly = true;
+                slot.sourceId.clear();
+            }
+            for (const auto& [id, data] : characters)
+            {
+                if (data.role != CharacterRole::None && ImGui::Selectable(id.c_str(), id == slot.sourceId))
+                {
+                    slot.selfOnly = false;
+                    slot.sourceId = id;
+                }
+            }
+            ImGui::EndCombo();
+        }
+        bool remove = ImGui::SmallButton(Label("Remove"));
+        ImGui::Separator();
+        ImGui::PopID();
+        if (remove) { slots.erase(slots.begin() + i); break; }
+    }
+    if (ImGui::Button(Label("Add scene slot"))) slots.emplace_back();
+    try
+    {
+        ValidateSceneSlots(slots, &registry);
+        character::ValidateSlotSources(actor, [&](const auto& id) {
+            return characters.contains(id) && characters.at(id).role != CharacterRole::None;
+        });
+    }
+    catch (const std::exception& e) { gear::EventProblem(e.what()); }
+    ImGui::PopID();
 }
 
 inline void Interaction(std::optional<toy::kit::InteractionSpec>& spec)
