@@ -2699,7 +2699,7 @@ struct Room : IScene
     float ratio = .25f;
     HudGauge* gauge = nullptr;
     Character* hero = nullptr;
-    DialogueController* dialogue = nullptr;
+    using IScene::Dialogue;
     using IScene::PlayerRuntime;
     using IScene::ProcessPlayerInput;
     int activations = 0;
@@ -2734,7 +2734,7 @@ struct Room : IScene
         CHECK(hidden);
         CHECK(!CurrentInteraction() && collected == before);
         Tick(0.f);
-        CHECK(collected == before + 1 && !dialogue->IsPlaying());
+        CHECK(collected == before + 1 && !Dialogue()->IsPlaying());
         PlaceStaticObject(asset, peach);
         CHECK(CurrentInteraction() && CurrentInteraction()->prompt.ends_with("話しかける"));
     }
@@ -2785,11 +2785,8 @@ struct Room : IScene
         CHECK(font && font->IsValid());
         gauge = CreateActor<toy::Actor>()->CreateComponent<HudGauge>(Hud(), "MP", HudGaugeDesc{
             .fallback = {Vector2(20, 20), Vector2(316, 26)}, .font = font, .label = "MP"});
-        toy::MessageBoxActor::Desc box;
-        box.font = font;
-        dialogue = CreateDialogue("DialogueBox", box, toy::ChoiceListActor::Desc{});
+        SetHudLayout({"Room", StandardHud::Slots()});
         RegisterScenarioSlot({"Master", "MasterTalk", "Momotaro"});
-        CreateInteractionHint("Hint", {Vector2(20, 60), Vector2(316, 26)}, font);
     }
 
     void Update(float) override { gauge->SetValue(static_cast<int>(mp.Value()), static_cast<int>(mp.Max())); }
@@ -3434,15 +3431,18 @@ struct SmokeApp : toy::Application
 
         CheckPhasedPickup(*this);
         room.Init({this});
+        CHECK(room.Dialogue() && room.Hud().Text(StandardHud::InteractionHint));
         room.gauge->SetValue(1, 2);
         HudLayoutDesc layout;
         HudSlotDesc slot{.id = "MP", .type = HudSlotType::Gauge};
         slot.layout.size = Vector2(400, 32);
         layout.slots.push_back(slot);
         room.Hud().SetLayout(layout, {Vector2::Zero, Vector2(1280, 720)});
+        CHECK(!room.Dialogue() && !room.Hud().Text(StandardHud::InteractionHint));
         CHECK(room.gauge->Ratio() == .5f);
         CHECK(room.arrivals == 0);
         CheckStudioHud(room);
+        CHECK(room.Dialogue() && room.Hud().Text(StandardHud::InteractionHint));
         CHECK(room.arrivals == 1);
         room.CheckCollect();
         CHECK(room.UseFixedCamera(Vector3(0,26,-19), Vector3::Zero));
@@ -3498,11 +3498,11 @@ struct SmokeApp : toy::Application
         {
             CHECK(room.CurrentInteraction() && room.CurrentInteraction()->prompt.ends_with("話しかける"));
             room.ProcessPlayerInput({}, true);
-            CHECK(!room.CurrentInteraction() && !room.dialogue->IsPlaying());
+            CHECK(!room.CurrentInteraction() && !room.Dialogue()->IsPlaying());
             room.ProcessPlayerInput({}, true);
             room.Tick(dt);
             CHECK(room.activations == 1);
-            CHECK(room.dialogue->IsPlaying() && GetUIStack()->IsGamePaused());
+            CHECK(room.Dialogue()->IsPlaying() && GetUIStack()->IsGamePaused());
             CHECK(room.PlayerRuntime()->Machine().Current() == "Dialogue" && room.PlayerRuntime()->Machine().Elapsed() == 0);
         }
         if (frame == 2)
@@ -3543,6 +3543,18 @@ struct SmokeApp : toy::Application
             CHECK(box && box->IsOpen());
             box->Hide();
             CHECK(box->IsOpen());
+            const auto root = toy::GetUIRootRect(GetRenderer());
+            const auto layout = room.Hud().Layout();
+            room.Hud().SetLayout(layout, root);
+            CHECK(room.Dialogue()->IsPlaying());
+            room.Hud().SetLayout({}, root);
+            CHECK(!room.Dialogue() && !box->IsOpen() && !GetUIStack()->IsGamePaused());
+            CHECK(!GetCameraManager()->HasTemporaryView());
+            room.Hud().SetLayout(layout, root);
+            CHECK(room.Dialogue() && !room.Dialogue()->IsPlaying());
+            room.ProcessPlayerInput({}, true);
+            room.Tick(dt);
+            CHECK(room.activations == 2 && room.Dialogue()->IsPlaying());
             SDL_Event quit{};
             quit.type = SDL_EVENT_QUIT;
             CHECK(SDL_PushEvent(&quit));

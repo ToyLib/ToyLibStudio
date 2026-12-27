@@ -42,6 +42,10 @@ F10 → HUD で Gauge を選び、**部品を生成 → データソース** を
 
 リソースの候補は Character Designer で保存した全プレイヤーの定義から取得する。実行時は現在のプレイヤーだけを参照する。プレイヤーや値がない間はそのゲージを隠す。スロット名を変更しても接続は維持される。
 
+### 操作案内と会話枠
+
+HUD Designer の **標準HUDを追加** で **操作案内（InteractionHint）** と **会話枠（DialogueBox）** を選んで保存する。ToyKit が自動で接続する。[予約 ID と表示条件](../reference/toykit/08-kit-hud.md#標準hudと予約id) を参照。
+
 ### C++ から値を渡す
 
 **手動（C++）** を選んだ場合、`DefineUI` で表示する値とスロット ID を結び付ける。初回表示、レイアウトの再読み込み、各 Tick の最後に ToyKit が値を取得する。
@@ -49,7 +53,6 @@ F10 → HUD で Gauge を選び、**部品を生成 → データソース** を
 ```cpp
 void DefineUI() override
 {
-    CreateInteractionHint("Deliver");
     Hud().BindText("Score", [this] { return "星 " + std::to_string(collected); });
     Hud().BindGauge("Pulse", [this] { return pulseCooldown.Progress(); });
 }
@@ -496,7 +499,7 @@ private:
 ```
 
 - 入力を下に流したい画面（HUD など）は `SetModal(false)` にする。
-- 開いている間ゲームを止めたい画面は `SetPausesGame(true)` にする。雨や雲の動きを残すには `SetKeepEnvironmentRunning(true)` も指定する。`CreateDialogue` で作った会話にはこの設定が適用される。
+- 開いている間ゲームを止めたい画面は `SetPausesGame(true)` にする。雨や雲の動きを残すには `SetKeepEnvironmentRunning(true)` も指定する。標準 HUD の `DialogueBox` で開く会話にはこの設定が適用される。
 - 後から開いた画面ほど手前に描かれる（UIStack に積んだ順に描画順が底上げされる）。部品の描画順は
   画面の中での前後だけを考えればよい。
 - 一番上の画面になった / でなくなったときに `OnFocusGained()` / `OnFocusLost()` が呼ばれる。

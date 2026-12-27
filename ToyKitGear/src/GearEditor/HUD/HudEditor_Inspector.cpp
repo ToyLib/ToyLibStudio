@@ -106,7 +106,9 @@ void HudEditor::WidgetInspector(HudSlotDesc& slot)
     {
         Changed();
     }
+    const bool standard = StandardHud::Find(slot.id) != nullptr;
     bool enabled = slot.widget.has_value();
+    ImGui::BeginDisabled(standard);
     if (ImGui::Checkbox(Label("Create widget"), &enabled))
     {
         if (enabled)
@@ -119,6 +121,7 @@ void HudEditor::WidgetInspector(HudSlotDesc& slot)
         }
         Changed();
     }
+    ImGui::EndDisabled();
     ImGui::SetItemTooltip("%s", Tr("When on, the HUD creates the widget. A C++ widget with the same ID takes precedence."));
     if (!enabled)
     {
@@ -209,6 +212,7 @@ void HudEditor::WidgetInspector(HudSlotDesc& slot)
             Changed();
         return;
     }
+    if (standard) return;
     bool clock = w.clockFormat.has_value();
     if (ImGui::Checkbox(Label("Game clock"), &clock))
     {

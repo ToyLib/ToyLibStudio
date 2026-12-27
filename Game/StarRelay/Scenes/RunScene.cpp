@@ -146,7 +146,7 @@ HudLayoutDesc MakeRunHud(HudLayoutDesc hud)
         }, .widget = panel},
         {.id = "Footer", .layout = rect(0, 650, 1280, 70),
          .children = {text("Controls", rect(28, 19, 1220, 34))}, .widget = panel},
-        text("Deliver", rect(515, 570, 360, 40))
+        text(StandardHud::InteractionHint, rect(515, 570, 360, 40))
     };
     return hud;
 }

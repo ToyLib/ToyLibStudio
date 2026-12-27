@@ -33,26 +33,18 @@
 
 ## 配置したNPCに話しかける
 
-[フェーズの Scene Slot](../../toykit/phases.md#npc-の操作をフェーズで切り替える) で `Interaction.Activated` の配置 ID と開始する台本、プレイヤー役を指定します。シーンは `DefineUI()` で `CreateDialogue` を1つと [操作ヒント](../../toykit/field.md#話しかける調べる) を用意します。会話枠が特定できない、必要な選択肢リストがない、台本が見つからない場合はログを出し、Slot の登録を見送ります。
+[フェーズの Scene Slot](../../toykit/phases.md#npc-の操作をフェーズで切り替える) で `Interaction.Activated` の配置 ID と開始する台本、プレイヤー役を指定します。HUD Designer の **標準HUDを追加** から「操作案内」と「会話枠」を配置します。会話枠がない間は Scene Slot からの会話が始まりません。
 
-C++ でフェーズを使わない場合は、配置 ID のある NPC に操作を設定し、会話枠の生成後に `RegisterScenarioSlot({"Master", "MasterTalk", "Momotaro"})` を呼びます。フェーズの Slot は自動登録されます。会話中とカメラ復帰中は操作を抑止します。
+C++ でフェーズを使わない場合は、配置 ID のある NPC に操作を設定し、`DefineUI()` で `RegisterScenarioSlot({"Master", "MasterTalk", "Momotaro"})` を呼びます。フェーズの Slot は自動登録されます。会話中とカメラ復帰中は操作を抑止します。
 
 ## 二人の会話をシーンから再生する
 
-[DialogueController](../../../ToyKit/include/KitScenario/DialogueController.h) は、メッセージ、選択肢、会話カメラ、環境の切り替えと復帰後の通知をまとめて扱います。シーンのメンバーに `toy::kit::DialogueController* mDialogue = nullptr;` を宣言します。
-
-```cpp
-// DefineUI() で HUD に登録する。選択肢を使わない場合は第3引数を省略する。
-toy::MessageBoxActor::Desc box;
-box.font = GetApp()->GetAssetManager()->GetFont(toy::Mount::ToyKit, "Font/rounded-mplus-1c-bold.ttf", 24);
-toy::ChoiceListActor::Desc choices;
-choices.layout.size = Vector2(250, 0);
-mDialogue = CreateDialogue("DialogueBox", box, choices);
-```
+[DialogueController](../../../ToyKit/include/KitScenario/DialogueController.h) は、メッセージ、選択肢、会話カメラ、環境の切り替えと復帰後の通知をまとめて扱います。[標準HUD](08-kit-hud.md#標準hudと予約id) の `DialogueBox` を配置すると、HUD 適用後にシーンから取得できます。
 
 ```cpp
 // mHero と mMaster は配置済みの二人の TargetHandle。
-const bool started = mDialogue->Play("MasterTalk", {"Momotaro", mHero}, {"Master", mMaster});
+auto* dialogue = Dialogue();
+const bool started = dialogue && dialogue->Play("MasterTalk", {"Momotaro", mHero}, {"Master", mMaster});
 ```
 
 - 演者 ID はシナリオの `lookAt.actor` と合わせます。第5引数に [DialogueShotDesc](09-kit-cutscene.md) を渡すと構図や移動秒数を調整できます。
@@ -96,7 +88,7 @@ ConnectSlot("OniTaiji.TalkRequested", [this](const auto&)
 }
 ```
 
-`CreateDialogue` では自動で接続されます。直接再生する場合は `ScenarioPlayer::Play` の第5引数にシーンの `EnvironmentHandler()` を渡します。カメラ指定が不要な場合は第4引数を `{}` にします。各ノードのカメラ指示と本文表示の前に、再生中のシーンの [環境プリセット](../../toykit/field.md#シーンごとの環境プリセット) を即時に適用します。未指定なら維持、`Default` なら標準環境に切り替わります。読み込みに失敗した場合はログを出し、会話を継続します。
+標準の `DialogueBox` では自動で接続されます。直接再生する場合は `ScenarioPlayer::Play` の第5引数にシーンの `EnvironmentHandler()` を渡します。カメラ指定が不要な場合は第4引数を `{}` にします。各ノードのカメラ指示と本文表示の前に、再生中のシーンの [環境プリセット](../../toykit/field.md#シーンごとの環境プリセット) を即時に適用します。未指定なら維持、`Default` なら標準環境に切り替わります。読み込みに失敗した場合はログを出し、会話を継続します。
 
 ## セリフに合わせてカメラを切り替える
 
@@ -123,7 +115,7 @@ ConnectSlot("OniTaiji.TalkRequested", [this](const auto&)
 - `duration` は移動秒数です。省略または 0 なら即座に切り替えます。移動中に次の指定が来ると、その時点の構図から新しい移動を始めます。
 - `camera` のないノードは直前の演出を継続します。Marker や演者が見つからない場合はログを出し、会話は続きます。
 
-`CreateDialogue` では二人の演者が自動で登録されます。直接再生する場合は `DialogueShot::Begin` の後、`ScenarioPlayer::Play` の第4引数に次のコールバックを渡します。シーンとショットは会話終了まで保持してください。
+標準の `DialogueBox` では二人の演者が自動で登録されます。直接再生する場合は `DialogueShot::Begin` の後、`ScenarioPlayer::Play` の第4引数に次のコールバックを渡します。シーンとショットは会話終了まで保持してください。
 
 ```cpp
 mShot->CameraHandler(*this, {{"Momotaro", mHero}, {"Master", mMaster}})

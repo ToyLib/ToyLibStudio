@@ -188,7 +188,6 @@ inline void RelayScene::DefineUI()
 {
     // 画面に出す情報を HUD と呼びます。枠の ID は C++ 版の MakeRunHud と Gear 版の HUDs/Run.json で共通です。
     // 例えば Score の関数は表示を更新するときに呼ばれ、回収済みの星と配置総数を読み取ります。
-    CreateInteractionHint("Deliver");
     Hud().BindText("Score", [this](auto& score, const Vector3&) {
         score.SetFormat("STAR RELAY     星  {} / {}     残り  {:02} 秒", collected, stars.size(),
                         static_cast<int>(std::ceil(round.Remaining())));

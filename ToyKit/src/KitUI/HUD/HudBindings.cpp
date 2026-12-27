@@ -6,8 +6,15 @@
 
 namespace toy::kit {
 
+void HudBindings::CheckBindingId(const std::string& id) const
+{
+    if (!installingLayout && StandardHud::Find(id))
+        throw std::invalid_argument("Reserved HUD ID: " + id);
+}
+
 void HudBindings::Bind(std::string id, HudSlotType type, UIRect fallback, Apply apply, Visible visible, Show show)
 {
+    CheckBindingId(id);
     auto place = [apply = std::move(apply)](const UIRect& rect, const HudSlotDesc* slot) {
         apply(rect, slot ? slot->label : std::string{});
     };
@@ -47,6 +54,7 @@ void HudBindings::BindMessageBox(std::string id, MessageBoxActor* box)
 
 void HudBindings::BindMessageBox(std::string id, UIRect fallback, ApplyMessageBox apply, Visible visible)
 {
+    CheckBindingId(id);
     auto place = [apply = std::move(apply)](const UIRect& rect, const HudSlotDesc* slot) {
         apply(rect, slot ? slot->message : HudMessageStyle{});
     };
@@ -57,9 +65,12 @@ void HudBindings::BindMessageBox(std::string id, UIRect fallback, ApplyMessageBo
 void HudBindings::SetLayout(HudLayoutDesc layout, const UIRect& root)
 {
     current = std::move(layout);
-    if (createWidget)
+    // 自動生成の間だけ予約 ID を登録できる。更新コールバックには許可しない。
     {
-        SyncWidgets();
+        struct Reset { bool& flag; ~Reset() { flag = false; } } reset{installingLayout};
+        installingLayout = true;
+        if (syncStandardHud) syncStandardHud(current);
+        if (createWidget) SyncWidgets();
     }
     UpdateValues();
     Refresh(root);

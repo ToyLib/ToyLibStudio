@@ -640,7 +640,15 @@ void HudEditing()
     gear::HudEditor fresh(game_entry::ProjectData(assets), "Snow");
     CHECK(fresh.hud.id == "Snow" && fresh.hud.slots.empty());
     fresh.hud.slots.push_back(editor.hud.slots.front());
+    CHECK(fresh.AddStandardSlot(StandardHud::InteractionHint));
+    CHECK(fresh.AddStandardSlot(StandardHud::DialogueBox));
+    CHECK(!fresh.AddStandardSlot(StandardHud::DialogueBox));
+    CHECK(!fresh.AddStandardSlot("Unknown"));
     fresh.Save();
+    gear::HudEditor reopened(game_entry::ProjectData(assets), "Snow");
+    CHECK(reopened.hud == fresh.hud);
+    CHECK(reopened.hud.Find(StandardHud::InteractionHint)->widget.has_value());
+    CHECK(reopened.hud.Find(StandardHud::DialogueBox)->type == HudSlotType::MessageBox);
     CHECK(LoadHudLayout(dir / "Snow.json").slots.at(0).id == "PlayerStatus");
     fs::remove_all(assets);
 

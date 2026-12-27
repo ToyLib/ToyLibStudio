@@ -15,7 +15,6 @@ public:
 
 protected:
     // 両フィールドで共用するゲージ、操作案内、会話の UI を作る。
-    void DefineUI() override;
     void UnloadScene() override;
     // 配置で指定された戦闘可能なプレイヤーを生成する。
     void SpawnCharacters() override;

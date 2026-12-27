@@ -9,6 +9,16 @@
 
 namespace toy::kit {
 namespace {
+const HudSlotDesc* FindSlot(const std::vector<HudSlotDesc>& slots, const std::string& id)
+{
+    for (const auto& slot : slots)
+    {
+        if (slot.id == id) return &slot;
+        if (auto* found = FindSlot(slot.children, id)) return found;
+    }
+    return nullptr;
+}
+
 constexpr std::array types = {"Panel", "Gauge", "Text", "MessageBox", "Image"};
 void Place(const std::vector<HudSlotDesc>& slots, const UIRect& parent, std::map<std::string, UIRect>& result)
 {
@@ -20,6 +30,28 @@ void Place(const std::vector<HudSlotDesc>& slots, const UIRect& parent, std::map
     }
 }
 } // namespace
+
+const std::vector<HudSlotDesc>& StandardHud::Slots()
+{
+    static const std::vector<HudSlotDesc> slots{
+        {.id = InteractionHint, .type = HudSlotType::Text,
+         .layout = {.anchor = UIAnchor::Bottom, .offset = Vector2(0, -98), .size = Vector2(340, 32)},
+         .widget = HudWidgetStyle{.fontSize = 24}},
+        {.id = DialogueBox, .type = HudSlotType::MessageBox,
+         .layout = {.anchor = UIAnchor::Bottom, .offset = Vector2(0, -24), .size = Vector2(720, 160)}}
+    };
+    return slots;
+}
+
+const HudSlotDesc* StandardHud::Find(const std::string& id)
+{
+    return FindSlot(Slots(), id);
+}
+
+const HudSlotDesc* HudLayoutDesc::Find(const std::string& slotId) const
+{
+    return FindSlot(slots, slotId);
+}
 
 std::map<std::string, UIRect> HudLayoutDesc::Resolve(const UIRect& root) const
 {
@@ -50,6 +82,14 @@ void HudLayoutDesc::ValidateSlots() const
         if (!ids.insert(slot.id).second)
         {
             throw std::runtime_error("Duplicate HUD slot: " + slot.id);
+        }
+        if (const auto* standard = StandardHud::Find(slot.id))
+        {
+            if (slot.type != standard->type)
+                throw std::runtime_error(slot.id + " requires " + HudSlotTypeName(standard->type));
+            if (slot.id == StandardHud::InteractionHint &&
+                (!slot.widget || slot.widget->text || slot.widget->clockFormat))
+                throw std::runtime_error("InteractionHint requires a dynamic Text widget");
         }
         const auto& layout = slot.layout;
         auto finite = [](Vector2 v) { return std::isfinite(v.x) && std::isfinite(v.y); };

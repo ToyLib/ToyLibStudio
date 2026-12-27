@@ -172,7 +172,7 @@ void SceneChecks()
     CHECK(ParseHudLayout(HudLayoutJson(hud)) == hud);
     const auto rects = hud.Resolve({Vector2::Zero, Vector2(1280, 720)});
     CHECK(rects.size() == 7 && rects.at("Controls").pos.y == 669);
-    CHECK(rects.at("Pulse").size.x == 285 && rects.at("Deliver").pos.x == 515);
+    CHECK(rects.at("Pulse").size.x == 285 && rects.at("InteractionHint").pos.x == 515);
     SceneDiagnostics report{DefinitionPaths(*app.GetAssetManager()), "Run (C++ Layout)", "Run (C++ HUD)"};
     report.CheckLayout(scene, {});
     HudBindings bindings;
@@ -180,7 +180,6 @@ void SceneChecks()
     bindings.BindText("Goal", [] { return "Goal"; });
     bindings.BindText("Controls", [] { return "Controls"; });
     bindings.BindGauge("Pulse", [] { return .5f; });
-    bindings.ShowTextWhen("Deliver", [](auto&) { return true; });
     report.CheckHud(hud, bindings);
     CheckRunLayout(scene, {}, report);
     CheckRunHud(hud, report);

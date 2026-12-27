@@ -14,6 +14,19 @@ HUD Designer とゲームが共有する配置データです。1 ファイル�
 
 `IScene::ReloadDefinitions(SceneReloadScope::Hud)` は、C++ で `SetHudLayout` を呼んだシーンではその定義を再適用します。ファイルから読み込む場合、シーンと同名の既定 HUD が未作成なら空の配置を使います。割り当てや配置の JSON が不正な場合、または指定した共有 HUD が見つからない場合は `false` を返し、表示中の配置を維持します。F10 の編集を閉じるときに再読み込みが失敗した場合は、直近に読み込みまたは保存に成功した配置に戻します。
 
+## 標準HUDと予約ID
+
+HUD Designer の **標準HUDを追加** から選ぶと画面の下部に配置されます。選択中の親にかかわらず画面直下に追加され、後から親や位置、外観を変更できます。各 ID は子を含めて一つだけ配置できます。
+
+| 項目 | 予約ID | 固定の型 | 動作 |
+|---|---|---|---|
+| 操作案内 | `InteractionHint` | Text | 操作対象の案内を表示します。対象がなければ非表示です。フォントと色を変更できます。固定文と時計は指定できません。 |
+| 会話枠 | `DialogueBox` | MessageBox | 台本を再生すると会話と選択肢を表示します。台本の開始条件は [Scene Slot](07-kit-scenario.md#配置したnpcに話しかける) などで設定します。 |
+
+ToyKit の `StandardHud::Slots()` が初期配置の一覧、`StandardHud::Find(id)` が予約 ID に対応するテンプレートを返します。C++ では必要なテンプレートをコピーして配置します。両方を使う例は `SetHudLayout({"Field", StandardHud::Slots()});` です。`HudLayoutDesc::Find(id)` は現在の配置を子まで検索します。
+
+予約 ID への手動バインドはできません。HUD から操作案内を外しても操作は可能です。会話枠を外すと再生中の会話を中断し、再配置するまで `IScene::Dialogue()` は `nullptr` を返します。通常の Text と MessageBox に任意の ID を付けた場合は自動接続されません。
+
 ## ゲームの値を表示する
 
 `Hud().BindText(id, ...)` と `Hud().BindGauge(id, ...)` は、それぞれ Text と Gauge の自動生成部品を要求します。起動時と Check で ID、型、Create widget を確認します。編集で部品が消えたり別の型になったりすると更新を休止し、部品が戻ると現在の値を表示します。[登録例](../../toykit/ui.md) を参照してください。

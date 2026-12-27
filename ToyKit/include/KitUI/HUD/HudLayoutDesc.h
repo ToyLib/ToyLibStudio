@@ -103,6 +103,14 @@ struct HudSlotDesc
     }
 };
 
+namespace StandardHud {
+inline constexpr char InteractionHint[] = "InteractionHint";
+inline constexpr char DialogueBox[] = "DialogueBox";
+// 追加時はテンプレートをコピーする。ID と型は固定。
+const std::vector<HudSlotDesc>& Slots();
+const HudSlotDesc* Find(const std::string& id);
+}
+
 struct HudLayoutDesc
 {
     bool operator==(const HudLayoutDesc&) const = default;
@@ -110,6 +118,7 @@ struct HudLayoutDesc
     std::vector<HudSlotDesc> slots;
     std::vector<HudMenuItem> pauseItems;
 
+    const HudSlotDesc* Find(const std::string& id) const;
     void Validate() const;
     // ProjectDefaults では HUD 自体の ID を省略できる。
     void ValidateSlots() const;

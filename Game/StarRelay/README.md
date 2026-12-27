@@ -50,7 +50,7 @@ ToyKit の C++ API で、Toby が星を集めて師匠に届けるゲームを�
 
 ## HUD
 
-[MakeRunHud](Scenes/RunScene.cpp) で 7 個の枠を作り、`DefineUI()` から `SetHudLayout()` に渡します。Header と Footer の子要素は親の左上からの相対位置で指定します。色とサイズは各枠の `widget`、Controls の操作説明や Score・Goal・Pulse の更新は [RelayScene::DefineUI()](Scenes/RelayScene.h)、Deliver の表示条件は `CanDeliver()` で調整します。変更後は再ビルドします。
+[MakeRunHud](Scenes/RunScene.cpp) で 7 個の枠を作り、`DefineUI()` から `SetHudLayout()` に渡します。Header と Footer の子要素は親の左上からの相対位置で指定します。色とサイズは各枠の `widget`、Controls の操作説明や Score・Goal・Pulse の更新は [RelayScene::DefineUI()](Scenes/RelayScene.h)、標準 HUD の InteractionHint の表示条件は `CanDeliver()` で調整します。変更後は再ビルドします。
 
 ## C++ でフェーズを切り替える
 

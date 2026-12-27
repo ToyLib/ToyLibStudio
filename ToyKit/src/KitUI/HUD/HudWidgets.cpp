@@ -188,6 +188,7 @@ HudGauge* HudBindings::Gauge(const std::string& id) const
 
 void HudBindings::BindText(std::string id, TextUpdate update)
 {
+    CheckBindingId(id);
     values.insert_or_assign(std::move(id), ValueBinding{HudSlotType::Text,
         [update = std::move(update)](const Widget& w) { update(*w.text, w.color); }});
 }
@@ -201,6 +202,7 @@ void HudBindings::BindText(std::string id, std::function<std::string()> text)
 
 void HudBindings::BindGauge(std::string id, GaugeUpdate update)
 {
+    CheckBindingId(id);
     values.insert_or_assign(std::move(id), ValueBinding{HudSlotType::Gauge,
         [update = std::move(update)](const Widget& w) { update(*w.gauge, w.color); }});
 }

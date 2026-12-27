@@ -5,22 +5,6 @@
 
 namespace toy::kit {
 namespace {
-const HudSlotDesc* FindSlot(const std::vector<HudSlotDesc>& slots, const std::string& id)
-{
-    for (const auto& slot : slots)
-    {
-        if (slot.id == id)
-        {
-            return &slot;
-        }
-        if (auto* found = FindSlot(slot.children, id))
-        {
-            return found;
-        }
-    }
-    return nullptr;
-}
-
 std::string WrongType(HudSlotType expected, HudSlotType actual)
 {
     return std::string("expected ") + HudSlotTypeName(expected) + ", got " + HudSlotTypeName(actual);
@@ -119,7 +103,7 @@ void SceneDiagnostics::CheckHud(const HudLayoutDesc& hud, const HudBindings& bin
 
 void SceneDiagnostics::RequireWidget(const HudLayoutDesc& hud, const std::string& id, HudSlotType type)
 {
-    const auto* slot = FindSlot(hud.slots, id);
+    const auto* slot = hud.Find(id);
     if (!slot)
     {
         Report(hudFile, id, "missing HUD slot");

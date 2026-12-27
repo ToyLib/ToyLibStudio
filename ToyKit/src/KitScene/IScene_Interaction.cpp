@@ -48,8 +48,7 @@ void IScene::BindPlacement(Prefab& body, const std::string& target, const Intera
         .available = [this, target, spec, type] {
             const auto* phase = mPhases.State();
             if (mPendingInteraction || !(phase ? phase->InteractionEnabled(target, spec, type) : spec.enabled)) return false;
-            for (const auto& entry : mDialogues)
-                if (entry.second->IsPlaying()) return false;
+            if (mDialogue && mDialogue->IsPlaying()) return false;
             auto* player = PlayerRuntime();
             return player && (!spec.IsCollect() || (!mCollected.contains(target) && !player->GetBody().DefinitionId().empty()))
                 && player->GetBody().IsMovable()
@@ -88,13 +87,9 @@ void IScene::RegisterNPCInteraction(std::string type, InteractionDesc desc)
 void IScene::RegisterScenarioSlot(const PhaseScenario& slot, std::string phase)
 {
     const auto filter = slot.SlotFilter();
-    if (mDialogues.size() != 1 || !mDialogues.front().second->Supports(slot.scenario))
-    {
-        toy::LogError("Scene %s: missing or ambiguous dialogue for %s", GetSceneID(), slot.scenario.c_str());
-        return;
-    }
-    auto* dialogue = mDialogues.front().second.get();
-    ConnectSlot(slot.signal, [this, slot, filter, phase = std::move(phase), dialogue](const Event& event) {
+    ConnectSlot(slot.signal, [this, slot, filter, phase = std::move(phase)](const Event& event) {
+        auto* dialogue = Dialogue();
+        if (!dialogue) return;
         if ((!phase.empty() && phase != mPhases.Current()) || dialogue->IsPlaying()
             || !mPendingInteraction || event.source.instanceId != mPendingInteraction
             || !filter.Matches(event)) return;
@@ -103,74 +98,65 @@ void IScene::RegisterScenarioSlot(const PhaseScenario& slot, std::string phase)
         const auto* body = npc.Resolve();
         if (!player || !player->IsActive() || player->IsDefeated() || !body || !body->IsActive()
             || body->IsDefeated() || npc.InstanceId() != event.source.instanceId) return;
-        dialogue->Play(slot.scenario, {slot.playerRole, player->GetTargetHandle()}, {slot.target, npc},
-            [this, npc] { mCharacters.SetNPCDialogue(npc.Resolve(), false); });
-        if (dialogue->IsPlaying())
+        if (dialogue->Play(slot.scenario, {slot.playerRole, player->GetTargetHandle()}, {slot.target, npc}))
         {
+            mDialogueSpeaker = npc;
             mCharacters.SetNPCDialogue(npc.Resolve(), true);
             SyncPlayerDialogue();
         }
     });
 }
 
-void IScene::CreateInteractionHint(std::string id)
+void IScene::SyncStandardHud(const HudLayoutDesc& layout)
 {
-    Hud().ShowTextWhen(std::move(id), [this](TextSpriteComponent& text) {
-        const auto* interaction = mInteractions.Hint(mCharacters.Player());
-        if (!interaction || interaction->prompt.empty())
-        {
-            return false;
-        }
-        text.SetText(interaction->prompt);
-        return true;
-    });
-}
-
-TextSpriteComponent* IScene::CreateInteractionHint(std::string id, UIRect fallback, std::shared_ptr<TextFont> font)
-{
-    auto* owner = CreateActor<Actor>();
-    return CreateHudText(*owner, Hud(), std::move(id), fallback, std::move(font), [this, owner] {
-        const auto* interaction = mInteractions.Hint(mCharacters.Player());
-        if (!interaction || interaction->prompt.empty())
-        {
-            return false;
-        }
-        owner->GetComponent<TextSpriteComponent>()->SetText(interaction->prompt);
-        return true;
-    });
-}
-
-DialogueController* IScene::CreateDialogue(std::string id, MessageBoxActor::Desc box,
-                                           std::optional<ChoiceListActor::Desc> choices)
-{
-    if (const auto* layout = GetSceneLayoutDesc(); layout && layout->dialogueStyle)
+    if (layout.Find(StandardHud::InteractionHint))
     {
-        const auto& style = *layout->dialogueStyle;
-        if (!box.font) box.font = StandardFont(style.fontSize);
-        if (choices) choices->layout.size.x = style.choiceWidth;
+        Hud().ShowTextWhen(StandardHud::InteractionHint, [this](TextSpriteComponent& text) {
+            const auto* interaction = mInteractions.Hint(mCharacters.Player());
+            if (!interaction || interaction->prompt.empty()) return false;
+            text.SetText(interaction->prompt);
+            return true;
+        });
     }
-    auto* shot = CreateActor<DialogueShot>();
+    else
+    {
+        mHud.textConditions.erase(StandardHud::InteractionHint);
+        mInteractions.Hint(nullptr);
+    }
+
+    // 編集時の削除・再追加では Actor を再利用し、再生中の会話だけを止める。
+    mDialogueVisibleInLayout = layout.Find(StandardHud::DialogueBox) != nullptr;
+    if (!mDialogueVisibleInLayout)
+    {
+        if (mDialogue && mDialogue->IsPlaying())
+        {
+            mDialogue->Cancel();
+            SyncPlayerDialogue();
+        }
+        return;
+    }
+    if (mDialogue) return;
+
+    MessageBoxActor::Desc box;
+    auto choices = StandardUI::Menu();
+    const auto* scene = GetSceneLayoutDesc();
+    const auto* style = scene && scene->dialogueStyle ? &*scene->dialogueStyle : nullptr;
+    box.font = StandardFont(style ? style->fontSize : 24);
+    if (style) choices.layout.size.x = style->choiceWidth;
     box.pauseGame = true;
     box.enableBToClose = false;
-    auto* message = CreateHudMessageBox(id, box);
+    auto* message = CreateHudMessageBox(StandardHud::DialogueBox, box);
     message->SetKeepEnvironmentRunning(true);
-    if (choices)
-    {
-        if (!choices->font)
-        {
-            choices->font = box.font;
-        }
-        choices->allowCancel = false;
-        choices->pauseGame = true;
-        auto* list = CreateActor<ChoiceListActor>(*choices);
-        list->SetKeepEnvironmentRunning(true);
-        message->AttachChoiceList(list);
-    }
+    choices.font = box.font;
+    choices.allowCancel = false;
+    choices.pauseGame = true;
+    auto* list = CreateActor<ChoiceListActor>(choices);
+    list->SetKeepEnvironmentRunning(true);
+    message->AttachChoiceList(list);
+    auto* shot = CreateActor<DialogueShot>();
     DialogueController::Display display{
-        ScenarioPlayer::MessageBox(*message), [message] { message->Hide(); }, choices.has_value()};
-    auto& controller = mDialogues.emplace_back(std::move(id), std::make_unique<DialogueController>(
-        *this, *shot, std::move(display)));
-    return controller.second.get();
+        ScenarioPlayer::MessageBox(*message), [message] { message->Hide(); }, true};
+    mDialogue = std::make_unique<DialogueController>(*this, *shot, std::move(display));
 }
 
 } // namespace toy::kit

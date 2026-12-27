@@ -13,7 +13,7 @@
 | `IScene::DefineWorld` | `RegisterPlayer`, `RegisterNPC`, `RegisterEnemy`, `SetLayout`, `SetSpawnDifficulty`, `SetPhases`, `RegisterScenario` | 生成方法、配置、進行、台本を登録 |
 | `IScene::OnLayoutLoaded` | `FindMarker`, `GetSceneLayoutDesc` | 確定した配置を参照 |
 | `IScene::SpawnCharacters` | `SpawnLayoutPlayer`, `SetPlayer`, `RegisterNPCInteraction` | プレイヤー生成と NPC 操作の登録。この後に NPC と敵が配置される |
-| `IScene::DefineUI` | `SetHudLayout`, `Hud`, `CreateInteractionHint` | HUD と操作案内 |
+| `IScene::DefineUI` | `SetHudLayout`, `Hud`, `StandardHud::Slots` | HUD と操作案内 |
 | `IScene::ProcessInput` / `Update` | `ProcessPlayerInput`, `RequestChange`, `EmitSignal` | 入力、ゲームルール、進行 |
 | `IScene::UnloadScene` | 自前の状態を解除 | シーン所有のキャラクターは解放済み |
 
@@ -106,7 +106,7 @@ protected:
 上の例は進行部分の抜粋です。実行には次の準備が必要です。
 
 1. 敵スポナーの `id` を `Camp`、NPC の `targetId` を `Master` に設定します。すべての敵スポナーと NPC に固有の配置 ID が必要です。
-2. プレイヤーを `SpawnLayoutPlayer()` で生成し、`DefineUI()` で `CreateDialogue()` に会話枠と選択肢リストを渡します。
+2. プレイヤーを `SpawnLayoutPlayer()` で生成し、HUD に `DialogueBox` と `InteractionHint` を配置します。
 3. C++ だけで作る場合は `ConfigureGame` で `flow.GetEventRegistry().Register({"OniTaiji.GoSnow"});` と同様に GoField も登録します。[鬼退治](../../Game/OniTaiji/KitGear/Events.json) では JSON から登録するので C++ 側の登録は不要です。`OniTaiji.GoSnow` を受け取る `FlowDefinition` を使います。フェーズ内の イベント遷移があれば先に処理されます。
 
 配置確定後にフェーズ定義と配置 ID が検証されます。エラー時は `LayoutBlocked()` が true になり、敵と NPC の配置が抑止されます。10 体撃破の集計、出現状態の変更、会話の紐付けはシーンが行います。

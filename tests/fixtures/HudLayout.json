@@ -34,6 +34,7 @@
     },
     {
       "id": "InteractionHint",
+      "widget": { "fontSize": 24 },
       "type": "Text",
       "layout": { "anchor": "Bottom", "offset": [0, -98], "size": [340, 32] }
     },

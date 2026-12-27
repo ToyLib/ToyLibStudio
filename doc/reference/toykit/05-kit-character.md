@@ -170,7 +170,7 @@ RegisterEnemy(c.id, std::move(create));
 
 `DefineWorld()` または `SpawnCharacters()` で `OnNPCSpawned("Master", [this](toy::kit::Prefab& body) { /* ... */ });` を登録する。自動登録または NPCFactory が返した個体ごとに位置、向き、倍率を適用してから呼ばれる。型ごとに最後の登録が有効。配置をすべて自前で処理する PlacementFactory には適用されない。
 
-`CreateInteractionHint` は `InteractionList::Hint` で案内した操作を記録する。次の入力で最寄りの対象が変わっていれば、その入力で別の操作を実行しない。
+標準 HUD の `InteractionHint` は `InteractionList::Hint` で案内した操作を記録する。次の入力で最寄りの対象が変わっていれば、その入力で別の操作を実行しない。
 
 独自操作は `RegisterNPCInteraction` で型ごとに登録し、定義の操作より優先する。`OnNPCSpawned` と併用できる。[Star Relay](../../../Game/StarRelay/Scenes/RelayScene.h) は `RegisterNPCInteraction` で星の受け渡しを登録する。
 

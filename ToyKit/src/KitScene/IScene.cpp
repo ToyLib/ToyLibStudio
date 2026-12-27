@@ -35,14 +35,11 @@ const ProjectDefaults& IScene::Defaults() const
 
 void IScene::SyncPlayerDialogue()
 {
-    bool playing = false;
-    for (const auto& entry : mDialogues)
+    const bool playing = mDialogue && mDialogue->IsPlaying();
+    if (!playing && mDialogueSpeaker.Resolve())
     {
-        if (entry.second->IsPlaying())
-        {
-            playing = true;
-            break;
-        }
+        mCharacters.SetNPCDialogue(mDialogueSpeaker.Resolve(), false);
+        mDialogueSpeaker = {};
     }
     if (auto* player = PlayerRuntime())
     {
@@ -306,6 +303,7 @@ void IScene::InitScene(const SceneDefinitionResolver& resolver)
         return ReadPlayerGauge(source, gauge);
     });
     mHud.SetWidgetFactory([this] { return CreateActor<Actor>(); });
+    mHud.syncStandardHud = [this](const HudLayoutDesc& hud) { SyncStandardHud(hud); };
     DefineUI();
     for (const auto& [id, phase] : mPhases.Desc().phases)
         for (const auto& slot : phase.events)
@@ -327,10 +325,7 @@ void IScene::Unload()
     }
     mEvents->DispatchPhaseExits();
     EmitSignal(Events::Scene::Exited, {{"sceneId",id}});
-    for (auto& [id, dialogue] : mDialogues)
-    {
-        dialogue->Cancel();
-    }
+    if (mDialogue) mDialogue->Cancel();
     mPendingInteraction = 0;
     if (mResultMenu)
     {
@@ -369,7 +364,9 @@ void IScene::Unload()
     mConnections.clear();
     mEvents->EndScene();
     mEvents = std::make_shared<EventBus>();
-    mDialogues.clear();
+    mDialogue.reset();
+    mDialogueSpeaker = {};
+    mDialogueVisibleInLayout = false;
 
     mFixedCamera = {};
     mAudio.Release();
@@ -478,13 +475,9 @@ bool IScene::SetupStagedDialogue(std::function<void()> onFailure)
     if (!mCharacters.PlacedNPC(stage.first).Resolve() || !mCharacters.PlacedNPC(stage.second).Resolve() ||
         !UseFixedCamera(stage.eye, stage.target)) return false;
 
-    MessageBoxActor::Desc box;
-    box.font = StandardFont(24);
-    auto* dialogue = CreateDialogue("MessageBox", box);
-    if (!dialogue) return false;
-    SetPhaseScenarioPlayer([this, dialogue, stage, onFailure = std::move(onFailure)](const std::string& scenario) {
+    SetPhaseScenarioPlayer([this, stage, onFailure = std::move(onFailure)](const std::string& scenario) {
         // フェーズの再入場で再生成された演者も配置 ID から引き直す。
-        if (!dialogue->Play(scenario, {stage.first, mCharacters.PlacedNPC(stage.first)},
+        if (!Dialogue() || !Dialogue()->Play(scenario, {stage.first, mCharacters.PlacedNPC(stage.first)},
                             {stage.second, mCharacters.PlacedNPC(stage.second)}, {}, {.duration = stage.duration}))
         {
             toy::LogError("Scene %s: could not start %s", GetSceneID(), scenario.c_str());

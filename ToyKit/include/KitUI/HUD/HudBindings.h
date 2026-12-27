@@ -52,9 +52,9 @@ public:
     void BindGauge(std::string id, std::function<float()> ratio);
     void UpdateValues();
     void ShowGaugeWhen(std::string id, Visible condition)
-    { gaugeConditions.insert_or_assign(std::move(id), std::move(condition)); }
+    { CheckBindingId(id); gaugeConditions.insert_or_assign(std::move(id), std::move(condition)); }
     void ShowTextWhen(std::string id, std::function<bool(TextSpriteComponent&)> condition)
-    { textConditions.insert_or_assign(std::move(id), std::move(condition)); }
+    { CheckBindingId(id); textConditions.insert_or_assign(std::move(id), std::move(condition)); }
 
     void Bind(std::string id, HudSlotType type, UIRect fallback, Apply apply,
               Visible visible = {}, Show show = {});
@@ -121,6 +121,10 @@ private:
     std::map<std::string, Widget> widgets;
     std::function<Actor*()> createWidget;
     friend struct SceneDiagnostics;
+    friend class IScene;
+    void CheckBindingId(const std::string& id) const;
+    bool installingLayout = false;
+    std::function<void(const HudLayoutDesc&)> syncStandardHud;
     struct ValueBinding
     {
         HudSlotType type;

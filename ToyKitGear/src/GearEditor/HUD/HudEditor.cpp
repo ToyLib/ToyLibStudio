@@ -314,8 +314,24 @@ bool HudEditor::DeleteSelected()
     return true;
 }
 
+bool HudEditor::AddStandardSlot(const std::string& id)
+{
+    const auto* slot = StandardHud::Find(id);
+    if (!slot || hud.Find(id)) return false;
+    hud.slots.push_back(*slot);
+    selected = slot->id;
+    Changed();
+    return true;
+}
+
 void HudEditor::AddSlot()
 {
+    if (StandardHud::Find(newId))
+    {
+        status = Tr("Reserved ID. Use Add standard HUD.");
+        failed = true;
+        return;
+    }
     if (!DefinitionPaths::ValidId(newId) || Find(hud.slots, newId))
     {
         status = Tr("Use a unique ID starting with a letter (A-Z, a-z, 0-9, _).");
@@ -468,6 +484,21 @@ void HudEditor::DrawContents(const UIRect& screen, bool shared)
     {
         Reparent(change.id, change.parent, screen);
         return;
+    }
+    ImGui::SetNextItemWidth(-1);
+    if (ImGui::BeginCombo("##standardHud", Tr("Add standard HUD")))
+    {
+        bool added = false;
+        for (const auto& standard : StandardHud::Slots())
+        {
+            const char* title = standard.id == StandardHud::InteractionHint ? Tr("Interaction hint") : Tr("Dialogue box");
+            const auto name = std::string(title) + "  (" + standard.id + ")";
+            ImGui::BeginDisabled(hud.Find(standard.id) != nullptr);
+            if (ImGui::Selectable(name.c_str())) added = AddStandardSlot(standard.id);
+            ImGui::EndDisabled();
+        }
+        ImGui::EndCombo();
+        if (added) return;
     }
     const auto location = Locate(hud.slots, selected);
     auto* slot = location.Slot();

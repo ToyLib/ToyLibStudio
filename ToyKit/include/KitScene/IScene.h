@@ -305,8 +305,6 @@ protected:
     void RegisterNPCInteraction(std::string type, InteractionDesc desc);
     void BindInteraction(Prefab& npc, const std::string& target, const InteractionSpec& spec);
     void RegisterScenarioSlot(const PhaseScenario& slot, std::string phase = {});
-    void CreateInteractionHint(std::string id);
-    TextSpriteComponent* CreateInteractionHint(std::string id, UIRect fallback, std::shared_ptr<TextFont> font);
     // 次の登録やシーン退出をまたいで保持しない。
     const InteractionDesc* CurrentInteraction() const { return mInteractions.Find(mCharacters.Player()); }
     // 決定ボタンを変更する場合は ProcessInput から呼び出す。
@@ -347,9 +345,8 @@ protected:
         return actor;
     }
 
-    // 二人の会話と HUD をまとめて登録し、シーン退出時に自動で中断する。
-    DialogueController* CreateDialogue(std::string id, MessageBoxActor::Desc box,
-                                       std::optional<ChoiceListActor::Desc> choices = {});
+    // 標準の会話枠が配置されている間だけ利用可能。
+    DialogueController* Dialogue() const { return mDialogueVisibleInLayout ? mDialogue.get() : nullptr; }
     MessageBoxActor* CreateHudMessageBox(std::string id, const MessageBoxActor::Desc& desc = {});
 
     // シーン終了時に自動で破棄する。描画できない環境や不正な寸法では nullptr。
@@ -531,7 +528,10 @@ private:
     void UpdateHud();
     HudBindings mHud;
     std::optional<HudLayoutDesc> mCodeHud;
-    std::vector<std::pair<std::string, std::unique_ptr<DialogueController>>> mDialogues;
+    std::unique_ptr<DialogueController> mDialogue;
+    TargetHandle mDialogueSpeaker;
+    bool mDialogueVisibleInLayout = false;
+    void SyncStandardHud(const HudLayoutDesc& layout);
     void SyncPlayerDialogue();
     toy::MessageBoxActor* mHudSample = nullptr;
     toy::Actor* mHudImageActor = nullptr;

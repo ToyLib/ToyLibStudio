@@ -44,6 +44,7 @@ public:
     std::vector<std::string> AvailableHuds() const;
     std::vector<std::string> PlayerResources() const;
     void Save();
+    bool AddStandardSlot(const std::string& id);
     HudLayoutDesc hud;
     std::vector<std::string> captureIds, capturePresets;
 

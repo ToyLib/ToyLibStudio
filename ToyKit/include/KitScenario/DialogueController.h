@@ -10,7 +10,7 @@ struct DialogueActor
     TargetHandle target;
 };
 
-// シーン所有の会話。通常は IScene::CreateDialogue で生成する。
+// シーン所有の会話。標準 HUD の DialogueBox を配置すると IScene::Dialogue() で取得できる。
 class DialogueController
 {
 public:

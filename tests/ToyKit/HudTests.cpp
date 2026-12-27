@@ -24,6 +24,27 @@ void HudDocuments()
         catch (const std::runtime_error&) { return true; }
         return false;
     };
+    HudBindings bindings;
+    for (const auto& slot : StandardHud::Slots())
+    {
+        bool reserved = false;
+        try { bindings.BindText(slot.id, [] { return "override"; }); }
+        catch (const std::invalid_argument&) { reserved = true; }
+        CHECK(reserved);
+    }
+    HudLayoutDesc standard{"Field", StandardHud::Slots()};
+    CHECK(ParseHudLayout(HudLayoutJson(standard)) == standard);
+    auto invalid = standard;
+    invalid.slots.front().widget->text = "fixed";
+    CHECK(rejects([&] { invalid.Validate(); }));
+    invalid.slots.front().widget.reset();
+    CHECK(rejects([&] { invalid.Validate(); }));
+    invalid = standard;
+    invalid.slots.back().type = HudSlotType::Panel;
+    CHECK(rejects([&] { invalid.Validate(); }));
+    invalid = standard;
+    invalid.slots.back().children.push_back(standard.slots.front());
+    CHECK(rejects([&] { invalid.Validate(); }));
     HudDocument doc(game_entry::ProjectData(root), "Field");
     doc.Reload();
     CHECK(doc.IsNew() && doc.Baseline().id == "Field");

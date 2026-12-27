@@ -3,12 +3,6 @@
 
 namespace onitaiji {
 
-void FieldScene::DefineUI()
-{
-    CreateInteractionHint("InteractionHint");
-    CreateDialogue("DialogueBox", {}, toy::kit::StandardUI::Menu());
-}
-
 void FieldScene::SpawnCharacters()
 {
     mPlayer = SpawnLayoutPlayer({}, {.requiresCombat = true});
