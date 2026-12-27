@@ -29,6 +29,14 @@ std::string Application::ConfigureGame(toy::kit::GameFlow& flow)
 {
     // ここでは生成可能なシーンを登録する。登録順は再生順に影響しない。
     // KitGear/GameFlow.json の各ルートが、現在の SceneID と イベント から遷移先を選ぶ。
+    using namespace toy::kit;
+    session.inventory = std::make_shared<Inventory>(LoadItemCatalog(DefinitionPaths(*GetAssetManager())));
+    session.sceneEvents = flow.SubscribeSceneEvents([this, &flow](GameFlow::SceneEvent event) {
+        if (event != GameFlow::SceneEvent::Ready) return;
+        if (flow.CurrentRegisteredID() == onitaiji::TitleScene::SceneID) session.inventory->Clear();
+        if (auto* field = dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene()))
+            field->BindInventory(session.inventory);
+    });
     flow.RegisterScene<onitaiji::TitleScene>();
     flow.RegisterScene<onitaiji::PrologueScene>();
     SetDefaultFlowScene<onitaiji::FieldScene>();

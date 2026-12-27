@@ -1,3 +1,4 @@
+#include "KitItem/Inventory.h"
 #include "Utils/Log.h"
 #include "KitScene/IScene.h"
 #include "KitCharacter/CharacterRuntime.h"
@@ -64,12 +65,26 @@ void IScene::BindPlacement(Prefab& body, const std::string& target, const Intera
                 const auto& collector = player->GetBody().DefinitionId();
                 if (collector.empty()) return;
                 auto event = mEvents->Registry().Make({spec.signal, {{"itemId", spec.itemId}, {"collectorId", collector}}}, source);
+                if (!mInventory || !mInventory->Catalog().Find(spec.itemId))
+                {
+                    toy::LogError("Missing inventory or item: %s", spec.itemId.c_str());
+                    return;
+                }
+                if (!mInventory->Add(spec.itemId))
+                {
+                    mFullHint = 1.5f;
+                    EmitSignal(Events::Inventory::Full, {{"itemId", spec.itemId}});
+                    return;
+                }
+                mFullHint = 0;
                 mCollected.insert(target);
                 auto object = std::move(it->second);
                 mCollectibles.erase(it);
                 object->Despawn();
                 object.reset();
                 mEvents->EmitSignal(std::move(event));
+                EmitSignal(Events::Inventory::Changed,
+                           {{"itemId", spec.itemId}, {"count", std::int64_t(mInventory->Count(spec.itemId))}});
             }
             else mEvents->EmitSignal(spec.signal, {{"placementId", target}}, source);
             mPendingInteraction = source.instanceId;
@@ -113,6 +128,11 @@ void IScene::SyncStandardHud(const HudLayoutDesc& layout)
     if (layout.Find(StandardHud::InteractionHint))
     {
         Hud().ShowTextWhen(StandardHud::InteractionHint, [this](TextSpriteComponent& text) {
+            if (mFullHint > 0)
+            {
+                text.SetText("これ以上持てません");
+                return true;
+            }
             const auto* interaction = mInteractions.Hint(mCharacters.Player());
             if (!interaction || interaction->prompt.empty()) return false;
             text.SetText(interaction->prompt);

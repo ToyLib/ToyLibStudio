@@ -40,6 +40,7 @@ namespace toy { class ConfirmDialogActor; class NineSliceSpriteComponent; }
 
 namespace toy::kit {
 
+class Inventory;
 class SceneDefinitionResolver;
 struct SceneObjects;
 struct ResolvedSceneCharacters;
@@ -194,6 +195,9 @@ public:
     bool OpenMenu(const std::string& id);
     bool IsMenuOpen(const std::string& id) const;
     bool CloseMenu(const std::string& id); // 最前面のみ
+
+    // 取得物を受け取る所持品。共有する範囲は Game が選ぶ。
+    void BindInventory(std::shared_ptr<Inventory> inventory) { mInventory = std::move(inventory); }
 
     // この Scene の間だけ出す項目（「再開」の次に並ぶ）
     virtual std::vector<MenuAction> GetPauseMenuItems();
@@ -523,6 +527,8 @@ private:
     InteractionList mInteractions;
     std::map<std::string, std::unique_ptr<Prefab>> mCollectibles;
     std::vector<std::unique_ptr<Prefab>> mStaticBodies;
+    std::shared_ptr<Inventory> mInventory;
+    float mFullHint = 0.f;
     std::set<std::string> mCollected;
     std::map<std::string, InteractionSpec> mObjectInteractions;
     void BindCollectible(std::unique_ptr<Prefab> body, const PlacementDesc& item, const InteractionSpec& spec);

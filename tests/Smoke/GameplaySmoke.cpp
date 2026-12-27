@@ -2663,11 +2663,17 @@ void CheckPhasedPickup(toy::Application& app)
             });
         }
     } scene;
+    auto bag = std::make_shared<Inventory>(ItemCatalog({{.id="Brick", .name="Brick", .maxStack=1}}));
+    scene.BindInventory(bag);
     scene.Init({&app});
+    CHECK(bag->Add("Brick"));
+    scene.ProcessPlayerInput({}, true);
+    scene.Tick(0.f);
+    CHECK(scene.reactions == 0 && scene.CurrentInteraction() && bag->Remove("Brick"));
     CHECK(scene.Phases().Current() == "Collect" && scene.CurrentInteraction());
     scene.ProcessPlayerInput({}, true);
     scene.Tick(0.f);
-    CHECK(scene.Phases().Current() == "Done" && scene.reactions == 1);
+    CHECK(scene.Phases().Current() == "Done" && scene.reactions == 1 && bag->Count("Brick") == 1);
     const auto& item = scene.GetSceneLayoutDesc()->staticObjects.front();
     scene.StaticObjects().at(item.type)(item);
     scene.ProcessPlayerInput({}, true);
@@ -2707,6 +2713,7 @@ struct Room : IScene
     PlacementDesc peach{.type = "Object/Peach", .targetId = "Peach1"};
     void CheckCollect()
     {
+        BindInventory(std::make_shared<Inventory>(ItemCatalog({{.id="Peach", .name="桃"}})));
         const int before = collected;
         ObjectAsset asset;
         asset.desc.id = "Peach";

@@ -54,6 +54,7 @@ void IScene::Tick(float deltaTime)
     const bool paused = ui && ui->IsGamePaused();
     if (!paused)
     {
+        if (mFullHint > 0) mFullHint -= deltaTime;
         mPostEffect.Update(deltaTime);
     }
 
@@ -346,6 +347,8 @@ void IScene::Unload()
     mInteractions.Clear();
     mStaticBodies.clear();
     mCollectibles.clear();
+    mInventory.reset();
+    mFullHint = 0;
     mCollected.clear();
     mNPCInteractions.clear();
     mPhaseScenarioPlayer = {};

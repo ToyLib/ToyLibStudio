@@ -255,6 +255,7 @@ int main(int argc, char** argv)
         confirm();
         CHECK(picked.size() == before + 1);
     }
+    CHECK(app.Items().Count("Peach") == peachCount);
     CHECK(picked.size() == peachCount && midBossEntries == 1 && field->Phases().Current() == "MidBoss");
     CHECK(!master(field));
     for (int i = 0; i < 20; ++i) step();
@@ -308,6 +309,7 @@ int main(int argc, char** argv)
     chooseTravel(0);
     CHECK(goSnow == 1);
     ready();
+    CHECK(app.Items().Count("Peach") == peachCount);
     auto* snow = dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene());
     CHECK(snow && snow->AllowsPause() && std::string_view(snow->GetSceneID()) == "Snow");
     CHECK(snow->CapturePresets().contains("PlayerCamera"));
@@ -391,10 +393,12 @@ int main(int argc, char** argv)
     }
     ready();
     CHECK(flow.CurrentRegisteredID() == "Field");
+    CHECK(app.Items().Count("Peach") == peachCount);
     flow.EmitSignal("OniTaiji.PlayerSpawnFailed");
     step();
     ready();
     CHECK(flow.CurrentRegisteredID() == "Title");
+    CHECK(app.Items().Items().empty());
     app.Shutdown();
     fs::remove_all(temp);
     std::cout << "OniTaiji: Title -> Prologue -> Field, " << peachCount << " peaches, MidBoss, MasterTalk -> Snow, 10 defeats -> Field passed\n";
