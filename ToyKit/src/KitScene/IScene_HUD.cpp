@@ -36,6 +36,12 @@ bool IScene::ApplyHud(const SceneDefinitionResolver& resolver)
         toy::LogWarn("[Scene] %s", issue.c_str());
     }
     if (!layout) return false;
+    try { LoadMenus(mMenuRoots, &*layout); }
+    catch (const std::exception& e)
+    {
+        toy::LogWarn("[Scene] HUD menus: %s", e.what());
+        return false;
+    }
     mHud.SetLayout(std::move(*layout), GetUIRootRect(mApp->GetRenderer()));
     return true;
 }

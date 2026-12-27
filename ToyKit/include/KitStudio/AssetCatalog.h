@@ -25,4 +25,15 @@ inline std::vector<std::string> Definitions(const DefinitionPaths& paths, const 
     std::erase_if(files, [&](const auto& file) { return Folder(file) != folder; });
     return files;
 }
+
+enum class Kind { Folder, Image, Model, Audio, Definition, Other };
+enum class DefinitionKind { Other, Flow, Asset, Layout };
+
+struct AssetCatalog
+{
+    using Path = std::filesystem::path;
+    struct Entry { Path file; Kind kind; };
+    static std::vector<Entry> Scan(const Path& directory);
+    static DefinitionKind Classify(const Path& logical);
+};
 }

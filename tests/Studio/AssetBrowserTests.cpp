@@ -68,6 +68,7 @@ void RunAssetBrowserTests()
     CHECK(lib.Designer(root / "Projectiles/Orb.json") == "AssetDesigner");
     CHECK(lib.Designer(root / "GameFlow.json") == "FlowDesigner");
     CHECK(lib.Designer(source).empty());
+    CHECK(!lib.CanModify(root / "Art/Images"));
     auto dir = lib.Create(root / "Art/Images","Terrain");
     auto file = lib.Create(dir,"Grass.PNG",source);
     CHECK(lib.Logical(file) == "Definitions/Textures/Terrain/Grass.PNG");

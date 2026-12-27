@@ -277,7 +277,7 @@
 
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
-| [`KitStudio/AssetCatalog.h`](../../../ToyKit/include/KitStudio/AssetCatalog.h) | — | 個別 |
+| [`KitStudio/AssetCatalog.h`](../../../ToyKit/include/KitStudio/AssetCatalog.h) | `Kind`, `DefinitionKind`, `AssetCatalog` | 個別 |
 | [`KitStudio/AssetOperations.h`](../../../ToyKit/include/KitStudio/AssetOperations.h) | `AssetOperations` | 個別 |
 | [`KitStudio/AssetReferences.h`](../../../ToyKit/include/KitStudio/AssetReferences.h) | `DefinitionFiles` | 個別 |
 | [`KitStudio/BehaviorProject.h`](../../../ToyKit/include/KitStudio/BehaviorProject.h) | `BehaviorCatalog`, `BehaviorEdit`, `BehaviorSave`, `BehaviorProject` | 個別 |
@@ -287,7 +287,7 @@
 | [`KitStudio/ItemDocument.h`](../../../ToyKit/include/KitStudio/ItemDocument.h) | `ItemDocument` | 個別 |
 | [`KitStudio/MenuDocument.h`](../../../ToyKit/include/KitStudio/MenuDocument.h) | `MenuDocument` | 個別 |
 | [`KitStudio/ProjectileDocument.h`](../../../ToyKit/include/KitStudio/ProjectileDocument.h) | `ProjectileDocument` | 個別 |
-| [`KitStudio/StandardAssets.h`](../../../ToyKit/include/KitStudio/StandardAssets.h) | `AssetGroup` | 個別 |
+| [`KitStudio/StandardAssets.h`](../../../ToyKit/include/KitStudio/StandardAssets.h) | `CopyError`, `AssetGroup` | 個別 |
 | [`KitStudio/TerrainDocument.h`](../../../ToyKit/include/KitStudio/TerrainDocument.h) | `TerrainDocument` | 直接 |
 | [`KitStudio/TerrainMesh.h`](../../../ToyKit/include/KitStudio/TerrainMesh.h) | `TerrainMesh` | 個別 |
 

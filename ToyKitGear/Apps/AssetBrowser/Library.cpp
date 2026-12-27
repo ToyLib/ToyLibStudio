@@ -1,5 +1,5 @@
 #include "KitCore/DefinitionPaths.h"
-#include "AssetDesigner/Document.h"
+#include "KitStudio/AssetCatalog.h"
 #include "KitCore/ProjectPaths.h"
 #include "Library.h"
 #include <stdexcept>
@@ -14,28 +14,6 @@ std::string Lower(std::string text)
         c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     }
     return text;
-}
-
-static Kind Type(const Path& file)
-{
-    auto ext = Lower(Utf8(file.extension()));
-    if (ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".bmp" || ext == ".webp")
-    {
-        return Kind::Image;
-    }
-    if (ext == ".gltf" || ext == ".glb")
-    {
-        return Kind::Model;
-    }
-    if (ext == ".wav" || ext == ".ogg")
-    {
-        return Kind::Audio;
-    }
-    if (ext == ".json")
-    {
-        return Kind::Definition;
-    }
-    return Kind::Other;
 }
 
 static bool Inside(const Path& file, const Path& base)
@@ -70,18 +48,10 @@ void Library::Refresh()
         {
             hasAssets = true;
         }
-        for (const auto& entry : fs::recursive_directory_iterator(dir, fs::directory_options::skip_permission_denied))
+        for (const auto& entry : toy::kit::assets::AssetCatalog::Scan(dir))
         {
-            if (entry.is_symlink() || (!entry.is_directory() && !entry.is_regular_file()))
-            {
-                continue;
-            }
-            auto name = Utf8(entry.path().filename());
-            if (name == ".DS_Store")
-            {
-                continue;
-            }
-            entries.push_back({entry.path(), entry.is_directory() ? Kind::Folder : Type(entry.path()), name, Lower(name)});
+            auto name = Utf8(entry.file.filename());
+            entries.push_back({entry.file, entry.kind, name, Lower(name)});
         }
         if (dir.parent_path() == engine)
         {
@@ -114,28 +84,14 @@ Path Library::Logical(const Path& file) const
 
 std::string Library::Designer(const Path& file) const
 {
-    if (!Inside(file, root) || Lower(Utf8(file.extension())) != ".json")
+    using namespace toy::kit::assets;
+    if (!Inside(file, root)) return {};
+    switch (AssetCatalog::Classify(Logical(file)))
     {
-        return {};
+    case DefinitionKind::Flow: return "FlowDesigner";
+    case DefinitionKind::Asset: return "AssetDesigner";
+    case DefinitionKind::Layout: return Utf8(project.game.filename());
+    default: return {};
     }
-    auto logical = Logical(file);
-    auto folder = logical.parent_path();
-    if (logical == Paths::Flow())
-    {
-        return "FlowDesigner";
-    }
-    if (!Folder(logical).empty())
-    {
-        return "AssetDesigner";
-    }
-    if (Inside(folder, Paths::Folder(Paths::Scenarios)) || (Inside(folder, Paths::Folder(Paths::Scenes)) && logical.filename() == Paths::SceneFilename(Paths::SceneFile::Phases)))
-    {
-        return "FlowDesigner";
-    }
-    if (folder.parent_path() == Paths::Folder(Paths::Scenes) && file.filename() == Paths::SceneFilename(Paths::SceneFile::Layout))
-    {
-        return Utf8(project.game.filename());
-    }
-    return {};
 }
 }

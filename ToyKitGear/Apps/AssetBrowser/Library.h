@@ -1,10 +1,11 @@
 #pragma once
+#include "KitStudio/AssetCatalog.h"
 #include "KitStudio/AssetOperations.h"
 #include "Common/Project.h"
 
 namespace studio::assets {
 using Path = fs::path;
-enum class Kind { Folder, Image, Model, Audio, Definition, Other };
+using toy::kit::assets::Kind;
 inline constexpr const char* Labels[] = {"Folder","Image","Model","Audio","JSON","Other"};
 struct Item
 {

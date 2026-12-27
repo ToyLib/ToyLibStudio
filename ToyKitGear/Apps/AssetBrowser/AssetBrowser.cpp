@@ -609,6 +609,7 @@ struct Application::Workspace
         else if (kind != Kind::Folder)
         {
             ImGui::SeparatorText(Tr("Read only"));
+            if (library->Managed(selected)) return;
             ImGui::TextWrapped(Tr("Destination: %s"),Utf8(library->Logical(target)).c_str());
             if (ImGui::BeginCombo("##target",Tr("Choose Project folder")))
             {

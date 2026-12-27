@@ -603,7 +603,7 @@ private:
     std::map<std::string, RegisteredMenu> mMenus;
     std::map<std::string, MenuProvider> mMenuProviders;
     std::set<std::string> mMenuRoots;
-    void LoadMenus(const std::set<std::string>& roots, bool replace);
+    void LoadMenus(std::set<std::string> roots, const HudLayoutDesc* replace = nullptr);
     void CloseMenus();
     bool ShowMenu(const std::string& id, const UILayout* placement);
     MenuAction BindMenuAction(const MenuItemDesc& item, const std::string& id, bool pause, MenuHandler handler = {});

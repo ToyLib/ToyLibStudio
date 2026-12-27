@@ -8,9 +8,11 @@ protected:
     using Path = std::filesystem::path;
 private:
     Path game;
+    std::vector<Path> directories;
 public:
     const Path root;
-    explicit AssetOperations(const DefinitionPaths& paths) : game(paths.GameRoot()), root(paths.DataRoot()) {}
+    explicit AssetOperations(const DefinitionPaths& paths);
+    static bool Managed(const Path& file);
     bool CanModify(const Path& file) const;
     bool Writable(const Path& file) const;
     Path Create(const Path& dir, const std::string& name, const Path& source = {}) const;

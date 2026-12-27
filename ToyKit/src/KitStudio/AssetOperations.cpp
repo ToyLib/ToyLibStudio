@@ -11,7 +11,12 @@ static bool Inside(const Path& file, const Path& base)
     return !rel.empty() && std::find(rel.begin(), rel.end(), "..") == rel.end();
 }
 
-static bool Managed(const Path& file)
+AssetOperations::AssetOperations(const DefinitionPaths& paths) : game(paths.GameRoot()), root(paths.DataRoot())
+{
+    for (auto folder : DefinitionPaths::Folders) directories.push_back(paths.Directory(folder));
+}
+
+bool AssetOperations::Managed(const Path& file)
 {
     auto ext = file.extension().string();
     for (char& c : ext) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
@@ -22,7 +27,7 @@ bool AssetOperations::CanModify(const Path& file) const
 {
     if (file == root || !Writable(file) || Managed(file)) return false;
     if (fs::is_directory(file))
-        return file.parent_path() != root && fs::is_empty(file);
+        return std::ranges::find(directories, file) == directories.end() && fs::is_empty(file);
     return fs::is_regular_file(file);
 }
 

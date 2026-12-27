@@ -73,11 +73,18 @@ bool IScene::OpenMenu(const std::string& id)
     return ShowMenu(id, nullptr);
 }
 
-void IScene::LoadMenus(const std::set<std::string>& roots, bool replace)
+void IScene::LoadMenus(std::set<std::string> roots, const HudLayoutDesc* replace)
 {
     if (replace)
+    {
+        if (mFlow && mFlow->IsPauseMenuOpen()) throw std::runtime_error("Close pause menu before reloading");
         for (const auto& [id, menu] : mMenus)
             if (menu.file && IsMenuOpen(id)) throw std::runtime_error("Close menus before reloading");
+        if (!replace->pauseMenu.empty()) roots.insert(replace->pauseMenu);
+        if (mFlow && !mFlow->mPauseDesc.menuId.empty()) roots.insert(mFlow->mPauseDesc.menuId);
+        for (const auto& slot : replace->slots)
+            if (slot.menu) roots.insert(slot.menu->id);
+    }
 
     decltype(mMenus) next;
     const auto providers = MenuProviderIds();
@@ -85,6 +92,8 @@ void IScene::LoadMenus(const std::set<std::string>& roots, bool replace)
     {
         auto tree = ResolveMenus(Paths(), ReadMenu(Paths(), root));
         ValidateMenuTree(tree, mEvents->Registry(), &providers);
+        if (replace && (root == replace->pauseMenu || (mFlow && root == mFlow->mPauseDesc.menuId)) &&
+            tree.at(root).dynamic) throw std::runtime_error("Pause menu requires static actions");
         for (auto& [key, desc] : tree)
         {
             const auto old = mMenus.find(key);
@@ -103,7 +112,7 @@ void IScene::LoadMenus(const std::set<std::string>& roots, bool replace)
 
 void IScene::RequireMenu(const std::string& id)
 {
-    LoadMenus({id}, false);
+    LoadMenus({id});
     mMenuRoots.insert(id);
 }
 
@@ -248,9 +257,8 @@ std::vector<MenuAction> IScene::PauseActions(const std::string& id)
     if (id.empty()) return result;
     try
     {
-        const auto menu = ReadMenu(Paths(), id);
-        const auto providers = MenuProviderIds();
-        ValidateMenuTree(ResolveMenus(Paths(), menu), mEvents->Registry(), &providers);
+        if (!mMenus.contains(id)) LoadMenus({id});
+        const auto& menu = mMenus.at(id).desc;
         if (menu.dynamic) throw std::runtime_error("Pause menu requires static actions");
         for (const auto& item : menu.items) result.push_back(BindMenuAction(item, id, true));
     }
