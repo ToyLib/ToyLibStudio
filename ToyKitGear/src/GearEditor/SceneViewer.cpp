@@ -331,13 +331,13 @@ void SceneViewer::DrawPanel()
     ImGui::SameLine();
     const bool envDirty = session.EnvironmentDirty();
     const bool hudDirty = session.hud && session.hud->Dirty();
-    bool close = ImGui::Button((layoutDirty || session.audio.Dirty() || envDirty || hudDirty) ? Label("Discard & close") : Label("Close"));
-    ImGui::SetItemTooltip("%s", Tr("Closes the editor. Unsaved Stage, Layout, Environment, Audio and HUD changes are discarded."));
+    bool close = ImGui::Button((layoutDirty || session.audio.Dirty() || envDirty || hudDirty || session.menu.Dirty()) ? Label("Discard & close") : Label("Close"));
+    ImGui::SetItemTooltip("%s", Tr("Closes the editor. Unsaved Stage, Layout, Environment, Audio, HUD and Menu changes are discarded."));
     ImGui::Separator();
 
     // 言語によって長さが違うので、文字の幅を確保してから余りを均等に配る。
-    const char* titles[] = {Tr("Stage *"), Tr("Layout *"), Tr("Environment *"), Tr("Audio *"), Tr("HUD *")};
-    float spare = ImGui::GetContentRegionAvail().x - 4 * ImGui::GetStyle().ItemSpacing.x;
+    const char* titles[] = {Tr("Stage *"), Tr("Layout *"), Tr("Environment *"), Tr("Audio *"), Tr("HUD *"), Tr("Menu *")};
+    float spare = ImGui::GetContentRegionAvail().x - 5 * ImGui::GetStyle().ItemSpacing.x;
     for (const char* title : titles)
     {
         spare -= ImGui::CalcTextSize(title).x;
@@ -346,8 +346,8 @@ void SceneViewer::DrawPanel()
     ImGui::PushStyleColor(ImGuiCol_Header, theme::Primary());
     auto tab = [&](const char* label, SceneEditorTab id, const char* help) {
         const int index = id == SceneEditorTab::Stage ? 0 : id == SceneEditorTab::Layout ? 1
-                        : id == SceneEditorTab::Environment ? 2 : id == SceneEditorTab::Audio ? 3 : 4;
-        const float tabWidth = ImGui::CalcTextSize(titles[index]).x + spare / 5;
+                        : id == SceneEditorTab::Environment ? 2 : id == SceneEditorTab::Audio ? 3 : id == SceneEditorTab::HUD ? 4 : 5;
+        const float tabWidth = ImGui::CalcTextSize(titles[index]).x + spare / 6;
         if (ImGui::Selectable(label, mTab == id, 0, {tabWidth, ImGui::GetFrameHeight()}))
         {
             SelectTab(id);
@@ -372,6 +372,8 @@ void SceneViewer::DrawPanel()
     ImGui::BeginDisabled(session.owner->HasCodeHud());
     tab(hudDirty ? Label("HUD *") : "HUD", SceneEditorTab::HUD, Tr("Moves and resizes HUD boxes on the game screen."));
     ImGui::EndDisabled();
+    ImGui::SameLine();
+    tab(session.menu.Dirty() ? Label("Menu *") : Label("Menu"), SceneEditorTab::Menu, Tr("Menu Designer"));
     ImGui::PopStyleColor();
     ImGui::PopStyleVar();
     ImGui::Separator();
@@ -388,6 +390,10 @@ void SceneViewer::DrawPanel()
     else if (mTab == SceneEditorTab::HUD)
     {
         session.hud->DrawPanel(GetUIRootRect(GetApp()->GetRenderer()));
+    }
+    else if (mTab == SceneEditorTab::Menu)
+    {
+        session.menu.Draw();
     }
     else if (mTab == SceneEditorTab::Audio)
     {

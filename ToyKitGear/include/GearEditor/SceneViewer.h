@@ -31,7 +31,7 @@ private:
 
     GameFlow* mFlow;
     std::shared_ptr<void> mEvents;
-    enum class SceneEditorTab { Stage, Layout, Environment, Audio, HUD, Check };
+    enum class SceneEditorTab { Stage, Layout, Environment, Audio, HUD, Menu, Check };
     void SelectTab(SceneEditorTab tab);
     void SetPaused(bool paused);
     void DrawPanel();

@@ -7,6 +7,7 @@
 #include "Layout/LayoutPreview.h"
 #include "Layout/LayoutOverview.h"
 #include "HUD/HudEditor.h"
+#include "Menu/MenuEditor.h"
 #include "Layout/StagePanel.h"
 #include "Common/SceneFileControls.h"
 #include "AudioPanel.h"
@@ -38,6 +39,7 @@ struct SceneViewer::Session
     const SceneLayoutDocument& document;
     LayoutDraft draft;
     std::unique_ptr<HudEditor> hud;
+    MenuEditor menu{paths};
     LayoutPreview preview;
     Matrix4 view   { Matrix4::Identity };
     LayoutOverview overview;
