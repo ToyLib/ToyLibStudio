@@ -1,9 +1,36 @@
 #include "ToyLib.h"
 #include "FieldScene.h"
+#include "KitCharacter/AttackAction.h"
+#include <sstream>
 
 namespace onitaiji {
+namespace {
+std::string Number(float value)
+{
+    std::ostringstream text;
+    text << value;
+    return text.str();
+}
 
-void FieldScene::SetupInventory(std::shared_ptr<toy::kit::Inventory> bag)
+std::string Reason(toy::kit::SkillUseResult result)
+{
+    using toy::kit::SkillUseResult;
+    switch (result)
+    {
+    case SkillUseResult::Success: return {};
+    case SkillUseResult::NotLearned: return "まだ覚えていません。";
+    case SkillUseResult::NotUsableFromMenu: return "フィールドでのみ使用できます。";
+    case SkillUseResult::InvalidTarget: return "対象に使用できません。";
+    case SkillUseResult::InsufficientResource: return "MPが足りません。";
+    case SkillUseResult::CoolingDown: return "再使用までお待ちください。";
+    case SkillUseResult::Busy: return "動作中は使用できません。";
+    case SkillUseResult::NoEffect: return "HPは満タンです。";
+    }
+    return "使用できません。";
+}
+} // namespace
+
+void FieldScene::SetupPlayerMenus(std::shared_ptr<toy::kit::Inventory> bag)
 {
     using namespace toy::kit;
     BindInventory(bag);
@@ -28,6 +55,31 @@ void FieldScene::SetupInventory(std::shared_ptr<toy::kit::Inventory> bag)
         EmitSignal(Events::Item::Used, {{"itemId", id}, {"healed", std::int64_t(healed)}});
         if (bag->Count(id) != count)
             EmitSignal(Events::Inventory::Changed, {{"itemId", id}, {"count", std::int64_t(bag->Count(id))}});
+        return "HPが" + std::to_string(healed) + "回復しました";
+    });
+
+    RegisterMenuProvider("PlayerMagic", [this] {
+        MenuContent content;
+        auto* player = PlayerRuntime();
+        if (!player) return content;
+        if (auto mp = player->Resource("MP").lock())
+            content.status = "MP " + std::to_string(int(mp->pool.Value())) + " / " + Number(mp->pool.Max());
+        for (const auto& skill : player->Skills())
+        {
+            if (skill.category != SkillCategory::Magic) continue;
+            const auto result = skill_use::CanUseFromMenu(*player, skill.id);
+            content.entries.push_back({skill.id, skill.name, skill.resource + " " + Number(skill.cost),
+                skill.description + "\n再使用時間 " + Number(skill.cooldown) + "秒", skill.icon,
+                result == SkillUseResult::Success, Reason(result)});
+        }
+        return content;
+    }, [this](const std::string&, const std::string& id) -> std::string {
+        auto* player = PlayerRuntime();
+        if (!player) return "使用できません。";
+        const auto [result, healed] = skill_use::UseFromMenu(*player, id);
+        if (result != SkillUseResult::Success) return Reason(result);
+        Hud().UpdateValues();
+        EmitSignal(Events::Skill::Used, {{"skillId", id}, {"healed", std::int64_t(healed)}});
         return "HPが" + std::to_string(healed) + "回復しました";
     });
 }

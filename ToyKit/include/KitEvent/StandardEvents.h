@@ -20,6 +20,9 @@ inline constexpr char Damaged[] = "Character.Damaged";
 namespace Status {
 inline constexpr char HPChanged[] = "Status.HPChanged";
 }
+namespace Skill {
+inline constexpr char Used[] = "Skill.Used";
+}
 namespace Item {
 inline constexpr char Used[] = "Item.Used";
 inline constexpr char Collected[] = "Item.Collected";

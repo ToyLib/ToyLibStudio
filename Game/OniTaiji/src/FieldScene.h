@@ -11,7 +11,7 @@ class FieldScene : public toy::kit::IScene
 {
 public:
     explicit FieldScene(std::string id = "Field") : IScene(std::move(id)) {}
-    void SetupInventory(std::shared_ptr<toy::kit::Inventory> inventory);
+    void SetupPlayerMenus(std::shared_ptr<toy::kit::Inventory> inventory);
     void ProcessInput(const toy::InputState& input) override;
     void Update(float deltaTime) override;
 

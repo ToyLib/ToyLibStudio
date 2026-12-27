@@ -36,7 +36,7 @@ std::string Application::ConfigureGame(toy::kit::GameFlow& flow)
         if (flow.CurrentRegisteredID() == onitaiji::TitleScene::SceneID) session.inventory->Clear();
         if (auto* field = dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene()))
         {
-            field->SetupInventory(session.inventory);
+            field->SetupPlayerMenus(session.inventory);
         }
     });
     flow.RegisterScene<onitaiji::TitleScene>();

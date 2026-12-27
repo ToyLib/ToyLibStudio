@@ -5,6 +5,7 @@
   "pauseGame": true,
   "items": [
     {"label": "持ち物", "action": "OpenMenu", "target": "Inventory"},
+    {"label": "魔法", "action": "OpenMenu", "target": "Magic"},
     {"label": "閉じる", "action": "Close"}
   ]
 }

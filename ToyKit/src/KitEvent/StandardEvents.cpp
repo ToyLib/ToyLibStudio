@@ -28,6 +28,8 @@ std::span<const EventDesc> StandardEvents()
             {role, {"previousHp", Type::Integer}, {"currentHp", Type::Integer}}},
         {Events::Item::Collected, "アイテムを取得した", EventScope::Scene,
             {{"itemId", Type::String}, {"collectorId", Type::String, false}}},
+        {Events::Skill::Used, "メニューから技を使用した", EventScope::Scene,
+            {{"skillId", Type::String}, {"healed", Type::Integer}}},
         {Events::Item::Used, "アイテムを使用した", EventScope::Scene,
             {{"itemId", Type::String}, {"healed", Type::Integer}}},
         {Events::Inventory::Changed, "変更後の所持数", EventScope::Scene,

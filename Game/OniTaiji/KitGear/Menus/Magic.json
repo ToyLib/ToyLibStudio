@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "id": "Magic",
+  "title": "魔法",
+  "pauseGame": true,
+  "width": 600,
+  "itemHeight": 42,
+  "dynamic": {
+    "provider": "PlayerMagic",
+    "layout": "DetailList",
+    "visibleRows": 6,
+    "emptyText": "まだ魔法を覚えていません。",
+    "showIcon": true,
+    "showValue": true,
+    "showDescription": true,
+    "showStatus": true,
+    "showDisabledReason": true,
+    "refreshOnSelect": true,
+    "actionLabel": "使う",
+    "question": "{label}を使いますか？"
+  }
+}
