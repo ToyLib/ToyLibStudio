@@ -92,9 +92,11 @@ F10 の編集中に移動や再読み込みを選ぶと、下書きを破棄す�
 | API | 挙動 |
 |---|---|
 | `IScene::RegisterMenu(desc, handler, provider = {})` | シーンに静的項目または動的な項目供給元を登録します。決定時は ID とイベント名を同期通知します。 |
-| `IScene::OpenMenu(id)` / `IsMenuOpen(id)` / `CloseMenu(id)` | ID で表示・状態確認・最前面の終了を行います。各操作は成功または状態を bool で返します。 |
+| `IScene::OpenMenu(id)` / `IsMenuOpen(id)` / `CloseMenu(id)` | ID で表示・状態確認・最前面の終了を行います。未登録ならプロジェクトのメニュー定義を読み込みます。各操作は成功または状態を bool で返します。 |
 | `EnablePauseMenu(desc, handler = {})` / `IsPauseMenuOpen()` / `ClosePauseMenu()` | 共通ポーズメニューを設定し、開閉状態の確認や明示的な終了を行います。 |
 | `IScene::AllowsPause()` / `GetPauseMenuItems()` | シーンでポーズ可能か、シーン固有の項目があるかを指定します。項目は再開、シーン固有、ゲーム共通の順です。 |
+| `MenuDocument::Open` / `Create` / `Save` / `Delete` | ID ごとの編集、外部変更の検出、削除前の参照検査を担当します。 |
+| `MenuDocument::EventNames` / `Preview` | 通知可能なイベント名と、編集中のルートから検証したメニュー一覧を返します。 |
 | `MenuItemDesc::closeMenu` / `MenuAction::closeMenu` | `false` にするとメニューを維持したまま選択コールバックを実行します。 |
 | `KitStateMachine<T>::Register(...)` / `Start(initial)` | 更新・入場・退場コールバックを登録し、初期状態を一度だけ開始します。 |
 | `To(next)` / `Update(deltaTime)` | 遷移を予約し、次の更新の先頭で適用します。同じ状態への遷移では入退場処理を実行しません。 |

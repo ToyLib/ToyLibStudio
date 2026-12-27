@@ -142,6 +142,7 @@ C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Desig
 | 飛翔体 | `KitGear/Projectiles/<ID>.json` | [ProjectileDocument](../../../ToyKit/include/KitStudio/ProjectileDocument.h) の `Destination`、`Open`、`Save` |
 | 飛翔体の Lua | `KitGear/Scripts/Projectiles/<名前>.lua` | `ProjectileDocument::SelectScript`、[DefinitionPaths::ProjectileScript](../../../ToyKit/include/KitCore/DefinitionPaths.h) |
 | HUD の割り当て | `KitGear/Scenes/<シーンID>/HUD.json` | [HudDocument](../../../ToyKit/include/KitStudio/HudDocument.h) の `Assign`、`Reload` |
+| メニュー | `KitGear/Menus/<ID>.json` | `MenuDocument::Open`、`Create`、`Preview`、`Save`、`Delete` |
 | HUD の配置 | `KitGear/HUDs/<HUD ID>.json` | `HudDocument::Reload`、`Baseline`、`Save` |
 
 ## 編集から保存まで

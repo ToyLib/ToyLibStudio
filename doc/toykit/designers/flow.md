@@ -57,7 +57,7 @@ Asset Browser で GameFlow.json、Phases.json、会話の JSON を開くと、�
 
 ## RequestChange と EmitSignal の使い分け
 
-遷移先をどこで決めたいかに応じて、処理ごとに選べます。[OniTaiji のタイトル画面](../../../Game/OniTaiji/KitGear/HUDs/Title.json) では、HUD の「次へ進む」にイベント `OniTaiji.Started` を設定しています。以下は C++ から遷移を指定する場合の例です。
+遷移先をどこで決めたいかに応じて、処理ごとに選べます。[OniTaiji のタイトル画面](../../../Game/OniTaiji/KitGear/Menus/TitleMenu.json) では、メニューデザイナで「次へ進む」にイベント `OniTaiji.Started` を設定しています。以下は C++ から遷移を指定する場合の例です。
 
 **C++ で行き先を固定する**場合は、登録済みのシーン ID を渡します。動作確認のために特定のステージへ直接移動するときや、エラー時にタイトルへ戻すときに使います。
 

@@ -268,6 +268,7 @@
 | [`KitStudio/DirectorySettings.h`](../../../ToyKit/include/KitStudio/DirectorySettings.h) | `DirectorySettings` | 個別 |
 | [`KitStudio/DirectorySettingsJson.h`](../../../ToyKit/include/KitStudio/DirectorySettingsJson.h) | `DirectorySettingsDocument` | 個別 |
 | [`KitStudio/HudDocument.h`](../../../ToyKit/include/KitStudio/HudDocument.h) | `HudDocument` | 個別 |
+| [`KitStudio/MenuDocument.h`](../../../ToyKit/include/KitStudio/MenuDocument.h) | `MenuDocument` | 個別 |
 | [`KitStudio/ProjectileDocument.h`](../../../ToyKit/include/KitStudio/ProjectileDocument.h) | `ProjectileDocument` | 個別 |
 | [`KitStudio/TerrainDocument.h`](../../../ToyKit/include/KitStudio/TerrainDocument.h) | `TerrainDocument` | 直接 |
 
@@ -285,11 +286,12 @@
 |---|---|---|
 | [`KitUI/HUD/HudBindings.h`](../../../ToyKit/include/KitUI/HUD/HudBindings.h) | `HudImage`, `HudBindings` | 直接 |
 | [`KitUI/HUD/HudJson.h`](../../../ToyKit/include/KitUI/HUD/HudJson.h) | `HudAssignment`, `HudLayoutSource` | 直接 |
-| [`KitUI/HUD/HudLayoutDesc.h`](../../../ToyKit/include/KitUI/HUD/HudLayoutDesc.h) | `HudSlotType`, `HudMessageStyle`, `HudNineSlice`, `HudMenuItem`, `HudMenu`, `HudGaugeSource`, `HudGaugeStyle`, `HudWidgetStyle`, `HudSlotDesc`, `HudLayoutDesc` | 個別 |
+| [`KitUI/HUD/HudLayoutDesc.h`](../../../ToyKit/include/KitUI/HUD/HudLayoutDesc.h) | `HudSlotType`, `HudMessageStyle`, `HudNineSlice`, `HudMenu`, `HudGaugeSource`, `HudGaugeStyle`, `HudWidgetStyle`, `HudSlotDesc`, `HudLayoutDesc` | 個別 |
 | [`KitUI/HUD/HudWidgets.h`](../../../ToyKit/include/KitUI/HUD/HudWidgets.h) | `HudGaugeDesc`, `HudGauge` | 直接 |
 | [`KitUI/HUD/StandardHud.h`](../../../ToyKit/include/KitUI/HUD/StandardHud.h) | `Entry` | 個別 |
 | [`KitUI/Menu.h`](../../../ToyKit/include/KitUI/Menu.h) | `MenuHandler`, `MenuItemsProvider`, `MenuAction` | 個別 |
-| [`KitUI/MenuDesc.h`](../../../ToyKit/include/KitUI/MenuDesc.h) | `MenuItemDesc`, `MenuDesc` | 個別 |
+| [`KitUI/MenuDesc.h`](../../../ToyKit/include/KitUI/MenuDesc.h) | `MenuActionType`, `MenuItemDesc`, `MenuDesc` | 個別 |
+| [`KitUI/MenuJson.h`](../../../ToyKit/include/KitUI/MenuJson.h) | `MenuTree` | 個別 |
 | [`KitUI/PauseMenu.h`](../../../ToyKit/include/KitUI/PauseMenu.h) | `PauseMenuDesc` | 個別 |
 | [`KitUI/StandardUI.h`](../../../ToyKit/include/KitUI/StandardUI.h) | `StandardUI`, `ResultDesc` | 直接 |
 

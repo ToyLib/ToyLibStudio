@@ -12,10 +12,10 @@ UI を開いている間の入力のルールをまとめる。画像アセッ�
   [UIStack.h](../../ToyLib/include/UI/UIStack.h)（入力の配送）/
   [UILayout.h](../../ToyLib/include/UI/UILayout.h)（配置）/
   [UIFrame.h](../../ToyLib/include/UI/UIFrame.h)（背景・枠線）
-- 使用例: [Title.json](../../Game/OniTaiji/KitGear/HUDs/Title.json)（選択肢）/
+- 使用例: [TitleMenu.json](../../Game/OniTaiji/KitGear/Menus/TitleMenu.json)（選択肢）/
   [MasterTalk.json](../../Game/OniTaiji/KitGear/Scenarios/MasterTalk.json)（選択肢付きメッセージ）/
   [FieldScene.cpp](../../Game/OniTaiji/src/FieldScene.cpp)・
-  [Snow.json](../../Game/OniTaiji/KitGear/HUDs/Snow.json)（ポーズメニューの項目 + 確認ダイアログ）/
+  [SnowPause.json](../../Game/OniTaiji/KitGear/Menus/SnowPause.json)（ポーズメニューの項目 + 確認ダイアログ）/
   [GameApp.cpp](../../Game/OniTaiji/src/GameApp.cpp)（ポーズメニューの有効化）
 - ポーズメニュー: [PauseMenu.h](../../ToyKit/include/KitUI/PauseMenu.h) /
   [GameFlow.h](../../ToyKit/include/KitCore/GameFlow.h)（ToyKit の標準機能）
@@ -257,9 +257,9 @@ mMsg->ShowWithChoices(story, { "次へ進む", "もう一度読む" },
 
 ## 5. 選択肢リスト（`ChoiceListActor`）
 
-[鬼退治のタイトル](../../Game/OniTaiji/KitGear/HUDs/Title.json) では、HUD デザイナで最上位の空のパネル「StartMenu」を選び、「入力でメニューを開く」を有効にしています。A または Start で開き、「次へ進む」で `OniTaiji.Started` を送ります。「やめる」はイベントを空にして、メニューを閉じるだけにしています。
+[鬼退治のタイトル](../../Game/OniTaiji/KitGear/HUDs/Title.json) では、HUD デザイナで最上位の空のパネル「StartMenu」を選び、「入力でメニューを開く」を有効にしています。A または Start で開き、「次へ進む」で `OniTaiji.Started` を送ります。[TitleMenu](../../Game/OniTaiji/KitGear/Menus/TitleMenu.json) の「やめる」は Close で閉じます。
 
-[草原の HUD](../../Game/OniTaiji/KitGear/HUDs/Field.json) では「ポーズメニューの追加項目」で移動先の表示名、確認文、決定時のイベントを設定します。遷移先はゲームフローデザイナで指定します。
+[草原の HUD](../../Game/OniTaiji/KitGear/HUDs/Field.json) では「ポーズメニューの追加項目」に [FieldPause](../../Game/OniTaiji/KitGear/Menus/FieldPause.json) を指定します。表示名、確認文、イベントはメニューデザイナで編集します。遷移先はゲームフローデザイナで指定します。
 
 時計の書式には時を表す `{HH}` と分を表す `{mm}` を使えます。雪原では分を `00` に固定しています。HP の警告色としきい値、魔法ゲージの待機色と待機中・準備完了の文言も各ウィジェットで編集できます。HP・MP・魔法の再使用時間は各ゲージのデータソースで指定します。
 
@@ -322,6 +322,23 @@ mConfirm->Show("雪原へ移動しますか？",
 
 ## 7. 汎用メニューとポーズ
 
+### F10 → メニューで作る
+
+1. 「新規 ID」に半角英字で始まる ID を入力し、「メニューを作成」を押します。最初は「閉じる」が1件入ります。既存の定義は「メニュー ID」で選びます。
+2. 見出し、ゲーム停止、キャンセル可否、幅、行の高さを設定します。項目を選んで表示名と動作を設定します。確認文を入力すると決定の前に確認が入ります。
+3. 「メニューをテスト」で下書きを開き、上下、Enter、Backspace またはマウスで試します。確認を取り消すと選択位置が戻ります。通知は履歴だけに残ります。子メニューには保存済みの定義を使います。
+4. 「保存」でプロジェクト共有の定義を更新します。HUD の最上位の空パネルで入力ボタンとメニュー ID を指定し、HUD も保存します。HUD から「メニューデザイナで編集」で開けます。コードからは `OpenMenu("MainMenu")` で開けます。
+5. 通常メニューは初回表示時にシーンへ登録されます。保存した変更を本編で確認するときはシーンを読み直してください。F10 で編集を終了すると未保存の下書きは破棄されます。
+
+| 動作 | 結果 |
+|---|---|
+| EmitEvent | 必須引数のない Scene / Game イベントを発行します。「発行前に閉じる」がオフなら選択位置を保ちます。 |
+| OpenMenu | 親を残して指定した子を開きます。参照する子から先に保存してください。 |
+| Close | 現在のメニューを閉じます。 |
+| CloseAll | シーンのメニューとポーズメニューを閉じます。 |
+
+HUD から開く場合はパネルの位置と幅を使い、高さは項目数で決まります。ポーズ追加用の定義は項目だけを使い、見た目と停止設定はポーズ側に従います。プレビューは単独表示時の操作確認用で、HUD の配置やポーズ標準項目を含みません。
+
 ### シーンにメニューを登録する
 
 [MenuDesc.h](../../ToyKit/include/KitUI/MenuDesc.h) の `MenuDesc` に項目を定義し、[IScene](../../ToyKit/include/KitScene/IScene.h) に処理を登録します。ゲーム側で入力やイベントを受けたときに `OpenMenu(id)` を呼びます。以下は `IScene` 派生クラスでの例です。
@@ -331,11 +348,11 @@ void DefineUI() override
 {
     using namespace toy::kit;
     MenuHandler select = [this](const std::string& menu, const std::string& event) {
-        if (menu == "main" && event == "bag") OpenMenu("inventory");
         if (menu == "inventory") InspectItem(event); // Game 側で実装
     };
     RegisterMenu({.id = "main", .title = "メニュー", .pauseGame = true,
-                  .items = {{"持ち物", "bag", false}, {"閉じる", "close"}}}, select);
+                  .items = {{"持ち物", "inventory", true, MenuActionType::OpenMenu},
+                            {.label = "閉じる", .action = MenuActionType::Close}}}, select);
     RegisterMenu({.id = "inventory", .title = "持ち物"}, select, [this] {
         std::vector<MenuItemDesc> rows;
         for (const auto& item : Inventory()) // Game 側の所持品
@@ -351,13 +368,13 @@ void ProcessInput(const toy::InputState& input) override
 }
 ```
 
-- 決定時はメニュー ID とイベント名を登録先に同期通知します。B は通知せずに戻ります。`allowCancel = false` なら B を無効にします。
+- C++ 登録の EmitEvent 決定時はメニュー ID とイベント名を登録先に同期通知します。B は通知せずに戻ります。`allowCancel = false` なら B を無効にします。
 - `closeMenu` の既定値は true です。false の場合、同じ一覧と選択位置を復元してから通知するので、子画面から戻ると元の項目が選択されています。
 - 入力はメニューが占有します。`pauseGame` の既定値は false です。親が停止を要求していれば、子が false でも停止が続きます。
-- 静的な `items` と動的な供給関数はどちらか一方を指定します。動的な一覧は開くたびに取得します。空の一覧、空の表示名やイベント名は静的なら登録時、動的なら開くときに false になります。
-- 登録はシーン単位です。空 ID、重複登録、通知先の未指定は登録できません。未登録の ID や表示中のメニューは開けません。`IsMenuOpen(id)` は親も含めて判定し、`CloseMenu(id)` は最前面だけを閉じます。
+- 静的な `items` と動的な供給関数はどちらか一方を指定します。動的な一覧は開くたびに取得します。空の一覧、空の表示名、必要な通知先や遷移先の欠落は静的なら登録時、動的なら開くときに false になります。
+- 登録はシーン単位です。空 ID、重複登録、通知先の未指定は登録できません。未登録の ID は保存済み定義を検索します。表示中のメニューは再度開けません。`IsMenuOpen(id)` は親も含めて判定し、`CloseMenu(id)` は最前面だけを閉じます。
 
-定義は C++ の型付きデータです。実行時のハンドラー、項目供給関数、画面は定義から分離しています。汎用メニュー用の JSON はありません。既存の HUD の `pauseItems` は従来の ToyKit HUD API で読み込みます。
+[MenuDocument](../../ToyKit/include/KitStudio/MenuDocument.h) が編集と競合検出を担当し、[MenuJson](../../ToyKit/include/KitUI/MenuJson.h) が `KitGear/Menus/<ID>.json` を型付きデータに変換します。保存済み HUD、既定の HUD、他のメニューから参照中の定義は削除できません。C++ の文字列や未保存の下書きからの参照は削除検査に含まれません。
 
 ### ポーズの標準プリセット
 
@@ -371,9 +388,9 @@ void ProcessInput(const toy::InputState& input) override
 flow.EnablePauseMenu({.restart = true, .titleScene = "Title"});
 ```
 
-項目の順番は再開、シーン固有の項目、ゲーム共通の `items`、やり直す、タイトルへです。やり直すには現在のシーン、タイトルへには遷移先の ID 登録が必要です。開閉ボタンの既定値は Start です。
+項目の順番は再開、シーン固有の項目、ゲーム共通の `menuId` と `items`、やり直す、タイトルへです。やり直すには現在のシーン、タイトルへには遷移先の ID 登録が必要です。開閉ボタンの既定値は Start です。
 
-ゲーム共通の項目は `PauseMenuDesc::items` に `MenuItemDesc` として指定します。指定時は `flow.EnablePauseMenu(desc, handler)` の第2引数が必須です。通知元の ID は `"pause"` です。設定に失敗すると false を返し、前の設定を維持します。
+ゲーム共通の定義 ID は `PauseMenuDesc::menuId` で指定します。`PauseMenuDesc::items` に直接 EmitEvent を登録する場合は `flow.EnablePauseMenu(desc, handler)` の第2引数が必須です。通知元の ID は `"pause"` です。設定に失敗すると false を返し、前の設定を維持します。
 
 ### 標準テーマとリザルト
 

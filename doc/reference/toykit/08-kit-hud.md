@@ -4,6 +4,10 @@ HUD Designer とゲームが共有する配置データです。1 ファイル�
 
 [HudDocument](../../../ToyKit/include/KitStudio/HudDocument.h) はシーンの割り当てと配置の原文を管理します。`Reload` 後に `Baseline()` のコピーを編集し、`Save` に渡します。割り当てを `Assign` で変更した後は `Reload` で新しい配置を取得します。
 
+## メニューの参照
+
+最上位の空パネルの `HudMenu` は起動ボタンと `id` を持ちます。シーン固有のポーズ追加項目は `HudLayoutDesc::pauseMenu` で指定します。F10 の HUD から参照先を選び、[メニューデザイナ](../../toykit/ui.md) で項目を編集します。HUD の保存時には参照先の存在と循環を検査します。
+
 ## 定義、読み書き、表示
 
 | 担当 | API |
