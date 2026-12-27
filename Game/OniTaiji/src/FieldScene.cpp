@@ -5,7 +5,7 @@ namespace onitaiji {
 
 void FieldScene::ProcessInput(const toy::InputState& input)
 {
-    if (input.Pressed(toy::Button::X) && OpenMenu("MainMenu")) return;
+    if (input.Pressed(toy::Button::X) && !input.Down(toy::Button::L2) && OpenMenu("MainMenu")) return;
     IScene::ProcessInput(input);
 }
 
