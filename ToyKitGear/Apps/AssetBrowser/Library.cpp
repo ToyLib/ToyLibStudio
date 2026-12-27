@@ -45,7 +45,7 @@ static bool Inside(const Path& file, const Path& base)
 }
 
 Library::Library(const Project& selected)
-    : project(selected), root(project.Paths().DataRoot()),
+    : AssetOperations(selected.Paths()), project(selected),
       assets(project.Paths().Resolve(toy::Mount::Assets)), kit(project.Paths().Resolve(Paths::Standard)),
       engine(project.game.parent_path().parent_path() / "ToyLib")
 {
@@ -137,92 +137,5 @@ std::string Library::Designer(const Path& file) const
         return Utf8(project.game.filename());
     }
     return {};
-}
-
-bool Library::Writable(const Path& file) const
-{
-    if (!Inside(file, root) || file != file.lexically_normal() || fs::is_symlink(project.game))
-    {
-        return false;
-    }
-    for (auto p = file; ; p = p.parent_path())
-    {
-        if (fs::is_symlink(p))
-        {
-            return false;
-        }
-        if (p == root)
-        {
-            return true;
-        }
-        if (p == p.parent_path())
-        {
-            return false;
-        }
-    }
-}
-
-Path Library::Destination(const Path& dir, const std::string& name) const
-{
-    if (!Writable(dir) || !fs::is_directory(dir))
-    {
-        throw std::runtime_error("Choose a Project folder.");
-    }
-    if (name.empty() || name.back() == '.' || name.back() == ' ' ||
-        name.find_first_of("/\\:*?\"<>|") != std::string::npos ||
-        std::any_of(name.begin(), name.end(), [](unsigned char c) { return c < 32; }))
-    {
-        throw std::runtime_error("Enter a valid file or folder name.");
-    }
-    auto dest = dir / Path(std::u8string(name.begin(), name.end()));
-    if (fs::exists(fs::symlink_status(dest)))
-    {
-        throw std::runtime_error("Name already exists.");
-    }
-    return dest;
-}
-
-Path Library::Create(const Path& dir, const std::string& name, const Path& source) const
-{
-    auto dest = Destination(dir, name);
-    if (source.empty())
-    {
-        if (!fs::create_directory(dest))
-        {
-            throw std::runtime_error("Cannot create directory.");
-        }
-    }
-    else
-    {
-        if (fs::is_symlink(source) || !fs::is_regular_file(source))
-        {
-            throw std::runtime_error("Select a regular file.");
-        }
-        fs::copy_file(source, dest);
-    }
-    return dest;
-}
-
-Path Library::Rename(const Path& file, const std::string& name) const
-{
-    if (file == root || !Writable(file))
-    {
-        throw std::runtime_error("Read-only selection.");
-    }
-    auto dest = Destination(file.parent_path(), name);
-    fs::rename(file, dest);
-    return dest;
-}
-
-void Library::Remove(const Path& file) const
-{
-    if (file == root || !Writable(file))
-    {
-        throw std::runtime_error("Read-only selection.");
-    }
-    if (!fs::remove(file))
-    {
-        throw std::runtime_error("Item no longer exists.");
-    }
 }
 }

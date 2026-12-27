@@ -1,4 +1,5 @@
 #pragma once
+#include "KitStudio/AssetCatalog.h"
 #include "KitCore/DefinitionPaths.h"
 #include "Common/Project.h"
 #include <optional>
@@ -19,22 +20,8 @@ struct Key
     auto operator<=>(const Key&) const = default;
 };
 
-inline constexpr const char* folders[]{"Items", "Objects", "Particles", "Projectiles", "Characters", "Terrain"};
-
-inline std::string Folder(const fs::path& path)
-{
-    if (path != path.lexically_normal() || path.is_absolute()) return {};
-    for (auto name : folders)
-    {
-        const auto relative = path.lexically_relative(toy::kit::DefinitionPaths::Folder(name));
-        if (relative.empty() || *relative.begin() == ".." || relative.extension() != ".json") continue;
-        const std::string_view kind(name);
-        if ((kind == "Items" || kind == "Characters" || kind == "Projectiles") && relative.has_parent_path()) continue;
-        if (kind == "Terrain" && toy::kit::DefinitionPaths::TerrainId(relative).empty()) continue;
-        return name;
-    }
-    return {};
-}
+using toy::kit::assets::folders;
+using toy::kit::assets::Folder;
 
 template<class T> struct History
 {

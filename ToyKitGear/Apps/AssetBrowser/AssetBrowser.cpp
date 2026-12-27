@@ -591,7 +591,7 @@ struct Application::Workspace
                 failed = false;
             }
         }
-        if (library->Writable(selected))
+        if (library->CanModify(selected))
         {
             if (kind != Kind::Folder && ImGui::Button(Label("Duplicate"),{-1,0}))
             {
