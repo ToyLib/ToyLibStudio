@@ -1,3 +1,4 @@
+#include "KitCharacter/CharacterFile.h"
 #include "KitCore/FlowJson.h"
 #include "KitScene/SceneDefinitionResolver.h"
 #include "KitScenario/ScenarioJson.h"
@@ -343,6 +344,13 @@ void IntegratedWorkspace()
         fs::create_directories(dest.parent_path());
         fs::copy_file(entry.path(), dest);
     }
+    // テスト用の村人にも新規シナリオを結び付けられるようにする。
+    const auto actors = game / "KitGear/Characters";
+    auto villager = character::ReadCharacter(actors / "Noriko.json");
+    const auto original = villager;
+    villager.interaction = character::ReadCharacter(actors / "Master.json").interaction;
+    character::SaveCharacter(game_entry::ProjectData(game), actors, villager, &original);
+    CHECK(character::ReadCharacter(actors / "Noriko.json").interaction == villager.interaction);
     Workspace work(game, "Definitions/GameFlow.json");
     CHECK(!work.error && work.view == View::Flow && !work.FlowDirty());
     CHECK(work.flow.flow.scenes.at("Title").routes.front().target == "Prologue");
@@ -535,7 +543,7 @@ void IntegratedWorkspace()
     const auto speakers = ScenarioTree::Speakers(talk.phases);
     CHECK(std::ranges::find(speakers,"Master") == speakers.end());
     CHECK(std::ranges::find(speakers,"Noriko1") != speakers.end());
-    talk.CreateScenario("VillageTalk","Noriko1","Momotaro");
+    talk.CreateScenario("VillageTalk","Noriko1");
     CHECK(!talk.error && talk.fromPhase && talk.doc.Dirty() && talk.phases.draft.Dirty());
     CHECK(visible(ScenarioScope::Phase,"VillageTalk"));
     CHECK(!fs::exists(talk.doc.file));
@@ -558,7 +566,7 @@ void IntegratedWorkspace()
     CHECK(refused && talk.phases.draft.Dirty() && ReadPhases(talk.phases.draft.file) == before);
     std::ofstream(talk.doc.file) << ScenarioJson(talk.doc.data);
     talk.phases.draft.Save(talk.project.Paths(), talk.project.CurrentEvents());
-    talk.tree.Refresh(talk.phases);
+    talk.tree.Refresh(talk.phases, talk.project.Paths());
     talk.VisitBranch(snow,"MasterEvent");
     CHECK(!visible(ScenarioScope::Unreferenced,"VillageTalk"));
     talk.VisitBranch(field,"MasterEvent","VillageTalk");
@@ -567,11 +575,9 @@ void IntegratedWorkspace()
     CHECK(talk.fromPhase && talk.revealBranch && talk.phases.selected == "MasterEvent");
     CHECK(talk.doc.data.eventID == "VillageTalk" && !talk.doc.Dirty());
     talk.VisitBranch(field,"MasterEvent");
-    talk.CreateScenario("DraftTalk","Noriko2","Momotaro");
+    talk.CreateScenario("DraftTalk","Noriko2");
     auto& draftTalk = talk.phases.Phases().at("MasterEvent").events.back();
-    draftTalk.radius = 8;
-    draftTalk.prompt = "Hello";
-    draftTalk.requireGrounded = true;
+    draftTalk.enabled = false;
     CHECK(talk.phases.draft.Dirty());
     talk.VisitBranch(field,"MasterEvent","MasterTalk");
     CHECK(talk.pending);
@@ -580,7 +586,7 @@ void IntegratedWorkspace()
     CHECK(!talk.phases.draft.Dirty() && talk.doc.data.eventID == "MasterTalk");
     CHECK(!fs::exists(game/"KitGear/Scenarios/DraftTalk.json"));
     auto copy = talk.phases.draft;
-    copy.LinkDraft("MasterEvent",{"Noriko2","DraftTalk","Momotaro","Hello"});
+    copy.LinkDraft("MasterEvent",{"Noriko2","DraftTalk"});
     copy.RenamePhase("MasterEvent","Renamed");
     auto& rows = copy.data.phases.at("Renamed").events;
     copy.data.phases.at("Exploration").events.push_back(rows.back());
@@ -589,7 +595,7 @@ void IntegratedWorkspace()
     copy.DiscardDraft();
     CHECK(rows.size() == 1 && rows.front().scenario == "VillageTalk");
     CHECK(copy.data.phases.at("Exploration").events.size() == 1);
-    copy.LinkDraft("Renamed",{"Noriko2","DraftTalk","Momotaro","Hello"});
+    copy.LinkDraft("Renamed",{"Noriko2","DraftTalk"});
     rows.back().scenario = "MasterTalk";
     copy.DiscardDraft();
     CHECK(rows.size() == 2 && rows.back().scenario == "MasterTalk");
@@ -682,6 +688,10 @@ void PhaseEditing()
     const auto scene = temp / "Scenes/Field";
     fs::create_directories(temp);
     fs::copy(root / "Scenarios", temp / "Scenarios", fs::copy_options::recursive);
+    fs::create_directories(temp / "Characters");
+    const auto master = character::ReadCharacter(root / "Characters/Master.json");
+    character::SaveCharacter(phasePaths, temp / "Characters", master);
+    CHECK(character::ReadCharacter(temp / "Characters/Master.json") == master);
     fs::create_directories(scene);
     fs::copy_file(root / "Scenes/Field/Layout.json",scene / "Layout.json");
     PhaseDraft draft;

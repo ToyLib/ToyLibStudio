@@ -10,22 +10,32 @@ enum class ScenarioScope { Phase, Scene, All, Unreferenced };
 struct ScenarioTree
 {
     std::map<fs::path, toy::kit::PhaseDesc> saved;
+    std::map<fs::path, toy::kit::ScenePlacements> placements;
     std::map<fs::path, std::string> errors;
     ScenarioScope scope = ScenarioScope::All;
 
-    void Refresh(const PhaseEditor& editor)
+    void Refresh(const PhaseEditor& editor, const toy::kit::DefinitionPaths& paths)
     {
         saved.clear();
+        placements.clear();
         errors.clear();
         for (const auto& scene : editor.scenes)
         {
             try
             {
                 const auto file = toy::kit::DefinitionPaths::SceneFileIn(scene, toy::kit::DefinitionPaths::SceneFile::Phases);
-                if (fs::exists(file)) saved.emplace(scene, toy::kit::ReadPhases(file));
+                if (!fs::exists(file)) continue;
+                placements.emplace(scene, toy::kit::ReadScenePlacements(paths, scene));
+                saved.emplace(scene, toy::kit::ReadPhases(file));
             }
             catch (const std::exception& e) { errors[scene] = e.what(); }
         }
+    }
+
+    const toy::kit::ScenePlacements& Placements(const PhaseEditor& editor, const fs::path& scene) const
+    {
+        if (editor.draft.file.parent_path() == scene) return editor.draft.placements;
+        return placements.at(scene);
     }
 
     const toy::kit::PhaseDesc* Data(const PhaseEditor& editor, const fs::path& scene) const
@@ -47,7 +57,7 @@ struct ScenarioTree
             for (const auto& [id,phase] : data->phases)
             {
                 if (scope == ScenarioScope::Phase && id != editor.selected) continue;
-                for (const auto& talk : phase.events) ids.insert(talk.scenario);
+                for (const auto& row : Placements(editor, scene).Scenarios(phase)) ids.insert(row.scenario);
             }
         }
         return ids;
@@ -66,7 +76,7 @@ struct ScenarioTree
         const auto& phase = editor.draft.data.phases.at(editor.selected);
         for (const auto& id : editor.draft.placements.npcs)
         {
-            if (phase.Present(id) && std::ranges::none_of(phase.events, [&](const auto& talk) {
+            if (editor.draft.placements.interactions.contains(id) && phase.Present(id) && std::ranges::none_of(phase.events, [&](const auto& talk) {
                 return talk.target == id;
             })) result.push_back(id);
         }

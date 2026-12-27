@@ -51,7 +51,7 @@ struct PhaseDraft : toy::kit::PhaseFile
         size_t index;
     };
     std::optional<NewTalk> newTalk;
-    void LinkDraft(const std::string& phase, toy::kit::PhaseTalk talk);
+    void LinkDraft(const std::string& phase, toy::kit::PhaseScenario talk);
     void DiscardDraft();
     void RenamePhase(const std::string& from, const std::string& to);
     void RemovePhase(const std::string& id);

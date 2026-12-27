@@ -68,6 +68,16 @@
   "footstepSound": "",
   "footstepVolume": 1.0,
   "id": "Master",
+  "interaction": {
+    "enabled": false,
+    "prompt": "師匠に話しかける",
+    "radius": 3.5,
+    "requireGrounded": true,
+    "talk": {
+      "playerRole": "Momotaro",
+      "scenario": ""
+    }
+  },
   "markers": [
     {
       "id": "Camera",

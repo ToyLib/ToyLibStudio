@@ -1,5 +1,6 @@
 #include "Utils/Log.h"
 #include "KitScene/IScene.h"
+#include "KitCharacter/CharacterRuntime.h"
 #include "KitScenario/DialogueController.h"
 #include "KitUI/HUD/HudWidgets.h"
 #include "Graphics/Sprite/TextSpriteComponent.h"
@@ -25,6 +26,23 @@ void IScene::ProcessPlayerInput(const InputState& input, bool interactPressed)
     }
     SyncPlayerDialogue();
     mCharacters.ProcessPlayerInput(input);
+}
+
+void IScene::BindInteraction(Prefab& npc, const std::string& target, const InteractionSpec& spec,
+                             const std::string& phase)
+{
+    RegisterTalk(npc, {
+        .scenario = spec.talk.scenario,
+        .playerRole = spec.talk.playerRole,
+        .npcRole = target,
+        .radius = spec.radius,
+        .prompt = "［" + ButtonLabel(toy::Button::A) + "］" + spec.prompt,
+        .available = [this, phase, grounded = spec.requireGrounded] {
+            auto* player = PlayerRuntime();
+            return (phase.empty() || mPhases.Current() == phase) && player && player->GetBody().IsMovable()
+                && (!grounded || player->GetBody().IsGrounded());
+        }
+    });
 }
 
 void IScene::RegisterNPCInteraction(std::string type, InteractionDesc desc)

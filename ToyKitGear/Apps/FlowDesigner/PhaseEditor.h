@@ -197,7 +197,7 @@ struct PhaseEditor
                     ImGui::SameLine();
                     if (ImGui::SmallButton(Label("Move up")))
                     {
-                        if constexpr (std::is_same_v<T,toy::kit::PhaseTalk>) draft.MoveTalkUp(selected,i);
+                        if constexpr (std::is_same_v<T,toy::kit::PhaseScenario>) draft.MoveTalkUp(selected,i);
                         else std::swap(items[i],items[i-1]);
                     }
                 }
@@ -205,7 +205,7 @@ struct PhaseEditor
                 ImGui::Spacing();
                 if (remove)
                 {
-                    if constexpr (std::is_same_v<T,toy::kit::PhaseTalk>) draft.RemoveTalk(selected,i);
+                    if constexpr (std::is_same_v<T,toy::kit::PhaseScenario>) draft.RemoveTalk(selected,i);
                     else items.erase(items.begin()+i);
                     break;
                 }
@@ -428,26 +428,29 @@ struct PhaseEditor
     {
         ImGui::PushID(selected.c_str());
         auto& phase = Phases().at(selected);
-        const auto npc = draft.placements.npcs.empty() ? std::string{} : draft.placements.npcs.front();
+        std::vector<std::string> targets;
+        for (const auto& [id, spec] : draft.placements.interactions)
+            if (phase.Present(id)) targets.push_back(id);
+        const auto npc = targets.empty() ? std::string{} : targets.front();
         std::vector<std::string> scenarios;
         for (const auto& entry : entries)
         {
             if (entry.error.empty()) scenarios.push_back(entry.id);
         }
         Items(phase.events,"events","Scenario triggers",
-              {npc,scenarios.empty() ? "" : scenarios.front(),"Player",Tr("Talk")},[&](auto& item) {
+              {npc,scenarios.empty() ? "" : scenarios.front()},[&](auto& item) {
             const bool automatic = item.startDelay.has_value();
-            if (ImGui::BeginCombo(Label("Start condition"), Tr(automatic ? "Phase start" : "Talk")))
+            if (ImGui::BeginCombo(Label("Start condition"), Tr(automatic ? "Phase start" : "Interaction")))
             {
-                if (ImGui::Selectable(Tr("Talk"), !automatic) && automatic)
-                    item = {npc,item.scenario,"Player",Tr("Talk")};
+                if (ImGui::Selectable(Tr("Interaction"), !automatic) && automatic)
+                    item = {npc,item.scenario};
                 const bool alreadySet = std::ranges::any_of(phase.events, [](const auto& row) {
                     return row.startDelay.has_value();
                 });
                 ImGui::BeginDisabled(!automatic && alreadySet);
                 if (ImGui::Selectable(Tr("Phase start"), automatic) && !automatic)
                 {
-                    toy::kit::PhaseTalk start;
+                    toy::kit::PhaseScenario start;
                     start.scenario = item.scenario;
                     start.startDelay = 0.f;
                     item = std::move(start);
@@ -460,19 +463,30 @@ struct PhaseEditor
                 if (ImGui::InputFloat(Label("Start delay (s)"), &*item.startDelay))
                     *item.startDelay = std::max(0.f, *item.startDelay);
             }
-            else Pick("NPC",item.target,draft.placements.npcs);
+            else
+            {
+                Pick("NPC", item.target, targets);
+                auto it = draft.placements.interactions.find(item.target);
+                if (it == draft.placements.interactions.end())
+                {
+                    ImGui::TextWrapped("%s", Tr("Configure an NPC interaction first."));
+                    return;
+                }
+                const auto& base = it->second;
+                ImGui::TextDisabled("%s / %s / %.2f", base.prompt.c_str(), base.talk.playerRole.c_str(), base.radius);
+                if (base.requireGrounded) ImGui::TextDisabled("%s", Tr("Require grounded"));
+                if (ImGui::Checkbox(Label("Enabled"), &item.enabled) && !item.enabled) item.scenario.clear();
+                if (!item.enabled) return;
+                if (!base.talk.scenario.empty())
+                {
+                    ImGui::TextDisabled("%s: %s", Tr("Default scenario"), base.talk.scenario.c_str());
+                    if (ImGui::SmallButton(Label("Use default scenario"))) item.scenario.clear();
+                }
+            }
             Pick("Scenario",item.scenario,scenarios);
             if (ImGui::SmallButton(Label("Open scenario")))
-            {
-                openEvent = item.scenario;
-            }
-            if (item.startDelay) return;
-            ImGui::InputText(Label("Player role"),&item.playerRole);
-            ImGui::InputText(Label("Prompt"),&item.prompt);
-            float radius = item.radius;
-            if (ImGui::InputFloat(Label("Radius"),&radius)) item.radius = std::max(.01f,radius);
-            bool grounded = item.requireGrounded;
-            if (ImGui::Checkbox(Label("Require grounded"),&grounded)) item.requireGrounded = grounded;
+                openEvent = item.scenario.empty() && !item.startDelay
+                    ? draft.placements.interactions.at(item.target).talk.scenario : item.scenario;
         });
         ImGui::PopID();
     }

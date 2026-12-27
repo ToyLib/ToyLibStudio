@@ -97,9 +97,9 @@ std::string PhasesJson(const PhaseDesc& document)
                                            {"delay",*talk.startDelay}});
                 continue;
             }
-            value["events"].push_back({{"trigger","Talk"}, {"target",talk.target},
-                {"scenario",talk.scenario}, {"playerRole",talk.playerRole}, {"prompt",talk.prompt},
-                {"radius",talk.radius}, {"requireGrounded",talk.requireGrounded}});
+            Json item{{"trigger","Interaction"}, {"target",talk.target}, {"enabled",talk.enabled}};
+            if (!talk.scenario.empty()) item["scenario"] = talk.scenario;
+            value["events"].push_back(std::move(item));
         }
         for (const auto& route : phase.transitions)
         {
@@ -153,20 +153,17 @@ PhaseDesc ParsePhases(const std::string& json)
             if (Name(event, "trigger") == "PhaseStart")
             {
                 CheckKeys(event, {"trigger", "scenario", "delay"});
-                PhaseTalk item;
+                PhaseScenario item;
                 item.scenario = Name(event, "scenario");
                 item.startDelay = event.value("delay", 0.f);
                 phase.events.push_back(std::move(item));
                 continue;
             }
-            CheckKeys(event, {"trigger", "target", "scenario", "playerRole", "radius", "prompt", "requireGrounded"});
-            PhaseTalk talk{Name(event, "target"), Name(event, "scenario"), Name(event, "playerRole"),
-                           Name(event, "prompt"), event.value("radius", 2.f), event.value("requireGrounded", false)};
-            if (Name(event, "trigger") != "Talk")
-            {
-                throw std::invalid_argument("invalid Talk event in " + id);
-            }
-            phase.events.push_back(std::move(talk));
+            if (Name(event, "trigger") != "Interaction")
+                throw std::invalid_argument("Unknown phase trigger in " + id);
+            CheckKeys(event, {"trigger", "target", "scenario", "enabled"});
+            phase.events.push_back({Name(event, "target"), event.value("scenario", std::string{}),
+                                    event.at("enabled").get<bool>()});
         }
         for (const auto& route : List(value, "transitions"))
         {

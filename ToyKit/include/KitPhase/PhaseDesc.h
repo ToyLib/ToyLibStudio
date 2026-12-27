@@ -1,4 +1,5 @@
 #pragma once
+#include "KitGameplay/InteractionSpec.h"
 #include "KitScene/WeatherNames.h"
 #include "KitScene/SceneAudioDesc.h"
 #include "KitEvent/EventFilter.h"
@@ -31,13 +32,12 @@ inline constexpr std::array NPCStates{
     std::pair{"ExitStage", NPCState::ExitStage}
 };
 
-struct PhaseTalk
+struct PhaseScenario
 {
-    bool operator==(const PhaseTalk&) const = default;
-    std::string target; // Layout の NPC の targetId。会話中の役名にも使う。
-    std::string scenario, playerRole, prompt;
-    float radius = 2.f;
-    bool requireGrounded = false;
+    bool operator==(const PhaseScenario&) const = default;
+    std::string target; // Interaction の配置 ID。PhaseStart は空。
+    std::string scenario;
+    bool enabled = true;
     // 値があれば NPC 会話ではなく、フェーズに入るたび一度だけ再生する。
     std::optional<float> startDelay = std::nullopt;
 };
@@ -63,8 +63,9 @@ struct PhaseDefinition
     std::map<std::string, SpawnerState> spawners;
     std::map<std::string, NPCState> npcs;
     SpawnerState Spawner(const std::string& id) const;
+    std::optional<InteractionSpec> InteractionFor(const std::string& target, const InteractionSpec& base) const;
     bool Present(const std::string& id) const;
-    std::vector<PhaseTalk> events;
+    std::vector<PhaseScenario> events;
     std::vector<PhaseTransition> transitions;
     std::optional<PhaseTime> time;
     std::optional<WeatherType> weather;
@@ -81,6 +82,8 @@ struct PhaseDesc
     void Rename(std::string from, std::string to);
     void Remove(const std::string& id);
     void Validate() const;
+    void ValidateInteractions(const std::map<std::string, InteractionSpec>& placements,
+                              const std::function<bool(const std::string&)>& hasScenario) const;
     // 配置が確定してから、スポナーの id と NPC の targetId を照合する。
     void ValidateReferences(const std::vector<std::string>& spawnerIds,
                             const std::vector<std::string>& npcIds,

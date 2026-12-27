@@ -432,7 +432,14 @@ void IScene::StartPhases(const SceneDefinitionResolver& resolver)
     {
         auto phases = resolver.Phases(std::exchange(mCodePhases, {}), GetSceneLayoutDesc(),
             mEvents->Registry(), [this](const std::string& id) { return GetScenario(id); });
-        if (phases) mPhases.Start(std::move(*phases), std::exchange(mEntryPhase, {}));
+        if (phases)
+        {
+            if (const auto* layout = GetSceneLayoutDesc())
+                phases->ValidateInteractions(mCharacters.Interactions(*layout), [this](const auto& id) {
+                    return GetScenario(id).eventID == id;
+                });
+            mPhases.Start(std::move(*phases), std::exchange(mEntryPhase, {}));
+        }
     }
     catch (const std::exception& e)
     {
@@ -468,39 +475,6 @@ bool IScene::SetupStagedDialogue(std::function<void()> onFailure)
         }
     });
     return true;
-}
-
-void IScene::BindInteraction(Prefab& npc, const std::string& target, const InteractionSpec& spec,
-                             const std::string& phase)
-{
-    RegisterTalk(npc, {
-        .scenario = spec.talk.scenario,
-        .playerRole = spec.talk.playerRole,
-        .npcRole = target,
-        .radius = spec.radius,
-        .prompt = "［" + ButtonLabel(toy::Button::A) + "］" + spec.prompt,
-        .available = [this, phase, grounded = spec.requireGrounded] {
-            auto* player = PlayerRuntime();
-            return (phase.empty() || mPhases.Current() == phase) && player && player->GetBody().IsMovable()
-                && (!grounded || player->GetBody().IsGrounded());
-        }
-    });
-}
-
-void IScene::RegisterPhaseTalks(const std::string& targetId, Prefab& npc)
-{
-    for (const auto& [id, phase] : mPhases.Desc().phases)
-    {
-        for (const auto& talk : phase.events)
-        {
-            if (talk.startDelay || talk.target != targetId)
-            {
-                continue;
-            }
-            BindInteraction(npc, targetId, {true, talk.radius, talk.prompt, talk.requireGrounded,
-                                           {talk.playerRole, talk.scenario}}, id);
-        }
-    }
 }
 
 } // namespace toy::kit

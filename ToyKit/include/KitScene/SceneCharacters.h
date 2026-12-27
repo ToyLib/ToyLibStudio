@@ -59,6 +59,7 @@ public:
     void ProcessPlayerInput(const InputState& input);
     void UpdatePlayer(float dt);
     runtime::CharacterRuntime* PlayerRuntime();
+    std::map<std::string, InteractionSpec> Interactions(const SceneLayoutDesc& layout) const;
     TargetHandle PlacedNPC(const std::string& id) const;
     void SetNPCDialogue(Prefab* speaker, bool playing);
     const auto& PlayerDefinitions() const { return mPlayerDefinitions; }

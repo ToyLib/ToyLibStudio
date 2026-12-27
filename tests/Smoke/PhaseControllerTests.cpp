@@ -1,4 +1,5 @@
 #include "KitPhase/PhaseJson.h"
+#include "KitCharacter/CharacterFile.h"
 #include "Environment/TimeOfDaySystem.h"
 #include "KitPhase/PhaseController.h"
 #include "KitScene/SceneLayoutDocument.h"
@@ -27,9 +28,13 @@ static void CheckField(const std::string& scene, const std::string& scenario)
     for (const auto& item : layout->desc.npcs) npcs.push_back(item.targetId);
     document.ValidateReferences(enemies, npcs, [&](const auto& id) { return id == scenario; });
     CHECK(ParsePhases(PhasesJson(document)) == document);
-    const auto& talk = document.phases.at("MasterEvent").events.at(0);
-    CHECK(talk.target == "Master" && talk.scenario == scenario && talk.requireGrounded);
-    CHECK(talk.radius == 3.5f && talk.prompt == "師匠に話しかける" && talk.playerRole == "Momotaro");
+    const auto master = character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Master.json");
+    CHECK(master.interaction && !master.interaction->enabled);
+    const auto spec = document.phases.at("MasterEvent").InteractionFor("Master", *master.interaction);
+    CHECK(spec && spec->talk.scenario == scenario && spec->requireGrounded);
+    CHECK(spec->radius == 3.5f && spec->prompt == "師匠に話しかける" && spec->talk.playerRole == "Momotaro");
+    CHECK(!document.phases.at("Exploration").InteractionFor("Master", *master.interaction));
+    document.ValidateInteractions({{"Master", *master.interaction}}, [&](const auto& id) { return id == scenario; });
     for (const auto& [id, phase] : document.phases)
         CHECK(phase.events.size() == (id == "MasterEvent" ? 1u : 0u));
 
@@ -175,6 +180,8 @@ int main()
         R"({"transitions":[{"event":"Test.Next","next":"Missing"}]})",
         R"({"spawners":{"Boss":"Present"}})",
         R"({"npcs":{"Master":"Active"}})",
+        R"({"npcs":{"Master":"Present"},"events":[{"trigger":"Talk","target":"Master","scenario":"Intro","playerRole":"Hero","prompt":"Hi"}]})",
+        R"({"npcs":{"Master":"Present"},"events":[{"trigger":"Interaction","target":"Master","enabled":false,"scenario":"Intro"}]})",
         R"({"spawners":{"BadID":"Active"}})",
         R"({"onExit":[{"type":"StartSpawner"}]})",
         R"({"weather":"UNKNOWN"})",

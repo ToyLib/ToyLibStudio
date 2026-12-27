@@ -1,6 +1,6 @@
 # Interaction の共通化とマスター会話の移行
 
-計画段階。以下の新しい型名と設定項目は案。まず手順1〜4で OniTaiji の師匠との会話と選択結果のイベントを共通 Interaction に移行する。その後、手順5〜6で StaticObject に展開し、桃を3個拾うと Phase が進む例を作る。
+手順1〜4の実装とマスターのデータ移行を完了。操作条件は CharacterDesc の InteractionSpec、フェーズごとの有効状態と台本は PhaseScenario で管理する。[現行の設定方法](../../toykit/phases.md) を参照。手順5〜6の StaticObject、型単位の一括指定、収集例は未実装。
 
 ## どこに何を設定するか
 
@@ -27,7 +27,7 @@
 ### 2. ToyKit に保存可能な共通定義を追加する
 
 - 既存のコールバック型 InteractionDesc は実行用に使う。保存用の InteractionSpec は StaticObject と共有できる型として設計し、まず CharacterDesc に任意で持たせる。初版は1定義につき操作1件とし、Talk のシナリオとプレイヤー役を扱う。
-- 基本設定に現在の Phase の型別の有効・無効指定、次に targetId 別指定を適用する。未指定は基本値を継承し、Phase を離れると差し替えを解除する。共有定義は書き換えない。無効時は案内も入力も止める。
+- 基本設定に現在の Phase の targetId 別指定を適用する。型別の一括指定は手順5で追加する。未指定は基本値を継承し、Phase を離れると差し替えを解除する。共有定義は書き換えない。無効時は案内も入力も止める。
 - ToyKit の読み込み、検証、保存、削除、外部変更検出、保存失敗時の復元を整備する。距離の負値・非有限値、存在しない対象、重複する参照先、操作種別と矛盾する指定を拒否する。シナリオと役名はシーンごとに有効な組み合わせを検証する。
 
 完了条件は、Character 定義と Phase 指定が保存・再読み込みで一致し、未設定の既存データも動くこと。
@@ -58,6 +58,12 @@
 | [FieldGround](../../../Game/OniTaiji/KitGear/Scenes/FieldGround/Layout.json) | 操作を有効化しない | 配置済みの師匠に新しい会話が発生しない |
 
 完了条件は、旧 Talk 設定が全件なくなり、Designer で保存して再起動した後も表の動作が成立すること。A ボタン押下や Scenario.Finished だけで移動イベントを出さない。
+
+#### 手順1〜4の検証記録
+
+- macOS の Ninja Debug で全体をビルド。CTest は51件成功、対象のモジュールがない API 索引6件はスキップ。Master の保存・再読み込み、Phase の保存、旧 Talk 形式の拒否を含む。
+- Vulkan で OniTaijiEventSmoke を通常と `--pause-return` の2通りで実行。序章、師匠登場、操作案内、移動を断った後の再会話、往復の移動イベント、ポーズメニューからの帰還を確認。StarRelaySmoke と GameplaySmoke も成功。
+- 入力はテストからの仮想入力。物理ゲームパッドでの操作、Designer 画面の手動操作、FieldGround 単体での目視確認は未実施。
 
 ### 5. StaticObject に展開する
 

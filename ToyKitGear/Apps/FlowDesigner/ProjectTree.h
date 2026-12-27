@@ -8,7 +8,7 @@ struct ProjectTree
     Navigation& nav;
     using View = Navigation::View;
 
-    std::string scenarioID, createError, speaker, playerRole;
+    std::string scenarioID, createError, speaker;
     void GameSelector()
     {
         ImGui::SetNextItemWidth(165);
@@ -69,6 +69,7 @@ struct ProjectTree
                 }
                 for (const auto& [id,phase] : data->phases)
                 {
+                    const auto scenarios = nav.tree.Placements(nav.phases, scene).Scenarios(phase);
                     const bool active = current && nav.phases.selected == id;
                     const auto& baseline = nav.phases.draft.baseline.phases;
                     const bool edited = current && (!baseline.contains(id) || baseline.at(id) != phase);
@@ -76,16 +77,16 @@ struct ProjectTree
                     if (active && nav.view == View::Scene) ImGui::PushStyleColor(ImGuiCol_Text,toy::kit::gear::theme::Accent());
                     const bool show = ImGui::TreeNodeEx(id.c_str(),flags |
                         (active && nav.view == View::Phase ? ImGuiTreeNodeFlags_Selected : 0) |
-                        (phase.events.empty() ? ImGuiTreeNodeFlags_Leaf : 0), "%s%s",id.c_str(),edited ? " *" : "");
+                        (scenarios.empty() ? ImGuiTreeNodeFlags_Leaf : 0), "%s%s",id.c_str(),edited ? " *" : "");
                     if (active && nav.view == View::Scene) ImGui::PopStyleColor();
                     if (click()) visit = [this,scene,id] { nav.VisitBranch(scene,id); };
                     if (!show) continue;
-                    for (const auto& talk : phase.events)
+                    for (const auto& talk : scenarios)
                     {
                         if (talk.scenario.empty()) continue;
                         const bool same = talk.scenario == nav.doc.data.eventID;
                         const bool selectedTalk = active && nav.fromPhase && nav.view == View::Scenario && same;
-                        ImGui::TreeNodeEx(&talk,flags | ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_Bullet |
+                        ImGui::TreeNodeEx(talk.startDelay ? "##auto" : talk.target.c_str(),flags | ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_Bullet |
                             ImGuiTreeNodeFlags_NoTreePushOnOpen | (selectedTalk ? ImGuiTreeNodeFlags_Selected : 0),
                             "%s%s%s",talk.scenario.c_str(),talk.startDelay ? Tr(" (auto)") : "",same && dirty ? " *" : "");
                         if (ImGui::IsItemClicked())
@@ -200,13 +201,6 @@ struct ProjectTree
         {
             scenarioID.clear();
             speaker = speakers.empty() ? "" : speakers.front();
-            playerRole = "Player";
-            if (linked)
-            {
-                const auto& talks = nav.phases.Phases().at(nav.phases.selected).events;
-                for (const auto& talk : talks)
-                    if (!talk.startDelay) { playerRole = talk.playerRole; break; }
-            }
             createError.clear();
             ImGui::OpenPopup(Label("New scenario"));
         }
@@ -222,7 +216,6 @@ struct ProjectTree
             ImGui::Text("%s / %s",Utf8(nav.phases.draft.file.parent_path().filename()).c_str(),nav.phases.selected.c_str());
             if (speakers.empty()) ImGui::TextWrapped("%s",Tr("Show an NPC without a talk trigger first."));
             else PhaseEditor::Pick("NPC",speaker,speakers);
-            ImGui::InputText(Label("Player role"), &playerRole);
             ImGui::TextWrapped("%s",Tr("Save the scenario first, then save the phase."));
         }
         ImGui::TextUnformatted(Tr("Scenario ID"));
@@ -239,7 +232,7 @@ struct ProjectTree
             ImGui::TextWrapped("%s", createError.c_str());
             ImGui::PopStyleColor();
         }
-        const bool ready = !linked || (!speaker.empty() && !playerRole.empty() && speaker != playerRole);
+        const bool ready = !linked || !speaker.empty();
         ImGui::BeginDisabled(!ready);
         const bool create = ImGui::Button(Label("Create"));
         ImGui::EndDisabled();
@@ -247,7 +240,7 @@ struct ProjectTree
         {
             try
             {
-                nav.CreateScenario(scenarioID,linked ? speaker : std::string{},playerRole);
+                nav.CreateScenario(scenarioID,linked ? speaker : std::string{});
                 ImGui::CloseCurrentPopup();
             }
             catch (const std::exception& e)

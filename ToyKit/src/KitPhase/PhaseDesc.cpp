@@ -92,17 +92,14 @@ void PhaseDesc::Validate() const
         {
             if (talk.startDelay)
             {
-                if (hasStart || talk.scenario.empty() || !std::isfinite(*talk.startDelay) || *talk.startDelay < 0)
+                if (!talk.target.empty() || !talk.enabled || hasStart || talk.scenario.empty() || !std::isfinite(*talk.startDelay) || *talk.startDelay < 0)
                     throw std::invalid_argument("Invalid or duplicate PhaseStart in " + id);
                 hasStart = true;
                 continue;
             }
-            if (talk.target.empty() || talk.scenario.empty() || talk.playerRole.empty() || talk.prompt.empty()
-                || !(talk.radius > 0) || !std::isfinite(talk.radius) || talk.target == talk.playerRole
+            if (talk.target.empty() || (!talk.enabled && !talk.scenario.empty())
                 || !speakers.insert(talk.target).second)
-            {
-                throw std::invalid_argument("invalid Talk event in " + id);
-            }
+                throw std::invalid_argument("Invalid or duplicate Interaction in " + id);
         }
     }
 }
@@ -117,6 +114,36 @@ bool PhaseDefinition::Present(const std::string& id) const
 {
     auto it = npcs.find(id);
     return it != npcs.end() && it->second == NPCState::Present;
+}
+
+std::optional<InteractionSpec> PhaseDefinition::InteractionFor(const std::string& target,
+                                                               const InteractionSpec& base) const
+{
+    if (!Present(target)) return std::nullopt;
+    for (const auto& row : events)
+    {
+        if (row.startDelay || row.target != target) continue;
+        const InteractionOverride change{row.enabled, row.scenario};
+        return ResolveInteraction(base, &change, target);
+    }
+    return ResolveInteraction(base, nullptr, target);
+}
+
+void PhaseDesc::ValidateInteractions(const std::map<std::string, InteractionSpec>& placements,
+                                     const std::function<bool(const std::string&)>& hasScenario) const
+{
+    for (const auto& [id, phase] : phases)
+    {
+        for (const auto& row : phase.events)
+            if (!row.startDelay && !placements.contains(row.target))
+                throw std::invalid_argument(id + ": NPC has no interaction: " + row.target);
+        for (const auto& [target, spec] : placements)
+        {
+            const auto resolved = phase.InteractionFor(target, spec);
+            if (resolved && !hasScenario(resolved->talk.scenario))
+                throw std::invalid_argument(id + ": Unknown scenario: " + resolved->talk.scenario);
+        }
+    }
 }
 
 void PhaseDesc::ValidateReferences(const std::vector<std::string>& spawnerIds,
@@ -145,10 +172,10 @@ void PhaseDesc::ValidateReferences(const std::vector<std::string>& spawnerIds,
     {
         for (const auto& talk : phase.events)
         {
-            if (!hasScenario(talk.scenario))
+            if (!talk.scenario.empty() && !hasScenario(talk.scenario))
                 throw std::invalid_argument(name + ": Unknown scenario: " + talk.scenario);
             if (!talk.startDelay && !phase.Present(talk.target))
-                throw std::invalid_argument(name + ": Talk requires Present NPC " + talk.target);
+                throw std::invalid_argument(name + ": Interaction requires Present NPC " + talk.target);
         }
     }
 }

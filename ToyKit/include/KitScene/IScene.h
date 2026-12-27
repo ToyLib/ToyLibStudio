@@ -520,7 +520,6 @@ private:
     void StartPhases(const SceneDefinitionResolver& resolver);
     void BindInteraction(Prefab& npc, const std::string& target, const InteractionSpec& spec,
                          const std::string& phase);
-    void RegisterPhaseTalks(const std::string& targetId, Prefab& npc);
     std::optional<SpawnDifficultyDesc> mCodeDifficulty;
     std::optional<PhaseDesc> mCodePhases;
     ScenarioCatalog mCodeScenarios;

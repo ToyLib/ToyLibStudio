@@ -145,7 +145,7 @@ void Preview::Restart()
     finished = false;
 }
 
-void PhaseDraft::LinkDraft(const std::string& phase, toy::kit::PhaseTalk talk)
+void PhaseDraft::LinkDraft(const std::string& phase, toy::kit::PhaseScenario talk)
 {
     auto& rows = data.phases.at(phase).events;
     rows.push_back(std::move(talk));

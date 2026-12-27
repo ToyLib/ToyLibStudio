@@ -1148,6 +1148,8 @@ struct Workspace final : studio::assets::Editor
         parameters::Integers(Label("Integer parameters"), character.parameters, parameterName, health);
         if (character.role != CharacterRole::None)
         {
+            if (character.role == CharacterRole::NPC)
+                parameters::Interaction(character.interaction);
             if (IsPlayer())
             {
                 parameters::Player(character);

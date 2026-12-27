@@ -248,10 +248,6 @@ void SceneCharacters::AddNPC(const PlacementDesc& item, std::unique_ptr<IAgent> 
     AttachEvents(*npc, "NPC");
     mActive->npcs.push_back(std::move(npc));
     if (!item.targetId.empty()) mActive->placedNPCs[item.targetId] = body.GetTargetHandle();
-    if (mScene.mPhases.State())
-    {
-        mScene.RegisterPhaseTalks(item.targetId, body);
-    }
     if (auto it = mNPCSpawned.find(item.type); it != mNPCSpawned.end() && it->second)
     {
         it->second(body);
@@ -262,8 +258,16 @@ void SceneCharacters::AddNPC(const PlacementDesc& item, std::unique_ptr<IAgent> 
     }
     else if (const auto entry = mCatalog.find(item.type); entry != mCatalog.end() && entry->second.data.interaction)
     {
-        if (auto spec = ResolveInteraction(*entry->second.data.interaction, nullptr, item.targetId))
-            mScene.BindInteraction(body, item.targetId, *spec, {});
+        const auto& base = *entry->second.data.interaction;
+        if (!mScene.mPhases.State())
+        {
+            if (auto spec = ResolveInteraction(base, nullptr, item.targetId))
+                mScene.BindInteraction(body, item.targetId, *spec, {});
+            return;
+        }
+        for (const auto& [id, phase] : mScene.mPhases.Desc().phases)
+            if (auto spec = phase.InteractionFor(item.targetId, base))
+                mScene.BindInteraction(body, item.targetId, *spec, id);
     }
 }
 
@@ -366,6 +370,18 @@ void SceneCharacters::SpawnNPC(const std::string& id, const PlacementDesc& item)
     {
         toy::LogError("NPC %s: %s", id.c_str(), e.what());
     }
+}
+
+std::map<std::string, InteractionSpec> SceneCharacters::Interactions(const SceneLayoutDesc& layout) const
+{
+    std::map<std::string, InteractionSpec> result;
+    for (const auto& item : layout.npcs)
+    {
+        auto entry = mCatalog.find(item.type);
+        if (entry != mCatalog.end() && entry->second.data.interaction)
+            result.emplace(item.targetId, *entry->second.data.interaction);
+    }
+    return result;
 }
 
 TargetHandle SceneCharacters::PlacedNPC(const std::string& id) const

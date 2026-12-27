@@ -1,4 +1,5 @@
 #include "KitCore/FlowJson.h"
+#include "KitCharacter/CharacterFile.h"
 #include "KitScenario/ScenarioJson.h"
 #include "KitPhase/PhaseJson.h"
 #include "../KitStudio/JsonDocument.h"
@@ -25,6 +26,27 @@ std::string ScenarioTransition::Warning(const EventRegistry& events) const
 }
 
 // 台本が実際に紐づくシーン・フェーズの遷移だけを照合する。別の発行元は妨げない。
+std::vector<PhaseScenario> ScenePlacements::Scenarios(const PhaseDefinition& phase) const
+{
+    std::vector<PhaseScenario> result;
+    std::set<std::string> overridden;
+    for (auto row : phase.events)
+    {
+        if (!row.startDelay)
+        {
+            overridden.insert(row.target);
+            if (!row.enabled) continue;
+            auto it = interactions.find(row.target);
+            if (row.scenario.empty() && it != interactions.end()) row.scenario = it->second.talk.scenario;
+        }
+        if (!row.scenario.empty()) result.push_back(std::move(row));
+    }
+    for (const auto& [target, spec] : interactions)
+        if (spec.enabled && phase.Present(target) && !overridden.contains(target))
+            result.push_back({target, spec.talk.scenario});
+    return result;
+}
+
 std::vector<ScenarioTransition> FlowProject::ScenarioTransitions() const
 {
     std::vector<ScenarioTransition> result;
@@ -36,7 +58,7 @@ std::vector<ScenarioTransition> FlowProject::ScenarioTransitions() const
         for (const auto& [phaseID,phase] : scene.phases->phases)
         {
             std::set<std::string> seen;
-            for (const auto& talk : phase.events)
+            for (const auto& talk : scene.placements.Scenarios(phase))
             {
                 auto it = scenarios.find(talk.scenario);
                 if (it == scenarios.end() || !seen.insert(talk.scenario).second) continue;
@@ -73,6 +95,9 @@ void FlowProject::Validate(const EventRegistry& events) const
             if (ids.missingIDs) throw std::invalid_argument("Missing placement IDs");
             scene.phases->Validate();
             ValidateEventReferences(events,*scene.phases);
+            scene.phases->ValidateInteractions(ids.interactions, [&](const auto& key) {
+                return scenarios.contains(key);
+            });
             scene.phases->ValidateReferences(ids.spawners,ids.npcs,[&](const std::string& key) {
                 return scenarios.contains(key);
             });
@@ -110,6 +135,20 @@ ScenePlacements ReadScenePlacements(const DefinitionPaths& paths, const fs::path
     {
         if (npc.targetId.empty()) ids.missingIDs = true;
         else ids.npcs.push_back(npc.targetId);
+    }
+    // Flow 編集ではモデルのロードを必要としない。配置が参照する型だけを読む。
+    std::set<std::string> loaded;
+    for (const auto& path : paths.Files(DefinitionPaths::Characters, {".json"}))
+    {
+        const fs::path relative(std::u8string(path.begin(), path.end()));
+        const auto type = relative.stem().string();
+        if (std::ranges::none_of(layout->desc.npcs, [&](const auto& npc) { return npc.type == type; })) continue;
+        const auto data = character::ReadCharacter(paths.JsonSource(DefinitionPaths::Characters, relative));
+        if (data.id != type || !loaded.insert(type).second)
+            throw std::invalid_argument("Invalid or duplicate character ID: " + type);
+        if (!data.interaction) continue;
+        for (const auto& npc : layout->desc.npcs)
+            if (npc.type == type) ids.interactions.emplace(npc.targetId, *data.interaction);
     }
     for (const auto& spawner : layout->desc.spawners)
     {
@@ -252,7 +291,9 @@ void PhaseFile::Save(const DefinitionPaths& paths, const EventRegistry& events)
         if (it == catalog.definitions.end()) throw std::invalid_argument("Unavailable scenario eventID: " + id);
         return it->second;
     });
+    data.ValidateInteractions(current.interactions, [&](const auto& id) { return catalog.definitions.contains(id); });
     SaveJsonDocument(file, source, PhasesJson(data), Dirty());
+    placements = current;
     baseline = data;
 }
 }

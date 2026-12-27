@@ -23,7 +23,7 @@ struct Workspace : Navigation
                 phases.Open(project.Paths(), phases.draft.file.parent_path());
                 if (phases.Phases().contains(id)) phases.Select(id);
                 else VisitScene(phases.draft.file.parent_path());
-                tree.Refresh(phases);
+                tree.Refresh(phases, project.Paths());
             });
         }
         ImGui::SameLine();
@@ -31,7 +31,7 @@ struct Workspace : Navigation
         {
             Try([&] {
                 phases.draft.Save(project.Paths(), project.CurrentEvents());
-                tree.Refresh(phases);
+                tree.Refresh(phases, project.Paths());
                 status = Tr("Saved  ") + Utf8(phases.draft.file);
             });
         }

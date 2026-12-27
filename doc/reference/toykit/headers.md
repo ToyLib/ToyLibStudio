@@ -28,6 +28,7 @@
 
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
+| [`GearUI/BGMFields.h`](../../../ToyKitGear/include/GearUI/BGMFields.h) | — | 個別 |
 | [`GearUI/EditorUI.h`](../../../ToyKitGear/include/GearUI/EditorUI.h) | `Action` | 個別 |
 | [`GearUI/ImGuiSystem.h`](../../../ToyKitGear/include/GearUI/ImGuiSystem.h) | `ImGuiSystem` | 個別 |
 | [`GearUI/ImeOverlay.h`](../../../ToyKitGear/include/GearUI/ImeOverlay.h) | `ImeOverlay` | 個別 |
@@ -130,6 +131,7 @@
 |---|---|---|
 | [`KitGameplay/Cooldown.h`](../../../ToyKit/include/KitGameplay/Cooldown.h) | `Cooldown` | 直接 |
 | [`KitGameplay/Interaction.h`](../../../ToyKit/include/KitGameplay/Interaction.h) | `InteractionDesc`, `InteractionList` | 直接 |
+| [`KitGameplay/InteractionSpec.h`](../../../ToyKit/include/KitGameplay/InteractionSpec.h) | `TalkAction`, `InteractionSpec`, `InteractionOverride` | 直接 |
 | [`KitGameplay/MovementUtil.h`](../../../ToyKit/include/KitGameplay/MovementUtil.h) | — | 直接 |
 | [`KitGameplay/ResourcePool.h`](../../../ToyKit/include/KitGameplay/ResourcePool.h) | `ResourcePool` | 直接 |
 | [`KitGameplay/TargetSelector.h`](../../../ToyKit/include/KitGameplay/TargetSelector.h) | `TargetPolicy`, `TargetSelector` | 直接 |
@@ -176,7 +178,7 @@
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
 | [`KitPhase/PhaseController.h`](../../../ToyKit/include/KitPhase/PhaseController.h) | `PhaseController` | 直接 |
-| [`KitPhase/PhaseDesc.h`](../../../ToyKit/include/KitPhase/PhaseDesc.h) | `ScenarioResolver`, `SpawnerState`, `NPCState`, `PhaseTalk`, `PhaseTransition`, `PhaseTime`, `PhaseDefinition`, `PhaseDesc` | 直接 |
+| [`KitPhase/PhaseDesc.h`](../../../ToyKit/include/KitPhase/PhaseDesc.h) | `ScenarioResolver`, `SpawnerState`, `NPCState`, `PhaseScenario`, `PhaseTransition`, `PhaseTime`, `PhaseDefinition`, `PhaseDesc` | 直接 |
 | [`KitPhase/PhaseJson.h`](../../../ToyKit/include/KitPhase/PhaseJson.h) | — | 直接 |
 
 ## KitPrefab

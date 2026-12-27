@@ -29,13 +29,10 @@
     "MasterEvent": {
       "events": [
         {
-          "playerRole": "Momotaro",
-          "prompt": "師匠に話しかける",
-          "radius": 3.5,
-          "requireGrounded": true,
+          "enabled": true,
           "scenario": "SnowMasterTalk",
           "target": "Master",
-          "trigger": "Talk"
+          "trigger": "Interaction"
         }
       ],
       "npcs": {

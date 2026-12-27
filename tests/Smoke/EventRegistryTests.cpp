@@ -183,7 +183,7 @@ void EventDocuments()
     linked.initial = "Talk";
     auto& phase = linked.phases["Talk"];
     phase.SetState("Guide",NPCState::Present);
-    phase.events.push_back({"Guide","Result","Hero","Talk"});
+    phase.events.push_back({"Guide","Result"});
     linked.phases["Again"] = phase;
     auto validate = [&](const PhaseDesc& data, const ScenarioDesc& result) {
         int reads = 0;
@@ -204,7 +204,18 @@ void EventDocuments()
     play.phases = linked;
     CHECK(Rejects([&] { project.Validate(bus.Registry()); }));
     play.placements.npcs = {"Guide"};
+    CHECK(Rejects([&] { project.Validate(bus.Registry()); }));
+    play.placements.interactions["Guide"] = {false, 2.f, "Talk", false, {"Hero", ""}};
     project.Validate(bus.Registry());
+    auto inherited = project;
+    auto& guide = inherited.scenes.at("Play");
+    guide.placements.interactions.at("Guide") = {true, 2.f, "Talk", false, {"Hero", "Result"}};
+    auto& start = guide.phases->phases.at("Talk");
+    start.events.clear();
+    CHECK(guide.placements.Scenarios(start).at(0).scenario == "Result");
+    start.events.push_back({"Guide", "", false});
+    CHECK(guide.placements.Scenarios(start).empty());
+    CHECK(!start.InteractionFor("Guide", guide.placements.interactions.at("Guide")));
     auto scoped = project;
     scoped.flow = overrideFlow;
     scoped.scenes.at("Play").phases->phases.at("Talk").transitions.push_back({"Again",{"Trial.Ready"}});

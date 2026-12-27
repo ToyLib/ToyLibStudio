@@ -119,10 +119,10 @@ int main(int argc, char** argv)
     CHECK(pause.size() == 1 && pause.front().label == "雪原へ移動" && !pause.front().closeMenu);
     const auto* layout = field->GetSceneLayoutDesc();
     CHECK(layout && layout->player);
-    auto master = [&]() -> Prefab* {
-        for (const auto& npc : layout->npcs)
+    auto master = [](onitaiji::FieldScene* scene) -> Prefab* {
+        for (const auto& npc : scene->GetSceneLayoutDesc()->npcs)
             if (npc.targetId == "Master")
-                if (auto* target = field->FindPreviewTarget(npc.position)) return target->prefab.Resolve();
+                if (auto* target = scene->FindPreviewTarget(npc.position)) return target->prefab.Resolve();
         return nullptr;
     };
     struct Probe : Prefab { using Prefab::FromActor; };
@@ -155,7 +155,7 @@ int main(int argc, char** argv)
     auto travel = flow.GetEventBus().ConnectSlot("OniTaiji.GoSnow", [&](const Event&) { ++goSnow; });
     for (int i = 0; i < 10; ++i)
     {
-        CHECK(!master());
+        CHECK(!master(field));
         auto live = enemies();
         CHECK(!live.empty());
         auto victim = i % 2 ? live.back() : live.front();
@@ -165,10 +165,10 @@ int main(int argc, char** argv)
         step();
         CHECK(reported == defeated);
     }
-    CHECK(field->Phases().Current() == "MidBoss" && !master());
+    CHECK(field->Phases().Current() == "MidBoss" && !master(field));
     for (int i = 0; i < 20; ++i) step();
     auto bosses = enemies();
-    CHECK(bosses.size() == 1 && !master());
+    CHECK(bosses.size() == 1 && !master(field));
     auto boss = bosses.front();
     CHECK(defeated.insert(boss.InstanceId()).second);
     boss.Resolve()->ReceiveHit({{"damage",10000}});
@@ -176,7 +176,7 @@ int main(int argc, char** argv)
     step();
     CHECK(reported == defeated && field->Phases().Current() == "MasterEvent");
     step();
-    CHECK(master() && master()->IsActive());
+    CHECK(master(field) && master(field)->IsActive());
     // 両キャンプの再出現間隔を超えても雑魚・中ボスが再出現しない。
     for (int i = 0; i < 500; ++i)
     {
@@ -186,9 +186,12 @@ int main(int argc, char** argv)
     CHECK(reported == defeated);
     auto* target = field->FindPreviewTarget(layout->player->position);
     CHECK(target && target->prefab.Resolve());
-    target->prefab.Resolve()->SetPosition(master()->GetPosition());
+    target->prefab.Resolve()->SetPosition(master(field)->GetPosition());
     for (int i = 0; i < 10; ++i) step();
     auto chooseTravel = [&](int choice) {
+        auto* scene = flow.CurrentScene();
+        scene->Hud().UpdateValues();
+        CHECK(scene->Hud().Text("InteractionHint")->GetText().find("師匠に話しかける") != std::string::npos);
         confirm();
         CHECK(dynamic_cast<toy::MessageBoxActor*>(ui->GetTop()));
         bool selected = false;
@@ -267,19 +270,29 @@ int main(int argc, char** argv)
     CHECK(walking && exited == survivors && reported == snowDeaths && enemies().empty());
     const auto back = snow->GetPauseMenuItems();
     CHECK(back.size() == 1 && back.front().label == "草原へ移動");
-    field = snow;
     layout = snow->GetSceneLayoutDesc();
-    CHECK(layout && layout->player && master());
+    CHECK(layout && layout->player && master(snow));
     target = snow->FindPreviewTarget(layout->player->position);
     CHECK(target && target->prefab.Resolve());
-    target->prefab.Resolve()->SetPosition(master()->GetPosition());
+    target->prefab.Resolve()->SetPosition(master(snow)->GetPosition());
     for (int i = 0; i < 10; ++i) step();
     int goField = 0;
     auto returnTrip = flow.GetEventBus().ConnectSlot("OniTaiji.GoField", [&](const Event&) { ++goField; });
     chooseTravel(1);
     CHECK(goField == 0 && flow.CurrentScene() == snow);
-    chooseTravel(0);
-    CHECK(goField == 1);
+    if (argc > 2 && std::string_view(argv[2]) == "--pause-return")
+    {
+        back.front().onSelect();
+        for (int i = 0; i < 6; ++i) step();
+        CHECK(dynamic_cast<toy::ConfirmDialogActor*>(ui->GetTop()));
+        confirm();
+        for (int i = 0; i < 20 && flow.IsSceneReady(); ++i) step();
+    }
+    else
+    {
+        chooseTravel(0);
+        CHECK(goField == 1);
+    }
     ready();
     CHECK(flow.CurrentRegisteredID() == "Field");
     flow.EmitSignal("OniTaiji.PlayerSpawnFailed");

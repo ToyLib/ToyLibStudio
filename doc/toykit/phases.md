@@ -5,7 +5,7 @@
 
 [鬼退治の草原](../../Game/OniTaiji/KitGear/Scenes/Field/Phases.json)では、
 `Exploration` の `count` を 10 から 3 に変えてシーンに入り直すと、
-3 体目の撃破で師匠が登場します。会話本文と選択肢は
+3 体目の撃破で中ボス戦に進みます。中ボスを倒すと師匠が登場します。会話本文と選択肢は
 [MasterTalk](../../Game/OniTaiji/KitGear/Scenarios/MasterTalk.json) で編集します。
 
 ## C++ と JSON の対応
@@ -19,7 +19,7 @@
 | `spawners` / `npcs` | 配置 ID ごとの `SpawnerState` / `NPCState` |
 | `transitions` の `event`、`filter`、`count` と `next` | `PhaseTransition{.next = next, .when = {event, filter, count}}` |
 | `bgm` | `PhaseDefinition::bgm`（省略可能な `SceneAudioDesc`） |
-| `events` の Talk | `PhaseTalk` |
+| `events` の Interaction / PhaseStart | `PhaseScenario` |
 
 単独で使う場合、`PhaseController::Start()` は定義を検証します。例外時は直前の実行状態が残ります。配置 ID と会話イベントの照合には `PhaseDesc::ValidateReferences(spawnerIds, npcIds, hasScenario)` を使います。`IScene` はこの照合も自動で行います。
 
@@ -120,11 +120,21 @@ Environment の空や照明は、シーンで設定した時刻ごとの演出�
 
 `PhaseStart` は各フェーズに1件まで設定できます。`delay` は0以上の秒数で、省略時は0です。ポーズ中は時間を進めません。フェーズを離れると待機を取り消し、再入場すると再び一度だけ再生します。シーン側では [PrologueScene.cpp](../../Game/OniTaiji/src/PrologueScene.cpp) のように `DefineUI` で `SetupStagedDialogue` を呼ぶと、Layout の配役とカメラを使って指定の台本を再生できます。独自の再生処理は `SetPhaseScenarioPlayer` で登録します。
 
-`events` の `trigger: "Talk"` はそのフェーズ中だけ有効です。`target` に Present の NPC の配置 ID、`scenario` にイベント ID、`playerRole` にプレイヤーの役名、`prompt` に案内文を指定します。配置 ID は NPC の会話中の役名にも使われます。操作ボタンは自動で付きます。`radius` の既定値は 2、`requireGrounded` は false です。シーン側で会話枠と操作可能な CharacterRuntime を用意します。
+### NPC の操作をフェーズで切り替える
+
+[師匠のキャラクター定義](../../Game/OniTaiji/KitGear/Characters/Master.json) の `interaction` に案内文、距離、接地条件、プレイヤー役を設定します。師匠の操作は基本設定で無効です。草原では MasterEvent の `events` に次の1件を登録します。
+
+```json
+{"trigger":"Interaction","target":"Master","enabled":true,"scenario":"MasterTalk"}
+```
+
+`target` は登場中の NPC の配置 ID で、会話中の役名にも使います。雪原では同じ操作に `SnowMasterTalk` を指定します。移動イベントは台本で移動を選んだときだけ発行します。会話枠と操作案内は [FieldScene](../../Game/OniTaiji/src/FieldScene.cpp) が用意します。
+
+指定がなければ基本設定を使います。`enabled: true` で台本を省略する場合は基本設定の台本が必要です。`enabled: false` には台本を指定できません。同じ配置への指定は1フェーズ1件です。`PhaseDefinition::InteractionFor` は基本設定を変更せず、そのフェーズで使う設定を返します。`PhaseDesc::ValidateInteractions` は配置ごとの操作と台本を照合します。
 
 ## 本編でフェーズ遷移を確認する
 
-- **鬼退治（JSON）**　草原で敵を10体倒します。`Character.Died` のうち `role` が `Enemy` の通知が10回届くと、`Exploration` から `MasterEvent` に移ります。両キャンプが `ExitStage` になり、生き残った敵が外側に歩いて退場します。師匠の近くで地面に立って話しかけ、「雪原へ行く」を選ぶと、`OniTaiji.GoSnow` が [GameFlow.json](../../Game/OniTaiji/KitGear/GameFlow.json) のルートに届いて雪原へ移ります。
+- **鬼退治（JSON）**　草原で敵を10体倒します。`Character.Died` のうち `role` が `Enemy` の通知が10回届くと、`Exploration` から `MidBoss` に移り、中ボスの撃破で `MasterEvent` に進みます。両キャンプが `ExitStage` になり、生き残った敵が外側に歩いて退場します。師匠の近くで地面に立って話しかけ、「雪原へ行く」を選ぶと、`OniTaiji.GoSnow` が [GameFlow.json](../../Game/OniTaiji/KitGear/GameFlow.json) のルートに届いて雪原へ移ります。
 - **StarRelay（C++）**　[RunScene](../../Game/StarRelay/Scenes/RunScene.cpp) は `Item.Collected` の `itemId` が `Star` のときだけ数えます。8個すべて集めると `Collect` から `Deliver` に移り、師匠が登場します。近づいて決定ボタンで星を渡し、クリア記録が秒単位で表示されることを確認します。
 
 通常の Studio 構成では、ビルド先から次のテストを実行できます。画面を開ける環境が必要です。

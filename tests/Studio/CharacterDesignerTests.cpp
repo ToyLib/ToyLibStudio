@@ -296,7 +296,9 @@ void PlayerOverrides()
     CHECK(!c.player && !c.combat && !c.ResolveLockOn());
     c.motions.idle = 5;
     c.motions.flee = 6;
+    c.interaction.emplace();
     ChangeRole(c, CharacterRole::Player);
+    CHECK(!c.interaction);
     CHECK(!c.player);
     CHECK(c.ResolvePlayerMotions().idle == 5 && c.ResolvePlayerMotions().run == 6);
     CHECK(c.ResolvePlayerMotions().lockOnMove == 6 && c.ResolvePlayerMotions().attack == 5);

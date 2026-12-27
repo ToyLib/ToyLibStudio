@@ -282,7 +282,7 @@ struct Navigation
     void RefreshTree()
     {
         phases.ScanScenes(project.Paths());
-        tree.Refresh(phases);
+        tree.Refresh(phases, project.Paths());
     }
 
     // 別シーンの台本を直接開く場合も、両方の読込が成功してから下書きを置き換える。
@@ -296,7 +296,8 @@ struct Navigation
             if (changeScene) next.Open(project.Paths(), scene);
             const auto& data = changeScene ? next.data : phases.draft.data;
             const auto& phase = data.phases.at(phaseID);
-            if (!scenario.empty() && std::ranges::none_of(phase.events, [&](const auto& talk) {
+            const auto& placements = changeScene ? next.placements : phases.draft.placements;
+            if (!scenario.empty() && std::ranges::none_of(placements.Scenarios(phase), [&](const auto& talk) {
                 return talk.scenario == scenario;
             })) throw std::runtime_error(Tr("The file has changed. Open it again."));
             if (changeDoc)
@@ -331,24 +332,24 @@ struct Navigation
         }
     }
 
-    void CreateScenario(const std::string& id, const std::string& npc, const std::string& role)
+    void CreateScenario(const std::string& id, const std::string& npc)
     {
         toy::kit::ScenarioFile draft;
         draft.New(project.Paths(), scenarioDirectory,id);
         if (!npc.empty())
         {
             auto available = ScenarioTree::Speakers(phases);
-            if (std::ranges::find(available,npc) == available.end() || role.empty() || role == npc)
+            if (std::ranges::find(available,npc) == available.end())
                 throw std::invalid_argument(Tr("Show an NPC without a talk trigger first."));
         }
-        ConfirmReplace(doc.Dirty(), [this, draft = std::move(draft), npc, role]() mutable {
+        ConfirmReplace(doc.Dirty(), [this, draft = std::move(draft), npc]() mutable {
             Load(std::move(draft));
             filter.clear();
             fromPhase = !npc.empty();
             view = View::Scenario;
             if (fromPhase)
             {
-                phases.draft.LinkDraft(phases.selected,{npc,doc.data.eventID,role,Tr("Talk")});
+                phases.draft.LinkDraft(phases.selected,{npc,doc.data.eventID});
                 revealBranch = true;
                 tree.scope = ScenarioScope::Phase;
                 status = Tr("Save the scenario first, then save the phase.");
@@ -467,7 +468,7 @@ struct Navigation
         Open(doc.file);
         const auto it = phases.Phases().find(phases.selected);
         fromPhase = linked && it != phases.Phases().end() &&
-            std::ranges::any_of(it->second.events,[&](const auto& talk) { return talk.scenario == doc.data.eventID; });
+            std::ranges::any_of(phases.draft.placements.Scenarios(it->second),[&](const auto& talk) { return talk.scenario == doc.data.eventID; });
         revealBranch = fromPhase;
         if (linked && !fromPhase) tree.scope = ScenarioScope::All;
     }

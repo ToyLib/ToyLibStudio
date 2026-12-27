@@ -104,6 +104,7 @@
 
 // KitGameplay
 #include "KitGameplay/Interaction.h"
+#include "KitGameplay/InteractionSpec.h"
 #include "KitGameplay/Cooldown.h"
 #include "KitGameplay/TimedRound.h"
 #include "KitGameplay/ResourcePool.h"

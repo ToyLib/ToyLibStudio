@@ -10,6 +10,9 @@ struct ScenePlacements
 {
     std::vector<std::string> npcs, spawners;
     bool missingIDs = false;
+    std::map<std::string, InteractionSpec> interactions;
+    // 未完成の下書きも扱えるよう、参照先の検証と一覧の生成を分ける。
+    std::vector<PhaseScenario> Scenarios(const PhaseDefinition& phase) const;
 };
 
 struct ScenarioTransition
