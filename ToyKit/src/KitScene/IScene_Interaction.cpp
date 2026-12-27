@@ -32,24 +32,47 @@ void IScene::ProcessPlayerInput(const InputState& input, bool interactPressed)
 void IScene::BindInteraction(Prefab& npc, const std::string& target, const InteractionSpec& spec)
 {
     spec.Validate();
+    if (spec.IsCollect()) throw std::invalid_argument("NPC cannot collect itself");
     if (target.empty()) return;
     auto* body = dynamic_cast<Character*>(&npc);
     if (!body) return;
-    EventSource source{body->DefinitionId(), npc.GetTargetHandle().InstanceId()};
-    RegisterInteraction(npc, {
+    BindPlacement(npc, target, spec, {}, {body->DefinitionId(), npc.GetTargetHandle().InstanceId()});
+}
+
+void IScene::BindPlacement(Prefab& body, const std::string& target, const InteractionSpec& spec,
+                           const std::string& type, EventSource source)
+{
+    RegisterInteraction(body, {
         .radius = spec.radius,
         .prompt = "［" + ButtonLabel(toy::Button::A) + "］" + spec.prompt,
-        .available = [this, target, spec] {
+        .available = [this, target, spec, type] {
             const auto* phase = mPhases.State();
-            if (mPendingInteraction || !(phase ? phase->InteractionEnabled(target, spec) : spec.enabled)) return false;
+            if (mPendingInteraction || !(phase ? phase->InteractionEnabled(target, spec, type) : spec.enabled)) return false;
             for (const auto& entry : mDialogues)
                 if (entry.second->IsPlaying()) return false;
             auto* player = PlayerRuntime();
-            return player && player->GetBody().IsMovable()
+            return player && (!spec.IsCollect() || (!mCollected.contains(target) && !player->GetBody().DefinitionId().empty()))
+                && player->GetBody().IsMovable()
                 && (!spec.requireGrounded || player->GetBody().IsGrounded());
         },
-        .onInteract = [this, source, target, signal = spec.signal] {
-            mEvents->EmitSignal(signal, {{"placementId", target}}, source);
+        .onInteract = [this, source, target, spec, handle = body.GetTargetHandle()] {
+            if (spec.IsCollect())
+            {
+                auto* player = PlayerRuntime();
+                auto it = mCollectibles.find(target);
+                if (!player || it == mCollectibles.end() || handle.Resolve() != it->second.get()
+                    || mCollected.contains(target)) return;
+                const auto& collector = player->GetBody().DefinitionId();
+                if (collector.empty()) return;
+                auto event = mEvents->Registry().Make({spec.signal, {{"itemId", spec.itemId}, {"collectorId", collector}}}, source);
+                mCollected.insert(target);
+                auto object = std::move(it->second);
+                mCollectibles.erase(it);
+                object->Despawn();
+                object.reset();
+                mEvents->EmitSignal(std::move(event));
+            }
+            else mEvents->EmitSignal(spec.signal, {{"placementId", target}}, source);
             mPendingInteraction = source.instanceId;
         }
     });

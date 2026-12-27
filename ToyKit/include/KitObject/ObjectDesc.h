@@ -1,4 +1,5 @@
 #pragma once
+#include "KitGameplay/InteractionSpec.h"
 #include "KitLight/LocalLightDesc.h"
 
 #include "Asset/Geometry/Polygon.h"
@@ -69,6 +70,7 @@ struct ObjectDesc
 
     // メッシュの中心を基準に判定箱の寸法を調整し、表示用と判定用のオフセットを加える。
     Cube Bounds(Cube mesh) const;
+    std::optional<InteractionSpec> interaction;
 };
 
 } // namespace toy::kit

@@ -45,8 +45,8 @@ inline void ValidateCharacterBody(const CharacterDesc& desc)
             throw std::invalid_argument("Invalid scene slot source: " + slot.sourceId);
     if (desc.interaction)
     {
-        if (desc.role != CharacterRole::NPC)
-            throw std::invalid_argument("Talk interaction requires an NPC");
+        if (desc.role != CharacterRole::NPC || desc.interaction->IsCollect())
+            throw std::invalid_argument("Expected Interaction.Activated on NPC");
         desc.interaction->Validate();
     }
     std::set<std::string> names;

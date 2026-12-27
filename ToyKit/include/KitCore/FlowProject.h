@@ -11,6 +11,7 @@ struct ScenePlacements
     std::vector<std::string> npcs, spawners;
     bool missingIDs = false;
     std::map<std::string, InteractionSpec> interactions;
+    std::map<std::string, std::string> collectibleTypes;
 };
 
 struct ScenarioTransition

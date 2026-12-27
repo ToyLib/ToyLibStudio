@@ -5,6 +5,7 @@
 #include "KitCore/DefinitionPaths.h"
 #include "Utils/JsonHelper.h"
 #include "../JsonKeys.h"
+#include "../KitGameplay/InteractionJson.h"
 #include <fstream>
 #include <cmath>
 
@@ -127,7 +128,7 @@ Json EncodePrimitive(const PrimitiveDesc& p, const auto& xyz)
 ObjectDesc Decode(const Json& j)
 {
     detail::CheckKeys(j, {"format", "id", "model", "texture", "primitive", "billboard", "rotation", "shadow", "toon",
-                          "outline", "scale", "offset", "simpleShadow", "collider", "sound", "particles", "lights"});
+                          "outline", "scale", "offset", "simpleShadow", "collider", "sound", "particles", "lights", "interaction"});
     ObjectDesc o;
     Check(j.at("format") == "ToyKit.Object.1", "Unsupported object format");
     o.id = j.at("id").get<std::string>();
@@ -230,6 +231,7 @@ ObjectDesc Decode(const Json& j)
     o.loop = sound.at("loop").get<bool>();
     o.volume = number(sound.at("volume"));
     j.at("particles").get_to(o.particles);
+    if (j.contains("interaction")) o.interaction = detail::ReadInteraction(j.at("interaction"));
     if (j.contains("lights")) j.at("lights").get_to(o.lights);
     o.Validate();
     return o;
@@ -267,6 +269,7 @@ static Json Encode(const ObjectDesc& o)
         {"sound", {{"file",o.sound}, {"loop",o.loop}, {"volume",o.volume}}},
         {"particles",o.particles}
     };
+    if (o.interaction) result["interaction"] = detail::WriteInteraction(*o.interaction);
     if (!o.lights.empty()) result["lights"] = o.lights;
     const bool directional = o.shadowMode == SimpleShadowMode::Directional;
     result["simpleShadow"] = {{"enabled", o.simpleShadow}, {"scale", o.shadowScale}, {"alpha", o.shadowAlpha},

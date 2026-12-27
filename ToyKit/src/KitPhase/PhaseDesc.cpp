@@ -96,8 +96,8 @@ void PhaseDesc::Validate() const
         validateStates(phase.spawners, SpawnerStates);
         validateStates(phase.npcs, NPCStates);
         for (const auto& [target, enabled] : phase.interactions)
-            if (target.empty() || !phase.Present(target))
-                throw std::invalid_argument("Interaction requires Present NPC in " + id + ": " + target);
+            if (target.empty())
+                throw std::invalid_argument("Empty interaction key in " + id + ": " + target);
         bool hasStart = false;
         std::set<std::string> speakers;
         for (const auto& talk : phase.events)
@@ -128,10 +128,14 @@ bool PhaseDefinition::Present(const std::string& id) const
     return it != npcs.end() && it->second == NPCState::Present;
 }
 
-bool PhaseDefinition::InteractionEnabled(const std::string& target, const InteractionSpec& base) const
+bool PhaseDefinition::InteractionEnabled(const std::string& target, const InteractionSpec& base,
+                                         const std::string& type) const
 {
-    const auto it = interactions.find(target);
-    return Present(target) && (it == interactions.end() ? base.enabled : it->second);
+    if (!base.IsCollect() && !Present(target)) return false;
+    if (auto it = interactions.find(target); it != interactions.end()) return it->second;
+    if (base.IsCollect() && !type.empty())
+        if (auto it = interactions.find(type); it != interactions.end()) return it->second;
+    return base.enabled;
 }
 
 void PhaseDesc::ValidateInteractions(const std::map<std::string, InteractionSpec>& placements,
@@ -140,7 +144,7 @@ void PhaseDesc::ValidateInteractions(const std::map<std::string, InteractionSpec
     for (const auto& [id, phase] : phases)
     {
         for (const auto& [target, enabled] : phase.interactions)
-            if (!placements.contains(target))
+            if (!placements.contains(target) || (!placements.at(target).IsCollect() && !phase.Present(target)))
                 throw std::invalid_argument(id + ": Invalid interaction placement: " + target);
         for (const auto& row : phase.events)
         {
@@ -179,6 +183,9 @@ void PhaseDesc::ValidateReferences(const std::vector<std::string>& spawnerIds,
     validate(npcIds, &PhaseDefinition::npcs, "NPC");
     for (const auto& [name, phase] : phases)
     {
+        for (const auto& [target, enabled] : phase.interactions)
+            if (std::ranges::find(npcIds, target) != npcIds.end() && !phase.Present(target))
+                throw std::invalid_argument(name + ": Interaction requires Present NPC " + target);
         for (const auto& talk : phase.events)
         {
             if (!talk.scenario.empty() && !hasScenario(talk.scenario))

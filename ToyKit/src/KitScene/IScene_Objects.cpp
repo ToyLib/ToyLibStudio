@@ -8,6 +8,7 @@
 #include "Asset/Geometry/Mesh.h"
 #include "Graphics/Mesh/MeshComponent.h"
 #include "KitObject/ObjectRuntime.h"
+#include "KitObject/StaticObject.h"
 #include "KitObject/SceneCaptureRuntime.h"
 
 namespace toy::kit {
@@ -165,8 +166,58 @@ SceneObjects IScene::ResolveObjects(const SceneDefinitionResolver& resolver, con
 
 void IScene::ClearAutomaticObjects()
 {
-    for (const auto& type : mAutomaticObjects) mStaticFactories.erase(type);
+    for (const auto& type : mAutomaticObjects)
+    {
+        mStaticFactories.erase(type);
+        mObjectInteractions.erase(type);
+    }
     mAutomaticObjects.clear();
+}
+
+void IScene::BindCollectible(std::unique_ptr<Prefab> body, const PlacementDesc& item, const InteractionSpec& spec)
+{
+    if (!body || item.targetId.empty() || mCollected.contains(item.targetId)) return;
+    spec.ValidateCollect();
+    auto& placed = mCollectibles[item.targetId];
+    if (placed) placed->Despawn();
+    placed = std::move(body);
+    mPreviewTargets[&item.position] = {placed->GetActorHandle(), placed->GetTargetHandle()};
+    BindPlacement(*placed, item.targetId, spec, item.type, {item.targetId, placed->GetTargetHandle().InstanceId()});
+}
+
+void IScene::RegisterStaticObject(std::string type, StaticObjectDesc desc)
+{
+    if (mStaticFactories.contains(type)) return;
+    if (desc.interaction)
+    {
+        desc.interaction->ValidateCollect();
+        mObjectInteractions.emplace(type, *desc.interaction);
+    }
+    RegisterStaticObject(type, [this, desc = std::move(desc)](const PlacementDesc& item) {
+        if (mCollected.contains(item.targetId)) return;
+        auto body = std::make_unique<StaticObject>(mApp, desc);
+        body->SetPosition(item.position);
+        body->SetRotation(item.rotation);
+        if (item.scale) body->SetScale(*item.scale);
+        if (desc.interaction) BindCollectible(std::move(body), item, *desc.interaction);
+        else
+        {
+            mPreviewTargets[&item.position] = {body->GetActorHandle(), body->GetTargetHandle()};
+            mStaticBodies.push_back(std::move(body));
+        }
+    });
+}
+
+void IScene::PlaceStaticObject(const ObjectAsset& asset, const PlacementDesc& item)
+{
+    if (const auto& spec = asset.desc.interaction)
+    {
+        if (!item.targetId.empty() && !mCollected.contains(item.targetId))
+            BindCollectible(StaticObject::Place(mApp, asset, item), item, *spec);
+        return;
+    }
+    auto* actor = CreateActor<toy::Actor>();
+    if (PlaceObject(*actor, asset, item)) BindPreview(item.position, actor);
 }
 
 void IScene::InstallObjects(SceneObjects definitions)
@@ -174,10 +225,9 @@ void IScene::InstallObjects(SceneObjects definitions)
     ClearAutomaticObjects();
     for (auto& [type, resolved] : definitions.objects)
     {
+        if (resolved.desc.interaction) mObjectInteractions.emplace(type, *resolved.desc.interaction);
         RegisterStaticObject(type, [this, asset = std::move(resolved)](const PlacementDesc& item) {
-            auto* actor = CreateActor<toy::Actor>();
-            PlaceObject(*actor, asset, item);
-            BindPreview(item.position, actor);
+            PlaceStaticObject(asset, item);
         });
         mAutomaticObjects.insert(type);
     }

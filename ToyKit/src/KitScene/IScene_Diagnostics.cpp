@@ -75,6 +75,8 @@ void IScene::InspectLayout(SceneDiagnostics& report, const SceneLayoutDesc* layo
         }
         for (const auto& p : layout->staticObjects)
         {
+            if (mObjectInteractions.contains(p.type) && p.targetId.empty())
+                report.BlockLayout(p.type, "Collect requires targetId");
             if (!StaticObjects().contains(p.type))
             {
                 missing(p.type, "Object");

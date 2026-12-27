@@ -1,4 +1,5 @@
 #include "KitEvent/EventDocument.h"
+#include "KitObject/ObjectDesc.h"
 #include "KitCore/FlowDocument.h"
 #include "KitPhase/PhaseDesc.h"
 #include "KitScenario/ScenarioDesc.h"
@@ -24,6 +25,13 @@ std::string EventReference::Issue(const EventRegistry& registry) const
 {
     try { Validate(registry); return {}; }
     catch (const std::exception& e) { return e.what(); }
+}
+
+std::vector<EventReference> CollectEventReferences(const ObjectDesc& data)
+{
+    if (!data.interaction) return {};
+    return {{data.interaction->signal, EventUse::Signal, {{"itemId", data.interaction->itemId}}, 1,
+             {data.id, "Collect", 0}, EventScope::Scene}};
 }
 
 std::vector<EventReference> CollectEventReferences(const CharacterDesc& data)

@@ -1,5 +1,7 @@
 #include "KitCore/FlowJson.h"
 #include "KitCharacter/CharacterFile.h"
+#include "KitObject/ObjectJson.h"
+#include "KitStudio/AssetReferences.h"
 #include "KitScenario/ScenarioJson.h"
 #include "KitPhase/PhaseJson.h"
 #include "../KitStudio/JsonDocument.h"
@@ -128,6 +130,22 @@ ScenePlacements ReadScenePlacements(const DefinitionPaths& paths, const fs::path
         if (!data.interaction) continue;
         for (const auto& npc : layout->desc.npcs)
             if (npc.type == type) ids.interactions.emplace(npc.targetId, *data.interaction);
+    }
+    const DefinitionFiles objects(paths, DefinitionPaths::Objects);
+    for (const auto& [key, file] : objects.Entries())
+    {
+        const auto type = "Object/" + key;
+        if (std::ranges::none_of(layout->desc.staticObjects, [&](const auto& item) { return item.type == type; })) continue;
+        const auto data = ReadObject(paths.JsonSource(DefinitionPaths::Objects, objects.Require(key)));
+        if (!data.interaction) continue;
+        ids.interactions.emplace(type, *data.interaction);
+        for (const auto& item : layout->desc.staticObjects)
+        {
+            if (item.type != type) continue;
+            if (item.targetId.empty()) { ids.missingIDs = true; continue; }
+            ids.interactions.emplace(item.targetId, *data.interaction);
+            ids.collectibleTypes.emplace(item.targetId, type);
+        }
     }
     for (const auto& spawner : layout->desc.spawners)
     {
@@ -263,7 +281,7 @@ void PhaseFile::Save(const DefinitionPaths& paths, const EventRegistry& events)
         throw std::invalid_argument("Invalid phase destination");
     const auto current = ReadScenePlacements(paths, file.parent_path());
     if (current.missingIDs)
-        throw std::invalid_argument("Missing spawner ID or NPC target ID.");
+        throw std::invalid_argument("Missing spawner ID or NPC/collectible target ID.");
     const auto catalog = ReadScenarios(paths);
     data.ValidateDependencies(events,current.spawners,current.npcs,[&](const std::string& id) {
         const auto it = catalog.definitions.find(id);

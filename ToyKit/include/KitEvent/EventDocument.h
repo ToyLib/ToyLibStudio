@@ -6,6 +6,7 @@
 
 namespace toy::kit {
 struct CharacterDesc;
+struct ObjectDesc;
 struct FlowDefinition;
 struct FlowDocument;
 struct PhaseDesc;
@@ -75,6 +76,7 @@ struct EventReference
 };
 
 std::vector<EventReference> CollectEventReferences(const CharacterDesc&);
+std::vector<EventReference> CollectEventReferences(const ObjectDesc&);
 std::vector<EventReference> CollectEventReferences(const FlowDefinition&);
 std::vector<EventReference> CollectEventReferences(const FlowDocument&);
 std::vector<EventReference> CollectEventReferences(const PhaseDesc&);

@@ -1151,7 +1151,7 @@ struct Workspace final : studio::assets::Editor
             try { parameters::SceneSlots(character, project.CurrentEvents(), index.characters); }
             catch (const std::exception& e) { toy::kit::gear::EventProblem(e.what()); }
             if (character.role == CharacterRole::NPC)
-                parameters::Interaction(character.interaction);
+                toy::kit::gear::EditInteraction(character.interaction, false);
             if (IsPlayer())
             {
                 parameters::Player(character);

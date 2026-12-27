@@ -192,9 +192,12 @@ void LayoutTopSurface()
     CHECK(app.GetCameraManager()->GetActiveCamera() == camera && camera->GetCameraTarget() == Vector3::Zero);
     gear::LayoutDraft areaDraft(*scene.Editing().Layout(), layout);
     areaDraft.Add(gear::LayoutDraft::Static, "Object/Pillar");
+    const auto firstId = areaDraft.Current().Placement()->targetId;
+    CHECK(!firstId.empty());
     areaDraft.Current().Move(Vector3(3,4,5));
     areaDraft.Duplicate();
     CHECK(areaDraft.Current().Placement()->type == "Object/Pillar");
+    CHECK(areaDraft.Current().Placement()->targetId != firstId && !areaDraft.Current().Placement()->targetId.empty());
     CHECK(areaDraft.Current().Position() == Vector3(4,4,5));
     areaDraft.Delete();
     areaDraft.RevertAll(*scene.Editing().Layout());

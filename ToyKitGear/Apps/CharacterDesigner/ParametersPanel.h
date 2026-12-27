@@ -2,6 +2,7 @@
 
 #include "KitCharacter/CharacterFile.h"
 #include "../EventFilterEditor.h"
+#include "../Common/InteractionEditor.h"
 #include <algorithm>
 #include <limits>
 #include <imgui.h>
@@ -140,28 +141,6 @@ inline void SceneSlots(CharacterDesc& actor, const toy::kit::EventRegistry& regi
         });
     }
     catch (const std::exception& e) { gear::EventProblem(e.what()); }
-    ImGui::PopID();
-}
-
-inline void Interaction(std::optional<toy::kit::InteractionSpec>& spec)
-{
-    ImGui::PushID("Interaction");
-    bool configured = spec.has_value();
-    if (ImGui::Checkbox(Label("Interaction"), &configured))
-    {
-        if (configured) spec.emplace(toy::kit::InteractionSpec{false, 2.f, Tr("Talk"), false});
-        else spec.reset();
-    }
-    if (spec)
-    {
-        ImGui::Indent();
-        ImGui::Checkbox(Label("Enabled"), &spec->enabled);
-        ImGui::InputText(Label("Prompt"), &spec->prompt);
-        if (ImGui::InputFloat(Label("Radius"), &spec->radius)) spec->radius = std::max(.01f, spec->radius);
-        ImGui::Checkbox(Label("Require grounded"), &spec->requireGrounded);
-        ImGui::TextDisabled("Signal: %s", spec->signal.c_str());
-        ImGui::Unindent();
-    }
     ImGui::PopID();
 }
 

@@ -266,7 +266,7 @@ void ApplyObjectMesh(MeshComponent& mesh, const ObjectDesc& data)
     }
 }
 
-void PlaceObject(Actor& actor, const ObjectAsset& asset, const PlacementDesc& item)
+bool PlaceObject(Actor& actor, const ObjectAsset& asset, const PlacementDesc& item)
 {
     const auto& data = asset.desc;
     auto* assets = actor.GetApp()->GetAssetManager();
@@ -278,7 +278,7 @@ void PlaceObject(Actor& actor, const ObjectAsset& asset, const PlacementDesc& it
         auto texture = assets->GetTexture(textureMount, textureRelative);
         if (!texture)
         {
-            return;
+            return false;
         }
         auto* board = actor.CreateComponent<BillboardComponent>();
         board->SetTexture(texture);
@@ -288,7 +288,7 @@ void PlaceObject(Actor& actor, const ObjectAsset& asset, const PlacementDesc& it
     else if (data.primitive)
     {
         auto* visual = actor.CreateComponent<PrimitiveComponent>();
-        if (!ApplyPrimitive(*visual, *data.primitive)) return;
+        if (!ApplyPrimitive(*visual, *data.primitive)) return false;
         ApplyObjectMesh(*visual, data);
         bounds = data.PrimitiveBounds();
     }
@@ -298,7 +298,7 @@ void PlaceObject(Actor& actor, const ObjectAsset& asset, const PlacementDesc& it
         auto asset = assets->GetMesh(meshMount, meshRelative);
         if (!asset)
         {
-            return;
+            return false;
         }
         auto* mesh = actor.CreateComponent<MeshComponent>();
         mesh->SetMesh(asset);
@@ -345,5 +345,6 @@ void PlaceObject(Actor& actor, const ObjectAsset& asset, const PlacementDesc& it
     {
         AttachParticle(actor, asset.particles.at(ref.type), ref);
     }
+    return true;
 }
 } // namespace toy::kit

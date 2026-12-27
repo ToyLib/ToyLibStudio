@@ -1,4 +1,5 @@
 #include "KitObject/ObjectJson.h"
+#include "../Common/InteractionEditor.h"
 #include "Graphics/Billboard/BillboardComponent.h"
 #include "Graphics/Mesh/PrimitiveComponent.h"
 #include "KitLight/LocalLightRuntime.h"
@@ -674,6 +675,7 @@ struct Workspace final : studio::assets::Editor
             ImGui::SliderFloat(Label("Shadow alpha"), &draft.shadowAlpha, 0.f, 1.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
         }
         Transform();
+        gear::EditInteraction(draft.interaction, true);
         if (ImGui::CollapsingHeader(Label("Box collider"), ImGuiTreeNodeFlags_DefaultOpen))
         {
             ImGui::Checkbox(Label("Wall"), &draft.wall); ImGui::SameLine();

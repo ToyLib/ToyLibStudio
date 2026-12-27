@@ -1,5 +1,7 @@
 #include "KitLight/LocalLightRuntime.h"
 #include "KitObject/StaticObject.h"
+#include "KitObject/ObjectRuntime.h"
+#include "Graphics/Billboard/BillboardComponent.h"
 
 #include "Engine/Core/Actor.h"
 #include "Engine/Core/Application.h"
@@ -14,6 +16,7 @@ namespace toy::kit {
 StaticObject::StaticObject(toy::Application* app, const StaticObjectDesc& desc)
     : Prefab(app)
 {
+    if (desc.interaction) desc.interaction->ValidateCollect();
     const auto [meshMount, meshRelative] = GetApp()->GetAssetManager()->SplitPath(desc.model);
     auto mesh = GetApp()->GetAssetManager()->GetMesh(meshMount, meshRelative);
 
@@ -57,8 +60,32 @@ StaticObject::StaticObject(toy::Application* app, const StaticObjectDesc& desc)
 //=============================================================================
 // 表示と衝突判定の切り替え
 //=============================================================================
+std::unique_ptr<StaticObject> StaticObject::Place(toy::Application* app, const ObjectAsset& asset,
+                                                  const PlacementDesc& item)
+{
+    auto object = std::unique_ptr<StaticObject>(new StaticObject(app));
+    auto* actor = object->GetActor();
+    if (!PlaceObject(*actor, asset, item)) return {};
+    object->mMesh = actor->GetComponent<MeshComponent>();
+    object->mCollider = actor->GetComponent<ColliderComponent>();
+    if (object->mCollider) object->TrackCollider(object->mCollider);
+    if (auto* gravity = actor->GetComponent<GravityComponent>()) object->TrackGravity(gravity);
+    return object;
+}
+
+void StaticObject::ConnectSceneSlot(EventBus& bus, const SceneSlotDesc& desc, Slot handler)
+{
+    if (!handler) throw std::invalid_argument("Empty static object slot");
+    const auto handle = GetTargetHandle();
+    mSlots.push_back(bus.ConnectSceneSlot(handle.InstanceId(), desc,
+        [handle, handler = std::move(handler)](const Event& event) {
+            if (auto* body = handle.Resolve(); body && body->IsActive()) handler(event);
+        }));
+}
+
 void StaticObject::SetVisible(bool visible)
 {
+    if (auto* board = GetActor()->GetComponent<BillboardComponent>()) board->SetVisible(visible);
     if (mMesh)
     {
         mMesh->SetVisible(visible);

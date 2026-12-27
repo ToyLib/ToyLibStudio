@@ -350,6 +350,9 @@ void IScene::Unload()
     mHudImageActor = nullptr;
     mHudSprites.clear();
     mInteractions.Clear();
+    mStaticBodies.clear();
+    mCollectibles.clear();
+    mCollected.clear();
     mNPCInteractions.clear();
     mPhaseScenarioPlayer = {};
     if (mPhases.State() && mPhases.State()->time) mApp->GetTimeOfDaySystem()->CancelTransition();
@@ -440,9 +443,18 @@ void IScene::StartPhases(const SceneDefinitionResolver& resolver)
         if (phases)
         {
             if (const auto* layout = GetSceneLayoutDesc())
-                phases->ValidateInteractions(mCharacters.Interactions(*layout), [this](const auto& id) {
+            {
+                auto placements = mCharacters.Interactions(*layout);
+                for (const auto& item : layout->staticObjects)
+                    if (auto it = mObjectInteractions.find(item.type); it != mObjectInteractions.end())
+                    {
+                        placements.emplace(item.type, it->second);
+                        placements.emplace(item.targetId, it->second);
+                    }
+                phases->ValidateInteractions(placements, [this](const auto& id) {
                     return GetScenario(id).eventID == id;
                 });
+            }
             mPhases.Start(std::move(*phases), std::exchange(mEntryPhase, {}));
         }
     }

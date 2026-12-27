@@ -19,6 +19,7 @@ void Check(bool valid, const char* key)
 }
 void ObjectDesc::Validate() const
 {
+    if (interaction) interaction->ValidateCollect();
     Check(DefinitionPaths::ValidId(id), "Invalid object ID");
     auto inFolder = [](const std::string& file, const char* folder) {
         return file.starts_with(DefinitionPaths::Prefix(folder)) ||

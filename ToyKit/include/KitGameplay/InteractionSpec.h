@@ -13,8 +13,11 @@ struct InteractionSpec
     std::string prompt;
     bool requireGrounded = false;
     std::string signal = Events::Interaction::Activated;
+    std::string itemId;
+    bool IsCollect() const { return signal == Events::Item::Collected; }
     bool operator==(const InteractionSpec&) const = default;
     void Validate() const;
+    void ValidateCollect() const;
 };
 
 } // namespace toy::kit

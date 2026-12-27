@@ -88,7 +88,7 @@ void SceneViewer::Session::Inspector(float scale)
     else if (group.kind == LayoutDraft::NPC || group.kind == LayoutDraft::Companion || group.kind == LayoutDraft::Static)
     {
         ImGui::InputText(Label("Target ID"), &placement->targetId);
-        ImGui::SetItemTooltip("%s", Tr("Unique name for camera following. Player is reserved."));
+        ImGui::SetItemTooltip("%s", Tr("Unique ID for interaction and camera following. Player is reserved."));
     }
     if (group.kind == LayoutDraft::Player && owner->LayoutPlayerDefault())
     {

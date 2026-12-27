@@ -1,6 +1,6 @@
 # Interaction と Signal / Slot の共通化、マスター会話の移行
 
-手順1〜5の実装とマスターのデータ移行を完了。操作条件は CharacterDesc の InteractionSpec、フェーズごとの有効状態は PhaseDefinition::interactions、会話を始める Slot は PhaseScenario で管理する。[現行の設定方法](../../toykit/phases.md) を参照。次は手順6〜7で StaticObject と収集例へ展開する。
+手順1〜6の実装とマスターのデータ移行を完了。操作条件は CharacterDesc の InteractionSpec、フェーズごとの有効状態は PhaseDefinition::interactions、会話を始める Slot は PhaseScenario で管理する。[現行の設定方法](../../toykit/phases.md) を参照。次は手順7で Designer から作る収集例を検証する。
 
 ## どこに何を設定するか
 
@@ -67,7 +67,7 @@
 
 ### 5. Signal / Slot を共通化する
 
-手順5.1〜5.5を完了。攻撃命中を含む Scene イベントを複数の個体が購読できる。手順6で StaticObject も同じ購読 API を使う。物理判定、HP 更新、ヒットストップの決定は同期処理に残す。
+手順5.1〜5.5を完了。攻撃命中を含む Scene イベントを複数の個体が購読できる。StaticObject も同じ購読 API を使う。物理判定、HP 更新、ヒットストップの決定は同期処理に残す。
 
 #### 5.1 現行の棚卸しと回帰テスト
 
@@ -133,7 +133,7 @@
 
 Debug ビルド成功。CTest は51件成功、モジュールのない6件の API 索引をスキップ。Vulkan で CharacterWorkflow の保存・再読込、GameplaySmoke、OniTaijiEventSmoke（通常とポーズ帰還）、StarRelaySmoke が成功。Designer の手操作と実機コントローラーは未確認。
 
-次の手順6では、検証済みの購読 API に StaticObject の反応を接続する。例としてレバーの通知を扉と NPC が購読し、Phase も同じ通知を1回だけ数える。
+手順6では取得通知に対して別の StaticObject が反応し、Phase が同じ通知を1回だけ数える経路を検証する。
 
 #### 5.5 Interaction の発行と会話開始を分ける
 
@@ -142,7 +142,9 @@ Debug ビルド成功。CTest は51件成功、モジュールのない6件の A
 - ToyKit に型、JSON 変換、照合・検証 API を置き、Designer は型を編集する。草原と雪原を同時に移行し、旧 Talk と Interaction の台本直指定を削除する。
 - 検証では Character と Phase の保存往復、旧形式の拒否、配置 ID の絞り込み、発行元と購読先の参照検索を確認。GameplaySmoke では配送前の再入力を含めて1件だけ発行し、配送後に会話を開始。OniTaijiEventSmoke では再会話、移動選択、草原・雪原の往復、ポーズ帰還を確認。
 
-### 6. StaticObject に展開する
+### 6. StaticObject に展開する（完了）
+
+[Object Designer の取得設定](../../toykit/designers/object.md) と [KitObject API](../../reference/toykit/06-kit-object.md) を参照。Designer の ObjectDesc と C++ の StaticObjectDesc は同じ InteractionSpec を使う。Phase の有効状態は配置 ID、型、基本設定の順に解決する。
 
 - StaticObjectDesc に InteractionSpec を追加し、同じ編集パネルで Collect と itemId を設定する。空の itemId を拒否し、保存・再読み込みで設定が一致することを確認する。
 - 配置 ID と TargetHandle を対応付け、Character と同じ経路で操作を登録する。
@@ -150,6 +152,8 @@ Debug ビルド成功。CTest は51件成功、モジュールのない6件の A
 - 取得済みの配置 ID はシーン内で保持し、Phase 変更や同一配置の再生成で復活させない。シーンを新規開始したら初期化する。
 
 完了条件は、NPC と桃が重なる場所でも案内した対象だけが反応し、連打や再登録で二重取得しないこと。
+
+検証記録：SceneTests で Object の保存往復・空 ID の拒否・有効状態の優先順位、LayoutTests で配置の追加と複製を確認。GameplaySmoke で桃とマスターの操作候補、取得時の非表示・衝突停止、連打と再配置、シーン再開、別の配置物の購読とフェーズ切替を確認。Designer の手操作と実機ゲームパッドは手順7で確認する。
 
 ### 7. 収集例で共通化を検証して公開する
 

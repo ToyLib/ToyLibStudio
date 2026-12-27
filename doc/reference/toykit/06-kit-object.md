@@ -37,6 +37,21 @@ Spot の **Cast shadow**（`castShadow`、既定はオフ）を有効にする�
 
 [ObjectRuntime.h](../../../ToyKit/include/KitObject/ObjectRuntime.h) の `PlaceObject(actor, asset, item)` は、生成したばかりの Actor にコンポーネントを追加します。位置は `PlacementDesc`、倍率は配置側の指定があればその値、なければ定義の値を使います。回転はモデルの補正と配置時の回転を合成します。プレビューと配置処理は `ApplyObjectMesh` または `ApplyObjectBillboard` と、当たり判定の `ObjectDesc::Bounds` を共有します。
 
+## StaticObject の取得と購読
+
+`ObjectDesc::interaction` と `StaticObjectDesc::interaction` は同じ [InteractionSpec](../../../ToyKit/include/KitGameplay/InteractionSpec.h) を使います。取得には `Events::Item::Collected` と空白だけでない `itemId` が必要です。操作なしの配置には指定を省略します。
+
+```cpp
+StaticObjectDesc peach;
+peach.model = "Definitions/Objects/peach.glb";
+peach.interaction = InteractionSpec{true, 2.f, "桃を拾う", false, Events::Item::Collected, "Peach"};
+RegisterStaticObject("Peach", peach); // DefineWorld で登録。Layout の targetId は配置ごとに一意にする。
+```
+
+上のモデル名は例です。`IScene::PlaceStaticObject(asset, item)` は Object Designer の定義を配置し、取得対象の寿命と操作をシーンで管理します。低水準の `PlaceObject` は表示の構築に成功すると true を返します。`StaticObject::Place` は同じ処理で Prefab を生成し、構築失敗時は空のポインターを返します。単体の生成だけではシーンに操作を登録しません。
+
+`StaticObject::ConnectSceneSlot(bus, desc, handler)` は個体が接続を所有します。例えば扉が `Item.Collected` を購読して表示・衝突を切り替えられます。退場後は反応せず、破棄時に切断します。購読とフェーズの計数は独立しています。
+
 ## SceneCapture の登録と配置
 
 Layout の `capturePresets` に必要な ID を列挙します。シーン初期化時に `SceneDefinitionResolver::LayoutAssets` が定義を解決し、配置前に登録します。実際に Layout や HUD で使用するまで Actor や RenderTexture は生成しません。

@@ -1,4 +1,5 @@
 #include "KitCore/FlowJson.h"
+#include "KitEvent/EventDocument.h"
 #include "KitCore/ProjectDefaultsJson.h"
 #include "KitObject/EffectActorJson.h"
 #include "KitLight/LocalLightJson.h"
@@ -37,6 +38,17 @@ void PrimitiveObjects()
     const auto file = dir / "Objects/Block.json";
     ObjectDesc object;
     object.id = "Block";
+    object.interaction = InteractionSpec{true, 3.f, "拾う", true, Events::Item::Collected, "Peach"};
+    const auto refs = CollectEventReferences(object);
+    CHECK(refs.size() == 1 && refs[0].name == "Item.Collected" && refs[0].use == EventUse::Signal);
+    PhaseDefinition phase;
+    phase.interactions["Object/Block"] = false;
+    CHECK(!phase.InteractionEnabled("Block1", *object.interaction, "Object/Block"));
+    phase.interactions["Block1"] = true;
+    CHECK(phase.InteractionEnabled("Block1", *object.interaction, "Object/Block"));
+    auto invalidSpec = *object.interaction;
+    invalidSpec.itemId.clear();
+    try { invalidSpec.ValidateCollect(); CHECK(false); } catch (const std::invalid_argument&) {}
     object.lights = {{.name = "Bulb"}, {.name = "Beam", .type = LocalLightType::Spot}};
     object.wall = true;
     object.boxScale = Vector3{2,1,1};
@@ -87,7 +99,7 @@ void PrimitiveObjects()
     try { invalid.Validate(); } catch (const std::invalid_argument&) { mixed = true; }
     CHECK(mixed);
     const auto valid = nlohmann::json::parse(ObjectJson(object));
-    for (const char* pointer : {"", "/collider", "/sound", "/simpleShadow", "/outline", "/particles/0"})
+    for (const char* pointer : {"", "/interaction", "/collider", "/sound", "/simpleShadow", "/outline", "/particles/0"})
     {
         auto json = valid;
         json[nlohmann::json::json_pointer(pointer)]["typo"] = 1;

@@ -44,6 +44,9 @@ struct SceneObjects;
 struct ResolvedSceneCharacters;
 namespace runtime { struct CharacterRegistry; }
 
+struct StaticObjectDesc;
+struct ObjectAsset;
+
 struct PlayerSpawnDesc
 {
     bool requiresCombat { false };
@@ -314,6 +317,8 @@ protected:
     virtual void ConfigureCapture(SceneCaptureDesc&) {}
     // DefineWorld で C++ 定義を登録する。実体は Layout 配置時または HUD 使用時に生成する。
     void RegisterSceneCapture(SceneCaptureDesc desc);
+    void RegisterStaticObject(std::string type, StaticObjectDesc desc);
+    void PlaceStaticObject(const ObjectAsset& asset, const PlacementDesc& item);
     void RegisterStaticObject(std::string type, PlacementFactory fn) { mStaticFactories.emplace(std::move(type), std::move(fn)); }
     // Agent を返す関数なら標準の配置・更新・再出現を利用できる。
     void RegisterNPC(std::string type, character::NPCFactory create)
@@ -512,6 +517,13 @@ private:
     std::function<void(const std::string&)> mPhaseScenarioPlayer;
     detail::SceneCharacters mCharacters { *this };
     InteractionList mInteractions;
+    std::map<std::string, std::unique_ptr<Prefab>> mCollectibles;
+    std::vector<std::unique_ptr<Prefab>> mStaticBodies;
+    std::set<std::string> mCollected;
+    std::map<std::string, InteractionSpec> mObjectInteractions;
+    void BindCollectible(std::unique_ptr<Prefab> body, const PlacementDesc& item, const InteractionSpec& spec);
+    void BindPlacement(Prefab& body, const std::string& target, const InteractionSpec& spec,
+                       const std::string& type, EventSource source);
     std::map<std::string, std::function<void(Prefab&)>> mNPCInteractions;
     ReloadFactory mReload;
     std::unique_ptr<SceneEnvironment> mEnvironment;

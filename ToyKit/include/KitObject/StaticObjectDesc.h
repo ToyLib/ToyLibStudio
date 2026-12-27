@@ -1,4 +1,6 @@
 #pragma once
+#include "KitGameplay/InteractionSpec.h"
+#include <optional>
 #include "KitLight/LocalLightDesc.h"
 
 #include "Utils/MathUtil.h"
@@ -35,6 +37,7 @@ struct StaticObjectDesc
     // 地面に沈める/乗せるなど、生成時に一度だけ重力で落ち着かせたい場合に使う
     bool useGravity { false };
     std::vector<LocalLightDesc> lights;
+    std::optional<InteractionSpec> interaction;
 };
 
 } // namespace toy::kit

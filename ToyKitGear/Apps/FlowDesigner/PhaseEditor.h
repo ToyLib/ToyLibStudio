@@ -431,7 +431,8 @@ struct PhaseEditor
         std::vector<std::string> targets;
         for (auto it = phase.interactions.begin(); it != phase.interactions.end();)
         {
-            if (draft.placements.interactions.contains(it->first) && phase.Present(it->first))
+            if (draft.placements.interactions.contains(it->first) &&
+                (draft.placements.interactions.at(it->first).IsCollect() || phase.Present(it->first)))
             {
                 ++it;
                 continue;
@@ -444,13 +445,16 @@ struct PhaseEditor
         }
         for (const auto& [id, spec] : draft.placements.interactions)
         {
-            if (!phase.Present(id)) continue;
-            targets.push_back(id);
+            if (!spec.IsCollect() && !phase.Present(id)) continue;
+            if (!spec.IsCollect()) targets.push_back(id);
             ImGui::PushID(id.c_str());
-            bool enabled = phase.InteractionEnabled(id, spec);
+            const auto& types = draft.placements.collectibleTypes;
+            const auto type = types.contains(id) ? types.at(id) : std::string{};
+            bool enabled = phase.InteractionEnabled(id, spec, type);
             if (ImGui::Checkbox(id.c_str(), &enabled))
             {
-                if (enabled == spec.enabled) phase.interactions.erase(id);
+                const bool inherited = type.empty() ? spec.enabled : phase.InteractionEnabled(type, spec);
+                if (enabled == inherited) phase.interactions.erase(id);
                 else phase.interactions[id] = enabled;
             }
             ImGui::SameLine();

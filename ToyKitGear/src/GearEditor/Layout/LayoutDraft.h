@@ -279,7 +279,7 @@ private:
     }
 
     // NPC・仲間・静的オブジェクトは同じターゲット ID を共有する。
-    std::string NextNpcId(const std::string& type) const
+    std::string NextTargetId(const std::string& type) const
     {
         std::unordered_set<std::string> used;
         for (const auto* items : {&desc.npcs, &desc.companions, &desc.staticObjects})
@@ -311,8 +311,14 @@ private:
         else if (g.kind == NPC)
         {
             auto& npc = std::get<PlacementDesc>(value);
-            npc.targetId = NextNpcId(npc.type);
+            npc.targetId = NextTargetId(npc.type);
             desc.npcs.push_back(npc);
+        }
+        else if (g.kind == Static && std::get<PlacementDesc>(value).type.starts_with("Object/"))
+        {
+            auto& item = std::get<PlacementDesc>(value);
+            item.targetId = NextTargetId(item.type.substr(7));
+            desc.staticObjects.push_back(item);
         }
         else if (g.kind == Player) desc.player = std::get<PlacementDesc>(value);
         else Placements(g.kind).push_back(std::get<PlacementDesc>(value));

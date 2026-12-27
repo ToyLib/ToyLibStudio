@@ -140,6 +140,10 @@ Environment の空や照明は、シーンで設定した時刻ごとの演出�
 
 `placementId` は配置 ID と会話の NPC 役を兼ねます。雪原の Slot では `SnowMasterTalk` を指定します。移動イベントは台本で移動を選んだときだけ発行します。会話枠と操作案内は [FieldScene](../../Game/OniTaiji/src/FieldScene.cpp) が用意します。
 
+### 取得物を型ごとに有効化する
+
+[取得設定](designers/object.md) を持つ静的オブジェクトでは、`interactions` のキーに型名または配置 ID を使えます。例えば `{"Object/Peach":true,"Peach2":false}` は桃のうち Peach2 だけを無効にします。`PhaseDefinition::InteractionEnabled(targetId, spec, type)` の優先順位は配置 ID、型、定義の基本値です。NPC の登場状態は取得物には適用しません。フェーズが変わっても取得済みの配置 ID はシーン内で保持します。
+
 ## 本編でフェーズ遷移を確認する
 
 - **鬼退治（JSON）**　草原で敵を10体倒します。`Character.Died` のうち `role` が `Enemy` の通知が10回届くと、`Exploration` から `MidBoss` に移り、中ボスの撃破で `MasterEvent` に進みます。両キャンプが `ExitStage` になり、生き残った敵が外側に歩いて退場します。師匠の近くで地面に立って話しかけ、「雪原へ行く」を選ぶと、`OniTaiji.GoSnow` が [GameFlow.json](../../Game/OniTaiji/KitGear/GameFlow.json) のルートに届いて雪原へ移ります。

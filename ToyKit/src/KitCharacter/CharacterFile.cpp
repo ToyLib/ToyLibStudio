@@ -3,6 +3,7 @@
 #include "CharacterValidation.h"
 #include "../KitLight/LocalLightCodec.h"
 #include "../JsonKeys.h"
+#include "../KitGameplay/InteractionJson.h"
 #include "../KitEvent/EventFilterJson.h"
 #include "KitCore/DefinitionPaths.h"
 #include "KitCharacter/CharacterFile.h"
@@ -139,13 +140,7 @@ Json Encode(const CharacterDesc& c)
     };
     for (const auto& slot : c.sceneSlots)
         data["sceneSlots"].push_back(detail::WriteSceneSlot(slot));
-    if (c.interaction)
-    {
-        const auto& spec = *c.interaction;
-        data["interaction"] = {{"enabled", spec.enabled}, {"radius", spec.radius},
-            {"prompt", spec.prompt}, {"requireGrounded", spec.requireGrounded},
-            {"signal", spec.signal}};
-    }
+    if (c.interaction) data["interaction"] = detail::WriteInteraction(*c.interaction);
     if (c.UsesAgentMovement())
     {
         data["turnSpeedDegPerSec"] = c.turnSpeedDegPerSec;
@@ -463,14 +458,7 @@ CharacterDesc Decode(const Json& data, bool prototype = false)
     if (data.contains("sceneSlots"))
         for (const auto& item : data.at("sceneSlots").get_ref<const Json::array_t&>())
             c.sceneSlots.push_back(detail::ReadSceneSlot(item));
-    if (data.contains("interaction"))
-    {
-        const auto& entry = data.at("interaction");
-        detail::CheckKeys(entry, {"enabled", "radius", "prompt", "requireGrounded", "signal"});
-        c.interaction = InteractionSpec{entry.value("enabled", false), entry.value("radius", 2.f),
-            entry.at("prompt").get<std::string>(), entry.value("requireGrounded", false),
-            entry.at("signal").get<std::string>()};
-    }
+    if (data.contains("interaction")) c.interaction = detail::ReadInteraction(data.at("interaction"));
     c.parameters = ReadParameters(data, "parameters");
     data.at("model").get_to(c.model);
     if (!prototype && c.model.empty())

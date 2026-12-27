@@ -67,7 +67,8 @@ struct PhaseDefinition
     std::map<std::string, NPCState> npcs;
     SpawnerState Spawner(const std::string& id) const;
     std::map<std::string, bool> interactions;
-    bool InteractionEnabled(const std::string& target, const InteractionSpec& base) const;
+    bool InteractionEnabled(const std::string& target, const InteractionSpec& base,
+                            const std::string& type = {}) const;
     bool Present(const std::string& id) const;
     std::vector<PhaseScenario> events;
     std::vector<PhaseTransition> transitions;

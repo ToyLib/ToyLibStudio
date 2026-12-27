@@ -1,5 +1,6 @@
 #include "KitCharacter/StateGraphJson.h"
 #include "KitCharacter/CharacterFile.h"
+#include "KitObject/ObjectJson.h"
 #include "KitCore/FlowJson.h"
 #include "KitScenario/ScenarioJson.h"
 #include "KitPhase/PhaseJson.h"
@@ -155,6 +156,12 @@ void EventCatalog::Scan()
                 project.scenes[id].phases = std::move(phases);
             }
         });
+    }
+    for (const auto& name : paths.Files(DefinitionPaths::Objects, {".json"}))
+    {
+        const fs::path relative(std::u8string(name.begin(), name.end()));
+        const auto path = paths.JsonSource(DefinitionPaths::Objects, relative);
+        inspect(path, [&](const auto& file) { collect(file, ReadObject(path), path); });
     }
     std::map<std::string, CharacterDesc> actors;
     for (const auto& name : paths.Files(DefinitionPaths::Characters, {".json"}))

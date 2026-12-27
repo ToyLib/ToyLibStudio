@@ -1,6 +1,7 @@
 #include "KitCharacter/StateGraphJson.h"
 #include "KitCharacter/CharacterAsset.h"
 #include "KitObject/ObjectJson.h"
+#include "KitObject/StaticObject.h"
 #include "KitLight/LocalLightRuntime.h"
 #include "KitProjectile/ProjectileJson.h"
 #include "KitProjectile/ProjectileResolver.h"
@@ -2620,6 +2621,62 @@ void CheckProjectile(toy::Application& app)
     CHECK(expired.IsExpired() && !expired.HasHit() && expired.GetPosition() == Vector3::Zero);
 }
 
+// 取得物・別の配置物の購読・フェーズ進行を同じ Scene キューで検証する。
+void CheckPhasedPickup(toy::Application& app)
+{
+    struct Pickup : IScene
+    {
+        using IScene::ProcessPlayerInput;
+        using IScene::CurrentInteraction;
+        int reactions = 0;
+        void DefineWorld() override
+        {
+            StaticObjectDesc brick;
+            brick.model = "Definitions/Objects/brick.glb";
+            RegisterStaticObject("Gate", brick);
+            brick.interaction = InteractionSpec{false, 3.f, "拾う", false, Events::Item::Collected, "Brick"};
+            RegisterStaticObject("Brick", brick);
+            SceneLayoutDesc layout;
+            layout.player.emplace().type = "Momotaro";
+            layout.staticObjects = {{.type="Brick", .targetId="Brick1"},
+                                    {.type="Gate", .position=Vector3(4,0,0), .targetId="Gate1"}};
+            SetLayout(std::move(layout));
+            PhaseDesc phases;
+            phases.initial = "Collect";
+            phases.phases["Collect"].interactions["Brick"] = true;
+            phases.phases["Collect"].transitions.push_back({"Done", {"Item.Collected", {{"itemId", "Brick"}}}});
+            phases.phases["Done"].interactions["Brick"] = true;
+            SetPhases(std::move(phases));
+        }
+
+        void SpawnCharacters() override
+        {
+            CHECK(SpawnLayoutPlayer("Momotaro", {}));
+            const auto* gate = FindPreviewTarget(GetSceneLayoutDesc()->staticObjects[1].position);
+            CHECK(gate && gate->prefab.Resolve());
+            auto* door = dynamic_cast<StaticObject*>(gate->prefab.Resolve());
+            CHECK(door);
+            door->ConnectSceneSlot(GetEventBus(), {{"Item.Collected"}, "Brick1"}, [this, door](const Event&) {
+                ++reactions;
+                door->SetVisible(false);
+                door->SetCollisionEnabled(false);
+            });
+        }
+    } scene;
+    scene.Init({&app});
+    CHECK(scene.Phases().Current() == "Collect" && scene.CurrentInteraction());
+    scene.ProcessPlayerInput({}, true);
+    scene.Tick(0.f);
+    CHECK(scene.Phases().Current() == "Done" && scene.reactions == 1);
+    const auto& item = scene.GetSceneLayoutDesc()->staticObjects.front();
+    scene.StaticObjects().at(item.type)(item);
+    scene.ProcessPlayerInput({}, true);
+    scene.Tick(0.f);
+    CHECK(!scene.CurrentInteraction() && !scene.FindPreviewTarget(item.position) && scene.reactions == 1);
+    scene.Unload();
+    app.GetActorManager()->Finalize();
+}
+
 struct Room : IScene
 {
     using IScene::GetEventBus;
@@ -2646,6 +2703,41 @@ struct Room : IScene
     using IScene::PlayerRuntime;
     using IScene::ProcessPlayerInput;
     int activations = 0;
+    int collected = 0;
+    PlacementDesc peach{.type = "Object/Peach", .targetId = "Peach1"};
+    void CheckCollect()
+    {
+        const int before = collected;
+        ObjectAsset asset;
+        asset.desc.id = "Peach";
+        asset.desc.primitive = PrimitiveDesc{primitive::Sphere{.1f}};
+        asset.desc.wall = true;
+        asset.desc.interaction = InteractionSpec{true, 2.f, "拾う", false, Events::Item::Collected, "Peach"};
+        peach.position = hero->GetPosition();
+        PlaceStaticObject(asset, peach);
+        auto* preview = FindPreviewTarget(peach.position);
+        CHECK(preview && preview->actor.Resolve());
+        auto* body = preview->prefab.Resolve();
+        CHECK(body && body->GetBodyCollider() && body->GetBodyCollider()->GetEnabled());
+        const auto handle = body->GetTargetHandle();
+        auto* mesh = preview->actor.Resolve()->GetComponent<toy::MeshComponent>();
+        CHECK(mesh && mesh->IsVisible());
+        bool hidden = false;
+        body->OnDespawned().Connect([&](const LifecycleEvent&) {
+            hidden = !body->GetBodyCollider() && !body->IsActive() && !mesh->IsVisible();
+        });
+        Tick(0.f);
+        CHECK(CurrentInteraction() && CurrentInteraction()->prompt.ends_with("拾う"));
+        ProcessPlayerInput({}, true);
+        ProcessPlayerInput({}, true);
+        CHECK(!handle.Resolve());
+        CHECK(hidden);
+        CHECK(!CurrentInteraction() && collected == before);
+        Tick(0.f);
+        CHECK(collected == before + 1 && !dialogue->IsPlaying());
+        PlaceStaticObject(asset, peach);
+        CHECK(CurrentInteraction() && CurrentInteraction()->prompt.ends_with("話しかける"));
+    }
     using IScene::CurrentInteraction;
     using IScene::UseFixedCamera;
 
@@ -2661,6 +2753,13 @@ struct Room : IScene
         CHECK(hero && !SpawnLayoutPlayer("Momotaro"));
         OnNPCSpawned("Master", [this](Prefab& npc) {
             BindInteraction(npc, "Master", {true, 4.f, "話しかける"});
+        });
+        ConnectSlot("Item.Collected", [this](const Event& event) {
+            if (std::get<std::string>(event.payload.at("itemId")) == "PauseProbe") return;
+            CHECK(event.source.id == "Peach1" && event.source.instanceId != 0);
+            CHECK(std::get<std::string>(event.payload.at("itemId")) == "Peach");
+            CHECK(std::get<std::string>(event.payload.at("collectorId")) == "Momotaro");
+            ++collected;
         });
         ConnectSlot("Interaction.Activated", [this](const Event& event) {
             CHECK(event.source.id == "Master" && event.source.instanceId != 0);
@@ -3333,6 +3432,7 @@ struct SmokeApp : toy::Application
         GetActorManager()->Finalize();
         CHECK(font.expired());
 
+        CheckPhasedPickup(*this);
         room.Init({this});
         room.gauge->SetValue(1, 2);
         HudLayoutDesc layout;
@@ -3344,6 +3444,7 @@ struct SmokeApp : toy::Application
         CHECK(room.arrivals == 0);
         CheckStudioHud(room);
         CHECK(room.arrivals == 1);
+        room.CheckCollect();
         CHECK(room.UseFixedCamera(Vector3(0,26,-19), Vector3::Zero));
         auto* fixed = GetCameraManager()->GetActiveCamera();
         room.hero->OnPlayModeChanged().Emit(PlayModeEvent{false});
@@ -3390,6 +3491,7 @@ struct SmokeApp : toy::Application
             CHECK(room.mp.TryConsume(5));
             room.Tick(dt);
             CHECK(room.arrivals == 2);
+            room.CheckCollect();
             CHECK(room.gauge->Ratio() == .75f);
         }
         if (frame == 1)
