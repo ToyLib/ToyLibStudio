@@ -46,6 +46,7 @@
 - [InputSystem 設計整理](roadmap/input-system.md)
 - [Material・Shader の設計整理](roadmap/material-shader-design.md)
 - [Object Designer で組み立てる複合オブジェクト（Prefab）](roadmap/object-prefabs.md)
+- [Interaction の共通化とマスター会話の移行](roadmap/interaction.md)
 - [OniTaiji から ToyKit へ共通機能を移す計画](roadmap/onitaiji-reuse.md)
 - [鬼退治 開発計画](roadmap/onitaiji.md)
 - [Particle の責務分離](roadmap/particle-system.md)
