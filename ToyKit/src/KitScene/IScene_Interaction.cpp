@@ -120,7 +120,7 @@ void IScene::BindTalks()
 void IScene::CreateInteractionHint(std::string id)
 {
     Hud().ShowTextWhen(std::move(id), [this](TextSpriteComponent& text) {
-        const auto* interaction = CurrentInteraction();
+        const auto* interaction = mInteractions.Hint(mCharacters.Player());
         if (!interaction || interaction->prompt.empty())
         {
             return false;
@@ -134,7 +134,7 @@ TextSpriteComponent* IScene::CreateInteractionHint(std::string id, UIRect fallba
 {
     auto* owner = CreateActor<Actor>();
     return CreateHudText(*owner, Hud(), std::move(id), fallback, std::move(font), [this, owner] {
-        const auto* interaction = CurrentInteraction();
+        const auto* interaction = mInteractions.Hint(mCharacters.Player());
         if (!interaction || interaction->prompt.empty())
         {
             return false;

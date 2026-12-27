@@ -25,16 +25,21 @@ public:
     void Add(Prefab& target, InteractionDesc desc);
     // 候補がなければ nullptr。戻り値は次の Add や Clear をまたいで保持しない。
     const InteractionDesc* Find(const Prefab* player) const;
-    // 入力時に候補を選び直し、操作を実行できた場合に true を返す。
+    // HUD が案内した登録を記録する。入力直前に候補が変わったら別の操作へ転送しない。
+    const InteractionDesc* Hint(const Prefab* player);
     bool TryInteract(const Prefab* player) const;
-    void Clear() { mEntries.clear(); }
+    void Clear() { mEntries.clear(); mHint = 0; }
 
 private:
     struct Entry
     {
+        size_t id;
         TargetHandle target;
         InteractionDesc desc;
     };
+    const Entry* Select(const Prefab* player) const;
+    size_t mNextId = 1;
+    size_t mHint = 0;
     std::vector<Entry> mEntries;
 };
 

@@ -591,7 +591,10 @@ void InteractionSelection()
     CHECK(items.Find(&player)->prompt == "Talk");
     CHECK(items.TryInteract(&player) && selected == 2);
     second.SetPosition(Vector3{0, 0, -3});
+    CHECK(items.Hint(&player)->prompt == "Open");
     trigger->SetEnabled(false);
+    selected = 0;
+    CHECK(!items.TryInteract(&player) && selected == 0);
     CHECK(items.Find(&player)->prompt == "Talk");
     trigger->SetEnabled(true);
     CHECK(items.TryInteract(&player) && selected == 1);

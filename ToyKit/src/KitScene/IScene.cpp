@@ -470,6 +470,23 @@ bool IScene::SetupStagedDialogue(std::function<void()> onFailure)
     return true;
 }
 
+void IScene::BindInteraction(Prefab& npc, const std::string& target, const InteractionSpec& spec,
+                             const std::string& phase)
+{
+    RegisterTalk(npc, {
+        .scenario = spec.talk.scenario,
+        .playerRole = spec.talk.playerRole,
+        .npcRole = target,
+        .radius = spec.radius,
+        .prompt = "［" + ButtonLabel(toy::Button::A) + "］" + spec.prompt,
+        .available = [this, phase, grounded = spec.requireGrounded] {
+            auto* player = PlayerRuntime();
+            return (phase.empty() || mPhases.Current() == phase) && player && player->GetBody().IsMovable()
+                && (!grounded || player->GetBody().IsGrounded());
+        }
+    });
+}
+
 void IScene::RegisterPhaseTalks(const std::string& targetId, Prefab& npc)
 {
     for (const auto& [id, phase] : mPhases.Desc().phases)
@@ -480,18 +497,8 @@ void IScene::RegisterPhaseTalks(const std::string& targetId, Prefab& npc)
             {
                 continue;
             }
-            RegisterTalk(npc, {
-                .scenario = talk.scenario,
-                .playerRole = talk.playerRole,
-                .npcRole = targetId,
-                .radius = talk.radius,
-                .prompt = "［" + ButtonLabel(toy::Button::A) + "］" + talk.prompt,
-                .available = [this, phaseID = id, grounded = talk.requireGrounded] {
-                    auto* player = PlayerRuntime();
-                    return mPhases.Current() == phaseID && player && player->GetBody().IsMovable()
-                        && (!grounded || player->GetBody().IsGrounded());
-                }
-            });
+            BindInteraction(npc, targetId, {true, talk.radius, talk.prompt, talk.requireGrounded,
+                                           {talk.playerRole, talk.scenario}}, id);
         }
     }
 }

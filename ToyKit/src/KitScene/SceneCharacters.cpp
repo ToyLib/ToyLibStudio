@@ -260,6 +260,11 @@ void SceneCharacters::AddNPC(const PlacementDesc& item, std::unique_ptr<IAgent> 
     {
         it->second(body);
     }
+    else if (const auto entry = mCatalog.find(item.type); entry != mCatalog.end() && entry->second.data.interaction)
+    {
+        if (auto spec = ResolveInteraction(*entry->second.data.interaction, nullptr, item.targetId))
+            mScene.BindInteraction(body, item.targetId, *spec, {});
+    }
 }
 
 void SceneCharacters::RegisterCompanion(std::string type, character::CompanionFactory create)

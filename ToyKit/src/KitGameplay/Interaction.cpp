@@ -36,19 +36,33 @@ void InteractionList::Add(Prefab& target, InteractionDesc desc)
         return;
     }
     std::erase_if(mEntries, [](const auto& entry) { return !entry.target.Resolve(); });
-    mEntries.push_back({target.GetTargetHandle(), std::move(desc)});
+    mEntries.push_back({mNextId++, target.GetTargetHandle(), std::move(desc)});
 }
 
 const InteractionDesc* InteractionList::Find(const Prefab* player) const
+{
+    const auto* entry = Select(player);
+    return entry ? &entry->desc : nullptr;
+}
+
+const InteractionDesc* InteractionList::Hint(const Prefab* player)
+{
+    const auto* entry = Select(player);
+    mHint = entry ? entry->id : 0;
+    return entry ? &entry->desc : nullptr;
+}
+
+const InteractionList::Entry* InteractionList::Select(const Prefab* player) const
 {
     if (!player || !player->IsActive() || player->IsDefeated())
     {
         return nullptr;
     }
-    const InteractionDesc* best = nullptr;
+    const Entry* best = nullptr;
     float nearest = std::numeric_limits<float>::infinity();
-    for (const auto& [handle, desc] : mEntries)
+    for (const auto& entry : mEntries)
     {
+        const auto& [id, handle, desc] = entry;
         const auto* target = handle.Resolve();
         if (!target || !target->IsActive() || target->IsDefeated() || target == player)
         {
@@ -64,20 +78,20 @@ const InteractionDesc* InteractionList::Find(const Prefab* player) const
             continue;
         }
         nearest = distanceSq;
-        best = &desc;
+        best = &entry;
     }
     return best;
 }
 
 bool InteractionList::TryInteract(const Prefab* player) const
 {
-    const auto* candidate = Find(player);
-    if (!candidate)
+    const auto* candidate = Select(player);
+    if (!candidate || (mHint && mHint != candidate->id))
     {
         return false;
     }
     // 実行中に別の対象が登録されてもコールバックを保持する。
-    auto action = candidate->onInteract;
+    auto action = candidate->desc.onInteract;
     action();
     return true;
 }
