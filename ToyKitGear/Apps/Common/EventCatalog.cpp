@@ -188,14 +188,18 @@ void EventCatalog::Scan()
         auto catalog = runtime::CharacterResolver::ForProject(paths, {}).registry;
         for (const auto& [id,data] : catalog.nativeGraphs) collect("C++ / "+id, data);
     });
+    for (const auto& logical : paths.Files(DefinitionPaths::StateGraphs, {".json"}))
+    {
+        const auto path = paths.Source(logical);
+        if (path.parent_path() == paths.Directory(DefinitionPaths::StateGraphs))
+            inspect(path, [&](const auto& file) { collect(file, runtime::ReadDefinition(path), path); });
+    }
     for (const auto& entry : fs::recursive_directory_iterator(root))
     {
         const auto& path = entry.path();
         if (entry.is_symlink() || !entry.is_regular_file()) continue;
         const auto ext = path.extension();
-        if (ext == ".json" && path.parent_path() == paths.Directory(DefinitionPaths::StateGraphs))
-            inspect(path, [&](const auto& file) { collect(file, runtime::ReadDefinition(path), path); });
-        else if (ext == ".cpp" || ext == ".h" || ext == ".hpp" || ext == ".lua")
+        if (ext == ".cpp" || ext == ".h" || ext == ".hpp" || ext == ".lua")
             inspect(path, [&](const auto& file) { ScanSource(path,file,references); });
     }
     std::ranges::sort(references, [](const auto& a, const auto& b) {

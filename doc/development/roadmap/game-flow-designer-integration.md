@@ -40,7 +40,7 @@ JSON 形式、KitEvent の配送規則、ゲーム実行時の遷移判定は維
 ## 第9段階
 
 1. [x] 台本の発行と、その台本を使うシーン・フェーズの遷移を照合する。送信範囲の不一致を一括検証と Signal / Slot に表示する。
-2. [x] シーンの探索を `ListFlowScenes` に統一する。
+2. [x] シーンの探索を `SceneCatalog` に統一する。
 3. [x] 台本の走査結果を `ReadScenarios` で共有する。プロジェクト全体の検証では台本ごとに発行内容を検証する。
 4. [x] 台本の再読込時に有効な参照元を保持し、フェーズとノードの名前変更を共通ダイアログで確定する。
 5. [x] `Navigation` が移動と下書きの置換確認を管理し、`Workspace` は画面を組み合わせる。`ProjectTree`、`ScenarioEditor`、`ScenarioCanvas`、`ScenarioInspector`、`ScenarioPreview` が各表示を担当する。

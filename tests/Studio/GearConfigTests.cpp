@@ -22,7 +22,7 @@
 #include "KitCharacter/CharacterResolver.h"
 #include "CharacterDesigner/Project.h"
 #include "GearConfig/Projects.h"
-#include "GearConfig/StandardAssets.h"
+#include "KitStudio/StandardAssets.h"
 #include "KitScene/IScene.h"
 #include "KitCore/GameApplication.h"
 #include "FlowDesigner/SceneFolders.h"
@@ -278,6 +278,7 @@ void GearConfigSaving()
 // 標準アセットの配置と参照先を検証し、プロジェクト側のファイルとの競合も確認する。
 void StandardAssets()
 {
+    using namespace toy::kit::standard;
     namespace fs = std::filesystem;
     using namespace studio::config;
     const auto root = NewTestDirectory("StandardAssets");

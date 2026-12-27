@@ -919,9 +919,9 @@ void GeneratedTerrain()
     asset.color = {.5f,.6f,.7f};
     asset.repeat = {4,6};
     asset.grid = {20,10,33,std::vector<float>(33*33)};
-    gear::TerrainMesh brush(asset.grid);
+    toy::kit::TerrainMesh brush(asset.grid);
     brush.BeginStroke();
-    brush.Brush(gear::TerrainMesh::RaiseLower,0,0,4,1,0);
+    brush.Brush(toy::kit::TerrainMesh::RaiseLower,0,0,4,1,0);
     brush.Undo();
     CHECK(brush.Heights() == asset.grid.heights);
     brush.Redo();
@@ -1057,23 +1057,23 @@ void TerrainEditing()
     const auto root = fs::temp_directory_path() / ("TerrainEdit_" + std::to_string(SDL_GetTicksNS()));
     for (auto file : {"Game/OniTaiji/KitGear/Terrain/Snow.glb", "ToyKit/Assets/Terrain/Field.glb"})
     {
-        gear::TerrainMesh mesh(repo / file);
+        toy::kit::TerrainMesh mesh(repo / file);
         CHECK(!mesh.EditedCopy());
         const auto i = mesh.vertices.size()/2;
         const auto p = mesh.vertices[i];
         mesh.BeginStroke();
-        mesh.Brush(gear::TerrainMesh::RaiseLower,p.x,p.z,10,.5f,0);
+        mesh.Brush(toy::kit::TerrainMesh::RaiseLower,p.x,p.z,10,.5f,0);
         CHECK(std::abs(mesh.vertices[i].y - (p.y + .5f)) < .000001f);
-        mesh.Brush(gear::TerrainMesh::RaiseLower,p.x,p.z,10,-1,0);
+        mesh.Brush(toy::kit::TerrainMesh::RaiseLower,p.x,p.z,10,-1,0);
         CHECK(mesh.vertices[i].y < p.y);
         mesh.Undo();
         CHECK(mesh.vertices[i] == p);
-        mesh.Brush(gear::TerrainMesh::Flatten,p.x,p.z,1,1,32);
-        mesh.Brush(gear::TerrainMesh::Smooth,p.x,p.z,1,.5f,0);
+        mesh.Brush(toy::kit::TerrainMesh::Flatten,p.x,p.z,1,1,32);
+        mesh.Brush(toy::kit::TerrainMesh::Smooth,p.x,p.z,1,.5f,0);
         CHECK(mesh.vertices[i].y < 32);
-        mesh.Brush(gear::TerrainMesh::Restore,p.x,p.z,1,1,0);
+        mesh.Brush(toy::kit::TerrainMesh::Restore,p.x,p.z,1,1,0);
         CHECK(std::abs(mesh.vertices[i].y-p.y) < .00001f);
-        mesh.Brush(gear::TerrainMesh::Flatten,p.x,p.z,1,1,32);
+        mesh.Brush(toy::kit::TerrainMesh::Flatten,p.x,p.z,1,1,32);
         const toy::kit::DefinitionPaths paths(root, {root, {}});
         const auto copy = root / "Terrain" / fs::path(file).filename();
         mesh.Save(paths, copy);
@@ -1089,7 +1089,7 @@ void TerrainEditing()
             rejected = true;
         }
         CHECK(rejected);
-        gear::TerrainMesh edited(copy);
+        toy::kit::TerrainMesh edited(copy);
         CHECK(edited.EditedCopy() && edited.vertices[i].y == 32);
         toy::AssetManager assets;
         assets.Mount(toy::Mount::Definitions, copy.parent_path());
@@ -1104,7 +1104,7 @@ void TerrainEditing()
             return hit.y;
         };
         CHECK(std::abs(height(runtime)-32) < .001f);
-        edited.Brush(gear::TerrainMesh::RaiseLower,p.x,p.z,1,-1,0);
+        edited.Brush(toy::kit::TerrainMesh::RaiseLower,p.x,p.z,1,-1,0);
         edited.Save(paths, copy, true);
         assets.InvalidateMesh("Definitions/" + name);
         const auto updated = assets.GetMesh(toy::Mount::Definitions, name);

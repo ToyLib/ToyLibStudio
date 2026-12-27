@@ -1,6 +1,6 @@
 #include "GearUI/Theme.h"
 #include "GearUI/Text.h"
-#include "Utils/JsonHelper.h"
+#include "Engine/Core/StartupSettings.h"
 #include "Input/ToolShortcuts.h"
 #include "Utils/Log.h"
 #include "GearUI/ImGuiSystem.h"
@@ -109,20 +109,9 @@ void ApplyStyle(ImGuiStyle& style)
 // 未指定の場合は日本語とダークテーマを使う。
 void LoadToolSettings()
 {
-    nlohmann::json settings;
-    std::string language;
-    if (JsonHelper::LoadWithUserOverride("ToyLib/Settings/Application_Settings.json",
-                                              "Game/Settings/System/Application_Settings.json",
-                                              settings, /*createUserFile=*/false) &&
-        settings.contains("developerMode"))
-    {
-        JsonHelper::GetString(settings["developerMode"], "language", language);
-        std::string name;
-        JsonHelper::GetString(settings["developerMode"], "theme", name);
-        if (name == "light")
-            theme::ApplyLight(ImGui::GetStyle());
-    }
-    SetLanguage(language == "en" ? Language::English : Language::Japanese);
+    const auto settings = ReadStartupSettings();
+    if (settings.theme == "light") theme::ApplyLight(ImGui::GetStyle());
+    SetLanguage(settings.language == "en" ? Language::English : Language::Japanese);
 }
 
 } // namespace

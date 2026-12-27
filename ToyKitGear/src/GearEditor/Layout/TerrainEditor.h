@@ -2,7 +2,7 @@
 #include "KitCore/DefinitionPaths.h"
 
 #include "GearUI/Theme.h"
-#include "TerrainMesh.h"
+#include "KitStudio/TerrainMesh.h"
 #include "KitStudio/TerrainDocument.h"
 #include <imgui.h>
 #include <memory>

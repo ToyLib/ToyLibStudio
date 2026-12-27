@@ -73,6 +73,7 @@
 | [`Engine/Core/Component.h`](../../../ToyLib/include/Engine/Core/Component.h) | `Component` | 直接 |
 | [`Engine/Core/ComponentCollection.h`](../../../ToyLib/include/Engine/Core/ComponentCollection.h) | `ComponentCollection` | 個別 |
 | [`Engine/Core/IApplicationUI.h`](../../../ToyLib/include/Engine/Core/IApplicationUI.h) | `IApplicationUI` | 個別 |
+| [`Engine/Core/StartupSettings.h`](../../../ToyLib/include/Engine/Core/StartupSettings.h) | `StartupSettings` | 個別 |
 | [`Engine/Core/Transform.h`](../../../ToyLib/include/Engine/Core/Transform.h) | `Transform` | 個別 |
 | [`Engine/Developer/DebugDraw.h`](../../../ToyLib/include/Engine/Developer/DebugDraw.h) | `DebugDraw` | 直接 |
 | [`Engine/Developer/DebugDrawActor.h`](../../../ToyLib/include/Engine/Developer/DebugDrawActor.h) | `DebugDrawActor` | 直接 |

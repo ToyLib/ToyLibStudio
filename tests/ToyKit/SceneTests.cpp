@@ -1,4 +1,5 @@
 #include "KitStudio/ItemDocument.h"
+#include "KitStudio/MenuDocument.h"
 #include "KitItem/Inventory.h"
 #include "KitItem/ItemJson.h"
 #include "KitCore/FlowJson.h"
@@ -213,6 +214,28 @@ void GameApplicationLifecycle()
     app.InitGame();
     const auto* shared = &app.GetGameFlow().Defaults();
     CHECK(&app.room->Defaults() == shared);
+    MenuDocument menus(paths);
+    const MenuDesc child{.id="Child", .items={{"Back", "", true, MenuActionType::Close}}};
+    const MenuDesc main{.id="Main", .items={{"Go", "Child", true, MenuActionType::OpenMenu}}};
+    menus.Create(child.id);
+    menus.Save(child);
+    menus.Create(main.id);
+    menus.Save(main);
+    app.room->RequireMenu(main.id);
+    const auto handler = [](const auto&, const auto&) {};
+    auto native = child;
+    native.id = "Native";
+    CHECK(app.room->RegisterMenu(native, handler));
+    const auto childFile = paths.Directory(DefinitionPaths::Menus) / "Child.json";
+    std::ofstream(childFile) << "broken";
+    CHECK(!app.room->ReloadDefinitions(SceneReloadScope::Menus));
+    CHECK(!app.room->RegisterMenu(child, handler));
+    auto revised = main;
+    revised.items = child.items;
+    menus.Save(revised);
+    CHECK(app.room->ReloadDefinitions(SceneReloadScope::Menus));
+    CHECK(app.room->RegisterMenu(child, handler));
+    CHECK(!app.room->RegisterMenu(native, handler));
     CHECK(shared->audio.volume == 0);
     std::ofstream(file) << R"({"audio":{"volume":2}})";
     CHECK(app.created == 1 && !app.room->Restart());

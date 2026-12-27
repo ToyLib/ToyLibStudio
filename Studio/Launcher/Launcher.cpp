@@ -6,7 +6,7 @@
 #include "LauncherWindow.h"
 #include "../ToyLua/ToyPreview.h"
 #include "Render/RenderBackendState.h"
-#include "Utils/JsonHelper.h"
+#include "Engine/Core/StartupSettings.h"
 
 #include <iostream>
 #include <string>
@@ -53,15 +53,7 @@ std::optional<std::string_view> ParseGame(std::span<const char* const> args)
 // ランチャーでもゲームと同じ上書き設定を反映して描画 API を選ぶ。
 RenderBackendType ReadPreferredBackend()
 {
-    nlohmann::json settings;
-    std::string backend;
-    if (JsonHelper::LoadWithUserOverride("ToyLib/Settings/Application_Settings.json",
-                                         "Game/Settings/System/Application_Settings.json",
-                                         settings, /*createUserFile=*/false))
-    {
-        JsonHelper::GetString(settings, "renderer_backend", backend);
-    }
-    return ParseRenderBackend(backend);
+    return ParseRenderBackend(ReadStartupSettings().backend);
 }
 
 const GameRegistration* FindGame(std::span<const GameRegistration> games, std::string_view id)

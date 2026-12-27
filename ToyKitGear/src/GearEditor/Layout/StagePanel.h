@@ -1,3 +1,4 @@
+#include "KitObject/SceneCaptureJson.h"
 #pragma once
 
 #include "GearUI/Theme.h"
@@ -159,19 +160,8 @@ private:
         for (const auto& id : ids) preview += (preview.empty() ? "" : ", ") + id;
         if (ImGui::BeginCombo(Label("Capture presets"), preview.c_str()))
         {
-            namespace fs = std::filesystem;
-            std::set<std::string> options(ids.begin(), ids.end());
-            for (const auto& dir : {paths.Directory(DefinitionPaths::Captures),
-                                    paths.Resolve(DefinitionPaths::StandardTemplates(DefinitionPaths::Captures))})
-            {
-                std::error_code ec;
-                for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec))
-                {
-                    const auto& path = it->path();
-                    const auto id = path.stem().string();
-                    if (path.extension() == ".json" && DefinitionPaths::ValidId(id)) options.insert(id);
-                }
-            }
+            auto options = ListCaptureIds(paths);
+            options.insert(ids.begin(), ids.end());
             for (const auto& id : options)
             {
                 auto it = std::find(ids.begin(), ids.end(), id);

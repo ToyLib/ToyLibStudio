@@ -1,9 +1,11 @@
 #pragma once
+#include <set>
 #include "KitCore/DefinitionPaths.h"
 #include "KitObject/SceneCaptureDesc.h"
 #include <filesystem>
 
 namespace toy::kit {
+std::set<std::string> ListCaptureIds(const DefinitionPaths& paths);
 class DefinitionPaths;
 
 SceneCaptureDesc ParseCapture(const std::string& json);
