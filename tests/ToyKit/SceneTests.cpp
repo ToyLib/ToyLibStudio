@@ -683,7 +683,7 @@ void ProgressEvents()
     CHECK(flow.RegisterScene<Room>("Room") && flow.RegisterScene<IScene>("End"));
     FlowDefinition definition{.initial="Room"};
     definition.scenes["Room"].routes = {
-        {{"Character.Died", {{"role","Enemy"}}, 2}, "End"},
+        {{"Character.Died", {{"role","Enemy"}}, 3}, "End"},
         {{"Item.Collected", {{"itemId","Key"}}, 2}, "End"}};
     definition.scenes["End"] = {};
     auto& bus = flow.GetEventBus();
@@ -700,10 +700,11 @@ void ProgressEvents()
     auto kill = [&] { flow.EmitSignal("Character.Died", {{"role","Enemy"}}); };
     tick();
     CHECK(phases == std::vector<std::string>{"First"});
-    kill(); kill();
+    // 同じバッチの残りは新しい Phase の遷移条件に数えない。
+    kill(); kill(); kill();
     CHECK(deaths == 0);
     tick();
-    CHECK(deaths == 2 && flow.IsSceneReady());
+    CHECK(deaths == 3 && flow.IsSceneReady());
     tick();
     CHECK((phases == std::vector<std::string>{"First","Second"}));
     kill();

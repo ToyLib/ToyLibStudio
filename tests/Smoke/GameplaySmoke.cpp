@@ -2560,6 +2560,7 @@ void CheckProjectile(toy::Application& app)
 
 struct Room : IScene
 {
+    using IScene::GetEventBus;
     int arrivals = 0;
     void ConfigureRuntime(runtime::CharacterRegistry& registry) override
     {
@@ -3346,7 +3347,12 @@ struct SmokeApp : toy::Application
             }
             CHECK(snow);
             const float before = snow->Emitter().Elapsed();
+            int delivered = 0;
+            auto slot = room.GetEventBus().ConnectSlot("Item.Collected", [&](auto&) { ++delivered; });
+            room.GetEventBus().EmitSignal("Item.Collected", {{"itemId", "PauseProbe"}});
+            CHECK(delivered == 0);
             room.Tick(dt);
+            CHECK(delivered == 1);
             CHECK(std::abs(snow->Emitter().Elapsed() - before - dt) < 0.00001f);
             auto* box = dynamic_cast<toy::MessageBoxActor*>(GetUIStack()->GetTop());
             CHECK(box);

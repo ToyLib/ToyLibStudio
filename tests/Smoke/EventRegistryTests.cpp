@@ -6,7 +6,7 @@
 #include "KitCore/FlowProject.h"
 #include "KitEvent/EventDocument.h"
 #include "KitScenario/ScenarioPlayer.h"
-#include <SDL3/SDL_timer.h>
+#include <chrono>
 #include "KitEvent/EventRegistry.h"
 #include "KitEvent/StandardEvents.h"
 #include "TestSupport.h"
@@ -75,6 +75,21 @@ void EventDelivery()
     auto replacement = bus.ConnectSlot("Test.Tick", [](auto&) { CHECK(false); });
     bus.Dispatch();
     CHECK(trace == "ACACYZPG");
+
+    // シーンの初期化中、Slot 登録前に発行された通知は初回配送に含まれる。
+    replacement.Disconnect();
+    bus.EmitSignal("Test.Tick");
+    Connection late;
+    auto initial = bus.ConnectSlot("Test.Tick", [&](auto&) {
+        trace += 'I';
+        if (!late.Connected()) late = bus.ConnectSlot("Test.Tick", [&](auto&) { trace += 'L'; });
+    });
+    bus.EmitSignal("Test.Tick");
+    bus.Dispatch();
+    CHECK(trace == "ACACYZPGII");
+    bus.EmitSignal("Test.Tick");
+    bus.Dispatch();
+    CHECK(trace == "ACACYZPGIIIL");
 }
 
 void EventDocuments()
@@ -86,7 +101,8 @@ void EventDocuments()
     EventBus unaddressed;
     CHECK(Rejects([&] { unaddressed.EmitSignal("Character.Greeted"); }));
     namespace fs = std::filesystem;
-    const auto game = fs::temp_directory_path() / ("KitEvents_" + std::to_string(SDL_GetTicksNS()));
+    const auto game = fs::temp_directory_path() / ("KitEvents_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    CHECK(fs::create_directory(game));
     struct Cleanup { fs::path dir; ~Cleanup() { std::error_code ec; fs::remove_all(dir, ec); } } cleanup{game};
     const auto file = game / "KitGear/Events.json";
     CHECK(!ProjectEvents(game_entry::ProjectData(game)).Find("Trial.Finished"));
