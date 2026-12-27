@@ -112,11 +112,11 @@ public:
 
     //--------------------------------------------------------
     // ポーズメニュー（標準機能。使うゲームだけ有効にする）
-    //  - toggleButton で開閉。どの Scene でも同じメニューを使い回す
+    //  - toggleButton で開閉。設定は全 Scene で共通。items の通知元 ID は "pause"
     //  - 項目：再開 → Scene::GetPauseMenuItems() → desc.items → やり直す → タイトルへ
     //  - Scene::AllowsPause() が false の Scene では開かない
     //--------------------------------------------------------
-    void EnablePauseMenu(const PauseMenuDesc& desc = {});
+    bool EnablePauseMenu(const PauseMenuDesc& desc = {}, MenuHandler handler = {});
     bool TogglePauseMenu();
     bool IsPauseMenuOpen() const;
     void ClosePauseMenu();
@@ -131,7 +131,7 @@ private:
     enum class FlowSource { Caller, ValidatedFile };
     bool StartFlowImpl(FlowDefinition definition, FlowSource source);
 
-    void OpenPauseMenu(int initialIndex = 0);
+    void OpenPauseMenu();
 
 private:
     class toy::Application* mApp { nullptr };
@@ -151,9 +151,10 @@ private:
     Signal<SceneEvent> mSceneEvents;
     FlowState mState { FlowState::Running };
 
-    // ポーズメニュー（Actor は Application が所有。Scene をまたいで使い回す）
+    // ポーズメニュー（画面は現在の Scene が所有）
     bool                     mPauseEnabled { false };
     PauseMenuDesc            mPauseDesc;
+    MenuHandler              mPauseHandler;
     toy::ChoiceListActor*    mPauseMenu { nullptr };
 
     float mFadeAlpha;

@@ -196,7 +196,7 @@ public:
     bool CloseMenu(const std::string& id); // 最前面のみ
 
     // この Scene の間だけ出す項目（「再開」の次に並ぶ）
-    virtual std::vector<PauseMenuItem> GetPauseMenuItems();
+    virtual std::vector<MenuAction> GetPauseMenuItems();
     
     
     // 保存後は通常のシーン遷移で物理・スポーン枠も再構築する。

@@ -110,9 +110,9 @@ bool IScene::OpenHudMenu(const InputState& input)
     return false;
 }
 
-std::vector<PauseMenuItem> IScene::GetPauseMenuItems()
+std::vector<MenuAction> IScene::GetPauseMenuItems()
 {
-    std::vector<PauseMenuItem> result;
+    std::vector<MenuAction> result;
     for (const auto& item : mHud.Layout().pauseItems)
     {
         auto emit = [this, event = item.event] { EmitHudEvent(event); };

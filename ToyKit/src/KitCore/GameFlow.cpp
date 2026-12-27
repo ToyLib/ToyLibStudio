@@ -215,13 +215,7 @@ void GameFlow::Shutdown()
     mSceneEvents.Emit(SceneEvent::Shutdown);
     mPendingScene.reset();
     ClosePauseMenu();
-    if (mPauseMenu)
-    {
-        // Application が所有するため、ここでは入力を外して破棄を予約する。
-        mPauseMenu->DestroyActor();
-        mPauseMenu = nullptr;
-    }
-
+    mPauseHandler = {};
     UnloadCurrentScene();
 
     // Application がフォント・描画系を終了する前に、設定や生成関数の保持する資源を解放する。
@@ -298,6 +292,7 @@ void GameFlow::UnloadCurrentScene()
     mCurrentScene->mFlow = nullptr;
     mCurrentScene->SetRequestChange({});
     WaitRendererIdleSafe(mApp);
+    mPauseMenu = nullptr; // ポーズ画面も Scene の Actor として破棄される。
     mCurrentScene->Unload();
     mCurrentScene.reset();
     // ゲーム終了時にも、旧シーンが発行した Game 宛ての退出通知を届ける。
@@ -397,25 +392,22 @@ void GameFlow::Update(float deltaTime)
 //============================================================
 // ポーズメニュー
 //============================================================
-void GameFlow::EnablePauseMenu(const PauseMenuDesc& desc)
+bool GameFlow::EnablePauseMenu(const PauseMenuDesc& desc, MenuHandler handler)
 {
-    if (mState == FlowState::Stopped)
+    if (mState == FlowState::Stopped || IsPauseMenuOpen() ||
+        (!desc.items.empty() && (!handler || !ValidMenuItems(desc.items))))
     {
-        return;
+        return false;
     }
-
-    mPauseDesc    = desc;
+    if (mPauseMenu)
+    {
+        mPauseMenu->DestroyActor();
+        mPauseMenu = nullptr;
+    }
+    mPauseDesc = desc;
+    mPauseHandler = std::move(handler);
     mPauseEnabled = true;
-
-    auto listDesc = mPauseDesc.list;
-    listDesc.pauseGame   = true;   // ポーズメニューなので常に止める
-    listDesc.allowCancel = true;   // B で再開
-
-    // Scene の CreateActor ではなく Application に直接作る（Scene 切り替えで破棄されない）
-    if (!mPauseMenu)
-    {
-        mPauseMenu = mApp->GetActorManager()->Create<toy::ChoiceListActor>(listDesc);
-    }
+    return true;
 }
 
 bool GameFlow::IsPauseMenuOpen() const
@@ -433,7 +425,7 @@ void GameFlow::ClosePauseMenu()
 
 bool GameFlow::TogglePauseMenu()
 {
-    if (!IsSceneReady() || !mPauseEnabled || !mPauseMenu)
+    if (!IsSceneReady() || !mPauseEnabled)
     {
         return false;
     }
@@ -453,7 +445,7 @@ bool GameFlow::TogglePauseMenu()
     }
 
     // 他の UI が入力を占有している間（会話中など）や、ポーズ禁止の Scene では開かない
-    if (ui && (ui->IsInputCaptured() || ui->IsGamePaused()))
+    if (ui && (ui->IsInputCaptured() || ui->HasActiveModal() || ui->IsGamePaused()))
     {
         return false;
     }
@@ -466,10 +458,18 @@ bool GameFlow::TogglePauseMenu()
     return true;
 }
 
-void GameFlow::OpenPauseMenu(int initialIndex)
+void GameFlow::OpenPauseMenu()
 {
+    if (!mPauseMenu)
+    {
+        auto list = mPauseDesc.list;
+        list.pauseGame = true;
+        list.allowCancel = true;
+        mPauseMenu = mCurrentScene->CreateActor<ChoiceListActor>(list);
+    }
+
     // 再開 → Scene の項目 → ゲーム全体の項目
-    std::vector<PauseMenuItem> items;
+    std::vector<MenuAction> items;
     items.push_back({ mPauseDesc.resumeText, nullptr, true });
 
     if (mCurrentScene)
@@ -481,7 +481,9 @@ void GameFlow::OpenPauseMenu(int initialIndex)
     }
     for (const auto& item : mPauseDesc.items)
     {
-        items.push_back(item);
+        items.push_back({item.label, [this, event = item.event] {
+            mPauseHandler("pause", event);
+        }, item.closeMenu});
     }
 
     if (mPauseDesc.restart && mCurrentScene && mCurrentScene->mRegistered)
@@ -493,30 +495,7 @@ void GameFlow::OpenPauseMenu(int initialIndex)
         items.push_back({mPauseDesc.titleText, [this] { RequestChange(mPauseDesc.titleScene); }});
     }
 
-    std::vector<std::string> labels;
-    labels.reserve(items.size());
-    for (const auto& item : items)
-    {
-        labels.push_back(item.label);
-    }
-
-    mPauseMenu->Show(labels,
-                     [this, items](int index)
-                     {
-                         const PauseMenuItem& item = items[index];
-
-                         // 決定時にいったん閉じるため、確認画面を重ねる項目はコールバックの前に選択位置を復元する。
-                         if (!item.closeMenu)
-                         {
-                             OpenPauseMenu(index);
-                         }
-                         if (item.onSelect)
-                         {
-                             item.onSelect();
-                         }
-                     },
-                     nullptr,   // B：そのまま再開
-                     initialIndex);
+    detail::ShowMenuActions(*mPauseMenu, std::move(items));
 }
 
 } // namespace toy::kit
