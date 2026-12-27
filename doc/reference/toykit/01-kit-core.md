@@ -87,20 +87,22 @@ F10 の編集中に移動や再読み込みを選ぶと、下書きを破棄す�
 
 [GameFlow.h](../../../ToyKit/include/KitCore/GameFlow.h) · [IScene.h](../../../ToyKit/include/KitScene/IScene.h)
 
-## ポーズと状態遷移
+## メニュー、ポーズと状態遷移
 
 | API | 挙動 |
 |---|---|
-| `EnablePauseMenu(desc)` / `IsPauseMenuOpen()` / `ClosePauseMenu()` | 共通ポーズメニューを設定し、開閉状態の確認や明示的な終了を行います。 |
+| `IScene::RegisterMenu(desc, handler, provider = {})` | シーンに静的項目または動的な項目供給元を登録します。決定時は ID とイベント名を同期通知します。 |
+| `IScene::OpenMenu(id)` / `IsMenuOpen(id)` / `CloseMenu(id)` | ID で表示・状態確認・最前面の終了を行います。各操作は成功または状態を bool で返します。 |
+| `EnablePauseMenu(desc, handler = {})` / `IsPauseMenuOpen()` / `ClosePauseMenu()` | 共通ポーズメニューを設定し、開閉状態の確認や明示的な終了を行います。 |
 | `IScene::AllowsPause()` / `GetPauseMenuItems()` | シーンでポーズ可能か、シーン固有の項目があるかを指定します。項目は再開、シーン固有、ゲーム共通の順です。 |
-| `PauseMenuItem::closeMenu` | `false` にするとメニューを維持したまま選択コールバックを実行します。 |
+| `MenuItemDesc::closeMenu` / `MenuAction::closeMenu` | `false` にするとメニューを維持したまま選択コールバックを実行します。 |
 | `KitStateMachine<T>::Register(...)` / `Start(initial)` | 更新・入場・退場コールバックを登録し、初期状態を一度だけ開始します。 |
 | `To(next)` / `Update(deltaTime)` | 遷移を予約し、次の更新の先頭で適用します。同じ状態への遷移では入退場処理を実行しません。 |
 | `GetState()` / `GetTimer()` / `IsEnterFrame()` | 現在の状態、経過秒数、入場直後の最初の更新を確認します。 |
 
 モーダルUIが入力を捕捉している間は、`GameFlow` はシーンへ入力を転送しません。ゲームの一時停止を要求するUIが開いている間は、通常状態のシーン更新も止まります。
 
-[PauseMenu.h](../../../ToyKit/include/KitUI/PauseMenu.h) · [KitStateMachine.h](../../../ToyKit/include/KitCore/KitStateMachine.h)
+[メニューの使用例](../../toykit/ui.md) · [MenuDesc.h](../../../ToyKit/include/KitUI/MenuDesc.h) · [PauseMenu.h](../../../ToyKit/include/KitUI/PauseMenu.h) · [KitStateMachine.h](../../../ToyKit/include/KitCore/KitStateMachine.h)
 
 ## 使用例
 

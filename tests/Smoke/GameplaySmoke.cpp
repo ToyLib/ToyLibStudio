@@ -2936,10 +2936,58 @@ void CheckMenus(toy::Application& app)
     CHECK(area && area->Valid() && std::abs(area->max.x - area->min.x - .8f) < .0001f);
     auto* ui = app.GetUIStack();
     auto top = [&] { return dynamic_cast<toy::ChoiceListActor*>(ui->GetTop()); };
+    std::vector<std::string> events;
+    std::vector<MenuItemDesc> bag;
+    auto handle = [&](const std::string& id, const std::string& event) {
+        events.push_back(id + "/" + event);
+        if (event == "bag") CHECK(run->OpenMenu("bag"));
+    };
+    MenuDesc mainMenu{.id = "main", .title = "Menu", .pauseGame = true,
+                      .items = {{"Exit", "exit"}, {"Bag", "bag", false}}};
+    CHECK(!run->RegisterMenu({}, handle));
+    CHECK(!run->RegisterMenu(mainMenu, {}));
+    CHECK(!run->RegisterMenu(mainMenu, handle, [&] { return bag; }));
+    CHECK(run->RegisterMenu(mainMenu, handle));
+    CHECK(!run->RegisterMenu(mainMenu, handle));
+    CHECK(run->RegisterMenu({.id = "bag"}, handle, [&] { return bag; }));
+    CHECK(!run->OpenMenu("unknown") && !run->OpenMenu("bag"));
+    bag = {{"Potion", "use"}};
+    CHECK(run->OpenMenu("bag") && !ui->IsGamePaused() && ui->HasActiveModal());
+    CHECK(!flow.TogglePauseMenu() && !run->OpenMenu("bag"));
+    top()->Cancel();
+    CHECK(events.empty() && !run->IsMenuOpen("bag"));
+    bag.push_back({"Key", "key"});
+    CHECK(run->OpenMenu("main") && ui->IsGamePaused());
+    auto* parent = top();
+    parent->SetSelectedIndex(1);
+    parent->Decide();
+    CHECK(events.size() == 1 && events.back() == "main/bag");
+    CHECK(top() != parent && top()->GetItemCount() == 2 && ui->IsGamePaused());
+    CHECK(!run->CloseMenu("main"));
+    top()->Decide();
+    CHECK(events.size() == 2 && events.back() == "bag/use");
+    CHECK(top() == parent && parent->GetSelectedIndex() == 1);
+    CHECK(run->CloseMenu("main") && !ui->IsGamePaused());
+    CHECK(run->RegisterMenu({.id = "forced", .allowCancel = false, .items = {{"OK", "ok"}}}, handle));
+    CHECK(run->OpenMenu("forced"));
+    top()->Cancel();
+    CHECK(run->IsMenuOpen("forced") && run->CloseMenu("forced"));
+    CHECK(events.size() == 2);
     CHECK(flow.TogglePauseMenu() && ui->IsGamePaused());
     CHECK(ui->IsEnvironmentPaused());
     CHECK(top() && top()->GetItemCount() == 3);
     top()->Cancel();
+    CHECK(!ui->IsGamePaused());
+    PauseMenuDesc preset;
+    preset.items = {{"Bag", "bag", false}};
+    CHECK(!flow.EnablePauseMenu(preset));
+    CHECK(flow.EnablePauseMenu(preset, handle) && flow.TogglePauseMenu());
+    top()->SetSelectedIndex(1);
+    top()->Decide();
+    CHECK(events.size() == 3 && events.back() == "pause/bag");
+    CHECK(!flow.TogglePauseMenu() && run->IsMenuOpen("bag"));
+    top()->Cancel();
+    CHECK(top()->GetSelectedIndex() == 1 && flow.TogglePauseMenu());
     CHECK(!ui->IsGamePaused());
     CHECK(!run->ShowResult({.retry = false}) && !run->ShowResult({.titleScene = "Unknown"}));
     CHECK(run->ShowResult({.title = "CLEAR!", .titleScene = "Title"}));
@@ -2953,6 +3001,13 @@ void CheckMenus(toy::Application& app)
     {
         flow.Update(2.f);
     }
+    CHECK(!run->OpenMenu("main"));
+    CHECK(run->RegisterMenu(mainMenu, handle) && run->OpenMenu("main"));
+    CHECK(flow.RequestRestart());
+    flow.Update(2.f);
+    CHECK(!ui->IsGamePaused() && !run->IsMenuOpen("main"));
+    for (int i = 0; i < 4; ++i) flow.Update(2.f);
+    CHECK(visits == 3 && !run->OpenMenu("main"));
     CHECK(run->ShowResult({.retry = false, .titleScene = "Title"}));
     CHECK(top() && top()->GetItemCount() == 1);
     top()->Decide();
@@ -2960,7 +3015,7 @@ void CheckMenus(toy::Application& app)
     {
         flow.Update(2.f);
     }
-    CHECK(visits == 2 && !ui->IsGamePaused());
+    CHECK(visits == 3 && !ui->IsGamePaused());
     flow.Shutdown();
     app.GetActorManager()->Finalize();
 }

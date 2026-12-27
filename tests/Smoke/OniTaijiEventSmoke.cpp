@@ -373,7 +373,12 @@ int main(int argc, char** argv)
     CHECK(goField == 0 && flow.CurrentScene() == snow);
     if (mode == "--pause-return")
     {
-        back.front().onSelect();
+        step(); // 会話が閉じたフレームの入力占有を解除する。
+        step(toy::InputState::FromPressed({toy::Button::Start}));
+        auto* pauseList = dynamic_cast<toy::ChoiceListActor*>(ui->GetTop());
+        CHECK(flow.IsPauseMenuOpen() && pauseList && ui->IsGamePaused());
+        pauseList->SetSelectedIndex(1);
+        pauseList->Decide();
         for (int i = 0; i < 6; ++i) step();
         CHECK(dynamic_cast<toy::ConfirmDialogActor*>(ui->GetTop()));
         confirm();

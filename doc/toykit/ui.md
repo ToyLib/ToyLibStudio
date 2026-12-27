@@ -320,10 +320,48 @@ mConfirm->Show("雪原へ移動しますか？",
 
 ---
 
-## 7. ポーズメニュー（ToyKit の標準機能）
+## 7. 汎用メニューとポーズ
 
-どのシーンでも Start で開ける共通のポーズメニュー。ToyKit の `GameFlow` が1つ持っていて、
-**使うゲームだけ有効にする**。有効にしなければ何も起きない。
+### シーンにメニューを登録する
+
+[MenuDesc.h](../../ToyKit/include/KitUI/MenuDesc.h) の `MenuDesc` に項目を定義し、[IScene](../../ToyKit/include/KitScene/IScene.h) に処理を登録します。ゲーム側で入力やイベントを受けたときに `OpenMenu(id)` を呼びます。以下は `IScene` 派生クラスでの例です。
+
+```cpp
+void DefineUI() override
+{
+    using namespace toy::kit;
+    MenuHandler select = [this](const std::string& menu, const std::string& event) {
+        if (menu == "main" && event == "bag") OpenMenu("inventory");
+        if (menu == "inventory") InspectItem(event); // Game 側で実装
+    };
+    RegisterMenu({.id = "main", .title = "メニュー", .pauseGame = true,
+                  .items = {{"持ち物", "bag", false}, {"閉じる", "close"}}}, select);
+    RegisterMenu({.id = "inventory", .title = "持ち物"}, select, [this] {
+        std::vector<MenuItemDesc> rows;
+        for (const auto& item : Inventory()) // Game 側の所持品
+            rows.push_back({item.name, item.id});
+        return rows;
+    });
+}
+
+void ProcessInput(const toy::InputState& input) override
+{
+    if (input.Pressed(toy::Button::Y) && OpenMenu("main")) return;
+    IScene::ProcessInput(input);
+}
+```
+
+- 決定時はメニュー ID とイベント名を登録先に同期通知します。B は通知せずに戻ります。`allowCancel = false` なら B を無効にします。
+- `closeMenu` の既定値は true です。false の場合、同じ一覧と選択位置を復元してから通知するので、子画面から戻ると元の項目が選択されています。
+- 入力はメニューが占有します。`pauseGame` の既定値は false です。親が停止を要求していれば、子が false でも停止が続きます。
+- 静的な `items` と動的な供給関数はどちらか一方を指定します。動的な一覧は開くたびに取得します。空の一覧、空の表示名やイベント名は静的なら登録時、動的なら開くときに false になります。
+- 登録はシーン単位です。空 ID、重複登録、通知先の未指定は登録できません。未登録の ID や表示中のメニューは開けません。`IsMenuOpen(id)` は親も含めて判定し、`CloseMenu(id)` は最前面だけを閉じます。
+
+定義は C++ の型付きデータです。実行時のハンドラー、項目供給関数、画面は定義から分離しています。汎用メニュー用の JSON はありません。既存の HUD の `pauseItems` は従来の ToyKit HUD API で読み込みます。
+
+### ポーズの標準プリセット
+
+`GameFlow` が全シーン共通の設定を保持し、各シーンで最初に開くときに画面を作ります。表示と選択処理は汎用メニューと共通です。
 
 ### 有効にする（ゲーム全体）
 
@@ -334,6 +372,8 @@ flow.EnablePauseMenu({.restart = true, .titleScene = "Title"});
 ```
 
 項目の順番は再開、シーン固有の項目、ゲーム共通の `items`、やり直す、タイトルへです。やり直すには現在のシーン、タイトルへには遷移先の ID 登録が必要です。開閉ボタンの既定値は Start です。
+
+ゲーム共通の項目は `PauseMenuDesc::items` に `MenuItemDesc` として指定します。指定時は `flow.EnablePauseMenu(desc, handler)` の第2引数が必須です。通知元の ID は `"pause"` です。設定に失敗すると false を返し、前の設定を維持します。
 
 ### 標準テーマとリザルト
 
@@ -352,7 +392,7 @@ ShowResult({.title = "CLEAR!", .retry = true, .titleScene = "Title"});
 
 ```cpp
 // このシーンの間だけ出す項目（「再開」の次に並ぶ）
-std::vector<toy::kit::PauseMenuItem> GetPauseMenuItems() override
+std::vector<toy::kit::MenuAction> GetPauseMenuItems() override
 {
     // mConfirm は DefineUI で生成した ConfirmDialogActor*。
     return {toy::kit::ConfirmedPauseItem(*mConfirm, "雪原へ移動", "雪原へ移動しますか？",
