@@ -104,7 +104,7 @@ return Dead
 
 ```cpp
 ConnectSlot("Patrol.BossDefeated", [this](const toy::kit::Event& event) {
-    if (event.source.id == "Boss" && event.source.state == "Dead")
+    if (event.source.definitionId == "Boss" && event.source.state == "Dead")
         ShowBossResult();
 });
 ```

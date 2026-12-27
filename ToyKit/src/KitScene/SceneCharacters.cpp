@@ -136,7 +136,7 @@ void SceneCharacters::SetPlayer(Prefab& body, bool placed)
 
 void EmitDamageEvents(EventBus& bus, const Character& victim, const std::string& role, const DamageEvent& hit)
 {
-    const EventSource source{victim.DefinitionId(), victim.GetTargetHandle().InstanceId()};
+    const EventSource source{victim.DefinitionId(), victim.GetTargetHandle().InstanceId(), {}, victim.PlacementId()};
     bus.EmitSignal(Events::Character::Damaged, {{"role", role}, {"amount", hit.amount},
                                                {"remainingHp", hit.remainingHp}}, source);
     bus.EmitSignal(Events::Status::HPChanged, {{"role", role}, {"previousHp", hit.remainingHp + hit.amount},
@@ -146,20 +146,21 @@ void EmitDamageEvents(EventBus& bus, const Character& victim, const std::string&
     // 近接と弾の双方が DamageEvent に攻撃者を載せる。OnAttackHit は近接の即時反応専用。
     if (const auto* attacker = dynamic_cast<const Character*>(hit.attacker.Resolve()))
     {
-        bus.EmitSignal(Events::Attack::Hit, {{"victimId", source.id},
+        bus.EmitSignal(Events::Attack::Hit, {{"victimId", source.definitionId},
             {"victimInstanceId", std::to_string(source.instanceId)}, {"amount", hit.amount},
-            {"remainingHp", hit.remainingHp}}, {attacker->DefinitionId(), hit.attacker.InstanceId()});
+            {"remainingHp", hit.remainingHp}}, {attacker->DefinitionId(), hit.attacker.InstanceId(), {}, attacker->PlacementId()});
     }
 }
 
 // 初回 Enter の通知もここでシーンに移す。CharacterRuntime 以外の Agent は Update で更新する。
-void SceneCharacters::AttachEvents(IAgent& agent, CharacterRole type)
+void SceneCharacters::AttachEvents(IAgent& agent, CharacterRole type, const std::string& placementId)
 {
     const std::string role = character::RoleNames[static_cast<int>(type)];
     auto* character = dynamic_cast<Character*>(&agent.GetBody());
     if (character)
     {
-        EventSource source{character->DefinitionId(), character->GetTargetHandle().InstanceId()};
+        character->mPlacementId = placementId;
+        EventSource source{character->DefinitionId(), character->GetTargetHandle().InstanceId(), {}, placementId};
         if (const auto& area = mScene.GetPlayArea()) character->SetStageCenter((area->min + area->max) * .5f);
         character->OnDespawned().Connect([this, character, role, source](const LifecycleEvent&) {
             if (character->IsStageExit()) mScene.mEvents->EmitSignal(Events::Character::Exited, {{"role", role}}, source);
@@ -268,7 +269,7 @@ void SceneCharacters::AddNPC(const PlacementDesc& item, std::unique_ptr<IAgent> 
     auto& body = npc->GetBody();
     PlaceCharacter(body, item);
     body.EnableSensorDebugLines();
-    AttachEvents(*npc, CharacterRole::NPC);
+    AttachEvents(*npc, CharacterRole::NPC, item.targetId);
     mActive->npcs.push_back(std::move(npc));
     if (!item.targetId.empty()) mActive->placedNPCs[item.targetId] = body.GetTargetHandle();
     if (auto it = mNPCSpawned.find(item.type); it != mNPCSpawned.end() && it->second)
@@ -301,7 +302,7 @@ void SceneCharacters::RegisterCompanion(std::string type, character::CompanionFa
         }
         PlaceCharacter(companion->GetBody(), item);
         companion->GetBody().EnableSensorDebugLines();
-        AttachEvents(*companion, CharacterRole::Companion);
+        AttachEvents(*companion, CharacterRole::Companion, item.targetId);
         mActive->companions.push_back(std::move(companion));
     });
 }

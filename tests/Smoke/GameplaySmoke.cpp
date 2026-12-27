@@ -1428,7 +1428,7 @@ void CheckRuntimeNPC(toy::Application& app)
             }
             auto otherSlot = other.ConnectSlot("Test.Done", [](const auto&) { CHECK(false); });
             auto sceneSlot = bus->ConnectSlot("Test.Done", [&](const Event& event) {
-                CHECK(event.source.id == master.id && event.source.state == "Trial");
+                CHECK(event.source.definitionId == master.id && event.source.state == "Trial");
                 if (++delivered == 1)
                 {
                     bus->EmitSignal(event);
@@ -2493,7 +2493,7 @@ void CheckProjectile(toy::Application& app)
         CHECK(received == 1 && hits.empty());
         bus.Dispatch();
         CHECK(hits.size() == 1 && hits.front().source.instanceId == shooter.GetTargetHandle().InstanceId());
-        CHECK(hits.front().source.id == orc.id && std::get<int64_t>(hits.front().payload.at("amount")) == 9);
+        CHECK(hits.front().source.definitionId == orc.id && std::get<int64_t>(hits.front().payload.at("amount")) == 9);
         CHECK(std::get<std::string>(hits.front().payload.at("victimInstanceId")) ==
               std::to_string(targets.back()->GetTargetHandle().InstanceId()));
         for (const auto& target : targets)
@@ -2656,7 +2656,7 @@ void CheckPhasedPickup(toy::Application& app)
             CHECK(gate && gate->prefab.Resolve());
             auto* door = dynamic_cast<StaticObject*>(gate->prefab.Resolve());
             CHECK(door);
-            door->ConnectSceneSlot(GetEventBus(), {{"Item.Collected"}, "Brick1"}, [this, door](const Event&) {
+            door->ConnectSceneSlot(GetEventBus(), {{"Item.Collected"}, "Brick"}, [this, door](const Event&) {
                 ++reactions;
                 door->SetVisible(false);
                 door->SetCollisionEnabled(false);
@@ -2756,13 +2756,13 @@ struct Room : IScene
         });
         ConnectSlot("Item.Collected", [this](const Event& event) {
             if (std::get<std::string>(event.payload.at("itemId")) == "PauseProbe") return;
-            CHECK(event.source.id == "Peach1" && event.source.instanceId != 0);
+            CHECK(event.source.definitionId == "Object/Peach" && event.source.placementId == "Peach1" && event.source.instanceId != 0);
             CHECK(std::get<std::string>(event.payload.at("itemId")) == "Peach");
             CHECK(std::get<std::string>(event.payload.at("collectorId")) == "Momotaro");
             ++collected;
         });
         ConnectSlot("Interaction.Activated", [this](const Event& event) {
-            CHECK(event.source.id == "Master" && event.source.instanceId != 0);
+            CHECK(event.source.definitionId == "Master" && event.source.instanceId != 0);
             CHECK(std::get<std::string>(event.payload.at("placementId")) == "Master");
             ++activations;
         });
@@ -2770,7 +2770,7 @@ struct Room : IScene
         NPCs().at("Master")({.type = "Master", .position = Vector3(2, 0, 0), .targetId = "Master"});
         // 生成後に接続しても初回の配送に間に合う。再 Init で二重接続しない。
         ConnectSlot("Test.Ready", [this](const Event& event) {
-            CHECK(event.name == "Test.Ready" && event.source.id == "Master" && event.source.state == "Roam");
+            CHECK(event.name == "Test.Ready" && event.source.placementId == "Master" && event.source.definitionId == "Master" && event.source.state == "Roam");
             CHECK(std::get<std::int64_t>(event.payload.at("count")) == 3);
             CHECK(std::get<double>(event.payload.at("ratio")) == 0.5);
             CHECK(std::get<bool>(event.payload.at("active")));

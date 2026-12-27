@@ -15,6 +15,7 @@
 namespace toy { struct InputState; class PointLightComponent; }
 namespace toy::kit {
 namespace runtime { class CharacterRuntime; }
+namespace detail { class SceneCharacters; }
 
 //=============================================================================
 // Character
@@ -27,6 +28,7 @@ class Character : public Prefab
 public:
     Character(toy::Application* app, const CharacterCreateInfo& desc);
     ~Character() override;
+    const std::string& PlacementId() const { return mPlacementId; }
     const std::string& DefinitionId() const { return mDesc.definitionId; }
 
     //-------------------------------------------------------------------
@@ -169,6 +171,8 @@ private:
     void UpdateMode();
     void UpdateMovableRecovery();
 
+    friend class detail::SceneCharacters;
+    std::string mPlacementId;
     CharacterCreateInfo mDesc;
 
     toy::SkeletalMeshComponent* mMesh           { nullptr };

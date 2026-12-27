@@ -36,7 +36,7 @@ void IScene::BindInteraction(Prefab& npc, const std::string& target, const Inter
     if (target.empty()) return;
     auto* body = dynamic_cast<Character*>(&npc);
     if (!body) return;
-    BindPlacement(npc, target, spec, {}, {body->DefinitionId(), npc.GetTargetHandle().InstanceId()});
+    BindPlacement(npc, target, spec, {}, {body->DefinitionId(), npc.GetTargetHandle().InstanceId(), {}, target});
 }
 
 void IScene::BindPlacement(Prefab& body, const std::string& target, const InteractionSpec& spec,

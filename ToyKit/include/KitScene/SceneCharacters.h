@@ -82,7 +82,7 @@ public:
     void Clear();
 
 private:
-    void AttachEvents(IAgent& agent, CharacterRole role);
+    void AttachEvents(IAgent& agent, CharacterRole role, const std::string& placementId = {});
     void RemoveAutomatic(const std::string& id);
     void PlaceNPC(const SceneLayoutDesc& layout, const PlacementDesc& item);
     void SpawnNPC(const std::string& id, const PlacementDesc& item);

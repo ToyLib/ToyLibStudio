@@ -182,7 +182,7 @@ void IScene::BindCollectible(std::unique_ptr<Prefab> body, const PlacementDesc& 
     if (placed) placed->Despawn();
     placed = std::move(body);
     mPreviewTargets[&item.position] = {placed->GetActorHandle(), placed->GetTargetHandle()};
-    BindPlacement(*placed, item.targetId, spec, item.type, {item.targetId, placed->GetTargetHandle().InstanceId()});
+    BindPlacement(*placed, item.targetId, spec, item.type, {item.type, placed->GetTargetHandle().InstanceId(), {}, item.targetId});
 }
 
 void IScene::RegisterStaticObject(std::string type, StaticObjectDesc desc)

@@ -233,7 +233,7 @@ CharacterRuntime::CharacterRuntime(Application* app, CharacterAsset asset,
 void CharacterRuntime::EmitSignal(EventEmissionDesc emission)
 {
     // 初回 Enter ではレジストリが未接続のため、発行時点の標的を保持する。
-    PendingSignal signal{std::move(emission),{actorId,body.GetTargetHandle().InstanceId(),context.owner},0};
+    PendingSignal signal{std::move(emission),{actorId,body.GetTargetHandle().InstanceId(),context.owner,body.PlacementId()},0};
     if (!signal.emission.scope || signal.emission.scope == EventScope::Target)
     {
         const auto* locked = body.GetLockedTarget();
@@ -296,6 +296,7 @@ void CharacterRuntime::AttachEventBus(const std::shared_ptr<EventBus>& bus)
     sceneEvents = bus;
     for (auto& event : initialEvents)
     {
+        event.source.placementId = body.PlacementId();
         Send(*bus, std::move(event));
     }
     initialEvents.clear();

@@ -10,9 +10,10 @@ namespace toy::kit {
 // 発信元が破棄されても参照できるよう、発信時の情報を値で保持する。
 struct EventSource
 {
-    std::string id;
+    std::string definitionId;
     std::uint64_t instanceId = 0;
     std::string state;
+    std::string placementId;
 };
 
 using EventValue = std::variant<bool, std::int64_t, double, std::string>;

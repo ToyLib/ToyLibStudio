@@ -139,7 +139,7 @@ void CheckMeleeRoute(toy::Application& app, const CharacterDesc& player, const C
             events.push_back(event.name);
             if (event.name == "Attack.Hit")
             {
-                CHECK(event.source.id == player.id && event.source.instanceId == attacker.GetTargetHandle().InstanceId());
+                CHECK(event.source.definitionId == player.id && event.source.instanceId == attacker.GetTargetHandle().InstanceId());
                 CHECK(std::get<int64_t>(event.payload.at("amount")) == 19);
             }
         }));

@@ -16,7 +16,7 @@ void SceneSlotDesc::Validate(const EventRegistry* registry) const
 
 bool SceneSlotDesc::Accepts(const EventSource& source, std::uint64_t owner) const
 {
-    return selfOnly ? owner && source.instanceId == owner : sourceId.empty() || source.id == sourceId;
+    return selfOnly ? owner && source.instanceId == owner : sourceId.empty() || source.definitionId == sourceId;
 }
 
 void ValidateSceneSlots(const std::vector<SceneSlotDesc>& slots, const EventRegistry* registry)

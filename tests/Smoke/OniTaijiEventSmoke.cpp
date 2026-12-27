@@ -229,9 +229,10 @@ int main(int argc, char** argv)
     auto pickup = flow.GetEventBus().ConnectSlot(Events::Item::Collected, [&](const Event& e) {
         if (std::get<std::string>(e.payload.at("itemId")) != "Peach") return;
         CHECK(std::get<std::string>(e.payload.at("collectorId")) == "Momotaro");
-        CHECK(picked.insert(e.source.id).second && instances.insert(e.source.instanceId).second);
-        CHECK(!peaches.at(e.source.id).Resolve());
-        peaches.erase(e.source.id);
+        CHECK(e.source.definitionId == "Object/Peach");
+        CHECK(picked.insert(e.source.placementId).second && instances.insert(e.source.instanceId).second);
+        CHECK(!peaches.at(e.source.placementId).Resolve());
+        peaches.erase(e.source.placementId);
     });
     CHECK(!master(field));
     flow.EmitSignal(Events::Item::Collected, {{"itemId","Apple"}});
