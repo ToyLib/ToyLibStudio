@@ -1853,3 +1853,6 @@
 {"Visible rows", "表示行数"},
 {"Show icon", "アイコンを表示"},
 {"Show description", "説明を表示"},
+{"Usable item", "使用可能"},
+{"Consume on use", "使用時に消費"},
+{"Add HP recovery", "HP回復を追加"},

@@ -55,6 +55,26 @@ class ItemEditor final : public Editor
             ImGui::InputTextMultiline(Label("Description"), &draft.description, {0, 100});
             ImGui::InputInt(Label("Stack limit"), &draft.maxStack);
             ImGui::InputInt(Label("Sort order"), &draft.sortOrder);
+            bool usable = draft.use.has_value();
+            if (ImGui::Checkbox(Label("Usable item"), &usable))
+            {
+                if (usable) draft.use.emplace().effects.emplace_back();
+                else draft.use.reset();
+            }
+            if (draft.use)
+            {
+                ImGui::Checkbox(Label("Consume on use"), &draft.use->consume);
+                auto& effects = draft.use->effects;
+                for (int i = 0; i < int(effects.size()); ++i)
+                {
+                    ImGui::PushID(i);
+                    ImGui::InputInt(Label("HP restored"), &effects[i].amount);
+                    const bool remove = ImGui::Button(Label("Remove"));
+                    ImGui::PopID();
+                    if (remove) { effects.erase(effects.begin()+i); break; }
+                }
+                if (ImGui::Button(Label("Add HP recovery"))) effects.emplace_back();
+            }
             if (ImGui::Button(Label("Save")))
             {
                 try
