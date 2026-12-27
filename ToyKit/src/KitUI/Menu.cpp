@@ -12,6 +12,14 @@
 namespace toy::kit {
 
 namespace {
+bool ValidEntries(const std::vector<MenuEntry>& entries)
+{
+    std::set<std::string> ids;
+    for (const auto& entry : entries)
+        if (entry.id.empty() || entry.label.empty() || !ids.insert(entry.id).second) return false;
+    return true;
+}
+
 // 決定時に ChoiceListActor が閉じるので、親を残す場合は同じ一覧と位置を復元してから通知する。
 void ShowPage(ChoiceListActor& screen, std::shared_ptr<const std::vector<MenuAction>> actions, int selected)
 {
@@ -47,7 +55,7 @@ bool IScene::RegisterMenu(MenuDesc desc, MenuHandler handler)
     return mMenus.try_emplace(id, std::move(desc), std::move(handler)).second;
 }
 
-bool IScene::RegisterMenuProvider(std::string id, MenuItemsProvider provider, MenuHandler select)
+bool IScene::RegisterMenuProvider(std::string id, MenuItemsProvider provider, MenuSelection select)
 {
     if (!DefinitionPaths::ValidId(id) || !provider) return false;
     return mMenuProviders.try_emplace(std::move(id), std::move(provider), std::move(select)).second;
@@ -101,14 +109,36 @@ bool IScene::ShowMenu(const std::string& id, const UILayout* placement)
             return false;
         }
         auto entries = provider->second.entries();
-        std::set<std::string> ids;
-        for (const auto& entry : entries)
-            if (entry.id.empty() || entry.label.empty() || !ids.insert(entry.id).second) return false;
+        if (!ValidEntries(entries)) return false;
         auto& select = provider->second.select;
         if (source.layout == MenuLayout::DetailList)
         {
             if (!menu.screen) menu.screen = CreateActor<DetailListActor>(desc);
-            static_cast<DetailListActor*>(menu.screen)->Present(layout, std::move(entries), select);
+            auto* list = static_cast<DetailListActor*>(menu.screen);
+            MenuHandler decide;
+            if (select)
+            {
+                decide = [this, list, &source, &callbacks = provider->second](const std::string& menuId, const std::string& key) {
+                    auto apply = [list, &source, &callbacks, menuId, key](bool yes) {
+                        if (!yes || !list->IsOpen()) return;
+                        if (!source.refreshOnSelect) list->Hide();
+                        auto message = callbacks.select(menuId, key);
+                        if (!source.refreshOnSelect || !list->IsOpen()) return;
+                        auto values = callbacks.entries();
+                        if (!ValidEntries(values))
+                        {
+                            toy::LogWarn("Invalid entries for %s", menuId.c_str());
+                            list->Hide();
+                            return;
+                        }
+                        list->Reload(std::move(values), std::move(message));
+                    };
+                    if (source.question.empty()) apply(true);
+                    else MenuConfirmation().Show(source.QuestionFor(list->Entries()[list->SelectedIndex()].label),
+                                                 std::move(apply));
+                };
+            }
+            list->Present(layout, std::move(entries), std::move(decide));
             return true;
         }
         for (const auto& entry : entries)
@@ -166,6 +196,11 @@ MenuAction IScene::BindMenuAction(const MenuItemDesc& item, const std::string& i
         }
     };
     if (item.question.empty()) return {item.label, std::move(execute), close};
+    return ConfirmedPauseItem(MenuConfirmation(), item.label, item.question, std::move(execute));
+}
+
+ConfirmDialogActor& IScene::MenuConfirmation()
+{
     if (!mMenuConfirm)
     {
         ConfirmDialogActor::Desc dialog;
@@ -173,7 +208,7 @@ MenuAction IScene::BindMenuAction(const MenuItemDesc& item, const std::string& i
         dialog.pauseGame = false; // 停止は背後の親メニューに従う。
         mMenuConfirm = CreateActor<ConfirmDialogActor>(dialog);
     }
-    return ConfirmedPauseItem(*mMenuConfirm, item.label, item.question, std::move(execute));
+    return *mMenuConfirm;
 }
 
 std::vector<MenuAction> IScene::PauseActions(const std::string& id)

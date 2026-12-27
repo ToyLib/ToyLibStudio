@@ -66,6 +66,7 @@ DetailListActor::DetailListActor(Application* app, const MenuDesc& definition)
     title = text(style.selectedTextColor);
     position = text(accent);
     empty = text(style.textColor);
+    footer = text(accent);
     description = text(style.selectedTextColor);
     for (int i = 0; i < desc.dynamic->visibleRows; ++i)
         rows.push_back({text(style.selectedTextColor), text(accent)});
@@ -88,8 +89,10 @@ void DetailListActor::Present(UILayout layout, std::vector<MenuEntry> values, Me
     entries = std::move(values);
     select = std::move(handler);
     first = selected = 0;
+    feedback.clear();
     const auto& options = *desc.dynamic;
     layout.size.y = 64 + options.visibleRows * desc.itemHeight + (options.showIcon || options.showDescription ? 112 : 0);
+    if (select && (!options.actionLabel.empty() || options.refreshOnSelect)) layout.size.y += 40;
     SetLayout(layout);
     Show();
 }
@@ -98,7 +101,7 @@ void DetailListActor::OnHidden()
 {
     frame.SetVisible(false);
     for (auto* part : {cursor, separator, icon}) part->SetVisible(false);
-    for (auto* part : {title, position, empty, description}) part->SetVisible(false);
+    for (auto* part : {title, position, empty, description, footer}) part->SetVisible(false);
     for (auto row : rows) { row.label->SetVisible(false); row.value->SetVisible(false); }
     select = {};
 }
@@ -109,6 +112,7 @@ void DetailListActor::OnUIInput(const UIInput& input)
     if (entries.empty()) return;
     if (input.Vertical())
     {
+        feedback.clear();
         selected = UIInput::MoveSelection(selected, input.Vertical(), int(entries.size()), true);
         first = std::clamp(first, selected - int(rows.size()) + 1, selected);
         Refresh();
@@ -117,9 +121,20 @@ void DetailListActor::OnUIInput(const UIInput& input)
     {
         auto handler = select;
         const auto id = entries[selected].id;
-        Hide();
         handler(desc.id, id);
     }
+}
+
+void DetailListActor::Reload(std::vector<MenuEntry> values, std::string message)
+{
+    const std::string key = entries.empty() ? "" : entries[selected].id;
+    entries = std::move(values);
+    feedback = std::move(message);
+    const auto it = std::ranges::find(entries, key, &MenuEntry::id);
+    selected = it == entries.end() ? std::min(selected, std::max(0, int(entries.size())-1)) : int(it-entries.begin());
+    first = std::clamp(first, std::max(0, selected-int(rows.size())+1),
+                       std::min(selected, std::max(0, int(entries.size())-int(rows.size()))));
+    Refresh();
 }
 
 void DetailListActor::Refresh()
@@ -159,6 +174,13 @@ void DetailListActor::Refresh()
     separator->SetSize(Vector2(width-40, 1));
     icon->SetVisible(false);
     description->SetVisible(false);
+    std::string hint = feedback;
+    if (hint.empty() && select && !options.actionLabel.empty())
+    {
+        if (!entries.empty() && entries[selected].enabled) hint = "A  " + options.actionLabel + "      ";
+        hint += "B  戻る";
+    }
+    Text(footer, hint, 24, GetRect().size.y-44, width-48, 36, true);
     if (entries.empty()) return;
     const auto& entry = entries[selected];
     float x = 24;

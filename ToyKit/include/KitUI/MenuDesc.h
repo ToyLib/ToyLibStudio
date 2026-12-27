@@ -31,6 +31,16 @@ struct DynamicMenuDesc
     bool showIcon = true;
     bool showValue = true;
     bool showDescription = true;
+    bool refreshOnSelect = false;
+    std::string actionLabel, question;
+
+    std::string QuestionFor(const std::string& label) const
+    {
+        auto result = question;
+        for (size_t pos = 0; (pos = result.find("{label}", pos)) != std::string::npos; pos += label.size())
+            result.replace(pos, 7, label);
+        return result;
+    }
     bool operator==(const DynamicMenuDesc&) const = default;
 };
 

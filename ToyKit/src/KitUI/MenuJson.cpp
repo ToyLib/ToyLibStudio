@@ -11,7 +11,8 @@ bool MenuDesc::ValidSource() const
     if (!dynamic) return ValidMenuItems(items);
     return items.empty() && allowCancel && DefinitionPaths::ValidId(dynamic->provider) &&
            dynamic->visibleRows >= 1 && dynamic->visibleRows <= 16 &&
-           (dynamic->layout == MenuLayout::ChoiceList ||
+           ((dynamic->layout == MenuLayout::ChoiceList && !dynamic->refreshOnSelect &&
+             dynamic->question.empty() && dynamic->actionLabel.empty()) ||
             (dynamic->layout == MenuLayout::DetailList && width >= 360 && itemHeight >= 28));
 }
 
@@ -53,7 +54,7 @@ MenuDesc ParseMenu(const std::string& source)
     if (data.contains("dynamic"))
     {
         const auto& spec = data.at("dynamic");
-        detail::CheckKeys(spec, {"provider","layout","visibleRows","emptyText","showIcon","showValue","showDescription"});
+        detail::CheckKeys(spec, {"provider","layout","visibleRows","emptyText","showIcon","showValue","showDescription","refreshOnSelect","actionLabel","question"});
         auto& dynamic = menu.dynamic.emplace();
         dynamic.provider = spec.at("provider");
         const auto layout = spec.at("layout").get<std::string>();
@@ -66,6 +67,9 @@ MenuDesc ParseMenu(const std::string& source)
         dynamic.emptyText = spec.value("emptyText", "");
         dynamic.showIcon = spec.value("showIcon", true);
         dynamic.showValue = spec.value("showValue", true);
+        dynamic.refreshOnSelect = spec.value("refreshOnSelect", false);
+        dynamic.actionLabel = spec.value("actionLabel", "");
+        dynamic.question = spec.value("question", "");
         dynamic.showDescription = spec.value("showDescription", true);
         Validate(menu);
         return menu;
@@ -94,7 +98,8 @@ std::string MenuJson(const MenuDesc& menu)
         const auto& d = *menu.dynamic;
         data["dynamic"] = {{"provider",d.provider},{"layout",d.layout == MenuLayout::DetailList ? "DetailList" : "ChoiceList"},
                            {"visibleRows",d.visibleRows},{"emptyText",d.emptyText},{"showIcon",d.showIcon},
-                           {"showValue",d.showValue},{"showDescription",d.showDescription}};
+                           {"showValue",d.showValue},{"showDescription",d.showDescription},
+                           {"refreshOnSelect",d.refreshOnSelect},{"actionLabel",d.actionLabel},{"question",d.question}};
     }
     for (const auto& item : menu.items)
     {
