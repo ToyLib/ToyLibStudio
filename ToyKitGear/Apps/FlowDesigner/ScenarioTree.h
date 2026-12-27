@@ -24,6 +24,8 @@ struct ScenarioTree
             try
             {
                 const auto file = toy::kit::DefinitionPaths::SceneFileIn(scene, toy::kit::DefinitionPaths::SceneFile::Phases);
+                if (!paths.IsSceneDestination(file, toy::kit::DefinitionPaths::SceneFile::Phases))
+                    throw std::invalid_argument("Invalid phase source: " + file.string());
                 if (!fs::exists(file)) continue;
                 placements.emplace(scene, toy::kit::ReadScenePlacements(paths, scene));
                 saved.emplace(scene, toy::kit::ReadPhases(file));

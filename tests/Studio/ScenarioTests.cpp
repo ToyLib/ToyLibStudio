@@ -587,6 +587,19 @@ void IntegratedWorkspace()
     std::ofstream(talk.doc.file) << ScenarioJson(talk.doc.data);
     talk.phases.draft.Save(talk.project.Paths(), talk.project.CurrentEvents());
     talk.tree.Refresh(talk.phases, talk.project.Paths());
+    CHECK(talk.tree.errors.empty() && talk.tree.saved.contains(snow));
+    // リンクに差し替わったフェーズ定義は読まず、対象シーンのエラーにする。
+    {
+        const auto file = snow / "Phases.json", moved = snow / "Phases.moved";
+        fs::rename(file, moved);
+        fs::create_symlink(fs::absolute(moved), file);
+        talk.tree.Refresh(talk.phases, talk.project.Paths());
+        CHECK(talk.tree.errors.contains(snow) && !talk.tree.saved.contains(snow));
+        fs::remove(file);
+        fs::rename(moved, file);
+        talk.tree.Refresh(talk.phases, talk.project.Paths());
+        CHECK(talk.tree.errors.empty());
+    }
     talk.VisitBranch(snow,"MasterEvent");
     CHECK(!visible(ScenarioScope::Unreferenced,"VillageTalk"));
     talk.VisitBranch(field,"MasterEvent","VillageTalk");

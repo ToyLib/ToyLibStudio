@@ -11,7 +11,8 @@ GameApplication::GameApplication(const std::string& project, std::string title,
                                  void (&mount)(AssetManager&, const std::filesystem::path&))
     : mProject(project), mTitle(title.empty() ? project : std::move(title)), mFlow(this)
 {
-    mount(*GetAssetManager(), std::filesystem::path("Game") / project);
+    try { mount(*GetAssetManager(), std::filesystem::path("Game") / project); }
+    catch (const std::exception& e) { throw StartupError("Mounts", e.what()); }
 }
 
 void GameApplication::InitGame()

@@ -263,6 +263,12 @@ void RunLaunchModeTests()
         rejected = error.stage.ends_with("GameFlow.json") && std::string(error.what()).find("Example.Unknown") != std::string::npos;
     }
     CHECK(rejected && !game.GetGameFlow().CurrentScene());
+    // マウントの失敗は工程と作品を付けて起動境界の呼び出し元へ届ける。
+    std::ofstream(game_entry::SettingsFile(project)) << "broken";
+    std::string failure;
+    try { launch({"--game", "OniTaiji"}); }
+    catch (const std::exception& error) { failure = error.what(); }
+    CHECK(failure.find("Game/OniTaiji") != std::string::npos && failure.find("Mounts") != std::string::npos);
     fs::current_path(cwd);
     fs::remove_all(root);
     window(1, ExpectedUI::Debug);

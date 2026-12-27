@@ -7,8 +7,10 @@
 #include "../ToyLua/ToyPreview.h"
 #include "Render/RenderBackendState.h"
 #include "Engine/Core/StartupSettings.h"
+#include "KitCore/ProjectDefinitionResolver.h"
 
 #include <iostream>
+#include <stdexcept>
 #include <string>
 #include <vector>
 #include <utility>
@@ -146,7 +148,8 @@ try
         // Game と Sandbox で基点が変わる場合も、作品の登録と同じマウントを使う。
         if (kit::ProjectPaths::Base(assets) != directory)
         {
-            game.mount(assets, directory);
+            try { game.mount(assets, directory); }
+            catch (const std::exception& e) { throw kit::StartupError("Mounts", e.what()); }
         }
         // macOS の /var と /private/var のように同じ作品を指す別表記も受け付ける。
         std::error_code ec;
@@ -175,8 +178,8 @@ try
 catch (const std::exception& e)
 {
     launcher::AssetLaunch::Current() = {};
-    toy::LogError("[Launch] %s: %s", game.ProjectDirectory().string().c_str(), e.what());
-    return nullptr;
+    // 表示と終了は起動境界の main に任せる。
+    throw std::runtime_error(game.ProjectDirectory().string() + ": " + e.what());
 }
 
 } // namespace
