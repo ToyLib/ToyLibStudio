@@ -120,19 +120,17 @@ bool IScene::ShowMenu(const std::string& id, const UILayout* placement)
             if (select)
             {
                 decide = [this, list, &source, &callbacks = provider->second](const std::string& menuId, const std::string& key) {
-                    auto apply = [list, &source, &callbacks, menuId, key](bool yes) {
+                    auto apply = [this, list, &source, &callbacks, menuId, key](bool yes) {
                         if (!yes || !list->IsOpen()) return;
                         if (!source.refreshOnSelect) list->Hide();
                         auto message = callbacks.select(menuId, key);
                         if (!source.refreshOnSelect || !list->IsOpen()) return;
-                        auto values = callbacks.content();
-                        if (!ValidEntries(values.entries))
+                        if (!RefreshDetailMenu(menuId, std::move(message)))
                         {
                             toy::LogWarn("Invalid entries for %s", menuId.c_str());
                             list->Hide();
                             return;
                         }
-                        list->Reload(std::move(values), std::move(message));
                     };
                     if (source.question.empty()) apply(true);
                     else MenuConfirmation().Show(source.QuestionFor(list->Entries()[list->SelectedIndex()].label),
@@ -224,6 +222,17 @@ std::vector<MenuAction> IScene::PauseActions(const std::string& id)
     }
     catch (const std::exception& e) { toy::LogWarn("Pause menu %s: %s", id.c_str(), e.what()); }
     return result;
+}
+
+bool IScene::RefreshDetailMenu(const std::string& id, std::string message)
+{
+    if (!IsMenuOpen(id)) return false;
+    const auto& menu = mMenus.at(id);
+    if (!menu.desc.dynamic || menu.desc.dynamic->layout != MenuLayout::DetailList) return false;
+    auto content = mMenuProviders.at(menu.desc.dynamic->provider).content();
+    if (!ValidEntries(content.entries)) return false;
+    static_cast<DetailListActor*>(menu.screen)->Reload(std::move(content), std::move(message));
+    return true;
 }
 
 bool IScene::IsMenuOpen(const std::string& id) const

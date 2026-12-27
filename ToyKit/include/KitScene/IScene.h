@@ -184,6 +184,7 @@ public:
     const auto& NPCs() const { return mCharacters.NPCs(); }
     const auto& Enemies() const { return mCharacters.Enemies(); }
 
+    std::vector<TargetHandle> PartyMembers() const { return mCharacters.PartyMembers(); }
     const auto& Companions() const { return mCharacters.Companions(); }
     // 指定範囲だけを更新する。未初期化・対象外・適用失敗時は false。
     // 配置済みの個体、地形、台本、フェーズの更新には CreateSceneReload で再生成する。
@@ -194,6 +195,7 @@ public:
     bool RegisterMenuProvider(std::string id, MenuContentProvider provider, MenuSelection select = {});
     std::vector<std::string> MenuProviderIds() const;
     bool OpenMenu(const std::string& id);
+    bool RefreshDetailMenu(const std::string& id, std::string message = {});
     bool IsMenuOpen(const std::string& id) const;
     bool CloseMenu(const std::string& id); // 最前面のみ
 

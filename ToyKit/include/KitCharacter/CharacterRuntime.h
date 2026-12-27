@@ -52,7 +52,7 @@ public:
     float AttackRange() const { return context.tuning.combat.attackRange; }
     const CharacterStateMachine& Machine() const { return machine; }
 private:
-    friend SkillUseReport skill_use::UseFromMenu(CharacterRuntime&, const std::string&);
+    friend SkillUseReport skill_use::UseFromMenu(CharacterRuntime&, const std::string&, Character&);
     std::map<std::string, std::weak_ptr<AbilityResource>> resources;
     std::vector<SkillDesc> skills;
     const char* exitReason = "Exit";

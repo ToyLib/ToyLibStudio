@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "id": "PartyTarget",
+  "title": "誰に使いますか？",
+  "pauseGame": true,
+  "width": 560,
+  "itemHeight": 46,
+  "dynamic": {
+    "provider": "PartyMembers",
+    "layout": "DetailList",
+    "visibleRows": 4,
+    "emptyText": "対象がいません。",
+    "showIcon": false,
+    "showValue": true,
+    "showDescription": false,
+    "showStatus": true,
+    "showDisabledReason": true,
+    "refreshOnSelect": true,
+    "actionLabel": "決定",
+    "question": "{label}に使いますか？"
+  }
+}

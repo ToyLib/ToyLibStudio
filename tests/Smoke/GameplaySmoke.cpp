@@ -256,10 +256,10 @@ void CheckPlayerSkills(toy::Application& app)
     first.ProcessInput(heal);
     CHECK(firstMp->pool.Value() == 75 && secondMp->pool.Value() == 100);
     const auto healId = momotaro.actions.at(2).id;
-    CHECK(skill_use::UseFromMenu(first, healId).result == SkillUseResult::Busy);
-    CHECK(skill_use::CanUseFromMenu(second, healId) == SkillUseResult::NoEffect);
-    CHECK(skill_use::CanUseFromMenu(second, "Missing") == SkillUseResult::NotLearned);
-    CHECK(skill_use::UseFromMenu(second, momotaro.actions.at(1).id).result == SkillUseResult::NotUsableFromMenu);
+    CHECK(skill_use::UseFromMenu(first, healId, first.GetBody()).result == SkillUseResult::Busy);
+    CHECK(skill_use::CanUseFromMenu(second, healId, second.GetBody()) == SkillUseResult::NoEffect);
+    CHECK(skill_use::CanUseFromMenu(second, "Missing", second.GetBody()) == SkillUseResult::NotLearned);
+    CHECK(skill_use::UseFromMenu(second, momotaro.actions.at(1).id, second.GetBody()).result == SkillUseResult::NotUsableFromMenu);
     body.OnAttackActive().Emit({15});
     first.Update(.25f);
     CHECK(body.GetStatus()->hp == 30 && firstMp->pool.Value() == 76);
@@ -278,7 +278,7 @@ void CheckPlayerSkills(toy::Application& app)
     body.ReceiveHit({{"damage", 1}});
     first.Update(.01f);
     CHECK(body.GetStatus()->hp == 29 && first.Actions().Active().empty());
-    CHECK(skill_use::UseFromMenu(first, healId).result == SkillUseResult::CoolingDown);
+    CHECK(skill_use::UseFromMenu(first, healId, first.GetBody()).result == SkillUseResult::CoolingDown);
     CHECK(body.GetStatus()->hp == 29);
     CHECK(secondMp->pool.Value() == 100 && secondMp->cooldown.IsReady());
 
@@ -332,11 +332,11 @@ void CheckPlayerSkills(toy::Application& app)
     costly.resources.at("MP").regenPerSecond = 0;
     rt::CharacterRuntime menuCaster(&app, ResolveCharacter(rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), costly), costly), {}, nullptr);
     menuCaster.GetBody().SetInt("hp", 10);
-    const auto cast = skill_use::UseFromMenu(menuCaster, healId);
+    const auto cast = skill_use::UseFromMenu(menuCaster, healId, menuCaster.GetBody());
     CHECK(cast.result == SkillUseResult::Success && cast.healed == 30);
     CHECK(menuCaster.Resource("MP").lock()->pool.Value() == 10);
     menuCaster.Update(4.f);
-    CHECK(skill_use::UseFromMenu(menuCaster, healId).result == SkillUseResult::InsufficientResource);
+    CHECK(skill_use::UseFromMenu(menuCaster, healId, menuCaster.GetBody()).result == SkillUseResult::InsufficientResource);
     CHECK(menuCaster.GetBody().GetStatus()->hp == 40);
     CHECK(secondMp->pool.Value() == 100 && secondMp->cooldown.IsReady());
 }

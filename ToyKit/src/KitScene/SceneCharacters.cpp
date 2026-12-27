@@ -399,6 +399,18 @@ std::map<std::string, InteractionSpec> SceneCharacters::Interactions(const Scene
     return result;
 }
 
+std::vector<TargetHandle> SceneCharacters::PartyMembers() const
+{
+    std::vector<TargetHandle> members;
+    auto add = [&](Character* body) {
+        if (body && body->IsActive()) members.push_back(body->GetTargetHandle());
+    };
+    add(dynamic_cast<Character*>(Player()));
+    if (mActive)
+        for (const auto& companion : mActive->companions) add(&companion->GetBody());
+    return members;
+}
+
 TargetHandle SceneCharacters::PlacedNPC(const std::string& id) const
 {
     const auto it = mActive->placedNPCs.find(id);

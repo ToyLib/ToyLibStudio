@@ -15,6 +15,15 @@ public:
     void ProcessInput(const toy::InputState& input) override;
     void Update(float deltaTime) override;
 
+private:
+    struct PendingUse
+    {
+        std::string menu, id, label;
+        bool magic = false;
+    };
+    PendingUse pendingUse;
+    std::string MemberName(const toy::kit::Character& member) const;
+
 protected:
     // 両フィールドで共用するゲージ、操作案内、会話の UI を作る。
     void UnloadScene() override;

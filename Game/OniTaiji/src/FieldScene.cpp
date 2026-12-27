@@ -30,32 +30,42 @@ std::string Reason(toy::kit::SkillUseResult result)
 }
 } // namespace
 
+std::string FieldScene::MemberName(const toy::kit::Character& member) const
+{
+    if (auto it = Players().find(member.DefinitionId()); it != Players().end() && !it->second.name.empty())
+        return it->second.name;
+    const auto& names = CharacterNames();
+    const auto it = names.find(member.DefinitionId());
+    return it != names.end() && !it->second.empty() ? it->second : member.DefinitionId();
+}
+
 void FieldScene::SetupPlayerMenus(std::shared_ptr<toy::kit::Inventory> bag)
 {
     using namespace toy::kit;
     BindInventory(bag);
+    auto choose = [this](PendingUse request) -> std::string {
+        pendingUse = std::move(request);
+        return OpenMenu("PartyTarget") ? "" : "対象を選べません。";
+    };
     RegisterMenuProvider("PlayerInventory", [this, bag] {
-        std::vector<MenuEntry> rows;
+        MenuContent content;
+        const auto party = PartyMembers();
+        if (mPlayer)
+            if (const auto hp = mPlayer->GetStatus())
+                content.status = "HP " + std::to_string(hp->hp) + " / " + std::to_string(hp->maxHp);
         for (const auto& stack : bag->Items())
         {
             const auto& item = *bag->Catalog().Find(stack.itemId);
-            const bool enabled = mPlayer && item_use::CanUse(*bag, item.id, *mPlayer) == ItemUseResult::Success;
-            rows.push_back({item.id, item.name, "× " + std::to_string(stack.count),
-                            item.description, item.icon, enabled});
+            const bool enabled = std::ranges::any_of(party, [&](const TargetHandle& handle) {
+                auto* target = dynamic_cast<Character*>(handle.Resolve());
+                return target && item_use::CanUse(*bag, item.id, *target) == ItemUseResult::Success;
+            });
+            content.entries.push_back({item.id, item.name, "× " + std::to_string(stack.count),
+                item.description, item.icon, enabled, enabled ? "" : "使える対象がいません。"});
         }
-        const auto status = mPlayer ? mPlayer->GetStatus() : std::nullopt;
-        return MenuContent{status ? "HP " + std::to_string(status->hp) + " / " + std::to_string(status->maxHp) : "",
-                           std::move(rows)};
-    }, [this, bag](const std::string&, const std::string& id) -> std::string {
-        if (!mPlayer) return "使用できません";
-        const int count = bag->Count(id);
-        const auto [result, healed] = item_use::Use(*bag, id, *mPlayer);
-        if (result != ItemUseResult::Success) return "使用できません";
-        Hud().UpdateValues();
-        EmitSignal(Events::Item::Used, {{"itemId", id}, {"healed", std::int64_t(healed)}});
-        if (bag->Count(id) != count)
-            EmitSignal(Events::Inventory::Changed, {{"itemId", id}, {"count", std::int64_t(bag->Count(id))}});
-        return "HPが" + std::to_string(healed) + "回復しました";
+        return content;
+    }, [bag, choose](const std::string& menu, const std::string& id) {
+        return choose({menu, id, bag->Catalog().Find(id)->name, false});
     });
 
     RegisterMenuProvider("PlayerMagic", [this] {
@@ -64,23 +74,85 @@ void FieldScene::SetupPlayerMenus(std::shared_ptr<toy::kit::Inventory> bag)
         if (!player) return content;
         if (auto mp = player->Resource("MP").lock())
             content.status = "MP " + std::to_string(int(mp->pool.Value())) + " / " + Number(mp->pool.Max());
+        const auto party = PartyMembers();
         for (const auto& skill : player->Skills())
         {
             if (skill.category != SkillCategory::Magic) continue;
-            const auto result = skill_use::CanUseFromMenu(*player, skill.id);
+            auto result = SkillUseResult::InvalidTarget;
+            for (const auto& handle : party)
+            {
+                auto* target = dynamic_cast<Character*>(handle.Resolve());
+                if (!target) continue;
+                result = skill_use::CanUseFromMenu(*player, skill.id, *target);
+                if (result != SkillUseResult::NoEffect && result != SkillUseResult::InvalidTarget) break;
+            }
             content.entries.push_back({skill.id, skill.name, skill.resource + " " + Number(skill.cost),
                 skill.description + "\n再使用時間 " + Number(skill.cooldown) + "秒", skill.icon,
                 result == SkillUseResult::Success, Reason(result)});
         }
         return content;
-    }, [this](const std::string&, const std::string& id) -> std::string {
-        auto* player = PlayerRuntime();
-        if (!player) return "使用できません。";
-        const auto [result, healed] = skill_use::UseFromMenu(*player, id);
-        if (result != SkillUseResult::Success) return Reason(result);
-        Hud().UpdateValues();
-        EmitSignal(Events::Skill::Used, {{"skillId", id}, {"healed", std::int64_t(healed)}});
-        return "HPが" + std::to_string(healed) + "回復しました";
+    }, [this, choose](const std::string& menu, const std::string& id) -> std::string {
+        if (auto* player = PlayerRuntime())
+            for (const auto& skill : player->Skills())
+                if (skill.id == id) return choose({menu, id, skill.name, true});
+        return "使用できません。";
+    });
+
+    RegisterMenuProvider("PartyMembers", [this, bag] {
+        MenuContent content;
+        if (!IsMenuOpen(pendingUse.menu)) return content;
+        content.status = pendingUse.label;
+        auto* caster = PlayerRuntime();
+        for (const auto& handle : PartyMembers())
+        {
+            auto* target = dynamic_cast<Character*>(handle.Resolve());
+            if (!target) continue;
+            const auto hp = target->GetStatus();
+            const auto value = hp ? "HP " + std::to_string(hp->hp) + " / " + std::to_string(hp->maxHp) : "—";
+            std::string reason;
+            if (pendingUse.magic)
+                reason = caster ? Reason(skill_use::CanUseFromMenu(*caster, pendingUse.id, *target)) : "使用できません。";
+            else if (item_use::CanUse(*bag, pendingUse.id, *target) != ItemUseResult::Success)
+                reason = hp && hp->hp == hp->maxHp ? "HPは満タンです。" : "使用できません。";
+            content.entries.push_back({std::to_string(handle.InstanceId()), MemberName(*target), value,
+                                       {}, {}, reason.empty(), reason});
+        }
+        return content;
+    }, [this, bag](const std::string& menu, const std::string& key) -> std::string {
+        const auto request = pendingUse;
+        if (!IsMenuOpen(request.menu)) return "使用できません。";
+        for (const auto& handle : PartyMembers())
+        {
+            if (std::to_string(handle.InstanceId()) != key) continue;
+            auto* target = dynamic_cast<Character*>(handle.Resolve());
+            if (!target) break;
+            const auto name = MemberName(*target);
+            int healed;
+            if (request.magic)
+            {
+                auto* caster = PlayerRuntime();
+                if (!caster) break;
+                const auto report = skill_use::UseFromMenu(*caster, request.id, *target);
+                if (report.result != SkillUseResult::Success) return Reason(report.result);
+                healed = report.healed;
+                EmitSignal(Events::Skill::Used, {{"skillId", request.id}, {"healed", std::int64_t(healed)}, {"targetId", key}});
+            }
+            else
+            {
+                const int count = bag->Count(request.id);
+                const auto report = item_use::Use(*bag, request.id, *target);
+                if (report.result != ItemUseResult::Success) return "使用できません。";
+                healed = report.healed;
+                EmitSignal(Events::Item::Used, {{"itemId", request.id}, {"healed", std::int64_t(healed)}, {"targetId", key}});
+                if (bag->Count(request.id) != count)
+                    EmitSignal(Events::Inventory::Changed, {{"itemId", request.id}, {"count", std::int64_t(bag->Count(request.id))}});
+            }
+            Hud().UpdateValues();
+            CloseMenu(menu);
+            RefreshDetailMenu(request.menu, name + "のHPが" + std::to_string(healed) + "回復しました");
+            return {};
+        }
+        return "対象がいません。";
     });
 }
 

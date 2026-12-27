@@ -16,7 +16,6 @@
     "showStatus": true,
     "showDisabledReason": true,
     "refreshOnSelect": true,
-    "actionLabel": "使う",
-    "question": "{label}を使いますか？"
+    "actionLabel": "対象を選ぶ"
   }
 }

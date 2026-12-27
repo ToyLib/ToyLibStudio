@@ -154,7 +154,7 @@ int main(int argc, char** argv)
     checkClock(*field, "時刻 07 : 23");
     auto checkInventory = [&](int count) {
         auto* scene = flow.CurrentScene();
-        CHECK(scene->MenuProviderIds() == std::vector<std::string>({"PlayerInventory", "PlayerMagic"}));
+        CHECK(scene->MenuProviderIds() == std::vector<std::string>({"PartyMembers", "PlayerInventory", "PlayerMagic"}));
         auto press = [&](toy::Button b) { step(toy::InputState::FromPressed({b})); step(); };
         press(toy::Button::X);
         CHECK(scene->IsMenuOpen("MainMenu") && ui->IsGamePaused());
@@ -438,7 +438,11 @@ int main(int argc, char** argv)
     auto changed = flow.GetEventBus().ConnectSlot(Events::Inventory::Changed, [&](const Event& e) {
         counts.push_back(int(std::get<std::int64_t>(e.payload.at("count"))));
     });
-    body->SetInt("hp", 25);
+    const auto party = returned->PartyMembers();
+    CHECK(party.size() == 2 && party.front().Resolve() == body);
+    auto* ally = dynamic_cast<Character*>(party.back().Resolve());
+    CHECK(ally && ally->DefinitionId() == "Ninja");
+    ally->SetInt("hp", 70);
     auto pressMenu = [&](toy::Button button) {
         step(toy::InputState::FromPressed({button}));
         for (int i = 0; i < 6; ++i) step();
@@ -447,18 +451,36 @@ int main(int argc, char** argv)
     pressMenu(toy::Button::A);
     auto* list = dynamic_cast<DetailListActor*>(ui->GetTop());
     CHECK(list && list->Entries().front().enabled);
+    auto targets = [&] {
+        pressMenu(toy::Button::A);
+        auto* page = dynamic_cast<DetailListActor*>(ui->GetTop());
+        CHECK(page && returned->IsMenuOpen("PartyTarget") && page->Entries().size() == 2);
+        CHECK(page->Entries()[0].label == "桃太郎" && page->Entries()[1].label == "忍者くん");
+        return page;
+    };
+    auto* choice = targets();
+    CHECK(!choice->Entries()[0].enabled && choice->Entries()[1].enabled && choice->Entries()[1].value == "HP 70 / 100");
+    pressMenu(toy::Button::A);
+    CHECK(ui->GetTop() == choice);
+    pressMenu(toy::Button::DPadDown);
     pressMenu(toy::Button::A);
     CHECK(dynamic_cast<toy::ConfirmDialogActor*>(ui->GetTop()) && ui->IsGamePaused());
     pressMenu(toy::Button::B);
-    CHECK(ui->GetTop() == list && app.Items().Count("Peach") == peachCount && body->GetStatus()->hp == 25);
+    CHECK(ui->GetTop() == choice && choice->SelectedIndex() == 1);
+    pressMenu(toy::Button::B);
+    CHECK(ui->GetTop() == list && app.Items().Count("Peach") == peachCount && ally->GetStatus()->hp == 70);
+    body->SetInt("hp", 55);
     for (int i = 1; i <= 3; ++i)
     {
+        targets();
+        if (i == 1) pressMenu(toy::Button::DPadDown);
         pressMenu(toy::Button::A);
         CHECK(dynamic_cast<toy::ConfirmDialogActor*>(ui->GetTop()));
         pressMenu(toy::Button::A);
         CHECK(ui->GetTop() == list && ui->IsGamePaused() && !list->Feedback().empty());
         CHECK(app.Items().Count("Peach") == peachCount-i);
-        const int hp = std::min(100, 25 + 30*i);
+        CHECK(ally->GetStatus()->hp == 100);
+        const int hp = std::min(100, 55 + 30*(i-1));
         CHECK(body->GetStatus()->hp == hp && returned->Hud().Gauge("PlayerHP")->Ratio() == hp / 100.f);
         if (i == peachCount) CHECK(list->Entries().empty());
         else CHECK(list->Entries().at(0).value == "× " + std::to_string(peachCount-i));
@@ -475,6 +497,7 @@ int main(int argc, char** argv)
     auto magicUsed = flow.GetEventBus().ConnectSlot(Events::Skill::Used, [&](const Event& event) {
         CHECK(std::get<std::string>(event.payload.at("skillId")) == "OniTaiji.Momotaro.Heal");
         CHECK(std::get<std::int64_t>(event.payload.at("healed")) == 30);
+        CHECK(std::get<std::string>(event.payload.at("targetId")) == std::to_string(party.back().InstanceId()));
         ++spells;
     });
     auto openMagic = [&] {
@@ -492,7 +515,7 @@ int main(int argc, char** argv)
     CHECK(ui->GetTop() == magic);
     pressMenu(toy::Button::B);
     pressMenu(toy::Button::B);
-    body->SetInt("hp", 45);
+    ally->SetInt("hp", 45);
     magic = openMagic();
     CHECK(magic->Entries()[0].enabled && magic->Entries()[0].value == "MP 25");
     CHECK(magic->Status() == "MP 100 / 100");
@@ -501,18 +524,21 @@ int main(int argc, char** argv)
     pressMenu(toy::Button::A);
     CHECK(ui->GetTop() == magic && magic->SelectedIndex() == 1);
     pressMenu(toy::Button::DPadUp);
+    choice = targets();
+    CHECK(!choice->Entries()[0].enabled && choice->Entries()[1].enabled);
+    pressMenu(toy::Button::DPadDown);
     pressMenu(toy::Button::A);
     CHECK(dynamic_cast<toy::ConfirmDialogActor*>(ui->GetTop()));
     pressMenu(toy::Button::B);
-    CHECK(ui->GetTop() == magic && body->GetStatus()->hp == 45 && magic->Status() == "MP 100 / 100");
+    CHECK(ui->GetTop() == choice && ally->GetStatus()->hp == 45 && magic->Status() == "MP 100 / 100");
     pressMenu(toy::Button::A);
     pressMenu(toy::Button::A);
-    CHECK(ui->GetTop() == magic && ui->IsGamePaused() && body->GetStatus()->hp == 75);
+    CHECK(ui->GetTop() == magic && ui->IsGamePaused() && ally->GetStatus()->hp == 75 && body->GetStatus()->hp == 100);
     CHECK(magic->Status() == "MP 75 / 100" && magic->SelectedIndex() == 0 && !magic->Feedback().empty());
     CHECK(!magic->Entries()[0].enabled && magic->Entries()[0].disabledReason.find("再使用") != std::string::npos);
     for (int i = 0; i < 100; ++i) step();
     pressMenu(toy::Button::A);
-    CHECK(ui->GetTop() == magic && returned->Hud().Gauge("PlayerHP")->Ratio() == .75f);
+    CHECK(ui->GetTop() == magic && returned->Hud().Gauge("PlayerHP")->Ratio() == 1.f);
     CHECK(returned->Hud().Gauge("PlayerMP")->Ratio() == .75f);
     CHECK(returned->Hud().Gauge("MagicCooldown")->Ratio() == 0.f);
     pressMenu(toy::Button::B);
