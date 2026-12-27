@@ -3432,6 +3432,10 @@ struct SmokeApp : toy::Application
         CheckPhasedPickup(*this);
         room.Init({this});
         CHECK(room.Dialogue() && room.Hud().Text(StandardHud::InteractionHint));
+        const HudLayoutDesc emptyHud{"Room", {}};
+        const auto issues = room.CheckScene({.hud = &emptyHud});
+        CHECK(std::ranges::any_of(issues, [](const auto& s) { return s.find("DialogueBox") != std::string::npos; }));
+        CHECK(std::ranges::none_of(issues, [](const auto& s) { return s.find("InteractionHint") != std::string::npos; }));
         room.gauge->SetValue(1, 2);
         HudLayoutDesc layout;
         HudSlotDesc slot{.id = "MP", .type = HudSlotType::Gauge};

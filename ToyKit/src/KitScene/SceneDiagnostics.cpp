@@ -97,7 +97,7 @@ void SceneDiagnostics::CheckHud(const HudLayoutDesc& hud, const HudBindings& bin
     }
     for (const auto& [id, condition] : bindings.textConditions)
     {
-        RequireWidget(hud, id, HudSlotType::Text);
+        if (!StandardHud::Find(id)) RequireWidget(hud, id, HudSlotType::Text);
     }
 }
 

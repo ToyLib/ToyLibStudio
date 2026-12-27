@@ -530,6 +530,7 @@ private:
     std::optional<HudLayoutDesc> mCodeHud;
     std::unique_ptr<DialogueController> mDialogue;
     TargetHandle mDialogueSpeaker;
+    bool mNeedsDialogueBox = false;
     bool mDialogueVisibleInLayout = false;
     void SyncStandardHud(const HudLayoutDesc& layout);
     void SyncPlayerDialogue();

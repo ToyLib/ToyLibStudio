@@ -96,6 +96,8 @@ void IScene::InspectLayout(SceneDiagnostics& report, const SceneLayoutDesc* layo
 void IScene::InspectHud(SceneDiagnostics& report, const HudLayoutDesc& hud) const
 {
     report.CheckHud(hud, mHud);
+    if (mNeedsDialogueBox && !hud.Find(StandardHud::DialogueBox))
+        report.Report(report.hudFile, StandardHud::DialogueBox, "Scenario playback requires DialogueBox");
     auto checkItems = [&](const std::vector<HudMenuItem>& items) {
         for (const auto& item : items)
         {

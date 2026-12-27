@@ -87,6 +87,7 @@ void IScene::RegisterNPCInteraction(std::string type, InteractionDesc desc)
 void IScene::RegisterScenarioSlot(const PhaseScenario& slot, std::string phase)
 {
     const auto filter = slot.SlotFilter();
+    mNeedsDialogueBox = true;
     ConnectSlot(slot.signal, [this, slot, filter, phase = std::move(phase)](const Event& event) {
         auto* dialogue = Dialogue();
         if (!dialogue) return;

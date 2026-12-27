@@ -25,7 +25,7 @@ HUD Designer の **標準HUDを追加** から選ぶと画面の下部に配置�
 
 ToyKit の `StandardHud::Slots()` が初期配置の一覧、`StandardHud::Find(id)` が予約 ID に対応するテンプレートを返します。C++ では必要なテンプレートをコピーして配置します。両方を使う例は `SetHudLayout({"Field", StandardHud::Slots()});` です。`HudLayoutDesc::Find(id)` は現在の配置を子まで検索します。
 
-予約 ID への手動バインドはできません。HUD から操作案内を外しても操作は可能です。会話枠を外すと再生中の会話を中断し、再配置するまで `IScene::Dialogue()` は `nullptr` を返します。通常の Text と MessageBox に任意の ID を付けた場合は自動接続されません。
+会話の Scene Slot または演出用の会話を登録したシーンで会話枠がない場合は、Check とロード時に警告します。操作案内は任意です。予約 ID への手動バインドはできません。HUD から操作案内を外しても操作は可能です。会話枠を外すと再生中の会話を中断し、再配置するまで `IScene::Dialogue()` は `nullptr` を返します。通常の Text と MessageBox に任意の ID を付けた場合は自動接続されません。
 
 ## ゲームの値を表示する
 

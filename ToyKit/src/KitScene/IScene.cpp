@@ -364,6 +364,7 @@ void IScene::Unload()
     mConnections.clear();
     mEvents->EndScene();
     mEvents = std::make_shared<EventBus>();
+    mNeedsDialogueBox = false;
     mDialogue.reset();
     mDialogueSpeaker = {};
     mDialogueVisibleInLayout = false;
@@ -475,6 +476,7 @@ bool IScene::SetupStagedDialogue(std::function<void()> onFailure)
     if (!mCharacters.PlacedNPC(stage.first).Resolve() || !mCharacters.PlacedNPC(stage.second).Resolve() ||
         !UseFixedCamera(stage.eye, stage.target)) return false;
 
+    mNeedsDialogueBox = true;
     SetPhaseScenarioPlayer([this, stage, onFailure = std::move(onFailure)](const std::string& scenario) {
         // フェーズの再入場で再生成された演者も配置 ID から引き直す。
         if (!Dialogue() || !Dialogue()->Play(scenario, {stage.first, mCharacters.PlacedNPC(stage.first)},
