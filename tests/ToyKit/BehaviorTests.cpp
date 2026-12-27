@@ -555,6 +555,8 @@ void ProjectileFlight()
 
 void ConfirmedMenu()
 {
+    CHECK(ValidMenuItems({{.label = "Back", .action = MenuActionType::Close}}));
+    CHECK(!ValidMenuItems({{.label = "Child", .action = MenuActionType::OpenMenu}}));
     CHECK(!ValidMenuItems({}));
     CHECK(!ValidMenuItems({{"", "use"}}));
     CHECK(!ValidMenuItems({{"Potion", ""}}));

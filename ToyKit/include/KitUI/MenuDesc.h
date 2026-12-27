@@ -6,12 +6,17 @@
 
 namespace toy::kit {
 
+enum class MenuActionType { EmitEvent, OpenMenu, Close, CloseAll };
+
 // 定義には表示データとイベント名だけを保持する。処理と動的な供給元は Scene に登録する。
 struct MenuItemDesc
 {
     std::string label;
-    std::string event;
-    bool closeMenu { true };
+    std::string target; // イベント名または遷移先 ID
+    bool closeMenu { true }; // EmitEvent の通知前に閉じる
+    MenuActionType action { MenuActionType::EmitEvent };
+    std::string question;
+    bool operator==(const MenuItemDesc&) const = default;
 };
 
 struct MenuDesc
@@ -21,12 +26,23 @@ struct MenuDesc
     bool pauseGame { false };
     bool allowCancel { true };
     std::vector<MenuItemDesc> items;
+    float width { 300.f };
+    float itemHeight { 36.f };
+    bool operator==(const MenuDesc&) const = default;
 };
 
 inline bool ValidMenuItems(const std::vector<MenuItemDesc>& items)
 {
     return !items.empty() && std::ranges::all_of(items, [](const MenuItemDesc& item) {
-        return !item.label.empty() && !item.event.empty();
+        if (item.label.empty()) return false;
+        switch (item.action)
+        {
+        case MenuActionType::EmitEvent:
+        case MenuActionType::OpenMenu: return !item.target.empty();
+        case MenuActionType::Close:
+        case MenuActionType::CloseAll: return item.target.empty();
+        }
+        return false;
     });
 }
 

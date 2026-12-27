@@ -72,7 +72,7 @@ bool IScene::OpenMenu(const std::string& id)
     actions.reserve(items.size());
     for (const auto& item : items)
     {
-        actions.push_back({item.label, [&menu, event = item.event] {
+        actions.push_back({item.label, [&menu, event = item.target] {
             menu.handler(menu.desc.id, event);
         }, item.closeMenu});
     }

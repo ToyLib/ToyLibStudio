@@ -481,7 +481,7 @@ void GameFlow::OpenPauseMenu()
     }
     for (const auto& item : mPauseDesc.items)
     {
-        items.push_back({item.label, [this, event = item.event] {
+        items.push_back({item.label, [this, event = item.target] {
             mPauseHandler("pause", event);
         }, item.closeMenu});
     }
