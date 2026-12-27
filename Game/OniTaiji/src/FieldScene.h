@@ -10,8 +10,11 @@ namespace onitaiji {
 class FieldScene : public toy::kit::IScene
 {
 public:
-    explicit FieldScene(std::string id = "Field") : IScene(std::move(id)) {}
-    void SetupPlayerMenus(std::shared_ptr<toy::kit::Inventory> inventory);
+    explicit FieldScene(std::string id = "Field", std::shared_ptr<toy::kit::Inventory> inventory = {})
+        : IScene(std::move(id)), bag(std::move(inventory))
+    {
+        if (bag) BindInventory(bag);
+    }
     void ProcessInput(const toy::InputState& input) override;
     void Update(float deltaTime) override;
 
@@ -22,6 +25,8 @@ private:
         bool magic = false;
     };
     PendingUse pendingUse;
+    std::shared_ptr<toy::kit::Inventory> bag;
+    void DefineUI() override;
     std::string MemberName(const toy::kit::Character& member) const;
 
 protected:

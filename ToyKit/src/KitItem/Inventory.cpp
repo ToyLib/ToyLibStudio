@@ -15,7 +15,7 @@ bool Inventory::Has(const std::string& id, int count) const
 
 bool Inventory::CanAdd(const std::string& id, int count) const
 {
-    const auto* item = catalog.Find(id);
+    const auto* item = Catalog().Find(id);
     return item && count > 0 && count <= item->maxStack - Count(id);
 }
 
@@ -39,7 +39,7 @@ std::vector<ItemStack> Inventory::Items() const
     for (const auto& [id, count] : counts) result.push_back({id, count});
     // 同じ表示順の項目は map の ID 順を維持する。
     std::stable_sort(result.begin(), result.end(), [this](const auto& a, const auto& b) {
-        return catalog.Find(a.itemId)->sortOrder < catalog.Find(b.itemId)->sortOrder;
+        return Catalog().Find(a.itemId)->sortOrder < Catalog().Find(b.itemId)->sortOrder;
     });
     return result;
 }

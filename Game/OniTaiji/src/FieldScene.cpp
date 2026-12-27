@@ -39,15 +39,15 @@ std::string FieldScene::MemberName(const toy::kit::Character& member) const
     return it != names.end() && !it->second.empty() ? it->second : member.DefinitionId();
 }
 
-void FieldScene::SetupPlayerMenus(std::shared_ptr<toy::kit::Inventory> bag)
+void FieldScene::DefineUI()
 {
     using namespace toy::kit;
-    BindInventory(bag);
+    if (!bag) return;
     auto choose = [this](PendingUse request) -> std::string {
         pendingUse = std::move(request);
         return OpenMenu("PartyTarget") ? "" : "対象を選べません。";
     };
-    RegisterMenuProvider("PlayerInventory", [this, bag] {
+    RegisterMenuProvider("PlayerInventory", [this] {
         MenuContent content;
         const auto party = PartyMembers();
         if (mPlayer)
@@ -64,7 +64,7 @@ void FieldScene::SetupPlayerMenus(std::shared_ptr<toy::kit::Inventory> bag)
                 item.description, item.icon, enabled, enabled ? "" : "使える対象がいません。"});
         }
         return content;
-    }, [bag, choose](const std::string& menu, const std::string& id) {
+    }, [this, choose](const std::string& menu, const std::string& id) {
         return choose({menu, id, bag->Catalog().Find(id)->name, false});
     });
 
@@ -98,7 +98,7 @@ void FieldScene::SetupPlayerMenus(std::shared_ptr<toy::kit::Inventory> bag)
         return "使用できません。";
     });
 
-    RegisterMenuProvider("PartyMembers", [this, bag] {
+    RegisterMenuProvider("PartyMembers", [this] {
         MenuContent content;
         if (!IsMenuOpen(pendingUse.menu)) return content;
         content.status = pendingUse.label;
@@ -118,7 +118,7 @@ void FieldScene::SetupPlayerMenus(std::shared_ptr<toy::kit::Inventory> bag)
                                        {}, {}, reason.empty(), reason});
         }
         return content;
-    }, [this, bag](const std::string& menu, const std::string& key) -> std::string {
+    }, [this](const std::string& menu, const std::string& key) -> std::string {
         const auto request = pendingUse;
         if (!IsMenuOpen(request.menu)) return "使用できません。";
         for (const auto& handle : PartyMembers())

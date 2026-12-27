@@ -191,6 +191,7 @@ void GameApplicationLifecycle()
         }
         std::string ConfigureGame(GameFlow& flow) override
         {
+            CHECK(ProjectDefinitions().Items() == ProjectDefinitions().Items());
             CHECK(flow.Defaults().audio.volume == 0);
             CHECK(flow.Defaults().character.vision.fov == 75);
             CHECK(!flow.RequestRestart());
@@ -234,7 +235,7 @@ void GameApplicationLifecycle()
     paths.Mount(*invalid.GetAssetManager());
     bool rejected = false;
     try { invalid.InitGame(); }
-    catch (const std::runtime_error& e) { rejected = std::string(e.what()).find(file.string()) != std::string::npos; }
+    catch (const StartupError& e) { rejected = e.stage == "Defaults" && std::string(e.what()).find(file.string()) != std::string::npos; }
     CHECK(rejected && !invalid.GetGameFlow().HasScene("Room"));
     invalid.GetAssetManager()->Unmount(toy::Mount::Definitions);
     paths.Mount(*invalid.GetAssetManager());
