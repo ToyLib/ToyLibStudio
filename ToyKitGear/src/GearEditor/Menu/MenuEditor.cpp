@@ -40,7 +40,7 @@ void MenuEditor::StartTest()
     error.clear();
 }
 
-void MenuEditor::Draw(const std::vector<std::string>& providers)
+void MenuEditor::Draw(const std::vector<std::string>& providers, std::function<bool()> reload)
 {
     ImGui::SeparatorText(Tr("Menu Designer"));
     if (testing) { Test(); return; }
@@ -72,12 +72,13 @@ void MenuEditor::Draw(const std::vector<std::string>& providers)
             {
                 document.Save(draft);
                 error.clear();
+                if (reload && !reload()) error = Tr("Reload failed.");
             }
             ImGui::SameLine();
             if (ImGui::Button(Dirty() ? Label("Discard changes") : Label("Reload")))
             {
                 if (document.IsNew()) { draft = {}; error.clear(); }
-                else Load(draft.id);
+                else { Load(draft.id); if (reload && !reload()) error = Tr("Reload failed."); }
             }
             if (!draft.id.empty() && !document.IsNew())
             {
@@ -88,7 +89,7 @@ void MenuEditor::Draw(const std::vector<std::string>& providers)
                     ImGui::Text("%s  %s", Tr("Delete menu?"), draft.id.c_str());
                     if (ImGui::Button(Label("Delete")))
                     {
-                        try { document.Delete(); draft = {}; error.clear(); }
+                        try { document.Delete(); draft = {}; error.clear(); if (reload && !reload()) error = Tr("Reload failed."); }
                         catch (const std::exception& e) { error = e.what(); }
                         ImGui::CloseCurrentPopup();
                     }

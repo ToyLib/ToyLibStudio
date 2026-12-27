@@ -136,7 +136,7 @@ ScenePlacements ReadScenePlacements(const DefinitionPaths& paths, const fs::path
     {
         const auto type = "Object/" + key;
         if (std::ranges::none_of(layout->desc.staticObjects, [&](const auto& item) { return item.type == type; })) continue;
-        const auto data = ReadObject(paths.JsonSource(DefinitionPaths::Objects, objects.Require(key)));
+        const auto data = ReadProjectObject(paths, paths.JsonSource(DefinitionPaths::Objects, objects.Require(key)));
         if (!data.interaction) continue;
         ids.interactions.emplace(type, *data.interaction);
         for (const auto& item : layout->desc.staticObjects)

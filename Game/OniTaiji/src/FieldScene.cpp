@@ -154,6 +154,8 @@ void FieldScene::DefineUI()
         }
         return "対象がいません。";
     });
+    RequireMenu("MainMenu");
+    RequireMenu("PartyTarget");
 }
 
 void FieldScene::ProcessInput(const toy::InputState& input)

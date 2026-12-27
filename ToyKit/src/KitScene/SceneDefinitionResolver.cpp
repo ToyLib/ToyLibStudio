@@ -218,7 +218,7 @@ SceneObjects SceneDefinitionResolver::Objects(const ParticleCatalog& particles, 
         if (registered(type)) continue;
         try
         {
-            auto resolved = ResolveObject(particles, ReadObject(paths.JsonSource(DefinitionPaths::Objects, objects.Require(key))));
+            auto resolved = ResolveObject(particles, ReadProjectObject(paths, paths.JsonSource(DefinitionPaths::Objects, objects.Require(key))));
             const auto& desc = resolved.desc;
             auto& entry = references.objects[key];
             entry = {file, {desc.model, desc.texture, desc.sound}, {}};

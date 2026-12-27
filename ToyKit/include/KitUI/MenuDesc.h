@@ -56,6 +56,7 @@ struct MenuDesc
     float width { 300.f };
     float itemHeight { 36.f };
     std::optional<DynamicMenuDesc> dynamic; // items と排他
+    void Validate() const;
     bool ValidSource() const;
     bool operator==(const MenuDesc&) const = default;
 };

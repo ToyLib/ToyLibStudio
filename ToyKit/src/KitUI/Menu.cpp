@@ -73,6 +73,40 @@ bool IScene::OpenMenu(const std::string& id)
     return ShowMenu(id, nullptr);
 }
 
+void IScene::LoadMenus(const std::set<std::string>& roots, bool replace)
+{
+    if (replace)
+        for (const auto& [id, menu] : mMenus)
+            if (menu.file && IsMenuOpen(id)) throw std::runtime_error("Close menus before reloading");
+
+    decltype(mMenus) next;
+    const auto providers = MenuProviderIds();
+    for (const auto& root : roots)
+    {
+        auto tree = ResolveMenus(Paths(), ReadMenu(Paths(), root));
+        ValidateMenuTree(tree, mEvents->Registry(), &providers);
+        for (auto& [key, desc] : tree)
+        {
+            const auto old = mMenus.find(key);
+            if (old != mMenus.end() && !old->second.file) throw std::runtime_error("Duplicate menu: " + key);
+            next.try_emplace(key, std::move(desc), [this](const auto&, const auto& event) { EmitHudEvent(event); }, nullptr, true);
+        }
+    }
+    if (replace)
+        std::erase_if(mMenus, [](const auto& entry) {
+            if (!entry.second.file) return false;
+            if (entry.second.screen) entry.second.screen->DestroyActor();
+            return true;
+        });
+    mMenus.merge(next);
+}
+
+void IScene::RequireMenu(const std::string& id)
+{
+    LoadMenus({id}, false);
+    mMenuRoots.insert(id);
+}
+
 bool IScene::ShowMenu(const std::string& id, const UILayout* placement)
 {
     if (!mApp || IsMenuOpen(id)) return false;
@@ -81,9 +115,7 @@ bool IScene::ShowMenu(const std::string& id, const UILayout* placement)
     {
         try
         {
-            auto tree = ResolveMenus(Paths(), ReadMenu(Paths(), id));
-            for (auto& [key, desc] : tree)
-                RegisterMenu(std::move(desc), [this](const auto&, const auto& event) { EmitHudEvent(event); });
+            RequireMenu(id);
             it = mMenus.find(id);
             if (it == mMenus.end()) return false;
         }
@@ -217,6 +249,8 @@ std::vector<MenuAction> IScene::PauseActions(const std::string& id)
     try
     {
         const auto menu = ReadMenu(Paths(), id);
+        const auto providers = MenuProviderIds();
+        ValidateMenuTree(ResolveMenus(Paths(), menu), mEvents->Registry(), &providers);
         if (menu.dynamic) throw std::runtime_error("Pause menu requires static actions");
         for (const auto& item : menu.items) result.push_back(BindMenuAction(item, id, true));
     }

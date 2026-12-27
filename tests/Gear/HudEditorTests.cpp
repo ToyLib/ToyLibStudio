@@ -2,6 +2,7 @@
 #include "Asset/Font/TextFont.h"
 #include "KitUI/HUD/HudJson.h"
 #include "KitStudio/MenuDocument.h"
+#include "KitEvent/EventDocument.h"
 #include "../../ToyKitGear/src/GearEditor/Menu/MenuEditor.h"
 #include "../../ToyKit/src/KitUI/HUD/HudWidgetBinding.h"
 #include <imgui.h>
@@ -40,6 +41,10 @@ void MenuFiles()
     doc.Save(details);
     doc.Open("Details");
     CHECK(doc.Baseline() == details);
+    std::vector<std::string> providers;
+    CHECK(rejects([&] { ValidateMenuTree(doc.Preview(details), ProjectEvents(paths), &providers); }));
+    providers.push_back("Bag");
+    ValidateMenuTree(doc.Preview(details), ProjectEvents(paths), &providers);
     CHECK(details.dynamic->QuestionFor("Peach") == "Use Peach?");
     gear::MenuPreview sample;
     sample.Start(doc.Preview(details), "Details");

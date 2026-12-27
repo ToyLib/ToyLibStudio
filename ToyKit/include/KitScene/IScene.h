@@ -79,6 +79,7 @@ struct SceneContext
 
 enum class SceneReloadScope
 {
+    Menus,
     SpawnAssets,        // 粒子、環境の粒子参照、配置候補、Character とその Projectile・Lua
     Hud,                // 割り当てとレイアウト。C++ 定義は再適用し、バインドは維持する
     Audio,              // ファイル由来の音声設定と編集原本
@@ -193,6 +194,7 @@ public:
 
     bool RegisterMenu(MenuDesc desc, MenuHandler handler = {});
     bool RegisterMenuProvider(std::string id, MenuContentProvider provider, MenuSelection select = {});
+    void RequireMenu(const std::string& id);
     std::vector<std::string> MenuProviderIds() const;
     bool OpenMenu(const std::string& id);
     bool RefreshDetailMenu(const std::string& id, std::string message = {});
@@ -591,6 +593,7 @@ private:
         MenuDesc desc;
         MenuHandler handler;
         UIScreen* screen = nullptr;
+        bool file = false;
     };
     struct MenuProvider
     {
@@ -599,6 +602,8 @@ private:
     };
     std::map<std::string, RegisteredMenu> mMenus;
     std::map<std::string, MenuProvider> mMenuProviders;
+    std::set<std::string> mMenuRoots;
+    void LoadMenus(const std::set<std::string>& roots, bool replace);
     void CloseMenus();
     bool ShowMenu(const std::string& id, const UILayout* placement);
     MenuAction BindMenuAction(const MenuItemDesc& item, const std::string& id, bool pause, MenuHandler handler = {});

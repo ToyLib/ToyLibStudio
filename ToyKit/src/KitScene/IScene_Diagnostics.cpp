@@ -104,14 +104,9 @@ void IScene::InspectHud(SceneDiagnostics& report, const HudLayoutDesc& hud) cons
         try
         {
             const auto tree = ResolveMenus(Paths(), ReadMenu(Paths(), id));
-            for (const auto& [name, menu] : tree)
-                for (const auto& item : menu.items)
-                {
-                    if (item.action != MenuActionType::EmitEvent) continue;
-                    const auto* event = mEvents->Registry().Find(item.target);
-                    if (!event) report.Report(report.hudFile, name, "Unknown menu event: " + item.target);
-                    else event->ValidatePayload({});
-                }
+            const auto providers = MenuProviderIds();
+            ValidateMenuTree(tree, mEvents->Registry(), &providers);
+            if (id == hud.pauseMenu && tree.at(id).dynamic) throw std::runtime_error("Pause menu requires static actions");
         }
         catch (const std::exception& e) { report.Report(report.hudFile, id, e.what()); }
     };
