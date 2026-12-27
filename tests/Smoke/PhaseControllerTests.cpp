@@ -29,6 +29,9 @@ static void CheckField(const std::string& scene, const std::string& scenario)
     CHECK(ParsePhases(PhasesJson(document)) == document);
     const auto& talk = document.phases.at("MasterEvent").events.at(0);
     CHECK(talk.target == "Master" && talk.scenario == scenario && talk.requireGrounded);
+    CHECK(talk.radius == 3.5f && talk.prompt == "師匠に話しかける" && talk.playerRole == "Momotaro");
+    for (const auto& [id, phase] : document.phases)
+        CHECK(phase.events.size() == (id == "MasterEvent" ? 1u : 0u));
 
     PhaseController phases;
     phases.Start(document, "MasterEvent");

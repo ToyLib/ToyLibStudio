@@ -603,6 +603,7 @@ void InteractionSelection()
     CHECK(!items.Find(&player));
     player.defeated = false;
     second.SetPosition(Vector3{0, 0, -4});
+    CHECK(!items.TryInteract(&player) && selected == 1);
     CHECK(!items.Find(&player));
     {
         Body transient(app);

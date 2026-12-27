@@ -188,23 +188,31 @@ int main(int argc, char** argv)
     CHECK(target && target->prefab.Resolve());
     target->prefab.Resolve()->SetPosition(master()->GetPosition());
     for (int i = 0; i < 10; ++i) step();
-    confirm();
-    CHECK(dynamic_cast<toy::MessageBoxActor*>(ui->GetTop()));
-    bool selected = false;
-    for (int i = 0; i < 200 && flow.IsSceneReady(); ++i)
-    {
-        if (auto* choices = dynamic_cast<toy::ChoiceListActor*>(ui->GetTop()))
+    auto chooseTravel = [&](int choice) {
+        confirm();
+        CHECK(dynamic_cast<toy::MessageBoxActor*>(ui->GetTop()));
+        bool selected = false;
+        for (int i = 0; i < 200 && flow.IsSceneReady(); ++i)
         {
-            CHECK(choices->GetItemCount() == 2);
-            CHECK(choices->GetListLayout().size.x == 250);
-            choices->SetSelectedIndex(0);
-            selected = true;
-            confirm();
+            if (auto* choices = dynamic_cast<toy::ChoiceListActor*>(ui->GetTop()))
+            {
+                CHECK(!selected && choices->GetItemCount() == 2);
+                CHECK(choices->GetListLayout().size.x == 250);
+                choices->SetSelectedIndex(choice);
+                selected = true;
+                confirm();
+            }
+            else if (dynamic_cast<toy::MessageBoxActor*>(ui->GetTop())) confirm();
+            else if (selected && !ui->IsGamePaused()) break;
+            else step();
         }
-        else if (dynamic_cast<toy::MessageBoxActor*>(ui->GetTop())) confirm();
-        else step();
-    }
-    CHECK(selected && goSnow == 1);
+        CHECK(selected);
+        for (int i = 0; i < 10 && flow.IsSceneReady(); ++i) step();
+    };
+    chooseTravel(1);
+    CHECK(goSnow == 0 && flow.CurrentScene() == field);
+    chooseTravel(0);
+    CHECK(goSnow == 1);
     ready();
     auto* snow = dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene());
     CHECK(snow && snow->AllowsPause() && std::string_view(snow->GetSceneID()) == "Snow");
@@ -259,11 +267,19 @@ int main(int argc, char** argv)
     CHECK(walking && exited == survivors && reported == snowDeaths && enemies().empty());
     const auto back = snow->GetPauseMenuItems();
     CHECK(back.size() == 1 && back.front().label == "草原へ移動");
-    back.front().onSelect();
-    for (int i = 0; i < 6; ++i) step();
-    CHECK(dynamic_cast<toy::ConfirmDialogActor*>(ui->GetTop()));
-    confirm();
-    for (int i = 0; i < 20 && flow.IsSceneReady(); ++i) step();
+    field = snow;
+    layout = snow->GetSceneLayoutDesc();
+    CHECK(layout && layout->player && master());
+    target = snow->FindPreviewTarget(layout->player->position);
+    CHECK(target && target->prefab.Resolve());
+    target->prefab.Resolve()->SetPosition(master()->GetPosition());
+    for (int i = 0; i < 10; ++i) step();
+    int goField = 0;
+    auto returnTrip = flow.GetEventBus().ConnectSlot("OniTaiji.GoField", [&](const Event&) { ++goField; });
+    chooseTravel(1);
+    CHECK(goField == 0 && flow.CurrentScene() == snow);
+    chooseTravel(0);
+    CHECK(goField == 1);
     ready();
     CHECK(flow.CurrentRegisteredID() == "Field");
     flow.EmitSignal("OniTaiji.PlayerSpawnFailed");
