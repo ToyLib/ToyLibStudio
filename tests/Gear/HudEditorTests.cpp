@@ -1,6 +1,7 @@
 #include "TestSupport.h"
 #include "Asset/Font/TextFont.h"
 #include "KitUI/HUD/HudJson.h"
+#include "KitStudio/MenuDocument.h"
 #include "../../ToyKit/src/KitUI/HUD/HudWidgetBinding.h"
 #include <imgui.h>
 #include "../../ToyKitGear/src/GearEditor/HUD/HudEditor.h"
@@ -15,6 +16,59 @@ namespace gear = toy::kit::gear;
 namespace tests {
 namespace {
 using namespace toy::kit;
+
+void MenuFiles()
+{
+    namespace fs = std::filesystem;
+    const auto game = fs::temp_directory_path() / ("MenuFiles_" + std::to_string(SDL_GetTicksNS()));
+    fs::create_directories(game / "KitGear");
+    const game_entry::ProjectData paths(game);
+    MenuDocument doc(paths);
+    auto rejects = [](auto call) {
+        try { call(); } catch (const std::exception&) { return true; }
+        return false;
+    };
+    CHECK(rejects([&] { doc.Create("../Escape"); }));
+    doc.Create("Child");
+    auto child = doc.Baseline();
+    child.items = {{.label = "Back", .action = MenuActionType::Close}};
+    doc.Save(child);
+    CHECK(!doc.ChangedOnDisk() && ReadMenu(paths, "Child") == child);
+    doc.Create("Root");
+    auto root = doc.Baseline();
+    root.pauseGame = true;
+    root.title = "選択";
+    root.width = 420;
+    root.items = {{"Next", "Child", true, MenuActionType::OpenMenu, "Proceed?"},
+                  {.label = "End", .action = MenuActionType::CloseAll}};
+    doc.Save(root);
+    doc.Open("Root");
+    CHECK(doc.Baseline() == root && doc.Preview(root).size() == 2);
+    CHECK(MenuIds(paths).size() == 2);
+    doc.Open("Child");
+    CHECK(rejects([&] { doc.Delete(); }));
+    child.items.push_back({"Next", "Root", true, MenuActionType::OpenMenu});
+    CHECK(rejects([&] { doc.Save(child); }));
+    doc.Open("Root");
+    root.items.front().target = "Missing";
+    CHECK(rejects([&] { doc.Save(root); }));
+    root = doc.Baseline();
+    const auto file = game / "KitGear/Menus/Root.json";
+    std::ofstream(file, std::ios::app) << " ";
+    CHECK(doc.ChangedOnDisk() && rejects([&] { doc.Save(root); }) && rejects([&] { doc.Delete(); }));
+    doc.Open("Root");
+    std::ofstream(file.string() + ".tmp") << "busy";
+    root.title = "changed";
+    CHECK(rejects([&] { doc.Save(root); }) && ReadMenu(paths, "Root") == doc.Baseline());
+    fs::remove(file.string() + ".tmp");
+    doc.Save(root);
+    CHECK(!doc.ChangedOnDisk());
+    doc.Delete();
+    doc.Open("Child");
+    doc.Delete();
+    CHECK(MenuIds(paths).empty());
+    fs::remove_all(game);
+}
 
 void OniTaijiHudSettings()
 {
@@ -664,6 +718,7 @@ void HudEditing()
 
 void RunHudEditorTests()
 {
+    MenuFiles();
     OniTaijiHudSettings();
     HudImages();
     StudioHudWidgets();
