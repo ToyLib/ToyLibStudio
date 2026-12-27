@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "id": "SnowPause",
+  "items": [
+    {
+      "label": "草原へ移動",
+      "question": "草原へ移動しますか？",
+      "action": "EmitEvent",
+      "target": "OniTaiji.GoField",
+      "closeMenu": false
+    }
+  ]
+}

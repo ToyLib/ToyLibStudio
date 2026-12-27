@@ -465,7 +465,7 @@ void HudEditor::DrawContents(const UIRect& screen, bool shared)
     if (ImGui::CollapsingHeader(Label("Pause menu items")))
     {
         ImGui::PushID("pause");
-        MenuItems(hud.pauseItems, true);
+        MenuReference(hud.pauseMenu, true);
         ImGui::PopID();
     }
     ImGui::TextDisabled("%s", Tr("Drag a box to move. Drag its handles to resize."));

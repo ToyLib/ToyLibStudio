@@ -1,6 +1,5 @@
 #include "KitUI/HUD/StandardHud.h"
 #include "KitCore/DefinitionPaths.h"
-#include "KitEvent/EventDesc.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -78,12 +77,8 @@ void HudLayoutDesc::ValidateSlots() const
     const HudWidgetStyle widgetDefaults;
     std::set<std::string> ids;
     std::set<Button> triggers;
-    auto validateItem = [](const HudMenuItem& item, bool pause) {
-        if (item.label.empty() || (pause && item.event.empty()) || (!pause && !item.question.empty()) ||
-            (!item.event.empty() && !EventDesc::ValidName(item.event)))
-            throw std::runtime_error("Invalid HUD menu item: " + item.label);
-    };
-    for (const auto& item : hud.pauseItems) validateItem(item, true);
+    if (!hud.pauseMenu.empty() && !DefinitionPaths::ValidId(hud.pauseMenu))
+        throw std::runtime_error("Invalid pause menu ID: " + hud.pauseMenu);
     auto visit = [&](auto&& self, const HudSlotDesc& slot) -> void {
         if (slot.id.empty())
         {
@@ -122,13 +117,12 @@ void HudLayoutDesc::ValidateSlots() const
         if (slot.menu)
         {
             if (slot.type != HudSlotType::Panel || slot.widget || !slot.children.empty() ||
-                slot.menu->items.empty() || slot.menu->buttons.empty() ||
+                !DefinitionPaths::ValidId(slot.menu->id) || slot.menu->buttons.empty() ||
                 std::ranges::none_of(hud.slots, [&](const auto& root) { return &root == &slot; }))
-                throw std::runtime_error("Menu requires an empty root panel, buttons and items: " + slot.id);
+                throw std::runtime_error("Menu requires an empty root panel, buttons and a menu ID: " + slot.id);
             for (auto button : slot.menu->buttons)
                 if (button >= Button::Count || !triggers.insert(button).second)
                     throw std::runtime_error("Invalid or duplicate menu button: " + slot.id);
-            for (const auto& item : slot.menu->items) validateItem(item, false);
         }
         if (slot.widget)
         {

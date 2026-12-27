@@ -1,6 +1,6 @@
 #include "GearUI/Theme.h"
 #include "HudEditor.h"
-#include "KitEvent/EventDocument.h"
+#include "KitUI/MenuJson.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <SDL3/SDL.h>
@@ -13,59 +13,16 @@ using toy::kit::gear::Tr;
 
 namespace toy::kit::gear {
 
-void HudEditor::MenuItems(std::vector<HudMenuItem>& items, bool pause)
+void HudEditor::MenuReference(std::string& id, bool optional)
 {
-    for (size_t i = 0; i < items.size(); ++i)
+    if (ImGui::BeginCombo(Label("Menu ID"), id.c_str()))
     {
-        auto& item = items[i];
-        ImGui::PushID(static_cast<int>(i));
-        if (ImGui::InputText(Label("Label"), &item.label)) Changed();
-        if (ImGui::BeginCombo(Label("Menu event"), item.event.empty() ? Tr("Close only") : item.event.c_str()))
-        {
-            if (!pause && ImGui::Selectable(Label("Close only"), item.event.empty()))
-            {
-                item.event.clear();
-                Changed();
-            }
-            try
-            {
-                const auto events = ProjectEvents(document.Paths());
-                for (const auto& [name, desc] : events.Definitions())
-                {
-                    if ((desc.defaultScope != EventScope::Scene && desc.defaultScope != EventScope::Game) ||
-                        std::ranges::any_of(desc.fields, &EventFieldDesc::required)) continue;
-                    if (ImGui::Selectable(name.c_str(), item.event == name))
-                    {
-                        item.event = name;
-                        Changed();
-                    }
-                }
-            }
-            catch (const std::exception& e) { ImGui::TextWrapped("%s", e.what()); }
-            ImGui::EndCombo();
-        }
-        if (pause && ImGui::InputText(Label("Confirmation question"), &item.question)) Changed();
-        if (i && ImGui::SmallButton(Label("Move up")))
-        {
-            std::swap(items[i], items[i-1]);
-            Changed();
-        }
-        if (i) ImGui::SameLine();
-        const bool remove = ImGui::SmallButton(Label("Remove"));
-        ImGui::PopID();
-        if (remove)
-        {
-            items.erase(items.begin() + i);
-            Changed();
-            break;
-        }
-        ImGui::Separator();
+        if (optional && ImGui::Selectable(Label("None"), id.empty())) { id.clear(); Changed(); }
+        for (const auto& name : MenuIds(document.Paths()))
+            if (ImGui::Selectable(name.c_str(), id == name)) { id = name; Changed(); }
+        ImGui::EndCombo();
     }
-    if (ImGui::Button(Label("Add menu item")))
-    {
-        items.push_back({Tr("New item"), {}, {}});
-        Changed();
-    }
+    if (!id.empty() && ImGui::Button(Label("Edit in Menu Designer"))) editMenu = id;
 }
 
 void HudEditor::MenuInspector(HudSlotDesc& slot)
@@ -73,7 +30,7 @@ void HudEditor::MenuInspector(HudSlotDesc& slot)
     bool enabled = slot.menu.has_value();
     if (ImGui::Checkbox(Label("Open menu on input"), &enabled))
     {
-        if (enabled) slot.menu = HudMenu{{Button::A, Button::Start}, {{Tr("New item"), {}, {}}}};
+        if (enabled) slot.menu = HudMenu{{Button::A, Button::Start}, {}};
         else slot.menu.reset();
         Changed();
     }
@@ -97,7 +54,7 @@ void HudEditor::MenuInspector(HudSlotDesc& slot)
         ImGui::EndCombo();
     }
     ImGui::TextWrapped("%s", Tr("Menu height follows the number of items."));
-    MenuItems(slot.menu->items, false);
+    MenuReference(slot.menu->id, false);
 }
 
 void HudEditor::WidgetInspector(HudSlotDesc& slot)

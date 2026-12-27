@@ -93,46 +93,15 @@ bool IScene::OpenHudMenu(const InputState& input)
 {
     for (const auto& slot : mHud.Layout().slots)
     {
-        if (!slot.menu || slot.menu->items.empty() || !std::ranges::any_of(slot.menu->buttons, [&](Button b) { return input.Pressed(b); }))
-            continue;
-        if (!mHudMenu) mHudMenu = CreateActor<ChoiceListActor>(StandardUI::Menu());
-        auto layout = slot.layout;
-        layout.size.y = 0; // 高さは項目数に追従する。
-        mHudMenu->SetListLayout(layout);
-        std::vector<MenuAction> actions;
-        for (const auto& item : slot.menu->items)
-        {
-            actions.push_back({item.label, [this, event = item.event] {
-                if (!event.empty()) EmitHudEvent(event);
-            }});
-        }
-        detail::ShowMenuActions(*mHudMenu, std::move(actions));
-        return true;
+        if (slot.menu && std::ranges::any_of(slot.menu->buttons, [&](Button b) { return input.Pressed(b); }))
+            return ShowMenu(slot.menu->id, &slot.layout);
     }
     return false;
 }
 
 std::vector<MenuAction> IScene::GetPauseMenuItems()
 {
-    std::vector<MenuAction> result;
-    for (const auto& item : mHud.Layout().pauseItems)
-    {
-        auto emit = [this, event = item.event] { EmitHudEvent(event); };
-        if (item.question.empty())
-        {
-            result.push_back({item.label, emit});
-            continue;
-        }
-        if (!mHudConfirm)
-        {
-            ConfirmDialogActor::Desc desc;
-            desc.font = StandardFont();
-            desc.pauseGame = true;
-            mHudConfirm = CreateActor<ConfirmDialogActor>(desc);
-        }
-        result.push_back(ConfirmedPauseItem(*mHudConfirm, item.label, item.question, emit));
-    }
-    return result;
+    return PauseActions(mHud.Layout().pauseMenu);
 }
 
 bool IScene::ShowResult(const ResultDesc& desc)

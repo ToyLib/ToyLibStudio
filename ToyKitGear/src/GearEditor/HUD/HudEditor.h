@@ -46,6 +46,7 @@ public:
     void Save();
     bool AddStandardSlot(const std::string& id);
     HudLayoutDesc hud;
+    std::string editMenu;
     std::vector<std::string> captureIds, capturePresets;
 
 private:
@@ -66,7 +67,7 @@ private:
     void AddSlot();
     void RefreshTextures();
     void ImageInspector(HudSlotDesc& slot);
-    void MenuItems(std::vector<HudMenuItem>& items, bool pause);
+    void MenuReference(std::string& id, bool optional);
     void MenuInspector(HudSlotDesc& slot);
     void WidgetInspector(HudSlotDesc& slot);
     std::vector<std::string> resources;

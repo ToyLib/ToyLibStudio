@@ -81,6 +81,15 @@ void MenuFiles()
     fs::remove(file.string() + ".tmp");
     doc.Save(root);
     CHECK(!doc.ChangedOnDisk());
+    HudLayoutDesc hud;
+    hud.id = "Field";
+    hud.pauseMenu = "Missing";
+    CHECK(rejects([&] { SaveHudLayout(paths, hud, {}); }));
+    hud.pauseMenu = "Root";
+    SaveHudLayout(paths, hud, {});
+    CHECK(rejects([&] { doc.Delete(); }));
+    CHECK(LoadSceneHud(paths, "Field") == hud);
+    fs::remove(game / "KitGear/HUDs/Field.json");
     doc.Delete();
     doc.Open("Child");
     doc.Delete();
@@ -94,8 +103,13 @@ void OniTaijiHudSettings()
     auto title = LoadSceneHud(game_entry::ProjectData(game), "Title");
     CHECK(ParseHudLayout(HudLayoutJson(title)) == title);
     auto& menu = title.slots.at(0).menu.value();
-    CHECK(menu.items.at(0).event == "OniTaiji.Started");
-    CHECK(menu.items.at(1).event.empty());
+    MenuDocument saved{game_entry::ProjectData(game)};
+    saved.Open(menu.id);
+    const auto& titleMenu = saved.Baseline();
+    CHECK(titleMenu.items.at(0).target == "OniTaiji.Started");
+    CHECK(titleMenu.items.at(1).action == MenuActionType::Close);
+    CHECK(saved.Preview(titleMenu).size() == 1);
+    CHECK(ParseMenu(MenuJson(titleMenu)) == titleMenu);
     auto rejects = [](const HudLayoutDesc& hud) {
         try { hud.Validate(); }
         catch (const std::exception&) { return true; }
@@ -110,7 +124,10 @@ void OniTaijiHudSettings()
         CHECK(std::ranges::find(resources, "MP") != resources.end());
         auto hud = LoadSceneHud(game_entry::ProjectData(game), scene);
         CHECK(ParseHudLayout(HudLayoutJson(hud)) == hud);
-        CHECK(!hud.pauseItems.at(0).question.empty());
+        saved.Open(hud.pauseMenu);
+        CHECK(!saved.Baseline().items.at(0).question.empty());
+        CHECK(saved.Preview(saved.Baseline()).size() == 1);
+        CHECK(ParseMenu(MenuJson(saved.Baseline())) == saved.Baseline());
         auto& status = hud.slots.at(0).children;
         CHECK(status.at(2).widget->gauge->ready == "OK");
         using Kind = HudGaugeSource::Kind;

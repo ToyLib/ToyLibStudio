@@ -591,8 +591,6 @@ private:
     std::vector<MenuAction> PauseActions(const std::string& id);
     ConfirmDialogActor* mMenuConfirm = nullptr;
 
-    ChoiceListActor* mHudMenu = nullptr;
-    ConfirmDialogActor* mHudConfirm = nullptr;
     ChoiceListActor* mResultMenu = nullptr;
 };
 

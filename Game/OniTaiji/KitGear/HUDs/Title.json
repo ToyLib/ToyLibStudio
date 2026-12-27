@@ -8,10 +8,7 @@
       "layout": {"anchor": "Bottom", "offset": [0, -80], "size": [240, 96]},
       "menu": {
         "buttons": ["A", "Start"],
-        "items": [
-          {"label": "次へ進む", "event": "OniTaiji.Started"},
-          {"label": "やめる"}
-        ]
+        "id": "TitleMenu"
       }
     }
   ]

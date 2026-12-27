@@ -1,4 +1,5 @@
 #include "KitUI/HUD/HudJson.h"
+#include "KitUI/MenuJson.h"
 #include "../../ProjectDefaultsCodec.h"
 #include "../../JsonKeys.h"
 #include "../../JsonDocument.h"
@@ -62,31 +63,6 @@ Vector2 Pair(const Json& value)
         throw std::runtime_error("Invalid HUD coordinates");
     }
     return v;
-}
-
-std::vector<HudMenuItem> ReadMenuItems(const Json& items)
-{
-    if (!items.is_array()) throw std::runtime_error("Expected HUD menu items");
-    std::vector<HudMenuItem> result;
-    for (const auto& item : items)
-    {
-        detail::CheckKeys(item, {"label", "event", "question"});
-        result.push_back({item.at("label"), item.value("event", ""), item.value("question", "")});
-    }
-    return result;
-}
-
-Json WriteMenuItems(const std::vector<HudMenuItem>& items)
-{
-    Json result = Json::array();
-    for (const auto& item : items)
-    {
-        Json row{{"label", item.label}};
-        if (!item.event.empty()) row["event"] = item.event;
-        if (!item.question.empty()) row["question"] = item.question;
-        result.push_back(std::move(row));
-    }
-    return result;
 }
 
 HudWidgetStyle ReadWidget(const Json& data, const HudSlotDesc& slot)
@@ -280,9 +256,9 @@ std::vector<HudSlotDesc> ReadSlots(const Json& items)
         if (item.contains("menu"))
         {
             const auto& data = item.at("menu");
-            detail::CheckKeys(data, {"buttons", "items"});
+            detail::CheckKeys(data, {"buttons", "id"});
             auto& menu = slot.menu.emplace();
-            menu.items = ReadMenuItems(data.at("items"));
+            menu.id = data.at("id");
             for (const auto& name : data.at("buttons").get<std::vector<std::string>>())
             {
                 size_t i = 0;
@@ -406,7 +382,7 @@ Json WriteSlots(const std::vector<HudSlotDesc>& slots)
         if (slot.menu)
         {
             auto& menu = entry["menu"];
-            menu["items"] = WriteMenuItems(slot.menu->items);
+            menu["id"] = slot.menu->id;
             for (auto button : slot.menu->buttons) menu["buttons"].push_back(InputName(button));
         }
         if (slot.widget)
@@ -469,13 +445,13 @@ Json WriteSlots(const std::vector<HudSlotDesc>& slots)
 
 static HudLayoutDesc DecodeHudLayout(const Json& data, bool prototype)
 {
-    detail::CheckKeys(data, {"version", "id", "slots", "pauseItems"});
+    detail::CheckKeys(data, {"version", "id", "slots", "pauseMenu"});
     if ((!prototype || data.contains("version")) && data.at("version") != 1)
     {
         throw std::runtime_error("Unsupported HUD version");
     }
     HudLayoutDesc hud;
-    if (data.contains("pauseItems")) hud.pauseItems = ReadMenuItems(data.at("pauseItems"));
+    if (data.contains("pauseMenu")) hud.pauseMenu = data.at("pauseMenu");
     hud.id = prototype ? data.value("id", hud.id) : Id(data);
     if (!prototype || data.contains("slots"))
     {
@@ -603,7 +579,7 @@ static Json EncodeHudLayout(const HudLayoutDesc& hud, bool prototype = false)
         hud.Validate();
     }
     Json data{{"version", 1}, {"id", hud.id}, {"slots", WriteSlots(hud.slots)}};
-    if (!hud.pauseItems.empty()) data["pauseItems"] = WriteMenuItems(hud.pauseItems);
+    if (!hud.pauseMenu.empty()) data["pauseMenu"] = hud.pauseMenu;
     return data;
 }
 
@@ -622,6 +598,9 @@ void SaveHudLayout(const DefinitionPaths& paths, const HudLayoutDesc& hud, const
     const auto file = paths.HudDestination(hud.id);
     if (file.empty()) throw std::runtime_error("Invalid HUD destination");
     const auto data = EncodeHudLayout(hud);
+    if (!hud.pauseMenu.empty()) ResolveMenus(paths, ReadMenu(paths, hud.pauseMenu));
+    for (const auto& slot : hud.slots)
+        if (slot.menu) ResolveMenus(paths, ReadMenu(paths, slot.menu->id));
     const bool saved = detail::SaveJsonFromText(file, data, original);
     if (!saved)
     {

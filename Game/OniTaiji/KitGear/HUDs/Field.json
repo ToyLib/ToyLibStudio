@@ -1,8 +1,6 @@
 {
   "id": "Field",
-  "pauseItems": [
-    {"label": "雪原へ移動", "question": "雪原へ移動しますか？", "event": "OniTaiji.GoSnow"}
-  ],
+  "pauseMenu": "FieldPause",
   "slots": [
     {
       "children": [

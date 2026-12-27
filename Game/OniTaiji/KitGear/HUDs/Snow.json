@@ -1,8 +1,6 @@
 {
   "id": "Snow",
-  "pauseItems": [
-    {"label": "草原へ移動", "question": "草原へ移動しますか？", "event": "OniTaiji.GoField"}
-  ],
+  "pauseMenu": "SnowPause",
   "slots": [
     {
       "children": [

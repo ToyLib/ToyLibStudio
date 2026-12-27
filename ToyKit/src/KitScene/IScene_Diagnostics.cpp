@@ -1,4 +1,5 @@
 #include "SceneLayoutValidation.h"
+#include "KitUI/MenuJson.h"
 #include "KitScene/IScene.h"
 #include "KitScene/SceneDiagnostics.h"
 #include "Asset/AssetManager.h"
@@ -98,21 +99,24 @@ void IScene::InspectHud(SceneDiagnostics& report, const HudLayoutDesc& hud) cons
     report.CheckHud(hud, mHud);
     if (mNeedsDialogueBox && !hud.Find(StandardHud::DialogueBox))
         report.Report(report.hudFile, StandardHud::DialogueBox, "Scenario playback requires DialogueBox");
-    auto checkItems = [&](const std::vector<HudMenuItem>& items) {
-        for (const auto& item : items)
+    auto checkMenu = [&](const std::string& id) {
+        if (id.empty()) return;
+        try
         {
-            if (item.event.empty()) continue;
-            try
-            {
-                const auto* event = mEvents->Registry().Find(item.event);
-                if (!event) throw std::invalid_argument("Unknown menu event: " + item.event);
-                event->ValidatePayload({});
-            }
-            catch (const std::exception& e) { report.Report(report.hudFile, item.label, e.what()); }
+            const auto tree = ResolveMenus(Paths(), ReadMenu(Paths(), id));
+            for (const auto& [name, menu] : tree)
+                for (const auto& item : menu.items)
+                {
+                    if (item.action != MenuActionType::EmitEvent) continue;
+                    const auto* event = mEvents->Registry().Find(item.target);
+                    if (!event) report.Report(report.hudFile, name, "Unknown menu event: " + item.target);
+                    else event->ValidatePayload({});
+                }
         }
+        catch (const std::exception& e) { report.Report(report.hudFile, id, e.what()); }
     };
-    checkItems(hud.pauseItems);
-    for (const auto& slot : hud.slots) if (slot.menu) checkItems(slot.menu->items);
+    checkMenu(hud.pauseMenu);
+    for (const auto& slot : hud.slots) if (slot.menu) checkMenu(slot.menu->id);
     auto checkCaptures = [&](auto&& self, const std::vector<HudSlotDesc>& slots) -> void {
         for (const auto& slot : slots)
         {

@@ -1718,7 +1718,7 @@
 {" (menu)", "（メニュー）"},
 {"Pause menu items", "ポーズメニューの追加項目"},
 {"Menu event", "発行イベント"},
-{"Close only", "閉じるだけ"},
+{"Edit in Menu Designer", "メニューデザイナで編集"},
 {"Confirmation question", "確認メッセージ"},
 {"Add menu item", "項目を追加"},
 {"New item", "新しい項目"},

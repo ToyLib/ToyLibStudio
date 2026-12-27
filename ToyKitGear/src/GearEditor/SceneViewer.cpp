@@ -390,6 +390,12 @@ void SceneViewer::DrawPanel()
     else if (mTab == SceneEditorTab::HUD)
     {
         session.hud->DrawPanel(GetUIRootRect(GetApp()->GetRenderer()));
+        if (!session.hud->editMenu.empty())
+        {
+            session.menu.Open(session.hud->editMenu);
+            session.hud->editMenu.clear();
+            SelectTab(SceneEditorTab::Menu);
+        }
     }
     else if (mTab == SceneEditorTab::Menu)
     {

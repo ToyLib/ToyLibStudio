@@ -35,17 +35,11 @@ struct HudNineSlice
     }
 };
 
-struct HudMenuItem
-{
-    bool operator==(const HudMenuItem&) const = default;
-    std::string label, event, question;
-};
-
 struct HudMenu
 {
     bool operator==(const HudMenu&) const = default;
     std::vector<Button> buttons;
-    std::vector<HudMenuItem> items;
+    std::string id;
 };
 
 struct HudGaugeSource
@@ -116,7 +110,7 @@ struct HudLayoutDesc
     bool operator==(const HudLayoutDesc&) const = default;
     std::string id;
     std::vector<HudSlotDesc> slots;
-    std::vector<HudMenuItem> pauseItems;
+    std::string pauseMenu;
 
     const HudSlotDesc* Find(const std::string& id) const;
     void Validate() const;

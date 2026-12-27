@@ -1,4 +1,5 @@
 #include "KitStudio/MenuDocument.h"
+#include "KitCore/ProjectDefaultsJson.h"
 #include "KitEvent/EventDocument.h"
 #include "KitUI/HUD/HudJson.h"
 #include "../KitCore/SourceFile.h"
@@ -77,6 +78,14 @@ void MenuDocument::Delete()
             if (item.action == MenuActionType::OpenMenu && item.target == id)
                 throw std::runtime_error("Referenced by menu: " + other);
     }
+    auto checkHud = [&](const HudLayoutDesc& hud) {
+        if (hud.pauseMenu == id || std::ranges::any_of(hud.slots, [&](const auto& slot) {
+                return slot.menu && slot.menu->id == id;
+            })) throw std::runtime_error("Referenced by HUD: " + hud.id);
+    };
+    checkHud(LoadProjectDefaults(paths).hud);
+    for (const auto& logical : paths.Files(DefinitionPaths::HUDs, {".json"}))
+        checkHud(LoadHudLayout(paths.JsonSource(DefinitionPaths::HUDs, logical)));
     if (ChangedOnDisk() || !std::filesystem::remove(File(paths, id)))
         throw std::runtime_error("Cannot delete menu. Check for external changes and reload.");
     baseline = {};
