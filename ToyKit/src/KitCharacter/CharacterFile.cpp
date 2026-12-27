@@ -4,6 +4,7 @@
 #include "../KitLight/LocalLightCodec.h"
 #include "../JsonKeys.h"
 #include "../KitGameplay/InteractionJson.h"
+#include "../KitGameplay/GameplayEffectJson.h"
 #include "../KitEvent/EventFilterJson.h"
 #include "KitCore/DefinitionPaths.h"
 #include "KitCharacter/CharacterFile.h"
@@ -222,7 +223,11 @@ Json Encode(const CharacterDesc& c)
         data["resources"][id] = {{"maximum", r.maximum}, {"regenPerSecond", r.regenPerSecond}};
     for (const auto& a : c.actions)
     {
-        Json row{{"id", a.id}, {"start", a.start}, {"end", a.end}, {"trail", a.trail}};
+        if (a.type != SkillType::Heal && (a.usableFromMenu || !a.effects.empty()))
+            throw std::invalid_argument("Unsupported skill effects: " + a.id);
+        Json row{{"category", a.category == SkillCategory::Magic ? "Magic" : "Physical"},
+                 {"name",a.name},{"description",a.description},{"icon",a.icon},
+                 {"sortOrder",a.sortOrder},{"usableFromMenu",a.usableFromMenu},{"id", a.id}, {"start", a.start}, {"end", a.end}, {"trail", a.trail}};
         auto sound = [&](const char* key, const SkillSound& s) {
             if (s.path.empty()) return;
             if (!DefinitionPaths::ValidSEPath(s.path))
@@ -241,7 +246,7 @@ Json Encode(const CharacterDesc& c)
             row.update({{"resource", a.resource}, {"cost", a.cost}, {"cooldown", a.cooldown},
                         {"projectile", a.projectile}, {"motion", a.motion}});
             if (a.type == SkillType::Heal)
-                row.update({{"type", "Heal"}, {"amount", a.amount}});
+                row.update({{"type", "Heal"}, {"effects", detail::WriteEffects(a.effects)}});
             else
             {
                 row.update({{"type", "FireProjectile"}, {"forward", a.forward},
@@ -387,6 +392,26 @@ void ReadSkills(const Json& data, CharacterDesc& c)
         if (!ValidSkillId(a.id) || !ids.insert(a.id).second)
             throw std::invalid_argument("Invalid or duplicate Action: " + a.id);
         const auto type = row.at("type").get<std::string>();
+        const auto category = row.at("category").get<std::string>();
+        if (category == "Magic") a.category = SkillCategory::Magic;
+        else if (category != "Physical") throw std::invalid_argument("Invalid skill category: " + a.id);
+        a.name = row.at("name");
+        a.description = row.at("description");
+        a.icon = row.at("icon");
+        a.sortOrder = Number(row.at("sortOrder"), std::numeric_limits<int>::min(), std::numeric_limits<int>::max());
+        a.usableFromMenu = row.at("usableFromMenu").get<bool>();
+        if (a.category == SkillCategory::Magic && a.name.find_first_not_of(" \t\r\n") == std::string::npos)
+            throw std::invalid_argument("Missing magic name: " + a.id);
+        if (a.usableFromMenu && (type != "Heal" || a.category != SkillCategory::Magic))
+            throw std::invalid_argument("Invalid menu skill: " + a.id);
+        if (!a.icon.empty())
+        {
+            const std::filesystem::path path(a.icon);
+            if (!a.icon.starts_with(DefinitionPaths::Prefix(DefinitionPaths::Textures)) ||
+                path.lexically_normal().generic_string() != a.icon || !path.has_filename() ||
+                a.icon.find_first_of("\\:") != a.icon.npos || a.icon.find('\0') != a.icon.npos)
+                throw std::invalid_argument("Invalid skill icon: " + a.icon);
+        }
         a.start = Number(row.at("start"), 0.f, 1.f);
         a.end = Number(row.at("end"), a.start, 1.f);
         a.trail = row.at("trail");
@@ -403,7 +428,8 @@ void ReadSkills(const Json& data, CharacterDesc& c)
         sound("hit", a.hit);
         if (type == "Melee")
         {
-            detail::CheckKeys(row, {"type","id","start","end","trail","cast","hit","range","approach",
+            detail::CheckKeys(row, {"category","name","description","icon","sortOrder","usableFromMenu",
+                                        "type","id","start","end","trail","cast","hit","range","approach",
                                     "hitStop","light","flashSeconds"});
             a.range = Number(row.at("range"), 0.f, limit);
             a.approach = Number(row.at("approach"), 0.f, limit);
@@ -424,14 +450,16 @@ void ReadSkills(const Json& data, CharacterDesc& c)
             if (!ValidId(a.projectile)) throw std::invalid_argument("Invalid projectile: " + a.projectile);
             if (type == "Heal")
             {
-                detail::CheckKeys(row, {"type","id","start","end","trail","cast","resource","cost",
-                                        "cooldown","motion","projectile","amount"});
+                detail::CheckKeys(row, {"category","name","description","icon","sortOrder","usableFromMenu",
+                                        "type","id","start","end","trail","cast","resource","cost",
+                                        "cooldown","motion","projectile","effects"});
                 a.type = SkillType::Heal;
-                a.amount = Number(row.at("amount"), 1, std::numeric_limits<int>::max());
+                a.effects = detail::ReadEffects(row.at("effects"));
             }
             else if (type == "FireProjectile")
             {
-                detail::CheckKeys(row, {"type","id","start","end","trail","cast","hit","resource","cost",
+                detail::CheckKeys(row, {"category","name","description","icon","sortOrder","usableFromMenu",
+                                        "type","id","start","end","trail","cast","hit","resource","cost",
                                         "cooldown","motion","projectile","damage","height","forward","requireTarget"});
                 a.type = SkillType::FireProjectile;
                 if (row.contains("damage")) a.damage = Number(row.at("damage"), 0, std::numeric_limits<int>::max());

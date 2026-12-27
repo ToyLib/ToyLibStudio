@@ -1,6 +1,7 @@
 #pragma once
 
 #include "KitGameplay/InteractionSpec.h"
+#include "KitGameplay/GameplayEffect.h"
 #include "KitEvent/SceneSlotDesc.h"
 #include "Physics/Knockback.h"
 #include "KitCharacter/CharacterMarker.h"
@@ -113,6 +114,7 @@ struct ResourceDesc
     bool operator==(const ResourceDesc&) const = default;
 };
 
+enum class SkillCategory { Physical, Magic };
 enum class SkillType { Melee, Heal, FireProjectile };
 
 struct SkillSound
@@ -133,7 +135,12 @@ struct SkillDesc
     float range = 3, approach = 0, hitStop = 0, flashSeconds = 0;
     std::string light;
     std::string resource, projectile;
-    int motion = 0, amount = 1;
+    int motion = 0;
+    SkillCategory category = SkillCategory::Physical;
+    std::string name, description, icon;
+    int sortOrder = 0;
+    bool usableFromMenu = false;
+    std::vector<GameplayEffectDesc> effects;
     std::optional<int> damage; // 技ごとに飛翔体のダメージを上書きする場合だけ指定。
     float cost = 0, cooldown = 0, forward = 0, height = 0;
     bool requireTarget = false;

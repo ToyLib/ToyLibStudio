@@ -2,6 +2,7 @@
 #include "KitProjectile/ProjectileJson.h"
 #include "KitCore/DefinitionPaths.h"
 #include "ParametersPanel.h"
+#include "../Common/GameplayEffectEditor.h"
 #include "KitProjectile/ProjectileDesc.h"
 #include "KitCharacter/Health.h"
 #include "KitCharacter/CharacterRegistry.h"
@@ -42,6 +43,24 @@ inline void Skill(toy::kit::SkillDesc& a, const CharacterDesc& c, const toy::kit
     auto number = [](const char* label, float& v) {
         ImGui::DragFloat(label, &v, .01f, 0, FLT_MAX, "%.2f", clamp);
     };
+    bool magic = a.category == SkillCategory::Magic;
+    if (ImGui::Checkbox(Label("Magic skill"), &magic))
+    {
+        a.category = magic ? SkillCategory::Magic : SkillCategory::Physical;
+        if (!magic) a.usableFromMenu = false;
+    }
+    ImGui::InputText(Label("Name"), &a.name);
+    ImGui::InputText(Label("Description"), &a.description);
+    ImGui::InputInt(Label("Sort order"), &a.sortOrder);
+    if (ImGui::BeginCombo(Label("Icon"), a.icon.c_str()))
+    {
+        if (ImGui::Selectable(Label("None"), a.icon.empty())) a.icon.clear();
+        for (const auto& file : paths.Files(DefinitionPaths::Textures, {".png", ".jpg", ".jpeg", ".bmp"}))
+            if (ImGui::Selectable(file.c_str(), file == a.icon)) a.icon = file;
+        ImGui::EndCombo();
+    }
+    if (magic && a.type == SkillType::Heal)
+        ImGui::Checkbox(Label("Usable from menu"), &a.usableFromMenu);
     ImGui::SliderFloat(Label("Activation start"), &a.start, 0, a.end, "%.2f", clamp);
     ImGui::SliderFloat(Label("Activation end"), &a.end, a.start, 1, "%.2f", clamp);
     ImGui::Checkbox(Label("Weapon trail"), &a.trail);
@@ -79,7 +98,7 @@ inline void Skill(toy::kit::SkillDesc& a, const CharacterDesc& c, const toy::kit
         ImGui::EndCombo();
     }
     if (a.type == SkillType::Heal)
-        ImGui::DragInt(Label("HP restored"), &a.amount, 1, 1, INT_MAX, "%d", clamp);
+        gear::EditGameplayEffects(a.effects);
     else
     {
         bool overrideDamage = a.damage.has_value();
@@ -157,6 +176,9 @@ struct SkillPanel
             auto& a = c.actions.emplace_back();
             a.type = kind;
             a.id = action;
+            a.name = action;
+            if (!melee) a.category = SkillCategory::Magic;
+            if (kind == SkillType::Heal) a.effects.emplace_back();
             if (!melee) a.resource = c.resources.begin()->first;
             action.clear();
         }

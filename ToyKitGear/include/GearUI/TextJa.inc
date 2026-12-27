@@ -1859,3 +1859,5 @@
 {"Refresh after selection", "決定後も開いたまま再取得"},
 {"Action caption", "決定操作の表示名"},
 {"Use {label} for the selected name. Leave empty to skip confirmation.", "{label} は選択した名前に置き換わります。空欄なら確認を省略します。"},
+{"Magic skill", "魔法に分類"},
+{"Usable from menu", "メニューから使用可能"},

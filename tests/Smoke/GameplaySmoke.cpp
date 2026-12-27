@@ -305,7 +305,7 @@ void CheckPlayerSkills(toy::Application& app)
     custom.resources.at("MP") = {120, 8};
     auto& skill = custom.actions.at(2);
     CHECK(skill.type == toy::kit::SkillType::Heal);
-    skill.amount = 17;
+    skill.effects.at(0).amount = 17;
     skill.cost = 20;
     skill.cooldown = 1;
     skill.motion = 15;

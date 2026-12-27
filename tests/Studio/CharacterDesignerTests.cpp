@@ -782,7 +782,7 @@ void SkillDefinitions()
     std::filesystem::remove_all(temp);
     auto heal = player.actions.at(2);
     heal.id = "Test.HighHeal";
-    heal.amount = 80;
+    heal.effects.at(0).amount = 80;
     player.actions.push_back(heal);
     CHECK(ParseCharacter(CharacterJson(player)) == player);
     auto registry = toy::kit::runtime::CharacterResolver::ForProject(game_entry::ProjectData(game), player).registry;
@@ -805,6 +805,11 @@ void SkillDefinitions()
     CHECK(rejects([](auto& a) { a[0]["cast"]["path"] = "ToyKit/SE/."; }));
     CHECK(rejects([](auto& a) { a[3]["id"] = a[2]["id"]; }));
     CHECK(rejects([](auto& a) { a[3]["resource"] = "Missing"; }));
+    CHECK(rejects([](auto& a) { a[2]["amount"] = 30; }));
+    CHECK(rejects([](auto& a) { a[2]["effects"].clear(); }));
+    CHECK(rejects([](auto& a) { a[2]["effects"][0]["amount"] = -1; }));
+    CHECK(rejects([](auto& a) { a[2]["icon"] = "Definitions/Textures/../bad.png"; }));
+    CHECK(rejects([](auto& a) { a[1]["usableFromMenu"] = true; }));
     CHECK(rejects([](auto& a) { a[3]["cost"] = -1; }));
     CHECK(rejects([](auto& a) { a[0]["start"] = .8; }));
     CHECK(rejects([](auto& a) { a[1]["projectile"] = "../asset"; }));
