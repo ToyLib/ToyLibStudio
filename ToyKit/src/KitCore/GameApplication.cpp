@@ -1,6 +1,3 @@
-#include "FlowLoading.h"
-#include "KitCore/ProjectDefaultsJson.h"
-#include "KitEvent/EventDocument.h"
 #include "KitCore/GameApplication.h"
 #include "KitCore/DefinitionPaths.h"
 #include "Audio/AudioSystem.h"
@@ -19,17 +16,32 @@ GameApplication::GameApplication(const std::string& project, std::string title,
 
 void GameApplication::InitGame()
 {
-    const auto& assets = *GetAssetManager();
-    auto mounts = assets.PinMounts();
-    const DefinitionPaths paths(assets);
-    auto defaults = LoadProjectDefaults(paths);
+    const char* stage = "Mounts";
+    auto mounts = GetAssetManager()->PinMounts();
+    try
+    {
+        mDefinitions.emplace(DefinitionPaths(*GetAssetManager()));
+        StartProject(stage);
+        mActiveMounts = std::move(mounts);
+    }
+    catch (const StartupError&) { throw; }
+    catch (const std::exception& e) { throw StartupError(stage, e.what()); }
+}
+
+void GameApplication::StartProject(const char*& stage)
+{
+    auto& project = ProjectDefinitions();
+    stage = "Defaults";
+    auto defaults = project.Defaults();
     ConfigureDefaults(defaults);
     mFlow.mDefaults = std::move(defaults);
-    const auto file = paths.Enabled() ? paths.Source(DefinitionPaths::Flow()) : std::filesystem::path{};
-    RegisterProjectEvents(mFlow.GetEventRegistry(), paths);
+    stage = "Events";
+    project.RegisterEvents(mFlow.GetEventRegistry());
+    stage = "ConfigureGame";
     auto initial = ConfigureGame(mFlow);
-    // Studio が開始候補を列挙する前に、フローの未登録ノードだけを補う。
-    auto definition = detail::LoadFlowFile(file, &mFlow.GetEventRegistry());
+    stage = "GameFlow";
+    auto definition = project.Flow(mFlow.GetEventRegistry());
+    const auto file = project.Paths().Resolve(DefinitionPaths::Flow());
     if (definition && mDefaultFlowScene)
     {
         for (const auto& [id, node] : definition->scenes)
@@ -38,6 +50,7 @@ void GameApplication::InitGame()
             mFlow.RegisterScene(id, [create = mDefaultFlowScene, id] { return create(id); });
         }
     }
+    stage = "Initial scene";
     auto select = std::exchange(mSelectInitial, {});
     const auto requested = select ? select(mFlow) : std::string{};
     const bool overrideInitial = !requested.empty() && mFlow.HasScene(requested);
@@ -52,7 +65,6 @@ void GameApplication::InitGame()
         {
             throw std::runtime_error("Cannot start flow: " + file.string());
         }
-        mActiveMounts = std::move(mounts);
         return;
     }
     if (initial.empty())
@@ -68,7 +80,6 @@ void GameApplication::InitGame()
     {
         throw std::runtime_error("Cannot start initial scene: " + initial);
     }
-    mActiveMounts = std::move(mounts);
 }
 
 void GameApplication::ProcessInput(const InputState& input) { mFlow.ProcessInput(input); }
@@ -78,6 +89,8 @@ void GameApplication::ShutdownGame()
 {
     mFlow.Shutdown();
     GetAudioSystem()->StopAllMusic();
+    mDefaultFlowScene = {};
+    mDefinitions.reset();
     mActiveMounts.reset();
 }
 

@@ -136,7 +136,7 @@ ScenePlacements ReadScenePlacements(const DefinitionPaths& paths, const fs::path
     {
         const auto type = "Object/" + key;
         if (std::ranges::none_of(layout->desc.staticObjects, [&](const auto& item) { return item.type == type; })) continue;
-        const auto data = ReadObject(paths.JsonSource(DefinitionPaths::Objects, objects.Require(key)));
+        const auto data = ReadProjectObject(paths, paths.JsonSource(DefinitionPaths::Objects, objects.Require(key)));
         if (!data.interaction) continue;
         ids.interactions.emplace(type, *data.interaction);
         for (const auto& item : layout->desc.staticObjects)
@@ -163,7 +163,7 @@ FlowProject ReadFlowProject(const DefinitionPaths& paths)
     for (const auto& entry : catalog.files)
         if (!entry.error.empty()) throw std::invalid_argument(entry.file.string() + ": " + entry.error);
     result.scenarios = std::move(catalog.definitions);
-    for (const auto& id : ListFlowScenes(paths))
+    for (const auto& id : SceneCatalog(paths, {}, &result.flow).ids)
     {
         auto& scene = result.scenes[id];
         const auto dir = paths.Resolve(DefinitionPaths::Scene(id));
@@ -174,12 +174,20 @@ FlowProject ReadFlowProject(const DefinitionPaths& paths)
     return result;
 }
 
-std::vector<std::string> ListFlowScenes(const DefinitionPaths& paths)
+SceneCatalog::SceneCatalog(const DefinitionPaths& paths, const std::vector<std::string>& registered, const FlowDefinition* loaded)
 {
     const auto root = paths.SourceDirectory(DefinitionPaths::Scenes);
-    std::vector<std::string> ids;
-    if (!fs::exists(root)) return ids;
-    for (const auto& entry : fs::directory_iterator(root))
+    std::optional<FlowDefinition> disk;
+    if (!loaded && paths.Enabled())
+    {
+        disk = LoadFlow(paths.Source(DefinitionPaths::Flow()));
+        if (disk) loaded = &*disk;
+    }
+    if (loaded)
+        for (const auto& [id, node] : loaded->scenes) ids.push_back(id);
+    for (const auto& id : registered)
+        if (DefinitionPaths::ValidId(id)) ids.push_back(id);
+    if (fs::exists(root)) for (const auto& entry : fs::directory_iterator(root))
     {
         const auto name = entry.path().filename().generic_u8string();
         std::string id(name.begin(),name.end());
@@ -187,7 +195,7 @@ std::vector<std::string> ListFlowScenes(const DefinitionPaths& paths)
             ids.push_back(std::move(id));
     }
     std::ranges::sort(ids);
-    return ids;
+    ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
 }
 
 namespace {

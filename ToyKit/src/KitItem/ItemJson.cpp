@@ -1,3 +1,4 @@
+#include "KitCore/Icon.h"
 #include "KitItem/ItemJson.h"
 #include "../KitCore/SourceFile.h"
 #include "../KitGameplay/GameplayEffectJson.h"
@@ -5,38 +6,6 @@
 
 namespace toy::kit {
 using Json = nlohmann::json;
-
-void ItemDesc::Validate() const
-{
-    if (!DefinitionPaths::ValidId(id) || name.find_first_not_of(" \t\r\n") == std::string::npos || maxStack < 1)
-        throw std::invalid_argument("Invalid item ID, name or stack limit: " + id);
-    if (use && !effect::Valid(use->effects)) throw std::invalid_argument("Invalid item effects: " + id);
-    if (!icon.empty())
-    {
-        const std::filesystem::path path(icon);
-        if (!icon.starts_with(DefinitionPaths::Prefix(DefinitionPaths::Textures)) ||
-            path.lexically_normal().generic_string() != icon || icon.find_first_of("\\:") != icon.npos ||
-            !path.has_filename() || path.filename() == ".." || icon.find('\0') != icon.npos)
-            throw std::invalid_argument("Invalid item icon: " + icon);
-    }
-}
-
-ItemCatalog::ItemCatalog(std::vector<ItemDesc> definitions)
-{
-    for (auto& item : definitions)
-    {
-        item.Validate();
-        const auto id = item.id;
-        if (!items.try_emplace(id, std::move(item)).second)
-            throw std::invalid_argument("Duplicate item ID: " + id);
-    }
-}
-
-const ItemDesc* ItemCatalog::Find(const std::string& id) const
-{
-    const auto it = items.find(id);
-    return it == items.end() ? nullptr : &it->second;
-}
 
 ItemDesc ParseItem(const std::string& source)
 {
@@ -83,8 +52,7 @@ ItemDesc ReadItem(const DefinitionPaths& paths, const std::string& id)
     const auto file = paths.JsonSource(DefinitionPaths::Items, DefinitionPaths::Folder(DefinitionPaths::Items) / DefinitionPaths::JsonFile(id));
     auto item = ParseItem(detail::ReadSourceFile(file));
     if (item.id != id) throw std::invalid_argument("Item ID mismatch: " + id);
-    if (!item.icon.empty() && !std::filesystem::is_regular_file(paths.RequireDefinitionFile(item.icon)))
-        throw std::runtime_error("Missing item icon: " + item.icon);
+    RequireIcon(paths, item.icon);
     return item;
 }
 

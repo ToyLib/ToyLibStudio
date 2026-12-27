@@ -20,6 +20,9 @@ def sources():
     yield ROOT / "ToyKit/include/KitCharacter/BehaviorData.h"
     yield ROOT / "ToyLib/include/Input/ToolShortcuts.h"
     yield ROOT / "ToyKit/include/KitScene/SceneAudioDesc.h"
+    # Gear Config translates standard group labels and CopyError messages.
+    yield ROOT / "ToyKit/include/KitStudio/StandardAssets.h"
+    yield ROOT / "ToyKit/src/KitStudio/StandardAssets.cpp"
     # Editors pass document errors to Tr(e.what()).
     yield ROOT / "ToyKit/src/KitStudio/HudDocument.cpp"
     yield ROOT / "ToyKit/src/KitUI/HUD/HudJson.cpp"

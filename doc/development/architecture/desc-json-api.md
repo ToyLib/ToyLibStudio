@@ -223,3 +223,16 @@ C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Desig
 [TerrainJson](../../../ToyKit/include/KitTerrain/TerrainJson.h) は `.terrain.json` と同名の `.height` を一組で扱う。新規保存先は `paths.Resolve(DefinitionPaths::TerrainFile(id))` で取得する。Terrain Designer と Layout の簡易編集では [TerrainDocument](../../../ToyKit/include/KitStudio/TerrainDocument.h) の `desc` を編集する。`SaveAs` は新規作成、`Save` は読込時または前回保存時から両方のファイルが変わっていない場合の更新に使う。更新中に JSON の保存が失敗した場合は高さを元に戻す。
 
 `SceneDefinitionResolver::LayoutAssets` が配置前に `capturePresets` と地形を解決する。カメラは登録済みの C++ 定義を優先し、配置と HUD は登録済みの定義だけを使う。地形は論理パスごとに一度解決し、`SceneTerrains` を `SceneStage` に渡す。[TerrainRuntime](../../../ToyKit/include/KitTerrain/TerrainRuntime.h) が定義から頂点と材質を生成し、描画と衝突判定に同じ形状を使う。テクスチャを読み込めない場合も地形の色と衝突面を維持する。
+
+## 起動とセッションの境界
+
+1. ToyLib は `ReadStartupSettings` で Launcher と Gear に描画設定、言語、テーマを渡す。アプリ本体も同じデコードを使用する。読み取り専用の参照ではユーザー設定を作らない。
+2. ToyKit はマウントを固定し、`ProjectDefinitionResolver` から既定値とイベントを取得する。作品の `ConfigureGame` 後にフローを検証し、自動登録と開始シーンの決定を行う。`StartupError` は失敗した工程またはファイルと原因を保持する。
+3. 作品が選択したカタログは不変の定義として共有する。所持数、選択中の対象などの状態は作品側で保持する。鬼退治ではシーン構築時に所持品を接続し、`DefineUI` で供給元を登録してから `RequireMenu` を呼ぶ。タイトルの Ready で所持数をリセットする。
+
+### 検証と編集
+
+- `ItemDesc::Validate` と `MenuDesc::Validate` は定義自体を検査する。アイコンの論理パスは `ValidateIcon`、ファイルの存在は `RequireIcon` で確認する。アイコンを修復できるよう、ItemDocument の Open は存在検査を保存時まで保留する。取得物の解決には `ReadProjectObject` を使い、保存と同じ参照検査を行う。
+- `ResolveMenus` が循環や参照切れを確認し、`ValidateMenuTree` がイベントのスコープと空の引数を検証する。実行シーンが分かる場合は供給元も照合する。`ReloadDefinitions(SceneReloadScope::Menus)` は HUD、ポーズ、明示したルートから到達するファイル定義を再構築する。失敗時は直前の登録を維持する。表示中のファイルメニューとポーズを閉じてから再読込する。C++ の登録と供給元は保持する。
+- `AssetCatalog` は素材列挙と用途の分類、`AssetOperations` は一般素材の変更、`standard::CopyStandardGroup` は標準素材の配置と失敗時の復元を担当する。Asset Browser は JSON・Lua を直接変更しない。登録ディレクトリと空でないフォルダも改名・削除できない。通常の画像などを改名しても参照元の自動更新は行わない。
+- 地形の編集データと GLB 入出力は KitStudio の `TerrainMesh` が担当する。Gear はブラシ操作とプレビューを担当する。

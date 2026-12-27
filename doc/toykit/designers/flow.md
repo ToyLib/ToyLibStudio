@@ -29,16 +29,15 @@ Asset Browser で GameFlow.json、Phases.json、会話の JSON を開くと、�
 
 草原と同じルールのステージを作る場合は、`KitGear/Scenes/Field` を新しい ID のフォルダに複製し、配置とフェーズを編集します。HUD も複製する場合はファイル名と内部の ID を新しいシーンに合わせます。**AVAILABLE SCENES** から新しい ID を追加し、行き先と戻り先、プレイヤー死亡時と生成失敗時の遷移をつないで保存します。
 
-[GameApp.cpp](../../../Game/OniTaiji/src/GameApp.cpp) の `SetDefaultFlowScene<onitaiji::FieldScene>()` により、次回起動時に GameFlow.json の未登録ノードを FieldScene として登録します。フォルダだけのシーンは対象外です。Title と Prologue は明示登録した専用クラスが優先されます。共通クラスは受け取った ID を基底の `IScene(id)` に渡します。
+[GameApp.cpp](../../../Game/OniTaiji/src/GameApp.cpp) の `SetDefaultFlowScene<onitaiji::FieldScene>(session.inventory)` により、次回起動時に GameFlow.json の未登録ノードを FieldScene として登録します。フォルダだけのシーンは対象外です。Title と Prologue は明示登録した専用クラスが優先されます。共通クラスは受け取った ID を基底の `IScene(id)` に渡します。
 
 ## 専用クラスのシーンをフローに追加する
 
 1. KitGear 管理中のゲームで `ConfigureGame` に `flow.RegisterScene<EndingScene>();` などを追加し、ビルドします。
-2. 開発者モードを有効にし、シーン編集に対応したゲームを起動します。登録 ID が `Ending` なら、シーンに移動しなくても `KitGear/Scenes/Ending/` が作られます。Gear Config で Scenes の保存先を変更した場合はその設定に従います。Kit 単体、Debug、開発者モードが無効な場合、または `KitGear/` のないゲームでは自動作成しません。
-3. Game Flow Designer で既存のフローを開き、左側の **AVAILABLE SCENES** から **+ Ending** を選びます。編集中なら **Refresh** で未保存の変更を残したまま候補を更新できます。
-4. 必要な線をつないで **Save** を押します。候補に表示されただけではフローは変わりません。
+2. Game Flow Designer で既存のフローを開きます。保存済みのシーンは **AVAILABLE SCENES** から選べます。C++ だけで登録したシーンは **Add scene** で登録 ID（例 `Ending`）を入力します。
+3. 必要な線をつないで **Save** を押します。編集中の候補は **Refresh** で更新できます。
 
-候補はフォルダ名から取得します。C++ で登録を外してもフォルダは残るため、現在も登録している ID を選んでください。
+ゲームを起動してもシーンフォルダは作成されません。独立して動作する Designer は保存済みのフローとシーンフォルダから候補を取得します。C++ の登録と一致するかは起動時に確認します。
 
 ## 最初の接続
 
@@ -85,7 +84,7 @@ EmitSignal("OniTaiji.Started");
 
 ### プロジェクトの一括検証
 
-ゲーム名を選び、**Validate saved project** で保存済みのフローを検証します。シーンフォルダ、フェーズの配置 ID、会話先の台本、イベント定義を照合します。フローで未使用のシーンのフェーズや未参照の台本も検査します。編集中の下書きは含みません。
+ゲーム名を選び、**Validate saved project** で保存済みのフローを検証します。保存済みシーン、フェーズの配置 ID、会話先の台本、イベント定義を照合します。フローで未使用のシーンのフェーズや未参照の台本も検査します。編集中の下書きは含みません。
 
 **Signal / Slot** と一括検証の両方で、シナリオトリガーが参照している台本の送信範囲を確認できます。たとえば Field の MasterEvent で MasterTalk が `OniTaiji.GoSnow` を Phase 宛てに送ると、Field から Snow へのシーン遷移には届きません。イベント名とフィルターが一致する遷移について、発行する台本とノード、送信範囲、遷移先を警告に表示します。ほかの発行元から届く可能性があるため、保存は可能です。
 

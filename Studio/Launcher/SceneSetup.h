@@ -14,30 +14,18 @@ inline void AttachSceneEditor(kit::GameApplication& app, std::string stage = {})
     {
         const auto layout = toy::kit::DefinitionPaths::ScenePath(stage, toy::kit::DefinitionPaths::SceneFile::Layout);
         std::error_code ec;
-        if (!std::filesystem::is_regular_file(toy::kit::DefinitionPaths(*app.GetAssetManager()).Resolve(layout), ec))
+        if (!std::filesystem::is_regular_file(toy::kit::DefinitionPaths(*app.GetAssetManager()).Source(layout), ec))
         {
             stage.clear();
         }
     }
     kit::gear::SceneViewer::Attach(app, app.GetGameFlow(), stage);
     // 開発者モードと登録シーンが確定するのは ConfigureGame の後。
-    app.SetInitialSceneSelector([&app, stage = std::move(stage)](const kit::GameFlow& flow) {
+    app.SetInitialSceneSelector([&app, stage = std::move(stage)](const kit::GameFlow&) {
         auto* ui = kit::gear::ImGuiSystem::Get(app);
         if (!ui || !ui->CanEditScenes())
         {
             return std::string{};
-        }
-        // Flow Designer は未訪問のシーンもフォルダーから候補にする。ID は登録時に検証済み。
-        const kit::DefinitionPaths paths(*app.GetAssetManager());
-        for (const auto& id : flow.RegisteredSceneIDs())
-        {
-            const auto dir = paths.Resolve(kit::DefinitionPaths::Scene(id));
-            std::error_code ec;
-            std::filesystem::create_directories(dir, ec);
-            if (ec)
-            {
-                LogError("Cannot create scene directory %s: %s", dir.string().c_str(), ec.message().c_str());
-            }
         }
         return stage;
     });

@@ -68,6 +68,7 @@ void RunAssetBrowserTests()
     CHECK(lib.Designer(root / "Projectiles/Orb.json") == "AssetDesigner");
     CHECK(lib.Designer(root / "GameFlow.json") == "FlowDesigner");
     CHECK(lib.Designer(source).empty());
+    CHECK(!lib.CanModify(root / "Art/Images"));
     auto dir = lib.Create(root / "Art/Images","Terrain");
     auto file = lib.Create(dir,"Grass.PNG",source);
     CHECK(lib.Logical(file) == "Definitions/Textures/Terrain/Grass.PNG");
@@ -98,6 +99,9 @@ void RunAssetBrowserTests()
     {
         CHECK(rejects([&] { lib.Create(root/"Link","Forbidden"); }));
     }
+    CHECK(rejects([&] { lib.Create(dir,"Fake.JsOn",source); }));
+    CHECK(rejects([&] { lib.Rename(file,"Fake.json"); }));
+    CHECK(rejects([&] { lib.Rename(dir,"Moved"); }));
     auto copy = lib.Create(dir,"Copy.PNG",file);
     CHECK(rejects([&] { lib.Rename(copy,"Grass.PNG"); }));
     file = lib.Rename(file,"Renamed.PNG");
@@ -111,6 +115,10 @@ void RunAssetBrowserTests()
     fs::create_directories(root / "Particles/Fire");
     std::ofstream(root / "Particles/Fire/Trail.json") << "{}";
     const game_entry::ProjectData paths(game);
+    const auto definition = root / "Particles/Fire/Trail.json";
+    CHECK(rejects([&] { lib.Remove(definition); }));
+    CHECK(rejects([&] { lib.Rename(definition, "Trail.txt"); }));
+    CHECK(rejects([&] { lib.Create(root, "Trail.txt", definition); }));
     const toy::kit::DefinitionFiles particles(paths, "Particles");
     CHECK(particles.Require("Trail") == "Definitions/Particles/Fire/Trail.json");
     CHECK(rejects([&] { particles.Require("Missing"); }));

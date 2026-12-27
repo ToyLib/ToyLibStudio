@@ -1,5 +1,6 @@
 #include "KitUI/HUD/HudJson.h"
 #include "KitUI/MenuJson.h"
+#include "KitEvent/EventDocument.h"
 #include "../../ProjectDefaultsCodec.h"
 #include "../../JsonKeys.h"
 #include "../../JsonDocument.h"
@@ -602,10 +603,10 @@ void SaveHudLayout(const DefinitionPaths& paths, const HudLayoutDesc& hud, const
     {
         const auto menu = ReadMenu(paths, hud.pauseMenu);
         if (menu.dynamic) throw std::runtime_error("Pause menu requires static actions");
-        ResolveMenus(paths, menu);
+        ValidateMenuTree(ResolveMenus(paths, menu), ProjectEvents(paths));
     }
     for (const auto& slot : hud.slots)
-        if (slot.menu) ResolveMenus(paths, ReadMenu(paths, slot.menu->id));
+        if (slot.menu) ValidateMenuTree(ResolveMenus(paths, ReadMenu(paths, slot.menu->id)), ProjectEvents(paths));
     const bool saved = detail::SaveJsonFromText(file, data, original);
     if (!saved)
     {

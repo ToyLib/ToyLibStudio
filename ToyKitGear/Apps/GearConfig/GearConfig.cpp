@@ -4,7 +4,7 @@
 #include "GearUI/ImGuiSystem.h"
 #include "../../../Game/ProjectData.h"
 #include "Projects.h"
-#include "StandardAssets.h"
+#include "KitStudio/StandardAssets.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <optional>
@@ -104,9 +104,9 @@ struct GearConfig::Workspace
         ImGui::TextUnformatted(Tr("Copy into the game without overwriting existing files."));
         ImGui::TextUnformatted(Tr("Existing references stay unchanged. Select the copies in each editor."));
         ImGui::Separator();
-        for (size_t i = 0; i < std::size(config::StandardGroups); ++i)
+        for (size_t i = 0; i < std::size(toy::kit::standard::StandardGroups); ++i)
         {
-            const auto& group = config::StandardGroups[i];
+            const auto& group = toy::kit::standard::StandardGroups[i];
             if (!ImGui::Selectable(Label(group.label)))
             {
                 continue;
@@ -118,9 +118,14 @@ struct GearConfig::Workspace
                     const auto root = document->File().parent_path();
                     paths.emplace(game, toy::kit::DefinitionPaths::Config{root, document->settings.Directories(root)});
                 }
-                config::CopyStandardGroup(*paths, i);
+                toy::kit::standard::CopyStandardGroup(*paths, i);
                 status = std::string(Tr(group.label)) + Tr(" copied.");
                 error = false;
+            }
+            catch (const toy::kit::standard::CopyError& e)
+            {
+                status = std::string(Tr(e.message)) + Utf8(e.file);
+                error = true;
             }
             catch (const std::exception& e)
             {

@@ -13,7 +13,7 @@ struct SceneFolders
 
     void Refresh(const toy::kit::DefinitionPaths& paths)
     {
-        ids = toy::kit::ListFlowScenes(paths);
+        ids = toy::kit::SceneCatalog(paths).ids;
     }
 
     auto Candidates(const toy::kit::FlowDocument& flow) const

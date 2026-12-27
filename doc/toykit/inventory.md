@@ -6,7 +6,7 @@
 
 1. Asset Designer の Items で[桃](../../Game/OniTaiji/KitGear/Items/Peach.json)を開きます。名前、説明、アイコン、分類、所持上限、表示順を設定します。ID は初回保存で確定します。
 2. [Object Designer](designers/object.md) で取得対象にアイテム ID を割り当てます。オブジェクトの配置 ID は個々の取得対象を識別し、アイテム ID は同種の所持数をまとめます。
-3. Game は起動時に `LoadItemCatalog(paths)` で定義を読み、プレイ中の `Inventory` を `BindInventory` で各フィールドに渡します。定義変更は次回起動時に反映されます。
+3. Game は起動時に `ProjectDefinitions().Items()` で共有カタログを取得し、セッション用の `Inventory` を作ります。各フィールドはコンストラクタで受け取り、`BindInventory` で接続します。定義変更は次回起動時に反映されます。
 4. 取得成功時に配置が消え、[イベント](../reference/toykit/04-kit-event.md)が発行されます。桃は999個までです。上限時には配置が残り、フェーズの取得回数も増えません。
 
 草原に戻ると桃は再配置されます。中ボス出現にはそのフェーズで3回取得する必要があります。所持数は雪原へ引き継ぎ、タイトルに戻るとリセットします。セーブにはまだ対応していません。

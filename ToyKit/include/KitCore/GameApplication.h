@@ -3,6 +3,7 @@
 #include "Engine/Core/Application.h"
 #include "KitCore/GameFlow.h"
 #include "KitCore/ProjectPaths.h"
+#include "KitCore/ProjectDefinitionResolver.h"
 #include "KitCharacter/CharacterModule.h"
 #include <functional>
 #include <utility>
@@ -33,10 +34,12 @@ public:
 protected:
     // GameFlow.json のうち明示登録のない ID を、共通のシーン型で生成する。
     // 作品ごとに任意で指定する。Scene は ID を受け取るコンストラクタを持つ。
-    template<class Scene>
-    void SetDefaultFlowScene()
+    ProjectDefinitionResolver& ProjectDefinitions() { return mDefinitions.value(); }
+
+    template<class Scene, class... Args>
+    void SetDefaultFlowScene(Args... args)
     {
-        mDefaultFlowScene = [](const std::string& id) { return std::make_unique<Scene>(id); };
+        mDefaultFlowScene = [args...](const std::string& id) { return std::make_unique<Scene>(id, args...); };
     }
 
     // 型だけを登録する。Application が再生成されても同じ定義を重ねない。
@@ -70,7 +73,9 @@ private:
     std::string mProject;
     std::string mTitle;
     std::shared_ptr<const toy::AssetMountTable> mActiveMounts;
+    std::optional<ProjectDefinitionResolver> mDefinitions;
     GameFlow mFlow;
+    void StartProject(const char*& stage);
     InitialSceneSelector mSelectInitial;
     std::function<std::unique_ptr<IScene>(const std::string&)> mDefaultFlowScene;
 };

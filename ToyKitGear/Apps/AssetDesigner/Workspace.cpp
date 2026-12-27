@@ -66,8 +66,8 @@ struct AssetDesigner::Workspace
         for (auto folder : folders)
         {
             auto& list = files[folder];
-            for (auto& file : project.Paths().Files(folder, {".json"}))
-                if (Folder(file) == folder) list.push_back(file);
+            for (const auto& file : toy::kit::assets::Definitions(project.Paths(), folder))
+                list.push_back(file);
         }
     }
 

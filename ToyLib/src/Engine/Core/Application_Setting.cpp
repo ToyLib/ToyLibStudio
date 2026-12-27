@@ -1,10 +1,34 @@
 #include "Utils/Log.h"
+#include "Engine/Core/StartupSettings.h"
 #include "Engine/Core/Application.h"
 #include "Utils/JsonHelper.h"
 #include "Render/RenderBackendState.h"
 #include "Audio/AudioSystem.h"
 
 namespace toy {
+static StartupSettings DecodeStartupSettings(const nlohmann::json& data)
+{
+    StartupSettings settings;
+    JsonHelper::GetString(data, "renderer_backend", settings.backend);
+    if (data.contains("developerMode"))
+    {
+        const auto& dev = data.at("developerMode");
+        JsonHelper::GetBool(dev, "enabled", settings.developer);
+        JsonHelper::GetBool(dev, "editorWindow", settings.editorWindow);
+        JsonHelper::GetString(dev, "language", settings.language);
+        JsonHelper::GetString(dev, "theme", settings.theme);
+    }
+    return settings;
+}
+
+StartupSettings ReadStartupSettings()
+{
+    nlohmann::json data;
+    if (!JsonHelper::LoadWithUserOverride("ToyLib/Settings/Application_Settings.json",
+                                          "Game/Settings/System/Application_Settings.json", data, false)) return {};
+    return DecodeStartupSettings(data);
+}
+
 
 //=============================================================
 // Application::LoadSettings
@@ -33,11 +57,10 @@ bool Application::LoadSettings(const std::string& defaultPath, const std::string
     // 描画バックエンド
     //   "renderer_backend": "GL" "VK"
     //---------------------------------------------------------
+    const auto startup = DecodeStartupSettings(data);
     if (RenderBackendState::Get().Type() == RenderBackendType::Unknown)
     {
-        std::string backend;
-        JsonHelper::GetString(data, "renderer_backend", backend);
-        RenderBackendState::Get().Set(ParseRenderBackend(backend));
+        RenderBackendState::Get().Set(ParseRenderBackend(startup.backend));
     }
 
     //---------------------------------------------------------
@@ -88,8 +111,8 @@ bool Application::LoadSettings(const std::string& defaultPath, const std::string
     // Developer Mode
     //   developerMode.editorWindow は未指定なら従来のゲーム画面内表示。
     //---------------------------------------------------------
-    JsonHelper::GetBool(data["developerMode"], "enabled", mDeveloperMode);
-    JsonHelper::GetBool(data["developerMode"], "editorWindow", mEditorWindow);
+    mDeveloperMode = startup.developer;
+    mEditorWindow = startup.editorWindow;
 
     
     toy::Log("Loaded Application settings from %s (override: %s)", defaultPath.c_str(), userPath.c_str());

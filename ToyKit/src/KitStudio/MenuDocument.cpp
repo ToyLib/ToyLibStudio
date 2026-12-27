@@ -53,16 +53,7 @@ std::vector<std::string> MenuDocument::EventNames() const
 MenuTree MenuDocument::Preview(const MenuDesc& draft) const
 {
     auto tree = ResolveMenus(paths, draft);
-    const auto events = ProjectEvents(paths);
-    for (const auto& [id, menu] : tree)
-        for (const auto& item : menu.items)
-        {
-            if (item.action != MenuActionType::EmitEvent) continue;
-            const auto* event = events.Find(item.target);
-            if (!event || (event->defaultScope != EventScope::Scene && event->defaultScope != EventScope::Game))
-                throw std::invalid_argument("Invalid menu event: " + item.target);
-            event->ValidatePayload({});
-        }
+    ValidateMenuTree(tree, ProjectEvents(paths));
     return tree;
 }
 

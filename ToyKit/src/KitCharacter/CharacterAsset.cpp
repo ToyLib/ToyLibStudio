@@ -1,3 +1,4 @@
+#include "KitCore/Icon.h"
 #include "KitCharacter/CharacterFile.h"
 #include "KitCharacter/CharacterAsset.h"
 
@@ -51,6 +52,7 @@ SkillProjectiles ResolveSkills(CharacterDefinitions& definitions, const Definiti
     SkillProjectiles result;
     for (const auto& action : data.actions)
     {
+        RequireIcon(paths, action.icon);
         if (action.type == SkillType::Melee || result.contains(action.projectile)) continue;
         result.emplace(action.projectile, definitions.Projectile(paths, action.projectile));
     }

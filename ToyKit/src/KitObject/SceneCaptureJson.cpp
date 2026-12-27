@@ -9,6 +9,24 @@
 #include "../JsonKeys.h"
 
 namespace toy::kit {
+std::set<std::string> ListCaptureIds(const DefinitionPaths& paths)
+{
+    namespace fs = std::filesystem;
+    std::set<std::string> options;
+    for (const auto& dir : {paths.Directory(DefinitionPaths::Captures),
+                            paths.Resolve(DefinitionPaths::StandardTemplates(DefinitionPaths::Captures))})
+    {
+        std::error_code ec;
+        for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec))
+        {
+            const auto& path = it->path();
+            const auto id = path.stem().string();
+            if (!it->is_symlink(ec) && it->is_regular_file(ec) && path.extension() == ".json" && DefinitionPaths::ValidId(id)) options.insert(id);
+        }
+    }
+    return options;
+}
+
 namespace {
 using Json = nlohmann::json;
 constexpr std::array modes{"Fixed", "Mirror", "Water"};

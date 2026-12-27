@@ -22,7 +22,7 @@
 #include "KitCharacter/CharacterResolver.h"
 #include "CharacterDesigner/Project.h"
 #include "GearConfig/Projects.h"
-#include "GearConfig/StandardAssets.h"
+#include "KitStudio/StandardAssets.h"
 #include "KitScene/IScene.h"
 #include "KitCore/GameApplication.h"
 #include "FlowDesigner/SceneFolders.h"
@@ -278,6 +278,7 @@ void GearConfigSaving()
 // 標準アセットの配置と参照先を検証し、プロジェクト側のファイルとの競合も確認する。
 void StandardAssets()
 {
+    using namespace toy::kit::standard;
     namespace fs = std::filesystem;
     using namespace studio::config;
     const auto root = NewTestDirectory("StandardAssets");
@@ -593,7 +594,11 @@ void FlowSceneFolders()
     run(true, false);
     CHECK(!fs::exists(maps));
     run(true, true);
-    CHECK(fs::is_directory(maps / "Title") && fs::is_empty(maps / "Ending"));
+    CHECK(!fs::exists(maps));
+    CHECK((toy::kit::SceneCatalog(game_entry::ProjectData(game), {"Ending"}).ids == std::vector<std::string>{"Ending","Title"}));
+    CHECK(!fs::exists(maps));
+    fs::create_directories(maps / "Title");
+    fs::create_directories(maps / "Ending");
     CHECK(!fs::exists(studio / "Outside") && !fs::exists(studio / "Scenes"));
     std::ofstream(maps / "Title/Keep.txt") << "keep";
     run(true, true);

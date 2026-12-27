@@ -591,7 +591,7 @@ struct Application::Workspace
                 failed = false;
             }
         }
-        if (library->Writable(selected))
+        if (library->CanModify(selected))
         {
             if (kind != Kind::Folder && ImGui::Button(Label("Duplicate"),{-1,0}))
             {
@@ -609,6 +609,7 @@ struct Application::Workspace
         else if (kind != Kind::Folder)
         {
             ImGui::SeparatorText(Tr("Read only"));
+            if (library->Managed(selected)) return;
             ImGui::TextWrapped(Tr("Destination: %s"),Utf8(library->Logical(target)).c_str());
             if (ImGui::BeginCombo("##target",Tr("Choose Project folder")))
             {

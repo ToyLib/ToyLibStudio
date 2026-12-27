@@ -1,4 +1,6 @@
 #pragma once
+#include <memory>
+#include <stdexcept>
 #include "KitItem/ItemCatalog.h"
 
 namespace toy::kit {
@@ -12,8 +14,12 @@ struct ItemStack
 class Inventory
 {
 public:
-    explicit Inventory(ItemCatalog catalog) : catalog(std::move(catalog)) {}
-    const ItemCatalog& Catalog() const { return catalog; }
+    explicit Inventory(std::shared_ptr<const ItemCatalog> definitions) : catalog(std::move(definitions))
+    {
+        if (!catalog) throw std::invalid_argument("Missing item catalog");
+    }
+    explicit Inventory(ItemCatalog definitions) : Inventory(std::make_shared<const ItemCatalog>(std::move(definitions))) {}
+    const ItemCatalog& Catalog() const { return *catalog; }
     int Count(const std::string& id) const;
     bool Has(const std::string& id, int count = 1) const;
     bool CanAdd(const std::string& id, int count = 1) const;
@@ -22,7 +28,7 @@ public:
     std::vector<ItemStack> Items() const;
     void Clear() { counts.clear(); }
 private:
-    ItemCatalog catalog;
+    std::shared_ptr<const ItemCatalog> catalog;
     std::map<std::string, int> counts;
 };
 } // namespace toy::kit

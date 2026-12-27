@@ -400,7 +400,7 @@ void SceneViewer::DrawPanel()
     }
     else if (mTab == SceneEditorTab::Menu)
     {
-        session.menu.Draw(session.owner->MenuProviderIds());
+        session.menu.Draw(session.owner->MenuProviderIds(), [&] { return session.owner->ReloadDefinitions(SceneReloadScope::Menus); });
     }
     else if (mTab == SceneEditorTab::Audio)
     {

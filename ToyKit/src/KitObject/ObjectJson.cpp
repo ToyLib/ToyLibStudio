@@ -320,10 +320,22 @@ ObjectDesc ReadObject(const std::filesystem::path& file)
 //  original が空なら新規作成する。更新時はディスク上の定義と読み込み時の内容を照合し、
 //  外部で変更されていなければバックアップを取って置き換える。
 //=============================================================================
+static void ValidateReferences(const DefinitionPaths& paths, const ObjectDesc& object)
+{
+    if (object.interaction && object.interaction->IsCollect()) ReadItem(paths, object.interaction->itemId);
+}
+
+ObjectDesc ReadProjectObject(const DefinitionPaths& paths, const std::filesystem::path& file)
+{
+    auto object = ReadObject(file);
+    ValidateReferences(paths, object);
+    return object;
+}
+
 void SaveObject(const DefinitionPaths& paths, const std::filesystem::path& file, const ObjectDesc& object, const ObjectDesc* original)
 {
     paths.RequireJsonFile(DefinitionPaths::Objects, file, object.id);
-    if (object.interaction && object.interaction->IsCollect()) ReadItem(paths, object.interaction->itemId);
+    ValidateReferences(paths, object);
     auto data = Encode(object);
     detail::SaveDefinition(file, data, original, ReadObject, [](const auto& value) {
         return Encode(value);

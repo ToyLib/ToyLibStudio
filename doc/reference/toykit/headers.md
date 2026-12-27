@@ -101,13 +101,15 @@
 | [`KitCore/FlowDefinition.h`](../../../ToyKit/include/KitCore/FlowDefinition.h) | `FlowDefinition` | 個別 |
 | [`KitCore/FlowDocument.h`](../../../ToyKit/include/KitCore/FlowDocument.h) | `FlowDocument` | 個別 |
 | [`KitCore/FlowJson.h`](../../../ToyKit/include/KitCore/FlowJson.h) | — | 直接 |
-| [`KitCore/FlowProject.h`](../../../ToyKit/include/KitCore/FlowProject.h) | `ScenePlacements`, `ScenarioTransition`, `FlowScene`, `FlowProject`, `ScenarioFile`, `PhaseFile` | 個別 |
+| [`KitCore/FlowProject.h`](../../../ToyKit/include/KitCore/FlowProject.h) | `ScenePlacements`, `ScenarioTransition`, `FlowScene`, `FlowProject`, `SceneCatalog`, `ScenarioFile`, `PhaseFile` | 個別 |
 | [`KitCore/GameApplication.h`](../../../ToyKit/include/KitCore/GameApplication.h) | `GameApplication` | 直接 |
 | [`KitCore/GameFlow.h`](../../../ToyKit/include/KitCore/GameFlow.h) | `FlowState`, `GameFlow` | 直接 |
+| [`KitCore/Icon.h`](../../../ToyKit/include/KitCore/Icon.h) | — | 個別 |
 | [`KitCore/KitStateMachine.h`](../../../ToyKit/include/KitCore/KitStateMachine.h) | `KitStateMachine` | 直接 |
 | [`KitCore/LuaSourceCache.h`](../../../ToyKit/include/KitCore/LuaSourceCache.h) | `LuaSourceCache` | 個別 |
 | [`KitCore/ProjectDefaults.h`](../../../ToyKit/include/KitCore/ProjectDefaults.h) | `ProjectDefaults` | 直接 |
 | [`KitCore/ProjectDefaultsJson.h`](../../../ToyKit/include/KitCore/ProjectDefaultsJson.h) | — | 直接 |
+| [`KitCore/ProjectDefinitionResolver.h`](../../../ToyKit/include/KitCore/ProjectDefinitionResolver.h) | `StartupError`, `ProjectDefinitionResolver` | 個別 |
 | [`KitCore/ProjectPaths.h`](../../../ToyKit/include/KitCore/ProjectPaths.h) | `ProjectPaths` | 直接 |
 
 ## KitEvent
@@ -275,6 +277,8 @@
 
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
+| [`KitStudio/AssetCatalog.h`](../../../ToyKit/include/KitStudio/AssetCatalog.h) | `Kind`, `DefinitionKind`, `AssetCatalog` | 個別 |
+| [`KitStudio/AssetOperations.h`](../../../ToyKit/include/KitStudio/AssetOperations.h) | `AssetOperations` | 個別 |
 | [`KitStudio/AssetReferences.h`](../../../ToyKit/include/KitStudio/AssetReferences.h) | `DefinitionFiles` | 個別 |
 | [`KitStudio/BehaviorProject.h`](../../../ToyKit/include/KitStudio/BehaviorProject.h) | `BehaviorCatalog`, `BehaviorEdit`, `BehaviorSave`, `BehaviorProject` | 個別 |
 | [`KitStudio/DirectorySettings.h`](../../../ToyKit/include/KitStudio/DirectorySettings.h) | `DirectorySettings` | 個別 |
@@ -283,7 +287,9 @@
 | [`KitStudio/ItemDocument.h`](../../../ToyKit/include/KitStudio/ItemDocument.h) | `ItemDocument` | 個別 |
 | [`KitStudio/MenuDocument.h`](../../../ToyKit/include/KitStudio/MenuDocument.h) | `MenuDocument` | 個別 |
 | [`KitStudio/ProjectileDocument.h`](../../../ToyKit/include/KitStudio/ProjectileDocument.h) | `ProjectileDocument` | 個別 |
+| [`KitStudio/StandardAssets.h`](../../../ToyKit/include/KitStudio/StandardAssets.h) | `CopyError`, `AssetGroup` | 個別 |
 | [`KitStudio/TerrainDocument.h`](../../../ToyKit/include/KitStudio/TerrainDocument.h) | `TerrainDocument` | 直接 |
+| [`KitStudio/TerrainMesh.h`](../../../ToyKit/include/KitStudio/TerrainMesh.h) | `TerrainMesh` | 個別 |
 
 ## KitTerrain
 

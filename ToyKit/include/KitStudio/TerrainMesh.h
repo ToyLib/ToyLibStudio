@@ -13,7 +13,7 @@
 #include <stdexcept>
 #include <vector>
 
-namespace toy::kit::gear {
+namespace toy::kit {
 
 // Studio の単一プリミティブ地形。元の BIN 内の位置と法線以外はそのまま残す。
 class TerrainMesh
@@ -396,4 +396,4 @@ public:
         }
     }
 };
-} // namespace toy::kit::gear
+} // namespace toy::kit

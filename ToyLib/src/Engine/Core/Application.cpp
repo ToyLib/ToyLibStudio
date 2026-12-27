@@ -260,11 +260,19 @@ bool Application::Initialize()
     // InitGame() で最初のシーンが BGM や効果音を再生できるようにする。
     mAudioSystem->Initialize();
 
-    LoadData();
-    InitGame();
-    if (mApplicationUI)
+    // Renderer, UI, input and audio are ready here, so full shutdown is safe.
+    try
     {
-        mApplicationUI->OnGameStarted();
+        LoadData();
+        InitGame();
+        if (mApplicationUI) mApplicationUI->OnGameStarted();
+    }
+    catch (const std::exception& e)
+    {
+        toy::LogError("Application startup failed: %s", e.what());
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Application startup failed", e.what(), mWindow);
+        Shutdown();
+        return false;
     }
 
     mIsActive   = true;

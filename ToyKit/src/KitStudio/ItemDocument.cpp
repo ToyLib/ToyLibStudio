@@ -1,3 +1,4 @@
+#include "KitCore/Icon.h"
 #include "KitStudio/ItemDocument.h"
 #include "KitObject/ObjectJson.h"
 #include "../KitCore/SourceFile.h"
@@ -54,8 +55,7 @@ void ItemDocument::Save(const ItemDesc& draft)
     if (!IsNew() && draft.id != baseline.id) throw std::invalid_argument("Item ID changed");
     auto next = draft;
     auto text = ItemJson(next);
-    if (!next.icon.empty() && !std::filesystem::is_regular_file(paths.RequireDefinitionFile(next.icon)))
-        throw std::invalid_argument("Missing item icon: " + next.icon);
+    RequireIcon(paths, next.icon);
     if (ParseItem(text) != next) throw std::runtime_error("Item round trip failed");
     if (!detail::SaveJsonFromText(Destination(next.id), nlohmann::json::parse(text), source))
         throw std::runtime_error("Cannot save item. Check for external changes and reload.");

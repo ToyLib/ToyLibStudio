@@ -390,13 +390,9 @@ std::vector<CharacterEntry> ListCharacters(const toy::kit::DefinitionPaths& path
 {
     const auto directory = paths.SourceDirectory(toy::kit::DefinitionPaths::Characters);
     std::vector<CharacterEntry> entries;
-    for (const auto& item : fs::recursive_directory_iterator(directory, fs::directory_options::skip_permission_denied))
+    for (const auto& logical : paths.Files(toy::kit::DefinitionPaths::Characters, {".json"}))
     {
-        const auto& file = item.path();
-        if (file.extension() != ".json" || item.is_symlink() || !item.is_regular_file())
-        {
-            continue;
-        }
+        const auto file = paths.Source(logical);
         auto label = Utf8(file.lexically_relative(directory).replace_extension());
         try
         {

@@ -1,3 +1,4 @@
+#include "KitCore/Icon.h"
 #include "../JsonDocument.h"
 #include "../ProjectDefaultsCodec.h"
 #include "CharacterValidation.h"
@@ -404,14 +405,7 @@ void ReadSkills(const Json& data, CharacterDesc& c)
             throw std::invalid_argument("Missing magic name: " + a.id);
         if (a.usableFromMenu && (type != "Heal" || a.category != SkillCategory::Magic))
             throw std::invalid_argument("Invalid menu skill: " + a.id);
-        if (!a.icon.empty())
-        {
-            const std::filesystem::path path(a.icon);
-            if (!a.icon.starts_with(DefinitionPaths::Prefix(DefinitionPaths::Textures)) ||
-                path.lexically_normal().generic_string() != a.icon || !path.has_filename() ||
-                a.icon.find_first_of("\\:") != a.icon.npos || a.icon.find('\0') != a.icon.npos)
-                throw std::invalid_argument("Invalid skill icon: " + a.icon);
-        }
+        ValidateIcon(a.icon);
         a.start = Number(row.at("start"), 0.f, 1.f);
         a.end = Number(row.at("end"), a.start, 1.f);
         a.trail = row.at("trail");
@@ -727,7 +721,7 @@ std::vector<SlotSource> ReadSlotSources(const DefinitionPaths& paths)
     }
     for (const auto& type : emitters) sources.push_back({SourceKind::Definition, type});
     std::set<std::string> ids;
-    for (const auto& scene : ListFlowScenes(paths))
+    for (const auto& scene : SceneCatalog(paths).ids)
     {
         const auto path = paths.Source(DefinitionPaths::ScenePath(scene, DefinitionPaths::SceneFile::Layout));
         if (path.empty()) continue;
@@ -763,6 +757,7 @@ void SaveCharacter(const DefinitionPaths& paths, const std::filesystem::path& di
 {
     const auto data = Encode(c);
     Decode(data);
+    for (const auto& action : c.actions) RequireIcon(paths, action.icon);
     if (!c.sceneSlots.empty())
     {
         const auto registry = ProjectEvents(paths);

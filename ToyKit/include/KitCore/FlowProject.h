@@ -37,7 +37,12 @@ struct FlowProject
     std::vector<ScenarioTransition> ScenarioTransitions() const;
 };
 
-std::vector<std::string> ListFlowScenes(const DefinitionPaths& paths);
+struct SceneCatalog
+{
+    std::vector<std::string> ids;
+    explicit SceneCatalog(const DefinitionPaths& paths, const std::vector<std::string>& registered = {},
+                          const FlowDefinition* loaded = nullptr);
+};
 ScenePlacements ReadScenePlacements(const DefinitionPaths& paths, const std::filesystem::path& scene);
 FlowProject ReadFlowProject(const DefinitionPaths& paths);
 

@@ -212,6 +212,9 @@ bool IScene::ReloadDefinitions(SceneReloadScope scope)
     if (!mApp || !mResolver) return false;
     switch (scope)
     {
+    case SceneReloadScope::Menus:
+        try { LoadMenus(mMenuRoots, &mHud.Layout()); return true; }
+        catch (const std::exception& e) { toy::LogWarn("Reload menus: %s", e.what()); return false; }
     case SceneReloadScope::SpawnAssets:
         ReloadSpawnAssets();
         return true;
@@ -335,6 +338,7 @@ void IScene::Unload()
     mResultMenu = nullptr;
     CloseMenus();
     mMenus.clear();
+    mMenuRoots.clear();
     mMenuProviders.clear();
     mMenuConfirm = nullptr;
     mHud = {};

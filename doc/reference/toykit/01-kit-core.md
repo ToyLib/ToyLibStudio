@@ -29,7 +29,9 @@ KitGear 管理中のゲームを Gear フル構成かつ開発者モードで起
 
 [OniTaiji の GameApp](../../../Game/OniTaiji/src/GameApp.cpp) は `ConfigureGame` で各シーンを登録し、[Game Flow Designer](../../toykit/designers/flow.md) で作成した `KitGear/GameFlow.json` から初期シーンと遷移先を読み込みます。登録と通常の遷移は開発者モードがオフでも使えます。既存の `unique_ptr` を渡す方法も使えますが、F9 の移動先には明示登録と自動登録で確定した IDが並びます。登録 ID は `DefinitionPaths::ValidId` で検証します。
 
-Studio のランチャーまたは `--game` で、KitGear 管理中の作品を Gear フルかつ開発者モードで起動すると、[Studio の起動処理](../../../Studio/Launcher/SceneSetup.h) が自動登録を含む有効なシーン ID ごとにシーンフォルダを作ります。未訪問のシーンも [Game Flow Designer の追加候補](../../toykit/designers/flow.md#専用クラスのシーンをフローに追加する) に表示できます。既存のファイルやフローは変更しません。Kit 単体と Gear Debug ではフォルダを作成しません。
+[Studio の起動処理](../../../Studio/Launcher/SceneSetup.h) は開始シーンを選択します。シーンフォルダの作成は行いません。`SceneCatalog(paths, flow.RegisteredSceneIDs()).ids` は登録 ID、フローのノード、保存済みフォルダをまとめた候補です。実際の移動には `GameFlow::HasScene` で登録を確認します。[専用クラスの追加手順](../../toykit/designers/flow.md#専用クラスのシーンをフローに追加する) も参照してください。
+
+`ConfigureGame` では `ProjectDefinitions().Items()` で読み取り専用のカタログを取得できます。同一の起動中は共有されます。所持数は作品側の `Inventory` に保持し、`SetDefaultFlowScene<Scene>(args...)` でシーン ID に続くコンストラクタ引数として渡せます。
 
 `GameApplication::SetInitialSceneSelector` に登録した関数は、`ConfigureGame` の後に一度だけ呼ばれます。戻り値の登録 ID が有効で、フロー定義がある場合はその定義にも含まれていれば、今回だけそのシーンから始まります。それ以外は通常の開始シーンを使います。フロー定義が必須の作品では、この指定を使う場合も定義が必要です。
 
@@ -94,6 +96,8 @@ F10 の編集中に移動や再読み込みを選ぶと、下書きを破棄す�
 | `IScene::RegisterMenu(desc, handler = {})` | シーンにメニュー定義を登録します。EmitEvent の決定時は ID とイベント名を同期通知します。 |
 | `IScene::PartyMembers()` | 活動中のプレイヤーと仲間を順に TargetHandle で返します。決定時には現在の一覧から対象を確認します。 |
 | `IScene::RefreshDetailMenu(id, message)` | 開いている詳細一覧の内容を再取得し、選択を維持して結果を表示します。 |
+| `IScene::RequireMenu(id)` | シーンで使うファイルメニューを子メニューまで解決し、イベントと供給元を検査します。供給元を先に登録してください。 |
+| `IScene::ReloadDefinitions(SceneReloadScope::Menus)` | メニューとポーズを閉じてから実行します。失敗時は false を返し、直前の登録を保持します。 |
 | `IScene::RegisterMenuProvider(id, provider, select = {})` / `MenuProviderIds()` | 動的一覧の供給元を登録し、登録済み ID を列挙します。[持ち物](../../toykit/inventory.md)を参照してください。 |
 | `IScene::OpenMenu(id)` / `IsMenuOpen(id)` / `CloseMenu(id)` | ID で表示・状態確認・最前面の終了を行います。未登録ならプロジェクトのメニュー定義を読み込みます。各操作は成功または状態を bool で返します。 |
 | `EnablePauseMenu(desc, handler = {})` / `IsPauseMenuOpen()` / `ClosePauseMenu()` | 共通ポーズメニューを設定し、開閉状態の確認や明示的な終了を行います。 |

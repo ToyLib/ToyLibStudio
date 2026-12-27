@@ -339,7 +339,7 @@ void IntegratedWorkspace()
     struct Cleanup { fs::path path; ~Cleanup() { std::error_code ec; fs::remove_all(path,ec); } } cleanup{game};
     for (const auto& entry : fs::recursive_directory_iterator(source))
     {
-        if (entry.path().extension() != ".json") continue;
+        if (entry.path().extension() != ".json" && entry.path().extension() != ".png") continue;
         auto dest = game / "KitGear" / entry.path().lexically_relative(source);
         fs::create_directories(dest.parent_path());
         fs::copy_file(entry.path(), dest);
@@ -714,6 +714,9 @@ void PhaseEditing()
     CHECK(character::ReadCharacter(temp / "Characters/Master.json") == master);
     fs::create_directories(scene);
     fs::create_directories(temp / "Objects");
+    fs::copy(root / "Items", temp / "Items", fs::copy_options::recursive);
+    fs::create_directories(temp / "Textures/Items");
+    fs::copy_file(root / "Textures/Items/Peach.png", temp / "Textures/Items/Peach.png");
     fs::copy_file(root / "Objects/Peach.json", temp / "Objects/Peach.json");
     fs::copy_file(root / "Scenes/Field/Layout.json",scene / "Layout.json");
     PhaseDraft draft;

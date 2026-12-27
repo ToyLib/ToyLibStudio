@@ -231,8 +231,8 @@ void RunLaunchModeTests()
     edit(layout, false, "Title");
     edit("Definitions/Other/Run/Layout.json", true, "Title");
     edit(layout, true, "Run");
-    CHECK(fs::is_directory(studio / "Scenes/Unvisited") && !fs::exists(studio / "Invalid"));
-    CHECK((kit::ListFlowScenes(game_entry::ProjectData(project)) ==
+    CHECK(!fs::exists(studio / "Scenes/Unvisited") && !fs::exists(studio / "Invalid"));
+    CHECK((kit::SceneCatalog(game_entry::ProjectData(project), {"Title","Run","Unvisited","../Invalid"}).ids ==
            std::vector<std::string>{"Run", "Title", "Unvisited"}));
     CHECK(fs::file_size(game_entry::ProjectData(project).Resolve(layout)) == 2);
     edit("Definitions/Scenes/Unvisited/Layout.json", true, "Title");
@@ -258,9 +258,9 @@ void RunLaunchModeTests()
     auto& game = dynamic_cast<Game&>(*invalid);
     bool rejected = false;
     try { game.InitGame(); }
-    catch (const std::invalid_argument& error)
+    catch (const kit::StartupError& error)
     {
-        rejected = std::string(error.what()).find("Example.Unknown") != std::string::npos;
+        rejected = error.stage.ends_with("GameFlow.json") && std::string(error.what()).find("Example.Unknown") != std::string::npos;
     }
     CHECK(rejected && !game.GetGameFlow().CurrentScene());
     fs::current_path(cwd);
