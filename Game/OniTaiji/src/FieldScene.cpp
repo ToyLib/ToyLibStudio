@@ -3,6 +3,12 @@
 
 namespace onitaiji {
 
+void FieldScene::ProcessInput(const toy::InputState& input)
+{
+    if (input.Pressed(toy::Button::X) && OpenMenu("MainMenu")) return;
+    IScene::ProcessInput(input);
+}
+
 void FieldScene::SpawnCharacters()
 {
     mPlayer = SpawnLayoutPlayer({}, {.requiresCombat = true});

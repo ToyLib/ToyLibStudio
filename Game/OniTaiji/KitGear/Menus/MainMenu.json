@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "id": "MainMenu",
+  "title": "メニュー",
+  "pauseGame": true,
+  "items": [
+    {"label": "持ち物", "action": "OpenMenu", "target": "Inventory"},
+    {"label": "閉じる", "action": "Close"}
+  ]
+}

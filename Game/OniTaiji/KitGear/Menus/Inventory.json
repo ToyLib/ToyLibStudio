@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "id": "Inventory",
+  "title": "持ち物",
+  "pauseGame": true,
+  "width": 600,
+  "itemHeight": 42,
+  "dynamic": {
+    "provider": "PlayerInventory",
+    "layout": "DetailList",
+    "visibleRows": 6,
+    "emptyText": "まだ何も持っていません。",
+    "showIcon": true,
+    "showValue": true,
+    "showDescription": true
+  }
+}

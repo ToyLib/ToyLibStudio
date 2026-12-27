@@ -35,7 +35,19 @@ std::string Application::ConfigureGame(toy::kit::GameFlow& flow)
         if (event != GameFlow::SceneEvent::Ready) return;
         if (flow.CurrentRegisteredID() == onitaiji::TitleScene::SceneID) session.inventory->Clear();
         if (auto* field = dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene()))
+        {
             field->BindInventory(session.inventory);
+            field->RegisterMenuProvider("PlayerInventory", [bag = session.inventory] {
+                std::vector<MenuEntry> rows;
+                for (const auto& stack : bag->Items())
+                {
+                    const auto& item = *bag->Catalog().Find(stack.itemId);
+                    rows.push_back({item.id, item.name, "× " + std::to_string(stack.count),
+                                    item.description, item.icon});
+                }
+                return rows;
+            });
+        }
     });
     flow.RegisterScene<onitaiji::TitleScene>();
     flow.RegisterScene<onitaiji::PrologueScene>();

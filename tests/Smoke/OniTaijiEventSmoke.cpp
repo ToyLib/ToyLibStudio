@@ -1,3 +1,4 @@
+#include "KitUI/DetailListActor.h"
 #include "Physics/PhysWorld.h"
 #include "KitCore/FlowProject.h"
 #include <algorithm>
@@ -151,6 +152,33 @@ int main(int argc, char** argv)
         }
     };
     checkClock(*field, "時刻 07 : 23");
+    auto checkInventory = [&](int count) {
+        auto* scene = flow.CurrentScene();
+        CHECK(scene->MenuProviderIds() == std::vector<std::string>{"PlayerInventory"});
+        auto press = [&](toy::Button b) { step(toy::InputState::FromPressed({b})); step(); };
+        press(toy::Button::X);
+        CHECK(scene->IsMenuOpen("MainMenu") && ui->IsGamePaused());
+        auto* parent = dynamic_cast<toy::ChoiceListActor*>(ui->GetTop());
+        CHECK(parent && parent->GetItemCount() == 2);
+        press(toy::Button::A);
+        auto* list = dynamic_cast<DetailListActor*>(ui->GetTop());
+        CHECK(list && scene->IsMenuOpen("Inventory") && ui->IsGamePaused());
+        const auto& entries = list->Entries();
+        if (!count) CHECK(entries.empty());
+        else
+        {
+            CHECK(entries.size() == 1 && entries[0].id == "Peach" && entries[0].label == "桃");
+            CHECK(entries[0].value == "× " + std::to_string(count));
+            CHECK(!entries[0].description.empty() && !entries[0].icon.empty());
+        }
+        press(toy::Button::A);
+        CHECK(ui->GetTop() == list && app.Items().Count("Peach") == count);
+        press(toy::Button::B);
+        CHECK(ui->GetTop() == parent && parent->GetSelectedIndex() == 0 && ui->IsGamePaused());
+        press(toy::Button::B);
+        CHECK(!scene->IsMenuOpen("MainMenu") && !ui->IsGamePaused());
+    };
+    checkInventory(0);
     const auto pause = field->GetPauseMenuItems();
     CHECK(pause.size() == 1 && pause.front().label == "雪原へ移動" && !pause.front().closeMenu);
     const auto* layout = field->GetSceneLayoutDesc();
@@ -256,6 +284,7 @@ int main(int argc, char** argv)
         CHECK(picked.size() == before + 1);
     }
     CHECK(app.Items().Count("Peach") == peachCount);
+    checkInventory(peachCount);
     CHECK(picked.size() == peachCount && midBossEntries == 1 && field->Phases().Current() == "MidBoss");
     CHECK(!master(field));
     for (int i = 0; i < 20; ++i) step();
@@ -310,6 +339,7 @@ int main(int argc, char** argv)
     CHECK(goSnow == 1);
     ready();
     CHECK(app.Items().Count("Peach") == peachCount);
+    checkInventory(peachCount);
     auto* snow = dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene());
     CHECK(snow && snow->AllowsPause() && std::string_view(snow->GetSceneID()) == "Snow");
     CHECK(snow->CapturePresets().contains("PlayerCamera"));
