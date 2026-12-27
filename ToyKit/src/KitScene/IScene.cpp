@@ -335,6 +335,7 @@ void IScene::Unload()
     mResultMenu = nullptr;
     CloseMenus();
     mMenus.clear();
+    mMenuProviders.clear();
     mMenuConfirm = nullptr;
     mHud = {};
     mHudFile.clear();

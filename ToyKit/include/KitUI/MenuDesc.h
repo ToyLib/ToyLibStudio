@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -19,6 +20,20 @@ struct MenuItemDesc
     bool operator==(const MenuItemDesc&) const = default;
 };
 
+enum class MenuLayout { ChoiceList, DetailList };
+
+struct DynamicMenuDesc
+{
+    std::string provider;
+    MenuLayout layout = MenuLayout::DetailList;
+    int visibleRows = 6;
+    std::string emptyText;
+    bool showIcon = true;
+    bool showValue = true;
+    bool showDescription = true;
+    bool operator==(const DynamicMenuDesc&) const = default;
+};
+
 struct MenuDesc
 {
     std::string id;
@@ -28,6 +43,8 @@ struct MenuDesc
     std::vector<MenuItemDesc> items;
     float width { 300.f };
     float itemHeight { 36.f };
+    std::optional<DynamicMenuDesc> dynamic; // items と排他
+    bool ValidSource() const;
     bool operator==(const MenuDesc&) const = default;
 };
 

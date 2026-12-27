@@ -7,7 +7,13 @@
 namespace toy::kit {
 
 using MenuHandler = std::function<void(const std::string& menuId, const std::string& event)>;
-using MenuItemsProvider = std::function<std::vector<MenuItemDesc>()>;
+// 動的な一覧の表示値。定義 JSON に保存せず、開くたびに再取得する。
+struct MenuEntry
+{
+    std::string id, label, value, description, icon;
+    bool enabled = true;
+};
+using MenuItemsProvider = std::function<std::vector<MenuEntry>()>;
 
 // 表示中だけ使う実行用の項目。Desc にコールバックを持ち込まない。
 struct MenuAction

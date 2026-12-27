@@ -1,3 +1,4 @@
+#include "KitUI/DetailListActor.h"
 #include "KitCharacter/StateGraphJson.h"
 #include "KitCharacter/CharacterAsset.h"
 #include "KitObject/ObjectJson.h"
@@ -2944,7 +2945,7 @@ void CheckMenus(toy::Application& app)
     auto* ui = app.GetUIStack();
     auto top = [&] { return dynamic_cast<toy::ChoiceListActor*>(ui->GetTop()); };
     std::vector<std::string> events;
-    std::vector<MenuItemDesc> bag;
+    std::vector<MenuEntry> bag;
     auto handle = [&](const std::string& id, const std::string& event) {
         events.push_back(id + "/" + event);
         if (event == "bag") CHECK(run->OpenMenu("bag"));
@@ -2953,17 +2954,21 @@ void CheckMenus(toy::Application& app)
                       .items = {{"Exit", "exit"}, {"Bag", "bag", false}}};
     CHECK(!run->RegisterMenu({}, handle));
     CHECK(!run->RegisterMenu(mainMenu, {}));
-    CHECK(!run->RegisterMenu(mainMenu, handle, [&] { return bag; }));
+    CHECK(!run->RegisterMenuProvider("bag", {}));
     CHECK(run->RegisterMenu(mainMenu, handle));
     CHECK(!run->RegisterMenu(mainMenu, handle));
-    CHECK(run->RegisterMenu({.id = "bag"}, handle, [&] { return bag; }));
-    CHECK(!run->OpenMenu("unknown") && !run->OpenMenu("bag"));
-    bag = {{"Potion", "use"}};
+    CHECK(run->RegisterMenu({.id = "bag", .dynamic = DynamicMenuDesc{"BagRows", MenuLayout::ChoiceList}}));
+    CHECK(!run->OpenMenu("bag"));
+    CHECK(run->RegisterMenuProvider("BagRows", [&] { return bag; }, handle));
+    CHECK(!run->RegisterMenuProvider("BagRows", [&] { return bag; }));
+    CHECK(!run->OpenMenu("unknown") && run->OpenMenu("bag"));
+    CHECK(run->CloseMenu("bag"));
+    bag = {{"use", "Potion"}};
     CHECK(run->OpenMenu("bag") && !ui->IsGamePaused() && ui->HasActiveModal());
     CHECK(!flow.TogglePauseMenu() && !run->OpenMenu("bag"));
     top()->Cancel();
     CHECK(events.empty() && !run->IsMenuOpen("bag"));
-    bag.push_back({"Key", "key"});
+    bag.push_back({"key", "Key"});
     CHECK(run->OpenMenu("main") && ui->IsGamePaused());
     auto* parent = top();
     parent->SetSelectedIndex(1);
@@ -3006,6 +3011,28 @@ void CheckMenus(toy::Application& app)
     top()->Decide();
     CHECK(!run->IsMenuOpen("branch") && !run->IsMenuOpen("leaf") && !ui->IsGamePaused());
     CHECK(events.size() == 3);
+    CHECK(run->RegisterMenu({.id = "details", .title = "Details", .width = 520,
+                             .dynamic = DynamicMenuDesc{.provider = "BagRows", .visibleRows = 2}}));
+    bag.push_back({"third", "Third", "3", "Inspect this entry", {}, false});
+    CHECK(run->OpenMenu("details"));
+    auto* details = dynamic_cast<DetailListActor*>(ui->GetTop());
+    CHECK(details && details->Entries().size() == 3 && !ui->IsGamePaused());
+    auto press = [&](toy::Button button) {
+        ui->ProcessInput(toy::InputState::FromPressed({button}));
+        ui->ProcessInput({});
+    };
+    press(toy::Button::DPadUp);
+    CHECK(details->SelectedIndex() == 2 && details->FirstRow() == 1);
+    press(toy::Button::A);
+    CHECK(details->IsOpen() && events.size() == 3);
+    press(toy::Button::DPadDown);
+    CHECK(details->SelectedIndex() == 0 && details->FirstRow() == 0);
+    press(toy::Button::A);
+    CHECK(!details->IsOpen() && events.size() == 4 && events.back() == "details/use");
+    bag.clear();
+    CHECK(run->OpenMenu("details") && details->Entries().empty());
+    press(toy::Button::B);
+    CHECK(!details->IsOpen());
     CHECK(!run->ShowResult({.retry = false}) && !run->ShowResult({.titleScene = "Unknown"}));
     CHECK(run->ShowResult({.title = "CLEAR!", .titleScene = "Title"}));
     CHECK(!run->ShowResult() && !flow.TogglePauseMenu());

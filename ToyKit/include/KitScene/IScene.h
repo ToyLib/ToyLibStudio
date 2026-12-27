@@ -190,8 +190,9 @@ public:
     bool ReloadDefinitions(SceneReloadScope scope);
     const auto& CharacterNames() const { return mCharacters.CharacterNames(); }
 
-    // 静的な items または開くたびに評価する provider の片方を指定する。
-    bool RegisterMenu(MenuDesc desc, MenuHandler handler, MenuItemsProvider provider = {});
+    bool RegisterMenu(MenuDesc desc, MenuHandler handler = {});
+    bool RegisterMenuProvider(std::string id, MenuItemsProvider provider, MenuHandler select = {});
+    std::vector<std::string> MenuProviderIds() const;
     bool OpenMenu(const std::string& id);
     bool IsMenuOpen(const std::string& id) const;
     bool CloseMenu(const std::string& id); // 最前面のみ
@@ -587,10 +588,15 @@ private:
     {
         MenuDesc desc;
         MenuHandler handler;
-        MenuItemsProvider provider;
-        ChoiceListActor* screen = nullptr;
+        UIScreen* screen = nullptr;
+    };
+    struct MenuProvider
+    {
+        MenuItemsProvider entries;
+        MenuHandler select;
     };
     std::map<std::string, RegisteredMenu> mMenus;
+    std::map<std::string, MenuProvider> mMenuProviders;
     void CloseMenus();
     bool ShowMenu(const std::string& id, const UILayout* placement);
     MenuAction BindMenuAction(const MenuItemDesc& item, const std::string& id, bool pause, MenuHandler handler = {});

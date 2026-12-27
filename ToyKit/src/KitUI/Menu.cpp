@@ -1,5 +1,6 @@
 #include "KitUI/Menu.h"
 #include "KitUI/MenuJson.h"
+#include "KitUI/DetailListActor.h"
 #include "KitCore/GameFlow.h"
 #include "UI/ConfirmDialogActor.h"
 #include "Utils/Log.h"
@@ -39,14 +40,24 @@ void detail::ShowMenuActions(ChoiceListActor& screen, std::vector<MenuAction> ac
     ShowPage(screen, std::make_shared<const std::vector<MenuAction>>(std::move(actions)), 0);
 }
 
-bool IScene::RegisterMenu(MenuDesc desc, MenuHandler handler, MenuItemsProvider provider)
+bool IScene::RegisterMenu(MenuDesc desc, MenuHandler handler)
 {
-    if (desc.id.empty() || !handler || (provider ? !desc.items.empty() : !ValidMenuItems(desc.items)))
-    {
-        return false;
-    }
+    if (desc.id.empty() || (!desc.dynamic && !handler) || !desc.ValidSource()) return false;
     const auto id = desc.id;
-    return mMenus.try_emplace(id, std::move(desc), std::move(handler), std::move(provider)).second;
+    return mMenus.try_emplace(id, std::move(desc), std::move(handler)).second;
+}
+
+bool IScene::RegisterMenuProvider(std::string id, MenuItemsProvider provider, MenuHandler select)
+{
+    if (!DefinitionPaths::ValidId(id) || !provider) return false;
+    return mMenuProviders.try_emplace(std::move(id), std::move(provider), std::move(select)).second;
+}
+
+std::vector<std::string> IScene::MenuProviderIds() const
+{
+    std::vector<std::string> ids;
+    for (const auto& [id, provider] : mMenuProviders) ids.push_back(id);
+    return ids;
 }
 
 bool IScene::OpenMenu(const std::string& id)
@@ -76,11 +87,42 @@ bool IScene::ShowMenu(const std::string& id, const UILayout* placement)
     }
     auto& menu = it->second;
     const auto& desc = menu.desc;
-    const auto supplied = menu.provider ? menu.provider() : std::vector<MenuItemDesc>{};
-    const auto& items = menu.provider ? supplied : desc.items;
-    if (!ValidMenuItems(items))
+    auto layout = placement ? *placement : StandardUI::Menu().layout;
+    if (!placement) layout.size.x = desc.width;
+    layout.size.y = 0;
+    std::vector<MenuAction> actions;
+    if (desc.dynamic)
     {
-        return false;
+        const auto& source = *desc.dynamic;
+        const auto provider = mMenuProviders.find(source.provider);
+        if (provider == mMenuProviders.end())
+        {
+            toy::LogWarn("Missing menu provider: %s", source.provider.c_str());
+            return false;
+        }
+        auto entries = provider->second.entries();
+        std::set<std::string> ids;
+        for (const auto& entry : entries)
+            if (entry.id.empty() || entry.label.empty() || !ids.insert(entry.id).second) return false;
+        auto& select = provider->second.select;
+        if (source.layout == MenuLayout::DetailList)
+        {
+            if (!menu.screen) menu.screen = CreateActor<DetailListActor>(desc);
+            static_cast<DetailListActor*>(menu.screen)->Present(layout, std::move(entries), select);
+            return true;
+        }
+        for (const auto& entry : entries)
+        {
+            auto label = entry.label;
+            if (source.showValue && !entry.value.empty()) label += "   " + entry.value;
+            if (!entry.enabled || !select) actions.push_back({label, {}, false});
+            else actions.push_back({label, [id, key = entry.id, &select] { select(id, key); }});
+        }
+        if (entries.empty()) actions.push_back({source.emptyText.empty() ? "—" : source.emptyText, {}, false});
+    }
+    else
+    {
+        for (const auto& item : desc.items) actions.push_back(BindMenuAction(item, id, false));
     }
     if (!menu.screen)
     {
@@ -91,15 +133,9 @@ bool IScene::ShowMenu(const std::string& id, const UILayout* placement)
         list.allowCancel = desc.allowCancel;
         menu.screen = CreateActor<ChoiceListActor>(list);
     }
-    auto layout = placement ? *placement : StandardUI::Menu().layout;
-    if (!placement) layout.size.x = desc.width;
-    layout.size.y = 0;
-    menu.screen->SetListLayout(layout);
-    std::vector<MenuAction> actions;
-    actions.reserve(items.size());
-    for (const auto& item : items)
-        actions.push_back(BindMenuAction(item, id, false));
-    detail::ShowMenuActions(*menu.screen, std::move(actions));
+    auto& list = *static_cast<ChoiceListActor*>(menu.screen);
+    list.SetListLayout(layout);
+    detail::ShowMenuActions(list, std::move(actions));
     return true;
 }
 

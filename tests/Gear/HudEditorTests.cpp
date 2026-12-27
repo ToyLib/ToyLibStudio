@@ -32,6 +32,18 @@ void MenuFiles()
     CHECK(rejects([&] { doc.Create("../Escape"); }));
     CHECK(rejects([] { ParseHudLayout(R"({"version":1,"id":"Old","pauseItems":[],"slots":[]})"); }));
     CHECK(rejects([] { ParseMenu(R"({"version":1,"id":"Old","items":[{"label":"X","event":"Pick"}]})"); }));
+    doc.Create("Details");
+    MenuDesc details{.id="Details", .pauseGame=true, .width=520,
+                     .dynamic = DynamicMenuDesc{.provider="Bag", .visibleRows=3, .emptyText="Empty", .showIcon=false}};
+    doc.Save(details);
+    doc.Open("Details");
+    CHECK(doc.Baseline() == details);
+    details.items.push_back({"Mix", "Test.Pick"});
+    CHECK(rejects([&] { doc.Save(details); }));
+    details.items.clear();
+    details.dynamic->visibleRows = 0;
+    CHECK(rejects([&] { doc.Save(details); }));
+    doc.Delete();
     doc.Create("Child");
     auto child = doc.Baseline();
     child.items = {{.label = "Back", .action = MenuActionType::Close}};

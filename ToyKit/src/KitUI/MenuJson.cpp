@@ -6,13 +6,22 @@
 #include <set>
 
 namespace toy::kit {
+bool MenuDesc::ValidSource() const
+{
+    if (!dynamic) return ValidMenuItems(items);
+    return items.empty() && allowCancel && DefinitionPaths::ValidId(dynamic->provider) &&
+           dynamic->visibleRows >= 1 && dynamic->visibleRows <= 16 &&
+           (dynamic->layout == MenuLayout::ChoiceList ||
+            (dynamic->layout == MenuLayout::DetailList && width >= 360 && itemHeight >= 28));
+}
+
 namespace {
 using Json = nlohmann::json;
 constexpr std::array actions{"EmitEvent", "OpenMenu", "Close", "CloseAll"};
 
 void Validate(const MenuDesc& menu)
 {
-    if (!DefinitionPaths::ValidId(menu.id) || !ValidMenuItems(menu.items) ||
+    if (!DefinitionPaths::ValidId(menu.id) || !menu.ValidSource() ||
         !(menu.width >= 64 && menu.width <= 4096 && menu.itemHeight >= 16 && menu.itemHeight <= 256))
         throw std::invalid_argument("Invalid menu ID, items or size: " + menu.id);
     bool canExit = menu.allowCancel;
@@ -31,8 +40,8 @@ void Validate(const MenuDesc& menu)
 MenuDesc ParseMenu(const std::string& source)
 {
     const auto data = Json::parse(source);
-    detail::CheckKeys(data, {"version","id","title","pauseGame","allowCancel","width","itemHeight","items"});
-    if (data.at("version") != 1 || !data.at("items").is_array())
+    detail::CheckKeys(data, {"version","id","title","pauseGame","allowCancel","width","itemHeight","items","dynamic"});
+    if (data.at("version") != 1 || data.contains("items") == data.contains("dynamic"))
         throw std::invalid_argument("Invalid menu version or items");
     MenuDesc menu;
     menu.id = data.at("id");
@@ -41,6 +50,27 @@ MenuDesc ParseMenu(const std::string& source)
     menu.allowCancel = data.value("allowCancel", true);
     menu.width = data.value("width", menu.width);
     menu.itemHeight = data.value("itemHeight", menu.itemHeight);
+    if (data.contains("dynamic"))
+    {
+        const auto& spec = data.at("dynamic");
+        detail::CheckKeys(spec, {"provider","layout","visibleRows","emptyText","showIcon","showValue","showDescription"});
+        auto& dynamic = menu.dynamic.emplace();
+        dynamic.provider = spec.at("provider");
+        const auto layout = spec.at("layout").get<std::string>();
+        if (layout == "ChoiceList") dynamic.layout = MenuLayout::ChoiceList;
+        else if (layout != "DetailList") throw std::invalid_argument("Invalid dynamic menu layout");
+        if (spec.contains("visibleRows") && (!spec.at("visibleRows").is_number_integer() ||
+            spec.at("visibleRows") < 1 || spec.at("visibleRows") > 16))
+            throw std::invalid_argument("Invalid number of menu rows");
+        dynamic.visibleRows = spec.value("visibleRows", 6);
+        dynamic.emptyText = spec.value("emptyText", "");
+        dynamic.showIcon = spec.value("showIcon", true);
+        dynamic.showValue = spec.value("showValue", true);
+        dynamic.showDescription = spec.value("showDescription", true);
+        Validate(menu);
+        return menu;
+    }
+    if (!data.at("items").is_array()) throw std::invalid_argument("Expected menu items");
     for (const auto& row : data.at("items"))
     {
         detail::CheckKeys(row, {"label","action","target","question","closeMenu"});
@@ -59,6 +89,13 @@ std::string MenuJson(const MenuDesc& menu)
     Validate(menu);
     Json data{{"version",1},{"id",menu.id},{"title",menu.title},{"pauseGame",menu.pauseGame},
               {"allowCancel",menu.allowCancel},{"width",menu.width},{"itemHeight",menu.itemHeight}};
+    if (menu.dynamic)
+    {
+        const auto& d = *menu.dynamic;
+        data["dynamic"] = {{"provider",d.provider},{"layout",d.layout == MenuLayout::DetailList ? "DetailList" : "ChoiceList"},
+                           {"visibleRows",d.visibleRows},{"emptyText",d.emptyText},{"showIcon",d.showIcon},
+                           {"showValue",d.showValue},{"showDescription",d.showDescription}};
+    }
     for (const auto& item : menu.items)
     {
         Json row{{"label",item.label},{"action",actions.at(static_cast<size_t>(item.action))}};
