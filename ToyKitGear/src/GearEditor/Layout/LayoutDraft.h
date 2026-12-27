@@ -2,7 +2,6 @@
 
 #include "KitScene/SceneLayoutDocument.h"
 #include "KitCore/DefinitionPaths.h"
-#include <unordered_set>
 #include <variant>
 #include <algorithm>
 #include <map>
@@ -278,21 +277,6 @@ private:
         g.rows.push_back({std::move(value), source, nextId++, &desc, g.kind, g.rows.size(), g.spawnerIndex});
     }
 
-    // NPC・仲間・静的オブジェクトは同じターゲット ID を共有する。
-    std::string NextTargetId(const std::string& type) const
-    {
-        std::unordered_set<std::string> used;
-        for (const auto* items : {&desc.npcs, &desc.companions, &desc.staticObjects})
-            for (const auto& item : *items) used.insert(item.targetId);
-
-        const std::string prefix = DefinitionPaths::ValidId(type) ? type : "NPC";
-        for (size_t n = 1; ; ++n)
-        {
-            auto id = prefix + std::to_string(n);
-            if (!used.contains(id)) return id;
-        }
-    }
-
     void Append(Value value)
     {
         auto& g = groups.at(group);
@@ -311,13 +295,13 @@ private:
         else if (g.kind == NPC)
         {
             auto& npc = std::get<PlacementDesc>(value);
-            npc.targetId = NextTargetId(npc.type);
+            npc.targetId = desc.NextTargetId(npc.type);
             desc.npcs.push_back(npc);
         }
         else if (g.kind == Static && std::get<PlacementDesc>(value).type.starts_with("Object/"))
         {
             auto& item = std::get<PlacementDesc>(value);
-            item.targetId = NextTargetId(item.type.substr(7));
+            item.targetId = desc.NextTargetId(item.type);
             desc.staticObjects.push_back(item);
         }
         else if (g.kind == Player) desc.player = std::get<PlacementDesc>(value);

@@ -7,6 +7,23 @@
 #include <stdexcept>
 #include <unordered_set>
 
+namespace toy::kit {
+std::string SceneLayoutDesc::NextTargetId(std::string type) const
+{
+    constexpr std::string_view prefix = "Object/";
+    if (type.starts_with(prefix)) type.erase(0, prefix.size());
+    if (!DefinitionPaths::ValidId(type)) type = "Target";
+    std::unordered_set<std::string> used;
+    for (const auto* items : {&npcs, &companions, &staticObjects})
+        for (const auto& item : *items) used.insert(item.targetId);
+    for (size_t n = 1; ; ++n)
+    {
+        auto id = type + std::to_string(n);
+        if (!used.contains(id)) return id;
+    }
+}
+} // namespace toy::kit
+
 namespace toy::kit::detail {
 namespace {
 

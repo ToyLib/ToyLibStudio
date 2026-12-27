@@ -128,6 +128,17 @@ bool PhaseDefinition::Present(const std::string& id) const
     return it != npcs.end() && it->second == NPCState::Present;
 }
 
+void PhaseDefinition::SetInteractionEnabled(const std::string& target, const InteractionSpec& base,
+                                            bool enabled, const std::string& type)
+{
+    if (target.empty() || (!base.IsCollect() && !Present(target)))
+        throw std::invalid_argument("Invalid interaction target: " + target);
+    const bool inherited = base.IsCollect() && !type.empty() && target != type
+        ? InteractionEnabled(type, base) : base.enabled;
+    if (enabled == inherited) interactions.erase(target);
+    else interactions[target] = enabled;
+}
+
 bool PhaseDefinition::InteractionEnabled(const std::string& target, const InteractionSpec& base,
                                          const std::string& type) const
 {

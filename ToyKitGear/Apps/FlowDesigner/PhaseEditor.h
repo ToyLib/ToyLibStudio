@@ -453,9 +453,7 @@ struct PhaseEditor
             bool enabled = phase.InteractionEnabled(id, spec, type);
             if (ImGui::Checkbox(id.c_str(), &enabled))
             {
-                const bool inherited = type.empty() ? spec.enabled : phase.InteractionEnabled(type, spec);
-                if (enabled == inherited) phase.interactions.erase(id);
-                else phase.interactions[id] = enabled;
+                phase.SetInteractionEnabled(id, spec, enabled, type);
             }
             ImGui::SameLine();
             ImGui::TextDisabled("%s / %s", spec.prompt.c_str(), spec.signal.c_str());

@@ -185,6 +185,7 @@ struct SceneLayoutDesc
     bool operator==(const SceneLayoutDesc&) const = default;
     std::vector<MarkerDesc> markers;
     MarkerView Markers() const { return MarkerView(markers); }
+    std::string NextTargetId(std::string type) const;
     const MarkerDesc* FindMarker(std::string_view id) const { return Markers().Find(id); }
     NameBoardDistance nameBoard;
     Background2DDesc background2D;

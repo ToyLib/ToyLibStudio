@@ -46,10 +46,19 @@ void PrimitiveObjects()
     const auto refs = CollectEventReferences(object);
     CHECK(refs.size() == 1 && refs[0].name == "Item.Collected" && refs[0].use == EventUse::Signal);
     PhaseDefinition phase;
-    phase.interactions["Object/Block"] = false;
+    phase.SetInteractionEnabled("Object/Block", *object.interaction, false);
     CHECK(!phase.InteractionEnabled("Block1", *object.interaction, "Object/Block"));
-    phase.interactions["Block1"] = true;
+    phase.SetInteractionEnabled("Block1", *object.interaction, true, "Object/Block");
     CHECK(phase.InteractionEnabled("Block1", *object.interaction, "Object/Block"));
+    phase.SetInteractionEnabled("Block1", *object.interaction, false, "Object/Block");
+    CHECK(!phase.interactions.contains("Block1"));
+    phase.SetInteractionEnabled("Object/Block", *object.interaction, true);
+    CHECK(phase.interactions.empty());
+    SceneLayoutDesc placement;
+    placement.npcs.push_back({.targetId = "Block1"});
+    placement.companions.push_back({.targetId = "Block2"});
+    placement.staticObjects.push_back({.targetId = "Block3"});
+    CHECK(placement.NextTargetId("Object/Block") == "Block4");
     auto invalidSpec = *object.interaction;
     invalidSpec.itemId.clear();
     try { invalidSpec.ValidateCollect(); CHECK(false); } catch (const std::invalid_argument&) {}

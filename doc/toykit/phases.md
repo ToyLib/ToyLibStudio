@@ -134,7 +134,7 @@ Environment の空や照明は、シーンで設定した時刻ごとの演出�
 }
 ```
 
-`PhaseDefinition::InteractionEnabled` は登場中の配置について、上書きがあればその値、なければ基本設定を使います。購読を追加しただけでは無効な操作は有効になりません。`PhaseDesc::ValidateInteractions` で発行元と台本を照合します。操作成立から配送まで再入力を抑止します。
+`SceneLayoutDesc::NextTargetId(type)` は NPC・仲間・静的オブジェクト間で重複しない配置 ID を返します。`PhaseDefinition::SetInteractionEnabled(target, spec, enabled, type)` は継承値に戻したときに上書きを削除します。`PhaseDefinition::InteractionEnabled` は登場中の配置について、上書きがあればその値、なければ基本設定を使います。購読を追加しただけでは無効な操作は有効になりません。`PhaseDesc::ValidateInteractions` で発行元と台本を照合します。操作成立から配送まで再入力を抑止します。
 
 `placementId` は配置 ID と会話の NPC 役を兼ねます。雪原の Slot では `SnowMasterTalk` を指定します。移動イベントは台本で移動を選んだときだけ発行します。[草原の HUD](../../Game/OniTaiji/KitGear/HUDs/Field.json) に `DialogueBox` と `InteractionHint` を配置します。
 
