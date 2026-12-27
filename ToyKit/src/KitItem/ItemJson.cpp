@@ -10,6 +10,13 @@ void ItemDesc::Validate() const
 {
     if (!DefinitionPaths::ValidId(id) || name.find_first_not_of(" \t\r\n") == std::string::npos || maxStack < 1)
         throw std::invalid_argument("Invalid item ID, name or stack limit: " + id);
+    if (use)
+    {
+        if (use->effects.empty()) throw std::invalid_argument("Missing item effects: " + id);
+        for (const auto& effect : use->effects)
+            if (effect.type != ItemEffectType::HealHP || effect.amount <= 0)
+                throw std::invalid_argument("Invalid item effect: " + id);
+    }
     if (!icon.empty())
     {
         const std::filesystem::path path(icon);
@@ -40,9 +47,9 @@ const ItemDesc* ItemCatalog::Find(const std::string& id) const
 ItemDesc ParseItem(const std::string& source)
 {
     const auto data = Json::parse(source);
-    detail::CheckKeys(data, {"version","id","name","description","icon","category","maxStack","sortOrder"});
+    detail::CheckKeys(data, {"version","id","name","description","icon","category","maxStack","sortOrder","use"});
     if (data.at("version") != 1) throw std::invalid_argument("Unsupported item version");
-    auto integer = [&](const char* key, int fallback) {
+    auto integer = [](const Json& data, const char* key, int fallback) {
         if (!data.contains(key)) return fallback;
         const auto& value = data.at(key);
         if (!value.is_number_integer() || value.get<double>() < std::numeric_limits<int>::min() ||
@@ -50,7 +57,21 @@ ItemDesc ParseItem(const std::string& source)
         return value.get<int>();
     };
     ItemDesc item{data.at("id"), data.at("name"), data.value("description", ""),
-                  data.value("icon", ""), data.value("category", ""), integer("maxStack", 99), integer("sortOrder", 0)};
+                  data.value("icon", ""), data.value("category", ""), integer(data, "maxStack", 99), integer(data, "sortOrder", 0)};
+    if (data.contains("use"))
+    {
+        const auto& spec = data.at("use");
+        detail::CheckKeys(spec, {"consume", "effects"});
+        auto& use = item.use.emplace();
+        use.consume = spec.at("consume").get<bool>();
+        if (!spec.at("effects").is_array()) throw std::invalid_argument("Expected effect array");
+        for (const auto& effect : spec.at("effects"))
+        {
+            detail::CheckKeys(effect, {"type", "amount"});
+            if (effect.at("type") != "HealHP") throw std::invalid_argument("Unknown item effect");
+            use.effects.push_back({ItemEffectType::HealHP, integer(effect, "amount", 0)});
+        }
+    }
     item.Validate();
     return item;
 }
@@ -58,9 +79,17 @@ ItemDesc ParseItem(const std::string& source)
 std::string ItemJson(const ItemDesc& item)
 {
     item.Validate();
-    return Json{{"version",1},{"id",item.id},{"name",item.name},{"description",item.description},
+    Json data{{"version",1},{"id",item.id},{"name",item.name},{"description",item.description},
                 {"icon",item.icon},{"category",item.category},{"maxStack",item.maxStack},
-                {"sortOrder",item.sortOrder}}.dump(2) + "\n";
+                {"sortOrder",item.sortOrder}};
+    if (item.use)
+    {
+        auto effects = Json::array();
+        for (const auto& effect : item.use->effects)
+            effects.push_back({{"type","HealHP"},{"amount",effect.amount}});
+        data["use"] = {{"consume",item.use->consume},{"effects",std::move(effects)}};
+    }
+    return data.dump(2) + "\n";
 }
 
 ItemDesc ReadItem(const DefinitionPaths& paths, const std::string& id)

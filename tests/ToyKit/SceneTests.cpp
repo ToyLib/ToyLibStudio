@@ -44,6 +44,7 @@ void PrimitiveObjects()
     CHECK(!items.ChangedOnDisk());
     auto peach = items.Baseline();
     peach.maxStack = 999;
+    peach.use = ItemUseDesc{false, {{ItemEffectType::HealHP, 30}, {ItemEffectType::HealHP, 5}}};
     const auto path = items.Destination("Peach");
     std::ofstream(path.string() + ".tmp") << "busy";
     try { items.Save(peach); CHECK(false); } catch (const std::runtime_error&) {}
@@ -1246,6 +1247,14 @@ void RunSceneTests()
 {
     ItemDesc peach{.id = "Peach", .name = "桃", .description = "果物", .maxStack = 3};
     CHECK(ParseItem(ItemJson(peach)) == peach);
+    for (const auto* effects : {"[]", R"([{"type":"Unknown","amount":1}])",
+                                R"([{"type":"HealHP","amount":0}])", R"([{"type":"HealHP","amount":1.5}])"})
+    {
+        bool rejected = false;
+        try { ParseItem(std::string(R"({"version":1,"id":"P","name":"P","use":{"consume":true,"effects":)") + effects + "}}"); }
+        catch (const std::invalid_argument&) { rejected = true; }
+        CHECK(rejected);
+    }
     Inventory bag(ItemCatalog({peach, {.id = "Tea", .name = "茶", .sortOrder = -1}}));
     CHECK(!bag.Add("Missing") && !bag.Add("Peach", 0) && !bag.Has("Peach", -1));
     CHECK(bag.Add("Peach", 2) && bag.Add("Tea") && bag.Items().front().itemId == "Tea");

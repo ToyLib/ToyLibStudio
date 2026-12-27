@@ -26,6 +26,7 @@
 // KitItem
 #include "KitItem/ItemJson.h"
 #include "KitItem/Inventory.h"
+#include "KitItem/ItemUse.h"
 
 // KitTerrain
 #include "KitTerrain/TerrainDesc.h"
