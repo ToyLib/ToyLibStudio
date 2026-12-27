@@ -1,6 +1,6 @@
-# Interaction の共通化とマスター会話の移行
+# Interaction と Signal / Slot の共通化、マスター会話の移行
 
-手順1〜4の実装とマスターのデータ移行を完了。操作条件は CharacterDesc の InteractionSpec、フェーズごとの有効状態と台本は PhaseScenario で管理する。[現行の設定方法](../../toykit/phases.md) を参照。手順5〜6の StaticObject、型単位の一括指定、収集例は未実装。
+手順1〜4の実装とマスターのデータ移行を完了。操作条件は CharacterDesc の InteractionSpec、フェーズごとの有効状態と台本は PhaseScenario で管理する。[現行の設定方法](../../toykit/phases.md) を参照。次は手順5で攻撃命中を含む Signal / Slot を共通化し、手順6〜7で StaticObject と収集例へ展開する。
 
 ## どこに何を設定するか
 
@@ -27,7 +27,7 @@
 ### 2. ToyKit に保存可能な共通定義を追加する
 
 - 既存のコールバック型 InteractionDesc は実行用に使う。保存用の InteractionSpec は StaticObject と共有できる型として設計し、まず CharacterDesc に任意で持たせる。初版は1定義につき操作1件とし、Talk のシナリオとプレイヤー役を扱う。
-- 基本設定に現在の Phase の targetId 別指定を適用する。型別の一括指定は手順5で追加する。未指定は基本値を継承し、Phase を離れると差し替えを解除する。共有定義は書き換えない。無効時は案内も入力も止める。
+- 基本設定に現在の Phase の targetId 別指定を適用する。型別の一括指定は手順6で追加する。未指定は基本値を継承し、Phase を離れると差し替えを解除する。共有定義は書き換えない。無効時は案内も入力も止める。
 - ToyKit の読み込み、検証、保存、削除、外部変更検出、保存失敗時の復元を整備する。距離の負値・非有限値、存在しない対象、重複する参照先、操作種別と矛盾する指定を拒否する。シナリオと役名はシーンごとに有効な組み合わせを検証する。
 
 完了条件は、Character 定義と Phase 指定が保存・再読み込みで一致し、未設定の既存データも動くこと。
@@ -65,7 +65,68 @@
 - Vulkan で OniTaijiEventSmoke を通常と `--pause-return` の2通りで実行。序章、師匠登場、操作案内、移動を断った後の再会話、往復の移動イベント、ポーズメニューからの帰還を確認。StarRelaySmoke と GameplaySmoke も成功。
 - 入力はテストからの仮想入力。物理ゲームパッドでの操作、Designer 画面の手動操作、FieldGround 単体での目視確認は未実施。
 
-### 5. StaticObject に展開する
+### 5. Signal / Slot を共通化する
+
+手順5は計画段階。まず Character の攻撃命中を題材に、シーン内の出来事を複数の個体が購読できるようにする。手順6で StaticObject も同じ購読 API を使う。物理判定、HP 更新、ヒットストップの決定は同期処理に残す。
+
+#### 5.1 現行の棚卸しと回帰テスト
+
+基点は `2c1fcc71`。[KitEvent の設計](kit-event.md) と [現行 API](../../reference/toykit/04-kit-event.md) を参照。以下は現行実装で、後続の型名と `Attack.Hit` は提案。
+
+| 経路 | 現在の発行元と受信先 | 共通化で守ること |
+|---|---|---|
+| [Signal<T>](../../../ToyKit/include/KitEvent/Signal.h) | Prefab の登場・退場・衝突・接地・攻撃受付、Character の攻撃判定・命中・被弾・操作モード変更、GameFlow のシーン状態を同期通知 | 発行中だけ有効な Actor ポインターを遅延配送に持ち込まない。接触の継続を毎回ゲームイベントに変換しない |
+| [SceneCharacters](../../../ToyKit/src/KitScene/SceneCharacters.cpp) | OnDamaged から Character.Damaged、Status.HPChanged、撃破時に Character.Died。退場時は Character.Exited | 発行元は被弾・退場した個体。既存の発行順と回数、退場と死亡の区別を維持 |
+| [Interaction](../../../ToyKit/src/KitScene/IScene_Interaction.cpp) / [ScenarioPlayer](../../../ToyKit/src/KitScenario/ScenarioPlayer.cpp) | 操作成立で台本を開始。Scenario.Started / Finished と選択結果を通知 | 師匠の移動イベントは選択結果から一度だけ発行。操作ボタンと会話終了で重複発行しない |
+| [IScene](../../../ToyKit/src/KitScene/IScene.cpp) / [GameFlow](../../../ToyKit/src/KitCore/GameFlow.cpp) | Phase.Entered / Exited は Scene 宛て、Scene.Entered / Exited は Game 宛て。通常更新とポーズ中に Dispatch | 同じ Phase の遷移判定、GameFlow の遷移判定、未処理通知の順と退出時の処理を保持 |
+| [CharacterRuntime](../../../ToyKit/src/KitCharacter/CharacterRuntime.cpp) / Lua | Behavior の emitSignal と ConnectActor。Character.Greeted は Self、Character.ExitRequested は Target。受信名を context.events に格納 | 同名の複数回受信、発行元、payload は名前だけでは表現できない。既存の StateGraph の成立条件を保つ |
+| [EventTriggerComponent](../../../ToyKit/include/KitEvent/EventTriggerComponent.h) / [StarRelay](../../../Game/StarRelay/Scenes/RelayScene.h) | 前者は明示的な Fire と once・cooldown を提供。後者は星の取得成功時に Item.Collected を発行 | 発行済みの結果を Slot が再発行しない。既存の取得回数による進行を維持 |
+
+[EventBus](../../../ToyKit/src/KitEvent/EventBus.cpp) は既にキューを持つ。GameFlow とシーンが共有する既存のバスを使い、シーン専用の二重キューは作らない。配送中の発行は次回の Dispatch に回る。次の描画フレームまで待つ保証はない。
+
+| Scope | 現行の配送規則 |
+|---|---|
+| Game / Scene / Phase | ConnectSlot は名前と Scope が一致した購読者へ配送。進行判定は別経路で、Phase 遷移は3種、シーン遷移は Game / Scene が対象。Phase 終了で Phase 宛てを破棄し、シーン終了後に残るのは Game 宛てのみ |
+| Self / Target / Broadcast | ConnectActor は発行時に接続されていた自分、指定個体、全接続個体へ配送。退場後に同じ ID で生成された別個体には転送しない |
+
+[EventRegistryTests](../../../tests/Smoke/EventRegistryTests.cpp) と [GameplaySmoke](../../../tests/Smoke/GameplaySmoke.cpp) で再入、配送中の解除、ポーズ、Phase・Scene 退出、再生成を固定する。初版は6種類を維持し、Scene 購読を全個体への Broadcast に変換しない。
+
+#### 5.2 攻撃の確定点と標準 Signal を決める
+
+[Character の判定](../../../ToyKit/src/KitCharacter/Character.cpp) と [Projectile の発射者](../../../ToyKit/include/KitProjectile/Projectile.h) を基準にする。OnAttackReceived は HP 減少前に届く。OnAttackHit は HP が減り、攻撃者自身の攻撃コライダーと一致した場合に限り届く。[近接攻撃](../../../ToyKit/src/KitCharacter/Actions/MeleeAction.cpp) と [犬丸の突進](../../../Game/OniTaiji/src/InumaruRush.h) はこの同期通知を使う。弾の着弾や壁との接触はダメージ確定を意味しない。
+
+| ケース | Character.Damaged | 新規の Attack.Hit |
+|---|---|---|
+| 近接で HP が減る | 被弾者から1件 | 攻撃者から1件 |
+| 飛び道具で HP が減る | 被弾者から1件 | 発射者を特定できれば発射者から1件 |
+| 攻撃元のない直接の ReceiveHit で HP が減る | 被弾者から1件 | なし |
+| 無敵、HP 減少なし、壁への着弾 | なし | なし |
+| 致死打 | 通常の被弾通知に加えて Character.Died が1件 | 攻撃元が特定できれば1件。撃破数は Character.Died だけで数える |
+
+- [標準定義](../../../ToyKit/src/KitEvent/StandardEvents.cpp) に Scene 宛ての Attack.Hit を追加する案。OnDamaged の橋渡しを唯一の発行箇所とし、DamageEvent の attacker から攻撃者を解決する。OnAttackHit や弾の衝突から重ねて発行しない。発行時点で攻撃元が失効していれば被弾通知だけを残す。
+- EventSource は攻撃者の定義 ID と実行時個体 ID。payload は被弾者の定義 ID・個体 ID、実減少量 amount、remainingHp。配置 ID、定義 ID、個体 ID の区別と、整数型・文字列型の変換規則を EventDesc とテストで固定する。Scope の配送先と被弾者を混同しない。
+- 同一フレームに2回 HP が減れば2件、1回の範囲攻撃で3体に与えれば3件。既存の被弾系列の後に Attack.Hit を追加する案を、致死打で Phase が変わる場合も含めて検証する。同じ打撃で次の Phase の条件まで進めない。
+
+完了条件は [CharacterWorkflow](../../../tests/Smoke/CharacterWorkflow.cpp) と GameplaySmoke で上表、同時命中、発射後の退場、ヒットストップと突進の回数を確認できること。
+
+#### 5.3 個体が Scene イベントを購読する API を用意する
+
+- ToyKit の KitEvent に型付きの購読定義を置く。既存の EventFilter の名前・payload 条件・回数を再利用し、発行元の条件を追加する。初版の用途は「自分が与えた攻撃」「特定の仲間が受けたダメージ」。条件と回数の進捗は分離し、進捗を個体・購読ごとに管理する。
+- Scene が生成時に必要な名前の Slot だけを接続する。個体が Connection を所有し、停止・退場・再配置で解除する。名前付き Slot は現状 Dispatch 開始時の一覧を使うため、新規個体が生成前のイベントを受け取らない規則を個体購読に設ける。既存のシーン初期化中の通知は維持する。
+- 同じイベントを HUD、NPC、Phase が独立に受け取れるようにする。Slot の中で直接 StateGraph を遷移させず、次の Behavior 更新で条件を評価する。受信順と必要な値を保持し、同名の2件を1件に潰さない。消費・破棄の時点とポーズ中の蓄積上限を決める。
+- 配送中の再発行、自己購読の循環、無効な接続をテストする。高頻度の攻撃でキュー長、購読数、配送時間を計測してから索引化の要否を判断する。
+
+完了条件は同じ型の NPC を2体配置し、片方だけが条件を満たす場合と両方が同時に反応する場合を再現できること。Phase の計数は購読者数に依存しない。
+
+#### 5.4 Designer と既存ゲームで検証する
+
+- Desc は購読条件と反応の参照を持つ。JSON のキー、型変換、検証、保存・再読み込み、外部変更と失敗復元は ToyKit の API が担当する。Connection、受信内容、回数の進捗は保存しない。形式変更時は既存データを移行し、旧形式を残さない。
+- ToyKitGear は既存のイベント定義・条件編集 UI と Signal / Slot の参照検索を再利用する。Character Designer で購読を設定し、Behavior Designer で遷移条件に使う。未登録イベント、届かない Scope、存在しない発行元、重複購読を診断する。
+- OniTaiji の師匠の再会話・往復、敵撃破と退場、StarRelay の星の計数を再確認する。公開 API と操作ガイドを更新し、対象ビルド、CTest、保存往復と実行テストの結果を記録する。
+
+手順5.1〜5.4を個別に検証・コミットする。次の手順6では、検証済みの購読 API に StaticObject の反応を接続する。例としてレバーの通知を扉と NPC が購読し、Phase も同じ通知を1回だけ数える。
+
+### 6. StaticObject に展開する
 
 - StaticObjectDesc に InteractionSpec を追加し、同じ編集パネルで Collect と itemId を設定する。空の itemId を拒否し、保存・再読み込みで設定が一致することを確認する。
 - 配置 ID と TargetHandle を対応付け、Character と同じ経路で操作を登録する。
@@ -74,7 +135,7 @@
 
 完了条件は、NPC と桃が重なる場所でも案内した対象だけが反応し、連打や再登録で二重取得しないこと。
 
-### 6. 収集例で共通化を検証して公開する
+### 7. 収集例で共通化を検証して公開する
 
 - 検証用シーンで Peach を3個以上配置し、基本は無効とし、Collect フェーズで Peach 型を一括で有効にする。既存の EventFilter に Item.Collected、itemId = Peach、count = 3 を設定する。対象フェーズ外で先に拾えて進行不能にならないようにする。
 - 2個目まで遷移せず、別種の取得を除外し、3個目で一度だけ遷移することを確認する。計数対象はフェーズ中の取得成功回数。所持数は参照しない。
