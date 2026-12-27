@@ -3,6 +3,34 @@
 
 namespace onitaiji {
 
+void FieldScene::SetupInventory(std::shared_ptr<toy::kit::Inventory> bag)
+{
+    using namespace toy::kit;
+    BindInventory(bag);
+    RegisterMenuProvider("PlayerInventory", [this, bag] {
+        std::vector<MenuEntry> rows;
+        for (const auto& stack : bag->Items())
+        {
+            const auto& item = *bag->Catalog().Find(stack.itemId);
+            const bool enabled = mPlayer && item_use::CanUse(*bag, item.id, *mPlayer) == ItemUseResult::Success;
+            rows.push_back({item.id, item.name, "× " + std::to_string(stack.count),
+                            item.description, item.icon, enabled});
+        }
+        return rows;
+    }, [this, bag](const std::string&, const std::string& id) -> std::string {
+        if (!mPlayer) return "使用できません";
+        const auto before = mPlayer->GetStatus();
+        const int count = bag->Count(id);
+        if (item_use::Use(*bag, id, *mPlayer) != ItemUseResult::Success) return "使用できません";
+        const int healed = mPlayer->GetStatus()->hp - before->hp;
+        Hud().UpdateValues();
+        EmitSignal(Events::Item::Used, {{"itemId", id}, {"healed", std::int64_t(healed)}});
+        if (bag->Count(id) != count)
+            EmitSignal(Events::Inventory::Changed, {{"itemId", id}, {"count", std::int64_t(bag->Count(id))}});
+        return "HPが" + std::to_string(healed) + "回復しました";
+    });
+}
+
 void FieldScene::ProcessInput(const toy::InputState& input)
 {
     if (input.Pressed(toy::Button::X) && !input.Down(toy::Button::L2) && OpenMenu("MainMenu")) return;

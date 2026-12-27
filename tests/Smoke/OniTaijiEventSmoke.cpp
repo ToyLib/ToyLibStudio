@@ -171,7 +171,7 @@ int main(int argc, char** argv)
             CHECK(entries[0].value == "× " + std::to_string(count));
             CHECK(!entries[0].description.empty() && !entries[0].icon.empty());
         }
-        press(toy::Button::A);
+        if (entries.empty() || !entries.front().enabled) press(toy::Button::A);
         CHECK(ui->GetTop() == list && app.Items().Count("Peach") == count);
         press(toy::Button::B);
         CHECK(ui->GetTop() == parent && parent->GetSelectedIndex() == 0 && ui->IsGamePaused());
@@ -424,6 +424,53 @@ int main(int argc, char** argv)
     ready();
     CHECK(flow.CurrentRegisteredID() == "Field");
     CHECK(app.Items().Count("Peach") == peachCount);
+    auto* returned = flow.CurrentScene();
+    auto* binding = returned->FindPreviewTarget(returned->GetSceneLayoutDesc()->player->position);
+    CHECK(binding);
+    auto* body = dynamic_cast<Character*>(binding->prefab.Resolve());
+    CHECK(body && body->GetStatus()->hp == 100);
+    checkInventory(peachCount);
+    std::vector<int> healed, counts;
+    auto used = flow.GetEventBus().ConnectSlot(Events::Item::Used, [&](const Event& e) {
+        CHECK(std::get<std::string>(e.payload.at("itemId")) == "Peach");
+        healed.push_back(int(std::get<std::int64_t>(e.payload.at("healed"))));
+    });
+    auto changed = flow.GetEventBus().ConnectSlot(Events::Inventory::Changed, [&](const Event& e) {
+        counts.push_back(int(std::get<std::int64_t>(e.payload.at("count"))));
+    });
+    body->SetInt("hp", 25);
+    auto pressMenu = [&](toy::Button button) {
+        step(toy::InputState::FromPressed({button}));
+        for (int i = 0; i < 6; ++i) step();
+    };
+    pressMenu(toy::Button::X);
+    pressMenu(toy::Button::A);
+    auto* list = dynamic_cast<DetailListActor*>(ui->GetTop());
+    CHECK(list && list->Entries().front().enabled);
+    pressMenu(toy::Button::A);
+    CHECK(dynamic_cast<toy::ConfirmDialogActor*>(ui->GetTop()) && ui->IsGamePaused());
+    pressMenu(toy::Button::B);
+    CHECK(ui->GetTop() == list && app.Items().Count("Peach") == peachCount && body->GetStatus()->hp == 25);
+    for (int i = 1; i <= 3; ++i)
+    {
+        pressMenu(toy::Button::A);
+        CHECK(dynamic_cast<toy::ConfirmDialogActor*>(ui->GetTop()));
+        pressMenu(toy::Button::A);
+        CHECK(ui->GetTop() == list && ui->IsGamePaused() && !list->Feedback().empty());
+        CHECK(app.Items().Count("Peach") == peachCount-i);
+        const int hp = std::min(100, 25 + 30*i);
+        CHECK(body->GetStatus()->hp == hp && returned->Hud().Gauge("PlayerHP")->Ratio() == hp / 100.f);
+        if (i == peachCount) CHECK(list->Entries().empty());
+        else CHECK(list->Entries().at(0).value == "× " + std::to_string(peachCount-i));
+    }
+    CHECK(list->Entries().empty() || !list->Entries()[0].enabled);
+    pressMenu(toy::Button::A);
+    CHECK(ui->GetTop() == list);
+    pressMenu(toy::Button::B);
+    pressMenu(toy::Button::B);
+    CHECK(!ui->IsGamePaused());
+    CHECK(healed == std::vector<int>({30,30,15}));
+    CHECK(counts == std::vector<int>({peachCount-1, peachCount-2, peachCount-3}));
     flow.EmitSignal("OniTaiji.PlayerSpawnFailed");
     step();
     ready();

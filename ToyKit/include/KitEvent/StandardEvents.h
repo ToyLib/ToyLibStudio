@@ -21,6 +21,7 @@ namespace Status {
 inline constexpr char HPChanged[] = "Status.HPChanged";
 }
 namespace Item {
+inline constexpr char Used[] = "Item.Used";
 inline constexpr char Collected[] = "Item.Collected";
 }
 namespace Inventory {
