@@ -2421,6 +2421,10 @@ void CheckProjectile(toy::Application& app)
     for (int shotIndex = 0; shotIndex <= count; ++shotIndex)
     {
         int received = 0;
+        EventBus bus;
+        Character shooter(&app, character::MakeNPCCreateInfo(orc));
+        std::vector<Event> hits;
+        auto slot = bus.ConnectSlot("Attack.Hit", [&](const Event& event) { hits.push_back(event); });
         std::unique_ptr<TestProjectile> shot;
         std::vector<std::unique_ptr<Character>> targets;
         for (int i = 0; i <= count; ++i)
@@ -2433,6 +2437,9 @@ void CheckProjectile(toy::Application& app)
             auto& target = *targets.emplace_back(std::make_unique<Character>(
                 &app, character::MakeEnemyCreateInfo(orc, character::EnemyTargeting::Fixed)));
             target.BindStatus(status);
+            target.OnDamaged().Connect([&bus, &target](const DamageEvent& hit) {
+                toy::kit::detail::EmitDamageEvents(bus, target, "Enemy", hit);
+            });
             target.OnAttackReceived().Connect([&](const AttackReceivedEvent& e) {
                 CHECK(e.parameters == desc.hitParameters);
                 ++received;
@@ -2441,6 +2448,7 @@ void CheckProjectile(toy::Application& app)
                 body.SetInt("hp", body.GetStatus()->hp - hit.GetInt("damage").value() - hit.GetInt("fire").value());
             });
         }
+        shot->SetShooter(shooter);
         shot->StartMotion(Vector3::UnitX, {.speed = 1});
         app.GetActorManager()->Update(.016f, false);
         auto* projectile = shot->GetActor()->GetComponent<toy::ColliderComponent>();
@@ -2456,12 +2464,41 @@ void CheckProjectile(toy::Application& app)
         app.GetActorManager()->Update(.016f, false);
         CHECK(shot->HasHitCharacter() && !projectile->GetEnabled());
         app.GetActorManager()->Update(.016f, false);
-        CHECK(received == 1);
+        CHECK(received == 1 && hits.empty());
+        bus.Dispatch();
+        CHECK(hits.size() == 1 && hits.front().source.instanceId == shooter.GetTargetHandle().InstanceId());
+        CHECK(hits.front().source.id == orc.id && std::get<int64_t>(hits.front().payload.at("amount")) == 9);
+        CHECK(std::get<std::string>(hits.front().payload.at("victimInstanceId")) ==
+              std::to_string(targets.back()->GetTargetHandle().InstanceId()));
         for (const auto& target : targets)
         {
             const int damage = target == targets.back() ? 9 : 0;
             CHECK(target->GetStatus()->hp == orc.parameters.GetInt("maxHp").value() - damage);
         }
+    }
+
+    // 同一バッチの複数命中と致死打。失効した発射者と直接ダメージには攻撃成功を付けない。
+    {
+        EventBus bus;
+        std::vector<std::string> delivered;
+        std::vector<Connection> connections;
+        for (const auto name : {"Character.Damaged", "Character.Died", "Attack.Hit"})
+            connections.push_back(bus.ConnectSlot(name, [&](const Event& e) { delivered.push_back(e.name); }));
+        Character victim(&app, character::MakeEnemyCreateInfo(orc, character::EnemyTargeting::Fixed));
+        victim.BindStatus(status);
+        auto shooter = std::make_unique<Character>(&app, character::MakeNPCCreateInfo(orc));
+        const auto owner = shooter->GetTargetHandle();
+        auto damage = [&] {
+            toy::kit::detail::EmitDamageEvents(bus, victim, "Enemy", {1, victim.GetStatus()->hp, {}, owner});
+        };
+        damage();
+        victim.SetInt("hp", 0);
+        damage();
+        shooter.reset();
+        damage();
+        bus.Dispatch();
+        CHECK((delivered == std::vector<std::string>{"Character.Damaged", "Attack.Hit",
+            "Character.Damaged", "Character.Died", "Attack.Hit", "Character.Damaged", "Character.Died"}));
     }
 
     // Character と通常の Prefab が重なった場合も、型に関係なく接触順で決める。

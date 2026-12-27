@@ -27,6 +27,7 @@ class Character : public Prefab
 public:
     Character(toy::Application* app, const CharacterCreateInfo& desc);
     ~Character() override;
+    const std::string& DefinitionId() const { return mDesc.definitionId; }
 
     //-------------------------------------------------------------------
     // キャラクターの操作

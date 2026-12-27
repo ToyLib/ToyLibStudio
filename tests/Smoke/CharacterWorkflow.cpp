@@ -131,6 +131,21 @@ void CheckMeleeRoute(toy::Application& app, const CharacterDesc& player, const C
     CHECK(target.GetBodyCollider()->HasFlag(toy::C_ENEMY_TEAM));
     int received = 0;
     int confirmed = 0;
+    EventBus bus;
+    std::vector<std::string> events;
+    std::vector<Connection> slots;
+    for (const auto name : {"Character.Damaged", "Status.HPChanged", "Character.Died", "Attack.Hit"})
+        slots.push_back(bus.ConnectSlot(name, [&](const Event& event) {
+            events.push_back(event.name);
+            if (event.name == "Attack.Hit")
+            {
+                CHECK(event.source.id == player.id && event.source.instanceId == attacker.GetTargetHandle().InstanceId());
+                CHECK(std::get<int64_t>(event.payload.at("amount")) == 19);
+            }
+        }));
+    target.OnDamaged().Connect([&](const DamageEvent& hit) {
+        toy::kit::detail::EmitDamageEvents(bus, target, "Enemy", hit);
+    });
     target.OnAttackReceived().Connect([&](const AttackReceivedEvent& hit) {
         ++received;
         if (received == 1)
@@ -159,6 +174,11 @@ void CheckMeleeRoute(toy::Application& app, const CharacterDesc& player, const C
         CHECK(!target.GetStatus() && !target.IsDefeated() && first.Machine().Current() == initial);
     }
     CHECK(!other.IsDefeated() && second.Machine().Current() == initial);
+    CHECK(events.empty());
+    bus.Dispatch();
+    if (hp) CHECK((events == std::vector<std::string>{"Character.Damaged", "Status.HPChanged", "Attack.Hit",
+                                                     "Character.Damaged", "Status.HPChanged", "Character.Died"}));
+    else CHECK(events.empty());
 }
 
 void CheckPreviewRoute(toy::Application& app, CharacterDesc hero, const CharacterDesc& enemy)
@@ -355,7 +375,7 @@ void CheckInumaruRush(toy::Application& app)
     CHECK(body.GetStatus()->hp == dogHp && received == 0);
     const int hp = target.GetStatus()->hp;
     target.OnCollision().Emit({collider});
-    CHECK(target.GetStatus()->hp == hp - 22 && !target.IsMovable());
+    CHECK(target.GetStatus()->hp == hp - dog.combat->hitParameters.GetInt("damage").value() && !target.IsMovable());
     CHECK(!collider->GetEnabled() && rush->Update(body, .1f) == rt::ActionStatus::Completed);
     CHECK(!drawsRedGlow());
     rush->Finish(body, {});
@@ -373,7 +393,7 @@ void CheckInumaruRush(toy::Application& app)
     body.CancelAttack();
     CHECK(!drawsRedGlow());
     body.ReceiveHit({{"damage", 10}});
-    CHECK(body.GetStatus()->hp == dogHp - 7 && received == 1);
+    CHECK(body.GetStatus()->hp == dogHp - (10 - dog.parameters.GetInt("defense").value()) && received == 1);
 }
 
 // モデルとグラフは実作品から借り、各経路の期待値は JSON への変換前に決める。

@@ -19,7 +19,7 @@ void EventRegistry::Register(EventDesc definition)
 {
     definition.Validate();
     static constexpr std::string_view reserved[] = {
-        "Game", "Scene", "Phase", "Character", "Combat", "Status", "Item", "Interaction", "Scenario", "Timer", "UI"
+        "Game", "Scene", "Phase", "Character", "Attack", "Combat", "Status", "Item", "Interaction", "Scenario", "Timer", "UI"
     };
     const auto& name = definition.name;
     const auto category = std::string_view(name).substr(0, name.find('.'));

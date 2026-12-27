@@ -11,11 +11,16 @@
 namespace toy::kit {
 
 class IScene;
+class EventBus;
+struct DamageEvent;
 struct ResolvedSceneCharacters;
 struct SpawnDifficultyDesc;
 namespace runtime { class CharacterRuntime; struct CharacterTemplate; }
 
 namespace detail {
+
+// OnDamaged から一度だけ呼ぶ。個体への参照はキューに残さない。
+void EmitDamageEvents(EventBus& bus, const Character& victim, const std::string& role, const DamageEvent& hit);
 
 //=============================================================================
 // SceneCharacters

@@ -16,6 +16,7 @@ Vector3 XYZ(const std::array<float, 3>& v)
 void ApplyBody(const CharacterDesc& c, CharacterCreateInfo& body)
 {
     detail::ValidateCharacterBody(c);
+    body.definitionId = c.id;
     body.model = c.model;
     if (c.UsesAgentMovement())
     {

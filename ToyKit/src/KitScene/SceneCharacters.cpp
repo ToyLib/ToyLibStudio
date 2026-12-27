@@ -122,25 +122,37 @@ void SceneCharacters::SetPlayer(Prefab& body, bool placed)
     mScene.GetStage().ConstrainToPlayArea(body);
 }
 
+void EmitDamageEvents(EventBus& bus, const Character& victim, const std::string& role, const DamageEvent& hit)
+{
+    const EventSource source{victim.DefinitionId(), victim.GetTargetHandle().InstanceId()};
+    bus.EmitSignal(Events::Character::Damaged, {{"role", role}, {"amount", hit.amount},
+                                               {"remainingHp", hit.remainingHp}}, source);
+    bus.EmitSignal(Events::Status::HPChanged, {{"role", role}, {"previousHp", hit.remainingHp + hit.amount},
+                                              {"currentHp", hit.remainingHp}}, source);
+    if (victim.IsDefeated()) bus.EmitSignal(Events::Character::Died, {{"role", role}}, source);
+
+    // 近接と弾の双方が DamageEvent に攻撃者を載せる。OnAttackHit は近接の即時反応専用。
+    if (const auto* attacker = dynamic_cast<const Character*>(hit.attacker.Resolve()))
+    {
+        bus.EmitSignal(Events::Attack::Hit, {{"victimId", source.id},
+            {"victimInstanceId", std::to_string(source.instanceId)}, {"amount", hit.amount},
+            {"remainingHp", hit.remainingHp}}, {attacker->DefinitionId(), hit.attacker.InstanceId()});
+    }
+}
+
 // 初回 Enter の通知もここでシーンに移す。CharacterRuntime 以外の Agent は Update で更新する。
 void SceneCharacters::AttachEvents(IAgent& agent, std::string role)
 {
     auto* character = dynamic_cast<Character*>(&agent.GetBody());
     if (character)
     {
-        auto* runtime = dynamic_cast<runtime::CharacterRuntime*>(&agent);
-        EventSource source{runtime ? runtime->DefinitionId() : "", character->GetTargetHandle().InstanceId()};
+        EventSource source{character->DefinitionId(), character->GetTargetHandle().InstanceId()};
         if (const auto& area = mScene.GetPlayArea()) character->SetStageCenter((area->min + area->max) * .5f);
         character->OnDespawned().Connect([this, character, role, source](const LifecycleEvent&) {
             if (character->IsStageExit()) mScene.mEvents->EmitSignal(Events::Character::Exited, {{"role", role}}, source);
         });
-        character->OnDamaged().Connect([this, character, role, source](const DamageEvent& hit) {
-            auto emit = [&](const char* name, EventPayload payload) {
-                mScene.mEvents->EmitSignal(name, std::move(payload), source);
-            };
-            emit(Events::Character::Damaged, {{"role",role},{"amount",hit.amount},{"remainingHp",hit.remainingHp}});
-            emit(Events::Status::HPChanged, {{"role",role},{"previousHp",hit.remainingHp+hit.amount},{"currentHp",hit.remainingHp}});
-            if (character->IsDefeated()) emit(Events::Character::Died, {{"role",role}});
+        character->OnDamaged().Connect([this, character, role](const DamageEvent& hit) {
+            EmitDamageEvents(*mScene.mEvents, *character, role, hit);
         });
     }
     if (auto* actor = dynamic_cast<runtime::CharacterRuntime*>(&agent))

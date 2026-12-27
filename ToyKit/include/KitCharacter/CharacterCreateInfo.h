@@ -40,6 +40,7 @@ struct CharacterCreateInfo
     float turnSpeedDegPerSec { DefaultTurnSpeedDegPerSec };
 
     // メッシュ
+    std::string definitionId;
     std::string model;
     IntParameters parameters;
     std::vector<CharacterMarker> markers;

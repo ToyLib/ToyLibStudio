@@ -26,6 +26,7 @@ void EventDelivery()
     GameFlow flow(nullptr);
     auto& bus = flow.GetEventBus();
     flow.GetEventRegistry().Register({"Test.Tick"});
+    CHECK(Rejects([&] { bus.Registry().Register({"Attack.Custom"}); }));
     const EventEmissionDesc target{.event="Test.Tick",.scope=EventScope::Target};
     CHECK(Rejects([&] { bus.EmitSignal(target); }));
     CHECK(bus.Registry().Make(target,{},42).targetId == 42);

@@ -4,6 +4,9 @@
 
 namespace toy::kit {
 namespace Events {
+namespace Attack {
+inline constexpr char Hit[] = "Attack.Hit";
+}
 namespace Character {
 inline constexpr char Greeted[] = "Character.Greeted";
 inline constexpr char ExitRequested[] = "Character.ExitRequested";
