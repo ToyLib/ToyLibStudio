@@ -1,0 +1,221 @@
+#pragma once
+
+#include "KitGameplay/InteractionSpec.h"
+#include "KitGameplay/GameplayEffect.h"
+#include "KitEvent/SceneSlotDesc.h"
+#include "Physics/Knockback.h"
+#include "KitCharacter/Definition/CharacterMarker.h"
+#include "KitLight/LocalLightDesc.h"
+#include "KitCharacter/Motion/MotionDesc.h"
+#include "KitCharacter/Control/PlayerControlDesc.h"
+
+#include <array>
+#include <map>
+#include <optional>
+#include <stdexcept>
+#include "Utils/IntParameters.h"
+#include <string>
+#include <vector>
+
+namespace toy { class Actor; class PointLightComponent; }
+
+namespace toy::kit {
+
+// offset は元モデルの単位で、キャラクターの scale に追従する。scale の倍率は掛からない。
+struct Collider
+{
+    bool operator==(const Collider&) const = default;
+    std::array<float, 3> offset{0, 0, 0};
+    std::array<float, 3> scale{1, 1, 1};
+};
+
+enum class CharacterRole { None, Player, NPC, Enemy, Companion };
+
+inline constexpr float DefaultTurnSpeedDegPerSec = 720.f;
+
+enum class CombatRequirement { Forbidden, Optional, Required };
+
+constexpr CombatRequirement CombatRequirementFor(CharacterRole role)
+{
+    switch (role)
+    {
+    case CharacterRole::None:
+    case CharacterRole::NPC:
+        return CombatRequirement::Forbidden;
+    case CharacterRole::Player:
+        return CombatRequirement::Optional;
+    case CharacterRole::Enemy:
+    case CharacterRole::Companion:
+        return CombatRequirement::Required;
+    }
+    throw std::invalid_argument("Invalid character role");
+}
+
+namespace character {
+inline constexpr const char* RoleNames[] = {"None", "Player", "NPC", "Enemy", "Companion"};
+} // namespace character
+
+// bone が空なら Actor、指定時はボーンを基準に position と target を解釈する。
+struct CharacterLightDesc
+{
+    bool operator==(const CharacterLightDesc&) const = default;
+    std::string bone;
+    LocalLightDesc light;
+};
+
+void SyncCharacterLights(Actor& actor, const std::vector<CharacterLightDesc>& lights,
+                         std::vector<PointLightComponent*>& slots);
+
+// 表示設定。パスはアセットルートからの相対指定だけを受け付ける。
+struct AppearanceDesc
+{
+    bool operator==(const AppearanceDesc&) const = default;
+    std::string font;
+    std::string candidateTexture;
+    std::string lockedTexture;
+    bool fitToGroundPlane{true};
+    std::string rootBone;
+    float nameHeight{4};
+    bool useSceneNameBoard{true};
+    float nameMaxDistance{}; // 0: 常時表示
+    float nameFadeDistance{}; // 最大距離の手前でフェードする幅
+    bool toon{};
+    float contour{1};
+    int fontSize{40};
+    std::array<float, 3> invulnerableGlowColor{0, 0, 0};
+    std::array<float, 3> nameColor{1, 0, 0};
+    bool showHpOnNameBoard{true};
+    std::vector<CharacterLightDesc> lights;
+};
+
+// fov は度数。nearDistance の範囲内は向きにかかわらず検知する。
+struct VisionDesc
+{
+    bool operator==(const VisionDesc&) const = default;
+    float fov{60};
+    float distance{15};
+    float nearDistance{4};
+    bool requireLOS{};
+};
+
+// 攻撃判定と相手へ渡す値。個体の状態は parameters で独立して指定する。
+struct CombatDesc
+{
+    bool operator==(const CombatDesc&) const = default;
+    IntParameters hitParameters;
+    Collider attack{{0, 0, 0.6f}, {0.6f, 1, 0.6f}};
+    toy::Knockback knockback;
+};
+
+struct ResourceDesc
+{
+    float maximum{100};
+    float regenPerSecond{};
+    bool operator==(const ResourceDesc&) const = default;
+};
+
+enum class SkillCategory { Physical, Magic };
+enum class SkillType { Melee, Heal, FireProjectile };
+
+struct SkillSound
+{
+    std::string path;
+    float volume{1};
+    bool operator==(const SkillSound&) const = default;
+};
+
+// ID は Behavior から要求する名前。実行中の残量・待ち時間は定義に保持しない。
+struct SkillDesc
+{
+    std::string id;
+    SkillType type{SkillType::Melee};
+    float start{.3f}, end{.55f};
+    bool trail{};
+    SkillSound cast, hit;
+    float range{3}, approach{}, hitStop{}, flashSeconds{};
+    std::string light;
+    std::string resource, projectile;
+    int motion{};
+    SkillCategory category{SkillCategory::Physical};
+    std::string name, description, icon;
+    int sortOrder{};
+    bool usableFromMenu{};
+    std::vector<GameplayEffectDesc> effects;
+    std::optional<int> damage; // 技ごとに飛翔体のダメージを上書きする場合だけ指定。
+    float cost{}, cooldown{}, forward{}, height{};
+    bool requireTarget{};
+    bool operator==(const SkillDesc&) const = default;
+};
+
+//=============================================================================
+// CharacterDesc
+//  C++ と JSON で共有する作品のキャラクター定義。外見や当たり判定に加え、役割ごとの操作や行動設定を保持する。
+//=============================================================================
+struct CharacterDesc
+{
+    bool operator==(const CharacterDesc&) const = default;
+    std::string model;
+    IntParameters parameters;
+    std::map<std::string, ResourceDesc> resources;
+    std::vector<SkillDesc> actions;
+    std::vector<CharacterMarker> markers;
+    std::string footstepSound;
+    float footstepVolume{1.0f};
+    bool invulnerableDuringAttack{};
+    bool enableGroundPose{};
+    std::string id;
+    std::string name;
+    float scale{1};
+    float yaw{180};
+    Collider body;
+    VisionDesc vision;
+    std::optional<CombatDesc> combat;
+    std::string stateGraph;
+    std::optional<InteractionSpec> interaction;
+    std::vector<SceneSlotDesc> sceneSlots;
+    MotionDesc motions;
+    AppearanceDesc appearance;
+    CharacterRole role{CharacterRole::None};
+    std::optional<PlayerControlDesc> player;
+    float turnSpeedDegPerSec{DefaultTurnSpeedDegPerSec}; // Agent の旋回速度。0 なら即時旋回。
+
+    bool UsesAgentMovement() const
+    {
+        return role == CharacterRole::NPC || role == CharacterRole::Enemy || role == CharacterRole::Companion;
+    }
+
+    PlayerControlDesc ResolvePlayer() const
+    {
+        return player.value_or(PlayerControlDesc{});
+    }
+
+    PlayerMotions ResolvePlayerMotions() const
+    {
+        const auto overrides = ResolvePlayer().motions;
+        const int idle = overrides.idle.value_or(motions.idle);
+        const int run = overrides.run.value_or(combat ? motions.chase : motions.flee);
+        return {
+            .idle = idle,
+            .run = run,
+            .jump = overrides.jump.value_or(idle),
+            .lockOnMove = overrides.lockOnMove.value_or(combat ? motions.strafe : run),
+            .attack = overrides.attack.value_or(combat ? motions.attack : idle),
+            .hitReact = overrides.hitReact.value_or(combat ? motions.hitReact : idle),
+            .death = overrides.death.value_or(combat ? motions.death : idle),
+        };
+    }
+
+    bool ResolveLockOn() const
+    {
+        return role == CharacterRole::Player && ResolvePlayer().lockOn.value_or(combat.has_value());
+    }
+
+    // 保存や検証の対象になるクリップを判定する。非戦闘 NPC でも徘徊と追跡の設定は残す。
+    bool UsesMotion(const character::MotionBinding& binding) const
+    {
+        return binding.AppliesTo(combat.has_value()) || (role == CharacterRole::NPC &&
+            (binding.member == &MotionDesc::wander || binding.member == &MotionDesc::chase));
+    }
+};
+
+} // namespace toy::kit

@@ -45,7 +45,7 @@ void DefineEnvironment() override
 
 | JSON キー | C++ の型 | 主な項目と省略時の扱い |
 |---|---|---|
-| `character` | [CharacterDesc](../../../ToyKit/include/KitCharacter/CharacterDesc.h) | `body` は当たり判定、`vision` は視界、`appearance` は外見、`motions` はクリップ番号。視野角は 60 度、距離は 15。既定値では ID とモデルを空にできます。バージョンを明記する場合は 13 です。 |
+| `character` | [CharacterDesc](../../../ToyKit/include/KitCharacter/Definition/CharacterDesc.h) | `body` は当たり判定、`vision` は視界、`appearance` は外見、`motions` はクリップ番号。視野角は 60 度、距離は 15。既定値では ID とモデルを空にできます。バージョンを明記する場合は 13 です。 |
 | `environment` | [EnvironmentDesc](../../../ToyKit/include/KitScene/EnvironmentDesc.h) | `time`、`weather`、`sky`、`space`、`lighting`、`fog`、`particles`。正午から開始し、空は Weather。照明の自動制御を省略すると空の種類から決まります。 |
 | `layout` | [SceneLayoutDesc](../../../ToyKit/include/KitScene/SceneLayoutDesc.h) | `ground` は C++ の `grounds`、`staticObjects` は [基本図形を含む配置物](06-kit-object.md)、`markers` は地点、`player` と `npcs` は配置。地形・配置の回転は四元数 `[x,y,z,w]`。地形の `scale` は均一倍率、`axisScale` は軸別倍率です。 |
 | `audio` | [SceneAudioDesc](../../../ToyKit/include/KitScene/SceneAudioDesc.h) | `mode` は Continue、Stop、Play。既定は Continue、音量 1、フェードイン 0 秒。Play では `file` に曲を指定します。 |
@@ -76,7 +76,7 @@ void DefineEnvironment() override
 | 設定先 | 配列の要素 | 位置と照射先の基準 |
 |---|---|---|
 | `environment.lighting.localLights` | [LocalLightDesc](../../../ToyKit/include/KitLight/LocalLightDesc.h) | ワールド座標 |
-| `character.appearance.lights` | [CharacterLightDesc](../../../ToyKit/include/KitCharacter/CharacterDesc.h) | `bone` が空または省略なら Actor、指定時はそのボーンのローカル座標 |
+| `character.appearance.lights` | [CharacterLightDesc](../../../ToyKit/include/KitCharacter/Definition/CharacterDesc.h) | `bone` が空または省略なら Actor、指定時はそのボーンのローカル座標 |
 
 次の JSON は地面の原点を真上から照らし、キャラクターの剣には消灯状態の点光源を取り付けます。`ParseProjectDefaults` にそのまま渡せます。
 

@@ -1,5 +1,5 @@
 #include "KitGameplay/GameplayEffect.h"
-#include "KitCharacter/Health.h"
+#include "KitCharacter/Combat/Health.h"
 #include <algorithm>
 
 namespace toy::kit::effect {

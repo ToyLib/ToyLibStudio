@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitCharacter/CharacterDesc.h"
+#include "KitCharacter/Definition/CharacterDesc.h"
 #include "Utils/MathUtil.h"
 #include "Physics/ColliderFlags.h"
 

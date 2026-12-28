@@ -1,6 +1,6 @@
 #include "KitScene/SceneDiagnostics.h"
 #include "KitCore/DefinitionPaths.h"
-#include "KitCharacter/CharacterDesc.h"
+#include "KitCharacter/Definition/CharacterDesc.h"
 #include <algorithm>
 
 namespace toy::kit {

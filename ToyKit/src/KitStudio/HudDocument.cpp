@@ -1,7 +1,7 @@
 #include "KitStudio/HudDocument.h"
 #include "KitCore/DefinitionPaths.h"
 #include "FileChanges.h"
-#include "KitCharacter/CharacterFile.h"
+#include "KitCharacter/Definition/CharacterFile.h"
 #include <set>
 #include <algorithm>
 

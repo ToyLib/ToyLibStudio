@@ -3,7 +3,7 @@
 #include "KitCore/FlowDocument.h"
 #include "KitPhase/PhaseDesc.h"
 #include "KitScenario/ScenarioDesc.h"
-#include "KitCharacter/CharacterBehavior.h"
+#include "KitCharacter/Behavior/CharacterBehavior.h"
 
 namespace toy::kit {
 void EventReference::Validate(const EventRegistry& registry) const

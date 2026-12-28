@@ -3,7 +3,7 @@
 #include <optional>
 #include "TestSupport.h"
 #include "TestBody.h"
-#include "KitCharacter/LockOnController.h"
+#include "KitCharacter/Combat/LockOnController.h"
 
 namespace tests {
 namespace {

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitCharacter/CharacterFile.h"
+#include "KitCharacter/Definition/CharacterFile.h"
 #include "../EventFilterEditor.h"
 #include <algorithm>
 #include <limits>

@@ -44,53 +44,54 @@
 
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
-| [`KitBehavior/Agent.h`](../../../ToyKit/include/KitBehavior/Agent.h) | `TypedAgent`, `AgentPlacement`, `Agent` | 直接 |
+| [`KitBehavior/Agent.h`](../../../ToyKit/include/KitBehavior/Agent.h) | `TypedAgent`, `Agent` | 直接 |
+| [`KitBehavior/AgentPlacement.h`](../../../ToyKit/include/KitBehavior/AgentPlacement.h) | `AgentPlacement` | 直接 |
 | [`KitBehavior/IAgent.h`](../../../ToyKit/include/KitBehavior/IAgent.h) | `IAgent` | 個別 |
 | [`KitBehavior/IBehavior.h`](../../../ToyKit/include/KitBehavior/IBehavior.h) | `IBehavior` | 直接 |
-| [`KitBehavior/MakeAgent.h`](../../../ToyKit/include/KitBehavior/MakeAgent.h) | — | 直接 |
 
 ## KitCharacter
 
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
+| [`KitCharacter/Actions/AttackAction.h`](../../../ToyKit/include/KitCharacter/Actions/AttackAction.h) | `AbilityResource`, `AttackSpec`, `AttackAction`, `PlayerMeleeOptions`, `PlayerAttack`, `MagicAction` | 個別 |
 | [`KitCharacter/Actions/CastAction.h`](../../../ToyKit/include/KitCharacter/Actions/CastAction.h) | `CastAction` | 個別 |
 | [`KitCharacter/Actions/FireProjectileAction.h`](../../../ToyKit/include/KitCharacter/Actions/FireProjectileAction.h) | `FireProjectileAction` | 個別 |
 | [`KitCharacter/Actions/HealAction.h`](../../../ToyKit/include/KitCharacter/Actions/HealAction.h) | `HealAction` | 個別 |
 | [`KitCharacter/Actions/MeleeAction.h`](../../../ToyKit/include/KitCharacter/Actions/MeleeAction.h) | — | 個別 |
-| [`KitCharacter/AttackAction.h`](../../../ToyKit/include/KitCharacter/AttackAction.h) | `AbilityResource`, `AttackSpec`, `AttackAction`, `PlayerMeleeOptions`, `PlayerAttack`, `MagicAction` | 個別 |
-| [`KitCharacter/BehaviorContextAPI.h`](../../../ToyKit/include/KitCharacter/BehaviorContextAPI.h) | `BehaviorContextMethod` | 個別 |
-| [`KitCharacter/BehaviorData.h`](../../../ToyKit/include/KitCharacter/BehaviorData.h) | `FleeSettings`, `CompanionDesc`, `BehaviorArgs`, `StateDefinition`, `AgentSettings`, `ExitStageDesc`, `StateTuning`, `BehaviorParameter` | 個別 |
-| [`KitCharacter/BehaviorJson.h`](../../../ToyKit/include/KitCharacter/BehaviorJson.h) | — | 個別 |
+| [`KitCharacter/Asset/CharacterAsset.h`](../../../ToyKit/include/KitCharacter/Asset/CharacterAsset.h) | `PreparedBehavior`, `PreparedBehaviors`, `CharacterTemplate`, `CharacterAsset` | 直接 |
+| [`KitCharacter/Asset/CharacterResolver.h`](../../../ToyKit/include/KitCharacter/Asset/CharacterResolver.h) | `CharacterDefinitions`, `ResolvedBehaviorScript`, `CharacterResolver` | 個別 |
+| [`KitCharacter/Behavior/BehaviorContextAPI.h`](../../../ToyKit/include/KitCharacter/Behavior/BehaviorContextAPI.h) | `BehaviorContextMethod` | 個別 |
+| [`KitCharacter/Behavior/BehaviorData.h`](../../../ToyKit/include/KitCharacter/Behavior/BehaviorData.h) | `FleeSettings`, `CompanionDesc`, `BehaviorArgs`, `StateDefinition`, `AgentSettings`, `ExitStageDesc`, `StateTuning`, `BehaviorParameter` | 個別 |
+| [`KitCharacter/Behavior/BehaviorJson.h`](../../../ToyKit/include/KitCharacter/Behavior/BehaviorJson.h) | — | 個別 |
+| [`KitCharacter/Behavior/CharacterBehavior.h`](../../../ToyKit/include/KitCharacter/Behavior/CharacterBehavior.h) | `Transition`, `Phase`, `CharacterStateMachine`, `EventInbox`, `Observation`, `Condition`, `Rule`, `RuleBasedAgent`, `ActionResult`, `WalkOffset`, `LightSwitch`, `MotionRequest`, `ActionRequest`, `ActionHandler`, `ActionHandle`, `ActionStatus`, `ActionRun`, `ActionInstance`, `ActionPolicy`, `ActionSpec`, `ActionController`, `ActionReceipt`, `BehaviorContext`, `Behavior` | 個別 |
+| [`KitCharacter/Behavior/CombatSettings.h`](../../../ToyKit/include/KitCharacter/Behavior/CombatSettings.h) | `CombatStyle`, `CombatPersonality`, `TargetingDesc` | 直接 |
+| [`KitCharacter/Behavior/PatrolRoute.h`](../../../ToyKit/include/KitCharacter/Behavior/PatrolRoute.h) | `PatrolRoute` | 直接 |
+| [`KitCharacter/Behavior/StateGraph.h`](../../../ToyKit/include/KitCharacter/Behavior/StateGraph.h) | `Operation`, `TransitionTrigger`, `StateGraph` | 個別 |
+| [`KitCharacter/Behavior/StateGraphJson.h`](../../../ToyKit/include/KitCharacter/Behavior/StateGraphJson.h) | — | 直接 |
+| [`KitCharacter/Behavior/StateMachinePresets.h`](../../../ToyKit/include/KitCharacter/Behavior/StateMachinePresets.h) | `StateMachinePreset`, `EmptyStateMachine`, `IdleStateMachine`, `PlayerStateMachine`, `NpcPatrolStateMachine`, `PatrolStateMachine`, `EnemyStateMachine`, `CompanionStateMachine`, `StateMachineOption` | 直接 |
 | [`KitCharacter/Character.h`](../../../ToyKit/include/KitCharacter/Character.h) | `Character` | 直接 |
-| [`KitCharacter/CharacterAPIExporter.h`](../../../ToyKit/include/KitCharacter/CharacterAPIExporter.h) | `CharacterAPIExporter` | 個別 |
-| [`KitCharacter/CharacterAsset.h`](../../../ToyKit/include/KitCharacter/CharacterAsset.h) | `PreparedBehavior`, `PreparedBehaviors`, `CharacterTemplate`, `CharacterAsset` | 直接 |
-| [`KitCharacter/CharacterBehavior.h`](../../../ToyKit/include/KitCharacter/CharacterBehavior.h) | `Transition`, `Phase`, `CharacterStateMachine`, `EventInbox`, `Observation`, `Condition`, `Rule`, `RuleBasedAgent`, `ActionResult`, `WalkOffset`, `LightSwitch`, `MotionRequest`, `ActionRequest`, `ActionHandler`, `ActionHandle`, `ActionStatus`, `ActionRun`, `ActionInstance`, `ActionPolicy`, `ActionSpec`, `ActionController`, `ActionReceipt`, `BehaviorContext`, `Behavior` | 個別 |
-| [`KitCharacter/CharacterCatalog.h`](../../../ToyKit/include/KitCharacter/CharacterCatalog.h) | `CharacterEntry`, `CharacterCatalog` | 直接 |
-| [`KitCharacter/CharacterCombat.h`](../../../ToyKit/include/KitCharacter/CharacterCombat.h) | `AttackTiming`, `CharacterCombat` | 個別 |
 | [`KitCharacter/CharacterCreateInfo.h`](../../../ToyKit/include/KitCharacter/CharacterCreateInfo.h) | `CharacterStatus`, `CharacterStatusRules`, `CharacterCreateInfo` | 直接 |
-| [`KitCharacter/CharacterDesc.h`](../../../ToyKit/include/KitCharacter/CharacterDesc.h) | `Collider`, `CharacterRole`, `CombatRequirement`, `CharacterLightDesc`, `AppearanceDesc`, `VisionDesc`, `CombatDesc`, `ResourceDesc`, `SkillCategory`, `SkillType`, `SkillSound`, `SkillDesc`, `CharacterDesc` | 直接 |
 | [`KitCharacter/CharacterFactory.h`](../../../ToyKit/include/KitCharacter/CharacterFactory.h) | `NPCFactory`, `EnemyFactory`, `CompanionFactory`, `EnemyTargeting` | 直接 |
-| [`KitCharacter/CharacterFile.h`](../../../ToyKit/include/KitCharacter/CharacterFile.h) | `MotionClips` | 個別 |
-| [`KitCharacter/CharacterMarker.h`](../../../ToyKit/include/KitCharacter/CharacterMarker.h) | `CharacterMarker` | 個別 |
-| [`KitCharacter/CharacterModule.h`](../../../ToyKit/include/KitCharacter/CharacterModule.h) | `ActionDefinition`, `ResidentAction`, `InstantAction`, `ServiceAction`, `Action`, `Behavior`, `StateGraphBuilder`, `CharacterModule` | 個別 |
-| [`KitCharacter/CharacterRegistry.h`](../../../ToyKit/include/KitCharacter/CharacterRegistry.h) | `CharacterRegistry`, `BehaviorDeclaration` | 個別 |
-| [`KitCharacter/CharacterResolver.h`](../../../ToyKit/include/KitCharacter/CharacterResolver.h) | `CharacterDefinitions`, `ResolvedBehaviorScript`, `CharacterResolver` | 個別 |
 | [`KitCharacter/CharacterRuntime.h`](../../../ToyKit/include/KitCharacter/CharacterRuntime.h) | `CharacterRuntime` | 個別 |
-| [`KitCharacter/CombatSettings.h`](../../../ToyKit/include/KitCharacter/CombatSettings.h) | `CombatStyle`, `CombatPersonality`, `TargetingDesc` | 直接 |
+| [`KitCharacter/Combat/CharacterCombat.h`](../../../ToyKit/include/KitCharacter/Combat/CharacterCombat.h) | `AttackTiming`, `CharacterCombat` | 個別 |
+| [`KitCharacter/Combat/Health.h`](../../../ToyKit/include/KitCharacter/Combat/Health.h) | — | 個別 |
+| [`KitCharacter/Combat/LockOnController.h`](../../../ToyKit/include/KitCharacter/Combat/LockOnController.h) | `LockOnController` | 個別 |
 | [`KitCharacter/Control/PlayerControlDesc.h`](../../../ToyKit/include/KitCharacter/Control/PlayerControlDesc.h) | `PlayerMotionDesc`, `PlayerMotions`, `PlayerControlDesc`, `PlayerMotionBinding` | 個別 |
 | [`KitCharacter/Control/PlayerControls.h`](../../../ToyKit/include/KitCharacter/Control/PlayerControls.h) | — | 直接 |
-| [`KitCharacter/Health.h`](../../../ToyKit/include/KitCharacter/Health.h) | — | 個別 |
-| [`KitCharacter/LockOnController.h`](../../../ToyKit/include/KitCharacter/LockOnController.h) | `LockOnController` | 個別 |
-| [`KitCharacter/MotionController.h`](../../../ToyKit/include/KitCharacter/MotionController.h) | `MotionController` | 個別 |
-| [`KitCharacter/MotionDesc.h`](../../../ToyKit/include/KitCharacter/MotionDesc.h) | `MotionDesc`, `MotionBinding` | 個別 |
-| [`KitCharacter/PatrolRoute.h`](../../../ToyKit/include/KitCharacter/PatrolRoute.h) | `PatrolRoute` | 直接 |
-| [`KitCharacter/PlayerSkills.h`](../../../ToyKit/include/KitCharacter/PlayerSkills.h) | `PlayerSkills` | 個別 |
-| [`KitCharacter/ResidentActions.h`](../../../ToyKit/include/KitCharacter/ResidentActions.h) | `ResidentActions` | 個別 |
-| [`KitCharacter/SkillProjectiles.h`](../../../ToyKit/include/KitCharacter/SkillProjectiles.h) | `SkillProjectile`, `SkillProjectiles` | 個別 |
-| [`KitCharacter/SkillUse.h`](../../../ToyKit/include/KitCharacter/SkillUse.h) | `SkillUseResult`, `SkillUseReport` | 直接 |
-| [`KitCharacter/StateGraph.h`](../../../ToyKit/include/KitCharacter/StateGraph.h) | `Operation`, `TransitionTrigger`, `StateGraph` | 個別 |
-| [`KitCharacter/StateGraphJson.h`](../../../ToyKit/include/KitCharacter/StateGraphJson.h) | — | 直接 |
-| [`KitCharacter/StateMachinePresets.h`](../../../ToyKit/include/KitCharacter/StateMachinePresets.h) | `StateMachinePreset`, `EmptyStateMachine`, `IdleStateMachine`, `PlayerStateMachine`, `NpcPatrolStateMachine`, `PatrolStateMachine`, `EnemyStateMachine`, `CompanionStateMachine`, `StateMachineOption` | 直接 |
+| [`KitCharacter/Definition/CharacterCatalog.h`](../../../ToyKit/include/KitCharacter/Definition/CharacterCatalog.h) | `CharacterEntry`, `CharacterCatalog` | 直接 |
+| [`KitCharacter/Definition/CharacterDesc.h`](../../../ToyKit/include/KitCharacter/Definition/CharacterDesc.h) | `Collider`, `CharacterRole`, `CombatRequirement`, `CharacterLightDesc`, `AppearanceDesc`, `VisionDesc`, `CombatDesc`, `ResourceDesc`, `SkillCategory`, `SkillType`, `SkillSound`, `SkillDesc`, `CharacterDesc` | 直接 |
+| [`KitCharacter/Definition/CharacterFile.h`](../../../ToyKit/include/KitCharacter/Definition/CharacterFile.h) | `MotionClips` | 個別 |
+| [`KitCharacter/Definition/CharacterMarker.h`](../../../ToyKit/include/KitCharacter/Definition/CharacterMarker.h) | `CharacterMarker` | 個別 |
+| [`KitCharacter/MakeAgent.h`](../../../ToyKit/include/KitCharacter/MakeAgent.h) | — | 直接 |
+| [`KitCharacter/Module/CharacterAPIExporter.h`](../../../ToyKit/include/KitCharacter/Module/CharacterAPIExporter.h) | `CharacterAPIExporter` | 個別 |
+| [`KitCharacter/Module/CharacterModule.h`](../../../ToyKit/include/KitCharacter/Module/CharacterModule.h) | `ActionDefinition`, `ResidentAction`, `InstantAction`, `ServiceAction`, `Action`, `Behavior`, `StateGraphBuilder`, `CharacterModule` | 個別 |
+| [`KitCharacter/Module/CharacterRegistry.h`](../../../ToyKit/include/KitCharacter/Module/CharacterRegistry.h) | `CharacterRegistry`, `BehaviorDeclaration` | 個別 |
+| [`KitCharacter/Module/ResidentActions.h`](../../../ToyKit/include/KitCharacter/Module/ResidentActions.h) | `ResidentActions` | 個別 |
+| [`KitCharacter/Motion/MotionController.h`](../../../ToyKit/include/KitCharacter/Motion/MotionController.h) | `MotionController` | 個別 |
+| [`KitCharacter/Motion/MotionDesc.h`](../../../ToyKit/include/KitCharacter/Motion/MotionDesc.h) | `MotionDesc`, `MotionBinding` | 個別 |
+| [`KitCharacter/Skills/PlayerSkills.h`](../../../ToyKit/include/KitCharacter/Skills/PlayerSkills.h) | `PlayerSkills` | 個別 |
+| [`KitCharacter/Skills/SkillProjectiles.h`](../../../ToyKit/include/KitCharacter/Skills/SkillProjectiles.h) | `SkillProjectile`, `SkillProjectiles` | 個別 |
+| [`KitCharacter/Skills/SkillUse.h`](../../../ToyKit/include/KitCharacter/Skills/SkillUse.h) | `SkillUseResult`, `SkillUseReport` | 直接 |
 
 ## KitCore
 

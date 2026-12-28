@@ -1,14 +1,14 @@
 #include "KitGameplay/MovementUtil.h"
-#include "KitCharacter/CharacterBehavior.h"
+#include "KitCharacter/Behavior/CharacterBehavior.h"
 #include "TestSupport.h"
 #include "KitCharacter/Control/PlayerControls.h"
 #include "TestBody.h"
 #include "KitSpawn/Spawner.h"
-#include "KitCharacter/CharacterFile.h"
+#include "KitCharacter/Definition/CharacterFile.h"
 #include "KitCharacter/CharacterFactory.h"
-#include "KitCharacter/CombatSettings.h"
+#include "KitCharacter/Behavior/CombatSettings.h"
 #include "KitCharacter/Character.h"
-#include "KitCharacter/CharacterCombat.h"
+#include "KitCharacter/Combat/CharacterCombat.h"
 
 namespace tests {
 namespace {

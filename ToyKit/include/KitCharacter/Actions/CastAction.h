@@ -1,5 +1,5 @@
 #pragma once
-#include "KitCharacter/AttackAction.h"
+#include "KitCharacter/Actions/AttackAction.h"
 
 namespace toy::kit {
 

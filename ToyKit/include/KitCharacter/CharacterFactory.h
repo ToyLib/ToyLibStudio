@@ -1,6 +1,6 @@
 #pragma once
 
-#include "CharacterDesc.h"
+#include "KitCharacter/Definition/CharacterDesc.h"
 #include "KitBehavior/Agent.h"
 #include "Character.h"
 #include <functional>

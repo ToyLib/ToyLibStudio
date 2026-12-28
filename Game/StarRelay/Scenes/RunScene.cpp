@@ -1,4 +1,4 @@
-#include "KitCharacter/CharacterAsset.h"
+#include "KitCharacter/Asset/CharacterAsset.h"
 #include "RunScene.h"
 
 namespace game_entry::StarRelay

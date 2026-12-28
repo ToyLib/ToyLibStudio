@@ -17,7 +17,7 @@ def sources():
             if path.suffix in {".h", ".cpp", ".hpp", ".inl", ".mm", ".inc"} and path != TABLE:
                 yield path
     # DebugMonitor, Behavior Designer and AudioPanel translate these names at runtime.
-    yield ROOT / "ToyKit/include/KitCharacter/BehaviorData.h"
+    yield ROOT / "ToyKit/include/KitCharacter/Behavior/BehaviorData.h"
     yield ROOT / "ToyLib/include/Input/ToolShortcuts.h"
     yield ROOT / "ToyKit/include/KitScene/SceneAudioDesc.h"
     # Gear Config translates standard group labels and CopyError messages.

@@ -1,11 +1,11 @@
 #include "KitCore/LuaSourceCache.h"
-#include "KitCharacter/StateGraphJson.h"
-#include "KitCharacter/BehaviorJson.h"
+#include "KitCharacter/Behavior/StateGraphJson.h"
+#include "KitCharacter/Behavior/BehaviorJson.h"
 #include "KitCore/DefinitionPaths.h"
 #include "KitStudio/BehaviorProject.h"
 #include "JsonDocument.h"
 #include "FileChanges.h"
-#include "KitCharacter/CharacterFile.h"
+#include "KitCharacter/Definition/CharacterFile.h"
 #include <stdexcept>
 
 namespace toy::kit::runtime {

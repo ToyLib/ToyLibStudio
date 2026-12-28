@@ -1,8 +1,8 @@
 #pragma once
 
 #include "KitPrefab/Prefab.h"
-#include "KitCharacter/CharacterCombat.h"
-#include "KitCharacter/LockOnController.h"
+#include "KitCharacter/Combat/CharacterCombat.h"
+#include "KitCharacter/Combat/LockOnController.h"
 #include "KitCharacter/CharacterCreateInfo.h"
 #include "ToyLib.h"
 

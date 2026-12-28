@@ -2,7 +2,7 @@
 
 #include "KitScene/SceneLayoutDesc.h"
 #include "KitCharacter/CharacterFactory.h"
-#include "KitCharacter/CharacterCatalog.h"
+#include "KitCharacter/Definition/CharacterCatalog.h"
 #include <functional>
 #include <map>
 #include <memory>

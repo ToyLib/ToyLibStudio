@@ -2,7 +2,7 @@
 
 #include "GearEditor/Environment/LocalLightEditor.h"
 #include "GearEditor/PreviewGuides.h"
-#include "KitCharacter/CharacterDesc.h"
+#include "KitCharacter/Definition/CharacterDesc.h"
 #include "Asset/Geometry/Mesh.h"
 #include "Graphics/Light/PointLightComponent.h"
 #include "Graphics/Mesh/SkeletalMeshComponent.h"

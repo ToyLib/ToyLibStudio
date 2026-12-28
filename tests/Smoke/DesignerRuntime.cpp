@@ -1,4 +1,4 @@
-#include "KitCharacter/BehaviorJson.h"
+#include "KitCharacter/Behavior/BehaviorJson.h"
 #include "../../Game/ProjectData.h"
 #include <imgui_internal.h>
 #include "Render/RenderBackendState.h"

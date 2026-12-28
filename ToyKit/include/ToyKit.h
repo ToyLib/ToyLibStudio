@@ -1,8 +1,7 @@
 #pragma once
-#include "KitCharacter/CharacterAsset.h"
-#include "KitCharacter/SkillUse.h"
+#include "KitCharacter/Asset/CharacterAsset.h"
+#include "KitCharacter/Skills/SkillUse.h"
 #include "KitGameplay/GameplayEffect.h"
-#include "KitCharacter/StateGraphJson.h"
 #include "KitEvent/EventFilter.h"
 #include "KitEvent/SceneSlotDesc.h"
 
@@ -130,20 +129,22 @@
 #include "KitSpawn/SpawnDifficultyJson.h"
 
 // KitBehavior
+#include "KitBehavior/AgentPlacement.h"
 #include "KitBehavior/IBehavior.h"
 #include "KitBehavior/Agent.h"
-#include "KitBehavior/MakeAgent.h"
-#include "KitCharacter/PatrolRoute.h"
 
 // KitCharacter
-#include "KitCharacter/CharacterDesc.h"
+#include "KitCharacter/Behavior/PatrolRoute.h"
+#include "KitCharacter/MakeAgent.h"
+#include "KitCharacter/Behavior/StateGraphJson.h"
+#include "KitCharacter/Definition/CharacterDesc.h"
 #include "KitCharacter/CharacterCreateInfo.h"
 #include "KitCharacter/Character.h"
-#include "KitCharacter/CharacterCatalog.h"
+#include "KitCharacter/Definition/CharacterCatalog.h"
 #include "KitCharacter/CharacterFactory.h"
-#include "KitCharacter/StateMachinePresets.h"
+#include "KitCharacter/Behavior/StateMachinePresets.h"
 #include "KitCharacter/Control/PlayerControls.h"
-#include "KitCharacter/CombatSettings.h"
+#include "KitCharacter/Behavior/CombatSettings.h"
 
 // KitScenario
 #include "KitScenario/DialogueShot.h"

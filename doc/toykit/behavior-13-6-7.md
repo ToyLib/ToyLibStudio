@@ -36,7 +36,7 @@ Agent が状態を選び、Behavior が要求し、ActionController が個体別
 
 ### 実装と使い方
 
-[ActionController](../../ToyKit/src/KitCharacter/ActionController.cpp) ｜ [C++ API](../../ToyKit/include/KitCharacter/CharacterRuntime.h) ｜ [テスト実装](../../tests/Smoke/ActionLifecycle.h) ｜ [Designer での確認](designers/character.md)
+[ActionController](../../ToyKit/src/KitCharacter/Actions/ActionController.cpp) ｜ [C++ API](../../ToyKit/include/KitCharacter/CharacterRuntime.h) ｜ [テスト実装](../../tests/Smoke/ActionLifecycle.h) ｜ [Designer での確認](designers/character.md)
 
 既存の瞬間 Action は handler を使う。継続型は create で新しい ActionInstance を返す。両方の同時指定は登録エラー。次は独立したタイマーの例。
 

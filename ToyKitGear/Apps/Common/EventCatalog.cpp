@@ -1,5 +1,5 @@
-#include "KitCharacter/StateGraphJson.h"
-#include "KitCharacter/CharacterFile.h"
+#include "KitCharacter/Behavior/StateGraphJson.h"
+#include "KitCharacter/Definition/CharacterFile.h"
 #include "KitObject/ObjectJson.h"
 #include "KitCore/FlowJson.h"
 #include "KitScenario/ScenarioJson.h"
@@ -10,7 +10,7 @@
 #include "KitCore/FlowDefinition.h"
 #include "KitPhase/PhaseDesc.h"
 #include "KitScenario/ScenarioPlayer.h"
-#include "KitCharacter/CharacterResolver.h"
+#include "KitCharacter/Asset/CharacterResolver.h"
 #include <algorithm>
 #include <fstream>
 #include <regex>

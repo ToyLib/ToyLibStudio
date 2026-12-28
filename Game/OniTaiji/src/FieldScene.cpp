@@ -1,6 +1,6 @@
 #include "ToyLib.h"
 #include "FieldScene.h"
-#include "KitCharacter/AttackAction.h"
+#include "KitCharacter/Actions/AttackAction.h"
 #include <sstream>
 
 namespace onitaiji {

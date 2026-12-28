@@ -13,11 +13,11 @@ Character Designer の State に割り当てる Lua から、キャラクター�
 
 [コールバック](#コールバック) · [距離と視認](#距離と視認) · [時間と設定値](#時間と設定値) · [行動の要求と追跡](#行動の要求と追跡) · [標準アクション](#標準アクション) · [入力](#入力) · [イベント](#イベント)
 
-[エンジン側の実装](../../ToyKit/src/KitCharacter/LuaStateBehavior.cpp)が Lua の関数を呼び出し、その引数として `ctx` や `input` を渡します。これらのメソッドは `require` なしでコロン（`:`）を使って呼び出します。
+[エンジン側の実装](../../ToyKit/src/KitCharacter/Behavior/LuaStateBehavior.cpp)が Lua の関数を呼び出し、その引数として `ctx` や `input` を渡します。これらのメソッドは `require` なしでコロン（`:`）を使って呼び出します。
 
 ### C++ と Lua の対応
 
-[BehaviorContext](../../ToyKit/include/KitCharacter/CharacterBehavior.h) が両言語の判定を担当します。Lua の `ctx` と同じ操作を C++ からも呼び出せます。
+[BehaviorContext](../../ToyKit/include/KitCharacter/Behavior/CharacterBehavior.h) が両言語の判定を担当します。Lua の `ctx` と同じ操作を C++ からも呼び出せます。
 
 | C++ | Lua | 戻り値・注意点 |
 |---|---|---|

@@ -1,5 +1,5 @@
 #include "../../Game/ProjectData.h"
-#include "KitCharacter/CharacterAPIExporter.h"
+#include "KitCharacter/Module/CharacterAPIExporter.h"
 #include "Utils/JsonHelper.h"
 #include <iostream>
 #include <stdexcept>

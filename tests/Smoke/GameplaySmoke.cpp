@@ -1,6 +1,6 @@
 #include "KitUI/DetailListActor.h"
-#include "KitCharacter/StateGraphJson.h"
-#include "KitCharacter/CharacterAsset.h"
+#include "KitCharacter/Behavior/StateGraphJson.h"
+#include "KitCharacter/Asset/CharacterAsset.h"
 #include "KitObject/ObjectJson.h"
 #include "KitObject/StaticObject.h"
 #include "KitLight/LocalLightRuntime.h"
@@ -13,7 +13,7 @@
 #include "KitUI/HUD/HudJson.h"
 #include "../../Game/ProjectData.h"
 #include <fstream>
-#include "KitCharacter/CharacterModule.h"
+#include "KitCharacter/Module/CharacterModule.h"
 #include "Graphics/Mesh/UnlitMeshComponent.h"
 #include "FieldSmoke.h"
 #include "Graphics/Light/PointLightComponent.h"
@@ -29,7 +29,7 @@
 #include "TestSupport.h"
 #include "TestBody.h"
 #include "ToyKit.h"
-#include "KitCharacter/AttackAction.h"
+#include "KitCharacter/Actions/AttackAction.h"
 #include "../../ToyKitGear/Apps/ProjectileDesigner/Editor.h"
 #include "KitProjectile/ProjectileShot.h"
 #include "KitObject/SceneCaptureRuntime.h"
@@ -37,7 +37,7 @@
 #include "KitScene/CastActor.h"
 #include "KitScene/SceneAudio.h"
 #include "KitCharacter/CharacterFactory.h"
-#include "KitCharacter/CombatSettings.h"
+#include "KitCharacter/Behavior/CombatSettings.h"
 #include "KitSpawn/Spawner.h"
 #include <cstdlib>
 #include <limits>

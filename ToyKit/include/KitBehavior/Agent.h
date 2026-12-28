@@ -1,8 +1,8 @@
 #pragma once
 
+#include "KitBehavior/AgentPlacement.h"
 #include "KitBehavior/IAgent.h"
 #include <memory>
-#include <optional>
 #include <utility>
 
 namespace toy::kit {
@@ -14,14 +14,6 @@ class TypedAgent : public IAgent
 public:
     virtual TPrefab& GetBody() override = 0;
     virtual const TPrefab& GetBody() const override = 0;
-};
-
-// OnStart で初期位置を参照する行動には、生成時にこの配置を渡す。
-struct AgentPlacement
-{
-    Vector3 position{};
-    Quaternion rotation{Quaternion::Identity};
-    std::optional<float> scale{};
 };
 
 // 単一の行動を持つ Prefab。複数状態のキャラクターは CharacterRuntime で扱う。

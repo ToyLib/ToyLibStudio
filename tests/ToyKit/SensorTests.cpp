@@ -1,4 +1,4 @@
-#include "KitCharacter/CombatSettings.h"
+#include "KitCharacter/Behavior/CombatSettings.h"
 #include "TestSupport.h"
 #include "TestBody.h"
 #include "KitGameplay/TargetSelector.h"

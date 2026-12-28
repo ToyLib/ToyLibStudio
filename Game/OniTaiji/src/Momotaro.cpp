@@ -1,5 +1,5 @@
 #include "Momotaro.h"
-#include "KitCharacter/PlayerSkills.h"
+#include "KitCharacter/Skills/PlayerSkills.h"
 
 namespace onitaiji {
 using Skills = toy::kit::PlayerSkills<>;

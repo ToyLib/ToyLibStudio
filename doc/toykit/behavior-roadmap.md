@@ -105,7 +105,7 @@ Scene
 - [Agent](../../ToyKit/include/KitBehavior/Agent.h) は Body と AgentStates を所有する。状態を変えても Body、カメラ、HP はそのまま。シーンは PlayerCombat の弱参照と本体から HP・MP・待ち時間を読み、HUD に渡す。
 - `AgentStates` は「いつ、どこへ遷移するか」を判定する。内部の [KitStateMachine](../../ToyKit/include/KitCore/KitStateMachine.h) は遷移の確定、時計、コールバックの実行を担当する。単一行動の v9 は論理上 Default 一つで、外側の Machine を作らない。
 - [IBehavior](../../ToyKit/include/KitBehavior/IBehavior.h) は「その状態で何をするか」を表す。C++ と Lua は同じ入退場の規約に従う。各状態が自分のインスタンスを持ち、同じ Lua ファイルを使っても `self` は別。通常の再入場では前の値が残る。再読み込みでは作り直す。
-- [標準 Behavior](../../ToyKit/src/KitCharacter/PresetBehaviors.cpp) は State ごとに追跡や警戒の進行状況を保持する。
+- [標準 Behavior](../../ToyKit/src/KitCharacter/Behavior/PresetBehaviors.cpp) は State ごとに追跡や警戒の進行状況を保持する。
 - Momotaro の Dialogue と Dead は入力を受け付けない状態。会話の進行はシーン、死亡モーションと詠唱取消は PlayerCombat が担当する。状態の数だけ戦闘処理を作る必要はない。
 
 ### State・Behavior・Action の命名規約（Phase 12 当時）
@@ -435,13 +435,13 @@ Application::Application() : GameApplication("OniTaiji", DisplayName, ProjectMou
 }
 ```
 
-1. [CharacterModule](../../ToyKit/include/KitCharacter/CharacterModule.h) を継承し、必要な関数だけをオーバーライドする。RegisterActions で Action を登録し、RegisterBehaviors で C++ の型と必要 Action を対応付け、RegisterConditions で遷移条件を登録する。ID は既存の JSON・Lua と同じ完全名を指定する。
+1. [CharacterModule](../../ToyKit/include/KitCharacter/Module/CharacterModule.h) を継承し、必要な関数だけをオーバーライドする。RegisterActions で Action を登録し、RegisterBehaviors で C++ の型と必要 Action を対応付け、RegisterConditions で遷移条件を登録する。ID は既存の JSON・Lua と同じ完全名を指定する。
 2. コンストラクタで Register を呼ぶ。複数のモジュールを追加でき、ゲーム再起動時に同じ型は重ねない。登録用オブジェクトは登録終了時に破棄される。コールバックにモジュールの this を保存しない。
 3. 個体ごとの値は [Momotaro の実装](../../Game/OniTaiji/src/Momotaro.cpp) のように状態型の Create で生成する。HUD は更新時に CharacterRuntime::Resource で現在の個体のリソースを参照する。[StarRelay](../../Game/StarRelay/Scenes/Delivery.cpp) のようにシーンの機能が必要な場合は ConfigureRuntime でサービスを渡す。
 
 ### Designer が登録を取得する経路
 
-- **リンク済み Studio**　GameFactories.h の生成時に Game の Entry.h から Application の型を取得する。ゲーム名ごとの表に保持するのは起動用の関数とモジュールの登録関数。Designer は [CharacterResolver::ForProject](../../ToyKit/src/KitCharacter/CharacterResolver.cpp) で個別の Registry を組み立てる。最初の参照時に未登録なら Application を一時構築するため、ゲーム固有のウィンドウ操作やシーン初期化はコンストラクタに書かない。
+- **リンク済み Studio**　GameFactories.h の生成時に Game の Entry.h から Application の型を取得する。ゲーム名ごとの表に保持するのは起動用の関数とモジュールの登録関数。Designer は [CharacterResolver::ForProject](../../ToyKit/src/KitCharacter/Asset/CharacterResolver.cpp) で個別の Registry を組み立てる。最初の参照時に未登録なら Application を一時構築するため、ゲーム固有のウィンドウ操作やシーン初期化はコンストラクタに書かない。
 - **API 生成ツール**　ランチャーを使わず、[同じ Entry.h から生成した入口](../../cmake/CharacterProject.cpp.in) をリンクする。Catalog から CharacterAPI.json と BehaviorAPI.lua を生成する。CMake の通常ビルドは出力先のコピーを更新する。ソース側を更新するときはリポジトリ直下から `build/CharacterAPI Game/OniTaiji --write` を実行する。ビルドディレクトリ名は環境に合わせる。
 - **未リンクの Designer**　生成済み一覧から候補と依存情報を復元する。ゲーム固有の C++ 実装が必要なプレビューでは未リンクの依存先を表示する。実際のサービスの挙動確認は Phase 17 で扱う。
 
@@ -515,7 +515,7 @@ cmake --build build/game --target GenerateCharacterAPI
 
 ### Phase 16.7の登録手順
 
-1. [CharacterModule.h](../../ToyKit/include/KitCharacter/CharacterModule.h) の基底クラスを選ぶ。Action は `Id()` と `Description()`、Behavior は `Id()` と `RequiredActions()` を override する。
+1. [CharacterModule.h](../../ToyKit/include/KitCharacter/Module/CharacterModule.h) の基底クラスを選ぶ。Action は `Id()` と `Description()`、Behavior は `Id()` と `RequiredActions()` を override する。
 2. 下表の実行処理や設定を同じクラスに書く。必要な Action の ID を Behavior に列挙する。登録だけでは各 Behavior に使用権限は付かない。
 3. モジュールの `RegisterActions()` に `Action<FireAction>();`、`RegisterBehaviors()` に `Behavior<MomotaroField>();` のように一行ずつ追加する。新規モジュールならゲームのコンストラクタに `Register<onitaiji::Momotaro>();` のように一度だけ登録する。
 4. ビルド後に Designer でステートに割り当てる。未リンク環境に渡す場合は Phase 16.6 の手順で API 一覧を更新する。
@@ -551,7 +551,7 @@ CharacterModule の RegisterStates でグラフ ID と初期状態を指定し�
 
 ### C++ でグラフを追加する手順
 
-[CharacterModule](../../ToyKit/include/KitCharacter/CharacterModule.h) で `void RegisterStates() override;` を宣言する。次の例は [Momotaro](../../Game/OniTaiji/src/Momotaro.cpp) の探索と戦闘を、プリセットを使わずに書いたもの。Character の stateGraph を Momotaro にするとこの ID が選択される。
+[CharacterModule](../../ToyKit/include/KitCharacter/Module/CharacterModule.h) で `void RegisterStates() override;` を宣言する。次の例は [Momotaro](../../Game/OniTaiji/src/Momotaro.cpp) の探索と戦闘を、プリセットを使わずに書いたもの。Character の stateGraph を Momotaro にするとこの ID が選択される。
 
 ```cpp
 void Momotaro::RegisterStates()
@@ -597,7 +597,7 @@ Designer とゲームは同じ生成処理を使う。Role に適合する候補
 
 ### プリセットを継承して登録する
 
-[StateMachinePresets.h](../../ToyKit/include/KitCharacter/StateMachinePresets.h) の各クラスは Build で新しいグラフを組み立てる。標準のまま使う場合はモジュールの RegisterStates に `StateMachine<toy::kit::EnemyStateMachine>("Guard");` と書く。Behavior を変更する場合は次のように Configure を override する。
+[StateMachinePresets.h](../../ToyKit/include/KitCharacter/Behavior/StateMachinePresets.h) の各クラスは Build で新しいグラフを組み立てる。標準のまま使う場合はモジュールの RegisterStates に `StateMachine<toy::kit::EnemyStateMachine>("Guard");` と書く。Behavior を変更する場合は次のように Configure を override する。
 
 ```cpp
 class HeroMachine final : public toy::kit::PlayerStateMachine

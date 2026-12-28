@@ -6,7 +6,7 @@
 #include "KitCharacter/CharacterRuntime.h"
 #include "Utils/Log.h"
 #include "KitScene/SceneDefinitionResolver.h"
-#include "KitCharacter/PatrolRoute.h"
+#include "KitCharacter/Behavior/PatrolRoute.h"
 #include "KitScene/SceneCharacters.h"
 #include "KitScene/IScene.h"
 #include "PlaceRegistered.h"

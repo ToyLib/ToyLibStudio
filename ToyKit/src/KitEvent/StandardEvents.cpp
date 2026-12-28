@@ -1,5 +1,5 @@
 #include "KitEvent/StandardEvents.h"
-#include "KitCharacter/CharacterDesc.h"
+#include "KitCharacter/Definition/CharacterDesc.h"
 #include <iterator>
 
 namespace toy::kit {

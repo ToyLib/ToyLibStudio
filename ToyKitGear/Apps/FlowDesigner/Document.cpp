@@ -2,7 +2,7 @@
 #include "KitPhase/PhaseDesc.h"
 #include "Document.h"
 #include "KitCore/FlowProject.h"
-#include "KitCharacter/CharacterCatalog.h"
+#include "KitCharacter/Definition/CharacterCatalog.h"
 #include "KitScene/SceneLayoutDocument.h"
 #include "KitScene/EnvironmentDocument.h"
 #include "KitCore/DefinitionPaths.h"

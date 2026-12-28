@@ -1,5 +1,5 @@
 #include "KitProjectile/ProjectileJson.h"
-#include "KitCharacter/BehaviorJson.h"
+#include "KitCharacter/Behavior/BehaviorJson.h"
 #include "../../Game/ProjectData.h"
 #include "KitProjectile/ProjectileDesc.h"
 #include "KitScript/LuaEngine.h"
@@ -16,11 +16,11 @@
 #include <chrono>
 #include "CharacterDesigner/MarkerPanel.h"
 #include "TestBody.h"
-#include "KitCharacter/CharacterFile.h"
+#include "KitCharacter/Definition/CharacterFile.h"
 #include "KitCharacter/CharacterFactory.h"
-#include "KitCharacter/CombatSettings.h"
+#include "KitCharacter/Behavior/CombatSettings.h"
 #include "KitCharacter/Character.h"
-#include "KitCharacter/CharacterCombat.h"
+#include "KitCharacter/Combat/CharacterCombat.h"
 #include "Utils/JsonHelper.h"
 
 namespace tests {

@@ -1,6 +1,6 @@
 #include "TestSupport.h"
 #include "KitScript/LuaEngine.h"
-#include "KitCharacter/CharacterResolver.h"
+#include "KitCharacter/Asset/CharacterResolver.h"
 #include "../../ToyKit/src/KitScript/LuaCallback.h"
 #include <stdexcept>
 

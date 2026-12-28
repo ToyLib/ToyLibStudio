@@ -4,7 +4,7 @@
 #include "KitCore/GameFlow.h"
 #include "KitCore/ProjectPaths.h"
 #include "KitCore/ProjectDefinitionResolver.h"
-#include "KitCharacter/CharacterModule.h"
+#include "KitCharacter/Module/CharacterModule.h"
 #include <functional>
 #include <utility>
 

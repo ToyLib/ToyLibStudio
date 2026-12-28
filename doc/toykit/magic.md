@@ -15,7 +15,7 @@
 
 [桃太郎の定義](../../Game/OniTaiji/KitGear/Characters/Momotaro.json) を開き、**能力 → プレイヤーのアクション** を編集します。現在は Magic 分類の全スキルを習得済みとみなします。習得の保存や別の魔法マスターはありません。
 
-- [SkillDesc](../../ToyKit/include/KitCharacter/CharacterDesc.h) の type が戦闘時の実行方法を決めます。category は Physical または Magic です。表示順は sortOrder の昇順で、同じ値は ID 順です。
+- [SkillDesc](../../ToyKit/include/KitCharacter/Definition/CharacterDesc.h) の type が戦闘時の実行方法を決めます。category は Physical または Magic です。表示順は sortOrder の昇順で、同じ値は ID 順です。
 - 各アクションに category、name、description、icon、sortOrder、usableFromMenu を指定します。魔法には表示名が必要です。アイコンは作品のテクスチャから選択できます。
 - メニュー使用を許可できるのは Magic の Heal です。回復技には effects 配列が必要です。スキル直下の amount は受け付けません。戦闘のモーション、発動タイミングや演出の設定は [桃太郎の操作例](../examples/onitaiji-player.md) を参照してください。
 
@@ -29,6 +29,6 @@
 
 [FieldScene](../../Game/OniTaiji/src/FieldScene.cpp) は CharacterRuntime::Skills() の定義から魔法を抽出し、[MenuContent](../../ToyKit/include/KitUI/Menu.h) を組み立てます。HUD は Resource("MP") の読み取り専用の弱参照を使います。
 
-- [skill_use::CanUseFromMenu](../../ToyKit/include/KitCharacter/SkillUse.h) は術者の CharacterRuntime、スキル ID、対象の Character を受け取ります。未習得、メニュー対象外、動作中、対象不正、満タン、再使用待ち、MP 不足を区別します。
+- [skill_use::CanUseFromMenu](../../ToyKit/include/KitCharacter/Skills/SkillUse.h) は術者の CharacterRuntime、スキル ID、対象の Character を受け取ります。未習得、メニュー対象外、動作中、対象不正、満タン、再使用待ち、MP 不足を区別します。
 - skill_use::UseFromMenu は同じ3引数を受け取り、決定時に再検証し、戦闘と同じ AbilityResource::TryUse で発動成功時だけ MP と待ち時間を確定します。SkillUseReport に result と healed を返します。
 - Game は成功時に HUD を更新し、[Skill.Used](../reference/toykit/04-kit-event.md) を送ります。戦闘時は HealAction がモーションに合わせて共通効果を適用します。

@@ -36,7 +36,7 @@
 2. **Implementation** を Lua または C++ に設定する。対象を 10 m 以上離すと走り、6 m 以内で歩き、2 m 以内で止まることを Play で確認する。
 3. State の設定を保ったまま言語を切り替えて再生する。独自の判断を追加する場合は **Convert to Lua** でプロジェクトに複製する。
 
-標準の追跡・警備・逃走には視界センサーが必要なものがある。対象を正面に置き、検知対象のチームと距離を確認する。巡回経路は本編とプレビューで同じ [PatrolRoute](../../ToyKit/include/KitCharacter/PatrolRoute.h) を使う。
+標準の追跡・警備・逃走には視界センサーが必要なものがある。対象を正面に置き、検知対象のチームと距離を確認する。巡回経路は本編とプレビューで同じ [PatrolRoute](../../ToyKit/include/KitCharacter/Behavior/PatrolRoute.h) を使う。
 
 [移動 Action と標準プリセット](../reference/toykit/03-kit-behavior.md) ・ [プレイヤーの作り方](onitaiji-player.md)
 

@@ -1,7 +1,7 @@
 #pragma once
 #include "KitCore/DefinitionPaths.h"
 
-#include "KitCharacter/BehaviorJson.h"
+#include "KitCharacter/Behavior/BehaviorJson.h"
 
 namespace toy::kit::runtime {
 

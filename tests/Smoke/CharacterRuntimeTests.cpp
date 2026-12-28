@@ -1,13 +1,13 @@
-#include "KitCharacter/StateGraphJson.h"
-#include "KitCharacter/CharacterFile.h"
-#include "KitCharacter/BehaviorJson.h"
+#include "KitCharacter/Behavior/StateGraphJson.h"
+#include "KitCharacter/Definition/CharacterFile.h"
+#include "KitCharacter/Behavior/BehaviorJson.h"
 #include "KitCharacter/CharacterRuntime.h"
 #include "TestSupport.h"
-#include "KitCharacter/CharacterAPIExporter.h"
+#include "KitCharacter/Module/CharacterAPIExporter.h"
 #include <fstream>
 #include <chrono>
-#include "KitCharacter/StateMachinePresets.h"
-#include "KitCharacter/AttackAction.h"
+#include "KitCharacter/Behavior/StateMachinePresets.h"
+#include "KitCharacter/Actions/AttackAction.h"
 using toy::kit::CharacterDesc;
 using toy::kit::CharacterRole;
 using namespace toy::kit::runtime;

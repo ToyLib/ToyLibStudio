@@ -70,7 +70,7 @@ Gear は `IScene::Editing()` から Layout、Audio、Environment の編集 API �
 |---|---|---|---|
 | 作品の既定値 | `KitCore/ProjectDefaults.h` | `KitCore/ProjectDefaultsJson.h` | `GameFlow` が確定した値を保持する |
 | シーン遷移 | `KitCore/FlowDefinition.h` | `KitCore/FlowJson.h` | `StartFlow` が遷移図を受け取る。編集座標は `FlowDocument.h` に閉じる |
-| キャラクターの状態遷移 | `KitCharacter/StateGraph.h` | `KitCharacter/StateGraphJson.h` | `ValidateStructure` はメモリ上のグラフを検証する。差分の読み書きは JSON API が担う |
+| キャラクターの状態遷移 | `KitCharacter/Behavior/StateGraph.h` | `KitCharacter/Behavior/StateGraphJson.h` | `ValidateStructure` はメモリ上のグラフを検証する。差分の読み書きは JSON API が担う |
 | 出現難易度 | `KitSpawn/SpawnDifficultyDesc.h` | `KitSpawn/SpawnDifficultyJson.h` | 選択済みの `SpawnDifficultyDesc` をスポーナー設定に適用する |
 
 ## 作品の既定値
@@ -130,14 +130,14 @@ auto catalog = toy::kit::character::ScanCharacters(DefinitionPaths(assets));
 
 C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Designer で宣言する Lua は `Guard.lua` と指定する。同名でも別のフォルダーに解決される。移行時は作品直下の `Scripts/Behaviors` から登録用ファイルを定義ルートの `Scripts/GameBehaviors` に移し、登録名を変更して Character API を再生成する。
 
-[BehaviorJson](../../../ToyKit/include/KitCharacter/BehaviorJson.h) が宣言の解析・保存用文字列の作成・アクション更新・API 一覧と Lua 補完の生成を担当する。Registry は読み込まれた宣言と登録済みの実装を結び付ける。
+[BehaviorJson](../../../ToyKit/include/KitCharacter/Behavior/BehaviorJson.h) が宣言の解析・保存用文字列の作成・アクション更新・API 一覧と Lua 補完の生成を担当する。Registry は読み込まれた宣言と登録済みの実装を結び付ける。
 
 以下は作品ルートからの標準パス。
 
 | データ | 標準の物理パス | API |
 |---|---|---|
 | 撮影カメラ | `KitGear/Captures/<ID>.json` | [SceneCaptureJson](../../../ToyKit/include/KitObject/SceneCaptureJson.h) の `LoadCapture`、`ReadCapture`、`SaveCapture` |
-| キャラクター | `KitGear/Characters/<ID>.json` | [ReadCharacter / SaveCharacter](../../../ToyKit/include/KitCharacter/CharacterFile.h) |
+| キャラクター | `KitGear/Characters/<ID>.json` | [ReadCharacter / SaveCharacter](../../../ToyKit/include/KitCharacter/Definition/CharacterFile.h) |
 | 行動定義 | `KitGear/StateGraphs/<ID>.json`、`KitGear/BehaviorOverrides/<キャラクターID>.json` | [BehaviorProject](../../../ToyKit/include/KitStudio/BehaviorProject.h) |
 | 飛翔体 | `KitGear/Projectiles/<ID>.json` | [ProjectileDocument](../../../ToyKit/include/KitStudio/ProjectileDocument.h) の `Destination`、`Open`、`Save` |
 | 飛翔体の Lua | `KitGear/Scripts/Projectiles/<名前>.lua` | `ProjectileDocument::SelectScript`、[DefinitionPaths::ProjectileScript](../../../ToyKit/include/KitCore/DefinitionPaths.h) |

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitCharacter/CharacterFile.h"
+#include "KitCharacter/Definition/CharacterFile.h"
 #include "KitStudio/BehaviorProject.h"
 #include "Common/Project.h"
 #include "KitCharacter/CharacterRuntime.h"

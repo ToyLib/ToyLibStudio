@@ -2,8 +2,8 @@
 
 #include "KitScene/SceneDefinitions.h"
 #include "KitScene/SceneLayoutDocument.h"
-#include "KitCharacter/CharacterAsset.h"
-#include "KitCharacter/CharacterCatalog.h"
+#include "KitCharacter/Asset/CharacterAsset.h"
+#include "KitCharacter/Definition/CharacterCatalog.h"
 #include "KitScene/SceneAudioDocument.h"
 #include "KitScene/SceneDiagnostics.h"
 #include "KitTerrain/TerrainDesc.h"

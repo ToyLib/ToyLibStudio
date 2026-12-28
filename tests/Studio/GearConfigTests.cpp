@@ -1,4 +1,4 @@
-#include "KitCharacter/StateGraphJson.h"
+#include "KitCharacter/Behavior/StateGraphJson.h"
 #include "KitCore/FlowJson.h"
 #include "KitObject/ObjectJson.h"
 #include "KitProjectile/ProjectileJson.h"
@@ -17,9 +17,9 @@
 #include "KitUI/HUD/HudJson.h"
 #include "TestBody.h"
 #include "../../Game/ProjectData.h"
-#include "KitCharacter/CharacterCatalog.h"
-#include "KitCharacter/StateMachinePresets.h"
-#include "KitCharacter/CharacterResolver.h"
+#include "KitCharacter/Definition/CharacterCatalog.h"
+#include "KitCharacter/Behavior/StateMachinePresets.h"
+#include "KitCharacter/Asset/CharacterResolver.h"
 #include "CharacterDesigner/Project.h"
 #include "GearConfig/Projects.h"
 #include "KitStudio/StandardAssets.h"
@@ -29,7 +29,7 @@
 #include "FlowDesigner/PhaseEditor.h"
 #include "KitObject/ObjectDesc.h"
 #include "../../ToyKitGear/src/GearEditor/Layout/LayoutDraft.h"
-#include "KitCharacter/CharacterFile.h"
+#include "KitCharacter/Definition/CharacterFile.h"
 #include "KitCharacter/CharacterFactory.h"
 #include <fstream>
 #include <filesystem>

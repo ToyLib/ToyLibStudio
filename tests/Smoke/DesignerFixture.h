@@ -1,7 +1,7 @@
 #pragma once
 
-#include "KitCharacter/BehaviorJson.h"
-#include "KitCharacter/CharacterRegistry.h"
+#include "KitCharacter/Behavior/BehaviorJson.h"
+#include "KitCharacter/Module/CharacterRegistry.h"
 #include <filesystem>
 #include <fstream>
 

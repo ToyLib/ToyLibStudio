@@ -63,13 +63,13 @@ toy::kit::CharacterCreateInfo body = toy::kit::character::MakeNPCCreateInfo(npc)
 | 現在の実装 | 確認した挙動 | Phase 8 での対応 |
 |---|---|---|
 | [Agent.h](../../ToyKit/include/KitBehavior/Agent.h)・[IAgent.h](../../ToyKit/include/KitBehavior/IAgent.h) | Body と単一の unique_ptr を所有。構築時に衝突を接続し、アクティブなら OnStart。入力・更新・衝突も IsActive で制限。GetBehavior は空を許す | 既存コンストラクタを維持し、構築前に全状態を確定できる経路を追加。衝突接続は 1 本だけ |
-| [MakeAgent.h](../../ToyKit/include/KitBehavior/MakeAgent.h)・[SceneCharacters.cpp](../../ToyKit/src/KitScene/SceneCharacters.cpp) | MakeAgent は配置を適用してから初期化。シーンの AddNPC でも配置処理がある | 遅れて入る状態が初回入場地点を帰還地点にしないよう、生成時の配置を共有する。回転・スケールも必要な経路は AgentPlacement を渡す |
+| [MakeAgent.h](../../ToyKit/include/KitCharacter/MakeAgent.h)・[SceneCharacters.cpp](../../ToyKit/src/KitScene/SceneCharacters.cpp) | MakeAgent は配置を適用してから初期化。シーンの AddNPC でも配置処理がある | 遅れて入る状態が初回入場地点を帰還地点にしないよう、生成時の配置を共有する。回転・スケールも必要な経路は AgentPlacement を渡す |
 | [KitStateMachine.h](../../ToyKit/include/KitCore/KitStateMachine.h) | Start で即入場。To は最後の予約を次の Update 冒頭で適用。同一状態なら再入場せず時間維持。入場時 0、初回更新時 dt。重複登録は置換され、未知の ID も拒否しない | 遷移適用・タイマーを再利用。名前解決と優先順位は外側で処理し、検証済みの遷移を 1 件だけ渡す。既存利用者の To の意味は変えない |
-| [CharacterBehavior.h](../../ToyKit/include/KitCharacter/CharacterBehavior.h) | State ごとに Behavior が Action を要求する | Resume では内部状態を維持する |
-| [PresetBehaviors.cpp](../../ToyKit/src/KitCharacter/PresetBehaviors.cpp) | 標準 Behavior の C++ 実装 | Lua と同じパラメーターと Action を使用する |
+| [CharacterBehavior.h](../../ToyKit/include/KitCharacter/Behavior/CharacterBehavior.h) | State ごとに Behavior が Action を要求する | Resume では内部状態を維持する |
+| [PresetBehaviors.cpp](../../ToyKit/src/KitCharacter/Behavior/PresetBehaviors.cpp) | 標準 Behavior の C++ 実装 | Lua と同じパラメーターと Action を使用する |
 | [IScene.cpp](../../ToyKit/src/KitScene/IScene.cpp)・[入力処理](../../ToyKit/src/KitScene/IScene_Interaction.cpp) | UI ポーズ中は通常更新を省略。会話決定時は入力を消費。Player → Scene → NPC 等の順に更新。Enemy・Companion は行動不能時などに更新自体を省略 | 入力の二重配送を防ぐ。ポーズ解除まで進まない遷移や、行動不能でも必要な死亡遷移を扱う |
 | [Player.cpp](../../ToyKit/src/KitCharacter/Control/Player.cpp)・[FieldScene.cpp](../../Game/OniTaiji/src/FieldScene.cpp)・[Momotaro.cpp](../../Game/OniTaiji/src/Momotaro.cpp) | Player は専用 factory が差し替え可能。標準は OnStart で被弾接続。OniTaiji は mControls を HUD が参照し、技・魔法・演出・Signal を同じ Behavior が管理 | 既存 PlayerControlBehavior を状態数分作ると接続や消費が重複する。個体常駐処理を先に抽出する |
-| [CharacterFile.cpp](../../ToyKit/src/KitCharacter/CharacterFile.cpp)・`CharacterCpp.cpp`（Phase 16.4 で撤去） | version 9 のみ受理。routine と trigger を必ず読む。Lua パスと数値上書きは単一。Role 別制約あり | v9 無変更の経路と v10 の明示的な新形式を両方テスト。C++ コピー出力も同時対応 |
+| [CharacterFile.cpp](../../ToyKit/src/KitCharacter/Definition/CharacterFile.cpp)・`CharacterCpp.cpp`（Phase 16.4 で撤去） | version 9 のみ受理。routine と trigger を必ず読む。Lua パスと数値上書きは単一。Role 別制約あり | v9 無変更の経路と v10 の明示的な新形式を両方テスト。C++ コピー出力も同時対応 |
 | [CharacterDesigner.cpp](../../ToyKitGear/Apps/CharacterDesigner/CharacterDesigner.cpp)・`BehaviorTest.cpp`（撤去済み）・`PlayerTest.cpp`（撤去済み） | Lua 選択・保存前チェックは NPC かつ単一 script。テストは GetBehavior の具象型を確認。PlayerTest は標準 CreatePlayer を使用 | 状態ごとの編集対象と実行中の状態を区別。ゲーム固有の生成に必要なサービスがない場合は診断を出す |
 
 ## 実行契約
@@ -100,7 +100,7 @@ toy::kit::CharacterCreateInfo body = toy::kit::character::MakeNPCCreateInfo(npc)
 
 ### プレイヤーのデータソース
 
-[PlayerSkills](../../ToyKit/include/KitCharacter/PlayerSkills.h) が個体ごとに MP、再使用までの時間、発射済みの弾と演出を管理する。状態を変えても個体の値は維持される。
+[PlayerSkills](../../ToyKit/include/KitCharacter/Skills/PlayerSkills.h) が個体ごとに MP、再使用までの時間、発射済みの弾と演出を管理する。状態を変えても個体の値は維持される。
 
 [IScene](../../ToyKit/src/KitScene/IScene_HUD.cpp) は HUD 更新時に現プレイヤーを解決し、HP を `GetStatus()`、残量と待ち時間を `CharacterRuntime::Resource(id)` から読む。[HUD 定義](../../Game/OniTaiji/KitGear/HUDs/Field.json) の `widget.source` で接続先を決める。HUD がない場合も戦闘処理は同じように進む。
 

@@ -54,7 +54,7 @@ ToyKit は ToyLib の Actor、Component、UI を組み合わせて、シーン�
 - アプリケーションとシーン遷移は KitCore、シーンの構築・配置・環境・診断は KitScene です。
 - KitGear のパスと設定は KitStudio、プレイ中の編集画面は GearEditor です。
 - KitPrefab が本体の共通基盤です。具体的な本体は KitCharacter、KitObject、KitProjectile、演出用の粒子は KitParticle にあります。
-- 行動制御は KitBehavior、キャラクター固有の操作と戦闘は KitCharacter の Control と Behavior にあります。
+- Prefab に行動を組み合わせる共通機能は `KitBehavior` にあります。キャラクターの行動定義と状態遷移は `KitCharacter/Behavior`、移動や攻撃の実装は `KitCharacter/Actions`、入力処理は `KitCharacter/Control` にあります。
 - 計時・リソース・インタラクションは KitGameplay、出現管理は KitSpawn、イベントは KitEvent にあります。
 - メニューと HUD は KitUI、会話とカメラ演出は KitScenario にあります。
 

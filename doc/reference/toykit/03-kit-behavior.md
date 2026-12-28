@@ -17,11 +17,13 @@
 | `GetBody()` / `GetBehavior()` | 所有する Prefab と Behavior にアクセスします。 |
 | `IBehavior::OnStart(body)` / `OnUpdate(body, dt)` / `OnInput(body, input)` / `OnCollision(body, event)` | 独自の行動の初期化・更新・入力・衝突処理を実装します。 |
 
+個別にヘッダーを読み込む場合、初期配置には [KitBehavior/AgentPlacement.h](../../../ToyKit/include/KitBehavior/AgentPlacement.h)、キャラクター専用の `MakeAgent` には [KitCharacter/MakeAgent.h](../../../ToyKit/include/KitCharacter/MakeAgent.h) を使います。
+
 ## StateGraph と移動 Action
 
 NPC・Enemy・Companion では、StateGraph が状態を選び、Behavior が Action を要求します。[追跡](../../../ToyKit/src/KitCharacter/Actions/ChaseAction.cpp) や [間合い調整](../../../ToyKit/src/KitCharacter/Actions/AdjustDistanceAction.cpp) などの移動 Action は距離や方向、再生クリップを決め、Character と MovementUtil 経由で AgentMoveComponent に移動と旋回を指示します。旋回速度はキャラクターの `turnSpeedDegPerSec` で調整します。
 
-[標準プリセット](../../../ToyKit/Assets/Behaviors) は JSON の `defaults`・`fields`・`requiredActions` を [C++](../../../ToyKit/src/KitCharacter/PresetBehaviors.cpp) と Lua で共有します。両方を提供する宣言は `native: true` を指定し、同名の Lua ファイルと C++ の生成関数を用意します。CharacterDesigner で State の **Implementation** を切り替えると、Behavior ID とパラメーターを保持したまま実装を選べます。乱数を使う行動では抽選結果が異なることがあります。
+[標準プリセット](../../../ToyKit/Assets/Behaviors) は JSON の `defaults`・`fields`・`requiredActions` を [C++](../../../ToyKit/src/KitCharacter/Behavior/PresetBehaviors.cpp) と Lua で共有します。両方を提供する宣言は `native: true` を指定し、同名の Lua ファイルと C++ の生成関数を用意します。CharacterDesigner で State の **Implementation** を切り替えると、Behavior ID とパラメーターを保持したまま実装を選べます。乱数を使う行動では抽選結果が異なることがあります。
 
 | Behavior ID | 判断と要求する Action |
 |---|---|
@@ -31,14 +33,14 @@ NPC・Enemy・Companion では、StateGraph が状態を選び、Behavior が Ac
 | `ToyKit.Preset.Guard` | 区域内で視認した対象を警戒してから追います。区域を離れると WalkToOffset で持ち場へ戻ります。 |
 | `ToyKit.Preset.TimedFlee` | 視認後に Flee で逃げ、時間が来たら FaceTarget で振り返ります。 |
 | `ToyKit.Preset.Wander` | 出現地点の周囲に目的地を選び、WalkToOffset と待機を繰り返します。 |
-| `ToyKit.Preset.Patrol` | 経路があるときに Patrol を要求します。[PatrolRoute](../../../ToyKit/include/KitCharacter/PatrolRoute.h) が各地点の到着と待機を管理します。 |
+| `ToyKit.Preset.Patrol` | 経路があるときに Patrol を要求します。[PatrolRoute](../../../ToyKit/include/KitCharacter/Behavior/PatrolRoute.h) が各地点の到着と待機を管理します。 |
 
 ## 使用例
 
 同じ State に設定する追従速度と停止距離を共有できます。Lua では `ctx:request("ToyKit.RunToTarget", {speed = 8, stopDistance = 2})`、C++ では次のように要求します。
 
 ```cpp
-#include "KitCharacter/CharacterBehavior.h"
+#include "KitCharacter/Behavior/CharacterBehavior.h"
 
 struct CatchUp final : toy::kit::runtime::Behavior
 {

@@ -1,6 +1,6 @@
 #include "RegisterActions.h"
 #include "ActionFactories.h"
-#include "KitCharacter/AttackAction.h"
+#include "KitCharacter/Actions/AttackAction.h"
 
 namespace toy::kit::runtime {
 

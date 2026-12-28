@@ -1,6 +1,6 @@
 #include "FieldNPCs.h"
-#include "KitCharacter/CharacterAsset.h"
-#include "KitCharacter/CharacterCatalog.h"
+#include "KitCharacter/Asset/CharacterAsset.h"
+#include "KitCharacter/Definition/CharacterCatalog.h"
 
 namespace onitaiji {
 

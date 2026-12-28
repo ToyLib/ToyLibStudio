@@ -1,4 +1,4 @@
-#include "KitCharacter/PatrolRoute.h"
+#include "KitCharacter/Behavior/PatrolRoute.h"
 #include "ActionFactories.h"
 
 namespace toy::kit::runtime {

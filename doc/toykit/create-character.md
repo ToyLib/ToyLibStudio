@@ -47,7 +47,7 @@
 
 ### 3　どの Action が装備されたか確認する
 
-親画面の **Actions** で下の五つと使用元の状態を確認する。[標準の PlayerControl](../../ToyKit/src/KitCharacter/CharacterRegistry.cpp) がすべて要求する。
+親画面の **Actions** で下の五つと使用元の状態を確認する。[標準の PlayerControl](../../ToyKit/src/KitCharacter/Module/CharacterRegistry.cpp) がすべて要求する。
 
 | 入力 | 要求する Action | 渡すもの |
 |---|---|---|
@@ -101,7 +101,7 @@ return Battle
 
 ## B　Action から C++ で作り、キャラクターに割り当てる
 
-以下の 1〜3 を順に一つの `CodeHero.h` に記述する。例ではゲームの名前空間を `sample` とする。Kit の [CharacterModule](../../ToyKit/include/KitCharacter/CharacterModule.h) と [PlayerStateMachine](../../ToyKit/include/KitCharacter/StateMachinePresets.h) を使う。
+以下の 1〜3 を順に一つの `CodeHero.h` に記述する。例ではゲームの名前空間を `sample` とする。Kit の [CharacterModule](../../ToyKit/include/KitCharacter/Module/CharacterModule.h) と [PlayerStateMachine](../../ToyKit/include/KitCharacter/Behavior/StateMachinePresets.h) を使う。
 
 ### 1　ロック解除を行う Action を作る
 
@@ -110,7 +110,7 @@ return Battle
 ```cpp
 #pragma once
 #include "KitCharacter/CharacterRuntime.h"
-#include "KitCharacter/StateMachinePresets.h"
+#include "KitCharacter/Behavior/StateMachinePresets.h"
 
 namespace sample {
 
@@ -129,7 +129,7 @@ class ReleaseAction final : public toy::kit::InstantAction
 };
 ```
 
-複数フレーム続く動作なら `toy::kit::Action` の Start、Update、Finish を使う。MP や発射済みの火球を状態遷移後も保持したい場合は [PlayerSkills](../../ToyKit/include/KitCharacter/PlayerSkills.h) が参考になる。登録時にも定義を読み取るため、コンストラクタでシーンや実行中の個体を参照しない。
+複数フレーム続く動作なら `toy::kit::Action` の Start、Update、Finish を使う。MP や発射済みの火球を状態遷移後も保持したい場合は [PlayerSkills](../../ToyKit/include/KitCharacter/Skills/PlayerSkills.h) が参考になる。登録時にも定義を読み取るため、コンストラクタでシーンや実行中の個体を参照しない。
 
 ### 2　Battle の Behavior から要求する
 

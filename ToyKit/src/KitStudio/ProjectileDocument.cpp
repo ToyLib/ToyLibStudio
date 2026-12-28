@@ -1,5 +1,5 @@
 #include "KitCore/LuaSourceCache.h"
-#include "KitCharacter/CharacterResolver.h"
+#include "KitCharacter/Asset/CharacterResolver.h"
 #include "KitProjectile/ProjectileJson.h"
 #include "KitProjectile/ProjectileResolver.h"
 #include "KitParticle/ParticleJson.h"

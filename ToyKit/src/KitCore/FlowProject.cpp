@@ -1,5 +1,5 @@
 #include "KitCore/FlowJson.h"
-#include "KitCharacter/CharacterFile.h"
+#include "KitCharacter/Definition/CharacterFile.h"
 #include "KitObject/ObjectJson.h"
 #include "KitStudio/AssetReferences.h"
 #include "KitScenario/ScenarioJson.h"

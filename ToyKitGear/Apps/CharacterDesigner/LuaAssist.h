@@ -1,6 +1,6 @@
 #pragma once
 #include "GearUI/LuaSource.h"
-#include "KitCharacter/CharacterBehavior.h"
+#include "KitCharacter/Behavior/CharacterBehavior.h"
 
 namespace character_designer {
 inline std::string_view ActionArguments(const toy::kit::runtime::ActionSpec& spec)

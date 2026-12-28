@@ -2,7 +2,7 @@
 #include "KitScene/SceneCharacters.h"
 #include "KitEvent/EventDocument.h"
 #include "Project.h"
-#include "KitCharacter/PatrolRoute.h"
+#include "KitCharacter/Behavior/PatrolRoute.h"
 #include "KitScene/SceneLayoutDesc.h"
 #include "Physics/ColliderFlags.h"
 #include "StateGraphView.h"

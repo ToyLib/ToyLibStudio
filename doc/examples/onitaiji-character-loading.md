@@ -99,7 +99,7 @@ auto create = MakeCactoroFactory(*GetApp()->GetAssetManager());
 RegisterEnemy("Cactoro", std::move(create));
 ```
 
-[ReadCharacterAsset](../../ToyKit/src/KitCharacter/CharacterCatalog.cpp) が定義の ID とモデルを確認し、登録時に `ResolveCharacterTemplate` がグラフと行動を解決する。モデルやモーションが個体生成時の検査に失敗すると、生成関数は `nullptr` を返す。
+[ReadCharacterAsset](../../ToyKit/src/KitCharacter/Definition/CharacterCatalog.cpp) が定義の ID とモデルを確認し、登録時に `ResolveCharacterTemplate` がグラフと行動を解決する。モデルやモーションが個体生成時の検査に失敗すると、生成関数は `nullptr` を返す。
 
 ### Gear のグラフから行動を組み立てる
 

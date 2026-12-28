@@ -1,4 +1,4 @@
-#include "KitCharacter/CharacterFile.h"
+#include "KitCharacter/Definition/CharacterFile.h"
 #include "KitCore/FlowJson.h"
 #include "KitScene/SceneDefinitionResolver.h"
 #include "KitScenario/ScenarioJson.h"

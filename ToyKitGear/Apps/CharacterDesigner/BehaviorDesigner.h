@@ -3,7 +3,7 @@
 #include "../Common/EventPanel.h"
 #include "Project.h"
 #include "PresetLibrary.h"
-#include "KitCharacter/StateMachinePresets.h"
+#include "KitCharacter/Behavior/StateMachinePresets.h"
 #include "ParametersPanel.h"
 #include "StateGraphView.h"
 #include "BehaviorLua.h"

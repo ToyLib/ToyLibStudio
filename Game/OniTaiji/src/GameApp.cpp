@@ -5,7 +5,7 @@
 #include "FieldScene.h"
 #include "TitleScene.h"
 #include "PrologueScene.h"
-#include "KitCharacter/Health.h"
+#include "KitCharacter/Combat/Health.h"
 
 namespace game_entry::OniTaiji {
 

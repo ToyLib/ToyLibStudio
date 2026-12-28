@@ -1,6 +1,6 @@
 #pragma once
 #include "KitScript/LuaEngine.h"
-#include "KitCharacter/BehaviorContextAPI.h"
+#include "KitCharacter/Behavior/BehaviorContextAPI.h"
 #include "Project.h"
 #include "LuaAssist.h"
 #include "GearUI/LuaEditor.h"

@@ -1,6 +1,6 @@
 #include "../../Game/ProjectData.h"
 #include "KitCore/ProjectPaths.h"
-#include "KitCharacter/CharacterCatalog.h"
+#include "KitCharacter/Definition/CharacterCatalog.h"
 #include "Render/RenderBackendState.h"
 #include "ToyLib.h"
 #include "Graphics/Sprite/TextSpriteComponent.h"

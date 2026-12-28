@@ -218,9 +218,9 @@ add_library(ToyKit STATIC ${TOYKIT_SOURCES})
 option(TOY_CHARACTER_PROFILE "Instrument character simulation and Lua heap for CharacterBench" OFF)
 if(TOY_CHARACTER_PROFILE)
     set_property(SOURCE ToyKit/src/KitCharacter/CharacterRuntime.cpp
-        ToyKit/src/KitCharacter/ActionController.cpp ToyKit/src/KitCharacter/StateGraphJson.cpp
-        ToyKit/src/KitCharacter/CharacterRegistry.cpp
-        ToyKit/src/KitCharacter/CharacterResolver.cpp
+        ToyKit/src/KitCharacter/Actions/ActionController.cpp ToyKit/src/KitCharacter/Behavior/StateGraphJson.cpp
+        ToyKit/src/KitCharacter/Module/CharacterRegistry.cpp
+        ToyKit/src/KitCharacter/Asset/CharacterResolver.cpp
         ToyKit/src/KitScript/LuaEngine.cpp
         APPEND PROPERTY COMPILE_DEFINITIONS TOY_CHARACTER_PROFILE)
 endif()

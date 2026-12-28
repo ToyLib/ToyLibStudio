@@ -1,5 +1,5 @@
 #include "KitCore/ProjectDefaultsJson.h"
-#include "KitCharacter/CharacterAsset.h"
+#include "KitCharacter/Asset/CharacterAsset.h"
 #include "KitUI/HUD/HudJson.h"
 #include "../../Game/ProjectData.h"
 #include "../../Game/StarRelay/Scenes/RunScene.h"
@@ -9,7 +9,7 @@
 #include "../../Game/StarRelay/Scenes/SceneChecks.h"
 #include "KitCore/ProjectPaths.h"
 #include "KitScene/IScene.h"
-#include "KitCharacter/CharacterFile.h"
+#include "KitCharacter/Definition/CharacterFile.h"
 #include <algorithm>
 #include <fstream>
 #include <filesystem>

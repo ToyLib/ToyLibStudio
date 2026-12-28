@@ -1,6 +1,6 @@
 #pragma once
-#include "KitCharacter/SkillUse.h"
-#include "KitCharacter/CharacterAsset.h"
+#include "KitCharacter/Skills/SkillUse.h"
+#include "KitCharacter/Asset/CharacterAsset.h"
 
 namespace toy::kit::runtime {
 

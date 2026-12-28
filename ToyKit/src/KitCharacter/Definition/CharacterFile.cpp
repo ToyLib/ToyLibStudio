@@ -1,0 +1,903 @@
+#include "KitCore/Icon.h"
+#include "../../JsonDocument.h"
+#include "../../ProjectDefaultsCodec.h"
+#include "CharacterValidation.h"
+#include "../../KitLight/LocalLightCodec.h"
+#include "../../JsonKeys.h"
+#include "../../KitGameplay/InteractionJson.h"
+#include "../../KitGameplay/GameplayEffectJson.h"
+#include "../../KitEvent/EventFilterJson.h"
+#include "KitCore/DefinitionPaths.h"
+#include "KitCharacter/Definition/CharacterFile.h"
+#include "KitObject/ObjectJson.h"
+#include "KitScene/SceneLayoutDocument.h"
+#include "KitStudio/AssetReferences.h"
+#include "KitCore/FlowProject.h"
+#include <set>
+#include "KitEvent/EventDocument.h"
+#include "Utils/JsonHelper.h"
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <unordered_set>
+#include <type_traits>
+#include <fstream>
+#include <stdexcept>
+
+namespace toy::kit::character {
+MotionClips ResolveMotionClips(const CharacterDesc& data)
+{
+    MotionClips clips;
+    for (const auto& binding : character::MotionBindings)
+    {
+        if (data.UsesMotion(binding))
+        {
+            clips.emplace(binding.key, data.motions.*binding.member);
+        }
+    }
+    if (data.role == CharacterRole::Player)
+    {
+        const auto player = data.ResolvePlayerMotions();
+        for (const auto& binding : character::PlayerMotionBindings)
+        {
+            clips.insert_or_assign(binding.key, player.*binding.member);
+        }
+    }
+    clips.insert(data.motions.custom.begin(), data.motions.custom.end());
+    return clips;
+}
+
+bool ValidCustomMotionKey(const std::string& key)
+{
+    // ロール変更時にも標準キーと衝突しないよう、Player 用も予約する。
+    return ValidId(key) && key != "custom" &&
+           std::ranges::find(MotionBindings, key, &MotionBinding::key) == std::end(MotionBindings) &&
+           std::ranges::find(PlayerMotionBindings, key, &PlayerMotionBinding::key) == std::end(PlayerMotionBindings);
+}
+
+bool ValidMotions(const CharacterDesc& c, std::size_t clipCount)
+{
+    for (const auto& a : c.actions)
+    {
+        if (a.type != SkillType::Melee && static_cast<std::size_t>(a.motion) >= clipCount)
+        {
+            return false;
+        }
+    }
+    for (const auto& [key, clip] : c.motions.custom)
+    {
+        if (!ValidCustomMotionKey(key) || static_cast<std::size_t>(clip) >= clipCount)
+        {
+            return false;
+        }
+    }
+    for (const auto& binding : MotionBindings)
+    {
+        if (!c.UsesMotion(binding))
+        {
+            continue;
+        }
+        const int index = c.motions.*binding.member;
+        if (index < 0 || static_cast<std::size_t>(index) >= clipCount)
+        {
+            return false;
+        }
+    }
+    if (c.role == CharacterRole::Player)
+    {
+        const auto resolved = c.ResolvePlayerMotions();
+        for (const auto& binding : PlayerMotionBindings)
+        {
+            if (static_cast<std::size_t>(resolved.*binding.member) >= clipCount)
+            {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+bool ValidId(const std::string& id)
+{
+    return DefinitionPaths::ValidId(id);
+}
+
+bool ValidSkillId(const std::string& id)
+{
+    if (id.find('.') == std::string::npos)
+    {
+        return false;
+    }
+    size_t first = 0;
+    for (;;)
+    {
+        const auto dot = id.find('.', first);
+        if (!ValidId(id.substr(first, dot - first)))
+        {
+            return false;
+        }
+        if (dot == std::string::npos)
+        {
+            return true;
+        }
+        first = dot + 1;
+    }
+}
+
+namespace {
+using Json = nlohmann::json;
+constexpr int RuntimeVersion = 14;
+
+Json Box(const Collider& collider)
+{
+    return {{"offset", collider.offset}, {"scale", collider.scale}};
+}
+
+template<class Enum, std::size_t N>
+Enum ReadEnum(const Json& object, const char* key, const char* const (&names)[N])
+{
+    const auto& value = object.at(key);
+    for (std::size_t i = 0; i < N; ++i)
+    {
+        if (value == names[i])
+        {
+            return static_cast<Enum>(i);
+        }
+    }
+    throw std::runtime_error(std::string("Invalid character field: ") + key);
+}
+
+void WriteParameters(Json& data, const char* key, const IntParameters& parameters)
+{
+    if (!parameters.values.empty())
+    {
+        data[key] = parameters.values;
+    }
+}
+
+Json Encode(const CharacterDesc& c)
+{
+    detail::ValidateCharacterBody(c);
+    Json data = {
+        {"version", RuntimeVersion}, {"role", RoleNames[static_cast<int>(c.role)]}, {"id", c.id}, {"name", c.name}, {"model", c.model},
+        {"enableGroundPose", c.enableGroundPose},
+        {"footstepSound", c.footstepSound}, {"footstepVolume", c.footstepVolume},
+        {"scale", c.scale}, {"yaw", c.yaw},
+        {"body", Box(c.body)},
+        {"vision", {{"fov", c.vision.fov}, {"distance", c.vision.distance},
+                    {"nearDistance", c.vision.nearDistance}, {"requireLOS", c.vision.requireLOS}}}
+    };
+    for (const auto& slot : c.sceneSlots)
+    {
+        data["sceneSlots"].push_back(detail::WriteSceneSlot(slot));
+    }
+    if (c.interaction)
+    {
+        data["interaction"] = detail::WriteInteraction(*c.interaction);
+    }
+    if (c.UsesAgentMovement())
+    {
+        data["turnSpeedDegPerSec"] = c.turnSpeedDegPerSec;
+    }
+    if (!c.stateGraph.empty())
+    {
+        data["stateGraph"] = c.stateGraph;
+    }
+    for (const auto& marker : c.markers)
+    {
+        data["markers"].push_back({{"id", marker.id}, {"position", marker.position}});
+    }
+    const auto& look = c.appearance;
+    data["appearance"] = {
+        {"font", look.font}, {"candidateTexture", look.candidateTexture},
+        {"fitToGroundPlane", look.fitToGroundPlane},
+        {"lockedTexture", look.lockedTexture}, {"rootBone", look.rootBone},
+        {"fontSize", look.fontSize}, {"nameColor", look.nameColor},
+        {"showHpOnNameBoard", look.showHpOnNameBoard},
+        {"useSceneNameBoard", look.useSceneNameBoard},
+        {"nameMaxDistance", look.nameMaxDistance}, {"nameFadeDistance", look.nameFadeDistance},
+        {"nameHeight", look.nameHeight}, {"toon", look.toon}, {"contour", look.contour}
+    };
+    if (c.invulnerableDuringAttack)
+    {
+        data["invulnerableDuringAttack"] = true;
+    }
+    if (look.invulnerableGlowColor != AppearanceDesc{}.invulnerableGlowColor)
+    {
+        data["appearance"]["invulnerableGlowColor"] = look.invulnerableGlowColor;
+    }
+    for (const auto& entry : look.lights)
+    {
+        data["appearance"]["lights"].push_back({{"bone", entry.bone}, {"light", entry.light}});
+    }
+    // 役割を切り替えても、現在使っていないクリップの編集値を失わない。
+    if (!c.motions.custom.empty())
+    {
+        data["motions"]["custom"] = c.motions.custom;
+    }
+    const MotionDesc defaultMotions;
+    for (const auto& binding : MotionBindings)
+    {
+        const int clip = c.motions.*binding.member;
+        if (c.UsesMotion(binding) || clip != defaultMotions.*binding.member)
+        {
+            data["motions"][binding.key] = clip;
+        }
+    }
+    if (c.player)
+    {
+        const auto& control = *c.player;
+        auto& player = data["player"];
+        player["orbitWallCollision"] = control.orbitWallCollision;
+        player["followWallCollision"] = control.followWallCollision;
+        for (const auto& binding : PlayerMotionBindings)
+        {
+            if (const auto clip = control.motions.*binding.setting)
+            {
+                player["motions"][binding.key] = *clip;
+            }
+        }
+        const PlayerControlDesc defaults;
+        if (control.lockOn.has_value() || control.breakDistance != defaults.breakDistance ||
+            control.lostGraceSec != defaults.lostGraceSec)
+        {
+            auto& lock = player["lockOn"];
+            lock = {{"breakDistance", control.breakDistance}, {"lostGraceSec", control.lostGraceSec}};
+            if (control.lockOn.has_value())
+            {
+                lock["enabled"] = *control.lockOn;
+            }
+        }
+    }
+    WriteParameters(data, "parameters", c.parameters);
+    for (const auto& [id, r] : c.resources)
+    {
+        data["resources"][id] = {{"maximum", r.maximum}, {"regenPerSecond", r.regenPerSecond}};
+    }
+    for (const auto& a : c.actions)
+    {
+        if (a.type != SkillType::Heal && (a.usableFromMenu || !a.effects.empty()))
+        {
+            throw std::invalid_argument("Unsupported skill effects: " + a.id);
+        }
+        Json row{{"category", a.category == SkillCategory::Magic ? "Magic" : "Physical"},
+                 {"name",a.name},{"description",a.description},{"icon",a.icon},
+                 {"sortOrder",a.sortOrder},{"usableFromMenu",a.usableFromMenu},{"id", a.id}, {"start", a.start}, {"end", a.end}, {"trail", a.trail}};
+        auto sound = [&](const char* key, const SkillSound& s) {
+            if (s.path.empty())
+            {
+                return;
+            }
+            if (!DefinitionPaths::ValidSEPath(s.path))
+            {
+                throw std::invalid_argument("Invalid SE path: " + s.path);
+            }
+            row[key] = {{"path", s.path}, {"volume", s.volume}};
+        };
+        sound("cast", a.cast);
+        if (a.type != SkillType::Heal)
+        {
+            sound("hit", a.hit);
+        }
+        if (a.type == SkillType::Melee)
+        {
+            row.update({{"type", "Melee"}, {"range", a.range}, {"approach", a.approach},
+                        {"hitStop", a.hitStop}, {"light", a.light}, {"flashSeconds", a.flashSeconds}});
+        }
+        else
+        {
+            row.update({{"resource", a.resource}, {"cost", a.cost}, {"cooldown", a.cooldown},
+                        {"projectile", a.projectile}, {"motion", a.motion}});
+            if (a.type == SkillType::Heal)
+            {
+                row.update({{"type", "Heal"}, {"effects", detail::WriteEffects(a.effects)}});
+            }
+            else
+            {
+                row.update({{"type", "FireProjectile"}, {"forward", a.forward},
+                            {"height", a.height}, {"requireTarget", a.requireTarget}});
+                if (a.damage)
+                {
+                    row["damage"] = *a.damage;
+                }
+            }
+        }
+        data["actionDefinitions"].push_back(std::move(row));
+    }
+    if (c.combat)
+    {
+        auto& combat = data["combat"];
+        combat = {{"attack", Box(c.combat->attack)}};
+        WriteParameters(combat, "hitParameters", c.combat->hitParameters);
+        combat["knockback"] = {{"enabled", c.combat->knockback.enabled}, {"distance", c.combat->knockback.distance},
+                               {"duration", c.combat->knockback.duration}};
+    }
+    return data;
+}
+
+// 数値変換前に範囲と整数型を検証し、壊れた設定を暗黙に丸めない。
+template<typename T>
+T Number(const Json& value, T low, T high)
+{
+    if (!value.is_number() || (std::is_integral_v<T> && !value.is_number_integer()))
+    {
+        throw std::runtime_error("Invalid numeric type.");
+    }
+    using Checked = std::conditional_t<std::is_integral_v<T>, double, T>;
+    const auto number = value.get<Checked>();
+    if (!(number >= low && number <= high))
+    {
+        throw std::runtime_error("Invalid number or out of range.");
+    }
+    return static_cast<T>(number);
+}
+
+IntParameters ReadParameters(const Json& data, const char* key)
+{
+    IntParameters result;
+    if (data.contains(key))
+    {
+        for (const auto& [name, value] : data.at(key).get_ref<const Json::object_t&>())
+        {
+            result.SetInt(name, Number(value, std::numeric_limits<int>::min(), std::numeric_limits<int>::max()));
+        }
+    }
+    return result;
+}
+
+std::array<float, 3> ReadTriple(const Json& values, const char* key)
+{
+    if (!values.is_array() || values.size() != 3)
+    {
+        throw std::runtime_error(std::string("Expected three numbers for ") + key);
+    }
+    return values.get<std::array<float, 3>>();
+}
+
+void ReadBody(const Json& box, Collider& body)
+{
+    detail::CheckKeys(box, {"offset", "scale"});
+    if (box.contains("offset"))
+    {
+        body.offset = ReadTriple(box.at("offset"), "body.offset");
+    }
+    if (box.contains("scale"))
+    {
+        body.scale = ReadTriple(box.at("scale"), "body.scale");
+    }
+}
+
+void ReadVision(const Json& source, VisionDesc& vision)
+{
+    detail::CheckKeys(source, {"fov", "distance", "nearDistance", "requireLOS"});
+    vision.fov = source.value("fov", vision.fov);
+    vision.distance = source.value("distance", vision.distance);
+    vision.nearDistance = source.value("nearDistance", vision.nearDistance);
+    vision.requireLOS = source.value("requireLOS", vision.requireLOS);
+}
+
+void ReadAppearance(const Json& source, AppearanceDesc& look)
+{
+    detail::CheckKeys(source, {"font", "candidateTexture", "lockedTexture", "fitToGroundPlane", "rootBone",
+                               "fontSize", "nameColor", "invulnerableGlowColor", "showHpOnNameBoard", "nameHeight", "useSceneNameBoard",
+                               "nameMaxDistance", "nameFadeDistance", "toon", "contour", "lights"});
+    if (source.contains("lights"))
+    {
+        const auto& lights = source.at("lights");
+        if (!lights.is_array())
+        {
+            throw std::invalid_argument("appearance.lights must be an array");
+        }
+        for (const auto& entry : lights)
+        {
+            detail::CheckKeys(entry, {"bone", "light"});
+            look.lights.push_back({entry.value("bone", std::string{}), entry.at("light").get<LocalLightDesc>()});
+        }
+    }
+    look.font = source.value("font", look.font);
+    look.candidateTexture = source.value("candidateTexture", look.candidateTexture);
+    look.fitToGroundPlane = source.value("fitToGroundPlane", look.fitToGroundPlane);
+    look.lockedTexture = source.value("lockedTexture", look.lockedTexture);
+    look.rootBone = source.value("rootBone", look.rootBone);
+    if (source.contains("fontSize"))
+    {
+        look.fontSize = Number(source.at("fontSize"), std::numeric_limits<int>::min(), std::numeric_limits<int>::max());
+    }
+    if (source.contains("invulnerableGlowColor"))
+    {
+        look.invulnerableGlowColor = ReadTriple(source.at("invulnerableGlowColor"), "appearance.invulnerableGlowColor");
+    }
+    if (source.contains("nameColor"))
+    {
+        look.nameColor = ReadTriple(source.at("nameColor"), "appearance.nameColor");
+    }
+    look.showHpOnNameBoard = source.value("showHpOnNameBoard", look.showHpOnNameBoard);
+    look.nameHeight = source.value("nameHeight", look.nameHeight);
+    look.useSceneNameBoard = source.value("useSceneNameBoard", look.useSceneNameBoard);
+    look.nameMaxDistance = source.value("nameMaxDistance", look.nameMaxDistance);
+    look.nameFadeDistance = source.value("nameFadeDistance", look.nameFadeDistance);
+    look.toon = source.value("toon", look.toon);
+    look.contour = source.value("contour", look.contour);
+}
+
+// キャラクター定義を内部表現に変換し、役割や戦闘設定に応じて必要なモーションを検証する。
+void ReadSkills(const Json& data, CharacterDesc& c)
+{
+    constexpr float limit = std::numeric_limits<float>::max();
+    if (data.contains("resources"))
+    {
+        for (const auto& [id, r] : data.at("resources").get_ref<const Json::object_t&>())
+        {
+            detail::CheckKeys(r, {"maximum", "regenPerSecond"});
+            if (!ValidId(id))
+            {
+                throw std::invalid_argument("Invalid resource: " + id);
+            }
+            c.resources[id] = {Number(r.at("maximum"), std::numeric_limits<float>::min(), limit),
+                               Number(r.at("regenPerSecond"), 0.f, limit)};
+        }
+    }
+    if (!data.contains("actionDefinitions"))
+    {
+        return;
+    }
+    std::unordered_set<std::string> ids;
+    for (const auto& row : data.at("actionDefinitions").get_ref<const Json::array_t&>())
+    {
+        auto& a = c.actions.emplace_back();
+        a.id = row.at("id");
+        if (!ValidSkillId(a.id) || !ids.insert(a.id).second)
+        {
+            throw std::invalid_argument("Invalid or duplicate Action: " + a.id);
+        }
+        const auto type = row.at("type").get<std::string>();
+        const auto category = row.at("category").get<std::string>();
+        if (category == "Magic")
+        {
+            a.category = SkillCategory::Magic;
+        }
+        else if (category != "Physical")
+        {
+            throw std::invalid_argument("Invalid skill category: " + a.id);
+        }
+        a.name = row.at("name");
+        a.description = row.at("description");
+        a.icon = row.at("icon");
+        a.sortOrder = Number(row.at("sortOrder"), std::numeric_limits<int>::min(), std::numeric_limits<int>::max());
+        a.usableFromMenu = row.at("usableFromMenu").get<bool>();
+        if (a.category == SkillCategory::Magic && a.name.find_first_not_of(" \t\r\n") == std::string::npos)
+        {
+            throw std::invalid_argument("Missing magic name: " + a.id);
+        }
+        if (a.usableFromMenu && (type != "Heal" || a.category != SkillCategory::Magic))
+        {
+            throw std::invalid_argument("Invalid menu skill: " + a.id);
+        }
+        ValidateIcon(a.icon);
+        a.start = Number(row.at("start"), 0.f, 1.f);
+        a.end = Number(row.at("end"), a.start, 1.f);
+        a.trail = row.at("trail");
+        auto sound = [&](const char* key, SkillSound& s) {
+            if (!row.contains(key))
+            {
+                return;
+            }
+            const auto& value = row.at(key);
+            detail::CheckKeys(value, {"path", "volume"});
+            s.path = value.at("path");
+            if (!DefinitionPaths::ValidSEPath(s.path))
+            {
+                throw std::invalid_argument("Invalid SE path: " + s.path);
+            }
+            s.volume = Number(value.at("volume"), 0.f, 1.f);
+        };
+        sound("cast", a.cast);
+        sound("hit", a.hit);
+        if (type == "Melee")
+        {
+            detail::CheckKeys(row, {"category","name","description","icon","sortOrder","usableFromMenu",
+                                        "type","id","start","end","trail","cast","hit","range","approach",
+                                    "hitStop","light","flashSeconds"});
+            a.range = Number(row.at("range"), 0.f, limit);
+            a.approach = Number(row.at("approach"), 0.f, limit);
+            a.hitStop = Number(row.at("hitStop"), 0.f, limit);
+            a.light = row.at("light");
+            a.flashSeconds = Number(row.at("flashSeconds"), 0.f, limit);
+            if ((c.role == CharacterRole::Player && !c.combat) || (!a.light.empty() && a.flashSeconds == 0))
+            {
+                throw std::invalid_argument("Invalid melee settings: " + a.id);
+            }
+        }
+        else
+        {
+            a.resource = row.at("resource");
+            if (!c.resources.contains(a.resource))
+            {
+                throw std::invalid_argument("Unknown resource: " + a.resource);
+            }
+            a.cost = Number(row.at("cost"), 0.f, c.resources.at(a.resource).maximum);
+            a.cooldown = Number(row.at("cooldown"), 0.f, limit);
+            a.motion = Number(row.at("motion"), 0, std::numeric_limits<int>::max());
+            a.projectile = row.at("projectile");
+            if (!ValidId(a.projectile))
+            {
+                throw std::invalid_argument("Invalid projectile: " + a.projectile);
+            }
+            if (type == "Heal")
+            {
+                detail::CheckKeys(row, {"category","name","description","icon","sortOrder","usableFromMenu",
+                                        "type","id","start","end","trail","cast","resource","cost",
+                                        "cooldown","motion","projectile","effects"});
+                a.type = SkillType::Heal;
+                a.effects = detail::ReadEffects(row.at("effects"));
+            }
+            else if (type == "FireProjectile")
+            {
+                detail::CheckKeys(row, {"category","name","description","icon","sortOrder","usableFromMenu",
+                                        "type","id","start","end","trail","cast","hit","resource","cost",
+                                        "cooldown","motion","projectile","damage","height","forward","requireTarget"});
+                a.type = SkillType::FireProjectile;
+                if (row.contains("damage"))
+                {
+                    a.damage = Number(row.at("damage"), 0, std::numeric_limits<int>::max());
+                }
+                a.forward = Number(row.at("forward"), -limit, limit);
+                a.height = Number(row.at("height"), -limit, limit);
+                a.requireTarget = row.at("requireTarget");
+            }
+            else
+            {
+                throw std::invalid_argument("Unknown Action type: " + type);
+            }
+        }
+        if ((a.id == "ToyKit.Melee" && a.type != SkillType::Melee) ||
+            (a.id == "ToyKit.FireProjectile" && a.type != SkillType::FireProjectile) ||
+            (a.id.starts_with("ToyKit.") && a.id != "ToyKit.Melee" && a.id != "ToyKit.FireProjectile"))
+        {
+            throw std::invalid_argument("Reserved Action: " + a.id);
+        }
+    }
+}
+
+CharacterDesc Decode(const Json& data, bool prototype = false)
+{
+    const auto& version = data.at("version");
+    if (!version.is_number_integer() || version != RuntimeVersion)
+    {
+        throw std::runtime_error("Unsupported character version. Expected 14.");
+    }
+
+    detail::CheckKeys(data, {"version", "id", "role", "name", "model", "scale", "yaw", "markers", "stateGraph", "interaction", "sceneSlots",
+                             "invulnerableDuringAttack", "enableGroundPose", "footstepVolume", "footstepSound", "body", "vision", "appearance",
+                             "motions", "combat", "player", "parameters", "resources", "actionDefinitions", "turnSpeedDegPerSec"});
+    CharacterDesc c;
+    if (data.contains("sceneSlots"))
+    {
+        for (const auto& item : data.at("sceneSlots").get_ref<const Json::array_t&>())
+        {
+            c.sceneSlots.push_back(detail::ReadSceneSlot(item));
+        }
+    }
+    if (data.contains("interaction"))
+    {
+        c.interaction = detail::ReadInteraction(data.at("interaction"));
+    }
+    c.parameters = ReadParameters(data, "parameters");
+    data.at("model").get_to(c.model);
+    if (!prototype && c.model.empty())
+    {
+        throw std::runtime_error("Empty character model path.");
+    }
+    if (data.contains("markers"))
+    {
+        std::unordered_set<std::string> ids;
+        for (const auto& entry : data.at("markers").get_ref<const Json::array_t&>())
+        {
+            detail::CheckKeys(entry, {"id", "position"});
+            CharacterMarker marker;
+            marker.id = entry.at("id").get<std::string>();
+            if (marker.id.find_first_not_of(" \t\r\n\f\v") == std::string::npos ||
+                marker.id.find('\0') != std::string::npos || !ids.insert(marker.id).second)
+            {
+                throw std::runtime_error("Invalid or duplicate character marker ID: " + marker.id);
+            }
+            const auto& p = entry.at("position");
+            if (!p.is_array() || p.size() != 3)
+            {
+                throw std::runtime_error("Character marker position must be [x,y,z]");
+            }
+            constexpr float limit = std::numeric_limits<float>::max();
+            for (size_t i = 0; i < 3; ++i)
+            {
+                marker.position[i] = Number(p.at(i), -limit, limit);
+            }
+            c.markers.push_back(std::move(marker));
+        }
+    }
+    c.footstepVolume = Number(data.at("footstepVolume"), 0.f, 1.f);
+    data.at("footstepSound").get_to(c.footstepSound);
+    c.role = ReadEnum<CharacterRole>(data, "role", RoleNames);
+    c.invulnerableDuringAttack = data.value("invulnerableDuringAttack", false);
+    data.at("enableGroundPose").get_to(c.enableGroundPose);
+
+    if (c.UsesAgentMovement())
+    {
+        const auto& speed = data.at("turnSpeedDegPerSec");
+        if (!speed.is_number())
+        {
+            throw std::invalid_argument("Invalid turnSpeedDegPerSec");
+        }
+        speed.get_to(c.turnSpeedDegPerSec);
+    }
+    else if (data.contains("turnSpeedDegPerSec"))
+    {
+        throw std::invalid_argument("Invalid turnSpeedDegPerSec");
+    }
+    if (data.contains("stateGraph"))
+    {
+        c.stateGraph = data.at("stateGraph").get<std::string>();
+        if (!ValidId(c.stateGraph))
+        {
+            throw std::runtime_error("Invalid state graph ID");
+        }
+    }
+    data.at("id").get_to(c.id);
+    data.at("name").get_to(c.name);
+    if ((!(prototype && c.id.empty()) && !ValidId(c.id)) || c.name.find('\0') != std::string::npos)
+    {
+        throw std::runtime_error("Invalid character ID or name.");
+    }
+    c.scale = data.value("scale", c.scale);
+    c.yaw = data.value("yaw", c.yaw);
+    if (data.contains("body"))
+    {
+        ReadBody(data.at("body"), c.body);
+    }
+    if (data.contains("vision"))
+    {
+        ReadVision(data.at("vision"), c.vision);
+    }
+    if (data.contains("appearance"))
+    {
+        ReadAppearance(data.at("appearance"), c.appearance);
+    }
+
+    if (data.contains("combat"))
+    {
+        c.combat.emplace();
+        const auto& combat = data.at("combat");
+        detail::CheckKeys(combat, {"attack", "hitParameters", "knockback"});
+        c.combat->hitParameters = ReadParameters(combat, "hitParameters");
+        if (combat.contains("attack"))
+        {
+            const auto& attack = combat.at("attack");
+            detail::CheckKeys(attack, {"offset", "scale"});
+            c.combat->attack.offset = ReadTriple(attack.at("offset"), "combat.attack.offset");
+            c.combat->attack.scale = ReadTriple(attack.at("scale"), "combat.attack.scale");
+        }
+        if (combat.contains("knockback"))
+        {
+            const auto& kb = combat.at("knockback");
+            detail::CheckKeys(kb, {"enabled", "distance", "duration"});
+            auto& target = c.combat->knockback;
+            kb.at("enabled").get_to(target.enabled);
+            target.distance = kb.at("distance").get<float>();
+            target.duration = kb.at("duration").get<float>();
+        }
+    }
+
+    if (data.contains("player"))
+    {
+        const auto& player = data.at("player");
+        detail::CheckKeys(player, {"orbitWallCollision", "followWallCollision", "motions", "lockOn"});
+        auto& control = c.player.emplace();
+        control.orbitWallCollision = player.value("orbitWallCollision", control.orbitWallCollision);
+        control.followWallCollision = player.value("followWallCollision", control.followWallCollision);
+        if (player.contains("motions"))
+        {
+            const auto& clips = player.at("motions");
+            for (const auto& [key, value] : clips.get_ref<const Json::object_t&>())
+            {
+                const auto binding = std::ranges::find(PlayerMotionBindings, key, &PlayerMotionBinding::key);
+                if (binding == std::end(PlayerMotionBindings))
+                {
+                    throw std::runtime_error("Unknown player motion: " + key);
+                }
+                control.motions.*binding->setting = Number(value, std::numeric_limits<int>::min(), std::numeric_limits<int>::max());
+            }
+        }
+        if (player.contains("lockOn"))
+        {
+            const auto& lock = player.at("lockOn");
+            detail::CheckKeys(lock, {"enabled", "breakDistance", "lostGraceSec"});
+            if (lock.contains("enabled"))
+            {
+                control.lockOn = lock.at("enabled").get<bool>();
+            }
+            control.breakDistance = lock.value("breakDistance", control.breakDistance);
+            control.lostGraceSec = lock.value("lostGraceSec", control.lostGraceSec);
+        }
+    }
+    const auto& motions = data.at("motions");
+    for (const auto& [key, value] : motions.get_ref<const Json::object_t&>())
+    {
+        if (key == "custom")
+        {
+            for (const auto& [name, clip] : value.get_ref<const Json::object_t&>())
+            {
+                c.motions.custom.emplace(name, Number(clip, 0, std::numeric_limits<int>::max()));
+            }
+            continue;
+        }
+        const auto binding = std::ranges::find(MotionBindings, key, &MotionBinding::key);
+        if (binding == std::end(MotionBindings))
+        {
+            throw std::invalid_argument("Unknown motion: " + key);
+        }
+        c.motions.*binding->member = Number(value, std::numeric_limits<int>::min(), std::numeric_limits<int>::max());
+    }
+    ReadSkills(data, c);
+    detail::ValidateCharacterBody(c);
+    for (const auto& binding : MotionBindings)
+    {
+        if (c.UsesMotion(binding) && !motions.contains(binding.key))
+        {
+            throw std::invalid_argument(std::string("Missing motion: ") + binding.key);
+        }
+    }
+    return c;
+}
+} // namespace
+
+Json EncodeCharacterDefaults(const CharacterDesc& desc)
+{
+    auto data = Encode(desc);
+    for (const auto& binding : MotionBindings)
+    {
+        data["motions"][binding.key] = desc.motions.*binding.member;
+    }
+    return data;
+}
+
+CharacterDesc DecodeCharacterDefaults(const Json& data)
+{
+    auto complete = EncodeCharacterDefaults({});
+    complete.update(data, true);
+    return Decode(complete, true);
+}
+
+std::string CharacterJson(const CharacterDesc& character)
+{
+    return Encode(character).dump(2) + "\n";
+}
+
+CharacterDesc ParseCharacter(const std::string& json)
+{
+    return Decode(Json::parse(json));
+}
+
+CharacterDesc ReadCharacter(const std::filesystem::path& file)
+{
+    std::ifstream input(file);
+    if (!input)
+    {
+        throw std::runtime_error("Cannot open character file.");
+    }
+    return Decode(Json::parse(input));
+}
+
+std::vector<SlotSource> ReadSlotSources(const DefinitionPaths& paths)
+{
+    std::vector<SlotSource> sources{{SourceKind::All}, {SourceKind::Self}};
+    std::set<std::string> emitters;
+    for (const auto* folder : {DefinitionPaths::Characters, DefinitionPaths::Objects})
+    {
+        const DefinitionFiles files(paths, folder);
+        for (const auto& [id, relative] : files.Entries())
+        {
+            if (relative.empty())
+            {
+                continue;
+            }
+            try
+            {
+                const auto path = paths.JsonSource(folder, relative);
+                if (std::string_view(folder) == DefinitionPaths::Characters)
+                {
+                    const auto actor = ReadCharacter(path);
+                    if (actor.id == id && actor.role != CharacterRole::None)
+                    {
+                        emitters.insert(id);
+                    }
+                }
+                else
+                {
+                    const auto object = ReadObject(path);
+                    if (object.id == id && object.interaction)
+                    {
+                        emitters.insert("Object/" + id);
+                    }
+                }
+            }
+            catch (const std::exception&) { continue; } // 壊れた定義は候補に含めない。
+        }
+    }
+    for (const auto& type : emitters)
+    {
+        sources.push_back({SourceKind::Definition, type});
+    }
+    std::set<std::string> ids;
+    for (const auto& scene : SceneCatalog(paths).ids)
+    {
+        const auto path = paths.Source(DefinitionPaths::ScenePath(scene, DefinitionPaths::SceneFile::Layout));
+        if (path.empty())
+        {
+            continue;
+        }
+        std::string error;
+        const auto layout = OpenSceneLayout(path.string(), error);
+        if (!layout)
+        {
+            continue;
+        }
+        const auto& desc = layout->desc;
+        for (const auto* items : {&desc.npcs, &desc.companions, &desc.staticObjects})
+        {
+            for (const auto& item : *items)
+            {
+                if (!item.targetId.empty() && emitters.contains(item.type))
+                {
+                    ids.insert(item.targetId);
+                }
+            }
+        }
+    }
+    for (const auto& id : ids)
+    {
+        sources.push_back({SourceKind::Placement, id});
+    }
+    return sources;
+}
+
+void ValidateSlotSources(const CharacterDesc& data, const std::function<bool(const SlotSource&)>& exists)
+{
+    for (const auto& slot : data.sceneSlots)
+    {
+        const auto& source = slot.source;
+        if (source.kind == SourceKind::All || source.kind == SourceKind::Self ||
+            (source.kind == SourceKind::Definition && source.id == data.id))
+        {
+            continue;
+        }
+        if (!exists(source))
+        {
+            throw std::invalid_argument("Unknown scene slot source: " + source.id);
+        }
+    }
+}
+
+//=============================================================================
+// キャラクター定義の保存
+//  書き出した JSON を読み込み時と同じ規則で検証してからファイルを開く。
+//  既存ファイルはバックアップを取って置き換え、新規作成時は同名ファイルの上書きを防ぐ。
+//=============================================================================
+void SaveCharacter(const DefinitionPaths& paths, const std::filesystem::path& directory, const CharacterDesc& c, const CharacterDesc* original)
+{
+    const auto data = Encode(c);
+    Decode(data);
+    for (const auto& action : c.actions)
+    {
+        RequireIcon(paths, action.icon);
+    }
+    if (!c.sceneSlots.empty())
+    {
+        const auto registry = ProjectEvents(paths);
+        ValidateSceneSlots(c.sceneSlots, &registry);
+        const auto sources = ReadSlotSources(paths);
+        ValidateSlotSources(c, sources);
+    }
+    const auto file = directory / DefinitionPaths::JsonFile(c.id);
+    paths.RequireJsonFile(DefinitionPaths::Characters, file, c.id);
+    detail::SaveDefinition(file, data, original, ReadCharacter, Encode);
+}
+} // namespace toy::kit::character

@@ -45,7 +45,7 @@ body.SetHitReceiver([](toy::kit::Character& target, const toy::IntParameters& hi
 
 `OnAttackReceived` は HP の有無を問わず通知されます。受信処理が未登録なら HP は変わりません。Kit は受信処理の前後を比較し、HP が減ったときに `OnDamaged` を通知します。個体値の直接編集は命中通知を発生させません。
 
-[OniTaiji の規則](../../../ToyKit/include/KitCharacter/Health.h) は正の `maxHp` から `hp` を初期化し、正の `damage` を引きます。`despawnOnDeath` は 0 で残留、1 で退場です。これらのキーの意味は作品が決めます。
+[OniTaiji の規則](../../../ToyKit/include/KitCharacter/Combat/Health.h) は正の `maxHp` から `hp` を初期化し、正の `damage` を引きます。`despawnOnDeath` は 0 で残留、1 で退場です。これらのキーの意味は作品が決めます。
 
 ゲーム中は `CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(*app.GetAssetManager()), data)` で登録済みの行動と標準プリセットを取得します。定義ルートを設定しない作品では、C++ で登録したキャラクターと標準プリセットを使います。`game_entry::ProjectData::Mount` を指定した作品では、さらに KitGear のキャラクター定義、Lua 宣言、状態グラフ、行動の差分を利用できます。Designer は `CharacterResolver::ForProject(paths, data)` に作品の `DefinitionPaths` を渡し、編集用に生成した API も照合します。
 
@@ -58,16 +58,20 @@ body.SetHitReceiver([](toy::kit::Character& target, const toy::IntParameters& hi
 
 | 役割 | 参照先 |
 |---|---|
-| 作品定義と生成設定 | [CharacterDesc.h](../../../ToyKit/include/KitCharacter/CharacterDesc.h)、[CharacterCreateInfo.h](../../../ToyKit/include/KitCharacter/CharacterCreateInfo.h) |
-| JSON 入出力 | [CharacterFile.h](../../../ToyKit/include/KitCharacter/CharacterFile.h) |
-| JSON の検証、保存、バックアップ | [CharacterFile.cpp](../../../ToyKit/src/KitCharacter/CharacterFile.cpp) |
+| 作品定義と生成設定 | [CharacterDesc.h](../../../ToyKit/include/KitCharacter/Definition/CharacterDesc.h)、[CharacterCreateInfo.h](../../../ToyKit/include/KitCharacter/CharacterCreateInfo.h) |
+| JSON 入出力 | [CharacterFile.h](../../../ToyKit/include/KitCharacter/Definition/CharacterFile.h) |
+| JSON の検証、保存、バックアップ | [CharacterFile.cpp](../../../ToyKit/src/KitCharacter/Definition/CharacterFile.cpp) |
+| ゲーム固有の行動や技の登録 | [CharacterModule.h](../../../ToyKit/include/KitCharacter/Module/CharacterModule.h)、[CharacterRegistry.h](../../../ToyKit/include/KitCharacter/Module/CharacterRegistry.h) |
+| 定義の参照解決と個体の生成準備 | [CharacterResolver.h](../../../ToyKit/include/KitCharacter/Asset/CharacterResolver.h)、[CharacterAsset.h](../../../ToyKit/include/KitCharacter/Asset/CharacterAsset.h) |
 | 定義の読み込み、敵・NPCの生成 | [CharacterFactory.cpp](../../../ToyKit/src/KitCharacter/CharacterFactory.cpp) |
-| 行動パラメーターとモーションの対応 | [BehaviorData.h](../../../ToyKit/include/KitCharacter/BehaviorData.h)、[MotionDesc.h](../../../ToyKit/include/KitCharacter/MotionDesc.h) |
+| プレイヤーの入力処理 | [PlayerControls.h](../../../ToyKit/include/KitCharacter/Control/PlayerControls.h) |
+| 戦闘処理とロックオン | [CharacterCombat.h](../../../ToyKit/include/KitCharacter/Combat/CharacterCombat.h)、[LockOnController.h](../../../ToyKit/include/KitCharacter/Combat/LockOnController.h) |
+| 行動パラメーターとモーションの対応 | [BehaviorData.h](../../../ToyKit/include/KitCharacter/Behavior/BehaviorData.h)、[MotionDesc.h](../../../ToyKit/include/KitCharacter/Motion/MotionDesc.h) |
 | 標準 Action の登録 | [RegisterActions.cpp](../../../ToyKit/src/KitCharacter/Actions/RegisterActions.cpp) |
-| メニューからの使用判定と即時発動 | [SkillUse.h](../../../ToyKit/include/KitCharacter/SkillUse.h)・[魔法の定義と使用](../../toykit/magic.md) |
+| メニューからの使用判定と即時発動 | [SkillUse.h](../../../ToyKit/include/KitCharacter/Skills/SkillUse.h)・[魔法の定義と使用](../../toykit/magic.md) |
 | アイテムと魔法の共通効果 | [GameplayEffect.h](../../../ToyKit/include/KitGameplay/GameplayEffect.h) |
-| キャラクター別の技とリソース | [PlayerSkills.h](../../../ToyKit/include/KitCharacter/PlayerSkills.h) |
-| 敵と仲間の初期姿勢、被弾・死亡 | [EnemyRuntime.cpp](../../../ToyKit/src/KitCharacter/EnemyRuntime.cpp) |
+| キャラクター別の技とリソース | [PlayerSkills.h](../../../ToyKit/include/KitCharacter/Skills/PlayerSkills.h) |
+| 敵と仲間の初期姿勢、被弾・死亡 | [EnemyRuntime.cpp](../../../ToyKit/src/KitCharacter/Behavior/EnemyRuntime.cpp) |
 | 状態ごとの Behavior と Action の実行 | [CharacterRuntime.cpp](../../../ToyKit/src/KitCharacter/CharacterRuntime.cpp) |
 
 ### Action の実装を探す
@@ -78,7 +82,7 @@ Gear で追加した技は `actionDefinitions` の `type` を確認します。�
 
 ## 1. ゲームとCharacter Designerの関係
 
-[BehaviorJson.h](../../../ToyKit/include/KitCharacter/BehaviorJson.h) の `ParseBehaviorDeclaration`、`LoadBehaviorDeclaration`、`BehaviorDeclarationJson`、`UpdateBehaviorActions` が行動宣言の JSON を扱います。`CharacterAPIJson` と `BehaviorLuaAnnotations` は登録情報から開発用の一覧を生成します。CharacterAPI ツールは出力先の親にある `Settings.json` のキャラクター保存先を使って、個体別の技も補完候補に含めます。
+[BehaviorJson.h](../../../ToyKit/include/KitCharacter/Behavior/BehaviorJson.h) の `ParseBehaviorDeclaration`、`LoadBehaviorDeclaration`、`BehaviorDeclarationJson`、`UpdateBehaviorActions` が行動宣言の JSON を扱います。`CharacterAPIJson` と `BehaviorLuaAnnotations` は登録情報から開発用の一覧を生成します。CharacterAPI ツールは出力先の親にある `Settings.json` のキャラクター保存先を使って、個体別の技も補完候補に含めます。
 
 CharacterDesigner は [BehaviorProject](../../../ToyKit/include/KitStudio/BehaviorProject.h) を通じて行動定義を扱います。`Scan` でグラフを列挙し、`Effective` で個体の差分を適用します。`Save` は Lua と宣言を先に保存し、参照の検証後にグラフとキャラクターを保存します。失敗時は変更を逆順に復元します。保存中に外部で変更されたファイルは残し、復元できなかったパスを報告します。
 
@@ -119,7 +123,7 @@ const auto c = toy::kit::character::ReadCharacterAsset(
 | `c.id`、`c.name`、`c.model`、`c.appearance` | 識別、表示名、モデル、ネームボードやロックオン画像 |
 | `c.body` | 体の当たり判定 |
 | `c.vision.fov`、`c.vision.distance`、`c.vision.nearDistance`、`c.vision.requireLOS` | 視野角、索敵距離、全方向検知、遮蔽判定 |
-| `c.motions` | [MotionDesc](../../../ToyKit/include/KitCharacter/MotionDesc.h) で指定する共通の動作クリップ |
+| `c.motions` | [MotionDesc](../../../ToyKit/include/KitCharacter/Motion/MotionDesc.h) で指定する共通の動作クリップ |
 | `c.player` | [PlayerControlDesc](../../../ToyKit/include/KitCharacter/Control/PlayerControlDesc.h) で指定する操作専用のクリップ、ロックオン、カメラの壁判定 |
 | `c.parameters`、`c.combat->hitParameters`、`c.combat->attack` | 個体値、命中パラメーター、攻撃判定 |
 | `c.stateGraph` | 状態グラフの参照先。C++ 側で行動を定義する個体では省略できる。
@@ -160,7 +164,7 @@ RegisterEnemy(c.id, std::move(create));
 
 ### ⑤ シーンに配置する
 
-定義ルートをマウントした作品では [IScene](../../../ToyKit/src/KitScene/SceneCharacters.cpp) が シーン初期化時に [ScanCharacters](../../../ToyKit/include/KitCharacter/CharacterCatalog.h) を実行し、KitGear/Characters の定義を Role 別に登録する。Player は `Players()` の選択候補になり、None は対象外。独自の処理は `DefineWorld()` で同じ ID に手動登録する。**Refresh Assets** は自動登録の候補だけを更新する。
+定義ルートをマウントした作品では [IScene](../../../ToyKit/src/KitScene/SceneCharacters.cpp) が シーン初期化時に [ScanCharacters](../../../ToyKit/include/KitCharacter/Definition/CharacterCatalog.h) を実行し、KitGear/Characters の定義を Role 別に登録する。Player は `Players()` の選択候補になり、None は対象外。独自の処理は `DefineWorld()` で同じ ID に手動登録する。**Refresh Assets** は自動登録の候補だけを更新する。
 
 [Field/Layout.json](../../../Game/OniTaiji/KitGear/Scenes/Field/Layout.json) の `spawners` には Cactoro、`npcs` には Noriko、`companions` には Ninja がある。[FieldScene](../../../Game/OniTaiji/src/FieldScene.cpp) がプレイヤーを生成し、`SetPlayer` で Agent を渡す。
 

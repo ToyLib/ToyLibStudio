@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitCharacter/CharacterDesc.h"
+#include "KitCharacter/Definition/CharacterDesc.h"
 #include "KitScene/SceneAudioDesc.h"
 #include "KitScene/EnvironmentDesc.h"
 #include "KitScene/SceneLayoutDesc.h"

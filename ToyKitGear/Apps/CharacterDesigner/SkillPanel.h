@@ -4,8 +4,8 @@
 #include "ParametersPanel.h"
 #include "../Common/GameplayEffectEditor.h"
 #include "KitProjectile/ProjectileDesc.h"
-#include "KitCharacter/Health.h"
-#include "KitCharacter/CharacterRegistry.h"
+#include "KitCharacter/Combat/Health.h"
+#include "KitCharacter/Module/CharacterRegistry.h"
 #include <climits>
 
 namespace character_designer::parameters {

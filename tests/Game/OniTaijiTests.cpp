@@ -1,9 +1,9 @@
-#include "KitCharacter/StateGraphJson.h"
-#include "KitCharacter/CharacterAsset.h"
-#include "KitCharacter/BehaviorJson.h"
+#include "KitCharacter/Behavior/StateGraphJson.h"
+#include "KitCharacter/Asset/CharacterAsset.h"
+#include "KitCharacter/Behavior/BehaviorJson.h"
 #include "../../Game/ProjectData.h"
 #include "TestSupport.h"
-#include "KitCharacter/StateMachinePresets.h"
+#include "KitCharacter/Behavior/StateMachinePresets.h"
 #include "../../Game/OniTaiji/Entry.h"
 
 namespace tests {

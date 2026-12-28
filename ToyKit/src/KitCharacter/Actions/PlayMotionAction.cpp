@@ -1,4 +1,4 @@
-#include "KitCharacter/CharacterFile.h"
+#include "KitCharacter/Definition/CharacterFile.h"
 #include "ActionFactories.h"
 #include <cmath>
 

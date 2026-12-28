@@ -1,6 +1,6 @@
 #include "KitPhase/PhaseJson.h"
 #include "KitObject/ObjectJson.h"
-#include "KitCharacter/CharacterFile.h"
+#include "KitCharacter/Definition/CharacterFile.h"
 #include "Environment/TimeOfDaySystem.h"
 #include "KitPhase/PhaseController.h"
 #include "KitScene/SceneLayoutDocument.h"

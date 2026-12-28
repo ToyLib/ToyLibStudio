@@ -1,7 +1,7 @@
 #include "SceneChecks.h"
 #include "RunScene.h"
 #include "KitCharacter/CharacterRuntime.h"
-#include "KitCharacter/StateMachinePresets.h"
+#include "KitCharacter/Behavior/StateMachinePresets.h"
 #include "KitGameplay/MovementUtil.h"
 
 namespace game_entry::StarRelay {

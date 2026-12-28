@@ -2,7 +2,7 @@
 #include "KitScene/IScene.h"
 #include "KitScene/SceneDiagnostics.h"
 #include "KitScene/SceneDefinitionResolver.h"
-#include "KitCharacter/AttackAction.h"
+#include "KitCharacter/Actions/AttackAction.h"
 #include <limits>
 #include "KitCore/GameFlow.h"
 #include "KitUI/HUD/HudWidgets.h"

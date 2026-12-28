@@ -6,7 +6,7 @@
 
 [FieldScene](../../Game/OniTaiji/src/FieldScene.cpp) がレイアウトから [Momotaro](../../Game/OniTaiji/KitGear/Characters/Momotaro.json) を生成する。キャラクターの stateGraph が同名のグラフを参照する。
 
-[GameApp.cpp](../../Game/OniTaiji/src/GameApp.cpp) が [Momotaro](../../Game/OniTaiji/src/Momotaro.cpp) の Action を登録する。[PlayerSkills](../../ToyKit/include/KitCharacter/PlayerSkills.h) が個体ごとにリソースと演出を管理し、HUD は MP と共有クールダウンを弱参照で読む。
+[GameApp.cpp](../../Game/OniTaiji/src/GameApp.cpp) が [Momotaro](../../Game/OniTaiji/src/Momotaro.cpp) の Action を登録する。[PlayerSkills](../../ToyKit/include/KitCharacter/Skills/PlayerSkills.h) が個体ごとにリソースと演出を管理し、HUD は MP と共有クールダウンを弱参照で読む。
 
 ## ステートマシンの原本
 
@@ -26,7 +26,7 @@
 | L2 + B | `ToyKit.Melee` | [MeleeAction.cpp](../../ToyKit/src/KitCharacter/Actions/MeleeAction.cpp) |
 | L2 + Y | `ToyKit.FireProjectile` | [FireProjectileAction.h](../../ToyKit/include/KitCharacter/Actions/FireProjectileAction.h) |
 
-[RegisterActions.cpp](../../ToyKit/src/KitCharacter/Actions/RegisterActions.cpp) で役割ごとの標準 Action を登録する。キャラクターに追加した技は [PlayerSkills::Bind](../../ToyKit/include/KitCharacter/PlayerSkills.h) で種類と実装を結び付ける。火球と回復のモーション・消費 MP・再使用時間は [CastAction.h](../../ToyKit/include/KitCharacter/Actions/CastAction.h) を参照。弾の生成処理 `Shoot()` は [FireProjectileAction.h](../../ToyKit/include/KitCharacter/Actions/FireProjectileAction.h) にある。
+[RegisterActions.cpp](../../ToyKit/src/KitCharacter/Actions/RegisterActions.cpp) で役割ごとの標準 Action を登録する。キャラクターに追加した技は [PlayerSkills::Bind](../../ToyKit/include/KitCharacter/Skills/PlayerSkills.h) で種類と実装を結び付ける。火球と回復のモーション・消費 MP・再使用時間は [CastAction.h](../../ToyKit/include/KitCharacter/Actions/CastAction.h) を参照。弾の生成処理 `Shoot()` は [FireProjectileAction.h](../../ToyKit/include/KitCharacter/Actions/FireProjectileAction.h) にある。
 
 Momotaro は L2 を技の組み合わせに使う。L1 / R1 の対象選択は B や L2 の入力を解釈せず、攻撃中は対象を維持する。B 単独の解除はヒットストップ中も受け付ける。
 
@@ -42,7 +42,7 @@ X 単独で [魔法と持ち物のメニュー](../toykit/magic.md) を開く。
 | ToyKit.FireProjectile | 15 | 10 | 2 秒 | FireBall（速度 25、単発、ダメージ 6） |
 | OniTaiji.Momotaro.Heal | 14 | 25 | 4 秒 | HP を最大 30 回復 |
 
-1. ActionController が要求と競合を検査する。[AttackAction](../../ToyKit/include/KitCharacter/AttackAction.h) は標的が必要ならロックし、攻撃モーションを開始する。MagicAction は成功時だけ MP と待ち時間を確定する。
+1. ActionController が要求と競合を検査する。[AttackAction](../../ToyKit/include/KitCharacter/Actions/AttackAction.h) は標的が必要ならロックし、攻撃モーションを開始する。MagicAction は成功時だけ MP と待ち時間を確定する。
 2. CharacterCombat が判定期間を管理する。対応クリップの発動通知を受けた Action が次の更新で一度だけ OnActivate を実行する。発動前の被弾や会話、死亡で中断した場合は予約を破棄する。
 3. PlayerSkills は発射済みの弾と回復演出を状態遷移後も更新する。MP は最大 100、生存中は毎秒 4 回復する。ゲームの一時停止中は常駐処理も止まる。
 

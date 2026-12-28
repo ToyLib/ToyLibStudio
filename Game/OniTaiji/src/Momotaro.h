@@ -1,5 +1,5 @@
 #pragma once
-#include "KitCharacter/CharacterModule.h"
+#include "KitCharacter/Module/CharacterModule.h"
 
 namespace onitaiji {
 

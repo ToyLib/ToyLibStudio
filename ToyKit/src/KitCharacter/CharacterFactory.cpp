@@ -1,8 +1,8 @@
-#include "CharacterValidation.h"
+#include "Definition/CharacterValidation.h"
 #include "Utils/Log.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "KitCharacter/CharacterRuntime.h"
-#include "KitCharacter/CharacterFile.h"
+#include "KitCharacter/Definition/CharacterFile.h"
 #include "Asset/Animation/AnimationClip.h"
 #include "Asset/AssetManager.h"
 
