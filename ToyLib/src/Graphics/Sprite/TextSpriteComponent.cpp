@@ -24,6 +24,17 @@ TextSpriteComponent::~TextSpriteComponent()
 // テキスト関連
 //==============================================================
 
+void TextSpriteComponent::GatherRenderItems(RenderQueue& out)
+{
+    if (mShadowOpacity > 0.0f)
+    {
+        // 本文と同じテクスチャ・描画順で、影を先に登録する。
+        const Vector3 offset = GetOffset() + Vector3(mShadowOffset.x, mShadowOffset.y, 0.0f);
+        GatherSprite(out, offset, Vector3{}, GetAlpha() * mShadowOpacity);
+    }
+    SpriteComponent::GatherRenderItems(out);
+}
+
 // テキスト内容を変更すると、テクスチャを再生成
 void TextSpriteComponent::SetText(const std::string& text)
 {

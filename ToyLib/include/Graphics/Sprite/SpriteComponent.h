@@ -49,6 +49,9 @@ public:
     void SetOffset(const Vector3& o) { mOffset = o; }
     const Vector3& GetOffset() const { return mOffset; }
 
+protected:
+    void GatherSprite(RenderQueue& out, const Vector3& offset, const Vector3& tint, float opacity) const;
+
 private:
     // スケール（幅／高さ）
     float mScaleWidth{1.0f};

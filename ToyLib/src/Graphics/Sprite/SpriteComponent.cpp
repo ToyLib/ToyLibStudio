@@ -35,6 +35,11 @@ void SpriteComponent::SetTexture(std::shared_ptr<Texture> tex)
 
 void SpriteComponent::GatherRenderItems(RenderQueue& out)
 {
+    GatherSprite(out, mOffset, mColor, mAlpha);
+}
+
+void SpriteComponent::GatherSprite(RenderQueue& out, const Vector3& offset, const Vector3& tint, float opacity) const
+{
     if (!mIsVisible || !mTexture)
     {
         return;
@@ -57,7 +62,7 @@ void SpriteComponent::GatherRenderItems(RenderQueue& out)
     // オフセットを論理座標で加えてから、表示領域の倍率と原点を反映する。
     Vector3 pos;
     {
-        const Vector3 logicalPos = GetOwner()->GetPosition() + mOffset;
+        const Vector3 logicalPos = GetOwner()->GetPosition() + offset;
 
         const float px = ui.offsetX + logicalPos.x * scale;
         const float py = ui.offsetY + logicalPos.y * scale;
@@ -90,8 +95,8 @@ void SpriteComponent::GatherRenderItems(RenderQueue& out)
     // Payload（Sprite 専用）を先に積む
     // ----------------------------
     SpritePayload sp;
-    sp.tint = mColor;
-    sp.opacity = mAlpha * mAlphaMultiplier;
+    sp.tint = tint;
+    sp.opacity = opacity * mAlphaMultiplier;
     const uint32_t payloadIdx = out.PushSpritePayload(sp);
 
     // ----------------------------

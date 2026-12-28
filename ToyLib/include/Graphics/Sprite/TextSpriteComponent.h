@@ -57,6 +57,15 @@ public:
     //----------------------------------------------------------
     void Refresh();
 
+    // 黒い影を論理座標でずらす。初期状態は無効で、不透明度 0 で解除する。
+    void SetShadow(const Vector2& offset, float opacity = 0.8f)
+    {
+        mShadowOffset = offset;
+        mShadowOpacity = Math::Clamp(opacity, 0.0f, 1.0f);
+    }
+
+    void GatherRenderItems(RenderQueue& out) override;
+
     // アクセサ
     const std::string& GetText() const { return mText; }
     const Vector3& GetColor()   const { return mColor; }
@@ -70,6 +79,8 @@ private:
     void UpdateTexture();
 
 private:
+    Vector2 mShadowOffset{};
+    float mShadowOpacity{};
     std::string mText;                      // 表示文字列
     Vector3     mColor{1.0f, 1.0f, 1.0f};                     // 文字色（0〜1）
     std::shared_ptr<class TextFont> mFont;  // フォント（共有）

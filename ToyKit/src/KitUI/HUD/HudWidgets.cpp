@@ -370,6 +370,10 @@ void HudBindings::SyncWidgets()
                     auto it = textConditions.find(id);
                     return it == textConditions.end() || it->second(*Text(id));
                 });
+                if (id == StandardHud::InteractionHint)
+                {
+                    w.text->SetShadow(Vector2(2.0f, 2.0f));
+                }
             }
             if (w.text->GetFont() != font)
             {

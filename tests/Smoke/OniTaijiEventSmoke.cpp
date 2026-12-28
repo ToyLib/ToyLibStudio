@@ -13,6 +13,9 @@
 #include "../../Game/OniTaiji/src/PrologueScene.h"
 #include "Physics/ColliderComponent.h"
 #include "Render/RenderBackendState.h"
+#include "Render/IRenderer.h"
+#include "Render/RenderQueue.h"
+#include <cmath>
 #include "TestSupport.h"
 #include <chrono>
 #include <iostream>
@@ -273,13 +276,26 @@ int main(int argc, char** argv)
         const auto handle = peaches.begin()->second;
         CHECK(handle.Resolve());
         player->SetPosition(handle.Resolve()->GetPosition());
-        const auto* hint = field->Hud().Text("InteractionHint");
+        auto* hint = field->Hud().Text("InteractionHint");
         for (int i = 0; i < 30; ++i)
         {
             step();
             if (hint->IsVisible() && hint->GetText().find("桃を拾う") != std::string::npos) break;
         }
         CHECK(hint->IsVisible() && hint->GetText().find("桃を拾う") != std::string::npos);
+        toy::RenderQueue queue;
+        hint->GatherRenderItems(queue);
+        CHECK(queue.Items().size() == 2);
+        const auto& shadow = queue.Items()[0];
+        const auto& text = queue.Items()[1];
+        CHECK(shadow.texture.ptr == text.texture.ptr && shadow.drawOrder == text.drawOrder);
+        const auto& ink = queue.GetSpritePayload(shadow.payloadIndex);
+        const auto& body = queue.GetSpritePayload(text.payloadIndex);
+        CHECK(ink.tint == Vector3{} && body.tint != ink.tint);
+        CHECK(body.opacity > 0.0f && std::abs(ink.opacity - body.opacity * 0.8f) < 0.0001f);
+        const auto delta = shadow.world.GetTranslation() - text.world.GetTranslation();
+        const float shift = 2.0f * app.GetRenderer()->GetUIScaleInfo().scale;
+        CHECK(std::abs(delta.x - shift) < 0.001f && std::abs(delta.y + shift) < 0.001f);
         confirm();
         CHECK(picked.size() == before + 1);
     }

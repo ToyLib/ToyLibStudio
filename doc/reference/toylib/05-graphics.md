@@ -63,6 +63,7 @@ shape->SetEnableShadow(true);
 |---|---|
 | `SpriteComponent::SetTexture(texture)` / `SetScale(w, h)` | スプライトの画像とスケールを設定します。 |
 | `TextSpriteComponent::SetFont(font)` / `SetText(text)` | 画面に表示する文字のフォントと内容を設定します。 |
+| `TextSpriteComponent::SetShadow(offset, opacity)` | 黒い影を付けます。初期状態は無効です。`SetShadow(Vector2(2.0f, 2.0f))` で右下に論理座標で各 2 ずらし、文字の不透明度の 80% で描きます。第 2 引数に 0 を指定すると解除できます。 |
 | `NineSliceSpriteComponent::SetBorder(px)` / `SetSize(size)` | 端を分割する幅と、拡縮後のサイズを設定します。 |
 | `BillboardComponent::SetFacing(facing)` / `GetFacing()` | 画像・文字の向きを `BillboardFacing` で指定・取得します。 |
 | `BillboardComponent::SetShading(mode)` | 画像の既定は `BillboardShading::Unlit` です。`BillboardShading::SimpleLit` は環境光と上向きの法線に対する平行光の拡散色を画像に掛けます。点光源と影は使いません。 |
