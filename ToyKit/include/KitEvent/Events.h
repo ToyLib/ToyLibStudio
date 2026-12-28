@@ -18,7 +18,7 @@ namespace toy::kit {
 struct CollisionEvent
 {
     // 接触相手が所有する。フレームをまたいで Prefab を追う場合は通知中に TargetHandle を取得する。
-    toy::ColliderComponent* other { nullptr };
+    toy::ColliderComponent* other{};
 };
 
 //=============================================================================
@@ -27,14 +27,14 @@ struct CollisionEvent
 //=============================================================================
 struct GroundedEvent
 {
-    bool grounded { false };
+    bool grounded{};
 };
 
 // 攻撃モーションが判定開始位置（AttackTiming::hitStart）に達した事実を一度だけ通知する。
 // 飛び道具や魔法の発動タイミングに使う。
 struct AttackActiveEvent
 {
-    int clipIndex { -1 };
+    int clipIndex{-1};
 };
 
 // HPが減った後に通知する。amount は実際に減ったHP。
@@ -42,7 +42,7 @@ struct DamageEvent
 {
     int amount;
     int remainingHp;
-    Vector3 hitDirection { Vector3::Zero }; // 攻撃者から被弾者への水平単位ベクトル。方向不明ならゼロ
+    Vector3 hitDirection{}; // 攻撃者から被弾者への水平単位ベクトル。方向不明ならゼロ
     TargetHandle attacker{}; // HP を減らした本人。直接の ReceiveHit では空。
 };
 
@@ -70,7 +70,7 @@ struct AttackHitEvent
 //=============================================================================
 struct PlayModeEvent
 {
-    bool locked { false };
+    bool locked{};
 };
 
 } // namespace toy::kit

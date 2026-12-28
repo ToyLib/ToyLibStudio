@@ -37,10 +37,10 @@ struct PhaseScenario
     bool operator==(const PhaseScenario&) const = default;
     std::string target; // Interaction の配置 ID。PhaseStart は空。
     std::string scenario;
-    std::string playerRole = "Player";
-    std::string signal = Events::Interaction::Activated;
+    std::string playerRole{"Player"};
+    std::string signal{Events::Interaction::Activated};
     // 値があれば NPC 会話ではなく、フェーズに入るたび一度だけ再生する。
-    std::optional<float> startDelay = std::nullopt;
+    std::optional<float> startDelay{std::nullopt};
     // Scene Slot の検証と配置条件を実行時と参照検索で共有する。
     EventFilter SlotFilter() const;
 };
@@ -55,9 +55,9 @@ struct PhaseTransition
 struct PhaseTime
 {
     bool operator==(const PhaseTime&) const = default;
-    int hour {12};
-    int minute {};
-    float duration {};
+    int hour{12};
+    int minute{};
+    float duration{};
 };
 
 struct PhaseDefinition

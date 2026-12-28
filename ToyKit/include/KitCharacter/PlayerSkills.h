@@ -38,7 +38,10 @@ class PlayerSkills
 
     void Sound(const SkillSound& sound)
     {
-        if (sound.path.empty()) return;
+        if (sound.path.empty())
+        {
+            return;
+        }
         const auto slash = sound.path.find('/');
         PlaySE(app, sound.path.substr(0, slash), sound.path.substr(slash + 1), {.volume = sound.volume});
     }
@@ -70,8 +73,14 @@ class PlayerSkills
             auto context = std::make_shared<CastContext>(CastContext{*this, a});
             spec.create = [context]() -> std::unique_ptr<runtime::ActionInstance> {
                 std::unique_ptr<PlayerAttack<CastContext>> action;
-                if (context->skill.type == SkillType::Heal) action = std::make_unique<HealAction<CastContext>>();
-                else action = std::make_unique<FireProjectileAction<CastContext>>();
+                if (context->skill.type == SkillType::Heal)
+                {
+                    action = std::make_unique<HealAction<CastContext>>();
+                }
+                else
+                {
+                    action = std::make_unique<FireProjectileAction<CastContext>>();
+                }
                 action->Bind(*context);
                 return action;
             };
@@ -85,23 +94,33 @@ public:
         : app(application), body(actor), idle(data.ResolvePlayerMotions().idle)
     {
         for (const auto& [id, r] : data.resources)
+        {
             pools.emplace(id, Pool{{ResourcePool(r.maximum), {}}, r.regenPerSecond});
+        }
     }
 
     static std::shared_ptr<PlayerSkills> Create(Application* app, Character& actor, const CharacterDesc& data)
     {
-        if (data.role != CharacterRole::Player || (data.resources.empty() && data.actions.empty())) return {};
+        if (data.role != CharacterRole::Player || (data.resources.empty() && data.actions.empty()))
+        {
+            return {};
+        }
         return std::make_shared<PlayerSkills>(app, actor, data);
     }
 
     static void Install(runtime::CharacterRegistry& registry)
     {
-        if (registry.skillProjectiles) throw std::invalid_argument("PlayerSkills already installed");
+        if (registry.skillProjectiles)
+        {
+            throw std::invalid_argument("PlayerSkills already installed");
+        }
         registry.skillProjectiles.emplace();
         runtime::ResidentActions<PlayerSkills>::OnBind(registry, [](auto& bound, const auto& data, auto state) {
             state->Bind(bound, data);
             for (auto& [id, pool] : state->pools)
+            {
                 bound.resources.emplace(id, std::shared_ptr<runtime::AbilityResource>(state, &pool.resource));
+            }
         });
     }
 
@@ -110,20 +129,37 @@ public:
         for (auto& [id, pool] : pools)
         {
             pool.resource.cooldown.Update(dt);
-            if (!body.IsDefeated()) pool.resource.pool.Restore(pool.regen * dt);
+            if (!body.IsDefeated())
+            {
+                pool.resource.pool.Restore(pool.regen * dt);
+            }
         }
         for (auto& [name, timer] : lights)
         {
             timer.Update(dt);
-            if (timer.IsReady()) body.SetLightEnabled(name, false);
+            if (timer.IsReady())
+            {
+                body.SetLightEnabled(name, false);
+            }
         }
         std::erase_if(lights, [](const auto& entry) { return entry.second.IsReady(); });
-        for (auto& effect : effects) effect->Update(dt, body.GetPosition());
+        for (auto& effect : effects)
+        {
+            effect->Update(dt, body.GetPosition());
+        }
         std::erase_if(effects, [](const auto& e) { return e->IsExpired(); });
-        for (auto& v : groups) v.group->Update(dt, Center(v.height));
+        for (auto& v : groups)
+        {
+            v.group->Update(dt, Center(v.height));
+        }
         std::erase_if(groups, [](const auto& v) { return v.group->Empty(); });
         for (auto& b : shots)
-            if (b.shot->Update(dt, body.GetLockedTarget())) Sound(b.hit);
+        {
+            if (b.shot->Update(dt, body.GetLockedTarget()))
+            {
+                Sound(b.hit);
+            }
+        }
         std::erase_if(shots, [](const auto& b) { return b.shot->IsFinished(); });
     }
 };

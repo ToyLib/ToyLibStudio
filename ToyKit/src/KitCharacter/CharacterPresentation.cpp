@@ -12,7 +12,10 @@ namespace toy::kit {
 void SyncCharacterLights(Actor& actor, const std::vector<CharacterLightDesc>& lights,
                          std::vector<PointLightComponent*>& slots)
 {
-    for (size_t i = lights.size(); i < slots.size(); ++i) actor.RemoveComponent(slots[i]);
+    for (size_t i = lights.size(); i < slots.size(); ++i)
+    {
+        actor.RemoveComponent(slots[i]);
+    }
     slots.resize(lights.size());
     for (size_t i = 0; i < lights.size(); ++i)
     {
@@ -21,8 +24,14 @@ void SyncCharacterLights(Actor& actor, const std::vector<CharacterLightDesc>& li
         // プレビューのモデル差し替えや非表示にも追従する。共有 Mesh に姿勢を保存しない。
         slots[i]->SetTransformSource([bone = entry.bone](Actor& owner, Matrix4& world) {
             const auto* skin = owner.GetComponent<SkeletalMeshComponent>();
-            if (!skin || !skin->IsVisible() || owner.GetState() == Actor::State::Dead) return false;
-            if (!bone.empty()) return skin->BoneWorld(bone, world);
+            if (!skin || !skin->IsVisible() || owner.GetState() == Actor::State::Dead)
+            {
+                return false;
+            }
+            if (!bone.empty())
+            {
+                return skin->BoneWorld(bone, world);
+            }
             world = owner.GetRenderWorldTransform();
             return true;
         });
@@ -40,7 +49,10 @@ Character::~Character()
 bool Character::SetLightEnabled(std::string_view name, bool enabled)
 {
     const auto it = mLights.find(name);
-    if (it == mLights.end() || !GetActorHandle().Resolve()) return false;
+    if (it == mLights.end() || !GetActorHandle().Resolve())
+    {
+        return false;
+    }
     it->second->SetEnabled(enabled);
     return true;
 }
@@ -50,7 +62,9 @@ void Character::SetupPresentation(const CharacterCreateInfo& desc)
     std::vector<PointLightComponent*> lights;
     SyncCharacterLights(*GetActor(), desc.lights, lights);
     for (size_t i = 0; i < lights.size(); ++i)
+    {
         mLights.emplace(desc.lights[i].light.name, lights[i]);
+    }
     auto sound = [&](const std::string& path, float volume) {
         auto* component = GetActor()->CreateComponent<toy::SoundComponent>();
         const auto [mount, relative] = GetApp()->GetAssetManager()->SplitPath(path);

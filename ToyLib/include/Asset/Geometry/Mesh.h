@@ -96,9 +96,9 @@ private:
     std::vector<AnimationClip> mAnimationClips;
 
     std::vector<SkinPart> mSkinParts;
-    uint32_t mPoseRevision { 1 };
+    uint32_t mPoseRevision{1};
 
-    float mMinBoneWeightThreshold { 0.01f };
+    float mMinBoneWeightThreshold{0.01f};
     
 };
 

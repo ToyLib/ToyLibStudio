@@ -24,7 +24,7 @@ public:
 private:
     void OnUpdate(float dt) override;
     std::optional<Quaternion> mTarget;
-    float mRadiansPerSecond { 0.f };
+    float mRadiansPerSecond{};
 };
 
 } // namespace toy

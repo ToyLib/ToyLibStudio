@@ -13,9 +13,9 @@ struct SceneFileBar
     bool dirty;
     bool canSave;
     bool canReload;
-    bool canSaveAs = true;
-    bool restart = false;
-    const char* reason = nullptr;
+    bool canSaveAs{true};
+    bool restart{};
+    const char* reason{};
 
     Action Draw() const
     {
@@ -39,13 +39,22 @@ struct SceneFileBar
         const float half = std::max(1.f, (available - spacing) * .5f);
         for (int i = 0; i < 4; ++i)
         {
-            if (i && (!compact || i % 2)) ImGui::SameLine();
+            if (i && (!compact || i % 2))
+            {
+                ImGui::SameLine();
+            }
             ImGui::BeginDisabled(!enabled[i]);
             const auto position = i == 0 ? editor::Action::FirstSave : editor::Action::First;
             if (editor::FileButton(Label(names[i]), position, compact ? half : widths[i]))
             {
-                if (dirty && (actions[i] == Action::Reload || actions[i] == Action::Revert)) ImGui::OpenPopup(Label(names[i]));
-                else result = actions[i];
+                if (dirty && (actions[i] == Action::Reload || actions[i] == Action::Revert))
+                {
+                    ImGui::OpenPopup(Label(names[i]));
+                }
+                else
+                {
+                    result = actions[i];
+                }
             }
             ImGui::EndDisabled();
             if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled))
@@ -61,7 +70,10 @@ struct SceneFileBar
         }
         for (int i : {2, 3})
         {
-            if (!ImGui::BeginPopupModal(Label(names[i]), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) continue;
+            if (!ImGui::BeginPopupModal(Label(names[i]), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+            {
+                continue;
+            }
             ImGui::TextUnformatted(Tr(restart ? "Discard unsaved Stage and Layout changes?" : "Discard unsaved edits?"));
             if (ImGui::Button(Label(names[i])))
             {
@@ -69,7 +81,10 @@ struct SceneFileBar
                 ImGui::CloseCurrentPopup();
             }
             ImGui::SameLine();
-            if (ImGui::Button(Label("Cancel"))) ImGui::CloseCurrentPopup();
+            if (ImGui::Button(Label("Cancel")))
+            {
+                ImGui::CloseCurrentPopup();
+            }
             ImGui::EndPopup();
         }
         return result;
@@ -89,17 +104,26 @@ struct SceneFileBar
         while (ImGui::CalcTextSize(shown.c_str()).x > available)
         {
             const auto slash = path.find_first_of("/\\", start);
-            if (slash == std::string::npos) break;
+            if (slash == std::string::npos)
+            {
+                break;
+            }
             start = slash + 1;
             shown = ".../" + path.substr(start);
         }
         ImGui::TextDisabled("%s", shown.c_str());
-        if (!path.empty() && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", path.c_str());
+        if (!path.empty() && ImGui::IsItemHovered())
+        {
+            ImGui::SetTooltip("%s", path.c_str());
+        }
         if (!message.empty())
         {
             ImGui::TextColored(failed ? toy::kit::gear::theme::Error() : ImGui::GetStyleColorVec4(ImGuiCol_Text),
                                "%s", message.c_str());
-            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", message.c_str());
+            if (ImGui::IsItemHovered())
+            {
+                ImGui::SetTooltip("%s", message.c_str());
+            }
         }
         ImGui::Separator();
     }

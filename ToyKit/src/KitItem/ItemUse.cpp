@@ -3,9 +3,15 @@
 namespace toy::kit::item_use {
 ItemUseResult CanUse(const Inventory& bag, const std::string& id, const Character& target)
 {
-    if (!bag.Has(id)) return ItemUseResult::NotOwned;
+    if (!bag.Has(id))
+    {
+        return ItemUseResult::NotOwned;
+    }
     const auto& use = bag.Catalog().Find(id)->use;
-    if (!use) return ItemUseResult::NotUsable;
+    if (!use)
+    {
+        return ItemUseResult::NotUsable;
+    }
     switch (effect::CanApply(use->effects, target))
     {
     case effect::Result::Success: return ItemUseResult::Success;
@@ -18,9 +24,15 @@ ItemUseResult CanUse(const Inventory& bag, const std::string& id, const Characte
 ItemUseReport Use(Inventory& bag, const std::string& id, Character& target)
 {
     const auto result = CanUse(bag, id, target);
-    if (result != ItemUseResult::Success) return {result};
+    if (result != ItemUseResult::Success)
+    {
+        return {result};
+    }
     const auto& use = *bag.Catalog().Find(id)->use;
-    if (use.consume && !bag.Remove(id)) return {ItemUseResult::NotOwned};
+    if (use.consume && !bag.Remove(id))
+    {
+        return {ItemUseResult::NotOwned};
+    }
     const auto report = effect::Apply(use.effects, target);
     return {ItemUseResult::Success, report.healed};
 }

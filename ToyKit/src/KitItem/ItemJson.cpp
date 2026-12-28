@@ -11,12 +11,21 @@ ItemDesc ParseItem(const std::string& source)
 {
     const auto data = Json::parse(source);
     detail::CheckKeys(data, {"version","id","name","description","icon","category","maxStack","sortOrder","use"});
-    if (data.at("version") != 1) throw std::invalid_argument("Unsupported item version");
+    if (data.at("version") != 1)
+    {
+        throw std::invalid_argument("Unsupported item version");
+    }
     auto integer = [](const Json& data, const char* key, int fallback) {
-        if (!data.contains(key)) return fallback;
+        if (!data.contains(key))
+        {
+            return fallback;
+        }
         const auto& value = data.at(key);
         if (!value.is_number_integer() || value.get<double>() < std::numeric_limits<int>::min() ||
-            value.get<double>() > std::numeric_limits<int>::max()) throw std::invalid_argument(key);
+            value.get<double>() > std::numeric_limits<int>::max())
+        {
+            throw std::invalid_argument(key);
+        }
         return value.get<int>();
     };
     ItemDesc item{data.at("id"), data.at("name"), data.value("description", ""),
@@ -48,10 +57,16 @@ std::string ItemJson(const ItemDesc& item)
 
 ItemDesc ReadItem(const DefinitionPaths& paths, const std::string& id)
 {
-    if (!DefinitionPaths::ValidId(id)) throw std::invalid_argument("Invalid item ID: " + id);
+    if (!DefinitionPaths::ValidId(id))
+    {
+        throw std::invalid_argument("Invalid item ID: " + id);
+    }
     const auto file = paths.JsonSource(DefinitionPaths::Items, DefinitionPaths::Folder(DefinitionPaths::Items) / DefinitionPaths::JsonFile(id));
     auto item = ParseItem(detail::ReadSourceFile(file));
-    if (item.id != id) throw std::invalid_argument("Item ID mismatch: " + id);
+    if (item.id != id)
+    {
+        throw std::invalid_argument("Item ID mismatch: " + id);
+    }
     RequireIcon(paths, item.icon);
     return item;
 }
@@ -63,7 +78,10 @@ std::vector<std::string> ItemIds(const DefinitionPaths& paths)
     {
         const std::filesystem::path path(logical);
         if (path.parent_path() == DefinitionPaths::Folder(DefinitionPaths::Items) &&
-            DefinitionPaths::ValidId(path.stem().string())) ids.push_back(path.stem().string());
+            DefinitionPaths::ValidId(path.stem().string()))
+        {
+            ids.push_back(path.stem().string());
+        }
     }
     return ids;
 }
@@ -71,7 +89,10 @@ std::vector<std::string> ItemIds(const DefinitionPaths& paths)
 ItemCatalog LoadItemCatalog(const DefinitionPaths& paths)
 {
     std::vector<ItemDesc> items;
-    for (const auto& id : ItemIds(paths)) items.push_back(ReadItem(paths, id));
+    for (const auto& id : ItemIds(paths))
+    {
+        items.push_back(ReadItem(paths, id));
+    }
     return ItemCatalog(std::move(items));
 }
 } // namespace toy::kit

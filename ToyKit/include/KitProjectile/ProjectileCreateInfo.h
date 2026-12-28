@@ -23,13 +23,13 @@ struct ProjectileCreateInfo
 
     // 寿命（秒）。経過したら IsExpired() が true になる。
     // 実際に破棄するかどうか（Scene側で回収するか等）は Game Logic が判断する。
-    float lifeTime { 1.0f };
+    float lifeTime{1.0f};
 
     // 当たり判定（任意）。colliderHalfSize が 0 なら当たり判定を持たない。
     // colliderFlags には発射側のチームと C_HITBOX を指定する。
     // 見た目だけの演出では既定値のままにし、衝突を検出する場合は判定箱の半辺の長さを指定する。
-    float    colliderHalfSize { 0.0f };
-    uint32_t colliderFlags    { 0 };
+    float    colliderHalfSize{};
+    uint32_t colliderFlags{};
     toy::Knockback knockback;
     IntParameters hitParameters;
     std::optional<ParticleEffectDesc> impactParticle;

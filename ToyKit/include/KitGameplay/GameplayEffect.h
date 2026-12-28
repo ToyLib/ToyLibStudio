@@ -7,14 +7,14 @@ enum class GameplayEffectType { HealHP };
 
 struct GameplayEffectDesc
 {
-    GameplayEffectType type = GameplayEffectType::HealHP;
-    int amount = 1;
+    GameplayEffectType type{GameplayEffectType::HealHP};
+    int amount{1};
     bool operator==(const GameplayEffectDesc&) const = default;
 };
 
 namespace effect {
 enum class Result { Success, InvalidTarget, NoEffect, InvalidEffects };
-struct Report { Result result; int healed = 0; };
+struct Report { Result result; int healed{}; };
 
 bool Valid(const std::vector<GameplayEffectDesc>& effects);
 Result CanApply(const std::vector<GameplayEffectDesc>& effects, const Character& target);

@@ -82,9 +82,9 @@ class BehaviorDesigner
 {
     toy::kit::gear::EventPanel eventPanel;
     rt::StateGraph draft;
-    bool nativeSource = false;
-    bool creating = false;
-    const toy::kit::StateMachineOption* selectedPreset = nullptr;
+    bool nativeSource{};
+    bool creating{};
+    const toy::kit::StateMachineOption* selectedPreset{};
     rt::StateGraph saved;
     std::string stateID, message, operationError;
 
@@ -96,19 +96,19 @@ class BehaviorDesigner
     }
     BehaviorDraft edits;
     // フレームごとに作る Resolver も、同じ編集対象の間は定義を共有する。
-    std::shared_ptr<rt::CharacterDefinitions> definitions = std::make_shared<rt::CharacterDefinitions>();
+    std::shared_ptr<rt::CharacterDefinitions> definitions{std::make_shared<rt::CharacterDefinitions>()};
     std::string script, source;
     std::string copyName;
     BehaviorLua editor;
-    int selected = 0;
-    bool editingAgent = false;
+    int selected{};
+    bool editingAgent{};
     std::string luaName, filter;
     PresetLibrary library;
-    bool closeNewLua = false;
-    std::size_t templateIndex = 0;
+    bool closeNewLua{};
+    std::size_t templateIndex{};
     BehaviorDraft::Spec newSpec;
     std::string parameterName;
-    float parameterValue = 0;
+    float parameterValue{};
 
     bool Changed() const { return !saved.id.empty() && draft != saved; }
 
@@ -129,11 +129,11 @@ class BehaviorDesigner
     }
 
     enum class Mode { Inspector, Graph, Code };
-    Mode mode = Mode::Inspector;
-    bool renaming = false;
-    bool showReference = false;
-    bool resetScroll = false;
-    float inspectorScroll = 0.f;
+    Mode mode{Mode::Inspector};
+    bool renaming{};
+    bool showReference{};
+    bool resetScroll{};
+    float inspectorScroll{};
     bool CanEditCode(const rt::CharacterRegistry& registry) const
     {
         const auto& row = draft.states[selected];
@@ -200,10 +200,10 @@ class BehaviorDesigner
     }
 
     enum class Kind { Preset, Native, Lua };
-    Kind kind = Kind::Preset;
+    Kind kind{Kind::Preset};
     std::string browsing;
     std::string fromNode, linkCondition;
-    rt::TransitionTrigger linkTrigger = rt::TransitionTrigger::Condition;
+    rt::TransitionTrigger linkTrigger{rt::TransitionTrigger::Condition};
     void Graph(const CharacterDesc& actor, const rt::CharacterRegistry& registry, bool narrow, float footer)
     {
         const float width = ImGui::GetContentRegionAvail().x;
@@ -502,7 +502,12 @@ class BehaviorDesigner
             if (spec.parameterSchema == "ToyKit.ExitStage")
             {
                 for (const auto& parameter : toy::kit::character::ExitStageParameters)
-                    if (key == parameter.key) BehaviorTip(parameter.help);
+                {
+                    if (key == parameter.key)
+                    {
+                        BehaviorTip(parameter.help);
+                    }
+                }
             }
             if (invalid)
             {
@@ -1291,7 +1296,10 @@ class BehaviorDesigner
     void Save(const Project& project, BehaviorIndex& index, CharacterDesc& character,
               const std::filesystem::path& file, const std::optional<CharacterDesc>& baseline)
     {
-        if (!file.empty()) project.Paths().RequireJsonFile(toy::kit::DefinitionPaths::Characters, file, file.stem().string());
+        if (!file.empty())
+        {
+            project.Paths().RequireJsonFile(toy::kit::DefinitionPaths::Characters, file, file.stem().string());
+        }
         if (!file.empty() && toy::kit::character::ReadCharacter(file) != baseline)
         {
             throw std::runtime_error(Tr("The character was changed outside the editor. Reload it."));

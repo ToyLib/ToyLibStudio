@@ -21,8 +21,8 @@ struct ShadowCamera
     float lightDistance;
 
     // 指定時は近距離カスケードのテクセル単位でビューの原点を揃える。
-    int snapWidth  { 0 };
-    int snapHeight { 0 };
+    int snapWidth{};
+    int snapHeight{};
 
     std::array<Matrix4, kShadowCascadeCountMax> Build(const Vector3& cameraPosition,
                                                      const Vector3& cameraForward,
@@ -58,9 +58,15 @@ inline int BuildSpotShadows(const SceneLightData& lights, std::array<int, kSpotS
     for (int i = 0; i < lights.numPointLights && count < kSpotShadowCount; ++i)
     {
         const auto& spot = lights.pointLights[i];
-        if (!(spot.shadowHalfAngle > 0.f)) continue;
+        if (!(spot.shadowHalfAngle > 0.f))
+        {
+            continue;
+        }
         const auto dir = spot.direction;
-        if (!(dir.LengthSq() > .5f)) continue;
+        if (!(dir.LengthSq() > .5f))
+        {
+            continue;
+        }
         const auto pos = spot.position;
         const auto up = std::abs(dir.y) > .99f ? Vector3::UnitZ : Vector3::UnitY;
         const float radius = spot.radius;

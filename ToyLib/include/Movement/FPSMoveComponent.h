@@ -22,8 +22,8 @@ public:
     void OnUpdate(float deltaTime) override;
     
 private:
-    float mTurnSpeed { 180.0f };   // 左右回転速度（度/秒）
-    float mSpeed     { 7.0f };     // 前進・後退速度
+    float mTurnSpeed{180.0f};   // 左右回転速度（度/秒）
+    float mSpeed{7.0f};     // 前進・後退速度
 };
 
 } // namespace toy

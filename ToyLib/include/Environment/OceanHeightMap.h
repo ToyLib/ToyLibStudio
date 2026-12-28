@@ -10,9 +10,9 @@ namespace toy {
 // 海面の高さに依存しない、静的な地形のワールド XZ → Y マップ。
 struct OceanHeightMap
 {
-    static constexpr int Resolution = 512;
+    static constexpr int Resolution{512};
     Vector2 origin, extent;
-    float minHeight {}, heightRange {};
+    float minHeight{}, heightRange{};
     std::shared_ptr<Texture> texture;
 
     // RG に上位・下位バイト、B に地形の有無を格納。行は +Z 順。

@@ -15,9 +15,9 @@ public:
     struct Desc
     {
         Event event;
-        bool enabled = true;
-        bool once = false;
-        float cooldown = 0.0f; // 秒
+        bool enabled{true};
+        bool once{};
+        float cooldown{}; // 秒
     };
 
     EventTriggerComponent(toy::Actor* owner, EventBus& bus, Desc desc)
@@ -42,7 +42,10 @@ public:
         }
 
         auto bus = mBus.lock();
-        if (!bus) return false;
+        if (!bus)
+        {
+            return false;
+        }
         bus->bus->EmitSignal(mDesc.event);
         mFired = true;
         mRemaining = mDesc.cooldown;
@@ -60,8 +63,8 @@ public:
 private:
     std::weak_ptr<EventBus::SceneLink> mBus;
     Desc mDesc;
-    float mRemaining = 0.0f;
-    bool mFired = false;
+    float mRemaining{};
+    bool mFired{};
 };
 
 } // namespace toy::kit

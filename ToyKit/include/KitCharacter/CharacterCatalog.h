@@ -16,7 +16,7 @@ struct CharacterEntry
     std::string name;
     CharacterRole role;
     std::filesystem::path path; // マウント相対
-    bool hasCombat { false };
+    bool hasCombat{};
     CharacterDesc data;
 };
 

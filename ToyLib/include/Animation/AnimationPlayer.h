@@ -12,21 +12,21 @@ class Mesh;
 // 秒数は再生速度に依存しない。next の省略は元のループ、-1 は終端保持。
 struct OnceOptions
 {
-    float blendIn = 0.f;
-    float blendOut = 0.f;
-    std::optional<int> next = std::nullopt;
+    float blendIn{};
+    float blendOut{};
+    std::optional<int> next{std::nullopt};
 };
 
 struct PlaybackState
 {
-    int clip = 0;
-    int next = -1;
-    float time = 0.f;
-    float progress = 0.f;
-    float blendOut = 0.f;
-    bool loop = true;
-    bool finished = false;
-    AnimFlags flags = AnimFlags::None;
+    int clip{};
+    int next{-1};
+    float time{};
+    float progress{};
+    float blendOut{};
+    bool loop{true};
+    bool finished{};
+    AnimFlags flags{AnimFlags::None};
 };
 
 struct PoseBlender
@@ -82,20 +82,20 @@ private:
     void BeginFade(int clip, bool loop, int next, AnimFlags flags, float duration);
     struct Fade
     {
-        int source = -1;
-        float sourceTime = 0.f;
-        float elapsed = 0.f;
-        float duration = 0.f;
-        float weight = 0.f;
-        bool frozen = false;
+        int source{-1};
+        float sourceTime{};
+        float elapsed{};
+        float duration{};
+        float weight{};
+        bool frozen{};
     };
     std::shared_ptr<Mesh> mMesh;
     std::string mFixedNode;
     PlaybackState mState;
     Fade mFade;
-    float mSpeed = 1.f;
-    bool mPaused = false;
-    uint32_t mRevision = 0;
+    float mSpeed{1.f};
+    bool mPaused{};
+    uint32_t mRevision{};
     SkinningPalette mPalette;
     LocalPose mPose, mSource;
 };

@@ -45,14 +45,14 @@ private:
     VKSwapchain& mScreen;
     bool mRecording{};
     bool mSuboptimal{};
-    VkCommandPool mCommandPool { VK_NULL_HANDLE };
+    VkCommandPool mCommandPool{VK_NULL_HANDLE};
 
     struct FrameSync
     {
-        VkCommandBuffer cmd        { VK_NULL_HANDLE };
-        VkSemaphore imageAvailable { VK_NULL_HANDLE };
+        VkCommandBuffer cmd{VK_NULL_HANDLE};
+        VkSemaphore imageAvailable{VK_NULL_HANDLE};
         uint64_t submission{};
-        VkFence inFlight           { VK_NULL_HANDLE };
+        VkFence inFlight{VK_NULL_HANDLE};
         std::vector<std::shared_ptr<VertexArray>> geometry;
         struct Counter
         {
@@ -65,7 +65,7 @@ private:
     };
 
     std::vector<FrameSync> mFrames;
-    uint32_t mFrameIndex        { 0 };
-    uint32_t mImageIndex        { 0 };
+    uint32_t mFrameIndex{};
+    uint32_t mImageIndex{};
 };
 }

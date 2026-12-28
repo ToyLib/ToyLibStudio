@@ -17,25 +17,40 @@ void PhaseController::Transition(std::string next)
     mPendingScenario.reset();
     for (const auto& item : State()->events)
     {
-        if (!item.startDelay) continue;
+        if (!item.startDelay)
+        {
+            continue;
+        }
         mPendingScenario = item.scenario;
         mRemaining = *item.startDelay;
         break;
     }
-    if (onTransition) onTransition(previous, mCurrent);
+    if (onTransition)
+    {
+        onTransition(previous, mCurrent);
+    }
 }
 
 std::optional<std::string> PhaseController::AdvanceScenario(float dt)
 {
-    if (!mPendingScenario) return std::nullopt;
+    if (!mPendingScenario)
+    {
+        return std::nullopt;
+    }
     mRemaining -= dt;
-    if (mRemaining > 0.f) return std::nullopt;
+    if (mRemaining > 0.f)
+    {
+        return std::nullopt;
+    }
     return std::exchange(mPendingScenario, std::nullopt);
 }
 
 bool PhaseController::HandleEvent(const Event& event)
 {
-    if (!State() || !ReachesPhaseTransitions(event.scope)) return false;
+    if (!State() || !ReachesPhaseTransitions(event.scope))
+    {
+        return false;
+    }
     const auto& routes = State()->transitions;
     for (size_t i = 0; i < routes.size(); ++i)
     {

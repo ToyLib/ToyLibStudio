@@ -34,7 +34,7 @@ private:
     ProjectileImpactDesc impact;
     std::optional<ParticleEffectDesc> impactParticle;
     std::unique_ptr<Projectile> effect;
-    bool impacted = false;
-    float remaining = 0;
+    bool impacted{};
+    float remaining{};
 };
 } // namespace toy::kit

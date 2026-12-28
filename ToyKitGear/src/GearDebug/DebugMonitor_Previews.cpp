@@ -27,8 +27,8 @@ namespace toy::kit::gear {
 namespace {
 struct PreviewSwitch
 {
-    bool enabled = false;
-    double next = 0;
+    bool enabled{};
+    double next{};
 
     // 図の再計算は表示中だけ最大 30 回/秒を目安に行う。対象の変更時は次の更新時刻を待たない。
     bool Refresh(const char* label, bool changed = false)
@@ -58,7 +58,7 @@ struct DebugMonitor::PreviewData
     std::vector<Vector3> joints;
     std::optional<monitor::CameraDiagram> view;
     std::optional<Vector3> target;
-    Vector3 owner = Vector3::Zero;
+    Vector3 owner{};
 };
 
 DebugMonitor::~DebugMonitor()

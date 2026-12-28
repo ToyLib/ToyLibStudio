@@ -19,7 +19,7 @@ struct LuaModules
         std::string chunkName;
         std::shared_ptr<const std::string> source;
     };
-    static constexpr std::string_view UtilitiesPrefix = "ToyKit.Utilities.";
+    static constexpr std::string_view UtilitiesPrefix{"ToyKit.Utilities."};
     static bool ValidName(std::string_view name);
     std::map<std::string, Module, std::less<>> sources;
 };
@@ -57,8 +57,8 @@ private:
     friend class runtime::LuaStateBehavior;
     friend class FlightScript;
     std::shared_ptr<const LuaModules> mModules;
-    bool mModule = false;
-    LuaLog* mConsole = nullptr;
+    bool mModule{};
+    LuaLog* mConsole{};
     struct Close { void operator()(lua_State* state) const; };
     std::unique_ptr<lua_State, Close> mState;
     std::string mError;

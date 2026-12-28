@@ -37,7 +37,7 @@ public:
     void ApplyLight(size_t index);
 
 private:
-    ScenePostEffect* mPostEffect = nullptr;
+    ScenePostEffect* mPostEffect{};
     Application& mApp;
     EnvironmentDesc mSettings;
     ParticleCatalog mDefinitions;

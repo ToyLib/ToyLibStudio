@@ -59,20 +59,20 @@ private:
     std::shared_ptr<class Texture> mDiffuseMap;
 
     //--- 光沢値（Phong/Blinn 用） ----------------------------
-    float mShininess { 32.0f };
+    float mShininess{32.0f};
 
     //--- マテリアルカラーセット -----------------------------
-    Vector3 mAmbientColor  { 0.5f, 0.5f, 0.5f };
-    Vector3 mDiffuseColor  { 0.8f, 0.8f, 0.8f };
-    Vector3 mSpecularColor { 1.0f, 1.0f, 1.0f };
+    Vector3 mAmbientColor{0.5f, 0.5f, 0.5f};
+    Vector3 mDiffuseColor{0.8f, 0.8f, 0.8f};
+    Vector3 mSpecularColor{1.0f, 1.0f, 1.0f};
 
     //--- 完全に単色化する場合の制御 -------------------------
-    bool    mOverrideColor { false };
-    Vector3 mUniformColor  { Vector3::Zero };
+    bool    mOverrideColor{};
+    Vector3 mUniformColor{};
 
     // 「テクスチャを使う意思」フラグ
-    bool mUseTexture { true };
-    bool mRepeatUV { false };
+    bool mUseTexture{true};
+    bool mRepeatUV{};
 };
 
 } // namespace toy

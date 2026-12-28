@@ -33,7 +33,9 @@ void ValidateStructure(const StateGraph& d)
     for (const auto& r : d.transitions)
     {
         if (r.IsEvent() ? !EventDesc::ValidName(r.name) : r.name.empty() || r.name.find(':') != std::string::npos)
+        {
             throw std::invalid_argument("Invalid transition trigger: " + r.name);
+        }
         if ((r.from != "*" && !ids.contains(r.from)) ||
             (r.operation == Operation::Pop ? !r.to.empty() : !ids.contains(r.to) || r.to == r.from))
         {

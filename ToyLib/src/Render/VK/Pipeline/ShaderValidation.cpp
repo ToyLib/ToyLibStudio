@@ -123,8 +123,8 @@ namespace
 struct Field
 {
     const char* name;
-    uint32_t offset, size, stride = 0, matrixStride = 0;
-    bool row = false;
+    uint32_t offset, size, stride{}, matrixStride{};
+    bool row{};
 };
 
 template<class T>

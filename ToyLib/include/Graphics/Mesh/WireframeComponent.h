@@ -62,11 +62,11 @@ protected:
 private:
     std::shared_ptr<class VertexArray> mWireGeometry;
     std::vector<Vector3> mPolylinePoints;
-    bool mDrawPolyline { false };
-    bool mClosedPolyline { false };
-    bool mIndexed { false };
-    bool mDepthWrite { true };
-    Vector3 mColor { 1.0f, 1.0f, 1.0f };
+    bool mDrawPolyline{};
+    bool mClosedPolyline{};
+    bool mIndexed{};
+    bool mDepthWrite{true};
+    Vector3 mColor{1.0f, 1.0f, 1.0f};
 };
 
 } // namespace toy

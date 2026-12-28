@@ -13,18 +13,18 @@ namespace toy {
 struct PointLightData
 {
     bool operator==(const PointLightData&) const = default;
-    Vector3 position  { Vector3::Zero };
-    Vector3 color     { Vector3::Zero };
-    float   intensity { 0.0f };
-    float   constant  { 1.0f };
-    float   linear    { 0.0f };
-    float   quadratic { 0.0f };
-    float   radius    { 100.0f };
+    Vector3 position{};
+    Vector3 color{};
+    float   intensity{};
+    float   constant{1.0f};
+    float   linear{};
+    float   quadratic{};
+    float   radius{100.0f};
     // outerCos < 0 は全方向。
-    Vector3 direction { Vector3::Zero };
-    float innerCos { 1.0f };
-    float outerCos { -1.0f };
-    float shadowHalfAngle { 0.f }; // 度。0 は影なし。
+    Vector3 direction{};
+    float innerCos{1.0f};
+    float outerCos{-1.0f};
+    float shadowHalfAngle{}; // 度。0 は影なし。
 };
 
 // カメラごとの描画上限。登録数は制限しない。
@@ -38,21 +38,21 @@ using SelectedLocalLights = std::array<const class PointLightComponent*, kMaxSce
 //-------------------------------------------------------------
 struct SceneLightData
 {
-    Vector3 cameraPos    { Vector3::Zero };
+    Vector3 cameraPos{};
 
-    Vector3 ambientColor { Vector3(0.8f, 0.8f, 0.8f) };
-    float   sunIntensity { 1.0f };
+    Vector3 ambientColor{Vector3(0.8f, 0.8f, 0.8f)};
+    float   sunIntensity{1.0f};
 
-    Vector3 dirDirection { Vector3::Zero };
-    Vector3 dirDiffuse   { Vector3(0.5f, 0.5f, 0.5f) };
-    Vector3 dirSpecular  { Vector3(0.5f, 0.5f, 0.5f) };
+    Vector3 dirDirection{};
+    Vector3 dirDiffuse{Vector3(0.5f, 0.5f, 0.5f)};
+    Vector3 dirSpecular{Vector3(0.5f, 0.5f, 0.5f)};
 
-    float   fogMaxDist   { 100.0f };
-    float   fogMinDist   { 0.00001f };
-    Vector3 fogColor     { Vector3(0.5f, 0.5f, 0.5f) };
+    float   fogMaxDist{100.0f};
+    float   fogMinDist{0.00001f};
+    Vector3 fogColor{Vector3(0.5f, 0.5f, 0.5f)};
 
-    int  numPointLights  { 0 };
-    PointLightData pointLights[kMaxScenePointLights] {};
+    int  numPointLights{};
+    PointLightData pointLights[kMaxScenePointLights]{};
 };
 
 //-------------------------------------------------------------
@@ -65,13 +65,13 @@ struct SceneLightData
 struct DirectionalLight
 {
     bool operator==(const DirectionalLight&) const = default;
-    Vector3 Target       { Vector3::Zero };     // 光の向く先
-    Vector3 Position     { Vector3::UnitZ };    // 光源の見かけの位置
-    Vector3 DiffuseColor { 0.5f, 0.5f, 0.5f }; // 拡散光
-    Vector3 SpecColor    { 0.5f, 0.5f, 0.5f }; // 反射光（スペキュラー）
+    Vector3 Target{};     // 光の向く先
+    Vector3 Position{Vector3::UnitZ};    // 光源の見かけの位置
+    Vector3 DiffuseColor{0.5f, 0.5f, 0.5f}; // 拡散光
+    Vector3 SpecColor{0.5f, 0.5f, 0.5f}; // 反射光（スペキュラー）
 
     // 光の方向（正規化済み）
-    float ShadowStrength { 1.0f };
+    float ShadowStrength{1.0f};
     Vector3 GetDirection() const { return Vector3::Normalize(Target - Position); }
 
     // Position / Target をまとめて設定
@@ -93,9 +93,9 @@ struct DirectionalLight
 struct FogInfo
 {
     bool operator==(const FogInfo&) const = default;
-    float MaxDist { 100.0f };          // 完全に霧に包まれる距離
-    float MinDist { 0.00001f };        // 霧の開始距離
-    Vector3 Color { 0.5f, 0.5f, 0.5f }; // 霧の色
+    float MaxDist{100.0f};          // 完全に霧に包まれる距離
+    float MinDist{0.00001f};        // 霧の開始距離
+    Vector3 Color{0.5f, 0.5f, 0.5f}; // 霧の色
 };
 
 
@@ -203,12 +203,12 @@ private:
     //---------------------------------------------------------
     
 
-    DirectionalLight mDirLight      { Vector3::Zero };
-    bool mAtmosphereEnabled { true };
-    FogInfo          mFog           {};
-    Vector3          mAmbientColor  { 0.8f, 0.8f, 0.8f };
+    DirectionalLight mDirLight{};
+    bool mAtmosphereEnabled{true};
+    FogInfo          mFog{};
+    Vector3          mAmbientColor{0.8f, 0.8f, 0.8f};
     
-    float mSunIntensity { 1.0f }; // 太陽の強さ（環境の自動制御中は時間帯で変化）
+    float mSunIntensity{1.0f}; // 太陽の強さ（環境の自動制御中は時間帯で変化）
     
     // ポイントライト
     std::vector<class PointLightComponent*> mPointLights;

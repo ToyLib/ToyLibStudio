@@ -23,14 +23,14 @@ public:
     //==========================================================================
     struct Desc
     {
-        int   width    { 512 };
-        int   height   { 512 };
+        int   width{512};
+        int   height{512};
 
-        bool  enabled  { true };
-        bool  drawUI   { false };
+        bool  enabled{true};
+        bool  drawUI{};
 
-        float fov      { 45.0f };
-        float updateHz { 60.0f }; // 0なら毎フレーム
+        float fov{45.0f};
+        float updateHz{60.0f}; // 0なら毎フレーム
     };
 
     //--------------------------------------------------------------------------
@@ -74,13 +74,13 @@ private:
 
     std::shared_ptr<class IRenderTarget> mRT;
 
-    Matrix4 mView { Matrix4::Identity };
-    Matrix4 mProj { Matrix4::Identity };
+    Matrix4 mView{Matrix4::Identity};
+    Matrix4 mProj{Matrix4::Identity};
 
-    float mAcc { 0.0f };
+    float mAcc{};
 
-    CaptureMode mCaptureMode { CaptureMode::Fixed };
-    SurfaceInfo mSurfaceInfo {};
+    CaptureMode mCaptureMode{CaptureMode::Fixed};
+    SurfaceInfo mSurfaceInfo{};
 };
 
 } // namespace toy

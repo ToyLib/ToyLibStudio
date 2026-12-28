@@ -72,7 +72,10 @@ void SceneViewer::Session::Inspector(float scale)
                 {
                     for (const auto& candidate : g.rows)
                     {
-                        if (!candidate.Placement()) continue;
+                        if (!candidate.Placement())
+                        {
+                            continue;
+                        }
                         const auto& name = candidate.Placement()->targetId;
                         if (!name.empty() && ImGui::Selectable(name.c_str(), name == selected))
                         {
@@ -133,7 +136,12 @@ void SceneViewer::Session::Inspector(float scale)
         {
             auto pick = [&](const auto& entries) {
                 for (const auto& [id, entry] : entries)
-                    if (ImGui::Selectable(id.c_str(), placement->type == id)) placement->type = id;
+                {
+                    if (ImGui::Selectable(id.c_str(), placement->type == id))
+                    {
+                        placement->type = id;
+                    }
+                }
             };
             pick(owner->Players());
             pick(owner->CharacterNames());
@@ -210,7 +218,10 @@ void SceneViewer::Session::Inspector(float scale)
                 ImGui::PushID(candidate.editId);
                 if (ImGui::Selectable(dest.c_str(), target == dest))
                 {
-                    if (!marker.route) marker.route.emplace();
+                    if (!marker.route)
+                    {
+                        marker.route.emplace();
+                    }
                     marker.route->to = dest;
                 }
                 ImGui::PopID();
@@ -237,8 +248,14 @@ void SceneViewer::Session::Inspector(float scale)
     }
     else if (ImGui::Checkbox(Label("Place on top"), &onTop))
     {
-        if (placement) placement->onTop = onTop;
-        else row.Point().onTop = onTop;
+        if (placement)
+        {
+            placement->onTop = onTop;
+        }
+        else
+        {
+            row.Point().onTop = onTop;
+        }
     }
     if (group.kind != LayoutDraft::Marker)
     {
@@ -321,7 +338,10 @@ void SceneViewer::Session::Inspector(float scale)
             point.maxAlive = std::clamp(count, 1, 1000);
         }
         float seconds = point.respawnDelaySec.value_or(delay);
-        if (number(Label("Respawn (sec)"), seconds, .1f, 0)) point.respawnDelaySec = seconds;
+        if (number(Label("Respawn (sec)"), seconds, .1f, 0))
+        {
+            point.respawnDelaySec = seconds;
+        }
         ImGui::SameLine();
         if (ImGui::Button(Label("Use group delay")))
         {
@@ -338,9 +358,15 @@ void SceneViewer::Session::Inspector(float scale)
         EditLayoutRotation(placement->rotation);
         auto* target = row.source ? owner->FindPreviewTarget(*row.source) : nullptr;
         float value = placement->scale.value_or(target ? target->get().scale : 1.f);
-        if (number(Label("Scale"), value, .001f, .001f)) placement->scale = value;
+        if (number(Label("Scale"), value, .001f, .001f))
+        {
+            placement->scale = value;
+        }
         ImGui::SameLine();
-        if (ImGui::Button(Label("Default scale"))) placement->scale.reset();
+        if (ImGui::Button(Label("Default scale")))
+        {
+            placement->scale.reset();
+        }
         if (!placement->scale && !target)
         {
             ImGui::TextDisabled("%s", Tr("Scale uses the factory default until edited."));

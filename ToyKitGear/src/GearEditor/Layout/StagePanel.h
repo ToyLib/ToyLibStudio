@@ -67,11 +67,20 @@ public:
         bool visible = color.has_value();
         if (ImGui::Checkbox(Label("Show boundary"), &visible))
         {
-            if (visible) color.emplace(1.f, 1.f, 1.f);
-            else color.reset();
+            if (visible)
+            {
+                color.emplace(1.f, 1.f, 1.f);
+            }
+            else
+            {
+                color.reset();
+            }
             dirty = true;
         }
-        if (color) dirty |= ImGui::ColorEdit3(Label("Boundary color"), &color->x);
+        if (color)
+        {
+            dirty |= ImGui::ColorEdit3(Label("Boundary color"), &color->x);
+        }
         bool custom = draft.desc.playArea.has_value();
         if (ImGui::Checkbox(Label("Custom bounds"), &custom))
         {
@@ -150,14 +159,20 @@ private:
 
     static bool EditSettings(SceneLayoutDesc& layout, const DefinitionPaths& paths)
     {
-        if (!ImGui::CollapsingHeader(Label("Scene settings"))) return false;
+        if (!ImGui::CollapsingHeader(Label("Scene settings")))
+        {
+            return false;
+        }
         ImGui::TextDisabled("%s", Tr("Save and restart the scene to apply."));
         bool dirty = ImGui::Checkbox(Label("Allow pause"), &layout.allowPause);
         dirty |= ImGui::Checkbox(Label("Debug drawing"), &layout.debugDraw);
 
         auto& ids = layout.capturePresets;
         std::string preview;
-        for (const auto& id : ids) preview += (preview.empty() ? "" : ", ") + id;
+        for (const auto& id : ids)
+        {
+            preview += (preview.empty() ? "" : ", ") + id;
+        }
         if (ImGui::BeginCombo(Label("Capture presets"), preview.c_str()))
         {
             auto options = ListCaptureIds(paths);
@@ -167,8 +182,14 @@ private:
                 auto it = std::find(ids.begin(), ids.end(), id);
                 if (ImGui::Selectable(id.c_str(), it != ids.end(), ImGuiSelectableFlags_NoAutoClosePopups))
                 {
-                    if (it == ids.end()) ids.push_back(id);
-                    else ids.erase(it);
+                    if (it == ids.end())
+                    {
+                        ids.push_back(id);
+                    }
+                    else
+                    {
+                        ids.erase(it);
+                    }
                     dirty = true;
                 }
             }
@@ -178,8 +199,14 @@ private:
         bool enabled = style.has_value();
         if (ImGui::Checkbox(Label("Dialogue style"), &enabled))
         {
-            if (enabled) style.emplace();
-            else style.reset();
+            if (enabled)
+            {
+                style.emplace();
+            }
+            else
+            {
+                style.reset();
+            }
             dirty = true;
         }
         if (style)
@@ -192,10 +219,16 @@ private:
 
     static bool EditStaging(SceneLayoutDesc& layout)
     {
-        if (!ImGui::CollapsingHeader(Label("Dialogue staging"))) return false;
+        if (!ImGui::CollapsingHeader(Label("Dialogue staging")))
+        {
+            return false;
+        }
         bool changed = false;
         auto pick = [&](const char* label, std::string& value, const auto& rows, auto member) {
-            if (!ImGui::BeginCombo(Label(label), value.c_str())) return;
+            if (!ImGui::BeginCombo(Label(label), value.c_str()))
+            {
+                return;
+            }
             for (const auto& row : rows)
             {
                 const auto& id = row.*member;
@@ -211,8 +244,14 @@ private:
         ImGui::BeginDisabled(layout.staging.has_value());
         if (ImGui::Checkbox(Label("Fixed camera"), &fixed))
         {
-            if (fixed) layout.fixedCamera.emplace();
-            else layout.fixedCamera.reset();
+            if (fixed)
+            {
+                layout.fixedCamera.emplace();
+            }
+            else
+            {
+                layout.fixedCamera.reset();
+            }
             changed = true;
         }
         ImGui::EndDisabled();
@@ -225,11 +264,20 @@ private:
         bool enabled = layout.staging.has_value();
         if (ImGui::Checkbox(Label("Stage two actors"), &enabled))
         {
-            if (enabled) layout.staging.emplace();
-            else layout.staging.reset();
+            if (enabled)
+            {
+                layout.staging.emplace();
+            }
+            else
+            {
+                layout.staging.reset();
+            }
             changed = true;
         }
-        if (!enabled) return changed;
+        if (!enabled)
+        {
+            return changed;
+        }
         auto& s = *layout.staging;
         pick("First role", s.first, layout.npcs, &PlacementDesc::targetId);
         pick("Second role", s.second, layout.npcs, &PlacementDesc::targetId);
@@ -675,7 +723,7 @@ private:
 
     std::vector<std::string> textures;
     std::optional<Background2DDesc> previewBackground;
-    bool imageLoaded = true;
+    bool imageLoaded{true};
 
     bool BackgroundControls(Background2DDesc& bg, const DefinitionPaths& paths, IScene& scene)
     {

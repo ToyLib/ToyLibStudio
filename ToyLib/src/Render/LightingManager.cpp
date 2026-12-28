@@ -15,13 +15,22 @@ SelectedLocalLights LightingManager::SelectLocalLights(const Vector3& camera) co
     scores.fill(std::numeric_limits<float>::infinity());
     for (const auto* light : mPointLights)
     {
-        if (!light || !light->IsEnabled() || !(light->GetIntensity() > 0.f)) continue;
+        if (!light || !light->IsEnabled() || !(light->GetIntensity() > 0.f))
+        {
+            continue;
+        }
         const float radius = light->GetRadius();
-        if (!(radius > 0.f) || !std::isfinite(radius)) continue;
+        if (!(radius > 0.f) || !std::isfinite(radius))
+        {
+            continue;
+        }
 
         // 距離 / 影響半径の二乗。カメラが範囲外でも、視野内の物体は照らし得る。
         const float score = ((light->GetPosition() - camera) * (1.f / radius)).LengthSq();
-        if (!(score < scores.back())) continue;
+        if (!(score < scores.back()))
+        {
+            continue;
+        }
 
         // 上位だけを保持する。等距離・同スコアは登録順にして入れ替わりを防ぐ。
         const auto pos = std::upper_bound(scores.begin(), scores.end(), score);
@@ -58,7 +67,10 @@ SceneLightData LightingManager::BuildLightData(const Matrix4& viewMatrix) const
 
     for (const auto* comp : SelectLocalLights(d.cameraPos))
     {
-        if (!comp) break;
+        if (!comp)
+        {
+            break;
+        }
         PointLightData& pl = d.pointLights[d.numPointLights++];
         pl.position  = comp->GetPosition();
         pl.color     = comp->GetColor();

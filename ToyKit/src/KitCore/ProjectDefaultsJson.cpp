@@ -43,9 +43,15 @@ ProjectDefaults ParseProjectDefaults(const std::string& json)
 
 ProjectDefaults LoadProjectDefaults(const DefinitionPaths& paths)
 {
-    if (paths.DataRoot().empty()) return {};
+    if (paths.DataRoot().empty())
+    {
+        return {};
+    }
     const auto file = paths.Source(DefinitionPaths::Defaults());
-    if (!std::filesystem::exists(file)) return {};
+    if (!std::filesystem::exists(file))
+    {
+        return {};
+    }
     try
     {
         std::ifstream input(file);

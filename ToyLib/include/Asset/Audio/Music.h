@@ -45,8 +45,8 @@ private:
     std::string mFilePath;
 
 
-    long mRate { 0 };
-    int  mChannels { 0 };
+    long mRate{};
+    int  mChannels{};
 };
 
 } // namespace toy

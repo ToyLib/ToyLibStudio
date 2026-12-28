@@ -49,7 +49,10 @@ void List(std::vector<HudSlotDesc>& slots, std::string& selected, ParentChange& 
     {
         ImGui::PushID(slot.id.c_str());
         std::string title = slot.id;
-        if (slot.menu) title += Tr(" (menu)");
+        if (slot.menu)
+        {
+            title += Tr(" (menu)");
+        }
         if (slot.type == HudSlotType::Image)
         {
             title += Tr("   [Image ") + std::to_string(slot.drawOrder) + "]";
@@ -80,8 +83,8 @@ void List(std::vector<HudSlotDesc>& slots, std::string& selected, ParentChange& 
 
 struct Location
 {
-    std::vector<HudSlotDesc>* siblings = nullptr;
-    size_t index = 0;
+    std::vector<HudSlotDesc>* siblings{};
+    size_t index{};
     std::string_view parent;
 
     HudSlotDesc* Slot() const { return siblings ? &siblings->at(index) : nullptr; }
@@ -222,7 +225,10 @@ void HudEditor::EndPreview(IScene& owner, const UIRect& root) const
     bindings.SetImagePreview(false);
     bindings.SetMessagePreview({}, {});
     // ディスク上のファイルが壊れていても、未保存の配置で再生を続けない。
-    if (!owner.ReloadDefinitions(toy::kit::SceneReloadScope::Hud) && ready) bindings.SetLayout(document.Baseline(), root);
+    if (!owner.ReloadDefinitions(toy::kit::SceneReloadScope::Hud) && ready)
+    {
+        bindings.SetLayout(document.Baseline(), root);
+    }
 }
 
 void HudEditor::Preview(HudBindings& bindings, const UIRect& root)
@@ -305,9 +311,15 @@ bool HudEditor::Reparent(std::string id, std::string parentID, const UIRect& scr
 
 bool HudEditor::DeleteSelected()
 {
-    if (!ready || selected.empty()) return false;
+    if (!ready || selected.empty())
+    {
+        return false;
+    }
     const auto location = Locate(hud.slots, selected);
-    if (!location.siblings) return false;
+    if (!location.siblings)
+    {
+        return false;
+    }
     selected = location.parent;
     location.siblings->erase(location.siblings->begin() + location.index);
     CancelDrag();
@@ -318,7 +330,10 @@ bool HudEditor::DeleteSelected()
 bool HudEditor::AddStandardSlot(const std::string& id)
 {
     const auto* slot = StandardHud::Find(id);
-    if (!slot || hud.Find(id)) return false;
+    if (!slot || hud.Find(id))
+    {
+        return false;
+    }
     hud.slots.push_back(*slot);
     selected = slot->id;
     Changed();
@@ -386,7 +401,10 @@ void HudEditor::DrawPanel(const UIRect& screen)
     if (action == SceneFileBar::Action::Reload)
     {
         Reload();
-        if (ready && !failed && status.empty()) status = Tr("Reloaded");
+        if (ready && !failed && status.empty())
+        {
+            status = Tr("Reloaded");
+        }
     }
     if (action == SceneFileBar::Action::Revert)
     {
@@ -495,11 +513,17 @@ void HudEditor::DrawContents(const UIRect& screen, bool shared)
             const auto& standard = entry.preset;
             const auto name = std::string(Tr(entry.displayName)) + "  (" + standard.id + ")";
             ImGui::BeginDisabled(hud.Find(standard.id) != nullptr);
-            if (ImGui::Selectable(name.c_str())) added = AddStandardSlot(standard.id);
+            if (ImGui::Selectable(name.c_str()))
+            {
+                added = AddStandardSlot(standard.id);
+            }
             ImGui::EndDisabled();
         }
         ImGui::EndCombo();
-        if (added) return;
+        if (added)
+        {
+            return;
+        }
     }
     const auto location = Locate(hud.slots, selected);
     auto* slot = location.Slot();
@@ -551,7 +575,10 @@ void HudEditor::DrawContents(const UIRect& screen, bool shared)
             return;
         }
     }
-    if (!slot) return;
+    if (!slot)
+    {
+        return;
+    }
     const std::string parent(location.parent);
     if (ImGui::BeginCombo(Label("Parent"), parent.empty() ? Tr("Screen") : parent.c_str()))
     {
@@ -612,7 +639,9 @@ void HudEditor::DrawContents(const UIRect& screen, bool shared)
         ImGui::Separator();
     }
     if (slot->type == HudSlotType::Panel && parent.empty() && slot->children.empty() && !slot->widget)
+    {
         MenuInspector(*slot);
+    }
     if (!slot->menu && (slot->type == HudSlotType::Panel || slot->type == HudSlotType::Text || slot->type == HudSlotType::Gauge))
     {
         WidgetInspector(*slot);

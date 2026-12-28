@@ -7,7 +7,7 @@ class CameraComponent;
 
 struct CameraHandle
 {
-    std::uint64_t id = 0;
+    std::uint64_t id{};
 };
 
 // 所有者は Actor。アドレスが再利用されても古い ID は解決しない。

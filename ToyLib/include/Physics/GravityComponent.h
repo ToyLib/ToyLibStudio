@@ -94,20 +94,20 @@ public:
         // valid：
         //  ・真下に地面情報が取れたかどうか
         //  ・空中でも「真下に床がある」なら true になり得る
-        bool valid    { false };
+        bool valid{};
 
         // grounded：
         //  ・スナップ接地が成立しているかどうか
-        bool grounded { false };
+        bool grounded{};
 
-        float   y      { 0.0f };               // 地面高さ
-        Vector3 normal { Vector3::UnitY };     // ワールド法線
+        float   y{};               // 地面高さ
+        Vector3 normal{Vector3::UnitY};     // ワールド法線
 
         // 地面に沿った姿勢
         //  raw    : 即応（影・UI 向け）
         //  smooth : 補間済み（キャラ見た目用）
-        Quaternion raw    { Quaternion::Identity };
-        Quaternion smooth { Quaternion::Identity };
+        Quaternion raw{Quaternion::Identity};
+        Quaternion smooth{Quaternion::Identity};
 
         // Collider 床のときのみ有効
         ColliderHandle collider;
@@ -151,33 +151,33 @@ private:
     //--------------------------------------------------------------------------
     // 内部状態
     //--------------------------------------------------------------------------
-    uint32_t mSelfFlag  {}; // 天井判定に使う自分側のフラグ
+    uint32_t mSelfFlag{}; // 天井判定に使う自分側のフラグ
 
-    float mVelocityY        {};
-    float mGravityAccel     { -60.0f };
-    float mJumpSpeed        { 22.0f };
-    float mMaxFallSpeed     { -40.0f };
+    float mVelocityY{};
+    float mGravityAccel{-60.0f};
+    float mJumpSpeed{22.0f};
+    float mMaxFallSpeed{-40.0f};
 
-    bool  mIsGrounded       { false };
-    bool  mEnableGroundPose { false };
+    bool  mIsGrounded{};
+    bool  mEnableGroundPose{};
 
     // スナップ許容値
-    float mMaxStepUp        { 0.35f };
-    float mMaxStepDown      { 0.75f };
-    float mPenetrationEps   {};
+    float mMaxStepUp{0.35f};
+    float mMaxStepDown{0.75f};
+    float mPenetrationEps{};
 
     // 現在乗っている床
     ColliderHandle mGroundCollider;
-    Vector3 mPrevGroundPos  { Vector3::Zero };
+    Vector3 mPrevGroundPos{};
 
     // 地面情報キャッシュ
-    GroundPose mGroundPose  {};
+    GroundPose mGroundPose{};
 
     // 法線反転防止用
-    Vector3 mPrevGroundNormal { Vector3::UnitY };
+    Vector3 mPrevGroundNormal{Vector3::UnitY};
     
-    bool    mHasFootBottom  { false };
-    Vector3 mFootBottomPos  { Vector3::Zero };
+    bool    mHasFootBottom{};
+    Vector3 mFootBottomPos{};
 };
 
 } // namespace toy

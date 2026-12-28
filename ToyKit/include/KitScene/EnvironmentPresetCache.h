@@ -20,7 +20,7 @@ public:
 private:
     std::shared_ptr<const ParticleCatalog> mCatalog;
     std::map<std::string, EnvironmentAsset> mPresets;
-    std::string mCurrent = "Default";
+    std::string mCurrent{"Default"};
 };
 
 } // namespace toy::kit

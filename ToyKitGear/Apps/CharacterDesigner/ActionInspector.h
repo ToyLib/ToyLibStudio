@@ -43,8 +43,8 @@ struct ActionLab
     };
 
     std::vector<std::string> pending;
-    rt::ActionHandle cancel = 0;
-    bool enabled = false;
+    rt::ActionHandle cancel{};
+    bool enabled{};
 
     void Install(const CharacterDesc& data, rt::CharacterRegistry& registry, rt::StateGraph& graph)
     {

@@ -36,7 +36,7 @@ static constexpr GLuint kBonePaletteBinding = 0;
 // （起動画面に戻って起動し直すと、別のコンテキストになる）
 struct BoneSlot
 {
-    GLuint ubo = 0;
+    GLuint ubo{};
     std::vector<Matrix4> matrices;
 };
 
@@ -126,7 +126,10 @@ static void BindShadowMaps(IRenderer& renderer, GLShader& shader)
     static_assert(std::size(names) == kShadowMapCount);
     for (int i = 0; i < kShadowMapCount; ++i)
     {
-        if (auto map = renderer.GetShadowMapTexture(i)) map->SetActive(6 + i);
+        if (auto map = renderer.GetShadowMapTexture(i))
+        {
+            map->SetActive(6 + i);
+        }
         shader.SetTextureUniform(names[i], 6 + i);
     }
 }

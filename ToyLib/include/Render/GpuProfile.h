@@ -17,8 +17,8 @@ struct GpuTiming
 
 struct GpuSample
 {
-    static constexpr unsigned MaxPasses = 32;
-    static constexpr unsigned MaxQueries = 2 + MaxPasses * 2;
+    static constexpr unsigned MaxPasses{32};
+    static constexpr unsigned MaxQueries{2 + MaxPasses * 2};
     uint64_t frame{}, session{};
     unsigned count{}, omitted{};
     double ms{};

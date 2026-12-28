@@ -17,8 +17,8 @@ enum class CaptureMode
 //==============================================================================
 struct SurfaceInfo
 {
-    float scWidth  { 1.0f };  // スクリーン上にスケールされる実サイズ
-    float scHeight { 1.0f };
+    float scWidth{1.0f};  // スクリーン上にスケールされる実サイズ
+    float scHeight{1.0f};
 };
 
 enum class SurfaceMode

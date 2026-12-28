@@ -15,9 +15,9 @@ inline constexpr const char* TargetPolicyNames[] = {"Nearest", "LowestHp"};
 //=============================================================================
 struct TargetSelector
 {
-    uint32_t requiredFlags { toy::C_ENEMY_TEAM | toy::C_HURTBOX };
-    float maxDistance      { Math::Infinity };
-    TargetPolicy policy    { TargetPolicy::Nearest };
+    uint32_t requiredFlags{toy::C_ENEMY_TEAM | toy::C_HURTBOX};
+    float maxDistance{Math::Infinity};
+    TargetPolicy policy{TargetPolicy::Nearest};
 
     // current が候補に残っていれば優先する。毎回選び直す場合は current を省略する。
     // 条件を満たす相手がいなければ、Resolve() が nullptr になる空のハンドルを返す。

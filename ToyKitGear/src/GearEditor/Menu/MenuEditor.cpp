@@ -16,19 +16,28 @@ void MenuEditor::Load(const std::string& id)
 
 void MenuEditor::Open(const std::string& id)
 {
-    if (id.empty() || draft.id == id) return;
+    if (id.empty() || draft.id == id)
+    {
+        return;
+    }
     if (Dirty())
     {
         error = Tr("Save or discard the current menu first.");
         return;
     }
     try { Load(id); }
-    catch (const std::exception& e) { error = e.what(); }
+    catch (const std::exception& e)
+    {
+        error = e.what();
+    }
 }
 
 void MenuEditor::Check(std::vector<std::string>& issues) const
 {
-    if (!Dirty()) return;
+    if (!Dirty())
+    {
+        return;
+    }
     try { document.Preview(draft); }
     catch (const std::exception& e) { issues.push_back(draft.id + ": " + e.what()); }
 }
@@ -43,14 +52,23 @@ void MenuEditor::StartTest()
 void MenuEditor::Draw(const std::vector<std::string>& providers, std::function<bool()> reload)
 {
     ImGui::SeparatorText(Tr("Menu Designer"));
-    if (testing) { Test(); return; }
+    if (testing)
+    {
+        Test();
+        return;
+    }
     try
     {
         ImGui::BeginDisabled(Dirty());
         if (ImGui::BeginCombo(Label("Menu ID"), draft.id.c_str()))
         {
             for (const auto& id : MenuIds(document.Paths()))
-                if (ImGui::Selectable(id.c_str(), id == draft.id)) Open(id);
+            {
+                if (ImGui::Selectable(id.c_str(), id == draft.id))
+                {
+                    Open(id);
+                }
+            }
             ImGui::EndCombo();
         }
         ImGui::InputText(Label("New ID"), &newId);
@@ -72,29 +90,61 @@ void MenuEditor::Draw(const std::vector<std::string>& providers, std::function<b
             {
                 document.Save(draft);
                 error.clear();
-                if (reload && !reload()) error = Tr("Reload failed.");
+                if (reload && !reload())
+                {
+                    error = Tr("Reload failed.");
+                }
             }
             ImGui::SameLine();
             if (ImGui::Button(Dirty() ? Label("Discard changes") : Label("Reload")))
             {
-                if (document.IsNew()) { draft = {}; error.clear(); }
-                else { Load(draft.id); if (reload && !reload()) error = Tr("Reload failed."); }
+                if (document.IsNew())
+                {
+                    draft = {};
+                    error.clear();
+                }
+                else
+                {
+                    Load(draft.id);
+                    if (reload && !reload())
+                    {
+                        error = Tr("Reload failed.");
+                    }
+                }
             }
             if (!draft.id.empty() && !document.IsNew())
             {
                 ImGui::SameLine();
-                if (ImGui::Button(Label("Delete"))) ImGui::OpenPopup("delete-menu");
+                if (ImGui::Button(Label("Delete")))
+                {
+                    ImGui::OpenPopup("delete-menu");
+                }
                 if (ImGui::BeginPopup("delete-menu"))
                 {
                     ImGui::Text("%s  %s", Tr("Delete menu?"), draft.id.c_str());
                     if (ImGui::Button(Label("Delete")))
                     {
-                        try { document.Delete(); draft = {}; error.clear(); if (reload && !reload()) error = Tr("Reload failed."); }
-                        catch (const std::exception& e) { error = e.what(); }
+                        try
+                        {
+                            document.Delete();
+                            draft = {};
+                            error.clear();
+                            if (reload && !reload())
+                            {
+                                error = Tr("Reload failed.");
+                            }
+                        }
+                        catch (const std::exception& e)
+                        {
+                            error = e.what();
+                        }
                         ImGui::CloseCurrentPopup();
                     }
                     ImGui::SameLine();
-                    if (ImGui::Button(Label("Cancel"))) ImGui::CloseCurrentPopup();
+                    if (ImGui::Button(Label("Cancel")))
+                    {
+                        ImGui::CloseCurrentPopup();
+                    }
                     ImGui::EndPopup();
                 }
             }
@@ -108,18 +158,33 @@ void MenuEditor::Draw(const std::vector<std::string>& providers, std::function<b
             Inspector(providers);
         }
     }
-    catch (const std::exception& e) { error = e.what(); }
-    if (!error.empty()) ImGui::TextWrapped("%s", error.c_str());
+    catch (const std::exception& e)
+    {
+        error = e.what();
+    }
+    if (!error.empty())
+    {
+        ImGui::TextWrapped("%s", error.c_str());
+    }
 }
 
 void MenuEditor::Test()
 {
-    if (ImGui::Button(Label("End test"))) { testing = false; return; }
+    if (ImGui::Button(Label("End test")))
+    {
+        testing = false;
+        return;
+    }
     ImGui::SameLine();
     if (ImGui::Button(Label("Restart")))
     {
         try { StartTest(); }
-        catch (const std::exception& e) { error = e.what(); testing = false; return; }
+        catch (const std::exception& e)
+        {
+            error = e.what();
+            testing = false;
+            return;
+        }
     }
     ImGui::TextWrapped("%s", Tr("Up / Down: select   Enter: confirm   Backspace: back"));
     if (preview.Active())
@@ -129,21 +194,36 @@ void MenuEditor::Test()
         const float width = std::min(page.width, ImGui::GetContentRegionAvail().x);
         ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(.045f, .075f, .14f, .96f));
         ImGui::BeginChild("preview", {width, 0}, ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeY);
-        if (!page.title.empty()) ImGui::TextUnformatted(page.title.c_str());
+        if (!page.title.empty())
+        {
+            ImGui::TextUnformatted(page.title.c_str());
+        }
         const bool keys = ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows);
         bool decide = keys && ImGui::IsKeyPressed(ImGuiKey_Enter, false);
         bool back = keys && ImGui::IsKeyPressed(ImGuiKey_Backspace, false);
-        if (keys) preview.Move(ImGui::IsKeyPressed(ImGuiKey_DownArrow) - ImGui::IsKeyPressed(ImGuiKey_UpArrow));
-        if (page.dynamic && !preview.asking) Sample(page);
+        if (keys)
+        {
+            preview.Move(ImGui::IsKeyPressed(ImGuiKey_DownArrow) - ImGui::IsKeyPressed(ImGuiKey_UpArrow));
+        }
+        if (page.dynamic && !preview.asking)
+        {
+            Sample(page);
+        }
         else if (preview.asking)
         {
             const auto question = page.dynamic
                 ? page.dynamic->QuestionFor(std::string(Tr("Sample")) + " " + std::to_string(preview.Index()+1))
                 : page.items.at(preview.Index()).question;
             ImGui::TextWrapped("%s", question.c_str());
-            if (ImGui::Button(Label("Yes"))) decide = true;
+            if (ImGui::Button(Label("Yes")))
+            {
+                decide = true;
+            }
             ImGui::SameLine();
-            if (ImGui::Button(Label("No"))) back = true;
+            if (ImGui::Button(Label("No")))
+            {
+                back = true;
+            }
         }
         else
         {
@@ -157,33 +237,62 @@ void MenuEditor::Test()
                 }
                 ImGui::PopID();
             }
-            if (page.allowCancel && ImGui::Button(Label("Back"))) back = true;
+            if (page.allowCancel && ImGui::Button(Label("Back")))
+            {
+                back = true;
+            }
         }
         ImGui::EndChild();
         ImGui::PopStyleColor();
-        if (back) preview.Back();
-        else if (decide) preview.Decide();
+        if (back)
+        {
+            preview.Back();
+        }
+        else if (decide)
+        {
+            preview.Decide();
+        }
     }
-    else ImGui::TextDisabled("%s", Tr("Menu closed"));
+    else
+    {
+        ImGui::TextDisabled("%s", Tr("Menu closed"));
+    }
     ImGui::SeparatorText(Tr("Event log (preview only)"));
-    for (const auto& entry : preview.events) ImGui::TextUnformatted(entry.c_str());
+    for (const auto& entry : preview.events)
+    {
+        ImGui::TextUnformatted(entry.c_str());
+    }
 }
 
 void MenuEditor::Sample(const MenuDesc& page)
 {
     const auto& settings = *page.dynamic;
-    if (settings.showStatus) ImGui::TextUnformatted(Tr("Sample status 75 / 100"));
-    if (ImGui::SliderInt(Label("Sample rows"), &preview.sampleCount, 0, 32)) preview.Index() = 0;
+    if (settings.showStatus)
+    {
+        ImGui::TextUnformatted(Tr("Sample status 75 / 100"));
+    }
+    if (ImGui::SliderInt(Label("Sample rows"), &preview.sampleCount, 0, 32))
+    {
+        preview.Index() = 0;
+    }
     if (!preview.sampleCount)
+    {
         ImGui::TextWrapped("%s", settings.emptyText.empty() ? "—" : settings.emptyText.c_str());
+    }
     const bool detail = settings.layout == MenuLayout::DetailList;
     const int rows = detail ? settings.visibleRows : preview.sampleCount;
     const int first = std::max(0, preview.Index() - rows + 1);
     for (int i = first; i < std::min(preview.sampleCount, first + rows); ++i)
     {
         std::string label = std::string(Tr("Sample")) + " " + std::to_string(i+1);
-        if (settings.showValue) label += "     × " + std::to_string(i+1);
-        if (ImGui::Selectable(label.c_str(), preview.Index() == i, 0, {0, page.itemHeight})) preview.Index() = i;
+        if (settings.showValue)
+        {
+            label += "     × " + std::to_string(i+1);
+        }
+        if (ImGui::Selectable(label.c_str(), preview.Index() == i, 0, {0, page.itemHeight}))
+        {
+            preview.Index() = i;
+        }
     }
     if (detail && preview.sampleCount)
     {
@@ -195,15 +304,26 @@ void MenuEditor::Sample(const MenuDesc& page)
             ImGui::Dummy({40,40});
             ImGui::SameLine();
         }
-        if (settings.showDescription) ImGui::TextWrapped("%s %d", Tr("Sample description"), preview.Index()+1);
+        if (settings.showDescription)
+        {
+            ImGui::TextWrapped("%s %d", Tr("Sample description"), preview.Index()+1);
+        }
         ImGui::Checkbox(Label("Unavailable"), &preview.sampleDisabled);
         if (preview.sampleDisabled && settings.showDisabledReason)
+        {
             ImGui::TextWrapped("%s", Tr("Sample unavailable reason"));
+        }
         ImGui::BeginDisabled(preview.sampleDisabled);
-        if (!settings.actionLabel.empty() && ImGui::Button(settings.actionLabel.c_str())) preview.Decide();
+        if (!settings.actionLabel.empty() && ImGui::Button(settings.actionLabel.c_str()))
+        {
+            preview.Decide();
+        }
         ImGui::EndDisabled();
     }
-    if (ImGui::Button(Label("Back"))) preview.Back();
+    if (ImGui::Button(Label("Back")))
+    {
+        preview.Back();
+    }
 }
 
 void MenuEditor::Inspector(const std::vector<std::string>& providers)
@@ -242,11 +362,18 @@ void MenuEditor::Inspector(const std::vector<std::string>& providers)
         if (ImGui::BeginCombo(Label("Scene providers"), spec.provider.c_str()))
         {
             for (const auto& id : providers)
-                if (ImGui::Selectable(id.c_str(), id == spec.provider)) spec.provider = id;
+            {
+                if (ImGui::Selectable(id.c_str(), id == spec.provider))
+                {
+                    spec.provider = id;
+                }
+            }
             ImGui::EndCombo();
         }
         if (std::ranges::find(providers, spec.provider) == providers.end())
+        {
             ImGui::TextWrapped("%s", Tr("Provider not registered in this scene."));
+        }
         bool detail = spec.layout == MenuLayout::DetailList;
         if (ImGui::Checkbox(Label("Detail list"), &detail))
         {
@@ -280,7 +407,10 @@ void MenuEditor::Inspector(const std::vector<std::string>& providers)
     for (int i = 0; i < int(items.size()); ++i)
     {
         ImGui::PushID(i);
-        if (ImGui::Selectable(items[i].label.empty() ? "..." : items[i].label.c_str(), i == selected)) selected = i;
+        if (ImGui::Selectable(items[i].label.empty() ? "..." : items[i].label.c_str(), i == selected))
+        {
+            selected = i;
+        }
         ImGui::PopID();
     }
     if (ImGui::Button(Label("Add menu item")))
@@ -288,7 +418,10 @@ void MenuEditor::Inspector(const std::vector<std::string>& providers)
         selected = int(items.size());
         items.push_back({.label = Tr("New item")});
     }
-    if (items.empty()) return;
+    if (items.empty())
+    {
+        return;
+    }
     ImGui::SameLine();
     if (ImGui::Button(Label("Duplicate")))
     {
@@ -331,7 +464,12 @@ void MenuEditor::Inspector(const std::vector<std::string>& providers)
             try
             {
                 for (const auto& name : document.EventNames())
-                    if (ImGui::Selectable(name.c_str(), item.target == name)) item.target = name;
+                {
+                    if (ImGui::Selectable(name.c_str(), item.target == name))
+                    {
+                        item.target = name;
+                    }
+                }
             }
             catch (const std::exception& e) { ImGui::TextWrapped("%s", e.what()); }
             ImGui::EndCombo();
@@ -341,7 +479,12 @@ void MenuEditor::Inspector(const std::vector<std::string>& providers)
     if (item.action == MenuActionType::OpenMenu && ImGui::BeginCombo(Label("Submenu"), item.target.c_str()))
     {
         for (const auto& id : MenuIds(document.Paths()))
-            if (id != draft.id && ImGui::Selectable(id.c_str(), item.target == id)) item.target = id;
+        {
+            if (id != draft.id && ImGui::Selectable(id.c_str(), item.target == id))
+            {
+                item.target = id;
+            }
+        }
         ImGui::EndCombo();
     }
     ImGui::InputText(Label("Confirmation question"), &item.question);

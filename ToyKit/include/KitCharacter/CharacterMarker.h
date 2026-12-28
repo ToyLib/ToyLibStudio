@@ -10,7 +10,7 @@ struct CharacterMarker
 {
     bool operator==(const CharacterMarker&) const = default;
     std::string id;
-    std::array<float, 3> position {};
+    std::array<float, 3> position{};
 };
 
 } // namespace toy::kit

@@ -9,11 +9,11 @@ namespace toy::kit::gear {
 // XZ 平面を真上から見る。+X が右、+Z が上。エディタが覆う左右の幅は画面比率で渡す。
 struct LayoutOverview
 {
-    Vector3 center { Vector3::Zero };
-    float height { 20.f };
-    float zoom { 1.f };
-    float altitude { 100.f };
-    float depth { 200.f };
+    Vector3 center{};
+    float height{20.f};
+    float zoom{1.f};
+    float altitude{100.f};
+    float depth{200.f};
 
     // 押下時の配置からの差分で計算し、点の端をつかんでも中心をカーソルに飛ばさない。
     Vector3 DragPosition(Vector3 start, Vector2 delta, float viewportHeight) const

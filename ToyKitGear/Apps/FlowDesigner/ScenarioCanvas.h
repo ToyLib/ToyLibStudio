@@ -21,8 +21,8 @@ struct ScenarioCanvas
     Navigation& nav;
     using View = Navigation::View;
 
-    int drag = -1;
-    int socket = -1;
+    int drag{-1};
+    int socket{-1};
 
     void Draw()
     {
@@ -152,7 +152,10 @@ struct ScenarioCanvas
                 draw->AddTriangleFilled(b, {b.x+9,b.y-5}, {b.x+9,b.y+5}, color);
             };
             int row = 0;
-            for (auto& route : node.routes) link(route, row++);
+            for (auto& route : node.routes)
+            {
+                link(route, row++);
+            }
         }
         for (int i = 0; i < static_cast<int>(nav.positions.size()); ++i)
         {
@@ -189,7 +192,9 @@ struct ScenarioCanvas
                 draw->AddCircleFilled(at(width,105+26*n),4*nav.zoom,color);
             };
             for (int n = 0; n < static_cast<int>(node.routes.size()); ++n)
+            {
                 row(node.routes[n], n, node.choices.empty() ? "" : node.choices[n]);
+            }
         }
         if (socket >= 0 && ImGui::IsItemActive())
         {

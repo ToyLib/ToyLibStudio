@@ -50,7 +50,7 @@ public:
     }
     size_t Depth() const { return frames.size(); }
 private:
-    struct Frame { std::string id; float elapsed = 0; };
+    struct Frame { std::string id; float elapsed{}; };
     std::vector<Frame> frames;
     std::set<std::string> states;
     Notify notify;
@@ -61,7 +61,7 @@ private:
 class EventInbox
 {
 public:
-    static constexpr size_t Capacity = 256;
+    static constexpr size_t Capacity{256};
     void Push(const Event& event);
     bool contains(std::string_view name) const
     {
@@ -78,15 +78,15 @@ struct Observation
     const Character& body;
     const Prefab* target;
     float elapsed;
-    float delay = 3.f;
-    bool dialogue = false;
-    bool actionRunning = false;
-    bool attacked = false;
-    Vector3 home = Vector3::Zero;
-    float detectionDistance = 37.5f, disengageDistance = 37.5f;
-    float meleeReach = 0.f;
-    bool regrouping = false;
-    const EventInbox* events = nullptr;
+    float delay{3.f};
+    bool dialogue{};
+    bool actionRunning{};
+    bool attacked{};
+    Vector3 home{};
+    float detectionDistance{37.5f}, disengageDistance{37.5f};
+    float meleeReach{};
+    bool regrouping{};
+    const EventInbox* events{};
 };
 
 using Condition = std::function<bool(const Observation&)>;
@@ -108,8 +108,8 @@ public:
 enum class ActionResult { Started, Unavailable, Rejected };
 struct WalkOffset
 {
-    float x = 0, z = 0, speed = 2;
-    float stopDistance = -1; // 省略時はキャラクターの既定値を使う。
+    float x{}, z{}, speed{2};
+    float stopDistance{-1}; // 省略時はキャラクターの既定値を使う。
 };
 // input や target と同様に、同期要求の処理中だけ参照できる。
 struct LightSwitch
@@ -122,21 +122,21 @@ struct LightSwitch
 struct MotionRequest
 {
     std::string_view name;
-    float blendIn = .1f;
-    float blendOut = 0.f;
-    bool loop = false;
+    float blendIn{.1f};
+    float blendOut{};
+    bool loop{};
 };
 
 struct ActionRequest
 {
     std::string id;
-    const InputState* input = nullptr;
-    const Prefab* target = nullptr;
-    Vector3 home = Vector3::Zero;
-    float dt = 0;
+    const InputState* input{};
+    const Prefab* target{};
+    Vector3 home{};
+    float dt{};
     WalkOffset offset{};
-    const Prefab* leader = nullptr;
-    const character::StateTuning* tuning = nullptr;
+    const Prefab* leader{};
+    const character::StateTuning* tuning{};
     std::optional<LightSwitch> light{};
     std::optional<MotionRequest> motion{};
     const character::StateTuning& State() const
@@ -153,10 +153,10 @@ const char* StatusName(ActionStatus status);
 
 struct ActionRun
 {
-    ActionHandle handle = 0;
+    ActionHandle handle{};
     std::string owner, id;
-    ActionStatus status = ActionStatus::Running;
-    float elapsed = 0;
+    ActionStatus status{ActionStatus::Running};
+    float elapsed{};
     std::string reason;
 };
 
@@ -179,28 +179,28 @@ public:
 struct ActionPolicy
 {
     std::set<std::string> channels;
-    int priority = 0;
-    bool interruptible = true;
-    bool resumeOnPop = false;
-    bool cancelOnDamage = false;
-    float duration = 0; // インスペクター表示用の目安。実行時間を制限しない。
+    int priority{};
+    bool interruptible{true};
+    bool resumeOnPop{};
+    bool cancelOnDamage{};
+    float duration{}; // インスペクター表示用の目安。実行時間を制限しない。
 };
 
 struct ActionSpec
 {
     std::string id, description;
     ActionHandler handler;
-    bool playerOnly = false;
-    bool requiresInput = false;
+    bool playerOnly{};
+    bool requiresInput{};
     std::string service{};
-    bool walkOffset = false;
+    bool walkOffset{};
     ActionPolicy policy{};
     std::function<std::unique_ptr<ActionInstance>()> create{};
     // チャンネルを取得する前に、状態を変えずに実行可否を判定する。
     std::function<bool(const Character&, const ActionRequest&)> canStart{};
-    bool catalogOngoing = false;
-    bool allowWhileBusy = false;
-    bool allowDuringHitStop = false;
+    bool catalogOngoing{};
+    bool allowWhileBusy{};
+    bool allowDuringHitStop{};
     bool Ongoing() const { return bool(create) || catalogOngoing; }
     bool Executable() const { return bool(handler) || bool(create); }
 };
@@ -231,8 +231,8 @@ private:
     std::map<ActionHandle, Execution> active;
     std::deque<ActionRun> history;
     void End(Character&, ActionHandle, ActionStatus, const char*);
-    bool dispatching = false;
-    bool damagePending = false, deathPending = false;
+    bool dispatching{};
+    bool damagePending{}, deathPending{};
     void ResolveDamage(Character&);
     std::vector<std::pair<std::string, std::string>> deferred;
 };
@@ -250,11 +250,11 @@ struct BehaviorContext
     ActionController& controller;
     std::string owner;
     std::function<void(const std::string&, ActionResult, const char*)> onResult{};
-    float elapsed = 0;
+    float elapsed{};
     std::vector<std::string> allowed;
     character::BehaviorArgs parameters;
-    Vector3 home = Vector3::Zero;
-    float dt = 0;
+    Vector3 home{};
+    float dt{};
     character::BehaviorArgs traits;
     TargetHandle leader;
     character::StateTuning tuning{};
@@ -262,8 +262,14 @@ struct BehaviorContext
     std::function<void(EventEmissionDesc)> emitSignal;
     void EmitSignal(EventEmissionDesc emission)
     {
-        if (!EventDesc::ValidName(emission.event)) throw std::invalid_argument("Invalid Behavior event");
-        if (emitSignal) emitSignal(std::move(emission));
+        if (!EventDesc::ValidName(emission.event))
+        {
+            throw std::invalid_argument("Invalid Behavior event");
+        }
+        if (emitSignal)
+        {
+            emitSignal(std::move(emission));
+        }
     }
     void EmitSignal(std::string_view name) { EmitSignal(EventEmissionDesc{std::string(name),{}, {}}); }
     float Elapsed() const { return elapsed; }

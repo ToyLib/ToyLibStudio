@@ -13,10 +13,10 @@ struct AttackTiming
 {
     float hitStart;
     float hitEnd;
-    float attackRange { 3.0f };
-    float maxApproach { 0.0f }; // 0ならその場で攻撃
-    float returnRatio { 1.0f }; // 実際に踏み込んだ距離のうち戻る割合
-    bool  useHitbox   { true };   // false: 近接判定を出さない（飛び道具・魔法）
+    float attackRange{3.0f};
+    float maxApproach{}; // 0ならその場で攻撃
+    float returnRatio{1.0f}; // 実際に踏み込んだ距離のうち戻る割合
+    bool  useHitbox{true};   // false: 近接判定を出さない（飛び道具・魔法）
 };
 
 class Character;
@@ -45,17 +45,17 @@ public:
 private:
     void UpdateAttackMovement(Character& body, float progress);
 
-    float mHitStopRemaining   { 0.0f };
-    Vector3 mKnockbackOffset  { Vector3::Zero };
-    float mKnockbackDuration  { 0.0f };
-    float mKnockbackRemaining { 0.0f };
+    float mHitStopRemaining{};
+    Vector3 mKnockbackOffset{};
+    float mKnockbackDuration{};
+    float mKnockbackRemaining{};
 
-    int mAttackClip { -1 };
-    AttackTiming mAttackTiming {};
-    Vector3 mAttackOrigin      { Vector3::Zero };
-    Vector3 mApproachOffset    { Vector3::Zero };
-    float mLastAttackProgress  { 0.0f };
-    bool  mAttackActiveEmitted { false };
+    int mAttackClip{-1};
+    AttackTiming mAttackTiming{};
+    Vector3 mAttackOrigin{};
+    Vector3 mApproachOffset{};
+    float mLastAttackProgress{};
+    bool  mAttackActiveEmitted{};
 };
 
 } // namespace detail

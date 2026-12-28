@@ -51,7 +51,10 @@ void Projectile::UpdateMotion(float dt, const ColliderComponent* lockedTarget)
     {
         return;
     }
-    if (!(dt > 0)) return;
+    if (!(dt > 0))
+    {
+        return;
+    }
     // 離脱フレームも最後のグループ指示だけを適用する。
     if (mGroupStep)
     {
@@ -59,7 +62,10 @@ void Projectile::UpdateMotion(float dt, const ColliderComponent* lockedTarget)
         mGroupStep.reset();
         return;
     }
-    if (mGrouped) return;
+    if (mGrouped)
+    {
+        return;
+    }
     const bool charging = mMotion->IsCharging();
     const auto displacement = mMotion->StepDisplacement(GetPosition(), dt, lockedTarget);
     if (!charging)

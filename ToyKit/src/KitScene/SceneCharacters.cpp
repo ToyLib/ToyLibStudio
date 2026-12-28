@@ -18,7 +18,9 @@ void BindDamageEvents(Character& body, CharacterRole role, const std::shared_ptr
 {
     body.OnDamaged().Connect([dest = std::weak_ptr<EventBus>(bus), &body, role](const DamageEvent& hit) {
         if (auto events = dest.lock())
+        {
             detail::EmitDamageEvents(*events, body, character::RoleNames[static_cast<int>(role)], hit);
+        }
     });
 }
 
@@ -141,7 +143,10 @@ void EmitDamageEvents(EventBus& bus, const Character& victim, const std::string&
                                                {"remainingHp", hit.remainingHp}}, source);
     bus.EmitSignal(Events::Status::HPChanged, {{"role", role}, {"previousHp", hit.remainingHp + hit.amount},
                                               {"currentHp", hit.remainingHp}}, source);
-    if (victim.IsDefeated()) bus.EmitSignal(Events::Character::Died, {{"role", role}}, source);
+    if (victim.IsDefeated())
+    {
+        bus.EmitSignal(Events::Character::Died, {{"role", role}}, source);
+    }
 
     // 近接と弾の双方が DamageEvent に攻撃者を載せる。OnAttackHit は近接の即時反応専用。
     if (const auto* attacker = dynamic_cast<const Character*>(hit.attacker.Resolve()))
@@ -161,9 +166,15 @@ void SceneCharacters::AttachEvents(IAgent& agent, CharacterRole type, const std:
     {
         character->mPlacementId = placementId;
         EventSource source{character->DefinitionId(), character->GetTargetHandle().InstanceId(), {}, placementId};
-        if (const auto& area = mScene.GetPlayArea()) character->SetStageCenter((area->min + area->max) * .5f);
+        if (const auto& area = mScene.GetPlayArea())
+        {
+            character->SetStageCenter((area->min + area->max) * .5f);
+        }
         character->OnDespawned().Connect([this, character, role, source](const LifecycleEvent&) {
-            if (character->IsStageExit()) mScene.mEvents->EmitSignal(Events::Character::Exited, {{"role", role}}, source);
+            if (character->IsStageExit())
+            {
+                mScene.mEvents->EmitSignal(Events::Character::Exited, {{"role", role}}, source);
+            }
         });
         BindDamageEvents(*character, type, mScene.mEvents);
     }
@@ -271,7 +282,10 @@ void SceneCharacters::AddNPC(const PlacementDesc& item, std::unique_ptr<IAgent> 
     body.EnableSensorDebugLines();
     AttachEvents(*npc, CharacterRole::NPC, item.targetId);
     mActive->npcs.push_back(std::move(npc));
-    if (!item.targetId.empty()) mActive->placedNPCs[item.targetId] = body.GetTargetHandle();
+    if (!item.targetId.empty())
+    {
+        mActive->placedNPCs[item.targetId] = body.GetTargetHandle();
+    }
     if (auto it = mNPCSpawned.find(item.type); it != mNPCSpawned.end() && it->second)
     {
         it->second(body);
@@ -326,7 +340,10 @@ bool SceneCharacters::ManuallyRegistered(const std::string& id) const
 
 void SceneCharacters::Install(ResolvedSceneCharacters definitions)
 {
-    if (!mActive) mActive = std::make_unique<Active>();
+    if (!mActive)
+    {
+        mActive = std::make_unique<Active>();
+    }
     // 既存のスポーナーも次の生成時に ID で新しい定義を引く。
     mEnemyCreators.clear();
     while (!mCharacterNames.empty())
@@ -341,22 +358,30 @@ void SceneCharacters::Install(ResolvedSceneCharacters definitions)
     {
         const auto role = mCatalog.at(id).role;
         if (role == CharacterRole::NPC)
+        {
             RegisterNPC(id, [this, id](const PlacementDesc& item) { SpawnNPC(id, item); });
+        }
         else if (role == CharacterRole::Enemy)
         {
             if (auto resolved = mTemplates.extract(id))
+            {
                 mEnemyCreators.emplace(id, character::MakeEnemyFactory(std::move(resolved.mapped()), character::EnemyTargeting::PlayerTeam));
+            }
             RegisterEnemy(id, [this, id](toy::Application* app, const Vector3& pos, Prefab* target) {
                 auto it = mEnemyCreators.find(id);
                 return it == mEnemyCreators.end() ? nullptr : it->second(app, pos, target);
             });
         }
         else if (auto resolved = mTemplates.extract(id))
+        {
             RegisterCompanion(id, character::MakeCompanionFactory(std::move(resolved.mapped())));
+        }
         else
+        {
             RegisterCompanion(id, [id](const PlacementDesc&) {
                 toy::LogError("Unavailable companion definition: %s", id.c_str());
             });
+        }
     }
     mCharacterNames = std::move(definitions.automaticNames);
 }
@@ -365,16 +390,25 @@ void SceneCharacters::SpawnNPC(const std::string& id, const PlacementDesc& item)
 {
     auto* app = mScene.GetApp();
     const auto it = mTemplates.find(id);
-    if (it == mTemplates.end()) return;
+    if (it == mTemplates.end())
+    {
+        return;
+    }
     try
     {
         const auto& data = it->second.data;
-        if (!character::ValidCharacterModel(*app, data)) throw std::runtime_error("Invalid model or animation");
+        if (!character::ValidCharacterModel(*app, data))
+        {
+            throw std::runtime_error("Invalid model or animation");
+        }
         auto asset = it->second.Instantiate();
         if (!item.patrolGroup.empty())
         {
             const auto* layout = mScene.GetSceneLayoutDesc();
-            if (!layout) return;
+            if (!layout)
+            {
+                return;
+            }
             asset.registry.services["Patrol"] = MakePatrolAction(*layout, item.patrolGroup,
                 item.patrolSpeed, data.motions.wander, data.motions.idle);
         }
@@ -394,7 +428,9 @@ std::map<std::string, InteractionSpec> SceneCharacters::Interactions(const Scene
     {
         auto entry = mCatalog.find(item.type);
         if (entry != mCatalog.end() && entry->second.data.interaction)
+        {
             result.emplace(item.targetId, *entry->second.data.interaction);
+        }
     }
     return result;
 }
@@ -403,11 +439,19 @@ std::vector<TargetHandle> SceneCharacters::PartyMembers() const
 {
     std::vector<TargetHandle> members;
     auto add = [&](Character* body) {
-        if (body && body->IsActive()) members.push_back(body->GetTargetHandle());
+        if (body && body->IsActive())
+        {
+            members.push_back(body->GetTargetHandle());
+        }
     };
     add(dynamic_cast<Character*>(Player()));
     if (mActive)
-        for (const auto& companion : mActive->companions) add(&companion->GetBody());
+    {
+        for (const auto& companion : mActive->companions)
+        {
+            add(&companion->GetBody());
+        }
+    }
     return members;
 }
 
@@ -433,7 +477,10 @@ void SceneCharacters::PlaceNPC(const SceneLayoutDesc& layout, const PlacementDes
         return;
     }
     const auto& data = entry->second.data;
-    if (!character::ValidCharacterModel(*app, data)) return;
+    if (!character::ValidCharacterModel(*app, data))
+    {
+        return;
+    }
     auto desc = character::MakeNPCCreateInfo(data);
     desc.displayName.clear();
     AddNPC(item, std::make_unique<CastActor>(app, desc, item.position));
@@ -442,7 +489,10 @@ void SceneCharacters::PlaceNPC(const SceneLayoutDesc& layout, const PlacementDes
 void SceneCharacters::ApplyPhase(const SceneLayoutDesc& layout)
 {
     const auto* phase = mScene.mPhases.State();
-    if (!phase || mActive->phase == mScene.mPhases.Current()) return;
+    if (!phase || mActive->phase == mScene.mPhases.Current())
+    {
+        return;
+    }
     mActive->phase = mScene.mPhases.Current();
     auto requestExit = [this](Prefab& body) {
         if ((body.IsActive() || body.GetLifecycleState() == LifecycleState::Spawning) && !body.IsDefeated())
@@ -464,8 +514,14 @@ void SceneCharacters::ApplyPhase(const SceneLayoutDesc& layout)
             {
                 if (auto* body = it->second.Resolve())
                 {
-                    if (phase->npcs.contains(item.targetId) && phase->npcs.at(item.targetId) == NPCState::ExitStage) requestExit(*body);
-                    else body->Despawn();
+                    if (phase->npcs.contains(item.targetId) && phase->npcs.at(item.targetId) == NPCState::ExitStage)
+                    {
+                        requestExit(*body);
+                    }
+                    else
+                    {
+                        body->Despawn();
+                    }
                 }
                 mActive->placedNPCs.erase(it);
             }
@@ -485,14 +541,20 @@ void SceneCharacters::PlaceLayout(const SceneLayoutDesc& layout, const SpawnDiff
     }
     else
     {
-        for (const auto& item : layout.npcs) PlaceNPC(layout, item);
+        for (const auto& item : layout.npcs)
+        {
+            PlaceNPC(layout, item);
+        }
     }
     PlaceRegistered(layout.companions, mCompanionFactories);
     if (!layout.spawners.empty())
     {
         // 標準・独自の生成関数に同じ補正済みの配置を渡す。編集用の原本は保つ。
         auto spawners = layout.spawners;
-        for (auto& desc : spawners) difficulty.Apply(desc);
+        for (auto& desc : spawners)
+        {
+            difficulty.Apply(desc);
+        }
         PlaceRegistered(spawners, mEnemyFactories);
     }
 }
@@ -528,7 +590,10 @@ void SceneCharacters::SpawnEnemies(const SpawnerDesc& desc, character::EnemyFact
                 return enemy;
             });
         spawner.AddPoint(point);
-        if (auto* phase = mScene.mPhases.State()) spawner.SetState(phase->Spawner(desc.id));
+        if (auto* phase = mScene.mPhases.State())
+        {
+            spawner.SetState(phase->Spawner(desc.id));
+        }
         spawner.Update(0.0f, mActive->enemies);
         mActive->spawners.push_back({desc.id, std::move(spawner)});
     }
@@ -536,7 +601,10 @@ void SceneCharacters::SpawnEnemies(const SpawnerDesc& desc, character::EnemyFact
 
 void SceneCharacters::SyncPhase()
 {
-    if (!mActive || mActive->phase == mScene.mPhases.Current()) return;
+    if (!mActive || mActive->phase == mScene.mPhases.Current())
+    {
+        return;
+    }
     if (const auto* layout = mScene.GetSceneLayoutDesc())
     {
         ApplyPhase(*layout);
@@ -545,15 +613,24 @@ void SceneCharacters::SyncPhase()
 
 void SceneCharacters::Update(float dt)
 {
-    if (!mActive) return;
+    if (!mActive)
+    {
+        return;
+    }
     std::erase_if(mActive->npcs, [](auto& npc) {
-        if (!npc->GetBody().CanCollect()) return false;
+        if (!npc->GetBody().CanCollect())
+        {
+            return false;
+        }
         npc->Stop();
         return true;
     });
     for (auto& npc : mActive->npcs)
     {
-        if (!npc->GetBody().IsDespawned()) npc->Update(dt);
+        if (!npc->GetBody().IsDespawned())
+        {
+            npc->Update(dt);
+        }
     }
     for (auto& companion : mActive->companions)
     {

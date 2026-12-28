@@ -33,7 +33,9 @@ std::string Reason(toy::kit::SkillUseResult result)
 std::string FieldScene::MemberName(const toy::kit::Character& member) const
 {
     if (auto it = Players().find(member.DefinitionId()); it != Players().end() && !it->second.name.empty())
+    {
         return it->second.name;
+    }
     const auto& names = CharacterNames();
     const auto it = names.find(member.DefinitionId());
     return it != names.end() && !it->second.empty() ? it->second : member.DefinitionId();
@@ -42,7 +44,10 @@ std::string FieldScene::MemberName(const toy::kit::Character& member) const
 void FieldScene::DefineUI()
 {
     using namespace toy::kit;
-    if (!bag) return;
+    if (!bag)
+    {
+        return;
+    }
     // IScene::InitScene がキャラクター配置後、HUD 適用前に呼ぶ。KitGear/Menus の provider 名と
     // 登録 ID を一致させる。ToyKit は一覧の表示・再取得時に第2引数を、選択確定時に第3引数を呼ぶ。
     // 道具と魔法は選択内容だけを保持し、PartyTarget で対象が決まってから使用する。
@@ -55,8 +60,12 @@ void FieldScene::DefineUI()
         MenuContent content;
         const auto party = PartyMembers();
         if (mPlayer)
+        {
             if (const auto hp = mPlayer->GetStatus())
+            {
                 content.status = "HP " + std::to_string(hp->hp) + " / " + std::to_string(hp->maxHp);
+            }
+        }
         for (const auto& stack : bag->Items())
         {
             const auto& item = *bag->Catalog().Find(stack.itemId);
@@ -76,21 +85,35 @@ void FieldScene::DefineUI()
     RegisterMenuProvider("PlayerMagic", [this] {
         MenuContent content;
         auto* player = PlayerRuntime();
-        if (!player) return content;
+        if (!player)
+        {
+            return content;
+        }
         if (auto mp = player->Resource("MP").lock())
+        {
             content.status = "MP " + std::to_string(int(mp->pool.Value())) + " / " + Number(mp->pool.Max());
+        }
         const auto party = PartyMembers();
         for (const auto& skill : player->Skills())
         {
-            if (skill.category != SkillCategory::Magic) continue;
+            if (skill.category != SkillCategory::Magic)
+            {
+                continue;
+            }
             auto result = SkillUseResult::InvalidTarget;
             for (const auto& handle : party)
             {
                 auto* target = dynamic_cast<Character*>(handle.Resolve());
-                if (!target) continue;
+                if (!target)
+                {
+                    continue;
+                }
                 result = skill_use::CanUseFromMenu(*player, skill.id, *target);
                 // 対象を替えると使える可能性がある場合だけ、次の仲間を調べる。
-                if (result != SkillUseResult::NoEffect && result != SkillUseResult::InvalidTarget) break;
+                if (result != SkillUseResult::NoEffect && result != SkillUseResult::InvalidTarget)
+                {
+                    break;
+                }
             }
             content.entries.push_back({skill.id, skill.name, skill.resource + " " + Number(skill.cost),
                 skill.description + "\n再使用時間 " + Number(skill.cooldown) + "秒", skill.icon,
@@ -99,28 +122,45 @@ void FieldScene::DefineUI()
         return content;
     }, [this, choose](const std::string& menu, const std::string& id) -> std::string {
         if (auto* player = PlayerRuntime())
+        {
             for (const auto& skill : player->Skills())
-                if (skill.id == id) return choose({menu, id, skill.name, true});
+            {
+                if (skill.id == id)
+                {
+                    return choose({menu, id, skill.name, true});
+                }
+            }
+        }
         return "使用できません。";
     });
 
     // PartyTarget.json では同じキャラクター定義の仲間も区別できるよう、個体 ID を選択キーにする。
     RegisterMenuProvider("PartyMembers", [this] {
         MenuContent content;
-        if (!IsMenuOpen(pendingUse.menu)) return content;
+        if (!IsMenuOpen(pendingUse.menu))
+        {
+            return content;
+        }
         content.status = pendingUse.label;
         auto* caster = PlayerRuntime();
         for (const auto& handle : PartyMembers())
         {
             auto* target = dynamic_cast<Character*>(handle.Resolve());
-            if (!target) continue;
+            if (!target)
+            {
+                continue;
+            }
             const auto hp = target->GetStatus();
             const auto value = hp ? "HP " + std::to_string(hp->hp) + " / " + std::to_string(hp->maxHp) : "—";
             std::string reason;
             if (pendingUse.magic)
+            {
                 reason = caster ? Reason(skill_use::CanUseFromMenu(*caster, pendingUse.id, *target)) : "使用できません。";
+            }
             else if (item_use::CanUse(*bag, pendingUse.id, *target) != ItemUseResult::Success)
+            {
                 reason = hp && hp->hp == hp->maxHp ? "HPは満タンです。" : "使用できません。";
+            }
             content.entries.push_back({std::to_string(handle.InstanceId()), MemberName(*target), value,
                                        {}, {}, reason.empty(), reason});
         }
@@ -128,20 +168,35 @@ void FieldScene::DefineUI()
     }, [this](const std::string& menu, const std::string& key) -> std::string {
         // 一覧表示後に仲間が入れ替わる可能性があるため、確定時に個体 ID で探し直す。
         const auto request = pendingUse;
-        if (!IsMenuOpen(request.menu)) return "使用できません。";
+        if (!IsMenuOpen(request.menu))
+        {
+            return "使用できません。";
+        }
         for (const auto& handle : PartyMembers())
         {
-            if (std::to_string(handle.InstanceId()) != key) continue;
+            if (std::to_string(handle.InstanceId()) != key)
+            {
+                continue;
+            }
             auto* target = dynamic_cast<Character*>(handle.Resolve());
-            if (!target) break;
+            if (!target)
+            {
+                break;
+            }
             const auto name = MemberName(*target);
             int healed;
             if (request.magic)
             {
                 auto* caster = PlayerRuntime();
-                if (!caster) break;
+                if (!caster)
+                {
+                    break;
+                }
                 const auto report = skill_use::UseFromMenu(*caster, request.id, *target);
-                if (report.result != SkillUseResult::Success) return Reason(report.result);
+                if (report.result != SkillUseResult::Success)
+                {
+                    return Reason(report.result);
+                }
                 healed = report.healed;
                 EmitSignal(Events::Skill::Used, {{"skillId", request.id}, {"healed", std::int64_t(healed)}, {"targetId", key}});
             }
@@ -149,11 +204,16 @@ void FieldScene::DefineUI()
             {
                 const int count = bag->Count(request.id);
                 const auto report = item_use::Use(*bag, request.id, *target);
-                if (report.result != ItemUseResult::Success) return "使用できません。";
+                if (report.result != ItemUseResult::Success)
+                {
+                    return "使用できません。";
+                }
                 healed = report.healed;
                 EmitSignal(Events::Item::Used, {{"itemId", request.id}, {"healed", std::int64_t(healed)}, {"targetId", key}});
                 if (bag->Count(request.id) != count)
+                {
                     EmitSignal(Events::Inventory::Changed, {{"itemId", request.id}, {"count", std::int64_t(bag->Count(request.id))}});
+                }
             }
             Hud().UpdateValues();
             CloseMenu(menu);
@@ -171,7 +231,10 @@ void FieldScene::ProcessInput(const toy::InputState& input)
 {
     // GameFlow::ProcessInput がフェード完了後、UI が入力を占有していないときに呼ぶ。
     // MainMenu を開いた入力はここで消費し、それ以外は IScene の標準操作に渡す。
-    if (input.Pressed(toy::Button::X) && !input.Down(toy::Button::L2) && OpenMenu("MainMenu")) return;
+    if (input.Pressed(toy::Button::X) && !input.Down(toy::Button::L2) && OpenMenu("MainMenu"))
+    {
+        return;
+    }
     IScene::ProcessInput(input);
 }
 
@@ -186,13 +249,19 @@ void FieldScene::SpawnCharacters()
         EmitSignal("OniTaiji.PlayerSpawnFailed");
         return;
     }
-    if (GetSceneLayoutDesc()->debugDraw) mPlayer->EnableSensorDebugLines();
+    if (GetSceneLayoutDesc()->debugDraw)
+    {
+        mPlayer->EnableSensorDebugLines();
+    }
 }
 
 void FieldScene::UnloadScene()
 {
     // IScene::Unload から呼ばれる。次のシーンに基準線を残さない。
-    if (const auto* layout = GetSceneLayoutDesc(); layout && layout->debugDraw) toy::DebugDraw::Clear();
+    if (const auto* layout = GetSceneLayoutDesc(); layout && layout->debugDraw)
+    {
+        toy::DebugDraw::Clear();
+    }
 }
 
 void FieldScene::Update(float /*deltaTime*/)

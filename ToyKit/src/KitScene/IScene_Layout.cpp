@@ -108,7 +108,9 @@ void IScene::PrepareDraftTerrains(const SceneLayoutDesc& draft)
     for (const auto& ground : draft.grounds)
     {
         if (!ground.terrain.empty() && !mReferences.terrains.contains(ground.terrain))
+        {
             resolver.Terrains({&ground, 1}, mReferences.terrains);
+        }
     }
 }
 

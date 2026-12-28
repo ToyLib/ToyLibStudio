@@ -20,20 +20,20 @@ inline constexpr const char* SkyNames[] = {"None", "Weather", "Space"};
 struct TimeDesc
 {
     bool operator==(const TimeDesc&) const = default;
-    int hour { 12 };
-    int minute { 0 };
-    float scale { 60 };
-    bool running { true };
+    int hour{12};
+    int minute{};
+    float scale{60};
+    bool running{true};
     // true は日付・秒まで復元する。false は時刻を引き継ぐ。速度と進行の有無は常に復元する。
-    bool restoreOnExit { false };
+    bool restoreOnExit{};
 };
 
 struct WeatherDesc
 {
     bool operator==(const WeatherDesc&) const = default;
-    WeatherType type { WeatherType::CLEAR };
-    float intensity { 1.f };
-    bool overlay { true };
+    WeatherType type{WeatherType::CLEAR};
+    float intensity{1.f};
+    bool overlay{true};
 };
 
 struct LightingDesc
@@ -42,8 +42,8 @@ struct LightingDesc
     // 自動制御中も手動設定は変更せず、自動制御を解除したときに復元する。
     std::optional<bool> automatic; // 未指定なら空の種類に追従する。
     DirectionalLight sun;
-    float intensity { 1 };
-    Vector3 ambient { 0.5f, 0.5f, 0.5f };
+    float intensity{1};
+    Vector3 ambient{0.5f, 0.5f, 0.5f};
     std::vector<LocalLightDesc> localLights;
 };
 
@@ -51,8 +51,8 @@ struct FogDesc
 {
     bool operator==(const FogDesc&) const = default;
     FogInfo base; // 保存する基準距離。倍率は描画に渡すときだけ適用する。
-    float distanceScale { 1.f };
-    bool weatherEnabled { false };
+    float distanceScale{1.f};
+    bool weatherEnabled{};
 };
 
 struct EnvironmentDesc
@@ -60,7 +60,7 @@ struct EnvironmentDesc
     bool operator==(const EnvironmentDesc&) const = default;
     TimeDesc time;
     WeatherDesc weather;
-    SkyType sky { SkyType::Weather };
+    SkyType sky{SkyType::Weather};
     SpaceDomeSettings space;
     LightingDesc lighting;
     FogDesc fog;

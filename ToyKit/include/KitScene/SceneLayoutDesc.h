@@ -18,14 +18,14 @@ struct PlacementDesc
 {
     bool operator==(const PlacementDesc&) const = default;
     std::string type;
-    Vector3 position    { Vector3::Zero };
-    Quaternion rotation { Quaternion::Identity };
+    Vector3 position{};
+    Quaternion rotation{Quaternion::Identity};
     std::optional<float> scale;
-    bool onTop { false };
+    bool onTop{};
     std::string patrolGroup; // 自動生成 NPC の巡回先
-    float patrolSpeed { 2.f };
+    float patrolSpeed{2.f};
     std::string targetId; // 他の配置から参照する名前
-    std::string captureTarget = "Player";
+    std::string captureTarget{"Player"};
     std::optional<bool> worldSurface;
     std::string captureId; // HUD で参照する配置名。空ならワールド専用。
 };
@@ -35,8 +35,8 @@ struct MarkerRoute
 {
     bool operator==(const MarkerRoute&) const = default;
     std::string to;
-    float period { 6.f };
-    float phase { 0.f };
+    float period{6.f};
+    float phase{};
 };
 
 // ワールド座標上の名前付き地点。用途は参照側が決める。
@@ -44,11 +44,11 @@ struct MarkerDesc
 {
     bool operator==(const MarkerDesc&) const = default;
     std::string id;
-    Vector3 position { Vector3::Zero };
-    float yaw { 0.f }; // Y 軸周りの角度（度）
+    Vector3 position{};
+    float yaw{}; // Y 軸周りの角度（度）
     std::string group;
     std::optional<MarkerRoute> route;
-    float wait { 0.f }; // NPC の到着後の待機秒数
+    float wait{}; // NPC の到着後の待機秒数
 };
 
 // 解決済みの経路は値で保持する。移動方法は利用側で決める。
@@ -62,7 +62,7 @@ struct ResolvedMarkerRoute
 class MarkerView
 {
 public:
-    static constexpr size_t MinPatrolPoints = 2;
+    static constexpr size_t MinPatrolPoints{2};
     explicit MarkerView(std::span<const MarkerDesc> markers = {}) : mMarkers(markers) {}
 
     const MarkerDesc* Find(std::string_view id) const;
@@ -99,13 +99,13 @@ struct PlayArea
 struct OceanSettings
 {
     bool operator==(const OceanSettings&) const = default;
-    Vector3 shallowColor { .035f, .48f, .52f };
-    float waveStrength { .22f };
-    float waveSpeed { 1.f };
-    float waveScale { 1.f };
-    float windAngle { 0.f }; // 度。+X から +Z へ
-    float reflectionStrength { .75f };
-    float sunGlitterStrength { 1.f };
+    Vector3 shallowColor{.035f, .48f, .52f};
+    float waveStrength{.22f};
+    float waveSpeed{1.f};
+    float waveScale{1.f};
+    float windAngle{}; // 度。+X から +Z へ
+    float reflectionStrength{.75f};
+    float sunGlitterStrength{1.f};
     OceanShoreSettings shore;
 
     Vector2 WindDirection() const
@@ -120,16 +120,16 @@ struct GroundDesc
 {
     bool operator==(const GroundDesc&) const = default;
     std::string model;
-    Vector3 position    { Vector3::Zero };
-    Quaternion rotation { Quaternion::Identity };
-    float scale         { 1.0f };
-    Vector3 axisScale   { 1, 1, 1 };
+    Vector3 position{};
+    Quaternion rotation{Quaternion::Identity};
+    float scale{1.0f};
+    Vector3 axisScale{1, 1, 1};
     // 当たり判定は未指定なら地形種別に追従する。実行とプレビューでは Resolve 系の値を使う。
     std::optional<bool> collision;
     std::optional<bool> autoPlayArea;
     std::optional<float> planeSize; // model の代わりに固定の水平面を生成
     OceanSettings oceanSettings;
-    bool ocean { false };
+    bool ocean{};
     std::optional<Vector3> planeColor;
     std::string terrain; // Terrain Designer asset, exclusive with model and planeSize
 
@@ -148,9 +148,9 @@ inline constexpr const char* BackgroundFitNames[] = {"Cover", "Contain", "Stretc
 
 struct Background2DDesc
 {
-    bool enabled = false;
+    bool enabled{};
     std::string texture;
-    BackgroundFit fit = BackgroundFit::Cover;
+    BackgroundFit fit{BackgroundFit::Cover};
     bool operator==(const Background2DDesc&) const = default;
 };
 
@@ -165,7 +165,7 @@ struct DialogueStaging
     bool operator==(const DialogueStaging&) const = default;
     std::string first, second; // NPC 配置の targetId を台本の役名に使う。
     std::string eye, target;
-    float duration = 1.f;
+    float duration{1.f};
     bool Contains(std::string_view id) const { return !id.empty() && (id == first || id == second); }
 };
 
@@ -176,8 +176,8 @@ struct DialogueStaging
 struct DialogueStyle
 {
     bool operator==(const DialogueStyle&) const = default;
-    int fontSize = 24;
-    float choiceWidth = 250;
+    int fontSize{24};
+    float choiceWidth{250};
 };
 
 struct SceneLayoutDesc
@@ -200,8 +200,8 @@ struct SceneLayoutDesc
     std::vector<std::string> capturePresets;
     std::optional<Vector3> boundaryColor;
     std::optional<DialogueStyle> dialogueStyle;
-    bool allowPause = true;
-    bool debugDraw = false;
+    bool allowPause{true};
+    bool debugDraw{};
     std::optional<FixedCameraMarkers> fixedCamera;
 };
 

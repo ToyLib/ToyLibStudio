@@ -12,43 +12,84 @@ EventFilter PhaseScenario::SlotFilter() const
 {
     if (startDelay || target.empty() || scenario.empty() || playerRole.empty()
         || playerRole == target || signal != Events::Interaction::Activated)
+    {
         throw std::invalid_argument("Invalid StartScenario slot: " + target);
+    }
     return {signal, {{"placementId", target}}};
 }
 
 void PhaseDefinition::SetState(const std::string& id, SpawnerState state)
 {
-    if (state == SpawnerState::Inactive) spawners.erase(id);
-    else spawners[id] = state;
+    if (state == SpawnerState::Inactive)
+    {
+        spawners.erase(id);
+    }
+    else
+    {
+        spawners[id] = state;
+    }
 }
 
 void PhaseDefinition::SetState(const std::string& id, NPCState state)
 {
-    if (state != NPCState::Present) interactions.erase(id);
-    if (state == NPCState::Absent) npcs.erase(id);
-    else npcs[id] = state;
+    if (state != NPCState::Present)
+    {
+        interactions.erase(id);
+    }
+    if (state == NPCState::Absent)
+    {
+        npcs.erase(id);
+    }
+    else
+    {
+        npcs[id] = state;
+    }
 }
 
 void PhaseDesc::Rename(std::string from, std::string to)
 {
-    if (from == to) return;
+    if (from == to)
+    {
+        return;
+    }
     if (to.find_first_not_of(" \t\n\r") == std::string::npos || phases.contains(to))
+    {
         throw std::invalid_argument("Enter a unique phase ID.");
+    }
     phases.emplace(to, std::move(phases.at(from)));
     phases.erase(from);
-    if (initial == from) initial = to;
+    if (initial == from)
+    {
+        initial = to;
+    }
     for (auto& [id, phase] : phases)
+    {
         for (auto& route : phase.transitions)
-            if (route.next == from) route.next = to;
+        {
+            if (route.next == from)
+            {
+                route.next = to;
+            }
+        }
+    }
 }
 
 void PhaseDesc::Remove(const std::string& id)
 {
-    if (initial == id) throw std::invalid_argument("Choose another initial phase first.");
+    if (initial == id)
+    {
+        throw std::invalid_argument("Choose another initial phase first.");
+    }
     for (const auto& [name, phase] : phases)
+    {
         for (const auto& route : phase.transitions)
+        {
             if (name != id && route.next == id)
+            {
                 throw std::invalid_argument("Remove the incoming transition from " + name);
+            }
+        }
+    }
     phases.erase(id);
 }
 
@@ -68,10 +109,14 @@ void PhaseDesc::Validate() const
         for (const auto& route : phase.transitions)
         {
             if (!phases.contains(route.next))
+            {
                 throw std::invalid_argument("invalid transition in " + id + " -> " + route.next);
+            }
             route.when.Validate();
             if (std::ranges::find(seen, route.when) != seen.end())
+            {
                 throw std::invalid_argument("duplicate transition in " + id);
+            }
             seen.push_back(route.when);
         }
         auto validateStates = [&](const auto& states, const auto& choices) {
@@ -87,17 +132,27 @@ void PhaseDesc::Validate() const
         {
             if (time->hour < 0 || time->hour > 23 || time->minute < 0 || time->minute > 59 ||
                 !std::isfinite(time->duration) || time->duration < 0)
+            {
                 throw std::invalid_argument("invalid phase time in " + id);
+            }
         }
         if (phase.bgm && !phase.bgm->Valid())
+        {
             throw std::invalid_argument("invalid BGM in " + id);
+        }
         if (phase.weather && static_cast<size_t>(*phase.weather) >= std::size(WeatherNames))
+        {
             throw std::invalid_argument("invalid weather in " + id);
+        }
         validateStates(phase.spawners, SpawnerStates);
         validateStates(phase.npcs, NPCStates);
         for (const auto& [target, enabled] : phase.interactions)
+        {
             if (target.empty())
+            {
                 throw std::invalid_argument("Empty interaction key in " + id + ": " + target);
+            }
+        }
         bool hasStart = false;
         std::set<std::string> speakers;
         for (const auto& trigger : phase.events)
@@ -105,13 +160,17 @@ void PhaseDesc::Validate() const
             if (trigger.startDelay)
             {
                 if (!trigger.target.empty() || hasStart || trigger.scenario.empty() || !std::isfinite(*trigger.startDelay) || *trigger.startDelay < 0)
+                {
                     throw std::invalid_argument("Invalid or duplicate PhaseStart in " + id);
+                }
                 hasStart = true;
                 continue;
             }
             trigger.SlotFilter();
             if (!speakers.insert(trigger.target).second)
+            {
                 throw std::invalid_argument("Duplicate StartScenario slot in " + id + ": " + trigger.target);
+            }
         }
     }
 }
@@ -132,20 +191,39 @@ void PhaseDefinition::SetInteractionEnabled(const std::string& target, const Int
                                             bool enabled, const std::string& type)
 {
     if (target.empty() || (!base.IsCollect() && !Present(target)))
+    {
         throw std::invalid_argument("Invalid interaction target: " + target);
+    }
     const bool inherited = base.IsCollect() && !type.empty() && target != type
         ? InteractionEnabled(type, base) : base.enabled;
-    if (enabled == inherited) interactions.erase(target);
-    else interactions[target] = enabled;
+    if (enabled == inherited)
+    {
+        interactions.erase(target);
+    }
+    else
+    {
+        interactions[target] = enabled;
+    }
 }
 
 bool PhaseDefinition::InteractionEnabled(const std::string& target, const InteractionSpec& base,
                                          const std::string& type) const
 {
-    if (!base.IsCollect() && !Present(target)) return false;
-    if (auto it = interactions.find(target); it != interactions.end()) return it->second;
+    if (!base.IsCollect() && !Present(target))
+    {
+        return false;
+    }
+    if (auto it = interactions.find(target); it != interactions.end())
+    {
+        return it->second;
+    }
     if (base.IsCollect() && !type.empty())
-        if (auto it = interactions.find(type); it != interactions.end()) return it->second;
+    {
+        if (auto it = interactions.find(type); it != interactions.end())
+        {
+            return it->second;
+        }
+    }
     return base.enabled;
 }
 
@@ -155,17 +233,28 @@ void PhaseDesc::ValidateInteractions(const std::map<std::string, InteractionSpec
     for (const auto& [id, phase] : phases)
     {
         for (const auto& [target, enabled] : phase.interactions)
+        {
             if (!placements.contains(target) || (!placements.at(target).IsCollect() && !phase.Present(target)))
+            {
                 throw std::invalid_argument(id + ": Invalid interaction placement: " + target);
+            }
+        }
         for (const auto& row : phase.events)
         {
-            if (row.startDelay) continue;
+            if (row.startDelay)
+            {
+                continue;
+            }
             auto it = placements.find(row.target);
             if (it == placements.end() || it->second.signal != row.signal)
+            {
                 throw std::invalid_argument(id + ": Missing signal source: " + row.target);
+            }
             it->second.Validate();
             if (!hasScenario(row.scenario))
+            {
                 throw std::invalid_argument(id + ": Unknown scenario: " + row.scenario);
+            }
         }
     }
 }
@@ -179,14 +268,18 @@ void PhaseDesc::ValidateReferences(const std::vector<std::string>& spawnerIds,
         for (const auto& id : ids)
         {
             if (id.empty() || !known.insert(id).second)
+            {
                 throw std::invalid_argument(std::string("Missing or duplicate Layout ID: ") + key + " " + id);
+            }
         }
         for (const auto& [name, phase] : phases)
         {
             for (const auto& [id, state] : phase.*member)
             {
                 if (!known.contains(id))
+                {
                     throw std::invalid_argument(name + ": unknown " + key + " " + id);
+                }
             }
         }
     };
@@ -195,14 +288,22 @@ void PhaseDesc::ValidateReferences(const std::vector<std::string>& spawnerIds,
     for (const auto& [name, phase] : phases)
     {
         for (const auto& [target, enabled] : phase.interactions)
+        {
             if (std::ranges::find(npcIds, target) != npcIds.end() && !phase.Present(target))
+            {
                 throw std::invalid_argument(name + ": Interaction requires Present NPC " + target);
+            }
+        }
         for (const auto& trigger : phase.events)
         {
             if (!trigger.scenario.empty() && !hasScenario(trigger.scenario))
+            {
                 throw std::invalid_argument(name + ": Unknown scenario: " + trigger.scenario);
+            }
             if (!trigger.startDelay && !phase.Present(trigger.target))
+            {
                 throw std::invalid_argument(name + ": Interaction requires Present NPC " + trigger.target);
+            }
         }
     }
 }
@@ -216,13 +317,21 @@ void PhaseDesc::ValidateDependencies(const EventRegistry& registry,
     ValidateEventReferences(registry,*this);
     std::set<std::string> checked;
     ValidateReferences(spawnerIds,npcIds,[&](const std::string& id) {
-        if (!checked.insert(id).second) return true;
-        if (!resolve) return false;
+        if (!checked.insert(id).second)
+        {
+            return true;
+        }
+        if (!resolve)
+        {
+            return false;
+        }
         try
         {
             const auto scenario = resolve(id);
             if (scenario.eventID != id)
+            {
                 throw std::invalid_argument("Mismatched scenario ID: " + scenario.eventID);
+            }
             scenario.Validate();
             ValidateEventReferences(registry,scenario);
         }

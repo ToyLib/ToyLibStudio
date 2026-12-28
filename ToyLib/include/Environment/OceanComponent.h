@@ -46,7 +46,7 @@ private:
     OceanShoreSettings mShore;
     std::optional<OceanPayload> mPreview;
     OceanPayload mSurface;
-    float mWaveSpeed { 1.f };
+    float mWaveSpeed{1.f};
 };
 
 } // namespace toy

@@ -29,7 +29,10 @@ std::string EventReference::Issue(const EventRegistry& registry) const
 
 std::vector<EventReference> CollectEventReferences(const ObjectDesc& data)
 {
-    if (!data.interaction) return {};
+    if (!data.interaction)
+    {
+        return {};
+    }
     return {{data.interaction->signal, EventUse::Signal, {{"itemId", data.interaction->itemId}}, 1,
              {data.id, "Collect", 0}, EventScope::Scene}};
 }
@@ -38,7 +41,9 @@ std::vector<EventReference> CollectEventReferences(const CharacterDesc& data)
 {
     std::vector<EventReference> refs;
     if (data.interaction)
+    {
         refs.push_back({data.interaction->signal, EventUse::Signal, {}, 1, {data.id, "Interaction", 0}});
+    }
     int index = 0;
     for (const auto& slot : data.sceneSlots)
     {
@@ -55,12 +60,14 @@ static std::vector<EventReference> FlowReferences(const auto& flow)
 {
     std::vector<EventReference> refs;
     for (const auto& [id, node] : flow.scenes)
+    {
         for (int i = 0; i < static_cast<int>(node.routes.size()); ++i)
         {
             const auto& route = node.routes[i];
             refs.push_back({route.when.event, EventUse::SceneTransition,
                             route.when.filter, route.when.count, {id,route.target,i}});
         }
+    }
     return refs;
 }
 
@@ -78,20 +85,26 @@ std::vector<EventReference> CollectEventReferences(const PhaseDesc& document)
 {
     std::vector<EventReference> refs;
     for (const auto& [id, phase] : document.phases)
+    {
         for (int i = 0; i < static_cast<int>(phase.events.size()); ++i)
         {
             const auto& row = phase.events[i];
             if (!row.startDelay)
+            {
                 refs.push_back({row.signal, EventUse::SceneSlot, row.SlotFilter().filter, 1,
                                 {id, row.target, i}, EventScope::Scene});
+            }
         }
+    }
     for (const auto& [id, phase] : document.phases)
+    {
         for (int i = 0; i < static_cast<int>(phase.transitions.size()); ++i)
         {
             const auto& route = phase.transitions[i];
             refs.push_back({route.when.event, EventUse::PhaseTransition,
                             route.when.filter, route.when.count, {id,route.next,i}});
         }
+    }
     return refs;
 }
 
@@ -99,13 +112,17 @@ std::vector<EventReference> CollectEventReferences(const ScenarioDesc& scenario)
 {
     std::vector<EventReference> refs;
     for (const auto& [id, line] : scenario.lines)
+    {
         for (size_t i = 0; i < line.routes.size(); ++i)
         {
             const auto& route = line.routes[i];
             if (route.emission)
+            {
                 refs.push_back({route.emission->event, EventUse::Scenario, route.emission->payload,
                                 1, {id,{},static_cast<int>(i),scenario.eventID},route.emission->scope});
+            }
         }
+    }
     return refs;
 }
 
@@ -116,7 +133,9 @@ std::vector<EventReference> CollectEventReferences(const runtime::StateGraph& gr
     {
         const auto& row = graph.transitions[i];
         if (row.IsEvent())
+        {
             refs.push_back({row.name, EventUse::Slot, {}, 1, {row.from,row.to,i}});
+        }
     }
     return refs;
 }

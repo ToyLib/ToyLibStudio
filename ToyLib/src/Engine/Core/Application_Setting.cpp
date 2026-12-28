@@ -25,7 +25,10 @@ StartupSettings ReadStartupSettings()
 {
     nlohmann::json data;
     if (!JsonHelper::LoadWithUserOverride("ToyLib/Settings/Application_Settings.json",
-                                          "Game/Settings/System/Application_Settings.json", data, false)) return {};
+                                          "Game/Settings/System/Application_Settings.json", data, false))
+    {
+        return {};
+    }
     return DecodeStartupSettings(data);
 }
 

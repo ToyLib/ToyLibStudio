@@ -28,16 +28,28 @@ void SceneAudio::Release()
 
 void SceneAudio::Apply(AudioSystem* system, SceneAudioDesc settings)
 {
-    if (!settings.Valid()) throw std::invalid_argument("Invalid scene audio settings");
+    if (!settings.Valid())
+    {
+        throw std::invalid_argument("Invalid scene audio settings");
+    }
     mAudioSystem = system;
     mSettings = std::move(settings);
-    if (!mPhaseBGM) UpdateMusic();
+    if (!mPhaseBGM)
+    {
+        UpdateMusic();
+    }
 }
 
 void SceneAudio::ApplyPhase(const std::optional<SceneAudioDesc>& bgm)
 {
-    if (!bgm && !mPhaseBGM) return;
-    if (bgm && !bgm->Valid()) throw std::invalid_argument("Invalid phase audio settings");
+    if (!bgm && !mPhaseBGM)
+    {
+        return;
+    }
+    if (bgm && !bgm->Valid())
+    {
+        throw std::invalid_argument("Invalid phase audio settings");
+    }
     mPhaseBGM = bgm;
     UpdateMusic();
 }

@@ -70,7 +70,10 @@ void VKRenderer::BindVertices(VkCommandBuffer cmd, VkBuffer vertex, VkBuffer ins
         return;
     }
     mBoundVertices[0] = vertex;
-    if (instance) mBoundVertices[1] = instance;
+    if (instance)
+    {
+        mBoundVertices[1] = instance;
+    }
     constexpr VkDeviceSize offsets[2] {};
     vkCmdBindVertexBuffers(cmd, 0, instance ? 2 : 1, mBoundVertices.data(), offsets);
     ++mRenderStats.vk.vertexBindCount;

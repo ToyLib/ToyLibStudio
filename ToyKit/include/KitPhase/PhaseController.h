@@ -21,7 +21,7 @@ public:
 private:
     void Transition(std::string next);
     std::optional<std::string> mPendingScenario;
-    float mRemaining = 0.f;
+    float mRemaining{};
     PhaseDesc mDesc;
     std::string mCurrent;
     std::function<void(const std::string&, const std::string&)> onTransition;

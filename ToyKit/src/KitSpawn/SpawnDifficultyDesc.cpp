@@ -8,9 +8,13 @@ namespace toy::kit {
 void SpawnDifficultyDesc::Validate() const
 {
     if (!std::isfinite(spawnPointRatio) || spawnPointRatio < 0 || spawnPointRatio > 1)
+    {
         throw std::invalid_argument("spawnPointRatio must be in [0,1]");
+    }
     if (!std::isfinite(respawnTimeScale) || respawnTimeScale <= 0)
+    {
         throw std::invalid_argument("respawnTimeScale must be positive");
+    }
 }
 
 // 元の並びの先頭から出現地点を残し、再出現までの時間に倍率を掛ける。

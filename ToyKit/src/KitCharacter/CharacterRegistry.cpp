@@ -11,8 +11,8 @@ namespace toy::kit::runtime {
 namespace {
 struct ProjectModules
 {
-    void (*load)() = nullptr;
-    bool loading = false;
+    void (*load)(){};
+    bool loading{};
     std::vector<CharacterRegistry::Module> modules;
 };
 
@@ -326,18 +326,33 @@ CharacterRegistry::BehaviorSpec::ParameterIssue(const character::BehaviorArgs& o
     {
         for (const auto* key : {"startDistance", "resumeDistance"})
         {
-            if (auto issue = checkDistances("stopDistance", key)) return issue;
-            if (auto issue = checkDistances(key, "catchUpDistance")) return issue;
+            if (auto issue = checkDistances("stopDistance", key))
+            {
+                return issue;
+            }
+            if (auto issue = checkDistances(key, "catchUpDistance"))
+            {
+                return issue;
+            }
         }
     }
     if (parameterSchema == "ToyKit.Preset.Chase" || parameterSchema == "ToyKit.Preset.Guard")
     {
-        if (auto issue = checkDistances("stopDistance", "loseDistance")) return issue;
-        if (parameterSchema == "ToyKit.Preset.Guard") return checkDistances("stopDistance", "guardRadius");
+        if (auto issue = checkDistances("stopDistance", "loseDistance"))
+        {
+            return issue;
+        }
+        if (parameterSchema == "ToyKit.Preset.Guard")
+        {
+            return checkDistances("stopDistance", "guardRadius");
+        }
     }
     if (parameterSchema == "ToyKit.Preset.TimedFlee")
     {
-        if (auto issue = checkDistances("stopRange", "resumeFleeDistance")) return issue;
+        if (auto issue = checkDistances("stopRange", "resumeFleeDistance"))
+        {
+            return issue;
+        }
         return checkDistances("resumeFleeDistance", "loseDistance");
     }
     if (parameterSchema == "ToyKit.Preset.Friendly")
@@ -456,7 +471,10 @@ std::string CharacterRegistry::UnlinkedDependency(const StateGraph& d) const
     }
     for (const auto& rule : d.transitions)
     {
-        if (rule.IsEvent()) continue;
+        if (rule.IsEvent())
+        {
+            continue;
+        }
         auto it = conditions.find(rule.name);
         if (it != conditions.end() && !it->second)
         {

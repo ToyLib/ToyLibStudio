@@ -25,16 +25,30 @@ void Check(bool valid, const char* key)
 PrimitiveDesc ReadPrimitive(const Json& item, const auto& xyz, const auto& scalar)
 {
     PrimitiveDesc p;
-    if (item.contains("color")) p.color = xyz(item.at("color"));
+    if (item.contains("color"))
+    {
+        p.color = xyz(item.at("color"));
+    }
     const auto mode = item.value("mode", std::string("Lit"));
-    if (mode == "Wire") p.mode = PrimitiveDrawMode::Wire;
-    else if (mode == "Unlit") p.mode = PrimitiveDrawMode::Unlit;
-    else if (mode != "Lit") throw std::invalid_argument("mode must be Lit, Unlit or Wire");
+    if (mode == "Wire")
+    {
+        p.mode = PrimitiveDrawMode::Wire;
+    }
+    else if (mode == "Unlit")
+    {
+        p.mode = PrimitiveDrawMode::Unlit;
+    }
+    else if (mode != "Lit")
+    {
+        throw std::invalid_argument("mode must be Lit, Unlit or Wire");
+    }
 
     const auto shape = item.at("shape").get<std::string>();
     auto dimensions = item;
     for (const auto* key : {"shape", "color", "mode"})
+    {
         dimensions.erase(key);
+    }
     auto number = [&](const char* key) { return scalar(dimensions.at(key)); };
     if (shape == "Box")
     {
@@ -55,9 +69,18 @@ PrimitiveDesc ReadPrimitive(const Json& item, const auto& xyz, const auto& scala
     {
         detail::CheckKeys(dimensions, {"radius", "height"});
         const float r = number("radius"), h = number("height");
-        if (shape == "Cylinder") p.shape = primitive::Cylinder{r, h};
-        else if (shape == "Cone") p.shape = primitive::Cone{r, h};
-        else p.shape = primitive::Capsule{r, h};
+        if (shape == "Cylinder")
+        {
+            p.shape = primitive::Cylinder{r, h};
+        }
+        else if (shape == "Cone")
+        {
+            p.shape = primitive::Cone{r, h};
+        }
+        else
+        {
+            p.shape = primitive::Capsule{r, h};
+        }
     }
     else if (shape == "Ring")
     {
@@ -70,12 +93,17 @@ PrimitiveDesc ReadPrimitive(const Json& item, const auto& xyz, const auto& scala
         auto count = [&](const char* key) {
             const auto& v = dimensions.at(key);
             if (!v.is_number_integer() || v < 1 || v > 512)
+            {
                 throw std::invalid_argument(std::string(key) + " requires an integer in 1..512");
+            }
             return v.get<unsigned>();
         };
         p.shape = primitive::Grid{number("width"), number("depth"), count("xDivisions"), count("zDivisions")};
     }
-    else throw std::invalid_argument("unknown primitive shape: " + shape);
+    else
+    {
+        throw std::invalid_argument("unknown primitive shape: " + shape);
+    }
     return p;
 }
 
@@ -101,7 +129,10 @@ Json EncodePrimitive(const PrimitiveDesc& p, const auto& xyz)
                 item["xDivisions"] = shape.xDivisions;
                 item["zDivisions"] = shape.zDivisions;
             }
-            else item["shape"] = "Plane";
+            else
+            {
+                item["shape"] = "Plane";
+            }
         }
         else if constexpr (std::is_same_v<T, primitive::Ring>)
         {
@@ -112,13 +143,25 @@ Json EncodePrimitive(const PrimitiveDesc& p, const auto& xyz)
         else
         {
             item["radius"] = shape.radius;
-            if constexpr (std::is_same_v<T, primitive::Sphere>) item["shape"] = "Sphere";
+            if constexpr (std::is_same_v<T, primitive::Sphere>)
+            {
+                item["shape"] = "Sphere";
+            }
             else
             {
                 item["height"] = shape.height;
-                if constexpr (std::is_same_v<T, primitive::Cylinder>) item["shape"] = "Cylinder";
-                else if constexpr (std::is_same_v<T, primitive::Cone>) item["shape"] = "Cone";
-                else item["shape"] = "Capsule";
+                if constexpr (std::is_same_v<T, primitive::Cylinder>)
+                {
+                    item["shape"] = "Cylinder";
+                }
+                else if constexpr (std::is_same_v<T, primitive::Cone>)
+                {
+                    item["shape"] = "Cone";
+                }
+                else
+                {
+                    item["shape"] = "Capsule";
+                }
             }
         }
     }, p.shape);
@@ -232,8 +275,14 @@ ObjectDesc Decode(const Json& j)
     o.loop = sound.at("loop").get<bool>();
     o.volume = number(sound.at("volume"));
     j.at("particles").get_to(o.particles);
-    if (j.contains("interaction")) o.interaction = detail::ReadInteraction(j.at("interaction"));
-    if (j.contains("lights")) j.at("lights").get_to(o.lights);
+    if (j.contains("interaction"))
+    {
+        o.interaction = detail::ReadInteraction(j.at("interaction"));
+    }
+    if (j.contains("lights"))
+    {
+        j.at("lights").get_to(o.lights);
+    }
     o.Validate();
     return o;
 }
@@ -250,9 +299,15 @@ ObjectAsset ResolveObject(const std::map<std::string, ParticleEffectDesc>& catal
     ObjectAsset asset{std::move(desc), {}};
     for (const auto& ref : asset.desc.particles)
     {
-        if (asset.particles.contains(ref.type)) continue;
+        if (asset.particles.contains(ref.type))
+        {
+            continue;
+        }
         const auto it = catalog.find(ref.type);
-        if (it == catalog.end()) throw std::runtime_error("Missing object particle: " + ref.type);
+        if (it == catalog.end())
+        {
+            throw std::runtime_error("Missing object particle: " + ref.type);
+        }
         asset.particles.emplace(ref.type, it->second);
     }
     return asset;
@@ -270,8 +325,14 @@ static Json Encode(const ObjectDesc& o)
         {"sound", {{"file",o.sound}, {"loop",o.loop}, {"volume",o.volume}}},
         {"particles",o.particles}
     };
-    if (o.interaction) result["interaction"] = detail::WriteInteraction(*o.interaction);
-    if (!o.lights.empty()) result["lights"] = o.lights;
+    if (o.interaction)
+    {
+        result["interaction"] = detail::WriteInteraction(*o.interaction);
+    }
+    if (!o.lights.empty())
+    {
+        result["lights"] = o.lights;
+    }
     const bool directional = o.shadowMode == SimpleShadowMode::Directional;
     result["simpleShadow"] = {{"enabled", o.simpleShadow}, {"scale", o.shadowScale}, {"alpha", o.shadowAlpha},
                               {"mode", directional ? "Directional" : "Contact"}, {"maxStretch", o.maxStretch}};
@@ -292,7 +353,10 @@ static Json Encode(const ObjectDesc& o)
         {
             result["primitive"] = EncodePrimitive(*o.primitive, xyz);
         }
-        else result["model"] = o.model;
+        else
+        {
+            result["model"] = o.model;
+        }
         result["rotation"] = xyz(o.rotation);
         result["toon"] = o.toon;
         result["shadow"] = o.shadow;
@@ -322,7 +386,10 @@ ObjectDesc ReadObject(const std::filesystem::path& file)
 //=============================================================================
 static void ValidateReferences(const DefinitionPaths& paths, const ObjectDesc& object)
 {
-    if (object.interaction && object.interaction->IsCollect()) ReadItem(paths, object.interaction->itemId);
+    if (object.interaction && object.interaction->IsCollect())
+    {
+        ReadItem(paths, object.interaction->itemId);
+    }
 }
 
 ObjectDesc ReadProjectObject(const DefinitionPaths& paths, const std::filesystem::path& file)

@@ -64,24 +64,24 @@ private:
 
 private:
     // cached backend handles (from RenderBackendState)
-    VkPhysicalDevice mPhysicalDevice { VK_NULL_HANDLE };
+    VkPhysicalDevice mPhysicalDevice{VK_NULL_HANDLE};
     std::weak_ptr<class VKDeviceRetirement> mRetirement;
-    VkDevice         mDevice         { VK_NULL_HANDLE };
+    VkDevice         mDevice{VK_NULL_HANDLE};
 
     // formats
-    VkFormat mColorFormat { VK_FORMAT_B8G8R8A8_UNORM };
-    VkFormat mDepthFormat { VK_FORMAT_UNDEFINED };
+    VkFormat mColorFormat{VK_FORMAT_B8G8R8A8_UNORM};
+    VkFormat mDepthFormat{VK_FORMAT_UNDEFINED};
 
     // Color
-    VkImage        mColorImage   { VK_NULL_HANDLE };
-    VkDeviceMemory mColorMem     { VK_NULL_HANDLE };
-    VkImageView    mColorView    { VK_NULL_HANDLE };
-    VkSampler      mColorSampler { VK_NULL_HANDLE };
+    VkImage        mColorImage{VK_NULL_HANDLE};
+    VkDeviceMemory mColorMem{VK_NULL_HANDLE};
+    VkImageView    mColorView{VK_NULL_HANDLE};
+    VkSampler      mColorSampler{VK_NULL_HANDLE};
 
     // Depth
-    VkImage        mDepthImage { VK_NULL_HANDLE };
-    VkDeviceMemory mDepthMem   { VK_NULL_HANDLE };
-    VkImageView    mDepthView  { VK_NULL_HANDLE };
+    VkImage        mDepthImage{VK_NULL_HANDLE};
+    VkDeviceMemory mDepthMem{VK_NULL_HANDLE};
+    VkImageView    mDepthView{VK_NULL_HANDLE};
 
     // Pass/FB
 };

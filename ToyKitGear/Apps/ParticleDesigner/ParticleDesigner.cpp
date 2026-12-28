@@ -45,14 +45,14 @@ struct Workspace final : studio::assets::Editor
     ParticleEffectDesc baseline;
     std::string saveId, status;
     std::function<void()> pending;
-    bool failed = false, grid = true;
-    Actor* actor = nullptr;
-    ParticleComponent* preview = nullptr;
-    PrimitiveComponent* floor = nullptr;
-    bool lightGuides = true;
-    bool showFloor = true;
-    Vector3 target = Vector3::Zero;
-    float yaw = .55f, pitch = .3f, distance = 5;
+    bool failed{}, grid{true};
+    Actor* actor{};
+    ParticleComponent* preview{};
+    PrimitiveComponent* floor{};
+    bool lightGuides{true};
+    bool showFloor{true};
+    Vector3 target{};
+    float yaw{.55f}, pitch{.3f}, distance{5};
     gear::ImGuiSystem::PanelHandle panel, controls;
 
     Workspace(toy::Application& owner, const studio::Project& selected) : app(owner), project(selected) {}
@@ -66,9 +66,15 @@ struct Workspace final : studio::assets::Editor
                 auto file = project.Paths().JsonSource(toy::kit::DefinitionPaths::Particles, key.logical);
                 Load(ReadParticle(file), file);
             }
-            else New();
+            else
+            {
+                New();
+            }
         });
-        if (!key.logical.empty() && File() != key.logical) throw std::runtime_error(status);
+        if (!key.logical.empty() && File() != key.logical)
+        {
+            throw std::runtime_error(status);
+        }
     }
 
     void Tick(float) override
@@ -451,8 +457,14 @@ struct Workspace final : studio::assets::Editor
         bool hasLight = draft.light.has_value();
         if (ImGui::Checkbox(Label("Attach light"), &hasLight))
         {
-            if (hasLight) draft.light.emplace();
-            else draft.light.reset();
+            if (hasLight)
+            {
+                draft.light.emplace();
+            }
+            else
+            {
+                draft.light.reset();
+            }
             changed = true;
         }
         if (draft.light)
@@ -460,7 +472,10 @@ struct Workspace final : studio::assets::Editor
             ImGui::PushID("effect-light");
             changed |= gear::EditLocalLight(*draft.light);
             ImGui::Checkbox(Label("Light guides"), &lightGuides);
-            if (ImGui::Checkbox(Label("Preview floor"), &showFloor)) floor->SetVisible(showFloor);
+            if (ImGui::Checkbox(Label("Preview floor"), &showFloor))
+            {
+                floor->SetVisible(showFloor);
+            }
             ImGui::PopID();
         }
         if (changed)
@@ -535,7 +550,9 @@ struct Workspace final : studio::assets::Editor
             const auto proj = studio::assets::Projection(app, size, studio::assets::Sidebar(), width);
             studio::PreviewGuides world{view, proj, size, ImGui::GetWindowDrawList()};
             if (lightGuides && draft.light && preview)
+            {
                 gear::DrawLightGuide(world, *draft.light, Matrix4::CreateTranslation(preview->GetEmitterPosition()));
+            }
             if (grid)
             {
                 world.Grid(std::min(50.f, distance));

@@ -51,10 +51,10 @@ private:
 
     IScene& mScene;
     NameBoardDistance mNameBoard;
-    class StageBackgroundSprite* mStageBackground = nullptr;
-    bool mHasGround = false;
+    class StageBackgroundSprite* mStageBackground{};
+    bool mHasGround{};
     std::optional<PlayArea> mTerrainArea, mPlayArea;
-    bool mFollowPlayer = false;
+    bool mFollowPlayer{};
     struct PlayAreaBoundarySection
     {
         UnlitMeshComponent* mesh;

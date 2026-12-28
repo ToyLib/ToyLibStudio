@@ -40,34 +40,34 @@ protected:
     virtual bool SampleGroundAtXZ(const Vector3& worldXZ, struct GroundHit& outHit) const;
 
     // 中心よりローカル +Z 側だけを伸ばす。原点と反対側の接地範囲は固定。
-    float mForwardStretch { 1.f };
+    float mForwardStretch{1.f};
 
     // 地面沿いメッシュ（VAO）
     std::shared_ptr<class VertexArray> mGridVAO;
 
 private:
     // グリッド分割（1なら2x2頂点＝ただのQuad）
-    int   mGridDiv { 4 };
+    int   mGridDiv{4};
 
-    float mMaxDeltaFromCenter { 0.6f };
+    float mMaxDeltaFromCenter{0.6f};
 
     // 直近の中心地面
-    bool  mHasBase { false };
-    float mBaseY   { 0.0f };
+    bool  mHasBase{};
+    float mBaseY{};
 
     // 前回の基準法線。傾斜に変化がない場合の再構築を避ける。
-    Vector3 mPrevBaseNormal { Vector3::UnitY };
+    Vector3 mPrevBaseNormal{Vector3::UnitY};
 
     // 再構築トリガ用キャッシュ
-    Vector3 mPrevOwnerPos { Vector3::Zero };
-    float   mPrevWidth { 0.0f };
-    float   mPrevYaw { 0.f };
-    float   mPrevStretch { 1.f };
-    float   mPrevDepth { 0.0f };
-    int     mPrevDiv   { -1 };
+    Vector3 mPrevOwnerPos{};
+    float   mPrevWidth{};
+    float   mPrevYaw{};
+    float   mPrevStretch{1.f};
+    float   mPrevDepth{};
+    int     mPrevDiv{-1};
     
     ColliderHandle mPrevGroundCol;
-    float mPrevBaseY { 0 };
+    float mPrevBaseY{};
 };
 
 } // namespace toy

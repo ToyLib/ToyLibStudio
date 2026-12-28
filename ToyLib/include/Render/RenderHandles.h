@@ -15,26 +15,26 @@ enum class PipelineBackend : uint8_t
 
 struct GeometryHandle
 {
-    class VertexArray* ptr { nullptr };
+    class VertexArray* ptr{};
     bool IsValid() const { return ptr != nullptr; }
 };
 
 struct TextureHandle
 {
-    class Texture* ptr { nullptr };
+    class Texture* ptr{};
     bool IsValid() const { return ptr != nullptr; }
 };
 
 struct PipelineHandle
 {
-    PipelineBackend backend { PipelineBackend::None };
+    PipelineBackend backend{PipelineBackend::None};
 
     // GL
-    class GLShader* ptrGLShader { nullptr };
+    class GLShader* ptrGLShader{};
 
     // VK（VKPipelineのラッパーを指す）
-    void* ptrVKPipeline { nullptr };
-    const char* vkResolvedName {}; // 描画状態から解決した場合のみ設定。名前は静的領域を参照する。
+    void* ptrVKPipeline{};
+    const char* vkResolvedName{}; // 描画状態から解決した場合のみ設定。名前は静的領域を参照する。
 
     bool IsValidGL() const { return (backend == PipelineBackend::GL) && (ptrGLShader != nullptr); }
     bool IsValidVK() const { return (backend == PipelineBackend::VK) && (ptrVKPipeline != nullptr); }
@@ -43,7 +43,7 @@ struct PipelineHandle
 
 struct MaterialHandle
 {
-    class Material* ptr { nullptr };
+    class Material* ptr{};
     bool IsValid() const { return ptr != nullptr; }
 };
 

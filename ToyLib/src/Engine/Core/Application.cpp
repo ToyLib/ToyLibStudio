@@ -84,8 +84,14 @@ void Application::SetInitialVirtualResolution(int width, int height)
 
 void Application::SetDesktopWindowSize(int width, int height)
 {
-    if (mRenderer) throw std::logic_error("Set desktop window size before initialization");
-    if (width <= 0 || height <= 0) throw std::invalid_argument("Window size must be positive");
+    if (mRenderer)
+    {
+        throw std::logic_error("Set desktop window size before initialization");
+    }
+    if (width <= 0 || height <= 0)
+    {
+        throw std::invalid_argument("Window size must be positive");
+    }
     mDesktopWindow = true;
     mScreenWidth = width;
     mScreenHeight = height;
@@ -157,7 +163,10 @@ bool Application::Initialize()
     const auto* gameTitle = GetGameWindowTitle();
     std::string windowTitle = gameTitle ? gameTitle : "ToyLib Game";
     SDL_WindowFlags windowFlags = SDL_WINDOW_RESIZABLE;
-    if (mDesktopWindow) windowFlags |= SDL_WINDOW_HIGH_PIXEL_DENSITY;
+    if (mDesktopWindow)
+    {
+        windowFlags |= SDL_WINDOW_HIGH_PIXEL_DENSITY;
+    }
 #if TOY_ENABLE_OPENGL
     if (!RenderBackendState::Get().IsVK())
     {
@@ -265,7 +274,10 @@ bool Application::Initialize()
     {
         LoadData();
         InitGame();
-        if (mApplicationUI) mApplicationUI->OnGameStarted();
+        if (mApplicationUI)
+        {
+            mApplicationUI->OnGameStarted();
+        }
     }
     catch (const std::exception& e)
     {
@@ -396,7 +408,10 @@ void Application::ProcessInput()
     {
         if (IsQuitShortcut(event))
         {
-            if (CanClose()) mIsActive = false;
+            if (CanClose())
+            {
+                mIsActive = false;
+            }
             continue;
         }
 
@@ -410,11 +425,17 @@ void Application::ProcessInput()
             case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
                 if (event.window.windowID == SDL_GetWindowID(mWindow))
                 {
-                    if (CanClose()) mIsActive = false;
+                    if (CanClose())
+                    {
+                        mIsActive = false;
+                    }
                 }
                 break;
             case SDL_EVENT_QUIT:
-                if (CanClose()) mIsActive = false;
+                if (CanClose())
+                {
+                    mIsActive = false;
+                }
                 break;
             case SDL_EVENT_KEY_DOWN:
             {

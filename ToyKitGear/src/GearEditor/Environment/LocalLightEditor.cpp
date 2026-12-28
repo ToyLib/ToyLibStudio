@@ -25,7 +25,10 @@ bool EditLocalLight(LocalLightDesc& p)
     if (p.type == LocalLightType::Spot)
     {
         ImGui::Checkbox(Label("Cast shadow"), &p.castShadow);
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Tr("At most 2 spot lights can cast shadows at once."));
+        if (ImGui::IsItemHovered())
+        {
+            ImGui::SetTooltip("%s", Tr("At most 2 spot lights can cast shadows at once."));
+        }
         ImGui::DragFloat3(Label("Target"), &p.target.x, .05f);
         ImGui::SliderFloat(Label("Outer angle"), &p.outerAngle, 0, 90, "%.1f", ImGuiSliderFlags_AlwaysClamp);
         p.innerAngle = std::min(p.innerAngle, p.outerAngle);
@@ -35,17 +38,24 @@ bool EditLocalLight(LocalLightDesc& p)
             ImGui::TextColored(toy::kit::gear::theme::Error(), "%s", Tr("Target must differ from position"));
             p.target = before.target;
             p.position = before.position;
-            if (p.position == p.target) p.target.y -= 1.f;
+            if (p.position == p.target)
+            {
+                p.target.y -= 1.f;
+            }
         }
     }
     ImGui::PushItemWidth(210);
     float rgb[] = {p.color.x, p.color.y, p.color.z};
     if (ImGui::ColorEdit3(Label("Color"), rgb, ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR))
+    {
         p.color = Vector3(std::max(0.f, rgb[0]), std::max(0.f, rgb[1]), std::max(0.f, rgb[2]));
+    }
     auto edit = [](const char* name, float& field, float speed, float minimum = 0.f) {
         float value = field;
         if (ImGui::DragFloat(name, &value, speed, 0, 0, "%.3f") && std::isfinite(value))
+        {
             field = std::max(minimum, value);
+        }
     };
     edit(Label("Intensity"), p.intensity, .05f);
     edit(Label("Radius"), p.radius, .2f);
@@ -78,13 +88,19 @@ void DrawLightGuide(const studio::PreviewGuides& view, const LocalLightDesc& d, 
         {
             auto next = point(Math::ToRadians(360.f * i / 48));
             view.Line(prev, next, color);
-            if (cone && i % 12 == 0) view.Line(center, next, color);
+            if (cone && i % 12 == 0)
+            {
+                view.Line(center, next, color);
+            }
             prev = next;
         }
     };
     if (d.type == LocalLightType::Point)
     {
-        for (auto axis : {Vector3::UnitX, Vector3::UnitY, Vector3::UnitZ}) ring(axis, 90, gold, false);
+        for (auto axis : {Vector3::UnitX, Vector3::UnitY, Vector3::UnitZ})
+        {
+            ring(axis, 90, gold, false);
+        }
     }
     else
     {

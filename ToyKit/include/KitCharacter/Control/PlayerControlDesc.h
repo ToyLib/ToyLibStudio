@@ -23,13 +23,13 @@ struct PlayerMotionDesc
 // 共通モーションと操作用の上書きから解決した再生用クリップ。
 struct PlayerMotions
 {
-    int idle       { 0 };
-    int run        { 0 };
-    int jump       { 0 };
-    int lockOnMove { 0 };
-    int attack     { 0 };
-    int hitReact   { 0 };
-    int death      { 0 };
+    int idle{};
+    int run{};
+    int jump{};
+    int lockOnMove{};
+    int attack{};
+    int hitReact{};
+    int death{};
 };
 
 //=============================================================================
@@ -41,12 +41,12 @@ struct PlayerControlDesc
     bool operator==(const PlayerControlDesc&) const = default;
     PlayerMotionDesc motions;
     std::optional<bool> lockOn; // 未指定時は近接攻撃の有無に追従する。
-    float breakDistance      { 35.0f };  // この距離を超えるとロックを即時解除
-    float lostGraceSec       { 0.7f };    // 対象を見失ってから解除するまでの猶予（秒）
+    float breakDistance{35.0f};  // この距離を超えるとロックを即時解除
+    float lostGraceSec{0.7f};    // 対象を見失ってから解除するまでの猶予（秒）
 
     // カメラの壁判定は個別に指定できる。既定では周回カメラだけで有効にする。
-    bool orbitWallCollision  { true };
-    bool followWallCollision { false };
+    bool orbitWallCollision{true};
+    bool followWallCollision{};
 };
 
 } // namespace toy::kit
@@ -60,8 +60,8 @@ struct PlayerMotionBinding
     const char* label;
     std::optional<int> PlayerMotionDesc::* setting;
     int PlayerMotions::* member;
-    bool once         { false };
-    const char* alias { nullptr };
+    bool once{};
+    const char* alias{};
 };
 
 inline constexpr PlayerMotionBinding PlayerMotionBindings[] = {

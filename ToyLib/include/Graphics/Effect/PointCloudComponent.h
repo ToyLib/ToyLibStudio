@@ -11,9 +11,9 @@ namespace toy {
 struct CloudPoint
 {
     Vector3 position{};
-    float size = 4.f;
+    float size{4.f};
     Vector3 color{1.f, 1.f, 1.f};
-    float opacity = 1.f;
+    float opacity{1.f};
 };
 static_assert(sizeof(CloudPoint) == 32 && offsetof(CloudPoint, size) == 12 &&
               offsetof(CloudPoint, color) == 16 && offsetof(CloudPoint, opacity) == 28);

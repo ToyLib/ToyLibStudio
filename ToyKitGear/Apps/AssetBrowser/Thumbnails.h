@@ -8,8 +8,8 @@ namespace studio::assets {
 // A single texture shared by the grid and inspector. Owned until ImGui backend shutdown.
 class Thumbnails
 {
-    static constexpr int Size = 2048, Tile = 128, Columns = Size / Tile;
-    static constexpr int Slots = Columns * 8;
+    static constexpr int Size{2048}, Tile{128}, Columns{Size / Tile};
+    static constexpr int Slots{Columns * 8};
     ImTextureData atlas;
     struct Region { ImVec2 start, end; float aspect{}; int width{}, height{}; };
     std::unordered_map<Path,Region> cached;

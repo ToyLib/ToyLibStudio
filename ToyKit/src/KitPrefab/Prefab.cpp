@@ -47,7 +47,7 @@ class PrefabActorAdapter : public toy::Actor
     Prefab* GetPrefab() const { return mOwner; }
 
   private:
-    Prefab* mOwner { nullptr };
+    Prefab* mOwner{};
 };
 
 // 描画時に F5 の状態を確認するので、ポーズ中も切り替えられる。
@@ -101,7 +101,7 @@ class SensorLines final : public toy::WireframeComponent
   private:
     toy::SensorComponent::Desc mDesc;
     bool mNearRange;
-    float mScale { 0 };
+    float mScale{};
 };
 
 } // namespace detail
@@ -251,7 +251,10 @@ void Prefab::BeginDying(bool despawnOnDeath)
 
 void Prefab::BeginStageExit(float fadeSec)
 {
-    if (!IsActive() || IsDefeated()) return;
+    if (!IsActive() || IsDefeated())
+    {
+        return;
+    }
     mStageExit = true;
     mLifecycleState = LifecycleState::Exiting;
     mLifecycle.despawnFadeSec = fadeSec;

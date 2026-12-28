@@ -8,7 +8,7 @@ enum class SourceKind { All, Self, Definition, Placement };
 
 struct SlotSource
 {
-    SourceKind kind = SourceKind::All;
+    SourceKind kind{SourceKind::All};
     std::string id;
     bool operator==(const SlotSource&) const = default;
 };

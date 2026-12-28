@@ -35,10 +35,10 @@ private:
     };
     struct Target { std::string scene, phase; };
     std::vector<Row> mRows;
-    int mScene = 0;
-    int mPhase = -1; // -1 はシーン一覧
+    int mScene{};
+    int mPhase{-1}; // -1 はシーン一覧
     std::optional<Target> mConfirm;
-    bool mDiscard = false;
+    bool mDiscard{};
 };
 
 } // namespace toy::kit::gear

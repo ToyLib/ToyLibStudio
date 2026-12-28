@@ -24,27 +24,47 @@ struct Editor
     virtual bool UsesParticle(const std::string&) const { return false; }
     virtual void ScriptSaved(const std::string&, const std::string&) {}
     std::function<void(const std::string&, const std::string&)> scriptSaved;
-    bool previewChanged = false;
+    bool previewChanged{};
     virtual void Commands() {}
     std::function<void(const fs::path&)> beforeSave;
     std::function<void()> documentChanged;
-    void ChangedDocument() { if (documentChanged) documentChanged(); }
+    void ChangedDocument()
+    {
+        if (documentChanged)
+        {
+            documentChanged();
+        }
+    }
     std::function<void(const std::string&)> openParticle;
     void ParticleLink(const std::string& id)
     {
-        if (!id.empty() && ImGui::SmallButton((std::string(toy::kit::gear::Tr("Edit Particle")) + "  " + id).c_str())) openParticle(id);
+        if (!id.empty() && ImGui::SmallButton((std::string(toy::kit::gear::Tr("Edit Particle")) + "  " + id).c_str()))
+        {
+            openParticle(id);
+        }
     }
     template<class T, class Apply>
     void Changes(History<T>& history, const T& value, Apply apply)
     {
-        if (!ImGui::IsAnyItemActive() || history.states.empty()) history.Record(value);
+        if (!ImGui::IsAnyItemActive() || history.states.empty())
+        {
+            history.Record(value);
+        }
         for (int step : {-1, 1})
         {
             ImGui::BeginDisabled(step < 0 ? history.cursor == 0 : history.cursor+1 >= history.states.size());
             if (ImGui::Button(toy::kit::gear::Label(step < 0 ? "Undo" : "Redo")))
-                if (auto next = history.Step(step)) apply(*next);
+            {
+                if (auto next = history.Step(step))
+                {
+                    apply(*next);
+                }
+            }
             ImGui::EndDisabled();
-            if (step < 0) ImGui::SameLine();
+            if (step < 0)
+            {
+                ImGui::SameLine();
+            }
         }
     }
 };

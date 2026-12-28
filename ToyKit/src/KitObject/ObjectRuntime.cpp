@@ -150,13 +150,13 @@ private:
             point.x, point.z, {.anyOf = C_GROUND}, hit, actor->GetComponent<ColliderComponent>());
     }
 
-    bool mDirectional {};
-    float mOpacity {};
-    float mMaxStretch { 1.f };
-    bool mPreview {};
-    Vector3 mBottom { Vector3::Zero };
-    float mDiameter {};
-    Vector3 mLastBottom { Vector3::Zero };
+    bool mDirectional{};
+    float mOpacity{};
+    float mMaxStretch{1.f};
+    bool mPreview{};
+    Vector3 mBottom{};
+    float mDiameter{};
+    Vector3 mLastBottom{};
 };
 
 // Designer とシーンの両方で、Actor の時間に合わせて輪郭色を更新する。
@@ -186,7 +186,7 @@ public:
 private:
     MeshComponent* mMesh;
     ObjectOutline mStyle;
-    float mElapsed { 0 };
+    float mElapsed{};
 };
 }
 
@@ -196,15 +196,38 @@ bool ApplyPrimitive(PrimitiveComponent& visual, const PrimitiveDesc& desc)
     visual.SetColor(desc.color);
     return std::visit([&](const auto& shape) {
         using T = std::decay_t<decltype(shape)>;
-        if constexpr (std::is_same_v<T, primitive::Box>) return visual.SetBox(shape.size);
-        if constexpr (std::is_same_v<T, primitive::Sphere>) return visual.SetSphere(shape.radius);
-        if constexpr (std::is_same_v<T, primitive::Plane>) return visual.SetPlane(shape.width, shape.depth);
-        if constexpr (std::is_same_v<T, primitive::Cylinder>) return visual.SetCylinder(shape.radius, shape.height);
-        if constexpr (std::is_same_v<T, primitive::Cone>) return visual.SetCone(shape.radius, shape.height);
-        if constexpr (std::is_same_v<T, primitive::Capsule>) return visual.SetCapsule(shape.radius, shape.height);
-        if constexpr (std::is_same_v<T, primitive::Ring>) return visual.SetRing(shape.innerRadius, shape.outerRadius);
+        if constexpr (std::is_same_v<T, primitive::Box>)
+        {
+            return visual.SetBox(shape.size);
+        }
+        if constexpr (std::is_same_v<T, primitive::Sphere>)
+        {
+            return visual.SetSphere(shape.radius);
+        }
+        if constexpr (std::is_same_v<T, primitive::Plane>)
+        {
+            return visual.SetPlane(shape.width, shape.depth);
+        }
+        if constexpr (std::is_same_v<T, primitive::Cylinder>)
+        {
+            return visual.SetCylinder(shape.radius, shape.height);
+        }
+        if constexpr (std::is_same_v<T, primitive::Cone>)
+        {
+            return visual.SetCone(shape.radius, shape.height);
+        }
+        if constexpr (std::is_same_v<T, primitive::Capsule>)
+        {
+            return visual.SetCapsule(shape.radius, shape.height);
+        }
+        if constexpr (std::is_same_v<T, primitive::Ring>)
+        {
+            return visual.SetRing(shape.innerRadius, shape.outerRadius);
+        }
         if constexpr (std::is_same_v<T, primitive::Grid>)
+        {
             return visual.SetGrid(shape.width, shape.depth, shape.xDivisions, shape.zDivisions);
+        }
     }, desc.shape);
 }
 
@@ -288,7 +311,10 @@ bool PlaceObject(Actor& actor, const ObjectAsset& asset, const PlacementDesc& it
     else if (data.primitive)
     {
         auto* visual = actor.CreateComponent<PrimitiveComponent>();
-        if (!ApplyPrimitive(*visual, *data.primitive)) return false;
+        if (!ApplyPrimitive(*visual, *data.primitive))
+        {
+            return false;
+        }
         ApplyObjectMesh(*visual, data);
         bounds = data.PrimitiveBounds();
     }
@@ -340,7 +366,10 @@ bool PlaceObject(Actor& actor, const ObjectAsset& asset, const PlacementDesc& it
         audio->SetVolume(data.volume);
         audio->Play();
     }
-    for (const auto& light : data.lights) ApplyLocalLight(actor, light);
+    for (const auto& light : data.lights)
+    {
+        ApplyLocalLight(actor, light);
+    }
     for (const auto& ref : data.particles)
     {
         AttachParticle(actor, asset.particles.at(ref.type), ref);

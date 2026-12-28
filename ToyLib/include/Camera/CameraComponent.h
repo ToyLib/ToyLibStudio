@@ -83,12 +83,12 @@ protected:
     //  ・CameraManager はこの値を参照して
     //      prevPos / prevTarget を取得する
     //------------------------------------------------------------------
-    Vector3 mCameraPosition { Vector3::Zero };
-    Vector3 mCameraTarget   { Vector3::Zero };
+    Vector3 mCameraPosition{};
+    Vector3 mCameraTarget{};
 
     void SubmitPose(const CameraPose& pose);
 
-    bool mIsEnabled { true };
+    bool mIsEnabled{true};
 
 private:
     CameraHandle mHandle;

@@ -103,26 +103,26 @@ private:
         DrawPanel close;
     };
     struct EditorWindow;
-    std::string mEditorWindowTitle { "Editor" };
+    std::string mEditorWindowTitle{"Editor"};
     std::unique_ptr<EditorWindow> mEditor;
     std::vector<EditorPanel> mTools;
     EditorPanel mTool;
     DrawPanel mToolFallback;
     std::unique_ptr<EditorWindow> mToolWindow;
     std::weak_ptr<const DrawPanel> mActiveTool;
-    bool mEditorHidden { false };
-    bool mFallback { false };
+    bool mEditorHidden{};
+    bool mFallback{};
     // F4 はエディタの選択ツールや Tab による非表示の対象に含めない。
     std::unique_ptr<EditorWindow> mMonitorWindow;
     PanelHandle mMonitorOverlay;
     void RenderWindow(EditorWindow& target);
     void DrawEditorTools();
-    Key mPendingShortcut { Key::Count };
-    int mHelpSelection { 0 };
-    bool mHelpOpen { false };
-    bool mHelpStudio { false };
+    Key mPendingShortcut{Key::Count};
+    int mHelpSelection{};
+    bool mHelpOpen{};
+    bool mHelpStudio{};
     void RenderHelp();
-    bool mVolumeOpen { false };
+    bool mVolumeOpen{};
     void RenderVolume();
 
     struct Backend;

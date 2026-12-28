@@ -13,8 +13,8 @@ struct SceneLayoutDocument
 {
     SceneLayoutDesc desc;
     std::string path;
-    std::string sourceJson { "{}" };
-    bool isNew { false };
+    std::string sourceJson{"{}"};
+    bool isNew{};
 };
 
 // 読み込み時と同じ検証を行い、外部で変更されていない場合だけ置き換える。

@@ -65,7 +65,10 @@ static void EditPrimitive(PrimitiveDesc& p)
         for (const auto& entry : shapes)
         {
             const bool active = entry.shape.index() == selected;
-            if (ImGui::Selectable(Label(entry.name), active) && !active) p.shape = entry.shape;
+            if (ImGui::Selectable(Label(entry.name), active) && !active)
+            {
+                p.shape = entry.shape;
+            }
         }
         ImGui::EndCombo();
     }
@@ -76,12 +79,16 @@ static void EditPrimitive(PrimitiveDesc& p)
         {
             float xyz[]{shape.size.x, shape.size.y, shape.size.z};
             if (ImGui::DragFloat3(Label("Size"), xyz, .05f))
+            {
                 shape.size = Vector3{std::max(.001f, xyz[0]), std::max(.001f, xyz[1]), std::max(.001f, xyz[2])};
+            }
         }
         else if constexpr (std::is_same_v<T, primitive::Ring>)
         {
             if (number(Label("Inner radius"), shape.innerRadius, .05f, 0))
+            {
                 shape.innerRadius = std::min(shape.innerRadius, std::max(0.f, shape.outerRadius - .001f));
+            }
             number(Label("Outer radius"), shape.outerRadius, .05f, shape.innerRadius + .001f);
         }
         else if constexpr (requires { shape.width; })
@@ -107,18 +114,25 @@ static void EditPrimitive(PrimitiveDesc& p)
                 ImGui::SameLine();
                 size(Label("Height"), shape.height);
                 if constexpr (std::is_same_v<T, primitive::Capsule>)
+                {
                     shape.height = std::max(shape.height, 2 * shape.radius);
+                }
             }
         }
     }, p.shape);
     float rgb[]{p.color.x, p.color.y, p.color.z};
     if (ImGui::ColorEdit3(Label("Color"), rgb, ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR))
+    {
         p.color = Vector3{std::max(0.f, rgb[0]), std::max(0.f, rgb[1]), std::max(0.f, rgb[2])};
+    }
     const bool grid = std::holds_alternative<primitive::Grid>(p.shape);
     ImGui::BeginDisabled(grid);
     int mode = int(grid ? PrimitiveDrawMode::Wire : p.mode);
     ImGui::SetNextItemWidth(120);
-    if (ImGui::Combo(Label("Mode"), &mode, Items("Lit\0Unlit\0Wire\0"))) p.mode = PrimitiveDrawMode(mode);
+    if (ImGui::Combo(Label("Mode"), &mode, Items("Lit\0Unlit\0Wire\0")))
+    {
+        p.mode = PrimitiveDrawMode(mode);
+    }
     ImGui::EndDisabled();
 }
 
@@ -133,19 +147,19 @@ struct Workspace final : studio::assets::Editor
     ObjectDesc baseline;
     std::string saveId, status;
     std::function<void()> pending;
-    bool failed = false, grid = true, guide = true;
-    Actor* actor = nullptr;
-    MeshComponent* mesh = nullptr;
-    PrimitiveComponent* figure = nullptr;
-    BillboardComponent* board = nullptr;
-    SoundComponent* audio = nullptr;
+    bool failed{}, grid{true}, guide{true};
+    Actor* actor{};
+    MeshComponent* mesh{};
+    PrimitiveComponent* figure{};
+    BillboardComponent* board{};
+    SoundComponent* audio{};
     std::vector<ParticleComponent*> effects;
     std::vector<PointLightComponent*> lights;
-    bool lightGuides = false;
+    bool lightGuides{};
     Cube bounds{};
-    Vector3 target = Vector3::Zero;
-    float lightAzimuth = -38.66f, lightElevation = 51.33f;
-    float yaw = .55f, pitch = .3f, distance = 5;
+    Vector3 target{};
+    float lightAzimuth{-38.66f}, lightElevation{51.33f};
+    float yaw{.55f}, pitch{.3f}, distance{5};
     gear::ImGuiSystem::PanelHandle panel, controls;
 
     Workspace(toy::Application& owner, const studio::Project& selected) : app(owner), project(selected) {}
@@ -159,10 +173,19 @@ struct Workspace final : studio::assets::Editor
                 auto file = project.Paths().JsonSource(toy::kit::DefinitionPaths::Objects, key.logical);
                 Load(ReadObject(file), file);
             }
-            else if (!models.empty()) New(models.front());
-            else if (!textures.empty()) New(textures.front(), true);
+            else if (!models.empty())
+            {
+                New(models.front());
+            }
+            else if (!textures.empty())
+            {
+                New(textures.front(), true);
+            }
         });
-        if (!key.logical.empty() && File() != key.logical) throw std::runtime_error(status);
+        if (!key.logical.empty() && File() != key.logical)
+        {
+            throw std::runtime_error(status);
+        }
     }
 
     void Tick(float) override
@@ -188,7 +211,10 @@ struct Workspace final : studio::assets::Editor
     {
         controls.reset();
         panel.reset();
-        if (actor && audio) audio->Stop();
+        if (actor && audio)
+        {
+            audio->Stop();
+        }
         studio::assets::ReleaseActor(actor);
     }
 
@@ -210,7 +236,9 @@ struct Workspace final : studio::assets::Editor
             Try([&] { Load(draft, opened, true); });
             distance = savedDistance;
             if (previewChanged && !failed && effects.size() != draft.particles.size())
+            {
                 Message("Cannot rebuild particle preview", true);
+            }
         }
         ShowControls();
         panel = gear::ImGuiSystem::Get(app)->RegisterPanel([this] { Viewport(); });
@@ -240,7 +268,10 @@ struct Workspace final : studio::assets::Editor
 
     bool HasVisual() const
     {
-        if (draft.primitive) return figure && figure->IsVisible();
+        if (draft.primitive)
+        {
+            return figure && figure->IsVisible();
+        }
         return draft.IsBillboard() ? board && board->GetTexture() : mesh && mesh->GetMesh();
     }
 
@@ -320,7 +351,10 @@ struct Workspace final : studio::assets::Editor
         }
         else if (value.primitive)
         {
-            if (!ApplyPrimitive(*figure, *value.primitive)) throw std::runtime_error("Cannot create primitive");
+            if (!ApplyPrimitive(*figure, *value.primitive))
+            {
+                throw std::runtime_error("Cannot create primitive");
+            }
         }
         else
         {
@@ -355,7 +389,10 @@ struct Workspace final : studio::assets::Editor
     void New(const std::string& path, bool texture = false, const ShapeOption* shape = nullptr)
     {
         ObjectDesc fresh;
-        if (shape) fresh.primitive = PrimitiveDesc{shape->shape};
+        if (shape)
+        {
+            fresh.primitive = PrimitiveDesc{shape->shape};
+        }
         else if (texture)
         {
             fresh.texture = path;
@@ -458,8 +495,12 @@ struct Workspace final : studio::assets::Editor
             if (ImGui::BeginMenu(Label("Primitive")))
             {
                 for (const auto& option : shapes)
+                {
                     if (ImGui::MenuItem(option.name))
+                    {
                         Change([this, shape = &option] { New(shape->name, false, shape); });
+                    }
+                }
                 ImGui::EndMenu();
             }
             choose(Label("Mesh"), models, false);
@@ -568,7 +609,9 @@ struct Workspace final : studio::assets::Editor
         {
             EditPrimitive(*value.primitive);
             if (value.primitive != draft.primitive && ApplyPrimitive(*figure, *value.primitive))
+            {
                 draft.primitive = value.primitive;
+            }
         }
         else if (image ? Pick(Label("Texture"), textures, value.texture, false) : Pick(Label("Model"), models, value.model, false))
         {
@@ -643,7 +686,10 @@ struct Workspace final : studio::assets::Editor
                 }
             }
         }
-        if (!image) ImGui::EndDisabled();
+        if (!image)
+        {
+            ImGui::EndDisabled();
+        }
         ImGui::Checkbox(Label("Simple shadow"), &draft.simpleShadow);
         ImGui::SetItemTooltip("%s", Tr("Shows a simple shadow. In game it follows the terrain; in preview it sits at the object's bottom."));
         if (draft.simpleShadow)
@@ -764,7 +810,10 @@ struct Workspace final : studio::assets::Editor
                 break;
             }
         }
-        if (changed) SyncLocalLights(*actor, draft.lights, lights);
+        if (changed)
+        {
+            SyncLocalLights(*actor, draft.lights, lights);
+        }
         for (size_t i = 0; i < draft.particles.size(); ++i)
         {
             ImGui::PushID(static_cast<int>(i));
@@ -806,14 +855,19 @@ struct Workspace final : studio::assets::Editor
             {
                 if (ImGui::BeginTabItem(Label("Settings")))
                 {
-                    if (ImGui::BeginChild("ObjectSettings")) Inspector();
+                    if (ImGui::BeginChild("ObjectSettings"))
+                    {
+                        Inspector();
+                    }
                     ImGui::EndChild();
                     ImGui::EndTabItem();
                 }
                 if (HasVisual() && ImGui::BeginTabItem(Label("Interaction")))
                 {
                     if (ImGui::BeginChild("ObjectInteraction"))
+                    {
                         gear::EditInteraction(draft.interaction, InteractionKind::Collect, &project.Paths());
+                    }
                     ImGui::EndChild();
                     ImGui::EndTabItem();
                 }
@@ -861,7 +915,12 @@ struct Workspace final : studio::assets::Editor
                 world.Axes();
             }
             if (actor && lightGuides)
-                for (const auto& light : draft.lights) gear::DrawLightGuide(world, light, actor->GetWorldTransform());
+            {
+                for (const auto& light : draft.lights)
+                {
+                    gear::DrawLightGuide(world, light, actor->GetWorldTransform());
+                }
+            }
             if (HasVisual() && guide)
             {
                 studio::PreviewGuides local{actor->GetWorldTransform() * view, proj, size, world.draw};

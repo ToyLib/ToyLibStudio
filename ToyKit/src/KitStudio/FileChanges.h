@@ -22,15 +22,26 @@ inline void RollbackFiles(const DefinitionPaths& paths, const std::vector<FileCh
         try
         {
             if (!DefinitionPaths::IsFilePath(paths.DataRoot(), it->file) || ReadSourceFile(it->file) != it->written)
+            {
                 failed += " " + it->file.string();
-            else if (it->before) WriteText(it->file, *it->before, true);
-            else std::filesystem::remove(it->file);
+            }
+            else if (it->before)
+            {
+                WriteText(it->file, *it->before, true);
+            }
+            else
+            {
+                std::filesystem::remove(it->file);
+            }
         }
         catch (...)
         {
             failed += " " + it->file.string();
         }
     }
-    if (!failed.empty()) throw std::runtime_error("Cannot restore:" + failed);
+    if (!failed.empty())
+    {
+        throw std::runtime_error("Cannot restore:" + failed);
+    }
 }
 } // namespace toy::kit::detail

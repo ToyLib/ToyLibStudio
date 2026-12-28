@@ -33,7 +33,7 @@ public:
 private:
     void QueueParticleUpdate(class VKRenderer& renderer, const ParticleFrameParams& frame);
     bool CreateUpdatePipeline();
-    ParticleDesc mDesc {};
+    ParticleDesc mDesc{};
     VKSimulationBuffers mBuffers;
     std::vector<VKParticleGPU> mFallback;
     std::unique_ptr<VKComputePipeline> mUpdatePipeline;

@@ -79,13 +79,13 @@ private:
 
 private:
     std::string mText;
-    Vector3     mColor { 1.0f, 1.0f, 1.0f };
+    Vector3     mColor{1.0f, 1.0f, 1.0f};
     std::shared_ptr<class TextFont> mFont;
 
-    bool mUseSceneNameBoard { false };
-    float mMaxDistance      { 0.0f };
-    float mFadeDistance     { 0.0f };
-    bool mIsDirty { true };
+    bool mUseSceneNameBoard{};
+    float mMaxDistance{};
+    float mFadeDistance{};
+    bool mIsDirty{true};
 };
 
 } // namespace toy

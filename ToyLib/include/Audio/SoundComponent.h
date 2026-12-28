@@ -48,14 +48,14 @@ private:
     std::string mMount, mPath;
     
     // ボリューム（0.0〜1.0）
-    float mVolume       { 1.0f };
+    float mVolume{1.0f};
 
-    bool  mIsLoop       { false };      // ループ再生するか
-    bool  mAutoPlay     { false };      // 生成直後に自動再生するか
-    bool  mUse3DSound   { false };      // 3Dサウンド（距離減衰を使うか)
-    bool  mIsExclusive  { false };      // 排他モード
+    bool  mIsLoop{};      // ループ再生するか
+    bool  mAutoPlay{};      // 生成直後に自動再生するか
+    bool  mUse3DSound{};      // 3Dサウンド（距離減衰を使うか)
+    bool  mIsExclusive{};      // 排他モード
 
-    bool  mHasPlayed    { false };      // AutoPlay 用フラグ
+    bool  mHasPlayed{};      // AutoPlay 用フラグ
 
     std::weak_ptr<detail::EffectVoice> mVoice;
 };

@@ -34,9 +34,9 @@ enum class LifecycleState { Spawning, Active, Exiting, Dying, Downed, Despawning
 
 struct LifecycleDesc
 {
-    float spawnFadeSec    { 0.0f };
-    float despawnDelaySec { 0.0f }; // 死亡クリップ終了後の静止時間
-    float despawnFadeSec  { 0.0f };
+    float spawnFadeSec{};
+    float despawnDelaySec{}; // 死亡クリップ終了後の静止時間
+    float despawnFadeSec{};
 };
 
 class Prefab;
@@ -204,35 +204,35 @@ private:
     void FinishSpawn();
     void FinishDespawn();
     LifecycleDesc mLifecycle;
-    LifecycleState mLifecycleState { LifecycleState::Active };
-    float mLifecycleTime           { 0.0f };
-    float mFadeStartOpacity        { 1.0f };
-    bool mStageExit = false;
-    bool mDespawnOnDeath           { true };
-    bool mSpawnCalled              { false };
-    bool mCanCollect               { false };
+    LifecycleState mLifecycleState{LifecycleState::Active};
+    float mLifecycleTime{};
+    float mFadeStartOpacity{1.0f};
+    bool mStageExit{};
+    bool mDespawnOnDeath{true};
+    bool mSpawnCalled{};
+    bool mCanCollect{};
     std::shared_ptr<TargetHandle::Slot> mTargetSlot;
-    toy::SkeletalMeshComponent* mLifecycleMesh { nullptr };
+    toy::SkeletalMeshComponent* mLifecycleMesh{};
     Signal<LifecycleEvent> mOnSpawned, mOnDespawnStarted, mOnDespawned;
 
-    toy::Application* mApp    { nullptr };
-    toy::Actor*        mActor { nullptr };
+    toy::Application* mApp{};
+    toy::Actor*        mActor{};
 
-    toy::ColliderComponent* mCollider { nullptr };
-    toy::GravityComponent*  mGravity  { nullptr };
-    toy::SensorComponent*   mSensor   { nullptr };
+    toy::ColliderComponent* mCollider{};
+    toy::GravityComponent*  mGravity{};
+    toy::SensorComponent*   mSensor{};
 
     Signal<AttackReceivedEvent> mOnAttackReceived;
     Signal<CollisionEvent> mOnCollision;
     Signal<GroundedEvent>  mOnGrounded;
 
-    bool mWasGrounded { false };
+    bool mWasGrounded{};
 
     // 操作キャラ交代後に前の観測者が新しいマークを消さないようにする。
     TargetHandle mMarkerOwner;
-    TargetMarker mTargetMarker { TargetMarker::None };
-    toy::GroundConformSpriteComponent* mCandidateSprite { nullptr };
-    toy::GroundConformSpriteComponent* mLockedSprite    { nullptr };
+    TargetMarker mTargetMarker{TargetMarker::None};
+    toy::GroundConformSpriteComponent* mCandidateSprite{};
+    toy::GroundConformSpriteComponent* mLockedSprite{};
 };
 
 } // namespace toy::kit

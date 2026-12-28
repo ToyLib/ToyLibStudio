@@ -7,7 +7,12 @@ namespace toy::kit {
 EventBus::~EventBus()
 {
     for (auto& weak : slots)
-        if (auto entry = weak.lock()) entry->active = false;
+    {
+        if (auto entry = weak.lock())
+        {
+            entry->active = false;
+        }
+    }
 }
 
 Connection EventBus::Add(Connection::Entry entry)
@@ -21,23 +26,34 @@ Connection EventBus::Add(Connection::Entry entry)
 Connection EventBus::ConnectSlot(std::string_view name, Slot slot, EventScope scope)
 {
     if (!slot || (scope != EventScope::Game && scope != EventScope::Scene && scope != EventScope::Phase))
+    {
         throw std::invalid_argument("Expected a Game, Scene or Phase slot");
+    }
     return Add({registry.Get(name).name, scope, 0, std::move(slot)});
 }
 
 Connection EventBus::ConnectSceneSlot(std::uint64_t owner, const SceneSlotDesc& desc, Slot slot)
 {
-    if (!owner || !slot) throw std::invalid_argument("Invalid scene slot owner or handler");
+    if (!owner || !slot)
+    {
+        throw std::invalid_argument("Invalid scene slot owner or handler");
+    }
     desc.Validate(&registry);
     auto receive = [owner, desc, slot = std::move(slot), hits = 0](const Event& event) mutable {
-        if (desc.Accepts(event.source, owner) && desc.when.Advance(event, hits)) slot(event);
+        if (desc.Accepts(event.source, owner) && desc.when.Advance(event, hits))
+        {
+            slot(event);
+        }
     };
     return Add({desc.when.event, EventScope::Scene, 0, std::move(receive), true, ++lastSubscription});
 }
 
 Connection EventBus::ConnectActor(std::uint64_t id, Slot slot)
 {
-    if (!id || !slot) throw std::invalid_argument("Invalid actor slot");
+    if (!id || !slot)
+    {
+        throw std::invalid_argument("Invalid actor slot");
+    }
     return Add({{}, EventScope::Self, id, std::move(slot)});
 }
 
@@ -69,7 +85,9 @@ void EventBus::Enqueue(Event event)
             auto s = weak.lock();
             if (s && s->actor && (e.scope == EventScope::Broadcast ||
                 s->actor == (e.scope == EventScope::Self ? e.source.instanceId : e.targetId)))
+            {
                 item.actors.push_back(weak);
+            }
         }
     }
     pending.push_back(std::move(item));
@@ -77,7 +95,10 @@ void EventBus::Enqueue(Event event)
 
 void EventBus::Dispatch()
 {
-    if (dispatching || pending.empty()) return;
+    if (dispatching || pending.empty())
+    {
+        return;
+    }
     dispatching = true;
     struct Guard
     {
@@ -90,24 +111,42 @@ void EventBus::Dispatch()
     for (const auto& item : batch)
     {
         const auto& e = item.event;
-        if (e.scope != EventScope::Game && item.scene != scene) continue;
-        if (e.scope == EventScope::Phase && item.phase != phase) continue;
+        if (e.scope != EventScope::Game && item.scene != scene)
+        {
+            continue;
+        }
+        if (e.scope == EventScope::Phase && item.phase != phase)
+        {
+            continue;
+        }
         origin = item.origin;
         const bool named = ReachesPhaseTransitions(e.scope);
         for (const auto& weak : named ? snapshot : item.actors)
         {
             auto s = weak.lock();
-            if (!s || !s->active) continue;
-            if (named && (s->scope != e.scope || s->name != e.name)) continue;
+            if (!s || !s->active)
+            {
+                continue;
+            }
+            if (named && (s->scope != e.scope || s->name != e.name))
+            {
+                continue;
+            }
             // 発行後に生成された個体と、その通知の再発行元には戻さない。
             if (s->subscription)
             {
                 if (s->subscription > item.lastSubscription ||
-                    std::ranges::find(origin, s->subscription) != origin.end()) continue;
+                    std::ranges::find(origin, s->subscription) != origin.end())
+                {
+                    continue;
+                }
                 origin.push_back(s->subscription);
             }
             s->slot(e);
-            if (s->subscription) origin.pop_back();
+            if (s->subscription)
+            {
+                origin.pop_back();
+            }
         }
         if (named && item.scene == scene && progress &&
             (e.scope != EventScope::Phase || item.phase == phase))
@@ -125,11 +164,20 @@ void EventBus::DispatchPhaseExits()
     progress = {};
     auto queued = std::exchange(pending, {});
     for (auto& item : queued)
+    {
         if (item.event.scope == EventScope::Scene && item.event.name == Events::Phase::Exited)
+        {
             pending.push_back(std::move(item));
+        }
+    }
     Dispatch();
     for (auto& item : pending)
-        if (item.event.scope == EventScope::Game) queued.push_back(std::move(item));
+    {
+        if (item.event.scope == EventScope::Game)
+        {
+            queued.push_back(std::move(item));
+        }
+    }
     pending = std::move(queued);
 }
 
@@ -138,8 +186,14 @@ void EventBus::EndPhase()
     ++phase;
     std::erase_if(slots, [](auto& weak) {
         auto s = weak.lock();
-        if (!s) return true;
-        if (s->scope != EventScope::Phase) return false;
+        if (!s)
+        {
+            return true;
+        }
+        if (s->scope != EventScope::Phase)
+        {
+            return false;
+        }
         s->active = false;
         return true;
     });
@@ -153,8 +207,14 @@ void EventBus::EndScene()
     link = std::make_shared<SceneLink>(this);
     std::erase_if(slots, [](auto& weak) {
         auto s = weak.lock();
-        if (!s) return true;
-        if (s->scope == EventScope::Game) return false;
+        if (!s)
+        {
+            return true;
+        }
+        if (s->scope == EventScope::Game)
+        {
+            return false;
+        }
         s->active = false;
         return true;
     });

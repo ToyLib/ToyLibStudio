@@ -26,8 +26,14 @@ struct RenameDialog
             error.clear();
             ImGui::OpenPopup(title);
         }
-        if (!ImGui::BeginPopupModal(title,nullptr,ImGuiWindowFlags_AlwaysAutoResize)) return;
-        if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
+        if (!ImGui::BeginPopupModal(title,nullptr,ImGuiWindowFlags_AlwaysAutoResize))
+        {
+            return;
+        }
+        if (ImGui::IsWindowAppearing())
+        {
+            ImGui::SetKeyboardFocusHere();
+        }
         const bool enter = ImGui::InputText(Label(label),&value,ImGuiInputTextFlags_EnterReturnsTrue);
         if (ImGui::Button(title) || enter)
         {
@@ -36,12 +42,20 @@ struct RenameDialog
                 apply(value);
                 ImGui::CloseCurrentPopup();
             }
-            catch (const std::exception& e) { error = e.what(); }
+            catch (const std::exception& e)
+            {
+                error = e.what();
+            }
         }
         ImGui::SameLine();
         if (ImGui::Button(Label("Cancel")) || ImGui::IsKeyPressed(ImGuiKey_Escape))
+        {
             ImGui::CloseCurrentPopup();
-        if (!error.empty()) ImGui::TextWrapped("%s",error.c_str());
+        }
+        if (!error.empty())
+        {
+            ImGui::TextWrapped("%s",error.c_str());
+        }
         ImGui::EndPopup();
     }
 };

@@ -27,7 +27,9 @@ static FlowDocument DecodeFlow(const std::string& json)
     {
         detail::CheckKeys(node, {"x", "y", "routes"});
         for (const auto& route : node.at("routes"))
+        {
             detail::CheckKeys(route, {"event", "filter", "count", "target"});
+        }
     }
     return data.get<FlowDocument>();
 }
@@ -62,7 +64,10 @@ std::optional<FlowDefinition> LoadFlow(const std::filesystem::path& file)
 
 std::optional<FlowDefinition> detail::LoadFlowFile(const std::filesystem::path& file, const EventRegistry* registry)
 {
-    if (file.empty() || !std::filesystem::exists(file)) return std::nullopt;
+    if (file.empty() || !std::filesystem::exists(file))
+    {
+        return std::nullopt;
+    }
     return BuildFlow(DecodeFlow(ReadJsonSource(file)), registry);
 }
 

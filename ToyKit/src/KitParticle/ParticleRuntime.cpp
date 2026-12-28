@@ -45,8 +45,14 @@ public:
         if (!mLight || spot != (dynamic_cast<SpotLightComponent*>(mLight.get()) != nullptr))
         {
             mLight.reset();
-            if (spot) mLight = std::make_unique<EmitterLight<SpotLightComponent>>(*this);
-            else mLight = std::make_unique<EmitterLight<PointLightComponent>>(*this);
+            if (spot)
+            {
+                mLight = std::make_unique<EmitterLight<SpotLightComponent>>(*this);
+            }
+            else
+            {
+                mLight = std::make_unique<EmitterLight<PointLightComponent>>(*this);
+            }
         }
         auto d = *light;
         d.position *= ref.scale;
@@ -89,12 +95,21 @@ ParticleComponent* AttachParticle(Actor& actor, const ParticleEffectDesc& defini
         return nullptr;
     }
     auto* effect = dynamic_cast<ParticleAttachment*>(reuse);
-    if (reuse && !effect) return nullptr;
-    if (!effect) effect = actor.CreateComponent<ParticleAttachment>();
+    if (reuse && !effect)
+    {
+        return nullptr;
+    }
+    if (!effect)
+    {
+        effect = actor.CreateComponent<ParticleAttachment>();
+    }
     effect->SetLight(definition.light, ref);
     effect->SetTexture(tex);
     effect->Configure(d);
-    if (play) effect->Play();
+    if (play)
+    {
+        effect->Play();
+    }
     return effect;
 }
 }

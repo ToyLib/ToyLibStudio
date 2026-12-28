@@ -12,10 +12,10 @@ struct Skeleton
     struct EvalNode
     {
         std::string name;
-        int         attachmentIndex { -1 };
+        int         attachmentIndex{-1};
         std::vector<unsigned int> boneIndices; // 同じノードを複数のスキンが参照できる
         // チャンネルがない場合は行列をそのまま使い、部分的なアニメーションでは下の成分別初期値を使う。
-        Matrix4     defaultTransform { Matrix4::Identity };
+        Matrix4     defaultTransform{Matrix4::Identity};
         Vector3 defaultPosition;
         Quaternion defaultRotation;
         Vector3 defaultScale;
@@ -23,18 +23,18 @@ struct Skeleton
     };
 
 
-    std::unordered_map<std::string, uint32_t> mBoneMapping {};
+    std::unordered_map<std::string, uint32_t> mBoneMapping{};
 
     // 各ボーンの姿勢評価で参照する。逆バインド行列の配列より前に置くと、
     // Apple M4 Pro の Release ビルドで行列のペアロードが生成されることを確認した。
-    Matrix4 mGlobalInverseTransform { Matrix4::Identity };
+    Matrix4 mGlobalInverseTransform{Matrix4::Identity};
 
     // スキンごとの joints 順に格納する。同名のボーンも含め、この配列長が固定パーツの開始位置になる。
     std::vector<Matrix4> mInverseBindMatrices;
 
-    size_t mAttachmentCount { 0 };
+    size_t mAttachmentCount{};
     std::vector<EvalNode> mEvalNodes;
-    int mRootEvalNodeIndex { -1 };
+    int mRootEvalNodeIndex{-1};
 };
 
 struct LocalTransform
@@ -42,7 +42,7 @@ struct LocalTransform
     Vector3 position;
     Quaternion rotation;
     Vector3 scale;
-    bool animated = false;
+    bool animated{};
 };
 using LocalPose = std::vector<LocalTransform>;
 using SkinningPalette = std::vector<Matrix4>;

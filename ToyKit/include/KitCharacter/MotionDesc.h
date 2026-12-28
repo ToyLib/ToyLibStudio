@@ -12,19 +12,19 @@ namespace toy::kit {
 struct MotionDesc
 {
     bool operator==(const MotionDesc&) const = default;
-    int idle          { 3 };
-    int wander        { 10 };
-    int returnHome    { 10 };
-    int alert         { 3 };
-    int flee          { 9 };
-    int observe       { 3 };
-    int chase         { 9 };
-    int attack        { 8 };
-    int retreat       { 9 };
-    int combatObserve { 3 };
-    int strafe        { 10 };
-    int hitReact      { 2 };
-    int death         { 0 };
+    int idle{3};
+    int wander{10};
+    int returnHome{10};
+    int alert{3};
+    int flee{9};
+    int observe{3};
+    int chase{9};
+    int attack{8};
+    int retreat{9};
+    int combatObserve{3};
+    int strafe{10};
+    int hitReact{2};
+    int death{};
     // PlayMotion 用の追加キー。標準の割り当てと同様にモデルごとのクリップ番号を保存する。
     std::map<std::string, int> custom{};
 };
@@ -39,7 +39,7 @@ struct MotionBinding
     const char* key;
     const char* label;
     int MotionDesc::* member;
-    bool once { false };
+    bool once{};
 
     // 戦闘設定の有無だけで共通項目を絞る。NPC 固有の項目を含める場合は CharacterDesc::UsesMotion を使う。
     bool AppliesTo(bool hasCombat) const

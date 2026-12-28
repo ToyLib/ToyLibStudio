@@ -175,29 +175,29 @@ private:
     std::string mPlacementId;
     CharacterCreateInfo mDesc;
 
-    toy::SkeletalMeshComponent* mMesh           { nullptr };
-    toy::ColliderComponent*     mCollider       { nullptr };
-    toy::ColliderComponent*     mAttackCollider { nullptr };
-    toy::GravityComponent*      mGravity        { nullptr };
+    toy::SkeletalMeshComponent* mMesh{};
+    toy::ColliderComponent*     mCollider{};
+    toy::ColliderComponent*     mAttackCollider{};
+    toy::GravityComponent*      mGravity{};
 
-    toy::AgentMoveComponent* mAgentMove  { nullptr };
-    toy::DirMoveComponent*   mDirMove    { nullptr };
-    toy::OrbitMoveComponent* mOrbitMove  { nullptr };
-    toy::MoveComponent*      mActiveMove { nullptr };
+    toy::AgentMoveComponent* mAgentMove{};
+    toy::DirMoveComponent*   mDirMove{};
+    toy::OrbitMoveComponent* mOrbitMove{};
+    toy::MoveComponent*      mActiveMove{};
 
-    toy::OrbitCameraComponent*  mOrbitCamera  { nullptr };
-    toy::FollowCameraComponent* mFollowCamera { nullptr };
+    toy::OrbitCameraComponent*  mOrbitCamera{};
+    toy::FollowCameraComponent* mFollowCamera{};
 
 
     std::optional<LockOnController> mLockOn;
     detail::CharacterCombat mCombat;
-    Vector3 mStageCenter = Vector3::Zero;
-    bool     mMovable  { true };
+    Vector3 mStageCenter{};
+    bool     mMovable{true};
 
-    bool mAutoCamera { true };
+    bool mAutoCamera{true};
     Signal<PlayModeEvent> mOnPlayModeChanged;
-    bool                  mWasLocked            { false };
-    bool                  mPlayModeEventEmitted { false }; // 初回は値に関わらず必ず1回通知する
+    bool                  mWasLocked{};
+    bool                  mPlayModeEventEmitted{}; // 初回は値に関わらず必ず1回通知する
 
     friend class runtime::CharacterRuntime;
     void RefreshStatus();
@@ -205,7 +205,7 @@ private:
     CharacterStatusRules mStatus;
     HitReceiver mReceiveHit;
     ActorHandle mNameActor;
-    toy::SoundComponent* mFootstepSound { nullptr };
+    toy::SoundComponent* mFootstepSound{};
     std::optional<Vector3> mFootstepPosition;
     Signal<DamageEvent> mOnDamaged;
     Signal<AttackHitEvent> mOnAttackHit;

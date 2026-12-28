@@ -9,7 +9,7 @@ enum class SkillUseResult
 {
     Success, NotLearned, NotUsableFromMenu, InvalidTarget, InsufficientResource, CoolingDown, Busy, NoEffect
 };
-struct SkillUseReport { SkillUseResult result; int healed = 0; };
+struct SkillUseReport { SkillUseResult result; int healed{}; };
 
 namespace skill_use {
 // メニューからの回復魔法の使用可否を、リソースを消費せずに判定する。

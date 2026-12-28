@@ -42,7 +42,7 @@ class PrimitiveComponent final : public MeshComponent
     bool SetShape(const geometry::PrimitiveSpec& shape);
 
     std::optional<geometry::PrimitiveSpec> mShape;
-    PrimitiveDrawMode mMode = PrimitiveDrawMode::Lit;
+    PrimitiveDrawMode mMode{PrimitiveDrawMode::Lit};
     std::shared_ptr<Material> mMaterial;
     std::shared_ptr<VertexArray> mLines;
 };

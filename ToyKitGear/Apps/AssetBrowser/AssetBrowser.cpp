@@ -75,7 +75,7 @@ struct Application::Workspace
     toy::SkeletalMeshComponent* skin;
     Thumbnails images;
     studio::Projects projects;
-    std::vector<Path> games = projects.FindGames();
+    std::vector<Path> games{projects.FindGames()};
     std::unique_ptr<Library> library;
     Path folder, target, selected, importSource;
     Kind kind{Kind::Folder};
@@ -214,7 +214,10 @@ struct Application::Workspace
         }
         Stop();
         auto logical = library->Logical(selected);
-        if (logical.empty()) throw std::runtime_error("File is outside the configured asset folders.");
+        if (logical.empty())
+        {
+            throw std::runtime_error("File is outside the configured asset folders.");
+        }
         auto tool = library->Designer(selected);
         if (!tool.empty())
         {
@@ -609,7 +612,10 @@ struct Application::Workspace
         else if (kind != Kind::Folder)
         {
             ImGui::SeparatorText(Tr("Read only"));
-            if (library->Managed(selected)) return;
+            if (library->Managed(selected))
+            {
+                return;
+            }
             ImGui::TextWrapped(Tr("Destination: %s"),Utf8(library->Logical(target)).c_str());
             if (ImGui::BeginCombo("##target",Tr("Choose Project folder")))
             {

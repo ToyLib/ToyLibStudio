@@ -11,20 +11,20 @@ struct LocalLightDesc
 {
     bool operator==(const LocalLightDesc&) const = default;
     std::string name;
-    LocalLightType type { LocalLightType::Point };
-    bool enabled { true };
-    Vector3 position { Vector3::Zero };
-    Vector3 target { 0, -1, 0 };
-    Vector3 color { Vector3::One };
-    float intensity { 3.f };
-    float radius { 28.f };
-    float constant { 1.f };
-    float linear { .09f };
-    float quadratic { .032f };
-    float innerAngle { 20.f };
-    float outerAngle { 30.f };
+    LocalLightType type{LocalLightType::Point};
+    bool enabled{true};
+    Vector3 position{};
+    Vector3 target{0, -1, 0};
+    Vector3 color{Vector3::One};
+    float intensity{3.f};
+    float radius{28.f};
+    float constant{1.f};
+    float linear{.09f};
+    float quadratic{.032f};
+    float innerAngle{20.f};
+    float outerAngle{30.f};
 
-    bool castShadow { false };
+    bool castShadow{};
 
     bool IsValid() const;
 };

@@ -42,7 +42,7 @@ public:
     }
 
 private:
-    size_t mSize {};
+    size_t mSize{};
     std::vector<void*> mMapped;
     std::vector<VkBuffer> mUBO;
     std::vector<VkDeviceMemory> mMem;

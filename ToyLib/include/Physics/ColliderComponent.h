@@ -106,13 +106,13 @@ private:
     ColliderHandle mHandle;
     
     // 判定を行うかどうかのフラグ
-    bool mEnabled       { true };
+    bool mEnabled{true};
     
     // 自動で生成されたバウンディングボリューム
     std::unique_ptr<BoundingVolumeComponent> mBoundingVolume;
     
     // 自分のコライダー種別（ビットフラグ）
-    uint32_t mFlags     { C_NONE };
+    uint32_t mFlags{C_NONE};
 
     Knockback mKnockback;
     IntParameters mHitParameters;
@@ -121,7 +121,7 @@ private:
     std::vector<ColliderHandle> mContacts;
     
     // Trigger当たっても反応しない
-    bool mIsTrigger     { false };
+    bool mIsTrigger{};
 };
 
 } // namespace toy

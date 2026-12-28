@@ -5,8 +5,8 @@ namespace toy {
 struct StartupSettings
 {
     std::string backend, language, theme;
-    bool developer = false;
-    bool editorWindow = false;
+    bool developer{};
+    bool editorWindow{};
 };
 
 // Read-only lookup for the launcher and tool contexts, before Application initialization.

@@ -14,32 +14,52 @@ public:
     bool TryStart(Character& body, const ActionRequest& request) override
     {
         const auto* player = body.MotionPlayer();
-        if (!player || !request.motion) return false;
+        if (!player || !request.motion)
+        {
+            return false;
+        }
         const auto& motion = *request.motion;
         if (!std::isfinite(motion.blendIn) || motion.blendIn < 0 ||
             !std::isfinite(motion.blendOut) || motion.blendOut < 0)
+        {
             return false;
+        }
 
         const auto it = clips->find(motion.name);
-        if (it == clips->end()) return false;
+        if (it == clips->end())
+        {
+            return false;
+        }
         clip = it->second;
         loop = motion.loop;
         blendOut = motion.blendOut;
         if (loop)
+        {
             body.CrossFadeAnimation(clip, motion.blendIn);
+        }
         else
+        {
             body.PlayAnimationOnce(clip, OnceOptions{.blendIn = motion.blendIn, .blendOut = blendOut, .next = idle});
+        }
         return Playing(*player);
     }
 
     ActionStatus Update(Character& body, float) override
     {
         const auto* player = body.MotionPlayer();
-        if (!player) return ActionStatus::Failed;
-        if (Playing(*player)) return ActionStatus::Running;
+        if (!player)
+        {
+            return ActionStatus::Failed;
+        }
+        if (Playing(*player))
+        {
+            return ActionStatus::Running;
+        }
         if (!loop && ((player->IsLooping() && player->CurrentClip() == idle) ||
                       (player->CurrentClip() == clip && player->IsFinished())))
+        {
             return ActionStatus::Completed;
+        }
         return ActionStatus::Cancelled;
     }
 
@@ -48,7 +68,9 @@ public:
         // 割り込んだ技や被弾・死亡モーションを待機で上書きしない。
         const auto* player = body.MotionPlayer();
         if (run.status == ActionStatus::Cancelled && !body.IsDefeated() && player && Playing(*player))
+        {
             body.CrossFadeAnimation(idle, blendOut);
+        }
         return {};
     }
 
@@ -59,9 +81,9 @@ private:
     }
     std::shared_ptr<const character::MotionClips> clips;
     int idle;
-    int clip = -1;
-    float blendOut = 0;
-    bool loop = false;
+    int clip{-1};
+    float blendOut{};
+    bool loop{};
 };
 
 ActionSpec MakePlayMotionAction(const CharacterDesc& data)

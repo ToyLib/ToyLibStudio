@@ -85,9 +85,9 @@ public:
 
 private:
     ParticleDesc mDesc;
-    ParticleState mState = ParticleState::Stopped;
-    bool mPaused = false;
-    float mTime = 0.f;
-    float mDrain = 0.f;
+    ParticleState mState{ParticleState::Stopped};
+    bool mPaused{};
+    float mTime{};
+    float mDrain{};
 };
 } // namespace toy

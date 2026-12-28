@@ -41,7 +41,10 @@ CharacterResolver CharacterResolver::ForProject(const DefinitionPaths& paths, co
             switch (ReadBehaviorCatalog(registry, paths, file, linked))
             {
             case CatalogResult::Missing:
-                if (!linked) registry.catalogStatus = "Kit 標準のみ。ゲーム API 未検証";
+                if (!linked)
+                {
+                    registry.catalogStatus = "Kit 標準のみ。ゲーム API 未検証";
+                }
                 break;
             case CatalogResult::Imported:
                 registry.catalogStatus = "生成済み API を参照中。ゲーム固有の C++ 実装は未リンクです。";
@@ -132,19 +135,34 @@ std::shared_ptr<const LuaModules> CharacterDefinitions::Modules(const Path& loca
 {
     namespace fs = std::filesystem;
     const auto key = std::pair{Absolute(local).lexically_normal(), Absolute(utilities).lexically_normal()};
-    if (auto it = modules.find(key); it != modules.end()) return it->second;
+    if (auto it = modules.find(key); it != modules.end())
+    {
+        return it->second;
+    }
     auto result = std::make_shared<LuaModules>();
     // 動的な名前や入れ子の require にも対応するため、許可された直下の候補を一括取得する。
     auto collect = [&](const Path& dir, std::string_view prefix) {
         std::error_code ec;
-        if (dir.empty() || !fs::is_directory(fs::symlink_status(dir, ec))) return;
-        if (!prefix.empty() && !fs::is_directory(fs::symlink_status(dir.parent_path(), ec))) return;
+        if (dir.empty() || !fs::is_directory(fs::symlink_status(dir, ec)))
+        {
+            return;
+        }
+        if (!prefix.empty() && !fs::is_directory(fs::symlink_status(dir.parent_path(), ec)))
+        {
+            return;
+        }
         for (const auto& entry : fs::directory_iterator(dir))
         {
             const auto& file = entry.path();
-            if (file.extension() != ".lua" || !fs::is_regular_file(entry.symlink_status(ec))) continue;
+            if (file.extension() != ".lua" || !fs::is_regular_file(entry.symlink_status(ec)))
+            {
+                continue;
+            }
             const auto name = file.stem().string();
-            if (!LuaModules::ValidName(name)) continue;
+            if (!LuaModules::ValidName(name))
+            {
+                continue;
+            }
             try
             {
                 result->sources.emplace(std::string(prefix) + name,
@@ -164,7 +182,10 @@ std::shared_ptr<const LuaModules> CharacterDefinitions::Modules(const Path& loca
 
 CharacterDefinitions::CharacterDefinitions(const DefinitionPaths& paths, std::shared_ptr<const ParticleCatalog> catalog)
 {
-    if (!catalog) throw std::invalid_argument("Missing particle catalog");
+    if (!catalog)
+    {
+        throw std::invalid_argument("Missing particle catalog");
+    }
     particles.emplace(Absolute(paths.Directory(DefinitionPaths::Particles)), std::move(catalog));
 }
 
@@ -183,17 +204,28 @@ void CharacterDefinitions::Clear()
 const SkillProjectile& CharacterDefinitions::Projectile(const DefinitionPaths& paths, const std::string& id)
 {
     if (!paths.Enabled() || !DefinitionPaths::ValidId(id))
+    {
         throw std::invalid_argument("Invalid projectile reference: " + id);
+    }
     const auto file = paths.Resolve(DefinitionPaths::Projectile(id));
     const auto directory = Absolute(paths.Directory(DefinitionPaths::Particles));
     const ProjectileKey key{Absolute(file), directory, Absolute(paths.Directory(DefinitionPaths::ProjectileScripts))};
-    if (auto it = projectiles.find(key); it != projectiles.end()) return it->second;
-    if (auto it = failedProjectiles.find(key); it != failedProjectiles.end()) std::rethrow_exception(it->second);
+    if (auto it = projectiles.find(key); it != projectiles.end())
+    {
+        return it->second;
+    }
+    if (auto it = failedProjectiles.find(key); it != failedProjectiles.end())
+    {
+        std::rethrow_exception(it->second);
+    }
     try
     {
         auto asset = ResolveProjectile(paths, file, sources);
         auto& catalog = particles[directory];
-        if (!catalog) catalog = std::make_shared<ParticleCatalog>(ReadParticleCatalog(paths));
+        if (!catalog)
+        {
+            catalog = std::make_shared<ParticleCatalog>(ReadParticleCatalog(paths));
+        }
         auto effects = ResolveProjectileParticles(*catalog, asset.desc);
         return projectiles.emplace(key, SkillProjectile{std::move(asset), std::move(effects)}).first->second;
     }

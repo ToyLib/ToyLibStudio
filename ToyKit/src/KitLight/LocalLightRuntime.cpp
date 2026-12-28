@@ -25,7 +25,10 @@ void ConfigureLocalLight(PointLightComponent& light, const LocalLightDesc& d)
 
 PointLightComponent* ApplyLocalLight(Actor& actor, const LocalLightDesc& d, PointLightComponent* light)
 {
-    if (light && light->GetOwner() != &actor) throw std::invalid_argument("Light belongs to another actor");
+    if (light && light->GetOwner() != &actor)
+    {
+        throw std::invalid_argument("Light belongs to another actor");
+    }
     const bool spot = d.type == LocalLightType::Spot;
     if (light && spot != (dynamic_cast<SpotLightComponent*>(light) != nullptr))
     {
@@ -33,7 +36,9 @@ PointLightComponent* ApplyLocalLight(Actor& actor, const LocalLightDesc& d, Poin
         light = nullptr;
     }
     if (!light)
+    {
         light = spot ? actor.CreateComponent<SpotLightComponent>() : actor.CreateComponent<PointLightComponent>();
+    }
     ConfigureLocalLight(*light, d);
     return light;
 }
@@ -41,8 +46,14 @@ PointLightComponent* ApplyLocalLight(Actor& actor, const LocalLightDesc& d, Poin
 void SyncLocalLights(Actor& actor, const std::vector<LocalLightDesc>& lights,
                      std::vector<PointLightComponent*>& slots)
 {
-    for (size_t i = lights.size(); i < slots.size(); ++i) actor.RemoveComponent(slots[i]);
+    for (size_t i = lights.size(); i < slots.size(); ++i)
+    {
+        actor.RemoveComponent(slots[i]);
+    }
     slots.resize(lights.size());
-    for (size_t i = 0; i < lights.size(); ++i) slots[i] = ApplyLocalLight(actor, lights[i], slots[i]);
+    for (size_t i = 0; i < lights.size(); ++i)
+    {
+        slots[i] = ApplyLocalLight(actor, lights[i], slots[i]);
+    }
 }
 }

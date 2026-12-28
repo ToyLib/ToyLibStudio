@@ -41,8 +41,8 @@ private:
     void SyncViews();
     std::unique_ptr<StandaloneActor> mSky, mScreen, mSpace;
     Application& mApp;
-    bool mActive = false;
-    float mSeconds = 0;
+    bool mActive{};
+    float mSeconds{};
     EnvironmentSettings mSettings{};
     EnvironmentState mState{};
     std::optional<EnvironmentSettings::Lighting> mPrevious;

@@ -11,15 +11,29 @@ namespace toy::kit {
 std::string SceneLayoutDesc::NextTargetId(std::string type) const
 {
     constexpr std::string_view prefix = "Object/";
-    if (type.starts_with(prefix)) type.erase(0, prefix.size());
-    if (!DefinitionPaths::ValidId(type)) type = "Target";
+    if (type.starts_with(prefix))
+    {
+        type.erase(0, prefix.size());
+    }
+    if (!DefinitionPaths::ValidId(type))
+    {
+        type = "Target";
+    }
     std::unordered_set<std::string> used;
     for (const auto* items : {&npcs, &companions, &staticObjects})
-        for (const auto& item : *items) used.insert(item.targetId);
+    {
+        for (const auto& item : *items)
+        {
+            used.insert(item.targetId);
+        }
+    }
     for (size_t n = 1; ; ++n)
     {
         auto id = type + std::to_string(n);
-        if (!used.contains(id)) return id;
+        if (!used.contains(id))
+        {
+            return id;
+        }
     }
 }
 } // namespace toy::kit
@@ -228,8 +242,10 @@ void ValidatePrimitive(const PrimitiveDesc& p, const Vector3& position, const Qu
             Number(shape.width, "width", true);
             Number(shape.depth, "depth", true);
             if constexpr (std::is_same_v<T, primitive::Grid>)
+            {
                 Require(shape.xDivisions > 0 && shape.xDivisions <= 512 &&
                         shape.zDivisions > 0 && shape.zDivisions <= 512, "grid divisions must be 1..512");
+            }
         }
         else if constexpr (std::is_same_v<T, primitive::Ring>)
         {
@@ -240,9 +256,14 @@ void ValidatePrimitive(const PrimitiveDesc& p, const Vector3& position, const Qu
         else
         {
             Number(shape.radius, "radius", true);
-            if constexpr (!std::is_same_v<T, primitive::Sphere>) Number(shape.height, "height", true);
+            if constexpr (!std::is_same_v<T, primitive::Sphere>)
+            {
+                Number(shape.height, "height", true);
+            }
             if constexpr (std::is_same_v<T, primitive::Capsule>)
+            {
                 Require(shape.height / 2 >= shape.radius, "capsule height must include both ends");
+            }
         }
     }, p.shape);
 }
@@ -302,12 +323,16 @@ void ValidateSceneLayout(const SceneLayoutDesc& scene, std::string& location)
     location = "capturePresets";
     std::unordered_set<std::string> captures;
     for (const auto& id : scene.capturePresets)
+    {
         Require(DefinitionPaths::ValidId(id) && captures.insert(id).second, "invalid or duplicate capture preset: " + id);
+    }
     if (const auto& color = scene.boundaryColor)
     {
         location = "boundaryColor";
         for (float component : {color->x, color->y, color->z})
+        {
             Require(component >= 0 && component <= 1, "expected RGB components in [0,1]");
+        }
     }
     if (const auto& style = scene.dialogueStyle)
     {

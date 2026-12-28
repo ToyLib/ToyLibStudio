@@ -102,7 +102,10 @@ VkDescriptorSet VKRenderer::AcquireSkinnedSet(const Matrix4* palette, uint32_t p
         }
         if (s.mem != VK_NULL_HANDLE)
         {
-            if (s.mapped) vkUnmapMemory(mContext.Device(), s.mem);
+            if (s.mapped)
+            {
+                vkUnmapMemory(mContext.Device(), s.mem);
+            }
             s.mapped = nullptr;
             vkFreeMemory(mContext.Device(), s.mem, nullptr);
             s.mem = VK_NULL_HANDLE;

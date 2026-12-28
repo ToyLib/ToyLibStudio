@@ -9,7 +9,9 @@ namespace toy::kit {
 void HudBindings::CheckBindingId(const std::string& id) const
 {
     if (!installingLayout && StandardHud::Find(id))
+    {
         throw std::invalid_argument("Reserved HUD ID: " + id);
+    }
 }
 
 void HudBindings::Bind(std::string id, HudSlotType type, UIRect fallback, Apply apply, Visible visible, Show show)
@@ -69,8 +71,14 @@ void HudBindings::SetLayout(HudLayoutDesc layout, const UIRect& root)
     {
         struct Reset { bool& flag; ~Reset() { flag = false; } } reset{installingLayout};
         installingLayout = true;
-        if (syncStandardHud) syncStandardHud(current);
-        if (createWidget) SyncWidgets();
+        if (syncStandardHud)
+        {
+            syncStandardHud(current);
+        }
+        if (createWidget)
+        {
+            SyncWidgets();
+        }
     }
     UpdateValues();
     Refresh(root);

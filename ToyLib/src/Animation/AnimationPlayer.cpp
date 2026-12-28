@@ -28,9 +28,9 @@ namespace
     struct LoopSample
     {
         std::weak_ptr<Mesh> mesh;
-        uint32_t revision = 0;
-        int clip = -1;
-        float time = 0;
+        uint32_t revision{};
+        int clip{-1};
+        float time{};
         std::string fixedNode;
         LocalPose pose;
         SkinningPalette palette;

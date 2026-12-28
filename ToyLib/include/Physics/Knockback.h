@@ -6,9 +6,9 @@ namespace toy {
 struct Knockback
 {
     bool operator==(const Knockback&) const = default;
-    bool enabled   { true };
-    float distance { 1.2f };
-    float duration { 0.15f };
+    bool enabled{true};
+    float distance{1.2f};
+    float duration{0.15f};
 };
 
 } // namespace toy

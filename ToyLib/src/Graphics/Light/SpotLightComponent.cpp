@@ -16,7 +16,10 @@ void SpotLightComponent::SetConeAngles(float innerDegrees, float outerDegrees)
 Vector3 SpotLightComponent::GetDirection() const
 {
     Matrix4 world;
-    if (!LightWorld(world)) return Vector3::Zero;
+    if (!LightWorld(world))
+    {
+        return Vector3::Zero;
+    }
     return Vector3::Normalize(Vector3::Transform(mLocalDirection, world, 0.f));
 }
 

@@ -79,11 +79,19 @@ ScenarioRoute Route(const Json& item)
     {
         auto& emission = route.emission.emplace();
         emission.event = Required(item, "event");
-        if (item.contains("payload")) emission.payload = detail::ReadFields(item.at("payload"));
-        if (item.contains("scope")) emission.scope = ParseEventScope(Required(item,"scope"));
+        if (item.contains("payload"))
+        {
+            emission.payload = detail::ReadFields(item.at("payload"));
+        }
+        if (item.contains("scope"))
+        {
+            emission.scope = ParseEventScope(Required(item,"scope"));
+        }
     }
     else if (item.contains("payload") || item.contains("scope"))
+    {
         throw std::invalid_argument("Scenario payload or scope requires event");
+    }
     return route;
 }
 } // namespace
@@ -107,7 +115,9 @@ static ScenarioDocument DecodeScenario(const std::string& json)
         {
             const auto& pos = item.at("editorPos");
             if (!pos.is_array() || pos.size() != 2 || !pos[0].is_number() || !pos[1].is_number())
+            {
                 throw std::invalid_argument("Invalid editorPos: " + id);
+            }
             line.editorPos = pos.get<std::array<float, 2>>();
         }
         line.speaker = item.value("speaker", "");
@@ -174,29 +184,53 @@ std::string ScenarioJson(const ScenarioDocument& document)
     document.Build();
     Json root{{"eventID", document.eventID}, {"start", document.start}};
     auto writeRoute = [](Json& item, const ScenarioRoute& route) {
-        if (!route.next.empty()) item["next"] = route.next;
+        if (!route.next.empty())
+        {
+            item["next"] = route.next;
+        }
         if (route.emission)
         {
             const auto& emission = *route.emission;
             item["event"] = emission.event;
-            if (!emission.payload.empty()) item["payload"] = detail::WriteFields(emission.payload);
-            if (emission.scope) item["scope"] = ToString(*emission.scope);
+            if (!emission.payload.empty())
+            {
+                item["payload"] = detail::WriteFields(emission.payload);
+            }
+            if (emission.scope)
+            {
+                item["scope"] = ToString(*emission.scope);
+            }
         }
     };
     for (const auto& node : document.nodes)
     {
         Json item{{"id", node.id}, {"text", node.text}};
-        if (!node.speaker.empty()) item["speaker"] = node.speaker;
-        if (node.editorPos) item["editorPos"] = *node.editorPos;
-        if (node.environment) item["environment"]["id"] = *node.environment;
+        if (!node.speaker.empty())
+        {
+            item["speaker"] = node.speaker;
+        }
+        if (node.editorPos)
+        {
+            item["editorPos"] = *node.editorPos;
+        }
+        if (node.environment)
+        {
+            item["environment"]["id"] = *node.environment;
+        }
         if (node.camera)
         {
             const auto& camera = *node.camera;
             Json look{{"actor", camera.actor}, {"offset", camera.offset}};
-            if (!camera.marker.empty()) look["marker"] = camera.marker;
+            if (!camera.marker.empty())
+            {
+                look["marker"] = camera.marker;
+            }
             item["camera"] = {{"position", camera.position}, {"lookAt", look}, {"duration", camera.duration}};
         }
-        if (node.choices.empty()) writeRoute(item, node.routes.front());
+        if (node.choices.empty())
+        {
+            writeRoute(item, node.routes.front());
+        }
         else
         {
             item["defaultChoice"] = node.defaultChoice;
@@ -249,7 +283,9 @@ ResolvedScenarios ReadScenarios(const DefinitionPaths& paths)
             auto scenario = LoadScenario(file.path());
             entry.id = scenario.eventID;
             if (!result.definitions.try_emplace(entry.id, std::move(scenario)).second)
+            {
                 duplicates.insert(entry.id);
+            }
         }
         catch (const std::exception& e)
         {
@@ -258,9 +294,17 @@ ResolvedScenarios ReadScenarios(const DefinitionPaths& paths)
         entries.push_back(std::move(entry));
     }
     // 走査順によって採用されるファイルが変わらないよう、重複した全件を除外する。
-    for (const auto& id : duplicates) result.definitions.erase(id);
+    for (const auto& id : duplicates)
+    {
+        result.definitions.erase(id);
+    }
     for (auto& entry : entries)
-        if (duplicates.contains(entry.id)) entry.error = "Duplicate eventID";
+    {
+        if (duplicates.contains(entry.id))
+        {
+            entry.error = "Duplicate eventID";
+        }
+    }
     std::sort(entries.begin(), entries.end(), [](const auto& a, const auto& b) {
         return a.id == b.id ? a.file < b.file : a.id < b.id;
     });

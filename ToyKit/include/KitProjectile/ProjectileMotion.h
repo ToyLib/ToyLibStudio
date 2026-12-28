@@ -28,7 +28,7 @@ public:
 
 private:
     ProjectileBehavior mBehavior;
-    float mElapsed = 0;
+    float mElapsed{};
     Vector3 mDirection;
     float mSpeed;
     float mChargeRemaining;

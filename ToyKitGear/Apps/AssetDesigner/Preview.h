@@ -39,7 +39,10 @@ inline void DefaultLighting(toy::Application& app)
 
 inline void ReleaseActor(toy::Actor*& actor)
 {
-    if (actor) actor->DestroyActor();
+    if (actor)
+    {
+        actor->DestroyActor();
+    }
     actor = nullptr;
 }
 
@@ -53,7 +56,10 @@ inline Matrix4 Orbit(toy::Application& app, const Vector3& target, float& yaw, f
         yaw += io.MouseDelta.x * .01f;
         pitch = std::clamp(pitch + io.MouseDelta.y * .01f, -1.54f, 1.54f);
     }
-    if (ImGui::IsItemHovered()) distance = std::max(.05f, distance * std::pow(.85f, io.MouseWheel));
+    if (ImGui::IsItemHovered())
+    {
+        distance = std::max(.05f, distance * std::pow(.85f, io.MouseWheel));
+    }
     const Vector3 dir(std::sin(yaw)*std::cos(pitch), std::sin(pitch), std::cos(yaw)*std::cos(pitch));
     auto view = Matrix4::CreateLookAt(target + dir * distance, target, Vector3::UnitY);
     app.GetCameraManager()->SetManualView(view);

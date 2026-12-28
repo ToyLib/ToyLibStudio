@@ -5,23 +5,23 @@ namespace toy {
 // Graphics commands recorded by VKRenderer, including captures and post effects.
 struct VKDrawStats
 {
-    unsigned int pipelineBindCount {};
-    unsigned int pipelineBindSkips {};
-    unsigned int descriptorBindCount {}; // vkCmdBindDescriptorSets calls, excluding push descriptors
-    unsigned int descriptorBindSkips {};
-    unsigned int vertexBindCount {};
-    unsigned int vertexBindSkips {};
-    unsigned int indexBindCount {};
-    unsigned int indexBindSkips {};
-    unsigned int paletteCacheHits {};
-    unsigned int paletteUploads {};
-    unsigned long long paletteUploadBytes {};
+    unsigned int pipelineBindCount{};
+    unsigned int pipelineBindSkips{};
+    unsigned int descriptorBindCount{}; // vkCmdBindDescriptorSets calls, excluding push descriptors
+    unsigned int descriptorBindSkips{};
+    unsigned int vertexBindCount{};
+    unsigned int vertexBindSkips{};
+    unsigned int indexBindCount{};
+    unsigned int indexBindSkips{};
+    unsigned int paletteCacheHits{};
+    unsigned int paletteUploads{};
+    unsigned long long paletteUploadBytes{};
 };
 
 struct DebugInfo
 {
-    unsigned int drawCallCount {};
-    unsigned int queuedItemCount {}; // バケット間の重複を含まない RenderQueue の要素数
+    unsigned int drawCallCount{};
+    unsigned int queuedItemCount{}; // バケット間の重複を含まない RenderQueue の要素数
 };
 
 //=============================================================================
@@ -31,11 +31,11 @@ struct DebugInfo
 //=============================================================================
 struct RenderStats
 {
-    VKDrawStats vk {};
-    DebugInfo main {};
-    DebugInfo capture {};
-    unsigned int captureCount {};    // キュー構築まで進んだキャプチャ数
-    unsigned int shadowDrawCallCount {}; // main.drawCallCount の内数（全カスケード）
+    VKDrawStats vk{};
+    DebugInfo main{};
+    DebugInfo capture{};
+    unsigned int captureCount{};    // キュー構築まで進んだキャプチャ数
+    unsigned int shadowDrawCallCount{}; // main.drawCallCount の内数（全カスケード）
 
     void AddDrawCall(bool isCapture)
     {

@@ -35,15 +35,15 @@ public:
 private:
     std::function<Actor*()> mResolveCenter;
 
-    float mOrbitRadius        { 5.0f };        // 現在の距離
-    float mMinRadius          { 1.0f };
-    float mMaxRadius          { 30.0f };
+    float mOrbitRadius{5.0f};        // 現在の距離
+    float mMinRadius{1.0f};
+    float mMaxRadius{30.0f};
 
     // ProcessInput で mForwardSpeed / mRightSpeed に入れるときの上限値
-    float mMaxOrbitSpeed      { 5.0f };      // 円周方向の最大速度
-    float mMaxRadialSpeed     { 6.0f };     // 半径方向の最大速度
+    float mMaxOrbitSpeed{5.0f};      // 円周方向の最大速度
+    float mMaxRadialSpeed{6.0f};     // 半径方向の最大速度
 
-    float mCurrentAngle       {};       // デバッグ用
+    float mCurrentAngle{};       // デバッグ用
 };
 
 } // namespace toy

@@ -24,13 +24,16 @@ struct PhaseEditor
     RenameDialog renamePhase;
     std::vector<fs::path> scenes;
     std::vector<std::string> tracks;
-    bool focus = false;
-    int focusRoute = -1;
+    bool focus{};
+    int focusRoute{-1};
 
     void ScanScenes(const toy::kit::DefinitionPaths& paths)
     {
         std::vector<fs::path> found;
-        for (const auto& id : toy::kit::SceneCatalog(paths).ids) found.push_back(paths.Resolve(toy::kit::DefinitionPaths::Scene(id)));
+        for (const auto& id : toy::kit::SceneCatalog(paths).ids)
+        {
+            found.push_back(paths.Resolve(toy::kit::DefinitionPaths::Scene(id)));
+        }
         scenes = std::move(found);
     }
 
@@ -75,7 +78,10 @@ struct PhaseEditor
         for (size_t i = 0; i < ids.size(); ++i)
         {
             const auto& phase = Phases().at(ids[i]);
-            for (const auto& route : phase.transitions) append(route.next);
+            for (const auto& route : phase.transitions)
+            {
+                append(route.next);
+            }
         }
         for (const auto& [id, phase] : Phases())
         {
@@ -197,16 +203,28 @@ struct PhaseEditor
                     ImGui::SameLine();
                     if (ImGui::SmallButton(Label("Move up")))
                     {
-                        if constexpr (std::is_same_v<T,toy::kit::PhaseScenario>) draft.MoveTriggerUp(selected,i);
-                        else std::swap(items[i],items[i-1]);
+                        if constexpr (std::is_same_v<T,toy::kit::PhaseScenario>)
+                        {
+                            draft.MoveTriggerUp(selected,i);
+                        }
+                        else
+                        {
+                            std::swap(items[i],items[i-1]);
+                        }
                     }
                 }
                 ImGui::PopID();
                 ImGui::Spacing();
                 if (remove)
                 {
-                    if constexpr (std::is_same_v<T,toy::kit::PhaseScenario>) draft.RemoveTrigger(selected,i);
-                    else items.erase(items.begin()+i);
+                    if constexpr (std::is_same_v<T,toy::kit::PhaseScenario>)
+                    {
+                        draft.RemoveTrigger(selected,i);
+                    }
+                    else
+                    {
+                        items.erase(items.begin()+i);
+                    }
                     break;
                 }
             }
@@ -218,7 +236,7 @@ struct PhaseEditor
         ImGui::PopID();
     }
 
-    bool matrix = false;
+    bool matrix{};
 
     // 未指定のセルは表示するだけで JSON に書き込まない。
     void Cell(toy::kit::PhaseDefinition& phase, bool enemy, const std::string& id)
@@ -229,10 +247,21 @@ struct PhaseEditor
         if (enemy)
         {
             for (const auto& [name, state] : toy::kit::SpawnerStates)
-                if (phase.Spawner(id) == state) current = name;
+            {
+                if (phase.Spawner(id) == state)
+                {
+                    current = name;
+                }
+            }
         }
-        else if (phase.npcs.contains(id) && phase.npcs.at(id) == toy::kit::NPCState::ExitStage) current = "ExitStage";
-        else if (phase.Present(id)) current = "Present";
+        else if (phase.npcs.contains(id) && phase.npcs.at(id) == toy::kit::NPCState::ExitStage)
+        {
+            current = "ExitStage";
+        }
+        else if (phase.Present(id))
+        {
+            current = "Present";
+        }
         const auto color = toy::kit::gear::theme::IsLight() ?
             (current == "Paused" ? ImVec4(1,.89f,.68f,1) :
              current == "Once" ? ImVec4(.87f,.81f,1,1) :
@@ -245,8 +274,14 @@ struct PhaseEditor
         ImGui::PushStyleColor(ImGuiCol_FrameBg,color);
         ImGui::SetNextItemWidth(-1);
         auto caption = [](const std::string& state) {
-            if (state == "Inactive") return Tr("Inactive##Phase");
-            if (state == "Active") return Tr("Active##Phase");
+            if (state == "Inactive")
+            {
+                return Tr("Inactive##Phase");
+            }
+            if (state == "Active")
+            {
+                return Tr("Active##Phase");
+            }
             return Tr(state.c_str());
         };
         if (ImGui::BeginCombo("##state",caption(current)))
@@ -260,8 +295,14 @@ struct PhaseEditor
                     }
                 }
             };
-            if (enemy) options(toy::kit::SpawnerStates);
-            else options(toy::kit::NPCStates);
+            if (enemy)
+            {
+                options(toy::kit::SpawnerStates);
+            }
+            else
+            {
+                options(toy::kit::NPCStates);
+            }
             ImGui::EndCombo();
         }
         ImGui::PopStyleColor();
@@ -286,8 +327,14 @@ struct PhaseEditor
                                        Tr(enemy ? "Unknown spawner" : "Unknown NPC"), id.c_str());
                     if (ImGui::SmallButton(Label("Remove reference")))
                     {
-                        if (enemy) phase.SetState(id, toy::kit::SpawnerState::Inactive);
-                        else phase.SetState(id, toy::kit::NPCState::Absent);
+                        if (enemy)
+                        {
+                            phase.SetState(id, toy::kit::SpawnerState::Inactive);
+                        }
+                        else
+                        {
+                            phase.SetState(id, toy::kit::NPCState::Absent);
+                        }
                     }
                     ImGui::PopID();
                     ImGui::PopID();
@@ -306,25 +353,37 @@ struct PhaseEditor
         }
         const auto flags = ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInner |
             ImGuiTableFlags_Resizable | (full ? ImGuiTableFlags_ScrollX | ImGuiTableFlags_ScrollY : 0);
-        if (!ImGui::BeginTable("SpawnStates",static_cast<int>(columns.size()+1),flags)) return;
+        if (!ImGui::BeginTable("SpawnStates",static_cast<int>(columns.size()+1),flags))
+        {
+            return;
+        }
         ImGui::TableSetupColumn(Tr("Placement ID"),ImGuiTableColumnFlags_WidthFixed,full ? 205.f : 130.f);
         for (const auto& name : columns)
         {
             ImGui::TableSetupColumn(name.c_str(),full ? ImGuiTableColumnFlags_WidthFixed : ImGuiTableColumnFlags_WidthStretch,
                                     full ? std::max(155.f,ImGui::CalcTextSize(name.c_str()).x+28) : 1.f);
         }
-        if (full) ImGui::TableSetupScrollFreeze(1,1);
+        if (full)
+        {
+            ImGui::TableSetupScrollFreeze(1,1);
+        }
         ImGui::TableHeadersRow();
         for (bool enemy : {true,false})
         {
             const auto& ids = enemy ? draft.placements.spawners : draft.placements.npcs;
-            if (ids.empty()) continue;
+            if (ids.empty())
+            {
+                continue;
+            }
             ImGui::TableNextRow();
             ImGui::TableSetColumnIndex(0);
             ImGui::TextColored(toy::kit::gear::theme::Accent(),"%s",Tr(enemy ? "Enemy spawners" : "NPC"));
             for (const auto& id : ids)
             {
-                if (id.empty()) continue;
+                if (id.empty())
+                {
+                    continue;
+                }
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex(0);
                 ImGui::AlignTextToFramePadding();
@@ -357,8 +416,14 @@ struct PhaseEditor
             int mode = setting ? 1 : 0;
             if (ImGui::Combo(Label(label), &mode, choices, IM_ARRAYSIZE(choices)))
             {
-                if (mode) setting = initial;
-                else setting.reset();
+                if (mode)
+                {
+                    setting = initial;
+                }
+                else
+                {
+                    setting.reset();
+                }
             }
         };
         source("Weather", phase.weather, toy::WeatherType::CLEAR);
@@ -367,7 +432,9 @@ struct PhaseEditor
             const auto& names = toy::kit::WeatherNames;
             int type = static_cast<int>(*phase.weather);
             if (ImGui::Combo(Label("Weather type"), &type, names, IM_ARRAYSIZE(names)))
+            {
                 phase.weather = static_cast<toy::WeatherType>(type);
+            }
         }
         source("Time of day", phase.time, toy::kit::PhaseTime{});
         if (auto& time = phase.time)
@@ -380,7 +447,9 @@ struct PhaseEditor
         }
         source("BGM", phase.bgm, toy::kit::SceneAudioDesc{});
         if (phase.bgm)
+        {
             toy::kit::gear::DrawBGMFields(*phase.bgm, paths, tracks, "Stop music when the phase starts.");
+        }
     }
 
     void Transitions(const toy::kit::EventRegistry& registry, const toy::kit::DefinitionPaths& paths)
@@ -439,14 +508,26 @@ struct PhaseEditor
             }
             ImGui::PushID(it->first.c_str());
             ImGui::TextWrapped("%s / %s", it->first.c_str(), Tr("Configure an NPC interaction first."));
-            if (ImGui::SmallButton(Label("Remove reference"))) it = phase.interactions.erase(it);
-            else ++it;
+            if (ImGui::SmallButton(Label("Remove reference")))
+            {
+                it = phase.interactions.erase(it);
+            }
+            else
+            {
+                ++it;
+            }
             ImGui::PopID();
         }
         for (const auto& [id, spec] : draft.placements.interactions)
         {
-            if (!spec.IsCollect() && !phase.Present(id)) continue;
-            if (!spec.IsCollect()) targets.push_back(id);
+            if (!spec.IsCollect() && !phase.Present(id))
+            {
+                continue;
+            }
+            if (!spec.IsCollect())
+            {
+                targets.push_back(id);
+            }
             ImGui::PushID(id.c_str());
             const auto& types = draft.placements.collectibleTypes;
             const auto type = types.contains(id) ? types.at(id) : std::string{};
@@ -463,7 +544,10 @@ struct PhaseEditor
         std::vector<std::string> scenarios;
         for (const auto& entry : entries)
         {
-            if (entry.error.empty()) scenarios.push_back(entry.id);
+            if (entry.error.empty())
+            {
+                scenarios.push_back(entry.id);
+            }
         }
         Items(phase.events,"events","Scenario triggers",
               {npc,scenarios.empty() ? "" : scenarios.front()},[&](auto& item) {
@@ -471,7 +555,9 @@ struct PhaseEditor
             if (ImGui::BeginCombo(Label("Start condition"), Tr(automatic ? "Phase start" : "Scene Slot")))
             {
                 if (ImGui::Selectable(Tr("Scene Slot"), !automatic) && automatic)
+                {
                     item = {npc,item.scenario};
+                }
                 const bool alreadySet = std::ranges::any_of(phase.events, [](const auto& row) {
                     return row.startDelay.has_value();
                 });
@@ -489,7 +575,9 @@ struct PhaseEditor
             if (item.startDelay)
             {
                 if (ImGui::InputFloat(Label("Start delay (s)"), &*item.startDelay))
+                {
                     *item.startDelay = std::max(0.f, *item.startDelay);
+                }
             }
             else
             {
@@ -503,11 +591,16 @@ struct PhaseEditor
                 const auto& base = it->second;
                 ImGui::TextDisabled("%s → StartScenario", item.signal.c_str());
                 ImGui::InputText(Label("Player role"), &item.playerRole);
-                if (!phase.InteractionEnabled(item.target, base)) ImGui::TextDisabled("%s", Tr("Disabled"));
+                if (!phase.InteractionEnabled(item.target, base))
+                {
+                    ImGui::TextDisabled("%s", Tr("Disabled"));
+                }
             }
             Pick("Scenario",item.scenario,scenarios);
             if (ImGui::SmallButton(Label("Open scenario")))
+            {
                 openEvent = item.scenario;
+            }
         });
         ImGui::PopID();
     }

@@ -11,7 +11,7 @@ struct HudAssignment
     std::string hudID;
     std::string source;
     std::filesystem::path layoutPath;
-    bool shared = false;
+    bool shared{};
 };
 
 struct HudLayoutSource

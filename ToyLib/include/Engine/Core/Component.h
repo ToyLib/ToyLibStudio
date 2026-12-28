@@ -57,14 +57,14 @@ public:
     
 private:
     friend class detail::ComponentCollection;
-    bool mAttached = true;
-    bool mTickEnabled { true };
+    bool mAttached{true};
+    bool mTickEnabled{true};
     // この Component を所有している Actor
-    class Actor* mOwnerActor { nullptr };
+    class Actor* mOwnerActor{};
 
 protected:
     // 更新優先度（UpdateOrder）
-    int mUpdateOrder {};
+    int mUpdateOrder{};
 };
 
 } // namespace toy

@@ -169,8 +169,14 @@ void GLRenderer::Shutdown()
 
     // FBO
     glDeleteFramebuffers(kShadowMapCount, mShadowFBO);
-    for (auto& fbo : mShadowFBO) fbo = 0;
-    for (auto& matrix : mLightSpaceMatrix) matrix = Matrix4::Identity;
+    for (auto& fbo : mShadowFBO)
+    {
+        fbo = 0;
+    }
+    for (auto& matrix : mLightSpaceMatrix)
+    {
+        matrix = Matrix4::Identity;
+    }
 
     // Shaders（GLプログラムオブジェクトを解放。コンテキスト破棄より前に行う）
     //  - GLShader はデストラクタで解放しないので、clear() の前に Unload() する
@@ -306,7 +312,10 @@ Matrix4 GLRenderer::GetLightSpaceMatrix(int cascadeIndex) const
     {
         return Matrix4::Identity;
     }
-    if (cascadeIndex >= kShadowCascadeCount) return mSpotShadowVP[cascadeIndex - kShadowCascadeCount];
+    if (cascadeIndex >= kShadowCascadeCount)
+    {
+        return mSpotShadowVP[cascadeIndex - kShadowCascadeCount];
+    }
     return mLightSpaceMatrix[cascadeIndex];
 }
 

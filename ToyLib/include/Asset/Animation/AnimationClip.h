@@ -25,14 +25,14 @@ struct AnimationClip
         std::vector<Key<Vector3>> positions;
         std::vector<Key<Quaternion>> rotations;
         std::vector<Key<Vector3>> scales;
-        bool stepPosition { false };
-        bool stepRotation { false };
-        bool stepScale { false };
+        bool stepPosition{};
+        bool stepRotation{};
+        bool stepScale{};
     };
 
     std::string mName;
     // 最後のキーの時刻。ループ時はここで先頭に戻り、非ループ時はこの時刻の姿勢を保持する。
-    float mDurationSeconds { 0.0f };
+    float mDurationSeconds{};
     // 動くノードだけに Channel を確保する。姿勢評価では EvalNode 番号から下の表を引き、
     // 毎フレームの名前検索を避ける。同名のノードにも別々のチャンネルを割り当てられる。
     std::vector<Channel> mChannels;

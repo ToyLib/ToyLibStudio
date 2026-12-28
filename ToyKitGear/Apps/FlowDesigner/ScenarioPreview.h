@@ -9,8 +9,8 @@ struct ScenarioPreview
     using View = Navigation::View;
 
     Preview preview;
-    bool fromSelection = false;
-    bool resetScroll = false;
+    bool fromSelection{};
+    bool resetScroll{};
 
     // 会話のプレビューを進め、選択肢や台詞の切り替えを実際の流れに沿って確認する。
     void Draw()

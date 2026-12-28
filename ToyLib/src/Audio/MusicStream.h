@@ -14,12 +14,12 @@ struct MusicStream
     std::shared_ptr<Music> music;
     MusicDecoder decoder;
     detail::AudioSource source;
-    static constexpr int bufferCount { 4 };
+    static constexpr int bufferCount{4};
     ALuint buffers[bufferCount]{};
     alignas(short) unsigned char pcm[32 * 1024]{};
-    float volume    { 1 };
-    float fadeInSec { 0 };
-    float elapsed   { 0 };
+    float volume{1};
+    float fadeInSec{};
+    float elapsed{};
 
     ~MusicStream()
     {

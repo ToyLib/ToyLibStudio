@@ -13,10 +13,10 @@ struct ParticleRef
 {
     bool operator==(const ParticleRef&) const = default;
     std::string type;
-    Vector3 offset    { Vector3::Zero };
-    float scale       { 1 };
-    bool followCamera { false };
-    bool useLight { true };
+    Vector3 offset{};
+    float scale{1};
+    bool followCamera{};
+    bool useLight{true};
 };
 
 //=============================================================================

@@ -381,7 +381,10 @@ void VKRenderer::DestroySkinnedSlots()
             }
             if (s.mem != VK_NULL_HANDLE)
             {
-                if (s.mapped) vkUnmapMemory(mContext.Device(), s.mem);
+                if (s.mapped)
+                {
+                    vkUnmapMemory(mContext.Device(), s.mem);
+                }
                 vkFreeMemory(mContext.Device(), s.mem, nullptr);
                 s.mem = VK_NULL_HANDLE;
             }

@@ -35,36 +35,36 @@ public:
         // レイアウト
         //  - layout.size.y <= 0 なら項目数から高さを自動計算する
         // ----------------------------
-        UILayout layout     { DefaultLayout() };
-        Vector2  padding    { Vector2(16.0f, 12.0f) };
-        float    itemHeight { 36.0f };
+        UILayout layout{DefaultLayout()};
+        Vector2  padding{Vector2(16.0f, 12.0f)};
+        float    itemHeight{36.0f};
 
         // ----------------------------
         // 見た目
         // ----------------------------
-        UIFrameStyle frame      { DefaultFrame() };       // 背景 + 枠線（角丸）
-        UITransition transition { DefaultTransition() };  // 開閉アニメーション
+        UIFrameStyle frame{DefaultFrame()};       // 背景 + 枠線（角丸）
+        UITransition transition{DefaultTransition()};  // 開閉アニメーション
 
-        Vector3 cursorColor { Vector3(0.3f, 0.5f, 0.9f) };
-        float   cursorAlpha { 0.5f };
-        int     cursorRadius { 4 };   // カーソル帯の角丸（0 で四角）
+        Vector3 cursorColor{Vector3(0.3f, 0.5f, 0.9f)};
+        float   cursorAlpha{0.5f};
+        int     cursorRadius{4};   // カーソル帯の角丸（0 で四角）
 
-        Vector3 textColor         { Vector3(0.7f, 0.7f, 0.7f) };
-        Vector3 selectedTextColor { Vector3(1.0f, 1.0f, 1.0f) };
+        Vector3 textColor{Vector3(0.7f, 0.7f, 0.7f)};
+        Vector3 selectedTextColor{Vector3(1.0f, 1.0f, 1.0f)};
 
         // ----------------------------
         // フォント（未指定ならシステムフォントを使用）
         // ----------------------------
         std::shared_ptr<TextFont> font;
-        std::string defaultFontPath { "ToyKit/Font/rounded-mplus-1c-bold.ttf" };
-        int defaultFontSize { 22 };
+        std::string defaultFontPath{"ToyKit/Font/rounded-mplus-1c-bold.ttf"};
+        int defaultFontSize{22};
 
         // ----------------------------
         // 操作
         // ----------------------------
-        bool allowCancel { true };   // B でキャンセル
-        bool wrap        { true };   // 端で反対側へ回り込む
-        bool pauseGame   { false };  // 開いている間ゲームを止める
+        bool allowCancel{true};   // B でキャンセル
+        bool wrap{true};   // 端で反対側へ回り込む
+        bool pauseGame{};  // 開いている間ゲームを止める
 
         // 見出しは選択対象に含めない。効果音は空なら再生しない。
         std::string heading;
@@ -133,14 +133,14 @@ private:
     Desc mDesc;
 
     UIFrame                   mFrame;
-    TextSpriteComponent* mHeading { nullptr };
-    NineSliceSpriteComponent* mCursor { nullptr };
+    TextSpriteComponent* mHeading{};
+    NineSliceSpriteComponent* mCursor{};
 
     // 項目テキスト（Show のたびに不足分だけ作る。余りは非表示で使い回す）
     std::vector<TextSpriteComponent*> mItemTexts;
     std::vector<std::string>          mItems;
 
-    int  mSelected { 0 };
+    int  mSelected{};
 
     DecideFn mOnDecide;
     CancelFn mOnCancel;

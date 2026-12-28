@@ -26,18 +26,18 @@ public:
     void ApplyInput(const InputState& state);
 
 private:
-    bool mExternalInput = false;
+    bool mExternalInput{};
     // カメラ基準の移動速度（前後左右の最大値）
-    float mSpeed { 9.0f };
+    float mSpeed{9.0f};
 
     // 前フレーム位置（回転の補助用）
-    Vector3 mPrevPosition { Vector3::Zero };
+    Vector3 mPrevPosition{};
 
     // 実際に動いた方向へ Actor を向ける
     void AdjustDir(const Vector3& moveDir, float deltaTime);
     
     // ユーザーインプットによる自発的な動きか
-    bool mDidMoveByInput { false };
+    bool mDidMoveByInput{};
 };
 
 } // namespace toy

@@ -43,7 +43,10 @@ void SceneStage::ApplyLayout(const SceneLayoutDesc& layout, const SceneTerrains&
 Actor* SceneStage::PlacePrimitive(const PrimitiveDesc& desc, const Vector3& position,
                                   const Quaternion& rotation, float scale, bool shadow)
 {
-    if (!mScene.GetApp() || !mScene.GetApp()->GetRenderer()) return nullptr;
+    if (!mScene.GetApp() || !mScene.GetApp()->GetRenderer())
+    {
+        return nullptr;
+    }
     try
     {
         detail::ValidatePrimitive(desc, position, rotation, scale);
@@ -100,7 +103,7 @@ public:
     explicit StageBackgroundSprite(Actor* owner)
         : SpriteComponent(owner, 0, VisualLayer::Background2D) { SetIsTopLeft(false); }
 
-    BackgroundFit fit = BackgroundFit::Cover;
+    BackgroundFit fit{BackgroundFit::Cover};
 
     void GatherRenderItems(RenderQueue& queue) override
     {
@@ -193,7 +196,9 @@ OceanComponent* SceneStage::FindOcean(const GroundDesc& ground) const
 std::optional<PlayArea> SceneStage::PlaceGround(const GroundDesc& desc, const SceneTerrains& terrains)
 {
     if (!desc.terrain.empty() && !terrains.contains(desc.terrain))
+    {
         throw std::invalid_argument("Unresolved terrain: " + desc.terrain);
+    }
     return PlaceGrounds({&desc, 1}, terrains, false);
 }
 
@@ -282,7 +287,10 @@ std::optional<PlayArea> SceneStage::PlaceGrounds(std::span<const GroundDesc> gro
         if (!desc.terrain.empty())
         {
             const auto it = terrains.find(desc.terrain);
-            if (it == terrains.end()) continue;
+            if (it == terrains.end())
+            {
+                continue;
+            }
             const auto& asset = it->second;
             try
             {

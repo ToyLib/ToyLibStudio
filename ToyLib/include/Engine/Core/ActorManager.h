@@ -87,7 +87,7 @@ private:
     Application* mApp;
     std::vector<std::unique_ptr<Actor>> mActors;
     std::vector<std::unique_ptr<Actor>> mPendingActors;
-    bool mUpdating { false };
+    bool mUpdating{};
 };
 
 } // namespace toy

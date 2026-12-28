@@ -13,11 +13,11 @@ namespace toy::kit::gear {
 struct LuaSource
 {
     enum class Kind { Plain, Keyword, Literal, Number, String, Comment, Function, Self };
-    struct Span { size_t begin, end; Kind kind; bool continuation = false; bool closed = false; };
+    struct Span { size_t begin, end; Kind kind; bool continuation{}; bool closed{}; };
     struct Line { size_t offset; std::vector<Span> spans; };
     std::vector<Line> lines;
     std::string error;
-    int errorLine = 0;
+    int errorLine{};
 
     void SetDiagnostic(std::string message)
     {

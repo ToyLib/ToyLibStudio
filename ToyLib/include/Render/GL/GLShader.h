@@ -85,17 +85,17 @@ private:
     // OpenGL オブジェクト ID
     //---------------------------------------------------------
     
-    GLuint mVertexShaderID  {};   // 頂点シェーダ
-    GLuint mFragShaderID    {};   // フラグメントシェーダ
-    GLuint mShaderProgramID {};   // リンク済みプログラム
+    GLuint mVertexShaderID{};   // 頂点シェーダ
+    GLuint mFragShaderID{};   // フラグメントシェーダ
+    GLuint mShaderProgramID{};   // リンク済みプログラム
     
     static GLuint sCurrentShaderID; // 同値スキップ用
 
     std::map<std::string, GLint, std::less<>> mUniformLocations;
     GLint UniformLocation(const char* name);
 
-    Matrix4 mLastViewProj      {};
-    bool    mHasLastViewProj   { false };
+    Matrix4 mLastViewProj{};
+    bool    mHasLastViewProj{};
     
     
     //---------------------------------------------------------

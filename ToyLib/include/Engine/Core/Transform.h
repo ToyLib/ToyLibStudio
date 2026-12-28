@@ -61,7 +61,7 @@ public:
     }
 
 private:
-    Matrix4     mWorldTransform { Matrix4::Identity };     // ワールド行列
+    Matrix4     mWorldTransform{Matrix4::Identity};     // ワールド行列
     struct PositionBoundsXZ
     {
         Vector3 min;
@@ -69,16 +69,16 @@ private:
     };
     std::optional<PositionBoundsXZ> mPositionBoundsXZ;
 
-    Vector3     mPosition       { Vector3::Zero };         // 位置（ワールド）
-    Quaternion  mRotation       { Quaternion::Identity };  // 回転（ワールド）
-    float       mScale          { 1.0f };                  // スケール（ワールド）
-    bool        mWorldDirty { true };
-    bool        mPoseDirty { true };
+    Vector3     mPosition{};         // 位置（ワールド）
+    Quaternion  mRotation{Quaternion::Identity};  // 回転（ワールド）
+    float       mScale{1.0f};                  // スケール（ワールド）
+    bool        mWorldDirty{true};
+    bool        mPoseDirty{true};
 
     //=========================================================================
     // Pose (render-only)
     //=========================================================================
-    Quaternion  mPoseRotation         { Quaternion::Identity };
-    Matrix4     mRenderWorldTransform { Matrix4::Identity };
+    Quaternion  mPoseRotation{Quaternion::Identity};
+    Matrix4     mRenderWorldTransform{Matrix4::Identity};
 };
 } // namespace toy::detail

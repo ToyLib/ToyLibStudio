@@ -20,7 +20,10 @@ void IScene::ProcessPlayerInput(const InputState& input, bool interactPressed)
         return;
     }
     // 決定したフレームの入力をジャンプなどへ重ねて渡さない。
-    if (mPendingInteraction) return;
+    if (mPendingInteraction)
+    {
+        return;
+    }
     if (interactPressed && mInteractions.TryInteract(mCharacters.Player()))
     {
         SyncPlayerDialogue();
@@ -33,10 +36,19 @@ void IScene::ProcessPlayerInput(const InputState& input, bool interactPressed)
 void IScene::BindInteraction(Prefab& npc, const std::string& target, const InteractionSpec& spec)
 {
     spec.Validate();
-    if (spec.IsCollect()) throw std::invalid_argument("NPC cannot collect itself");
-    if (target.empty()) return;
+    if (spec.IsCollect())
+    {
+        throw std::invalid_argument("NPC cannot collect itself");
+    }
+    if (target.empty())
+    {
+        return;
+    }
     auto* body = dynamic_cast<Character*>(&npc);
-    if (!body) return;
+    if (!body)
+    {
+        return;
+    }
     BindPlacement(npc, target, spec, {}, {body->DefinitionId(), npc.GetTargetHandle().InstanceId(), {}, target});
 }
 
@@ -48,8 +60,14 @@ void IScene::BindPlacement(Prefab& body, const std::string& target, const Intera
         .prompt = "［" + ButtonLabel(toy::Button::A) + "］" + spec.prompt,
         .available = [this, target, spec, type] {
             const auto* phase = mPhases.State();
-            if (mPendingInteraction || !(phase ? phase->InteractionEnabled(target, spec, type) : spec.enabled)) return false;
-            if (mDialogue && mDialogue->IsPlaying()) return false;
+            if (mPendingInteraction || !(phase ? phase->InteractionEnabled(target, spec, type) : spec.enabled))
+            {
+                return false;
+            }
+            if (mDialogue && mDialogue->IsPlaying())
+            {
+                return false;
+            }
             auto* player = PlayerRuntime();
             return player && (!spec.IsCollect() || (!mCollected.contains(target) && !player->GetBody().DefinitionId().empty()))
                 && player->GetBody().IsMovable()
@@ -61,9 +79,15 @@ void IScene::BindPlacement(Prefab& body, const std::string& target, const Intera
                 auto* player = PlayerRuntime();
                 auto it = mCollectibles.find(target);
                 if (!player || it == mCollectibles.end() || handle.Resolve() != it->second.get()
-                    || mCollected.contains(target)) return;
+                    || mCollected.contains(target))
+                {
+                    return;
+                }
                 const auto& collector = player->GetBody().DefinitionId();
-                if (collector.empty()) return;
+                if (collector.empty())
+                {
+                    return;
+                }
                 auto event = mEvents->Registry().Make({spec.signal, {{"itemId", spec.itemId}, {"collectorId", collector}}}, source);
                 if (!mInventory || !mInventory->Catalog().Find(spec.itemId))
                 {
@@ -86,7 +110,10 @@ void IScene::BindPlacement(Prefab& body, const std::string& target, const Intera
                 EmitSignal(Events::Inventory::Changed,
                            {{"itemId", spec.itemId}, {"count", std::int64_t(mInventory->Count(spec.itemId))}});
             }
-            else mEvents->EmitSignal(spec.signal, {{"placementId", target}}, source);
+            else
+            {
+                mEvents->EmitSignal(spec.signal, {{"placementId", target}}, source);
+            }
             mPendingInteraction = source.instanceId;
         }
     });
@@ -105,15 +132,24 @@ void IScene::RegisterScenarioSlot(const PhaseScenario& slot, std::string phase)
     mNeedsDialogueBox = true;
     ConnectSlot(slot.signal, [this, slot, filter, phase = std::move(phase)](const Event& event) {
         auto* dialogue = Dialogue();
-        if (!dialogue) return;
+        if (!dialogue)
+        {
+            return;
+        }
         if ((!phase.empty() && phase != mPhases.Current()) || dialogue->IsPlaying()
             || !mPendingInteraction || event.source.instanceId != mPendingInteraction
-            || !filter.Matches(event)) return;
+            || !filter.Matches(event))
+        {
+            return;
+        }
         const auto npc = mCharacters.PlacedNPC(slot.target);
         auto* player = mCharacters.Player();
         const auto* body = npc.Resolve();
         if (!player || !player->IsActive() || player->IsDefeated() || !body || !body->IsActive()
-            || body->IsDefeated() || npc.InstanceId() != event.source.instanceId) return;
+            || body->IsDefeated() || npc.InstanceId() != event.source.instanceId)
+        {
+            return;
+        }
         if (dialogue->Play(slot.scenario, {slot.playerRole, player->GetTargetHandle()}, {slot.target, npc}))
         {
             mDialogueSpeaker = npc;
@@ -134,7 +170,10 @@ void IScene::SyncStandardHud(const HudLayoutDesc& layout)
                 return true;
             }
             const auto* interaction = mInteractions.Hint(mCharacters.Player());
-            if (!interaction || interaction->prompt.empty()) return false;
+            if (!interaction || interaction->prompt.empty())
+            {
+                return false;
+            }
             text.SetText(interaction->prompt);
             return true;
         });
@@ -156,14 +195,20 @@ void IScene::SyncStandardHud(const HudLayoutDesc& layout)
         }
         return;
     }
-    if (mDialogue) return;
+    if (mDialogue)
+    {
+        return;
+    }
 
     MessageBoxActor::Desc box;
     auto choices = StandardUI::Menu();
     const auto* scene = GetSceneLayoutDesc();
     const auto* style = scene && scene->dialogueStyle ? &*scene->dialogueStyle : nullptr;
     box.font = StandardFont(style ? style->fontSize : 24);
-    if (style) choices.layout.size.x = style->choiceWidth;
+    if (style)
+    {
+        choices.layout.size.x = style->choiceWidth;
+    }
     box.pauseGame = true;
     box.enableBToClose = false;
     auto* message = CreateHudMessageBox(StandardHud::DialogueBox, box);

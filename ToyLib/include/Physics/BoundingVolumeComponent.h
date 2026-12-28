@@ -57,7 +57,7 @@ struct OBB
 class BoundingVolumeComponent : public Component
 {
 public:
-    static constexpr size_t kNumPolygons { 12 };
+    static constexpr size_t kNumPolygons{12};
     // コンストラクタ / デストラクタ
     BoundingVolumeComponent(class Actor* a);
     ~BoundingVolumeComponent();
@@ -123,7 +123,7 @@ private:
     std::shared_ptr<struct OBB>  mObb;
     
     // バウンディングスフィア半径
-    float mRadius {};
+    float mRadius{};
     
     // AABB から生成した 12枚のポリゴン（ローカル空間）
     std::array<Polygon, kNumPolygons> mPolygons;

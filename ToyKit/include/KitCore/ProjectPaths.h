@@ -23,7 +23,9 @@ public:
         mounts.Mount(toy::Mount::Assets, game / toy::Mount::Assets, {});
         mounts.Mount(toy::Mount::ToyKit, StandardRoot(game.parent_path().parent_path()), {});
         if (const char* base = SDL_GetBasePath())
+        {
             mounts.Mount(toy::Mount::Shaders, Path(base) / "ProjectShaders" / game.filename(), {});
+        }
         return mounts;
     }
 
@@ -32,9 +34,13 @@ public:
         for (const auto* name : {toy::Mount::Assets, toy::Mount::ToyKit, toy::Mount::Shaders, toy::Mount::Definitions})
         {
             if (const auto* mount = mounts.Find(name))
+            {
                 assets.Mount(name, mount->root, mount->directories);
+            }
             else
+            {
                 assets.Unmount(name);
+            }
         }
     }
 

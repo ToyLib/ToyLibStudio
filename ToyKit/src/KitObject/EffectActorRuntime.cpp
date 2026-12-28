@@ -14,7 +14,10 @@ EffectAttachment AttachEffect(Actor& actor, const EffectActorDesc& desc, bool pl
     if (desc.particle)
     {
         auto definition = *desc.particle;
-        if (desc.light) definition.light = desc.light;
+        if (desc.light)
+        {
+            definition.light = desc.light;
+        }
         result.particle = AttachParticle(actor, definition, {}, nullptr, play);
     }
     else if (desc.light && desc.light->enabled)
@@ -29,10 +32,19 @@ void EffectAttachment::SetVisible(bool visible) const
 {
     if (particle)
     {
-        if (visible) particle->Play();
-        else particle->Clear();
+        if (visible)
+        {
+            particle->Play();
+        }
+        else
+        {
+            particle->Clear();
+        }
     }
-    if (light) light->SetEnabled(visible);
+    if (light)
+    {
+        light->SetEnabled(visible);
+    }
 }
 
 } // namespace toy::kit

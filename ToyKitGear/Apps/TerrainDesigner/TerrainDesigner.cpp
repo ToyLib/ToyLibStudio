@@ -59,16 +59,27 @@ struct Workspace final : studio::assets::Editor
         Resume();
         newTexture = textures.empty() ? "" : textures.front();
         if (!key.logical.empty())
+        {
             Try([&] { Set(TerrainDocument::Open(project.Paths(), project.Paths().Source(key.logical)), studio::Utf8(key.logical)); });
+        }
         else
         {
             requestNew = true;
             newName = "Field";
         }
-        if (!key.logical.empty() && File() != key.logical) throw std::runtime_error(status);
+        if (!key.logical.empty() && File() != key.logical)
+        {
+            throw std::runtime_error(status);
+        }
     }
 
-    void ResetHistory() override { if (!document.desc.grid.heights.empty()) editor.Start(document.desc.grid); }
+    void ResetHistory() override
+    {
+        if (!document.desc.grid.heights.empty())
+        {
+            editor.Start(document.desc.grid);
+        }
+    }
 
     fs::path File() const override { return opened; }
 
@@ -82,7 +93,10 @@ struct Workspace final : studio::assets::Editor
     {
         viewport.reset();
         controls.reset();
-        if (preview) preview->GetOwner()->DestroyActor();
+        if (preview)
+        {
+            preview->GetOwner()->DestroyActor();
+        }
         preview = nullptr;
         painting = orbiting = false;
         brush.reset();
@@ -220,8 +234,14 @@ struct Workspace final : studio::assets::Editor
             const auto target = copy ? DefinitionPaths::TerrainFile(name).generic_string() : opened;
             TerrainSurface(*app.GetAssetManager(), document.desc);
             beforeSave(project.Paths().Resolve(target));
-            if (copy) document.SaveAs(project.Paths(), project.Paths().Resolve(target));
-            else document.Save(project.Paths(), project.Paths().Resolve(target));
+            if (copy)
+            {
+                document.SaveAs(project.Paths(), project.Paths().Resolve(target));
+            }
+            else
+            {
+                document.Save(project.Paths(), project.Paths().Resolve(target));
+            }
             opened = target;
             baseline = document.desc;
             ChangedDocument();

@@ -15,13 +15,16 @@ public:
     std::string Description() const override { return "飛翔体を発射"; }
 
 private:
-    uint64_t targetId = 0;
+    uint64_t targetId{};
 
     void OnStarted(Character& body) override
     {
         const auto* target = body.GetLockedTarget();
         targetId = Prefab::TargetId(target);
-        if (target) FaceTowardPointXZ(body, target->GetCenterPosition());
+        if (target)
+        {
+            FaceTowardPointXZ(body, target->GetCenterPosition());
+        }
         CastAction<Context>::OnStarted(body);
     }
 
@@ -30,9 +33,15 @@ private:
         const auto& [player, skill] = this->State();
         const auto origin = player.Center(skill.height) + body.GetForward() * skill.forward;
         const auto* target = body.GetLockedTarget();
-        if (!targetId || Prefab::TargetId(target) != targetId) target = nullptr;
+        if (!targetId || Prefab::TargetId(target) != targetId)
+        {
+            target = nullptr;
+        }
         auto direction = target ? target->GetCenterPosition() - origin : body.GetForward();
-        if (direction.LengthSq() < Math::NearZeroEpsilon) direction = body.GetForward();
+        if (direction.LengthSq() < Math::NearZeroEpsilon)
+        {
+            direction = body.GetForward();
+        }
         direction.Normalize();
         Shoot(origin, direction, target);
     }
@@ -44,16 +53,25 @@ private:
         auto& [player, skill] = this->State();
         const auto& [flight, particles] = player.assets.at(skill.projectile);
         IntParameters overrides;
-        if (skill.damage) overrides.SetInt("damage", *skill.damage);
+        if (skill.damage)
+        {
+            overrides.SetInt("damage", *skill.damage);
+        }
         const auto info = Shot::MakeCreateInfo(particles, flight.desc, player.body, overrides);
         auto spawn = [&](Vector3 position) -> Shot& {
             auto shot = std::make_unique<Shot>(player.app, position, direction, target, player.body, flight, info);
             if constexpr (std::is_same_v<Shot, ProjectileShot>)
             {
-                if (!skill.hit.path.empty()) shot->OverrideSound(skill.hit.path, skill.hit.volume);
+                if (!skill.hit.path.empty())
+                {
+                    shot->OverrideSound(skill.hit.path, skill.hit.volume);
+                }
                 player.shots.push_back({std::move(shot), {}});
             }
-            else player.shots.push_back({std::move(shot), skill.hit});
+            else
+            {
+                player.shots.push_back({std::move(shot), skill.hit});
+            }
             return *player.shots.back().shot;
         };
         if (!flight.desc.orbit)
@@ -64,7 +82,9 @@ private:
         auto pattern = MakeGroupBehavior(flight);
         auto group = std::make_unique<ProjectileGroup>(pattern);
         for (int i = 0; i < pattern.Count(); ++i)
+        {
             group->Attach(i, spawn(player.Center(skill.height) + pattern.Slot(i).offset).Body());
+        }
         player.groups.push_back({std::move(group), skill.height});
     }
 };

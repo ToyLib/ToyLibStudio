@@ -11,29 +11,41 @@ class EventPanel
 {
     std::shared_ptr<EventCatalog> catalog;
     std::string error, status, search;
-    int selected = -1;
+    int selected{-1};
     std::string standard;
-    bool problemsOnly = false;
+    bool problemsOnly{};
     std::optional<CatalogReference> jump;
-    double checkAt = 0;
+    double checkAt{};
 
     void Refresh(bool discard = false)
     {
         error.clear();
         try
         {
-            if (discard) catalog->Open();
-            else catalog->Refresh();
+            if (discard)
+            {
+                catalog->Open();
+            }
+            else
+            {
+                catalog->Refresh();
+            }
             status.clear();
             selected = -1;
             standard.clear();
         }
-        catch (const std::exception& e) { error = e.what(); }
+        catch (const std::exception& e)
+        {
+            error = e.what();
+        }
     }
 
     void Scan()
     {
-        if (!error.empty()) return;
+        if (!error.empty())
+        {
+            return;
+        }
         try { catalog->Scan(); }
         catch (const std::exception& e) { catalog->errors.push_back(e.what()); }
     }
@@ -64,16 +76,30 @@ class EventPanel
                     ImGui::SameLine();
                     const bool remove = ImGui::SmallButton(Label("Remove choice"));
                     ImGui::PopID();
-                    if (remove) { choices.erase(choices.begin()+j); break; }
+                    if (remove)
+                    {
+                        choices.erase(choices.begin()+j);
+                        break;
+                    }
                 }
-                if (ImGui::SmallButton(Label("Add choice"))) choices.emplace_back();
+                if (ImGui::SmallButton(Label("Add choice")))
+                {
+                    choices.emplace_back();
+                }
             }
             const bool remove = ImGui::SmallButton(Label("Delete field"));
             ImGui::Separator();
             ImGui::PopID();
-            if (remove) { fields.erase(fields.begin()+i); break; }
+            if (remove)
+            {
+                fields.erase(fields.begin()+i);
+                break;
+            }
         }
-        if (ImGui::Button(Label("Add field"))) fields.emplace_back();
+        if (ImGui::Button(Label("Add field")))
+        {
+            fields.emplace_back();
+        }
     }
 
     void References(const EventRegistry& registry, std::string_view name = {})
@@ -81,19 +107,38 @@ class EventPanel
         int count = 0;
         for (const auto& ref : catalog->references)
         {
-            if (!name.empty() && name != ref.name) continue;
+            if (!name.empty() && name != ref.name)
+            {
+                continue;
+            }
             auto issue = ref.Issue(registry);
             if (issue.empty() && ScopeMismatch(ref.use,ref.scope.value_or(registry.Get(ref.name).defaultScope)))
+            {
                 issue = Tr("This transition requires an explicit scope override.");
+            }
             if (ref.use == EventUse::Scenario && issue.empty())
+            {
                 for (const auto& link : catalog->transitions)
+                {
                     if (link.signal == ref)
+                    {
                         if (auto warning = link.Warning(registry); !warning.empty())
+                        {
                             issue += (issue.empty() ? "" : "\n") + warning;
-            if (name.empty() && problemsOnly && issue.empty()) continue;
+                        }
+                    }
+                }
+            }
+            if (name.empty() && problemsOnly && issue.empty())
+            {
+                continue;
+            }
             const auto location = ref.DisplayLocation();
             if (name.empty() && !search.empty() && ref.name.find(search) == std::string::npos &&
-                location.find(search) == std::string::npos) continue;
+                location.find(search) == std::string::npos)
+            {
+                continue;
+            }
             ++count;
             ImGui::TextColored(ref.IsSignal() ? toy::kit::gear::theme::Accent() : toy::kit::gear::theme::Info(),
                                "%s  %s",ref.IsSignal() ? "Signal" : "Slot",ref.name.c_str());
@@ -101,16 +146,25 @@ class EventPanel
             {
                 ImGui::PushID(&ref);
                 ImGui::BeginDisabled(catalog->Dirty());
-                if (ImGui::SmallButton(Label("Open"))) jump = ref;
+                if (ImGui::SmallButton(Label("Open")))
+                {
+                    jump = ref;
+                }
                 ImGui::EndDisabled();
                 ImGui::PopID();
                 ImGui::SameLine();
             }
             ImGui::TextWrapped("%s",location.c_str());
-            if (!issue.empty()) EventProblem(issue);
+            if (!issue.empty())
+            {
+                EventProblem(issue);
+            }
             ImGui::Separator();
         }
-        if (!count) ImGui::TextDisabled("%s",Tr("No matching references"));
+        if (!count)
+        {
+            ImGui::TextDisabled("%s",Tr("No matching references"));
+        }
     }
 
     void Definitions(const EventRegistry& registry)
@@ -136,7 +190,13 @@ class EventPanel
         }
         ImGui::SeparatorText(Tr("Standard events"));
         for (const auto& desc : StandardEvents())
-            if (ImGui::Selectable(desc.name.c_str(),standard == desc.name)) { standard = desc.name; selected = -1; }
+        {
+            if (ImGui::Selectable(desc.name.c_str(),standard == desc.name))
+            {
+                standard = desc.name;
+                selected = -1;
+            }
+        }
         ImGui::EndChild();
         ImGui::SameLine();
         ImGui::BeginChild("Details",{},true);
@@ -147,13 +207,18 @@ class EventPanel
             auto copy = locked ? catalog->Registry().Get(standard) : EventDesc{};
             auto& desc = locked ? copy : rows[selected];
             ImGui::PushID(locked ? standard.c_str() : std::to_string(selected).c_str());
-            if (locked) ImGui::TextDisabled("%s",Tr("Read only"));
+            if (locked)
+            {
+                ImGui::TextDisabled("%s",Tr("Read only"));
+            }
             ImGui::BeginDisabled(locked);
             ImGui::InputTextWithHint(Label("Name"),"Category.EventName",&desc.name);
             ImGui::InputText(Label("Description"),&desc.description);
             int scope = static_cast<int>(desc.defaultScope);
             if (ImGui::Combo(Label("Default scope"),&scope,EventScopeNames.data(), int(EventScopeNames.size())))
+            {
                 desc.defaultScope = static_cast<EventScope>(scope);
+            }
             Fields(desc);
             ImGui::EndDisabled();
             name = desc.name;
@@ -165,7 +230,10 @@ class EventPanel
             }
             ImGui::PopID();
         }
-        else ImGui::TextWrapped("%s",Tr("Select event"));
+        else
+        {
+            ImGui::TextWrapped("%s",Tr("Select event"));
+        }
         if (!name.empty())
         {
             ImGui::SeparatorText(Tr("Saved references"));
@@ -175,7 +243,7 @@ class EventPanel
     }
 
 public:
-    bool navigation = false;
+    bool navigation{};
     std::optional<CatalogReference> TakeJump()
     {
         auto result = std::move(jump);
@@ -192,7 +260,10 @@ public:
     void Draw(const studio::Project& project)
     {
         const auto& game = project.game;
-        if (game.empty()) return;
+        if (game.empty())
+        {
+            return;
+        }
         const auto title = Label("Event definitions");
         if (catalog != project.Events())
         {
@@ -203,20 +274,38 @@ public:
         if (!ImGui::IsPopupOpen(title) && ImGui::GetTime() >= checkAt)
         {
             checkAt = ImGui::GetTime()+1;
-            if (!catalog->Dirty()) Refresh();
+            if (!catalog->Dirty())
+            {
+                Refresh();
+            }
         }
         if (ImGui::Button(title))
         {
-            if (!catalog->Dirty()) Refresh();
+            if (!catalog->Dirty())
+            {
+                Refresh();
+            }
             Scan();
-            if (!catalog->Definitions().empty()) selected = 0;
-            else standard = StandardEvents().front().name;
+            if (!catalog->Definitions().empty())
+            {
+                selected = 0;
+            }
+            else
+            {
+                standard = StandardEvents().front().name;
+            }
             ImGui::OpenPopup(title);
         }
-        if (!error.empty()) EventProblem(error);
+        if (!error.empty())
+        {
+            EventProblem(error);
+        }
         const auto display = ImGui::GetIO().DisplaySize;
         ImGui::SetNextWindowSize({std::min(920.f,display.x*.92f),std::min(720.f,display.y*.9f)},ImGuiCond_Appearing);
-        if (!ImGui::BeginPopupModal(title,nullptr,ImGuiWindowFlags_NoSavedSettings)) return;
+        if (!ImGui::BeginPopupModal(title,nullptr,ImGuiWindowFlags_NoSavedSettings))
+        {
+            return;
+        }
         EventRegistry preview;
         std::string issue = error;
         try { preview = EventDocument{catalog->Definitions()}.Build(); }
@@ -232,14 +321,31 @@ public:
         }
         ImGui::EndDisabled();
         ImGui::SameLine();
-        if (ImGui::Button(Label(dirty ? "Discard" : "Reload"))) { Refresh(true); Scan(); }
+        if (ImGui::Button(Label(dirty ? "Discard" : "Reload")))
+        {
+            Refresh(true);
+            Scan();
+        }
         ImGui::SameLine();
         ImGui::BeginDisabled(catalog->Dirty());
-        if (ImGui::Button(Label("Close"))) ImGui::CloseCurrentPopup();
+        if (ImGui::Button(Label("Close")))
+        {
+            ImGui::CloseCurrentPopup();
+        }
         ImGui::EndDisabled();
-        if (!issue.empty()) EventProblem(issue);
-        if (!status.empty()) EventProblem(status);
-        if (!error.empty()) { ImGui::EndPopup(); return; }
+        if (!issue.empty())
+        {
+            EventProblem(issue);
+        }
+        if (!status.empty())
+        {
+            EventProblem(status);
+        }
+        if (!error.empty())
+        {
+            ImGui::EndPopup();
+            return;
+        }
         if (ImGui::BeginTabBar("Event tabs"))
         {
             if (ImGui::BeginTabItem(Label("Definitions")))
@@ -255,14 +361,20 @@ public:
                 ImGui::Checkbox(Label("Problems only"),&problemsOnly);
                 ImGui::TextWrapped("%s",Tr("Saved files only. Dynamically computed names are not listed."));
                 ImGui::BeginChild("Refs",{},true);
-                for (const auto& message : catalog->errors) EventProblem(message);
+                for (const auto& message : catalog->errors)
+                {
+                    EventProblem(message);
+                }
                 References(preview);
                 ImGui::EndChild();
                 ImGui::EndTabItem();
             }
             ImGui::EndTabBar();
         }
-        if (jump) ImGui::CloseCurrentPopup();
+        if (jump)
+        {
+            ImGui::CloseCurrentPopup();
+        }
         ImGui::EndPopup();
     }
 };

@@ -12,11 +12,11 @@ namespace toy::kit {
 // 二人の中点を基準にした会話用の構図。距離と高さはワールド単位。
 struct DialogueShotDesc
 {
-    float sideDistance = 4.5f;
-    float towardFirst = 2.2f;
-    float eyeHeight = 2.1f;
-    float targetHeight = 1.25f;
-    float duration = .6f; // 寄りと復帰の秒数。振り向きは寄りの前半で完了する。
+    float sideDistance{4.5f};
+    float towardFirst{2.2f};
+    float eyeHeight{2.1f};
+    float targetHeight{1.25f};
+    float duration{.6f}; // 寄りと復帰の秒数。振り向きは寄りの前半で完了する。
 };
 
 // 会話 UI の下に積み、復帰完了まで通常の追従カメラと入力を停止する。
@@ -52,9 +52,9 @@ private:
         std::string marker;
     };
     std::optional<Focus> mFocus;
-    float mDuration = 0.f;
+    float mDuration{};
     Tween mFacing{0.f};
-    CameraManager::ViewID mViewID = 0;
+    CameraManager::ViewID mViewID{};
     std::function<void()> mDone;
 };
 

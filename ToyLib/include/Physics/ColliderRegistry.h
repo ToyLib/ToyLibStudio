@@ -25,8 +25,8 @@ private:
     friend class ColliderComponent;
     struct Cells
     {
-        int left = 0, right = -1, nearZ = 0, farZ = -1;
-        bool global = false;
+        int left{}, right{-1}, nearZ{}, farZ{-1};
+        bool global{};
         bool operator==(const Cells&) const = default;
     };
     struct Slot
@@ -67,6 +67,6 @@ private:
     Bucket mLargeFloors;
     std::vector<ColliderComponent*> mItems;
     std::unordered_map<const ColliderComponent*, std::shared_ptr<ColliderHandle::Slot>> mSlots;
-    uint64_t mNextId = 1;
+    uint64_t mNextId{1};
 };
 } // namespace toy

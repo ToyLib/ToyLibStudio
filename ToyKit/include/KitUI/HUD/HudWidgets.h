@@ -28,8 +28,8 @@ struct HudGaugeDesc
     std::string label;
     Vector3 color{1, 1, 1};
     Vector3 trackColor{0.2f, 0.2f, 0.22f};
-    float trackAlpha = 0.9f;
-    int order = 91;
+    float trackAlpha{0.9f};
+    int order{91};
 };
 
 // ラベル、バー、数値を一つの Gauge スロットに配置する。

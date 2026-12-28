@@ -21,8 +21,14 @@ struct Workspace : Navigation
             ConfirmReplace(phases.draft.Dirty(), [this] {
                 const auto id = phases.selected;
                 phases.Open(project.Paths(), phases.draft.file.parent_path());
-                if (phases.Phases().contains(id)) phases.Select(id);
-                else VisitScene(phases.draft.file.parent_path());
+                if (phases.Phases().contains(id))
+                {
+                    phases.Select(id);
+                }
+                else
+                {
+                    VisitScene(phases.draft.file.parent_path());
+                }
                 tree.Refresh(phases, project.Paths());
             });
         }
@@ -41,9 +47,15 @@ struct Workspace : Navigation
             browser.NewScenario(true);
             return;
         }
-        if (ImGui::RadioButton(Label("Graph"),!phases.matrix)) phases.matrix = false;
+        if (ImGui::RadioButton(Label("Graph"),!phases.matrix))
+        {
+            phases.matrix = false;
+        }
         ImGui::SameLine();
-        if (ImGui::RadioButton(Label("Spawn matrix"),phases.matrix)) phases.matrix = true;
+        if (ImGui::RadioButton(Label("Spawn matrix"),phases.matrix))
+        {
+            phases.matrix = true;
+        }
         ImGui::SameLine();
         if (ImGui::Button(Label("+ Phase")))
         {
@@ -58,8 +70,14 @@ struct Workspace : Navigation
 
     void DrawDocument()
     {
-        if (view == View::Scenario) scenarioEditor.Toolbar();
-        else PhaseToolbar();
+        if (view == View::Scenario)
+        {
+            scenarioEditor.Toolbar();
+        }
+        else
+        {
+            PhaseToolbar();
+        }
         if (status.empty() && !(view == View::Scene && phases.matrix))
         {
             const char* hint = view == View::Scene ? "Select a phase to edit transitions. Double-click for spawn states and scenario triggers."
@@ -93,8 +111,14 @@ struct Workspace : Navigation
             ImGui::TextColored(toy::kit::gear::theme::Accent(),"%s",phases.selected.c_str());
             phases.Transitions(eventPanel.Registry(), project.Paths());
             ImGui::EndChild();
-            if (previous != phases.selected) revealBranch = true;
-            if (openDetails) VisitBranch(phases.draft.file.parent_path(),phases.selected);
+            if (previous != phases.selected)
+            {
+                revealBranch = true;
+            }
+            if (openDetails)
+            {
+                VisitBranch(phases.draft.file.parent_path(),phases.selected);
+            }
         }
         else if (view == View::Phase)
         {
@@ -137,7 +161,10 @@ struct Workspace : Navigation
         browser.GameSelector();
         ImGui::SameLine();
         eventPanel.Draw(project);
-        if (auto ref = eventPanel.TakeJump()) FollowReference(*ref);
+        if (auto ref = eventPanel.TakeJump())
+        {
+            FollowReference(*ref);
+        }
         ImGui::Separator();
         ImGui::BeginChild("ProjectTree",{std::clamp(ImGui::GetContentRegionAvail().x*.22f,215.f,345.f),0},true);
         if (!project.game.empty())
@@ -153,12 +180,26 @@ struct Workspace : Navigation
         {
             ImGui::PushID("Flow");
             const auto previous = flow.selected;
-            if (!status.empty()) ImGui::TextWrapped("%s",status.c_str());
-            if (flowOpened) flow.Draw();
-            if (flow.selected != previous) revealBranch = true;
+            if (!status.empty())
+            {
+                ImGui::TextWrapped("%s",status.c_str());
+            }
+            if (flowOpened)
+            {
+                flow.Draw();
+            }
+            if (flow.selected != previous)
+            {
+                revealBranch = true;
+            }
             if (std::exchange(flow.reload, false))
+            {
                 ConfirmReplace(flow.Dirty(), [this] { flow.Open(); });
-            if (!flow.openScene.empty()) FollowScene();
+            }
+            if (!flow.openScene.empty())
+            {
+                FollowScene();
+            }
             ImGui::PopID();
         }
         else

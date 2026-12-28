@@ -97,7 +97,7 @@ private:
     friend struct InputState;
     friend class detail::InputDevices;
     friend class detail::InputRouter;
-    Vector2 mPosition{Vector2::Zero}, mDelta{Vector2::Zero}, mWheelDelta{Vector2::Zero};
+    Vector2 mPosition{}, mDelta{}, mWheelDelta{};
 };
 
 // ゲームパッドのボタンの変化とアナログ入力値を保持する。
@@ -115,7 +115,7 @@ private:
     friend class detail::InputDevices;
     bool mConnected{};
     std::string mName;
-    Vector2 mLeft{Vector2::Zero}, mRight{Vector2::Zero};
+    Vector2 mLeft{}, mRight{};
     float mLT{}, mRT{};
 };
 

@@ -21,41 +21,50 @@ class DefinitionPaths
 {
     using Path = std::filesystem::path;
 public:
-    static constexpr const char* Standard   { toy::Mount::ToyKit };
-    static constexpr const char* Root       { toy::Mount::Definitions };
-    static constexpr const char* Characters { "Characters" };
-    static constexpr const char* Font       { "Font" };
-    static constexpr const char* Models     { "Models" };
-    static constexpr const char* Terrain    { "Terrain" };
-    static constexpr const char* Projectiles { "Projectiles" };
-    static constexpr const char* Particles  { "Particles" };
-    static constexpr const char* Captures   { "Captures" };
-    static constexpr const char* Objects    { "Objects" };
-    static constexpr const char* Textures   { "Textures" };
-    static constexpr const char* BGM        { "BGM" };
-    static constexpr const char* SE         { "SE" };
-    static constexpr const char* Scenes     { "Scenes" };
+    static constexpr const char* Standard{toy::Mount::ToyKit};
+    static constexpr const char* Root{toy::Mount::Definitions};
+    static constexpr const char* Characters{"Characters"};
+    static constexpr const char* Font{"Font"};
+    static constexpr const char* Models{"Models"};
+    static constexpr const char* Terrain{"Terrain"};
+    static constexpr const char* Projectiles{"Projectiles"};
+    static constexpr const char* Particles{"Particles"};
+    static constexpr const char* Captures{"Captures"};
+    static constexpr const char* Objects{"Objects"};
+    static constexpr const char* Textures{"Textures"};
+    static constexpr const char* BGM{"BGM"};
+    static constexpr const char* SE{"SE"};
+    static constexpr const char* Scenes{"Scenes"};
 
-    static constexpr const char* Items      { "Items" };
-    static constexpr const char* Menus      { "Menus" };
-    static constexpr const char* HUDs       { "HUDs" };
-    static constexpr const char* Scenarios  { "Scenarios" };
+    static constexpr const char* Items{"Items"};
+    static constexpr const char* Menus{"Menus"};
+    static constexpr const char* HUDs{"HUDs"};
+    static constexpr const char* Scenarios{"Scenarios"};
 
-    static constexpr const char* StateGraphs = "StateGraphs";
-    static constexpr const char* BehaviorOverrides = "BehaviorOverrides";
-    static constexpr const char* BehaviorScripts = "BehaviorScripts";
-    static constexpr const char* GameBehaviorScripts = "GameBehaviorScripts";
-    static constexpr const char* ProjectileScripts = "ProjectileScripts";
+    static constexpr const char* StateGraphs{"StateGraphs"};
+    static constexpr const char* BehaviorOverrides{"BehaviorOverrides"};
+    static constexpr const char* BehaviorScripts{"BehaviorScripts"};
+    static constexpr const char* GameBehaviorScripts{"GameBehaviorScripts"};
+    static constexpr const char* ProjectileScripts{"ProjectileScripts"};
 
     static constexpr const char* DefaultDirectory(const char* folder)
     {
-        if (std::string_view(folder) == BehaviorScripts) return "Scripts/Behaviors";
-        if (std::string_view(folder) == GameBehaviorScripts) return "Scripts/GameBehaviors";
-        if (std::string_view(folder) == ProjectileScripts) return "Scripts/Projectiles";
+        if (std::string_view(folder) == BehaviorScripts)
+        {
+            return "Scripts/Behaviors";
+        }
+        if (std::string_view(folder) == GameBehaviorScripts)
+        {
+            return "Scripts/GameBehaviors";
+        }
+        if (std::string_view(folder) == ProjectileScripts)
+        {
+            return "Scripts/Projectiles";
+        }
         return folder;
     }
 
-    static constexpr const char* Folders[] = {
+    static constexpr const char* Folders[]{
         Characters, Models, Terrain, Particles, Objects, Captures, Textures, BGM, SE, Scenes, HUDs, Menus, Items, Scenarios,
         StateGraphs, BehaviorOverrides, BehaviorScripts, GameBehaviorScripts, Projectiles, ProjectileScripts
     };
@@ -94,7 +103,7 @@ public:
     static Path Flow() { return Folder("GameFlow.json"); }
     static Path Events() { return Folder("Events.json"); }
     static Path Difficulty() { return Folder("Difficulty.json"); }
-    static constexpr const char* Generated = "Generated";
+    static constexpr const char* Generated{"Generated"};
     static Path CharacterAPI() { return Folder(Generated) / "CharacterAPI.json"; }
     static Path BehaviorAPI() { return Folder(Generated) / "BehaviorAPI.lua"; }
     static Path JsonFile(const std::string& id) { return id + ".json"; }
@@ -113,7 +122,7 @@ public:
     // 定義データのないゲームにも対応する探索には Relative / Directory を使う。
     static Path Folder(const char* name) { return Path(Root) / name; }
     static std::string Prefix(const char* name) { return Folder(name).generic_string() + "/"; }
-    static constexpr const char* TerrainSuffix = ".terrain.json";
+    static constexpr const char* TerrainSuffix{".terrain.json"};
     static Path TerrainFile(const std::string& id) { return Folder(Terrain) / (id + TerrainSuffix); }
     static Path TerrainMesh(const std::string& id) { return Folder(Terrain) / (id + ".glb"); }
     static std::string TerrainTexturePrefix(const char* mount)
@@ -140,7 +149,9 @@ public:
         const auto slash = file.find('/');
         const auto mount = file.substr(0, slash);
         if (slash == file.npos || (mount != Root && mount != Standard && mount != toy::Mount::Assets))
+        {
             return false;
+        }
         const auto relative = file.substr(slash + 1);
         return relative.substr(0, relative.find('/')) == SE && relative.find('/') != file.npos &&
                !relative.ends_with('/') &&
@@ -181,7 +192,7 @@ public:
     // 定義の出力先は初回保存前（まだディレクトリがない場合）も同じ設定で解決する。
     Path Directory(const char* folder) const { return Resolve(Folder(folder)); }
 
-    inline static const std::string GameBehaviorPrefix = std::string(GameBehaviorScripts) + "/";
+    inline static const std::string GameBehaviorPrefix{std::string(GameBehaviorScripts) + "/"};
     static bool ValidBehaviorScriptName(std::string_view script);
     static void ValidateProjectileScriptName(std::string_view name);
     // ゲーム登録分と編集可能な宣言は別の論理フォルダーに解決する。
@@ -237,7 +248,10 @@ private:
         namespace fs = std::filesystem;
         std::vector<std::string> result;
         const auto dir = Resolve(prefix);
-        if (dir.empty()) return result;
+        if (dir.empty())
+        {
+            return result;
+        }
         std::error_code ec;
         for (fs::recursive_directory_iterator it(dir, fs::directory_options::skip_permission_denied, ec), end;
              !ec && it != end; it.increment(ec))
@@ -292,7 +306,10 @@ private:
     // 設定後に作られたリンクも含め、スクリプトへの経路を毎回確認する。
     Path ScriptFile(const char* folder, const Path& name) const
     {
-        if (!folder || name.empty() || name.has_root_path()) return {};
+        if (!folder || name.empty() || name.has_root_path())
+        {
+            return {};
+        }
         return CheckedFile(Directory(folder) / name);
     }
 

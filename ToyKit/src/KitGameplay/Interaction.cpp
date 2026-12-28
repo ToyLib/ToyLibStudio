@@ -18,7 +18,9 @@ InteractionSpec InteractionSpec::Create(InteractionKind kind, std::string prompt
         spec.itemId = std::move(itemId);
     }
     else if (!itemId.empty())
+    {
         throw std::invalid_argument("Talk does not accept an item ID");
+    }
     return spec;
 }
 
@@ -27,13 +29,18 @@ void InteractionSpec::Validate() const
     if (!std::isfinite(radius) || radius <= 0 || prompt.empty()
         || (IsCollect() ? itemId.find_first_not_of(" \t\r\n") == std::string::npos
                         : signal != Events::Interaction::Activated || !itemId.empty()))
+    {
         throw std::invalid_argument("Invalid interaction conditions or signal");
+    }
 }
 
 void InteractionSpec::ValidateCollect() const
 {
     Validate();
-    if (!IsCollect()) throw std::invalid_argument("Expected Item.Collected on static object");
+    if (!IsCollect())
+    {
+        throw std::invalid_argument("Expected Item.Collected on static object");
+    }
 }
 
 void InteractionList::Add(Prefab& target, InteractionDesc desc)

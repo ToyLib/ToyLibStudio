@@ -45,7 +45,10 @@ EnvironmentDocument::EnvironmentDocument(DefinitionPaths mounted, std::string sc
 
 bool EnvironmentDocument::Open(const std::string& path)
 {
-    if (!LoadFile(path)) return false;
+    if (!LoadFile(path))
+    {
+        return false;
+    }
     mPresetID = "Default";
     return true;
 }
@@ -76,7 +79,10 @@ bool EnvironmentDocument::CreatePreset(const std::string& id, const EnvironmentD
 bool EnvironmentDocument::LoadNamedPreset(const std::string& id)
 {
     const auto path = paths.Source(DefinitionPaths::EnvironmentPreset(mSceneID, id));
-    if (!LoadFile(path.string())) return false;
+    if (!LoadFile(path.string()))
+    {
+        return false;
+    }
     mPresetID = id;
     return true;
 }
@@ -91,7 +97,10 @@ bool EnvironmentDocument::LoadFile(const std::string& path)
     // 全項目の検証が済むまではプレビュー中の環境に触れない。
     try
     {
-        if (!paths.IsSceneDestination(path, DefinitionPaths::SceneFile::Environment)) return false;
+        if (!paths.IsSceneDestination(path, DefinitionPaths::SceneFile::Environment))
+        {
+            return false;
+        }
         std::ifstream in(path);
         if (!in)
         {
@@ -145,7 +154,10 @@ bool EnvironmentDocument::Save(const EnvironmentDesc& settings)
     try
     {
         const auto root = detail::EncodeEnvironment(settings);
-        if (!paths.IsSceneDestination(mCurrent.path, DefinitionPaths::SceneFile::Environment)) return false;
+        if (!paths.IsSceneDestination(mCurrent.path, DefinitionPaths::SceneFile::Environment))
+        {
+            return false;
+        }
         if (!detail::SaveJson(mCurrent.path, root, mCurrent.source))
         {
             return false;
@@ -166,10 +178,19 @@ std::vector<EnvironmentDocument> EnvironmentDocument::LoadPresets(const Definiti
     std::vector<EnvironmentDocument> result;
     for (const auto& name : EnvironmentDocument::ListPresets(paths, id))
     {
-        if (name == "Default") continue;
+        if (name == "Default")
+        {
+            continue;
+        }
         EnvironmentDocument document(paths, id, {});
-        if (document.LoadNamedPreset(name)) result.push_back(std::move(document));
-        else toy::LogError("Cannot load environment preset %s", name.c_str());
+        if (document.LoadNamedPreset(name))
+        {
+            result.push_back(std::move(document));
+        }
+        else
+        {
+            toy::LogError("Cannot load environment preset %s", name.c_str());
+        }
     }
     return result;
 }
@@ -178,9 +199,15 @@ std::optional<EnvironmentDocument> LoadSceneEnvironment(const DefinitionPaths& p
 {
     const auto file = paths.Source(DefinitionPaths::ScenePath(id, DefinitionPaths::SceneFile::Environment));
     std::error_code ec;
-    if (file.empty() || !std::filesystem::exists(file, ec)) return std::nullopt;
+    if (file.empty() || !std::filesystem::exists(file, ec))
+    {
+        return std::nullopt;
+    }
     EnvironmentDocument document(paths, id, {});
-    if (document.Open(file.string())) return document;
+    if (document.Open(file.string()))
+    {
+        return document;
+    }
     toy::LogError("Failed to load environment %s", file.string().c_str());
     return std::nullopt;
 }

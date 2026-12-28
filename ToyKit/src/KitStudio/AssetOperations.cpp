@@ -13,21 +13,32 @@ static bool Inside(const Path& file, const Path& base)
 
 AssetOperations::AssetOperations(const DefinitionPaths& paths) : game(paths.GameRoot()), root(paths.DataRoot())
 {
-    for (auto folder : DefinitionPaths::Folders) directories.push_back(paths.Directory(folder));
+    for (auto folder : DefinitionPaths::Folders)
+    {
+        directories.push_back(paths.Directory(folder));
+    }
 }
 
 bool AssetOperations::Managed(const Path& file)
 {
     auto ext = file.extension().string();
-    for (char& c : ext) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    for (char& c : ext)
+    {
+        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    }
     return file.filename().string().starts_with('.') || ext == ".json" || ext == ".lua";
 }
 
 bool AssetOperations::CanModify(const Path& file) const
 {
-    if (file == root || !Writable(file) || Managed(file)) return false;
+    if (file == root || !Writable(file) || Managed(file))
+    {
+        return false;
+    }
     if (fs::is_directory(file))
+    {
         return std::ranges::find(directories, file) == directories.end() && fs::is_empty(file);
+    }
     return fs::is_regular_file(file);
 }
 
@@ -67,7 +78,10 @@ Path AssetOperations::Destination(const Path& dir, const std::string& name) cons
         throw std::runtime_error("Enter a valid file or folder name.");
     }
     auto dest = dir / Path(std::u8string(name.begin(), name.end()));
-    if (Managed(dest)) throw std::runtime_error("Read-only selection.");
+    if (Managed(dest))
+    {
+        throw std::runtime_error("Read-only selection.");
+    }
     if (fs::exists(fs::symlink_status(dest)))
     {
         throw std::runtime_error("Name already exists.");

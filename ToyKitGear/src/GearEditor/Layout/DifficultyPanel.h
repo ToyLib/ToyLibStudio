@@ -13,7 +13,10 @@ class DifficultyPanel
 public:
     void Draw(const DefinitionPaths& paths)
     {
-        if (!ImGui::CollapsingHeader(Label("Enemy difficulty"))) return;
+        if (!ImGui::CollapsingHeader(Label("Enemy difficulty")))
+        {
+            return;
+        }
         ImGui::PushID("Difficulty.json");
         ImGui::TextWrapped("%s", Tr("Shared by all stages. Save separately and restart the scene."));
         const auto file = paths.Source(DefinitionPaths::Difficulty());
@@ -42,9 +45,16 @@ public:
                 catch (const std::exception& e) { mError = e.what(); }
             }
             ImGui::EndDisabled();
-            if (mDirty) { ImGui::SameLine(); ImGui::TextUnformatted(Tr("Unsaved")); }
+            if (mDirty)
+            {
+                ImGui::SameLine();
+                ImGui::TextUnformatted(Tr("Unsaved"));
+            }
         }
-        if (!mError.empty()) ImGui::TextWrapped("%s", mError.c_str());
+        if (!mError.empty())
+        {
+            ImGui::TextWrapped("%s", mError.c_str());
+        }
         ImGui::PopID();
     }
 
@@ -72,7 +82,9 @@ private:
             mDirty |= ImGui::SliderScalar(Label("Spawn point ratio"), ImGuiDataType_Double, &preset.spawnPointRatio,
                                           &min, &max, "%.3f", ImGuiSliderFlags_AlwaysClamp);
             if (preset.spawnPointRatio == 0)
+            {
                 ImGui::TextWrapped("%s", Tr("No enemies will spawn. Check defeat objectives."));
+            }
             mDirty |= ImGui::InputFloat(Label("Respawn time scale"), &preset.respawnTimeScale, .01f, .1f, "%.7g");
             ImGui::BeginDisabled(presets.size() == 1);
             if (ImGui::Button(Label("Delete preset")))
@@ -99,7 +111,7 @@ private:
     SpawnDifficultyDocument mDoc;
     std::string mError;
     char mId[64]{};
-    bool mDirty = false;
+    bool mDirty{};
 };
 
 } // namespace toy::kit::gear

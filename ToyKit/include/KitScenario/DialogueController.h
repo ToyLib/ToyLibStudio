@@ -18,7 +18,7 @@ public:
     {
         ScenarioPlayer::Present present;
         std::function<void()> close;
-        bool choices = false;
+        bool choices{};
     };
 
     DialogueController(IScene& scene, DialogueShot& shot, Display display);

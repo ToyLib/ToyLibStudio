@@ -71,16 +71,16 @@ protected:
     std::shared_ptr<class LightingManager> mLightingManager;
     std::shared_ptr<class VertexArray>     mVertexArray;
 
-    bool        mIsVisible { true };
-    bool        mIsBlendAdd { false };
-    float       mAlphaMultiplier { 1.0f };
-    VisualLayer mLayer {};
-    int         mDrawOrder {};
+    bool        mIsVisible{true};
+    bool        mIsBlendAdd{};
+    float       mAlphaMultiplier{1.0f};
+    VisualLayer mLayer{};
+    int         mDrawOrder{};
     friend class UIScreen;
     int mOrderOffset{};
 
-    bool        mEnableShadow { false };
-    bool        mDisableFrustumCulling { false };
+    bool        mEnableShadow{};
+    bool        mDisableFrustumCulling{};
 };
 
 } // namespace toy

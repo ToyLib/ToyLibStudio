@@ -17,9 +17,9 @@ private:
     MenuDocument document;
     MenuDesc draft;
     std::string newId, error;
-    int selected = 0;
+    int selected{};
     MenuPreview preview;
-    bool testing = false;
+    bool testing{};
     void Test();
     std::vector<MenuItemDesc> staticRows;
     void Inspector(const std::vector<std::string>& providers);

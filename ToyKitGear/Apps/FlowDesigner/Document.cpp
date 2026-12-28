@@ -48,8 +48,12 @@ CameraOptions CameraOptions::Scan(const toy::kit::DefinitionPaths& paths)
             if (const auto& staging = scene->desc.staging)
             {
                 for (const auto& npc : scene->desc.npcs)
+                {
                     if (staging->Contains(npc.targetId))
+                    {
                         roles[path.parent_path().filename().string()][npc.targetId] = npc.type;
+                    }
+                }
             }
             for (const auto& marker : scene->desc.markers)
             {
@@ -71,7 +75,12 @@ CameraOptions CameraOptions::Scan(const toy::kit::DefinitionPaths& paths)
     {
         auto& choices = options.casts[scene];
         for (const auto& [role, type] : cast)
-            if (auto it = options.actors.find(type); it != options.actors.end()) choices[role] = it->second;
+        {
+            if (auto it = options.actors.find(type); it != options.actors.end())
+            {
+                choices[role] = it->second;
+            }
+        }
     }
     return options;
 }
@@ -149,42 +158,77 @@ void PhaseDraft::LinkDraft(const std::string& phase, toy::kit::PhaseScenario tri
 void PhaseDraft::DiscardDraft()
 {
     auto link = std::exchange(draftLink, {});
-    if (!link || !data.phases.contains(link->phase)) return;
+    if (!link || !data.phases.contains(link->phase))
+    {
+        return;
+    }
     auto& rows = data.phases.at(link->phase).events;
     if (link->index < rows.size() && rows[link->index].scenario == link->scenario)
+    {
         rows.erase(rows.begin() + link->index);
+    }
 }
 
 void PhaseDraft::RenamePhase(const std::string& from, const std::string& to)
 {
     data.Rename(from,to);
-    if (draftLink && draftLink->phase == from) draftLink->phase = to;
+    if (draftLink && draftLink->phase == from)
+    {
+        draftLink->phase = to;
+    }
 }
 
 void PhaseDraft::RemovePhase(const std::string& id)
 {
     data.Remove(id);
-    if (draftLink && draftLink->phase == id) draftLink.reset();
+    if (draftLink && draftLink->phase == id)
+    {
+        draftLink.reset();
+    }
 }
 
 void PhaseDraft::MoveTriggerUp(const std::string& phase, size_t index)
 {
     auto& rows = data.phases.at(phase).events;
-    if (!index || index >= rows.size()) return;
+    if (!index || index >= rows.size())
+    {
+        return;
+    }
     std::swap(rows[index],rows[index-1]);
-    if (!draftLink || draftLink->phase != phase) return;
-    if (draftLink->index == index) --draftLink->index;
-    else if (draftLink->index == index-1) ++draftLink->index;
+    if (!draftLink || draftLink->phase != phase)
+    {
+        return;
+    }
+    if (draftLink->index == index)
+    {
+        --draftLink->index;
+    }
+    else if (draftLink->index == index-1)
+    {
+        ++draftLink->index;
+    }
 }
 
 void PhaseDraft::RemoveTrigger(const std::string& phase, size_t index)
 {
     auto& rows = data.phases.at(phase).events;
-    if (index >= rows.size()) return;
+    if (index >= rows.size())
+    {
+        return;
+    }
     rows.erase(rows.begin()+index);
-    if (!draftLink || draftLink->phase != phase) return;
-    if (draftLink->index == index) draftLink.reset();
-    else if (draftLink->index > index) --draftLink->index;
+    if (!draftLink || draftLink->phase != phase)
+    {
+        return;
+    }
+    if (draftLink->index == index)
+    {
+        draftLink.reset();
+    }
+    else if (draftLink->index > index)
+    {
+        --draftLink->index;
+    }
 }
 
 } // namespace flow_designer

@@ -24,7 +24,7 @@ struct Project
 
 private:
     toy::kit::DefinitionPaths paths{game_entry::ProjectData(game)};
-    std::shared_ptr<toy::kit::gear::EventCatalog> events = std::make_shared<toy::kit::gear::EventCatalog>(paths);
+    std::shared_ptr<toy::kit::gear::EventCatalog> events{std::make_shared<toy::kit::gear::EventCatalog>(paths)};
 };
 
 inline std::string Utf8(const fs::path& path)
@@ -67,7 +67,10 @@ public:
     const Project& Get(const fs::path& game)
     {
         auto key = fs::absolute(game).lexically_normal();
-        if (!key.has_filename()) key = key.parent_path();
+        if (!key.has_filename())
+        {
+            key = key.parent_path();
+        }
         return entries.try_emplace(key, key).first->second;
     }
 
@@ -78,9 +81,15 @@ public:
         {
             try
             {
-                if (!fs::is_directory(game_entry::DefinitionRoot(game))) continue;
+                if (!fs::is_directory(game_entry::DefinitionRoot(game)))
+                {
+                    continue;
+                }
                 const auto& project = Get(game);
-                if (project.Paths().Enabled()) games.push_back(project.game);
+                if (project.Paths().Enabled())
+                {
+                    games.push_back(project.game);
+                }
             }
             catch (const std::exception& e)
             {

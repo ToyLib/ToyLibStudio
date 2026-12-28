@@ -65,38 +65,52 @@ struct WatchTarget : Behavior
     {
         c.Request("ToyKit.Idle");
         if (auto d = c.Distance(); d && *d <= c.Param("noticeDistance"))
+        {
             c.Request("ToyKit.FaceTarget");
+        }
     }
 };
 
 struct Flee : Preset<Flee>
 {
-    bool running = false;
+    bool running{};
     void Tick(Context& c, float) override
     {
         auto d = c.Distance();
-        if (!d || *d >= c.Param("safeDistance")) running = false;
-        else if (*d <= c.Param("escapeDistance")) running = true;
+        if (!d || *d >= c.Param("safeDistance"))
+        {
+            running = false;
+        }
+        else if (*d <= c.Param("escapeDistance"))
+        {
+            running = true;
+        }
         c.Request(running ? "ToyKit.Flee" : "ToyKit.Idle");
     }
 };
 
 struct FollowLeader : Preset<FollowLeader>
 {
-    bool moving = false;
+    bool moving{};
     void Tick(Context& c, float) override
     {
         const float stop = c.Param("stopDistance");
         moving = c.Trait("leaderDistance").value_or(-1) > (moving ? stop : c.Param("followDistance"));
-        if (moving) c.Request("ToyKit.FollowLeader", nullptr, {.stopDistance = stop});
-        else c.Request("ToyKit.Idle");
+        if (moving)
+        {
+            c.Request("ToyKit.FollowLeader", nullptr, {.stopDistance = stop});
+        }
+        else
+        {
+            c.Request("ToyKit.Idle");
+        }
     }
 };
 
 template<bool Friendly>
 struct Approach : Preset<Approach<Friendly>>
 {
-    bool greeted = false;
+    bool greeted{};
     void Tick(Context& c, float) override
     {
         auto d = c.Distance();
@@ -107,7 +121,9 @@ struct Approach : Preset<Approach<Friendly>>
             c.Request("ToyKit.Idle");
         }
         else if (!greeted && *d > stop + (Friendly ? .001f : 0.f))
+        {
             Adjust(c, stop, c.Param("approachSpeed"));
+        }
         else
         {
             Watch(c);
@@ -125,16 +141,28 @@ struct KeepDistance : Behavior
     void Tick(Context& c, float) override
     {
         auto d = c.Distance();
-        if (!d) c.Request("ToyKit.Idle");
-        else if (*d < c.Param("minDistance")) Adjust(c, c.Param("minDistance"), c.Param("retreatSpeed"));
-        else if (*d > c.Param("maxDistance")) Adjust(c, c.Param("maxDistance"), c.Param("approachSpeed"));
-        else Watch(c);
+        if (!d)
+        {
+            c.Request("ToyKit.Idle");
+        }
+        else if (*d < c.Param("minDistance"))
+        {
+            Adjust(c, c.Param("minDistance"), c.Param("retreatSpeed"));
+        }
+        else if (*d > c.Param("maxDistance"))
+        {
+            Adjust(c, c.Param("maxDistance"), c.Param("approachSpeed"));
+        }
+        else
+        {
+            Watch(c);
+        }
     }
 };
 
 struct Shy : Preset<Shy>
 {
-    bool moving = false;
+    bool moving{};
     void Tick(Context& c, float) override
     {
         auto d = c.Distance();
@@ -146,58 +174,102 @@ struct Shy : Preset<Shy>
         }
         const float near = c.Param("escapeDistance"), far = c.Param("followDistance");
         const float comfort = (near + far) / 2;
-        if (*d < near || *d > far) moving = true;
-        else if (std::abs(*d - comfort) < .001f) moving = false;
-        if (moving) Adjust(c, comfort, c.Param(*d < comfort ? "escapeSpeed" : "followSpeed"));
-        else Watch(c);
+        if (*d < near || *d > far)
+        {
+            moving = true;
+        }
+        else if (std::abs(*d - comfort) < .001f)
+        {
+            moving = false;
+        }
+        if (moving)
+        {
+            Adjust(c, comfort, c.Param(*d < comfort ? "escapeSpeed" : "followSpeed"));
+        }
+        else
+        {
+            Watch(c);
+        }
     }
 };
 
 struct Territorial : Preset<Territorial>
 {
-    bool returning = false;
+    bool returning{};
     void Tick(Context& c, float) override
     {
         const float home = c.OffsetDistance(), radius = c.Param("guardRadius");
         const float stop = c.Param("stopDistance");
         auto d = c.Distance();
         const bool inside = d && c.TargetHomeDistance().value() <= radius;
-        if (home < .05f) returning = false;
-        else if (!inside || home > radius) returning = true;
+        if (home < .05f)
+        {
+            returning = false;
+        }
+        else if (!inside || home > radius)
+        {
+            returning = true;
+        }
 
-        if (returning) c.Request("ToyKit.WalkToOffset", nullptr, {.speed = c.Param("returnSpeed")});
-        else if (!inside) c.Request("ToyKit.Idle");
-        else if (*d > stop + .001f) Adjust(c, stop, c.Param("chaseSpeed"));
-        else Watch(c);
+        if (returning)
+        {
+            c.Request("ToyKit.WalkToOffset", nullptr, {.speed = c.Param("returnSpeed")});
+        }
+        else if (!inside)
+        {
+            c.Request("ToyKit.Idle");
+        }
+        else if (*d > stop + .001f)
+        {
+            Adjust(c, stop, c.Param("chaseSpeed"));
+        }
+        else
+        {
+            Watch(c);
+        }
     }
 };
 
 struct Timid : Preset<Timid>
 {
-    enum Mode { Rest, Alert, Escape, Observe } mode = Rest;
-    float left = 0;
+    enum Mode { Rest, Alert, Escape, Observe } mode{Rest};
+    float left{};
     void Tick(Context& c, float dt) override
     {
         auto d = c.Distance();
-        if (!d || *d >= c.Param("safeDistance")) mode = Rest;
+        if (!d || *d >= c.Param("safeDistance"))
+        {
+            mode = Rest;
+        }
         else if (mode == Rest && *d <= c.Param("noticeDistance"))
         {
             mode = Alert;
             left = c.Param("alertSec");
         }
         if (mode == Alert && (left -= dt) <= 0)
+        {
             mode = Random(0, 1) < c.Param("fleeChance") ? Escape : Observe;
+        }
 
-        if (mode == Escape) c.Request("ToyKit.Flee");
-        else if (mode == Rest) c.Request("ToyKit.Idle");
-        else Watch(c);
+        if (mode == Escape)
+        {
+            c.Request("ToyKit.Flee");
+        }
+        else if (mode == Rest)
+        {
+            c.Request("ToyKit.Idle");
+        }
+        else
+        {
+            Watch(c);
+        }
     }
 };
 
 struct Playful : Preset<Playful>
 {
-    enum Mode { ApproachTarget, Circle, Away } mode = ApproachTarget;
-    float left = 0, side = 0;
+    enum Mode { ApproachTarget, Circle, Away } mode{ApproachTarget};
+    float left{}, side{};
     void Tick(Context& c, float dt) override
     {
         auto d = c.Distance();
@@ -214,14 +286,23 @@ struct Playful : Preset<Playful>
             left = c.Param("circleSec");
             side = Side();
         }
-        else if (mode == Circle && (left <= 0 || *d < .1f || *d >= far)) mode = Away;
-        if (mode == Away && *d >= far - .01f) mode = ApproachTarget;
+        else if (mode == Circle && (left <= 0 || *d < .1f || *d >= far))
+        {
+            mode = Away;
+        }
+        if (mode == Away && *d >= far - .01f)
+        {
+            mode = ApproachTarget;
+        }
         if (mode == Circle)
         {
             c.Request("ToyKit.Strafe", nullptr, {.x = side});
             left -= dt;
         }
-        else Adjust(c, mode == Away ? far : near, c.Param("speed"));
+        else
+        {
+            Adjust(c, mode == Away ? far : near, c.Param("speed"));
+        }
     }
 };
 
@@ -234,7 +315,7 @@ WalkOffset Destination(float radius)
 struct Wander : Preset<Wander>
 {
     std::optional<WalkOffset> goal;
-    float left = 0;
+    float left{};
     void Enter(Context& c)
     {
         goal.reset();
@@ -245,7 +326,10 @@ struct Wander : Preset<Wander>
     {
         if (left <= 0)
         {
-            if (goal) Enter(c);
+            if (goal)
+            {
+                Enter(c);
+            }
             else
             {
                 goal = Destination(c.Param("radius"));
@@ -264,7 +348,7 @@ struct Wander : Preset<Wander>
 struct Lazy : Preset<Lazy>
 {
     std::optional<WalkOffset> goal;
-    float left = 0;
+    float left{};
     void Enter(Context& c)
     {
         goal.reset();
@@ -275,7 +359,10 @@ struct Lazy : Preset<Lazy>
         left -= dt;
         if (goal)
         {
-            if (left <= 0 || c.OffsetDistance(goal->x, goal->z) < .05f) Enter(c);
+            if (left <= 0 || c.OffsetDistance(goal->x, goal->z) < .05f)
+            {
+                Enter(c);
+            }
         }
         else if (left <= 0)
         {
@@ -283,80 +370,131 @@ struct Lazy : Preset<Lazy>
             goal->speed = c.Param("walkSpeed");
             left = c.Param("walkSec");
         }
-        if (goal) c.Request("ToyKit.WalkToOffset", nullptr, *goal);
-        else c.Request("ToyKit.Idle");
+        if (goal)
+        {
+            c.Request("ToyKit.WalkToOffset", nullptr, *goal);
+        }
+        else
+        {
+            c.Request("ToyKit.Idle");
+        }
     }
 };
 
 struct Chase : Preset<Chase>
 {
-    bool pursuing = false;
+    bool pursuing{};
     void Tick(Context& c, float) override
     {
         auto d = c.Distance();
         const float stop = c.Param("stopDistance");
         pursuing = d && *d > stop && *d <= c.Param("loseDistance") && (pursuing || c.CanSee());
-        if (pursuing) c.Request("ToyKit.RunToTarget", nullptr, {.speed = c.Param("moveSpeed"), .stopDistance = stop});
-        else c.Request("ToyKit.Idle");
+        if (pursuing)
+        {
+            c.Request("ToyKit.RunToTarget", nullptr, {.speed = c.Param("moveSpeed"), .stopDistance = stop});
+        }
+        else
+        {
+            c.Request("ToyKit.Idle");
+        }
     }
 };
 
 struct Follow : Preset<Follow>
 {
-    enum Mode { Rest, Walk, Run } mode = Rest;
+    enum Mode { Rest, Walk, Run } mode{Rest};
     void Tick(Context& c, float) override
     {
         auto d = c.Distance();
         const float stop = c.Param("stopDistance");
-        if (!d || *d <= stop) mode = Rest;
-        else if (*d >= c.Param("catchUpDistance")) mode = Run;
+        if (!d || *d <= stop)
+        {
+            mode = Rest;
+        }
+        else if (*d >= c.Param("catchUpDistance"))
+        {
+            mode = Run;
+        }
         else if ((mode == Run && *d <= c.Param("resumeDistance")) ||
-                 (mode == Rest && *d >= c.Param("startDistance"))) mode = Walk;
+                 (mode == Rest && *d >= c.Param("startDistance")))
+        {
+            mode = Walk;
+        }
 
-        if (mode == Rest) c.Request("ToyKit.Idle");
-        else if (mode == Run) c.Request("ToyKit.RunToTarget", nullptr, {.speed = c.Param("runSpeed"), .stopDistance = stop});
-        else Adjust(c, stop, c.Param("walkSpeed"));
+        if (mode == Rest)
+        {
+            c.Request("ToyKit.Idle");
+        }
+        else if (mode == Run)
+        {
+            c.Request("ToyKit.RunToTarget", nullptr, {.speed = c.Param("runSpeed"), .stopDistance = stop});
+        }
+        else
+        {
+            Adjust(c, stop, c.Param("walkSpeed"));
+        }
     }
 };
 
 struct Guard : Preset<Guard>
 {
-    enum Mode { Rest, Alert, Pursue, Return } mode = Rest;
-    float left = 0;
+    enum Mode { Rest, Alert, Pursue, Return } mode{Rest};
+    float left{};
     void Tick(Context& c, float dt) override
     {
         auto d = c.Distance();
         const float radius = c.Param("guardRadius"), home = c.OffsetDistance(), stop = c.Param("stopDistance");
         const bool inside = d && *d <= c.Param("loseDistance") && home <= radius && c.TargetHomeDistance() <= radius;
-        if (!inside) mode = Return;
-        if (mode == Return && home < .05f) mode = Rest;
+        if (!inside)
+        {
+            mode = Return;
+        }
+        if (mode == Return && home < .05f)
+        {
+            mode = Rest;
+        }
         if ((mode == Rest && inside && c.CanSee()) || (mode == Pursue && *d <= stop))
         {
             mode = Alert;
             left = c.Param("alertSec");
         }
-        if (mode == Alert && left <= 0 && *d > stop) mode = Pursue;
+        if (mode == Alert && left <= 0 && *d > stop)
+        {
+            mode = Pursue;
+        }
 
-        if (mode == Return) c.Request("ToyKit.WalkToOffset", nullptr, {.speed = c.Param("returnSpeed")});
-        else if (mode == Pursue) c.Request("ToyKit.RunToTarget", nullptr, {.speed = c.Param("chaseSpeed"), .stopDistance = stop});
+        if (mode == Return)
+        {
+            c.Request("ToyKit.WalkToOffset", nullptr, {.speed = c.Param("returnSpeed")});
+        }
+        else if (mode == Pursue)
+        {
+            c.Request("ToyKit.RunToTarget", nullptr, {.speed = c.Param("chaseSpeed"), .stopDistance = stop});
+        }
         else if (mode == Alert)
         {
             Watch(c);
             left -= dt;
         }
-        else c.Request("ToyKit.Idle");
+        else
+        {
+            c.Request("ToyKit.Idle");
+        }
     }
 };
 
 struct TimedFlee : Preset<TimedFlee>
 {
-    enum Mode { Rest, Escape, Observe } mode = Rest;
-    float left = 0;
+    enum Mode { Rest, Escape, Observe } mode{Rest};
+    float left{};
     void Tick(Context& c, float dt) override
     {
         auto d = c.Distance();
         const float stop = c.Param("stopRange");
-        if (!d || *d > c.Param("loseDistance") || (stop > 0 && *d <= stop)) mode = Rest;
+        if (!d || *d > c.Param("loseDistance") || (stop > 0 && *d <= stop))
+        {
+            mode = Rest;
+        }
         else if ((mode == Rest && c.CanSee()) ||
                  (mode == Observe && left <= 0 && *d <= c.Param("resumeFleeDistance")))
         {
@@ -368,9 +506,18 @@ struct TimedFlee : Preset<TimedFlee>
             mode = Observe;
             left = Random(c.Param("observeDurationMin"), c.Param("observeDurationMax"));
         }
-        if (mode == Escape) c.Request("ToyKit.Flee");
-        else if (d) Watch(c);
-        else c.Request("ToyKit.Idle");
+        if (mode == Escape)
+        {
+            c.Request("ToyKit.Flee");
+        }
+        else if (d)
+        {
+            Watch(c);
+        }
+        else
+        {
+            c.Request("ToyKit.Idle");
+        }
         left -= dt;
     }
 };
@@ -381,19 +528,24 @@ enum class Tactic { Aggressive, Coward, Berserker, Defensive, HitAndRun, Strafe 
 template<Tactic style>
 struct Combat : Preset<Combat<style>>
 {
-    ActionHandle attack = 0;
-    float elapsed = 0, retreat = 0, observe = 0, side = 0, strafe = 0;
+    ActionHandle attack{};
+    float elapsed{}, retreat{}, observe{}, side{}, strafe{};
     void Enter(Context& c)
     {
         if constexpr (style == Tactic::Aggressive || style == Tactic::Coward || style == Tactic::Berserker)
+        {
             elapsed = c.Param("attackCooldownSec");
+        }
     }
     void Tick(Context& c, float dt) override
     {
         if (attack)
         {
             auto status = c.Status(attack).status;
-            if (status == ActionStatus::Running) return;
+            if (status == ActionStatus::Running)
+            {
+                return;
+            }
             attack = 0;
             elapsed = side = 0;
             if (style == Tactic::HitAndRun && status == ActionStatus::Completed)
@@ -428,16 +580,25 @@ struct Combat : Preset<Combat<style>>
         if (*d > c.Trait("meleeReach").value())
         {
             side = 0;
-            if (style == Tactic::Defensive) elapsed = 0;
+            if (style == Tactic::Defensive)
+            {
+                elapsed = 0;
+            }
             c.Request(style == Tactic::Defensive ? "ToyKit.Observe" : "ToyKit.Chase");
             return;
         }
         float interval = 0;
-        if constexpr (style == Tactic::Defensive) interval = c.Param("guardSec");
+        if constexpr (style == Tactic::Defensive)
+        {
+            interval = c.Param("guardSec");
+        }
         if constexpr (style == Tactic::Aggressive || style == Tactic::Coward || style == Tactic::Berserker)
         {
             interval = c.Param("attackCooldownSec");
-            if (style == Tactic::Berserker && lowHp()) interval *= c.Param("rageFactor");
+            if (style == Tactic::Berserker && lowHp())
+            {
+                interval *= c.Param("rageFactor");
+            }
         }
         if (elapsed < interval)
         {
@@ -459,7 +620,10 @@ struct Combat : Preset<Combat<style>>
             }
         }
         const auto result = c.Request("ToyKit.Melee");
-        if (result.result == ActionResult::Started) attack = result.handle;
+        if (result.result == ActionResult::Started)
+        {
+            attack = result.handle;
+        }
     }
 };
 

@@ -15,17 +15,17 @@ struct SpawnPointDesc
 {
     bool operator==(const SpawnPointDesc&) const = default;
     Vector3 position;
-    size_t maxAlive { 1 };
-    float radius    { 3.0f }; // 複数体の場合は中心からこの距離の円周上に等間隔で配置
+    size_t maxAlive{1};
+    float radius{3.0f}; // 複数体の場合は中心からこの距離の円周上に等間隔で配置
     std::optional<float> respawnDelaySec; // 未指定なら種類ごとの待ち時間を使う
-    bool onTop { false };
+    bool onTop{};
 };
 
 struct SpawnerDesc
 {
     bool operator==(const SpawnerDesc&) const = default;
     std::string type;
-    float respawnDelaySec { 10.f };
+    float respawnDelaySec{10.f};
     std::vector<SpawnPointDesc> points;
     std::string id;
 };
@@ -61,19 +61,31 @@ public:
 
     void SetState(SpawnerState state, const std::function<void(Prefab&)>& requestExit = {})
     {
-        if (state == mState) return;
+        if (state == mState)
+        {
+            return;
+        }
         mState = state;
-        if (state != SpawnerState::Inactive && state != SpawnerState::ExitStage) return;
+        if (state != SpawnerState::Inactive && state != SpawnerState::ExitStage)
+        {
+            return;
+        }
         for (auto& point : mPoints)
         {
             for (auto& slot : point.slots)
             {
                 if (state == SpawnerState::ExitStage)
                 {
-                    if (auto* body = slot.body.Resolve(); body && requestExit) requestExit(*body);
+                    if (auto* body = slot.body.Resolve(); body && requestExit)
+                    {
+                        requestExit(*body);
+                    }
                     continue;
                 }
-                if (auto* body = slot.body.Resolve()) body->Despawn();
+                if (auto* body = slot.body.Resolve())
+                {
+                    body->Despawn();
+                }
                 // 前の個体の退場通知は新しい生成枠に届かない。
                 slot = Slot{slot.position};
             }
@@ -83,12 +95,18 @@ public:
     // 待ち時間は OnDespawned から数える。生成関数が nullptr を返した枠は次の更新で再試行する。
     void Update(float deltaTime, SpawnGroup<TAgent>& group)
     {
-        if (mState != SpawnerState::Active && mState != SpawnerState::Once) return;
+        if (mState != SpawnerState::Active && mState != SpawnerState::Once)
+        {
+            return;
+        }
         for (auto& point : mPoints)
         {
             for (auto& slot : point.slots)
             {
-                if (mState == SpawnerState::Once && slot.spawned) continue;
+                if (mState == SpawnerState::Once && slot.spawned)
+                {
+                    continue;
+                }
                 // 初回は待ち時間ゼロ。退場演出が完了するまで同じ枠には生成しない。
                 auto& remaining = *slot.timer;
                 if (!remaining)
@@ -125,10 +143,10 @@ private:
     {
         Vector3 position;
         TargetHandle body{};
-        bool spawned = false;
+        bool spawned{};
         // 値なしは個体が生存中、正の値は再出現待ち、0 は生成可能。
         // 消滅通知からも書き込むため、枠の移動に影響されない場所に保持する。
-        std::shared_ptr<std::optional<float>> timer { std::make_shared<std::optional<float>>(0.0f) };
+        std::shared_ptr<std::optional<float>> timer{std::make_shared<std::optional<float>>(0.0f)};
     };
     struct Point
     {
@@ -136,7 +154,7 @@ private:
         std::vector<Slot> slots;
     };
 
-    SpawnerState mState = SpawnerState::Active;
+    SpawnerState mState{SpawnerState::Active};
     float mRespawnDelaySec;
     Factory mFactory;
     std::vector<Point> mPoints;

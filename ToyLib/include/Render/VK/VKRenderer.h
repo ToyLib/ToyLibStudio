@@ -44,7 +44,7 @@ struct VKResolvedPipeline;
 class VKRenderer : public IRenderer
 {
 public:
-    static constexpr uint32_t ApiVersion = VKDeviceContext::ApiVersion;
+    static constexpr uint32_t ApiVersion{VKDeviceContext::ApiVersion};
 
     //==========================================================
     // ライフサイクル（IRenderer）
@@ -219,36 +219,36 @@ private:
     //==========================================================
     // 主要ハンドル
     //==========================================================
-    SDL_Window* mWindow { nullptr };
+    SDL_Window* mWindow{};
 
     VKDeviceContext mContext;
 
     VKSwapchain mScreen{mContext};
 
     VKFrameContext mFrame{mContext, mScreen};
-    bool mNeedRecreateSwapchain { false };
-    uint64_t mSwapchainGeneration { 0 };
+    bool mNeedRecreateSwapchain{};
+    uint64_t mSwapchainGeneration{};
 
     // vkQueueSubmit/vkWaitForFences等が致命的に失敗した場合に立てる。
     //   一度立ったら以降のBeginFrame()は即falseを返し、
     //   signalされないfenceをUINT64_MAXで待ち続けて無限フリーズするのを防ぐ。
-    bool mDeviceLost         { false };
+    bool mDeviceLost{};
 
-    float mWindowDisplayScale { 1.0f };
+    float mWindowDisplayScale{1.0f};
 
     // 描画中のカラー画像。描画区間外では VK_NULL_HANDLE。
-    VkImage mActiveColorImage { VK_NULL_HANDLE };
+    VkImage mActiveColorImage{VK_NULL_HANDLE};
 
 private:
     //==========================================================
     // Pipeline
     //==========================================================
     VKPipelineLibrary mPipelines;
-    VkPipeline mBoundPipeline {};
-    std::array<VkDescriptorSet, 4> mBoundSets {};
-    std::array<VkBuffer, 2> mBoundVertices {};
-    VkBuffer mBoundIndex {};
-    VkIndexType mBoundIndexType {};
+    VkPipeline mBoundPipeline{};
+    std::array<VkDescriptorSet, 4> mBoundSets{};
+    std::array<VkBuffer, 2> mBoundVertices{};
+    VkBuffer mBoundIndex{};
+    VkIndexType mBoundIndexType{};
     bool BindVertexArrayVK(VkCommandBuffer cmd, const GeometryHandle& gh);
     void BindVertices(VkCommandBuffer cmd, VkBuffer vertex, VkBuffer instance = VK_NULL_HANDLE);
     void BindIndex(VkCommandBuffer cmd, VkBuffer buffer, VkIndexType type);
@@ -261,7 +261,7 @@ private:
     // DescriptorPool / SceneUBO / SceneSet（set=0）
     //  - mDescPool は UBO 系（Scene set=0 / Skinned set=2 / Sky / Overlay）用
     //==========================================================
-    VkDescriptorPool mDescPool { VK_NULL_HANDLE };
+    VkDescriptorPool mDescPool{VK_NULL_HANDLE};
 
     // SceneUBO + SceneSet（per frame, set=0）: World / UI
     VKUniformSet mSceneUniformWorld;
@@ -271,10 +271,10 @@ private:
     //==========================================================
     // BaseMap(set=1) + fallback(1x1 white)
     //==========================================================
-    VkImage mFallbackWhiteImg {};
-    VkDeviceMemory mFallbackWhiteMem {};
-    VkImageView mFallbackWhiteView {};
-    VkSampler mFallbackWhiteSampler {};
+    VkImage mFallbackWhiteImg{};
+    VkDeviceMemory mFallbackWhiteMem{};
+    VkImageView mFallbackWhiteView{};
+    VkSampler mFallbackWhiteSampler{};
     bool CreateFallbackWhiteTexture();
     void DestroyFallbackWhiteTexture();
     bool PushBaseMap(VkCommandBuffer cmd, VkPipelineLayout layout, const Texture* texture) const;
@@ -288,19 +288,19 @@ private:
     //==========================================================
     struct SkinnedPaletteSlot
     {
-        void* mapped {};
+        void* mapped{};
         std::vector<Matrix4> snapshot;
-        VkBuffer ubo        { VK_NULL_HANDLE };
-        VkDeviceMemory mem  { VK_NULL_HANDLE };
-        VkDescriptorSet set { VK_NULL_HANDLE }; // set=2（mDescPool）
-        uint32_t capacity   { 0 };                // 確保済みのボーン数（このバッファが保持できる上限）
+        VkBuffer ubo{VK_NULL_HANDLE};
+        VkDeviceMemory mem{VK_NULL_HANDLE};
+        VkDescriptorSet set{VK_NULL_HANDLE}; // set=2（mDescPool）
+        uint32_t capacity{};                // 確保済みのボーン数（このバッファが保持できる上限）
     };
 
     // シェーダ側 (VK/src/SkinnedMesh.vert, Shadow_SkinnedMesh.vert) は
     // runtime-sized array（SSBO, mat4 matrixPalette[];）なのでコンパイル時の上限は無い。
     // バッファは AcquireSkinnedSet() 内で必要なボーン数ぶんだけ確保/成長させる。
     // これは設計上の上限ではなく、壊れたデータによる暴走確保を防ぐための安全弁。
-    static constexpr uint32_t kPaletteSanityCap { 8192 };
+    static constexpr uint32_t kPaletteSanityCap{8192};
 
     std::vector<std::vector<SkinnedPaletteSlot>> mSkinnedSlots;
     std::vector<uint32_t> mSkinnedSlotCursor;

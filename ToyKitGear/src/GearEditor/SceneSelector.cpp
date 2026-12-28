@@ -41,14 +41,23 @@ void SceneSelector::Open(GameFlow& flow, const SceneViewer& viewer)
     mPhase = -1;
     const auto current = flow.CurrentRegisteredID();
     auto ids = flow.RegisteredSceneIDs();
-    if (current.empty() && flow.CurrentScene()->CanReloadScene()) ids.insert(ids.begin(), "");
+    if (current.empty() && flow.CurrentScene()->CanReloadScene())
+    {
+        ids.insert(ids.begin(), "");
+    }
     const auto& paths = flow.CurrentScene()->Paths();
     for (const auto& id : ids)
     {
         Row row{id, id.empty() ? flow.CurrentScene()->GetSceneID() : id, {}};
-        if (row.label.empty()) row.label = Tr("(unnamed)");
+        if (row.label.empty())
+        {
+            row.label = Tr("(unnamed)");
+        }
         auto collect = [&](const PhaseDesc& doc) {
-            for (const auto& [name, phase] : doc.phases) row.phases.push_back(name);
+            for (const auto& [name, phase] : doc.phases)
+            {
+                row.phases.push_back(name);
+            }
         };
         if (id == current)
         {
@@ -61,7 +70,10 @@ void SceneSelector::Open(GameFlow& flow, const SceneViewer& viewer)
             try
             {
                 const auto file = paths.Source(DefinitionPaths::ScenePath(id, DefinitionPaths::SceneFile::Phases));
-                if (auto phases = LoadPhases(file)) collect(*phases);
+                if (auto phases = LoadPhases(file))
+                {
+                    collect(*phases);
+                }
             }
             catch (const std::exception& e)
             {
@@ -114,7 +126,10 @@ void SceneSelector::Draw(GameFlow& flow, const SceneViewer& viewer)
         const bool left = focused && ImGui::IsKeyPressed(ImGuiKey_LeftArrow, false);
         const bool right = focused && ImGui::IsKeyPressed(ImGuiKey_RightArrow, false);
         const int step = focused ? ImGui::IsKeyPressed(ImGuiKey_DownArrow) - ImGui::IsKeyPressed(ImGuiKey_UpArrow) : 0;
-        if (focused) ImGui::SetNextFrameWantCaptureKeyboard(true);
+        if (focused)
+        {
+            ImGui::SetNextFrameWantCaptureKeyboard(true);
+        }
         ImGui::Separator();
         ImGui::BeginDisabled(mConfirm.has_value());
         if (mRows.empty())
@@ -127,7 +142,10 @@ void SceneSelector::Draw(GameFlow& flow, const SceneViewer& viewer)
             const auto& phases = mRows[mScene].phases;
             const int count = static_cast<int>(inPhases ? phases.size() : mRows.size());
             int& cursor = inPhases ? mPhase : mScene;
-            if (!mConfirm && step) cursor = (cursor + step + count) % count;
+            if (!mConfirm && step)
+            {
+                cursor = (cursor + step + count) % count;
+            }
             if (inPhases)
             {
                 ImGui::Text("%s / %s", mRows[mScene].label.c_str(), Tr("Phases"));
@@ -145,13 +163,21 @@ void SceneSelector::Draw(GameFlow& flow, const SceneViewer& viewer)
                     const float width = more ? ImGui::GetContentRegionAvail().x - ImGui::GetFontSize() * 6.f : 0.f;
                     if (ImGui::Selectable(name.c_str(), cursor == i, 0, {width, ImGui::GetFrameHeight()}) ||
                         (!mConfirm && enter && cursor == i))
+                    {
                         selected = Target{row.id, inPhases ? name : ""};
-                    if (cursor == i && (step || ImGui::IsWindowAppearing())) ImGui::SetScrollHereY();
+                    }
+                    if (cursor == i && (step || ImGui::IsWindowAppearing()))
+                    {
+                        ImGui::SetScrollHereY();
+                    }
                     if (more)
                     {
                         ImGui::SameLine();
                         ImGui::PushID(i);
-                        if (ImGui::Button(Label("Phases")) || (!mConfirm && right && cursor == i)) drill = i;
+                        if (ImGui::Button(Label("Phases")) || (!mConfirm && right && cursor == i))
+                        {
+                            drill = i;
+                        }
                         ImGui::PopID();
                     }
                 }
@@ -166,7 +192,10 @@ void SceneSelector::Draw(GameFlow& flow, const SceneViewer& viewer)
             }
             if (inPhases)
             {
-                if (ImGui::Button(Label("Back")) || (!mConfirm && left)) mPhase = -1;
+                if (ImGui::Button(Label("Back")) || (!mConfirm && left))
+                {
+                    mPhase = -1;
+                }
                 ImGui::SameLine();
             }
         }
@@ -184,7 +213,10 @@ void SceneSelector::Draw(GameFlow& flow, const SceneViewer& viewer)
             open = false;
         }
         ImGui::SetItemTooltip("%s", Tr("Closes the list without switching scenes."));
-        if (!viewer.HasSession()) mConfirm.reset();
+        if (!viewer.HasSession())
+        {
+            mConfirm.reset();
+        }
         else if (selected)
         {
             mConfirm = std::exchange(selected, std::nullopt);
@@ -192,15 +224,25 @@ void SceneSelector::Draw(GameFlow& flow, const SceneViewer& viewer)
         }
         else if (mConfirm)
         {
-            if (left || right || step) mDiscard = !mDiscard;
+            if (left || right || step)
+            {
+                mDiscard = !mDiscard;
+            }
             ImGui::Separator();
             std::string target = mConfirm->scene.empty() ? Tr("this scene") : mConfirm->scene;
-            if (!mConfirm->phase.empty()) target += " / " + mConfirm->phase;
+            if (!mConfirm->phase.empty())
+            {
+                target += " / " + mConfirm->phase;
+            }
             ImGui::TextWrapped(Tr("Discard unsaved %s edits and open %s?"), shortcut::Editor.name, target.c_str());
             if (ImGui::Selectable(Label("Discard and continue"), mDiscard) || (enter && mDiscard))
+            {
                 selected = mConfirm;
+            }
             if (ImGui::Selectable(Label("Cancel"), !mDiscard) || (enter && !mDiscard))
+            {
                 mConfirm.reset();
+            }
         }
     }
     ImGui::End();

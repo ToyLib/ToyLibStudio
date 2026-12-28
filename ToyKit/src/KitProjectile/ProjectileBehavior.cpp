@@ -13,7 +13,9 @@ int LookupGlobal(lua_State* L)
     lua_pushglobaltable(L);
     lua_pushvalue(L, 2);
     if (lua_rawget(L, -2) != LUA_TTABLE)
+    {
         return 1;
+    }
 
     if (std::string_view(lua_tostring(L, 2)) == LUA_MATHLIBNAME)
     {
@@ -48,10 +50,14 @@ class FlightScript
         {
             // 元のチャンクとして構文を確認してから関数化し、行番号を維持する。
             if (auto error = LuaEngine::CheckSyntax(source); !error.empty())
+            {
                 throw std::runtime_error(error);
+            }
             engine.mModule = true;
             if (!engine.LoadSource("return function(_ENV, ...) " + source + "\nend", "projectile"))
+            {
                 throw std::runtime_error(engine.LastError());
+            }
             auto* L = engine.mState.get();
             // 個体が _G を消しても共有グローバルに戻れないようにする。
             lua_pushnil(L);
@@ -95,7 +101,9 @@ public:
         lua_pushvalue(L, 2);
         lua_setmetatable(L, -2);
         if (!engine.Run(L, 1, 1))
+        {
             throw std::runtime_error(engine.LastError());
+        }
         if (!lua_istable(L, -1))
         {
             lua_pop(L, 1);
@@ -135,13 +143,18 @@ public:
         lua_pushboolean(state, ctx.hasTarget);
         lua_setfield(state, -2, "hasTarget");
         if (!engine.Run(state, 2, ctx.orbit ? 3 : 1))
+        {
             throw std::runtime_error(engine.LastError());
+        }
         // グループは任意の第2・第3戻り値で角速度と上下速度を上書きする。
         if (ctx.orbit)
         {
             for (int index : {-2, -1})
             {
-                if (lua_isnil(state, index)) continue;
+                if (lua_isnil(state, index))
+                {
+                    continue;
+                }
                 const auto value = static_cast<float>(lua_tonumber(state, index));
                 if (lua_type(state, index) != LUA_TNUMBER || !std::isfinite(value))
                 {

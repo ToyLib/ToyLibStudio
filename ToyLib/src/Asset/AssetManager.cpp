@@ -24,7 +24,10 @@ void AssetManager::Mount(const std::string& name, const std::filesystem::path& r
     if (mMounts.use_count() > 1)
     {
         const auto* current = FindMount(name);
-        if (current && current->root == root && current->directories == directories) return;
+        if (current && current->root == root && current->directories == directories)
+        {
+            return;
+        }
         throw std::logic_error("Cannot change an active asset mount: " + name);
     }
     if (mMounts->Mount(name, root, std::move(directories)))
@@ -36,7 +39,9 @@ void AssetManager::Mount(const std::string& name, const std::filesystem::path& r
 void AssetManager::Unmount(const std::string& name)
 {
     if (mMounts.use_count() > 1 && FindMount(name))
+    {
         throw std::logic_error("Cannot remove an active asset mount: " + name);
+    }
     if (mMounts->Unmount(name))
     {
         UnloadData(name);

@@ -34,8 +34,14 @@ std::string Application::ConfigureGame(toy::kit::GameFlow& flow)
 
     // GameFlow::Update がフェードイン完了時に Ready を通知する。タイトルに戻った時点で所持品を空にする。
     session.sceneEvents = flow.SubscribeSceneEvents([this, &flow](GameFlow::SceneEvent event) {
-        if (event != GameFlow::SceneEvent::Ready) return;
-        if (flow.CurrentRegisteredID() == onitaiji::TitleScene::SceneID) session.inventory->Clear();
+        if (event != GameFlow::SceneEvent::Ready)
+        {
+            return;
+        }
+        if (flow.CurrentRegisteredID() == onitaiji::TitleScene::SceneID)
+        {
+            session.inventory->Clear();
+        }
     });
     // Title と Prologue は専用の型を登録する。StartProject はフローに残った未登録 ID
     // （Field、Snow）を SetDefaultFlowScene の生成関数に渡す。

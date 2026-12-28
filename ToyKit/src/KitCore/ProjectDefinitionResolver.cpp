@@ -14,7 +14,10 @@ void ProjectDefinitionResolver::RegisterEvents(EventRegistry& registry) const
 
 std::optional<FlowDefinition> ProjectDefinitionResolver::Flow(const EventRegistry& registry) const
 {
-    if (!paths.Enabled()) return std::nullopt;
+    if (!paths.Enabled())
+    {
+        return std::nullopt;
+    }
     const auto file = paths.Source(DefinitionPaths::Flow());
     try { return detail::LoadFlowFile(file, &registry); }
     catch (const std::exception& e) { throw StartupError(file.string(), e.what()); }

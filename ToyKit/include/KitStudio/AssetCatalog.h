@@ -6,14 +6,26 @@ inline constexpr const char* folders[]{"Items", "Objects", "Particles", "Project
 
 inline std::string Folder(const std::filesystem::path& path)
 {
-    if (path != path.lexically_normal() || path.is_absolute()) return {};
+    if (path != path.lexically_normal() || path.is_absolute())
+    {
+        return {};
+    }
     for (auto name : folders)
     {
         const auto relative = path.lexically_relative(toy::kit::DefinitionPaths::Folder(name));
-        if (relative.empty() || *relative.begin() == ".." || relative.extension() != ".json") continue;
+        if (relative.empty() || *relative.begin() == ".." || relative.extension() != ".json")
+        {
+            continue;
+        }
         const std::string_view kind(name);
-        if ((kind == "Items" || kind == "Characters" || kind == "Projectiles") && relative.has_parent_path()) continue;
-        if (kind == "Terrain" && toy::kit::DefinitionPaths::TerrainId(relative).empty()) continue;
+        if ((kind == "Items" || kind == "Characters" || kind == "Projectiles") && relative.has_parent_path())
+        {
+            continue;
+        }
+        if (kind == "Terrain" && toy::kit::DefinitionPaths::TerrainId(relative).empty())
+        {
+            continue;
+        }
         return name;
     }
     return {};

@@ -41,8 +41,8 @@ private:
     friend class EffectActor;
     explicit StaticObject(toy::Application* app) : Prefab(app) {}
 
-    toy::MeshComponent*     mMesh     { nullptr };
-    toy::ColliderComponent* mCollider { nullptr };
+    toy::MeshComponent*     mMesh{};
+    toy::ColliderComponent* mCollider{};
 };
 
 } // namespace toy::kit

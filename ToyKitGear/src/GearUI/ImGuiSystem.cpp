@@ -23,7 +23,7 @@ namespace {
 // ランチャーや独自のコンテキストを持つツールと共存する。
 struct ContextScope
 {
-    ImGuiContext* previous { ImGui::GetCurrentContext() };
+    ImGuiContext* previous{ImGui::GetCurrentContext()};
     ~ContextScope() { ImGui::SetCurrentContext(previous); }
 };
 
@@ -110,7 +110,10 @@ void ApplyStyle(ImGuiStyle& style)
 void LoadToolSettings()
 {
     const auto settings = ReadStartupSettings();
-    if (settings.theme == "light") theme::ApplyLight(ImGui::GetStyle());
+    if (settings.theme == "light")
+    {
+        theme::ApplyLight(ImGui::GetStyle());
+    }
     SetLanguage(settings.language == "en" ? Language::English : Language::Japanese);
 }
 
@@ -148,11 +151,11 @@ struct ImGuiSystem::Backend
     IRenderer& renderer;
     ImGuiRenderer overlay;
     ImeOverlay ime;
-    ImGuiContext* context { nullptr };
-    bool platformReady    { false };
-    bool ready            { false };
-    bool mouse            { false };
-    bool keyboard         { false };
+    ImGuiContext* context{};
+    bool platformReady{};
+    bool ready{};
+    bool mouse{};
+    bool keyboard{};
 
     Backend(Application& app, const std::string& font) : renderer(*app.GetRenderer())
     {
@@ -192,16 +195,16 @@ struct ImGuiSystem::Backend
 // コンテキストを切り替えてから、初期化の逆順で破棄する。
 struct ImGuiSystem::EditorWindow
 {
-    SDL_Window* window     { nullptr };
-    SDL_Renderer* renderer { nullptr };
+    SDL_Window* window{};
+    SDL_Renderer* renderer{};
     ImeOverlay ime;
-    ImGuiContext* context { nullptr };
-    bool platformReady    { false };
-    bool ready            { false };
+    ImGuiContext* context{};
+    bool platformReady{};
+    bool ready{};
 
     // Windows の表示倍率はウィンドウ座標に掛ける。Retina 等のピクセル密度は
     // ImGui の SDL バックエンドが DisplayFramebufferScale に設定する。
-    float scale { 1.f };
+    float scale{1.f};
     bool monitor{};
     Uint64 nextFrameNs{};
     Uint64 frameIntervalNs{};
@@ -347,7 +350,10 @@ void ImGuiSystem::BeforeSDLInit()
 void ImGuiSystem::Initialize()
 {
     auto& assets = *mApp.GetAssetManager();
-    if (!assets.FindMount(toy::Mount::ToyKit)) return;
+    if (!assets.FindMount(toy::Mount::ToyKit))
+    {
+        return;
+    }
     const auto font = assets.ResolvePath(toy::Mount::ToyKit, "Font/rounded-mplus-1c-bold.ttf").string();
     SDL_PathInfo info{};
     if (SDL_GetPathInfo(font.c_str(), &info) && info.type == SDL_PATHTYPE_FILE)

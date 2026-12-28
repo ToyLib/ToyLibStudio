@@ -9,10 +9,10 @@ namespace toy {
 //-------------------------------------------------------------
 struct GameTime
 {
-    int   day    { 1 };    // 午前 0 時を越えるたびに 1 日進む
-    int   hour   { 12 };    // 0〜23
-    int   minute { 0 };     // 0〜59
-    float second { 0.0f };  // 秒（小数で滑らかに）
+    int   day{1};    // 午前 0 時を越えるたびに 1 日進む
+    int   hour{12};    // 0〜23
+    int   minute{};     // 0〜59
+    float second{};  // 秒（小数で滑らかに）
 
     // 1日のうちどれくらい経過したか（0.0〜1.0）
     float GetTimeOfDay01() const
@@ -93,11 +93,11 @@ public:
     
 private:
     void ApplyTime(int hour, int minute, float second);
-    double mStartSeconds {}, mOffsetSeconds {};
-    float mElapsed {}, mDuration {};
-    GameTime mTime      {};         // 現在のゲーム内時刻
-    float    mTimeScale { 60.0f };  // 進行速度倍率（例: 60 = 1秒で1分進む）
-    bool     mRunning   { true };   // 時間が進むかどうか
+    double mStartSeconds{}, mOffsetSeconds{};
+    float mElapsed{}, mDuration{};
+    GameTime mTime{};         // 現在のゲーム内時刻
+    float    mTimeScale{60.0f};  // 進行速度倍率（例: 60 = 1秒で1分進む）
+    bool     mRunning{true};   // 時間が進むかどうか
 };
 
 } // namespace toy

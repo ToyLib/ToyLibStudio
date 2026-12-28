@@ -24,7 +24,10 @@ HudSlotType DecodeSlotType(const std::string& name)
     for (int i = 0; i <= static_cast<int>(HudSlotType::Image); ++i)
     {
         const auto type = static_cast<HudSlotType>(i);
-        if (name == HudSlotTypeName(type)) return type;
+        if (name == HudSlotTypeName(type))
+        {
+            return type;
+        }
     }
     throw std::runtime_error("Unknown HUD slot type: " + name);
 }
@@ -82,14 +85,20 @@ HudWidgetStyle ReadWidget(const Json& data, const HudSlotDesc& slot)
         style.source = HudGaugeSource{Decode<HudGaugeSource::Kind>(source.at("type"), sources),
                                       source.value("resource", "")};
     }
-    if (data.contains("clockFormat")) style.clockFormat = data.at("clockFormat").get<std::string>();
+    if (data.contains("clockFormat"))
+    {
+        style.clockFormat = data.at("clockFormat").get<std::string>();
+    }
     if (data.contains("gauge"))
     {
         const auto& settings = data.at("gauge");
         detail::CheckKeys(settings, {"threshold", "alternateColor", "progress", "waiting", "ready"});
         const auto& rgb = settings.at("alternateColor");
         if (!rgb.is_array() || rgb.size() != 3 || !rgb[0].is_number() || !rgb[1].is_number() ||
-            !rgb[2].is_number() || (settings.contains("threshold") && !settings.at("threshold").is_number())) invalid();
+            !rgb[2].is_number() || (settings.contains("threshold") && !settings.at("threshold").is_number()))
+        {
+            invalid();
+        }
         style.gauge = HudGaugeStyle{settings.value("threshold", .3f), Vector3(rgb[0], rgb[1], rgb[2]),
                                     settings.value("progress", false), settings.value("waiting", ""), settings.value("ready", "")};
     }
@@ -263,8 +272,14 @@ std::vector<HudSlotDesc> ReadSlots(const Json& items)
             for (const auto& name : data.at("buttons").get<std::vector<std::string>>())
             {
                 size_t i = 0;
-                while (i < static_cast<size_t>(Button::Count) && name != InputName(Button(i))) ++i;
-                if (i == static_cast<size_t>(Button::Count)) throw std::runtime_error("Unknown HUD button: " + name);
+                while (i < static_cast<size_t>(Button::Count) && name != InputName(Button(i)))
+                {
+                    ++i;
+                }
+                if (i == static_cast<size_t>(Button::Count))
+                {
+                    throw std::runtime_error("Unknown HUD button: " + name);
+                }
                 menu.buttons.push_back(Button(i));
             }
         }
@@ -384,7 +399,10 @@ Json WriteSlots(const std::vector<HudSlotDesc>& slots)
         {
             auto& menu = entry["menu"];
             menu["id"] = slot.menu->id;
-            for (auto button : slot.menu->buttons) menu["buttons"].push_back(InputName(button));
+            for (auto button : slot.menu->buttons)
+            {
+                menu["buttons"].push_back(InputName(button));
+            }
         }
         if (slot.widget)
         {
@@ -395,18 +413,33 @@ Json WriteSlots(const std::vector<HudSlotDesc>& slots)
             {
                 auto& source = data["source"];
                 source["type"] = sources.at(static_cast<size_t>(w.source->kind));
-                if (!w.source->resource.empty()) source["resource"] = w.source->resource;
+                if (!w.source->resource.empty())
+                {
+                    source["resource"] = w.source->resource;
+                }
             }
-            if (w.clockFormat) data["clockFormat"] = *w.clockFormat;
+            if (w.clockFormat)
+            {
+                data["clockFormat"] = *w.clockFormat;
+            }
             if (w.gauge)
             {
                 const auto& g = *w.gauge;
                 auto& settings = data["gauge"];
                 settings["alternateColor"] = {g.alternateColor.x, g.alternateColor.y, g.alternateColor.z};
                 settings["threshold"] = g.threshold;
-                if (g.progress) settings["progress"] = true;
-                if (!g.waiting.empty()) settings["waiting"] = g.waiting;
-                if (!g.ready.empty()) settings["ready"] = g.ready;
+                if (g.progress)
+                {
+                    settings["progress"] = true;
+                }
+                if (!g.waiting.empty())
+                {
+                    settings["waiting"] = g.waiting;
+                }
+                if (!g.ready.empty())
+                {
+                    settings["ready"] = g.ready;
+                }
             }
             if (w.color != widgetDefaults.color)
             {
@@ -452,14 +485,23 @@ static HudLayoutDesc DecodeHudLayout(const Json& data, bool prototype)
         throw std::runtime_error("Unsupported HUD version");
     }
     HudLayoutDesc hud;
-    if (data.contains("pauseMenu")) hud.pauseMenu = data.at("pauseMenu");
+    if (data.contains("pauseMenu"))
+    {
+        hud.pauseMenu = data.at("pauseMenu");
+    }
     hud.id = prototype ? data.value("id", hud.id) : Id(data);
     if (!prototype || data.contains("slots"))
     {
         hud.slots = ReadSlots(data.at("slots"));
     }
-    if (prototype) hud.ValidateSlots();
-    else hud.Validate();
+    if (prototype)
+    {
+        hud.ValidateSlots();
+    }
+    else
+    {
+        hud.Validate();
+    }
     return hud;
 }
 
@@ -479,7 +521,10 @@ HudAssignment LoadHudAssignment(const DefinitionPaths& paths, const std::string&
     {
         throw std::runtime_error("Invalid HUD scene ID");
     }
-    if (paths.DataRoot().empty()) throw std::runtime_error("HUD assignment requires a definition root");
+    if (paths.DataRoot().empty())
+    {
+        throw std::runtime_error("HUD assignment requires a definition root");
+    }
     HudAssignment result{paths.Source(DefinitionPaths::ScenePath(sceneID, DefinitionPaths::SceneFile::HudAssignment)),
                          sceneID, {}, paths.Source(DefinitionPaths::HUD(sceneID))};
     if (!std::filesystem::exists(result.path))
@@ -517,7 +562,10 @@ void SaveHudAssignment(const DefinitionPaths& paths, const std::string& sceneID,
     }
     constexpr auto kind = DefinitionPaths::SceneFile::HudAssignment;
     const auto destination = paths.SceneDestination(DefinitionPaths::ScenePath(sceneID, kind), kind);
-    if (destination.empty()) throw std::runtime_error("Invalid scene HUD destination");
+    if (destination.empty())
+    {
+        throw std::runtime_error("Invalid scene HUD destination");
+    }
     const auto current = LoadHudAssignment(paths, sceneID);
     if (current.path != original.path || current.source != original.source)
     {
@@ -542,9 +590,15 @@ void SaveHudAssignment(const DefinitionPaths& paths, const std::string& sceneID,
 static HudLayoutSource ReadHudFile(const std::filesystem::path& file)
 {
     std::ifstream input(file, std::ios::binary);
-    if (!input) throw std::runtime_error("Cannot open HUD: " + file.string());
+    if (!input)
+    {
+        throw std::runtime_error("Cannot open HUD: " + file.string());
+    }
     std::string source(std::istreambuf_iterator<char>(input), {});
-    if (input.bad()) throw std::runtime_error("Cannot read HUD: " + file.string());
+    if (input.bad())
+    {
+        throw std::runtime_error("Cannot read HUD: " + file.string());
+    }
     return {ParseHudLayout(source), std::move(source)};
 }
 
@@ -553,7 +607,9 @@ HudLayoutSource ReadAssignedHud(const HudAssignment& assignment)
     if (!std::filesystem::exists(assignment.layoutPath))
     {
         if (assignment.shared)
+        {
             throw std::runtime_error("Missing shared HUD. Assign another HUD or choose Scene Default.");
+        }
         return {};
     }
     return ReadHudFile(assignment.layoutPath);
@@ -580,7 +636,10 @@ static Json EncodeHudLayout(const HudLayoutDesc& hud, bool prototype = false)
         hud.Validate();
     }
     Json data{{"version", 1}, {"id", hud.id}, {"slots", WriteSlots(hud.slots)}};
-    if (!hud.pauseMenu.empty()) data["pauseMenu"] = hud.pauseMenu;
+    if (!hud.pauseMenu.empty())
+    {
+        data["pauseMenu"] = hud.pauseMenu;
+    }
     return data;
 }
 
@@ -597,16 +656,27 @@ std::string HudLayoutJson(const HudLayoutDesc& hud)
 void SaveHudLayout(const DefinitionPaths& paths, const HudLayoutDesc& hud, const std::string& original)
 {
     const auto file = paths.HudDestination(hud.id);
-    if (file.empty()) throw std::runtime_error("Invalid HUD destination");
+    if (file.empty())
+    {
+        throw std::runtime_error("Invalid HUD destination");
+    }
     const auto data = EncodeHudLayout(hud);
     if (!hud.pauseMenu.empty())
     {
         const auto menu = ReadMenu(paths, hud.pauseMenu);
-        if (menu.dynamic) throw std::runtime_error("Pause menu requires static actions");
+        if (menu.dynamic)
+        {
+            throw std::runtime_error("Pause menu requires static actions");
+        }
         ValidateMenuTree(ResolveMenus(paths, menu), ProjectEvents(paths));
     }
     for (const auto& slot : hud.slots)
-        if (slot.menu) ValidateMenuTree(ResolveMenus(paths, ReadMenu(paths, slot.menu->id)), ProjectEvents(paths));
+    {
+        if (slot.menu)
+        {
+            ValidateMenuTree(ResolveMenus(paths, ReadMenu(paths, slot.menu->id)), ProjectEvents(paths));
+        }
+    }
     const bool saved = detail::SaveJsonFromText(file, data, original);
     if (!saved)
     {

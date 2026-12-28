@@ -63,7 +63,7 @@ private:
     void UpdateMovementTracking();
     bool IsActorMoving(const Actor* actor) const;
     void ApplyRule(const CollisionRule& rule);
-    CollisionRules mRules = CollisionRules::Defaults();
+    CollisionRules mRules{CollisionRules::Defaults()};
     ColliderRegistry mRegistry;
     TerrainCollision mTerrain;
     PhysicsStats mStats;

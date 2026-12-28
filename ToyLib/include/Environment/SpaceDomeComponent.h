@@ -16,7 +16,7 @@ public:
 private:
     void FillSkyPayload(SkyDomePayload& sky) const override;
     SpaceDomeSettings mSettings;
-    float mAngle { 0 };
+    float mAngle{};
 };
 
 } // namespace toy

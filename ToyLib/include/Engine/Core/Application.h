@@ -27,8 +27,8 @@ public:
     virtual ~Application();
     
     // ゲームの UI 座標系。物理ウィンドウの設定とは独立し、Initialize 前に指定する。
-    static constexpr int DefaultVirtualWidth = 1280;
-    static constexpr int DefaultVirtualHeight = 720;
+    static constexpr int DefaultVirtualWidth{1280};
+    static constexpr int DefaultVirtualHeight{720};
     void SetInitialVirtualResolution(int width, int height);
 
     // Initialize 前に指定。ゲームの画面設定から独立し、OS の論理サイズで開く。
@@ -118,46 +118,46 @@ private:
     //-----------------------------------------
     // ウィンドウ／アプリ設定
     //-----------------------------------------
-    bool  mIsFullScreen           { false };  // フルスクリーン状態
+    bool  mIsFullScreen{};  // フルスクリーン状態
 
-    int mVirtualWidth { DefaultVirtualWidth };
-    int mVirtualHeight { DefaultVirtualHeight };
+    int mVirtualWidth{DefaultVirtualWidth};
+    int mVirtualHeight{DefaultVirtualHeight};
 
     // 現在のウィンドウの「物理解像度」（描画用）
-    int   mScreenWidth  { 1280 };
-    int   mScreenHeight { 720 };
+    int   mScreenWidth{1280};
+    int   mScreenHeight{720};
 
-    SDL_Window* mWindow { nullptr };   // SDLウィンドウ
+    SDL_Window* mWindow{};   // SDLウィンドウ
 #if TOY_ENABLE_OPENGL
-    SDL_GLContext mGLContext { nullptr }; // GLコンテキスト
+    SDL_GLContext mGLContext{}; // GLコンテキスト
 #endif
 
     // ウィンドウモード時の「論理ウィンドウサイズ」（復帰用）
-    int   mWindowedWidth  { 1600 };
-    int   mWindowedHeight { 900 };
+    int   mWindowedWidth{1600};
+    int   mWindowedHeight{900};
 
     // 設定ファイルで指定された「希望フルスクリーン解像度」
     // （mScreenWidth/Height はリサイズの度に上書きされるため別保持）
-    int   mFullscreenWidth  { 0 };
-    int   mFullscreenHeight { 0 };
+    int   mFullscreenWidth{};
+    int   mFullscreenHeight{};
     // true: mFullscreenWidth/Height に最も近いモードへ切り替える（排他フルスクリーン）
     // false: 常にOS/デスクトップ解像度のボーダレスフルスクリーンにする
     // ※ Windowsはこの値に関わらず常にfalse相当として扱われる
     //   （SetFullscreen()内の kAllowExclusiveResolution 参照）
-    bool  mFullscreenUseSettingResolution { true };
+    bool  mFullscreenUseSettingResolution{true};
 
-    bool  mIsActive { false };
-    bool  mIsPause  { false };
-    Uint64 mTicksCount {};            // 前フレームの時刻（ns 単位）
+    bool  mIsActive{};
+    bool  mIsPause{};
+    Uint64 mTicksCount{};            // 前フレームの時刻（ns 単位）
 
     // ウィンドウ操作関連ヘルパー
     void HandleWindowResized();
     
     // アスペクト比固定関連
-    float mTargetAspect { 16.0f / 9.0f };  // 幅 / 高さ
-    bool  mDesktopWindow { false };
-    bool  mIsAdjustingSize      { false };      // 自前でサイズ変更中か（イベントループ防止）
-    int   mFramesUntilResizable { 0 };     // 0 より大きい間はリサイズ不可（起動直後のみ）
+    float mTargetAspect{16.0f / 9.0f};  // 幅 / 高さ
+    bool  mDesktopWindow{};
+    bool  mIsAdjustingSize{};      // 自前でサイズ変更中か（イベントループ防止）
+    int   mFramesUntilResizable{};     // 0 より大きい間はリサイズ不可（起動直後のみ）
     
     //-----------------------------------------
     // サブシステム
@@ -170,7 +170,7 @@ private:
     std::unique_ptr<class EnvironmentSystem> mEnvironment;
     std::unique_ptr<class TimeOfDaySystem> mTimeOfDaySys;
     std::unique_ptr<class CameraManager>   mCameraManager;
-    const NameBoardDistance* mNameBoardDistance { nullptr };
+    const NameBoardDistance* mNameBoardDistance{};
     // UIScreen を持つ UI と ActorManager の破棄が終わるまでスタックを保持する。
     std::unique_ptr<class UIStack>         mUIStack;
     std::unique_ptr<IApplicationUI> mApplicationUI;
@@ -184,12 +184,12 @@ private:
     //-----------------------------------------
     // デバッグ情報
     //-----------------------------------------
-    DebugStats mDebugStats {};
-    DebugStats mCompletedFrameStats {};
-    bool mEditorWindow { false };
-    bool mDeveloperMode      { false };
-    bool mDebugLinesVisible { false };
-    bool mCollidersVisible { false };
+    DebugStats mDebugStats{};
+    DebugStats mCompletedFrameStats{};
+    bool mEditorWindow{};
+    bool mDeveloperMode{};
+    bool mDebugLinesVisible{};
+    bool mCollidersVisible{};
     
     //-----------------------------------------
     // 設定読み込み
@@ -200,7 +200,7 @@ private:
     //-----------------------------------------
     // 設定読み込み
     //-----------------------------------------
-    int mTargetFPS          { 60 };
+    int mTargetFPS{60};
 };
 
 } // namespace toy

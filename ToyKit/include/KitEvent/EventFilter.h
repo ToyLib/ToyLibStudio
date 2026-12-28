@@ -6,7 +6,7 @@ struct EventFilter
 {
     std::string event;
     EventPayload filter;
-    int count = 1;
+    int count{1};
     bool operator==(const EventFilter&) const = default;
     void Validate(const EventRegistry* registry = nullptr) const;
     bool Matches(const Event& value) const;

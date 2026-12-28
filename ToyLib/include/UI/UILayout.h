@@ -44,8 +44,8 @@ enum class UIStretch
 
 struct UIRect
 {
-    Vector2 pos  { Vector2::Zero };  // 左上
-    Vector2 size { Vector2::Zero };
+    Vector2 pos{};  // 左上
+    Vector2 size{};
 
     float Left()   const { return pos.x; }
     float Top()    const { return pos.y; }
@@ -64,14 +64,14 @@ struct UIRect
 struct UILayout
 {
     bool operator==(const UILayout&) const = default;
-    UIAnchor anchor { UIAnchor::TopLeft };
+    UIAnchor anchor{UIAnchor::TopLeft};
     std::optional<UIAnchor> pivot;          // 未指定なら anchor と同じ
 
-    Vector2 offset { Vector2::Zero };       // +X 右 / +Y 下
-    Vector2 size   { Vector2::Zero };
+    Vector2 offset{};       // +X 右 / +Y 下
+    Vector2 size{};
 
-    UIStretch stretch       { UIStretch::None };
-    Vector2   stretchMargin { Vector2::Zero };
+    UIStretch stretch{UIStretch::None};
+    Vector2   stretchMargin{};
 
     // 親矩形から自分の矩形を求める
     UIRect Resolve(const UIRect& parent) const;

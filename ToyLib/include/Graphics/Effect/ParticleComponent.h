@@ -41,7 +41,7 @@ public:
 
 private:
     ParticleEmitter mEmitter;
-    bool mConfigured = false;
+    bool mConfigured{};
     std::unique_ptr<IParticleBackend> mBackend;
 };
 

@@ -22,9 +22,9 @@ constexpr size_t MAX_SKELETON_BONES = 96;
 //------------------------------------------------------------
 struct TrailStyle
 {
-    int     count    { 4 };      // 残像の枚数
-    float   interval { 0.04f };  // ポーズを記録する間隔（秒）
-    Vector3 color    { 0.20f, 0.35f, 0.70f };
+    int     count{4};      // 残像の枚数
+    float   interval{0.04f};  // ポーズを記録する間隔（秒）
+    Vector3 color{0.20f, 0.35f, 0.70f};
 };
 
 //------------------------------------------------------------
@@ -61,27 +61,27 @@ public:
     void SetTrailStyle(const TrailStyle& style) { mTrailStyle = style; }
 
 private:
-    float mOpacity { 1.0f };
-    Vector3 mGlowColor = Vector3::Zero;
+    float mOpacity{1.0f};
+    Vector3 mGlowColor{};
     struct TrailSample
     {
         std::vector<Matrix4> palette;
         Matrix4 world;
-        float age { 0.0f };
+        float age{};
     };
 
     Matrix4 ComputeMeshWorld() const;
     struct TrailHistory
     {
         std::deque<TrailSample> samples;
-        float timer = 0.f;
+        float timer{};
         void Update(float dt, const TrailStyle& style, const AnimationPlayer& player,
                     const SkeletalMeshComponent& mesh);
     };
 
     std::unique_ptr<AnimationPlayer> mAnimPlayer;
 
-    TrailStyle              mTrailStyle {};
+    TrailStyle              mTrailStyle{};
     TrailHistory mTrail;
 };
 

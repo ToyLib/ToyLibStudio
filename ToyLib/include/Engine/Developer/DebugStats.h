@@ -9,37 +9,37 @@ namespace toy {
 //=============================================================================
 struct DebugStats
 {
-    float DeltaTimeMs        { 0.0f };
-    float FPS                { 0.0f };
+    float DeltaTimeMs{};
+    float FPS{};
 
-    int   ActorCount         { 0 };
-    int   ColliderCount      { 0 };
-    int   DrawCallCount      { 0 };
-    int   DrawObjectCount    { 0 };
-    int   OffDrawCallCount   { 0 };
-    int   OffDrawObjectCount { 0 };
-    int   ShadowDrawCallCount { 0 };
-    VKDrawStats vk {};
-    int   CaptureCount        { 0 };
+    int   ActorCount{};
+    int   ColliderCount{};
+    int   DrawCallCount{};
+    int   DrawObjectCount{};
+    int   OffDrawCallCount{};
+    int   OffDrawObjectCount{};
+    int   ShadowDrawCallCount{};
+    VKDrawStats vk{};
+    int   CaptureCount{};
 
-    float PhysicsTimeMs      { 0.0f };
-    float RenderTimeMs       { 0.0f };
-    float RenderWaitTimeMs   { 0.0f };
-    float FrameLimitTimeMs   { 0.0f };
-    float DeveloperUITimeMs  { 0.0f }; // CPU UI construction, including auxiliary windows
-    float AuxiliaryUITimeMs  { 0.0f }; // subset including SDL_RenderPresent
+    float PhysicsTimeMs{};
+    float RenderTimeMs{};
+    float RenderWaitTimeMs{};
+    float FrameLimitTimeMs{};
+    float DeveloperUITimeMs{}; // CPU UI construction, including auxiliary windows
+    float AuxiliaryUITimeMs{}; // subset including SDL_RenderPresent
     
-    float UpdateGameTimeMs   { 0.0f };
-    float ActorUpdateTimeMs  { 0.0f };
-    float ActorFinalizeTimeMs { 0.0f };
-    float SoundTimeMs        { 0.0f };
-    float TimeOfDayTimeMs    { 0.0f };
-    float DebugStatsTimeMs   { 0.0f };
+    float UpdateGameTimeMs{};
+    float ActorUpdateTimeMs{};
+    float ActorFinalizeTimeMs{};
+    float SoundTimeMs{};
+    float TimeOfDayTimeMs{};
+    float DebugStatsTimeMs{};
 
-    float UpdateTotalTimeMs  { 0.0f };
+    float UpdateTotalTimeMs{};
     
-    int ScreenW              { 0 };
-    int ScreenH              { 0 };
+    int ScreenW{};
+    int ScreenH{};
 };
 
 } // namespace toy

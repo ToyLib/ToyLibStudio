@@ -9,7 +9,7 @@ namespace toy::kit {
 
 struct InteractionDesc
 {
-    float radius = 2.f;
+    float radius{2.f};
     std::string prompt;
     // ヒント表示と入力時に評価する。登録内容やゲームの状態は変更しない。
     std::function<bool()> available;
@@ -38,8 +38,8 @@ private:
         InteractionDesc desc;
     };
     const Entry* Select(const Prefab* player) const;
-    size_t mNextId = 1;
-    size_t mHint = 0;
+    size_t mNextId{1};
+    size_t mHint{};
     std::vector<Entry> mEntries;
 };
 

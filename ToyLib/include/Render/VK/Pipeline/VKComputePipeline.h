@@ -21,8 +21,8 @@ struct VKComputePipelineDesc
 
     // Push Descriptor を使うセット番号。通常のセットだけを使う場合は未指定にする。
     std::optional<uint32_t> pushDescriptorSet;
-    std::vector<VKDescriptorSetLayoutDesc> setLayouts {};
-    std::vector<VKPushConstantDesc>        pushConstants {};
+    std::vector<VKDescriptorSetLayoutDesc> setLayouts{};
+    std::vector<VKPushConstantDesc>        pushConstants{};
 };
 
 
@@ -51,11 +51,11 @@ public:
     void Bind(VkCommandBuffer cmd) const;
 
 private:
-    VkDevice         mDevice   { VK_NULL_HANDLE };
-    VkPipeline       mPipeline { VK_NULL_HANDLE };
-    VkPipelineLayout mLayout   { VK_NULL_HANDLE };
+    VkDevice         mDevice{VK_NULL_HANDLE};
+    VkPipeline       mPipeline{VK_NULL_HANDLE};
+    VkPipelineLayout mLayout{VK_NULL_HANDLE};
 
-    std::vector<VkDescriptorSetLayout> mSetLayouts {};
+    std::vector<VkDescriptorSetLayout> mSetLayouts{};
 };
 
 } // namespace toy

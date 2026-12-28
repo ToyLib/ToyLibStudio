@@ -38,44 +38,44 @@ public:
         // ----------------------------
         // レイアウト（既定：画面下中央、下端から 40px 上）
         // ----------------------------
-        UILayout layout  { DefaultLayout() };
-        Vector2  padding { Vector2(16.0f, 16.0f) };
+        UILayout layout{DefaultLayout()};
+        Vector2  padding{Vector2(16.0f, 16.0f)};
         
         // ----------------------------
         // 見た目
         // ----------------------------
-        UIFrameStyle frame { DefaultFrame() };   // 背景 + 枠線（角丸）
+        UIFrameStyle frame{DefaultFrame()};   // 背景 + 枠線（角丸）
         UITransition transition;                 // 開閉アニメーション（下から浮き上がる）
         
-        Vector3 textColor { Vector3(1.0f, 1.0f, 1.0f) };
-        int     lineGapPx { 2 };
+        Vector3 textColor{Vector3(1.0f, 1.0f, 1.0f)};
+        int     lineGapPx{2};
         
         
         // ----------------------------
         // 送りインジケータ（文字送りが終わったら右下に表示）
         // ----------------------------
-        bool        showIndicator     { true };
-        std::string indicatorText     { "▼" };
-        float       indicatorBobPx    { 3.0f };   // 上下に揺れる幅
-        float       indicatorBobSpeed { 6.0f };   // 揺れの速さ（rad/sec）
+        bool        showIndicator{true};
+        std::string indicatorText{"▼"};
+        float       indicatorBobPx{3.0f};   // 上下に揺れる幅
+        float       indicatorBobSpeed{6.0f};   // 揺れの速さ（rad/sec）
         
         // ----------------------------
         // フォント（未指定ならデフォルトを使用）
         // ----------------------------
         std::shared_ptr<TextFont> font;
-        std::string defaultFontPath { "ToyKit/Font/rounded-mplus-1c-bold.ttf" };
-        int defaultFontSize { 20 };
+        std::string defaultFontPath{"ToyKit/Font/rounded-mplus-1c-bold.ttf"};
+        int defaultFontSize{20};
         
         // ----------------------------
         // 入力（必要なら無効化できるように）
         // ----------------------------
-        bool enableBToClose { true };   // 選択肢付きのときは無効（選ばずに閉じられないように）
-        bool pauseGame      { false };  // 開いている間ゲームを止める
+        bool enableBToClose{true};   // 選択肢付きのときは無効（選ばずに閉じられないように）
+        bool pauseGame{};  // 開いている間ゲームを止める
 
         // ----------------------------
         // 選択肢付きメッセージ
         // ----------------------------
-        float choiceGap { 8.0f };   // メッセージと選択肢リストの間隔（px）
+        float choiceGap{8.0f};   // メッセージと選択肢リストの間隔（px）
 
         static UIFrameStyle DefaultFrame()
         {
@@ -141,27 +141,27 @@ private:
     
 private:
     Desc mDesc;
-    Vector2 mEndPadding, mTextOffset = Vector2::Zero;
+    Vector2 mEndPadding, mTextOffset{};
     
     UIFrame               mFrame;
-    MessageTextComponent* mText { nullptr };
-    TextSpriteComponent*  mIndicator { nullptr };
+    MessageTextComponent* mText{};
+    TextSpriteComponent*  mIndicator{};
     
     // インジケータの基準位置（ローカル）と揺れの経過時間
-    Vector3 mIndicatorBase { Vector3::Zero };
-    float   mIndicatorTime { 0.0f };
+    Vector3 mIndicatorBase{};
+    float   mIndicatorTime{};
     
-    bool mEnabled   { false };
+    bool mEnabled{};
 
     std::function<void()> mOnClose;
 
     // 選択肢付きメッセージ
     ActorHandle mChoiceList;
     std::vector<std::string> mChoices;
-    int mInitialChoice { 0 };
+    int mInitialChoice{};
     DecideFn                 mOnDecide;
-    bool mChoiceShown     { false };   // 選択肢リストを表示中
-    bool mChoiceCancelled { false };   // キャンセルされた（A で出し直すまで自動で出さない）
+    bool mChoiceShown{};   // 選択肢リストを表示中
+    bool mChoiceCancelled{};   // キャンセルされた（A で出し直すまで自動で出さない）
 };
 
 } // namespace toy

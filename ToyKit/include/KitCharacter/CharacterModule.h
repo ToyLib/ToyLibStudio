@@ -66,8 +66,8 @@ protected:
     void Finish() { completed = true; }
 
 private:
-    Character* body = nullptr;
-    bool completed = false;
+    Character* body{};
+    bool completed{};
 
     void Start(Character& actor, const runtime::ActionRequest&) final
     {
@@ -371,7 +371,7 @@ protected:
 private:
     std::map<std::string, std::string> assignments;
     std::map<std::string, runtime::StateGraph> graphs;
-    runtime::CharacterRegistry* destination = nullptr;
+    runtime::CharacterRegistry* destination{};
 };
 
 } // namespace toy::kit

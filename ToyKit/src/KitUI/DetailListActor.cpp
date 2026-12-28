@@ -13,8 +13,14 @@ void Text(TextSpriteComponent* sprite, const std::string& value, float x, float 
           float width, float height, bool right = false)
 {
     sprite->SetVisible(!value.empty());
-    if (value.empty()) return;
-    if (sprite->GetText() != value) sprite->SetText(value);
+    if (value.empty())
+    {
+        return;
+    }
+    if (sprite->GetText() != value)
+    {
+        sprite->SetText(value);
+    }
     if (auto texture = sprite->GetTexture())
     {
         const auto w = float(texture->GetWidth()), h = float(texture->GetHeight());
@@ -33,11 +39,19 @@ std::string Wrap(TextSpriteComponent* text, std::string_view source, int width)
         auto line = source.substr(0, source.find('\n'));
         size_t length = 0;
         if (!line.empty() && (!font || !TTF_MeasureString(font, line.data(), line.size(), width, nullptr, &length) || !length))
+        {
             length = line.size();
+        }
         output.append(line.substr(0, length));
         source.remove_prefix(length);
-        if (source.starts_with('\n')) source.remove_prefix(1);
-        if (!source.empty()) output += '\n';
+        if (source.starts_with('\n'))
+        {
+            source.remove_prefix(1);
+        }
+        if (!source.empty())
+        {
+            output += '\n';
+        }
     }
     return output;
 }
@@ -46,7 +60,10 @@ std::string Wrap(TextSpriteComponent* text, std::string_view source, int width)
 DetailListActor::DetailListActor(Application* app, const MenuDesc& definition)
     : UIScreen(app), desc(definition)
 {
-    if (!desc.dynamic || !desc.ValidSource()) throw std::invalid_argument("Invalid detail list");
+    if (!desc.dynamic || !desc.ValidSource())
+    {
+        throw std::invalid_argument("Invalid detail list");
+    }
     SetActorID("DetailList");
     auto style = StandardUI::Menu();
     SetTransition(style.transition);
@@ -70,7 +87,9 @@ DetailListActor::DetailListActor(Application* app, const MenuDesc& definition)
     reason = text(Vector3(1.f, .78f, .47f));
     description = text(style.selectedTextColor);
     for (int i = 0; i < desc.dynamic->visibleRows; ++i)
+    {
         rows.push_back({text(style.selectedTextColor), text(accent)});
+    }
     cursor = CreateComponent<NineSliceSpriteComponent>(950, VisualLayer::UI);
     cursor->SetTexture(assets->GetRoundedRectTexture(6));
     cursor->SetBorder(6);
@@ -94,8 +113,14 @@ void DetailListActor::Present(UILayout layout, MenuContent values, MenuHandler h
     feedback.clear();
     const auto& options = *desc.dynamic;
     layout.size.y = 64 + options.visibleRows * desc.itemHeight + (options.showIcon || options.showDescription ? 112 : 0);
-    if (select && (!options.actionLabel.empty() || options.refreshOnSelect)) layout.size.y += 40;
-    if (options.showDisabledReason) layout.size.y += 36;
+    if (select && (!options.actionLabel.empty() || options.refreshOnSelect))
+    {
+        layout.size.y += 40;
+    }
+    if (options.showDisabledReason)
+    {
+        layout.size.y += 36;
+    }
     SetLayout(layout);
     Show();
 }
@@ -103,16 +128,33 @@ void DetailListActor::Present(UILayout layout, MenuContent values, MenuHandler h
 void DetailListActor::OnHidden()
 {
     frame.SetVisible(false);
-    for (auto* part : {cursor, separator, icon}) part->SetVisible(false);
-    for (auto* part : {title, position, empty, description, footer, reason}) part->SetVisible(false);
-    for (auto row : rows) { row.label->SetVisible(false); row.value->SetVisible(false); }
+    for (auto* part : {cursor, separator, icon})
+    {
+        part->SetVisible(false);
+    }
+    for (auto* part : {title, position, empty, description, footer, reason})
+    {
+        part->SetVisible(false);
+    }
+    for (auto row : rows)
+    {
+        row.label->SetVisible(false);
+        row.value->SetVisible(false);
+    }
     select = {};
 }
 
 void DetailListActor::OnUIInput(const UIInput& input)
 {
-    if (input.Cancel()) { Hide(); return; }
-    if (entries.empty()) return;
+    if (input.Cancel())
+    {
+        Hide();
+        return;
+    }
+    if (entries.empty())
+    {
+        return;
+    }
     if (input.Vertical())
     {
         feedback.clear();
@@ -182,14 +224,20 @@ void DetailListActor::Refresh()
     std::string hint = feedback;
     if (hint.empty() && select && !options.actionLabel.empty())
     {
-        if (!entries.empty() && entries[selected].enabled) hint = "A  " + options.actionLabel + "      ";
+        if (!entries.empty() && entries[selected].enabled)
+        {
+            hint = "A  " + options.actionLabel + "      ";
+        }
         hint += "B  戻る";
     }
     const bool disabled = !entries.empty() && !entries[selected].enabled;
     Text(reason, options.showDisabledReason && disabled ? entries[selected].disabledReason : "",
          24, y + (options.showIcon || options.showDescription ? 110 : 0), width-48, 34);
     Text(footer, hint, 24, GetRect().size.y-44, width-48, 36, true);
-    if (entries.empty()) return;
+    if (entries.empty())
+    {
+        return;
+    }
     const auto& entry = entries[selected];
     float x = 24;
     if (options.showIcon && !entry.icon.empty())

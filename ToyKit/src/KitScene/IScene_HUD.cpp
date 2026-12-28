@@ -30,12 +30,18 @@ bool IScene::ApplyHud(const SceneDefinitionResolver& resolver)
     auto layout = resolver.Hud(mCodeHud, report);
     mHudFile = report.hudFile;
     mHudLoadIssues = report.issues;
-    if (layout) InspectHud(report, *layout);
+    if (layout)
+    {
+        InspectHud(report, *layout);
+    }
     for (const auto& issue : report.issues)
     {
         toy::LogWarn("[Scene] %s", issue.c_str());
     }
-    if (!layout) return false;
+    if (!layout)
+    {
+        return false;
+    }
     try { LoadMenus(mMenuRoots, &*layout); }
     catch (const std::exception& e)
     {
@@ -50,16 +56,25 @@ bool IScene::ApplyHud(const SceneDefinitionResolver& resolver)
 bool IScene::ReadPlayerGauge(const HudGaugeSource& source, HudGauge& gauge)
 {
     auto* player = PlayerRuntime();
-    if (!player || !player->GetBody().IsActive()) return false;
+    if (!player || !player->GetBody().IsActive())
+    {
+        return false;
+    }
     if (source.kind == HudGaugeSource::Kind::PlayerHP)
     {
         const auto hp = player->GetBody().GetStatus();
-        if (!hp) return false;
+        if (!hp)
+        {
+            return false;
+        }
         gauge.SetValue(hp->hp, hp->maxHp);
         return true;
     }
     const auto resource = player->Resource(source.resource).lock();
-    if (!resource) return false;
+    if (!resource)
+    {
+        return false;
+    }
     if (source.kind == HudGaugeSource::Kind::PlayerCooldown)
     {
         gauge.SetRatio(resource->cooldown.Progress());
@@ -72,7 +87,9 @@ bool IScene::ReadPlayerGauge(const HudGaugeSource& source, HudGauge& gauge)
     const auto& pool = resource->pool;
     gauge.SetValue(display(pool.Value()), display(pool.Max()));
     if (pool.Max() < 1 || pool.Max() > double(std::numeric_limits<int>::max()))
+    {
         gauge.SetRatio(pool.Value() / pool.Max());
+    }
     return true;
 }
 
@@ -100,7 +117,9 @@ bool IScene::OpenHudMenu(const InputState& input)
     for (const auto& slot : mHud.Layout().slots)
     {
         if (slot.menu && std::ranges::any_of(slot.menu->buttons, [&](Button b) { return input.Pressed(b); }))
+        {
             return ShowMenu(slot.menu->id, &slot.layout);
+        }
     }
     return false;
 }

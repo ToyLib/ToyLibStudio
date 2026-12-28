@@ -24,12 +24,12 @@ public:
 
 private:
     static void HandleIme(ImGuiContext*, ImGuiViewport*, ImGuiPlatformImeData*);
-    SDL_Window* mWindow { nullptr };
+    SDL_Window* mWindow{};
     std::string mText;
-    int mStart  { -1 };
-    int mLength { -1 };
+    int mStart{-1};
+    int mLength{-1};
     ImGuiPlatformImeData mImeData;
-    decltype(ImGuiPlatformIO::Platform_SetImeDataFn) mSetImeData { nullptr };
+    decltype(ImGuiPlatformIO::Platform_SetImeDataFn) mSetImeData{};
 };
 
 } // namespace toy::kit::gear

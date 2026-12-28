@@ -194,7 +194,10 @@ static void SortBucket(const std::vector<RenderItem>& items, std::vector<uint32_
 static void GroupOpaqueMeshes(const std::vector<RenderItem>& items, std::vector<uint32_t>& bucket)
 {
     auto eligible = [&](uint32_t i) {
-        if (i >= items.size()) return false;
+        if (i >= items.size())
+        {
+            return false;
+        }
         const auto& item = items[i];
         return item.pipeline.IsValidVK() && item.depthTest && item.depthWrite &&
                item.blend == BlendMode::Opaque &&
@@ -219,7 +222,10 @@ static void GroupOpaqueMeshes(const std::vector<RenderItem>& items, std::vector<
         while (last != bucket.end() && eligible(*last))
         {
             const auto& next = items[*last];
-            if (next.drawOrder != base.drawOrder || next.layer != base.layer || next.pass != base.pass) break;
+            if (next.drawOrder != base.drawOrder || next.layer != base.layer || next.pass != base.pass)
+            {
+                break;
+            }
             ++last;
         }
         if (last - first > 1)

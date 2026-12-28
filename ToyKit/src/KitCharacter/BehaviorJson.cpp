@@ -39,12 +39,17 @@ BehaviorDeclaration DecodeDeclaration(const Json& json)
     auto& id = declaration.id;
     json.at("id").get_to(id);
     if (id.starts_with("ToyKit.Preset.") || json.at("version") != 1 || id.empty() || json.contains("script"))
+    {
         throw std::invalid_argument("Invalid Lua behavior " + id);
+    }
 
     declaration.inherits = !json.contains("requiredActions");
     if (declaration.inherits)
     {
-        if (json.contains("defaults")) throw std::invalid_argument("Missing Behavior spec " + id);
+        if (json.contains("defaults"))
+        {
+            throw std::invalid_argument("Missing Behavior spec " + id);
+        }
         return declaration;
     }
     auto& spec = declaration.spec;
@@ -53,18 +58,27 @@ BehaviorDeclaration DecodeDeclaration(const Json& json)
     ReadFields(json, spec);
     spec.parameterSchema = json.value("parameterSchema", "");
     for (const auto& [key, value] : spec.defaults)
+    {
         if (key.empty() || !std::isfinite(value) || value < 0)
+        {
             throw std::invalid_argument("Invalid default " + id + "." + key);
+        }
+    }
     return declaration;
 }
 
 Json BehaviorFields(const std::string& id, const CharacterRegistry::BehaviorSpec& spec)
 {
     Json data{{"id", id}, {"requiredActions", spec.requiredActions}, {"defaults", spec.defaults}};
-    if (!spec.description.empty()) data["description"] = spec.description;
+    if (!spec.description.empty())
+    {
+        data["description"] = spec.description;
+    }
     for (const auto& [key, field] : spec.fields)
+    {
         data["fields"][key] = {{"label", field.label}, {"unit", field.unit}, {"min", field.min},
                                {"max", field.max}, {"step", field.step}};
+    }
     return data;
 }
 } // namespace
@@ -77,7 +91,10 @@ BehaviorDeclaration ParseBehaviorDeclaration(const std::string& source)
 BehaviorDeclaration LoadBehaviorDeclaration(const std::filesystem::path& file)
 {
     std::ifstream stream(file);
-    if (!stream) throw std::runtime_error("Cannot read " + file.string());
+    if (!stream)
+    {
+        throw std::runtime_error("Cannot read " + file.string());
+    }
     return DecodeDeclaration(Json::parse(stream));
 }
 
@@ -86,7 +103,10 @@ std::string BehaviorDeclarationJson(const BehaviorDeclaration& declaration)
     const auto& [id, spec, inherits] = declaration;
     Json data = inherits ? Json{{"id", id}} : BehaviorFields(id, spec);
     data["version"] = 1;
-    if (!inherits && !spec.parameterSchema.empty()) data["parameterSchema"] = spec.parameterSchema;
+    if (!inherits && !spec.parameterSchema.empty())
+    {
+        data["parameterSchema"] = spec.parameterSchema;
+    }
     DecodeDeclaration(data);
     return data.dump(2) + "\n";
 }
@@ -98,7 +118,9 @@ std::string UpdateBehaviorActions(const std::string& source, const std::string& 
     auto json = Json::parse(source);
     const auto current = DecodeDeclaration(json);
     if (current.inherits || current.id != expectedId || current.spec.requiredActions != original)
+    {
         throw std::runtime_error("Declaration changed externally: " + expectedId);
+    }
     json["requiredActions"] = actions;
     return json.dump(2) + "\n";
 }
@@ -114,7 +136,9 @@ std::map<std::string, BehaviorDeclaration> ReadBehaviorDeclarations(const Defini
     if (fs::is_directory(presets))
     {
         if (!DefinitionPaths::IsDirectoryPath(standard, presets))
+        {
             throw std::invalid_argument("Invalid preset directory");
+        }
         for (const auto& file : fs::directory_iterator(presets))
         {
             if (file.path().extension() != ".json")
@@ -142,7 +166,10 @@ std::map<std::string, BehaviorDeclaration> ReadBehaviorDeclarations(const Defini
             if (json.value("native", false))
             {
                 spec.create = NativePreset(id);
-                if (!spec.create) throw std::invalid_argument("Missing C++ preset " + id);
+                if (!spec.create)
+                {
+                    throw std::invalid_argument("Missing C++ preset " + id);
+                }
             }
             json.at("requiredActions").get_to(spec.requiredActions);
             spec.defaults = json.value("defaults", character::BehaviorArgs{});
@@ -183,7 +210,9 @@ std::map<std::string, BehaviorDeclaration> ReadBehaviorDeclarations(const Defini
         declaration.spec.script = script;
         const auto id = declaration.id;
         if (!result.emplace(id, std::move(declaration)).second)
+        {
             throw std::invalid_argument("Duplicate behavior spec " + id);
+        }
     }
     return result;
 }
@@ -191,7 +220,10 @@ std::map<std::string, BehaviorDeclaration> ReadBehaviorDeclarations(const Defini
 CatalogResult ReadBehaviorCatalog(CharacterRegistry& registry, const DefinitionPaths& paths,
                          const std::filesystem::path& file, bool linked)
 {
-    if (file.empty() || !std::filesystem::exists(file)) return CatalogResult::Missing;
+    if (file.empty() || !std::filesystem::exists(file))
+    {
+        return CatalogResult::Missing;
+    }
     const auto name = paths.GameRoot().filename().string();
     std::ifstream input(file);
     const auto json = Json::parse(input);

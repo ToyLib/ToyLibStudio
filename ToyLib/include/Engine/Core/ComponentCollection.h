@@ -11,7 +11,7 @@ class ComponentCollection
 {
     using Item = std::unique_ptr<Component>;
     std::vector<Item> mItems, mPending, mRetired;
-    unsigned mDepth = 0;
+    unsigned mDepth{};
 
     void Finish()
     {

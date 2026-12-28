@@ -16,7 +16,13 @@ public:
     const std::vector<MenuEntry>& Entries() const { return entries; }
 private:
     void OnUIInput(const UIInput& input) override;
-    void OnLayoutChanged(const UIRect&) override { if (IsVisible()) Refresh(); }
+    void OnLayoutChanged(const UIRect&) override
+    {
+        if (IsVisible())
+        {
+            Refresh();
+        }
+    }
     void OnShow() override { Refresh(); }
     void OnHidden() override;
     void Refresh();
@@ -30,6 +36,6 @@ private:
     std::vector<Row> rows;
     std::vector<MenuEntry> entries;
     MenuHandler select;
-    int selected = 0, first = 0;
+    int selected{}, first{};
 };
 } // namespace toy::kit

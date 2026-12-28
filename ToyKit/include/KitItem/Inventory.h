@@ -7,7 +7,7 @@ namespace toy::kit {
 struct ItemStack
 {
     std::string itemId;
-    int count = 0;
+    int count{};
     bool operator==(const ItemStack&) const = default;
 };
 
@@ -16,7 +16,10 @@ class Inventory
 public:
     explicit Inventory(std::shared_ptr<const ItemCatalog> definitions) : catalog(std::move(definitions))
     {
-        if (!catalog) throw std::invalid_argument("Missing item catalog");
+        if (!catalog)
+        {
+            throw std::invalid_argument("Missing item catalog");
+        }
     }
     explicit Inventory(ItemCatalog definitions) : Inventory(std::make_shared<const ItemCatalog>(std::move(definitions))) {}
     const ItemCatalog& Catalog() const { return *catalog; }

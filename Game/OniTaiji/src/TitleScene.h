@@ -10,7 +10,7 @@ namespace onitaiji {
 class TitleScene : public toy::kit::IScene
 {
 public:
-    static constexpr auto SceneID = "Title";
+    static constexpr auto SceneID{"Title"};
     TitleScene() : IScene(SceneID) {}
 };
 

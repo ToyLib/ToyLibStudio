@@ -58,7 +58,10 @@ void GameApplication::StartProject(const char*& stage)
     {
         for (const auto& [id, node] : definition->scenes)
         {
-            if (mFlow.HasScene(id)) continue;
+            if (mFlow.HasScene(id))
+            {
+                continue;
+            }
             mFlow.RegisterScene(id, [create = mDefaultFlowScene, id] { return create(id); });
         }
     }

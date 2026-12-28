@@ -72,7 +72,10 @@ void PointLightComponent::OnUpdate(float /*deltaTime*/)
 
 bool PointLightComponent::LightWorld(Matrix4& world) const
 {
-    if (mTransformSource) return mTransformSource(*GetOwner(), world);
+    if (mTransformSource)
+    {
+        return mTransformSource(*GetOwner(), world);
+    }
     world = GetOwner()->GetWorldTransform();
     return true;
 }

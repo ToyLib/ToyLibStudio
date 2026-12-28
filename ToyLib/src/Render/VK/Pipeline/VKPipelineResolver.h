@@ -10,8 +10,8 @@ class VKPipelineLibrary;
 // パイプラインの所有権はライブラリにある。name はエラー時の識別にも使う。
 struct VKResolvedPipeline
 {
-    const char* name {};
-    VKPipeline* pipe {};
+    const char* name{};
+    VKPipeline* pipe{};
 };
 
 namespace VKPipelineResolver {

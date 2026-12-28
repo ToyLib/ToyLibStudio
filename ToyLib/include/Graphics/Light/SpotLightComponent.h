@@ -24,10 +24,10 @@ public:
     void ApplyCone(PointLightData& light) const override;
 
 private:
-    bool mCastShadow { false };
-    Vector3 mLocalDirection { Vector3::UnitZ };
-    float mInnerDegrees { 20.0f };
-    float mOuterDegrees { 30.0f };
+    bool mCastShadow{};
+    Vector3 mLocalDirection{Vector3::UnitZ};
+    float mInnerDegrees{20.0f};
+    float mOuterDegrees{30.0f};
 };
 
 } // namespace toy

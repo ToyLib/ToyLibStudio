@@ -27,18 +27,30 @@ int EmitLuaSignal(lua_State* L, Emit emit)
     EventPayload payload;
     if (!lua_isnoneornil(L, 4))
     {
-        if (!lua_istable(L, 4)) throw std::invalid_argument("Expected event payload table");
+        if (!lua_istable(L, 4))
+        {
+            throw std::invalid_argument("Expected event payload table");
+        }
         lua_pushnil(L);
         while (lua_next(L, 4))
         {
-            if (lua_type(L, -2) != LUA_TSTRING) throw std::invalid_argument("Expected event field name");
+            if (lua_type(L, -2) != LUA_TSTRING)
+            {
+                throw std::invalid_argument("Expected event field name");
+            }
             auto& value = payload[lua_tostring(L, -2)];
             switch (lua_type(L, -1))
             {
                 case LUA_TBOOLEAN: value = bool(lua_toboolean(L, -1)); break;
                 case LUA_TNUMBER:
-                    if (lua_isinteger(L, -1)) value = std::int64_t(lua_tointeger(L, -1));
-                    else value = double(lua_tonumber(L, -1));
+                    if (lua_isinteger(L, -1))
+                    {
+                        value = std::int64_t(lua_tointeger(L, -1));
+                    }
+                    else
+                    {
+                        value = double(lua_tonumber(L, -1));
+                    }
                     break;
                 case LUA_TSTRING: value = std::string(lua_tostring(L, -1)); break;
                 default: throw std::invalid_argument("Invalid event field value");

@@ -11,23 +11,23 @@ namespace toy::kit::character {
 // State の設定を Action と共有する。再生クリップは CharacterDesc::motions が保持する。
 struct FleeSettings
 {
-    float loseDistance { 30.f };
-    float moveSpeed { 6.f };
-    float stopRange { 4.f };
-    float fleeDurationMin { 1.f };
-    float fleeDurationMax { 2.5f };
-    float observeDurationMin { .5f };
-    float observeDurationMax { 2.f };
-    float resumeFleeDistance { 10.f };
+    float loseDistance{30.f};
+    float moveSpeed{6.f};
+    float stopRange{4.f};
+    float fleeDurationMin{1.f};
+    float fleeDurationMax{2.5f};
+    float observeDurationMin{.5f};
+    float observeDurationMax{2.f};
+    float resumeFleeDistance{10.f};
 };
 
 // 追従の開始と停止、戦闘を切り上げてから合流するまでの距離をそれぞれ指定する。
 struct CompanionDesc
 {
-    float followDistance    { 4.f };
-    float stopDistance      { 2.f };
-    float maxLeaderDistance { 20.f };
-    float returnDistance    { 4.f };
+    float followDistance{4.f};
+    float stopDistance{2.f};
+    float maxLeaderDistance{20.f};
+    float returnDistance{4.f};
 };
 
 using BehaviorArgs = std::map<std::string, float>;
@@ -39,7 +39,7 @@ struct StateDefinition
     std::string behavior;
     std::string script;
     BehaviorArgs parameters;
-    std::string implementation = "C++";
+    std::string implementation{"C++"};
     std::string parameterSchema{}; // Empty means use the assigned Behavior's declaration.
 };
 
@@ -47,25 +47,25 @@ struct AgentSettings
 {
     bool operator==(const AgentSettings&) const = default;
     TargetingDesc targeting;
-    float detectionDistance = 37.5f;
+    float detectionDistance{37.5f};
 };
 
 // プレイ範囲の中心から外へ歩く。クリップはキャラクターの wander を使う。
 struct ExitStageDesc
 {
-    float distance = 5.f;
-    float speed = 2.f;
-    float fadeSec = 1.f;
-    float timeoutSec = 5.f;
+    float distance{5.f};
+    float speed{2.f};
+    float fadeSec{1.f};
+    float timeoutSec{5.f};
 };
 
 // 状態に入るときに構築し、要求の処理中だけアクションに読み取り専用で渡す。
 struct StateTuning
 {
     CombatPersonality combat;
-    float disengageDistance = 37.5f;
-    float fleeSpeed = FleeSettings{}.moveSpeed;
-    float followSpeed = 8.f;
+    float disengageDistance{37.5f};
+    float fleeSpeed{FleeSettings{}.moveSpeed};
+    float followSpeed{8.f};
     ExitStageDesc exitStage;
 };
 

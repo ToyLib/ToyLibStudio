@@ -18,18 +18,31 @@ struct ScenarioInspector
         ImGui::SetNextItemWidth(-1);
         if (ImGui::BeginCombo("##route", label.c_str()))
         {
-            if (ImGui::Selectable(Label("End"), !route.emission && route.next.empty())) route = {};
+            if (ImGui::Selectable(Label("End"), !route.emission && route.next.empty()))
+            {
+                route = {};
+            }
             if (ImGui::BeginMenu(Label("Event")))
             {
                 if (auto* desc = toy::kit::gear::EventMenu(registry,current,toy::kit::EventUse::Scenario); desc && current != desc->name)
+                {
                     route = {.emission=toy::kit::EventEmissionDesc{desc->name,toy::kit::gear::RequiredFields(*desc),{}}};
+                }
                 ImGui::EndMenu();
             }
             for (const auto& node : nav.Nodes())
-                if (ImGui::Selectable(("> " + node.id).c_str(),route.next == node.id)) route = {.next=node.id};
+            {
+                if (ImGui::Selectable(("> " + node.id).c_str(),route.next == node.id))
+                {
+                    route = {.next=node.id};
+                }
+            }
             ImGui::EndCombo();
         }
-        if (!route.emission) return;
+        if (!route.emission)
+        {
+            return;
+        }
         if (auto* desc = registry.Find(route.emission->event))
         {
             using toy::kit::EventScope;
@@ -37,17 +50,30 @@ struct ScenarioInspector
             const auto defaultLabel = std::string(Tr("Default")) + " (" + toy::kit::ToString(desc->defaultScope) + ")";
             if (ImGui::BeginCombo(Label("Scope"),emission.scope ? toy::kit::ToString(*emission.scope) : defaultLabel.c_str()))
             {
-                if (ImGui::Selectable(defaultLabel.c_str(),!emission.scope)) emission.scope.reset();
+                if (ImGui::Selectable(defaultLabel.c_str(),!emission.scope))
+                {
+                    emission.scope.reset();
+                }
                 for (auto scope : {EventScope::Game,EventScope::Scene,EventScope::Phase,EventScope::Broadcast})
-                    if (ImGui::Selectable(toy::kit::ToString(scope),emission.scope == scope)) emission.scope = scope;
+                {
+                    if (ImGui::Selectable(toy::kit::ToString(scope),emission.scope == scope))
+                    {
+                        emission.scope = scope;
+                    }
+                }
                 ImGui::EndCombo();
             }
             const auto scope = emission.scope.value_or(desc->defaultScope);
             if (scope == EventScope::Self || scope == EventScope::Target)
+            {
                 toy::kit::gear::EventProblem(Tr("Requires a character address."));
+            }
             toy::kit::gear::EditEventFields(*desc,emission.payload,true);
         }
-        else toy::kit::gear::EventProblem(std::string(Tr("Undefined event"))+"  "+route.emission->event);
+        else
+        {
+            toy::kit::gear::EventProblem(std::string(Tr("Undefined event"))+"  "+route.emission->event);
+        }
     }
 
     void Environment(toy::kit::ScenarioNode& node)
@@ -224,7 +250,9 @@ struct ScenarioInspector
         ImGui::SetNextItemWidth(-1);
         if (ImGui::DragFloat3("##offset", values.data(), .01f, 0, 0, "%.3f") &&
             std::ranges::all_of(values, [](float v) { return std::isfinite(v); }))
+        {
             camera.offset = values;
+        }
         ImGui::Separator();
     }
 
@@ -254,7 +282,10 @@ struct ScenarioInspector
         if (node.choices.empty())
         {
             ImGui::TextDisabled("%s", Tr("NEXT"));
-            if (nav.focusRoute == 0) ImGui::SetScrollHereY(.15f);
+            if (nav.focusRoute == 0)
+            {
+                ImGui::SetScrollHereY(.15f);
+            }
             nav.focusRoute = -1;
             Route(node.routes.front());
         }

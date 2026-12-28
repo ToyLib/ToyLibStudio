@@ -11,7 +11,7 @@ struct VKSceneUBO;
 class VKSceneCaptureResources
 {
 public:
-    static constexpr uint32_t Capacity = 8;
+    static constexpr uint32_t Capacity{8};
     VKSceneCaptureResources() = default;
     VKSceneCaptureResources(const VKSceneCaptureResources&) = delete;
     VKSceneCaptureResources& operator=(const VKSceneCaptureResources&) = delete;

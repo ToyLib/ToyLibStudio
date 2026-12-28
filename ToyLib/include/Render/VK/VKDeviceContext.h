@@ -11,7 +11,7 @@ namespace toy
 class VKDeviceContext
 {
 public:
-    static constexpr uint32_t ApiVersion = VK_API_VERSION_1_4;
+    static constexpr uint32_t ApiVersion{VK_API_VERSION_1_4};
     VKDeviceContext() = default;
     VKDeviceContext(const VKDeviceContext&) = delete;
     VKDeviceContext& operator=(const VKDeviceContext&) = delete;
@@ -45,15 +45,15 @@ private:
     std::string mDeviceName;
     std::shared_ptr<VKUploadQueue> mUploads;
     std::shared_ptr<VKDeviceRetirement> mRetirement;
-    VkInstance mInstance                     { VK_NULL_HANDLE };
-    VkSurfaceKHR mSurface                    { VK_NULL_HANDLE };
-    VkDebugUtilsMessengerEXT mDebugMessenger { VK_NULL_HANDLE };
-    VkPhysicalDevice mPhysicalDevice { VK_NULL_HANDLE };
-    VkDevice mDevice                 { VK_NULL_HANDLE };
+    VkInstance mInstance{VK_NULL_HANDLE};
+    VkSurfaceKHR mSurface{VK_NULL_HANDLE};
+    VkDebugUtilsMessengerEXT mDebugMessenger{VK_NULL_HANDLE};
+    VkPhysicalDevice mPhysicalDevice{VK_NULL_HANDLE};
+    VkDevice mDevice{VK_NULL_HANDLE};
 
-    VkQueue mQueueGraphics        { VK_NULL_HANDLE };
-    VkQueue mQueuePresent         { VK_NULL_HANDLE };
-    uint32_t mQueueFamilyGraphics { UINT32_MAX };
-    uint32_t mQueueFamilyPresent  { UINT32_MAX };
+    VkQueue mQueueGraphics{VK_NULL_HANDLE};
+    VkQueue mQueuePresent{VK_NULL_HANDLE};
+    uint32_t mQueueFamilyGraphics{UINT32_MAX};
+    uint32_t mQueueFamilyPresent{UINT32_MAX};
 };
 } // namespace toy

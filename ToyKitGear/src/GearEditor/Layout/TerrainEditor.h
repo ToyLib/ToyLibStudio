@@ -385,8 +385,14 @@ public:
                     if (generated)
                     {
                         document.desc.grid.heights = mesh->Heights();
-                        if (replace) document.Save(paths, paths.Resolve(target));
-                        else document.SaveAs(paths, paths.Resolve(target));
+                        if (replace)
+                        {
+                            document.Save(paths, paths.Resolve(target));
+                        }
+                        else
+                        {
+                            document.SaveAs(paths, paths.Resolve(target));
+                        }
                     }
                     else
                     {

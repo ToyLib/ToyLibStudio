@@ -28,8 +28,8 @@ public:
     std::shared_ptr<class Texture> GetColorTexture() const { return mColorTex; }
 
 protected:
-    int mW { 0 };
-    int mH { 0 };
+    int mW{};
+    int mH{};
 
     std::shared_ptr<class Texture> mColorTex;
 };

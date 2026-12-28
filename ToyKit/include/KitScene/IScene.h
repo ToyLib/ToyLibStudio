@@ -51,8 +51,8 @@ struct ObjectAsset;
 
 struct PlayerSpawnDesc
 {
-    bool requiresCombat { false };
-    AgentPlacement fallbackPlacement {};
+    bool requiresCombat{};
+    AgentPlacement fallbackPlacement{};
 };
 
 class Prefab;
@@ -61,10 +61,10 @@ class DialogueController;
 // 指定した定義だけを検査中に差し替える。ポインタは CheckScene の呼び出し中だけ参照する。
 struct SceneCheckInput
 {
-    const SceneLayoutDesc* layout = nullptr;
-    const EnvironmentDesc* environment = nullptr;
-    const SceneAudioDesc* audio = nullptr;
-    const HudLayoutDesc* hud = nullptr;
+    const SceneLayoutDesc* layout{};
+    const EnvironmentDesc* environment{};
+    const SceneAudioDesc* audio{};
+    const HudLayoutDesc* hud{};
 };
 
 
@@ -74,7 +74,7 @@ struct SceneCheckInput
 //============================================================
 struct SceneContext
 {
-    toy::Application* app   { nullptr };
+    toy::Application* app{};
 };
 
 enum class SceneReloadScope
@@ -122,7 +122,10 @@ public:
     // 入力処理（必要な Scene のみ override）
     virtual void ProcessInput(const InputState& input)
     {
-        if (!OpenHudMenu(input)) ProcessPlayerInput(input, input.Pressed(Button::A));
+        if (!OpenHudMenu(input))
+        {
+            ProcessPlayerInput(input, input.Pressed(Button::A));
+        }
     }
 
     // 更新処理（必要な Scene のみ override）
@@ -496,7 +499,7 @@ private:
     SceneLayoutReferences mReferences;
     std::string mHudFile;
     std::vector<std::string> mHudLoadIssues;
-    bool mLayoutBlocked = false;
+    bool mLayoutBlocked{};
     void InspectLayout(SceneDiagnostics& report, const SceneLayoutDesc* layoutDraft) const;
     void ReloadSpawnAssets();
     bool ApplyHud(const SceneDefinitionResolver& resolver);
@@ -508,10 +511,10 @@ private:
     std::shared_ptr<const toy::AssetMountTable> mActiveMounts;
     std::unique_ptr<const SceneDefinitionResolver> mResolver;
     SceneEditingSession mEditing{*this};
-    bool mCodeAudio = false;
+    bool mCodeAudio{};
     ScenePostEffect mPostEffect;
     std::optional<std::string> mLayoutPlayerDefault;
-    bool mPlayerRequiresCombat { false };
+    bool mPlayerRequiresCombat{};
     std::map<std::string, PlacementFactory> mStaticFactories, mParticleFactories;
     std::map<std::string, ActorHandle> mCaptures;
     std::set<std::string> mAutomaticObjects;
@@ -519,21 +522,21 @@ private:
     std::map<std::string, ActorHandle> mHudCaptures;
     Actor* EnsureHudCapture(const std::string& preset);
     std::vector<Connection> mConnections;
-    std::shared_ptr<EventBus> mEvents = std::make_shared<EventBus>();
+    std::shared_ptr<EventBus> mEvents{std::make_shared<EventBus>()};
     void StartPhases(const SceneDefinitionResolver& resolver);
-    std::uint64_t mPendingInteraction = 0;
+    std::uint64_t mPendingInteraction{};
     std::optional<SpawnDifficultyDesc> mCodeDifficulty;
     std::optional<PhaseDesc> mCodePhases;
     ScenarioCatalog mCodeScenarios;
     std::string mEntryPhase;
     PhaseController mPhases;
     std::function<void(const std::string&)> mPhaseScenarioPlayer;
-    detail::SceneCharacters mCharacters { *this };
+    detail::SceneCharacters mCharacters{*this};
     InteractionList mInteractions;
     std::map<std::string, std::unique_ptr<Prefab>> mCollectibles;
     std::vector<std::unique_ptr<Prefab>> mStaticBodies;
     std::shared_ptr<Inventory> mInventory;
-    float mFullHint = 0.f;
+    float mFullHint{};
     std::set<std::string> mCollected;
     std::map<std::string, InteractionSpec> mObjectInteractions;
     void BindCollectible(std::unique_ptr<Prefab> body, const PlacementDesc& item, const InteractionSpec& spec);
@@ -548,14 +551,14 @@ private:
     std::optional<HudLayoutDesc> mCodeHud;
     std::unique_ptr<DialogueController> mDialogue;
     TargetHandle mDialogueSpeaker;
-    bool mNeedsDialogueBox = false;
-    bool mDialogueVisibleInLayout = false;
+    bool mNeedsDialogueBox{};
+    bool mDialogueVisibleInLayout{};
     void SyncStandardHud(const HudLayoutDesc& layout);
     void SyncPlayerDialogue();
-    toy::MessageBoxActor* mHudSample = nullptr;
-    toy::Actor* mHudImageActor = nullptr;
+    toy::MessageBoxActor* mHudSample{};
+    toy::Actor* mHudImageActor{};
     std::vector<toy::NineSliceSpriteComponent*> mHudSprites;
-    toy::Application* mApp { nullptr };
+    toy::Application* mApp{};
     toy::CameraHandle mFixedCamera;
     void BindCaptureTargets();
     void BindParticles(std::shared_ptr<const ParticleCatalog> particles);
@@ -565,7 +568,7 @@ private:
                                 SceneLayoutReferences& references) const;
     void InstallObjects(SceneObjects definitions);
     void ClearAutomaticObjects();
-    std::shared_ptr<const ParticleCatalog> mParticles = std::make_shared<const ParticleCatalog>();
+    std::shared_ptr<const ParticleCatalog> mParticles{std::make_shared<const ParticleCatalog>()};
     struct TimedParticle { std::unique_ptr<StandaloneActor> actor; float remaining; };
     std::vector<TimedParticle> mTimedParticles;
     void UpdateParticles(float deltaTime);
@@ -583,17 +586,17 @@ private:
     std::unordered_map<const Vector3*, PreviewTarget> mPreviewTargets;
     RequestChangeFn mRequestChange;
     std::unique_ptr<ProjectDefaults> mStandaloneDefaults;
-    class GameFlow* mFlow { nullptr };
+    class GameFlow* mFlow{};
     std::string mSceneID;
-    bool mRegistered = false;
+    bool mRegistered{};
     void EmitHudEvent(const std::string& event);
     bool OpenHudMenu(const InputState& input);
     struct RegisteredMenu
     {
         MenuDesc desc;
         MenuHandler handler;
-        UIScreen* screen = nullptr;
-        bool file = false;
+        UIScreen* screen{};
+        bool file{};
     };
     struct MenuProvider
     {
@@ -609,9 +612,9 @@ private:
     MenuAction BindMenuAction(const MenuItemDesc& item, const std::string& id, bool pause, MenuHandler handler = {});
     std::vector<MenuAction> PauseActions(const std::string& id);
     ConfirmDialogActor& MenuConfirmation();
-    ConfirmDialogActor* mMenuConfirm = nullptr;
+    ConfirmDialogActor* mMenuConfirm{};
 
-    ChoiceListActor* mResultMenu = nullptr;
+    ChoiceListActor* mResultMenu{};
 };
 
 } // namespace toy::kit

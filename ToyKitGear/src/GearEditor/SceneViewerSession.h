@@ -34,14 +34,14 @@ namespace toy::kit::gear {
 // キャンセル時には Viewer を開いた時点の位置に戻す。
 struct SceneViewer::Session
 {
-    IScene* owner { nullptr };
+    IScene* owner{};
     const DefinitionPaths paths;
     const SceneLayoutDocument& document;
     LayoutDraft draft;
     std::unique_ptr<HudEditor> hud;
     MenuEditor menu{paths};
     LayoutPreview preview;
-    Matrix4 view   { Matrix4::Identity };
+    Matrix4 view{Matrix4::Identity};
     LayoutOverview overview;
     struct PlacementDrag
     {
@@ -50,11 +50,11 @@ struct SceneViewer::Session
         Vector3 start;
     };
     std::optional<PlacementDrag> placementDrag;
-    bool overhead { false };
-    bool fit { true };
-    float panelShift {};
+    bool overhead{};
+    bool fit{true};
+    float panelShift{};
     std::optional<Matrix4> savedProjection;
-    bool savedAtmosphere { true };
+    bool savedAtmosphere{true};
 
     const std::optional<PlayArea>& PreviewArea() const
     {
@@ -84,24 +84,27 @@ struct SceneViewer::Session
         savedProjection.reset();
     }
 
-    float angle    { 0 };
-    float distance { 18 };
-    bool failed    { false };
+    float angle{};
+    float distance{18};
+    bool failed{};
     bool LayoutDirty() const { return draft.desc != document.desc; }
-    bool reveal    { false };
+    bool reveal{};
     std::unique_ptr<IScene> reload;
 
     EnvironmentEditor environmentEditor;
     // 補間の残り時間と秒の端数も含めて退避する。
     TimeOfDaySystem pausedClock;
-    std::string editorPreset = "Default";
+    std::string editorPreset{"Default"};
     std::string runtimePreset;
 
     static bool SwitchPresetKeepingPreview(Application& app, EnvironmentEditing& env, const std::string& id)
     {
         const auto clock = *app.GetTimeOfDaySystem();
         const auto weather = env.Runtime().CurrentWeather();
-        if (!env.OpenPresetForEditing(id)) return false;
+        if (!env.OpenPresetForEditing(id))
+        {
+            return false;
+        }
         *app.GetTimeOfDaySystem() = clock;
         env.Runtime().Apply(false, weather);
         return true;
@@ -110,9 +113,15 @@ struct SceneViewer::Session
     // ゲームが選んだプリセットを誤って上書きしない。エディタで明示的に選んだものは維持する。
     bool PrepareEnvironment(Application& app, EnvironmentEditing& env)
     {
-        if (env.Document().PresetID() == editorPreset) return true;
+        if (env.Document().PresetID() == editorPreset)
+        {
+            return true;
+        }
         const auto current = env.Document().PresetID();
-        if (env.HasUnsavedChanges() || !SwitchPresetKeepingPreview(app, env, "Default")) return false;
+        if (env.HasUnsavedChanges() || !SwitchPresetKeepingPreview(app, env, "Default"))
+        {
+            return false;
+        }
         runtimePreset = current == "Default" ? "" : current;
         editorPreset = "Default";
         return true;
@@ -121,7 +130,10 @@ struct SceneViewer::Session
     void RestorePhaseEnvironment(Application& app, const TimeOfDaySystem& snapshot)
     {
         const auto* phase = owner->Phases().State();
-        if (!phase) return;
+        if (!phase)
+        {
+            return;
+        }
         if (phase->time)
         {
             auto& clock = *app.GetTimeOfDaySystem();
@@ -133,7 +145,9 @@ struct SceneViewer::Session
         }
         auto* system = app.GetEnvironmentSystem();
         if (phase->weather && system->Settings().weather.type != *phase->weather)
+        {
             system->SetWeather(*phase->weather, system->Settings().weather.intensity);
+        }
     }
 
     AudioPanel audio;

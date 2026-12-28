@@ -11,9 +11,13 @@ ScenarioDesc ScenarioDocument::Build() const
     for (const auto& node : nodes)
     {
         if (node.editorPos && (!std::isfinite((*node.editorPos)[0]) || !std::isfinite((*node.editorPos)[1])))
+        {
             throw std::invalid_argument("Invalid editorPos: " + node.id);
+        }
         if (!result.lines.emplace(node.id, node).second)
+        {
             throw std::runtime_error("Duplicate scenario node: " + node.id);
+        }
     }
     result.Validate();
     return result;
@@ -62,7 +66,12 @@ void ScenarioDocument::Rename(int index, const std::string& id)
     for (auto& node : nodes)
     {
         for (auto& route : node.routes)
-            if (route.next == current) route.next = id;
+        {
+            if (route.next == current)
+            {
+                route.next = id;
+            }
+        }
     }
     current = id;
 }
@@ -81,8 +90,12 @@ void ScenarioDocument::Remove(int index)
             continue;
         }
         for (const auto& route : node.routes)
+        {
             if (route.next == id)
+            {
                 throw std::runtime_error("Disconnect the link from " + node.id + " first.");
+            }
+        }
     }
     nodes.erase(nodes.begin() + index);
 }
@@ -90,7 +103,10 @@ void ScenarioDocument::Remove(int index)
 void ScenarioDocument::AddChoice(int index)
 {
     auto& node = nodes.at(index);
-    if (!node.choices.empty()) node.routes.emplace_back();
+    if (!node.choices.empty())
+    {
+        node.routes.emplace_back();
+    }
     node.choices.emplace_back();
 }
 
@@ -116,11 +132,22 @@ void ScenarioDocument::RemoveChoice(int index, int choice)
     auto& node = nodes.at(index);
     auto& choices = node.choices;
     if (choice < 0 || static_cast<size_t>(choice) >= choices.size())
+    {
         throw std::out_of_range("Invalid choice");
+    }
     choices.erase(choices.begin() + choice);
-    if (!choices.empty()) node.routes.erase(node.routes.begin() + choice);
-    if (node.defaultChoice == choice) node.defaultChoice = 0;
-    else if (node.defaultChoice > choice) --node.defaultChoice;
+    if (!choices.empty())
+    {
+        node.routes.erase(node.routes.begin() + choice);
+    }
+    if (node.defaultChoice == choice)
+    {
+        node.defaultChoice = 0;
+    }
+    else if (node.defaultChoice > choice)
+    {
+        --node.defaultChoice;
+    }
 }
 
 } // namespace toy::kit

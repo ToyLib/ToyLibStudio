@@ -23,9 +23,9 @@ namespace toy::vkutil
         VkImage image;
         VkImageView view;
         VkExtent2D extent;
-        VkImage depth = VK_NULL_HANDLE;
-        VkImageView depthView = VK_NULL_HANDLE;
-        VkFormat depthFormat = VK_FORMAT_UNDEFINED;
+        VkImage depth{VK_NULL_HANDLE};
+        VkImageView depthView{VK_NULL_HANDLE};
+        VkFormat depthFormat{VK_FORMAT_UNDEFINED};
     };
 
     void CmdMemoryBarrier(VkCommandBuffer cmd,

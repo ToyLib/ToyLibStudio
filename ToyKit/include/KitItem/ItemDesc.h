@@ -7,7 +7,7 @@
 namespace toy::kit {
 struct ItemUseDesc
 {
-    bool consume = true;
+    bool consume{true};
     std::vector<GameplayEffectDesc> effects;
     bool operator==(const ItemUseDesc&) const = default;
 };
@@ -15,8 +15,8 @@ struct ItemUseDesc
 struct ItemDesc
 {
     std::string id, name, description, icon, category;
-    int maxStack = 99;
-    int sortOrder = 0;
+    int maxStack{99};
+    int sortOrder{};
     std::optional<ItemUseDesc> use;
     bool operator==(const ItemDesc&) const = default;
     void Validate() const;

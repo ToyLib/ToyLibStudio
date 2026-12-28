@@ -14,8 +14,8 @@ struct StateGraph
     {
         bool operator==(const TransitionRule&) const = default;
         std::string from, to, name;
-        Operation operation = Operation::Change;
-        TransitionTrigger trigger = TransitionTrigger::Condition;
+        Operation operation{Operation::Change};
+        TransitionTrigger trigger{TransitionTrigger::Condition};
         bool IsEvent() const { return trigger == TransitionTrigger::Event; }
     };
     std::string id, initial;

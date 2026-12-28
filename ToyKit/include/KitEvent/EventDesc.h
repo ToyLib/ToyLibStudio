@@ -19,9 +19,9 @@ EventFieldType ParseEventFieldType(std::string_view name);
 struct EventFieldDesc
 {
     std::string name;
-    EventFieldType type = EventFieldType::String;
+    EventFieldType type{EventFieldType::String};
     bool operator==(const EventFieldDesc&) const = default;
-    bool required = true;
+    bool required{true};
     std::vector<std::string> choices; // String の候補。空なら任意の文字列。
 };
 
@@ -38,7 +38,7 @@ struct EventDesc
 {
     std::string name;
     std::string description;
-    EventScope defaultScope = EventScope::Scene;
+    EventScope defaultScope{EventScope::Scene};
     std::vector<EventFieldDesc> fields;
 
     bool operator==(const EventDesc&) const = default;

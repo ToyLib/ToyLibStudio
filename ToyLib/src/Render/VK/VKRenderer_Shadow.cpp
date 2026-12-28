@@ -94,7 +94,10 @@ Matrix4 VKRenderer::GetLightSpaceMatrix(int cascadeIndex) const
     {
         return Matrix4::Identity;
     }
-    if (cascadeIndex >= kShadowCascadeCount) return mSpotShadowVP[cascadeIndex - kShadowCascadeCount];
+    if (cascadeIndex >= kShadowCascadeCount)
+    {
+        return mSpotShadowVP[cascadeIndex - kShadowCascadeCount];
+    }
     return mLightVP[cascadeIndex];
 }
 

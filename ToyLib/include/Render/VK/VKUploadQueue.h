@@ -10,8 +10,8 @@ namespace toy
 class VKUploadQueue
 {
 public:
-    static constexpr size_t PageBytes = 2u << 20;
-    static constexpr size_t Budget = 32u << 20;
+    static constexpr size_t PageBytes{2u << 20};
+    static constexpr size_t Budget{32u << 20};
     struct Counters
     {
         uint64_t allocations{}, recorded{}, bytes{}, cancelled{}, batches{};

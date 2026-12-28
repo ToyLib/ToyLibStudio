@@ -16,9 +16,13 @@ inline void EditInteraction(std::optional<InteractionSpec>& spec, InteractionKin
     if (ImGui::Checkbox(Label("Configure interaction"), &configured))
     {
         if (configured)
+        {
             spec = InteractionSpec::Create(kind, Tr(collect ? "Pick up" : "Talk"));
+        }
         else
+        {
             spec.reset();
+        }
     }
     if (spec)
     {
@@ -26,13 +30,22 @@ inline void EditInteraction(std::optional<InteractionSpec>& spec, InteractionKin
         if (spec->IsCollect() && ImGui::BeginCombo(Label("Item ID"), spec->itemId.c_str()))
         {
             if (paths)
+            {
                 for (const auto& id : ItemIds(*paths))
-                    if (ImGui::Selectable(id.c_str(), id == spec->itemId)) spec->itemId = id;
+                {
+                    if (ImGui::Selectable(id.c_str(), id == spec->itemId))
+                    {
+                        spec->itemId = id;
+                    }
+                }
+            }
             ImGui::EndCombo();
         }
         ImGui::InputText(Label("Prompt"), &spec->prompt);
         if (ImGui::InputFloat(Label("Interaction radius"), &spec->radius))
+        {
             spec->radius = std::max(.01f, spec->radius);
+        }
         ImGui::Checkbox(Label("Require grounded"), &spec->requireGrounded);
         ImGui::Checkbox(Label("Enabled by default"), &spec->enabled);
         ImGui::SeparatorText("Signal");

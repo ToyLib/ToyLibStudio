@@ -17,12 +17,12 @@ class SingleInstance
 {
 private:
 #ifdef _WIN32
-    void* mMutex { nullptr };  // Windows: 名前付き Mutex ハンドル (HANDLE)
+    void* mMutex{};  // Windows: 名前付き Mutex ハンドル (HANDLE)
 #else
-    int mFd {};        // Unix系: lock ファイルのファイルディスクリプタ
+    int mFd{};        // Unix系: lock ファイルのファイルディスクリプタ
 #endif
 
-    bool mIsLocked { false }; // ロックを取得できたか（＝単一インスタンスとして有効）
+    bool mIsLocked{}; // ロックを取得できたか（＝単一インスタンスとして有効）
 
 public:
     //---------------------------------------------------------

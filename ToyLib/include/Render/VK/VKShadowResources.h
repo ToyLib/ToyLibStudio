@@ -15,7 +15,7 @@ public:
     explicit VKShadowResources(const VKDeviceContext& context) : mContext(context) {}
     VKShadowResources(const VKShadowResources&) = delete;
     VKShadowResources& operator=(const VKShadowResources&) = delete;
-    static constexpr int Count = kShadowMapCount;
+    static constexpr int Count{kShadowMapCount};
 
     bool Create(VkExtent2D extent, VkDescriptorPool pool, uint32_t frames,
                 VkDescriptorSetLayout scene, VkDescriptorSetLayout samples);

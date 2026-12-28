@@ -27,36 +27,36 @@ private:
     struct Snapshot
     {
         std::string text;
-        int anchor = 0, caret = 0;
+        int anchor{}, caret{};
     };
     struct History
     {
         std::deque<Snapshot> entries;
-        size_t current = 0, bytes = 0;
+        size_t current{}, bytes{};
         void Record(const std::string& text, int anchor, int caret);
     } history;
     CheckSyntax mCheck;
     LuaSource mSource;
-    int mDocument = 0;
-    double mCheckAt = 0;
-    ImGuiID inputId = 0;
-    size_t cursor = std::string::npos;
-    bool suggesting = false;
-    int choice = 0;
+    int mDocument{};
+    double mCheckAt{};
+    ImGuiID inputId{};
+    size_t cursor{std::string::npos};
+    bool suggesting{};
+    int choice{};
     LuaCandidates options;
-    size_t optionRevision = 0;
+    size_t optionRevision{};
     std::unordered_map<size_t,size_t> partners;
     void Highlight(const std::string& text);
-    int zoom = 0;
-    int seek = -1, selectTo = 0;
+    int zoom{};
+    int seek{-1}, selectTo{};
     struct Search
     {
-        bool open = false;
+        bool open{};
         std::string term, replacement;
-        int line = 1;
+        int line{1};
     } search;
-    int selectionStart = 0, selectionEnd = 0;
-    int replaceTo = -1;
+    int selectionStart{}, selectionEnd{};
+    int replaceTo{-1};
     std::string pending;
     struct Input;
     bool EditBody(std::string& text, ImVec2 size, bool bodyHadFocus, const LuaLanguage& language);

@@ -100,7 +100,7 @@ private:
     ActorHandle mFocused;
     uint64_t mSerial{};
     bool mRefreshing{};
-    bool mInputCaptured    { false };
+    bool mInputCaptured{};
 };
 
 } // namespace toy

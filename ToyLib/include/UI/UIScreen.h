@@ -17,10 +17,10 @@ namespace toy {
 //==============================================================
 struct UITransition
 {
-    float   duration  { 0.15f };
-    Ease    ease      { Ease::OutCubic };
-    float   fadeFrom  { 0.0f };                  // 開始時のアルファ倍率
-    Vector2 slideFrom { Vector2(0.0f, 16.0f) };  // 開始時のずれ（px、+Y 下）
+    float   duration{0.15f};
+    Ease    ease{Ease::OutCubic};
+    float   fadeFrom{};                  // 開始時のアルファ倍率
+    Vector2 slideFrom{Vector2(0.0f, 16.0f)};  // 開始時のずれ（px、+Y 下）
 };
 
 //==============================================================
@@ -144,10 +144,10 @@ private:
     void ApplyTransitionVisual();
     void UpdateScreenPosition();
 
-    bool mModal    { true };
-    bool mPausesGame { false };
-    bool mKeepEnvironmentRunning { false };
-    bool mHasFocus { false };
+    bool mModal{true};
+    bool mPausesGame{};
+    bool mKeepEnvironmentRunning{};
+    bool mHasFocus{};
 
     UILayout mLayout;
     UIRect   mRect;

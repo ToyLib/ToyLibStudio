@@ -80,7 +80,10 @@ TerrainDesc ReadTerrain(const DefinitionPaths& paths, const fs::path& file, Terr
     mat.at("uvRepeat").get_to(result.repeat);
     mat.at("shininess").get_to(result.shininess);
     result.Validate();
-    if (source) *source = std::move(snapshot);
+    if (source)
+    {
+        *source = std::move(snapshot);
+    }
     return result;
 }
 
@@ -119,7 +122,10 @@ TerrainSource SaveTerrain(const DefinitionPaths& paths, const fs::path& file, co
                 const auto suffix = (n < 10 ? ".bak0" : ".bak") + std::to_string(n);
                 auto previous = file;
                 previous += suffix;
-                if (fs::exists(previous)) continue;
+                if (fs::exists(previous))
+                {
+                    continue;
+                }
                 backup += suffix;
                 fs::copy_file(height, backup);
                 break;
@@ -137,7 +143,9 @@ TerrainSource SaveTerrain(const DefinitionPaths& paths, const fs::path& file, co
             try
             {
                 if (!detail::SaveJsonFromText(file, doc, original->json))
+                {
                     throw std::runtime_error("Cannot save terrain: " + file.string());
+                }
             }
             catch (...)
             {
@@ -151,7 +159,9 @@ TerrainSource SaveTerrain(const DefinitionPaths& paths, const fs::path& file, co
             try
             {
                 if (!detail::SaveJson(file, doc))
+                {
                     throw std::runtime_error("Cannot create terrain: " + file.string());
+                }
             }
             catch (...)
             {

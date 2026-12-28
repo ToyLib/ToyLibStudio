@@ -18,9 +18,15 @@ namespace fs = std::filesystem;
 std::string ScenarioTransition::Warning(const EventRegistry& events) const
 {
     const auto* desc = events.Find(signal.name);
-    if (!desc) return {};
+    if (!desc)
+    {
+        return {};
+    }
     const auto scope = signal.scope.value_or(desc->defaultScope);
-    if (!ScopeMismatch(transition.use,scope)) return {};
+    if (!ScopeMismatch(transition.use,scope))
+    {
+        return {};
+    }
     return scene + "/" + phase + " / " + signal.location.scenarioID + "/" + signal.location.ownerID
         + " #" + std::to_string(signal.location.routeIndex+1) + " / " + signal.name + " (" + ToString(scope)
         + ") cannot reach " + (transition.use == EventUse::SceneTransition ? "scene " : "phase ")
@@ -34,7 +40,10 @@ std::vector<ScenarioTransition> FlowProject::ScenarioTransitions() const
     const auto sceneRoutes = CollectEventReferences(flow);
     for (const auto& [sceneID,scene] : scenes)
     {
-        if (!scene.phases) continue;
+        if (!scene.phases)
+        {
+            continue;
+        }
         const auto phaseRoutes = CollectEventReferences(*scene.phases);
         for (const auto& [phaseID,phase] : scene.phases->phases)
         {
@@ -42,15 +51,22 @@ std::vector<ScenarioTransition> FlowProject::ScenarioTransitions() const
             for (const auto& trigger : phase.events)
             {
                 auto it = scenarios.find(trigger.scenario);
-                if (it == scenarios.end() || !seen.insert(trigger.scenario).second) continue;
+                if (it == scenarios.end() || !seen.insert(trigger.scenario).second)
+                {
+                    continue;
+                }
                 for (const auto& signal : CollectEventReferences(it->second))
                 {
                     auto match = [&](const auto& routes, const auto& owner) {
                         for (const auto& route : routes)
+                        {
                             if (route.use != EventUse::SceneSlot && route.location.ownerID == owner && route.name == signal.name &&
                                 EventFilter{route.name,route.fields,route.count}.Matches(
                                     Event{.name=signal.name,.payload=signal.fields}))
+                            {
                                 result.push_back({sceneID,phaseID,signal,route});
+                            }
+                        }
                     };
                     match(sceneRoutes,sceneID);
                     match(phaseRoutes,phaseID);
@@ -65,15 +81,26 @@ void FlowProject::Validate(const EventRegistry& events) const
 {
     flow.Validate(&events);
     for (const auto& [id,node] : flow.scenes)
-        if (!scenes.contains(id)) throw std::invalid_argument("Unknown scene: " + id);
+    {
+        if (!scenes.contains(id))
+        {
+            throw std::invalid_argument("Unknown scene: " + id);
+        }
+    }
 
     for (const auto& [id,scene] : scenes)
     {
-        if (!scene.phases) continue;
+        if (!scene.phases)
+        {
+            continue;
+        }
         try
         {
             const auto& ids = scene.placements;
-            if (ids.missingIDs) throw std::invalid_argument("Missing placement IDs");
+            if (ids.missingIDs)
+            {
+                throw std::invalid_argument("Missing placement IDs");
+            }
             scene.phases->Validate();
             ValidateEventReferences(events,*scene.phases);
             scene.phases->ValidateInteractions(ids.interactions, [&](const auto& key) {
@@ -90,7 +117,10 @@ void FlowProject::Validate(const EventRegistry& events) const
     }
     for (const auto& [id,scenario] : scenarios)
     {
-        if (scenario.eventID != id) throw std::invalid_argument("Mismatched scenario ID: " + id);
+        if (scenario.eventID != id)
+        {
+            throw std::invalid_argument("Mismatched scenario ID: " + id);
+        }
         try
         {
             scenario.Validate();
@@ -107,15 +137,30 @@ ScenePlacements ReadScenePlacements(const DefinitionPaths& paths, const fs::path
 {
     ScenePlacements ids;
     const auto file = DefinitionPaths::SceneFileIn(scene, DefinitionPaths::SceneFile::Layout);
-    if (!paths.IsSceneDestination(file, DefinitionPaths::SceneFile::Layout)) throw std::invalid_argument("Invalid layout source");
+    if (!paths.IsSceneDestination(file, DefinitionPaths::SceneFile::Layout))
+    {
+        throw std::invalid_argument("Invalid layout source");
+    }
     std::string error;
     const auto layout = OpenSceneLayout(file.string(), error);
-    if (!layout) throw std::invalid_argument("Invalid layout: " + file.string() + ": " + error);
-    if (layout->isNew) return ids;
+    if (!layout)
+    {
+        throw std::invalid_argument("Invalid layout: " + file.string() + ": " + error);
+    }
+    if (layout->isNew)
+    {
+        return ids;
+    }
     for (const auto& npc : layout->desc.npcs)
     {
-        if (npc.targetId.empty()) ids.missingIDs = true;
-        else ids.npcs.push_back(npc.targetId);
+        if (npc.targetId.empty())
+        {
+            ids.missingIDs = true;
+        }
+        else
+        {
+            ids.npcs.push_back(npc.targetId);
+        }
     }
     // Flow 編集ではモデルのロードを必要としない。配置が参照する型だけを読む。
     std::set<std::string> loaded;
@@ -123,34 +168,66 @@ ScenePlacements ReadScenePlacements(const DefinitionPaths& paths, const fs::path
     {
         const fs::path relative(std::u8string(path.begin(), path.end()));
         const auto type = relative.stem().string();
-        if (std::ranges::none_of(layout->desc.npcs, [&](const auto& npc) { return npc.type == type; })) continue;
+        if (std::ranges::none_of(layout->desc.npcs, [&](const auto& npc) { return npc.type == type; }))
+        {
+            continue;
+        }
         const auto data = character::ReadCharacter(paths.JsonSource(DefinitionPaths::Characters, relative));
         if (data.id != type || !loaded.insert(type).second)
+        {
             throw std::invalid_argument("Invalid or duplicate character ID: " + type);
-        if (!data.interaction) continue;
+        }
+        if (!data.interaction)
+        {
+            continue;
+        }
         for (const auto& npc : layout->desc.npcs)
-            if (npc.type == type) ids.interactions.emplace(npc.targetId, *data.interaction);
+        {
+            if (npc.type == type)
+            {
+                ids.interactions.emplace(npc.targetId, *data.interaction);
+            }
+        }
     }
     const DefinitionFiles objects(paths, DefinitionPaths::Objects);
     for (const auto& [key, file] : objects.Entries())
     {
         const auto type = "Object/" + key;
-        if (std::ranges::none_of(layout->desc.staticObjects, [&](const auto& item) { return item.type == type; })) continue;
+        if (std::ranges::none_of(layout->desc.staticObjects, [&](const auto& item) { return item.type == type; }))
+        {
+            continue;
+        }
         const auto data = ReadProjectObject(paths, paths.JsonSource(DefinitionPaths::Objects, objects.Require(key)));
-        if (!data.interaction) continue;
+        if (!data.interaction)
+        {
+            continue;
+        }
         ids.interactions.emplace(type, *data.interaction);
         for (const auto& item : layout->desc.staticObjects)
         {
-            if (item.type != type) continue;
-            if (item.targetId.empty()) { ids.missingIDs = true; continue; }
+            if (item.type != type)
+            {
+                continue;
+            }
+            if (item.targetId.empty())
+            {
+                ids.missingIDs = true;
+                continue;
+            }
             ids.interactions.emplace(item.targetId, *data.interaction);
             ids.collectibleTypes.emplace(item.targetId, type);
         }
     }
     for (const auto& spawner : layout->desc.spawners)
     {
-        if (spawner.id.empty()) ids.missingIDs = true;
-        else ids.spawners.push_back(spawner.id);
+        if (spawner.id.empty())
+        {
+            ids.missingIDs = true;
+        }
+        else
+        {
+            ids.spawners.push_back(spawner.id);
+        }
     }
     return ids;
 }
@@ -161,7 +238,12 @@ FlowProject ReadFlowProject(const DefinitionPaths& paths)
     result.flow = ReadFlow(paths.Source(DefinitionPaths::Flow()));
     auto catalog = ReadScenarios(paths);
     for (const auto& entry : catalog.files)
-        if (!entry.error.empty()) throw std::invalid_argument(entry.file.string() + ": " + entry.error);
+    {
+        if (!entry.error.empty())
+        {
+            throw std::invalid_argument(entry.file.string() + ": " + entry.error);
+        }
+    }
     result.scenarios = std::move(catalog.definitions);
     for (const auto& id : SceneCatalog(paths, {}, &result.flow).ids)
     {
@@ -169,7 +251,10 @@ FlowProject ReadFlowProject(const DefinitionPaths& paths)
         const auto dir = paths.Resolve(DefinitionPaths::Scene(id));
         const auto file = paths.Source(DefinitionPaths::ScenePath(id, DefinitionPaths::SceneFile::Phases));
         scene.phases = LoadPhases(file);
-        if (scene.phases) scene.placements = ReadScenePlacements(paths, dir);
+        if (scene.phases)
+        {
+            scene.placements = ReadScenePlacements(paths, dir);
+        }
     }
     return result;
 }
@@ -181,18 +266,36 @@ SceneCatalog::SceneCatalog(const DefinitionPaths& paths, const std::vector<std::
     if (!loaded && paths.Enabled())
     {
         disk = LoadFlow(paths.Source(DefinitionPaths::Flow()));
-        if (disk) loaded = &*disk;
+        if (disk)
+        {
+            loaded = &*disk;
+        }
     }
     if (loaded)
-        for (const auto& [id, node] : loaded->scenes) ids.push_back(id);
-    for (const auto& id : registered)
-        if (DefinitionPaths::ValidId(id)) ids.push_back(id);
-    if (fs::exists(root)) for (const auto& entry : fs::directory_iterator(root))
     {
-        const auto name = entry.path().filename().generic_u8string();
-        std::string id(name.begin(),name.end());
-        if (DefinitionPaths::ValidId(id) && !entry.is_symlink() && entry.is_directory())
-            ids.push_back(std::move(id));
+        for (const auto& [id, node] : loaded->scenes)
+        {
+            ids.push_back(id);
+        }
+    }
+    for (const auto& id : registered)
+    {
+        if (DefinitionPaths::ValidId(id))
+        {
+            ids.push_back(id);
+        }
+    }
+    if (fs::exists(root))
+    {
+        for (const auto& entry : fs::directory_iterator(root))
+        {
+            const auto name = entry.path().filename().generic_u8string();
+            std::string id(name.begin(),name.end());
+            if (DefinitionPaths::ValidId(id) && !entry.is_symlink() && entry.is_directory())
+            {
+                ids.push_back(std::move(id));
+            }
+        }
     }
     std::ranges::sort(ids);
     ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
@@ -246,7 +349,10 @@ void ScenarioFile::Save(const DefinitionPaths& paths, const EventRegistry& event
 {
     paths.RequireJsonFile(DefinitionPaths::Scenarios, file);
     ValidateEventReferences(events, data.Build());
-    if (!source) CheckNew(paths, file.parent_path(), data.eventID);
+    if (!source)
+    {
+        CheckNew(paths, file.parent_path(), data.eventID);
+    }
     SaveJsonDocument(file, source, ScenarioJson(data), Dirty());
     baseline = data;
 }
@@ -255,7 +361,10 @@ void PhaseFile::Open(const DefinitionPaths& paths, const fs::path& scene)
 {
     PhaseFile draft;
     draft.file = DefinitionPaths::SceneFileIn(scene, DefinitionPaths::SceneFile::Phases);
-    if (!paths.IsSceneDestination(draft.file, DefinitionPaths::SceneFile::Phases)) throw std::invalid_argument("Invalid phase source");
+    if (!paths.IsSceneDestination(draft.file, DefinitionPaths::SceneFile::Phases))
+    {
+        throw std::invalid_argument("Invalid phase source");
+    }
     draft.placements = ReadScenePlacements(paths, scene);
     if (auto phases = LoadPhases(draft.file, &draft.source))
     {
@@ -276,24 +385,42 @@ std::vector<std::string> PhaseFile::UnknownTargets(const PhaseDefinition& phase,
     const auto& ids = enemy ? placements.spawners : placements.npcs;
     auto collect = [&](const auto& states) {
         for (const auto& [id, state] : states)
-            if (std::find(ids.begin(), ids.end(), id) == ids.end()) result.push_back(id);
+        {
+            if (std::find(ids.begin(), ids.end(), id) == ids.end())
+            {
+                result.push_back(id);
+            }
+        }
     };
-    if (enemy) collect(phase.spawners);
-    else collect(phase.npcs);
+    if (enemy)
+    {
+        collect(phase.spawners);
+    }
+    else
+    {
+        collect(phase.npcs);
+    }
     return result;
 }
 
 void PhaseFile::Save(const DefinitionPaths& paths, const EventRegistry& events)
 {
     if (!paths.IsSceneDestination(file, DefinitionPaths::SceneFile::Phases))
+    {
         throw std::invalid_argument("Invalid phase destination");
+    }
     const auto current = ReadScenePlacements(paths, file.parent_path());
     if (current.missingIDs)
+    {
         throw std::invalid_argument("Missing spawner ID or NPC/collectible target ID.");
+    }
     const auto catalog = ReadScenarios(paths);
     data.ValidateDependencies(events,current.spawners,current.npcs,[&](const std::string& id) {
         const auto it = catalog.definitions.find(id);
-        if (it == catalog.definitions.end()) throw std::invalid_argument("Unavailable scenario eventID: " + id);
+        if (it == catalog.definitions.end())
+        {
+            throw std::invalid_argument("Unavailable scenario eventID: " + id);
+        }
         return it->second;
     });
     data.ValidateInteractions(current.interactions, [&](const auto& id) { return catalog.definitions.contains(id); });

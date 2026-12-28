@@ -42,7 +42,10 @@ void HudEditor::Assign(const std::string& hudID)
 
 void HudEditor::Revert()
 {
-    if (!ready) return;
+    if (!ready)
+    {
+        return;
+    }
     hud = document.Baseline();
     selected.clear();
     CancelDrag();
@@ -65,7 +68,10 @@ void HudEditor::Reload()
     }
     catch (const std::exception& e)
     {
-        if (!ready) candidate = document.Id();
+        if (!ready)
+        {
+            candidate = document.Id();
+        }
         failed = true;
         status = Tr(e.what());
     }

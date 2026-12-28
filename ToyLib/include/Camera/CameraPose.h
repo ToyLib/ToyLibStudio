@@ -6,9 +6,9 @@ namespace toy {
 // eye と target はワールド座標の位置。up は画面の上方向を決める基準ベクトル。
 struct CameraPose
 {
-    Vector3 eye = Vector3::Zero;
-    Vector3 target = Vector3::UnitZ;
-    Vector3 up = Vector3::UnitY;
+    Vector3 eye{};
+    Vector3 target{Vector3::UnitZ};
+    Vector3 up{Vector3::UnitY};
 
     Matrix4 ToViewMatrix() const
     {

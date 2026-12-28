@@ -56,7 +56,7 @@ struct EventReferenceLocation
 {
     std::string ownerID;  // シーン、フェーズ、台本のノード、または状態
     std::string targetID;
-    int routeIndex = -1;
+    int routeIndex{-1};
     std::string scenarioID;
     bool operator==(const EventReferenceLocation&) const = default;
 };
@@ -66,7 +66,7 @@ struct EventReference
     std::string name;
     EventUse use;
     EventPayload fields;
-    int count = 1;
+    int count{1};
     EventReferenceLocation location;
     std::optional<EventScope> scope;
     bool operator==(const EventReference&) const = default;
@@ -87,13 +87,21 @@ template<class Document>
 bool MatchesReference(const EventReference& saved, const Document& current)
 {
     for (const auto& ref : CollectEventReferences(current))
-        if (ref == saved) return true;
+    {
+        if (ref == saved)
+        {
+            return true;
+        }
+    }
     return false;
 }
 
 template<class Document>
 void ValidateEventReferences(const EventRegistry& registry, const Document& data)
 {
-    for (const auto& ref : CollectEventReferences(data)) ref.Validate(registry);
+    for (const auto& ref : CollectEventReferences(data))
+    {
+        ref.Validate(registry);
+    }
 }
 }

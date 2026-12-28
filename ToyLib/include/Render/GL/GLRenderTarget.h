@@ -27,7 +27,7 @@ public:
     bool Resize(int w, int h) override;
 
 private:
-    uint32_t mFBO      { 0 };
-    uint32_t mDepthRBO { 0 };
+    uint32_t mFBO{};
+    uint32_t mDepthRBO{};
 };
 } // namespace toy

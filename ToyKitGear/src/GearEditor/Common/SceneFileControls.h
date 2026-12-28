@@ -101,7 +101,9 @@ public:
             return environment.SaveAs(path, !saved && (!available || file == path));
         });
         if (action == SceneFileBar::Action::Reload)
+        {
             environmentStatus = scene.ReloadDefinitions(SceneReloadScope::CurrentEnvironment) ? Tr("Reloaded") : Tr("Reload failed.");
+        }
         if (action == SceneFileBar::Action::Revert)
         {
             environment.Reset();
@@ -114,7 +116,7 @@ public:
 private:
     const DefinitionPaths& paths;
     std::string saveID;
-    bool saveFailed { false };
+    bool saveFailed{};
     std::string environmentStatus, lastPreset;
 };
 

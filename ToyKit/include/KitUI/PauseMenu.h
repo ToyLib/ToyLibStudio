@@ -33,10 +33,10 @@ inline MenuAction ConfirmedPauseItem(auto& dialog, std::string label, std::strin
 //============================================================
 struct PauseMenuDesc
 {
-    bool restart { false };
+    bool restart{};
     std::string titleScene;
-    std::string restartText { "やり直す" };
-    std::string titleText { "タイトルへ" };
+    std::string restartText{"やり直す"};
+    std::string titleText{"タイトルへ"};
 
     // ゲーム全体の項目（どの Scene でも出る）
     // 特定のシーンにだけ表示する項目は IScene::GetPauseMenuItems() で返す。
@@ -44,13 +44,13 @@ struct PauseMenuDesc
     std::string menuId; // プロジェクト共通の追加項目
 
     // 先頭の「再開」の表示名
-    std::string resumeText { "再開" };
+    std::string resumeText{"再開"};
 
     // 開閉ボタン（開いている間にもう一度押すと再開）
-    toy::Button toggleButton { toy::Button::Start };
+    toy::Button toggleButton{toy::Button::Start};
 
     // 見た目・配置（pauseGame は常に true として扱う）
-    toy::ChoiceListActor::Desc list = StandardUI::Menu();
+    toy::ChoiceListActor::Desc list{StandardUI::Menu()};
 };
 
 } // namespace toy::kit

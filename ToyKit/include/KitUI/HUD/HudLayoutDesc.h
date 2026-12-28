@@ -16,17 +16,17 @@ const char* HudSlotTypeName(HudSlotType type);
 struct HudMessageStyle
 {
     bool operator==(const HudMessageStyle&) const = default;
-    bool showBackground = true;
-    bool showBorder = true;
+    bool showBackground{true};
+    bool showBorder{true};
     Vector2 start{16,16}, end{16,16}; // 左上、右下の余白
-    Vector2 textOffset = Vector2::Zero;
+    Vector2 textOffset{};
 };
 
 struct HudNineSlice
 {
-    bool enabled = false;
-    int left = 24, top = 24, right = 24, bottom = 24;
-    float cornerScale = 1.f;
+    bool enabled{};
+    int left{24}, top{24}, right{24}, bottom{24};
+    float cornerScale{1.f};
 
     bool operator==(const HudNineSlice&) const = default;
     bool Fits(int width, int height) const
@@ -45,7 +45,7 @@ struct HudMenu
 struct HudGaugeSource
 {
     enum class Kind { PlayerHP, PlayerResource, PlayerCooldown };
-    Kind kind = Kind::PlayerHP;
+    Kind kind{Kind::PlayerHP};
     std::string resource;
     bool operator==(const HudGaugeSource&) const = default;
 };
@@ -53,10 +53,10 @@ struct HudGaugeSource
 struct HudGaugeStyle
 {
     bool operator==(const HudGaugeStyle&) const = default;
-    float threshold = .3f;
+    float threshold{.3f};
     Vector3 alternateColor{1, 0, 0};
     // 進捗表示では満タンになるまで代替色を使い、数値の代わりに文言を出す。
-    bool progress = false;
+    bool progress{};
     std::string waiting, ready;
 };
 
@@ -64,10 +64,10 @@ struct HudGaugeStyle
 struct HudWidgetStyle
 {
     bool operator==(const HudWidgetStyle&) const = default;
-    std::string font = StandardUI::FontPath;
-    int fontSize = StandardUI::MenuFontSize;
+    std::string font{StandardUI::FontPath};
+    int fontSize{StandardUI::MenuFontSize};
     Vector3 color{1, 1, 1};
-    float alpha = 1.f;
+    float alpha{1.f};
     std::optional<std::string> text;
     std::optional<std::string> clockFormat;
     std::optional<HudGaugeStyle> gauge;
@@ -78,14 +78,14 @@ struct HudSlotDesc
 {
     bool operator==(const HudSlotDesc&) const = default;
     std::string id;
-    HudSlotType type = HudSlotType::Panel;
+    HudSlotType type{HudSlotType::Panel};
     UILayout layout;
     std::string label;
     std::vector<HudSlotDesc> children;
     std::string capturePreset; // HUD 専用。シーン登録済みの定義から生成。
     std::string captureId; // Scene Layout の配置名。texture と排他。
     std::string texture; // Image のみ。Assets 相対。空の枠には何も描かない。
-    int drawOrder = 100;
+    int drawOrder{100};
     HudMessageStyle message;
     HudNineSlice nineSlice;
     std::optional<HudWidgetStyle> widget;

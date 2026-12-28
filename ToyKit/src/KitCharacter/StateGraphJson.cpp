@@ -56,7 +56,9 @@ static StateGraph DecodeDefinition(const Json& root, const std::string& expected
             throw std::invalid_argument("Unknown operation: " + op);
         }
         if (r.contains("event") == r.contains("condition"))
+        {
             throw std::invalid_argument("Expected exactly one of event or condition");
+        }
         const bool event = r.contains("event");
         d.transitions.push_back({r.at("from"), r.value("to", ""), r.at(event ? "event" : "condition"),
                                  Operation(pos - Names), event ? TransitionTrigger::Event : TransitionTrigger::Condition});
@@ -103,7 +105,10 @@ std::string DefinitionJson(const StateGraph& d)
     for (const auto& r : d.transitions)
     {
         Json t{{"from", r.from}};
-        if (r.IsEvent() && !EventDesc::ValidName(r.name)) throw std::invalid_argument("Invalid event: " + r.name);
+        if (r.IsEvent() && !EventDesc::ValidName(r.name))
+        {
+            throw std::invalid_argument("Invalid event: " + r.name);
+        }
         t[r.IsEvent() ? "event" : "condition"] = r.name;
         if (r.operation != Operation::Pop)
         {

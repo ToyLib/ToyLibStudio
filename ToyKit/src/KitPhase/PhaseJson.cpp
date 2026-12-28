@@ -36,9 +36,15 @@ template<class State>
 void ReadStates(const Json& phase, const char* key, std::map<std::string, State>& result,
                 const auto& choices)
 {
-    if (!phase.contains(key)) return;
+    if (!phase.contains(key))
+    {
+        return;
+    }
     const auto& states = phase.at(key);
-    if (!states.is_object()) throw std::invalid_argument(std::string("expected object: ") + key);
+    if (!states.is_object())
+    {
+        throw std::invalid_argument(std::string("expected object: ") + key);
+    }
     for (const auto& [id, value] : states.items())
     {
         const auto& name = value.get_ref<const std::string&>();
@@ -61,10 +67,16 @@ std::optional<PhaseDesc> LoadPhases(const std::filesystem::path& file, std::opti
 {
     if (file.empty() || !std::filesystem::exists(file))
     {
-        if (source) source->reset();
+        if (source)
+        {
+            source->reset();
+        }
         return std::nullopt;
     }
-    if (!source) return ReadPhases(file);
+    if (!source)
+    {
+        return ReadPhases(file);
+    }
     auto text = ReadJsonSource(file);
     auto phases = ParsePhases(text);
     *source = std::move(text);
@@ -79,17 +91,35 @@ std::string PhasesJson(const PhaseDesc& document)
     {
         auto& value = root["phases"][id] = Json::object();
         if (const auto& time = phase.time)
+        {
             value["time"] = {{"hour",time->hour},{"minute",time->minute},{"duration",time->duration}};
-        if (phase.bgm) value["bgm"] = detail::EncodeSceneAudio(*phase.bgm, true);
-        if (phase.weather) value["weather"] = WeatherNames[static_cast<size_t>(*phase.weather)];
+        }
+        if (phase.bgm)
+        {
+            value["bgm"] = detail::EncodeSceneAudio(*phase.bgm, true);
+        }
+        if (phase.weather)
+        {
+            value["weather"] = WeatherNames[static_cast<size_t>(*phase.weather)];
+        }
         auto write = [&](const char* key, const auto& states, const auto& names) {
             for (const auto& [target, state] : states)
+            {
                 for (const auto& [name, candidate] : names)
-                    if (state == candidate) value[key][target] = name;
+                {
+                    if (state == candidate)
+                    {
+                        value[key][target] = name;
+                    }
+                }
+            }
         };
         write("spawners", phase.spawners, SpawnerStates);
         write("npcs", phase.npcs, NPCStates);
-        if (!phase.interactions.empty()) value["interactions"] = phase.interactions;
+        if (!phase.interactions.empty())
+        {
+            value["interactions"] = phase.interactions;
+        }
         for (const auto& trigger : phase.events)
         {
             if (trigger.startDelay)
@@ -127,12 +157,18 @@ PhaseDesc ParsePhases(const std::string& json)
     {
         CheckKeys(value, {"spawners", "npcs", "interactions", "events", "transitions", "time", "weather", "bgm"});
         auto& phase = document.phases[id];
-        if (value.contains("bgm")) phase.bgm = detail::DecodeSceneAudio(value.at("bgm"));
+        if (value.contains("bgm"))
+        {
+            phase.bgm = detail::DecodeSceneAudio(value.at("bgm"));
+        }
         if (value.contains("weather"))
         {
             const auto name = Name(value, "weather");
             const auto it = std::ranges::find(WeatherNames, name);
-            if (it == std::end(WeatherNames)) throw std::invalid_argument("invalid weather in " + id);
+            if (it == std::end(WeatherNames))
+            {
+                throw std::invalid_argument("invalid weather in " + id);
+            }
             phase.weather = static_cast<WeatherType>(it - WeatherNames);
         }
         if (value.contains("time"))
@@ -144,12 +180,16 @@ PhaseDesc ParsePhases(const std::string& json)
             if (!hour.is_number_integer() || hour < 0 || hour > 23 ||
                 !minute.is_number_integer() || minute < 0 || minute > 59 ||
                 (time.contains("duration") && !time.at("duration").is_number()))
+            {
                 throw std::invalid_argument("invalid phase time in " + id);
+            }
             phase.time = PhaseTime{hour.get<int>(), minute.get<int>(), time.value("duration", 0.f)};
         }
         ReadStates(value, "spawners", phase.spawners, SpawnerStates);
         if (value.contains("interactions"))
+        {
             value.at("interactions").get_to(phase.interactions);
+        }
         ReadStates(value, "npcs", phase.npcs, NPCStates);
         for (const auto& event : List(value, "events"))
         {
@@ -163,7 +203,9 @@ PhaseDesc ParsePhases(const std::string& json)
                 continue;
             }
             if (Name(event, "trigger") != "SceneSlot" || Name(event, "action") != "StartScenario")
+            {
                 throw std::invalid_argument("Unknown phase trigger or action in " + id);
+            }
             CheckKeys(event, {"trigger", "event", "placementId", "action", "scenario", "playerRole"});
             phase.events.push_back({Name(event, "placementId"), Name(event, "scenario"),
                                     Name(event, "playerRole"), Name(event, "event")});

@@ -10,8 +10,8 @@ namespace toy {
 struct NameBoardDistance
 {
     bool operator==(const NameBoardDistance&) const = default;
-    float maxDistance  { 0.0f };
-    float fadeDistance { 0.0f };
+    float maxDistance{};
+    float fadeDistance{};
 };
 
 } // namespace toy

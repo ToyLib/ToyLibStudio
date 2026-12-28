@@ -13,7 +13,10 @@ public:
     {
         settings = request.State().exitStage;
         body.BeginStageExit(settings.fadeSec);
-        if (!body.IsExiting()) return false;
+        if (!body.IsExiting())
+        {
+            return false;
+        }
 
         // AwayFromCenter は開始時に方向を固定し、境界で進めない場合も時間で退場する。
         const auto direction = DirectionAwayFromPointXZ(body, body.StageCenter());
@@ -25,7 +28,10 @@ public:
 
     ActionStatus Update(Character& body, float dt) override
     {
-        if (!body.IsExiting()) return ActionStatus::Cancelled;
+        if (!body.IsExiting())
+        {
+            return ActionStatus::Cancelled;
+        }
         elapsed += dt;
         if (body.WalkToward(destination, settings.speed, dt) || elapsed >= settings.timeoutSec)
         {
@@ -39,7 +45,7 @@ private:
     int walk;
     character::ExitStageDesc settings;
     Vector3 destination;
-    float elapsed = 0;
+    float elapsed{};
 };
 
 struct ExitStageBehavior final : Behavior

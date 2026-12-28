@@ -8,8 +8,8 @@ namespace {
 // 近接攻撃が届くまで追い、攻撃の終了と再使用間隔を待って次の一撃を要求する。
 class BasicMelee final : public Behavior
 {
-    float cooldown = 0;
-    ActionHandle attack = 0;
+    float cooldown{};
+    ActionHandle attack{};
     void Lifecycle(BehaviorContext&, Phase phase) override
     {
         if (phase == Phase::Enter)

@@ -34,11 +34,11 @@ private:
     {
         std::unique_ptr<VertexArray> geometry;
         bool instanced{};
-        unsigned int pointCapacity { 0 };
+        unsigned int pointCapacity{};
     };
     std::vector<std::vector<Buffer>> mFrames;
-    std::size_t mFrameIndex { 0 };
-    std::size_t mCursor     { 0 };
+    std::size_t mFrameIndex{};
+    std::size_t mCursor{};
     std::vector<float> mVertices;
     std::vector<unsigned int> mIndices;
 };

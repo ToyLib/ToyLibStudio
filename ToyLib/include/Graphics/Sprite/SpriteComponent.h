@@ -51,21 +51,21 @@ public:
 
 private:
     // スケール（幅／高さ）
-    float mScaleWidth  { 1.0f };
-    float mScaleHeight { 1.0f };
+    float mScaleWidth{1.0f};
+    float mScaleHeight{1.0f};
 
     // テクスチャサイズ（ピクセル）
-    int   mTexWidth  { 0 };
-    int   mTexHeight { 0 };
+    int   mTexWidth{};
+    int   mTexHeight{};
 
     // 左上固定
-    bool  mIsTopLeft { true };
+    bool  mIsTopLeft{true};
 
     // カラー
-    Vector3 mColor { 1.0f, 1.0f, 1.0f };
-    float   mAlpha { 1.0f };
+    Vector3 mColor{1.0f, 1.0f, 1.0f};
+    float   mAlpha{1.0f};
 
-    Vector3 mOffset { Vector3::Zero };
+    Vector3 mOffset{};
 };
 
 } // namespace toy

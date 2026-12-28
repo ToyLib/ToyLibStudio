@@ -99,12 +99,18 @@ bool ValidCharacterModel(toy::Application& app, const CharacterDesc& data)
 namespace {
 auto Factory(runtime::CharacterTemplate resolved, CharacterRole role, EnemyTargeting targeting)
 {
-    if (resolved.data.role != role) throw std::invalid_argument("Unexpected role for " + resolved.data.id);
+    if (resolved.data.role != role)
+    {
+        throw std::invalid_argument("Unexpected role for " + resolved.data.id);
+    }
     return [definition = std::make_shared<const runtime::CharacterTemplate>(std::move(resolved)), targeting]
         (toy::Application* app, const Vector3& pos, Prefab* target) -> std::unique_ptr<runtime::CharacterRuntime> {
         try
         {
-            if (!ValidCharacterModel(*app, definition->data)) throw std::runtime_error("Invalid model or animation");
+            if (!ValidCharacterModel(*app, definition->data))
+            {
+                throw std::runtime_error("Invalid model or animation");
+            }
             return std::make_unique<runtime::CharacterRuntime>(app, definition->Instantiate(), AgentPlacement{pos}, target, targeting);
         }
         catch (const std::exception& e)

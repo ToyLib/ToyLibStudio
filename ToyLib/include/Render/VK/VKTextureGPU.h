@@ -48,24 +48,24 @@ public:
                                   int height);
 private:
     // Context (non-owning)
-    VkPhysicalDevice mPhysicalDevice { VK_NULL_HANDLE };
+    VkPhysicalDevice mPhysicalDevice{VK_NULL_HANDLE};
     std::weak_ptr<class VKUploadQueue> mUploads;
     uint64_t mTicket{};
     std::weak_ptr<class VKDeviceRetirement> mRetirement;
-    VkDevice         mDevice { VK_NULL_HANDLE };
-    VkQueue          mGraphicsQueue { VK_NULL_HANDLE };
-    VkCommandPool    mCommandPool { VK_NULL_HANDLE };
+    VkDevice         mDevice{VK_NULL_HANDLE};
+    VkQueue          mGraphicsQueue{VK_NULL_HANDLE};
+    VkCommandPool    mCommandPool{VK_NULL_HANDLE};
 
     // Resource
-    VkImage        mImage { VK_NULL_HANDLE };
-    VkDeviceMemory mMemory { VK_NULL_HANDLE };
-    VkImageView    mView { VK_NULL_HANDLE };
-    VkSampler      mSampler { VK_NULL_HANDLE };
+    VkImage        mImage{VK_NULL_HANDLE};
+    VkDeviceMemory mMemory{VK_NULL_HANDLE};
+    VkImageView    mView{VK_NULL_HANDLE};
+    VkSampler      mSampler{VK_NULL_HANDLE};
 
-    int mWidth  { 0 };
-    int mHeight { 0 };
+    int mWidth{};
+    int mHeight{};
     
-    bool mOwnsImage { true };
+    bool mOwnsImage{true};
 
 
 private:

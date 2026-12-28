@@ -20,7 +20,12 @@ void SaveJsonDocument(const std::filesystem::path& file, std::optional<std::stri
             std::ifstream input(file, std::ios::binary);
             return input && detail::SameJson(Json::parse(input), Json::parse(*source));
         }, changed))
+    {
         throw std::runtime_error("Cannot save. Check for external changes: " + file.string());
-    if (changed) source = std::move(output);
+    }
+    if (changed)
+    {
+        source = std::move(output);
+    }
 }
 }

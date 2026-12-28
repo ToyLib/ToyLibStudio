@@ -60,23 +60,23 @@ protected:
 
 private:
     friend class ProjectileGroup;
-    bool mGrouped = false;
+    bool mGrouped{};
     std::optional<Vector3> mGroupStep;
-    toy::AgentMoveComponent* mMove { nullptr };
+    toy::AgentMoveComponent* mMove{};
     std::optional<ProjectileMotion> mMotion;
     TargetHandle mShooter;
     void HandleCollision(const CollisionEvent& event);
 
     EffectAttachment mEffect;
-    toy::ColliderComponent*   mHitbox   { nullptr };
+    toy::ColliderComponent*   mHitbox{};
 
     // 生成直後はワールド変換が未確定のため、最初の更新で当たり判定を有効にする
-    bool mCollisionRequested { true };
-    bool mHit                { false };
-    bool mHitHurtbox       { false };
+    bool mCollisionRequested{true};
+    bool mHit{};
+    bool mHitHurtbox{};
 
-    float   mLifeTime   { 1.0f };
-    float   mElapsed    { 0.0f };
+    float   mLifeTime{1.0f};
+    float   mElapsed{};
 };
 
 } // namespace toy::kit

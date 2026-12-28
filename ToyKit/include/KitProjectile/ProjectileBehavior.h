@@ -19,7 +19,7 @@ struct FlightContext
     float dt;
     bool hasTarget;
     // グループだけが更新できる周回速度。変更はその更新から離脱まで維持する。
-    OrbitRates* orbit = nullptr;
+    OrbitRates* orbit{};
 };
 
 // 戻り値は 1 更新分の Action ID。C++ と Lua は同じ実行処理を使う。

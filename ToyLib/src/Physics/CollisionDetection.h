@@ -27,9 +27,9 @@ public:
     //-------------------------------------------------------------------------
     struct MTVResult
     {
-        bool    valid { false };
-        float   depth { Math::Infinity };
-        Vector3 axis  { Vector3::Zero }; // normalized
+        bool    valid{};
+        float   depth{Math::Infinity};
+        Vector3 axis{}; // normalized
     };
 
     bool CompareLengthOBB_MTV(const struct OBB* cA,
@@ -43,11 +43,11 @@ public:
                              MTVResult& mtv) const;
     struct Contact
     {
-        bool hit { false };
+        bool hit{};
 
-        float   depth  { 0.0f };
-        Vector3 normal { Vector3::UnitY }; // direction to push A
-        Vector3 mtv    { Vector3::Zero };  // normal * (depth + eps)
+        float   depth{};
+        Vector3 normal{Vector3::UnitY}; // direction to push A
+        Vector3 mtv{};  // normal * (depth + eps)
     };
 
     bool IntersectOBBContact(const OBB* a, const OBB* b, Contact& out) const;
@@ -63,7 +63,7 @@ public:
     void Consider(const ColliderComponent& a, const ColliderComponent& b, bool allowY);
     bool Apply(class Actor& actor) const;
 private:
-    Vector3 mPush = Vector3::Zero;
-    float mLengthSq = 1e-10f;
+    Vector3 mPush{};
+    float mLengthSq{1e-10f};
 };
 } // namespace toy

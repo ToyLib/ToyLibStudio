@@ -19,7 +19,7 @@ struct Library : toy::kit::AssetOperations
 {
     Project project;
     Path assets, kit, engine;
-    bool hasAssets = false;
+    bool hasAssets{};
     std::vector<Item> entries;
     explicit Library(const Project& selected);
     void Refresh();

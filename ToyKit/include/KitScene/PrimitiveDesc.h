@@ -9,43 +9,43 @@ namespace primitive {
 
 struct Box
 {
-    Vector3 size {1, 1, 1};
+    Vector3 size{1, 1, 1};
     bool operator==(const Box&) const = default;
 };
 struct Sphere
 {
-    float radius = 1;
+    float radius{1};
     bool operator==(const Sphere&) const = default;
 };
 struct Plane
 {
-    float width = 1, depth = 1;
+    float width{1}, depth{1};
     bool operator==(const Plane&) const = default;
 };
 struct Cylinder
 {
-    float radius = 1, height = 2;
+    float radius{1}, height{2};
     bool operator==(const Cylinder&) const = default;
 };
 struct Cone
 {
-    float radius = 1, height = 2;
+    float radius{1}, height{2};
     bool operator==(const Cone&) const = default;
 };
 struct Capsule
 {
-    float radius = 1, height = 3;
+    float radius{1}, height{3};
     bool operator==(const Capsule&) const = default;
 };
 struct Ring
 {
-    float innerRadius = 0, outerRadius = 1;
+    float innerRadius{}, outerRadius{1};
     bool operator==(const Ring&) const = default;
 };
 struct Grid
 {
-    float width = 10, depth = 10;
-    unsigned xDivisions = 10, zDivisions = 10;
+    float width{10}, depth{10};
+    unsigned xDivisions{10}, zDivisions{10};
     bool operator==(const Grid&) const = default;
 };
 
@@ -59,8 +59,8 @@ inline Ring Disk(float radius) { return Ring{0, radius}; }
 struct PrimitiveDesc
 {
     primitive::Shape shape;
-    Vector3 color {1, 1, 1};
-    PrimitiveDrawMode mode = PrimitiveDrawMode::Lit;
+    Vector3 color{1, 1, 1};
+    PrimitiveDrawMode mode{PrimitiveDrawMode::Lit};
     bool operator==(const PrimitiveDesc&) const = default;
 };
 

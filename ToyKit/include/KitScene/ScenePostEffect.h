@@ -17,12 +17,12 @@ struct SceneEffectStage
 {
     bool operator==(const SceneEffectStage&) const = default;
     PostEffectStage effect;
-    bool animate   { false };
-    float start    { 1 };
-    float end      { 0 };
-    float duration { 1 };
-    bool loop      { false };
-    bool pingPong  { false };
+    bool animate{};
+    float start{1};
+    float end{};
+    float duration{1};
+    bool loop{};
+    bool pingPong{};
 };
 
 using ScenePostEffectSettings = std::array<SceneEffectStage, 2>;
@@ -39,8 +39,8 @@ private:
     // 再生位置や停止状態は JSON に保存しない。
     struct Playback
     {
-        double elapsed { 0 };
-        bool playing   { true };
+        double elapsed{};
+        bool playing{true};
     };
     std::array<Playback, 2> mPlayback{};
 };
@@ -64,7 +64,7 @@ public:
     const PostEffectDesc& Current() const { return mCurrent; }
 
 private:
-    IRenderer* mRenderer = nullptr;
+    IRenderer* mRenderer{};
     ScenePostEffectSettings mSettings{};
     PostEffectPlayback mPlayback;
     PostEffectDesc mPreviousPost, mCurrent;

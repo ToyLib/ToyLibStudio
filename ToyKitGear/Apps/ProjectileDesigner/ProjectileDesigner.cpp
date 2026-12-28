@@ -10,7 +10,7 @@ struct ProjectileEditor final : Editor
     projectile_editor::Editor editor;
     toy::kit::gear::ImGuiSystem::PanelHandle panel;
     History<std::pair<std::string, toy::kit::ProjectileAsset>> history;
-    bool restart = false;
+    bool restart{};
 
     ProjectileEditor(toy::Application& app, const Project& project) : editor(app)
     {
@@ -22,7 +22,10 @@ struct ProjectileEditor final : Editor
 
     void Start(const Key& key) override
     {
-        if (!key.logical.empty()) editor.Open(editor.paths.JsonSource(toy::kit::DefinitionPaths::Projectiles, key.logical));
+        if (!key.logical.empty())
+        {
+            editor.Open(editor.paths.JsonSource(toy::kit::DefinitionPaths::Projectiles, key.logical));
+        }
         Resume();
     }
 
@@ -62,7 +65,9 @@ struct ProjectileEditor final : Editor
     {
         ParticleLink(editor.draft.particle);
         if (editor.draft.impact && editor.draft.impact->particle != editor.draft.particle)
+        {
             ParticleLink(editor.draft.impact->particle);
+        }
         Changes(history, std::make_pair(editor.id, editor.asset), [&](const auto& state) {
             editor.Stop();
             editor.id = state.first;
@@ -74,7 +79,10 @@ struct ProjectileEditor final : Editor
 
     fs::path File() const override
     {
-        if (editor.document.File().empty()) return {};
+        if (editor.document.File().empty())
+        {
+            return {};
+        }
         return toy::kit::DefinitionPaths::Projectile(editor.document.File().stem().string());
     }
     bool Dirty() const override

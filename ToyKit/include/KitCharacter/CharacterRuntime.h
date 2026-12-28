@@ -45,7 +45,10 @@ public:
     // HUD からは作品固有の技や弾の型を意識せず、現在の個体のリソースを参照できる。
     std::weak_ptr<const AbilityResource> Resource(const std::string& id) const
     {
-        if (auto it = resources.find(id); it != resources.end()) return it->second;
+        if (auto it = resources.find(id); it != resources.end())
+        {
+            return it->second;
+        }
         return {};
     }
     const std::vector<SkillDesc>& Skills() const { return skills; }
@@ -55,7 +58,7 @@ private:
     friend SkillUseReport skill_use::UseFromMenu(CharacterRuntime&, const std::string&, Character&);
     std::map<std::string, std::weak_ptr<AbilityResource>> resources;
     std::vector<SkillDesc> skills;
-    const char* exitReason = "Exit";
+    const char* exitReason{"Exit"};
     std::string actorId;
     character::AgentSettings settings;
     struct Binding
@@ -72,12 +75,12 @@ private:
     void ConfigureCombat(const CharacterDesc& data, character::EnemyTargeting targeting,
                          Prefab* player, character::CompanionDesc distances);
     std::function<void(float)> sense;
-    bool regrouping = false;
-    bool attacked = false;
-    bool dialogue = false;
+    bool regrouping{};
+    bool attacked{};
+    bool dialogue{};
     ActionController controller;
     BehaviorContext context;
-    bool starting = true;
+    bool starting{true};
     Connection actorSlot;
     std::vector<SceneSlotDesc> subscriptions;
     std::vector<Connection> sceneSlots;
@@ -97,6 +100,6 @@ private:
     std::map<std::string, std::unique_ptr<Behavior>> behaviors;
     CharacterStateMachine machine;
     std::optional<Transition> pending;
-    std::string reason = "Initial";
+    std::string reason{"Initial"};
 };
 } // namespace toy::kit::runtime

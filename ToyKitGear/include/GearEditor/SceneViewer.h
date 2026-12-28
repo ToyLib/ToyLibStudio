@@ -35,7 +35,7 @@ private:
     void SelectTab(SceneEditorTab tab);
     void SetPaused(bool paused);
     void DrawPanel();
-    SceneEditorTab mTab { SceneEditorTab::Layout };
+    SceneEditorTab mTab{SceneEditorTab::Layout};
     void DrawMarker();
 
     SceneSelector mSelector;

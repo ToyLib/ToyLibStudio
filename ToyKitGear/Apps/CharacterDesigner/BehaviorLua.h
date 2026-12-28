@@ -65,11 +65,17 @@ public:
         LuaCandidates list;
         for (auto lit : mUsage.literals)
         {
-            if (pos < lit.begin || pos > lit.end) continue;
+            if (pos < lit.begin || pos > lit.end)
+            {
+                continue;
+            }
             auto prefix = text.substr(lit.begin,pos-lit.begin);
             for (auto& [id,spec] : registry.actions)
             {
-                if (!id.starts_with(prefix) || (lit.closed && id == text.substr(lit.begin,lit.end-lit.begin))) continue;
+                if (!id.starts_with(prefix) || (lit.closed && id == text.substr(lit.begin,lit.end-lit.begin)))
+                {
+                    continue;
+                }
                 auto value = lit.Complete(text,spec);
                 bool restricted = spec.playerOnly && actor.role != toy::kit::CharacterRole::Player;
                 list.push_back({lit.begin,lit.end+lit.closed,value,value.size(),
@@ -79,8 +85,12 @@ public:
         }
         auto start = LuaWordStart(text,pos);
         if (mUsage.ContextMethod(text,start))
+        {
             for (const auto& method : rt::BehaviorContextMethods())
+            {
                 SuggestCall(list,text,start,pos,method.name,method.Signature(),"");
+            }
+        }
         return list;
     }
 
@@ -91,8 +101,15 @@ public:
         toy::kit::gear::LuaLanguage language;
         language.help = [this](std::string_view code, size_t pos, std::string_view token) {
             if (mUsage.ContextMethod(code,pos))
+            {
                 for (const auto& method : rt::BehaviorContextMethods())
-                    if (token == method.name) return "ctx:" + method.Signature();
+                {
+                    if (token == method.name)
+                    {
+                        return "ctx:" + method.Signature();
+                    }
+                }
+            }
             return std::string{};
         };
         language.changed = [&](std::string_view code, const auto& source) {
@@ -101,7 +118,9 @@ public:
         language.revision = [&] {
             const size_t cursor = editor.Cursor();
             if (cursor <= text.size() && mUsage.ContextMethod(text,toy::kit::gear::LuaWordStart(text,cursor)))
+            {
                 return size_t{0};
+            }
             size_t version = static_cast<size_t>(actor.role);
             auto combine = [&](size_t part) {
                 version ^= part + 0x9e3779b9 + (version<<6) + (version>>2);

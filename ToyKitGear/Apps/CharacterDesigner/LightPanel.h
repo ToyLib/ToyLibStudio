@@ -19,14 +19,19 @@ class LightPanel
     using Lights = std::vector<toy::kit::CharacterLightDesc>;
     std::vector<std::string> bones;
     std::vector<toy::PointLightComponent*> slots;
-    bool guides = true;
+    bool guides{true};
 
 public:
     void Load(toy::SkeletalMeshComponent& skin, const Lights& lights)
     {
         bones.clear();
         for (const auto& [name, index] : skin.GetMesh()->BoneIndices())
-            if (!name.empty()) bones.push_back(name);
+        {
+            if (!name.empty())
+            {
+                bones.push_back(name);
+            }
+        }
         std::sort(bones.begin(), bones.end());
         SyncCharacterLights(*skin.GetOwner(), lights, slots);
     }
@@ -36,7 +41,9 @@ public:
         for (const auto& entry : lights)
         {
             if (!entry.bone.empty() && !std::binary_search(bones.begin(), bones.end(), entry.bone))
+            {
                 return Tr("Reselect where the light is attached in Appearance. Missing bone: ") + entry.bone;
+            }
         }
         return {};
     }
@@ -49,7 +56,9 @@ public:
         auto uniqueName = [&](std::string base) {
             auto name = base;
             for (int i = 2; std::ranges::any_of(lights, [&](const auto& e) { return e.light.name == name; }); ++i)
+            {
                 name = base + std::to_string(i);
+            }
             return name;
         };
         if (ImGui::Button(Label("Add point light")))
@@ -87,7 +96,10 @@ public:
                             bone = name;
                             changed = true;
                         }
-                        if (bone == name) ImGui::SetItemDefaultFocus();
+                        if (bone == name)
+                        {
+                            ImGui::SetItemDefaultFocus();
+                        }
                     }
                     ImGui::EndCombo();
                 }
@@ -104,17 +116,25 @@ public:
                 break;
             }
         }
-        if (changed) SyncCharacterLights(*skin.GetOwner(), lights, slots);
+        if (changed)
+        {
+            SyncCharacterLights(*skin.GetOwner(), lights, slots);
+        }
     }
 
     void DrawGuides(const studio::PreviewGuides& view, const Lights& lights) const
     {
-        if (!guides) return;
+        if (!guides)
+        {
+            return;
+        }
         for (size_t i = 0; i < slots.size(); ++i)
         {
             Matrix4 world;
             if (slots[i]->LightWorld(world))
+            {
                 toy::kit::gear::DrawLightGuide(view, lights[i].light, world);
+            }
         }
     }
 };

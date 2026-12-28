@@ -11,7 +11,10 @@ void PrologueScene::DefineUI()
     // 実際の再生は IScene::Tick が担当する。Scenes/Prologue/Phases.json の Opening で
     // PhaseStart の待ち時間が過ぎると、Scenarios/Prologue.json の台本が渡される。
     // 準備に失敗したときはここで、再生開始に失敗したときはコールバックでタイトルへ戻す。
-    if (!SetupStagedDialogue(returnToTitle)) returnToTitle();
+    if (!SetupStagedDialogue(returnToTitle))
+    {
+        returnToTitle();
+    }
 }
 
 } // namespace onitaiji

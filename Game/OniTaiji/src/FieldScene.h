@@ -15,7 +15,10 @@ public:
     explicit FieldScene(std::string id = "Field", std::shared_ptr<toy::kit::Inventory> inventory = {})
         : IScene(std::move(id)), bag(std::move(inventory))
     {
-        if (bag) BindInventory(bag);
+        if (bag)
+        {
+            BindInventory(bag);
+        }
     }
     void ProcessInput(const toy::InputState& input) override;
     void Update(float deltaTime) override;
@@ -25,7 +28,7 @@ private:
     struct PendingUse
     {
         std::string menu, id, label;
-        bool magic = false;
+        bool magic{};
     };
     PendingUse pendingUse;
     std::shared_ptr<toy::kit::Inventory> bag;
@@ -37,7 +40,7 @@ protected:
     void UnloadScene() override;
     // 配置で指定された戦闘可能なプレイヤーを生成する。
     void SpawnCharacters() override;
-    toy::kit::Character* mPlayer = nullptr; // 本体の寿命はシーン側のランタイムが管理する。
+    toy::kit::Character* mPlayer{}; // 本体の寿命はシーン側のランタイムが管理する。
 };
 
 } // namespace onitaiji

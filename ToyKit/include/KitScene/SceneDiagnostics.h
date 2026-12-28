@@ -32,7 +32,7 @@ struct SceneDiagnostics
     std::vector<std::string> issues;
 
     void Report(const std::string& file, const std::string& id, const std::string& reason);
-    bool layoutBlocked = false;
+    bool layoutBlocked{};
     void BlockLayout(const std::string& id, const std::string& reason)
     {
         layoutBlocked = true;

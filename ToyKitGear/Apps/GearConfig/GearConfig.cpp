@@ -19,13 +19,13 @@ using toy::kit::gear::Tr;
 struct GearConfig::Workspace
 {
     toy::kit::gear::ImGuiSystem::PanelHandle panel;
-    std::vector<fs::path> games = config::Projects();
+    std::vector<fs::path> games{config::Projects()};
     fs::path game, pending;
     std::optional<toy::kit::DirectorySettingsDocument> document;
     std::optional<toy::kit::DefinitionPaths> paths;
     std::string status;
-    bool error = false;
-    bool uninitialized = false;
+    bool error{};
+    bool uninitialized{};
 
     explicit Workspace(GearConfig& app)
     {
@@ -300,7 +300,10 @@ struct GearConfig::Workspace
         if (!document && error && !game.empty() && !uninitialized)
         {
             ImGui::TextDisabled("%s", Utf8(game_entry::SettingsFile(game)).c_str());
-            if (ImGui::Button(Label("Restore all defaults"))) ImGui::OpenPopup("ResetSettings");
+            if (ImGui::Button(Label("Restore all defaults")))
+            {
+                ImGui::OpenPopup("ResetSettings");
+            }
             if (ImGui::BeginPopupModal("ResetSettings", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
             {
                 ImGui::TextWrapped("%s", Tr("Back up the invalid settings and replace them with defaults?"));
@@ -315,7 +318,10 @@ struct GearConfig::Workspace
                     ImGui::CloseCurrentPopup();
                 }
                 ImGui::SameLine();
-                if (ImGui::Button(Label("Cancel"))) ImGui::CloseCurrentPopup();
+                if (ImGui::Button(Label("Cancel")))
+                {
+                    ImGui::CloseCurrentPopup();
+                }
                 ImGui::EndPopup();
             }
         }

@@ -143,7 +143,10 @@ void IScene::BindCaptureTargets()
 void IScene::BindParticles(std::shared_ptr<const ParticleCatalog> particles)
 {
     mParticles = std::move(particles);
-    if (mEnvironment) mEnvironment->ReplaceParticleCatalog(mParticles);
+    if (mEnvironment)
+    {
+        mEnvironment->ReplaceParticleCatalog(mParticles);
+    }
     mParticleFactories.clear();
     for (const auto& [id, definition] : *mParticles)
     {
@@ -176,10 +179,16 @@ void IScene::ClearAutomaticObjects()
 
 void IScene::BindCollectible(std::unique_ptr<Prefab> body, const PlacementDesc& item, const InteractionSpec& spec)
 {
-    if (!body || item.targetId.empty() || mCollected.contains(item.targetId)) return;
+    if (!body || item.targetId.empty() || mCollected.contains(item.targetId))
+    {
+        return;
+    }
     spec.ValidateCollect();
     auto& placed = mCollectibles[item.targetId];
-    if (placed) placed->Despawn();
+    if (placed)
+    {
+        placed->Despawn();
+    }
     placed = std::move(body);
     mPreviewTargets[&item.position] = {placed->GetActorHandle(), placed->GetTargetHandle()};
     BindPlacement(*placed, item.targetId, spec, item.type, {item.type, placed->GetTargetHandle().InstanceId(), {}, item.targetId});
@@ -187,19 +196,31 @@ void IScene::BindCollectible(std::unique_ptr<Prefab> body, const PlacementDesc& 
 
 void IScene::RegisterStaticObject(std::string type, StaticObjectDesc desc)
 {
-    if (mStaticFactories.contains(type)) return;
+    if (mStaticFactories.contains(type))
+    {
+        return;
+    }
     if (desc.interaction)
     {
         desc.interaction->ValidateCollect();
         mObjectInteractions.emplace(type, *desc.interaction);
     }
     RegisterStaticObject(type, [this, desc = std::move(desc)](const PlacementDesc& item) {
-        if (mCollected.contains(item.targetId)) return;
+        if (mCollected.contains(item.targetId))
+        {
+            return;
+        }
         auto body = std::make_unique<StaticObject>(mApp, desc);
         body->SetPosition(item.position);
         body->SetRotation(item.rotation);
-        if (item.scale) body->SetScale(*item.scale);
-        if (desc.interaction) BindCollectible(std::move(body), item, *desc.interaction);
+        if (item.scale)
+        {
+            body->SetScale(*item.scale);
+        }
+        if (desc.interaction)
+        {
+            BindCollectible(std::move(body), item, *desc.interaction);
+        }
         else
         {
             mPreviewTargets[&item.position] = {body->GetActorHandle(), body->GetTargetHandle()};
@@ -213,11 +234,16 @@ void IScene::PlaceStaticObject(const ObjectAsset& asset, const PlacementDesc& it
     if (const auto& spec = asset.desc.interaction)
     {
         if (!item.targetId.empty() && !mCollected.contains(item.targetId))
+        {
             BindCollectible(StaticObject::Place(mApp, asset, item), item, *spec);
+        }
         return;
     }
     auto* actor = CreateActor<toy::Actor>();
-    if (PlaceObject(*actor, asset, item)) BindPreview(item.position, actor);
+    if (PlaceObject(*actor, asset, item))
+    {
+        BindPreview(item.position, actor);
+    }
 }
 
 void IScene::InstallObjects(SceneObjects definitions)
@@ -225,7 +251,10 @@ void IScene::InstallObjects(SceneObjects definitions)
     ClearAutomaticObjects();
     for (auto& [type, resolved] : definitions.objects)
     {
-        if (resolved.desc.interaction) mObjectInteractions.emplace(type, *resolved.desc.interaction);
+        if (resolved.desc.interaction)
+        {
+            mObjectInteractions.emplace(type, *resolved.desc.interaction);
+        }
         RegisterStaticObject(type, [this, asset = std::move(resolved)](const PlacementDesc& item) {
             PlaceStaticObject(asset, item);
         });

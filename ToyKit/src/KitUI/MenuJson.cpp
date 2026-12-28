@@ -17,7 +17,9 @@ MenuDesc ParseMenu(const std::string& source)
     const auto data = Json::parse(source);
     detail::CheckKeys(data, {"version","id","title","pauseGame","allowCancel","width","itemHeight","items","dynamic"});
     if (data.at("version") != 1 || data.contains("items") == data.contains("dynamic"))
+    {
         throw std::invalid_argument("Invalid menu version or items");
+    }
     MenuDesc menu;
     menu.id = data.at("id");
     menu.title = data.value("title", "");
@@ -32,11 +34,19 @@ MenuDesc ParseMenu(const std::string& source)
         auto& dynamic = menu.dynamic.emplace();
         dynamic.provider = spec.at("provider");
         const auto layout = spec.at("layout").get<std::string>();
-        if (layout == "ChoiceList") dynamic.layout = MenuLayout::ChoiceList;
-        else if (layout != "DetailList") throw std::invalid_argument("Invalid dynamic menu layout");
+        if (layout == "ChoiceList")
+        {
+            dynamic.layout = MenuLayout::ChoiceList;
+        }
+        else if (layout != "DetailList")
+        {
+            throw std::invalid_argument("Invalid dynamic menu layout");
+        }
         if (spec.contains("visibleRows") && (!spec.at("visibleRows").is_number_integer() ||
             spec.at("visibleRows") < 1 || spec.at("visibleRows") > 16))
+        {
             throw std::invalid_argument("Invalid number of menu rows");
+        }
         dynamic.visibleRows = spec.value("visibleRows", 6);
         dynamic.emptyText = spec.value("emptyText", "");
         dynamic.showIcon = spec.value("showIcon", true);
@@ -50,13 +60,19 @@ MenuDesc ParseMenu(const std::string& source)
         menu.Validate();
         return menu;
     }
-    if (!data.at("items").is_array()) throw std::invalid_argument("Expected menu items");
+    if (!data.at("items").is_array())
+    {
+        throw std::invalid_argument("Expected menu items");
+    }
     for (const auto& row : data.at("items"))
     {
         detail::CheckKeys(row, {"label","action","target","question","closeMenu"});
         const auto name = row.at("action").get<std::string>();
         const auto it = std::ranges::find(actions, name);
-        if (it == actions.end()) throw std::invalid_argument("Unknown menu action: " + name);
+        if (it == actions.end())
+        {
+            throw std::invalid_argument("Unknown menu action: " + name);
+        }
         menu.items.push_back({row.at("label"), row.value("target", ""), row.value("closeMenu", true),
                               static_cast<MenuActionType>(it - actions.begin()), row.value("question", "")});
     }
@@ -81,9 +97,18 @@ std::string MenuJson(const MenuDesc& menu)
     for (const auto& item : menu.items)
     {
         Json row{{"label",item.label},{"action",actions.at(static_cast<size_t>(item.action))}};
-        if (!item.target.empty()) row["target"] = item.target;
-        if (!item.question.empty()) row["question"] = item.question;
-        if (!item.closeMenu) row["closeMenu"] = false;
+        if (!item.target.empty())
+        {
+            row["target"] = item.target;
+        }
+        if (!item.question.empty())
+        {
+            row["question"] = item.question;
+        }
+        if (!item.closeMenu)
+        {
+            row["closeMenu"] = false;
+        }
         data["items"].push_back(std::move(row));
     }
     return data.dump(2) + "\n";
@@ -91,10 +116,16 @@ std::string MenuJson(const MenuDesc& menu)
 
 MenuDesc ReadMenu(const DefinitionPaths& paths, const std::string& id)
 {
-    if (!DefinitionPaths::ValidId(id)) throw std::invalid_argument("Invalid menu ID: " + id);
+    if (!DefinitionPaths::ValidId(id))
+    {
+        throw std::invalid_argument("Invalid menu ID: " + id);
+    }
     const auto file = paths.JsonSource(DefinitionPaths::Menus, DefinitionPaths::Folder(DefinitionPaths::Menus) / DefinitionPaths::JsonFile(id));
     auto menu = ParseMenu(detail::ReadSourceFile(file));
-    if (menu.id != id) throw std::invalid_argument("Menu ID mismatch: " + id);
+    if (menu.id != id)
+    {
+        throw std::invalid_argument("Menu ID mismatch: " + id);
+    }
     return menu;
 }
 
@@ -105,7 +136,10 @@ std::vector<std::string> MenuIds(const DefinitionPaths& paths)
     {
         const std::filesystem::path path(logical);
         if (path.parent_path() == DefinitionPaths::Folder(DefinitionPaths::Menus) &&
-            DefinitionPaths::ValidId(path.stem().string())) result.push_back(path.stem().string());
+            DefinitionPaths::ValidId(path.stem().string()))
+        {
+            result.push_back(path.stem().string());
+        }
     }
     std::ranges::sort(result);
     return result;
@@ -117,13 +151,21 @@ MenuTree ResolveMenus(const DefinitionPaths& paths, const MenuDesc& root)
     MenuTree result;
     std::set<std::string> visiting;
     auto visit = [&](auto&& self, const MenuDesc& menu) -> void {
-        if (!visiting.insert(menu.id).second) throw std::invalid_argument("Menu cycle: " + menu.id);
+        if (!visiting.insert(menu.id).second)
+        {
+            throw std::invalid_argument("Menu cycle: " + menu.id);
+        }
         for (const auto& item : menu.items)
+        {
             if (item.action == MenuActionType::OpenMenu && !result.contains(item.target))
             {
-                if (visiting.contains(item.target)) throw std::invalid_argument("Menu cycle: " + item.target);
+                if (visiting.contains(item.target))
+                {
+                    throw std::invalid_argument("Menu cycle: " + item.target);
+                }
                 self(self, ReadMenu(paths, item.target));
             }
+        }
         visiting.erase(menu.id);
         result.emplace(menu.id, menu);
     };

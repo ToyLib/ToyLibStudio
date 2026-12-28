@@ -18,7 +18,7 @@ public:
     void Shutdown();
 
 private:
-    VKRenderer* mVulkan = nullptr;
-    std::uint64_t mGeneration = 0;
+    VKRenderer* mVulkan{};
+    std::uint64_t mGeneration{};
 };
 } // namespace toy::kit::gear

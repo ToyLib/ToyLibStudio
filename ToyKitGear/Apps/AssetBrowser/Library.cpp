@@ -78,14 +78,20 @@ Path Library::Logical(const Path& file) const
         return Path("ToyLib") / file.lexically_relative(engine);
     }
     const auto logical = project.Paths().Logical(file);
-    if (logical.empty() && !Inside(file, root)) throw std::runtime_error("No logical path for this file.");
+    if (logical.empty() && !Inside(file, root))
+    {
+        throw std::runtime_error("No logical path for this file.");
+    }
     return logical;
 }
 
 std::string Library::Designer(const Path& file) const
 {
     using namespace toy::kit::assets;
-    if (!Inside(file, root)) return {};
+    if (!Inside(file, root))
+    {
+        return {};
+    }
     switch (AssetCatalog::Classify(Logical(file)))
     {
     case DefinitionKind::Flow: return "FlowDesigner";

@@ -50,9 +50,9 @@ public:
 private:
     float mDuration;
     Ease mEase;
-    float mElapsed = 0.f;
-    float mFrom = 0.f;
-    float mTo = 1.f;
+    float mElapsed{};
+    float mFrom{};
+    float mTo{1.f};
 };
 
 } // namespace toy

@@ -16,7 +16,10 @@ bool ProcessCatalog(const std::string& game, const DefinitionPaths& paths, bool 
         return false;
     }
 
-    if (paths.DataRoot().empty()) throw std::invalid_argument("Missing definition root");
+    if (paths.DataRoot().empty())
+    {
+        throw std::invalid_argument("Missing definition root");
+    }
     const auto process = [&](const std::filesystem::path& logical, const std::string& text) {
         const auto path = paths.RequireDefinitionFile(logical);
         {
@@ -46,7 +49,10 @@ bool ProcessCatalog(const std::string& game, const DefinitionPaths& paths, bool 
     {
         for (const auto& entry : std::filesystem::recursive_directory_iterator(characters))
         {
-            if (entry.path().extension() != ".json" || !entry.is_regular_file()) continue;
+            if (entry.path().extension() != ".json" || !entry.is_regular_file())
+            {
+                continue;
+            }
             paths.RequireJsonFile(DefinitionPaths::Characters, entry.path(), entry.path().stem().string());
             runtime::CharacterRegistry local;
             local.RegisterSkills(character::ReadCharacter(entry.path()));

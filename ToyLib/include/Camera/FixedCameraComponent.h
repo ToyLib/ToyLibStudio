@@ -43,7 +43,7 @@ public:
     const Vector3& GetUpVector() const { return mUpVector; }
 
 private:
-    Vector3 mUpVector { Vector3::UnitY };
+    Vector3 mUpVector{Vector3::UnitY};
 };
 
 } // namespace toy

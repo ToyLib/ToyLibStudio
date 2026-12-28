@@ -11,7 +11,7 @@ namespace toy::kit {
 struct EventSource
 {
     std::string definitionId;
-    std::uint64_t instanceId = 0;
+    std::uint64_t instanceId{};
     std::string state;
     std::string placementId;
 };
@@ -22,9 +22,9 @@ using EventPayload = std::map<std::string, EventValue>;
 struct Event
 {
     std::string name;
-    EventScope scope = EventScope::Scene;
+    EventScope scope{EventScope::Scene};
     EventSource source;
-    std::uint64_t targetId = 0;
+    std::uint64_t targetId{};
     EventPayload payload;
 };
 

@@ -8,10 +8,10 @@ namespace toy::kit {
 // 標準アセットを使うメニュー。返された設定はシーンごとに上書きできる。
 struct StandardUI
 {
-    inline static const auto FontPath = DefinitionPaths::StandardAsset(std::filesystem::path(DefinitionPaths::Font) / "rounded-mplus-1c-bold.ttf");
-    static constexpr int MenuFontSize = 22;
-    inline static const auto DecideSound = DefinitionPaths::StandardAsset(std::filesystem::path(DefinitionPaths::SE) / "MenuDecide.wav");
-    inline static const auto CancelSound = DefinitionPaths::StandardAsset(std::filesystem::path(DefinitionPaths::SE) / "MenuCancel.wav");
+    inline static const auto FontPath{DefinitionPaths::StandardAsset(std::filesystem::path(DefinitionPaths::Font) / "rounded-mplus-1c-bold.ttf")};
+    static constexpr int MenuFontSize{22};
+    inline static const auto DecideSound{DefinitionPaths::StandardAsset(std::filesystem::path(DefinitionPaths::SE) / "MenuDecide.wav")};
+    inline static const auto CancelSound{DefinitionPaths::StandardAsset(std::filesystem::path(DefinitionPaths::SE) / "MenuCancel.wav")};
 
     static ChoiceListActor::Desc Menu()
     {
@@ -34,11 +34,11 @@ struct StandardUI
 struct ResultDesc
 {
     std::string title;
-    bool retry = true;
+    bool retry{true};
     std::string titleScene;
-    std::string retryText = "再挑戦";
-    std::string titleText = "タイトルへ";
-    ChoiceListActor::Desc list = StandardUI::Menu();
+    std::string retryText{"再挑戦"};
+    std::string titleText{"タイトルへ"};
+    ChoiceListActor::Desc list{StandardUI::Menu()};
 };
 
 } // namespace toy::kit

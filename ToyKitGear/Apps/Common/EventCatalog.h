@@ -9,7 +9,7 @@ struct CatalogReference : EventReference
 {
     std::filesystem::path file;
     std::string source;
-    int line = 0;
+    int line{};
     std::string DisplayLocation() const;
     bool CanNavigate() const
     {
@@ -36,9 +36,9 @@ public:
     std::vector<std::string> errors;
 private:
     DefinitionPaths paths;
-    bool opened = false;
+    bool opened{};
     EventFile file;
-    bool existed = false;
+    bool existed{};
     EventRegistry saved;
 };
 }

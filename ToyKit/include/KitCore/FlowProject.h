@@ -9,7 +9,7 @@ namespace toy::kit {
 struct ScenePlacements
 {
     std::vector<std::string> npcs, spawners;
-    bool missingIDs = false;
+    bool missingIDs{};
     std::map<std::string, InteractionSpec> interactions;
     std::map<std::string, std::string> collectibleTypes;
 };

@@ -17,7 +17,7 @@ struct HudImage
     int drawOrder;
     UIRect rect;
     std::string id;
-    bool visible = true;
+    bool visible{true};
     HudNineSlice nineSlice;
     std::string captureId;
     std::string capturePreset;
@@ -70,8 +70,8 @@ public:
         std::string id, text;
         UIRect rect;
         HudMessageStyle style;
-        bool changed = false;
-        int pages = -1;
+        bool changed{};
+        int pages{-1};
     };
     MessagePreview preview;
     bool Empty() const { return bindings.empty() && images.empty(); }
@@ -100,21 +100,21 @@ private:
         std::function<void(const UIRect&, const HudSlotDesc*)> apply;
         Visible visible;
         Show show;
-        bool local = true;
-        bool effective = true;
+        bool local{true};
+        bool effective{true};
     };
     struct Widget
     {
         ActorHandle owner;
         HudSlotType type;
-        TextSpriteComponent* text = nullptr;
-        SpriteComponent* panel = nullptr;
-        HudGauge* gauge = nullptr;
-        bool fixedText = false;
+        TextSpriteComponent* text{};
+        SpriteComponent* panel{};
+        HudGauge* gauge{};
+        bool fixedText{};
         std::optional<std::string> clockFormat;
         std::optional<HudGaugeStyle> gaugeStyle;
         std::optional<HudGaugeSource> source;
-        bool available = true;
+        bool available{true};
         Vector3 color{1, 1, 1};
     };
     GaugeReader readGauge;
@@ -123,7 +123,7 @@ private:
     friend struct SceneDiagnostics;
     friend class IScene;
     void CheckBindingId(const std::string& id) const;
-    bool installingLayout = false;
+    bool installingLayout{};
     std::function<void(const HudLayoutDesc&)> syncStandardHud;
     struct ValueBinding
     {
@@ -137,9 +137,9 @@ private:
     void SyncWidgets();
     std::map<std::string, Binding> bindings;
     std::vector<HudImage> images;
-    bool imagesChanged = false;
-    bool visibilityDirty = true;
-    bool imagePreview = false;
+    bool imagesChanged{};
+    bool visibilityDirty{true};
+    bool imagePreview{};
     HudLayoutDesc current;
     UIRect lastRoot;
     void Refresh(const UIRect& root);

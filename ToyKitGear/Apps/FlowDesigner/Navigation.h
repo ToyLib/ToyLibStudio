@@ -23,20 +23,20 @@ using studio::Utf8;
 struct Navigation
 {
     studio::Projects projects;
-    std::vector<fs::path> games = projects.FindGames();
+    std::vector<fs::path> games{projects.FindGames()};
     studio::Project project;
     fs::path scenarioDirectory;
     std::vector<Entry> entries;
     toy::kit::ScenarioFile doc;
     PhaseEditor phases;
     ScenarioTree tree;
-    bool revealBranch = false;
+    bool revealBranch{};
     toy::kit::gear::EventPanel eventPanel;
     FlowEditor flow{project, eventPanel};
     enum class View { Flow, Scene, Phase, Scenario };
-    View view = View::Scenario;
-    bool flowOpened = false;
-    bool fromPhase = false;
+    View view{View::Scenario};
+    bool flowOpened{};
+    bool fromPhase{};
 
     bool FlowDirty() const { return flowOpened && flow.Dirty(); }
 
@@ -53,7 +53,10 @@ struct Navigation
     {
         const bool firstOpen = !flowOpened;
         EnsureFlow();
-        if (firstOpen && !phases.draft.file.empty()) SyncScene(phases.draft.file.parent_path());
+        if (firstOpen && !phases.draft.file.empty())
+        {
+            SyncScene(phases.draft.file.parent_path());
+        }
         tree.scope = ScenarioScope::All;
         fromPhase = false;
         view = View::Flow;
@@ -63,11 +66,11 @@ struct Navigation
     CameraOptions cameras;
     EnvironmentOptions environments;
     std::string status, filter;
-    bool error = false;
-    int selected = 0, focusRoute = -1;
+    bool error{};
+    int selected{}, focusRoute{-1};
     std::vector<ImVec2> positions;
     ImVec2 pan{24, 24};
-    float zoom = 1;
+    float zoom{1};
     std::function<void()> pending;
 
     Navigation(const Navigation&) = delete;
@@ -82,7 +85,10 @@ struct Navigation
                 Switch(game, projects.Get(game).Paths().Resolve(logical));
                 return;
             }
-            if (games.empty()) throw std::runtime_error("No KitGear projects found.");
+            if (games.empty())
+            {
+                throw std::runtime_error("No KitGear projects found.");
+            }
             auto it = std::find_if(games.begin(), games.end(), [this](const auto& path) {
                 return fs::exists(projects.Get(path).Paths().Source(toy::kit::DefinitionPaths::Flow()));
             });
@@ -161,7 +167,10 @@ struct Navigation
                     next.push_back(target);
                 };
                 auto& node = Nodes()[i];
-                for (auto& route : node.routes) enqueue(route);
+                for (auto& route : node.routes)
+                {
+                    enqueue(route);
+                }
             }
             y += height + 42;
             level = std::move(next);
@@ -230,7 +239,10 @@ struct Navigation
         fromPhase = false;
         view = prefer.filename() == toy::kit::DefinitionPaths::SceneFilename(toy::kit::DefinitionPaths::SceneFile::Phases) && prefer.parent_path().parent_path() ==
             project.Paths().Directory(toy::kit::DefinitionPaths::Scenes) ? View::Scene : View::Scenario;
-        if (prefer == flow.File()) ShowFlow();
+        if (prefer == flow.File())
+        {
+            ShowFlow();
+        }
         if (view == View::Scene)
         {
             revealBranch = true;
@@ -293,24 +305,39 @@ struct Navigation
         ConfirmReplace((changeScene && phases.draft.Dirty()) || (changeDoc && doc.Dirty()),
                        [this, scene, phaseID, scenario, changeScene, changeDoc] {
             PhaseDraft next;
-            if (changeScene) next.Open(project.Paths(), scene);
+            if (changeScene)
+            {
+                next.Open(project.Paths(), scene);
+            }
             const auto& data = changeScene ? next.data : phases.draft.data;
             const auto& phase = data.phases.at(phaseID);
             if (!scenario.empty() && std::ranges::none_of(phase.events, [&](const auto& trigger) {
                 return trigger.scenario == scenario;
-            })) throw std::runtime_error(Tr("The file has changed. Open it again."));
+            }))
+            {
+                throw std::runtime_error(Tr("The file has changed. Open it again."));
+            }
             if (changeDoc)
             {
                 auto it = std::ranges::find_if(entries, [&](const auto& e) {
                     return e.id == scenario && e.error.empty();
                 });
-                if (it == entries.end()) throw std::runtime_error(std::string(Tr("Missing scenario")) + "  " + scenario);
+                if (it == entries.end())
+                {
+                    throw std::runtime_error(std::string(Tr("Missing scenario")) + "  " + scenario);
+                }
                 toy::kit::ScenarioFile incoming;
                 incoming.Open(project.Paths(), it->file);
-                if (incoming.data.eventID != scenario) throw std::runtime_error(Tr("The file has changed. Open it again."));
+                if (incoming.data.eventID != scenario)
+                {
+                    throw std::runtime_error(Tr("The file has changed. Open it again."));
+                }
                 Load(std::move(incoming));
             }
-            if (changeScene) phases.draft = std::move(next);
+            if (changeScene)
+            {
+                phases.draft = std::move(next);
+            }
             revealBranch = true;
             phases.Select(phaseID);
             phases.focus = true;
@@ -339,7 +366,9 @@ struct Navigation
         {
             auto available = ScenarioTree::Speakers(phases);
             if (std::ranges::find(available,npc) == available.end())
+            {
                 throw std::invalid_argument(Tr("Show an interactive NPC without a scene slot first."));
+            }
         }
         ConfirmReplace(doc.Dirty(), [this, draft = std::move(draft), npc]() mutable {
             Load(std::move(draft));
@@ -365,13 +394,18 @@ struct Navigation
     {
         using namespace toy::kit;
         const bool scenario = ref.use == EventUse::Scenario;
-        if (!ref.CanNavigate()) return;
+        if (!ref.CanNavigate())
+        {
+            return;
+        }
         const bool gameFlow = ref.use == EventUse::SceneTransition;
         const bool replace = scenario ? ref.file != doc.file : !gameFlow && ref.file != phases.draft.file;
         ConfirmReplace(replace && (scenario ? doc.Dirty() : phases.draft.Dirty()), [this, ref, scenario, gameFlow, replace] {
             auto check = [&](const auto& data) {
                 if (!MatchesReference(ref, data))
+                {
                     throw std::runtime_error(std::string(Tr("The file has changed. Open it again.")) + " " + ref.DisplayLocation());
+                }
             };
             if (gameFlow)
             {
@@ -386,9 +420,15 @@ struct Navigation
             else if (scenario)
             {
                 toy::kit::ScenarioFile next;
-                if (replace) next.Open(project.Paths(), ref.file);
+                if (replace)
+                {
+                    next.Open(project.Paths(), ref.file);
+                }
                 check((replace ? next : doc).data.Build());
-                if (replace) Load(std::move(next));
+                if (replace)
+                {
+                    Load(std::move(next));
+                }
                 Select(doc.data.Find(ref.location.ownerID));
                 Focus();
                 focusRoute = ref.location.routeIndex;
@@ -397,9 +437,15 @@ struct Navigation
             else
             {
                 PhaseDraft next;
-                if (replace) next.Open(project.Paths(), ref.file.parent_path());
+                if (replace)
+                {
+                    next.Open(project.Paths(), ref.file.parent_path());
+                }
                 check((replace ? next : phases.draft).data);
-                if (replace) phases.draft = std::move(next);
+                if (replace)
+                {
+                    phases.draft = std::move(next);
+                }
                 SyncScene(phases.draft.file.parent_path());
                 phases.Select(ref.location.ownerID);
                 phases.focus = true;
@@ -416,14 +462,20 @@ struct Navigation
     void SyncScene(const fs::path& scene)
     {
         const auto id = Utf8(scene.filename());
-        if (flowOpened && flow.flow.scenes.contains(id)) flow.selected = id;
+        if (flowOpened && flow.flow.scenes.contains(id))
+        {
+            flow.selected = id;
+        }
     }
 
     void VisitScene(const fs::path& scene)
     {
         const bool replace = phases.draft.file != toy::kit::DefinitionPaths::SceneFileIn(scene, toy::kit::DefinitionPaths::SceneFile::Phases);
         ConfirmReplace(replace && phases.draft.Dirty(), [this, scene, replace] {
-            if (replace) phases.Open(project.Paths(), scene);
+            if (replace)
+            {
+                phases.Open(project.Paths(), scene);
+            }
             tree.scope = ScenarioScope::Scene;
             filter.clear();
             revealBranch = true;
@@ -432,7 +484,10 @@ struct Navigation
             phases.focus = true;
             fromPhase = false;
             view = View::Scene;
-            if (!phases.draft.source) status = Tr("New phase draft. Save to create Phases.json.");
+            if (!phases.draft.source)
+            {
+                status = Tr("New phase draft. Save to create Phases.json.");
+            }
         });
     }
 
@@ -469,7 +524,10 @@ struct Navigation
         fromPhase = linked && it != phases.Phases().end() &&
             std::ranges::any_of(it->second.events,[&](const auto& trigger) { return trigger.scenario == doc.data.eventID; });
         revealBranch = fromPhase;
-        if (linked && !fromPhase) tree.scope = ScenarioScope::All;
+        if (linked && !fromPhase)
+        {
+            tree.scope = ScenarioScope::All;
+        }
     }
 };
 } // namespace flow_designer

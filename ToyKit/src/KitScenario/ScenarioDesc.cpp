@@ -27,7 +27,10 @@ void ScenarioDesc::Validate() const
         }
         for (const auto& choice : line.choices)
         {
-            if (choice.empty()) throw std::runtime_error("Empty choice: " + id);
+            if (choice.empty())
+            {
+                throw std::runtime_error("Empty choice: " + id);
+            }
         }
         if (line.environment && !DefinitionPaths::ValidId(*line.environment))
         {
@@ -42,7 +45,10 @@ void ScenarioDesc::Validate() const
             }
             for (float offset : camera.offset)
             {
-                if (!std::isfinite(offset)) throw std::runtime_error("Invalid camera offset: " + id);
+                if (!std::isfinite(offset))
+                {
+                    throw std::runtime_error("Invalid camera offset: " + id);
+                }
             }
         }
         for (const auto& route : line.routes)
@@ -51,9 +57,13 @@ void ScenarioDesc::Validate() const
             {
                 const auto& emission = *route.emission;
                 if (!EventDesc::ValidName(emission.event))
+                {
                     throw std::runtime_error("Invalid scenario event: " + emission.event);
+                }
                 if (emission.scope)
+                {
                     EventRegistry::ValidateAddress(Event{.name=emission.event,.scope=*emission.scope});
+                }
             }
             if (!route.next.empty() && route.emission)
             {

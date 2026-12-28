@@ -35,7 +35,10 @@ CharacterCatalog ScanCharacters(const DefinitionPaths& paths,
         }
         catch (const std::exception& e)
         {
-            if (onError) onError(fs::path(file).stem().string(), file, e.what());
+            if (onError)
+            {
+                onError(fs::path(file).stem().string(), file, e.what());
+            }
             toy::LogError("%s : %s", file.c_str(), e.what());
         }
     }

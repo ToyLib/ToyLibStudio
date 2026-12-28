@@ -81,7 +81,7 @@ public:
 private:
     toy::kit::ScenarioDesc scenario;
     std::vector<std::string> history;
-    bool finished = false;
+    bool finished{};
     std::string event;
 };
 } // namespace flow_designer

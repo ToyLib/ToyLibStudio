@@ -27,7 +27,7 @@ private:
     void ReplaceParticleCatalog(std::shared_ptr<const ParticleCatalog> catalog);
     EnvironmentRuntime mRuntime;
     EnvironmentPresetCache mPresets;
-    bool mCodeDefined = false;
+    bool mCodeDefined{};
 };
 
 } // namespace toy::kit

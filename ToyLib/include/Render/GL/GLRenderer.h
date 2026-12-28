@@ -90,21 +90,21 @@ private:
     void DrawItem_Particle(const RenderItem& it);
 
     std::shared_ptr<Texture> mMeshFallback;
-    SDL_GLContext mGLContext        { nullptr };
+    SDL_GLContext mGLContext{};
     // mIsDrawingCapture は IRenderer 側で共有定義（BuildFrameQueue が参照するため）
 
     // Shadow mapping リソース（GL 固有 — IRenderer には置かない）
-    uint32_t mShadowFBO[kShadowMapCount] {};
+    uint32_t mShadowFBO[kShadowMapCount]{};
     std::shared_ptr<class Texture> mShadowMapTexture[kShadowMapCount];
-    Matrix4  mLightSpaceMatrix[kShadowCascadeCount] {};
+    Matrix4  mLightSpaceMatrix[kShadowCascadeCount]{};
 
     // Scene UBO（フレーム単位のシーンデータを一括転送）
-    uint32_t mSceneUBO { 0 };
+    uint32_t mSceneUBO{};
     void   CreateSceneUBO();
     void   UploadSceneUBO();
 
     // Shadow Scene UBO（カスケードごとの lightVP。VK の ShadowSceneUBO に相当）
-    uint32_t mShadowUBO { 0 };
+    uint32_t mShadowUBO{};
     void   CreateShadowUBO();
     void   UploadShadowUBO(const Matrix4& lightVP);
 

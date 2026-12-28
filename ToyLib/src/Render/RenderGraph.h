@@ -22,7 +22,7 @@ class RenderGraph
 {
 public:
     using Id = size_t;
-    static constexpr Id None = static_cast<Id>(-1);
+    static constexpr Id None{static_cast<Id>(-1)};
     struct Node
     {
         Pass pass;
@@ -92,9 +92,15 @@ public:
         const Id color = first || second ? Register(Image::Scene) : screen;
         const Id depth = Register(first || second ? Image::SceneDepth : Image::Depth);
         std::array<Id, kShadowMapCount> maps;
-        for (int i = 0; i < kShadowMapCount; ++i) maps[i] = Register(Image::Shadow, i, true);
+        for (int i = 0; i < kShadowMapCount; ++i)
+        {
+            maps[i] = Register(Image::Shadow, i, true);
+        }
         auto shadowMaps = [&](Access access) {
-            for (Id map : maps) UseImage(map, access);
+            for (Id map : maps)
+            {
+                UseImage(map, access);
+            }
         };
 
         Id previous = None;

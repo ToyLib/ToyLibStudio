@@ -20,7 +20,10 @@ struct AbilityResource
 
     bool TryUse(float cost, float seconds, auto start)
     {
-        if (!CanUse(cost, seconds)) return false;
+        if (!CanUse(cost, seconds))
+        {
+            return false;
+        }
         auto remaining = pool;
         remaining.TryConsume(cost);
         if (!start())
@@ -37,10 +40,10 @@ struct AttackSpec
 {
     int clip, idle;
     AttackTiming timing;
-    bool targetRequired = false;
-    AnimFlags flags = AnimFlags::None;
-    bool useContextTarget = false;
-    bool useStateApproach = false;
+    bool targetRequired{};
+    AnimFlags flags{AnimFlags::None};
+    bool useContextTarget{};
+    bool useStateApproach{};
 };
 
 // 行動可能かと攻撃対象を確認し、攻撃の開始から終了までを一つのアクションとして扱う。
@@ -119,7 +122,7 @@ protected:
     virtual void OnActivate(Character&) {}
 private:
     AttackSpec attack;
-    bool pending = false;
+    bool pending{};
     std::shared_ptr<void> activation;
 };
 
@@ -127,7 +130,7 @@ private:
 struct PlayerMeleeOptions
 {
     AttackTiming timing{.30f, .55f};
-    AnimFlags flags = AnimFlags::None;
+    AnimFlags flags{AnimFlags::None};
     std::function<void()> onStart;
     std::function<void()> onHit;
 };
@@ -166,7 +169,7 @@ protected:
     virtual runtime::AttackSpec Motion() const = 0;
 
 private:
-    Data* state = nullptr;
+    Data* state{};
 };
 
 // 詠唱を開始できたときだけ共有リソースを消費する。

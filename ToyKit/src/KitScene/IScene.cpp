@@ -23,13 +23,21 @@ namespace toy::kit {
 IScene::IScene(std::string id) : mSceneID(std::move(id))
 {
     if (!mSceneID.empty() && !DefinitionPaths::ValidId(mSceneID))
+    {
         throw std::invalid_argument("Invalid scene ID: " + mSceneID);
+    }
 }
 
 const ProjectDefaults& IScene::Defaults() const
 {
-    if (mFlow) return mFlow->Defaults();
-    if (!mStandaloneDefaults) throw std::logic_error("Scene is not initialized");
+    if (mFlow)
+    {
+        return mFlow->Defaults();
+    }
+    if (!mStandaloneDefaults)
+    {
+        throw std::logic_error("Scene is not initialized");
+    }
     return *mStandaloneDefaults;
 }
 
@@ -54,7 +62,10 @@ void IScene::Tick(float deltaTime)
     const bool paused = ui && ui->IsGamePaused();
     if (!paused)
     {
-        if (mFullHint > 0) mFullHint -= deltaTime;
+        if (mFullHint > 0)
+        {
+            mFullHint -= deltaTime;
+        }
         mPostEffect.Update(deltaTime);
     }
 
@@ -76,8 +87,14 @@ void IScene::Tick(float deltaTime)
     mCharacters.UpdatePlayer(deltaTime);
     if (auto scenario = mPhases.AdvanceScenario(deltaTime))
     {
-        if (mPhaseScenarioPlayer) mPhaseScenarioPlayer(*scenario);
-        else toy::LogError("Scene %s: missing PhaseStart player for %s", GetSceneID(), scenario->c_str());
+        if (mPhaseScenarioPlayer)
+        {
+            mPhaseScenarioPlayer(*scenario);
+        }
+        else
+        {
+            toy::LogError("Scene %s: missing PhaseStart player for %s", GetSceneID(), scenario->c_str());
+        }
     }
     Update(deltaTime);
     mCharacters.Update(deltaTime);
@@ -91,7 +108,10 @@ void IScene::Tick(float deltaTime)
 
 const DefinitionPaths& IScene::Paths() const
 {
-    if (!mResolver) throw std::logic_error("Scene is not initialized");
+    if (!mResolver)
+    {
+        throw std::logic_error("Scene is not initialized");
+    }
     return mResolver->Paths();
 }
 
@@ -110,20 +130,34 @@ IScene::~IScene()
 void IScene::Init(const SceneContext& ctx)
 {
     const std::string id = mSceneID;
-    if (!ctx.app) throw std::invalid_argument("Scene requires an application");
+    if (!ctx.app)
+    {
+        throw std::invalid_argument("Scene requires an application");
+    }
     const auto& assets = *ctx.app->GetAssetManager();
     auto mounts = assets.PinMounts();
     mResolver = std::make_unique<SceneDefinitionResolver>(DefinitionPaths(assets), id);
     const auto& resolver = *mResolver;
     // 通常起動では StartProject で確定した設定を共有し、単独で開く場合だけここで読み込む。
     if (!mFlow)
+    {
         mStandaloneDefaults = std::make_unique<ProjectDefaults>(resolver.StandaloneDefaults(mEvents->Registry()));
+    }
 
     // 初期化中のイベントにも対応できるよう、フェーズ、シーン遷移、作品側の順に処理を委ねる。
     mEvents->progress = [this](const Event& event, bool samePhase) {
-        if (mFlow && mFlow->mPendingScene) return;
-        if (samePhase && mPhases.HandleEvent(event)) return;
-        if (mFlow && mFlow->HandleEvent(event)) return;
+        if (mFlow && mFlow->mPendingScene)
+        {
+            return;
+        }
+        if (samePhase && mPhases.HandleEvent(event))
+        {
+            return;
+        }
+        if (mFlow && mFlow->HandleEvent(event))
+        {
+            return;
+        }
         OnUnhandledEvent(event);
     };
     // StartPhases による最初の入場でも呼ばれる。そのときは before が空なので退出処理を省く。
@@ -145,13 +179,19 @@ void IScene::Init(const SceneContext& ctx)
             const auto& base = EnsureEnvironment().Runtime().Settings();
             auto* clock = mApp->GetTimeOfDaySystem();
             if (const auto& time = phase.time)
+            {
                 clock->TransitionTo(time->hour, time->minute, time->duration);
+            }
             else if (restoreTime)
+            {
                 clock->SetTime(base.time.hour, base.time.minute);
+            }
 
             if (phase.weather || restoreWeather)
+            {
                 mApp->GetEnvironmentSystem()->SetWeather(phase.weather.value_or(base.weather.type),
                                                          base.weather.intensity);
+            }
         }
         EmitSignal(Events::Phase::Entered, {{"sceneId",id},{"phaseId",after}});
     });
@@ -201,7 +241,9 @@ void IScene::InitEnvironment(const SceneDefinitionResolver& resolver)
     if (!mEnvironment)
     {
         if (auto document = resolver.Environment())
+        {
             mEditing.BindEnvironment(EnsureEnvironment(), std::move(*document));
+        }
     }
     if (!mCodeAudio)
     {
@@ -210,13 +252,19 @@ void IScene::InitEnvironment(const SceneDefinitionResolver& resolver)
     if (!mEnvironment || !mEnvironment->IsCodeDefined())
     {
         auto presets = resolver.EnvironmentPresets();
-        if (!presets.empty()) mEditing.InstallPresets(std::move(presets));
+        if (!presets.empty())
+        {
+            mEditing.InstallPresets(std::move(presets));
+        }
     }
 }
 
 bool IScene::ReloadDefinitions(SceneReloadScope scope)
 {
-    if (!mApp || !mResolver) return false;
+    if (!mApp || !mResolver)
+    {
+        return false;
+    }
     switch (scope)
     {
     case SceneReloadScope::Menus:
@@ -274,13 +322,22 @@ void IScene::InitWorld(const SceneDefinitionResolver& resolver)
         {
             const auto id = capture.id;
             ConfigureCapture(capture);
-            if (capture.id != id) throw std::invalid_argument("Cannot rename capture preset: " + id);
+            if (capture.id != id)
+            {
+                throw std::invalid_argument("Cannot rename capture preset: " + id);
+            }
             RegisterSceneCapture(std::move(capture));
         }
-        if (!layout->staticObjects.empty()) InstallObjects(ResolveObjects(resolver, *mParticles, mReferences));
+        if (!layout->staticObjects.empty())
+        {
+            InstallObjects(ResolveObjects(resolver, *mParticles, mReferences));
+        }
         ApplyLayout(assets.terrains);
         mPostEffect.SetSettings(layout->postEffect);
-        if (const auto& camera = layout->fixedCamera) UseFixedCamera(camera->eye, camera->target);
+        if (const auto& camera = layout->fixedCamera)
+        {
+            UseFixedCamera(camera->eye, camera->target);
+        }
     }
     // 配置の検査に必要なキャラクター定義を先に揃える。個体の生成は InitScene に戻ってから行う。
     mCharacters.Install(ResolveCharacters(resolver, mParticles, mReferences));
@@ -293,7 +350,10 @@ void IScene::InitWorld(const SceneDefinitionResolver& resolver)
     }
     if (GetSceneLayoutDesc())
     {
-        if (const auto& color = GetSceneLayoutDesc()->boundaryColor) CreatePlayAreaBoundary(*color);
+        if (const auto& color = GetSceneLayoutDesc()->boundaryColor)
+        {
+            CreatePlayAreaBoundary(*color);
+        }
         OnLayoutLoaded();
     }
 }
@@ -323,8 +383,15 @@ void IScene::InitScene(const SceneDefinitionResolver& resolver)
     mHud.syncStandardHud = [this](const HudLayoutDesc& hud) { SyncStandardHud(hud); };
     DefineUI();
     for (const auto& [id, phase] : mPhases.Desc().phases)
+    {
         for (const auto& slot : phase.events)
-            if (!slot.startDelay) RegisterScenarioSlot(slot, id);
+        {
+            if (!slot.startDelay)
+            {
+                RegisterScenarioSlot(slot, id);
+            }
+        }
+    }
     // フェードイン中は Tick が走らないため、初回描画に必要な値はここで反映する。
     ApplyHud(resolver);
     UpdateHud();
@@ -343,7 +410,10 @@ void IScene::Unload()
     }
     mEvents->DispatchPhaseExits();
     EmitSignal(Events::Scene::Exited, {{"sceneId",id}});
-    if (mDialogue) mDialogue->Cancel();
+    if (mDialogue)
+    {
+        mDialogue->Cancel();
+    }
     mPendingInteraction = 0;
     if (mResultMenu)
     {
@@ -371,7 +441,10 @@ void IScene::Unload()
     mCollected.clear();
     mNPCInteractions.clear();
     mPhaseScenarioPlayer = {};
-    if (mPhases.State() && mPhases.State()->time) mApp->GetTimeOfDaySystem()->CancelTransition();
+    if (mPhases.State() && mPhases.State()->time)
+    {
+        mApp->GetTimeOfDaySystem()->CancelTransition();
+    }
     mPhases = {};
     mCodeDifficulty.reset();
     mCodePhases.reset();
@@ -449,7 +522,10 @@ void IScene::RegisterScenario(ScenarioDesc scenario)
 
 const ScenarioDesc& IScene::GetScenario(const std::string& eventID) const
 {
-    if (mCodeScenarios.Contains(eventID)) return mCodeScenarios.Get(eventID);
+    if (mCodeScenarios.Contains(eventID))
+    {
+        return mCodeScenarios.Get(eventID);
+    }
     return mDefinitions.scenarios.Get(eventID);
 }
 
@@ -465,11 +541,13 @@ void IScene::StartPhases(const SceneDefinitionResolver& resolver)
             {
                 auto placements = mCharacters.Interactions(*layout);
                 for (const auto& item : layout->staticObjects)
+                {
                     if (auto it = mObjectInteractions.find(item.type); it != mObjectInteractions.end())
                     {
                         placements.emplace(item.type, it->second);
                         placements.emplace(item.targetId, it->second);
                     }
+                }
                 phases->ValidateInteractions(placements, [this](const auto& id) {
                     return GetScenario(id).eventID == id;
                 });
@@ -492,10 +570,16 @@ void IScene::StartPhases(const SceneDefinitionResolver& resolver)
 bool IScene::SetupStagedDialogue(std::function<void()> onFailure)
 {
     const auto* layout = GetSceneLayoutDesc();
-    if (!layout || !layout->staging) return false;
+    if (!layout || !layout->staging)
+    {
+        return false;
+    }
     const auto& stage = *layout->staging;
     if (!mCharacters.PlacedNPC(stage.first).Resolve() || !mCharacters.PlacedNPC(stage.second).Resolve() ||
-        !UseFixedCamera(stage.eye, stage.target)) return false;
+        !UseFixedCamera(stage.eye, stage.target))
+    {
+        return false;
+    }
 
     mNeedsDialogueBox = true;
     SetPhaseScenarioPlayer([this, stage, onFailure = std::move(onFailure)](const std::string& scenario) {
@@ -504,7 +588,10 @@ bool IScene::SetupStagedDialogue(std::function<void()> onFailure)
                             {stage.second, mCharacters.PlacedNPC(stage.second)}, {}, {.duration = stage.duration}))
         {
             toy::LogError("Scene %s: could not start %s", GetSceneID(), scenario.c_str());
-            if (onFailure) onFailure();
+            if (onFailure)
+            {
+                onFailure();
+            }
         }
     });
     return true;

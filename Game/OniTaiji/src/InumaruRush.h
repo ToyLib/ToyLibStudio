@@ -12,15 +12,18 @@ class InumaruRush final : public rt::ActionInstance
     int clip;
     toy::kit::TargetHandle target;
     std::shared_ptr<void> hit;
-    float remaining = 0.8f;
-    bool landed = false;
+    float remaining{0.8f};
+    bool landed{};
 
 public:
     explicit InumaruRush(int run) : clip(run) {}
 
     bool TryStart(toy::kit::Character& body, const rt::ActionRequest& request) override
     {
-        if (!request.target || !request.target->IsActive() || request.target->IsDefeated()) return false;
+        if (!request.target || !request.target->IsActive() || request.target->IsDefeated())
+        {
+            return false;
+        }
         // 要求中だけ有効な参照を保持せず、次の Update からはハンドルで対象を引き直す。
         target = request.target->GetTargetHandle();
         FaceTowardPointXZ(body, request.target->GetPosition());
@@ -36,11 +39,20 @@ public:
 
     rt::ActionStatus Update(toy::kit::Character& body, float dt) override
     {
-        if (landed || remaining <= 0) return rt::ActionStatus::Completed;
+        if (landed || remaining <= 0)
+        {
+            return rt::ActionStatus::Completed;
+        }
         auto* victim = target.Resolve();
-        if (!victim || !victim->IsActive() || victim->IsDefeated()) return rt::ActionStatus::Cancelled;
+        if (!victim || !victim->IsActive() || victim->IsDefeated())
+        {
+            return rt::ActionStatus::Cancelled;
+        }
         const auto goal = victim->GetPosition();
-        if (GetDistanceXZ(body, goal) <= 1.5f) return rt::ActionStatus::Completed;
+        if (GetDistanceXZ(body, goal) <= 1.5f)
+        {
+            return rt::ActionStatus::Completed;
+        }
         FaceTowardPointXZ(body, goal);
         MoveTowardPointXZ(body, goal, 24.f, std::min(dt, remaining), 1.5f);
         remaining -= dt;

@@ -11,7 +11,7 @@ using MenuHandler = std::function<void(const std::string& menuId, const std::str
 struct MenuEntry
 {
     std::string id, label, value, description, icon;
-    bool enabled = true;
+    bool enabled{true};
     std::string disabledReason;
 };
 
@@ -29,7 +29,7 @@ struct MenuAction
 {
     std::string label;
     std::function<void()> onSelect;
-    bool closeMenu { true };
+    bool closeMenu{true};
 };
 
 namespace detail {

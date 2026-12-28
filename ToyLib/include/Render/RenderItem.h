@@ -37,63 +37,63 @@ struct RenderItem
     //========================
     // Sort key / pass
     //========================
-    RenderPass  pass      { RenderPass::World };
-    VisualLayer layer     { VisualLayer::Object3D };
-    int         drawOrder { 0 };
+    RenderPass  pass{RenderPass::World};
+    VisualLayer layer{VisualLayer::Object3D};
+    int         drawOrder{};
 
-    RenderItemType type     { RenderItemType::Sprite };
+    RenderItemType type{RenderItemType::Sprite};
 
-    static constexpr uint32_t kInvalidPayload { 0xFFFFFFFFu };
-    uint32_t payloadIndex { kInvalidPayload }; // type で解釈する
+    static constexpr uint32_t kInvalidPayload{0xFFFFFFFFu};
+    uint32_t payloadIndex{kInvalidPayload}; // type で解釈する
 
     //========================
     // Geometry
     //========================
-    PrimitiveTopology topology    { PrimitiveTopology::Triangles };
-    GeometryHandle    geometry    {};
-    int               indexCount  { 0 };
-    int               vertexCount { 0 };
+    PrimitiveTopology topology{PrimitiveTopology::Triangles};
+    GeometryHandle    geometry{};
+    int               indexCount{};
+    int               vertexCount{};
 
     //========================
     // Render state
     //========================
-    BlendMode  blend      { BlendMode::Opaque };
-    bool       depthTest  { true };
-    bool       depthWrite { true };
-    CullMode   cull       { CullMode::Back };
-    FrontFace  frontFace  { FrontFace::CCW };
+    BlendMode  blend{BlendMode::Opaque};
+    bool       depthTest{true};
+    bool       depthWrite{true};
+    CullMode   cull{CullMode::Back};
+    FrontFace  frontFace{FrontFace::CCW};
 
     //========================
     // Shader / material / texture
     //========================
-    PipelineHandle pipeline    {};
-    MaterialHandle material    {};
-    TextureHandle  texture     {};      // Sprite/Billboard/Particle/Surface などで使う
-    int            textureUnit { 0 };
+    PipelineHandle pipeline{};
+    MaterialHandle material{};
+    TextureHandle  texture{};      // Sprite/Billboard/Particle/Surface などで使う
+    int            textureUnit{};
 
     //========================
     // Transforms (共通)
     //========================
-    Matrix4 world    { Matrix4::Identity };
-    Matrix4 viewProj { Matrix4::Identity };
+    Matrix4 world{Matrix4::Identity};
+    Matrix4 viewProj{Matrix4::Identity};
 
     //========================
     // SkinnedMesh-only (描画形態)
     //========================
-    const Matrix4* matrixPalette { nullptr };
-    size_t         paletteCount  { 0 };
+    const Matrix4* matrixPalette{};
+    size_t         paletteCount{};
 
     //========================
     // Instanced geometry
-    float pointOpacity { 1.f };
+    float pointOpacity{1.f};
     //========================
-    uint32_t gpuVAO        { 0 };
-    int      instanceCount { 0 };
+    uint32_t gpuVAO{};
+    int      instanceCount{};
 
     // バックエンド非依存の GPU バッファハンドル
     //  GL  : 未使用（gpuVAO で管理）
     //  VK  : VkBuffer を reinterpret_cast<uint64_t> で格納
-    uint64_t gpuInstanceVB { 0 };
+    uint64_t gpuInstanceVB{};
 };
 
 } // namespace toy

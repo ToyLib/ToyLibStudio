@@ -54,14 +54,14 @@ private:
         Matrix4 original;
         CameraTransition path;
         Tween tween;
-        bool returning = false;
-        bool retargeted = false;
+        bool returning{};
+        bool retargeted{};
     };
     std::optional<TemporaryView> mView;
-    ViewID mViewID = 0;
+    ViewID mViewID{};
     friend class CameraComponent;
     void Submit(CameraHandle source, const CameraPose& pose);
-    IRenderer* mOutput = nullptr;
+    IRenderer* mOutput{};
     CameraHandle RegisterCamera(CameraComponent& camera) { return mRegistry.Add(camera); }
     void UnregisterCamera(CameraHandle handle);
     CameraRegistry mRegistry;

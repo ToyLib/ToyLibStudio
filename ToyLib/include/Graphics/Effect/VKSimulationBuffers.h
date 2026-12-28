@@ -43,6 +43,6 @@ public:
 private:
     std::array<VkBuffer, 2> mBuffers{};
     std::array<VkDeviceMemory, 2> mMemory{};
-    unsigned mRead = 0, mQueued = 0;
+    unsigned mRead{}, mQueued{};
 };
 } // namespace toy

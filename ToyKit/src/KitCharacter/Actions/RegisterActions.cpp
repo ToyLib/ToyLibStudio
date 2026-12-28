@@ -8,7 +8,10 @@ namespace toy::kit::runtime {
 void RegisterCommonActions(CharacterRegistry& registry, const CharacterDesc& data)
 {
     const int idle = data.role == CharacterRole::Player ? data.ResolvePlayerMotions().idle : data.motions.idle;
-    if (data.role == CharacterRole::NPC) RegisterExitStage(registry, data);
+    if (data.role == CharacterRole::NPC)
+    {
+        RegisterExitStage(registry, data);
+    }
     registry.RegisterAction(MakeIdleAction(idle));
     registry.RegisterAction(MakePlayMotionAction(data));
     registry.RegisterAction(MakeSetLightAction());
@@ -23,7 +26,10 @@ void RegisterCommonActions(CharacterRegistry& registry, const CharacterDesc& dat
 
 void RegisterPlayerActions(CharacterRegistry& registry, const CharacterDesc& data)
 {
-    if (data.combat) registry.RegisterAction(MakeMeleeAction(data));
+    if (data.combat)
+    {
+        registry.RegisterAction(MakeMeleeAction(data));
+    }
     registry.RegisterAction(MakeLockTargetAction());
     registry.RegisterAction(MakeSelectTargetAction());
     registry.RegisterAction(MakeReleaseTargetAction());
@@ -35,7 +41,10 @@ void RegisterPlayerActions(CharacterRegistry& registry, const CharacterDesc& dat
 void RegisterCombatActions(CharacterRegistry& registry, const CharacterDesc& data)
 {
     RegisterExitStage(registry, data);
-    if (data.role == CharacterRole::Companion) registry.RegisterAction(MakeFollowLeaderAction(data));
+    if (data.role == CharacterRole::Companion)
+    {
+        registry.RegisterAction(MakeFollowLeaderAction(data));
+    }
     registry.RegisterAction(MakeChaseAction(data));
     registry.RegisterAction(MakeRetreatAction(data));
     registry.RegisterAction(MakeAlertAction(data));
@@ -47,10 +56,16 @@ void RegisterCombatActions(CharacterRegistry& registry, const CharacterDesc& dat
 // Lua からの依存を検証する前に公開する。実行インスタンスは個体の生成時に結び付ける。
 void CharacterRegistry::RegisterSkills(const CharacterDesc& data)
 {
-    if (data.role != CharacterRole::Player) return;
+    if (data.role != CharacterRole::Player)
+    {
+        return;
+    }
     for (const auto& skill : data.actions)
     {
-        if (skill.id == "ToyKit.Melee") continue; // 標準アクションの演出だけを差し替える
+        if (skill.id == "ToyKit.Melee")
+        {
+            continue; // 標準アクションの演出だけを差し替える
+        }
         ActionSpec spec{skill.id, skill.type == SkillType::Heal ? "回復" :
             skill.type == SkillType::Melee ? "近接攻撃" : "飛翔体を発射", {}};
         spec.playerOnly = true;

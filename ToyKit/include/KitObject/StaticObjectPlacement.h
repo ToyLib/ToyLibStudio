@@ -20,8 +20,8 @@ class StaticObject;
 struct StaticObjectPlacement
 {
     StaticObjectDesc desc;
-    Vector3          position { Vector3::Zero };
-    Quaternion       rotation { Quaternion::Identity };
+    Vector3          position{};
+    Quaternion       rotation{Quaternion::Identity};
 };
 
 // Placement 1件から StaticObject を1体組み立てる

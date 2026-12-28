@@ -134,7 +134,7 @@ private:
     void OpenPauseMenu();
 
 private:
-    class toy::Application* mApp { nullptr };
+    class toy::Application* mApp{};
     struct SceneContext mCtx;
     ProjectDefaults mDefaults;
 
@@ -143,19 +143,19 @@ private:
     bool HandleEvent(const Event& event);
     std::vector<int> mRouteCounts;
     FlowDefinition mDefinition;
-    std::shared_ptr<EventBus> mBus = std::make_shared<EventBus>();
+    std::shared_ptr<EventBus> mBus{std::make_shared<EventBus>()};
     std::unique_ptr<class IScene> mCurrentScene;
     std::unique_ptr<class IScene> mPendingScene;
 
 
     Signal<SceneEvent> mSceneEvents;
-    FlowState mState { FlowState::Running };
+    FlowState mState{FlowState::Running};
 
     // ポーズメニュー（画面は現在の Scene が所有）
-    bool                     mPauseEnabled { false };
+    bool                     mPauseEnabled{};
     PauseMenuDesc            mPauseDesc;
     MenuHandler              mPauseHandler;
-    toy::ChoiceListActor*    mPauseMenu { nullptr };
+    toy::ChoiceListActor*    mPauseMenu{};
 
     float mFadeAlpha;
     float mFadeOutSec;

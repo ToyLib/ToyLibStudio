@@ -85,7 +85,10 @@ std::string SceneAudioJson(const SceneAudioDesc& desc)
 
 bool SceneAudioDocument::Reload(const DefinitionPaths& paths)
 {
-    if (!paths.IsSceneDestination(mPath, DefinitionPaths::SceneFile::Audio)) return false;
+    if (!paths.IsSceneDestination(mPath, DefinitionPaths::SceneFile::Audio))
+    {
+        return false;
+    }
     try
     {
         std::ifstream input(mPath);
@@ -118,7 +121,10 @@ bool SceneAudioDocument::Save(const DefinitionPaths& paths, const SceneAudioDesc
         return false;
     }
     const auto root = detail::EncodeSceneAudio(settings);
-    if (!detail::SaveJson(mPath, root, mSource)) return false;
+    if (!detail::SaveJson(mPath, root, mSource))
+    {
+        return false;
+    }
     mSettings = settings;
     mSource = root.dump();
     return true;
@@ -130,7 +136,9 @@ SceneAudioDocument LoadSceneAudio(const DefinitionPaths& paths, const std::strin
     SceneAudioDocument document(file.string());
     std::error_code ec;
     if (!file.empty() && std::filesystem::exists(file, ec) && !document.Reload(paths))
+    {
         toy::LogError("Failed to load scene audio: %s", file.string().c_str());
+    }
     return document;
 }
 

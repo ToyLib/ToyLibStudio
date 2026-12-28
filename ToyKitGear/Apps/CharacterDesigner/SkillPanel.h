@@ -16,24 +16,36 @@ inline void Health(toy::IntParameters& p)
     bool enabled = p.values.contains("maxHp");
     if (ImGui::Checkbox(Label("Use HP"), &enabled))
     {
-        if (enabled) p.SetInt("maxHp", 100);
+        if (enabled)
+        {
+            p.SetInt("maxHp", 100);
+        }
         else
         {
             p.values.erase("maxHp");
             p.values.erase("despawnOnDeath");
         }
     }
-    if (!enabled) return;
+    if (!enabled)
+    {
+        return;
+    }
     ImGui::DragInt(Label("Maximum HP"), &p.values.at("maxHp"), 1, 1, INT_MAX, "%d", clamp);
     bool despawn = p.GetInt("despawnOnDeath").value_or(1) == 1;
-    if (ImGui::Checkbox(Label("Despawn on death"), &despawn)) p.SetInt("despawnOnDeath", despawn);
+    if (ImGui::Checkbox(Label("Despawn on death"), &despawn))
+    {
+        p.SetInt("despawnOnDeath", despawn);
+    }
 }
 
 inline void Sound(const char* label, toy::kit::SkillSound& sound)
 {
     ImGui::PushID(label);
     ImGui::InputTextWithHint(label, toy::kit::DefinitionPaths::SEPath("...").c_str(), &sound.path);
-    if (!sound.path.empty()) ImGui::SliderFloat(Label("Volume"), &sound.volume, 0, 1, "%.2f", clamp);
+    if (!sound.path.empty())
+    {
+        ImGui::SliderFloat(Label("Volume"), &sound.volume, 0, 1, "%.2f", clamp);
+    }
     ImGui::PopID();
 }
 
@@ -47,26 +59,45 @@ inline void Skill(toy::kit::SkillDesc& a, const CharacterDesc& c, const toy::kit
     if (ImGui::Checkbox(Label("Magic skill"), &magic))
     {
         a.category = magic ? SkillCategory::Magic : SkillCategory::Physical;
-        if (!magic) a.usableFromMenu = false;
+        if (!magic)
+        {
+            a.usableFromMenu = false;
+        }
     }
     ImGui::InputText(Label("Name"), &a.name);
     ImGui::InputText(Label("Description"), &a.description);
     ImGui::InputInt(Label("Sort order"), &a.sortOrder);
     if (ImGui::BeginCombo(Label("Icon"), a.icon.c_str()))
     {
-        if (ImGui::Selectable(Label("None"), a.icon.empty())) a.icon.clear();
+        if (ImGui::Selectable(Label("None"), a.icon.empty()))
+        {
+            a.icon.clear();
+        }
         for (const auto& file : paths.Files(DefinitionPaths::Textures, {".png", ".jpg", ".jpeg", ".bmp"}))
-            if (ImGui::Selectable(file.c_str(), file == a.icon)) a.icon = file;
+        {
+            if (ImGui::Selectable(file.c_str(), file == a.icon))
+            {
+                a.icon = file;
+            }
+        }
         ImGui::EndCombo();
     }
     if (magic && a.type == SkillType::Heal)
+    {
         ImGui::Checkbox(Label("Usable from menu"), &a.usableFromMenu);
+    }
     ImGui::SliderFloat(Label("Activation start"), &a.start, 0, a.end, "%.2f", clamp);
     ImGui::SliderFloat(Label("Activation end"), &a.end, a.start, 1, "%.2f", clamp);
     ImGui::Checkbox(Label("Weapon trail"), &a.trail);
     Sound(Label("Start SE"), a.cast);
-    if (a.type == SkillType::Melee) Sound(Label("Hit SE"), a.hit);
-    if (a.type == SkillType::FireProjectile) Sound(Label("Override hit SE"), a.hit);
+    if (a.type == SkillType::Melee)
+    {
+        Sound(Label("Hit SE"), a.hit);
+    }
+    if (a.type == SkillType::FireProjectile)
+    {
+        Sound(Label("Override hit SE"), a.hit);
+    }
     if (a.type == SkillType::Melee)
     {
         number(Label("Attack range"), a.range);
@@ -79,7 +110,12 @@ inline void Skill(toy::kit::SkillDesc& a, const CharacterDesc& c, const toy::kit
     if (ImGui::BeginCombo(Label("Resource"), a.resource.c_str()))
     {
         for (const auto& [id, r] : c.resources)
-            if (ImGui::Selectable(id.c_str(), id == a.resource)) a.resource = id;
+        {
+            if (ImGui::Selectable(id.c_str(), id == a.resource))
+            {
+                a.resource = id;
+            }
+        }
         ImGui::EndCombo();
     }
     number(Label("Cost"), a.cost);
@@ -88,23 +124,39 @@ inline void Skill(toy::kit::SkillDesc& a, const CharacterDesc& c, const toy::kit
     if (ImGui::BeginCombo(Label("Projectile ID"), a.projectile.c_str()))
     {
         const auto ids = ListProjectileIds(paths);
-        if (ids.empty()) ImGui::TextDisabled("%s", Tr("No projectiles in this project."));
+        if (ids.empty())
+        {
+            ImGui::TextDisabled("%s", Tr("No projectiles in this project."));
+        }
         for (const auto& id : ids)
         {
             const bool selected = id == a.projectile;
-            if (ImGui::Selectable(id.c_str(), selected)) a.projectile = id;
-            if (selected) ImGui::SetItemDefaultFocus();
+            if (ImGui::Selectable(id.c_str(), selected))
+            {
+                a.projectile = id;
+            }
+            if (selected)
+            {
+                ImGui::SetItemDefaultFocus();
+            }
         }
         ImGui::EndCombo();
     }
     if (a.type == SkillType::Heal)
+    {
         gear::EditGameplayEffects(a.effects);
+    }
     else
     {
         bool overrideDamage = a.damage.has_value();
         if (ImGui::Checkbox(Label("Override projectile damage"), &overrideDamage))
+        {
             a.damage = overrideDamage ? std::optional<int>(1) : std::nullopt;
-        if (a.damage) ImGui::DragInt(Label("Damage"), &*a.damage, 1, 0, INT_MAX, "%d", clamp);
+        }
+        if (a.damage)
+        {
+            ImGui::DragInt(Label("Damage"), &*a.damage, 1, 0, INT_MAX, "%d", clamp);
+        }
         ImGui::DragFloat(Label("Forward offset"), &a.forward, .01f);
         ImGui::DragFloat(Label("Launch height"), &a.height, .01f);
         ImGui::Checkbox(Label("Require target"), &a.requireTarget);
@@ -114,7 +166,7 @@ inline void Skill(toy::kit::SkillDesc& a, const CharacterDesc& c, const toy::kit
 struct SkillPanel
 {
     std::string resource, action;
-    int type = 0;
+    int type{};
 
     void Draw(CharacterDesc& c, const toy::kit::runtime::CharacterRegistry& registry,
               const toy::kit::DefinitionPaths& paths)
@@ -151,7 +203,10 @@ struct SkillPanel
         const char* types[] = {Tr("Melee"), Tr("Heal"), Tr("Fire projectile")};
         for (auto it = c.actions.begin(); it != c.actions.end(); ++it)
         {
-            if (!ImGui::TreeNode(it->id.c_str(), "%s  (%s)", it->id.c_str(), types[int(it->type)])) continue;
+            if (!ImGui::TreeNode(it->id.c_str(), "%s  (%s)", it->id.c_str(), types[int(it->type)]))
+            {
+                continue;
+            }
             Skill(*it, c, paths);
             const bool remove = gear::editor::DangerButton(Label("Remove"), {}, true);
             ImGui::TreePop();
@@ -177,9 +232,18 @@ struct SkillPanel
             a.type = kind;
             a.id = action;
             a.name = action;
-            if (!melee) a.category = SkillCategory::Magic;
-            if (kind == SkillType::Heal) a.effects.emplace_back();
-            if (!melee) a.resource = c.resources.begin()->first;
+            if (!melee)
+            {
+                a.category = SkillCategory::Magic;
+            }
+            if (kind == SkillType::Heal)
+            {
+                a.effects.emplace_back();
+            }
+            if (!melee)
+            {
+                a.resource = c.resources.begin()->first;
+            }
             action.clear();
         }
         ImGui::EndDisabled();

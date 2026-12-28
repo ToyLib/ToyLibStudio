@@ -131,7 +131,7 @@ private:
     detail::AssetCache<Music> mMusics;
     detail::AssetCache<TextFont, int> mTextFonts;
     geometry::PrimitiveCache mPrimitives;
-    std::shared_ptr<AssetMountTable> mMounts = std::make_shared<AssetMountTable>();
+    std::shared_ptr<AssetMountTable> mMounts{std::make_shared<AssetMountTable>()};
 
 };
 

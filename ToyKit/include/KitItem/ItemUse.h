@@ -5,7 +5,7 @@ namespace toy::kit {
 class Character;
 enum class ItemUseResult { Success, NotOwned, NotUsable, InvalidTarget, NoEffect };
 
-struct ItemUseReport { ItemUseResult result; int healed = 0; };
+struct ItemUseReport { ItemUseResult result; int healed{}; };
 
 namespace item_use {
 // 所持数と対象への効果を確認する。所持品と対象の状態は変えない。

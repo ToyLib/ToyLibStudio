@@ -17,12 +17,25 @@ void HudEditor::MenuReference(std::string& id, bool optional)
 {
     if (ImGui::BeginCombo(Label("Menu ID"), id.c_str()))
     {
-        if (optional && ImGui::Selectable(Label("None"), id.empty())) { id.clear(); Changed(); }
+        if (optional && ImGui::Selectable(Label("None"), id.empty()))
+        {
+            id.clear();
+            Changed();
+        }
         for (const auto& name : MenuIds(document.Paths()))
-            if (ImGui::Selectable(name.c_str(), id == name)) { id = name; Changed(); }
+        {
+            if (ImGui::Selectable(name.c_str(), id == name))
+            {
+                id = name;
+                Changed();
+            }
+        }
         ImGui::EndCombo();
     }
-    if (!id.empty() && ImGui::Button(Label("Edit in Menu Designer"))) editMenu = id;
+    if (!id.empty() && ImGui::Button(Label("Edit in Menu Designer")))
+    {
+        editMenu = id;
+    }
 }
 
 void HudEditor::MenuInspector(HudSlotDesc& slot)
@@ -30,14 +43,26 @@ void HudEditor::MenuInspector(HudSlotDesc& slot)
     bool enabled = slot.menu.has_value();
     if (ImGui::Checkbox(Label("Open menu on input"), &enabled))
     {
-        if (enabled) slot.menu = HudMenu{{Button::A, Button::Start}, {}};
-        else slot.menu.reset();
+        if (enabled)
+        {
+            slot.menu = HudMenu{{Button::A, Button::Start}, {}};
+        }
+        else
+        {
+            slot.menu.reset();
+        }
         Changed();
     }
-    if (!slot.menu) return;
+    if (!slot.menu)
+    {
+        return;
+    }
     auto& buttons = slot.menu->buttons;
     std::string names;
-    for (auto b : buttons) names += (names.empty() ? std::string{} : " / ") + InputName(b);
+    for (auto b : buttons)
+    {
+        names += (names.empty() ? std::string{} : " / ") + InputName(b);
+    }
     if (ImGui::BeginCombo(Label("Open buttons"), names.c_str()))
     {
         for (int n = 0; n < int(Button::Count); ++n)
@@ -46,8 +71,14 @@ void HudEditor::MenuInspector(HudSlotDesc& slot)
             const auto it = std::ranges::find(buttons, button);
             if (ImGui::Selectable(InputName(button), it != buttons.end(), ImGuiSelectableFlags_NoAutoClosePopups))
             {
-                if (it == buttons.end()) buttons.push_back(button);
-                else buttons.erase(it);
+                if (it == buttons.end())
+                {
+                    buttons.push_back(button);
+                }
+                else
+                {
+                    buttons.erase(it);
+                }
                 Changed();
             }
         }
@@ -124,14 +155,23 @@ void HudEditor::WidgetInspector(HudSlotDesc& slot)
     {
         using Kind = HudGaugeSource::Kind;
         auto name = [](const std::optional<HudGaugeSource>& src) -> std::string {
-            if (!src) return Tr("Manual (C++)");
-            if (src->kind == Kind::PlayerHP) return Tr("Player HP");
+            if (!src)
+            {
+                return Tr("Manual (C++)");
+            }
+            if (src->kind == Kind::PlayerHP)
+            {
+                return Tr("Player HP");
+            }
             return std::string(Tr(src->kind == Kind::PlayerResource ? "Player resource" : "Player cooldown"))
                    + " / " + src->resource;
         };
         if (ImGui::BeginCombo(Label("Data source"), name(w.source).c_str()))
         {
-            if (ImGui::IsWindowAppearing()) resources = PlayerResources();
+            if (ImGui::IsWindowAppearing())
+            {
+                resources = PlayerResources();
+            }
             auto option = [&](std::optional<HudGaugeSource> src) {
                 if (ImGui::Selectable(name(src).c_str(), src == w.source))
                 {
@@ -152,34 +192,70 @@ void HudEditor::WidgetInspector(HudSlotDesc& slot)
         bool alternate = w.gauge.has_value();
         if (ImGui::Checkbox(Label("Alternate gauge color"), &alternate))
         {
-            if (alternate) w.gauge.emplace();
-            else w.gauge.reset();
+            if (alternate)
+            {
+                w.gauge.emplace();
+            }
+            else
+            {
+                w.gauge.reset();
+            }
             Changed();
         }
-        if (!alternate) return;
+        if (!alternate)
+        {
+            return;
+        }
         auto& g = *w.gauge;
-        if (ImGui::ColorEdit3(Label("Alternate color"), &g.alternateColor.x)) Changed();
-        if (ImGui::Checkbox(Label("Show readiness"), &g.progress)) Changed();
+        if (ImGui::ColorEdit3(Label("Alternate color"), &g.alternateColor.x))
+        {
+            Changed();
+        }
+        if (ImGui::Checkbox(Label("Show readiness"), &g.progress))
+        {
+            Changed();
+        }
         if (g.progress)
         {
-            if (ImGui::InputText(Label("Waiting text"), &g.waiting)) Changed();
-            if (ImGui::InputText(Label("Ready text"), &g.ready)) Changed();
+            if (ImGui::InputText(Label("Waiting text"), &g.waiting))
+            {
+                Changed();
+            }
+            if (ImGui::InputText(Label("Ready text"), &g.ready))
+            {
+                Changed();
+            }
         }
         else if (ImGui::SliderFloat(Label("Warn at or below"), &g.threshold, 0, 1, "%.2f", ImGuiSliderFlags_AlwaysClamp))
+        {
             Changed();
+        }
         return;
     }
-    if (standard) return;
+    if (standard)
+    {
+        return;
+    }
     bool clock = w.clockFormat.has_value();
     if (ImGui::Checkbox(Label("Game clock"), &clock))
     {
-        if (clock) { w.text.reset(); w.clockFormat = "{HH}:{mm}"; }
-        else w.clockFormat.reset();
+        if (clock)
+        {
+            w.text.reset();
+            w.clockFormat = "{HH}:{mm}";
+        }
+        else
+        {
+            w.clockFormat.reset();
+        }
         Changed();
     }
     if (clock)
     {
-        if (ImGui::InputText(Label("Clock format"), &*w.clockFormat)) Changed();
+        if (ImGui::InputText(Label("Clock format"), &*w.clockFormat))
+        {
+            Changed();
+        }
         ImGui::TextDisabled("%s", Tr("{HH} hours, {mm} minutes"));
         return;
     }

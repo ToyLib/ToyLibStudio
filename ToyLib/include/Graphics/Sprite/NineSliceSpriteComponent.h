@@ -65,18 +65,18 @@ public:
     float GetAlpha() const { return mAlpha; }
 
 private:
-    int   mTexWidth  { 0 };
-    int   mTexHeight { 0 };
+    int   mTexWidth{};
+    int   mTexHeight{};
 
     // left, top, right, bottom（テクスチャ px）
-    int   mBorder[4] { 0, 0, 0, 0 };
-    float mCornerScale { 1.0f };
+    int   mBorder[4]{0, 0, 0, 0};
+    float mCornerScale{1.0f};
 
-    Vector2 mSize   { Vector2::Zero };
-    Vector3 mOffset { Vector3::Zero };
+    Vector2 mSize{};
+    Vector3 mOffset{};
 
-    Vector3 mColor { 1.0f, 1.0f, 1.0f };
-    float   mAlpha { 1.0f };
+    Vector3 mColor{1.0f, 1.0f, 1.0f};
+    float   mAlpha{1.0f};
 };
 
 } // namespace toy

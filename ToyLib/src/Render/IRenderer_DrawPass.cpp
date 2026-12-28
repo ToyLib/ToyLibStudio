@@ -192,7 +192,10 @@ void IRenderer::Draw(IRenderOverlay* overlay)
 void IRenderer::StoreSpotShadows(int* flags, float* vp0, float* vp1) const
 {
     // キャプチャはメインカメラとライトの選別順が異なる。
-    if (!mEnableShadow || mIsDrawingCapture) return;
+    if (!mEnableShadow || mIsDrawingCapture)
+    {
+        return;
+    }
     static_assert(kSpotShadowCount == 2);
     flags[1] = mSpotShadowLights[0];
     flags[2] = mSpotShadowLights[1];
@@ -210,7 +213,9 @@ void IRenderer::BuildFrameQueue(const Actor* hidden)
         mSpotShadowLights.fill(0);
         mActiveShadowMaps = kShadowCascadeCount;
         if (mEnableShadow)
+        {
             mActiveShadowMaps += BuildSpotShadows(mViewLights, mSpotShadowLights, mSpotShadowVP);
+        }
     }
 
     std::array<Matrix4, kShadowMapCount> lightMatrices;

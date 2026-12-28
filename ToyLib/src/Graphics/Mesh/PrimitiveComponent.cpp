@@ -81,23 +81,33 @@ PrimitiveDrawMode PrimitiveComponent::GetDrawMode() const
 bool PrimitiveComponent::SetShape(const geometry::PrimitiveSpec& shape)
 {
     if (mShape == shape)
+    {
         return true;
+    }
     auto* app = GetOwner()->GetApp();
     const bool wire = shape.shape == Shape::Grid || mMode == PrimitiveDrawMode::Wire;
     auto buffer = app->GetAssetManager()->GetPrimitiveCache().Get(shape, wire);
     if (!buffer)
+    {
         return false;
+    }
 
     // 以前のフレームから参照されている可能性があるバッファを交換する。
     if (mShape)
+    {
         app->GetRenderer()->WaitIdle();
+    }
     mShape = shape;
     mLines.reset();
     SetMesh(nullptr);
     if (wire)
+    {
         mLines = std::move(buffer);
+    }
     else
+    {
         SetGeometry(std::move(buffer), mMaterial);
+    }
     return true;
 }
 
@@ -105,12 +115,16 @@ void PrimitiveComponent::SetDrawMode(PrimitiveDrawMode mode)
 {
     mMode = mode;
     if (!mShape)
+    {
         return;
+    }
     auto& cache = GetOwner()->GetApp()->GetAssetManager()->GetPrimitiveCache();
     if (GetDrawMode() == PrimitiveDrawMode::Wire)
     {
         if (!mLines)
+        {
             mLines = cache.Get(*mShape, true);
+        }
     }
     else if (!GetVertexArray(0))
     {
@@ -121,7 +135,9 @@ void PrimitiveComponent::SetDrawMode(PrimitiveDrawMode mode)
 void PrimitiveComponent::GatherRenderItems(RenderQueue& queue)
 {
     if (!mShape || !IsVisible())
+    {
         return;
+    }
     switch (GetDrawMode())
     {
     case PrimitiveDrawMode::Lit:
@@ -129,13 +145,17 @@ void PrimitiveComponent::GatherRenderItems(RenderQueue& queue)
         break;
     case PrimitiveDrawMode::Unlit:
         if (auto geometry = GetVertexArray(0))
+        {
             UnlitMeshComponent::QueueMesh(queue, *this, *geometry, {.color = GetColor(), .offset = GetLocalPosition()}, GetDrawOrder());
+        }
         break;
     case PrimitiveDrawMode::Wire:
         if (mLines && GetAlphaMultiplier() > 0)
+        {
             WireframeComponent::QueueSegments(queue, *this, *mLines, true,
                                               Matrix4::CreateTranslation(GetLocalPosition()) * GetOwner()->GetWorldTransform(),
                                               GetColor(), GetDrawOrder(), true);
+        }
         break;
     }
 }
@@ -143,7 +163,9 @@ void PrimitiveComponent::GatherRenderItems(RenderQueue& queue)
 void PrimitiveComponent::GatherShadowItems(RenderQueue& queue)
 {
     if (GetDrawMode() == PrimitiveDrawMode::Lit)
+    {
         MeshComponent::GatherShadowItems(queue);
+    }
 }
 
 } // namespace toy

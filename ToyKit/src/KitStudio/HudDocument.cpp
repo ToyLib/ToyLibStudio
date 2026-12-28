@@ -12,9 +12,15 @@ void HudDocument::Reload()
 {
     auto next = LoadHudAssignment(root, scene);
     // 初回に共有先が壊れていても、別の HUD に割り当て直せるようにする。
-    if (file.empty()) assignment = next;
+    if (file.empty())
+    {
+        assignment = next;
+    }
     auto loaded = ReadAssignedHud(next);
-    if (loaded.source.empty()) loaded.layout.id = scene;
+    if (loaded.source.empty())
+    {
+        loaded.layout.id = scene;
+    }
     file = next.layoutPath;
     assignment = std::move(next);
     source = std::move(loaded.source);
@@ -23,12 +29,20 @@ void HudDocument::Reload()
 
 void HudDocument::Save(const HudLayoutDesc& layout)
 {
-    if (file.empty()) throw std::runtime_error("No HUD loaded");
+    if (file.empty())
+    {
+        throw std::runtime_error("No HUD loaded");
+    }
     const auto current = LoadHudAssignment(root, scene);
     if (current.path != assignment.path || current.source != assignment.source ||
         current.layoutPath != file)
+    {
         throw std::runtime_error("Scene HUD changed on disk. Reload before saving.");
-    if (root.HudDestination(layout.id) != file) throw std::runtime_error("Invalid HUD destination");
+    }
+    if (root.HudDestination(layout.id) != file)
+    {
+        throw std::runtime_error("Invalid HUD destination");
+    }
     SaveHudLayout(root, layout, source);
     source = detail::ReadSourceFile(file);
     baseline = layout;
@@ -47,8 +61,14 @@ std::vector<std::string> HudDocument::PlayerResources() const
         try
         {
             const auto player = character::ReadCharacter(root.JsonSource(DefinitionPaths::Characters, path));
-            if (player.role != CharacterRole::Player) continue;
-            for (const auto& [id, desc] : player.resources) ids.insert(id);
+            if (player.role != CharacterRole::Player)
+            {
+                continue;
+            }
+            for (const auto& [id, desc] : player.resources)
+            {
+                ids.insert(id);
+            }
         }
         catch (const std::exception&)
         {
@@ -68,7 +88,9 @@ std::vector<std::string> HudDocument::AvailableHuds() const
         const auto& path = it->path();
         const auto id = path.stem().string();
         if (path.extension() == ".json" && id != scene && DefinitionPaths::ValidId(id) && it->is_regular_file(ec))
+        {
             ids.push_back(id);
+        }
     }
     std::sort(ids.begin(), ids.end());
     return ids;

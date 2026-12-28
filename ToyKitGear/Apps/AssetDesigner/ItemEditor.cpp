@@ -21,8 +21,8 @@ class ItemEditor final : public Editor
     std::string status, shown;
     std::vector<std::string> references;
     gear::ImGuiSystem::PanelHandle panel;
-    toy::Actor* actor = nullptr;
-    toy::NineSliceSpriteComponent* icon = nullptr;
+    toy::Actor* actor{};
+    toy::NineSliceSpriteComponent* icon{};
 
     void Refresh()
     {
@@ -32,7 +32,10 @@ class ItemEditor final : public Editor
 
     void Draw()
     {
-        if (gear::ImGuiSystem::Get(app)->IsEditorHidden()) return;
+        if (gear::ImGuiSystem::Get(app)->IsEditorHidden())
+        {
+            return;
+        }
         const auto size = ImGui::GetIO().DisplaySize;
         const float width = std::min(460.f, size.x * .5f);
         ImGui::SetNextWindowPos({size.x - width, 0});
@@ -48,9 +51,17 @@ class ItemEditor final : public Editor
             ImGui::InputText(Label("Category"), &draft.category);
             if (ImGui::BeginCombo(Label("Icon"), draft.icon.c_str()))
             {
-                if (ImGui::Selectable(Label("None"), draft.icon.empty())) draft.icon.clear();
+                if (ImGui::Selectable(Label("None"), draft.icon.empty()))
+                {
+                    draft.icon.clear();
+                }
                 for (const auto& path : document.Icons())
-                    if (ImGui::Selectable(path.c_str(), draft.icon == path)) draft.icon = path;
+                {
+                    if (ImGui::Selectable(path.c_str(), draft.icon == path))
+                    {
+                        draft.icon = path;
+                    }
+                }
                 ImGui::EndCombo();
             }
             ImGui::InputTextMultiline(Label("Description"), &draft.description, {0, 100});
@@ -59,8 +70,14 @@ class ItemEditor final : public Editor
             bool usable = draft.use.has_value();
             if (ImGui::Checkbox(Label("Usable item"), &usable))
             {
-                if (usable) draft.use.emplace().effects.emplace_back();
-                else draft.use.reset();
+                if (usable)
+                {
+                    draft.use.emplace().effects.emplace_back();
+                }
+                else
+                {
+                    draft.use.reset();
+                }
             }
             if (draft.use)
             {
@@ -82,7 +99,10 @@ class ItemEditor final : public Editor
             if (!document.IsNew())
             {
                 ImGui::SameLine();
-                if (ImGui::Button(Label("Delete"))) ImGui::OpenPopup("delete-item");
+                if (ImGui::Button(Label("Delete")))
+                {
+                    ImGui::OpenPopup("delete-item");
+                }
                 if (ImGui::BeginPopup("delete-item"))
                 {
                     ImGui::Text("%s  %s", Tr("Delete item?"), draft.id.c_str());
@@ -100,13 +120,22 @@ class ItemEditor final : public Editor
                         ImGui::CloseCurrentPopup();
                     }
                     ImGui::SameLine();
-                    if (ImGui::Button(Label("Cancel"))) ImGui::CloseCurrentPopup();
+                    if (ImGui::Button(Label("Cancel")))
+                    {
+                        ImGui::CloseCurrentPopup();
+                    }
                     ImGui::EndPopup();
                 }
             }
             ImGui::SeparatorText(Tr("Object references"));
-            for (const auto& ref : references) ImGui::TextUnformatted(ref.c_str());
-            if (!status.empty()) ImGui::TextWrapped("%s", status.c_str());
+            for (const auto& ref : references)
+            {
+                ImGui::TextUnformatted(ref.c_str());
+            }
+            if (!status.empty())
+            {
+                ImGui::TextWrapped("%s", status.c_str());
+            }
         }
         ImGui::End();
     }
@@ -114,7 +143,10 @@ public:
     ItemEditor(toy::Application& owner, const Project& project) : app(owner), document(project.Paths()) {}
     void Start(const Key& key) override
     {
-        if (!key.logical.empty()) document.Open(key.logical.stem().string());
+        if (!key.logical.empty())
+        {
+            document.Open(key.logical.stem().string());
+        }
         draft = document.Baseline();
         ResetHistory();
         Resume();
@@ -145,10 +177,16 @@ public:
         const auto area = toy::GetUIRootRect(app.GetRenderer());
         icon->SetOffset(Vector3{area.size.x * .4f - 80, area.size.y * .5f - 80, 0});
         icon->SetSize(Vector2{160, 160});
-        if (shown == draft.icon) return;
+        if (shown == draft.icon)
+        {
+            return;
+        }
         shown = draft.icon;
         icon->SetVisible(false);
-        if (shown.empty()) return;
+        if (shown.empty())
+        {
+            return;
+        }
         auto* assets = app.GetAssetManager();
         const auto [mount, file] = assets->SplitPath(shown);
         auto texture = assets->GetTexture(mount, file);

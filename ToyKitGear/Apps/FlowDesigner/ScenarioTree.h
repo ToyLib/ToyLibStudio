@@ -12,7 +12,7 @@ struct ScenarioTree
     std::map<fs::path, toy::kit::PhaseDesc> saved;
     std::map<fs::path, toy::kit::ScenePlacements> placements;
     std::map<fs::path, std::string> errors;
-    ScenarioScope scope = ScenarioScope::All;
+    ScenarioScope scope{ScenarioScope::All};
 
     void Refresh(const PhaseEditor& editor, const toy::kit::DefinitionPaths& paths)
     {
@@ -25,8 +25,13 @@ struct ScenarioTree
             {
                 const auto file = toy::kit::DefinitionPaths::SceneFileIn(scene, toy::kit::DefinitionPaths::SceneFile::Phases);
                 if (!paths.IsSceneDestination(file, toy::kit::DefinitionPaths::SceneFile::Phases))
+                {
                     throw std::invalid_argument("Invalid phase source: " + file.string());
-                if (!fs::exists(file)) continue;
+                }
+                if (!fs::exists(file))
+                {
+                    continue;
+                }
                 placements.emplace(scene, toy::kit::ReadScenePlacements(paths, scene));
                 saved.emplace(scene, toy::kit::ReadPhases(file));
             }
@@ -36,13 +41,19 @@ struct ScenarioTree
 
     const toy::kit::ScenePlacements& Placements(const PhaseEditor& editor, const fs::path& scene) const
     {
-        if (editor.draft.file.parent_path() == scene) return editor.draft.placements;
+        if (editor.draft.file.parent_path() == scene)
+        {
+            return editor.draft.placements;
+        }
         return placements.at(scene);
     }
 
     const toy::kit::PhaseDesc* Data(const PhaseEditor& editor, const fs::path& scene) const
     {
-        if (editor.draft.file.parent_path() == scene) return &editor.draft.data;
+        if (editor.draft.file.parent_path() == scene)
+        {
+            return &editor.draft.data;
+        }
         auto it = saved.find(scene);
         return it == saved.end() ? nullptr : &it->second;
     }
@@ -50,16 +61,31 @@ struct ScenarioTree
     std::set<std::string> References(const PhaseEditor& editor) const
     {
         std::set<std::string> ids;
-        if (scope == ScenarioScope::All) return ids;
+        if (scope == ScenarioScope::All)
+        {
+            return ids;
+        }
         for (const auto& scene : editor.scenes)
         {
-            if (scope != ScenarioScope::Unreferenced && scene != editor.draft.file.parent_path()) continue;
+            if (scope != ScenarioScope::Unreferenced && scene != editor.draft.file.parent_path())
+            {
+                continue;
+            }
             auto data = Data(editor,scene);
-            if (!data) continue;
+            if (!data)
+            {
+                continue;
+            }
             for (const auto& [id,phase] : data->phases)
             {
-                if (scope == ScenarioScope::Phase && id != editor.selected) continue;
-                for (const auto& row : phase.events) ids.insert(row.scenario);
+                if (scope == ScenarioScope::Phase && id != editor.selected)
+                {
+                    continue;
+                }
+                for (const auto& row : phase.events)
+                {
+                    ids.insert(row.scenario);
+                }
             }
         }
         return ids;
@@ -67,8 +93,14 @@ struct ScenarioTree
 
     bool Visible(const std::string& id, const std::set<std::string>& refs) const
     {
-        if (scope == ScenarioScope::All) return true;
-        if (scope == ScenarioScope::Unreferenced) return errors.empty() && !refs.contains(id);
+        if (scope == ScenarioScope::All)
+        {
+            return true;
+        }
+        if (scope == ScenarioScope::Unreferenced)
+        {
+            return errors.empty() && !refs.contains(id);
+        }
         return refs.contains(id);
     }
 
@@ -80,7 +112,10 @@ struct ScenarioTree
         {
             if (editor.draft.placements.interactions.contains(id) && phase.Present(id) && std::ranges::none_of(phase.events, [&](const auto& trigger) {
                 return trigger.target == id;
-            })) result.push_back(id);
+            }))
+            {
+                result.push_back(id);
+            }
         }
         return result;
     }

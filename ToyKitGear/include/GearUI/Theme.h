@@ -62,10 +62,12 @@ struct GraphColors
 inline GraphColors Graph()
 {
     if (IsLight())
+    {
         return {IM_COL32(235,241,245,255), IM_COL32(178,196,208,255), IM_COL32_WHITE,
                 IM_COL32(210,242,237,255), IM_COL32(94,122,144,255),
                 ImGui::GetColorU32(ImGuiCol_Text), ImGui::GetColorU32(ImGuiCol_TextDisabled),
                 ImGui::GetColorU32(Accent()), ImGui::GetColorU32(Info()), ImGui::GetColorU32(Warning())};
+    }
     return {IM_COL32(18,24,33,255), IM_COL32(54,67,82,255), IM_COL32(35,46,60,255),
             IM_COL32(29,75,75,255), IM_COL32(94,116,145,255), IM_COL32(234,241,251,255),
             IM_COL32(188,202,220,255), IM_COL32(103,226,192,255), IM_COL32(123,181,250,255),

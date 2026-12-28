@@ -11,7 +11,10 @@ using Json = nlohmann::json;
 
 EventRegistry EventDocument::Build(EventRegistry base) const
 {
-    for (const auto& event : events) base.Register(event);
+    for (const auto& event : events)
+    {
+        base.Register(event);
+    }
     return base;
 }
 
@@ -53,13 +56,25 @@ std::string EventsJson(const EventDocument& document)
     for (const auto& event : document.events)
     {
         Json item{{"name", event.name}};
-        if (!event.description.empty()) item["description"] = event.description;
-        if (event.defaultScope != EventScope::Scene) item["scope"] = ToString(event.defaultScope);
+        if (!event.description.empty())
+        {
+            item["description"] = event.description;
+        }
+        if (event.defaultScope != EventScope::Scene)
+        {
+            item["scope"] = ToString(event.defaultScope);
+        }
         for (const auto& field : event.fields)
         {
             Json value{{"name", field.name}, {"type", ToString(field.type)}};
-            if (!field.required) value["required"] = false;
-            if (!field.choices.empty()) value["choices"] = field.choices;
+            if (!field.required)
+            {
+                value["required"] = false;
+            }
+            if (!field.choices.empty())
+            {
+                value["choices"] = field.choices;
+            }
             item["fields"].push_back(std::move(value));
         }
         events.push_back(std::move(item));
@@ -75,16 +90,25 @@ EventDocument ReadEvents(const std::filesystem::path& file)
 
 void RegisterProjectEvents(EventRegistry& registry, const DefinitionPaths& paths)
 {
-    if (!paths.Enabled()) return;
+    if (!paths.Enabled())
+    {
+        return;
+    }
     const auto file = paths.Source(DefinitionPaths::Events());
-    if (std::filesystem::exists(file)) registry = ReadEvents(file).Build(registry);
+    if (std::filesystem::exists(file))
+    {
+        registry = ReadEvents(file).Build(registry);
+    }
 }
 
 EventRegistry ProjectEvents(const DefinitionPaths& paths)
 {
     EventRegistry registry;
     const auto file = paths.Source(DefinitionPaths::Events());
-    if (!paths.DataRoot().empty() && std::filesystem::exists(file)) registry = ReadEvents(file).Build(registry);
+    if (!paths.DataRoot().empty() && std::filesystem::exists(file))
+    {
+        registry = ReadEvents(file).Build(registry);
+    }
     return registry;
 }
 
@@ -102,14 +126,23 @@ void EventFile::Open(const std::filesystem::path& path)
 
 bool EventFile::ChangedOnDisk() const
 {
-    if (!std::filesystem::exists(file)) return source.has_value();
+    if (!std::filesystem::exists(file))
+    {
+        return source.has_value();
+    }
     return !source || ReadJsonSource(file) != *source;
 }
 
 void EventFile::Save(const DefinitionPaths& paths)
 {
-    if (file != paths.RequireDefinitionFile(DefinitionPaths::Events())) throw std::runtime_error("Invalid events destination");
-    if (file.empty()) throw std::logic_error("Open an event file before saving");
+    if (file != paths.RequireDefinitionFile(DefinitionPaths::Events()))
+    {
+        throw std::runtime_error("Invalid events destination");
+    }
+    if (file.empty())
+    {
+        throw std::logic_error("Open an event file before saving");
+    }
     SaveJsonDocument(file, source, EventsJson(data), Dirty());
     baseline = data;
 }

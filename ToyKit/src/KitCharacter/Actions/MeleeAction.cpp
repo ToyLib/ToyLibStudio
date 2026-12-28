@@ -17,7 +17,10 @@ public:
 private:
     void OnStarted(Character& body) override
     {
-        if (options.onStart) options.onStart();
+        if (options.onStart)
+        {
+            options.onStart();
+        }
         if (options.onHit)
         {
             hit = body.OnAttackHit().Subscribe([callback = options.onHit](const auto&) { callback(); });
@@ -61,7 +64,9 @@ ActionSpec MakePlayerMeleeAction(const CharacterDesc& data, const SkillDesc& ski
     options.onHit = [&body, &lights, sound, skill] {
         body.StartHitStop(skill.hitStop);
         if (!skill.light.empty() && body.SetLightEnabled(skill.light, true))
+        {
             lights[skill.light].Start(skill.flashSeconds);
+        }
         sound(skill.hit);
     };
     auto spec = MakeMeleeAction(data, std::move(options));

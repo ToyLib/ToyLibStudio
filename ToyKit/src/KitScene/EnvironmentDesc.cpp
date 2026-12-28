@@ -25,7 +25,10 @@ void EnvironmentDesc::Validate() const
 {
     const auto& d = *this;
     const auto require = [](bool valid, const char* key) {
-        if (!valid) throw std::invalid_argument(key);
+        if (!valid)
+        {
+            throw std::invalid_argument(key);
+        }
     };
     auto range = [](float value, float low, float high) {
         return std::isfinite(value) && low <= value && value <= high;

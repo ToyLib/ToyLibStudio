@@ -42,19 +42,19 @@ private:
     uint32_t FindMemoryType(uint32_t typeBits, VkMemoryPropertyFlags props) const;
 
 private:
-    VkPhysicalDevice mPhysicalDevice { VK_NULL_HANDLE };
+    VkPhysicalDevice mPhysicalDevice{VK_NULL_HANDLE};
     std::weak_ptr<class VKDeviceRetirement> mRetirement;
-    VkDevice         mDevice         { VK_NULL_HANDLE };
+    VkDevice         mDevice{VK_NULL_HANDLE};
 
-    VkFormat mColorFormat { VK_FORMAT_B8G8R8A8_UNORM };
+    VkFormat mColorFormat{VK_FORMAT_B8G8R8A8_UNORM};
 
     // Color (サイズ依存、リサイズ毎に作り直す)
-    VkImage        mColorImage   { VK_NULL_HANDLE };
-    VkDeviceMemory mColorMem     { VK_NULL_HANDLE };
-    VkImageView    mColorView    { VK_NULL_HANDLE };
+    VkImage        mColorImage{VK_NULL_HANDLE};
+    VkDeviceMemory mColorMem{VK_NULL_HANDLE};
+    VkImageView    mColorView{VK_NULL_HANDLE};
 
     // サイズに依存しないので使い回す
-    VkSampler      mColorSampler { VK_NULL_HANDLE };
+    VkSampler      mColorSampler{VK_NULL_HANDLE};
 };
 
 } // namespace toy

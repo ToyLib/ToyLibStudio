@@ -162,17 +162,17 @@ private:
     //=====================================================
     // CPU側（物理用）
     //=====================================================
-    unsigned int mNumVerts   { 0 };
-    unsigned int mNumIndices { 0 };
+    unsigned int mNumVerts{};
+    unsigned int mNumIndices{};
 
-    unsigned int mMaterialIndex { 0 };
+    unsigned int mMaterialIndex{};
 
     std::vector<Polygon> mPolygons;
 
     //-----------------------------------------------
     // GPU側：バックエンド実装へ委譲
     //-----------------------------------------------
-    unsigned int mStreamPointCapacity { 0 };
+    unsigned int mStreamPointCapacity{};
     std::unique_ptr<class IVertexArrayBackend> mBackend;
 
     //=====================================================
@@ -181,10 +181,10 @@ private:
     std::vector<uint8_t> mCpuVertexData;
     std::vector<uint8_t> mCpuIndexData;
 
-    uint32_t      mCpuVertexStrideBytes { 0 };
-    uint32_t      mCpuVertexCount       { 0 };
-    uint32_t      mCpuIndexCount        { 0 };
-    CpuVertexLayout mCpuLayout          { CpuVertexLayout::None };
+    uint32_t      mCpuVertexStrideBytes{};
+    uint32_t      mCpuVertexCount{};
+    uint32_t      mCpuIndexCount{};
+    CpuVertexLayout mCpuLayout{CpuVertexLayout::None};
 
 private:
     //-----------------------------------------------

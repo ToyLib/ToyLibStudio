@@ -282,14 +282,14 @@ private:
     toy::AssetManager& assets;
     toy::kit::DefinitionPaths paths;
     toy::SoundComponent* previewSound{};
-    bool previewGlow = false;
-    bool panelVisible = false;
-    bool previewFailed = false;
+    bool previewGlow{};
+    bool panelVisible{};
+    bool previewFailed{};
     toy::TextBillboardComponent* board;
     toy::GroundConformSpriteComponent* marker;
     std::vector<std::string> fonts, images, sounds;
-    int preview = 0;
-    bool dirty = true;
+    int preview{};
+    bool dirty{true};
     std::string warning;
 };
 

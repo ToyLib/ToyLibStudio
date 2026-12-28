@@ -38,7 +38,7 @@ protected:
     }
 
 private:
-    Actor* mOwner { nullptr };
+    Actor* mOwner{};
 };
 
 } // namespace toy

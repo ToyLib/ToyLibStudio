@@ -11,7 +11,9 @@ inline InteractionSpec ReadInteraction(const nlohmann::json& entry)
         entry.at("prompt").get<std::string>(), entry.value("requireGrounded", false),
         entry.at("signal").get<std::string>(), entry.value("itemId", std::string{})};
     if (!spec.IsCollect() && entry.contains("itemId"))
+    {
         throw std::invalid_argument("itemId requires Item.Collected");
+    }
     spec.Validate();
     return spec;
 }
@@ -21,7 +23,10 @@ inline nlohmann::json WriteInteraction(const InteractionSpec& spec)
     spec.Validate();
     nlohmann::json value{{"enabled", spec.enabled}, {"radius", spec.radius}, {"prompt", spec.prompt},
                          {"requireGrounded", spec.requireGrounded}, {"signal", spec.signal}};
-    if (spec.IsCollect()) value["itemId"] = spec.itemId;
+    if (spec.IsCollect())
+    {
+        value["itemId"] = spec.itemId;
+    }
     return value;
 }
 

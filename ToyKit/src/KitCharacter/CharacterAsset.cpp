@@ -13,7 +13,9 @@ Scripts ResolveGraphScripts(const CharacterResolver& resolver, const StateGraph&
     for (const auto& row : graph.states)
     {
         if (row.implementation == "Lua" && !scripts.contains(row.behavior))
+        {
             scripts.emplace(row.behavior, resolver.ResolveScript(resolver.registry.behaviors.at(row.behavior)));
+        }
     }
     return scripts;
 }
@@ -22,7 +24,10 @@ std::unique_ptr<Behavior> CreateBehavior(const CharacterRegistry& registry,
     const character::StateDefinition& row, const std::string& actor, const Scripts& scripts)
 {
     const auto& spec = registry.behaviors.at(row.behavior);
-    if (row.implementation != "Lua") return spec.create(registry.ResolveParameters(row));
+    if (row.implementation != "Lua")
+    {
+        return spec.create(registry.ResolveParameters(row));
+    }
     const auto& script = scripts.at(row.behavior);
     auto lua = MakeLuaStateBehavior(script.file, actor + "/" + row.id, script.source,
                                     script.modules);
@@ -36,11 +41,19 @@ PreparedBehaviors Prepare(const CharacterRegistry& registry, const StateGraph& g
     PreparedBehaviors result;
     for (const auto& row : graph.states)
     {
-        if (scriptsOnly && row.implementation != "Lua") continue;
+        if (scriptsOnly && row.implementation != "Lua")
+        {
+            continue;
+        }
         auto behavior = CreateBehavior(registry, row, actor, scripts);
-        if (!behavior) throw std::runtime_error("Cannot create " + row.behavior);
+        if (!behavior)
+        {
+            throw std::runtime_error("Cannot create " + row.behavior);
+        }
         if (auto error = behavior->PrepareEnter(); !error.empty())
+        {
             throw std::runtime_error(row.id + ": " + error);
+        }
         result.emplace(row.id, PreparedBehavior{registry.behaviors.at(row.behavior).requiredActions,
                                                  std::move(behavior)});
     }
@@ -53,7 +66,10 @@ SkillProjectiles ResolveSkills(CharacterDefinitions& definitions, const Definiti
     for (const auto& action : data.actions)
     {
         RequireIcon(paths, action.icon);
-        if (action.type == SkillType::Melee || result.contains(action.projectile)) continue;
+        if (action.type == SkillType::Melee || result.contains(action.projectile))
+        {
+            continue;
+        }
         result.emplace(action.projectile, definitions.Projectile(paths, action.projectile));
     }
     return result;
@@ -65,7 +81,9 @@ std::unique_ptr<Behavior> ResolveBehavior(const CharacterResolver& resolver,
 {
     Scripts scripts;
     if (row.implementation == "Lua")
+    {
         scripts.emplace(row.behavior, resolver.ResolveScript(resolver.registry.behaviors.at(row.behavior)));
+    }
     return CreateBehavior(resolver.registry, row, actor, scripts);
 }
 
@@ -77,7 +95,10 @@ PreparedBehaviors ResolveScripts(const CharacterResolver& resolver, const StateG
 
 CharacterTemplate ResolveCharacterTemplate(CharacterResolver resolver, const CharacterDesc& data, const StateGraph* draft)
 {
-    if (data.role == CharacterRole::None) throw std::invalid_argument("Character runtime requires a role");
+    if (data.role == CharacterRole::None)
+    {
+        throw std::invalid_argument("Character runtime requires a role");
+    }
     auto& registry = resolver.registry;
     registry.Standard(data);
     const auto id = registry.GraphId(data);
@@ -106,9 +127,13 @@ CharacterTemplate ResolveCharacterTemplate(CharacterResolver resolver, const Cha
         const auto& definition = selected ? *selected : *native;
         ValidateCharacterGraph(registry, data, definition);
         if (auto reason = registry.UnlinkedDependency(definition); !reason.empty())
+        {
             throw std::invalid_argument(reason);
+        }
         if (data.role == CharacterRole::Player && registry.skillProjectiles)
+        {
             registry.skillProjectiles = ResolveSkills(definitions, paths, data);
+        }
         StateGraph graph = definition;
         auto scripts = ResolveGraphScripts(resolver, graph);
         return {data, std::move(registry), std::move(graph), std::move(scripts)};

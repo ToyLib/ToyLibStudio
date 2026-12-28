@@ -18,24 +18,24 @@ namespace toy::kit {
 struct StaticObjectDesc
 {
     std::string model;
-    bool        toonRender { false };
+    bool        toonRender{};
 
     // 配置物全体の倍率は actorScale、メッシュ固有の倍率は meshScale で指定する。
     // メッシュの倍率を判定箱にも反映する場合は colliderFromMeshComponent を有効にする。
-    float actorScale  { 1.0f };
-    float meshScale   { 1.0f };
+    float actorScale{1.0f};
+    float meshScale{1.0f};
 
     // コライダーの構築方法
     //  false: メッシュアセットの頂点配列から直接（actorScale の影響を受けない）
     //  true : MeshComponent（meshScale 適用後）から
-    bool colliderFromMeshComponent { false };
+    bool colliderFromMeshComponent{};
 
-    Vector3  colliderOffset { Vector3::Zero };
-    Vector3  colliderScale  { Vector3::One };
-    uint32_t colliderFlags  { 0 };
+    Vector3  colliderOffset{};
+    Vector3  colliderScale{Vector3::One};
+    uint32_t colliderFlags{};
 
     // 地面に沈める/乗せるなど、生成時に一度だけ重力で落ち着かせたい場合に使う
-    bool useGravity { false };
+    bool useGravity{};
     std::vector<LocalLightDesc> lights;
     std::optional<InteractionSpec> interaction;
 };

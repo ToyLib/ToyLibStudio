@@ -31,9 +31,9 @@ public:
     static unsigned int NativeID(const class Texture& texture);
 
 private:
-    unsigned int mTextureID { 0 };
-    int mWidth  { 0 };
-    int mHeight { 0 };
+    unsigned int mTextureID{};
+    int mWidth{};
+    int mHeight{};
 
     // 同値スキップ用（GL実装側に寄せる）
     

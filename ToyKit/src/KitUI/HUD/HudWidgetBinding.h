@@ -14,8 +14,8 @@ void BindWidget(Actor& owner, HudBindings& hud, std::string id, HudSlotType type
 // 描画に依存しないゲージの表示状態。再配置しても進捗と親の表示条件を保つ。
 struct GaugeState
 {
-    float width = 0, height = 0, ratio = 0;
-    bool visible = true;
+    float width{}, height{}, ratio{};
+    bool visible{true};
 
     float Resize(const UIRect& rect)
     {

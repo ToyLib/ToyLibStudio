@@ -41,7 +41,7 @@ private:
     bool LoadFile(const std::string& path);
     DefinitionPaths paths;
     std::string mSceneID;
-    std::string mPresetID = "Default";
+    std::string mPresetID{"Default"};
     Snapshot mCurrent;
 };
 

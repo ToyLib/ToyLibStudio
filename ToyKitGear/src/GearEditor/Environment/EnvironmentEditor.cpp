@@ -78,8 +78,14 @@ void EditEnvironment(EnvironmentRuntime& env, TimeOfDaySystem& clock, bool pause
         bool enabled = d.postEffect.has_value();
         if (ImGui::Checkbox(Label("Override stage effect"), &enabled))
         {
-            if (enabled) d.postEffect.emplace();
-            else d.postEffect.reset();
+            if (enabled)
+            {
+                d.postEffect.emplace();
+            }
+            else
+            {
+                d.postEffect.reset();
+            }
             changed = true;
         }
         if (d.postEffect)
@@ -107,7 +113,9 @@ void EditEnvironment(EnvironmentRuntime& env, TimeOfDaySystem& clock, bool pause
         bool editTime = ImGui::SliderInt(Label(paused ? "Time of day" : "Start"), &minutes, 0, 1439,
                                          label, ImGuiSliderFlags_AlwaysClamp);
         if (paused && minutes != start && ImGui::SmallButton(Label("Use current time as start")))
+        {
             editTime = true;
+        }
         if (editTime)
         {
             d.time.hour = minutes / 60;
@@ -349,12 +357,17 @@ void EnvironmentEditor::DrawContents(Application& app, EnvironmentEditing& env, 
     }
     ImGui::SameLine();
     if (ImGui::Button(Label("Add spot light")))
+    {
         env.Runtime().AddLight({.name = "Spot", .type = LocalLightType::Spot});
+    }
     const auto& lights = lighting->GetPointLights();
     auto& entries = env.Runtime().Settings().lighting.localLights;
     std::unordered_map<const PointLightComponent*, size_t> fixed;
     fixed.reserve(entries.size());
-    for (size_t i = 0; i < entries.size(); ++i) fixed.emplace(env.Runtime().Light(i), i);
+    for (size_t i = 0; i < entries.size(); ++i)
+    {
+        fixed.emplace(env.Runtime().Light(i), i);
+    }
 
     const auto selected = lighting->SelectLocalLights(app.GetRenderer()->GetCameraPosition());
     const auto drawn = std::count_if(selected.begin(), selected.end(), [](auto* l) { return l != nullptr; });
@@ -418,7 +431,10 @@ void EnvironmentEditor::DrawContents(Application& app, EnvironmentEditing& env, 
             ImGui::TreePop();
         }
         ImGui::PopID();
-        if (replaced) break; // 登録リストが変更された。
+        if (replaced)
+        {
+            break; // 登録リストが変更された。
+        }
         if (remove)
         {
             env.Runtime().RemoveLight(entry->second);

@@ -25,8 +25,8 @@ namespace toy::kit {
 struct Collider
 {
     bool operator==(const Collider&) const = default;
-    std::array<float, 3> offset { 0, 0, 0 };
-    std::array<float, 3> scale  { 1, 1, 1 };
+    std::array<float, 3> offset{0, 0, 0};
+    std::array<float, 3> scale{1, 1, 1};
 };
 
 enum class CharacterRole { None, Player, NPC, Enemy, Companion };
@@ -73,18 +73,18 @@ struct AppearanceDesc
     std::string font;
     std::string candidateTexture;
     std::string lockedTexture;
-    bool fitToGroundPlane { true };
+    bool fitToGroundPlane{true};
     std::string rootBone;
-    float nameHeight               { 4 };
-    bool useSceneNameBoard         { true };
-    float nameMaxDistance          { 0.0f }; // 0: 常時表示
-    float nameFadeDistance         { 0.0f }; // 最大距離の手前でフェードする幅
-    bool toon                      { false };
-    float contour                  { 1 };
-    int fontSize                   { 40 };
-    std::array<float, 3> invulnerableGlowColor { 0, 0, 0 };
-    std::array<float, 3> nameColor { 1, 0, 0 };
-    bool showHpOnNameBoard         { true };
+    float nameHeight{4};
+    bool useSceneNameBoard{true};
+    float nameMaxDistance{}; // 0: 常時表示
+    float nameFadeDistance{}; // 最大距離の手前でフェードする幅
+    bool toon{};
+    float contour{1};
+    int fontSize{40};
+    std::array<float, 3> invulnerableGlowColor{0, 0, 0};
+    std::array<float, 3> nameColor{1, 0, 0};
+    bool showHpOnNameBoard{true};
     std::vector<CharacterLightDesc> lights;
 };
 
@@ -92,10 +92,10 @@ struct AppearanceDesc
 struct VisionDesc
 {
     bool operator==(const VisionDesc&) const = default;
-    float fov { 60 };
-    float distance { 15 };
-    float nearDistance { 4 };
-    bool requireLOS { false };
+    float fov{60};
+    float distance{15};
+    float nearDistance{4};
+    bool requireLOS{};
 };
 
 // 攻撃判定と相手へ渡す値。個体の状態は parameters で独立して指定する。
@@ -103,14 +103,14 @@ struct CombatDesc
 {
     bool operator==(const CombatDesc&) const = default;
     IntParameters hitParameters;
-    Collider attack { {0, 0, 0.6f}, {0.6f, 1, 0.6f} };
+    Collider attack{{0, 0, 0.6f}, {0.6f, 1, 0.6f}};
     toy::Knockback knockback;
 };
 
 struct ResourceDesc
 {
-    float maximum = 100;
-    float regenPerSecond = 0;
+    float maximum{100};
+    float regenPerSecond{};
     bool operator==(const ResourceDesc&) const = default;
 };
 
@@ -120,7 +120,7 @@ enum class SkillType { Melee, Heal, FireProjectile };
 struct SkillSound
 {
     std::string path;
-    float volume = 1;
+    float volume{1};
     bool operator==(const SkillSound&) const = default;
 };
 
@@ -128,22 +128,22 @@ struct SkillSound
 struct SkillDesc
 {
     std::string id;
-    SkillType type = SkillType::Melee;
-    float start = .3f, end = .55f;
-    bool trail = false;
+    SkillType type{SkillType::Melee};
+    float start{.3f}, end{.55f};
+    bool trail{};
     SkillSound cast, hit;
-    float range = 3, approach = 0, hitStop = 0, flashSeconds = 0;
+    float range{3}, approach{}, hitStop{}, flashSeconds{};
     std::string light;
     std::string resource, projectile;
-    int motion = 0;
-    SkillCategory category = SkillCategory::Physical;
+    int motion{};
+    SkillCategory category{SkillCategory::Physical};
     std::string name, description, icon;
-    int sortOrder = 0;
-    bool usableFromMenu = false;
+    int sortOrder{};
+    bool usableFromMenu{};
     std::vector<GameplayEffectDesc> effects;
     std::optional<int> damage; // 技ごとに飛翔体のダメージを上書きする場合だけ指定。
-    float cost = 0, cooldown = 0, forward = 0, height = 0;
-    bool requireTarget = false;
+    float cost{}, cooldown{}, forward{}, height{};
+    bool requireTarget{};
     bool operator==(const SkillDesc&) const = default;
 };
 
@@ -160,13 +160,13 @@ struct CharacterDesc
     std::vector<SkillDesc> actions;
     std::vector<CharacterMarker> markers;
     std::string footstepSound;
-    float footstepVolume  { 1.0f };
-    bool invulnerableDuringAttack { false };
-    bool enableGroundPose { false };
+    float footstepVolume{1.0f};
+    bool invulnerableDuringAttack{};
+    bool enableGroundPose{};
     std::string id;
     std::string name;
-    float scale    { 1 };
-    float yaw      { 180 };
+    float scale{1};
+    float yaw{180};
     Collider body;
     VisionDesc vision;
     std::optional<CombatDesc> combat;
@@ -175,9 +175,9 @@ struct CharacterDesc
     std::vector<SceneSlotDesc> sceneSlots;
     MotionDesc motions;
     AppearanceDesc appearance;
-    CharacterRole role { CharacterRole::None };
+    CharacterRole role{CharacterRole::None};
     std::optional<PlayerControlDesc> player;
-    float turnSpeedDegPerSec { DefaultTurnSpeedDegPerSec }; // Agent の旋回速度。0 なら即時旋回。
+    float turnSpeedDegPerSec{DefaultTurnSpeedDegPerSec}; // Agent の旋回速度。0 なら即時旋回。
 
     bool UsesAgentMovement() const
     {

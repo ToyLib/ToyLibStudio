@@ -29,7 +29,10 @@ void AudioPanel::Draw(Application& app, SceneFileControls& files)
     if (action == SceneFileBar::Action::Save)
     {
         const bool saved = mScene.Editing().SaveAudio(bgm);
-        if (saved) mPreviewFailed = false;
+        if (saved)
+        {
+            mPreviewFailed = false;
+        }
         mStatus = saved ? Tr("Saved") : Tr("Save failed. Check file and values.");
     }
     files.SaveAs(action, toy::kit::DefinitionPaths::SceneFile::Audio, mStatus, [&](const std::string& path) {
@@ -69,8 +72,14 @@ void AudioPanel::DrawBGM(Application& app)
         audioSystem.StopMusic(toy::MusicLayer::Preview);
         mPreviewFailed = false;
     }
-    if (bgm.mode != BGMMode::Play) return;
-    if (before.volume != bgm.volume) audioSystem.SetLayerVolume(MusicLayer::Preview, bgm.volume);
+    if (bgm.mode != BGMMode::Play)
+    {
+        return;
+    }
+    if (before.volume != bgm.volume)
+    {
+        audioSystem.SetLayerVolume(MusicLayer::Preview, bgm.volume);
+    }
     ImGui::BeginDisabled(!bgm.Valid());
     if (ImGui::Button(Label("Preview##bgm")))
     {

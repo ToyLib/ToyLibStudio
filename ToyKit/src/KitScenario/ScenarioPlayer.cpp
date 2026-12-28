@@ -48,11 +48,23 @@ void ScenarioPlayer::Play(EventBus& bus, Present present, ScenarioDesc scenario,
     mOnEnd = [&bus, id = mScenario.eventID, done = std::move(onEnd), defer = std::move(defer)](const ScenarioRoute& route) {
         auto finish = [&bus, id, route, done] {
             bus.EmitSignal(Events::Scenario::Finished, {{"eventID", id}});
-            if (route.emission) bus.EmitSignal(*route.emission);
-            if (done) done();
+            if (route.emission)
+            {
+                bus.EmitSignal(*route.emission);
+            }
+            if (done)
+            {
+                done();
+            }
         };
-        if (defer) defer(std::move(finish));
-        else finish();
+        if (defer)
+        {
+            defer(std::move(finish));
+        }
+        else
+        {
+            finish();
+        }
     };
     mOnCamera = std::move(onCamera);
     mOnEnvironment = std::move(onEnvironment);

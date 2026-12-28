@@ -19,7 +19,9 @@ void IScene::SetEnvironment(EnvironmentDesc settings)
 void IScene::SetAudio(SceneAudioDesc settings)
 {
     if (mCodeAudio || !mEditing.Audio().Path().empty())
+    {
         throw std::logic_error("Scene audio is already initialized");
+    }
     mAudio.Apply(mApp->GetAudioSystem(), std::move(settings));
     mCodeAudio = true;
 }

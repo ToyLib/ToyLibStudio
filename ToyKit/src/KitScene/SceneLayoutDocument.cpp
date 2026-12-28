@@ -293,9 +293,15 @@ PlacementDesc ReadPlacement(const Json& obj, bool typed)
     }
     // 配置の種類に応じた制約は C++ と同じ検証に委ねる。
     auto readId = [&](const char* key, std::string& id) {
-        if (!obj.contains(key)) return;
+        if (!obj.contains(key))
+        {
+            return;
+        }
         id = obj.at(key).get<std::string>();
-        if (id.empty()) throw std::invalid_argument(std::string("Invalid ") + key);
+        if (id.empty())
+        {
+            throw std::invalid_argument(std::string("Invalid ") + key);
+        }
     };
     readId("patrolGroup", item.patrolGroup);
     readId("targetId", item.targetId);
@@ -381,9 +387,15 @@ SceneLayoutDesc detail::DecodeSceneLayout(const Json& root)
                                  "fixedCamera", "staging", "nameBoard", "postEffect", "background2D", "playArea", "ground", "markers", "player",
             "particles", "staticObjects", "companions", "npcs", "spawners"});
         location = "capturePresets";
-        if (root.contains(location)) root.at(location).get_to(scene.capturePresets);
+        if (root.contains(location))
+        {
+            root.at(location).get_to(scene.capturePresets);
+        }
         location = "boundaryColor";
-        if (root.contains(location)) scene.boundaryColor = ReadVector(root, "boundaryColor");
+        if (root.contains(location))
+        {
+            scene.boundaryColor = ReadVector(root, "boundaryColor");
+        }
         location = "allowPause";
         scene.allowPause = root.value("allowPause", true);
         location = "debugDraw";
@@ -393,7 +405,10 @@ SceneLayoutDesc detail::DecodeSceneLayout(const Json& root)
         {
             const auto& style = root.at(location);
             detail::CheckKeys(style, {"fontSize", "choiceWidth"});
-            if (!style.at("fontSize").is_number_integer()) throw std::invalid_argument("expected integer fontSize");
+            if (!style.at("fontSize").is_number_integer())
+            {
+                throw std::invalid_argument("expected integer fontSize");
+            }
             scene.dialogueStyle = DialogueStyle{style.at("fontSize"), style.at("choiceWidth")};
         }
         if (root.contains("fixedCamera"))
@@ -614,7 +629,10 @@ bool SaveSceneLayout(const DefinitionPaths& paths, const SceneLayoutDocument& do
         return false;
     }
 
-    if (!paths.IsSceneDestination(document.path, DefinitionPaths::SceneFile::Layout)) return false;
+    if (!paths.IsSceneDestination(document.path, DefinitionPaths::SceneFile::Layout))
+    {
+        return false;
+    }
     return detail::SaveJson(document.path, root, document.isNew ? "" : document.sourceJson);
 }
 

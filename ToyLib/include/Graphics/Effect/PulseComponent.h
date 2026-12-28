@@ -17,18 +17,18 @@ class PulseComponent final : public VisualComponent
 public:
     struct Desc
     {
-        Vector3 color { 1.0f, 1.0f, 1.0f };
-        Quaternion rotation { Quaternion::Identity }; // XZ 平面のリングを回転する単位クォータニオン。
-        float duration { 0.6f }; // 秒。
-        float startRadius { 0.25f };
-        float endRadius { 1.5f };
-        float ringOpacity { 0.92f };
-        float haloSize { 0.0f }; // 正の値でカメラを向く加算合成の光を表示する。
-        float haloOpacity { 0.65f };
-        float trailDelay { 0.0f }; // 正の秒数で遅れて広がるリングを追加する。
-        float trailOpacity { 0.18f };
-        int priority { 0 };
-        bool useFog { false };
+        Vector3 color{1.0f, 1.0f, 1.0f};
+        Quaternion rotation{Quaternion::Identity}; // XZ 平面のリングを回転する単位クォータニオン。
+        float duration{0.6f}; // 秒。
+        float startRadius{0.25f};
+        float endRadius{1.5f};
+        float ringOpacity{0.92f};
+        float haloSize{}; // 正の値でカメラを向く加算合成の光を表示する。
+        float haloOpacity{0.65f};
+        float trailDelay{}; // 正の秒数で遅れて広がるリングを追加する。
+        float trailOpacity{0.18f};
+        int priority{};
+        bool useFog{};
     };
 
     explicit PulseComponent(Actor* owner, int drawOrder = 104,
@@ -51,7 +51,7 @@ private:
         Vector3 position;
         Desc desc;
         Matrix4 transform;
-        float age { 0.0f };
+        float age{};
     };
 
     std::size_t mCapacity;

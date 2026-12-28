@@ -12,8 +12,8 @@ namespace toy::kit {
 // 非所有。粒子の付属光は粒子の再生状態に従うため、単独光のときだけ light を保持する。
 struct EffectAttachment
 {
-    ParticleComponent* particle {};
-    PointLightComponent* light {};
+    ParticleComponent* particle{};
+    PointLightComponent* light{};
     void SetVisible(bool visible) const;
 };
 

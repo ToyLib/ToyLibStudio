@@ -247,16 +247,23 @@ void CharacterRuntime::EmitSignal(EventEmissionDesc emission)
         signal.target = locked ? Prefab::TargetId(locked) : context.target.InstanceId();
     }
     if (auto bus = sceneEvents.lock(); bus && actorSlot.Connected())
+    {
         Send(*bus, std::move(signal));
+    }
     else if (starting)
+    {
         initialEvents.push_back(std::move(signal));
+    }
 }
 
 void CharacterRuntime::Send(EventBus& bus, PendingSignal signal)
 {
     const auto& emission = signal.emission;
     const auto scope = emission.scope ? *emission.scope : bus.Registry().Get(emission.event).defaultScope;
-    if (scope == EventScope::Target && !signal.target) return;
+    if (scope == EventScope::Target && !signal.target)
+    {
+        return;
+    }
     bus.EmitSignal(std::move(signal.emission),std::move(signal.source),
                    scope == EventScope::Target ? signal.target : 0);
 }
@@ -269,7 +276,10 @@ void EventInbox::Push(const Event& event)
         auto it = std::ranges::find_if(entries, [](const Event& e) {
             return e.name != Events::Character::ExitRequested;
         });
-        if (it == entries.end()) return;
+        if (it == entries.end())
+        {
+            return;
+        }
         entries.erase(it);
     }
     entries.push_back(event);
@@ -277,11 +287,16 @@ void EventInbox::Push(const Event& event)
 
 void CharacterRuntime::Receive(const Event& event)
 {
-    if (event.scope == EventScope::Self && !event.source.state.empty() && event.source.state != context.owner) return;
+    if (event.scope == EventScope::Self && !event.source.state.empty() && event.source.state != context.owner)
+    {
+        return;
+    }
     const bool pendingExit = event.name == Events::Character::ExitRequested &&
                              body.GetLifecycleState() == LifecycleState::Spawning;
     if ((body.IsActive() || pendingExit) && !body.IsDefeated() && machine.Depth())
+    {
         context.events.Push(event);
+    }
 }
 
 void CharacterRuntime::AttachEventBus(const std::shared_ptr<EventBus>& bus)
@@ -291,12 +306,17 @@ void CharacterRuntime::AttachEventBus(const std::shared_ptr<EventBus>& bus)
         throw std::invalid_argument("Missing scene event bus");
     }
     const auto id = body.GetTargetHandle().InstanceId();
-    for (const auto& name : eventReferences) bus->Registry().Get(name);
+    for (const auto& name : eventReferences)
+    {
+        bus->Registry().Get(name);
+    }
     ValidateSceneSlots(subscriptions, &bus->Registry());
     auto receive = [this](const Event& event) { Receive(event); };
     std::vector<Connection> connections;
     for (const auto& slot : subscriptions)
+    {
         connections.push_back(bus->ConnectSceneSlot(id, slot, receive));
+    }
     actorSlot = bus->ConnectActor(id, receive);
     sceneSlots = std::move(connections);
     context.events.clear();
@@ -341,7 +361,10 @@ void CharacterRuntime::Select(const std::string& id)
     }
     else if (binding.schema == "ToyKit.ExitStage")
     {
-        for (const auto& p : character::ExitStageParameters) tuning.exitStage.*p.member = binding.args.at(p.key);
+        for (const auto& p : character::ExitStageParameters)
+        {
+            tuning.exitStage.*p.member = binding.args.at(p.key);
+        }
     }
     else if (binding.schema == "ToyKit.Flee" || binding.schema == "ToyKit.Preset.TimedFlee")
     {
@@ -489,11 +512,15 @@ void CharacterRuntime::Advance(float dt, bool runAgent)
 void CharacterRuntime::ReloadScripts(PreparedBehaviors prepared)
 {
     if (machine.Depth() != 1)
+    {
         throw std::runtime_error("Resume before reloading scripts");
+    }
     for (const auto& [id, next] : prepared)
     {
         if (!next.instance || !std::ranges::is_permutation(bindings.at(id).actions, next.actions))
+        {
             throw std::runtime_error(id + ": Actions changed. Stop and Play to rebuild the character.");
+        }
     }
     for (auto& [id, next] : prepared)
     {

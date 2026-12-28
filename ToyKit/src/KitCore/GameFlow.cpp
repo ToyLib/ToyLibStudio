@@ -51,9 +51,15 @@ bool GameFlow::StartFlow(FlowDefinition definition)
 
 bool GameFlow::StartFlowImpl(FlowDefinition definition, FlowSource source)
 {
-    if (mCurrentScene || mState != FlowState::Running) return false;
+    if (mCurrentScene || mState != FlowState::Running)
+    {
+        return false;
+    }
     // ファイル由来の定義は読み込み時に検証済み。どちらの経路でも全シーンの登録をここで確認する。
-    if (source == FlowSource::Caller) definition.Validate(&mBus->Registry());
+    if (source == FlowSource::Caller)
+    {
+        definition.Validate(&mBus->Registry());
+    }
     for (const auto& [id, node] : definition.scenes)
     {
         if (!HasScene(id))
@@ -73,12 +79,23 @@ bool GameFlow::StartFlowImpl(FlowDefinition definition, FlowSource source)
 
 bool GameFlow::HandleEvent(const Event& event)
 {
-    if (!mCurrentScene || !mCurrentScene->mRegistered || mPendingScene || !ReachesSceneTransitions(event.scope)) return false;
+    if (!mCurrentScene || !mCurrentScene->mRegistered || mPendingScene || !ReachesSceneTransitions(event.scope))
+    {
+        return false;
+    }
     auto it = mDefinition.scenes.find(mCurrentScene->mSceneID);
-    if (it == mDefinition.scenes.end()) return false;
+    if (it == mDefinition.scenes.end())
+    {
+        return false;
+    }
     const auto& routes = it->second.routes;
     for (size_t i = 0; i < routes.size(); ++i)
-        if (routes[i].when.Advance(event, mRouteCounts[i])) return RequestChange(routes[i].target);
+    {
+        if (routes[i].when.Advance(event, mRouteCounts[i]))
+        {
+            return RequestChange(routes[i].target);
+        }
+    }
     return false;
 }
 
@@ -114,9 +131,15 @@ bool GameFlow::RequestRestart()
 
 bool GameFlow::RequestPhaseStart(const std::string& id, const std::string& phase)
 {
-    if (!IsSceneReady() || phase.empty()) return false;
+    if (!IsSceneReady() || phase.empty())
+    {
+        return false;
+    }
     auto scene = id.empty() ? mCurrentScene->CreateSceneReload() : CreateScene(id);
-    if (!scene) return false;
+    if (!scene)
+    {
+        return false;
+    }
     scene->mEntryPhase = phase;
     RequestChange(std::move(scene));
     return true;
@@ -490,9 +513,13 @@ void GameFlow::OpenPauseMenu()
         }
     }
     for (auto& item : mCurrentScene->PauseActions(mPauseDesc.menuId))
+    {
         items.push_back(std::move(item));
+    }
     for (const auto& item : mPauseDesc.items)
+    {
         items.push_back(mCurrentScene->BindMenuAction(item, "pause", true, mPauseHandler));
+    }
 
     if (mPauseDesc.restart && mCurrentScene && mCurrentScene->mRegistered)
     {

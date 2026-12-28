@@ -60,8 +60,8 @@ private:
             mState = State::TimedOut;
         }
     }
-    State mState = State::Ready;
-    double mLimit, mElapsed = 0, mPenalty = 0;
+    State mState{State::Ready};
+    double mLimit, mElapsed{}, mPenalty{};
 };
 
 } // namespace toy::kit

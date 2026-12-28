@@ -118,13 +118,13 @@ private:
     std::string mRawText;
 
     // レイアウト条件（外部から注入）
-    Vector2 mBoxSize    { 640.0f, 160.0f };
-    Vector2 mPadding    { 16.0f, 16.0f };
-    int     mLineGapPx  { 2 };
+    Vector2 mBoxSize{640.0f, 160.0f};
+    Vector2 mPadding{16.0f, 16.0f};
+    int     mLineGapPx{2};
 
     // ページ分割結果（各ページは “表示用の完成文字列”）
     std::vector<std::string> mPages;
-    int mCurrentPage { 0 };
+    int mCurrentPage{};
 
     //--------------------------------------------------------------------------
     // Typewriter state
@@ -135,16 +135,16 @@ private:
     // ※UTF-8 の “文字数” と substr の “バイト数” を混同しないこと！
     //   表示には mCharEnds を使って “文字数→バイト長” に変換する。
     //--------------------------------------------------------------------------
-    float  mCharSpeed { 30.0f };     // chars/sec
-    float  mCharAcc   { 0.0f };
-    bool   mTyping    { false };
+    float  mCharSpeed{30.0f};     // chars/sec
+    float  mCharAcc{};
+    bool   mTyping{};
 
     // i文字目までの “バイト長” を格納（UTF-8境界）
     // 例：mCharEnds[0] = 1文字目までのバイト数
     std::vector<size_t> mCharEnds;
 
     // 現在ページで表示中の文字数。0 のときは mCharEnds を参照せず空文字列を表示する。
-    size_t mVisibleCharCount { 0 };
+    size_t mVisibleCharCount{};
 };
 
 } // namespace toy

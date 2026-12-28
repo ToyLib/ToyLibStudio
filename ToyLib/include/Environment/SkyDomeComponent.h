@@ -21,7 +21,7 @@ protected:
     virtual void FillSkyPayload(struct SkyDomePayload&) const {}
     std::unique_ptr<VertexArray>      mSkyVAO;
 
-    float mSkyScale { 200.0f };
+    float mSkyScale{200.0f};
 };
 
 } // namespace toy

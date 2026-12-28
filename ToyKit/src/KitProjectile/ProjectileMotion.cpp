@@ -44,9 +44,18 @@ Vector3 ProjectileMotion::StepDisplacement(const Vector3& position, float dt, co
         {
             const auto action = mBehavior({mElapsed, dt, locked});
             mElapsed += dt;
-            if (action == "Stop") return Vector3::Zero;
-            if (action == "Straight") home = false;
-            else if (action != "Home") throw std::invalid_argument("Unknown flight action: " + action);
+            if (action == "Stop")
+            {
+                return Vector3::Zero;
+            }
+            if (action == "Straight")
+            {
+                home = false;
+            }
+            else if (action != "Home")
+            {
+                throw std::invalid_argument("Unknown flight action: " + action);
+            }
         }
         catch (const std::exception& error)
         {

@@ -14,8 +14,14 @@ std::unique_ptr<Projectile> PlayProjectileImpact(Application& app, const Project
         const auto slash = hit.hitSE.find('/');
         PlaySE(&app, hit.hitSE.substr(0, slash), hit.hitSE.substr(slash + 1), {.volume = hit.volume});
     }
-    if (hit.particle.empty()) return {};
-    if (!particle || particle->id != hit.particle) throw std::invalid_argument("Impact particle ID mismatch");
+    if (hit.particle.empty())
+    {
+        return {};
+    }
+    if (!particle || particle->id != hit.particle)
+    {
+        throw std::invalid_argument("Impact particle ID mismatch");
+    }
     ProjectileCreateInfo info;
     info.effect.particle = particle;
     info.lifeTime = hit.particleSec;
@@ -33,10 +39,19 @@ ProjectileCreateInfo ProjectileShot::MakeCreateInfo(const ProjectileParticles& p
     const auto hit = flight.impact.value_or(ProjectileImpactDesc{});
     info.colliderHalfSize = hit.colliderHalfSize;
     info.colliderFlags = C_PLAYER_TEAM | C_HITBOX;
-    if (hit.inheritKnockback) info.knockback = shooter.GetAttackKnockback();
-    else info.knockback.enabled = false;
+    if (hit.inheritKnockback)
+    {
+        info.knockback = shooter.GetAttackKnockback();
+    }
+    else
+    {
+        info.knockback.enabled = false;
+    }
     info.hitParameters = overrides;
-    if (!overrides.GetInt("damage")) info.hitParameters.SetInt("damage", hit.damage);
+    if (!overrides.GetInt("damage"))
+    {
+        info.hitParameters.SetInt("damage", hit.damage);
+    }
     return info;
 }
 
@@ -56,8 +71,14 @@ bool ProjectileShot::Update(float dt, const ColliderComponent* lockedTarget)
     if (impacted)
     {
         remaining -= dt;
-        if (remaining <= 0) body.SetVisible(false);
-        if (effect && effect->IsExpired()) effect.reset();
+        if (remaining <= 0)
+        {
+            body.SetVisible(false);
+        }
+        if (effect && effect->IsExpired())
+        {
+            effect.reset();
+        }
         return false;
     }
     if (!body.HasHit())
@@ -67,7 +88,10 @@ bool ProjectileShot::Update(float dt, const ColliderComponent* lockedTarget)
     }
     impacted = true;
     remaining = impact.lingerSec;
-    if (remaining <= 0) body.SetVisible(false);
+    if (remaining <= 0)
+    {
+        body.SetVisible(false);
+    }
     effect = PlayProjectileImpact(app, impact, impactParticle, body.GetPosition(), body.HasHitHurtbox());
     return body.HasHitHurtbox();
 }

@@ -57,12 +57,12 @@ private:
     void ResetIds();
 
 private:
-    unsigned int mVAO { 0 };
-    unsigned int mEBO { 0 };
+    unsigned int mVAO{};
+    unsigned int mEBO{};
 
     // 最大 5 本：pos, normal, uv, boneID, weight
-    std::array<unsigned int, 5> mVBO { {0,0,0,0,0} };
-    unsigned int mNumVBO { 0 };
+    std::array<unsigned int, 5> mVBO{{0,0,0,0,0}};
+    unsigned int mNumVBO{};
 
 };
 

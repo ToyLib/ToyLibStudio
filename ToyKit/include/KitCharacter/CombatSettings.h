@@ -13,33 +13,33 @@ struct CombatPersonality
 {
     // 攻撃を始める中心間距離の上限。攻撃コライダーの奥行きは CharacterCreateInfo で調整する。
     // 本体同士が押し合って到達できる距離より小さくすると、近づいても攻撃に移れない。
-    float attackRange { 4.0f };
-    float moveSpeed   { 8.0f };
+    float attackRange{4.0f};
+    float moveSpeed{8.0f};
     // Chase に入るたびに計測し直す。接近中も時間が進むため、追跡に1秒以上かかった場合は
     // 既定値なら間合いに入ったフレームで攻撃を予約できる。
-    float attackCooldownSec { 1.0f };
+    float attackCooldownSec{1.0f};
 
     // 離脱は相手に背を向けて走り、その後に振り返る。移動距離の目安は速度 × 秒数。
     // 既定値では約9m離れ、1秒間相手の様子を見る。
-    float retreatSpeed { 6.0f };
-    float retreatSec   { 1.5f };
-    float observeSec   { 1.0f };
+    float retreatSpeed{6.0f};
+    float retreatSec{1.5f};
+    float observeSec{1.0f};
 
     // 横移動は入場時に左右を決め、相手を中心に円弧を描く。速度は円周に沿った移動速度。
-    float strafeSec   { 0.8f };
-    float strafeSpeed { 3.0f };
+    float strafeSec{0.8f};
+    float strafeSpeed{3.0f};
 
     // 攻撃後、相手が間合いの2倍以内にいるときの離脱確率。残りの確率で横移動する。
     // 残り HP が最大 HP × lowHpRatio 以下なら lowHpRetreatChance に切り替える。
-    float retreatChance      { 0.55f };
-    float lowHpRetreatChance { 0.90f };
-    float lowHpRatio         { 0.40f };
+    float retreatChance{0.55f};
+    float lowHpRetreatChance{0.90f};
+    float lowHpRatio{0.40f};
 
     // 離脱して観察を終えた後の抽選。横移動を挟む確率で、残りは直接追跡に戻る。
-    float strafeAfterObserveChance { 0.60f };
+    float strafeAfterObserveChance{0.60f};
 
-    bool approachOnAttack { false };
-    float maxApproach     { 2.5f };
+    bool approachOnAttack{};
+    float maxApproach{2.5f};
 
     float ApproachDistance() const { return approachOnAttack ? maxApproach : 0.0f; }
     float AttackStartRange(float reach) const
@@ -94,8 +94,8 @@ inline CombatPersonality MakeCombatPersonality(CombatStyle style, CombatPersonal
 struct TargetingDesc
 {
     bool operator==(const TargetingDesc&) const = default;
-    TargetPolicy policy     { TargetPolicy::Nearest };
-    float switchCooldownSec { 1.5f };
+    TargetPolicy policy{TargetPolicy::Nearest};
+    float switchCooldownSec{1.5f};
 };
 
 } // namespace toy::kit::character

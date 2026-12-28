@@ -31,7 +31,7 @@ enum class MusicLayer { Scene, Override, Preview };
 struct MusicParams
 {
     float volume{1};
-    float fadeInSec{0};
+    float fadeInSec{};
 };
 
 struct SoundParams

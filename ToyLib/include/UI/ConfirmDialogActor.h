@@ -33,44 +33,44 @@ public:
         // ----------------------------
         // レイアウト
         // ----------------------------
-        UILayout layout  { DefaultLayout() };
-        Vector2  padding { Vector2(20.0f, 16.0f) };
+        UILayout layout{DefaultLayout()};
+        Vector2  padding{Vector2(20.0f, 16.0f)};
 
         // ボタン（はい / いいえ）
-        Vector2 buttonSize { Vector2(120.0f, 36.0f) };
-        float   buttonGap  { 24.0f };
+        Vector2 buttonSize{Vector2(120.0f, 36.0f)};
+        float   buttonGap{24.0f};
 
         // ----------------------------
         // 見た目
         // ----------------------------
-        UIFrameStyle frame      { DefaultFrame() };
-        UITransition transition { DefaultTransition() };
+        UIFrameStyle frame{DefaultFrame()};
+        UITransition transition{DefaultTransition()};
 
-        Vector3 textColor { Vector3(1.0f, 1.0f, 1.0f) };
-        int     lineGapPx { 2 };
+        Vector3 textColor{Vector3(1.0f, 1.0f, 1.0f)};
+        int     lineGapPx{2};
 
-        Vector3 cursorColor  { Vector3(0.3f, 0.5f, 0.9f) };
-        float   cursorAlpha  { 0.5f };
-        int     cursorRadius { 4 };
+        Vector3 cursorColor{Vector3(0.3f, 0.5f, 0.9f)};
+        float   cursorAlpha{0.5f};
+        int     cursorRadius{4};
 
-        Vector3 buttonTextColor         { Vector3(0.7f, 0.7f, 0.7f) };
-        Vector3 selectedButtonTextColor { Vector3(1.0f, 1.0f, 1.0f) };
+        Vector3 buttonTextColor{Vector3(0.7f, 0.7f, 0.7f)};
+        Vector3 selectedButtonTextColor{Vector3(1.0f, 1.0f, 1.0f)};
 
-        std::string yesText { "はい" };
-        std::string noText  { "いいえ" };
+        std::string yesText{"はい"};
+        std::string noText{"いいえ"};
 
         // ----------------------------
         // フォント（未指定ならシステムフォントを使用）
         // ----------------------------
         std::shared_ptr<TextFont> font;
-        std::string defaultFontPath { "ToyKit/Font/rounded-mplus-1c-bold.ttf" };
-        int defaultFontSize { 22 };
+        std::string defaultFontPath{"ToyKit/Font/rounded-mplus-1c-bold.ttf"};
+        int defaultFontSize{22};
 
         // ----------------------------
         // 操作
         // ----------------------------
-        bool allowCancel { true };   // B で「いいえ」
-        bool pauseGame   { false };  // 開いている間ゲームを止める
+        bool allowCancel{true};   // B で「いいえ」
+        bool pauseGame{};  // 開いている間ゲームを止める
 
         static UIFrameStyle DefaultFrame()
         {
@@ -121,12 +121,12 @@ private:
     Desc mDesc;
 
     UIFrame                   mFrame;
-    MessageTextComponent*     mText   { nullptr };
-    NineSliceSpriteComponent* mCursor { nullptr };
-    TextSpriteComponent*      mYes    { nullptr };
-    TextSpriteComponent*      mNo     { nullptr };
+    MessageTextComponent*     mText{};
+    NineSliceSpriteComponent* mCursor{};
+    TextSpriteComponent*      mYes{};
+    TextSpriteComponent*      mNo{};
 
-    bool mSelectedYes { true };
+    bool mSelectedYes{true};
 
     ResultFn mOnResult;
 };

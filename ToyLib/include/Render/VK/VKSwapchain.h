@@ -55,17 +55,17 @@ private:
     void DestroyDepthForSwapchain();
 
     const VKDeviceContext& mContext;
-    VkSwapchainKHR mSwapchain { VK_NULL_HANDLE };
+    VkSwapchainKHR mSwapchain{VK_NULL_HANDLE};
     VkSurfaceFormatKHR mSwapchainFormat{};
     VkExtent2D mSwapchainExtent{};
 
     std::vector<VkImage> mSwapchainImages;
     std::vector<VkImageView> mSwapchainImageViews;
 
-    VkFormat mDepthFormat       { VK_FORMAT_UNDEFINED };
-    VkImage mDepthImage         { VK_NULL_HANDLE };
-    VkDeviceMemory mDepthMemory { VK_NULL_HANDLE };
-    VkImageView mDepthImageView { VK_NULL_HANDLE };
+    VkFormat mDepthFormat{VK_FORMAT_UNDEFINED};
+    VkImage mDepthImage{VK_NULL_HANDLE};
+    VkDeviceMemory mDepthMemory{VK_NULL_HANDLE};
+    VkImageView mDepthImageView{VK_NULL_HANDLE};
 
     VKImageFences mImagesInFlight;
 

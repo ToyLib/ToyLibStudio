@@ -38,7 +38,7 @@ public:
     std::filesystem::path ResolveLogicalPath(const std::filesystem::path& logical) const;
 
 private:
-    std::unordered_map<std::string, MountPoint> mRoots {{toy::Mount::Assets, {"Game/Assets", {}}}};
+    std::unordered_map<std::string, MountPoint> mRoots{{toy::Mount::Assets, {"Game/Assets", {}}}};
 };
 
 } // namespace toy

@@ -30,15 +30,15 @@ enum class GroundSource
 //  - normal   : 地形なら法線。Collider床は基本 UnitY（または床面法線）
 struct GroundHit
 {
-    bool hit { false };
+    bool hit{};
 
-    float y        { -FLT_MAX };
-    float distance { FLT_MAX };
+    float y{-FLT_MAX};
+    float distance{FLT_MAX};
 
-    Vector3 pos    { Vector3::Zero };
-    Vector3 normal { Vector3::UnitY };
+    Vector3 pos{};
+    Vector3 normal{Vector3::UnitY};
 
-    GroundSource source { GroundSource::None };
+    GroundSource source{GroundSource::None};
     ColliderHandle collider;
 };
 
@@ -47,8 +47,8 @@ struct GroundHit
 //=============================================================================
 struct Ray
 {
-    Vector3 start { Vector3::Zero };
-    Vector3 dir   { Vector3::UnitZ }; // 正規化前提（コンストラクタで正規化する）
+    Vector3 start{};
+    Vector3 dir{Vector3::UnitZ}; // 正規化前提（コンストラクタで正規化する）
 
     Ray() = default;
 
@@ -69,11 +69,11 @@ struct Ray
 
 struct RaycastHit
 {
-    bool hit { false };
+    bool hit{};
 
-    Vector3 point    { Vector3::Zero };  // ヒット位置（ワールド）
-    Vector3 normal   { Vector3::UnitY }; // ヒット面法線（ワールド・正規化）
-    float   distance { 0.0f };
+    Vector3 point{};  // ヒット位置（ワールド）
+    Vector3 normal{Vector3::UnitY}; // ヒット面法線（ワールド・正規化）
+    float   distance{};
 
     ColliderHandle collider;
 };
@@ -90,29 +90,29 @@ bool IntersectRayTriangle(const Ray& ray,
 //=============================================================================
 struct ViewQueryDesc
 {
-    Vector3 origin  { Vector3::Zero };
-    Vector3 forward { Vector3::UnitZ }; // 内部で正規化
+    Vector3 origin{};
+    Vector3 forward{Vector3::UnitZ}; // 内部で正規化
 
-    float fovRad  { Math::ToRadians(90.0f) };
-    float maxDist { 30.0f };
+    float fovRad{Math::ToRadians(90.0f)};
+    float maxDist{30.0f};
 
-    ColliderFilter filter {};
+    ColliderFilter filter{};
 
     // 遮蔽（LOS）
-    bool         requireLOS   { true };
-    uint32_t     losBlockMask { 0 };        // 壁など遮蔽物のマスク
-    class Actor* ignoreActor  { nullptr };  // 自分など（遮蔽判定でも除外）
+    bool         requireLOS{true};
+    uint32_t     losBlockMask{};        // 壁など遮蔽物のマスク
+    class Actor* ignoreActor{};  // 自分など（遮蔽判定でも除外）
 
     // 近接オーバーライド
-    float nearOverrideDist { 2.0f };
-    bool  nearOverrideRequireLOS { false };
+    float nearOverrideDist{2.0f};
+    bool  nearOverrideRequireLOS{};
 };
 
 // 距離と角度は検知時の値。対象の寿命は延長しない。
 struct ViewQueryHit
 {
-    float dist     { 0.0f };
-    float cosAngle { -1.0f };
+    float dist{};
+    float cosAngle{-1.0f};
 
     ColliderHandle collider;
 };
@@ -122,14 +122,14 @@ struct ViewQueryHit
 //=============================================================================
 struct TerrainGrid
 {
-    bool enabled { false };
+    bool enabled{};
 
     // origin.x = minX, origin.y = minZ
-    Vector2 origin   { Vector2::Zero };
-    float   cellSize { 10.0f };
+    Vector2 origin{};
+    float   cellSize{10.0f};
 
-    int cols {};
-    int rows {};
+    int cols{};
+    int rows{};
 
     // 各セルに「地形ポリゴンのインデックス」一覧を持つ
     std::vector<std::vector<int>> cells;
@@ -227,10 +227,10 @@ private:
                                   float endY,
                                   float cosMaxSlope,
                                   GroundHit& outHit) const;
-    float mMaxGroundSlopeDeg { 45.0f }; // steeper than this is not "ground"
-    int   mMinSupportSamples { 3 };     // out of 5
-    float mFootSampleInset   { 0.03f }; // shrink sample from edge
-    float mGroundEpsY        { 0.02f }; // tolerance
+    float mMaxGroundSlopeDeg{45.0f}; // steeper than this is not "ground"
+    int   mMinSupportSamples{3};     // out of 5
+    float mFootSampleInset{0.03f}; // shrink sample from edge
+    float mGroundEpsY{0.02f}; // tolerance
 };
 
 // シーンに登録されたコライダーを対象に、物理判定に必要な空間検索を行う。

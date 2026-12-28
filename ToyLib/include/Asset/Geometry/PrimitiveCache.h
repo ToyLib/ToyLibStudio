@@ -25,8 +25,8 @@ enum class Shape
 struct PrimitiveSpec
 {
     Shape shape;
-    float x, y = 0, z = 0; // 寸法。回転体は半径と全高、リングは内半径と外半径。
-    unsigned segments = 0, rows = 0;
+    float x, y{}, z{}; // 寸法。回転体は半径と全高、リングは内半径と外半径。
+    unsigned segments{}, rows{};
     auto operator<=>(const PrimitiveSpec&) const = default;
 };
 

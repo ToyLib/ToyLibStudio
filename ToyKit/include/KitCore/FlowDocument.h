@@ -9,7 +9,7 @@ struct FlowDocument
 {
     struct Node
     {
-        float x = 0, y = 0;
+        float x{}, y{};
         std::vector<FlowDefinition::Route> routes;
         bool operator==(const Node&) const = default;
     };

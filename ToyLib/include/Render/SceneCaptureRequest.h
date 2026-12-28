@@ -14,16 +14,16 @@ struct SceneCaptureRequest
 {
     std::shared_ptr<class IRenderTarget> rt;
 
-    Matrix4 view { Matrix4::Identity };
-    Matrix4 proj { Matrix4::Identity };
+    Matrix4 view{Matrix4::Identity};
+    Matrix4 proj{Matrix4::Identity};
 
     ActorHandle hiddenActor;
-    bool drawUI { false };
+    bool drawUI{};
 
     // キャプチャ対象の選択。drawUI と drawOverlay は予約項目。
-    bool drawSky     { true };
-    bool drawWorld   { true };
-    bool drawOverlay { false };
+    bool drawSky{true};
+    bool drawWorld{true};
+    bool drawOverlay{};
 };
 
 } // namespace toy

@@ -17,8 +17,8 @@ class Connection
         EventScope scope;
         std::uint64_t actor;
         Slot slot;
-        bool active = true;
-        std::uint64_t subscription = 0; // 個体の Scene 購読だけに割り当てる。
+        bool active{true};
+        std::uint64_t subscription{}; // 個体の Scene 購読だけに割り当てる。
     };
     std::shared_ptr<Entry> entry;
     explicit Connection(std::shared_ptr<Entry> value) : entry(std::move(value)) {}
@@ -27,11 +27,22 @@ public:
     Connection(Connection&&) = default;
     Connection& operator=(Connection&& other) noexcept
     {
-        if (this != &other) { Disconnect(); entry = std::move(other.entry); }
+        if (this != &other)
+        {
+            Disconnect();
+            entry = std::move(other.entry);
+        }
         return *this;
     }
     ~Connection() { Disconnect(); }
-    void Disconnect() { if (entry) entry->active = false; entry.reset(); }
+    void Disconnect()
+    {
+        if (entry)
+        {
+            entry->active = false;
+        }
+        entry.reset();
+    }
     bool Connected() const { return entry && entry->active; }
 };
 
@@ -63,7 +74,7 @@ private:
     void Enqueue(Event event);
     // Actor の破棄がシーン終了より遅れても、次のシーンへ発行させない。
     struct SceneLink { EventBus* bus; };
-    std::shared_ptr<SceneLink> link = std::make_shared<SceneLink>(this);
+    std::shared_ptr<SceneLink> link{std::make_shared<SceneLink>(this)};
     using Recipient = std::weak_ptr<Connection::Entry>;
     struct Pending
     {
@@ -77,10 +88,10 @@ private:
     EventRegistry registry;
     std::vector<Recipient> slots;
     std::vector<Pending> pending;
-    std::uint64_t scene = 0, phase = 0;
-    std::uint64_t lastSubscription = 0;
+    std::uint64_t scene{}, phase{};
+    std::uint64_t lastSubscription{};
     std::vector<std::uint64_t> origin;
-    bool dispatching = false;
+    bool dispatching{};
 };
 
 } // namespace toy::kit

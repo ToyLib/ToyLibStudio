@@ -8,9 +8,9 @@ namespace toy {
 
 struct GroundPlanePlacement
 {
-    bool followCamera { true };
-    float height { 0.0f };
-    float size { 2000.0f };
+    bool followCamera{true};
+    float height{};
+    float size{2000.0f};
 
     Matrix4 WorldMatrix(const Vector3& camera, const Vector3& owner) const
     {
@@ -65,8 +65,8 @@ protected:
 private:
     std::shared_ptr<class Material> mMaterial;
     GroundPlanePlacement mPlacement;
-    bool mFogEnabled { true };
-    float mTileSize { 10.0f };
+    bool mFogEnabled{true};
+    float mTileSize{10.0f};
 };
 
 } // namespace toy

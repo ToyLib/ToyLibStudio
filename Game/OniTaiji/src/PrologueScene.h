@@ -9,7 +9,7 @@ namespace onitaiji {
 class PrologueScene final : public toy::kit::IScene
 {
 public:
-    static constexpr auto SceneID = "Prologue";
+    static constexpr auto SceneID{"Prologue"};
     PrologueScene() : IScene(SceneID) {}
 
 protected:
@@ -17,7 +17,10 @@ protected:
     // Scenario.Finished（eventID が Prologue）で Field へ進むため、ここには届かない。
     void OnUnhandledEvent(const toy::kit::Event& event) override
     {
-        if (event.name == toy::kit::Events::Scenario::Finished) RequestChange("Title");
+        if (event.name == toy::kit::Events::Scenario::Finished)
+        {
+            RequestChange("Title");
+        }
     }
     void DefineUI() override;
 };

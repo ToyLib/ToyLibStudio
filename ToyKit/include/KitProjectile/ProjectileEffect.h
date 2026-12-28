@@ -21,8 +21,14 @@ public:
         std::optional<GroupBehavior> pattern;
         if (desc.orbit)
         {
-            if (preview) pattern.emplace(*desc.orbit, desc.motion.speed, preview(asset.groupSource, true));
-            else pattern.emplace(MakeGroupBehavior(asset));
+            if (preview)
+            {
+                pattern.emplace(*desc.orbit, desc.motion.speed, preview(asset.groupSource, true));
+            }
+            else
+            {
+                pattern.emplace(MakeGroupBehavior(asset));
+            }
             mGroup = std::make_unique<ProjectileGroup>(*pattern);
         }
         const int count = pattern ? pattern->Count() : 1;
@@ -33,15 +39,24 @@ public:
             shot->SetPosition(pattern ? center + pattern->Slot(i).offset : center);
             shot->StartMotion(direction, desc.motion, target,
                               preview ? preview(asset.individualSource, false) : MakeProjectileBehavior(asset));
-            if (pattern) mGroup->Attach(i, *shot);
+            if (pattern)
+            {
+                mGroup->Attach(i, *shot);
+            }
             shot->SetVisible(true);
         }
     }
 
     void Update(float dt, const Vector3& center, const ColliderComponent* target = nullptr)
     {
-        if (mGroup) mGroup->Update(dt, center);
-        for (auto& shot : mShots) shot->UpdateMotion(dt, target);
+        if (mGroup)
+        {
+            mGroup->Update(dt, center);
+        }
+        for (auto& shot : mShots)
+        {
+            shot->UpdateMotion(dt, target);
+        }
     }
 
     bool IsExpired() const { return mShots.front()->IsExpired(); }

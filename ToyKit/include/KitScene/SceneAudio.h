@@ -20,7 +20,7 @@ public:
 private:
     void UpdateMusic();
     std::optional<SceneAudioDesc> mPhaseBGM;
-    AudioSystem* mAudioSystem = nullptr;
+    AudioSystem* mAudioSystem{};
     SceneAudioDesc mSettings;
 };
 

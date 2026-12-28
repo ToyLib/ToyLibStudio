@@ -14,17 +14,17 @@ namespace toy {
 //=============================================================================
 struct UIScaleInfo
 {
-    float screenW  { 0.0f };
-    float screenH  { 0.0f };
+    float screenW{};
+    float screenH{};
 
-    float virtualW { 0.0f };
-    float virtualH { 0.0f };
+    float virtualW{};
+    float virtualH{};
 
-    float scaleX   { 1.0f };
-    float scaleY   { 1.0f };
-    float scale    { 1.0f };
-    float offsetX  { 0.0f };
-    float offsetY  { 0.0f };
+    float scaleX{1.0f};
+    float scaleY{1.0f};
+    float scale{1.0f};
+    float offsetX{};
+    float offsetY{};
 
     std::optional<Vector2> WindowToPixels(const Vector2& point, const Vector2& windowSize) const
     {

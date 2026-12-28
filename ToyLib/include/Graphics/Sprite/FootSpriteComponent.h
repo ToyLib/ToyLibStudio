@@ -96,12 +96,12 @@ protected:
     //--------------------------------------------------------------------------
     // Transform parameters (world units)
     //--------------------------------------------------------------------------
-    float   mWidth  { 1.0f };
-    float   mDepth  { 1.0f };
+    float   mWidth{1.0f};
+    float   mDepth{1.0f};
 
-    Vector3 mOffsetPosition { Vector3::Zero };
-    float   mOffsetScale    { 1.0f };
-    float   mYaw            { 0.0f };
+    Vector3 mOffsetPosition{};
+    float   mOffsetScale{1.0f};
+    float   mYaw{};
 
     //--------------------------------------------------------------------------
     // Ground follow params
@@ -115,19 +115,19 @@ private:
         float x, y, z, halfSize;
         bool operator==(const Plane&) const = default;
     };
-    bool mFitToGroundPlane { false };
+    bool mFitToGroundPlane{};
     mutable std::vector<Plane> mPlanes;
 
 protected:
-    bool  mSnapToGround        { true };
-    bool  mAlignToGround       { false };
-    float mGroundLift          { 0.02f };
+    bool  mSnapToGround{true};
+    bool  mAlignToGround{};
+    float mGroundLift{0.02f};
 
     //--------------------------------------------------------------------------
     // Unlit parameters
     //--------------------------------------------------------------------------
-    Vector3 mTint         { 1.0f, 1.0f, 1.0f };
-    float   mAlpha        { 1.0f };
+    Vector3 mTint{1.0f, 1.0f, 1.0f};
+    float   mAlpha{1.0f};
 };
 
 } // namespace toy

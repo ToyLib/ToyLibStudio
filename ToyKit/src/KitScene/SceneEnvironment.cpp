@@ -33,9 +33,18 @@ void SceneEnvironment::ApplyParticleSettings()
 
 bool SceneEnvironment::SwitchPreset(const std::string& id)
 {
-    if (mCodeDefined || id.empty()) return false;
-    if (id == PresetID()) return true;
-    if (!mPresets.Select(id)) return false;
+    if (mCodeDefined || id.empty())
+    {
+        return false;
+    }
+    if (id == PresetID())
+    {
+        return true;
+    }
+    if (!mPresets.Select(id))
+    {
+        return false;
+    }
     Reset();
     return true;
 }

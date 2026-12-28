@@ -46,7 +46,7 @@ public:
 
 private:
     using DrawTab = void (DebugMonitor::*)();
-    DrawTab mSelectedTab = &DebugMonitor::DrawMainTab;
+    DrawTab mSelectedTab{&DebugMonitor::DrawMainTab};
 
     bool mDetailsEnabled{};
     bool mProfilerVisible{};
@@ -65,11 +65,11 @@ private:
     void DrawAnimationTab();
     void DrawParticleTab();
     void DrawEnvironmentTab();
-    int mParticleIndex = 0;
+    int mParticleIndex{};
     struct PreviewData;
     std::unique_ptr<PreviewData> mPreview;
     ActorHandle mAnimationActor;
-    int mAnimationMesh = 0;
+    int mAnimationMesh{};
     char mPhysicsSearch[96]{};
     int mPhysicsFilter{};
     char mActorSearch[96]{};
@@ -82,19 +82,19 @@ private:
     DebugStats mSnapshot;
     GpuProfile mGpuSnapshot;
     std::optional<AssetStats> mAssetSnapshot;
-    static constexpr int HistorySize { 180 };
+    static constexpr int HistorySize{180};
     std::array<float, HistorySize> mFPSHistory{};
-    int mNextSample    { 0 };
-    int mSampleCount   { 0 };
-    float mSmoothedFPS { 0.0f };
+    int mNextSample{};
+    int mSampleCount{};
+    float mSmoothedFPS{};
 
-    float mRefreshAccum { 0.0f };
-    static constexpr float RefreshInterval { 0.25f };
+    float mRefreshAccum{};
+    static constexpr float RefreshInterval{0.25f};
     std::string mBackendName;
     std::string mDeviceName;
     ImGuiSystem::PanelHandle mPanel;
-    Vector2 mPerformancePosition { 12.f, 10.f };
-    Vector2 mPanelPosition { 248.f, 10.f };
+    Vector2 mPerformancePosition{12.f, 10.f};
+    Vector2 mPanelPosition{248.f, 10.f};
 };
 
 } // namespace toy::kit::gear

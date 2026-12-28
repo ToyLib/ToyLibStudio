@@ -54,9 +54,9 @@ private:
     TextFont(const TextFont&) = delete;
     TextFont& operator=(const TextFont&) = delete;
     
-    TTF_Font*    mFont      { nullptr };
+    TTF_Font*    mFont{};
     std::string  mFilePath;
-    int          mPointSize { 20 };
+    int          mPointSize{20};
 };
 
 } // namespace toy

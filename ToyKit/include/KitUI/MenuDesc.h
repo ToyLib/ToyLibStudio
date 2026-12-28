@@ -14,8 +14,8 @@ struct MenuItemDesc
 {
     std::string label;
     std::string target; // イベント名または遷移先 ID
-    bool closeMenu { true }; // EmitEvent の通知前に閉じる
-    MenuActionType action { MenuActionType::EmitEvent };
+    bool closeMenu{true}; // EmitEvent の通知前に閉じる
+    MenuActionType action{MenuActionType::EmitEvent};
     std::string question;
     bool operator==(const MenuItemDesc&) const = default;
 };
@@ -25,22 +25,24 @@ enum class MenuLayout { ChoiceList, DetailList };
 struct DynamicMenuDesc
 {
     std::string provider;
-    MenuLayout layout = MenuLayout::DetailList;
-    int visibleRows = 6;
+    MenuLayout layout{MenuLayout::DetailList};
+    int visibleRows{6};
     std::string emptyText;
-    bool showIcon = true;
-    bool showValue = true;
-    bool showDescription = true;
-    bool showStatus = false;
-    bool showDisabledReason = false;
-    bool refreshOnSelect = false;
+    bool showIcon{true};
+    bool showValue{true};
+    bool showDescription{true};
+    bool showStatus{};
+    bool showDisabledReason{};
+    bool refreshOnSelect{};
     std::string actionLabel, question;
 
     std::string QuestionFor(const std::string& label) const
     {
         auto result = question;
         for (size_t pos = 0; (pos = result.find("{label}", pos)) != std::string::npos; pos += label.size())
+        {
             result.replace(pos, 7, label);
+        }
         return result;
     }
     bool operator==(const DynamicMenuDesc&) const = default;
@@ -50,11 +52,11 @@ struct MenuDesc
 {
     std::string id;
     std::string title;
-    bool pauseGame { false };
-    bool allowCancel { true };
+    bool pauseGame{};
+    bool allowCancel{true};
     std::vector<MenuItemDesc> items;
-    float width { 300.f };
-    float itemHeight { 36.f };
+    float width{300.f};
+    float itemHeight{36.f};
     std::optional<DynamicMenuDesc> dynamic; // items と排他
     void Validate() const;
     bool ValidSource() const;
@@ -64,7 +66,10 @@ struct MenuDesc
 inline bool ValidMenuItems(const std::vector<MenuItemDesc>& items)
 {
     return !items.empty() && std::ranges::all_of(items, [](const MenuItemDesc& item) {
-        if (item.label.empty()) return false;
+        if (item.label.empty())
+        {
+            return false;
+        }
         switch (item.action)
         {
         case MenuActionType::EmitEvent:

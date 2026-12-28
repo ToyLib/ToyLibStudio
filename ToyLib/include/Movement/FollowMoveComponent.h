@@ -34,13 +34,13 @@ private:
     ActorHandle mTarget;
     
     // この距離より遠いと前進する
-    float mFollowDistance { 3.0f };
+    float mFollowDistance{3.0f};
     
     // 前進速度
-    float mFollowSpeed { 20.0f };
+    float mFollowSpeed{20.0f};
     
     // 1秒あたりの最大回転角（度ベース指定）
-    float mRotationSpeed { 45.0f };
+    float mRotationSpeed{45.0f};
 };
 
 } // namespace toy

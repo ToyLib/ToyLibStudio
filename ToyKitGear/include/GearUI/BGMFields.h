@@ -51,7 +51,10 @@ inline void DrawBGMFields(SceneAudioDesc& bgm, const DefinitionPaths& paths,
     ImGui::SliderFloat(Label("Volume##bgm"), &bgm.volume, 0, 1, "%.2f", ImGuiSliderFlags_AlwaysClamp);
     ImGui::DragFloat(Label("Fade In (sec)"), &bgm.fadeInSec, .1f, 0, std::numeric_limits<float>::max(), "%.1f", ImGuiSliderFlags_AlwaysClamp);
     ImGui::SetItemTooltip("%s", Tr("Seconds from the start of the track until it reaches the set volume."));
-    if (bgm.file.empty()) ImGui::TextDisabled("%s", Tr("Select music before saving."));
+    if (bgm.file.empty())
+    {
+        ImGui::TextDisabled("%s", Tr("Select music before saving."));
+    }
 }
 
 } // namespace toy::kit::gear

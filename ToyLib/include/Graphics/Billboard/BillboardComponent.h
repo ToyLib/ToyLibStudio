@@ -49,13 +49,13 @@ protected:
     Matrix4 BillboardWorld(const Vector3& position, const Matrix4& invView) const;
 
 private:
-    BillboardPivot mPivot { BillboardPivot::Center };
-    Vector3 mLocalOffset { Vector3::Zero };
-    BillboardShading mShading { BillboardShading::Unlit };
-    bool mAlphaMask { false };
-    bool mEnableFog { false };
-    float mScale { 1.0f };
-    BillboardFacing mFacing { BillboardFacing::YAxis };
+    BillboardPivot mPivot{BillboardPivot::Center};
+    Vector3 mLocalOffset{};
+    BillboardShading mShading{BillboardShading::Unlit};
+    bool mAlphaMask{};
+    bool mEnableFog{};
+    float mScale{1.0f};
+    BillboardFacing mFacing{BillboardFacing::YAxis};
 };
 
 } // namespace toy

@@ -46,22 +46,22 @@ private:
     void BindInstanceAttributes(unsigned int srcVBO);
 
 private:
-    GLShader*   mUpdateShader { nullptr };
+    GLShader*   mUpdateShader{};
     std::string mUpdatePipelineName;
 
-    ParticleDesc mDesc {};
-    ParticleFrameParams mFrame {};
-    bool  mInitialized { false };
-    bool  mPingPong    { false };
+    ParticleDesc mDesc{};
+    ParticleFrameParams mFrame{};
+    bool  mInitialized{};
+    bool  mPingPong{};
 
-    unsigned int mQuadVBO {};
-    unsigned int mQuadIBO {};
+    unsigned int mQuadVBO{};
+    unsigned int mQuadIBO{};
 
-    unsigned int mParticleVBO_A {};
-    unsigned int mParticleVBO_B {};
+    unsigned int mParticleVBO_A{};
+    unsigned int mParticleVBO_B{};
 
-    unsigned int mUpdateVAO {};
-    unsigned int mRenderVAO {};
+    unsigned int mUpdateVAO{};
+    unsigned int mRenderVAO{};
 
 };
 

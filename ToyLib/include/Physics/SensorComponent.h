@@ -19,14 +19,14 @@ class SensorComponent : public Component
 public:
     struct Desc
     {
-        float    fovRad      { Math::ToRadians(60.0f) };
-        float    maxDist     { 30.0f };
-        ColliderFilter filter    { .anyOf = C_ENEMY_TEAM | C_HURTBOX };
-        uint32_t losBlock    { C_WALL | C_GROUND };
-        bool     requireLOS  { false };
+        float    fovRad{Math::ToRadians(60.0f)};
+        float    maxDist{30.0f};
+        ColliderFilter filter{.anyOf = C_ENEMY_TEAM | C_HURTBOX};
+        uint32_t losBlock{C_WALL | C_GROUND};
+        bool     requireLOS{};
         
-        float    nearOverrideDist { 4.0f };
-        bool     nearOverrideRequireLOS { false };
+        float    nearOverrideDist{4.0f};
+        bool     nearOverrideRequireLOS{};
     };
 
     SensorComponent(Actor* owner, int order = 5);
@@ -39,7 +39,7 @@ public:
     std::span<const ViewQueryHit> GetHits() const { return mHits; }
 
 private:
-    Desc mDesc {};
+    Desc mDesc{};
     std::vector<ViewQueryHit> mHits;
 };
 

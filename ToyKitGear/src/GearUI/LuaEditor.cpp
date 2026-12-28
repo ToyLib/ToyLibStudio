@@ -43,13 +43,24 @@ void LuaEditor::Highlight(const std::string& text)
         {
             if (span.kind == LuaSource::Kind::String && span.closed && !span.continuation &&
                 (text[span.begin] == '"' || text[span.begin] == '\''))
+            {
                 pair(span.begin,span.end-1);
-            if (span.kind != LuaSource::Kind::Plain) continue;
+            }
+            if (span.kind != LuaSource::Kind::Plain)
+            {
+                continue;
+            }
             for (size_t p = span.begin; p < span.end; ++p)
             {
                 auto k = editing::pairs.find(text[p]);
-                if (k >= 6) continue;
-                if (k%2 == 0) stack.push_back(p);
+                if (k >= 6)
+                {
+                    continue;
+                }
+                if (k%2 == 0)
+                {
+                    stack.push_back(p);
+                }
                 else if (!stack.empty() && text[stack.back()] == editing::pairs[k-1])
                 {
                     pair(stack.back(),p);
@@ -97,12 +108,17 @@ void LuaEditor::Insert(size_t offset, std::string value)
 void LuaEditor::Jump(int line)
 {
     if (line > 0 && !mSource.lines.empty())
+    {
         Seek(mSource.lines[std::min(size_t(line), mSource.lines.size()) - 1].offset);
+    }
 }
 
 void LuaEditor::Blur()
 {
-    if (Focused()) ImGui::ClearActiveID();
+    if (Focused())
+    {
+        ImGui::ClearActiveID();
+    }
     suggesting = false;
 }
 
@@ -135,10 +151,15 @@ float LuaEditor::SearchBar(const std::string& text)
         search.open = true;
         suggesting = false;
         if (selectionEnd > selectionStart)
+        {
             search.term = text.substr(selectionStart,selectionEnd-selectionStart);
+        }
         ImGui::SetKeyboardFocusHere();
     }
-    if (!search.open) return 0;
+    if (!search.open)
+    {
+        return 0;
+    }
     ImGui::SetNextItemWidth(std::max(60.f,ImGui::GetContentRegionAvail().x-280));
     bool next = ImGui::InputTextWithHint("##find",Tr("Search"),&search.term,
         ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll);
@@ -171,13 +192,19 @@ float LuaEditor::SearchBar(const std::string& text)
             pending = all ? editing::ReplaceAll(text,search.term,search.replacement) : search.replacement;
             selectTo = seek + int(pending.size());
         }
-        else selectTo = int(p+search.term.size());
+        else
+        {
+            selectTo = int(p+search.term.size());
+        }
     }
     ImGui::SetNextItemWidth(120);
     bool go = ImGui::InputInt("##line",&search.line,1,10,ImGuiInputTextFlags_EnterReturnsTrue);
     escape |= ImGui::IsItemFocused();
     ImGui::SameLine();
-    if (ImGui::Button(Label("Go to line")) || go) Jump(search.line);
+    if (ImGui::Button(Label("Go to line")) || go)
+    {
+        Jump(search.line);
+    }
     if (close || ((escape || Focused()) && !ImeOverlay::Composing() && !suggesting &&
                   ImGui::IsKeyPressed(ImGuiKey_Escape,false)))
     {
@@ -192,11 +219,11 @@ float LuaEditor::SearchBar(const std::string& text)
 struct LuaEditor::Input
 {
     LuaEditor& editor;
-    char key = 0;
-    const LuaCompletion* accept = nullptr;
-    int step = 0;
-    bool restored = false;
-    bool holdCaret = false;
+    char key{};
+    const LuaCompletion* accept{};
+    int step{};
+    bool restored{};
+    bool holdCaret{};
 
     static int Apply(ImGuiInputTextCallbackData* data)
     {
@@ -237,7 +264,9 @@ struct LuaEditor::Input
             editing::Replace(*data,int(c->begin),int(c->end),c->insert,at,at);
         }
         else if (context.key)
+        {
             editing::Edit(*data,editor.mSource,context.key);
+        }
         if (editor.seek >= 0)
         {
             if (editor.replaceTo > data->BufTextLen)
@@ -276,8 +305,14 @@ bool LuaEditor::EditBody(std::string& text, ImVec2 size, bool bodyHadFocus, cons
         ImGui::SetKeyboardFocusHere();
     }
     auto candidates = [&]() -> LuaCandidates {
-        if (!Focused() || cursor > text.size() || !language.complete || ImeOverlay::Composing()) return {};
-        if (auto state = ImGui::GetInputTextState(inputId); state && state->HasSelection()) return {};
+        if (!Focused() || cursor > text.size() || !language.complete || ImeOverlay::Composing())
+        {
+            return {};
+        }
+        if (auto state = ImGui::GetInputTextState(inputId); state && state->HasSelection())
+        {
+            return {};
+        }
         return language.complete(text,cursor,mSource);
     };
     Input input{*this};
@@ -288,8 +323,14 @@ bool LuaEditor::EditBody(std::string& text, ImVec2 size, bool bodyHadFocus, cons
         choice = 0;
         suggesting = !options.empty();
     };
-    if (!Focused() || ImeOverlay::Composing() || !language.complete) suggesting = false;
-    if (suggesting && language.revision && optionRevision != language.revision()) refresh();
+    if (!Focused() || ImeOverlay::Composing() || !language.complete)
+    {
+        suggesting = false;
+    }
+    if (suggesting && language.revision && optionRevision != language.revision())
+    {
+        refresh();
+    }
     auto previous = cursor;
     ImGuiKey consumed = ImGuiKey_None;
     if (Focused() && ImeOverlay::Composing())
@@ -298,30 +339,56 @@ bool LuaEditor::EditBody(std::string& text, ImVec2 size, bool bodyHadFocus, cons
         // Candidate navigation belongs to the IME, including cancel/commit.
         for (auto key : {ImGuiKey_UpArrow,ImGuiKey_DownArrow,ImGuiKey_Enter,ImGuiKey_KeypadEnter,
                          ImGuiKey_Tab,ImGuiKey_Escape})
+        {
             ImGui::SetKeyOwner(key,ImGui::GetID("##composition"),ImGuiInputFlags_LockThisFrame);
+        }
     }
     if (Focused() && !ImeOverlay::Composing())
     {
         if (bodyHadFocus && io.KeyCtrl && !io.KeyAlt && seek < 0)
         {
-            if (ImGui::IsKeyPressed(ImGuiKey_Z)) input.step = io.KeyShift ? 1 : -1;
-            if (ImGui::IsKeyPressed(ImGuiKey_Y)) input.step = 1;
+            if (ImGui::IsKeyPressed(ImGuiKey_Z))
+            {
+                input.step = io.KeyShift ? 1 : -1;
+            }
+            if (ImGui::IsKeyPressed(ImGuiKey_Y))
+            {
+                input.step = 1;
+            }
         }
-        if (io.KeyCtrl && !io.KeyAlt && ImGui::IsKeyPressed(ImGuiKey_Slash)) input.key = '/';
-        if (io.KeyShift && ImGui::IsKeyPressed(ImGuiKey_Tab)) input.key = '\b';
+        if (io.KeyCtrl && !io.KeyAlt && ImGui::IsKeyPressed(ImGuiKey_Slash))
+        {
+            input.key = '/';
+        }
+        if (io.KeyShift && ImGui::IsKeyPressed(ImGuiKey_Tab))
+        {
+            input.key = '\b';
+        }
         if (suggesting && !io.KeyShift && !io.KeyCtrl)
         {
             int count = int(options.size());
             choice %= count;
             for (auto key : {ImGuiKey_UpArrow, ImGuiKey_DownArrow, ImGuiKey_Tab, ImGuiKey_Enter, ImGuiKey_Escape})
             {
-                if (!ImGui::IsKeyPressed(key)) continue;
-                if (key == ImGuiKey_UpArrow) choice = (choice+count-1)%count;
-                else if (key == ImGuiKey_DownArrow) choice = (choice+1)%count;
+                if (!ImGui::IsKeyPressed(key))
+                {
+                    continue;
+                }
+                if (key == ImGuiKey_UpArrow)
+                {
+                    choice = (choice+count-1)%count;
+                }
+                else if (key == ImGuiKey_DownArrow)
+                {
+                    choice = (choice+1)%count;
+                }
                 else
                 {
                     suggesting = false;
-                    if (key != ImGuiKey_Escape) input.accept = &options[choice];
+                    if (key != ImGuiKey_Escape)
+                    {
+                        input.accept = &options[choice];
+                    }
                 }
                 // Multiline claims arrows while drawing. Preserve the caret in
                 // the callback, without modifying the backend's key state.
@@ -331,7 +398,10 @@ bool LuaEditor::EditBody(std::string& text, ImVec2 size, bool bodyHadFocus, cons
                 break;
             }
         }
-        if (consumed == ImGuiKey_None && ImGui::IsKeyPressed(ImGuiKey_Escape)) ImGui::ClearActiveID();
+        if (consumed == ImGuiKey_None && ImGui::IsKeyPressed(ImGuiKey_Escape))
+        {
+            ImGui::ClearActiveID();
+        }
     }
     const bool navigating = seek >= 0;
     const bool edited = ImGui::InputTextMultiline("##source", &text,
@@ -339,13 +409,18 @@ bool LuaEditor::EditBody(std::string& text, ImVec2 size, bool bodyHadFocus, cons
               ImGuiInputTextFlags_CallbackCharFilter | ImGuiInputTextFlags_CallbackAlways,
         Input::Apply, &input);
     if (consumed != ImGuiKey_None)
+    {
         ImGui::SetKeyOwner(consumed,ImGui::GetID("##suggestions"),ImGuiInputFlags_LockThisFrame);
+    }
 
     if (!history.entries.empty() && (edited || (Focused() && !navigating)))
     {
         const int caret = cursor <= text.size() ? int(cursor) : 0;
         const int anchor = caret == selectionStart ? selectionEnd : selectionStart;
-        if (edited && !input.restored) history.Record(text,anchor,caret);
+        if (edited && !input.restored)
+        {
+            history.Record(text,anchor,caret);
+        }
         else if (!input.restored)
         {
             auto& current = history.entries[history.current];
@@ -356,7 +431,10 @@ bool LuaEditor::EditBody(std::string& text, ImVec2 size, bool bodyHadFocus, cons
     if (edited)
     {
         Highlight(text);
-        if (language.changed) language.changed(text,mSource);
+        if (language.changed)
+        {
+            language.changed(text,mSource);
+        }
         mSource.error.clear();
         mSource.errorLine = 0;
         mCheckAt = ImGui::GetTime() + .2;
@@ -366,9 +444,18 @@ bool LuaEditor::EditBody(std::string& text, ImVec2 size, bool bodyHadFocus, cons
         mSource.SetDiagnostic(mCheck(text));
         mCheckAt = 0;
     }
-    if (edited && !input.restored && !input.accept && !navigating) refresh();
-    else if (edited || previous != cursor || !Focused() || navigating) suggesting = false;
-    if (!suggesting) options.clear();
+    if (edited && !input.restored && !input.accept && !navigating)
+    {
+        refresh();
+    }
+    else if (edited || previous != cursor || !Focused() || navigating)
+    {
+        suggesting = false;
+    }
+    if (!suggesting)
+    {
+        options.clear();
+    }
     return edited;
 }
 
@@ -412,13 +499,25 @@ bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& languag
     if (Focused() && !ImeOverlay::Composing() && ImGui::GetIO().KeyCtrl && !ImGui::GetIO().KeyAlt)
     {
         auto take = [&](ImGuiKey key) {
-            if (!ImGui::IsKeyPressed(key)) return false;
+            if (!ImGui::IsKeyPressed(key))
+            {
+                return false;
+            }
             ImGui::SetKeyOwner(key,inputId,ImGuiInputFlags_LockThisFrame);
             return true;
         };
-        if (take(ImGuiKey_Equal) || take(ImGuiKey_KeypadAdd)) zoom = std::min(10,zoom+1);
-        if (take(ImGuiKey_Minus) || take(ImGuiKey_KeypadSubtract)) zoom = std::max(-4,zoom-1);
-        if (take(ImGuiKey_0) || take(ImGuiKey_Keypad0)) zoom = 0;
+        if (take(ImGuiKey_Equal) || take(ImGuiKey_KeypadAdd))
+        {
+            zoom = std::min(10,zoom+1);
+        }
+        if (take(ImGuiKey_Minus) || take(ImGuiKey_KeypadSubtract))
+        {
+            zoom = std::max(-4,zoom-1);
+        }
+        if (take(ImGuiKey_0) || take(ImGuiKey_Keypad0))
+        {
+            zoom = 0;
+        }
     }
     // コードは桁がそろう等幅フォントで表示する。
     const auto& fonts = ImGui::GetIO().Fonts->Fonts;
@@ -460,8 +559,14 @@ bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& languag
             auto partner = partners.end();
             if (Focused() && cursor <= text.size())
             {
-                if (cursor) partner = partners.find(cursor-1);
-                if (partner == partners.end()) partner = partners.find(cursor);
+                if (cursor)
+                {
+                    partner = partners.find(cursor-1);
+                }
+                if (partner == partners.end())
+                {
+                    partner = partners.find(cursor);
+                }
             }
             const int first = std::max(0, static_cast<int>(std::floor((clip.Min.y - y) / fontSize)));
             for (int i = first; i < static_cast<int>(mSource.lines.size()); ++i)
@@ -496,7 +601,10 @@ bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& languag
                     for (size_t offset = 0; px < clip.Max.x;)
                     {
                         auto p = line.find(term,offset);
-                        if (p == line.npos) break;
+                        if (p == line.npos)
+                        {
+                            break;
+                        }
                         px += ImGui::CalcTextSize(line.data()+offset,line.data()+p).x;
                         float right = px + ImGui::CalcTextSize(term.data(),term.data()+term.size()).x;
                         code->AddRectFilled({px,top},{right,top+fontSize},IM_COL32(100,175,235,55));
@@ -531,8 +639,10 @@ bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& languag
                     {
                         const int firstChoice = std::max(0,choice-4);
                         for (int j = firstChoice; j < std::min(firstChoice+6,int(options.size())); ++j)
+                        {
                             ImGui::TextColored(j == choice ? toy::kit::gear::theme::Warning() : toy::kit::gear::theme::Muted(),
                                                "%s",options[j].signature.c_str());
+                        }
                         ImGui::TextWrapped("%s",options[choice].description.c_str());
                         ImGui::EndTooltip();
                     }
@@ -553,7 +663,9 @@ bool LuaEditor::Draw(std::string& text, float height, const LuaLanguage& languag
                     pen += ImGui::GetFont()->CalcTextSizeA(fontSize, FLT_MAX, 0, begin, end).x;
                     if (!suggesting && !help.empty() && clip.Contains(ImGui::GetMousePos()) &&
                         ImGui::IsMouseHoveringRect({leftEdge, top}, {pen, top + fontSize}))
+                    {
                         ImGui::SetTooltip("%s", help.c_str());
+                    }
                 }
             }
             code->PopClipRect();

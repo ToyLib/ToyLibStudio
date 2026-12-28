@@ -118,7 +118,10 @@ int Require(lua_State* state)
     std::size_t size;
     const char* name = luaL_checklstring(state, 1, &size);
     std::string_view leaf(name, size);
-    if (leaf.starts_with(LuaModules::UtilitiesPrefix)) leaf.remove_prefix(LuaModules::UtilitiesPrefix.size());
+    if (leaf.starts_with(LuaModules::UtilitiesPrefix))
+    {
+        leaf.remove_prefix(LuaModules::UtilitiesPrefix.size());
+    }
     luaL_argcheck(state, LuaModules::ValidName(leaf), 1, "invalid module name");
 
     // キャッシュは Lua 環境ごとに持ち、読み込み中だけ false を置いて循環を検出する。

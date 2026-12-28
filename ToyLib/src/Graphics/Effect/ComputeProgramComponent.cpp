@@ -43,7 +43,7 @@ void CopyMapped(VkDevice device, VkDeviceMemory memory, std::size_t size,
 struct ComputeProgramComponent::Impl
 {
     VKRenderer& renderer;
-    std::unique_ptr<VKComputePipeline> pipeline = std::make_unique<VKComputePipeline>();
+    std::unique_ptr<VKComputePipeline> pipeline{std::make_unique<VKComputePipeline>()};
     bool Ready() const { return outputs.size() == sizes.size(); }
     std::vector<VKRenderer::ComputeBuffer> buffers;
     std::vector<VKComputeOutput> outputs;

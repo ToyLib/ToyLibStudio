@@ -26,7 +26,9 @@ inline ImU32 TokenColor(toy::kit::gear::LuaSource::Kind kind, bool apiCall)
     case Kind::Comment:  return toy::kit::gear::theme::IsLight() ? IM_COL32(80,105,116,255) : IM_COL32(138, 153, 169, 255);
     case Kind::Function:
         if (apiCall)
+        {
             return toy::kit::gear::theme::IsLight() ? IM_COL32(98,53,164,255) : IM_COL32(196, 159, 255, 255);
+        }
         return toy::kit::gear::theme::IsLight() ? IM_COL32(0,100,106,255) : IM_COL32(103, 215, 217, 255);
     default:             return toy::kit::gear::theme::IsLight() ? IM_COL32(26,43,56,255) : IM_COL32(233, 233, 235, 255);
     }

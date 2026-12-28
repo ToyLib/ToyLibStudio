@@ -24,25 +24,25 @@ namespace character_designer {
 // One sandbox per test. Use a separate target and the same runtime as Run.
 class RuntimePreview final
 {
-    toy::SimulationMode mode = toy::SimulationMode::Running;
+    toy::SimulationMode mode{toy::SimulationMode::Running};
     toy::CameraManager& cameras;
     toy::CameraHandle previous;
     std::unique_ptr<toy::kit::Character> target, enemy;
     toy::kit::LuaLog console;
-    bool autoAgent = true;
+    bool autoAgent{true};
     std::string pinned;
     ActionLab lab;
-    std::shared_ptr<toy::kit::EventBus> bus = std::make_shared<toy::kit::EventBus>();
+    std::shared_ptr<toy::kit::EventBus> bus{std::make_shared<toy::kit::EventBus>()};
     std::unique_ptr<rt::CharacterRuntime> actor;
     std::string single, previousState;
-    bool stepped = false, present = true;
+    bool stepped{}, present{true};
     std::string selected, reloadStatus;
     rt::StateGraph definition;
     rt::CharacterResolver resolver;
-    bool hasScripts = false, sampleRoute = false;
+    bool hasScripts{}, sampleRoute{};
     std::vector<std::string> ids;
     std::vector<std::string> history, actions;
-    int operation = 0;
+    int operation{};
 public:
     std::string lastAction;
     // 編集中のキャラクターを動かすため、プロジェクトの定義を使ってプレビュー用の実行環境を構築する。
@@ -106,18 +106,24 @@ public:
                 std::string id;
                 bool needsInput, walk;
                 std::string lightName, motion;
-                bool enabled = false;
+                bool enabled{};
                 Trial(std::string name, bool input, bool move) : id(std::move(name)), needsInput(input), walk(move) {}
                 void Lifecycle(rt::BehaviorContext& ctx, rt::Phase phase) override
                 {
                     if (phase == rt::Phase::Enter && !needsInput && !walk)
                     {
                         if (id == "ToyKit.PlayMotion")
+                        {
                             ctx.Request(id, rt::MotionRequest{.name = motion});
+                        }
                         else if (!lightName.empty())
+                        {
                             ctx.Request(id, nullptr, {}, rt::LightSwitch{lightName, enabled});
+                        }
                         else
+                        {
                             ctx.Request(id);
+                        }
                     }
                 }
                 void Tick(rt::BehaviorContext& ctx, float) override
@@ -142,7 +148,10 @@ public:
             }
             if (single == "ToyKit.SetLight")
             {
-                if (c.appearance.lights.empty()) throw std::runtime_error(Tr("Add a light in Appearance."));
+                if (c.appearance.lights.empty())
+                {
+                    throw std::runtime_error(Tr("Add a light in Appearance."));
+                }
                 const auto& light = c.appearance.lights.front().light;
                 previewAction.lightName = light.name;
                 previewAction.enabled = !light.enabled;
@@ -232,7 +241,10 @@ public:
         actor->AttachEventBus(bus);
         toy::kit::BindDamageEvents(Body(), c.role, bus);
         toy::kit::BindDamageEvents(*target, other.role, bus);
-        if (enemy) toy::kit::BindDamageEvents(*enemy, CharacterRole::Enemy, bus);
+        if (enemy)
+        {
+            toy::kit::BindDamageEvents(*enemy, CharacterRole::Enemy, bus);
+        }
         Body().SetPositionBoundsXZ(Vector3(-48,0,-48), Vector3(48,0,48));
     }
     ~RuntimePreview()

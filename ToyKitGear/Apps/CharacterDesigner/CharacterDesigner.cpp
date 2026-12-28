@@ -64,17 +64,17 @@ struct Workspace final : studio::assets::Editor
     gear::ImGuiSystem::PanelHandle panel;
     gear::ImGuiSystem::PanelHandle controls;
     CharacterDesc defaults; // 開いた定義、またはモデルを選び直した直後の値。
-    bool showGrid = true;
-    bool showAxes = true;
+    bool showGrid{true};
+    bool showAxes{true};
     CharacterDesc character;
     std::optional<AppearancePanel> appearance;
     LightPanel lightPanel;
     MarkerPanel markers;
-    bool markersTabActive = false;
+    bool markersTabActive{};
     BehaviorIndex index;
     std::unique_ptr<RuntimePreview> runtimeTest;
     // 生成失敗時だけ親の操作パネル内に同じ編集画面を表示する。
-    bool behaviorScreen = false;
+    bool behaviorScreen{};
     gear::ImGuiSystem::PanelHandle behaviorWindow;
 
     void StopRuntime()
@@ -138,7 +138,7 @@ struct Workspace final : studio::assets::Editor
     }
 
     BehaviorDesigner designer;
-    const toy::kit::StateMachineOption* newPreset = nullptr;
+    const toy::kit::StateMachineOption* newPreset{};
 
     void OpenBehavior()
     {
@@ -169,38 +169,44 @@ struct Workspace final : studio::assets::Editor
             [this] { behaviorWindow.reset(); });
     }
     Vector3 targetPosition{0, 0, 8};
-    bool testTop = true;
-    float testRadius = 18;
+    bool testTop{true};
+    float testRadius{18};
     toy::Cube meshBounds;
-    bool showBody = true;
-    bool showAttack = false;
-    bool showSensor = false;
-    bool top = false;
+    bool showBody{true};
+    bool showAttack{};
+    bool showSensor{};
+    bool top{};
     std::vector<CharacterEntry> entries;
     fs::path opened, targetFile, pendingModel;
     std::vector<std::string> models;
     std::optional<CharacterDesc> savedCharacter;
     parameters::SkillPanel skills;
     std::string saveId, parameterName, hitParameterName;
-    bool newModel = false;
-    bool saveAs = false;
+    bool newModel{};
+    bool saveAs{};
     std::string error;
     std::string status;
     std::future<std::string> selection;
-    int clip = 0;
+    int clip{};
     std::string newMotionKey, trialMotion;
-    float rate = 1;
-    float angle = 0;
-    float height = 1.6f;
-    float distance = 8;
+    float rate{1};
+    float angle{};
+    float height{1.6f};
+    float distance{8};
 
     Workspace(toy::Application& owner, const studio::Project& selected) : app(owner), project(selected) {}
 
     void Start(const studio::assets::Key& key) override
     {
         Resume();
-        if (!key.logical.empty()) OpenCharacter(project.Paths().JsonSource(toy::kit::DefinitionPaths::Characters, key.logical));
-        if (!key.logical.empty() && File() != key.logical) throw std::runtime_error(error);
+        if (!key.logical.empty())
+        {
+            OpenCharacter(project.Paths().JsonSource(toy::kit::DefinitionPaths::Characters, key.logical));
+        }
+        if (!key.logical.empty() && File() != key.logical)
+        {
+            throw std::runtime_error(error);
+        }
     }
 
     bool Dirty() const override
@@ -218,7 +224,10 @@ struct Workspace final : studio::assets::Editor
 
     void Commands() override
     {
-        if (runtimeTest || behaviorScreen || !skin->GetMesh()) return;
+        if (runtimeTest || behaviorScreen || !skin->GetMesh())
+        {
+            return;
+        }
         Changes(history, character, [&](const CharacterDesc& value) {
             auto initial = defaults;
             Load(value);
@@ -231,10 +240,16 @@ struct Workspace final : studio::assets::Editor
         CloseBehavior();
         controls.reset();
         panel.reset();
-        if (appearance) appearance->RemoveActors();
+        if (appearance)
+        {
+            appearance->RemoveActors();
+        }
         appearance.reset();
         lightPanel = {};
-        if (skin) skin->GetOwner()->DestroyActor();
+        if (skin)
+        {
+            skin->GetOwner()->DestroyActor();
+        }
         skin = nullptr;
         app.GetPhysWorld()->Terrain().SetPolygons({});
     }
@@ -273,14 +288,19 @@ struct Workspace final : studio::assets::Editor
     void Input(const toy::InputState& input) override
     {
         if (runtimeTest && SDL_GetKeyboardFocus() == app.GetSDLWindow() && !gear::ImGuiSystem::Get(app)->WantsKeyboard())
+        {
             runtimeTest->ProcessInput(input);
+        }
     }
 
     void Tick(float dt) override
     {
         studio::UpdateControlsShortcut(app, controls, [this] { OpenControls(); });
         appearance->Update(character, !runtimeTest && skin->GetMesh(), index.status);
-        if (runtimeTest) runtimeTest->Update(dt);
+        if (runtimeTest)
+        {
+            runtimeTest->Update(dt);
+        }
     }
 
     std::vector<std::string> ClipNames(const std::string& model)
@@ -500,7 +520,10 @@ struct Workspace final : studio::assets::Editor
         for (auto& [key, index] : next.motions.custom)
         {
             const int match = previousClip(index);
-            if (match < 0) missing += " " + key;
+            if (match < 0)
+            {
+                missing += " " + key;
+            }
             index = std::max(match, 0);
         }
         if (next.player)
@@ -976,7 +999,10 @@ struct Workspace final : studio::assets::Editor
     std::string ClipIssue() const
     {
         const auto mesh = skin->GetMesh();
-        if (auto issue = lightPanel.Issue(character.appearance.lights); !issue.empty()) return issue;
+        if (auto issue = lightPanel.Issue(character.appearance.lights); !issue.empty())
+        {
+            return issue;
+        }
         return mesh ? MotionIssue(character, mesh->GetAnimationClips().size()) : Tr("Select a model first.");
     }
 
@@ -1082,13 +1108,18 @@ struct Workspace final : studio::assets::Editor
             if (id == "ToyKit.PlayMotion")
             {
                 if (trialMotion.empty())
+                {
                     trialMotion = c.motions.custom.empty() ? "idle" : c.motions.custom.begin()->first;
+                }
                 ImGui::SetNextItemWidth(130);
                 if (ImGui::BeginCombo("##motionKey", trialMotion.c_str()))
                 {
                     for (const auto& [name, index] : toy::kit::character::ResolveMotionClips(c))
                     {
-                        if (ImGui::Selectable(name.c_str(), name == trialMotion)) trialMotion = name;
+                        if (ImGui::Selectable(name.c_str(), name == trialMotion))
+                        {
+                            trialMotion = name;
+                        }
                     }
                     ImGui::EndCombo();
                 }
@@ -1150,7 +1181,10 @@ struct Workspace final : studio::assets::Editor
     void Attributes()
     {
         const bool health = index.status.read == toy::kit::health::ReadStatus;
-        if (health) parameters::Health(character.parameters);
+        if (health)
+        {
+            parameters::Health(character.parameters);
+        }
         parameters::Integers(Label("Integer parameters"), character.parameters, parameterName, health);
         if (character.role != CharacterRole::None)
         {
@@ -1168,7 +1202,9 @@ struct Workspace final : studio::assets::Editor
             ImGui::TextWrapped("%s", Tr("Tune targeting and behavior in Behavior Designer under Agent and State parameters."));
             const auto registry = rt::CharacterResolver::ForProject(project.Paths(), character).registry;
             if (IsPlayer() && (registry.skillProjectiles.has_value() || !character.actions.empty() || !character.resources.empty()))
+            {
                 skills.Draw(character, registry, project.Paths());
+            }
             Assignment(registry);
             return;
         }
@@ -1292,8 +1328,14 @@ struct Workspace final : studio::assets::Editor
             {
                 auto control = character.ResolvePlayer();
                 control.motions = defaults.ResolvePlayer().motions;
-                if (!defaults.player && control == toy::kit::PlayerControlDesc{}) character.player.reset();
-                else character.player = control;
+                if (!defaults.player && control == toy::kit::PlayerControlDesc{})
+                {
+                    character.player.reset();
+                }
+                else
+                {
+                    character.player = control;
+                }
             }
             preview(IdleClip(), false);
         }
@@ -1312,7 +1354,9 @@ struct Workspace final : studio::assets::Editor
         }
         ImGui::EndDisabled();
         if (!newMotionKey.empty() && !validKey)
+        {
             ImGui::TextWrapped("%s", Tr("The key is used, reserved or invalid."));
+        }
         if (!ImGui::BeginTable("Motion clips", 3, ImGuiTableFlags_RowBg))
         {
             return;
@@ -1402,13 +1446,19 @@ struct Workspace final : studio::assets::Editor
             const toy::kit::character::MotionBinding binding{key.c_str(), key.c_str(), nullptr, true};
             index = row(binding, index);
             ImGui::PushID(key.c_str());
-            if (toy::kit::gear::editor::DangerButton(Label("Remove"), {}, true)) removed = key;
+            if (toy::kit::gear::editor::DangerButton(Label("Remove"), {}, true))
+            {
+                removed = key;
+            }
             ImGui::PopID();
         }
         if (!removed.empty())
         {
             custom.erase(removed);
-            if (trialMotion == removed) trialMotion.clear();
+            if (trialMotion == removed)
+            {
+                trialMotion.clear();
+            }
         }
         ImGui::PopID();
         ImGui::EndTable();
@@ -1690,7 +1740,9 @@ struct Workspace final : studio::assets::Editor
                 };
                 tab(Label("Character##Basic"), &Workspace::Inspector);
                 if (character.role == CharacterRole::NPC)
+                {
                     tab(Label("Interaction"), &Workspace::Interaction);
+                }
                 tab(Label("Attributes"), &Workspace::Attributes);
                 tab(Label("Appearance"), &Workspace::Appearance);
                 tab(Label("Animation"), &Workspace::Animations);

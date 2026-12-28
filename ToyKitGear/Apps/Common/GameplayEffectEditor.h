@@ -15,8 +15,15 @@ inline void EditGameplayEffects(std::vector<GameplayEffectDesc>& effects)
         const bool remove = ImGui::Button(Label("Remove"));
         ImGui::EndDisabled();
         ImGui::PopID();
-        if (remove) { effects.erase(effects.begin()+i); break; }
+        if (remove)
+        {
+            effects.erase(effects.begin()+i);
+            break;
+        }
     }
-    if (ImGui::Button(Label("Add HP recovery"))) effects.emplace_back();
+    if (ImGui::Button(Label("Add HP recovery")))
+    {
+        effects.emplace_back();
+    }
 }
 } // namespace toy::kit::gear

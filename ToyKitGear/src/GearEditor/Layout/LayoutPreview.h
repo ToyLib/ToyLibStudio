@@ -17,21 +17,33 @@ public:
         auto entry = originals.extract(source);
         if (!entry.empty())
         {
-            if (auto* target = owner.FindPreviewTarget(*source)) target->set(entry.mapped());
+            if (auto* target = owner.FindPreviewTarget(*source))
+            {
+                target->set(entry.mapped());
+            }
         }
     }
 
     void RestoreAll()
     {
-        while (!originals.empty()) Restore(originals.begin()->first);
+        while (!originals.empty())
+        {
+            Restore(originals.begin()->first);
+        }
     }
 
     void Apply(const LayoutDraft::Row& row)
     {
         auto* p = row.Placement();
-        if (!p || !row.source) return;
+        if (!p || !row.source)
+        {
+            return;
+        }
         auto* target = owner.FindPreviewTarget(*row.source);
-        if (!target) return;
+        if (!target)
+        {
+            return;
+        }
 
         const auto& initial = std::get<PlacementDesc>(row.initial);
         const auto& q = p->rotation;
@@ -43,19 +55,34 @@ public:
             Restore(row.source);
             return;
         }
-        if (p->scale && (!std::isfinite(*p->scale) || *p->scale <= 0)) return;
-        if (!std::isfinite(q.LengthSq()) || q.LengthSq() == 0) return;
+        if (p->scale && (!std::isfinite(*p->scale) || *p->scale <= 0))
+        {
+            return;
+        }
+        if (!std::isfinite(q.LengthSq()) || q.LengthSq() == 0)
+        {
+            return;
+        }
 
         auto t = originals.try_emplace(row.source, target->get()).first->second;
-        if (move) t.position = p->position;
+        if (move)
+        {
+            t.position = p->position;
+        }
         if (rotate)
         {
             base.Conjugate();
             t.rotation = Quaternion::Concatenate(Quaternion::Concatenate(t.rotation, base), q);
         }
-        if (p->scale != initial.scale && p->scale) t.scale = *p->scale;
+        if (p->scale != initial.scale && p->scale)
+        {
+            t.scale = *p->scale;
+        }
         target->set(t);
-        if (move && p->onTop && owner.SnapToTop(t.position, row.source)) target->set(t);
+        if (move && p->onTop && owner.SnapToTop(t.position, row.source))
+        {
+            target->set(t);
+        }
     }
 
 private:

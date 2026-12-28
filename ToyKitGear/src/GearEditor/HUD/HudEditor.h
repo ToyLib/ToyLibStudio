@@ -15,8 +15,8 @@ struct HudDrag
 {
     UIRect initial, parent;
     Vector2 mouse;
-    int horizontal = 0; // -1 左、1 右
-    int vertical = 0;   // -1 上、1 下
+    int horizontal{}; // -1 左、1 右
+    int vertical{};   // -1 上、1 下
 
     UIRect Bounds(Vector2 cursor) const;
     void Apply(UILayout& layout, Vector2 cursor) const;
@@ -53,13 +53,13 @@ private:
     std::string scene, candidate;
     HudDocument document;
     std::string selected, status, newId, deleteTarget;
-    bool ready = false, failed = false;
-    bool previewPending = false;
-    bool showNames = true;
-    bool showSample = true;
-    int samplePages = -1;
-    std::string sampleText = "師匠「桃太郎、北の雪原に鬼の足跡があったぞ。\n吹雪で消えてしまう前に追うのじゃ」";
-    int newType = 1;
+    bool ready{}, failed{};
+    bool previewPending{};
+    bool showNames{true};
+    bool showSample{true};
+    int samplePages{-1};
+    std::string sampleText{"師匠「桃太郎、北の雪原に鬼の足跡があったぞ。\n吹雪で消えてしまう前に追うのじゃ」"};
+    int newType{1};
     std::optional<HudDrag> drag;
 
     void DrawContents(const UIRect& screen, bool shared);
@@ -74,7 +74,7 @@ private:
     std::vector<std::string> fonts;
     std::vector<std::string> textures;
     std::string measuredTexture;
-    int sourceWidth = 0, sourceHeight = 0;
-    bool showGuides = true;
+    int sourceWidth{}, sourceHeight{};
+    bool showGuides{true};
 };
 } // namespace toy::kit::gear

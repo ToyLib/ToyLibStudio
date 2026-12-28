@@ -14,9 +14,18 @@ bool SaveJson(const std::filesystem::path& path, const nlohmann::json& data,
     // Lua 等の関連ファイルだけが変わった場合も、定義の保存中は更新を拒否する。
     auto temporary = path;
     temporary += ".tmp";
-    if (std::filesystem::is_symlink(path) || std::filesystem::exists(temporary)) return false;
-    if (create) return changed && JsonHelper::CreateNewFile(path, data);
-    if (!std::filesystem::is_regular_file(path) || !matches()) return false;
+    if (std::filesystem::is_symlink(path) || std::filesystem::exists(temporary))
+    {
+        return false;
+    }
+    if (create)
+    {
+        return changed && JsonHelper::CreateNewFile(path, data);
+    }
+    if (!std::filesystem::is_regular_file(path) || !matches())
+    {
+        return false;
+    }
     return !changed || JsonHelper::ReplaceWithBackup(path, data);
 }
 
@@ -35,7 +44,9 @@ void SaveDefinition(const std::filesystem::path& file, const nlohmann::json& jso
     const auto expected = original ? encode(*original) : nlohmann::json{};
     if (!SaveJson(file, json, !original, [&] { return SameJson(encode(read(file)), expected); },
                   !original || !SameJson(json, expected)))
+    {
         throw std::runtime_error("Cannot save. Check for external changes: " + file.string());
+    }
 }
 
 // 原文を保持する HUD と地形は、空白・改行だけの外部編集も検出する。
@@ -53,7 +64,10 @@ inline bool SaveJson(const std::filesystem::path& path, const nlohmann::json& da
 {
     return SaveJson(path, data, source.empty(), [&] {
         std::ifstream input(path, std::ios::binary);
-        if (!input) return false;
+        if (!input)
+        {
+            return false;
+        }
         const auto current = nlohmann::json::parse(input, nullptr, false);
         return !current.is_discarded() && current == nlohmann::json::parse(source, nullptr, false);
     });

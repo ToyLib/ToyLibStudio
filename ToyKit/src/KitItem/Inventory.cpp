@@ -21,22 +21,34 @@ bool Inventory::CanAdd(const std::string& id, int count) const
 
 bool Inventory::Add(const std::string& id, int count)
 {
-    if (!CanAdd(id, count)) return false;
+    if (!CanAdd(id, count))
+    {
+        return false;
+    }
     counts[id] += count;
     return true;
 }
 
 bool Inventory::Remove(const std::string& id, int count)
 {
-    if (!Has(id, count)) return false;
-    if ((counts.at(id) -= count) == 0) counts.erase(id);
+    if (!Has(id, count))
+    {
+        return false;
+    }
+    if ((counts.at(id) -= count) == 0)
+    {
+        counts.erase(id);
+    }
     return true;
 }
 
 std::vector<ItemStack> Inventory::Items() const
 {
     std::vector<ItemStack> result;
-    for (const auto& [id, count] : counts) result.push_back({id, count});
+    for (const auto& [id, count] : counts)
+    {
+        result.push_back({id, count});
+    }
     // 同じ表示順の項目は map の ID 順を維持する。
     std::stable_sort(result.begin(), result.end(), [this](const auto& a, const auto& b) {
         return Catalog().Find(a.itemId)->sortOrder < Catalog().Find(b.itemId)->sortOrder;

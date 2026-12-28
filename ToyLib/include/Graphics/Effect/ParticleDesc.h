@@ -10,46 +10,46 @@ enum class ParticleMode { Spark, Water, Smoke, SnowField };
 struct ParticleDesc
 {
     bool operator==(const ParticleDesc&) const = default;
-    ParticleMode mode = ParticleMode::Spark;
+    ParticleMode mode{ParticleMode::Spark};
     struct Emission
     {
         bool operator==(const Emission&) const = default;
-        uint32_t capacity = 64;
-        float duration = 0.f; // 秒。0 は無期限
-        float rate = 60.f;
-        float ramp = 0.f;
-        bool warmStart = true;
-        Vector3 offset = Vector3::Zero;
-        bool worldSpaceOffset = false;
+        uint32_t capacity{64};
+        float duration{}; // 秒。0 は無期限
+        float rate{60.f};
+        float ramp{};
+        bool warmStart{true};
+        Vector3 offset{};
+        bool worldSpaceOffset{};
     } emission;
     struct Particle
     {
         bool operator==(const Particle&) const = default;
-        float lifetime = .6f;
-        float size = 1.f;
+        float lifetime{.6f};
+        float size{1.f};
     } particle;
     struct Motion
     {
         bool operator==(const Motion&) const = default;
-        float spread = 2.f;
-        float gravity = 0.f;
-        float lift = 0.f;
-        Vector3 wind = Vector3::Zero;
+        float spread{2.f};
+        float gravity{};
+        float lift{};
+        Vector3 wind{};
     } motion;
     struct Field
     {
         bool operator==(const Field&) const = default;
         Vector3 extent{20,12,20};
-        bool followCamera = false;
-        bool respawnTop = true;
+        bool followCamera{};
+        bool respawnTop{true};
     } field;
     struct Render
     {
         bool operator==(const Render&) const = default;
-        bool additive = true;
-        Vector3 tint = Vector3::One;
-        float opacity = 1.f;
-        bool useActorScale = false;
+        bool additive{true};
+        Vector3 tint{Vector3::One};
+        float opacity{1.f};
+        bool useActorScale{};
     } render;
 
     bool IsValid() const

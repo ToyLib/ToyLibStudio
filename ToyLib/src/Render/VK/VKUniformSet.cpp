@@ -86,7 +86,10 @@ void VKUniformSet::Destroy(VkDevice device, VkDescriptorPool pool)
             }
             if (mMem[i] != VK_NULL_HANDLE)
             {
-                if (mMapped[i]) vkUnmapMemory(device, mMem[i]);
+                if (mMapped[i])
+                {
+                    vkUnmapMemory(device, mMem[i]);
+                }
                 vkFreeMemory(device, mMem[i], nullptr);
             }
         }

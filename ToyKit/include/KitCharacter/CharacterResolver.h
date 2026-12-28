@@ -64,7 +64,7 @@ struct CharacterResolver
 
 private:
     void LoadScripts();
-    std::shared_ptr<CharacterDefinitions> definitions = std::make_shared<CharacterDefinitions>();
+    std::shared_ptr<CharacterDefinitions> definitions{std::make_shared<CharacterDefinitions>()};
 };
 
 void ValidateCharacterGraph(const CharacterRegistry& registry, const CharacterDesc& data, const StateGraph& graph);

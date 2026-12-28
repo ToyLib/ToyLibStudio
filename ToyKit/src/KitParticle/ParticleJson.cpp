@@ -50,7 +50,10 @@ ParticleEffectDesc Decode(const Json& j)
     ParticleEffectDesc p;
     p.id = j.at("id").get<std::string>();
     p.texture = j.at("texture").get<std::string>();
-    if (j.contains("light")) p.light = j.at("light").get<LocalLightDesc>();
+    if (j.contains("light"))
+    {
+        p.light = j.at("light").get<LocalLightDesc>();
+    }
     auto& d = p.desc;
     const auto mode = std::find(std::begin(ParticleModes), std::end(ParticleModes), j.at("mode").get<std::string>());
     Check(mode != std::end(ParticleModes), "Unknown particle mode");
@@ -87,7 +90,10 @@ ParticleEffectDesc Decode(const Json& j)
 void to_json(Json& j, const ParticleRef& r)
 {
     j = {{"type",r.type},{"offset",XYZ(r.offset)},{"scale",r.scale}};
-    if (!r.useLight) j["useLight"] = false;
+    if (!r.useLight)
+    {
+        j["useLight"] = false;
+    }
     if (r.followCamera)
     {
         j["followCamera"] = true;
@@ -124,7 +130,10 @@ void to_json(Json& result, const ParticleEffectDesc& p)
         {"emitterOffset",XYZ(d.emission.offset)},{"wind",XYZ(d.motion.wind)},{"fieldExtent",XYZ(d.field.extent)},
         {"respawnTop",d.field.respawnTop}
     };
-    if (p.light) result["light"] = *p.light;
+    if (p.light)
+    {
+        result["light"] = *p.light;
+    }
 }
 
 std::string ParticleJson(const ParticleEffectDesc& p)
@@ -152,7 +161,10 @@ void SaveParticle(const DefinitionPaths& paths, const fs::path& file, const Part
 std::vector<std::string> ListParticleIds(const DefinitionPaths& paths)
 {
     std::vector<std::string> ids;
-    for (const auto& [id, particle] : ReadParticleCatalog(paths)) ids.push_back(id);
+    for (const auto& [id, particle] : ReadParticleCatalog(paths))
+    {
+        ids.push_back(id);
+    }
     return ids;
 }
 
@@ -174,7 +186,10 @@ ParticleCatalog ReadParticleCatalog(const DefinitionPaths& paths,
         }
         catch (const std::exception& e)
         {
-            if (onError) onError(id, file, e.what());
+            if (onError)
+            {
+                onError(id, file, e.what());
+            }
             toy::LogError("Particle %s: %s", id.c_str(), e.what());
         }
     }

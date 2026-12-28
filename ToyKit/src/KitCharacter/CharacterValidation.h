@@ -38,12 +38,16 @@ inline void ValidateCollider(const Collider& box)
 inline void ValidateCharacterBody(const CharacterDesc& desc)
 {
     if (!desc.sceneSlots.empty() && desc.role == CharacterRole::None)
+    {
         throw std::invalid_argument("Scene slots require a character role");
+    }
     ValidateSceneSlots(desc.sceneSlots);
     if (desc.interaction)
     {
         if (desc.role != CharacterRole::NPC || desc.interaction->IsCollect())
+        {
             throw std::invalid_argument("Expected Interaction.Activated on NPC");
+        }
         desc.interaction->Validate();
     }
     std::set<std::string> names;
@@ -51,9 +55,13 @@ inline void ValidateCharacterBody(const CharacterDesc& desc)
     {
         const auto& name = entry.light.name;
         if (name.empty() || name.find('\0') != std::string::npos || !names.insert(name).second)
+        {
             throw std::invalid_argument("Character light needs a unique non-empty name: " + name);
+        }
         if (!entry.light.IsValid() || entry.bone.find('\0') != std::string::npos)
+        {
             throw std::invalid_argument("Invalid character light: " + entry.light.name);
+        }
     }
     const auto requirement = CombatRequirementFor(desc.role);
     const auto* role = character::RoleNames[static_cast<int>(desc.role)];
@@ -88,7 +96,9 @@ inline void ValidateCharacterBody(const CharacterDesc& desc)
     for (const auto& [key, clip] : desc.motions.custom)
     {
         if (!character::ValidCustomMotionKey(key) || clip < 0)
+        {
             throw std::invalid_argument("Invalid custom motion: " + key);
+        }
     }
     for (const auto& binding : character::MotionBindings)
     {

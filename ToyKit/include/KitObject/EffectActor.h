@@ -31,7 +31,7 @@ private:
     class ParentLifetime;
 
     std::optional<std::weak_ptr<Actor* const>> mParent;
-    Vector3 mLocalOffset { Vector3::Zero };
+    Vector3 mLocalOffset{};
 };
 
 } // namespace toy::kit

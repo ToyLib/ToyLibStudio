@@ -38,8 +38,12 @@ void IScene::InspectLayout(SceneDiagnostics& report, const SceneLayoutDesc* layo
         if (!layoutDraft)
         {
             for (const auto& preset : layout->capturePresets)
+            {
                 if (!mCapturePresets.contains(preset))
+                {
                     report.Report(report.layoutFile, preset, "Unregistered capture preset");
+                }
+            }
         }
         auto missing = [&](const std::string& type, const char* kind) {
             report.Report(report.layoutFile, type, std::string("missing ") + kind + " definition");
@@ -54,7 +58,10 @@ void IScene::InspectLayout(SceneDiagnostics& report, const SceneLayoutDesc* layo
         }
         for (const auto& p : layout->npcs)
         {
-            if (layout->staging && layout->staging->Contains(p.targetId)) continue;
+            if (layout->staging && layout->staging->Contains(p.targetId))
+            {
+                continue;
+            }
             if (!NPCs().contains(p.type))
             {
                 missing(p.type, "NPC");
@@ -77,7 +84,9 @@ void IScene::InspectLayout(SceneDiagnostics& report, const SceneLayoutDesc* layo
         for (const auto& p : layout->staticObjects)
         {
             if (mObjectInteractions.contains(p.type) && p.targetId.empty())
+            {
                 report.BlockLayout(p.type, "Collect requires targetId");
+            }
             if (!StaticObjects().contains(p.type))
             {
                 missing(p.type, "Object");
@@ -98,20 +107,34 @@ void IScene::InspectHud(SceneDiagnostics& report, const HudLayoutDesc& hud) cons
 {
     report.CheckHud(hud, mHud);
     if (mNeedsDialogueBox && !hud.Find(StandardHud::DialogueBox))
+    {
         report.Report(report.hudFile, StandardHud::DialogueBox, "Scenario playback requires DialogueBox");
+    }
     auto checkMenu = [&](const std::string& id) {
-        if (id.empty()) return;
+        if (id.empty())
+        {
+            return;
+        }
         try
         {
             const auto tree = ResolveMenus(Paths(), ReadMenu(Paths(), id));
             const auto providers = MenuProviderIds();
             ValidateMenuTree(tree, mEvents->Registry(), &providers);
-            if (id == hud.pauseMenu && tree.at(id).dynamic) throw std::runtime_error("Pause menu requires static actions");
+            if (id == hud.pauseMenu && tree.at(id).dynamic)
+            {
+                throw std::runtime_error("Pause menu requires static actions");
+            }
         }
         catch (const std::exception& e) { report.Report(report.hudFile, id, e.what()); }
     };
     checkMenu(hud.pauseMenu);
-    for (const auto& slot : hud.slots) if (slot.menu) checkMenu(slot.menu->id);
+    for (const auto& slot : hud.slots)
+    {
+        if (slot.menu)
+        {
+            checkMenu(slot.menu->id);
+        }
+    }
     auto checkCaptures = [&](auto&& self, const std::vector<HudSlotDesc>& slots) -> void {
         for (const auto& slot : slots)
         {
@@ -169,7 +192,10 @@ std::vector<std::string> IScene::CheckScene(SceneCheckInput input) const
     {
         report.hudFile = mHudFile;
         report.issues.insert(report.issues.end(), mHudLoadIssues.begin(), mHudLoadIssues.end());
-        if (mHudLoadIssues.empty()) InspectHud(report, mHud.Layout());
+        if (mHudLoadIssues.empty())
+        {
+            InspectHud(report, mHud.Layout());
+        }
     }
     return std::move(report.issues);
 }

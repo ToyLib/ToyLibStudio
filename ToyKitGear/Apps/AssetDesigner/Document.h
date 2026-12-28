@@ -16,7 +16,7 @@ struct Key
     fs::path game;
     std::string folder;
     fs::path logical;
-    unsigned temporary = 0;
+    unsigned temporary{};
     auto operator<=>(const Key&) const = default;
 };
 
@@ -26,7 +26,7 @@ using toy::kit::assets::Folder;
 template<class T> struct History
 {
     std::vector<T> states;
-    size_t cursor = 0;
+    size_t cursor{};
     void Reset(const T& initial)
     {
         states.assign(1, initial);
@@ -34,15 +34,27 @@ template<class T> struct History
     }
     void Record(const T& value)
     {
-        if (!states.empty() && states[cursor] == value) return;
-        if (!states.empty()) states.erase(states.begin()+cursor+1, states.end());
-        if (states.size() == 64) states.erase(states.begin());
+        if (!states.empty() && states[cursor] == value)
+        {
+            return;
+        }
+        if (!states.empty())
+        {
+            states.erase(states.begin()+cursor+1, states.end());
+        }
+        if (states.size() == 64)
+        {
+            states.erase(states.begin());
+        }
         states.push_back(value);
         cursor = states.size()-1;
     }
     const T* Step(int delta)
     {
-        if (states.empty() || (delta < 0 ? cursor == 0 : cursor+1 == states.size())) return nullptr;
+        if (states.empty() || (delta < 0 ? cursor == 0 : cursor+1 == states.size()))
+        {
+            return nullptr;
+        }
         cursor = delta < 0 ? cursor-1 : cursor+1;
         return &states[cursor];
     }

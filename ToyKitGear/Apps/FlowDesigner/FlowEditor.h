@@ -31,18 +31,18 @@ struct FlowEditor
 {
     studio::Project& project;
     toy::kit::gear::EventPanel& eventPanel;
-    bool reload = false;
+    bool reload{};
     FlowDocument flow;
     SceneFolders folders;
     std::optional<FlowDocument> original;
     std::string selected, newID, status;
-    bool loaded = false, moving = false, panning = false;
-    int connecting = -1, focusRoute = -1;
+    bool loaded{}, moving{}, panning{};
+    int connecting{-1}, focusRoute{-1};
     std::string openScene;
     ImVec2 pan{};
     ImVec2 lastPan{}, canvasOffset{}, manualExtent{};
-    bool resetScroll = true;
-    static constexpr float nodeWidth = 185, rowHeight = 29, headerHeight = 36;
+    bool resetScroll{true};
+    static constexpr float nodeWidth{185}, rowHeight{29}, headerHeight{36};
 
     fs::path File() const { return project.Paths().Source(toy::kit::DefinitionPaths::Flow()); }
 
@@ -158,7 +158,10 @@ struct FlowEditor
         ImGui::Separator();
         ImGui::TextColored(toy::kit::gear::theme::Accent(), "%s", selected.c_str());
         ImGui::SameLine();
-        if (ImGui::SmallButton(toy::kit::gear::Label("Phases"))) openScene = selected;
+        if (ImGui::SmallButton(toy::kit::gear::Label("Phases")))
+        {
+            openScene = selected;
+        }
         if (ImGui::RadioButton(Label("Start scene"), selected == flow.initial))
         {
             flow.initial = selected;
@@ -242,8 +245,14 @@ struct FlowEditor
         const auto padding = ImGui::GetStyle().WindowPadding;
         const bool moveX = resetScroll || pan.x != lastPan.x;
         const bool moveY = resetScroll || pan.y != lastPan.y;
-        if (moveX) manualExtent.x = pan.x < 0 ? size.x-2*padding.x-pan.x : 0;
-        if (moveY) manualExtent.y = pan.y < 0 ? size.y-2*padding.y-pan.y : 0;
+        if (moveX)
+        {
+            manualExtent.x = pan.x < 0 ? size.x-2*padding.x-pan.x : 0;
+        }
+        if (moveY)
+        {
+            manualExtent.y = pan.y < 0 ? size.y-2*padding.y-pan.y : 0;
+        }
         ImGui::SetNextWindowContentSize({std::max(extent.x,manualExtent.x)+offset.x,
                                          std::max(extent.y,manualExtent.y)+offset.y});
         // 通常フレームはホイールとスクロールバーの入力を ImGui に任せる。
@@ -411,8 +420,12 @@ struct FlowEditor
                 saved.Validate(events);
                 status = Tr("Saved project validated.");
                 for (const auto& link : saved.ScenarioTransitions())
+                {
                     if (auto warning = link.Warning(events); !warning.empty())
+                    {
                         status += Tr("\nWarning: ") + warning;
+                    }
+                }
             }
             catch (const std::exception& e) { status = e.what(); }
         }

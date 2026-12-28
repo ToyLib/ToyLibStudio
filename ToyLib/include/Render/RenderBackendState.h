@@ -84,13 +84,13 @@ public:
     std::weak_ptr<VKDeviceRetirement> GetVKRetirement() const { return mRetirement; }
 
 private:
-    RenderBackendType mType { RenderBackendType::Unknown };
+    RenderBackendType mType{RenderBackendType::Unknown};
 
     // Vulkan handles (opaque to avoid including vulkan.h here)
-    void* mVKPhysicalDevice { nullptr }; // VkPhysicalDevice
-    void* mVKDevice         { nullptr }; // VkDevice
-    void* mVKGraphicsQueue  { nullptr }; // VkQueue
-    void* mVKCommandPool    { nullptr }; // VkCommandPool
+    void* mVKPhysicalDevice{}; // VkPhysicalDevice
+    void* mVKDevice{}; // VkDevice
+    void* mVKGraphicsQueue{}; // VkQueue
+    void* mVKCommandPool{}; // VkCommandPool
 
     std::weak_ptr<VKUploadQueue> mUploads;
     std::weak_ptr<VKDeviceRetirement> mRetirement;

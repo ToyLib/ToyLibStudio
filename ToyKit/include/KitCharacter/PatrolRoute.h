@@ -30,8 +30,8 @@ private:
     struct Point { Vector3 position; float wait; };
     std::vector<Point> mPoints;
     MoveTo mMoveTo;
-    size_t mIndex {};
-    float mWait {};
+    size_t mIndex{};
+    float mWait{};
     int mWalkClip, mIdleClip;
 };
 

@@ -16,8 +16,8 @@ namespace character_designer {
 struct MarkerPanel
 {
     using Markers = std::vector<toy::kit::CharacterMarker>;
-    size_t selected = 0;
-    bool visible = false;
+    size_t selected{};
+    bool visible{};
 
     static bool Valid(const Markers& markers)
     {

@@ -34,8 +34,8 @@ public:
     }
 
 private:
-    float mDuration = 0.f;
-    double mRemaining = 0.0; // 毎フレームの減算による誤差を抑える
+    float mDuration{};
+    double mRemaining{}; // 毎フレームの減算による誤差を抑える
 };
 
 } // namespace toy::kit

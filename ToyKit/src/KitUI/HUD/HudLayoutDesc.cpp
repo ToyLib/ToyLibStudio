@@ -12,8 +12,14 @@ const HudSlotDesc* FindSlot(const std::vector<HudSlotDesc>& slots, const std::st
 {
     for (const auto& slot : slots)
     {
-        if (slot.id == id) return &slot;
-        if (auto* found = FindSlot(slot.children, id)) return found;
+        if (slot.id == id)
+        {
+            return &slot;
+        }
+        if (auto* found = FindSlot(slot.children, id))
+        {
+            return found;
+        }
     }
     return nullptr;
 }
@@ -46,7 +52,10 @@ const std::vector<HudSlotDesc>& StandardHud::Slots()
 {
     static const auto slots = [] {
         std::vector<HudSlotDesc> result;
-        for (const auto& entry : Catalog()) result.push_back(entry.preset);
+        for (const auto& entry : Catalog())
+        {
+            result.push_back(entry.preset);
+        }
         return result;
     }();
     return slots;
@@ -78,7 +87,9 @@ void HudLayoutDesc::ValidateSlots() const
     std::set<std::string> ids;
     std::set<Button> triggers;
     if (!hud.pauseMenu.empty() && !DefinitionPaths::ValidId(hud.pauseMenu))
+    {
         throw std::runtime_error("Invalid pause menu ID: " + hud.pauseMenu);
+    }
     auto visit = [&](auto&& self, const HudSlotDesc& slot) -> void {
         if (slot.id.empty())
         {
@@ -91,10 +102,14 @@ void HudLayoutDesc::ValidateSlots() const
         if (const auto* standard = StandardHud::Find(slot.id))
         {
             if (slot.type != standard->type)
+            {
                 throw std::runtime_error(slot.id + " requires " + HudSlotTypeName(standard->type));
+            }
             if (slot.id == StandardHud::InteractionHint &&
                 (!slot.widget || slot.widget->text || slot.widget->clockFormat))
+            {
                 throw std::runtime_error("InteractionHint requires a dynamic Text widget");
+            }
         }
         const auto& layout = slot.layout;
         auto finite = [](Vector2 v) { return std::isfinite(v.x) && std::isfinite(v.y); };
@@ -119,10 +134,16 @@ void HudLayoutDesc::ValidateSlots() const
             if (slot.type != HudSlotType::Panel || slot.widget || !slot.children.empty() ||
                 !DefinitionPaths::ValidId(slot.menu->id) || slot.menu->buttons.empty() ||
                 std::ranges::none_of(hud.slots, [&](const auto& root) { return &root == &slot; }))
+            {
                 throw std::runtime_error("Menu requires an empty root panel, buttons and a menu ID: " + slot.id);
+            }
             for (auto button : slot.menu->buttons)
+            {
                 if (button >= Button::Count || !triggers.insert(button).second)
+                {
                     throw std::runtime_error("Invalid or duplicate menu button: " + slot.id);
+                }
+            }
         }
         if (slot.widget)
         {
@@ -134,14 +155,23 @@ void HudLayoutDesc::ValidateSlots() const
                 const auto& source = *style.source;
                 if (slot.type != HudSlotType::Gauge || static_cast<size_t>(source.kind) > static_cast<size_t>(HudGaugeSource::Kind::PlayerCooldown) ||
                     (source.kind == HudGaugeSource::Kind::PlayerHP ? !source.resource.empty() :
-                     !DefinitionPaths::ValidId(source.resource))) invalid();
+                     !DefinitionPaths::ValidId(source.resource)))
+                {
+                    invalid();
+                }
             }
-            if (style.clockFormat && (slot.type != HudSlotType::Text || style.text || style.clockFormat->empty())) invalid();
+            if (style.clockFormat && (slot.type != HudSlotType::Text || style.text || style.clockFormat->empty()))
+            {
+                invalid();
+            }
             if (style.gauge)
             {
                 const auto& g = *style.gauge;
                 const auto& c = g.alternateColor;
-                if (slot.type != HudSlotType::Gauge || !unit(g.threshold) || !unit(c.x) || !unit(c.y) || !unit(c.z)) invalid();
+                if (slot.type != HudSlotType::Gauge || !unit(g.threshold) || !unit(c.x) || !unit(c.y) || !unit(c.z))
+                {
+                    invalid();
+                }
             }
             if (slot.type == HudSlotType::Image || slot.type == HudSlotType::MessageBox ||
                 (style.text && slot.type != HudSlotType::Text) || (style.alpha != widgetDefaults.alpha && slot.type != HudSlotType::Panel) ||

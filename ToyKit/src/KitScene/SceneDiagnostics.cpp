@@ -43,33 +43,72 @@ void SceneDiagnostics::CheckLayout(const SceneLayoutDesc& scene, const SceneLayo
 {
     auto check = [&](const SceneLayoutReferences::Entries& entries, const std::string& id) {
         const auto it = entries.find(id);
-        if (it == entries.end()) return; // C++ 登録と未登録 ID は IScene が検査する。
+        if (it == entries.end())
+        {
+            return; // C++ 登録と未登録 ID は IScene が検査する。
+        }
         const auto& entry = it->second;
         const auto& file = entry.file.empty() ? layoutFile : entry.file;
-        if (!entry.error.empty()) Report(file, id, entry.error);
-        for (const auto& asset : entry.assets) Asset(file, id, asset);
+        if (!entry.error.empty())
+        {
+            Report(file, id, entry.error);
+        }
+        for (const auto& asset : entry.assets)
+        {
+            Asset(file, id, asset);
+        }
     };
     if (scene.background2D.enabled)
+    {
         Asset(layoutFile, "background2D.texture", scene.background2D.texture);
+    }
     for (size_t i = 0; i < scene.grounds.size(); ++i)
     {
         const auto& ground = scene.grounds[i];
         const auto id = "ground[" + std::to_string(i) + "]";
-        if (ground.terrain.empty()) Asset(layoutFile, id, ground.model);
+        if (ground.terrain.empty())
+        {
+            Asset(layoutFile, id, ground.model);
+        }
         else if (!references.terrains.contains(ground.terrain))
+        {
             Report(layoutFile, id, "Unresolved terrain: " + ground.terrain);
-        else check(references.terrains, ground.terrain);
+        }
+        else
+        {
+            check(references.terrains, ground.terrain);
+        }
     }
-    if (scene.player) check(references.characters, scene.player->type);
-    for (const auto& item : scene.npcs) check(references.characters, item.type);
-    for (const auto& item : scene.companions) check(references.characters, item.type);
-    for (const auto& item : scene.spawners) check(references.characters, item.type);
-    for (const auto& item : scene.particles) check(references.particles, item.type);
+    if (scene.player)
+    {
+        check(references.characters, scene.player->type);
+    }
+    for (const auto& item : scene.npcs)
+    {
+        check(references.characters, item.type);
+    }
+    for (const auto& item : scene.companions)
+    {
+        check(references.characters, item.type);
+    }
+    for (const auto& item : scene.spawners)
+    {
+        check(references.characters, item.type);
+    }
+    for (const auto& item : scene.particles)
+    {
+        check(references.particles, item.type);
+    }
     for (const auto& item : scene.staticObjects)
     {
-        if (item.type.starts_with("Object/")) check(references.objects, item.type.substr(7));
+        if (item.type.starts_with("Object/"))
+        {
+            check(references.objects, item.type.substr(7));
+        }
         else if (DefinitionPaths::IsSharedAsset(item.type))
+        {
             Asset(layoutFile, item.type, item.type);
+        }
     }
 }
 
@@ -97,7 +136,10 @@ void SceneDiagnostics::CheckHud(const HudLayoutDesc& hud, const HudBindings& bin
     }
     for (const auto& [id, condition] : bindings.textConditions)
     {
-        if (!StandardHud::Find(id)) RequireWidget(hud, id, HudSlotType::Text);
+        if (!StandardHud::Find(id))
+        {
+            RequireWidget(hud, id, HudSlotType::Text);
+        }
     }
 }
 

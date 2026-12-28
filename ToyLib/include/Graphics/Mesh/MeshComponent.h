@@ -75,24 +75,24 @@ public:
 protected:
     // resources
     std::shared_ptr<class Mesh>  mMesh;
-    unsigned int                 mTextureIndex { 0 };
+    unsigned int                 mTextureIndex{};
 
-    bool mIsSkeletal { false };
+    bool mIsSkeletal{};
 
     std::shared_ptr<class LightingManager> mLightingManger;
     std::shared_ptr<class Shader>          mShader;
     std::shared_ptr<class Shader>          mShadowShader;
 
     // toon params (flag only for now)
-    bool    mIsToon { false };
-    float   mContourFactor { 1.0f };
-    Vector3 mContourColor  { 0.0f, 0.0f, 0.0f };
+    bool    mIsToon{};
+    float   mContourFactor{1.0f};
+    Vector3 mContourColor{0.0f, 0.0f, 0.0f};
 
     // local transform tweak
-    Vector3    mLocalPos   { Vector3::Zero };
-    Quaternion mLocalRot   { Quaternion(Vector3::UnitY, 0.0f) };
-    Vector3    mAxisScale  { 1, 1, 1 };
-    float      mLocalScale { 1.0f };
+    Vector3    mLocalPos{};
+    Quaternion mLocalRot{Quaternion(Vector3::UnitY, 0.0f)};
+    Vector3    mAxisScale{1, 1, 1};
+    float      mLocalScale{1.0f};
 
 private:
     std::shared_ptr<VertexArray> mGeometry;

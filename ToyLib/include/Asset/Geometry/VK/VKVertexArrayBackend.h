@@ -64,15 +64,15 @@ public:
 
 private:
     std::weak_ptr<class VKDeviceRetirement> mRetirement;
-    VkDevice mDevice { VK_NULL_HANDLE };
+    VkDevice mDevice{VK_NULL_HANDLE};
 
-    VkBuffer       mVB { VK_NULL_HANDLE };
-    VkDeviceMemory mVBMem { VK_NULL_HANDLE };
+    VkBuffer       mVB{VK_NULL_HANDLE};
+    VkDeviceMemory mVBMem{VK_NULL_HANDLE};
 
-    VkBuffer       mIB { VK_NULL_HANDLE };
-    VkDeviceMemory mIBMem { VK_NULL_HANDLE };
+    VkBuffer       mIB{VK_NULL_HANDLE};
+    VkDeviceMemory mIBMem{VK_NULL_HANDLE};
 
-    VkIndexType mIndexType { VK_INDEX_TYPE_UINT32 };
+    VkIndexType mIndexType{VK_INDEX_TYPE_UINT32};
 
     bool CreateBufferHostVisible(VkDeviceSize size,
                                  VkBufferUsageFlags usage,

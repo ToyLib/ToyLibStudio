@@ -12,7 +12,7 @@ struct SceneDefinitions
 {
     ScenarioCatalog scenarios;
     std::optional<SceneLayoutDesc> layout;
-    bool newLayout = false;
+    bool newLayout{};
     std::string layoutPath, layoutError;
     SpawnDifficultyDesc difficulty;
 };

@@ -23,7 +23,7 @@ private:
     IScene& mScene;
     SceneAudioDesc bgm;
     std::vector<std::string> mTracks;
-    bool mPreviewFailed = false;
+    bool mPreviewFailed{};
     std::string mStatus;
 };
 

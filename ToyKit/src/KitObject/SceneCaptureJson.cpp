@@ -21,7 +21,10 @@ std::set<std::string> ListCaptureIds(const DefinitionPaths& paths)
         {
             const auto& path = it->path();
             const auto id = path.stem().string();
-            if (!it->is_symlink(ec) && it->is_regular_file(ec) && path.extension() == ".json" && DefinitionPaths::ValidId(id)) options.insert(id);
+            if (!it->is_symlink(ec) && it->is_regular_file(ec) && path.extension() == ".json" && DefinitionPaths::ValidId(id))
+            {
+                options.insert(id);
+            }
         }
     }
     return options;
@@ -48,13 +51,17 @@ SceneCaptureDesc Decode(const Json& j)
     SceneCaptureDesc d;
     d.id = j.at("id");
     if (j.at("format") != "ToyKit.SceneCapture.1")
+    {
         throw std::invalid_argument("Unsupported SceneCapture format");
+    }
     auto& c = j.at("capture");
     detail::CheckKeys(c, {"mode", "width", "height", "updateHz", "fov", "surfaceWidth", "surfaceHeight"});
     d.mode = CaptureMode(Index(modes, c.at("mode")));
     auto pixels = [](const Json& value) {
         if (!value.is_number_integer() || value < 0 || value > std::numeric_limits<int>::max())
+        {
             throw std::invalid_argument("Expected integer capture dimension");
+        }
         return value.get<int>();
     };
     d.camera.width = pixels(c.at("width"));
@@ -114,10 +121,19 @@ SceneCaptureDesc ParseCapture(const std::string& json)
 
 SceneCaptureDesc LoadCapture(const DefinitionPaths& paths, const std::string& id)
 {
-    if (!DefinitionPaths::ValidId(id)) throw std::invalid_argument("Invalid capture ID: " + id);
+    if (!DefinitionPaths::ValidId(id))
+    {
+        throw std::invalid_argument("Invalid capture ID: " + id);
+    }
     auto file = paths.Source(DefinitionPaths::Capture(id));
-    if (!std::filesystem::exists(file)) file = paths.Source(DefinitionPaths::StandardCapture(id));
-    if (!std::filesystem::exists(file)) throw std::runtime_error("Missing capture preset: " + id);
+    if (!std::filesystem::exists(file))
+    {
+        file = paths.Source(DefinitionPaths::StandardCapture(id));
+    }
+    if (!std::filesystem::exists(file))
+    {
+        throw std::runtime_error("Missing capture preset: " + id);
+    }
     return ReadCapture(file);
 }
 

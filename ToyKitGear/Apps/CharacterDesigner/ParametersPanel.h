@@ -24,7 +24,10 @@ inline void Integers(const char* title, toy::IntParameters& parameters, std::str
     int index = 0;
     for (auto& [key, value] : parameters.values)
     {
-        if (health && (key == "maxHp" || key == "despawnOnDeath")) continue;
+        if (health && (key == "maxHp" || key == "despawnOnDeath"))
+        {
+            continue;
+        }
         ImGui::PushID(index++);
         ImS64 input = value;
         ImGui::SetNextItemWidth(120);
@@ -81,7 +84,10 @@ inline void ChangeRole(CharacterDesc& c, CharacterRole role)
     }
     c.player.reset();
     c.interaction.reset();
-    if (role == CharacterRole::None) c.sceneSlots.clear();
+    if (role == CharacterRole::None)
+    {
+        c.sceneSlots.clear();
+    }
     c.role = role;
     if (!c.UsesAgentMovement())
     {
@@ -103,23 +109,41 @@ inline void SceneSlots(CharacterDesc& actor, const toy::kit::EventRegistry& regi
         auto& slot = slots[i];
         gear::EditEventFilter(registry, slot.when, EventUse::SceneSlot);
         auto label = [](const SlotSource& source) -> std::string {
-            if (source.kind == SourceKind::All) return Tr("All sources");
-            if (source.kind == SourceKind::Self) return Tr("This instance");
+            if (source.kind == SourceKind::All)
+            {
+                return Tr("All sources");
+            }
+            if (source.kind == SourceKind::Self)
+            {
+                return Tr("This instance");
+            }
             return std::string(source.kind == SourceKind::Definition ? Tr("Definition ID") : Tr("Placement ID"))
                 + " / " + source.id;
         };
         if (ImGui::BeginCombo(Label("Signal source"), label(slot.source).c_str()))
         {
             for (const auto& source : sources)
-                if (ImGui::Selectable(label(source).c_str(), slot.source == source)) slot.source = source;
+            {
+                if (ImGui::Selectable(label(source).c_str(), slot.source == source))
+                {
+                    slot.source = source;
+                }
+            }
             ImGui::EndCombo();
         }
         bool remove = ImGui::SmallButton(Label("Remove"));
         ImGui::Separator();
         ImGui::PopID();
-        if (remove) { slots.erase(slots.begin() + i); break; }
+        if (remove)
+        {
+            slots.erase(slots.begin() + i);
+            break;
+        }
     }
-    if (ImGui::Button(Label("Add scene slot"))) slots.emplace_back();
+    if (ImGui::Button(Label("Add scene slot")))
+    {
+        slots.emplace_back();
+    }
     try
     {
         ValidateSceneSlots(slots, &registry);

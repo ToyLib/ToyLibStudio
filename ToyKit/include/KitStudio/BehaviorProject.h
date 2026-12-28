@@ -32,10 +32,10 @@ struct BehaviorSave
 {
     const CharacterDesc& actor;
     const StateGraph& graph;
-    const StateGraph* original = nullptr;
-    const StateGraph* nativeBaseline = nullptr; // 差分を適用した編集開始時の状態
+    const StateGraph* original{};
+    const StateGraph* nativeBaseline{}; // 差分を適用した編集開始時の状態
     std::filesystem::path characterDirectory;
-    const CharacterDesc* originalCharacter = nullptr;
+    const CharacterDesc* originalCharacter{};
     std::vector<BehaviorEdit> edits;
 };
 

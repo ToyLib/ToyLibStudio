@@ -39,7 +39,12 @@ std::string MotionIssue(const CharacterDesc& data, std::size_t clipCount)
         }
     };
     for (const auto& a : data.actions)
-        if (a.type != toy::kit::SkillType::Melee) report("Action / ", a.id.c_str(), a.motion);
+    {
+        if (a.type != toy::kit::SkillType::Melee)
+        {
+            report("Action / ", a.id.c_str(), a.motion);
+        }
+    }
     for (const auto& binding : MotionBindings)
     {
         if (data.UsesMotion(binding))
@@ -378,12 +383,17 @@ void BehaviorDraft::Save(const Project& project, CharacterDesc& actor, rt::State
             }
             rt::BehaviorEdit edit{{id, it->second}, std::nullopt};
             if (originals.contains(id))
+            {
                 edit.original = rt::BehaviorEdit::Original{originals.at(id), originalActions.at(id)};
+            }
             save.edits.push_back(std::move(edit));
         }
     }
     files.Save(save, [&] { index.Validate(project, data, graph); });
-    if (!save.nativeBaseline) actor.stateGraph = graph.id;
+    if (!save.nativeBaseline)
+    {
+        actor.stateGraph = graph.id;
+    }
 }
 
 std::vector<CharacterEntry> ListCharacters(const toy::kit::DefinitionPaths& paths)
@@ -398,7 +408,10 @@ std::vector<CharacterEntry> ListCharacters(const toy::kit::DefinitionPaths& path
         {
             paths.RequireJsonFile(toy::kit::DefinitionPaths::Characters, file, file.stem().string());
             const auto name = toy::kit::character::ReadCharacter(file).name;
-            if (!name.empty() && name != label) label += "    " + name;
+            if (!name.empty() && name != label)
+            {
+                label += "    " + name;
+            }
         }
         catch (const std::exception&)
         {
@@ -419,7 +432,9 @@ std::string ModelPath(const toy::kit::DefinitionPaths& paths, const fs::path& fi
     {
         const auto ext = StringUtil::ToLower(Utf8(logical.extension()));
         if (ext != ".gltf" && ext != ".glb")
+        {
             throw std::runtime_error(Tr("Specify a glTF or GLB model."));
+        }
         return Utf8(logical);
     }
     throw std::runtime_error(Tr("Specify a model inside the game's or ToyKit's Models."));

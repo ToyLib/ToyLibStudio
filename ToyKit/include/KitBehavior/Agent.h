@@ -19,9 +19,9 @@ public:
 // OnStart で初期位置を参照する行動には、生成時にこの配置を渡す。
 struct AgentPlacement
 {
-    Vector3 position { Vector3::Zero };
-    Quaternion rotation { Quaternion::Identity };
-    std::optional<float> scale {};
+    Vector3 position{};
+    Quaternion rotation{Quaternion::Identity};
+    std::optional<float> scale{};
 };
 
 // 単一の行動を持つ Prefab。複数状態のキャラクターは CharacterRuntime で扱う。
@@ -62,7 +62,10 @@ public:
 
     void ProcessInput(const toy::InputState& input) override
     {
-        if (Ready()) mBehavior->OnInput(mBody, input);
+        if (Ready())
+        {
+            mBehavior->OnInput(mBody, input);
+        }
     }
 
     void Stop() override { mStopped = true; }
@@ -74,7 +77,10 @@ public:
 private:
     bool Ready()
     {
-        if (!mBehavior || mStopped || !mBody.IsActive()) return false;
+        if (!mBehavior || mStopped || !mBody.IsActive())
+        {
+            return false;
+        }
         if (!mStarted)
         {
             mStarted = true;
@@ -86,18 +92,24 @@ private:
 
     void StartBehavior()
     {
-        if (!mBehavior) return;
+        if (!mBehavior)
+        {
+            return;
+        }
         Ready();
         mCollision = mBody.OnCollision().Subscribe([this](const CollisionEvent& event) {
-            if (Ready()) mBehavior->OnCollision(mBody, event);
+            if (Ready())
+            {
+                mBehavior->OnCollision(mBody, event);
+            }
         });
     }
 
     TPrefab mBody;
     std::unique_ptr<IBehavior> mBehavior;
-    bool mStarted = false;
-    bool mStopped = false;
-    bool mUpdating = false;
+    bool mStarted{};
+    bool mStopped{};
+    bool mUpdating{};
     std::shared_ptr<void> mCollision;
 };
 

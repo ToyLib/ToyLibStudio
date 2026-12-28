@@ -9,7 +9,9 @@ ItemCatalog::ItemCatalog(std::vector<ItemDesc> definitions)
         item.Validate();
         const auto id = item.id;
         if (!items.try_emplace(id, std::move(item)).second)
+        {
             throw std::invalid_argument("Duplicate item ID: " + id);
+        }
     }
 }
 

@@ -11,10 +11,10 @@ struct SceneAudioDesc
 {
     bool Valid() const;
     bool operator==(const SceneAudioDesc&) const = default;
-    BGMMode mode { BGMMode::Continue };
+    BGMMode mode{BGMMode::Continue};
     std::string file;
-    float volume    { 1 };
-    float fadeInSec { 0 };
+    float volume{1};
+    float fadeInSec{};
 };
 
 } // namespace toy::kit

@@ -8,11 +8,18 @@ ParticleCatalog ResolveEnvironmentParticles(const ParticleCatalog& catalog, cons
     ParticleCatalog result;
     for (const auto& ref : desc.particles)
     {
-        if (result.contains(ref.type)) continue;
+        if (result.contains(ref.type))
+        {
+            continue;
+        }
         if (auto it = catalog.find(ref.type); it != catalog.end())
+        {
             result.emplace(*it);
+        }
         else
+        {
             LogError("Environment: missing particle %s", ref.type.c_str());
+        }
     }
     return result;
 }

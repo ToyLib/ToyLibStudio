@@ -22,8 +22,8 @@ struct CharacterRegistry
         std::function<std::unique_ptr<Behavior>(const character::BehaviorArgs&)> create;
         std::string script{};
         character::BehaviorArgs defaults{};
-        bool catalogOnly = false;
-        bool preset = false;
+        bool catalogOnly{};
+        bool preset{};
         std::string description{};
         std::map<std::string, Field> fields{};
         std::optional<std::string> draftSource{};
@@ -62,7 +62,7 @@ struct CharacterRegistry
     using Bind = std::function<Resident(CharacterRegistry&, Application*, Character&, const CharacterDesc&)>;
     CharacterStatusRules status;
     std::vector<Bind> binders;
-    bool standardInstalled = false;
+    bool standardInstalled{};
     // 個体を生成するときに PlayerSkills が登録する。所有権は resident にある。
     std::map<std::string, std::weak_ptr<AbilityResource>> resources;
     // PlayerSkills の登録時に有効化し、個体生成前に参照を解決する。
@@ -71,8 +71,8 @@ struct CharacterRegistry
     static bool Link(const std::string& game, void (*load)());
     static void AddModule(const std::string& game, Module module);
     bool RegisterProject(const std::string& game, const CharacterDesc& data);
-    LuaLog* console = nullptr;
-    bool offline = false;
+    LuaLog* console{};
+    bool offline{};
     std::string catalogStatus;
     // 登録入口はあるが CharacterModule がない作品だけを自動生成から除外する。
     static std::optional<CharacterRegistry> TryCatalog(const std::string& game);
@@ -100,7 +100,7 @@ struct BehaviorDeclaration
 {
     std::string id;
     CharacterRegistry::BehaviorSpec spec;
-    bool inherits = false;
+    bool inherits{};
 };
 
 } // namespace toy::kit::runtime

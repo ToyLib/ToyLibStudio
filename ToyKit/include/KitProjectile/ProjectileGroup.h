@@ -28,11 +28,11 @@ public:
 private:
     OrbitDesc mDesc;
     OrbitRates mRates;
-    float mAngleDeg = 0;
+    float mAngleDeg{};
     float mHeight;
     ProjectileBehavior mBehavior;
-    float mTime = 0;
-    float mReleasedAt = -1;
+    float mTime{};
+    float mReleasedAt{-1};
 };
 
 GroupBehavior MakeGroupBehavior(const ProjectileAsset& asset);

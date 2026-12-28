@@ -19,14 +19,14 @@ class LuaStateBehavior final : public Behavior
     std::string label;
     std::shared_ptr<const std::string> source;
     std::shared_ptr<const LuaModules> modules;
-    bool failed = false;
+    bool failed{};
     std::string diagnostic;
-    BehaviorContext* context = nullptr;
-    const InputState* input = nullptr;
-    lua_Integer generation = 0;
+    BehaviorContext* context{};
+    const InputState* input{};
+    lua_Integer generation{};
     struct Handle { LuaStateBehavior* owner; lua_Integer generation; };
-    static constexpr const char* ContextType = "ToyKit.Context";
-    static constexpr const char* InputType = "ToyKit.Input";
+    static constexpr const char* ContextType{"ToyKit.Context"};
+    static constexpr const char* InputType{"ToyKit.Input"};
     static constexpr std::array hooks{"onEnter", "onSuspend", "onResume", "onExit", "onInput", "onTick"};
 
     static LuaStateBehavior& Get(lua_State* L, int slot = 1, const char* type = ContextType)
@@ -89,14 +89,18 @@ class LuaStateBehavior final : public Behavior
             luaL_checktype(L, 3, LUA_TTABLE);
             lua_getfield(L, 3, "name");
             if (lua_type(L, -1) != LUA_TSTRING || !lua_rawlen(L, -1))
+            {
                 return luaL_error(L, "ToyKit.PlayMotion requires a non-empty string name");
+            }
             // name をスタック上に残し、同期要求の間だけ参照する。
             motion.emplace();
             motion->name = std::string_view(lua_tostring(L, -1), lua_rawlen(L, -1));
             auto seconds = [&](const char* field, float fallback) {
                 lua_getfield(L, 3, field);
                 if (!lua_isnil(L, -1) && lua_type(L, -1) != LUA_TNUMBER)
+                {
                     luaL_error(L, "ToyKit.PlayMotion requires numeric %s", field);
+                }
                 const float value = float(luaL_optnumber(L, -1, fallback));
                 lua_pop(L, 1);
                 return value;
@@ -105,7 +109,9 @@ class LuaStateBehavior final : public Behavior
             motion->blendOut = seconds("blendOut", motion->blendOut);
             lua_getfield(L, 3, "loop");
             if (!lua_isnil(L, -1) && !lua_isboolean(L, -1))
+            {
                 return luaL_error(L, "ToyKit.PlayMotion requires boolean loop");
+            }
             motion->loop = lua_toboolean(L, -1);
         }
         else if (std::string_view(id) == "ToyKit.SetLight")
@@ -113,12 +119,16 @@ class LuaStateBehavior final : public Behavior
             luaL_checktype(L, 3, LUA_TTABLE);
             lua_getfield(L, 3, "name");
             if (lua_type(L, -1) != LUA_TSTRING || !lua_rawlen(L, -1))
+            {
                 return luaL_error(L, "ToyKit.SetLight requires a non-empty string name");
+            }
             // Request が戻るまで文字列を Lua スタックに残す。
             const std::string_view name(lua_tostring(L, -1), lua_rawlen(L, -1));
             lua_getfield(L, 3, "enabled");
             if (!lua_isboolean(L, -1))
+            {
                 return luaL_error(L, "ToyKit.SetLight requires boolean enabled");
+            }
             light = LightSwitch{name, bool(lua_toboolean(L, -1))};
         }
         else if (lua_istable(L, 3))
@@ -288,7 +298,7 @@ class LuaStateBehavior final : public Behavior
         lua_CFunction callback;
     };
 
-    static constexpr Binding bindings[] = {
+    static constexpr Binding bindings[]{
         {{"request", "id, input", R"(---@param id ActionId
 ---@param input? InputState|{x?:number,z?:number,speed?:number,stopDistance?:number}|{name:string,enabled:boolean}|{name:string,blendIn?:number,blendOut?:number,loop?:boolean}
 ---@return ActionResult
@@ -396,7 +406,10 @@ public:
                      std::shared_ptr<const LuaModules> dependencies)
         : file(std::move(path)), label(std::move(name)), source(std::move(text)), modules(std::move(dependencies))
     {
-        if (!source) throw std::invalid_argument("Missing Lua behavior source");
+        if (!source)
+        {
+            throw std::invalid_argument("Missing Lua behavior source");
+        }
     }
     std::string PrepareEnter() override
     {
@@ -428,7 +441,9 @@ public:
         static constexpr auto methods = [] {
             std::array<luaL_Reg, std::size(bindings)+1> result{};
             for (size_t i = 0; i < std::size(bindings); ++i)
+            {
                 result[i] = {bindings[i].method.name, bindings[i].callback};
+            }
             return result;
         }();
         static const luaL_Reg inputs[]{
@@ -489,7 +504,9 @@ std::span<const BehaviorContextMethod> BehaviorContextMethods()
     static constexpr auto methods = [] {
         std::array<BehaviorContextMethod, std::size(LuaStateBehavior::bindings)> result{};
         for (size_t i = 0; i < result.size(); ++i)
+        {
             result[i] = LuaStateBehavior::bindings[i].method;
+        }
         return result;
     }();
     return methods;

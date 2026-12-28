@@ -344,7 +344,7 @@ public:
 
     
 protected:
-    SDL_Window*   mWindow             { nullptr };
+    SDL_Window*   mWindow{};
     
     std::string mDeviceName;
 
@@ -352,38 +352,38 @@ protected:
     //--------------------------------------------------------------------------
 
 
-    float         mWindowDisplayScale { 1.0f };
+    float         mWindowDisplayScale{1.0f};
 
     //--------------------------------------------------------------------------
     // Screen / Camera
     //--------------------------------------------------------------------------
 
-    float   mScreenWidth   {};
-    float   mScreenHeight  {};
-    float   mVirtualWidth  {};
-    float   mVirtualHeight {};
+    float   mScreenWidth{};
+    float   mScreenHeight{};
+    float   mVirtualWidth{};
+    float   mVirtualHeight{};
 
-    float   mPerspectiveFOV { 45.0f };
+    float   mPerspectiveFOV{45.0f};
 
-    Matrix4 mViewMatrix       {};
-    Matrix4 mInvView          {};
-    Matrix4 mProjectionMatrix {};
-    Matrix4 mViewProjMatrix   {};
+    Matrix4 mViewMatrix{};
+    Matrix4 mInvView{};
+    Matrix4 mProjectionMatrix{};
+    Matrix4 mViewProjMatrix{};
     
-    bool mVSync         { true };
+    bool mVSync{true};
 
     //--------------------------------------------------------------------------
     // Debug / Colors
     //--------------------------------------------------------------------------
 
-    Vector3 mClearColor { Vector3(0.2f, 0.5f, 0.8f) };
-    Vector3 mWireColor  { Vector3(1.0f, 1.0f, 1.0f) };
-    Vector3 mOBBColor   { Vector3(1.0f, 1.0f, 1.0f) };
+    Vector3 mClearColor{Vector3(0.2f, 0.5f, 0.8f)};
+    Vector3 mWireColor{Vector3(1.0f, 1.0f, 1.0f)};
+    Vector3 mOBBColor{Vector3(1.0f, 1.0f, 1.0f)};
     // C_HITBOX のデバッグ表示色。描画設定の attackColliderColor で上書きできる。
-    Vector3 mAttackColliderColor { Vector3(1.0f, 112.0f / 255.0f, 86.0f / 255.0f) };
+    Vector3 mAttackColliderColor{Vector3(1.0f, 112.0f / 255.0f, 86.0f / 255.0f)};
 
-    RenderStats mRenderStats {};
-    float mFrameWaitTimeMs { 0.0f };
+    RenderStats mRenderStats{};
+    float mFrameWaitTimeMs{};
 
     //--------------------------------------------------------------------------
     // Scene capture queue
@@ -392,12 +392,12 @@ protected:
     std::unique_ptr<GpuProfiler> mProfiler;
     std::unique_ptr<render::RenderGraph> mGraph;
     virtual bool AcceptCapture(const SceneCaptureRequest&, size_t) const { return true; }
-    std::vector<SceneCaptureRequest> mSceneCaptureQueue {};
+    std::vector<SceneCaptureRequest> mSceneCaptureQueue{};
 
     // DrawToRenderTarget() 実行中(true)かどうか。
     // BuildFrameQueue() 側で、SceneCapture 用の一時カメラ切り替え中は
     // シャドウのライトVPを再計算しない、といった分岐に使う。
-    bool mIsDrawingCapture { false };
+    bool mIsDrawingCapture{};
 
     // GPU の描画先・UBO は各バックエンドが管理する。
     class SceneCaptureScope
@@ -422,53 +422,53 @@ protected:
 
     std::shared_ptr<class LightingManager> mLightingManager;
 
-    float mShadowNear        { 10.0f };
-    float mShadowFar         { 100.0f };
-    float mShadowOrthoWidth  { 100.0f };
-    float mShadowOrthoHeight { 100.0f };
-    float mShadowBias        { 0.0015f };
+    float mShadowNear{10.0f};
+    float mShadowFar{100.0f};
+    float mShadowOrthoWidth{100.0f};
+    float mShadowOrthoHeight{100.0f};
+    float mShadowBias{0.0015f};
 
-    int   mShadowFBOWidth    { 4096 };
-    int   mShadowFBOHeight   { 4096 };
+    int   mShadowFBOWidth{4096};
+    int   mShadowFBOHeight{4096};
 
-    static constexpr int kShadowCascadeCount { kShadowCascadeCountMax };
+    static constexpr int kShadowCascadeCount{kShadowCascadeCountMax};
 
     SceneLightData mViewLights{}; // 影と照明が同じ選別結果を参照する。
     // 平行光の 2 枚に続けて、選択されたスポットだけを描画する。
-    int mActiveShadowMaps { kShadowCascadeCount };
+    int mActiveShadowMaps{kShadowCascadeCount};
     std::array<int, kSpotShadowCount> mSpotShadowLights{}; // SceneUBO のライト番号 + 1。0 は未使用。
     std::array<Matrix4, kSpotShadowCount> mSpotShadowVP{};
     void StoreSpotShadows(int* flags, float* vp0, float* vp1) const;
 
     // mShadowFBO / mShadowMapTexture / mLightSpaceMatrix は GL 固有リソース → GLRenderer.h の private へ移動済み
 
-    float mCascadeSplit0 { 25.0f };
-    float mCascadeBlend  { 6.0f };
+    float mCascadeSplit0{25.0f};
+    float mCascadeBlend{6.0f};
     
-    bool mEnableShadow { true };
+    bool mEnableShadow{true};
 
     //--------------------------------------------------------------------------
     // Validation (VK限定。GLは無視してよい)
     //  - Renderer_Settings.jsonの"validation"で設定可能（Debugビルドのみ有効。
     //    Releaseビルドでは常に無効）
     //--------------------------------------------------------------------------
-    bool mEnableValidation { true };
-    bool mEnableGpuAssistedValidation { false };
+    bool mEnableValidation{true};
+    bool mEnableGpuAssistedValidation{};
 
     //--------------------------------------------------------------------------
     // Post effect
     //--------------------------------------------------------------------------
 
     // ポスト設定
-    PostEffectDesc mPost {};
+    PostEffectDesc mPost{};
 
     //--------------------------------------------------------------------------
     // Fade
     //--------------------------------------------------------------------------
 
-    float   mFadeAlpha  { 0.0f }; // 0=表示, 1=完全暗転
-    Vector3 mFadeColor  { 0, 0, 0 };
-    bool    mEnableFade { false };
+    float   mFadeAlpha{}; // 0=表示, 1=完全暗転
+    Vector3 mFadeColor{0, 0, 0};
+    bool    mEnableFade{};
 
     //--------------------------------------------------------------------------
     // Geometry
@@ -490,7 +490,7 @@ protected:
     // Shaders
     //--------------------------------------------------------------------------
 
-    std::string mShaderPath { "ToyLib/Shaders/" };
+    std::string mShaderPath{"ToyLib/Shaders/"};
 
 
     //--------------------------------------------------------------------------

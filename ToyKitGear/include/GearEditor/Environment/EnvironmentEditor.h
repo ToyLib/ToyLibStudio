@@ -18,8 +18,8 @@ public:
 private:
     void DrawPresets(EnvironmentEditing& environment);
     std::string mNewPreset, mPendingPreset;
-    bool mGuides = false;
-    bool mCreateFailed = false, mSwitchFailed = false;
+    bool mGuides{};
+    bool mCreateFailed{}, mSwitchFailed{};
 };
 
 } // namespace toy::kit::gear

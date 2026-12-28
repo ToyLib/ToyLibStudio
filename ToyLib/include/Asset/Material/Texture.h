@@ -119,10 +119,10 @@ private:
     // GPU実装（GL/VK差し替え可能）
     std::unique_ptr<ITextureGPU> mGPU;
 
-    int mWidth  { 0 };
-    int mHeight { 0 };
+    int mWidth{};
+    int mHeight{};
 
-    bool mCaptureFlippedY { false };
+    bool mCaptureFlippedY{};
 };
 
 } // namespace toy

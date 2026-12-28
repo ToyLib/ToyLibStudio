@@ -201,17 +201,17 @@ private:
     //=========================================================================
     // 所有する値とコンポーネント
     detail::Transform mTransform;
-    class Application* mApp {};
+    class Application* mApp{};
     std::shared_ptr<ActorHandle::Slot> mHandleSlot;
 
     //=========================================================================
     // State / ID
     //=========================================================================
-    enum State  mStatus  { State::Active };
-    bool        mAlwaysReceiveInput { false };
-    bool        mEnvironmentEffect  { false };
-    bool        mUpdateWhilePaused  { false };
-    std::string mActorID { "Unnamed Actor" };
+    enum State  mStatus{State::Active};
+    bool        mAlwaysReceiveInput{};
+    bool        mEnvironmentEffect{};
+    bool        mUpdateWhilePaused{};
+    std::string mActorID{"Unnamed Actor"};
     detail::ComponentCollection mComponents;
 };
 

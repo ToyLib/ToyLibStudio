@@ -17,16 +17,16 @@ class NineSliceSpriteComponent;
 struct UIFrameStyle
 {
     // 背景
-    Vector3 bgColor { Vector3(0.05f, 0.05f, 0.08f) };
-    float   bgAlpha { 0.6f };
+    Vector3 bgColor{Vector3(0.05f, 0.05f, 0.08f)};
+    float   bgAlpha{0.6f};
 
     // 角丸の半径（px）
-    int radius { 8 };
+    int radius{8};
 
     // 枠線（lineWidth <= 0 で非表示）
-    int     lineWidth { 2 };
-    Vector3 lineColor { Vector3(0.85f, 0.85f, 0.9f) };
-    float   lineAlpha { 0.9f };
+    int     lineWidth{2};
+    Vector3 lineColor{Vector3(0.85f, 0.85f, 0.9f)};
+    float   lineAlpha{0.9f};
 };
 
 //==============================================================
@@ -55,14 +55,14 @@ public:
     void SetPartsVisible(bool background, bool border);
 
 private:
-    Actor* mOwner { nullptr };
-    NineSliceSpriteComponent* mBg   { nullptr };
-    NineSliceSpriteComponent* mLine { nullptr };
+    Actor* mOwner{};
+    NineSliceSpriteComponent* mBg{};
+    NineSliceSpriteComponent* mLine{};
 
     UIFrameStyle mStyle;
-    bool mVisible { true };
-    bool mBackground { true };
-    bool mBorder { true };
+    bool mVisible{true};
+    bool mBackground{true};
+    bool mBorder{true};
 };
 
 } // namespace toy
