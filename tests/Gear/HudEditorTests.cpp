@@ -379,11 +379,16 @@ void StudioHudWidgets()
     controls.layout.pivot.reset();
     controls.widget->fontSize = 28;
     controls.widget->text = "Play";
+    controls.widget->shadow = {.enabled = true, .opacity = 0.45f, .offset = Vector2(-3.5f, 1.5f)};
     editor.Save();
     auto saved = LoadHudLayout(file);
     const auto& style = *saved.slots.front().children.at(0).widget;
     CHECK(style.fontSize == 28 && style.text == "Play");
+    CHECK(style.shadow == controls.widget->shadow);
     CHECK(HudLayoutJson(saved) == HudLayoutJson(editor.hud));
+    controls.widget->shadow.enabled = false;
+    editor.Save();
+    CHECK(LoadHudLayout(file).Find(controls.id)->widget->shadow == controls.widget->shadow);
     controls.widget.emplace();
     editor.Save();
     CHECK(stored() == minimal);
@@ -392,6 +397,8 @@ void StudioHudWidgets()
     editor.Save();
     CHECK(!LoadHudLayout(file).slots.front().children.at(0).widget);
     for (const auto* invalid : {R"({"fontSize":0})", R"({"fontSize":257})", R"({"font":"../x.ttf"})",
+                                R"({"shadow":{"enabled":true,"opacity":1.1,"offset":[0,1]}})",
+                                R"({"shadow":{"enabled":false,"opacity":0.5,"offset":[2]}})",
                                 R"({"color":[0,1,2]})", R"({"alpha":0.5})"})
     {
         auto data = nlohmann::json::parse(HudLayoutJson(saved));
@@ -812,6 +819,7 @@ void HudEditing()
     gear::HudEditor reopened(game_entry::ProjectData(assets), "Snow");
     CHECK(reopened.hud == fresh.hud);
     CHECK(reopened.hud.Find(StandardHud::InteractionHint)->widget.has_value());
+    CHECK(reopened.hud.Find(StandardHud::InteractionHint)->widget->shadow.enabled);
     CHECK(reopened.hud.Find(StandardHud::DialogueBox)->type == HudSlotType::MessageBox);
     CHECK(LoadHudLayout(dir / "Snow.json").slots.at(0).id == "PlayerStatus");
     fs::remove_all(assets);

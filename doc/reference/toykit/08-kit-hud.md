@@ -24,7 +24,7 @@ HUD Designer の **標準HUDを追加** から選ぶと画面の下部に配置�
 
 | 項目 | 予約ID | 固定の型 | 動作 |
 |---|---|---|---|
-| 操作案内 | `InteractionHint` | Text | 操作対象の案内を表示します。対象がなければ非表示です。フォントと色を変更できます。固定文と時計は指定できません。 |
+| 操作案内 | `InteractionHint` | Text | 操作対象の案内を表示します。対象がなければ非表示です。フォント、色、文字の影を変更できます。固定文と時計は指定できません。 |
 | 会話枠 | `DialogueBox` | MessageBox | 台本を再生すると会話と選択肢を表示します。台本の開始条件は [Scene Slot](07-kit-scenario.md#配置したnpcに話しかける) などで設定します。 |
 
 [StandardHud::Catalog()](../../../ToyKit/include/KitUI/HUD/StandardHud.h) は表示名と初期配置を返し、Gear が表示名を翻訳します。`StandardHud::Slots()` が初期配置の一覧、`StandardHud::Find(id)` が予約 ID に対応するテンプレートを返します。C++ では必要なテンプレートをコピーして配置します。両方を使う例は `SetHudLayout({"Field", StandardHud::Slots()});` です。`HudLayoutDesc::Find(id)` は現在の配置を子まで検索します。
@@ -146,6 +146,16 @@ Image の JSON に `"nineSlice": {"enabled": true, "border": [24, 24, 24, 24], "
 | Image | 画像を 1 枚表示する領域 | JSON の `texture` と `drawOrder` を使用 |
 
 現在値や会話本文は保存しません。ゲージのデータソース、警告色、しきい値、準備状態の文言はウィジェットに保存します。
+
+## 文字の影
+
+HUD Designer で Text を選び、**文字の影** をオンにすると黒い影が付きます。通常の Text では部品の自動生成を有効にしてください。操作案内は最初から影がオンです。
+
+- **影の濃さ** は 0（透明）から 1（不透明）までで、初期値は 0.8 です。
+- **影の位置 X/Y** は文字からのずれです。各軸とも −16384〜16384 の範囲で、初期値は 2 です。右と下が正方向です。左上に付けるには両方を負にします。
+- 文字が表示されている間は変更をプレビューできます。影をオフにして保存しても、調整した濃さと位置は残ります。
+
+C++ では `HudWidgetStyle::shadow`（`HudTextShadow`）で指定します。保存データでは Text の `widget` に `"shadow": {"enabled": true, "opacity": 0.8, "offset": [2, 2]}` を指定します。省略すると影は付きません。
 
 ## widget
 

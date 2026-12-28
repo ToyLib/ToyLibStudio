@@ -40,6 +40,15 @@ void HudDocuments()
     }
     HudLayoutDesc standard{"Field", StandardHud::Slots()};
     CHECK(ParseHudLayout(HudLayoutJson(standard)) == standard);
+    auto limits = standard;
+    auto& shadow = limits.slots.front().widget->shadow;
+    shadow.offset = Vector2(HudTextShadow::kMinOffset, HudTextShadow::kMaxOffset);
+    CHECK(ParseHudLayout(HudLayoutJson(limits)) == limits);
+    shadow.offset.x = HudTextShadow::kMinOffset - 1.0f;
+    CHECK(rejects([&] { limits.Validate(); }));
+    shadow.enabled = false;
+    shadow.offset = Vector2(0, HudTextShadow::kMaxOffset + 1.0f);
+    CHECK(rejects([&] { HudLayoutJson(limits); }));
     auto invalid = standard;
     invalid.slots.front().widget->text = "fixed";
     CHECK(rejects([&] { invalid.Validate(); }));

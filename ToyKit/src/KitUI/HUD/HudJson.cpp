@@ -76,8 +76,20 @@ HudWidgetStyle ReadWidget(const Json& data, const HudSlotDesc& slot)
     {
         invalid();
     }
-    detail::CheckKeys(data, {"color", "alpha", "text", "font", "fontSize", "clockFormat", "gauge", "source"});
+    detail::CheckKeys(data, {"color", "alpha", "text", "font", "fontSize", "clockFormat", "gauge", "source", "shadow"});
     HudWidgetStyle style;
+    if (data.contains("shadow"))
+    {
+        const auto& shadow = data.at("shadow");
+        detail::CheckKeys(shadow, {"enabled", "opacity", "offset"});
+        if (slot.type != HudSlotType::Text || !shadow.at("opacity").is_number())
+        {
+            invalid();
+        }
+        style.shadow.enabled = shadow.at("enabled").get<bool>();
+        style.shadow.opacity = shadow.at("opacity").get<float>();
+        style.shadow.offset = Pair(shadow.at("offset"));
+    }
     if (data.contains("source"))
     {
         const auto& source = data.at("source");
@@ -456,6 +468,11 @@ Json WriteSlots(const std::vector<HudSlotDesc>& slots)
             if (w.fontSize != widgetDefaults.fontSize)
             {
                 data["fontSize"] = w.fontSize;
+            }
+            if (w.shadow != widgetDefaults.shadow)
+            {
+                data["shadow"] = {{"enabled", w.shadow.enabled}, {"opacity", w.shadow.opacity},
+                                  {"offset", {w.shadow.offset.x, w.shadow.offset.y}}};
             }
             if (w.text)
             {

@@ -232,6 +232,25 @@ void HudEditor::WidgetInspector(HudSlotDesc& slot)
         }
         return;
     }
+    auto& shadow = w.shadow;
+    if (ImGui::Checkbox(Label("Text shadow"), &shadow.enabled))
+    {
+        Changed();
+    }
+    if (shadow.enabled)
+    {
+        if (ImGui::SliderFloat(Label("Shadow alpha"), &shadow.opacity, 0, 1, "%.2f", ImGuiSliderFlags_AlwaysClamp))
+        {
+            Changed();
+        }
+        float offset[] = {shadow.offset.x, shadow.offset.y};
+        if (ImGui::DragFloat2(Label("Shadow Offset X/Y"), offset, 0.1f,
+                              HudTextShadow::kMinOffset, HudTextShadow::kMaxOffset, "%.1f", ImGuiSliderFlags_AlwaysClamp))
+        {
+            shadow.offset.Set(offset[0], offset[1]);
+            Changed();
+        }
+    }
     if (standard)
     {
         return;

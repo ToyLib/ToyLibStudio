@@ -60,6 +60,17 @@ struct HudGaugeStyle
     std::string waiting, ready;
 };
 
+struct HudTextShadow
+{
+    static constexpr float kMaxOffset{16384.0f};
+    static constexpr float kMinOffset{-kMaxOffset};
+
+    bool operator==(const HudTextShadow&) const = default;
+    bool enabled{};
+    float opacity{0.8f};
+    Vector2 offset{2.0f, 2.0f};
+};
+
 // widget がある場合だけ実体を自動生成する。text 省略時はゲームが表示内容を更新する。
 struct HudWidgetStyle
 {
@@ -72,6 +83,7 @@ struct HudWidgetStyle
     std::optional<std::string> clockFormat;
     std::optional<HudGaugeStyle> gauge;
     std::optional<HudGaugeSource> source;
+    HudTextShadow shadow{};
 };
 
 struct HudSlotDesc

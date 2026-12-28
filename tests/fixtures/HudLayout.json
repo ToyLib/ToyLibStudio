@@ -34,7 +34,7 @@
     },
     {
       "id": "InteractionHint",
-      "widget": { "fontSize": 24 },
+      "widget": { "fontSize": 24, "shadow": {"enabled": true, "opacity": 0.8, "offset": [2, 2]}},
       "type": "Text",
       "layout": { "anchor": "Bottom", "offset": [0, -98], "size": [340, 32] }
     },

@@ -45,6 +45,7 @@
 #include "Asset/Geometry/VertexArray.h"
 #include "Physics/PhysWorld.h"
 #include "Render/LightingManager.h"
+#include "Render/RenderQueue.h"
 #include <cstring>
 #include "ToyLib.h"
 #include "Render/RenderBackendState.h"
@@ -2877,6 +2878,22 @@ void CheckStudioHud(Room& room)
     }
     energy->SetValue(1, 4);
     auto& info = layout.slots.front().children.front();
+    // プレビューで同じ部品を使いながら影を追加・解除できる。
+    toy::RenderQueue textQueue;
+    text->GatherRenderItems(textQueue);
+    CHECK(textQueue.Items().size() == 1);
+    info.widget->shadow = {.enabled = true, .opacity = 0.4f, .offset = Vector2(-3, 1)};
+    hud.SetLayout(layout, root);
+    textQueue.Clear();
+    text->GatherRenderItems(textQueue);
+    CHECK(textQueue.Items().size() == 2);
+    CHECK(textQueue.GetSpritePayload(textQueue.Items().front().payloadIndex).opacity == 0.4f);
+    CHECK(textQueue.Items().front().world.GetTranslation().x < textQueue.Items().back().world.GetTranslation().x);
+    info.widget->shadow.enabled = false;
+    hud.SetLayout(layout, root);
+    textQueue.Clear();
+    text->GatherRenderItems(textQueue);
+    CHECK(textQueue.Items().size() == 1);
     info.layout.offset.x = 12;
     info.widget->text = "Start";
     info.widget->fontSize = 24;

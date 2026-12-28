@@ -41,7 +41,7 @@ const std::vector<StandardHud::Entry>& StandardHud::Catalog()
     static const std::vector<Entry> entries{
         {"Interaction hint", {.id = InteractionHint, .type = HudSlotType::Text,
             .layout = {.anchor = UIAnchor::Bottom, .offset = Vector2(0, -98), .size = Vector2(340, 32)},
-            .widget = HudWidgetStyle{.fontSize = 24}}},
+            .widget = HudWidgetStyle{.fontSize = 24, .shadow = {.enabled = true}}}},
         {"Dialogue box", {.id = DialogueBox, .type = HudSlotType::MessageBox,
             .layout = {.anchor = UIAnchor::Bottom, .offset = Vector2(0, -24), .size = Vector2(720, 160)}}}
     };
@@ -150,6 +150,16 @@ void HudLayoutDesc::ValidateSlots() const
             const auto& style = *slot.widget;
             auto invalid = [&] { throw std::runtime_error("Invalid HUD widget: " + slot.id); };
             auto unit = [](float v) { return v >= 0 && v <= 1; };
+            const auto& shadow = style.shadow;
+            auto validOffset = [](float value)
+            {
+                return value >= HudTextShadow::kMinOffset && value <= HudTextShadow::kMaxOffset;
+            };
+            if ((slot.type != HudSlotType::Text && shadow != HudTextShadow{}) ||
+                !unit(shadow.opacity) || !validOffset(shadow.offset.x) || !validOffset(shadow.offset.y))
+            {
+                invalid();
+            }
             if (style.source)
             {
                 const auto& source = *style.source;
