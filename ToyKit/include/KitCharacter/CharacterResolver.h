@@ -7,8 +7,8 @@
 
 namespace toy::kit::runtime {
 
-// One snapshot per scene. Refresh invalidates definitions for future spawns only.
-// Never cache native handlers, actor bindings, Lua VMs or mutable editor drafts.
+// シーンごとに定義を保持する。更新後の定義は新たに生成する個体にだけ適用する。
+// ネイティブハンドラー、Actor との関連付け、Lua VM、編集中のデータはキャッシュしない。
 class CharacterDefinitions
 {
 public:

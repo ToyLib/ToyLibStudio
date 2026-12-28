@@ -5,6 +5,8 @@
 namespace onitaiji {
 namespace rt = toy::kit::runtime;
 
+// KitGear/Scripts/Behaviors/Inumaru_Battle.lua が ctx:request で突進を要求する。
+// ToyKit の ActionController が要求ごとに生成し、TryStart → Update → Finish の順に呼ぶ。
 class InumaruRush final : public rt::ActionInstance
 {
     int clip;
@@ -19,11 +21,13 @@ public:
     bool TryStart(toy::kit::Character& body, const rt::ActionRequest& request) override
     {
         if (!request.target || !request.target->IsActive() || request.target->IsDefeated()) return false;
+        // 要求中だけ有効な参照を保持せず、次の Update からはハンドルで対象を引き直す。
         target = request.target->GetTargetHandle();
         FaceTowardPointXZ(body, request.target->GetPosition());
         body.PlayAnimation(clip);
         body.SetAttackColliderActive(true, toy::Knockback{true, 8.f, 0.4f});
         hit = body.OnAttackHit().Subscribe([this, &body](const auto&) {
+            // 次の Update を待たずに攻撃判定を切り、連続命中を防ぐ。
             landed = true;
             body.SetAttackColliderActive(false);
         });
@@ -45,6 +49,7 @@ public:
 
     std::string Finish(toy::kit::Character& body, const rt::ActionRun&) noexcept override
     {
+        // 完了と中断のどちらでも購読を解除し、命中前に終了した場合も攻撃判定を切る。
         hit.reset();
         body.SetAttackColliderActive(false);
         return {};
@@ -53,10 +58,13 @@ public:
 
 inline void RegisterInumaruRush(rt::CharacterRegistry& registry)
 {
+    // GameApp.cpp で登録したモジュールを ToyKit が組み込むとき、Lua から指定できる ID と実行条件を登録する。
     rt::ActionSpec rush{"OniTaiji.InumaruRush", "突進して最初に命中した相手を吹き飛ばす", {}};
     rush.policy = {{"Movement", "UpperBody"}, 1, false, false, true, 0.8f};
     rush.catalogOngoing = true;
     registry.RegisterAction(std::move(rush));
+    // CharacterRuntime の構築時に個体の追跡モーションを取得する。犬丸の設定は
+    // KitGear/Characters/Inumaru.json の motions.chase にある。
     registry.binders.emplace_back([](auto& bindings, auto*, auto&, const auto& data) {
         bindings.actions.at("OniTaiji.InumaruRush").create = [clip = data.motions.chase] {
             return std::make_unique<InumaruRush>(clip);

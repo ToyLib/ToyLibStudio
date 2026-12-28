@@ -289,7 +289,7 @@ std::optional<PlayArea> SceneStage::PlaceGrounds(std::span<const GroundDesc> gro
                 geometry = TerrainGeometry(asset);
                 if (mScene.GetApp()->GetRenderer())
                 {
-                    // Keep collision and use the terrain tint if the texture is missing.
+                    // テクスチャがなくても衝突判定を残し、地形の設定色で描画する。
                     try
                     {
                         material = TerrainSurface(assets, asset);

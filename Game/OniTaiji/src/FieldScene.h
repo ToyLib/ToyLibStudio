@@ -6,10 +6,12 @@
 
 namespace onitaiji {
 
-// 各フィールドでプレイヤーの生成・入力を共有する。
+// 各フィールドでプレイヤーの生成、入力処理、道具と魔法のメニューを共用する。
 class FieldScene : public toy::kit::IScene
 {
 public:
+    // GameFlow::CreateScene から登録 ID が渡される。IScene はこの ID で
+    // KitGear/Scenes/Field または KitGear/Scenes/Snow の定義を選ぶ。
     explicit FieldScene(std::string id = "Field", std::shared_ptr<toy::kit::Inventory> inventory = {})
         : IScene(std::move(id)), bag(std::move(inventory))
     {
@@ -19,6 +21,7 @@ public:
     void Update(float deltaTime) override;
 
 private:
+    // 対象選択中は、使用する道具または魔法と、結果を表示する元のメニューを保持する。
     struct PendingUse
     {
         std::string menu, id, label;
@@ -30,7 +33,7 @@ private:
     std::string MemberName(const toy::kit::Character& member) const;
 
 protected:
-    // 両フィールドで共用するゲージ、操作案内、会話の UI を作る。
+    // フィールドを離れるときにデバッグ描画を消す。
     void UnloadScene() override;
     // 配置で指定された戦闘可能なプレイヤーを生成する。
     void SpawnCharacters() override;

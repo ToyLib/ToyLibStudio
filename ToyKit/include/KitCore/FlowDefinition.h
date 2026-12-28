@@ -8,7 +8,7 @@ namespace toy::kit {
 // 実行用のシーン遷移図。scenes のキーがシーン ID になる。
 struct FlowDefinition
 {
-    // 遷移元のシーンで イベント条件を満たすと、target が指すシーンへ移る。
+    // イベントごとに routes を定義順に評価し、最初に条件を満たした経路の target へ遷移を要求する。
     struct Route
     {
         EventFilter when;

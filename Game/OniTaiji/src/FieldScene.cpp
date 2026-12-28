@@ -43,10 +43,14 @@ void FieldScene::DefineUI()
 {
     using namespace toy::kit;
     if (!bag) return;
+    // IScene::InitScene がキャラクター配置後、HUD 適用前に呼ぶ。KitGear/Menus の provider 名と
+    // 登録 ID を一致させる。ToyKit は一覧の表示・再取得時に第2引数を、選択確定時に第3引数を呼ぶ。
+    // 道具と魔法は選択内容だけを保持し、PartyTarget で対象が決まってから使用する。
     auto choose = [this](PendingUse request) -> std::string {
         pendingUse = std::move(request);
         return OpenMenu("PartyTarget") ? "" : "対象を選べません。";
     };
+    // Inventory.json の一覧は共有の所持品から作る。使える仲間が一人でもいれば選択可能にする。
     RegisterMenuProvider("PlayerInventory", [this] {
         MenuContent content;
         const auto party = PartyMembers();
@@ -68,6 +72,7 @@ void FieldScene::DefineUI()
         return choose({menu, id, bag->Catalog().Find(id)->name, false});
     });
 
+    // Magic.json の一覧は現在のプレイヤーの技から作り、消費量と再使用時間も技の定義から取得する。
     RegisterMenuProvider("PlayerMagic", [this] {
         MenuContent content;
         auto* player = PlayerRuntime();
@@ -84,6 +89,7 @@ void FieldScene::DefineUI()
                 auto* target = dynamic_cast<Character*>(handle.Resolve());
                 if (!target) continue;
                 result = skill_use::CanUseFromMenu(*player, skill.id, *target);
+                // 対象を替えると使える可能性がある場合だけ、次の仲間を調べる。
                 if (result != SkillUseResult::NoEffect && result != SkillUseResult::InvalidTarget) break;
             }
             content.entries.push_back({skill.id, skill.name, skill.resource + " " + Number(skill.cost),
@@ -98,6 +104,7 @@ void FieldScene::DefineUI()
         return "使用できません。";
     });
 
+    // PartyTarget.json では同じキャラクター定義の仲間も区別できるよう、個体 ID を選択キーにする。
     RegisterMenuProvider("PartyMembers", [this] {
         MenuContent content;
         if (!IsMenuOpen(pendingUse.menu)) return content;
@@ -119,6 +126,7 @@ void FieldScene::DefineUI()
         }
         return content;
     }, [this](const std::string& menu, const std::string& key) -> std::string {
+        // 一覧表示後に仲間が入れ替わる可能性があるため、確定時に個体 ID で探し直す。
         const auto request = pendingUse;
         if (!IsMenuOpen(request.menu)) return "使用できません。";
         for (const auto& handle : PartyMembers())
@@ -154,21 +162,27 @@ void FieldScene::DefineUI()
         }
         return "対象がいません。";
     });
+    // MainMenu.json から Inventory と Magic を開く。C++ から直接開く PartyTarget も読み込んでおく。
     RequireMenu("MainMenu");
     RequireMenu("PartyTarget");
 }
 
 void FieldScene::ProcessInput(const toy::InputState& input)
 {
+    // GameFlow::ProcessInput がフェード完了後、UI が入力を占有していないときに呼ぶ。
+    // MainMenu を開いた入力はここで消費し、それ以外は IScene の標準操作に渡す。
     if (input.Pressed(toy::Button::X) && !input.Down(toy::Button::L2) && OpenMenu("MainMenu")) return;
     IScene::ProcessInput(input);
 }
 
 void FieldScene::SpawnCharacters()
 {
+    // IScene::InitScene が開始フェーズを決めた後、NPC の配置前に呼ぶ。
+    // Field と Snow の Layout.json はどちらも player.type で Characters/Momotaro.json を指定する。
     mPlayer = SpawnLayoutPlayer({}, {.requiresCombat = true});
     if (!mPlayer)
     {
+        // GameFlow.json の Field と Snow はこのイベントで Title に戻る。
         EmitSignal("OniTaiji.PlayerSpawnFailed");
         return;
     }
@@ -177,18 +191,19 @@ void FieldScene::SpawnCharacters()
 
 void FieldScene::UnloadScene()
 {
+    // IScene::Unload から呼ばれる。次のシーンに基準線を残さない。
     if (const auto* layout = GetSceneLayoutDesc(); layout && layout->debugDraw) toy::DebugDraw::Clear();
 }
 
-// 原点を通る基準線を描き直す。
 void FieldScene::Update(float /*deltaTime*/)
 {
+    // ポーズ中を除き、IScene::Tick がプレイヤー更新後に呼ぶ。描画の有無は各 Layout.json の debugDraw に従う。
     if (!mPlayer || !GetSceneLayoutDesc()->debugDraw)
     {
         return;
     }
 
-    // 地面付近と高さ 5 の二段に、原点を通る X・Z 方向の基準線を描く。
+    // 高さ 0 と 5 に、X 軸と Z 軸に平行な基準線を描く。
     toy::DebugDraw::Clear();
     toy::DebugDraw::Ray(Vector3(0, 0, -100), Vector3::UnitZ, 200.0f);
     toy::DebugDraw::Ray(Vector3(0, 5, -100), Vector3::UnitZ, 200.0f);

@@ -4,12 +4,13 @@
 
 namespace onitaiji {
 
-// 開始確認を受け付ける。選択結果は Start シグナルで GameFlow に渡す。
+// IScene::ApplyHud が Scenes/Title/HUD.json の hudID から KitGear/HUDs/Title.json を参照する。
+// A または Start で開く Menus/TitleMenu.json の「次へ進む」が OniTaiji.Started を発行し、
+// GameFlow が GameFlow.json の Title の経路に従って Prologue へ進む。
 class TitleScene : public toy::kit::IScene
 {
 public:
     static constexpr auto SceneID = "Title";
-    // ゲーム開始時やタイトルに戻るときの遷移先 ID を返す。
     TitleScene() : IScene(SceneID) {}
 };
 

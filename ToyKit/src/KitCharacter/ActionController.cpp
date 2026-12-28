@@ -63,7 +63,7 @@ ActionResult ActionController::Request(Character& body, const ActionRequest& req
     }
     else
     {
-        // Inspect every incumbent before creating or terminating anything.
+        // 既存のアクションをすべて確認してから、終了や新規生成を行う。
         std::vector<ActionHandle> victims;
         for (const auto& [key, exec] : active)
         {

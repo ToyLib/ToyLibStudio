@@ -16,32 +16,36 @@ void RegisterStatus(toy::kit::runtime::CharacterRegistry& registry)
 }
 } // namespace
 
-// 本編と Designer で同じ個体ごとの被弾処理を使う。
+// 本編と Designer でステータス処理と犬丸の突進を共有する。
 Application::Application() : GameApplication("OniTaiji", DisplayName, ProjectMount)
 {
+    // ここでは登録関数を渡す。個体ごとの初期化は ToyKit が CharacterRuntime を構築するときに行う。
     toy::kit::runtime::CharacterRegistry::AddModule("OniTaiji", RegisterStatus);
     toy::kit::runtime::CharacterRegistry::AddModule("OniTaiji", onitaiji::RegisterInumaruRush);
     Register<onitaiji::Momotaro>();
 }
 
-// 草原と雪原を含む全シーンを登録し、ポーズメニューからの戻り先をタイトルにする。
 std::string Application::ConfigureGame(toy::kit::GameFlow& flow)
 {
-    // ここでは生成可能なシーンを登録する。登録順は再生順に影響しない。
-    // KitGear/GameFlow.json の各ルートが、現在の SceneID と イベント から遷移先を選ぶ。
     using namespace toy::kit;
+    // StartProject が既定値と作品イベントを登録した後、GameFlow.json を読む前に呼ばれる。
+    // KitGear/Items の定義を使って所持品を作り、各 FieldScene に同じインスタンスを渡す。
     session.inventory = std::make_shared<Inventory>(ProjectDefinitions().Items());
+
+    // GameFlow::Update がフェードイン完了時に Ready を通知する。タイトルに戻った時点で所持品を空にする。
     session.sceneEvents = flow.SubscribeSceneEvents([this, &flow](GameFlow::SceneEvent event) {
         if (event != GameFlow::SceneEvent::Ready) return;
         if (flow.CurrentRegisteredID() == onitaiji::TitleScene::SceneID) session.inventory->Clear();
     });
+    // Title と Prologue は専用の型を登録する。StartProject はフローに残った未登録 ID
+    // （Field、Snow）を SetDefaultFlowScene の生成関数に渡す。
     flow.RegisterScene<onitaiji::TitleScene>();
     flow.RegisterScene<onitaiji::PrologueScene>();
     SetDefaultFlowScene<onitaiji::FieldScene>(session.inventory);
 
-    // ポーズメニュー（Start で開閉。Scene ごとの項目は IScene::GetPauseMenuItems）
+    // ToyKit のポーズメニューからタイトルへ戻るときの遷移先。フィールドの MainMenu とは別に扱う。
     flow.EnablePauseMenu({.titleScene = onitaiji::TitleScene::SceneID});
-    return {}; // 初期シーンと イベント の遷移先は KitGear/GameFlow.json で定義。
+    return {}; // 初期シーンと遷移先は KitGear/GameFlow.json に従う。
 }
 
 } // namespace game_entry::OniTaiji

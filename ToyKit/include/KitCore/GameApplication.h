@@ -11,6 +11,11 @@
 namespace toy::kit {
 
 // Game/<project> を基点とするシーンベースのゲーム。
+// 起動処理を追うときは、まず GameApplication.cpp の InitGame と StartProject を見る。
+//   作品のコンストラクタで素材の場所とキャラクター型を登録する。
+//   toy::Application::Initialize → InitGame → StartProject で作品設定と開始シーンを決める。
+//   GameFlow::SetInitialScene → EnterScene → IScene::Init → InitScene で最初の画面を構築する。
+//   起動後は UpdateGame → GameFlow::Update がフェードインを進め、操作可能になると Ready を通知する。
 class GameApplication : public toy::Application
 {
 public:
@@ -32,9 +37,11 @@ public:
     }
 
 protected:
+    // InitGame で用意し、ShutdownGame で破棄する。作品のコンストラクタではまだ参照できない。
+    ProjectDefinitionResolver& ProjectDefinitions() { return mDefinitions.value(); }
+
     // GameFlow.json のうち明示登録のない ID を、共通のシーン型で生成する。
     // 作品ごとに任意で指定する。Scene は ID を受け取るコンストラクタを持つ。
-    ProjectDefinitionResolver& ProjectDefinitions() { return mDefinitions.value(); }
 
     template<class Scene, class... Args>
     void SetDefaultFlowScene(Args... args)
@@ -49,7 +56,7 @@ protected:
         runtime::CharacterRegistry::AddModule(mProject, &CharacterModule::Install<T>);
     }
 
-    // 第3引数の作品側コールバックで DefinitionPaths に保存先を渡し、Mount を呼ぶ。
+    // 第3引数の mount に AssetManager と作品ルート Game/<project> を渡す。
     explicit GameApplication(const std::string& project, std::string title = {},
                              void (&mount)(AssetManager&, const std::filesystem::path&) = ProjectPaths::Mount);
 
@@ -57,7 +64,7 @@ protected:
     virtual void ConfigureDefaults(ProjectDefaults&) {}
 
     // エンジン初期化後にシーンとメニューを登録し、最初のシーンの登録 ID を返す。
-    // Studio 使用時は GameFlow.json を優先。空文字を返すとファイル必須。
+    // GameFlow.json があればその initial を優先する。空文字を返すとファイルが必須になる。
     // 例：flow.RegisterScene<RunScene>(); で登録し、RunScene::SceneID を返す。
     // 初期シーンを生成できない場合は InitGame が std::runtime_error を送出する。
     virtual std::string ConfigureGame(GameFlow& flow) = 0;

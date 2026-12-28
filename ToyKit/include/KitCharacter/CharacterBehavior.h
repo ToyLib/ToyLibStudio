@@ -27,7 +27,7 @@ struct Transition
 
 enum class Phase { Enter, Suspend, Resume, Exit };
 
-// One instance per state. Suspended states keep their local data and clocks.
+// 状態ごとに生成し、中断中もローカルデータとタイマーの値を保持する。
 class CharacterStateMachine
 {
 public:
@@ -109,9 +109,9 @@ enum class ActionResult { Started, Unavailable, Rejected };
 struct WalkOffset
 {
     float x = 0, z = 0, speed = 2;
-    float stopDistance = -1; // use the character default when omitted
+    float stopDistance = -1; // 省略時はキャラクターの既定値を使う。
 };
-// Borrowed for the synchronous request, like input and target.
+// input や target と同様に、同期要求の処理中だけ参照できる。
 struct LightSwitch
 {
     std::string_view name;
@@ -147,7 +147,7 @@ struct ActionRequest
 };
 using ActionHandler = std::function<bool(Character&, const ActionRequest&)>;
 
-using ActionHandle = std::int64_t; // 0 means there is no ongoing execution.
+using ActionHandle = std::int64_t; // 0 は実行中のアクションがないことを示す。
 enum class ActionStatus { Unknown, Running, Suspended, Completed, Cancelled, Failed };
 const char* StatusName(ActionStatus status);
 
@@ -160,7 +160,7 @@ struct ActionRun
     std::string reason;
 };
 
-// One instance per accepted request. Only Start borrows the input/target.
+// 受理した要求ごとに生成する。input と target の参照は開始処理中だけ有効。
 class ActionInstance
 {
 public:
@@ -172,7 +172,7 @@ public:
         return true;
     }
     virtual ActionStatus Update(Character&, float dt) = 0;
-    // Return a declared Action ID to request on the owner's next update.
+    // 登録済みのアクション ID を返すと、所有者の次回更新時にそのアクションを要求する。
     virtual std::string Finish(Character&, const ActionRun&) noexcept { return {}; }
 };
 
@@ -183,7 +183,7 @@ struct ActionPolicy
     bool interruptible = true;
     bool resumeOnPop = false;
     bool cancelOnDamage = false;
-    float duration = 0; // Optional estimate for the inspector, never a timeout.
+    float duration = 0; // インスペクター表示用の目安。実行時間を制限しない。
 };
 
 struct ActionSpec
@@ -196,7 +196,7 @@ struct ActionSpec
     bool walkOffset = false;
     ActionPolicy policy{};
     std::function<std::unique_ptr<ActionInstance>()> create{};
-    // Side-effect-free preflight, checked before acquiring any channel.
+    // チャンネルを取得する前に、状態を変えずに実行可否を判定する。
     std::function<bool(const Character&, const ActionRequest&)> canStart{};
     bool catalogOngoing = false;
     bool allowWhileBusy = false;

@@ -114,7 +114,7 @@ class LuaStateBehavior final : public Behavior
             lua_getfield(L, 3, "name");
             if (lua_type(L, -1) != LUA_TSTRING || !lua_rawlen(L, -1))
                 return luaL_error(L, "ToyKit.SetLight requires a non-empty string name");
-            // Keep the string on the Lua stack until Request returns.
+            // Request が戻るまで文字列を Lua スタックに残す。
             const std::string_view name(lua_tostring(L, -1), lua_rawlen(L, -1));
             lua_getfield(L, 3, "enabled");
             if (!lua_isboolean(L, -1))

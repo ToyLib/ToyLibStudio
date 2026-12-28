@@ -16,6 +16,6 @@ struct BehaviorContextMethod
     }
 };
 
-// Editor metadata is available without exposing Lua callbacks or creating a VM.
+// 編集用のメタデータは Lua コールバックの公開や VM の生成なしで取得できる。
 std::span<const BehaviorContextMethod> BehaviorContextMethods();
 }

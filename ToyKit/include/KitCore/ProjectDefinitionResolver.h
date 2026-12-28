@@ -15,7 +15,7 @@ struct StartupError : std::runtime_error
         : std::runtime_error(stage + ": " + cause), stage(std::move(stage)) {}
 };
 
-// One mounted project. Optional catalogs are requested by the game, never by the engine.
+// マウントした作品単位で定義を解決する。任意のカタログはゲーム側の要求時に読み込む。
 class ProjectDefinitionResolver
 {
 public:

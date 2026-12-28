@@ -115,14 +115,18 @@ void IScene::Init(const SceneContext& ctx)
     auto mounts = assets.PinMounts();
     mResolver = std::make_unique<SceneDefinitionResolver>(DefinitionPaths(assets), id);
     const auto& resolver = *mResolver;
+    // 通常起動では StartProject で確定した設定を共有し、単独で開く場合だけここで読み込む。
     if (!mFlow)
         mStandaloneDefaults = std::make_unique<ProjectDefaults>(resolver.StandaloneDefaults(mEvents->Registry()));
+
+    // 初期化中のイベントにも対応できるよう、フェーズ、シーン遷移、作品側の順に処理を委ねる。
     mEvents->progress = [this](const Event& event, bool samePhase) {
         if (mFlow && mFlow->mPendingScene) return;
         if (samePhase && mPhases.HandleEvent(event)) return;
         if (mFlow && mFlow->HandleEvent(event)) return;
         OnUnhandledEvent(event);
     };
+    // StartPhases による最初の入場でも呼ばれる。そのときは before が空なので退出処理を省く。
     mPhases.SetOnTransition([this, id](const std::string& before, const std::string& after) {
         if (!before.empty())
         {
@@ -151,6 +155,8 @@ void IScene::Init(const SceneContext& ctx)
         }
         EmitSignal(Events::Phase::Entered, {{"sceneId",id},{"phaseId",after}});
     });
+
+    // Entered はシーン構築の開始を示す。フェードイン完了の通知は GameFlow::Update の Ready。
     EmitSignal(Events::Scene::Entered, {{"sceneId",id}});
     mApp = ctx.app;
     mPostEffect.Bind(mApp->GetRenderer());
@@ -190,6 +196,7 @@ bool IScene::UseFixedCamera(const std::string& eyeID, const std::string& targetI
 void IScene::InitEnvironment(const SceneDefinitionResolver& resolver)
 {
     BindParticles(std::make_shared<const ParticleCatalog>(resolver.Particles(mReferences)));
+    // 作品側で環境と音声を個別に設定できる。指定されなかった側はファイルから補う。
     DefineEnvironment();
     if (!mEnvironment)
     {
@@ -275,6 +282,7 @@ void IScene::InitWorld(const SceneDefinitionResolver& resolver)
         mPostEffect.SetSettings(layout->postEffect);
         if (const auto& camera = layout->fixedCamera) UseFixedCamera(camera->eye, camera->target);
     }
+    // 配置の検査に必要なキャラクター定義を先に揃える。個体の生成は InitScene に戻ってから行う。
     mCharacters.Install(ResolveCharacters(resolver, mParticles, mReferences));
     SceneDiagnostics report{Paths()};
     InspectLayout(report, nullptr);
@@ -292,10 +300,13 @@ void IScene::InitWorld(const SceneDefinitionResolver& resolver)
 
 void IScene::InitScene(const SceneDefinitionResolver& resolver)
 {
+    // 作品側の初期化フックを呼ぶ順序はここで決まる。環境と粒子を用意してから地形や配置を構築する。
     InitEnvironment(resolver);
     InitWorld(resolver);
     // OnLayoutLoaded までに登録されたフェーズと台本を優先する。
     StartPhases(resolver);
+
+    // 開始フェーズが決まってから作品側でプレイヤーなどを生成し、続いてレイアウトの配置を反映する。
     SpawnCharacters();
     mStage.FollowBoundaryPlayer(mCharacters.Player());
     if (const auto* layout = GetSceneLayoutDesc())
@@ -303,6 +314,8 @@ void IScene::InitScene(const SceneDefinitionResolver& resolver)
         mCharacters.PlaceLayout(*layout, mDefinitions.difficulty);
         BindCaptureTargets();
     }
+
+    // DefineUI から生成済みのキャラクターを参照できるようにし、HUD の読み込み前に部品の生成方法を設定する。
     mHud.SetGaugeReader([this](const HudGaugeSource& source, HudGauge& gauge) {
         return ReadPlayerGauge(source, gauge);
     });
@@ -312,6 +325,7 @@ void IScene::InitScene(const SceneDefinitionResolver& resolver)
     for (const auto& [id, phase] : mPhases.Desc().phases)
         for (const auto& slot : phase.events)
             if (!slot.startDelay) RegisterScenarioSlot(slot, id);
+    // フェードイン中は Tick が走らないため、初回描画に必要な値はここで反映する。
     ApplyHud(resolver);
     UpdateHud();
 }

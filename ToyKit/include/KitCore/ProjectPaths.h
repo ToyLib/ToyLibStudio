@@ -43,7 +43,7 @@ public:
         Apply(assets, CreateMounts(game));
     }
 
-    // 作品ルート。定義データ の有無や編集先の変更に影響されない。
+    // 作品ルート。定義データの有無や編集先の変更に影響されない。
     static Path Base(const AssetManager& assets)
     {
         return assets.ResolvePath(toy::Mount::Assets, {}).parent_path();

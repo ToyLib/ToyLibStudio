@@ -1,6 +1,6 @@
 #pragma once
 
-// Enabled only for the benchmark build. All samples belong to its simulation thread.
+// ベンチマークビルド専用。計測はすべてシミュレーションスレッドで行う。
 #ifdef TOY_CHARACTER_PROFILE
 #include <chrono>
 #include <cstddef>

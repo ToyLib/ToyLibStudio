@@ -6,7 +6,7 @@
 
 namespace toy::kit::runtime {
 
-// Share one pool and one cooldown across any set of skills.
+// 複数のスキルでリソース残量とクールダウンを共有する。
 struct AbilityResource
 {
     ResourcePool pool;
@@ -75,7 +75,7 @@ public:
         {
             return false;
         }
-        // Actor notifications only mark the frame. Spawn effects on the runtime update.
+        // Actor の通知ではフレームだけを記録し、ランタイムの更新時にエフェクトを生成する。
         activation = body.OnAttackActive().Subscribe([this](const AttackActiveEvent& e) {
             if (e.clipIndex == attack.clip)
             {

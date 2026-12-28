@@ -52,6 +52,7 @@ bool GameFlow::StartFlow(FlowDefinition definition)
 bool GameFlow::StartFlowImpl(FlowDefinition definition, FlowSource source)
 {
     if (mCurrentScene || mState != FlowState::Running) return false;
+    // ファイル由来の定義は読み込み時に検証済み。どちらの経路でも全シーンの登録をここで確認する。
     if (source == FlowSource::Caller) definition.Validate(&mBus->Registry());
     for (const auto& [id, node] : definition.scenes)
     {
@@ -60,6 +61,7 @@ bool GameFlow::StartFlowImpl(FlowDefinition definition, FlowSource source)
             throw std::runtime_error("Unregistered flow scene: " + id);
         }
     }
+    // EnterScene が開始シーンの遷移条件を参照するため、生成前にフローを保存する。
     mDefinition = std::move(definition);
     if (SetInitialScene(mDefinition.initial))
     {
@@ -184,6 +186,7 @@ bool GameFlow::SetInitialScene(const std::string& id)
     {
         return false;
     }
+    // ここでファイル指定とコード指定の起動経路が合流し、InitGame が戻る前にシーンを構築する。
     SetInitialScene(std::move(scene));
     return true;
 }
@@ -246,6 +249,7 @@ void GameFlow::SetInitialScene(std::unique_ptr<IScene> scene)
 
 void GameFlow::EnterScene(std::unique_ptr<IScene> scene)
 {
+    // 初回起動と通常のシーン切り替えに共通の入口。Init 内からもイベント発行と遷移要求ができるようにする。
     mCurrentScene = std::move(scene);
     mCurrentScene->mFlow = this;
     mCurrentScene->mEvents = mBus;
@@ -368,11 +372,13 @@ void GameFlow::Update(float deltaTime)
             break;
 
         case FlowState::FadeIn:
+            // 起動直後はここから始まる。フェード中は ProcessInput が入力を遮り、Tick も呼ばない。
             mFadeAlpha -= deltaTime / mFadeInSec;
             if (mFadeAlpha <= 0.0f)
             {
                 mFadeAlpha = 0.0f;
                 mState = FlowState::Running;
+                // 初期化中に次の遷移が予約された場合は Ready を送らず、次の更新でフェードアウトに進む。
                 if (IsSceneReady())
                 {
                     mSceneEvents.Emit(SceneEvent::Ready);

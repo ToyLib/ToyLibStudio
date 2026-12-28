@@ -53,7 +53,7 @@ struct CharacterRegistry
             throw std::invalid_argument("Invalid or duplicate Behavior " + id);
         }
     }
-    // Bind per-body services only when instantiating the graph. Catalogs stay inert.
+    // 個体ごとのサービスはグラフの生成時にだけ接続し、カタログ作成時には接続しない。
     struct Resident
     {
         std::any state;
@@ -79,7 +79,7 @@ struct CharacterRegistry
     static CharacterRegistry Catalog(const std::string& game);
     void Standard(const CharacterDesc& data);
     void CombatActions(const CharacterDesc& data);
-    // Empty when the graph needs no implementation from an unlinked game.
+    // グラフが未リンクの作品の実装に依存しなければ空になる。
     using ActionUsers = std::map<std::string, std::vector<std::string>>;
     ActionUsers CollectActionUsers(const StateGraph& definition) const;
     std::string UnlinkedDependency(const StateGraph& definition) const;

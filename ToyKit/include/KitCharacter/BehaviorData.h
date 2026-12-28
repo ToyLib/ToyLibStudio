@@ -59,7 +59,7 @@ struct ExitStageDesc
     float timeoutSec = 5.f;
 };
 
-// Built on state entry. Actions receive a read-only view for this request.
+// 状態に入るときに構築し、要求の処理中だけアクションに読み取り専用で渡す。
 struct StateTuning
 {
     CombatPersonality combat;

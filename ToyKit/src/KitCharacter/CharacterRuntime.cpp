@@ -76,7 +76,7 @@ bool CharacterStateMachine::Apply(const Transition& t)
 
 std::optional<Transition> RuleBasedAgent::Decide(const std::string& current, const Observation& info) const
 {
-    // Mandatory resets precede normal rules. Preserve author order within each group.
+    // 強制リセットを通常ルールより先に評価し、各グループ内では定義順を保つ。
     for (bool reset : {true, false})
     {
         for (const auto& r : rules)

@@ -463,7 +463,7 @@ std::string CharacterRegistry::UnlinkedDependency(const StateGraph& d) const
             return reason(rule.from + " / Condition " + rule.name);
         }
     }
-    // Every equipped action is bound when constructing the runtime, even if its state is inactive.
+    // ランタイム構築時に、非アクティブな状態も含めて装備中の全アクションを関連付ける。
     for (const auto& [id, users] : CollectActionUsers(d))
     {
         if ((!id.starts_with("ToyKit.") || id == "ToyKit.FireProjectile") && actions.contains(id) && !actions.at(id).Executable())
@@ -474,7 +474,7 @@ std::string CharacterRegistry::UnlinkedDependency(const StateGraph& d) const
     return {};
 }
 
-// Sensing runs during Battle too. All FollowLeader states share the regroup thresholds.
+// 戦闘中も索敵するため、すべての FollowLeader 状態で再集合のしきい値を共有する。
 character::CompanionDesc CharacterRegistry::CompanionDistances(const StateGraph& graph) const
 {
     std::optional<character::CompanionDesc> resolved;

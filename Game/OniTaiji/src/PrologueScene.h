@@ -5,15 +5,16 @@
 
 namespace onitaiji {
 
-// 配置された Momotaro と Master を演者にして、ナレーションから会話までを再生する。
+// 序章の会話を再生する。準備に失敗した場合や終了イベントに遷移先がない場合はタイトルに戻る。
 class PrologueScene final : public toy::kit::IScene
 {
 public:
     static constexpr auto SceneID = "Prologue";
-    // GameFlow が序章を指定するための ID を返す。
     PrologueScene() : IScene(SceneID) {}
 
 protected:
+    // フェーズと GameFlow が処理しなかったイベントだけが届く。通常は GameFlow.json の
+    // Scenario.Finished（eventID が Prologue）で Field へ進むため、ここには届かない。
     void OnUnhandledEvent(const toy::kit::Event& event) override
     {
         if (event.name == toy::kit::Events::Scenario::Finished) RequestChange("Title");
