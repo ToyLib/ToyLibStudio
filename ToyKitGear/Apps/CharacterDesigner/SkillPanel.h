@@ -59,10 +59,6 @@ inline void Skill(toy::kit::SkillDesc& a, const CharacterDesc& c, const toy::kit
     if (ImGui::Checkbox(Label("Magic skill"), &magic))
     {
         a.category = magic ? SkillCategory::Magic : SkillCategory::Physical;
-        if (!magic)
-        {
-            a.usableFromMenu = false;
-        }
     }
     ImGui::InputText(Label("Name"), &a.name);
     ImGui::InputText(Label("Description"), &a.description);
@@ -82,9 +78,20 @@ inline void Skill(toy::kit::SkillDesc& a, const CharacterDesc& c, const toy::kit
         }
         ImGui::EndCombo();
     }
-    if (magic && a.type == SkillType::Heal)
+    if (ImGui::Checkbox(Label("Usable from menu"), &a.usableFromMenu) && a.type != SkillType::Heal)
     {
-        ImGui::Checkbox(Label("Usable from menu"), &a.usableFromMenu);
+        if (a.usableFromMenu)
+        {
+            a.effects.push_back(toy::kit::effect::Definitions().front().Create());
+        }
+        else
+        {
+            a.effects.clear();
+        }
+    }
+    if (a.usableFromMenu || a.type == SkillType::Heal)
+    {
+        gear::EditGameplayEffects(a.effects);
     }
     ImGui::SliderFloat(Label("Activation start"), &a.start, 0, a.end, "%.2f", clamp);
     ImGui::SliderFloat(Label("Activation end"), &a.end, a.start, 1, "%.2f", clamp);
@@ -142,11 +149,7 @@ inline void Skill(toy::kit::SkillDesc& a, const CharacterDesc& c, const toy::kit
         }
         ImGui::EndCombo();
     }
-    if (a.type == SkillType::Heal)
-    {
-        gear::EditGameplayEffects(a.effects);
-    }
-    else
+    if (a.type == SkillType::FireProjectile)
     {
         bool overrideDamage = a.damage.has_value();
         if (ImGui::Checkbox(Label("Override projectile damage"), &overrideDamage))
@@ -238,7 +241,7 @@ struct SkillPanel
             }
             if (kind == SkillType::Heal)
             {
-                a.effects.emplace_back();
+                a.effects.push_back(toy::kit::effect::Definitions().front().Create());
             }
             if (!melee)
             {

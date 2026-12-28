@@ -1,5 +1,6 @@
 #include "KitCharacter/Motion/MotionController.h"
 #include "KitCharacter/Character.h"
+#include "KitCharacter/Actions/AttackAction.h"
 #include "KitProjectile/Projectile.h"
 #include "KitGameplay/MovementUtil.h"
 
@@ -245,6 +246,23 @@ void Character::RefreshStatus()
         mStatusChanged(status);
     }
     RefreshNameBoard(status);
+}
+
+double Character::RestoreResource(const std::string& id, float amount)
+{
+    const auto it = mResources.find(id);
+    if (it == mResources.end())
+    {
+        return 0;
+    }
+    auto resource = it->second.lock();
+    if (!resource)
+    {
+        return 0;
+    }
+    const double before = resource->pool.Value();
+    resource->pool.Restore(amount);
+    return resource->pool.Value() - before;
 }
 
 std::optional<CharacterStatus> Character::GetStatus() const

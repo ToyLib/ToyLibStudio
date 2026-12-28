@@ -235,17 +235,40 @@ void CheckPlayerSkills(toy::Application& app)
     const auto fire = toy::InputState::FromPressed({toy::Button::L2, toy::Button::Y});
     auto& body = first.GetBody();
     {
+        const auto unknown = static_cast<GameplayEffectType>(999);
+        const int maximum = std::numeric_limits<int>::max();
+        const std::vector<GameplayEffectDesc> effects{{GameplayEffectType::HealHP, maximum},
+                                                      {GameplayEffectType::HealHP, maximum}};
+        body.SetInt("hp", 80);
+        auto invalid = effects;
+        invalid.push_back({unknown, 1});
+        CHECK(!effect::Valid(invalid));
+        CHECK(effect::CanApply(invalid, body) == effect::Result::InvalidEffects);
+        const auto rejected = effect::Apply(invalid, body);
+        CHECK(rejected.result == effect::Result::InvalidEffects && rejected.effects.amounts.empty());
+        CHECK(effect::CanApply(effects, body) == effect::Result::Success && body.GetStatus()->hp == 80);
+        const auto applied = effect::Apply(effects, body);
+        CHECK(applied.result == effect::Result::Success && applied.effects.Amount(GameplayEffectType::HealHP) == 20);
+        CHECK(body.GetStatus()->hp == 100 && effect::CanApply(effects, body) == effect::Result::NoEffect);
+        CHECK(effect::Apply(effects, body).result == effect::Result::NoEffect);
+
         Inventory bag(ItemCatalog({{.id="Tea", .name="Tea", .use=ItemUseDesc{false, {{GameplayEffectType::HealHP, 5}, {GameplayEffectType::HealHP, 10}}}},
                                    {.id="Rock", .name="Rock"}}));
         CHECK(item_use::Use(bag, "Tea", body).result == ItemUseResult::NotOwned);
         CHECK(bag.Add("Tea") && bag.Add("Rock"));
         CHECK(item_use::Use(bag, "Rock", body).result == ItemUseResult::NotUsable);
-        CHECK(item_use::Use(bag, "Tea", body).result == ItemUseResult::NoEffect);
+        const auto full = item_use::Use(bag, "Tea", body);
+        CHECK(full.result == ItemUseResult::NoEffect && full.effects.amounts.empty());
+        CHECK(full.effects.Amount(GameplayEffectType::HealHP) == 0);
         body.SetInt("hp", 0);
         CHECK(item_use::Use(bag, "Tea", body).result == ItemUseResult::InvalidTarget);
         body.SetInt("hp", 80);
-        CHECK(item_use::Use(bag, "Tea", body).result == ItemUseResult::Success && body.GetStatus()->hp == 95);
-        CHECK(item_use::Use(bag, "Tea", body).result == ItemUseResult::Success && body.GetStatus()->hp == 100);
+        const auto combined = item_use::Use(bag, "Tea", body);
+        CHECK(combined.result == ItemUseResult::Success && body.GetStatus()->hp == 95);
+        CHECK(combined.effects.Amount(GameplayEffectType::HealHP) == 15);
+        const auto capped = item_use::Use(bag, "Tea", body);
+        CHECK(capped.result == ItemUseResult::Success && body.GetStatus()->hp == 100);
+        CHECK(capped.effects.Amount(GameplayEffectType::HealHP) == 5);
         CHECK(bag.Has("Tea") && bag.Has("Rock"));
     }
     first.ProcessInput(toy::InputState::FromPressed({toy::Button::L2, toy::Button::B}));
@@ -308,6 +331,64 @@ void CheckPlayerSkills(toy::Application& app)
     rt::CharacterRuntime caster(&app, ResolveCharacter(skillsResolver, spells), {}, nullptr);
     CHECK(checked);
 
+    // 戦闘時の種類に関係なく、メニューでは定義した効果だけを適用する。
+    {
+        auto data = momotaro;
+        for (auto& action : data.actions)
+        {
+            action.category = SkillCategory::Physical;
+            action.usableFromMenu = true;
+            action.effects = {{GameplayEffectType::HealHP, 7}};
+        }
+        rt::CharacterRuntime user(&app, ResolveCharacter(rt::CharacterResolver::ForProject(paths, data), data), {}, nullptr);
+        auto& target = user.GetBody();
+        target.SetInt("hp", 50);
+        const auto mp = user.Resource("MP").lock();
+        CHECK(skill_use::UseFromMenu(user, data.actions.at(0).id, target).effects.Amount(GameplayEffectType::HealHP) == 7);
+        CHECK(mp && mp->pool.Value() == 100);
+        CHECK(skill_use::UseFromMenu(user, data.actions.at(1).id, target).effects.Amount(GameplayEffectType::HealHP) == 7);
+        CHECK(target.GetStatus()->hp == 64 && mp->pool.Value() == 90);
+        CHECK(skill_use::CanUseFromMenu(user, data.actions.at(2).id, target) == SkillUseResult::CoolingDown);
+    }
+
+    // 自分の MP を使って回復した場合も、消費と回復の両方が残る。
+    {
+        auto data = momotaro;
+        auto& action = data.actions.at(2);
+        action.cost = 10;
+        action.cooldown = 0;
+        action.effects = {{GameplayEffectType::HealMP, 3}, {GameplayEffectType::HealMP, 4}};
+        CHECK(character::ParseCharacter(character::CharacterJson(data)) == data);
+        rt::CharacterRuntime user(&app, ResolveCharacter(rt::CharacterResolver::ForProject(paths, data), data), {}, nullptr);
+        auto& target = user.GetBody();
+        const auto mp = user.Resource("MP").lock();
+        CHECK(mp && target.Resource("MP").lock() == mp);
+        CHECK(skill_use::UseFromMenu(user, action.id, target).result == SkillUseResult::NoEffect);
+        CHECK(mp->pool.Value() == 100);
+        target.SetInt("hp", 50);
+        const auto spent = skill_use::UseFromMenu(user, healId, first.GetBody());
+        CHECK(spent.result == SkillUseResult::Success && mp->pool.Value() == 90);
+        const auto self = skill_use::UseFromMenu(user, action.id, target);
+        CHECK(self.effects.Amount(GameplayEffectType::HealMP) == 7 && mp->pool.Value() == 87);
+        user.Update(.125f);
+        CHECK(mp->pool.Value() == 87.5f);
+        const std::vector<GameplayEffectDesc> mixed{{GameplayEffectType::HealHP, 10}, {GameplayEffectType::HealMP, 20}};
+        Inventory bag(ItemCatalog({{.id="Mix", .name="Mix", .use=ItemUseDesc{true, mixed}}}));
+        CHECK(bag.Add("Mix"));
+        target.SetInt("hp", 0);
+        CHECK(item_use::Use(bag, "Mix", target).result == ItemUseResult::InvalidTarget);
+        CHECK(bag.Has("Mix") && mp->pool.Value() == 87.5f);
+        target.SetInt("hp", 50);
+        const auto use = item_use::Use(bag, "Mix", target);
+        CHECK(use.result == ItemUseResult::Success && !bag.Has("Mix"));
+        CHECK(use.effects.Amount(GameplayEffectType::HealMP) == 12.5 && mp->pool.Value() == 100);
+        CHECK(use.effects.Amount(GameplayEffectType::HealHP) == 10 && target.GetStatus()->hp == 60);
+        const auto partial = effect::Apply(mixed, target);
+        CHECK(partial.effects.Amount(GameplayEffectType::HealHP) == 10 && partial.effects.Amount(GameplayEffectType::HealMP) == 0);
+        Character unbound(&app, character::MakePlayerCreateInfo(data));
+        CHECK(effect::CanApply(action.effects, unbound) == effect::Result::InvalidTarget);
+    }
+
     // Gear の値だけを変え、同じ Lua と C++ で別の回復量・消費・回復速度を再現する。
     auto custom = momotaro;
     custom.resources.at("MP") = {120, 8};
@@ -334,10 +415,11 @@ void CheckPlayerSkills(toy::Application& app)
     rt::CharacterRuntime menuCaster(&app, ResolveCharacter(rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), costly), costly), {}, nullptr);
     menuCaster.GetBody().SetInt("hp", 10);
     const auto cast = skill_use::UseFromMenu(menuCaster, healId, menuCaster.GetBody());
-    CHECK(cast.result == SkillUseResult::Success && cast.healed == 30);
+    CHECK(cast.result == SkillUseResult::Success && cast.effects.Amount(GameplayEffectType::HealHP) == 30);
     CHECK(menuCaster.Resource("MP").lock()->pool.Value() == 10);
     menuCaster.Update(4.f);
-    CHECK(skill_use::UseFromMenu(menuCaster, healId, menuCaster.GetBody()).result == SkillUseResult::InsufficientResource);
+    const auto failed = skill_use::UseFromMenu(menuCaster, healId, menuCaster.GetBody());
+    CHECK(failed.result == SkillUseResult::InsufficientResource && failed.effects.amounts.empty());
     CHECK(menuCaster.GetBody().GetStatus()->hp == 40);
     CHECK(secondMp->pool.Value() == 100 && secondMp->cooldown.IsReady());
 }

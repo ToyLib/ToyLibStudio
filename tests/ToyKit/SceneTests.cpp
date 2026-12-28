@@ -45,7 +45,7 @@ void PrimitiveObjects()
     CHECK(!items.ChangedOnDisk());
     auto peach = items.Baseline();
     peach.maxStack = 999;
-    peach.use = ItemUseDesc{false, {{GameplayEffectType::HealHP, 30}, {GameplayEffectType::HealHP, 5}}};
+    peach.use = ItemUseDesc{false, {{GameplayEffectType::HealHP, 30}, {GameplayEffectType::HealMP, 5}}};
     const auto path = items.Destination("Peach");
     std::ofstream(path.string() + ".tmp") << "busy";
     try { items.Save(peach); CHECK(false); } catch (const std::runtime_error&) {}
@@ -1271,8 +1271,21 @@ void RunSceneTests()
 {
     ItemDesc peach{.id = "Peach", .name = "桃", .description = "果物", .maxStack = 3};
     CHECK(ParseItem(ItemJson(peach)) == peach);
+    CHECK(!effect::Definitions().empty());
+    for (const auto& definition : effect::Definitions())
+    {
+        CHECK(!definition.id.empty() && definition.label && *definition.label);
+        CHECK(effect::FindDefinition(definition.type) == &definition);
+        CHECK(effect::FindDefinition(definition.id) == &definition);
+        auto item = peach;
+        item.use = ItemUseDesc{true, {definition.Create(), {definition.type, definition.minimum},
+                                      {definition.type, definition.maximum}}};
+        CHECK(effect::Valid(item.use->effects));
+        CHECK(ParseItem(ItemJson(item)) == item);
+    }
     for (const auto* effects : {"[]", R"([{"type":"Unknown","amount":1}])",
-                                R"([{"type":"HealHP","amount":0}])", R"([{"type":"HealHP","amount":1.5}])"})
+                                R"([{"type":1,"amount":1}])", R"([{"type":"HealHP","amount":2147483648}])",
+                                R"([{"type":"HealMP","amount":-1}])", R"([{"type":"HealHP","amount":0}])", R"([{"type":"HealHP","amount":1.5}])"})
     {
         bool rejected = false;
         try { ParseItem(std::string(R"({"version":1,"id":"P","name":"P","use":{"consume":true,"effects":)") + effects + "}}"); }

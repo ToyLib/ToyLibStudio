@@ -1,4 +1,5 @@
 #include "KitItem/ItemUse.h"
+#include <utility>
 
 namespace toy::kit::item_use {
 ItemUseResult CanUse(const Inventory& bag, const std::string& id, const Character& target)
@@ -33,7 +34,7 @@ ItemUseReport Use(Inventory& bag, const std::string& id, Character& target)
     {
         return {ItemUseResult::NotOwned};
     }
-    const auto report = effect::Apply(use.effects, target);
-    return {ItemUseResult::Success, report.healed};
+    auto report = effect::Apply(use.effects, target);
+    return {ItemUseResult::Success, std::move(report.effects)};
 }
 } // namespace toy::kit::item_use

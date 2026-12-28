@@ -779,6 +779,19 @@ void SkillDefinitions()
         std::ofstream(folder / name) << "{}";
     const std::vector<std::string> expected{"Fire", "Volley"};
     CHECK(toy::kit::ListProjectileIds(game_entry::ProjectData(temp)) == expected);
+    auto menuPlayer = player;
+    menuPlayer.sceneSlots.clear();
+    for (auto& action : menuPlayer.actions)
+    {
+        action.icon.clear();
+        action.category = toy::kit::SkillCategory::Physical;
+        action.usableFromMenu = true;
+        action.effects = {{toy::kit::GameplayEffectType::HealHP, 12}, {toy::kit::GameplayEffectType::HealMP, 8}};
+    }
+    const auto characters = temp / "KitGear/Characters";
+    std::filesystem::create_directories(characters);
+    SaveCharacter(game_entry::ProjectData(temp), characters, menuPlayer);
+    CHECK(ReadCharacter(characters / (menuPlayer.id + ".json")) == menuPlayer);
     std::filesystem::remove_all(temp);
     auto heal = player.actions.at(2);
     heal.id = "Test.HighHeal";

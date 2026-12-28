@@ -1,7 +1,7 @@
 #pragma once
 #include "KitGameplay/GameplayEffect.h"
 #include "../JsonKeys.h"
-#include <limits>
+#include <string>
 
 namespace toy::kit::detail {
 inline std::vector<GameplayEffectDesc> ReadEffects(const nlohmann::json& data)
@@ -14,13 +14,15 @@ inline std::vector<GameplayEffectDesc> ReadEffects(const nlohmann::json& data)
     for (const auto& row : data)
     {
         CheckKeys(row, {"type", "amount"});
+        const auto& type = row.at("type");
+        const auto* definition = type.is_string() ? effect::FindDefinition(type.get_ref<const std::string&>()) : nullptr;
         const auto& amount = row.at("amount");
-        if (row.at("type") != "HealHP" || !amount.is_number_integer() ||
-            amount.get<double>() < 1 || amount.get<double>() > std::numeric_limits<int>::max())
+        if (!definition || !amount.is_number_integer() ||
+            amount.get<double>() < definition->minimum || amount.get<double>() > definition->maximum)
         {
             throw std::invalid_argument("Invalid gameplay effect");
         }
-        effects.push_back({GameplayEffectType::HealHP, amount.get<int>()});
+        effects.push_back({definition->type, amount.get<int>()});
     }
     return effects;
 }
@@ -32,9 +34,9 @@ inline nlohmann::json WriteEffects(const std::vector<GameplayEffectDesc>& effect
         throw std::invalid_argument("Invalid gameplay effects");
     }
     auto data = nlohmann::json::array();
-    for (const auto& effect : effects)
+    for (const auto& entry : effects)
     {
-        data.push_back({{"type","HealHP"},{"amount",effect.amount}});
+        data.push_back({{"type",effect::FindDefinition(entry.type)->id},{"amount",entry.amount}});
     }
     return data;
 }

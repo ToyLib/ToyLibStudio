@@ -446,10 +446,12 @@ int main(int argc, char** argv)
     auto* body = dynamic_cast<Character*>(binding->prefab.Resolve());
     CHECK(body && body->GetStatus()->hp == 100);
     checkInventory(peachCount);
-    std::vector<int> healed, counts;
+    std::vector<std::string> itemTargets;
+    std::vector<int> counts;
     auto used = flow.GetEventBus().ConnectSlot(Events::Item::Used, [&](const Event& e) {
         CHECK(std::get<std::string>(e.payload.at("itemId")) == "Peach");
-        healed.push_back(int(std::get<std::int64_t>(e.payload.at("healed"))));
+        CHECK(e.payload.size() == 2);
+        itemTargets.push_back(std::get<std::string>(e.payload.at("targetId")));
     });
     auto changed = flow.GetEventBus().ConnectSlot(Events::Inventory::Changed, [&](const Event& e) {
         counts.push_back(int(std::get<std::int64_t>(e.payload.at("count"))));
@@ -507,12 +509,13 @@ int main(int argc, char** argv)
     pressMenu(toy::Button::B);
     pressMenu(toy::Button::B);
     CHECK(!ui->IsGamePaused());
-    CHECK(healed == std::vector<int>({30,30,15}));
+    const auto playerId = std::to_string(party.front().InstanceId());
+    CHECK(itemTargets == std::vector<std::string>({std::to_string(party.back().InstanceId()), playerId, playerId}));
     CHECK(counts == std::vector<int>({peachCount-1, peachCount-2, peachCount-3}));
     int spells = 0;
     auto magicUsed = flow.GetEventBus().ConnectSlot(Events::Skill::Used, [&](const Event& event) {
         CHECK(std::get<std::string>(event.payload.at("skillId")) == "OniTaiji.Momotaro.Heal");
-        CHECK(std::get<std::int64_t>(event.payload.at("healed")) == 30);
+        CHECK(event.payload.size() == 2);
         CHECK(std::get<std::string>(event.payload.at("targetId")) == std::to_string(party.back().InstanceId()));
         ++spells;
     });

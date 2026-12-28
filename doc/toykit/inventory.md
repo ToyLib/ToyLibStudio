@@ -19,7 +19,7 @@ ToyKit の [ItemDesc](../../ToyKit/include/KitItem/ItemDesc.h) が定義を表�
 
 ## 使用効果を編集する
 
-Asset Designer で「使用可能」をオンにして HP 回復量を指定します。「使用時に消費」をオンにすると、使うたびに1個減ります。「HP回復を追加」で効果を追加でき、複数あれば順に適用します。使用不可の収集品は「使用可能」をオフにします。
+Asset Designer で「使用可能」をオンにし、「効果の種類」と「効果量」を設定します。「使用時に消費」をオンにすると、使うたびに1個減ります。「効果を追加」で行を増やせます。種類を変更すると、その種類の初期値に戻ります。「HP回復」と「MP回復」を組み合わせられます。同じ種類の効果は合算して一度に適用します。使用不可の収集品は「使用可能」をオフにします。
 
 `ItemDesc::use` は任意です。指定する場合は `consume` と1件以上の `effects` が必要です。現在の効果は `HealHP` のみで、`amount` は正の整数です。未対応の効果や不正な値を含む定義は保存・読み込みの段階で拒否します。
 
@@ -29,18 +29,20 @@ Asset Designer で「使用可能」をオンにして HP 回復量を指定し�
 using namespace toy::kit;
 const bool enabled = item_use::CanUse(bag, "Peach", player) == ItemUseResult::Success;
 // 決定時には Use が現在の状態でもう一度判定する。
-const auto [result, healed] = item_use::Use(bag, "Peach", player);
+const auto report = item_use::Use(bag, "Peach", player);
+const double hp = report.effects.Amount(GameplayEffectType::HealHP);
+const double mp = report.effects.Amount(GameplayEffectType::HealMP);
 ```
 
 | 結果 | 動作 |
 |---|---|
-| Success | 最大 HP を上限に回復。消費設定は効果数にかかわらず1回適用 |
+| Success | 対象の最大値を上限に回復。消費設定は効果数にかかわらず1回適用 |
 | NotOwned | 未所持 |
 | NotUsable | 使用設定なし |
-| InvalidTarget | HP 情報なし、または戦闘不能 |
-| NoEffect | HP 満タン |
+| InvalidTarget | 効果に必要な HP 情報や MP リソースがない、または戦闘不能 |
+| NoEffect | 指定した回復先がすべて満タン |
 
-`ItemUseReport::healed` は実際に回復した HP です。効果の検証と適用は[回復魔法](magic.md)と共通です。失敗時に HP と所持数は変わりません。鬼退治では使用できない行でも説明を読めます。成功すると Game 側が HUD を更新し、[使用イベント](../reference/toykit/04-kit-event.md)を送ります。イベントの購読側で同じアイテムを再度消費しないでください。
+`ItemUseReport::result` は使用結果です。`effects` は技と共通の `effect::AppliedEffects` で、同じ種類の効果を合計した実適用量を保持します。`Amount` の戻り値は `double` です。自然回復後の MP が 87.5 / 100 なら、20 の MP 回復で実際に増えた 12.5 を取得できます。例えば HP があと 5 で満タンなら、合計 15 の回復効果を使っても取得する値は 5 です。失敗時の `effects.amounts` は空で、未適用の種類に対して `Amount` は 0 を返します。効果の検証と適用は[回復魔法](magic.md)と共通です。失敗時に HP、MP と所持数は変わりません。鬼退治では使用できない行でも説明を読めます。成功すると Game 側が HUD を更新し、[使用イベント](../reference/toykit/04-kit-event.md)を送ります。イベントの購読側で同じアイテムを再度消費しないでください。
 
 ## Menu Designer で一覧を作る
 

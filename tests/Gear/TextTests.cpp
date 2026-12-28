@@ -1,4 +1,5 @@
 #include "GearUI/Theme.h"
+#include "../../ToyKitGear/Apps/Common/GameplayEffectEditor.h"
 #include "GearUI/LuaEditorStyle.h"
 #include "GearUI/Text.h"
 #include "TestSupport.h"
@@ -37,6 +38,18 @@ void RunTextTests()
     ImGui::NewFrame();
     ImGui::Begin("Gear text");
     SetLanguage(Language::Japanese);
+    CHECK(std::string_view(Tr("Effect amount")) == "効果量");
+    CHECK(std::string_view(Tr("Add effect")) == "効果を追加");
+    std::vector<toy::kit::GameplayEffectDesc> effects;
+    for (const auto& definition : toy::kit::effect::Definitions())
+    {
+        effects.push_back(definition.Create());
+    }
+    const auto* mp = toy::kit::effect::FindDefinition("HealMP");
+    CHECK(mp && std::string_view(Tr(mp->label)) == "MP回復");
+    const auto original = effects;
+    EditGameplayEffects(effects);
+    CHECK(effects == original);
     CHECK(std::string_view(Tr("Tool theme")) == "ツールのテーマ");
     CHECK(std::string_view(Tr("Dark")) == "ダーク");
     CHECK(std::string_view(Tr("Light")) == "ライト");

@@ -1,6 +1,7 @@
 #include "KitCharacter/Skills/SkillUse.h"
 #include "KitCharacter/CharacterRuntime.h"
 #include "KitCharacter/Actions/AttackAction.h"
+#include <utility>
 
 namespace toy::kit::skill_use {
 SkillUseResult CanUseFromMenu(const runtime::CharacterRuntime& player, const std::string& id, const Character& target)
@@ -11,7 +12,7 @@ SkillUseResult CanUseFromMenu(const runtime::CharacterRuntime& player, const std
     {
         return SkillUseResult::NotLearned;
     }
-    if (!skill->usableFromMenu || skill->category != SkillCategory::Magic || skill->type != SkillType::Heal)
+    if (!skill->usableFromMenu)
     {
         return SkillUseResult::NotUsableFromMenu;
     }
@@ -29,6 +30,10 @@ SkillUseResult CanUseFromMenu(const runtime::CharacterRuntime& player, const std
     case effect::Result::InvalidEffects: return SkillUseResult::NotUsableFromMenu;
     case effect::Result::NoEffect: return SkillUseResult::NoEffect;
     case effect::Result::Success: break;
+    }
+    if (skill->resource.empty() && skill->cost == 0 && skill->cooldown == 0)
+    {
+        return SkillUseResult::Success;
     }
     const auto resource = player.Resource(skill->resource).lock();
     if (!resource)
@@ -54,16 +59,24 @@ SkillUseReport UseFromMenu(runtime::CharacterRuntime& player, const std::string&
         return {result};
     }
     const auto& skill = *std::ranges::find(player.Skills(), id, &SkillDesc::id);
-    const auto resource = player.resources.at(skill.resource).lock();
-    int healed = 0;
-    if (!resource || !resource->TryUse(skill.cost, skill.cooldown, [&] {
-        const auto report = effect::Apply(skill.effects, target);
-        healed = report.healed;
-        return report.result == effect::Result::Success;
-    }))
+    SkillUseReport report{SkillUseResult::NoEffect};
+    auto apply = [&] {
+        auto applied = effect::Apply(skill.effects, target);
+        if (applied.result != effect::Result::Success)
+        {
+            return false;
+        }
+        report = {SkillUseResult::Success, std::move(applied.effects)};
+        return true;
+    };
+    if (skill.resource.empty())
     {
-        return {SkillUseResult::NoEffect};
+        apply();
     }
-    return {SkillUseResult::Success, healed};
+    else if (auto resource = player.SkillResource(skill.resource).lock())
+    {
+        resource->TryUse(skill.cost, skill.cooldown, apply);
+    }
+    return report;
 }
 } // namespace toy::kit::skill_use

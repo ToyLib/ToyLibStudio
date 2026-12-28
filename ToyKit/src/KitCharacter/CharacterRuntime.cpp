@@ -166,7 +166,7 @@ CharacterRuntime::CharacterRuntime(Application* app, CharacterAsset asset,
             residents.push_back(std::move(resident));
         }
     }
-    resources = std::move(registry.resources);
+    body.mResources = std::move(registry.resources);
     for (const auto& [id, users] : registry.CollectActionUsers(definition))
     {
         auto spec = registry.actions.at(id);

@@ -24,13 +24,14 @@ struct AbilityResource
         {
             return false;
         }
-        auto remaining = pool;
-        remaining.TryConsume(cost);
+        // 自分のリソースを回復する技でも、発動中の増加分を残す。
+        const auto before = pool;
+        pool.TryConsume(cost);
         if (!start())
         {
+            pool = before;
             return false;
         }
-        pool = remaining;
         cooldown.Start(seconds);
         return true;
     }

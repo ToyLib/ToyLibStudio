@@ -1,11 +1,16 @@
 #pragma once
+#include "KitGameplay/GameplayEffect.h"
 #include "KitItem/Inventory.h"
 
 namespace toy::kit {
 class Character;
 enum class ItemUseResult { Success, NotOwned, NotUsable, InvalidTarget, NoEffect };
 
-struct ItemUseReport { ItemUseResult result; int healed{}; };
+struct ItemUseReport
+{
+    ItemUseResult result{};
+    effect::AppliedEffects effects{};
+};
 
 namespace item_use {
 // 所持数と対象への効果を確認する。所持品と対象の状態は変えない。

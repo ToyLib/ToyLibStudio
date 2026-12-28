@@ -72,7 +72,7 @@ class ItemEditor final : public Editor
             {
                 if (usable)
                 {
-                    draft.use.emplace().effects.emplace_back();
+                    draft.use.emplace().effects.push_back(toy::kit::effect::Definitions().front().Create());
                 }
                 else
                 {

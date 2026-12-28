@@ -366,6 +366,14 @@ int main()
     CHECK(death.scope == EventScope::Scene);
     CHECK(registry.Make(Events::Scene::Exited, {{"sceneId","Field"}}).scope == EventScope::Game);
     CHECK(registry.Make(Events::Item::Collected, {{"itemId","Star"}}).payload.size() == 1);
+    CHECK(registry.Make(Events::Skill::Used, {{"skillId","Scan"},{"targetId","Gate"}}).payload.size() == 2);
+    CHECK(registry.Make(Events::Item::Used, {{"itemId","Key"},{"targetId","Gate"}}).payload.size() == 2);
+    CHECK(Rejects([&] {
+        registry.Make(Events::Skill::Used, {{"skillId","Scan"},{"targetId","Gate"},{"healed",std::int64_t(1)}});
+    }));
+    CHECK(Rejects([&] {
+        registry.Make(Events::Item::Used, {{"itemId","Key"},{"targetId","Gate"},{"healed",std::int64_t(1)}});
+    }));
     CHECK(Rejects([&] { registry.Make("Unknown.Event"); }));
     CHECK(Rejects([&] { registry.Make(Events::Character::Died); }));
     CHECK(Rejects([&] { registry.Make(Events::Character::Died, {{"role","Monster"}}); }));

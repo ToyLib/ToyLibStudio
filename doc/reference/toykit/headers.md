@@ -135,7 +135,7 @@
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
 | [`KitGameplay/Cooldown.h`](../../../ToyKit/include/KitGameplay/Cooldown.h) | `Cooldown` | 直接 |
-| [`KitGameplay/GameplayEffect.h`](../../../ToyKit/include/KitGameplay/GameplayEffect.h) | `GameplayEffectType`, `GameplayEffectDesc`, `Result`, `Report` | 直接 |
+| [`KitGameplay/GameplayEffect.h`](../../../ToyKit/include/KitGameplay/GameplayEffect.h) | `GameplayEffectType`, `GameplayEffectDesc`, `effect::Definition`, `Result`, `AppliedEffects`, `Report` | 直接 |
 | [`KitGameplay/Interaction.h`](../../../ToyKit/include/KitGameplay/Interaction.h) | `InteractionDesc`, `InteractionList` | 直接 |
 | [`KitGameplay/InteractionSpec.h`](../../../ToyKit/include/KitGameplay/InteractionSpec.h) | `InteractionKind`, `InteractionSpec` | 直接 |
 | [`KitGameplay/MovementUtil.h`](../../../ToyKit/include/KitGameplay/MovementUtil.h) | — | 直接 |

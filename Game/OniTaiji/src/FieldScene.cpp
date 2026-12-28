@@ -1,15 +1,48 @@
 #include "ToyLib.h"
 #include "FieldScene.h"
 #include "KitCharacter/Actions/AttackAction.h"
+#include <algorithm>
 #include <sstream>
 
 namespace onitaiji {
 namespace {
-std::string Number(float value)
+std::string Number(double value)
 {
     std::ostringstream text;
     text << value;
     return text.str();
+}
+
+std::string RecoveryMessage(const std::string& name, const toy::kit::effect::AppliedEffects& effects)
+{
+    using toy::kit::GameplayEffectType;
+    std::string text;
+    if (const auto hp = effects.Amount(GameplayEffectType::HealHP); hp > 0)
+    {
+        text = "HPが" + Number(hp);
+    }
+    if (const auto mp = effects.Amount(GameplayEffectType::HealMP); mp > 0)
+    {
+        if (!text.empty())
+        {
+            text += "、";
+        }
+        text += "MPが" + Number(mp);
+    }
+    return text.empty() ? "使用しました" : name + "の" + text + "回復しました";
+}
+
+bool IsMenuMagic(const toy::kit::SkillDesc& skill)
+{
+    return skill.category == toy::kit::SkillCategory::Magic && skill.type == toy::kit::SkillType::Heal &&
+           skill.usableFromMenu;
+}
+
+bool HasMenuMagic(const toy::kit::runtime::CharacterRuntime& player, const std::string& id)
+{
+    return std::ranges::any_of(player.Skills(), [&](const auto& skill) {
+        return skill.id == id && IsMenuMagic(skill);
+    });
 }
 
 std::string Reason(toy::kit::SkillUseResult result)
@@ -24,7 +57,7 @@ std::string Reason(toy::kit::SkillUseResult result)
     case SkillUseResult::InsufficientResource: return "MPが足りません。";
     case SkillUseResult::CoolingDown: return "再使用までお待ちください。";
     case SkillUseResult::Busy: return "動作中は使用できません。";
-    case SkillUseResult::NoEffect: return "HPは満タンです。";
+    case SkillUseResult::NoEffect: return "回復の必要がありません。";
     }
     return "使用できません。";
 }
@@ -108,7 +141,8 @@ void FieldScene::DefineUI()
                 {
                     continue;
                 }
-                result = skill_use::CanUseFromMenu(*player, skill.id, *target);
+                result = IsMenuMagic(skill) ? skill_use::CanUseFromMenu(*player, skill.id, *target)
+                                             : SkillUseResult::NotUsableFromMenu;
                 // 対象を替えると使える可能性がある場合だけ、次の仲間を調べる。
                 if (result != SkillUseResult::NoEffect && result != SkillUseResult::InvalidTarget)
                 {
@@ -125,7 +159,7 @@ void FieldScene::DefineUI()
         {
             for (const auto& skill : player->Skills())
             {
-                if (skill.id == id)
+                if (skill.id == id && IsMenuMagic(skill))
                 {
                     return choose({menu, id, skill.name, true});
                 }
@@ -151,15 +185,20 @@ void FieldScene::DefineUI()
                 continue;
             }
             const auto hp = target->GetStatus();
-            const auto value = hp ? "HP " + std::to_string(hp->hp) + " / " + std::to_string(hp->maxHp) : "—";
+            auto value = hp ? "HP " + std::to_string(hp->hp) + " / " + std::to_string(hp->maxHp) : "—";
+            if (auto mp = target->Resource("MP").lock())
+            {
+                value += "  MP " + Number(mp->pool.Value()) + " / " + Number(mp->pool.Max());
+            }
             std::string reason;
             if (pendingUse.magic)
             {
-                reason = caster ? Reason(skill_use::CanUseFromMenu(*caster, pendingUse.id, *target)) : "使用できません。";
+                reason = caster && HasMenuMagic(*caster, pendingUse.id)
+                    ? Reason(skill_use::CanUseFromMenu(*caster, pendingUse.id, *target)) : "使用できません。";
             }
-            else if (item_use::CanUse(*bag, pendingUse.id, *target) != ItemUseResult::Success)
+            else if (const auto result = item_use::CanUse(*bag, pendingUse.id, *target); result != ItemUseResult::Success)
             {
-                reason = hp && hp->hp == hp->maxHp ? "HPは満タンです。" : "使用できません。";
+                reason = result == ItemUseResult::NoEffect ? "回復の必要がありません。" : "使用できません。";
             }
             content.entries.push_back({std::to_string(handle.InstanceId()), MemberName(*target), value,
                                        {}, {}, reason.empty(), reason});
@@ -184,11 +223,11 @@ void FieldScene::DefineUI()
                 break;
             }
             const auto name = MemberName(*target);
-            int healed;
+            std::string feedback;
             if (request.magic)
             {
                 auto* caster = PlayerRuntime();
-                if (!caster)
+                if (!caster || !HasMenuMagic(*caster, request.id))
                 {
                     break;
                 }
@@ -197,8 +236,8 @@ void FieldScene::DefineUI()
                 {
                     return Reason(report.result);
                 }
-                healed = report.healed;
-                EmitSignal(Events::Skill::Used, {{"skillId", request.id}, {"healed", std::int64_t(healed)}, {"targetId", key}});
+                feedback = RecoveryMessage(name, report.effects);
+                EmitSignal(Events::Skill::Used, {{"skillId", request.id}, {"targetId", key}});
             }
             else
             {
@@ -208,8 +247,8 @@ void FieldScene::DefineUI()
                 {
                     return "使用できません。";
                 }
-                healed = report.healed;
-                EmitSignal(Events::Item::Used, {{"itemId", request.id}, {"healed", std::int64_t(healed)}, {"targetId", key}});
+                feedback = RecoveryMessage(name, report.effects);
+                EmitSignal(Events::Item::Used, {{"itemId", request.id}, {"targetId", key}});
                 if (bag->Count(request.id) != count)
                 {
                     EmitSignal(Events::Inventory::Changed, {{"itemId", request.id}, {"count", std::int64_t(bag->Count(request.id))}});
@@ -217,7 +256,7 @@ void FieldScene::DefineUI()
             }
             Hud().UpdateValues();
             CloseMenu(menu);
-            RefreshDetailMenu(request.menu, name + "のHPが" + std::to_string(healed) + "回復しました");
+            RefreshDetailMenu(request.menu, feedback);
             return {};
         }
         return "対象がいません。";

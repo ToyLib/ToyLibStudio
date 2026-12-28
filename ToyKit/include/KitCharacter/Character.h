@@ -14,7 +14,7 @@
 
 namespace toy { struct InputState; class PointLightComponent; }
 namespace toy::kit {
-namespace runtime { class CharacterRuntime; }
+namespace runtime { class CharacterRuntime; struct AbilityResource; }
 namespace detail { class SceneCharacters; }
 
 //=============================================================================
@@ -87,6 +87,16 @@ public:
         return mDesc.parameters.GetInt(key);
     }
     void SetInt(const std::string& key, int value);
+    // 技・HUD と同じ個体のリソースを参照する。回復時は実際の増加量を返す。
+    std::weak_ptr<const runtime::AbilityResource> Resource(const std::string& id) const
+    {
+        if (auto it = mResources.find(id); it != mResources.end())
+        {
+            return it->second;
+        }
+        return {};
+    }
+    double RestoreResource(const std::string& id, float amount);
     void BindStatus(CharacterStatusRules rules);
     std::optional<CharacterStatus> GetStatus() const;
 
@@ -200,6 +210,7 @@ private:
     bool                  mPlayModeEventEmitted{}; // 初回は値に関わらず必ず1回通知する
 
     friend class runtime::CharacterRuntime;
+    std::map<std::string, std::weak_ptr<runtime::AbilityResource>> mResources;
     void RefreshStatus();
     std::function<void(const std::optional<CharacterStatus>&)> mStatusChanged;
     CharacterStatusRules mStatus;

@@ -45,18 +45,14 @@ public:
     // HUD からは作品固有の技や弾の型を意識せず、現在の個体のリソースを参照できる。
     std::weak_ptr<const AbilityResource> Resource(const std::string& id) const
     {
-        if (auto it = resources.find(id); it != resources.end())
-        {
-            return it->second;
-        }
-        return {};
+        return body.Resource(id);
     }
     const std::vector<SkillDesc>& Skills() const { return skills; }
     float AttackRange() const { return context.tuning.combat.attackRange; }
     const CharacterStateMachine& Machine() const { return machine; }
 private:
     friend SkillUseReport skill_use::UseFromMenu(CharacterRuntime&, const std::string&, Character&);
-    std::map<std::string, std::weak_ptr<AbilityResource>> resources;
+    std::weak_ptr<AbilityResource> SkillResource(const std::string& id) { return body.mResources.at(id); }
     std::vector<SkillDesc> skills;
     const char* exitReason{"Exit"};
     std::string actorId;
