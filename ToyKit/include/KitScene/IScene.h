@@ -419,6 +419,8 @@ protected:
     bool RequestChange(const std::string& id);
     // 登録済みの現在のシーンを作り直す。遷移中や予約済みの場合は何もしない。
     bool RequestRestart();
+    // 相打ちなど、作品の勝敗判定を優先する場合にフェーズの進行を止める。
+    virtual bool AllowPhaseProgress() const { return true; }
     void RequestChange(std::nullptr_t) {}
 
     void RequestChange(std::unique_ptr<IScene> next)

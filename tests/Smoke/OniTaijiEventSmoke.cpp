@@ -778,6 +778,30 @@ int main(int argc, char** argv)
             std::cout << "Island companion=" << index << " gap=" << gap << std::endl;
             CHECK(gap < 9.f && gap > 4.f);
         }
+        flow.EmitSignal("OniTaiji.StartDuel");
+        step();
+        CHECK(island->Phases().Current() == "Arrival");
+        heroBody->SetPosition(Vector3(0, 0, 20));
+        for (int wave = 1; wave <= 3; ++wave)
+        {
+            const auto phase = "Wave" + std::to_string(wave);
+            for (int i = 0; i < 50 && enemies().empty(); ++i)
+            {
+                step();
+            }
+            CHECK(island->Phases().Current() == phase);
+            CHECK(enemies().size() == (wave == 2 ? 4u : 3u));
+            for (int i = 0; i < 100 && island->Phases().Current() == phase; ++i)
+            {
+                for (auto target : enemies())
+                {
+                    target.Resolve()->ReceiveHit({{"damage", 10000}});
+                }
+                step();
+            }
+        }
+        step();
+        CHECK(island->Phases().Current() == "GateReady" && enemies().empty());
         heroBody->SetPosition(master(island)->GetPosition());
         for (int i = 0; i < 12; ++i)
         {
@@ -928,7 +952,7 @@ int main(int argc, char** argv)
             confirm();
             ready();
             island = dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene());
-            CHECK(island && island->Phases().Current() == "Arrival");
+            CHECK(island && island->Phases().Current() == "GateReady");
             checkParty({"Momotaro", "InumaruCompanion", "HisuiCompanion", "SarukichiCompanion"});
             for (const auto& previous : previousParty)
             {

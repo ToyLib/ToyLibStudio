@@ -13,6 +13,8 @@ Flow Designer の遷移に一意な `objective` を付けると、同じフェ�
 
 配置物で取得をオフにすると、操作時に `Interaction.Activated` が発生して配置物が残ります。配置物の種類を `interactions` で有効にし、各目標のフィルターに `placementId` を指定します。達成済みの対象は操作候補から外れます。[山岳の設定例](../../Game/OniTaiji/KitGear/Scenes/Mountain/Phases.json) を参照してください。
 
+生成グループの進捗には生成成功数 `spawned` も含みます。作品側で `IScene::AllowPhaseProgress()` が偽を返す間はイベントによるフェーズ更新を停止します。`ShowResult` の `ResultDesc::retryPhase` に再開先を指定すると、再挑戦時に同じシーンを指定フェーズから作り直します。空なら通常の開始位置です。
+
 ## C++ と JSON の対応
 
 [PhaseDesc.h](../../ToyKit/include/KitPhase/PhaseDesc.h) に定義と状態名、[PhaseController.h](../../ToyKit/include/KitPhase/PhaseController.h) に実行時の API があります。通常は [IScene::SetPhases](cpp-scene-api.md) で定義を渡します。
@@ -152,7 +154,7 @@ Environment の空や照明は、シーンで設定した時刻ごとの演出�
 
 ## 本編でフェーズ遷移を確認する
 
-- **鬼退治（JSON）**　草原の開始位置から中ボスの出現地点に向かって [桃が3個](../../Game/OniTaiji/KitGear/Scenes/Field/Layout.json) あります。地面に立ち「桃を拾う」と表示されたら A ボタンを押します。2個目までは `Exploration` が続きます。3個目で `MidBoss` に移り、通常の敵の出現が止まります。中ボスを倒すと `MasterEvent` です。師匠に話しかけて「雪原へ行く」を選ぶと雪原へ移ります。雪原では敵を10体倒すと通常敵が退場し、中ボスのキジ「翡翠」が1体出現します。翡翠を倒すと師匠が登場します。
+- **鬼退治（JSON）**　草原の開始位置から中ボスの出現地点に向かって [桃が3個](../../Game/OniTaiji/KitGear/Scenes/Field/Layout.json) あります。地面に立ち「桃を拾う」と表示されたら A ボタンを押します。2個目までは `Exploration` が続きます。3個目で `MidBoss` に移り、通常の敵の出現が止まります。中ボスを倒すと `MasterEvent` です。師匠に話しかけて「雪原へ行く」を選ぶと雪原へ移ります。雪原では東西の2拠点を制圧すると翡翠が出現します。山岳では3基を点火してから峠の師匠に話しかけます。鬼ヶ島では門前の三陣を撃破し、開門後に師匠との会話で羅刹丸に挑みます。三陣での敗北は上陸地点、羅刹丸戦での敗北は開門後から再開します。
 - **StarRelay（C++）**　[RunScene](../../Game/StarRelay/Scenes/RunScene.cpp) は `Item.Collected` の `itemId` が `Star` のときだけ数えます。8個すべて集めると `Collect` から `Deliver` に移り、師匠が登場します。近づいて決定ボタンで星を渡し、クリア記録が秒単位で表示されることを確認します。
 
 通常の Studio 構成では、ビルド先から次のテストを実行できます。画面を開ける環境が必要です。

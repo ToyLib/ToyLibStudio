@@ -11,6 +11,7 @@ struct ObjectiveProgress
 {
     int current{};
     int required{};
+    int spawned{};
     bool Complete() const { return required > 0 && current == required; }
 };
 

@@ -62,9 +62,9 @@ std::string Application::ConfigureGame(toy::kit::GameFlow& flow)
     // （Field、Snow、Mountain）を SetDefaultFlowScene の生成関数に渡す。
     flow.RegisterScene<onitaiji::TitleScene>();
     flow.RegisterScene<onitaiji::PrologueScene>();
-    flow.RegisterScene("Onigashima", [&flow, items = session.inventory, guardians = session.guardians]
+    flow.RegisterScene("Onigashima", [items = session.inventory, guardians = session.guardians]
     {
-        return std::make_unique<onitaiji::OnigashimaScene>(items, guardians, flow.CurrentRegisteredID() == "Onigashima");
+        return std::make_unique<onitaiji::OnigashimaScene>(items, guardians);
     });
     SetDefaultFlowScene<onitaiji::FieldScene>(session.inventory, session.guardians);
 

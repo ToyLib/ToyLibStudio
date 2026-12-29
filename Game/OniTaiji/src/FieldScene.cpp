@@ -107,6 +107,23 @@ void FieldScene::DefineUI()
         {
             return "師匠に話しかけよう";
         }
+        if (phase == "Arrival")
+        {
+            return "鬼門の前へ進もう";
+        }
+        if (phase.starts_with("Wave"))
+        {
+            int remaining{};
+            for (const auto& [id, progress] : goals)
+            {
+                remaining += progress.required - progress.current;
+            }
+            return "鬼の軍勢を撃破せよ　第" + phase.substr(4) + "陣 / 3　残り" + std::to_string(remaining) + "体";
+        }
+        if (phase == "GateReady")
+        {
+            return "鬼門が開いた！　準備を整えて師匠に話しかけよう";
+        }
         if (phase == "SummitReady")
         {
             return "峠の師匠に会おう";
@@ -540,6 +557,34 @@ void FieldScene::UpdateBeacons()
 
 void FieldScene::Update(float deltaTime)
 {
+    if (Phases().State() && mPlayer && !mPlayer->IsDefeated() && !mGroupFailed)
+    {
+        bool missing{};
+        for (const auto& route : Phases().State()->transitions)
+        {
+            if (route.spawner.empty())
+            {
+                continue;
+            }
+            const auto& progress = Phases().Objectives().at(route.objective);
+            if (!progress.required || progress.spawned < progress.required)
+            {
+                missing = true;
+                mGroupMissingTime += deltaTime;
+                if (mGroupMissingTime >= 2.f)
+                {
+                    mGroupFailed = true;
+                    toy::LogError("Missing group %s (%d/%d)", route.spawner.c_str(), progress.spawned, progress.required);
+                    ShowResult({.title = "敵を配置できません", .titleScene = "Title"});
+                }
+                break;
+            }
+        }
+        if (!missing)
+        {
+            mGroupMissingTime = 0.f;
+        }
+    }
     UpdateBeacons();
     RegroupAtSummit();
     UpdateGuardian(deltaTime);

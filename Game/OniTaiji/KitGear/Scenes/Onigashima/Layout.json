@@ -155,6 +155,10 @@
     }
   },
   "spawners": [
+    {"id": "Guard1Orc", "type": "Orc", "points": [{"maxAlive": 3, "onTop": true, "position": [0, 0, 26], "radius": 3}]},
+    {"id": "Guard2Dino", "type": "Dino", "points": [{"maxAlive": 2, "onTop": true, "position": [-5, 0, 26], "radius": 3}]},
+    {"id": "Guard2Orc", "type": "Orc", "points": [{"maxAlive": 2, "onTop": true, "position": [5, 0, 26], "radius": 3}]},
+    {"id": "Guard3Orc", "type": "Orc", "points": [{"maxAlive": 3, "onTop": true, "position": [0, 0, 26], "radius": 3}]},
     {
       "id": "OniLord",
       "type": "Rasetsumaru",
@@ -173,6 +177,13 @@
     }
   ],
   "staticObjects": [
+    {
+      "type": "Object/Brick",
+      "targetId": "OniGate",
+      "position": [0, 0, 14],
+      "rotation": [0, 0, 0, 1],
+      "onTop": true
+    },
     {
       "type": "Object/Brick",
       "onTop": true,

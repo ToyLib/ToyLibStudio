@@ -66,7 +66,10 @@ void PhaseController::RegisterSpawn(const std::string& group, std::uint64_t inst
         {
             auto& progress = mObjectives.at(route.objective);
             progress.required = slots;
-            mLiving[group].insert(instance);
+            if (mLiving[group].insert(instance).second)
+            {
+                ++progress.spawned;
+            }
         }
     }
 }

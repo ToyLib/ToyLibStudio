@@ -48,6 +48,9 @@ private:
     bool mGreetingSkipped{};
 
 protected:
+    bool AllowPhaseProgress() const override { return !mPlayer || !mPlayer->IsDefeated(); }
+    float mGroupMissingTime{};
+    bool mGroupFailed{};
     void TrackBoss(toy::kit::Character& boss);
     bool IsBoss(const toy::kit::Event& event) const;
     bool BossMissing(float dt);

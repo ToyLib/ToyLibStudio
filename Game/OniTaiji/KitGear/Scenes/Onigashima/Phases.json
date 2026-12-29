@@ -1,30 +1,6 @@
 {
   "initial": "Arrival",
   "phases": {
-    "Arrival": {
-      "npcs": {
-        "Master": "Present"
-      },
-      "interactions": {
-        "Master": true
-      },
-      "events": [
-        {
-          "action": "StartScenario",
-          "event": "Interaction.Activated",
-          "placementId": "Master",
-          "playerRole": "Momotaro",
-          "scenario": "OniGate",
-          "trigger": "SceneSlot"
-        }
-      ],
-      "transitions": [
-        {
-          "event": "OniTaiji.StartDuel",
-          "next": "Duel"
-        }
-      ]
-    },
     "Duel": {
       "spawners": {
         "OniLord": "Once"
@@ -48,6 +24,108 @@
           "playerRole": "Momotaro",
           "scenario": "OniVictory",
           "trigger": "SceneSlot"
+        }
+      ]
+    },
+    "GateReady": {
+      "npcs": {
+        "Master": "Present"
+      },
+      "interactions": {
+        "Master": true
+      },
+      "events": [
+        {
+          "action": "StartScenario",
+          "event": "Interaction.Activated",
+          "placementId": "Master",
+          "playerRole": "Momotaro",
+          "scenario": "OniGate",
+          "trigger": "SceneSlot"
+        }
+      ],
+      "transitions": [
+        {
+          "event": "OniTaiji.StartDuel",
+          "next": "Duel"
+        }
+      ]
+    },
+    "Arrival": {
+      "npcs": {
+        "Master": "Present"
+      },
+      "transitions": [
+        {
+          "event": "OniTaiji.EnterGate",
+          "next": "Wave1"
+        }
+      ]
+    },
+    "Wave1": {
+      "npcs": {
+        "Master": "Present"
+      },
+      "spawners": {
+        "Guard1Orc": "Once"
+      },
+      "transitions": [
+        {
+          "event": "Character.Died",
+          "filter": {
+            "role": "Enemy"
+          },
+          "spawner": "Guard1Orc",
+          "objective": "Guard1Orc",
+          "next": "Wave2"
+        }
+      ]
+    },
+    "Wave2": {
+      "npcs": {
+        "Master": "Present"
+      },
+      "spawners": {
+        "Guard2Dino": "Once",
+        "Guard2Orc": "Once"
+      },
+      "transitions": [
+        {
+          "event": "Character.Died",
+          "filter": {
+            "role": "Enemy"
+          },
+          "spawner": "Guard2Dino",
+          "objective": "Guard2Dino",
+          "next": "Wave3"
+        },
+        {
+          "event": "Character.Died",
+          "filter": {
+            "role": "Enemy"
+          },
+          "spawner": "Guard2Orc",
+          "objective": "Guard2Orc",
+          "next": "Wave3"
+        }
+      ]
+    },
+    "Wave3": {
+      "npcs": {
+        "Master": "Present"
+      },
+      "spawners": {
+        "Guard3Orc": "Once"
+      },
+      "transitions": [
+        {
+          "event": "Character.Died",
+          "filter": {
+            "role": "Enemy"
+          },
+          "spawner": "Guard3Orc",
+          "objective": "Guard3Orc",
+          "next": "GateReady"
         }
       ]
     }
