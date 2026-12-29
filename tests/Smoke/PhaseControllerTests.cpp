@@ -97,6 +97,14 @@ static void CheckField(const std::string& scene, const std::string& scenario)
     else
     {
         auto kill = death;
+        phases.RegisterSpawn("OrcCamp", 99, 4);
+        phases.ReportDespawn(99);
+        kill.source.instanceId = 99;
+        CHECK(!phases.HandleEvent(kill));
+        CHECK(phases.Objectives().at("OrcCamp").lost == 1);
+        CHECK(phases.Objectives().at("OrcCamp").current == 0);
+        auto restart = phases.Desc();
+        phases.Start(std::move(restart));
         for (int i = 1; i <= 8; ++i)
         {
             phases.RegisterSpawn(i <= 4 ? "OrcCamp" : "DinoCamp", i, 4);
@@ -259,6 +267,10 @@ int main()
     CHECK(phases.AdvanceScenario(.5f) == "Intro");
     CHECK(!phases.AdvanceScenario(1.f));
     for (const auto* invalid : {
+        R"({"transitions":[{"objective":"","event":"Test.A","next":"A"}]})",
+        R"({"transitions":[{"objective":"X","event":"Test.A","next":"A"},{"objective":"X","event":"Test.B","next":"A"}]})",
+        R"({"spawners":{"Camp":"Active"},"transitions":[{"objective":"X","spawner":"Camp","event":"Character.Died","next":"A"}]})",
+        R"({"transitions":[{"objective":"X","spawner":"Unknown","event":"Character.Died","next":"A"}]})",
         R"({"events":[{"trigger":"PhaseStart","scenario":"Intro","delay":-1}]})",
         R"({"events":[{"trigger":"PhaseStart","scenario":"Intro"},{"trigger":"PhaseStart","scenario":"Intro"}]})",
         R"({"transitions":[{"event":"Character.Died","filter":{"role":false},"next":"A"}]})",

@@ -13,7 +13,7 @@ Flow Designer の遷移に一意な `objective` を付けると、同じフェ�
 
 配置物で取得をオフにすると、操作時に `Interaction.Activated` が発生して配置物が残ります。配置物の種類を `interactions` で有効にし、各目標のフィルターに `placementId` を指定します。達成済みの対象は操作候補から外れます。[山岳の設定例](../../Game/OniTaiji/KitGear/Scenes/Mountain/Phases.json) を参照してください。
 
-生成グループの進捗には生成成功数 `spawned` も含みます。作品側で `IScene::AllowPhaseProgress()` が偽を返す間はイベントによるフェーズ更新を停止します。`ShowResult` の `ResultDesc::retryPhase` に再開先を指定すると、再挑戦時に同じシーンを指定フェーズから作り直します。空なら通常の開始位置です。
+生成グループの進捗には生成成功数 `spawned` と未撃破で消失した数 `lost` も含みます。死亡を伴わない退場時に `ReportDespawn` を呼ぶと、後から届いた死亡通知は加算されません。作品側で `IScene::AllowPhaseProgress()` が偽を返す間はイベントによるフェーズ更新を停止します。`ShowResult` の `ResultDesc::retryPhase` に再開先を指定すると、再挑戦時に同じシーンを指定フェーズから作り直します。空なら通常の開始位置です。
 
 ## C++ と JSON の対応
 

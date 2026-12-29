@@ -172,6 +172,10 @@ void SceneCharacters::AttachEvents(IAgent& agent, CharacterRole type, const std:
             character->SetStageCenter((area->min + area->max) * .5f);
         }
         character->OnDespawned().Connect([this, character, role, source](const LifecycleEvent&) {
+            if (!character->IsDefeated())
+            {
+                mScene.mPhases.ReportDespawn(source.instanceId);
+            }
             if (character->IsStageExit())
             {
                 mScene.mEvents->EmitSignal(Events::Character::Exited, {{"role", role}}, source);

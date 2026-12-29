@@ -120,6 +120,10 @@ void PhaseDesc::Validate() const
             }
             if (!route.objective.empty())
             {
+                if (route.objective.find_first_not_of(" \t\r\n") == std::string::npos)
+                {
+                    throw std::invalid_argument("blank objective in " + id);
+                }
                 for (const auto& other : phase.transitions)
                 {
                     if (&other != &route && !other.objective.empty()

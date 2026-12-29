@@ -20,6 +20,15 @@ public:
         {
             return;
         }
+        if (mGroupFailed)
+        {
+            if (mSnapshot)
+            {
+                *bag = *mSnapshot;
+            }
+            mFinished = true;
+            return;
+        }
         // 前の配信で集まった死亡通知をまとめて判定する。相打ちは敗北。
         if (mLost)
         {
@@ -31,7 +40,7 @@ public:
             ShowResult({.title = "敗北", .titleScene = "Title", .retryPhase = mGateOpen ? "GateReady" : "Arrival"});
             return;
         }
-        if (!mPlayer->IsDefeated() && !mGroupFailed)
+        if (!mPlayer->IsDefeated())
         {
             if (Phases().Current() == "Arrival" && mPlayer->GetPosition().z <= 21.f)
             {

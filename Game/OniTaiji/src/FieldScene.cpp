@@ -149,7 +149,8 @@ void FieldScene::DefineUI()
         {
             const auto& west = goals.at("DinoCamp");
             const auto& east = goals.at("OrcCamp");
-            return "拠点制圧 " + std::to_string(west.Complete() + east.Complete()) + " / 2　西のディノ 残り"
+            return "拠点制圧 " + std::to_string(west.Complete() + east.Complete()) + " / " + std::to_string(goals.size())
+                + "　西のディノ 残り"
                 + std::to_string(west.required - west.current) + "　東のオーク 残り"
                 + std::to_string(east.required - east.current);
         }
@@ -161,7 +162,7 @@ void FieldScene::DefineUI()
     });
     Hud().ShowTextWhen("Objective", [this](auto&)
     {
-        return mPlayer && mPlayer->GetStatus() && mPlayer->GetStatus()->hp > 0
+        return !mGroupFailed && mPlayer && mPlayer->GetStatus() && mPlayer->GetStatus()->hp > 0
             && (!Dialogue() || !Dialogue()->IsPlaying());
     });
     // IScene::InitScene がキャラクター配置後、HUD 適用前に呼ぶ。KitGear/Menus の provider 名と
@@ -567,14 +568,15 @@ void FieldScene::Update(float deltaTime)
                 continue;
             }
             const auto& progress = Phases().Objectives().at(route.objective);
-            if (!progress.required || progress.spawned < progress.required)
+            if (!progress.required || progress.spawned < progress.required || progress.lost)
             {
                 missing = true;
                 mGroupMissingTime += deltaTime;
                 if (mGroupMissingTime >= 2.f)
                 {
                     mGroupFailed = true;
-                    toy::LogError("Missing group %s (%d/%d)", route.spawner.c_str(), progress.spawned, progress.required);
+                    toy::LogError("Missing group %s (%d/%d, lost %d)", route.spawner.c_str(),
+                                  progress.spawned, progress.required, progress.lost);
                     ShowResult({.title = "敵を配置できません", .titleScene = "Title"});
                 }
                 break;

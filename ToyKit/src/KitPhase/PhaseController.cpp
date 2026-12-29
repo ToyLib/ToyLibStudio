@@ -74,6 +74,21 @@ void PhaseController::RegisterSpawn(const std::string& group, std::uint64_t inst
     }
 }
 
+void PhaseController::ReportDespawn(std::uint64_t instance)
+{
+    if (!State())
+    {
+        return;
+    }
+    for (const auto& route : State()->transitions)
+    {
+        if (!route.spawner.empty() && mLiving[route.spawner].erase(instance))
+        {
+            ++mObjectives.at(route.objective).lost;
+        }
+    }
+}
+
 bool PhaseController::HandleEvent(const Event& event)
 {
     if (!State() || !ReachesPhaseTransitions(event.scope))

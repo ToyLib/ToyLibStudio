@@ -12,6 +12,7 @@ struct ObjectiveProgress
     int current{};
     int required{};
     int spawned{};
+    int lost{};
     bool Complete() const { return required > 0 && current == required; }
 };
 
@@ -28,6 +29,7 @@ public:
     bool HandleEvent(const Event& event);
 
     const auto& Objectives() const { return mObjectives; }
+    void ReportDespawn(std::uint64_t instance);
     void RegisterSpawn(const std::string& group, std::uint64_t instance, int slots);
 
 private:

@@ -781,27 +781,85 @@ int main(int argc, char** argv)
         flow.EmitSignal("OniTaiji.StartDuel");
         step();
         CHECK(island->Phases().Current() == "Arrival");
-        heroBody->SetPosition(Vector3(0, 0, 20));
-        for (int wave = 1; wave <= 3; ++wave)
+        auto gateClosed = [&]
         {
-            const auto phase = "Wave" + std::to_string(wave);
-            for (int i = 0; i < 50 && enemies().empty(); ++i)
+            for (const auto& item : island->GetSceneLayoutDesc()->staticObjects)
             {
-                step();
-            }
-            CHECK(island->Phases().Current() == phase);
-            CHECK(enemies().size() == (wave == 2 ? 4u : 3u));
-            for (int i = 0; i < 100 && island->Phases().Current() == phase; ++i)
-            {
-                for (auto target : enemies())
+                if (item.targetId == "OniGate")
                 {
-                    target.Resolve()->ReceiveHit({{"damage", 10000}});
+                    const auto* target = island->FindPreviewTarget(item.position);
+                    CHECK(target && target->actor.Resolve());
+                    const bool closed = target->actor.Resolve()->GetComponent<toy::ColliderComponent>()->GetEnabled();
+                    CHECK(target->actor.Resolve()->GetComponent<toy::MeshComponent>()->IsVisible() == closed);
+                    return closed;
                 }
-                step();
+            }
+            throw std::runtime_error("Missing OniGate");
+        };
+        for (int attempt = 0; attempt <= 4; ++attempt)
+        {
+            CHECK(gateClosed());
+            heroBody->SetPosition(Vector3(0, 0, 20));
+            for (int wave = 1; wave <= 3; ++wave)
+            {
+                const auto phase = "Wave" + std::to_string(wave);
+                for (int i = 0; i < 50 && enemies().empty(); ++i)
+                {
+                    step();
+                }
+                CHECK(island->Phases().Current() == phase);
+                CHECK(enemies().size() == (wave == 2 ? 4u : 3u));
+                if (attempt == 0 || wave == attempt)
+                {
+                    // 第三陣は最後の撃破とプレイヤー死亡が同じ配信に入る。
+                    if (wave == 3)
+                    {
+                        for (auto target : enemies())
+                        {
+                            target.Resolve()->ReceiveHit({{"damage", 10000}});
+                        }
+                        CHECK(enemies().empty());
+                    }
+                    if (attempt == 0)
+                    {
+                        enemies().front().Resolve()->Despawn();
+                    }
+                    else
+                    {
+                        heroBody->ReceiveHit({{"damage", 10000}});
+                    }
+                    for (int i = 0; i < (attempt == 0 ? 80 : 12); ++i)
+                    {
+                        step();
+                    }
+                    CHECK(gateClosed() && island->Phases().Current() == phase);
+                    auto* result = dynamic_cast<toy::ChoiceListActor*>(ui->GetTop());
+                    CHECK(result && result->GetItemCount() == 2);
+                    result->SetSelectedIndex(0);
+                    confirm();
+                    ready();
+                    island = dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene());
+                    CHECK(island && island->Phases().Current() == "Arrival");
+                    CHECK(app.Items().Count("Peach") == peachCount);
+                    heroBody = island->PartyMembers().front().Resolve();
+                    for (int i = 0; i < 20; ++i)
+                    {
+                        step();
+                    }
+                    break;
+                }
+                for (int i = 0; i < 100 && island->Phases().Current() == phase; ++i)
+                {
+                    for (auto target : enemies())
+                    {
+                        target.Resolve()->ReceiveHit({{"damage", 10000}});
+                    }
+                    step();
+                }
             }
         }
         step();
-        CHECK(island->Phases().Current() == "GateReady" && enemies().empty());
+        CHECK(island->Phases().Current() == "GateReady" && enemies().empty() && !gateClosed());
         heroBody->SetPosition(master(island)->GetPosition());
         for (int i = 0; i < 12; ++i)
         {
