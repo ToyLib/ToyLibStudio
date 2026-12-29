@@ -181,6 +181,125 @@ void CheckMeleeRoute(toy::Application& app, const CharacterDesc& player, const C
     else CHECK(events.empty());
 }
 
+void CheckBossCombat(toy::Application& app)
+{
+    const auto boss = Open(oni, "Rasetsumaru");
+    auto desc = MakeEnemyCreateInfo(boss, EnemyTargeting::Fixed);
+    desc.useGravity = false;
+    Character oniBody(&app, desc);
+    const Vector3 origin(100, 0, 100);
+    oniBody.SetPosition(origin);
+    CHECK(oniBody.Hurtboxes().size() == 15 && oniBody.Hitboxes().size() == 3);
+    CHECK(!oniBody.GetBodyCollider()->HasFlag(toy::C_HURTBOX));
+    const auto step = [&]
+    {
+        app.GetPhysWorld()->Step();
+        app.GetActorManager()->Update(1.f / 60.f, false);
+    };
+    oniBody.PlayAnimation(boss.motions.idle);
+    step();
+    step();
+    const auto* head = oniBody.Hurtboxes().front();
+    CHECK(head->GetCenterPosition().y > 5.f);
+    CHECK(oniBody.Hurtboxes().back()->GetCenterPosition().y < 2.f);
+
+    // 足元と頭に同じ攻撃を当て、ボーン位置とダメージ倍率を実際の物理判定で確認する。
+    toy::Actor probe(&app);
+    auto* blade = probe.CreateComponent<toy::ColliderComponent>();
+    blade->SetFlags(toy::C_PLAYER_TEAM | toy::C_HITBOX);
+    blade->SetIsTrigger(true);
+    blade->SetHitParameters({{"damage", 5}});
+    blade->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-.2f, -.2f, -.2f), Vector3(.2f, .2f, .2f));
+    std::vector<int> hits;
+    oniBody.OnAttackReceived().Connect([&](const AttackReceivedEvent& hit)
+    {
+        hits.push_back(hit.parameters.GetInt("damage").value());
+    });
+    const auto place = [&](Vector3 point)
+    {
+        probe.SetPosition(point);
+        probe.ComputeWorldTransform();
+        step();
+    };
+    place(oniBody.Hurtboxes().back()->GetCenterPosition());
+    place(origin + Vector3(20, 0, 0));
+    place(head->GetCenterPosition());
+    CHECK(hits.size() == 2 && hits.front() == 5 && hits.back() == 10);
+    blade->SetEnabled(false);
+
+    // 前方の相手に横薙ぎが届き、連撃は区間ごとに判定が開閉する。
+    auto hero = MakeCharacterCreateInfo(Open(oni, "Momotaro"));
+    hero.colliderFlags = toy::C_PLAYER_TEAM | toy::C_BODY;
+    hero.useGravity = false;
+    Character player(&app, hero);
+    player.SetRotation(Quaternion(Vector3::UnitY, Math::Pi));
+    const auto* target = player.Hurtboxes().front();
+    int notifications{};
+    player.OnAttackReceived().Connect([&](const auto&)
+    {
+        ++notifications;
+    });
+    for (const int clip : {3, 4, 6, 7, 8})
+    {
+        // 回転突進の金棒は高い位置を通る。ジャンプ中の桃太郎を外周に置く。
+        player.SetPosition(origin + (clip == 7 ? Vector3(0, 2.4f, 6) : Vector3(0, 0, 4)));
+        player.GetWorldTransform();
+        notifications = 0;
+        CHECK(oniBody.PlayAttack(clip, 0, {.hitStart = .2f, .hitEnd = .8f}));
+        int intervals{};
+        bool previous{};
+        bool reached{};
+        for (int i = 0; i < 240 && oniBody.IsAttacking(); ++i)
+        {
+            step();
+            const auto* club = oniBody.Hitboxes().front();
+            const bool active = club->GetEnabled();
+            if (active && !previous)
+            {
+                ++intervals;
+            }
+            previous = active;
+            reached |= std::ranges::any_of(target->Contacts(), [club](const auto& contact)
+            {
+                return contact.Resolve() == club;
+            });
+        }
+        CHECK(!oniBody.IsAttackColliderActive() && intervals == (clip == 6 ? 3 : 1));
+        CHECK(reached && notifications >= 1 && notifications <= intervals);
+        if (clip == 6)
+        {
+            CHECK(notifications >= 2);
+        }
+    }
+    CHECK(oniBody.PlayAttack(3, 0, {.hitStart = .2f, .hitEnd = .8f}));
+    for (int i = 0; i < 120 && !oniBody.IsAttackColliderActive(); ++i)
+    {
+        step();
+    }
+    CHECK(oniBody.IsAttackColliderActive());
+    oniBody.CancelAttack();
+    CHECK(!oniBody.IsAttackColliderActive());
+
+    // 壁際で旋回しても、腕や武器のトリガーは本体を押し戻さない。
+    toy::Actor wall(&app);
+    auto* obstacle = wall.CreateComponent<toy::ColliderComponent>();
+    obstacle->SetFlags(toy::C_WALL);
+    obstacle->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-.1f, 0, -10), Vector3(.1f, 12, 10));
+    wall.SetPosition(origin + Vector3(2.5f, 0, 0));
+    wall.ComputeWorldTransform();
+    player.SetCollisionEnabled(false);
+    bool touched{};
+    for (int i = 0; i < 12; ++i)
+    {
+        oniBody.SetRotation(Quaternion(Vector3::UnitY, i * Math::Pi / 6.f));
+        oniBody.GetWorldTransform();
+        step();
+        touched |= !obstacle->Contacts().empty();
+        CHECK((oniBody.GetPosition() - origin).LengthSq() < .0001f);
+    }
+    CHECK(touched);
+}
+
 void CheckMultipleContacts(toy::Application& app, CharacterDesc enemy)
 {
     enemy.hurtboxes.push_back({.id = "weak", .damageMultiplier = 2.f});
@@ -1035,6 +1154,7 @@ struct Workflow : toy::Application
         CheckSceneRoutes(*this, writing);
         CheckCharacterRoutes(*this, writing);
         CheckInumaruRush(*this);
+        CheckBossCombat(*this);
         // Designer と本編が同じ探索・戦闘用の Lua を読み込むことを確認する。
         {
             BehaviorIndex index;
