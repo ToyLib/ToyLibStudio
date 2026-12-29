@@ -20,6 +20,44 @@
       "walkOffset": false
     },
     {
+      "cancelOnDamage": true,
+      "channels": [
+        "Movement",
+        "UpperBody"
+      ],
+      "description": "羅刹丸が金棒を振り下ろす",
+      "duration": 0.0,
+      "id": "OniTaiji.OverheadSmash",
+      "interruptible": false,
+      "ongoing": true,
+      "playerOnly": false,
+      "priority": 1,
+      "provider": "OniTaiji",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": true,
+      "channels": [
+        "Movement",
+        "UpperBody"
+      ],
+      "description": "羅刹丸が金棒を横に薙ぐ",
+      "duration": 0.0,
+      "id": "OniTaiji.Sweep",
+      "interruptible": false,
+      "ongoing": true,
+      "playerOnly": false,
+      "priority": 1,
+      "provider": "OniTaiji",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
       "cancelOnDamage": false,
       "channels": [
         "Movement"

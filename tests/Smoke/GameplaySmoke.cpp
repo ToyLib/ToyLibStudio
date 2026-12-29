@@ -461,7 +461,8 @@ void CheckPlayerInputRequests(const toy::AssetManager& assets, toy::kit::Charact
 
     const auto resolver = rt::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(assets), player);
     auto& registry = resolver.registry;
-    CHECK(registry.binders.size() == 2 && registry.actions.contains("OniTaiji.InumaruRush"));
+    CHECK(registry.actions.contains("OniTaiji.InumaruRush"));
+    CHECK(registry.actions.contains("OniTaiji.Sweep") && registry.actions.contains("OniTaiji.OverheadSmash"));
     CHECK(registry.status.read && registry.status.initialize);
     // 標準操作は B → L2 → 左右の優先順。Momotaro では L2 を技の修飾に使う。
     {

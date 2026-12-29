@@ -1,6 +1,7 @@
 #include "../Entry.h"
 #include "Momotaro.h"
 #include "InumaruRush.h"
+#include "RasetsumaruActions.h"
 #include "ToyLib.h"
 #include "FieldScene.h"
 #include "TitleScene.h"
@@ -16,12 +17,13 @@ void RegisterStatus(toy::kit::runtime::CharacterRegistry& registry)
 }
 } // namespace
 
-// 本編と Designer でステータス処理と犬丸の突進を共有する。
+// 本編と Designer でステータス処理と固有技を共有する。
 Application::Application() : GameApplication("OniTaiji", DisplayName, ProjectMount)
 {
     // ここでは登録関数を渡す。個体ごとの初期化は ToyKit が CharacterRuntime を構築するときに行う。
     toy::kit::runtime::CharacterRegistry::AddModule("OniTaiji", RegisterStatus);
     toy::kit::runtime::CharacterRegistry::AddModule("OniTaiji", onitaiji::RegisterInumaruRush);
+    toy::kit::runtime::CharacterRegistry::AddModule("OniTaiji", onitaiji::RegisterRasetsumaruActions);
     Register<onitaiji::Momotaro>();
 }
 

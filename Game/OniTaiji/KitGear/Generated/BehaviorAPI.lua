@@ -3,6 +3,8 @@
 ---@alias ActionId
 ---| "OniTaiji.InumaruRush" # 突進して最初に命中した相手を吹き飛ばす
 ---| "OniTaiji.Momotaro.Heal" # 回復
+---| "OniTaiji.OverheadSmash" # 羅刹丸が金棒を振り下ろす
+---| "OniTaiji.Sweep" # 羅刹丸が金棒を横に薙ぐ
 ---| "ToyKit.AdjustDistance" # 対象との距離を stopDistance まで調整する (speed 指定可)
 ---| "ToyKit.Alert" # 対象を警戒する
 ---| "ToyKit.Chase" # 近接攻撃の間合いまで追う

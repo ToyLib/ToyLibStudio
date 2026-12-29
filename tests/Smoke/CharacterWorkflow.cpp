@@ -239,13 +239,30 @@ void CheckBossCombat(toy::Application& app)
     {
         ++notifications;
     });
+    auto resolver = rt::CharacterResolver::ForRuntime(DefinitionPaths(*app.GetAssetManager()), boss);
+    for (const auto& bind : resolver.registry.binders)
+    {
+        bind(resolver.registry, &app, oniBody, boss);
+    }
+    const auto& actions = resolver.registry.actions;
     for (const int clip : {3, 4, 6, 7, 8})
     {
         // 回転突進の金棒は高い位置を通る。ジャンプ中の桃太郎を外周に置く。
         player.SetPosition(origin + (clip == 7 ? Vector3(0, 2.4f, 6) : Vector3(0, 0, 4)));
         player.GetWorldTransform();
         notifications = 0;
-        CHECK(oniBody.PlayAttack(clip, 0, {.hitStart = .2f, .hitEnd = .8f}));
+        std::unique_ptr<rt::ActionInstance> action;
+        if (clip == 3 || clip == 4)
+        {
+            action = actions.at(clip == 3 ? "OniTaiji.Sweep" : "OniTaiji.OverheadSmash").create();
+            CHECK(!action->TryStart(oniBody, {}));
+            CHECK(action->TryStart(oniBody, {.target = &player}));
+            CHECK(oniBody.MotionPlayer()->CurrentClip() == clip);
+        }
+        else
+        {
+            CHECK(oniBody.PlayAttack(clip, 0, {.hitStart = .2f, .hitEnd = .8f}));
+        }
         int intervals{};
         bool previous{};
         bool reached{};
@@ -264,6 +281,11 @@ void CheckBossCombat(toy::Application& app)
                 return contact.Resolve() == club;
             });
         }
+        if (action)
+        {
+            CHECK(action->Update(oniBody, 0.f) == rt::ActionStatus::Completed);
+            action->Finish(oniBody, {.status = rt::ActionStatus::Completed});
+        }
         CHECK(!oniBody.IsAttackColliderActive() && intervals == (clip == 6 ? 3 : 1));
         CHECK(reached && notifications >= 1 && notifications <= intervals);
         if (clip == 6)
@@ -271,14 +293,15 @@ void CheckBossCombat(toy::Application& app)
             CHECK(notifications >= 2);
         }
     }
-    CHECK(oniBody.PlayAttack(3, 0, {.hitStart = .2f, .hitEnd = .8f}));
+    auto cancel = actions.at("OniTaiji.Sweep").create();
+    CHECK(cancel->TryStart(oniBody, {.target = &player}));
     for (int i = 0; i < 120 && !oniBody.IsAttackColliderActive(); ++i)
     {
         step();
     }
     CHECK(oniBody.IsAttackColliderActive());
-    oniBody.CancelAttack();
-    CHECK(!oniBody.IsAttackColliderActive());
+    cancel->Finish(oniBody, {.status = rt::ActionStatus::Cancelled});
+    CHECK(!oniBody.IsAttackColliderActive() && oniBody.IsMovable());
 
     // 壁際で旋回しても、腕や武器のトリガーは本体を押し戻さない。
     toy::Actor wall(&app);

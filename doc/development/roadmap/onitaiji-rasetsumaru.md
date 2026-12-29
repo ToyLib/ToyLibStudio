@@ -72,3 +72,9 @@ ctx:trait("healthRatio") が初めて 0.5 以下になったら、実行中の�
 - 自動テストは [OniTaijiTests](../../../tests/Game/OniTaijiTests.cpp) でグラフ、技、クリップの参照を検証する。[CharacterWorkflow](../../../tests/Smoke/CharacterWorkflow.cpp) の CheckBossCombat に加え、AI 自身が技を選ぶテストを作る。シーン遷移と再挑戦は GameplaySmoke で確認する。
 - 既存の Field と Snow、オークの AI、犬丸の突進、通常敵の被弾とロックオンを回帰確認する。全体ビルド、CTest、OpenGL の保存・再読み込みとゲームの統合テストを実行する。
 - 手動では正面・側面・壁際で予兆、カメラ、頭への届き方を確認する。初見の被弾原因、回避後に反撃できた回数、討伐時間、回復消費数を記録して調整する。
+
+## 実装記録
+
+### Phase 1
+
+[RasetsumaruActions.h](../../../Game/OniTaiji/src/RasetsumaruActions.h) で OniTaiji.Sweep と OniTaiji.OverheadSmash を登録する。羅刹丸の敵定義に対してのみモデルのクリップ名と最初の有効区間を解決し、実行時に対象と開始距離を確認する。技を使うグラフで必要なモーションや区間が欠けていれば、未接続のアクションとして生成を拒否する。開始時に向きを固定し、中断は AttackAction の終了処理に任せる。
