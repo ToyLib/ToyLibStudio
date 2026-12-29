@@ -1,5 +1,5 @@
 {
-  "additiveBlend": false,
+  "additiveBlend": true,
   "componentLife": 0.0,
   "emitterOffset": [
     0.0,
@@ -14,7 +14,7 @@
   "format": "ToyKit.Particle.1",
   "gravity": 0.0,
   "id": "HisuiBossFeather",
-  "lift": 0,
+  "lift": 0.0,
   "light": {
     "color": [
       0.19699999690055847,
@@ -38,17 +38,17 @@
   "maxParticles": 10,
   "mode": "Spark",
   "opacity": 1.0,
-  "particleLife": 0.14,
+  "particleLife": 0.14000000059604645,
   "respawnTop": true,
-  "size": 0.55,
+  "size": 0.550000011920929,
   "spawnRampSec": 0.0,
   "spawnRatePerSec": 4.0,
-  "spread": 0.08,
+  "spread": 0.07999999821186066,
   "texture": "Definitions/Textures/Magic/parts.jpg",
   "tint": [
-    0.52,
-    0.05,
-    0.9
+    0.5199999809265137,
+    0.05000000074505806,
+    0.8999999761581421
   ],
   "warmStart": true,
   "wind": [
