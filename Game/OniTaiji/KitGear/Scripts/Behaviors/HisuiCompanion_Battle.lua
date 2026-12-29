@@ -22,6 +22,8 @@ function Battle:onTick(ctx, dt)
     local d = ctx:distance()
     local flight = ctx:trait("flight")
     if flight == 2 then
+        -- 遷移直後は上昇中の場合もある。高度が安定した最初の判断で引き継ぐ。
+        self.air = true
         if not d or d < 6 or d > 10 then
             ctx:request("ToyKit.Land")
         elseif self.glide > 0 then

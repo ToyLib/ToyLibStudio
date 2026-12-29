@@ -167,6 +167,19 @@ inline void RegisterHisuiVolley(rt::CharacterRegistry& registry)
         if (ally)
         {
             takeOff.handler = launch(false);
+            bindings.inheritFlight = [flight](const rt::BehaviorContext& context, const rt::Transition& change)
+            {
+                const auto* target = context.target.Resolve();
+                if (context.owner != "Follow" || change.to != "Battle" || change.reason != "ToyKit.TargetSeen" ||
+                    !target || !target->IsActive() || target->IsDefeated() || flight->combatFlight || flight->fired)
+                {
+                    return false;
+                }
+                // 追従の飛行時間は戦闘の制限に含めず、前回の再使用待ちは維持する。
+                flight->combatFlight = true;
+                flight->airborneSec = 0;
+                return true;
+            };
         }
         combat.handler = launch(true);
         combat.canStart = [flight](const auto&, const auto&)
