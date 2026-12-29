@@ -40,7 +40,7 @@ Lua と定義をまとめて編集する場合は [ProjectileDocument](../../../
 | `impact` | 攻撃弾の判定サイズ、ダメージ、ノックバック継承、残留時間、着弾粒子と表示時間、命中音と音量 |
 | `individualScript` / `groupScript` | `ProjectileScripts` 配下の Lua ファイル名（既定は `KitGear/Scripts/Projectiles`）。単発では `groupScript` を省略 |
 
-`MakeProjectileCreateInfo(app, desc)` は粒子を解決し、溜めと飛行時間の合計を [ProjectileCreateInfo](../../../ToyKit/include/KitProjectile/ProjectileCreateInfo.h) の寿命に設定します。プレイヤーの攻撃弾は `ProjectileShot::MakeCreateInfo` が判定とダメージを追加します。弾幕では一回の発射でこの生成情報を共有し、個別の Behavior は弾ごとに生成します。
+`MakeProjectileCreateInfo(app, desc)` は粒子を解決し、溜めと飛行時間の合計を [ProjectileCreateInfo](../../../ToyKit/include/KitProjectile/ProjectileCreateInfo.h) の寿命に設定します。`ProjectileShot::MakeCreateInfo` が射手の陣営、判定とダメージを追加します。射手の本体にはプレイヤー・敵のどちらか一方の陣営が必要です。弾幕では一回の発射でこの生成情報を共有し、個別の Behavior は弾ごとに生成します。
 
 同じスレッドで同じ Lua ソースから続けて生成した弾は、先の弾が生きている間、コンパイル済みの関数と VM を共有します。各弾のスクリプトは個別に初期化され、`self`、ローカル変数、グローバル変数、乱数の状態は独立します。弾ごとに `MakeProjectileBehavior(asset)` を呼んでください。生成済みの `ProjectileBehavior` をコピーすると同じ個体の状態を参照します。
 
@@ -65,6 +65,8 @@ ball.SetVisible(true);
 [ProjectileEffect](../../../ToyKit/include/KitProjectile/ProjectileEffect.h) は衝突判定を持たない粒子をまとめて再生します。生成時に `ProjectileAsset` と中心座標を渡し、毎フレーム `Update(dt, center)` に発動者の位置を渡します。`IsExpired()` が true になったら所有者が回収します。
 
 `orbit.startHeight` は初期の高さです。グループの C++ Behavior は `ctx.orbit` の `angularDegPerSec` と `verticalPerSec` に書き込めます。Lua では Action 名の後に同じ順で角速度と上下速度を返します。[Heal の例](../../../Game/OniTaiji/KitGear/Scripts/Projectiles/HealSpiral.lua) は離脱せず、寿命まで周回します。
+
+[ProjectileShots](../../../ToyKit/include/KitProjectile/ProjectileShots.h) は個体ごとに弾を所有します。`Spawn(onHit, ...)` で生成し、弾群の更新後に `Update(dt, target)` を一度呼びます。被弾部位への命中だけを通知し、着弾演出の終了後に回収します。射手の退場時に弾の表示と衝突を止める場合は `Deactivate()` を使います。
 
 ## 飛翔体の命中
 

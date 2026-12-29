@@ -5,7 +5,7 @@
 #include "KitCharacter/Module/CharacterRegistry.h"
 #include "KitParticle/ParticleJson.h"
 #include "KitProjectile/ProjectileResolver.h"
-#include "KitProjectile/ProjectileShot.h"
+#include "KitProjectile/ProjectileShots.h"
 #include "Asset/Animation/AnimationClip.h"
 #include "Asset/AssetManager.h"
 
@@ -18,7 +18,7 @@ struct FeatherFlight
     toy::Application* app{};
     toy::kit::ProjectileAsset asset;
     toy::kit::ProjectileParticles particles;
-    std::vector<std::unique_ptr<toy::kit::ProjectileShot>> shots;
+    toy::kit::ProjectileShots<> shots;
 };
 
 // 大型の敵は足元に判定がないため、体の中心に近い被弾部位を狙う。
@@ -75,8 +75,7 @@ public:
             direction.Normalize();
             using Shot = toy::kit::ProjectileShot;
             const auto info = Shot::MakeCreateInfo(mFlight->particles, mFlight->asset.desc, body, {});
-            mFlight->shots.push_back(std::make_unique<Shot>(mFlight->app, origin, direction, nullptr,
-                                                          body, mFlight->asset, info));
+            mFlight->shots.Spawn({}, mFlight->app, origin, direction, nullptr, body, mFlight->asset, info);
             ++mCount;
         }
         return mAttack.Update(body, dt);
@@ -125,11 +124,7 @@ inline void RegisterHisuiVolley(rt::CharacterRegistry& registry)
         {
             if (auto active = weak.lock())
             {
-                for (auto& shot : active->shots)
-                {
-                    shot->Body().SetCollisionEnabled(false);
-                    shot->Body().SetVisible(false);
-                }
+                active->shots.Deactivate();
             }
         });
         const toy::kit::DefinitionPaths paths(*assets);
@@ -153,11 +148,7 @@ inline void RegisterHisuiVolley(rt::CharacterRegistry& registry)
         };
         return rt::CharacterRegistry::Resident{flight, [flight](float dt)
         {
-            std::erase_if(flight->shots, [dt](auto& shot)
-            {
-                shot->Update(dt, nullptr);
-                return shot->IsFinished();
-            });
+            flight->shots.Update(dt, nullptr);
         }};
     });
 }

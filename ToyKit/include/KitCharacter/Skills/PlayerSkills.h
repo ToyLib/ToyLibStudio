@@ -1,4 +1,5 @@
 #pragma once
+#include "KitProjectile/ProjectileShots.h"
 #include "KitCharacter/Skills/SkillProjectiles.h"
 #include "KitCharacter/Actions/FireProjectileAction.h"
 #include "KitCharacter/Actions/HealAction.h"
@@ -21,18 +22,13 @@ class PlayerSkills
         std::unique_ptr<ProjectileGroup> group;
         float height;
     };
-    struct Bullet
-    {
-        std::unique_ptr<Shot> shot;
-        SkillSound hit;
-    };
     Application* app;
     Character& body;
     int idle;
     std::map<std::string, Pool> pools;
     std::map<std::string, Cooldown> lights;
     SkillProjectiles assets;
-    std::vector<Bullet> shots;
+    ProjectileShots<Shot> shots;
     std::vector<Volley> groups;
     std::vector<std::unique_ptr<ProjectileEffect>> effects;
 
@@ -153,15 +149,7 @@ public:
             v.group->Update(dt, Center(v.height));
         }
         std::erase_if(groups, [](const auto& v) { return v.group->Empty(); });
-        for (auto& b : shots)
-        {
-            if (b.shot->Update(dt, body.GetLockedTarget()))
-            {
-                Sound(b.hit);
-            }
-        }
-        std::erase_if(shots, [](const auto& b) { return b.shot->IsFinished(); });
+        shots.Update(dt, body.GetLockedTarget());
     }
 };
-
 } // namespace toy::kit
