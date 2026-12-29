@@ -913,8 +913,15 @@ void ManagedPlayer()
                 return guide;
             });
         }
+        bool mPlacedBeforeUI{};
+        void OnCharactersPlaced() override
+        {
+            CHECK(player.Resolve());
+            mPlacedBeforeUI = true;
+        }
         void DefineUI() override
         {
+            CHECK(mPlacedBeforeUI);
             const PlacementDesc placement{.type = "Guide", .position = Vector3(1, 0, 0)};
             NPCs().at("Guide")(placement);
         }

@@ -375,6 +375,8 @@ void IScene::InitScene(const SceneDefinitionResolver& resolver)
         BindCaptureTargets();
     }
 
+    OnCharactersPlaced();
+
     // DefineUI から生成済みのキャラクターを参照できるようにし、HUD の読み込み前に部品の生成方法を設定する。
     mHud.SetGaugeReader([this](const HudGaugeSource& source, HudGauge& gauge) {
         return ReadPlayerGauge(source, gauge);

@@ -119,6 +119,10 @@ protected:
 
 会話表示を独自に管理する場合は `ScenarioPlayer::Play()` に `ScenarioDesc` を直接渡すこともできます。
 
+## 配置完了時の処理
+
+`OnCharactersPlaced()` は SpawnCharacters とレイアウト配置の後、DefineUI の前に呼ばれます。配置なしでも呼ばれます。生成演出中の仲間は PlacedPrefab で取得し、再開位置を調整できます。
+
 ## 配置 ID で個体を操作する
 
 `IScene::PlacedActor(id)` と `PlacedPrefab(id)` は Layout の targetId に対応するハンドルを返します。使用時に Resolve() を確認してください。Actor のみの配置では Prefab は空です。`SetPlacementActive(id, active)` はメッシュの表示とコライダーを一緒に切り替えます。どちらかが見つからない場合は変更せず false を返します。配置座標をキーにした FindPreviewTarget は編集時のプレビュー用です。

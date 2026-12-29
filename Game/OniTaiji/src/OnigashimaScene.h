@@ -92,9 +92,8 @@ private:
         ShowResult({.title = "鬼門を開けません", .titleScene = "Title"});
     }
 
-    void DefineUI() override
+    void OnCharactersPlaced() override
     {
-        FieldScene::DefineUI();
         // 配置完了直後は出現演出中の仲間が PartyMembers にまだ含まれない。
         mSnapshot = *bag;
         if (Phases().Current() == "GateReady" && mPlayer)
@@ -111,6 +110,11 @@ private:
                 }
             }
         }
+    }
+
+    void DefineUI() override
+    {
+        FieldScene::DefineUI();
         Hud().BindGauge("BossHP", [this](toy::kit::HudGauge& gauge, const Vector3&)
         {
             gauge.SetRatio(mMaxHp > 0 ? float(mHp) / mMaxHp : 0.f);
