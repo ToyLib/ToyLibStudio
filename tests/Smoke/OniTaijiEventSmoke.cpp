@@ -360,7 +360,7 @@ int main(int argc, char** argv)
     CHECK(snow && snow->AllowsPause() && std::string_view(snow->GetSceneID()) == "Snow");
     CHECK(snow->CapturePresets().contains("PlayerCamera"));
     checkClock(*snow, "時刻 07 : 00");
-    // 雪原では初期配置が10体未満なので、5体撃破後と師匠登場直前に両キャンプの再出現を待つ。
+    // 雪原では初期配置が10体未満なので、5体撃破後と翡翠登場直前に両キャンプの再出現を待つ。
     exits = flow.GetEventBus().ConnectSlot(Events::Character::Exited, onExited);
     deaths = flow.GetEventBus().ConnectSlot(Events::Character::Died, onDied);
     exited.clear();
@@ -386,16 +386,23 @@ int main(int argc, char** argv)
             CHECK(reported.contains(victim.InstanceId()));
         }
     }
-    CHECK(reported.size() == 10 && snow->Phases().Current() == "MasterEvent");
+    CHECK(reported.size() == 10 && snow->Phases().Current() == "MidBoss" && !master(snow));
     const auto snowDeaths = reported;
     const auto remaining = enemies();
-    for (auto enemy : remaining) survivors.insert(enemy.InstanceId());
+    for (auto enemy : remaining)
+    {
+        survivors.insert(enemy.InstanceId());
+    }
     CHECK(!survivors.empty() && survivors.size() <= 5);
     bool walking = false;
-    for (int i = 0; i < 500; ++i)
+    for (int i = 0; i < 120; ++i)
     {
         step();
-        for (auto enemy : enemies()) CHECK(survivors.contains(enemy.InstanceId()));
+        for (auto enemy : enemies())
+        {
+            CHECK(survivors.contains(enemy.InstanceId()) ||
+                  dynamic_cast<Character*>(enemy.Resolve())->DefinitionId() == "Hisui");
+        }
         for (auto enemy : remaining)
         {
             if (auto* body = enemy.Resolve(); body && body->IsExiting())
@@ -406,7 +413,14 @@ int main(int argc, char** argv)
             }
         }
     }
-    CHECK(walking && exited == survivors && reported == snowDeaths && enemies().empty());
+    CHECK(walking && exited == survivors && reported == snowDeaths);
+    const auto pheasants = enemies();
+    CHECK(pheasants.size() == 1 && !master(snow));
+    CHECK(dynamic_cast<Character*>(pheasants.front().Resolve())->DefinitionId() == "Hisui");
+    pheasants.front().Resolve()->ReceiveHit({{"damage", 10000}});
+    step();
+    CHECK(reported.size() == 11 && reported.contains(pheasants.front().InstanceId()));
+    CHECK(snow->Phases().Current() == "MasterEvent");
     const auto back = snow->GetPauseMenuItems();
     CHECK(back.size() == 1 && back.front().label == "草原へ移動");
     layout = snow->GetSceneLayoutDesc();
@@ -678,5 +692,5 @@ int main(int argc, char** argv)
     CHECK(app.Items().Items().empty());
     app.Shutdown();
     fs::remove_all(temp);
-    std::cout << "OniTaiji: Title -> Prologue -> Field, " << peachCount << " peaches, MidBoss, MasterTalk -> Snow, 10 defeats -> Field passed\n";
+    std::cout << "OniTaiji: Title -> Prologue -> Field, " << peachCount << " peaches, MidBoss, MasterTalk -> Snow, 10 defeats -> Hisui -> Field passed\n";
 }

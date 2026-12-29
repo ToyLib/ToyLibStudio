@@ -5,7 +5,7 @@
     {
       "id": "return",
       "speaker": "師匠",
-      "text": "桃太郎、ずいぶん冷え込んできたのう。\n海を渡れば鬼ヶ島じゃ。どこへ向かう？",
+      "text": "キジの翡翠にも勝ったか、桃太郎。\n海を渡れば鬼ヶ島じゃ。どこへ向かう？",
       "choices": [
         { "text": "草原に戻る", "event": "OniTaiji.GoField" },
         { "text": "雪原に残る", "next": "stay" },

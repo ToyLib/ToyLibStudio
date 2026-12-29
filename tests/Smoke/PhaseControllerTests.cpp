@@ -72,7 +72,7 @@ static void CheckField(const std::string& scene, const std::string& scenario)
     CHECK(phases.Current() == "Exploration" && !phases.State()->Present("Master"));
     for (const auto& id : enemies)
     {
-        const auto expected = id == "InumaruBoss" ? SpawnerState::Inactive : SpawnerState::Active;
+        const auto expected = (id == "InumaruBoss" || id == "HisuiBoss") ? SpawnerState::Inactive : SpawnerState::Active;
         CHECK(phases.State()->Spawner(id) == expected);
     }
     for (const auto& id : npcs) CHECK(phases.State()->Present(id) == (id != "Master"));
@@ -92,11 +92,20 @@ static void CheckField(const std::string& scene, const std::string& scenario)
             if (id != "InumaruBoss") CHECK(phases.State()->Spawner(id) == SpawnerState::Inactive);
         phases.HandleEvent(death);
     }
+    else
+    {
+        CHECK(phases.Current() == "MidBoss" && !phases.State()->Present("Master"));
+        CHECK(phases.State()->Spawner("HisuiBoss") == SpawnerState::Once);
+        CHECK(phases.State()->Spawner("DinoCamp") == SpawnerState::ExitStage);
+        CHECK(phases.State()->Spawner("OrcCamp") == SpawnerState::ExitStage);
+        CHECK(!phases.HandleEvent({.name="Character.Exited", .payload={{"role","Enemy"}}}));
+        CHECK(phases.HandleEvent(death));
+    }
     CHECK(phases.Current() == "MasterEvent");
     phases.HandleEvent(death);
     for (const auto& id : enemies)
     {
-        const bool cleared = scene == "Field" && id != "InumaruBoss";
+        const bool cleared = (scene == "Field" && id != "InumaruBoss") || id == "HisuiBoss";
         CHECK(phases.State()->Spawner(id) == (cleared ? SpawnerState::Inactive : SpawnerState::ExitStage));
     }
     for (const auto& id : npcs) CHECK(phases.State()->Present(id));

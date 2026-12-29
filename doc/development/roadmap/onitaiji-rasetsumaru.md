@@ -40,7 +40,7 @@
 [GameApp](../../../Game/OniTaiji/src/GameApp.cpp) の既定の FieldScene とセッション所持品を使う。新しいシーン ID は Onigashima。Scenes/Onigashima に Layout、Environment、Audio、HUD、Phases を用意する。[Field の地形と海面](../../../Game/OniTaiji/KitGear/Scenes/Field/Layout.json)を共有し、草原の NPC や通常敵は引き継がない。
 
 1. 海岸から石垣と松明を目印に決戦場まで進める。最初は平らな床と境界を優先し、砦の装飾は移動・視認性の確認後に行う。金棒の全長、回避距離、背後のカメラを考慮して広さを決める。
-2. 開発中の入口として、[雪原の師匠との会話](../../../Game/OniTaiji/KitGear/Scenarios/SnowMasterTalk.json)に「鬼ヶ島へ向かう」を加える案を採る。現状は雪原で敵を10体倒すと会話が解放される。草原に戻る選択肢は残す。Events と GameFlow に OniTaiji.GoOnigashima を登録する。山岳が完成した時点で本来の入口へ付け替える。
+2. 開発中の入口として、[雪原の師匠との会話](../../../Game/OniTaiji/KitGear/Scenarios/SnowMasterTalk.json)に「鬼ヶ島へ向かう」を加える案を採る。現状は雪原で通常敵10体と中ボスのキジ「翡翠」を倒すと会話が解放される。草原に戻る選択肢は残す。Events と GameFlow に OniTaiji.GoOnigashima を登録する。山岳が完成した時点で本来の入口へ付け替える。
 3. 到着、開戦、戦闘、勝利の順にシーンフェーズを進める。開戦は決戦場の入口での明示的な操作から始める。短い登場演出の終了後に攻撃を解禁する。[Field の中ボス](../../../Game/OniTaiji/KitGear/Scenes/Field/Phases.json)と同様に Once で1体だけ生成する。開始の合図と操作復帰の前後で不意打ちが発生しないようにする。
 
 **完了条件**　雪原から遷移でき、所持品を維持する。到着時に攻撃されず、開戦操作を繰り返しても羅刹丸は1体。壁際で視点が地形に埋まらず、攻撃と回避ができる。初回は桃太郎単独で検証する。
@@ -85,7 +85,7 @@ Rasetsumaru_Battle が距離 4 まで接近し、横薙ぎと振り下ろしを�
 
 ### Phase 3
 
-雪原で敵を10体倒した後、師匠の選択肢「鬼ヶ島へ向かう」から Onigashima に渡る。かがり火と石垣をたどって門前の師匠に話しかけ、「羅刹丸に挑む」で Duel に移る。会話で準備を促し、閉じた後に Once で1体だけ生成する。独立した登場ムービーは設けていない。ビルド先の `./OniTaijiEventSmoke GL --boss` で本編開始からの経路を確認できる。
+雪原で通常敵10体と中ボスのキジ「翡翠」を倒した後、師匠の選択肢「鬼ヶ島へ向かう」から Onigashima に渡る。かがり火と石垣をたどって門前の師匠に話しかけ、「羅刹丸に挑む」で Duel に移る。会話で準備を促し、閉じた後に Once で1体だけ生成する。独立した登場ムービーは設けていない。ビルド先の `./OniTaijiEventSmoke GL --boss` で本編開始からの経路を確認できる。
 
 ### Phase 4
 
