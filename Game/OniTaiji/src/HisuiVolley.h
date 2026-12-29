@@ -122,9 +122,16 @@ private:
 inline void RegisterHisuiVolley(rt::CharacterRegistry& registry)
 {
     rt::ActionSpec volley{"OniTaiji.FeatherVolley", "翡翠が羽根を三連射する", {}};
-    volley.policy = {{"Movement", "UpperBody"}, 1, false, false, true, 1.53f};
+    constexpr float kVolleySec = 1.53f;
+    constexpr float kCombatFlightSec = 4.f;
+    volley.policy = {{"Movement", "UpperBody"}, 1, false, false, true, kVolleySec};
     volley.catalogOngoing = true;
     registry.RegisterAction(std::move(volley));
+    registry.RegisterAction({"OniTaiji.WaitVolley", "羽根の再使用待ちの間だけ滞空する",
+        [](toy::kit::Character&, const rt::ActionRequest&)
+        {
+            return false;
+        }});
     registry.RegisterAction({"OniTaiji.VolleyTakeOff", "仲間の翡翠が三連射のため離陸する",
         [](toy::kit::Character&, const rt::ActionRequest&)
         {
@@ -167,6 +174,24 @@ inline void RegisterHisuiVolley(rt::CharacterRegistry& registry)
         if (ally)
         {
             takeOff.handler = launch(false);
+            bindings.actions.at("OniTaiji.WaitVolley").handler =
+                [flight, hover = bindings.actions.at("ToyKit.Hover").handler](auto& body, const auto& request)
+            {
+                return flight->cooldown.IsActive() && body.Gravity()->AtAltitude() && hover(body, request);
+            };
+            bindings.inheritFlight = [flight](const rt::BehaviorContext& context, const rt::Transition& change)
+            {
+                const auto* target = context.target.Resolve();
+                if (context.owner != "Follow" || change.to != "Battle" || change.reason != "ToyKit.TargetSeen" ||
+                    !target || !target->IsActive() || target->IsDefeated() || flight->combatFlight || flight->fired)
+                {
+                    return false;
+                }
+                // 追従の飛行時間は戦闘の制限に含めず、前回の再使用待ちは維持する。
+                flight->combatFlight = true;
+                flight->airborneSec = 0;
+                return true;
+            };
         }
         combat.handler = launch(true);
         combat.canStart = [flight](const auto&, const auto&)
@@ -213,6 +238,10 @@ inline void RegisterHisuiVolley(rt::CharacterRegistry& registry)
             {
                 return false;
             }
+            if (!flight->enemy && flight->airborneSec + kVolleySec + request.dt >= kCombatFlightSec)
+            {
+                return false;
+            }
             return target && target->IsActive() && !target->IsDefeated() && target->GetBodyCollider() &&
                    toy::kit::ClearAttackPath(*app, body, body.GetPosition() + height, FeatherAim(*target));
         };
@@ -233,7 +262,7 @@ inline void RegisterHisuiVolley(rt::CharacterRegistry& registry)
             if (flight->combatFlight && gravity && gravity->IsAltitudeControlled())
             {
                 flight->airborneSec += dt;
-                if (flight->airborneSec >= 4.f)
+                if (flight->airborneSec >= kCombatFlightSec)
                 {
                     gravity->BeginLanding();
                 }

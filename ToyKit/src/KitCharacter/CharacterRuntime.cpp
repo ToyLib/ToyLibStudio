@@ -16,14 +16,14 @@ void CharacterStateMachine::Start(std::string initial, std::set<std::string> ids
     states = std::move(ids);
     notify = std::move(callback);
     frames.push_back({std::move(initial)});
-    notify(Current(), Phase::Enter);
+    notify(Current(), Phase::Enter, nullptr);
 }
 
 void CharacterStateMachine::Stop()
 {
     while (!frames.empty())
     {
-        notify(Current(), Phase::Exit);
+        notify(Current(), Phase::Exit, nullptr);
         frames.pop_back();
     }
 }
@@ -40,9 +40,9 @@ bool CharacterStateMachine::Apply(const Transition& t)
         {
             return false;
         }
-        notify(Current(), Phase::Exit);
+        notify(Current(), Phase::Exit, nullptr);
         frames.pop_back();
-        notify(Current(), Phase::Resume);
+        notify(Current(), Phase::Resume, nullptr);
         return true;
     }
     if (!states.contains(t.to))
@@ -61,16 +61,16 @@ bool CharacterStateMachine::Apply(const Transition& t)
         }
         if (t.operation == Operation::Push)
         {
-            notify(Current(), Phase::Suspend);
+            notify(Current(), Phase::Suspend, nullptr);
         }
         else
         {
-            notify(Current(), Phase::Exit);
+            notify(Current(), Phase::Exit, &t);
             frames.pop_back();
         }
     }
     frames.push_back({t.to});
-    notify(Current(), Phase::Enter);
+    notify(Current(), Phase::Enter, nullptr);
     return true;
 }
 
@@ -253,7 +253,9 @@ CharacterRuntime::CharacterRuntime(Application* app, CharacterAsset asset,
     context.emitSignal = [this](EventEmissionDesc emission) {
         EmitSignal(std::move(emission));
     };
-    machine.Start(definition.initial, std::move(ids), [this](const auto& id, Phase phase) {
+    machine.Start(definition.initial, std::move(ids), [this, inherit = std::move(registry.inheritFlight)]
+        (const auto& id, Phase phase, const Transition* change)
+    {
         Select(id);
         if (phase == Phase::Resume)
         {
@@ -262,9 +264,17 @@ CharacterRuntime::CharacterRuntime(Application* app, CharacterAsset asset,
         behaviors.at(id)->Lifecycle(context, phase);
         if (phase == Phase::Exit || phase == Phase::Suspend)
         {
-            if (body.Gravity() && body.Gravity()->IsAltitudeControlled())
+            auto* gravity = body.Gravity();
+            if (gravity && gravity->IsAltitudeControlled() && !gravity->IsLanding())
             {
-                body.Gravity()->BeginLanding();
+                if (change && inherit && inherit(context, *change))
+                {
+                    body.ApplyMovementInput({});
+                }
+                else
+                {
+                    gravity->BeginLanding();
+                }
             }
             context.events.clear();
         }

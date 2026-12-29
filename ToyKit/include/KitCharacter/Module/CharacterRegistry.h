@@ -59,6 +59,8 @@ struct CharacterRegistry
         std::any state;
         std::function<void(float)> update;
     };
+    // 個体のバインド時に設定する。true なら Change 後も高度制御を継続する。
+    std::function<bool(const BehaviorContext&, const Transition&)> inheritFlight{};
     using Bind = std::function<Resident(CharacterRegistry&, Application*, Character&, const CharacterDesc&)>;
     CharacterStatusRules status;
     std::vector<Bind> binders;

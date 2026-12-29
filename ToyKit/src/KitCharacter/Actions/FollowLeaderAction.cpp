@@ -1,5 +1,6 @@
 #include "ActionFactories.h"
 #include "ActionTarget.h"
+#include "FlightSpeed.h"
 #include "KitGameplay/MovementUtil.h"
 
 namespace toy::kit::runtime {
@@ -25,18 +26,9 @@ ActionSpec MakeFollowLeaderAction(const CharacterDesc& data)
             const auto* gravity = body.Gravity();
             const bool flying = flight && gravity && gravity->IsAltitudeControlled();
             float speed = r.State().followSpeed;
-            if (flying && gravity->HasGroundPose())
+            if (flying)
             {
-                // 斜面に沿った高低差を1フレームの昇降量に収め、補正待ちの停止を防ぐ。
-                const auto normal = gravity->GetGroundNormal();
-                const float rise = -Vector3::Dot(normal, DirectionTowardPointXZ(body, goal));
-                if (std::abs(rise) > .001f && normal.y > 0.f)
-                {
-                    const float vertical = rise > 0 ? flight->riseSpeed : flight->fallSpeed;
-                    // サブステップの端数や足位置の変化を吸収する余裕を残す。
-                    constexpr float kTrackingRatio = .95f;
-                    speed = std::min(speed, kTrackingRatio * vertical * normal.y / std::abs(rise));
-                }
+                speed = FlightSpeed(body, *flight, DirectionTowardPointXZ(body, goal), speed);
             }
             MoveTowardPointXZ(body, goal, speed, r.dt, limit);
             body.PlayAnimation(flying ? glide : walk);

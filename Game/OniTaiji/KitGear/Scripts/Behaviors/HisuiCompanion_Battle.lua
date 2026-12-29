@@ -5,6 +5,7 @@ function Battle:onEnter()
     self.action, self.wait, self.side = nil, 0, 1
     self.last, self.slash = nil, false
     self.air, self.glide, self.retry = false, 0, false
+    self.adjust = 0
 end
 
 function Battle:onTick(ctx, dt)
@@ -22,12 +23,26 @@ function Battle:onTick(ctx, dt)
     local d = ctx:distance()
     local flight = ctx:trait("flight")
     if flight == 2 then
-        if not d or d < 6 or d > 10 then
+        -- 遷移直後は上昇中の場合もある。高度が安定した最初の判断で引き継ぐ。
+        if not self.air then
+            self.air, self.adjust = true, 1.2
+        end
+        if not d then
             ctx:request("ToyKit.Land")
+        elseif d < 6 or d > 10 then
+            if self.adjust <= 0 then
+                ctx:request("ToyKit.Land")
+                return
+            end
+            self.adjust = self.adjust - dt
+            local speed = d < 6 and ctx:param("retreatSpeed") or ctx:param("moveSpeed")
+            ctx:request("ToyKit.AdjustDistance", {stopDistance = 8, speed = speed})
         elseif self.glide > 0 then
             self.glide = self.glide - dt
             ctx:request("ToyKit.Glide", {x = self.side})
         else
+            -- 再使用待ちの間は遮蔽と区別して滞空する。
+            if ctx:request("OniTaiji.WaitVolley") == "Started" then return end
             ctx:request("ToyKit.Hover")
             local result, handle = ctx:request("OniTaiji.FeatherVolley")
             if result == "Started" then
@@ -43,7 +58,7 @@ function Battle:onTick(ctx, dt)
     if flight ~= 0 or not d then return end
     -- 天井や遮蔽で撃てなかったら、離陸地点を変えてから再試行する。
     if self.air then
-        self.air, self.wait = false, 0.5
+        self.air, self.wait, self.adjust = false, 0.5, 0
     end
     self.wait = math.max(0, self.wait - dt)
     if d >= 6 then
@@ -72,7 +87,7 @@ function Battle:onTick(ctx, dt)
     else
         -- 再使用待ちは個体側で降下中も進む。
         if ctx:request("OniTaiji.VolleyTakeOff") == "Started" then
-            self.air, self.glide, self.retry = true, 0, false
+            self.air, self.glide, self.retry, self.adjust = true, 0, false, 0
             self.side = -self.side
         else
             ctx:request("ToyKit.Observe")

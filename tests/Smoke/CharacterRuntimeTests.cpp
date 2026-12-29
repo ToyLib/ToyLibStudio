@@ -328,8 +328,18 @@ int main()
     ValidateCharacterGraph(registration, npc, graph);
     CharacterStateMachine machine;
     std::vector<std::pair<std::string, Phase>> events;
+    int changes{};
     machine.Start("Patrol", {"Patrol","Battle","Event","Talk","Dead"},
-                  [&](auto id, auto phase) { events.emplace_back(id, phase); });
+                  [&](auto id, auto phase, const Transition* change)
+    {
+        events.emplace_back(id, phase);
+        if (change)
+        {
+            CHECK(phase == Phase::Exit && id == "Patrol" && change->to == "Battle");
+            CHECK(change->reason == "Seen");
+            ++changes;
+        }
+    });
     machine.Advance(2);
     CHECK(!machine.Apply({Operation::Pop, {}}));
     CHECK(!machine.Apply({Operation::Change, "Missing"}));
@@ -342,7 +352,7 @@ int main()
     CHECK(machine.Apply({Operation::Pop, {}}));
     CHECK(machine.Current() == "Patrol" && machine.Elapsed() == 2);
     CHECK(events.size() == 9 && events[1].second == Phase::Suspend && events.back().second == Phase::Resume);
-    CHECK(machine.Apply({Operation::Change, "Battle"}));
+    CHECK(machine.Apply({Operation::Change, "Battle", "Seen"}));
     CHECK(machine.Elapsed() == 0);
     CHECK(machine.Apply({Operation::Push, "Event"}));
     CHECK(machine.Apply({Operation::Reset, "Dead"}));
@@ -351,6 +361,7 @@ int main()
     CHECK(events[13] == std::make_pair(std::string("Event"), Phase::Exit));
     CHECK(events[14] == std::make_pair(std::string("Battle"), Phase::Exit));
     machine.Stop();
+    CHECK(changes == 1);
     machine.Stop();
     CHECK(events.size() == 17);
 }
