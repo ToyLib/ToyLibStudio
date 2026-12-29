@@ -702,8 +702,10 @@ void CheckRoleRoute(toy::Application& app, bool writing, CharacterRole role, boo
 }
 
 // 同じ距離から動かない敵を攻撃させ、初撃と30秒間の攻撃量を比較する。
+enum class AllyTrial { Benchmark, ReAim, Regroup, Damage, LostTarget, Death };
+
 void CheckCompanionBattle(toy::Application& app, const std::string& id, const std::string& opponent,
-                          int hz = 60, float distance = 8.f, bool retarget = false)
+                          int hz = 60, float distance = 8.f, AllyTrial trial = AllyTrial::Benchmark)
 {
     auto make = [&](CharacterDesc data, Prefab* leader)
     {
@@ -815,7 +817,7 @@ void CheckCompanionBattle(toy::Application& app, const std::string& id, const st
     }
     bool moved{};
     int flights{};
-    for (int frame = 1; frame <= (retarget ? 3 : 30) * hz; ++frame)
+    for (int frame = 1; frame <= (trial == AllyTrial::Benchmark ? 30 : 3) * hz; ++frame)
     {
         const auto before = target.GetStatus()->hp;
         const bool grounded = body.IsGrounded();
@@ -827,10 +829,25 @@ void CheckCompanionBattle(toy::Application& app, const std::string& id, const st
         if (flying && body.IsAttacking())
         {
             CHECK(body.Gravity()->AtAltitude() && !body.IsAttackColliderActive());
-            if (retarget && !moved && body.MotionPlayer()->GetNormalizedTime() >= .45f)
+            if (trial != AllyTrial::Benchmark && !moved && body.MotionPlayer()->GetNormalizedTime() >= .45f)
             {
-                target.SetPosition(Vector3(104, 0, 8));
                 moved = true;
+                if (trial == AllyTrial::Regroup)
+                {
+                    leader.SetPosition(Vector3(100, 0, -20));
+                }
+                else if (trial == AllyTrial::Damage || trial == AllyTrial::Death)
+                {
+                    body.ReceiveHit({{"damage", trial == AllyTrial::Death ? 10000 : 1}});
+                }
+                else if (trial == AllyTrial::LostTarget)
+                {
+                    target.ReceiveHit({{"damage", 20000}});
+                }
+                else
+                {
+                    target.SetPosition(Vector3(104, 0, 8));
+                }
             }
         }
         if (target.GetStatus()->hp < before)
@@ -843,10 +860,27 @@ void CheckCompanionBattle(toy::Application& app, const std::string& id, const st
         }
     }
     const int damage = hp - target.GetStatus()->hp;
-    if (retarget)
+    if (trial != AllyTrial::Benchmark)
     {
-        std::cout << "Ally re-aim Hz=" << hz << " hits=" << hits << " damage=" << damage << std::endl;
-        CHECK(moved && hits == 2 && damage == 6 && flights == 1 && body.IsGrounded());
+        std::cout << "Ally trial=" << int(trial) << " Hz=" << hz << " damage=" << damage
+                  << " flights=" << flights << " state=" << ally->Machine().Current() << std::endl;
+        CHECK(moved && flights == 1 && !body.Gravity()->IsAltitudeControlled());
+        if (trial == AllyTrial::Death)
+        {
+            CHECK(body.IsDefeated() && damage == 0);
+            return;
+        }
+        CHECK(body.IsGrounded());
+        if (trial == AllyTrial::LostTarget)
+        {
+            CHECK(target.IsDefeated() && ally->Machine().Current() == "Follow");
+            return;
+        }
+        CHECK(damage == (trial == AllyTrial::ReAim ? 6 : 3));
+        if (trial == AllyTrial::Regroup)
+        {
+            CHECK(GetDistanceXZ(body, leader.GetPosition()) <= 8 && ally->Machine().Current() == "Follow");
+        }
         return;
     }
     target.SetCollisionEnabled(false);
@@ -1665,7 +1699,11 @@ struct Workflow : toy::Application
         {
             for (float distance : {2.f, 3.f, 5.f, 6.f, 8.f, 10.f, 11.f})
             {
-                CheckCompanionBattle(*this, "HisuiCompanion", "Orc", hz, distance, true);
+                CheckCompanionBattle(*this, "HisuiCompanion", "Orc", hz, distance, AllyTrial::ReAim);
+            }
+            for (auto trial : {AllyTrial::Regroup, AllyTrial::Damage, AllyTrial::LostTarget, AllyTrial::Death})
+            {
+                CheckCompanionBattle(*this, "HisuiCompanion", "Orc", hz, 8.f, trial);
             }
             for (auto trial : {VolleyTrial::Still, VolleyTrial::Dodge, VolleyTrial::Obstacle,
                                VolleyTrial::Approach, VolleyTrial::Interrupt, VolleyTrial::Dog})

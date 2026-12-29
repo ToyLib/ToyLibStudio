@@ -154,6 +154,14 @@ inline void RegisterHisuiVolley(rt::CharacterRegistry& registry)
                        (!check || check(body, request));
             };
         }
+        // 撃破された仲間は退場せず、常駐処理の更新も止まる。
+        shooter.OnDamaged().Connect([weak = std::weak_ptr(flight), &shooter](const auto&)
+        {
+            if (auto active = weak.lock(); active && shooter.IsDefeated())
+            {
+                active->shots.Deactivate();
+            }
+        });
         shooter.OnDespawnStarted().Connect([weak = std::weak_ptr(flight)](const auto&)
         {
             if (auto active = weak.lock())
