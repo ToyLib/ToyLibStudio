@@ -86,6 +86,11 @@ void FieldScene::CheckObjectives()
         if (const auto group = Phases().MissingGroup(2.f); !group.empty() || DropFailed())
         {
             mGroupFailed = true;
+            if (DropFailed())
+            {
+                ShowResult({.title = "桃を配置できません", .titleScene = "Title"});
+                return;
+            }
             toy::LogError("Missing group %s", group.c_str());
             ShowResult({.title = "敵を配置できません", .titleScene = "Title"});
         }

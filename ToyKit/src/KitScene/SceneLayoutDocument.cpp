@@ -6,6 +6,8 @@
 #include "Utils/Log.h"
 #include "KitCore/DefinitionPaths.h"
 #include "KitScene/SceneLayoutDocument.h"
+#include "KitObject/ObjectJson.h"
+#include "KitStudio/AssetReferences.h"
 
 #include <algorithm>
 #include <fstream>
@@ -643,6 +645,19 @@ bool SaveSceneLayout(const DefinitionPaths& paths, const SceneLayoutDocument& do
     try
     {
         root = detail::EncodeSceneLayout(scene);
+        if (!scene.dropPools.empty())
+        {
+            const DefinitionFiles objects(paths, DefinitionPaths::Objects);
+            for (const auto& pool : scene.dropPools)
+            {
+                const auto& file = objects.Require(pool.object.substr(7));
+                const auto object = ReadProjectObject(paths, paths.JsonSource(DefinitionPaths::Objects, file));
+                if (!object.interaction || !object.interaction->IsCollect())
+                {
+                    throw std::invalid_argument("Drop requires Collect: " + pool.object);
+                }
+            }
+        }
     }
     catch (const std::exception& e)
     {

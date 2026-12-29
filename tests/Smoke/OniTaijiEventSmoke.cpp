@@ -125,16 +125,17 @@ int main(int argc, char** argv)
     auto* actors = app.GetActorManager();
     auto* ui = app.GetUIStack();
     // 本編と同じ順に入力、イベント配送、接地判定、UI 更新を進める。
+    float stepTime = .05f;
     auto step = [&](toy::InputState input = {}) {
         const bool captured = ui->ProcessInput(input);
         if (!captured) flow.ProcessInput(input);
-        flow.Update(.05f);
+        flow.Update(stepTime);
         if (!ui->IsGamePaused()) app.GetPhysWorld()->Step();
-        actors->Update(.05f,ui->IsGamePaused());
+        actors->Update(stepTime,ui->IsGamePaused());
         actors->Finalize();
     };
     auto ready = [&] {
-        for (int i = 0; i < 120 && !flow.IsSceneReady(); ++i) step();
+        for (int i = 0; i < static_cast<int>(6.f / stepTime) && !flow.IsSceneReady(); ++i) step();
         CHECK(flow.IsSceneReady());
     };
     if (missingEnding)
@@ -155,7 +156,7 @@ int main(int argc, char** argv)
     {
         const std::string stage = flow.CurrentRegisteredID();
         const auto previous = flow.CurrentScene()->PartyMembers().front();
-        for (int i = 0; i < 12; ++i)
+        for (int i = 0; i < static_cast<int>(.6f / stepTime); ++i)
         {
             step();
         }
@@ -543,6 +544,52 @@ int main(int argc, char** argv)
     {
         flow.CurrentScene()->PartyMembers().front().Resolve()->ReceiveHit({{"damage", 10000}});
         retryStage();
+    }
+    if (mode == "--drop-retry")
+    {
+        for (const float dt : {.05f, 1.f / 60.f})
+        {
+            stepTime = dt;
+            for (const int pickups : {0, 2})
+            {
+                auto* scene = flow.CurrentScene();
+                auto* hero = scene->PartyMembers().front().Resolve();
+                for (int i = 0; i < 60; ++i)
+                {
+                    step();
+                }
+                CHECK(scene->Drops("FieldPeaches").remaining == 10 && scene->DropPlacements().empty());
+                for (auto handle : enemies())
+                {
+                    if (scene->CarriesDrop(handle.InstanceId()))
+                    {
+                        handle.Resolve()->SetPosition(hero->GetPosition());
+                        handle.Resolve()->ReceiveHit({{"damage", 10000}});
+                        handle.Resolve()->ReceiveHit({{"damage", 10000}});
+                    }
+                }
+                step();
+                CHECK(scene->Drops("FieldPeaches").remaining == 7 && scene->Drops("FieldPeaches").available == 3);
+                for (int i = 0; i < pickups; ++i)
+                {
+                    for (int frame = 0; frame < 60 && !scene->Hud().Text("InteractionHint")->IsVisible(); ++frame)
+                    {
+                        step();
+                    }
+                    confirm();
+                    CHECK(app.Items().Count("Peach") == i + 1);
+                    CHECK(scene->Drops("FieldPeaches").available == 2 - i);
+                }
+                hero->ReceiveHit({{"damage", 10000}});
+                retryStage();
+                CHECK(app.Items().Count("Peach") == 0);
+                CHECK(flow.CurrentScene()->Phases().Objectives().at("Peaches").current == 0);
+            }
+        }
+        app.Shutdown();
+        fs::remove_all(temp);
+        std::cout << "Drop retries passed" << std::endl;
+        return 0;
     }
     auto* field = dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene());
     CHECK(field && !field->LayoutBlocked() && field->AllowsPause() && std::string_view(field->GetSceneID()) == "Field");

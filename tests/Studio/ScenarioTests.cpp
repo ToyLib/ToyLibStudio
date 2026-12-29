@@ -18,6 +18,7 @@
 #include "KitPhase/PhaseController.h"
 #include "../../Game/ProjectData.h"
 #include "KitScene/IScene.h"
+#include "KitScene/SceneLayoutDocument.h"
 #include <fstream>
 #include <filesystem>
 #include "Utils/JsonHelper.h"
@@ -733,6 +734,18 @@ void PhaseEditing()
     fs::copy_file(root / "Textures/Items/Peach.png", temp / "Textures/Items/Peach.png");
     fs::copy_file(root / "Objects/Peach.json", temp / "Objects/Peach.json");
     fs::copy_file(root / "Scenes/Field/Layout.json",scene / "Layout.json");
+    auto source = LoadSceneLayout((scene / "Layout.json").string());
+    CHECK(source);
+    auto layout = source->desc;
+    layout.dropPools.front().object = "Object/Missing";
+    CHECK(!SaveSceneLayout(phasePaths, *source, layout));
+    layout.dropPools.front().object = "Object/Peach";
+    layout.spawners.front().sampleCount = 4;
+    CHECK(SaveSceneLayout(phasePaths, *source, layout));
+    const auto saved = LoadSceneLayout(source->path);
+    CHECK(saved && saved->desc == layout);
+    CHECK(!SaveSceneLayout(phasePaths, *source, source->desc));
+    CHECK(LoadSceneLayout(source->path)->desc == layout);
     PhaseDraft draft;
     draft.Open(phasePaths, scene);
     CHECK(draft.Dirty() && draft.data.initial == "Start");

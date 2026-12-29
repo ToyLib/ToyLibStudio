@@ -1,4 +1,5 @@
 #include "KitPhase/PhaseJson.h"
+#include "KitSpawn/SpawnDifficultyDesc.h"
 #include "KitObject/ObjectJson.h"
 #include "KitCharacter/Definition/CharacterFile.h"
 #include "Environment/TimeOfDaySystem.h"
@@ -139,6 +140,15 @@ static void CheckDropPlan()
     std::string error;
     auto saved = ParseSceneLayoutDocument("Game/OniTaiji/KitGear/Scenes/Field/Layout.json", SceneLayoutJson(layout), error);
     CHECK(saved && saved->desc == layout);
+    for (double ratio : {0.0, 0.5, 1.0})
+    {
+        auto adjusted = layout.spawners;
+        for (auto& group : adjusted)
+        {
+            SpawnDifficultyDesc{ratio}.Apply(group);
+        }
+        CHECK(PlanSpawns(adjusted, layout.dropPools, 42) == PlanSpawns(layout.spawners, layout.dropPools, 42));
+    }
     std::set<std::pair<size_t, size_t>> seen;
     for (unsigned seed = 0; seed < 100; ++seed)
     {

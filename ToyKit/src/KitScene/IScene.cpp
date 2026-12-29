@@ -169,6 +169,22 @@ void IScene::Init(const SceneContext& ctx)
         {
             mPendingInteraction = 0;
             mEvents->EndPhase();
+            mPendingDrops.clear();
+            mCarriers.clear();
+            for (const auto& [key, pool] : mDropSources)
+            {
+                if (auto it = mCollectibles.find(key); it != mCollectibles.end())
+                {
+                    it->second->Despawn();
+                    mCollectibles.erase(it);
+                    --mDropProgress.at(pool).available;
+                }
+                mPlaced.erase(key);
+                mPreviewTargets.erase(&mDropPlacements.at(key).position);
+                mCollected.erase(key);
+            }
+            mDropSources.clear();
+            mDropPlacements.clear();
             EmitSignal(Events::Phase::Exited, {{"sceneId",id},{"phaseId",before}});
         }
         const auto& phase = *mPhases.State();
@@ -547,6 +563,10 @@ void IScene::StartPhases(const SceneDefinitionResolver& resolver)
     {
         auto phases = resolver.Phases(std::exchange(mCodePhases, {}), GetSceneLayoutDesc(),
             mEvents->Registry(), [this](const std::string& id) { return GetScenario(id); });
+        if (!phases && GetSceneLayoutDesc() && !GetSceneLayoutDesc()->dropPools.empty())
+        {
+            throw std::invalid_argument("Drop pools require a phase definition");
+        }
         if (phases)
         {
             if (const auto* layout = GetSceneLayoutDesc())

@@ -196,7 +196,11 @@ void IScene::PlaceDrops()
             return true;
         }
         const auto pool = std::ranges::find(pools, drop.pool, &DropPoolDesc::id);
-        const auto key = "Drop_" + drop.pool + "_" + std::to_string(id);
+        auto key = "Drop_" + drop.pool + "_" + std::to_string(id);
+        while (mPlaced.contains(key) || mCollected.contains(key))
+        {
+            key += "_";
+        }
         auto& item = mDropPlacements[key];
         item.targetId = key;
         item.type = pool->object;
