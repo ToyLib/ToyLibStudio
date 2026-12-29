@@ -815,12 +815,38 @@ void Scenarios()
         {"id":"a","text":"x","camera":{"position":"Cam","lookAt":{"actor":"A"}}}]})");
     CHECK(atOrigin.lines.at("a").camera->offset[1] == 0.f);
     const auto& talk = catalog.Get("MasterTalk");
-    const auto& greeting = talk.lines.at(talk.start);
-    CHECK(greeting.Message().starts_with("師匠「"));
-    CHECK(greeting.text.find("犬丸が仲間") != std::string::npos);
-    const auto& reply = talk.lines.at(greeting.routes.front().next);
-    CHECK(reply.speaker == "桃太郎");
-    const auto& offer = talk.lines.at(reply.routes.front().next);
+    const auto checkRecruitment = [](const auto& scenario, const std::string& name, const std::string& travel)
+    {
+        auto id = scenario.start;
+        bool freed{}, offered{}, pledged{}, joined{};
+        for (size_t i = 0; i < scenario.lines.size() && id != travel; ++i)
+        {
+            const auto& line = scenario.lines.at(id);
+            CHECK(line.choices.empty() && line.routes.size() == 1);
+            if (line.text.find("呪い") != std::string::npos)
+            {
+                freed = true;
+            }
+            if (line.speaker == "桃太郎" && line.text.find("きびだんご") != std::string::npos)
+            {
+                CHECK(freed);
+                offered = true;
+            }
+            if (offered && line.speaker == name)
+            {
+                pledged = true;
+            }
+            if (line.text == name + "が仲間になった！")
+            {
+                CHECK(pledged && !joined);
+                joined = true;
+            }
+            id = line.routes.front().next;
+        }
+        CHECK(joined && id == travel);
+    };
+    checkRecruitment(talk, "犬丸", "offer");
+    const auto& offer = talk.lines.at("offer");
     CHECK(offer.choices.size() == 2);
     CHECK(offer.defaultChoice == 1 && offer.choices.at(offer.defaultChoice) == "まだ行かない");
     CHECK(offer.routes.at(0).emission->event == "OniTaiji.GoSnow");
@@ -828,15 +854,13 @@ void Scenarios()
     CHECK(later.routes.front().next.empty() && !later.routes.front().emission);
 
     const auto& snow = catalog.Get("SnowMasterTalk");
-    const auto& bird = snow.lines.at(snow.start);
-    CHECK(bird.text.find("翡翠") != std::string::npos && bird.text.find("仲間") != std::string::npos);
-    const auto& back = snow.lines.at(bird.routes.front().next);
+    checkRecruitment(snow, "翡翠", "return");
+    const auto& back = snow.lines.at("return");
     CHECK(back.speaker == "師匠" && back.choices.size() == 3);
     CHECK(back.routes.at(2).emission->event == "OniTaiji.GoMountain");
     const auto& mountain = catalog.Get("MountainMasterTalk");
-    const auto& monkey = mountain.lines.at(mountain.start);
-    CHECK(monkey.text.find("猿吉も仲間") != std::string::npos);
-    const auto& summit = mountain.lines.at(monkey.routes.front().next);
+    checkRecruitment(mountain, "猿吉", "summit");
+    const auto& summit = mountain.lines.at("summit");
     CHECK(summit.choices.size() == 3 && summit.defaultChoice == 1);
     CHECK(summit.routes.at(0).emission->event == "OniTaiji.GoSnow");
     CHECK(summit.routes.at(2).emission->event == "OniTaiji.GoOnigashima");

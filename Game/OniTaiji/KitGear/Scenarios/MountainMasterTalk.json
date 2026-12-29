@@ -1,11 +1,46 @@
 {
   "eventID": "MountainMasterTalk",
-  "start": "joined",
+  "start": "release",
   "nodes": [
     {
-      "id": "joined",
+      "id": "release",
+      "speaker": "猿吉",
+      "text": "おっ、指が開く！　この棒から手を離せたぞ！\n止めようったって、止まらなかったんだ。",
+      "next": "curse"
+    },
+    {
+      "id": "curse",
       "speaker": "師匠",
-      "text": "猿吉も仲間になったぞ。鬼ヶ島では犬丸、翡翠、猿吉が力を貸してくれる。",
+      "text": "鬼の呪いが解けたんじゃ。\nようやくその手で、好きなものをつかめるな。",
+      "next": "dango"
+    },
+    {
+      "id": "dango",
+      "speaker": "桃太郎",
+      "text": "じゃあ、猿吉。こいつを受け取って！\nばあさまのきびだんごだよ。",
+      "next": "promise"
+    },
+    {
+      "id": "promise",
+      "speaker": "猿吉",
+      "text": "ほいっと！　……うまいっ！\nなあ、もうひとつ、もらえねえか？",
+      "next": "share"
+    },
+    {
+      "id": "share",
+      "speaker": "桃太郎",
+      "text": "あとはひとつだけだ。半分こでいいかい？",
+      "next": "pledge"
+    },
+    {
+      "id": "pledge",
+      "speaker": "猿吉",
+      "text": "よし、半分こだ！　鬼ヶ島でも、\nおまえの背負う荷物はおいらが半分持つぜ！",
+      "next": "joined"
+    },
+    {
+      "id": "joined",
+      "text": "猿吉が仲間になった！",
       "next": "summit"
     },
     {

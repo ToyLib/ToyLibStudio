@@ -1,11 +1,40 @@
 {
   "eventID": "SnowMasterTalk",
-  "start": "joined",
+  "start": "thaw",
   "nodes": [
     {
-      "id": "joined",
+      "id": "thaw",
+      "speaker": "翡翠",
+      "text": "……聞こえる。雪の降る音まで。\nずっと、鬼の声が頭の中で響いていたの。",
+      "next": "curse"
+    },
+    {
+      "id": "curse",
       "speaker": "師匠",
-      "text": "翡翠の呪いが解けて、仲間になったぞ。山岳からは犬丸と翡翠が一緒じゃ。",
+      "text": "ほれ、羽根の黒い印も消えた。\nもう呪いに操られることはないぞ。",
+      "next": "dango"
+    },
+    {
+      "id": "dango",
+      "speaker": "桃太郎",
+      "text": "おかえり、翡翠。きびだんごをどうぞ。\n懐に入れてたから、まだ少し温かいよ。",
+      "next": "promise"
+    },
+    {
+      "id": "promise",
+      "speaker": "翡翠",
+      "text": "……ほんとうだ。ふふっ、くちばしに\nきびの粒がくっついちゃった。",
+      "next": "pledge"
+    },
+    {
+      "id": "pledge",
+      "speaker": "翡翠",
+      "text": "桃太郎、私も一緒に行くわ。\n山道で迷ったら、空から道を教えてあげる。",
+      "next": "joined"
+    },
+    {
+      "id": "joined",
+      "text": "翡翠が仲間になった！",
       "next": "return"
     },
     {
