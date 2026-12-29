@@ -294,6 +294,8 @@ void CheckPlayerSkills(toy::Application& app)
     const auto heal = toy::InputState::FromPressed({toy::Button::L2, toy::Button::X});
     const auto fire = toy::InputState::FromPressed({toy::Button::L2, toy::Button::Y});
     auto& body = first.GetBody();
+    first.ProcessInput(heal);
+    CHECK(!body.IsAttacking() && firstMp->pool.Value() == 100 && firstMp->cooldown.IsReady());
     {
         const auto unknown = static_cast<GameplayEffectType>(999);
         const int maximum = std::numeric_limits<int>::max();

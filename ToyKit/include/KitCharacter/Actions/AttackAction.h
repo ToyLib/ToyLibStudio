@@ -181,10 +181,15 @@ protected:
     virtual runtime::AbilityResource& Resource() const = 0;
     virtual float Cost() const = 0;
     virtual float CooldownSeconds() const = 0;
+    virtual bool CanCast(const Character&) const { return true; }
 
 private:
     bool Begin(Character& body, const ColliderComponent* target) final
     {
+        if (!CanCast(body))
+        {
+            return false;
+        }
         return Resource().TryUse(Cost(), CooldownSeconds(), [&] {
             return runtime::AttackAction::Begin(body, target);
         });
