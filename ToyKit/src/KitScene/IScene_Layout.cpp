@@ -1,4 +1,5 @@
 #include "KitScene/IScene.h"
+#include "Audio/SoundComponent.h"
 #include "Graphics/Mesh/MeshComponent.h"
 #include "KitScene/SceneDefinitionResolver.h"
 #include "Utils/Log.h"
@@ -35,6 +36,25 @@ ActorHandle IScene::PlacedActor(const std::string& id) const
 {
     const auto it = mPlaced.find(id);
     return it == mPlaced.end() ? ActorHandle{} : it->second.actor;
+}
+
+bool IScene::SetPlacementSoundEnabled(const std::string& id, bool enabled)
+{
+    auto* actor = PlacedActor(id).Resolve();
+    auto* sound = actor ? actor->GetComponent<SoundComponent>() : nullptr;
+    if (!sound)
+    {
+        return false;
+    }
+    if (!enabled)
+    {
+        sound->Stop();
+    }
+    else if (!sound->IsPlaying())
+    {
+        sound->Play();
+    }
+    return true;
 }
 
 bool IScene::SetPlacementActive(const std::string& id, bool active)

@@ -162,6 +162,8 @@ void Placement(const PlacementDesc& item, std::string_view key)
     Require(!item.patrolGroup.empty() || item.patrolSpeed == defaults.patrolSpeed,
             "patrolSpeed requires patrolGroup");
     const bool capture = key == "staticObjects" && item.type.starts_with("Capture/");
+    Require(item.playSoundOnSpawn || (key == "staticObjects" && item.type.starts_with("Object/")),
+            "playSoundOnSpawn requires a placed Object");
     Require(capture || !item.worldSurface.has_value(), "worldSurface requires a capture");
     Require(capture || item.captureTarget == defaults.captureTarget, "captureTarget requires a capture");
     Require(capture || item.captureId.empty(), "captureId requires a capture");

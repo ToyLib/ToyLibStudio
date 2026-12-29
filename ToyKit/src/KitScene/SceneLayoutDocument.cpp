@@ -286,7 +286,7 @@ PlacementDesc ReadPlacement(const Json& obj, bool typed)
 {
     PlacementDesc item;
     detail::CheckKeys(obj, {"position", "type", "scale", "rotation", "onTop", "patrolGroup", "patrolSpeed", "targetId",
-        "captureId", "captureTarget", "worldSurface"});
+        "captureId", "captureTarget", "worldSurface", "playSoundOnSpawn"});
     if (typed)
     {
         item.type = obj.at("type").get<std::string>();
@@ -320,6 +320,7 @@ PlacementDesc ReadPlacement(const Json& obj, bool typed)
     {
         item.patrolSpeed = ReadNumber(obj, "patrolSpeed");
     }
+    item.playSoundOnSpawn = obj.value("playSoundOnSpawn", true);
     item.captureTarget = obj.value("captureTarget", item.captureTarget);
     if (obj.contains("worldSurface"))
     {
