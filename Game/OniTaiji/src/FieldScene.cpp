@@ -1,4 +1,5 @@
 #include "ToyLib.h"
+#include "Graphics/Light/PointLightComponent.h"
 #include "FieldScene.h"
 
 namespace onitaiji {
@@ -35,6 +36,27 @@ void FieldScene::SpawnCharacters()
             }
         });
     BindGuardian();
+    for (const auto& pool : GetSceneLayoutDesc()->dropPools)
+    {
+        if (pool.id != "FieldPeaches")
+        {
+            continue;
+        }
+        for (const auto& type : {"Bunny", "Cactoro"})
+        {
+            OnEnemySpawned(type, [this](toy::kit::Character& enemy)
+            {
+                if (CarriesDrop(enemy.GetTargetHandle().InstanceId()))
+                {
+                    auto* light = enemy.GetActorHandle().Resolve()->CreateComponent<toy::PointLightComponent>();
+                    light->SetLocalOffset(Vector3{0.f, 1.f, 0.f});
+                    light->SetColor(Vector3{1.f, .12f, .38f});
+                    light->SetIntensity(3.f);
+                    light->SetRadius(4.f);
+                }
+            });
+        }
+    }
     if (GetSceneLayoutDesc()->debugDraw)
     {
         mPlayer->EnableSensorDebugLines();

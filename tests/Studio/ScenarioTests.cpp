@@ -351,7 +351,7 @@ void IntegratedWorkspace()
     villager.interaction = character::ReadCharacter(actors / "Master.json").interaction;
     villager.sceneSlots = {{{"Attack.Hit", {{"amount", 19}}, 2}, {SourceKind::Self}}, {{"Character.Damaged"}, {SourceKind::Definition, "Momotaro"}}};
     villager.sceneSlots.push_back({{"Item.Collected"}, {SourceKind::Definition, "Object/Peach"}});
-    villager.sceneSlots.push_back({{"Item.Collected"}, {SourceKind::Placement, "Peach1"}});
+    villager.sceneSlots.push_back({{"Item.Collected"}, {SourceKind::Placement, "Noriko1"}});
     character::SaveCharacter(game_entry::ProjectData(game), actors, villager, &original);
     auto invalid = villager;
     invalid.sceneSlots.back().source.id = "MissingSource";
@@ -737,7 +737,10 @@ void PhaseEditing()
     draft.Open(phasePaths, scene);
     CHECK(draft.Dirty() && draft.data.initial == "Start");
     const SceneAudioDesc music{BGMMode::Play, "Definitions/BGM/Boss.ogg", .65f, 1.5f};
-    draft.data.phases.at("Start").bgm = music;
+    auto& start = draft.data.phases.at("Start");
+    start.bgm = music;
+    start.spawners = {{"BunnyCamp", SpawnerState::Once}, {"CactoroCamp", SpawnerState::Once}};
+    start.interactions["Object/Peach"] = true;
     draft.Save(phasePaths, ScenarioEventsForTests());
     draft.Open(phasePaths, scene);
     CHECK(draft.data.phases.at("Start").bgm == music);
@@ -779,12 +782,14 @@ void PhaseEditing()
     talk.SetState("Master",NPCState::Present);
     talk.SetState("Noriko1",NPCState::Absent);
     talk.SetState("BunnyCamp",SpawnerState::Once);
+    CHECK(rejects([&] { draft.Save(phasePaths, ScenarioEventsForTests()); }));
+    talk.SetState("BunnyCamp",SpawnerState::Inactive);
     CHECK(rejects([&] { draft.Save(toy::kit::DefinitionPaths(temp, {temp, {{"Scenarios", "Missing"}}}), ScenarioEventsForTests()); }));
     draft.Save(phasePaths, ScenarioEventsForTests());
     CHECK(fs::exists(scene / "Phases.json.bak01"));
     draft.Open(phasePaths, scene);
     CHECK(draft.data.phases.at("Field").transitions[0].when.count == 3);
-    CHECK(draft.data.phases.at("Talk").spawners.at("BunnyCamp") == SpawnerState::Once);
+    CHECK(draft.data.phases.at("Field").spawners.at("BunnyCamp") == SpawnerState::Once);
     CHECK(!draft.data.phases.at("Talk").npcs.contains("Noriko1"));
     CHECK(draft.data.phases.at("Talk").npcs.at("Noriko2") == NPCState::Present);
     draft.data.phases.at("MidBoss").transitions.clear();

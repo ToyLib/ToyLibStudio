@@ -3,7 +3,7 @@
 シーンの `Layout.json` と同じディレクトリに `Phases.json` を置くと、入場時に
 `initial` で指定したフェーズが始まります。ファイルのないシーンにはフェーズがありません。
 
-[鬼退治の草原](../../Game/OniTaiji/KitGear/Scenes/Field/Phases.json) では、桃を3個拾うと中ボスが登場します。中ボスを倒すと師匠に話しかけられます。会話本文と選択肢は [MasterTalk](../../Game/OniTaiji/KitGear/Scenarios/MasterTalk.json) で編集します。
+[鬼退治の草原](../../Game/OniTaiji/KitGear/Scenes/Field/Phases.json) では、桃色に光る敵が落とした桃を3個拾うと中ボスが登場します。中ボスを倒すと師匠に話しかけられます。会話本文と選択肢は [MasterTalk](../../Game/OniTaiji/KitGear/Scenarios/MasterTalk.json) で編集します。
 
 ## 全達成と進捗
 
@@ -78,7 +78,7 @@ Environment の空や照明は、シーンで設定した時刻ごとの演出�
 
 各フェーズの `transitions` に次の形式で条件を追加します。
 
-- `{"event":"Item.Collected","filter":{"itemId":"Peach"},"count":3,"next":"MidBoss"}` は桃の取得だけを3回数えます。
+- `{"event":"Item.Collected","filter":{"itemId":"Peach","dropId":"FieldPeaches"},"count":3,"next":"MidBoss"}` は指定した敵が落とした桃の取得だけを3回数えます。
 - `{"event":"Character.Died","filter":{"role":"Enemy"},"count":10,"next":"MasterEvent"}` は敵の死亡だけを10回数えます。
 - `{"event":"Scenario.Finished","filter":{"eventID":"Intro"},"next":"Battle"}` は Intro の会話が完了すると遷移します。
 

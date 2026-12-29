@@ -88,10 +88,8 @@ int main(int argc, char** argv)
         CHECK(layout);
         auto expanded = layout->desc;
         auto& objects = expanded.staticObjects;
-        auto fruit = std::ranges::find(objects, "Object/Peach", &PlacementDesc::type);
-        CHECK(fruit != objects.end());
-        const auto peach = *fruit;
-        std::erase_if(objects, [](const auto& item) { return item.type == "Object/Peach"; });
+        expanded.dropPools.clear();
+        const PlacementDesc peach{.type = "Object/Peach", .onTop = true};
         for (int i = 0; i < peachCount; ++i)
         {
             auto copy = peach;
@@ -105,6 +103,7 @@ int main(int argc, char** argv)
         CHECK(phases.placements.objectTypes.size() == 101);
         auto& collect = phases.data.phases.at("Exploration");
         CHECK(collect.interactions.size() == 1 && collect.transitions.size() == 1);
+        collect.transitions.front().when.filter.erase("dropId");
         collect.transitions.front().when.count = peachCount;
         phases.Save(project, ProjectEvents(project));
     }
@@ -593,7 +592,13 @@ int main(int argc, char** argv)
     const auto* layout = field->GetSceneLayoutDesc();
     CHECK(layout && layout->player);
     for (int i = 0; i < 20; ++i) step();
-    CHECK(enemies().size() == 11); // Normal では 7 地点から 6、6 地点から 5 を使用。
+    CHECK(enemies().size() == 10);
+    const bool shortRoute = mode == "--recruit";
+    if (peachCount == 3)
+    {
+        CHECK(field->Drops("FieldPeaches").remaining == 10);
+        CHECK(std::ranges::count_if(enemies(), [&](auto h) { return field->CarriesDrop(h.InstanceId()); }) == 3);
+    }
     std::set<uint64_t> defeated, reported;
     std::set<uint64_t> exited;
     auto onExited = [&](const Event& event) {
@@ -608,12 +613,18 @@ int main(int argc, char** argv)
     };
     auto deaths = flow.GetEventBus().ConnectSlot(Events::Character::Died, onDied);
     auto travel = flow.GetEventBus().ConnectSlot("OniTaiji.GoSnow", [&](const Event&) { ++goSnow; });
-    for (int i = 0; i < 10; ++i)
+    for (int i = 0; i < (shortRoute ? 3 : 10); ++i)
     {
         CHECK(!master(field));
         auto live = enemies();
         CHECK(!live.empty());
         auto victim = i % 2 ? live.back() : live.front();
+        if (shortRoute)
+        {
+            auto carrier = std::ranges::find_if(live, [&](auto h) { return field->CarriesDrop(h.InstanceId()); });
+            CHECK(carrier != live.end());
+            victim = *carrier;
+        }
         CHECK(defeated.insert(victim.InstanceId()).second);
         victim.Resolve()->ReceiveHit({{"damage",10000}});
         CHECK(victim.Resolve()->IsDefeated());
@@ -644,11 +655,22 @@ int main(int argc, char** argv)
         CHECK(mesh && mesh->IsVisible() && mesh->GetMesh() && !mesh->GetMesh()->GetVertexArray().empty());
         CHECK(peaches.emplace(item.targetId, binding->prefab).second);
     }
+    if (peachCount == 3)
+    {
+        CHECK(field->Drops("FieldPeaches").remaining == (shortRoute ? 7 : 0));
+        CHECK(field->Drops("FieldPeaches").available == 3);
+        for (const auto& [id, item] : field->DropPlacements())
+        {
+            CHECK(field->PlacedPrefab(id).Resolve());
+            peaches.emplace(id, field->PlacedPrefab(id));
+        }
+    }
     CHECK(peaches.size() == peachCount);
     auto pickup = flow.GetEventBus().ConnectSlot(Events::Item::Collected, [&](const Event& e) {
         if (std::get<std::string>(e.payload.at("itemId")) != "Peach") return;
         CHECK(std::get<std::string>(e.payload.at("collectorId")) == "Momotaro");
         CHECK(e.source.definitionId == "Object/Peach");
+        CHECK(e.payload.contains("dropId") == (peachCount == 3));
         CHECK(picked.insert(e.source.placementId).second && instances.insert(e.source.instanceId).second);
         CHECK(!peaches.at(e.source.placementId).Resolve());
         peaches.erase(e.source.placementId);

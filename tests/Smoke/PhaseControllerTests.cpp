@@ -46,16 +46,9 @@ static void CheckField(const std::string& scene, const std::string& scenario)
         const auto object = ReadObject("Game/OniTaiji/KitGear/Objects/Peach.json");
         CHECK(object.interaction && !object.interaction->enabled && object.interaction->itemId == "Peach");
         interactions.emplace("Object/Peach", *object.interaction);
-        int count = 0;
-        for (const auto& item : layout->desc.staticObjects)
-        {
-            if (item.type != "Object/Peach") continue;
-            CHECK(!item.targetId.empty());
-            ++count;
-            for (const auto& [id, state] : document.phases)
-                CHECK(state.InteractionEnabled(item.targetId, *object.interaction, item.type) == (id == "Exploration"));
-        }
-        CHECK(count == 3);
+        CHECK(std::ranges::none_of(layout->desc.staticObjects, [](const auto& item) { return item.type == "Object/Peach"; }));
+        CHECK(layout->desc.dropPools.size() == 1 && layout->desc.dropPools.front().count == 3);
+        ValidateDropPhases(document, layout->desc.dropPools, interactions);
     }
     document.ValidateInteractions(interactions, {{"Object/Peach", "Object/Peach"}}, [&](const auto& id) { return id == scenario; });
     for (const auto& [id, phase] : document.phases)
@@ -73,7 +66,7 @@ static void CheckField(const std::string& scene, const std::string& scenario)
     for (const auto& id : enemies)
     {
         const auto expected = (id == "InumaruBoss" || id == "HisuiBoss") ? SpawnerState::Inactive
-            : scene == "Snow" ? SpawnerState::Once : SpawnerState::Active;
+            : SpawnerState::Once;
         CHECK(phases.State()->Spawner(id) == expected);
     }
     for (const auto& id : npcs) CHECK(phases.State()->Present(id) == (id != "Master"));
@@ -81,7 +74,8 @@ static void CheckField(const std::string& scene, const std::string& scenario)
     if (scene == "Field")
     {
         CHECK(phases.Current() == "Exploration");
-        const Event peach{.name="Item.Collected", .payload={{"itemId","Peach"}}};
+        CHECK(!phases.HandleEvent({.name="Item.Collected", .payload={{"itemId","Peach"}}}));
+        const Event peach{.name="Item.Collected", .payload={{"itemId","Peach"}, {"dropId","FieldPeaches"}}};
         CHECK(!phases.HandleEvent(peach));
         CHECK(!phases.HandleEvent({.name="Item.Collected", .payload={{"itemId","Apple"}}}));
         CHECK(!phases.HandleEvent(peach) && phases.Current() == "Exploration");
