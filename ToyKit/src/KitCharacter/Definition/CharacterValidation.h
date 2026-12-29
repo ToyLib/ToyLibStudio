@@ -24,12 +24,14 @@ inline void ValidateCharacterAsset(const std::string& text)
     }
 }
 
-inline void ValidateCollider(const Collider& box)
+inline void ValidateCollider(const Collider& box, bool boneLocal = false)
 {
+    // ボーン座標の半径はモデル境界の倍率と異なり、骨格の単位に依存する。
+    const float minimum = boneLocal ? .0001f : .01f;
     for (size_t i = 0; i < box.offset.size(); ++i)
     {
         if (!(box.offset[i] >= -20.f && box.offset[i] <= 20.f &&
-              box.scale[i] >= .01f && box.scale[i] <= 10.f))
+              box.scale[i] >= minimum && box.scale[i] <= 10.f))
         {
             throw std::runtime_error("Invalid character collider offset or scale.");
         }
@@ -176,7 +178,7 @@ inline void ValidateCharacterBody(const CharacterDesc& desc)
         {
             throw std::runtime_error("Missing or duplicate collider ID: " + part.id);
         }
-        ValidateCollider(part.box);
+        ValidateCollider(part.box, !part.bone.empty());
     };
     if (desc.hurtboxes.empty())
     {

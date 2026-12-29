@@ -57,6 +57,7 @@
 #include "../../ToyKitGear/Apps/CharacterDesigner/LightPanel.h"
 #include <imgui.h>
 #include "../../Game/OniTaiji/src/FieldScene.h"
+#include "Physics/BoundingVolumeComponent.h"
 #include <iostream>
 #include <filesystem>
 
@@ -71,6 +72,48 @@ struct TestProjectile : Projectile
 };
 
 // 保存済みのキャラクター定義は変更せず、ゲームと同じマウントと生成経路を通す。
+void CheckSwordSwing(toy::Application& app, int hz, bool behind)
+{
+    using namespace toy::kit::character;
+    const auto data = ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json");
+    const auto melee = std::ranges::find(data.actions, "ToyKit.Melee", &SkillDesc::id);
+    CHECK(melee != data.actions.end());
+    Character hero(&app, MakePlayerCreateInfo(data));
+    Character enemy(&app, MakeEnemyCreateInfo(ReadCharacter("Game/OniTaiji/KitGear/Characters/Orc.json"), EnemyTargeting::Fixed));
+    hero.Gravity()->SetTickEnabled(false);
+    enemy.Gravity()->SetTickEnabled(false);
+    enemy.SetPosition(hero.GetForward() * (behind ? -2.5f : 2.5f));
+    const auto* skin = hero.GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>();
+    CHECK(skin && hero.Hitboxes().size() == 1);
+    int hits{};
+    enemy.OnAttackReceived().Connect([&](const AttackReceivedEvent&)
+    {
+        ++hits;
+    });
+    const auto clips = data.ResolvePlayerMotions();
+    hero.PlayAnimation(clips.idle);
+    const float dt = 1.f / hz;
+    app.GetActorManager()->Update(dt, false);
+    CHECK(hero.PlayAttack(clips.attack, clips.idle, {melee->start, melee->end}));
+    int samples{};
+    for (int frame = 0; frame < hz * 2; ++frame)
+    {
+        app.GetActorManager()->Update(dt, false);
+        app.GetPhysWorld()->Step();
+        if (hero.IsAttackColliderActive())
+        {
+            Matrix4 sword;
+            CHECK(skin->BoneWorld("sword", sword));
+            const auto box = hero.Hitboxes().front()->GetBoundingVolume()->GetOBB();
+            const auto center = Vector3::Transform(Vector3(0, .0095f, 0), sword);
+            CHECK((box->pos - center).Length() < .001f);
+            CHECK(std::abs(Vector3::Dot(box->axisY, Vector3::Normalize(sword.GetYAxis()))) > .999f);
+            ++samples;
+        }
+    }
+    CHECK(samples >= 2 && hits == (behind ? 0 : 1) && !hero.IsAttackColliderActive());
+}
+
 void CheckPlayerCombat(toy::Application& app)
 {
     struct Field : onitaiji::FieldScene
@@ -750,7 +793,7 @@ void CheckPlayerDesigner(toy::Application& app, bool draft)
         test.Update(.01f);
     }
     CHECK(test.Body().IsAttackColliderActive());
-    CHECK(motion->GetNormalizedTime() >= .30f && motion->GetNormalizedTime() < .55f);
+    CHECK(motion->GetNormalizedTime() >= .52f && motion->GetNormalizedTime() < .75f);
     auto* flash = test.Body().GetActorHandle().Resolve()->GetComponent<toy::PointLightComponent>();
     CHECK(flash && !flash->IsEnabled());
     test.Body().OnAttackHit().Emit({target->GetActorHandle().Resolve(), target->GetPosition(), 10, 90});
@@ -3659,6 +3702,13 @@ struct SmokeApp : toy::Application
             audio.SetMusicEnabled(false);
             CHECK(!SceneAudio::Play(audio, MusicLayer::Scene, song));
             audio.SetMusicEnabled(true);
+        }
+        for (int hz : {20, 60})
+        {
+            CheckSwordSwing(*this, hz, false);
+            GetActorManager()->Finalize();
+            CheckSwordSwing(*this, hz, true);
+            GetActorManager()->Finalize();
         }
         CheckPlayerCombat(*this);
         GetActorManager()->Finalize();

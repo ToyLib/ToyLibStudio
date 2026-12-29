@@ -25,7 +25,7 @@
         "path": "Definitions/SE/Shake.wav",
         "volume": 0.5
       },
-      "end": 0.550000011920929,
+      "end": 0.75,
       "flashSeconds": 0.11999999731779099,
       "hit": {
         "path": "Definitions/SE/Attack.wav",
@@ -41,7 +41,7 @@
       "usableFromMenu": false,
       "light": "SwordHit",
       "range": 3.0,
-      "start": 0.30000001192092896,
+      "start": 0.52,
       "trail": true,
       "type": "Melee"
     },
@@ -155,17 +155,17 @@
     "hitboxes": [
       {
         "id": "attack",
-        "bone": "",
+        "bone": "sword",
         "box": {
           "offset": [
             0.0,
-            0.0,
-            1.0800000429153442
+            0.0095,
+            0.0
           ],
           "scale": [
-            0.6000000238418579,
-            1.0,
-            0.8999999761581421
+            0.0025,
+            0.0085,
+            0.0025
           ]
         }
       }

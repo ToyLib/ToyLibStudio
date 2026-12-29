@@ -1013,9 +1013,12 @@ struct Workspace final : studio::assets::Editor
                     }
                     ImGui::EndCombo();
                 }
-                ImGui::DragFloat3(Label("Offset"), part.box.offset.data(), .01f, -20.f, 20.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-                ImGui::DragFloat3(Label(part.bone.empty() ? "Scale" : "Radius"), part.box.scale.data(),
-                                  .01f, .01f, 10.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+                const bool boneLocal = !part.bone.empty();
+                const float step = boneLocal ? .0001f : .01f;
+                const char* format = boneLocal ? "%.4f" : "%.2f";
+                ImGui::DragFloat3(Label("Offset"), part.box.offset.data(), step, -20.f, 20.f, format, ImGuiSliderFlags_AlwaysClamp);
+                ImGui::DragFloat3(Label(boneLocal ? "Radius" : "Scale"), part.box.scale.data(),
+                                  step, step, 10.f, format, ImGuiSliderFlags_AlwaysClamp);
                 if constexpr (std::is_same_v<Part, toy::kit::HurtboxDesc>)
                 {
                     ImGui::DragFloat(Label("Damage multiplier"), &part.damageMultiplier, .05f, 0.f, FLT_MAX,
