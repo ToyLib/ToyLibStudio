@@ -50,6 +50,11 @@ void ColliderComponent::UpdateDebugColor()
 // 境界は Collider と同時に破棄し、所有 Actor の姿勢変更だけを転送する。
 void ColliderComponent::OnTransformChanged()
 {
+    if (mBoxWorldProvider)
+    {
+        RefreshBoxWorld();
+        return;
+    }
     mBoundingVolume->OnTransformChanged();
     if (HasFlag(C_GROUND))
     {
@@ -57,9 +62,25 @@ void ColliderComponent::OnTransformChanged()
     }
 }
 
+void ColliderComponent::SetBoxWorldProvider(BoxWorldProvider provider)
+{
+    mBoxWorldProvider = std::move(provider);
+    mBoxWorldValid = true;
+    OnTransformChanged();
+}
+
+void ColliderComponent::RefreshBoxWorld()
+{
+    if (mBoxWorldProvider && mEnabled && IsAttached() && GetOwner()->GetState() != Actor::State::Dead)
+    {
+        Matrix4 world;
+        mBoxWorldValid = mBoxWorldProvider(world) && mBoundingVolume->ApplyBoxWorld(world);
+    }
+}
+
 bool ColliderComponent::GetEnabled() const
 {
-    return mEnabled && IsAttached() && GetOwner()->GetState() != Actor::State::Dead;
+    return mEnabled && mBoxWorldValid && IsAttached() && GetOwner()->GetState() != Actor::State::Dead;
 }
 
 void ColliderComponent::Collided(ColliderComponent* other)

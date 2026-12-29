@@ -37,3 +37,19 @@ Enter でポーズし、解除後に時計が進むこと、時間切れとク�
 ## 次に読む
 
 [同じ星を Raw・ToyKit・Gear で動かす](../examples/star-relay.md) · [描画先とポスト処理](../reference/toylib/06-render.md) · [GPU 計算の実例](../../Game/FirstLight/FirstLight.cpp)
+
+### ボーンに判定箱を追従させる
+
+移動するトリガーの ColliderComponent に、ローカルの箱とワールド行列の取得処理を設定する。skin は同じ Actor 上の SkeletalMeshComponent で、判定を使う間は生存させる。
+
+```cpp
+weapon->SetIsTrigger(true);
+weapon->GetBoundingVolume()->ComputeBoundingVolume(
+    Vector3(-0.1f, 0, -0.1f), Vector3(0.1f, 2, 0.1f));
+weapon->SetBoxWorldProvider([skin](Matrix4& world)
+{
+    return skin->BoneWorld("Kanabo", world);
+});
+```
+
+取得処理は登録時、Actor の姿勢変更時、PhysWorld::Step の判定前に実行される。行列にはモデルと Actor の変換を含め、せん断を含めない。取得処理内で物理オブジェクトの追加・削除を行わない。取得失敗や軸の倍率がゼロの場合は判定を休止し、次回の更新で再試行する。SetBoxWorldProvider({}) で通常の Actor 追従に戻る。対象は箱の OBB とそのデバッグ表示で、地形ポリゴンには適用しない。

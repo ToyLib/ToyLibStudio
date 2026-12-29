@@ -433,7 +433,7 @@ void Prefab::DetectCollisionEvents()
         {
             continue;
         }
-        mOnCollision.Emit(CollisionEvent{ other });
+        mOnCollision.Emit(CollisionEvent{other, body});
         if (!IsActive())
         {
             break;

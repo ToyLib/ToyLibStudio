@@ -1,3 +1,4 @@
+#include "ToyLib.h"
 #include "KitCharacter/Behavior/StateGraphJson.h"
 #include "KitCharacter/Asset/CharacterAsset.h"
 #include "KitCharacter/Behavior/BehaviorJson.h"
@@ -7,11 +8,52 @@
 #include "../../Game/OniTaiji/Entry.h"
 
 namespace tests {
+static void CheckKanabo(toy::AssetManager& assets)
+{
+    toy::Application app;
+    toy::Actor boss(&app);
+    boss.SetScale(1.5f);
+    boss.SetPosition(Vector3(3, 0, 1));
+    auto mesh = assets.GetMesh(toy::Mount::Assets, "Rasetsumaru/Rasetsumaru.gltf");
+    CHECK(mesh);
+    toy::AnimationPlayer animation(mesh);
+    animation.Play(3); // Sweep
+    auto* weapon = boss.CreateComponent<toy::ColliderComponent>();
+    weapon->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-.1f, 0, -.1f), Vector3(.1f, 2, .1f));
+    weapon->SetBoxWorldProvider([&](Matrix4& world)
+    {
+        if (!mesh->BoneTransform("Kanabo", animation.Palette(), world))
+        {
+            return false;
+        }
+        world *= boss.GetWorldTransform();
+        return true;
+    });
+    Vector3 start;
+    bool moved{};
+    for (int frame = 0; frame < 60; ++frame)
+    {
+        animation.Update(1.f / 60);
+        app.GetPhysWorld()->Step();
+        Matrix4 bone;
+        CHECK(weapon->GetEnabled() && mesh->BoneTransform("Kanabo", animation.Palette(), bone));
+        const auto center = weapon->GetCenterPosition();
+        CHECK((center - (Vector3::Transform(Vector3::UnitY, bone) * boss.GetScale() + boss.GetPosition())).LengthSq() < 1.e-6f);
+        if (frame == 0)
+        {
+            start = center;
+        }
+        moved |= (center - start).LengthSq() > .01f;
+    }
+    CHECK(moved);
+}
+
 void RunOniTaijiTests()
 {
     const auto game = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji";
     toy::AssetManager assets;
     game_entry::ProjectData::Mount(assets, game);
+    CheckKanabo(assets);
     // Designer に提示する全候補が実際の役割で初期化できることを確認する。
     for (const auto* name : {"Momotaro", "Master", "Orc", "Ninja"})
     {

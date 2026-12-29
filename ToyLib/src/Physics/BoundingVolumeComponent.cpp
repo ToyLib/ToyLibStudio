@@ -51,6 +51,28 @@ void BoundingVolumeComponent::SetDebugColor(const Vector3& color)
 }
 
 //------------------------------------------------------------------------------
+bool BoundingVolumeComponent::ApplyBoxWorld(const Matrix4& world)
+{
+    const Vector3 scale = world.GetScale();
+    if (!(scale.x > 0 && scale.y > 0 && scale.z > 0))
+    {
+        return false;
+    }
+    if (mWireframe)
+    {
+        mWireframe->SetBoxWorld(world);
+    }
+    const Vector3 center = (mBoundingBox->min + mBoundingBox->max) * 0.5f;
+    const Vector3 extent = (mBoundingBox->max - mBoundingBox->min) * 0.5f;
+    mObb->pos = Vector3::Transform(center, world);
+    mObb->axisX = world.GetXAxis();
+    mObb->axisY = world.GetYAxis();
+    mObb->axisZ = world.GetZAxis();
+    mObb->radius = Vector3(extent.x * scale.x, extent.y * scale.y, extent.z * scale.z);
+    mRadius = mObb->radius.Length();
+    return true;
+}
+
 // OnTransformChanged
 // ・アクターのワールド変換が更新されたタイミングで呼ばれる。
 // ・OBB の中心・軸・半径・バウンディングスフィア半径を再計算。
@@ -58,6 +80,10 @@ void BoundingVolumeComponent::SetDebugColor(const Vector3& color)
 // row-vector (v * M) 前提の版
 void BoundingVolumeComponent::OnTransformChanged()
 {
+    if (mWireframe)
+    {
+        mWireframe->SetBoxWorld(std::nullopt);
+    }
     const Vector3 posW = GetOwner()->GetPosition();
     const float   sc   = GetOwner()->GetScale();
 

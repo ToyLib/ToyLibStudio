@@ -28,7 +28,11 @@ void DebugWireframeComponent::GatherRenderItems(RenderQueue& q)
         return;
     }
 
-    // 実体は Wireframe の積み方そのまま
+    if (mBoxWorld)
+    {
+        QueueLines(q, GetDrawOrder(), *mBoxWorld);
+        return;
+    }
     WireframeComponent::GatherRenderItems(q);
 }
 

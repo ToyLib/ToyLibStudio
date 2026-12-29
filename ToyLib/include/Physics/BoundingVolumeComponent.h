@@ -91,6 +91,8 @@ public:
     // アクターのワールド行列更新時に呼ばれる
     // OBB の中心・軸・半径・バウンディングスフィア半径などを更新
     void OnTransformChanged() override;
+    // せん断を含まないワールド行列でローカル判定箱を配置する。
+    bool ApplyBoxWorld(const Matrix4& world);
     
     //--------------------------------------------------------------------------
     // ゲッター
@@ -129,7 +131,7 @@ private:
     std::array<Polygon, kNumPolygons> mPolygons;
     
     // デバッグ表示用のワイヤーフレーム（AABB 可視化）
-    std::unique_ptr<class WireframeComponent> mWireframe;
+    std::unique_ptr<class DebugWireframeComponent> mWireframe;
 };
 
 

@@ -17,6 +17,43 @@ ColliderComponent* Box(Actor& actor, uint32_t flags, float x)
     return c;
 }
 
+void MovingBox()
+{
+    Application app;
+    Actor owner(&app), target(&app);
+    auto* body = Box(owner, C_BODY, 0);
+    auto* weapon = Box(owner, C_HITBOX, 0);
+    auto* hurt = Box(target, C_HURTBOX, 6);
+    CollisionRules rules;
+    rules.Add(C_HITBOX, C_HURTBOX, Response::Overlap);
+    auto& world = *app.GetPhysWorld();
+    world.SetCollisionRules(rules);
+    Matrix4 pose = Matrix4::Identity;
+    bool available = true;
+    weapon->SetBoxWorldProvider([&](Matrix4& out)
+    {
+        out = pose;
+        return available;
+    });
+    world.Step();
+    CHECK(hurt->Contacts().empty());
+    pose = Matrix4::CreateScale(2, 1, 1) * Matrix4::CreateRotationZ(Math::PiOver2)
+         * Matrix4::CreateTranslation(Vector3(6, 0, 0));
+    world.Step();
+    CHECK(hurt->Contacts().size() == 1 && hurt->Contacts().front().Resolve() == weapon);
+    CHECK(body->Contacts().empty() && body->GetCenterPosition() == Vector3::Zero);
+    CHECK((weapon->GetBoundingVolume()->GetWorldAABB().max - Vector3(7, 2, 1)).LengthSq() < 1.e-6f);
+    available = false;
+    world.Step();
+    CHECK(hurt->Contacts().empty() && !weapon->GetEnabled());
+    available = true;
+    world.Step();
+    CHECK(hurt->Contacts().size() == 1);
+    weapon->SetBoxWorldProvider({});
+    world.Step();
+    CHECK(hurt->Contacts().empty() && weapon->GetCenterPosition() == Vector3::Zero);
+}
+
 void Contacts()
 {
     Application app;
@@ -275,6 +312,7 @@ void Queries()
 
 void RunPhysicsTests()
 {
+    MovingBox();
     Contacts();
     GroundCandidates();
     TerrainCellBoundaries();
