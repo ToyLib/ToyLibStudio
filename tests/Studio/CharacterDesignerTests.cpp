@@ -388,6 +388,12 @@ void PlayerCameraSettings()
     json["player"].erase("followWallCollision");
     const auto defaults = MakePlayerCreateInfo(ParseCharacter(json.dump()));
     CHECK(defaults.orbitWallCollision && !defaults.followWallCollision);
+    player.player->orbitDistanceScale = 1.1f;
+    player.player->followDistance = 11.0f;
+    player.player->followHeight = 5.5f;
+    player.player->followTargetDistance = 11.0f;
+    player.player->inheritFollowView = false;
+    CHECK(ParseCharacter(CharacterJson(player)).player == player.player);
     for (bool orbit : {false, true})
     {
         for (bool follow : {false, true})

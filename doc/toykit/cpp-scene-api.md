@@ -126,3 +126,10 @@ protected:
 ## 配置 ID で個体を操作する
 
 `IScene::PlacedActor(id)` と `PlacedPrefab(id)` は Layout の targetId に対応するハンドルを返します。使用時に Resolve() を確認してください。Actor のみの配置では Prefab は空です。`SetPlacementActive(id, active)` はメッシュの表示とコライダーを一緒に切り替えます。どちらかが見つからない場合は変更せず false を返します。配置座標をキーにした FindPreviewTarget は編集時のプレビュー用です。
+
+### プレイヤーカメラの設定
+
+`BindPlayerCamera(app, body, control)` は解決済みの `PlayerControlDesc` から Orbit の距離倍率
+`orbitDistanceScale`、Follow の距離・高さ・注視点距離（`followDistance`、`followHeight`、
+`followTargetDistance`）を適用する。`inheritFollowView` が有効なら、Follow が使用中のときに
+Orbit へ切り替える際、位置と注視点を引き継ぐ。作品ごとの値は Character Designer で設定する。

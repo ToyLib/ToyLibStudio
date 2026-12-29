@@ -24,10 +24,19 @@ CharacterCreateInfo MakePlayerCreateInfo(const CharacterDesc& c)
     return desc;
 }
 
-void BindPlayerCamera(Application* app, Character& body)
+void BindPlayerCamera(Application* app, Character& body, const PlayerControlDesc& control)
 {
+    if (auto* orbit = body.GetOrbitCamera())
+    {
+        orbit->SetDistanceScale(control.orbitDistanceScale);
+    }
+    if (auto* follow = body.GetFollowCamera())
+    {
+        follow->SetDistance(control.followDistance, control.followHeight);
+        follow->SetTargetDistance(control.followTargetDistance);
+    }
     // 操作を差し替えた場合も、ロック状態に連動してカメラを切り替える。
-    body.OnPlayModeChanged().Connect([app, &body](const PlayModeEvent& e)
+    body.OnPlayModeChanged().Connect([app, &body, keepView = control.inheritFollowView](const PlayModeEvent& e)
     {
         if (!body.AutoCameraEnabled())
         {
@@ -46,7 +55,7 @@ void BindPlayerCamera(Application* app, Character& body)
             if (auto* camera = body.GetOrbitCamera())
             {
                 const auto* follow = body.GetFollowCamera();
-                const bool inherit = follow && cameras->GetActiveCamera() == follow;
+                const bool inherit = keepView && follow && cameras->GetActiveCamera() == follow;
                 if (cameras->Activate(camera->Handle()) && inherit)
                 {
                     camera->InheritView(follow->GetCameraPosition(), follow->GetCameraTarget());

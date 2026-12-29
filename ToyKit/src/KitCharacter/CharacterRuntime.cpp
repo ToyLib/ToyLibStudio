@@ -186,7 +186,7 @@ CharacterRuntime::CharacterRuntime(Application* app, CharacterAsset asset,
     {
         body.PlayAnimation(data.ResolvePlayerMotions().idle);
         body.UseBehaviorMovement();
-        character::BindPlayerCamera(app, body);
+        character::BindPlayerCamera(app, body, data.ResolvePlayer());
     }
     settings = definition.agent;
     mFlyingCompanion = data.role == CharacterRole::Companion && data.flight.has_value();

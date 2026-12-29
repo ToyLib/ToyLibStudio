@@ -47,6 +47,11 @@ struct PlayerControlDesc
     // カメラの壁判定は個別に指定できる。既定では周回カメラだけで有効にする。
     bool orbitWallCollision{true};
     bool followWallCollision{};
+    float orbitDistanceScale{1.f};
+    float followDistance{10.f};
+    float followHeight{4.f};
+    float followTargetDistance{10.f};
+    bool inheritFollowView{true};
 };
 
 } // namespace toy::kit
