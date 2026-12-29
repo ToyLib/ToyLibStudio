@@ -262,8 +262,8 @@ void GravityComponent::StepGravityOnce(float deltaTime, ColliderComponent* foot)
     }
     const float maxLift = (mMaxStepUp + mPenetrationEps) * 2.f;
     bool hasGround = phys->Ground().SampleFoot(foot, {.allOf = C_GROUND}, hit);
-    // 坂の上側の支持点を残し、選ばれた床が補正範囲を超えた場合だけ下層を探す。
-    if (hasGround && hit.y > footY0 + maxLift)
+    // 上層の急斜面で支持点が不足した場合も、補正可能な高さに絞って下層を探す。
+    if (hasGround ? hit.y > footY0 + maxLift : phys->Terrain().PolygonCount() > 0)
     {
         hasGround = phys->Ground().SampleFoot(foot, {.allOf = C_GROUND}, hit,
                                               Vector3::Zero, footY0 + maxLift);
