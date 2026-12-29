@@ -100,10 +100,21 @@
   ],
   "model": "Assets/Hisui/Hisui.gltf",
   "invulnerableDuringAttack": true,
+  "flight": {
+    "height": 2.5,
+    "riseSpeed": 5.0,
+    "fallSpeed": 5.0
+  },
   "motions": {
+    "custom": {
+      "takeOff": 14,
+      "hover": 15,
+      "glide": 16,
+      "land": 17
+    },
     "alert": 0,
     "attack": 6,
-    "chase": 4,
+    "chase": 1,
     "combatObserve": 0,
     "death": 12,
     "flee": 1,

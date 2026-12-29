@@ -129,6 +129,18 @@ void RunOniTaijiTests()
         const auto actor = toy::kit::character::ReadCharacter(game / "KitGear/Characters" / (id + ".json"));
         using Role = decltype(actor.role);
         CHECK(actor.id == id && actor.stateGraph == id);
+        CHECK(actor.flight.has_value() == (id == "Hisui"));
+        if (actor.flight)
+        {
+            const auto model = assets.GetMesh(toy::Mount::Assets, "Hisui/Hisui.gltf");
+            CHECK(model && actor.motions.chase == 1);
+            const auto& clips = model->GetAnimationClips();
+            CHECK(clips.at(3).mName == "Hover" && clips.at(7).mName == "FeatherVolley");
+            CHECK(clips.at(actor.motions.custom.at("takeOff")).mName == "TakeOffInPlace");
+            CHECK(clips.at(actor.motions.custom.at("hover")).mName == "HoverInPlace");
+            CHECK(clips.at(actor.motions.custom.at("glide")).mName == "GlideInPlace");
+            CHECK(clips.at(actor.motions.custom.at("land")).mName == "LandInPlace");
+        }
         CHECK(actor.role == (id.ends_with("Companion") ? Role::Companion : Role::Enemy));
         const auto graph = toy::kit::runtime::ReadDefinition(game / "KitGear/StateGraphs" / (id + ".json"));
         ValidateCharacterGraph(toy::kit::runtime::CharacterResolver::ForProject(game_entry::ProjectData(game), actor).registry, actor, graph);
