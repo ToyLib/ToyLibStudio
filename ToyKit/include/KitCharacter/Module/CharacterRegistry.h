@@ -61,6 +61,8 @@ struct CharacterRegistry
     };
     // 個体のバインド時に設定する。true なら Change 後も高度制御を継続する。
     std::function<bool(const BehaviorContext&, const Transition&)> inheritFlight{};
+    // 地上経路を使う仲間だけ個体バインドで指定する。正は進行方向の右側。
+    std::optional<float> groundFollowOffset{};
     using Bind = std::function<Resident(CharacterRegistry&, Application*, Character&, const CharacterDesc&)>;
     CharacterStatusRules status;
     std::vector<Bind> binders;

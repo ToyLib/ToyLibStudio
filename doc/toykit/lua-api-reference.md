@@ -82,6 +82,7 @@ Character Designer の State に割り当てる Lua から、キャラクター�
 | `healthRatio` | HP 比率。満タンで 1、残り 0 で 0。値を取得できなければ `nil` |
 | `meleeReach` | Enemy・Companion の近接攻撃が届く距離。有効な対象がいなければ 0 |
 | `leaderDistance` | Companion からリーダーまでの距離。リーダー不在なら -1 |
+| `routeBlocked` | 地上追従の直進経路が遮られた場合は1。未設定の仲間は0。標準 FollowLeader は壁越しの待機を避けるために使う |
 
 `healthRatio` 以外の取得できないキーはエラーです。例えば NPC に対して `leaderDistance` を呼んでも -1 は返りません。
 

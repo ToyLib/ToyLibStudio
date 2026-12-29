@@ -1,6 +1,7 @@
 #include "KitEvent/StandardEvents.h"
 #include "KitCharacter/CharacterRuntime.h"
 #include "../CharacterProfile.h"
+#include "Actions/GroundFollow.h"
 #include "Utils/Log.h"
 #include "Input/InputSystem.h"
 #include <algorithm>
@@ -233,6 +234,14 @@ CharacterRuntime::CharacterRuntime(Application* app, CharacterAsset asset,
         {
             residents.push_back(std::move(resident));
         }
+    }
+    if (registry.groundFollowOffset && data.role == CharacterRole::Companion && !data.flight)
+    {
+        mGroundFollow = std::make_shared<GroundFollow>(*registry.groundFollowOffset, data.motions.chase, data.motions.idle);
+        registry.actions.at("ToyKit.FollowLeader").handler = [route = mGroundFollow](auto& actor, const auto& request)
+        {
+            return route->Move(actor, request);
+        };
     }
     body.mResources = std::move(registry.resources);
     for (const auto& [id, users] : registry.CollectActionUsers(definition))
@@ -529,6 +538,13 @@ void CharacterRuntime::Advance(float dt, bool runAgent)
     }
     if (sense && !body.IsDefeated())
     {
+        // 単発モーションで索敵を休んでいる間も道筋は記録する。
+        if (mGroundFollow)
+        {
+            const auto* leader = context.leader.Resolve();
+            context.traits["routeBlocked"] = mGroundFollow->Observe(body, ValidActionTarget(leader) ? leader : nullptr, dt)
+                ? 1.f : 0.f;
+        }
         if ((!body.IsMovable() || body.IsPlayingAnimationOnce()) && !context.events.contains(Events::Character::ExitRequested))
         {
             // 空中で攻撃中の仲間も合流距離を監視し、次弾の判定より先に降下を開始する。

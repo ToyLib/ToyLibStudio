@@ -220,6 +220,33 @@ int main(int argc, char** argv)
                     }
                 }
             } while (!reached);
+            if (mode == "--boss" && uphill && (i % 5 == 0 || i == 31))
+            {
+                const auto party = flow.CurrentScene()->PartyMembers();
+                const auto dog = party.at(1).Resolve()->GetPosition();
+                const float gap = (dog - hero.GetPosition()).Length();
+                std::cout << "Mountain dog i=" << i << " gap=" << gap << " xyz="
+                          << dog.x << "," << dog.y << "," << dog.z << std::endl;
+                if (i == 31)
+                {
+                    // 最後の折り返し。峠の強制合流範囲へ入る前に徒歩の追従を検査する。
+                    auto* mountain = dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene());
+                    CHECK(mountain && master(mountain));
+                    CHECK((hero.GetPosition() - master(mountain)->GetPosition()).Length() > 5.f);
+                    // 道中の交戦で出遅れても、桃太郎が待てば救済なしで合流できること。
+                    const auto* follower = party.at(1).Resolve();
+                    int wait{};
+                    while (wait < 60 && (hero.GetPosition() - follower->GetPosition()).Length() > 8.f)
+                    {
+                        step();
+                        ++wait;
+                    }
+                    const auto end = follower->GetPosition();
+                    std::cout << "Mountain catch-up=" << wait * .05f << " gap=" << (hero.GetPosition() - end).Length()
+                              << " xyz=" << end.x << "," << end.y << "," << end.z << std::endl;
+                    CHECK((hero.GetPosition() - end).Length() <= 8.f);
+                }
+            }
         }
         CHECK(std::abs(hero.GetPosition().y - (uphill ? 16.f : 0.f)) < 1.f);
         if (mode == "--boss")
@@ -778,6 +805,20 @@ int main(int argc, char** argv)
         CHECK(enemies().empty() && master(island));
         checkParty({"Momotaro", "InumaruCompanion", "HisuiCompanion", "SarukichiCompanion"});
         auto* heroBody = island->PartyMembers().front().Resolve();
+        auto* walker = dynamic_cast<Character*>(heroBody);
+        CHECK(walker);
+        for (int frame = 0; frame < 80; ++frame)
+        {
+            walker->WalkToward(Vector3(0, 0, 23), 9.f, .05f);
+            step();
+        }
+        for (size_t index : {1u, 3u})
+        {
+            const auto* ally = island->PartyMembers().at(index).Resolve();
+            const float gap = (ally->GetPosition() - walker->GetPosition()).Length();
+            std::cout << "Island companion=" << index << " gap=" << gap << std::endl;
+            CHECK(gap < 9.f && gap > 4.f);
+        }
         heroBody->SetPosition(master(island)->GetPosition());
         for (int i = 0; i < 12; ++i)
         {

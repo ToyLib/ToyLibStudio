@@ -14,6 +14,15 @@ namespace game_entry::OniTaiji {
 namespace {
 void RegisterStatus(toy::kit::runtime::CharacterRegistry& registry)
 {
+    registry.binders.emplace_back([](auto& bindings, toy::Application*, auto&, const auto& data)
+    {
+        if (data.role == toy::kit::CharacterRole::Companion &&
+            (data.id == "InumaruCompanion" || data.id == "SarukichiCompanion"))
+        {
+            bindings.groundFollowOffset = data.id == "InumaruCompanion" ? -1.5f : 1.5f;
+        }
+        return toy::kit::runtime::CharacterRegistry::Resident{};
+    });
     registry.status = {toy::kit::health::ReadStatus, toy::kit::health::InitializeStatus};
 }
 } // namespace

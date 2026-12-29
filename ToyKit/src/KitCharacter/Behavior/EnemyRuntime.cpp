@@ -164,6 +164,7 @@ void CharacterRuntime::ConfigureCombat(const CharacterDesc& data, character::Ene
     {
         context.leader = fallback;
         context.traits["leaderDistance"] = -1.f;
+        context.traits["routeBlocked"] = 0.f;
     }
     if (ally || targeting == character::EnemyTargeting::PlayerTeam)
     {
@@ -182,7 +183,9 @@ void CharacterRuntime::ConfigureCombat(const CharacterDesc& data, character::Ene
             const auto* leader = context.leader.Resolve();
             const float distance = ValidActionTarget(leader) ? GetDistanceXZ(body, leader->GetPosition()) : -1.f;
             context.traits["leaderDistance"] = distance;
-            regrouping = distance < 0 || distance > (regrouping ? distances.returnDistance : distances.maxLeaderDistance);
+            const bool blocked = context.traits.at("routeBlocked") > 0.f;
+            regrouping = distance < 0 || distance > (regrouping ? distances.returnDistance : distances.maxLeaderDistance) ||
+                         (regrouping && blocked);
             if (regrouping)
             {
                 context.target = {};
