@@ -48,6 +48,8 @@ struct SpawnChoice
     std::string pool;
 };
 
+void ValidateDropPhases(const PhaseDesc& phases, const std::vector<DropPoolDesc>& pools,
+                        const std::map<std::string, InteractionSpec>& interactions);
 void ValidateDropPools(const std::vector<SpawnerDesc>& groups, const std::vector<DropPoolDesc>& pools);
 std::vector<SpawnChoice> PlanSpawns(const std::vector<SpawnerDesc>& groups,
                                     const std::vector<DropPoolDesc>& pools, unsigned seed);

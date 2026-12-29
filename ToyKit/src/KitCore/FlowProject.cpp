@@ -102,6 +102,7 @@ void FlowProject::Validate(const EventRegistry& events) const
                 throw std::invalid_argument("Missing placement IDs");
             }
             scene.phases->Validate();
+            ValidateDropPhases(*scene.phases, ids.dropPools, ids.interactions);
             ValidateEventReferences(events,*scene.phases);
             scene.phases->ValidateInteractions(ids.interactions, ids.objectTypes, [&](const auto& key) {
                 return scenarios.contains(key);
@@ -189,11 +190,13 @@ ScenePlacements ReadScenePlacements(const DefinitionPaths& paths, const fs::path
             }
         }
     }
+    ids.dropPools = layout->desc.dropPools;
     const DefinitionFiles objects(paths, DefinitionPaths::Objects);
     for (const auto& [key, file] : objects.Entries())
     {
         const auto type = "Object/" + key;
-        if (std::ranges::none_of(layout->desc.staticObjects, [&](const auto& item) { return item.type == type; }))
+        if (std::ranges::none_of(layout->desc.staticObjects, [&](const auto& item) { return item.type == type; }) &&
+            std::ranges::none_of(ids.dropPools, [&](const auto& pool) { return pool.object == type; }))
         {
             continue;
         }
@@ -424,6 +427,7 @@ void PhaseFile::Save(const DefinitionPaths& paths, const EventRegistry& events)
         }
         return it->second;
     });
+    ValidateDropPhases(data, current.dropPools, current.interactions);
     data.ValidateInteractions(current.interactions, current.objectTypes, [&](const auto& id) { return catalog.definitions.contains(id); });
     SaveJsonDocument(file, source, PhasesJson(data), Dirty());
     placements = current;

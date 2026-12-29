@@ -4,6 +4,7 @@
 #include "KitCharacter/CharacterRuntime.h"
 #include "Utils/Log.h"
 #include "KitScene/IScene.h"
+#include "KitItem/Inventory.h"
 #include "KitScene/SceneDiagnostics.h"
 #include "Camera/FixedCameraComponent.h"
 #include "Camera/CameraManager.h"
@@ -99,6 +100,7 @@ void IScene::Tick(float deltaTime)
     }
     Update(deltaTime);
     mCharacters.Update(deltaTime);
+    PlaceDrops();
     mEvents->Dispatch();
     mPendingInteraction = 0;
     mCharacters.SyncPhase();
@@ -329,7 +331,7 @@ void IScene::InitWorld(const SceneDefinitionResolver& resolver)
             }
             RegisterSceneCapture(std::move(capture));
         }
-        if (!layout->staticObjects.empty())
+        if (!layout->staticObjects.empty() || !layout->dropPools.empty())
         {
             InstallObjects(ResolveObjects(resolver, *mParticles, mReferences));
         }
@@ -561,6 +563,17 @@ void IScene::StartPhases(const SceneDefinitionResolver& resolver)
                         placements.emplace(item.targetId, it->second);
                     }
                 }
+                for (const auto& pool : layout->dropPools)
+                {
+                    const auto& spec = mObjectInteractions.at(pool.object);
+                    if (!mInventory || !mInventory->Catalog().Find(spec.itemId))
+                    {
+                        throw std::invalid_argument("Unknown drop item: " + spec.itemId);
+                    }
+                    placements.emplace(pool.object, spec);
+                    objectTypes.emplace(pool.object, pool.object);
+                }
+                ValidateDropPhases(*phases, layout->dropPools, placements);
                 phases->ValidateInteractions(placements, objectTypes, [this](const auto& id) {
                     return GetScenario(id).eventID == id;
                 });

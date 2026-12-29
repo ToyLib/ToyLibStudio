@@ -160,6 +160,23 @@ static void CheckDropPlan()
         }
     }
     CHECK(seen.size() == 13);
+    auto phases = ReadPhases("Game/OniTaiji/KitGear/Scenes/Field/Phases.json");
+    auto& exploration = phases.phases.at("Exploration");
+    exploration.spawners["BunnyCamp"] = exploration.spawners["CactoroCamp"] = SpawnerState::Once;
+    exploration.transitions.front().when.filter["dropId"] = "Fruit";
+    const auto peach = ReadObject("Game/OniTaiji/KitGear/Objects/Peach.json");
+    ValidateDropPhases(phases, layout.dropPools, {{"Object/Peach", *peach.interaction}});
+    exploration.spawners["BunnyCamp"] = SpawnerState::Active;
+    bool invalidPhase{};
+    try
+    {
+        ValidateDropPhases(phases, layout.dropPools, {{"Object/Peach", *peach.interaction}});
+    }
+    catch (const std::invalid_argument&)
+    {
+        invalidPhase = true;
+    }
+    CHECK(invalidPhase);
     layout.dropPools.front().count = 11;
     bool rejected{};
     try

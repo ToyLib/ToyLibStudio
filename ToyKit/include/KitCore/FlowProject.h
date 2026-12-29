@@ -1,5 +1,6 @@
 #pragma once
 #include "KitCore/DefinitionPaths.h"
+#include "KitSpawn/Spawner.h"
 #include "KitCore/FlowDefinition.h"
 #include "KitEvent/EventDocument.h"
 #include "KitPhase/PhaseDesc.h"
@@ -10,6 +11,7 @@ struct ScenePlacements
 {
     std::vector<std::string> npcs, spawners;
     bool missingIDs{};
+    std::vector<DropPoolDesc> dropPools;
     std::map<std::string, InteractionSpec> interactions;
     std::map<std::string, std::string> objectTypes;
 };

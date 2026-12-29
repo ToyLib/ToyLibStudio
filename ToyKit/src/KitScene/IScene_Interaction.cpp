@@ -100,7 +100,13 @@ void IScene::BindPlacement(Prefab& body, const std::string& target, const Intera
                 {
                     return;
                 }
-                auto event = mEvents->Registry().Make({spec.signal, {{"itemId", spec.itemId}, {"collectorId", collector}}}, source);
+                EventEmissionDesc emission{spec.signal, {{"itemId", spec.itemId}, {"collectorId", collector}}};
+                auto drop = mDropSources.find(target);
+                if (drop != mDropSources.end())
+                {
+                    emission.payload.emplace("dropId", drop->second);
+                }
+                auto event = mEvents->Registry().Make(std::move(emission), source);
                 if (!mInventory || !mInventory->Catalog().Find(spec.itemId))
                 {
                     toy::LogError("Missing inventory or item: %s", spec.itemId.c_str());
@@ -114,6 +120,10 @@ void IScene::BindPlacement(Prefab& body, const std::string& target, const Intera
                 }
                 mFullHint = 0;
                 mCollected.insert(target);
+                if (drop != mDropSources.end())
+                {
+                    --mDropProgress.at(drop->second).available;
+                }
                 auto object = std::move(it->second);
                 mCollectibles.erase(it);
                 object->Despawn();
