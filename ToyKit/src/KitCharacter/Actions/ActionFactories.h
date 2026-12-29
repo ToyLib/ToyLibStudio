@@ -23,7 +23,7 @@ ActionSpec MakeReturnHomeAction(const CharacterDesc& data);
 ActionSpec MakeRunToTargetAction(const CharacterDesc& data);
 ActionSpec MakeSelectTargetAction();
 ActionSpec MakeSetLightAction();
-ActionSpec MakeStrafeAction(const CharacterDesc& data);
+ActionSpec MakeStrafeAction(const CharacterDesc& data, bool glide = false);
 ActionSpec MakeWalkToOffsetAction(const CharacterDesc& data);
 
 } // namespace toy::kit::runtime

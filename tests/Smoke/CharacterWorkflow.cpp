@@ -929,6 +929,25 @@ void CheckFlyingFollow(toy::Application& app, int hz, FollowTrial trial, float d
     const float climb = bird.GetPosition().z - base;
     std::cout << "Follow slope Hz=" << hz << " climb=" << climb << std::endl;
     CHECK(climb > 8.f && climb < 11.f && bird.Gravity()->AtAltitude());
+    // 横滑空でも昇降速度を超えず、左右どちらへ回っても半径を保つ。
+    const auto slopeStart = bird.GetPosition();
+    leader.SetPosition(slopeStart + Vector3(6, 0, 0));
+    character::StateTuning tuning{};
+    const auto& glide = ally.Actions().actions.at("ToyKit.Glide");
+    for (float speed : {4.f, 14.f})
+    {
+        tuning.combat.strafeSpeed = speed;
+        for (float side : {-1.f, 1.f})
+        {
+            bird.SetPosition(slopeStart);
+            CHECK(glide.handler(bird, {.target = &leader, .dt = dt, .offset = {.x = side}, .tuning = &tuning}));
+            CHECK(std::abs(GetDistanceXZ(bird, leader.GetPosition()) - 6.f) < .001f);
+            const float travel = (bird.GetPosition().z - slopeStart.z) * -side / dt;
+            std::cout << "Glide speed=" << speed << " side=" << side << " travel=" << travel << std::endl;
+            CHECK(std::abs(travel - std::min(speed, .95f * 5.f / .75f)) < .05f);
+        }
+    }
+    bird.SetPosition(slopeStart);
     leader.SetPosition(Vector3(0, 0, base - 6));
     for (int i = 0; i < 3 * hz; ++i)
     {
