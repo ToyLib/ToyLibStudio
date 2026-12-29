@@ -19,7 +19,7 @@ void RegisterStatus(toy::kit::runtime::CharacterRegistry& registry)
         if (data.role == toy::kit::CharacterRole::Companion &&
             (data.id == "InumaruCompanion" || data.id == "SarukichiCompanion"))
         {
-            bindings.groundFollowOffset = 0.f;
+            bindings.groundFollowOffset = data.id == "InumaruCompanion" ? -1.5f : 1.5f;
         }
         return toy::kit::runtime::CharacterRegistry::Resident{};
     });

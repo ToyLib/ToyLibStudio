@@ -702,7 +702,7 @@ void CheckRoleRoute(toy::Application& app, bool writing, CharacterRole role, boo
     }
 }
 
-void CheckGroundFollow(toy::Application& app, int hz, const std::string& id, bool trail)
+void CheckGroundFollow(toy::Application& app, int hz, const std::string& id, bool trail, bool pair = false)
 {
     const float dt = 1.f / hz;
     toy::Actor floor(&app), pillar(&app);
@@ -720,13 +720,60 @@ void CheckGroundFollow(toy::Application& app, int hz, const std::string& id, boo
     auto& leader = hero.GetBody();
     rt::CharacterRuntime ally(&app, resolve(id), {}, &leader);
     auto& body = ally.GetBody();
+    std::unique_ptr<rt::CharacterRuntime> rear;
+    if (pair)
+    {
+        rear = std::make_unique<rt::CharacterRuntime>(&app, resolve("SarukichiCompanion"), AgentPlacement{}, &leader);
+        rear->GetBody().SetPosition(Vector3(0, 0, -4));
+    }
     auto tick = [&]
     {
         ally.Update(dt);
+        if (rear)
+        {
+            rear->Update(dt);
+        }
         app.GetActorManager()->Update(dt, false);
         app.GetPhysWorld()->Step();
         CHECK(ally.Machine().Current() == "Follow" && ally.GetBehavior()->Diagnostic().empty());
     };
+    if (pair)
+    {
+        toy::Actor left(&app), right(&app);
+        if (trail)
+        {
+            for (auto* edge : {&left, &right})
+            {
+                auto* side = edge->CreateComponent<toy::ColliderComponent>();
+                side->SetFlags(toy::C_WALL);
+                side->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-1, 0, -20), Vector3(1, 6, 20));
+                edge->SetPosition(Vector3(edge == &left ? -3.8f : 3.8f, 0, 0));
+                edge->ComputeWorldTransform();
+            }
+        }
+        for (int i = 0; i < 4 * hz; ++i)
+        {
+            leader.SetPosition(Vector3(0, 0, 6.f + std::min(12.f, 6.f * i * dt)));
+            tick();
+        }
+        const auto front = body.GetPosition();
+        const auto back = rear->GetBody().GetPosition();
+        const auto size = body.GetBodyCollider()->GetBoundingVolume()->GetOBB()->radius;
+        std::cout << "Dog radii=" << size.x << "," << size.z << std::endl;
+        std::cout << "Pair narrow=" << trail << " front=" << front.x << "," << front.z
+                  << " back=" << back.x << "," << back.z << std::endl;
+        CHECK(front.z > 10 && back.z > 7);
+        if (trail)
+        {
+            CHECK(front.z > back.z + 2 && front.z <= 13.1f);
+            CHECK(std::abs(front.x) < .5f && std::abs(back.x) < .5f);
+        }
+        else
+        {
+            CHECK(front.x < -1 && back.x > 1);
+        }
+        return;
+    }
     leader.SetPosition(Vector3(0, 0, 6));
     for (int i = 0; i < hz; ++i)
     {
@@ -742,12 +789,16 @@ void CheckGroundFollow(toy::Application& app, int hz, const std::string& id, boo
     }
     const float stop = GetDistanceXZ(body, leader.GetPosition());
     CHECK(std::abs(before) < .01f && std::abs(stop - 5.f) < .02f);
+    const auto resting = body.GetPosition();
+    CHECK(id == "InumaruCompanion" ? resting.x < -1.f : resting.x > 1.f);
     for (int i = 0; i < hz / 2; ++i)
     {
         leader.SetPosition(Vector3(0, 0, 11.f + .2f * (i % 2)));
         tick();
-        CHECK(std::abs(body.GetPosition().z - 5.f) < .02f);
+        CHECK(GetDistanceXZ(body, resting) < .02f);
     }
+    body.SetPosition(Vector3(0, resting.y, 5));
+    body.GetActorHandle().Resolve()->ComputeWorldTransform();
     const rt::GroundPath path(body);
     const auto start = rt::GroundPath::Position(body);
     CHECK(path.Connects(start, start + Vector3(0, 0, 12)));
@@ -782,17 +833,14 @@ void CheckGroundFollow(toy::Application& app, int hz, const std::string& id, boo
         tick();
         stalled = GetDistanceXZ(body, prev) < .001f ? stalled + 1 : 0;
         longest = std::max(longest, stalled);
-        if (GetDistanceXZ(body, leader.GetPosition()) <= 5.05f)
+        if (GetDistanceXZ(body, leader.GetPosition()) <= (trail ? 7.51f : 5.05f))
         {
             break;
         }
     }
-    if (trail)
-    {
-        CHECK(GetDistanceXZ(body, leader.GetPosition()) <= 7.51f);
-    }
     std::cout << "Ground follow " << id << " trail=" << trail << " Hz=" << hz << " before=" << before << " stop=" << stop
               << " pillar=" << GetDistanceXZ(body, leader.GetPosition()) << " stall=" << longest * dt << std::endl;
+    CHECK(GetDistanceXZ(body, leader.GetPosition()) <= (trail ? 7.51f : 5.05f));
 }
 
 enum class FollowTrial { Terrain, Glide, Hover, Rise, Land, Forced, Regroup, Blocked };
@@ -2114,6 +2162,7 @@ struct Workflow : toy::Application
             {
                 CheckGroundFollow(*this, hz, "InumaruCompanion", trail);
                 CheckGroundFollow(*this, hz, "SarukichiCompanion", trail);
+                CheckGroundFollow(*this, hz, "InumaruCompanion", trail, true);
             }
             for (auto trial : {FollowTrial::Terrain, FollowTrial::Hover, FollowTrial::Rise, FollowTrial::Land,
                                FollowTrial::Forced, FollowTrial::Regroup})
