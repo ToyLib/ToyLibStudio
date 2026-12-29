@@ -30,7 +30,7 @@
         "disengageDistance": 18,
         "approachOnAttack": 0,
         "attackRange": 3,
-        "attackCooldownSec": 2,
+        "attackCooldownSec": 1.4,
         "retreatSpeed": 6,
         "strafeSpeed": 4
       }

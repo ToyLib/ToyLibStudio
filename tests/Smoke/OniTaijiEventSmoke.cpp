@@ -836,8 +836,16 @@ int main(int argc, char** argv)
                 });
                 const int hp = enemy->GetStatus()->hp;
                 int feathers{};
-                auto firing = dynamic_cast<Character*>(party[2].Resolve())->OnAttackActive().Subscribe(
-                    [&](const auto&) { ++feathers; });
+                auto* bird = dynamic_cast<Character*>(party[2].Resolve());
+                CHECK(bird && bird->DefinitionId() == "HisuiCompanion");
+                auto firing = bird->OnAttackActive().Subscribe([&](const auto& event)
+                {
+                    if (event.clipIndex == 7)
+                    {
+                        CHECK(bird->Gravity()->AtAltitude() && !bird->IsAttackColliderActive());
+                        ++feathers;
+                    }
+                });
                 for (int i = 0; i < 240 && !enemy->IsDefeated() && !party.front().Resolve()->IsDefeated(); ++i)
                 {
                     if (attempt == 2 && i % 60 == 5)

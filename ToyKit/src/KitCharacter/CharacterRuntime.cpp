@@ -480,6 +480,16 @@ void CharacterRuntime::Advance(float dt, bool runAgent)
     {
         if ((!body.IsMovable() || body.IsPlayingAnimationOnce()) && !context.events.contains(Events::Character::ExitRequested))
         {
+            // 空中で攻撃中の仲間も合流距離を監視し、次弾の判定より先に降下を開始する。
+            if (body.IsAttacking() && body.Gravity() && body.Gravity()->IsAltitudeControlled() &&
+                context.traits.contains("leaderDistance"))
+            {
+                sense(dt);
+                if (regrouping)
+                {
+                    body.Gravity()->BeginLanding();
+                }
+            }
             // 新しい判断は待つが、攻撃の発動通知と常駐処理はこのフレームに進める。
             controller.Update(body, dt);
             UpdateResidents(dt);
