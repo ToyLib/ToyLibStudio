@@ -13,7 +13,9 @@ function Battle:onTick(ctx, dt)
         local status = ctx:status(self.action)
         if status == "Running" or status == "Suspended" then return end
         self.action = nil
-        self.wait = ctx:param("attackCooldownSec") + (self.heavy and 0.8 or 0)
+        -- 咆哮後は手数を増やし、大技をかわしたときの反撃時間は確保する。
+        local cooldown = ctx:param("attackCooldownSec") * (self.enraged and 0.75 or 1)
+        self.wait = cooldown + (self.heavy and 0.8 or 0)
     end
 
     local distance = ctx:distance()

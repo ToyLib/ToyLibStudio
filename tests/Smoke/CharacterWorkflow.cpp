@@ -213,17 +213,21 @@ void CheckBossDecisions(toy::Application& app)
         }
         attacking = body.IsAttacking();
     }
-    CHECK(attacks.size() == 2 && attacks[0] == 3 && attacks[1] == 4 && rest >= 90);
-    body.ReceiveHit({{"damage", 165}});
-    CHECK(body.GetStatus()->hp == body.GetStatus()->maxHp);
+    CHECK(attacks.size() == 2 && attacks[0] == 3 && attacks[1] == 4 && rest >= 82 && rest <= 88);
+    const int maxHp = body.GetStatus()->maxHp;
+    CHECK(maxHp == 520);
+    const int phaseDamage = maxHp * 2 / 5;
+    body.ReceiveHit({{"damage", phaseDamage}});
+    CHECK(body.GetStatus()->hp == maxHp);
     for (int i = 0; i < 300 && body.IsAttacking(); ++i)
     {
         enemy.Update(1.f / 60.f);
         app.GetActorManager()->Update(1.f / 60.f, false);
     }
     CHECK(!body.IsAttacking());
-    body.ReceiveHit({{"damage", 165}});
-    CHECK(body.GetStatus()->hp <= body.GetStatus()->maxHp / 2);
+    body.ReceiveHit({{"damage", phaseDamage}});
+    CHECK(body.GetStatus()->hp == maxHp - phaseDamage);
+    int afterRoar{}, afterCombo{};
     for (int i = 0; i < 1800 && attacks.size() < 6; ++i)
     {
         enemy.Update(1.f / 60.f);
@@ -236,6 +240,14 @@ void CheckBossDecisions(toy::Application& app)
         {
             CHECK(!body.IsAttackColliderActive());
         }
+        if (!body.IsAttacking() && attacks.size() == 3)
+        {
+            ++afterRoar;
+        }
+        if (!body.IsAttacking() && attacks.size() == 4)
+        {
+            ++afterCombo;
+        }
         if (attacks.size() == 5 && !body.IsAttacking())
         {
             player.SetPosition(body.GetPosition() + Vector3(0, 0, 6));
@@ -243,6 +255,8 @@ void CheckBossDecisions(toy::Application& app)
         attacking = body.IsAttacking();
     }
     CHECK(attacks == std::vector<int>({3, 4, 5, 6, 3, 8}));
+    CHECK(afterRoar >= 61 && afterRoar <= 67);
+    CHECK(afterCombo >= 109 && afterCombo <= 115);
     CHECK(player.GetInt("OniTaiji.LeapTarget") == 1);
     const auto takeoff = body.GetPosition();
     player.SetPosition(takeoff + Vector3(6, 0, 0));

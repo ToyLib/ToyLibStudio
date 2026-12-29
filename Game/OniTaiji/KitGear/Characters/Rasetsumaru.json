@@ -342,7 +342,7 @@
       }
     ],
     "hitParameters": {
-      "damage": 15
+      "damage": 18
     },
     "knockback": {
       "distance": 3.0,
@@ -451,7 +451,7 @@
   "name": "羅刹丸",
   "parameters": {
     "despawnOnDeath": 1,
-    "maxHp": 300
+    "maxHp": 520
   },
   "role": "Enemy",
   "scale": 1.0,

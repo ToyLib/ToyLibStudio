@@ -14,9 +14,9 @@
       "implementation": "Lua",
       "parameterSchema": "ToyKit.Battle",
       "parameters": {
-        "attackCooldownSec": 1.6,
+        "attackCooldownSec": 1.4,
         "attackRange": 4.0,
-        "lowHpRatio": 0.5,
+        "lowHpRatio": 0.6,
         "moveSpeed": 5.0,
         "approachOnAttack": 0,
         "disengageDistance": 30.0
