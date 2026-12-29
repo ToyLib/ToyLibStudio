@@ -41,13 +41,12 @@ function Battle:onTick(ctx, dt)
             self.glide = self.glide - dt
             ctx:request("ToyKit.Glide", {x = self.side})
         else
+            -- 再使用待ちの間は遮蔽と区別して滞空する。
+            if ctx:request("OniTaiji.WaitVolley") == "Started" then return end
             ctx:request("ToyKit.Hover")
             local result, handle = ctx:request("OniTaiji.FeatherVolley")
             if result == "Started" then
                 self.action = handle
-            elseif ctx:request("OniTaiji.WaitVolley") == "Started" then
-                -- 再使用待ちの間は遮蔽と区別して滞空する。
-                return
             elseif self.retry then
                 ctx:request("ToyKit.Land")
             else
@@ -88,7 +87,7 @@ function Battle:onTick(ctx, dt)
     else
         -- 再使用待ちは個体側で降下中も進む。
         if ctx:request("OniTaiji.VolleyTakeOff") == "Started" then
-            self.air, self.glide, self.retry = true, 0, false
+            self.air, self.glide, self.retry, self.adjust = true, 0, false, 0
             self.side = -self.side
         else
             ctx:request("ToyKit.Observe")
