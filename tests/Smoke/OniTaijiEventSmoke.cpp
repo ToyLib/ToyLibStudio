@@ -215,6 +215,7 @@ int main(int argc, char** argv)
             step();
         }
         CHECK(mountain->Phases().Current() == "MidBoss" && !master(mountain));
+        CHECK(!app.Recruits().Has(onitaiji::Guardian::Sarukichi));
         auto live = enemies();
         if (missing)
         {
@@ -242,6 +243,7 @@ int main(int argc, char** argv)
         {
             step();
         }
+        CHECK(app.Recruits().Has(onitaiji::Guardian::Sarukichi));
         CHECK(mountain->Phases().Current() == "MasterEvent" && master(mountain) && enemies().empty());
     };
     if (mountainStart)
@@ -480,6 +482,8 @@ int main(int argc, char** argv)
     boss.Resolve()->ReceiveHit({{"damage",10000}});
     CHECK(boss.Resolve()->IsDefeated());
     step();
+    step();
+    CHECK(app.Recruits().Has(onitaiji::Guardian::Inumaru));
     CHECK(reported == defeated && field->Phases().Current() == "MasterEvent");
     step();
     CHECK(master(field) && master(field)->IsActive());
@@ -565,6 +569,8 @@ int main(int argc, char** argv)
     pheasants.front().Resolve()->ReceiveHit({{"damage", 10000}});
     step();
     CHECK(reported.size() == 11 && reported.contains(pheasants.front().InstanceId()));
+    step();
+    CHECK(app.Recruits().Has(onitaiji::Guardian::Hisui));
     CHECK(snow->Phases().Current() == "MasterEvent");
     const auto back = snow->GetPauseMenuItems();
     CHECK(back.size() == 1 && back.front().label == "草原へ移動");

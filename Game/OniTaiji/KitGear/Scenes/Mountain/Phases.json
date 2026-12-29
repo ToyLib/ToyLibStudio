@@ -37,7 +37,7 @@
       },
       "transitions": [
         {
-          "event": "OniTaiji.SarukichiDefeated",
+          "event": "OniTaiji.GuardianDefeated",
           "next": "MasterEvent"
         }
       ]

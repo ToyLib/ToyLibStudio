@@ -43,10 +43,7 @@
       },
       "transitions": [
         {
-          "event": "Character.Died",
-          "filter": {
-            "role": "Enemy"
-          },
+          "event": "OniTaiji.GuardianDefeated",
           "next": "MasterEvent"
         }
       ]

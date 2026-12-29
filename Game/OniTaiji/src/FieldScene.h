@@ -33,6 +33,11 @@ private:
         bool magic{};
     };
     PendingUse pendingUse;
+    const GuardianDesc* mGuardian{};
+    toy::kit::TargetHandle mGuardianBody;
+    float mMissingTime{};
+    bool mDefeated{}, mFinished{};
+    void UpdateGuardian(float dt);
 
 protected:
     std::string MemberName(const toy::kit::Character& member) const;

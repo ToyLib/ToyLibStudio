@@ -288,6 +288,27 @@ void FieldScene::SpawnCharacters()
         EmitSignal("OniTaiji.PlayerSpawnFailed");
         return;
     }
+    for (const auto& guardian : kGuardians)
+    {
+        if (std::string_view(GetSceneID()) != guardian.region)
+        {
+            continue;
+        }
+        mGuardian = &guardian;
+        OnEnemySpawned(guardian.enemy, [this](toy::kit::Character& boss)
+        {
+            mGuardianBody = boss.GetTargetHandle();
+        });
+        ConnectSlot(toy::kit::Events::Character::Died, [this](const toy::kit::Event& event)
+        {
+            if (Phases().Current() == "MidBoss" && event.source.definitionId == mGuardian->enemy &&
+                event.source.instanceId != 0 && event.source.instanceId == mGuardianBody.InstanceId())
+            {
+                mDefeated = true;
+            }
+        });
+        break;
+    }
     if (GetSceneLayoutDesc()->debugDraw)
     {
         mPlayer->EnableSensorDebugLines();
@@ -303,8 +324,33 @@ void FieldScene::UnloadScene()
     }
 }
 
-void FieldScene::Update(float /*deltaTime*/)
+void FieldScene::UpdateGuardian(float dt)
 {
+    // 死亡通知をまとめて受け取った後で判定し、相打ちは敗北を優先する。
+    if (!mGuardian || mFinished || !mPlayer || mPlayer->IsDefeated() || Phases().Current() != "MidBoss")
+    {
+        return;
+    }
+    if (mDefeated)
+    {
+        mFinished = true;
+        mGuardians->Recruit(mGuardian->id);
+        EmitSignal("OniTaiji.GuardianDefeated");
+    }
+    else if (!mGuardianBody.Resolve())
+    {
+        mMissingTime += dt;
+        if (mMissingTime >= 2.f)
+        {
+            mFinished = true;
+            ShowResult({.title = std::string(mGuardian->name) + "を配置できません", .retry = false, .titleScene = "Title"});
+        }
+    }
+}
+
+void FieldScene::Update(float deltaTime)
+{
+    UpdateGuardian(deltaTime);
     // ポーズ中を除き、IScene::Tick がプレイヤー更新後に呼ぶ。描画の有無は各 Layout.json の debugDraw に従う。
     if (!mPlayer || !GetSceneLayoutDesc()->debugDraw)
     {

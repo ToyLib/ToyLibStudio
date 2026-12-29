@@ -10,6 +10,6 @@
     { "name": "OniTaiji.StartDuel", "description": "羅刹丸に挑む" },
     { "name": "OniTaiji.BossDefeated", "description": "羅刹丸を倒した" },
     { "name": "OniTaiji.StartMountainDuel", "description": "山頂で猿吉に挑む" },
-    { "name": "OniTaiji.SarukichiDefeated", "description": "山頂の猿吉を倒した" }
+    { "name": "OniTaiji.GuardianDefeated", "description": "今回の中ボスを倒して生還した" }
   ]
 }

@@ -29,13 +29,13 @@
 | Hisui | HisuiCompanion | Snow の MidBoss |
 | Sarukichi | SarukichiCompanion | Mountain の MidBoss |
 
-[GameApp.cpp](../../../Game/OniTaiji/src/GameApp.cpp) の FieldScene 生成、MountainScene と OnigashimaScene の専用生成処理に同じ記録を渡す。Title の Ready 通知で所持品と一緒に初期化する。記録に Actor や TargetHandle は持たせない。
+[GameApp.cpp](../../../Game/OniTaiji/src/GameApp.cpp) の FieldScene と OnigashimaScene の専用生成処理に同じ記録を渡す。Title の Ready 通知で所持品と一緒に初期化する。記録に Actor や TargetHandle は持たせない。
 
 **完了条件**　OniTaijiTests で初期状態、順次加入、重複、帰還、新規ゲームを検証する。敵と味方の定義、ロール、行動グラフの参照を照合する。
 
 ## Phase 2　中ボス撃破を一度だけ確定する
 
-- [MountainScene](../../../Game/OniTaiji/src/MountainScene.h) の OnEnemySpawned と Character.Died の照合を FieldScene 系の共通処理にまとめる。シーン、MidBoss フェーズ、敵の定義 ID、今回生成した個体 ID をすべて確認する。猿吉の既存の生成失敗時の案内も維持する。
+- [FieldScene](../../../Game/OniTaiji/src/FieldScene.cpp) の OnEnemySpawned と Character.Died の照合を FieldScene 系の共通処理にまとめる。シーン、MidBoss フェーズ、敵の定義 ID、今回生成した個体 ID をすべて確認する。猿吉の既存の生成失敗時の案内も維持する。
 - 同じ更新内の死亡通知を集め、桃太郎が生存している場合だけ加入を確定する。草原と雪原で現在使っている Enemy 全般の死亡による MasterEvent 遷移を専用の撃破イベントに変更する。雪原の通常敵10体のカウントはそのまま使う。
 - 初回加入と戦闘クリアを分ける。再戦でも師匠は現れる。重複通知、通常敵の退場、仲間の戦闘不能、羅刹丸の撃破では加入しない。
 
@@ -74,3 +74,7 @@ MasterTalk、SnowMasterTalk、MountainMasterTalk で、初回撃破後に名前�
 ### Phase 1 の記録
 
 加入記録をプレイセッションで共有。新規開始、重複、地域ごとの同行判定、リセットを OniTaijiTests で確認した。
+
+### Phase 2 の記録
+
+犬丸・翡翠・猿吉の撃破判定を FieldScene に統合。個体を確認した後、桃太郎が生存している場合だけ加入を記録し、再戦でも GuardianDefeated を発行する。
