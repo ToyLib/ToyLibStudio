@@ -1,5 +1,4 @@
 #include "FieldScene.h"
-#include "KitCharacter/Skills/PlayerSkills.h"
 #include "KitCharacter/Actions/AttackAction.h"
 #include <algorithm>
 #include <sstream>
@@ -31,6 +30,21 @@ std::string RecoveryMessage(const std::string& name, const toy::kit::effect::App
         text += "MPが" + Number(mp);
     }
     return text.empty() ? "使用しました" : name + "の" + text + "回復しました";
+}
+
+// 桃は、習得済みの最初の HP 回復技と同じ演出を使う。
+void ShowItemRecovery(toy::kit::runtime::CharacterRuntime& player, toy::kit::TargetHandle target)
+{
+    using namespace toy::kit;
+    for (const auto& skill : player.Skills())
+    {
+        if (skill.type == SkillType::Heal && !skill.projectile.empty() &&
+            std::ranges::find(skill.effects, GameplayEffectType::HealHP, &GameplayEffectDesc::type) != skill.effects.end())
+        {
+            player.RequestEffect(skill.projectile, target);
+            return;
+        }
+    }
 }
 
 bool IsMenuMagic(const toy::kit::SkillDesc& skill)
@@ -309,16 +323,15 @@ void FieldScene::DefineUI()
                     return "使用できません。";
                 }
                 applied = report.effects;
+                if (auto* player = PlayerRuntime(); player && applied.Amount(GameplayEffectType::HealHP) > 0)
+                {
+                    ShowItemRecovery(*player, handle);
+                }
                 EmitSignal(Events::Item::Used, {{"itemId", request.id}, {"targetId", key}});
                 if (bag->Count(request.id) != count)
                 {
                     EmitSignal(Events::Inventory::Changed, {{"itemId", request.id}, {"count", std::int64_t(bag->Count(request.id))}});
                 }
-            }
-            // メニュー中の連続使用は、対象ごとに一つの演出にまとめる。
-            if (applied.Amount(GameplayEffectType::HealHP) > 0)
-            {
-                mRecoveries[handle.InstanceId()] = {handle, nullptr};
             }
             Hud().UpdateValues();
             CloseMenu(menu);
@@ -330,39 +343,6 @@ void FieldScene::DefineUI()
     // MainMenu.json から Inventory と Magic を開く。C++ から直接開く PartyTarget も読み込んでおく。
     RequireMenu("MainMenu");
     RequireMenu("PartyTarget");
-}
-
-void FieldScene::UpdateRecoveries(float deltaTime)
-{
-    if (mRecoveries.empty())
-    {
-        return;
-    }
-    auto* player = PlayerRuntime();
-    const auto skills = player ? player->ResidentState<toy::kit::PlayerSkills<>>() : nullptr;
-    for (auto& [id, recovery] : mRecoveries)
-    {
-        auto* target = recovery.target.Resolve();
-        if (!skills || !target || !target->IsActive() || target->IsDefeated())
-        {
-            recovery.visual.reset();
-            continue;
-        }
-        const auto center = target->GetPosition();
-        if (!recovery.visual)
-        {
-            recovery.visual = skills->CreateEffect("Heal", center);
-        }
-        if (recovery.visual)
-        {
-            recovery.visual->Update(deltaTime, center);
-        }
-    }
-    std::erase_if(mRecoveries, [](const auto& entry)
-    {
-        const auto& visual = entry.second.visual;
-        return !visual || visual->IsExpired();
-    });
 }
 
 void FieldScene::ProcessInput(const toy::InputState& input)

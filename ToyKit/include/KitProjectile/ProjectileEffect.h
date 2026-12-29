@@ -3,6 +3,7 @@
 #include "KitProjectile/ProjectileAsset.h"
 #include "KitProjectile/Projectile.h"
 #include "KitProjectile/ProjectileGroup.h"
+#include <map>
 
 namespace toy::kit {
 
@@ -68,4 +69,55 @@ private:
     std::vector<std::unique_ptr<Projectile>> mShots;
     std::unique_ptr<ProjectileGroup> mGroup;
 };
+// 対象の寿命を延ばさず、同じ対象・演出への要求を次の更新までまとめる。
+class TargetEffects
+{
+public:
+    void Request(const std::string& id, TargetHandle target)
+    {
+        if (!id.empty() && target.Resolve())
+        {
+            mEntries[{target.InstanceId(), id}] = {target, nullptr};
+        }
+    }
+
+    void Update(float deltaTime, auto&& create)
+    {
+        for (auto& [key, entry] : mEntries)
+        {
+            auto* target = entry.target.Resolve();
+            if (!target || !target->IsActive() || target->IsDefeated())
+            {
+                entry.visual.reset();
+                continue;
+            }
+            const auto center = target->GetPosition();
+            if (!entry.visual)
+            {
+                entry.visual = create(key.second, center);
+            }
+            if (entry.visual)
+            {
+                entry.visual->Update(deltaTime, center);
+            }
+        }
+        std::erase_if(mEntries, [](const auto& item)
+        {
+            const auto& visual = item.second.visual;
+            return !visual || visual->IsExpired();
+        });
+    }
+
+    bool Empty() const { return mEntries.empty(); }
+    void Clear() { mEntries.clear(); }
+
+private:
+    struct Entry
+    {
+        TargetHandle target;
+        std::unique_ptr<ProjectileEffect> visual;
+    };
+    std::map<std::pair<uint64_t, std::string>, Entry> mEntries;
+};
+
 } // namespace toy::kit

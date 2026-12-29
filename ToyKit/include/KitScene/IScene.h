@@ -241,6 +241,8 @@ public:
     bool DropFailed() const { return mDropFailed; }
     TargetHandle PlacedPrefab(const std::string& id) const;
     ActorHandle PlacedActor(const std::string& id) const;
+    // 位置や表示状態を変えずに配置物の音声だけを切り替える。
+    bool SetPlacementSoundEnabled(const std::string& id, bool enabled);
     bool SetPlacementActive(const std::string& id, bool active);
 
     struct PreviewTransform

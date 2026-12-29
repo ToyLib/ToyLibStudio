@@ -194,9 +194,14 @@ void LayoutTopSurface()
     areaDraft.Add(gear::LayoutDraft::Static, "Object/Pillar");
     const auto firstId = areaDraft.Current().Placement()->targetId;
     CHECK(!firstId.empty());
+    areaDraft.Current().Placement()->playSoundOnSpawn = false;
     areaDraft.Current().Move(Vector3(3,4,5));
     areaDraft.Duplicate();
     CHECK(areaDraft.Current().Placement()->type == "Object/Pillar");
+    CHECK(!areaDraft.Current().Placement()->playSoundOnSpawn);
+    areaDraft.Current().Placement()->playSoundOnSpawn = true;
+    areaDraft.Current().Revert();
+    CHECK(!areaDraft.Current().Placement()->playSoundOnSpawn);
     CHECK(areaDraft.Current().Placement()->targetId != firstId && !areaDraft.Current().Placement()->targetId.empty());
     CHECK(areaDraft.Current().Position() == Vector3(4,4,5));
     areaDraft.Delete();
@@ -327,11 +332,15 @@ void CheckLayoutRoutes(toy::Application& app)
                           {.id="End", .group="Path"}};
     placements.npcs.push_back({.type="Guard", .scale=2, .patrolGroup="Path", .patrolSpeed=3});
     placements.staticObjects.push_back({.type="Capture/Test", .worldSurface=false, .captureId="Screen"});
+    placements.staticObjects.push_back({.type="Object/Fire", .playSoundOnSpawn=false});
+    placements.staticObjects.push_back({.type="Object/Fire"});
     const auto entries = nlohmann::json::parse(SceneLayoutJson(placements));
     const auto parsed = ParseSceneLayout(entries.dump());
     CHECK(parsed.player->rotation.z == placements.player->rotation.z && !parsed.player->scale);
     CHECK(parsed.markers[0].route->phase == 30 && parsed.markers[0].yaw == 90 && parsed.markers[0].wait == 2);
     CHECK(parsed.markers[1].id == "End" && parsed.npcs[0].patrolSpeed == 3 && parsed.npcs[0].scale == 2);
+    CHECK(!parsed.staticObjects[1].playSoundOnSpawn && parsed.staticObjects[2].playSoundOnSpawn);
+    CHECK(!entries.at("staticObjects").at(2).contains("playSoundOnSpawn"));
     CHECK(parsed.staticObjects[0].worldSurface == false && parsed.staticObjects[0].captureId == "Screen");
     SceneLayoutDesc stage;
     stage.grounds.push_back({.model="A.glb", .rotation=Quaternion::FromEulerDegrees(Vector3(10,20,30)), .scale=2, .axisScale=Vector3(2,3,4)});
@@ -384,6 +393,8 @@ void CheckLayoutRoutes(toy::Application& app)
            R"({"npcs":[{"type":"Guide","position":[0,0,0],"patrolSpeed":3}]})", "patrolSpeed");
     reject({.companions = {{.type="Ally", .patrolGroup="Path"}}},
            R"({"companions":[{"type":"Ally","position":[0,0,0],"patrolGroup":"Path"}]})", "patrolGroup");
+    reject({.npcs = {{.type="Guard", .playSoundOnSpawn=false}}},
+           R"({"npcs":[{"type":"Guard","position":[0,0,0],"playSoundOnSpawn":false}]})", "playSoundOnSpawn");
     reject({.staticObjects = {{.type="Box", .worldSurface=false}}},
            R"({"staticObjects":[{"type":"Box","position":[0,0,0],"worldSurface":false}]})", "worldSurface");
     reject({.particles = {{.type="Fire", .captureTarget="Other"}}},

@@ -364,7 +364,10 @@ bool PlaceObject(Actor& actor, const ObjectAsset& asset, const PlacementDesc& it
         audio->Enable3DSound(true);
         audio->SetLoop(data.loop);
         audio->SetVolume(data.volume);
-        audio->Play();
+        if (item.playSoundOnSpawn)
+        {
+            audio->Play();
+        }
     }
     for (const auto& light : data.lights)
     {

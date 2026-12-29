@@ -65,7 +65,6 @@ void FieldScene::SpawnCharacters()
 
 void FieldScene::UnloadScene()
 {
-    mRecoveries.clear();
     // IScene::Unload から呼ばれる。次のシーンに基準線を残さない。
     if (const auto* layout = GetSceneLayoutDesc(); layout && layout->debugDraw)
     {
@@ -75,7 +74,6 @@ void FieldScene::UnloadScene()
 
 void FieldScene::Update(float deltaTime)
 {
-    UpdateRecoveries(deltaTime);
     CheckObjectives();
     // 同じフレームでボスを倒しても、桃太郎が倒れた場合は敗北を優先する。
     if (mLost || mGroupFailed)

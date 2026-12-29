@@ -27,6 +27,7 @@ struct PlacementDesc
     std::string targetId; // 他の配置から参照する名前
     std::string captureTarget{"Player"};
     std::optional<bool> worldSurface;
+    bool playSoundOnSpawn{true}; // Object の配置時に設定済みの音声を再生する。
     std::string captureId; // HUD で参照する配置名。空ならワールド専用。
 };
 

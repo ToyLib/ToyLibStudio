@@ -30,7 +30,7 @@ class PlayerSkills
     SkillProjectiles assets;
     ProjectileShots<Shot> shots;
     std::vector<Volley> groups;
-    std::vector<std::unique_ptr<ProjectileEffect>> effects;
+    TargetEffects mEffects;
 
     void Sound(const SkillSound& sound)
     {
@@ -125,6 +125,13 @@ public:
         registry.skillProjectiles.emplace();
         runtime::ResidentActions<PlayerSkills>::OnBind(registry, [](auto& bound, const auto& data, auto state) {
             state->Bind(bound, data);
+            bound.requestEffect = [weak = std::weak_ptr(state)](const std::string& id, TargetHandle target)
+            {
+                if (auto player = weak.lock())
+                {
+                    player->mEffects.Request(id, target);
+                }
+            };
             for (auto& [id, pool] : state->pools)
             {
                 bound.resources.emplace(id, std::shared_ptr<runtime::AbilityResource>(state, &pool.resource));
@@ -151,11 +158,10 @@ public:
             }
         }
         std::erase_if(lights, [](const auto& entry) { return entry.second.IsReady(); });
-        for (auto& effect : effects)
+        mEffects.Update(dt, [this](const auto& id, const auto& center)
         {
-            effect->Update(dt, body.GetPosition());
-        }
-        std::erase_if(effects, [](const auto& e) { return e->IsExpired(); });
+            return CreateEffect(id, center);
+        });
         for (auto& v : groups)
         {
             v.group->Update(dt, Center(v.height));

@@ -5,6 +5,7 @@
 #include "KitObject/StaticObject.h"
 #include "KitLight/LocalLightRuntime.h"
 #include "KitProjectile/ProjectileJson.h"
+#include "KitProjectile/ProjectileEffect.h"
 #include "KitProjectile/ProjectileResolver.h"
 #include "Engine/Core/Application.h"
 #include "KitCore/DefinitionPaths.h"
@@ -294,6 +295,28 @@ void CheckPlayerSkills(toy::Application& app)
     const auto heal = toy::InputState::FromPressed({toy::Button::L2, toy::Button::X});
     const auto fire = toy::InputState::FromPressed({toy::Button::L2, toy::Button::Y});
     auto& body = first.GetBody();
+    {
+        TargetEffects visuals;
+        visuals.Request("Heal", {});
+        CHECK(visuals.Empty());
+        visuals.Request("Heal", body.GetTargetHandle());
+        visuals.Request("Heal", body.GetTargetHandle());
+        visuals.Request("Heal", second.GetBody().GetTargetHandle());
+        int created{};
+        auto create = [&](const auto& id, const auto& center)
+        {
+            const auto& asset = prepared.registry.skillProjectiles->at(id);
+            ++created;
+            return std::make_unique<ProjectileEffect>(app, asset.asset, asset.particles.flight, center);
+        };
+        visuals.Update(.01f, create);
+        visuals.Update(.01f, create);
+        CHECK(created == 2 && !visuals.Empty());
+        visuals.Clear();
+        CHECK(visuals.Empty());
+    }
+    first.ProcessInput(heal);
+    CHECK(!body.IsAttacking() && firstMp->pool.Value() == 100 && firstMp->cooldown.IsReady());
     {
         const auto unknown = static_cast<GameplayEffectType>(999);
         const int maximum = std::numeric_limits<int>::max();

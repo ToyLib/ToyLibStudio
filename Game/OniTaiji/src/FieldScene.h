@@ -2,7 +2,6 @@
 
 #include "ToyKit.h"
 #include "Guardians.h"
-#include "KitProjectile/ProjectileEffect.h"
 #include "KitScene/SceneLayoutDesc.h"
 #include "KitScenario/DialogueController.h"
 
@@ -36,13 +35,6 @@ private:
         bool magic{};
     };
     PendingUse pendingUse;
-    struct Recovery
-    {
-        toy::kit::TargetHandle target;
-        std::unique_ptr<toy::kit::ProjectileEffect> visual;
-    };
-    std::map<uint64_t, Recovery> mRecoveries;
-    void UpdateRecoveries(float deltaTime);
     const GuardianDesc* mGuardian{};
     std::string TargetUseReason(const PendingUse& request, const toy::kit::Character& target);
     toy::kit::TargetHandle mBossBody;

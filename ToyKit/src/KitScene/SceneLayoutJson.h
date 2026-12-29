@@ -114,6 +114,10 @@ inline nlohmann::json EncodePlacement(const PlacementDesc& p)
     {
         item["targetId"] = p.targetId;
     }
+    if (!p.playSoundOnSpawn)
+    {
+        item["playSoundOnSpawn"] = false;
+    }
     if (p.type.starts_with("Capture/"))
     {
         item["captureTarget"] = p.captureTarget;

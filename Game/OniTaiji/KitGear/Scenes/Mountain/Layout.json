@@ -157,6 +157,7 @@
   "staticObjects": [
     {
       "type": "Object/Beacon",
+      "playSoundOnSpawn": false,
       "targetId": "LowerFire",
       "onTop": true,
       "position": [3, 0, 46],
@@ -184,6 +185,7 @@
     },
     {
       "type": "Object/Beacon",
+      "playSoundOnSpawn": false,
       "targetId": "MiddleFire",
       "onTop": true,
       "position": [3, 0, 14],
@@ -241,6 +243,7 @@
     },
     {
       "type": "Object/Beacon",
+      "playSoundOnSpawn": false,
       "targetId": "UpperFire",
       "onTop": true,
       "position": [-11, 0, -10],
@@ -297,7 +300,8 @@
       ]
     },
     {
-      "type": "Object/SilentCampfire",
+      "type": "Object/Campfire",
+      "playSoundOnSpawn": false,
       "onTop": true,
       "position": [
         21.0,
@@ -357,7 +361,8 @@
       ]
     },
     {
-      "type": "Object/SilentCampfire",
+      "type": "Object/Campfire",
+      "playSoundOnSpawn": false,
       "onTop": true,
       "position": [
         17.49,
@@ -417,7 +422,8 @@
       ]
     },
     {
-      "type": "Object/SilentCampfire",
+      "type": "Object/Campfire",
+      "playSoundOnSpawn": false,
       "onTop": true,
       "position": [
         9.0,
@@ -477,7 +483,8 @@
       ]
     },
     {
-      "type": "Object/SilentCampfire",
+      "type": "Object/Campfire",
+      "playSoundOnSpawn": false,
       "onTop": true,
       "position": [
         8,
@@ -537,7 +544,8 @@
       ]
     },
     {
-      "type": "Object/SilentCampfire",
+      "type": "Object/Campfire",
+      "playSoundOnSpawn": false,
       "onTop": true,
       "position": [
         8,
@@ -597,7 +605,8 @@
       ]
     },
     {
-      "type": "Object/SilentCampfire",
+      "type": "Object/Campfire",
+      "playSoundOnSpawn": false,
       "onTop": true,
       "position": [
         8,
@@ -627,7 +636,8 @@
       ]
     },
     {
-      "type": "Object/SilentCampfire",
+      "type": "Object/Campfire",
+      "playSoundOnSpawn": false,
       "onTop": true,
       "position": [
         -9,
@@ -657,7 +667,8 @@
       ]
     },
     {
-      "type": "Object/SilentCampfire",
+      "type": "Object/Campfire",
+      "playSoundOnSpawn": false,
       "onTop": true,
       "position": [
         9,
@@ -687,7 +698,8 @@
       ]
     },
     {
-      "type": "Object/SilentCampfire",
+      "type": "Object/Campfire",
+      "playSoundOnSpawn": false,
       "onTop": true,
       "position": [
         -15,
@@ -702,7 +714,8 @@
       ]
     },
     {
-      "type": "Object/SilentCampfire",
+      "type": "Object/Campfire",
+      "playSoundOnSpawn": false,
       "onTop": true,
       "position": [
         -16,
@@ -717,7 +730,8 @@
       ]
     },
     {
-      "type": "Object/SilentCampfire",
+      "type": "Object/Campfire",
+      "playSoundOnSpawn": false,
       "onTop": true,
       "position": [
         -9,
@@ -732,7 +746,8 @@
       ]
     },
     {
-      "type": "Object/SilentCampfire",
+      "type": "Object/Campfire",
+      "playSoundOnSpawn": false,
       "onTop": true,
       "position": [
         15,
@@ -747,7 +762,8 @@
       ]
     },
     {
-      "type": "Object/SilentCampfire",
+      "type": "Object/Campfire",
+      "playSoundOnSpawn": false,
       "onTop": true,
       "position": [
         16,
@@ -762,7 +778,8 @@
       ]
     },
     {
-      "type": "Object/SilentCampfire",
+      "type": "Object/Campfire",
+      "playSoundOnSpawn": false,
       "onTop": true,
       "position": [
         9,

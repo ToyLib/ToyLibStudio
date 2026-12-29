@@ -48,12 +48,20 @@ public:
         return body.Resource(id);
     }
     const std::vector<SkillDesc>& Skills() const { return skills; }
+    void RequestEffect(const std::string& id, TargetHandle target)
+    {
+        if (mRequestEffect && !id.empty())
+        {
+            mRequestEffect(id, target);
+        }
+    }
     float AttackRange() const { return context.tuning.combat.attackRange; }
     const CharacterStateMachine& Machine() const { return machine; }
 private:
     friend SkillUseReport skill_use::UseFromMenu(CharacterRuntime&, const std::string&, Character&);
     std::weak_ptr<AbilityResource> SkillResource(const std::string& id) { return body.mResources.at(id); }
     std::vector<SkillDesc> skills;
+    std::function<void(const std::string&, TargetHandle)> mRequestEffect;
     const char* exitReason{"Exit"};
     std::string actorId;
     character::AgentSettings settings;
