@@ -33,6 +33,8 @@
     },
     "Mountain": {
       "routes": [
+        {"event": "OniTaiji.GoOnigashima", "target": "Onigashima"},
+        {"event": "OniTaiji.GoSnow", "target": "Snow"},
         {"event": "OniTaiji.PlayerSpawnFailed", "target": "Title"},
         {"event": "Character.Died", "filter": {"role": "Player"}, "target": "Title"}
       ],
@@ -49,7 +51,7 @@
     },
     "Snow": {
       "routes": [
-        {"event": "OniTaiji.GoOnigashima", "target": "Onigashima"},
+        {"event": "OniTaiji.GoMountain", "target": "Mountain"},
         {
           "event": "OniTaiji.GoField",
           "target": "Field"

@@ -129,7 +129,9 @@ int main(int argc, char** argv)
         {
             if (auto* choices = dynamic_cast<toy::ChoiceListActor*>(ui->GetTop()))
             {
-                CHECK(!selected && choices->GetItemCount() == (std::string_view(scene->GetSceneID()) == "Snow" ? 3 : 2));
+                const std::string_view id = scene->GetSceneID();
+                const bool travel = id == "Snow" || (id == "Mountain" && scene->Phases().Current() == "MasterEvent");
+                CHECK(!selected && choices->GetItemCount() == (travel ? 3 : 2));
                 CHECK(choices->GetListLayout().size.x == 250);
                 choices->SetSelectedIndex(choice);
                 selected = true;
@@ -189,6 +191,11 @@ int main(int argc, char** argv)
             CHECK(std::abs(ground.y - 16.f * t * t * (3.f - 2.f * t)) < .25f);
         }
         fightSarukichi();
+        chooseTravel(1);
+        CHECK(enemies().empty());
+        chooseTravel(0);
+        ready();
+        CHECK(flow.CurrentRegisteredID() == "Snow" && flow.CurrentScene()->Phases().Current() == "Exploration");
         app.Shutdown();
         fs::remove_all(temp);
         std::cout << "Mountain terrain passed" << std::endl;
@@ -488,6 +495,12 @@ int main(int argc, char** argv)
     CHECK(goField == 0 && flow.CurrentScene() == snow);
     if (mode == "--boss")
     {
+        chooseTravel(2);
+        ready();
+        CHECK(flow.CurrentRegisteredID() == "Mountain" && app.Items().Count("Peach") == peachCount);
+        fightSarukichi();
+        chooseTravel(1);
+        CHECK(enemies().empty());
         chooseTravel(2);
         ready();
         auto* island = dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene());

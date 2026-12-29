@@ -5,7 +5,27 @@
     {
       "id": "summit",
       "speaker": "師匠",
-      "text": "見事じゃ、桃太郎。猿吉の呪いも解けたぞ。"
+      "text": "猿吉の呪いも解けた。海の向こうに見えるのが鬼ヶ島じゃ。\n雪原に戻ると探索は最初からになるぞ。",
+      "defaultChoice": 1,
+      "choices": [
+        {
+          "text": "雪原に戻る",
+          "event": "OniTaiji.GoSnow"
+        },
+        {
+          "text": "山岳に残る",
+          "next": "stay"
+        },
+        {
+          "text": "鬼ヶ島へ向かう",
+          "event": "OniTaiji.GoOnigashima"
+        }
+      ]
+    },
+    {
+      "id": "stay",
+      "speaker": "師匠",
+      "text": "出発の支度ができたら、また声をかけておくれ。"
     }
   ]
 }

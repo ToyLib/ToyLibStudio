@@ -5,11 +5,11 @@
     {
       "id": "return",
       "speaker": "師匠",
-      "text": "キジの翡翠にも勝ったか、桃太郎。\n海を渡れば鬼ヶ島じゃ。どこへ向かう？",
+      "text": "キジの翡翠にも勝ったか、桃太郎。\n峠では猿吉が暴れておる。山を登るか？",
       "choices": [
         { "text": "草原に戻る", "event": "OniTaiji.GoField" },
         { "text": "雪原に残る", "next": "stay" },
-        { "text": "鬼ヶ島へ向かう", "event": "OniTaiji.GoOnigashima" }
+        { "text": "山岳へ向かう", "event": "OniTaiji.GoMountain" }
       ]
     },
     {

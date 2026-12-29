@@ -829,7 +829,12 @@ void Scenarios()
     const auto& snow = catalog.Get("SnowMasterTalk");
     const auto& back = snow.lines.at(snow.start);
     CHECK(back.speaker == "師匠" && back.choices.size() == 3);
-    CHECK(back.routes.at(2).emission->event == "OniTaiji.GoOnigashima");
+    CHECK(back.routes.at(2).emission->event == "OniTaiji.GoMountain");
+    const auto& mountain = catalog.Get("MountainMasterTalk");
+    const auto& summit = mountain.lines.at(mountain.start);
+    CHECK(summit.choices.size() == 3 && summit.defaultChoice == 1);
+    CHECK(summit.routes.at(0).emission->event == "OniTaiji.GoSnow");
+    CHECK(summit.routes.at(2).emission->event == "OniTaiji.GoOnigashima");
     CHECK(back.defaultChoice == 0);
     CHECK(back.routes.at(0).emission->event == "OniTaiji.GoField");
     const auto& stay = snow.lines.at(back.routes.at(1).next);
