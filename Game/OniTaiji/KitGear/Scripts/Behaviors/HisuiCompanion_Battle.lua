@@ -71,7 +71,7 @@ function Battle:onTick(ctx, dt)
         ctx:request("ToyKit.Strafe", {x = self.side})
     else
         -- 再使用待ちは個体側で降下中も進む。
-        if ctx:request("ToyKit.TakeOff") == "Started" then
+        if ctx:request("OniTaiji.VolleyTakeOff") == "Started" then
             self.air, self.glide, self.retry = true, 0, false
             self.side = -self.side
         else

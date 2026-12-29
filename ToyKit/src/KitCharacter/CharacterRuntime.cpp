@@ -176,9 +176,21 @@ CharacterRuntime::CharacterRuntime(Application* app, CharacterAsset asset,
         {
             body.Gravity()->StopAltitudeControl();
         });
-        residents.push_back({{}, [this, land = data.motions.custom.at("land")](float)
+        const auto support = data.role == CharacterRole::Companion
+            ? body.mCollider->GetFlags() & (C_WALL | C_GROUND) : 0u;
+        residents.push_back({{}, [this, support, land = data.motions.custom.at("land")](float)
         {
             auto* gravity = body.Gravity();
+            if (support)
+            {
+                // 空中の仲間を壁や床にせず、地形との衝突・索敵・被弾は維持する。
+                const auto flags = body.mCollider->GetFlags();
+                const auto next = gravity->IsGrounded() ? flags | support : flags & ~support;
+                if (flags != next)
+                {
+                    body.mCollider->SetFlags(next);
+                }
+            }
             if (gravity->IsLanding() && body.IsMovable() && !body.IsPlayingAnimationOnce())
             {
                 body.PlayAnimation(land);

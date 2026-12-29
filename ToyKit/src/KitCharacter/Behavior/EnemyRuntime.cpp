@@ -169,7 +169,14 @@ void CharacterRuntime::ConfigureCombat(const CharacterDesc& data, character::Ene
     {
         context.target = {};
     }
-    sense = [this, ally, distances, targeting, fallback, attacker, cooldown = 0.f, policy = settings.targeting](float dt) mutable {
+    sense = [this, ally, distances, targeting, fallback, attacker, cooldown = 0.f, policy = settings.targeting,
+             flyingAlly = ally && data.flight.has_value(), previous = body.GetPosition()](float dt) mutable {
+        if (flyingAlly)
+        {
+            // 壁による押し戻しを含めた前回の観測からの水平移動量。
+            context.traits["travelXZ"] = GetDistanceXZ(body, previous);
+            previous = body.GetPosition();
+        }
         if (ally)
         {
             const auto* leader = context.leader.Resolve();

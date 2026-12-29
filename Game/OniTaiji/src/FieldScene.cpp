@@ -431,6 +431,10 @@ void FieldScene::RegroupAtSummit()
         Vector3 point = gate->position + Vector3(-3.f * static_cast<float>(i), 0, -3.f);
         if (SnapToTop(point))
         {
+            if (auto* character = dynamic_cast<toy::kit::Character*>(ally); character && character->Gravity())
+            {
+                character->Gravity()->StopAltitudeControl();
+            }
             ally->SetPosition(point);
         }
     }

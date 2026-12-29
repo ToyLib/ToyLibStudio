@@ -16,6 +16,7 @@ namespace rt = toy::kit::runtime;
 struct FeatherFlight
 {
     bool enemy{};
+    bool combatFlight{};
     bool fired{};
     float airborneSec{};
     toy::kit::Cooldown cooldown;
@@ -124,6 +125,11 @@ inline void RegisterHisuiVolley(rt::CharacterRegistry& registry)
     volley.policy = {{"Movement", "UpperBody"}, 1, false, false, true, 1.53f};
     volley.catalogOngoing = true;
     registry.RegisterAction(std::move(volley));
+    registry.RegisterAction({"OniTaiji.VolleyTakeOff", "仲間の翡翠が三連射のため離陸する",
+        [](toy::kit::Character&, const rt::ActionRequest&)
+        {
+            return false;
+        }, false, false, {}, false, {{"Movement"}}});
     registry.binders.emplace_back([](auto& bindings, toy::Application* app, auto& shooter, const auto& data)
     {
         const bool enemy = data.id == "Hisui" && data.role == toy::kit::CharacterRole::Enemy && data.flight;
@@ -141,7 +147,29 @@ inline void RegisterHisuiVolley(rt::CharacterRegistry& registry)
         auto flight = std::make_shared<FeatherFlight>();
         flight->app = app;
         flight->enemy = enemy;
-        bindings.actions.at("ToyKit.TakeOff").canStart = [flight](const auto&, const auto&)
+        auto& takeOff = bindings.actions.at("ToyKit.TakeOff");
+        auto& combat = enemy ? takeOff : bindings.actions.at("OniTaiji.VolleyTakeOff");
+        // 接地したフレームで追従へ移る場合も、前の戦闘飛行の時間を引き継がない。
+        const auto launch = [flight, start = takeOff.handler](bool forCombat)
+        {
+            return [flight, start, forCombat](auto& body, const auto& request)
+            {
+                if (!start(body, request))
+                {
+                    return false;
+                }
+                flight->combatFlight = forCombat;
+                flight->airborneSec = 0;
+                flight->fired = false;
+                return true;
+            };
+        };
+        if (ally)
+        {
+            takeOff.handler = launch(false);
+        }
+        combat.handler = launch(true);
+        combat.canStart = [flight](const auto&, const auto&)
         {
             return flight->airborneSec == 0 && flight->cooldown.IsReady() && flight->recovery.IsReady();
         };
@@ -181,7 +209,7 @@ inline void RegisterHisuiVolley(rt::CharacterRegistry& registry)
         {
             const auto* target = request.target;
             const Vector3 height(0, 1.2f, 0);
-            if (flight->fired || !flight->cooldown.IsReady() || !body.Gravity() || !body.Gravity()->AtAltitude())
+            if (!flight->combatFlight || flight->fired || !flight->cooldown.IsReady() || !body.Gravity() || !body.Gravity()->AtAltitude())
             {
                 return false;
             }
@@ -202,7 +230,7 @@ inline void RegisterHisuiVolley(rt::CharacterRegistry& registry)
             flight->cooldown.Update(dt);
             flight->recovery.Update(dt);
             auto* gravity = shooter.Gravity();
-            if (gravity && gravity->IsAltitudeControlled())
+            if (flight->combatFlight && gravity && gravity->IsAltitudeControlled())
             {
                 flight->airborneSec += dt;
                 if (flight->airborneSec >= 4.f)
@@ -210,12 +238,13 @@ inline void RegisterHisuiVolley(rt::CharacterRegistry& registry)
                     gravity->BeginLanding();
                 }
             }
-            else if (flight->airborneSec > 0 && shooter.IsGrounded())
+            else if (flight->combatFlight && shooter.IsGrounded())
             {
                 if (flight->enemy)
                 {
                     flight->recovery.Start(1.5f);
                 }
+                flight->combatFlight = false;
                 flight->airborneSec = 0;
                 flight->fired = false;
             }

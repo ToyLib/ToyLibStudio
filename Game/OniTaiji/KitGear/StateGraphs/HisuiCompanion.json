@@ -8,7 +8,7 @@
   "initial": "Follow",
   "states": [
     {
-      "behavior": "ToyKit.Preset.FollowLeader",
+      "behavior": "OniTaiji.HisuiCompanion_Follow",
       "id": "Follow",
       "implementation": "Lua",
       "parameterSchema": "ToyKit.Preset.FollowLeader",
@@ -17,7 +17,7 @@
         "maxLeaderDistance": 13,
         "returnDistance": 8,
         "stopDistance": 3.5,
-        "followSpeed": 12
+        "followSpeed": 14
       }
     },
     {
