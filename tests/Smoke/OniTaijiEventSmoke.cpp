@@ -269,6 +269,12 @@ int main(int argc, char** argv)
         CHECK(monkey && monkey->DefinitionId() == "Sarukichi");
         if (!defeat)
         {
+            // 棒術中は無敵なので、相打ちの試験でも技の終了を待つ。
+            for (int i = 0; i < 80 && monkey->IsAttacking(); ++i)
+            {
+                step();
+            }
+            CHECK(!monkey->IsAttacking());
             monkey->ReceiveHit({{"damage", 10000}});
             CHECK(monkey->IsDefeated());
         }

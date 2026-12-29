@@ -293,6 +293,10 @@ void CheckSarukichi(toy::Application& app)
             tick();
         }
         CHECK(body.IsAttacking() && body.MotionPlayer()->CurrentClip() == clip);
+        const int hp = body.GetStatus()->hp;
+        // 棒を構えた時点から三連突きの各段の合間まで、被弾で技が途切れない。
+        body.ReceiveHit({{"damage", 10}});
+        CHECK(body.GetStatus()->hp == hp);
         hits = 0;
         int windows{};
         bool active{};
@@ -302,6 +306,11 @@ void CheckSarukichi(toy::Application& app)
             if (body.IsAttackColliderActive() && !active)
             {
                 ++windows;
+            }
+            if (body.IsAttacking() && active != body.IsAttackColliderActive())
+            {
+                body.ReceiveHit({{"damage", 10000}});
+                CHECK(body.GetStatus()->hp == hp);
             }
             active = body.IsAttackColliderActive();
             if (dodge && hits == 1)
@@ -317,18 +326,13 @@ void CheckSarukichi(toy::Application& app)
     CHECK(attack(4, 1.65f, false) == 1);
     CHECK(attack(5, 1.65f, false) == 1);
     CHECK(attack(3, 2.15f, true) == 1);
-    for (int damage : {10, 10000})
-    {
-        player.SetPosition(body.GetPosition() + Vector3(0, 0, 2.f));
-        for (int i = 0; i < 300 && !body.IsAttackColliderActive(); ++i)
-        {
-            tick();
-        }
-        CHECK(body.IsAttackColliderActive());
-        body.ReceiveHit({{"damage", damage}});
-        tick();
-        CHECK(!body.IsAttackColliderActive() && body.IsDefeated() == (damage == 10000));
-    }
+    // 技の終了直後には通常の反撃も致命打も通る。
+    const int hp = body.GetStatus()->hp;
+    body.ReceiveHit({{"damage", 10}});
+    CHECK(body.GetStatus()->hp == hp - 10);
+    body.ReceiveHit({{"damage", 10000}});
+    tick();
+    CHECK(!body.IsAttackColliderActive() && body.IsDefeated());
 }
 
 void CheckBossCombat(toy::Application& app)

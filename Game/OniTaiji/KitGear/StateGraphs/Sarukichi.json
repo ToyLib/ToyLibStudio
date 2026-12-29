@@ -15,8 +15,8 @@
       "parameterSchema": "ToyKit.Battle",
       "parameters": {
         "attackRange": 2.25,
-        "moveSpeed": 5,
-        "attackCooldownSec": 1.35,
+        "moveSpeed": 7,
+        "attackCooldownSec": 1.2,
         "approachOnAttack": 0,
         "disengageDistance": 30
       }
