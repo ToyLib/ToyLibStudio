@@ -908,7 +908,7 @@ void CheckGroundFollow(toy::Application& app, int hz, const std::string& id, boo
     }
 }
 
-enum class FollowTrial { Ledge, Terrain, Glide, Hover, Rise, Land, Forced, Regroup, Blocked };
+enum class FollowTrial { RaisedLeader, Ledge, Terrain, Glide, Hover, Rise, Land, Forced, Regroup, Blocked };
 
 // 停止と再出発、斜面、足場の端での飛行追従を検証する。
 void CheckFlyingFollow(toy::Application& app, int hz, FollowTrial trial, float distance = 8.f)
@@ -943,8 +943,17 @@ void CheckFlyingFollow(toy::Application& app, int hz, FollowTrial trial, float d
         tick();
     }
     CHECK(bird.IsGrounded());
-    if (trial == FollowTrial::Ledge)
+    if (trial == FollowTrial::Ledge || trial == FollowTrial::RaisedLeader)
     {
+        if (trial == FollowTrial::RaisedLeader)
+        {
+            CHECK(leader.Gravity()->BeginAltitudeControl(7.f, 14.f, 14.f));
+            for (int i = 0; i < hz; ++i)
+            {
+                tick();
+            }
+            CHECK(leader.GetPosition().y > 6.f);
+        }
         // 水平距離だけなら待機範囲。通常の停止距離で止まると上段に残る。
         toy::Actor ledge(&app);
         auto* platform = ledge.CreateComponent<toy::ColliderComponent>();
@@ -952,7 +961,7 @@ void CheckFlyingFollow(toy::Application& app, int hz, FollowTrial trial, float d
         platform->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-6, 0, -6), Vector3(6, 8, 3));
         ledge.ComputeWorldTransform();
         bird.SetPosition(Vector3(0, bird.GetPosition().y + 8, 0));
-        leader.SetPosition(Vector3(0, 0, 5.5f));
+        leader.SetPosition(Vector3(0, leader.GetPosition().y, 5.5f));
         for (int i = 0; i < 6 * hz; ++i)
         {
             tick();
@@ -2247,7 +2256,7 @@ struct Workflow : toy::Application
                 CheckGroundFollow(*this, hz, "SarukichiCompanion", trail);
                 CheckGroundFollow(*this, hz, "InumaruCompanion", trail, true);
             }
-            for (auto trial : {FollowTrial::Ledge, FollowTrial::Terrain, FollowTrial::Hover, FollowTrial::Rise, FollowTrial::Land,
+            for (auto trial : {FollowTrial::RaisedLeader, FollowTrial::Ledge, FollowTrial::Terrain, FollowTrial::Hover, FollowTrial::Rise, FollowTrial::Land,
                                FollowTrial::Forced, FollowTrial::Regroup})
             {
                 CheckFlyingFollow(*this, hz, trial);
