@@ -140,11 +140,14 @@ void RunOniTaijiTests()
         const auto actor = toy::kit::character::ReadCharacter(game / "KitGear/Characters" / (id + ".json"));
         using Role = decltype(actor.role);
         CHECK(actor.id == id && actor.stateGraph == id);
-        CHECK(actor.flight.has_value() == (id == "Hisui"));
+        CHECK(actor.flight.has_value() == (id == "Hisui" || id == "HisuiCompanion"));
         if (actor.flight)
         {
             const auto model = assets.GetMesh(toy::Mount::Assets, "Hisui/Hisui.gltf");
             CHECK(model && actor.motions.chase == 1);
+            using namespace toy::kit::character;
+            CHECK(ParseCharacter(CharacterJson(actor)).flight == actor.flight);
+            CHECK(actor.invulnerableDuringAttack == (id == "Hisui"));
             const auto& clips = model->GetAnimationClips();
             CHECK(clips.at(3).mName == "Hover" && clips.at(7).mName == "FeatherVolley");
             CHECK(clips.at(actor.motions.custom.at("takeOff")).mName == "TakeOffInPlace");
