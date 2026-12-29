@@ -13,6 +13,7 @@
 ---| "OniTaiji.SpinSweep" # 猿吉が棒を回して薙ぎ払う
 ---| "OniTaiji.Sweep" # 羅刹丸が金棒を横に薙ぐ
 ---| "OniTaiji.TripleThrust" # 猿吉が正面を三度突く
+---| "OniTaiji.VolleyTakeOff" # 仲間の翡翠が三連射のため離陸する
 ---| "ToyKit.AdjustDistance" # 対象との距離を stopDistance まで調整する (speed 指定可)
 ---| "ToyKit.Alert" # 対象を警戒する
 ---| "ToyKit.Chase" # 近接攻撃の間合いまで追う

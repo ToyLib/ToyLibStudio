@@ -763,6 +763,11 @@ void CheckCompanionBattle(toy::Application& app, const std::string& id, const st
         {
             CHECK(body.Gravity()->BeginAltitudeControl(2.5f, 5.f, 5.f));
             body.Gravity()->OnUpdate(.6f);
+            CHECK(!spec.canStart(body, {.target = &target}));
+            body.Gravity()->BeginLanding();
+            body.Gravity()->OnUpdate(.6f);
+            CHECK(ally->Actions().actions.at("OniTaiji.VolleyTakeOff").handler(body, {}));
+            body.Gravity()->OnUpdate(.6f);
             CHECK(spec.canStart(body, {.target = &target}));
         }
         toy::Actor wall(&app);
