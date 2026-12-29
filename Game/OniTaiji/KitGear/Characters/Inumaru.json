@@ -124,7 +124,7 @@
   "scale": 1.0,
   "stateGraph": "Inumaru",
   "turnSpeedDegPerSec": 720.0,
-  "version": 14,
+  "version": 15,
   "vision": {
     "distance": 15.0,
     "fov": 90.0,

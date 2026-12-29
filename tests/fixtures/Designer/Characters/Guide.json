@@ -66,7 +66,7 @@
   "role": "NPC",
   "scale": 1.0,
   "turnSpeedDegPerSec": 720.0,
-  "version": 14,
+  "version": 15,
   "vision": {
     "distance": 15.0,
     "fov": 60.0,

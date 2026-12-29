@@ -126,7 +126,7 @@ bool ValidSkillId(const std::string& id)
 
 namespace {
 using Json = nlohmann::json;
-constexpr int RuntimeVersion = 14;
+constexpr int RuntimeVersion = 15;
 
 Json Box(const Collider& collider)
 {
@@ -585,7 +585,7 @@ CharacterDesc Decode(const Json& data, bool prototype = false)
     const auto& version = data.at("version");
     if (!version.is_number_integer() || version != RuntimeVersion)
     {
-        throw std::runtime_error("Unsupported character version. Expected 14.");
+        throw std::runtime_error("Unsupported character version. Expected 15.");
     }
 
     detail::CheckKeys(data, {"version", "id", "role", "name", "model", "scale", "yaw", "markers", "stateGraph", "interaction", "sceneSlots",

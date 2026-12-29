@@ -117,7 +117,7 @@
   "role": "Enemy",
   "scale": 1.0,
   "turnSpeedDegPerSec": 720.0,
-  "version": 14,
+  "version": 15,
   "vision": {
     "distance": 17.799999237060547,
     "fov": 56.0,

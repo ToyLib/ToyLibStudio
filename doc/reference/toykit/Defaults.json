@@ -41,6 +41,25 @@
     "enableGroundPose": false,
     "footstepSound": "",
     "footstepVolume": 1.0,
+    "hurtboxes": [
+      {
+        "bone": "",
+        "box": {
+          "offset": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "damageMultiplier": 1.0,
+        "id": "body"
+      }
+    ],
     "id": "",
     "model": "",
     "motions": {
@@ -61,7 +80,7 @@
     "name": "",
     "role": "None",
     "scale": 1.0,
-    "version": 14,
+    "version": 15,
     "vision": {
       "distance": 15.0,
       "fov": 60.0,

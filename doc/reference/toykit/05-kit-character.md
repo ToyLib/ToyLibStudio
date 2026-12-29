@@ -23,7 +23,7 @@ JSON でも `scale`、`yaw`、`body`、`vision`、`appearance` は全体また�
 }
 ```
 
-Designer で保存すると、この 5 項目は 0 や false も含めてすべて書き出されます。モデルの倍率は 1（0.1〜6）、向きは 180 度（−180〜180）が既定です。`body.offset` は原点、`body.scale` は各軸 1 です。配列を指定するときは XYZ の 3 要素が必要です。攻撃判定を `combat.attack` に書く場合は引き続き offset と scale の両方を指定します。
+Designer で保存すると、この 5 項目は 0 や false も含めてすべて書き出されます。モデルの倍率は 1（0.1〜6）、向きは 180 度（−180〜180）が既定です。`body.offset` は原点、`body.scale` は各軸 1 です。配列を指定するときは XYZ の 3 要素が必要です。被弾部位は `hurtboxes`、攻撃部位は `combat.hitboxes`、クリップごとの有効区間は `combat.windows` で指定します。[部位の編集方法](../../toykit/character-workflow.md)も参照してください。
 
 キャラクター直下の `invulnerableDuringAttack` を `true` にすると、攻撃モーション中と攻撃判定の有効中は被弾を無効にします。既定値は `false` です。CharacterDesigner の外観パネルで無敵の有無と `appearance.invulnerableGlowColor` を設定できます。
 
@@ -86,7 +86,7 @@ Gear で追加した技は `actionDefinitions` の `type` を確認します。�
 
 CharacterDesigner は [BehaviorProject](../../../ToyKit/include/KitStudio/BehaviorProject.h) を通じて行動定義を扱います。`Scan` でグラフを列挙し、`Effective` で個体の差分を適用します。`Save` は Lua と宣言を先に保存し、参照の検証後にグラフとキャラクターを保存します。失敗時は変更を逆順に復元します。保存中に外部で変更されたファイルは残し、復元できなかったパスを報告します。
 
-Character Designer で保存する v14 の JSON では、外部の行動定義を使う場合に `stateGraph` を指定する。Behavior Designer で編集したグラフは `KitGear/StateGraphs/<ID>.json` に保存される。
+Character Designer で保存する v15 の JSON では、外部の行動定義を使う場合に `stateGraph` を指定する。Behavior Designer で編集したグラフは `KitGear/StateGraphs/<ID>.json` に保存される。
 
 `appearance.lights` は `CharacterLightDesc` の配列。各要素は取り付け先の `bone` と `LocalLightDesc` 型の `light` を持つ。位置とスポットライトの照射先は指定ボーンのローカル座標で、空文字なら Actor のローカル座標で指定する。指定ボーンが見つからない場合は消灯する。
 
@@ -195,7 +195,7 @@ desc.role = toy::kit::CharacterRole::NPC;
 desc.turnSpeedDegPerSec = 360.f;
 ```
 
-対応するキャラクター JSON v14 の抜粋です。
+対応するキャラクター JSON v15 の抜粋です。
 
 ```json
 {

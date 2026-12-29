@@ -113,7 +113,7 @@ ConnectSlot("Patrol.BossDefeated", [this](const toy::kit::Event& event) {
 
 シーンの ConnectSlot はアンロード時に解除される。途中で解除する場合は GetEventBus().ConnectSlot の戻り値を保持し、Disconnect() を呼ぶ。
 
-## v14 の Character Designer と Behavior Designer
+## v15 の Character Designer と Behavior Designer
 
 **Behavior Designer** を押すと、選択中のキャラクター専用の別ウィンドウが開く。
 **Show Behavior Designer** で前面に戻せる。3D 表示は元の画面を使い、
@@ -135,7 +135,7 @@ ConnectSlot("Patrol.BossDefeated", [this](const toy::kit::Event& event) {
 
 
 
-[StarRelayGear](../../../Game/StarRelayGear/README.md) を選び、Master の [Receptionist](../../../Game/StarRelayGear/KitGear/StateGraphs/Receptionist.json) を開く。Character JSON は v14 のみ読み込める。
+[StarRelayGear](../../../Game/StarRelayGear/README.md) を選び、Master の [Receptionist](../../../Game/StarRelayGear/KitGear/StateGraphs/Receptionist.json) を開く。Character JSON は v15 のみ読み込める。
 
 1. **Character Designer → Attributes** で `State Machine` を選ぶ。**Actions** には保存済みグラフから自動装備する動作と使用元の State が並ぶ。**Try** はその動作だけを実行する。複数のステートで使用する場合、一覧の先頭のステートの設定を使う。動作の不足はキャラクター、定義、状態、動作 ID とともに表示する。星やラウンドが必要な磁石の Try は無効。プレビューで Behavior から要求すると Rejected になり、実際の効果は Run で確認する。
 2. **Behavior Designer** でキャラクターの State を編集する。Designer 管理の場合、**Save As** で新規キャラクターを作ると、専用グラフとゲーム側の Lua も複製する。Kit のプリセットと C++ 実装は参照を維持する。別名のグラフを作りたい場合は **More → Duplicate graph... → Duplicate & save** で自動採番し、割り当てとキャラクター設定も保存する。
@@ -443,7 +443,7 @@ OniTaiji の通常フィールドと雪原では、保存後に **F10 → Layout
 
 ## 既存の設定を引き継ぐ
 
-同じモデルの設定を引き継ぐには一覧から元のキャラクターを開き、**Save As** で複製する。新規作成は ToyKit の標準値から始まる。ゲームと Designer が読み込むのは、現行の保存項目を含む JSON v14 のみ。旧形式の自動変換は行わない。
+同じモデルの設定を引き継ぐには一覧から元のキャラクターを開き、**Save As** で複製する。新規作成は ToyKit の標準値から始まる。ゲームと Designer が読み込むのは、現行の保存項目を含む JSON v15 のみ。旧形式の自動変換は行わない。
 
 ## Lua の振る舞い定義
 
