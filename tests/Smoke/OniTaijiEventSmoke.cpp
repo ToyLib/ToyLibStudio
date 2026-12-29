@@ -336,7 +336,7 @@ int main(int argc, char** argv)
         {
             if (auto* choices = dynamic_cast<toy::ChoiceListActor*>(ui->GetTop()))
             {
-                CHECK(!selected && choices->GetItemCount() == 2);
+                CHECK(!selected && choices->GetItemCount() == (std::string_view(scene->GetSceneID()) == "Snow" ? 3 : 2));
                 CHECK(choices->GetListLayout().size.x == 250);
                 choices->SetSelectedIndex(choice);
                 selected = true;
@@ -419,6 +419,40 @@ int main(int argc, char** argv)
     auto returnTrip = flow.GetEventBus().ConnectSlot("OniTaiji.GoField", [&](const Event&) { ++goField; });
     chooseTravel(1);
     CHECK(goField == 0 && flow.CurrentScene() == snow);
+    if (mode == "--boss")
+    {
+        chooseTravel(2);
+        ready();
+        auto* island = dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene());
+        CHECK(island);
+        CHECK(flow.CurrentRegisteredID() == "Onigashima" && !island->LayoutBlocked());
+        CHECK(app.Items().Count("Peach") == peachCount && island->Phases().Current() == "Arrival");
+        CHECK(enemies().empty() && master(island));
+        auto* heroBody = island->PartyMembers().front().Resolve();
+        heroBody->SetPosition(master(island)->GetPosition());
+        for (int i = 0; i < 12; ++i)
+        {
+            step();
+        }
+        chooseTravel(1);
+        CHECK(enemies().empty());
+        chooseTravel(0);
+        for (int i = 0; i < 20; ++i)
+        {
+            step();
+        }
+        CHECK(island->Phases().Current() == "Duel" && enemies().size() == 1);
+        const auto boss = enemies().front();
+        auto* lord = dynamic_cast<Character*>(boss.Resolve());
+        CHECK(lord && lord->DefinitionId() == "Rasetsumaru");
+        flow.EmitSignal("OniTaiji.StartDuel");
+        step();
+        CHECK(enemies().size() == 1 && enemies().front().InstanceId() == boss.InstanceId());
+        app.Shutdown();
+        fs::remove_all(temp);
+        std::cout << "Onigashima duel passed" << std::endl;
+        return 0;
+    }
     if (mode == "--pause-return")
     {
         step(); // 会話が閉じたフレームの入力占有を解除する。

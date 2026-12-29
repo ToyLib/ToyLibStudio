@@ -1,0 +1,27 @@
+{
+  "eventID": "OniGate",
+  "start": "gate",
+  "nodes": [
+    {
+      "id": "gate",
+      "speaker": "師匠",
+      "text": "門の向こうに羅刹丸がおる。金棒を振り上げたら横へかわすのじゃ。\n覚悟はよいか？",
+      "defaultChoice": 1,
+      "choices": [
+        {
+          "text": "羅刹丸に挑む",
+          "event": "OniTaiji.StartDuel"
+        },
+        {
+          "text": "まだ準備する",
+          "next": "wait"
+        }
+      ]
+    },
+    {
+      "id": "wait",
+      "speaker": "師匠",
+      "text": "焦ることはない。薬と術を確かめておくのじゃ。"
+    }
+  ]
+}

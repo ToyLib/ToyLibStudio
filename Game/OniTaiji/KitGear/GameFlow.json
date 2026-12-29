@@ -31,8 +31,17 @@
       "x": 300.0,
       "y": 50.0
     },
+    "Onigashima": {
+      "routes": [
+        {"event": "OniTaiji.PlayerSpawnFailed", "target": "Title"},
+        {"event": "Character.Died", "filter": {"role": "Player"}, "target": "Title"}
+      ],
+      "x": 600.0,
+      "y": 410.0
+    },
     "Snow": {
       "routes": [
+        {"event": "OniTaiji.GoOnigashima", "target": "Onigashima"},
         {
           "event": "OniTaiji.GoField",
           "target": "Field"
