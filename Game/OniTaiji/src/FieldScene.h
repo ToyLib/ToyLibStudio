@@ -20,6 +20,7 @@ public:
         if (bag)
         {
             BindInventory(bag);
+            mSnapshot = *bag;
         }
     }
     std::vector<toy::kit::MenuAction> GetPauseMenuItems() override;
@@ -50,6 +51,9 @@ private:
 protected:
     bool AllowPhaseProgress() const override { return !mPlayer || !mPlayer->IsDefeated(); }
     bool mGroupFailed{};
+    bool mLost{};
+    std::optional<toy::kit::Inventory> mSnapshot;
+    std::string mRetryPhase;
     void TrackBoss(toy::kit::Character& boss);
     bool IsBoss(const toy::kit::Event& event) const;
     bool BossMissing(float dt);

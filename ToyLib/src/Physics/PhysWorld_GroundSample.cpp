@@ -57,7 +57,7 @@ static std::array<Vector3, 5> FootSamplePoints(const OBB& obb, float inset)
 //-----------------------------------------------------------------------------
 bool GroundQueries::SampleFoot(const ColliderComponent* foot,
                                ColliderFilter filter,
-                               GroundHit& outHit, Vector3 offset) const
+                               GroundHit& outHit, Vector3 offset, float maxSurfaceY) const
 {
     ++mStats.ground;
     outHit = GroundHit{};
@@ -102,7 +102,9 @@ bool GroundQueries::SampleFoot(const ColliderComponent* foot,
     const float endY = startY - maxDist;
     const FootPoints points = FootSamplePoints(obb, mFootSampleInset);
     FootHits hits{};
-    SampleFloorColliders(points, startY, endY, filter, foot, hits);
+    // 探索の下端は維持し、乗り越えられない上面で足元の床が隠れるのを防ぐ。
+    const float ceiling = std::min(startY, maxSurfaceY);
+    SampleFloorColliders(points, ceiling, endY, filter, foot, hits);
 
     std::array<float, 5> heights{};
     size_t count = 0;
@@ -110,7 +112,7 @@ bool GroundQueries::SampleFoot(const ColliderComponent* foot,
     {
         auto& h = hits[i];
         GroundHit terrain;
-        if (mTerrain.Below(points[i], startY + mGroundEpsY, terrain) &&
+        if (mTerrain.Below(points[i], std::min(startY + mGroundEpsY, maxSurfaceY), terrain) &&
             terrain.y <= startY + mGroundEpsY && terrain.y >= endY &&
             (!h.hit || terrain.y > h.y))
         {

@@ -382,6 +382,47 @@ void AltitudeControl(int hz)
     CHECK(!gravity->IsAltitudeControlled() && actor.GetPosition().y < 0);
 }
 
+void OverlappingGround(int hz)
+{
+    Application app;
+    Actor actor(&app), other(&app);
+    Box(actor, C_FOOT | C_BODY, 0);
+    auto* gravity = actor.CreateComponent<GravityComponent>();
+    auto& terrain = app.GetPhysWorld()->Terrain();
+    terrain.SetPolygons({{Vector3(-10, 0, -10), Vector3(0, 0, 10), Vector3(10, 0, -10)}});
+    // 体が重なった瞬間に、登れない高さの頭頂が直下の地形を隠してはならない。
+    Box(other, C_GROUND | C_BODY | C_FOOT, 0);
+    other.SetPosition(Vector3(0, .5f, 0));
+    other.ComputeWorldTransform();
+    actor.SetPosition(Vector3(0, 1, 0));
+    actor.ComputeWorldTransform();
+    for (int i = 0; i < hz; ++i)
+    {
+        gravity->OnUpdate(1.f / hz);
+        CHECK(actor.GetPosition().y >= 1.f);
+        CHECK(gravity->IsGrounded());
+    }
+    // 移動直後の最初の判定でも、上層ではなく移動先の足元を使う。
+    terrain.SetPolygons({
+        {Vector3(-10, 0, -10), Vector3(0, 0, 10), Vector3(10, 0, -10)},
+        {Vector3(1, .2f, -3), Vector3(3, .2f, 3), Vector3(5, .2f, -3)},
+        {Vector3(1, 1.8f, -3), Vector3(3, 1.8f, 3), Vector3(5, 1.8f, -3)}
+    });
+    actor.SetPosition(Vector3(3, 1, 0));
+    actor.ComputeWorldTransform();
+    gravity->OnUpdate(1.f / 120.f);
+    CHECK(gravity->IsGrounded() && std::abs(gravity->GetGroundY() - .2f) < .01f);
+
+    // 上から降りた場合は、従来どおり上面に着地できる。
+    actor.SetPosition(Vector3(0, 4, 0));
+    actor.ComputeWorldTransform();
+    for (int i = 0; i < hz; ++i)
+    {
+        gravity->OnUpdate(1.f / hz);
+    }
+    CHECK(gravity->IsGrounded() && std::abs(actor.GetPosition().y - 2.5f) < .01f);
+}
+
 void TerrainSlopeMotion()
 {
     Application app;
@@ -522,6 +563,8 @@ void RunPhysicsTests()
     AltitudeControl(20);
     AltitudeControl(60);
     TerrainSlopeMotion();
+    OverlappingGround(20);
+    OverlappingGround(60);
     Queries();
 }
 } // namespace tests

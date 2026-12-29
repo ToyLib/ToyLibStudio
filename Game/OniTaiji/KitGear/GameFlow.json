@@ -10,11 +10,6 @@
         {
           "event": "OniTaiji.PlayerSpawnFailed",
           "target": "Title"
-        },
-        {
-          "event": "Character.Died",
-          "filter": {"role": "Player"},
-          "target": "Title"
         }
       ],
       "x": 560.0,
@@ -35,8 +30,7 @@
       "routes": [
         {"event": "OniTaiji.GoOnigashima", "target": "Onigashima"},
         {"event": "OniTaiji.GoSnow", "target": "Snow"},
-        {"event": "OniTaiji.PlayerSpawnFailed", "target": "Title"},
-        {"event": "Character.Died", "filter": {"role": "Player"}, "target": "Title"}
+        {"event": "OniTaiji.PlayerSpawnFailed", "target": "Title"}
       ],
       "x": 300.0,
       "y": 390.0
@@ -58,11 +52,6 @@
         },
         {
           "event": "OniTaiji.PlayerSpawnFailed",
-          "target": "Title"
-        },
-        {
-          "event": "Character.Died",
-          "filter": {"role": "Player"},
           "target": "Title"
         }
       ],

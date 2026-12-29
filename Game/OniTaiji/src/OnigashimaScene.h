@@ -22,10 +22,9 @@ private:
     void SpawnCharacters() override;
 
     toy::kit::TargetHandle mMaster;
-    std::optional<toy::kit::Inventory> mSnapshot;
     int mHp{}, mMaxHp{};
     float mDelay{};
-    bool mGateOpen{}, mLost{}, mWon{}, mAnnounced{}, mFinished{};
+    bool mGateOpen{}, mWon{}, mAnnounced{}, mFinished{};
 };
 
 } // namespace onitaiji

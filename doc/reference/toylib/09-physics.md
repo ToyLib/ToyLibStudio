@@ -88,3 +88,4 @@ bool FindWall(toy::Application& app, const Vector3& origin,
 `AtAltitude()` で到達を確認し、`BeginLanding()` で降下、`IsGrounded()` で着地を確認する。
 天井に接触すると降下する。支持面を失った場合や `StopAltitudeControl()` では通常落下へ戻る。
 `GroundQueries::SampleFoot` の任意の offset は足の OBB を仮移動して支持を調べるためのワールド変位。
+第5引数の `maxSurfaceY` は候補にする上面のワールド Y 座標の上限（省略時は制限なし）。重力処理では段差補正が届く高さまでに絞り、重なったキャラクターや上層の床に隠れた地面を検出する。

@@ -1,33 +1,14 @@
 #include "OnigashimaScene.h"
 #include "KitUI/HUD/HudWidgets.h"
+#include <algorithm>
 
 namespace onitaiji {
 
 void OnigashimaScene::Update(float dt)
 {
     FieldScene::Update(dt);
-    if (mFinished || !mPlayer)
+    if (mFinished || !mPlayer || mGroupFailed || mLost)
     {
-        return;
-    }
-    if (mGroupFailed)
-    {
-        if (mSnapshot)
-        {
-            *bag = *mSnapshot;
-        }
-        mFinished = true;
-        return;
-    }
-    // 前の配信で集まった死亡通知をまとめて判定する。相打ちは敗北。
-    if (mLost)
-    {
-        if (mSnapshot)
-        {
-            *bag = *mSnapshot;
-        }
-        mFinished = true;
-        ShowResult({.title = "敗北", .titleScene = "Title", .retryPhase = mGateOpen ? "GateReady" : "Arrival"});
         return;
     }
     if (!mPlayer->IsDefeated())
@@ -76,6 +57,7 @@ void OnigashimaScene::OpenGate()
     if (SetPlacementActive("OniGate", false))
     {
         mGateOpen = true;
+        mRetryPhase = "GateReady";
         mSnapshot = *bag;
         return;
     }
@@ -86,7 +68,7 @@ void OnigashimaScene::OpenGate()
 void OnigashimaScene::OnCharactersPlaced()
 {
     // 配置完了直後は出現演出中の仲間が PartyMembers にまだ含まれない。
-    mSnapshot = *bag;
+    mRetryPhase = "Arrival";
     if (Phases().Current() == "GateReady" && mPlayer)
     {
         OpenGate();
@@ -94,7 +76,9 @@ void OnigashimaScene::OnCharactersPlaced()
         for (const auto& item : layout.companions)
         {
             auto* ally = PlacedPrefab(item.targetId).Resolve();
-            Vector3 gate(item.position.x * .65f, 0, 7);
+            // 鬼門前では入口の幅に合わせて左右の仲間を寄せる。
+            constexpr float kGateSpacing = 1.95f;
+            Vector3 gate(std::clamp(item.position.x, -kGateSpacing, kGateSpacing), 0, 7);
             if (ally && SnapToTop(gate))
             {
                 ally->SetPosition(gate);
@@ -158,9 +142,8 @@ void OnigashimaScene::SpawnCharacters()
             mHp = static_cast<int>(std::get<std::int64_t>(event.payload.at("currentHp")));
         }
     });
-    ConnectSlot(Events::Character::Died, [this, hero = mPlayer->GetTargetHandle().InstanceId()](const Event& event)
+    ConnectSlot(Events::Character::Died, [this](const Event& event)
     {
-        mLost |= event.source.instanceId == hero;
         mWon |= IsBoss(event);
     });
 }

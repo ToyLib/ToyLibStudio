@@ -18,7 +18,7 @@
       "targetId": "InumaruCompanion",
       "type": "InumaruCompanion",
       "position": [
-        -3,
+        -7,
         0,
         44
       ],
@@ -36,7 +36,7 @@
       "position": [
         0,
         0,
-        44
+        49
       ],
       "rotation": [
         0,
@@ -50,7 +50,7 @@
       "targetId": "SarukichiCompanion",
       "type": "SarukichiCompanion",
       "position": [
-        3,
+        7,
         0,
         44
       ],

@@ -129,6 +129,23 @@ int main(int argc, char** argv)
     };
     ready();
     auto confirm = [&] { step(toy::InputState::FromPressed({toy::Button::A})); step(); };
+    auto retryStage = [&]
+    {
+        const std::string stage = flow.CurrentRegisteredID();
+        const auto previous = flow.CurrentScene()->PartyMembers().front();
+        for (int i = 0; i < 12; ++i)
+        {
+            step();
+        }
+        auto* result = dynamic_cast<toy::ChoiceListActor*>(ui->GetTop());
+        CHECK(result && result->GetItemCount() == 2 && result->GetSelectedIndex() == 0);
+        confirm();
+        ready();
+        CHECK(flow.CurrentRegisteredID() == stage && !previous.Resolve());
+        CHECK(flow.CurrentScene()->Phases().Current() == "Exploration");
+        auto* hero = dynamic_cast<Character*>(flow.CurrentScene()->PartyMembers().front().Resolve());
+        CHECK(hero && hero->GetStatus()->hp == hero->GetStatus()->maxHp);
+    };
     auto checkParty = [&](std::initializer_list<std::string_view> expected)
     {
         const auto members = flow.CurrentScene()->PartyMembers();
@@ -393,7 +410,12 @@ int main(int argc, char** argv)
             step();
         }
         fightSarukichi();
-        if (missing || defeat || draw)
+        if (defeat || draw)
+        {
+            retryStage();
+            CHECK(!app.Recruits().Has(onitaiji::Guardian::Sarukichi));
+        }
+        else if (missing)
         {
             ready();
             CHECK(flow.CurrentRegisteredID() == "Title");
@@ -460,6 +482,11 @@ int main(int argc, char** argv)
     }
     CHECK(narration && conversation);
     ready();
+    if (mode.empty())
+    {
+        flow.CurrentScene()->PartyMembers().front().Resolve()->ReceiveHit({{"damage", 10000}});
+        retryStage();
+    }
     auto* field = dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene());
     CHECK(field && !field->LayoutBlocked() && field->AllowsPause() && std::string_view(field->GetSceneID()) == "Field");
     CHECK(field->CapturePresets().contains("FieldMirror") && field->CapturePresets().contains("FieldWater"));
@@ -1281,6 +1308,11 @@ int main(int argc, char** argv)
     CHECK(magic->Entries()[0].enabled);
     pressMenu(toy::Button::B);
     pressMenu(toy::Button::B);
+    body->ReceiveHit({{"damage", 10000}});
+    retryStage();
+    CHECK(app.Items().Count("Peach") == peachCount);
+    checkParty({"Momotaro", "InumaruCompanion"});
+    CHECK(app.Recruits().Has(onitaiji::Guardian::Hisui));
     flow.EmitSignal("OniTaiji.PlayerSpawnFailed");
     step();
     ready();

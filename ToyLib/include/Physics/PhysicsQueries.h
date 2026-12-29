@@ -215,7 +215,8 @@ public:
     //=============================================================
     bool SampleFoot(const ColliderComponent* foot,
                     ColliderFilter filter,
-                    GroundHit& outHit, Vector3 offset = Vector3::Zero) const;
+                    GroundHit& outHit, Vector3 offset = Vector3::Zero,
+                    float maxSurfaceY = FLT_MAX) const;
 
 private:
     const ColliderRegistry& mRegistry;

@@ -260,7 +260,14 @@ void GravityComponent::StepGravityOnce(float deltaTime, ColliderComponent* foot)
         }
         StopAltitudeControl();
     }
+    const float maxLift = (mMaxStepUp + mPenetrationEps) * 2.f;
     bool hasGround = phys->Ground().SampleFoot(foot, {.allOf = C_GROUND}, hit);
+    // 坂の上側の支持点を残し、選ばれた床が補正範囲を超えた場合だけ下層を探す。
+    if (hasGround && hit.y > footY0 + maxLift)
+    {
+        hasGround = phys->Ground().SampleFoot(foot, {.allOf = C_GROUND}, hit,
+                                              Vector3::Zero, footY0 + maxLift);
+    }
 
     // 接地候補から除外された急斜面も、通り抜けられる空間ではない。
     // 足の中心が地表に触れると斜面を下り、歩ける面に戻るまではジャンプを許可しない。
@@ -420,7 +427,7 @@ void GravityComponent::StepGravityOnce(float deltaTime, ColliderComponent* foot)
             const float groundY = hit.y;
 
             // 通常判定より少し広めに救済する
-            const float upLimit2   = (mMaxStepUp   + mPenetrationEps) * 2.0f;
+            const float upLimit2   = maxLift;
             const float downLimit2 = (mMaxStepDown + mPenetrationEps) * 2.0f;
 
             const bool  withinUp2   = (groundY <= footY0 + upLimit2);

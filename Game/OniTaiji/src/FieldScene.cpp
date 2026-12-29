@@ -26,6 +26,14 @@ void FieldScene::SpawnCharacters()
         EmitSignal("OniTaiji.PlayerSpawnFailed");
         return;
     }
+    ConnectSlot(toy::kit::Events::Character::Died,
+        [this, hero = mPlayer->GetTargetHandle().InstanceId()](const toy::kit::Event& event)
+        {
+            if (event.source.instanceId == hero && std::get<std::string>(event.payload.at("role")) == "Player")
+            {
+                mLost = true;
+            }
+        });
     BindGuardian();
     if (GetSceneLayoutDesc()->debugDraw)
     {
@@ -45,6 +53,20 @@ void FieldScene::UnloadScene()
 void FieldScene::Update(float deltaTime)
 {
     CheckObjectives();
+    // 同じフレームでボスを倒しても、桃太郎が倒れた場合は敗北を優先する。
+    if (mLost || mGroupFailed)
+    {
+        if (mSnapshot)
+        {
+            *bag = *mSnapshot;
+            mSnapshot.reset();
+        }
+        if (mLost && !mGroupFailed)
+        {
+            ShowResult({.title = "敗北", .titleScene = "Title", .retryPhase = mRetryPhase});
+        }
+        return;
+    }
     UpdateGuardian(deltaTime);
     // ポーズ中を除き、IScene::Tick がプレイヤー更新後に呼ぶ。描画の有無は各 Layout.json の debugDraw に従う。
     if (!mPlayer || !GetSceneLayoutDesc()->debugDraw)
