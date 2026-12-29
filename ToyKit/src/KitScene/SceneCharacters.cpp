@@ -1,5 +1,6 @@
 #include "KitSpawn/SpawnDifficultyDesc.h"
 #include <span>
+#include <random>
 #include "KitScene/CastActor.h"
 #include "KitEvent/StandardEvents.h"
 #include "Camera/CameraManager.h"
@@ -38,6 +39,8 @@ struct SceneCharacters::Active
         Spawner<TypedAgent<Character>> spawner;
     };
     std::vector<EnemyPoint> spawners;
+    std::map<std::string, std::vector<bool>> carriers;
+    std::map<std::string, std::string> pools;
     std::string phase;
     std::map<std::string, TargetHandle> placedNPCs;
     SpawnGroup<TypedAgent<Character>> enemies{{
@@ -564,6 +567,32 @@ void SceneCharacters::PlaceLayout(const SceneLayoutDesc& layout, const SpawnDiff
         {
             difficulty.Apply(desc);
         }
+        if (std::ranges::any_of(spawners, [](const auto& group) { return group.sampleCount.has_value(); }))
+        {
+            const auto plan = PlanSpawns(spawners, layout.dropPools, std::random_device{}());
+            for (const auto& pool : layout.dropPools)
+            {
+                for (const auto& group : pool.groups)
+                {
+                    mActive->pools[group] = pool.id;
+                }
+            }
+            const auto candidates = spawners;
+            for (auto& group : spawners)
+            {
+                group.points.clear();
+            }
+            for (const auto& choice : plan)
+            {
+                auto& group = spawners[choice.group];
+                group.points.push_back(candidates[choice.group].points[choice.point]);
+                if (auto it = mActive->pools.find(group.id); it != mActive->pools.end())
+                {
+                    ++mScene.mDropProgress[it->second].remaining;
+                    mActive->carriers[group.id].push_back(!choice.pool.empty());
+                }
+            }
+        }
         PlaceRegistered(spawners, mEnemyFactories);
     }
 }
@@ -575,10 +604,13 @@ void SceneCharacters::SpawnEnemies(const SpawnerDesc& desc, character::EnemyFact
     {
         slots += static_cast<int>(point.maxAlive);
     }
+    size_t index{};
     // 再出現でも各個体の生成位置に合わせて地面の高さを取り直す。
     for (const auto& point : desc.points)
     {
-        Spawner<TypedAgent<Character>> spawner(desc.respawnDelaySec, [this, create, slots, group = desc.id, type = desc.type, onTop = point.onTop](Vector3 pos) mutable
+        const auto pool = mActive->pools[desc.id];
+        const bool carrier = !pool.empty() && mActive->carriers.at(desc.id).at(index++);
+        Spawner<TypedAgent<Character>> spawner(desc.respawnDelaySec, [this, create, slots, pool, carrier, failures = 0, group = desc.id, type = desc.type, onTop = point.onTop](Vector3 pos) mutable
         {
                 if (!create)
                 {
@@ -595,10 +627,44 @@ void SceneCharacters::SpawnEnemies(const SpawnerDesc& desc, character::EnemyFact
                 // Spawner は失敗時に毎フレーム再試行する。定義の読み込み失敗時はシーン再読込まで止める。
                 if (!enemy)
                 {
-                    create = nullptr;
+                    if (pool.empty() || ++failures >= 3)
+                    {
+                        create = nullptr;
+                        mScene.mDropFailed |= !pool.empty();
+                    }
                     return enemy;
                 }
                 AttachEvents(*enemy, CharacterRole::Enemy);
+                if (!pool.empty())
+                {
+                    auto& body = enemy->GetBody();
+                    const auto id = body.GetTargetHandle().InstanceId();
+                    const auto phase = mScene.mPhases.Current();
+                    if (carrier)
+                    {
+                        mScene.mCarriers.insert(id);
+                        body.OnDespawned().Connect([this, id, phase, &body](const LifecycleEvent&)
+                        {
+                            if (mScene.mCarriers.erase(id) && !body.IsDefeated() && phase == mScene.mPhases.Current())
+                            {
+                                mScene.mDropFailed = true;
+                            }
+                        });
+                    }
+                    body.OnDamaged().Connect([this, &body, id, phase, pool, pos, done = false](const DamageEvent&) mutable
+                    {
+                        if (done || !body.IsDefeated() || phase != mScene.mPhases.Current())
+                        {
+                            return;
+                        }
+                        done = true;
+                        --mScene.mDropProgress.at(pool).remaining;
+                        if (mScene.mCarriers.erase(id))
+                        {
+                            mScene.mPendingDrops[id] = {pool, body.GetPosition(), pos, phase};
+                        }
+                    });
+                }
                 mScene.mPhases.RegisterSpawn(group, enemy->GetBody().GetTargetHandle().InstanceId(), slots);
                 enemy->GetBody().EnableSensorDebugLines();
                 mScene.GetStage().ConstrainToPlayArea(enemy->GetBody());

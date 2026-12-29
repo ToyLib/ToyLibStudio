@@ -442,6 +442,12 @@ void IScene::Unload()
     mInventory.reset();
     mFullHint = 0;
     mCollected.clear();
+    mCarriers.clear();
+    mPendingDrops.clear();
+    mDropPlacements.clear();
+    mDropSources.clear();
+    mDropProgress.clear();
+    mDropFailed = false;
     mNPCInteractions.clear();
     mPhaseScenarioPlayer = {};
     if (mPhases.State() && mPhases.State()->time)

@@ -76,7 +76,7 @@ void FieldScene::CheckObjectives()
 {
     if (Phases().State() && mPlayer && !mPlayer->IsDefeated() && !mGroupFailed)
     {
-        if (const auto group = Phases().MissingGroup(2.f); !group.empty())
+        if (const auto group = Phases().MissingGroup(2.f); !group.empty() || DropFailed())
         {
             mGroupFailed = true;
             toy::LogError("Missing group %s", group.c_str());
