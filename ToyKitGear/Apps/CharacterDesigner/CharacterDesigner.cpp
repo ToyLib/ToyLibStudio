@@ -1119,6 +1119,7 @@ struct Workspace final : studio::assets::Editor
         EditParts(c.hurtboxes, "hurt", Label("Add hurtbox"));
         if (c.combat)
         {
+            ImGui::TextDisabled("%s", Tr("Area the attack hits. Active only during the attack motion."));
             EditParts(c.combat->hitboxes, "hit", Label("Add hitbox"));
             EditWindows(*c.combat);
         }
@@ -1720,8 +1721,12 @@ struct Workspace final : studio::assets::Editor
                 guides.Box(ColliderBounds(meshBounds, c.scale, part.box), color);
                 return;
             }
-            auto* model = runtimeTest ? runtimeTest->Body().GetActorHandle().Resolve()
-                ->GetComponent<toy::SkeletalMeshComponent>() : skin;
+            auto* model = skin;
+            if (runtimeTest)
+            {
+                auto* actor = runtimeTest->Body().GetActorHandle().Resolve();
+                model = actor ? actor->GetComponent<toy::SkeletalMeshComponent>() : nullptr;
+            }
             Matrix4 bone;
             if (!model || !model->BoneWorld(part.bone, bone))
             {

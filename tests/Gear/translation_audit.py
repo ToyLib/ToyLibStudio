@@ -28,6 +28,8 @@ def sources():
     yield ROOT / "ToyKit/src/KitUI/HUD/HudJson.cpp"
     yield ROOT / "ToyKit/src/KitUI/HUD/HudLayoutDesc.cpp"
     yield ROOT / "ToyKit/src/KitStudio/ProjectileDocument.cpp"
+    # GameplayEffectEditor translates the labels from effect::Definitions().
+    yield ROOT / "ToyKit/src/KitGameplay/GameplayEffect.cpp"
 
 
 def audit(table, files):
