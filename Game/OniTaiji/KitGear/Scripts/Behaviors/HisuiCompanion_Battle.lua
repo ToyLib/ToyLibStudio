@@ -1,4 +1,12 @@
 local Flight = require("ToyKit.Utilities.Flight")
+local Volley = require("HisuiVolley")
+
+-- HisuiVolley が要求する行動を宣言する。
+-- @action ToyKit.Glide
+-- @action ToyKit.Hover
+-- @action OniTaiji.FeatherVolley
+-- @action OniTaiji.SeekVolleyPath
+
 ---@type StateBehavior
 local Battle = {}
 
@@ -10,15 +18,9 @@ function Battle:onEnter()
 end
 
 function Battle:onTick(ctx, dt)
-    if self.action then
-        local status = ctx:status(self.action)
-        if status == "Running" or status == "Suspended" then return end
-        self.action = nil
-        if self.air then
-            ctx:request("ToyKit.Land")
-            self.air = false
-            return
-        end
+    local status = Volley.poll(self, ctx)
+    if status == "busy" or status == "landing" then return end
+    if status == "melee" then
         self.side = -self.side
     end
     local d = ctx:distance()
@@ -38,21 +40,8 @@ function Battle:onTick(ctx, dt)
             self.adjust = self.adjust - dt
             local speed = d < 6 and ctx:param("retreatSpeed") or ctx:param("moveSpeed")
             ctx:request("ToyKit.AdjustDistance", {stopDistance = 8, speed = speed})
-        elseif self.glide > 0 then
-            self.glide = self.glide - dt
-            ctx:request("ToyKit.Glide", {x = self.side})
-        else
-            -- 再使用待ちの間は遮蔽と区別して滞空する。
-            if ctx:request("OniTaiji.WaitVolley") == "Started" then return end
-            ctx:request("ToyKit.Hover")
-            local result, handle = ctx:request("OniTaiji.FeatherVolley")
-            if result == "Started" then
-                self.action = handle
-            elseif not self.retry and ctx:request("OniTaiji.SeekVolleyPath", {x = self.side}) == "Started" then
-                self.retry, self.glide = true, 0.5 - dt
-            else
-                ctx:request("ToyKit.Land")
-            end
+        elseif ctx:request("OniTaiji.WaitVolley") ~= "Started" then
+            Volley.aim(self, ctx, dt, 0.5)
         end
         return
     end
