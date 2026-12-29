@@ -170,6 +170,7 @@ public:
     size_t PolygonCount() const { return mTerrainPolygons.size(); }
     int Columns() const { return mTerrainGrid.cols; }
     int Rows() const { return mTerrainGrid.rows; }
+    bool CastSegment(const Vector3& start, const Vector3& end, Vector3& point) const;
     void SetPolygons(const std::vector<Polygon>& polys);
     bool HighestAt(const Vector3& pos, GroundHit& outHit) const;
     bool Below(const Vector3& pos, float maxY, GroundHit& outHit) const;

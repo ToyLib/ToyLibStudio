@@ -1,5 +1,5 @@
 #pragma once
-#include "CompanionCombat.h"
+#include "KitCharacter/Combat/AttackPath.h"
 #include "KitGameplay/Cooldown.h"
 #include "KitCharacter/Module/CharacterRegistry.h"
 #include "KitGameplay/MovementUtil.h"
@@ -127,7 +127,7 @@ inline void RegisterInumaruRush(rt::CharacterRegistry& registry)
             const float distance = GetDistanceXZ(body, target->GetPosition());
             const Vector3 height(0, 1, 0);
             return distance >= 4.f && distance <= 9.f &&
-                   ClearAttackPath(*app, body, body.GetPosition() + height, target->GetPosition() + height);
+                   toy::kit::ClearAttackPath(*app, body, body.GetPosition() + height, target->GetPosition() + height);
         };
         action.create = [clip = data.motions.chase, cooldown]
         {

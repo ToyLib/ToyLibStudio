@@ -42,6 +42,7 @@ app.GetPhysWorld()->SetCollisionRules(rules);
 | `world.Terrain().SetPolygons(polygons)` / `HighestAt(pos, hit)` | 三角形地形を登録し、指定 XZ の最高面を調べます。 |
 | `world.Ground().HighestAt(pos, hit, ignore)` | 地形と床 Collider を含めた最高面を調べます。 |
 | `world.Ground().RayDown(origin, distance, filter, hit)` | 指定位置以下の地面を探します。フィルターは床 Collider に適用されます。 |
+| `world.Terrain().CastSegment(start, end, point)` | 線分と地形三角形の最初の交点を両面から検索します。長さがほぼゼロの場合は false を返します。 |
 | `world.Ground().IsWalkable(hit)` | 地面の法線から傾斜が45度以内か判定します。 |
 | `GravityComponent::LimitTerrainMove(actor, goal)` | 重力と足コライダーが有効な場合、移動経路を最大0.15間隔で調べ、登れない斜面の手前に移動先を制限します。下りや足より低い地形の飛び越しは許可します。 |
 | `GravityComponent::Jump()` / `IsGrounded()` / `GetVelocityY()` | ジャンプ、接地状態、鉛直速度を扱います。 |

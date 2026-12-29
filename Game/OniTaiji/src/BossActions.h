@@ -1,6 +1,6 @@
 #pragma once
 
-#include "CompanionCombat.h"
+#include "KitCharacter/Combat/AttackPath.h"
 
 #include "KitCharacter/Actions/AttackAction.h"
 #include "KitCharacter/Module/CharacterRegistry.h"
@@ -93,7 +93,7 @@ inline void RegisterBossActions(rt::CharacterRegistry& registry)
                     const auto forward = DirectionTowardPointXZ(body, r.target->GetPosition());
                     const auto origin = body.GetPosition() + Vector3(0, 1, 0);
                     const auto side = Vector3(forward.z, 0, -forward.x) * r.offset.x;
-                    return ClearAttackPath(*app, body, origin, origin + side);
+                    return toy::kit::ClearAttackPath(*app, body, origin, origin + side);
                 };
             }
             auto* assets = app->GetAssetManager();

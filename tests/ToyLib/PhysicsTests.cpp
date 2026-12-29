@@ -163,6 +163,13 @@ void TerrainCellBoundaries()
     const Polygon b{Vector3(100, -2, 100), Vector3(100, -2, -100), Vector3(-100, -2, 100)};
     const Polygon slope{Vector3(0, 3, 0), Vector3(0, 3, 1), Vector3(1, 4, 0)};
     terrain.SetPolygons({a, b, slope});
+    Vector3 point;
+    CHECK(terrain.CastSegment(Vector3(.25f, 6, .25f), Vector3(.25f, -4, .25f), point));
+    CHECK(std::abs(point.y - 3.25f) < .001f);
+    CHECK(!terrain.CastSegment(Vector3(-10, 1, .25f), Vector3(10, 1, .25f), point));
+    CHECK(!terrain.CastSegment(Vector3::Zero, Vector3::Zero, point));
+    CHECK(terrain.CastSegment(Vector3(-10, 3.25f, .25f), Vector3(10, 3.25f, .25f), point));
+    CHECK(std::abs(point.x - .25f) < .001f);
     CHECK(terrain.Columns() == 4 && terrain.Rows() == 4);
     GroundHit hit;
     for (float x : {-100.f, -50.f, 0.f, 50.f, 100.f})

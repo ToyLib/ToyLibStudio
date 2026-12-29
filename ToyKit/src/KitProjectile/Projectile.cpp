@@ -70,7 +70,17 @@ void Projectile::UpdateMotion(float dt, const ColliderComponent* lockedTarget)
     const auto displacement = mMotion->StepDisplacement(GetPosition(), dt, lockedTarget);
     if (!charging)
     {
+        const auto start = GetPosition();
         mMove->MoveBy(displacement);
+        // 一フレームで細い尾根を越えても、弾の中心が最初に地表に触れた位置で止める。
+        Vector3 point;
+        if (mHitbox && mCollisionRequested &&
+            GetApp()->GetPhysWorld()->Terrain().CastSegment(start, GetPosition(), point))
+        {
+            SetPosition(point);
+            mHit = true;
+            SetCollisionEnabled(false);
+        }
     }
     else if (!mMotion->IsCharging())
     {

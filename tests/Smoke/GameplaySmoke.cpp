@@ -2529,6 +2529,17 @@ void CheckProjectile(toy::Application& app)
     auto* obstacle = wall.CreateComponent<toy::ColliderComponent>();
     obstacle->SetFlags(toy::C_WALL);
 
+    {
+        auto& terrain = app.GetPhysWorld()->Terrain();
+        CHECK(terrain.PolygonCount() == 0);
+        terrain.SetPolygons({{Vector3(-1, -1, 1), Vector3(1, -1, 1), Vector3(0, 1, 1.05f)}});
+        TestProjectile crossing(&app, desc);
+        crossing.StartMotion(Vector3::UnitZ, {.speed = 20});
+        crossing.UpdateMotion(.1f);
+        CHECK(crossing.HasHit() && !crossing.HasHitHurtbox());
+        CHECK(std::abs(crossing.GetPosition().z - 1.025f) < .001f);
+        terrain.SetPolygons({});
+    }
     TestProjectile ball(&app, desc);
     auto* collider = ball.GetActor()->GetComponent<toy::ColliderComponent>();
     CHECK(!ball.GetActor()->GetComponent<toy::AgentMoveComponent>());
