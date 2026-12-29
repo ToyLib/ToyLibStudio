@@ -78,3 +78,7 @@ MasterTalk、SnowMasterTalk、MountainMasterTalk で、初回撃破後に名前�
 ### Phase 2 の記録
 
 犬丸・翡翠・猿吉の撃破判定を FieldScene に統合。個体を確認した後、桃太郎が生存している場合だけ加入を記録し、再戦でも GuardianDefeated を発行する。
+
+### Phase 3 の記録
+
+Ninja の配置を外し地域ごとの同行者を加入順に生成。未加入の配置は既存の RegisterCompanion で抑止する。犬丸加入前のポーズ移動を非表示にし、鬼ヶ島の再挑戦では仲間も門前へ移す。

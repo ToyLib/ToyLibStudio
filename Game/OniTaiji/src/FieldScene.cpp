@@ -277,6 +277,27 @@ void FieldScene::ProcessInput(const toy::InputState& input)
     IScene::ProcessInput(input);
 }
 
+std::vector<toy::kit::MenuAction> FieldScene::GetPauseMenuItems()
+{
+    if (std::string_view(GetSceneID()) == "Field" && !mGuardians->Has(Guardian::Inumaru))
+    {
+        return {};
+    }
+    return IScene::GetPauseMenuItems();
+}
+
+void FieldScene::OnLayoutLoaded()
+{
+    // 読み込み・検査済みの配置候補のうち、未加入の守護獣だけ生成を抑止する。
+    for (const auto& guardian : kGuardians)
+    {
+        if (Companions().contains(guardian.companion) && !mGuardians->Accompanies(guardian.id, GetSceneID()))
+        {
+            RegisterCompanion(guardian.companion, [](const toy::kit::PlacementDesc&) {});
+        }
+    }
+}
+
 void FieldScene::SpawnCharacters()
 {
     // IScene::InitScene が開始フェーズを決めた後、NPC の配置前に呼ぶ。

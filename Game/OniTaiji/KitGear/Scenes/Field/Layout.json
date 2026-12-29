@@ -13,23 +13,7 @@
     "FieldMirror",
     "FieldWater"
   ],
-  "companions": [
-    {
-      "onTop": true,
-      "position": [
-        3.0,
-        0.0,
-        0.0
-      ],
-      "rotation": [
-        0.0,
-        1.0,
-        0.0,
-        0.0
-      ],
-      "type": "Ninja"
-    }
-  ],
+  "companions": [],
   "debugDraw": true,
   "dialogueStyle": {
     "choiceWidth": 250.0,

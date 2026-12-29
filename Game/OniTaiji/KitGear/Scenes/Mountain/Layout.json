@@ -10,7 +10,38 @@
     0.20000000298023224
   ],
   "capturePresets": [],
-  "companions": [],
+  "companions": [
+    {
+      "type": "InumaruCompanion",
+      "position": [
+        -2,
+        0,
+        51
+      ],
+      "rotation": [
+        0,
+        1,
+        0,
+        0
+      ],
+      "onTop": true
+    },
+    {
+      "type": "HisuiCompanion",
+      "position": [
+        2,
+        0,
+        51
+      ],
+      "rotation": [
+        0,
+        1,
+        0,
+        0
+      ],
+      "onTop": true
+    }
+  ],
   "debugDraw": false,
   "dialogueStyle": {
     "choiceWidth": 250.0,

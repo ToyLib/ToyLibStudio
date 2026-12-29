@@ -30,7 +30,7 @@
       "onTop": true
     },
     {
-      "type": "SarukichiCompanion",
+      "type": "HisuiCompanion",
       "position": [
         0,
         0,
@@ -45,7 +45,7 @@
       "onTop": true
     },
     {
-      "type": "HisuiCompanion",
+      "type": "SarukichiCompanion",
       "position": [
         3,
         0,

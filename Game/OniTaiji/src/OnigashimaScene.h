@@ -18,6 +18,20 @@ public:
         {
             return;
         }
+        if (mRetry)
+        {
+            // 配置完了後の初回更新で、仲間も門前に移す。
+            mRetry = false;
+            const auto party = PartyMembers();
+            for (size_t i = 1; i < party.size(); ++i)
+            {
+                Vector3 gate((static_cast<float>(i) - 2.f) * 3.f, 0, 13);
+                if (auto* ally = party[i].Resolve(); ally && SnapToTop(gate))
+                {
+                    ally->SetPosition(gate);
+                }
+            }
+        }
         // 前の配信で集まった死亡通知をまとめて判定する。相打ちは敗北。
         if (mLost)
         {

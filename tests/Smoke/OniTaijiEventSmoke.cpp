@@ -122,6 +122,19 @@ int main(int argc, char** argv)
     };
     ready();
     auto confirm = [&] { step(toy::InputState::FromPressed({toy::Button::A})); step(); };
+    auto checkParty = [&](std::initializer_list<std::string_view> expected)
+    {
+        const auto members = flow.CurrentScene()->PartyMembers();
+        CHECK(members.size() == expected.size());
+        std::set<uint64_t> ids;
+        size_t index{};
+        for (auto name : expected)
+        {
+            const auto member = members[index++];
+            const auto* body = dynamic_cast<Character*>(member.Resolve());
+            CHECK(body && body->DefinitionId() == name && ids.insert(member.InstanceId()).second);
+        }
+    };
     auto master = [](onitaiji::FieldScene* scene) -> Prefab* {
         for (const auto& npc : scene->GetSceneLayoutDesc()->npcs)
             if (npc.targetId == "Master")
@@ -371,8 +384,8 @@ int main(int argc, char** argv)
         CHECK(!scene->IsMenuOpen("MainMenu") && !ui->IsGamePaused());
     };
     checkInventory(0);
-    const auto pause = field->GetPauseMenuItems();
-    CHECK(pause.size() == 1 && pause.front().label == "雪原へ移動" && !pause.front().closeMenu);
+    CHECK(field->GetPauseMenuItems().empty());
+    checkParty({"Momotaro"});
     const auto* layout = field->GetSceneLayoutDesc();
     CHECK(layout && layout->player);
     for (int i = 0; i < 20; ++i) step();
@@ -484,6 +497,8 @@ int main(int argc, char** argv)
     step();
     step();
     CHECK(app.Recruits().Has(onitaiji::Guardian::Inumaru));
+    const auto pause = field->GetPauseMenuItems();
+    CHECK(pause.size() == 1 && pause.front().label == "雪原へ移動" && !pause.front().closeMenu);
     CHECK(reported == defeated && field->Phases().Current() == "MasterEvent");
     step();
     CHECK(master(field) && master(field)->IsActive());
@@ -507,6 +522,7 @@ int main(int argc, char** argv)
     checkInventory(peachCount);
     auto* snow = dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene());
     CHECK(snow && snow->AllowsPause() && std::string_view(snow->GetSceneID()) == "Snow");
+    checkParty({"Momotaro", "InumaruCompanion"});
     CHECK(snow->CapturePresets().contains("PlayerCamera"));
     checkClock(*snow, "時刻 07 : 00");
     // 雪原では初期配置が10体未満なので、5体撃破後と翡翠登場直前に両キャンプの再出現を待つ。
@@ -589,6 +605,7 @@ int main(int argc, char** argv)
         chooseTravel(2);
         ready();
         CHECK(flow.CurrentRegisteredID() == "Mountain" && app.Items().Count("Peach") == peachCount);
+        checkParty({"Momotaro", "InumaruCompanion", "HisuiCompanion"});
         fightSarukichi();
         chooseTravel(1);
         CHECK(enemies().empty());
@@ -599,7 +616,7 @@ int main(int argc, char** argv)
         CHECK(flow.CurrentRegisteredID() == "Onigashima" && !island->LayoutBlocked());
         CHECK(app.Items().Count("Peach") == peachCount && island->Phases().Current() == "Arrival");
         CHECK(enemies().empty() && master(island));
-        CHECK(island->PartyMembers().size() == 4);
+        checkParty({"Momotaro", "InumaruCompanion", "HisuiCompanion", "SarukichiCompanion"});
         auto* heroBody = island->PartyMembers().front().Resolve();
         heroBody->SetPosition(master(island)->GetPosition());
         for (int i = 0; i < 12; ++i)
@@ -662,6 +679,7 @@ int main(int argc, char** argv)
             ready();
             island = dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene());
             CHECK(island && island->Phases().Current() == "Arrival");
+            checkParty({"Momotaro", "InumaruCompanion", "HisuiCompanion", "SarukichiCompanion"});
             CHECK(app.Items().Count("Peach") == peachCount);
             for (int i = 0; i < 15; ++i)
             {
@@ -712,6 +730,13 @@ int main(int argc, char** argv)
     ready();
     CHECK(flow.CurrentRegisteredID() == "Field");
     CHECK(app.Items().Count("Peach") == peachCount);
+    checkParty({"Momotaro"});
+    CHECK(app.Recruits().Has(onitaiji::Guardian::Hisui));
+    flow.EmitSignal("OniTaiji.GoSnow");
+    step();
+    ready();
+    CHECK(flow.CurrentRegisteredID() == "Snow");
+    checkParty({"Momotaro", "InumaruCompanion"});
     auto* returned = flow.CurrentScene();
     auto* binding = returned->FindPreviewTarget(returned->GetSceneLayoutDesc()->player->position);
     CHECK(binding);
@@ -731,7 +756,7 @@ int main(int argc, char** argv)
     const auto party = returned->PartyMembers();
     CHECK(party.size() == 2 && party.front().Resolve() == body);
     auto* ally = dynamic_cast<Character*>(party.back().Resolve());
-    CHECK(ally && ally->DefinitionId() == "Ninja");
+    CHECK(ally && ally->DefinitionId() == "InumaruCompanion");
     ally->SetInt("hp", 70);
     auto pressMenu = [&](toy::Button button) {
         step(toy::InputState::FromPressed({button}));
@@ -745,7 +770,7 @@ int main(int argc, char** argv)
         pressMenu(toy::Button::A);
         auto* page = dynamic_cast<DetailListActor*>(ui->GetTop());
         CHECK(page && returned->IsMenuOpen("PartyTarget") && page->Entries().size() == 2);
-        CHECK(page->Entries()[0].label == "桃太郎" && page->Entries()[1].label == "忍者くん");
+        CHECK(page->Entries()[0].label == "桃太郎" && page->Entries()[1].label == "犬丸");
         return page;
     };
     auto* choice = targets();

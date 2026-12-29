@@ -14,19 +14,19 @@
   ],
   "companions": [
     {
-      "onTop": true,
+      "type": "InumaruCompanion",
       "position": [
-        8.761499404907227,
-        0.0,
-        -7.138998985290527
+        3,
+        0,
+        2
       ],
       "rotation": [
-        0.0,
-        0.0,
-        0.0,
-        1.0
+        0,
+        1,
+        0,
+        0
       ],
-      "type": "Ninja"
+      "onTop": true
     }
   ],
   "debugDraw": true,

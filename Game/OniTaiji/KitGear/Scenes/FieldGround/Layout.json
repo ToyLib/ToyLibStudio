@@ -4,18 +4,7 @@
     "fit": "Cover",
     "texture": ""
   },
-  "companions": [
-    {
-      "onTop": true,
-      "position": [
-        3.0,
-        0.0,
-        0.0
-      ],
-      "type": "Ninja",
-      "rotation": [0, 1.0, 0, 0.0]
-    }
-  ],
+  "companions": [],
   "ground": [
     {
       "collision": true,
