@@ -46,6 +46,11 @@ void GravityComponent::OnUpdate(float dt)
         mSelfFlag = C_FOOT;
     }
 
+    if (IsAltitudeControlled())
+    {
+        // 水平移動直後の足位置を最初のサブステップから使う。
+        GetOwner()->ComputeWorldTransform();
+    }
     float remaining = dt;
     const float kMaxStep = 1.0f / 120.0f;
 

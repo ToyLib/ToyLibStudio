@@ -701,7 +701,7 @@ void CheckRoleRoute(toy::Application& app, bool writing, CharacterRole role, boo
     }
 }
 
-// 同じ距離から動かない敵を攻撃させ、初撃と30秒間の攻撃量を比較する。
+// 停止と再出発、斜面、足場の端での飛行追従を検証する。
 void CheckFlyingFollow(toy::Application& app, int hz)
 {
     const float dt = 1.f / hz;
@@ -756,10 +756,63 @@ void CheckFlyingFollow(toy::Application& app, int hz)
     }
     CHECK(bird.IsGrounded() && bird.MotionPlayer()->CurrentClip() == 0);
     CHECK(std::abs(GetDistanceXZ(bird, leader.GetPosition()) - 3.5f) < .01f);
+
+    auto& terrain = app.GetPhysWorld()->Terrain();
+    CHECK(terrain.PolygonCount() == 0);
+    const float base = bird.GetPosition().z;
+    terrain.SetPolygons({
+        {Vector3(-10, 0, base), Vector3(-10, 15, base + 20), Vector3(10, 0, base)},
+        {Vector3(10, 0, base), Vector3(-10, 15, base + 20), Vector3(10, 15, base + 20)}
+    });
+    // 傾斜を配置したので足コライダーのオフセットを含めて接地を再計算する。
+    tick();
+    CHECK(bird.IsGrounded());
+    leader.Gravity()->SetTickEnabled(false);
+    leader.SetPosition(Vector3(0, 12, base + 16));
+    for (int i = 0; i < 2 * hz; ++i)
+    {
+        tick();
+        if (i >= hz / 2)
+        {
+            CHECK(bird.Gravity()->AtAltitude() && bird.MotionPlayer()->CurrentClip() == 16);
+        }
+    }
+    const float climb = bird.GetPosition().z - base;
+    std::cout << "Follow slope Hz=" << hz << " climb=" << climb << std::endl;
+    CHECK(climb > 8.f && climb < 11.f && bird.Gravity()->AtAltitude());
+    leader.SetPosition(Vector3(0, 0, base - 6));
+    for (int i = 0; i < 3 * hz; ++i)
+    {
+        tick();
+    }
+    CHECK(bird.IsGrounded() && bird.GetPosition().z < base);
+    terrain.SetPolygons({});
+
+    // 目的地側に支持面がない場合、最後の足場で降りて歩行に戻る。
+    bird.SetPosition(Vector3(0, bird.GetPosition().y, 115));
+    leader.SetPosition(Vector3(0, 0, 135));
+    bool blockedLanding{};
+    for (int i = 0; i < 3 * hz; ++i)
+    {
+        tick();
+        if (bird.Gravity()->IsLanding())
+        {
+            blockedLanding = true;
+        }
+        if (blockedLanding && bird.IsGrounded())
+        {
+            break;
+        }
+    }
+    CHECK(blockedLanding && bird.IsGrounded() && bird.GetPosition().z <= 120.01f);
+    leader.SetPosition(Vector3(0, 0, bird.GetPosition().z - 10));
+    tick();
+    CHECK(!bird.Gravity()->IsAltitudeControlled() && bird.MotionPlayer()->CurrentClip() == 1);
 }
 
 enum class AllyTrial { Benchmark, ReAim, Regroup, Damage, LostTarget, Death };
 
+// 同じ距離から動かない敵を攻撃させ、初撃と30秒間の攻撃量を比較する。
 void CheckCompanionBattle(toy::Application& app, const std::string& id, const std::string& opponent,
                           int hz = 60, float distance = 8.f, AllyTrial trial = AllyTrial::Benchmark)
 {

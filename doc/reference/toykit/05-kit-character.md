@@ -289,3 +289,8 @@ Lua で `ctx:request("ToyKit.TakeOff")` が Started を返すと上昇する。
 滞空時は ToyKit.Hover で向き直り、ToyKit.Glide（x の符号で左右）で横移動、
 ToyKit.Land で降下を開始する。被弾や状態離脱時も降下し、死亡・退場時は通常重力へ戻る。
 C++ の Character::Gravity() は重力なしの個体では nullptr を返す。
+
+飛行設定付きの仲間は ToyKit.FollowLeader で飛行中に glide、地上で chase を再生する。
+飛行中は斜面に沿った高低差が昇降速度を超えないように追従速度を制限する。
+Lua の `ctx:trait("travelXZ")` は前回の索敵更新からの水平移動距離を返す。
+壁による押し戻しも含むため、リーダーと同じ速さで進む場合とその場で止まった場合を区別できる。

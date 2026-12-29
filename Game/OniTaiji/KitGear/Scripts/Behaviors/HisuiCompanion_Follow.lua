@@ -5,6 +5,7 @@ local Follow = {}
 
 function Follow:onEnter()
     self.moving, self.flying = false, false
+    self.blocked, self.sliding = 0, false
     self.rest, self.walk, self.hover = 0, 0, nil
 end
 
@@ -24,9 +25,20 @@ function Follow:onTick(ctx, dt)
     if flight == 2 then
         if self.moving then
             stopHover(self, ctx)
-            ctx:request("ToyKit.FollowLeader", {stopDistance = stop})
+            if self.sliding and ctx:trait("travelXZ") < 0.001 then
+                self.blocked = self.blocked + dt
+            else
+                self.blocked = 0
+            end
+            if self.blocked >= 0.5 then
+                ctx:request("ToyKit.Land")
+            else
+                ctx:request("ToyKit.FollowLeader", {stopDistance = stop})
+                self.sliding = true
+            end
             return
         end
+        self.sliding = false
         -- 短い停止なら降りずに待つ。リーダーを失った場合はすぐ降下する。
         self.rest = self.rest + dt
         if not d or d < 0 or self.rest >= 0.5 then
@@ -49,7 +61,7 @@ function Follow:onTick(ctx, dt)
     if not self.moving then
         ctx:request("ToyKit.Idle")
     elseif self.walk == 0 and ctx:request("ToyKit.TakeOff") == "Started" then
-        self.flying = true
+        self.flying, self.sliding, self.blocked = true, false, 0
     else
         ctx:request("ToyKit.FollowLeader", {stopDistance = stop})
     end
