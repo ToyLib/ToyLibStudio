@@ -815,16 +815,24 @@ void CheckCompanionBattle(toy::Application& app, const std::string& id, const st
         }
         return;
     }
-    bool moved{};
-    int flights{};
+    bool moved{}, recovered{};
+    int interrupted{}, flights{};
     for (int frame = 1; frame <= (trial == AllyTrial::Benchmark ? 30 : 3) * hz; ++frame)
     {
         const auto before = target.GetStatus()->hp;
         const bool grounded = body.IsGrounded();
         tick();
+        if (trial == AllyTrial::Damage && interrupted && body.IsGrounded())
+        {
+            recovered = true;
+        }
         if (flying && grounded && body.Gravity()->IsAltitudeControlled())
         {
             ++flights;
+            if (trial == AllyTrial::Damage && flights == 2)
+            {
+                CHECK(recovered && (frame - interrupted + 1) * dt >= 1.4f);
+            }
         }
         if (flying && body.IsAttacking())
         {
@@ -838,6 +846,7 @@ void CheckCompanionBattle(toy::Application& app, const std::string& id, const st
                 }
                 else if (trial == AllyTrial::Damage || trial == AllyTrial::Death)
                 {
+                    interrupted = frame;
                     body.ReceiveHit({{"damage", trial == AllyTrial::Death ? 10000 : 1}});
                 }
                 else if (trial == AllyTrial::LostTarget)
@@ -864,6 +873,12 @@ void CheckCompanionBattle(toy::Application& app, const std::string& id, const st
     {
         std::cout << "Ally trial=" << int(trial) << " Hz=" << hz << " damage=" << damage
                   << " flights=" << flights << " state=" << ally->Machine().Current() << std::endl;
+        if (trial == AllyTrial::Damage)
+        {
+            // 被弾で残弾を中止。着地と再使用待ちを経て、再度離陸できる。
+            CHECK(moved && recovered && flights == 2 && damage == 3);
+            return;
+        }
         CHECK(moved && flights == 1 && !body.Gravity()->IsAltitudeControlled());
         if (trial == AllyTrial::Death)
         {
