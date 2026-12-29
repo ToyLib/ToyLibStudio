@@ -1,4 +1,5 @@
 #include "KitUI/DetailListActor.h"
+#include "KitCharacter/Actions/AttackAction.h"
 #include "Physics/PhysWorld.h"
 #include "Audio/SoundComponent.h"
 #include "Audio/AudioSystem.h"
@@ -254,6 +255,32 @@ int main(int argc, char** argv)
         return advances;
     };
     // 壁判定と重力を有効にして登山口と峠の間を往復する。
+    auto checkFires = [&](const std::set<std::string>& lit)
+    {
+        auto* mountain = flow.CurrentScene();
+        const auto audio = app.GetAudioSystem()->GetStats();
+        int fixed{}, beacons{};
+        for (const auto& item : mountain->GetSceneLayoutDesc()->staticObjects)
+        {
+            if (item.type == "Object/Campfire")
+            {
+                auto* binding = mountain->FindPreviewTarget(item.position);
+                CHECK(binding && binding->actor.Resolve());
+                auto* sound = binding->actor.Resolve()->GetComponent<toy::SoundComponent>();
+                CHECK(!item.playSoundOnSpawn && sound && !sound->IsPlaying());
+                ++fixed;
+            }
+            else if (item.type == "Object/Beacon")
+            {
+                auto* actor = mountain->PlacedActor(item.targetId).Resolve();
+                CHECK(actor && !item.playSoundOnSpawn);
+                auto* sound = actor->GetComponent<toy::SoundComponent>();
+                CHECK(sound && sound->IsPlaying() == (lit.contains(item.targetId) && audio.ready && audio.effectsEnabled));
+                ++beacons;
+            }
+        }
+        CHECK(fixed == 14 && beacons == 3);
+    };
     auto walkMountain = [&](Character& hero, bool uphill)
     {
         int frames{}, glideFrames{};
@@ -284,6 +311,14 @@ int main(int argc, char** argv)
                 std::cout << "Beacon " << z << " " << flow.CurrentScene()->Hud().Text("InteractionHint")->GetText()
                           << " " << flow.CurrentScene()->Hud().Text("Objective")->GetText() << std::endl;
                 confirm();
+                if (z == 46)
+                {
+                    checkFires({"LowerFire"});
+                }
+                else if (z == 14)
+                {
+                    checkFires({"LowerFire", "MiddleFire"});
+                }
             }
             if (mode == "--boss" && uphill && z == 14)
             {
@@ -346,32 +381,7 @@ int main(int argc, char** argv)
     {
         auto* mountain = dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene());
         CHECK(mountain && master(mountain));
-        auto checkFires = [&](bool lit)
-        {
-            const auto audio = app.GetAudioSystem()->GetStats();
-            int fixed{}, beacons{};
-            for (const auto& item : mountain->GetSceneLayoutDesc()->staticObjects)
-            {
-                if (item.type == "Object/Campfire")
-                {
-                    auto* binding = mountain->FindPreviewTarget(item.position);
-                    CHECK(binding && binding->actor.Resolve());
-                    auto* sound = binding->actor.Resolve()->GetComponent<toy::SoundComponent>();
-                    CHECK(!item.playSoundOnSpawn && sound && !sound->IsPlaying());
-                    ++fixed;
-                }
-                else if (item.type == "Object/Beacon")
-                {
-                    auto* actor = mountain->PlacedActor(item.targetId).Resolve();
-                    CHECK(actor && !item.playSoundOnSpawn);
-                    auto* sound = actor->GetComponent<toy::SoundComponent>();
-                    CHECK(sound && sound->IsPlaying() == (lit && audio.ready && audio.effectsEnabled));
-                    ++beacons;
-                }
-            }
-            CHECK(fixed == 14 && beacons == 3);
-        };
-        checkFires(false);
+        checkFires({});
         auto* hero = dynamic_cast<Character*>(mountain->PartyMembers().front().Resolve());
         CHECK(hero);
         if (mode == "--mountain" || mode == "--boss")
@@ -391,7 +401,13 @@ int main(int argc, char** argv)
         {
             step();
         }
-        checkFires(true);
+        checkFires({"LowerFire", "MiddleFire", "UpperFire"});
+        CHECK(!mountain->SetPlacementSoundEnabled("UnknownFire", true));
+        CHECK(mountain->SetPlacementSoundEnabled("LowerFire", false));
+        checkFires({"MiddleFire", "UpperFire"});
+        CHECK(mountain->SetPlacementSoundEnabled("LowerFire", true));
+        CHECK(mountain->SetPlacementSoundEnabled("LowerFire", true));
+        checkFires({"LowerFire", "MiddleFire", "UpperFire"});
         if (mode == "--boss")
         {
             checkParty({"Momotaro", "InumaruCompanion", "HisuiCompanion"});
@@ -518,6 +534,7 @@ int main(int argc, char** argv)
         if (defeat || draw)
         {
             retryStage();
+            checkFires({});
             CHECK(!app.Recruits().Has(onitaiji::Guardian::Sarukichi));
         }
         else if (missing)
@@ -1594,6 +1611,11 @@ int main(int argc, char** argv)
     step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::X}));
     CHECK(!body->IsAttacking() && returned->Hud().Gauge("MagicCooldown")->Ratio() > 0.f);
     for (int i = 0; i < 82; ++i) step();
+    CHECK(recoveryCount() == 0 && body->GetStatus()->hp == 100);
+    const auto beforeCast = body->Resource("MP").lock()->pool.Value();
+    step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::X}));
+    CHECK(!body->IsAttacking() && body->Resource("MP").lock()->pool.Value() >= beforeCast);
+    CHECK(returned->Hud().Gauge("MagicCooldown")->Ratio() == 1.f && recoveryCount() == 0);
     magic = openMagic();
     CHECK(magic->Entries()[0].enabled);
     pressMenu(toy::Button::B);

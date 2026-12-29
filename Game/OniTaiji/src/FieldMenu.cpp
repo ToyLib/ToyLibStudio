@@ -32,6 +32,21 @@ std::string RecoveryMessage(const std::string& name, const toy::kit::effect::App
     return text.empty() ? "使用しました" : name + "の" + text + "回復しました";
 }
 
+// 桃は、習得済みの最初の HP 回復技と同じ演出を使う。
+void ShowItemRecovery(toy::kit::runtime::CharacterRuntime& player, toy::kit::TargetHandle target)
+{
+    using namespace toy::kit;
+    for (const auto& skill : player.Skills())
+    {
+        if (skill.type == SkillType::Heal && !skill.projectile.empty() &&
+            std::ranges::find(skill.effects, GameplayEffectType::HealHP, &GameplayEffectDesc::type) != skill.effects.end())
+        {
+            player.RequestEffect(skill.projectile, target);
+            return;
+        }
+    }
+}
+
 bool IsMenuMagic(const toy::kit::SkillDesc& skill)
 {
     return skill.category == toy::kit::SkillCategory::Magic && skill.type == toy::kit::SkillType::Heal &&
@@ -308,23 +323,14 @@ void FieldScene::DefineUI()
                     return "使用できません。";
                 }
                 applied = report.effects;
+                if (auto* player = PlayerRuntime(); player && applied.Amount(GameplayEffectType::HealHP) > 0)
+                {
+                    ShowItemRecovery(*player, handle);
+                }
                 EmitSignal(Events::Item::Used, {{"itemId", request.id}, {"targetId", key}});
                 if (bag->Count(request.id) != count)
                 {
                     EmitSignal(Events::Inventory::Changed, {{"itemId", request.id}, {"count", std::int64_t(bag->Count(request.id))}});
-                }
-            }
-            // 桃は、習得済みの最初の HP 回復技と同じ演出を使う。
-            if (auto* caster = PlayerRuntime(); caster && !request.magic && applied.Amount(GameplayEffectType::HealHP) > 0)
-            {
-                for (const auto& skill : caster->Skills())
-                {
-                    if (skill.type == SkillType::Heal && !skill.projectile.empty() &&
-                        std::ranges::find(skill.effects, GameplayEffectType::HealHP, &GameplayEffectDesc::type) != skill.effects.end())
-                    {
-                        caster->RequestEffect(skill.projectile, handle);
-                        break;
-                    }
                 }
             }
             Hud().UpdateValues();
