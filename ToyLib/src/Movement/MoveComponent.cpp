@@ -1,5 +1,6 @@
 #include "Movement/MoveComponent.h"
 #include "Engine/Core/Actor.h"
+#include "Physics/GravityComponent.h"
 #include "Engine/Core/Application.h"
 #include "Physics/PhysWorld.h"
 #include "Physics/ColliderComponent.h"
@@ -57,7 +58,7 @@ void MoveComponent::OnUpdate(float deltaTime)
         pos += GetOwner()->GetUpward() * mVerticalSpeed * deltaTime;
     }
 
-    GetOwner()->SetPosition(pos);
+    GetOwner()->SetPosition(GravityComponent::LimitTerrainMove(*GetOwner(), pos));
 }
 
 //------------------------------------------------------------------------------
@@ -137,7 +138,7 @@ bool MoveComponent::TryMoveWithRayCheck(const Vector3& moveVec, float deltaTime)
 
     CastAtHeight(kRayMid, false);
     CastAtHeight(kRayLow, true); 
-    owner->SetPosition(hitAny ? bestStop : goal);
+    owner->SetPosition(GravityComponent::LimitTerrainMove(*owner, hitAny ? bestStop : goal));
 
     //========================================================
     // レイだけでは検出できない形状の重なりを、移動後の衝突判定で補正する。

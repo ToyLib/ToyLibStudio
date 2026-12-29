@@ -7,6 +7,7 @@
 
 #include <array>
 #include <cfloat>
+#include <cmath>
 #include <cstdint>
 #include <unordered_map>
 #include <vector>
@@ -185,6 +186,11 @@ private:
 class GroundQueries
 {
 public:
+    bool IsWalkable(const GroundHit& hit) const
+    {
+        return hit.normal.y >= std::cos(Math::ToRadians(mMaxGroundSlopeDeg));
+    }
+
     GroundQueries(const ColliderRegistry& registry, const TerrainCollision& terrain, PhysicsStats& stats)
         : mRegistry(registry), mStats(stats), mTerrain(terrain) {}
 

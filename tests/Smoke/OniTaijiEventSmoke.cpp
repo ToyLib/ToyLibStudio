@@ -1,5 +1,6 @@
 #include "KitUI/DetailListActor.h"
 #include "Physics/PhysWorld.h"
+#include "Physics/GravityComponent.h"
 #include "KitCore/FlowProject.h"
 #include <algorithm>
 #include "KitScene/SceneLayoutDocument.h"
@@ -305,6 +306,31 @@ int main(int argc, char** argv)
             CHECK(mountain->SnapToTop(ground));
             const float t = std::clamp((46 - z) / 68.f, 0.f, 1.f);
             CHECK(std::abs(ground.y - 16.f * t * t * (3.f - 2.f * t)) < .25f);
+        }
+        if (mode == "--mountain")
+        {
+            auto* hero = dynamic_cast<Character*>(mountain->PartyMembers().front().Resolve());
+            CHECK(hero);
+            auto* gravity = hero->GetActorHandle().Resolve()->GetComponent<toy::GravityComponent>();
+            CHECK(gravity);
+            const auto spawn = hero->GetPosition();
+            Vector3 trail(-10, 0, 0);
+            CHECK(mountain->SnapToTop(trail));
+            hero->SetPosition(trail);
+            step();
+            // 登山道から東の急斜面へ向かい、押し続けても地表を突き抜けない。
+            for (int i = 0; i < 60; ++i)
+            {
+                hero->WalkToward(Vector3(12, 0, 0), 9.f, .05f);
+                step();
+                const auto foot = gravity->GetFootBottomPos();
+                toy::GroundHit surface;
+                CHECK(app.GetPhysWorld()->Terrain().HighestAt(foot, surface));
+                CHECK(foot.y >= surface.y - .02f);
+            }
+            CHECK(hero->GetPosition().x > -5.f && hero->GetPosition().x < 2.f);
+            hero->SetPosition(spawn);
+            step();
         }
         fightSarukichi();
         if (missing || defeat || draw)

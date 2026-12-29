@@ -1,5 +1,6 @@
 #include "Movement/AgentMoveComponent.h"
 #include "Engine/Core/Actor.h"
+#include "Physics/GravityComponent.h"
 #include <algorithm>
 #include <cmath>
 
@@ -9,7 +10,8 @@ void AgentMoveComponent::MoveBy(const Vector3& displacement)
 {
     if (IsTickEnabled() && GetIsMovable())
     {
-        GetOwner()->SetPosition(GetOwner()->GetPosition() + displacement);
+        auto& actor = *GetOwner();
+        actor.SetPosition(GravityComponent::LimitTerrainMove(actor, actor.GetPosition() + displacement));
     }
 }
 

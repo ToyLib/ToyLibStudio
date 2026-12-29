@@ -103,7 +103,6 @@ bool GroundQueries::SampleFoot(const ColliderComponent* foot,
     FootHits hits{};
     SampleFloorColliders(points, startY, endY, filter, foot, hits);
 
-    const float cosMaxSlope = std::cos(Math::ToRadians(mMaxGroundSlopeDeg));
     std::array<float, 5> heights{};
     size_t count = 0;
     for (size_t i = 0; i < points.size(); ++i)
@@ -119,7 +118,7 @@ bool GroundQueries::SampleFoot(const ColliderComponent* foot,
             h.pos.z = points[i].z;
             h.distance = std::max(0.f, startY - h.y);
         }
-        if (h.hit && h.normal.y >= cosMaxSlope)
+        if (h.hit && IsWalkable(h))
         {
             heights[count++] = h.y;
         }

@@ -397,6 +397,13 @@ bool Character::MoveUntilWall(Vector3 step)
     {
         step = direction * std::max(0.0f, (hitPos - center).Length() - radius);
     }
+    if (!mAgentMove && mGravity)
+    {
+        const auto goal = GetPosition() + step;
+        const auto limited = toy::GravityComponent::LimitTerrainMove(*GetActor(), goal);
+        SetPosition(limited);
+        return !blocked && (goal - limited).LengthSq() < Math::NearZeroEpsilon;
+    }
     MoveByXZ(*this, step);
     return !blocked;
 }

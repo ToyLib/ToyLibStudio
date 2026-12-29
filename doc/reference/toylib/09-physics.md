@@ -42,10 +42,14 @@ app.GetPhysWorld()->SetCollisionRules(rules);
 | `world.Terrain().SetPolygons(polygons)` / `HighestAt(pos, hit)` | 三角形地形を登録し、指定 XZ の最高面を調べます。 |
 | `world.Ground().HighestAt(pos, hit, ignore)` | 地形と床 Collider を含めた最高面を調べます。 |
 | `world.Ground().RayDown(origin, distance, filter, hit)` | 指定位置以下の地面を探します。フィルターは床 Collider に適用されます。 |
+| `world.Ground().IsWalkable(hit)` | 地面の法線から傾斜が45度以内か判定します。 |
+| `GravityComponent::LimitTerrainMove(actor, goal)` | 重力と足コライダーが有効な場合、移動経路を最大0.15間隔で調べ、登れない斜面の手前に移動先を制限します。下りや足より低い地形の飛び越しは許可します。 |
 | `GravityComponent::Jump()` / `IsGrounded()` / `GetVelocityY()` | ジャンプ、接地状態、鉛直速度を扱います。 |
 | `SensorComponent::GetHits()` | センサーが検知した候補を取得します。 |
 
 `Raycast()` が成功した場合、`RaycastHit` から衝突点、法線、距離を参照できます。対象は `hit.collider.Resolve()` で確認します。
+
+移動コンポーネントは通常移動、ロックオン中の旋回、エージェント移動で地形を確認します。45度を超える急斜面に落下した場合は接地状態にせず、重力処理で地表に沿って下ります。直接の `SetPosition` はワープにも使うため経路を検査しません。
 
 [PhysWorld.h](../../../ToyLib/include/Physics/PhysWorld.h) · [GravityComponent.h](../../../ToyLib/include/Physics/GravityComponent.h) · [SensorComponent.h](../../../ToyLib/include/Physics/SensorComponent.h)
 

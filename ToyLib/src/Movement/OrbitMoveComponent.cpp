@@ -1,5 +1,6 @@
 #include "Movement/OrbitMoveComponent.h"
 #include "Engine/Core/Actor.h"
+#include "Physics/GravityComponent.h"
 #include "Engine/Core/Application.h"
 #include "Render/IRenderer.h"
 #include "Input/InputSystem.h"
@@ -170,6 +171,7 @@ void OrbitMoveComponent::OnUpdate(float deltaTime)
 
     // Yはそのまま（地面追従は別コンポーネント）
     newPos.y = selfPos.y;
+    newPos = GravityComponent::LimitTerrainMove(*GetOwner(), newPos);
     GetOwner()->SetPosition(newPos);
 
     //==============================

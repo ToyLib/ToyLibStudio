@@ -60,6 +60,54 @@ void GravityComponent::OnUpdate(float dt)
     }
 }
 
+Vector3 GravityComponent::LimitTerrainMove(Actor& actor, const Vector3& goal)
+{
+    const auto start = actor.GetPosition();
+    const Vector3 delta(goal.x - start.x, 0, goal.z - start.z);
+    if (delta.LengthSq() < 1.e-10f)
+    {
+        return goal;
+    }
+    auto* gravity = actor.GetComponent<GravityComponent>();
+    if (!gravity || !gravity->IsTickEnabled())
+    {
+        return goal;
+    }
+    const auto* phys = actor.GetApp()->GetPhysWorld();
+    const auto& terrain = phys->Terrain();
+    if (!terrain.PolygonCount())
+    {
+        return goal;
+    }
+    auto* foot = gravity->FindFootCollider();
+    const auto box = foot ? foot->GetBoundingVolume()->GetOBB() : nullptr;
+    if (!box)
+    {
+        return goal;
+    }
+
+    // 足元より低い面は飛び越し・下りを許可する。上層の床は拾わない。
+    const float bottom = GetOBBMinY(*box);
+    const float top = 2.f * box->pos.y - bottom;
+    const float lift = 2.f * (gravity->mMaxStepUp + gravity->mPenetrationEps);
+    constexpr float kSampleDistance = .15f;
+    const int count = std::max(1, static_cast<int>(std::ceil(delta.Length() / kSampleDistance)));
+    Vector3 result = goal;
+    for (int i = 1; i <= count; ++i)
+    {
+        const auto point = box->pos + delta * (static_cast<float>(i) / count);
+        GroundHit hit;
+        if (terrain.Below(point, top, hit) && hit.y > bottom &&
+            (hit.y > bottom + lift || (!phys->Ground().IsWalkable(hit) && Vector3::Dot(hit.normal, delta) < 0.f)))
+        {
+            result = start + delta * (static_cast<float>(i - 1) / count);
+            break;
+        }
+    }
+    result.y = goal.y;
+    return result;
+}
+
 float GravityComponent::GetOBBMinY(const OBB& obb)
 {
     const float dy =
@@ -133,6 +181,41 @@ void GravityComponent::StepGravityOnce(float deltaTime, ColliderComponent* foot)
     //==========================================================================
     GroundHit hit;
     bool hasGround = phys->Ground().SampleFoot(foot, {.allOf = C_GROUND}, hit);
+
+    // 接地候補から除外された急斜面も、通り抜けられる空間ではない。
+    // 足の中心が地表に触れると斜面を下り、歩ける面に戻るまではジャンプを許可しない。
+    GroundHit surface;
+    const bool centerSupported = hasGround && hit.pos.x == footObb.pos.x && hit.pos.z == footObb.pos.z;
+    if (!centerSupported && mVelocityY <= 0.f &&
+        phys->Terrain().Below(footObb.pos, footY0 + mMaxStepUp + mPenetrationEps, surface) &&
+        (!hasGround || surface.y > hit.y))
+    {
+        if (phys->Ground().IsWalkable(surface))
+        {
+            hit = surface;
+            hasGround = true;
+        }
+        else if (surface.y >= footY0 + (mVelocityY + mGravityAccel * deltaTime) * deltaTime)
+        {
+            Vector3 downhill(surface.normal.x, 0, surface.normal.z);
+            downhill.Normalize();
+            constexpr float kSlideSpeed = 4.f;
+            const auto slide = downhill * (kSlideSpeed * deltaTime);
+            Vector3 pos = owner->GetPosition();
+            GroundHit next;
+            if (phys->Terrain().Below(footObb.pos + slide, surface.y + .01f, next) && next.y < surface.y)
+            {
+                pos += slide;
+            }
+            pos.y = surface.y + offsetY0 + .001f;
+            SetOwnerPosAndSync(owner, pos);
+            mVelocityY = 0.f;
+            mIsGrounded = false;
+            mGroundCollider = {};
+            mGroundPose = {};
+            return;
+        }
+    }
 
     // 法線の反転防止（フレーム間の安定化）
     if (hasGround)

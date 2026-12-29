@@ -242,6 +242,53 @@ void GroundGrid()
     check(4.05f, 0, nullptr);
 }
 
+void TerrainSlopeMotion()
+{
+    Application app;
+    auto& world = *app.GetPhysWorld();
+    Actor actor(&app);
+    Box(actor, C_FOOT, 0);
+    auto* gravity = actor.CreateComponent<GravityComponent>();
+    auto* move = actor.CreateComponent<AgentMoveComponent>();
+    const auto place = [&](float x, float bottom)
+    {
+        actor.SetPosition(Vector3(x, bottom + 1.f, 0));
+        actor.ComputeWorldTransform();
+    };
+    const auto slope = [&](float rise)
+    {
+        world.Terrain().SetPolygons({
+            {Vector3(0, 0, -5), Vector3(0, 0, 5), Vector3(5, rise, -5)},
+            {Vector3(5, rise, 5), Vector3(5, rise, -5), Vector3(0, 0, 5)}
+        });
+    };
+    // 45度は登れるが、急斜面は着地点が向こう側でも通り抜けない。
+    slope(5.f);
+    place(1.f, 1.f);
+    move->MoveBy(Vector3(.25f, 0, 0));
+    CHECK(actor.GetPosition().x > 1.24f);
+    slope(10.f);
+    place(-.2f, 0);
+    move->MoveBy(Vector3(6.f, 0, 0));
+    CHECK(actor.GetPosition().x <= .001f);
+    place(1.f, 2.f);
+    move->MoveBy(Vector3(-.25f, 0, 0));
+    CHECK(actor.GetPosition().x < .76f);
+    place(1.f, 4.f);
+    move->MoveBy(Vector3(.25f, 0, 0));
+    CHECK(actor.GetPosition().x > 1.24f);
+    // 上から落ちた場合は斜面に着地せず、地表より下に落ちない。
+    place(2.f, 4.5f);
+    for (int i = 0; i < 30; ++i)
+    {
+        gravity->OnUpdate(1.f / 60.f);
+        const auto pos = actor.GetPosition();
+        CHECK(pos.y - 1.f >= 2.f * pos.x - .002f);
+        CHECK(!gravity->IsGrounded());
+    }
+    CHECK(actor.GetPosition().x < 1.9f);
+}
+
 void FootSupport()
 {
     Application app;
@@ -318,6 +365,7 @@ void RunPhysicsTests()
     TerrainCellBoundaries();
     GroundGrid();
     FootSupport();
+    TerrainSlopeMotion();
     Queries();
 }
 } // namespace tests
