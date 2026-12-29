@@ -659,12 +659,20 @@ int main(int argc, char** argv)
     CHECK(target && target->prefab.Resolve());
     target->prefab.Resolve()->SetPosition(master(field)->GetPosition());
     for (int i = 0; i < 10; ++i) step();
-    const int firstField = chooseTravel(1);
-    CHECK(goSnow == 0 && flow.CurrentScene() == field);
-    CHECK(app.Recruits().Has(onitaiji::Guardian::Inumaru));
-    const auto pause = field->GetPauseMenuItems();
-    CHECK(pause.size() == 1 && pause.front().label == "雪原へ移動" && !pause.front().closeMenu);
-    CHECK(chooseTravel(0) < firstField);
+    if (mode == "--recruit")
+    {
+        // 初回の会話でそのまま出発しても、雪原の初期化までに加入が確定する。
+        chooseTravel(0);
+    }
+    else
+    {
+        const int firstField = chooseTravel(1);
+        CHECK(goSnow == 0 && flow.CurrentScene() == field);
+        CHECK(app.Recruits().Has(onitaiji::Guardian::Inumaru));
+        const auto pause = field->GetPauseMenuItems();
+        CHECK(pause.size() == 1 && pause.front().label == "雪原へ移動" && !pause.front().closeMenu);
+        CHECK(chooseTravel(0) < firstField);
+    }
     CHECK(goSnow == 1);
     ready();
     CHECK(app.Items().Count("Peach") == peachCount);
