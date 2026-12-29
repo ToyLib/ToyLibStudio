@@ -24,6 +24,11 @@
     "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
     "fontSize": 40,
     "fitToGroundPlane": true,
+    "invulnerableGlowColor": [
+      0.9,
+      0.025,
+      0.01
+    ],
     "lockedTexture": "Definitions/Textures/UI/lockon.png",
     "nameColor": [
       1.0,
@@ -94,6 +99,7 @@
     }
   ],
   "model": "Assets/Hisui/Hisui.gltf",
+  "invulnerableDuringAttack": true,
   "motions": {
     "alert": 0,
     "attack": 6,
@@ -112,7 +118,7 @@
   "name": "翡翠",
   "parameters": {
     "despawnOnDeath": 1,
-    "maxHp": 100
+    "maxHp": 160
   },
   "role": "Enemy",
   "scale": 1.0,

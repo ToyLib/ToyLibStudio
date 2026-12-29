@@ -579,7 +579,6 @@ int main(int argc, char** argv)
         }
     }
     CHECK(reported.size() == 10 && snow->Phases().Current() == "MidBoss" && !master(snow));
-    const auto snowDeaths = reported;
     // 仲間が10体目を倒すと、観測時には次のフェーズの翡翠が生成済みの場合もある。
     auto remaining = enemies();
     std::erase_if(remaining, [](const auto& handle)
@@ -592,6 +591,13 @@ int main(int argc, char** argv)
         survivors.insert(enemy.InstanceId());
     }
     CHECK(!survivors.empty() && survivors.size() <= 5);
+    // 10体目の通知を受けたフレームの物理更新で犬丸が倒した敵は、次の更新で通知される。
+    step();
+    for (auto id : survivors)
+    {
+        CHECK(!reported.contains(id));
+    }
+    const auto snowDeaths = reported;
     bool walking = false;
     // 退場のタイムアウト5秒とフェード1秒の後、通知が配送されるまで待つ。
     for (int i = 0; i < 160 && exited != survivors; ++i)
@@ -617,10 +623,27 @@ int main(int argc, char** argv)
     CHECK(walking && exited == survivors && reported == snowDeaths);
     const auto pheasants = enemies();
     CHECK(pheasants.size() == 1 && !master(snow));
-    CHECK(dynamic_cast<Character*>(pheasants.front().Resolve())->DefinitionId() == "Hisui");
-    pheasants.front().Resolve()->ReceiveHit({{"damage", 10000}});
+    auto* hisui = dynamic_cast<Character*>(pheasants.front().Resolve());
+    CHECK(hisui && hisui->DefinitionId() == "Hisui");
+    // 犬丸が同行していても翼の攻撃中は無敵で、終了直後には反撃できる。
+    snow->PartyMembers().front().Resolve()->SetPosition(hisui->GetPosition() + Vector3(0, 0, 3));
+    for (int i = 0; i < 120 && !hisui->IsAttacking(); ++i)
+    {
+        step();
+    }
+    CHECK(hisui->IsAttacking());
+    const int protectedHp = hisui->GetStatus()->hp;
+    hisui->ReceiveHit({{"damage", 10000}});
+    CHECK(hisui->GetStatus()->hp == protectedHp);
+    for (int i = 0; i < 80 && hisui->IsAttacking(); ++i)
+    {
+        step();
+    }
+    CHECK(!hisui->IsAttacking());
+    hisui->ReceiveHit({{"damage", 10000}});
+    CHECK(hisui->IsDefeated());
     step();
-    CHECK(reported.size() == 11 && reported.contains(pheasants.front().InstanceId()));
+    CHECK(reported.size() == snowDeaths.size() + 1 && reported.contains(pheasants.front().InstanceId()));
     step();
     CHECK(app.Recruits().Has(onitaiji::Guardian::Hisui));
     CHECK(snow->Phases().Current() == "MasterEvent");
