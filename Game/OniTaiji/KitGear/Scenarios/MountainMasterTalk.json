@@ -1,11 +1,17 @@
 {
   "eventID": "MountainMasterTalk",
-  "start": "summit",
+  "start": "joined",
   "nodes": [
+    {
+      "id": "joined",
+      "speaker": "師匠",
+      "text": "猿吉も仲間になったぞ。鬼ヶ島では犬丸、翡翠、猿吉が力を貸してくれる。",
+      "next": "summit"
+    },
     {
       "id": "summit",
       "speaker": "師匠",
-      "text": "猿吉の呪いも解けた。海の向こうに見えるのが鬼ヶ島じゃ。\n雪原に戻ると探索は最初からになるぞ。",
+      "text": "海の向こうに見えるのが鬼ヶ島じゃ。\n雪原に戻ると探索は最初からになるぞ。",
       "defaultChoice": 1,
       "choices": [
         {

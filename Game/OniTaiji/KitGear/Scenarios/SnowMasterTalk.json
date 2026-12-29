@@ -1,15 +1,30 @@
 {
   "eventID": "SnowMasterTalk",
-  "start": "return",
+  "start": "joined",
   "nodes": [
+    {
+      "id": "joined",
+      "speaker": "師匠",
+      "text": "翡翠の呪いが解けて、仲間になったぞ。山岳からは犬丸と翡翠が一緒じゃ。",
+      "next": "return"
+    },
     {
       "id": "return",
       "speaker": "師匠",
-      "text": "キジの翡翠にも勝ったか、桃太郎。\n峠では猿吉が暴れておる。山を登るか？",
+      "text": "峠では猿吉が暴れておる。山を登るか？",
       "choices": [
-        { "text": "草原に戻る", "event": "OniTaiji.GoField" },
-        { "text": "雪原に残る", "next": "stay" },
-        { "text": "山岳へ向かう", "event": "OniTaiji.GoMountain" }
+        {
+          "text": "草原に戻る",
+          "event": "OniTaiji.GoField"
+        },
+        {
+          "text": "雪原に残る",
+          "next": "stay"
+        },
+        {
+          "text": "山岳へ向かう",
+          "event": "OniTaiji.GoMountain"
+        }
       ]
     },
     {

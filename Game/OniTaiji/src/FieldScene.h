@@ -39,6 +39,8 @@ private:
     float mMissingTime{};
     bool mDefeated{}, mFinished{};
     void UpdateGuardian(float dt);
+    void SkipRecruitmentGreeting();
+    bool mGreetingSkipped{};
 
 protected:
     std::string MemberName(const toy::kit::Character& member) const;

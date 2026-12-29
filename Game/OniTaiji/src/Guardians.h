@@ -15,13 +15,15 @@ struct GuardianDesc
     const char* enemy;
     const char* companion;
     const char* name;
+    const char* scenario;
+    const char* travel;
 };
 
 // 討伐する地域の順。次の地域から同行する。
 inline constexpr std::array<GuardianDesc, 3> kGuardians{{
-    {Guardian::Inumaru, "Field", "Inumaru", "InumaruCompanion", "犬丸"},
-    {Guardian::Hisui, "Snow", "Hisui", "HisuiCompanion", "翡翠"},
-    {Guardian::Sarukichi, "Mountain", "Sarukichi", "SarukichiCompanion", "猿吉"}
+    {Guardian::Inumaru, "Field", "Inumaru", "InumaruCompanion", "犬丸", "MasterTalk", "offer"},
+    {Guardian::Hisui, "Snow", "Hisui", "HisuiCompanion", "翡翠", "SnowMasterTalk", "return"},
+    {Guardian::Sarukichi, "Mountain", "Sarukichi", "SarukichiCompanion", "猿吉", "MountainMasterTalk", "summit"}
 }};
 
 class Guardians

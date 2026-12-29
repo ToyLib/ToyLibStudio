@@ -316,6 +316,13 @@ void FieldScene::SpawnCharacters()
             continue;
         }
         mGuardian = &guardian;
+        ConnectSlot(toy::kit::Events::Scenario::Finished, [this](const toy::kit::Event& event)
+        {
+            if (std::get<std::string>(event.payload.at("eventID")) == mGuardian->scenario)
+            {
+                SkipRecruitmentGreeting();
+            }
+        });
         OnEnemySpawned(guardian.enemy, [this](toy::kit::Character& boss)
         {
             mGuardianBody = boss.GetTargetHandle();
@@ -345,6 +352,22 @@ void FieldScene::UnloadScene()
     }
 }
 
+void FieldScene::SkipRecruitmentGreeting()
+{
+    if (mGreetingSkipped || !Dialogue() || !Dialogue()->Supports(mGuardian->scenario))
+    {
+        return;
+    }
+    // 初回の台本を残し、再会話の開始点だけをシーン内で切り替える。
+    auto talk = GetScenario(mGuardian->scenario);
+    if (talk.lines.contains(mGuardian->travel))
+    {
+        talk.start = mGuardian->travel;
+        RegisterScenario(std::move(talk));
+        mGreetingSkipped = true;
+    }
+}
+
 void FieldScene::UpdateGuardian(float dt)
 {
     // 死亡通知をまとめて受け取った後で判定し、相打ちは敗北を優先する。
@@ -355,7 +378,10 @@ void FieldScene::UpdateGuardian(float dt)
     if (mDefeated)
     {
         mFinished = true;
-        mGuardians->Recruit(mGuardian->id);
+        if (!mGuardians->Recruit(mGuardian->id))
+        {
+            SkipRecruitmentGreeting();
+        }
         EmitSignal("OniTaiji.GuardianDefeated");
     }
     else if (!mGuardianBody.Resolve())
