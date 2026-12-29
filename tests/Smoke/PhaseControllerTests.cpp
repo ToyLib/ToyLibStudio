@@ -131,8 +131,51 @@ static void CheckField(const std::string& scene, const std::string& scenario)
     CHECK(!phases.HandleEvent({.name="OniTaiji.GoSnow"}));
 }
 
+static void CheckDropPlan()
+{
+    auto file = LoadSceneLayout("Game/OniTaiji/KitGear/Scenes/Field/Layout.json");
+    CHECK(file);
+    auto& layout = file->desc;
+    layout.spawners.resize(2);
+    for (auto& group : layout.spawners)
+    {
+        group.sampleCount = 5;
+    }
+    layout.dropPools = {{"Fruit", "Object/Peach", {"BunnyCamp", "CactoroCamp"}, 3}};
+    std::string error;
+    auto saved = ParseSceneLayoutDocument("Game/OniTaiji/KitGear/Scenes/Field/Layout.json", SceneLayoutJson(layout), error);
+    CHECK(saved && saved->desc == layout);
+    std::set<std::pair<size_t, size_t>> seen;
+    for (unsigned seed = 0; seed < 100; ++seed)
+    {
+        const auto plan = PlanSpawns(layout.spawners, layout.dropPools, seed);
+        CHECK(plan.size() == 10 && plan == PlanSpawns(layout.spawners, layout.dropPools, seed));
+        CHECK(std::ranges::count(plan, 0u, &SpawnChoice::group) == 5);
+        CHECK(std::ranges::count(plan, "Fruit", &SpawnChoice::pool) == 3);
+        std::set<std::pair<size_t, size_t>> unique;
+        for (auto& slot : plan)
+        {
+            CHECK(unique.emplace(slot.group, slot.point).second);
+            seen.emplace(slot.group, slot.point);
+        }
+    }
+    CHECK(seen.size() == 13);
+    layout.dropPools.front().count = 11;
+    bool rejected{};
+    try
+    {
+        ValidateDropPools(layout.spawners, layout.dropPools);
+    }
+    catch (const std::invalid_argument&)
+    {
+        rejected = true;
+    }
+    CHECK(rejected);
+}
+
 int main()
 {
+    CheckDropPlan();
     {
         PhaseDesc goals;
         goals.initial = "A";

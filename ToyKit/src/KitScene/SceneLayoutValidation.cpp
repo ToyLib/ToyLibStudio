@@ -371,6 +371,8 @@ void ValidateSceneLayout(const SceneLayoutDesc& scene, std::string& location)
         Number(s->duration, "duration");
     }
     ValidateSpawners(scene.spawners, location);
+    location = "dropPools";
+    ValidateDropPools(scene.spawners, scene.dropPools);
 }
 
 } // namespace toy::kit::detail
