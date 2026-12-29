@@ -164,12 +164,21 @@ inline void EncodePlacements(nlohmann::json& root, const SceneLayoutDesc& scene)
 
 inline void EncodeSpawners(nlohmann::json& root, const SceneLayoutDesc& scene)
 {
+    for (const auto& pool : scene.dropPools)
+    {
+        root["dropPools"].push_back({{"id", pool.id}, {"object", pool.object},
+                                     {"groups", pool.groups}, {"count", pool.count}});
+    }
     for (const auto& spawner : scene.spawners)
     {
         nlohmann::json group = {{"type", spawner.type}, {"points", nlohmann::json::array()}};
         if (!spawner.id.empty())
         {
             group["id"] = spawner.id;
+        }
+        if (spawner.sampleCount)
+        {
+            group["sampleCount"] = *spawner.sampleCount;
         }
         if (spawner.respawnDelaySec != SpawnerDesc{}.respawnDelaySec)
         {

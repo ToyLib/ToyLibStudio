@@ -4,6 +4,7 @@
 #include "KitCharacter/CharacterRuntime.h"
 #include "Utils/Log.h"
 #include "KitScene/IScene.h"
+#include "KitItem/Inventory.h"
 #include "KitScene/SceneDiagnostics.h"
 #include "Camera/FixedCameraComponent.h"
 #include "Camera/CameraManager.h"
@@ -99,6 +100,7 @@ void IScene::Tick(float deltaTime)
     }
     Update(deltaTime);
     mCharacters.Update(deltaTime);
+    PlaceDrops();
     mEvents->Dispatch();
     mPendingInteraction = 0;
     mCharacters.SyncPhase();
@@ -167,6 +169,22 @@ void IScene::Init(const SceneContext& ctx)
         {
             mPendingInteraction = 0;
             mEvents->EndPhase();
+            mPendingDrops.clear();
+            mCarriers.clear();
+            for (const auto& [key, pool] : mDropSources)
+            {
+                if (auto it = mCollectibles.find(key); it != mCollectibles.end())
+                {
+                    it->second->Despawn();
+                    mCollectibles.erase(it);
+                    --mDropProgress.at(pool).available;
+                }
+                mPlaced.erase(key);
+                mPreviewTargets.erase(&mDropPlacements.at(key).position);
+                mCollected.erase(key);
+            }
+            mDropSources.clear();
+            mDropPlacements.clear();
             EmitSignal(Events::Phase::Exited, {{"sceneId",id},{"phaseId",before}});
         }
         const auto& phase = *mPhases.State();
@@ -329,7 +347,7 @@ void IScene::InitWorld(const SceneDefinitionResolver& resolver)
             }
             RegisterSceneCapture(std::move(capture));
         }
-        if (!layout->staticObjects.empty())
+        if (!layout->staticObjects.empty() || !layout->dropPools.empty())
         {
             InstallObjects(ResolveObjects(resolver, *mParticles, mReferences));
         }
@@ -442,6 +460,12 @@ void IScene::Unload()
     mInventory.reset();
     mFullHint = 0;
     mCollected.clear();
+    mCarriers.clear();
+    mPendingDrops.clear();
+    mDropPlacements.clear();
+    mDropSources.clear();
+    mDropProgress.clear();
+    mDropFailed = false;
     mNPCInteractions.clear();
     mPhaseScenarioPlayer = {};
     if (mPhases.State() && mPhases.State()->time)
@@ -539,6 +563,10 @@ void IScene::StartPhases(const SceneDefinitionResolver& resolver)
     {
         auto phases = resolver.Phases(std::exchange(mCodePhases, {}), GetSceneLayoutDesc(),
             mEvents->Registry(), [this](const std::string& id) { return GetScenario(id); });
+        if (!phases && GetSceneLayoutDesc() && !GetSceneLayoutDesc()->dropPools.empty())
+        {
+            throw std::invalid_argument("Drop pools require a phase definition");
+        }
         if (phases)
         {
             if (const auto* layout = GetSceneLayoutDesc())
@@ -555,6 +583,17 @@ void IScene::StartPhases(const SceneDefinitionResolver& resolver)
                         placements.emplace(item.targetId, it->second);
                     }
                 }
+                for (const auto& pool : layout->dropPools)
+                {
+                    const auto& spec = mObjectInteractions.at(pool.object);
+                    if (!mInventory || !mInventory->Catalog().Find(spec.itemId))
+                    {
+                        throw std::invalid_argument("Unknown drop item: " + spec.itemId);
+                    }
+                    placements.emplace(pool.object, spec);
+                    objectTypes.emplace(pool.object, pool.object);
+                }
+                ValidateDropPhases(*phases, layout->dropPools, placements);
                 phases->ValidateInteractions(placements, objectTypes, [this](const auto& id) {
                     return GetScenario(id).eventID == id;
                 });

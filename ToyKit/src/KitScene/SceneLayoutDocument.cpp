@@ -6,6 +6,8 @@
 #include "Utils/Log.h"
 #include "KitCore/DefinitionPaths.h"
 #include "KitScene/SceneLayoutDocument.h"
+#include "KitObject/ObjectJson.h"
+#include "KitStudio/AssetReferences.h"
 
 #include <algorithm>
 #include <fstream>
@@ -248,7 +250,15 @@ std::vector<SpawnerDesc> ReadSpawners(const Json& root, std::string& location)
     {
         location = "spawners[" + std::to_string(result.size()) + "]";
         SpawnerDesc desc;
-        detail::CheckKeys(entry, {"id", "type", "points", "respawnDelaySec"});
+        detail::CheckKeys(entry, {"id", "type", "points", "respawnDelaySec", "sampleCount"});
+        if (entry.contains("sampleCount"))
+        {
+            if (!entry.at("sampleCount").is_number_unsigned())
+            {
+                throw std::invalid_argument("Expected unsigned sampleCount");
+            }
+            desc.sampleCount = entry.at("sampleCount").get<size_t>();
+        }
         desc.id = entry.value("id", "");
         desc.type = entry.at("type").get<std::string>();
         if (entry.contains("respawnDelaySec"))
@@ -385,7 +395,7 @@ SceneLayoutDesc detail::DecodeSceneLayout(const Json& root)
         SceneLayoutDesc scene;
         detail::CheckKeys(root, {"capturePresets", "boundaryColor", "allowPause", "debugDraw", "dialogueStyle",
                                  "fixedCamera", "staging", "nameBoard", "postEffect", "background2D", "playArea", "ground", "markers", "player",
-            "particles", "staticObjects", "companions", "npcs", "spawners"});
+            "particles", "staticObjects", "companions", "npcs", "spawners", "dropPools"});
         location = "capturePresets";
         if (root.contains(location))
         {
@@ -543,6 +553,19 @@ SceneLayoutDesc detail::DecodeSceneLayout(const Json& root)
         scene.staticObjects = ReadPlacements(root, "staticObjects", location);
         scene.companions = ReadPlacements(root, "companions", location);
         scene.npcs = ReadPlacements(root, "npcs", location);
+        if (root.contains("dropPools"))
+        {
+            location = "dropPools";
+            for (const auto& pool : root.at("dropPools").get_ref<const Json::array_t&>())
+            {
+                detail::CheckKeys(pool, {"id", "object", "groups", "count"});
+                if (!pool.at("count").is_number_unsigned())
+                {
+                    throw std::invalid_argument("Expected unsigned drop count");
+                }
+                scene.dropPools.push_back({pool.at("id"), pool.at("object"), pool.at("groups"), pool.at("count")});
+            }
+        }
         if (root.contains("spawners"))
         {
             scene.spawners = ReadSpawners(root, location);
@@ -622,6 +645,19 @@ bool SaveSceneLayout(const DefinitionPaths& paths, const SceneLayoutDocument& do
     try
     {
         root = detail::EncodeSceneLayout(scene);
+        if (!scene.dropPools.empty())
+        {
+            const DefinitionFiles objects(paths, DefinitionPaths::Objects);
+            for (const auto& pool : scene.dropPools)
+            {
+                const auto& file = objects.Require(pool.object.substr(7));
+                const auto object = ReadProjectObject(paths, paths.JsonSource(DefinitionPaths::Objects, file));
+                if (!object.interaction || !object.interaction->IsCollect())
+                {
+                    throw std::invalid_argument("Drop requires Collect: " + pool.object);
+                }
+            }
+        }
     }
     catch (const std::exception& e)
     {

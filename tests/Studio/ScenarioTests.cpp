@@ -18,6 +18,7 @@
 #include "KitPhase/PhaseController.h"
 #include "../../Game/ProjectData.h"
 #include "KitScene/IScene.h"
+#include "KitScene/SceneLayoutDocument.h"
 #include <fstream>
 #include <filesystem>
 #include "Utils/JsonHelper.h"
@@ -351,7 +352,7 @@ void IntegratedWorkspace()
     villager.interaction = character::ReadCharacter(actors / "Master.json").interaction;
     villager.sceneSlots = {{{"Attack.Hit", {{"amount", 19}}, 2}, {SourceKind::Self}}, {{"Character.Damaged"}, {SourceKind::Definition, "Momotaro"}}};
     villager.sceneSlots.push_back({{"Item.Collected"}, {SourceKind::Definition, "Object/Peach"}});
-    villager.sceneSlots.push_back({{"Item.Collected"}, {SourceKind::Placement, "Peach1"}});
+    villager.sceneSlots.push_back({{"Item.Collected"}, {SourceKind::Placement, "Noriko1"}});
     character::SaveCharacter(game_entry::ProjectData(game), actors, villager, &original);
     auto invalid = villager;
     invalid.sceneSlots.back().source.id = "MissingSource";
@@ -733,11 +734,26 @@ void PhaseEditing()
     fs::copy_file(root / "Textures/Items/Peach.png", temp / "Textures/Items/Peach.png");
     fs::copy_file(root / "Objects/Peach.json", temp / "Objects/Peach.json");
     fs::copy_file(root / "Scenes/Field/Layout.json",scene / "Layout.json");
+    auto source = LoadSceneLayout((scene / "Layout.json").string());
+    CHECK(source);
+    auto layout = source->desc;
+    layout.dropPools.front().object = "Object/Missing";
+    CHECK(!SaveSceneLayout(phasePaths, *source, layout));
+    layout.dropPools.front().object = "Object/Peach";
+    layout.spawners.front().sampleCount = 4;
+    CHECK(SaveSceneLayout(phasePaths, *source, layout));
+    const auto saved = LoadSceneLayout(source->path);
+    CHECK(saved && saved->desc == layout);
+    CHECK(!SaveSceneLayout(phasePaths, *source, source->desc));
+    CHECK(LoadSceneLayout(source->path)->desc == layout);
     PhaseDraft draft;
     draft.Open(phasePaths, scene);
     CHECK(draft.Dirty() && draft.data.initial == "Start");
     const SceneAudioDesc music{BGMMode::Play, "Definitions/BGM/Boss.ogg", .65f, 1.5f};
-    draft.data.phases.at("Start").bgm = music;
+    auto& start = draft.data.phases.at("Start");
+    start.bgm = music;
+    start.spawners = {{"BunnyCamp", SpawnerState::Once}, {"CactoroCamp", SpawnerState::Once}};
+    start.interactions["Object/Peach"] = true;
     draft.Save(phasePaths, ScenarioEventsForTests());
     draft.Open(phasePaths, scene);
     CHECK(draft.data.phases.at("Start").bgm == music);
@@ -779,12 +795,14 @@ void PhaseEditing()
     talk.SetState("Master",NPCState::Present);
     talk.SetState("Noriko1",NPCState::Absent);
     talk.SetState("BunnyCamp",SpawnerState::Once);
+    CHECK(rejects([&] { draft.Save(phasePaths, ScenarioEventsForTests()); }));
+    talk.SetState("BunnyCamp",SpawnerState::Inactive);
     CHECK(rejects([&] { draft.Save(toy::kit::DefinitionPaths(temp, {temp, {{"Scenarios", "Missing"}}}), ScenarioEventsForTests()); }));
     draft.Save(phasePaths, ScenarioEventsForTests());
     CHECK(fs::exists(scene / "Phases.json.bak01"));
     draft.Open(phasePaths, scene);
     CHECK(draft.data.phases.at("Field").transitions[0].when.count == 3);
-    CHECK(draft.data.phases.at("Talk").spawners.at("BunnyCamp") == SpawnerState::Once);
+    CHECK(draft.data.phases.at("Field").spawners.at("BunnyCamp") == SpawnerState::Once);
     CHECK(!draft.data.phases.at("Talk").npcs.contains("Noriko1"));
     CHECK(draft.data.phases.at("Talk").npcs.at("Noriko2") == NPCState::Present);
     draft.data.phases.at("MidBoss").transitions.clear();

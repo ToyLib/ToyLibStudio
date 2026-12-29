@@ -9,8 +9,8 @@
         "Noriko3": "Present"
       },
       "spawners": {
-        "BunnyCamp": "Active",
-        "CactoroCamp": "Active"
+        "BunnyCamp": "Once",
+        "CactoroCamp": "Once"
       },
       "time": {
         "duration": 0.0,
@@ -23,7 +23,8 @@
           "count": 3,
           "event": "Item.Collected",
           "filter": {
-            "itemId": "Peach"
+            "itemId": "Peach",
+            "dropId": "FieldPeaches"
           },
           "next": "MidBoss"
         }

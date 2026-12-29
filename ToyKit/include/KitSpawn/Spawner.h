@@ -28,6 +28,36 @@ struct SpawnerDesc
     float respawnDelaySec{10.f};
     std::vector<SpawnPointDesc> points;
     std::string id;
+    std::optional<size_t> sampleCount{};
+};
+
+struct DropPoolDesc
+{
+    bool operator==(const DropPoolDesc&) const = default;
+    std::string id;
+    std::string object;
+    std::vector<std::string> groups;
+    size_t count{1};
+};
+
+struct SpawnChoice
+{
+    bool operator==(const SpawnChoice&) const = default;
+    size_t group{};
+    size_t point{};
+    std::string pool;
+};
+
+void ValidateDropPhases(const PhaseDesc& phases, const std::vector<DropPoolDesc>& pools,
+                        const std::map<std::string, InteractionSpec>& interactions);
+void ValidateDropPools(const std::vector<SpawnerDesc>& groups, const std::vector<DropPoolDesc>& pools);
+std::vector<SpawnChoice> PlanSpawns(const std::vector<SpawnerDesc>& groups,
+                                    const std::vector<DropPoolDesc>& pools, unsigned seed);
+
+struct DropProgress
+{
+    size_t remaining{};
+    size_t available{};
 };
 
 // 1種類の生成方法を複数地点で共有する。個体の所有と回収は SpawnGroup が担当。

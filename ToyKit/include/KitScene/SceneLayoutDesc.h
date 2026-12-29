@@ -196,6 +196,7 @@ struct SceneLayoutDesc
     std::vector<PlacementDesc> staticObjects, particles;
     std::vector<PlacementDesc> npcs, companions;
     std::vector<SpawnerDesc> spawners;
+    std::vector<DropPoolDesc> dropPools;
     std::optional<DialogueStaging> staging;
     std::vector<std::string> capturePresets;
     std::optional<Vector3> boundaryColor;

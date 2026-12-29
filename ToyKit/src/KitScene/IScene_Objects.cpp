@@ -10,6 +10,7 @@
 #include "KitObject/ObjectRuntime.h"
 #include "KitObject/StaticObject.h"
 #include "KitObject/SceneCaptureRuntime.h"
+#include "Physics/PhysWorld.h"
 
 namespace toy::kit {
 
@@ -175,6 +176,71 @@ void IScene::ClearAutomaticObjects()
         mObjectInteractions.erase(type);
     }
     mAutomaticObjects.clear();
+}
+
+void IScene::PlaceDrops()
+{
+    if (mPendingDrops.empty() || mDropFailed)
+    {
+        return;
+    }
+    const auto& pools = GetSceneLayoutDesc()->dropPools;
+    auto& world = *mApp->GetPhysWorld();
+    const auto& area = GetPlayArea();
+    std::erase_if(mPendingDrops, [&](auto& entry)
+    {
+        const auto id = entry.first;
+        auto& drop = mPendingDrops.at(id);
+        if (drop.phase != mPhases.Current())
+        {
+            return true;
+        }
+        const auto pool = std::ranges::find(pools, drop.pool, &DropPoolDesc::id);
+        auto key = "Drop_" + drop.pool + "_" + std::to_string(id);
+        while (mPlaced.contains(key) || mCollected.contains(key))
+        {
+            key += "_";
+        }
+        auto& item = mDropPlacements[key];
+        item.targetId = key;
+        item.type = pool->object;
+        // 足元、周囲、出現地点の順で歩ける床を探す。キャラクターは床にしない。
+        const auto p = drop.position;
+        const Vector3 x(1.5f, 0, 0), z(0, 0, 1.5f);
+        for (auto position : {p, p + x, p - x, p + z, p - z, drop.fallback})
+        {
+            GroundHit hit;
+            if ((area && (position.x < area->min.x || position.x > area->max.x ||
+                          position.z < area->min.z || position.z > area->max.z)) ||
+                !world.Ground().RayDown(position + Vector3(0, 2, 0), 12.f,
+                                        {.allOf = C_GROUND, .noneOf = C_BODY}, hit) ||
+                !world.Ground().IsWalkable(hit))
+            {
+                continue;
+            }
+            position.y = hit.y;
+            if (!world.Queries().OverlapSphere(position + Vector3(0, .6f, 0), .4f,
+                                               {.allOf = C_WALL, .noneOf = C_BODY}).empty())
+            {
+                continue;
+            }
+            item.position = position;
+            mStaticFactories.at(item.type)(item);
+            if (mCollectibles.contains(key))
+            {
+                mDropSources.emplace(key, drop.pool);
+                ++mDropProgress.at(drop.pool).available;
+                return true;
+            }
+            break;
+        }
+        if (++drop.attempts >= 3)
+        {
+            toy::LogError("Cannot place required drop %s", key.c_str());
+            mDropFailed = true;
+        }
+        return false;
+    });
 }
 
 void IScene::BindCollectible(std::unique_ptr<Prefab> body, const PlacementDesc& item, const InteractionSpec& spec)

@@ -88,10 +88,8 @@ int main(int argc, char** argv)
         CHECK(layout);
         auto expanded = layout->desc;
         auto& objects = expanded.staticObjects;
-        auto fruit = std::ranges::find(objects, "Object/Peach", &PlacementDesc::type);
-        CHECK(fruit != objects.end());
-        const auto peach = *fruit;
-        std::erase_if(objects, [](const auto& item) { return item.type == "Object/Peach"; });
+        expanded.dropPools.clear();
+        const PlacementDesc peach{.type = "Object/Peach", .onTop = true};
         for (int i = 0; i < peachCount; ++i)
         {
             auto copy = peach;
@@ -105,6 +103,7 @@ int main(int argc, char** argv)
         CHECK(phases.placements.objectTypes.size() == 101);
         auto& collect = phases.data.phases.at("Exploration");
         CHECK(collect.interactions.size() == 1 && collect.transitions.size() == 1);
+        collect.transitions.front().when.filter.erase("dropId");
         collect.transitions.front().when.count = peachCount;
         phases.Save(project, ProjectEvents(project));
     }
@@ -126,16 +125,17 @@ int main(int argc, char** argv)
     auto* actors = app.GetActorManager();
     auto* ui = app.GetUIStack();
     // 本編と同じ順に入力、イベント配送、接地判定、UI 更新を進める。
+    float stepTime = .05f;
     auto step = [&](toy::InputState input = {}) {
         const bool captured = ui->ProcessInput(input);
         if (!captured) flow.ProcessInput(input);
-        flow.Update(.05f);
+        flow.Update(stepTime);
         if (!ui->IsGamePaused()) app.GetPhysWorld()->Step();
-        actors->Update(.05f,ui->IsGamePaused());
+        actors->Update(stepTime,ui->IsGamePaused());
         actors->Finalize();
     };
     auto ready = [&] {
-        for (int i = 0; i < 120 && !flow.IsSceneReady(); ++i) step();
+        for (int i = 0; i < static_cast<int>(6.f / stepTime) && !flow.IsSceneReady(); ++i) step();
         CHECK(flow.IsSceneReady());
     };
     if (missingEnding)
@@ -156,7 +156,7 @@ int main(int argc, char** argv)
     {
         const std::string stage = flow.CurrentRegisteredID();
         const auto previous = flow.CurrentScene()->PartyMembers().front();
-        for (int i = 0; i < 12; ++i)
+        for (int i = 0; i < static_cast<int>(.6f / stepTime); ++i)
         {
             step();
         }
@@ -545,6 +545,52 @@ int main(int argc, char** argv)
         flow.CurrentScene()->PartyMembers().front().Resolve()->ReceiveHit({{"damage", 10000}});
         retryStage();
     }
+    if (mode == "--drop-retry")
+    {
+        for (const float dt : {.05f, 1.f / 60.f})
+        {
+            stepTime = dt;
+            for (const int pickups : {0, 2})
+            {
+                auto* scene = flow.CurrentScene();
+                auto* hero = scene->PartyMembers().front().Resolve();
+                for (int i = 0; i < 60; ++i)
+                {
+                    step();
+                }
+                CHECK(scene->Drops("FieldPeaches").remaining == 10 && scene->DropPlacements().empty());
+                for (auto handle : enemies())
+                {
+                    if (scene->CarriesDrop(handle.InstanceId()))
+                    {
+                        handle.Resolve()->SetPosition(hero->GetPosition());
+                        handle.Resolve()->ReceiveHit({{"damage", 10000}});
+                        handle.Resolve()->ReceiveHit({{"damage", 10000}});
+                    }
+                }
+                step();
+                CHECK(scene->Drops("FieldPeaches").remaining == 7 && scene->Drops("FieldPeaches").available == 3);
+                for (int i = 0; i < pickups; ++i)
+                {
+                    for (int frame = 0; frame < 60 && !scene->Hud().Text("InteractionHint")->IsVisible(); ++frame)
+                    {
+                        step();
+                    }
+                    confirm();
+                    CHECK(app.Items().Count("Peach") == i + 1);
+                    CHECK(scene->Drops("FieldPeaches").available == 2 - i);
+                }
+                hero->ReceiveHit({{"damage", 10000}});
+                retryStage();
+                CHECK(app.Items().Count("Peach") == 0);
+                CHECK(flow.CurrentScene()->Phases().Objectives().at("Peaches").current == 0);
+            }
+        }
+        app.Shutdown();
+        fs::remove_all(temp);
+        std::cout << "Drop retries passed" << std::endl;
+        return 0;
+    }
     auto* field = dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene());
     CHECK(field && !field->LayoutBlocked() && field->AllowsPause() && std::string_view(field->GetSceneID()) == "Field");
     CHECK(field->CapturePresets().contains("FieldMirror") && field->CapturePresets().contains("FieldWater"));
@@ -593,7 +639,13 @@ int main(int argc, char** argv)
     const auto* layout = field->GetSceneLayoutDesc();
     CHECK(layout && layout->player);
     for (int i = 0; i < 20; ++i) step();
-    CHECK(enemies().size() == 11); // Normal では 7 地点から 6、6 地点から 5 を使用。
+    CHECK(enemies().size() == 10);
+    const bool shortRoute = mode == "--recruit";
+    if (peachCount == 3)
+    {
+        CHECK(field->Drops("FieldPeaches").remaining == 10);
+        CHECK(std::ranges::count_if(enemies(), [&](auto h) { return field->CarriesDrop(h.InstanceId()); }) == 3);
+    }
     std::set<uint64_t> defeated, reported;
     std::set<uint64_t> exited;
     auto onExited = [&](const Event& event) {
@@ -608,12 +660,18 @@ int main(int argc, char** argv)
     };
     auto deaths = flow.GetEventBus().ConnectSlot(Events::Character::Died, onDied);
     auto travel = flow.GetEventBus().ConnectSlot("OniTaiji.GoSnow", [&](const Event&) { ++goSnow; });
-    for (int i = 0; i < 10; ++i)
+    for (int i = 0; i < (shortRoute ? 3 : 10); ++i)
     {
         CHECK(!master(field));
         auto live = enemies();
         CHECK(!live.empty());
         auto victim = i % 2 ? live.back() : live.front();
+        if (shortRoute)
+        {
+            auto carrier = std::ranges::find_if(live, [&](auto h) { return field->CarriesDrop(h.InstanceId()); });
+            CHECK(carrier != live.end());
+            victim = *carrier;
+        }
         CHECK(defeated.insert(victim.InstanceId()).second);
         victim.Resolve()->ReceiveHit({{"damage",10000}});
         CHECK(victim.Resolve()->IsDefeated());
@@ -644,11 +702,22 @@ int main(int argc, char** argv)
         CHECK(mesh && mesh->IsVisible() && mesh->GetMesh() && !mesh->GetMesh()->GetVertexArray().empty());
         CHECK(peaches.emplace(item.targetId, binding->prefab).second);
     }
+    if (peachCount == 3)
+    {
+        CHECK(field->Drops("FieldPeaches").remaining == (shortRoute ? 7 : 0));
+        CHECK(field->Drops("FieldPeaches").available == 3);
+        for (const auto& [id, item] : field->DropPlacements())
+        {
+            CHECK(field->PlacedPrefab(id).Resolve());
+            peaches.emplace(id, field->PlacedPrefab(id));
+        }
+    }
     CHECK(peaches.size() == peachCount);
     auto pickup = flow.GetEventBus().ConnectSlot(Events::Item::Collected, [&](const Event& e) {
         if (std::get<std::string>(e.payload.at("itemId")) != "Peach") return;
         CHECK(std::get<std::string>(e.payload.at("collectorId")) == "Momotaro");
         CHECK(e.source.definitionId == "Object/Peach");
+        CHECK(e.payload.contains("dropId") == (peachCount == 3));
         CHECK(picked.insert(e.source.placementId).second && instances.insert(e.source.instanceId).second);
         CHECK(!peaches.at(e.source.placementId).Resolve());
         peaches.erase(e.source.placementId);

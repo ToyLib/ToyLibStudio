@@ -1,4 +1,6 @@
 #include "GearUI/Theme.h"
+#include "KitStudio/AssetReferences.h"
+#include "KitObject/ObjectJson.h"
 #include "../SceneViewerSession.h"
 #include "GearUI/EditorUI.h"
 #include "GearUI/Text.h"
@@ -327,7 +329,112 @@ void SceneViewer::Session::Inspector(float scale)
     {
         auto& point = row.Point();
         ImGui::InputText(Label("Spawner ID"), &draft.desc.spawners.at(group.spawnerIndex).id);
-        auto& delay = draft.desc.spawners.at(group.spawnerIndex).respawnDelaySec;
+        auto& spawn = draft.desc.spawners.at(group.spawnerIndex);
+        auto& delay = spawn.respawnDelaySec;
+        ImGui::Text("候補 %zu 地点", spawn.points.size());
+        int sample = static_cast<int>(spawn.sampleCount.value_or(0));
+        if (ImGui::InputInt("採用数 (0 = 自動)", &sample))
+        {
+            spawn.sampleCount = sample > 0 ? std::optional<size_t>(sample) : std::nullopt;
+        }
+        if (ImGui::TreeNode("ドロップ設定と抽選プレビュー"))
+        {
+            auto& pools = draft.desc.dropPools;
+            if (ImGui::Button("定義を追加"))
+            {
+                pools.emplace_back();
+            }
+            for (size_t i = 0; i < pools.size(); ++i)
+            {
+                ImGui::PushID(static_cast<int>(i));
+                auto& pool = pools[i];
+                ImGui::Separator();
+                ImGui::InputText("Drop ID", &pool.id);
+                if (ImGui::BeginCombo("回収物", pool.object.c_str()))
+                {
+                    const DefinitionFiles objects(paths, DefinitionPaths::Objects);
+                    for (const auto& [key, file] : objects.Entries())
+                    {
+                        try
+                        {
+                            const auto object = ReadProjectObject(paths, paths.JsonSource(DefinitionPaths::Objects, objects.Require(key)));
+                            if (object.interaction && object.interaction->IsCollect() && ImGui::Selectable(key.c_str()))
+                            {
+                                pool.object = "Object/" + key;
+                            }
+                        }
+                        catch (const std::exception& error)
+                        {
+                            ImGui::TextWrapped("%s", error.what());
+                        }
+                    }
+                    ImGui::EndCombo();
+                }
+                int amount = static_cast<int>(pool.count);
+                if (ImGui::InputInt("所持者数", &amount))
+                {
+                    pool.count = std::max(1, amount);
+                }
+                size_t candidates{}, selected{};
+                for (const auto& enemy : draft.desc.spawners)
+                {
+                    bool included = std::ranges::find(pool.groups, enemy.id) != pool.groups.end();
+                    if (ImGui::Checkbox(enemy.id.c_str(), &included))
+                    {
+                        std::erase(pool.groups, enemy.id);
+                        if (included)
+                        {
+                            pool.groups.push_back(enemy.id);
+                        }
+                    }
+                    if (included)
+                    {
+                        candidates += enemy.points.size();
+                        selected += enemy.sampleCount.value_or(0);
+                    }
+                }
+                ImGui::Text("候補 %zu → 出現 %zu → 所持 %zu", candidates, selected, pool.count);
+                const bool remove = ImGui::Button("定義を削除");
+                ImGui::PopID();
+                if (remove)
+                {
+                    pools.erase(pools.begin() + i);
+                    break;
+                }
+            }
+            const auto seedId = ImGui::GetID("dropSeed");
+            int seed = ImGui::GetStateStorage()->GetInt(seedId, 1);
+            ImGui::InputInt("シード", &seed);
+            if (ImGui::Button("再抽選"))
+            {
+                seed = static_cast<int>(static_cast<unsigned>(seed) + 1);
+            }
+            ImGui::GetStateStorage()->SetInt(seedId, seed);
+            try
+            {
+                const auto plan = PlanSpawns(draft.desc.spawners, pools, seed);
+                for (size_t g = 0; g < draft.desc.spawners.size(); ++g)
+                {
+                    const auto& enemy = draft.desc.spawners[g];
+                    if (!enemy.sampleCount)
+                    {
+                        continue;
+                    }
+                    for (size_t j = 0; j < enemy.points.size(); ++j)
+                    {
+                        auto slot = std::ranges::find_if(plan, [&](const auto& s) { return s.group == g && s.point == j; });
+                        const auto& pos = enemy.points[j].position;
+                        ImGui::Text("%s #%zu (%.1f, %.1f) %s", enemy.id.c_str(), j + 1, pos.x, pos.z,
+                                    slot == plan.end() ? "対象外" : slot->pool.empty() ? "出現" : slot->pool.c_str());
+                    }
+                }
+            }
+            catch (const std::exception& error)
+            {
+                ImGui::TextWrapped("%s", error.what());
+            }
+            ImGui::TreePop();
+        }
         number(Label("Group respawn (sec)"), delay, .1f, 0);
         number(Label("Radius"), point.radius, .1f, 0);
         ImGui::SameLine();

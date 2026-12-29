@@ -1,4 +1,5 @@
 #include "KitPhase/PhaseJson.h"
+#include "KitSpawn/SpawnDifficultyDesc.h"
 #include "KitObject/ObjectJson.h"
 #include "KitCharacter/Definition/CharacterFile.h"
 #include "Environment/TimeOfDaySystem.h"
@@ -46,16 +47,9 @@ static void CheckField(const std::string& scene, const std::string& scenario)
         const auto object = ReadObject("Game/OniTaiji/KitGear/Objects/Peach.json");
         CHECK(object.interaction && !object.interaction->enabled && object.interaction->itemId == "Peach");
         interactions.emplace("Object/Peach", *object.interaction);
-        int count = 0;
-        for (const auto& item : layout->desc.staticObjects)
-        {
-            if (item.type != "Object/Peach") continue;
-            CHECK(!item.targetId.empty());
-            ++count;
-            for (const auto& [id, state] : document.phases)
-                CHECK(state.InteractionEnabled(item.targetId, *object.interaction, item.type) == (id == "Exploration"));
-        }
-        CHECK(count == 3);
+        CHECK(std::ranges::none_of(layout->desc.staticObjects, [](const auto& item) { return item.type == "Object/Peach"; }));
+        CHECK(layout->desc.dropPools.size() == 1 && layout->desc.dropPools.front().count == 3);
+        ValidateDropPhases(document, layout->desc.dropPools, interactions);
     }
     document.ValidateInteractions(interactions, {{"Object/Peach", "Object/Peach"}}, [&](const auto& id) { return id == scenario; });
     for (const auto& [id, phase] : document.phases)
@@ -73,7 +67,7 @@ static void CheckField(const std::string& scene, const std::string& scenario)
     for (const auto& id : enemies)
     {
         const auto expected = (id == "InumaruBoss" || id == "HisuiBoss") ? SpawnerState::Inactive
-            : scene == "Snow" ? SpawnerState::Once : SpawnerState::Active;
+            : SpawnerState::Once;
         CHECK(phases.State()->Spawner(id) == expected);
     }
     for (const auto& id : npcs) CHECK(phases.State()->Present(id) == (id != "Master"));
@@ -81,7 +75,8 @@ static void CheckField(const std::string& scene, const std::string& scenario)
     if (scene == "Field")
     {
         CHECK(phases.Current() == "Exploration");
-        const Event peach{.name="Item.Collected", .payload={{"itemId","Peach"}}};
+        CHECK(!phases.HandleEvent({.name="Item.Collected", .payload={{"itemId","Peach"}}}));
+        const Event peach{.name="Item.Collected", .payload={{"itemId","Peach"}, {"dropId","FieldPeaches"}}};
         CHECK(!phases.HandleEvent(peach));
         CHECK(!phases.HandleEvent({.name="Item.Collected", .payload={{"itemId","Apple"}}}));
         CHECK(!phases.HandleEvent(peach) && phases.Current() == "Exploration");
@@ -131,8 +126,77 @@ static void CheckField(const std::string& scene, const std::string& scenario)
     CHECK(!phases.HandleEvent({.name="OniTaiji.GoSnow"}));
 }
 
+static void CheckDropPlan()
+{
+    auto file = LoadSceneLayout("Game/OniTaiji/KitGear/Scenes/Field/Layout.json");
+    CHECK(file);
+    auto& layout = file->desc;
+    layout.spawners.resize(2);
+    for (auto& group : layout.spawners)
+    {
+        group.sampleCount = 5;
+    }
+    layout.dropPools = {{"Fruit", "Object/Peach", {"BunnyCamp", "CactoroCamp"}, 3}};
+    std::string error;
+    auto saved = ParseSceneLayoutDocument("Game/OniTaiji/KitGear/Scenes/Field/Layout.json", SceneLayoutJson(layout), error);
+    CHECK(saved && saved->desc == layout);
+    for (double ratio : {0.0, 0.5, 1.0})
+    {
+        auto adjusted = layout.spawners;
+        for (auto& group : adjusted)
+        {
+            SpawnDifficultyDesc{ratio}.Apply(group);
+        }
+        CHECK(PlanSpawns(adjusted, layout.dropPools, 42) == PlanSpawns(layout.spawners, layout.dropPools, 42));
+    }
+    std::set<std::pair<size_t, size_t>> seen;
+    for (unsigned seed = 0; seed < 100; ++seed)
+    {
+        const auto plan = PlanSpawns(layout.spawners, layout.dropPools, seed);
+        CHECK(plan.size() == 10 && plan == PlanSpawns(layout.spawners, layout.dropPools, seed));
+        CHECK(std::ranges::count(plan, 0u, &SpawnChoice::group) == 5);
+        CHECK(std::ranges::count(plan, "Fruit", &SpawnChoice::pool) == 3);
+        std::set<std::pair<size_t, size_t>> unique;
+        for (auto& slot : plan)
+        {
+            CHECK(unique.emplace(slot.group, slot.point).second);
+            seen.emplace(slot.group, slot.point);
+        }
+    }
+    CHECK(seen.size() == 13);
+    auto phases = ReadPhases("Game/OniTaiji/KitGear/Scenes/Field/Phases.json");
+    auto& exploration = phases.phases.at("Exploration");
+    exploration.spawners["BunnyCamp"] = exploration.spawners["CactoroCamp"] = SpawnerState::Once;
+    exploration.transitions.front().when.filter["dropId"] = "Fruit";
+    const auto peach = ReadObject("Game/OniTaiji/KitGear/Objects/Peach.json");
+    ValidateDropPhases(phases, layout.dropPools, {{"Object/Peach", *peach.interaction}});
+    exploration.spawners["BunnyCamp"] = SpawnerState::Active;
+    bool invalidPhase{};
+    try
+    {
+        ValidateDropPhases(phases, layout.dropPools, {{"Object/Peach", *peach.interaction}});
+    }
+    catch (const std::invalid_argument&)
+    {
+        invalidPhase = true;
+    }
+    CHECK(invalidPhase);
+    layout.dropPools.front().count = 11;
+    bool rejected{};
+    try
+    {
+        ValidateDropPools(layout.spawners, layout.dropPools);
+    }
+    catch (const std::invalid_argument&)
+    {
+        rejected = true;
+    }
+    CHECK(rejected);
+}
+
 int main()
 {
+    CheckDropPlan();
     {
         PhaseDesc goals;
         goals.initial = "A";

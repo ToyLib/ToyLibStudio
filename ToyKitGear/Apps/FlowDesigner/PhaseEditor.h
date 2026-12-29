@@ -490,6 +490,25 @@ struct PhaseEditor
             ImGui::InputText(Label("Objective ID (all required)"), &item.objective);
             ImGui::InputText(Label("Once spawner (optional)"), &item.spawner);
             toy::kit::gear::EditEventFilter(registry,item.when,toy::kit::EventUse::PhaseTransition);
+            if (item.when.event == "Item.Collected" && !draft.placements.dropPools.empty() &&
+                ImGui::BeginCombo("ドロップ条件", "定義から設定"))
+            {
+                if (ImGui::Selectable("発生元を限定しない"))
+                {
+                    item.when.filter.erase("dropId");
+                }
+                for (const auto& pool : draft.placements.dropPools)
+                {
+                    auto spec = draft.placements.interactions.find(pool.object);
+                    if (spec != draft.placements.interactions.end() && ImGui::Selectable(pool.id.c_str()))
+                    {
+                        item.when.filter["itemId"] = spec->second.itemId;
+                        item.when.filter["dropId"] = pool.id;
+                        item.when.count = static_cast<int>(pool.count);
+                    }
+                }
+                ImGui::EndCombo();
+            }
             Pick("Next",item.next,ids);
         });
         ImGui::PopID();

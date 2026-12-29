@@ -37,6 +37,20 @@
       0.0
     ]
   },
+  "lights": [
+    {
+      "name": "Peach",
+      "type": "Point",
+      "enabled": true,
+      "constant": 1.0,
+      "linear": 0.25,
+      "quadratic": 0.25,
+      "position": [0.0, 0.625, 0.0],
+      "color": [1.0, 0.1875, 0.375],
+      "intensity": 2.0,
+      "radius": 3.0
+    }
+  ],
   "particles": [],
   "rotation": [
     0.0,

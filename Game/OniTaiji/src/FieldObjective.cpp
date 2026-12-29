@@ -61,7 +61,14 @@ void FieldScene::BindObjectiveHUD()
         }
         if (auto it = goals.find("Peaches"); it != goals.end())
         {
-            return "桃を集めよう　" + std::to_string(it->second.current) + " / " + std::to_string(it->second.required);
+            const auto drops = Drops("FieldPeaches");
+            auto text = "桃を取り戻そう　" + std::to_string(it->second.current) + " / " + std::to_string(it->second.required)
+                + "　残りの敵 " + std::to_string(drops.remaining) + "体";
+            if (drops.available)
+            {
+                text += "　落ちた桃を拾おう（地面に" + std::to_string(drops.available) + "個）";
+            }
+            return text;
         }
         return {};
     });
@@ -76,9 +83,14 @@ void FieldScene::CheckObjectives()
 {
     if (Phases().State() && mPlayer && !mPlayer->IsDefeated() && !mGroupFailed)
     {
-        if (const auto group = Phases().MissingGroup(2.f); !group.empty())
+        if (const auto group = Phases().MissingGroup(2.f); !group.empty() || DropFailed())
         {
             mGroupFailed = true;
+            if (DropFailed())
+            {
+                ShowResult({.title = "桃を配置できません", .titleScene = "Title"});
+                return;
+            }
             toy::LogError("Missing group %s", group.c_str());
             ShowResult({.title = "敵を配置できません", .titleScene = "Title"});
         }

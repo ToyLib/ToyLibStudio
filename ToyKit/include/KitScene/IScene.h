@@ -231,6 +231,14 @@ public:
     }
 
     // 配置 ID で実行中の個体を取得。未配置・退場済みなら空。
+    bool CarriesDrop(uint64_t id) const { return mCarriers.contains(id); }
+    DropProgress Drops(const std::string& id) const
+    {
+        auto it = mDropProgress.find(id);
+        return it == mDropProgress.end() ? DropProgress{} : it->second;
+    }
+    const auto& DropPlacements() const { return mDropPlacements; }
+    bool DropFailed() const { return mDropFailed; }
     TargetHandle PlacedPrefab(const std::string& id) const;
     ActorHandle PlacedActor(const std::string& id) const;
     bool SetPlacementActive(const std::string& id, bool active);
@@ -552,6 +560,21 @@ private:
     std::vector<std::unique_ptr<Prefab>> mStaticBodies;
     std::shared_ptr<Inventory> mInventory;
     float mFullHint{};
+    struct PendingDrop
+    {
+        std::string pool;
+        Vector3 position;
+        Vector3 fallback;
+        std::string phase;
+        int attempts{};
+    };
+    std::map<uint64_t, PendingDrop> mPendingDrops;
+    std::map<std::string, PlacementDesc> mDropPlacements;
+    std::map<std::string, std::string> mDropSources;
+    std::map<std::string, DropProgress> mDropProgress;
+    std::set<uint64_t> mCarriers;
+    bool mDropFailed{};
+    void PlaceDrops();
     std::set<std::string> mCollected;
     std::map<std::string, InteractionSpec> mObjectInteractions;
     void BindCollectible(std::unique_ptr<Prefab> body, const PlacementDesc& item, const InteractionSpec& spec);

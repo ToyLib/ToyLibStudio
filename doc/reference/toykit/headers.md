@@ -275,7 +275,7 @@
 | [`KitSpawn/SpawnDifficultyDesc.h`](../../../ToyKit/include/KitSpawn/SpawnDifficultyDesc.h) | `SpawnDifficultyDesc` | 個別 |
 | [`KitSpawn/SpawnDifficultyJson.h`](../../../ToyKit/include/KitSpawn/SpawnDifficultyJson.h) | `SpawnDifficultyDocument` | 直接 |
 | [`KitSpawn/SpawnGroup.h`](../../../ToyKit/include/KitSpawn/SpawnGroup.h) | `SpawnGroup` | 直接 |
-| [`KitSpawn/Spawner.h`](../../../ToyKit/include/KitSpawn/Spawner.h) | `SpawnPointDesc`, `SpawnerDesc`, `Spawner` | 直接 |
+| [`KitSpawn/Spawner.h`](../../../ToyKit/include/KitSpawn/Spawner.h) | `SpawnPointDesc`, `SpawnerDesc`, `DropPoolDesc`, `SpawnChoice`, `DropProgress`, `Spawner` | 直接 |
 
 ## KitStudio
 

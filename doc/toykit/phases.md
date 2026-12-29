@@ -3,7 +3,17 @@
 シーンの `Layout.json` と同じディレクトリに `Phases.json` を置くと、入場時に
 `initial` で指定したフェーズが始まります。ファイルのないシーンにはフェーズがありません。
 
-[鬼退治の草原](../../Game/OniTaiji/KitGear/Scenes/Field/Phases.json) では、桃を3個拾うと中ボスが登場します。中ボスを倒すと師匠に話しかけられます。会話本文と選択肢は [MasterTalk](../../Game/OniTaiji/KitGear/Scenarios/MasterTalk.json) で編集します。
+[鬼退治の草原](../../Game/OniTaiji/KitGear/Scenes/Field/Phases.json) では、桃色に光る敵が落とした桃を3個拾うと中ボスが登場します。中ボスを倒すと師匠に話しかけられます。会話本文と選択肢は [MasterTalk](../../Game/OniTaiji/KitGear/Scenarios/MasterTalk.json) で編集します。
+
+## 敵が落とす回収物
+
+StageDesigner で敵の地点を選び、各群の採用数を入力します。0 は自動で、通常の難易度補正を使います。正の値は全候補から重複なしで選ぶ固定数です。各地点の Max alive を 1 にします。「ドロップ設定と抽選プレビュー」で定義 ID、回収物、対象群、所持者数を設定します。シードはプレビュー専用です。
+
+Game Flow Designer で対象群を同じフェーズだけで Once にし、そのフェーズで回収物の操作を有効にします。取得条件で `Item.Collected` を選び、「ドロップ条件」から定義を選ぶと、`itemId`、`dropId` と必要数が入ります。固定配置の取得イベントにはこの値が付きません。所持者数を超える取得目標は保存できません。
+
+- `SpawnerDesc::sampleCount` と `SceneLayoutDesc::dropPools` を `PlanSpawns` に渡すと、同じ入力とシードで同じ出現地点と所持者が得られます。各群は一つの定義にだけ参加できます。
+- `IScene::CarriesDrop(instanceId)` で生成時に所持者を識別できます。`Drops(id)` の `remaining` は出現予定数から撃破数を引いた値、`available` は地面にある未回収数です。`DropPlacements()` の配置 ID から `PlacedPrefab` で実体を参照できます。
+- 生成や床の探索に繰り返し失敗したときは `DropFailed()` が真になります。ゲーム側で再挑戦への導線を表示してください。取得失敗時は回収物と目標進捗を維持します。
 
 ## 全達成と進捗
 
@@ -78,7 +88,7 @@ Environment の空や照明は、シーンで設定した時刻ごとの演出�
 
 各フェーズの `transitions` に次の形式で条件を追加します。
 
-- `{"event":"Item.Collected","filter":{"itemId":"Peach"},"count":3,"next":"MidBoss"}` は桃の取得だけを3回数えます。
+- `{"event":"Item.Collected","filter":{"itemId":"Peach","dropId":"FieldPeaches"},"count":3,"next":"MidBoss"}` は指定した敵が落とした桃の取得だけを3回数えます。
 - `{"event":"Character.Died","filter":{"role":"Enemy"},"count":10,"next":"MasterEvent"}` は敵の死亡だけを10回数えます。
 - `{"event":"Scenario.Finished","filter":{"eventID":"Intro"},"next":"Battle"}` は Intro の会話が完了すると遷移します。
 

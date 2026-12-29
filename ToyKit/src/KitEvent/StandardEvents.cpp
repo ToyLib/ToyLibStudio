@@ -27,7 +27,7 @@ std::span<const EventDesc> StandardEvents()
         {Events::Status::HPChanged, "HP が変化した", EventScope::Scene,
             {role, {"previousHp", Type::Integer}, {"currentHp", Type::Integer}}},
         {Events::Item::Collected, "アイテムを取得した", EventScope::Scene,
-            {{"itemId", Type::String}, {"collectorId", Type::String, false}}},
+            {{"itemId", Type::String}, {"collectorId", Type::String, false}, {"dropId", Type::String, false}}},
         {Events::Skill::Used, "技を使用した", EventScope::Scene,
             {{"skillId", Type::String}, {"targetId", Type::String}}},
         {Events::Item::Used, "アイテムを使用した", EventScope::Scene,
