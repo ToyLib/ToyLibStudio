@@ -72,17 +72,37 @@ void OnigashimaScene::OnCharactersPlaced()
     if (Phases().Current() == "GateReady" && mPlayer)
     {
         OpenGate();
-        const auto& layout = *GetSceneLayoutDesc();
-        for (const auto& item : layout.companions)
+        AssembleAtGate(false);
+    }
+}
+
+void OnigashimaScene::AssembleAtGate(bool outsideOnly)
+{
+    const auto& layout = *GetSceneLayoutDesc();
+    const auto gate = std::ranges::find(layout.staticObjects, "OniGate", &toy::kit::PlacementDesc::targetId);
+    if (gate == layout.staticObjects.end())
+    {
+        return;
+    }
+    // 初戦は門外の仲間だけを呼び寄せる。再挑戦では全員を門内に並べる。
+    constexpr float kGateSpacing = 1.95f;
+    constexpr float kInsideDistance = 7.f;
+    for (const auto& item : layout.companions)
+    {
+        auto* ally = dynamic_cast<toy::kit::Character*>(PlacedPrefab(item.targetId).Resolve());
+        if (!ally || ally->IsDefeated() || (outsideOnly && ally->GetPosition().z < gate->position.z))
         {
-            auto* ally = PlacedPrefab(item.targetId).Resolve();
-            // 鬼門前では入口の幅に合わせて左右の仲間を寄せる。
-            constexpr float kGateSpacing = 1.95f;
-            Vector3 gate(std::clamp(item.position.x, -kGateSpacing, kGateSpacing), 0, 7);
-            if (ally && SnapToTop(gate))
+            continue;
+        }
+        Vector3 point = gate->position + Vector3(std::clamp(item.position.x, -kGateSpacing, kGateSpacing),
+                                                 0, -kInsideDistance);
+        if (SnapToTop(point))
+        {
+            if (ally->Gravity())
             {
-                ally->SetPosition(gate);
+                ally->Gravity()->StopAltitudeControl();
             }
+            ally->SetPosition(point);
         }
     }
 }
@@ -128,6 +148,7 @@ void OnigashimaScene::SpawnCharacters()
     {
         if (const auto status = boss.GetStatus())
         {
+            AssembleAtGate(true);
             TrackBoss(boss);
             mHp = status->hp;
             mMaxHp = status->maxHp;

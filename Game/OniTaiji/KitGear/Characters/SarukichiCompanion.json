@@ -155,7 +155,7 @@
   "vision": {
     "distance": 17.799999237060547,
     "fov": 120.0,
-    "nearDistance": 4.0,
+    "nearDistance": 6.5,
     "requireLOS": false
   },
   "yaw": 180.0

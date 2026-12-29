@@ -14,6 +14,7 @@ public:
 
 private:
     void OpenGate();
+    void AssembleAtGate(bool outsideOnly);
 
     void OnCharactersPlaced() override;
 

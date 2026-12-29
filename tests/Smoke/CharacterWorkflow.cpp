@@ -825,7 +825,7 @@ void CheckGroundFollow(toy::Application& app, int hz, const std::string& id, boo
     terrain.SetPolygons({});
     if (id == "InumaruCompanion" && !trail)
     {
-        // 幅4.6の隙間は犬丸の体幅より狭い。通路の外から判定し、閉鎖中は壁を抜けない。
+        // 幅4.6の隙間は通れ、体幅より狭い2.4の隙間は通れない。
         toy::Actor left(&app), right(&app);
         for (auto* edge : {&left, &right})
         {
@@ -833,6 +833,12 @@ void CheckGroundFollow(toy::Application& app, int hz, const std::string& id, boo
             side->SetFlags(toy::C_WALL);
             side->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-18, 0, -1), Vector3(18, 6, 1));
             edge->SetPosition(Vector3(edge == &left ? -20.3f : 20.3f, 0, 10));
+            edge->ComputeWorldTransform();
+        }
+        CHECK(path.Connects(start, start + Vector3(0, 0, 12)));
+        for (auto* edge : {&left, &right})
+        {
+            edge->SetPosition(Vector3(edge == &left ? -19.2f : 19.2f, 0, 10));
             edge->ComputeWorldTransform();
         }
         CHECK(!path.Connects(start, start + Vector3(0, 0, 12)));

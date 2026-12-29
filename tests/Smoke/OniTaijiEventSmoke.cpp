@@ -967,6 +967,17 @@ int main(int argc, char** argv)
         }
         chooseTravel(1);
         CHECK(enemies().empty());
+        // 初戦では犬丸が門の左壁と外側のかがり火の間に残った状態から始める。
+        auto* gateDog = dynamic_cast<Character*>(island->PlacedPrefab("InumaruCompanion").Resolve());
+        CHECK(gateDog && !gateDog->IsDefeated());
+        Vector3 outside(-10, 0, 19);
+        CHECK(island->SnapToTop(outside));
+        gateDog->SetPosition(outside);
+        int dogHits{};
+        auto dogHit = gateDog->OnAttackHit().Subscribe([&](const auto&)
+        {
+            ++dogHits;
+        });
         chooseTravel(0);
         for (int i = 0; i < 20; ++i)
         {
@@ -976,6 +987,13 @@ int main(int argc, char** argv)
         const auto boss = enemies().front();
         auto* lord = dynamic_cast<Character*>(boss.Resolve());
         CHECK(lord && lord->DefinitionId() == "Rasetsumaru");
+        for (int i = 0; i < 160 && dogHits == 0; ++i)
+        {
+            step();
+        }
+        std::cout << "First duel dog z=" << gateDog->GetPosition().z << " hits=" << dogHits << std::endl;
+        CHECK(gateDog->GetPosition().z < 14.f && dogHits > 0);
+        dogHit.reset();
         // 門の横の壁に向かって歩き続けても、押し戻し後の位置は安定する。
         const auto origin = lord->GetPosition();
         lord->SetPosition(Vector3(8, origin.y, 6));
@@ -1022,6 +1040,8 @@ int main(int argc, char** argv)
                 CHECK(!enemy->IsAttacking());
             };
             waitForOpening();
+            // 直前の物理ステップで仲間が与えたダメージの通知を HUD に届ける。
+            flow.Update(0.f);
             auto* gauge = island->Hud().Gauge("BossHP");
             // 犬丸の突進が先に届くので、表示と実際の残量を照合する。
             island->Hud().UpdateValues();

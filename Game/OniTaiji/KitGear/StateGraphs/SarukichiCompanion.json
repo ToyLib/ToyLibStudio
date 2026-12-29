@@ -29,7 +29,7 @@
         "moveSpeed": 8,
         "disengageDistance": 18,
         "approachOnAttack": 0,
-        "attackRange": 2.25,
+        "attackRange": 2.8,
         "attackCooldownSec": 1.3,
         "strafeSpeed": 4,
         "strafeSec": 0.32
