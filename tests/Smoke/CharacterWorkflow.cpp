@@ -213,6 +213,39 @@ void CheckBossDecisions(toy::Application& app)
         attacking = body.IsAttacking();
     }
     CHECK(attacks.size() == 2 && attacks[0] == 3 && attacks[1] == 4 && rest >= 90);
+    body.ReceiveHit({{"damage", 165}});
+    CHECK(body.GetStatus()->hp <= body.GetStatus()->maxHp / 2);
+    for (int i = 0; i < 1800 && attacks.size() < 6; ++i)
+    {
+        enemy.Update(1.f / 60.f);
+        app.GetActorManager()->Update(1.f / 60.f, false);
+        if (body.IsAttacking() && !attacking)
+        {
+            attacks.push_back(body.MotionPlayer()->CurrentClip());
+        }
+        if (body.IsAttacking() && body.MotionPlayer()->CurrentClip() == 5)
+        {
+            CHECK(!body.IsAttackColliderActive());
+        }
+        if (attacks.size() == 5 && !body.IsAttacking())
+        {
+            player.SetPosition(body.GetPosition() + Vector3(0, 0, 6));
+        }
+        attacking = body.IsAttacking();
+    }
+    CHECK(attacks == std::vector<int>({3, 4, 5, 6, 3, 8}));
+    CHECK(player.GetInt("OniTaiji.LeapTarget") == 1);
+    const auto takeoff = body.GetPosition();
+    player.SetPosition(takeoff + Vector3(6, 0, 0));
+    for (int i = 0; i < 300 && player.GetInt("OniTaiji.LeapTarget") == 1; ++i)
+    {
+        enemy.Update(1.f / 60.f);
+        app.GetActorManager()->Update(1.f / 60.f, false);
+    }
+    enemy.Update(1.f / 60.f);
+    CHECK(player.GetInt("OniTaiji.LeapTarget") == 0);
+    const auto step = body.GetPosition() - takeoff;
+    CHECK(std::abs(step.x) < .1f && step.z > 1.9f && step.z <= 3.01f);
     player.SetPosition(Vector3(0, 0, 50));
     for (int i = 0; i < 200; ++i)
     {
@@ -343,6 +376,20 @@ void CheckBossCombat(toy::Application& app)
     CHECK(oniBody.IsAttackColliderActive());
     cancel->Finish(oniBody, {.status = rt::ActionStatus::Cancelled});
     CHECK(!oniBody.IsAttackColliderActive() && oniBody.IsMovable());
+
+    // 狙っていた仲間が退場したら跳び込みを中断し、桃太郎を選び直せる。
+    auto leap = actions.at("OniTaiji.LeapSmash").create();
+    {
+        Character companion(&app, hero);
+        companion.SetPosition(origin + Vector3(0, 0, 6));
+        CHECK(leap->TryStart(oniBody, {.target = &companion}));
+        CHECK(companion.GetInt("OniTaiji.LeapTarget") == 1);
+    }
+    CHECK(leap->Update(oniBody, .01f) == rt::ActionStatus::Cancelled);
+    leap->Finish(oniBody, {.status = rt::ActionStatus::Cancelled});
+    CHECK(leap->TryStart(oniBody, {.target = &player}));
+    leap->Finish(oniBody, {.status = rt::ActionStatus::Cancelled});
+    CHECK(player.GetInt("OniTaiji.LeapTarget") == 0 && !oniBody.IsAttackColliderActive());
 
     // 壁際で旋回しても、腕や武器のトリガーは本体を押し戻さない。
     toy::Actor wall(&app);

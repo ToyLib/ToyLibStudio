@@ -13,7 +13,53 @@
     "FieldMirror",
     "FieldWater"
   ],
-  "companions": [],
+  "companions": [
+    {
+      "type": "InumaruCompanion",
+      "position": [
+        -3,
+        0,
+        44
+      ],
+      "rotation": [
+        0,
+        1,
+        0,
+        0
+      ],
+      "onTop": true
+    },
+    {
+      "type": "SarukichiCompanion",
+      "position": [
+        0,
+        0,
+        44
+      ],
+      "rotation": [
+        0,
+        1,
+        0,
+        0
+      ],
+      "onTop": true
+    },
+    {
+      "type": "HisuiCompanion",
+      "position": [
+        3,
+        0,
+        44
+      ],
+      "rotation": [
+        0,
+        1,
+        0,
+        0
+      ],
+      "onTop": true
+    }
+  ],
   "debugDraw": false,
   "dialogueStyle": {
     "choiceWidth": 250.0,

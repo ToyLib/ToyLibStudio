@@ -13,7 +13,7 @@ namespace rt = toy::kit::runtime;
 class RasetsumaruAttack final : public rt::ActionInstance
 {
 public:
-    explicit RasetsumaruAttack(rt::AttackSpec attack) : mAttack(attack) {}
+    RasetsumaruAttack(rt::AttackSpec attack, bool leap) : mAttack(attack), mLeap(leap) {}
 
     bool TryStart(toy::kit::Character& body, const rt::ActionRequest& request) override
     {
@@ -23,6 +23,7 @@ public:
             return false;
         }
         mTarget = request.target->GetTargetHandle();
+        MarkLanding(true);
         return true;
     }
 
@@ -38,11 +39,25 @@ public:
 
     std::string Finish(toy::kit::Character& body, const rt::ActionRun& run) noexcept override
     {
+        MarkLanding(false);
         return mAttack.Finish(body, run);
     }
 
 private:
+    // 予告は開戦時に生成した一体の羅刹丸だけが付ける。中断時にも解除する。
+    void MarkLanding(bool active)
+    {
+        if (mLeap)
+        {
+            if (auto* victim = dynamic_cast<toy::kit::Character*>(mTarget.Resolve()))
+            {
+                victim->SetInt("OniTaiji.LeapTarget", active ? 1 : 0);
+            }
+        }
+    }
+
     rt::AttackAction mAttack;
+    bool mLeap{};
     toy::kit::TargetHandle mTarget;
 };
 
@@ -76,26 +91,45 @@ inline void RegisterRasetsumaruActions(rt::CharacterRegistry& registry)
             const int clip = static_cast<int>(it - clips.begin());
             const auto& windows = data.combat->windows;
             const auto first = std::ranges::find(windows, clip, &toy::kit::HitWindow::clip);
-            if (first == windows.end())
+            const bool roar = motion == "Roar";
+            const bool leap = motion == "LeapSmash";
+            if (!roar && first == windows.end())
             {
                 return rt::CharacterRegistry::Resident{};
             }
-            const rt::AttackSpec attack{clip, data.motions.idle, {first->start, first->end},
+            toy::kit::AttackTiming timing{0.f, 1.f};
+            timing.useHitbox = !roar;
+            if (!roar)
+            {
+                timing.hitStart = first->start;
+                timing.hitEnd = first->end;
+            }
+            if (leap)
+            {
+                timing.attackRange = 4.f;
+                timing.maxApproach = 3.f;
+                timing.returnRatio = 0.f;
+            }
+            const rt::AttackSpec attack{clip, data.motions.idle, timing,
                                         false, toy::AnimFlags::None, true, false};
             auto& action = bindings.actions.at(id);
-            action.canStart = [](const auto& body, const rt::ActionRequest& request)
+            action.canStart = [roar, leap](const auto& body, const rt::ActionRequest& request)
             {
                 return request.target && request.target->IsActive() && !request.target->IsDefeated() &&
                        request.target->GetBodyCollider() &&
-                       GetDistanceXZ(body, request.target->GetPosition()) <= request.State().combat.attackRange;
+                       (roar || GetDistanceXZ(body, request.target->GetPosition()) <=
+                           (leap ? 7.f : request.State().combat.attackRange));
             };
-            action.create = [attack]
+            action.create = [attack, leap]
             {
-                return std::make_unique<RasetsumaruAttack>(attack);
+                return std::make_unique<RasetsumaruAttack>(attack, leap);
             };
             return rt::CharacterRegistry::Resident{};
         });
     };
+    add("OniTaiji.Roar", "羅刹丸が咆哮する", "Roar");
+    add("OniTaiji.FuryCombo", "羅刹丸が三連撃を放つ", "FuryCombo");
+    add("OniTaiji.LeapSmash", "羅刹丸が跳び込んで金棒を叩きつける", "LeapSmash");
     add("OniTaiji.Sweep", "羅刹丸が金棒を横に薙ぐ", "Sweep");
     add("OniTaiji.OverheadSmash", "羅刹丸が金棒を振り下ろす", "OverheadSmash");
 }

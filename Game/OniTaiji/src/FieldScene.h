@@ -31,9 +31,9 @@ private:
         bool magic{};
     };
     PendingUse pendingUse;
-    std::string MemberName(const toy::kit::Character& member) const;
 
 protected:
+    std::string MemberName(const toy::kit::Character& member) const;
     std::shared_ptr<toy::kit::Inventory> bag;
     void DefineUI() override;
     // フィールドを離れるときにデバッグ描画を消す。

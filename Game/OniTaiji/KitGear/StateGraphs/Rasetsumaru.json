@@ -16,6 +16,7 @@
       "parameters": {
         "attackCooldownSec": 1.6,
         "attackRange": 4.0,
+        "lowHpRatio": 0.5,
         "moveSpeed": 5.0,
         "approachOnAttack": 0,
         "disengageDistance": 30.0

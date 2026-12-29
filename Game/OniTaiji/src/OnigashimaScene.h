@@ -70,6 +70,15 @@ private:
         Hud().BindGauge("BossHP", [this](toy::kit::HudGauge& gauge, const Vector3&)
         {
             gauge.SetRatio(mMaxHp > 0 ? float(mHp) / mMaxHp : 0.f);
+            for (const auto& member : PartyMembers())
+            {
+                const auto* body = dynamic_cast<const toy::kit::Character*>(member.Resolve());
+                if (body && body->GetInt("OniTaiji.LeapTarget").value_or(0))
+                {
+                    gauge.SetText("羅刹丸　跳び込み！　" + MemberName(*body) + "の足元から離れろ");
+                    return;
+                }
+            }
             gauge.SetText("羅刹丸  " + std::to_string(mHp) + " / " + std::to_string(mMaxHp));
         });
         Hud().ShowGaugeWhen("BossHP", [this] { return mMaxHp > 0 && !mWon && !mFinished; });

@@ -272,7 +272,7 @@
     "nameHeight": 10.3,
     "nameMaxDistance": 0.0,
     "rootBone": "",
-    "showHpOnNameBoard": true,
+    "showHpOnNameBoard": false,
     "toon": false,
     "useSceneNameBoard": true
   },

@@ -6,6 +6,25 @@
         "Movement",
         "UpperBody"
       ],
+      "description": "羅刹丸が三連撃を放つ",
+      "duration": 0.0,
+      "id": "OniTaiji.FuryCombo",
+      "interruptible": false,
+      "ongoing": true,
+      "playerOnly": false,
+      "priority": 1,
+      "provider": "OniTaiji",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": true,
+      "channels": [
+        "Movement",
+        "UpperBody"
+      ],
       "description": "突進して最初に命中した相手を吹き飛ばす",
       "duration": 0.800000011920929,
       "id": "OniTaiji.InumaruRush",
@@ -25,9 +44,47 @@
         "Movement",
         "UpperBody"
       ],
+      "description": "羅刹丸が跳び込んで金棒を叩きつける",
+      "duration": 0.0,
+      "id": "OniTaiji.LeapSmash",
+      "interruptible": false,
+      "ongoing": true,
+      "playerOnly": false,
+      "priority": 1,
+      "provider": "OniTaiji",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": true,
+      "channels": [
+        "Movement",
+        "UpperBody"
+      ],
       "description": "羅刹丸が金棒を振り下ろす",
       "duration": 0.0,
       "id": "OniTaiji.OverheadSmash",
+      "interruptible": false,
+      "ongoing": true,
+      "playerOnly": false,
+      "priority": 1,
+      "provider": "OniTaiji",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": true,
+      "channels": [
+        "Movement",
+        "UpperBody"
+      ],
+      "description": "羅刹丸が咆哮する",
+      "duration": 0.0,
+      "id": "OniTaiji.Roar",
       "interruptible": false,
       "ongoing": true,
       "playerOnly": false,

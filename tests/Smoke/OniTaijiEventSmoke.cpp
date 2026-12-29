@@ -428,6 +428,7 @@ int main(int argc, char** argv)
         CHECK(flow.CurrentRegisteredID() == "Onigashima" && !island->LayoutBlocked());
         CHECK(app.Items().Count("Peach") == peachCount && island->Phases().Current() == "Arrival");
         CHECK(enemies().empty() && master(island));
+        CHECK(island->PartyMembers().size() == 4);
         auto* heroBody = island->PartyMembers().front().Resolve();
         heroBody->SetPosition(master(island)->GetPosition());
         for (int i = 0; i < 12; ++i)
@@ -451,6 +452,16 @@ int main(int argc, char** argv)
         for (int attempt = 0; attempt < 4; ++attempt)
         {
             const auto current = enemies().front();
+            if (attempt == 0)
+            {
+                const auto party = island->PartyMembers();
+                flow.GetEventBus().EmitSignal(Events::Character::Died, {{"role", std::string("Enemy")}},
+                                               {"Rasetsumaru", party.back().InstanceId()});
+                party.back().Resolve()->ReceiveHit({{"damage", 10000}});
+                CHECK(party.back().Resolve()->IsDefeated());
+                step();
+                CHECK(island->Phases().Current() == "Duel");
+            }
             auto* gauge = island->Hud().Gauge("BossHP");
             CHECK(gauge && gauge->Ratio() == 1.f);
             current.Resolve()->ReceiveHit({{"damage", 30}});
