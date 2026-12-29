@@ -39,6 +39,7 @@ private:
     float mMissingTime{};
     bool mDefeated{}, mFinished{};
     void UpdateGuardian(float dt);
+    void RegroupAtSummit();
     void SkipRecruitmentGreeting();
     bool mGreetingSkipped{};
 

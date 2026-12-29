@@ -1068,6 +1068,11 @@ void EditTrialField()
     auto guide = std::ranges::find(edit.desc.npcs, "Noriko", &PlacementDesc::type);
     CHECK(guide != edit.desc.npcs.end());
     guide->type = "TrialGuide";
+    // 本編の草原は単独開始。比較用の仲間はテスト用コピーにだけ配置する。
+    CHECK(edit.desc.companions.empty());
+    edit.Add(gear::LayoutDraft::Companion, "Ninja");
+    edit.Current().Move(Vector3(3, 0, 0));
+    edit.Current().Placement()->onTop = true;
     edit.Add(gear::LayoutDraft::Companion, "TrialFollower");
     edit.Current().Move(Vector3(-3, 0, 0));
     edit.Current().Placement()->onTop = true;

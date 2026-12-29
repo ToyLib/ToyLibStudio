@@ -13,10 +13,11 @@
       "implementation": "Lua",
       "parameterSchema": "ToyKit.Preset.FollowLeader",
       "parameters": {
-        "followDistance": 13.600000381469727,
-        "maxLeaderDistance": 19.200000762939453,
-        "returnDistance": 14.399999618530273,
-        "stopDistance": 5.800000190734863
+        "followDistance": 6,
+        "maxLeaderDistance": 13,
+        "returnDistance": 8,
+        "stopDistance": 3.5,
+        "followSpeed": 12
       }
     },
     {

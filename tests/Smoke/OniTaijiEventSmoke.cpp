@@ -30,8 +30,14 @@ int main(int argc, char** argv)
     namespace fs = std::filesystem;
     auto& assets = *app.GetAssetManager();
     const DefinitionPaths paths(assets);
-    const auto temp = fs::temp_directory_path() / ("OniCast_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
-    CHECK(fs::create_directory(temp));
+    // 同じ時刻に開始した別の経路テストと作業先を共有しない。
+    const auto stamp = std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
+    fs::path temp;
+    int suffix{};
+    do
+    {
+        temp = fs::temp_directory_path() / ("OniCast_" + stamp + "_" + std::to_string(suffix++));
+    } while (!fs::create_directory(temp));
     const auto actorDir = temp / "Actors";
     fs::copy(paths.DataRoot(), temp, fs::copy_options::recursive);
     fs::rename(temp / paths.Directory(DefinitionPaths::Characters).lexically_relative(paths.DataRoot()), actorDir);
@@ -160,6 +166,7 @@ int main(int argc, char** argv)
         confirm();
         CHECK(dynamic_cast<toy::MessageBoxActor*>(ui->GetTop()));
         bool selected = false;
+        int advances{};
         for (int i = 0; i < 200 && flow.IsSceneReady(); ++i)
         {
             if (auto* choices = dynamic_cast<toy::ChoiceListActor*>(ui->GetTop()))
@@ -172,12 +179,20 @@ int main(int argc, char** argv)
                 selected = true;
                 confirm();
             }
-            else if (dynamic_cast<toy::MessageBoxActor*>(ui->GetTop())) confirm();
+            else if (dynamic_cast<toy::MessageBoxActor*>(ui->GetTop()))
+            {
+                if (!selected)
+                {
+                    ++advances;
+                }
+                confirm();
+            }
             else if (selected && !ui->IsGamePaused()) break;
             else step();
         }
         CHECK(selected);
         for (int i = 0; i < 10 && flow.IsSceneReady(); ++i) step();
+        return advances;
     };
     // 壁判定と重力を有効にして登山口と峠の間を往復する。
     auto walkMountain = [&](Character& hero, bool uphill)
@@ -205,7 +220,7 @@ int main(int argc, char** argv)
         CHECK(mountain && master(mountain));
         auto* hero = dynamic_cast<Character*>(mountain->PartyMembers().front().Resolve());
         CHECK(hero);
-        if (mode == "--mountain")
+        if (mode == "--mountain" || mode == "--boss")
         {
             walkMountain(*hero, true);
         }
@@ -216,6 +231,18 @@ int main(int argc, char** argv)
         for (int i = 0; i < 18; ++i)
         {
             step();
+        }
+        if (mode == "--boss")
+        {
+            checkParty({"Momotaro", "InumaruCompanion", "HisuiCompanion"});
+            // 追従できた場合でも、取り残された仲間の合流を必ず通す。
+            mountain->PartyMembers().back().Resolve()->SetPosition(mountain->GetSceneLayoutDesc()->player->position);
+            step();
+            for (auto member : mountain->PartyMembers())
+            {
+                const auto offset = member.Resolve()->GetPosition() - hero->GetPosition();
+                CHECK(offset.Length() < 20.f);
+            }
         }
         chooseTravel(1);
         CHECK(mountain->Phases().Current() == "Exploration");
@@ -513,9 +540,9 @@ int main(int argc, char** argv)
     CHECK(target && target->prefab.Resolve());
     target->prefab.Resolve()->SetPosition(master(field)->GetPosition());
     for (int i = 0; i < 10; ++i) step();
-    chooseTravel(1);
+    const int firstField = chooseTravel(1);
     CHECK(goSnow == 0 && flow.CurrentScene() == field);
-    chooseTravel(0);
+    CHECK(chooseTravel(0) < firstField);
     CHECK(goSnow == 1);
     ready();
     CHECK(app.Items().Count("Peach") == peachCount);
@@ -560,7 +587,8 @@ int main(int argc, char** argv)
     }
     CHECK(!survivors.empty() && survivors.size() <= 5);
     bool walking = false;
-    for (int i = 0; i < 120; ++i)
+    // 退場のタイムアウト5秒とフェード1秒の後、通知が配送されるまで待つ。
+    for (int i = 0; i < 160 && exited != survivors; ++i)
     {
         step();
         for (auto enemy : enemies())
@@ -598,18 +626,18 @@ int main(int argc, char** argv)
     for (int i = 0; i < 10; ++i) step();
     int goField = 0;
     auto returnTrip = flow.GetEventBus().ConnectSlot("OniTaiji.GoField", [&](const Event&) { ++goField; });
-    chooseTravel(1);
+    const int firstSnow = chooseTravel(1);
     CHECK(goField == 0 && flow.CurrentScene() == snow);
     if (mode == "--boss")
     {
-        chooseTravel(2);
+        CHECK(chooseTravel(2) < firstSnow);
         ready();
         CHECK(flow.CurrentRegisteredID() == "Mountain" && app.Items().Count("Peach") == peachCount);
         checkParty({"Momotaro", "InumaruCompanion", "HisuiCompanion"});
         fightSarukichi();
-        chooseTravel(1);
+        const int firstSummit = chooseTravel(1);
         CHECK(enemies().empty());
-        chooseTravel(2);
+        CHECK(chooseTravel(2) < firstSummit);
         ready();
         auto* island = dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene());
         CHECK(island);
@@ -674,16 +702,27 @@ int main(int argc, char** argv)
             }
             auto* result = dynamic_cast<toy::ChoiceListActor*>(ui->GetTop());
             CHECK(result && result->GetItemCount() == 2);
+            const auto previousParty = island->PartyMembers();
             result->SetSelectedIndex(0);
             confirm();
             ready();
             island = dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene());
             CHECK(island && island->Phases().Current() == "Arrival");
             checkParty({"Momotaro", "InumaruCompanion", "HisuiCompanion", "SarukichiCompanion"});
+            for (const auto& previous : previousParty)
+            {
+                CHECK(!previous.Resolve());
+            }
             CHECK(app.Items().Count("Peach") == peachCount);
             for (int i = 0; i < 15; ++i)
             {
                 step();
+            }
+            for (const auto member : island->PartyMembers())
+            {
+                auto* body = dynamic_cast<Character*>(member.Resolve());
+                CHECK(body && !body->IsDefeated() && body->GetStatus()->hp == body->GetStatus()->maxHp);
+                CHECK((body->GetPosition() - master(island)->GetPosition()).Length() < 9.f);
             }
             chooseTravel(0);
             for (int i = 0; i < 10; ++i)
@@ -704,6 +743,13 @@ int main(int argc, char** argv)
         }
         ready();
         CHECK(flow.CurrentRegisteredID() == "Title");
+        for (const auto& guardian : onitaiji::kGuardians)
+        {
+            CHECK(!app.Recruits().Has(guardian.id));
+        }
+        openTitle(toy::Button::Start, 0);
+        ready();
+        CHECK(flow.CurrentRegisteredID() == "Prologue");
         app.Shutdown();
         fs::remove_all(temp);
         std::cout << "Onigashima duel passed" << std::endl;
@@ -732,11 +778,53 @@ int main(int argc, char** argv)
     CHECK(app.Items().Count("Peach") == peachCount);
     checkParty({"Momotaro"});
     CHECK(app.Recruits().Has(onitaiji::Guardian::Hisui));
-    flow.EmitSignal("OniTaiji.GoSnow");
-    step();
+    step(toy::InputState::FromPressed({toy::Button::Start}));
+    auto* travelMenu = dynamic_cast<toy::ChoiceListActor*>(ui->GetTop());
+    CHECK(travelMenu && flow.IsPauseMenuOpen());
+    travelMenu->SetSelectedIndex(1);
+    travelMenu->Decide();
+    for (int i = 0; i < 6; ++i)
+    {
+        step();
+    }
+    CHECK(dynamic_cast<toy::ConfirmDialogActor*>(ui->GetTop()));
+    confirm();
+    for (int i = 0; i < 20 && flow.IsSceneReady(); ++i)
+    {
+        step();
+    }
     ready();
     CHECK(flow.CurrentRegisteredID() == "Snow");
     checkParty({"Momotaro", "InumaruCompanion"});
+    if (mode == "--recruit")
+    {
+        // 雪原を再攻略しても翡翠は二重加入せず、師匠は行き先から尋ねる。
+        auto* again = dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene());
+        CHECK(again);
+        for (int i = 0; i < 1000 && again->Phases().Current() != "MasterEvent"; ++i)
+        {
+            for (const auto& enemy : enemies())
+            {
+                enemy.Resolve()->ReceiveHit({{"damage", 10000}});
+            }
+            step();
+        }
+        CHECK(again->Phases().Current() == "MasterEvent" && master(again));
+        checkParty({"Momotaro", "InumaruCompanion"});
+        again->PartyMembers().front().Resolve()->SetPosition(master(again)->GetPosition());
+        for (int i = 0; i < 15; ++i)
+        {
+            step();
+        }
+        CHECK(chooseTravel(2) < firstSnow);
+        ready();
+        CHECK(flow.CurrentRegisteredID() == "Mountain");
+        checkParty({"Momotaro", "InumaruCompanion", "HisuiCompanion"});
+        app.Shutdown();
+        fs::remove_all(temp);
+        std::cout << "Recruitment replay passed" << std::endl;
+        return 0;
+    }
     auto* returned = flow.CurrentScene();
     auto* binding = returned->FindPreviewTarget(returned->GetSceneLayoutDesc()->player->position);
     CHECK(binding);
@@ -872,7 +960,8 @@ int main(int argc, char** argv)
     ready();
     CHECK(flow.CurrentRegisteredID() == "Title");
     CHECK(app.Items().Items().empty());
+    CHECK(!app.Recruits().Has(onitaiji::Guardian::Inumaru) && !app.Recruits().Has(onitaiji::Guardian::Hisui));
     app.Shutdown();
     fs::remove_all(temp);
-    std::cout << "OniTaiji: Title -> Prologue -> Field, " << peachCount << " peaches, MidBoss, MasterTalk -> Snow, 10 defeats -> Hisui -> Field passed\n";
+    std::cout << "OniTaiji: Title -> Prologue -> Field, " << peachCount << " peaches, MidBoss, MasterTalk -> Snow, 10 defeats -> Hisui -> Field -> Snow passed\n";
 }

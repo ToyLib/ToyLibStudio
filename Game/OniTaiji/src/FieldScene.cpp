@@ -368,6 +368,38 @@ void FieldScene::SkipRecruitmentGreeting()
     }
 }
 
+void FieldScene::RegroupAtSummit()
+{
+    if (!mGuardian || mGuardian->id != Guardian::Sarukichi || !mPlayer || mPlayer->IsDefeated() ||
+        Phases().Current() != "Exploration")
+    {
+        return;
+    }
+    // 峠で師匠の近くまで来たとき、折り返しに取り残された仲間を広場に呼び戻す。
+    const auto& layout = *GetSceneLayoutDesc();
+    const auto gate = std::ranges::find(layout.npcs, "Master", &toy::kit::PlacementDesc::targetId);
+    if (gate == layout.npcs.end() || (mPlayer->GetPosition() - gate->position).LengthSq() > 25.f)
+    {
+        return;
+    }
+    constexpr float kRegroupDistance = 20.f;
+    const auto party = PartyMembers();
+    for (size_t i = 1; i < party.size(); ++i)
+    {
+        auto* ally = party[i].Resolve();
+        if (!ally || ally->IsDefeated() ||
+            (ally->GetPosition() - mPlayer->GetPosition()).LengthSq() <= kRegroupDistance * kRegroupDistance)
+        {
+            continue;
+        }
+        Vector3 point = gate->position + Vector3(-3.f * static_cast<float>(i), 0, -3.f);
+        if (SnapToTop(point))
+        {
+            ally->SetPosition(point);
+        }
+    }
+}
+
 void FieldScene::UpdateGuardian(float dt)
 {
     // 死亡通知をまとめて受け取った後で判定し、相打ちは敗北を優先する。
@@ -397,6 +429,7 @@ void FieldScene::UpdateGuardian(float dt)
 
 void FieldScene::Update(float deltaTime)
 {
+    RegroupAtSummit();
     UpdateGuardian(deltaTime);
     // ポーズ中を除き、IScene::Tick がプレイヤー更新後に呼ぶ。描画の有無は各 Layout.json の debugDraw に従う。
     if (!mPlayer || !GetSceneLayoutDesc()->debugDraw)
