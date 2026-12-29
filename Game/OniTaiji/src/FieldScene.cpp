@@ -559,31 +559,11 @@ void FieldScene::Update(float deltaTime)
 {
     if (Phases().State() && mPlayer && !mPlayer->IsDefeated() && !mGroupFailed)
     {
-        bool missing{};
-        for (const auto& route : Phases().State()->transitions)
+        if (const auto group = Phases().MissingGroup(2.f); !group.empty())
         {
-            if (route.spawner.empty())
-            {
-                continue;
-            }
-            const auto& progress = Phases().Objectives().at(route.objective);
-            if (!progress.required || progress.spawned < progress.required || progress.lost)
-            {
-                missing = true;
-                mGroupMissingTime += deltaTime;
-                if (mGroupMissingTime >= 2.f)
-                {
-                    mGroupFailed = true;
-                    toy::LogError("Missing group %s (%d/%d, lost %d)", route.spawner.c_str(),
-                                  progress.spawned, progress.required, progress.lost);
-                    ShowResult({.title = "敵を配置できません", .titleScene = "Title"});
-                }
-                break;
-            }
-        }
-        if (!missing)
-        {
-            mGroupMissingTime = 0.f;
+            mGroupFailed = true;
+            toy::LogError("Missing group %s", group.c_str());
+            ShowResult({.title = "敵を配置できません", .titleScene = "Title"});
         }
     }
     UpdateBeacons();

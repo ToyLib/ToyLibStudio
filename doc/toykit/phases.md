@@ -168,3 +168,7 @@ cmake --build build --target OniTaijiEventSmoke StarRelaySmoke
 ```
 
 [鬼退治のテスト](../../tests/Smoke/OniTaijiEventSmoke.cpp) は序章のセピアと会話への切り替えを確認して草原へ進み、敵を10体倒しても探索が続くことと、別種の取得が進行に影響しないことを確認します。仮想 A ボタンで桃を3個拾い、中ボスを撃破してから、25秒分の更新中に新しい個体が出ないこと、会話から雪原への遷移を検査します。追加の `--peach100` ではテスト用コピーで桃の配置数と必要数を100に増やし、全個体の取得を確認します。[StarRelay のテスト](../../tests/Smoke/StarRelaySmoke.cpp) は星と師匠の位置へ主人公を移し、仮想ゲームパッドで引き渡します。
+
+### Once グループの継続
+
+同じ Spawner が連続して Once の間は出現、撃破、消失を保持し、後のフェーズで目標になった場合もその条件で撃破を集計する。Once を離れるか Start で再開始すると破棄する。IScene は進行中に PhaseController::UpdateObjectives を呼ぶ。MissingGroup(秒) は未配置、出現数不足、撃破条件を満たさない消失が指定時間続いたグループの ID を返す。猶予時間と失敗時の表示はゲームが決める。

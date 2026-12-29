@@ -85,6 +85,7 @@ void IScene::Tick(float deltaTime)
     }
     UpdateParticles(deltaTime);
     mCharacters.UpdatePlayer(deltaTime);
+    mPhases.UpdateObjectives(deltaTime);
     if (auto scenario = mPhases.AdvanceScenario(deltaTime))
     {
         if (mPhaseScenarioPlayer)

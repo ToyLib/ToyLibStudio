@@ -13,6 +13,7 @@ struct ObjectiveProgress
     int required{};
     int spawned{};
     int lost{};
+    float missingSeconds{};
     bool Complete() const { return required > 0 && current == required; }
 };
 
@@ -29,12 +30,23 @@ public:
     bool HandleEvent(const Event& event);
 
     const auto& Objectives() const { return mObjectives; }
+    void UpdateObjectives(float dt);
+    std::string MissingGroup(float graceSeconds) const;
     void ReportDespawn(std::uint64_t instance);
     void RegisterSpawn(const std::string& group, std::uint64_t instance, int slots);
 
 private:
     std::map<std::string, ObjectiveProgress> mObjectives;
-    std::map<std::string, std::set<std::uint64_t>> mLiving;
+    struct Group
+    {
+        int slots{};
+        int lost{};
+        std::set<std::uint64_t> registered;
+        std::set<std::uint64_t> living;
+        std::vector<Event> deaths;
+    };
+    std::map<std::string, Group> mGroups;
+    void RefreshGroups();
     void Transition(std::string next);
     std::optional<std::string> mPendingScenario;
     float mRemaining{};

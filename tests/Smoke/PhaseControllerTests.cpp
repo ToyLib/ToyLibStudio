@@ -151,6 +151,32 @@ int main()
         CHECK(run.HandleEvent(death));
         CHECK(run.Objectives().empty());
     }
+    {
+        PhaseDesc plan;
+        plan.initial = "A";
+        plan.phases["A"].SetState("Camp", SpawnerState::Once);
+        plan.phases["B"].SetState("Camp", SpawnerState::Once);
+        plan.phases["A"].transitions = {{"B", {"Test.Next"}}};
+        plan.phases["B"].transitions = {{"C", {"Character.Died"}, "Clear", "Camp"}};
+        plan.phases["C"] = {};
+        PhaseController run;
+        run.Start(plan);
+        run.RegisterSpawn("Camp", 1, 2);
+        auto kill = death;
+        kill.source.instanceId = 1;
+        CHECK(!run.HandleEvent(kill));
+        CHECK(run.HandleEvent({.name = "Test.Next"}));
+        CHECK(run.Objectives().at("Clear").current == 1);
+        run.UpdateObjectives(2.f);
+        CHECK(run.MissingGroup(2.f) == "Camp");
+        run.RegisterSpawn("Camp", 2, 2);
+        run.UpdateObjectives(0.1f);
+        CHECK(run.MissingGroup(2.f).empty());
+        kill.source.instanceId = 2;
+        CHECK(run.HandleEvent(kill));
+        run.Start(plan, "B");
+        CHECK(run.Objectives().at("Clear").spawned == 0);
+    }
     PhaseDesc doc;
     doc.initial = "Evening";
     doc.phases["Evening"].time = PhaseTime{18,30,2.5f};
