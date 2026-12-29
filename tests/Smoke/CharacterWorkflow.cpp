@@ -12,6 +12,7 @@
 #include "TestSupport.h"
 #include "ToyKit.h"
 #include "KitCharacter/Actions/AttackAction.h"
+#include "KitGameplay/MovementUtil.h"
 #include "ToyLib.h"
 #include "Utils/JsonHelper.h"
 #include "../../ToyKitGear/Apps/CharacterDesigner/Project.h"
@@ -672,6 +673,73 @@ void CheckRoleRoute(toy::Application& app, bool writing, CharacterRole role, boo
         RuntimePreview preview(app, oni, *data, graph, *data, Vector3(0, 0, 3));
         check(preview.Body(), preview.Machine());
     }
+}
+
+// 同じ距離から動かない敵を攻撃させ、初撃と30秒間の攻撃量を比較する。
+void CheckCompanionBattle(toy::Application& app, const std::string& id, const std::string& opponent)
+{
+    auto make = [&](CharacterDesc data, Prefab* leader)
+    {
+        auto resolver = rt::CharacterResolver::ForRuntime(DefinitionPaths(*app.GetAssetManager()), data);
+        auto runtime = std::make_unique<rt::CharacterRuntime>(&app, ResolveCharacter(resolver, data),
+                                                            AgentPlacement{}, leader);
+        auto& body = runtime->GetBody();
+        if (auto* gravity = body.GetActorHandle().Resolve()->GetComponent<toy::GravityComponent>())
+        {
+            gravity->SetTickEnabled(false);
+        }
+        return runtime;
+    };
+    auto hero = make(Open(oni, "Momotaro"), nullptr);
+    auto& leader = hero->GetBody();
+    leader.SetPosition(Vector3(-3, 0, 0));
+    auto foe = Open(oni, opponent);
+    foe.parameters.SetInt("maxHp", 10000);
+    auto dummy = make(foe, &leader);
+    auto& target = dummy->GetBody();
+    target.SetPosition(Vector3(0, 0, 8));
+    auto ally = make(Open(oni, id), &leader);
+    auto& body = ally->GetBody();
+    body.SetPosition(Vector3::Zero);
+    ally->SetTarget(&target);
+    ally->Request({rt::Operation::Change, "Battle"});
+    int first{}, hits{};
+    constexpr float kDt = 1.f / 60.f;
+    auto tick = [&]
+    {
+        ally->Update(kDt);
+        app.GetPhysWorld()->Step();
+        app.GetActorManager()->Update(kDt, false);
+    };
+    const int hp = target.GetStatus()->hp;
+    for (int frame = 1; frame <= 1800; ++frame)
+    {
+        const auto before = target.GetStatus()->hp;
+        tick();
+        if (target.GetStatus()->hp < before)
+        {
+            if (!first)
+            {
+                first = frame;
+            }
+            ++hits;
+        }
+    }
+    const int damage = hp - target.GetStatus()->hp;
+    target.SetCollisionEnabled(false);
+    leader.SetPosition(Vector3(0, 0, -25));
+    int recover{};
+    while (recover < 360 && GetDistanceXZ(body, leader.GetPosition()) > 8.f)
+    {
+        tick();
+        ++recover;
+    }
+    std::cout << "Ally " << id << " " << opponent << " first=" << first * kDt << " hits=" << hits
+              << " damage=" << damage << " regroup=" << recover * kDt << std::endl;
+    CHECK(first && hits);
+    CHECK(recover < 360 && ally->Machine().Current() == "Follow");
+    CHECK(!body.IsAttackColliderActive() && leader.GetStatus()->hp == leader.GetStatus()->maxHp);
+    CHECK(ally->GetBehavior()->Diagnostic().empty());
 }
 
 void CheckInumaruRush(toy::Application& app)
@@ -1337,6 +1405,11 @@ struct Workflow : toy::Application
         CheckSceneRoutes(*this, writing);
         CheckCharacterRoutes(*this, writing);
         CheckInumaruRush(*this);
+        for (const auto& guardian : onitaiji::kGuardians)
+        {
+            CheckCompanionBattle(*this, guardian.companion, "Orc");
+            CheckCompanionBattle(*this, guardian.companion, "Rasetsumaru");
+        }
         CheckBossCombat(*this);
         CheckBossDecisions(*this);
         CheckSarukichi(*this);

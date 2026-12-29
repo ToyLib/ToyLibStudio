@@ -69,3 +69,7 @@
 ## コミットと検証
 
 各 Phase ごとにコード、定義、関連テスト、検証結果をまとめてコミットする。技を追加する場合は CharacterAPI で生成した CharacterAPI.json と BehaviorAPI.lua、Lua の requiredActions を同期する。ToyKit の公開 API を変更する場合は対応する文書とテストを更新する。最終確認は全体ビルド、CTest、OpenGL の CharacterWorkflow と OniTaijiEventSmoke（通常、--recruit、--boss）で行う。
+
+### Phase 1 の記録
+
+仲間別の初撃・命中・再集合を測定。CharacterWorkflow は距離8、60 Hz、敵AI停止、HP10000で30秒測り、敵の衝突を無効化して桃太郎の8以内へ戻る時間を測る。変更前の一例（Orc、羅刹丸の順）は犬丸が初撃1.03秒、1回10・10回200、翡翠が0.98秒、1回10・1回20、猿吉が1.07秒、10回100・10回200。復帰1.7〜2.2秒。命中数はHPが減ったフレーム数。旧AIの抽選や当たり方で変動する。
