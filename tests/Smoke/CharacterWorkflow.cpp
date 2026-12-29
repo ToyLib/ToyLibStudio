@@ -702,7 +702,7 @@ void CheckRoleRoute(toy::Application& app, bool writing, CharacterRole role, boo
 }
 
 // 停止と再出発、斜面、足場の端での飛行追従を検証する。
-void CheckFlyingFollow(toy::Application& app, int hz)
+void CheckFlyingFollow(toy::Application& app, int hz, float distance)
 {
     const float dt = 1.f / hz;
     toy::Actor floor(&app);
@@ -822,7 +822,7 @@ void CheckFlyingFollow(toy::Application& app, int hz)
     rt::CharacterRuntime foe(&app, resolve("Orc"), {}, &leader);
     auto& target = foe.GetBody();
     target.Gravity()->SetTickEnabled(false);
-    target.SetPosition(Vector3(0, 0, bird.GetPosition().z - 8));
+    target.SetPosition(Vector3(0, 0, bird.GetPosition().z - distance));
     target.GetActorHandle().Resolve()->ComputeWorldTransform();
     const int hp = target.GetStatus()->hp;
     bool grounded{};
@@ -839,7 +839,7 @@ void CheckFlyingFollow(toy::Application& app, int hz)
         }
         ++frames;
     }
-    std::cout << "Follow to battle Hz=" << hz << " first=" << frames * dt << std::endl;
+    std::cout << "Follow to battle Hz=" << hz << " distance=" << distance << " first=" << frames * dt << std::endl;
     CHECK(ally.Reason() == "ToyKit.TargetSeen");
     CHECK(!grounded && target.GetStatus()->hp < hp);
 }
@@ -1861,7 +1861,10 @@ struct Workflow : toy::Application
         }
         for (int hz : {20, 60})
         {
-            CheckFlyingFollow(*this, hz);
+            for (float distance : {4.f, 8.f, 17.5f})
+            {
+                CheckFlyingFollow(*this, hz, distance);
+            }
             for (float distance : {2.f, 3.f, 5.f, 6.f, 8.f, 10.f, 11.f})
             {
                 CheckCompanionBattle(*this, "HisuiCompanion", "Orc", hz, distance, AllyTrial::ReAim);

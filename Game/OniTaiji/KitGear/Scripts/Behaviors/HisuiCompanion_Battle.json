@@ -4,6 +4,8 @@
   "requiredActions": [
     "OniTaiji.VolleyTakeOff",
     "ToyKit.Hover",
+    "ToyKit.AdjustDistance",
+    "OniTaiji.WaitVolley",
     "ToyKit.Glide",
     "ToyKit.Land",
     "ToyKit.Chase",
