@@ -1309,7 +1309,15 @@ void CheckHisuiBattle(toy::Application& app, float distance, int hz, VolleyTrial
             enemy.Update(dt);
             step();
             CHECK(!body.IsAttacking() && body.IsGrounded());
+            CHECK(GetDistanceXZ(body, Vector3(0, 0, 0)) < .01f);
         }
+        // 硬直終了後は近接攻撃に戻る。
+        for (int i = 0; i < hz / 4 && !body.IsAttacking(); ++i)
+        {
+            enemy.Update(dt);
+            step();
+        }
+        CHECK(body.IsAttacking());
     }
 }
 

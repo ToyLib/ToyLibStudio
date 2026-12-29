@@ -6,6 +6,7 @@
     "ToyKit.Hover",
     "ToyKit.AdjustDistance",
     "OniTaiji.WaitVolley",
+    "OniTaiji.SeekVolleyPath",
     "ToyKit.Glide",
     "ToyKit.Land",
     "ToyKit.Chase",

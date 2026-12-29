@@ -4,7 +4,7 @@ local Battle = {}
 
 function Battle:onEnter()
     self.air, self.action = false, nil
-    self.wait, self.retreat, self.recovery = 0, 0, 0
+    self.wait, self.retreat = 0, 0
     self.side = 1
 end
 
@@ -24,7 +24,7 @@ function Battle:onTick(ctx, dt)
     end
 
     if self.air and flight == Flight.Grounded then
-        self.air, self.recovery = false, 1.5
+        self.air = false
     end
     if flight == Flight.AtAltitude then
         if not d or d <= 4 or self.shot then
@@ -37,21 +37,17 @@ function Battle:onTick(ctx, dt)
             local result, handle = ctx:request("OniTaiji.FeatherVolley")
             if result == "Started" then
                 self.shot, self.action = true, handle
-            elseif self.retry then
-                ctx:request("ToyKit.Land")
+            elseif not self.retry and ctx:request("OniTaiji.SeekVolleyPath", {x = self.side}) == "Started" then
+                self.retry, self.glide = true, ctx:param("strafeSec") - dt
             else
-                self.retry, self.glide = true, ctx:param("strafeSec")
+                ctx:request("ToyKit.Land")
             end
         end
         return
     end
     if flight ~= Flight.Grounded or not d then return end
     self.wait = math.max(0, self.wait - dt)
-    self.recovery = math.max(0, self.recovery - dt)
-    if self.recovery > 0 then
-        ctx:request("ToyKit.Observe")
-        return
-    end
+    if ctx:request("OniTaiji.WaitVolley") == "Started" then return end
     -- 近接後の離脱は一度だけ。壁に詰まったら残りの待機時間は相手を向く。
     if self.retreat > 0 and d < 6 and (not self.last or d > self.last + 0.001) then
         self.retreat, self.last = self.retreat - dt, d

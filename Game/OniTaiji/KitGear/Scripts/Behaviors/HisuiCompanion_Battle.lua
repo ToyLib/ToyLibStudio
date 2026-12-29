@@ -48,10 +48,10 @@ function Battle:onTick(ctx, dt)
             local result, handle = ctx:request("OniTaiji.FeatherVolley")
             if result == "Started" then
                 self.action = handle
-            elseif self.retry then
-                ctx:request("ToyKit.Land")
+            elseif not self.retry and ctx:request("OniTaiji.SeekVolleyPath", {x = self.side}) == "Started" then
+                self.retry, self.glide = true, 0.5 - dt
             else
-                self.retry, self.glide = true, 0.5
+                ctx:request("ToyKit.Land")
             end
         end
         return
