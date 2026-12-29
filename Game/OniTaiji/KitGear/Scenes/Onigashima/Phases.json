@@ -28,7 +28,28 @@
     "Duel": {
       "spawners": {
         "OniLord": "Once"
-      }
+      },
+      "transitions": [
+        {
+          "event": "OniTaiji.BossDefeated",
+          "next": "Victory"
+        }
+      ]
+    },
+    "Victory": {
+      "npcs": {
+        "Master": "Present"
+      },
+      "events": [
+        {
+          "action": "StartScenario",
+          "event": "Interaction.Activated",
+          "placementId": "Master",
+          "playerRole": "Momotaro",
+          "scenario": "OniVictory",
+          "trigger": "SceneSlot"
+        }
+      ]
     }
   }
 }

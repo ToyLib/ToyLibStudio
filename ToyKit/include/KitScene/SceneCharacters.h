@@ -51,6 +51,12 @@ public:
     void RegisterPlayer(CharacterDesc data);
     const runtime::CharacterTemplate* PlayerTemplate(const std::string& id) const;
     const auto& Players() const { return mPlayers; }
+    // 同じ型の敵を配置するたびに、生成した本体を通知する。
+    void OnEnemySpawned(std::string type, std::function<void(Character&)> callback)
+    {
+        mEnemySpawned.insert_or_assign(std::move(type), std::move(callback));
+    }
+
     void OnNPCSpawned(std::string type, std::function<void(Prefab&)> callback)
     {
         mNPCSpawned.insert_or_assign(std::move(type), std::move(callback));
@@ -97,6 +103,7 @@ private:
     character::CharacterCatalog mCatalog; // 演出には Player なども参加できる。
     character::CharacterCatalog mPlayers;
     std::map<std::string, CharacterDesc> mPlayerDefinitions;
+    std::map<std::string, std::function<void(Character&)>> mEnemySpawned;
     std::map<std::string, std::function<void(Prefab&)>> mNPCSpawned;
     std::map<std::string, PlacementFactory> mNPCFactories, mCompanionFactories;
     std::map<std::string, EnemyFactory> mEnemyFactories;

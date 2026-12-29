@@ -3,7 +3,7 @@
 #include "InumaruRush.h"
 #include "RasetsumaruActions.h"
 #include "ToyLib.h"
-#include "FieldScene.h"
+#include "OnigashimaScene.h"
 #include "TitleScene.h"
 #include "PrologueScene.h"
 #include "KitCharacter/Combat/Health.h"
@@ -49,6 +49,10 @@ std::string Application::ConfigureGame(toy::kit::GameFlow& flow)
     // （Field、Snow）を SetDefaultFlowScene の生成関数に渡す。
     flow.RegisterScene<onitaiji::TitleScene>();
     flow.RegisterScene<onitaiji::PrologueScene>();
+    flow.RegisterScene("Onigashima", [&flow, items = session.inventory]
+    {
+        return std::make_unique<onitaiji::OnigashimaScene>(items, flow.CurrentRegisteredID() == "Onigashima");
+    });
     SetDefaultFlowScene<onitaiji::FieldScene>(session.inventory);
 
     // ToyKit のポーズメニューからタイトルへ戻るときの遷移先。フィールドの MainMenu とは別に扱う。

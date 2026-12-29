@@ -31,11 +31,11 @@ private:
         bool magic{};
     };
     PendingUse pendingUse;
-    std::shared_ptr<toy::kit::Inventory> bag;
-    void DefineUI() override;
     std::string MemberName(const toy::kit::Character& member) const;
 
 protected:
+    std::shared_ptr<toy::kit::Inventory> bag;
+    void DefineUI() override;
     // フィールドを離れるときにデバッグ描画を消す。
     void UnloadScene() override;
     // 配置で指定された戦闘可能なプレイヤーを生成する。

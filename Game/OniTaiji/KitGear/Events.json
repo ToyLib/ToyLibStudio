@@ -6,6 +6,7 @@
     { "name": "OniTaiji.GoField", "description": "草原への移動を選んだ" },
     { "name": "OniTaiji.GoSnow", "description": "雪原への移動を選んだ" },
     { "name": "OniTaiji.GoOnigashima", "description": "鬼ヶ島へ渡る" },
-    { "name": "OniTaiji.StartDuel", "description": "羅刹丸に挑む" }
+    { "name": "OniTaiji.StartDuel", "description": "羅刹丸に挑む" },
+    { "name": "OniTaiji.BossDefeated", "description": "羅刹丸を倒した" }
   ]
 }

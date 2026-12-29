@@ -34,7 +34,7 @@
     "Onigashima": {
       "routes": [
         {"event": "OniTaiji.PlayerSpawnFailed", "target": "Title"},
-        {"event": "Character.Died", "filter": {"role": "Player"}, "target": "Title"}
+        {"event": "Scenario.Finished", "filter": {"eventID": "OniVictory"}, "target": "Title"}
       ],
       "x": 600.0,
       "y": 410.0

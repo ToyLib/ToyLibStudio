@@ -448,6 +448,62 @@ int main(int argc, char** argv)
         flow.EmitSignal("OniTaiji.StartDuel");
         step();
         CHECK(enemies().size() == 1 && enemies().front().InstanceId() == boss.InstanceId());
+        for (int attempt = 0; attempt < 4; ++attempt)
+        {
+            const auto current = enemies().front();
+            auto* gauge = island->Hud().Gauge("BossHP");
+            CHECK(gauge && gauge->Ratio() == 1.f);
+            current.Resolve()->ReceiveHit({{"damage", 30}});
+            for (int i = 0; i < 18; ++i)
+            {
+                step();
+            }
+            CHECK(gauge->Ratio() > 0.f && gauge->Ratio() < 1.f);
+            if (attempt != 0)
+            {
+                current.Resolve()->ReceiveHit({{"damage", 10000}});
+                CHECK(current.Resolve()->IsDefeated());
+            }
+            if (attempt == 3)
+            {
+                break;
+            }
+            island->PartyMembers().front().Resolve()->ReceiveHit({{"damage", 10000}});
+            for (int i = 0; i < 12; ++i)
+            {
+                step();
+            }
+            auto* result = dynamic_cast<toy::ChoiceListActor*>(ui->GetTop());
+            CHECK(result && result->GetItemCount() == 2);
+            result->SetSelectedIndex(0);
+            confirm();
+            ready();
+            island = dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene());
+            CHECK(island && island->Phases().Current() == "Arrival");
+            CHECK(app.Items().Count("Peach") == peachCount);
+            for (int i = 0; i < 15; ++i)
+            {
+                step();
+            }
+            chooseTravel(0);
+            for (int i = 0; i < 10; ++i)
+            {
+                step();
+            }
+            CHECK(enemies().size() == 1 && enemies().front().InstanceId() != current.InstanceId());
+        }
+        for (int i = 0; i < 60; ++i)
+        {
+            step();
+        }
+        CHECK(island->Phases().Current() == "Victory");
+        CHECK(dynamic_cast<toy::MessageBoxActor*>(ui->GetTop()));
+        for (int i = 0; i < 50 && flow.IsSceneReady(); ++i)
+        {
+            confirm();
+        }
+        ready();
+        CHECK(flow.CurrentRegisteredID() == "Title");
         app.Shutdown();
         fs::remove_all(temp);
         std::cout << "Onigashima duel passed" << std::endl;
