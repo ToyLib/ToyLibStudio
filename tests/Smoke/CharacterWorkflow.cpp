@@ -741,6 +741,8 @@ void CheckFlyingFollow(toy::Application& app, int hz)
         CHECK(bird.Gravity()->IsAltitudeControlled());
     }
     CHECK(bird.GetPosition().z > 48 && bird.MotionPlayer()->CurrentClip() == 16);
+    CHECK(!bird.GetBodyCollider()->HasAnyFlag(toy::C_GROUND | toy::C_WALL));
+    CHECK(bird.IsPlayerTeamBody() && bird.GetBodyCollider()->GetEnabled());
     leader.SetPosition(Vector3(0, 0, bird.GetPosition().z + 3.5f));
     for (int i = 0; i < hz / 4; ++i)
     {
@@ -755,6 +757,7 @@ void CheckFlyingFollow(toy::Application& app, int hz)
         tick();
     }
     CHECK(bird.IsGrounded() && bird.MotionPlayer()->CurrentClip() == 0);
+    CHECK(bird.GetBodyCollider()->HasFlag(toy::C_GROUND | toy::C_WALL));
     CHECK(std::abs(GetDistanceXZ(bird, leader.GetPosition()) - 3.5f) < .01f);
 
     auto& terrain = app.GetPhysWorld()->Terrain();
@@ -808,6 +811,38 @@ void CheckFlyingFollow(toy::Application& app, int hz)
     leader.SetPosition(Vector3(0, 0, bird.GetPosition().z - 10));
     tick();
     CHECK(!bird.Gravity()->IsAltitudeControlled() && bird.MotionPlayer()->CurrentClip() == 1);
+
+    // 追従中に交戦したら、一度接地して戦闘用の離陸をやり直す。
+    for (int i = 0; i < 2 * hz; ++i)
+    {
+        leader.SetPosition(Vector3(0, 0, bird.GetPosition().z - 8));
+        tick();
+    }
+    CHECK(bird.Gravity()->AtAltitude() && bird.MotionPlayer()->CurrentClip() == 16);
+    rt::CharacterRuntime foe(&app, resolve("Orc"), {}, &leader);
+    auto& target = foe.GetBody();
+    target.Gravity()->SetTickEnabled(false);
+    target.SetPosition(Vector3(0, 0, bird.GetPosition().z + 8));
+    target.GetActorHandle().Resolve()->ComputeWorldTransform();
+    ally.SetTarget(&target);
+    ally.Request({rt::Operation::Change, "Battle"});
+    const int hp = target.GetStatus()->hp;
+    bool grounded{};
+    int frames{};
+    while (frames < 4 * hz && target.GetStatus()->hp == hp)
+    {
+        ally.Update(dt);
+        app.GetActorManager()->Update(dt, false);
+        app.GetPhysWorld()->Step();
+        grounded = grounded || bird.IsGrounded();
+        if (bird.IsAttacking())
+        {
+            CHECK(grounded && bird.Gravity()->AtAltitude() && bird.MotionPlayer()->CurrentClip() == 7);
+        }
+        ++frames;
+    }
+    std::cout << "Follow to battle Hz=" << hz << " first=" << frames * dt << std::endl;
+    CHECK(grounded && target.GetStatus()->hp < hp);
 }
 
 enum class AllyTrial { Benchmark, ReAim, Regroup, Damage, LostTarget, Death };

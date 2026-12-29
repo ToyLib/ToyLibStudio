@@ -198,7 +198,7 @@ int main(int argc, char** argv)
     // 壁判定と重力を有効にして登山口と峠の間を往復する。
     auto walkMountain = [&](Character& hero, bool uphill)
     {
-        int frames{};
+        int frames{}, glideFrames{};
         for (int i = 0; i <= 33; ++i)
         {
             const int z = uphill ? 46 - i * 2 : -20 + i * 2;
@@ -210,9 +210,23 @@ int main(int argc, char** argv)
                 ++frames;
                 CHECK(frames < 600);
                 step();
+                if (mode == "--boss")
+                {
+                    auto* bird = dynamic_cast<Character*>(flow.CurrentScene()->PartyMembers().back().Resolve());
+                    CHECK(bird && bird->DefinitionId() == "HisuiCompanion");
+                    if (bird->MotionPlayer()->CurrentClip() == 16 && bird->Gravity()->IsAltitudeControlled())
+                    {
+                        ++glideFrames;
+                    }
+                }
             } while (!reached);
         }
         CHECK(std::abs(hero.GetPosition().y - (uphill ? 16.f : 0.f)) < 1.f);
+        if (mode == "--boss")
+        {
+            std::cout << "Mountain glide frames=" << glideFrames << std::endl;
+            CHECK(glideFrames > 0);
+        }
         std::cout << (uphill ? "Mountain climb " : "Mountain descent ") << frames * .05f << " s" << std::endl;
     };
     auto fightSarukichi = [&]
@@ -237,8 +251,15 @@ int main(int argc, char** argv)
         {
             checkParty({"Momotaro", "InumaruCompanion", "HisuiCompanion"});
             // 追従できた場合でも、取り残された仲間の合流を必ず通す。
-            mountain->PartyMembers().back().Resolve()->SetPosition(mountain->GetSceneLayoutDesc()->player->position);
+            auto* bird = dynamic_cast<Character*>(mountain->PartyMembers().back().Resolve());
+            CHECK(bird);
+            if (bird->IsGrounded())
+            {
+                CHECK(bird->Gravity()->BeginAltitudeControl(2.5f, 5.f, 5.f));
+            }
+            bird->SetPosition(mountain->GetSceneLayoutDesc()->player->position);
             step();
+            CHECK(!bird->Gravity()->IsAltitudeControlled());
             for (auto member : mountain->PartyMembers())
             {
                 const auto offset = member.Resolve()->GetPosition() - hero->GetPosition();
@@ -822,6 +843,21 @@ int main(int argc, char** argv)
                 {
                     party[i].Resolve()->SetPosition(center + offsets[i]);
                 }
+                // 描画ループを通らない試験でも、ロックオン候補を同じ視点で投影する。
+                const auto view = app.GetRenderer()->GetViewMatrix();
+                const auto projection = app.GetRenderer()->GetProjectionMatrix();
+                app.GetRenderer()->SetProjectionMatrix(Matrix4::CreatePerspectiveFOV(Math::ToRadians(60.f), 1280, 720, .1f, 100.f));
+                const auto duelView = Matrix4::CreateLookAt(center + Vector3(0, 7, 15), center, Vector3::UnitY);
+                auto* caster = dynamic_cast<Character*>(party.front().Resolve());
+                CHECK(caster);
+                int casts{};
+                auto casting = caster->OnAttackActive().Subscribe([&](const auto& event)
+                {
+                    if (event.clipIndex == 15)
+                    {
+                        ++casts;
+                    }
+                });
                 int strikes{}, hits[4]{};
                 auto active = enemy->OnAttackActive().Subscribe([&](const auto&) { ++strikes; });
                 auto damage = enemy->OnDamaged().Subscribe([&](const auto& event)
@@ -848,8 +884,10 @@ int main(int argc, char** argv)
                 });
                 for (int i = 0; i < 240 && !enemy->IsDefeated() && !party.front().Resolve()->IsDefeated(); ++i)
                 {
+                    app.GetRenderer()->SetViewMatrix(duelView);
                     if (attempt == 2 && i % 60 == 5)
                     {
+                        CHECK(app.GetRenderer()->WorldToScreen(enemy->GetBodyCollider()->GetCenterPosition()).visible);
                         step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::Y}));
                     }
                     else
@@ -857,11 +895,14 @@ int main(int argc, char** argv)
                         step();
                     }
                 }
+                app.GetRenderer()->SetViewMatrix(view);
+                app.GetRenderer()->SetProjectionMatrix(projection);
                 std::cout << "Duel " << attempt << " damage=" << hp - enemy->GetStatus()->hp
                           << " hits=" << hits[0] << "/" << hits[1] << "/" << hits[2] << "/" << hits[3]
-                          << " feathers=" << feathers << " strikes=" << strikes << std::endl;
+                          << " casts=" << casts << " feathers=" << feathers << " strikes=" << strikes << std::endl;
                 CHECK(strikes > 0 && feathers > 0);
                 CHECK(hits[1] + hits[2] + hits[3] > 0);
+                CHECK((attempt == 1) == (casts == 0));
                 CHECK((attempt == 1) == (hits[0] == 0));
                 CHECK(!enemy->IsDefeated() && !party.front().Resolve()->IsDefeated());
             }
