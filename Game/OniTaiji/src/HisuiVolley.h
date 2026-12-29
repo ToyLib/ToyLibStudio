@@ -14,6 +14,11 @@ namespace rt = toy::kit::runtime;
 // 発射動作が終わっても、着弾まで個体の常駐処理で更新する。
 struct FeatherFlight
 {
+    bool enemy{};
+    bool fired{};
+    float airborneSec{};
+    toy::kit::Cooldown cooldown;
+    toy::kit::Cooldown recovery;
     toy::Application* app{};
     toy::kit::ProjectileAsset asset;
     toy::kit::ProjectileParticles particles;
@@ -50,13 +55,19 @@ public:
             return false;
         }
         mTarget = request.target->GetTargetHandle();
+        if (mFlight->enemy)
+        {
+            mFlight->fired = true;
+        }
         return true;
     }
 
     rt::ActionStatus Update(toy::kit::Character& body, float dt) override
     {
         const auto* target = mTarget.Resolve();
-        if (!target || !target->IsActive() || target->IsDefeated() || body.IsDefeated())
+        if (!target || !target->IsActive() || target->IsDefeated() || body.IsDefeated() ||
+            !target->GetBodyCollider() || !target->GetBodyCollider()->GetEnabled() ||
+            (mFlight->enemy && !body.Gravity()->AtAltitude()))
         {
             return rt::ActionStatus::Cancelled;
         }
@@ -65,11 +76,16 @@ public:
         {
             const Vector3 height(0, 1.2f, 0);
             const auto origin = body.GetPosition() + height;
-            const auto aim = FeatherAim(*target);
+            // 敵は初弾の方向と射程を固定する。後続弾も同じ区間の遮蔽を調べる。
+            const auto aim = mFlight->enemy && mCount ? origin + mShotVector : FeatherAim(*target);
             auto direction = aim - origin;
             if (direction.LengthSq() < Math::NearZeroEpsilon || !toy::kit::ClearAttackPath(*mFlight->app, body, origin, aim))
             {
                 return rt::ActionStatus::Cancelled;
+            }
+            if (!mCount)
+            {
+                mShotVector = direction;
             }
             direction.Normalize();
             using Shot = toy::kit::ProjectileShot;
@@ -82,6 +98,10 @@ public:
 
     std::string Finish(toy::kit::Character& body, const rt::ActionRun& run) noexcept override
     {
+        if (mFlight->enemy)
+        {
+            mFlight->cooldown.Start(3.f);
+        }
         return mAttack.Finish(body, run);
     }
 
@@ -89,6 +109,7 @@ private:
     rt::AttackAction mAttack;
     std::shared_ptr<FeatherFlight> mFlight;
     toy::kit::TargetHandle mTarget;
+    Vector3 mShotVector{};
     int mCount{};
 };
 
@@ -100,7 +121,9 @@ inline void RegisterHisuiVolley(rt::CharacterRegistry& registry)
     registry.RegisterAction(std::move(volley));
     registry.binders.emplace_back([](auto& bindings, toy::Application* app, auto& shooter, const auto& data)
     {
-        if (data.id != "HisuiCompanion" || data.role != toy::kit::CharacterRole::Companion)
+        const bool enemy = data.id == "Hisui" && data.role == toy::kit::CharacterRole::Enemy && data.flight;
+        const bool ally = data.id == "HisuiCompanion" && data.role == toy::kit::CharacterRole::Companion;
+        if (!enemy && !ally)
         {
             return rt::CharacterRegistry::Resident{};
         }
@@ -112,6 +135,19 @@ inline void RegisterHisuiVolley(rt::CharacterRegistry& registry)
         }
         auto flight = std::make_shared<FeatherFlight>();
         flight->app = app;
+        flight->enemy = enemy;
+        if (enemy)
+        {
+            bindings.actions.at("ToyKit.TakeOff").canStart = [flight](const auto&, const auto&)
+            {
+                return flight->cooldown.IsReady() && flight->recovery.IsReady();
+            };
+            auto& melee = bindings.actions.at("ToyKit.Melee");
+            melee.canStart = [flight, check = melee.canStart](const auto& body, const auto& request)
+            {
+                return body.IsGrounded() && flight->recovery.IsReady() && (!check || check(body, request));
+            };
+        }
         shooter.OnDespawnStarted().Connect([weak = std::weak_ptr(flight)](const auto&)
         {
             if (auto active = weak.lock())
@@ -120,17 +156,22 @@ inline void RegisterHisuiVolley(rt::CharacterRegistry& registry)
             }
         });
         const toy::kit::DefinitionPaths paths(*assets);
-        flight->asset = rt::ResolveProjectile(paths, paths.Source(paths.Projectile("Feather")));
+        flight->asset = rt::ResolveProjectile(paths, paths.Source(paths.Projectile(enemy ? "HisuiBossFeather" : "Feather")));
         flight->particles.flight = toy::kit::LoadParticle(paths, flight->asset.desc.particle);
         toy::kit::AttackTiming timing{.38f, .7f};
         timing.useHitbox = false;
-        const rt::AttackSpec attack{*index, data.motions.idle, timing,
+        const rt::AttackSpec attack{*index, enemy ? data.motions.custom.at("hover") : data.motions.idle, timing,
                                     false, toy::AnimFlags::None, true, false};
         auto& action = bindings.actions.at("OniTaiji.FeatherVolley");
-        action.canStart = [app](const auto& body, const rt::ActionRequest& request)
+        action.canStart = [app, flight](const auto& body, const rt::ActionRequest& request)
         {
             const auto* target = request.target;
             const Vector3 height(0, 1.2f, 0);
+            if (flight->enemy && (flight->fired || !flight->cooldown.IsReady() ||
+                                  !body.Gravity() || !body.Gravity()->AtAltitude()))
+            {
+                return false;
+            }
             return target && target->IsActive() && !target->IsDefeated() && target->GetBodyCollider() &&
                    toy::kit::ClearAttackPath(*app, body, body.GetPosition() + height, FeatherAim(*target));
         };
@@ -138,8 +179,33 @@ inline void RegisterHisuiVolley(rt::CharacterRegistry& registry)
         {
             return std::make_unique<HisuiVolley>(attack, flight);
         };
-        return rt::CharacterRegistry::Resident{flight, [flight](float dt)
+        return rt::CharacterRegistry::Resident{flight, [flight, &shooter](float dt)
         {
+            if (shooter.IsDefeated())
+            {
+                flight->shots.Deactivate();
+                return;
+            }
+            if (flight->enemy)
+            {
+                flight->cooldown.Update(dt);
+                flight->recovery.Update(dt);
+                auto* gravity = shooter.Gravity();
+                if (gravity && gravity->IsAltitudeControlled())
+                {
+                    flight->airborneSec += dt;
+                    if (flight->airborneSec >= 4.f)
+                    {
+                        gravity->BeginLanding();
+                    }
+                }
+                else if (flight->airborneSec > 0 && shooter.IsGrounded())
+                {
+                    flight->recovery.Start(1.5f);
+                    flight->airborneSec = 0;
+                    flight->fired = false;
+                }
+            }
             flight->shots.Update(dt, nullptr);
         }};
     });

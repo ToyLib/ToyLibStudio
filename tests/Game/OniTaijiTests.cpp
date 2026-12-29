@@ -1,3 +1,5 @@
+#include "KitParticle/ParticleJson.h"
+#include "KitProjectile/ProjectileJson.h"
 #include "ToyLib.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "KitCharacter/Behavior/StateGraphJson.h"
@@ -71,6 +73,15 @@ void RunOniTaijiTests()
         CHECK(!recruits.Recruit(guardian.id));
         CHECK(recruits.Accompanies(guardian.id, "Onigashima"));
         CHECK(!recruits.Accompanies(guardian.id, guardian.region));
+    }
+    for (const std::string id : {"Feather", "HisuiBossFeather"})
+    {
+        using namespace toy::kit;
+        const auto shot = ReadProjectile(game / "KitGear/Projectiles" / (id + ".json"));
+        const auto effect = ReadParticle(game / "KitGear/Particles" / (id + ".json"));
+        CHECK(shot.particle == id);
+        CHECK(ProjectileJson(ParseProjectile(ProjectileJson(shot))) == ProjectileJson(shot));
+        CHECK(ParticleJson(ParseParticle(ParticleJson(effect))) == ParticleJson(effect));
     }
     using onitaiji::Guardian;
     CHECK(recruits.Accompanies(Guardian::Inumaru, "Snow"));
