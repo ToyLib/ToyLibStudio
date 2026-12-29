@@ -99,6 +99,81 @@ int main(int argc, char** argv)
         CHECK(flow.IsSceneReady());
     };
     ready();
+    auto confirm = [&] { step(toy::InputState::FromPressed({toy::Button::A})); step(); };
+    auto master = [](onitaiji::FieldScene* scene) -> Prefab* {
+        for (const auto& npc : scene->GetSceneLayoutDesc()->npcs)
+            if (npc.targetId == "Master")
+                if (auto* target = scene->FindPreviewTarget(npc.position)) return target->prefab.Resolve();
+        return nullptr;
+    };
+    struct Probe : Prefab { using Prefab::FromActor; };
+    auto enemies = [&] {
+        std::vector<TargetHandle> result;
+        for (auto handle : actors->ActorsWith<toy::ColliderComponent>())
+        {
+            auto* actor = handle.Resolve();
+            if (!actor || !(actor->GetComponent<toy::ColliderComponent>()->GetFlags() & toy::C_ENEMY_TEAM)) continue;
+            auto* body = Probe::FromActor(actor);
+            if (body && body->IsActive() && !body->IsDefeated()) result.push_back(body->GetTargetHandle());
+        }
+        return result;
+    };
+    auto chooseTravel = [&](int choice) {
+        auto* scene = flow.CurrentScene();
+        scene->Hud().UpdateValues();
+        CHECK(scene->Hud().Text("InteractionHint")->GetText().find("師匠に話しかける") != std::string::npos);
+        confirm();
+        CHECK(dynamic_cast<toy::MessageBoxActor*>(ui->GetTop()));
+        bool selected = false;
+        for (int i = 0; i < 200 && flow.IsSceneReady(); ++i)
+        {
+            if (auto* choices = dynamic_cast<toy::ChoiceListActor*>(ui->GetTop()))
+            {
+                CHECK(!selected && choices->GetItemCount() == (std::string_view(scene->GetSceneID()) == "Snow" ? 3 : 2));
+                CHECK(choices->GetListLayout().size.x == 250);
+                choices->SetSelectedIndex(choice);
+                selected = true;
+                confirm();
+            }
+            else if (dynamic_cast<toy::MessageBoxActor*>(ui->GetTop())) confirm();
+            else if (selected && !ui->IsGamePaused()) break;
+            else step();
+        }
+        CHECK(selected);
+        for (int i = 0; i < 10 && flow.IsSceneReady(); ++i) step();
+    };
+    auto fightSarukichi = [&]
+    {
+        auto* mountain = dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene());
+        CHECK(mountain && master(mountain));
+        auto* hero = mountain->PartyMembers().front().Resolve();
+        hero->SetPosition(master(mountain)->GetPosition());
+        for (int i = 0; i < 18; ++i)
+        {
+            step();
+        }
+        chooseTravel(1);
+        CHECK(mountain->Phases().Current() == "Exploration");
+        chooseTravel(0);
+        flow.EmitSignal("OniTaiji.StartMountainDuel");
+        flow.GetEventBus().EmitSignal(Events::Character::Died, {{"role", std::string("Enemy")}},
+                                       {"Sarukichi", hero->GetTargetHandle().InstanceId()});
+        for (int i = 0; i < 100; ++i)
+        {
+            step();
+        }
+        CHECK(mountain->Phases().Current() == "MidBoss" && !master(mountain));
+        auto live = enemies();
+        CHECK(live.size() == 1);
+        auto* monkey = dynamic_cast<Character*>(live.front().Resolve());
+        CHECK(monkey && monkey->DefinitionId() == "Sarukichi");
+        monkey->ReceiveHit({{"damage", 10000}});
+        for (int i = 0; i < 20; ++i)
+        {
+            step();
+        }
+        CHECK(mountain->Phases().Current() == "MasterEvent" && master(mountain) && enemies().empty());
+    };
     if (mode == "--mountain")
     {
         auto* mountain = dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene());
@@ -113,12 +188,12 @@ int main(int argc, char** argv)
             const float t = std::clamp((46 - z) / 68.f, 0.f, 1.f);
             CHECK(std::abs(ground.y - 16.f * t * t * (3.f - 2.f * t)) < .25f);
         }
+        fightSarukichi();
         app.Shutdown();
         fs::remove_all(temp);
         std::cout << "Mountain terrain passed" << std::endl;
         return 0;
     }
-    auto confirm = [&] { step(toy::InputState::FromPressed({toy::Button::A})); step(); };
     auto* title = dynamic_cast<onitaiji::TitleScene*>(flow.CurrentScene());
     CHECK(title && !title->AllowsPause() && title->GetSceneLayoutDesc()->fixedCamera);
     auto openTitle = [&](toy::Button button, int index) {
@@ -206,24 +281,6 @@ int main(int argc, char** argv)
     CHECK(pause.size() == 1 && pause.front().label == "雪原へ移動" && !pause.front().closeMenu);
     const auto* layout = field->GetSceneLayoutDesc();
     CHECK(layout && layout->player);
-    auto master = [](onitaiji::FieldScene* scene) -> Prefab* {
-        for (const auto& npc : scene->GetSceneLayoutDesc()->npcs)
-            if (npc.targetId == "Master")
-                if (auto* target = scene->FindPreviewTarget(npc.position)) return target->prefab.Resolve();
-        return nullptr;
-    };
-    struct Probe : Prefab { using Prefab::FromActor; };
-    auto enemies = [&] {
-        std::vector<TargetHandle> result;
-        for (auto handle : actors->ActorsWith<toy::ColliderComponent>())
-        {
-            auto* actor = handle.Resolve();
-            if (!actor || !(actor->GetComponent<toy::ColliderComponent>()->GetFlags() & toy::C_ENEMY_TEAM)) continue;
-            auto* body = Probe::FromActor(actor);
-            if (body && body->IsActive() && !body->IsDefeated()) result.push_back(body->GetTargetHandle());
-        }
-        return result;
-    };
     for (int i = 0; i < 20; ++i) step();
     CHECK(enemies().size() == 11); // Normal では 7 地点から 6、6 地点から 5 を使用。
     std::set<uint64_t> defeated, reported;
@@ -345,30 +402,6 @@ int main(int argc, char** argv)
     CHECK(target && target->prefab.Resolve());
     target->prefab.Resolve()->SetPosition(master(field)->GetPosition());
     for (int i = 0; i < 10; ++i) step();
-    auto chooseTravel = [&](int choice) {
-        auto* scene = flow.CurrentScene();
-        scene->Hud().UpdateValues();
-        CHECK(scene->Hud().Text("InteractionHint")->GetText().find("師匠に話しかける") != std::string::npos);
-        confirm();
-        CHECK(dynamic_cast<toy::MessageBoxActor*>(ui->GetTop()));
-        bool selected = false;
-        for (int i = 0; i < 200 && flow.IsSceneReady(); ++i)
-        {
-            if (auto* choices = dynamic_cast<toy::ChoiceListActor*>(ui->GetTop()))
-            {
-                CHECK(!selected && choices->GetItemCount() == (std::string_view(scene->GetSceneID()) == "Snow" ? 3 : 2));
-                CHECK(choices->GetListLayout().size.x == 250);
-                choices->SetSelectedIndex(choice);
-                selected = true;
-                confirm();
-            }
-            else if (dynamic_cast<toy::MessageBoxActor*>(ui->GetTop())) confirm();
-            else if (selected && !ui->IsGamePaused()) break;
-            else step();
-        }
-        CHECK(selected);
-        for (int i = 0; i < 10 && flow.IsSceneReady(); ++i) step();
-    };
     chooseTravel(1);
     CHECK(goSnow == 0 && flow.CurrentScene() == field);
     chooseTravel(0);

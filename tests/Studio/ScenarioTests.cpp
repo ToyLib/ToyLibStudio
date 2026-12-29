@@ -507,7 +507,7 @@ void IntegratedWorkspace()
     CHECK(std::ranges::count_if(catalog.references, [](const auto& ref) {
         return ref.use == EventUse::SceneSlot && ref.name == "Interaction.Activated"
             && ref.location.ownerID == "MasterEvent" && ref.location.targetID == "Master";
-    }) == 2);
+    }) == 3);
     auto jump = [&](const char* name, const char* filename, const char* node) {
         auto it = std::ranges::find_if(catalog.references, [&](const auto& ref) {
             return ref.name == name && ref.file.filename() == filename && (!node || ref.location.ownerID == node);

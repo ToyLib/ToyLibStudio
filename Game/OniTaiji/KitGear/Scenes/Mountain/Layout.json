@@ -27,7 +27,24 @@
     "fadeDistance": 5.0,
     "maxDistance": 30.0
   },
-  "npcs": [],
+  "npcs": [
+    {
+      "type": "Master",
+      "onTop": true,
+      "position": [
+        3,
+        0,
+        -21
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "targetId": "Master"
+    }
+  ],
   "particles": [],
   "player": {
     "onTop": true,
@@ -54,7 +71,56 @@
       "type": "None"
     }
   },
-  "spawners": [],
+  "spawners": [
+    {
+      "id": "LowerPath",
+      "type": "Dino",
+      "points": [
+        {
+          "maxAlive": 1,
+          "onTop": true,
+          "position": [
+            15,
+            0,
+            30
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "id": "UpperPath",
+      "type": "Orc",
+      "points": [
+        {
+          "maxAlive": 1,
+          "onTop": true,
+          "position": [
+            -9,
+            0,
+            -2
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "id": "SarukichiBoss",
+      "type": "Sarukichi",
+      "points": [
+        {
+          "maxAlive": 1,
+          "onTop": true,
+          "position": [
+            0,
+            0,
+            -37
+          ],
+          "radius": 1
+        }
+      ]
+    }
+  ],
   "staticObjects": [
     {
       "type": "Object/Campfire",

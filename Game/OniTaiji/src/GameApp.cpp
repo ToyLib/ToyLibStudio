@@ -4,6 +4,7 @@
 #include "RasetsumaruActions.h"
 #include "ToyLib.h"
 #include "OnigashimaScene.h"
+#include "MountainScene.h"
 #include "TitleScene.h"
 #include "PrologueScene.h"
 #include "KitCharacter/Combat/Health.h"
@@ -49,6 +50,10 @@ std::string Application::ConfigureGame(toy::kit::GameFlow& flow)
     // （Field、Snow）を SetDefaultFlowScene の生成関数に渡す。
     flow.RegisterScene<onitaiji::TitleScene>();
     flow.RegisterScene<onitaiji::PrologueScene>();
+    flow.RegisterScene("Mountain", [items = session.inventory]
+    {
+        return std::make_unique<onitaiji::MountainScene>(items);
+    });
     flow.RegisterScene("Onigashima", [&flow, items = session.inventory]
     {
         return std::make_unique<onitaiji::OnigashimaScene>(items, flow.CurrentRegisteredID() == "Onigashima");

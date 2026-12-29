@@ -1,0 +1,11 @@
+{
+  "eventID": "MountainMasterTalk",
+  "start": "summit",
+  "nodes": [
+    {
+      "id": "summit",
+      "speaker": "師匠",
+      "text": "見事じゃ、桃太郎。猿吉の呪いも解けたぞ。"
+    }
+  ]
+}
