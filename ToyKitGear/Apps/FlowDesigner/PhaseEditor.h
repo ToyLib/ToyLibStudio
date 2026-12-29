@@ -487,6 +487,8 @@ struct PhaseEditor
         auto& phase = Phases().at(selected);
         PhaseEnvironment(paths);
         Items(phase.transitions,"transitions","Transitions",{ids.front(),{}},[&](auto& item) {
+            ImGui::InputText(Label("Objective ID (all required)"), &item.objective);
+            ImGui::InputText(Label("Once spawner (optional)"), &item.spawner);
             toy::kit::gear::EditEventFilter(registry,item.when,toy::kit::EventUse::PhaseTransition);
             Pick("Next",item.next,ids);
         });

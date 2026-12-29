@@ -114,6 +114,24 @@ static void CheckField(const std::string& scene, const std::string& scenario)
 
 int main()
 {
+    {
+        PhaseDesc goals;
+        goals.initial = "A";
+        goals.phases["B"] = {};
+        goals.phases["A"].transitions = {
+            {"B", {"Character.Died", {}, 2}, "Two"},
+            {"B", {"Character.Died", {{"role","Enemy"}}}, "One"}
+        };
+        PhaseController run;
+        run.Start(ParsePhases(PhasesJson(goals)));
+        CHECK(!run.HandleEvent(death));
+        CHECK(run.Objectives().at("One").Complete());
+        CHECK(run.Objectives().at("Two").current == 1);
+        run.Start(goals);
+        CHECK(!run.HandleEvent(death));
+        CHECK(run.HandleEvent(death));
+        CHECK(run.Objectives().empty());
+    }
     PhaseDesc doc;
     doc.initial = "Evening";
     doc.phases["Evening"].time = PhaseTime{18,30,2.5f};

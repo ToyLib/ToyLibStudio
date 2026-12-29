@@ -312,7 +312,10 @@ std::optional<PhaseDesc> SceneDefinitionResolver::Phases(std::optional<PhaseDesc
         {
             for (const auto& item : layout->spawners)
             {
-                spawners.push_back(item.id);
+                if (!item.points.empty())
+                {
+                    spawners.push_back(item.id);
+                }
             }
             for (const auto& item : layout->npcs)
             {

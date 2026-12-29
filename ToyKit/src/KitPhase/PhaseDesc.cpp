@@ -113,6 +113,24 @@ void PhaseDesc::Validate() const
                 throw std::invalid_argument("invalid transition in " + id + " -> " + route.next);
             }
             route.when.Validate();
+            if (!route.spawner.empty() && (route.objective.empty() || phase.Spawner(route.spawner) != SpawnerState::Once
+                || route.when.event != "Character.Died" || route.when.count != 1))
+            {
+                throw std::invalid_argument("invalid Once objective in " + id);
+            }
+            if (!route.objective.empty())
+            {
+                for (const auto& other : phase.transitions)
+                {
+                    if (&other != &route && !other.objective.empty()
+                        && (other.objective == route.objective || other.next != route.next
+                            || (!route.spawner.empty() && other.spawner == route.spawner)))
+                    {
+                        throw std::invalid_argument("conflicting objectives in " + id);
+                    }
+                }
+                continue;
+            }
             if (std::ranges::find(seen, route.when) != seen.end())
             {
                 throw std::invalid_argument("duplicate transition in " + id);

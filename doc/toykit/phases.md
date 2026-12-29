@@ -5,6 +5,12 @@
 
 [鬼退治の草原](../../Game/OniTaiji/KitGear/Scenes/Field/Phases.json) では、桃を3個拾うと中ボスが登場します。中ボスを倒すと師匠に話しかけられます。会話本文と選択肢は [MasterTalk](../../Game/OniTaiji/KitGear/Scenarios/MasterTalk.json) で編集します。
 
+## 全達成と進捗
+
+Flow Designer の遷移に一意な `objective` を付けると、同じフェーズの全目標が同じ `next` を共有します。配置ごとに `filter.placementId` を指定して別々の目標とすれば、同じ場所での再操作は加算されません。ID を省略した通常遷移は独立に判定します。複数成立時は定義順を優先します。
+
+`PhaseController::Objectives()` は目標 ID ごとの `current`、`required`、`Complete()` を返します。入場ごとに初期化されます。`Character.Died` に `spawner` を指定する場合は Once、count は 1 とし、生成成功時に `RegisterSpawn` でグループ、個体 ID、全生成枠数を登録します。初回登録前は required が 0 で未達です。
+
 ## C++ と JSON の対応
 
 [PhaseDesc.h](../../ToyKit/include/KitPhase/PhaseDesc.h) に定義と状態名、[PhaseController.h](../../ToyKit/include/KitPhase/PhaseController.h) に実行時の API があります。通常は [IScene::SetPhases](cpp-scene-api.md) で定義を渡します。

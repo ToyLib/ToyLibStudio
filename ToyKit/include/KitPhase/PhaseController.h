@@ -2,9 +2,17 @@
 
 #include "KitPhase/PhaseDesc.h"
 #include <functional>
+#include <set>
 #include <utility>
 
 namespace toy::kit {
+
+struct ObjectiveProgress
+{
+    int current{};
+    int required{};
+    bool Complete() const { return required > 0 && current == required; }
+};
 
 class PhaseController
 {
@@ -18,7 +26,12 @@ public:
     std::optional<std::string> AdvanceScenario(float dt);
     bool HandleEvent(const Event& event);
 
+    const auto& Objectives() const { return mObjectives; }
+    void RegisterSpawn(const std::string& group, std::uint64_t instance, int slots);
+
 private:
+    std::map<std::string, ObjectiveProgress> mObjectives;
+    std::map<std::string, std::set<std::uint64_t>> mLiving;
     void Transition(std::string next);
     std::optional<std::string> mPendingScenario;
     float mRemaining{};

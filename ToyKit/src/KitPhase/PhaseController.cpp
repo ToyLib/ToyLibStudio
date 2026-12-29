@@ -14,6 +14,15 @@ void PhaseController::Transition(std::string next)
 {
     const auto previous = std::exchange(mCurrent, std::move(next));
     mCounts.assign(State()->transitions.size(), 0);
+    mObjectives.clear();
+    mLiving.clear();
+    for (const auto& route : State()->transitions)
+    {
+        if (!route.objective.empty())
+        {
+            mObjectives[route.objective].required = route.spawner.empty() ? route.when.count : 0;
+        }
+    }
     mPendingScenario.reset();
     for (const auto& item : State()->events)
     {
@@ -45,6 +54,23 @@ std::optional<std::string> PhaseController::AdvanceScenario(float dt)
     return std::exchange(mPendingScenario, std::nullopt);
 }
 
+void PhaseController::RegisterSpawn(const std::string& group, std::uint64_t instance, int slots)
+{
+    if (!State() || group.empty() || !instance || slots <= 0)
+    {
+        return;
+    }
+    for (const auto& route : State()->transitions)
+    {
+        if (route.spawner == group)
+        {
+            auto& progress = mObjectives.at(route.objective);
+            progress.required = slots;
+            mLiving[group].insert(instance);
+        }
+    }
+}
+
 bool PhaseController::HandleEvent(const Event& event)
 {
     if (!State() || !ReachesPhaseTransitions(event.scope))
@@ -52,9 +78,24 @@ bool PhaseController::HandleEvent(const Event& event)
         return false;
     }
     const auto& routes = State()->transitions;
+    bool all = !mObjectives.empty();
+    for (const auto& route : routes)
+    {
+        if (route.objective.empty())
+        {
+            continue;
+        }
+        auto& progress = mObjectives.at(route.objective);
+        if (!progress.Complete() && route.when.Matches(event)
+            && (route.spawner.empty() || mLiving[route.spawner].erase(event.source.instanceId)))
+        {
+            ++progress.current;
+        }
+        all = all && progress.Complete();
+    }
     for (size_t i = 0; i < routes.size(); ++i)
     {
-        if (routes[i].when.Advance(event, mCounts[i]))
+        if (routes[i].objective.empty() ? routes[i].when.Advance(event, mCounts[i]) : all)
         {
             Transition(routes[i].next);
             return true;
