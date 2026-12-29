@@ -22,7 +22,10 @@ function Follow:onTick(ctx, dt)
     local d = ctx:trait("leaderDistance")
     local stop = ctx:param("stopDistance")
     local flight = ctx:trait("flight")
-    self.moving = Distance.following(d, self.moving, ctx:param("followDistance"), stop)
+    -- 高台の縁で通常の停止距離に入っても、下段の上空に出るまで追従する。
+    local downhill = ctx:trait("leaderGroundDrop") > 2
+    if downhill then stop = math.min(stop, 0.5) end
+    self.moving = downhill and d > stop or Distance.following(d, self.moving, ctx:param("followDistance"), stop)
     if flight == Flight.AtAltitude then
         if self.moving then
             stopHover(self, ctx)

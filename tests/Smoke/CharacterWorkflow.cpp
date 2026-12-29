@@ -908,7 +908,7 @@ void CheckGroundFollow(toy::Application& app, int hz, const std::string& id, boo
     }
 }
 
-enum class FollowTrial { Terrain, Glide, Hover, Rise, Land, Forced, Regroup, Blocked };
+enum class FollowTrial { Ledge, Terrain, Glide, Hover, Rise, Land, Forced, Regroup, Blocked };
 
 // 停止と再出発、斜面、足場の端での飛行追従を検証する。
 void CheckFlyingFollow(toy::Application& app, int hz, FollowTrial trial, float distance = 8.f)
@@ -943,6 +943,24 @@ void CheckFlyingFollow(toy::Application& app, int hz, FollowTrial trial, float d
         tick();
     }
     CHECK(bird.IsGrounded());
+    if (trial == FollowTrial::Ledge)
+    {
+        // 水平距離だけなら待機範囲。通常の停止距離で止まると上段に残る。
+        toy::Actor ledge(&app);
+        auto* platform = ledge.CreateComponent<toy::ColliderComponent>();
+        platform->SetFlags(toy::C_GROUND | toy::C_WALL);
+        platform->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-6, 0, -6), Vector3(6, 8, 3));
+        ledge.ComputeWorldTransform();
+        bird.SetPosition(Vector3(0, bird.GetPosition().y + 8, 0));
+        leader.SetPosition(Vector3(0, 0, 5.5f));
+        for (int i = 0; i < 6 * hz; ++i)
+        {
+            tick();
+        }
+        std::cout << "Ledge Hz=" << hz << " y=" << bird.GetPosition().y << " z=" << bird.GetPosition().z << std::endl;
+        CHECK(bird.IsGrounded() && bird.GetPosition().y < 1.f && bird.GetPosition().z > 3.f);
+        return;
+    }
     if (trial != FollowTrial::Terrain)
     {
         // 戦闘飛行の制限より長く追従してから、進行方向に敵を出現させる。
@@ -2229,7 +2247,7 @@ struct Workflow : toy::Application
                 CheckGroundFollow(*this, hz, "SarukichiCompanion", trail);
                 CheckGroundFollow(*this, hz, "InumaruCompanion", trail, true);
             }
-            for (auto trial : {FollowTrial::Terrain, FollowTrial::Hover, FollowTrial::Rise, FollowTrial::Land,
+            for (auto trial : {FollowTrial::Ledge, FollowTrial::Terrain, FollowTrial::Hover, FollowTrial::Rise, FollowTrial::Land,
                                FollowTrial::Forced, FollowTrial::Regroup})
             {
                 CheckFlyingFollow(*this, hz, trial);

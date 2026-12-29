@@ -150,13 +150,38 @@ void PhysWorld::RemoveCollider(ColliderComponent* c)
 }
 
 //=============================================================================
-// 1 つの移動体にはルールごとに最も深い押し戻しだけを適用する。
+// 水平面では、既に解消した方向を二重に足さず、別の壁に対する不足分を補う。
 void CollisionResolver::Consider(const ColliderComponent& a, const ColliderComponent& b, bool allowY)
 {
     Vector3 push = CollisionDetection{}.ComputePushBackDirection(&a, &b, allowY);
     if (!allowY)
     {
-        push.y = 0;
+        const float depthSq = push.LengthSq();
+        const float previousSq = mPush.LengthSq();
+        const float shared = Vector3::Dot(mPush, push);
+        if (depthSq <= 1.e-10f || shared >= depthSq)
+        {
+            return;
+        }
+        if (shared >= previousSq)
+        {
+            // 新しい補正だけで両方から離れる場合、古い壁の横押しを残さない。
+            mPush = push;
+            return;
+        }
+        if (shared > 0.f)
+        {
+            // 斜めの継ぎ目では両法線への射影が侵入量と一致する最短の補正を使う。
+            const float determinant = previousSq * depthSq - shared * shared;
+            if (determinant > 1.e-6f * previousSq * depthSq)
+            {
+                mPush = (mPush * (depthSq * (previousSq - shared))
+                       + push * (previousSq * (depthSq - shared))) * (1.f / determinant);
+                return;
+            }
+        }
+        mPush += push * (1.f - shared / depthSq);
+        return;
     }
     if (push.LengthSq() > mLengthSq)
     {
@@ -185,6 +210,10 @@ void PhysWorld::ApplyRule(const CollisionRule& rule)
             continue;
         }
         auto* owner = a->GetOwner();
+        if (rule.afterMovement)
+        {
+            owner->ComputeWorldTransform();
+        }
         CollisionResolver resolver;
         for (auto* b : mRegistry.Items())
         {
@@ -218,6 +247,7 @@ void PhysWorld::ApplyRule(const CollisionRule& rule)
         if (resolver.Apply(*owner))
         {
             ++mStats.pushbacks;
+            owner->ComputeWorldTransform();
         }
     }
 }
@@ -227,6 +257,8 @@ void PhysWorld::Step()
     UpdateMovementTracking();
     for (auto* c : mRegistry.Items())
     {
+        // AI が直接更新した座標を描画更新より先に OBB に反映する。
+        c->GetOwner()->ComputeWorldTransform();
         c->ClearContacts();
         c->RefreshBoxWorld();
     }

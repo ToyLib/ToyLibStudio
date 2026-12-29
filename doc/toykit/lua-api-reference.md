@@ -81,6 +81,7 @@ Character Designer の State に割り当てる Lua から、キャラクター�
 | `hasPatrol` | 巡回サービスがあれば 1、なければ 0。Lua では 0 も真なので `ctx:trait("hasPatrol") == 1` と比較する |
 | `healthRatio` | HP 比率。満タンで 1、残り 0 で 0。値を取得できなければ `nil` |
 | `meleeReach` | Enemy・Companion の近接攻撃が届く距離。有効な対象がいなければ 0 |
+| `leaderGroundDrop` | 飛行可能な仲間の直下の地面 Y からリーダーの位置 Y を引いた値。下段にいると正、地面やリーダーが不明なら 0 |
 | `leaderDistance` | Companion からリーダーまでの距離。リーダー不在なら -1 |
 | `routeBlocked` | 地上追従の直進経路が遮られた場合は1。未設定の仲間は0。標準 FollowLeader は壁越しの待機を避けるために使う |
 

@@ -236,7 +236,7 @@ Vector3 CollisionDetection::ComputePushBackDirection(const ColliderComponent* a,
     if (!IsCollideBoxOBB_MTV(obbA.get(), obbB.get(), mtv) || !mtv.valid)
     {
         // fallback（ほぼ重心差）
-        Vector3 d = a->GetPosition() - b->GetPosition();
+        Vector3 d = obbA->pos - obbB->pos;
         if (!allowY)
         {
             d.y = 0.0f;
@@ -273,21 +273,20 @@ Vector3 CollisionDetection::ComputePushBackDirection(const ColliderComponent* a,
     }
 
     // 向きを A から外へ
-    const Vector3 dirAB = a->GetPosition() - b->GetPosition();
+    const Vector3 dirAB = obbA->pos - obbB->pos;
     if (Vector3::Dot(axis, dirAB) < 0.0f)
     {
         axis *= -1.0f;
     }
 
-    const float kPushEpsXZ = 0.01f;
-    const float kPushEpsY  = 0.001f;
-
-    float eps = kPushEpsXZ;
-    if (allowY && fabsf(axis.y) > 0.707f)
+    // 水平移動を毎回余分に押し戻すと、低速時に壁との隙間を往復する。
+    constexpr float kContactMargin = 1.e-5f;
+    if (!allowY)
     {
-        eps = kPushEpsY;
+        const float horizontal = std::abs(Vector3::Dot(axis, mtv.axis));
+        return axis * ((mtv.depth + kContactMargin) / horizontal);
     }
-
+    const float eps = std::abs(axis.y) > .707f ? .001f : .01f;
     return axis * (mtv.depth + eps);
 }
 

@@ -54,6 +54,75 @@ void MovingBox()
     CHECK(hurt->Contacts().empty() && weapon->GetCenterPosition() == Vector3::Zero);
 }
 
+void WallSlide()
+{
+    // 継ぎ目の浅い斜面は、主壁の押し戻しだけで離れる。接線方向に押してはいけない。
+    for (bool reverse : {false, true})
+    {
+        Application app;
+        auto& world = *app.GetPhysWorld();
+        world.SetCollisionRules(CollisionRules::Defaults());
+        Actor player(&app), wall(&app), seam(&app);
+        Box(player, C_PLAYER_TEAM | C_BODY, 0);
+        Box(reverse ? wall : seam, C_WALL, 0);
+        Box(reverse ? seam : wall, C_WALL, 0);
+        wall.SetPosition(Vector3(2, 0, 0));
+        const auto rotation = Quaternion(Vector3::UnitY, -Math::Pi / 6.f);
+        seam.SetRotation(rotation);
+        seam.SetPosition(Vector3::Transform(Vector3::UnitX, rotation) * 2.48f);
+        wall.ComputeWorldTransform();
+        seam.ComputeWorldTransform();
+        player.SetPosition(Vector3(.2f, 0, .05f));
+        world.ResolveAfterMovement();
+        CHECK(std::abs(player.GetPosition().x) < .001f);
+        CHECK(std::abs(player.GetPosition().z - .05f) < .001f);
+
+        // 両面に接する原点から斜めに押した場合も、原点を越えて跳ね返さない。
+        const auto normal = Vector3::Transform(Vector3::UnitX, rotation);
+        seam.SetPosition(normal * (1.f + normal.x + normal.z));
+        seam.ComputeWorldTransform();
+        player.SetPosition(Vector3::Zero);
+        for (int frame = 0; frame < 60; ++frame)
+        {
+            player.SetPosition(player.GetPosition() + Vector3(.2f, 0, .05f));
+            world.ResolveAfterMovement();
+            CHECK(player.GetPosition().LengthSq() < 1.e-6f);
+        }
+    }
+}
+
+void WallStability()
+{
+    for (int hz : {20, 60, 120})
+    {
+        Application app;
+        auto& world = *app.GetPhysWorld();
+        world.SetCollisionRules(CollisionRules::Defaults());
+        Actor agent(&app), side(&app), front(&app);
+        auto* body = Box(agent, C_ENEMY_TEAM | C_BODY, 0);
+        auto* move = agent.CreateComponent<AgentMoveComponent>();
+        Box(side, C_WALL, 2);
+        Box(front, C_WALL, 0);
+        front.SetPosition(Vector3(0, 0, 2));
+        front.ComputeWorldTransform();
+        // AI の移動から描画用の更新を挟まず、角に毎フレーム進み続ける。
+        for (int frame = 0; frame < hz; ++frame)
+        {
+            move->Move(Vector3(2, 0, 2), 1.f / hz);
+            world.Step();
+            const auto pos = agent.GetPosition();
+            CHECK(std::abs(pos.x) < .001f && std::abs(pos.z) < .001f);
+            CHECK((body->GetCenterPosition() - pos).LengthSq() < 1.e-8f);
+            agent.ComputeWorldTransform();
+        }
+        // 一方の壁に沿って離れる移動は残す。
+        move->MoveBy(Vector3(.1f, 0, -.5f));
+        world.Step();
+        CHECK(std::abs(agent.GetPosition().x) < .001f);
+        CHECK(std::abs(agent.GetPosition().z + .5f) < .001f);
+    }
+}
+
 void Contacts()
 {
     Application app;
@@ -443,6 +512,8 @@ void Queries()
 void RunPhysicsTests()
 {
     MovingBox();
+    WallSlide();
+    WallStability();
     Contacts();
     GroundCandidates();
     TerrainCellBoundaries();

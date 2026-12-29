@@ -876,6 +876,26 @@ int main(int argc, char** argv)
         const auto boss = enemies().front();
         auto* lord = dynamic_cast<Character*>(boss.Resolve());
         CHECK(lord && lord->DefinitionId() == "Rasetsumaru");
+        // 門の横の壁に向かって歩き続けても、押し戻し後の位置は安定する。
+        const auto origin = lord->GetPosition();
+        lord->SetPosition(Vector3(8, origin.y, 6));
+        float stopped{};
+        for (int frame = 0; frame < 120; ++frame)
+        {
+            lord->GetAgentMove()->Move(Vector3(0, 0, 2), .05f);
+            app.GetPhysWorld()->Step();
+            const float z = lord->GetPosition().z;
+            if (frame == 99)
+            {
+                stopped = z;
+                CHECK(z > 6 && z < 14);
+            }
+            if (frame >= 100)
+            {
+                CHECK(std::abs(z - stopped) < .001f);
+            }
+        }
+        lord->SetPosition(origin);
         flow.EmitSignal("OniTaiji.StartDuel");
         step();
         CHECK(enemies().size() == 1 && enemies().front().InstanceId() == boss.InstanceId());

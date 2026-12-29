@@ -183,6 +183,13 @@ void CharacterRuntime::ConfigureCombat(const CharacterDesc& data, character::Ene
             const auto* leader = context.leader.Resolve();
             const float distance = ValidActionTarget(leader) ? GetDistanceXZ(body, leader->GetPosition()) : -1.f;
             context.traits["leaderDistance"] = distance;
+            if (mFlyingCompanion)
+            {
+                // 飛行高度を除き、現在の足場とリーダーの足元を比較する。
+                const auto* gravity = body.Gravity();
+                context.traits["leaderGroundDrop"] = distance >= 0 && gravity && gravity->HasGroundPose()
+                    ? gravity->GetGroundY() - leader->GetPosition().y : 0.f;
+            }
             const bool blocked = context.traits.at("routeBlocked") > 0.f;
             regrouping = distance < 0 || distance > (regrouping ? distances.returnDistance : distances.maxLeaderDistance) ||
                          (regrouping && blocked);

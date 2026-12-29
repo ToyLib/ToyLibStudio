@@ -413,7 +413,7 @@
       "type": "Object/Campfire",
       "onTop": true,
       "position": [
-        -4,
+        -6,
         0,
         32
       ],
@@ -458,7 +458,7 @@
       "type": "Object/Campfire",
       "onTop": true,
       "position": [
-        4,
+        6,
         0,
         32
       ],
