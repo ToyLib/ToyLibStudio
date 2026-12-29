@@ -249,6 +249,45 @@ void GroundGrid()
     check(4.05f, 0, nullptr);
 }
 
+void AltitudeControl(int hz)
+{
+    Application app;
+    Actor actor(&app);
+    Box(actor, C_FOOT, 0);
+    auto* gravity = actor.CreateComponent<GravityComponent>();
+    auto& terrain = app.GetPhysWorld()->Terrain();
+    terrain.SetPolygons({{Vector3(-5, 0, -5), Vector3(0, 0, 5), Vector3(5, 0, -5)}});
+    actor.SetPosition(Vector3(0, 1, 0));
+    actor.ComputeWorldTransform();
+    const auto advance = [&]
+    {
+        for (int i = 0; i < hz; ++i)
+        {
+            gravity->OnUpdate(1.f / hz);
+        }
+    };
+    advance();
+    for (int n = 0; n < 3; ++n)
+    {
+        CHECK(gravity->IsGrounded());
+        CHECK(gravity->BeginAltitudeControl(2.5f, 5, 5));
+        gravity->Jump();
+        CHECK(!gravity->IsGrounded() && gravity->GetVelocityY() == 0);
+        advance();
+        CHECK(gravity->AtAltitude());
+        CHECK(std::abs(actor.GetPosition().y - 3.5f) < .001f);
+        CHECK(GravityComponent::LimitTerrainMove(actor, Vector3(10, 3.5f, 0)).x < 5);
+        gravity->BeginLanding();
+        advance();
+        CHECK(!gravity->IsAltitudeControlled() && gravity->IsGrounded());
+    }
+    CHECK(gravity->BeginAltitudeControl(2, 5, 5));
+    advance();
+    terrain.SetPolygons({});
+    advance();
+    CHECK(!gravity->IsAltitudeControlled() && actor.GetPosition().y < 0);
+}
+
 void TerrainSlopeMotion()
 {
     Application app;
@@ -384,6 +423,8 @@ void RunPhysicsTests()
     TerrainCellBoundaries();
     GroundGrid();
     FootSupport();
+    AltitudeControl(20);
+    AltitudeControl(60);
     TerrainSlopeMotion();
     Queries();
 }

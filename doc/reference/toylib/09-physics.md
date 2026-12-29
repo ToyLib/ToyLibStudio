@@ -80,3 +80,11 @@ bool FindWall(toy::Application& app, const Vector3& origin,
         origin, Vector3::UnitZ, 10.0f, {.anyOf = toy::C_WALL}, hit);
 }
 ```
+
+## 地表からの高度制御
+
+接地中に `GravityComponent::BeginAltitudeControl(height, riseSpeed, fallSpeed)` を呼ぶ。
+正の高度と速度を指定し、開始できた場合のみ true が返る。Tick は有効のままにする。
+`AtAltitude()` で到達を確認し、`BeginLanding()` で降下、`IsGrounded()` で着地を確認する。
+天井に接触すると降下する。支持面を失った場合や `StopAltitudeControl()` では通常落下へ戻る。
+`GroundQueries::SampleFoot` の任意の offset は足の OBB を仮移動して支持を調べるためのワールド変位。

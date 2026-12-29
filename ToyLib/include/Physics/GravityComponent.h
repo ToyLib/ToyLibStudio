@@ -42,6 +42,13 @@ public:
     // 上向き初速を与えて空中状態に移行する
     void Jump();
 
+    bool BeginAltitudeControl(float height, float riseSpeed, float fallSpeed);
+    void BeginLanding();
+    void StopAltitudeControl();
+    bool IsAltitudeControlled() const { return mRiseSpeed > 0.f; }
+    bool IsLanding() const { return IsAltitudeControlled() && mAltitude == 0.f; }
+    bool AtAltitude() const { return mAtAltitude; }
+
     // 水平移動の途中で足元より高い急斜面に当たる場合は手前で止める。
     static Vector3 LimitTerrainMove(Actor& actor, const Vector3& goal);
 
@@ -156,6 +163,10 @@ private:
     //--------------------------------------------------------------------------
     uint32_t mSelfFlag{}; // 天井判定に使う自分側のフラグ
 
+    float mAltitude{};
+    float mRiseSpeed{};
+    float mDescentSpeed{};
+    bool mAtAltitude{};
     float mVelocityY{};
     float mGravityAccel{-60.0f};
     float mJumpSpeed{22.0f};
