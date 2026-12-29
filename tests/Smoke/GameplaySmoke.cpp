@@ -94,6 +94,22 @@ void CheckSwordSwing(toy::Application& app, int hz, bool behind)
     hero.PlayAnimation(clips.idle);
     const float dt = 1.f / hz;
     app.GetActorManager()->Update(dt, false);
+    // 無効中の剣の座標が原点や前回の攻撃位置に残っていても間合いは変わらない。
+    const auto reachAt = [&](const Vector3& origin)
+    {
+        hero.SetPosition(origin);
+        enemy.SetPosition(origin + hero.GetForward() * (behind ? -2.5f : 2.5f));
+        enemy.GetActorHandle().Resolve()->ComputeWorldTransform();
+        return hero.MeleeReach(enemy.GetBodyCollider());
+    };
+    const auto checkReach = [&]
+    {
+        CHECK(!hero.IsAttackColliderActive());
+        const float reach = reachAt(Vector3(50, 7, -30));
+        CHECK(reach > 1.f && reach < 6.f);
+        CHECK(std::abs(reach - reachAt(Vector3::Zero)) < .001f);
+    };
+    checkReach();
     CHECK(hero.PlayAttack(clips.attack, clips.idle, {melee->start, melee->end}));
     int samples{};
     for (int frame = 0; frame < hz * 2; ++frame)
@@ -112,6 +128,7 @@ void CheckSwordSwing(toy::Application& app, int hz, bool behind)
         }
     }
     CHECK(samples >= 2 && hits == (behind ? 0 : 1) && !hero.IsAttackColliderActive());
+    checkReach();
 }
 
 void CheckPlayerCombat(toy::Application& app)
