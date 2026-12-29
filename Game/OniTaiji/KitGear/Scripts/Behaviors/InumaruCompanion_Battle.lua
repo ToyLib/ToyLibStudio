@@ -21,7 +21,7 @@ function Battle:onTick(ctx, dt)
     end
 
     -- 突進の再使用待ちは個体側で管理し、追従から戻っても維持する。
-    if distance >= 4 and distance <= 9 then
+    do
         local result, handle = ctx:request("OniTaiji.GuardRush")
         if result == "Started" then
             self.action, self.rushing = handle, true

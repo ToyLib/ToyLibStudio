@@ -807,6 +807,19 @@ void CheckInumaruRush(toy::Application& app)
     rt::CharacterRuntime player(&app, ResolveCharacter(registry(hero), hero), {}, nullptr);
     auto& target = player.GetBody();
     target.SetPosition(Vector3(0, 0, 10));
+    // 敵の犬丸用グラフを別の個体に割り当てても突進は利用できない。
+    auto other = dog;
+    other.id = "OtherEnemy";
+    bool rejected{};
+    try
+    {
+        rt::CharacterRuntime invalid(&app, ResolveCharacter(registry(other), other), {}, &target);
+    }
+    catch (const std::invalid_argument& error)
+    {
+        rejected = std::string_view(error.what()).find("Unbound Action OniTaiji.InumaruRush") != std::string_view::npos;
+    }
+    CHECK(rejected);
     rt::CharacterRuntime enemy(&app, ResolveCharacter(registry(dog), dog), {}, &target);
     auto& body = enemy.GetBody();
     auto* collider = AttackCollider(body);
