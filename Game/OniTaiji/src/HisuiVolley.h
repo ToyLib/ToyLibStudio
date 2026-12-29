@@ -1,13 +1,12 @@
 #pragma once
 
-#include "CompanionCombat.h"
+#include "KitCharacter/Combat/AttackPath.h"
 #include "KitCharacter/Actions/AttackAction.h"
 #include "KitCharacter/Module/CharacterRegistry.h"
 #include "KitParticle/ParticleJson.h"
 #include "KitProjectile/ProjectileResolver.h"
-#include "KitProjectile/ProjectileShot.h"
-#include "Asset/Animation/AnimationClip.h"
-#include "Asset/AssetManager.h"
+#include "KitProjectile/ProjectileShots.h"
+#include "CombatMotion.h"
 
 namespace onitaiji {
 namespace rt = toy::kit::runtime;
@@ -18,7 +17,7 @@ struct FeatherFlight
     toy::Application* app{};
     toy::kit::ProjectileAsset asset;
     toy::kit::ProjectileParticles particles;
-    std::vector<std::unique_ptr<toy::kit::ProjectileShot>> shots;
+    toy::kit::ProjectileShots<> shots;
 };
 
 // 大型の敵は足元に判定がないため、体の中心に近い被弾部位を狙う。
@@ -36,29 +35,6 @@ inline Vector3 FeatherAim(const toy::kit::Prefab& target)
         return (box->GetCenterPosition() - center).LengthSq();
     });
     return (*part)->GetCenterPosition();
-}
-
-inline bool ClearFeatherPath(toy::Application& app, const toy::kit::Character& body,
-                             const Vector3& origin, const Vector3& aim)
-{
-    if (!ClearAttackPath(app, body, origin, aim))
-    {
-        return false;
-    }
-    // 壁コライダーのない山の尾根にも射線を通さない。
-    const auto& terrain = app.GetPhysWorld()->Terrain();
-    const auto delta = aim - origin;
-    const int steps = static_cast<int>(std::ceil(delta.Length() / .2f));
-    for (int i = 1; i < steps; ++i)
-    {
-        const auto point = origin + delta * (static_cast<float>(i) / steps);
-        toy::GroundHit hit;
-        if (terrain.HighestAt(point, hit) && hit.y >= point.y)
-        {
-            return false;
-        }
-    }
-    return true;
 }
 
 class HisuiVolley final : public rt::ActionInstance
@@ -91,15 +67,14 @@ public:
             const auto origin = body.GetPosition() + height;
             const auto aim = FeatherAim(*target);
             auto direction = aim - origin;
-            if (direction.LengthSq() < Math::NearZeroEpsilon || !ClearFeatherPath(*mFlight->app, body, origin, aim))
+            if (direction.LengthSq() < Math::NearZeroEpsilon || !toy::kit::ClearAttackPath(*mFlight->app, body, origin, aim))
             {
                 return rt::ActionStatus::Cancelled;
             }
             direction.Normalize();
             using Shot = toy::kit::ProjectileShot;
             const auto info = Shot::MakeCreateInfo(mFlight->particles, mFlight->asset.desc, body, {});
-            mFlight->shots.push_back(std::make_unique<Shot>(mFlight->app, origin, direction, nullptr,
-                                                          body, mFlight->asset, info));
+            mFlight->shots.Spawn({}, mFlight->app, origin, direction, nullptr, body, mFlight->asset, info);
             ++mCount;
         }
         return mAttack.Update(body, dt);
@@ -130,15 +105,8 @@ inline void RegisterHisuiVolley(rt::CharacterRegistry& registry)
             return rt::CharacterRegistry::Resident{};
         }
         auto* assets = app->GetAssetManager();
-        const auto [mount, path] = assets->SplitPath(data.model);
-        const auto mesh = assets->GetMesh(mount, path);
-        if (!mesh)
-        {
-            return rt::CharacterRegistry::Resident{};
-        }
-        const auto& clips = mesh->GetAnimationClips();
-        const auto it = std::ranges::find(clips, "FeatherVolley", &toy::AnimationClip::mName);
-        if (it == clips.end())
+        const auto index = FindCombatMotion(*assets, data.model, "FeatherVolley");
+        if (!index)
         {
             return rt::CharacterRegistry::Resident{};
         }
@@ -148,11 +116,7 @@ inline void RegisterHisuiVolley(rt::CharacterRegistry& registry)
         {
             if (auto active = weak.lock())
             {
-                for (auto& shot : active->shots)
-                {
-                    shot->Body().SetCollisionEnabled(false);
-                    shot->Body().SetVisible(false);
-                }
+                active->shots.Deactivate();
             }
         });
         const toy::kit::DefinitionPaths paths(*assets);
@@ -160,7 +124,7 @@ inline void RegisterHisuiVolley(rt::CharacterRegistry& registry)
         flight->particles.flight = toy::kit::LoadParticle(paths, flight->asset.desc.particle);
         toy::kit::AttackTiming timing{.38f, .7f};
         timing.useHitbox = false;
-        const rt::AttackSpec attack{static_cast<int>(it - clips.begin()), data.motions.idle, timing,
+        const rt::AttackSpec attack{*index, data.motions.idle, timing,
                                     false, toy::AnimFlags::None, true, false};
         auto& action = bindings.actions.at("OniTaiji.FeatherVolley");
         action.canStart = [app](const auto& body, const rt::ActionRequest& request)
@@ -168,7 +132,7 @@ inline void RegisterHisuiVolley(rt::CharacterRegistry& registry)
             const auto* target = request.target;
             const Vector3 height(0, 1.2f, 0);
             return target && target->IsActive() && !target->IsDefeated() && target->GetBodyCollider() &&
-                   ClearFeatherPath(*app, body, body.GetPosition() + height, FeatherAim(*target));
+                   toy::kit::ClearAttackPath(*app, body, body.GetPosition() + height, FeatherAim(*target));
         };
         action.create = [attack, flight]
         {
@@ -176,11 +140,7 @@ inline void RegisterHisuiVolley(rt::CharacterRegistry& registry)
         };
         return rt::CharacterRegistry::Resident{flight, [flight](float dt)
         {
-            std::erase_if(flight->shots, [dt](auto& shot)
-            {
-                shot->Update(dt, nullptr);
-                return shot->IsFinished();
-            });
+            flight->shots.Update(dt, nullptr);
         }};
     });
 }

@@ -38,7 +38,13 @@ ProjectileCreateInfo ProjectileShot::MakeCreateInfo(const ProjectileParticles& p
     info.impactParticle = particles.impact;
     const auto hit = flight.impact.value_or(ProjectileImpactDesc{});
     info.colliderHalfSize = hit.colliderHalfSize;
-    info.colliderFlags = C_PLAYER_TEAM | C_HITBOX;
+    const auto* body = shooter.GetBodyCollider();
+    const auto team = body ? body->GetFlags() & (C_PLAYER_TEAM | C_ENEMY_TEAM) : 0u;
+    if (team != C_PLAYER_TEAM && team != C_ENEMY_TEAM)
+    {
+        throw std::invalid_argument("ProjectileShot requires one shooter team");
+    }
+    info.colliderFlags = team | C_HITBOX;
     if (hit.inheritKnockback)
     {
         info.knockback = shooter.GetAttackKnockback();

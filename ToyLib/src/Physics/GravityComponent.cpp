@@ -188,33 +188,30 @@ void GravityComponent::StepGravityOnce(float deltaTime, ColliderComponent* foot)
     const bool centerSupported = hasGround && hit.pos.x == footObb.pos.x && hit.pos.z == footObb.pos.z;
     if (!centerSupported && mVelocityY <= 0.f &&
         phys->Terrain().Below(footObb.pos, footY0 + mMaxStepUp + mPenetrationEps, surface) &&
-        (!hasGround || surface.y > hit.y))
+        (!hasGround || surface.y > hit.y) &&
+        surface.y >= footY0 + std::max(mMaxFallSpeed, mVelocityY + mGravityAccel * deltaTime) * deltaTime)
     {
-        if (phys->Ground().IsWalkable(surface))
-        {
-            hit = surface;
-            hasGround = true;
-        }
-        else if (surface.y >= footY0 + (mVelocityY + mGravityAccel * deltaTime) * deltaTime)
+        // 中心一点の補正は接地判定に昇格させない。急斜面だけ下方へ滑らせる。
+        Vector3 pos = owner->GetPosition();
+        if (!phys->Ground().IsWalkable(surface))
         {
             Vector3 downhill(surface.normal.x, 0, surface.normal.z);
             downhill.Normalize();
             constexpr float kSlideSpeed = 4.f;
             const auto slide = downhill * (kSlideSpeed * deltaTime);
-            Vector3 pos = owner->GetPosition();
             GroundHit next;
             if (phys->Terrain().Below(footObb.pos + slide, surface.y + .01f, next) && next.y < surface.y)
             {
                 pos += slide;
             }
-            pos.y = surface.y + offsetY0 + .001f;
-            SetOwnerPosAndSync(owner, pos);
-            mVelocityY = 0.f;
-            mIsGrounded = false;
-            mGroundCollider = {};
-            mGroundPose = {};
-            return;
         }
+        pos.y = surface.y + offsetY0 + .001f;
+        SetOwnerPosAndSync(owner, pos);
+        mVelocityY = 0.f;
+        mIsGrounded = false;
+        mGroundCollider = {};
+        mGroundPose = {};
+        return;
     }
 
     // 法線の反転防止（フレーム間の安定化）

@@ -74,6 +74,24 @@ std::string FieldScene::MemberName(const toy::kit::Character& member) const
     return it != names.end() && !it->second.empty() ? it->second : member.DefinitionId();
 }
 
+// 一覧の表示と選択確定の両方で、現在の所持品・使用者・対象から判定する。
+std::string FieldScene::TargetUseReason(const PendingUse& request, const toy::kit::Character& target)
+{
+    using namespace toy::kit;
+    if (request.magic)
+    {
+        auto* caster = PlayerRuntime();
+        return caster && HasMenuMagic(*caster, request.id)
+            ? Reason(skill_use::CanUseFromMenu(*caster, request.id, target)) : "使用できません。";
+    }
+    const auto result = item_use::CanUse(*bag, request.id, target);
+    if (result == ItemUseResult::Success)
+    {
+        return {};
+    }
+    return result == ItemUseResult::NoEffect ? "回復の必要がありません。" : "使用できません。";
+}
+
 void FieldScene::DefineUI()
 {
     using namespace toy::kit;
@@ -176,7 +194,6 @@ void FieldScene::DefineUI()
             return content;
         }
         content.status = pendingUse.label;
-        auto* caster = PlayerRuntime();
         for (const auto& handle : PartyMembers())
         {
             auto* target = dynamic_cast<Character*>(handle.Resolve());
@@ -190,16 +207,7 @@ void FieldScene::DefineUI()
             {
                 value += "  MP " + Number(mp->pool.Value()) + " / " + Number(mp->pool.Max());
             }
-            std::string reason;
-            if (pendingUse.magic)
-            {
-                reason = caster && HasMenuMagic(*caster, pendingUse.id)
-                    ? Reason(skill_use::CanUseFromMenu(*caster, pendingUse.id, *target)) : "使用できません。";
-            }
-            else if (const auto result = item_use::CanUse(*bag, pendingUse.id, *target); result != ItemUseResult::Success)
-            {
-                reason = result == ItemUseResult::NoEffect ? "回復の必要がありません。" : "使用できません。";
-            }
+            const auto reason = TargetUseReason(pendingUse, *target);
             content.entries.push_back({std::to_string(handle.InstanceId()), MemberName(*target), value,
                                        {}, {}, reason.empty(), reason});
         }
@@ -222,12 +230,16 @@ void FieldScene::DefineUI()
             {
                 break;
             }
+            if (const auto reason = TargetUseReason(request, *target); !reason.empty())
+            {
+                return reason;
+            }
             const auto name = MemberName(*target);
             std::string feedback;
             if (request.magic)
             {
                 auto* caster = PlayerRuntime();
-                if (!caster || !HasMenuMagic(*caster, request.id))
+                if (!caster)
                 {
                     break;
                 }
@@ -298,6 +310,31 @@ void FieldScene::OnLayoutLoaded()
     }
 }
 
+void FieldScene::TrackBoss(toy::kit::Character& boss)
+{
+    mBossBody = boss.GetTargetHandle();
+    mBossId = boss.DefinitionId();
+    mMissingTime = 0.f;
+}
+
+bool FieldScene::IsBoss(const toy::kit::Event& event) const
+{
+    // 通知配信前に退場しても照合できるよう、ハンドルの個体IDを使う。
+    return event.source.instanceId != 0 && event.source.instanceId == mBossBody.InstanceId() &&
+           event.source.definitionId == mBossId;
+}
+
+bool FieldScene::BossMissing(float dt)
+{
+    if (mBossBody.Resolve())
+    {
+        mMissingTime = 0.f;
+        return false;
+    }
+    mMissingTime += dt;
+    return mMissingTime >= 2.f;
+}
+
 void FieldScene::SpawnCharacters()
 {
     // IScene::InitScene が開始フェーズを決めた後、NPC の配置前に呼ぶ。
@@ -325,12 +362,11 @@ void FieldScene::SpawnCharacters()
         });
         OnEnemySpawned(guardian.enemy, [this](toy::kit::Character& boss)
         {
-            mGuardianBody = boss.GetTargetHandle();
+            TrackBoss(boss);
         });
         ConnectSlot(toy::kit::Events::Character::Died, [this](const toy::kit::Event& event)
         {
-            if (Phases().Current() == "MidBoss" && event.source.definitionId == mGuardian->enemy &&
-                event.source.instanceId != 0 && event.source.instanceId == mGuardianBody.InstanceId())
+            if (Phases().Current() == "MidBoss" && IsBoss(event))
             {
                 mDefeated = true;
             }
@@ -416,14 +452,10 @@ void FieldScene::UpdateGuardian(float dt)
         }
         EmitSignal("OniTaiji.GuardianDefeated");
     }
-    else if (!mGuardianBody.Resolve())
+    else if (BossMissing(dt))
     {
-        mMissingTime += dt;
-        if (mMissingTime >= 2.f)
-        {
-            mFinished = true;
-            ShowResult({.title = std::string(mGuardian->name) + "を配置できません", .retry = false, .titleScene = "Title"});
-        }
+        mFinished = true;
+        ShowResult({.title = std::string(mGuardian->name) + "を配置できません", .retry = false, .titleScene = "Title"});
     }
 }
 

@@ -31,7 +31,7 @@
 #include "ToyKit.h"
 #include "KitCharacter/Actions/AttackAction.h"
 #include "../../ToyKitGear/Apps/ProjectileDesigner/Editor.h"
-#include "KitProjectile/ProjectileShot.h"
+#include "KitProjectile/ProjectileShots.h"
 #include "KitObject/SceneCaptureRuntime.h"
 #include "Graphics/Effect/RenderSurfaceComponent.h"
 #include "KitScene/CastActor.h"
@@ -2466,6 +2466,28 @@ void CheckFlightEditor(toy::Application& app)
     }
     CHECK(lights.size() == before);
     const auto info = ProjectileShot::MakeCreateInfo(particles, flight.desc, shooter, {});
+    CHECK(info.colliderFlags == (toy::C_PLAYER_TEAM | toy::C_HITBOX));
+    {
+        const auto orc = character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Orc.json");
+        Character enemy(&app, character::MakeEnemyCreateInfo(orc, character::EnemyTargeting::Fixed));
+        const auto hostile = ProjectileShot::MakeCreateInfo(particles, flight.desc, enemy, {});
+        CHECK(hostile.colliderFlags == (toy::C_ENEMY_TEAM | toy::C_HITBOX));
+        toy::Actor actor(&app);
+        auto* part = actor.CreateComponent<toy::ColliderComponent>();
+        ProjectileShots<> shots;
+        int hits{};
+        auto& shot = shots.Spawn([&] { ++hits; }, &app, Vector3::Zero, Vector3::UnitZ, nullptr, enemy, flight, hostile);
+        part->SetFlags(toy::C_ENEMY_TEAM | toy::C_HURTBOX);
+        shot.Body().OnCollision().Emit({part});
+        CHECK(!shot.Body().HasHit());
+        part->SetFlags(toy::C_PLAYER_TEAM | toy::C_HURTBOX);
+        shot.Body().OnCollision().Emit({part});
+        shots.Update(.01f, nullptr);
+        CHECK(hits == 1 && !shots.Empty());
+        app.GetActorManager()->Update(.4f, false);
+        shots.Update(1.f, nullptr);
+        CHECK(hits == 1 && shots.Empty());
+    }
     CHECK(info.effect.particle && info.effect.particle->id == flight.desc.particle);
     CHECK(info.lifeTime == flight.desc.LifeTime() && info.colliderHalfSize == .5f);
     CHECK(info.hitParameters.GetInt("damage") == 6 && info.knockback == shooter.GetAttackKnockback());
@@ -2529,6 +2551,17 @@ void CheckProjectile(toy::Application& app)
     auto* obstacle = wall.CreateComponent<toy::ColliderComponent>();
     obstacle->SetFlags(toy::C_WALL);
 
+    {
+        auto& terrain = app.GetPhysWorld()->Terrain();
+        CHECK(terrain.PolygonCount() == 0);
+        terrain.SetPolygons({{Vector3(-1, -1, 1), Vector3(1, -1, 1), Vector3(0, 1, 1.05f)}});
+        TestProjectile crossing(&app, desc);
+        crossing.StartMotion(Vector3::UnitZ, {.speed = 20});
+        crossing.UpdateMotion(.1f);
+        CHECK(crossing.HasHit() && !crossing.HasHitHurtbox());
+        CHECK(std::abs(crossing.GetPosition().z - 1.025f) < .001f);
+        terrain.SetPolygons({});
+    }
     TestProjectile ball(&app, desc);
     auto* collider = ball.GetActor()->GetComponent<toy::ColliderComponent>();
     CHECK(!ball.GetActor()->GetComponent<toy::AgentMoveComponent>());

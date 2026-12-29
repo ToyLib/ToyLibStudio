@@ -10,7 +10,7 @@ std::unique_ptr<Projectile> PlayProjectileImpact(Application& app, const Project
                                                  const std::optional<ParticleEffectDesc>& particle,
                                                  Vector3 position, bool hurtbox);
 
-// プレイヤーの攻撃弾。飛行中は Projectile が衝突を検出し、命中後は本体と着弾演出を別々に回収する。
+// 射手の陣営を引き継ぐ攻撃弾。飛行中は Projectile が衝突を検出し、命中後は本体と着弾演出を別々に回収する。
 class ProjectileShot
 {
 public:

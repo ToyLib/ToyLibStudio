@@ -59,20 +59,21 @@ private:
         }
         const auto info = Shot::MakeCreateInfo(particles, flight.desc, player.body, overrides);
         auto spawn = [&](Vector3 position) -> Shot& {
-            auto shot = std::make_unique<Shot>(player.app, position, direction, target, player.body, flight, info);
+            std::function<void()> onHit;
+            if constexpr (!std::is_same_v<Shot, ProjectileShot>)
+            {
+                onHit = [&player, sound = skill.hit] { player.Sound(sound); };
+            }
+            auto& shot = player.shots.Spawn(std::move(onHit), player.app, position, direction, target,
+                                            player.body, flight, info);
             if constexpr (std::is_same_v<Shot, ProjectileShot>)
             {
                 if (!skill.hit.path.empty())
                 {
-                    shot->OverrideSound(skill.hit.path, skill.hit.volume);
+                    shot.OverrideSound(skill.hit.path, skill.hit.volume);
                 }
-                player.shots.push_back({std::move(shot), {}});
             }
-            else
-            {
-                player.shots.push_back({std::move(shot), skill.hit});
-            }
-            return *player.shots.back().shot;
+            return shot;
         };
         if (!flight.desc.orbit)
         {

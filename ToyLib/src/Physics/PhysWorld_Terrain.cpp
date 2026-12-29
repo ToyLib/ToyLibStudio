@@ -168,6 +168,58 @@ bool TerrainCollision::Below(const Vector3& pos, float maxY, GroundHit& outHit) 
 }
 
 // 地形を差し替え、指定位置の高さを調べるときに使う空間索引を作り直す。
+// 線分を囲む地形セルだけを調べる。面の上下や傾斜に関係なく最初の交点を返す。
+bool TerrainCollision::CastSegment(const Vector3& start, const Vector3& end, Vector3& point) const
+{
+    const float length = (end - start).Length();
+    if (mTerrainPolygons.empty() || !(length * length > Math::NearZeroEpsilon))
+    {
+        return false;
+    }
+    const Ray ray(start, end - start);
+    float nearest = length;
+    bool found{};
+    const auto test = [&](const Polygon& poly)
+    {
+        float distance{};
+        if (IntersectRayTriangle(ray, poly.a, poly.b, poly.c, distance) && distance <= nearest)
+        {
+            nearest = distance;
+            found = true;
+        }
+    };
+    const auto& grid = mTerrainGrid;
+    if (grid.enabled)
+    {
+        const int x0 = Cell(std::min(start.x, end.x), grid.origin.x, grid.cellSize, grid.cols);
+        const int x1 = Cell(std::max(start.x, end.x), grid.origin.x, grid.cellSize, grid.cols);
+        const int z0 = Cell(std::min(start.z, end.z), grid.origin.y, grid.cellSize, grid.rows);
+        const int z1 = Cell(std::max(start.z, end.z), grid.origin.y, grid.cellSize, grid.rows);
+        for (int z = z0; z <= z1; ++z)
+        {
+            for (int x = x0; x <= x1; ++x)
+            {
+                for (int index : grid.cells[grid.CellIndex(x, z)])
+                {
+                    test(mTerrainPolygons[index]);
+                }
+            }
+        }
+    }
+    else
+    {
+        for (const auto& poly : mTerrainPolygons)
+        {
+            test(poly);
+        }
+    }
+    if (found)
+    {
+        point = start + ray.dir * nearest;
+    }
+    return found;
+}
+
 void TerrainCollision::SetPolygons(const std::vector<Polygon>& polys)
 {
     mTerrainPolygons = polys;

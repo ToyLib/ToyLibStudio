@@ -163,6 +163,13 @@ void TerrainCellBoundaries()
     const Polygon b{Vector3(100, -2, 100), Vector3(100, -2, -100), Vector3(-100, -2, 100)};
     const Polygon slope{Vector3(0, 3, 0), Vector3(0, 3, 1), Vector3(1, 4, 0)};
     terrain.SetPolygons({a, b, slope});
+    Vector3 point;
+    CHECK(terrain.CastSegment(Vector3(.25f, 6, .25f), Vector3(.25f, -4, .25f), point));
+    CHECK(std::abs(point.y - 3.25f) < .001f);
+    CHECK(!terrain.CastSegment(Vector3(-10, 1, .25f), Vector3(10, 1, .25f), point));
+    CHECK(!terrain.CastSegment(Vector3::Zero, Vector3::Zero, point));
+    CHECK(terrain.CastSegment(Vector3(-10, 3.25f, .25f), Vector3(10, 3.25f, .25f), point));
+    CHECK(std::abs(point.x - .25f) < .001f);
     CHECK(terrain.Columns() == 4 && terrain.Rows() == 4);
     GroundHit hit;
     for (float x : {-100.f, -50.f, 0.f, 50.f, 100.f})
@@ -287,6 +294,18 @@ void TerrainSlopeMotion()
         CHECK(!gravity->IsGrounded());
     }
     CHECK(actor.GetPosition().x < 1.9f);
+
+    // 中央しか支えられない尾根は貫通を防ぐが、ジャンプの足場にはしない。
+    world.Terrain().SetPolygons({{Vector3(-.2f, 0, -.2f), Vector3(.2f, 0, -.2f), Vector3(0, 0, .2f)}});
+    place(0, .1f);
+    for (int i = 0; i < 30; ++i)
+    {
+        gravity->OnUpdate(1.f / 60.f);
+    }
+    CHECK(actor.GetPosition().y >= 1.f);
+    CHECK(!gravity->IsGrounded());
+    gravity->Jump();
+    CHECK(gravity->GetVelocityY() <= 0.f);
 }
 
 void FootSupport()

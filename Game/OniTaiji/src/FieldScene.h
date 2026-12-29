@@ -35,7 +35,9 @@ private:
     };
     PendingUse pendingUse;
     const GuardianDesc* mGuardian{};
-    toy::kit::TargetHandle mGuardianBody;
+    std::string TargetUseReason(const PendingUse& request, const toy::kit::Character& target);
+    toy::kit::TargetHandle mBossBody;
+    std::string mBossId;
     float mMissingTime{};
     bool mDefeated{}, mFinished{};
     void UpdateGuardian(float dt);
@@ -44,6 +46,9 @@ private:
     bool mGreetingSkipped{};
 
 protected:
+    void TrackBoss(toy::kit::Character& boss);
+    bool IsBoss(const toy::kit::Event& event) const;
+    bool BossMissing(float dt);
     std::string MemberName(const toy::kit::Character& member) const;
     std::shared_ptr<toy::kit::Inventory> bag;
     std::shared_ptr<Guardians> mGuardians;
