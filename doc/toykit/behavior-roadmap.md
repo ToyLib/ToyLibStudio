@@ -356,7 +356,7 @@ Character Designer 内で Behavior Designer に切り替える。ゲーム選択
 ## Phase 14.10　旧仕様と未使用コードの整理
 
 [撤去範囲](behavior-cleanup.md)に沿い、Character JSON は v12、シーンでの行動は CharacterRuntime に統一した。
-[OniTaiji のプロローグ](../../Game/OniTaiji/src/PrologueScene.cpp) の演者はシナリオだけが操作する。
+[OniTaiji のプロローグ](../../Game/OniTaiji/src/StoryScene.cpp) の演者はシナリオだけが操作する。
 
 | 段階 | 作業 | 完了条件 |
 |---|---|---|

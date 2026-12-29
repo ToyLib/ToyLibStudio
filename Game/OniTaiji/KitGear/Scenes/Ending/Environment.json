@@ -1,0 +1,103 @@
+{
+  "fog": {
+    "base": {
+      "color": [
+        0.4000000059604645,
+        0.4000000059604645,
+        0.4000000059604645
+      ],
+      "near": 0.0010000000474974513,
+      "far": 200.0
+    }
+  },
+  "lighting": {
+    "ambient": [
+      0.5,
+      0.5,
+      0.5
+    ],
+    "sun": {
+      "diffuse": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929
+      ],
+      "position": [
+        0.0,
+        10.0,
+        -20.0
+      ],
+      "specular": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "target": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "intensity": 1.0,
+    "localLights": [
+      {
+        "name": "Campfire",
+        "type": "Point",
+        "enabled": true,
+        "color": [
+          1.0,
+          0.5,
+          0.0
+        ],
+        "intensity": 3.0,
+        "position": [
+          -8.0,
+          0.0,
+          -30.0
+        ],
+        "radius": 28.0,
+        "constant": 1.0,
+        "linear": 0.09000000357627869,
+        "quadratic": 0.03200000151991844
+      },
+      {
+        "name": "WaterEffect",
+        "type": "Point",
+        "enabled": true,
+        "color": [
+          0.5,
+          0.5,
+          1.0
+        ],
+        "intensity": 3.0,
+        "position": [
+          8.0,
+          4.0,
+          -30.0
+        ],
+        "radius": 28.0,
+        "constant": 1.0,
+        "linear": 0.09000000357627869,
+        "quadratic": 0.03200000151991844
+      }
+    ]
+  },
+  "particles": [],
+  "time": {
+    "hour": 17,
+    "minute": 43,
+    "running": false,
+    "scale": 0.0
+  },
+  "weather": {
+    "overlay": true,
+    "type": "CLEAR"
+  },
+  "sky": "Weather",
+  "space": {
+    "nebulaStrength": 0.5,
+    "rotationSpeed": 0.009999999776482582,
+    "starBrightness": 1.2000000476837158,
+    "starDensity": 0.800000011920929
+  }
+}

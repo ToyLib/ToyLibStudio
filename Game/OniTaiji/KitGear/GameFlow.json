@@ -38,10 +38,17 @@
     "Onigashima": {
       "routes": [
         {"event": "OniTaiji.PlayerSpawnFailed", "target": "Title"},
-        {"event": "Scenario.Finished", "filter": {"eventID": "OniVictory"}, "target": "Title"}
+        {"event": "Scenario.Finished", "filter": {"eventID": "OniVictory"}, "target": "Ending"}
       ],
       "x": 600.0,
       "y": 410.0
+    },
+    "Ending": {
+      "routes": [
+        {"event": "Scenario.Finished", "filter": {"eventID": "Homecoming"}, "target": "Title"}
+      ],
+      "x": 45.0,
+      "y": 215.0
     },
     "Snow": {
       "routes": [

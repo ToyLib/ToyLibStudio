@@ -491,7 +491,8 @@ void IntegratedWorkspace()
     CHECK(reopened.phases.Order().size() == 3);
     reopened.ShowFlow();
     CHECK(reopened.flow.flow == *work.flow.original);
-    Workspace talk(game,work.doc.file.lexically_relative(game));
+    // ファイル一覧の先頭に依存せず、保存した台本を論理パスから開く。
+    Workspace talk(game, "Definitions/Scenarios" / work.doc.file.filename());
     CHECK(talk.view == View::Scenario && talk.doc.data.eventID == "MasterTalk");
     CHECK(talk.Nodes().front().text == work.Nodes().front().text);
     gear::EventCatalog catalog{game_entry::ProjectData(game)};
@@ -802,6 +803,21 @@ void Scenarios()
     CHECK(opening.speaker.empty() && opening.camera && opening.environment == "Narration");
     CHECK(opening.camera->position == "MasterCloseUp" && opening.camera->actor == "Master");
     CHECK(opening.camera->marker == "Camera" && opening.camera->duration == 0.f);
+    CHECK(intro.lines.at("growth").routes.at(0).next == "curse");
+    CHECK(intro.lines.at("farewell").routes.at(0).next == "keep");
+    CHECK(intro.lines.at("keep").speaker == "師匠");
+    const auto& victory = catalog.Get("OniVictory");
+    CHECK(victory.lines.at(victory.start).routes.at(0).next == "home");
+    const auto& ending = catalog.Get("Homecoming");
+    auto currentLine = ending.start;
+    for (const auto* speaker : {"翡翠", "犬丸", "師匠", "桃太郎", "猿吉", "桃太郎", ""})
+    {
+        const auto& line = ending.lines.at(currentLine);
+        CHECK(line.speaker == speaker && line.choices.empty() && line.routes.size() == 1);
+        currentLine = line.routes.front().next;
+    }
+    CHECK(ending.lines.at(currentLine).text == "めでたし、めでたし。");
+    CHECK(ending.lines.at("bundle").text.find("帰りの分") != std::string::npos);
     const auto& conversation = intro.lines.at("bundle");
     CHECK(conversation.camera && conversation.camera->position == "Departure");
     CHECK(conversation.environment == "Default");

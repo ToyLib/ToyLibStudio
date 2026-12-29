@@ -53,7 +53,7 @@ const bool started = dialogue && dialogue->Play("MasterTalk", {"Momotaro", mHero
 - カメラ復帰中も `IsPlaying()` は true です。復帰後に一度だけ終了イベントが届きます。会話中はゲームが一時停止し、B での終了は無効です。
 - `Cancel()` とシーン退出では終了イベントを送らず、選択肢とメッセージを閉じてカメラを戻します。シーンが所有するため、退出後はポインターを使えません。
 
-自動開始は [PrologueScene](../../../Game/OniTaiji/src/PrologueScene.cpp)、話しかけでの開始は [FieldScene](../../../Game/OniTaiji/src/FieldScene.cpp) を参照してください。
+自動開始は [PrologueScene](../../../Game/OniTaiji/src/StoryScene.cpp)、話しかけでの開始は [FieldScene](../../../Game/OniTaiji/src/FieldScene.cpp) を参照してください。
 
 ## ScenarioPlayer を直接使う場合
 
@@ -76,7 +76,7 @@ ConnectSlot("OniTaiji.TalkRequested", [this](const auto&)
 
 `IScene` は定義のマウントがある場合、`DefineWorld()` の前に `SceneDefinitionResolver::Scenarios()` で `DefinitionPaths::Scenarios` 以下の JSON を再帰的に読み込みます。フェーズ検証と会話再生は `GetScenario(eventID)` で同じ台本を参照します。`RegisterScenario` で登録した台本が同じ ID のファイルより優先されます。形式が不正なファイルはログに記録して除外し、重複した ID は無効にします。`Get` は未登録または無効な ID に対して例外を投げます。Field ではシーンを読み直すと変更が反映されます。
 
-`LoadScenario` は読み込み失敗時や未定義の分岐先がある場合に例外を投げます。鬼退治では [PrologueScene.cpp](../../../Game/OniTaiji/src/PrologueScene.cpp) から演出付き会話をセットアップします。再生中はプレイヤーとボックスを保持し、同じプレイヤーで別の会話を開始しないでください。中断時は先に `ScenarioPlayer::Cancel()` で進行を止めてからボックスを閉じます。
+`LoadScenario` は読み込み失敗時や未定義の分岐先がある場合に例外を投げます。鬼退治では [StoryScene.cpp](../../../Game/OniTaiji/src/StoryScene.cpp) から演出付き会話をセットアップします。再生中はプレイヤーとボックスを保持し、同じプレイヤーで別の会話を開始しないでください。中断時は先に `ScenarioPlayer::Cancel()` で進行を止めてからボックスを閉じます。
 
 ## セリフに合わせて環境を切り替える
 

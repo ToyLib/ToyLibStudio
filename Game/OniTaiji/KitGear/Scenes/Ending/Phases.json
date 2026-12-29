@@ -1,0 +1,21 @@
+{
+  "initial": "Return",
+  "phases": {
+    "Return": {
+      "npcs": {
+        "Momotaro": "Present",
+        "Master": "Present",
+        "InumaruCompanion": "Present",
+        "HisuiCompanion": "Present",
+        "SarukichiCompanion": "Present"
+      },
+      "events": [
+        {
+          "trigger": "PhaseStart",
+          "scenario": "Homecoming",
+          "delay": 0.8
+        }
+      ]
+    }
+  }
+}
