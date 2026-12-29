@@ -1,4 +1,5 @@
 #include "ToyLib.h"
+#include "KitCharacter/CharacterFactory.h"
 #include "KitCharacter/Behavior/StateGraphJson.h"
 #include "KitCharacter/Asset/CharacterAsset.h"
 #include "KitCharacter/Behavior/BehaviorJson.h"
@@ -16,6 +17,14 @@ static void CheckKanabo(toy::AssetManager& assets)
     boss.SetPosition(Vector3(3, 0, 1));
     auto mesh = assets.GetMesh(toy::Mount::Assets, "Rasetsumaru/Rasetsumaru.gltf");
     CHECK(mesh);
+    toy::kit::CharacterDesc definition;
+    definition.combat.emplace().hitboxes.front().bone = "Kanabo";
+    CHECK(toy::kit::character::ColliderModelIssue(definition, *mesh).empty());
+    definition.hurtboxes.front().bone = "UnknownPart";
+    CHECK(!toy::kit::character::ColliderModelIssue(definition, *mesh).empty());
+    definition.hurtboxes.front().bone = "Head";
+    definition.combat->windows.push_back({999, 0.f, 1.f, {"attack"}});
+    CHECK(!toy::kit::character::ColliderModelIssue(definition, *mesh).empty());
     toy::AnimationPlayer animation(mesh);
     animation.Play(3); // Sweep
     auto* weapon = boss.CreateComponent<toy::ColliderComponent>();

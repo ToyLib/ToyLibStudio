@@ -88,12 +88,39 @@ CharacterCreateInfo MakeNPCCreateInfo(const CharacterDesc& c)
     return body;
 }
 
+std::string ColliderModelIssue(const CharacterDesc& data, const toy::Mesh& mesh)
+{
+    const auto check = [&](const auto& parts) -> std::string
+    {
+        for (const auto& part : parts)
+        {
+            if (!part.bone.empty() && !mesh.BoneIndices().contains(part.bone))
+            {
+                return "Unknown collider bone: " + part.id + " / " + part.bone;
+            }
+        }
+        return {};
+    };
+    if (auto issue = check(data.hurtboxes); !issue.empty() || !data.combat)
+    {
+        return issue;
+    }
+    for (const auto& window : data.combat->windows)
+    {
+        if (static_cast<size_t>(window.clip) >= mesh.GetAnimationClips().size())
+        {
+            return "Unknown hit window clip: " + std::to_string(window.clip);
+        }
+    }
+    return check(data.combat->hitboxes);
+}
+
 bool ValidCharacterModel(toy::Application& app, const CharacterDesc& data)
 {
     auto* assets = app.GetAssetManager();
     const auto [mount, path] = assets->SplitPath(data.model);
     const auto mesh = assets->GetMesh(mount, path);
-    return mesh && ValidMotions(data, mesh->GetAnimationClips().size());
+    return mesh && ValidMotions(data, mesh->GetAnimationClips().size()) && ColliderModelIssue(data, *mesh).empty();
 }
 
 namespace {

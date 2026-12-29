@@ -9,6 +9,8 @@ namespace toy::kit::runtime { struct CharacterTemplate; }
 
 namespace toy::kit::character {
 
+// 空文字ならすべてのボーンと攻撃区間がモデル内に存在する。
+std::string ColliderModelIssue(const CharacterDesc& data, const toy::Mesh& mesh);
 bool ValidCharacterModel(toy::Application& app, const CharacterDesc& data);
 
 // シーンの定義解決時に一度だけ作成し、再出現時も同じテンプレートを使う。
