@@ -41,9 +41,9 @@ private:
     float mMissingTime{};
     bool mDefeated{}, mFinished{};
     void UpdateGuardian(float dt);
-    void RegroupAtSummit();
-    std::set<std::string> mLit;
-    void UpdateBeacons();
+    void BindGuardian();
+    void BindObjectiveHUD();
+    void CheckObjectives();
     void SkipRecruitmentGreeting();
     bool mGreetingSkipped{};
 

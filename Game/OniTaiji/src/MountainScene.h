@@ -1,0 +1,23 @@
+#pragma once
+
+#include "FieldScene.h"
+
+namespace onitaiji {
+
+class MountainScene final : public FieldScene
+{
+public:
+    MountainScene(std::shared_ptr<toy::kit::Inventory> items, std::shared_ptr<Guardians> guardians)
+        : FieldScene("Mountain", std::move(items), std::move(guardians))
+    {
+    }
+
+    void Update(float dt) override;
+
+private:
+    void RegroupAtSummit();
+    void UpdateBeacons();
+    std::set<std::string> mLit;
+};
+
+} // namespace onitaiji
