@@ -2,6 +2,10 @@
   "version": 1,
   "id": "OniTaiji.HisuiCompanion_Battle",
   "requiredActions": [
+    "ToyKit.TakeOff",
+    "ToyKit.Hover",
+    "ToyKit.Glide",
+    "ToyKit.Land",
     "ToyKit.Chase",
     "ToyKit.Observe",
     "OniTaiji.FeatherVolley",

@@ -56,10 +56,8 @@ public:
             return false;
         }
         mTarget = request.target->GetTargetHandle();
-        if (mFlight->enemy)
-        {
-            mFlight->fired = true;
-        }
+        mFlight->fired = true;
+        mCooldownSec = mFlight->enemy ? 3.f : request.State().combat.attackCooldownSec;
         return true;
     }
 
@@ -68,10 +66,17 @@ public:
         const auto* target = mTarget.Resolve();
         if (!target || !target->IsActive() || target->IsDefeated() || body.IsDefeated() ||
             !target->GetBodyCollider() || !target->GetBodyCollider()->GetEnabled() ||
-            (mFlight->enemy && (!body.Gravity()->AtAltitude() ||
-                                (!mCount && toy::kit::GetDistanceXZ(body, target->GetPosition()) <= 4.f))))
+            !body.Gravity()->AtAltitude())
         {
             return rt::ActionStatus::Cancelled;
+        }
+        if (!mCount)
+        {
+            const auto distance = toy::kit::GetDistanceXZ(body, target->GetPosition());
+            if (mFlight->enemy ? distance <= 4.f : distance < 6.f)
+            {
+                return rt::ActionStatus::Cancelled;
+            }
         }
         const float progress = body.MotionPlayer()->GetNormalizedTime();
         while (mCount < 3 && progress >= .38f + .12f * mCount)
@@ -100,10 +105,7 @@ public:
 
     std::string Finish(toy::kit::Character& body, const rt::ActionRun& run) noexcept override
     {
-        if (mFlight->enemy)
-        {
-            mFlight->cooldown.Start(3.f);
-        }
+        mFlight->cooldown.Start(mCooldownSec);
         return mAttack.Finish(body, run);
     }
 
@@ -112,6 +114,7 @@ private:
     std::shared_ptr<FeatherFlight> mFlight;
     toy::kit::TargetHandle mTarget;
     Vector3 mShotVector{};
+    float mCooldownSec{};
     int mCount{};
 };
 
@@ -124,7 +127,7 @@ inline void RegisterHisuiVolley(rt::CharacterRegistry& registry)
     registry.binders.emplace_back([](auto& bindings, toy::Application* app, auto& shooter, const auto& data)
     {
         const bool enemy = data.id == "Hisui" && data.role == toy::kit::CharacterRole::Enemy && data.flight;
-        const bool ally = data.id == "HisuiCompanion" && data.role == toy::kit::CharacterRole::Companion;
+        const bool ally = data.id == "HisuiCompanion" && data.role == toy::kit::CharacterRole::Companion && data.flight;
         if (!enemy && !ally)
         {
             return rt::CharacterRegistry::Resident{};
@@ -138,12 +141,12 @@ inline void RegisterHisuiVolley(rt::CharacterRegistry& registry)
         auto flight = std::make_shared<FeatherFlight>();
         flight->app = app;
         flight->enemy = enemy;
+        bindings.actions.at("ToyKit.TakeOff").canStart = [flight](const auto&, const auto&)
+        {
+            return flight->airborneSec == 0 && flight->cooldown.IsReady() && flight->recovery.IsReady();
+        };
         if (enemy)
         {
-            bindings.actions.at("ToyKit.TakeOff").canStart = [flight](const auto&, const auto&)
-            {
-                return flight->airborneSec == 0 && flight->cooldown.IsReady() && flight->recovery.IsReady();
-            };
             auto& melee = bindings.actions.at("ToyKit.Melee");
             melee.canStart = [flight, check = melee.canStart](const auto& body, const auto& request)
             {
@@ -163,15 +166,14 @@ inline void RegisterHisuiVolley(rt::CharacterRegistry& registry)
         flight->particles.flight = toy::kit::LoadParticle(paths, flight->asset.desc.particle);
         toy::kit::AttackTiming timing{.38f, .7f};
         timing.useHitbox = false;
-        const rt::AttackSpec attack{*index, enemy ? data.motions.custom.at("hover") : data.motions.idle, timing,
+        const rt::AttackSpec attack{*index, data.motions.custom.at("hover"), timing,
                                     false, toy::AnimFlags::None, true, false};
         auto& action = bindings.actions.at("OniTaiji.FeatherVolley");
         action.canStart = [app, flight](const auto& body, const rt::ActionRequest& request)
         {
             const auto* target = request.target;
             const Vector3 height(0, 1.2f, 0);
-            if (flight->enemy && (flight->fired || !flight->cooldown.IsReady() ||
-                                  !body.Gravity() || !body.Gravity()->AtAltitude()))
+            if (flight->fired || !flight->cooldown.IsReady() || !body.Gravity() || !body.Gravity()->AtAltitude())
             {
                 return false;
             }
@@ -189,25 +191,25 @@ inline void RegisterHisuiVolley(rt::CharacterRegistry& registry)
                 flight->shots.Deactivate();
                 return;
             }
-            if (flight->enemy)
+            flight->cooldown.Update(dt);
+            flight->recovery.Update(dt);
+            auto* gravity = shooter.Gravity();
+            if (gravity && gravity->IsAltitudeControlled())
             {
-                flight->cooldown.Update(dt);
-                flight->recovery.Update(dt);
-                auto* gravity = shooter.Gravity();
-                if (gravity && gravity->IsAltitudeControlled())
+                flight->airborneSec += dt;
+                if (flight->airborneSec >= 4.f)
                 {
-                    flight->airborneSec += dt;
-                    if (flight->airborneSec >= 4.f)
-                    {
-                        gravity->BeginLanding();
-                    }
+                    gravity->BeginLanding();
                 }
-                else if (flight->airborneSec > 0 && shooter.IsGrounded())
+            }
+            else if (flight->airborneSec > 0 && shooter.IsGrounded())
+            {
+                if (flight->enemy)
                 {
                     flight->recovery.Start(1.5f);
-                    flight->airborneSec = 0;
-                    flight->fired = false;
                 }
+                flight->airborneSec = 0;
+                flight->fired = false;
             }
             flight->shots.Update(dt, nullptr);
         }};

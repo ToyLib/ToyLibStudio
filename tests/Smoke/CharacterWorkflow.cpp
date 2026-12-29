@@ -702,7 +702,8 @@ void CheckRoleRoute(toy::Application& app, bool writing, CharacterRole role, boo
 }
 
 // 同じ距離から動かない敵を攻撃させ、初撃と30秒間の攻撃量を比較する。
-void CheckCompanionBattle(toy::Application& app, const std::string& id, const std::string& opponent)
+void CheckCompanionBattle(toy::Application& app, const std::string& id, const std::string& opponent,
+                          int hz = 60, float distance = 8.f, bool retarget = false)
 {
     auto make = [&](CharacterDesc data, Prefab* leader)
     {
@@ -716,6 +717,11 @@ void CheckCompanionBattle(toy::Application& app, const std::string& id, const st
         }
         return runtime;
     };
+    toy::Actor floor(&app);
+    auto* ground = floor.CreateComponent<toy::ColliderComponent>();
+    ground->SetFlags(toy::C_GROUND);
+    ground->GetBoundingVolume()->ComputeBoundingVolume(Vector3(70, -1, -40), Vector3(130, 0, 40));
+    floor.ComputeWorldTransform();
     auto hero = make(Open(oni, "Momotaro"), nullptr);
     auto& leader = hero->GetBody();
     leader.SetPosition(Vector3(97, 0, 0));
@@ -723,19 +729,40 @@ void CheckCompanionBattle(toy::Application& app, const std::string& id, const st
     foe.parameters.SetInt("maxHp", 10000);
     auto dummy = make(foe, &leader);
     auto& target = dummy->GetBody();
-    target.SetPosition(Vector3(100, 0, 8));
+    target.SetPosition(Vector3(100, 0, distance));
     auto ally = make(Open(oni, id), &leader);
     auto& body = ally->GetBody();
     body.SetPosition(Vector3(100, 0, 0));
+    const bool flying = id == "HisuiCompanion";
+    if (flying)
+    {
+        body.Gravity()->SetTickEnabled(true);
+    }
     // 初回の衝突検出より前に、生成位置からテスト配置へ全員の判定を更新する。
     app.GetActorManager()->Update(1.f / 60.f, false);
     app.GetPhysWorld()->Step();
+    if (flying)
+    {
+        // 登場位置から足裏が床に着くまで待ち、接地後の初手を比較する。
+        for (int i = 0; i < 60 && !body.IsGrounded(); ++i)
+        {
+            app.GetActorManager()->Update(1.f / 60.f, false);
+            app.GetPhysWorld()->Step();
+        }
+        CHECK(body.IsGrounded());
+    }
     ally->SetTarget(&target);
-    if (id == "InumaruCompanion" || id == "HisuiCompanion")
+    if (distance == 8 && (id == "InumaruCompanion" || flying))
     {
         const auto action = id == "InumaruCompanion" ? "OniTaiji.GuardRush" : "OniTaiji.FeatherVolley";
         const auto& spec = ally->Actions().actions.at(action);
-        CHECK(spec.create && spec.canStart(body, {.target = &target}));
+        CHECK(spec.create && spec.canStart(body, {.target = &target}) == !flying);
+        if (flying)
+        {
+            CHECK(body.Gravity()->BeginAltitudeControl(2.5f, 5.f, 5.f));
+            body.Gravity()->OnUpdate(.6f);
+            CHECK(spec.canStart(body, {.target = &target}));
+        }
         toy::Actor wall(&app);
         auto* obstacle = wall.CreateComponent<toy::ColliderComponent>();
         obstacle->SetFlags(toy::C_WALL);
@@ -745,21 +772,67 @@ void CheckCompanionBattle(toy::Application& app, const std::string& id, const st
         app.GetPhysWorld()->Step();
         CHECK(!spec.canStart(body, {.target = &target}));
         obstacle->SetEnabled(false);
+        if (flying)
+        {
+            body.Gravity()->BeginLanding();
+            body.Gravity()->OnUpdate(.6f);
+            CHECK(body.IsGrounded());
+        }
     }
     ally->Request({rt::Operation::Change, "Battle"});
     int first{}, hits{};
-    constexpr float kDt = 1.f / 60.f;
+    const float dt = 1.f / hz;
     auto tick = [&]
     {
-        ally->Update(kDt);
+        ally->Update(dt);
         app.GetPhysWorld()->Step();
-        app.GetActorManager()->Update(kDt, false);
+        app.GetActorManager()->Update(dt, false);
     };
     const int hp = target.GetStatus()->hp;
-    for (int frame = 1; frame <= 1800; ++frame)
+    if (distance != 8)
+    {
+        // 物理の押し戻しに先立って、指定した間合いでの判断だけを確認する。
+        if (distance == 5 && body.GetForward().z > 0)
+        {
+            // 後退は逃走方向に向いてから始まる。
+            body.SetRotation(Quaternion(Vector3::UnitY, Math::Pi));
+        }
+        body.SetPosition(Vector3(100, body.GetPosition().y, 0));
+        target.SetPosition(Vector3(100, 0, distance));
+        body.GetActorHandle().Resolve()->ComputeWorldTransform();
+        target.GetActorHandle().Resolve()->ComputeWorldTransform();
+        const bool inReach = distance <= 3 && distance <= body.MeleeReach(target.GetBodyCollider());
+        ally->Update(dt);
+        std::cout << "Ally distance=" << distance << " clip=" << body.MotionPlayer()->CurrentClip()
+                  << " reach=" << body.MeleeReach(target.GetBodyCollider()) << " state=" << ally->Machine().Current() << std::endl;
+        CHECK(body.Gravity()->IsAltitudeControlled() == (distance >= 6 && distance <= 10));
+        CHECK(body.IsAttacking() == inReach);
+        if (distance == 5 || distance == 11)
+        {
+            CHECK(distance == 5 ? body.GetPosition().z < 0 : body.GetPosition().z > 0);
+        }
+        return;
+    }
+    bool moved{};
+    int flights{};
+    for (int frame = 1; frame <= (retarget ? 3 : 30) * hz; ++frame)
     {
         const auto before = target.GetStatus()->hp;
+        const bool grounded = body.IsGrounded();
         tick();
+        if (flying && grounded && body.Gravity()->IsAltitudeControlled())
+        {
+            ++flights;
+        }
+        if (flying && body.IsAttacking())
+        {
+            CHECK(body.Gravity()->AtAltitude() && !body.IsAttackColliderActive());
+            if (retarget && !moved && body.MotionPlayer()->GetNormalizedTime() >= .45f)
+            {
+                target.SetPosition(Vector3(104, 0, 8));
+                moved = true;
+            }
+        }
         if (target.GetStatus()->hp < before)
         {
             if (!first)
@@ -770,6 +843,12 @@ void CheckCompanionBattle(toy::Application& app, const std::string& id, const st
         }
     }
     const int damage = hp - target.GetStatus()->hp;
+    if (retarget)
+    {
+        std::cout << "Ally re-aim Hz=" << hz << " hits=" << hits << " damage=" << damage << std::endl;
+        CHECK(moved && hits == 2 && damage == 6 && flights == 1 && body.IsGrounded());
+        return;
+    }
     target.SetCollisionEnabled(false);
     leader.SetPosition(Vector3(100, 0, -25));
     int recover{};
@@ -778,8 +857,8 @@ void CheckCompanionBattle(toy::Application& app, const std::string& id, const st
         tick();
         ++recover;
     }
-    std::cout << "Ally " << id << " " << opponent << " first=" << first * kDt << " hits=" << hits
-              << " damage=" << damage << " regroup=" << recover * kDt << std::endl;
+    std::cout << "Ally " << id << " " << opponent << " first=" << first * dt << " hits=" << hits
+              << " damage=" << damage << " flights=" << flights << " regroup=" << recover * dt << std::endl;
     CHECK(first && hits);
     if (id == "SarukichiCompanion")
     {
@@ -1584,6 +1663,10 @@ struct Workflow : toy::Application
         }
         for (int hz : {20, 60})
         {
+            for (float distance : {2.f, 3.f, 5.f, 6.f, 8.f, 10.f, 11.f})
+            {
+                CheckCompanionBattle(*this, "HisuiCompanion", "Orc", hz, distance, true);
+            }
             for (auto trial : {VolleyTrial::Still, VolleyTrial::Dodge, VolleyTrial::Obstacle,
                                VolleyTrial::Approach, VolleyTrial::Interrupt, VolleyTrial::Dog})
             {

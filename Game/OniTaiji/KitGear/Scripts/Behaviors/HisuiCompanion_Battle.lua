@@ -4,6 +4,7 @@ local Battle = {}
 function Battle:onEnter()
     self.action, self.wait, self.side = nil, 0, 1
     self.last, self.slash = nil, false
+    self.air, self.glide, self.retry = false, 0, false
 end
 
 function Battle:onTick(ctx, dt)
@@ -11,11 +12,39 @@ function Battle:onTick(ctx, dt)
         local status = ctx:status(self.action)
         if status == "Running" or status == "Suspended" then return end
         self.action = nil
-        self.wait = self.slash and 0 or ctx:param("attackCooldownSec")
+        if self.air then
+            ctx:request("ToyKit.Land")
+            self.air = false
+            return
+        end
         self.side = -self.side
     end
     local d = ctx:distance()
-    if not d then return end
+    local flight = ctx:trait("flight")
+    if flight == 2 then
+        if not d or d < 6 or d > 10 then
+            ctx:request("ToyKit.Land")
+        elseif self.glide > 0 then
+            self.glide = self.glide - dt
+            ctx:request("ToyKit.Glide", {x = self.side})
+        else
+            ctx:request("ToyKit.Hover")
+            local result, handle = ctx:request("OniTaiji.FeatherVolley")
+            if result == "Started" then
+                self.action = handle
+            elseif self.retry then
+                ctx:request("ToyKit.Land")
+            else
+                self.retry, self.glide = true, 0.5
+            end
+        end
+        return
+    end
+    if flight ~= 0 or not d then return end
+    -- 天井や遮蔽で撃てなかったら、離陸地点を変えてから再試行する。
+    if self.air then
+        self.air, self.wait = false, 0.5
+    end
     self.wait = math.max(0, self.wait - dt)
     if d >= 6 then
         self.last, self.slash = nil, false
@@ -39,13 +68,14 @@ function Battle:onTick(ctx, dt)
             self.last = d
         end
     elseif self.wait > 0 then
-        ctx:request("ToyKit.Observe")
+        ctx:request("ToyKit.Strafe", {x = self.side})
     else
-        local result, handle = ctx:request("OniTaiji.FeatherVolley")
-        if result == "Started" then
-            self.action = handle
+        -- 再使用待ちは個体側で降下中も進む。
+        if ctx:request("ToyKit.TakeOff") == "Started" then
+            self.air, self.glide, self.retry = true, 0, false
+            self.side = -self.side
         else
-            ctx:request("ToyKit.Strafe", {x = self.side})
+            ctx:request("ToyKit.Observe")
         end
     end
 end
