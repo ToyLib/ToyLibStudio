@@ -802,7 +802,7 @@ void CheckPlayerDesigner(toy::Application& app, bool draft)
     CHECK(test.Actions().Active().size() == 1 && test.Actions().Active().begin()->second.run.id == "ToyKit.Melee");
     const auto* motion = test.Body().MotionPlayer();
     CHECK(motion && motion->CurrentClip() == momotaro.ResolvePlayerMotions().attack);
-    CHECK(motion->GetFlags() == toy::AnimFlags::Trail);
+    CHECK(motion->GetFlags() == toy::AnimFlags::None);
     CHECK(!test.Body().IsAttackColliderActive());
     for (int frame = 0; frame < 120 && !test.Body().IsAttackColliderActive(); ++frame)
     {

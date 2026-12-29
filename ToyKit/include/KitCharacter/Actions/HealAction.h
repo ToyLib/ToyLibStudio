@@ -15,10 +15,15 @@ private:
     void OnActivate(Character& actor) override
     {
         auto& [player, skill] = this->State();
-        effect::Apply(skill.effects, actor);
-        const auto& [asset, particles] = player.assets.at(skill.projectile);
-        player.effects.push_back(std::make_unique<ProjectileEffect>(
-            *player.app, asset, particles.flight, actor.GetPosition()));
+        const auto report = effect::Apply(skill.effects, actor);
+        if (report.result != effect::Result::Success)
+        {
+            return;
+        }
+        if (auto visual = player.CreateEffect(skill.projectile, actor.GetPosition()))
+        {
+            player.effects.push_back(std::move(visual));
+        }
     }
 };
 

@@ -67,8 +67,9 @@ void SkeletalMeshComponent::TrailHistory::Update(float deltaTime, const TrailSty
 
     // フラグが消えたら記録だけをやめ、残りは順に消えるに任せる
     const auto& mats = player.Palette();
-    if (!mesh.mIsVisible || !mesh.GetOwner() || mats.empty() ||
-        !HasFlag(player.GetFlags(), AnimFlags::Trail))
+    const bool recording = mesh.IsTrailRecording();
+    remaining = std::max(0.f, remaining - deltaTime);
+    if (!mesh.mIsVisible || !mesh.GetOwner() || mats.empty() || !recording)
     {
         timer = 0.0f;
         return;

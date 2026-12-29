@@ -42,7 +42,7 @@
       "light": "SwordHit",
       "range": 3.0,
       "start": 0.52,
-      "trail": true,
+      "trail": false,
       "type": "Melee"
     },
     {
@@ -67,7 +67,7 @@
       "requireTarget": true,
       "resource": "MP",
       "start": 0.3499999940395355,
-      "trail": true,
+      "trail": false,
       "type": "FireProjectile"
     },
     {

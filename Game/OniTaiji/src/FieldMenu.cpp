@@ -1,4 +1,5 @@
 #include "FieldScene.h"
+#include "KitCharacter/Skills/PlayerSkills.h"
 #include "KitCharacter/Actions/AttackAction.h"
 #include <algorithm>
 #include <sstream>
@@ -283,7 +284,7 @@ void FieldScene::DefineUI()
                 return reason;
             }
             const auto name = MemberName(*target);
-            std::string feedback;
+            effect::AppliedEffects applied;
             if (request.magic)
             {
                 auto* caster = PlayerRuntime();
@@ -296,7 +297,7 @@ void FieldScene::DefineUI()
                 {
                     return Reason(report.result);
                 }
-                feedback = RecoveryMessage(name, report.effects);
+                applied = report.effects;
                 EmitSignal(Events::Skill::Used, {{"skillId", request.id}, {"targetId", key}});
             }
             else
@@ -307,16 +308,21 @@ void FieldScene::DefineUI()
                 {
                     return "使用できません。";
                 }
-                feedback = RecoveryMessage(name, report.effects);
+                applied = report.effects;
                 EmitSignal(Events::Item::Used, {{"itemId", request.id}, {"targetId", key}});
                 if (bag->Count(request.id) != count)
                 {
                     EmitSignal(Events::Inventory::Changed, {{"itemId", request.id}, {"count", std::int64_t(bag->Count(request.id))}});
                 }
             }
+            // メニュー中の連続使用は、対象ごとに一つの演出にまとめる。
+            if (applied.Amount(GameplayEffectType::HealHP) > 0)
+            {
+                mRecoveries[handle.InstanceId()] = {handle, nullptr};
+            }
             Hud().UpdateValues();
             CloseMenu(menu);
-            RefreshDetailMenu(request.menu, feedback);
+            RefreshDetailMenu(request.menu, RecoveryMessage(name, applied));
             return {};
         }
         return "対象がいません。";
@@ -324,6 +330,39 @@ void FieldScene::DefineUI()
     // MainMenu.json から Inventory と Magic を開く。C++ から直接開く PartyTarget も読み込んでおく。
     RequireMenu("MainMenu");
     RequireMenu("PartyTarget");
+}
+
+void FieldScene::UpdateRecoveries(float deltaTime)
+{
+    if (mRecoveries.empty())
+    {
+        return;
+    }
+    auto* player = PlayerRuntime();
+    const auto skills = player ? player->ResidentState<toy::kit::PlayerSkills<>>() : nullptr;
+    for (auto& [id, recovery] : mRecoveries)
+    {
+        auto* target = recovery.target.Resolve();
+        if (!skills || !target || !target->IsActive() || target->IsDefeated())
+        {
+            recovery.visual.reset();
+            continue;
+        }
+        const auto center = target->GetPosition();
+        if (!recovery.visual)
+        {
+            recovery.visual = skills->CreateEffect("Heal", center);
+        }
+        if (recovery.visual)
+        {
+            recovery.visual->Update(deltaTime, center);
+        }
+    }
+    std::erase_if(mRecoveries, [](const auto& entry)
+    {
+        const auto& visual = entry.second.visual;
+        return !visual || visual->IsExpired();
+    });
 }
 
 void FieldScene::ProcessInput(const toy::InputState& input)

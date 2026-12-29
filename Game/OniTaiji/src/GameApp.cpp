@@ -15,8 +15,20 @@ namespace game_entry::OniTaiji {
 namespace {
 void RegisterStatus(toy::kit::runtime::CharacterRegistry& registry)
 {
-    registry.binders.emplace_back([](auto& bindings, toy::Application*, auto&, const auto& data)
+    registry.binders.emplace_back([](auto& bindings, toy::Application*, toy::kit::Character& body, const auto& data)
     {
+        // HP が減った個体だけに、攻撃や飛行のモーションを変えずに残像を付ける。
+        body.OnDamaged().Connect([&body](const toy::kit::DamageEvent&)
+        {
+            if (auto* actor = body.GetActorHandle().Resolve())
+            {
+                if (auto* mesh = actor->GetComponent<toy::SkeletalMeshComponent>())
+                {
+                    constexpr float kDamageTrailSeconds{0.16f};
+                    mesh->PlayTrail(kDamageTrailSeconds);
+                }
+            }
+        });
         if (data.role == toy::kit::CharacterRole::Companion &&
             (data.id == "InumaruCompanion" || data.id == "SarukichiCompanion"))
         {

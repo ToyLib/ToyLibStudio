@@ -17,7 +17,7 @@ constexpr size_t MAX_SKELETON_BONES = 96;
 
 //------------------------------------------------------------
 // TrailStyle
-//  - 残像の見た目。AnimFlags::Trail 付きで再生している間だけ記録する
+//  - 残像の見た目。AnimFlags::Trail の再生中または PlayTrail の指定期間に記録する
 //  - color は残像の加算色。記録してから時間が経つほど暗くなる。
 //------------------------------------------------------------
 struct TrailStyle
@@ -58,6 +58,12 @@ public:
     AnimationPlayer* Animation() { return mAnimPlayer.get(); }
     const AnimationPlayer* Animation() const { return mAnimPlayer.get(); }
 
+    // 再生クリップを変えずに残像を記録する。再指定時は残り時間を更新する。
+    void PlayTrail(float seconds) { mTrail.remaining = std::max(0.f, seconds); }
+    bool IsTrailRecording() const
+    {
+        return mAnimPlayer && (mTrail.remaining > 0.f || HasFlag(mAnimPlayer->GetFlags(), AnimFlags::Trail));
+    }
     void SetTrailStyle(const TrailStyle& style) { mTrailStyle = style; }
 
 private:
@@ -75,6 +81,7 @@ private:
     {
         std::deque<TrailSample> samples;
         float timer{};
+        float remaining{};
         void Update(float dt, const TrailStyle& style, const AnimationPlayer& player,
                     const SkeletalMeshComponent& mesh);
     };

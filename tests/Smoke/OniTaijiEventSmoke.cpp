@@ -1,10 +1,12 @@
 #include "KitUI/DetailListActor.h"
 #include "Physics/PhysWorld.h"
+#include "Movement/AgentMoveComponent.h"
 #include "Physics/GravityComponent.h"
 #include "KitCore/FlowProject.h"
 #include <algorithm>
 #include "KitScene/SceneLayoutDocument.h"
 #include "Graphics/Mesh/MeshComponent.h"
+#include "Graphics/Mesh/SkeletalMeshComponent.h"
 #include "Asset/Geometry/Mesh.h"
 #include "Graphics/Sprite/TextSpriteComponent.h"
 #include "KitUI/HUD/HudWidgets.h"
@@ -835,6 +837,38 @@ int main(int argc, char** argv)
     {
         step();
     }
+    if (mode == "--damage-trail")
+    {
+        const auto party = snow->PartyMembers();
+        const auto opponents = enemies();
+        CHECK(party.size() == 2 && !opponents.empty());
+        auto mesh = [](TargetHandle handle)
+        {
+            return handle.Resolve()->GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>();
+        };
+        for (auto target : {party.front(), party.back(), opponents.front()})
+        {
+            CHECK(mesh(target) && !mesh(target)->IsTrailRecording());
+            target.Resolve()->ReceiveHit({{"damage", 0}});
+            CHECK(!mesh(target)->IsTrailRecording());
+            target.Resolve()->ReceiveHit({{"damage", 1}});
+            CHECK(mesh(target)->IsTrailRecording());
+        }
+        step();
+        step();
+        toy::RenderQueue queue;
+        mesh(party.front())->GatherRenderItems(queue);
+        CHECK(std::ranges::any_of(queue.Items(), [](const auto& item) { return item.blend == toy::BlendMode::Additive; }));
+        for (int i = 0; i < 12; ++i)
+        {
+            step();
+        }
+        CHECK(!mesh(party.front())->IsTrailRecording());
+        app.Shutdown();
+        fs::remove_all(temp);
+        std::cout << "Damage trails passed" << std::endl;
+        return 0;
+    }
     for (int i = 0; i < 120 && snow->Phases().Current() == "Exploration"; ++i)
     {
         auto live = enemies();
@@ -1419,6 +1453,20 @@ int main(int argc, char** argv)
         CHECK(page->Entries()[0].label == "桃太郎" && page->Entries()[1].label == "犬丸");
         return page;
     };
+    auto recoveryCount = [&]
+    {
+        int count{};
+        for (auto handle : actors->ActorsWith<toy::AgentMoveComponent>())
+        {
+            auto* actor = handle.Resolve();
+            if (actor && !actor->GetComponent<toy::ColliderComponent>() &&
+                dynamic_cast<Projectile*>(Probe::FromActor(actor)))
+            {
+                ++count;
+            }
+        }
+        return count;
+    };
     auto* choice = targets();
     CHECK(!choice->Entries()[0].enabled && choice->Entries()[1].enabled && choice->Entries()[1].value == "HP 70 / 100");
     pressMenu(toy::Button::A);
@@ -1453,6 +1501,13 @@ int main(int argc, char** argv)
     pressMenu(toy::Button::B);
     pressMenu(toy::Button::B);
     CHECK(!ui->IsGamePaused());
+    // 桃を3回使っても同一対象の演出は一つにまとめる。
+    CHECK(recoveryCount() == 2);
+    for (int i = 0; i < 46; ++i)
+    {
+        step();
+    }
+    CHECK(recoveryCount() == 0);
     const auto playerId = std::to_string(party.front().InstanceId());
     CHECK(itemTargets == std::vector<std::string>({std::to_string(party.back().InstanceId()), playerId, playerId}));
     CHECK(counts == std::vector<int>({peachCount-1, peachCount-2, peachCount-3}));
@@ -1506,6 +1561,7 @@ int main(int argc, char** argv)
     CHECK(returned->Hud().Gauge("MagicCooldown")->Ratio() == 0.f);
     pressMenu(toy::Button::B);
     pressMenu(toy::Button::B);
+    CHECK(recoveryCount() == 1 && ally->GetStatus()->hp == 75);
     CHECK(spells == 1 && !ui->IsGamePaused() && app.Items().Count("Peach") == peachCount-3);
     step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::X}));
     CHECK(!body->IsAttacking() && returned->Hud().Gauge("MagicCooldown")->Ratio() > 0.f);

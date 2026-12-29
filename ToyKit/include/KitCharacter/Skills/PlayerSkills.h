@@ -84,6 +84,18 @@ class PlayerSkills
     }
 
 public:
+    // 読み込み済みの技の飛翔体を、攻撃判定や消費を伴わない演出として生成する。
+    std::unique_ptr<ProjectileEffect> CreateEffect(const std::string& id, const Vector3& center) const
+    {
+        const auto it = assets.find(id);
+        if (it == assets.end())
+        {
+            return {};
+        }
+        const auto& [asset, particles] = it->second;
+        return std::make_unique<ProjectileEffect>(*app, asset, particles.flight, center);
+    }
+
     Character& Body() const { return body; }
 
     PlayerSkills(Application* application, Character& actor, const CharacterDesc& data)
