@@ -37,6 +37,19 @@ return Watch
 | [Distance](../../ToyKit/Assets/Scripts/Utilities/Distance.lua) | `within(d, radius)` は半径以内で true。`band(d, near, far)` は "near"、"inside"、"far" を返し、両端を "inside" に含める。対象なし（nil または負値）ならそれぞれ false、nil。`following(d, moving, start, stop)` は停止中なら開始距離を、追従中なら停止距離を超えている間 true。 |
 | [ActionWait](../../ToyKit/Assets/Scripts/Utilities/ActionWait.lua) | `poll(ctx, handle)` は待機の要否、状態、経過時間、終了理由を返す。Running と Suspended では待機を続ける。ハンドルがなければ false, "Unknown" を返す。 |
 
+## 飛行状態
+
+飛行設定のあるキャラクターは `local Flight = require("ToyKit.Utilities.Flight")` を読み込み、`ctx:trait("flight")` と比較できます。
+
+| 定数 | 意味 |
+|---|---|
+| Flight.Grounded | 接地中 |
+| Flight.Adjusting | 離陸中または地表に合わせて高度調整中 |
+| Flight.AtAltitude | 目標高度に到達 |
+| Flight.Descending | 着地に向けた降下中または自由落下中 |
+
+高度制御による昇降中は行動の Tick が止まります。状態遷移と常駐処理は続きます。
+
 ## モジュールの読み込み
 
 - `require("ToyKit.Utilities.Timer")` は [標準の Utilities フォルダ](../../ToyKit/Assets/Scripts/Utilities) を参照します。`require("Timer")` は Behavior と同じフォルダの Timer.lua を参照します。読み込み結果は Lua 環境ごとにそれぞれの名前で保持されます。

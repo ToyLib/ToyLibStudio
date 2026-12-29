@@ -1,3 +1,4 @@
+local Flight = require("ToyKit.Utilities.Flight")
 ---@type StateBehavior
 local Battle = {}
 
@@ -22,7 +23,7 @@ function Battle:onTick(ctx, dt)
     end
     local d = ctx:distance()
     local flight = ctx:trait("flight")
-    if flight == 2 then
+    if flight == Flight.AtAltitude then
         -- 遷移直後は上昇中の場合もある。高度が安定した最初の判断で引き継ぐ。
         if not self.air then
             self.air, self.adjust = true, 1.2
@@ -55,7 +56,7 @@ function Battle:onTick(ctx, dt)
         end
         return
     end
-    if flight ~= 0 or not d then return end
+    if flight ~= Flight.Grounded or not d then return end
     -- 天井や遮蔽で撃てなかったら、離陸地点を変えてから再試行する。
     if self.air then
         self.air, self.wait, self.adjust = false, 0.5, 0

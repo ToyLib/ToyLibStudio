@@ -1,3 +1,4 @@
+local Flight = require("ToyKit.Utilities.Flight")
 ---@type StateBehavior
 local Battle = {}
 
@@ -22,10 +23,10 @@ function Battle:onTick(ctx, dt)
         end
     end
 
-    if self.air and flight == 0 then
+    if self.air and flight == Flight.Grounded then
         self.air, self.recovery = false, 1.5
     end
-    if flight == 2 then
+    if flight == Flight.AtAltitude then
         if not d or d <= 4 or self.shot then
             ctx:request("ToyKit.Land")
         elseif self.glide > 0 then
@@ -44,7 +45,7 @@ function Battle:onTick(ctx, dt)
         end
         return
     end
-    if flight ~= 0 or not d then return end
+    if flight ~= Flight.Grounded or not d then return end
     self.wait = math.max(0, self.wait - dt)
     self.recovery = math.max(0, self.recovery - dt)
     if self.recovery > 0 then

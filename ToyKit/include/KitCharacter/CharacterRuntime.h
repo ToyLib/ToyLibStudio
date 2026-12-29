@@ -71,6 +71,7 @@ private:
     void ConfigureCombat(const CharacterDesc& data, character::EnemyTargeting targeting,
                          Prefab* player, character::CompanionDesc distances);
     std::function<void(float)> sense;
+    bool mFlyingCompanion{};
     bool regrouping{};
     bool attacked{};
     bool dialogue{};

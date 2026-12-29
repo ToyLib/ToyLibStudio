@@ -1,3 +1,4 @@
+local Flight = require("ToyKit.Utilities.Flight")
 local Distance = require("ToyKit.Utilities.Distance")
 
 ---@type StateBehavior
@@ -22,7 +23,7 @@ function Follow:onTick(ctx, dt)
     local stop = ctx:param("stopDistance")
     local flight = ctx:trait("flight")
     self.moving = Distance.following(d, self.moving, ctx:param("followDistance"), stop)
-    if flight == 2 then
+    if flight == Flight.AtAltitude then
         if self.moving then
             stopHover(self, ctx)
             if self.sliding and ctx:trait("travelXZ") < 0.001 then
@@ -51,7 +52,7 @@ function Follow:onTick(ctx, dt)
         end
         return
     end
-    if flight ~= 0 then return end
+    if flight ~= Flight.Grounded then return end
     if self.flying then
         -- 天井や被弾で降ろされた直後は、歩いて離陸地点を変える。
         stopHover(self, ctx)
