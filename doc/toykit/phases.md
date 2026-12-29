@@ -172,3 +172,7 @@ cmake --build build --target OniTaijiEventSmoke StarRelaySmoke
 ### Once グループの継続
 
 同じ Spawner が連続して Once の間は出現、撃破、消失を保持し、後のフェーズで目標になった場合もその条件で撃破を集計する。Once を離れるか Start で再開始すると破棄する。IScene は進行中に PhaseController::UpdateObjectives を呼ぶ。MissingGroup(秒) は未配置、出現数不足、撃破条件を満たさない消失が指定時間続いたグループの ID を返す。猶予時間と失敗時の表示はゲームが決める。
+
+### インタラクション対象の識別
+
+ScenePlacements::objectTypes は静的オブジェクトの配置 ID と定義 ID をそれぞれ定義 ID に対応付ける。ValidateInteractions にはこの対応表を渡す。CanConfigureInteraction、InteractionEnabled、SetInteractionEnabled には NPC なら空文字、静的オブジェクトなら定義 ID を渡す。NPC のみ Present を必須とし、静的オブジェクトの個別指定は定義単位の設定に優先する。

@@ -500,10 +500,15 @@ struct PhaseEditor
         ImGui::PushID(selected.c_str());
         auto& phase = Phases().at(selected);
         std::vector<std::string> targets;
+        const auto objectType = [this](const std::string& id)
+        {
+            const auto& types = draft.placements.objectTypes;
+            return types.contains(id) ? types.at(id) : std::string{};
+        };
         for (auto it = phase.interactions.begin(); it != phase.interactions.end();)
         {
             if (draft.placements.interactions.contains(it->first) &&
-                (it->first.starts_with("Object/") || draft.placements.interactions.at(it->first).IsCollect() || phase.Present(it->first)))
+                phase.CanConfigureInteraction(it->first, objectType(it->first)))
             {
                 ++it;
                 continue;
@@ -522,17 +527,16 @@ struct PhaseEditor
         }
         for (const auto& [id, spec] : draft.placements.interactions)
         {
-            if (!spec.IsCollect() && !id.starts_with("Object/") && !phase.Present(id))
+            const auto type = objectType(id);
+            if (!phase.CanConfigureInteraction(id, type))
             {
                 continue;
             }
-            if (!spec.IsCollect() && phase.Present(id))
+            if (type.empty() && !spec.IsCollect() && phase.Present(id))
             {
                 targets.push_back(id);
             }
             ImGui::PushID(id.c_str());
-            const auto& types = draft.placements.collectibleTypes;
-            const auto type = types.contains(id) ? types.at(id) : std::string{};
             bool enabled = phase.InteractionEnabled(id, spec, type);
             if (ImGui::Checkbox(id.c_str(), &enabled))
             {

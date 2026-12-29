@@ -209,15 +209,20 @@ bool PhaseDefinition::Present(const std::string& id) const
     return it != npcs.end() && it->second == NPCState::Present;
 }
 
+bool PhaseDefinition::CanConfigureInteraction(const std::string& target, const std::string& objectType) const
+{
+    return !target.empty() && (!objectType.empty() || Present(target));
+}
+
 void PhaseDefinition::SetInteractionEnabled(const std::string& target, const InteractionSpec& base,
                                             bool enabled, const std::string& type)
 {
-    if (target.empty() || (type.empty() && !target.starts_with("Object/") && !base.IsCollect() && !Present(target)))
+    if (!CanConfigureInteraction(target, type))
     {
         throw std::invalid_argument("Invalid interaction target: " + target);
     }
     const bool inherited = !type.empty() && target != type
-        ? InteractionEnabled(type, base) : base.enabled;
+        ? InteractionEnabled(type, base, type) : base.enabled;
     if (enabled == inherited)
     {
         interactions.erase(target);
@@ -231,7 +236,7 @@ void PhaseDefinition::SetInteractionEnabled(const std::string& target, const Int
 bool PhaseDefinition::InteractionEnabled(const std::string& target, const InteractionSpec& base,
                                          const std::string& type) const
 {
-    if (type.empty() && !target.starts_with("Object/") && !base.IsCollect() && !Present(target))
+    if (!CanConfigureInteraction(target, type))
     {
         return false;
     }
@@ -250,13 +255,15 @@ bool PhaseDefinition::InteractionEnabled(const std::string& target, const Intera
 }
 
 void PhaseDesc::ValidateInteractions(const std::map<std::string, InteractionSpec>& placements,
+                                     const std::map<std::string, std::string>& objectTypes,
                                      const std::function<bool(const std::string&)>& hasScenario) const
 {
     for (const auto& [id, phase] : phases)
     {
         for (const auto& [target, enabled] : phase.interactions)
         {
-            if (!placements.contains(target) || (!target.starts_with("Object/") && !placements.at(target).IsCollect() && !phase.Present(target)))
+            const auto type = objectTypes.find(target);
+            if (!placements.contains(target) || !phase.CanConfigureInteraction(target, type == objectTypes.end() ? "" : type->second))
             {
                 throw std::invalid_argument(id + ": Invalid interaction placement: " + target);
             }

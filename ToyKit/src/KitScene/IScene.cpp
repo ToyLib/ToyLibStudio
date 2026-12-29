@@ -544,15 +544,18 @@ void IScene::StartPhases(const SceneDefinitionResolver& resolver)
             if (const auto* layout = GetSceneLayoutDesc())
             {
                 auto placements = mCharacters.Interactions(*layout);
+                std::map<std::string, std::string> objectTypes;
                 for (const auto& item : layout->staticObjects)
                 {
                     if (auto it = mObjectInteractions.find(item.type); it != mObjectInteractions.end())
                     {
+                        objectTypes.emplace(item.type, item.type);
+                        objectTypes.emplace(item.targetId, item.type);
                         placements.emplace(item.type, it->second);
                         placements.emplace(item.targetId, it->second);
                     }
                 }
-                phases->ValidateInteractions(placements, [this](const auto& id) {
+                phases->ValidateInteractions(placements, objectTypes, [this](const auto& id) {
                     return GetScenario(id).eventID == id;
                 });
             }

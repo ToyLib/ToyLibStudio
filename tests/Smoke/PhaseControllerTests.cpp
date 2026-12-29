@@ -57,7 +57,7 @@ static void CheckField(const std::string& scene, const std::string& scenario)
         }
         CHECK(count == 3);
     }
-    document.ValidateInteractions(interactions, [&](const auto& id) { return id == scenario; });
+    document.ValidateInteractions(interactions, {{"Object/Peach", "Object/Peach"}}, [&](const auto& id) { return id == scenario; });
     for (const auto& [id, phase] : document.phases)
         CHECK(phase.events.size() == (id == "MasterEvent" ? 1u : 0u));
 
