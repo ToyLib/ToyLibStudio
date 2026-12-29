@@ -31,7 +31,8 @@ enum class Phase { Enter, Suspend, Resume, Exit };
 class CharacterStateMachine
 {
 public:
-    using Notify = std::function<void(const std::string&, Phase)>;
+    // 確定した Change の Exit だけ遷移先と原因を渡す。
+    using Notify = std::function<void(const std::string&, Phase, const Transition*)>;
     void Start(std::string initial, std::set<std::string> ids, Notify notify);
     bool Apply(const Transition& transition);
     void Advance(float dt) { frames.back().elapsed += dt; }
