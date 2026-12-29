@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ToyKit.h"
+#include "Guardians.h"
 #include "KitScene/SceneLayoutDesc.h"
 #include "KitScenario/DialogueController.h"
 
@@ -12,8 +13,9 @@ class FieldScene : public toy::kit::IScene
 public:
     // GameFlow::CreateScene から登録 ID が渡される。IScene はこの ID で
     // KitGear/Scenes/Field または KitGear/Scenes/Snow の定義を選ぶ。
-    explicit FieldScene(std::string id = "Field", std::shared_ptr<toy::kit::Inventory> inventory = {})
-        : IScene(std::move(id)), bag(std::move(inventory))
+    explicit FieldScene(std::string id = "Field", std::shared_ptr<toy::kit::Inventory> inventory = {},
+                        std::shared_ptr<Guardians> guardians = std::make_shared<Guardians>())
+        : IScene(std::move(id)), bag(std::move(inventory)), mGuardians(std::move(guardians))
     {
         if (bag)
         {
@@ -35,6 +37,7 @@ private:
 protected:
     std::string MemberName(const toy::kit::Character& member) const;
     std::shared_ptr<toy::kit::Inventory> bag;
+    std::shared_ptr<Guardians> mGuardians;
     void DefineUI() override;
     // フィールドを離れるときにデバッグ描画を消す。
     void UnloadScene() override;

@@ -7,8 +7,8 @@ namespace onitaiji {
 class MountainScene final : public FieldScene
 {
 public:
-    explicit MountainScene(std::shared_ptr<toy::kit::Inventory> items)
-        : FieldScene("Mountain", std::move(items)) {}
+    explicit MountainScene(std::shared_ptr<toy::kit::Inventory> items, std::shared_ptr<Guardians> guardians)
+        : FieldScene("Mountain", std::move(items), std::move(guardians)) {}
 
     void Update(float dt) override
     {

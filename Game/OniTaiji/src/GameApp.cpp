@@ -33,6 +33,7 @@ std::string Application::ConfigureGame(toy::kit::GameFlow& flow)
     using namespace toy::kit;
     // StartProject が既定値と作品イベントを登録した後、GameFlow.json を読む前に呼ばれる。
     // KitGear/Items の定義を使って所持品を作り、各 FieldScene に同じインスタンスを渡す。
+    session.guardians = std::make_shared<onitaiji::Guardians>();
     session.inventory = std::make_shared<Inventory>(ProjectDefinitions().Items());
 
     // GameFlow::Update がフェードイン完了時に Ready を通知する。タイトルに戻った時点で所持品を空にする。
@@ -44,21 +45,22 @@ std::string Application::ConfigureGame(toy::kit::GameFlow& flow)
         if (flow.CurrentRegisteredID() == onitaiji::TitleScene::SceneID)
         {
             session.inventory->Clear();
+            session.guardians->Clear();
         }
     });
     // Title と Prologue は専用の型を登録する。StartProject はフローに残った未登録 ID
     // （Field、Snow）を SetDefaultFlowScene の生成関数に渡す。
     flow.RegisterScene<onitaiji::TitleScene>();
     flow.RegisterScene<onitaiji::PrologueScene>();
-    flow.RegisterScene("Mountain", [items = session.inventory]
+    flow.RegisterScene("Mountain", [items = session.inventory, guardians = session.guardians]
     {
-        return std::make_unique<onitaiji::MountainScene>(items);
+        return std::make_unique<onitaiji::MountainScene>(items, guardians);
     });
-    flow.RegisterScene("Onigashima", [&flow, items = session.inventory]
+    flow.RegisterScene("Onigashima", [&flow, items = session.inventory, guardians = session.guardians]
     {
-        return std::make_unique<onitaiji::OnigashimaScene>(items, flow.CurrentRegisteredID() == "Onigashima");
+        return std::make_unique<onitaiji::OnigashimaScene>(items, guardians, flow.CurrentRegisteredID() == "Onigashima");
     });
-    SetDefaultFlowScene<onitaiji::FieldScene>(session.inventory);
+    SetDefaultFlowScene<onitaiji::FieldScene>(session.inventory, session.guardians);
 
     // ToyKit のポーズメニューからタイトルへ戻るときの遷移先。フィールドの MainMenu とは別に扱う。
     flow.EnablePauseMenu({.titleScene = onitaiji::TitleScene::SceneID});
