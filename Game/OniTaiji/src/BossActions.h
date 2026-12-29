@@ -1,5 +1,7 @@
 #pragma once
 
+#include "CompanionCombat.h"
+
 #include "KitCharacter/Actions/AttackAction.h"
 #include "KitCharacter/Module/CharacterRegistry.h"
 #include "KitGameplay/MovementUtil.h"
@@ -71,9 +73,28 @@ inline void RegisterBossActions(rt::CharacterRegistry& registry)
         registry.RegisterAction(std::move(spec));
         registry.binders.emplace_back([owner, id, motion](auto& bindings, toy::Application* app, auto&, const auto& data)
         {
-            if (data.id != owner || data.role != toy::kit::CharacterRole::Enemy || !data.combat)
+            const bool enemy = data.id == owner && data.role == toy::kit::CharacterRole::Enemy;
+            const bool ally = owner == "Sarukichi" && data.id == "SarukichiCompanion" &&
+                              data.role == toy::kit::CharacterRole::Companion &&
+                              (motion == "TripleThrust" || motion == "SpinSweep");
+            if ((!enemy && !ally) || !data.combat)
             {
                 return rt::CharacterRegistry::Resident{};
+            }
+            if (ally && motion == "TripleThrust")
+            {
+                // 回り込む側に壁があるときは Lua 側で反転させる。
+                bindings.actions.at("ToyKit.Strafe").canStart = [app](const auto& body, const rt::ActionRequest& r)
+                {
+                    if (!r.target)
+                    {
+                        return false;
+                    }
+                    const auto forward = DirectionTowardPointXZ(body, r.target->GetPosition());
+                    const auto origin = body.GetPosition() + Vector3(0, 1, 0);
+                    const auto side = Vector3(forward.z, 0, -forward.x) * r.offset.x;
+                    return ClearAttackPath(*app, body, origin, origin + side);
+                };
             }
             auto* assets = app->GetAssetManager();
             const auto [mount, path] = assets->SplitPath(data.model);

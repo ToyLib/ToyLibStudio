@@ -54,30 +54,64 @@
   "combat": {
     "hitboxes": [
       {
-        "id": "attack",
-        "bone": "",
+        "id": "staff",
+        "bone": "Staff",
         "box": {
           "offset": [
             0,
             0,
-            2
+            0
           ],
           "scale": [
-            1,
-            1.85,
-            2
+            0.54,
+            3.96,
+            0.54
           ]
         }
       }
     ],
     "hitParameters": {
-      "damage": 10
+      "damage": 4
     },
     "knockback": {
       "distance": 1.2000000476837158,
       "duration": 0.15000000596046448,
       "enabled": false
-    }
+    },
+    "windows": [
+      {
+        "clip": 3,
+        "start": 0.22,
+        "end": 0.34,
+        "hitboxes": [
+          "staff"
+        ]
+      },
+      {
+        "clip": 3,
+        "start": 0.425,
+        "end": 0.505,
+        "hitboxes": [
+          "staff"
+        ]
+      },
+      {
+        "clip": 3,
+        "start": 0.615,
+        "end": 0.79,
+        "hitboxes": [
+          "staff"
+        ]
+      },
+      {
+        "clip": 4,
+        "start": 0.22,
+        "end": 0.68,
+        "hitboxes": [
+          "staff"
+        ]
+      }
+    ]
   },
   "enableGroundPose": false,
   "footstepSound": "ToyKit/SE/Walk.wav",

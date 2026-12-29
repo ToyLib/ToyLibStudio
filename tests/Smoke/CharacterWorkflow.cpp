@@ -745,6 +745,10 @@ void CheckCompanionBattle(toy::Application& app, const std::string& id, const st
     std::cout << "Ally " << id << " " << opponent << " first=" << first * kDt << " hits=" << hits
               << " damage=" << damage << " regroup=" << recover * kDt << std::endl;
     CHECK(first && hits);
+    if (id == "SarukichiCompanion")
+    {
+        CHECK(hits >= 3 && hits <= 30 && damage == hits * 4);
+    }
     if (id == "HisuiCompanion")
     {
         CHECK(hits >= 6 && damage == hits * 3);
