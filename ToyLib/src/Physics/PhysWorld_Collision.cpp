@@ -3,6 +3,7 @@
 //  Collider 管理 / ペア走査 / 衝突コールバック
 //=============================================================================
 #include "Physics/PhysWorld.h"
+#include "Physics/GravityComponent.h"
 
 #include "Physics/ColliderComponent.h"
 #include "Engine/Core/Application.h"
@@ -196,7 +197,14 @@ bool CollisionResolver::Apply(Actor& actor) const
     {
         return false;
     }
-    actor.SetPosition(actor.GetPosition() + mPush);
+    // 接触による水平補正も、通常移動と同じく急斜面を横切らせない。
+    const auto goal = actor.GetPosition() + mPush;
+    const auto next = mPush.y == 0.f ? GravityComponent::LimitTerrainMove(actor, goal) : goal;
+    if ((next - actor.GetPosition()).LengthSq() == 0.f)
+    {
+        return false;
+    }
+    actor.SetPosition(next);
     return true;
 }
 

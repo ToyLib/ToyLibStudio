@@ -267,6 +267,23 @@ int main(int argc, char** argv)
                           << " " << flow.CurrentScene()->Hud().Text("Objective")->GetText() << std::endl;
                 confirm();
             }
+            if (mode == "--boss" && uphill && z == 14)
+            {
+                // 中腹で翡翠だけが登山口に取り残され続ける状況を作る。
+                auto* bird = flow.CurrentScene()->PartyMembers().at(2).Resolve();
+                int wait{};
+                for (; wait < 100; ++wait)
+                {
+                    bird->SetPosition(Vector3(2, 0, 51));
+                    step();
+                    if ((bird->GetPosition() - hero.GetPosition()).Length() < 8.f)
+                    {
+                        break;
+                    }
+                }
+                std::cout << "Mountain Hisui recovery=" << wait * .05f << std::endl;
+                CHECK(wait > 0 && wait < 100);
+            }
             if (mode == "--boss" && uphill && (i % 5 == 0 || i == 31))
             {
                 const auto party = flow.CurrentScene()->PartyMembers();
@@ -433,6 +450,19 @@ int main(int argc, char** argv)
                 CHECK(foot.y >= surface.y - .02f);
             }
             CHECK(hero->GetPosition().x > -5.f && hero->GetPosition().x < 2.f);
+            // 中腹で接地した地点を保存し、強制的に地表を抜けた場合も復帰する。
+            hero->SetPosition(trail);
+            for (int i = 0; i < 12; ++i)
+            {
+                step();
+            }
+            CHECK(hero->IsGrounded());
+            hero->SetPosition(trail - Vector3(0, 5, 0));
+            for (int i = 0; i < 12; ++i)
+            {
+                step();
+            }
+            CHECK(hero->IsGrounded() && (hero->GetPosition() - trail).Length() < 1.2f);
             hero->SetPosition(spawn);
             step();
         }

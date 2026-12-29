@@ -1,6 +1,7 @@
 #pragma once
 
 #include "FieldScene.h"
+#include <deque>
 
 namespace onitaiji {
 
@@ -15,6 +16,9 @@ public:
     void Update(float dt) override;
 
 private:
+    void TrackTrail(float dt);
+    std::deque<Vector3> mTrail{};
+    float mSeparated{};
     void RegroupAtSummit();
     void UpdateBeacons();
     std::set<std::string> mLit;

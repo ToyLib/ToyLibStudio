@@ -1,13 +1,77 @@
 #include "MountainScene.h"
+#include "Physics/PhysWorld.h"
+#include "Engine/Core/Application.h"
 #include <algorithm>
 
 namespace onitaiji {
 
 void MountainScene::Update(float dt)
 {
+    TrackTrail(dt);
     UpdateBeacons();
     RegroupAtSummit();
     FieldScene::Update(dt);
+}
+
+void MountainScene::TrackTrail(float dt)
+{
+    if (!mPlayer || mPlayer->IsDefeated())
+    {
+        return;
+    }
+    // 山岳は一枚の高さマップ。岩や仲間の頭を復帰地点に含めない。
+    const auto& world = *GetApp()->GetPhysWorld();
+    const auto position = mPlayer->GetPosition();
+    toy::GroundHit hit;
+    const bool onMap = world.Terrain().HighestAt(position, hit);
+    if (!mTrail.empty() && (!onMap || position.y < hit.y - 1.f))
+    {
+        mPlayer->SetPosition(mTrail.back());
+        return;
+    }
+    // 入力後は重力更新より先に水平位置が進む。歩ける段差内なら地形の高さで記録する。
+    if (onMap && mPlayer->IsGrounded() && world.Ground().IsWalkable(hit) &&
+        std::abs(position.y - hit.y) <= mPlayer->Gravity()->GetMaxStepUp() &&
+        (mTrail.empty() || (mTrail.back() - position).LengthSq() >= 1.f))
+    {
+        mTrail.emplace_back(position.x, hit.y, position.z);
+        if (mTrail.size() > 16)
+        {
+            mTrail.pop_front();
+        }
+    }
+
+    auto* bird = dynamic_cast<toy::kit::Character*>(PlacedPrefab("HisuiCompanion").Resolve());
+    if (!bird || !bird->Gravity() || bird->IsDefeated() || !bird->IsActive())
+    {
+        mSeparated = 0.f;
+        return;
+    }
+    // 通常の迂回を優先し、長時間取り残された場合だけ通過済みの山道へ戻す。
+    const auto delta = bird->GetPosition() - position;
+    constexpr float kSeparation = 13.f;
+    if (delta.x * delta.x + delta.z * delta.z <= kSeparation * kSeparation)
+    {
+        mSeparated = 0.f;
+        return;
+    }
+    mSeparated += dt;
+    if (mSeparated < 4.f || !mPlayer->IsGrounded())
+    {
+        return;
+    }
+    for (auto it = mTrail.rbegin(); it != mTrail.rend(); ++it)
+    {
+        const auto offset = *it - position;
+        const float distanceSq = offset.x * offset.x + offset.z * offset.z;
+        if (distanceSq >= 12.25f && distanceSq <= 64.f && std::abs(offset.y) < 3.f)
+        {
+            bird->Gravity()->StopAltitudeControl();
+            bird->SetPosition(*it);
+            mSeparated = 0.f;
+            return;
+        }
+    }
 }
 
 void MountainScene::RegroupAtSummit()

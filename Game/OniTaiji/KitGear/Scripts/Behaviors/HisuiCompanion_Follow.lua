@@ -6,7 +6,7 @@ local Follow = {}
 
 function Follow:onEnter()
     self.moving, self.flying = false, false
-    self.blocked, self.sliding = 0, false
+    self.blocked, self.sliding, self.closest = 0, false, nil
     self.rest, self.walk, self.hover = 0, 0, nil
 end
 
@@ -29,10 +29,11 @@ function Follow:onTick(ctx, dt)
     if flight == Flight.AtAltitude then
         if self.moving then
             stopHover(self, ctx)
-            if self.sliding and ctx:trait("travelXZ") < 0.001 then
-                self.blocked = self.blocked + dt
+            -- 坂の縁で前後に揺れていても、桃太郎に近づけない時間を計る。
+            if not self.sliding or ctx:trait("travelXZ") >= dt or not self.closest or d < self.closest - 0.2 then
+                self.closest, self.blocked = d, 0
             else
-                self.blocked = 0
+                self.blocked = self.blocked + dt
             end
             if self.blocked >= 0.5 then
                 ctx:request("ToyKit.Land")

@@ -423,6 +423,37 @@ void OverlappingGround(int hz)
     CHECK(gravity->IsGrounded() && std::abs(actor.GetPosition().y - 2.5f) < .01f);
 }
 
+void SteepPush(int hz)
+{
+    Application app;
+    Actor actor(&app), ally(&app);
+    Box(actor, C_PLAYER_TEAM | C_FOOT, 0);
+    Box(ally, C_WALL, -.75f);
+    actor.SetPosition(Vector3(0, 1, 0));
+    ally.SetPosition(Vector3(-.75f, 1, 0));
+    actor.ComputeWorldTransform();
+    ally.ComputeWorldTransform();
+    auto* gravity = actor.CreateComponent<GravityComponent>();
+    auto& world = *app.GetPhysWorld();
+    world.SetCollisionRules(CollisionRules::Defaults());
+    // 斜面の下端で味方と重なり、上り方向に押し出される。
+    world.Terrain().SetPolygons({
+        {Vector3(-5, 0, -5), Vector3(-5, 0, 5), Vector3(.3f, 0, -5)},
+        {Vector3(.3f, 0, 5), Vector3(.3f, 0, -5), Vector3(-5, 0, 5)},
+        {Vector3(.3f, 0, -5), Vector3(.3f, 0, 5), Vector3(5, 9.4f, -5)},
+        {Vector3(5, 9.4f, 5), Vector3(5, 9.4f, -5), Vector3(.3f, 0, 5)}
+    });
+    gravity->OnUpdate(1.f / hz);
+    for (int i = 0; i < hz; ++i)
+    {
+        world.Step();
+        world.ResolveAfterMovement();
+        gravity->OnUpdate(1.f / hz);
+    }
+    CHECK(actor.GetPosition().y >= .99f);
+    CHECK(actor.GetPosition().x > 0.f && actor.GetPosition().x <= .301f);
+}
+
 void SteepOverhang(int hz)
 {
     Application app;
@@ -589,6 +620,8 @@ void RunPhysicsTests()
     TerrainSlopeMotion();
     OverlappingGround(20);
     OverlappingGround(60);
+    SteepPush(20);
+    SteepPush(60);
     SteepOverhang(20);
     SteepOverhang(60);
     Queries();
