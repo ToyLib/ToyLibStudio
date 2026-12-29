@@ -798,6 +798,75 @@ void CheckCompanionBattle(toy::Application& app, const std::string& id, const st
     CHECK(ally->GetBehavior()->Diagnostic().empty());
 }
 
+void CheckHisuiBattle(toy::Application& app, float distance, int hz, bool dodge)
+{
+    const float dt = 1.f / hz;
+    toy::Actor floor(&app);
+    auto* ground = floor.CreateComponent<toy::ColliderComponent>();
+    ground->SetFlags(toy::C_GROUND);
+    ground->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-30, -1, -30), Vector3(30, 0, 30));
+    floor.ComputeWorldTransform();
+    auto resolve = [&](const std::string& id)
+    {
+        auto data = Open(oni, id);
+        auto resolver = rt::CharacterResolver::ForRuntime(DefinitionPaths(*app.GetAssetManager()), data);
+        return ResolveCharacter(resolver, data);
+    };
+    rt::CharacterRuntime hero(&app, resolve("Momotaro"), {}, nullptr);
+    auto& target = hero.GetBody();
+    rt::CharacterRuntime enemy(&app, resolve("Hisui"), {}, &target);
+    auto& body = enemy.GetBody();
+    body.SetPosition(Vector3(0, 0, 0));
+    target.SetPosition(Vector3(0, 0, distance));
+    auto step = [&]
+    {
+        app.GetActorManager()->Update(dt, false);
+        app.GetPhysWorld()->Step();
+    };
+    step();
+    enemy.Request({rt::Operation::Change, "Battle"});
+    const int hp = target.GetStatus()->hp;
+    bool shot{}, moved{}, landed{};
+    for (int frame = 0; frame < hz * 4; ++frame)
+    {
+        enemy.Update(dt);
+        step();
+        CHECK(enemy.GetBehavior()->Diagnostic().empty());
+        if (!frame)
+        {
+            std::cout << "Hisui distance=" << distance << " clip=" << body.MotionPlayer()->CurrentClip()
+                      << " grounded=" << body.IsGrounded() << std::endl;
+            CHECK(body.Gravity()->IsAltitudeControlled() == (distance >= 6 && distance <= 12));
+            if (distance != 8)
+            {
+                CHECK(body.MotionPlayer()->CurrentClip() == (distance <= 4 ? 6 : distance == 6 || distance == 12 ? 14 : 1));
+                return;
+            }
+        }
+        if (body.IsAttacking())
+        {
+            CHECK(!body.IsAttackColliderActive());
+            CHECK(shot || body.MotionPlayer()->CurrentClip() == 7);
+            CHECK(body.Gravity()->AtAltitude());
+            shot = true;
+            if (dodge && !moved && body.MotionPlayer()->GetNormalizedTime() >= .45f)
+            {
+                target.SetPosition(Vector3(4, 0, distance));
+                moved = true;
+            }
+        }
+        if (shot && body.IsGrounded())
+        {
+            landed = true;
+            break;
+        }
+    }
+    const auto damage = hp - target.GetStatus()->hp;
+    std::cout << "Hisui Hz=" << hz << " dodge=" << dodge << " damage=" << damage
+              << " shot=" << shot << " landed=" << landed << std::endl;
+    CHECK(shot && landed && (dodge ? moved && damage == 0 : damage > 0 && damage <= 15));
+}
+
 void CheckInumaruRush(toy::Application& app)
 {
     auto dog = Open(oni, "Inumaru"), hero = Open(oni, "Momotaro");
@@ -1474,6 +1543,15 @@ struct Workflow : toy::Application
         CheckSceneRoutes(*this, writing);
         CheckCharacterRoutes(*this, writing);
         CheckInumaruRush(*this);
+        for (float distance : {3.f, 4.f, 5.f, 6.f, 12.f, 13.f})
+        {
+            CheckHisuiBattle(*this, distance, 60, false);
+        }
+        for (int hz : {20, 60})
+        {
+            CheckHisuiBattle(*this, 8, hz, false);
+            CheckHisuiBattle(*this, 8, hz, true);
+        }
         for (const auto& guardian : onitaiji::kGuardians)
         {
             CheckCompanionBattle(*this, guardian.companion, "Orc");

@@ -242,7 +242,8 @@ void GravityComponent::StepGravityOnce(float deltaTime, ColliderComponent* foot)
             mVelocityY = step / deltaTime;
             SetOwnerPosAndSync(owner, owner->GetPosition() + Vector3::UnitY * step);
             mFootBottomPos.y += step;
-            mAtAltitude = step == diff;
+            // 端数サブステップでも OBB の再計算による丸め誤差で到達を取り消さない。
+            mAtAltitude = std::abs(diff - step) <= 1.e-4f;
             if (mAtAltitude && IsLanding())
             {
                 StopAltitudeControl();
