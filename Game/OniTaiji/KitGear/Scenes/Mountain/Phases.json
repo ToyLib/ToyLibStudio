@@ -2,6 +2,9 @@
   "initial": "Exploration",
   "phases": {
     "Exploration": {
+      "interactions": {
+        "Object/Beacon": true
+      },
       "npcs": {
         "Master": "Present"
       },
@@ -9,56 +12,34 @@
         "LowerPath": "Once",
         "UpperPath": "Once"
       },
-      "interactions": {
-        "Object/Beacon": true
-      },
       "transitions": [
         {
-          "objective": "LowerFire",
           "event": "Interaction.Activated",
           "filter": {
             "placementId": "LowerFire"
           },
-          "next": "SummitReady"
+          "next": "SummitReady",
+          "objective": "LowerFire"
         },
         {
-          "objective": "MiddleFire",
           "event": "Interaction.Activated",
           "filter": {
             "placementId": "MiddleFire"
           },
-          "next": "SummitReady"
+          "next": "SummitReady",
+          "objective": "MiddleFire"
         },
         {
-          "objective": "UpperFire",
           "event": "Interaction.Activated",
           "filter": {
             "placementId": "UpperFire"
           },
-          "next": "SummitReady"
-        }
-      ]
-    },
-    "MidBoss": {
-      "spawners": {
-        "LowerPath": "ExitStage",
-        "UpperPath": "ExitStage",
-        "SarukichiBoss": "Once"
-      },
-      "transitions": [
-        {
-          "event": "OniTaiji.GuardianDefeated",
-          "next": "MasterEvent"
+          "next": "SummitReady",
+          "objective": "UpperFire"
         }
       ]
     },
     "MasterEvent": {
-      "npcs": {
-        "Master": "Present"
-      },
-      "interactions": {
-        "Master": true
-      },
       "events": [
         {
           "action": "StartScenario",
@@ -68,15 +49,34 @@
           "scenario": "MountainMasterTalk",
           "trigger": "SceneSlot"
         }
-      ]
-    },
-    "SummitReady": {
-      "npcs": {
-        "Master": "Present"
-      },
+      ],
       "interactions": {
         "Master": true
       },
+      "npcs": {
+        "Master": "Present"
+      }
+    },
+    "MidBoss": {
+      "bgm": {
+        "fadeInSec": 0.0,
+        "file": "Definitions/BGM/MusMus-BGM-196.ogg",
+        "mode": "Play",
+        "volume": 1.0
+      },
+      "spawners": {
+        "LowerPath": "ExitStage",
+        "SarukichiBoss": "Once",
+        "UpperPath": "ExitStage"
+      },
+      "transitions": [
+        {
+          "event": "OniTaiji.GuardianDefeated",
+          "next": "MasterEvent"
+        }
+      ]
+    },
+    "SummitReady": {
       "events": [
         {
           "action": "StartScenario",
@@ -87,6 +87,12 @@
           "trigger": "SceneSlot"
         }
       ],
+      "interactions": {
+        "Master": true
+      },
+      "npcs": {
+        "Master": "Present"
+      },
       "spawners": {
         "LowerPath": "Once",
         "UpperPath": "Once"

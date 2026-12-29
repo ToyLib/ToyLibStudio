@@ -2,7 +2,9 @@
   "initial": "Exploration",
   "phases": {
     "Exploration": {
-      "interactions": {"Object/Peach": true},
+      "interactions": {
+        "Object/Peach": true
+      },
       "npcs": {
         "Noriko1": "Present",
         "Noriko2": "Present",
@@ -19,19 +21,18 @@
       },
       "transitions": [
         {
-          "objective": "Peaches",
           "count": 3,
           "event": "Item.Collected",
           "filter": {
-            "itemId": "Peach",
-            "dropId": "FieldPeaches"
+            "dropId": "FieldPeaches",
+            "itemId": "Peach"
           },
-          "next": "MidBoss"
+          "next": "MidBoss",
+          "objective": "Peaches"
         }
       ]
     },
     "MasterEvent": {
-      "interactions": {"Master": true},
       "events": [
         {
           "action": "StartScenario",
@@ -42,6 +43,9 @@
           "trigger": "SceneSlot"
         }
       ],
+      "interactions": {
+        "Master": true
+      },
       "npcs": {
         "Master": "Present",
         "Noriko1": "Present",
@@ -50,11 +54,6 @@
       },
       "spawners": {
         "InumaruBoss": "ExitStage"
-      },
-      "time": {
-        "duration": 2.0,
-        "hour": 17,
-        "minute": 45
       }
     },
     "MidBoss": {

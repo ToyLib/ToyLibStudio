@@ -297,7 +297,7 @@
       ]
     },
     {
-      "type": "Object/Campfire",
+      "type": "Object/SilentCampfire",
       "onTop": true,
       "position": [
         21.0,
@@ -357,7 +357,7 @@
       ]
     },
     {
-      "type": "Object/Campfire",
+      "type": "Object/SilentCampfire",
       "onTop": true,
       "position": [
         17.49,
@@ -417,7 +417,7 @@
       ]
     },
     {
-      "type": "Object/Campfire",
+      "type": "Object/SilentCampfire",
       "onTop": true,
       "position": [
         9.0,
@@ -477,7 +477,7 @@
       ]
     },
     {
-      "type": "Object/Campfire",
+      "type": "Object/SilentCampfire",
       "onTop": true,
       "position": [
         8,
@@ -537,7 +537,7 @@
       ]
     },
     {
-      "type": "Object/Campfire",
+      "type": "Object/SilentCampfire",
       "onTop": true,
       "position": [
         8,
@@ -597,7 +597,7 @@
       ]
     },
     {
-      "type": "Object/Campfire",
+      "type": "Object/SilentCampfire",
       "onTop": true,
       "position": [
         8,
@@ -627,7 +627,7 @@
       ]
     },
     {
-      "type": "Object/Campfire",
+      "type": "Object/SilentCampfire",
       "onTop": true,
       "position": [
         -9,
@@ -657,7 +657,7 @@
       ]
     },
     {
-      "type": "Object/Campfire",
+      "type": "Object/SilentCampfire",
       "onTop": true,
       "position": [
         9,
@@ -687,7 +687,7 @@
       ]
     },
     {
-      "type": "Object/Campfire",
+      "type": "Object/SilentCampfire",
       "onTop": true,
       "position": [
         -15,
@@ -702,7 +702,7 @@
       ]
     },
     {
-      "type": "Object/Campfire",
+      "type": "Object/SilentCampfire",
       "onTop": true,
       "position": [
         -16,
@@ -717,7 +717,7 @@
       ]
     },
     {
-      "type": "Object/Campfire",
+      "type": "Object/SilentCampfire",
       "onTop": true,
       "position": [
         -9,
@@ -732,7 +732,7 @@
       ]
     },
     {
-      "type": "Object/Campfire",
+      "type": "Object/SilentCampfire",
       "onTop": true,
       "position": [
         15,
@@ -747,7 +747,7 @@
       ]
     },
     {
-      "type": "Object/Campfire",
+      "type": "Object/SilentCampfire",
       "onTop": true,
       "position": [
         16,
@@ -762,7 +762,7 @@
       ]
     },
     {
-      "type": "Object/Campfire",
+      "type": "Object/SilentCampfire",
       "onTop": true,
       "position": [
         9,

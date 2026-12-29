@@ -18,23 +18,23 @@
           },
           "type": "Gauge",
           "widget": {
-            "source": {
-              "type": "PlayerHP"
-            },
-            "gauge": {
-              "threshold": 0.3,
-              "alternateColor": [
-                0.95,
-                0.25,
-                0.2
-              ]
-            },
             "color": [
               0.25,
               0.8500000238418579,
               0.3499999940395355
             ],
-            "fontSize": 18
+            "fontSize": 18,
+            "gauge": {
+              "alternateColor": [
+                0.949999988079071,
+                0.25,
+                0.20000000298023224
+              ],
+              "threshold": 0.30000001192092896
+            },
+            "source": {
+              "type": "PlayerHP"
+            }
           }
         },
         {
@@ -52,16 +52,16 @@
           },
           "type": "Gauge",
           "widget": {
-            "source": {
-              "type": "PlayerResource",
-              "resource": "MP"
-            },
             "color": [
               0.30000001192092896,
               0.550000011920929,
               1.0
             ],
-            "fontSize": 18
+            "fontSize": 18,
+            "source": {
+              "resource": "MP",
+              "type": "PlayerResource"
+            }
           }
         },
         {
@@ -79,26 +79,27 @@
           },
           "type": "Gauge",
           "widget": {
-            "source": {
-              "type": "PlayerCooldown",
-              "resource": "MP"
-            },
-            "gauge": {
-              "progress": true,
-              "alternateColor": [
-                0.55,
-                0.45,
-                0.25
-              ],
-              "waiting": "...",
-              "ready": "OK"
-            },
             "color": [
               1.0,
               0.800000011920929,
               0.20000000298023224
             ],
-            "fontSize": 18
+            "fontSize": 18,
+            "gauge": {
+              "alternateColor": [
+                0.550000011920929,
+                0.44999998807907104,
+                0.25
+              ],
+              "progress": true,
+              "ready": "OK",
+              "threshold": 0.30000001192092896,
+              "waiting": "..."
+            },
+            "source": {
+              "resource": "MP",
+              "type": "PlayerCooldown"
+            }
           }
         }
       ],
@@ -125,42 +126,7 @@
       }
     },
     {
-      "id": "Clock",
-      "widget": {
-        "fontSize": 24,
-        "color": [
-          1,
-          1,
-          0
-        ],
-        "clockFormat": "時刻 {HH} : 00"
-      },
-      "layout": {
-        "anchor": "TopRight",
-        "offset": [
-          -20.0,
-          10.0
-        ],
-        "size": [
-          160.0,
-          32.0
-        ]
-      },
-      "type": "Text"
-    },
-    {
       "id": "InteractionHint",
-      "widget": {
-        "fontSize": 24,
-        "shadow": {
-          "enabled": true,
-          "opacity": 0.8,
-          "offset": [
-            2,
-            2
-          ]
-        }
-      },
       "layout": {
         "anchor": "Bottom",
         "offset": [
@@ -172,7 +138,18 @@
           32.0
         ]
       },
-      "type": "Text"
+      "type": "Text",
+      "widget": {
+        "fontSize": 24,
+        "shadow": {
+          "enabled": true,
+          "offset": [
+            2.0,
+            2.0
+          ],
+          "opacity": 0.800000011920929
+        }
+      }
     },
     {
       "children": [
@@ -212,61 +189,118 @@
     {
       "id": "InumaruHP",
       "label": "犬丸",
+      "layout": {
+        "anchor": "BottomRight",
+        "offset": [
+          -32.0,
+          -153.0
+        ],
+        "size": [
+          268.0,
+          22.0
+        ]
+      },
       "type": "Gauge",
-      "layout": {"anchor": "BottomRight", "offset": [-32, -153], "size": [268, 22]},
       "widget": {
+        "color": [
+          0.20000000298023224,
+          0.800000011920929,
+          0.699999988079071
+        ],
         "fontSize": 16,
-        "color": [0.2, 0.8, 0.7],
-        "gauge": {"threshold": 0.3, "alternateColor": [0.95, 0.25, 0.2]}
+        "gauge": {
+          "alternateColor": [
+            0.949999988079071,
+            0.25,
+            0.20000000298023224
+          ],
+          "threshold": 0.30000001192092896
+        }
       }
     },
     {
       "id": "HisuiHP",
       "label": "翡翠",
+      "layout": {
+        "anchor": "BottomRight",
+        "offset": [
+          -32.0,
+          -128.0
+        ],
+        "size": [
+          268.0,
+          22.0
+        ]
+      },
       "type": "Gauge",
-      "layout": {"anchor": "BottomRight", "offset": [-32, -128], "size": [268, 22]},
       "widget": {
+        "color": [
+          0.20000000298023224,
+          0.800000011920929,
+          0.699999988079071
+        ],
         "fontSize": 16,
-        "color": [0.2, 0.8, 0.7],
-        "gauge": {"threshold": 0.3, "alternateColor": [0.95, 0.25, 0.2]}
+        "gauge": {
+          "alternateColor": [
+            0.949999988079071,
+            0.25,
+            0.20000000298023224
+          ],
+          "threshold": 0.30000001192092896
+        }
       }
     },
     {
       "id": "BossHP",
-      "type": "Gauge",
       "layout": {
         "anchor": "Top",
         "offset": [
-          0,
-          42
+          0.0,
+          42.0
         ],
         "size": [
-          560,
-          28
+          560.0,
+          28.0
         ]
       },
+      "type": "Gauge",
       "widget": {
-        "fontSize": 18,
         "color": [
-          0.8,
-          0.2,
-          0.13
+          0.800000011920929,
+          0.20000000298023224,
+          0.12999999523162842
         ],
+        "fontSize": 18,
         "gauge": {
-          "threshold": 0.5,
           "alternateColor": [
-            1,
-            0.43,
-            0.1
-          ]
+            1.0,
+            0.4300000071525574,
+            0.10000000149011612
+          ],
+          "threshold": 0.5
         }
       }
     },
     {
       "id": "Objective",
+      "layout": {
+        "offset": [
+          20.0,
+          14.0
+        ],
+        "size": [
+          740.0,
+          36.0
+        ]
+      },
       "type": "Text",
-      "widget": {"fontSize": 22, "color": [1, 0.95, 0.65]},
-      "layout": {"anchor": "TopLeft", "offset": [20, 14], "size": [740, 36]}
+      "widget": {
+        "color": [
+          1.0,
+          0.949999988079071,
+          0.6499999761581421
+        ]
+      }
     }
   ],
   "version": 1

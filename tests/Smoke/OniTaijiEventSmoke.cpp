@@ -1,5 +1,6 @@
 #include "KitUI/DetailListActor.h"
 #include "Physics/PhysWorld.h"
+#include "Audio/SoundComponent.h"
 #include "Movement/AgentMoveComponent.h"
 #include "Physics/GravityComponent.h"
 #include "KitCore/FlowProject.h"
@@ -344,6 +345,28 @@ int main(int argc, char** argv)
     {
         auto* mountain = dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene());
         CHECK(mountain && master(mountain));
+        auto checkFires = [&](bool lit)
+        {
+            int fixed{}, beacons{};
+            for (const auto& item : mountain->GetSceneLayoutDesc()->staticObjects)
+            {
+                if (item.type == "Object/SilentCampfire")
+                {
+                    auto* binding = mountain->FindPreviewTarget(item.position);
+                    CHECK(binding && binding->actor.Resolve());
+                    CHECK(!binding->actor.Resolve()->GetComponent<toy::SoundComponent>());
+                    ++fixed;
+                }
+                else if (item.type == "Object/Beacon")
+                {
+                    auto* actor = mountain->PlacedActor(item.targetId).Resolve();
+                    CHECK(actor && (actor->GetComponent<toy::SoundComponent>() != nullptr) == lit);
+                    ++beacons;
+                }
+            }
+            CHECK(fixed == 14 && beacons == 3);
+        };
+        checkFires(false);
         auto* hero = dynamic_cast<Character*>(mountain->PartyMembers().front().Resolve());
         CHECK(hero);
         if (mode == "--mountain" || mode == "--boss")
@@ -363,6 +386,7 @@ int main(int argc, char** argv)
         {
             step();
         }
+        checkFires(true);
         if (mode == "--boss")
         {
             checkParty({"Momotaro", "InumaruCompanion", "HisuiCompanion"});

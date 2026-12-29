@@ -1,46 +1,6 @@
 {
   "initial": "Arrival",
   "phases": {
-    "Duel": {
-      "spawners": {
-        "OniLord": "Once"
-      },
-      "transitions": [
-        {
-          "event": "OniTaiji.BossDefeated",
-          "next": "Victory"
-        }
-      ]
-    },
-    "Victory": {
-      "npcs": {
-        "Master": "Present"
-      }
-    },
-    "GateReady": {
-      "npcs": {
-        "Master": "Present"
-      },
-      "interactions": {
-        "Master": true
-      },
-      "events": [
-        {
-          "action": "StartScenario",
-          "event": "Interaction.Activated",
-          "placementId": "Master",
-          "playerRole": "Momotaro",
-          "scenario": "OniGate",
-          "trigger": "SceneSlot"
-        }
-      ],
-      "transitions": [
-        {
-          "event": "OniTaiji.StartDuel",
-          "next": "Duel"
-        }
-      ]
-    },
     "Arrival": {
       "npcs": {
         "Master": "Present"
@@ -51,6 +11,52 @@
           "next": "Wave1"
         }
       ]
+    },
+    "Duel": {
+      "bgm": {
+        "fadeInSec": 0.0,
+        "file": "Definitions/BGM/MusMus-BGM-168.ogg",
+        "mode": "Play",
+        "volume": 1.0
+      },
+      "spawners": {
+        "OniLord": "Once"
+      },
+      "transitions": [
+        {
+          "event": "OniTaiji.BossDefeated",
+          "next": "Victory"
+        }
+      ]
+    },
+    "GateReady": {
+      "events": [
+        {
+          "action": "StartScenario",
+          "event": "Interaction.Activated",
+          "placementId": "Master",
+          "playerRole": "Momotaro",
+          "scenario": "OniGate",
+          "trigger": "SceneSlot"
+        }
+      ],
+      "interactions": {
+        "Master": true
+      },
+      "npcs": {
+        "Master": "Present"
+      },
+      "transitions": [
+        {
+          "event": "OniTaiji.StartDuel",
+          "next": "Duel"
+        }
+      ]
+    },
+    "Victory": {
+      "npcs": {
+        "Master": "Present"
+      }
     },
     "Wave1": {
       "npcs": {
@@ -65,9 +71,9 @@
           "filter": {
             "role": "Enemy"
           },
-          "spawner": "Guard1Orc",
+          "next": "Wave2",
           "objective": "Guard1Orc",
-          "next": "Wave2"
+          "spawner": "Guard1Orc"
         }
       ]
     },
@@ -85,18 +91,18 @@
           "filter": {
             "role": "Enemy"
           },
-          "spawner": "Guard2Dino",
+          "next": "Wave3",
           "objective": "Guard2Dino",
-          "next": "Wave3"
+          "spawner": "Guard2Dino"
         },
         {
           "event": "Character.Died",
           "filter": {
             "role": "Enemy"
           },
-          "spawner": "Guard2Orc",
+          "next": "Wave3",
           "objective": "Guard2Orc",
-          "next": "Wave3"
+          "spawner": "Guard2Orc"
         }
       ]
     },
@@ -113,9 +119,9 @@
           "filter": {
             "role": "Enemy"
           },
-          "spawner": "Guard3Orc",
+          "next": "GateReady",
           "objective": "Guard3Orc",
-          "next": "GateReady"
+          "spawner": "Guard3Orc"
         }
       ]
     }

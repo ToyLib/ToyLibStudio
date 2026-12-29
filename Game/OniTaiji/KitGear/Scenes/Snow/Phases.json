@@ -17,51 +17,26 @@
       },
       "transitions": [
         {
-          "objective": "DinoCamp",
-          "spawner": "DinoCamp",
           "event": "Character.Died",
           "filter": {
             "role": "Enemy"
           },
-          "next": "MidBoss"
+          "next": "MidBoss",
+          "objective": "DinoCamp",
+          "spawner": "DinoCamp"
         },
         {
-          "objective": "OrcCamp",
-          "spawner": "OrcCamp",
           "event": "Character.Died",
           "filter": {
             "role": "Enemy"
           },
-          "next": "MidBoss"
-        }
-      ]
-    },
-    "MidBoss": {
-      "npcs": {
-        "Noriko1": "Present",
-        "Noriko2": "Present",
-        "Noriko3": "Present",
-        "Noriko4": "Present",
-        "Noriko5": "Present",
-        "Noriko6": "Present",
-        "Noriko7": "Present"
-      },
-      "spawners": {
-        "DinoCamp": "ExitStage",
-        "OrcCamp": "ExitStage",
-        "HisuiBoss": "Once"
-      },
-      "transitions": [
-        {
-          "event": "OniTaiji.GuardianDefeated",
-          "next": "MasterEvent"
+          "next": "MidBoss",
+          "objective": "OrcCamp",
+          "spawner": "OrcCamp"
         }
       ]
     },
     "MasterEvent": {
-      "interactions": {
-        "Master": true
-      },
       "events": [
         {
           "action": "StartScenario",
@@ -72,6 +47,9 @@
           "trigger": "SceneSlot"
         }
       ],
+      "interactions": {
+        "Master": true
+      },
       "npcs": {
         "Master": "Present",
         "Noriko1": "Present",
@@ -86,6 +64,34 @@
         "DinoCamp": "ExitStage",
         "OrcCamp": "ExitStage"
       }
+    },
+    "MidBoss": {
+      "bgm": {
+        "fadeInSec": 0.0,
+        "file": "Definitions/BGM/MusMus-BGM-196.ogg",
+        "mode": "Play",
+        "volume": 1.0
+      },
+      "npcs": {
+        "Noriko1": "Present",
+        "Noriko2": "Present",
+        "Noriko3": "Present",
+        "Noriko4": "Present",
+        "Noriko5": "Present",
+        "Noriko6": "Present",
+        "Noriko7": "Present"
+      },
+      "spawners": {
+        "DinoCamp": "ExitStage",
+        "HisuiBoss": "Once",
+        "OrcCamp": "ExitStage"
+      },
+      "transitions": [
+        {
+          "event": "OniTaiji.GuardianDefeated",
+          "next": "MasterEvent"
+        }
+      ]
     }
   }
 }

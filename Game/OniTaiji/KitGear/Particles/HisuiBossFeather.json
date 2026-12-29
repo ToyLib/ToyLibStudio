@@ -17,13 +17,13 @@
   "lift": 0.0,
   "light": {
     "color": [
-      0.19699999690055847,
-      0.09700000286102295,
-      0.02500000037252903
+      1.0,
+      0.3370000123977661,
+      1.0
     ],
     "constant": 1.0,
-    "enabled": false,
-    "intensity": 3.0,
+    "enabled": true,
+    "intensity": 0.8500000238418579,
     "linear": 0.09000000357627869,
     "name": "",
     "position": [
@@ -44,7 +44,7 @@
   "spawnRampSec": 0.0,
   "spawnRatePerSec": 4.0,
   "spread": 0.07999999821186066,
-  "texture": "Definitions/Textures/Magic/parts.jpg",
+  "texture": "Definitions/Textures/Magic/feather_yellow.png",
   "tint": [
     0.5199999809265137,
     0.05000000074505806,

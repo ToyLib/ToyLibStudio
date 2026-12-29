@@ -1,4 +1,5 @@
 #include "MountainScene.h"
+#include "Audio/SoundComponent.h"
 #include "Physics/PhysWorld.h"
 #include "Engine/Core/Application.h"
 #include <algorithm>
@@ -130,7 +131,17 @@ void MountainScene::UpdateBeacons()
         }
         if (auto* body = PlacedPrefab(item.targetId).Resolve())
         {
+            auto* actor = body->GetActorHandle().Resolve();
+            if (!actor)
+            {
+                continue;
+            }
             PlayParticle("Fire", body->GetPosition(), 1.f);
+            auto* sound = actor->CreateComponent<toy::SoundComponent>();
+            sound->SetSound("Definitions", "SE/fire.wav");
+            sound->Enable3DSound(true);
+            sound->SetLoop(true);
+            sound->Play();
             mLit.insert(item.targetId);
         }
     }
