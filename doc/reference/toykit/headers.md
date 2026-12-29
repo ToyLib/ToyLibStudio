@@ -73,6 +73,7 @@
 | [`KitCharacter/CharacterCreateInfo.h`](../../../ToyKit/include/KitCharacter/CharacterCreateInfo.h) | `CharacterStatus`, `CharacterStatusRules`, `CharacterCreateInfo` | 直接 |
 | [`KitCharacter/CharacterFactory.h`](../../../ToyKit/include/KitCharacter/CharacterFactory.h) | `NPCFactory`, `EnemyFactory`, `CompanionFactory`, `EnemyTargeting` | 直接 |
 | [`KitCharacter/CharacterRuntime.h`](../../../ToyKit/include/KitCharacter/CharacterRuntime.h) | `CharacterRuntime` | 個別 |
+| [`KitCharacter/Combat/AttackPath.h`](../../../ToyKit/include/KitCharacter/Combat/AttackPath.h) | — | 個別 |
 | [`KitCharacter/Combat/CharacterCombat.h`](../../../ToyKit/include/KitCharacter/Combat/CharacterCombat.h) | `AttackTiming`, `CharacterCombat` | 個別 |
 | [`KitCharacter/Combat/Health.h`](../../../ToyKit/include/KitCharacter/Combat/Health.h) | — | 個別 |
 | [`KitCharacter/Combat/LockOnController.h`](../../../ToyKit/include/KitCharacter/Combat/LockOnController.h) | `LockOnController` | 個別 |
@@ -219,6 +220,7 @@
 | [`KitProjectile/ProjectileMotion.h`](../../../ToyKit/include/KitProjectile/ProjectileMotion.h) | `ProjectileMotion` | 個別 |
 | [`KitProjectile/ProjectileResolver.h`](../../../ToyKit/include/KitProjectile/ProjectileResolver.h) | — | 直接 |
 | [`KitProjectile/ProjectileShot.h`](../../../ToyKit/include/KitProjectile/ProjectileShot.h) | `ProjectileShot` | 直接 |
+| [`KitProjectile/ProjectileShots.h`](../../../ToyKit/include/KitProjectile/ProjectileShots.h) | `ProjectileShots` | 個別 |
 
 ## KitScenario
 

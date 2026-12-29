@@ -52,14 +52,10 @@ public:
                 EmitSignal("OniTaiji.BossDefeated");
             }
         }
-        else if (!mBoss.Resolve())
+        else if (BossMissing(dt))
         {
-            mDelay += dt;
-            if (mDelay >= 2.0f)
-            {
-                mFinished = true;
-                ShowResult({.title = "羅刹丸を配置できません", .retry = false, .titleScene = "Title"});
-            }
+            mFinished = true;
+            ShowResult({.title = "羅刹丸を配置できません", .retry = false, .titleScene = "Title"});
         }
     }
 
@@ -120,7 +116,7 @@ private:
         {
             if (const auto status = boss.GetStatus())
             {
-                mBoss = boss.GetTargetHandle();
+                TrackBoss(boss);
                 mHp = status->hp;
                 mMaxHp = status->maxHp;
                 mSnapshot = *bag;
@@ -141,13 +137,7 @@ private:
         });
     }
 
-    bool IsBoss(const toy::kit::Event& event) const
-    {
-        return mMaxHp > 0 && event.source.definitionId == "Rasetsumaru" &&
-               event.source.instanceId == mBoss.InstanceId();
-    }
-
-    toy::kit::TargetHandle mBoss, mMaster;
+    toy::kit::TargetHandle mMaster;
     std::optional<toy::kit::Inventory> mSnapshot;
     int mHp{}, mMaxHp{};
     float mDelay{};

@@ -6,8 +6,7 @@
 #include "KitParticle/ParticleJson.h"
 #include "KitProjectile/ProjectileResolver.h"
 #include "KitProjectile/ProjectileShots.h"
-#include "Asset/Animation/AnimationClip.h"
-#include "Asset/AssetManager.h"
+#include "CombatMotion.h"
 
 namespace onitaiji {
 namespace rt = toy::kit::runtime;
@@ -106,15 +105,8 @@ inline void RegisterHisuiVolley(rt::CharacterRegistry& registry)
             return rt::CharacterRegistry::Resident{};
         }
         auto* assets = app->GetAssetManager();
-        const auto [mount, path] = assets->SplitPath(data.model);
-        const auto mesh = assets->GetMesh(mount, path);
-        if (!mesh)
-        {
-            return rt::CharacterRegistry::Resident{};
-        }
-        const auto& clips = mesh->GetAnimationClips();
-        const auto it = std::ranges::find(clips, "FeatherVolley", &toy::AnimationClip::mName);
-        if (it == clips.end())
+        const auto index = FindCombatMotion(*assets, data.model, "FeatherVolley");
+        if (!index)
         {
             return rt::CharacterRegistry::Resident{};
         }
@@ -132,7 +124,7 @@ inline void RegisterHisuiVolley(rt::CharacterRegistry& registry)
         flight->particles.flight = toy::kit::LoadParticle(paths, flight->asset.desc.particle);
         toy::kit::AttackTiming timing{.38f, .7f};
         timing.useHitbox = false;
-        const rt::AttackSpec attack{static_cast<int>(it - clips.begin()), data.motions.idle, timing,
+        const rt::AttackSpec attack{*index, data.motions.idle, timing,
                                     false, toy::AnimFlags::None, true, false};
         auto& action = bindings.actions.at("OniTaiji.FeatherVolley");
         action.canStart = [app](const auto& body, const rt::ActionRequest& request)

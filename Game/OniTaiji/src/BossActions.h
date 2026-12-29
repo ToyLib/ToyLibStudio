@@ -5,8 +5,7 @@
 #include "KitCharacter/Actions/AttackAction.h"
 #include "KitCharacter/Module/CharacterRegistry.h"
 #include "KitGameplay/MovementUtil.h"
-#include "Asset/Animation/AnimationClip.h"
-#include "Asset/AssetManager.h"
+#include "CombatMotion.h"
 
 namespace onitaiji {
 namespace rt = toy::kit::runtime;
@@ -97,19 +96,12 @@ inline void RegisterBossActions(rt::CharacterRegistry& registry)
                 };
             }
             auto* assets = app->GetAssetManager();
-            const auto [mount, path] = assets->SplitPath(data.model);
-            const auto mesh = assets->GetMesh(mount, path);
-            if (!mesh)
+            const auto index = FindCombatMotion(*assets, data.model, motion);
+            if (!index)
             {
                 return rt::CharacterRegistry::Resident{};
             }
-            const auto& clips = mesh->GetAnimationClips();
-            const auto it = std::ranges::find(clips, motion, &toy::AnimationClip::mName);
-            if (it == clips.end())
-            {
-                return rt::CharacterRegistry::Resident{};
-            }
-            const int clip = static_cast<int>(it - clips.begin());
+            const int clip = *index;
             const auto& windows = data.combat->windows;
             const auto first = std::ranges::find(windows, clip, &toy::kit::HitWindow::clip);
             const bool roar = motion == "Roar";
