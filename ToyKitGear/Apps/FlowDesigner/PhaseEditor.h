@@ -503,7 +503,7 @@ struct PhaseEditor
         for (auto it = phase.interactions.begin(); it != phase.interactions.end();)
         {
             if (draft.placements.interactions.contains(it->first) &&
-                (draft.placements.interactions.at(it->first).IsCollect() || phase.Present(it->first)))
+                (it->first.starts_with("Object/") || draft.placements.interactions.at(it->first).IsCollect() || phase.Present(it->first)))
             {
                 ++it;
                 continue;
@@ -522,11 +522,11 @@ struct PhaseEditor
         }
         for (const auto& [id, spec] : draft.placements.interactions)
         {
-            if (!spec.IsCollect() && !phase.Present(id))
+            if (!spec.IsCollect() && !id.starts_with("Object/") && !phase.Present(id))
             {
                 continue;
             }
-            if (!spec.IsCollect())
+            if (!spec.IsCollect() && phase.Present(id))
             {
                 targets.push_back(id);
             }

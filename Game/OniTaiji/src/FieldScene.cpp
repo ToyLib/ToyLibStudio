@@ -107,6 +107,27 @@ void FieldScene::DefineUI()
         {
             return "師匠に話しかけよう";
         }
+        if (phase == "SummitReady")
+        {
+            return "峠の師匠に会おう";
+        }
+        if (goals.contains("LowerFire"))
+        {
+            std::string hint;
+            int lit{};
+            for (const auto& [id, goal] : goals)
+            {
+                if (goal.Complete())
+                {
+                    ++lit;
+                }
+                else
+                {
+                    hint += id == "LowerFire" ? " 登山口" : id == "MiddleFire" ? " 中腹" : " 上の折り返し";
+                }
+            }
+            return "青いかがり火を灯せ " + std::to_string(lit) + " / " + std::to_string(goals.size()) + hint;
+        }
         if (goals.contains("DinoCamp") && goals.contains("OrcCamp"))
         {
             const auto& west = goals.at("DinoCamp");
@@ -434,7 +455,7 @@ void FieldScene::SkipRecruitmentGreeting()
 void FieldScene::RegroupAtSummit()
 {
     if (!mGuardian || mGuardian->id != Guardian::Sarukichi || !mPlayer || mPlayer->IsDefeated() ||
-        Phases().Current() != "Exploration")
+        (Phases().Current() != "Exploration" && Phases().Current() != "SummitReady"))
     {
         return;
     }
@@ -490,8 +511,36 @@ void FieldScene::UpdateGuardian(float dt)
     }
 }
 
+void FieldScene::UpdateBeacons()
+{
+    if (std::string_view(GetSceneID()) != "Mountain" || !GetSceneLayoutDesc())
+    {
+        return;
+    }
+    for (const auto& item : GetSceneLayoutDesc()->staticObjects)
+    {
+        if (item.type != "Object/Beacon" || mLit.contains(item.targetId))
+        {
+            continue;
+        }
+        const auto& goals = Phases().Objectives();
+        if (Phases().Current() == "Exploration"
+            && (!goals.contains(item.targetId) || !goals.at(item.targetId).Complete()))
+        {
+            continue;
+        }
+        const auto* target = FindPreviewTarget(item.position);
+        if (auto* body = target ? target->prefab.Resolve() : nullptr)
+        {
+            PlayParticle("Fire", body->GetPosition(), 1.f);
+            mLit.insert(item.targetId);
+        }
+    }
+}
+
 void FieldScene::Update(float deltaTime)
 {
+    UpdateBeacons();
     RegroupAtSummit();
     UpdateGuardian(deltaTime);
     // ポーズ中を除き、IScene::Tick がプレイヤー更新後に呼ぶ。描画の有無は各 Layout.json の debugDraw に従う。

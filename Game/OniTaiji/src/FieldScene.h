@@ -42,6 +42,8 @@ private:
     bool mDefeated{}, mFinished{};
     void UpdateGuardian(float dt);
     void RegroupAtSummit();
+    std::set<std::string> mLit;
+    void UpdateBeacons();
     void SkipRecruitmentGreeting();
     bool mGreetingSkipped{};
 

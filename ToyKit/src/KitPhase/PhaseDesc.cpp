@@ -208,11 +208,11 @@ bool PhaseDefinition::Present(const std::string& id) const
 void PhaseDefinition::SetInteractionEnabled(const std::string& target, const InteractionSpec& base,
                                             bool enabled, const std::string& type)
 {
-    if (target.empty() || (!base.IsCollect() && !Present(target)))
+    if (target.empty() || (type.empty() && !target.starts_with("Object/") && !base.IsCollect() && !Present(target)))
     {
         throw std::invalid_argument("Invalid interaction target: " + target);
     }
-    const bool inherited = base.IsCollect() && !type.empty() && target != type
+    const bool inherited = !type.empty() && target != type
         ? InteractionEnabled(type, base) : base.enabled;
     if (enabled == inherited)
     {
@@ -227,7 +227,7 @@ void PhaseDefinition::SetInteractionEnabled(const std::string& target, const Int
 bool PhaseDefinition::InteractionEnabled(const std::string& target, const InteractionSpec& base,
                                          const std::string& type) const
 {
-    if (!base.IsCollect() && !Present(target))
+    if (type.empty() && !target.starts_with("Object/") && !base.IsCollect() && !Present(target))
     {
         return false;
     }
@@ -235,7 +235,7 @@ bool PhaseDefinition::InteractionEnabled(const std::string& target, const Intera
     {
         return it->second;
     }
-    if (base.IsCollect() && !type.empty())
+    if (!type.empty())
     {
         if (auto it = interactions.find(type); it != interactions.end())
         {
@@ -252,9 +252,21 @@ void PhaseDesc::ValidateInteractions(const std::map<std::string, InteractionSpec
     {
         for (const auto& [target, enabled] : phase.interactions)
         {
-            if (!placements.contains(target) || (!placements.at(target).IsCollect() && !phase.Present(target)))
+            if (!placements.contains(target) || (!target.starts_with("Object/") && !placements.at(target).IsCollect() && !phase.Present(target)))
             {
                 throw std::invalid_argument(id + ": Invalid interaction placement: " + target);
+            }
+        }
+        for (const auto& route : phase.transitions)
+        {
+            if (route.objective.empty() || route.when.event != Events::Interaction::Activated)
+            {
+                continue;
+            }
+            auto filter = route.when.filter.find("placementId");
+            if (filter != route.when.filter.end() && !placements.contains(std::get<std::string>(filter->second)))
+            {
+                throw std::invalid_argument(id + ": Unknown objective placement " + route.objective);
             }
         }
         for (const auto& row : phase.events)

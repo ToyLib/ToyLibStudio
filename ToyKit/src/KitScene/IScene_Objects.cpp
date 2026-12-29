@@ -183,7 +183,7 @@ void IScene::BindCollectible(std::unique_ptr<Prefab> body, const PlacementDesc& 
     {
         return;
     }
-    spec.ValidateCollect();
+    spec.Validate();
     auto& placed = mCollectibles[item.targetId];
     if (placed)
     {
@@ -202,7 +202,7 @@ void IScene::RegisterStaticObject(std::string type, StaticObjectDesc desc)
     }
     if (desc.interaction)
     {
-        desc.interaction->ValidateCollect();
+        desc.interaction->Validate();
         mObjectInteractions.emplace(type, *desc.interaction);
     }
     RegisterStaticObject(type, [this, desc = std::move(desc)](const PlacementDesc& item) {

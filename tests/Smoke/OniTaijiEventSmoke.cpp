@@ -220,6 +220,13 @@ int main(int argc, char** argv)
                     }
                 }
             } while (!reached);
+            if (uphill && (z == 46 || z == 14 || z == -10) && flow.CurrentScene()->Phases().Current() == "Exploration")
+            {
+                CHECK(flow.CurrentScene()->Hud().Text("InteractionHint")->GetText().find("かがり火") != std::string::npos);
+                std::cout << "Beacon " << z << " " << flow.CurrentScene()->Hud().Text("InteractionHint")->GetText()
+                          << " " << flow.CurrentScene()->Hud().Text("Objective")->GetText() << std::endl;
+                confirm();
+            }
             if (mode == "--boss" && uphill && (i % 5 == 0 || i == 31))
             {
                 const auto party = flow.CurrentScene()->PartyMembers();
@@ -268,6 +275,11 @@ int main(int argc, char** argv)
         }
         else
         {
+            for (const auto* id : {"UpperFire", "MiddleFire", "LowerFire"})
+            {
+                flow.EmitSignal("Interaction.Activated", {{"placementId", id}});
+                step();
+            }
             hero->SetPosition(master(mountain)->GetPosition());
         }
         for (int i = 0; i < 18; ++i)
@@ -294,7 +306,7 @@ int main(int argc, char** argv)
             }
         }
         chooseTravel(1);
-        CHECK(mountain->Phases().Current() == "Exploration");
+        CHECK(mountain->Phases().Current() == "SummitReady");
         chooseTravel(0);
         flow.EmitSignal("OniTaiji.StartMountainDuel");
         flow.GetEventBus().EmitSignal(Events::Character::Died, {{"role", std::string("Enemy")}},

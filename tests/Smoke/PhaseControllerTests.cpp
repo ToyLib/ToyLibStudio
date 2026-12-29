@@ -185,6 +185,12 @@ int main()
         phases.Start(mountain);
         CHECK(phases.State()->Spawner("SarukichiBoss") == SpawnerState::Inactive);
         CHECK(phases.State()->Present("Master") && !phases.HandleEvent(death));
+        CHECK(!phases.HandleEvent({.name = "OniTaiji.StartMountainDuel"}));
+        for (const auto* id : {"UpperFire", "UpperFire", "MiddleFire", "LowerFire"})
+        {
+            phases.HandleEvent({.name = "Interaction.Activated", .payload = {{"placementId", id}}});
+        }
+        CHECK(phases.Current() == "SummitReady");
         CHECK(phases.HandleEvent({.name = "OniTaiji.StartMountainDuel"}));
         CHECK(!phases.State()->Present("Master"));
         CHECK(phases.State()->Spawner("SarukichiBoss") == SpawnerState::Once);

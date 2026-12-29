@@ -26,7 +26,19 @@ inline void EditInteraction(std::optional<InteractionSpec>& spec, InteractionKin
     }
     if (spec)
     {
-        ImGui::LabelText(Label("Type"), "%s", Tr(collect ? "Collect" : "Conversation"));
+        if (collect)
+        {
+            bool pickup = spec->IsCollect();
+            if (ImGui::Checkbox(Label("Collect"), &pickup))
+            {
+                spec->signal = pickup ? Events::Item::Collected : Events::Interaction::Activated;
+                spec->itemId.clear();
+            }
+        }
+        else
+        {
+            ImGui::LabelText(Label("Type"), "%s", Tr("Conversation"));
+        }
         if (spec->IsCollect() && ImGui::BeginCombo(Label("Item ID"), spec->itemId.c_str()))
         {
             if (paths)

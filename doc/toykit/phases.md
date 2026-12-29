@@ -11,6 +11,8 @@ Flow Designer の遷移に一意な `objective` を付けると、同じフェ�
 
 `PhaseController::Objectives()` は目標 ID ごとの `current`、`required`、`Complete()` を返します。入場ごとに初期化されます。`Character.Died` に `spawner` を指定する場合は Once、count は 1 とし、生成成功時に `RegisterSpawn` でグループ、個体 ID、全生成枠数を登録します。初回登録前は required が 0 で未達です。
 
+配置物で取得をオフにすると、操作時に `Interaction.Activated` が発生して配置物が残ります。配置物の種類を `interactions` で有効にし、各目標のフィルターに `placementId` を指定します。達成済みの対象は操作候補から外れます。[山岳の設定例](../../Game/OniTaiji/KitGear/Scenes/Mountain/Phases.json) を参照してください。
+
 ## C++ と JSON の対応
 
 [PhaseDesc.h](../../ToyKit/include/KitPhase/PhaseDesc.h) に定義と状態名、[PhaseController.h](../../ToyKit/include/KitPhase/PhaseController.h) に実行時の API があります。通常は [IScene::SetPhases](cpp-scene-api.md) で定義を渡します。
