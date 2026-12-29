@@ -25,10 +25,7 @@ private:
         {
             return;
         }
-        if (auto visual = player.CreateEffect(skill.projectile, actor.GetPosition()))
-        {
-            player.effects.push_back(std::move(visual));
-        }
+        player.mEffects.Request(skill.projectile, actor.GetTargetHandle());
     }
 };
 

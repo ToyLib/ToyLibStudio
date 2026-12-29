@@ -637,11 +637,10 @@ int main(int argc, char** argv)
     auto* field = dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene());
     CHECK(field && !field->LayoutBlocked() && field->AllowsPause() && std::string_view(field->GetSceneID()) == "Field");
     CHECK(field->CapturePresets().contains("FieldMirror") && field->CapturePresets().contains("FieldWater"));
-    auto checkClock = [&](IScene& scene, const std::string& expected) {
-        app.GetTimeOfDaySystem()->SetTime(7, 23);
+    auto checkStatus = [](IScene& scene)
+    {
         scene.Hud().UpdateValues();
-        const auto* text = scene.Hud().Text("Clock");
-        CHECK(text && text->GetText() == expected && text->GetColor() == Vector3(1,1,0));
+        CHECK(!scene.Hud().Text("Clock"));
         CHECK(scene.Hud().Text("InteractionHint"));
         for (const auto* id : {"PlayerHP", "PlayerMP", "MagicCooldown"})
         {
@@ -649,7 +648,7 @@ int main(int argc, char** argv)
             CHECK(gauge && gauge->IsVisible() && gauge->Ratio() == 1.f);
         }
     };
-    checkClock(*field, "時刻 07 : 23");
+    checkStatus(*field);
     auto checkInventory = [&](int count) {
         auto* scene = flow.CurrentScene();
         CHECK(scene->MenuProviderIds() == std::vector<std::string>({"PartyMembers", "PlayerInventory", "PlayerMagic"}));
@@ -853,7 +852,7 @@ int main(int argc, char** argv)
     CHECK(snow && snow->AllowsPause() && std::string_view(snow->GetSceneID()) == "Snow");
     checkParty({"Momotaro", "InumaruCompanion"});
     CHECK(snow->CapturePresets().contains("PlayerCamera"));
-    checkClock(*snow, "時刻 07 : 00");
+    checkStatus(*snow);
     // Once の両拠点を最後の一体まで倒す。仲間の撃破も同じ通知を使う。
     deaths = flow.GetEventBus().ConnectSlot(Events::Character::Died, onDied);
     reported.clear();

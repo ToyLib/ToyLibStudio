@@ -71,6 +71,7 @@ struct CharacterRegistry
     std::map<std::string, std::weak_ptr<AbilityResource>> resources;
     // PlayerSkills の登録時に有効化し、個体生成前に参照を解決する。
     std::optional<SkillProjectiles> skillProjectiles;
+    std::function<void(const std::string&, TargetHandle)> requestEffect;
     using Module = void (*)(CharacterRegistry&);
     static bool Link(const std::string& game, void (*load)());
     static void AddModule(const std::string& game, Module module);

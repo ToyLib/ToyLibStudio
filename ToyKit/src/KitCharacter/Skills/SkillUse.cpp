@@ -77,6 +77,10 @@ SkillUseReport UseFromMenu(runtime::CharacterRuntime& player, const std::string&
     {
         resource->TryUse(skill.cost, skill.cooldown, apply);
     }
+    if (report.result == SkillUseResult::Success && skill.type == SkillType::Heal)
+    {
+        player.RequestEffect(skill.projectile, target.GetTargetHandle());
+    }
     return report;
 }
 } // namespace toy::kit::skill_use

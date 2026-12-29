@@ -1,5 +1,4 @@
 #include "FieldScene.h"
-#include "KitCharacter/Skills/PlayerSkills.h"
 #include "KitCharacter/Actions/AttackAction.h"
 #include <algorithm>
 #include <sstream>
@@ -315,10 +314,18 @@ void FieldScene::DefineUI()
                     EmitSignal(Events::Inventory::Changed, {{"itemId", request.id}, {"count", std::int64_t(bag->Count(request.id))}});
                 }
             }
-            // メニュー中の連続使用は、対象ごとに一つの演出にまとめる。
-            if (applied.Amount(GameplayEffectType::HealHP) > 0)
+            // 桃は、習得済みの最初の HP 回復技と同じ演出を使う。
+            if (auto* caster = PlayerRuntime(); caster && !request.magic && applied.Amount(GameplayEffectType::HealHP) > 0)
             {
-                mRecoveries.Request("Heal", handle);
+                for (const auto& skill : caster->Skills())
+                {
+                    if (skill.type == SkillType::Heal && !skill.projectile.empty() &&
+                        std::ranges::find(skill.effects, GameplayEffectType::HealHP, &GameplayEffectDesc::type) != skill.effects.end())
+                    {
+                        caster->RequestEffect(skill.projectile, handle);
+                        break;
+                    }
+                }
             }
             Hud().UpdateValues();
             CloseMenu(menu);
@@ -330,20 +337,6 @@ void FieldScene::DefineUI()
     // MainMenu.json から Inventory と Magic を開く。C++ から直接開く PartyTarget も読み込んでおく。
     RequireMenu("MainMenu");
     RequireMenu("PartyTarget");
-}
-
-void FieldScene::UpdateRecoveries(float deltaTime)
-{
-    if (mRecoveries.Empty())
-    {
-        return;
-    }
-    auto* player = PlayerRuntime();
-    const auto skills = player ? player->ResidentState<toy::kit::PlayerSkills<>>() : nullptr;
-    mRecoveries.Update(deltaTime, [&](const auto& id, const auto& center)
-    {
-        return skills ? skills->CreateEffect(id, center) : nullptr;
-    });
 }
 
 void FieldScene::ProcessInput(const toy::InputState& input)
