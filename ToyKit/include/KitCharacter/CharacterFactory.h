@@ -48,7 +48,7 @@ CharacterCreateInfo MakeNPCCreateInfo(const CharacterDesc& c);
 CharacterCreateInfo MakeCompanionCreateInfo(const CharacterDesc& c);
 CharacterCreateInfo MakeEnemyCreateInfo(const CharacterDesc& c, EnemyTargeting targeting);
 
-void BindPlayerCamera(toy::Application* app, toy::kit::Character& body);
+void BindPlayerCamera(toy::Application* app, toy::kit::Character& body, const PlayerControlDesc& control);
 CharacterCreateInfo MakePlayerCreateInfo(const CharacterDesc& c);
 
 } // namespace toy::kit::character

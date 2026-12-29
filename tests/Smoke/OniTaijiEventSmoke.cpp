@@ -95,7 +95,7 @@ int main(int argc, char** argv)
         CHECK(SaveSceneLayout(project, *layout, expanded));
         PhaseFile phases;
         phases.Open(project, dir);
-        CHECK(phases.placements.collectibleTypes.size() == 100);
+        CHECK(phases.placements.objectTypes.size() == 101);
         auto& collect = phases.data.phases.at("Exploration");
         CHECK(collect.interactions.size() == 1 && collect.transitions.size() == 1);
         collect.transitions.front().when.count = peachCount;
@@ -787,7 +787,10 @@ int main(int argc, char** argv)
             {
                 if (item.targetId == "OniGate")
                 {
+                    CHECK(!island->PlacedActor("Unknown").Resolve());
+                    CHECK(island->PlacedPrefab("InumaruCompanion").Resolve());
                     const auto* target = island->FindPreviewTarget(item.position);
+                    CHECK(target && island->PlacedActor(item.targetId).Resolve() == target->actor.Resolve());
                     CHECK(target && target->actor.Resolve());
                     const bool closed = target->actor.Resolve()->GetComponent<toy::ColliderComponent>()->GetEnabled();
                     CHECK(target->actor.Resolve()->GetComponent<toy::MeshComponent>()->IsVisible() == closed);

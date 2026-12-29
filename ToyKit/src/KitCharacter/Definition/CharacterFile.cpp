@@ -248,6 +248,26 @@ Json Encode(const CharacterDesc& c)
             }
         }
         const PlayerControlDesc defaults;
+        if (control.orbitDistanceScale != defaults.orbitDistanceScale)
+        {
+            player["orbitDistanceScale"] = control.orbitDistanceScale;
+        }
+        if (control.followDistance != defaults.followDistance)
+        {
+            player["followDistance"] = control.followDistance;
+        }
+        if (control.followHeight != defaults.followHeight)
+        {
+            player["followHeight"] = control.followHeight;
+        }
+        if (control.followTargetDistance != defaults.followTargetDistance)
+        {
+            player["followTargetDistance"] = control.followTargetDistance;
+        }
+        if (control.inheritFollowView != defaults.inheritFollowView)
+        {
+            player["inheritFollowView"] = control.inheritFollowView;
+        }
         if (control.lockOn.has_value() || control.breakDistance != defaults.breakDistance ||
             control.lostGraceSec != defaults.lostGraceSec)
         {
@@ -755,10 +775,15 @@ CharacterDesc Decode(const Json& data, bool prototype = false)
     if (data.contains("player"))
     {
         const auto& player = data.at("player");
-        detail::CheckKeys(player, {"orbitWallCollision", "followWallCollision", "motions", "lockOn"});
+        detail::CheckKeys(player, {"orbitWallCollision", "followWallCollision", "orbitDistanceScale", "followDistance", "followHeight", "followTargetDistance", "inheritFollowView", "motions", "lockOn"});
         auto& control = c.player.emplace();
         control.orbitWallCollision = player.value("orbitWallCollision", control.orbitWallCollision);
         control.followWallCollision = player.value("followWallCollision", control.followWallCollision);
+        control.orbitDistanceScale = player.value("orbitDistanceScale", control.orbitDistanceScale);
+        control.followDistance = player.value("followDistance", control.followDistance);
+        control.followHeight = player.value("followHeight", control.followHeight);
+        control.followTargetDistance = player.value("followTargetDistance", control.followTargetDistance);
+        control.inheritFollowView = player.value("inheritFollowView", control.inheritFollowView);
         if (player.contains("motions"))
         {
             const auto& clips = player.at("motions");

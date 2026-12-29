@@ -39,7 +39,7 @@
 
 ## 実行時の API
 
-[FieldScene](../../Game/OniTaiji/src/FieldScene.cpp) は CharacterRuntime::Skills() の定義から魔法を抽出し、鬼退治では Magic 分類の Heal だけを使用可能とする条件で[MenuContent](../../ToyKit/include/KitUI/Menu.h) を組み立てます。HUD は Resource("MP") の読み取り専用の弱参照を使います。
+[FieldScene](../../Game/OniTaiji/src/FieldMenu.cpp) は CharacterRuntime::Skills() の定義から魔法を抽出し、鬼退治では Magic 分類の Heal だけを使用可能とする条件で[MenuContent](../../ToyKit/include/KitUI/Menu.h) を組み立てます。HUD は Resource("MP") の読み取り専用の弱参照を使います。
 
 - [skill_use::CanUseFromMenu](../../ToyKit/include/KitCharacter/Skills/SkillUse.h) は術者の CharacterRuntime、スキル ID、対象の Character を受け取ります。未習得、メニュー対象外、動作中、対象不正、満タン、再使用待ち、MP 不足を区別します。
 - skill_use::UseFromMenu は同じ3引数を受け取り、決定時に再検証し、リソースを使う技は戦闘と同じ AbilityResource::TryUse で発動成功時だけ消費と待ち時間を確定します。返り値の `SkillUseReport` は使用結果 `result` と適用内容 `effects` を持ちます。鬼退治では `report.effects.Amount(type)` に `GameplayEffectType::HealHP` または `GameplayEffectType::HealMP` を渡して実回復量を取得します。

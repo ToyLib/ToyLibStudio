@@ -69,13 +69,15 @@ void PrimitiveObjects()
     const auto refs = CollectEventReferences(object);
     CHECK(refs.size() == 1 && refs[0].name == "Item.Collected" && refs[0].use == EventUse::Signal);
     PhaseDefinition phase;
-    phase.SetInteractionEnabled("Object/Block", *object.interaction, false);
+    CHECK(!phase.CanConfigureInteraction("Object/AbsentNPC", ""));
+    CHECK(phase.CanConfigureInteraction("Beacon1", "Beacon"));
+    phase.SetInteractionEnabled("Object/Block", *object.interaction, false, "Object/Block");
     CHECK(!phase.InteractionEnabled("Block1", *object.interaction, "Object/Block"));
     phase.SetInteractionEnabled("Block1", *object.interaction, true, "Object/Block");
     CHECK(phase.InteractionEnabled("Block1", *object.interaction, "Object/Block"));
     phase.SetInteractionEnabled("Block1", *object.interaction, false, "Object/Block");
     CHECK(!phase.interactions.contains("Block1"));
-    phase.SetInteractionEnabled("Object/Block", *object.interaction, true);
+    phase.SetInteractionEnabled("Object/Block", *object.interaction, true, "Object/Block");
     CHECK(phase.interactions.empty());
     SceneLayoutDesc placement;
     placement.npcs.push_back({.targetId = "Block1"});
@@ -913,8 +915,15 @@ void ManagedPlayer()
                 return guide;
             });
         }
+        bool mPlacedBeforeUI{};
+        void OnCharactersPlaced() override
+        {
+            CHECK(player.Resolve());
+            mPlacedBeforeUI = true;
+        }
         void DefineUI() override
         {
+            CHECK(mPlacedBeforeUI);
             const PlacementDesc placement{.type = "Guide", .position = Vector3(1, 0, 0)};
             NPCs().at("Guide")(placement);
         }

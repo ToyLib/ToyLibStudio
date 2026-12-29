@@ -216,6 +216,10 @@
   },
   "player": {
     "followWallCollision": false,
+    "orbitDistanceScale": 1.100000023841858,
+    "followDistance": 11.0,
+    "followHeight": 5.5,
+    "followTargetDistance": 11.0,
     "lockOn": {
       "breakDistance": 35.0,
       "enabled": true,

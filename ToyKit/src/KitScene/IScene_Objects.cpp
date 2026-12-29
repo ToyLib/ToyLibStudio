@@ -78,7 +78,7 @@ void IScene::RegisterSceneCapture(SceneCaptureDesc desc)
         {
             mCaptures.emplace(item.captureId, actor->GetHandle());
         }
-        BindPreview(item.position, actor);
+        BindInstance(item, actor->GetHandle());
     });
 }
 
@@ -190,7 +190,7 @@ void IScene::BindCollectible(std::unique_ptr<Prefab> body, const PlacementDesc& 
         placed->Despawn();
     }
     placed = std::move(body);
-    mPreviewTargets[&item.position] = {placed->GetActorHandle(), placed->GetTargetHandle()};
+    BindInstance(item, placed->GetActorHandle(), placed->GetTargetHandle());
     BindPlacement(*placed, item.targetId, spec, item.type, {item.type, placed->GetTargetHandle().InstanceId(), {}, item.targetId});
 }
 
@@ -223,7 +223,7 @@ void IScene::RegisterStaticObject(std::string type, StaticObjectDesc desc)
         }
         else
         {
-            mPreviewTargets[&item.position] = {body->GetActorHandle(), body->GetTargetHandle()};
+            BindInstance(item, body->GetActorHandle(), body->GetTargetHandle());
             mStaticBodies.push_back(std::move(body));
         }
     });
@@ -242,7 +242,7 @@ void IScene::PlaceStaticObject(const ObjectAsset& asset, const PlacementDesc& it
     auto* actor = CreateActor<toy::Actor>();
     if (PlaceObject(*actor, asset, item))
     {
-        BindPreview(item.position, actor);
+        BindInstance(item, actor->GetHandle());
     }
 }
 
@@ -279,7 +279,7 @@ void IScene::InstallObjects(SceneObjects definitions)
             actor->SetRotation(item.rotation);
             actor->SetScale(item.scale.value_or(1.f));
             actor->CreateComponent<toy::MeshComponent>()->SetMesh(mesh);
-            BindPreview(item.position, actor);
+            BindInstance(item, actor->GetHandle());
         });
         mAutomaticObjects.insert(path);
     }

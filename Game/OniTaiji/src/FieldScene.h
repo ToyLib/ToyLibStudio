@@ -41,15 +41,14 @@ private:
     float mMissingTime{};
     bool mDefeated{}, mFinished{};
     void UpdateGuardian(float dt);
-    void RegroupAtSummit();
-    std::set<std::string> mLit;
-    void UpdateBeacons();
+    void BindGuardian();
+    void BindObjectiveHUD();
+    void CheckObjectives();
     void SkipRecruitmentGreeting();
     bool mGreetingSkipped{};
 
 protected:
     bool AllowPhaseProgress() const override { return !mPlayer || !mPlayer->IsDefeated(); }
-    float mGroupMissingTime{};
     bool mGroupFailed{};
     void TrackBoss(toy::kit::Character& boss);
     bool IsBoss(const toy::kit::Event& event) const;

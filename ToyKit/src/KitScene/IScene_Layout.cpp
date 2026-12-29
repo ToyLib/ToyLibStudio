@@ -1,4 +1,5 @@
 #include "KitScene/IScene.h"
+#include "Graphics/Mesh/MeshComponent.h"
 #include "KitScene/SceneDefinitionResolver.h"
 #include "Utils/Log.h"
 #include "PlaceRegistered.h"
@@ -14,6 +15,41 @@
 #include <filesystem>
 
 namespace toy::kit {
+
+void IScene::BindInstance(const PlacementDesc& item, ActorHandle actor, TargetHandle prefab)
+{
+    mPreviewTargets[&item.position] = {actor, prefab};
+    if (!item.targetId.empty())
+    {
+        mPlaced[item.targetId] = {actor, prefab};
+    }
+}
+
+TargetHandle IScene::PlacedPrefab(const std::string& id) const
+{
+    const auto it = mPlaced.find(id);
+    return it == mPlaced.end() ? TargetHandle{} : it->second.prefab;
+}
+
+ActorHandle IScene::PlacedActor(const std::string& id) const
+{
+    const auto it = mPlaced.find(id);
+    return it == mPlaced.end() ? ActorHandle{} : it->second.actor;
+}
+
+bool IScene::SetPlacementActive(const std::string& id, bool active)
+{
+    auto* actor = PlacedActor(id).Resolve();
+    auto* mesh = actor ? actor->GetComponent<MeshComponent>() : nullptr;
+    auto* collider = actor ? actor->GetComponent<ColliderComponent>() : nullptr;
+    if (!mesh || !collider)
+    {
+        return false;
+    }
+    mesh->SetVisible(active);
+    collider->SetEnabled(active);
+    return true;
+}
 
 void IScene::BindPreview(const Vector3& position, Actor* actor)
 {

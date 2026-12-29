@@ -5,6 +5,7 @@
 #include "HisuiVolley.h"
 #include "ToyLib.h"
 #include "OnigashimaScene.h"
+#include "MountainScene.h"
 #include "TitleScene.h"
 #include "PrologueScene.h"
 #include "KitCharacter/Combat/Health.h"
@@ -59,9 +60,13 @@ std::string Application::ConfigureGame(toy::kit::GameFlow& flow)
         }
     });
     // Title と Prologue は専用の型を登録する。StartProject はフローに残った未登録 ID
-    // （Field、Snow、Mountain）を SetDefaultFlowScene の生成関数に渡す。
+    // （Field、Snow）を SetDefaultFlowScene の生成関数に渡す。
     flow.RegisterScene<onitaiji::TitleScene>();
     flow.RegisterScene<onitaiji::PrologueScene>();
+    flow.RegisterScene("Mountain", [items = session.inventory, guardians = session.guardians]
+    {
+        return std::make_unique<onitaiji::MountainScene>(items, guardians);
+    });
     flow.RegisterScene("Onigashima", [items = session.inventory, guardians = session.guardians]
     {
         return std::make_unique<onitaiji::OnigashimaScene>(items, guardians);

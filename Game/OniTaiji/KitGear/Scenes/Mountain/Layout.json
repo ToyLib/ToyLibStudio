@@ -12,6 +12,7 @@
   "capturePresets": [],
   "companions": [
     {
+      "targetId": "InumaruCompanion",
       "type": "InumaruCompanion",
       "position": [
         -2,
@@ -27,6 +28,7 @@
       "onTop": true
     },
     {
+      "targetId": "HisuiCompanion",
       "type": "HisuiCompanion",
       "position": [
         2,

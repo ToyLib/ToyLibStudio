@@ -103,7 +103,7 @@ void FlowProject::Validate(const EventRegistry& events) const
             }
             scene.phases->Validate();
             ValidateEventReferences(events,*scene.phases);
-            scene.phases->ValidateInteractions(ids.interactions, [&](const auto& key) {
+            scene.phases->ValidateInteractions(ids.interactions, ids.objectTypes, [&](const auto& key) {
                 return scenarios.contains(key);
             });
             scene.phases->ValidateReferences(ids.spawners,ids.npcs,[&](const std::string& key) {
@@ -202,6 +202,7 @@ ScenePlacements ReadScenePlacements(const DefinitionPaths& paths, const fs::path
         {
             continue;
         }
+        ids.objectTypes.emplace(type, type);
         ids.interactions.emplace(type, *data.interaction);
         for (const auto& item : layout->desc.staticObjects)
         {
@@ -215,7 +216,7 @@ ScenePlacements ReadScenePlacements(const DefinitionPaths& paths, const fs::path
                 continue;
             }
             ids.interactions.emplace(item.targetId, *data.interaction);
-            ids.collectibleTypes.emplace(item.targetId, type);
+            ids.objectTypes.emplace(item.targetId, type);
         }
     }
     for (const auto& spawner : layout->desc.spawners)
@@ -423,7 +424,7 @@ void PhaseFile::Save(const DefinitionPaths& paths, const EventRegistry& events)
         }
         return it->second;
     });
-    data.ValidateInteractions(current.interactions, [&](const auto& id) { return catalog.definitions.contains(id); });
+    data.ValidateInteractions(current.interactions, current.objectTypes, [&](const auto& id) { return catalog.definitions.contains(id); });
     SaveJsonDocument(file, source, PhasesJson(data), Dirty());
     placements = current;
     baseline = data;

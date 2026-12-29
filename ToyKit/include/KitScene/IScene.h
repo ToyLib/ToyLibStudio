@@ -230,6 +230,11 @@ public:
         return next;
     }
 
+    // 配置 ID で実行中の個体を取得。未配置・退場済みなら空。
+    TargetHandle PlacedPrefab(const std::string& id) const;
+    ActorHandle PlacedActor(const std::string& id) const;
+    bool SetPlacementActive(const std::string& id, bool active);
+
     struct PreviewTransform
     {
         Vector3 position;
@@ -436,6 +441,7 @@ protected:
     //   DefineWorld       : 配置・フェーズ・会話をコードで定義する。配置とフェーズは未指定なら JSON を使う。
     //   OnLayoutLoaded    : Layout の検査後に、マーカーを使ってシーン固有の配置を作る。
     //   SpawnCharacters   : プレイヤーを生成する。続いて Layout の NPC などが配置される。
+    //   OnCharactersPlaced : 配置直後に作品側の再開位置などを反映する。
     //   DefineUI          : HUD の読み込み前に表示内容をスロット ID に結び付ける。
     virtual void DefineEnvironment() {}
     // DefineEnvironment 内で呼ぶ。コードで指定した設定はファイル編集の対象外。
@@ -472,6 +478,7 @@ protected:
     virtual void ValidateHud(const HudLayoutDesc&, SceneDiagnostics&) const {}
     virtual void SpawnCharacters() {}
     // NPC 配置後、HUD 読込前に呼ばれる。ここで会話枠を作り、HUD のスロット ID に値をバインドする。
+    virtual void OnCharactersPlaced() {}
     virtual void DefineUI() {}
     // DefineUI で指定した場合、割り当てと HUD の JSON は参照しない。
     void SetHudLayout(HudLayoutDesc layout);
@@ -592,6 +599,13 @@ private:
     void DestroyAllActors();
     
     std::unordered_map<const Vector3*, PreviewTarget> mPreviewTargets;
+    struct PlacedInstance
+    {
+        ActorHandle actor;
+        TargetHandle prefab;
+    };
+    std::map<std::string, PlacedInstance> mPlaced;
+    void BindInstance(const PlacementDesc& item, ActorHandle actor, TargetHandle prefab = {});
     RequestChangeFn mRequestChange;
     std::unique_ptr<ProjectDefaults> mStandaloneDefaults;
     class GameFlow* mFlow{};

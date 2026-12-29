@@ -15,6 +15,7 @@
   ],
   "companions": [
     {
+      "targetId": "InumaruCompanion",
       "type": "InumaruCompanion",
       "position": [
         -3,
@@ -30,6 +31,7 @@
       "onTop": true
     },
     {
+      "targetId": "HisuiCompanion",
       "type": "HisuiCompanion",
       "position": [
         0,
@@ -45,6 +47,7 @@
       "onTop": true
     },
     {
+      "targetId": "SarukichiCompanion",
       "type": "SarukichiCompanion",
       "position": [
         3,

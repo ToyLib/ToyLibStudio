@@ -85,6 +85,7 @@ void IScene::Tick(float deltaTime)
     }
     UpdateParticles(deltaTime);
     mCharacters.UpdatePlayer(deltaTime);
+    mPhases.UpdateObjectives(deltaTime);
     if (auto scenario = mPhases.AdvanceScenario(deltaTime))
     {
         if (mPhaseScenarioPlayer)
@@ -150,7 +151,7 @@ void IScene::Init(const SceneContext& ctx)
         {
             return;
         }
-        if (samePhase && AllowPhaseProgress() && mPhases.HandleEvent(event))
+        if (AllowPhaseProgress() && mPhases.HandleEvent(event, samePhase))
         {
             return;
         }
@@ -375,6 +376,8 @@ void IScene::InitScene(const SceneDefinitionResolver& resolver)
         BindCaptureTargets();
     }
 
+    OnCharactersPlaced();
+
     // DefineUI から生成済みのキャラクターを参照できるようにし、HUD の読み込み前に部品の生成方法を設定する。
     mHud.SetGaugeReader([this](const HudGaugeSource& source, HudGauge& gauge) {
         return ReadPlayerGauge(source, gauge);
@@ -453,6 +456,7 @@ void IScene::Unload()
 
     mLayoutPlayerDefault.reset();
     mPlayerRequiresCombat = false;
+    mPlaced.clear();
     mPreviewTargets.clear();
     UnloadScene();
     mConnections.clear();
@@ -540,15 +544,18 @@ void IScene::StartPhases(const SceneDefinitionResolver& resolver)
             if (const auto* layout = GetSceneLayoutDesc())
             {
                 auto placements = mCharacters.Interactions(*layout);
+                std::map<std::string, std::string> objectTypes;
                 for (const auto& item : layout->staticObjects)
                 {
                     if (auto it = mObjectInteractions.find(item.type); it != mObjectInteractions.end())
                     {
+                        objectTypes.emplace(item.type, item.type);
+                        objectTypes.emplace(item.targetId, item.type);
                         placements.emplace(item.type, it->second);
                         placements.emplace(item.targetId, it->second);
                     }
                 }
-                phases->ValidateInteractions(placements, [this](const auto& id) {
+                phases->ValidateInteractions(placements, objectTypes, [this](const auto& id) {
                     return GetScenario(id).eventID == id;
                 });
             }

@@ -81,6 +81,14 @@ inline void ValidateCharacterBody(const CharacterDesc& desc)
             throw std::invalid_argument(std::string(role) + " does not allow player settings");
         }
         const auto& control = *desc.player;
+        if (!(
+            control.orbitDistanceScale >= .1f && control.orbitDistanceScale <= 5.f &&
+            control.followDistance >= .1f && control.followDistance <= 100.f &&
+            control.followHeight >= 1.f && control.followHeight <= 10.f &&
+            control.followTargetDistance >= 0.f && control.followTargetDistance <= 100.f))
+        {
+            throw std::runtime_error("Invalid player camera settings.");
+        }
         if (!(control.breakDistance >= 1.f && control.breakDistance <= 100.f &&
               control.lostGraceSec >= 0.f && control.lostGraceSec <= 5.f))
         {

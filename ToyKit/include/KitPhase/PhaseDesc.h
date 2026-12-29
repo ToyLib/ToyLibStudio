@@ -69,6 +69,7 @@ struct PhaseDefinition
     std::map<std::string, NPCState> npcs;
     SpawnerState Spawner(const std::string& id) const;
     std::map<std::string, bool> interactions;
+    bool CanConfigureInteraction(const std::string& target, const std::string& objectType) const;
     void SetInteractionEnabled(const std::string& target, const InteractionSpec& base, bool enabled,
                                const std::string& type = {});
     bool InteractionEnabled(const std::string& target, const InteractionSpec& base,
@@ -92,6 +93,7 @@ struct PhaseDesc
     void Remove(const std::string& id);
     void Validate() const;
     void ValidateInteractions(const std::map<std::string, InteractionSpec>& placements,
+                              const std::map<std::string, std::string>& objectTypes,
                               const std::function<bool(const std::string&)>& hasScenario) const;
     // 配置が確定してから、スポナーの id と NPC の targetId を照合する。
     void ValidateReferences(const std::vector<std::string>& spawnerIds,

@@ -14,6 +14,7 @@
   ],
   "companions": [
     {
+      "targetId": "InumaruCompanion",
       "type": "InumaruCompanion",
       "position": [
         3,

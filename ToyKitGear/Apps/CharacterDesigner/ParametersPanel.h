@@ -168,6 +168,11 @@ inline void Player(CharacterDesc& c)
     ImGui::SetItemTooltip("%s", Tr("Pulls the camera in front of walls during free movement."));
     changed |= ImGui::Checkbox(Label("Follow wall collision"), &control.followWallCollision);
     ImGui::SetItemTooltip("%s", Tr("Pulls the camera in front of walls while locked on."));
+    changed |= ImGui::SliderFloat(Label("Orbit distance scale"), &control.orbitDistanceScale, .1f, 5.f);
+    changed |= ImGui::SliderFloat(Label("Follow camera distance"), &control.followDistance, .1f, 100.f);
+    changed |= ImGui::SliderFloat(Label("Follow camera height"), &control.followHeight, 1.f, 10.f);
+    changed |= ImGui::SliderFloat(Label("Follow look distance"), &control.followTargetDistance, 0.f, 100.f);
+    changed |= ImGui::Checkbox(Label("Inherit follow view"), &control.inheritFollowView);
     const char* defaultLabel = control.lockOn.has_value() ? Tr("Default") : c.ResolveLockOn() ? Tr("Default (On)") : Tr("Default (Off)");
     const char* modes[] = {defaultLabel, Tr("On"), Tr("Off")};
     int mode = !control.lockOn.has_value() ? 0 : *control.lockOn ? 1 : 2;
