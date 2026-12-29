@@ -6,6 +6,7 @@
 #include "KitParticle/ParticleJson.h"
 #include "KitProjectile/ProjectileResolver.h"
 #include "KitProjectile/ProjectileShots.h"
+#include "KitGameplay/MovementUtil.h"
 #include "CombatMotion.h"
 
 namespace onitaiji {
@@ -67,7 +68,8 @@ public:
         const auto* target = mTarget.Resolve();
         if (!target || !target->IsActive() || target->IsDefeated() || body.IsDefeated() ||
             !target->GetBodyCollider() || !target->GetBodyCollider()->GetEnabled() ||
-            (mFlight->enemy && !body.Gravity()->AtAltitude()))
+            (mFlight->enemy && (!body.Gravity()->AtAltitude() ||
+                                (!mCount && toy::kit::GetDistanceXZ(body, target->GetPosition()) <= 4.f))))
         {
             return rt::ActionStatus::Cancelled;
         }
@@ -140,12 +142,13 @@ inline void RegisterHisuiVolley(rt::CharacterRegistry& registry)
         {
             bindings.actions.at("ToyKit.TakeOff").canStart = [flight](const auto&, const auto&)
             {
-                return flight->cooldown.IsReady() && flight->recovery.IsReady();
+                return flight->airborneSec == 0 && flight->cooldown.IsReady() && flight->recovery.IsReady();
             };
             auto& melee = bindings.actions.at("ToyKit.Melee");
             melee.canStart = [flight, check = melee.canStart](const auto& body, const auto& request)
             {
-                return body.IsGrounded() && flight->recovery.IsReady() && (!check || check(body, request));
+                return body.IsGrounded() && flight->airborneSec == 0 && flight->recovery.IsReady() &&
+                       (!check || check(body, request));
             };
         }
         shooter.OnDespawnStarted().Connect([weak = std::weak_ptr(flight)](const auto&)

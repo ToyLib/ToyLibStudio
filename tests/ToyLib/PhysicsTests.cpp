@@ -281,8 +281,33 @@ void AltitudeControl(int hz)
         advance();
         CHECK(!gravity->IsAltitudeControlled() && gravity->IsGrounded());
     }
+    // 橋の上面を地表として拾わず、下面に触れたら着地へ移る。
+    Actor bridge(&app);
+    auto* ceiling = Box(bridge, C_CEILING | C_GROUND, 0);
+    bridge.SetPosition(Vector3(0, 4, 0));
+    bridge.ComputeWorldTransform();
+    CHECK(gravity->BeginAltitudeControl(2.5f, 5, 5));
+    for (int frame = 0; frame < hz; ++frame)
+    {
+        gravity->OnUpdate(1.f / hz);
+        CHECK(actor.GetPosition().y < 2.01f);
+    }
+    CHECK(gravity->IsGrounded());
+    ceiling->SetEnabled(false);
     CHECK(gravity->BeginAltitudeControl(2, 5, 5));
     advance();
+    // 45度の坂を往復し、目標高度への追従は速度上限を守る。
+    terrain.SetPolygons({{Vector3(-5, -5, -5), Vector3(0, 0, 5), Vector3(5, 5, -5)}});
+    for (float x : {1.f, 0.f})
+    {
+        const float before = actor.GetPosition().y;
+        actor.SetPosition(GravityComponent::LimitTerrainMove(actor, Vector3(x, before, 0)));
+        actor.ComputeWorldTransform();
+        gravity->OnUpdate(1.f / hz);
+        CHECK(std::abs(actor.GetPosition().y - before) <= 5.f / hz + .001f);
+        advance();
+        CHECK(gravity->AtAltitude() && std::abs(actor.GetPosition().y - 3.f - x) < .001f);
+    }
     terrain.SetPolygons({});
     advance();
     CHECK(!gravity->IsAltitudeControlled() && actor.GetPosition().y < 0);
