@@ -21,8 +21,11 @@
 ---| "ToyKit.FireProjectile" # 飛翔体を発射
 ---| "ToyKit.Flee" # 対象に背を向けて逃げる。Agent は逃走方向との角度差が60度以内で走り出す
 ---| "ToyKit.FollowLeader" # リーダーの停止距離まで走る
+---| "ToyKit.Glide" # 高度を維持して横へ滑空する
+---| "ToyKit.Hover" # 滞空しながら対象へ向き直る
 ---| "ToyKit.Idle" # 待機モーションを再生する
 ---| "ToyKit.Jump" # ジャンプする
+---| "ToyKit.Land" # 足元の支持面まで降下する
 ---| "ToyKit.LockTarget" # 候補から対象をロックする
 ---| "ToyKit.Melee" # 割り当てた攻撃モーションで近接攻撃する
 ---| "ToyKit.Move" # 入力で移動する
@@ -36,6 +39,7 @@
 ---| "ToyKit.SelectTarget" # L1 / R1 で対象を選択・切り替え
 ---| "ToyKit.SetLight" # 指定したキャラクターライトを点灯・消灯する
 ---| "ToyKit.Strafe" # 対象の周りを横移動する (x の符号が左右)
+---| "ToyKit.TakeOff" # 地表から指定高度へ上昇する
 ---| "ToyKit.WalkToOffset" # 配置位置からの相対座標へ歩く (Tick)
 ---@alias ActionResult 'Started'|'Unavailable'|'Rejected'
 ---@class InputState

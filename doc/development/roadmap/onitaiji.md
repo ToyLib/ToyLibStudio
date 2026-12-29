@@ -6,7 +6,7 @@
 
 ## 現在の進行と次の実装
 
-[現在の GameFlow](../../../Game/OniTaiji/KitGear/GameFlow.json) は雪原から山岳を経て鬼ヶ島へ進む。[山岳と猿吉の実装計画](onitaiji-mountain.md) に峠越えと猿吉戦の仕様を記載した。
+[現在の GameFlow](../../../Game/OniTaiji/KitGear/GameFlow.json) は雪原から山岳を経て鬼ヶ島へ進む。[飛行制御の共通化と翡翠の羽根三連射](onitaiji-hisui-volley.md) に地表からの高度制御と雪原の遠距離戦の実装計画を記載した。[山岳と猿吉の実装計画](onitaiji-mountain.md) に峠越えと猿吉戦の仕様を記載した。
 
 | 地域 | 相手 | 進行 |
 |---|---|---|

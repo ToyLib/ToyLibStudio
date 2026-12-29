@@ -57,7 +57,7 @@ static std::array<Vector3, 5> FootSamplePoints(const OBB& obb, float inset)
 //-----------------------------------------------------------------------------
 bool GroundQueries::SampleFoot(const ColliderComponent* foot,
                                ColliderFilter filter,
-                               GroundHit& outHit) const
+                               GroundHit& outHit, Vector3 offset) const
 {
     ++mStats.ground;
     outHit = GroundHit{};
@@ -72,7 +72,8 @@ bool GroundQueries::SampleFoot(const ColliderComponent* foot,
         return false;
     }
 
-    const OBB& obb = *obbSP;
+    OBB obb = *obbSP;
+    obb.pos += offset;
 
     // ------------------------------------------------------------
     // 1) startY / maxDist を足サイズ基準で安全側に

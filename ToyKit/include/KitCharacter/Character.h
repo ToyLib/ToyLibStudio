@@ -45,6 +45,8 @@ public:
     void ApplyMovementInput(const toy::InputState& input);
     void  Jump();
     bool  IsGrounded() const;
+    toy::GravityComponent* Gravity() { return mGravity; }
+    const toy::GravityComponent* Gravity() const { return mGravity; }
     float GetVerticalVelocity() const;
     bool  IsMoving() const;
     void SetFootstepLoop(bool loop);

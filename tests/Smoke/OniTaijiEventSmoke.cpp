@@ -623,6 +623,16 @@ int main(int argc, char** argv)
         survivors.insert(enemy.InstanceId());
     }
     CHECK(!survivors.empty() && survivors.size() <= 5);
+    auto* snowHero = dynamic_cast<Character*>(snow->PartyMembers().front().Resolve());
+    auto* snowDog = dynamic_cast<Character*>(snow->PartyMembers().back().Resolve());
+    CHECK(snowHero && snowDog && snowHero != snowDog);
+    // 残敵の退場待ちに先に戦闘が始まると、試験開始時の高度と照準が変わる。
+    auto waitOutside = [&]
+    {
+        snowHero->SetPosition(Vector3(0, 0, 20));
+        snowDog->SetPosition(Vector3(3, 0, 20));
+    };
+    waitOutside();
     // 10体目の通知を受けたフレームの物理更新で犬丸が倒した敵は、次の更新で通知される。
     step();
     for (auto id : survivors)
@@ -634,6 +644,7 @@ int main(int argc, char** argv)
     // 退場のタイムアウト5秒とフェード1秒の後、通知が配送されるまで待つ。
     for (int i = 0; i < 160 && exited != survivors; ++i)
     {
+        waitOutside();
         step();
         for (auto enemy : enemies())
         {
@@ -657,13 +668,50 @@ int main(int argc, char** argv)
     CHECK(pheasants.size() == 1 && !master(snow));
     auto* hisui = dynamic_cast<Character*>(pheasants.front().Resolve());
     CHECK(hisui && hisui->DefinitionId() == "Hisui");
+    // 射撃中に犬丸が接近しないよう、初弾の後に桃太郎だけ横へ移す。
+    const auto base = hisui->GetPosition();
+    const auto forward = hisui->GetForward();
+    const Vector3 side(forward.z, 0, -forward.x);
+    const int heroHp = snowHero->GetStatus()->hp;
+    bool fired{}, dodged{}, landed{};
+    int airFrames{};
+    for (int i = 0; i < 120; ++i)
+    {
+        snowDog->SetPosition(base + forward * 16.f);
+        snowHero->SetPosition(base + forward * 8.f + side * (dodged ? 4.f : 0.f));
+        step();
+        if (hisui->Gravity()->IsAltitudeControlled())
+        {
+            ++airFrames;
+        }
+        if (hisui->IsAttacking() && hisui->MotionPlayer()->CurrentClip() == 7)
+        {
+            CHECK(!hisui->IsAttackColliderActive() && hisui->Gravity()->AtAltitude());
+            if (!fired)
+            {
+                const int before = hisui->GetStatus()->hp;
+                hisui->ReceiveHit({{"damage", 10000}});
+                CHECK(hisui->GetStatus()->hp == before);
+                fired = true;
+            }
+            dodged = dodged || hisui->MotionPlayer()->GetNormalizedTime() >= .45f;
+        }
+        if (fired && hisui->IsGrounded())
+        {
+            landed = true;
+            break;
+        }
+    }
+    std::cout << "Snow Hisui air=" << airFrames * .05f << " landed=" << landed
+              << " damage=" << heroHp - snowHero->GetStatus()->hp << " dogHP=" << snowDog->GetStatus()->hp << std::endl;
+    CHECK(fired && dodged && landed && snowHero->GetStatus()->hp == heroHp);
     // 犬丸が同行していても翼の攻撃中は無敵で、終了直後には反撃できる。
-    snow->PartyMembers().front().Resolve()->SetPosition(hisui->GetPosition() + Vector3(0, 0, 3));
+    snowHero->SetPosition(hisui->GetPosition() + forward * 3.f);
     for (int i = 0; i < 120 && !hisui->IsAttacking(); ++i)
     {
         step();
     }
-    CHECK(hisui->IsAttacking());
+    CHECK(hisui->IsAttacking() && hisui->MotionPlayer()->CurrentClip() == 6);
     const int protectedHp = hisui->GetStatus()->hp;
     hisui->ReceiveHit({{"damage", 10000}});
     CHECK(hisui->GetStatus()->hp == protectedHp);

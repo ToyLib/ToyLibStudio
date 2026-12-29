@@ -861,6 +861,14 @@ ctx -- receiver
         const auto resolver = rt::CharacterResolver::ForProject(game_entry::ProjectData(temp.game), orc);
         auto& registry = resolver.registry;
         BehaviorDraft edits;
+        // 共有 Lua の分離を検証するため、一時プロジェクトに共有元の別個体を作る。
+        auto shared = orc;
+        shared.id = "SharedGuard";
+        auto sharedGraph = guard;
+        sharedGraph.id = shared.id;
+        shared.stateGraph = shared.id;
+        rt::WriteDefinition(temp.Paths(), sharedGraph);
+        toy::kit::character::SaveCharacter(temp.Paths(), temp.Characters(), shared);
         auto battle = guard.states[1].behavior;
         auto spec = registry.behaviors.at(battle);
         auto text = ReadScript(game_entry::ProjectData(temp.game), spec.script);

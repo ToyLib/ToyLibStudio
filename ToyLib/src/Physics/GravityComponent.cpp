@@ -60,6 +60,55 @@ void GravityComponent::OnUpdate(float dt)
     }
 }
 
+bool GravityComponent::BeginAltitudeControl(float height, float riseSpeed, float fallSpeed)
+{
+    if (!mIsGrounded || !IsTickEnabled() || !(height > 0 && riseSpeed > 0 && fallSpeed > 0) ||
+        !std::isfinite(height + riseSpeed + fallSpeed))
+    {
+        return false;
+    }
+    mAltitude = height;
+    mRiseSpeed = riseSpeed;
+    mDescentSpeed = fallSpeed;
+    mIsGrounded = false;
+    mGroundPose.grounded = false;
+    mGroundCollider = {};
+    mVelocityY = 0;
+    return true;
+}
+
+void GravityComponent::BeginLanding()
+{
+    mAltitude = 0;
+    mAtAltitude = false;
+}
+
+void GravityComponent::StopAltitudeControl()
+{
+    if (IsAltitudeControlled())
+    {
+        BeginLanding();
+        mRiseSpeed = 0;
+        mVelocityY = 0;
+    }
+}
+
+// 足の真下で候補を探し、着地位置で通常と同じ支持点数を要求する。
+static bool LandingSurface(const GroundQueries& ground, ColliderComponent* foot,
+                           Vector3 point, float bottom, GroundHit& hit)
+{
+    const ColliderFilter filter{.allOf = C_GROUND, .noneOf = C_BODY};
+    point.y = bottom + .01f;
+    if (!ground.RayDown(point, 1000.f, filter, hit) || !ground.IsWalkable(hit))
+    {
+        return false;
+    }
+    auto offset = point - foot->GetBoundingVolume()->GetOBB()->pos;
+    offset.y = hit.y - bottom;
+    GroundHit support;
+    return ground.SampleFoot(foot, filter, support, offset) && std::abs(support.y - hit.y) < .01f;
+}
+
 Vector3 GravityComponent::LimitTerrainMove(Actor& actor, const Vector3& goal)
 {
     const auto start = actor.GetPosition();
@@ -75,7 +124,7 @@ Vector3 GravityComponent::LimitTerrainMove(Actor& actor, const Vector3& goal)
     }
     const auto* phys = actor.GetApp()->GetPhysWorld();
     const auto& terrain = phys->Terrain();
-    if (!terrain.PolygonCount())
+    if (!terrain.PolygonCount() && !gravity->IsAltitudeControlled())
     {
         return goal;
     }
@@ -97,6 +146,10 @@ Vector3 GravityComponent::LimitTerrainMove(Actor& actor, const Vector3& goal)
     {
         const auto point = box->pos + delta * (static_cast<float>(i) / count);
         GroundHit hit;
+        if (gravity->IsAltitudeControlled() && !LandingSurface(phys->Ground(), foot, point, bottom, hit))
+        {
+            return start + delta * (static_cast<float>(i - 1) / count);
+        }
         if (terrain.Below(point, top, hit) && hit.y > bottom &&
             (hit.y > bottom + lift || (!phys->Ground().IsWalkable(hit) && Vector3::Dot(hit.normal, delta) < 0.f)))
         {
@@ -180,6 +233,28 @@ void GravityComponent::StepGravityOnce(float deltaTime, ColliderComponent* foot)
     // 1) 真下の床を取得（5点サンプル）
     //==========================================================================
     GroundHit hit;
+    if (IsAltitudeControlled())
+    {
+        if (LandingSurface(phys->Ground(), foot, footObb.pos, footY0, hit))
+        {
+            const float diff = hit.y + mAltitude - footY0;
+            const float step = std::clamp(diff, -mDescentSpeed * deltaTime, mRiseSpeed * deltaTime);
+            mVelocityY = step / deltaTime;
+            SetOwnerPosAndSync(owner, owner->GetPosition() + Vector3::UnitY * step);
+            mFootBottomPos.y += step;
+            // 端数サブステップでも OBB の再計算による丸め誤差で到達を取り消さない。
+            mAtAltitude = std::abs(diff - step) <= 1.e-4f;
+            if (mAtAltitude && IsLanding())
+            {
+                StopAltitudeControl();
+                mIsGrounded = true;
+                TrackGround(hit);
+            }
+            UpdateGroundPoseCache(owner, hit, deltaTime, mIsGrounded, wasGrounded);
+            return;
+        }
+        StopAltitudeControl();
+    }
     bool hasGround = phys->Ground().SampleFoot(foot, {.allOf = C_GROUND}, hit);
 
     // 接地候補から除外された急斜面も、通り抜けられる空間ではない。
@@ -388,8 +463,13 @@ void GravityComponent::ApplyCeilingClamp(Actor* owner)
 
     Vector3 push = Vector3::Zero;
 
-    if (phys->ResolveCeiling(owner, mSelfFlag, C_CEILING, push))
+    if (phys->ResolveCeiling(owner, IsAltitudeControlled() ? mSelfFlag | C_BODY : mSelfFlag, C_CEILING, push))
     {
+        if (IsAltitudeControlled())
+        {
+            BeginLanding();
+            mFootBottomPos.y += push.y;
+        }
         owner->SetPosition(owner->GetPosition() + push);
         owner->ComputeWorldTransform();
         mVelocityY = 0.0f;

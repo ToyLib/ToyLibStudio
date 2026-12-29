@@ -249,6 +249,70 @@ void GroundGrid()
     check(4.05f, 0, nullptr);
 }
 
+void AltitudeControl(int hz)
+{
+    Application app;
+    Actor actor(&app);
+    Box(actor, C_FOOT, 0);
+    auto* gravity = actor.CreateComponent<GravityComponent>();
+    auto& terrain = app.GetPhysWorld()->Terrain();
+    terrain.SetPolygons({{Vector3(-5, 0, -5), Vector3(0, 0, 5), Vector3(5, 0, -5)}});
+    actor.SetPosition(Vector3(0, 1, 0));
+    actor.ComputeWorldTransform();
+    const auto advance = [&]
+    {
+        for (int i = 0; i < hz; ++i)
+        {
+            gravity->OnUpdate(1.f / hz);
+        }
+    };
+    advance();
+    for (int n = 0; n < 3; ++n)
+    {
+        CHECK(gravity->IsGrounded());
+        CHECK(gravity->BeginAltitudeControl(2.5f, 5, 5));
+        gravity->Jump();
+        CHECK(!gravity->IsGrounded() && gravity->GetVelocityY() == 0);
+        advance();
+        CHECK(gravity->AtAltitude());
+        CHECK(std::abs(actor.GetPosition().y - 3.5f) < .001f);
+        CHECK(GravityComponent::LimitTerrainMove(actor, Vector3(10, 3.5f, 0)).x < 5);
+        gravity->BeginLanding();
+        advance();
+        CHECK(!gravity->IsAltitudeControlled() && gravity->IsGrounded());
+    }
+    // 橋の上面を地表として拾わず、下面に触れたら着地へ移る。
+    Actor bridge(&app);
+    auto* ceiling = Box(bridge, C_CEILING | C_GROUND, 0);
+    bridge.SetPosition(Vector3(0, 4, 0));
+    bridge.ComputeWorldTransform();
+    CHECK(gravity->BeginAltitudeControl(2.5f, 5, 5));
+    for (int frame = 0; frame < hz; ++frame)
+    {
+        gravity->OnUpdate(1.f / hz);
+        CHECK(actor.GetPosition().y < 2.01f);
+    }
+    CHECK(gravity->IsGrounded());
+    ceiling->SetEnabled(false);
+    CHECK(gravity->BeginAltitudeControl(2, 5, 5));
+    advance();
+    // 45度の坂を往復し、目標高度への追従は速度上限を守る。
+    terrain.SetPolygons({{Vector3(-5, -5, -5), Vector3(0, 0, 5), Vector3(5, 5, -5)}});
+    for (float x : {1.f, 0.f})
+    {
+        const float before = actor.GetPosition().y;
+        actor.SetPosition(GravityComponent::LimitTerrainMove(actor, Vector3(x, before, 0)));
+        actor.ComputeWorldTransform();
+        gravity->OnUpdate(1.f / hz);
+        CHECK(std::abs(actor.GetPosition().y - before) <= 5.f / hz + .001f);
+        advance();
+        CHECK(gravity->AtAltitude() && std::abs(actor.GetPosition().y - 3.f - x) < .001f);
+    }
+    terrain.SetPolygons({});
+    advance();
+    CHECK(!gravity->IsAltitudeControlled() && actor.GetPosition().y < 0);
+}
+
 void TerrainSlopeMotion()
 {
     Application app;
@@ -384,6 +448,8 @@ void RunPhysicsTests()
     TerrainCellBoundaries();
     GroundGrid();
     FootSupport();
+    AltitudeControl(20);
+    AltitudeControl(60);
     TerrainSlopeMotion();
     Queries();
 }

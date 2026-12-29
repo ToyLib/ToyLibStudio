@@ -798,6 +798,110 @@ void CheckCompanionBattle(toy::Application& app, const std::string& id, const st
     CHECK(ally->GetBehavior()->Diagnostic().empty());
 }
 
+enum class VolleyTrial { Still, Dodge, Obstacle, Approach, Interrupt, Dog };
+
+void CheckHisuiBattle(toy::Application& app, float distance, int hz, VolleyTrial trial = VolleyTrial::Still)
+{
+    const float dt = 1.f / hz;
+    toy::Actor floor(&app);
+    auto* ground = floor.CreateComponent<toy::ColliderComponent>();
+    ground->SetFlags(toy::C_GROUND);
+    ground->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-30, -1, -30), Vector3(30, 0, 30));
+    floor.ComputeWorldTransform();
+    auto resolve = [&](const std::string& id)
+    {
+        auto data = Open(oni, id);
+        auto resolver = rt::CharacterResolver::ForRuntime(DefinitionPaths(*app.GetAssetManager()), data);
+        return ResolveCharacter(resolver, data);
+    };
+    toy::Actor wall(&app);
+    if (trial == VolleyTrial::Obstacle)
+    {
+        auto* obstacle = wall.CreateComponent<toy::ColliderComponent>();
+        obstacle->SetFlags(toy::C_WALL);
+        obstacle->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-10, 0, -.2f), Vector3(10, 12, .2f));
+        wall.SetPosition(Vector3(0, 0, 4));
+        wall.ComputeWorldTransform();
+    }
+    rt::CharacterRuntime hero(&app, resolve(trial == VolleyTrial::Dog ? "InumaruCompanion" : "Momotaro"), {}, nullptr);
+    auto& target = hero.GetBody();
+    rt::CharacterRuntime enemy(&app, resolve("Hisui"), {}, &target);
+    auto& body = enemy.GetBody();
+    body.SetPosition(Vector3(0, 0, 0));
+    target.SetPosition(Vector3(0, 0, distance));
+    auto step = [&]
+    {
+        app.GetActorManager()->Update(dt, false);
+        app.GetPhysWorld()->Step();
+    };
+    step();
+    enemy.Request({rt::Operation::Change, "Battle"});
+    const int hp = target.GetStatus()->hp;
+    bool shot{}, moved{}, landed{}, glided{};
+    for (int frame = 0; frame < hz * 4; ++frame)
+    {
+        enemy.Update(dt);
+        step();
+        CHECK(enemy.GetBehavior()->Diagnostic().empty());
+        if (!frame)
+        {
+            std::cout << "Hisui distance=" << distance << " clip=" << body.MotionPlayer()->CurrentClip()
+                      << " grounded=" << body.IsGrounded() << std::endl;
+            CHECK(body.Gravity()->IsAltitudeControlled() == (distance >= 6 && distance <= 12));
+            if (distance != 8)
+            {
+                CHECK(body.MotionPlayer()->CurrentClip() == (distance <= 4 ? 6 : distance == 6 || distance == 12 ? 14 : 1));
+                return;
+            }
+        }
+        glided = glided || body.MotionPlayer()->CurrentClip() == 16;
+        if (trial == VolleyTrial::Interrupt && frame == 4)
+        {
+            body.ReceiveHit({{"damage", 1}});
+            CHECK(body.Gravity()->IsLanding());
+        }
+        if (body.IsAttacking())
+        {
+            CHECK(!body.IsAttackColliderActive());
+            CHECK(shot || body.MotionPlayer()->CurrentClip() == 7);
+            CHECK(body.Gravity()->AtAltitude());
+            shot = true;
+            if (trial == VolleyTrial::Approach && !moved)
+            {
+                target.SetPosition(Vector3(0, 0, 3));
+                moved = true;
+            }
+            if (trial == VolleyTrial::Dodge && !moved && body.MotionPlayer()->GetNormalizedTime() >= .45f)
+            {
+                target.SetPosition(Vector3(4, 0, distance));
+                moved = true;
+            }
+        }
+        if (frame > 0 && body.IsGrounded())
+        {
+            landed = true;
+            break;
+        }
+    }
+    const auto damage = hp - target.GetStatus()->hp;
+    std::cout << "Hisui Hz=" << hz << " trial=" << int(trial) << " damage=" << damage
+              << " shot=" << shot << " landed=" << landed << std::endl;
+    CHECK(landed);
+    CHECK(shot == (trial != VolleyTrial::Obstacle && trial != VolleyTrial::Interrupt));
+    CHECK(glided == (trial == VolleyTrial::Obstacle));
+    CHECK(damage == (trial == VolleyTrial::Still || trial == VolleyTrial::Dog ? 15 : 0));
+    if (trial == VolleyTrial::Still)
+    {
+        target.SetPosition(Vector3(0, 0, 3));
+        for (int i = 0; i < hz * 3 / 2; ++i)
+        {
+            enemy.Update(dt);
+            step();
+            CHECK(!body.IsAttacking() && body.IsGrounded());
+        }
+    }
+}
+
 void CheckInumaruRush(toy::Application& app)
 {
     auto dog = Open(oni, "Inumaru"), hero = Open(oni, "Momotaro");
@@ -1474,6 +1578,18 @@ struct Workflow : toy::Application
         CheckSceneRoutes(*this, writing);
         CheckCharacterRoutes(*this, writing);
         CheckInumaruRush(*this);
+        for (float distance : {3.f, 4.f, 5.f, 6.f, 12.f, 13.f})
+        {
+            CheckHisuiBattle(*this, distance, 60);
+        }
+        for (int hz : {20, 60})
+        {
+            for (auto trial : {VolleyTrial::Still, VolleyTrial::Dodge, VolleyTrial::Obstacle,
+                               VolleyTrial::Approach, VolleyTrial::Interrupt, VolleyTrial::Dog})
+            {
+                CheckHisuiBattle(*this, 8, hz, trial);
+            }
+        }
         for (const auto& guardian : onitaiji::kGuardians)
         {
             CheckCompanionBattle(*this, guardian.companion, "Orc");

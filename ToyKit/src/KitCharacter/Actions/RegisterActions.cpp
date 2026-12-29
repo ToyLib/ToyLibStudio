@@ -45,6 +45,52 @@ void RegisterCombatActions(CharacterRegistry& registry, const CharacterDesc& dat
     {
         registry.RegisterAction(MakeFollowLeaderAction(data));
     }
+    if (data.flight)
+    {
+        const auto settings = *data.flight;
+        const auto& clips = data.motions.custom;
+        registry.RegisterAction({"ToyKit.TakeOff", "地表から指定高度へ上昇する",
+            [settings, clip = clips.at("takeOff")](Character& body, const ActionRequest&)
+            {
+                auto* gravity = body.Gravity();
+                if (!gravity || !gravity->BeginAltitudeControl(settings.height, settings.riseSpeed, settings.fallSpeed))
+                {
+                    return false;
+                }
+                body.PlayAnimation(clip);
+                return true;
+            }, false, false, {}, false, {{"Movement"}}});
+        registry.RegisterAction({"ToyKit.Land", "足元の支持面まで降下する",
+            [clip = clips.at("land")](Character& body, const ActionRequest&)
+            {
+                if (!body.Gravity() || !body.Gravity()->IsAltitudeControlled())
+                {
+                    return false;
+                }
+                body.Gravity()->BeginLanding();
+                body.PlayAnimation(clip);
+                return true;
+            }, false, false, {}, false, {{"Movement"}}});
+        auto airborne = data;
+        airborne.motions.combatObserve = clips.at("hover");
+        airborne.motions.strafe = clips.at("glide");
+        auto hover = MakeObserveAction(airborne);
+        hover.id = "ToyKit.Hover";
+        hover.description = "滞空しながら対象へ向き直る";
+        hover.canStart = [](const Character& body, const ActionRequest&)
+        {
+            return body.Gravity() && body.Gravity()->AtAltitude();
+        };
+        registry.RegisterAction(std::move(hover));
+        auto glide = MakeStrafeAction(airborne);
+        glide.id = "ToyKit.Glide";
+        glide.description = "高度を維持して横へ滑空する";
+        glide.canStart = [](const Character& body, const ActionRequest&)
+        {
+            return body.Gravity() && body.Gravity()->IsAltitudeControlled() && !body.Gravity()->IsLanding();
+        };
+        registry.RegisterAction(std::move(glide));
+    }
     registry.RegisterAction(MakeChaseAction(data));
     registry.RegisterAction(MakeRetreatAction(data));
     registry.RegisterAction(MakeAlertAction(data));

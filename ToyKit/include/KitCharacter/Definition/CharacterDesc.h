@@ -179,6 +179,14 @@ struct SkillDesc
 // CharacterDesc
 //  C++ と JSON で共有する作品のキャラクター定義。外見や当たり判定に加え、役割ごとの操作や行動設定を保持する。
 //=============================================================================
+struct FlightDesc
+{
+    bool operator==(const FlightDesc&) const = default;
+    float height{2.5f};
+    float riseSpeed{5.f};
+    float fallSpeed{5.f};
+};
+
 struct CharacterDesc
 {
     bool operator==(const CharacterDesc&) const = default;
@@ -191,6 +199,7 @@ struct CharacterDesc
     float footstepVolume{1.0f};
     bool invulnerableDuringAttack{};
     bool enableGroundPose{};
+    std::optional<FlightDesc> flight;
     std::string id;
     std::string name;
     float scale{1};
