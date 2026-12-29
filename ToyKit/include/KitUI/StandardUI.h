@@ -36,6 +36,7 @@ struct ResultDesc
     std::string title;
     bool retry{true};
     std::string titleScene;
+    std::string retryPhase{};
     std::string retryText{"再挑戦"};
     std::string titleText{"タイトルへ"};
     ChoiceListActor::Desc list{StandardUI::Menu()};

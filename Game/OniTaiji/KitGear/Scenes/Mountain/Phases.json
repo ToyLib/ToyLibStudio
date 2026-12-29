@@ -5,27 +5,37 @@
       "npcs": {
         "Master": "Present"
       },
-      "interactions": {
-        "Master": true
-      },
-      "events": [
-        {
-          "action": "StartScenario",
-          "event": "Interaction.Activated",
-          "placementId": "Master",
-          "playerRole": "Momotaro",
-          "scenario": "MountainGate",
-          "trigger": "SceneSlot"
-        }
-      ],
       "spawners": {
         "LowerPath": "Once",
         "UpperPath": "Once"
       },
+      "interactions": {
+        "Object/Beacon": true
+      },
       "transitions": [
         {
-          "event": "OniTaiji.StartMountainDuel",
-          "next": "MidBoss"
+          "objective": "LowerFire",
+          "event": "Interaction.Activated",
+          "filter": {
+            "placementId": "LowerFire"
+          },
+          "next": "SummitReady"
+        },
+        {
+          "objective": "MiddleFire",
+          "event": "Interaction.Activated",
+          "filter": {
+            "placementId": "MiddleFire"
+          },
+          "next": "SummitReady"
+        },
+        {
+          "objective": "UpperFire",
+          "event": "Interaction.Activated",
+          "filter": {
+            "placementId": "UpperFire"
+          },
+          "next": "SummitReady"
         }
       ]
     },
@@ -57,6 +67,34 @@
           "playerRole": "Momotaro",
           "scenario": "MountainMasterTalk",
           "trigger": "SceneSlot"
+        }
+      ]
+    },
+    "SummitReady": {
+      "npcs": {
+        "Master": "Present"
+      },
+      "interactions": {
+        "Master": true
+      },
+      "events": [
+        {
+          "action": "StartScenario",
+          "event": "Interaction.Activated",
+          "placementId": "Master",
+          "playerRole": "Momotaro",
+          "scenario": "MountainGate",
+          "trigger": "SceneSlot"
+        }
+      ],
+      "spawners": {
+        "LowerPath": "Once",
+        "UpperPath": "Once"
+      },
+      "transitions": [
+        {
+          "event": "OniTaiji.StartMountainDuel",
+          "next": "MidBoss"
         }
       ]
     }

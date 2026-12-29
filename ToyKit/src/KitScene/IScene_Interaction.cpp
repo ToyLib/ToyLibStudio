@@ -64,6 +64,18 @@ void IScene::BindPlacement(Prefab& body, const std::string& target, const Intera
             {
                 return false;
             }
+            if (phase && !spec.IsCollect())
+            {
+                for (const auto& route : phase->transitions)
+                {
+                    if (!route.objective.empty() && route.when.event == spec.signal
+                        && route.when.filter == EventPayload{{"placementId", target}}
+                        && mPhases.Objectives().at(route.objective).Complete())
+                    {
+                        return false;
+                    }
+                }
+            }
             if (mDialogue && mDialogue->IsPlaying())
             {
                 return false;

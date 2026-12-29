@@ -72,7 +72,8 @@ static void CheckField(const std::string& scene, const std::string& scenario)
     CHECK(phases.Current() == "Exploration" && !phases.State()->Present("Master"));
     for (const auto& id : enemies)
     {
-        const auto expected = (id == "InumaruBoss" || id == "HisuiBoss") ? SpawnerState::Inactive : SpawnerState::Active;
+        const auto expected = (id == "InumaruBoss" || id == "HisuiBoss") ? SpawnerState::Inactive
+            : scene == "Snow" ? SpawnerState::Once : SpawnerState::Active;
         CHECK(phases.State()->Spawner(id) == expected);
     }
     for (const auto& id : npcs) CHECK(phases.State()->Present(id) == (id != "Master"));
@@ -84,6 +85,8 @@ static void CheckField(const std::string& scene, const std::string& scenario)
         CHECK(!phases.HandleEvent(peach));
         CHECK(!phases.HandleEvent({.name="Item.Collected", .payload={{"itemId","Apple"}}}));
         CHECK(!phases.HandleEvent(peach) && phases.Current() == "Exploration");
+        CHECK(phases.Objectives().at("Peaches").current == 2);
+        CHECK(phases.Objectives().at("Peaches").required == 3);
         CHECK(phases.HandleEvent(peach));
         CHECK(!phases.HandleEvent(peach));
         CHECK(phases.Current() == "MidBoss" && !phases.State()->Present("Master"));
@@ -93,6 +96,22 @@ static void CheckField(const std::string& scene, const std::string& scenario)
     }
     else
     {
+        auto kill = death;
+        phases.RegisterSpawn("OrcCamp", 99, 4);
+        phases.ReportDespawn(99);
+        kill.source.instanceId = 99;
+        CHECK(!phases.HandleEvent(kill));
+        CHECK(phases.Objectives().at("OrcCamp").lost == 1);
+        CHECK(phases.Objectives().at("OrcCamp").current == 0);
+        auto restart = phases.Desc();
+        phases.Start(std::move(restart));
+        for (int i = 1; i <= 8; ++i)
+        {
+            phases.RegisterSpawn(i <= 4 ? "OrcCamp" : "DinoCamp", i, 4);
+            kill.source.instanceId = i;
+            CHECK(phases.HandleEvent(kill) == (i == 8));
+            CHECK(!phases.HandleEvent(kill));
+        }
         CHECK(phases.Current() == "MidBoss" && !phases.State()->Present("Master"));
         CHECK(phases.State()->Spawner("HisuiBoss") == SpawnerState::Once);
         CHECK(phases.State()->Spawner("DinoCamp") == SpawnerState::ExitStage);
@@ -114,6 +133,24 @@ static void CheckField(const std::string& scene, const std::string& scenario)
 
 int main()
 {
+    {
+        PhaseDesc goals;
+        goals.initial = "A";
+        goals.phases["B"] = {};
+        goals.phases["A"].transitions = {
+            {"B", {"Character.Died", {}, 2}, "Two"},
+            {"B", {"Character.Died", {{"role","Enemy"}}}, "One"}
+        };
+        PhaseController run;
+        run.Start(ParsePhases(PhasesJson(goals)));
+        CHECK(!run.HandleEvent(death));
+        CHECK(run.Objectives().at("One").Complete());
+        CHECK(run.Objectives().at("Two").current == 1);
+        run.Start(goals);
+        CHECK(!run.HandleEvent(death));
+        CHECK(run.HandleEvent(death));
+        CHECK(run.Objectives().empty());
+    }
     PhaseDesc doc;
     doc.initial = "Evening";
     doc.phases["Evening"].time = PhaseTime{18,30,2.5f};
@@ -156,6 +193,12 @@ int main()
         phases.Start(mountain);
         CHECK(phases.State()->Spawner("SarukichiBoss") == SpawnerState::Inactive);
         CHECK(phases.State()->Present("Master") && !phases.HandleEvent(death));
+        CHECK(!phases.HandleEvent({.name = "OniTaiji.StartMountainDuel"}));
+        for (const auto* id : {"UpperFire", "UpperFire", "MiddleFire", "LowerFire"})
+        {
+            phases.HandleEvent({.name = "Interaction.Activated", .payload = {{"placementId", id}}});
+        }
+        CHECK(phases.Current() == "SummitReady");
         CHECK(phases.HandleEvent({.name = "OniTaiji.StartMountainDuel"}));
         CHECK(!phases.State()->Present("Master"));
         CHECK(phases.State()->Spawner("SarukichiBoss") == SpawnerState::Once);
@@ -224,6 +267,10 @@ int main()
     CHECK(phases.AdvanceScenario(.5f) == "Intro");
     CHECK(!phases.AdvanceScenario(1.f));
     for (const auto* invalid : {
+        R"({"transitions":[{"objective":"","event":"Test.A","next":"A"}]})",
+        R"({"transitions":[{"objective":"X","event":"Test.A","next":"A"},{"objective":"X","event":"Test.B","next":"A"}]})",
+        R"({"spawners":{"Camp":"Active"},"transitions":[{"objective":"X","spawner":"Camp","event":"Character.Died","next":"A"}]})",
+        R"({"transitions":[{"objective":"X","spawner":"Unknown","event":"Character.Died","next":"A"}]})",
         R"({"events":[{"trigger":"PhaseStart","scenario":"Intro","delay":-1}]})",
         R"({"events":[{"trigger":"PhaseStart","scenario":"Intro"},{"trigger":"PhaseStart","scenario":"Intro"}]})",
         R"({"transitions":[{"event":"Character.Died","filter":{"role":false},"next":"A"}]})",

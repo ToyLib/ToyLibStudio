@@ -224,7 +224,7 @@ ScenePlacements ReadScenePlacements(const DefinitionPaths& paths, const fs::path
         {
             ids.missingIDs = true;
         }
-        else
+        else if (!spawner.points.empty())
         {
             ids.spawners.push_back(spawner.id);
         }

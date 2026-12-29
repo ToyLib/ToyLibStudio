@@ -19,6 +19,7 @@
       },
       "transitions": [
         {
+          "objective": "Peaches",
           "count": 3,
           "event": "Item.Collected",
           "filter": {

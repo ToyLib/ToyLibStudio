@@ -1,0 +1,90 @@
+{
+  "collider": {
+    "ceiling": false,
+    "gravity": true,
+    "ground": false,
+    "offset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "wall": false
+  },
+  "format": "ToyKit.Object.1",
+  "id": "Beacon",
+  "model": "Definitions/Objects/campfire.glb",
+  "offset": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "outline": {
+    "cycleSec": 0.0,
+    "end": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "factor": 1.0,
+    "start": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "lights": [
+    {
+      "name": "Beacon",
+      "type": "Point",
+      "enabled": true,
+      "constant": 1.0,
+      "linear": 0.09000000357627869,
+      "quadratic": 0.03200000151991844,
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "color": [
+        0.25,
+        0.75,
+        1.0
+      ],
+      "intensity": 3.0,
+      "radius": 28.0
+    }
+  ],
+  "rotation": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "scale": 1.0,
+  "shadow": true,
+  "simpleShadow": {
+    "alpha": 0.6499999761581421,
+    "enabled": false,
+    "maxStretch": 3.0,
+    "mode": "Contact",
+    "scale": 1.0
+  },
+  "toon": false,
+  "interaction": {
+    "enabled": false,
+    "signal": "Interaction.Activated",
+    "prompt": "かがり火を灯す",
+    "radius": 5,
+    "requireGrounded": true
+  },
+  "sound": {
+    "file": "",
+    "loop": true,
+    "volume": 1.0
+  },
+  "particles": []
+}

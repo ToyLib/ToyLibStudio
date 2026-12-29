@@ -50,6 +50,8 @@ struct PhaseTransition
     bool operator==(const PhaseTransition&) const = default;
     std::string next;
     EventFilter when;
+    std::string objective{};
+    std::string spawner{};
 };
 
 struct PhaseTime

@@ -99,6 +99,72 @@ void FieldScene::DefineUI()
     {
         return;
     }
+    Hud().BindText("Objective", [this]() -> std::string
+    {
+        const auto& phase = Phases().Current();
+        const auto& goals = Phases().Objectives();
+        if (phase == "MasterEvent")
+        {
+            return "師匠に話しかけよう";
+        }
+        if (phase == "Arrival")
+        {
+            return "鬼門の前へ進もう";
+        }
+        if (phase.starts_with("Wave"))
+        {
+            int remaining{};
+            for (const auto& [id, progress] : goals)
+            {
+                remaining += progress.required - progress.current;
+            }
+            return "鬼の軍勢を撃破せよ　第" + phase.substr(4) + "陣 / 3　残り" + std::to_string(remaining) + "体";
+        }
+        if (phase == "GateReady")
+        {
+            return "鬼門が開いた！　準備を整えて師匠に話しかけよう";
+        }
+        if (phase == "SummitReady")
+        {
+            return "峠の師匠に会おう";
+        }
+        if (goals.contains("LowerFire"))
+        {
+            std::string hint;
+            int lit{};
+            for (const auto& [id, goal] : goals)
+            {
+                if (goal.Complete())
+                {
+                    ++lit;
+                }
+                else
+                {
+                    hint += id == "LowerFire" ? " 登山口" : id == "MiddleFire" ? " 中腹" : " 上の折り返し";
+                }
+            }
+            return "青いかがり火を灯せ " + std::to_string(lit) + " / " + std::to_string(goals.size()) + hint;
+        }
+        if (goals.contains("DinoCamp") && goals.contains("OrcCamp"))
+        {
+            const auto& west = goals.at("DinoCamp");
+            const auto& east = goals.at("OrcCamp");
+            return "拠点制圧 " + std::to_string(west.Complete() + east.Complete()) + " / " + std::to_string(goals.size())
+                + "　西のディノ 残り"
+                + std::to_string(west.required - west.current) + "　東のオーク 残り"
+                + std::to_string(east.required - east.current);
+        }
+        if (auto it = goals.find("Peaches"); it != goals.end())
+        {
+            return "桃を集めよう　" + std::to_string(it->second.current) + " / " + std::to_string(it->second.required);
+        }
+        return {};
+    });
+    Hud().ShowTextWhen("Objective", [this](auto&)
+    {
+        return !mGroupFailed && mPlayer && mPlayer->GetStatus() && mPlayer->GetStatus()->hp > 0
+            && (!Dialogue() || !Dialogue()->IsPlaying());
+    });
     // IScene::InitScene がキャラクター配置後、HUD 適用前に呼ぶ。KitGear/Menus の provider 名と
     // 登録 ID を一致させる。ToyKit は一覧の表示・再取得時に第2引数を、選択確定時に第3引数を呼ぶ。
     // 道具と魔法は選択内容だけを保持し、PartyTarget で対象が決まってから使用する。
@@ -407,7 +473,7 @@ void FieldScene::SkipRecruitmentGreeting()
 void FieldScene::RegroupAtSummit()
 {
     if (!mGuardian || mGuardian->id != Guardian::Sarukichi || !mPlayer || mPlayer->IsDefeated() ||
-        Phases().Current() != "Exploration")
+        (Phases().Current() != "Exploration" && Phases().Current() != "SummitReady"))
     {
         return;
     }
@@ -463,8 +529,65 @@ void FieldScene::UpdateGuardian(float dt)
     }
 }
 
+void FieldScene::UpdateBeacons()
+{
+    if (std::string_view(GetSceneID()) != "Mountain" || !GetSceneLayoutDesc())
+    {
+        return;
+    }
+    for (const auto& item : GetSceneLayoutDesc()->staticObjects)
+    {
+        if (item.type != "Object/Beacon" || mLit.contains(item.targetId))
+        {
+            continue;
+        }
+        const auto& goals = Phases().Objectives();
+        if (Phases().Current() == "Exploration"
+            && (!goals.contains(item.targetId) || !goals.at(item.targetId).Complete()))
+        {
+            continue;
+        }
+        const auto* target = FindPreviewTarget(item.position);
+        if (auto* body = target ? target->prefab.Resolve() : nullptr)
+        {
+            PlayParticle("Fire", body->GetPosition(), 1.f);
+            mLit.insert(item.targetId);
+        }
+    }
+}
+
 void FieldScene::Update(float deltaTime)
 {
+    if (Phases().State() && mPlayer && !mPlayer->IsDefeated() && !mGroupFailed)
+    {
+        bool missing{};
+        for (const auto& route : Phases().State()->transitions)
+        {
+            if (route.spawner.empty())
+            {
+                continue;
+            }
+            const auto& progress = Phases().Objectives().at(route.objective);
+            if (!progress.required || progress.spawned < progress.required || progress.lost)
+            {
+                missing = true;
+                mGroupMissingTime += deltaTime;
+                if (mGroupMissingTime >= 2.f)
+                {
+                    mGroupFailed = true;
+                    toy::LogError("Missing group %s (%d/%d, lost %d)", route.spawner.c_str(),
+                                  progress.spawned, progress.required, progress.lost);
+                    ShowResult({.title = "敵を配置できません", .titleScene = "Title"});
+                }
+                break;
+            }
+        }
+        if (!missing)
+        {
+            mGroupMissingTime = 0.f;
+        }
+    }
+    UpdateBeacons();
     RegroupAtSummit();
     UpdateGuardian(deltaTime);
     // ポーズ中を除き、IScene::Tick がプレイヤー更新後に呼ぶ。描画の有無は各 Layout.json の debugDraw に従う。

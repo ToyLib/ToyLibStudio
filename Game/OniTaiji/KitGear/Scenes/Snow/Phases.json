@@ -12,12 +12,22 @@
         "Noriko7": "Present"
       },
       "spawners": {
-        "DinoCamp": "Active",
-        "OrcCamp": "Active"
+        "DinoCamp": "Once",
+        "OrcCamp": "Once"
       },
       "transitions": [
         {
-          "count": 10,
+          "objective": "DinoCamp",
+          "spawner": "DinoCamp",
+          "event": "Character.Died",
+          "filter": {
+            "role": "Enemy"
+          },
+          "next": "MidBoss"
+        },
+        {
+          "objective": "OrcCamp",
+          "spawner": "OrcCamp",
           "event": "Character.Died",
           "filter": {
             "role": "Enemy"

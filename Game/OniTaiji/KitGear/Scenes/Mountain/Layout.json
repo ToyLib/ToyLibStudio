@@ -154,13 +154,10 @@
   ],
   "staticObjects": [
     {
-      "type": "Object/Campfire",
+      "type": "Object/Beacon",
+      "targetId": "LowerFire",
       "onTop": true,
-      "position": [
-        -9,
-        0,
-        46
-      ],
+      "position": [3, 0, 46],
       "rotation": [
         0,
         0,
@@ -184,13 +181,10 @@
       ]
     },
     {
-      "type": "Object/Campfire",
+      "type": "Object/Beacon",
+      "targetId": "MiddleFire",
       "onTop": true,
-      "position": [
-        9,
-        0,
-        46
-      ],
+      "position": [3, 0, 14],
       "rotation": [
         0,
         0,
@@ -244,13 +238,10 @@
       ]
     },
     {
-      "type": "Object/Campfire",
+      "type": "Object/Beacon",
+      "targetId": "UpperFire",
       "onTop": true,
-      "position": [
-        17.49,
-        0,
-        38
-      ],
+      "position": [-11, 0, -10],
       "rotation": [
         0,
         0,

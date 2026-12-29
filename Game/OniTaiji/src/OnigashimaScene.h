@@ -1,6 +1,8 @@
 #pragma once
 
 #include "FieldScene.h"
+#include "Graphics/Mesh/MeshComponent.h"
+#include "Physics/ColliderComponent.h"
 #include "KitUI/HUD/HudWidgets.h"
 
 namespace onitaiji {
@@ -8,14 +10,23 @@ namespace onitaiji {
 class OnigashimaScene final : public FieldScene
 {
 public:
-    OnigashimaScene(std::shared_ptr<toy::kit::Inventory> items, std::shared_ptr<Guardians> guardians, bool retry)
-        : FieldScene("Onigashima", std::move(items), std::move(guardians)), mRetry(retry) {}
+    OnigashimaScene(std::shared_ptr<toy::kit::Inventory> items, std::shared_ptr<Guardians> guardians)
+        : FieldScene("Onigashima", std::move(items), std::move(guardians)) {}
 
     void Update(float dt) override
     {
         FieldScene::Update(dt);
         if (mFinished || !mPlayer)
         {
+            return;
+        }
+        if (mGroupFailed)
+        {
+            if (mSnapshot)
+            {
+                *bag = *mSnapshot;
+            }
+            mFinished = true;
             return;
         }
         // 前の配信で集まった死亡通知をまとめて判定する。相打ちは敗北。
@@ -26,8 +37,19 @@ public:
                 *bag = *mSnapshot;
             }
             mFinished = true;
-            ShowResult({.title = "敗北", .titleScene = "Title"});
+            ShowResult({.title = "敗北", .titleScene = "Title", .retryPhase = mGateOpen ? "GateReady" : "Arrival"});
             return;
+        }
+        if (!mPlayer->IsDefeated())
+        {
+            if (Phases().Current() == "Arrival" && mPlayer->GetPosition().z <= 21.f)
+            {
+                EmitSignal("OniTaiji.EnterGate");
+            }
+            if (Phases().Current() == "GateReady" && !mGateOpen)
+            {
+                OpenGate();
+            }
         }
         if (Phases().Current() == "Victory")
         {
@@ -60,12 +82,39 @@ public:
     }
 
 private:
+    void OpenGate()
+    {
+        for (const auto& item : GetSceneLayoutDesc()->staticObjects)
+        {
+            if (item.targetId != "OniGate")
+            {
+                continue;
+            }
+            const auto* target = FindPreviewTarget(item.position);
+            auto* door = target ? target->actor.Resolve() : nullptr;
+            auto* wall = door ? door->GetComponent<toy::ColliderComponent>() : nullptr;
+            auto* mesh = door ? door->GetComponent<toy::MeshComponent>() : nullptr;
+            if (wall && mesh)
+            {
+                wall->SetEnabled(false);
+                mesh->SetVisible(false);
+                mGateOpen = true;
+                mSnapshot = *bag;
+                return;
+            }
+        }
+        mFinished = true;
+        ShowResult({.title = "鬼門を開けません", .titleScene = "Title"});
+    }
+
     void DefineUI() override
     {
         FieldScene::DefineUI();
         // 配置完了直後は出現演出中の仲間が PartyMembers にまだ含まれない。
-        if (mRetry && mPlayer)
+        mSnapshot = *bag;
+        if (Phases().Current() == "GateReady" && mPlayer)
         {
+            OpenGate();
             const auto& layout = *GetSceneLayoutDesc();
             for (const auto& item : layout.companions)
             {
@@ -103,7 +152,7 @@ private:
         {
             return;
         }
-        if (mRetry)
+        if (Phases().Current() == "GateReady")
         {
             Vector3 gate(0, 0, 11);
             if (SnapToTop(gate))
@@ -141,7 +190,7 @@ private:
     std::optional<toy::kit::Inventory> mSnapshot;
     int mHp{}, mMaxHp{};
     float mDelay{};
-    bool mRetry{}, mLost{}, mWon{}, mAnnounced{}, mFinished{};
+    bool mGateOpen{}, mLost{}, mWon{}, mAnnounced{}, mFinished{};
 };
 
 } // namespace onitaiji

@@ -113,6 +113,28 @@ void PhaseDesc::Validate() const
                 throw std::invalid_argument("invalid transition in " + id + " -> " + route.next);
             }
             route.when.Validate();
+            if (!route.spawner.empty() && (route.objective.empty() || phase.Spawner(route.spawner) != SpawnerState::Once
+                || route.when.event != "Character.Died" || route.when.count != 1))
+            {
+                throw std::invalid_argument("invalid Once objective in " + id);
+            }
+            if (!route.objective.empty())
+            {
+                if (route.objective.find_first_not_of(" \t\r\n") == std::string::npos)
+                {
+                    throw std::invalid_argument("blank objective in " + id);
+                }
+                for (const auto& other : phase.transitions)
+                {
+                    if (&other != &route && !other.objective.empty()
+                        && (other.objective == route.objective || other.next != route.next
+                            || (!route.spawner.empty() && other.spawner == route.spawner)))
+                    {
+                        throw std::invalid_argument("conflicting objectives in " + id);
+                    }
+                }
+                continue;
+            }
             if (std::ranges::find(seen, route.when) != seen.end())
             {
                 throw std::invalid_argument("duplicate transition in " + id);
@@ -190,11 +212,11 @@ bool PhaseDefinition::Present(const std::string& id) const
 void PhaseDefinition::SetInteractionEnabled(const std::string& target, const InteractionSpec& base,
                                             bool enabled, const std::string& type)
 {
-    if (target.empty() || (!base.IsCollect() && !Present(target)))
+    if (target.empty() || (type.empty() && !target.starts_with("Object/") && !base.IsCollect() && !Present(target)))
     {
         throw std::invalid_argument("Invalid interaction target: " + target);
     }
-    const bool inherited = base.IsCollect() && !type.empty() && target != type
+    const bool inherited = !type.empty() && target != type
         ? InteractionEnabled(type, base) : base.enabled;
     if (enabled == inherited)
     {
@@ -209,7 +231,7 @@ void PhaseDefinition::SetInteractionEnabled(const std::string& target, const Int
 bool PhaseDefinition::InteractionEnabled(const std::string& target, const InteractionSpec& base,
                                          const std::string& type) const
 {
-    if (!base.IsCollect() && !Present(target))
+    if (type.empty() && !target.starts_with("Object/") && !base.IsCollect() && !Present(target))
     {
         return false;
     }
@@ -217,7 +239,7 @@ bool PhaseDefinition::InteractionEnabled(const std::string& target, const Intera
     {
         return it->second;
     }
-    if (base.IsCollect() && !type.empty())
+    if (!type.empty())
     {
         if (auto it = interactions.find(type); it != interactions.end())
         {
@@ -234,9 +256,21 @@ void PhaseDesc::ValidateInteractions(const std::map<std::string, InteractionSpec
     {
         for (const auto& [target, enabled] : phase.interactions)
         {
-            if (!placements.contains(target) || (!placements.at(target).IsCollect() && !phase.Present(target)))
+            if (!placements.contains(target) || (!target.starts_with("Object/") && !placements.at(target).IsCollect() && !phase.Present(target)))
             {
                 throw std::invalid_argument(id + ": Invalid interaction placement: " + target);
+            }
+        }
+        for (const auto& route : phase.transitions)
+        {
+            if (route.objective.empty() || route.when.event != Events::Interaction::Activated)
+            {
+                continue;
+            }
+            auto filter = route.when.filter.find("placementId");
+            if (filter != route.when.filter.end() && !placements.contains(std::get<std::string>(filter->second)))
+            {
+                throw std::invalid_argument(id + ": Unknown objective placement " + route.objective);
             }
         }
         for (const auto& row : phase.events)

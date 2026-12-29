@@ -172,6 +172,10 @@ void SceneCharacters::AttachEvents(IAgent& agent, CharacterRole type, const std:
             character->SetStageCenter((area->min + area->max) * .5f);
         }
         character->OnDespawned().Connect([this, character, role, source](const LifecycleEvent&) {
+            if (!character->IsDefeated())
+            {
+                mScene.mPhases.ReportDespawn(source.instanceId);
+            }
             if (character->IsStageExit())
             {
                 mScene.mEvents->EmitSignal(Events::Character::Exited, {{"role", role}}, source);
@@ -562,10 +566,15 @@ void SceneCharacters::PlaceLayout(const SceneLayoutDesc& layout, const SpawnDiff
 
 void SceneCharacters::SpawnEnemies(const SpawnerDesc& desc, character::EnemyFactory create)
 {
+    int slots{};
+    for (const auto& point : desc.points)
+    {
+        slots += static_cast<int>(point.maxAlive);
+    }
     // 再出現でも各個体の生成位置に合わせて地面の高さを取り直す。
     for (const auto& point : desc.points)
     {
-        Spawner<TypedAgent<Character>> spawner(desc.respawnDelaySec, [this, create, type = desc.type, onTop = point.onTop](Vector3 pos) mutable
+        Spawner<TypedAgent<Character>> spawner(desc.respawnDelaySec, [this, create, slots, group = desc.id, type = desc.type, onTop = point.onTop](Vector3 pos) mutable
         {
                 if (!create)
                 {
@@ -586,6 +595,7 @@ void SceneCharacters::SpawnEnemies(const SpawnerDesc& desc, character::EnemyFact
                     return enemy;
                 }
                 AttachEvents(*enemy, CharacterRole::Enemy);
+                mScene.mPhases.RegisterSpawn(group, enemy->GetBody().GetTargetHandle().InstanceId(), slots);
                 enemy->GetBody().EnableSensorDebugLines();
                 mScene.GetStage().ConstrainToPlayArea(enemy->GetBody());
                 if (auto it = mEnemySpawned.find(type); it != mEnemySpawned.end() && it->second)

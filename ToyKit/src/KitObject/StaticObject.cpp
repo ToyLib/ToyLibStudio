@@ -18,7 +18,7 @@ StaticObject::StaticObject(toy::Application* app, const StaticObjectDesc& desc)
 {
     if (desc.interaction)
     {
-        desc.interaction->ValidateCollect();
+        desc.interaction->Validate();
     }
     const auto [meshMount, meshRelative] = GetApp()->GetAssetManager()->SplitPath(desc.model);
     auto mesh = GetApp()->GetAssetManager()->GetMesh(meshMount, meshRelative);
