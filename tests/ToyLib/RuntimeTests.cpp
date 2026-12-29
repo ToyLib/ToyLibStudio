@@ -579,6 +579,37 @@ void CameraWallCollision()
         orbit->UpdateCamera(1.0f / 60);
     }
     CHECK(orbit->GetCameraPosition().z > -5);
+
+    orbit->SetWallCollisionEnabled(false);
+    auto settle = [&]
+    {
+        for (int i = 0; i < 240; ++i)
+        {
+            orbit->UpdateCamera(1.f / 60);
+        }
+        return (orbit->GetCameraPosition() - orbit->GetCameraTarget()).Length();
+    };
+    const float originalDistance = settle();
+    orbit->SetDistanceScale(1.1f);
+    CHECK(std::abs(settle() - originalDistance * 1.1f) < .01f);
+
+    // ロック解除後、操作しない間は前の視点と注視点を維持する。
+    const auto eye = player.GetPosition() + Vector3(11, 4.4f, 0);
+    const auto aim = player.GetPosition() - Vector3(11, 0, 0);
+    orbit->OnActivated(eye, aim);
+    orbit->InheritView(eye, aim);
+    for (int i = 0; i < 60; ++i)
+    {
+        orbit->UpdateCamera(1.f / 60);
+        CHECK((orbit->GetCameraPosition() - eye).Length() < .001f);
+        CHECK((orbit->GetCameraTarget() - aim).Length() < .001f);
+    }
+    orbit->SetYawSpeed(1.f);
+    for (int i = 0; i < 30; ++i)
+    {
+        orbit->UpdateCamera(1.f / 60);
+    }
+    CHECK(std::abs(orbit->GetCameraPosition().z) > 1.f);
 }
 } // namespace
 

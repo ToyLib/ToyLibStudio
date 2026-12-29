@@ -43,6 +43,9 @@ public:
     //------------------------------------------------------------------
     // Orbit tuning
     //------------------------------------------------------------------
+    void SetDistanceScale(float scale);
+    // 同一対象の追従カメラから切り替えた直後に呼ぶ。
+    void InheritView(const Vector3& eye, const Vector3& target);
     float GetYawSpeed() const { return mYawSpeed; }
     void  SetYawSpeed(float speed) { mYawSpeed = speed; }
 
@@ -75,6 +78,9 @@ private:
     float mYawSpeed{};
 
     // Distance (zoom)
+    float mDistanceScale{1.f};
+    Vector3 mLookOffset{};
+    bool mInherited{};
     float mDistance{};
     float mTargetDistance{};
     float mMinDistance{5.0f};

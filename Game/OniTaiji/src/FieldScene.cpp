@@ -412,6 +412,16 @@ void FieldScene::SpawnCharacters()
         EmitSignal("OniTaiji.PlayerSpawnFailed");
         return;
     }
+    constexpr float kViewScale = 1.1f;
+    if (auto* orbit = mPlayer->GetOrbitCamera())
+    {
+        orbit->SetDistanceScale(kViewScale);
+    }
+    if (auto* follow = mPlayer->GetFollowCamera())
+    {
+        follow->SetDistance(10.f * kViewScale, 4.f * kViewScale);
+        follow->SetTargetDistance(10.f * kViewScale);
+    }
     for (const auto& guardian : kGuardians)
     {
         if (std::string_view(GetSceneID()) != guardian.region)

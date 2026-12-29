@@ -21,6 +21,12 @@
 `Resolve(handle)` は破棄済みなら `nullptr` を返し、`Activate(handle)` は現在の選択を維持して失敗します。
 `Activate({})` で選択を解除できます。同じカメラの再指定では補間を初期化しません。
 
+## 周回カメラの距離と切り替え
+
+`OrbitCameraComponent::SetDistanceScale(scale)` は、視点の高さから決まる距離に正の倍率を掛けます。既定値は 1 です。壁までの距離はワールド座標で判定します。
+
+同じ Actor の Follow から Orbit に切り替えた直後に `InheritView(eye, target)` を呼ぶと、視点と注視点の相対位置を引き継ぎます。カメラ操作を再開すると通常の周回に滑らかに戻ります。壁や床に接近した場合は遮蔽や床の補正が優先されます。投影行列は変更しません。ToyKit の標準プレイヤーはロックオン解除時にこの処理を行います。
+
 ## 視点の反映
 
 独自カメラの `UpdateCamera` では `SubmitPose({eye, target, up})` を呼びます。

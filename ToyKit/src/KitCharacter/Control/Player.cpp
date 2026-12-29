@@ -45,7 +45,12 @@ void BindPlayerCamera(Application* app, Character& body)
         {
             if (auto* camera = body.GetOrbitCamera())
             {
-                cameras->Activate(camera->Handle());
+                const auto* follow = body.GetFollowCamera();
+                const bool inherit = follow && cameras->GetActiveCamera() == follow;
+                if (cameras->Activate(camera->Handle()) && inherit)
+                {
+                    camera->InheritView(follow->GetCameraPosition(), follow->GetCameraTarget());
+                }
             }
         }
     });

@@ -76,6 +76,8 @@ OrbitCameraComponent::OrbitCameraComponent(Actor* owner)
 void OrbitCameraComponent::OnActivated(const Vector3& prevPos,
                                        const Vector3& /*prevTarget*/)
 {
+    mInherited = false;
+    mLookOffset = Vector3::Zero;
     mCurrentPos    = prevPos;
     mHasCurrentPos = true;
 
@@ -88,6 +90,33 @@ void OrbitCameraComponent::OnActivated(const Vector3& prevPos,
     mCameraTarget   = target;
 }
 
+
+void OrbitCameraComponent::SetDistanceScale(float scale)
+{
+    if (std::isfinite(scale) && scale > 0.f)
+    {
+        mDistanceScale = scale;
+    }
+}
+
+void OrbitCameraComponent::InheritView(const Vector3& eye, const Vector3& target)
+{
+    const auto pivot = ComputeTarget();
+    const auto offset = (eye - pivot) * (1.f / mDistanceScale);
+    if ((eye - target).IsZero() || offset.IsZero())
+    {
+        return;
+    }
+    mOffset = offset;
+    mDistance = mTargetDistance = offset.Length();
+    mCurrentPos = mCameraPosition = eye;
+    mHasCurrentPos = true;
+    mCameraTarget = target;
+    mLookOffset = target - pivot;
+    mInherited = true;
+    mYawSpeed = mHeightInput = 0.f;
+    mAirY.Reset(GetOwner(), eye, target);
+}
 
 //======================================================================
 // ProcessInput
@@ -108,6 +137,14 @@ void OrbitCameraComponent::UpdateCamera(float dt)
     //--------------------------------------------------------------
     // 0) 入力による公転・高さ変更
     //--------------------------------------------------------------
+    if (std::abs(mHeightInput) > 1.e-4f || std::abs(mYawSpeed) > Math::NearZeroEpsilon)
+    {
+        mInherited = false;
+    }
+    if (!mInherited)
+    {
+        mLookOffset *= 1.f - FrameRateIndependentAlpha(8.f, dt);
+    }
     UpdateOrbit(dt);
     UpdateHeightAndDistance(dt);
 
@@ -149,16 +186,19 @@ void OrbitCameraComponent::UpdateCamera(float dt)
     //--------------------------------------------------------------
     // 6) 空中Y制御
     //--------------------------------------------------------------
+    target += mLookOffset;
     mAirY.Apply(GetOwner(), dt, cameraPos, target);
+    // 前方の注視点と操作キャラの間の壁は遮蔽補正に含めない。
+    const auto pivot = target - mLookOffset;
 
     //--------------------------------------------------------------
     // 7) 壁による遮蔽回避
     //--------------------------------------------------------------
-    if (const auto wall = mWallCollisionEnabled ? camera::FindWall(*GetOwner(), target, cameraPos) : std::nullopt)
+    if (const auto wall = mWallCollisionEnabled ? camera::FindWall(*GetOwner(), pivot, cameraPos) : std::nullopt)
     {
         const float limit = Math::Clamp(wall->distance - camera::WallMargin,
                                         mCollisionMinDistance, wall->rayLength);
-        const auto desired = target + wall->direction * limit;
+        const auto desired = pivot + wall->direction * limit;
         cameraPos = Vector3::Lerp(cameraPos, desired, FrameRateIndependentAlpha(mWallLerpSpeed, dt));
     }
 
@@ -217,6 +257,10 @@ void OrbitCameraComponent::UpdateOrbit(float dt)
 //======================================================================
 void OrbitCameraComponent::UpdateHeightAndDistance(float dt)
 {
+    if (mInherited)
+    {
+        return;
+    }
     constexpr float heightSpeed = 7.0f;
 
     //--------------------------------------------------------------
@@ -288,7 +332,7 @@ Vector3 OrbitCameraComponent::ComputeTarget() const
 Vector3 OrbitCameraComponent::ComputeIdealPos(
     const Vector3& target) const
 {
-    return target + mOffset;
+    return target + mOffset * mDistanceScale;
 }
 
 
@@ -343,7 +387,7 @@ void OrbitCameraComponent::ApplyWallCollisionDistance(
     float dt, const Vector3& target, const Vector3& desiredPos)
 {
     const auto wall = mWallCollisionEnabled ? camera::FindWall(*GetOwner(), target, desiredPos) : std::nullopt;
-    const float distance = wall ? std::max(wall->distance - camera::Radius, mCollisionMinDistance)
+    const float distance = wall ? std::max(wall->distance - camera::Radius, mCollisionMinDistance) / mDistanceScale
                                 : mTargetDistance;
     const float speed = wall ? mCollisionShrinkSpeed : mCollisionExpandSpeed;
     mDistance += (distance - mDistance) * FrameRateIndependentAlpha(speed, dt);
@@ -351,8 +395,8 @@ void OrbitCameraComponent::ApplyWallCollisionDistance(
     mDistance =
         Math::Clamp(
             mDistance,
-            mMinDistance,
-            mMaxDistance
+            mInherited ? std::min(mMinDistance, mTargetDistance) : mMinDistance,
+            mInherited ? std::max(mMaxDistance, mTargetDistance) : mMaxDistance
         );
 
     //--------------------------------------------------------------
