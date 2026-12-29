@@ -78,7 +78,8 @@ int main(int argc, char** argv)
         CHECK(available.HasScene("Field") && available.HasScene("Snow"));
         CHECK(!available.HasScene("Story") && !available.HasScene("FieldGround"));
         selectorCalled = true;
-        return std::string{};
+        CHECK(available.HasScene("Mountain"));
+        return mode == "--mountain" ? std::string("Mountain") : std::string{};
     });
     CHECK(app.Initialize() && selectorCalled);
     auto& flow = app.GetGameFlow();
@@ -98,6 +99,25 @@ int main(int argc, char** argv)
         CHECK(flow.IsSceneReady());
     };
     ready();
+    if (mode == "--mountain")
+    {
+        auto* mountain = dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene());
+        CHECK(mountain && !mountain->LayoutBlocked() && mountain->Phases().Current() == "Exploration");
+        CHECK(mountain->PartyMembers().size() == 1);
+        // 登山口から峠までの路面と山頂の平坦部を実際の衝突地形で確認する。
+        for (int z = 46; z >= -50; --z)
+        {
+            const float x = z > -18 ? 12.f * std::sin((46 - z) * Math::Pi / 32.f) : 0.f;
+            Vector3 ground(x, 0, float(z));
+            CHECK(mountain->SnapToTop(ground));
+            const float t = std::clamp((46 - z) / 68.f, 0.f, 1.f);
+            CHECK(std::abs(ground.y - 16.f * t * t * (3.f - 2.f * t)) < .25f);
+        }
+        app.Shutdown();
+        fs::remove_all(temp);
+        std::cout << "Mountain terrain passed" << std::endl;
+        return 0;
+    }
     auto confirm = [&] { step(toy::InputState::FromPressed({toy::Button::A})); step(); };
     auto* title = dynamic_cast<onitaiji::TitleScene*>(flow.CurrentScene());
     CHECK(title && !title->AllowsPause() && title->GetSceneLayoutDesc()->fixedCamera);
