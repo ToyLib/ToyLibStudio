@@ -180,7 +180,21 @@ int main(int argc, char** argv)
             const auto member = members[index++];
             const auto* body = dynamic_cast<Character*>(member.Resolve());
             CHECK(body && body->DefinitionId() == name && ids.insert(member.InstanceId()).second);
+            if (name.ends_with("Companion"))
+            {
+                const auto id = std::string(name.substr(0, name.size() - 9)) + "HP";
+                auto* gauge = flow.CurrentScene()->Hud().Gauge(id);
+                CHECK(gauge && gauge->IsVisible());
+                const auto hp = body->GetStatus();
+                CHECK(hp && gauge->Ratio() == float(hp->hp) / hp->maxHp);
+            }
         }
+    };
+    auto checkBossGauge = [&](const Character& boss)
+    {
+        auto* gauge = flow.CurrentScene()->Hud().Gauge("BossHP");
+        const auto hp = boss.GetStatus();
+        CHECK(gauge && gauge->IsVisible() && hp && gauge->Ratio() == float(hp->hp) / hp->maxHp);
     };
     auto master = [](onitaiji::FieldScene* scene) -> Prefab* {
         for (const auto& npc : scene->GetSceneLayoutDesc()->npcs)
@@ -389,6 +403,7 @@ int main(int argc, char** argv)
         CHECK(live.size() == 1);
         auto* monkey = dynamic_cast<Character*>(live.front().Resolve());
         CHECK(monkey && monkey->DefinitionId() == "Sarukichi");
+        checkBossGauge(*monkey);
         if (!defeat)
         {
             // 棒術中は無敵なので、相打ちの試験でも技の終了を待つ。
@@ -419,6 +434,8 @@ int main(int argc, char** argv)
         auto* mountain = dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene());
         CHECK(mountain && !mountain->LayoutBlocked() && mountain->Phases().Current() == "Exploration");
         CHECK(mountain->PartyMembers().size() == 1);
+        CHECK(!mountain->Hud().Gauge("InumaruHP")->IsVisible());
+        CHECK(!mountain->Hud().Gauge("HisuiHP")->IsVisible());
         // 登山口から峠までの路面と山頂の平坦部を実際の衝突地形で確認する。
         for (int z = 46; z >= -50; --z)
         {
@@ -640,6 +657,7 @@ int main(int argc, char** argv)
     CHECK(layout && layout->player);
     for (int i = 0; i < 20; ++i) step();
     CHECK(enemies().size() == 10);
+    CHECK(!field->Hud().Gauge("BossHP")->IsVisible());
     const bool shortRoute = mode == "--recruit";
     if (peachCount == 3)
     {
@@ -764,6 +782,7 @@ int main(int argc, char** argv)
     auto bosses = enemies();
     CHECK(bosses.size() == 1 && !master(field));
     auto boss = bosses.front();
+    checkBossGauge(*dynamic_cast<Character*>(boss.Resolve()));
     CHECK(defeated.insert(boss.InstanceId()).second);
     boss.Resolve()->ReceiveHit({{"damage",10000}});
     CHECK(boss.Resolve()->IsDefeated());
@@ -772,6 +791,7 @@ int main(int argc, char** argv)
     CHECK(!app.Recruits().Has(onitaiji::Guardian::Inumaru));
     CHECK(field->GetPauseMenuItems().empty());
     CHECK(reported == defeated && field->Phases().Current() == "MasterEvent");
+    CHECK(!field->Hud().Gauge("BossHP")->IsVisible());
     step();
     CHECK(master(field) && master(field)->IsActive());
     // 両キャンプの再出現間隔を超えても雑魚・中ボスが再出現しない。
@@ -839,6 +859,7 @@ int main(int argc, char** argv)
     CHECK(pheasants.size() == 1 && !master(snow));
     auto* hisui = dynamic_cast<Character*>(pheasants.front().Resolve());
     CHECK(hisui && hisui->DefinitionId() == "Hisui");
+    checkBossGauge(*hisui);
     // 射撃中に犬丸が接近しないよう、初弾の後に桃太郎だけ横へ移す。
     const auto base = hisui->GetPosition();
     const auto forward = hisui->GetForward();
@@ -1381,6 +1402,8 @@ int main(int argc, char** argv)
     auto* ally = dynamic_cast<Character*>(party.back().Resolve());
     CHECK(ally && ally->DefinitionId() == "InumaruCompanion");
     ally->SetInt("hp", 70);
+    returned->Hud().UpdateValues();
+    CHECK(returned->Hud().Gauge("InumaruHP")->Ratio() == .7f);
     auto pressMenu = [&](toy::Button button) {
         step(toy::InputState::FromPressed({button}));
         for (int i = 0; i < 6; ++i) step();
@@ -1418,6 +1441,7 @@ int main(int argc, char** argv)
         CHECK(ui->GetTop() == list && ui->IsGamePaused() && !list->Feedback().empty());
         CHECK(app.Items().Count("Peach") == peachCount-i);
         CHECK(ally->GetStatus()->hp == 100);
+        CHECK(returned->Hud().Gauge("InumaruHP")->Ratio() == 1.f);
         const int hp = std::min(100, 55 + 30*(i-1));
         CHECK(body->GetStatus()->hp == hp && returned->Hud().Gauge("PlayerHP")->Ratio() == hp / 100.f);
         if (i == peachCount) CHECK(list->Entries().empty());

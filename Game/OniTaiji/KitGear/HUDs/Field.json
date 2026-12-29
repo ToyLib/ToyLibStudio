@@ -162,6 +162,37 @@
       "type": "MessageBox"
     },
     {
+      "id": "BossHP",
+      "type": "Gauge",
+      "layout": {
+        "anchor": "Top",
+        "offset": [
+          0,
+          42
+        ],
+        "size": [
+          560,
+          28
+        ]
+      },
+      "widget": {
+        "fontSize": 18,
+        "color": [
+          0.8,
+          0.2,
+          0.13
+        ],
+        "gauge": {
+          "threshold": 0.5,
+          "alternateColor": [
+            1,
+            0.43,
+            0.1
+          ]
+        }
+      }
+    },
+    {
       "id": "Objective",
       "type": "Text",
       "widget": {"fontSize": 22, "color": [1, 0.95, 0.65]},

@@ -100,6 +100,53 @@ void FieldScene::DefineUI()
         return;
     }
     BindObjectiveHUD();
+    if (mGuardian)
+    {
+        Hud().BindGauge("BossHP", [this](HudGauge& gauge, const Vector3&)
+        {
+            const auto* boss = dynamic_cast<const Character*>(mBossBody.Resolve());
+            if (const auto hp = boss ? boss->GetStatus() : std::nullopt)
+            {
+                gauge.SetRatio(hp->maxHp > 0 ? float(hp->hp) / hp->maxHp : 0.f);
+                gauge.SetText(std::string(mGuardian->name) + "  " + std::to_string(hp->hp) + " / " + std::to_string(hp->maxHp));
+            }
+        });
+        Hud().ShowGaugeWhen("BossHP", [this]
+        {
+            return Phases().Current() == "MidBoss" && !mDefeated && mBossBody.Resolve();
+        });
+    }
+    for (const auto& guardian : kGuardians)
+    {
+        if (std::ranges::none_of(GetSceneLayoutDesc()->companions, [&](const auto& item)
+            { return item.type == guardian.companion; }))
+        {
+            continue;
+        }
+        const auto id = std::string(guardian.enemy) + "HP";
+        // 出現演出中や退場後はパーティーにいないため、現在の同行者から探す。
+        auto findMember = [this, type = guardian.companion]() -> const Character*
+        {
+            for (const auto& handle : PartyMembers())
+            {
+                auto* member = dynamic_cast<const Character*>(handle.Resolve());
+                if (member && member->DefinitionId() == type && member->GetStatus())
+                {
+                    return member;
+                }
+            }
+            return nullptr;
+        };
+        Hud().BindGauge(id, [findMember](HudGauge& gauge, const Vector3&)
+        {
+            if (const auto* member = findMember())
+            {
+                const auto hp = member->GetStatus();
+                gauge.SetValue(hp->hp, hp->maxHp);
+            }
+        });
+        Hud().ShowGaugeWhen(id, [findMember] { return findMember() != nullptr; });
+    }
     // IScene::InitScene がキャラクター配置後、HUD 適用前に呼ぶ。KitGear/Menus の provider 名と
     // 登録 ID を一致させる。ToyKit は一覧の表示・再取得時に第2引数を、選択確定時に第3引数を呼ぶ。
     // 道具と魔法は選択内容だけを保持し、PartyTarget で対象が決まってから使用する。

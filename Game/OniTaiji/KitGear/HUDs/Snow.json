@@ -169,6 +169,48 @@
       "type": "MessageBox"
     },
     {
+      "id": "InumaruHP",
+      "label": "犬丸",
+      "type": "Gauge",
+      "layout": {"anchor": "BottomRight", "offset": [-32, -128], "size": [268, 22]},
+      "widget": {
+        "fontSize": 16,
+        "color": [0.2, 0.8, 0.7],
+        "gauge": {"threshold": 0.3, "alternateColor": [0.95, 0.25, 0.2]}
+      }
+    },
+    {
+      "id": "BossHP",
+      "type": "Gauge",
+      "layout": {
+        "anchor": "Top",
+        "offset": [
+          0,
+          42
+        ],
+        "size": [
+          560,
+          28
+        ]
+      },
+      "widget": {
+        "fontSize": 18,
+        "color": [
+          0.8,
+          0.2,
+          0.13
+        ],
+        "gauge": {
+          "threshold": 0.5,
+          "alternateColor": [
+            1,
+            0.43,
+            0.1
+          ]
+        }
+      }
+    },
+    {
       "id": "Objective",
       "type": "Text",
       "widget": {"fontSize": 22, "color": [1, 0.95, 0.65]},
