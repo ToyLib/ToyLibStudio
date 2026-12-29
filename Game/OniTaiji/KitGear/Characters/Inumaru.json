@@ -75,7 +75,7 @@
       }
     ],
     "hitParameters": {
-      "damage": 15
+      "damage": 12
     },
     "knockback": {
       "distance": 3.0,
