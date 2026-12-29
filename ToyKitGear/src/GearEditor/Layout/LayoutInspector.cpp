@@ -94,6 +94,11 @@ void SceneViewer::Session::Inspector(float scale)
     {
         ImGui::InputText(Label("Target ID"), &placement->targetId);
         ImGui::SetItemTooltip("%s", Tr("Unique ID for interaction and camera following. Player is reserved."));
+        if (group.kind == LayoutDraft::Static && placement->type.starts_with("Object/"))
+        {
+            ImGui::Checkbox("配置時に音を再生", &placement->playSoundOnSpawn);
+            ImGui::SetItemTooltip("オブジェクトに設定された音を再生します。保存後のシーン再読み込みで反映されます。");
+        }
     }
     if (group.kind == LayoutDraft::Player && owner->LayoutPlayerDefault())
     {

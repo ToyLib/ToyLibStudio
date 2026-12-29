@@ -194,9 +194,14 @@ void LayoutTopSurface()
     areaDraft.Add(gear::LayoutDraft::Static, "Object/Pillar");
     const auto firstId = areaDraft.Current().Placement()->targetId;
     CHECK(!firstId.empty());
+    areaDraft.Current().Placement()->playSoundOnSpawn = false;
     areaDraft.Current().Move(Vector3(3,4,5));
     areaDraft.Duplicate();
     CHECK(areaDraft.Current().Placement()->type == "Object/Pillar");
+    CHECK(!areaDraft.Current().Placement()->playSoundOnSpawn);
+    areaDraft.Current().Placement()->playSoundOnSpawn = true;
+    areaDraft.Current().Revert();
+    CHECK(!areaDraft.Current().Placement()->playSoundOnSpawn);
     CHECK(areaDraft.Current().Placement()->targetId != firstId && !areaDraft.Current().Placement()->targetId.empty());
     CHECK(areaDraft.Current().Position() == Vector3(4,4,5));
     areaDraft.Delete();

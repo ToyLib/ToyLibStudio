@@ -82,7 +82,7 @@
     "requireGrounded": true
   },
   "sound": {
-    "file": "",
+    "file": "Definitions/SE/fire.wav",
     "loop": true,
     "volume": 1.0
   },

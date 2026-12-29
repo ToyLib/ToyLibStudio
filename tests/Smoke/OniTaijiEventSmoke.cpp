@@ -1,6 +1,7 @@
 #include "KitUI/DetailListActor.h"
 #include "Physics/PhysWorld.h"
 #include "Audio/SoundComponent.h"
+#include "Audio/AudioSystem.h"
 #include "Movement/AgentMoveComponent.h"
 #include "Physics/GravityComponent.h"
 #include "KitCore/FlowProject.h"
@@ -347,20 +348,24 @@ int main(int argc, char** argv)
         CHECK(mountain && master(mountain));
         auto checkFires = [&](bool lit)
         {
+            const auto audio = app.GetAudioSystem()->GetStats();
             int fixed{}, beacons{};
             for (const auto& item : mountain->GetSceneLayoutDesc()->staticObjects)
             {
-                if (item.type == "Object/SilentCampfire")
+                if (item.type == "Object/Campfire")
                 {
                     auto* binding = mountain->FindPreviewTarget(item.position);
                     CHECK(binding && binding->actor.Resolve());
-                    CHECK(!binding->actor.Resolve()->GetComponent<toy::SoundComponent>());
+                    auto* sound = binding->actor.Resolve()->GetComponent<toy::SoundComponent>();
+                    CHECK(!item.playSoundOnSpawn && sound && !sound->IsPlaying());
                     ++fixed;
                 }
                 else if (item.type == "Object/Beacon")
                 {
                     auto* actor = mountain->PlacedActor(item.targetId).Resolve();
-                    CHECK(actor && (actor->GetComponent<toy::SoundComponent>() != nullptr) == lit);
+                    CHECK(actor && !item.playSoundOnSpawn);
+                    auto* sound = actor->GetComponent<toy::SoundComponent>();
+                    CHECK(sound && sound->IsPlaying() == (lit && audio.ready && audio.effectsEnabled));
                     ++beacons;
                 }
             }

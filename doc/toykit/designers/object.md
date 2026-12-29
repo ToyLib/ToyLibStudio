@@ -8,6 +8,8 @@
 
 ## 配置ごとに音を切り替える
 
+StageDesigner で配置した小物を選び、「配置時に音を再生」を変更します。保存後にシーンを再読み込みすると反映されます。山岳では常設の Campfire と点火用の Beacon を無音で配置し、点火した Beacon だけを再生します。
+
 `Object/` の配置で `PlacementDesc::playSoundOnSpawn` をオフにすると、音声ファイル、ループ、音量、3D 設定を保ったまま無音で開始します。省略時はオンです。配置 ID があれば、実行中に `IScene::SetPlacementSoundEnabled(id, true)` で再生し、`false` で停止できます。戻り値は音源が見つかったかを示します。再生中に再度オンにしても曲頭には戻りません。
 
 ## A ボタンで拾える小物を作る
