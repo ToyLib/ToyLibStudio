@@ -1,4 +1,23 @@
 {
+  "hurtboxes": [
+    {
+      "id": "body",
+      "bone": "",
+      "box": {
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.699999988079071,
+          1.0,
+          0.699999988079071
+        ]
+      },
+      "damageMultiplier": 1.0
+    }
+  ],
   "appearance": {
     "candidateTexture": "",
     "contour": 1.0,

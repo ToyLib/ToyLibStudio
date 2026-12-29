@@ -26,7 +26,7 @@ void LockSelection()
     auto* r = right.AddTarget(2, 3);
     auto* l = left.AddTarget(-2, 1);
     auto* m = middle.AddTarget(1, 2);
-    middle.AddCollider(1.5f, toy::C_ENEMY_TEAM | toy::C_HURTBOX);
+    middle.AddCollider(1.5f, toy::C_ENEMY_TEAM | toy::C_BODY);
     eye.Scan();
 
     CharacterCreateInfo desc;
@@ -177,7 +177,7 @@ void IndependentObservers()
 {
     toy::Application app;
     Body player(app), ally(app), enemy(app);
-    const auto flags = toy::C_ENEMY_TEAM | toy::C_HURTBOX;
+    const auto flags = toy::C_ENEMY_TEAM | toy::C_BODY;
     auto* collider = enemy.AddTarget(1, 1);
     ally.SetupSensor(90, 10, character::EnemyBodyFilter(), false, 3);
     player.SetupSensor(90, 10, character::MakePlayerCreateInfo({.role = CharacterRole::Player}).visionFilter, false, 3);

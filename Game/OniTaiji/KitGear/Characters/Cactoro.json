@@ -1,4 +1,23 @@
 {
+  "hurtboxes": [
+    {
+      "id": "body",
+      "bone": "",
+      "box": {
+        "offset": [
+          0.0,
+          0.0,
+          0.3237000107765198
+        ],
+        "scale": [
+          0.4399999976158142,
+          1.0,
+          0.38999998569488525
+        ]
+      },
+      "damageMultiplier": 1.0
+    }
+  ],
   "stateGraph": "Cactoro",
   "appearance": {
     "candidateTexture": "Definitions/Textures/UI/candidate.png",
@@ -33,18 +52,24 @@
     ]
   },
   "combat": {
-    "attack": {
-      "offset": [
-        0.0,
-        0.0,
-        1.2120000123977661
-      ],
-      "scale": [
-        0.6000000238418579,
-        1.0,
-        0.6000000238418579
-      ]
-    },
+    "hitboxes": [
+      {
+        "id": "attack",
+        "bone": "",
+        "box": {
+          "offset": [
+            0.0,
+            0.0,
+            1.2120000123977661
+          ],
+          "scale": [
+            0.6000000238418579,
+            1.0,
+            0.6000000238418579
+          ]
+        }
+      }
+    ],
     "hitParameters": {
       "damage": 10
     },

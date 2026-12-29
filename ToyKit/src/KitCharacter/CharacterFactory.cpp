@@ -51,6 +51,7 @@ void ApplyBody(const CharacterDesc& c, CharacterCreateInfo& body)
     body.yawOffsetDeg = c.yaw;
     body.colliderOffset = XYZ(c.body.offset);
     body.colliderScale = XYZ(c.body.scale);
+    body.hurtboxes = c.hurtboxes;
     body.visionFovDeg = c.vision.fov;
     body.visionMaxDist = c.vision.distance;
     body.visionNearDist = c.vision.nearDistance;
@@ -71,9 +72,8 @@ CharacterCreateInfo MakeCharacterCreateInfo(const CharacterDesc& c)
     ApplyBody(c, body);
     if (c.combat)
     {
-        body.enableAttackCollider = true;
-        body.attackColliderOffset = XYZ(c.combat->attack.offset);
-        body.attackColliderScale = XYZ(c.combat->attack.scale);
+        body.hitboxes = c.combat->hitboxes;
+        body.windows = c.combat->windows;
         body.hitParameters = c.combat->hitParameters;
         body.knockback = c.combat->knockback;
     }
@@ -142,7 +142,7 @@ CharacterCreateInfo MakeEnemyCreateInfo(const CharacterDesc& c, EnemyTargeting t
 {
     auto body = MakeCharacterCreateInfo(c);
     ConfigureAIBody(body, EnemyVisionFilter(targeting));
-    body.colliderFlags |= toy::C_HURTBOX | toy::C_ENEMY_TEAM;
+    body.colliderFlags |= toy::C_BODY | toy::C_ENEMY_TEAM;
     return body;
 }
 

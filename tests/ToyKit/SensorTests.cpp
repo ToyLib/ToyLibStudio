@@ -118,7 +118,7 @@ void EnemySelection()
     Body observer(app), enemy(app), other(app), friendly(app), attack(app);
     TargetSelector selector;
     CHECK(!selector.Select(observer).Resolve());
-    const auto flags = toy::C_ENEMY_TEAM | toy::C_HURTBOX;
+    const auto flags = toy::C_ENEMY_TEAM | toy::C_BODY;
     observer.SetupSensor(90, 10, character::EnemyBodyFilter(), false, 3);
     auto* collider = enemy.AddCollider(1, flags);
     other.AddCollider(2, flags);

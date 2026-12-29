@@ -24,7 +24,7 @@ enum class EnemyTargeting { Fixed, PlayerTeam };
 // プレイヤーと味方の索敵では同じ敵本体を候補にする。
 inline toy::ColliderFilter EnemyBodyFilter()
 {
-    return { .allOf = toy::C_ENEMY_TEAM | toy::C_HURTBOX, .noneOf = toy::C_HITBOX };
+    return { .allOf = toy::C_ENEMY_TEAM | toy::C_BODY, .noneOf = toy::C_HITBOX };
 }
 
 inline toy::ColliderFilter EnemyVisionFilter(EnemyTargeting targeting)
@@ -33,7 +33,7 @@ inline toy::ColliderFilter EnemyVisionFilter(EnemyTargeting targeting)
     {
         return { .allOf = toy::C_PLAYER_TEAM | toy::C_BODY, .noneOf = toy::C_HITBOX };
     }
-    return { .anyOf = toy::C_BODY };
+    return { .anyOf = toy::C_BODY, .noneOf = toy::C_ENEMY_TEAM };
 }
 
 EnemyFactory MakeEnemyFactory(runtime::CharacterTemplate resolved, EnemyTargeting targeting = EnemyTargeting::Fixed);

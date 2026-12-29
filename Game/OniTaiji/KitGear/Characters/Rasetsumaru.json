@@ -1,4 +1,23 @@
 {
+  "hurtboxes": [
+    {
+      "id": "body",
+      "bone": "",
+      "box": {
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          2,
+          4.9,
+          2
+        ]
+      },
+      "damageMultiplier": 1.0
+    }
+  ],
   "appearance": {
     "candidateTexture": "Definitions/Textures/UI/candidate.png",
     "contour": 1.0,
@@ -33,18 +52,24 @@
     ]
   },
   "combat": {
-    "attack": {
-      "offset": [
-        0,
-        0,
-        2
-      ],
-      "scale": [
-        2,
-        4.9,
-        2
-      ]
-    },
+    "hitboxes": [
+      {
+        "id": "attack",
+        "bone": "",
+        "box": {
+          "offset": [
+            0,
+            0,
+            2
+          ],
+          "scale": [
+            2,
+            4.9,
+            2
+          ]
+        }
+      }
+    ],
     "hitParameters": {
       "damage": 15
     },

@@ -209,7 +209,7 @@ void CharacterFileFormat()
         invalid["combat"] = value;
         CHECK(rejected(invalid));
     }
-    for (const auto* key : {"attack", "knockback"})
+    for (const auto* key : {"hitboxes", "knockback"})
     {
         auto missing = valid;
         missing["combat"].erase(key);
@@ -230,7 +230,7 @@ void NonCombatPlayerParameters()
     player.parameters.SetInt("maxHp", 73);
     const auto direct = MakePlayerCreateInfo(player);
     const auto saved = MakePlayerCreateInfo(ParseCharacter(CharacterJson(player)));
-    CHECK(!direct.enableAttackCollider && !saved.enableAttackCollider);
+    CHECK(direct.hitboxes.empty() && saved.hitboxes.empty());
     CHECK(direct.parameters.GetInt("maxHp") == 73);
     CHECK(saved.parameters == direct.parameters);
 }

@@ -159,8 +159,8 @@ void CheckMeleeRoute(toy::Application& app, const CharacterDesc& player, const C
     });
     const auto initial = second.Machine().Current();
     CHECK(first.Machine().Current() == initial);
-    target.OnCollision().Emit({attack});
-    target.OnCollision().Emit({attack});
+    target.OnCollision().Emit({attack, target.Hurtboxes().front()});
+    target.OnCollision().Emit({attack, target.Hurtboxes().front()});
     CHECK(received == 1 && confirmed == (hp ? 1 : 0));
     if (hp)
     {
@@ -191,13 +191,13 @@ void CheckPreviewRoute(toy::Application& app, CharacterDesc hero, const Characte
         {{"Waiting", "Confirmed", "Attack.Hit", rt::Operation::Change, rt::TransitionTrigger::Event}}};
     RuntimePreview preview(app, oni, hero, graph, enemy, Vector3(0, 0, 2));
     auto& target = preview.TargetBody();
-    CHECK(!hero.ResolveLockOn() && target.GetBodyCollider()->HasFlag(toy::C_HURTBOX));
+    CHECK(!hero.ResolveLockOn() && target.GetBodyCollider()->HasFlag(toy::C_BODY));
     CHECK(target.GetBodyCollider()->HasFlag(toy::C_ENEMY_TEAM) && !AttackCollider(target));
     auto& body = preview.Body();
     body.SetAttackColliderActive(true);
     auto* attack = AttackCollider(body);
     CHECK(attack && target.GetStatus()->hp == 73);
-    target.OnCollision().Emit({attack});
+    target.OnCollision().Emit({attack, target.Hurtboxes().front()});
     CHECK(target.GetStatus()->hp == 54);
     preview.Update(.016f);
     preview.Update(.016f);
@@ -376,11 +376,11 @@ void CheckInumaruRush(toy::Application& app)
     CHECK(rush->Update(body, .1f) == rt::ActionStatus::Running);
     CHECK(body.GetPosition().z > 2.f);
     target.SetAttackColliderActive(true);
-    body.OnCollision().Emit({AttackCollider(target)});
+    body.OnCollision().Emit({AttackCollider(target), body.Hurtboxes().front()});
     target.SetAttackColliderActive(false);
     CHECK(body.GetStatus()->hp == dogHp && received == 0);
     const int hp = target.GetStatus()->hp;
-    target.OnCollision().Emit({collider});
+    target.OnCollision().Emit({collider, target.Hurtboxes().front()});
     CHECK(target.GetStatus()->hp == hp - dog.combat->hitParameters.GetInt("damage").value() && !target.IsMovable());
     CHECK(!collider->GetEnabled() && rush->Update(body, .1f) == rt::ActionStatus::Completed);
     CHECK(!drawsRedGlow());
@@ -440,6 +440,16 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
         }
         if (writing)
         {
+            // 一時プロジェクトの保存検証にも、技が参照するアイコンを用意する。
+            for (const auto& action : direct.actions)
+            {
+                if (!action.icon.empty())
+                {
+                    const auto file = scratch.Paths().RequireDefinitionFile(action.icon);
+                    fs::create_directories(file.parent_path());
+                    fs::copy_file(oni.Paths().RequireDefinitionFile(action.icon), file, fs::copy_options::overwrite_existing);
+                }
+            }
             SaveCharacter(scratch.Paths(), scratch.Characters(), direct);
         }
         direct.parameters = {{"score", 0}};
@@ -454,7 +464,7 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
         const bool standard = role == CharacterRole::Companion;
         if (direct.combat && !standard)
         {
-            direct.combat->attack.offset[2] = 1.25f;
+            direct.combat->hitboxes.front().box.offset[2] = 1.25f;
             direct.combat->hitParameters = {{"damage", 19}, {"fire", 4}};
             direct.combat->knockback.distance = 2.5f;
         }
@@ -510,7 +520,7 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
             CHECK(data->combat.has_value() == direct.combat.has_value());
             if (data->combat)
             {
-                CHECK(data->combat->attack.offset == direct.combat->attack.offset);
+                CHECK(data->combat->hitboxes.front().box.offset == direct.combat->hitboxes.front().box.offset);
                 CHECK(data->combat->hitParameters == direct.combat->hitParameters && data->combat->knockback.distance == direct.combat->knockback.distance);
             }
             if (role == CharacterRole::Player)

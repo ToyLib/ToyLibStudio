@@ -44,7 +44,7 @@ struct Body final : Prefab
     toy::ColliderComponent* AddTarget(float screenX, float distance)
     {
         SetPosition(Vector3(0, 0, distance));
-        auto* col = AddCollider(screenX, toy::C_ENEMY_TEAM | toy::C_HURTBOX);
+        auto* col = AddCollider(screenX, toy::C_ENEMY_TEAM | toy::C_BODY | toy::C_HURTBOX);
         TrackCollider(col);
         return col;
     }

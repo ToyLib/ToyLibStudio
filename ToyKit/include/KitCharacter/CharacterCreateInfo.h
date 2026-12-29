@@ -64,10 +64,11 @@ struct CharacterCreateInfo
     Vector3  colliderScale{Vector3::One};
     uint32_t colliderFlags{};
 
-    // 近接攻撃用コライダー（本体コライダーとは別。使うキャラ（Player等）だけ true にする）
-    bool    enableAttackCollider{};
-    Vector3 attackColliderOffset{};
-    Vector3 attackColliderScale{Vector3::One};
+    // 本体から独立した被弾部位と近接攻撃の判定。
+    std::vector<HurtboxDesc> hurtboxes;
+    std::vector<HitboxDesc> hitboxes;
+    std::vector<HitWindow> windows;
+
     toy::Knockback knockback;
     IntParameters hitParameters;
 

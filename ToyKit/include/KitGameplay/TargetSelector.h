@@ -15,7 +15,7 @@ inline constexpr const char* TargetPolicyNames[] = {"Nearest", "LowestHp"};
 //=============================================================================
 struct TargetSelector
 {
-    uint32_t requiredFlags{toy::C_ENEMY_TEAM | toy::C_HURTBOX};
+    uint32_t requiredFlags{toy::C_ENEMY_TEAM | toy::C_BODY};
     float maxDistance{Math::Infinity};
     TargetPolicy policy{TargetPolicy::Nearest};
 

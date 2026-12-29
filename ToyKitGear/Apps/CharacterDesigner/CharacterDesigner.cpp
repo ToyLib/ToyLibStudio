@@ -978,7 +978,12 @@ struct Workspace final : studio::assets::Editor
         ColliderEditor(Label("Body"), Tr("Body collider."), c.body, defaults.body);
         if (c.combat)
         {
-            ColliderEditor(Label("Attack"), Tr("Area the attack hits. Active only during the attack motion."), c.combat->attack, defaults.combat.value_or(toy::kit::CombatDesc{}).attack);
+            for (auto& part : c.combat->hitboxes)
+            {
+                ImGui::PushID(&part);
+                ColliderEditor(part.id.c_str(), Tr("Area the attack hits. Active only during the attack motion."), part.box, toy::kit::HitboxDesc{}.box);
+                ImGui::PopID();
+            }
         }
     }
 
@@ -1570,7 +1575,13 @@ struct Workspace final : studio::assets::Editor
             }
             const bool inactive = runtimeTest && !runtimeTest->Body().IsAttackColliderActive();
             const auto color = inactive ? IM_COL32(255, 112, 86, 100) : AttackColor;
-            guides.Box(ColliderBounds(meshBounds, c.scale, c.combat->attack), color);
+            for (const auto& part : c.combat->hitboxes)
+            {
+                if (part.bone.empty())
+                {
+                    guides.Box(ColliderBounds(meshBounds, c.scale, part.box), color);
+                }
+            }
         }
     }
 

@@ -125,6 +125,8 @@ public:
     void CancelAttack();
     void SetAttackColliderActive(bool active, std::optional<toy::Knockback> knockback = {});
     bool IsAttackColliderActive() const;
+    std::span<toy::ColliderComponent* const> Hurtboxes() const { return mHurtboxes; }
+    std::span<toy::ColliderComponent* const> Hitboxes() const { return mHitboxes; }
 
     // ロックオン戦闘（L1/R1/B 相当）
     // 現在のロックを優先し、未選択なら範囲内の候補を初回選択ルールで選ぶ。
@@ -165,7 +167,8 @@ private:
     void SetupMesh(const CharacterCreateInfo& desc);
     void SetupCollider(const CharacterCreateInfo& desc);
     bool IsInvulnerableDuringAttack() const;
-    void SetupAttackCollider(const CharacterCreateInfo& desc);
+    void SetupCombatBoxes(const CharacterCreateInfo& desc);
+    void UpdateHitboxes(int clip, float progress, bool active);
     void SetupGravity(const CharacterCreateInfo& desc);
     void SetupMove();
     void SetupCamera(const CharacterCreateInfo& desc);
@@ -187,7 +190,8 @@ private:
 
     toy::SkeletalMeshComponent* mMesh{};
     toy::ColliderComponent*     mCollider{};
-    toy::ColliderComponent*     mAttackCollider{};
+    std::vector<toy::ColliderComponent*> mHurtboxes;
+    std::vector<toy::ColliderComponent*> mHitboxes;
     toy::GravityComponent*      mGravity{};
 
     toy::AgentMoveComponent* mAgentMove{};

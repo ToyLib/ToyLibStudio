@@ -250,3 +250,11 @@ Environment の **Revert** は最後に保存・読み込みした値（初回�
 ボスだけに専用 AI が必要なら、`DefineWorld` で自動登録より先に `RegisterEnemy("Boss", ...)` を呼びます。コールバックは `const toy::kit::SpawnerDesc&` を受け取ります。手動登録した ID は **Refresh Assets** の後も優先されます。プレイヤーを選択式にする場合は、`SpawnCharacters` で読み込む Hero のパスを選択結果に合わせます。
 
 複数ステージで同じルールを使う場合は、生成・更新処理を共通のシーン基底クラスに移し、各ステージに地形と配置ファイルの選択を残します。[生成 API](../reference/toykit/05-kit-character.md) と [既存作品での実装例](../examples/onitaiji-character-loading.md) も参照してください。
+
+## キャラクターの判定箱
+
+CharacterDesc の body は移動・押し戻し・索敵に使う。敵味方ともチームと C_BODY で本体を識別する。hurtboxes は被弾部位、combat.hitboxes は近接攻撃の判定で、それぞれ Character::Hurtboxes() と Hitboxes() から定義順に参照できる。ポインターの寿命は生成した個体に従う。部位はトリガーで、押し戻しには参加しない。
+
+各部位にはキャラクター内で一意な id、基準の bone、形状の box を指定する。bone が空なら box.scale はメッシュ境界の倍率で、box.offset はモデル単位の移動量。ボーン指定時の box.offset はボーン空間の中心、box.scale は各軸の半径。モデルの倍率は一度だけ適用される。被弾部位の damageMultiplier は既定値 1 で、負の値は指定できない。
+
+combat.windows はクリップ番号 clip、正規化時間 start 以上 end 未満、使用する hitboxes の ID 一覧を持つ。クリップごとに開始順で、区間は重ねない。区間の指定がないクリップでは AttackTiming の期間中に全攻撃判定を使う。近接攻撃を使わない技では判定を出さない。キャラクター定義の検証と入出力は ToyKit の ReadCharacter と SaveCharacter を使う。
