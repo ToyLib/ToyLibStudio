@@ -99,6 +99,25 @@ void FieldScene::DefineUI()
     {
         return;
     }
+    Hud().BindText("Objective", [this]() -> std::string
+    {
+        const auto& phase = Phases().Current();
+        const auto& goals = Phases().Objectives();
+        if (phase == "MasterEvent")
+        {
+            return "師匠に話しかけよう";
+        }
+        if (auto it = goals.find("Peaches"); it != goals.end())
+        {
+            return "桃を集めよう　" + std::to_string(it->second.current) + " / " + std::to_string(it->second.required);
+        }
+        return {};
+    });
+    Hud().ShowTextWhen("Objective", [this](auto&)
+    {
+        return mPlayer && mPlayer->GetStatus() && mPlayer->GetStatus()->hp > 0
+            && (!Dialogue() || !Dialogue()->IsPlaying());
+    });
     // IScene::InitScene がキャラクター配置後、HUD 適用前に呼ぶ。KitGear/Menus の provider 名と
     // 登録 ID を一致させる。ToyKit は一覧の表示・再取得時に第2引数を、選択確定時に第3引数を呼ぶ。
     // 道具と魔法は選択内容だけを保持し、PartyTarget で対象が決まってから使用する。

@@ -84,6 +84,8 @@ static void CheckField(const std::string& scene, const std::string& scenario)
         CHECK(!phases.HandleEvent(peach));
         CHECK(!phases.HandleEvent({.name="Item.Collected", .payload={{"itemId","Apple"}}}));
         CHECK(!phases.HandleEvent(peach) && phases.Current() == "Exploration");
+        CHECK(phases.Objectives().at("Peaches").current == 2);
+        CHECK(phases.Objectives().at("Peaches").required == 3);
         CHECK(phases.HandleEvent(peach));
         CHECK(!phases.HandleEvent(peach));
         CHECK(phases.Current() == "MidBoss" && !phases.State()->Present("Master"));
