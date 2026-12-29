@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "id": "OniTaiji.InumaruCompanion_Battle",
+  "requiredActions": [
+    "ToyKit.Chase",
+    "ToyKit.Observe",
+    "OniTaiji.GuardRush",
+    "ToyKit.Melee"
+  ],
+  "defaults": {}
+}

@@ -25,6 +25,25 @@
         "Movement",
         "UpperBody"
       ],
+      "description": "仲間の犬丸が直進し、敵を押し出さずに迎撃する",
+      "duration": 0.41999998688697815,
+      "id": "OniTaiji.GuardRush",
+      "interruptible": false,
+      "ongoing": true,
+      "playerOnly": false,
+      "priority": 1,
+      "provider": "OniTaiji",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": true,
+      "channels": [
+        "Movement",
+        "UpperBody"
+      ],
       "description": "突進して最初に命中した相手を吹き飛ばす",
       "duration": 0.800000011920929,
       "id": "OniTaiji.InumaruRush",

@@ -692,16 +692,24 @@ void CheckCompanionBattle(toy::Application& app, const std::string& id, const st
     };
     auto hero = make(Open(oni, "Momotaro"), nullptr);
     auto& leader = hero->GetBody();
-    leader.SetPosition(Vector3(-3, 0, 0));
+    leader.SetPosition(Vector3(97, 0, 0));
     auto foe = Open(oni, opponent);
     foe.parameters.SetInt("maxHp", 10000);
     auto dummy = make(foe, &leader);
     auto& target = dummy->GetBody();
-    target.SetPosition(Vector3(0, 0, 8));
+    target.SetPosition(Vector3(100, 0, 8));
     auto ally = make(Open(oni, id), &leader);
     auto& body = ally->GetBody();
-    body.SetPosition(Vector3::Zero);
+    body.SetPosition(Vector3(100, 0, 0));
+    // 初回の衝突検出より前に、生成位置からテスト配置へ全員の判定を更新する。
+    app.GetActorManager()->Update(1.f / 60.f, false);
+    app.GetPhysWorld()->Step();
     ally->SetTarget(&target);
+    if (id == "InumaruCompanion")
+    {
+        const auto& spec = ally->Actions().actions.at("OniTaiji.GuardRush");
+        CHECK(spec.create && spec.canStart(body, {.target = &target}));
+    }
     ally->Request({rt::Operation::Change, "Battle"});
     int first{}, hits{};
     constexpr float kDt = 1.f / 60.f;
@@ -727,7 +735,7 @@ void CheckCompanionBattle(toy::Application& app, const std::string& id, const st
     }
     const int damage = hp - target.GetStatus()->hp;
     target.SetCollisionEnabled(false);
-    leader.SetPosition(Vector3(0, 0, -25));
+    leader.SetPosition(Vector3(100, 0, -25));
     int recover{};
     while (recover < 360 && GetDistanceXZ(body, leader.GetPosition()) > 8.f)
     {
@@ -737,6 +745,10 @@ void CheckCompanionBattle(toy::Application& app, const std::string& id, const st
     std::cout << "Ally " << id << " " << opponent << " first=" << first * kDt << " hits=" << hits
               << " damage=" << damage << " regroup=" << recover * kDt << std::endl;
     CHECK(first && hits);
+    if (id == "InumaruCompanion")
+    {
+        CHECK(first <= 24 && hits >= 2);
+    }
     CHECK(recover < 360 && ally->Machine().Current() == "Follow");
     CHECK(!body.IsAttackColliderActive() && leader.GetStatus()->hp == leader.GetStatus()->maxHp);
     CHECK(ally->GetBehavior()->Diagnostic().empty());
