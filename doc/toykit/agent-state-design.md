@@ -202,7 +202,7 @@ CharacterStateMachine::Notify の第3引数は、成立した Change の Exit �
 
 ### 地上のリーダー追従
 
-飛行設定のない Companion で、個体バインド時に CharacterRegistry::groundFollowOffset を設定すると、標準 FollowLeader が地上経路を確認する。未設定なら従来の直進を使う。水平距離は leaderDistance、現在の直進経路が遮られているかは routeBlocked で確認できる。再集合中は直進可能な位置に戻るまで戦闘への復帰を待つ。
+Companion で、個体バインド時に CharacterRegistry::groundFollowOffset を設定すると、標準 FollowLeader が地上経路を確認する。飛行設定のある仲間は空中では通常の飛行を続け、自身とリーダーが接地している間のみ地上経路を使う。未設定なら従来の直進を使う。水平距離は leaderDistance、現在の直進経路が遮られているかは routeBlocked で確認できる。再集合中は直進可能な位置に戻るまで戦闘への復帰を待つ。
 
 リーダーの接地位置を最大64点、個体ごとに保持する。離地、リーダー交代、急な位置変更で履歴を切る。履歴は保存データには含めない。地上を移動する両者の重力と足コライダーを有効にする。
 

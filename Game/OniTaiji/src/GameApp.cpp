@@ -22,6 +22,10 @@ void RegisterStatus(toy::kit::runtime::CharacterRegistry& registry)
         {
             bindings.groundFollowOffset = data.id == "InumaruCompanion" ? -1.5f : 1.5f;
         }
+        if (data.role == toy::kit::CharacterRole::Companion && data.id == "HisuiCompanion")
+        {
+            bindings.groundFollowOffset = 0.f;
+        }
         return toy::kit::runtime::CharacterRegistry::Resident{};
     });
     registry.status = {toy::kit::health::ReadStatus, toy::kit::health::InitializeStatus};

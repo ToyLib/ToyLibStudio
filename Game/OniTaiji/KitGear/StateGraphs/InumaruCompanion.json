@@ -15,7 +15,7 @@
       "parameters": {
         "followDistance": 7.5,
         "maxLeaderDistance": 13,
-        "returnDistance": 8,
+        "returnDistance": 7.5,
         "stopDistance": 5,
         "followSpeed": 12
       }
@@ -29,7 +29,7 @@
         "moveSpeed": 8,
         "disengageDistance": 18,
         "approachOnAttack": 0,
-        "attackRange": 3.6,
+        "attackRange": 3.9,
         "attackCooldownSec": 1.1
       }
     },

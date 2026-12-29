@@ -292,6 +292,10 @@ int main(int argc, char** argv)
                     std::cout << "Mountain catch-up=" << wait * .05f << " gap=" << (hero.GetPosition() - end).Length()
                               << " xyz=" << end.x << "," << end.y << "," << end.z << std::endl;
                     CHECK((hero.GetPosition() - end).Length() <= 8.f);
+                    const auto* bird = party.at(2).Resolve();
+                    CHECK(bird && !bird->IsDefeated());
+                    std::cout << "Mountain Hisui gap=" << (hero.GetPosition() - bird->GetPosition()).Length() << std::endl;
+                    CHECK((hero.GetPosition() - bird->GetPosition()).Length() <= 13.f);
                 }
             }
         }
@@ -1069,7 +1073,9 @@ int main(int argc, char** argv)
                           << " hits=" << hits[0] << "/" << hits[1] << "/" << hits[2] << "/" << hits[3]
                           << " casts=" << casts << " feathers=" << feathers << " strikes=" << strikes << std::endl;
                 CHECK(strikes > 0 && feathers > 0);
-                CHECK(hits[1] + hits[2] + hits[3] > 0);
+                // 羅刹丸の体に阻まれて犬丸だけ攻撃を開始できない退行を検出する。
+                CHECK(hits[1] > 0);
+                CHECK(hits[2] > 0 && hits[3] > 0);
                 CHECK((attempt == 1) == (casts == 0));
                 CHECK((attempt == 1) == (hits[0] == 0));
                 CHECK(!enemy->IsDefeated() && !party.front().Resolve()->IsDefeated());

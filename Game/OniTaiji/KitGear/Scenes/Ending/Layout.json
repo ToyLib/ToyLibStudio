@@ -117,15 +117,15 @@
       "type": "InumaruCompanion",
       "targetId": "InumaruCompanion",
       "position": [
-        -1,
+        -2.9,
         0,
-        -0.1
+        1.3
       ],
       "rotation": [
         0,
-        0.966,
+        0.8660254038,
         0,
-        0.259
+        0.5
       ],
       "onTop": true
     },

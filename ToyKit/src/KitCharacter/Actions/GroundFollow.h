@@ -79,6 +79,8 @@ public:
         return mBlocked || mDetour;
     }
 
+    bool HasGroundLeader() const { return mLeader != 0; }
+
     bool Move(Character& body, const ActionRequest& r)
     {
         if (!ValidActionTarget(r.leader) || r.dt <= 0)

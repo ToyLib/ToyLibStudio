@@ -235,11 +235,18 @@ CharacterRuntime::CharacterRuntime(Application* app, CharacterAsset asset,
             residents.push_back(std::move(resident));
         }
     }
-    if (registry.groundFollowOffset && data.role == CharacterRole::Companion && !data.flight)
+    if (registry.groundFollowOffset && data.role == CharacterRole::Companion)
     {
         mGroundFollow = std::make_shared<GroundFollow>(*registry.groundFollowOffset, data.motions.chase, data.motions.idle);
-        registry.actions.at("ToyKit.FollowLeader").handler = [route = mGroundFollow](auto& actor, const auto& request)
+        auto& follow = registry.actions.at("ToyKit.FollowLeader").handler;
+        follow = [route = mGroundFollow, flight = mFlyingCompanion, direct = std::move(follow)](
+            auto& actor, const auto& request)
         {
+            // 飛行中は高度追従を維持し、双方の接地中だけ地上経路を使う。
+            if (flight && (!actor.IsGrounded() || !route->HasGroundLeader()))
+            {
+                return direct(actor, request);
+            }
             return route->Move(actor, request);
         };
     }
@@ -542,8 +549,8 @@ void CharacterRuntime::Advance(float dt, bool runAgent)
         if (mGroundFollow)
         {
             const auto* leader = context.leader.Resolve();
-            context.traits["routeBlocked"] = mGroundFollow->Observe(body, ValidActionTarget(leader) ? leader : nullptr, dt)
-                ? 1.f : 0.f;
+            const bool blocked = mGroundFollow->Observe(body, ValidActionTarget(leader) ? leader : nullptr, dt);
+            context.traits["routeBlocked"] = blocked && (!mFlyingCompanion || body.IsGrounded()) ? 1.f : 0.f;
         }
         if ((!body.IsMovable() || body.IsPlayingAnimationOnce()) && !context.events.contains(Events::Character::ExitRequested))
         {

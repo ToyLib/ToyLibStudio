@@ -908,7 +908,7 @@ void CheckGroundFollow(toy::Application& app, int hz, const std::string& id, boo
     }
 }
 
-enum class FollowTrial { RaisedLeader, Ledge, Terrain, Glide, Hover, Rise, Land, Forced, Regroup, Blocked };
+enum class FollowTrial { RaisedLeader, Ledge, Terrain, Glide, Hover, Rise, Land, Forced, Regroup, Blocked, Steep };
 
 // 停止と再出発、斜面、足場の端での飛行追従を検証する。
 void CheckFlyingFollow(toy::Application& app, int hz, FollowTrial trial, float distance = 8.f)
@@ -943,6 +943,27 @@ void CheckFlyingFollow(toy::Application& app, int hz, FollowTrial trial, float d
         tick();
     }
     CHECK(bird.IsGrounded());
+    if (trial == FollowTrial::Steep)
+    {
+        // 山道の折り返しを直進すると急斜面に当たる。左右には平坦な迂回路がある。
+        auto& terrain = app.GetPhysWorld()->Terrain();
+        terrain.SetPolygons({
+            {Vector3(-2, 0, 5), Vector3(-2, 4, 7), Vector3(2, 0, 5)},
+            {Vector3(2, 0, 5), Vector3(-2, 4, 7), Vector3(2, 4, 7)}
+        });
+        leader.SetPosition(Vector3(0, 0, 16));
+        bool flying{}, detoured{};
+        for (int i = 0; i < 7 * hz; ++i)
+        {
+            tick();
+            flying |= bird.Gravity()->AtAltitude();
+            detoured |= std::abs(bird.GetPosition().x) > 2.f;
+        }
+        terrain.SetPolygons({});
+        std::cout << "Steep Hz=" << hz << " z=" << bird.GetPosition().z << " detour=" << detoured << std::endl;
+        CHECK(flying && detoured && bird.IsGrounded() && GetDistanceXZ(bird, leader.GetPosition()) < 4.f);
+        return;
+    }
     if (trial == FollowTrial::Ledge || trial == FollowTrial::RaisedLeader)
     {
         if (trial == FollowTrial::RaisedLeader)
@@ -1247,6 +1268,13 @@ void CheckCompanionBattle(toy::Application& app, const std::string& id, const st
     auto& body = ally->GetBody();
     body.SetPosition(Vector3(100, 0, 0));
     const bool flying = id == "HisuiCompanion";
+    const bool tracking = id == "InumaruCompanion";
+    if (tracking)
+    {
+        // 桃太郎に向かっている途中でも背後の敵を自力で捕捉する。
+        body.SetRotation(Quaternion(Vector3::UnitY, Math::Pi));
+        CHECK(body.GetForward().z < 0.f);
+    }
     if (flying)
     {
         body.Gravity()->SetTickEnabled(true);
@@ -1264,7 +1292,10 @@ void CheckCompanionBattle(toy::Application& app, const std::string& id, const st
         }
         CHECK(body.IsGrounded());
     }
-    ally->SetTarget(&target);
+    if (!tracking)
+    {
+        ally->SetTarget(&target);
+    }
     if (distance == 8 && (id == "InumaruCompanion" || flying))
     {
         const auto action = id == "InumaruCompanion" ? "OniTaiji.GuardRush" : "OniTaiji.FeatherVolley";
@@ -1297,7 +1328,10 @@ void CheckCompanionBattle(toy::Application& app, const std::string& id, const st
             CHECK(body.IsGrounded());
         }
     }
-    ally->Request({rt::Operation::Change, "Battle"});
+    if (!tracking)
+    {
+        ally->Request({rt::Operation::Change, "Battle"});
+    }
     int first{}, hits{};
     const float dt = 1.f / hz;
     auto tick = [&]
@@ -2256,7 +2290,7 @@ struct Workflow : toy::Application
                 CheckGroundFollow(*this, hz, "SarukichiCompanion", trail);
                 CheckGroundFollow(*this, hz, "InumaruCompanion", trail, true);
             }
-            for (auto trial : {FollowTrial::RaisedLeader, FollowTrial::Ledge, FollowTrial::Terrain, FollowTrial::Hover, FollowTrial::Rise, FollowTrial::Land,
+            for (auto trial : {FollowTrial::Steep, FollowTrial::RaisedLeader, FollowTrial::Ledge, FollowTrial::Terrain, FollowTrial::Hover, FollowTrial::Rise, FollowTrial::Land,
                                FollowTrial::Forced, FollowTrial::Regroup})
             {
                 CheckFlyingFollow(*this, hz, trial);
