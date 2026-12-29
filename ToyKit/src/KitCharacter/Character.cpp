@@ -21,6 +21,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <stdexcept>
 #include <utility>
 
@@ -480,6 +481,11 @@ bool Character::IsAttackColliderActive() const
 
 void Character::SetAttackColliderActive(bool active, std::optional<toy::Knockback> knockback)
 {
+    if (!active)
+    {
+        mHitTargets.clear();
+        mActiveWindow = nullptr;
+    }
     for (auto* box : mHitboxes)
     {
         box->SetKnockback(knockback.value_or(mDesc.knockback));
@@ -503,6 +509,11 @@ void Character::UpdateHitboxes(int clip, float progress, bool active)
         custom = true;
         if (progress >= window.start && progress < window.end)
         {
+            if (mActiveWindow != &window)
+            {
+                mHitTargets.clear();
+                mActiveWindow = &window;
+            }
             SetAttackColliderActive(true);
             for (size_t i = 0; i < mHitboxes.size(); ++i)
             {
@@ -822,7 +833,7 @@ void Character::UpdateMovableRecovery()
 
 //-----------------------------------------------------------------------------
 // HandleCollision
-//  自分の本体コライダーが C_HITBOX（他者の攻撃コライダー）と接触したら、
+//  自分の被弾部位が C_HITBOX（他者の攻撃コライダー）と接触したら、
 //  チームが異なる場合だけ命中を通知する。フレンドリーファイア防止は
 //  colliderFlags のチームビット（C_PLAYER_TEAM/C_ENEMY_TEAM）で判定する。
 //-----------------------------------------------------------------------------
@@ -850,7 +861,19 @@ void Character::HandleCollision(const CollisionEvent& event)
         return;
     }
 
-    // 攻撃コライダーが接触し続けている間は、一度だけ命中を通知する。
+    if (auto* attacker = dynamic_cast<Character*>(FromActor(other->GetOwner())))
+    {
+        auto& targets = attacker->mHitTargets;
+        const auto id = GetTargetHandle().InstanceId();
+        if (std::find(targets.begin(), targets.end(), id) == targets.end())
+        {
+            targets.push_back(id);
+            DeliverHit(*event.self, *other);
+        }
+        return;
+    }
+
+    // 攻撃区間を持たない設置物などは接触が続く間に一度だけ通知する。
     if (std::find(mCurrentHitboxes.begin(), mCurrentHitboxes.end(), other) != mCurrentHitboxes.end())
     {
         return;
@@ -864,8 +887,61 @@ void Character::HandleCollision(const CollisionEvent& event)
     DeliverHit(*event.self, *other);
 }
 
-void Character::ReceiveColliderHit(const AttackReceivedEvent& hit, const toy::ColliderComponent& attack)
+void Character::ReceiveColliderHit(const toy::ColliderComponent& hurtbox, const toy::ColliderComponent& initial)
 {
+    // 単体弾は既に対象を一体に絞っている。その個体内だけで部位を選ぶ。
+    const auto* melee = dynamic_cast<Character*>(FromActor(initial.GetOwner()));
+    const auto* selected = &hurtbox;
+    const auto* strike = &initial;
+    float multiplier = -1.f;
+    for (size_t i = 0; i < mHurtboxes.size(); ++i)
+    {
+        const auto* part = mHurtboxes[i];
+        const float value = mDesc.hurtboxes[i].damageMultiplier;
+        if (!part->GetEnabled() || value <= multiplier)
+        {
+            continue;
+        }
+        const auto consider = [&](const toy::ColliderComponent& box)
+        {
+            const auto& contacts = box.Contacts();
+            if ((part == &hurtbox && &box == &initial) ||
+                std::any_of(contacts.begin(), contacts.end(), [part](const auto& contact)
+                {
+                    return contact.Resolve() == part;
+                }))
+            {
+                selected = part;
+                strike = &box;
+                multiplier = value;
+                return true;
+            }
+            return false;
+        };
+        if (!melee)
+        {
+            consider(initial);
+            continue;
+        }
+        for (const auto* box : melee->mHitboxes)
+        {
+            if (box->GetEnabled() && consider(*box))
+            {
+                break;
+            }
+        }
+    }
+    if (multiplier < 0.f)
+    {
+        return;
+    }
+    const auto& attack = *strike;
+    auto hit = MakeColliderHit(*selected, attack);
+    if (const auto damage = hit.parameters.GetInt("damage"); damage && *damage > 0)
+    {
+        const double scaled = std::round(static_cast<double>(*damage) * multiplier);
+        hit.parameters.SetInt("damage", static_cast<int>(std::min<double>(scaled, std::numeric_limits<int>::max())));
+    }
     Vector3 direction = GetPosition() - hit.attacker->GetPosition();
     direction.y = 0.0f;
     if (direction.LengthSq() < Math::NearZeroEpsilon)

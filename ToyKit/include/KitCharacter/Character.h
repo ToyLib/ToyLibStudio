@@ -179,7 +179,7 @@ private:
     void StopAttacking() override;
     bool MoveUntilWall(Vector3 step);
     void HandleCollision(const CollisionEvent& event);
-    void ReceiveColliderHit(const AttackReceivedEvent& hit, const toy::ColliderComponent& hitbox) override;
+    void ReceiveColliderHit(const toy::ColliderComponent& hurtbox, const toy::ColliderComponent& hitbox) override;
 
     void UpdateMode();
     void UpdateMovableRecovery();
@@ -225,6 +225,9 @@ private:
     Signal<DamageEvent> mOnDamaged;
     Signal<AttackHitEvent> mOnAttackHit;
     Signal<AttackActiveEvent> mOnAttackActive;
+    // 攻撃側が区間ごとの被弾個体を保持する。接触が途切れても同一区間では再命中しない。
+    std::vector<uint64_t> mHitTargets;
+    const HitWindow* mActiveWindow{};
     std::vector<toy::ColliderComponent*> mPreviousHitboxes;
     std::vector<toy::ColliderComponent*> mCurrentHitboxes;
 };

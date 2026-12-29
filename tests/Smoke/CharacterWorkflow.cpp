@@ -181,6 +181,52 @@ void CheckMeleeRoute(toy::Application& app, const CharacterDesc& player, const C
     else CHECK(events.empty());
 }
 
+void CheckMultipleContacts(toy::Application& app, CharacterDesc enemy)
+{
+    enemy.hurtboxes.push_back({.id = "weak", .damageMultiplier = 2.f});
+    enemy.combat->hitboxes.push_back({.id = "second"});
+    enemy.combat->hitParameters = {{"damage", 5}, {"fire", 3}};
+    auto info = MakeEnemyCreateInfo(enemy, EnemyTargeting::Fixed);
+    Character target(&app, info);
+    info.colliderFlags = toy::C_PLAYER_TEAM | toy::C_BODY;
+    Character attacker(&app, info);
+    attacker.SetAttackColliderActive(true);
+    const auto hurt = target.Hurtboxes();
+    const auto attack = attacker.Hitboxes();
+    CHECK(hurt.size() == 2 && attack.size() == 2);
+    std::vector<int> damage;
+    target.OnAttackReceived().Connect([&](const AttackReceivedEvent& hit)
+    {
+        CHECK(hit.parameters.GetInt("fire") == 3);
+        damage.push_back(hit.parameters.GetInt("damage").value());
+    });
+    // 通常部位の通知が先でも、同じ区間に別の攻撃箱が触れた弱点を採用する。
+    attack[0]->Collided(hurt[0]);
+    attack[1]->Collided(hurt[1]);
+    target.OnCollision().Emit({attack[0], hurt[0]});
+    target.OnCollision().Emit({attack[1], hurt[1]});
+    CHECK(damage == std::vector<int>{10});
+    attack[1]->ClearContacts();
+    target.OnCollision().Emit({attack[0], hurt[0]});
+    CHECK(damage.size() == 1);
+    attacker.SetAttackColliderActive(false);
+    attacker.SetAttackColliderActive(true);
+    target.OnCollision().Emit({attack[0], hurt[0]});
+    CHECK(damage.size() == 2 && damage.back() == 5);
+
+    ProjectileCreateInfo shot;
+    shot.colliderFlags = toy::C_PLAYER_TEAM | toy::C_HITBOX;
+    shot.colliderHalfSize = .5f;
+    shot.hitParameters = info.hitParameters;
+    Projectile projectile(&app, shot);
+    projectile.SetCollisionEnabled(true);
+    auto* bullet = projectile.GetActorHandle().Resolve()->GetComponent<toy::ColliderComponent>();
+    bullet->Collided(hurt[0]);
+    bullet->Collided(hurt[1]);
+    projectile.OnCollision().Emit({hurt[0], bullet});
+    CHECK(damage.size() == 3 && damage.back() == 10);
+}
+
 void CheckPreviewRoute(toy::Application& app, CharacterDesc hero, const CharacterDesc& enemy)
 {
     hero.player->lockOn = false;
@@ -611,6 +657,7 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
             }
         }
     }
+    CheckMultipleContacts(app, enemies.front());
     for (size_t i = 0; i < players.size(); ++i)
     {
         CheckPreviewRoute(app, players[i], enemies[i]);

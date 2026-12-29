@@ -399,17 +399,23 @@ void Prefab::DeliverHit(const toy::ColliderComponent& hurtbox, const toy::Collid
     {
         return;
     }
+    receiver->ReceiveColliderHit(hurtbox, attack);
+}
+
+AttackReceivedEvent Prefab::MakeColliderHit(const toy::ColliderComponent& hurtbox, const toy::ColliderComponent& attack)
+{
     const auto body = hurtbox.GetBoundingVolume()->GetWorldAABB();
     const auto hitbox = attack.GetBoundingVolume()->GetWorldAABB();
     const Vector3 position(
         (std::max(body.min.x, hitbox.min.x) + std::min(body.max.x, hitbox.max.x)) * 0.5f,
         (std::max(body.min.y, hitbox.min.y) + std::min(body.max.y, hitbox.max.y)) * 0.5f,
         (std::max(body.min.z, hitbox.min.z) + std::min(body.max.z, hitbox.max.z)) * 0.5f);
-    receiver->ReceiveColliderHit({attack.GetOwner(), position, attack.GetHitParameters()}, attack);
+    return {attack.GetOwner(), position, attack.GetHitParameters()};
 }
 
-void Prefab::ReceiveColliderHit(const AttackReceivedEvent& hit, const toy::ColliderComponent&)
+void Prefab::ReceiveColliderHit(const toy::ColliderComponent& hurtbox, const toy::ColliderComponent& attack)
 {
+    const auto hit = MakeColliderHit(hurtbox, attack);
     mOnAttackReceived.Emit(hit);
     if (IsActive() && !IsDefeated())
     {
