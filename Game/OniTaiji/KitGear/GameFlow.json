@@ -31,8 +31,27 @@
       "x": 300.0,
       "y": 50.0
     },
+    "Mountain": {
+      "routes": [
+        {"event": "OniTaiji.GoOnigashima", "target": "Onigashima"},
+        {"event": "OniTaiji.GoSnow", "target": "Snow"},
+        {"event": "OniTaiji.PlayerSpawnFailed", "target": "Title"},
+        {"event": "Character.Died", "filter": {"role": "Player"}, "target": "Title"}
+      ],
+      "x": 300.0,
+      "y": 390.0
+    },
+    "Onigashima": {
+      "routes": [
+        {"event": "OniTaiji.PlayerSpawnFailed", "target": "Title"},
+        {"event": "Scenario.Finished", "filter": {"eventID": "OniVictory"}, "target": "Title"}
+      ],
+      "x": 600.0,
+      "y": 410.0
+    },
     "Snow": {
       "routes": [
+        {"event": "OniTaiji.GoMountain", "target": "Mountain"},
         {
           "event": "OniTaiji.GoField",
           "target": "Field"
@@ -47,7 +66,7 @@
           "target": "Title"
         }
       ],
-      "x": 300.0,
+      "x": 45.0,
       "y": 390.0
     },
     "Title": {

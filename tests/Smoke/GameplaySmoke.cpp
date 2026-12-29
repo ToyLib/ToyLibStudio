@@ -461,7 +461,8 @@ void CheckPlayerInputRequests(const toy::AssetManager& assets, toy::kit::Charact
 
     const auto resolver = rt::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(assets), player);
     auto& registry = resolver.registry;
-    CHECK(registry.binders.size() == 2 && registry.actions.contains("OniTaiji.InumaruRush"));
+    CHECK(registry.actions.contains("OniTaiji.InumaruRush"));
+    CHECK(registry.actions.contains("OniTaiji.Sweep") && registry.actions.contains("OniTaiji.OverheadSmash"));
     CHECK(registry.status.read && registry.status.initialize);
     // 標準操作は B → L2 → 左右の優先順。Momotaro では L2 を技の修飾に使う。
     {
@@ -2598,8 +2599,8 @@ void CheckProjectile(toy::Application& app)
         // 物理判定と同じく双方に記録し、後から生成した敵を先に接触させる。
         for (auto it = targets.rbegin(); it != targets.rend(); ++it)
         {
-            auto* hurt = (*it)->GetActorHandle().Resolve()->GetComponent<toy::ColliderComponent>();
-            CHECK(hurt == (*it)->GetBodyCollider());
+            auto* hurt = (*it)->Hurtboxes().front();
+            CHECK(hurt != (*it)->GetBodyCollider() && hurt->IsTrigger());
             projectile->Collided(hurt);
             hurt->Collided(projectile);
         }
@@ -2650,7 +2651,7 @@ void CheckProjectile(toy::Application& app)
         TestProjectile shot(&app, desc);
         tests::Body object(app);
         auto* box = object.AddTarget(0, 0);
-        auto* enemyBox = enemyBody.GetActorHandle().Resolve()->GetComponent<toy::ColliderComponent>();
+        auto* enemyBox = enemyBody.Hurtboxes().front();
         auto* attack = shot.GetActor()->GetComponent<toy::ColliderComponent>();
         int enemyHits = 0;
         enemyBody.OnAttackReceived().Connect([&](const auto&) { ++enemyHits; });

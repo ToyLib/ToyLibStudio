@@ -66,6 +66,7 @@ void SceneCharacters::Clear()
     {
         mOwnedPlayer->Stop();
     }
+    mEnemySpawned.clear();
     mNPCSpawned.clear();
     while (!mCharacterNames.empty())
     {
@@ -564,7 +565,7 @@ void SceneCharacters::SpawnEnemies(const SpawnerDesc& desc, character::EnemyFact
     // 再出現でも各個体の生成位置に合わせて地面の高さを取り直す。
     for (const auto& point : desc.points)
     {
-        Spawner<TypedAgent<Character>> spawner(desc.respawnDelaySec, [this, create, onTop = point.onTop](Vector3 pos) mutable
+        Spawner<TypedAgent<Character>> spawner(desc.respawnDelaySec, [this, create, type = desc.type, onTop = point.onTop](Vector3 pos) mutable
         {
                 if (!create)
                 {
@@ -587,6 +588,10 @@ void SceneCharacters::SpawnEnemies(const SpawnerDesc& desc, character::EnemyFact
                 AttachEvents(*enemy, CharacterRole::Enemy);
                 enemy->GetBody().EnableSensorDebugLines();
                 mScene.GetStage().ConstrainToPlayArea(enemy->GetBody());
+                if (auto it = mEnemySpawned.find(type); it != mEnemySpawned.end() && it->second)
+                {
+                    it->second(enemy->GetBody());
+                }
                 return enemy;
             });
         spawner.AddPoint(point);

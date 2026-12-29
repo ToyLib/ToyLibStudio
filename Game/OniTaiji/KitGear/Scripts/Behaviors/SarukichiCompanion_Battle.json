@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "id": "OniTaiji.SarukichiCompanion_Battle",
+  "requiredActions": [
+    "ToyKit.Chase",
+    "ToyKit.Observe",
+    "ToyKit.Strafe",
+    "OniTaiji.TripleThrust",
+    "OniTaiji.SpinSweep"
+  ],
+  "defaults": {}
+}

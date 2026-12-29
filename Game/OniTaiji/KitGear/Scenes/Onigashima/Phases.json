@@ -1,0 +1,55 @@
+{
+  "initial": "Arrival",
+  "phases": {
+    "Arrival": {
+      "npcs": {
+        "Master": "Present"
+      },
+      "interactions": {
+        "Master": true
+      },
+      "events": [
+        {
+          "action": "StartScenario",
+          "event": "Interaction.Activated",
+          "placementId": "Master",
+          "playerRole": "Momotaro",
+          "scenario": "OniGate",
+          "trigger": "SceneSlot"
+        }
+      ],
+      "transitions": [
+        {
+          "event": "OniTaiji.StartDuel",
+          "next": "Duel"
+        }
+      ]
+    },
+    "Duel": {
+      "spawners": {
+        "OniLord": "Once"
+      },
+      "transitions": [
+        {
+          "event": "OniTaiji.BossDefeated",
+          "next": "Victory"
+        }
+      ]
+    },
+    "Victory": {
+      "npcs": {
+        "Master": "Present"
+      },
+      "events": [
+        {
+          "action": "StartScenario",
+          "event": "Interaction.Activated",
+          "placementId": "Master",
+          "playerRole": "Momotaro",
+          "scenario": "OniVictory",
+          "trigger": "SceneSlot"
+        }
+      ]
+    }
+  }
+}

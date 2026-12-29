@@ -1,8 +1,10 @@
 #include "../Entry.h"
 #include "Momotaro.h"
 #include "InumaruRush.h"
+#include "BossActions.h"
+#include "HisuiVolley.h"
 #include "ToyLib.h"
-#include "FieldScene.h"
+#include "OnigashimaScene.h"
 #include "TitleScene.h"
 #include "PrologueScene.h"
 #include "KitCharacter/Combat/Health.h"
@@ -16,12 +18,14 @@ void RegisterStatus(toy::kit::runtime::CharacterRegistry& registry)
 }
 } // namespace
 
-// 本編と Designer でステータス処理と犬丸の突進を共有する。
+// 本編と Designer でステータス処理と固有技を共有する。
 Application::Application() : GameApplication("OniTaiji", DisplayName, ProjectMount)
 {
     // ここでは登録関数を渡す。個体ごとの初期化は ToyKit が CharacterRuntime を構築するときに行う。
     toy::kit::runtime::CharacterRegistry::AddModule("OniTaiji", RegisterStatus);
     toy::kit::runtime::CharacterRegistry::AddModule("OniTaiji", onitaiji::RegisterInumaruRush);
+    toy::kit::runtime::CharacterRegistry::AddModule("OniTaiji", onitaiji::RegisterBossActions);
+    toy::kit::runtime::CharacterRegistry::AddModule("OniTaiji", onitaiji::RegisterHisuiVolley);
     Register<onitaiji::Momotaro>();
 }
 
@@ -30,6 +34,7 @@ std::string Application::ConfigureGame(toy::kit::GameFlow& flow)
     using namespace toy::kit;
     // StartProject が既定値と作品イベントを登録した後、GameFlow.json を読む前に呼ばれる。
     // KitGear/Items の定義を使って所持品を作り、各 FieldScene に同じインスタンスを渡す。
+    session.guardians = std::make_shared<onitaiji::Guardians>();
     session.inventory = std::make_shared<Inventory>(ProjectDefinitions().Items());
 
     // GameFlow::Update がフェードイン完了時に Ready を通知する。タイトルに戻った時点で所持品を空にする。
@@ -41,13 +46,18 @@ std::string Application::ConfigureGame(toy::kit::GameFlow& flow)
         if (flow.CurrentRegisteredID() == onitaiji::TitleScene::SceneID)
         {
             session.inventory->Clear();
+            session.guardians->Clear();
         }
     });
     // Title と Prologue は専用の型を登録する。StartProject はフローに残った未登録 ID
-    // （Field、Snow）を SetDefaultFlowScene の生成関数に渡す。
+    // （Field、Snow、Mountain）を SetDefaultFlowScene の生成関数に渡す。
     flow.RegisterScene<onitaiji::TitleScene>();
     flow.RegisterScene<onitaiji::PrologueScene>();
-    SetDefaultFlowScene<onitaiji::FieldScene>(session.inventory);
+    flow.RegisterScene("Onigashima", [&flow, items = session.inventory, guardians = session.guardians]
+    {
+        return std::make_unique<onitaiji::OnigashimaScene>(items, guardians, flow.CurrentRegisteredID() == "Onigashima");
+    });
+    SetDefaultFlowScene<onitaiji::FieldScene>(session.inventory, session.guardians);
 
     // ToyKit のポーズメニューからタイトルへ戻るときの遷移先。フィールドの MainMenu とは別に扱う。
     flow.EnablePauseMenu({.titleScene = onitaiji::TitleScene::SceneID});

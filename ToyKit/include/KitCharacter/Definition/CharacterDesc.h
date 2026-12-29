@@ -29,6 +29,33 @@ struct Collider
     std::array<float, 3> scale{1, 1, 1};
 };
 
+// bone が空ならモデル境界箱からの相対指定。ボーン基準では offset は中心、scale は半径。
+struct HurtboxDesc
+{
+    bool operator==(const HurtboxDesc&) const = default;
+    std::string id{"body"};
+    std::string bone;
+    Collider box;
+    float damageMultiplier{1.f};
+};
+
+struct HitboxDesc
+{
+    bool operator==(const HitboxDesc&) const = default;
+    std::string id{"attack"};
+    std::string bone;
+    Collider box{{0, 0, .6f}, {.6f, 1, .6f}};
+};
+
+struct HitWindow
+{
+    bool operator==(const HitWindow&) const = default;
+    int clip{};
+    float start{};
+    float end{1.f};
+    std::vector<std::string> hitboxes;
+};
+
 enum class CharacterRole { None, Player, NPC, Enemy, Companion };
 
 inline constexpr float DefaultTurnSpeedDegPerSec = 720.f;
@@ -103,7 +130,8 @@ struct CombatDesc
 {
     bool operator==(const CombatDesc&) const = default;
     IntParameters hitParameters;
-    Collider attack{{0, 0, 0.6f}, {0.6f, 1, 0.6f}};
+    std::vector<HitboxDesc> hitboxes{HitboxDesc{}};
+    std::vector<HitWindow> windows;
     toy::Knockback knockback;
 };
 
@@ -168,6 +196,7 @@ struct CharacterDesc
     float scale{1};
     float yaw{180};
     Collider body;
+    std::vector<HurtboxDesc> hurtboxes{HurtboxDesc{}};
     VisionDesc vision;
     std::optional<CombatDesc> combat;
     std::string stateGraph;

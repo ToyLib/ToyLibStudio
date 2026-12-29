@@ -21,6 +21,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <stdexcept>
 #include <utility>
 
@@ -46,12 +47,14 @@ Character::Character(toy::Application* app, const CharacterCreateInfo& desc)
     SetupMesh(desc);
     SetupCollider(desc);
 
-    if (desc.enableAttackCollider)
+    SetupCombatBoxes(desc);
+    OnCollision().Connect([this](const CollisionEvent& event)
     {
-        SetupAttackCollider(desc);
-    }
-
-    OnCollision().Connect([this](const CollisionEvent& e) { HandleCollision(e); });
+        if (event.self && event.self->HasFlag(toy::C_HURTBOX))
+        {
+            HandleCollision(event);
+        }
+    });
 
     SetupGravity(desc);
 
@@ -107,6 +110,14 @@ void Character::SetCollisionEnabled(bool enabled)
     if (mCollider)
     {
         mCollider->SetEnabled(enabled);
+        for (auto* part : mHurtboxes)
+        {
+            part->SetEnabled(enabled);
+        }
+        if (!enabled)
+        {
+            SetAttackColliderActive(false);
+        }
     }
 }
 
@@ -307,7 +318,7 @@ bool Character::IsPlayerTeamBody() const
 
 bool Character::IsEnemyTeamBody() const
 {
-    const uint32_t flags = toy::C_ENEMY_TEAM | toy::C_HURTBOX;
+    const uint32_t flags = toy::C_ENEMY_TEAM | toy::C_BODY;
     return mCollider && mCollider->GetEnabled() && (mCollider->GetFlags() & flags) == flags;
 }
 
@@ -419,7 +430,7 @@ bool Character::PlayAttack(int clipIndex, toy::OnceOptions options, AttackTiming
 
 float Character::MeleeReach(const toy::ColliderComponent* collider) const
 {
-    if (!collider || !mAttackCollider)
+    if (!collider || mHitboxes.empty())
     {
         return 0.0f;
     }
@@ -430,7 +441,14 @@ float Character::MeleeReach(const toy::ColliderComponent* collider) const
     const float extent = std::fabs(Vector3::Dot(direction, box->axisX)) * box->radius.x
                        + std::fabs(Vector3::Dot(direction, box->axisZ)) * box->radius.z;
     const float nearSide = extent + Vector3::Dot(target - box->pos, direction);
-    const float reach = mAttackCollider->GetBoundingVolume()->GetAABB()->max.z * GetScale();
+    float reach{};
+    for (size_t i = 0; i < mHitboxes.size(); ++i)
+    {
+        const auto* volume = mHitboxes[i]->GetBoundingVolume();
+        const float tip = mDesc.hitboxes[i].bone.empty() ? volume->GetAABB()->max.z * GetScale()
+            : (volume->GetOBB()->pos - GetPosition()).Length() + volume->GetRadius();
+        reach = std::max(reach, tip);
+    }
     return std::max(0.0f, reach + nearSide - 0.1f);
 }
 
@@ -455,20 +473,60 @@ bool Character::IsInvulnerableDuringAttack() const
 
 bool Character::IsAttackColliderActive() const
 {
-    return mAttackCollider && mAttackCollider->GetEnabled();
+    return std::any_of(mHitboxes.begin(), mHitboxes.end(), [](auto* box)
+    {
+        return box->GetEnabled();
+    });
 }
 
 void Character::SetAttackColliderActive(bool active, std::optional<toy::Knockback> knockback)
 {
-    if (mAttackCollider)
+    if (!active)
     {
-        mAttackCollider->SetKnockback(knockback.value_or(mDesc.knockback));
-        mAttackCollider->SetEnabled(active);
+        mHitTargets.clear();
+        mActiveWindow = nullptr;
+    }
+    for (auto* box : mHitboxes)
+    {
+        box->SetKnockback(knockback.value_or(mDesc.knockback));
+        box->SetEnabled(active && mCollider->GetEnabled());
     }
     if (mMesh && mDesc.invulnerableDuringAttack)
     {
         mMesh->SetGlowColor(IsInvulnerableDuringAttack() ? mDesc.invulnerableGlowColor : Vector3::Zero);
     }
+}
+
+void Character::UpdateHitboxes(int clip, float progress, bool active)
+{
+    bool custom{};
+    for (const auto& window : mDesc.windows)
+    {
+        if (window.clip != clip)
+        {
+            continue;
+        }
+        custom = true;
+        if (progress >= window.start && progress < window.end)
+        {
+            if (mActiveWindow != &window)
+            {
+                mHitTargets.clear();
+                mActiveWindow = &window;
+            }
+            SetAttackColliderActive(true);
+            for (size_t i = 0; i < mHitboxes.size(); ++i)
+            {
+                const auto& ids = window.hitboxes;
+                if (std::find(ids.begin(), ids.end(), mDesc.hitboxes[i].id) == ids.end())
+                {
+                    mHitboxes[i]->SetEnabled(false);
+                }
+            }
+            return;
+        }
+    }
+    SetAttackColliderActive(!custom && active);
 }
 
 bool Character::TryLockOnTarget()
@@ -539,23 +597,58 @@ void Character::SetupCollider(const CharacterCreateInfo& desc)
     TrackCollider(mCollider);
 }
 
-void Character::SetupAttackCollider(const CharacterCreateInfo& desc)
+void Character::SetupCombatBoxes(const CharacterCreateInfo& desc)
 {
-    mAttackCollider = GetActor()->CreateComponent<toy::ColliderComponent>();
-    mAttackCollider->GetBoundingVolume()->ComputeFromMeshComponent(mMesh);
-    mAttackCollider->GetBoundingVolume()->AdjustBoundingBox(desc.attackColliderOffset * desc.scale, desc.attackColliderScale);
-
-    // 本体と同じチームフラグ + C_HITBOX。相手の識別（フレンドリーファイア防止）は
-    // HandleCollision 側でチームフラグを見て行う。
     const uint32_t team = desc.colliderFlags & (toy::C_PLAYER_TEAM | toy::C_ENEMY_TEAM);
-    mAttackCollider->SetFlags(team | toy::C_HITBOX);
-    // C_WALL を持つ相手にも命中を通知し、押し戻しは本体に任せる。
-    mAttackCollider->SetIsTrigger(true);
-    mAttackCollider->SetHitParameters(desc.hitParameters);
-    mAttackCollider->SetKnockback(desc.knockback);
-
-    // 攻撃モーション中だけ SetAttackColliderActive(true) で有効化する
-    mAttackCollider->SetEnabled(false);
+    const auto create = [&](const auto& part, uint32_t flag)
+    {
+        auto* box = GetActor()->CreateComponent<toy::ColliderComponent>();
+        box->SetFlags(team | flag);
+        box->SetIsTrigger(true);
+        auto* bounds = box->GetBoundingVolume();
+        const auto& offset = part.box.offset;
+        const auto& scale = part.box.scale;
+        const Vector3 center(offset[0], offset[1], offset[2]);
+        const Vector3 size(scale[0], scale[1], scale[2]);
+        if (part.bone.empty())
+        {
+            bounds->ComputeFromMeshComponent(mMesh);
+            bounds->AdjustBoundingBox(center * desc.scale, size);
+            box->OnTransformChanged();
+        }
+        else
+        {
+            if (!mMesh->GetMesh() || !mMesh->GetMesh()->BoneIndices().contains(part.bone))
+            {
+                throw std::runtime_error("Unknown collider bone: " + part.bone);
+            }
+            bounds->ComputeBoundingVolume(center - size, center + size);
+            box->SetBoxWorldProvider([mesh = mMesh, bone = part.bone](Matrix4& world)
+            {
+                return mesh->BoneWorld(bone, world);
+            });
+        }
+        return box;
+    };
+    for (const auto& part : desc.hurtboxes)
+    {
+        mHurtboxes.push_back(create(part, toy::C_HURTBOX));
+    }
+    for (const auto& part : desc.hitboxes)
+    {
+        auto* box = create(part, toy::C_HITBOX);
+        box->SetHitParameters(desc.hitParameters);
+        box->SetKnockback(desc.knockback);
+        box->SetEnabled(false);
+        mHitboxes.push_back(box);
+    }
+    for (const auto& window : desc.windows)
+    {
+        if (!mMesh->GetMesh() || static_cast<size_t>(window.clip) >= mMesh->GetMesh()->GetAnimationClips().size())
+        {
+            throw std::runtime_error("Unknown hit window clip: " + std::to_string(window.clip));
+        }
+    }
 }
 
 void Character::SetupGravity(const CharacterCreateInfo& desc)
@@ -618,6 +711,27 @@ void Character::SetupCamera(const CharacterCreateInfo& desc)
 //=============================================================================
 void Character::OnUpdate(float deltaTime)
 {
+    for (auto* part : mHurtboxes)
+    {
+        if (!part->GetEnabled())
+        {
+            continue;
+        }
+        const auto contacts = part->Contacts();
+        for (const auto& contact : contacts)
+        {
+            auto* other = contact.Resolve();
+            if (!other || !other->HasFlag(toy::C_HITBOX))
+            {
+                continue;
+            }
+            OnCollision().Emit({other, part});
+            if (!IsActive())
+            {
+                return;
+            }
+        }
+    }
     mPreviousHitboxes.swap(mCurrentHitboxes);
     mCurrentHitboxes.clear();
 
@@ -719,14 +833,14 @@ void Character::UpdateMovableRecovery()
 
 //-----------------------------------------------------------------------------
 // HandleCollision
-//  自分の本体コライダーが C_HITBOX（他者の攻撃コライダー）と接触したら、
+//  自分の被弾部位が C_HITBOX（他者の攻撃コライダー）と接触したら、
 //  チームが異なる場合だけ命中を通知する。フレンドリーファイア防止は
 //  colliderFlags のチームビット（C_PLAYER_TEAM/C_ENEMY_TEAM）で判定する。
 //-----------------------------------------------------------------------------
 void Character::HandleCollision(const CollisionEvent& event)
 {
     toy::ColliderComponent* other = event.other;
-    if (!other || !mCollider || !IsActive())
+    if (!other || !mCollider || !IsActive() || !event.self->GetEnabled())
     {
         return;
     }
@@ -747,7 +861,19 @@ void Character::HandleCollision(const CollisionEvent& event)
         return;
     }
 
-    // 攻撃コライダーが接触し続けている間は、一度だけ命中を通知する。
+    if (auto* attacker = dynamic_cast<Character*>(FromActor(other->GetOwner())))
+    {
+        auto& targets = attacker->mHitTargets;
+        const auto id = GetTargetHandle().InstanceId();
+        if (std::find(targets.begin(), targets.end(), id) == targets.end())
+        {
+            targets.push_back(id);
+            DeliverHit(*event.self, *other);
+        }
+        return;
+    }
+
+    // 攻撃区間を持たない設置物などは接触が続く間に一度だけ通知する。
     if (std::find(mCurrentHitboxes.begin(), mCurrentHitboxes.end(), other) != mCurrentHitboxes.end())
     {
         return;
@@ -758,11 +884,64 @@ void Character::HandleCollision(const CollisionEvent& event)
         return;
     }
 
-    DeliverHit(*mCollider, *other);
+    DeliverHit(*event.self, *other);
 }
 
-void Character::ReceiveColliderHit(const AttackReceivedEvent& hit, const toy::ColliderComponent& attack)
+void Character::ReceiveColliderHit(const toy::ColliderComponent& hurtbox, const toy::ColliderComponent& initial)
 {
+    // 単体弾は既に対象を一体に絞っている。その個体内だけで部位を選ぶ。
+    const auto* melee = dynamic_cast<Character*>(FromActor(initial.GetOwner()));
+    const auto* selected = &hurtbox;
+    const auto* strike = &initial;
+    float multiplier = -1.f;
+    for (size_t i = 0; i < mHurtboxes.size(); ++i)
+    {
+        const auto* part = mHurtboxes[i];
+        const float value = mDesc.hurtboxes[i].damageMultiplier;
+        if (!part->GetEnabled() || value <= multiplier)
+        {
+            continue;
+        }
+        const auto consider = [&](const toy::ColliderComponent& box)
+        {
+            const auto& contacts = box.Contacts();
+            if ((part == &hurtbox && &box == &initial) ||
+                std::any_of(contacts.begin(), contacts.end(), [part](const auto& contact)
+                {
+                    return contact.Resolve() == part;
+                }))
+            {
+                selected = part;
+                strike = &box;
+                multiplier = value;
+                return true;
+            }
+            return false;
+        };
+        if (!melee)
+        {
+            consider(initial);
+            continue;
+        }
+        for (const auto* box : melee->mHitboxes)
+        {
+            if (box->GetEnabled() && consider(*box))
+            {
+                break;
+            }
+        }
+    }
+    if (multiplier < 0.f)
+    {
+        return;
+    }
+    const auto& attack = *strike;
+    auto hit = MakeColliderHit(*selected, attack);
+    if (const auto damage = hit.parameters.GetInt("damage"); damage && *damage > 0)
+    {
+        const double scaled = std::round(static_cast<double>(*damage) * multiplier);
+        hit.parameters.SetInt("damage", static_cast<int>(std::min<double>(scaled, std::numeric_limits<int>::max())));
+    }
     Vector3 direction = GetPosition() - hit.attacker->GetPosition();
     direction.y = 0.0f;
     if (direction.LengthSq() < Math::NearZeroEpsilon)
@@ -783,7 +962,7 @@ void Character::ReceiveColliderHit(const AttackReceivedEvent& hit, const toy::Co
     }
 
     auto* attacker = dynamic_cast<Character*>(attackerHandle.Resolve());
-    if (!attacker || attacker->mAttackCollider != &attack)
+    if (!attacker || std::find(attacker->mHitboxes.begin(), attacker->mHitboxes.end(), &attack) == attacker->mHitboxes.end())
     {
         return;
     }

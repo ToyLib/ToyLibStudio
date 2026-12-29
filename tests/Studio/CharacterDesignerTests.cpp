@@ -78,7 +78,7 @@ void CharacterFileFormat()
     actor.SetPosition(Vector3(5, 1, 0));
     actor.SetRotation(Quaternion(Vector3::UnitY, Math::Pi));
     CHECK((actor.LocalToWorldPoint(Vector3(0, 2.5f, 1)) - Vector3(5, 6, -2)).Length() < .001f);
-    CHECK(saved.at("version") == 14);
+    CHECK(saved.at("version") == 15);
     CHECK(CharacterJson(ParseCharacter(saved.dump())) == CharacterJson(c));
 
     auto rejected = [](const nlohmann::json& data) {
@@ -122,7 +122,7 @@ void CharacterFileFormat()
     bad = saved;
     bad["markers"][0]["position"] = {0, 1};
     CHECK(rejected(bad));
-    for (int version : {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15})
+    for (int version : {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16})
     {
         auto data = saved;
         data["version"] = version;
@@ -209,7 +209,7 @@ void CharacterFileFormat()
         invalid["combat"] = value;
         CHECK(rejected(invalid));
     }
-    for (const auto* key : {"attack", "knockback"})
+    for (const auto* key : {"hitboxes", "knockback"})
     {
         auto missing = valid;
         missing["combat"].erase(key);
@@ -230,7 +230,7 @@ void NonCombatPlayerParameters()
     player.parameters.SetInt("maxHp", 73);
     const auto direct = MakePlayerCreateInfo(player);
     const auto saved = MakePlayerCreateInfo(ParseCharacter(CharacterJson(player)));
-    CHECK(!direct.enableAttackCollider && !saved.enableAttackCollider);
+    CHECK(direct.hitboxes.empty() && saved.hitboxes.empty());
     CHECK(direct.parameters.GetInt("maxHp") == 73);
     CHECK(saved.parameters == direct.parameters);
 }

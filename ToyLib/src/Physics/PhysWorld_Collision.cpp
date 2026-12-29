@@ -228,6 +228,7 @@ void PhysWorld::Step()
     for (auto* c : mRegistry.Items())
     {
         c->ClearContacts();
+        c->RefreshBoxWorld();
     }
     for (const auto& rule : mRules.Entries())
     {

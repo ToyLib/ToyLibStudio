@@ -1,4 +1,23 @@
 {
+  "hurtboxes": [
+    {
+      "id": "body",
+      "bone": "",
+      "box": {
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.3799999952316284,
+          1.0,
+          0.8700000047683716
+        ]
+      },
+      "damageMultiplier": 1.0
+    }
+  ],
   "appearance": {
     "candidateTexture": "Definitions/Textures/UI/candidate.png",
     "contour": 1.0,
@@ -33,18 +52,24 @@
     ]
   },
   "combat": {
-    "attack": {
-      "offset": [
-        0.0,
-        0.0,
-        0.6000000238418579
-      ],
-      "scale": [
-        0.6000000238418579,
-        1.0,
-        0.6000000238418579
-      ]
-    },
+    "hitboxes": [
+      {
+        "id": "attack",
+        "bone": "",
+        "box": {
+          "offset": [
+            0.0,
+            0.0,
+            0.6000000238418579
+          ],
+          "scale": [
+            0.6000000238418579,
+            1.0,
+            0.6000000238418579
+          ]
+        }
+      }
+    ],
     "hitParameters": {
       "damage": 10
     },
@@ -92,7 +117,7 @@
   "role": "Enemy",
   "scale": 1.0,
   "turnSpeedDegPerSec": 720.0,
-  "version": 14,
+  "version": 15,
   "vision": {
     "distance": 20.0,
     "fov": 90.0,

@@ -55,6 +55,7 @@ public:
 
 protected:
     void QueueLines(RenderQueue& queue, int drawOrder) const;
+    void QueueLines(RenderQueue& queue, int drawOrder, const Matrix4& world) const;
     // 渡した行列で頂点を変換する。登録した頂点配列はGPUの参照が終わるまで呼び出し側で保持する。
     void QueueLines(RenderQueue& queue, VertexArray& geometry, bool indexed,
                     const Matrix4& world, const Vector3& color, int drawOrder) const;

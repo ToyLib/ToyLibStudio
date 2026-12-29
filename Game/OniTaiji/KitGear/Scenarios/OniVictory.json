@@ -1,0 +1,11 @@
+{
+  "eventID": "OniVictory",
+  "start": "end",
+  "nodes": [
+    {
+      "id": "end",
+      "speaker": "師匠",
+      "text": "見事じゃ、桃太郎！　羅刹丸は倒れた。\nさあ、皆の待つ村へ帰ろう。"
+    }
+  ]
+}

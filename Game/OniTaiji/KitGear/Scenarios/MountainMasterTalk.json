@@ -1,0 +1,37 @@
+{
+  "eventID": "MountainMasterTalk",
+  "start": "joined",
+  "nodes": [
+    {
+      "id": "joined",
+      "speaker": "師匠",
+      "text": "猿吉も仲間になったぞ。鬼ヶ島では犬丸、翡翠、猿吉が力を貸してくれる。",
+      "next": "summit"
+    },
+    {
+      "id": "summit",
+      "speaker": "師匠",
+      "text": "海の向こうに見えるのが鬼ヶ島じゃ。\n雪原に戻ると探索は最初からになるぞ。",
+      "defaultChoice": 1,
+      "choices": [
+        {
+          "text": "雪原に戻る",
+          "event": "OniTaiji.GoSnow"
+        },
+        {
+          "text": "山岳に残る",
+          "next": "stay"
+        },
+        {
+          "text": "鬼ヶ島へ向かう",
+          "event": "OniTaiji.GoOnigashima"
+        }
+      ]
+    },
+    {
+      "id": "stay",
+      "speaker": "師匠",
+      "text": "出発の支度ができたら、また声をかけておくれ。"
+    }
+  ]
+}

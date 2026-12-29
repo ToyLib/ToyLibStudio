@@ -58,7 +58,7 @@ void CharacterCombat::BeginAttack(Character& body, int clip, AttackTiming timing
     body.SetAttackColliderActive(false);
     mApproachOffset = Vector3::Zero;
     mLastAttackProgress = 0.0f;
-    if (!collider || !body.mAttackCollider)
+    if (!collider || body.mHitboxes.empty())
     {
         return;
     }
@@ -145,8 +145,10 @@ void CharacterCombat::UpdateAttack(Character& body)
     {
         const float progress = anim->GetNormalizedTime();
         UpdateAttackMovement(body, progress);
-        body.SetAttackColliderActive(mAttackTiming.useHitbox
-            && progress >= mAttackTiming.hitStart && progress < mAttackTiming.hitEnd);
+        if (mAttackTiming.useHitbox)
+        {
+            body.UpdateHitboxes(mAttackClip, progress, progress >= mAttackTiming.hitStart && progress < mAttackTiming.hitEnd);
+        }
         // 近接判定を使わない攻撃でも、発射などの処理を開始できるように一度だけ通知する。
         if (!mAttackActiveEmitted && progress >= mAttackTiming.hitStart)
         {

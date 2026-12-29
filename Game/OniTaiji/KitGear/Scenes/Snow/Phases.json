@@ -22,12 +22,36 @@
           "filter": {
             "role": "Enemy"
           },
+          "next": "MidBoss"
+        }
+      ]
+    },
+    "MidBoss": {
+      "npcs": {
+        "Noriko1": "Present",
+        "Noriko2": "Present",
+        "Noriko3": "Present",
+        "Noriko4": "Present",
+        "Noriko5": "Present",
+        "Noriko6": "Present",
+        "Noriko7": "Present"
+      },
+      "spawners": {
+        "DinoCamp": "ExitStage",
+        "OrcCamp": "ExitStage",
+        "HisuiBoss": "Once"
+      },
+      "transitions": [
+        {
+          "event": "OniTaiji.GuardianDefeated",
           "next": "MasterEvent"
         }
       ]
     },
     "MasterEvent": {
-      "interactions": {"Master": true},
+      "interactions": {
+        "Master": true
+      },
       "events": [
         {
           "action": "StartScenario",

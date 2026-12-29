@@ -288,6 +288,12 @@ void ProjectilePrefabHit()
         auto* dead = defeated.AddTarget(0, 0);
         defeated.defeated = true;
         auto* attack = shot->GetActorHandle().Resolve()->GetComponent<toy::ColliderComponent>();
+        bool notified{};
+        targets.front()->OnCollision().Connect([&](const CollisionEvent& event)
+        {
+            CHECK(event.self == second && event.other == attack);
+            notified = true;
+        });
         int received = 0;
         targets.back()->OnAttackReceived().Connect([&](const AttackReceivedEvent& hit) {
             CHECK(shot->HasHitHurtbox() && !attack->GetEnabled());
@@ -304,6 +310,10 @@ void ProjectilePrefabHit()
         }
         app.GetActorManager()->Update(.016f, false);
         app.GetActorManager()->Update(.016f, false);
+        if (shotIndex == 2)
+        {
+            CHECK(notified);
+        }
         CHECK(received == 1 && targets.back()->hits.size() == 1);
         CHECK(targets.back()->hits.front() == info.hitParameters);
         CHECK(targets.front()->hits.empty() && ally.hits.empty() && defeated.hits.empty());

@@ -1,0 +1,27 @@
+{
+  "eventID": "MountainGate",
+  "start": "gate",
+  "nodes": [
+    {
+      "id": "gate",
+      "speaker": "師匠",
+      "text": "この先は猿吉の縄張りじゃ。棒を構えたら横へ回り込め。\n準備はよいか？",
+      "defaultChoice": 1,
+      "choices": [
+        {
+          "text": "猿吉に挑む",
+          "event": "OniTaiji.StartMountainDuel"
+        },
+        {
+          "text": "まだ準備する",
+          "next": "wait"
+        }
+      ]
+    },
+    {
+      "id": "wait",
+      "speaker": "師匠",
+      "text": "焦ることはない。薬と術を確かめておくのじゃ。"
+    }
+  ]
+}

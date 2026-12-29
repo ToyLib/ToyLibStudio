@@ -7,6 +7,7 @@
 #include "Asset/Geometry/Polygon.h"
 #include "Physics/PhysWorld.h"
 
+#include <functional>
 #include <vector>
 #include <memory>
 
@@ -83,6 +84,9 @@ public:
     void ClearContacts() { mContacts.clear(); }
 
     void OnTransformChanged() override;
+    // ボーンなどのワールド行列を Step 直前に取得する。空の関数で Actor 追従に戻す。
+    using BoxWorldProvider = std::function<bool(Matrix4&)>;
+    void SetBoxWorldProvider(BoxWorldProvider provider);
 
     class BoundingVolumeComponent* GetBoundingVolume() const { return mBoundingVolume.get(); }
     
@@ -101,6 +105,11 @@ public:
 private:
     // 攻撃判定はデバッグ表示で見分けられるように色を変える。
     void UpdateDebugColor();
+
+    friend class PhysWorld;
+    void RefreshBoxWorld();
+    BoxWorldProvider mBoxWorldProvider;
+    bool mBoxWorldValid{true};
 
     friend class ColliderRegistry;
     ColliderHandle mHandle;

@@ -292,6 +292,12 @@ protected:
     // 生成した本体はシーンが所有する。再挑戦時には新しいシーンで取得し直す。
     Character* SpawnLayoutPlayer(const std::string& fallback = {}, const PlayerSpawnDesc& desc = {});
 
+    // 同じ型の敵を配置するたびに、生成した本体を通知する。
+    void OnEnemySpawned(std::string type, std::function<void(Character&)> callback)
+    {
+        mCharacters.OnEnemySpawned(std::move(type), std::move(callback));
+    }
+
     // 自動登録・NPCFactory の生成後、配置済み本体に対して実行する。型ごとに最後の登録が有効。
     void OnNPCSpawned(std::string type, std::function<void(Prefab&)> callback)
     { mCharacters.OnNPCSpawned(std::move(type), std::move(callback)); }

@@ -77,6 +77,11 @@ void WireframeComponent::GatherRenderItems(RenderQueue& queue)
 
 void WireframeComponent::QueueLines(RenderQueue& queue, int drawOrder) const
 {
+    QueueLines(queue, drawOrder, GetOwner()->GetWorldTransform());
+}
+
+void WireframeComponent::QueueLines(RenderQueue& queue, int drawOrder, const Matrix4& world) const
+{
     if (!IsVisible() || GetAlphaMultiplier() <= 0.0f)
     {
         return;
@@ -86,12 +91,12 @@ void WireframeComponent::QueueLines(RenderQueue& queue, int drawOrder) const
         auto* renderer = GetOwner()->GetApp()->GetRenderer();
         if (auto* geometry = renderer->UploadPolyline(mPolylinePoints, mClosedPolyline))
         {
-            QueueLines(queue, *geometry, true, GetOwner()->GetWorldTransform(), mColor, drawOrder);
+            QueueLines(queue, *geometry, true, world, mColor, drawOrder);
         }
     }
     else if (mWireGeometry)
     {
-        QueueLines(queue, *mWireGeometry, mIndexed, GetOwner()->GetWorldTransform(),
+        QueueLines(queue, *mWireGeometry, mIndexed, world,
                    mColor, drawOrder);
     }
 }

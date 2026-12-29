@@ -173,6 +173,7 @@ struct Workspace final : studio::assets::Editor
     float testRadius{18};
     toy::Cube meshBounds;
     bool showBody{true};
+    bool showHurt{};
     bool showAttack{};
     bool showSensor{};
     bool top{};
@@ -967,6 +968,145 @@ struct Workspace final : studio::assets::Editor
         appearance->Draw(character);
     }
 
+    static constexpr ImU32 kHurtColor{IM_COL32(255, 205, 72, 255)};
+
+    template<class Part>
+    void EditParts(std::vector<Part>& parts, const char* prefix, const char* add)
+    {
+        ImGui::PushID(prefix);
+        if (ImGui::Button(add))
+        {
+            Part next;
+            for (size_t n = 1; ; ++n)
+            {
+                next.id = prefix + std::to_string(n);
+                const auto used = [&](const auto& part) { return part.id == next.id; };
+                if (!std::ranges::any_of(character.hurtboxes, used) &&
+                    (!character.combat || !std::ranges::any_of(character.combat->hitboxes, used)))
+                {
+                    break;
+                }
+            }
+            parts.push_back(next);
+        }
+        for (size_t i = 0; i < parts.size(); ++i)
+        {
+            auto& part = parts[i];
+            ImGui::PushID(static_cast<int>(i));
+            const bool open = ImGui::TreeNode("part", "%s", part.id.c_str());
+            if (open)
+            {
+                const auto previous = part.id;
+                ImGui::InputText("ID", &part.id);
+                if (ImGui::BeginCombo(Label("Bone"), part.bone.empty() ? Tr("Actor") : part.bone.c_str()))
+                {
+                    if (ImGui::Selectable(Tr("Actor"), part.bone.empty()))
+                    {
+                        part.bone.clear();
+                    }
+                    for (const auto& [name, index] : skin->GetMesh()->BoneIndices())
+                    {
+                        if (!name.empty() && ImGui::Selectable(name.c_str(), name == part.bone))
+                        {
+                            part.bone = name;
+                        }
+                    }
+                    ImGui::EndCombo();
+                }
+                ImGui::DragFloat3(Label("Offset"), part.box.offset.data(), .01f, -20.f, 20.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+                ImGui::DragFloat3(Label(part.bone.empty() ? "Scale" : "Radius"), part.box.scale.data(),
+                                  .01f, .01f, 10.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+                if constexpr (std::is_same_v<Part, toy::kit::HurtboxDesc>)
+                {
+                    ImGui::DragFloat(Label("Damage multiplier"), &part.damageMultiplier, .05f, 0.f, FLT_MAX,
+                                     "%.2f", ImGuiSliderFlags_AlwaysClamp);
+                }
+                ImGui::BeginDisabled(parts.size() == 1);
+                const bool remove = ImGui::SmallButton(Label("Remove"));
+                ImGui::EndDisabled();
+                if constexpr (std::is_same_v<Part, toy::kit::HitboxDesc>)
+                {
+                    for (auto& window : character.combat->windows)
+                    {
+                        if (remove)
+                        {
+                            std::erase(window.hitboxes, previous);
+                        }
+                        else if (previous != part.id)
+                        {
+                            std::replace(window.hitboxes.begin(), window.hitboxes.end(), previous, part.id);
+                        }
+                    }
+                }
+                ImGui::TreePop();
+                if (remove)
+                {
+                    parts.erase(parts.begin() + i);
+                    ImGui::PopID();
+                    break;
+                }
+            }
+            ImGui::PopID();
+        }
+        ImGui::PopID();
+    }
+
+    void EditWindows(toy::kit::CombatDesc& combat)
+    {
+        ImGui::SeparatorText(Tr("Hit windows"));
+        if (ImGui::Button(Label("Add hit window")))
+        {
+            combat.windows.push_back({clip, 0.f, 1.f, {combat.hitboxes.front().id}});
+        }
+        const auto& clips = skin->GetMesh()->GetAnimationClips();
+        for (size_t i = 0; i < combat.windows.size(); ++i)
+        {
+            auto& window = combat.windows[i];
+            ImGui::PushID(static_cast<int>(i));
+            const auto name = [&](int index)
+            {
+                return std::to_string(index) + " " + (static_cast<size_t>(index) < clips.size()
+                    ? clips[index].mName : Tr("Invalid clip"));
+            };
+            if (ImGui::BeginCombo(Label("Clip"), name(window.clip).c_str()))
+            {
+                for (int n = 0; n < static_cast<int>(clips.size()); ++n)
+                {
+                    if (ImGui::Selectable(name(n).c_str(), window.clip == n))
+                    {
+                        window.clip = n;
+                    }
+                }
+                ImGui::EndCombo();
+            }
+            ImGui::SliderFloat(Label("Start"), &window.start, 0.f, 1.f, "%.3f", ImGuiSliderFlags_AlwaysClamp);
+            ImGui::SliderFloat(Label("End"), &window.end, 0.f, 1.f, "%.3f", ImGuiSliderFlags_AlwaysClamp);
+            for (const auto& part : combat.hitboxes)
+            {
+                bool selected = std::ranges::find(window.hitboxes, part.id) != window.hitboxes.end();
+                if (ImGui::Checkbox(part.id.c_str(), &selected))
+                {
+                    if (selected)
+                    {
+                        window.hitboxes.push_back(part.id);
+                    }
+                    else
+                    {
+                        std::erase(window.hitboxes, part.id);
+                    }
+                }
+            }
+            const bool remove = ImGui::SmallButton(Label("Remove"));
+            ImGui::PopID();
+            ImGui::Separator();
+            if (remove)
+            {
+                combat.windows.erase(combat.windows.begin() + i);
+                break;
+            }
+        }
+    }
+
     void Colliders()
     {
         auto& c = character;
@@ -976,9 +1116,12 @@ struct Workspace final : studio::assets::Editor
             return;
         }
         ColliderEditor(Label("Body"), Tr("Body collider."), c.body, defaults.body);
+        EditParts(c.hurtboxes, "hurt", Label("Add hurtbox"));
         if (c.combat)
         {
-            ColliderEditor(Label("Attack"), Tr("Area the attack hits. Active only during the attack motion."), c.combat->attack, defaults.combat.value_or(toy::kit::CombatDesc{}).attack);
+            ImGui::TextDisabled("%s", Tr("Area the attack hits. Active only during the attack motion."));
+            EditParts(c.combat->hitboxes, "hit", Label("Add hitbox"));
+            EditWindows(*c.combat);
         }
     }
 
@@ -1002,6 +1145,13 @@ struct Workspace final : studio::assets::Editor
         if (auto issue = lightPanel.Issue(character.appearance.lights); !issue.empty())
         {
             return issue;
+        }
+        if (mesh)
+        {
+            if (auto issue = toy::kit::character::ColliderModelIssue(character, *mesh); !issue.empty())
+            {
+                return issue;
+            }
         }
         return mesh ? MotionIssue(character, mesh->GetAnimationClips().size()) : Tr("Select a model first.");
     }
@@ -1219,6 +1369,8 @@ struct Workspace final : studio::assets::Editor
             ImGui::PopStyleColor();
         };
         toggle(Label("Body"), showBody, BodyColor);
+        ImGui::SameLine();
+        toggle(Label("Hurtboxes"), showHurt, kHurtColor);
         if (character.combat)
         {
             ImGui::SameLine();
@@ -1562,15 +1714,78 @@ struct Workspace final : studio::assets::Editor
         {
             guides.Box(ColliderBounds(meshBounds, c.scale, c.body), BodyColor);
         }
+        const auto drawPart = [&](const auto& part, ImU32 color)
+        {
+            if (part.bone.empty())
+            {
+                guides.Box(ColliderBounds(meshBounds, c.scale, part.box), color);
+                return;
+            }
+            auto* model = skin;
+            if (runtimeTest)
+            {
+                auto* actor = runtimeTest->Body().GetActorHandle().Resolve();
+                model = actor ? actor->GetComponent<toy::SkeletalMeshComponent>() : nullptr;
+            }
+            Matrix4 bone;
+            if (!model || !model->BoneWorld(part.bone, bone))
+            {
+                return;
+            }
+            if (runtimeTest)
+            {
+                auto inverse = runtimeTest->Body().GetWorldTransform();
+                inverse.Invert();
+                bone *= inverse;
+            }
+            auto local = guides;
+            local.view = bone * guides.view;
+            const auto& p = part.box.offset;
+            const auto& s = part.box.scale;
+            const Vector3 center(p[0], p[1], p[2]);
+            const Vector3 radius(s[0], s[1], s[2]);
+            local.Box({center - radius, center + radius}, color);
+        };
+        if (showHurt)
+        {
+            for (const auto& part : c.hurtboxes)
+            {
+                drawPart(part, kHurtColor);
+            }
+        }
         if (showAttack && c.combat)
         {
             if (runtimeTest)
             {
                 guides.Range(runtimeTest->AttackRange());
             }
-            const bool inactive = runtimeTest && !runtimeTest->Body().IsAttackColliderActive();
-            const auto color = inactive ? IM_COL32(255, 112, 86, 100) : AttackColor;
-            guides.Box(ColliderBounds(meshBounds, c.scale, c.combat->attack), color);
+            for (size_t i = 0; i < c.combat->hitboxes.size(); ++i)
+            {
+                const auto& part = c.combat->hitboxes[i];
+                bool active = true;
+                if (runtimeTest)
+                {
+                    const auto boxes = runtimeTest->Body().Hitboxes();
+                    active = i < boxes.size() && boxes[i]->GetEnabled();
+                }
+                else if (const auto* animation = skin->Animation())
+                {
+                    for (const auto& window : c.combat->windows)
+                    {
+                        if (window.clip == animation->CurrentClip())
+                        {
+                            const float t = animation->GetNormalizedTime();
+                            active = t >= window.start && t < window.end &&
+                                std::ranges::find(window.hitboxes, part.id) != window.hitboxes.end();
+                            if (active)
+                            {
+                                break;
+                            }
+                        }
+                    }
+                }
+                drawPart(part, active ? AttackColor : IM_COL32(255, 112, 86, 100));
+            }
         }
     }
 

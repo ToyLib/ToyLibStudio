@@ -51,6 +51,7 @@ void ApplyBody(const CharacterDesc& c, CharacterCreateInfo& body)
     body.yawOffsetDeg = c.yaw;
     body.colliderOffset = XYZ(c.body.offset);
     body.colliderScale = XYZ(c.body.scale);
+    body.hurtboxes = c.hurtboxes;
     body.visionFovDeg = c.vision.fov;
     body.visionMaxDist = c.vision.distance;
     body.visionNearDist = c.vision.nearDistance;
@@ -71,9 +72,8 @@ CharacterCreateInfo MakeCharacterCreateInfo(const CharacterDesc& c)
     ApplyBody(c, body);
     if (c.combat)
     {
-        body.enableAttackCollider = true;
-        body.attackColliderOffset = XYZ(c.combat->attack.offset);
-        body.attackColliderScale = XYZ(c.combat->attack.scale);
+        body.hitboxes = c.combat->hitboxes;
+        body.windows = c.combat->windows;
         body.hitParameters = c.combat->hitParameters;
         body.knockback = c.combat->knockback;
     }
@@ -88,12 +88,39 @@ CharacterCreateInfo MakeNPCCreateInfo(const CharacterDesc& c)
     return body;
 }
 
+std::string ColliderModelIssue(const CharacterDesc& data, const toy::Mesh& mesh)
+{
+    const auto check = [&](const auto& parts) -> std::string
+    {
+        for (const auto& part : parts)
+        {
+            if (!part.bone.empty() && !mesh.BoneIndices().contains(part.bone))
+            {
+                return "Unknown collider bone: " + part.id + " / " + part.bone;
+            }
+        }
+        return {};
+    };
+    if (auto issue = check(data.hurtboxes); !issue.empty() || !data.combat)
+    {
+        return issue;
+    }
+    for (const auto& window : data.combat->windows)
+    {
+        if (static_cast<size_t>(window.clip) >= mesh.GetAnimationClips().size())
+        {
+            return "Unknown hit window clip: " + std::to_string(window.clip);
+        }
+    }
+    return check(data.combat->hitboxes);
+}
+
 bool ValidCharacterModel(toy::Application& app, const CharacterDesc& data)
 {
     auto* assets = app.GetAssetManager();
     const auto [mount, path] = assets->SplitPath(data.model);
     const auto mesh = assets->GetMesh(mount, path);
-    return mesh && ValidMotions(data, mesh->GetAnimationClips().size());
+    return mesh && ValidMotions(data, mesh->GetAnimationClips().size()) && ColliderModelIssue(data, *mesh).empty();
 }
 
 namespace {
@@ -142,7 +169,7 @@ CharacterCreateInfo MakeEnemyCreateInfo(const CharacterDesc& c, EnemyTargeting t
 {
     auto body = MakeCharacterCreateInfo(c);
     ConfigureAIBody(body, EnemyVisionFilter(targeting));
-    body.colliderFlags |= toy::C_HURTBOX | toy::C_ENEMY_TEAM;
+    body.colliderFlags |= toy::C_BODY | toy::C_ENEMY_TEAM;
     return body;
 }
 

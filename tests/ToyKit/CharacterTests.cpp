@@ -457,7 +457,7 @@ void CharacterCombatSettings()
     const auto loaded = ParseCharacter(peaceful.dump());
     CHECK(!loaded.combat.has_value());
     const auto player = MakePlayerCreateInfo(loaded);
-    CHECK(!player.enableAttackCollider);
+    CHECK(player.hitboxes.empty());
     c.parameters.SetInt("maxHp", 42);
     CHECK(MakePlayerCreateInfo(c).parameters == c.parameters);
     c.role = CharacterRole::NPC;
@@ -471,18 +471,25 @@ void CharacterCombatSettings()
     CHECK(CharacterJson(fromEmpty) == CharacterJson(c));
     for (const auto& body : {MakePlayerCreateInfo(c), MakePlayerCreateInfo(fromEmpty)})
     {
-        CHECK(body.enableAttackCollider && body.hitParameters.values.empty());
-        CHECK(body.attackColliderOffset.z == .6f && body.attackColliderScale.x == .6f);
+        CHECK(!body.hitboxes.empty() && body.hitParameters.values.empty());
+        CHECK(body.hitboxes.front().box.offset[2] == .6f && body.hitboxes.front().box.scale[0] == .6f);
         CHECK(body.knockback.enabled && body.knockback.distance == 1.2f && body.knockback.duration == .15f);
     }
+    c.hurtboxes.push_back({.id = "head", .bone = "Head", .damageMultiplier = 2.f});
+    c.combat->hitboxes.push_back({.id = "club", .bone = "Kanabo"});
+    c.combat->windows = {{3, .1f, .3f, {"attack", "club"}}, {3, .4f, .6f, {"club"}}};
+    const auto restored = ParseCharacter(CharacterJson(c));
+    CHECK(restored.hurtboxes == c.hurtboxes && restored.combat == c.combat);
+    const auto info = MakePlayerCreateInfo(restored);
+    CHECK(info.windows == c.combat->windows && info.hurtboxes == c.hurtboxes);
     c.combat->hitParameters = {{"force", 17}, {"fire", -2}};
-    c.combat->attack.offset[2] = 1.5f;
+    c.combat->hitboxes.front().box.offset[2] = 1.5f;
     const auto json = nlohmann::json::parse(CharacterJson(c));
     CHECK(!json.at("combat").contains("enabled"));
     for (const auto& body : {MakePlayerCreateInfo(c), MakePlayerCreateInfo(ParseCharacter(json.dump()))})
     {
         CHECK(body.parameters == c.parameters && body.hitParameters == c.combat->hitParameters);
-        CHECK(body.enableAttackCollider && body.attackColliderOffset.z == 1.5f);
+        CHECK(!body.hitboxes.empty() && body.hitboxes.front().box.offset[2] == 1.5f);
     }
 }
 
@@ -618,7 +625,7 @@ void CharacterFootsteps()
         CHECK(body.model == direct.model && body.idleClip == direct.idleClip);
         CHECK((body.control == CharacterCreateInfo::Control::Player) == (role == CharacterRole::Player));
         CHECK(body.control == direct.control && body.colliderFlags == direct.colliderFlags);
-        CHECK(body.parameters == direct.parameters && body.enableAttackCollider == direct.enableAttackCollider);
+        CHECK(body.parameters == direct.parameters && body.hitboxes == direct.hitboxes);
         CHECK(body.footstepSound == c.footstepSound);
         CHECK(body.footstepVolume == c.footstepVolume);
         if (role == CharacterRole::NPC)
@@ -626,7 +633,7 @@ void CharacterFootsteps()
             CHECK(body.enableVision);
             CHECK(body.visionMaxDist == loaded.vision.distance);
             CHECK(body.control == CharacterCreateInfo::Control::Agent && !body.enableLockOnCombat);
-            CHECK(!body.enableAttackCollider);
+            CHECK(body.hitboxes.empty());
         }
     }
 }
@@ -711,16 +718,25 @@ void AttackKnockback()
         CHECK(error([&] { ParseCharacter(json.dump()); }) == message);
     };
     reject([](CombatDesc& combat, auto& json) {
+        json["hitboxes"][0]["id"] = combat.hitboxes.front().id = "body";
+    });
+    reject([](CombatDesc& combat, auto& json)
+    {
+        combat.windows = {{1, 0.f, 1.f, {"missing"}}};
+        json["windows"] = {{{"clip", 1}, {"start", 0.f}, {"end", 1.f}, {"hitboxes", {"missing"}}}};
+    });
+    reject([](CombatDesc& combat, auto& json)
+    {
         json["knockback"]["duration"] = combat.knockback.duration = 0.f;
     });
     reject([](CombatDesc& combat, auto& json) {
         json["knockback"]["distance"] = combat.knockback.distance = 21.f;
     });
     reject([](CombatDesc& combat, auto& json) {
-        json["attack"]["offset"][1] = combat.attack.offset[1] = -21.f;
+        json["hitboxes"][0]["box"]["offset"][1] = combat.hitboxes.front().box.offset[1] = -21.f;
     });
     reject([](CombatDesc& combat, auto& json) {
-        json["attack"]["scale"][2] = combat.attack.scale[2] = 0.f;
+        json["hitboxes"][0]["box"]["scale"][2] = combat.hitboxes.front().box.scale[2] = 0.f;
     });
 }
 

@@ -1,4 +1,5 @@
 #pragma once
+#include "CompanionCombat.h"
 #include "KitCharacter/Module/CharacterRegistry.h"
 #include "KitGameplay/MovementUtil.h"
 
@@ -9,6 +10,9 @@ namespace rt = toy::kit::runtime;
 // ToyKit の ActionController が要求ごとに生成し、TryStart → Update → Finish の順に呼ぶ。
 class InumaruRush final : public rt::ActionInstance
 {
+    std::shared_ptr<float> mCooldown;
+    Vector3 mDirection{};
+    float mDistance{};
     int clip;
     toy::kit::TargetHandle target;
     std::shared_ptr<void> hit;
@@ -16,7 +20,8 @@ class InumaruRush final : public rt::ActionInstance
     bool landed{};
 
 public:
-    explicit InumaruRush(int run) : clip(run) {}
+    explicit InumaruRush(int run, std::shared_ptr<float> cooldown = {})
+        : mCooldown(std::move(cooldown)), clip(run) {}
 
     bool TryStart(toy::kit::Character& body, const rt::ActionRequest& request) override
     {
@@ -28,7 +33,17 @@ public:
         target = request.target->GetTargetHandle();
         FaceTowardPointXZ(body, request.target->GetPosition());
         body.PlayAnimation(clip);
-        body.SetAttackColliderActive(true, toy::Knockback{true, 8.f, 0.4f});
+        if (mCooldown)
+        {
+            *mCooldown = 4.f;
+            mDirection = DirectionTowardPointXZ(body, request.target->GetPosition());
+            mDistance = std::min(9.f, GetDistanceXZ(body, request.target->GetPosition())) - 1.5f;
+            body.SetAttackColliderActive(true, toy::Knockback{false, 0.f, 0.f});
+        }
+        else
+        {
+            body.SetAttackColliderActive(true, toy::Knockback{true, 8.f, 0.4f});
+        }
         hit = body.OnAttackHit().Subscribe([this, &body](const auto&) {
             // 次の Update を待たずに攻撃判定を切り、連続命中を防ぐ。
             landed = true;
@@ -47,6 +62,18 @@ public:
         if (!victim || !victim->IsActive() || victim->IsDefeated())
         {
             return rt::ActionStatus::Cancelled;
+        }
+        if (mCooldown)
+        {
+            // 味方は狙った方向へ直進し、壁にぶつかった時点で判定を閉じる。
+            const float step = std::min(mDistance, 18.f * dt);
+            mDistance -= step;
+            if (step <= 0.f || !body.WalkToward(body.GetPosition() + mDirection * step, 18.f, dt))
+            {
+                body.SetAttackColliderActive(false);
+                return rt::ActionStatus::Completed;
+            }
+            return rt::ActionStatus::Running;
         }
         const auto goal = victim->GetPosition();
         if (GetDistanceXZ(body, goal) <= 1.5f)
@@ -75,6 +102,39 @@ inline void RegisterInumaruRush(rt::CharacterRegistry& registry)
     rush.policy = {{"Movement", "UpperBody"}, 1, false, false, true, 0.8f};
     rush.catalogOngoing = true;
     registry.RegisterAction(std::move(rush));
+    rt::ActionSpec guard{"OniTaiji.GuardRush", "仲間の犬丸が直進し、敵を押し出さずに迎撃する", {}};
+    guard.policy = {{"Movement", "UpperBody"}, 1, false, false, true, .42f};
+    guard.catalogOngoing = true;
+    registry.RegisterAction(std::move(guard));
+    registry.binders.emplace_back([](auto& bindings, toy::Application* app, auto&, const auto& data)
+    {
+        if (data.id != "InumaruCompanion" || data.role != toy::kit::CharacterRole::Companion)
+        {
+            return rt::CharacterRegistry::Resident{};
+        }
+        auto cooldown = std::make_shared<float>();
+        auto& action = bindings.actions.at("OniTaiji.GuardRush");
+        action.canStart = [app, cooldown](const auto& body, const rt::ActionRequest& request)
+        {
+            const auto* target = request.target;
+            if (*cooldown > 0.f || !body.IsMovable() || !target || target->IsDefeated() || !target->IsActive())
+            {
+                return false;
+            }
+            const float distance = GetDistanceXZ(body, target->GetPosition());
+            const Vector3 height(0, 1, 0);
+            return distance >= 4.f && distance <= 9.f &&
+                   ClearAttackPath(*app, body, body.GetPosition() + height, target->GetPosition() + height);
+        };
+        action.create = [clip = data.motions.chase, cooldown]
+        {
+            return std::make_unique<InumaruRush>(clip, cooldown);
+        };
+        return rt::CharacterRegistry::Resident{cooldown, [cooldown](float dt)
+        {
+            *cooldown = std::max(0.f, *cooldown - dt);
+        }};
+    });
     // CharacterRuntime の構築時に個体の追跡モーションを取得する。犬丸の設定は
     // KitGear/Characters/Inumaru.json の motions.chase にある。
     registry.binders.emplace_back([](auto& bindings, auto*, auto&, const auto& data) {

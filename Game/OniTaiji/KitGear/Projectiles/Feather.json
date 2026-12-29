@@ -1,0 +1,20 @@
+{
+  "format": "ToyKit.Projectile.1",
+  "particle": "Feather",
+  "impact": {
+    "colliderHalfSize": 0.22,
+    "damage": 3,
+    "inheritKnockback": false,
+    "particle": "",
+    "particleSec": 0.1,
+    "hitSE": "",
+    "volume": 1,
+    "lingerSec": 0
+  },
+  "motion": {
+    "speed": 20,
+    "chargeSec": 0,
+    "homingRate": 0
+  },
+  "flightSec": 0.7
+}

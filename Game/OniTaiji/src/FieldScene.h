@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ToyKit.h"
+#include "Guardians.h"
 #include "KitScene/SceneLayoutDesc.h"
 #include "KitScenario/DialogueController.h"
 
@@ -12,14 +13,16 @@ class FieldScene : public toy::kit::IScene
 public:
     // GameFlow::CreateScene から登録 ID が渡される。IScene はこの ID で
     // KitGear/Scenes/Field または KitGear/Scenes/Snow の定義を選ぶ。
-    explicit FieldScene(std::string id = "Field", std::shared_ptr<toy::kit::Inventory> inventory = {})
-        : IScene(std::move(id)), bag(std::move(inventory))
+    explicit FieldScene(std::string id = "Field", std::shared_ptr<toy::kit::Inventory> inventory = {},
+                        std::shared_ptr<Guardians> guardians = std::make_shared<Guardians>())
+        : IScene(std::move(id)), bag(std::move(inventory)), mGuardians(std::move(guardians))
     {
         if (bag)
         {
             BindInventory(bag);
         }
     }
+    std::vector<toy::kit::MenuAction> GetPauseMenuItems() override;
     void ProcessInput(const toy::InputState& input) override;
     void Update(float deltaTime) override;
 
@@ -31,11 +34,21 @@ private:
         bool magic{};
     };
     PendingUse pendingUse;
-    std::shared_ptr<toy::kit::Inventory> bag;
-    void DefineUI() override;
-    std::string MemberName(const toy::kit::Character& member) const;
+    const GuardianDesc* mGuardian{};
+    toy::kit::TargetHandle mGuardianBody;
+    float mMissingTime{};
+    bool mDefeated{}, mFinished{};
+    void UpdateGuardian(float dt);
+    void RegroupAtSummit();
+    void SkipRecruitmentGreeting();
+    bool mGreetingSkipped{};
 
 protected:
+    std::string MemberName(const toy::kit::Character& member) const;
+    std::shared_ptr<toy::kit::Inventory> bag;
+    std::shared_ptr<Guardians> mGuardians;
+    void OnLayoutLoaded() override;
+    void DefineUI() override;
     // フィールドを離れるときにデバッグ描画を消す。
     void UnloadScene() override;
     // 配置で指定された戦闘可能なプレイヤーを生成する。

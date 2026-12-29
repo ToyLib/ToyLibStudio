@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "id": "OniTaiji.HisuiCompanion_Battle",
+  "requiredActions": [
+    "ToyKit.Chase",
+    "ToyKit.Observe",
+    "OniTaiji.FeatherVolley",
+    "ToyKit.Retreat",
+    "ToyKit.Strafe",
+    "ToyKit.Melee"
+  ],
+  "defaults": {}
+}

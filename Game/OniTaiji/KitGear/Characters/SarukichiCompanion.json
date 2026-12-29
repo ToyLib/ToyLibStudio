@@ -1,4 +1,23 @@
 {
+  "hurtboxes": [
+    {
+      "id": "body",
+      "bone": "",
+      "box": {
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.7,
+          1.85,
+          0.7
+        ]
+      },
+      "damageMultiplier": 1.0
+    }
+  ],
   "appearance": {
     "candidateTexture": "Definitions/Textures/UI/candidate.png",
     "contour": 1.0,
@@ -33,26 +52,66 @@
     ]
   },
   "combat": {
-    "attack": {
-      "offset": [
-        0,
-        0,
-        2
-      ],
-      "scale": [
-        1,
-        1.85,
-        2
-      ]
-    },
+    "hitboxes": [
+      {
+        "id": "staff",
+        "bone": "Staff",
+        "box": {
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.54,
+            3.96,
+            0.54
+          ]
+        }
+      }
+    ],
     "hitParameters": {
-      "damage": 10
+      "damage": 4
     },
     "knockback": {
       "distance": 1.2000000476837158,
       "duration": 0.15000000596046448,
       "enabled": false
-    }
+    },
+    "windows": [
+      {
+        "clip": 3,
+        "start": 0.22,
+        "end": 0.34,
+        "hitboxes": [
+          "staff"
+        ]
+      },
+      {
+        "clip": 3,
+        "start": 0.425,
+        "end": 0.505,
+        "hitboxes": [
+          "staff"
+        ]
+      },
+      {
+        "clip": 3,
+        "start": 0.615,
+        "end": 0.79,
+        "hitboxes": [
+          "staff"
+        ]
+      },
+      {
+        "clip": 4,
+        "start": 0.22,
+        "end": 0.68,
+        "hitboxes": [
+          "staff"
+        ]
+      }
+    ]
   },
   "enableGroundPose": false,
   "footstepSound": "ToyKit/SE/Walk.wav",
@@ -92,7 +151,7 @@
   "role": "Companion",
   "scale": 1.0,
   "turnSpeedDegPerSec": 720.0,
-  "version": 14,
+  "version": 15,
   "vision": {
     "distance": 17.799999237060547,
     "fov": 120.0,

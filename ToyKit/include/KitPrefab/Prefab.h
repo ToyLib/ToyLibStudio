@@ -153,7 +153,8 @@ protected:
     virtual void StopAttacking() {}
     // 攻撃側と受け手のどちらで接触を処理しても、確定した一組だけを渡す。
     static void DeliverHit(const toy::ColliderComponent& hurtbox, const toy::ColliderComponent& hitbox);
-    virtual void ReceiveColliderHit(const AttackReceivedEvent& hit, const toy::ColliderComponent& hitbox);
+    static AttackReceivedEvent MakeColliderHit(const toy::ColliderComponent& hurtbox, const toy::ColliderComponent& hitbox);
+    virtual void ReceiveColliderHit(const toy::ColliderComponent& hurtbox, const toy::ColliderComponent& hitbox);
     static Prefab* FromActor(toy::Actor* actor);
 
     toy::Application* GetApp()   const { return mApp; }

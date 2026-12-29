@@ -277,6 +277,27 @@ void FieldScene::ProcessInput(const toy::InputState& input)
     IScene::ProcessInput(input);
 }
 
+std::vector<toy::kit::MenuAction> FieldScene::GetPauseMenuItems()
+{
+    if (std::string_view(GetSceneID()) == "Field" && !mGuardians->Has(Guardian::Inumaru))
+    {
+        return {};
+    }
+    return IScene::GetPauseMenuItems();
+}
+
+void FieldScene::OnLayoutLoaded()
+{
+    // 読み込み・検査済みの配置候補のうち、未加入の守護獣だけ生成を抑止する。
+    for (const auto& guardian : kGuardians)
+    {
+        if (Companions().contains(guardian.companion) && !mGuardians->Accompanies(guardian.id, GetSceneID()))
+        {
+            RegisterCompanion(guardian.companion, [](const toy::kit::PlacementDesc&) {});
+        }
+    }
+}
+
 void FieldScene::SpawnCharacters()
 {
     // IScene::InitScene が開始フェーズを決めた後、NPC の配置前に呼ぶ。
@@ -287,6 +308,34 @@ void FieldScene::SpawnCharacters()
         // GameFlow.json の Field と Snow はこのイベントで Title に戻る。
         EmitSignal("OniTaiji.PlayerSpawnFailed");
         return;
+    }
+    for (const auto& guardian : kGuardians)
+    {
+        if (std::string_view(GetSceneID()) != guardian.region)
+        {
+            continue;
+        }
+        mGuardian = &guardian;
+        ConnectSlot(toy::kit::Events::Scenario::Finished, [this](const toy::kit::Event& event)
+        {
+            if (std::get<std::string>(event.payload.at("eventID")) == mGuardian->scenario)
+            {
+                SkipRecruitmentGreeting();
+            }
+        });
+        OnEnemySpawned(guardian.enemy, [this](toy::kit::Character& boss)
+        {
+            mGuardianBody = boss.GetTargetHandle();
+        });
+        ConnectSlot(toy::kit::Events::Character::Died, [this](const toy::kit::Event& event)
+        {
+            if (Phases().Current() == "MidBoss" && event.source.definitionId == mGuardian->enemy &&
+                event.source.instanceId != 0 && event.source.instanceId == mGuardianBody.InstanceId())
+            {
+                mDefeated = true;
+            }
+        });
+        break;
     }
     if (GetSceneLayoutDesc()->debugDraw)
     {
@@ -303,8 +352,85 @@ void FieldScene::UnloadScene()
     }
 }
 
-void FieldScene::Update(float /*deltaTime*/)
+void FieldScene::SkipRecruitmentGreeting()
 {
+    if (mGreetingSkipped || !Dialogue() || !Dialogue()->Supports(mGuardian->scenario))
+    {
+        return;
+    }
+    // 初回の台本を残し、再会話の開始点だけをシーン内で切り替える。
+    auto talk = GetScenario(mGuardian->scenario);
+    if (talk.lines.contains(mGuardian->travel))
+    {
+        talk.start = mGuardian->travel;
+        RegisterScenario(std::move(talk));
+        mGreetingSkipped = true;
+    }
+}
+
+void FieldScene::RegroupAtSummit()
+{
+    if (!mGuardian || mGuardian->id != Guardian::Sarukichi || !mPlayer || mPlayer->IsDefeated() ||
+        Phases().Current() != "Exploration")
+    {
+        return;
+    }
+    // 峠で師匠の近くまで来たとき、折り返しに取り残された仲間を広場に呼び戻す。
+    const auto& layout = *GetSceneLayoutDesc();
+    const auto gate = std::ranges::find(layout.npcs, "Master", &toy::kit::PlacementDesc::targetId);
+    if (gate == layout.npcs.end() || (mPlayer->GetPosition() - gate->position).LengthSq() > 25.f)
+    {
+        return;
+    }
+    constexpr float kRegroupDistance = 20.f;
+    const auto party = PartyMembers();
+    for (size_t i = 1; i < party.size(); ++i)
+    {
+        auto* ally = party[i].Resolve();
+        if (!ally || ally->IsDefeated() ||
+            (ally->GetPosition() - mPlayer->GetPosition()).LengthSq() <= kRegroupDistance * kRegroupDistance)
+        {
+            continue;
+        }
+        Vector3 point = gate->position + Vector3(-3.f * static_cast<float>(i), 0, -3.f);
+        if (SnapToTop(point))
+        {
+            ally->SetPosition(point);
+        }
+    }
+}
+
+void FieldScene::UpdateGuardian(float dt)
+{
+    // 死亡通知をまとめて受け取った後で判定し、相打ちは敗北を優先する。
+    if (!mGuardian || mFinished || !mPlayer || mPlayer->IsDefeated() || Phases().Current() != "MidBoss")
+    {
+        return;
+    }
+    if (mDefeated)
+    {
+        mFinished = true;
+        if (!mGuardians->Recruit(mGuardian->id))
+        {
+            SkipRecruitmentGreeting();
+        }
+        EmitSignal("OniTaiji.GuardianDefeated");
+    }
+    else if (!mGuardianBody.Resolve())
+    {
+        mMissingTime += dt;
+        if (mMissingTime >= 2.f)
+        {
+            mFinished = true;
+            ShowResult({.title = std::string(mGuardian->name) + "を配置できません", .retry = false, .titleScene = "Title"});
+        }
+    }
+}
+
+void FieldScene::Update(float deltaTime)
+{
+    RegroupAtSummit();
+    UpdateGuardian(deltaTime);
     // ポーズ中を除き、IScene::Tick がプレイヤー更新後に呼ぶ。描画の有無は各 Layout.json の debugDraw に従う。
     if (!mPlayer || !GetSceneLayoutDesc()->debugDraw)
     {

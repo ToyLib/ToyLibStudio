@@ -1,6 +1,7 @@
 #pragma once
 
 #include "KitCharacter/Definition/CharacterFile.h"
+#include <cmath>
 #include <filesystem>
 #include <set>
 #include <stdexcept>
@@ -143,9 +144,57 @@ inline void ValidateCharacterBody(const CharacterDesc& desc)
         range("appearance.nameColor", component, 0.f, 1.f);
     }
     ValidateCollider(desc.body);
+    std::set<std::string> ids;
+    auto validatePart = [&](const auto& part)
+    {
+        if (part.id.empty() || !ids.insert(part.id).second)
+        {
+            throw std::runtime_error("Missing or duplicate collider ID: " + part.id);
+        }
+        ValidateCollider(part.box);
+    };
+    if (desc.hurtboxes.empty())
+    {
+        throw std::runtime_error("Missing character hurtbox");
+    }
+    for (const auto& part : desc.hurtboxes)
+    {
+        validatePart(part);
+        if (!(part.damageMultiplier >= 0.f && std::isfinite(part.damageMultiplier)))
+        {
+            throw std::runtime_error("Invalid damage multiplier: " + part.id);
+        }
+    }
     if (desc.combat)
     {
-        ValidateCollider(desc.combat->attack);
+        if (desc.combat->hitboxes.empty())
+        {
+            throw std::runtime_error("Missing melee hitbox");
+        }
+        std::set<std::string> attacks;
+        for (const auto& part : desc.combat->hitboxes)
+        {
+            validatePart(part);
+            attacks.insert(part.id);
+        }
+        std::map<int, float> ends;
+        for (const auto& window : desc.combat->windows)
+        {
+            if (window.clip < 0 || window.hitboxes.empty() ||
+                !(window.start >= ends[window.clip] && window.start < window.end && window.end <= 1.f))
+            {
+                throw std::runtime_error("Invalid or unordered hit window");
+            }
+            ends[window.clip] = window.end;
+            std::set<std::string> selected;
+            for (const auto& id : window.hitboxes)
+            {
+                if (!attacks.contains(id) || !selected.insert(id).second)
+                {
+                    throw std::runtime_error("Unknown or duplicate hitbox: " + id);
+                }
+            }
+        }
         const auto& kb = desc.combat->knockback;
         if (!(kb.distance >= 0.f && kb.distance <= 20.f && kb.duration >= .01f && kb.duration <= 5.f))
         {

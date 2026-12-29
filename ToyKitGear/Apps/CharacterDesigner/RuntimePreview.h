@@ -78,9 +78,10 @@ public:
         }
         // 相手は操作や自律行動を持たない。ロックオンを切っても近接攻撃は当たる。
         auto desc = MakeCharacterCreateInfo(other);
-        desc.enableAttackCollider = false;
+        desc.hitboxes.clear();
+        desc.windows.clear();
         desc.colliderFlags = c.role == CharacterRole::Player
-            ? toy::C_FOOT | toy::C_HURTBOX | toy::C_ENEMY_TEAM
+            ? toy::C_FOOT | toy::C_BODY | toy::C_ENEMY_TEAM
             : toy::C_FOOT | toy::C_BODY | toy::C_PLAYER_TEAM;
         const int idle = other.role == CharacterRole::Player ? other.ResolvePlayerMotions().idle : other.motions.idle;
         target = std::make_unique<toy::kit::Character>(&app, desc);
@@ -89,7 +90,7 @@ public:
         target->PlayAnimation(idle);
         if (c.role == CharacterRole::Companion)
         {
-            desc.colliderFlags = toy::C_FOOT | toy::C_ENEMY_TEAM | toy::C_HURTBOX;
+            desc.colliderFlags = toy::C_FOOT | toy::C_ENEMY_TEAM | toy::C_BODY;
             enemy = std::make_unique<toy::kit::Character>(&app, desc);
             enemy->PlayAnimation(idle);
             RemoveEnemy();

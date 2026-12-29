@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Graphics/Mesh/WireframeComponent.h"
+#include <optional>
 
 namespace toy {
 
@@ -24,6 +25,10 @@ public:
     // デバッグ表示の判定後、形状と描画状態の設定は基底クラスに任せる。
     //==============================================================
     void GatherRenderItems(RenderQueue& queue) override;
+    void SetBoxWorld(std::optional<Matrix4> world) { mBoxWorld = world; }
+
+private:
+    std::optional<Matrix4> mBoxWorld;
 };
 
 } // namespace toy

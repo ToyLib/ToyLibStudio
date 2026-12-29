@@ -4,6 +4,12 @@
     { "name": "OniTaiji.PlayerSpawnFailed", "description": "プレイヤーを生成できなかった" },
     { "name": "OniTaiji.Started", "description": "ゲームを開始した" },
     { "name": "OniTaiji.GoField", "description": "草原への移動を選んだ" },
-    { "name": "OniTaiji.GoSnow", "description": "雪原への移動を選んだ" }
+    { "name": "OniTaiji.GoSnow", "description": "雪原への移動を選んだ" },
+    { "name": "OniTaiji.GoMountain", "description": "雪原から山岳へ進む" },
+    { "name": "OniTaiji.GoOnigashima", "description": "鬼ヶ島へ渡る" },
+    { "name": "OniTaiji.StartDuel", "description": "羅刹丸に挑む" },
+    { "name": "OniTaiji.BossDefeated", "description": "羅刹丸を倒した" },
+    { "name": "OniTaiji.StartMountainDuel", "description": "山頂で猿吉に挑む" },
+    { "name": "OniTaiji.GuardianDefeated", "description": "今回の中ボスを倒して生還した" }
   ]
 }

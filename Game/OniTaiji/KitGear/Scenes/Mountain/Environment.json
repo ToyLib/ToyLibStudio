@@ -1,0 +1,66 @@
+{
+  "fog": {
+    "base": {
+      "color": [
+        0.68,
+        0.71,
+        0.72
+      ],
+      "far": 115,
+      "near": 0.0010000000474974513
+    },
+    "distanceScale": 1.0,
+    "weatherEnabled": false
+  },
+  "lighting": {
+    "ambient": [
+      0.55,
+      0.49,
+      0.44
+    ],
+    "intensity": 1.0,
+    "localLights": [],
+    "sun": {
+      "diffuse": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929
+      ],
+      "position": [
+        0.0,
+        10.0,
+        -20.0
+      ],
+      "specular": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "target": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "particles": [],
+  "sky": "Weather",
+  "space": {
+    "nebulaStrength": 0.5,
+    "rotationSpeed": 0.009999999776482582,
+    "starBrightness": 1.2000000476837158,
+    "starDensity": 0.800000011920929
+  },
+  "time": {
+    "hour": 16,
+    "minute": 20,
+    "restoreOnExit": false,
+    "running": false,
+    "scale": 1500.0
+  },
+  "weather": {
+    "intensity": 1.0,
+    "overlay": true,
+    "type": "CLEAR"
+  }
+}

@@ -19,6 +19,7 @@ struct CollisionEvent
 {
     // 接触相手が所有する。フレームをまたいで Prefab を追う場合は通知中に TargetHandle を取得する。
     toy::ColliderComponent* other{};
+    const toy::ColliderComponent* self{};
 };
 
 //=============================================================================

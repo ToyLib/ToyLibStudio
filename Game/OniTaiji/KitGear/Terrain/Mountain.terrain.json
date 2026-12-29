@@ -1,0 +1,26 @@
+{
+  "heightMap": "Mountain.height",
+  "material": {
+    "color": [
+      0.83,
+      0.74,
+      0.58
+    ],
+    "shininess": 16.0,
+    "texture": "ToyKit/Terrain/Textures/Rock.png",
+    "uvRepeat": [
+      28,
+      28
+    ]
+  },
+  "name": "Mountain",
+  "resolution": [
+    129,
+    129
+  ],
+  "size": [
+    128,
+    128
+  ],
+  "version": 1
+}

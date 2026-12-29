@@ -126,7 +126,7 @@ bool ValidSkillId(const std::string& id)
 
 namespace {
 using Json = nlohmann::json;
-constexpr int RuntimeVersion = 14;
+constexpr int RuntimeVersion = 15;
 
 Json Box(const Collider& collider)
 {
@@ -198,6 +198,11 @@ Json Encode(const CharacterDesc& c)
         {"nameMaxDistance", look.nameMaxDistance}, {"nameFadeDistance", look.nameFadeDistance},
         {"nameHeight", look.nameHeight}, {"toon", look.toon}, {"contour", look.contour}
     };
+    for (const auto& part : c.hurtboxes)
+    {
+        data["hurtboxes"].push_back({{"id", part.id}, {"bone", part.bone}, {"box", Box(part.box)},
+                                     {"damageMultiplier", part.damageMultiplier}});
+    }
     if (c.invulnerableDuringAttack)
     {
         data["invulnerableDuringAttack"] = true;
@@ -311,7 +316,16 @@ Json Encode(const CharacterDesc& c)
     if (c.combat)
     {
         auto& combat = data["combat"];
-        combat = {{"attack", Box(c.combat->attack)}};
+        combat["hitboxes"] = Json::array();
+        for (const auto& part : c.combat->hitboxes)
+        {
+            combat["hitboxes"].push_back({{"id", part.id}, {"bone", part.bone}, {"box", Box(part.box)}});
+        }
+        for (const auto& window : c.combat->windows)
+        {
+            combat["windows"].push_back({{"clip", window.clip}, {"start", window.start},
+                                          {"end", window.end}, {"hitboxes", window.hitboxes}});
+        }
         WriteParameters(combat, "hitParameters", c.combat->hitParameters);
         combat["knockback"] = {{"enabled", c.combat->knockback.enabled}, {"distance", c.combat->knockback.distance},
                                {"duration", c.combat->knockback.duration}};
@@ -571,11 +585,11 @@ CharacterDesc Decode(const Json& data, bool prototype = false)
     const auto& version = data.at("version");
     if (!version.is_number_integer() || version != RuntimeVersion)
     {
-        throw std::runtime_error("Unsupported character version. Expected 14.");
+        throw std::runtime_error("Unsupported character version. Expected 15.");
     }
 
     detail::CheckKeys(data, {"version", "id", "role", "name", "model", "scale", "yaw", "markers", "stateGraph", "interaction", "sceneSlots",
-                             "invulnerableDuringAttack", "enableGroundPose", "footstepVolume", "footstepSound", "body", "vision", "appearance",
+                             "invulnerableDuringAttack", "enableGroundPose", "footstepVolume", "footstepSound", "body", "hurtboxes", "vision", "appearance",
                              "motions", "combat", "player", "parameters", "resources", "actionDefinitions", "turnSpeedDegPerSec"});
     CharacterDesc c;
     if (data.contains("sceneSlots"))
@@ -656,6 +670,19 @@ CharacterDesc Decode(const Json& data, bool prototype = false)
     }
     c.scale = data.value("scale", c.scale);
     c.yaw = data.value("yaw", c.yaw);
+    if (data.contains("hurtboxes"))
+    {
+        c.hurtboxes.clear();
+        for (const auto& row : data.at("hurtboxes").get_ref<const Json::array_t&>())
+        {
+            detail::CheckKeys(row, {"id", "bone", "box", "damageMultiplier"});
+            auto& part = c.hurtboxes.emplace_back();
+            row.at("id").get_to(part.id);
+            row.at("bone").get_to(part.bone);
+            ReadBody(row.at("box"), part.box);
+            row.at("damageMultiplier").get_to(part.damageMultiplier);
+        }
+    }
     if (data.contains("body"))
     {
         ReadBody(data.at("body"), c.body);
@@ -673,14 +700,31 @@ CharacterDesc Decode(const Json& data, bool prototype = false)
     {
         c.combat.emplace();
         const auto& combat = data.at("combat");
-        detail::CheckKeys(combat, {"attack", "hitParameters", "knockback"});
+        detail::CheckKeys(combat, {"hitboxes", "windows", "hitParameters", "knockback"});
         c.combat->hitParameters = ReadParameters(combat, "hitParameters");
-        if (combat.contains("attack"))
+        if (combat.contains("hitboxes"))
         {
-            const auto& attack = combat.at("attack");
-            detail::CheckKeys(attack, {"offset", "scale"});
-            c.combat->attack.offset = ReadTriple(attack.at("offset"), "combat.attack.offset");
-            c.combat->attack.scale = ReadTriple(attack.at("scale"), "combat.attack.scale");
+            c.combat->hitboxes.clear();
+            for (const auto& row : combat.at("hitboxes").get_ref<const Json::array_t&>())
+            {
+                detail::CheckKeys(row, {"id", "bone", "box"});
+                auto& part = c.combat->hitboxes.emplace_back();
+                row.at("id").get_to(part.id);
+                row.at("bone").get_to(part.bone);
+                ReadBody(row.at("box"), part.box);
+            }
+        }
+        if (combat.contains("windows"))
+        {
+            for (const auto& row : combat.at("windows").get_ref<const Json::array_t&>())
+            {
+                detail::CheckKeys(row, {"clip", "start", "end", "hitboxes"});
+                auto& window = c.combat->windows.emplace_back();
+                window.clip = Number<int>(row.at("clip"), 0, std::numeric_limits<int>::max());
+                row.at("start").get_to(window.start);
+                row.at("end").get_to(window.end);
+                row.at("hitboxes").get_to(window.hitboxes);
+            }
         }
         if (combat.contains("knockback"))
         {

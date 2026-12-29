@@ -1,0 +1,787 @@
+{
+  "background2D": {
+    "enabled": false,
+    "fit": "Cover",
+    "texture": ""
+  },
+  "boundaryColor": [
+    1.0,
+    0.20000000298023224,
+    0.20000000298023224
+  ],
+  "capturePresets": [],
+  "companions": [
+    {
+      "type": "InumaruCompanion",
+      "position": [
+        -2,
+        0,
+        51
+      ],
+      "rotation": [
+        0,
+        1,
+        0,
+        0
+      ],
+      "onTop": true
+    },
+    {
+      "type": "HisuiCompanion",
+      "position": [
+        2,
+        0,
+        51
+      ],
+      "rotation": [
+        0,
+        1,
+        0,
+        0
+      ],
+      "onTop": true
+    }
+  ],
+  "debugDraw": false,
+  "dialogueStyle": {
+    "choiceWidth": 250.0,
+    "fontSize": 24
+  },
+  "ground": [
+    {
+      "terrain": "Definitions/Terrain/Mountain.terrain.json",
+      "collision": true,
+      "playArea": "Auto"
+    }
+  ],
+  "nameBoard": {
+    "fadeDistance": 5.0,
+    "maxDistance": 30.0
+  },
+  "npcs": [
+    {
+      "type": "Master",
+      "onTop": true,
+      "position": [
+        3,
+        0,
+        -21
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "targetId": "Master"
+    }
+  ],
+  "particles": [],
+  "player": {
+    "onTop": true,
+    "position": [
+      0,
+      0,
+      49
+    ],
+    "rotation": [
+      0.0,
+      1.0,
+      0.0,
+      0.0
+    ],
+    "type": "Momotaro"
+  },
+  "postEffect": {
+    "stage0": {
+      "intensity": 0.30000001192092896,
+      "type": "Sepia"
+    },
+    "stage1": {
+      "intensity": 1.0,
+      "type": "None"
+    }
+  },
+  "spawners": [
+    {
+      "id": "LowerPath",
+      "type": "Dino",
+      "points": [
+        {
+          "maxAlive": 1,
+          "onTop": true,
+          "position": [
+            15,
+            0,
+            30
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "id": "UpperPath",
+      "type": "Orc",
+      "points": [
+        {
+          "maxAlive": 1,
+          "onTop": true,
+          "position": [
+            -9,
+            0,
+            -2
+          ],
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "id": "SarukichiBoss",
+      "type": "Sarukichi",
+      "points": [
+        {
+          "maxAlive": 1,
+          "onTop": true,
+          "position": [
+            0,
+            0,
+            -37
+          ],
+          "radius": 1
+        }
+      ]
+    }
+  ],
+  "staticObjects": [
+    {
+      "type": "Object/Campfire",
+      "onTop": true,
+      "position": [
+        -9,
+        0,
+        46
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Tree",
+      "onTop": true,
+      "position": [
+        -11,
+        0,
+        44
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Campfire",
+      "onTop": true,
+      "position": [
+        9,
+        0,
+        46
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Tree",
+      "onTop": true,
+      "position": [
+        11,
+        0,
+        48
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Brick",
+      "onTop": true,
+      "position": [
+        -13,
+        0,
+        38
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Tree",
+      "onTop": true,
+      "position": [
+        -12,
+        0,
+        36
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Campfire",
+      "onTop": true,
+      "position": [
+        17.49,
+        0,
+        38
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Tree",
+      "onTop": true,
+      "position": [
+        19.49,
+        0,
+        40
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Brick",
+      "onTop": true,
+      "position": [
+        -13,
+        0,
+        30
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Tree",
+      "onTop": true,
+      "position": [
+        -12,
+        0,
+        28
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Campfire",
+      "onTop": true,
+      "position": [
+        21.0,
+        0,
+        30
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Tree",
+      "onTop": true,
+      "position": [
+        23.0,
+        0,
+        32
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Brick",
+      "onTop": true,
+      "position": [
+        -13,
+        0,
+        22
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Tree",
+      "onTop": true,
+      "position": [
+        -12,
+        0,
+        20
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Campfire",
+      "onTop": true,
+      "position": [
+        17.49,
+        0,
+        22
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Tree",
+      "onTop": true,
+      "position": [
+        19.49,
+        0,
+        24
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Brick",
+      "onTop": true,
+      "position": [
+        -13.0,
+        0,
+        14
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Tree",
+      "onTop": true,
+      "position": [
+        -11.0,
+        0,
+        12
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Campfire",
+      "onTop": true,
+      "position": [
+        9.0,
+        0,
+        14
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Tree",
+      "onTop": true,
+      "position": [
+        11.0,
+        0,
+        16
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Brick",
+      "onTop": true,
+      "position": [
+        -21.49,
+        0,
+        6
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Tree",
+      "onTop": true,
+      "position": [
+        -19.49,
+        0,
+        4
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Campfire",
+      "onTop": true,
+      "position": [
+        8,
+        0,
+        6
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Tree",
+      "onTop": true,
+      "position": [
+        12,
+        0,
+        8
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Brick",
+      "onTop": true,
+      "position": [
+        -25.0,
+        0,
+        -2
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Tree",
+      "onTop": true,
+      "position": [
+        -23.0,
+        0,
+        -4
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Campfire",
+      "onTop": true,
+      "position": [
+        8,
+        0,
+        -2
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Tree",
+      "onTop": true,
+      "position": [
+        12,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Brick",
+      "onTop": true,
+      "position": [
+        -21.49,
+        0,
+        -10
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Tree",
+      "onTop": true,
+      "position": [
+        -19.49,
+        0,
+        -12
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Campfire",
+      "onTop": true,
+      "position": [
+        8,
+        0,
+        -10
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Tree",
+      "onTop": true,
+      "position": [
+        12,
+        0,
+        -8
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Campfire",
+      "onTop": true,
+      "position": [
+        -9,
+        0,
+        -18
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Tree",
+      "onTop": true,
+      "position": [
+        -11,
+        0,
+        -20
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Campfire",
+      "onTop": true,
+      "position": [
+        9,
+        0,
+        -18
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Tree",
+      "onTop": true,
+      "position": [
+        11,
+        0,
+        -16
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Campfire",
+      "onTop": true,
+      "position": [
+        -15,
+        0,
+        -29
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Campfire",
+      "onTop": true,
+      "position": [
+        -16,
+        0,
+        -41
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Campfire",
+      "onTop": true,
+      "position": [
+        -9,
+        0,
+        -52
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Campfire",
+      "onTop": true,
+      "position": [
+        15,
+        0,
+        -29
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Campfire",
+      "onTop": true,
+      "position": [
+        16,
+        0,
+        -41
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "type": "Object/Campfire",
+      "onTop": true,
+      "position": [
+        9,
+        0,
+        -52
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ]
+    }
+  ]
+}

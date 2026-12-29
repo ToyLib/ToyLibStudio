@@ -125,6 +125,8 @@ public:
     void CancelAttack();
     void SetAttackColliderActive(bool active, std::optional<toy::Knockback> knockback = {});
     bool IsAttackColliderActive() const;
+    std::span<toy::ColliderComponent* const> Hurtboxes() const { return mHurtboxes; }
+    std::span<toy::ColliderComponent* const> Hitboxes() const { return mHitboxes; }
 
     // ロックオン戦闘（L1/R1/B 相当）
     // 現在のロックを優先し、未選択なら範囲内の候補を初回選択ルールで選ぶ。
@@ -165,7 +167,8 @@ private:
     void SetupMesh(const CharacterCreateInfo& desc);
     void SetupCollider(const CharacterCreateInfo& desc);
     bool IsInvulnerableDuringAttack() const;
-    void SetupAttackCollider(const CharacterCreateInfo& desc);
+    void SetupCombatBoxes(const CharacterCreateInfo& desc);
+    void UpdateHitboxes(int clip, float progress, bool active);
     void SetupGravity(const CharacterCreateInfo& desc);
     void SetupMove();
     void SetupCamera(const CharacterCreateInfo& desc);
@@ -176,7 +179,7 @@ private:
     void StopAttacking() override;
     bool MoveUntilWall(Vector3 step);
     void HandleCollision(const CollisionEvent& event);
-    void ReceiveColliderHit(const AttackReceivedEvent& hit, const toy::ColliderComponent& hitbox) override;
+    void ReceiveColliderHit(const toy::ColliderComponent& hurtbox, const toy::ColliderComponent& hitbox) override;
 
     void UpdateMode();
     void UpdateMovableRecovery();
@@ -187,7 +190,8 @@ private:
 
     toy::SkeletalMeshComponent* mMesh{};
     toy::ColliderComponent*     mCollider{};
-    toy::ColliderComponent*     mAttackCollider{};
+    std::vector<toy::ColliderComponent*> mHurtboxes;
+    std::vector<toy::ColliderComponent*> mHitboxes;
     toy::GravityComponent*      mGravity{};
 
     toy::AgentMoveComponent* mAgentMove{};
@@ -221,6 +225,9 @@ private:
     Signal<DamageEvent> mOnDamaged;
     Signal<AttackHitEvent> mOnAttackHit;
     Signal<AttackActiveEvent> mOnAttackActive;
+    // 攻撃側が区間ごとの被弾個体を保持する。接触が途切れても同一区間では再命中しない。
+    std::vector<uint64_t> mHitTargets;
+    const HitWindow* mActiveWindow{};
     std::vector<toy::ColliderComponent*> mPreviousHitboxes;
     std::vector<toy::ColliderComponent*> mCurrentHitboxes;
 };

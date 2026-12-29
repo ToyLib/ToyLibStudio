@@ -507,7 +507,7 @@ void IntegratedWorkspace()
     CHECK(std::ranges::count_if(catalog.references, [](const auto& ref) {
         return ref.use == EventUse::SceneSlot && ref.name == "Interaction.Activated"
             && ref.location.ownerID == "MasterEvent" && ref.location.targetID == "Master";
-    }) == 2);
+    }) == 3);
     auto jump = [&](const char* name, const char* filename, const char* node) {
         auto it = std::ranges::find_if(catalog.references, [&](const auto& ref) {
             return ref.name == name && ref.file.filename() == filename && (!node || ref.location.ownerID == node);
@@ -817,6 +817,7 @@ void Scenarios()
     const auto& talk = catalog.Get("MasterTalk");
     const auto& greeting = talk.lines.at(talk.start);
     CHECK(greeting.Message().starts_with("師匠「"));
+    CHECK(greeting.text.find("犬丸が仲間") != std::string::npos);
     const auto& reply = talk.lines.at(greeting.routes.front().next);
     CHECK(reply.speaker == "桃太郎");
     const auto& offer = talk.lines.at(reply.routes.front().next);
@@ -827,8 +828,18 @@ void Scenarios()
     CHECK(later.routes.front().next.empty() && !later.routes.front().emission);
 
     const auto& snow = catalog.Get("SnowMasterTalk");
-    const auto& back = snow.lines.at(snow.start);
-    CHECK(back.speaker == "師匠" && back.choices.size() == 2);
+    const auto& bird = snow.lines.at(snow.start);
+    CHECK(bird.text.find("翡翠") != std::string::npos && bird.text.find("仲間") != std::string::npos);
+    const auto& back = snow.lines.at(bird.routes.front().next);
+    CHECK(back.speaker == "師匠" && back.choices.size() == 3);
+    CHECK(back.routes.at(2).emission->event == "OniTaiji.GoMountain");
+    const auto& mountain = catalog.Get("MountainMasterTalk");
+    const auto& monkey = mountain.lines.at(mountain.start);
+    CHECK(monkey.text.find("猿吉も仲間") != std::string::npos);
+    const auto& summit = mountain.lines.at(monkey.routes.front().next);
+    CHECK(summit.choices.size() == 3 && summit.defaultChoice == 1);
+    CHECK(summit.routes.at(0).emission->event == "OniTaiji.GoSnow");
+    CHECK(summit.routes.at(2).emission->event == "OniTaiji.GoOnigashima");
     CHECK(back.defaultChoice == 0);
     CHECK(back.routes.at(0).emission->event == "OniTaiji.GoField");
     const auto& stay = snow.lines.at(back.routes.at(1).next);

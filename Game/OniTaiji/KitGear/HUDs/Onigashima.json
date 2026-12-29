@@ -1,0 +1,245 @@
+{
+  "id": "Onigashima",
+  "slots": [
+    {
+      "children": [
+        {
+          "id": "PlayerHP",
+          "label": "HP",
+          "layout": {
+            "offset": [
+              12.0,
+              9.0
+            ],
+            "size": [
+              316.0,
+              26.0
+            ]
+          },
+          "type": "Gauge",
+          "widget": {
+            "source": {
+              "type": "PlayerHP"
+            },
+            "gauge": {
+              "threshold": 0.3,
+              "alternateColor": [
+                0.95,
+                0.25,
+                0.2
+              ]
+            },
+            "color": [
+              0.25,
+              0.8500000238418579,
+              0.3499999940395355
+            ],
+            "fontSize": 18
+          }
+        },
+        {
+          "id": "PlayerMP",
+          "label": "MP",
+          "layout": {
+            "offset": [
+              12.0,
+              37.0
+            ],
+            "size": [
+              316.0,
+              26.0
+            ]
+          },
+          "type": "Gauge",
+          "widget": {
+            "source": {
+              "type": "PlayerResource",
+              "resource": "MP"
+            },
+            "color": [
+              0.30000001192092896,
+              0.550000011920929,
+              1.0
+            ],
+            "fontSize": 18
+          }
+        },
+        {
+          "id": "MagicCooldown",
+          "label": "魔法",
+          "layout": {
+            "offset": [
+              12.0,
+              65.0
+            ],
+            "size": [
+              316.0,
+              26.0
+            ]
+          },
+          "type": "Gauge",
+          "widget": {
+            "source": {
+              "type": "PlayerCooldown",
+              "resource": "MP"
+            },
+            "gauge": {
+              "progress": true,
+              "alternateColor": [
+                0.55,
+                0.45,
+                0.25
+              ],
+              "waiting": "...",
+              "ready": "OK"
+            },
+            "color": [
+              1.0,
+              0.800000011920929,
+              0.20000000298023224
+            ],
+            "fontSize": 18
+          }
+        }
+      ],
+      "id": "PlayerStatus",
+      "layout": {
+        "anchor": "BottomRight",
+        "offset": [
+          -20.0,
+          -20.0
+        ],
+        "size": [
+          340.0,
+          98.0
+        ]
+      },
+      "type": "Panel",
+      "widget": {
+        "alpha": 0.6000000238418579,
+        "color": [
+          0.05000000074505806,
+          0.05000000074505806,
+          0.07999999821186066
+        ]
+      }
+    },
+    {
+      "id": "Clock",
+      "widget": {
+        "fontSize": 24,
+        "color": [
+          1,
+          1,
+          0
+        ],
+        "clockFormat": "時刻 {HH} : 00"
+      },
+      "layout": {
+        "anchor": "TopRight",
+        "offset": [
+          -20.0,
+          10.0
+        ],
+        "size": [
+          160.0,
+          32.0
+        ]
+      },
+      "type": "Text"
+    },
+    {
+      "id": "InteractionHint",
+      "widget": {
+        "fontSize": 24,
+        "shadow": {
+          "enabled": true,
+          "opacity": 0.8,
+          "offset": [
+            2,
+            2
+          ]
+        }
+      },
+      "layout": {
+        "anchor": "Bottom",
+        "offset": [
+          0.0,
+          -98.0
+        ],
+        "size": [
+          340.0,
+          32.0
+        ]
+      },
+      "type": "Text"
+    },
+    {
+      "children": [
+        {
+          "drawOrder": 80,
+          "id": "MboxPics",
+          "layout": {
+            "anchor": "Center",
+            "offset": [
+              1.041259765625,
+              1.675537109375
+            ],
+            "size": [
+              749.388671875,
+              221.3330078125
+            ]
+          },
+          "texture": "Definitions/Textures/UI/messageframe.png",
+          "type": "Image"
+        }
+      ],
+      "id": "DialogueBox",
+      "layout": {
+        "anchor": "Bottom",
+        "offset": [
+          -4.11279296875,
+          -24.0
+        ],
+        "size": [
+          720.0,
+          160.0
+        ]
+      },
+      "showBorder": false,
+      "type": "MessageBox"
+    },
+    {
+      "id": "BossHP",
+      "type": "Gauge",
+      "layout": {
+        "anchor": "Top",
+        "offset": [
+          0,
+          42
+        ],
+        "size": [
+          560,
+          28
+        ]
+      },
+      "widget": {
+        "fontSize": 18,
+        "color": [
+          0.8,
+          0.2,
+          0.13
+        ],
+        "gauge": {
+          "threshold": 0.5,
+          "alternateColor": [
+            1,
+            0.43,
+            0.1
+          ]
+        }
+      }
+    }
+  ],
+  "version": 1
+}

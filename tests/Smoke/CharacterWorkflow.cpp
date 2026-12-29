@@ -12,6 +12,7 @@
 #include "TestSupport.h"
 #include "ToyKit.h"
 #include "KitCharacter/Actions/AttackAction.h"
+#include "KitGameplay/MovementUtil.h"
 #include "ToyLib.h"
 #include "Utils/JsonHelper.h"
 #include "../../ToyKitGear/Apps/CharacterDesigner/Project.h"
@@ -159,8 +160,8 @@ void CheckMeleeRoute(toy::Application& app, const CharacterDesc& player, const C
     });
     const auto initial = second.Machine().Current();
     CHECK(first.Machine().Current() == initial);
-    target.OnCollision().Emit({attack});
-    target.OnCollision().Emit({attack});
+    target.OnCollision().Emit({attack, target.Hurtboxes().front()});
+    target.OnCollision().Emit({attack, target.Hurtboxes().front()});
     CHECK(received == 1 && confirmed == (hp ? 1 : 0));
     if (hp)
     {
@@ -181,6 +182,375 @@ void CheckMeleeRoute(toy::Application& app, const CharacterDesc& player, const C
     else CHECK(events.empty());
 }
 
+void CheckBossDecisions(toy::Application& app)
+{
+    const auto data = Open(oni, "Rasetsumaru");
+    auto hero = MakeCharacterCreateInfo(Open(oni, "Momotaro"));
+    hero.colliderFlags = toy::C_PLAYER_TEAM | toy::C_BODY;
+    hero.useGravity = false;
+    Character player(&app, hero);
+    player.SetPosition(Vector3(0, 0, 8));
+    auto resolver = rt::CharacterResolver::ForRuntime(DefinitionPaths(*app.GetAssetManager()), data);
+    rt::CharacterRuntime enemy(&app, ResolveCharacter(resolver, data), {}, &player);
+    auto& body = enemy.GetBody();
+    body.GetActorHandle().Resolve()->GetComponent<toy::GravityComponent>()->SetTickEnabled(false);
+    enemy.Request({rt::Operation::Change, "Battle"});
+    std::vector<int> attacks;
+    bool attacking{};
+    int rest{};
+    for (int i = 0; i < 600 && attacks.size() < 2; ++i)
+    {
+        enemy.Update(1.f / 60.f);
+        app.GetActorManager()->Update(1.f / 60.f, false);
+        if (body.IsAttacking() && !attacking)
+        {
+            attacks.push_back(body.MotionPlayer()->CurrentClip());
+            CHECK(body.GetPosition().z >= 3.99f);
+        }
+        if (attacks.size() == 1 && !body.IsAttacking())
+        {
+            ++rest;
+        }
+        attacking = body.IsAttacking();
+    }
+    CHECK(attacks.size() == 2 && attacks[0] == 3 && attacks[1] == 4 && rest >= 82 && rest <= 88);
+    const int maxHp = body.GetStatus()->maxHp;
+    CHECK(maxHp == 520);
+    const int phaseDamage = maxHp * 2 / 5;
+    body.ReceiveHit({{"damage", phaseDamage}});
+    CHECK(body.GetStatus()->hp == maxHp);
+    for (int i = 0; i < 300 && body.IsAttacking(); ++i)
+    {
+        enemy.Update(1.f / 60.f);
+        app.GetActorManager()->Update(1.f / 60.f, false);
+    }
+    CHECK(!body.IsAttacking());
+    body.ReceiveHit({{"damage", phaseDamage}});
+    CHECK(body.GetStatus()->hp == maxHp - phaseDamage);
+    int afterRoar{}, afterCombo{};
+    for (int i = 0; i < 1800 && attacks.size() < 6; ++i)
+    {
+        enemy.Update(1.f / 60.f);
+        app.GetActorManager()->Update(1.f / 60.f, false);
+        if (body.IsAttacking() && !attacking)
+        {
+            attacks.push_back(body.MotionPlayer()->CurrentClip());
+        }
+        if (body.IsAttacking() && body.MotionPlayer()->CurrentClip() == 5)
+        {
+            CHECK(!body.IsAttackColliderActive());
+        }
+        if (!body.IsAttacking() && attacks.size() == 3)
+        {
+            ++afterRoar;
+        }
+        if (!body.IsAttacking() && attacks.size() == 4)
+        {
+            ++afterCombo;
+        }
+        if (attacks.size() == 5 && !body.IsAttacking())
+        {
+            player.SetPosition(body.GetPosition() + Vector3(0, 0, 6));
+        }
+        attacking = body.IsAttacking();
+    }
+    CHECK(attacks == std::vector<int>({3, 4, 5, 6, 3, 8}));
+    CHECK(afterRoar >= 61 && afterRoar <= 67);
+    CHECK(afterCombo >= 109 && afterCombo <= 115);
+    CHECK(player.GetInt("OniTaiji.LeapTarget") == 1);
+    const auto takeoff = body.GetPosition();
+    player.SetPosition(takeoff + Vector3(6, 0, 0));
+    for (int i = 0; i < 300 && player.GetInt("OniTaiji.LeapTarget") == 1; ++i)
+    {
+        enemy.Update(1.f / 60.f);
+        app.GetActorManager()->Update(1.f / 60.f, false);
+    }
+    enemy.Update(1.f / 60.f);
+    CHECK(player.GetInt("OniTaiji.LeapTarget") == 0);
+    const auto step = body.GetPosition() - takeoff;
+    CHECK(std::abs(step.x) < .1f && step.z > 1.9f && step.z <= 3.01f);
+    player.SetPosition(Vector3(0, 0, 50));
+    for (int i = 0; i < 200; ++i)
+    {
+        enemy.Update(1.f / 60.f);
+        app.GetActorManager()->Update(1.f / 60.f, false);
+    }
+    CHECK(!body.IsAttackColliderActive() && enemy.Machine().Current() != "Battle");
+}
+
+void CheckSarukichi(toy::Application& app)
+{
+    const auto data = Open(oni, "Sarukichi");
+    auto hero = MakeCharacterCreateInfo(Open(oni, "Momotaro"));
+    hero.colliderFlags = toy::C_PLAYER_TEAM | toy::C_BODY;
+    hero.useGravity = false;
+    Character player(&app, hero);
+    player.SetPosition(Vector3(0, 0, 2.15f));
+    auto resolver = rt::CharacterResolver::ForRuntime(DefinitionPaths(*app.GetAssetManager()), data);
+    rt::CharacterRuntime enemy(&app, ResolveCharacter(resolver, data), {}, &player);
+    auto& body = enemy.GetBody();
+    body.GetActorHandle().Resolve()->GetComponent<toy::GravityComponent>()->SetTickEnabled(false);
+    enemy.Request({rt::Operation::Change, "Battle"});
+    int hits{};
+    player.OnAttackReceived().Connect([&](const auto&) { ++hits; });
+    auto tick = [&]
+    {
+        enemy.Update(1.f / 60.f);
+        app.GetPhysWorld()->Step();
+        app.GetActorManager()->Update(1.f / 60.f, false);
+    };
+    const auto attack = [&](int clip, float range, bool dodge)
+    {
+        player.SetPosition(body.GetPosition() + Vector3(0, 0, range));
+        for (int i = 0; i < 240 && !body.IsAttacking(); ++i)
+        {
+            tick();
+        }
+        CHECK(body.IsAttacking() && body.MotionPlayer()->CurrentClip() == clip);
+        const int hp = body.GetStatus()->hp;
+        // 棒を構えた時点から三連突きの各段の合間まで、被弾で技が途切れない。
+        body.ReceiveHit({{"damage", 10}});
+        CHECK(body.GetStatus()->hp == hp);
+        hits = 0;
+        int windows{};
+        bool active{};
+        for (int i = 0; i < 180 && body.IsAttacking(); ++i)
+        {
+            tick();
+            if (body.IsAttackColliderActive() && !active)
+            {
+                ++windows;
+            }
+            if (body.IsAttacking() && active != body.IsAttackColliderActive())
+            {
+                body.ReceiveHit({{"damage", 10000}});
+                CHECK(body.GetStatus()->hp == hp);
+            }
+            active = body.IsAttackColliderActive();
+            if (dodge && hits == 1)
+            {
+                player.SetPosition(body.GetPosition() + Vector3(4, 0, 0));
+            }
+        }
+        CHECK(!active && !body.IsAttacking() && windows == (clip == 3 ? 3 : 1));
+        return hits;
+    };
+    CHECK(attack(3, 2.15f, false) == 3);
+    CHECK(attack(5, 2.15f, false) == 1);
+    CHECK(attack(4, 1.65f, false) == 1);
+    CHECK(attack(5, 1.65f, false) == 1);
+    CHECK(attack(3, 2.15f, true) == 1);
+    // 技の終了直後には通常の反撃も致命打も通る。
+    const int hp = body.GetStatus()->hp;
+    body.ReceiveHit({{"damage", 10}});
+    CHECK(body.GetStatus()->hp == hp - 10);
+    body.ReceiveHit({{"damage", 10000}});
+    tick();
+    CHECK(!body.IsAttackColliderActive() && body.IsDefeated());
+}
+
+void CheckBossCombat(toy::Application& app)
+{
+    const auto boss = Open(oni, "Rasetsumaru");
+    auto desc = MakeEnemyCreateInfo(boss, EnemyTargeting::Fixed);
+    desc.useGravity = false;
+    Character oniBody(&app, desc);
+    const Vector3 origin(100, 0, 100);
+    oniBody.SetPosition(origin);
+    CHECK(oniBody.Hurtboxes().size() == 15 && oniBody.Hitboxes().size() == 3);
+    CHECK(!oniBody.GetBodyCollider()->HasFlag(toy::C_HURTBOX));
+    const auto step = [&]
+    {
+        app.GetPhysWorld()->Step();
+        app.GetActorManager()->Update(1.f / 60.f, false);
+    };
+    oniBody.PlayAnimation(boss.motions.idle);
+    step();
+    step();
+    const auto* head = oniBody.Hurtboxes().front();
+    CHECK(head->GetCenterPosition().y > 5.f);
+    CHECK(oniBody.Hurtboxes().back()->GetCenterPosition().y < 2.f);
+
+    // 足元と頭に同じ攻撃を当て、ボーン位置とダメージ倍率を実際の物理判定で確認する。
+    toy::Actor probe(&app);
+    auto* blade = probe.CreateComponent<toy::ColliderComponent>();
+    blade->SetFlags(toy::C_PLAYER_TEAM | toy::C_HITBOX);
+    blade->SetIsTrigger(true);
+    blade->SetHitParameters({{"damage", 5}});
+    blade->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-.2f, -.2f, -.2f), Vector3(.2f, .2f, .2f));
+    std::vector<int> hits;
+    oniBody.OnAttackReceived().Connect([&](const AttackReceivedEvent& hit)
+    {
+        hits.push_back(hit.parameters.GetInt("damage").value());
+    });
+    const auto place = [&](Vector3 point)
+    {
+        probe.SetPosition(point);
+        probe.ComputeWorldTransform();
+        step();
+    };
+    place(oniBody.Hurtboxes().back()->GetCenterPosition());
+    place(origin + Vector3(20, 0, 0));
+    place(head->GetCenterPosition());
+    CHECK(hits.size() == 2 && hits.front() == 5 && hits.back() == 10);
+    blade->SetEnabled(false);
+
+    // 前方の相手に横薙ぎが届き、連撃は区間ごとに判定が開閉する。
+    auto hero = MakeCharacterCreateInfo(Open(oni, "Momotaro"));
+    hero.colliderFlags = toy::C_PLAYER_TEAM | toy::C_BODY;
+    hero.useGravity = false;
+    Character player(&app, hero);
+    player.SetRotation(Quaternion(Vector3::UnitY, Math::Pi));
+    const auto* target = player.Hurtboxes().front();
+    int notifications{};
+    player.OnAttackReceived().Connect([&](const auto&)
+    {
+        ++notifications;
+    });
+    auto resolver = rt::CharacterResolver::ForRuntime(DefinitionPaths(*app.GetAssetManager()), boss);
+    for (const auto& bind : resolver.registry.binders)
+    {
+        bind(resolver.registry, &app, oniBody, boss);
+    }
+    const auto& actions = resolver.registry.actions;
+    for (const int clip : {3, 4, 6, 7, 8})
+    {
+        // 回転突進の金棒は高い位置を通る。ジャンプ中の桃太郎を外周に置く。
+        player.SetPosition(origin + (clip == 7 ? Vector3(0, 2.4f, 6) : Vector3(0, 0, 4)));
+        player.GetWorldTransform();
+        notifications = 0;
+        std::unique_ptr<rt::ActionInstance> action;
+        if (clip == 3 || clip == 4)
+        {
+            action = actions.at(clip == 3 ? "OniTaiji.Sweep" : "OniTaiji.OverheadSmash").create();
+            CHECK(!action->TryStart(oniBody, {}));
+            CHECK(action->TryStart(oniBody, {.target = &player}));
+            CHECK(oniBody.MotionPlayer()->CurrentClip() == clip);
+        }
+        else
+        {
+            CHECK(oniBody.PlayAttack(clip, 0, {.hitStart = .2f, .hitEnd = .8f}));
+        }
+        int intervals{};
+        bool previous{};
+        bool reached{};
+        for (int i = 0; i < 240 && oniBody.IsAttacking(); ++i)
+        {
+            step();
+            const auto* club = oniBody.Hitboxes().front();
+            const bool active = club->GetEnabled();
+            if (active && !previous)
+            {
+                ++intervals;
+            }
+            previous = active;
+            reached |= std::ranges::any_of(target->Contacts(), [club](const auto& contact)
+            {
+                return contact.Resolve() == club;
+            });
+        }
+        if (action)
+        {
+            CHECK(action->Update(oniBody, 0.f) == rt::ActionStatus::Completed);
+            action->Finish(oniBody, {.status = rt::ActionStatus::Completed});
+        }
+        CHECK(!oniBody.IsAttackColliderActive() && intervals == (clip == 6 ? 3 : 1));
+        CHECK(reached && notifications >= 1 && notifications <= intervals);
+        if (clip == 6)
+        {
+            CHECK(notifications >= 2);
+        }
+    }
+    auto cancel = actions.at("OniTaiji.Sweep").create();
+    CHECK(cancel->TryStart(oniBody, {.target = &player}));
+    for (int i = 0; i < 120 && !oniBody.IsAttackColliderActive(); ++i)
+    {
+        step();
+    }
+    CHECK(oniBody.IsAttackColliderActive());
+    cancel->Finish(oniBody, {.status = rt::ActionStatus::Cancelled});
+    CHECK(!oniBody.IsAttackColliderActive() && oniBody.IsMovable());
+
+    // 狙っていた仲間が退場したら跳び込みを中断し、桃太郎を選び直せる。
+    auto leap = actions.at("OniTaiji.LeapSmash").create();
+    {
+        Character companion(&app, hero);
+        companion.SetPosition(origin + Vector3(0, 0, 6));
+        CHECK(leap->TryStart(oniBody, {.target = &companion}));
+        CHECK(companion.GetInt("OniTaiji.LeapTarget") == 1);
+    }
+    CHECK(leap->Update(oniBody, .01f) == rt::ActionStatus::Cancelled);
+    leap->Finish(oniBody, {.status = rt::ActionStatus::Cancelled});
+    CHECK(leap->TryStart(oniBody, {.target = &player}));
+    leap->Finish(oniBody, {.status = rt::ActionStatus::Cancelled});
+    CHECK(player.GetInt("OniTaiji.LeapTarget") == 0 && !oniBody.IsAttackColliderActive());
+
+    // 壁際で旋回しても、腕や武器のトリガーは本体を押し戻さない。
+    toy::Actor wall(&app);
+    auto* obstacle = wall.CreateComponent<toy::ColliderComponent>();
+    obstacle->SetFlags(toy::C_WALL);
+    obstacle->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-.1f, 0, -10), Vector3(.1f, 12, 10));
+    wall.SetPosition(origin + Vector3(2.5f, 0, 0));
+    wall.ComputeWorldTransform();
+    player.SetCollisionEnabled(false);
+    bool touched{};
+    for (int i = 0; i < 12; ++i)
+    {
+        oniBody.SetRotation(Quaternion(Vector3::UnitY, i * Math::Pi / 6.f));
+        oniBody.GetWorldTransform();
+        step();
+        touched |= !obstacle->Contacts().empty();
+        CHECK((oniBody.GetPosition() - origin).LengthSq() < .0001f);
+    }
+    CHECK(touched);
+}
+
+void CheckMultipleContacts(toy::Application& app, CharacterDesc enemy)
+{
+    enemy.hurtboxes.push_back({.id = "weak", .damageMultiplier = 2.f});
+    enemy.combat->hitboxes.push_back({.id = "second"});
+    enemy.combat->hitParameters = {{"damage", 5}, {"fire", 3}};
+    auto info = MakeEnemyCreateInfo(enemy, EnemyTargeting::Fixed);
+    Character target(&app, info);
+    info.colliderFlags = toy::C_PLAYER_TEAM | toy::C_BODY;
+    Character attacker(&app, info);
+    attacker.SetAttackColliderActive(true);
+    const auto hurt = target.Hurtboxes();
+    const auto attack = attacker.Hitboxes();
+    CHECK(hurt.size() == 2 && attack.size() == 2);
+    std::vector<int> damage;
+    target.OnAttackReceived().Connect([&](const AttackReceivedEvent& hit)
+    {
+        CHECK(hit.parameters.GetInt("fire") == 3);
+        damage.push_back(hit.parameters.GetInt("damage").value());
+    });
+    // 通常部位の通知が先でも、同じ区間に別の攻撃箱が触れた弱点を採用する。
+    attack[0]->Collided(hurt[0]);
+    attack[1]->Collided(hurt[1]);
+    target.OnCollision().Emit({attack[0], hurt[0]});
+    target.OnCollision().Emit({attack[1], hurt[1]});
+    CHECK(damage == std::vector<int>{10});
+    attack[1]->ClearContacts();
+    target.OnCollision().Emit({attack[0], hurt[0]});
+    CHECK(damage.size() == 1);
+    attacker.SetAttackColliderActive(false);
+    attacker.SetAttackColliderActive(true);
+    target.OnCollision().Emit({attack[0], hurt[0]});
+    CHECK(damage.size() == 2 && damage.back() == 5);
+
+    ProjectileCreateInfo shot;
+    shot.colliderFlags = toy::C_PLAYER_TEAM | toy::C_HITBOX;
+    shot.colliderHalfSize = .5f;
+    shot.hitParameters = info.hitParameters;
+    Projectile projectile(&app, shot);
+    projectile.SetCollisionEnabled(true);
+    auto* bullet = projectile.GetActorHandle().Resolve()->GetComponent<toy::ColliderComponent>();
+    bullet->Collided(hurt[0]);
+    bullet->Collided(hurt[1]);
+    projectile.OnCollision().Emit({hurt[0], bullet});
+    CHECK(damage.size() == 3 && damage.back() == 10);
+}
+
 void CheckPreviewRoute(toy::Application& app, CharacterDesc hero, const CharacterDesc& enemy)
 {
     hero.player->lockOn = false;
@@ -191,13 +561,13 @@ void CheckPreviewRoute(toy::Application& app, CharacterDesc hero, const Characte
         {{"Waiting", "Confirmed", "Attack.Hit", rt::Operation::Change, rt::TransitionTrigger::Event}}};
     RuntimePreview preview(app, oni, hero, graph, enemy, Vector3(0, 0, 2));
     auto& target = preview.TargetBody();
-    CHECK(!hero.ResolveLockOn() && target.GetBodyCollider()->HasFlag(toy::C_HURTBOX));
+    CHECK(!hero.ResolveLockOn() && target.GetBodyCollider()->HasFlag(toy::C_BODY));
     CHECK(target.GetBodyCollider()->HasFlag(toy::C_ENEMY_TEAM) && !AttackCollider(target));
     auto& body = preview.Body();
     body.SetAttackColliderActive(true);
     auto* attack = AttackCollider(body);
     CHECK(attack && target.GetStatus()->hp == 73);
-    target.OnCollision().Emit({attack});
+    target.OnCollision().Emit({attack, target.Hurtboxes().front()});
     CHECK(target.GetStatus()->hp == 54);
     preview.Update(.016f);
     preview.Update(.016f);
@@ -331,6 +701,103 @@ void CheckRoleRoute(toy::Application& app, bool writing, CharacterRole role, boo
     }
 }
 
+// 同じ距離から動かない敵を攻撃させ、初撃と30秒間の攻撃量を比較する。
+void CheckCompanionBattle(toy::Application& app, const std::string& id, const std::string& opponent)
+{
+    auto make = [&](CharacterDesc data, Prefab* leader)
+    {
+        auto resolver = rt::CharacterResolver::ForRuntime(DefinitionPaths(*app.GetAssetManager()), data);
+        auto runtime = std::make_unique<rt::CharacterRuntime>(&app, ResolveCharacter(resolver, data),
+                                                            AgentPlacement{}, leader);
+        auto& body = runtime->GetBody();
+        if (auto* gravity = body.GetActorHandle().Resolve()->GetComponent<toy::GravityComponent>())
+        {
+            gravity->SetTickEnabled(false);
+        }
+        return runtime;
+    };
+    auto hero = make(Open(oni, "Momotaro"), nullptr);
+    auto& leader = hero->GetBody();
+    leader.SetPosition(Vector3(97, 0, 0));
+    auto foe = Open(oni, opponent);
+    foe.parameters.SetInt("maxHp", 10000);
+    auto dummy = make(foe, &leader);
+    auto& target = dummy->GetBody();
+    target.SetPosition(Vector3(100, 0, 8));
+    auto ally = make(Open(oni, id), &leader);
+    auto& body = ally->GetBody();
+    body.SetPosition(Vector3(100, 0, 0));
+    // 初回の衝突検出より前に、生成位置からテスト配置へ全員の判定を更新する。
+    app.GetActorManager()->Update(1.f / 60.f, false);
+    app.GetPhysWorld()->Step();
+    ally->SetTarget(&target);
+    if (id == "InumaruCompanion" || id == "HisuiCompanion")
+    {
+        const auto action = id == "InumaruCompanion" ? "OniTaiji.GuardRush" : "OniTaiji.FeatherVolley";
+        const auto& spec = ally->Actions().actions.at(action);
+        CHECK(spec.create && spec.canStart(body, {.target = &target}));
+        toy::Actor wall(&app);
+        auto* obstacle = wall.CreateComponent<toy::ColliderComponent>();
+        obstacle->SetFlags(toy::C_WALL);
+        obstacle->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-4, -1, -.1f), Vector3(4, 12, .1f));
+        wall.SetPosition(Vector3(100, 0, 4));
+        wall.ComputeWorldTransform();
+        app.GetPhysWorld()->Step();
+        CHECK(!spec.canStart(body, {.target = &target}));
+        obstacle->SetEnabled(false);
+    }
+    ally->Request({rt::Operation::Change, "Battle"});
+    int first{}, hits{};
+    constexpr float kDt = 1.f / 60.f;
+    auto tick = [&]
+    {
+        ally->Update(kDt);
+        app.GetPhysWorld()->Step();
+        app.GetActorManager()->Update(kDt, false);
+    };
+    const int hp = target.GetStatus()->hp;
+    for (int frame = 1; frame <= 1800; ++frame)
+    {
+        const auto before = target.GetStatus()->hp;
+        tick();
+        if (target.GetStatus()->hp < before)
+        {
+            if (!first)
+            {
+                first = frame;
+            }
+            ++hits;
+        }
+    }
+    const int damage = hp - target.GetStatus()->hp;
+    target.SetCollisionEnabled(false);
+    leader.SetPosition(Vector3(100, 0, -25));
+    int recover{};
+    while (recover < 360 && GetDistanceXZ(body, leader.GetPosition()) > 8.f)
+    {
+        tick();
+        ++recover;
+    }
+    std::cout << "Ally " << id << " " << opponent << " first=" << first * kDt << " hits=" << hits
+              << " damage=" << damage << " regroup=" << recover * kDt << std::endl;
+    CHECK(first && hits);
+    if (id == "SarukichiCompanion")
+    {
+        CHECK(hits >= 3 && hits <= 30 && damage == hits * 4);
+    }
+    if (id == "HisuiCompanion")
+    {
+        CHECK(hits >= 6 && damage == hits * 3);
+    }
+    if (id == "InumaruCompanion")
+    {
+        CHECK(first <= 24 && hits >= 2);
+    }
+    CHECK(recover < 360 && ally->Machine().Current() == "Follow");
+    CHECK(!body.IsAttackColliderActive() && leader.GetStatus()->hp == leader.GetStatus()->maxHp);
+    CHECK(ally->GetBehavior()->Diagnostic().empty());
+}
+
 void CheckInumaruRush(toy::Application& app)
 {
     auto dog = Open(oni, "Inumaru"), hero = Open(oni, "Momotaro");
@@ -376,11 +843,11 @@ void CheckInumaruRush(toy::Application& app)
     CHECK(rush->Update(body, .1f) == rt::ActionStatus::Running);
     CHECK(body.GetPosition().z > 2.f);
     target.SetAttackColliderActive(true);
-    body.OnCollision().Emit({AttackCollider(target)});
+    body.OnCollision().Emit({AttackCollider(target), body.Hurtboxes().front()});
     target.SetAttackColliderActive(false);
     CHECK(body.GetStatus()->hp == dogHp && received == 0);
     const int hp = target.GetStatus()->hp;
-    target.OnCollision().Emit({collider});
+    target.OnCollision().Emit({collider, target.Hurtboxes().front()});
     CHECK(target.GetStatus()->hp == hp - dog.combat->hitParameters.GetInt("damage").value() && !target.IsMovable());
     CHECK(!collider->GetEnabled() && rush->Update(body, .1f) == rt::ActionStatus::Completed);
     CHECK(!drawsRedGlow());
@@ -440,6 +907,16 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
         }
         if (writing)
         {
+            // 一時プロジェクトの保存検証にも、技が参照するアイコンを用意する。
+            for (const auto& action : direct.actions)
+            {
+                if (!action.icon.empty())
+                {
+                    const auto file = scratch.Paths().RequireDefinitionFile(action.icon);
+                    fs::create_directories(file.parent_path());
+                    fs::copy_file(oni.Paths().RequireDefinitionFile(action.icon), file, fs::copy_options::overwrite_existing);
+                }
+            }
             SaveCharacter(scratch.Paths(), scratch.Characters(), direct);
         }
         direct.parameters = {{"score", 0}};
@@ -454,7 +931,7 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
         const bool standard = role == CharacterRole::Companion;
         if (direct.combat && !standard)
         {
-            direct.combat->attack.offset[2] = 1.25f;
+            direct.combat->hitboxes.front().box.offset[2] = 1.25f;
             direct.combat->hitParameters = {{"damage", 19}, {"fire", 4}};
             direct.combat->knockback.distance = 2.5f;
         }
@@ -510,7 +987,7 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
             CHECK(data->combat.has_value() == direct.combat.has_value());
             if (data->combat)
             {
-                CHECK(data->combat->attack.offset == direct.combat->attack.offset);
+                CHECK(data->combat->hitboxes.front().box.offset == direct.combat->hitboxes.front().box.offset);
                 CHECK(data->combat->hitParameters == direct.combat->hitParameters && data->combat->knockback.distance == direct.combat->knockback.distance);
             }
             if (role == CharacterRole::Player)
@@ -601,6 +1078,7 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
             }
         }
     }
+    CheckMultipleContacts(app, enemies.front());
     for (size_t i = 0; i < players.size(); ++i)
     {
         CheckPreviewRoute(app, players[i], enemies[i]);
@@ -714,6 +1192,11 @@ void EditTrialField()
     auto guide = std::ranges::find(edit.desc.npcs, "Noriko", &PlacementDesc::type);
     CHECK(guide != edit.desc.npcs.end());
     guide->type = "TrialGuide";
+    // 本編の草原は単独開始。比較用の仲間はテスト用コピーにだけ配置する。
+    CHECK(edit.desc.companions.empty());
+    edit.Add(gear::LayoutDraft::Companion, "Ninja");
+    edit.Current().Move(Vector3(3, 0, 0));
+    edit.Current().Placement()->onTop = true;
     edit.Add(gear::LayoutDraft::Companion, "TrialFollower");
     edit.Current().Move(Vector3(-3, 0, 0));
     edit.Current().Placement()->onTop = true;
@@ -978,6 +1461,14 @@ struct Workflow : toy::Application
         CheckSceneRoutes(*this, writing);
         CheckCharacterRoutes(*this, writing);
         CheckInumaruRush(*this);
+        for (const auto& guardian : onitaiji::kGuardians)
+        {
+            CheckCompanionBattle(*this, guardian.companion, "Orc");
+            CheckCompanionBattle(*this, guardian.companion, "Rasetsumaru");
+        }
+        CheckBossCombat(*this);
+        CheckBossDecisions(*this);
+        CheckSarukichi(*this);
         // Designer と本編が同じ探索・戦闘用の Lua を読み込むことを確認する。
         {
             BehaviorIndex index;

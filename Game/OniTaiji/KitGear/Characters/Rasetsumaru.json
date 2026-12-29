@@ -1,4 +1,262 @@
 {
+  "invulnerableDuringAttack": true,
+  "hurtboxes": [
+    {
+      "id": "head",
+      "bone": "Head",
+      "box": {
+        "offset": [
+          0,
+          1.05,
+          0
+        ],
+        "scale": [
+          1.42,
+          1.35,
+          1.23
+        ]
+      },
+      "damageMultiplier": 2
+    },
+    {
+      "id": "chest",
+      "bone": "Chest",
+      "box": {
+        "offset": [
+          0,
+          1.35,
+          0
+        ],
+        "scale": [
+          1.88,
+          1.36,
+          1.2
+        ]
+      },
+      "damageMultiplier": 1
+    },
+    {
+      "id": "hips",
+      "bone": "Hips",
+      "box": {
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1.72,
+          0.92,
+          1.14
+        ]
+      },
+      "damageMultiplier": 1
+    },
+    {
+      "id": "armR",
+      "bone": "ArmR",
+      "box": {
+        "offset": [
+          0,
+          -0.65,
+          0
+        ],
+        "scale": [
+          0.85,
+          1.05,
+          0.82
+        ]
+      },
+      "damageMultiplier": 1
+    },
+    {
+      "id": "foreR",
+      "bone": "ForeR",
+      "box": {
+        "offset": [
+          0,
+          -0.63,
+          0
+        ],
+        "scale": [
+          0.9,
+          1,
+          0.88
+        ]
+      },
+      "damageMultiplier": 1
+    },
+    {
+      "id": "handR",
+      "bone": "HandR",
+      "box": {
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.63,
+          0.6,
+          0.62
+        ]
+      },
+      "damageMultiplier": 1
+    },
+    {
+      "id": "thighR",
+      "bone": "ThighR",
+      "box": {
+        "offset": [
+          0,
+          -0.76,
+          0
+        ],
+        "scale": [
+          0.76,
+          0.95,
+          0.76
+        ]
+      },
+      "damageMultiplier": 1
+    },
+    {
+      "id": "shinR",
+      "bone": "ShinR",
+      "box": {
+        "offset": [
+          0,
+          -0.72,
+          0
+        ],
+        "scale": [
+          0.67,
+          0.88,
+          0.69
+        ]
+      },
+      "damageMultiplier": 1
+    },
+    {
+      "id": "footR",
+      "bone": "FootR",
+      "box": {
+        "offset": [
+          0,
+          0,
+          -0.42
+        ],
+        "scale": [
+          0.69,
+          0.38,
+          0.94
+        ]
+      },
+      "damageMultiplier": 1
+    },
+    {
+      "id": "armL",
+      "bone": "ArmL",
+      "box": {
+        "offset": [
+          0,
+          -0.65,
+          0
+        ],
+        "scale": [
+          0.85,
+          1.05,
+          0.82
+        ]
+      },
+      "damageMultiplier": 1
+    },
+    {
+      "id": "foreL",
+      "bone": "ForeL",
+      "box": {
+        "offset": [
+          0,
+          -0.63,
+          0
+        ],
+        "scale": [
+          0.9,
+          1,
+          0.88
+        ]
+      },
+      "damageMultiplier": 1
+    },
+    {
+      "id": "handL",
+      "bone": "HandL",
+      "box": {
+        "offset": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.63,
+          0.6,
+          0.62
+        ]
+      },
+      "damageMultiplier": 1
+    },
+    {
+      "id": "thighL",
+      "bone": "ThighL",
+      "box": {
+        "offset": [
+          0,
+          -0.76,
+          0
+        ],
+        "scale": [
+          0.76,
+          0.95,
+          0.76
+        ]
+      },
+      "damageMultiplier": 1
+    },
+    {
+      "id": "shinL",
+      "bone": "ShinL",
+      "box": {
+        "offset": [
+          0,
+          -0.72,
+          0
+        ],
+        "scale": [
+          0.67,
+          0.88,
+          0.69
+        ]
+      },
+      "damageMultiplier": 1
+    },
+    {
+      "id": "footL",
+      "bone": "FootL",
+      "box": {
+        "offset": [
+          0,
+          0,
+          -0.42
+        ],
+        "scale": [
+          0.69,
+          0.38,
+          0.94
+        ]
+      },
+      "damageMultiplier": 1
+    }
+  ],
   "appearance": {
     "candidateTexture": "Definitions/Textures/UI/candidate.png",
     "contour": 1.0,
@@ -15,44 +273,150 @@
     "nameHeight": 10.3,
     "nameMaxDistance": 0.0,
     "rootBone": "",
-    "showHpOnNameBoard": true,
+    "showHpOnNameBoard": false,
     "toon": false,
     "useSceneNameBoard": true
   },
   "stateGraph": "Rasetsumaru",
   "body": {
     "offset": [
-      0,
-      0,
+      -0.14,
+      0.08,
       0
     ],
     "scale": [
-      2,
-      4.9,
-      2
+      0.48,
+      0.6,
+      0.68
     ]
   },
   "combat": {
-    "attack": {
-      "offset": [
-        0,
-        0,
-        2
-      ],
-      "scale": [
-        2,
-        4.9,
-        2
-      ]
-    },
+    "hitboxes": [
+      {
+        "id": "club",
+        "bone": "Kanabo",
+        "box": {
+          "offset": [
+            0,
+            1.55,
+            0
+          ],
+          "scale": [
+            0.94,
+            3.87,
+            0.94
+          ]
+        }
+      },
+      {
+        "id": "fistR",
+        "bone": "HandR",
+        "box": {
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.7,
+            0.7,
+            0.7
+          ]
+        }
+      },
+      {
+        "id": "fistL",
+        "bone": "HandL",
+        "box": {
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "scale": [
+            0.7,
+            0.7,
+            0.7
+          ]
+        }
+      }
+    ],
     "hitParameters": {
-      "damage": 15
+      "damage": 18
     },
     "knockback": {
       "distance": 3.0,
       "duration": 0.30000001192092896,
       "enabled": true
-    }
+    },
+    "windows": [
+      {
+        "clip": 3,
+        "start": 0.44,
+        "end": 0.63,
+        "hitboxes": [
+          "club",
+          "fistR"
+        ]
+      },
+      {
+        "clip": 4,
+        "start": 0.49,
+        "end": 0.66,
+        "hitboxes": [
+          "club",
+          "fistR",
+          "fistL"
+        ]
+      },
+      {
+        "clip": 6,
+        "start": 0.15,
+        "end": 0.29,
+        "hitboxes": [
+          "club",
+          "fistR"
+        ]
+      },
+      {
+        "clip": 6,
+        "start": 0.31,
+        "end": 0.45,
+        "hitboxes": [
+          "club",
+          "fistL"
+        ]
+      },
+      {
+        "clip": 6,
+        "start": 0.6,
+        "end": 0.76,
+        "hitboxes": [
+          "club",
+          "fistL",
+          "fistR"
+        ]
+      },
+      {
+        "clip": 7,
+        "start": 0.2,
+        "end": 0.75,
+        "hitboxes": [
+          "club",
+          "fistR"
+        ]
+      },
+      {
+        "clip": 8,
+        "start": 0.48,
+        "end": 0.65,
+        "hitboxes": [
+          "club",
+          "fistL",
+          "fistR"
+        ]
+      }
+    ]
   },
   "enableGroundPose": false,
   "footstepSound": "",
@@ -87,12 +451,12 @@
   "name": "羅刹丸",
   "parameters": {
     "despawnOnDeath": 1,
-    "maxHp": 300
+    "maxHp": 520
   },
   "role": "Enemy",
   "scale": 1.0,
   "turnSpeedDegPerSec": 720.0,
-  "version": 14,
+  "version": 15,
   "vision": {
     "distance": 15.0,
     "fov": 90.0,

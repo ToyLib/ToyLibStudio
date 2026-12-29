@@ -137,7 +137,7 @@ bool CollisionDetection::IsCollideBoxOBB(const OBB* cA, const OBB* cB) const
 bool CollisionDetection::JudgeWithRadius(const ColliderComponent* col1,
                                          const ColliderComponent* col2) const
 {
-    const Vector3 d = col1->GetPosition() - col2->GetPosition();
+    const Vector3 d = col1->GetBoundingVolume()->GetOBB()->pos - col2->GetBoundingVolume()->GetOBB()->pos;
     const float len = d.Length();
 
     const float r =

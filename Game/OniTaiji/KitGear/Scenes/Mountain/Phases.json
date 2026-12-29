@@ -1,0 +1,64 @@
+{
+  "initial": "Exploration",
+  "phases": {
+    "Exploration": {
+      "npcs": {
+        "Master": "Present"
+      },
+      "interactions": {
+        "Master": true
+      },
+      "events": [
+        {
+          "action": "StartScenario",
+          "event": "Interaction.Activated",
+          "placementId": "Master",
+          "playerRole": "Momotaro",
+          "scenario": "MountainGate",
+          "trigger": "SceneSlot"
+        }
+      ],
+      "spawners": {
+        "LowerPath": "Once",
+        "UpperPath": "Once"
+      },
+      "transitions": [
+        {
+          "event": "OniTaiji.StartMountainDuel",
+          "next": "MidBoss"
+        }
+      ]
+    },
+    "MidBoss": {
+      "spawners": {
+        "LowerPath": "ExitStage",
+        "UpperPath": "ExitStage",
+        "SarukichiBoss": "Once"
+      },
+      "transitions": [
+        {
+          "event": "OniTaiji.GuardianDefeated",
+          "next": "MasterEvent"
+        }
+      ]
+    },
+    "MasterEvent": {
+      "npcs": {
+        "Master": "Present"
+      },
+      "interactions": {
+        "Master": true
+      },
+      "events": [
+        {
+          "action": "StartScenario",
+          "event": "Interaction.Activated",
+          "placementId": "Master",
+          "playerRole": "Momotaro",
+          "scenario": "MountainMasterTalk",
+          "trigger": "SceneSlot"
+        }
+      ]
+    }
+  }
+}
