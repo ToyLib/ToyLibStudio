@@ -7,7 +7,7 @@
 #include "OnigashimaScene.h"
 #include "MountainScene.h"
 #include "TitleScene.h"
-#include "PrologueScene.h"
+#include "StoryScene.h"
 #include "KitCharacter/Combat/Health.h"
 
 namespace game_entry::OniTaiji {
@@ -59,10 +59,11 @@ std::string Application::ConfigureGame(toy::kit::GameFlow& flow)
             session.guardians->Clear();
         }
     });
-    // Title と Prologue は専用の型を登録する。StartProject はフローに残った未登録 ID
+    // Title、Prologue、Ending は専用の型を登録する。StartProject はフローに残った未登録 ID
     // （Field、Snow）を SetDefaultFlowScene の生成関数に渡す。
     flow.RegisterScene<onitaiji::TitleScene>();
     flow.RegisterScene<onitaiji::PrologueScene>();
+    flow.RegisterScene<onitaiji::EndingScene>();
     flow.RegisterScene("Mountain", [items = session.inventory, guardians = session.guardians]
     {
         return std::make_unique<onitaiji::MountainScene>(items, guardians);

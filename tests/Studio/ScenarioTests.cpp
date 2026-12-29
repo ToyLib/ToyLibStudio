@@ -491,7 +491,8 @@ void IntegratedWorkspace()
     CHECK(reopened.phases.Order().size() == 3);
     reopened.ShowFlow();
     CHECK(reopened.flow.flow == *work.flow.original);
-    Workspace talk(game,work.doc.file.lexically_relative(game));
+    // ファイル一覧の先頭に依存せず、保存した台本を論理パスから開く。
+    Workspace talk(game, "Definitions/Scenarios" / work.doc.file.filename());
     CHECK(talk.view == View::Scenario && talk.doc.data.eventID == "MasterTalk");
     CHECK(talk.Nodes().front().text == work.Nodes().front().text);
     gear::EventCatalog catalog{game_entry::ProjectData(game)};

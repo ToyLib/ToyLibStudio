@@ -11,7 +11,7 @@
 #include "../../Game/OniTaiji/src/TitleScene.h"
 #include "../../Game/OniTaiji/Entry.h"
 #include "../../Game/OniTaiji/src/FieldScene.h"
-#include "../../Game/OniTaiji/src/PrologueScene.h"
+#include "../../Game/OniTaiji/src/StoryScene.h"
 #include "Physics/ColliderComponent.h"
 #include "Render/RenderBackendState.h"
 #include "Render/IRenderer.h"
@@ -1103,13 +1103,32 @@ int main(int argc, char** argv)
         }
         CHECK(island->Phases().Current() == "Victory");
         CHECK(!island->Hud().Gauge("BossHP")->IsVisible());
+        const int remainingPeaches = app.Items().Count("Peach");
         CHECK(dynamic_cast<toy::MessageBoxActor*>(ui->GetTop()));
         for (int i = 0; i < 50 && flow.IsSceneReady(); ++i)
         {
             confirm();
         }
         ready();
+        auto* ending = dynamic_cast<onitaiji::EndingScene*>(flow.CurrentScene());
+        CHECK(ending && !ending->AllowsPause() && !ending->LayoutBlocked());
+        CHECK(app.Items().Count("Peach") == remainingPeaches);
+        for (const auto& guardian : onitaiji::kGuardians)
+        {
+            CHECK(app.Recruits().Has(guardian.id));
+        }
+        for (int i = 0; i < 120 && !dynamic_cast<toy::MessageBoxActor*>(ui->GetTop()); ++i)
+        {
+            step();
+        }
+        CHECK(dynamic_cast<toy::MessageBoxActor*>(ui->GetTop()));
+        for (int i = 0; i < 100 && flow.IsSceneReady(); ++i)
+        {
+            confirm();
+        }
+        ready();
         CHECK(flow.CurrentRegisteredID() == "Title");
+        CHECK(app.Items().Count("Peach") == 0);
         for (const auto& guardian : onitaiji::kGuardians)
         {
             CHECK(!app.Recruits().Has(guardian.id));
