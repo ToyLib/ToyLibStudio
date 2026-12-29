@@ -8,6 +8,8 @@
 
 `PlayerSkills::CreateEffect(id, center)` は読み込み済みの飛翔体から演出用の `ProjectileEffect` を生成します。未登録の ID なら空を返します。呼び出し側で対象の現在位置を渡して更新し、終了時に解放します。演出自体は HP や MP を変更しません。
 
+`TargetEffects::Request(id, handle)` は対象と演出 ID ごとに一件を予約します。`Update(dt, create)` で生成と追従を行い、対象が退場・敗北した場合や演出が終わった場合に解放します。`Empty()` で保留分を含む有無を確認し、`Clear()` で全件破棄できます。
+
 ## 桃を追加する仕組み
 
 1. Asset Designer の Items で[桃](../../Game/OniTaiji/KitGear/Items/Peach.json)を開きます。名前、説明、アイコン、分類、所持上限、表示順を設定します。ID は初回保存で確定します。

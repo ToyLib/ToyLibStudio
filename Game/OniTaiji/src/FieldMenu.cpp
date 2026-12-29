@@ -318,7 +318,7 @@ void FieldScene::DefineUI()
             // メニュー中の連続使用は、対象ごとに一つの演出にまとめる。
             if (applied.Amount(GameplayEffectType::HealHP) > 0)
             {
-                mRecoveries[handle.InstanceId()] = {handle, nullptr};
+                mRecoveries.Request("Heal", handle);
             }
             Hud().UpdateValues();
             CloseMenu(menu);
@@ -334,34 +334,15 @@ void FieldScene::DefineUI()
 
 void FieldScene::UpdateRecoveries(float deltaTime)
 {
-    if (mRecoveries.empty())
+    if (mRecoveries.Empty())
     {
         return;
     }
     auto* player = PlayerRuntime();
     const auto skills = player ? player->ResidentState<toy::kit::PlayerSkills<>>() : nullptr;
-    for (auto& [id, recovery] : mRecoveries)
+    mRecoveries.Update(deltaTime, [&](const auto& id, const auto& center)
     {
-        auto* target = recovery.target.Resolve();
-        if (!skills || !target || !target->IsActive() || target->IsDefeated())
-        {
-            recovery.visual.reset();
-            continue;
-        }
-        const auto center = target->GetPosition();
-        if (!recovery.visual)
-        {
-            recovery.visual = skills->CreateEffect("Heal", center);
-        }
-        if (recovery.visual)
-        {
-            recovery.visual->Update(deltaTime, center);
-        }
-    }
-    std::erase_if(mRecoveries, [](const auto& entry)
-    {
-        const auto& visual = entry.second.visual;
-        return !visual || visual->IsExpired();
+        return skills ? skills->CreateEffect(id, center) : nullptr;
     });
 }
 

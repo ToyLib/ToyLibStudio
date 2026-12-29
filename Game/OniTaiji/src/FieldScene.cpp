@@ -65,7 +65,7 @@ void FieldScene::SpawnCharacters()
 
 void FieldScene::UnloadScene()
 {
-    mRecoveries.clear();
+    mRecoveries.Clear();
     // IScene::Unload から呼ばれる。次のシーンに基準線を残さない。
     if (const auto* layout = GetSceneLayoutDesc(); layout && layout->debugDraw)
     {

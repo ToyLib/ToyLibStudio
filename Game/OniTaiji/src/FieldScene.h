@@ -36,12 +36,7 @@ private:
         bool magic{};
     };
     PendingUse pendingUse;
-    struct Recovery
-    {
-        toy::kit::TargetHandle target;
-        std::unique_ptr<toy::kit::ProjectileEffect> visual;
-    };
-    std::map<uint64_t, Recovery> mRecoveries;
+    toy::kit::TargetEffects mRecoveries;
     void UpdateRecoveries(float deltaTime);
     const GuardianDesc* mGuardian{};
     std::string TargetUseReason(const PendingUse& request, const toy::kit::Character& target);

@@ -215,7 +215,7 @@
 | [`KitProjectile/ProjectileBehavior.h`](../../../ToyKit/include/KitProjectile/ProjectileBehavior.h) | `OrbitRates`, `FlightContext`, `ProjectileBehavior` | 個別 |
 | [`KitProjectile/ProjectileCreateInfo.h`](../../../ToyKit/include/KitProjectile/ProjectileCreateInfo.h) | `ProjectileCreateInfo` | 直接 |
 | [`KitProjectile/ProjectileDesc.h`](../../../ToyKit/include/KitProjectile/ProjectileDesc.h) | `ProjectileMotionDesc`, `OrbitDesc`, `ProjectileImpactDesc`, `ProjectileDesc` | 直接 |
-| [`KitProjectile/ProjectileEffect.h`](../../../ToyKit/include/KitProjectile/ProjectileEffect.h) | `ProjectileEffect` | 直接 |
+| [`KitProjectile/ProjectileEffect.h`](../../../ToyKit/include/KitProjectile/ProjectileEffect.h) | `ProjectileEffect`, `TargetEffects` | 直接 |
 | [`KitProjectile/ProjectileGroup.h`](../../../ToyKit/include/KitProjectile/ProjectileGroup.h) | `OrbitStep`, `GroupBehavior`, `ProjectileGroup` | 直接 |
 | [`KitProjectile/ProjectileJson.h`](../../../ToyKit/include/KitProjectile/ProjectileJson.h) | — | 直接 |
 | [`KitProjectile/ProjectileMotion.h`](../../../ToyKit/include/KitProjectile/ProjectileMotion.h) | `ProjectileMotion` | 個別 |
