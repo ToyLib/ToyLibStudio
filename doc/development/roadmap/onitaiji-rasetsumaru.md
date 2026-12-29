@@ -78,3 +78,7 @@ ctx:trait("healthRatio") が初めて 0.5 以下になったら、実行中の�
 ### Phase 1
 
 [RasetsumaruActions.h](../../../Game/OniTaiji/src/RasetsumaruActions.h) で OniTaiji.Sweep と OniTaiji.OverheadSmash を登録する。羅刹丸の敵定義に対してのみモデルのクリップ名と最初の有効区間を解決し、実行時に対象と開始距離を確認する。技を使うグラフで必要なモーションや区間が欠けていれば、未接続のアクションとして生成を拒否する。開始時に向きを固定し、中断は AttackAction の終了処理に任せる。
+
+### Phase 2
+
+Rasetsumaru_Battle が距離 4 まで接近し、横薙ぎと振り下ろしを交互に選ぶ。技の完了後は 1.6 秒待機し、開始できなかった場合は 0.15 秒後に再判定する。CheckBossDecisions は距離 8 からの接近、実際の再生順、待機、距離 50 への離脱を確認する。被弾時は標準の敵と同じくひるむ。

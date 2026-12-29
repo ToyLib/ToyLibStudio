@@ -181,6 +181,47 @@ void CheckMeleeRoute(toy::Application& app, const CharacterDesc& player, const C
     else CHECK(events.empty());
 }
 
+void CheckBossDecisions(toy::Application& app)
+{
+    const auto data = Open(oni, "Rasetsumaru");
+    auto hero = MakeCharacterCreateInfo(Open(oni, "Momotaro"));
+    hero.colliderFlags = toy::C_PLAYER_TEAM | toy::C_BODY;
+    hero.useGravity = false;
+    Character player(&app, hero);
+    player.SetPosition(Vector3(0, 0, 8));
+    auto resolver = rt::CharacterResolver::ForRuntime(DefinitionPaths(*app.GetAssetManager()), data);
+    rt::CharacterRuntime enemy(&app, ResolveCharacter(resolver, data), {}, &player);
+    auto& body = enemy.GetBody();
+    body.GetActorHandle().Resolve()->GetComponent<toy::GravityComponent>()->SetTickEnabled(false);
+    enemy.Request({rt::Operation::Change, "Battle"});
+    std::vector<int> attacks;
+    bool attacking{};
+    int rest{};
+    for (int i = 0; i < 600 && attacks.size() < 2; ++i)
+    {
+        enemy.Update(1.f / 60.f);
+        app.GetActorManager()->Update(1.f / 60.f, false);
+        if (body.IsAttacking() && !attacking)
+        {
+            attacks.push_back(body.MotionPlayer()->CurrentClip());
+            CHECK(body.GetPosition().z >= 3.99f);
+        }
+        if (attacks.size() == 1 && !body.IsAttacking())
+        {
+            ++rest;
+        }
+        attacking = body.IsAttacking();
+    }
+    CHECK(attacks.size() == 2 && attacks[0] == 3 && attacks[1] == 4 && rest >= 90);
+    player.SetPosition(Vector3(0, 0, 50));
+    for (int i = 0; i < 200; ++i)
+    {
+        enemy.Update(1.f / 60.f);
+        app.GetActorManager()->Update(1.f / 60.f, false);
+    }
+    CHECK(!body.IsAttackColliderActive() && enemy.Machine().Current() != "Battle");
+}
+
 void CheckBossCombat(toy::Application& app)
 {
     const auto boss = Open(oni, "Rasetsumaru");
@@ -1178,6 +1219,7 @@ struct Workflow : toy::Application
         CheckCharacterRoutes(*this, writing);
         CheckInumaruRush(*this);
         CheckBossCombat(*this);
+        CheckBossDecisions(*this);
         // Designer と本編が同じ探索・戦闘用の Lua を読み込むことを確認する。
         {
             BehaviorIndex index;

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "id": "OniTaiji.Rasetsumaru_Battle",
+  "requiredActions": [
+    "ToyKit.Chase",
+    "ToyKit.Observe",
+    "OniTaiji.Sweep",
+    "OniTaiji.OverheadSmash"
+  ],
+  "defaults": {}
+}
