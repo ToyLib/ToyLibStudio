@@ -1,11 +1,17 @@
 {
   "eventID": "OniVictory",
-  "start": "end",
+  "start": "clear",
   "nodes": [
     {
-      "id": "end",
+      "id": "clear",
+      "next": "home",
       "speaker": "師匠",
-      "text": "見事じゃ、桃太郎！　羅刹丸は倒れた。\nさあ、皆の待つ村へ帰ろう。"
+      "text": "……風が変わったのう。\n羅刹丸の呪いが、ようやく解けたぞ。"
+    },
+    {
+      "id": "home",
+      "speaker": "桃太郎",
+      "text": "犬丸、翡翠、猿吉！\nさあ、みんなで帰ろう！"
     }
   ]
 }

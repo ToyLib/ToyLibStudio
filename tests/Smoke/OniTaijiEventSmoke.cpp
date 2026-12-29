@@ -1102,6 +1102,7 @@ int main(int argc, char** argv)
             step();
         }
         CHECK(island->Phases().Current() == "Victory");
+        CHECK(!island->Hud().Gauge("BossHP")->IsVisible());
         CHECK(dynamic_cast<toy::MessageBoxActor*>(ui->GetTop()));
         for (int i = 0; i < 50 && flow.IsSceneReady(); ++i)
         {
