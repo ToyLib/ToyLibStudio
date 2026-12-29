@@ -95,7 +95,8 @@ struct FollowLeader : Preset<FollowLeader>
     void Tick(Context& c, float) override
     {
         const float stop = c.Param("stopDistance");
-        moving = c.Trait("leaderDistance").value_or(-1) > (moving ? stop : c.Param("followDistance"));
+        moving = c.Trait("routeBlocked").value_or(0) > 0 ||
+                 c.Trait("leaderDistance").value_or(-1) > (moving ? stop : c.Param("followDistance"));
         if (moving)
         {
             c.Request("ToyKit.FollowLeader", nullptr, {.stopDistance = stop});

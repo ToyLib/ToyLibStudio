@@ -1,6 +1,7 @@
 #include "KitEvent/StandardEvents.h"
 #include "KitCharacter/CharacterRuntime.h"
 #include "../CharacterProfile.h"
+#include "Actions/GroundFollow.h"
 #include "Utils/Log.h"
 #include "Input/InputSystem.h"
 #include <algorithm>
@@ -233,6 +234,14 @@ CharacterRuntime::CharacterRuntime(Application* app, CharacterAsset asset,
         {
             residents.push_back(std::move(resident));
         }
+    }
+    if (registry.groundFollowOffset && data.role == CharacterRole::Companion && !data.flight)
+    {
+        mGroundFollow = std::make_shared<GroundFollow>(*registry.groundFollowOffset, data.motions.chase, data.motions.idle);
+        registry.actions.at("ToyKit.FollowLeader").handler = [route = mGroundFollow](auto& actor, const auto& request)
+        {
+            return route->Move(actor, request);
+        };
     }
     body.mResources = std::move(registry.resources);
     for (const auto& [id, users] : registry.CollectActionUsers(definition))

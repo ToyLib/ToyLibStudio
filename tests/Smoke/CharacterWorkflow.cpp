@@ -702,7 +702,7 @@ void CheckRoleRoute(toy::Application& app, bool writing, CharacterRole role, boo
     }
 }
 
-void CheckGroundFollow(toy::Application& app, int hz, const std::string& id)
+void CheckGroundFollow(toy::Application& app, int hz, const std::string& id, bool trail)
 {
     const float dt = 1.f / hz;
     toy::Actor floor(&app), pillar(&app);
@@ -760,6 +760,20 @@ void CheckGroundFollow(toy::Application& app, int hz, const std::string& id)
     pillar.ComputeWorldTransform();
     CHECK(!path.Connects(start, start + Vector3(0, 0, 12)));
     CHECK(path.Connects(start, start + Vector3(6, 0, 0)));
+    if (trail)
+    {
+        // リーダーの通過点を使い、柱の左側から追いつく。
+        for (int i = 0; i <= hz * 2; ++i)
+        {
+            leader.SetPosition(Vector3(-6, 0, 5.f + 6.f * i * dt));
+            tick();
+        }
+        for (int i = 0; i <= hz; ++i)
+        {
+            leader.SetPosition(Vector3(-6.f + 6.f * i * dt, 0, 17));
+            tick();
+        }
+    }
     leader.SetPosition(Vector3(0, 0, 17));
     int stalled{}, longest{};
     for (int i = 0; i < 3 * hz; ++i)
@@ -773,7 +787,11 @@ void CheckGroundFollow(toy::Application& app, int hz, const std::string& id)
             break;
         }
     }
-    std::cout << "Ground follow " << id << " Hz=" << hz << " before=" << before << " stop=" << stop
+    if (trail)
+    {
+        CHECK(GetDistanceXZ(body, leader.GetPosition()) <= 7.51f);
+    }
+    std::cout << "Ground follow " << id << " trail=" << trail << " Hz=" << hz << " before=" << before << " stop=" << stop
               << " pillar=" << GetDistanceXZ(body, leader.GetPosition()) << " stall=" << longest * dt << std::endl;
 }
 
@@ -1258,6 +1276,9 @@ void CheckCompanionBattle(toy::Application& app, const std::string& id, const st
         return;
     }
     target.SetCollisionEnabled(false);
+    // 戦闘の計測で固定した重力を戻し、実際の足裏で合流経路を検査する。
+    leader.Gravity()->SetTickEnabled(true);
+    body.Gravity()->SetTickEnabled(true);
     leader.SetPosition(Vector3(100, 0, -25));
     int recover{};
     while (recover < 360 && GetDistanceXZ(body, leader.GetPosition()) > 8.f)
@@ -2089,8 +2110,11 @@ struct Workflow : toy::Application
         }
         for (int hz : {20, 60})
         {
-            CheckGroundFollow(*this, hz, "InumaruCompanion");
-            CheckGroundFollow(*this, hz, "SarukichiCompanion");
+            for (bool trail : {false, true})
+            {
+                CheckGroundFollow(*this, hz, "InumaruCompanion", trail);
+                CheckGroundFollow(*this, hz, "SarukichiCompanion", trail);
+            }
             for (auto trial : {FollowTrial::Terrain, FollowTrial::Hover, FollowTrial::Rise, FollowTrial::Land,
                                FollowTrial::Forced, FollowTrial::Regroup})
             {
