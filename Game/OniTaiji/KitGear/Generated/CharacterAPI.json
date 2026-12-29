@@ -6,6 +6,25 @@
         "Movement",
         "UpperBody"
       ],
+      "description": "翡翠が羽根を三連射する",
+      "duration": 1.5299999713897705,
+      "id": "OniTaiji.FeatherVolley",
+      "interruptible": false,
+      "ongoing": true,
+      "playerOnly": false,
+      "priority": 1,
+      "provider": "OniTaiji",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": true,
+      "channels": [
+        "Movement",
+        "UpperBody"
+      ],
       "description": "羅刹丸が三連撃を放つ",
       "duration": 0.0,
       "id": "OniTaiji.FuryCombo",

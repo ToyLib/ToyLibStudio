@@ -2,6 +2,7 @@
 #include "Momotaro.h"
 #include "InumaruRush.h"
 #include "BossActions.h"
+#include "HisuiVolley.h"
 #include "ToyLib.h"
 #include "OnigashimaScene.h"
 #include "TitleScene.h"
@@ -24,6 +25,7 @@ Application::Application() : GameApplication("OniTaiji", DisplayName, ProjectMou
     toy::kit::runtime::CharacterRegistry::AddModule("OniTaiji", RegisterStatus);
     toy::kit::runtime::CharacterRegistry::AddModule("OniTaiji", onitaiji::RegisterInumaruRush);
     toy::kit::runtime::CharacterRegistry::AddModule("OniTaiji", onitaiji::RegisterBossActions);
+    toy::kit::runtime::CharacterRegistry::AddModule("OniTaiji", onitaiji::RegisterHisuiVolley);
     Register<onitaiji::Momotaro>();
 }
 
