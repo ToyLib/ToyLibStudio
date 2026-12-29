@@ -6,9 +6,10 @@ namespace toy::kit::runtime {
 
 ActionSpec MakeFollowLeaderAction(const CharacterDesc& data)
 {
-    const auto clips = data.motions;
+    const int walk = data.motions.chase;
+    const int glide = data.flight ? data.motions.custom.at("glide") : walk;
     return {"ToyKit.FollowLeader", "リーダーの停止距離まで走る",
-        [clips, stop = character::CompanionDesc{}.stopDistance](Character& body, const ActionRequest& r) {
+        [walk, glide, stop = character::CompanionDesc{}.stopDistance](Character& body, const ActionRequest& r) {
             if (!ValidActionTarget(r.leader) || r.dt <= 0)
             {
                 return false;
@@ -22,7 +23,7 @@ ActionSpec MakeFollowLeaderAction(const CharacterDesc& data)
             }
             const float limit = distance < 0 ? stop : distance;
             MoveTowardPointXZ(body, goal, r.State().followSpeed, r.dt, limit);
-            body.PlayAnimation(clips.chase);
+            body.PlayAnimation(body.Gravity() && body.Gravity()->IsAltitudeControlled() ? glide : walk);
             return true;
         }, false, false, {}, false, {{"Movement"}}};
 }

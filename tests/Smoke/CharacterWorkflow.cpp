@@ -702,6 +702,62 @@ void CheckRoleRoute(toy::Application& app, bool writing, CharacterRole role, boo
 }
 
 // 同じ距離から動かない敵を攻撃させ、初撃と30秒間の攻撃量を比較する。
+void CheckFlyingFollow(toy::Application& app, int hz)
+{
+    const float dt = 1.f / hz;
+    toy::Actor floor(&app);
+    auto* ground = floor.CreateComponent<toy::ColliderComponent>();
+    ground->SetFlags(toy::C_GROUND);
+    ground->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-30, -1, -30), Vector3(30, 0, 120));
+    floor.ComputeWorldTransform();
+    auto resolve = [&](const std::string& id)
+    {
+        auto data = Open(oni, id);
+        auto resolver = rt::CharacterResolver::ForRuntime(DefinitionPaths(*app.GetAssetManager()), data);
+        return ResolveCharacter(resolver, data);
+    };
+    rt::CharacterRuntime hero(&app, resolve("Momotaro"), {}, nullptr);
+    auto& leader = hero.GetBody();
+    rt::CharacterRuntime ally(&app, resolve("HisuiCompanion"), {}, &leader);
+    auto& bird = ally.GetBody();
+    auto tick = [&]
+    {
+        ally.Update(dt);
+        app.GetActorManager()->Update(dt, false);
+        app.GetPhysWorld()->Step();
+        CHECK(ally.Machine().Current() == "Follow" && ally.GetBehavior()->Diagnostic().empty());
+        CHECK(!bird.IsAttacking() && !bird.IsAttackColliderActive());
+    };
+    leader.SetPosition(Vector3(0, 0, 6));
+    for (int i = 0; i < hz; ++i)
+    {
+        tick();
+    }
+    CHECK(bird.IsGrounded());
+    for (int i = 0; i < 5 * hz; ++i)
+    {
+        leader.SetPosition(Vector3(0, 0, bird.GetPosition().z + 8));
+        tick();
+        CHECK(bird.Gravity()->IsAltitudeControlled());
+    }
+    CHECK(bird.GetPosition().z > 48 && bird.MotionPlayer()->CurrentClip() == 16);
+    leader.SetPosition(Vector3(0, 0, bird.GetPosition().z + 3.5f));
+    for (int i = 0; i < hz / 4; ++i)
+    {
+        tick();
+    }
+    CHECK(bird.MotionPlayer()->CurrentClip() == 15);
+    leader.SetPosition(Vector3(0, 0, bird.GetPosition().z + 8));
+    tick();
+    CHECK(bird.MotionPlayer()->CurrentClip() == 16 && bird.Gravity()->AtAltitude());
+    for (int i = 0; i < 2 * hz; ++i)
+    {
+        tick();
+    }
+    CHECK(bird.IsGrounded() && bird.MotionPlayer()->CurrentClip() == 0);
+    CHECK(std::abs(GetDistanceXZ(bird, leader.GetPosition()) - 3.5f) < .01f);
+}
+
 enum class AllyTrial { Benchmark, ReAim, Regroup, Damage, LostTarget, Death };
 
 void CheckCompanionBattle(toy::Application& app, const std::string& id, const std::string& opponent,
@@ -822,7 +878,8 @@ void CheckCompanionBattle(toy::Application& app, const std::string& id, const st
     }
     bool moved{}, recovered{};
     int interrupted{}, flights{};
-    for (int frame = 1; frame <= (trial == AllyTrial::Benchmark ? 30 : 3) * hz; ++frame)
+    const int seconds = trial == AllyTrial::Benchmark ? 30 : trial == AllyTrial::Regroup ? 6 : 3;
+    for (int frame = 1; frame <= seconds * hz; ++frame)
     {
         const auto before = target.GetStatus()->hp;
         const bool grounded = body.IsGrounded();
@@ -884,7 +941,7 @@ void CheckCompanionBattle(toy::Application& app, const std::string& id, const st
             CHECK(moved && recovered && flights == 2 && damage == 3);
             return;
         }
-        CHECK(moved && flights == 1 && !body.Gravity()->IsAltitudeControlled());
+        CHECK(moved && flights == (trial == AllyTrial::Regroup ? 2 : 1) && !body.Gravity()->IsAltitudeControlled());
         if (trial == AllyTrial::Death)
         {
             CHECK(body.IsDefeated() && damage == 0);
@@ -1717,6 +1774,7 @@ struct Workflow : toy::Application
         }
         for (int hz : {20, 60})
         {
+            CheckFlyingFollow(*this, hz);
             for (float distance : {2.f, 3.f, 5.f, 6.f, 8.f, 10.f, 11.f})
             {
                 CheckCompanionBattle(*this, "HisuiCompanion", "Orc", hz, distance, AllyTrial::ReAim);
