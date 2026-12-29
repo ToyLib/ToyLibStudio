@@ -57,13 +57,18 @@
     },
     {
       "id": "growth",
-      "next": "departure",
+      "next": "curse",
       "text": "桃太郎はスクスク育って、\nやがて強い男の子になりました。"
+    },
+    {
+      "id": "curse",
+      "next": "departure",
+      "text": "ある日、鬼の呪いで、山や野のけものたちが暴れだしました。\n桃太郎は呪いを解こうと、鬼ヶ島へ旅立ちました。"
     },
     {
       "id": "departure",
       "next": "bundle",
-      "text": "そしてある日、鬼ヶ島へ向かう桃太郎は、\n雨の降る草原で師匠に会いました。"
+      "text": "旅の途中、桃太郎は、\n雨の降る草原で師匠に会いました。"
     },
     {
       "camera": {
@@ -161,8 +166,14 @@
         "id": "Clear"
       },
       "id": "farewell",
+      "next": "keep",
       "speaker": "桃太郎",
       "text": "はい！　じゃあ、帰りの分も、もう一つ。"
+    },
+    {
+      "id": "keep",
+      "speaker": "師匠",
+      "text": "ほっほっ。こっちは大事にしまっておこう。"
     }
   ],
   "start": "story"
