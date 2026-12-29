@@ -1,7 +1,7 @@
 #include "../Entry.h"
 #include "Momotaro.h"
 #include "InumaruRush.h"
-#include "RasetsumaruActions.h"
+#include "BossActions.h"
 #include "ToyLib.h"
 #include "OnigashimaScene.h"
 #include "MountainScene.h"
@@ -24,7 +24,7 @@ Application::Application() : GameApplication("OniTaiji", DisplayName, ProjectMou
     // ここでは登録関数を渡す。個体ごとの初期化は ToyKit が CharacterRuntime を構築するときに行う。
     toy::kit::runtime::CharacterRegistry::AddModule("OniTaiji", RegisterStatus);
     toy::kit::runtime::CharacterRegistry::AddModule("OniTaiji", onitaiji::RegisterInumaruRush);
-    toy::kit::runtime::CharacterRegistry::AddModule("OniTaiji", onitaiji::RegisterRasetsumaruActions);
+    toy::kit::runtime::CharacterRegistry::AddModule("OniTaiji", onitaiji::RegisterBossActions);
     Register<onitaiji::Momotaro>();
 }
 

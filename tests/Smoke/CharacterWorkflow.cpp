@@ -255,6 +255,73 @@ void CheckBossDecisions(toy::Application& app)
     CHECK(!body.IsAttackColliderActive() && enemy.Machine().Current() != "Battle");
 }
 
+void CheckSarukichi(toy::Application& app)
+{
+    const auto data = Open(oni, "Sarukichi");
+    auto hero = MakeCharacterCreateInfo(Open(oni, "Momotaro"));
+    hero.colliderFlags = toy::C_PLAYER_TEAM | toy::C_BODY;
+    hero.useGravity = false;
+    Character player(&app, hero);
+    player.SetPosition(Vector3(0, 0, 2.15f));
+    auto resolver = rt::CharacterResolver::ForRuntime(DefinitionPaths(*app.GetAssetManager()), data);
+    rt::CharacterRuntime enemy(&app, ResolveCharacter(resolver, data), {}, &player);
+    auto& body = enemy.GetBody();
+    body.GetActorHandle().Resolve()->GetComponent<toy::GravityComponent>()->SetTickEnabled(false);
+    enemy.Request({rt::Operation::Change, "Battle"});
+    int hits{};
+    player.OnAttackReceived().Connect([&](const auto&) { ++hits; });
+    auto tick = [&]
+    {
+        enemy.Update(1.f / 60.f);
+        app.GetPhysWorld()->Step();
+        app.GetActorManager()->Update(1.f / 60.f, false);
+    };
+    const auto attack = [&](int clip, float range, bool dodge)
+    {
+        player.SetPosition(body.GetPosition() + Vector3(0, 0, range));
+        for (int i = 0; i < 240 && !body.IsAttacking(); ++i)
+        {
+            tick();
+        }
+        CHECK(body.IsAttacking() && body.MotionPlayer()->CurrentClip() == clip);
+        hits = 0;
+        int windows{};
+        bool active{};
+        for (int i = 0; i < 180 && body.IsAttacking(); ++i)
+        {
+            tick();
+            if (body.IsAttackColliderActive() && !active)
+            {
+                ++windows;
+            }
+            active = body.IsAttackColliderActive();
+            if (dodge && hits == 1)
+            {
+                player.SetPosition(body.GetPosition() + Vector3(4, 0, 0));
+            }
+        }
+        CHECK(!active && !body.IsAttacking() && windows == (clip == 3 ? 3 : 1));
+        return hits;
+    };
+    CHECK(attack(3, 2.15f, false) == 3);
+    CHECK(attack(5, 2.15f, false) == 1);
+    CHECK(attack(4, 1.65f, false) == 1);
+    CHECK(attack(5, 1.65f, false) == 1);
+    CHECK(attack(3, 2.15f, true) == 1);
+    for (int damage : {10, 10000})
+    {
+        player.SetPosition(body.GetPosition() + Vector3(0, 0, 2.f));
+        for (int i = 0; i < 300 && !body.IsAttackColliderActive(); ++i)
+        {
+            tick();
+        }
+        CHECK(body.IsAttackColliderActive());
+        body.ReceiveHit({{"damage", damage}});
+        tick();
+        CHECK(!body.IsAttackColliderActive() && body.IsDefeated() == (damage == 10000));
+    }
+}
+
 void CheckBossCombat(toy::Application& app)
 {
     const auto boss = Open(oni, "Rasetsumaru");
@@ -1267,6 +1334,7 @@ struct Workflow : toy::Application
         CheckInumaruRush(*this);
         CheckBossCombat(*this);
         CheckBossDecisions(*this);
+        CheckSarukichi(*this);
         // Designer と本編が同じ探索・戦闘用の Lua を読み込むことを確認する。
         {
             BehaviorIndex index;

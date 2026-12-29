@@ -77,7 +77,7 @@ ctx:trait("healthRatio") が初めて 0.5 以下になったら、実行中の�
 
 ### Phase 1
 
-[RasetsumaruActions.h](../../../Game/OniTaiji/src/RasetsumaruActions.h) で OniTaiji.Sweep と OniTaiji.OverheadSmash を登録する。羅刹丸の敵定義に対してのみモデルのクリップ名と最初の有効区間を解決し、実行時に対象と開始距離を確認する。技を使うグラフで必要なモーションや区間が欠けていれば、未接続のアクションとして生成を拒否する。開始時に向きを固定し、中断は AttackAction の終了処理に任せる。
+[BossActions.h](../../../Game/OniTaiji/src/BossActions.h) で OniTaiji.Sweep と OniTaiji.OverheadSmash を登録する。羅刹丸の敵定義に対してのみモデルのクリップ名と最初の有効区間を解決し、実行時に対象と開始距離を確認する。技を使うグラフで必要なモーションや区間が欠けていれば、未接続のアクションとして生成を拒否する。開始時に向きを固定し、中断は AttackAction の終了処理に任せる。
 
 ### Phase 2
 

@@ -54,18 +54,18 @@
   "combat": {
     "hitboxes": [
       {
-        "id": "attack",
-        "bone": "",
+        "id": "staff",
+        "bone": "Staff",
         "box": {
           "offset": [
             0,
             0,
-            2
+            0
           ],
           "scale": [
-            1,
-            1.85,
-            2
+            0.54,
+            3.96,
+            0.54
           ]
         }
       }
@@ -77,7 +77,49 @@
       "distance": 3.0,
       "duration": 0.30000001192092896,
       "enabled": true
-    }
+    },
+    "windows": [
+      {
+        "clip": 3,
+        "start": 0.22,
+        "end": 0.34,
+        "hitboxes": [
+          "staff"
+        ]
+      },
+      {
+        "clip": 3,
+        "start": 0.425,
+        "end": 0.505,
+        "hitboxes": [
+          "staff"
+        ]
+      },
+      {
+        "clip": 3,
+        "start": 0.615,
+        "end": 0.79,
+        "hitboxes": [
+          "staff"
+        ]
+      },
+      {
+        "clip": 4,
+        "start": 0.22,
+        "end": 0.68,
+        "hitboxes": [
+          "staff"
+        ]
+      },
+      {
+        "clip": 5,
+        "start": 0.475,
+        "end": 0.63,
+        "hitboxes": [
+          "staff"
+        ]
+      }
+    ]
   },
   "enableGroundPose": false,
   "footstepSound": "",
