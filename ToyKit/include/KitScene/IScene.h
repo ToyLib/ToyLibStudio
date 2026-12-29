@@ -230,6 +230,11 @@ public:
         return next;
     }
 
+    // 配置 ID で実行中の個体を取得。未配置・退場済みなら空。
+    TargetHandle PlacedPrefab(const std::string& id) const;
+    ActorHandle PlacedActor(const std::string& id) const;
+    bool SetPlacementActive(const std::string& id, bool active);
+
     struct PreviewTransform
     {
         Vector3 position;
@@ -592,6 +597,13 @@ private:
     void DestroyAllActors();
     
     std::unordered_map<const Vector3*, PreviewTarget> mPreviewTargets;
+    struct PlacedInstance
+    {
+        ActorHandle actor;
+        TargetHandle prefab;
+    };
+    std::map<std::string, PlacedInstance> mPlaced;
+    void BindInstance(const PlacementDesc& item, ActorHandle actor, TargetHandle prefab = {});
     RequestChangeFn mRequestChange;
     std::unique_ptr<ProjectDefaults> mStandaloneDefaults;
     class GameFlow* mFlow{};

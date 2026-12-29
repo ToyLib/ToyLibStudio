@@ -118,3 +118,7 @@ protected:
 通常の行は `routes` を 1 件、選択肢がある行は選択肢と同じ件数だけ指定します。終了する行は `.routes = {{}}` と書けます。不正な台本や同一シーンでの C++ 登録の重複は登録時に例外になります。
 
 会話表示を独自に管理する場合は `ScenarioPlayer::Play()` に `ScenarioDesc` を直接渡すこともできます。
+
+## 配置 ID で個体を操作する
+
+`IScene::PlacedActor(id)` と `PlacedPrefab(id)` は Layout の targetId に対応するハンドルを返します。使用時に Resolve() を確認してください。Actor のみの配置では Prefab は空です。`SetPlacementActive(id, active)` はメッシュの表示とコライダーを一緒に切り替えます。どちらかが見つからない場合は変更せず false を返します。配置座標をキーにした FindPreviewTarget は編集時のプレビュー用です。

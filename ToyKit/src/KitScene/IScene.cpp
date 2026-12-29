@@ -453,6 +453,7 @@ void IScene::Unload()
 
     mLayoutPlayerDefault.reset();
     mPlayerRequiresCombat = false;
+    mPlaced.clear();
     mPreviewTargets.clear();
     UnloadScene();
     mConnections.clear();

@@ -557,8 +557,7 @@ void FieldScene::UpdateBeacons()
         {
             continue;
         }
-        const auto* target = FindPreviewTarget(item.position);
-        if (auto* body = target ? target->prefab.Resolve() : nullptr)
+        if (auto* body = PlacedPrefab(item.targetId).Resolve())
         {
             PlayParticle("Fire", body->GetPosition(), 1.f);
             mLit.insert(item.targetId);

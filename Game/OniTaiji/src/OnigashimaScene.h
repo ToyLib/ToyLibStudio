@@ -1,8 +1,6 @@
 #pragma once
 
 #include "FieldScene.h"
-#include "Graphics/Mesh/MeshComponent.h"
-#include "Physics/ColliderComponent.h"
 #include "KitUI/HUD/HudWidgets.h"
 
 namespace onitaiji {
@@ -84,24 +82,11 @@ public:
 private:
     void OpenGate()
     {
-        for (const auto& item : GetSceneLayoutDesc()->staticObjects)
+        if (SetPlacementActive("OniGate", false))
         {
-            if (item.targetId != "OniGate")
-            {
-                continue;
-            }
-            const auto* target = FindPreviewTarget(item.position);
-            auto* door = target ? target->actor.Resolve() : nullptr;
-            auto* wall = door ? door->GetComponent<toy::ColliderComponent>() : nullptr;
-            auto* mesh = door ? door->GetComponent<toy::MeshComponent>() : nullptr;
-            if (wall && mesh)
-            {
-                wall->SetEnabled(false);
-                mesh->SetVisible(false);
-                mGateOpen = true;
-                mSnapshot = *bag;
-                return;
-            }
+            mGateOpen = true;
+            mSnapshot = *bag;
+            return;
         }
         mFinished = true;
         ShowResult({.title = "鬼門を開けません", .titleScene = "Title"});
@@ -118,8 +103,7 @@ private:
             const auto& layout = *GetSceneLayoutDesc();
             for (const auto& item : layout.companions)
             {
-                const auto* target = FindPreviewTarget(item.position);
-                auto* ally = target ? target->prefab.Resolve() : nullptr;
+                auto* ally = PlacedPrefab(item.targetId).Resolve();
                 Vector3 gate(item.position.x * .65f, 0, 7);
                 if (ally && SnapToTop(gate))
                 {

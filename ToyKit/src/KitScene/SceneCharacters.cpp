@@ -109,6 +109,10 @@ void SceneCharacters::PlaceCharacter(Prefab& body, const PlacementDesc& item)
     }
     mScene.GetStage().ConstrainToPlayArea(body);
     mScene.BindPreview(item.position, &body);
+    if (!item.targetId.empty())
+    {
+        mScene.mPlaced[item.targetId] = {body.GetActorHandle(), body.GetTargetHandle()};
+    }
 }
 
 void SceneCharacters::SetPlayer(Prefab& body, bool placed)
