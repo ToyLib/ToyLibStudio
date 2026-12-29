@@ -49,7 +49,7 @@ app.GetPhysWorld()->SetCollisionRules(rules);
 
 `Raycast()` が成功した場合、`RaycastHit` から衝突点、法線、距離を参照できます。対象は `hit.collider.Resolve()` で確認します。
 
-移動コンポーネントは通常移動、ロックオン中の旋回、エージェント移動で地形を確認します。45度を超える急斜面に落下した場合は接地状態にせず、重力処理で地表に沿って下ります。直接の `SetPosition` はワープにも使うため経路を検査しません。
+移動コンポーネントは通常移動、ロックオン中の旋回、エージェント移動で地形を確認します。足裏5点中3点の支持がない場合、中央で地形への貫通を防いでも接地やジャンプは許可しません。45度を超える急斜面に落下した場合は接地状態にせず、重力処理で地表に沿って下ります。直接の `SetPosition` はワープにも使うため経路を検査しません。
 
 [PhysWorld.h](../../../ToyLib/include/Physics/PhysWorld.h) · [GravityComponent.h](../../../ToyLib/include/Physics/GravityComponent.h) · [SensorComponent.h](../../../ToyLib/include/Physics/SensorComponent.h)
 

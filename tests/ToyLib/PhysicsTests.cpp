@@ -287,6 +287,18 @@ void TerrainSlopeMotion()
         CHECK(!gravity->IsGrounded());
     }
     CHECK(actor.GetPosition().x < 1.9f);
+
+    // 中央しか支えられない尾根は貫通を防ぐが、ジャンプの足場にはしない。
+    world.Terrain().SetPolygons({{Vector3(-.2f, 0, -.2f), Vector3(.2f, 0, -.2f), Vector3(0, 0, .2f)}});
+    place(0, .1f);
+    for (int i = 0; i < 30; ++i)
+    {
+        gravity->OnUpdate(1.f / 60.f);
+    }
+    CHECK(actor.GetPosition().y >= 1.f);
+    CHECK(!gravity->IsGrounded());
+    gravity->Jump();
+    CHECK(gravity->GetVelocityY() <= 0.f);
 }
 
 void FootSupport()

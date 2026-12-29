@@ -397,15 +397,17 @@ bool Character::MoveUntilWall(Vector3 step)
     {
         step = direction * std::max(0.0f, (hitPos - center).Length() - radius);
     }
+    const auto goal = GetPosition() + step;
     if (!mAgentMove && mGravity)
     {
-        const auto goal = GetPosition() + step;
-        const auto limited = toy::GravityComponent::LimitTerrainMove(*GetActor(), goal);
-        SetPosition(limited);
-        return !blocked && (goal - limited).LengthSq() < Math::NearZeroEpsilon;
+        SetPosition(toy::GravityComponent::LimitTerrainMove(*GetActor(), goal));
     }
-    MoveByXZ(*this, step);
-    return !blocked;
+    else
+    {
+        MoveByXZ(*this, step);
+    }
+    // エージェント側で地形に止められた場合も踏み込みや吹き飛ばしを打ち切る。
+    return !blocked && (goal - GetPosition()).LengthSq() < Math::NearZeroEpsilon;
 }
 
 bool Character::PlayAttack(int clipIndex, int returnClipIndex, AttackTiming timing, toy::AnimFlags flags,
