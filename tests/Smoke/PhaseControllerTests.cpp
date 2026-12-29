@@ -149,6 +149,24 @@ int main()
 
     CheckField("Field", "MasterTalk");
     CheckField("Snow", "SnowMasterTalk");
+    {
+        const auto mountain = ReadPhases("Game/OniTaiji/KitGear/Scenes/Mountain/Phases.json");
+        CHECK(ParsePhases(PhasesJson(mountain)) == mountain);
+        PhaseController phases;
+        phases.Start(mountain);
+        CHECK(phases.State()->Spawner("SarukichiBoss") == SpawnerState::Inactive);
+        CHECK(phases.State()->Present("Master") && !phases.HandleEvent(death));
+        CHECK(phases.HandleEvent({.name = "OniTaiji.StartMountainDuel"}));
+        CHECK(!phases.State()->Present("Master"));
+        CHECK(phases.State()->Spawner("SarukichiBoss") == SpawnerState::Once);
+        CHECK(phases.State()->Spawner("LowerPath") == SpawnerState::ExitStage);
+        CHECK(phases.State()->Spawner("UpperPath") == SpawnerState::ExitStage);
+        CHECK(!phases.HandleEvent({.name = "Character.Exited", .payload = {{"role", "Enemy"}}}));
+        CHECK(!phases.HandleEvent(death));
+        CHECK(phases.HandleEvent({.name = "OniTaiji.SarukichiDefeated"}));
+        CHECK(phases.Current() == "MasterEvent" && phases.State()->Present("Master"));
+        CHECK(!phases.HandleEvent({.name = "OniTaiji.StartMountainDuel"}));
+    }
     auto ordered = ParsePhases(R"({"initial":"A","phases":{"A":{"transitions":[
         {"event":"Test.Z","next":"A"},{"event":"Character.Died","filter":{"role":"Enemy"},"count":2,"next":"A"},{"event":"Test.A","next":"A"}]}}})");
     ordered.phases.at("A").SetState("Guide", NPCState::ExitStage);

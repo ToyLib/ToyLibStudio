@@ -42,6 +42,28 @@ int main(int argc, char** argv)
     mount.directories[DefinitionPaths::Characters] = actorDir.filename();
     assets.Mount(DefinitionPaths::Root, temp, mount.directories);
     const std::string_view mode = argc > 2 ? argv[2] : "";
+    const bool missing = mode == "--mountain-missing";
+    const bool defeat = mode == "--mountain-loss";
+    const bool draw = mode == "--mountain-draw";
+    const bool mountainStart = mode == "--mountain" || missing || defeat || draw;
+    if (mountainStart)
+    {
+        const DefinitionPaths project(assets);
+        const auto file = project.Source(DefinitionPaths::ScenePath("Mountain", DefinitionPaths::SceneFile::Layout));
+        auto layout = LoadSceneLayout(file.string());
+        CHECK(layout && SaveSceneLayout(project, *layout, layout->desc));
+        auto saved = LoadSceneLayout(file.string());
+        CHECK(saved && saved->desc == layout->desc && saved->desc.grounds.size() == 1 && saved->desc.grounds.front().terrain ==
+              "Definitions/Terrain/Mountain.terrain.json");
+        if (missing)
+        {
+            // 一時コピーで生成を抑止し、開戦後のエラー処理を確認する。
+            PhaseFile phases;
+            phases.Open(project, file.parent_path());
+            phases.data.phases.at("MidBoss").spawners.erase("SarukichiBoss");
+            phases.Save(project, ProjectEvents(project));
+        }
+    }
     const int peachCount = mode == "--peach100" ? 100 : 3;
     if (peachCount == 100)
     {
@@ -79,7 +101,7 @@ int main(int argc, char** argv)
         CHECK(!available.HasScene("Story") && !available.HasScene("FieldGround"));
         selectorCalled = true;
         CHECK(available.HasScene("Mountain"));
-        return mode == "--mountain" ? std::string("Mountain") : std::string{};
+        return mountainStart ? std::string("Mountain") : std::string{};
     });
     CHECK(app.Initialize() && selectorCalled);
     auto& flow = app.GetGameFlow();
@@ -144,12 +166,40 @@ int main(int argc, char** argv)
         CHECK(selected);
         for (int i = 0; i < 10 && flow.IsSceneReady(); ++i) step();
     };
+    // 壁判定と重力を有効にして登山口と峠の間を往復する。
+    auto walkMountain = [&](Character& hero, bool uphill)
+    {
+        int frames{};
+        for (int i = 0; i <= 33; ++i)
+        {
+            const int z = uphill ? 46 - i * 2 : -20 + i * 2;
+            const float x = z > -18 ? 12.f * std::sin((46 - z) * Math::Pi / 32.f) : float(-18 - z);
+            bool reached{};
+            do
+            {
+                reached = hero.WalkToward(Vector3(x, 0, float(z)), 9.f, .05f);
+                ++frames;
+                CHECK(frames < 600);
+                step();
+            } while (!reached);
+        }
+        CHECK(std::abs(hero.GetPosition().y - (uphill ? 16.f : 0.f)) < 1.f);
+        std::cout << (uphill ? "Mountain climb " : "Mountain descent ") << frames * .05f << " s" << std::endl;
+    };
     auto fightSarukichi = [&]
     {
         auto* mountain = dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene());
         CHECK(mountain && master(mountain));
-        auto* hero = mountain->PartyMembers().front().Resolve();
-        hero->SetPosition(master(mountain)->GetPosition());
+        auto* hero = dynamic_cast<Character*>(mountain->PartyMembers().front().Resolve());
+        CHECK(hero);
+        if (mode == "--mountain")
+        {
+            walkMountain(*hero, true);
+        }
+        else
+        {
+            hero->SetPosition(master(mountain)->GetPosition());
+        }
         for (int i = 0; i < 18; ++i)
         {
             step();
@@ -166,17 +216,35 @@ int main(int argc, char** argv)
         }
         CHECK(mountain->Phases().Current() == "MidBoss" && !master(mountain));
         auto live = enemies();
+        if (missing)
+        {
+            auto* result = dynamic_cast<toy::ChoiceListActor*>(ui->GetTop());
+            CHECK(live.empty() && result && result->GetItemCount() == 1);
+            confirm();
+            return;
+        }
         CHECK(live.size() == 1);
         auto* monkey = dynamic_cast<Character*>(live.front().Resolve());
         CHECK(monkey && monkey->DefinitionId() == "Sarukichi");
-        monkey->ReceiveHit({{"damage", 10000}});
+        if (!defeat)
+        {
+            monkey->ReceiveHit({{"damage", 10000}});
+            CHECK(monkey->IsDefeated());
+        }
+        if (draw || defeat)
+        {
+            hero->ReceiveHit({{"damage", 10000}});
+            CHECK(hero->IsDefeated());
+            step();
+            return;
+        }
         for (int i = 0; i < 20; ++i)
         {
             step();
         }
         CHECK(mountain->Phases().Current() == "MasterEvent" && master(mountain) && enemies().empty());
     };
-    if (mode == "--mountain")
+    if (mountainStart)
     {
         auto* mountain = dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene());
         CHECK(mountain && !mountain->LayoutBlocked() && mountain->Phases().Current() == "Exploration");
@@ -191,11 +259,28 @@ int main(int argc, char** argv)
             CHECK(std::abs(ground.y - 16.f * t * t * (3.f - 2.f * t)) < .25f);
         }
         fightSarukichi();
-        chooseTravel(1);
-        CHECK(enemies().empty());
-        chooseTravel(0);
-        ready();
-        CHECK(flow.CurrentRegisteredID() == "Snow" && flow.CurrentScene()->Phases().Current() == "Exploration");
+        if (missing || defeat || draw)
+        {
+            ready();
+            CHECK(flow.CurrentRegisteredID() == "Title");
+        }
+        else
+        {
+            chooseTravel(1);
+            CHECK(enemies().empty());
+            auto* hero = dynamic_cast<Character*>(mountain->PartyMembers().front().Resolve());
+            CHECK(hero);
+            walkMountain(*hero, false);
+            walkMountain(*hero, true);
+            for (int i = 0; i < 15; ++i)
+            {
+                step();
+            }
+            CHECK(enemies().empty());
+            chooseTravel(0);
+            ready();
+            CHECK(flow.CurrentRegisteredID() == "Snow" && flow.CurrentScene()->Phases().Current() == "Exploration");
+        }
         app.Shutdown();
         fs::remove_all(temp);
         std::cout << "Mountain terrain passed" << std::endl;
