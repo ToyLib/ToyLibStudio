@@ -54,6 +54,8 @@
 | 山岳 | 妖雉（キジ） | 飛行して遠距離から援護する |
 | 鬼ヶ島 | 鬼の大将 | 桃太郎、犬・猿・キジ、師匠で挑む最終決戦 |
 
+[羅刹丸のボスAIと鬼ヶ島の実装計画](onitaiji-rasetsumaru.md) では、山岳の完成に先立って決戦を単独で検証する。
+
 鬼ヶ島には [現 Field の地形と海面設定](../../../Game/OniTaiji/KitGear/Scenes/Field/Layout.json) を流用する。草原の導入を残せるよう、`ToyKit/Terrain/Field.glb` を共有し、配置と環境は別シーンに分ける。海岸から石垣と松明をたどって鬼の砦へ進む。砦は [Prefab 計画](object-prefabs.md) と合わせ、Medieval Village MegaKit の部材で試す。砂漠は追加ステージの候補として残す。
 
 ## ToyKit の開発で確かめたいこと
