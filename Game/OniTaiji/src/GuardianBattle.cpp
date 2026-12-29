@@ -38,8 +38,11 @@ void FieldScene::BindGuardian()
         mGuardian = &guardian;
         ConnectSlot(toy::kit::Events::Scenario::Finished, [this](const toy::kit::Event& event)
         {
-            if (std::get<std::string>(event.payload.at("eventID")) == mGuardian->scenario)
+            // 行き先のイベントより先に届く会話終了通知で、見送りを含めて加入を確定する。
+            if (mDefeated && !mGreetingSkipped && Phases().Current() == "MasterEvent"
+                && std::get<std::string>(event.payload.at("eventID")) == mGuardian->scenario)
             {
+                mGuardians->Recruit(mGuardian->id);
                 SkipRecruitmentGreeting();
             }
         });
@@ -84,7 +87,7 @@ void FieldScene::UpdateGuardian(float dt)
     if (mDefeated)
     {
         mFinished = true;
-        if (!mGuardians->Recruit(mGuardian->id))
+        if (mGuardians->Has(mGuardian->id))
         {
             SkipRecruitmentGreeting();
         }
