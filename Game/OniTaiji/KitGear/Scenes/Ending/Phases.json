@@ -4,7 +4,10 @@
     "Return": {
       "npcs": {
         "Momotaro": "Present",
-        "Master": "Present"
+        "Master": "Present",
+        "InumaruCompanion": "Present",
+        "HisuiCompanion": "Present",
+        "SarukichiCompanion": "Present"
       },
       "events": [
         {

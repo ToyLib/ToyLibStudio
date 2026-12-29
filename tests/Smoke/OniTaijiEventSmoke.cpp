@@ -1116,6 +1116,7 @@ int main(int argc, char** argv)
         for (const auto& guardian : onitaiji::kGuardians)
         {
             CHECK(app.Recruits().Has(guardian.id));
+            CHECK(ending->PlacedPrefab(guardian.companion).Resolve());
         }
         for (int i = 0; i < 120 && !dynamic_cast<toy::MessageBoxActor*>(ui->GetTop()); ++i)
         {

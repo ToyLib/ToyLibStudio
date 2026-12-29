@@ -34,6 +34,9 @@ class EndingScene final : public StoryScene
 public:
     static constexpr auto SceneID{"Ending"};
     EndingScene() : StoryScene(SceneID) {}
+
+protected:
+    void DefineWorld() override;
 };
 
 } // namespace onitaiji

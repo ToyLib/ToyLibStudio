@@ -1,7 +1,80 @@
 {
   "eventID": "Homecoming",
-  "start": "end",
+  "start": "village",
   "nodes": [
-    {"id": "end", "text": "めでたし、めでたし。"}
+    {
+      "id": "village",
+      "text": "見えたわ！　村の入り口で、\nおじいさんとおばあさんが手を振ってる！",
+      "speaker": "翡翠",
+      "next": "scent"
+    },
+    {
+      "id": "scent",
+      "text": "くん、くん……あれっ？　ばあさまのきびだんごの匂いだ。\nそれも、すぐそばだよ！",
+      "speaker": "犬丸",
+      "next": "bundle"
+    },
+    {
+      "id": "bundle",
+      "text": "ほれ、桃太郎。\nおぬしがくれた、帰りの分じゃ。",
+      "speaker": "師匠",
+      "camera": {
+        "position": "MasterCloseUp",
+        "lookAt": {
+          "actor": "Master",
+          "marker": "Camera"
+        },
+        "duration": 0.75
+      },
+      "next": "surprise"
+    },
+    {
+      "id": "surprise",
+      "text": "まだ取っておいてくれたんですか！",
+      "speaker": "桃太郎",
+      "camera": {
+        "position": "HeroCloseUp",
+        "lookAt": {
+          "actor": "Momotaro",
+          "marker": "Camera"
+        },
+        "duration": 0.75
+      },
+      "next": "share"
+    },
+    {
+      "id": "share",
+      "text": "今度は半分こじゃ足りねえな。\nひい、ふう……五つに分けようぜ！",
+      "speaker": "猿吉",
+      "camera": {
+        "position": "Departure",
+        "lookAt": {
+          "actor": "Momotaro",
+          "marker": "Camera",
+          "offset": [
+            0,
+            -0.55,
+            -1.25
+          ]
+        },
+        "duration": 0.75
+      },
+      "next": "home"
+    },
+    {
+      "id": "home",
+      "text": "うん！　……あっ、じいさまー！　ばあさまー！\nただいま！",
+      "speaker": "桃太郎",
+      "next": "story"
+    },
+    {
+      "id": "story",
+      "text": "こうして桃太郎は、三人の仲間と師匠といっしょに、\n村へ帰ってきました。",
+      "next": "end"
+    },
+    {
+      "id": "end",
+      "text": "めでたし、めでたし。"
+    }
   ]
 }
