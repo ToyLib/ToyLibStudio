@@ -153,6 +153,24 @@
       "walkOffset": false
     },
     {
+      "cancelOnDamage": false,
+      "channels": [
+        "Movement"
+      ],
+      "description": "射線が遮られた時だけ横滑空を開始する",
+      "duration": 0.0,
+      "id": "OniTaiji.SeekVolleyPath",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "OniTaiji",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": true
+    },
+    {
       "cancelOnDamage": true,
       "channels": [
         "Movement",
@@ -230,7 +248,7 @@
     {
       "cancelOnDamage": false,
       "channels": [],
-      "description": "羽根の再使用待ちの間だけ滞空する",
+      "description": "仲間は羽根の再使用待ちに滞空し、敵は着地硬直中に対象を見守る",
       "duration": 0.0,
       "id": "OniTaiji.WaitVolley",
       "interruptible": true,

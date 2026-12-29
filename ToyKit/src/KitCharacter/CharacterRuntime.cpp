@@ -7,6 +7,41 @@
 
 namespace toy::kit::runtime {
 
+namespace {
+
+// Lua の ToyKit.Utilities.Flight に公開する状態値。
+enum class FlightPhase { Grounded = 0, Adjusting = 1, AtAltitude = 2, Descending = 3 };
+
+FlightPhase ReadFlightPhase(const GravityComponent& gravity)
+{
+    if (gravity.IsGrounded())
+    {
+        return FlightPhase::Grounded;
+    }
+    if (gravity.AtAltitude())
+    {
+        return FlightPhase::AtAltitude;
+    }
+    return gravity.IsAltitudeControlled() && !gravity.IsLanding()
+        ? FlightPhase::Adjusting : FlightPhase::Descending;
+}
+
+enum class FlightEnd { Land, Release };
+
+void EndFlight(GravityComponent& gravity, FlightEnd end)
+{
+    if (end == FlightEnd::Release)
+    {
+        gravity.StopAltitudeControl();
+    }
+    else if (gravity.IsAltitudeControlled() && !gravity.IsLanding())
+    {
+        gravity.BeginLanding();
+    }
+}
+
+} // namespace
+
 void CharacterStateMachine::Start(std::string initial, std::set<std::string> ids, Notify callback)
 {
     if (!frames.empty() || !ids.contains(initial))
@@ -153,6 +188,7 @@ CharacterRuntime::CharacterRuntime(Application* app, CharacterAsset asset,
         character::BindPlayerCamera(app, body);
     }
     settings = definition.agent;
+    mFlyingCompanion = data.role == CharacterRole::Companion && data.flight.has_value();
     if (data.role == CharacterRole::Enemy || data.role == CharacterRole::Companion)
     {
         ConfigureCombat(data, targeting, target, data.role == CharacterRole::Companion
@@ -160,23 +196,16 @@ CharacterRuntime::CharacterRuntime(Application* app, CharacterAsset asset,
     }
     if (data.flight && body.Gravity())
     {
-        context.traits["flight"] = 0.f;
+        context.traits["flight"] = static_cast<float>(ReadFlightPhase(*body.Gravity()));
         body.OnDamaged().Connect([this](const DamageEvent&)
         {
-            if (body.IsDefeated())
-            {
-                body.Gravity()->StopAltitudeControl();
-            }
-            else
-            {
-                body.Gravity()->BeginLanding();
-            }
+            EndFlight(*body.Gravity(), body.IsDefeated() ? FlightEnd::Release : FlightEnd::Land);
         });
         body.OnDespawnStarted().Connect([this](const auto&)
         {
-            body.Gravity()->StopAltitudeControl();
+            EndFlight(*body.Gravity(), FlightEnd::Release);
         });
-        const auto support = data.role == CharacterRole::Companion
+        const auto support = mFlyingCompanion
             ? body.mCollider->GetFlags() & (C_WALL | C_GROUND) : 0u;
         residents.push_back({{}, [this, support, land = data.motions.custom.at("land")](float)
         {
@@ -273,7 +302,7 @@ CharacterRuntime::CharacterRuntime(Application* app, CharacterAsset asset,
                 }
                 else
                 {
-                    gravity->BeginLanding();
+                    EndFlight(*gravity, FlightEnd::Land);
                 }
             }
             context.events.clear();
@@ -503,13 +532,12 @@ void CharacterRuntime::Advance(float dt, bool runAgent)
         if ((!body.IsMovable() || body.IsPlayingAnimationOnce()) && !context.events.contains(Events::Character::ExitRequested))
         {
             // 空中で攻撃中の仲間も合流距離を監視し、次弾の判定より先に降下を開始する。
-            if (body.IsAttacking() && body.Gravity() && body.Gravity()->IsAltitudeControlled() &&
-                context.traits.contains("leaderDistance"))
+            if (mFlyingCompanion && body.IsAttacking() && body.Gravity() && body.Gravity()->IsAltitudeControlled())
             {
                 sense(dt);
                 if (regrouping)
                 {
-                    body.Gravity()->BeginLanding();
+                    EndFlight(*body.Gravity(), FlightEnd::Land);
                 }
             }
             // 新しい判断は待つが、攻撃の発動通知と常駐処理はこのフレームに進める。
@@ -558,8 +586,7 @@ void CharacterRuntime::Advance(float dt, bool runAgent)
     if (auto it = context.traits.find("flight"); it != context.traits.end())
     {
         const auto* gravity = body.Gravity();
-        it->second = gravity->IsGrounded() ? 0.f : gravity->AtAltitude() ? 2.f :
-            gravity->IsAltitudeControlled() && !gravity->IsLanding() ? 1.f : 3.f;
+        it->second = static_cast<float>(ReadFlightPhase(*gravity));
         // 昇降中は移動の要求を受けず、遷移と常駐処理は止めない。
         if (gravity->IsAltitudeControlled() && !gravity->AtAltitude())
         {

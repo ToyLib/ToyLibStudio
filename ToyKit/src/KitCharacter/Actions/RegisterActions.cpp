@@ -82,7 +82,7 @@ void RegisterCombatActions(CharacterRegistry& registry, const CharacterDesc& dat
             return body.Gravity() && body.Gravity()->AtAltitude();
         };
         registry.RegisterAction(std::move(hover));
-        auto glide = MakeStrafeAction(airborne);
+        auto glide = MakeStrafeAction(airborne, true);
         glide.id = "ToyKit.Glide";
         glide.description = "高度を維持して横へ滑空する";
         glide.canStart = [](const Character& body, const ActionRequest&)

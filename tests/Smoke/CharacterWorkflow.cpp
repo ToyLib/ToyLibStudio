@@ -929,6 +929,25 @@ void CheckFlyingFollow(toy::Application& app, int hz, FollowTrial trial, float d
     const float climb = bird.GetPosition().z - base;
     std::cout << "Follow slope Hz=" << hz << " climb=" << climb << std::endl;
     CHECK(climb > 8.f && climb < 11.f && bird.Gravity()->AtAltitude());
+    // 横滑空でも昇降速度を超えず、左右どちらへ回っても半径を保つ。
+    const auto slopeStart = bird.GetPosition();
+    leader.SetPosition(slopeStart + Vector3(6, 0, 0));
+    character::StateTuning tuning{};
+    const auto& glide = ally.Actions().actions.at("ToyKit.Glide");
+    for (float speed : {4.f, 14.f})
+    {
+        tuning.combat.strafeSpeed = speed;
+        for (float side : {-1.f, 1.f})
+        {
+            bird.SetPosition(slopeStart);
+            CHECK(glide.handler(bird, {.target = &leader, .dt = dt, .offset = {.x = side}, .tuning = &tuning}));
+            CHECK(std::abs(GetDistanceXZ(bird, leader.GetPosition()) - 6.f) < .001f);
+            const float travel = (bird.GetPosition().z - slopeStart.z) * -side / dt;
+            std::cout << "Glide speed=" << speed << " side=" << side << " travel=" << travel << std::endl;
+            CHECK(std::abs(travel - std::min(speed, .95f * 5.f / .75f)) < .05f);
+        }
+    }
+    bird.SetPosition(slopeStart);
     leader.SetPosition(Vector3(0, 0, base - 6));
     for (int i = 0; i < 3 * hz; ++i)
     {
@@ -1190,7 +1209,7 @@ void CheckCompanionBattle(toy::Application& app, const std::string& id, const st
     CHECK(ally->GetBehavior()->Diagnostic().empty());
 }
 
-enum class VolleyTrial { Still, Dodge, Obstacle, Approach, Interrupt, Dog };
+enum class VolleyTrial { Still, Dodge, Obstacle, Approach, Interrupt, Dog, Timeout };
 
 void CheckHisuiBattle(toy::Application& app, float distance, int hz, VolleyTrial trial = VolleyTrial::Still)
 {
@@ -1203,6 +1222,11 @@ void CheckHisuiBattle(toy::Application& app, float distance, int hz, VolleyTrial
     auto resolve = [&](const std::string& id)
     {
         auto data = Open(oni, id);
+        if (id == "Hisui" && trial == VolleyTrial::Timeout)
+        {
+            // 上昇に約3秒かけ、射線が通っていても三連射の時間が残らない状況を作る。
+            data.flight->riseSpeed = .85f;
+        }
         auto resolver = rt::CharacterResolver::ForRuntime(DefinitionPaths(*app.GetAssetManager()), data);
         return ResolveCharacter(resolver, data);
     };
@@ -1279,7 +1303,7 @@ void CheckHisuiBattle(toy::Application& app, float distance, int hz, VolleyTrial
     std::cout << "Hisui Hz=" << hz << " trial=" << int(trial) << " damage=" << damage
               << " shot=" << shot << " landed=" << landed << std::endl;
     CHECK(landed);
-    CHECK(shot == (trial != VolleyTrial::Obstacle && trial != VolleyTrial::Interrupt));
+    CHECK(shot == (trial != VolleyTrial::Obstacle && trial != VolleyTrial::Interrupt && trial != VolleyTrial::Timeout));
     CHECK(glided == (trial == VolleyTrial::Obstacle));
     CHECK(damage == (trial == VolleyTrial::Still || trial == VolleyTrial::Dog ? 15 : 0));
     if (trial == VolleyTrial::Still)
@@ -1287,10 +1311,23 @@ void CheckHisuiBattle(toy::Application& app, float distance, int hz, VolleyTrial
         target.SetPosition(Vector3(0, 0, 3));
         for (int i = 0; i < hz * 3 / 2; ++i)
         {
+            if (i == hz / 2)
+            {
+                // Battle 再入場でも着地硬直を短縮・延長しない。
+                enemy.Request({rt::Operation::Reset, "Battle"});
+            }
             enemy.Update(dt);
             step();
             CHECK(!body.IsAttacking() && body.IsGrounded());
+            CHECK(GetDistanceXZ(body, Vector3(0, 0, 0)) < .01f);
         }
+        // 硬直終了後は近接攻撃に戻る。
+        for (int i = 0; i < hz / 4 && !body.IsAttacking(); ++i)
+        {
+            enemy.Update(dt);
+            step();
+        }
+        CHECK(body.IsAttacking());
     }
 }
 
@@ -1995,7 +2032,7 @@ struct Workflow : toy::Application
                 CheckCompanionBattle(*this, "HisuiCompanion", "Orc", hz, 8.f, trial);
             }
             for (auto trial : {VolleyTrial::Still, VolleyTrial::Dodge, VolleyTrial::Obstacle,
-                               VolleyTrial::Approach, VolleyTrial::Interrupt, VolleyTrial::Dog})
+                               VolleyTrial::Approach, VolleyTrial::Interrupt, VolleyTrial::Dog, VolleyTrial::Timeout})
             {
                 CheckHisuiBattle(*this, 8, hz, trial);
             }

@@ -7,7 +7,9 @@
     "ToyKit.Retreat",
     "ToyKit.Melee",
     "ToyKit.TakeOff",
+    "OniTaiji.WaitVolley",
     "ToyKit.Hover",
+    "OniTaiji.SeekVolleyPath",
     "ToyKit.Glide",
     "ToyKit.Land",
     "OniTaiji.FeatherVolley"

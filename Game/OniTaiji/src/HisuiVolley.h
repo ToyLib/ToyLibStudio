@@ -127,7 +127,12 @@ inline void RegisterHisuiVolley(rt::CharacterRegistry& registry)
     volley.policy = {{"Movement", "UpperBody"}, 1, false, false, true, kVolleySec};
     volley.catalogOngoing = true;
     registry.RegisterAction(std::move(volley));
-    registry.RegisterAction({"OniTaiji.WaitVolley", "羽根の再使用待ちの間だけ滞空する",
+    registry.RegisterAction({"OniTaiji.SeekVolleyPath", "射線が遮られた時だけ横滑空を開始する",
+        [](toy::kit::Character&, const rt::ActionRequest&)
+        {
+            return false;
+        }, false, false, {}, true, {{"Movement"}}});
+    registry.RegisterAction({"OniTaiji.WaitVolley", "仲間は羽根の再使用待ちに滞空し、敵は着地硬直中に対象を見守る",
         [](toy::kit::Character&, const rt::ActionRequest&)
         {
             return false;
@@ -200,6 +205,13 @@ inline void RegisterHisuiVolley(rt::CharacterRegistry& registry)
         };
         if (enemy)
         {
+            bindings.actions.at("OniTaiji.WaitVolley").handler =
+                [flight, observe = bindings.actions.at("ToyKit.Observe").handler](auto& body, const auto& request)
+            {
+                // 接地直後は常駐処理が硬直時間を設定するより先に Lua が動く。
+                return body.IsGrounded() && (flight->combatFlight || flight->recovery.IsActive()) &&
+                       observe(body, request);
+            };
             auto& melee = bindings.actions.at("ToyKit.Melee");
             melee.canStart = [flight, check = melee.canStart](const auto& body, const auto& request)
             {
@@ -230,20 +242,29 @@ inline void RegisterHisuiVolley(rt::CharacterRegistry& registry)
         const rt::AttackSpec attack{*index, data.motions.custom.at("hover"), timing,
                                     false, toy::AnimFlags::None, true, false};
         auto& action = bindings.actions.at("OniTaiji.FeatherVolley");
-        action.canStart = [app, flight](const auto& body, const rt::ActionRequest& request)
+        enum class Aim { Unavailable, Blocked, Clear };
+        const auto aim = [app, flight](const auto& body, const rt::ActionRequest& request)
         {
             const auto* target = request.target;
-            const Vector3 height(0, 1.2f, 0);
-            if (!flight->combatFlight || flight->fired || !flight->cooldown.IsReady() || !body.Gravity() || !body.Gravity()->AtAltitude())
+            if (!flight->combatFlight || flight->fired || !flight->cooldown.IsReady() ||
+                !body.Gravity() || !body.Gravity()->AtAltitude() ||
+                flight->airborneSec + kVolleySec + request.dt >= kCombatFlightSec ||
+                !target || !target->IsActive() || target->IsDefeated() ||
+                !target->GetBodyCollider() || !target->GetBodyCollider()->GetEnabled())
             {
-                return false;
+                return Aim::Unavailable;
             }
-            if (!flight->enemy && flight->airborneSec + kVolleySec + request.dt >= kCombatFlightSec)
-            {
-                return false;
-            }
-            return target && target->IsActive() && !target->IsDefeated() && target->GetBodyCollider() &&
-                   toy::kit::ClearAttackPath(*app, body, body.GetPosition() + height, FeatherAim(*target));
+            const auto origin = body.GetPosition() + Vector3(0, 1.2f, 0);
+            return toy::kit::ClearAttackPath(*app, body, origin, FeatherAim(*target)) ? Aim::Clear : Aim::Blocked;
+        };
+        action.canStart = [aim](const auto& body, const auto& request)
+        {
+            return aim(body, request) == Aim::Clear;
+        };
+        bindings.actions.at("OniTaiji.SeekVolleyPath").handler =
+            [aim, glide = bindings.actions.at("ToyKit.Glide").handler](auto& body, const auto& request)
+        {
+            return aim(body, request) == Aim::Blocked && glide(body, request);
         };
         action.create = [attack, flight]
         {

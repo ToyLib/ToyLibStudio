@@ -10,11 +10,12 @@
 ---| "OniTaiji.Overhead" # 猿吉が一歩踏み込み棒を振り下ろす
 ---| "OniTaiji.OverheadSmash" # 羅刹丸が金棒を振り下ろす
 ---| "OniTaiji.Roar" # 羅刹丸が咆哮する
+---| "OniTaiji.SeekVolleyPath" # 射線が遮られた時だけ横滑空を開始する
 ---| "OniTaiji.SpinSweep" # 猿吉が棒を回して薙ぎ払う
 ---| "OniTaiji.Sweep" # 羅刹丸が金棒を横に薙ぐ
 ---| "OniTaiji.TripleThrust" # 猿吉が正面を三度突く
 ---| "OniTaiji.VolleyTakeOff" # 仲間の翡翠が三連射のため離陸する
----| "OniTaiji.WaitVolley" # 羽根の再使用待ちの間だけ滞空する
+---| "OniTaiji.WaitVolley" # 仲間は羽根の再使用待ちに滞空し、敵は着地硬直中に対象を見守る
 ---| "ToyKit.AdjustDistance" # 対象との距離を stopDistance まで調整する (speed 指定可)
 ---| "ToyKit.Alert" # 対象を警戒する
 ---| "ToyKit.Chase" # 近接攻撃の間合いまで追う

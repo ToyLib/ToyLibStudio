@@ -1,3 +1,12 @@
+local Flight = require("ToyKit.Utilities.Flight")
+local Volley = require("HisuiVolley")
+
+-- HisuiVolley が要求する行動を宣言する。
+-- @action ToyKit.Glide
+-- @action ToyKit.Hover
+-- @action OniTaiji.FeatherVolley
+-- @action OniTaiji.SeekVolleyPath
+
 ---@type StateBehavior
 local Battle = {}
 
@@ -9,20 +18,14 @@ function Battle:onEnter()
 end
 
 function Battle:onTick(ctx, dt)
-    if self.action then
-        local status = ctx:status(self.action)
-        if status == "Running" or status == "Suspended" then return end
-        self.action = nil
-        if self.air then
-            ctx:request("ToyKit.Land")
-            self.air = false
-            return
-        end
+    local status = Volley.poll(self, ctx)
+    if status == "busy" or status == "landing" then return end
+    if status == "melee" then
         self.side = -self.side
     end
     local d = ctx:distance()
     local flight = ctx:trait("flight")
-    if flight == 2 then
+    if flight == Flight.AtAltitude then
         -- 遷移直後は上昇中の場合もある。高度が安定した最初の判断で引き継ぐ。
         if not self.air then
             self.air, self.adjust = true, 1.2
@@ -37,25 +40,12 @@ function Battle:onTick(ctx, dt)
             self.adjust = self.adjust - dt
             local speed = d < 6 and ctx:param("retreatSpeed") or ctx:param("moveSpeed")
             ctx:request("ToyKit.AdjustDistance", {stopDistance = 8, speed = speed})
-        elseif self.glide > 0 then
-            self.glide = self.glide - dt
-            ctx:request("ToyKit.Glide", {x = self.side})
-        else
-            -- 再使用待ちの間は遮蔽と区別して滞空する。
-            if ctx:request("OniTaiji.WaitVolley") == "Started" then return end
-            ctx:request("ToyKit.Hover")
-            local result, handle = ctx:request("OniTaiji.FeatherVolley")
-            if result == "Started" then
-                self.action = handle
-            elseif self.retry then
-                ctx:request("ToyKit.Land")
-            else
-                self.retry, self.glide = true, 0.5
-            end
+        elseif ctx:request("OniTaiji.WaitVolley") ~= "Started" then
+            Volley.aim(self, ctx, dt, 0.5)
         end
         return
     end
-    if flight ~= 0 or not d then return end
+    if flight ~= Flight.Grounded or not d then return end
     -- 天井や遮蔽で撃てなかったら、離陸地点を変えてから再試行する。
     if self.air then
         self.air, self.wait, self.adjust = false, 0.5, 0
