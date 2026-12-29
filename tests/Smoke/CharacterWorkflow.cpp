@@ -13,6 +13,7 @@
 #include "ToyKit.h"
 #include "KitCharacter/Actions/AttackAction.h"
 #include "KitGameplay/MovementUtil.h"
+#include "../../ToyKit/src/KitCharacter/Actions/GroundPath.h"
 #include "ToyLib.h"
 #include "Utils/JsonHelper.h"
 #include "../../ToyKitGear/Apps/CharacterDesigner/Project.h"
@@ -747,11 +748,18 @@ void CheckGroundFollow(toy::Application& app, int hz, const std::string& id)
         tick();
         CHECK(std::abs(body.GetPosition().z - 5.f) < .02f);
     }
+    const rt::GroundPath path(body);
+    const auto start = rt::GroundPath::Position(body);
+    CHECK(path.Connects(start, start + Vector3(0, 0, 12)));
+    CHECK(!path.Connects(start, start + Vector3(0, 4, 2)));
+    CHECK(!path.Connects(start, start + Vector3(0, 0, 28)));
     auto* wall = pillar.CreateComponent<toy::ColliderComponent>();
     wall->SetFlags(toy::C_WALL);
     wall->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-1, 0, -1), Vector3(1, 6, 1));
     pillar.SetPosition(Vector3(0, 0, 10));
     pillar.ComputeWorldTransform();
+    CHECK(!path.Connects(start, start + Vector3(0, 0, 12)));
+    CHECK(path.Connects(start, start + Vector3(6, 0, 0)));
     leader.SetPosition(Vector3(0, 0, 17));
     int stalled{}, longest{};
     for (int i = 0; i < 3 * hz; ++i)
