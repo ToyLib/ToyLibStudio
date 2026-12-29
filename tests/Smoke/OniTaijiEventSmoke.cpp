@@ -49,6 +49,13 @@ int main(int argc, char** argv)
     mount.directories[DefinitionPaths::Characters] = actorDir.filename();
     assets.Mount(DefinitionPaths::Root, temp, mount.directories);
     const std::string_view mode = argc > 2 ? argv[2] : "";
+    const bool missingEnding = mode == "--ending-missing";
+    if (missingEnding)
+    {
+        // 一時コピーから終幕の台本だけを外して再生失敗時の復帰を確認する。
+        const DefinitionPaths project(assets);
+        fs::rename(project.Source("Definitions/Scenarios/Homecoming.json"), temp / "Homecoming.disabled");
+    }
     const bool missing = mode == "--mountain-missing";
     const bool defeat = mode == "--mountain-loss";
     const bool draw = mode == "--mountain-draw";
@@ -108,6 +115,10 @@ int main(int argc, char** argv)
         CHECK(!available.HasScene("Story") && !available.HasScene("FieldGround"));
         selectorCalled = true;
         CHECK(available.HasScene("Mountain"));
+        if (missingEnding)
+        {
+            return std::string("Ending");
+        }
         return mountainStart ? std::string("Mountain") : std::string{};
     });
     CHECK(app.Initialize() && selectorCalled);
@@ -127,6 +138,18 @@ int main(int argc, char** argv)
         for (int i = 0; i < 120 && !flow.IsSceneReady(); ++i) step();
         CHECK(flow.IsSceneReady());
     };
+    if (missingEnding)
+    {
+        for (int i = 0; i < 300 && !(flow.IsSceneReady() && flow.CurrentRegisteredID() == "Title"); ++i)
+        {
+            step();
+        }
+        CHECK(flow.IsSceneReady() && flow.CurrentRegisteredID() == "Title");
+        app.Shutdown();
+        fs::remove_all(temp);
+        std::cout << "Ending fallback passed" << std::endl;
+        return 0;
+    }
     ready();
     auto confirm = [&] { step(toy::InputState::FromPressed({toy::Button::A})); step(); };
     auto retryStage = [&]
