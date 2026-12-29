@@ -176,6 +176,24 @@ int main()
         CHECK(run.HandleEvent(kill));
         run.Start(plan, "B");
         CHECK(run.Objectives().at("Clear").spawned == 0);
+        plan.phases["A"].transitions.front().next = "Hold";
+        plan.phases["Hold"].SetState("Camp", SpawnerState::Paused);
+        plan.phases["Hold"].transitions = {{"B", {"Test.Resume"}}};
+        run.Start(plan);
+        run.RegisterSpawn("Camp", 2, 1);
+        CHECK(run.HandleEvent({.name = "Test.Next"}));
+        CHECK(run.HandleEvent({.name = "Test.Resume"}));
+        CHECK(!run.HandleEvent(kill, false));
+        CHECK(run.Objectives().at("Clear").Complete());
+        CHECK(run.HandleEvent({.name = "Phase.Entered"}));
+        CHECK(run.Current() == "C");
+        plan.phases["Hold"].SetState("Camp", SpawnerState::Inactive);
+        run.Start(plan);
+        run.RegisterSpawn("Camp", 2, 1);
+        CHECK(run.HandleEvent({.name = "Test.Next"}));
+        CHECK(run.HandleEvent({.name = "Test.Resume"}));
+        CHECK(!run.HandleEvent(kill));
+        CHECK(run.Objectives().at("Clear").spawned == 0);
     }
     PhaseDesc doc;
     doc.initial = "Evening";
@@ -295,6 +313,7 @@ int main()
     for (const auto* invalid : {
         R"({"transitions":[{"objective":"","event":"Test.A","next":"A"}]})",
         R"({"transitions":[{"objective":"X","event":"Test.A","next":"A"},{"objective":"X","event":"Test.B","next":"A"}]})",
+        R"({"spawners":{"Camp":"Once"},"transitions":[{"objective":"X","spawner":"Camp","event":"Character.Died","next":"A"}]})",
         R"({"spawners":{"Camp":"Active"},"transitions":[{"objective":"X","spawner":"Camp","event":"Character.Died","next":"A"}]})",
         R"({"transitions":[{"objective":"X","spawner":"Unknown","event":"Character.Died","next":"A"}]})",
         R"({"events":[{"trigger":"PhaseStart","scenario":"Intro","delay":-1}]})",

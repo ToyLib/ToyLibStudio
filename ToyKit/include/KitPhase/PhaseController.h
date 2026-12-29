@@ -27,7 +27,7 @@ public:
     const std::string& Current() const { return mCurrent; }
     const PhaseDesc& Desc() const { return mDesc; }
     std::optional<std::string> AdvanceScenario(float dt);
-    bool HandleEvent(const Event& event);
+    bool HandleEvent(const Event& event, bool samePhase = true);
 
     const auto& Objectives() const { return mObjectives; }
     void UpdateObjectives(float dt);

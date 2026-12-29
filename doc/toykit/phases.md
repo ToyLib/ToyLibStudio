@@ -9,7 +9,7 @@
 
 Flow Designer の遷移に一意な `objective` を付けると、同じフェーズの全目標が同じ `next` を共有します。配置ごとに `filter.placementId` を指定して別々の目標とすれば、同じ場所での再操作は加算されません。ID を省略した通常遷移は独立に判定します。複数成立時は定義順を優先します。
 
-`PhaseController::Objectives()` は目標 ID ごとの `current`、`required`、`Complete()` を返します。入場ごとに初期化されます。`Character.Died` に `spawner` を指定する場合は Once、count は 1 とし、生成成功時に `RegisterSpawn` でグループ、個体 ID、全生成枠数を登録します。初回登録前は required が 0 で未達です。
+`PhaseController::Objectives()` は目標 ID ごとの `current`、`required`、`Complete()` を返します。通常の目標は入場ごとに初期化されます。`Character.Died` に `spawner` を指定する場合は Once、count は 1 とし、生成成功時に `RegisterSpawn` でグループ、個体 ID、全生成枠数を登録します。初回登録前は required が 0 で未達です。
 
 配置物で取得をオフにすると、操作時に `Interaction.Activated` が発生して配置物が残ります。配置物の種類を `interactions` で有効にし、各目標のフィルターに `placementId` を指定します。達成済みの対象は操作候補から外れます。[山岳の設定例](../../Game/OniTaiji/KitGear/Scenes/Mountain/Phases.json) を参照してください。
 
@@ -171,7 +171,7 @@ cmake --build build --target OniTaijiEventSmoke StarRelaySmoke
 
 ### Once グループの継続
 
-同じ Spawner が連続して Once の間は出現、撃破、消失を保持し、後のフェーズで目標になった場合もその条件で撃破を集計する。Once を離れるか Start で再開始すると破棄する。IScene は進行中に PhaseController::UpdateObjectives を呼ぶ。MissingGroup(秒) は未配置、出現数不足、撃破条件を満たさない消失が指定時間続いたグループの ID を返す。猶予時間と失敗時の表示はゲームが決める。
+同じ Spawner が連続して Once の間は出現、撃破、消失を保持し、後のフェーズで目標になった場合もその条件で撃破を集計する。Paused 中も記録を保持し、Inactive・ExitStage・Active への変更や Start による再開始で破棄する。HandleEvent の samePhase が偽の場合は、継続している個体の死亡記録だけを更新し、新フェーズの遷移条件を進めない。全グループを保持したまま Once 目標だけで循環する設定は入場通知による無限遷移を招くため、検証で拒否する。IScene は進行中に PhaseController::UpdateObjectives を呼ぶ。MissingGroup(秒) は未配置、出現数不足、撃破条件を満たさない消失が指定時間続いたグループの ID を返す。猶予時間と失敗時の表示はゲームが決める。
 
 ### インタラクション対象の識別
 

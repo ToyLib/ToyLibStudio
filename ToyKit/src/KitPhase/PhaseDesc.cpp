@@ -195,6 +195,53 @@ void PhaseDesc::Validate() const
             }
         }
     }
+
+    // 達成済みの Once 目標だけで循環すると、入場通知だけで遷移し続ける。
+    for (const auto& [start, definition] : phases)
+    {
+        std::set<std::string> visited;
+        std::set<std::string> groups;
+        auto current = start;
+        while (visited.insert(current).second)
+        {
+            std::string next;
+            for (const auto& route : phases.at(current).transitions)
+            {
+                if (route.objective.empty())
+                {
+                    continue;
+                }
+                if (route.spawner.empty())
+                {
+                    next.clear();
+                    break;
+                }
+                groups.insert(route.spawner);
+                next = route.next;
+            }
+            if (next.empty())
+            {
+                break;
+            }
+            if (next == start)
+            {
+                const bool retained = std::ranges::all_of(visited, [&](const auto& id)
+                {
+                    return std::ranges::all_of(groups, [&](const auto& group)
+                    {
+                        const auto state = phases.at(id).Spawner(group);
+                        return state == SpawnerState::Once || state == SpawnerState::Paused;
+                    });
+                });
+                if (retained)
+                {
+                    throw std::invalid_argument("Cyclic Once objectives in " + start);
+                }
+                break;
+            }
+            current = next;
+        }
+    }
 }
 
 SpawnerState PhaseDefinition::Spawner(const std::string& id) const

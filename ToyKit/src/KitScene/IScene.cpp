@@ -151,7 +151,7 @@ void IScene::Init(const SceneContext& ctx)
         {
             return;
         }
-        if (samePhase && AllowPhaseProgress() && mPhases.HandleEvent(event))
+        if (AllowPhaseProgress() && mPhases.HandleEvent(event, samePhase))
         {
             return;
         }

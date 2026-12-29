@@ -18,7 +18,8 @@ void PhaseController::Transition(std::string next)
     mObjectives.clear();
     std::erase_if(mGroups, [this](const auto& item)
     {
-        return State()->Spawner(item.first) != SpawnerState::Once;
+        const auto state = State()->Spawner(item.first);
+        return state != SpawnerState::Once && state != SpawnerState::Paused;
     });
     for (const auto& route : State()->transitions)
     {
@@ -151,7 +152,7 @@ std::string PhaseController::MissingGroup(float graceSeconds) const
     return {};
 }
 
-bool PhaseController::HandleEvent(const Event& event)
+bool PhaseController::HandleEvent(const Event& event, bool samePhase)
 {
     if (!State() || !ReachesPhaseTransitions(event.scope))
     {
@@ -168,6 +169,11 @@ bool PhaseController::HandleEvent(const Event& event)
                 break;
             }
         }
+    }
+    // 前フェーズで発行済みの死亡通知は継続する個体にだけ反映し、新しい遷移条件には渡さない。
+    if (!samePhase)
+    {
+        return false;
     }
     const auto& routes = State()->transitions;
     bool all = !mObjectives.empty();
