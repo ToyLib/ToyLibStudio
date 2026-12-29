@@ -1,3 +1,4 @@
+#include "KitCharacter/Definition/ColliderLimits.h"
 #include "KitCore/DefinitionPaths.h"
 #include "GearUI/Theme.h"
 #include "Camera/CameraManager.h"
@@ -364,9 +365,12 @@ struct Workspace final : studio::assets::Editor
         {
             return;
         }
-        ImGui::DragFloat3(Label("Offset"), collider.offset.data(), .01f, -20, 20, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+        using toy::kit::ColliderLimits;
+        ImGui::DragFloat3(Label("Offset"), collider.offset.data(), .01f,
+                          -ColliderLimits::kMaxOffset, ColliderLimits::kMaxOffset, "%.2f", ImGuiSliderFlags_AlwaysClamp);
         ImGui::SetItemTooltip("%s", Tr("Offsets the collider box (X, Y, Z).\nIn model units; it follows the character's Scale."));
-        ImGui::DragFloat3(Label("Scale"), collider.scale.data(), .01f, .01f, 10, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::DragFloat3(Label("Scale"), collider.scale.data(), .01f,
+                          ColliderLimits::MinimumScale(false), ColliderLimits::kMaxScale, "%.2f", ImGuiSliderFlags_AlwaysClamp);
         ImGui::SetItemTooltip("%s", Tr("Multiplies the box derived from the model size (X: width, Y: height, Z: depth)."));
         if (ImGui::SmallButton(Label("Revert collider")))
         {
@@ -1014,11 +1018,13 @@ struct Workspace final : studio::assets::Editor
                     ImGui::EndCombo();
                 }
                 const bool boneLocal = !part.bone.empty();
+                using toy::kit::ColliderLimits;
                 const float step = boneLocal ? .0001f : .01f;
                 const char* format = boneLocal ? "%.4f" : "%.2f";
-                ImGui::DragFloat3(Label("Offset"), part.box.offset.data(), step, -20.f, 20.f, format, ImGuiSliderFlags_AlwaysClamp);
+                ImGui::DragFloat3(Label("Offset"), part.box.offset.data(), step,
+                                  -ColliderLimits::kMaxOffset, ColliderLimits::kMaxOffset, format, ImGuiSliderFlags_AlwaysClamp);
                 ImGui::DragFloat3(Label(boneLocal ? "Radius" : "Scale"), part.box.scale.data(),
-                                  step, step, 10.f, format, ImGuiSliderFlags_AlwaysClamp);
+                                  step, ColliderLimits::MinimumScale(boneLocal), ColliderLimits::kMaxScale, format, ImGuiSliderFlags_AlwaysClamp);
                 if constexpr (std::is_same_v<Part, toy::kit::HurtboxDesc>)
                 {
                     ImGui::DragFloat(Label("Damage multiplier"), &part.damageMultiplier, .05f, 0.f, FLT_MAX,

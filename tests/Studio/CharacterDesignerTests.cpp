@@ -1,3 +1,4 @@
+#include "KitCharacter/Definition/ColliderLimits.h"
 #include "KitProjectile/ProjectileJson.h"
 #include "KitCharacter/Behavior/BehaviorJson.h"
 #include "../../Game/ProjectData.h"
@@ -773,6 +774,36 @@ void SkillDefinitions()
     const auto game = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji";
     auto player = ReadCharacter(game / "KitGear/Characters/Momotaro.json");
     CHECK(player.resources.at("MP").maximum == 100 && player.actions.size() == 3);
+    using toy::kit::ColliderLimits;
+    auto limits = player;
+    auto& sword = limits.combat.value().hitboxes.at(0);
+    CHECK(!sword.bone.empty());
+    sword.box.scale[0] = ColliderLimits::MinimumScale(true);
+    limits.body.scale[0] = ColliderLimits::MinimumScale(false);
+    limits.body.scale[1] = ColliderLimits::kMaxScale;
+    limits.body.offset[0] = -ColliderLimits::kMaxOffset;
+    const auto roundTrips = [&]()
+    {
+        try
+        {
+            return ParseCharacter(CharacterJson(limits)) == limits;
+        }
+        catch (const std::exception&)
+        {
+            return false;
+        }
+    };
+    CHECK(roundTrips());
+    sword.box.scale[0] = .00009f;
+    CHECK(!roundTrips());
+    sword.box.scale[0] = .0001f;
+    limits.body.scale[0] = .009f;
+    CHECK(!roundTrips());
+    limits.body.scale[0] = 10.01f;
+    CHECK(!roundTrips());
+    limits.body.scale[0] = 1.f;
+    limits.body.offset[0] = 20.01f;
+    CHECK(!roundTrips());
     const auto ids = toy::kit::ListProjectileIds(game_entry::ProjectData(game));
     for (const auto& action : player.actions)
         if (action.type != toy::kit::SkillType::Melee)
