@@ -454,9 +454,26 @@ float Character::MeleeReach(const toy::ColliderComponent* collider) const
     for (size_t i = 0; i < mHitboxes.size(); ++i)
     {
         const auto* volume = mHitboxes[i]->GetBoundingVolume();
-        const float tip = mDesc.hitboxes[i].bone.empty() ? volume->GetAABB()->max.z * GetScale()
-            : (volume->GetOBB()->pos - GetPosition()).Length() + volume->GetRadius();
-        reach = std::max(reach, tip);
+        const auto& part = mDesc.hitboxes[i];
+        const auto bounds = volume->GetAABB();
+        if (part.bone.empty())
+        {
+            reach = std::max(reach, bounds->max.z * GetScale());
+            continue;
+        }
+        // 攻撃開始前の無効な OBB は更新されない。現在の骨格から水平面の最大半径を求める。
+        Matrix4 world;
+        if (!mMesh->BoneWorld(part.bone, world))
+        {
+            continue;
+        }
+        for (int corner = 0; corner < 8; ++corner)
+        {
+            const Vector3 point((corner & 1) ? bounds->max.x : bounds->min.x,
+                                (corner & 2) ? bounds->max.y : bounds->min.y,
+                                (corner & 4) ? bounds->max.z : bounds->min.z);
+            reach = std::max(reach, GetDistanceXZ(*this, Vector3::Transform(point, world)));
+        }
     }
     return std::max(0.0f, reach + nearSide - 0.1f);
 }

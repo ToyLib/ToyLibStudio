@@ -367,7 +367,7 @@ int main(int argc, char** argv)
         {
             step();
         }
-        CHECK(app.Recruits().Has(onitaiji::Guardian::Sarukichi));
+        CHECK(!app.Recruits().Has(onitaiji::Guardian::Sarukichi));
         CHECK(mountain->Phases().Current() == "MasterEvent" && master(mountain) && enemies().empty());
     };
     if (mountainStart)
@@ -423,6 +423,7 @@ int main(int argc, char** argv)
         else
         {
             chooseTravel(1);
+            CHECK(app.Recruits().Has(onitaiji::Guardian::Sarukichi));
             CHECK(enemies().empty());
             auto* hero = dynamic_cast<Character*>(mountain->PartyMembers().front().Resolve());
             CHECK(hero);
@@ -642,9 +643,8 @@ int main(int argc, char** argv)
     CHECK(boss.Resolve()->IsDefeated());
     step();
     step();
-    CHECK(app.Recruits().Has(onitaiji::Guardian::Inumaru));
-    const auto pause = field->GetPauseMenuItems();
-    CHECK(pause.size() == 1 && pause.front().label == "雪原へ移動" && !pause.front().closeMenu);
+    CHECK(!app.Recruits().Has(onitaiji::Guardian::Inumaru));
+    CHECK(field->GetPauseMenuItems().empty());
     CHECK(reported == defeated && field->Phases().Current() == "MasterEvent");
     step();
     CHECK(master(field) && master(field)->IsActive());
@@ -659,9 +659,20 @@ int main(int argc, char** argv)
     CHECK(target && target->prefab.Resolve());
     target->prefab.Resolve()->SetPosition(master(field)->GetPosition());
     for (int i = 0; i < 10; ++i) step();
-    const int firstField = chooseTravel(1);
-    CHECK(goSnow == 0 && flow.CurrentScene() == field);
-    CHECK(chooseTravel(0) < firstField);
+    if (mode == "--recruit")
+    {
+        // 初回の会話でそのまま出発しても、雪原の初期化までに加入が確定する。
+        chooseTravel(0);
+    }
+    else
+    {
+        const int firstField = chooseTravel(1);
+        CHECK(goSnow == 0 && flow.CurrentScene() == field);
+        CHECK(app.Recruits().Has(onitaiji::Guardian::Inumaru));
+        const auto pause = field->GetPauseMenuItems();
+        CHECK(pause.size() == 1 && pause.front().label == "雪原へ移動" && !pause.front().closeMenu);
+        CHECK(chooseTravel(0) < firstField);
+    }
     CHECK(goSnow == 1);
     ready();
     CHECK(app.Items().Count("Peach") == peachCount);
@@ -759,7 +770,7 @@ int main(int argc, char** argv)
     step();
     CHECK(reported.size() == snowDeaths.size() + 1 && reported.contains(pheasants.front().InstanceId()));
     step();
-    CHECK(app.Recruits().Has(onitaiji::Guardian::Hisui));
+    CHECK(!app.Recruits().Has(onitaiji::Guardian::Hisui));
     CHECK(snow->Phases().Current() == "MasterEvent");
     const auto back = snow->GetPauseMenuItems();
     CHECK(back.size() == 1 && back.front().label == "草原へ移動");
@@ -772,6 +783,7 @@ int main(int argc, char** argv)
     int goField = 0;
     auto returnTrip = flow.GetEventBus().ConnectSlot("OniTaiji.GoField", [&](const Event&) { ++goField; });
     const int firstSnow = chooseTravel(1);
+    CHECK(app.Recruits().Has(onitaiji::Guardian::Hisui));
     CHECK(goField == 0 && flow.CurrentScene() == snow);
     if (mode == "--boss")
     {
@@ -781,6 +793,7 @@ int main(int argc, char** argv)
         checkParty({"Momotaro", "InumaruCompanion", "HisuiCompanion"});
         fightSarukichi();
         const int firstSummit = chooseTravel(1);
+        CHECK(app.Recruits().Has(onitaiji::Guardian::Sarukichi));
         CHECK(enemies().empty());
         CHECK(chooseTravel(2) < firstSummit);
         ready();

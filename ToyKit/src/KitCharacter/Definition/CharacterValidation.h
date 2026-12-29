@@ -1,5 +1,6 @@
 #pragma once
 
+#include "KitCharacter/Definition/ColliderLimits.h"
 #include "KitCharacter/Definition/CharacterFile.h"
 #include <cmath>
 #include <filesystem>
@@ -27,11 +28,11 @@ inline void ValidateCharacterAsset(const std::string& text)
 inline void ValidateCollider(const Collider& box, bool boneLocal = false)
 {
     // ボーン座標の半径はモデル境界の倍率と異なり、骨格の単位に依存する。
-    const float minimum = boneLocal ? .0001f : .01f;
+    const float minimum = ColliderLimits::MinimumScale(boneLocal);
     for (size_t i = 0; i < box.offset.size(); ++i)
     {
-        if (!(box.offset[i] >= -20.f && box.offset[i] <= 20.f &&
-              box.scale[i] >= minimum && box.scale[i] <= 10.f))
+        if (!(box.offset[i] >= -ColliderLimits::kMaxOffset && box.offset[i] <= ColliderLimits::kMaxOffset &&
+              box.scale[i] >= minimum && box.scale[i] <= ColliderLimits::kMaxScale))
         {
             throw std::runtime_error("Invalid character collider offset or scale.");
         }

@@ -423,6 +423,30 @@ void OverlappingGround(int hz)
     CHECK(gravity->IsGrounded() && std::abs(actor.GetPosition().y - 2.5f) < .01f);
 }
 
+void SteepOverhang(int hz)
+{
+    Application app;
+    Actor actor(&app), floor(&app);
+    Box(actor, C_FOOT, 0);
+    Box(floor, C_GROUND, 0);
+    floor.SetPosition(Vector3(0, -1, 0));
+    floor.ComputeWorldTransform();
+    actor.SetPosition(Vector3(0, 1, 0));
+    actor.ComputeWorldTransform();
+    auto* gravity = actor.CreateComponent<GravityComponent>();
+    // 急斜面が中心と前後の支持点を隠しても、下の床に留まる。
+    app.GetPhysWorld()->Terrain().SetPolygons({
+        {Vector3(-.2f, 1, -4), Vector3(-.2f, 1, 4), Vector3(.2f, 1.8f, -4)},
+        {Vector3(.2f, 1.8f, 4), Vector3(.2f, 1.8f, -4), Vector3(-.2f, 1, 4)}
+    });
+    for (int i = 0; i < hz; ++i)
+    {
+        gravity->OnUpdate(1.f / hz);
+        CHECK(gravity->IsGrounded());
+        CHECK(std::abs(actor.GetPosition().y - 1.f) < .01f);
+    }
+}
+
 void TerrainSlopeMotion()
 {
     Application app;
@@ -565,6 +589,8 @@ void RunPhysicsTests()
     TerrainSlopeMotion();
     OverlappingGround(20);
     OverlappingGround(60);
+    SteepOverhang(20);
+    SteepOverhang(60);
     Queries();
 }
 } // namespace tests
