@@ -594,7 +594,7 @@ void CameraWallCollision()
     CHECK(std::abs(settle() - originalDistance * 1.1f) < .01f);
 
     // ロック解除後、操作しない間は前の視点と注視点を維持する。
-    const auto eye = player.GetPosition() + Vector3(11, 4.4f, 0);
+    const auto eye = player.GetPosition() + Vector3(11, 5.5f, 0);
     const auto aim = player.GetPosition() - Vector3(11, 0, 0);
     orbit->OnActivated(eye, aim);
     orbit->InheritView(eye, aim);

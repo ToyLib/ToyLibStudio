@@ -419,7 +419,7 @@ void FieldScene::SpawnCharacters()
     }
     if (auto* follow = mPlayer->GetFollowCamera())
     {
-        follow->SetDistance(10.f * kViewScale, 4.f * kViewScale);
+        follow->SetDistance(10.f * kViewScale, 5.f * kViewScale);
         follow->SetTargetDistance(10.f * kViewScale);
     }
     for (const auto& guardian : kGuardians)
