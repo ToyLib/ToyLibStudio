@@ -107,6 +107,14 @@ void FieldScene::DefineUI()
         {
             return "師匠に話しかけよう";
         }
+        if (goals.contains("DinoCamp") && goals.contains("OrcCamp"))
+        {
+            const auto& west = goals.at("DinoCamp");
+            const auto& east = goals.at("OrcCamp");
+            return "拠点制圧 " + std::to_string(west.Complete() + east.Complete()) + " / 2　西のディノ 残り"
+                + std::to_string(west.required - west.current) + "　東のオーク 残り"
+                + std::to_string(east.required - east.current);
+        }
         if (auto it = goals.find("Peaches"); it != goals.end())
         {
             return "桃を集めよう　" + std::to_string(it->second.current) + " / " + std::to_string(it->second.required);

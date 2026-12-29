@@ -632,86 +632,33 @@ int main(int argc, char** argv)
     checkParty({"Momotaro", "InumaruCompanion"});
     CHECK(snow->CapturePresets().contains("PlayerCamera"));
     checkClock(*snow, "時刻 07 : 00");
-    // 雪原では初期配置が10体未満なので、5体撃破後と翡翠登場直前に両キャンプの再出現を待つ。
-    exits = flow.GetEventBus().ConnectSlot(Events::Character::Exited, onExited);
+    // Once の両拠点を最後の一体まで倒す。仲間の撃破も同じ通知を使う。
     deaths = flow.GetEventBus().ConnectSlot(Events::Character::Died, onDied);
-    exited.clear();
-    defeated.clear();
     reported.clear();
-    std::set<uint64_t> survivors;
-    for (int i = 0; i < 20; ++i) step();
-    // 再出現待ちの間に仲間が倒した敵もフェーズの撃破数に含まれる。
-    for (int wave = 0; wave < 3 && reported.size() < 10; ++wave)
+    for (int i = 0; i < 20; ++i)
     {
-        if (wave != 0)
-            for (int frame = 0; frame < 500 && reported.size() < 10; ++frame) step();
-        const size_t goal = wave == 0 ? 5 : wave == 1 ? 9 : 10;
-        while (reported.size() < goal)
+        step();
+    }
+    for (int i = 0; i < 120 && snow->Phases().Current() == "Exploration"; ++i)
+    {
+        auto live = enemies();
+        if (!live.empty())
         {
-            auto live = enemies();
-            CHECK(!live.empty());
-            auto victim = reported.size() % 2 ? live.back() : live.front();
-            CHECK(defeated.insert(victim.InstanceId()).second);
-            victim.Resolve()->ReceiveHit({{"damage",10000}});
-            CHECK(victim.Resolve()->IsDefeated());
-            step();
-            CHECK(reported.contains(victim.InstanceId()));
+            live.back().Resolve()->ReceiveHit({{"damage",10000}});
         }
+        step();
     }
-    CHECK(reported.size() == 10 && snow->Phases().Current() == "MidBoss" && !master(snow));
-    // 仲間が10体目を倒すと、観測時には次のフェーズの翡翠が生成済みの場合もある。
-    auto remaining = enemies();
-    std::erase_if(remaining, [](const auto& handle)
-    {
-        const auto* body = dynamic_cast<const Character*>(handle.Resolve());
-        return body && body->DefinitionId() == "Hisui";
-    });
-    for (auto enemy : remaining)
-    {
-        survivors.insert(enemy.InstanceId());
-    }
-    CHECK(!survivors.empty() && survivors.size() <= 5);
+    CHECK(reported.size() == 8 && snow->Phases().Current() == "MidBoss" && !master(snow));
+    const auto snowDeaths = reported;
     auto* snowHero = dynamic_cast<Character*>(snow->PartyMembers().front().Resolve());
     auto* snowDog = dynamic_cast<Character*>(snow->PartyMembers().back().Resolve());
     CHECK(snowHero && snowDog && snowHero != snowDog);
-    // 残敵の退場待ちに先に戦闘が始まると、試験開始時の高度と照準が変わる。
-    auto waitOutside = [&]
+    snowHero->SetPosition(Vector3(0, 0, 20));
+    snowDog->SetPosition(Vector3(3, 0, 20));
+    for (int i = 0; i < 20; ++i)
     {
-        snowHero->SetPosition(Vector3(0, 0, 20));
-        snowDog->SetPosition(Vector3(3, 0, 20));
-    };
-    waitOutside();
-    // 10体目の通知を受けたフレームの物理更新で犬丸が倒した敵は、次の更新で通知される。
-    step();
-    for (auto id : survivors)
-    {
-        CHECK(!reported.contains(id));
-    }
-    const auto snowDeaths = reported;
-    bool walking = false;
-    // 退場のタイムアウト5秒とフェード1秒の後、通知が配送されるまで待つ。
-    for (int i = 0; i < 160 && exited != survivors; ++i)
-    {
-        waitOutside();
         step();
-        for (auto enemy : enemies())
-        {
-            CHECK(survivors.contains(enemy.InstanceId()) ||
-                  dynamic_cast<Character*>(enemy.Resolve())->DefinitionId() == "Hisui");
-        }
-        for (auto enemy : remaining)
-        {
-            if (auto* body = enemy.Resolve(); body && body->IsExiting())
-            {
-                walking = true;
-                body->ReceiveHit({{"damage",10000}});
-                CHECK(!body->IsDefeated());
-            }
-        }
     }
-    std::cout << "Snow exits=" << exited.size() << "/" << survivors.size()
-              << " deaths=" << reported.size() << std::endl;
-    CHECK(walking && exited == survivors && reported == snowDeaths);
     const auto pheasants = enemies();
     CHECK(pheasants.size() == 1 && !master(snow));
     auto* hisui = dynamic_cast<Character*>(pheasants.front().Resolve());
@@ -1225,5 +1172,5 @@ int main(int argc, char** argv)
     CHECK(!app.Recruits().Has(onitaiji::Guardian::Inumaru) && !app.Recruits().Has(onitaiji::Guardian::Hisui));
     app.Shutdown();
     fs::remove_all(temp);
-    std::cout << "OniTaiji: Title -> Prologue -> Field, " << peachCount << " peaches, MidBoss, MasterTalk -> Snow, 10 defeats -> Hisui -> Field -> Snow passed\n";
+    std::cout << "OniTaiji: Title -> Prologue -> Field, " << peachCount << " peaches, MidBoss, MasterTalk -> Snow, 2 camps -> Hisui -> Field -> Snow passed\n";
 }

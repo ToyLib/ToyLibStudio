@@ -248,44 +248,10 @@
       "id": "DinoCamp",
       "points": [
         {
-          "maxAlive": 1,
+          "maxAlive": 4,
           "onTop": true,
-          "position": [
-            -8.0,
-            0.0,
-            -16.0
-          ],
-          "radius": 3.0
-        },
-        {
-          "maxAlive": 1,
-          "onTop": true,
-          "position": [
-            46.0,
-            0.0,
-            34.0
-          ],
-          "radius": 3.0
-        },
-        {
-          "maxAlive": 1,
-          "onTop": true,
-          "position": [
-            -52.0,
-            0.0,
-            -50.0
-          ],
-          "radius": 3.0
-        },
-        {
-          "maxAlive": 1,
-          "onTop": true,
-          "position": [
-            0.0,
-            0.0,
-            64.0
-          ],
-          "radius": 3.0
+          "position": [-22, 0, -11],
+          "radius": 4.0
         }
       ],
       "respawnDelaySec": 15.0,
@@ -295,44 +261,10 @@
       "id": "OrcCamp",
       "points": [
         {
-          "maxAlive": 1,
+          "maxAlive": 4,
           "onTop": true,
-          "position": [
-            14.0,
-            0.0,
-            -18.0
-          ],
-          "radius": 3.0
-        },
-        {
-          "maxAlive": 1,
-          "onTop": true,
-          "position": [
-            -44.0,
-            0.0,
-            32.0
-          ],
-          "radius": 3.0
-        },
-        {
-          "maxAlive": 1,
-          "onTop": true,
-          "position": [
-            48.0,
-            0.0,
-            -54.0
-          ],
-          "radius": 3.0
-        },
-        {
-          "maxAlive": 1,
-          "onTop": true,
-          "position": [
-            -68.0,
-            0.0,
-            0.0
-          ],
-          "radius": 3.0
+          "position": [22, 0, -11],
+          "radius": 4.0
         }
       ],
       "respawnDelaySec": 20.0,

@@ -72,7 +72,8 @@ static void CheckField(const std::string& scene, const std::string& scenario)
     CHECK(phases.Current() == "Exploration" && !phases.State()->Present("Master"));
     for (const auto& id : enemies)
     {
-        const auto expected = (id == "InumaruBoss" || id == "HisuiBoss") ? SpawnerState::Inactive : SpawnerState::Active;
+        const auto expected = (id == "InumaruBoss" || id == "HisuiBoss") ? SpawnerState::Inactive
+            : scene == "Snow" ? SpawnerState::Once : SpawnerState::Active;
         CHECK(phases.State()->Spawner(id) == expected);
     }
     for (const auto& id : npcs) CHECK(phases.State()->Present(id) == (id != "Master"));
@@ -95,6 +96,14 @@ static void CheckField(const std::string& scene, const std::string& scenario)
     }
     else
     {
+        auto kill = death;
+        for (int i = 1; i <= 8; ++i)
+        {
+            phases.RegisterSpawn(i <= 4 ? "OrcCamp" : "DinoCamp", i, 4);
+            kill.source.instanceId = i;
+            CHECK(phases.HandleEvent(kill) == (i == 8));
+            CHECK(!phases.HandleEvent(kill));
+        }
         CHECK(phases.Current() == "MidBoss" && !phases.State()->Present("Master"));
         CHECK(phases.State()->Spawner("HisuiBoss") == SpawnerState::Once);
         CHECK(phases.State()->Spawner("DinoCamp") == SpawnerState::ExitStage);
