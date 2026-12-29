@@ -726,9 +726,16 @@ void CheckGroundFollow(toy::Application& app, int hz, const std::string& id, boo
         rear = std::make_unique<rt::CharacterRuntime>(&app, resolve("SarukichiCompanion"), AgentPlacement{}, &leader);
         rear->GetBody().SetPosition(Vector3(0, 0, -4));
     }
+    uint64_t maxSamples{};
+    double peakUs{};
     auto tick = [&]
     {
+        const auto before = app.GetPhysWorld()->Stats().ground;
+        const auto started = std::chrono::steady_clock::now();
         ally.Update(dt);
+        const auto elapsed = std::chrono::steady_clock::now() - started;
+        peakUs = std::max(peakUs, std::chrono::duration<double, std::micro>(elapsed).count());
+        maxSamples = std::max(maxSamples, app.GetPhysWorld()->Stats().ground - before);
         if (rear)
         {
             rear->Update(dt);
@@ -758,8 +765,6 @@ void CheckGroundFollow(toy::Application& app, int hz, const std::string& id, boo
         }
         const auto front = body.GetPosition();
         const auto back = rear->GetBody().GetPosition();
-        const auto size = body.GetBodyCollider()->GetBoundingVolume()->GetOBB()->radius;
-        std::cout << "Dog radii=" << size.x << "," << size.z << std::endl;
         std::cout << "Pair narrow=" << trail << " front=" << front.x << "," << front.z
                   << " back=" << back.x << "," << back.z << std::endl;
         CHECK(front.z > 10 && back.z > 7);
@@ -790,6 +795,8 @@ void CheckGroundFollow(toy::Application& app, int hz, const std::string& id, boo
     const float stop = GetDistanceXZ(body, leader.GetPosition());
     CHECK(std::abs(before) < .01f && std::abs(stop - 5.f) < .02f);
     const auto resting = body.GetPosition();
+    std::cout << "Ground flat samples=" << maxSamples << " peakUs=" << peakUs << std::endl;
+    CHECK(maxSamples < 150);
     CHECK(id == "InumaruCompanion" ? resting.x < -1.f : resting.x > 1.f);
     for (int i = 0; i < hz / 2; ++i)
     {
@@ -804,6 +811,38 @@ void CheckGroundFollow(toy::Application& app, int hz, const std::string& id, boo
     CHECK(path.Connects(start, start + Vector3(0, 0, 12)));
     CHECK(!path.Connects(start, start + Vector3(0, 4, 2)));
     CHECK(!path.Connects(start, start + Vector3(0, 0, 28)));
+    auto& terrain = app.GetPhysWorld()->Terrain();
+    CHECK(terrain.PolygonCount() == 0);
+    for (float slope : {.75f, 1.5f})
+    {
+        const float top = 10.f * slope;
+        terrain.SetPolygons({
+            {Vector3(-10, 0, 5), Vector3(-10, top, 15), Vector3(10, 0, 5)},
+            {Vector3(10, 0, 5), Vector3(-10, top, 15), Vector3(10, top, 15)}
+        });
+        CHECK(path.Connects(start, start + Vector3(0, slope * 6.f, 6)) == (slope < 1.f));
+    }
+    terrain.SetPolygons({});
+    if (id == "InumaruCompanion" && !trail)
+    {
+        // 幅4.6の隙間は犬丸の体幅より狭い。通路の外から判定し、閉鎖中は壁を抜けない。
+        toy::Actor left(&app), right(&app);
+        for (auto* edge : {&left, &right})
+        {
+            auto* side = edge->CreateComponent<toy::ColliderComponent>();
+            side->SetFlags(toy::C_WALL);
+            side->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-18, 0, -1), Vector3(18, 6, 1));
+            edge->SetPosition(Vector3(edge == &left ? -20.3f : 20.3f, 0, 10));
+            edge->ComputeWorldTransform();
+        }
+        CHECK(!path.Connects(start, start + Vector3(0, 0, 12)));
+        leader.SetPosition(Vector3(0, 0, 17));
+        for (int i = 0; i < hz; ++i)
+        {
+            tick();
+            CHECK(body.GetPosition().z < 9.f);
+        }
+    }
     auto* wall = pillar.CreateComponent<toy::ColliderComponent>();
     wall->SetFlags(toy::C_WALL);
     wall->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-1, 0, -1), Vector3(1, 6, 1));
@@ -826,11 +865,14 @@ void CheckGroundFollow(toy::Application& app, int hz, const std::string& id, boo
         }
     }
     leader.SetPosition(Vector3(0, 0, 17));
-    int stalled{}, longest{};
+    int stalled{}, longest{}, frames{};
+    peakUs = 0;
+    maxSamples = 0;
     for (int i = 0; i < 3 * hz; ++i)
     {
         const auto prev = body.GetPosition();
         tick();
+        ++frames;
         stalled = GetDistanceXZ(body, prev) < .001f ? stalled + 1 : 0;
         longest = std::max(longest, stalled);
         if (GetDistanceXZ(body, leader.GetPosition()) <= (trail ? 7.51f : 5.05f))
@@ -839,8 +881,31 @@ void CheckGroundFollow(toy::Application& app, int hz, const std::string& id, boo
         }
     }
     std::cout << "Ground follow " << id << " trail=" << trail << " Hz=" << hz << " before=" << before << " stop=" << stop
-              << " pillar=" << GetDistanceXZ(body, leader.GetPosition()) << " stall=" << longest * dt << std::endl;
+              << " pillar=" << GetDistanceXZ(body, leader.GetPosition()) << " stall=" << longest * dt
+              << " catch=" << frames * dt << " samples=" << maxSamples << " peakUs=" << peakUs << std::endl;
     CHECK(GetDistanceXZ(body, leader.GetPosition()) <= (trail ? 7.51f : 5.05f));
+    if (!trail)
+    {
+        // 壁の裏で水平距離だけ近くても、待機せず角を回って合流する。
+        body.SetPosition(Vector3(0, resting.y, 6));
+        leader.SetPosition(Vector3(0, 0, 13));
+        toy::Actor corner(&app);
+        auto* arm = corner.CreateComponent<toy::ColliderComponent>();
+        arm->SetFlags(toy::C_WALL);
+        arm->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-5, 0, -1), Vector3(0, 6, 1));
+        corner.SetPosition(Vector3(0, 0, 10));
+        corner.ComputeWorldTransform();
+        for (int i = 0; i < 3 * hz; ++i)
+        {
+            tick();
+        }
+        std::cout << "Corner x=" << body.GetPosition().x << " z=" << body.GetPosition().z
+                  << " gap=" << GetDistanceXZ(body, leader.GetPosition()) << std::endl;
+        CHECK(body.GetPosition().x > 2.f);
+        CHECK(GetDistanceXZ(body, leader.GetPosition()) >= 4.9f);
+        CHECK(GetDistanceXZ(body, leader.GetPosition()) <= 7.5f);
+        CHECK(path.Connects(rt::GroundPath::Position(body), rt::GroundPath::Position(leader), true));
+    }
 }
 
 enum class FollowTrial { Terrain, Glide, Hover, Rise, Land, Forced, Regroup, Blocked };

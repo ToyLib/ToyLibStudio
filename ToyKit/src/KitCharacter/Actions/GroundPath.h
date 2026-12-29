@@ -94,7 +94,7 @@ public:
     }
 
     // 途中の支持面を順に追い、下り坂と崖、上下に重なる床を区別する。
-    bool Trace(Vector3 from, Vector3& to) const
+    bool Trace(Vector3 from, Vector3& to, bool approach = false) const
     {
         if (!mFoot || !mGravity->HasGroundPose())
         {
@@ -141,7 +141,17 @@ public:
             {
                 const auto shift = side * width + Vector3(0, height, 0);
                 Vector3 pos, normal;
-                if (phys->Queries().CastWall(from + shift, last + shift + dir * mRadius,
+                // リーダーの足元まで胴体を運ぶ必要はない。壁際の合流でも中心線は最後まで調べる。
+                auto end = last + dir * mRadius;
+                if (approach)
+                {
+                    if (width != 0 && length <= mRadius)
+                    {
+                        continue;
+                    }
+                    end = width == 0 ? last : last - dir * mRadius;
+                }
+                if (phys->Queries().CastWall(from + shift, end + shift,
                                               walls, mActor, .707f, pos, normal))
                 {
                     return false;
@@ -152,10 +162,10 @@ public:
         return true;
     }
 
-    bool Connects(const Vector3& from, Vector3 goal) const
+    bool Connects(const Vector3& from, Vector3 goal, bool approach = false) const
     {
         const float expected = goal.y;
-        return Trace(from, goal) && std::abs(goal.y - expected) <= mGravity->GetMaxStepUp();
+        return Trace(from, goal, approach) && std::abs(goal.y - expected) <= mGravity->GetMaxStepUp();
     }
 
 private:

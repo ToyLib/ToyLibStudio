@@ -32,7 +32,16 @@ public:
         }
         mGoal = goal;
         // 物理の押し戻し後の実移動で判定する。迂回中にリーダーから離れてもよい。
-        mStall = mRequested && body.IsMovable() && GetDistanceXZ(body, mPrevious) < .01f ? mStall + dt : 0.f;
+        if (!mRequested || !body.IsMovable() || body.IsPlayingAnimationOnce() ||
+            GetDistanceXZ(body, mProgress) > .25f)
+        {
+            mProgress = body.GetPosition();
+            mStall = 0;
+        }
+        else
+        {
+            mStall += dt;
+        }
         mRequested = false;
         mRetry = std::max(0.f, mRetry - dt);
         mPrevious = body.GetPosition();
@@ -89,6 +98,19 @@ public:
             mWaypoint.reset();
             mSteps.clear();
             mTrail.clear();
+            // キャラクターの押し戻し等で直進が進まなければ、まず横の足場へ抜ける。
+            const auto forward = DirectionTowardPointXZ(body, mGoal);
+            const auto side = Vector3(forward.z, 0, -forward.x);
+            for (float sign : {mEscapeSide, -mEscapeSide})
+            {
+                auto point = start + side * (sign * 3.f);
+                if (path.Trace(start, point))
+                {
+                    mWaypoint = point;
+                    mEscapeSide = -sign;
+                    break;
+                }
+            }
             mDetour = true;
         }
         if (mWaypoint && GetDistanceXZ(body, *mWaypoint) < .2f)
@@ -114,7 +136,7 @@ public:
             }
             if (!mWaypoint)
             {
-                mSteps = Search(path, start);
+                mSteps = Search(path, start, r.offset.stopDistance);
                 mRetry = .5f;
                 mDetour = !mSteps.empty();
             }
@@ -140,14 +162,14 @@ public:
             auto slot = center + right * mSide;
             if (path.HasWidth(center, right, 2.f * std::abs(mSide)) &&
                 path.Trace(start, slot) && std::abs(slot.y - mGoal.y) <= stop &&
-                path.Connects(slot, mGoal))
+                path.Connects(slot, mGoal, true))
             {
                 goal = slot;
                 stop = 0;
             }
         }
         const float speed = r.State().followSpeed;
-        const float step = std::min(speed * r.dt, std::max(0.f, GetDistanceXZ(body, goal) - stop));
+        float step = std::min(speed * r.dt, std::max(0.f, GetDistanceXZ(body, goal) - stop));
         const auto direction = DirectionTowardPointXZ(body, goal);
         if (stop > 0 && path.WaitingBehind(*r.leader, direction, step))
         {
@@ -164,9 +186,14 @@ public:
             body.PlayAnimation(mIdle);
             return true;
         }
+        // 低フレームレートでも1回の移動で登れる段差を超えない。
+        if (next.y - start.y > body.Gravity()->GetMaxStepUp())
+        {
+            step *= body.Gravity()->GetMaxStepUp() / (next.y - start.y);
+        }
         mRequested = true;
         FaceTowardPointXZ(body, goal);
-        MoveTowardPointXZ(body, goal, speed, r.dt, stop);
+        MoveTowardPointXZ(body, goal, step / r.dt, r.dt, stop);
         body.PlayAnimation(mWalk);
         return true;
     }
@@ -182,11 +209,11 @@ private:
             auto next = start + delta * (12.f / length);
             return path.Trace(start, next);
         }
-        return path.Connects(start, mGoal);
+        return path.Connects(start, mGoal, true);
     }
 
     // 通過履歴のない配置や袋小路だけ近傍を探索する。四方向に限定して角抜けを防ぐ。
-    std::deque<Vector3> Search(const GroundPath& path, const Vector3& start) const
+    std::deque<Vector3> Search(const GroundPath& path, const Vector3& start, float stop) const
     {
         struct Node
         {
@@ -204,6 +231,7 @@ private:
         bool visited[kWidth][kWidth]{};
         visited[kRange][kRange] = true;
         open.emplace(0.f, 0);
+        int fallback = -1;
         for (int count = 0; count < kLimit && !open.empty(); ++count)
         {
             const int index = open.top().second;
@@ -211,12 +239,17 @@ private:
             const auto node = nodes[index];
             if (index && CanApproach(path, node.point))
             {
-                std::deque<Vector3> result;
-                for (int i = index; i > 0; i = nodes[i].parent)
+                // 壁の角へ寄り過ぎないよう、停止半径の外から見通せる位置を優先する。
+                const auto delta = node.point - mGoal;
+                if (delta.x * delta.x + delta.z * delta.z >= stop * stop)
                 {
-                    result.push_front(nodes[i].point);
+                    fallback = index;
+                    break;
                 }
-                return result;
+                if (fallback < 0)
+                {
+                    fallback = index;
+                }
             }
             for (const auto& delta : {Vector3(kCell, 0, 0), Vector3(-kCell, 0, 0),
                                       Vector3(0, 0, kCell), Vector3(0, 0, -kCell)})
@@ -230,12 +263,18 @@ private:
                     continue;
                 }
                 visited[x][z] = true;
-                const float cost = (node.depth + 1) * kCell + (point - mGoal).Length();
+                const float distance = (point - mGoal).Length();
+                const float cost = (node.depth + 1) * kCell + distance + 4.f * std::max(0.f, stop - distance);
                 open.emplace(cost, static_cast<int>(nodes.size()));
                 nodes.push_back({point, index, node.depth + 1});
             }
         }
-        return {};
+        std::deque<Vector3> result;
+        for (int i = fallback; i > 0; i = nodes[i].parent)
+        {
+            result.push_front(nodes[i].point);
+        }
+        return result;
     }
 
     void Clear()
@@ -256,7 +295,8 @@ private:
     float mSide{};
     int mWalk{}, mIdle{};
     uint64_t mLeader{};
-    Vector3 mGoal{}, mChecked{}, mPrevious{};
+    Vector3 mGoal{}, mChecked{}, mPrevious{}, mProgress{};
+    float mEscapeSide{1.f};
     std::deque<Vector3> mTrail;
     std::optional<Vector3> mWaypoint;
     std::deque<Vector3> mSteps;

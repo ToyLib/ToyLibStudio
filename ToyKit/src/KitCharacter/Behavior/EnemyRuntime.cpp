@@ -1,5 +1,4 @@
 #include "../Actions/RegisterActions.h"
-#include "../Actions/GroundFollow.h"
 #include "../Actions/ActionTarget.h"
 #include "KitCharacter/CharacterRuntime.h"
 #include "KitGameplay/MovementUtil.h"
@@ -184,8 +183,7 @@ void CharacterRuntime::ConfigureCombat(const CharacterDesc& data, character::Ene
             const auto* leader = context.leader.Resolve();
             const float distance = ValidActionTarget(leader) ? GetDistanceXZ(body, leader->GetPosition()) : -1.f;
             context.traits["leaderDistance"] = distance;
-            const bool blocked = mGroundFollow && mGroundFollow->Observe(body, distance < 0 ? nullptr : leader, dt);
-            context.traits["routeBlocked"] = blocked ? 1.f : 0.f;
+            const bool blocked = context.traits.at("routeBlocked") > 0.f;
             regrouping = distance < 0 || distance > (regrouping ? distances.returnDistance : distances.maxLeaderDistance) ||
                          (regrouping && blocked);
             if (regrouping)

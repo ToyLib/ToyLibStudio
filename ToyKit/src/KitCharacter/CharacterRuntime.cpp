@@ -538,6 +538,13 @@ void CharacterRuntime::Advance(float dt, bool runAgent)
     }
     if (sense && !body.IsDefeated())
     {
+        // 単発モーションで索敵を休んでいる間も道筋は記録する。
+        if (mGroundFollow)
+        {
+            const auto* leader = context.leader.Resolve();
+            context.traits["routeBlocked"] = mGroundFollow->Observe(body, ValidActionTarget(leader) ? leader : nullptr, dt)
+                ? 1.f : 0.f;
+        }
         if ((!body.IsMovable() || body.IsPlayingAnimationOnce()) && !context.events.contains(Events::Character::ExitRequested))
         {
             // 空中で攻撃中の仲間も合流距離を監視し、次弾の判定より先に降下を開始する。
