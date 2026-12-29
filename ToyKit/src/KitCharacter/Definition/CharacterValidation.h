@@ -94,6 +94,23 @@ inline void ValidateCharacterBody(const CharacterDesc& desc)
             }
         }
     }
+    if (desc.flight)
+    {
+        const auto& f = *desc.flight;
+        if ((desc.role != CharacterRole::Enemy && desc.role != CharacterRole::Companion) ||
+            !(f.height > 0 && f.riseSpeed > 0 && f.fallSpeed > 0) ||
+            !std::isfinite(f.height + f.riseSpeed + f.fallSpeed))
+        {
+            throw std::invalid_argument("Invalid flight settings or role");
+        }
+        for (const auto* key : {"takeOff", "hover", "glide", "land"})
+        {
+            if (!desc.motions.custom.contains(key))
+            {
+                throw std::invalid_argument(std::string("Missing flight motion: ") + key);
+            }
+        }
+    }
     for (const auto& [key, clip] : desc.motions.custom)
     {
         if (!character::ValidCustomMotionKey(key) || clip < 0)

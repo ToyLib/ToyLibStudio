@@ -215,6 +215,22 @@ void PlayerValidation()
             c.combat.emplace();
         }
         auto input = nlohmann::json::parse(CharacterJson(c));
+        if (role == CharacterRole::Enemy)
+        {
+            auto air = c;
+            air.flight.emplace().height = 3.f;
+            air.motions.custom = {{"takeOff", 2}, {"hover", 3}, {"glide", 4}, {"land", 9}};
+            auto saved = CharacterJson(air);
+            CHECK(ParseCharacter(saved).flight == air.flight);
+            auto bad = nlohmann::json::parse(saved);
+            bad["flight"]["riseSpeed"] = air.flight->riseSpeed = 0;
+            reject(air, bad);
+            air.flight->riseSpeed = 5;
+            air.motions.custom.erase("land");
+            bad = nlohmann::json::parse(saved);
+            bad["motions"]["custom"].erase("land");
+            reject(air, bad);
+        }
         input["player"] = nlohmann::json::object();
         auto invalid = c;
         invalid.player.emplace();

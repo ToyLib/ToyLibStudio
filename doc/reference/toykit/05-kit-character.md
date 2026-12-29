@@ -276,3 +276,16 @@ return toy::kit::character::MakeEnemyFactory(ResolveCharacterTemplate(std::move(
 [Ninja.json](../../../Game/OniTaiji/KitGear/Characters/Ninja.json) の身体・戦闘設定と [Ninja のグラフ](../../../Game/OniTaiji/KitGear/StateGraphs/Ninja.json) の追従・戦闘・帰還を合わせて参照する。
 
 `targeting` は動的索敵を使う Enemy と共通。LowestHp は残り HP の絶対値を比較する。
+
+## 敵・仲間の飛行
+
+CharacterDesigner の Flight を有効にし、PlayMotion の takeOff、hover、glide、land を
+高度変化のないクリップへ割り当てる。各クリップは通常の PlayMotion と同じ手順でプレビューできる。
+`CharacterDesc::flight`（FlightDesc）の height は足裏から地表までの高さ、
+riseSpeed と fallSpeed は毎秒の上昇・下降量の上限。いずれも正の有限値を指定する。
+
+Lua で `ctx:request("ToyKit.TakeOff")` が Started を返すと上昇する。
+昇降中は判断を待ち、`ctx:trait("flight")` で 0 接地、1 上昇・高度調整、2 滞空、3 降下・落下を区別する。
+滞空時は ToyKit.Hover で向き直り、ToyKit.Glide（x の符号で左右）で横移動、
+ToyKit.Land で降下を開始する。被弾や状態離脱時も降下し、死亡・退場時は通常重力へ戻る。
+C++ の Character::Gravity() は重力なしの個体では nullptr を返す。

@@ -546,6 +546,9 @@ std::optional<CharacterRegistry> CharacterRegistry::TryCatalog(const std::string
     player.role = CharacterRole::Player;
     catalog.Standard(player);
     player.role = CharacterRole::Companion;
+    // カタログには任意の飛行アクションも掲載する。
+    player.flight.emplace();
+    player.motions.custom = {{"takeOff", 0}, {"hover", 0}, {"glide", 0}, {"land", 0}};
     catalog.CombatActions(player);
     return catalog;
 }

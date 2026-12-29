@@ -203,6 +203,11 @@ Json Encode(const CharacterDesc& c)
         data["hurtboxes"].push_back({{"id", part.id}, {"bone", part.bone}, {"box", Box(part.box)},
                                      {"damageMultiplier", part.damageMultiplier}});
     }
+    if (c.flight)
+    {
+        const auto& f = *c.flight;
+        data["flight"] = {{"height", f.height}, {"riseSpeed", f.riseSpeed}, {"fallSpeed", f.fallSpeed}};
+    }
     if (c.invulnerableDuringAttack)
     {
         data["invulnerableDuringAttack"] = true;
@@ -589,7 +594,7 @@ CharacterDesc Decode(const Json& data, bool prototype = false)
     }
 
     detail::CheckKeys(data, {"version", "id", "role", "name", "model", "scale", "yaw", "markers", "stateGraph", "interaction", "sceneSlots",
-                             "invulnerableDuringAttack", "enableGroundPose", "footstepVolume", "footstepSound", "body", "hurtboxes", "vision", "appearance",
+                             "flight", "invulnerableDuringAttack", "enableGroundPose", "footstepVolume", "footstepSound", "body", "hurtboxes", "vision", "appearance",
                              "motions", "combat", "player", "parameters", "resources", "actionDefinitions", "turnSpeedDegPerSec"});
     CharacterDesc c;
     if (data.contains("sceneSlots"))
@@ -638,6 +643,16 @@ CharacterDesc Decode(const Json& data, bool prototype = false)
     c.footstepVolume = Number(data.at("footstepVolume"), 0.f, 1.f);
     data.at("footstepSound").get_to(c.footstepSound);
     c.role = ReadEnum<CharacterRole>(data, "role", RoleNames);
+    if (data.contains("flight"))
+    {
+        const auto& f = data.at("flight");
+        detail::CheckKeys(f, {"height", "riseSpeed", "fallSpeed"});
+        const auto read = [&](const char* name)
+        {
+            return Number(f.at(name), 0.f, std::numeric_limits<float>::max());
+        };
+        c.flight = FlightDesc{read("height"), read("riseSpeed"), read("fallSpeed")};
+    }
     c.invulnerableDuringAttack = data.value("invulnerableDuringAttack", false);
     data.at("enableGroundPose").get_to(c.enableGroundPose);
 

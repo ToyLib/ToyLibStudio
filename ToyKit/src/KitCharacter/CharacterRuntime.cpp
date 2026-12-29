@@ -158,6 +158,33 @@ CharacterRuntime::CharacterRuntime(Application* app, CharacterAsset asset,
         ConfigureCombat(data, targeting, target, data.role == CharacterRole::Companion
             ? registry.CompanionDistances(definition) : character::CompanionDesc{});
     }
+    if (data.flight && body.Gravity())
+    {
+        context.traits["flight"] = 0.f;
+        body.OnDamaged().Connect([this](const DamageEvent&)
+        {
+            if (body.IsDefeated())
+            {
+                body.Gravity()->StopAltitudeControl();
+            }
+            else
+            {
+                body.Gravity()->BeginLanding();
+            }
+        });
+        body.OnDespawnStarted().Connect([this](const auto&)
+        {
+            body.Gravity()->StopAltitudeControl();
+        });
+        residents.push_back({{}, [this, land = data.motions.custom.at("land")](float)
+        {
+            auto* gravity = body.Gravity();
+            if (gravity->IsLanding() && body.IsMovable() && !body.IsPlayingAnimationOnce())
+            {
+                body.PlayAnimation(land);
+            }
+        }});
+    }
     for (const auto& bind : registry.binders)
     {
         auto resident = bind(registry, app, body, data);
@@ -223,6 +250,10 @@ CharacterRuntime::CharacterRuntime(Application* app, CharacterAsset asset,
         behaviors.at(id)->Lifecycle(context, phase);
         if (phase == Phase::Exit || phase == Phase::Suspend)
         {
+            if (body.Gravity() && body.Gravity()->IsAltitudeControlled())
+            {
+                body.Gravity()->BeginLanding();
+            }
             context.events.clear();
         }
         if (phase == Phase::Exit)
@@ -491,6 +522,20 @@ void CharacterRuntime::Advance(float dt, bool runAgent)
     {
         UpdateResidents(dt);
         return;
+    }
+    if (auto it = context.traits.find("flight"); it != context.traits.end())
+    {
+        const auto* gravity = body.Gravity();
+        it->second = gravity->IsGrounded() ? 0.f : gravity->AtAltitude() ? 2.f :
+            gravity->IsAltitudeControlled() && !gravity->IsLanding() ? 1.f : 3.f;
+        // 昇降中は移動の要求を受けず、遷移と常駐処理は止めない。
+        if (gravity->IsAltitudeControlled() && !gravity->AtAltitude())
+        {
+            controller.Update(body, dt);
+            UpdateResidents(dt);
+            machine.Advance(dt);
+            return;
+        }
     }
     controller.Flush(context);
     context.dt = dt;

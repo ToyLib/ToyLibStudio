@@ -334,6 +334,40 @@
     },
     {
       "cancelOnDamage": false,
+      "channels": [
+        "Movement"
+      ],
+      "description": "高度を維持して横へ滑空する",
+      "duration": 0.0,
+      "id": "ToyKit.Glide",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": true
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [],
+      "description": "滞空しながら対象へ向き直る",
+      "duration": 0.0,
+      "id": "ToyKit.Hover",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
       "channels": [],
       "description": "待機モーションを再生する",
       "duration": 0.0,
@@ -359,6 +393,24 @@
       "interruptible": true,
       "ongoing": false,
       "playerOnly": true,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [
+        "Movement"
+      ],
+      "description": "足元の支持面まで降下する",
+      "duration": 0.0,
+      "id": "ToyKit.Land",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": false,
       "priority": 0,
       "provider": "ToyKit",
       "requiresInput": false,
@@ -588,6 +640,24 @@
       "resumeOnPop": false,
       "service": "",
       "walkOffset": true
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [
+        "Movement"
+      ],
+      "description": "地表から指定高度へ上昇する",
+      "duration": 0.0,
+      "id": "ToyKit.TakeOff",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": false,
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
     },
     {
       "cancelOnDamage": false,

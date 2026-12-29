@@ -1492,6 +1492,32 @@ struct Workspace final : studio::assets::Editor
             preview(IdleClip(), false);
         }
         auto& custom = character.motions.custom;
+        if (character.role == toy::kit::CharacterRole::Enemy || character.role == toy::kit::CharacterRole::Companion || character.flight)
+        {
+            bool enabled = character.flight.has_value();
+            if (ImGui::Checkbox("Flight", &enabled))
+            {
+                if (enabled)
+                {
+                    character.flight.emplace();
+                    for (const auto* key : {"takeOff", "hover", "glide", "land"})
+                    {
+                        custom.try_emplace(key, IdleClip());
+                    }
+                }
+                else
+                {
+                    character.flight.reset();
+                }
+            }
+            if (auto& flight = character.flight)
+            {
+                ImGui::InputFloat("Height above ground", &flight->height);
+                ImGui::InputFloat("Rise speed", &flight->riseSpeed);
+                ImGui::InputFloat("Descent speed", &flight->fallSpeed);
+                ImGui::TextUnformatted("PlayMotion: takeOff / hover / glide / land");
+            }
+        }
         ImGui::SeparatorText("PlayMotion");
         ImGui::SetNextItemWidth(-100);
         ImGui::InputTextWithHint("##motionKey", Tr("Motion key"), &newMotionKey);
