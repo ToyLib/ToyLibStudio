@@ -215,6 +215,14 @@ void CheckBossDecisions(toy::Application& app)
     }
     CHECK(attacks.size() == 2 && attacks[0] == 3 && attacks[1] == 4 && rest >= 90);
     body.ReceiveHit({{"damage", 165}});
+    CHECK(body.GetStatus()->hp == body.GetStatus()->maxHp);
+    for (int i = 0; i < 300 && body.IsAttacking(); ++i)
+    {
+        enemy.Update(1.f / 60.f);
+        app.GetActorManager()->Update(1.f / 60.f, false);
+    }
+    CHECK(!body.IsAttacking());
+    body.ReceiveHit({{"damage", 165}});
     CHECK(body.GetStatus()->hp <= body.GetStatus()->maxHp / 2);
     for (int i = 0; i < 1800 && attacks.size() < 6; ++i)
     {
@@ -705,10 +713,20 @@ void CheckCompanionBattle(toy::Application& app, const std::string& id, const st
     app.GetActorManager()->Update(1.f / 60.f, false);
     app.GetPhysWorld()->Step();
     ally->SetTarget(&target);
-    if (id == "InumaruCompanion")
+    if (id == "InumaruCompanion" || id == "HisuiCompanion")
     {
-        const auto& spec = ally->Actions().actions.at("OniTaiji.GuardRush");
+        const auto action = id == "InumaruCompanion" ? "OniTaiji.GuardRush" : "OniTaiji.FeatherVolley";
+        const auto& spec = ally->Actions().actions.at(action);
         CHECK(spec.create && spec.canStart(body, {.target = &target}));
+        toy::Actor wall(&app);
+        auto* obstacle = wall.CreateComponent<toy::ColliderComponent>();
+        obstacle->SetFlags(toy::C_WALL);
+        obstacle->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-4, -1, -.1f), Vector3(4, 12, .1f));
+        wall.SetPosition(Vector3(100, 0, 4));
+        wall.ComputeWorldTransform();
+        app.GetPhysWorld()->Step();
+        CHECK(!spec.canStart(body, {.target = &target}));
+        obstacle->SetEnabled(false);
     }
     ally->Request({rt::Operation::Change, "Battle"});
     int first{}, hits{};

@@ -38,6 +38,29 @@ inline Vector3 FeatherAim(const toy::kit::Prefab& target)
     return (*part)->GetCenterPosition();
 }
 
+inline bool ClearFeatherPath(toy::Application& app, const toy::kit::Character& body,
+                             const Vector3& origin, const Vector3& aim)
+{
+    if (!ClearAttackPath(app, body, origin, aim))
+    {
+        return false;
+    }
+    // 壁コライダーのない山の尾根にも射線を通さない。
+    const auto& terrain = app.GetPhysWorld()->Terrain();
+    const auto delta = aim - origin;
+    const int steps = static_cast<int>(std::ceil(delta.Length() / .2f));
+    for (int i = 1; i < steps; ++i)
+    {
+        const auto point = origin + delta * (static_cast<float>(i) / steps);
+        toy::GroundHit hit;
+        if (terrain.HighestAt(point, hit) && hit.y >= point.y)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
 class HisuiVolley final : public rt::ActionInstance
 {
 public:
@@ -68,7 +91,7 @@ public:
             const auto origin = body.GetPosition() + height;
             const auto aim = FeatherAim(*target);
             auto direction = aim - origin;
-            if (direction.LengthSq() < Math::NearZeroEpsilon || !ClearAttackPath(*mFlight->app, body, origin, aim))
+            if (direction.LengthSq() < Math::NearZeroEpsilon || !ClearFeatherPath(*mFlight->app, body, origin, aim))
             {
                 return rt::ActionStatus::Cancelled;
             }
@@ -100,7 +123,7 @@ inline void RegisterHisuiVolley(rt::CharacterRegistry& registry)
     volley.policy = {{"Movement", "UpperBody"}, 1, false, false, true, 1.53f};
     volley.catalogOngoing = true;
     registry.RegisterAction(std::move(volley));
-    registry.binders.emplace_back([](auto& bindings, toy::Application* app, auto&, const auto& data)
+    registry.binders.emplace_back([](auto& bindings, toy::Application* app, auto& shooter, const auto& data)
     {
         if (data.id != "HisuiCompanion" || data.role != toy::kit::CharacterRole::Companion)
         {
@@ -121,6 +144,17 @@ inline void RegisterHisuiVolley(rt::CharacterRegistry& registry)
         }
         auto flight = std::make_shared<FeatherFlight>();
         flight->app = app;
+        shooter.OnDespawnStarted().Connect([weak = std::weak_ptr(flight)](const auto&)
+        {
+            if (auto active = weak.lock())
+            {
+                for (auto& shot : active->shots)
+                {
+                    shot->Body().SetCollisionEnabled(false);
+                    shot->Body().SetVisible(false);
+                }
+            }
+        });
         const toy::kit::DefinitionPaths paths(*assets);
         flight->asset = rt::ResolveProjectile(paths, paths.Source(paths.Projectile("Feather")));
         flight->particles.flight = toy::kit::LoadParticle(paths, flight->asset.desc.particle);
@@ -134,7 +168,7 @@ inline void RegisterHisuiVolley(rt::CharacterRegistry& registry)
             const auto* target = request.target;
             const Vector3 height(0, 1.2f, 0);
             return target && target->IsActive() && !target->IsDefeated() && target->GetBodyCollider() &&
-                   ClearAttackPath(*app, body, body.GetPosition() + height, FeatherAim(*target));
+                   ClearFeatherPath(*app, body, body.GetPosition() + height, FeatherAim(*target));
         };
         action.create = [attack, flight]
         {

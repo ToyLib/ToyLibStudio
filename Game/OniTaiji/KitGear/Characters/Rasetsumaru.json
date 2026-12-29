@@ -1,4 +1,5 @@
 {
+  "invulnerableDuringAttack": true,
   "hurtboxes": [
     {
       "id": "head",

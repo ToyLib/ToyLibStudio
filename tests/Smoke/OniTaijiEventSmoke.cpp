@@ -580,7 +580,13 @@ int main(int argc, char** argv)
     }
     CHECK(reported.size() == 10 && snow->Phases().Current() == "MidBoss" && !master(snow));
     const auto snowDeaths = reported;
-    const auto remaining = enemies();
+    // 仲間が10体目を倒すと、観測時には次のフェーズの翡翠が生成済みの場合もある。
+    auto remaining = enemies();
+    std::erase_if(remaining, [](const auto& handle)
+    {
+        const auto* body = dynamic_cast<const Character*>(handle.Resolve());
+        return body && body->DefinitionId() == "Hisui";
+    });
     for (auto enemy : remaining)
     {
         survivors.insert(enemy.InstanceId());
@@ -606,6 +612,8 @@ int main(int argc, char** argv)
             }
         }
     }
+    std::cout << "Snow exits=" << exited.size() << "/" << survivors.size()
+              << " deaths=" << reported.size() << std::endl;
     CHECK(walking && exited == survivors && reported == snowDeaths);
     const auto pheasants = enemies();
     CHECK(pheasants.size() == 1 && !master(snow));
@@ -678,16 +686,77 @@ int main(int argc, char** argv)
                 step();
                 CHECK(island->Phases().Current() == "Duel");
             }
+            auto* enemy = dynamic_cast<Character*>(current.Resolve());
+            auto waitForOpening = [&]
+            {
+                for (int i = 0; i < 100 && enemy->IsAttacking(); ++i)
+                {
+                    step();
+                }
+                CHECK(!enemy->IsAttacking());
+            };
+            waitForOpening();
             auto* gauge = island->Hud().Gauge("BossHP");
-            CHECK(gauge && gauge->Ratio() == 1.f);
+            // 犬丸の突進が先に届くので、表示と実際の残量を照合する。
+            island->Hud().UpdateValues();
+            CHECK(gauge && gauge->Ratio() > 0.f);
+            const float beforeHit = gauge->Ratio();
+            const auto status = enemy->GetStatus();
+            CHECK(std::abs(beforeHit - static_cast<float>(status->hp) / status->maxHp) < .001f);
             current.Resolve()->ReceiveHit({{"damage", 30}});
             for (int i = 0; i < 18; ++i)
             {
                 step();
             }
-            CHECK(gauge->Ratio() > 0.f && gauge->Ratio() < 1.f);
+            CHECK(gauge->Ratio() > 0.f && gauge->Ratio() < beforeHit);
+            if (attempt == 1 || attempt == 2)
+            {
+                // 同じ隊形から、仲間だけの場合と桃太郎が魔法で参加する場合を比較する。
+                const auto party = island->PartyMembers();
+                const auto center = enemy->GetPosition();
+                const Vector3 offsets[] = {Vector3(0, 0, 5), Vector3(-4, 0, 5), Vector3(2, 0, 8), Vector3(4, 0, 4)};
+                for (size_t i = 0; i < party.size(); ++i)
+                {
+                    party[i].Resolve()->SetPosition(center + offsets[i]);
+                }
+                int strikes{}, hits[4]{};
+                auto active = enemy->OnAttackActive().Subscribe([&](const auto&) { ++strikes; });
+                auto damage = enemy->OnDamaged().Subscribe([&](const auto& event)
+                {
+                    for (size_t i = 0; i < party.size(); ++i)
+                    {
+                        if (event.attacker.InstanceId() == party[i].InstanceId())
+                        {
+                            ++hits[i];
+                        }
+                    }
+                });
+                const int hp = enemy->GetStatus()->hp;
+                int feathers{};
+                auto firing = dynamic_cast<Character*>(party[2].Resolve())->OnAttackActive().Subscribe(
+                    [&](const auto&) { ++feathers; });
+                for (int i = 0; i < 240 && !enemy->IsDefeated() && !party.front().Resolve()->IsDefeated(); ++i)
+                {
+                    if (attempt == 2 && i % 60 == 5)
+                    {
+                        step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::Y}));
+                    }
+                    else
+                    {
+                        step();
+                    }
+                }
+                std::cout << "Duel " << attempt << " damage=" << hp - enemy->GetStatus()->hp
+                          << " hits=" << hits[0] << "/" << hits[1] << "/" << hits[2] << "/" << hits[3]
+                          << " feathers=" << feathers << " strikes=" << strikes << std::endl;
+                CHECK(strikes > 0 && feathers > 0);
+                CHECK(hits[1] + hits[2] + hits[3] > 0);
+                CHECK((attempt == 1) == (hits[0] == 0));
+                CHECK(!enemy->IsDefeated() && !party.front().Resolve()->IsDefeated());
+            }
             if (attempt != 0)
             {
+                waitForOpening();
                 current.Resolve()->ReceiveHit({{"damage", 10000}});
                 CHECK(current.Resolve()->IsDefeated());
             }
