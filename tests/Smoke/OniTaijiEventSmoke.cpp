@@ -59,6 +59,15 @@ int main(int argc, char** argv)
     mount.directories[DefinitionPaths::Characters] = actorDir.filename();
     assets.Mount(DefinitionPaths::Root, temp, mount.directories);
     const std::string_view mode = argc > 2 ? argv[2] : "";
+    const bool invalidVillage = mode == "--village-invalid";
+    if (invalidVillage)
+    {
+        const DefinitionPaths project(assets);
+        PhaseFile phases;
+        phases.Open(project, project.Source(DefinitionPaths::ScenePath("Village", DefinitionPaths::SceneFile::Layout)).parent_path());
+        phases.data.phases.at("OldPromise").transitions.front().objective = "Renamed";
+        phases.Save(project, ProjectEvents(project));
+    }
     const bool immediateEnding = mode == "--ending-immediate";
     const bool nightStart = mode == "--night";
     if (immediateEnding || nightStart)
@@ -782,6 +791,19 @@ int main(int argc, char** argv)
         confirm();
         for (int i = 0; i < 8 && flow.IsSceneReady(); ++i) step();
     };
+    if (invalidVillage)
+    {
+        openTitle(toy::Button::A, 1);
+        for (int i = 0; i < 300 && !(flow.IsSceneReady() && flow.CurrentRegisteredID() == "Title"); ++i)
+        {
+            step();
+        }
+        CHECK(flow.IsSceneReady() && flow.CurrentRegisteredID() == "Title");
+        app.Shutdown();
+        fs::remove_all(temp);
+        std::cout << "Invalid village fallback passed" << std::endl;
+        return 0;
+    }
     if (mode == "--village" || mode == "--village-reverse")
     {
         openTitle(toy::Button::A, 1);

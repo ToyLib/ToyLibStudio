@@ -1,10 +1,31 @@
 #include "FieldScene.h"
+#include "Utils/Log.h"
+#include <algorithm>
 
 namespace onitaiji {
 
 void FieldScene::BindObjectiveHUD()
 {
-    Hud().BindText("Objective", [this]() -> std::string
+    const bool village = std::string_view(GetSceneID()) == "Village";
+    if (village)
+    {
+        const auto& phases = Phases().Desc().phases;
+        for (const auto* phase : {"Home", "OldPromise"})
+        {
+            const auto state = phases.find(phase);
+            for (const auto* id : {"Grandfather", "Grandmother"})
+            {
+                if (state == phases.end() || std::ranges::none_of(state->second.transitions,
+                    [id](const auto& transition) { return transition.objective == id; }))
+                {
+                    toy::LogError("Village: missing objective %s/%s", phase, id);
+                    RequestChange("Title");
+                    return;
+                }
+            }
+        }
+    }
+    Hud().BindText("Objective", [this, village]() -> std::string
     {
         const auto& phase = Phases().Current();
         const auto& goals = Phases().Objectives();
@@ -12,17 +33,17 @@ void FieldScene::BindObjectiveHUD()
         {
             return "桃を手に入れた！　" + std::to_string(bag->Count("Peach")) + " / 3";
         }
-        if (phase == "HomeAgain")
+        if (village && phase == "HomeAgain")
         {
             return "故郷の村　帰郷の章を終えた　自由に散策しよう";
         }
-        if (phase == "Home" || phase == "OldPromise")
+        if (village && (phase == "Home" || phase == "OldPromise"))
         {
-            if (goals.at("Grandfather").Complete())
+            if (auto it = goals.find("Grandfather"); it != goals.end() && it->second.Complete())
             {
                 return "井戸のそばのお婆さんに話しかけよう";
             }
-            if (goals.at("Grandmother").Complete())
+            if (auto it = goals.find("Grandmother"); it != goals.end() && it->second.Complete())
             {
                 return "茅葺きの家の前のお爺さんに話しかけよう";
             }
