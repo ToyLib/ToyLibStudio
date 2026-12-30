@@ -16,11 +16,20 @@ public:
     }
 
     void Update(float dt) override;
+    void ProcessInput(const toy::InputState& input) override;
 
 private:
     void DefineWorld() override;
     void BindObjectiveText() override;
+    void OnCharactersPlaced() override;
+    void UnloadScene() override;
+    void UpdatePeach(float dt);
     float mCurrentOffset{};
+    Vector3 mUpstream{};
+    Vector3 mShallows{};
+    float mPeachTime{};
+    std::uint64_t mPeachView{};
+    bool mReturning{};
 };
 
 } // namespace onitaiji

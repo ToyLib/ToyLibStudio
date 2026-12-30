@@ -8,7 +8,11 @@
     {"type": "InumaruCompanion", "targetId": "InumaruCompanion", "position": [-2, 0, -1],
      "rotation": [0, -0.92387953, 0, 0.38268343], "onTop": true}
   ],
+  "markers": [
+    {"id": "PeachShallows", "position": [0, 0.58, -6.05]}
+  ],
   "staticObjects": [
+    {"type": "Object/RiverPeach", "targetId": "RiverPeach", "position": [-17, 0.58, -6.1], "onTop": false},
     {"type": "Object/RiverView", "targetId": "RiverView", "position": [0, 0, 0]},
     {"type": "Object/RiverCurrent", "targetId": "RiverCurrent", "position": [0, 0, 0]},
     {"type": "Object/PeachTree", "targetId": "BankPeach", "position": [-11, 0, 4], "onTop": true},

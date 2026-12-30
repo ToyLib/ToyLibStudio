@@ -956,10 +956,36 @@ int main(int argc, char** argv)
         const float startX = current.Resolve()->GetPosition().x;
         hero = dynamic_cast<Character*>(river->PartyMembers().front().Resolve());
         CHECK(hero);
-        walk(-2, 2);
+        const auto fruit = river->PlacedActor("RiverPeach");
+        CHECK(fruit.Resolve());
+        const auto* skin = fruit.Resolve()->GetComponent<toy::MeshComponent>();
+        CHECK(skin && !skin->IsVisible());
+        const auto upstream = fruit.Resolve()->GetPosition();
+        walk(-2, 2.35f);
         CHECK(river->Phases().Current() == "Riverbank");
         CHECK(current.Resolve()->GetPosition().x != startX);
         CHECK(river->Hud().Text("Objective")->GetText().find("川上") != std::string::npos);
+        CHECK(skin->IsVisible() && app.GetCameraManager()->HasTemporaryView());
+        CHECK(std::abs(fruit.Resolve()->GetRotation().y) > .95f);
+        bool sawPeach{};
+        bool sawSeal{};
+        float lastX = upstream.x;
+        for (int i = 0; i < 260 && river->Phases().Current() == "Riverbank"; ++i)
+        {
+            step();
+            const auto pos = fruit.Resolve()->GetPosition();
+            CHECK(pos.x >= lastX - .001f);
+            lastX = pos.x;
+            const auto& text = river->Hud().Text("Objective")->GetText();
+            sawPeach |= pos.x > upstream.x + 2.f && pos.x < -4.f && text.find("ドンブラコ") != std::string::npos;
+            sawSeal |= text.find("首輪") != std::string::npos && std::abs(fruit.Resolve()->GetRotation().y) < .1f;
+        }
+        CHECK(sawPeach && sawSeal && river->Phases().Current() == "MarkedPeach");
+        CHECK(!app.GetCameraManager()->HasTemporaryView() && !ui->IsGamePaused());
+        CHECK((fruit.Resolve()->GetPosition() - river->FindMarker("PeachShallows")->position).Length() < .12f);
+        walk(-2, 7);
+        walk(-2, 2.35f);
+        CHECK(skin->IsVisible() && river->Phases().Current() == "MarkedPeach");
         app.Shutdown();
         fs::remove_all(temp);
         std::cout << "Village homecoming and river passed" << std::endl;

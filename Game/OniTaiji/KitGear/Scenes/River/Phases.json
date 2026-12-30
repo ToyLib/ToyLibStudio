@@ -8,6 +8,12 @@
       ]
     },
     "Riverbank": {
+      "npcs": {"InumaruCompanion": "Present"},
+      "transitions": [
+        {"event": "OniTaiji.PeachArrived", "next": "MarkedPeach"}
+      ]
+    },
+    "MarkedPeach": {
       "npcs": {"InumaruCompanion": "Present"}
     }
   }
