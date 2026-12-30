@@ -45,7 +45,7 @@ static void CheckField(const std::string& scene, const std::string& scenario)
     if (scene == "Field")
     {
         const auto object = ReadObject("Game/OniTaiji/KitGear/Objects/Peach.json");
-        CHECK(object.interaction && !object.interaction->enabled && object.interaction->itemId == "Peach");
+        CHECK(object.interaction && object.interaction->enabled && object.interaction->itemId == "Peach");
         interactions.emplace("Object/Peach", *object.interaction);
         CHECK(std::ranges::none_of(layout->desc.staticObjects, [](const auto& item) { return item.type == "Object/Peach"; }));
         CHECK(layout->desc.dropPools.size() == 1 && layout->desc.dropPools.front().count == 1);
@@ -102,9 +102,11 @@ static void CheckField(const std::string& scene, const std::string& scenario)
         {
             phases.RegisterSpawn(i <= 4 ? "OrcCamp" : "DinoCamp", i, 4);
             kill.source.instanceId = i;
-            CHECK(phases.HandleEvent(kill) == (i == 8));
+            CHECK(!phases.HandleEvent(kill));
             CHECK(!phases.HandleEvent(kill));
         }
+        CHECK(phases.Current() == "Exploration");
+        CHECK(phases.HandleEvent({.name = "OniTaiji.PeachSecured"}));
         CHECK(phases.Current() == "MidBoss" && !phases.State()->Present("Master"));
         CHECK(phases.State()->Spawner("HisuiBoss") == SpawnerState::Once);
         CHECK(phases.State()->Spawner("DinoCamp") == SpawnerState::ExitStage);
@@ -321,6 +323,8 @@ int main()
         {
             phases.HandleEvent({.name = "Interaction.Activated", .payload = {{"placementId", id}}});
         }
+        CHECK(phases.Current() == "Exploration");
+        CHECK(phases.HandleEvent({.name = "OniTaiji.PeachSecured"}));
         CHECK(phases.Current() == "SummitReady");
         CHECK(phases.HandleEvent({.name = "OniTaiji.StartMountainDuel"}));
         CHECK(!phases.State()->Present("Master"));

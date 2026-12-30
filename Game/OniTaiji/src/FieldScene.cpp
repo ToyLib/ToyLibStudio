@@ -45,9 +45,14 @@ void FieldScene::SpawnCharacters()
             }
         });
     BindGuardian();
-    ConnectSlot(toy::kit::Events::Phase::Entered, [this](const toy::kit::Event&)
+    ConnectSlot(toy::kit::Events::Item::Collected, [this](const toy::kit::Event& event)
     {
-        CollectStagePeach();
+        if (mGuardian && event.source.definitionId == "Object/Peach" && bag && bag->Has("Peach"))
+        {
+            mProgress->RecordPeach(mGuardian->id);
+            mSnapshot = *bag;
+            mPeachNotice = 3.f;
+        }
     });
     if (mGuardian && Phases().Current() == "MasterEvent" && mProgress->Recruits().Has(mGuardian->id))
     {

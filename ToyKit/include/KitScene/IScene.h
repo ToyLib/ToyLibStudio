@@ -292,6 +292,8 @@ public:
     
 
 protected:
+    // 配置情報はシーン内で保持する。必要なら未登録のオブジェクト定義を読み込む。
+    bool PlaceCollectible(PlacementDesc& item, const Vector3& fallback);
     std::shared_ptr<TextFont> StandardFont(int size = StandardUI::MenuFontSize) const;
     std::string ButtonLabel(Button button) const;
     // 表示前に HUD の値を更新してゲームを一時停止する。最終スコアは呼び出し前に確定させる。
@@ -595,6 +597,7 @@ private:
     std::map<std::string, DropProgress> mDropProgress;
     std::set<uint64_t> mCarriers;
     bool mDropFailed{};
+    std::optional<Vector3> FindDropPosition(const Vector3& p, const Vector3& fallback) const;
     void PlaceDrops();
     std::set<std::string> mCollected;
     std::map<std::string, InteractionSpec> mObjectInteractions;

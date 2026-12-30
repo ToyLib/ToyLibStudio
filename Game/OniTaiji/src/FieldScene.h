@@ -46,7 +46,8 @@ private:
     void BindObjectiveHUD();
     void DefineWorld() override;
     void CheckObjectives();
-    void CollectStagePeach();
+    void UpdateStagePeach();
+    toy::kit::PlacementDesc mStagePeach{};
     float mPeachNotice{};
     void SkipRecruitmentGreeting();
     bool mGreetingSkipped{};

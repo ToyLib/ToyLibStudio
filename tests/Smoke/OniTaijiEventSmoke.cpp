@@ -400,6 +400,29 @@ int main(int argc, char** argv)
         }
         CHECK(fixed == 14 && beacons == 3);
     };
+    auto pickStagePeach = [&](const std::string& next)
+    {
+        auto* scene = flow.CurrentScene();
+        const int before = app.Items().Count("Peach");
+        auto* hint = scene->Hud().Text("InteractionHint");
+        for (int i = 0; i < 30; ++i)
+        {
+            step();
+            if (i >= 1 && hint->IsVisible() && hint->GetText().find("桃を拾う") != std::string::npos)
+            {
+                break;
+            }
+        }
+        CHECK(scene->Phases().Current() == "Exploration");
+        CHECK(scene->PlacedPrefab("StagePeach").Resolve());
+        CHECK(app.Items().Count("Peach") == before);
+        CHECK(hint->IsVisible() && hint->GetText().find("桃を拾う") != std::string::npos);
+        confirm();
+        step();
+        CHECK(scene->Phases().Current() == next);
+        CHECK(!scene->PlacedPrefab("StagePeach").Resolve());
+        CHECK(app.Items().Count("Peach") == before + 1);
+    };
     auto walkMountain = [&](Character& hero, bool uphill)
     {
         int frames{}, glideFrames{};
@@ -437,6 +460,10 @@ int main(int argc, char** argv)
                 else if (z == 14)
                 {
                     checkFires({"LowerFire", "MiddleFire"});
+                }
+                else
+                {
+                    pickStagePeach("SummitReady");
                 }
             }
             if (mode == "--boss" && uphill && z == 14)
@@ -514,6 +541,7 @@ int main(int argc, char** argv)
                 flow.EmitSignal("Interaction.Activated", {{"placementId", id}});
                 step();
             }
+            pickStagePeach("SummitReady");
             hero->SetPosition(master(mountain)->GetPosition());
         }
         for (int i = 0; i < 18; ++i)
@@ -898,7 +926,10 @@ int main(int argc, char** argv)
     }
     CHECK(peaches.size() == peachCount);
     auto pickup = flow.GetEventBus().ConnectSlot(Events::Item::Collected, [&](const Event& e) {
-        if (std::get<std::string>(e.payload.at("itemId")) != "Peach") return;
+        if (flow.CurrentRegisteredID() != "Field" || std::get<std::string>(e.payload.at("itemId")) != "Peach")
+        {
+            return;
+        }
         CHECK(std::get<std::string>(e.payload.at("collectorId")) == "Momotaro");
         CHECK(e.source.definitionId == "Object/Peach");
         CHECK(e.payload.contains("dropId") == (peachCount == 1));
@@ -1033,7 +1064,7 @@ int main(int argc, char** argv)
         std::cout << "Damage trails passed" << std::endl;
         return 0;
     }
-    for (int i = 0; i < 120 && snow->Phases().Current() == "Exploration"; ++i)
+    for (int i = 0; i < 120 && !snow->PlacedPrefab("StagePeach").Resolve(); ++i)
     {
         auto live = enemies();
         if (!live.empty())
@@ -1042,6 +1073,7 @@ int main(int argc, char** argv)
         }
         step();
     }
+    pickStagePeach("MidBoss");
     CHECK(reported.size() == 8 && snow->Phases().Current() == "MidBoss" && !master(snow));
     const int snowPeaches = peachCount + 1;
     // フェーズ遷移で発行された入場通知を配送する。
@@ -1559,6 +1591,7 @@ int main(int argc, char** argv)
                 step();
             }
             CHECK(again->Phases().Current() == "MasterEvent" && master(again));
+            CHECK(!again->PlacedPrefab("StagePeach").Resolve());
             CHECK(app.Items().Count("Peach") == expectedPeaches);
             checkParty({"Momotaro", "InumaruCompanion"});
             again->PartyMembers().front().Resolve()->SetPosition(master(again)->GetPosition());
@@ -1584,6 +1617,7 @@ int main(int argc, char** argv)
             step();
         }
         step();
+        CHECK(!flow.CurrentScene()->PlacedPrefab("StagePeach").Resolve());
         CHECK(flow.CurrentScene()->Phases().Current() == "SummitReady");
         CHECK(app.Items().Count("Peach") == 3);
         app.Shutdown();

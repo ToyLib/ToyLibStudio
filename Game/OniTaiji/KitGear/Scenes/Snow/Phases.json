@@ -17,6 +17,11 @@
       },
       "transitions": [
         {
+          "event": "OniTaiji.PeachSecured",
+          "next": "MidBoss",
+          "objective": "StagePeach"
+        },
+        {
           "event": "Character.Died",
           "filter": {
             "role": "Enemy"

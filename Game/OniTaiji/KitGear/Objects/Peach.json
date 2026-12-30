@@ -73,7 +73,7 @@
   },
   "toon": false,
   "interaction": {
-    "enabled": false,
+    "enabled": true,
     "signal": "Item.Collected",
     "itemId": "Peach",
     "prompt": "桃を拾う",

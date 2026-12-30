@@ -37,12 +37,20 @@ void FieldScene::BindObjectiveHUD()
         {
             return "峠の師匠に会おう";
         }
+        if (!mStagePeach.targetId.empty() && !mProgress->HasPeach(mGuardian->id))
+        {
+            return "桃が現れた！　桃を拾おう";
+        }
         if (goals.contains("LowerFire"))
         {
             std::string hint;
             int lit{};
             for (const auto& [id, goal] : goals)
             {
+                if (id == "StagePeach")
+                {
+                    continue;
+                }
                 if (goal.Complete())
                 {
                     ++lit;
@@ -52,13 +60,13 @@ void FieldScene::BindObjectiveHUD()
                     hint += id == "LowerFire" ? " 登山口" : id == "MiddleFire" ? " 中腹" : " 上の折り返し";
                 }
             }
-            return "青いかがり火を灯せ " + std::to_string(lit) + " / " + std::to_string(goals.size()) + hint;
+            return "青いかがり火を灯せ " + std::to_string(lit) + " / " + std::to_string(goals.size() - goals.count("StagePeach")) + hint;
         }
         if (goals.contains("DinoCamp") && goals.contains("OrcCamp"))
         {
             const auto& west = goals.at("DinoCamp");
             const auto& east = goals.at("OrcCamp");
-            return "拠点制圧 " + std::to_string(west.Complete() + east.Complete()) + " / " + std::to_string(goals.size())
+            return "拠点制圧 " + std::to_string(west.Complete() + east.Complete()) + " / " + std::to_string(goals.size() - goals.count("StagePeach"))
                 + "　西のディノ 残り"
                 + std::to_string(west.required - west.current) + "　東のオーク 残り"
                 + std::to_string(east.required - east.current);
@@ -83,37 +91,47 @@ void FieldScene::BindObjectiveHUD()
     });
 }
 
-void FieldScene::CollectStagePeach()
+void FieldScene::UpdateStagePeach()
 {
-    if (!bag || !mGuardian || mProgress->HasPeach(mGuardian->id))
+    const auto& goals = Phases().Objectives();
+    const auto peach = goals.find("StagePeach");
+    if (!mGuardian || peach == goals.end() || peach->second.Complete())
     {
         return;
     }
-    const auto id = mGuardian->id;
-    const auto& phase = Phases().Current();
-    if (phase != (id == Guardian::Sarukichi ? "SummitReady" : "MidBoss"))
+    if (mProgress->HasPeach(mGuardian->id))
+    {
+        EmitSignal("OniTaiji.PeachSecured");
+        return;
+    }
+    if (!mStagePeach.targetId.empty() || !mPlayer->IsGrounded())
     {
         return;
     }
-    // 草原だけは拾う操作で既に所持品に入っている。
-    if (id == Guardian::Inumaru ? !bag->Has("Peach") : !bag->Add("Peach"))
+    for (const auto& [id, goal] : goals)
+    {
+        if (id != "StagePeach" && !goal.Complete())
+        {
+            return;
+        }
+    }
+    const auto feet = mPlayer->GetPosition();
+    mStagePeach.targetId = "StagePeach";
+    mStagePeach.type = "Object/Peach";
+    mStagePeach.position = feet + mPlayer->GetForward() * 1.5f;
+    if (PlaceCollectible(mStagePeach, feet))
     {
         return;
     }
-    mProgress->RecordPeach(id);
-    mSnapshot = *bag;
-    mPeachNotice = 3.f;
-    if (id != Guardian::Inumaru)
-    {
-        EmitSignal(toy::kit::Events::Inventory::Changed,
-            {{"itemId", std::string("Peach")}, {"count", std::int64_t(bag->Count("Peach"))}});
-    }
+    mGroupFailed = true;
+    ShowResult({.title = "桃を配置できません", .titleScene = "Title"});
 }
 
 void FieldScene::CheckObjectives()
 {
     if (Phases().State() && mPlayer && !mPlayer->IsDefeated() && !mGroupFailed)
     {
+        UpdateStagePeach();
         if (const auto group = Phases().MissingGroup(2.f); !group.empty() || DropFailed())
         {
             mGroupFailed = true;
