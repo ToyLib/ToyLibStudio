@@ -1,6 +1,8 @@
 #pragma once
 
 #include "KitScene/EnvironmentAsset.h"
+#include "Utils/Tween.h"
+#include <map>
 #include <memory>
 
 namespace toy {
@@ -18,7 +20,7 @@ class EnvironmentRuntime
 public:
     explicit EnvironmentRuntime(Application& app, ScenePostEffect* postEffect = nullptr);
     ~EnvironmentRuntime();
-    void SetSettings(EnvironmentAsset asset);
+    void SetSettings(EnvironmentAsset asset, float duration = 0.f);
     void SetParticles(ParticleCatalog particles);
     // ゲーム中の一時的な変更も含む。Settings().weather には保存用の設定が残る。
     WeatherType CurrentWeather() const;
@@ -37,6 +39,8 @@ public:
     void ApplyLight(size_t index);
 
 private:
+    Tween mLightBlend{0.f};
+    std::map<std::string, float> mPreviousIntensities{};
     ScenePostEffect* mPostEffect{};
     Application& mApp;
     EnvironmentDesc mSettings;

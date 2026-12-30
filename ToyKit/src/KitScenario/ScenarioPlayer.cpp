@@ -76,7 +76,7 @@ void ScenarioPlayer::Show(const std::string& id)
 {
     // 行の表示前に環境と視点を切り替える。環境の切り替え失敗は記録し、会話は続行する。
     const auto& line = mScenario.lines.at(id);
-    if (line.environment && mOnEnvironment && !mOnEnvironment(*line.environment))
+    if (line.environment && mOnEnvironment && !mOnEnvironment(*line.environment, line.environmentDuration))
     {
         toy::LogError("Scenario %s / %s: cannot switch environment to %s",
                       mScenario.eventID.c_str(), id.c_str(), line.environment->c_str());

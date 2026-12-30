@@ -205,20 +205,29 @@ int main(int argc, char** argv)
                 {
                     CHECK(sawMonologue);
                     auto& runtime = environment->Runtime();
-                    auto* spot = dynamic_cast<toy::SpotLightComponent*>(runtime.Light(1));
+                    const auto& lights = runtime.Settings().lighting.localLights;
+                    const auto indexOf = [&](std::string_view name)
+                    {
+                        const auto it = std::ranges::find(lights, name, &LocalLightDesc::name);
+                        CHECK(it != lights.end());
+                        return static_cast<size_t>(it - lights.begin());
+                    };
+                    const auto spotIndex = indexOf("MasterUnderlight");
+                    auto* moonLight = runtime.Light(indexOf("Moonlight"));
+                    auto* spot = dynamic_cast<toy::SpotLightComponent*>(runtime.Light(spotIndex));
                     CHECK(spot && spot->GetDirection().y > 0.f);
                     const auto face = ending->PlacedPrefab("Master").Resolve()->FindMarkerWorldPosition("Camera");
                     CHECK(face && face->y > spot->GetPosition().y);
                     const auto direction = Vector3::Normalize(*face - spot->GetPosition());
                     CHECK(Vector3::Dot(direction, spot->GetDirection()) > std::cos(Math::ToRadians(spot->GetInnerAngle())));
                     const float initial = spot->GetIntensity();
-                    const float moon = runtime.Light(0)->GetIntensity();
+                    const float moon = moonLight->GetIntensity();
                     for (int frame = 0; frame < 9; ++frame)
                     {
                         step();
                     }
-                    CHECK(spot->GetIntensity() > initial && runtime.Light(0)->GetIntensity() < moon);
-                    CHECK(spot->GetIntensity() == runtime.Settings().lighting.localLights.at(1).intensity);
+                    CHECK(spot->GetIntensity() > initial && moonLight->GetIntensity() < moon);
+                    CHECK(spot->GetIntensity() == lights.at(spotIndex).intensity);
                     sawUnderlight = true;
                 }
                 CHECK(environment->PresetID() == (sawUnderlight ? "Apology" : "Moonlight"));

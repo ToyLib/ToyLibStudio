@@ -32,6 +32,11 @@ void ScenarioDesc::Validate() const
                 throw std::runtime_error("Empty choice: " + id);
             }
         }
+        if (!std::isfinite(line.environmentDuration) || line.environmentDuration < 0.f ||
+            (!line.environment && line.environmentDuration != 0.f))
+        {
+            throw std::runtime_error("Invalid environment duration");
+        }
         if (line.environment && !DefinitionPaths::ValidId(*line.environment))
         {
             throw std::runtime_error("Invalid environment ID: " + *line.environment);

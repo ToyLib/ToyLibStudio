@@ -848,7 +848,10 @@ void Scenarios()
     const auto& freedom = solo.lines.at(fading.routes.at(0).next);
     CHECK(freedom.speaker == "師匠" && freedom.camera && freedom.camera->position == "MasterMoonlight");
     const auto& apology = solo.lines.at(freedom.routes.at(0).next);
-    CHECK(apology.environment == "Apology");
+    CHECK(apology.environment == "Apology" && apology.environmentDuration == 0.4f);
+    const auto lighting = ParseScenarioDocument(R"({"eventID":"Light","start":"a","nodes":[
+        {"id":"a","text":"x","environment":{"id":"Evening","duration":0.4}}]})");
+    CHECK(ParseScenarioDocument(ScenarioJson(lighting)) == lighting);
     CHECK(apology.speaker == "師匠" && apology.routes.at(0).next.empty());
     CHECK(ending.lines.at("bundle").text.find("帰りの分") != std::string::npos);
     const auto& conversation = intro.lines.at("bundle");

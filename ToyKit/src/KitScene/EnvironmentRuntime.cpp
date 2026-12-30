@@ -168,11 +168,43 @@ void EnvironmentRuntime::UpdateParticles(float deltaTime, const std::string& typ
 void EnvironmentRuntime::Update(float deltaTime)
 {
     UpdateParticles(deltaTime);
+    if (mLightBlend.IsFinished())
+    {
+        return;
+    }
+    mLightBlend.Update(deltaTime);
+    const auto& lights = mSettings.lighting.localLights;
+    for (size_t i = 0; i < lights.size(); ++i)
+    {
+        const auto& desc = lights[i];
+        const auto previous = mPreviousIntensities.find(desc.name);
+        const float from = previous == mPreviousIntensities.end() ? 0.f : previous->second;
+        Light(i)->SetIntensity(mLightBlend.IsFinished() ? desc.intensity :
+            Math::Lerp(from, desc.intensity, mLightBlend.GetValue()));
+    }
+    if (mLightBlend.IsFinished())
+    {
+        mPreviousIntensities.clear();
+    }
 }
 
-void EnvironmentRuntime::SetSettings(EnvironmentAsset asset)
+void EnvironmentRuntime::SetSettings(EnvironmentAsset asset, float duration)
 {
     asset.desc.Validate();
+    // 補間途中でも現在の光量からつなぎ、保存対象の設定には途中値を入れない。
+    mPreviousIntensities.clear();
+    if (duration > 0.f)
+    {
+        const auto& current = mSettings.lighting.localLights;
+        for (size_t i = 0; i < current.size(); ++i)
+        {
+            if (current[i].enabled)
+            {
+                mPreviousIntensities.emplace(current[i].name, Light(i)->GetIntensity());
+            }
+        }
+    }
+    mLightBlend = Tween(duration, Ease::SmoothStep);
     const auto lights = std::move(asset.desc.lighting.localLights);
     mLights.clear();
     mSettings = std::move(asset.desc);

@@ -22,7 +22,7 @@ public:
     using OnEnd = std::function<void()>;
     using Defer = std::function<void(OnEnd)>;
     using OnCamera = std::function<void(const ScenarioCamera&)>;
-    using OnEnvironment = std::function<bool(const std::string&)>;
+    using OnEnvironment = std::function<bool(const std::string&, float)>;
     // 通常行は 0、選択肢は選択した行番号を返す。古い行の通知は無効になる。
     using Decide = std::function<void(int)>;
     using Present = std::function<void(const ScenarioLine&, Decide)>;

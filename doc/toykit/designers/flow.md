@@ -91,3 +91,9 @@ EmitSignal("OniTaiji.Started");
 C++ では `project.Validate(events)` で定義を検証し、`project.ScenarioTransitions()` の各要素に `Warning(events)` を呼びます。空文字列は送信範囲の不一致がないことを表します。C++ や Lua が動的に開始する台本や、実行中のイベント回数までは判定しません。
 
 C++ では `FlowProject` に `flow`、`scenes`、`scenarios` を設定して `Validate(events)` を呼びます。ファイルを使う場合は `ReadFlowProject(game)` と `ProjectEvents(game)` で構築できます。コードでだけ登録するシーンや台本、イベントがあれば、検証前に C++ 側で追加してください。
+
+## 台詞と照明
+
+シナリオの環境プリセットを選び「局所光の補間（秒）」を指定すると、切り替え時に同名の局所光が現在の光量から新しい光量へ滑らかに変化します。新しい光源は光量0から始まります。消灯も滑らかにするには同名の光源を残し、光量を0にしてください。削除した光源、天候、時計、光源の色や位置は即時に切り替わります。
+
+例は [師匠の独白](../../../Game/OniTaiji/KitGear/Scenarios/MasterNight.json) の `environment.duration` です。省略時は0秒で、`ScenarioPlayer::OnEnvironment` はプリセットIDと秒数を受け取ります。`SceneEnvironment::SwitchPreset(id, duration)` でも同じ演出を指定できます。

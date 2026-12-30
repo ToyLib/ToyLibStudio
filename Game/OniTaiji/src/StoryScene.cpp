@@ -1,6 +1,4 @@
 #include "StoryScene.h"
-#include "Graphics/Light/PointLightComponent.h"
-#include <algorithm>
 #include "TitleScene.h"
 #include "Guardians.h"
 #include "KitCharacter/Definition/CharacterCatalog.h"
@@ -23,73 +21,9 @@ void StoryScene::DefineUI()
     }
 }
 
-bool EndingScene::ApplyScenarioEnvironment(const std::string& id)
+void EndingScene::Update(float)
 {
-    if (!StoryScene::ApplyScenarioEnvironment(id))
-    {
-        return false;
-    }
-    if (id == "Apology")
-    {
-        mLightTime = 0.f;
-        UpdateUnderlight(0.f);
-    }
-    return true;
-}
-
-void EndingScene::UpdateUnderlight(float deltaTime)
-{
-    constexpr float kDuration{0.4f};
-    auto* environment = GetEnvironment();
-    if (!environment || environment->PresetID() != "Apology" || mLightTime >= kDuration)
-    {
-        return;
-    }
-    mLightTime = std::min(mLightTime + deltaTime, kDuration);
-    const float t = mLightTime / kDuration;
-    const float weight = t * t * (3.f - 2.f * t);
-    auto& runtime = environment->Runtime();
-    const auto& lights = runtime.Settings().lighting.localLights;
-    for (size_t i = 0; i < lights.size(); ++i)
-    {
-        auto* light = runtime.Light(i);
-        if (!light)
-        {
-            continue;
-        }
-        if (lights[i].name == "MasterUnderlight")
-        {
-            light->SetIntensity(lights[i].intensity * weight);
-        }
-        else if (lights[i].name == "Moonlight")
-        {
-            light->SetIntensity(lights[i].intensity * (1.f - 0.65f * weight));
-        }
-    }
-}
-
-void EndingScene::UpdatePaused(float deltaTime)
-{
-    // 台詞の表示中は通常の更新が止まる。
-    UpdateUnderlight(deltaTime);
-    if (Phases().Current() == "Night")
-    {
-        UpdateNight();
-    }
-}
-
-void EndingScene::Update(float deltaTime)
-{
-    UpdateUnderlight(deltaTime);
-    if (Phases().Current() == "Night")
-    {
-        UpdateNight();
-    }
-}
-
-void EndingScene::UpdateNight()
-{
-    if (!mNightReady)
+    if (Phases().Current() == "Night" && !mNightReady)
     {
         // 暗転中に配役と照明を切り替え、台詞が始まる前から師匠を映す。
         auto* master = PlacedPrefab("Master").Resolve();

@@ -154,7 +154,10 @@ public:
     SceneEnvironment& EnsureEnvironment();
     auto EnvironmentHandler()
     {
-        return [this](const std::string& id) { return ApplyScenarioEnvironment(id); };
+        return [this](const std::string& id, float duration = 0.f)
+        {
+            return ApplyScenarioEnvironment(id, duration);
+        };
     }
     // DefineWorld の直後に C++ または標準パスの配置を適用する。
     // レイアウトの再読み込み後は ID から取得し直す。
@@ -457,7 +460,10 @@ protected:
     // DefineEnvironment 内で呼ぶ。コードで指定した設定はファイル編集の対象外。
     void SetEnvironment(EnvironmentDesc settings);
     void SetAudio(SceneAudioDesc settings);
-    virtual bool ApplyScenarioEnvironment(const std::string& id) { return EnsureEnvironment().SwitchPreset(id); }
+    virtual bool ApplyScenarioEnvironment(const std::string& id, float duration = 0.f)
+    {
+        return EnsureEnvironment().SwitchPreset(id, duration);
+    }
     virtual void DefineWorld() {}
     // DefineWorld 内で初期配置を指定する。指定した場合は Layout.json を読み書きしない。
     void SetLayout(SceneLayoutDesc layout);

@@ -1273,6 +1273,7 @@
 {"Hold (s)", "表示維持（秒）"},
 {"Chapter title", "章タイトル"},
 {"Title color", "タイトル色"},
+{"Local light blend (s)", "局所光の補間（秒）"},
 {"Blend seconds", "補間秒数（0で即時）"},
 {"Scenario triggers", "シナリオトリガー"},
 {"Start condition", "開始条件"},

@@ -38,13 +38,8 @@ public:
 protected:
     void DefineWorld() override;
     void Update(float deltaTime) override;
-    void UpdatePaused(float deltaTime) override;
-    bool ApplyScenarioEnvironment(const std::string& id) override;
 
 private:
-    void UpdateNight();
-    void UpdateUnderlight(float deltaTime);
-    float mLightTime{};
     bool mNightReady{};
 };
 

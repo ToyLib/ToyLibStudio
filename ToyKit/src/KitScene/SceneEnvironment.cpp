@@ -1,4 +1,5 @@
 #include "KitScene/SceneEnvironment.h"
+#include <cmath>
 
 namespace toy::kit {
 
@@ -31,9 +32,9 @@ void SceneEnvironment::ApplyParticleSettings()
     mRuntime.SetParticles(mPresets.ParticlesFor(mRuntime.Settings()));
 }
 
-bool SceneEnvironment::SwitchPreset(const std::string& id)
+bool SceneEnvironment::SwitchPreset(const std::string& id, float duration)
 {
-    if (mCodeDefined || id.empty())
+    if (mCodeDefined || id.empty() || !std::isfinite(duration) || duration < 0.f)
     {
         return false;
     }
@@ -45,7 +46,7 @@ bool SceneEnvironment::SwitchPreset(const std::string& id)
     {
         return false;
     }
-    Reset();
+    mRuntime.SetSettings(mPresets.Current(), duration);
     return true;
 }
 

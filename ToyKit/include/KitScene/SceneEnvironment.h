@@ -17,7 +17,7 @@ public:
     const EnvironmentRuntime& Runtime() const { return mRuntime; }
     bool IsCodeDefined() const { return mCodeDefined; }
     const std::string& PresetID() const { return mPresets.PresetID(); }
-    bool SwitchPreset(const std::string& id);
+    bool SwitchPreset(const std::string& id, float duration = 0.f);
     void Reset();
     void ApplyParticleSettings();
 

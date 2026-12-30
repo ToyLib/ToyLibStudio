@@ -124,13 +124,14 @@ static ScenarioDocument DecodeScenario(const std::string& json)
         line.text = Required(item, "text");
         if (item.contains("environment"))
         {
-            detail::CheckKeys(item.at("environment"), {"id"});
+            detail::CheckKeys(item.at("environment"), {"id", "duration"});
             auto preset = Required(item.at("environment"), "id");
             if (!DefinitionPaths::ValidId(preset))
             {
                 throw std::runtime_error("Invalid environment ID: " + preset);
             }
             line.environment = std::move(preset);
+            line.environmentDuration = item.at("environment").value("duration", 0.f);
         }
         if (item.contains("camera"))
         {
@@ -216,6 +217,10 @@ std::string ScenarioJson(const ScenarioDocument& document)
         if (node.environment)
         {
             item["environment"]["id"] = *node.environment;
+            if (node.environmentDuration > 0.f)
+            {
+                item["environment"]["duration"] = node.environmentDuration;
+            }
         }
         if (node.camera)
         {
