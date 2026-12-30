@@ -5,7 +5,7 @@
     "second": "Master",
     "eye": "OpeningEye",
     "target": "OpeningTarget",
-    "duration": 1.0
+    "duration": 0.0
   },
   "nameBoard": {"fadeDistance": 5.0, "maxDistance": 30.0},
   "postEffect": {
@@ -20,6 +20,7 @@
   },
   "background2D": {"enabled": false, "texture": "", "fit": "Cover"},
   "ground": [
+    {"model": "Definitions/Terrain/River.glb", "position": [190, 0, 0], "collision": false, "playArea": "None"},
     {
       "collision": true,
       "model": "ToyKit/Terrain/Field.glb",
@@ -32,46 +33,48 @@
     }
   ],
   "markers": [
-    {
-      "id": "OpeningEye",
-      "position": [
-        5,
-        6.602561,
-        -1.75
-      ]
-    },
-    {
-      "id": "OpeningTarget",
-      "position": [
-        -2,
-        4.602561,
-        -2.75
-      ]
-    },
-    {
-      "id": "HeroCloseUp",
-      "position": [
-        -0.35,
-        5.97178,
-        -3.35
-      ]
-    },
-    {
-      "id": "MasterCloseUp",
-      "position": [
-        -0.35,
-        6.12178,
-        -2.15
-      ]
-    },
-    {
-      "id": "Departure",
-      "position": [
-        2.8,
-        5.87178,
-        -2.75
-      ]
-    }
+    {"id": "OpeningEye", "position": [195, 5.5, 26]},
+    {"id": "OpeningTarget", "position": [190, 3.4, 9]},
+    {"id": "HeroCloseUp", "position": [-0.35, 5.97178, -3.35]},
+    {"id": "MasterCloseUp", "position": [-0.35, 6.12178, -2.15]},
+    {"id": "Departure", "position": [2.8, 5.87178, -2.75]},
+    {"id": "RiverEye", "position": [191, 2.6, -1.5]},
+    {"id": "HomeEye", "position": [179.8, 2.6, 12.6]},
+    {"id": "TrailEye", "position": [7, 7, -2.75]}
+  ],
+  "staticObjects": [
+    {"type": "Object/RiverView", "position": [190, 0, 0]},
+    {"type": "Object/RiverCurrent", "position": [190, 0, 0]},
+    {"type": "Object/StoryPeach", "position": [190, -0.65, -7], "scale": 1.75},
+    {"type": "Object/Farmhouse", "position": [190, 0, 9]},
+    {"type": "Object/StoryPeach", "position": [177.8, 0.54, 7.7], "scale": 1.75},
+    {"type": "Object/Well", "position": [184, 0, 14]},
+    {"type": "Object/PeachTree", "position": [196, 0, 12]},
+    {"type": "Object/VillageTree", "position": [183, 0, 7]},
+    {"type": "Object/VillageTree", "position": [201, 0, 6]},
+    {"type": "Object/Farmhouse", "position": [176, 0, 4]},
+    {"type": "Object/StoneLantern", "position": [193, 0, 14]},
+    {"type": "Object/SilverGrass", "position": [186, 0, 13]},
+    {"type": "Object/SilverGrass", "position": [195, 0, 15]},
+    {"type": "Object/MeadowRidge", "position": [0, 0, 0]},
+    {"type": "Object/PeachTree", "position": [-10, 0, -10], "onTop": true, "scale": 1},
+    {"type": "Object/PeachTree", "position": [-12, 0, 6], "onTop": true, "scale": 1},
+    {"type": "Object/PassJizo", "position": [-8, 0, -6], "onTop": true, "scale": 0.875},
+    {"type": "Object/StoneLantern", "position": [-8, 0, 1], "onTop": true, "scale": 1},
+    {"type": "Object/SilverGrass", "position": [-6, 0, -7], "onTop": true, "scale": 1},
+    {"type": "Object/SilverGrass", "position": [-7, 0, 0], "onTop": true, "scale": 0.75},
+    {"type": "Object/SilverGrass", "position": [-11, 0, -4], "onTop": true, "scale": 1},
+    {"type": "Object/SilverGrass", "position": [-14, 0, 2], "onTop": true, "scale": 1},
+    {"type": "Object/VillageTree", "position": [-17, 0, -4], "onTop": true, "scale": 1},
+    {"type": "Object/VillageTree", "position": [-19, 0, 11], "onTop": true, "scale": 1},
+    {"type": "Object/VillageTree", "position": [-20, 0, -17], "onTop": true, "scale": 1},
+    {"type": "Object/VillageTree", "position": [-7, 0, -17], "onTop": true, "scale": 1},
+    {"type": "Object/VillageTree", "position": [-6, 0, 14], "onTop": true, "scale": 1},
+    {"type": "Object/PeachTree", "position": [-30, 0, 1], "onTop": true, "scale": 1},
+    {"type": "Object/VillageTree", "position": [-30, 0, -10], "onTop": true, "scale": 1},
+    {"type": "Object/VillageTree", "position": [-29, 0, 22], "onTop": true, "scale": 1},
+    {"type": "Object/PeachTree", "position": [-23, 0, -26], "onTop": true, "scale": 1},
+    {"type": "Object/VillageTree", "position": [-36, 0, 12], "onTop": true, "scale": 1}
   ],
   "npcs": [
     {

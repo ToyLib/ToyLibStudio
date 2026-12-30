@@ -549,7 +549,7 @@ KitGear 管理中のゲームを開発者モードで起動し、**F10 → Envir
 
 シーン曲は [Audio → BGM](../reference/toylib/12-engine-developer.md#bgm) で設定します。OniTaiji の Prologue と Field は同じ曲を指定しているため、移動時には曲の続きを再生します。Snow では別の曲に切り替わります。タイトルでは停止します。[演出中の一時的な曲変更](../reference/toylib/10-audio.md#bgm-と全体設定)もできます。
 
-OniTaiji の Prologue では、冒頭のナレーションに [Narration.json](../../Game/OniTaiji/KitGear/Scenes/Prologue/Environments/Narration.json) のセピア効果を使います。イベント中の一時変更は次のように指定できます。
+OniTaiji の Prologue では、冒頭のナレーションに [Environment.json](../../Game/OniTaiji/KitGear/Scenes/Prologue/Environment.json) のセピア効果を使います。イベント中の一時変更は次のように指定できます。
 
 ```cpp
 // 例：イベント開始時に夜明けの晴天へ切り替える。

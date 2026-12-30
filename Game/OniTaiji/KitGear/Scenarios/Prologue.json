@@ -6,12 +6,16 @@
         "duration": 0,
         "lookAt": {
           "actor": "Master",
-          "marker": "Camera"
+          "offset": [
+            192,
+            0,
+            13
+          ]
         },
-        "position": "MasterCloseUp"
+        "position": "OpeningEye"
       },
       "environment": {
-        "id": "Narration"
+        "id": "Default"
       },
       "id": "story",
       "next": "chores",
@@ -25,12 +29,36 @@
     {
       "id": "peach",
       "next": "gift",
-      "text": "おばあさんが川でせんたくをしていると、\nドンブラコ、ドンブラコと、大きな桃が流れてきました。"
+      "text": "おばあさんが川でせんたくをしていると、\nドンブラコ、ドンブラコと、大きな桃が流れてきました。",
+      "camera": {
+        "duration": 0,
+        "lookAt": {
+          "actor": "Master",
+          "offset": [
+            192,
+            -3,
+            -3
+          ]
+        },
+        "position": "RiverEye"
+      }
     },
     {
       "id": "gift",
       "next": "birth",
-      "text": "「おや、これは良いおみやげになるわ」\nおばあさんは大きな桃をひろいあげて、\n家に持ち帰りました。"
+      "text": "「おや、これは良いおみやげになるわ」\nおばあさんは大きな桃をひろいあげて、\n家に持ち帰りました。",
+      "camera": {
+        "duration": 0,
+        "lookAt": {
+          "actor": "Master",
+          "offset": [
+            179.8,
+            -1.9,
+            11.7
+          ]
+        },
+        "position": "HomeEye"
+      }
     },
     {
       "id": "birth",
@@ -49,7 +77,7 @@
           "actor": "Momotaro",
           "marker": "Camera"
         },
-        "position": "MasterCloseUp"
+        "position": "HeroCloseUp"
       },
       "id": "name",
       "next": "growth",
@@ -68,7 +96,23 @@
     {
       "id": "departure",
       "next": "bundle",
-      "text": "旅の途中、桃太郎は、\n雨の降る草原で師匠に会いました。"
+      "text": "旅の途中、桃太郎は、\n雨の降る草原で師匠に会いました。",
+      "camera": {
+        "duration": 0,
+        "lookAt": {
+          "actor": "Momotaro",
+          "marker": "Camera",
+          "offset": [
+            0,
+            -0.25,
+            -1.25
+          ]
+        },
+        "position": "TrailEye"
+      },
+      "environment": {
+        "id": "TrailRain"
+      }
     },
     {
       "camera": {
@@ -83,9 +127,6 @@
           ]
         },
         "position": "Departure"
-      },
-      "environment": {
-        "id": "Default"
       },
       "id": "bundle",
       "next": "dumplings",

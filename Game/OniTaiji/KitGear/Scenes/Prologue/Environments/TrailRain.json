@@ -1,5 +1,4 @@
 {
-  "postEffect": {"type": "Sepia", "intensity": 1.0},
   "fog": {
     "base": {
       "color": [
@@ -42,44 +41,16 @@
     "intensity": 1.0,
     "localLights": [
       {
-        "name": "Campfire",
+        "name": "TrailLight",
         "type": "Point",
         "enabled": true,
-        "color": [
-          1.0,
-          0.5,
-          0.0
-        ],
-        "intensity": 3.0,
-        "position": [
-          -8.0,
-          0.0,
-          -30.0
-        ],
-        "radius": 28.0,
+        "color": [1.0, 0.8125, 0.625],
+        "intensity": 1.0,
+        "position": [0.5, 6.75, -2.75],
+        "radius": 8.0,
         "constant": 1.0,
-        "linear": 0.09000000357627869,
-        "quadratic": 0.03200000151991844
-      },
-      {
-        "name": "WaterEffect",
-        "type": "Point",
-        "enabled": true,
-        "color": [
-          0.5,
-          0.5,
-          1.0
-        ],
-        "intensity": 3.0,
-        "position": [
-          8.0,
-          4.0,
-          -30.0
-        ],
-        "radius": 28.0,
-        "constant": 1.0,
-        "linear": 0.09000000357627869,
-        "quadratic": 0.03200000151991844
+        "linear": 0.25,
+        "quadratic": 0.125
       }
     ]
   },

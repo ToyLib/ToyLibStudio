@@ -413,7 +413,7 @@ void DialogueStagingSettings()
     CHECK(document && document->desc.staging);
     auto layout = document->desc;
     auto& stage = *layout.staging;
-    CHECK(stage.first == "Momotaro" && stage.second == "Master" && stage.duration == 1.f);
+    CHECK(stage.first == "Momotaro" && stage.second == "Master" && stage.duration == 0.f);
     std::swap(layout.npcs[0].type, layout.npcs[1].type);
     CHECK(ParseSceneLayout(SceneLayoutJson(layout)) == layout);
     auto reject = [&](DialogueStaging invalid) {

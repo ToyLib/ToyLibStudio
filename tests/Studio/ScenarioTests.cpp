@@ -838,9 +838,12 @@ void Scenarios()
     const auto catalog = SceneDefinitionResolver(game_entry::ProjectData(dir.parent_path().parent_path()), "Field").Scenarios();
     const auto& intro = catalog.Get("Prologue");
     const auto& opening = intro.lines.at(intro.start);
-    CHECK(opening.speaker.empty() && opening.camera && opening.environment == "Narration");
-    CHECK(opening.camera->position == "MasterCloseUp" && opening.camera->actor == "Master");
-    CHECK(opening.camera->marker == "Camera" && opening.camera->duration == 0.f);
+    CHECK(opening.speaker.empty() && opening.camera && opening.environment == "Default");
+    CHECK(opening.camera->position == "OpeningEye" && opening.camera->actor == "Master");
+    CHECK(opening.camera->marker.empty() && opening.camera->duration == 0.f);
+    CHECK(intro.lines.at("peach").camera.value().position == "RiverEye");
+    CHECK(intro.lines.at("gift").camera.value().position == "HomeEye");
+    CHECK(intro.lines.at("departure").environment == "TrailRain");
     CHECK(intro.lines.at("growth").routes.at(0).next == "curse");
     CHECK(intro.lines.at("farewell").routes.at(0).next == "keep");
     CHECK(intro.lines.at("keep").speaker == "師匠");
@@ -876,7 +879,7 @@ void Scenarios()
     CHECK(ending.lines.at("bundle").text.find("帰りの分") != std::string::npos);
     const auto& conversation = intro.lines.at("bundle");
     CHECK(conversation.camera && conversation.camera->position == "Departure");
-    CHECK(conversation.environment == "Default");
+    CHECK(!conversation.environment);
     const auto& camera = intro.lines.at("dumplings").camera;
     CHECK(camera && camera->position == "HeroCloseUp" && camera->actor == "Momotaro");
     CHECK(camera->marker == "Camera" && camera->offset[1] == 0.f && camera->duration == .65f);
