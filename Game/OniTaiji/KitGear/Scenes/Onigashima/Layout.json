@@ -180,327 +180,48 @@
     }
   ],
   "staticObjects": [
-    {
-      "type": "Object/Brick",
-      "targetId": "OniGate",
-      "position": [0, 0, 14],
-      "rotation": [0, 0, 0, 1],
-      "onTop": true
-    },
-    {
-      "type": "Object/Brick",
-      "onTop": true,
-      "position": [
-        -9,
-        0,
-        14
-      ],
-      "rotation": [
-        0,
-        0,
-        0,
-        1
-      ]
-    },
-    {
-      "type": "Object/Brick",
-      "onTop": true,
-      "position": [
-        -17,
-        0,
-        14
-      ],
-      "rotation": [
-        0,
-        0,
-        0,
-        1
-      ]
-    },
-    {
-      "type": "Object/Brick",
-      "onTop": true,
-      "position": [
-        -17,
-        0,
-        7
-      ],
-      "rotation": [
-        0,
-        0,
-        0,
-        1
-      ]
-    },
-    {
-      "type": "Object/Brick",
-      "onTop": true,
-      "position": [
-        -17,
-        0,
-        0
-      ],
-      "rotation": [
-        0,
-        0,
-        0,
-        1
-      ]
-    },
-    {
-      "type": "Object/Brick",
-      "onTop": true,
-      "position": [
-        -17,
-        0,
-        -7
-      ],
-      "rotation": [
-        0,
-        0,
-        0,
-        1
-      ]
-    },
-    {
-      "type": "Object/Brick",
-      "onTop": true,
-      "position": [
-        -17,
-        0,
-        -14
-      ],
-      "rotation": [
-        0,
-        0,
-        0,
-        1
-      ]
-    },
-    {
-      "type": "Object/Brick",
-      "onTop": true,
-      "position": [
-        -9,
-        0,
-        -14
-      ],
-      "rotation": [
-        0,
-        0,
-        0,
-        1
-      ]
-    },
-    {
-      "type": "Object/Brick",
-      "onTop": true,
-      "position": [
-        9,
-        0,
-        14
-      ],
-      "rotation": [
-        0,
-        0,
-        0,
-        1
-      ]
-    },
-    {
-      "type": "Object/Brick",
-      "onTop": true,
-      "position": [
-        17,
-        0,
-        14
-      ],
-      "rotation": [
-        0,
-        0,
-        0,
-        1
-      ]
-    },
-    {
-      "type": "Object/Brick",
-      "onTop": true,
-      "position": [
-        17,
-        0,
-        7
-      ],
-      "rotation": [
-        0,
-        0,
-        0,
-        1
-      ]
-    },
-    {
-      "type": "Object/Brick",
-      "onTop": true,
-      "position": [
-        17,
-        0,
-        0
-      ],
-      "rotation": [
-        0,
-        0,
-        0,
-        1
-      ]
-    },
-    {
-      "type": "Object/Brick",
-      "onTop": true,
-      "position": [
-        17,
-        0,
-        -7
-      ],
-      "rotation": [
-        0,
-        0,
-        0,
-        1
-      ]
-    },
-    {
-      "type": "Object/Brick",
-      "onTop": true,
-      "position": [
-        17,
-        0,
-        -14
-      ],
-      "rotation": [
-        0,
-        0,
-        0,
-        1
-      ]
-    },
-    {
-      "type": "Object/Brick",
-      "onTop": true,
-      "position": [
-        9,
-        0,
-        -14
-      ],
-      "rotation": [
-        0,
-        0,
-        0,
-        1
-      ]
-    },
-    {
-      "type": "Object/Brick",
-      "onTop": true,
-      "position": [
-        0,
-        0,
-        -14
-      ],
-      "rotation": [
-        0,
-        0,
-        0,
-        1
-      ]
-    },
-    {
-      "type": "Object/Campfire",
-      "onTop": true,
-      "position": [
-        -6,
-        0,
-        32
-      ],
-      "rotation": [
-        0,
-        0,
-        0,
-        1
-      ]
-    },
-    {
-      "type": "Object/Campfire",
-      "onTop": true,
-      "position": [
-        -4,
-        0,
-        18
-      ],
-      "rotation": [
-        0,
-        0,
-        0,
-        1
-      ]
-    },
-    {
-      "type": "Object/Campfire",
-      "onTop": true,
-      "position": [
-        -11,
-        0,
-        -9
-      ],
-      "rotation": [
-        0,
-        0,
-        0,
-        1
-      ]
-    },
-    {
-      "type": "Object/Campfire",
-      "onTop": true,
-      "position": [
-        6,
-        0,
-        32
-      ],
-      "rotation": [
-        0,
-        0,
-        0,
-        1
-      ]
-    },
-    {
-      "type": "Object/Campfire",
-      "onTop": true,
-      "position": [
-        4,
-        0,
-        18
-      ],
-      "rotation": [
-        0,
-        0,
-        0,
-        1
-      ]
-    },
-    {
-      "type": "Object/Campfire",
-      "onTop": true,
-      "position": [
-        11,
-        0,
-        -9
-      ],
-      "rotation": [
-        0,
-        0,
-        0,
-        1
-      ]
-    }
+    {"type": "Object/OniDoors", "position": [0, 0, 14], "onTop": true, "targetId": "OniGate"},
+    {"type": "Object/OniArch", "position": [0, 0, 13.9], "onTop": true},
+    {"type": "Object/OniReef", "position": [0, 0, 0], "onTop": false},
+    {"type": "Object/OniSeal", "position": [0, 0, -19], "onTop": true, "targetId": "IslandSeal"},
+    {"type": "Object/OniRampart", "position": [0, 0, -14], "onTop": true},
+    {"type": "Object/OniRampart", "position": [-8.5, 0, -14], "onTop": true},
+    {"type": "Object/OniRampart", "position": [-8.5, 0, 14], "onTop": true},
+    {"type": "Object/OniRampart", "position": [-17, 0, -14], "onTop": true},
+    {"type": "Object/OniRampart", "position": [-17, 0, 14], "onTop": true},
+    {"type": "Object/OniRampart", "position": [-20.1, 0, -12.75], "onTop": true, "rotation": [0, 0.7071067690849304, 0, 0.7071067690849304]},
+    {"type": "Object/OniRampart", "position": [-20.1, 0, -4.25], "onTop": true, "rotation": [0, 0.7071067690849304, 0, 0.7071067690849304]},
+    {"type": "Object/OniRampart", "position": [-20.1, 0, 4.25], "onTop": true, "rotation": [0, 0.7071067690849304, 0, 0.7071067690849304]},
+    {"type": "Object/OniRampart", "position": [-20.1, 0, 12.75], "onTop": true, "rotation": [0, 0.7071067690849304, 0, 0.7071067690849304]},
+    {"type": "Object/Campfire", "position": [-6, 0, 32], "onTop": true},
+    {"type": "Object/Campfire", "position": [-4, 0, 18], "onTop": true},
+    {"type": "Object/Campfire", "position": [-11, 0, -9], "onTop": true},
+    {"type": "Object/OniBanner", "position": [-9, 0, 35], "onTop": true},
+    {"type": "Object/OniBanner", "position": [-10, 0, 25], "onTop": true},
+    {"type": "Object/OniBanner", "position": [-8, 0, 15], "onTop": true},
+    {"type": "Object/OniBanner", "position": [-15, 0, -11], "onTop": true},
+    {"type": "Object/StoneLantern", "position": [-12, 0, 42], "onTop": true},
+    {"type": "Object/StoneLantern", "position": [-14, 0, 32], "onTop": true},
+    {"type": "Object/StoneLantern", "position": [-17, 0, 22], "onTop": true},
+    {"type": "Object/StoneLantern", "position": [-6, 0, -11], "onTop": true},
+    {"type": "Object/OniRampart", "position": [8.5, 0, -14], "onTop": true},
+    {"type": "Object/OniRampart", "position": [8.5, 0, 14], "onTop": true},
+    {"type": "Object/OniRampart", "position": [17, 0, -14], "onTop": true},
+    {"type": "Object/OniRampart", "position": [17, 0, 14], "onTop": true},
+    {"type": "Object/OniRampart", "position": [20.1, 0, -12.75], "onTop": true, "rotation": [0, 0.7071067690849304, 0, 0.7071067690849304]},
+    {"type": "Object/OniRampart", "position": [20.1, 0, -4.25], "onTop": true, "rotation": [0, 0.7071067690849304, 0, 0.7071067690849304]},
+    {"type": "Object/OniRampart", "position": [20.1, 0, 4.25], "onTop": true, "rotation": [0, 0.7071067690849304, 0, 0.7071067690849304]},
+    {"type": "Object/OniRampart", "position": [20.1, 0, 12.75], "onTop": true, "rotation": [0, 0.7071067690849304, 0, 0.7071067690849304]},
+    {"type": "Object/Campfire", "position": [6, 0, 32], "onTop": true},
+    {"type": "Object/Campfire", "position": [4, 0, 18], "onTop": true},
+    {"type": "Object/Campfire", "position": [11, 0, -9], "onTop": true},
+    {"type": "Object/OniBanner", "position": [9, 0, 35], "onTop": true},
+    {"type": "Object/OniBanner", "position": [10, 0, 25], "onTop": true},
+    {"type": "Object/OniBanner", "position": [8, 0, 15], "onTop": true},
+    {"type": "Object/OniBanner", "position": [15, 0, -11], "onTop": true},
+    {"type": "Object/StoneLantern", "position": [12, 0, 42], "onTop": true},
+    {"type": "Object/StoneLantern", "position": [14, 0, 32], "onTop": true},
+    {"type": "Object/StoneLantern", "position": [17, 0, 22], "onTop": true},
+    {"type": "Object/StoneLantern", "position": [6, 0, -11], "onTop": true}
   ]
 }

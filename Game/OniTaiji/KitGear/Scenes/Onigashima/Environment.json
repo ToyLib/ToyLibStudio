@@ -59,6 +59,26 @@
         "quadratic": 0.03200000151991844,
         "radius": 15.0,
         "type": "Point"
+      },
+      {
+        "color": [
+          1.0,
+          0.5,
+          0.25
+        ],
+        "constant": 1.0,
+        "enabled": true,
+        "intensity": 2.5,
+        "linear": 0.09000000357627869,
+        "name": "Seal",
+        "position": [
+          0.0,
+          9.0,
+          -12.0
+        ],
+        "quadratic": 0.03200000151991844,
+        "radius": 12.0,
+        "type": "Point"
       }
     ],
     "sun": {
