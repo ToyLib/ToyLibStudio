@@ -630,8 +630,15 @@ bool IScene::SetupStagedDialogue(std::function<void()> onFailure)
     mNeedsDialogueBox = true;
     SetPhaseScenarioPlayer([this, stage, onFailure = std::move(onFailure)](const std::string& scenario) {
         // フェーズの再入場で再生成された演者も配置 ID から引き直す。
-        if (!Dialogue() || !Dialogue()->Play(scenario, {stage.first, mCharacters.PlacedNPC(stage.first)},
-                            {stage.second, mCharacters.PlacedNPC(stage.second)}, {}, {.duration = stage.duration}))
+        const DialogueActor first{stage.first, mCharacters.PlacedNPC(stage.first)};
+        const DialogueActor second{stage.second, mCharacters.PlacedNPC(stage.second)};
+        const auto* phase = Phases().State();
+        const bool solo = phase && phase->Present(stage.first) != phase->Present(stage.second);
+        auto* dialogue = Dialogue();
+        const bool started = dialogue && (solo
+            ? dialogue->PlaySolo(scenario, phase->Present(stage.first) ? first : second)
+            : dialogue->Play(scenario, first, second, {}, {.duration = stage.duration}));
+        if (!started)
         {
             toy::LogError("Scene %s: could not start %s", GetSceneID(), scenario.c_str());
             if (onFailure)

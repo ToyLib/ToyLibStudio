@@ -55,6 +55,15 @@ int main(int argc, char** argv)
     mount.directories[DefinitionPaths::Characters] = actorDir.filename();
     assets.Mount(DefinitionPaths::Root, temp, mount.directories);
     const std::string_view mode = argc > 2 ? argv[2] : "";
+    const bool immediateEnding = mode == "--ending-immediate";
+    if (immediateEnding)
+    {
+        const DefinitionPaths project(assets);
+        PhaseFile phases;
+        phases.Open(project, project.Source(DefinitionPaths::ScenePath("Ending", DefinitionPaths::SceneFile::Layout)).parent_path());
+        phases.data.phases.at("Night").events.front().startDelay = 0.f;
+        phases.Save(project, ProjectEvents(project));
+    }
     const bool missingEnding = mode == "--ending-missing";
     if (missingEnding)
     {
@@ -120,7 +129,7 @@ int main(int argc, char** argv)
         CHECK(!available.HasScene("Story") && !available.HasScene("FieldGround"));
         selectorCalled = true;
         CHECK(available.HasScene("Mountain"));
-        if (missingEnding || mode == "--ending")
+        if (missingEnding || immediateEnding || mode == "--ending")
         {
             return std::string("Ending");
         }
@@ -245,7 +254,7 @@ int main(int argc, char** argv)
         ready();
         CHECK(flow.CurrentRegisteredID() == "Title");
     };
-    if (mode == "--ending")
+    if (immediateEnding || mode == "--ending")
     {
         checkEnding();
         app.Shutdown();

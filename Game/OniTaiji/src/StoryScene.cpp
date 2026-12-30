@@ -77,6 +77,10 @@ void EndingScene::UpdatePaused(float deltaTime)
 {
     // 台詞の表示中は通常の更新が止まる。
     UpdateUnderlight(deltaTime);
+    if (Phases().Current() == "Night")
+    {
+        UpdateNight(deltaTime);
+    }
 }
 
 void EndingScene::Update(float deltaTime)
@@ -84,7 +88,6 @@ void EndingScene::Update(float deltaTime)
     UpdateUnderlight(deltaTime);
     constexpr float kFadeOut{0.8f};
     constexpr float kSilence{1.5f};
-    constexpr float kFadeIn{1.f};
     auto* renderer = GetApp()->GetRenderer();
     if (Phases().Current() == "ActEnd")
     {
@@ -102,7 +105,17 @@ void EndingScene::Update(float deltaTime)
             EmitSignal("OniTaiji.Nightfall");
         }
     }
-    else if (Phases().Current() == "Night" && mNightTime < kFadeIn)
+    else if (Phases().Current() == "Night")
+    {
+        UpdateNight(deltaTime);
+    }
+}
+
+void EndingScene::UpdateNight(float deltaTime)
+{
+    constexpr float kFadeIn{1.f};
+    auto* renderer = GetApp()->GetRenderer();
+    if (mNightTime < kFadeIn)
     {
         if (!mNightReady)
         {
@@ -115,13 +128,6 @@ void EndingScene::Update(float deltaTime)
                 RequestChange(TitleScene::SceneID);
                 return;
             }
-            SetPhaseScenarioPlayer([this](const std::string& scenario)
-            {
-                if (!Dialogue() || !Dialogue()->PlaySolo(scenario, {"Master", PlacedPrefab("Master")}))
-                {
-                    RequestChange(TitleScene::SceneID);
-                }
-            });
             mNightReady = true;
         }
         mNightTime += deltaTime;

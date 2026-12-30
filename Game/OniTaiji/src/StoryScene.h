@@ -42,6 +42,7 @@ protected:
     bool ApplyScenarioEnvironment(const std::string& id) override;
 
 private:
+    void UpdateNight(float deltaTime);
     void UpdateActEnd(float deltaTime);
     void UpdateUnderlight(float deltaTime);
     float mLightTime{};
