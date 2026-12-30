@@ -2,6 +2,162 @@
   "id": "Village",
   "slots": [
     {
+      "children": [
+        {
+          "id": "PlayerHP",
+          "label": "HP",
+          "layout": {
+            "offset": [
+              12.0,
+              9.0
+            ],
+            "size": [
+              316.0,
+              26.0
+            ]
+          },
+          "type": "Gauge",
+          "widget": {
+            "color": [
+              0.25,
+              0.8500000238418579,
+              0.3499999940395355
+            ],
+            "fontSize": 18,
+            "gauge": {
+              "alternateColor": [
+                0.949999988079071,
+                0.25,
+                0.20000000298023224
+              ],
+              "threshold": 0.30000001192092896
+            },
+            "source": {
+              "type": "PlayerHP"
+            }
+          }
+        },
+        {
+          "id": "PlayerMP",
+          "label": "MP",
+          "layout": {
+            "offset": [
+              12.0,
+              37.0
+            ],
+            "size": [
+              316.0,
+              26.0
+            ]
+          },
+          "type": "Gauge",
+          "widget": {
+            "color": [
+              0.30000001192092896,
+              0.550000011920929,
+              1.0
+            ],
+            "fontSize": 18,
+            "source": {
+              "resource": "MP",
+              "type": "PlayerResource"
+            }
+          }
+        },
+        {
+          "id": "MagicCooldown",
+          "label": "魔法",
+          "layout": {
+            "offset": [
+              12.0,
+              65.0
+            ],
+            "size": [
+              316.0,
+              26.0
+            ]
+          },
+          "type": "Gauge",
+          "widget": {
+            "color": [
+              1.0,
+              0.800000011920929,
+              0.20000000298023224
+            ],
+            "fontSize": 18,
+            "gauge": {
+              "alternateColor": [
+                0.550000011920929,
+                0.44999998807907104,
+                0.25
+              ],
+              "progress": true,
+              "ready": "OK",
+              "threshold": 0.30000001192092896,
+              "waiting": "..."
+            },
+            "source": {
+              "resource": "MP",
+              "type": "PlayerCooldown"
+            }
+          }
+        }
+      ],
+      "id": "PlayerStatus",
+      "layout": {
+        "anchor": "BottomRight",
+        "offset": [
+          -20.0,
+          -20.0
+        ],
+        "size": [
+          340.0,
+          98.0
+        ]
+      },
+      "type": "Panel",
+      "widget": {
+        "alpha": 0.6000000238418579,
+        "color": [
+          0.05000000074505806,
+          0.05000000074505806,
+          0.07999999821186066
+        ]
+      }
+    },
+    {
+      "id": "InumaruHP",
+      "label": "犬丸",
+      "layout": {
+        "anchor": "BottomRight",
+        "offset": [
+          -32.0,
+          -128.0
+        ],
+        "size": [
+          268.0,
+          22.0
+        ]
+      },
+      "type": "Gauge",
+      "widget": {
+        "color": [
+          0.20000000298023224,
+          0.800000011920929,
+          0.699999988079071
+        ],
+        "fontSize": 16,
+        "gauge": {
+          "alternateColor": [
+            0.949999988079071,
+            0.25,
+            0.20000000298023224
+          ],
+          "threshold": 0.30000001192092896
+        }
+      }
+    },
+    {
       "id": "InteractionHint",
       "layout": {
         "anchor": "Bottom",

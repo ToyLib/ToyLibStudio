@@ -1,0 +1,39 @@
+{
+  "format": "ToyKit.Particle.1",
+  "id": "ShadowBurst",
+  "mode": "Smoke",
+  "texture": "Definitions/Textures/Field/ShadowMist.png",
+  "maxParticles": 26,
+  "particleLife": 1.3,
+  "componentLife": 0.55,
+  "size": 3.6,
+  "spawnRatePerSec": 40,
+  "spawnRampSec": 0,
+  "spread": 1.5,
+  "gravity": 0,
+  "lift": 1.5,
+  "warmStart": false,
+  "additiveBlend": false,
+  "emitterOffset": [
+    0,
+    0,
+    0
+  ],
+  "fieldExtent": [
+    20,
+    12,
+    20
+  ],
+  "wind": [
+    0,
+    0,
+    0
+  ],
+  "respawnTop": true,
+  "tint": [
+    1,
+    1,
+    1
+  ],
+  "opacity": 0.56
+}

@@ -1,0 +1,39 @@
+{
+  "format": "ToyKit.Particle.1",
+  "id": "ShadowWave",
+  "mode": "Smoke",
+  "texture": "Definitions/Textures/Field/ShadowMist.png",
+  "maxParticles": 76,
+  "particleLife": 5.9,
+  "componentLife": 2.4,
+  "size": 6.8,
+  "spawnRatePerSec": 28,
+  "spawnRampSec": 0.18,
+  "spread": 1.3,
+  "gravity": 0,
+  "lift": 0.025,
+  "warmStart": false,
+  "additiveBlend": false,
+  "emitterOffset": [
+    0,
+    0,
+    0
+  ],
+  "fieldExtent": [
+    20,
+    12,
+    20
+  ],
+  "wind": [
+    0,
+    -0.68,
+    7.6
+  ],
+  "respawnTop": true,
+  "tint": [
+    1,
+    1,
+    1
+  ],
+  "opacity": 0.76
+}

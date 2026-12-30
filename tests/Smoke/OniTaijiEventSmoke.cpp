@@ -1176,10 +1176,84 @@ int main(int argc, char** argv)
         CHECK(app.Items().Count("Peach") == 3 && village->Phases().Current() == "PromiseKept");
         CHECK(companion.Resolve() && !ui->IsGamePaused() && !app.GetCameraManager()->HasTemporaryView());
         CHECK(village->Hud().Text("Objective")->GetText().find("羅刹丸") != std::string::npos);
-        walk(0, -12);
-        walk(0, -16.5f);
-        confirm();
-        CHECK(village->Phases().Current() == "PromiseKept" && !ui->IsGamePaused());
+        auto startDefense = [&]()
+        {
+            checkParty({"Momotaro"});
+            int dark{};
+            for (int i = 0; i < 230 && !ui->IsGamePaused(); ++i)
+            {
+                step();
+                int count{};
+                for (int j = 1; j <= 6; ++j)
+                {
+                    auto* lamp = village->PlacedActor("StoneLantern" + std::to_string(j)).Resolve();
+                    CHECK(lamp && lamp->GetComponent<toy::PointLightComponent>());
+                    count += !lamp->GetComponent<toy::PointLightComponent>()->IsEnabled();
+                }
+                CHECK(count == dark || count == dark + 2);
+                dark = count;
+                CHECK(enemies().empty());
+            }
+            CHECK(dark == 6 && ui->IsGamePaused() && village->Phases().Current() == "ShadowWarning");
+            for (int i = 0; i < 80 && ui->IsGamePaused(); ++i)
+            {
+                confirm();
+            }
+            for (int i = 0; i < 20; ++i)
+            {
+                step();
+            }
+            CHECK(village->Phases().Current() == "ShadowBattle" && !app.GetCameraManager()->HasTemporaryView());
+            checkParty({"Momotaro", "InumaruCompanion"});
+            CHECK(enemies().size() == 1);
+        };
+        startDefense();
+        CHECK(!companion.Resolve());
+        auto beast = enemies().front();
+        auto* shadow = dynamic_cast<Character*>(beast.Resolve());
+        CHECK(shadow && shadow->DefinitionId() == "ShadowBeast");
+        const int initialHp = shadow->GetStatus()->hp;
+        for (int i = 0; i < 160 && shadow->GetStatus()->hp == initialHp; ++i)
+        {
+            step();
+        }
+        CHECK(shadow->GetStatus()->hp < initialHp);
+        bool playerAttack{};
+        for (int i = 0; i < 60 && !playerAttack; ++i)
+        {
+            step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::B}));
+            playerAttack = hero->IsAttacking();
+        }
+        CHECK(playerAttack);
+        // 通常入力だけで犬丸と共闘し、退場してから復活するまでの空白を確認する。
+        for (int i = 0; i < 520 && beast.Resolve() && !beast.Resolve()->IsDefeated(); ++i)
+        {
+            if (i % 12 == 0)
+            {
+                step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::Y}));
+            }
+            else
+            {
+                step();
+            }
+        }
+        CHECK(!hero->IsDefeated() && (!beast.Resolve() || beast.Resolve()->IsDefeated()));
+        for (int i = 0; i < 70; ++i)
+        {
+            step();
+            CHECK(enemies().empty());
+        }
+        for (int i = 0; i < 140 && enemies().empty(); ++i)
+        {
+            step();
+        }
+        CHECK(enemies().size() == 1 && enemies().front().InstanceId() != beast.InstanceId());
+        CHECK(village->Hud().Text("Objective")->GetText().find("また出てきた") != std::string::npos);
+        hero->ReceiveHit({{"damage",10000}});
+        retryStage("PromiseKept");
+        village = dynamic_cast<onitaiji::VillageScene*>(flow.CurrentScene());
+        CHECK(village && app.Items().Count("Peach") == 3);
+        startDefense();
         app.Shutdown();
         fs::remove_all(temp);
         std::cout << "Village homecoming and river passed" << std::endl;

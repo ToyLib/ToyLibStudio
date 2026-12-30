@@ -277,6 +277,24 @@
     },
     "PromiseKept": {
       "time": {"hour": 21, "minute": 0},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present", "InumaruCompanion": "Present"},
+      "transitions": [
+        {"event": "OniTaiji.LanternsOut", "next": "ShadowWarning"}
+      ]
+    },
+    "ShadowBattle": {
+      "time": {"hour": 21, "minute": 0},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present"},
+      "spawners": {"ShadowRift": "Active"}
+    },
+    "ShadowWarning": {
+      "events": [
+        {"trigger": "PhaseStart", "scenario": "ShadowWarning", "delay": 0.1}
+      ],
+      "transitions": [
+        {"event": "Scenario.Finished", "filter": {"eventID": "ShadowWarning"}, "next": "ShadowBattle"}
+      ],
+      "time": {"hour": 21, "minute": 0},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "InumaruCompanion": "Present"}
     },
     "BeyondShrine": {

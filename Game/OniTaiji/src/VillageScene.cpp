@@ -5,6 +5,7 @@
 #include "Graphics/Light/PointLightComponent.h"
 #include "Graphics/Mesh/PrimitiveComponent.h"
 #include <cmath>
+#include <utility>
 #include <array>
 #include <algorithm>
 
@@ -74,8 +75,21 @@ void VillageScene::BindObjectiveText()
         {
             return "桃太郎「刀を取らずにすむ道……じゃあ、どうしてぼくに剣を？」";
         }
+        if (phase == "ShadowBattle")
+        {
+            if (mBeastCount > 0 && (!mBeast.Resolve() || mBeast.Resolve()->IsDefeated()))
+            {
+                return "……倒したはずの影が、また霧の中に集まっていく。";
+            }
+            return mBeastCount > 1 ? "犬丸「また出てきた！　桃太郎、あの霧からだ！」"
+                                   : "犬丸と影の獣を倒そう　L2＋B 剣攻撃　L2＋Y 火球";
+        }
         if (phase == "PromiseKept")
         {
+            if (mMistTime >= 3.f)
+            {
+                return "祠から黒い霧があふれ、石灯籠の火が消えていく……。";
+            }
             return "桃太郎「羅刹丸は……ずっとぼくを守ってくれてたんだ」";
         }
         if (phase == "Stele")
@@ -139,6 +153,15 @@ void VillageScene::DefineWorld()
     {
         mBarkClip = motions.custom.at("bark");
         mRunClip = motions.chase;
+    }, "VillageDog");
+    OnEnemySpawned("ShadowBeast", [this](toy::kit::Character& beast)
+    {
+        if (++mBeastCount == 1 && mPlayer)
+        {
+            toy::kit::FaceTowardPointXZ(*mPlayer, beast.GetPosition());
+        }
+        mBeast = beast.GetTargetHandle();
+        PlayParticle("ShadowBurst", beast.GetPosition());
     });
     SetPhaseScenarioPlayer([this](const std::string& scenario)
     {
@@ -182,6 +205,26 @@ void VillageScene::DefineWorld()
     });
 }
 
+void VillageScene::OnLayoutLoaded()
+{
+    // 同じ犬丸の定義から、演者が退場した後にだけ戦闘用の仲間を生成する。
+    const auto it = Companions().find(kDog);
+    if (it == Companions().end())
+    {
+        toy::LogError("Village: missing Inumaru companion");
+        RequestChange("Title");
+        return;
+    }
+    RegisterCompanion(kDog, [this, spawn = it->second](const toy::kit::PlacementDesc& item)
+    {
+        mJoinBattle = [this, spawn, placement = item]() mutable
+        {
+            placement.position = mGuardPosition;
+            spawn(placement);
+        };
+    });
+}
+
 void VillageScene::OnCharactersPlaced()
 {
     // タイトルから第二幕を始める際に第一幕の所持品を復元する。
@@ -220,7 +263,27 @@ void VillageScene::OnCharactersPlaced()
         return;
     }
     mStelePosition = stele->GetPosition();
-    stone->SetVisible(false);
+    const bool retry = Phases().Current() == "PromiseKept";
+    stone->SetVisible(retry);
+    if (mProgress->SawRiverMemory())
+    {
+        SetLanterns(0);
+    }
+    if (retry && mPlayer)
+    {
+        const auto* approach = FindMarker("ShrineApproach");
+        const auto* spot = FindMarker("PromiseRight");
+        auto* dog = PlacedPrefab(kDog).Resolve();
+        if (!approach || !spot || !dog)
+        {
+            toy::LogError("Village: missing retry placement");
+            RequestChange("Title");
+            return;
+        }
+        mPlayer->SetPosition(approach->position);
+        dog->SetPosition(spot->position);
+        toy::kit::FaceTowardPointXZ(*dog, mPlayer->GetPosition());
+    }
     if (mPlayer && Phases().Current() == "AskElders")
     {
         if (const auto* approach = FindMarker("ShrineApproach"))
@@ -240,7 +303,7 @@ void VillageScene::ProcessInput(const toy::InputState& input)
     const auto& phase = Phases().Current();
     if (phase == "Dusk" || phase == "InumaruRun" || phase == "OldFriends" || phase == "PeachSecret" ||
         phase == "Unseal" || phase == "TouchStele" || phase == "FourOaths" || phase == "OathBreak" ||
-        phase == "AfterOath")
+        phase == "AfterOath" || phase == "PromiseKept" || phase == "ShadowWarning")
     {
         ProcessPlayerInput({}, false);
         return;
@@ -255,7 +318,27 @@ void VillageScene::Update(float dt)
     {
         return;
     }
-    if (Phases().Current() == "AfterOath" && mNightView)
+    if (Phases().Current() == "PromiseKept")
+    {
+        UpdateMist(dt);
+    }
+    else if (Phases().Current() == "ShadowBattle" && mJoinBattle)
+    {
+        mRetryPhase = "PromiseKept";
+        auto join = std::exchange(mJoinBattle, {});
+        join();
+        if (PartyMembers().size() < 2)
+        {
+            toy::LogError("Village: failed to spawn Inumaru");
+            RequestChange("Title");
+            return;
+        }
+    }
+    else if (Phases().Current() == "Dusk" && mDarkRows < 0)
+    {
+        SetLanterns(0);
+    }
+    else if (Phases().Current() == "AfterOath" && mNightView)
     {
         GetApp()->GetCameraManager()->CancelTemporaryView(mNightView);
         mNightView = 0;
@@ -300,6 +383,111 @@ void VillageScene::Update(float dt)
     else if (Phases().Current() == "InumaruRun")
     {
         UpdateRun(dt);
+    }
+}
+
+void VillageScene::SetLanterns(int darkRows)
+{
+    if (darkRows == mDarkRows)
+    {
+        return;
+    }
+    mDarkRows = darkRows;
+    // 左右三基ずつ。火袋を覆う薄い箱と点光源を同時に切り替える。
+    for (int i = 0; i < 6; ++i)
+    {
+        auto* lantern = PlacedActor("StoneLantern" + std::to_string(i + 1)).Resolve();
+        if (!lantern)
+        {
+            toy::LogError("Village: missing stone lantern %d", i + 1);
+            RequestChange("Title");
+            return;
+        }
+        auto* lamp = lantern->GetComponent<toy::PrimitiveComponent>();
+        auto* light = lantern->GetComponent<toy::PointLightComponent>();
+        if (!lamp)
+        {
+            lamp = lantern->CreateComponent<toy::PrimitiveComponent>();
+            lamp->SetBox(Vector3(.72f, .57f, .72f));
+            lamp->SetLocalPositon(Vector3(0, 2, 0));
+            lamp->SetDrawMode(toy::PrimitiveDrawMode::Unlit);
+        }
+        if (!light)
+        {
+            light = lantern->CreateComponent<toy::PointLightComponent>();
+            light->SetLocalOffset(Vector3(0, 2, 0));
+            light->SetColor(Vector3(1.f, .48f, .12f));
+            light->SetRadius(5.f);
+            light->SetIntensity(2.2f);
+        }
+        const bool lit = i % 3 >= darkRows;
+        lamp->SetColor(lit ? Vector3(1.f, .65f, .23f) : Vector3(.035f, .028f, .05f));
+        light->SetEnabled(lit);
+    }
+}
+
+void VillageScene::UpdateMist(float dt)
+{
+    const float previous = mMistTime;
+    mMistTime += dt;
+    if (mMistTime < 3.f)
+    {
+        return;
+    }
+    auto* camera = GetApp()->GetCameraManager();
+    if (!mNightView)
+    {
+        const auto* eye = FindMarker("MistEye");
+        const auto* source = FindMarker("MistSource");
+        const auto* dog = PlacedPrefab(kDog).Resolve();
+        if (!eye || !source || !dog || !mJoinBattle || !PlayParticle("ShadowMist", source->position))
+        {
+            toy::LogError("Village: missing shadow battle setup");
+            RequestChange("Title");
+            return;
+        }
+        mGuardPosition = dog->GetPosition();
+        if (auto* shrine = PlacedActor("PeachShrine").Resolve())
+        {
+            if (auto* light = shrine->GetComponent<toy::PointLightComponent>())
+            {
+                light->SetEnabled(false);
+            }
+        }
+        mNightView = camera->BeginTemporaryView(eye->position, source->position, .65f);
+        if (!mNightView)
+        {
+            RequestChange("Title");
+            return;
+        }
+    }
+    // 祠から村の入口へ引きながら、霧に追いつかれた列から消灯する。
+    // 戦闘中も残る薄い霧とは別に、消灯の間だけ道を走る濃い霧を放つ。
+    constexpr float kWaveStart{4.5f};
+    if (previous < kWaveStart && mMistTime >= kWaveStart)
+    {
+        const auto* source = FindMarker("MistSource");
+        if (!source || !PlayParticle("ShadowWave", source->position))
+        {
+            toy::LogError("Village: missing ShadowWave");
+            RequestChange("Title");
+            return;
+        }
+    }
+    const float travel = std::clamp((mMistTime - kWaveStart) / 4.f, 0.f, 1.f);
+    if (travel > 0.f)
+    {
+        const float z = -5.f + 29.f * travel;
+        camera->RetargetTemporaryView(mNightView, Vector3(0, 6.5f + 3.f * travel, z),
+                                      Vector3(0, 1, z - 12.f), 0.f);
+    }
+    SetLanterns(mMistTime < kWaveStart ? 0 : travel < .4f ? 1 : travel < .96f ? 2 : 3);
+    camera->UpdateTemporaryView(mNightView, dt);
+    if (mMistTime >= 9.f)
+    {
+        camera->CancelTemporaryView(mNightView);
+        mNightView = 0;
+        EmitSignal("OniTaiji.LanternsOut");
     }
 }
 

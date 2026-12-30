@@ -1,0 +1,42 @@
+{
+  "eventID": "ShadowWarning",
+  "start": "scent",
+  "nodes": [
+    {
+      "id": "scent",
+      "speaker": "犬丸",
+      "camera": {
+        "position": "PromiseEye",
+        "lookAt": {
+          "actor": "InumaruCompanion",
+          "marker": "Camera"
+        },
+        "duration": 0
+      },
+      "text": "……この匂い！　桃太郎、下がって！",
+      "next": "shadow"
+    },
+    {
+      "id": "shadow",
+      "camera": {
+        "position": "MistEye",
+        "lookAt": {
+          "actor": "InumaruCompanion",
+          "offset": [
+            0,
+            1,
+            -3
+          ]
+        },
+        "duration": 0.6
+      },
+      "text": "灯籠の火が消えた道を、黒い霧が這っていきます。\n霧の中で、二つの赤い目が開きました。",
+      "next": "side"
+    },
+    {
+      "id": "side",
+      "speaker": "犬丸",
+      "text": "今度は、ぼくから言わせて。\n桃太郎、いっしょに戦おう！"
+    }
+  ]
+}

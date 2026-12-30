@@ -16,10 +16,11 @@ void FieldScene::DefineWorld()
     }
 }
 
-void FieldScene::RegisterCast(const std::string& id, std::function<void(const toy::kit::MotionDesc&)> onLoad)
+void FieldScene::RegisterCast(const std::string& id, std::function<void(const toy::kit::MotionDesc&)> onLoad,
+                              const std::string& castType)
 {
     // 仲間の加入状態にかかわらず、追従 AI のない演者として配置する。
-    RegisterNPC(id, [this, id, onLoad = std::move(onLoad)](
+    RegisterNPC(castType.empty() ? id : castType, [this, id, onLoad = std::move(onLoad)](
         toy::Application* app, const Vector3& position, toy::kit::Prefab*) -> std::unique_ptr<toy::kit::IAgent>
     {
         try

@@ -19,6 +19,15 @@ public:
     void ProcessInput(const toy::InputState& input) override;
 
 private:
+    void OnLayoutLoaded() override;
+    void UpdateMist(float dt);
+    void SetLanterns(int darkRows);
+    std::function<void()> mJoinBattle;
+    Vector3 mGuardPosition{};
+    float mMistTime{};
+    int mDarkRows{-1};
+    int mBeastCount{};
+    toy::kit::TargetHandle mBeast;
     void OnCharactersPlaced() override;
     void DefineWorld() override;
     void UnloadScene() override;
