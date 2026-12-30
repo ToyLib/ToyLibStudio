@@ -1,5 +1,6 @@
 {
   "events": [
+    { "name": "OniTaiji.GoVillage", "description": "村へ帰る" },
     { "name": "OniTaiji.PeachSecured", "description": "この地域の桃を取得済み", "scope": "Phase" },
     { "name": "Cactoro.Arrived", "description": "帰還した", "scope": "Self" },
     { "name": "OniTaiji.PlayerSpawnFailed", "description": "プレイヤーを生成できなかった" },

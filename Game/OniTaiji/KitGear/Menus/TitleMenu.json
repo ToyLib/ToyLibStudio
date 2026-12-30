@@ -8,6 +8,11 @@
       "target": "OniTaiji.Started"
     },
     {
+      "label": "村へ帰る",
+      "action": "EmitEvent",
+      "target": "OniTaiji.GoVillage"
+    },
+    {
       "label": "やめる",
       "action": "Close"
     }

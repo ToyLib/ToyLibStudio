@@ -1,0 +1,23 @@
+{
+  "eventID": "VillageRiver",
+  "start": "line0",
+  "nodes": [
+    {
+      "id": "line0",
+      "speaker": "お婆さん",
+      "text": "祠の向こうを流れる川を覚えているかい？",
+      "next": "line1"
+    },
+    {
+      "id": "line1",
+      "speaker": "桃太郎",
+      "text": "ぼくが流れてきた川？",
+      "next": "line2"
+    },
+    {
+      "id": "line2",
+      "speaker": "お婆さん",
+      "text": "そうさね。あの日、あの人に言われたんだよ。\n「明日の朝は、必ず川へ行ってくれ」って。"
+    }
+  ]
+}

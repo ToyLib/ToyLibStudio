@@ -147,7 +147,8 @@ void OniTaijiHudSettings()
     saved.Open(menu.id);
     const auto& titleMenu = saved.Baseline();
     CHECK(titleMenu.items.at(0).target == "OniTaiji.Started");
-    CHECK(titleMenu.items.at(1).action == MenuActionType::Close);
+    CHECK(titleMenu.items.at(1).target == "OniTaiji.GoVillage");
+    CHECK(titleMenu.items.at(2).action == MenuActionType::Close);
     CHECK(saved.Preview(titleMenu).size() == 1);
     CHECK(ParseMenu(MenuJson(titleMenu)) == titleMenu);
     const auto names = saved.EventNames();

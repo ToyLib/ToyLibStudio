@@ -1,0 +1,163 @@
+{
+  "initial": "Home",
+  "phases": {
+    "Home": {
+      "npcs": {
+        "Grandfather": "Present",
+        "Grandmother": "Present"
+      },
+      "interactions": {
+        "Grandfather": true,
+        "Grandmother": true
+      },
+      "events": [
+        {
+          "trigger": "SceneSlot",
+          "action": "StartScenario",
+          "event": "Interaction.Activated",
+          "placementId": "Grandfather",
+          "playerRole": "Momotaro",
+          "scenario": "VillageBlade"
+        },
+        {
+          "trigger": "SceneSlot",
+          "action": "StartScenario",
+          "event": "Interaction.Activated",
+          "placementId": "Grandmother",
+          "playerRole": "Momotaro",
+          "scenario": "VillagePin"
+        }
+      ],
+      "transitions": [
+        {
+          "event": "Scenario.Finished",
+          "filter": {
+            "eventID": "VillageBlade"
+          },
+          "objective": "Grandfather",
+          "next": "FindShrine"
+        },
+        {
+          "event": "Scenario.Finished",
+          "filter": {
+            "eventID": "VillagePin"
+          },
+          "objective": "Grandmother",
+          "next": "FindShrine"
+        }
+      ]
+    },
+    "FindShrine": {
+      "npcs": {
+        "Grandfather": "Present",
+        "Grandmother": "Present"
+      },
+      "interactions": {
+        "Grandfather": true,
+        "Grandmother": true,
+        "PeachShrine": true
+      },
+      "events": [
+        {
+          "trigger": "SceneSlot",
+          "action": "StartScenario",
+          "event": "Interaction.Activated",
+          "placementId": "Grandfather",
+          "playerRole": "Momotaro",
+          "scenario": "VillageBlade"
+        },
+        {
+          "trigger": "SceneSlot",
+          "action": "StartScenario",
+          "event": "Interaction.Activated",
+          "placementId": "Grandmother",
+          "playerRole": "Momotaro",
+          "scenario": "VillagePin"
+        }
+      ],
+      "transitions": [
+        {
+          "event": "Interaction.Activated",
+          "filter": {
+            "placementId": "PeachShrine"
+          },
+          "next": "OldPromise"
+        }
+      ]
+    },
+    "OldPromise": {
+      "npcs": {
+        "Grandfather": "Present",
+        "Grandmother": "Present"
+      },
+      "interactions": {
+        "Grandfather": true,
+        "Grandmother": true
+      },
+      "events": [
+        {
+          "trigger": "SceneSlot",
+          "action": "StartScenario",
+          "event": "Interaction.Activated",
+          "placementId": "Grandfather",
+          "playerRole": "Momotaro",
+          "scenario": "VillagePromise"
+        },
+        {
+          "trigger": "SceneSlot",
+          "action": "StartScenario",
+          "event": "Interaction.Activated",
+          "placementId": "Grandmother",
+          "playerRole": "Momotaro",
+          "scenario": "VillageRiver"
+        }
+      ],
+      "transitions": [
+        {
+          "event": "Scenario.Finished",
+          "filter": {
+            "eventID": "VillagePromise"
+          },
+          "objective": "Grandfather",
+          "next": "HomeAgain"
+        },
+        {
+          "event": "Scenario.Finished",
+          "filter": {
+            "eventID": "VillageRiver"
+          },
+          "objective": "Grandmother",
+          "next": "HomeAgain"
+        }
+      ]
+    },
+    "HomeAgain": {
+      "npcs": {
+        "Grandfather": "Present",
+        "Grandmother": "Present"
+      },
+      "interactions": {
+        "Grandfather": true,
+        "Grandmother": true
+      },
+      "events": [
+        {
+          "trigger": "SceneSlot",
+          "action": "StartScenario",
+          "event": "Interaction.Activated",
+          "placementId": "Grandfather",
+          "playerRole": "Momotaro",
+          "scenario": "VillagePromise"
+        },
+        {
+          "trigger": "SceneSlot",
+          "action": "StartScenario",
+          "event": "Interaction.Activated",
+          "placementId": "Grandmother",
+          "playerRole": "Momotaro",
+          "scenario": "VillageRiver"
+        }
+      ]
+    }
+  }
+}

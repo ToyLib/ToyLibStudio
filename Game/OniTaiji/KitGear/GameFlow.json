@@ -65,12 +65,20 @@
       "x": 45.0,
       "y": 390.0
     },
+    "Village": {
+      "routes": [
+        {"event": "OniTaiji.PlayerSpawnFailed", "target": "Title"}
+      ],
+      "x": 305.0,
+      "y": 220.0
+    },
     "Title": {
       "routes": [
         {
           "event": "OniTaiji.Started",
           "target": "Prologue"
-        }
+        },
+        {"event": "OniTaiji.GoVillage", "target": "Village"}
       ],
       "x": 52.0,
       "y": 45.0

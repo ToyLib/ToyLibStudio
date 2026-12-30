@@ -23,13 +23,14 @@ class Rig:
         self.colors=colors
         self.bones={}
         self.hidden=set()
+        self.ellipsoids=[]
         self.pos,self.norm,self.uv,self.ids,self.indices=[],[],[],[],[]
 
     def joint(self, name, p, parent=None):
         self.bones[name]=(p,parent)
 
     # 輪郭に沿って断面をつなぎ、色ごとにパレットの中央を参照する。
-    def sweep(self,c, path, n=12, closed=False):
+    def sweep(self,c, path, n=12, closed=False, split_caps=True):
         start=len(self.pos)
         u=None
         for i,(x,y,z,r,*rest) in enumerate(path):
@@ -53,12 +54,22 @@ class Rig:
                 k=n*((i+1)%len(path)-i)
                 self.indices.extend((a,b,a+k,b,b+k,a+k))
         if not closed:
+            # 端面を側面から分離し、薄い帯や裾の法線が端面に引かれるのを防ぐ。
+            lower, upper = start, len(self.pos)-n
+            if split_caps:
+                lower = len(self.pos)
+                upper = lower + n
+                for values in (self.pos, self.norm, self.uv, self.ids):
+                    values.extend(values[start:start+n] + values[lower-n:lower])
             for j in range(1,n-1):
-                h=len(self.pos)-n
-                self.indices.extend((start,start+j+1,start+j,h,h+j,h+j+1))
+                self.indices.extend((lower, lower+j+1, lower+j, upper, upper+j, upper+j+1))
+
     def ball(self,c,x,y,z,w,h,d,n=12):
+        start = len(self.pos)
         m=max(5,n//2)
-        self.sweep(c,[(x,y-h*cos(i*pi/m),z,w*max(.005,sin(i*pi/m)),d*max(.005,sin(i*pi/m))) for i in range(m+1)],n)
+        self.sweep(c,[(x,y-h*cos(i*pi/m),z,w*max(.005,sin(i*pi/m)),d*max(.005,sin(i*pi/m))) for i in range(m+1)],n,split_caps=False)
+        self.ellipsoids.append((start, len(self.pos), (x,y,z), (w,h,d)))
+
     def ring(self,c,x,y,z,r,thick):
         self.sweep(c,[(x+r*cos(i*pi/10),y+r*sin(i*pi/10),z,thick) for i in range(20)],8,True)
 
@@ -70,7 +81,22 @@ class Rig:
             a,b,c=indices[i:i+3]
             face=cross(sub(pos[b],pos[a]),sub(pos[c],pos[a]))
             for j in (a,b,c): norm[j]=add(norm[j],face)
+        # 薪の切り口など、扁平な楕円体にも滑らかな外向きの法線を与える。
+        for start, end, center, radii in self.ellipsoids:
+            for i in range(start, end):
+                norm[i] = tuple(v/(r*r) for v,r in zip(sub(pos[i], center), radii))
         norm=list(map(unit,norm))
+        # 出力精度で全頂点が面と同じ側を向いていることを検査する。
+        def float3(v):
+            return struct.unpack('<3f', struct.pack('<3f', *v))
+        points = list(map(float3, pos))
+        normals = list(map(float3, norm))
+        for i in range(0, len(indices), 3):
+            a, b, c = indices[i:i+3]
+            face = cross(sub(points[b], points[a]), sub(points[c], points[a]))
+            for j in (a, b, c):
+                if not sum(x*y for x,y in zip(face, normals[j])) > 0:
+                    raise ValueError(f'{character}: invalid normal at triangle {i//3}, vertex {j}')
         buf=bytearray()
         views,acc,nodes,clips=[],[],[],[]
         def view(data):

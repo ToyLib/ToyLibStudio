@@ -768,13 +768,75 @@ int main(int argc, char** argv)
         step(toy::InputState::FromPressed({button}));
         for (int i = 0; i < 6; ++i) step();
         auto* menu = dynamic_cast<toy::ChoiceListActor*>(ui->GetTop());
-        CHECK(menu && menu->GetItemCount() == 2);
+        CHECK(menu && menu->GetItemCount() == 3);
         CHECK(menu->GetListLayout().size.x == 240 && menu->GetListLayout().offset.y == -80);
         menu->SetSelectedIndex(index);
         confirm();
         for (int i = 0; i < 8 && flow.IsSceneReady(); ++i) step();
     };
-    openTitle(toy::Button::A, 1);
+    if (mode == "--village" || mode == "--village-reverse")
+    {
+        openTitle(toy::Button::A, 1);
+        ready();
+        auto* village = dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene());
+        CHECK(flow.CurrentRegisteredID() == "Village" && village && !village->LayoutBlocked());
+        CHECK(village->Phases().Current() == "Home" && village->AllowsPause());
+        auto* hero = dynamic_cast<Character*>(village->PartyMembers().front().Resolve());
+        CHECK(hero && enemies().empty());
+        auto walk = [&](float x, float z)
+        {
+            for (int i = 0; i < 240; ++i)
+            {
+                const bool reached = hero->WalkToward(Vector3(x, 0, z), 8.f, .05f);
+                step();
+                if (reached)
+                {
+                    break;
+                }
+            }
+            for (int i = 0; i < 8; ++i)
+            {
+                step();
+            }
+            CHECK(hero->IsGrounded() && (hero->GetPosition() - Vector3(x,0,z)).Length() < 1.f);
+        };
+        auto greet = [&](bool grandpa)
+        {
+            const float x = grandpa ? -9.f : 9.f;
+            walk(x, 2.5f);
+            auto* hint = village->Hud().Text("InteractionHint");
+            CHECK(hint->IsVisible() && hint->GetText().find(grandpa ? "お爺さん" : "お婆さん") != std::string::npos);
+            confirm();
+            CHECK(dynamic_cast<toy::MessageBoxActor*>(ui->GetTop()));
+            auto* speaker = dynamic_cast<Character*>(village->PlacedPrefab(grandpa ? "Grandfather" : "Grandmother").Resolve());
+            CHECK(speaker && speaker->MotionPlayer()->CurrentClip() == 3);
+            for (int i = 0; i < 80 && ui->IsGamePaused(); ++i)
+            {
+                confirm();
+            }
+            CHECK(!ui->IsGamePaused());
+            walk(0, 3);
+        };
+        const bool first = mode == "--village";
+        walk(0, 3);
+        greet(first);
+        CHECK(village->Phases().Current() == "Home");
+        greet(!first);
+        CHECK(village->Phases().Current() == "FindShrine");
+        walk(0, -16.5f);
+        CHECK(village->Hud().Text("InteractionHint")->IsVisible());
+        confirm();
+        CHECK(village->Phases().Current() == "OldPromise");
+        walk(0, 3);
+        greet(first);
+        greet(!first);
+        CHECK(village->Phases().Current() == "HomeAgain");
+        app.Shutdown();
+        fs::remove_all(temp);
+        std::cout << "Village homecoming passed" << std::endl;
+        return 0;
+    }
+    openTitle(toy::Button::A, 2);
     CHECK(flow.IsSceneReady() && flow.CurrentScene() == title);
     openTitle(toy::Button::Start, 0);
     ready();

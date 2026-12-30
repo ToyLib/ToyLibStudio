@@ -12,6 +12,27 @@ void FieldScene::BindObjectiveHUD()
         {
             return "桃を手に入れた！　" + std::to_string(bag->Count("Peach")) + " / 3";
         }
+        if (phase == "HomeAgain")
+        {
+            return "故郷の村　帰郷の章を終えた　自由に散策しよう";
+        }
+        if (phase == "Home" || phase == "OldPromise")
+        {
+            if (goals.at("Grandfather").Complete())
+            {
+                return "井戸のそばのお婆さんに話しかけよう";
+            }
+            if (goals.at("Grandmother").Complete())
+            {
+                return "茅葺きの家の前のお爺さんに話しかけよう";
+            }
+            return phase == "Home" ? "故郷の村　お爺さんとお婆さんにただいまを言おう"
+                                   : "師匠と同じ桃の紋だ……　二人に話を聞いてみよう";
+        }
+        if (phase == "FindShrine")
+        {
+            return "石灯籠をたどり、村の奥の祠を調べよう";
+        }
         if (phase == "MasterEvent")
         {
             return "師匠に話しかけよう";

@@ -1,0 +1,23 @@
+{
+  "eventID": "VillagePromise",
+  "start": "line0",
+  "nodes": [
+    {
+      "id": "line0",
+      "speaker": "お爺さん",
+      "text": "……祠の紋を見たか。",
+      "next": "line1"
+    },
+    {
+      "id": "line1",
+      "speaker": "桃太郎",
+      "text": "爺さま。三人って、爺さまと婆さまと……師匠？",
+      "next": "line2"
+    },
+    {
+      "id": "line2",
+      "speaker": "お爺さん",
+      "text": "ああ。お前を守ろうと、あそこで誓った。\nあの頃は、三人とも同じ気持ちじゃった。"
+    }
+  ]
+}

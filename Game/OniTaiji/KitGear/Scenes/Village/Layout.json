@@ -1,0 +1,612 @@
+{
+  "background2D": {
+    "enabled": false,
+    "fit": "Cover",
+    "texture": ""
+  },
+  "boundaryColor": [
+    1.0,
+    0.20000000298023224,
+    0.20000000298023224
+  ],
+  "capturePresets": [],
+  "companions": [],
+  "debugDraw": false,
+  "dialogueStyle": {
+    "choiceWidth": 250.0,
+    "fontSize": 24
+  },
+  "ground": [
+    {
+      "model": "Definitions/Terrain/Village.glb",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "collision": true,
+      "playArea": "Auto"
+    }
+  ],
+  "nameBoard": {
+    "fadeDistance": 5.0,
+    "maxDistance": 30.0
+  },
+  "npcs": [
+    {
+      "type": "Grandfather",
+      "targetId": "Grandfather",
+      "position": [
+        -9,
+        0,
+        0.2
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "onTop": true
+    },
+    {
+      "type": "Grandmother",
+      "targetId": "Grandmother",
+      "position": [
+        9,
+        0,
+        0.2
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "onTop": true
+    }
+  ],
+  "particles": [],
+  "player": {
+    "onTop": true,
+    "position": [
+      0,
+      0,
+      19
+    ],
+    "rotation": [
+      0.0,
+      1.0,
+      0.0,
+      0.0
+    ],
+    "type": "Momotaro"
+  },
+  "postEffect": {
+    "stage0": {
+      "intensity": 0.30000001192092896,
+      "type": "Sepia"
+    },
+    "stage1": {
+      "intensity": 1.0,
+      "type": "None"
+    }
+  },
+  "dropPools": [],
+  "spawners": [],
+  "staticObjects": [
+    {
+      "type": "Object/VillageView",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "targetId": "VillageView",
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "onTop": false
+    },
+    {
+      "type": "Object/Farmhouse",
+      "position": [
+        -10,
+        0,
+        -8
+      ],
+      "targetId": "Farmhouse1",
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "onTop": false
+    },
+    {
+      "type": "Object/Farmhouse",
+      "position": [
+        18,
+        0,
+        11
+      ],
+      "targetId": "Farmhouse2",
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "onTop": false
+    },
+    {
+      "type": "Object/Farmhouse",
+      "position": [
+        -19,
+        0,
+        17
+      ],
+      "targetId": "Farmhouse3",
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "onTop": false
+    },
+    {
+      "type": "Object/VillageShop",
+      "position": [
+        10,
+        0,
+        -8
+      ],
+      "targetId": "VillageShop1",
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "onTop": false
+    },
+    {
+      "type": "Object/VillageShop",
+      "position": [
+        -18,
+        0,
+        6
+      ],
+      "targetId": "VillageShop2",
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "onTop": false
+    },
+    {
+      "type": "Object/PeachShrine",
+      "position": [
+        0,
+        0,
+        -20
+      ],
+      "targetId": "PeachShrine",
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "onTop": false
+    },
+    {
+      "type": "Object/StoneLantern",
+      "position": [
+        -3.4,
+        0,
+        -17
+      ],
+      "targetId": "StoneLantern1",
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "onTop": false
+    },
+    {
+      "type": "Object/StoneLantern",
+      "position": [
+        -3.4,
+        0,
+        -6
+      ],
+      "targetId": "StoneLantern2",
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "onTop": false
+    },
+    {
+      "type": "Object/StoneLantern",
+      "position": [
+        -4.1,
+        0,
+        13
+      ],
+      "targetId": "StoneLantern3",
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "onTop": false
+    },
+    {
+      "type": "Object/StoneLantern",
+      "position": [
+        3.4,
+        0,
+        -17
+      ],
+      "targetId": "StoneLantern4",
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "onTop": false
+    },
+    {
+      "type": "Object/StoneLantern",
+      "position": [
+        3.4,
+        0,
+        -6
+      ],
+      "targetId": "StoneLantern5",
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "onTop": false
+    },
+    {
+      "type": "Object/StoneLantern",
+      "position": [
+        4.1,
+        0,
+        13
+      ],
+      "targetId": "StoneLantern6",
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "onTop": false
+    },
+    {
+      "type": "Object/Well",
+      "position": [
+        9,
+        0,
+        6
+      ],
+      "targetId": "Well",
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "onTop": false
+    },
+    {
+      "type": "Object/PeachTree",
+      "position": [
+        -8,
+        0,
+        9
+      ],
+      "targetId": "PeachTree1",
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "onTop": false
+    },
+    {
+      "type": "Object/PeachTree",
+      "position": [
+        7,
+        0,
+        14
+      ],
+      "targetId": "PeachTree2",
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "onTop": false
+    },
+    {
+      "type": "Object/PeachTree",
+      "position": [
+        -6,
+        0,
+        -21
+      ],
+      "targetId": "PeachTree3",
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "onTop": false
+    },
+    {
+      "type": "Object/PeachTree",
+      "position": [
+        6,
+        0,
+        -21
+      ],
+      "targetId": "PeachTree4",
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "onTop": false
+    },
+    {
+      "type": "Object/PeachTree",
+      "position": [
+        18,
+        0,
+        -1
+      ],
+      "targetId": "PeachTree5",
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "onTop": false
+    },
+    {
+      "type": "Object/PeachTree",
+      "position": [
+        -18,
+        0,
+        -12
+      ],
+      "targetId": "PeachTree6",
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "onTop": false
+    },
+    {
+      "type": "Object/VillageTree",
+      "position": [
+        -22,
+        0,
+        -18
+      ],
+      "targetId": "VillageTree1",
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "onTop": false
+    },
+    {
+      "type": "Object/VillageTree",
+      "position": [
+        -14,
+        0,
+        -19
+      ],
+      "targetId": "VillageTree2",
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "onTop": false
+    },
+    {
+      "type": "Object/VillageTree",
+      "position": [
+        -21,
+        0,
+        -7
+      ],
+      "targetId": "VillageTree3",
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "onTop": false
+    },
+    {
+      "type": "Object/VillageTree",
+      "position": [
+        -11,
+        0,
+        21
+      ],
+      "targetId": "VillageTree4",
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "onTop": false
+    },
+    {
+      "type": "Object/VillageTree",
+      "position": [
+        -19,
+        0,
+        24
+      ],
+      "targetId": "VillageTree5",
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "onTop": false
+    },
+    {
+      "type": "Object/VillageTree",
+      "position": [
+        -4,
+        0,
+        24
+      ],
+      "targetId": "VillageTree6",
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "onTop": false
+    },
+    {
+      "type": "Object/VillageTree",
+      "position": [
+        22,
+        0,
+        -18
+      ],
+      "targetId": "VillageTree7",
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "onTop": false
+    },
+    {
+      "type": "Object/VillageTree",
+      "position": [
+        14,
+        0,
+        -19
+      ],
+      "targetId": "VillageTree8",
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "onTop": false
+    },
+    {
+      "type": "Object/VillageTree",
+      "position": [
+        21,
+        0,
+        -7
+      ],
+      "targetId": "VillageTree9",
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "onTop": false
+    },
+    {
+      "type": "Object/VillageTree",
+      "position": [
+        11,
+        0,
+        21
+      ],
+      "targetId": "VillageTree10",
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "onTop": false
+    },
+    {
+      "type": "Object/VillageTree",
+      "position": [
+        19,
+        0,
+        24
+      ],
+      "targetId": "VillageTree11",
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "onTop": false
+    },
+    {
+      "type": "Object/VillageTree",
+      "position": [
+        4,
+        0,
+        24
+      ],
+      "targetId": "VillageTree12",
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "onTop": false
+    }
+  ],
+  "allowPause": true
+}

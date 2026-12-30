@@ -1,0 +1,88 @@
+{
+  "id": "Village",
+  "slots": [
+    {
+      "id": "InteractionHint",
+      "layout": {
+        "anchor": "Bottom",
+        "offset": [
+          0.0,
+          -98.0
+        ],
+        "size": [
+          340.0,
+          32.0
+        ]
+      },
+      "type": "Text",
+      "widget": {
+        "fontSize": 24,
+        "shadow": {
+          "enabled": true,
+          "offset": [
+            2.0,
+            2.0
+          ],
+          "opacity": 0.800000011920929
+        }
+      }
+    },
+    {
+      "children": [
+        {
+          "drawOrder": 80,
+          "id": "MboxPics",
+          "layout": {
+            "anchor": "Center",
+            "offset": [
+              1.041259765625,
+              1.675537109375
+            ],
+            "size": [
+              749.388671875,
+              221.3330078125
+            ]
+          },
+          "texture": "Definitions/Textures/UI/messageframe.png",
+          "type": "Image"
+        }
+      ],
+      "id": "DialogueBox",
+      "layout": {
+        "anchor": "Bottom",
+        "offset": [
+          -4.11279296875,
+          -24.0
+        ],
+        "size": [
+          720.0,
+          160.0
+        ]
+      },
+      "showBorder": false,
+      "type": "MessageBox"
+    },
+    {
+      "id": "Objective",
+      "layout": {
+        "offset": [
+          20.0,
+          14.0
+        ],
+        "size": [
+          740.0,
+          36.0
+        ]
+      },
+      "type": "Text",
+      "widget": {
+        "color": [
+          1.0,
+          0.949999988079071,
+          0.6499999761581421
+        ]
+      }
+    }
+  ],
+  "version": 1
+}
