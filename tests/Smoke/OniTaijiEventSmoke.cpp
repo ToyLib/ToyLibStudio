@@ -12,6 +12,7 @@
 #include "Graphics/Mesh/SkeletalMeshComponent.h"
 #include "Asset/Geometry/Mesh.h"
 #include "Graphics/Sprite/TextSpriteComponent.h"
+#include "Graphics/Light/SpotLightComponent.h"
 #include "KitUI/HUD/HudWidgets.h"
 #include "../../Game/OniTaiji/src/TitleScene.h"
 #include "../../Game/OniTaiji/Entry.h"
@@ -172,6 +173,7 @@ int main(int argc, char** argv)
         CHECK(dynamic_cast<toy::MessageBoxActor*>(ui->GetTop()));
         float blackoutSeconds{};
         bool sawMonologue{};
+        bool sawUnderlight{};
         float cardSeconds{};
         CHECK(ending->GetEnvironment()->PresetID() != "Moonlight");
         for (int i = 0; i < 180 && flow.IsSceneReady(); ++i)
@@ -189,7 +191,28 @@ int main(int argc, char** argv)
             if (phase == "Night" && dynamic_cast<toy::MessageBoxActor*>(ui->GetTop()))
             {
                 CHECK(blackoutSeconds >= 2.1f);
-                CHECK(ending->GetEnvironment()->PresetID() == "Moonlight");
+                auto* environment = ending->GetEnvironment();
+                if (environment->PresetID() == "Apology" && !sawUnderlight)
+                {
+                    CHECK(sawMonologue);
+                    auto& runtime = environment->Runtime();
+                    auto* spot = dynamic_cast<toy::SpotLightComponent*>(runtime.Light(1));
+                    CHECK(spot && spot->GetDirection().y > 0.f);
+                    const auto face = ending->PlacedPrefab("Master").Resolve()->FindMarkerWorldPosition("Camera");
+                    CHECK(face && face->y > spot->GetPosition().y);
+                    const auto direction = Vector3::Normalize(*face - spot->GetPosition());
+                    CHECK(Vector3::Dot(direction, spot->GetDirection()) > std::cos(Math::ToRadians(spot->GetInnerAngle())));
+                    const float initial = spot->GetIntensity();
+                    const float moon = runtime.Light(0)->GetIntensity();
+                    for (int frame = 0; frame < 9; ++frame)
+                    {
+                        step();
+                    }
+                    CHECK(spot->GetIntensity() > initial && runtime.Light(0)->GetIntensity() < moon);
+                    CHECK(spot->GetIntensity() == runtime.Settings().lighting.localLights.at(1).intensity);
+                    sawUnderlight = true;
+                }
+                CHECK(environment->PresetID() == (sawUnderlight ? "Apology" : "Moonlight"));
                 CHECK(ending->PlacedPrefab("Master").Resolve());
                 CHECK(!ending->PlacedPrefab("Momotaro").Resolve());
                 for (const auto& guardian : onitaiji::kGuardians)
@@ -218,7 +241,7 @@ int main(int argc, char** argv)
             }
             confirm();
         }
-        CHECK(sawMonologue && cardSeconds >= 3.5f);
+        CHECK(sawMonologue && sawUnderlight && cardSeconds >= 3.5f);
         ready();
         CHECK(flow.CurrentRegisteredID() == "Title");
     };

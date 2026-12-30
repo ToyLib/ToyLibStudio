@@ -38,9 +38,13 @@ public:
 protected:
     void DefineWorld() override;
     void Update(float deltaTime) override;
+    void UpdatePaused(float deltaTime) override;
+    bool ApplyScenarioEnvironment(const std::string& id) override;
 
 private:
     void UpdateActEnd(float deltaTime);
+    void UpdateUnderlight(float deltaTime);
+    float mLightTime{};
     float mActEndTime{};
     toy::SpriteComponent* mBackdrop{};
     float mBlackoutTime{};

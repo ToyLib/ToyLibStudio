@@ -35,6 +35,7 @@
     },
     {
       "id": "apology",
+      "environment": { "id": "Apology" },
       "speaker": "師匠",
       "text": "……すまんな、桃太郎。"
     }

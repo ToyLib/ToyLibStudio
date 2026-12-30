@@ -848,6 +848,7 @@ void Scenarios()
     const auto& freedom = solo.lines.at(fading.routes.at(0).next);
     CHECK(freedom.speaker == "師匠" && freedom.camera && freedom.camera->position == "MasterMoonlight");
     const auto& apology = solo.lines.at(freedom.routes.at(0).next);
+    CHECK(apology.environment == "Apology");
     CHECK(apology.speaker == "師匠" && apology.routes.at(0).next.empty());
     CHECK(ending.lines.at("bundle").text.find("帰りの分") != std::string::npos);
     const auto& conversation = intro.lines.at("bundle");
