@@ -5,6 +5,7 @@
     { "name": "OniTaiji.GoRiver", "description": "祠の奥から清流へ向かう" },
     { "name": "OniTaiji.FoundInumaru", "description": "清流で犬丸に追いついた", "scope": "Phase" },
     { "name": "OniTaiji.Dusk", "description": "村に夕闇が迫った", "scope": "Phase" },
+    { "name": "OniTaiji.ShrineLit", "description": "三つの桃に祠が応えた", "scope": "Phase" },
     { "name": "OniTaiji.BeyondShrine", "description": "犬丸が祠の奥へ走り去った", "scope": "Phase" },
     { "name": "OniTaiji.GoVillage", "description": "村へ帰る" },
     { "name": "OniTaiji.PeachSecured", "description": "この地域の桃を取得済み", "scope": "Phase" },

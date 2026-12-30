@@ -2,6 +2,9 @@
 #include "Utils/Log.h"
 #include "Engine/Core/Application.h"
 #include "KitGameplay/MovementUtil.h"
+#include "Graphics/Light/PointLightComponent.h"
+#include "Graphics/Mesh/PrimitiveComponent.h"
+#include <cmath>
 #include <array>
 #include <algorithm>
 
@@ -45,7 +48,24 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "OldFriends")
         {
+            if (mNightTime >= 9.f)
+            {
+                return "……祠の紋が、桃の光に応えている。";
+            }
+            if (mNightTime >= 4.f)
+            {
+                return "桃太郎「袋の中が、あったかい……！」";
+            }
             return "桃太郎「親友だったのに……どうして師匠はぼくに鬼退治を？」";
+        }
+        if (phase == "NightShrine")
+        {
+            const auto* shrine = PlacedActor("PeachShrine").Resolve();
+            if (shrine && mPlayer && toy::kit::NearXZ(mPlayer->GetPosition(), shrine->GetPosition(), 4.5f))
+            {
+                return "三つの桃が、祠の前で静かに脈打っている。";
+            }
+            return "三つの桃を持って、光の柱が立つ祠へ向かおう";
         }
         if (phase == "Home" || phase == "OldPromise" || phase == "AskElders")
         {
@@ -75,6 +95,8 @@ void VillageScene::BindObjectiveText()
 namespace
 {
 constexpr float kExploreSeconds{12.f};
+constexpr std::array kPeaches{"FieldGlow", "SnowGlow", "MountainGlow"};
+const std::array kColors{Vector3(.26f, 1.f, .38f), Vector3(.42f, .78f, 1.f), Vector3(1.f, .23f, .08f)};
 constexpr auto kDog{"InumaruCompanion"};
 constexpr std::array kRoute{"LanternBend", "ShrineSide", "ShrineBack", "RiverPath"};
 }
@@ -92,6 +114,16 @@ void VillageScene::DefineWorld()
     });
     SetPhaseScenarioPlayer([this](const std::string& scenario)
     {
+        if (scenario == "VillageThreePeaches")
+        {
+            const auto granny = PlacedPrefab("Grandmother");
+            if (!granny.Resolve() || !Dialogue() || !Dialogue()->PlaySolo(scenario, {"Grandmother", granny}))
+            {
+                toy::LogError("Village: cannot play %s", scenario.c_str());
+                RequestChange("Title");
+            }
+            return;
+        }
         const auto handle = PlacedPrefab(kDog);
         auto* dog = dynamic_cast<toy::kit::Character*>(handle.Resolve());
         if (!dog || !Dialogue() || !Dialogue()->PlaySolo(scenario, {kDog, handle}))
@@ -107,6 +139,33 @@ void VillageScene::DefineWorld()
 
 void VillageScene::OnCharactersPlaced()
 {
+    // タイトルから第二幕を始める際に第一幕の所持品を復元する。
+    if (bag && !mProgress->SawRiverMemory())
+    {
+        const int missing = static_cast<int>(kGuardians.size()) - bag->Count("Peach");
+        if (missing > 0 && !bag->Add("Peach", missing))
+        {
+            toy::LogError("Village: cannot restore peaches");
+            RequestChange("Title");
+            return;
+        }
+        for (const auto& guardian : kGuardians)
+        {
+            mProgress->RecordPeach(guardian.id);
+        }
+    }
+    for (const auto* id : kPeaches)
+    {
+        auto* peach = PlacedActor(id).Resolve();
+        auto* mesh = peach ? peach->GetComponent<toy::MeshComponent>() : nullptr;
+        if (!mesh)
+        {
+            toy::LogError("Village: missing peach %s", id);
+            RequestChange("Title");
+            return;
+        }
+        mesh->SetVisible(false);
+    }
     if (mPlayer && Phases().Current() == "AskElders")
     {
         if (const auto* approach = FindMarker("ShrineApproach"))
@@ -124,7 +183,7 @@ void VillageScene::OnCharactersPlaced()
 void VillageScene::ProcessInput(const toy::InputState& input)
 {
     const auto& phase = Phases().Current();
-    if (phase == "Dusk" || phase == "InumaruRun")
+    if (phase == "Dusk" || phase == "InumaruRun" || phase == "OldFriends" || phase == "PeachSecret")
     {
         ProcessPlayerInput({}, false);
         return;
@@ -139,7 +198,11 @@ void VillageScene::Update(float dt)
     {
         return;
     }
-    if (Phases().Current() == "HomeAgain")
+    if (Phases().Current() == "OldFriends")
+    {
+        UpdateNight(dt);
+    }
+    else if (Phases().Current() == "HomeAgain")
     {
         mWalkTime += dt;
         if (mWalkTime >= kExploreSeconds)
@@ -159,6 +222,96 @@ void VillageScene::Update(float dt)
     else if (Phases().Current() == "InumaruRun")
     {
         UpdateRun(dt);
+    }
+}
+
+void VillageScene::UpdateNight(float dt)
+{
+    const float previous = mNightTime;
+    mNightTime += dt;
+    const float t = mNightTime - 4.f;
+    if (t < 0.f)
+    {
+        return;
+    }
+    auto* camera = GetApp()->GetCameraManager();
+    const auto center = mPlayer->GetPosition() + Vector3(0, 1.4f, 0);
+    if (!mNightView)
+    {
+        toy::PostEffectDesc glow{};
+        glow.stage0 = {.type = toy::PostEffectType::Bloom, .intensity = .55f};
+        GetPostEffect().SetPostEffectOverride(glow);
+        mNightView = camera->BeginTemporaryView(center + Vector3(0, 2.f, 7.f), center, .6f);
+    }
+    if (t < 5.f)
+    {
+        // 一つずつ袋から浮かび、桃太郎の周りを回ってから手元へ戻る。
+        for (std::size_t i = 0; i < kPeaches.size(); ++i)
+        {
+            const float age = t - .55f * i;
+            if (age <= 0.f)
+            {
+                continue;
+            }
+            auto* peach = PlacedActor(kPeaches[i]).Resolve();
+            auto* mesh = peach->GetComponent<toy::MeshComponent>();
+            auto* light = peach->GetComponent<toy::PointLightComponent>();
+            if (!light)
+            {
+                light = peach->CreateComponent<toy::PointLightComponent>();
+                light->SetColor(kColors[i]);
+                light->SetLocalOffset(Vector3(0, .6f, .85f));
+                light->SetRadius(4.f);
+                mesh->SetContourFactor(1.06f);
+                mesh->SetContourColor(kColors[i]);
+                mesh->SetVisible(true);
+            }
+            const float rise = std::clamp(std::min(age, 5.f - t) / .8f, 0.f, 1.f);
+            const float angle = t * 1.1f + i * 2.094395f;
+            peach->SetScale(.85f * rise);
+            peach->SetPosition(center + Vector3(1.7f * std::cos(angle), .5f + .35f * std::sin(age * 3.f),
+                                               1.7f * std::sin(angle)) * rise);
+            light->SetIntensity(rise * (3.f + std::sin(age * 5.f)));
+        }
+    }
+    else if (previous < 9.f)
+    {
+        for (const auto* id : kPeaches)
+        {
+            auto* peach = PlacedActor(id).Resolve();
+            peach->GetComponent<toy::MeshComponent>()->SetVisible(false);
+            if (auto* light = peach->GetComponent<toy::PointLightComponent>())
+            {
+                light->SetEnabled(false);
+            }
+        }
+        auto* shrine = PlacedActor("PeachShrine").Resolve();
+        if (!shrine)
+        {
+            RequestChange("Title");
+            return;
+        }
+        auto* beam = shrine->CreateComponent<toy::PrimitiveComponent>();
+        beam->SetCylinder(.14f, 16.f);
+        beam->SetLocalPositon(Vector3(0, 8, 0));
+        beam->SetDrawMode(toy::PrimitiveDrawMode::Unlit);
+        beam->SetColor(Vector3(1.f, .86f, .54f));
+        beam->SetBlendAdd(true);
+        auto* light = shrine->CreateComponent<toy::PointLightComponent>();
+        light->SetLocalOffset(Vector3(0, 2, 2));
+        light->SetColor(Vector3(1.f, .58f, .2f));
+        light->SetIntensity(4.f);
+        light->SetRadius(8.f);
+        const auto pos = shrine->GetPosition();
+        camera->RetargetTemporaryView(mNightView, pos + Vector3(0, 3, 12), pos + Vector3(0, 4, 0), 0.f);
+    }
+    camera->UpdateTemporaryView(mNightView, dt);
+    if (t >= 7.4f)
+    {
+        camera->CancelTemporaryView(mNightView);
+        mNightView = 0;
+        GetPostEffect().SetPostEffectOverride(std::nullopt);
+        EmitSignal("OniTaiji.ShrineLit");
     }
 }
 
@@ -221,6 +374,10 @@ void VillageScene::UpdateRun(float dt)
 
 void VillageScene::UnloadScene()
 {
+    if (mNightView)
+    {
+        GetApp()->GetCameraManager()->CancelTemporaryView(mNightView);
+    }
     if (mRunView)
     {
         GetApp()->GetCameraManager()->CancelTemporaryView(mRunView);

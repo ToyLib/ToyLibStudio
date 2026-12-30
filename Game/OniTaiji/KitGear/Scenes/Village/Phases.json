@@ -198,7 +198,24 @@
       ]
     },
     "OldFriends": {
-      "time": {"hour": 18, "minute": 15},
+      "time": {"hour": 21, "minute": 0, "duration": 4.0},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present", "InumaruCompanion": "Present"},
+      "transitions": [
+        {"event": "OniTaiji.ShrineLit", "next": "PeachSecret"}
+      ]
+    },
+    "PeachSecret": {
+      "time": {"hour": 21, "minute": 0},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present", "InumaruCompanion": "Present"},
+      "events": [
+        {"trigger": "PhaseStart", "scenario": "VillageThreePeaches", "delay": 0.1}
+      ],
+      "transitions": [
+        {"event": "Scenario.Finished", "filter": {"eventID": "VillageThreePeaches"}, "next": "NightShrine"}
+      ]
+    },
+    "NightShrine": {
+      "time": {"hour": 21, "minute": 0},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "InumaruCompanion": "Present"}
     },
     "BeyondShrine": {

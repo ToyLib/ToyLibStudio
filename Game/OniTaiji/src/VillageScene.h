@@ -23,6 +23,9 @@ private:
     void DefineWorld() override;
     void UnloadScene() override;
     void UpdateRun(float dt);
+    void UpdateNight(float dt);
+    float mNightTime{};
+    std::uint64_t mNightView{};
     float mWalkTime{};
     int mBarkClip{};
     int mRunClip{};

@@ -1,0 +1,30 @@
+{
+  "eventID": "VillageThreePeaches",
+  "start": "answer",
+  "nodes": [
+    {
+      "id": "answer",
+      "camera": {"position": "GrandmotherEye", "lookAt": {"actor": "Grandmother", "marker": "Camera"}, "duration": 0},
+      "speaker": "桃太郎",
+      "text": "草原で拾った桃も、雪原のも、山のも……。\n今度は、祠まで光ってる！",
+      "next": "gift"
+    },
+    {
+      "id": "gift",
+      "speaker": "お婆さん",
+      "text": "……ちゃんと三つとも、お前のところへ届いたんだね。\n羅刹丸が、お前に残した桃だよ。",
+      "next": "why"
+    },
+    {
+      "id": "why",
+      "speaker": "桃太郎",
+      "text": "羅刹丸が……ぼくに？",
+      "next": "shrine"
+    },
+    {
+      "id": "shrine",
+      "speaker": "お婆さん",
+      "text": "あの光をごらん。祠の紋が桃に応えてる。\nさあ、三つとも持っておいき。"
+    }
+  ]
+}

@@ -33,6 +33,7 @@
     "maxDistance": 30.0
   },
   "markers": [
+    {"id": "GrandmotherEye", "position": [5, 2.8, 4]},
     {"id": "ShrineApproach", "position": [0, 0, -15]},
     {"id": "BarkEye", "position": [5, 3.4, -7]},
     {"id": "LanternBend", "position": [2.55, 0, -15.9]},
@@ -110,6 +111,9 @@
   "dropPools": [],
   "spawners": [],
   "staticObjects": [
+    {"type": "Object/MemoryPeach", "targetId": "FieldGlow", "position": [0, 0, 0], "scale": 1.0, "onTop": false},
+    {"type": "Object/MemoryPeach", "targetId": "SnowGlow", "position": [0, 0, 0], "scale": 1.0, "onTop": false},
+    {"type": "Object/MemoryPeach", "targetId": "MountainGlow", "position": [0, 0, 0], "scale": 1.0, "onTop": false},
     {
       "type": "Object/VillageView",
       "position": [

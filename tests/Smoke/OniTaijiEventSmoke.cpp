@@ -18,6 +18,8 @@
 #include "Asset/Geometry/Mesh.h"
 #include "Graphics/Sprite/TextSpriteComponent.h"
 #include "Graphics/Light/SpotLightComponent.h"
+#include "Graphics/Light/PointLightComponent.h"
+#include "Graphics/Mesh/PrimitiveComponent.h"
 #include "KitUI/HUD/HudWidgets.h"
 #include "../../Game/OniTaiji/src/TitleScene.h"
 #include "../../Game/OniTaiji/Entry.h"
@@ -862,7 +864,10 @@ int main(int argc, char** argv)
                 confirm();
             }
             CHECK(!ui->IsGamePaused());
-            walk(0, 3);
+            if (village->Phases().Current() != "OldFriends")
+            {
+                walk(0, 3);
+            }
         };
         const bool first = mode == "--village";
         walk(0, 3);
@@ -1057,6 +1062,50 @@ int main(int argc, char** argv)
         CHECK(village->Hud().Text("Objective")->GetText().find(first ? "お婆さん" : "お爺さん") != std::string::npos);
         greet(!first);
         CHECK(village->Phases().Current() == "OldFriends" && !ui->IsGamePaused());
+        CHECK(app.Items().Count("Peach") == 3 && app.Progress().HasAllPeaches());
+        const auto shrine = village->PlacedActor("PeachShrine");
+        CHECK(shrine.Resolve());
+        const auto glowCount = [&]()
+        {
+            int count{};
+            for (const auto* id : {"FieldGlow", "SnowGlow", "MountainGlow"})
+            {
+                auto* peach = village->PlacedActor(id).Resolve();
+                CHECK(peach);
+                auto* light = peach->GetComponent<toy::PointLightComponent>();
+                const bool visible = peach->GetComponent<toy::MeshComponent>()->IsVisible();
+                CHECK(visible == (light && light->IsEnabled() && light->GetIntensity() > 0.f));
+                count += visible;
+            }
+            return count;
+        };
+        CHECK(glowCount() == 0);
+        int peak{};
+        for (int i = 0; i < 280 && !ui->IsGamePaused(); ++i)
+        {
+            step();
+            const int count = glowCount();
+            if (count > peak)
+            {
+                CHECK(count == peak + 1 && app.GetCameraManager()->HasTemporaryView());
+                peak = count;
+            }
+        }
+        CHECK(peak == 3 && glowCount() == 0);
+        CHECK(app.GetTimeOfDaySystem()->GetHour() == 21);
+        CHECK(shrine.Resolve()->GetComponent<toy::PrimitiveComponent>());
+        CHECK(village->Phases().Current() == "PeachSecret" && ui->IsGamePaused());
+        for (int i = 0; i < 100 && ui->IsGamePaused(); ++i)
+        {
+            confirm();
+        }
+        walk(0, 3);
+        CHECK(village->Phases().Current() == "NightShrine" && !app.GetCameraManager()->HasTemporaryView());
+        CHECK(village->Hud().Text("Objective")->GetText().find("光の柱") != std::string::npos);
+        walk(0, -16.5f);
+        CHECK(village->Hud().Text("Objective")->GetText().find("脈打") != std::string::npos);
+        confirm();
+        CHECK(app.Items().Count("Peach") == 3 && village->Phases().Current() == "NightShrine");
         app.Shutdown();
         fs::remove_all(temp);
         std::cout << "Village homecoming and river passed" << std::endl;
