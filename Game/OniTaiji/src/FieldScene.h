@@ -54,6 +54,8 @@ private:
     bool mGreetingSkipped{};
 
 protected:
+    void PreparePhaseStart(const std::string& phase) override;
+    bool mDirectStart{};
     bool AllowPhaseProgress() const override { return !mPlayer || !mPlayer->IsDefeated(); }
     bool mGroupFailed{};
     bool mLost{};

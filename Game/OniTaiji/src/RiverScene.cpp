@@ -83,6 +83,11 @@ void RiverScene::OnCharactersPlaced()
         RequestChange("Title");
         return;
     }
+    // 帰路の判定範囲から離し、回想直後の自動帰村を防ぐ。
+    if (mPlayer && Phases().Current() != "Approach")
+    {
+        mPlayer->SetPosition(Vector3(1, 0, -2.5f));
+    }
     mReleaseStart = memory->GetPosition();
     mDownstream = end->position;
     mRiverEye = eye->position;
@@ -94,6 +99,11 @@ void RiverScene::OnCharactersPlaced()
     {
         mPeachTime = kRevealEnd;
         peach->SetPosition(mShallows);
+        if (Phases().Current() == "Awaken")
+        {
+            mReleaseTime = 5.f;
+            ReleasePeach(0.f);
+        }
     }
 }
 
@@ -268,7 +278,7 @@ void RiverScene::ReleasePeach(float dt)
     fruit->SetPosition(pos);
     const auto focus = pos + Vector3(0, 1.8f, 1.5f * (1.f - t));
     camera->RetargetTemporaryView(mMemoryView, mRiverEye + Vector3(10.f * t, 0, -6.f * t), focus, 0.f);
-    if (t >= 1.f)
+    if (t >= 1.f && Phases().Current() == "Release")
     {
         EmitSignal("OniTaiji.PeachReleased");
     }

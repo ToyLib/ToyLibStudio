@@ -7,6 +7,42 @@
 
 namespace onitaiji {
 
+void FieldScene::PreparePhaseStart(const std::string& phase)
+{
+    mDirectStart = true;
+    mProgress->Clear();
+    const std::string_view scene = GetSceneID();
+    int peaches{};
+    for (const auto& guardian : kGuardians)
+    {
+        if (scene == guardian.region)
+        {
+            // 加入は師匠との会話が終わった時点で確定する。
+            mDefeated = phase == "MasterEvent";
+            if (phase != "Exploration")
+            {
+                mProgress->RecordPeach(guardian.id);
+                ++peaches;
+            }
+            break;
+        }
+        mProgress->RecordPeach(guardian.id);
+        mProgress->Recruits().Recruit(guardian.id);
+        ++peaches;
+    }
+    if (bag)
+    {
+        bag->Clear();
+        if (peaches > 0 && !bag->Add("Peach", peaches))
+        {
+            toy::LogError("Cannot restore peaches for %s", GetSceneID());
+            RequestChange("Title");
+            return;
+        }
+        mSnapshot = *bag;
+    }
+}
+
 void FieldScene::DefineWorld()
 {
     if (std::string_view(GetSceneID()) == "Field" && mProgress->HasPeach(Guardian::Inumaru))
@@ -75,6 +111,19 @@ void FieldScene::SpawnCharacters()
             }
         });
     BindGuardian();
+    if (mDirectStart && mGuardian && Phases().Current() != "Exploration")
+    {
+        const auto& npcs = GetSceneLayoutDesc()->npcs;
+        const auto master = std::ranges::find(npcs, "Master", &toy::kit::PlacementDesc::targetId);
+        if (master != npcs.end())
+        {
+            auto point = master->position + Vector3(0, 0, mDefeated ? 3.f : 7.f);
+            if (SnapToTop(point))
+            {
+                mPlayer->SetPosition(point);
+            }
+        }
+    }
     ConnectSlot(toy::kit::Events::Item::Collected, [this](const toy::kit::Event& event)
     {
         if (mGuardian && event.source.definitionId == "Object/Peach" && bag && bag->Has("Peach"))

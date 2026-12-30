@@ -4,6 +4,14 @@
 
 namespace onitaiji {
 
+namespace
+{
+bool InsideGate(std::string_view phase)
+{
+    return phase == "GateReady" || phase == "Duel" || phase == "Victory";
+}
+}
+
 void OnigashimaScene::Update(float dt)
 {
     FieldScene::Update(dt);
@@ -17,7 +25,7 @@ void OnigashimaScene::Update(float dt)
         {
             EmitSignal("OniTaiji.EnterGate");
         }
-        if (Phases().Current() == "GateReady" && !mGateOpen)
+        if (InsideGate(Phases().Current()) && !mGateOpen)
         {
             OpenGate();
         }
@@ -75,7 +83,7 @@ void OnigashimaScene::OnCharactersPlaced()
 {
     // 配置完了直後は出現演出中の仲間が PartyMembers にまだ含まれない。
     mRetryPhase = "Arrival";
-    if (Phases().Current() == "GateReady" && mPlayer)
+    if (InsideGate(Phases().Current()) && mPlayer)
     {
         OpenGate();
         AssembleAtGate(false);
@@ -141,7 +149,7 @@ void OnigashimaScene::SpawnCharacters()
     {
         return;
     }
-    if (Phases().Current() == "GateReady")
+    if (InsideGate(Phases().Current()))
     {
         Vector3 gate(0, 0, 11);
         if (SnapToTop(gate))
