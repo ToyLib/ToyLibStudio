@@ -196,7 +196,7 @@
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
 | [`KitPhase/PhaseController.h`](../../../ToyKit/include/KitPhase/PhaseController.h) | `ObjectiveProgress`, `PhaseController` | 直接 |
-| [`KitPhase/PhaseDesc.h`](../../../ToyKit/include/KitPhase/PhaseDesc.h) | `ScenarioResolver`, `SpawnerState`, `NPCState`, `PhaseScenario`, `PhaseTransition`, `PhaseTime`, `PhaseDefinition`, `PhaseDesc` | 直接 |
+| [`KitPhase/PhaseDesc.h`](../../../ToyKit/include/KitPhase/PhaseDesc.h) | `ScenarioResolver`, `SpawnerState`, `NPCState`, `PhaseScenario`, `PhaseTransition`, `PhaseTime`, `PhaseScreen`, `PhaseDefinition`, `PhaseDesc` | 直接 |
 | [`KitPhase/PhaseJson.h`](../../../ToyKit/include/KitPhase/PhaseJson.h) | — | 直接 |
 
 ## KitPrefab

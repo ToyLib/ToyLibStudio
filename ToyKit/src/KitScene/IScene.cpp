@@ -627,12 +627,17 @@ void IScene::StartPhases(const SceneDefinitionResolver& resolver)
 bool IScene::SetupStagedDialogue(std::function<void()> onFailure)
 {
     const auto* layout = GetSceneLayoutDesc();
-    if (!layout || !layout->staging)
+    if (LayoutBlocked() || !layout || !layout->staging)
     {
         return false;
     }
     const auto& stage = *layout->staging;
-    if (!mCharacters.PlacedNPC(stage.first).Resolve() || !mCharacters.PlacedNPC(stage.second).Resolve() ||
+    // Designer から単独会話のフェーズを直接開始した場合も、その場の配役だけを要求する。
+    const auto* initial = Phases().State();
+    const bool needsFirst = !initial || initial->Present(stage.first);
+    const bool needsSecond = !initial || initial->Present(stage.second);
+    if ((needsFirst && !mCharacters.PlacedNPC(stage.first).Resolve()) ||
+        (needsSecond && !mCharacters.PlacedNPC(stage.second).Resolve()) ||
         !UseFixedCamera(stage.eye, stage.target))
     {
         return false;

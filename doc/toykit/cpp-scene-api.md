@@ -117,7 +117,7 @@ protected:
 
 `RegisterScenario(ScenarioDesc)` はシーンごとに台本を登録します。フェーズの Scene Slot、`RegisterScenarioSlot()`、`DialogueController::Play()` はまず登録済みのイベント ID を探し、未登録の ID だけファイルから探します。全台本を登録すれば Scenarios ディレクトリは不要です。シーンを退出すると登録が解除されます。
 
-`SetupStagedDialogue()` はフェーズ開始時の配役を参照し、指定した二人のうち一人だけが Present なら、開始待ちが0秒でも単独会話を選びます。直接一人の演者を映す場合は `Dialogue()->PlaySolo(eventID, {actorID, handle})` を使います。台本の先頭行に演者を指定したカメラと有効な視点マーカーが必要です。演者の向きは維持され、後続行のカメラ指定で寄り引きできます。再生できない場合は `false` が返ります。[鬼退治の終幕](../../Game/OniTaiji/KitGear/Scenes/Ending/Phases.json) では帰郷の会話終了後に BGM を止め、暗転中に師匠だけを残して [夜の独白](../../Game/OniTaiji/KitGear/Scenarios/MasterNight.json) を再生します。
+`SetupStagedDialogue()` はフェーズ開始時の配役を参照し、指定した二人のうち一人だけが Present なら、開始待ちが0秒でも単独会話を選びます。Designer からそのフェーズを直接開始した場合も同じです。直接一人の演者を映す場合は `Dialogue()->PlaySolo(eventID, {actorID, handle})` を使います。台本の先頭行に演者を指定したカメラと有効な視点マーカーが必要です。演者の向きは維持され、後続行のカメラ指定で寄り引きできます。再生できない場合は `false` が返ります。[鬼退治の終幕](../../Game/OniTaiji/KitGear/Scenes/Ending/Phases.json) では帰郷の会話終了後に BGM を止め、暗転中に師匠だけを残して [夜の独白](../../Game/OniTaiji/KitGear/Scenarios/MasterNight.json) を再生します。
 
 通常の行は `routes` を 1 件、選択肢がある行は選択肢と同じ件数だけ指定します。終了する行は `.routes = {{}}` と書けます。不正な台本や同一シーンでの C++ 登録の重複は登録時に例外になります。
 

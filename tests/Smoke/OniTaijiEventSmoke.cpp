@@ -56,11 +56,16 @@ int main(int argc, char** argv)
     assets.Mount(DefinitionPaths::Root, temp, mount.directories);
     const std::string_view mode = argc > 2 ? argv[2] : "";
     const bool immediateEnding = mode == "--ending-immediate";
-    if (immediateEnding)
+    const bool nightStart = mode == "--night";
+    if (immediateEnding || nightStart)
     {
         const DefinitionPaths project(assets);
         PhaseFile phases;
         phases.Open(project, project.Source(DefinitionPaths::ScenePath("Ending", DefinitionPaths::SceneFile::Layout)).parent_path());
+        if (nightStart)
+        {
+            phases.data.initial = "Night";
+        }
         phases.data.phases.at("Night").events.front().startDelay = 0.f;
         phases.Save(project, ProjectEvents(project));
     }
@@ -129,7 +134,7 @@ int main(int argc, char** argv)
         CHECK(!available.HasScene("Story") && !available.HasScene("FieldGround"));
         selectorCalled = true;
         CHECK(available.HasScene("Mountain"));
-        if (missingEnding || immediateEnding || mode == "--ending")
+        if (missingEnding || immediateEnding || nightStart || mode == "--ending")
         {
             return std::string("Ending");
         }
@@ -173,7 +178,7 @@ int main(int argc, char** argv)
         CHECK(ending && !ending->AllowsPause() && !ending->LayoutBlocked());
         for (const auto& guardian : onitaiji::kGuardians)
         {
-            CHECK(ending->PlacedPrefab(guardian.companion).Resolve());
+            CHECK((ending->PlacedPrefab(guardian.companion).Resolve() != nullptr) == !nightStart);
         }
         for (int i = 0; i < 120 && !dynamic_cast<toy::MessageBoxActor*>(ui->GetTop()); ++i)
         {
@@ -184,7 +189,7 @@ int main(int argc, char** argv)
         bool sawMonologue{};
         bool sawUnderlight{};
         float cardSeconds{};
-        CHECK(ending->GetEnvironment()->PresetID() != "Moonlight");
+        CHECK((ending->GetEnvironment()->PresetID() == "Moonlight") == nightStart);
         for (int i = 0; i < 180 && flow.IsSceneReady(); ++i)
         {
             const auto& phase = ending->Phases().Current();
@@ -199,7 +204,7 @@ int main(int argc, char** argv)
             }
             if (phase == "Night" && dynamic_cast<toy::MessageBoxActor*>(ui->GetTop()))
             {
-                CHECK(blackoutSeconds >= 2.1f);
+                CHECK(nightStart || blackoutSeconds >= 2.1f);
                 auto* environment = ending->GetEnvironment();
                 if (environment->PresetID() == "Apology" && !sawUnderlight)
                 {
@@ -263,7 +268,7 @@ int main(int argc, char** argv)
         ready();
         CHECK(flow.CurrentRegisteredID() == "Title");
     };
-    if (immediateEnding || mode == "--ending")
+    if (immediateEnding || nightStart || mode == "--ending")
     {
         checkEnding();
         app.Shutdown();
