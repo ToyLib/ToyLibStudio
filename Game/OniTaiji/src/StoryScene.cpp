@@ -28,7 +28,7 @@ void EndingScene::Update(float)
     if (Phases().Current() == "Night" && !mNightReady)
     {
         // 暗転中に配役と照明を切り替え、台詞が始まる前から師匠を映す。
-        auto* master = PlacedPrefab("Master").Resolve();
+        auto* master = dynamic_cast<toy::kit::Character*>(PlacedPrefab("Master").Resolve());
         const auto* eye = FindMarker("MasterCloseUp");
         const auto target = master ? master->FindMarkerWorldPosition("Camera") : std::nullopt;
         if (!eye || !target || !ApplyScenarioEnvironment("Moonlight") || !UseFixedCamera(eye->position, *target))
@@ -37,7 +37,7 @@ void EndingScene::Update(float)
             return;
         }
         // 夜の単独演出中は会話の待機姿勢に戻さず、腕と表情の演技を続ける。
-        master->GetActorHandle().Resolve()->SetUpdateWhilePaused(true);
+        master->SetDialogueMotionEnabled(true);
         try
         {
             const toy::kit::DefinitionFiles files(Paths(), toy::kit::DefinitionPaths::Characters);
@@ -47,12 +47,9 @@ void EndingScene::Update(float)
             {
                 mRegretClip = it->second;
             }
-            if (auto* actor = dynamic_cast<toy::kit::Character*>(master))
+            if (auto it = clips.find("inspectArm"); it != clips.end())
             {
-                if (auto it = clips.find("inspectArm"); it != clips.end())
-                {
-                    actor->PlayAnimationOnce(it->second, data.motions.idle);
-                }
+                master->PlayAnimationOnce(it->second, data.motions.idle);
             }
         }
         catch (const std::exception& error)

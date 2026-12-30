@@ -182,6 +182,14 @@ void Character::UpdatePausedIdle(float dt)
 {
     if (IsActive() && !GetActor()->GetUpdateWhilePaused())
     {
+        if (mDialogueMotionEnabled)
+        {
+            if (auto* player = mMesh ? mMesh->Animation() : nullptr; player && !player->IsPaused())
+            {
+                player->Update(dt);
+            }
+            return;
+        }
         MotionController(mMesh).TickDialogueIdle(mDesc.idleClip, dt);
     }
 }

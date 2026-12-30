@@ -492,6 +492,10 @@ void CharacterRuntime::SetDialogue(bool playing)
         return;
     }
     dialogue = playing;
+    if (!playing)
+    {
+        body.SetDialogueMotionEnabled(false);
+    }
     // UI can pause simulation before the next Advance.
     if (!machine.Depth() || body.IsDefeated())
     {
@@ -506,6 +510,8 @@ void CharacterRuntime::SetDialogue(bool playing)
         }
         if (machine.Apply(rule.request))
         {
+            // 会話状態に入った演者だけを対象にし、通常の攻撃などは停止したままにする。
+            body.SetDialogueMotionEnabled(playing);
             reason = event;
             pending.reset();
             body.ApplyMovementInput({});

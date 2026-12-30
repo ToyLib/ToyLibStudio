@@ -78,6 +78,8 @@ public:
     const toy::AnimationPlayer* MotionPlayer() const;
     bool IsPlayingAnimationOnce() const;
     void SetAnimationSpeed(float rate);
+    // 会話ショット中に待機へ切り替えず、指定された演技だけを進める。
+    void SetDialogueMotionEnabled(bool enabled) { mDialogueMotionEnabled = enabled; }
     void UpdatePausedIdle(float dt) override;
     std::optional<Vector3> FindMarkerWorldPosition(const std::string& id) const override;
     // AnimFlags::Trail を付けて再生したときの残像の見た目
@@ -189,6 +191,7 @@ private:
     friend class detail::SceneCharacters;
     std::string mPlacementId;
     CharacterCreateInfo mDesc;
+    bool mDialogueMotionEnabled{};
 
     toy::SkeletalMeshComponent* mMesh{};
     toy::ColliderComponent*     mCollider{};

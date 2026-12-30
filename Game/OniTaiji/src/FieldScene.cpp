@@ -94,26 +94,6 @@ void FieldScene::UnloadScene()
     }
 }
 
-void FieldScene::UpdatePaused(float deltaTime)
-{
-    // 通常の会話更新は待機ループだけを進める。師匠と祖父母が話し始める身振りは単発で再生する。
-    if (!Dialogue() || !Dialogue()->IsPlaying())
-    {
-        return;
-    }
-    for (const auto* id : {"Master", "Grandfather", "Grandmother"})
-    {
-        auto* speaker = PlacedPrefab(id).Resolve();
-        auto* actor = speaker ? speaker->GetActorHandle().Resolve() : nullptr;
-        auto* mesh = actor ? actor->GetComponent<toy::SkeletalMeshComponent>() : nullptr;
-        auto* animation = mesh ? mesh->Animation() : nullptr;
-        if (animation && animation->IsPlayingOnce() && !actor->GetUpdateWhilePaused())
-        {
-            animation->Update(deltaTime);
-        }
-    }
-}
-
 void FieldScene::Update(float deltaTime)
 {
     if (mPeachNotice > 0.f)

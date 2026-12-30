@@ -46,7 +46,6 @@ private:
     void BindObjectiveHUD();
     void DefineWorld() override;
     void CheckObjectives();
-    void UpdatePaused(float deltaTime) override;
     void UpdateStagePeach();
     toy::kit::PlacementDesc mStagePeach{};
     float mPeachNotice{};

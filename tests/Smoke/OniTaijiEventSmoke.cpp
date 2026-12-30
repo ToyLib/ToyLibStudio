@@ -285,6 +285,8 @@ int main(int argc, char** argv)
                     CHECK(spot->GetIntensity() == lights.at(spotIndex).intensity);
                     auto* mentor = dynamic_cast<Character*>(ending->PlacedPrefab("Master").Resolve());
                     CHECK(mentor && mentor->MotionPlayer() && mentor->MotionPlayer()->CurrentClip() == 6);
+                    CHECK(!mentor->GetActorHandle().Resolve()->GetUpdateWhilePaused());
+                    CHECK(mentor->MotionPlayer()->GetNormalizedTime() > 0.f);
                     sawUnderlight = true;
                 }
                 CHECK(environment->PresetID() == (sawUnderlight ? "Apology" : "Moonlight"));
@@ -840,6 +842,14 @@ int main(int argc, char** argv)
             CHECK(dynamic_cast<toy::MessageBoxActor*>(ui->GetTop()));
             auto* speaker = dynamic_cast<Character*>(village->PlacedPrefab(grandpa ? "Grandfather" : "Grandmother").Resolve());
             CHECK(speaker && speaker->MotionPlayer()->CurrentClip() == 3);
+            auto* other = dynamic_cast<Character*>(village->PlacedPrefab(grandpa ? "Grandmother" : "Grandfather").Resolve());
+            CHECK(other);
+            other->PlayAnimationOnce(3);
+            const auto frozen = other->MotionPlayer()->GetNormalizedTime();
+            const auto before = speaker->MotionPlayer()->GetNormalizedTime();
+            step();
+            CHECK(ui->IsGamePaused() && speaker->MotionPlayer()->GetNormalizedTime() > before);
+            CHECK(other->MotionPlayer()->GetNormalizedTime() == frozen);
             for (int i = 0; i < 80 && ui->IsGamePaused(); ++i)
             {
                 confirm();
