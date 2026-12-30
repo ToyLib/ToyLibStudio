@@ -1,30 +1,10 @@
 {
-  "hurtboxes": [
-    {
-      "id": "body",
-      "bone": "",
-      "box": {
-        "offset": [
-          0.0,
-          0.0,
-          0.3237000107765198
-        ],
-        "scale": [
-          0.4399999976158142,
-          1.0,
-          0.38999998569488525
-        ]
-      },
-      "damageMultiplier": 1.0
-    }
-  ],
-  "stateGraph": "Cactoro",
   "appearance": {
     "candidateTexture": "Definitions/Textures/UI/candidate.png",
     "contour": 1.0,
+    "fitToGroundPlane": true,
     "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
     "fontSize": 40,
-    "fitToGroundPlane": true,
     "lockedTexture": "Definitions/Textures/UI/lockon.png",
     "nameColor": [
       1.0,
@@ -36,7 +16,7 @@
     "nameMaxDistance": 0.0,
     "rootBone": "",
     "showHpOnNameBoard": true,
-    "toon": false,
+    "toon": true,
     "useSceneNameBoard": true
   },
   "body": {
@@ -52,9 +32,11 @@
     ]
   },
   "combat": {
+    "hitParameters": {
+      "damage": 10
+    },
     "hitboxes": [
       {
-        "id": "attack",
         "bone": "",
         "box": {
           "offset": [
@@ -67,12 +49,10 @@
             1.0,
             0.6000000238418579
           ]
-        }
+        },
+        "id": "attack"
       }
     ],
-    "hitParameters": {
-      "damage": 10
-    },
     "knockback": {
       "distance": 0.800000011920929,
       "duration": 0.10000000149011612,
@@ -82,14 +62,33 @@
   "enableGroundPose": false,
   "footstepSound": "",
   "footstepVolume": 1.0,
+  "hurtboxes": [
+    {
+      "bone": "",
+      "box": {
+        "offset": [
+          0.0,
+          0.0,
+          0.3237000107765198
+        ],
+        "scale": [
+          0.4399999976158142,
+          1.0,
+          0.38999998569488525
+        ]
+      },
+      "damageMultiplier": 1.0,
+      "id": "body"
+    }
+  ],
   "id": "Cactoro",
   "markers": [
     {
       "id": "Camera",
       "position": [
-        0,
-        2.45,
-        0
+        0.0,
+        2.450000047683716,
+        0.0
       ]
     }
   ],
@@ -116,6 +115,7 @@
   },
   "role": "Enemy",
   "scale": 1.0,
+  "stateGraph": "Cactoro",
   "turnSpeedDegPerSec": 720.0,
   "version": 15,
   "vision": {

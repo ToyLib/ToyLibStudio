@@ -1,29 +1,10 @@
 {
-  "hurtboxes": [
-    {
-      "id": "body",
-      "bone": "",
-      "box": {
-        "offset": [
-          0,
-          0,
-          0
-        ],
-        "scale": [
-          1.4,
-          1.0,
-          1.4
-        ]
-      },
-      "damageMultiplier": 1.0
-    }
-  ],
   "appearance": {
     "candidateTexture": "Definitions/Textures/UI/candidate.png",
     "contour": 1.0,
+    "fitToGroundPlane": true,
     "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
     "fontSize": 40,
-    "fitToGroundPlane": true,
     "lockedTexture": "Definitions/Textures/UI/lockon.png",
     "nameColor": [
       0.20000000298023224,
@@ -35,44 +16,43 @@
     "nameMaxDistance": 0.0,
     "rootBone": "",
     "showHpOnNameBoard": true,
-    "toon": false,
+    "toon": true,
     "useSceneNameBoard": true
   },
-  "stateGraph": "InumaruCompanion",
   "body": {
     "offset": [
-      0,
-      0,
-      0
+      0.0,
+      0.0,
+      0.0
     ],
     "scale": [
-      1.3,
+      1.2999999523162842,
       1.0,
-      1.3
+      1.2999999523162842
     ]
   },
   "combat": {
-    "hitboxes": [
-      {
-        "id": "attack",
-        "bone": "",
-        "box": {
-          "offset": [
-            0,
-            0,
-            2
-          ],
-          "scale": [
-            1.4,
-            2.5,
-            2
-          ]
-        }
-      }
-    ],
     "hitParameters": {
       "damage": 10
     },
+    "hitboxes": [
+      {
+        "bone": "",
+        "box": {
+          "offset": [
+            0.0,
+            0.0,
+            2.0
+          ],
+          "scale": [
+            1.399999976158142,
+            2.5,
+            2.0
+          ]
+        },
+        "id": "attack"
+      }
+    ],
     "knockback": {
       "distance": 1.2000000476837158,
       "duration": 0.15000000596046448,
@@ -82,14 +62,33 @@
   "enableGroundPose": false,
   "footstepSound": "ToyKit/SE/Walk.wav",
   "footstepVolume": 0.800000011920929,
+  "hurtboxes": [
+    {
+      "bone": "",
+      "box": {
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.399999976158142,
+          1.0,
+          1.399999976158142
+        ]
+      },
+      "damageMultiplier": 1.0,
+      "id": "body"
+    }
+  ],
   "id": "InumaruCompanion",
   "markers": [
     {
       "id": "Camera",
       "position": [
-        0,
+        0.0,
         3.75,
-        0
+        0.0
       ]
     }
   ],
@@ -116,6 +115,7 @@
   },
   "role": "Companion",
   "scale": 1.0,
+  "stateGraph": "InumaruCompanion",
   "turnSpeedDegPerSec": 720.0,
   "version": 15,
   "vision": {

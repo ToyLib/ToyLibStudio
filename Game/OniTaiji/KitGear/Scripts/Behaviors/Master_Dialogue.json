@@ -3,7 +3,8 @@
   "id": "OniTaiji.Master_Dialogue",
   "requiredActions": [
     "ToyKit.Idle",
-    "ToyKit.FaceTarget"
+    "ToyKit.FaceTarget",
+    "ToyKit.PlayMotion"
   ],
   "defaults": {}
 }

@@ -38,9 +38,11 @@ public:
 protected:
     void DefineWorld() override;
     void Update(float deltaTime) override;
+    bool ApplyScenarioEnvironment(const std::string& id, float duration = 0.f) override;
 
 private:
     bool mNightReady{};
+    std::optional<int> mRegretClip;
 };
 
 } // namespace onitaiji

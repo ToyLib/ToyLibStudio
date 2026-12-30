@@ -1,33 +1,14 @@
 {
-  "hurtboxes": [
-    {
-      "id": "body",
-      "bone": "",
-      "box": {
-        "offset": [
-          0,
-          0.187,
-          0
-        ],
-        "scale": [
-          0.85,
-          1.0,
-          0.85
-        ]
-      },
-      "damageMultiplier": 1.0
-    }
-  ],
   "appearance": {
     "candidateTexture": "Definitions/Textures/UI/candidate.png",
     "contour": 1.0,
+    "fitToGroundPlane": true,
     "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
     "fontSize": 40,
-    "fitToGroundPlane": true,
     "invulnerableGlowColor": [
-      0.9,
-      0.025,
-      0.01
+      0.8999999761581421,
+      0.02500000037252903,
+      0.009999999776482582
     ],
     "lockedTexture": "Definitions/Textures/UI/lockon.png",
     "nameColor": [
@@ -36,48 +17,47 @@
       0.0
     ],
     "nameFadeDistance": 0.0,
-    "nameHeight": 5.7,
+    "nameHeight": 5.699999809265137,
     "nameMaxDistance": 0.0,
     "rootBone": "",
     "showHpOnNameBoard": true,
-    "toon": false,
+    "toon": true,
     "useSceneNameBoard": true
   },
-  "stateGraph": "Hisui",
   "body": {
     "offset": [
-      0,
-      0.187,
-      0
+      0.0,
+      0.18700000643730164,
+      0.0
     ],
     "scale": [
-      0.85,
+      0.8500000238418579,
       1.0,
-      0.85
+      0.8500000238418579
     ]
   },
   "combat": {
-    "hitboxes": [
-      {
-        "id": "attack",
-        "bone": "",
-        "box": {
-          "offset": [
-            0,
-            0,
-            2
-          ],
-          "scale": [
-            1,
-            2.6,
-            2
-          ]
-        }
-      }
-    ],
     "hitParameters": {
       "damage": 15
     },
+    "hitboxes": [
+      {
+        "bone": "",
+        "box": {
+          "offset": [
+            0.0,
+            0.0,
+            2.0
+          ],
+          "scale": [
+            1.0,
+            2.5999999046325684,
+            2.0
+          ]
+        },
+        "id": "attack"
+      }
+    ],
     "knockback": {
       "distance": 3.0,
       "duration": 0.30000001192092896,
@@ -85,37 +65,56 @@
     }
   },
   "enableGroundPose": false,
+  "flight": {
+    "fallSpeed": 5.0,
+    "height": 2.5,
+    "riseSpeed": 5.0
+  },
   "footstepSound": "",
   "footstepVolume": 1.0,
+  "hurtboxes": [
+    {
+      "bone": "",
+      "box": {
+        "offset": [
+          0.0,
+          0.18700000643730164,
+          0.0
+        ],
+        "scale": [
+          0.8500000238418579,
+          1.0,
+          0.8500000238418579
+        ]
+      },
+      "damageMultiplier": 1.0,
+      "id": "body"
+    }
+  ],
   "id": "Hisui",
+  "invulnerableDuringAttack": true,
   "markers": [
     {
       "id": "Camera",
       "position": [
-        0,
-        3.9000000000000004,
-        0
+        0.0,
+        3.9000000953674316,
+        0.0
       ]
     }
   ],
   "model": "Assets/Hisui/Hisui.gltf",
-  "invulnerableDuringAttack": true,
-  "flight": {
-    "height": 2.5,
-    "riseSpeed": 5.0,
-    "fallSpeed": 5.0
-  },
   "motions": {
-    "custom": {
-      "takeOff": 14,
-      "hover": 15,
-      "glide": 16,
-      "land": 17
-    },
     "alert": 0,
     "attack": 6,
     "chase": 1,
     "combatObserve": 0,
+    "custom": {
+      "glide": 16,
+      "hover": 15,
+      "land": 17,
+      "takeOff": 14
+    },
     "death": 12,
     "flee": 1,
     "hitReact": 10,
@@ -133,6 +132,7 @@
   },
   "role": "Enemy",
   "scale": 1.0,
+  "stateGraph": "Hisui",
   "turnSpeedDegPerSec": 720.0,
   "version": 15,
   "vision": {

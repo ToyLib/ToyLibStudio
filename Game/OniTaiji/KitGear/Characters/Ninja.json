@@ -1,29 +1,10 @@
 {
-  "hurtboxes": [
-    {
-      "id": "body",
-      "bone": "",
-      "box": {
-        "offset": [
-          0.0,
-          0.0,
-          0.3237000107765198
-        ],
-        "scale": [
-          0.4399999976158142,
-          1.0,
-          0.38999998569488525
-        ]
-      },
-      "damageMultiplier": 1.0
-    }
-  ],
   "appearance": {
     "candidateTexture": "Definitions/Textures/UI/candidate.png",
     "contour": 1.0,
+    "fitToGroundPlane": true,
     "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
     "fontSize": 40,
-    "fitToGroundPlane": true,
     "lockedTexture": "Definitions/Textures/UI/lockon.png",
     "nameColor": [
       0.20000000298023224,
@@ -35,10 +16,9 @@
     "nameMaxDistance": 0.0,
     "rootBone": "",
     "showHpOnNameBoard": true,
-    "toon": false,
+    "toon": true,
     "useSceneNameBoard": true
   },
-  "stateGraph": "Ninja",
   "body": {
     "offset": [
       0.0,
@@ -52,9 +32,11 @@
     ]
   },
   "combat": {
+    "hitParameters": {
+      "damage": 10
+    },
     "hitboxes": [
       {
-        "id": "attack",
         "bone": "",
         "box": {
           "offset": [
@@ -67,12 +49,10 @@
             1.0,
             0.6000000238418579
           ]
-        }
+        },
+        "id": "attack"
       }
     ],
-    "hitParameters": {
-      "damage": 10
-    },
     "knockback": {
       "distance": 1.2000000476837158,
       "duration": 0.15000000596046448,
@@ -82,14 +62,33 @@
   "enableGroundPose": false,
   "footstepSound": "ToyKit/SE/Walk.wav",
   "footstepVolume": 0.800000011920929,
+  "hurtboxes": [
+    {
+      "bone": "",
+      "box": {
+        "offset": [
+          0.0,
+          0.0,
+          0.3237000107765198
+        ],
+        "scale": [
+          0.4399999976158142,
+          1.0,
+          0.38999998569488525
+        ]
+      },
+      "damageMultiplier": 1.0,
+      "id": "body"
+    }
+  ],
   "id": "Ninja",
   "markers": [
     {
       "id": "Camera",
       "position": [
-        0,
-        2.45,
-        0
+        0.0,
+        2.450000047683716,
+        0.0
       ]
     }
   ],
@@ -116,6 +115,7 @@
   },
   "role": "Companion",
   "scale": 1.0,
+  "stateGraph": "Ninja",
   "turnSpeedDegPerSec": 720.0,
   "version": 15,
   "vision": {

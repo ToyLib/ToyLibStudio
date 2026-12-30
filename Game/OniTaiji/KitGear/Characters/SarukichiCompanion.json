@@ -1,29 +1,10 @@
 {
-  "hurtboxes": [
-    {
-      "id": "body",
-      "bone": "",
-      "box": {
-        "offset": [
-          0,
-          0.22,
-          0
-        ],
-        "scale": [
-          0.7,
-          1.0,
-          0.7
-        ]
-      },
-      "damageMultiplier": 1.0
-    }
-  ],
   "appearance": {
     "candidateTexture": "Definitions/Textures/UI/candidate.png",
     "contour": 1.0,
+    "fitToGroundPlane": true,
     "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
     "fontSize": 40,
-    "fitToGroundPlane": true,
     "lockedTexture": "Definitions/Textures/UI/lockon.png",
     "nameColor": [
       0.20000000298023224,
@@ -31,48 +12,47 @@
       1.0
     ],
     "nameFadeDistance": 0.0,
-    "nameHeight": 4.2,
+    "nameHeight": 4.199999809265137,
     "nameMaxDistance": 0.0,
     "rootBone": "",
     "showHpOnNameBoard": true,
-    "toon": false,
+    "toon": true,
     "useSceneNameBoard": true
   },
-  "stateGraph": "SarukichiCompanion",
   "body": {
     "offset": [
-      0,
-      0.22,
-      0
+      0.0,
+      0.2199999988079071,
+      0.0
     ],
     "scale": [
-      0.7,
+      0.699999988079071,
       1.0,
-      0.7
+      0.699999988079071
     ]
   },
   "combat": {
-    "hitboxes": [
-      {
-        "id": "staff",
-        "bone": "Staff",
-        "box": {
-          "offset": [
-            0,
-            0,
-            0
-          ],
-          "scale": [
-            0.54,
-            3.96,
-            0.54
-          ]
-        }
-      }
-    ],
     "hitParameters": {
       "damage": 4
     },
+    "hitboxes": [
+      {
+        "bone": "Staff",
+        "box": {
+          "offset": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            0.5400000214576721,
+            3.9600000381469727,
+            0.5400000214576721
+          ]
+        },
+        "id": "staff"
+      }
+    ],
     "knockback": {
       "distance": 1.2000000476837158,
       "duration": 0.15000000596046448,
@@ -81,49 +61,68 @@
     "windows": [
       {
         "clip": 3,
-        "start": 0.22,
-        "end": 0.34,
+        "end": 0.3400000035762787,
         "hitboxes": [
           "staff"
-        ]
+        ],
+        "start": 0.2199999988079071
       },
       {
         "clip": 3,
-        "start": 0.425,
-        "end": 0.505,
+        "end": 0.5049999952316284,
         "hitboxes": [
           "staff"
-        ]
+        ],
+        "start": 0.42500001192092896
       },
       {
         "clip": 3,
-        "start": 0.615,
-        "end": 0.79,
+        "end": 0.7900000214576721,
         "hitboxes": [
           "staff"
-        ]
+        ],
+        "start": 0.6150000095367432
       },
       {
         "clip": 4,
-        "start": 0.22,
-        "end": 0.68,
+        "end": 0.6800000071525574,
         "hitboxes": [
           "staff"
-        ]
+        ],
+        "start": 0.2199999988079071
       }
     ]
   },
   "enableGroundPose": false,
   "footstepSound": "ToyKit/SE/Walk.wav",
   "footstepVolume": 0.800000011920929,
+  "hurtboxes": [
+    {
+      "bone": "",
+      "box": {
+        "offset": [
+          0.0,
+          0.2199999988079071,
+          0.0
+        ],
+        "scale": [
+          0.699999988079071,
+          1.0,
+          0.699999988079071
+        ]
+      },
+      "damageMultiplier": 1.0,
+      "id": "body"
+    }
+  ],
   "id": "SarukichiCompanion",
   "markers": [
     {
       "id": "Camera",
       "position": [
-        0,
-        2.7750000000000004,
-        0
+        0.0,
+        2.7750000953674316,
+        0.0
       ]
     }
   ],
@@ -150,6 +149,7 @@
   },
   "role": "Companion",
   "scale": 1.0,
+  "stateGraph": "SarukichiCompanion",
   "turnSpeedDegPerSec": 720.0,
   "version": 15,
   "vision": {

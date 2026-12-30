@@ -1,268 +1,10 @@
 {
-  "invulnerableDuringAttack": true,
-  "hurtboxes": [
-    {
-      "id": "head",
-      "bone": "Head",
-      "box": {
-        "offset": [
-          0,
-          1.05,
-          0
-        ],
-        "scale": [
-          1.42,
-          1.35,
-          1.23
-        ]
-      },
-      "damageMultiplier": 2
-    },
-    {
-      "id": "chest",
-      "bone": "Chest",
-      "box": {
-        "offset": [
-          0,
-          1.35,
-          0
-        ],
-        "scale": [
-          1.88,
-          1.36,
-          1.2
-        ]
-      },
-      "damageMultiplier": 1
-    },
-    {
-      "id": "hips",
-      "bone": "Hips",
-      "box": {
-        "offset": [
-          0,
-          0,
-          0
-        ],
-        "scale": [
-          1.72,
-          0.92,
-          1.14
-        ]
-      },
-      "damageMultiplier": 1
-    },
-    {
-      "id": "armR",
-      "bone": "ArmR",
-      "box": {
-        "offset": [
-          0,
-          -0.65,
-          0
-        ],
-        "scale": [
-          0.85,
-          1.05,
-          0.82
-        ]
-      },
-      "damageMultiplier": 1
-    },
-    {
-      "id": "foreR",
-      "bone": "ForeR",
-      "box": {
-        "offset": [
-          0,
-          -0.63,
-          0
-        ],
-        "scale": [
-          0.9,
-          1,
-          0.88
-        ]
-      },
-      "damageMultiplier": 1
-    },
-    {
-      "id": "handR",
-      "bone": "HandR",
-      "box": {
-        "offset": [
-          0,
-          0,
-          0
-        ],
-        "scale": [
-          0.63,
-          0.6,
-          0.62
-        ]
-      },
-      "damageMultiplier": 1
-    },
-    {
-      "id": "thighR",
-      "bone": "ThighR",
-      "box": {
-        "offset": [
-          0,
-          -0.76,
-          0
-        ],
-        "scale": [
-          0.76,
-          0.95,
-          0.76
-        ]
-      },
-      "damageMultiplier": 1
-    },
-    {
-      "id": "shinR",
-      "bone": "ShinR",
-      "box": {
-        "offset": [
-          0,
-          -0.72,
-          0
-        ],
-        "scale": [
-          0.67,
-          0.88,
-          0.69
-        ]
-      },
-      "damageMultiplier": 1
-    },
-    {
-      "id": "footR",
-      "bone": "FootR",
-      "box": {
-        "offset": [
-          0,
-          0,
-          -0.42
-        ],
-        "scale": [
-          0.69,
-          0.38,
-          0.94
-        ]
-      },
-      "damageMultiplier": 1
-    },
-    {
-      "id": "armL",
-      "bone": "ArmL",
-      "box": {
-        "offset": [
-          0,
-          -0.65,
-          0
-        ],
-        "scale": [
-          0.85,
-          1.05,
-          0.82
-        ]
-      },
-      "damageMultiplier": 1
-    },
-    {
-      "id": "foreL",
-      "bone": "ForeL",
-      "box": {
-        "offset": [
-          0,
-          -0.63,
-          0
-        ],
-        "scale": [
-          0.9,
-          1,
-          0.88
-        ]
-      },
-      "damageMultiplier": 1
-    },
-    {
-      "id": "handL",
-      "bone": "HandL",
-      "box": {
-        "offset": [
-          0,
-          0,
-          0
-        ],
-        "scale": [
-          0.63,
-          0.6,
-          0.62
-        ]
-      },
-      "damageMultiplier": 1
-    },
-    {
-      "id": "thighL",
-      "bone": "ThighL",
-      "box": {
-        "offset": [
-          0,
-          -0.76,
-          0
-        ],
-        "scale": [
-          0.76,
-          0.95,
-          0.76
-        ]
-      },
-      "damageMultiplier": 1
-    },
-    {
-      "id": "shinL",
-      "bone": "ShinL",
-      "box": {
-        "offset": [
-          0,
-          -0.72,
-          0
-        ],
-        "scale": [
-          0.67,
-          0.88,
-          0.69
-        ]
-      },
-      "damageMultiplier": 1
-    },
-    {
-      "id": "footL",
-      "bone": "FootL",
-      "box": {
-        "offset": [
-          0,
-          0,
-          -0.42
-        ],
-        "scale": [
-          0.69,
-          0.38,
-          0.94
-        ]
-      },
-      "damageMultiplier": 1
-    }
-  ],
   "appearance": {
     "candidateTexture": "Definitions/Textures/UI/candidate.png",
     "contour": 1.0,
+    "fitToGroundPlane": true,
     "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
     "fontSize": 40,
-    "fitToGroundPlane": true,
     "lockedTexture": "Definitions/Textures/UI/lockon.png",
     "nameColor": [
       1.0,
@@ -270,80 +12,79 @@
       0.0
     ],
     "nameFadeDistance": 0.0,
-    "nameHeight": 10.3,
+    "nameHeight": 10.300000190734863,
     "nameMaxDistance": 0.0,
     "rootBone": "",
     "showHpOnNameBoard": false,
-    "toon": false,
+    "toon": true,
     "useSceneNameBoard": true
   },
-  "stateGraph": "Rasetsumaru",
   "body": {
     "offset": [
-      -0.14,
-      0.08,
-      0
+      -0.14000000059604645,
+      0.07999999821186066,
+      0.0
     ],
     "scale": [
-      0.48,
-      0.6,
-      0.68
+      0.47999998927116394,
+      0.6000000238418579,
+      0.6800000071525574
     ]
   },
   "combat": {
-    "hitboxes": [
-      {
-        "id": "club",
-        "bone": "Kanabo",
-        "box": {
-          "offset": [
-            0,
-            1.55,
-            0
-          ],
-          "scale": [
-            0.94,
-            3.87,
-            0.94
-          ]
-        }
-      },
-      {
-        "id": "fistR",
-        "bone": "HandR",
-        "box": {
-          "offset": [
-            0,
-            0,
-            0
-          ],
-          "scale": [
-            0.7,
-            0.7,
-            0.7
-          ]
-        }
-      },
-      {
-        "id": "fistL",
-        "bone": "HandL",
-        "box": {
-          "offset": [
-            0,
-            0,
-            0
-          ],
-          "scale": [
-            0.7,
-            0.7,
-            0.7
-          ]
-        }
-      }
-    ],
     "hitParameters": {
       "damage": 18
     },
+    "hitboxes": [
+      {
+        "bone": "Kanabo",
+        "box": {
+          "offset": [
+            0.0,
+            1.5499999523162842,
+            0.0
+          ],
+          "scale": [
+            0.9399999976158142,
+            3.869999885559082,
+            0.9399999976158142
+          ]
+        },
+        "id": "club"
+      },
+      {
+        "bone": "HandR",
+        "box": {
+          "offset": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            0.699999988079071,
+            0.699999988079071,
+            0.699999988079071
+          ]
+        },
+        "id": "fistR"
+      },
+      {
+        "bone": "HandL",
+        "box": {
+          "offset": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": [
+            0.699999988079071,
+            0.699999988079071,
+            0.699999988079071
+          ]
+        },
+        "id": "fistL"
+      }
+    ],
     "knockback": {
       "distance": 3.0,
       "duration": 0.30000001192092896,
@@ -352,83 +93,341 @@
     "windows": [
       {
         "clip": 3,
-        "start": 0.44,
-        "end": 0.63,
+        "end": 0.6299999952316284,
         "hitboxes": [
           "club",
           "fistR"
-        ]
+        ],
+        "start": 0.4399999976158142
       },
       {
         "clip": 4,
-        "start": 0.49,
-        "end": 0.66,
+        "end": 0.6600000262260437,
         "hitboxes": [
           "club",
           "fistR",
           "fistL"
-        ]
+        ],
+        "start": 0.49000000953674316
       },
       {
         "clip": 6,
-        "start": 0.15,
-        "end": 0.29,
+        "end": 0.28999999165534973,
         "hitboxes": [
           "club",
           "fistR"
-        ]
+        ],
+        "start": 0.15000000596046448
       },
       {
         "clip": 6,
-        "start": 0.31,
-        "end": 0.45,
+        "end": 0.44999998807907104,
         "hitboxes": [
           "club",
           "fistL"
-        ]
+        ],
+        "start": 0.3100000023841858
       },
       {
         "clip": 6,
-        "start": 0.6,
-        "end": 0.76,
+        "end": 0.7599999904632568,
         "hitboxes": [
           "club",
           "fistL",
           "fistR"
-        ]
+        ],
+        "start": 0.6000000238418579
       },
       {
         "clip": 7,
-        "start": 0.2,
         "end": 0.75,
         "hitboxes": [
           "club",
           "fistR"
-        ]
+        ],
+        "start": 0.20000000298023224
       },
       {
         "clip": 8,
-        "start": 0.48,
-        "end": 0.65,
+        "end": 0.6499999761581421,
         "hitboxes": [
           "club",
           "fistL",
           "fistR"
-        ]
+        ],
+        "start": 0.47999998927116394
       }
     ]
   },
   "enableGroundPose": false,
   "footstepSound": "",
   "footstepVolume": 1.0,
+  "hurtboxes": [
+    {
+      "bone": "Head",
+      "box": {
+        "offset": [
+          0.0,
+          1.0499999523162842,
+          0.0
+        ],
+        "scale": [
+          1.4199999570846558,
+          1.350000023841858,
+          1.2300000190734863
+        ]
+      },
+      "damageMultiplier": 2.0,
+      "id": "head"
+    },
+    {
+      "bone": "Chest",
+      "box": {
+        "offset": [
+          0.0,
+          1.350000023841858,
+          0.0
+        ],
+        "scale": [
+          1.8799999952316284,
+          1.3600000143051147,
+          1.2000000476837158
+        ]
+      },
+      "damageMultiplier": 1.0,
+      "id": "chest"
+    },
+    {
+      "bone": "Hips",
+      "box": {
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.7200000286102295,
+          0.9200000166893005,
+          1.1399999856948853
+        ]
+      },
+      "damageMultiplier": 1.0,
+      "id": "hips"
+    },
+    {
+      "bone": "ArmR",
+      "box": {
+        "offset": [
+          0.0,
+          -0.6499999761581421,
+          0.0
+        ],
+        "scale": [
+          0.8500000238418579,
+          1.0499999523162842,
+          0.8199999928474426
+        ]
+      },
+      "damageMultiplier": 1.0,
+      "id": "armR"
+    },
+    {
+      "bone": "ForeR",
+      "box": {
+        "offset": [
+          0.0,
+          -0.6299999952316284,
+          0.0
+        ],
+        "scale": [
+          0.8999999761581421,
+          1.0,
+          0.8799999952316284
+        ]
+      },
+      "damageMultiplier": 1.0,
+      "id": "foreR"
+    },
+    {
+      "bone": "HandR",
+      "box": {
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.6299999952316284,
+          0.6000000238418579,
+          0.6200000047683716
+        ]
+      },
+      "damageMultiplier": 1.0,
+      "id": "handR"
+    },
+    {
+      "bone": "ThighR",
+      "box": {
+        "offset": [
+          0.0,
+          -0.7599999904632568,
+          0.0
+        ],
+        "scale": [
+          0.7599999904632568,
+          0.949999988079071,
+          0.7599999904632568
+        ]
+      },
+      "damageMultiplier": 1.0,
+      "id": "thighR"
+    },
+    {
+      "bone": "ShinR",
+      "box": {
+        "offset": [
+          0.0,
+          -0.7200000286102295,
+          0.0
+        ],
+        "scale": [
+          0.6700000166893005,
+          0.8799999952316284,
+          0.6899999976158142
+        ]
+      },
+      "damageMultiplier": 1.0,
+      "id": "shinR"
+    },
+    {
+      "bone": "FootR",
+      "box": {
+        "offset": [
+          0.0,
+          0.0,
+          -0.41999998688697815
+        ],
+        "scale": [
+          0.6899999976158142,
+          0.3799999952316284,
+          0.9399999976158142
+        ]
+      },
+      "damageMultiplier": 1.0,
+      "id": "footR"
+    },
+    {
+      "bone": "ArmL",
+      "box": {
+        "offset": [
+          0.0,
+          -0.6499999761581421,
+          0.0
+        ],
+        "scale": [
+          0.8500000238418579,
+          1.0499999523162842,
+          0.8199999928474426
+        ]
+      },
+      "damageMultiplier": 1.0,
+      "id": "armL"
+    },
+    {
+      "bone": "ForeL",
+      "box": {
+        "offset": [
+          0.0,
+          -0.6299999952316284,
+          0.0
+        ],
+        "scale": [
+          0.8999999761581421,
+          1.0,
+          0.8799999952316284
+        ]
+      },
+      "damageMultiplier": 1.0,
+      "id": "foreL"
+    },
+    {
+      "bone": "HandL",
+      "box": {
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.6299999952316284,
+          0.6000000238418579,
+          0.6200000047683716
+        ]
+      },
+      "damageMultiplier": 1.0,
+      "id": "handL"
+    },
+    {
+      "bone": "ThighL",
+      "box": {
+        "offset": [
+          0.0,
+          -0.7599999904632568,
+          0.0
+        ],
+        "scale": [
+          0.7599999904632568,
+          0.949999988079071,
+          0.7599999904632568
+        ]
+      },
+      "damageMultiplier": 1.0,
+      "id": "thighL"
+    },
+    {
+      "bone": "ShinL",
+      "box": {
+        "offset": [
+          0.0,
+          -0.7200000286102295,
+          0.0
+        ],
+        "scale": [
+          0.6700000166893005,
+          0.8799999952316284,
+          0.6899999976158142
+        ]
+      },
+      "damageMultiplier": 1.0,
+      "id": "shinL"
+    },
+    {
+      "bone": "FootL",
+      "box": {
+        "offset": [
+          0.0,
+          0.0,
+          -0.41999998688697815
+        ],
+        "scale": [
+          0.6899999976158142,
+          0.3799999952316284,
+          0.9399999976158142
+        ]
+      },
+      "damageMultiplier": 1.0,
+      "id": "footL"
+    }
+  ],
   "id": "Rasetsumaru",
+  "invulnerableDuringAttack": true,
   "markers": [
     {
       "id": "Camera",
       "position": [
-        0,
-        7.3500000000000005,
-        0
+        0.0,
+        7.349999904632568,
+        0.0
       ]
     }
   ],
@@ -455,6 +454,7 @@
   },
   "role": "Enemy",
   "scale": 1.0,
+  "stateGraph": "Rasetsumaru",
   "turnSpeedDegPerSec": 720.0,
   "version": 15,
   "vision": {

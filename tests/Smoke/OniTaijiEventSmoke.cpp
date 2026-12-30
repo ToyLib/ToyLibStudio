@@ -233,6 +233,8 @@ int main(int argc, char** argv)
                     }
                     CHECK(spot->GetIntensity() > initial && moonLight->GetIntensity() < moon);
                     CHECK(spot->GetIntensity() == lights.at(spotIndex).intensity);
+                    auto* mentor = dynamic_cast<Character*>(ending->PlacedPrefab("Master").Resolve());
+                    CHECK(mentor && mentor->MotionPlayer() && mentor->MotionPlayer()->CurrentClip() == 6);
                     sawUnderlight = true;
                 }
                 CHECK(environment->PresetID() == (sawUnderlight ? "Apology" : "Moonlight"));
@@ -343,11 +345,18 @@ int main(int argc, char** argv)
         scene->Hud().UpdateValues();
         CHECK(scene->Hud().Text("InteractionHint")->GetText().find("師匠に話しかける") != std::string::npos);
         confirm();
+        auto* mentor = dynamic_cast<Character*>(scene->PlacedPrefab("Master").Resolve());
+        CHECK(mentor && mentor->MotionPlayer() && mentor->MotionPlayer()->CurrentClip() == 3);
+        const float startTime = mentor->MotionPlayer()->GetNormalizedTime();
         CHECK(dynamic_cast<toy::MessageBoxActor*>(ui->GetTop()));
         bool selected = false;
         int advances{};
         for (int i = 0; i < 200 && flow.IsSceneReady(); ++i)
         {
+            if (i == 1)
+            {
+                CHECK(mentor->MotionPlayer()->GetNormalizedTime() > startTime);
+            }
             if (auto* choices = dynamic_cast<toy::ChoiceListActor*>(ui->GetTop()))
             {
                 const std::string_view id = scene->GetSceneID();

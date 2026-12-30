@@ -7,6 +7,15 @@ local Talk = {}
 function Talk:onEnter(ctx)
     ctx:request("ToyKit.Idle")
     ctx:request("ToyKit.FaceTarget")
+    local result, handle = ctx:request("ToyKit.PlayMotion", {name = "talk"})
+    if result == "Started" then self.talk = handle end
+end
+
+function Talk:onExit(ctx)
+    if self.talk then
+        ctx:cancel(self.talk)
+        self.talk = nil
+    end
 end
 
 return Talk

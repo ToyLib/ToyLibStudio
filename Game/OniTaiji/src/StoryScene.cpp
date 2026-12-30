@@ -1,4 +1,6 @@
 #include "StoryScene.h"
+#include "KitCharacter/Character.h"
+#include "KitStudio/AssetReferences.h"
 #include "TitleScene.h"
 #include "Guardians.h"
 #include "KitCharacter/Definition/CharacterCatalog.h"
@@ -34,8 +36,49 @@ void EndingScene::Update(float)
             RequestChange(TitleScene::SceneID);
             return;
         }
+        // 夜の単独演出中は会話の待機姿勢に戻さず、腕と表情の演技を続ける。
+        master->GetActorHandle().Resolve()->SetUpdateWhilePaused(true);
+        try
+        {
+            const toy::kit::DefinitionFiles files(Paths(), toy::kit::DefinitionPaths::Characters);
+            const auto data = toy::kit::character::ReadCharacterAsset(Paths(), files.Require("Master"));
+            const auto& clips = data.motions.custom;
+            if (auto it = clips.find("regret"); it != clips.end())
+            {
+                mRegretClip = it->second;
+            }
+            if (auto* actor = dynamic_cast<toy::kit::Character*>(master))
+            {
+                if (auto it = clips.find("inspectArm"); it != clips.end())
+                {
+                    actor->PlayAnimationOnce(it->second, data.motions.idle);
+                }
+            }
+        }
+        catch (const std::exception& error)
+        {
+            toy::LogError("MasterNight: %s", error.what());
+        }
         mNightReady = true;
     }
+}
+
+bool EndingScene::ApplyScenarioEnvironment(const std::string& id, float duration)
+{
+    if (!StoryScene::ApplyScenarioEnvironment(id, duration))
+    {
+        return false;
+    }
+    // 最後の台詞で下から光が差すのに合わせて、師匠が目を開く。
+    if (mRegretClip && id == "Apology")
+    {
+        if (auto* master = PlacedPrefab("Master").Resolve())
+        {
+            master->CrossFadeAnimation(*mRegretClip, duration);
+        }
+        mRegretClip.reset();
+    }
+    return true;
 }
 
 void EndingScene::DefineWorld()

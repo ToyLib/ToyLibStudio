@@ -1,23 +1,4 @@
 {
-  "hurtboxes": [
-    {
-      "id": "body",
-      "bone": "",
-      "box": {
-        "offset": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "scale": [
-          1.399999976158142,
-          1.0,
-          1.399999976158142
-        ]
-      },
-      "damageMultiplier": 1.0
-    }
-  ],
   "appearance": {
     "candidateTexture": "Definitions/Textures/UI/candidate.png",
     "contour": 1.0,
@@ -40,7 +21,7 @@
     "nameMaxDistance": 0.0,
     "rootBone": "",
     "showHpOnNameBoard": true,
-    "toon": false,
+    "toon": true,
     "useSceneNameBoard": true
   },
   "body": {
@@ -56,9 +37,11 @@
     ]
   },
   "combat": {
+    "hitParameters": {
+      "damage": 12
+    },
     "hitboxes": [
       {
-        "id": "attack",
         "bone": "",
         "box": {
           "offset": [
@@ -71,12 +54,10 @@
             2.5,
             2.0
           ]
-        }
+        },
+        "id": "attack"
       }
     ],
-    "hitParameters": {
-      "damage": 12
-    },
     "knockback": {
       "distance": 3.0,
       "duration": 0.30000001192092896,
@@ -86,6 +67,25 @@
   "enableGroundPose": false,
   "footstepSound": "",
   "footstepVolume": 1.0,
+  "hurtboxes": [
+    {
+      "bone": "",
+      "box": {
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.399999976158142,
+          1.0,
+          1.399999976158142
+        ]
+      },
+      "damageMultiplier": 1.0,
+      "id": "body"
+    }
+  ],
   "id": "Inumaru",
   "invulnerableDuringAttack": true,
   "markers": [

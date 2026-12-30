@@ -16,7 +16,7 @@
     "nameMaxDistance": 0.0,
     "rootBone": "",
     "showHpOnNameBoard": false,
-    "toon": false,
+    "toon": true,
     "useSceneNameBoard": true
   },
   "body": {
@@ -71,12 +71,19 @@
       ]
     }
   ],
-  "model": "ToyKit/Models/RPGCharacters/Wizard.gltf",
+  "model": "Definitions/Models/Field/Master.glb",
   "motions": {
-    "chase": 9,
-    "flee": 9,
-    "idle": 1,
-    "wander": 14
+    "chase": 2,
+    "custom": {
+      "bow": 4,
+      "inspectArm": 7,
+      "regret": 6,
+      "staffTap": 5,
+      "talk": 3
+    },
+    "flee": 2,
+    "idle": 0,
+    "wander": 1
   },
   "name": " 師匠",
   "role": "NPC",
