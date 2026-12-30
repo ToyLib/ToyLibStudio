@@ -297,7 +297,8 @@ void StandardAssets()
     CHECK(paths.Resolve(hero) == mesh && assets.ResolveLogicalPath(hero) == mesh);
     CHECK(character_designer::ModelPath(paths, mesh) == hero);
     const auto standardModels = paths.Meshes(game_entry::ProjectData::Models);
-    for (const auto* animal : {"ToyKit/Models/Animals/cat.glb", "ToyKit/Models/Animals/wolf.glb"})
+    for (const auto* animal : {"ToyKit/Models/Animals/cat.glb", "ToyKit/Models/Animals/wolf.glb",
+                               "ToyKit/Models/Animals/noriko.glb", "ToyKit/Models/Animals/NorikoNew.glb"})
     {
         CHECK(std::ranges::find(standardModels, animal) != standardModels.end());
         CHECK(character_designer::ModelPath(paths, assets.ResolveLogicalPath(animal)) == animal);
@@ -334,6 +335,8 @@ void StandardAssets()
     }
     CHECK(fs::is_regular_file(game / "KitGear/Art/Models/Animals/cat.glb"));
     CHECK(fs::is_regular_file(game / "KitGear/Art/Models/Animals/wolf.glb"));
+    CHECK(fs::is_regular_file(game / "KitGear/Art/Models/Animals/noriko.glb"));
+    CHECK(fs::is_regular_file(game / "KitGear/Art/Models/Animals/NorikoNew.glb"));
     CHECK(character::ScanCharacters(game_entry::ProjectData(game)).size() == 4);
     for (const std::string id : {"Player", "NPC", "Enemy", "Companion"})
     {

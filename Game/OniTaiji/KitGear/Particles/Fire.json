@@ -2,7 +2,7 @@
   "format": "ToyKit.Particle.1",
   "id": "Fire",
   "mode": "Smoke",
-  "texture": "Definitions/Textures/Field/fire.png",
+  "texture": "Definitions/Textures/Magic/fire.png",
   "maxParticles": 10,
   "particleLife": 0.6,
   "componentLife": 0,

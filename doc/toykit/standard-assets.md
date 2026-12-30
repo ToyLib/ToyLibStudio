@@ -12,6 +12,7 @@ KitGear の設定も使う場合は `game_entry::ProjectData::Mount(*GetAssetMan
 | `ToyKit/Models/RPGCharacters/` | Cleric、Monk、Ranger、Rogue、Warrior、Wizard（NPC） |
 | `ToyKit/Models/Monsters/` | モンスター（Big、Blob、Flying） |
 | `ToyKit/Models/Animals/cat.glb`、`ToyKit/Models/Animals/wolf.glb` | 猫（走り）、狼（待機） |
+| `ToyKit/Models/Animals/noriko.glb`、`ToyKit/Models/Animals/NorikoNew.glb` | Noriko（4モーション版、7モーション版） |
 | `ToyKit/Terrain/Field.glb` | 地形 |
 | `ToyKit/Terrain/Textures/` | Terrain Designer 用の草原（Grass）、雪（Snow）、土（Soil）、石畳（Cobblestone）、コンクリート（Concrete）、砂浜（Sand）、木の床（WoodFloor）、砂利（Gravel）、岩肌（Rock）の PNG |
 | `ToyKit/SE/Walk.wav`、`Cast.wav`、`FireCast.wav`、`Hit.wav` | 足音、魔法、被弾。いずれも ToyKit/SE 配下 |
@@ -27,7 +28,7 @@ KitGear の設定も使う場合は `game_entry::ProjectData::Mount(*GetAssetMan
 
 ## 動物モデル
 
-CoolClock の FBX から変換したモデルで、テクスチャは各 GLB に埋め込んでいる。どちらもアニメーション番号 0 をループ再生する。CoolClock は [作品内のコピー](../../Game/CoolClock/Assets) を読み込む。狼の毛を半透明で描く例は [CoolClock の WolfMesh](../../Game/CoolClock/GameApp.cpp) を参照。
+cat.glb と wolf.glb は CoolClock の FBX から変換したモデルで、テクスチャは各 GLB に埋め込んでいる。どちらもアニメーション番号 0 をループ再生する。CoolClock は [作品内のコピー](../../Game/CoolClock/Assets) を読み込む。狼の毛を半透明で描く例は [CoolClock の WolfMesh](../../Game/CoolClock/GameApp.cpp) を参照。
 
 ## 主人公の色を選ぶ
 

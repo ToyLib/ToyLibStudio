@@ -890,11 +890,15 @@ int main(int argc, char** argv)
     }
     auto* title = dynamic_cast<onitaiji::TitleScene*>(flow.CurrentScene());
     CHECK(title && !title->AllowsPause() && title->GetSceneLayoutDesc()->fixedCamera);
+    CHECK(title->GetSceneLayoutDesc()->background2D.enabled);
+    CHECK(title->Hud().Text("StartHint") && title->Hud().Text("StartHint")->IsVisible());
     auto openTitle = [&](toy::Button button, int index) {
         step(toy::InputState::FromPressed({button}));
         for (int i = 0; i < 6; ++i) step();
         auto* menu = dynamic_cast<toy::ChoiceListActor*>(ui->GetTop());
         CHECK(menu && menu->GetItemCount() == 3);
+        auto* hint = flow.CurrentScene()->Hud().Text("StartHint");
+        CHECK(hint && !hint->IsVisible());
         CHECK(menu->GetListLayout().size.x == 240 && menu->GetListLayout().offset.y == -80);
         menu->SetSelectedIndex(index);
         confirm();

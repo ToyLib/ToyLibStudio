@@ -260,7 +260,7 @@ Stage の **Post Effect** で Stage 0 → Stage 1 の順に画面効果を設定
 - 設定を変更した段は先頭から再生します。段ごとの **Play** は先頭から再生、**Stop** は現在値で停止、**Reset** は開始値に戻して停止します。Stage でのプレビューはゲームの再生位置に影響しません。
 - 再生はシーンの更新時間に従い、ゲーム内時計の Running や Time scale には影響されません。Stage の保存先は `Layout.json` です。再生位置と停止状態は保存しません。
 
-[タイトル画面の設定](../../../Game/OniTaiji/KitGear/Scenes/Title/Layout.json) では CRT が 1 秒で消えます。次の例では CRT を固定し、10 秒で白黒からカラーに戻します。
+[タイトル画面の設定](../../../Game/OniTaiji/KitGear/Scenes/Title/Layout.json) では背景の一枚絵をそのまま表示します。次の例では CRT を固定し、10 秒で白黒からカラーに戻します。
 
 ```json
 {

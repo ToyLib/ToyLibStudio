@@ -6,39 +6,8 @@
     {"id": "TitleTarget", "position": [0, 0, 10]}
   ],
   "background2D": {
-    "enabled": false,
-    "fit": "Cover",
-    "texture": ""
-  },
-  "nameBoard": {
-    "fadeDistance": 0.0,
-    "maxDistance": 0.0
-  },
-  "postEffect": {
-    "stage0": {
-      "intensity": 1.0,
-      "type": "CRT"
-    },
-    "stage1": {
-      "animation": {
-        "duration": 10.0,
-        "end": 0.0,
-        "loop": false,
-        "pingPong": false,
-        "start": 1.0
-      },
-      "type": "Noisy"
-    }
-  },
-  "staticObjects": [
-    {
-      "position": [
-        0,
-        0,
-        0
-      ],
-      "type": "Object/Logo",
-      "rotation": [0, 0.0, 0, 1.0]
-    }
-  ]
+    "enabled": true,
+    "fit": "Contain",
+    "texture": "Definitions/Textures/UI/TitleJourney.png"
+  }
 }

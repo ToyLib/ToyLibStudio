@@ -2,7 +2,7 @@
   "format": "ToyKit.Particle.1",
   "id": "WaterSplash",
   "mode": "Water",
-  "texture": "Definitions/Textures/Field/parts.jpg",
+  "texture": "Definitions/Textures/Magic/parts.jpg",
   "maxParticles": 60,
   "particleLife": 1.5,
   "componentLife": 0,

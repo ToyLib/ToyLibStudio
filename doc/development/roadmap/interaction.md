@@ -55,7 +55,7 @@
 | [Field](../../../Game/OniTaiji/KitGear/Scenes/Field/Phases.json) | MasterEvent で Master を有効化し [MasterTalk](../../../Game/OniTaiji/KitGear/Scenarios/MasterTalk.json) を指定 | 「雪原へ行く」で OniTaiji.GoSnow が1回。「まだ行かない」は遷移せず再会話可能 |
 | [Snow](../../../Game/OniTaiji/KitGear/Scenes/Snow/Phases.json) | MasterEvent で Master を有効化し [SnowMasterTalk](../../../Game/OniTaiji/KitGear/Scenarios/SnowMasterTalk.json) を指定 | 「草原に戻る」で OniTaiji.GoField が1回。「雪原に残る」は遷移せず再会話可能 |
 | [Prologue](../../../Game/OniTaiji/KitGear/Scenes/Prologue/Phases.json) | PhaseStart の自動再生を維持 | 師匠への操作案内が出ず、自動会話が1回始まる |
-| [FieldGround](../../../Game/OniTaiji/KitGear/Scenes/FieldGround/Layout.json) | 操作を有効化しない | 配置済みの師匠に新しい会話が発生しない |
+| FieldGround（当時の検証用シーン） | 操作を有効化しない | 配置済みの師匠に新しい会話が発生しない |
 
 完了条件は、旧 Talk 設定が全件なくなり、Designer で保存して再起動した後も表の動作が成立すること。A ボタン押下や Scenario.Finished だけで移動イベントを出さない。
 

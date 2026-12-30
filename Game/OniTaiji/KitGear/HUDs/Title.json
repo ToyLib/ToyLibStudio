@@ -10,6 +10,16 @@
         "buttons": ["A", "Start"],
         "id": "TitleMenu"
       }
+    },
+    {
+      "id": "StartHint",
+      "type": "Text",
+      "layout": {"anchor": "Bottom", "offset": [0, -80], "size": [336, 36]},
+      "widget": {
+        "fontSize": 26,
+        "color": [1, 0.96, 0.8],
+        "shadow": {"enabled": true, "offset": [2, 2], "opacity": 0.9}
+      }
     }
   ]
 }

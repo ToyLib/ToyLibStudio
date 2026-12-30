@@ -178,7 +178,7 @@ struct MaterialSmoke final : toy::Application
         auto* actor = GetActorManager()->Create<toy::Actor>();
         auto* audioSystem = GetAudioSystem();
         assets->Mount("AudioTest", std::filesystem::path(__FILE__).parent_path().parent_path()
-            .parent_path() / "Game/OniTaiji/Assets");
+            .parent_path() / "Game/OniTaiji/KitGear");
         const char* song = "BGM/MusMus-BGM-112.ogg";
         auto track = assets->GetMusic("AudioTest", "BGM/MusMus-BGM-112.ogg");
         CHECK(track);

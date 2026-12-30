@@ -44,6 +44,7 @@ inline const AssetGroup StandardGroups[] = {
     {"Tree image", toy::kit::DefinitionPaths::Textures, {"Field/tree.png"}},
     {"Wizard NPC model", toy::kit::DefinitionPaths::Models, {"RPGCharacters/Wizard.gltf"}},
     {"Cat model", toy::kit::DefinitionPaths::Models, {"Animals/cat.glb"}},
+    {"Noriko models", toy::kit::DefinitionPaths::Models, {"Animals/noriko.glb", "Animals/NorikoNew.glb"}},
     {"Wolf model", toy::kit::DefinitionPaths::Models, {"Animals/wolf.glb"}},
     {"Field terrain", toy::kit::DefinitionPaths::Terrain, {"Field.glb"}},
     {"Rounded M+ 1c Bold font", toy::kit::DefinitionPaths::Font, {"rounded-mplus-1c-bold.ttf"}},

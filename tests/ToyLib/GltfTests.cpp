@@ -364,6 +364,10 @@ void RunGltfTests()
 
     assets.Mount(toy::Mount::ToyKit, root.parent_path() / "ToyKit/Assets");
     TestHeadPoses(assets);
+    CHECK(mesh.Load("ToyKit/Models/Animals/noriko.glb", &assets));
+    CHECK(mesh.GetAnimationClips().size() == 4);
+    CHECK(mesh.Load("ToyKit/Models/Animals/NorikoNew.glb", &assets));
+    CHECK(mesh.GetAnimationClips().size() == 7);
     // 猫の頂点はモデル空間より約100倍大きなローカル座標で保存されている。
     CHECK(mesh.Load("ToyKit/Models/Animals/cat.glb", &assets));
     CHECK(!mesh.SkinParts().empty());

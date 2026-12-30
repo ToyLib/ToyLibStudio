@@ -64,7 +64,7 @@
       ]
     }
   ],
-  "model": "Definitions/Models/Field/NorikoNew.glb",
+  "model": "ToyKit/Models/Animals/NorikoNew.glb",
   "motions": {
     "chase": 1,
     "custom": {

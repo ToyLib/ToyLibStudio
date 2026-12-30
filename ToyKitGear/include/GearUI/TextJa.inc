@@ -1701,6 +1701,7 @@
 {"Tree image", "木の画像  Tree"},
 {"Wizard NPC model", "NPC モデル（Wizard）"},
 {"Cat model", "動物モデル  猫"},
+{"Noriko models", "動物モデル  Noriko（2種類）"},
 {"Wolf model", "動物モデル  狼"},
 {"Field terrain", "地形  Field"},
 {"Rounded M+ 1c Bold font", "フォント  Rounded M+ 1c Bold"},
