@@ -1,4 +1,5 @@
 """村の二人を生成する。Python 3、外部依存なし。"""
+import sys
 from math import pi, cos, sin, sqrt
 from character_rig import Rig, palette, add, sub, mul, unit, cross
 
@@ -6,13 +7,17 @@ shared = [('Idle',4), ('Walk',1.4), ('Run',.96), ('Talk',3.2), ('Bow',2.6), ('We
 sides = [(-1,'R'),(1,'L')]
 
 
-def build(man):
+def build(man, young=False):
     name = 'Grandfather' if man else 'Grandmother'
     motions = shared + ([('CarryWood',1.6), ('Guard',3), ('SwordCut',2.4)] if man else
                         [('CarryBasket',1.6), ('Pray',4), ('Worry',3.6)])
     colors = dict(palette, skin='ce8050' if man else 'edac79', robe='606038' if man else '893f53',
                   pants='40373e', vest='483331', trim='67443a', moss='928251', wine='642c42',
                   silver='c1bcb5', steel='bccfd8', pearl='ffefce', brass='b6752a', navy='33354c')
+    if young:
+        name = 'Young' + name
+        colors.update(hair='272133', silver='443641', grey='362b3c',
+                      robe='304f5c' if man else 'a53743', vest='47373a' if man else 'f3dfbc')
     r = Rig(colors)
     r.hidden={"Eyes","Blade","Wood","Basket","Amulet"}
     ball, sweep = r.ball, r.sweep
@@ -135,7 +140,7 @@ def build(man):
         ball('cream',0,2.786,-.494,.094,.089,.098)
         for s in [-1,1]:
             sweep('cream',[(0,2.79,-.501,.044),(s*.13,2.72,-.566,.065),(s*.17,2.611,-.618,.058)])
-        for j in range(-6,7):
+        for j in range(-6,7) if not young else ():
             x=j*.036
             sweep('hair',[(x,2.226,.48-x*x*1.5,.021),(x,2.167,.463-x*x*1.5,.034),(x,2.134+.56*x*x,.425-x*x,.009)])
     else:
@@ -160,10 +165,11 @@ def build(man):
         if not man:
             ball('skin',s*.207,2.421,.384,.158,.108,.082)
         brow=.044 if man else .026
-        sweep('white',[(s*.071,2.628,.504,.009),(s*.148,2.675,.477,brow),(s*.241,2.675,.418,brow),(s*.334,2.626,.324,.008)])
+        sweep('hair' if young else 'white',[(s*.071,2.628,.504,.009),(s*.148,2.675,.477,brow),(s*.241,2.675,.418,brow),(s*.334,2.626,.324,.008)])
         sweep('ink',[(s*.071,2.532,.531,.006),(s*.144,2.565,.513,.014),(s*.203,2.568,.482,.013),(s*.283,2.519,.428,.004)])
-        cord('blush',.006,(s*.247,2.49,.459),(s*.285,2.49,.427),(s*.315,2.503,.399))
-        cord('blush',.006,(s*.16,2.412,.482),(s*.202,2.369,.457),(s*.209,2.332,.445))
+        if not young:
+            cord('blush',.006,(s*.247,2.49,.459),(s*.285,2.49,.427),(s*.315,2.503,.399))
+            cord('blush',.006,(s*.16,2.412,.482),(s*.202,2.369,.457),(s*.209,2.332,.445))
         r.bone='Eyes'
         ball('cream',s*.164,2.526,.503,.083,.036,.019)
         ball('iris',s*.152,2.527,.52,.034,.034,.014)
@@ -240,8 +246,8 @@ def build(man):
         turn('Spine',1.2*f+21*bow+7*prayer+5*worry+6*ready, .15*stride*f+ready*(-21+44*swing),1*f)
         turn('Head',1.8*f+13*bow+9*prayer+11*worry-5*greet+talk*5*sin(3*a),-4*f+ready*(19-40*swing),2*g+6*worry)
         key('Jaw','scale',(1,1+talk*(.5+sin(5*a)**2)+1.3*greet-.87*(1 if sword else worry),1))
-        move('Eyes',0,0,0 if sword or worry else -.15)
-        key('Eyes','scale',(1,.91 if sword or worry else .01,1))
+        move('Eyes',0,0,0 if young or sword or worry else -.15)
+        key('Eyes','scale',(1,.91 if young or sword or worry else .01,1))
         def show(b,visible):
             key(b,'scale',(1 if visible else .001,)*3)
         if man:
@@ -296,5 +302,5 @@ def build(man):
 
 
 if __name__=='__main__':
-    build(True)
-    build(False)
+    for man in (True, False):
+        build(man, '--young' in sys.argv)

@@ -231,6 +231,42 @@
     },
     "Stele": {
       "time": {"hour": 21, "minute": 0},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present", "InumaruCompanion": "Present"},
+      "interactions": {"OathStele": true},
+      "transitions": [
+        {"event": "Interaction.Activated", "filter": {"placementId": "OathStele"}, "next": "TouchStele"}
+      ]
+    },
+    "TouchStele": {
+      "time": {"hour": 21, "minute": 0},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present", "InumaruCompanion": "Present"},
+      "screen": {"fadeOut": 0.55, "blackout": 0.3},
+      "transitions": [
+        {"event": "Phase.ScreenFinished", "filter": {"phaseId": "TouchStele"}, "next": "FourOaths"}
+      ]
+    },
+    "FourOaths": {
+      "time": {"hour": 6, "minute": 30},
+      "npcs": {"YoungMaster": "Present", "Rasetsumaru": "Present", "YoungGrandfather": "Present", "YoungGrandmother": "Present"},
+      "screen": {"fadeIn": 0.8},
+      "events": [
+        {"trigger": "PhaseStart", "scenario": "VillageOath", "delay": 0.05}
+      ],
+      "transitions": [
+        {"event": "Scenario.Finished", "filter": {"eventID": "VillageOath"}, "next": "OathBreak"}
+      ]
+    },
+    "OathBreak": {
+      "time": {"hour": 6, "minute": 30},
+      "npcs": {"YoungMaster": "Present", "Rasetsumaru": "Present", "YoungGrandfather": "Present", "YoungGrandmother": "Present"},
+      "screen": {"fadeOut": 0.35, "blackout": 0.5},
+      "transitions": [
+        {"event": "Phase.ScreenFinished", "filter": {"phaseId": "OathBreak"}, "next": "AfterOath"}
+      ]
+    },
+    "AfterOath": {
+      "screen": {"fadeIn": 0.8},
+      "time": {"hour": 21, "minute": 0},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "InumaruCompanion": "Present"}
     },
     "BeyondShrine": {

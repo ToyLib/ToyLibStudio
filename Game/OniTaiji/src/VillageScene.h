@@ -25,6 +25,8 @@ private:
     void UpdateRun(float dt);
     void UpdateNight(float dt);
     void UpdateUnseal(float dt);
+    void PlayOath(const std::string& scenario);
+    void ShowOath(bool past);
     float mUnsealTime{};
     Vector3 mStelePosition{};
     float mNightTime{};

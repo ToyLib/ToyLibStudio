@@ -1,0 +1,183 @@
+{
+  "eventID": "VillageOath",
+  "start": "dawn",
+  "nodes": [
+    {
+      "id": "dawn",
+      "camera": {
+        "position": "OathWide",
+        "lookAt": {
+          "actor": "YoungMaster",
+          "offset": [
+            2.5,
+            4.6,
+            2
+          ]
+        },
+        "duration": 0
+      },
+      "text": "四人の誓い\n桃が川を下った朝、村の祠にて。",
+      "next": "sword"
+    },
+    {
+      "id": "sword",
+      "speaker": "若きお爺さん",
+      "camera": {
+        "position": "OathSword",
+        "lookAt": {
+          "actor": "YoungMaster",
+          "offset": [
+            0,
+            2.1,
+            4
+          ]
+        },
+        "duration": 0
+      },
+      "text": "昨日、わしら三人で誓ったんだ。あの子を守ると。\n……羅刹丸。おぬしも、こっちへ来い。",
+      "next": "horns"
+    },
+    {
+      "id": "horns",
+      "speaker": "羅刹丸",
+      "camera": {
+        "position": "OathOni",
+        "lookAt": {
+          "actor": "Rasetsumaru",
+          "offset": [
+            0,
+            6.5,
+            0
+          ]
+        },
+        "duration": 0
+      },
+      "text": "わしもか？　その子がわしの角を見て、泣き出したらどうする。",
+      "next": "smile"
+    },
+    {
+      "id": "smile",
+      "speaker": "若きお婆さん",
+      "camera": {
+        "position": "OathPin",
+        "lookAt": {
+          "actor": "YoungMaster",
+          "offset": [
+            5.1,
+            2.1,
+            4
+          ]
+        },
+        "duration": 0
+      },
+      "text": "ふふっ。もう忘れたのかい？\nあの子、あんたの角を握って離さなかったじゃないか。",
+      "next": "vow"
+    },
+    {
+      "id": "vow",
+      "speaker": "若きお爺さん",
+      "camera": {
+        "position": "OathWide",
+        "lookAt": {
+          "actor": "YoungMaster",
+          "offset": [
+            2.5,
+            4.6,
+            2
+          ]
+        },
+        "duration": 0
+      },
+      "text": "村の者があの子に刃を向けたら、わしが止める。",
+      "next": "pledge"
+    },
+    {
+      "id": "pledge",
+      "speaker": "羅刹丸",
+      "text": "鬼があの子を追うなら、わしが引き受けよう。",
+      "next": "home"
+    },
+    {
+      "id": "home",
+      "speaker": "若きお婆さん",
+      "text": "どこへ行っても、帰る家があるように。\nあたしは、あの子の帰りを待つよ。",
+      "next": "choice"
+    },
+    {
+      "id": "choice",
+      "speaker": "若き師匠",
+      "camera": {
+        "position": "OathMaster",
+        "lookAt": {
+          "actor": "YoungMaster",
+          "offset": [
+            0,
+            2.4,
+            0
+          ]
+        },
+        "duration": 0
+      },
+      "text": "俺は……あの子に、刀を取らずにすむ道を残す。",
+      "next": "hands"
+    },
+    {
+      "id": "hands",
+      "camera": {
+        "position": "OathWide",
+        "lookAt": {
+          "actor": "YoungMaster",
+          "offset": [
+            2.5,
+            4.6,
+            2
+          ]
+        },
+        "duration": 0
+      },
+      "text": "四人の声が静まると、祠の桃の紋が淡く光りました。\nその光のふちに、墨のような黒い印がにじみます。",
+      "next": "seal"
+    },
+    {
+      "id": "seal",
+      "speaker": "羅刹丸",
+      "camera": {
+        "position": "OathOni",
+        "lookAt": {
+          "actor": "Rasetsumaru",
+          "offset": [
+            0,
+            6.5,
+            0
+          ]
+        },
+        "duration": 0
+      },
+      "text": "その印……！　おぬし、何を封じるつもりだ。",
+      "next": "stop"
+    },
+    {
+      "id": "stop",
+      "speaker": "羅刹丸",
+      "text": "やめろ！　その力は、人の手に余る！",
+      "next": "answer"
+    },
+    {
+      "id": "answer",
+      "speaker": "若き師匠",
+      "camera": {
+        "position": "OathMaster",
+        "lookAt": {
+          "actor": "YoungMaster",
+          "offset": [
+            0,
+            2.4,
+            0
+          ]
+        },
+        "duration": 0
+      },
+      "text": "なら、ほかにどうすればいい！\nこのままでは、あの子が……！"
+    }
+  ]
+}

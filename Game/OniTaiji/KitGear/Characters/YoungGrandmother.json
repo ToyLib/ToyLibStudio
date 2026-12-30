@@ -1,0 +1,95 @@
+{
+  "appearance": {
+    "candidateTexture": "",
+    "contour": 1.0,
+    "fitToGroundPlane": true,
+    "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
+    "fontSize": 40,
+    "lockedTexture": "",
+    "nameColor": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "nameFadeDistance": 0.0,
+    "nameHeight": 3.5,
+    "nameMaxDistance": 0.0,
+    "rootBone": "",
+    "showHpOnNameBoard": false,
+    "toon": true,
+    "useSceneNameBoard": true
+  },
+  "body": {
+    "offset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "scale": [
+      0.72,
+      0.98,
+      0.72
+    ]
+  },
+  "enableGroundPose": false,
+  "footstepSound": "",
+  "footstepVolume": 1.0,
+  "hurtboxes": [
+    {
+      "bone": "",
+      "box": {
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.72,
+          0.98,
+          0.72
+        ]
+      },
+      "damageMultiplier": 1.0,
+      "id": "body"
+    }
+  ],
+  "id": "YoungGrandmother",
+  "markers": [
+    {
+      "id": "Camera",
+      "position": [
+        0.0,
+        2.5,
+        0.0
+      ]
+    }
+  ],
+  "model": "Definitions/Models/Field/YoungGrandmother.glb",
+  "motions": {
+    "chase": 2,
+    "custom": {
+      "talk": 3,
+      "bow": 4,
+      "welcome": 5,
+      "carryBasket": 6,
+      "pray": 7,
+      "worry": 8
+    },
+    "flee": 2,
+    "idle": 0,
+    "wander": 1
+  },
+  "name": "若きお婆さん",
+  "role": "NPC",
+  "scale": 0.93,
+  "stateGraph": "YoungGrandmother",
+  "turnSpeedDegPerSec": 720.0,
+  "version": 15,
+  "vision": {
+    "distance": 15.0,
+    "fov": 60.0,
+    "nearDistance": 4.0,
+    "requireLOS": false
+  },
+  "yaw": 180.0
+}

@@ -33,6 +33,11 @@
     "maxDistance": 30.0
   },
   "markers": [
+    {"id": "OathWide", "position": [0, 6.3, 5.8]},
+    {"id": "OathSword", "position": [1, 2.6, -10.6]},
+    {"id": "OathPin", "position": [-1, 2.6, -10.6]},
+    {"id": "OathMaster", "position": [0.6, 3.2, -10.8]},
+    {"id": "OathOni", "position": [-0.5, 5.2, -9.7]},
     {"id": "GrandmotherEye", "position": [5, 2.8, 4]},
     {"id": "ShrineApproach", "position": [0, 0, -15]},
     {"id": "BarkEye", "position": [5, 3.4, -7]},
@@ -42,6 +47,10 @@
     {"id": "RiverPath", "position": [0, 0, -25]}
   ],
   "npcs": [
+    {"type": "YoungMaster", "targetId": "YoungMaster", "position": [-2.5, 0, -14], "rotation": [0, 0.707107, 0, 0.707107]},
+    {"type": "Rasetsumaru", "targetId": "Rasetsumaru", "position": [3.8, 0, -14], "rotation": [0, -0.707107, 0, 0.707107]},
+    {"type": "YoungGrandfather", "targetId": "YoungGrandfather", "position": [-2.6, 0, -10], "rotation": [0, 0.5, 0, 0.8660254]},
+    {"type": "YoungGrandmother", "targetId": "YoungGrandmother", "position": [2.6, 0, -10], "rotation": [0, -0.5, 0, 0.8660254]},
     {
       "type": "InumaruCompanion",
       "targetId": "InumaruCompanion",

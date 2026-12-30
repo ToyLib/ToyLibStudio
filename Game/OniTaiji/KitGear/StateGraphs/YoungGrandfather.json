@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "id": "YoungGrandfather",
+  "initial": "Waiting",
+  "states": [
+    {
+      "id": "Waiting",
+      "behavior": "ToyKit.Inactive",
+      "implementation": "C++"
+    }
+  ],
+  "transitions": []
+}

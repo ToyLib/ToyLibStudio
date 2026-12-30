@@ -70,6 +70,10 @@ void VillageScene::BindObjectiveText()
             return mUnsealTime < kSealBreak ? "三つの桃の光が、ひとつの紋に重なる……。"
                                             : "封印が解け、石段の奥から古い石碑がせり上がる。";
         }
+        if (phase == "AfterOath")
+        {
+            return "桃太郎「刀を取らずにすむ道……じゃあ、どうしてぼくに剣を？」";
+        }
         if (phase == "Stele")
         {
             return "桃太郎「この角……羅刹丸だ。隣の三人は……？」";
@@ -123,6 +127,10 @@ void VillageScene::DefineWorld()
     {
         SetInitialPhase("AskElders");
     }
+    for (const auto* role : {"YoungMaster", "Rasetsumaru", "YoungGrandfather", "YoungGrandmother"})
+    {
+        RegisterCast(role);
+    }
     RegisterCast(kDog, [this](const toy::kit::MotionDesc& motions)
     {
         mBarkClip = motions.custom.at("bark");
@@ -130,6 +138,11 @@ void VillageScene::DefineWorld()
     });
     SetPhaseScenarioPlayer([this](const std::string& scenario)
     {
+        if (scenario == "VillageOath")
+        {
+            PlayOath(scenario);
+            return;
+        }
         if (scenario == "VillageThreePeaches")
         {
             const auto granny = PlacedPrefab("Grandmother");
@@ -210,7 +223,7 @@ void VillageScene::ProcessInput(const toy::InputState& input)
 {
     const auto& phase = Phases().Current();
     if (phase == "Dusk" || phase == "InumaruRun" || phase == "OldFriends" || phase == "PeachSecret" ||
-        phase == "Unseal")
+        phase == "Unseal" || phase == "TouchStele" || phase == "FourOaths" || phase == "OathBreak")
     {
         ProcessPlayerInput({}, false);
         return;
@@ -225,7 +238,13 @@ void VillageScene::Update(float dt)
     {
         return;
     }
-    if (Phases().Current() == "OldFriends")
+    if (Phases().Current() == "AfterOath" && mNightView)
+    {
+        GetApp()->GetCameraManager()->CancelTemporaryView(mNightView);
+        mNightView = 0;
+        ShowOath(false);
+    }
+    else if (Phases().Current() == "OldFriends")
     {
         UpdateNight(dt);
     }
@@ -434,6 +453,57 @@ void VillageScene::UpdateUnseal(float dt)
         GetPostEffect().SetPostEffectOverride(std::nullopt);
         EmitSignal("OniTaiji.SteleRevealed");
     }
+}
+
+void VillageScene::ShowOath(bool past)
+{
+    mPlayer->SetVisible(!past);
+    PlacedPrefab("OathStele").Resolve()->SetVisible(!past);
+    auto* shrine = PlacedActor("PeachShrine").Resolve();
+    shrine->GetComponent<toy::PointLightComponent>()->SetEnabled(!past);
+    if (past)
+    {
+        toy::PostEffectDesc memory{};
+        memory.stage0 = {.type = toy::PostEffectType::Sepia, .intensity = .8f};
+        GetPostEffect().SetPostEffectOverride(memory);
+    }
+    else
+    {
+        GetPostEffect().SetPostEffectOverride(std::nullopt);
+    }
+}
+
+void VillageScene::PlayOath(const std::string& scenario)
+{
+    const auto master = PlacedPrefab("YoungMaster");
+    const auto oni = PlacedPrefab("Rasetsumaru");
+    const auto* eye = FindMarker("OathMaster");
+    auto* shrine = PlacedActor("PeachShrine").Resolve();
+    if (!mPlayer || !Dialogue() || !eye || !master.Resolve() || !oni.Resolve() ||
+        !PlacedPrefab("YoungGrandfather").Resolve() || !PlacedPrefab("YoungGrandmother").Resolve() ||
+        !PlacedPrefab("OathStele").Resolve() || !shrine || !shrine->GetComponent<toy::PointLightComponent>())
+    {
+        toy::LogError("Village: missing oath cast or shrine");
+        RequestChange("Title");
+        return;
+    }
+    // 最後の師匠の表情を暗転まで保つ。
+    const auto focus = master.Resolve()->GetPosition() + Vector3(0, 2.4f, 0);
+    auto hold = [this, position = eye->position, focus]
+    {
+        mNightView = GetApp()->GetCameraManager()->BeginTemporaryView(position, focus, 0.f);
+        if (!mNightView)
+        {
+            RequestChange("Title");
+        }
+    };
+    if (!Dialogue()->Play(scenario, {"YoungMaster", master}, {"Rasetsumaru", oni}, hold, {.duration = 0.f}))
+    {
+        toy::LogError("Village: cannot play %s", scenario.c_str());
+        RequestChange("Title");
+        return;
+    }
+    ShowOath(true);
 }
 
 void VillageScene::UpdateRun(float dt)

@@ -1127,8 +1127,41 @@ int main(int argc, char** argv)
         CHECK(rising && stone->IsVisible() && (stele.Resolve()->GetPosition() - goal).Length() < .01f);
         CHECK(!app.GetCameraManager()->HasTemporaryView() && !village->GetPostEffect().HasPostEffectOverride());
         CHECK(village->Phases().Current() == "Stele" && !ui->IsGamePaused());
+        walk(0, -12);
+        CHECK(!village->Hud().Text("InteractionHint")->IsVisible());
+        walk(0, -16.5f);
+        CHECK(village->Hud().Text("InteractionHint")->GetText().find("石碑") != std::string::npos);
+        const auto beforeOath = hero->GetPosition();
         confirm();
-        CHECK(app.Items().Count("Peach") == 3 && village->Phases().Current() == "Stele");
+        CHECK(village->Phases().Current() == "TouchStele");
+        for (int i = 0; i < 50 && !ui->IsGamePaused(); ++i)
+        {
+            step();
+        }
+        CHECK(village->Phases().Current() == "FourOaths" && ui->IsGamePaused());
+        CHECK(!stone->IsVisible() && app.GetTimeOfDaySystem()->GetHour() == 6);
+        CHECK(village->GetPostEffect().Current().stage0.type == toy::PostEffectType::Sepia);
+        for (const auto* role : {"YoungMaster", "Rasetsumaru", "YoungGrandfather", "YoungGrandmother"})
+        {
+            auto* actor = dynamic_cast<Character*>(village->PlacedPrefab(role).Resolve());
+            CHECK(actor && actor->DefinitionId() == role && actor->MotionPlayer());
+        }
+        for (int i = 0; i < 180 && ui->IsGamePaused(); ++i)
+        {
+            confirm();
+        }
+        step();
+        CHECK(village->Phases().Current() == "OathBreak" && app.GetCameraManager()->HasTemporaryView());
+        for (int i = 0; i < 45; ++i)
+        {
+            step();
+        }
+        CHECK(village->Phases().Current() == "AfterOath" && app.GetTimeOfDaySystem()->GetHour() == 21);
+        CHECK(stone->IsVisible() && !village->GetPostEffect().HasPostEffectOverride());
+        CHECK(!app.GetCameraManager()->HasTemporaryView() && !village->Hud().Text("InteractionHint")->IsVisible());
+        CHECK((hero->GetPosition() - beforeOath).Length() < .2f);
+        confirm();
+        CHECK(app.Items().Count("Peach") == 3 && village->Phases().Current() == "AfterOath");
         walk(0, -12);
         app.Shutdown();
         fs::remove_all(temp);
