@@ -85,7 +85,7 @@ void FieldScene::BindObjectiveHUD()
 
 void FieldScene::CollectStagePeach()
 {
-    if (!bag || !mGuardian || mGuardians->HasPeach(mGuardian->id))
+    if (!bag || !mGuardian || mProgress->HasPeach(mGuardian->id))
     {
         return;
     }
@@ -100,7 +100,7 @@ void FieldScene::CollectStagePeach()
     {
         return;
     }
-    mGuardians->RecordPeach(id);
+    mProgress->RecordPeach(id);
     mSnapshot = *bag;
     mPeachNotice = 3.f;
     if (id != Guardian::Inumaru)

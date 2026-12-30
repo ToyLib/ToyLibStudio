@@ -54,7 +54,7 @@ void OnigashimaScene::Update(float dt)
 
 void OnigashimaScene::OpenGate()
 {
-    if (!mGuardians->HasAllPeaches() || !bag || bag->Count("Peach") < 3)
+    if (!mProgress->HasAllPeaches() || !bag || bag->Count("Peach") < 3)
     {
         mFinished = true;
         ShowResult({.title = "門を開くには三つの桃が必要です", .retry = false, .titleScene = "Title"});

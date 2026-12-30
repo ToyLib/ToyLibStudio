@@ -42,7 +42,7 @@ void FieldScene::BindGuardian()
             if (mDefeated && !mGreetingSkipped && Phases().Current() == "MasterEvent"
                 && std::get<std::string>(event.payload.at("eventID")) == mGuardian->scenario)
             {
-                mGuardians->Recruit(mGuardian->id);
+                mProgress->Recruits().Recruit(mGuardian->id);
                 SkipRecruitmentGreeting();
             }
         });
@@ -87,7 +87,7 @@ void FieldScene::UpdateGuardian(float dt)
     if (mDefeated)
     {
         mFinished = true;
-        if (mGuardians->Has(mGuardian->id))
+        if (mProgress->Recruits().Has(mGuardian->id))
         {
             SkipRecruitmentGreeting();
         }

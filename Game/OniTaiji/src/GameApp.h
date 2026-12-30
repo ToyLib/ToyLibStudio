@@ -2,7 +2,7 @@
 
 #include "KitCore/GameApplication.h"
 #include "KitItem/Inventory.h"
-#include "Guardians.h"
+#include "StoryProgress.h"
 
 namespace game_entry::OniTaiji {
 
@@ -15,7 +15,8 @@ class Application final : public toy::kit::GameApplication
 public:
     // Designer が LinkCharacters で登録情報だけを取得する場合もここを通る。
     Application();
-    const onitaiji::Guardians& Recruits() const { return *session.guardians; }
+    const onitaiji::StoryProgress& Progress() const { return *session.progress; }
+    const onitaiji::Guardians& Recruits() const { return Progress().Recruits(); }
     const toy::kit::Inventory& Items() const { return *session.inventory; }
 
 private:
@@ -23,7 +24,7 @@ private:
     struct PlaySession
     {
         std::shared_ptr<toy::kit::Inventory> inventory;
-        std::shared_ptr<onitaiji::Guardians> guardians;
+        std::shared_ptr<onitaiji::StoryProgress> progress;
         std::shared_ptr<void> sceneEvents;
     } session;
 

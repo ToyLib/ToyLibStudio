@@ -65,9 +65,12 @@ void RunOniTaijiTests()
     toy::AssetManager assets;
     game_entry::ProjectData::Mount(assets, game);
     CheckKanabo(assets);
-    onitaiji::Guardians recruits;
+    onitaiji::StoryProgress progress;
+    auto& recruits = progress.Recruits();
     for (const auto& guardian : onitaiji::kGuardians)
     {
+        CHECK(progress.RecordPeach(guardian.id));
+        CHECK(!progress.RecordPeach(guardian.id));
         CHECK(!recruits.Has(guardian.id));
         CHECK(recruits.Recruit(guardian.id));
         CHECK(!recruits.Recruit(guardian.id));
@@ -89,7 +92,9 @@ void RunOniTaijiTests()
     CHECK(recruits.Accompanies(Guardian::Hisui, "Mountain"));
     CHECK(!recruits.Accompanies(Guardian::Sarukichi, "Snow"));
     CHECK(!recruits.Accompanies(Guardian::Hisui, "Field"));
-    recruits.Clear();
+    CHECK(progress.HasAllPeaches());
+    progress.Clear();
+    CHECK(!progress.HasPeach(Guardian::Inumaru));
     CHECK(!recruits.Accompanies(Guardian::Inumaru, "Snow"));
     // Designer に提示する全候補が実際の役割で初期化できることを確認する。
     for (const auto* name : {"Momotaro", "Master", "Orc", "Ninja"})

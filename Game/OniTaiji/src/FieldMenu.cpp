@@ -358,7 +358,7 @@ void FieldScene::ProcessInput(const toy::InputState& input)
 
 std::vector<toy::kit::MenuAction> FieldScene::GetPauseMenuItems()
 {
-    if (std::string_view(GetSceneID()) == "Field" && !mGuardians->Has(Guardian::Inumaru))
+    if (std::string_view(GetSceneID()) == "Field" && !mProgress->Recruits().Has(Guardian::Inumaru))
     {
         return {};
     }

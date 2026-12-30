@@ -1,0 +1,29 @@
+#pragma once
+
+#include "Guardians.h"
+
+namespace onitaiji
+{
+
+// 守護獣の加入前にも、その地域の桃は取得できる。
+class StoryProgress
+{
+public:
+    Guardians& Recruits() { return mRecruits; }
+    const Guardians& Recruits() const { return mRecruits; }
+    bool HasPeach(Guardian region) const { return mPeaches.contains(region); }
+    bool RecordPeach(Guardian region) { return mPeaches.insert(region).second; }
+    bool HasAllPeaches() const { return mPeaches.size() == kGuardians.size(); }
+
+    void Clear()
+    {
+        mRecruits.Clear();
+        mPeaches.clear();
+    }
+
+private:
+    Guardians mRecruits{};
+    std::set<Guardian> mPeaches{};
+};
+
+} // namespace onitaiji

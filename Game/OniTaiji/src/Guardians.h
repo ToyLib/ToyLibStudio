@@ -31,16 +31,7 @@ class Guardians
 public:
     bool Recruit(Guardian id) { return mJoined.insert(id).second; }
     bool Has(Guardian id) const { return mJoined.contains(id); }
-    // 仲間になる前に桃を入手できるので、加入と取得は別々に記録する。
-    bool HasPeach(Guardian id) const { return mPeaches.contains(id); }
-    void RecordPeach(Guardian id) { mPeaches.insert(id); }
-    bool HasAllPeaches() const { return mPeaches.size() == kGuardians.size(); }
-
-    void Clear()
-    {
-        mJoined.clear();
-        mPeaches.clear();
-    }
+    void Clear() { mJoined.clear(); }
 
     bool Accompanies(Guardian id, std::string_view scene) const
     {
@@ -64,7 +55,6 @@ public:
 
 private:
     std::set<Guardian> mJoined;
-    std::set<Guardian> mPeaches;
 };
 
 } // namespace onitaiji

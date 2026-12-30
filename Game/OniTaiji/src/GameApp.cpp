@@ -60,7 +60,7 @@ std::string Application::ConfigureGame(toy::kit::GameFlow& flow)
     using namespace toy::kit;
     // StartProject が既定値と作品イベントを登録した後、GameFlow.json を読む前に呼ばれる。
     // KitGear/Items の定義を使って所持品を作り、各 FieldScene に同じインスタンスを渡す。
-    session.guardians = std::make_shared<onitaiji::Guardians>();
+    session.progress = std::make_shared<onitaiji::StoryProgress>();
     session.inventory = std::make_shared<Inventory>(ProjectDefinitions().Items());
 
     // GameFlow::Update がフェードイン完了時に Ready を通知する。タイトルに戻った時点で所持品を空にする。
@@ -72,7 +72,7 @@ std::string Application::ConfigureGame(toy::kit::GameFlow& flow)
         if (flow.CurrentRegisteredID() == onitaiji::TitleScene::SceneID)
         {
             session.inventory->Clear();
-            session.guardians->Clear();
+            session.progress->Clear();
         }
     });
     // Title、Prologue、Ending は専用の型を登録する。StartProject はフローに残った未登録 ID
@@ -80,15 +80,15 @@ std::string Application::ConfigureGame(toy::kit::GameFlow& flow)
     flow.RegisterScene<onitaiji::TitleScene>();
     flow.RegisterScene<onitaiji::PrologueScene>();
     flow.RegisterScene<onitaiji::EndingScene>();
-    flow.RegisterScene("Mountain", [items = session.inventory, guardians = session.guardians]
+    flow.RegisterScene("Mountain", [items = session.inventory, progress = session.progress]
     {
-        return std::make_unique<onitaiji::MountainScene>(items, guardians);
+        return std::make_unique<onitaiji::MountainScene>(items, progress);
     });
-    flow.RegisterScene("Onigashima", [items = session.inventory, guardians = session.guardians]
+    flow.RegisterScene("Onigashima", [items = session.inventory, progress = session.progress]
     {
-        return std::make_unique<onitaiji::OnigashimaScene>(items, guardians);
+        return std::make_unique<onitaiji::OnigashimaScene>(items, progress);
     });
-    SetDefaultFlowScene<onitaiji::FieldScene>(session.inventory, session.guardians);
+    SetDefaultFlowScene<onitaiji::FieldScene>(session.inventory, session.progress);
 
     // ToyKit のポーズメニューからタイトルへ戻るときの遷移先。フィールドの MainMenu とは別に扱う。
     flow.EnablePauseMenu({.titleScene = onitaiji::TitleScene::SceneID});

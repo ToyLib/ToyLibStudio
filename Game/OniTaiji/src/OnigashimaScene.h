@@ -7,8 +7,8 @@ namespace onitaiji {
 class OnigashimaScene final : public FieldScene
 {
 public:
-    OnigashimaScene(std::shared_ptr<toy::kit::Inventory> items, std::shared_ptr<Guardians> guardians)
-        : FieldScene("Onigashima", std::move(items), std::move(guardians)) {}
+    OnigashimaScene(std::shared_ptr<toy::kit::Inventory> items, std::shared_ptr<StoryProgress> progress)
+        : FieldScene("Onigashima", std::move(items), std::move(progress)) {}
 
     void Update(float dt) override;
 

@@ -1713,7 +1713,7 @@ int main(int argc, char** argv)
     ready();
     CHECK(flow.CurrentRegisteredID() == "Title");
     CHECK(app.Items().Items().empty());
-    CHECK(!app.Recruits().HasPeach(onitaiji::Guardian::Inumaru));
+    CHECK(!app.Progress().HasPeach(onitaiji::Guardian::Inumaru));
     CHECK(!app.Recruits().Has(onitaiji::Guardian::Inumaru) && !app.Recruits().Has(onitaiji::Guardian::Hisui));
     app.Shutdown();
     fs::remove_all(temp);

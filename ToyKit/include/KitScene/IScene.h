@@ -469,6 +469,14 @@ protected:
     }
     // DefineWorld で指定した場合は Phases.json を読まず、確定した配置に対して検証する。
     void SetPhases(PhaseDesc phases);
+    // DefineWorld で開始地点だけを指定する。GameFlow の明示的な再開指定を優先する。
+    void SetInitialPhase(std::string phase)
+    {
+        if (mEntryPhase.empty())
+        {
+            mEntryPhase = std::move(phase);
+        }
+    }
     // Layout の二人の演者とカメラを使って PhaseStart の台本を再生する。
     bool SetupStagedDialogue(std::function<void()> onFailure);
     // DefineUI で会話枠と配役を準備し、PhaseStart の再生方法を登録する。

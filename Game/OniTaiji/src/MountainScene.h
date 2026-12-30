@@ -8,8 +8,8 @@ namespace onitaiji {
 class MountainScene final : public FieldScene
 {
 public:
-    MountainScene(std::shared_ptr<toy::kit::Inventory> items, std::shared_ptr<Guardians> guardians)
-        : FieldScene("Mountain", std::move(items), std::move(guardians))
+    MountainScene(std::shared_ptr<toy::kit::Inventory> items, std::shared_ptr<StoryProgress> progress)
+        : FieldScene("Mountain", std::move(items), std::move(progress))
     {
     }
 

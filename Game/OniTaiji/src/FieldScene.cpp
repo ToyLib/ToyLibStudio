@@ -1,21 +1,15 @@
 #include "ToyLib.h"
 #include "Graphics/Light/PointLightComponent.h"
 #include "FieldScene.h"
-#include "KitPhase/PhaseJson.h"
-#include "KitCore/DefinitionPaths.h"
 
 namespace onitaiji {
 
 void FieldScene::DefineWorld()
 {
-    if (std::string_view(GetSceneID()) == "Field" && mGuardians->HasPeach(Guardian::Inumaru))
+    if (std::string_view(GetSceneID()) == "Field" && mProgress->HasPeach(Guardian::Inumaru))
     {
         // 取得後は所持者を再配置せず、犬丸戦または師匠との会話から再開する。
-        using namespace toy::kit;
-        const DefinitionPaths paths(*GetApp()->GetAssetManager());
-        auto phases = ReadPhases(paths.Source(DefinitionPaths::ScenePath("Field", DefinitionPaths::SceneFile::Phases)));
-        phases.initial = mGuardians->Has(Guardian::Inumaru) ? "MasterEvent" : "MidBoss";
-        SetPhases(std::move(phases));
+        SetInitialPhase(mProgress->Recruits().Has(Guardian::Inumaru) ? "MasterEvent" : "MidBoss");
     }
 }
 
@@ -24,7 +18,7 @@ void FieldScene::OnLayoutLoaded()
     // 読み込み・検査済みの配置候補のうち、未加入の守護獣だけ生成を抑止する。
     for (const auto& guardian : kGuardians)
     {
-        if (Companions().contains(guardian.companion) && !mGuardians->Accompanies(guardian.id, GetSceneID()))
+        if (Companions().contains(guardian.companion) && !mProgress->Recruits().Accompanies(guardian.id, GetSceneID()))
         {
             RegisterCompanion(guardian.companion, [](const toy::kit::PlacementDesc&) {});
         }
@@ -55,7 +49,7 @@ void FieldScene::SpawnCharacters()
     {
         CollectStagePeach();
     });
-    if (mGuardian && Phases().Current() == "MasterEvent" && mGuardians->Has(mGuardian->id))
+    if (mGuardian && Phases().Current() == "MasterEvent" && mProgress->Recruits().Has(mGuardian->id))
     {
         SkipRecruitmentGreeting();
     }
