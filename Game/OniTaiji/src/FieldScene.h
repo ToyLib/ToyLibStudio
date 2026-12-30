@@ -44,6 +44,11 @@ private:
     void UpdateGuardian(float dt);
     void BindGuardian();
     void BindObjectiveHUD();
+    void OnCharactersPlaced() override;
+    bool CanUsePeaches();
+    void UpdatePeachPowers(float dt);
+    void RevealSeal(bool visible);
+    void UsePeach(const toy::InputState& input);
     void BindCommandBar();
     void ReadCommandInput(const toy::InputState& input);
     void UpdateCommandBar();
@@ -60,7 +65,12 @@ private:
 protected:
     void PreparePhaseStart(const std::string& phase) override;
     bool mDirectStart{};
-    virtual const std::array<float, 3>* PeachCooldowns() const { return nullptr; }
+    bool PrepareSeal();
+    virtual void OnSealPurified();
+    std::array<float, 3> mCooldowns{};
+    float mRevealTime{};
+    float mHintTime{};
+    std::string mPeachHint;
     bool AllowPhaseProgress() const override { return !mPlayer || !mPlayer->IsDefeated(); }
     bool mGroupFailed{};
     bool mLost{};

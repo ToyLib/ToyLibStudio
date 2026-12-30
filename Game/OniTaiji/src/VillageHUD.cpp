@@ -38,7 +38,7 @@ void VillageScene::BindObjectiveText()
         {
             return {};
         }
-        std::string keys;
+        std::string keys{"L2＋ "};
         for (std::size_t i = 0; i < kPowerNames.size(); ++i)
         {
             keys += kPowerNames[i];
@@ -136,10 +136,10 @@ void VillageScene::BindObjectiveText()
             }
             if (mRevealTime > 0.f)
             {
-                return "祠の前の印に近づき、右で浄化しよう　残り" +
+                return "祠の前の印に近づき、L2＋→で浄化しよう　残り" +
                     std::to_string(static_cast<int>(std::ceil(mRevealTime))) + "秒";
             }
-            return "三つの桃の力　上で祠の前に隠れた印を探そう";
+            return "三つの桃の力　L2＋↑で祠の前に隠れた印を探そう";
         }
         if (phase == "ShadowBattle" || phase == "PeachLesson")
         {

@@ -153,19 +153,11 @@ void VillageScene::OnCharactersPlaced()
         }
         mesh->SetVisible(false);
     }
-    auto* seal = PlacedActor("ShadowSeal").Resolve();
-    if (!seal || !seal->GetComponent<toy::MeshComponent>())
+    if (!PrepareSeal())
     {
-        toy::LogError("Village: missing ShadowSeal");
         RequestChange("Title");
         return;
     }
-    auto* light = seal->CreateComponent<toy::PointLightComponent>();
-    light->SetLocalOffset(Vector3(0, 1.3f, 0));
-    light->SetColor(Vector3(.24f, .67f, 1.f));
-    light->SetIntensity(3.f);
-    light->SetRadius(5.f);
-    RevealSeal(false);
     auto* stele = PlacedActor("OathStele").Resolve();
     auto* stone = stele ? stele->GetComponent<toy::MeshComponent>() : nullptr;
     if (!stone)
@@ -199,10 +191,6 @@ void VillageScene::ProcessInput(const toy::InputState& input)
     {
         ProcessPlayerInput({}, false);
         return;
-    }
-    if ((phase == "PeachPowers" || phase == "SealPurified") && mPlayer && !mPlayer->IsDefeated())
-    {
-        UsePeach(input);
     }
     FieldScene::ProcessInput(input);
 }
@@ -287,10 +275,6 @@ void VillageScene::Update(float dt)
         {
             EmitSignal("OniTaiji.ShadowReturned");
         }
-    }
-    else if (Phases().Current() == "PeachPowers" || Phases().Current() == "SealPurified")
-    {
-        UpdatePeachPowers(dt);
     }
     else if (Phases().Current() == "Dusk" && mDarkRows < 0)
     {

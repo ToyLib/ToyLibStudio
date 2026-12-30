@@ -1,4 +1,5 @@
 #include "FieldScene.h"
+#include <cmath>
 #include "Utils/Log.h"
 
 namespace onitaiji {
@@ -23,7 +24,22 @@ void FieldScene::BindObjectiveText()
         {
             const std::string_view scene = GetSceneID();
             const std::string area = scene == "Field" ? "草原" : scene == "Snow" ? "雪原" : "山岳";
-            return area + "　犬丸と封印の跡を探そう　［" + ButtonLabel(toy::Button::Start) + "］移動・帰村";
+            const auto travel = "　［" + ButtonLabel(toy::Button::Start) + "］移動・帰村";
+            if (mHintTime > 0.f)
+            {
+                return mPeachHint;
+            }
+            if (mProgress->IsPurified(mGuardian->id))
+            {
+                return area + "　黒い印を浄化した" + travel;
+            }
+            const std::string landmark = scene == "Field" ? "御神木" : scene == "Snow" ? "雪の鳥居" : "山頂の鳥居";
+            if (mRevealTime > 0.f)
+            {
+                return landmark + "の前の印に近づき、L2＋→で浄化　残り" +
+                    std::to_string(static_cast<int>(std::ceil(mRevealTime))) + "秒";
+            }
+            return area + "　" + landmark + "の前でL2＋↑を使おう" + travel;
         }
         if (mPeachNotice > 0.f)
         {

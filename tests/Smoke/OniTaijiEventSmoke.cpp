@@ -296,11 +296,15 @@ int main(int argc, char** argv)
                 {
                     if (id == guardian.region)
                     {
+                        auto* mark = scene->PlacedActor("ShadowSeal").Resolve();
+                        CHECK(mark && !mark->GetComponent<toy::MeshComponent>()->IsVisible());
                         if (phase == "Revisit")
                         {
                             CHECK(app.Progress().CanRevisit() && app.Progress().PeachPowersUnlocked());
                             CHECK(app.Items().Count("Peach") == 3 && scene->PartyMembers().size() == 2);
                             CHECK(scene->PlacedPrefab("InumaruCompanion").Resolve());
+                            step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::DPadUp}));
+                            CHECK(mark->GetComponent<toy::MeshComponent>()->IsVisible());
                             continue;
                         }
                         CHECK(!app.Progress().CanRevisit());
@@ -1314,7 +1318,7 @@ int main(int argc, char** argv)
         CHECK(!companion.Resolve());
         auto usePower = [&](toy::Button key)
         {
-            step(toy::InputState::FromPressed({key}));
+            step(toy::InputState::FromPressed({toy::Button::L2, key}));
             step();
         };
         auto* seal = village->PlacedActor("ShadowSeal").Resolve()->GetComponent<toy::MeshComponent>();
@@ -1378,6 +1382,8 @@ int main(int argc, char** argv)
         hero->SetInt("hp", 20);
         dogFighter->SetInt("hp", 20);
         CHECK(village->Hud().ManualType("CommandBar") == toy::kit::HudSlotType::Panel);
+        step(toy::InputState::FromPressed({toy::Button::DPadLeft, toy::Button::DPadUp}));
+        CHECK(!seal->IsVisible() && hero->GetStatus()->hp == 20);
         step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::DPadDown}));
         CHECK(hero->GetStatus()->hp == 20 && dogFighter->GetStatus()->hp == 20);
         step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::DPadLeft}));
@@ -1477,6 +1483,7 @@ int main(int argc, char** argv)
         CHECK(app.Items().Count("Peach") == 3 && app.GetTimeOfDaySystem()->GetHour() == 21);
         if (first)
         {
+            std::set<std::string> visited;
             auto travel = [&](int index, const std::string& destination)
             {
                 step(toy::InputState::FromPressed({toy::Button::Start}));
@@ -1499,6 +1506,37 @@ int main(int argc, char** argv)
                 if (destination != "Village")
                 {
                     checkParty({"Momotaro", "InumaruCompanion"});
+                    auto* mark = scene->PlacedActor("ShadowSeal").Resolve();
+                    CHECK(mark);
+                    auto* mesh = mark->GetComponent<toy::MeshComponent>();
+                    CHECK(mesh && !mesh->IsVisible());
+                    if (!visited.insert(destination).second)
+                    {
+                        usePower(toy::Button::DPadUp);
+                        CHECK(!mesh->IsVisible());
+                        return;
+                    }
+                    auto* player = dynamic_cast<Character*>(scene->PartyMembers().front().Resolve());
+                    auto* dog = dynamic_cast<Character*>(scene->PartyMembers().back().Resolve());
+                    CHECK(player && dog);
+                    player->SetInt("hp", 20);
+                    dog->SetInt("hp", 20);
+                    step(toy::InputState::FromPressed({toy::Button::DPadLeft}));
+                    CHECK(player->GetStatus()->hp == 20);
+                    usePower(toy::Button::DPadLeft);
+                    CHECK(player->GetStatus()->hp == 60 && dog->GetStatus()->hp == 60);
+                    step(toy::InputState::FromPressed({toy::Button::DPadUp}));
+                    CHECK(!mesh->IsVisible());
+                    usePower(toy::Button::DPadUp);
+                    CHECK(mesh->IsVisible());
+                    usePower(toy::Button::DPadRight);
+                    CHECK(mesh->IsVisible());
+                    player->SetPosition(mark->GetPosition() + Vector3(0, 0, 2));
+                    step(toy::InputState::FromPressed({toy::Button::DPadRight}));
+                    CHECK(mesh->IsVisible());
+                    usePower(toy::Button::DPadRight);
+                    CHECK(!mesh->IsVisible() && app.Items().Count("Peach") == 3);
+                    CHECK(scene->Phases().Current() == "Revisit");
                 }
             };
             // 四地点の全方向を実際のポーズメニューから巡る。

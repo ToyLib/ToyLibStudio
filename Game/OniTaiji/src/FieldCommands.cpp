@@ -100,7 +100,7 @@ public:
         mHeld = input.Down(Button::L2);
         for (size_t i = 0; i < kSlots.size(); ++i)
         {
-            mTiles[i].pressed = input.Down(kSlots[i].button) && (mHeld || i < 3);
+            mTiles[i].pressed = input.Down(kSlots[i].button) && mHeld;
         }
     }
 
@@ -181,7 +181,7 @@ void FieldScene::BindCommandBar()
             const auto& phase = Phases().Current();
             return mCommandBar->Held() || mPlayer->IsTargetLocked() || phase.starts_with("Wave") ||
                 phase == "Duel" || phase == "MidBoss" || phase == "ShadowBattle" ||
-                phase == "PeachPowers" || phase == "SealPurified";
+                CanUsePeaches();
         },
         [this](bool visible) { mCommandBar->Show(visible); });
 }
@@ -198,10 +198,8 @@ void FieldScene::UpdateCommandBar()
 {
     if (mCommandBar && mPlayer)
     {
-        const auto& phase = Phases().Current();
-        const bool powers = (phase == "PeachPowers" || phase == "SealPurified") && mProgress->PeachPowersUnlocked();
         const auto mp = mPlayer->Resource("MP").lock();
-        mCommandBar->Paint(powers ? PeachCooldowns() : nullptr, mp && mp->cooldown.IsActive());
+        mCommandBar->Paint(CanUsePeaches() ? &mCooldowns : nullptr, mp && mp->cooldown.IsActive());
     }
 }
 }

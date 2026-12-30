@@ -155,6 +155,7 @@
     }
   ],
   "staticObjects": [
+    {"type": "Object/ShadowSeal", "targetId": "ShadowSeal", "position": [0, 0, -33], "onTop": true},
     {"type": "Object/Beacon", "playSoundOnSpawn": false, "targetId": "LowerFire", "onTop": true, "position": [3, 0, 46], "rotation": [0, 0, 0, 1]},
     {"type": "Object/Beacon", "playSoundOnSpawn": false, "targetId": "MiddleFire", "onTop": true, "position": [3, 0, 14], "rotation": [0, 0, 0, 1]},
     {"type": "Object/Beacon", "playSoundOnSpawn": false, "targetId": "UpperFire", "onTop": true, "position": [-11, 0, -10], "rotation": [0, 0, 0, 1]},

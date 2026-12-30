@@ -1,4 +1,5 @@
 #include "VillageScene.h"
+#include "Graphics/Effect/ParticleComponent.h"
 #include "Utils/Log.h"
 #include "Engine/Core/Application.h"
 #include "Graphics/Light/PointLightComponent.h"
@@ -10,6 +11,20 @@
 
 namespace onitaiji
 {
+
+void VillageScene::OnSealPurified()
+{
+    if (auto* mist = mMist.Resolve())
+    {
+        if (auto* effect = mist->GetComponent<toy::ParticleComponent>())
+        {
+            effect->Stop();
+        }
+    }
+    SetLanterns(0);
+    EmitSignal("OniTaiji.SealPurified");
+    mPeachHint = mShadowFallen ? "山岳の桃が印を浄化した！" : "犬丸「桃太郎、見て！　獣の影が薄くなってる！」";
+}
 
 bool VillageScene::NearTablet() const
 {

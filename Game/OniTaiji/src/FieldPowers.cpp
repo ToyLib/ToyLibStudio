@@ -1,7 +1,7 @@
-#include "VillageScene.h"
+#include "FieldScene.h"
+#include "Utils/Log.h"
 #include "KitCharacter/Combat/Health.h"
 #include "KitGameplay/MovementUtil.h"
-#include "Graphics/Effect/ParticleComponent.h"
 #include "Graphics/Light/PointLightComponent.h"
 #include "Graphics/Mesh/MeshComponent.h"
 #include <algorithm>
@@ -17,7 +17,51 @@ constexpr std::array kPowerKeys{toy::Button::DPadLeft, toy::Button::DPadUp, toy:
 constexpr std::array kCooldownSeconds{15.f, 6.f, 4.f};
 }
 
-void VillageScene::RevealSeal(bool visible)
+void FieldScene::OnCharactersPlaced()
+{
+    // 第一幕でも同じ配置を読むため、印と光は最初に隠す。
+    if (mGuardian && !PrepareSeal() && Phases().Current() == "Revisit")
+    {
+        RequestChange("Title");
+    }
+}
+
+bool FieldScene::PrepareSeal()
+{
+    auto* seal = PlacedActor("ShadowSeal").Resolve();
+    if (!seal || !seal->GetComponent<toy::MeshComponent>())
+    {
+        toy::LogError("%s: missing ShadowSeal", GetSceneID());
+        return false;
+    }
+    // 凹凸のある参道で地面に埋まらないよう、再訪の印だけ少し浮かせる。
+    if (mGuardian)
+    {
+        seal->SetPosition(seal->GetPosition() + Vector3(0, .4f, 0));
+    }
+    auto* light = seal->CreateComponent<toy::PointLightComponent>();
+    light->SetLocalOffset(Vector3(0, 1.3f, 0));
+    light->SetColor(Vector3(.24f, .67f, 1.f));
+    light->SetIntensity(3.f);
+    light->SetRadius(5.f);
+    RevealSeal(false);
+    return true;
+}
+
+bool FieldScene::CanUsePeaches()
+{
+    const auto& phase = Phases().Current();
+    return mPlayer && !mPlayer->IsDefeated() && mProgress->PeachPowersUnlocked() &&
+        (phase == "PeachPowers" || phase == "SealPurified" || (mGuardian && phase == "Revisit"));
+}
+
+void FieldScene::OnSealPurified()
+{
+    mProgress->Purify(mGuardian->id);
+    mPeachHint = "山岳の桃が黒い印を浄化した！";
+}
+
+void FieldScene::RevealSeal(bool visible)
 {
     auto* seal = PlacedActor("ShadowSeal").Resolve();
     seal->GetComponent<toy::MeshComponent>()->SetVisible(visible);
@@ -25,9 +69,9 @@ void VillageScene::RevealSeal(bool visible)
     mRevealTime = visible ? kRevealDuration : 0.f;
 }
 
-void VillageScene::UpdatePeachPowers(float dt)
+void FieldScene::UpdatePeachPowers(float dt)
 {
-    if (!mProgress->PeachPowersUnlocked())
+    if (Phases().Current() == "PeachPowers" && !mProgress->PeachPowersUnlocked())
     {
         mProgress->UnlockPeachPowers();
         PlayParticle("PeachLife", mPlayer->GetPosition());
@@ -47,10 +91,10 @@ void VillageScene::UpdatePeachPowers(float dt)
     }
 }
 
-void VillageScene::UsePeach(const toy::InputState& input)
+void FieldScene::UsePeach(const toy::InputState& input)
 {
     const auto key = std::ranges::find_if(kPowerKeys, [&](auto button) { return input.Pressed(button); });
-    if (key == kPowerKeys.end() || !mProgress->PeachPowersUnlocked())
+    if (key == kPowerKeys.end())
     {
         return;
     }
@@ -83,7 +127,7 @@ void VillageScene::UsePeach(const toy::InputState& input)
         }
         mPeachHint = "草原の桃がみんなの傷を癒した";
     }
-    else if (Phases().Current() == "SealPurified")
+    else if (Phases().Current() == "SealPurified" || (mGuardian && mProgress->IsPurified(mGuardian->id)))
     {
         mPeachHint = "この印はもう浄化されている";
         return;
@@ -92,32 +136,23 @@ void VillageScene::UsePeach(const toy::InputState& input)
     {
         RevealSeal(true);
         PlayParticle("PeachMemory", seal->GetPosition());
-        mPeachHint = "雪原の桃が、祠の前に黒い印を映し出した";
+        mPeachHint = mGuardian ? "雪原の桃が黒い印を映し出した" : "雪原の桃が、祠の前に黒い印を映し出した";
     }
     else
     {
         if (mRevealTime <= 0.f)
         {
-            mPeachHint = "まず上で黒い印を見つけよう";
+            mPeachHint = "まずL2＋↑で黒い印を見つけよう";
             return;
         }
         if (!toy::kit::NearXZ(mPlayer->GetPosition(), seal->GetPosition(), kPurifyRadius))
         {
-            mPeachHint = "祠の前の印にもっと近づこう";
+            mPeachHint = "黒い印にもっと近づこう";
             return;
         }
         RevealSeal(false);
         PlayParticle("PeachPurify", seal->GetPosition());
-        if (auto* mist = mMist.Resolve())
-        {
-            if (auto* effect = mist->GetComponent<toy::ParticleComponent>())
-            {
-                effect->Stop();
-            }
-        }
-        SetLanterns(0);
-        EmitSignal("OniTaiji.SealPurified");
-        mPeachHint = mShadowFallen ? "山岳の桃が印を浄化した！" : "犬丸「桃太郎、見て！　獣の影が薄くなってる！」";
+        OnSealPurified();
     }
     mCooldowns[index] = kCooldownSeconds[index];
 }

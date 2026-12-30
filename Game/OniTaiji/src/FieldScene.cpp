@@ -197,6 +197,10 @@ void FieldScene::Update(float deltaTime)
     {
         mPeachNotice -= deltaTime;
     }
+    if (mPlayer && !mPlayer->IsDefeated() && (Phases().Current() == "PeachPowers" || CanUsePeaches()))
+    {
+        UpdatePeachPowers(deltaTime);
+    }
     UpdateCommandBar();
     CheckObjectives();
     // 同じフレームでボスを倒しても、桃太郎が倒れた場合は敗北を優先する。

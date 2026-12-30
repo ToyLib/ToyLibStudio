@@ -40,15 +40,8 @@ private:
     toy::ActorHandle mPillar;
     float mSilenceTime{};
     float mTremorTime{};
-    void UpdatePeachPowers(float dt);
-    void UsePeach(const toy::InputState& input);
-    void RevealSeal(bool visible);
+    void OnSealPurified() override;
     toy::ActorHandle mMist;
-    std::array<float, 3> mCooldowns{};
-    const std::array<float, 3>* PeachCooldowns() const override { return &mCooldowns; }
-    float mRevealTime{};
-    float mHintTime{};
-    std::string mPeachHint;
     void SetLanterns(int darkRows);
     std::function<void()> mJoinBattle;
     Vector3 mGuardPosition{};

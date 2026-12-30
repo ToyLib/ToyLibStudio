@@ -186,9 +186,9 @@ void FieldScene::DefineUI()
             const auto& item = *bag->Catalog().Find(stack.itemId);
             if (item.id == "Peach" && mProgress->PeachPowersUnlocked())
             {
-                content.entries.push_back({item.id, "三つの桃", "方向キー",
-                    "左　草原の桃で回復　　上　雪原の桃で印を発見\n右　山岳の桃で近くの印を浄化", item.icon,
-                    false, "フィールドで方向キーを押して使います。"});
+                content.entries.push_back({item.id, "三つの桃", "L2＋方向キー",
+                    "L2＋←　生命で回復　　L2＋↑　記憶で印を発見\nL2＋→　破邪で近くの印を浄化", item.icon,
+                    false, "L2を押しながら方向キーで使います。"});
                 continue;
             }
             const bool enabled = std::ranges::any_of(party, [&](const TargetHandle& handle) {
@@ -360,6 +360,10 @@ void FieldScene::ProcessInput(const toy::InputState& input)
     if (input.Pressed(toy::Button::X) && !input.Down(toy::Button::L2) && OpenMenu("MainMenu"))
     {
         return;
+    }
+    if (input.Down(toy::Button::L2) && CanUsePeaches())
+    {
+        UsePeach(input);
     }
     ReadCommandInput(input);
     IScene::ProcessInput(input);

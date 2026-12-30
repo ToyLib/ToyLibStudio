@@ -24,10 +24,14 @@ public:
     bool CanRevisit() const { return mCanRevisit; }
     void UnlockRevisits() { mCanRevisit = true; }
 
+    bool IsPurified(Guardian region) const { return mPurified.contains(region); }
+    void Purify(Guardian region) { mPurified.insert(region); }
+
     void Clear()
     {
         mRecruits.Clear();
         mPeaches.clear();
+        mPurified.clear();
         mCanRevisit = false;
         mSawRiverMemory = false;
         mPeachPowersUnlocked = false;
@@ -39,6 +43,7 @@ private:
     bool mPeachPowersUnlocked{};
     Guardians mRecruits{};
     std::set<Guardian> mPeaches{};
+    std::set<Guardian> mPurified{};
 };
 
 } // namespace onitaiji
