@@ -14,6 +14,47 @@
       ]
     },
     "MarkedPeach": {
+      "npcs": {"InumaruCompanion": "Present"},
+      "interactions": {"RiverPeach": true},
+      "transitions": [
+        {"event": "Interaction.Activated", "filter": {"placementId": "RiverPeach"}, "next": "Touch"}
+      ]
+    },
+    "Touch": {
+      "npcs": {"InumaruCompanion": "Present"},
+      "screen": {"fadeOut": 0.45, "blackout": 0.25},
+      "transitions": [
+        {"event": "Phase.ScreenFinished", "filter": {"phaseId": "Touch"}, "next": "Memory"}
+      ]
+    },
+    "Memory": {
+      "npcs": {"YoungMaster": "Present", "Rasetsumaru": "Present"},
+      "time": {"hour": 6, "minute": 15},
+      "screen": {"fadeIn": 0.8},
+      "events": [
+        {"trigger": "PhaseStart", "scenario": "RiverMemory", "delay": 0.05}
+      ],
+      "transitions": [
+        {"event": "Scenario.Finished", "filter": {"eventID": "RiverMemory"}, "next": "Release"}
+      ]
+    },
+    "Release": {
+      "npcs": {"YoungMaster": "Present", "Rasetsumaru": "Present"},
+      "time": {"hour": 6, "minute": 15},
+      "transitions": [
+        {"event": "OniTaiji.PeachReleased", "next": "Awaken"}
+      ]
+    },
+    "Awaken": {
+      "npcs": {"YoungMaster": "Present", "Rasetsumaru": "Present"},
+      "time": {"hour": 6, "minute": 15},
+      "screen": {"fadeOut": 0.5, "blackout": 0.2},
+      "transitions": [
+        {"event": "Phase.ScreenFinished", "filter": {"phaseId": "Awaken"}, "next": "AfterMemory"}
+      ]
+    },
+    "AfterMemory": {
+      "screen": {"fadeIn": 0.8},
       "npcs": {"InumaruCompanion": "Present"}
     }
   }

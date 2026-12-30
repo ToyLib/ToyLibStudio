@@ -73,7 +73,7 @@ constexpr std::array kRoute{"LanternBend", "ShrineSide", "ShrineBack", "RiverPat
 
 void VillageScene::DefineWorld()
 {
-    RegisterInumaruCast([this](const toy::kit::MotionDesc& motions)
+    RegisterCast(kDog, [this](const toy::kit::MotionDesc& motions)
     {
         mBarkClip = motions.custom.at("bark");
         mRunClip = motions.chase;

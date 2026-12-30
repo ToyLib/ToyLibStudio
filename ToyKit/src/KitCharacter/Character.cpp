@@ -99,6 +99,7 @@ Character::Character(toy::Application* app, const CharacterCreateInfo& desc)
 //=============================================================================
 void Character::SetVisible(bool visible)
 {
+    SetNameBoardVisible(visible && IsActive());
     if (mMesh)
     {
         mMesh->SetVisible(visible);

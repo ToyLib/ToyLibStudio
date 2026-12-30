@@ -65,7 +65,7 @@ protected:
     std::string MemberName(const toy::kit::Character& member) const;
     std::shared_ptr<toy::kit::Inventory> bag;
     std::shared_ptr<StoryProgress> mProgress;
-    void RegisterInumaruCast(std::function<void(const toy::kit::MotionDesc&)> onLoad = {});
+    void RegisterCast(const std::string& id, std::function<void(const toy::kit::MotionDesc&)> onLoad = {});
     void OnLayoutLoaded() override;
     void DefineUI() override;
     // フィールドを離れるときにデバッグ描画を消す。

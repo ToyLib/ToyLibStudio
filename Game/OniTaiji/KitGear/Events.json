@@ -1,5 +1,6 @@
 {
   "events": [
+    { "name": "OniTaiji.PeachReleased", "description": "若き師匠が桃を川に流した", "scope": "Phase" },
     { "name": "OniTaiji.PeachArrived", "description": "黒い印の桃が岸に流れ着いた", "scope": "Phase" },
     { "name": "OniTaiji.GoRiver", "description": "祠の奥から清流へ向かう" },
     { "name": "OniTaiji.FoundInumaru", "description": "清流で犬丸に追いついた", "scope": "Phase" },

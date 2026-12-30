@@ -986,6 +986,57 @@ int main(int argc, char** argv)
         walk(-2, 7);
         walk(-2, 2.35f);
         CHECK(skin->IsVisible() && river->Phases().Current() == "MarkedPeach");
+        const auto memoryPeach = river->PlacedActor("MemoryPeach");
+        CHECK(memoryPeach.Resolve());
+        auto* oldSkin = memoryPeach.Resolve()->GetComponent<toy::MeshComponent>();
+        CHECK(oldSkin && !oldSkin->IsVisible());
+        auto* prompt = river->Hud().Text("InteractionHint");
+        CHECK(prompt && !prompt->IsVisible());
+        walk(2, 2);
+        walk(1, -2.65f);
+        CHECK(prompt->IsVisible() && prompt->GetText().find("桃に触れる") != std::string::npos);
+        const auto beforeMemory = hero->GetPosition();
+        confirm();
+        CHECK(river->Phases().Current() == "Touch");
+        for (int i = 0; i < 50 && !ui->IsGamePaused(); ++i)
+        {
+            step();
+        }
+        CHECK(river->Phases().Current() == "Memory" && ui->IsGamePaused());
+        CHECK(dynamic_cast<toy::MessageBoxActor*>(ui->GetTop()));
+        CHECK(app.GetTimeOfDaySystem()->GetHour() == 6);
+        CHECK(!skin->IsVisible() && oldSkin->IsVisible());
+        for (const auto* role : {"YoungMaster", "Rasetsumaru"})
+        {
+            auto* actor = dynamic_cast<Character*>(river->PlacedPrefab(role).Resolve());
+            CHECK(actor && actor->DefinitionId() == role && actor->MotionPlayer());
+        }
+        for (int i = 0; i < 100 && ui->IsGamePaused(); ++i)
+        {
+            confirm();
+        }
+        step();
+        CHECK(river->Phases().Current() == "Release");
+        const auto origin = memoryPeach.Resolve()->GetPosition();
+        for (int i = 0; i < 160 && river->Phases().Current() == "Release"; ++i)
+        {
+            step();
+        }
+        CHECK(river->Phases().Current() == "Awaken");
+        CHECK(memoryPeach.Resolve()->GetPosition().x > origin.x + 9.f);
+        for (int i = 0; i < 45; ++i)
+        {
+            step();
+        }
+        CHECK(river->Phases().Current() == "AfterMemory" && !ui->IsGamePaused());
+        CHECK(skin->IsVisible() && !oldSkin->IsVisible());
+        CHECK(!app.GetCameraManager()->HasTemporaryView() && app.GetTimeOfDaySystem()->GetHour() == 18);
+        CHECK(river->PlacedPrefab("InumaruCompanion").Resolve());
+        CHECK((hero->GetPosition() - beforeMemory).Length() < .2f);
+        CHECK(!prompt->IsVisible());
+        confirm();
+        CHECK(river->Phases().Current() == "AfterMemory");
+        walk(2, 4);
         app.Shutdown();
         fs::remove_all(temp);
         std::cout << "Village homecoming and river passed" << std::endl;

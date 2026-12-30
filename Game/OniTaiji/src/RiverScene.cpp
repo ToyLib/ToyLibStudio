@@ -20,7 +20,13 @@ constexpr auto kPeach{"RiverPeach"};
 
 void RiverScene::DefineWorld()
 {
-    RegisterInumaruCast();
+    RegisterCast("InumaruCompanion");
+    RegisterCast("YoungMaster", [this](const toy::kit::MotionDesc& motions)
+    {
+        mBowClip = motions.custom.at("bow");
+    });
+    RegisterCast("Rasetsumaru");
+    SetPhaseScenarioPlayer([this](const std::string& scenario) { PlayMemory(scenario); });
 }
 
 void RiverScene::BindObjectiveText()
@@ -33,7 +39,19 @@ void RiverScene::BindObjectiveText()
         }
         if (Phases().Current() == "MarkedPeach")
         {
-            return "清流　黒い印のある大きな桃が岸に流れ着いた";
+            return "清流　水際まで近づいて、桃の黒い印に触れよう";
+        }
+        if (Phases().Current() == "Release")
+        {
+            return "若い師匠は、そっと桃を川に流しました。";
+        }
+        if (Phases().Current() == "AfterMemory")
+        {
+            return "桃太郎「ぼくを川に流したのは……師匠だったの？」";
+        }
+        if (Phases().Current() != "Riverbank")
+        {
+            return {};
         }
         if (mPeachTime < kLookUpstream)
         {
@@ -52,17 +70,23 @@ void RiverScene::OnCharactersPlaced()
     auto* peach = PlacedActor(kPeach).Resolve();
     const auto* shore = FindMarker("PeachShallows");
     auto* mesh = peach ? peach->GetComponent<toy::MeshComponent>() : nullptr;
-    if (!mesh || !shore)
+    auto* memory = PlacedActor("MemoryPeach").Resolve();
+    const auto* end = FindMarker("Downstream");
+    const auto* eye = FindMarker("PastRiver");
+    if (!mesh || !shore || !memory || !memory->GetComponent<toy::MeshComponent>() || !end || !eye)
     {
-        toy::LogError("River: missing RiverPeach or PeachShallows");
+        toy::LogError("River: missing peach model or river marker");
         RequestChange("Title");
         return;
     }
-    // 演出専用の桃には当たり判定も採取操作も持たせない。
+    mReleaseStart = memory->GetPosition();
+    mDownstream = end->position;
+    mRiverEye = eye->position;
+    memory->GetComponent<toy::MeshComponent>()->SetVisible(false);
     mesh->SetVisible(Phases().Current() != "Approach");
     mUpstream = peach->GetPosition();
     mShallows = shore->position;
-    if (Phases().Current() == "MarkedPeach")
+    if (Phases().Current() != "Approach" && Phases().Current() != "Riverbank")
     {
         mPeachTime = kRevealEnd;
         peach->SetPosition(mShallows);
@@ -71,7 +95,8 @@ void RiverScene::OnCharactersPlaced()
 
 void RiverScene::ProcessInput(const toy::InputState& input)
 {
-    if (Phases().Current() == "Riverbank")
+    const auto& phase = Phases().Current();
+    if (phase != "Approach" && phase != "MarkedPeach" && phase != "AfterMemory")
     {
         ProcessPlayerInput({}, false);
         return;
@@ -88,7 +113,18 @@ void RiverScene::Update(float dt)
         mCurrentOffset = std::fmod(mCurrentOffset + dt * 1.8f, 12.f);
         current->SetPosition(Vector3(mCurrentOffset, 0, 0));
     }
-    if (Phases().Current() == "Riverbank" || Phases().Current() == "MarkedPeach")
+    const auto& phase = Phases().Current();
+    if (phase == "AfterMemory" && mMemoryView)
+    {
+        GetApp()->GetCameraManager()->CancelTemporaryView(mMemoryView);
+        mMemoryView = 0;
+        ShowMemory(false);
+    }
+    if (phase == "Release")
+    {
+        ReleasePeach(dt);
+    }
+    else if (phase == "Riverbank" || phase == "MarkedPeach" || phase == "AfterMemory")
     {
         UpdatePeach(dt);
     }
@@ -156,8 +192,70 @@ void RiverScene::UpdatePeach(float dt)
     }
 }
 
+void RiverScene::ShowMemory(bool past)
+{
+    mPlayer->SetVisible(!past);
+    PlacedPrefab(kPeach).Resolve()->SetVisible(!past);
+    PlacedActor("MemoryPeach").Resolve()->GetComponent<toy::MeshComponent>()->SetVisible(past);
+}
+
+void RiverScene::PlayMemory(const std::string& scenario)
+{
+    const auto master = PlacedPrefab("YoungMaster");
+    const auto oni = PlacedPrefab("Rasetsumaru");
+    if (!mPlayer || !Dialogue() || !Dialogue()->Play(scenario, {"YoungMaster", master},
+        {"Rasetsumaru", oni}, [this] { ReleasePeach(0.f); }, {.duration = 0.f}))
+    {
+        toy::LogError("River: cannot play %s", scenario.c_str());
+        RequestChange("Title");
+        return;
+    }
+    ShowMemory(true);
+}
+
+void RiverScene::ReleasePeach(float dt)
+{
+    auto* master = dynamic_cast<toy::kit::Character*>(PlacedPrefab("YoungMaster").Resolve());
+    auto* fruit = PlacedActor("MemoryPeach").Resolve();
+    auto* camera = GetApp()->GetCameraManager();
+    if (!mPlayer || !master || !fruit)
+    {
+        RequestChange("Title");
+        return;
+    }
+    if (!mMemoryView)
+    {
+        // 会話カメラが解放されたフレームに川を映し、追従視点を挟まない。
+        ShowMemory(true);
+        toy::kit::FaceTowardPointXZ(*master, mReleaseStart);
+        master->PlayAnimationOnce(mBowClip);
+        mMemoryView = camera->BeginTemporaryView(mRiverEye, master->GetPosition() + Vector3(0, 1, 0), 0.f);
+        if (!mMemoryView)
+        {
+            RequestChange("Title");
+            return;
+        }
+    }
+    // 一礼のあと、印のない桃が流れに乗る。現在の桃と同じ岸から下流を追う。
+    mReleaseTime += dt;
+    const float t = std::clamp((mReleaseTime - 1.f) / 4.f, 0.f, 1.f);
+    auto pos = mReleaseStart + (mDownstream - mReleaseStart) * (t * t * (2.f - t));
+    pos.y += .08f * std::sin(mReleaseTime * 3.6f);
+    fruit->SetPosition(pos);
+    const auto focus = pos + Vector3(0, 1.8f, 1.5f * (1.f - t));
+    camera->RetargetTemporaryView(mMemoryView, mRiverEye + Vector3(10.f * t, 0, -6.f * t), focus, 0.f);
+    if (t >= 1.f)
+    {
+        EmitSignal("OniTaiji.PeachReleased");
+    }
+}
+
 void RiverScene::UnloadScene()
 {
+    if (mMemoryView)
+    {
+        GetApp()->GetCameraManager()->CancelTemporaryView(mMemoryView);
+    }
     if (mPeachView)
     {
         GetApp()->GetCameraManager()->CancelTemporaryView(mPeachView);

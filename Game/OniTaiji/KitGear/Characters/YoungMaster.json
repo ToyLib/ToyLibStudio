@@ -1,0 +1,94 @@
+{
+  "appearance": {
+    "candidateTexture": "",
+    "contour": 1.0,
+    "fitToGroundPlane": true,
+    "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
+    "fontSize": 40,
+    "lockedTexture": "",
+    "nameColor": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "nameFadeDistance": 0.0,
+    "nameHeight": 4.0,
+    "nameMaxDistance": 0.0,
+    "rootBone": "",
+    "showHpOnNameBoard": false,
+    "toon": true,
+    "useSceneNameBoard": true
+  },
+  "body": {
+    "offset": [
+      0.0,
+      0.36000001430511475,
+      -0.2199999988079071
+    ],
+    "scale": [
+      0.3700000047683716,
+      0.8600000143051147,
+      0.46000000834465027
+    ]
+  },
+  "enableGroundPose": false,
+  "footstepSound": "",
+  "footstepVolume": 1.0,
+  "hurtboxes": [
+    {
+      "bone": "",
+      "box": {
+        "offset": [
+          0.0,
+          0.36000001430511475,
+          -0.2199999988079071
+        ],
+        "scale": [
+          0.3700000047683716,
+          0.8600000143051147,
+          0.46000000834465027
+        ]
+      },
+      "damageMultiplier": 1.0,
+      "id": "body"
+    }
+  ],
+  "id": "YoungMaster",
+  "markers": [
+    {
+      "id": "Camera",
+      "position": [
+        0.0,
+        2.5,
+        0.0
+      ]
+    }
+  ],
+  "model": "Definitions/Models/Field/YoungMaster.glb",
+  "motions": {
+    "chase": 2,
+    "custom": {
+      "bow": 4,
+      "inspectArm": 7,
+      "regret": 6,
+      "staffTap": 5,
+      "talk": 3
+    },
+    "flee": 2,
+    "idle": 0,
+    "wander": 1
+  },
+  "name": "若き師匠",
+  "role": "NPC",
+  "stateGraph": "YoungMaster",
+  "scale": 1.0,
+  "turnSpeedDegPerSec": 720.0,
+  "version": 15,
+  "vision": {
+    "distance": 15.0,
+    "fov": 60.0,
+    "nearDistance": 4.0,
+    "requireLOS": false
+  },
+  "yaw": 180.0
+}

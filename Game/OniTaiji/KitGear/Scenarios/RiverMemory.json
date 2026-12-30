@@ -1,0 +1,45 @@
+{
+  "eventID": "RiverMemory",
+  "start": "dawn",
+  "nodes": [
+    {
+      "id": "dawn",
+      "camera": {"position": "PastWide", "lookAt": {"actor": "YoungMaster", "offset": [3.5, 4.6, 0]}, "duration": 0},
+      "text": "まだ桃太郎が、桃太郎という名をもらう前のこと。\n明け方の川辺に、二つの影がありました。",
+      "next": "doubt"
+    },
+    {
+      "id": "doubt",
+      "speaker": "羅刹丸",
+      "camera": {"position": "PastOni", "lookAt": {"actor": "Rasetsumaru", "marker": "Camera"}, "duration": 0.65},
+      "text": "本当に、それでよいのか。\nその子が目を覚ました時、おぬしはそばにおらんのだぞ。",
+      "next": "choice"
+    },
+    {
+      "id": "choice",
+      "speaker": "若き師匠",
+      "camera": {"position": "PastMaster", "lookAt": {"actor": "YoungMaster", "marker": "Camera"}, "duration": 0.6},
+      "text": "……ほかに道はない。\nこの子を、鬼と人との争いに巻き込みたくないんだ。",
+      "next": "promise"
+    },
+    {
+      "id": "promise",
+      "speaker": "若き師匠",
+      "text": "川下の二人には、今朝、必ず川へ来るように伝えた。\nあの二人なら、きっと……。",
+      "next": "trust"
+    },
+    {
+      "id": "trust",
+      "speaker": "羅刹丸",
+      "camera": {"position": "PastOni", "lookAt": {"actor": "Rasetsumaru", "marker": "Camera"}, "duration": 0.65},
+      "text": "……ならば、その子のことは頼んだぞ。",
+      "next": "farewell"
+    },
+    {
+      "id": "farewell",
+      "speaker": "若き師匠",
+      "camera": {"position": "PastMaster", "lookAt": {"actor": "YoungMaster", "marker": "Camera"}, "duration": 0.65},
+      "text": "ああ、羅刹丸。約束するよ。\nこの子が、いつか俺のことを忘れても。"
+    }
+  ]
+}

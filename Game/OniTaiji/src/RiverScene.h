@@ -24,6 +24,15 @@ private:
     void OnCharactersPlaced() override;
     void UnloadScene() override;
     void UpdatePeach(float dt);
+    void PlayMemory(const std::string& scenario);
+    void ShowMemory(bool past);
+    void ReleasePeach(float dt);
+    float mReleaseTime{};
+    int mBowClip{};
+    Vector3 mReleaseStart{};
+    Vector3 mDownstream{};
+    Vector3 mRiverEye{};
+    std::uint64_t mMemoryView{};
     float mCurrentOffset{};
     Vector3 mUpstream{};
     Vector3 mShallows{};

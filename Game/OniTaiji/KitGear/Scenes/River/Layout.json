@@ -5,13 +5,21 @@
   "playArea": {"min": [-15, -2.8], "max": [15, 22]},
   "player": {"type": "Momotaro", "position": [0, 0, 17], "rotation": [0, 1, 0, 0], "onTop": true},
   "npcs": [
+    {"type": "YoungMaster", "targetId": "YoungMaster", "position": [-3.5, 0, -1], "rotation": [0, 0.70710678, 0, 0.70710678]},
+    {"type": "Rasetsumaru", "targetId": "Rasetsumaru", "position": [4, 0, 0.6], "rotation": [0, -0.70710678, 0, 0.70710678]},
     {"type": "InumaruCompanion", "targetId": "InumaruCompanion", "position": [-2, 0, -1],
      "rotation": [0, -0.92387953, 0, 0.38268343], "onTop": true}
   ],
   "markers": [
+    {"id": "PastWide", "position": [0, 5.8, 18]},
+    {"id": "PastOni", "position": [-1, 6.3, 5.8]},
+    {"id": "PastMaster", "position": [-0.1, 2.75, 1.15]},
+    {"id": "PastRiver", "position": [-8.5, 4.8, 3.2]},
+    {"id": "Downstream", "position": [7.7, -1, -5.45]},
     {"id": "PeachShallows", "position": [0, 0.58, -6.05]}
   ],
   "staticObjects": [
+    {"type": "Object/MemoryPeach", "targetId": "MemoryPeach", "position": [-2, -1, -5.2], "onTop": false},
     {"type": "Object/RiverPeach", "targetId": "RiverPeach", "position": [-17, 0.58, -6.1], "onTop": false},
     {"type": "Object/RiverView", "targetId": "RiverView", "position": [0, 0, 0]},
     {"type": "Object/RiverCurrent", "targetId": "RiverCurrent", "position": [0, 0, 0]},

@@ -16,16 +16,16 @@ void FieldScene::DefineWorld()
     }
 }
 
-void FieldScene::RegisterInumaruCast(std::function<void(const toy::kit::MotionDesc&)> onLoad)
+void FieldScene::RegisterCast(const std::string& id, std::function<void(const toy::kit::MotionDesc&)> onLoad)
 {
     // 仲間の加入状態にかかわらず、追従 AI のない演者として配置する。
-    RegisterNPC("InumaruCompanion", [this, onLoad = std::move(onLoad)](
+    RegisterNPC(id, [this, id, onLoad = std::move(onLoad)](
         toy::Application* app, const Vector3& position, toy::kit::Prefab*) -> std::unique_ptr<toy::kit::IAgent>
     {
         try
         {
             const toy::kit::DefinitionFiles files(Paths(), toy::kit::DefinitionPaths::Characters);
-            const auto data = toy::kit::character::ReadCharacterAsset(Paths(), files.Require("InumaruCompanion"));
+            const auto data = toy::kit::character::ReadCharacterAsset(Paths(), files.Require(id));
             auto desc = toy::kit::character::MakeNPCCreateInfo(data);
             desc.displayName.clear();
             if (onLoad)

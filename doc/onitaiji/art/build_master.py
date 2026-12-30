@@ -1,8 +1,11 @@
 """鬼退治の師匠モデルを生成。Python 3、外部依存なし。"""
+import sys
 from math import sin, cos, pi
 from character_rig import Rig, palette
 
-rig=Rig(palette)
+# --young は清流の回想用。胸の紋と杖は現在の師匠と共通。
+young = '--young' in sys.argv
+rig=Rig(dict(palette, hair='302536', robe='315169', lapel='537684') if young else palette)
 joint,sweep,ball,ring=rig.joint,rig.sweep,rig.ball,rig.ring
 joint('Root',(0,0,0))
 joint('Hip',(0,1,0),'Root')
@@ -81,15 +84,20 @@ for i in range(3):
 rig.bone='Head'
 ball('hair',0,2.51,-.084,.49,.457,.409,24)
 ball('skin',0,2.535,.121,.456,.481,.433,32)
+if young:
+    ball('hair',0,2.807,.047,.467,.258,.44,28)
+    for s in [-1,1]:
+        sweep('hair',[(s*.024,2.986,.258,.085),(s*.151,2.892,.384,.097),
+                      (s*.25,2.828,.405,.052),(s*.315,2.766,.389,.006)])
 for s in (-1,1):
     ball('skin',s*.442,2.448,.084,.105,.141,.088)
     ball('chin',s*.463,2.45,.148,.062,.084,.037)
     for i in range(4):
         x=s*(.42-.078*i)
         sweep('hair',[(x,2.69,-.052-i*.062,.092),(x+s*.047,2.414,-.09-i*.063,.114),(x+s*.087,2.237,-.14-i*.053,.075),(x+s*.155,2.219,-.234-i*.046,.005)])
-    sweep('white',[(s*.451,2.54,.173,.022),(s*.408,2.722,.22,.063),(s*.316,2.804,.24,.012)])
+    sweep('hair' if young else 'white',[(s*.451,2.54,.173,.022),(s*.408,2.722,.22,.063),(s*.316,2.804,.24,.012)])
     ball('skin',s*.212,2.414,.412,.18,.118,.084,16)
-    sweep('white',[(s*.054,2.681,.534,.009),(s*.13,2.719,.516,.047),(s*.219,2.699,.479,.052),(s*.294,2.644,.436,.031),(s*.32,2.624,.405,.003)])
+    sweep('hair' if young else 'white',[(s*.054,2.681,.534,.009),(s*.13,2.719,.516,.047),(s*.219,2.699,.479,.052),(s*.294,2.644,.436,.031),(s*.32,2.624,.405,.003)])
     sweep('ink',[(s*.077,2.519,.549,.006),(s*.133,2.554,.544,.014),(s*.193,2.561,.516,.015),(s*.25,2.541,.483,.011),(s*.293,2.512,.457,.004)],8)
     sweep('blush',[(s*.197,2.497,.504,.005),(s*.253,2.492,.479,.006),(s*.292,2.499,.451,.002)],7)
     rig.bone='Eyes'
@@ -98,16 +106,22 @@ for s in (-1,1):
     ball('ink',s*.171,2.527,.557,.022,.027,.01)
     ball('white',s*.158,2.541,.566,.009,.009,.005,8)
     rig.bone='Head'
-    sweep('white',[(s*.012,2.404,.567,.036),(s*.114,2.364,.556,.072),(s*.242,2.318,.505,.07),(s*.372,2.325,.444,.042),(s*.448,2.393,.396,.004)])
+    if young:
+        sweep('hair',[(s*.31,2.91,.246,.107),(s*.37,2.71,.31,.078),(s*.41,2.44,.29,.009)])
+    else:
+        sweep('white',[(s*.012,2.404,.567,.036),(s*.114,2.364,.556,.072),(s*.242,2.318,.505,.07),(s*.372,2.325,.444,.042),(s*.448,2.393,.396,.004)])
 ball('nose',0,2.457,.553,.13,.09,.099,20)
 ball('skin',0,2.478,.578,.106,.064,.077,16)
 rig.bone='Jaw'
-ball('ink',0,2.293,.553,.126,.023,.028)
-rig.bone='Beard'
-sweep('grey',[(0,2.32,.36,.339,.188),(0,2.098,.391,.241,.16),(0,1.885,.456,.043,.047)])
-for i in range(-3,4):
-    x=i*.081
-    sweep('hair' if i%2 else 'white',[(x,2.29,.502-abs(x)*.334,.059),(x*.92,2.162,.521-abs(x)*.3,.092),(x*.744,2.032+.025*abs(i),.487,.066),(x*.649+.027,1.837+.083*abs(i),.498,.002)])
+if young:
+    ball('ink',0,2.315,.496,.092,.014,.018)
+else:
+    ball('ink',0,2.293,.553,.126,.023,.028)
+    rig.bone='Beard'
+    sweep('grey',[(0,2.32,.36,.339,.188),(0,2.098,.391,.241,.16),(0,1.885,.456,.043,.047)])
+    for i in range(-3,4):
+        x=i*.081
+        sweep('hair' if i%2 else 'white',[(x,2.29,.502-abs(x)*.334,.059),(x*.92,2.162,.521-abs(x)*.3,.092),(x*.744,2.032+.025*abs(i),.487,.066),(x*.649+.027,1.837+.083*abs(i),.498,.002)])
 rig.bone='Knot'
 ball('cape',0,2.962,-.09,.155,.094,.142)
 for i in range(-2,3):
@@ -133,11 +147,13 @@ def pose(name,t,key,turn,move):
     move('Hip',.025*g if walk else 0,hip_y)
     move('Spine',0,0 if walk else .012*f,0)
     turn('Spine',1.2*f+18*bow+4*inspect+(5 if name=='Run' else 0),stride*.12*f,1.1*f)
-    turn('Head',2*f+12*bow+14*inspect+(5+3*h if regret else 0)+(5*sin(3*a) if talk else 0),-4*f+18*inspect,2*g)
+    # 背の高い羅刹丸へ顔を向け、別れの一礼では視線を落とす。
+    gaze = -12 if young and name=='Idle' else 0
+    turn('Head',gaze+2*f+12*bow+14*inspect+(5+3*h if regret else 0)+(5*sin(3*a) if talk else 0),-4*f+18*inspect,2*g)
     turn('Beard',-17*bow-3*sin(a-.4)-7*inspect)
     turn('Knot',5*sin(a-.6))
-    key('Eyes','scale',(1, .73+.24*h if regret else .01,1 if regret else .01))
-    move('Eyes',0,0,0 if regret else -.16)
+    key('Eyes','scale',(1, .73+.24*h if regret or young else .01,1 if regret or young else .01))
+    move('Eyes',0,0,0 if regret or young else -.16)
     key('Jaw','scale',(1,1+1.7*sin(a*4)**2 if talk else 1,1))
     move('Staff',0,lift,.12*f if walk else 0)
     turn('Rings',12*sin(a+.4) if walk else 3*f,0,5*f+15*tap)
@@ -151,4 +167,4 @@ def pose(name,t,key,turn,move):
         turn('Shin.'+side,bend+10*bow)
         turn('Foot.'+side,s*stride*f-.58*bend-4*bow)
 
-rig.export('Master',motions,pose)
+rig.export('YoungMaster' if young else 'Master',motions,pose)
