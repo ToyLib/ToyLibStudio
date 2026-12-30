@@ -47,7 +47,7 @@ private:
     void OnCharactersPlaced() override;
     bool CanUsePeaches();
     void UpdatePeachPowers(float dt);
-    bool ShowGrasslandGuardian();
+    bool ShowGuardian();
     void RevealSeal(bool visible);
     void UsePeach(const toy::InputState& input);
     void BindCommandBar();

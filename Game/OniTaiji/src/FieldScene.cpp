@@ -51,6 +51,10 @@ void FieldScene::PreparePhaseStart(const std::string& phase)
 
 void FieldScene::DefineWorld()
 {
+    if (std::string_view(GetSceneID()) == "Snow")
+    {
+        RegisterCast("HisuiCompanion");
+    }
     if (mProgress->CanRevisit() && std::ranges::any_of(kGuardians, [this](const auto& guardian)
         { return std::string_view(GetSceneID()) == guardian.region; }))
     {

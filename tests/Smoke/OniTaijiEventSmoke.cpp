@@ -1510,6 +1510,11 @@ int main(int argc, char** argv)
                     CHECK(mark);
                     auto* mesh = mark->GetComponent<toy::MeshComponent>();
                     CHECK(mesh && !mesh->IsVisible());
+                    auto* bird = scene->PlacedPrefab("SnowGuardian").Resolve();
+                    const bool snow = destination == "Snow";
+                    CHECK((bird != nullptr) == snow);
+                    auto* plumage = bird ? bird->GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>() : nullptr;
+                    CHECK(!snow || (plumage && !plumage->IsVisible()));
                     if (!visited.insert(destination).second)
                     {
                         usePower(toy::Button::DPadUp);
@@ -1534,19 +1539,20 @@ int main(int argc, char** argv)
                     player->SetPosition(mark->GetPosition() + Vector3(0, 0, 2));
                     step(toy::InputState::FromPressed({toy::Button::DPadRight}));
                     CHECK(mesh->IsVisible());
-                    const auto dogScale = dog->GetScale();
+                    auto* guardian = bird ? bird : dog;
+                    const auto scale = guardian->GetScale();
                     usePower(toy::Button::DPadRight);
-                    if (destination == "Field")
+                    if (destination == "Field" || snow)
                     {
                         CHECK(ui->IsGamePaused() && app.GetCameraManager()->HasTemporaryView());
-                        CHECK(dog->GetScale() > dogScale);
+                        CHECK(guardian->GetScale() > scale && (!snow || plumage->IsVisible()));
                         for (int frame = 0; frame < 240 && ui->IsGamePaused(); ++frame)
                         {
                             confirm();
                         }
                         CHECK(!ui->IsGamePaused() && !app.GetCameraManager()->HasTemporaryView());
-                        CHECK(dog->GetScale() == dogScale);
-                        CHECK(app.Progress().IsPurified(onitaiji::Guardian::Inumaru));
+                        CHECK(guardian->GetScale() == scale && (!snow || !plumage->IsVisible()));
+                        CHECK(app.Progress().IsPurified(snow ? onitaiji::Guardian::Hisui : onitaiji::Guardian::Inumaru));
                         checkParty({"Momotaro", "InumaruCompanion"});
                     }
                     CHECK(!mesh->IsVisible() && app.Items().Count("Peach") == 3);

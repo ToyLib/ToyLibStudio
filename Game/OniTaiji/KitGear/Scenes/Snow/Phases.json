@@ -2,6 +2,7 @@
   "initial": "Exploration",
   "phases": {
     "Revisit": {
+      "npcs": {"SnowGuardian": "Present"},
       "time": {
         "hour": 8,
         "minute": 0

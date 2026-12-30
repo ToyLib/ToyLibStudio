@@ -70,7 +70,15 @@ static void CheckField(const std::string& scene, const std::string& scenario)
             : SpawnerState::Once;
         CHECK(phases.State()->Spawner(id) == expected);
     }
-    for (const auto& id : npcs) CHECK(phases.State()->Present(id) == (id != "Master"));
+    for (const auto& id : npcs)
+    {
+        CHECK(phases.State()->Present(id) == (id != "Master" && id != "SnowGuardian"));
+    }
+    if (scene == "Snow")
+    {
+        CHECK(phases.Desc().phases.at("Revisit").Present("SnowGuardian"));
+        CHECK(!phases.Desc().phases.at("MidBoss").Present("SnowGuardian"));
+    }
     phases.HandleEvent(death);
     if (scene == "Field")
     {
@@ -122,7 +130,10 @@ static void CheckField(const std::string& scene, const std::string& scenario)
         const bool cleared = (scene == "Field" && id != "InumaruBoss") || id == "HisuiBoss";
         CHECK(phases.State()->Spawner(id) == (cleared ? SpawnerState::Inactive : SpawnerState::ExitStage));
     }
-    for (const auto& id : npcs) CHECK(phases.State()->Present(id));
+    for (const auto& id : npcs)
+    {
+        CHECK(phases.State()->Present(id) == (id != "SnowGuardian"));
+    }
     CHECK(!phases.HandleEvent({.name="OniTaiji.GoSnow"}));
 }
 
