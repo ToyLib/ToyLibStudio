@@ -79,10 +79,10 @@ bool EndingScene::ApplyScenarioEnvironment(const std::string& id, float duration
 void EndingScene::DefineWorld()
 {
     mCharacterFiles.emplace(Paths(), toy::kit::DefinitionPaths::Characters);
-    // 決戦時の残り HP に関係なく、三人とも入力や戦闘 AI のない演者として迎える。
-    for (const auto& guardian : kGuardians)
+    // 帰還を迎える二人と仲間には戦闘や自律移動をさせない。
+    const auto registerCast = [this](const std::string& id, bool welcome)
     {
-        RegisterNPC(guardian.companion, [this, id = guardian.companion](
+        RegisterNPC(id, [this, id, welcome](
             toy::Application* app, const Vector3& position, toy::kit::Prefab*) -> std::unique_ptr<toy::kit::IAgent>
         {
             try
@@ -94,16 +94,26 @@ void EndingScene::DefineWorld()
                 }
                 auto desc = toy::kit::character::MakeNPCCreateInfo(data);
                 desc.displayName.clear();
+                if (welcome)
+                {
+                    desc.idleClip = data.motions.custom.at("welcome");
+                }
                 return std::make_unique<toy::kit::CastActor>(app, desc, position);
             }
             catch (const std::exception& error)
             {
                 // 仲間の表示に失敗しても、台詞と帰還は最後まで進める。
-                toy::LogError("Ending: %s: %s", id, error.what());
+                toy::LogError("Ending: %s: %s", id.c_str(), error.what());
                 return nullptr;
             }
         });
+    };
+    for (const auto& guardian : kGuardians)
+    {
+        registerCast(guardian.companion, false);
     }
+    registerCast("Grandfather", true);
+    registerCast("Grandmother", true);
 }
 
 } // namespace onitaiji

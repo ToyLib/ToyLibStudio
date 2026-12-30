@@ -322,6 +322,15 @@ int main(int argc, char** argv)
     {
         auto* ending = dynamic_cast<onitaiji::EndingScene*>(flow.CurrentScene());
         CHECK(ending && !ending->AllowsPause() && !ending->LayoutBlocked());
+        for (const auto* id : {"Grandfather", "Grandmother"})
+        {
+            auto* elder = dynamic_cast<Character*>(ending->PlacedPrefab(id).Resolve());
+            CHECK((elder != nullptr) == !nightStart);
+            if (elder)
+            {
+                CHECK(elder->MotionPlayer() && elder->MotionPlayer()->CurrentClip() == 5);
+            }
+        }
         for (const auto& guardian : onitaiji::kGuardians)
         {
             CHECK((ending->PlacedPrefab(guardian.companion).Resolve() != nullptr) == !nightStart);
@@ -392,6 +401,8 @@ int main(int argc, char** argv)
                 {
                     CHECK(!ending->PlacedPrefab(guardian.companion).Resolve());
                 }
+                CHECK(!ending->PlacedPrefab("Grandfather").Resolve());
+                CHECK(!ending->PlacedPrefab("Grandmother").Resolve());
                 sawMonologue = true;
             }
             if (phase == "ActEnd")

@@ -3,6 +3,8 @@
   "phases": {
     "Return": {
       "npcs": {
+        "Grandfather": "Present",
+        "Grandmother": "Present",
         "Momotaro": "Present",
         "Master": "Present",
         "InumaruCompanion": "Present",
@@ -24,6 +26,8 @@
       "screen": {"fadeOut": 0.8, "blackout": 1.5},
       "bgm": {"mode": "Stop"},
       "npcs": {
+        "Grandfather": "Present",
+        "Grandmother": "Present",
         "Momotaro": "Present",
         "Master": "Present",
         "InumaruCompanion": "Present",
