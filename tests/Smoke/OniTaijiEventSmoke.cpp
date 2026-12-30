@@ -20,6 +20,7 @@
 #include "../../Game/OniTaiji/src/TitleScene.h"
 #include "../../Game/OniTaiji/Entry.h"
 #include "../../Game/OniTaiji/src/FieldScene.h"
+#include "../../Game/OniTaiji/src/VillageScene.h"
 #include "../../Game/OniTaiji/src/StoryScene.h"
 #include "Physics/ColliderComponent.h"
 #include "Render/RenderBackendState.h"
@@ -813,7 +814,7 @@ int main(int argc, char** argv)
     {
         openTitle(toy::Button::A, 1);
         ready();
-        auto* village = dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene());
+        auto* village = dynamic_cast<onitaiji::VillageScene*>(flow.CurrentScene());
         CHECK(flow.CurrentRegisteredID() == "Village" && village && !village->LayoutBlocked());
         CHECK(village->Phases().Current() == "Home" && village->AllowsPause());
         auto* hero = dynamic_cast<Character*>(village->PartyMembers().front().Resolve());
@@ -864,8 +865,10 @@ int main(int argc, char** argv)
         walk(0, 3);
         greet(first);
         CHECK(village->Phases().Current() == "Home");
+        CHECK(village->Hud().Text("Objective")->GetText().find(first ? "お婆さん" : "お爺さん") != std::string::npos);
         greet(!first);
         CHECK(village->Phases().Current() == "FindShrine");
+        CHECK(village->Hud().Text("Objective")->GetText().find("祠") != std::string::npos);
         walk(0, -16.5f);
         CHECK(village->Hud().Text("InteractionHint")->IsVisible());
         confirm();
@@ -874,6 +877,7 @@ int main(int argc, char** argv)
         greet(first);
         greet(!first);
         CHECK(village->Phases().Current() == "HomeAgain");
+        CHECK(village->Hud().Text("Objective")->GetText().find("自由に散策") != std::string::npos);
         app.Shutdown();
         fs::remove_all(temp);
         std::cout << "Village homecoming passed" << std::endl;

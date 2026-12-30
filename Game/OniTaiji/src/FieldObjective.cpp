@@ -1,58 +1,27 @@
 #include "FieldScene.h"
 #include "Utils/Log.h"
-#include <algorithm>
 
 namespace onitaiji {
 
 void FieldScene::BindObjectiveHUD()
 {
-    const bool village = std::string_view(GetSceneID()) == "Village";
-    if (village)
+    BindObjectiveText();
+    Hud().ShowTextWhen("Objective", [this](auto&)
     {
-        const auto& phases = Phases().Desc().phases;
-        for (const auto* phase : {"Home", "OldPromise"})
-        {
-            const auto state = phases.find(phase);
-            for (const auto* id : {"Grandfather", "Grandmother"})
-            {
-                if (state == phases.end() || std::ranges::none_of(state->second.transitions,
-                    [id](const auto& transition) { return transition.objective == id; }))
-                {
-                    toy::LogError("Village: missing objective %s/%s", phase, id);
-                    RequestChange("Title");
-                    return;
-                }
-            }
-        }
-    }
-    Hud().BindText("Objective", [this, village]() -> std::string
+        return !mGroupFailed && mPlayer && mPlayer->GetStatus() && mPlayer->GetStatus()->hp > 0
+            && (!Dialogue() || !Dialogue()->IsPlaying());
+    });
+}
+
+void FieldScene::BindObjectiveText()
+{
+    Hud().BindText("Objective", [this]() -> std::string
     {
         const auto& phase = Phases().Current();
         const auto& goals = Phases().Objectives();
         if (mPeachNotice > 0.f)
         {
             return "桃を手に入れた！　" + std::to_string(bag->Count("Peach")) + " / 3";
-        }
-        if (village && phase == "HomeAgain")
-        {
-            return "故郷の村　帰郷の章を終えた　自由に散策しよう";
-        }
-        if (village && (phase == "Home" || phase == "OldPromise"))
-        {
-            if (auto it = goals.find("Grandfather"); it != goals.end() && it->second.Complete())
-            {
-                return "井戸のそばのお婆さんに話しかけよう";
-            }
-            if (auto it = goals.find("Grandmother"); it != goals.end() && it->second.Complete())
-            {
-                return "茅葺きの家の前のお爺さんに話しかけよう";
-            }
-            return phase == "Home" ? "故郷の村　お爺さんとお婆さんにただいまを言おう"
-                                   : "師匠と同じ桃の紋だ……　二人に話を聞いてみよう";
-        }
-        if (phase == "FindShrine")
-        {
-            return "石灯籠をたどり、村の奥の祠を調べよう";
         }
         if (phase == "MasterEvent")
         {
@@ -125,11 +94,6 @@ void FieldScene::BindObjectiveHUD()
             return text;
         }
         return {};
-    });
-    Hud().ShowTextWhen("Objective", [this](auto&)
-    {
-        return !mGroupFailed && mPlayer && mPlayer->GetStatus() && mPlayer->GetStatus()->hp > 0
-            && (!Dialogue() || !Dialogue()->IsPlaying());
     });
 }
 

@@ -44,6 +44,7 @@ private:
     void UpdateGuardian(float dt);
     void BindGuardian();
     void BindObjectiveHUD();
+    virtual void BindObjectiveText();
     void DefineWorld() override;
     void CheckObjectives();
     void UpdateStagePeach();
