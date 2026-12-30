@@ -45,6 +45,7 @@ private:
     void RevealSeal(bool visible);
     toy::ActorHandle mMist;
     std::array<float, 3> mCooldowns{};
+    const std::array<float, 3>* PeachCooldowns() const override { return &mCooldowns; }
     float mRevealTime{};
     float mHintTime{};
     std::string mPeachHint;

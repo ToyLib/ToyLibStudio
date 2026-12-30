@@ -115,6 +115,7 @@ void FieldScene::DefineUI()
         return;
     }
     BindObjectiveHUD();
+    BindCommandBar();
     if (mGuardian)
     {
         Hud().BindGauge("BossHP", [this](HudGauge& gauge, const Vector3&)
@@ -360,6 +361,7 @@ void FieldScene::ProcessInput(const toy::InputState& input)
     {
         return;
     }
+    ReadCommandInput(input);
     IScene::ProcessInput(input);
 }
 

@@ -197,6 +197,7 @@ void FieldScene::Update(float deltaTime)
     {
         mPeachNotice -= deltaTime;
     }
+    UpdateCommandBar();
     CheckObjectives();
     // 同じフレームでボスを倒しても、桃太郎が倒れた場合は敗北を優先する。
     if (mLost || mGroupFailed)

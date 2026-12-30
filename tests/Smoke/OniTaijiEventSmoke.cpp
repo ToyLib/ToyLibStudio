@@ -1377,7 +1377,11 @@ int main(int argc, char** argv)
         CHECK(dogFighter);
         hero->SetInt("hp", 20);
         dogFighter->SetInt("hp", 20);
-        usePower(toy::Button::DPadLeft);
+        CHECK(village->Hud().ManualType("CommandBar") == toy::kit::HudSlotType::Panel);
+        step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::DPadDown}));
+        CHECK(hero->GetStatus()->hp == 20 && dogFighter->GetStatus()->hp == 20);
+        step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::DPadLeft}));
+        step();
         CHECK(hero->GetStatus()->hp == 60 && dogFighter->GetStatus()->hp == 60);
         usePower(toy::Button::DPadLeft);
         CHECK(hero->GetStatus()->hp == 60 && dogFighter->GetStatus()->hp == 60);

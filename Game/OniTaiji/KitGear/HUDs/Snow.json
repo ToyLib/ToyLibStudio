@@ -270,7 +270,8 @@
           0.6499999761581421
         ]
       }
-    }
+    },
+    {"id": "CommandBar", "type": "Panel", "layout": {"anchor": "BottomLeft", "offset": [20, -18], "size": [400, 148]}}
   ],
   "version": 1
 }

@@ -44,6 +44,10 @@ private:
     void UpdateGuardian(float dt);
     void BindGuardian();
     void BindObjectiveHUD();
+    void BindCommandBar();
+    void ReadCommandInput(const toy::InputState& input);
+    void UpdateCommandBar();
+    class CommandBar* mCommandBar{};
     virtual void BindObjectiveText();
     void DefineWorld() override;
     void CheckObjectives();
@@ -56,6 +60,7 @@ private:
 protected:
     void PreparePhaseStart(const std::string& phase) override;
     bool mDirectStart{};
+    virtual const std::array<float, 3>* PeachCooldowns() const { return nullptr; }
     bool AllowPhaseProgress() const override { return !mPlayer || !mPlayer->IsDefeated(); }
     bool mGroupFailed{};
     bool mLost{};
