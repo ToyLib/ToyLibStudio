@@ -18,7 +18,7 @@
       "implementation": "Lua"
     },
     {
-      "behavior": "ToyKit.Inactive",
+      "behavior": "ToyKit.Idle",
       "id": "Dialogue",
       "implementation": "C++"
     },

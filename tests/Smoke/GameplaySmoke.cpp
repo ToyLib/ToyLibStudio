@@ -178,7 +178,14 @@ void CheckPlayerCombat(toy::Application& app)
     runtime.Request({toy::kit::runtime::Operation::Change, "Battle", "test"});
     field.Tick(.01f);
     CHECK(states.Current() == "Battle");
+    // 移動中に会話が始まり、次の更新前にゲームが停止しても待機姿勢に戻る。
+    const auto motions = toy::kit::character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json").ResolvePlayerMotions();
+    auto* skin = field.mPlayer->GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>();
+    CHECK(skin && skin->Animation());
+    field.mPlayer->PlayAnimation(motions.run);
+    CHECK(skin->Animation()->LoopClip() == motions.run);
     runtime.SetDialogue(true);
+    CHECK(skin->Animation()->LoopClip() == motions.idle);
     CHECK(states.Current() == "Dialogue" && states.Elapsed() == 0);
     runtime.SetDialogue(false);
     CHECK(states.Current() == "Battle");
@@ -3580,14 +3587,15 @@ void CheckFieldBoundary(toy::Application& app)
     CHECK(!field.CaptureActor("FieldMirror"));
     app.GetActorManager()->Finalize();
 
-    struct Snow : IScene
+    // カメラ専用の配置に本編の Phases.json を読み込まないよう、テスト固有の ID を使う。
+    struct CaptureScene : IScene
     {
-        Snow() : IScene("Snow") {}
+        CaptureScene() : IScene("CaptureTest") {}
         Character* player = nullptr;
         void DefineWorld() override
         {
             // 本編の HUD 編集に依存せず、カメラの生成と再読み込みを検証する。
-            SetHudLayout(ParseHudLayout(R"({"version":1,"id":"Snow","slots":[
+            SetHudLayout(ParseHudLayout(R"({"version":1,"id":"CaptureTest","slots":[
                 {"id":"View","type":"Image","capturePreset":"PlayerCamera","layout":{"size":[320,180]}}
             ]})"));
             toy::kit::SceneCaptureDesc custom;
@@ -3605,21 +3613,21 @@ void CheckFieldBoundary(toy::Application& app)
             if (preset.id == "MiniMap") preset.camera.width = 192;
         }
         void SpawnCharacters() override { player = SpawnLayoutPlayer("Momotaro", {}); }
-    } snow;
-    snow.Init({&app});
-    CHECK(snow.CapturePresets().size() == 7 && snow.Captures().empty());
-    CHECK(snow.CapturePresets().at("CodeOnlyCamera").camera.width == 384);
-    CHECK(snow.CapturePresets().at("PlayerCamera").material == toy::SurfaceMode::Monitor);
-    CHECK(!snow.HudCaptureActor("MiniMap"));
-    auto* camera = snow.HudCaptureActor("PlayerCamera");
+    } scene;
+    scene.Init({&app});
+    CHECK(scene.CapturePresets().size() == 7 && scene.Captures().empty());
+    CHECK(scene.CapturePresets().at("CodeOnlyCamera").camera.width == 384);
+    CHECK(scene.CapturePresets().at("PlayerCamera").material == toy::SurfaceMode::Monitor);
+    CHECK(!scene.HudCaptureActor("MiniMap"));
+    auto* camera = scene.HudCaptureActor("PlayerCamera");
     CHECK(camera && !camera->GetComponent<toy::RenderSurfaceComponent>());
     auto* capture = camera->GetComponent<MountedCapture>();
-    CHECK(capture && snow.player && capture->attachment.hideTarget);
-    snow.player->SetPosition(Vector3(3, 1, 4));
+    CHECK(capture && scene.player && capture->attachment.hideTarget);
+    scene.player->SetPosition(Vector3(3, 1, 4));
     CHECK(capture->ApplyPose() && camera->GetPosition() == Vector3(3, 4, 4));
-    CHECK((camera->GetForward() + snow.player->GetForward()).LengthSq() < .0001f);
+    CHECK((camera->GetForward() + scene.player->GetForward()).LengthSq() < .0001f);
     CHECK(capture && capture->GetColorTexture() && capture->GetColorTexture()->GetWidth() == 320);
-    CHECK(std::ranges::any_of(snow.Hud().Images(), [](const auto& image) {
+    CHECK(std::ranges::any_of(scene.Hud().Images(), [](const auto& image) {
         return image.capturePreset == "PlayerCamera" && image.visible;
     }));
     auto* hero = app.GetActorManager()->Create<toy::Actor>();
@@ -3665,28 +3673,28 @@ void CheckFieldBoundary(toy::Application& app)
     CHECK(second->calls == 3 && second->shadowCalls == 2);
     hero->DestroyActor();
     const auto root = toy::GetUIRootRect(app.GetRenderer());
-    auto layout = ParseHudLayout(R"({"version":1,"id":"Snow","slots":[
+    auto layout = ParseHudLayout(R"({"version":1,"id":"CaptureTest","slots":[
         {"id":"A","type":"Image","capturePreset":"MiniMap","layout":{"size":[100,100]}},
         {"id":"B","type":"Image","capturePreset":"MiniMap","layout":{"size":[200,200]}}
     ]})");
-    snow.Hud().SetLayout(layout, root);
-    snow.Tick(0);
-    auto* map = snow.HudCaptureActor("MiniMap");
-    CHECK(map && !snow.HudCaptureActor("PlayerCamera"));
+    scene.Hud().SetLayout(layout, root);
+    scene.Tick(0);
+    auto* map = scene.HudCaptureActor("MiniMap");
+    CHECK(map && !scene.HudCaptureActor("PlayerCamera"));
     CHECK(map->GetComponent<MountedCapture>()->GetColorTexture()->GetWidth() == 192);
     CHECK((map->GetForward() - Vector3::UnitY).LengthSq() < .0001f);
     layout.slots.pop_back();
-    snow.Hud().SetLayout(layout, root);
-    snow.Tick(0);
-    CHECK(map == snow.HudCaptureActor("MiniMap"));
-    snow.Hud().SetLayout({}, root);
-    snow.Tick(0);
-    CHECK(!snow.HudCaptureActor("MiniMap"));
-    snow.ReloadDefinitions(toy::kit::SceneReloadScope::Hud);
-    snow.Tick(0);
-    auto finalCamera = snow.HudCaptureActor("PlayerCamera")->GetHandle();
-    snow.Unload();
-    CHECK(!finalCamera.Resolve() && snow.CapturePresets().empty());
+    scene.Hud().SetLayout(layout, root);
+    scene.Tick(0);
+    CHECK(map == scene.HudCaptureActor("MiniMap"));
+    scene.Hud().SetLayout({}, root);
+    scene.Tick(0);
+    CHECK(!scene.HudCaptureActor("MiniMap"));
+    scene.ReloadDefinitions(toy::kit::SceneReloadScope::Hud);
+    scene.Tick(0);
+    auto finalCamera = scene.HudCaptureActor("PlayerCamera")->GetHandle();
+    scene.Unload();
+    CHECK(!finalCamera.Resolve() && scene.CapturePresets().empty());
     app.GetActorManager()->Finalize();
 }
 
