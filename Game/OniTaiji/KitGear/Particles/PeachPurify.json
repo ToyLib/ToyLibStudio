@@ -1,0 +1,49 @@
+{
+  "format": "ToyKit.Particle.1",
+  "id": "PeachPurify",
+  "light": {
+    "type": "Point",
+    "color": [
+      1,
+      0.28,
+      0.07
+    ],
+    "intensity": 3.0,
+    "radius": 5.0
+  },
+  "mode": "Smoke",
+  "texture": "Definitions/Textures/Magic/parts.jpg",
+  "maxParticles": 50,
+  "particleLife": 1.1,
+  "componentLife": 0.45,
+  "size": 0.75,
+  "spawnRatePerSec": 36,
+  "spawnRampSec": 0,
+  "spread": 2.4,
+  "gravity": 0,
+  "lift": 2,
+  "warmStart": true,
+  "additiveBlend": true,
+  "emitterOffset": [
+    0,
+    0,
+    0
+  ],
+  "fieldExtent": [
+    20,
+    12,
+    20
+  ],
+  "wind": [
+    0,
+    0,
+    0
+  ],
+  "respawnTop": true,
+  "tint": [
+    1,
+    0.28,
+    0.07
+  ],
+  "opacity": 1
+}

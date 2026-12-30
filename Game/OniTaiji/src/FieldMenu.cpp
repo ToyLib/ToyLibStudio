@@ -183,6 +183,13 @@ void FieldScene::DefineUI()
         for (const auto& stack : bag->Items())
         {
             const auto& item = *bag->Catalog().Find(stack.itemId);
+            if (item.id == "Peach" && mProgress->PeachPowersUnlocked())
+            {
+                content.entries.push_back({item.id, "三つの桃", "方向キー",
+                    "左　草原の桃で回復　　上　雪原の桃で印を発見\n右　山岳の桃で近くの印を浄化", item.icon,
+                    false, "フィールドで方向キーを押して使います。"});
+                continue;
+            }
             const bool enabled = std::ranges::any_of(party, [&](const TargetHandle& handle) {
                 auto* target = dynamic_cast<Character*>(handle.Resolve());
                 return target && item_use::CanUse(*bag, item.id, *target) == ItemUseResult::Success;

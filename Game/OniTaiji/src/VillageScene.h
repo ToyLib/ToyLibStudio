@@ -1,6 +1,7 @@
 #pragma once
 
 #include "FieldScene.h"
+#include <array>
 
 namespace onitaiji
 {
@@ -21,6 +22,14 @@ public:
 private:
     void OnLayoutLoaded() override;
     void UpdateMist(float dt);
+    void UpdatePeachPowers(float dt);
+    void UsePeach(const toy::InputState& input);
+    void RevealSeal(bool visible);
+    toy::ActorHandle mMist;
+    std::array<float, 3> mCooldowns{};
+    float mRevealTime{};
+    float mHintTime{};
+    std::string mPeachHint;
     void SetLanterns(int darkRows);
     std::function<void()> mJoinBattle;
     Vector3 mGuardPosition{};

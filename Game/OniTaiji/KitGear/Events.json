@@ -1,5 +1,8 @@
 {
   "events": [
+    { "name": "OniTaiji.ShadowReturned", "description": "影の獣が初めて復活した", "scope": "Phase" },
+    { "name": "OniTaiji.PowersKnown", "description": "桃の力を習得済み", "scope": "Phase" },
+    { "name": "OniTaiji.SealPurified", "description": "祠の前の印を浄化した", "scope": "Phase" },
     { "name": "OniTaiji.LanternsOut", "description": "黒い霧が村の灯籠を消した", "scope": "Phase" },
     { "name": "OniTaiji.SteleRevealed", "description": "祠の封印が解け、石碑が現れた", "scope": "Phase" },
     { "name": "OniTaiji.PeachReleased", "description": "若き師匠が桃を川に流した", "scope": "Phase" },

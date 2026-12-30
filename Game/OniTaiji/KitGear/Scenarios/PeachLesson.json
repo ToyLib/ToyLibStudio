@@ -1,0 +1,85 @@
+{
+  "eventID": "PeachLesson",
+  "start": "return",
+  "nodes": [
+    {
+      "id": "return",
+      "speaker": "犬丸",
+      "text": "また出てきた！　桃太郎、あの霧からだ！",
+      "camera": {
+        "position": "MistEye",
+        "lookAt": {
+          "actor": "Grandmother",
+          "offset": [
+            -9,
+            1.2,
+            -9.7
+          ]
+        },
+        "duration": 0
+      },
+      "next": "line0"
+    },
+    {
+      "id": "line0",
+      "speaker": "お婆さん",
+      "text": "桃太郎！　獣を斬っても、影はまた生まれるよ。\nあの三つの桃を、手に取ってごらん！",
+      "camera": {
+        "position": "GrandmotherEye",
+        "lookAt": {
+          "actor": "Grandmother",
+          "marker": "Camera"
+        },
+        "duration": 0
+      },
+      "next": "line1"
+    },
+    {
+      "id": "line1",
+      "speaker": "桃太郎",
+      "text": "婆さま、桃が……手の中で脈打ってる！",
+      "next": "line2"
+    },
+    {
+      "id": "line2",
+      "speaker": "お婆さん",
+      "text": "草原の桃には、命を分ける力がある。\n方向キーの左で、お前と仲間の傷を癒せるよ。",
+      "next": "line3"
+    },
+    {
+      "id": "line3",
+      "speaker": "お婆さん",
+      "text": "雪原の桃は、この土地の記憶を映す。\n方向キーの上で、霧に隠れた黒い印を探すんだ。",
+      "next": "line4"
+    },
+    {
+      "id": "line4",
+      "speaker": "お婆さん",
+      "text": "印が見えたら、そばへ寄って方向キーの右。\n山岳の桃の火で、印だけを焼き払えるよ。",
+      "next": "line5"
+    },
+    {
+      "id": "line5",
+      "speaker": "桃太郎",
+      "text": "でも、使い切ったら……？",
+      "next": "line6"
+    },
+    {
+      "id": "line6",
+      "speaker": "お婆さん",
+      "text": "大丈夫。少し休めば、また力が戻る。\nまずは雪原の桃で、祠の前の道を見てごらん。",
+      "camera": {
+        "position": "MistEye",
+        "lookAt": {
+          "actor": "Grandmother",
+          "offset": [
+            -9,
+            0.7,
+            -13.7
+          ]
+        },
+        "duration": 0.8
+      }
+    }
+  ]
+}

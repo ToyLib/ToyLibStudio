@@ -3,6 +3,8 @@
 #include "Engine/Core/Application.h"
 #include "KitGameplay/MovementUtil.h"
 #include "Graphics/Light/PointLightComponent.h"
+#include "Graphics/Effect/ParticleComponent.h"
+#include "KitCharacter/Combat/Health.h"
 #include "Graphics/Mesh/PrimitiveComponent.h"
 #include <cmath>
 #include <utility>
@@ -14,6 +16,11 @@ namespace onitaiji
 
 namespace
 {
+constexpr float kPurifyRadius{4.f};
+constexpr float kRevealDuration{12.f};
+constexpr std::array kPowerKeys{toy::Button::DPadLeft, toy::Button::DPadUp, toy::Button::DPadRight};
+constexpr std::array kPowerNames{"← 生命", "↑ 記憶", "→ 破邪"};
+constexpr std::array kCooldownSeconds{15.f, 6.f, 4.f};
 constexpr float kSealBreak{3.5f};
 constexpr float kRiseEnd{kSealBreak + 3.f};
 constexpr float kReturnView{kRiseEnd + 2.f};
@@ -38,6 +45,25 @@ void VillageScene::BindObjectiveText()
         }
     }
 
+    Hud().BindText("PeachKeys", [this]() -> std::string
+    {
+        const auto& phase = Phases().Current();
+        if ((phase != "PeachPowers" && phase != "SealPurified") || mLost)
+        {
+            return {};
+        }
+        std::string keys;
+        for (std::size_t i = 0; i < kPowerNames.size(); ++i)
+        {
+            keys += kPowerNames[i];
+            if (mCooldowns[i] > 0.f)
+            {
+                keys += " " + std::to_string(static_cast<int>(std::ceil(mCooldowns[i]))) + "秒";
+            }
+            keys += "　　";
+        }
+        return keys;
+    });
     Hud().BindText("Objective", [this]() -> std::string
     {
         const auto& phase = Phases().Current();
@@ -75,7 +101,25 @@ void VillageScene::BindObjectiveText()
         {
             return "桃太郎「刀を取らずにすむ道……じゃあ、どうしてぼくに剣を？」";
         }
-        if (phase == "ShadowBattle")
+        if (phase == "PeachPowers" || phase == "SealPurified")
+        {
+            if (mHintTime > 0.f)
+            {
+                return mPeachHint;
+            }
+            if (phase == "SealPurified")
+            {
+                return mBeast.Resolve() && !mBeast.Resolve()->IsDefeated()
+                    ? "霧が晴れた！　残った影の獣を倒そう" : "犬丸「もう、あの影の匂いはしないよ！」";
+            }
+            if (mRevealTime > 0.f)
+            {
+                return "祠の前の印に近づき、右で浄化しよう　残り" +
+                    std::to_string(static_cast<int>(std::ceil(mRevealTime))) + "秒";
+            }
+            return "三つの桃の力　上で祠の前に隠れた印を探そう";
+        }
+        if (phase == "ShadowBattle" || phase == "PeachLesson")
         {
             if (mBeastCount > 0 && (!mBeast.Resolve() || mBeast.Resolve()->IsDefeated()))
             {
@@ -170,7 +214,7 @@ void VillageScene::DefineWorld()
             PlayOath(scenario);
             return;
         }
-        if (scenario == "VillageThreePeaches")
+        if (scenario == "VillageThreePeaches" || scenario == "PeachLesson")
         {
             const auto granny = PlacedPrefab("Grandmother");
             if (!granny.Resolve() || !Dialogue() || !Dialogue()->PlaySolo(scenario, {"Grandmother", granny}))
@@ -254,6 +298,19 @@ void VillageScene::OnCharactersPlaced()
         }
         mesh->SetVisible(false);
     }
+    auto* seal = PlacedActor("ShadowSeal").Resolve();
+    if (!seal || !seal->GetComponent<toy::MeshComponent>())
+    {
+        toy::LogError("Village: missing ShadowSeal");
+        RequestChange("Title");
+        return;
+    }
+    auto* light = seal->CreateComponent<toy::PointLightComponent>();
+    light->SetLocalOffset(Vector3(0, 1.3f, 0));
+    light->SetColor(Vector3(.24f, .67f, 1.f));
+    light->SetIntensity(3.f);
+    light->SetRadius(5.f);
+    RevealSeal(false);
     auto* stele = PlacedActor("OathStele").Resolve();
     auto* stone = stele ? stele->GetComponent<toy::MeshComponent>() : nullptr;
     if (!stone)
@@ -308,6 +365,10 @@ void VillageScene::ProcessInput(const toy::InputState& input)
         ProcessPlayerInput({}, false);
         return;
     }
+    if ((phase == "PeachPowers" || phase == "SealPurified") && mPlayer && !mPlayer->IsDefeated())
+    {
+        UsePeach(input);
+    }
     FieldScene::ProcessInput(input);
 }
 
@@ -333,6 +394,21 @@ void VillageScene::Update(float dt)
             RequestChange("Title");
             return;
         }
+    }
+    else if (Phases().Current() == "ShadowBattle")
+    {
+        if (mProgress->PeachPowersUnlocked())
+        {
+            EmitSignal("OniTaiji.PowersKnown");
+        }
+        else if (mBeastCount >= 2 && mBeast.Resolve() && mBeast.Resolve()->IsActive())
+        {
+            EmitSignal("OniTaiji.ShadowReturned");
+        }
+    }
+    else if (Phases().Current() == "PeachPowers" || Phases().Current() == "SealPurified")
+    {
+        UpdatePeachPowers(dt);
     }
     else if (Phases().Current() == "Dusk" && mDarkRows < 0)
     {
@@ -384,6 +460,111 @@ void VillageScene::Update(float dt)
     {
         UpdateRun(dt);
     }
+}
+
+void VillageScene::RevealSeal(bool visible)
+{
+    auto* seal = PlacedActor("ShadowSeal").Resolve();
+    seal->GetComponent<toy::MeshComponent>()->SetVisible(visible);
+    seal->GetComponent<toy::PointLightComponent>()->SetEnabled(visible);
+    mRevealTime = visible ? kRevealDuration : 0.f;
+}
+
+void VillageScene::UpdatePeachPowers(float dt)
+{
+    if (!mProgress->PeachPowersUnlocked())
+    {
+        mProgress->UnlockPeachPowers();
+        PlayParticle("PeachLife", mPlayer->GetPosition());
+    }
+    for (auto& remaining : mCooldowns)
+    {
+        remaining = std::max(0.f, remaining - dt);
+    }
+    mHintTime = std::max(0.f, mHintTime - dt);
+    if (mRevealTime > 0.f)
+    {
+        mRevealTime -= dt;
+        if (mRevealTime <= 0.f)
+        {
+            RevealSeal(false);
+        }
+    }
+}
+
+void VillageScene::UsePeach(const toy::InputState& input)
+{
+    const auto key = std::ranges::find_if(kPowerKeys, [&](auto button) { return input.Pressed(button); });
+    if (key == kPowerKeys.end() || !mProgress->PeachPowersUnlocked())
+    {
+        return;
+    }
+    const auto index = key - kPowerKeys.begin();
+    mHintTime = 1.4f;
+    if (mCooldowns[index] > 0.f)
+    {
+        mPeachHint = "桃に力が戻るまで、もう少し待とう";
+        return;
+    }
+    auto* seal = PlacedActor("ShadowSeal").Resolve();
+    if (*key == toy::Button::DPadLeft)
+    {
+        bool healed{};
+        for (const auto& member : PartyMembers())
+        {
+            auto* body = dynamic_cast<toy::kit::Character*>(member.Resolve());
+            const auto hp = body ? body->GetStatus() : std::nullopt;
+            if (hp && !hp->defeated && hp->hp < hp->maxHp)
+            {
+                toy::kit::health::Heal(*body, 40);
+                PlayParticle("PeachLife", body->GetPosition());
+                healed = true;
+            }
+        }
+        if (!healed)
+        {
+            mPeachHint = "みんな元気だ。回復の必要はない";
+            return;
+        }
+        mPeachHint = "草原の桃がみんなの傷を癒した";
+    }
+    else if (Phases().Current() == "SealPurified")
+    {
+        mPeachHint = "この印はもう浄化されている";
+        return;
+    }
+    else if (*key == toy::Button::DPadUp)
+    {
+        RevealSeal(true);
+        PlayParticle("PeachMemory", seal->GetPosition());
+        mPeachHint = "雪原の桃が、祠の前に黒い印を映し出した";
+    }
+    else
+    {
+        if (mRevealTime <= 0.f)
+        {
+            mPeachHint = "まず上で黒い印を見つけよう";
+            return;
+        }
+        if (!toy::kit::NearXZ(mPlayer->GetPosition(), seal->GetPosition(), kPurifyRadius))
+        {
+            mPeachHint = "祠の前の印にもっと近づこう";
+            return;
+        }
+        RevealSeal(false);
+        PlayParticle("PeachPurify", seal->GetPosition());
+        if (auto* mist = mMist.Resolve())
+        {
+            if (auto* effect = mist->GetComponent<toy::ParticleComponent>())
+            {
+                effect->Stop();
+            }
+        }
+        SetLanterns(0);
+        EmitSignal("OniTaiji.SealPurified");
+        mPeachHint = "山岳の桃が印を浄化した。もう影の獣は復活しない！";
+    }
+    mCooldowns[index] = kCooldownSeconds[index];
 }
 
 void VillageScene::SetLanterns(int darkRows)
@@ -440,12 +621,14 @@ void VillageScene::UpdateMist(float dt)
         const auto* eye = FindMarker("MistEye");
         const auto* source = FindMarker("MistSource");
         const auto* dog = PlacedPrefab(kDog).Resolve();
-        if (!eye || !source || !dog || !mJoinBattle || !PlayParticle("ShadowMist", source->position))
+        auto* mist = source ? PlayParticle("ShadowMist", source->position) : nullptr;
+        if (!eye || !dog || !mJoinBattle || !mist)
         {
             toy::LogError("Village: missing shadow battle setup");
             RequestChange("Title");
             return;
         }
+        mMist = mist->GetHandle();
         mGuardPosition = dog->GetPosition();
         if (auto* shrine = PlacedActor("PeachShrine").Resolve())
         {

@@ -285,7 +285,35 @@
     "ShadowBattle": {
       "time": {"hour": 21, "minute": 0},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present"},
-      "spawners": {"ShadowRift": "Active"}
+      "spawners": {"ShadowRift": "Active"},
+      "transitions": [
+        {"event": "OniTaiji.ShadowReturned", "next": "PeachLesson"},
+        {"event": "OniTaiji.PowersKnown", "next": "PeachPowers"}
+      ]
+    },
+    "PeachLesson": {
+      "time": {"hour": 21, "minute": 0},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present"},
+      "spawners": {"ShadowRift": "Active"},
+      "events": [
+        {"trigger": "PhaseStart", "scenario": "PeachLesson", "delay": 0.05}
+      ],
+      "transitions": [
+        {"event": "Scenario.Finished", "filter": {"eventID": "PeachLesson"}, "next": "PeachPowers"}
+      ]
+    },
+    "PeachPowers": {
+      "time": {"hour": 21, "minute": 0},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present"},
+      "spawners": {"ShadowRift": "Active"},
+      "transitions": [
+        {"event": "OniTaiji.SealPurified", "next": "SealPurified"}
+      ]
+    },
+    "SealPurified": {
+      "time": {"hour": 21, "minute": 0},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present"},
+      "spawners": {"ShadowRift": "Paused"}
     },
     "ShadowWarning": {
       "events": [

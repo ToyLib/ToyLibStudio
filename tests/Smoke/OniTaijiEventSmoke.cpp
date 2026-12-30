@@ -1203,12 +1203,21 @@ int main(int argc, char** argv)
             {
                 step();
             }
-            CHECK(village->Phases().Current() == "ShadowBattle" && !app.GetCameraManager()->HasTemporaryView());
+            CHECK(village->Phases().Current() == (app.Progress().PeachPowersUnlocked() ? "PeachPowers" : "ShadowBattle"));
+            CHECK(!app.GetCameraManager()->HasTemporaryView());
             checkParty({"Momotaro", "InumaruCompanion"});
             CHECK(enemies().size() == 1);
         };
         startDefense();
         CHECK(!companion.Resolve());
+        auto usePower = [&](toy::Button key)
+        {
+            step(toy::InputState::FromPressed({key}));
+            step();
+        };
+        auto* seal = village->PlacedActor("ShadowSeal").Resolve()->GetComponent<toy::MeshComponent>();
+        usePower(toy::Button::DPadUp);
+        CHECK(!seal->IsVisible() && !app.Progress().PeachPowersUnlocked());
         auto beast = enemies().front();
         auto* shadow = dynamic_cast<Character*>(beast.Resolve());
         CHECK(shadow && shadow->DefinitionId() == "ShadowBeast");
@@ -1248,12 +1257,63 @@ int main(int argc, char** argv)
             step();
         }
         CHECK(enemies().size() == 1 && enemies().front().InstanceId() != beast.InstanceId());
-        CHECK(village->Hud().Text("Objective")->GetText().find("また出てきた") != std::string::npos);
+        const auto revived = enemies().front();
+        for (int i = 0; i < 40 && !ui->IsGamePaused(); ++i)
+        {
+            step();
+        }
+        CHECK(village->Phases().Current() == "PeachLesson" && ui->IsGamePaused());
+        CHECK(!app.Progress().PeachPowersUnlocked());
+        for (int i = 0; i < 130 && ui->IsGamePaused(); ++i)
+        {
+            confirm();
+        }
+        step();
+        CHECK(village->Phases().Current() == "PeachPowers" && app.Progress().PeachPowersUnlocked());
+        CHECK(revived.Resolve() && !app.GetCameraManager()->HasTemporaryView());
+        auto* dogFighter = dynamic_cast<Character*>(village->PartyMembers().back().Resolve());
+        CHECK(dogFighter);
+        hero->SetInt("hp", 20);
+        dogFighter->SetInt("hp", 20);
+        usePower(toy::Button::DPadLeft);
+        CHECK(hero->GetStatus()->hp == 60 && dogFighter->GetStatus()->hp == 60);
+        usePower(toy::Button::DPadLeft);
+        CHECK(hero->GetStatus()->hp == 60 && dogFighter->GetStatus()->hp == 60);
+        CHECK(village->Hud().Text("PeachKeys")->GetText().find("秒") != std::string::npos);
+        usePower(toy::Button::DPadRight);
+        CHECK(!seal->IsVisible() && village->Phases().Current() == "PeachPowers");
+        hero->SetPosition(Vector3(0, 0, 3));
+        usePower(toy::Button::DPadUp);
+        CHECK(seal->IsVisible());
+        usePower(toy::Button::DPadRight);
+        CHECK(seal->IsVisible() && village->Phases().Current() == "PeachPowers");
+        hero->SetPosition(Vector3(0, 0, -15));
+        usePower(toy::Button::DPadRight);
+        CHECK(!seal->IsVisible() && village->Phases().Current() == "SealPurified");
+        CHECK(app.Items().Count("Peach") == 3);
+        CHECK(village->PlacedActor("StoneLantern1").Resolve()->GetComponent<toy::PointLightComponent>()->IsEnabled());
+        revived.Resolve()->ReceiveHit({{"damage",10000}});
+        for (int i = 0; i < 180; ++i)
+        {
+            step();
+            CHECK(enemies().empty());
+        }
         hero->ReceiveHit({{"damage",10000}});
         retryStage("PromiseKept");
         village = dynamic_cast<onitaiji::VillageScene*>(flow.CurrentScene());
         CHECK(village && app.Items().Count("Peach") == 3);
         startDefense();
+        CHECK(village->Phases().Current() == "PeachPowers" && app.Progress().PeachPowersUnlocked());
+        seal = village->PlacedActor("ShadowSeal").Resolve()->GetComponent<toy::MeshComponent>();
+        usePower(toy::Button::DPadUp);
+        CHECK(seal->IsVisible());
+        for (int i = 0; i < 250; ++i)
+        {
+            step();
+        }
+        CHECK(!seal->IsVisible() && !ui->IsGamePaused());
+        usePower(toy::Button::DPadUp);
+        CHECK(seal->IsVisible() && app.Items().Count("Peach") == 3);
         app.Shutdown();
         fs::remove_all(temp);
         std::cout << "Village homecoming and river passed" << std::endl;

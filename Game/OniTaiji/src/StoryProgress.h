@@ -18,15 +18,20 @@ public:
     void RecordRiverMemory() { mSawRiverMemory = true; }
     bool SawRiverMemory() const { return mSawRiverMemory; }
 
+    bool PeachPowersUnlocked() const { return mPeachPowersUnlocked; }
+    void UnlockPeachPowers() { mPeachPowersUnlocked = true; }
+
     void Clear()
     {
         mRecruits.Clear();
         mPeaches.clear();
         mSawRiverMemory = false;
+        mPeachPowersUnlocked = false;
     }
 
 private:
     bool mSawRiverMemory{};
+    bool mPeachPowersUnlocked{};
     Guardians mRecruits{};
     std::set<Guardian> mPeaches{};
 };
