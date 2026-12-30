@@ -560,6 +560,14 @@ int main(int argc, char** argv)
                     CHECK((hero.GetPosition() - end).Length() <= 8.f);
                     const auto* bird = party.at(2).Resolve();
                     CHECK(bird && !bird->IsDefeated());
+                    // 犬丸の到着時刻に依存せず、同じ合計3秒以内に翡翠も自然に追いつくこと。
+                    // 4秒後の強制復帰は中腹の別検査で確認する。
+                    while (wait < 60 && (hero.GetPosition() - bird->GetPosition()).Length() > 13.f)
+                    {
+                        step();
+                        ++wait;
+                    }
+                    CHECK(!bird->IsDefeated());
                     std::cout << "Mountain Hisui gap=" << (hero.GetPosition() - bird->GetPosition()).Length() << std::endl;
                     CHECK((hero.GetPosition() - bird->GetPosition()).Length() <= 13.f);
                 }
