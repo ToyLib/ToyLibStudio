@@ -48,7 +48,7 @@ static void CheckField(const std::string& scene, const std::string& scenario)
         CHECK(object.interaction && !object.interaction->enabled && object.interaction->itemId == "Peach");
         interactions.emplace("Object/Peach", *object.interaction);
         CHECK(std::ranges::none_of(layout->desc.staticObjects, [](const auto& item) { return item.type == "Object/Peach"; }));
-        CHECK(layout->desc.dropPools.size() == 1 && layout->desc.dropPools.front().count == 3);
+        CHECK(layout->desc.dropPools.size() == 1 && layout->desc.dropPools.front().count == 1);
         ValidateDropPhases(document, layout->desc.dropPools, interactions);
     }
     document.ValidateInteractions(interactions, {{"Object/Peach", "Object/Peach"}}, [&](const auto& id) { return id == scenario; });
@@ -77,11 +77,9 @@ static void CheckField(const std::string& scene, const std::string& scenario)
         CHECK(phases.Current() == "Exploration");
         CHECK(!phases.HandleEvent({.name="Item.Collected", .payload={{"itemId","Peach"}}}));
         const Event peach{.name="Item.Collected", .payload={{"itemId","Peach"}, {"dropId","FieldPeaches"}}};
-        CHECK(!phases.HandleEvent(peach));
         CHECK(!phases.HandleEvent({.name="Item.Collected", .payload={{"itemId","Apple"}}}));
-        CHECK(!phases.HandleEvent(peach) && phases.Current() == "Exploration");
-        CHECK(phases.Objectives().at("Peaches").current == 2);
-        CHECK(phases.Objectives().at("Peaches").required == 3);
+        CHECK(phases.Objectives().at("Peaches").current == 0);
+        CHECK(phases.Objectives().at("Peaches").required == 1);
         CHECK(phases.HandleEvent(peach));
         CHECK(!phases.HandleEvent(peach));
         CHECK(phases.Current() == "MidBoss" && !phases.State()->Present("Master"));

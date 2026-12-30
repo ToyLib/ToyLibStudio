@@ -1,8 +1,23 @@
 #include "ToyLib.h"
 #include "Graphics/Light/PointLightComponent.h"
 #include "FieldScene.h"
+#include "KitPhase/PhaseJson.h"
+#include "KitCore/DefinitionPaths.h"
 
 namespace onitaiji {
+
+void FieldScene::DefineWorld()
+{
+    if (std::string_view(GetSceneID()) == "Field" && mGuardians->HasPeach(Guardian::Inumaru))
+    {
+        // 取得後は所持者を再配置せず、犬丸戦または師匠との会話から再開する。
+        using namespace toy::kit;
+        const DefinitionPaths paths(*GetApp()->GetAssetManager());
+        auto phases = ReadPhases(paths.Source(DefinitionPaths::ScenePath("Field", DefinitionPaths::SceneFile::Phases)));
+        phases.initial = mGuardians->Has(Guardian::Inumaru) ? "MasterEvent" : "MidBoss";
+        SetPhases(std::move(phases));
+    }
+}
 
 void FieldScene::OnLayoutLoaded()
 {
@@ -36,6 +51,14 @@ void FieldScene::SpawnCharacters()
             }
         });
     BindGuardian();
+    ConnectSlot(toy::kit::Events::Phase::Entered, [this](const toy::kit::Event&)
+    {
+        CollectStagePeach();
+    });
+    if (mGuardian && Phases().Current() == "MasterEvent" && mGuardians->Has(mGuardian->id))
+    {
+        SkipRecruitmentGreeting();
+    }
     for (const auto& pool : GetSceneLayoutDesc()->dropPools)
     {
         if (pool.id != "FieldPeaches")
@@ -74,6 +97,10 @@ void FieldScene::UnloadScene()
 
 void FieldScene::Update(float deltaTime)
 {
+    if (mPeachNotice > 0.f)
+    {
+        mPeachNotice -= deltaTime;
+    }
     CheckObjectives();
     // 同じフレームでボスを倒しても、桃太郎が倒れた場合は敗北を優先する。
     if (mLost || mGroupFailed)

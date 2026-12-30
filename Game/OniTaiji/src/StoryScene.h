@@ -37,6 +37,15 @@ public:
 
 protected:
     void DefineWorld() override;
+    void Update(float deltaTime) override;
+
+private:
+    void UpdateActEnd(float deltaTime);
+    float mActEndTime{};
+    toy::SpriteComponent* mBackdrop{};
+    float mBlackoutTime{};
+    float mNightTime{};
+    bool mNightReady{};
 };
 
 } // namespace onitaiji

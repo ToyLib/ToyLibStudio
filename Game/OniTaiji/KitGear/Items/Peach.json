@@ -2,15 +2,9 @@
   "version": 1,
   "id": "Peach",
   "name": "桃",
-  "description": "草原で拾った、みずみずしい桃。HPを30回復する。",
+  "description": "旅の途中で手に入れた桃。大事に持っておこう。",
   "icon": "Definitions/Textures/Items/Peach.png",
   "category": "Food",
   "maxStack": 999,
-  "sortOrder": 10,
-  "use": {
-    "consume": true,
-    "effects": [
-      {"type": "HealHP", "amount": 30}
-    ]
-  }
+  "sortOrder": 10
 }

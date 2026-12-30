@@ -783,7 +783,7 @@ void PhaseEditing()
     CHECK(draft.data.phases.at("MidBoss").transitions.at(0).next == "Talk");
     route.when.count = 0;
     CHECK(rejects([&] { draft.Save(phasePaths, ScenarioEventsForTests()); }));
-    route.when.count = 3;
+    route.when.count = 1;
     auto& talk = draft.data.phases.at("Talk");
     talk.SetState("OldCamp",SpawnerState::Active);
     CHECK(draft.UnknownTargets(talk,true) == std::vector<std::string>{"OldCamp"});
@@ -801,7 +801,7 @@ void PhaseEditing()
     draft.Save(phasePaths, ScenarioEventsForTests());
     CHECK(fs::exists(scene / "Phases.json.bak01"));
     draft.Open(phasePaths, scene);
-    CHECK(draft.data.phases.at("Field").transitions[0].when.count == 3);
+    CHECK(draft.data.phases.at("Field").transitions[0].when.count == 1);
     CHECK(draft.data.phases.at("Field").spawners.at("BunnyCamp") == SpawnerState::Once);
     CHECK(!draft.data.phases.at("Talk").npcs.contains("Noriko1"));
     CHECK(draft.data.phases.at("Talk").npcs.at("Noriko2") == NPCState::Present);
@@ -825,7 +825,10 @@ void Scenarios()
     CHECK(intro.lines.at("farewell").routes.at(0).next == "keep");
     CHECK(intro.lines.at("keep").speaker == "師匠");
     const auto& victory = catalog.Get("OniVictory");
-    CHECK(victory.lines.at(victory.start).routes.at(0).next == "home");
+    const auto& lastWords = victory.lines.at(victory.start);
+    CHECK(lastWords.speaker == "羅刹丸");
+    const auto& clear = victory.lines.at(lastWords.routes.at(0).next);
+    CHECK(clear.speaker == "師匠" && clear.routes.at(0).next == "home");
     const auto& ending = catalog.Get("Homecoming");
     auto currentLine = ending.start;
     for (const auto* speaker : {"翡翠", "犬丸", "師匠", "桃太郎", "猿吉", "桃太郎", ""})
@@ -835,6 +838,17 @@ void Scenarios()
         currentLine = line.routes.front().next;
     }
     CHECK(ending.lines.at(currentLine).text == "めでたし、めでたし。");
+    CHECK(ending.lines.at(currentLine).routes.at(0).next.empty());
+    const auto& solo = catalog.Get("MasterNight");
+    const auto& night = solo.lines.at(solo.start);
+    CHECK(night.camera && night.camera->actor == "Master");
+    const auto& mark = solo.lines.at(night.routes.at(0).next);
+    CHECK(mark.text.find("黒い印") != std::string::npos);
+    const auto& fading = solo.lines.at(mark.routes.at(0).next);
+    const auto& freedom = solo.lines.at(fading.routes.at(0).next);
+    CHECK(freedom.speaker == "師匠" && freedom.camera && freedom.camera->position == "MasterMoonlight");
+    const auto& apology = solo.lines.at(freedom.routes.at(0).next);
+    CHECK(apology.speaker == "師匠" && apology.routes.at(0).next.empty());
     CHECK(ending.lines.at("bundle").text.find("帰りの分") != std::string::npos);
     const auto& conversation = intro.lines.at("bundle");
     CHECK(conversation.camera && conversation.camera->position == "Departure");

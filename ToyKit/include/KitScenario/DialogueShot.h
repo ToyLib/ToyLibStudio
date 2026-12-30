@@ -35,6 +35,8 @@ public:
     void OnUpdate(float dt) override;
 
 private:
+    friend class DialogueController;
+    bool BeginSolo(Prefab& actor, const Vector3& eye, const Vector3& target);
     struct Turn
     {
         TargetHandle actor;

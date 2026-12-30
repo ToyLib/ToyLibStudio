@@ -21,7 +21,7 @@
       },
       "transitions": [
         {
-          "count": 3,
+          "count": 1,
           "event": "Item.Collected",
           "filter": {
             "dropId": "FieldPeaches",

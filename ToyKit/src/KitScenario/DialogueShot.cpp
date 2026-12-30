@@ -33,6 +33,25 @@ DialogueShot::~DialogueShot()
     Cancel();
 }
 
+bool DialogueShot::BeginSolo(Prefab& actor, const Vector3& eye, const Vector3& target)
+{
+    if (IsPlaying() || (eye - target).IsZero())
+    {
+        return false;
+    }
+    mViewID = GetApp()->GetCameraManager()->BeginTemporaryView(eye, target, 0.f);
+    if (!mViewID)
+    {
+        return false;
+    }
+    mFirst = {actor.GetTargetHandle(), actor.GetRotation(), actor.GetRotation()};
+    mSecond = {};
+    mFacing = Tween(0.f);
+    mDuration = 0.f;
+    Show();
+    return true;
+}
+
 bool DialogueShot::Begin(Prefab& first, Prefab& second, const DialogueShotDesc& desc)
 {
     if (IsPlaying() || &first == &second || !std::isfinite(desc.duration) || desc.duration < 0.f)

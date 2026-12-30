@@ -177,7 +177,7 @@
       "id": "FieldPeaches",
       "object": "Object/Peach",
       "groups": ["BunnyCamp", "CactoroCamp"],
-      "count": 3
+      "count": 1
     }
   ],
   "spawners": [

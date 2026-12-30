@@ -28,6 +28,8 @@ public:
     // false の場合は再生を開始していない。終了通知はカメラ復帰後に一度だけ届く。
     bool Play(const std::string& eventID, DialogueActor first, DialogueActor second,
               ScenarioPlayer::OnEnd finished = {}, const DialogueShotDesc& desc = {});
+    // 単独の演者を、台本先頭行のカメラから映す。
+    bool PlaySolo(const std::string& eventID, DialogueActor actor);
     bool Supports(const std::string& eventID) const;
     bool IsPlaying() const { return mShot.IsPlaying() || mPlayer.IsWaiting(); }
     void Cancel();

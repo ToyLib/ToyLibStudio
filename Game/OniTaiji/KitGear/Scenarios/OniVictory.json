@@ -1,7 +1,13 @@
 {
   "eventID": "OniVictory",
-  "start": "clear",
+  "start": "lastWords",
   "nodes": [
+    {
+      "id": "lastWords",
+      "speaker": "羅刹丸",
+      "text": "桃の子か……。\nなるほど、噂どおりの腕じゃ……。",
+      "next": "clear"
+    },
     {
       "id": "clear",
       "next": "home",

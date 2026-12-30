@@ -7,6 +7,8 @@
     { "name": "OniTaiji.GoSnow", "description": "雪原への移動を選んだ" },
     { "name": "OniTaiji.GoMountain", "description": "雪原から山岳へ進む" },
     { "name": "OniTaiji.GoOnigashima", "description": "鬼ヶ島へ渡る" },
+    { "name": "OniTaiji.ActFinished", "description": "第一幕の終幕表示が終了した" },
+    { "name": "OniTaiji.Nightfall", "description": "帰郷後の暗転が完了した", "scope": "Phase" },
     { "name": "OniTaiji.EnterGate", "description": "鬼門前へ進んだ", "scope": "Phase" },
     { "name": "OniTaiji.StartDuel", "description": "羅刹丸に挑む" },
     { "name": "OniTaiji.BossDefeated", "description": "羅刹丸を倒した" },

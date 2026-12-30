@@ -1,0 +1,42 @@
+{
+  "eventID": "MasterNight",
+  "start": "night",
+  "nodes": [
+    {
+      "id": "night",
+      "camera": {
+        "position": "MasterCloseUp",
+        "lookAt": { "actor": "Master", "marker": "Camera" },
+        "duration": 0
+      },
+      "text": "その夜、村じゅうが寝静まったころ。\n師匠はそっと、袖をまくりました。",
+      "next": "mark"
+    },
+    {
+      "id": "mark",
+      "text": "その腕には、犬丸の首輪や翡翠の羽根にあったのと\n同じ、黒い印がありました。",
+      "next": "fading"
+    },
+    {
+      "id": "fading",
+      "text": "月の光の下で、印はすうっと薄れ、\nやがて、あとかたもなく消えました。",
+      "next": "freedom"
+    },
+    {
+      "id": "freedom",
+      "speaker": "師匠",
+      "camera": {
+        "position": "MasterMoonlight",
+        "lookAt": { "actor": "Master", "marker": "Camera" },
+        "duration": 1.5
+      },
+      "text": "……長かったのう、羅刹丸。\nこれでようやく、わしも自由じゃ。",
+      "next": "apology"
+    },
+    {
+      "id": "apology",
+      "speaker": "師匠",
+      "text": "……すまんな、桃太郎。"
+    }
+  ]
+}

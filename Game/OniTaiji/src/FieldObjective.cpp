@@ -8,6 +8,10 @@ void FieldScene::BindObjectiveHUD()
     {
         const auto& phase = Phases().Current();
         const auto& goals = Phases().Objectives();
+        if (mPeachNotice > 0.f)
+        {
+            return "桃を手に入れた！　" + std::to_string(bag->Count("Peach")) + " / 3";
+        }
         if (phase == "MasterEvent")
         {
             return "師匠に話しかけよう";
@@ -79,6 +83,33 @@ void FieldScene::BindObjectiveHUD()
     });
 }
 
+void FieldScene::CollectStagePeach()
+{
+    if (!bag || !mGuardian || mGuardians->HasPeach(mGuardian->id))
+    {
+        return;
+    }
+    const auto id = mGuardian->id;
+    const auto& phase = Phases().Current();
+    if (phase != (id == Guardian::Sarukichi ? "SummitReady" : "MidBoss"))
+    {
+        return;
+    }
+    // 草原だけは拾う操作で既に所持品に入っている。
+    if (id == Guardian::Inumaru ? !bag->Has("Peach") : !bag->Add("Peach"))
+    {
+        return;
+    }
+    mGuardians->RecordPeach(id);
+    mSnapshot = *bag;
+    mPeachNotice = 3.f;
+    if (id != Guardian::Inumaru)
+    {
+        EmitSignal(toy::kit::Events::Inventory::Changed,
+            {{"itemId", std::string("Peach")}, {"count", std::int64_t(bag->Count("Peach"))}});
+    }
+}
+
 void FieldScene::CheckObjectives()
 {
     if (Phases().State() && mPlayer && !mPlayer->IsDefeated() && !mGroupFailed)
@@ -93,6 +124,7 @@ void FieldScene::CheckObjectives()
             }
             toy::LogError("Missing group %s", group.c_str());
             ShowResult({.title = "敵を配置できません", .titleScene = "Title"});
+            return;
         }
     }
 }

@@ -77,6 +77,46 @@ bool DialogueController::Play(const std::string& eventID, DialogueActor first, D
     }
 }
 
+bool DialogueController::PlaySolo(const std::string& eventID, DialogueActor actor)
+{
+    auto* body = actor.target.Resolve();
+    if (IsPlaying() || !body || !body->IsActive())
+    {
+        return false;
+    }
+    try
+    {
+        const auto* scenario = FindPlayable(eventID);
+        if (!scenario)
+        {
+            return false;
+        }
+        const auto& cue = scenario->lines.at(scenario->start).camera;
+        if (!cue || cue->actor != actor.id)
+        {
+            return false;
+        }
+        const auto* eye = mScene.FindMarker(cue->position);
+        const auto target = cue->marker.empty() ? std::optional<Vector3>(body->GetPosition())
+                                                : body->FindMarkerWorldPosition(cue->marker);
+        if (!eye || !target || !mShot.BeginSolo(*body, eye->position,
+            *target + Vector3(cue->offset[0], cue->offset[1], cue->offset[2])))
+        {
+            return false;
+        }
+        mPlayer.Play(mScene.GetEventBus(), mDisplay.present, *scenario, {},
+            mShot.CameraHandler(mScene, {{actor.id, actor.target}}), mScene.EnvironmentHandler(),
+            [this](ScenarioPlayer::OnEnd finish) { mShot.Return(std::move(finish)); });
+        return true;
+    }
+    catch (const std::exception& error)
+    {
+        Cancel();
+        toy::LogError("Scenario %s: %s", eventID.c_str(), error.what());
+        return false;
+    }
+}
+
 void DialogueController::Cancel()
 {
     if (!IsPlaying())

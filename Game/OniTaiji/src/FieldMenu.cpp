@@ -32,7 +32,7 @@ std::string RecoveryMessage(const std::string& name, const toy::kit::effect::App
     return text.empty() ? "使用しました" : name + "の" + text + "回復しました";
 }
 
-// 桃は、習得済みの最初の HP 回復技と同じ演出を使う。
+// HP 回復アイテムは、習得済みの最初の HP 回復技と同じ演出を使う。
 void ShowItemRecovery(toy::kit::runtime::CharacterRuntime& player, toy::kit::TargetHandle target)
 {
     using namespace toy::kit;
@@ -188,7 +188,7 @@ void FieldScene::DefineUI()
                 return target && item_use::CanUse(*bag, item.id, *target) == ItemUseResult::Success;
             });
             content.entries.push_back({item.id, item.name, "× " + std::to_string(stack.count),
-                item.description, item.icon, enabled, enabled ? "" : "使える対象がいません。"});
+                item.description, item.icon, enabled, enabled ? "" : (item.use ? "使える対象がいません。" : "今は使えません。")});
         }
         return content;
     }, [this, choose](const std::string& menu, const std::string& id) {

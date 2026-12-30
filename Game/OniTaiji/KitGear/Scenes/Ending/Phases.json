@@ -9,6 +9,9 @@
         "HisuiCompanion": "Present",
         "SarukichiCompanion": "Present"
       },
+      "transitions": [
+        {"event": "Scenario.Finished", "filter": {"eventID": "Homecoming"}, "next": "Blackout"}
+      ],
       "events": [
         {
           "trigger": "PhaseStart",
@@ -16,6 +19,33 @@
           "delay": 0.8
         }
       ]
+    },
+    "Blackout": {
+      "bgm": {"mode": "Stop"},
+      "npcs": {
+        "Momotaro": "Present",
+        "Master": "Present",
+        "InumaruCompanion": "Present",
+        "HisuiCompanion": "Present",
+        "SarukichiCompanion": "Present"
+      },
+      "transitions": [
+        {"event": "OniTaiji.Nightfall", "next": "Night"}
+      ]
+    },
+    "Night": {
+      "bgm": {"mode": "Stop"},
+      "npcs": {"Master": "Present"},
+      "events": [
+        {"trigger": "PhaseStart", "scenario": "MasterNight", "delay": 1.3}
+      ],
+      "transitions": [
+        {"event": "Scenario.Finished", "filter": {"eventID": "MasterNight"}, "next": "ActEnd"}
+      ]
+    },
+    "ActEnd": {
+      "bgm": {"mode": "Stop"},
+      "npcs": {"Master": "Present"}
     }
   }
 }

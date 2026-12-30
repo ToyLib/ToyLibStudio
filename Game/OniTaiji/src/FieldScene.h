@@ -44,7 +44,10 @@ private:
     void UpdateGuardian(float dt);
     void BindGuardian();
     void BindObjectiveHUD();
+    void DefineWorld() override;
     void CheckObjectives();
+    void CollectStagePeach();
+    float mPeachNotice{};
     void SkipRecruitmentGreeting();
     bool mGreetingSkipped{};
 

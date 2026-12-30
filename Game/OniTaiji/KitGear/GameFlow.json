@@ -45,7 +45,7 @@
     },
     "Ending": {
       "routes": [
-        {"event": "Scenario.Finished", "filter": {"eventID": "Homecoming"}, "target": "Title"}
+        {"event": "OniTaiji.ActFinished", "target": "Title"}
       ],
       "x": 45.0,
       "y": 215.0

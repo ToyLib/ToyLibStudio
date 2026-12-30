@@ -1,12 +1,12 @@
 # 持ち物と動的一覧
 
-鬼退治では草原と雪原で **X**（キーボードの **C**）を押し、**持ち物** を **A**（Z）で選びます。上下で説明を切り替え、**B**（X）で一階層戻ります。L2＋X は回復、Start はポーズです。桃を選んで **A** を押すと、[対象一覧](../../Game/OniTaiji/KitGear/Menus/PartyTarget.json) に桃太郎と仲間の現在 HP が並びます。相手を選び「はい」で桃を1個消費し、その相手の HP を最大30回復します。確認中の **B** は対象一覧に戻り、もう一度押すと持ち物に戻ります。
+鬼退治では草原と雪原で **X**（キーボードの **C**）を押し、**持ち物** を **A**（Z）で選びます。上下で説明を切り替え、**B**（X）で一階層戻ります。L2＋X は回復、Start はポーズです。鬼退治のプロローグでは、桃は収集用です。持ち物で説明と個数を確認できますが、使用や消費はできません。仲間の回復には魔法を使います。
 
 ## 回復演出
 
-`CharacterRuntime::RequestEffect(id, target)` で、登録済みの技の飛翔体を対象に予約できます。PlayerSkills が更新と解放を担当します。戦闘とメニューの回復技は成功時に技の `projectile` を使います。鬼退治の桃は最初に見つかった演出付き HP 回復技の設定を使います。
+`CharacterRuntime::RequestEffect(id, target)` で、登録済みの技の飛翔体を対象に予約できます。PlayerSkills が更新と解放を担当します。戦闘とメニューの回復技は成功時に技の `projectile` を使います。
 
-鬼退治では桃やメニュー魔法で実際に HP が増えたとき、操作を再開すると対象の周囲を Heal が旋回します。同じメニュー操作中に複数回回復しても、対象ごとに一つだけ表示します。戦闘中は `MagicAction::CanCast` で詠唱前に判定します。回復できる効果が一つもなければ MP を消費せず、再使用待ちも始まりません。詠唱開始後に中断した場合は従来どおり消費し、効果の適用に成功したときだけ演出を出します。
+鬼退治ではメニュー魔法で実際に HP が増えたとき、操作を再開すると対象の周囲を Heal が旋回します。同じメニュー操作中に複数回回復しても、対象ごとに一つだけ表示します。戦闘中は `MagicAction::CanCast` で詠唱前に判定します。回復できる効果が一つもなければ MP を消費せず、再使用待ちも始まりません。詠唱開始後に中断した場合は従来どおり消費し、効果の適用に成功したときだけ演出を出します。
 
 `PlayerSkills::CreateEffect(id, center)` は読み込み済みの飛翔体から演出用の `ProjectileEffect` を生成します。未登録の ID なら空を返します。呼び出し側で対象の現在位置を渡して更新し、終了時に解放します。演出自体は HP や MP を変更しません。
 
@@ -19,7 +19,7 @@
 3. Game は起動時に `ProjectDefinitions().Items()` で共有カタログを取得し、セッション用の `Inventory` を作ります。各フィールドはコンストラクタで受け取り、`BindInventory` で接続します。定義変更は次回起動時に反映されます。
 4. 取得成功時に配置が消え、[イベント](../reference/toykit/04-kit-event.md)が発行されます。桃は999個までです。上限時には配置が残り、フェーズの取得回数も増えません。
 
-草原に戻ると桃は再配置されます。中ボス出現にはそのフェーズで3回取得する必要があります。所持数は雪原へ引き継ぎ、タイトルに戻るとリセットします。セーブにはまだ対応していません。
+草原で桃色に光る敵が落とす桃を拾い、雪原では東西の拠点制圧、山岳ではかがり火3基の点火で桃を1個ずつ入手します。各地の取得記録は仲間の加入とは別に保持し、再訪や敗北後の再挑戦では重複して入手できません。草原で取得後に敗北すると犬丸戦から、犬丸加入後に戻ると師匠との会話から再開します。鬼ヶ島では三陣の撃破と3地域の桃が開門条件です。桃は消費せず、タイトルに戻ると取得記録と所持品がリセットされます。セーブにはまだ対応していません。
 
 ## 定義と状態
 
@@ -33,13 +33,13 @@ Asset Designer で「使用可能」をオンにし、「効果の種類」と�
 
 `ItemDesc::use` は任意です。指定する場合は `consume` と1件以上の `effects` が必要です。現在の効果は `HealHP` のみで、`amount` は正の整数です。未対応の効果や不正な値を含む定義は保存・読み込みの段階で拒否します。
 
-[ItemUse API](../../ToyKit/include/KitItem/ItemUse.h) は所持品、アイテム ID、対象の Character を受け取ります。
+[ItemUse API](../../ToyKit/include/KitItem/ItemUse.h) は所持品、アイテム ID、対象の Character を受け取ります。以下は使用効果を設定した仮のアイテム Potion の例です。
 
 ```cpp
 using namespace toy::kit;
-const bool enabled = item_use::CanUse(bag, "Peach", player) == ItemUseResult::Success;
+const bool enabled = item_use::CanUse(bag, "Potion", player) == ItemUseResult::Success;
 // 決定時には Use が現在の状態でもう一度判定する。
-const auto report = item_use::Use(bag, "Peach", player);
+const auto report = item_use::Use(bag, "Potion", player);
 const double hp = report.effects.Amount(GameplayEffectType::HealHP);
 const double mp = report.effects.Amount(GameplayEffectType::HealMP);
 ```

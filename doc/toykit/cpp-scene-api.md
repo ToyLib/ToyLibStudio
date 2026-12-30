@@ -115,6 +115,8 @@ protected:
 
 `RegisterScenario(ScenarioDesc)` はシーンごとに台本を登録します。フェーズの Scene Slot、`RegisterScenarioSlot()`、`DialogueController::Play()` はまず登録済みのイベント ID を探し、未登録の ID だけファイルから探します。全台本を登録すれば Scenarios ディレクトリは不要です。シーンを退出すると登録が解除されます。
 
+一人の演者を映す場合は `Dialogue()->PlaySolo(eventID, {actorID, handle})` を使います。台本の先頭行に演者を指定したカメラと有効な視点マーカーが必要です。演者の向きは維持され、後続行のカメラ指定で寄り引きできます。再生できない場合は `false` が返ります。[鬼退治の終幕](../../Game/OniTaiji/KitGear/Scenes/Ending/Phases.json) では帰郷の会話終了後に BGM を止め、暗転中に師匠だけを残して [夜の独白](../../Game/OniTaiji/KitGear/Scenarios/MasterNight.json) を再生します。
+
 通常の行は `routes` を 1 件、選択肢がある行は選択肢と同じ件数だけ指定します。終了する行は `.routes = {{}}` と書けます。不正な台本や同一シーンでの C++ 登録の重複は登録時に例外になります。
 
 会話表示を独自に管理する場合は `ScenarioPlayer::Play()` に `ScenarioDesc` を直接渡すこともできます。
