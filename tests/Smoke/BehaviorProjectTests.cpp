@@ -80,7 +80,7 @@ ctx -- receiver
     {
         CHECK(users.size() == 1);
     }
-    for (const auto* id : {"Master", "Noriko", "Bunny", "Dino", "Orc", "Ninja", "Momotaro", "Cactoro"})
+    for (const auto* id : {"Master", "Grandfather", "Grandmother", "Noriko", "Bunny", "Dino", "Orc", "Ninja", "Momotaro", "Cactoro"})
     {
         const auto& data = oni.characters.at(id);
         CHECK(data.stateGraph == id);
@@ -103,7 +103,7 @@ ctx -- receiver
             CHECK(std::ranges::is_permutation(usage.ids, spec.requiredActions));
         }
     }
-    CHECK(owned.size() == 13);
+    CHECK(owned.size() == 17);
     const auto& cactus = oni.definitions.at("Cactoro");
     CHECK(cactus.transitions.back().IsEvent() && cactus.transitions.back().name == "Cactoro.Arrived");
     for (const auto* id : {"Dino", "Orc", "Bunny"})

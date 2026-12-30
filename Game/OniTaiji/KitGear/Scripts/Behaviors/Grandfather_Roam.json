@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "id": "OniTaiji.Grandfather_Roam",
+  "requiredActions": [
+    "ToyKit.Idle",
+    "ToyKit.FaceTarget",
+    "ToyKit.Patrol"
+  ],
+  "defaults": {}
+}

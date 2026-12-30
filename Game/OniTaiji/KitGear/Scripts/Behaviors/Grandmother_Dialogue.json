@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "id": "OniTaiji.Grandmother_Dialogue",
+  "requiredActions": [
+    "ToyKit.Idle",
+    "ToyKit.FaceTarget",
+    "ToyKit.PlayMotion"
+  ],
+  "defaults": {}
+}

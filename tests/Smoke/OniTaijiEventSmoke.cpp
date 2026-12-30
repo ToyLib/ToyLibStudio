@@ -1,4 +1,7 @@
 #include "KitUI/DetailListActor.h"
+#include "KitCharacter/CharacterFactory.h"
+#include "KitCharacter/Definition/CharacterCatalog.h"
+#include "Asset/Animation/AnimationClip.h"
 #include "KitCharacter/Actions/AttackAction.h"
 #include "Physics/PhysWorld.h"
 #include "Audio/SoundComponent.h"
@@ -23,6 +26,7 @@
 #include "Render/IRenderer.h"
 #include "Render/RenderQueue.h"
 #include <cmath>
+#include <cctype>
 #include "TestSupport.h"
 #include <chrono>
 #include <iostream>
@@ -141,6 +145,43 @@ int main(int argc, char** argv)
         return mountainStart ? std::string("Mountain") : std::string{};
     });
     CHECK(app.Initialize() && selectorCalled);
+    if (mode == "--elders")
+    {
+        const DefinitionPaths project(assets);
+        for (const auto* id : {"Grandfather", "Grandmother"})
+        {
+            const auto data = character::ReadCharacterAsset(project, DefinitionPaths::Character(id));
+            CHECK(character::ValidCharacterModel(app, data));
+            const auto [mount, path] = assets.SplitPath(data.model);
+            const auto mesh = assets.GetMesh(mount, path);
+            const auto& clips = mesh->GetAnimationClips();
+            CHECK(clips.size() == 9 && data.motions.custom.size() == 6);
+            CHECK(clips.at(data.motions.idle).mName == "Idle");
+            CHECK(clips.at(data.motions.wander).mName == "Walk");
+            CHECK(clips.at(data.motions.flee).mName == "Run");
+            for (const auto& [key, index] : data.motions.custom)
+            {
+                auto expected = key;
+                expected.front() = static_cast<char>(std::toupper(static_cast<unsigned char>(key.front())));
+                CHECK(clips.at(index).mName == expected);
+            }
+            toy::AnimationPlayer player(mesh);
+            for (int i = 0; i < static_cast<int>(clips.size()); ++i)
+            {
+                CHECK(clips.at(i).mDurationSeconds > 0.f);
+                player.Play(i);
+                // 姿勢はフレーム開始時刻で評価されるため、次の更新で中間姿勢を確認する。
+                player.Update(clips.at(i).mDurationSeconds * .5f);
+                player.Update(0.f);
+                CHECK(!player.Pose().empty());
+                CHECK(player.CurrentClip() == i && player.GetNormalizedTime() > .4f);
+            }
+        }
+        app.Shutdown();
+        fs::remove_all(temp);
+        std::cout << "Grandparent motions passed" << std::endl;
+        return 0;
+    }
     auto& flow = app.GetGameFlow();
     auto* actors = app.GetActorManager();
     auto* ui = app.GetUIStack();
