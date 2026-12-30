@@ -1,0 +1,35 @@
+{
+  "eventID": "GrasslandGuardian",
+  "start": "roots",
+  "nodes": [
+    {
+      "id": "roots",
+      "speaker": "犬丸",
+      "text": "……聞こえる。ずっと静かだったのに。\n桃太郎、足の裏に、どくん、どくんって……。",
+      "next": "light"
+    },
+    {
+      "id": "light",
+      "speaker": "桃太郎",
+      "text": "犬丸……？　御神木の根っこから、光が……。\nわっ、きみ、そんなに大きかったの！？",
+      "next": "guardian"
+    },
+    {
+      "id": "guardian",
+      "speaker": "犬丸",
+      "text": "へへっ。これが、草原の守護獣の姿だよ。\n昔はこの背中に、羅刹丸さまを乗せて走ったんだ。",
+      "next": "pulse"
+    },
+    {
+      "id": "pulse",
+      "speaker": "桃太郎",
+      "text": "……ほんとだ。ぼくにも聞こえる。\n草原の桃が、同じ拍子で震えてるよ。",
+      "next": "promise"
+    },
+    {
+      "id": "promise",
+      "speaker": "犬丸",
+      "text": "この根はね、海の向こう、鬼ヶ島まで届いてるんだ。\n今度はぼくらが、羅刹丸さまに力を届けよう。"
+    }
+  ]
+}

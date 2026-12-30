@@ -1534,7 +1534,21 @@ int main(int argc, char** argv)
                     player->SetPosition(mark->GetPosition() + Vector3(0, 0, 2));
                     step(toy::InputState::FromPressed({toy::Button::DPadRight}));
                     CHECK(mesh->IsVisible());
+                    const auto dogScale = dog->GetScale();
                     usePower(toy::Button::DPadRight);
+                    if (destination == "Field")
+                    {
+                        CHECK(ui->IsGamePaused() && app.GetCameraManager()->HasTemporaryView());
+                        CHECK(dog->GetScale() > dogScale);
+                        for (int frame = 0; frame < 240 && ui->IsGamePaused(); ++frame)
+                        {
+                            confirm();
+                        }
+                        CHECK(!ui->IsGamePaused() && !app.GetCameraManager()->HasTemporaryView());
+                        CHECK(dog->GetScale() == dogScale);
+                        CHECK(app.Progress().IsPurified(onitaiji::Guardian::Inumaru));
+                        checkParty({"Momotaro", "InumaruCompanion"});
+                    }
                     CHECK(!mesh->IsVisible() && app.Items().Count("Peach") == 3);
                     CHECK(scene->Phases().Current() == "Revisit");
                 }

@@ -57,8 +57,68 @@ bool FieldScene::CanUsePeaches()
 
 void FieldScene::OnSealPurified()
 {
+    if (mGuardian->id == Guardian::Inumaru)
+    {
+        if (!ShowGrasslandGuardian())
+        {
+            toy::LogError("Field: cannot start GrasslandGuardian");
+            RevealSeal(true);
+            mPeachHint = "犬丸と一緒に、もう一度浄化しよう";
+        }
+        return;
+    }
     mProgress->Purify(mGuardian->id);
     mPeachHint = "山岳の桃が黒い印を浄化した！";
+}
+
+bool FieldScene::ShowGrasslandGuardian()
+{
+    // 同行中の犬丸をそのまま演者にし、守護獣の姿は会話の間だけ見せる。
+    const auto companion = PlacedPrefab("InumaruCompanion");
+    auto* dog = companion.Resolve();
+    auto* seal = PlacedActor("ShadowSeal").Resolve();
+    if (!dog || !seal || !Dialogue())
+    {
+        return false;
+    }
+    auto spot = seal->GetPosition();
+    auto hero = spot + Vector3(-3.f, 0, 1.f);
+    if (!SnapToTop(spot) || !SnapToTop(hero))
+    {
+        return false;
+    }
+    const auto previousDog = dog->GetPosition();
+    const auto previousHero = mPlayer->GetPosition();
+    const auto scale = dog->GetScale();
+    dog->SetPosition(spot);
+    mPlayer->SetPosition(hero);
+    const auto finish = [this, companion, scale]()
+    {
+        if (auto* actor = companion.Resolve())
+        {
+            actor->SetScale(scale);
+            PlayParticle("PeachLife", actor->GetPosition());
+        }
+        PlacedActor("ShadowSeal").Resolve()->GetComponent<toy::PointLightComponent>()->SetEnabled(false);
+        mProgress->Purify(Guardian::Inumaru);
+        mPeachHint = "草原の守護獣・犬丸の力がよみがえった";
+        mHintTime = 3.f;
+    };
+    if (!Dialogue()->Play("GrasslandGuardian", {"Momotaro", mPlayer->GetTargetHandle()},
+                          {"InumaruCompanion", companion}, finish,
+                          {.sideDistance = 6.f, .towardFirst = 2.f, .eyeHeight = 2.f, .targetHeight = 1.4f, .duration = .85f}))
+    {
+        dog->SetPosition(previousDog);
+        mPlayer->SetPosition(previousHero);
+        return false;
+    }
+    dog->SetScale(scale * 2.4f);
+    auto* light = seal->GetComponent<toy::PointLightComponent>();
+    light->SetColor(Vector3(.55f, 1.f, .32f));
+    light->SetIntensity(6.f);
+    light->SetEnabled(true);
+    PlayParticle("PeachLife", spot);
+    return true;
 }
 
 void FieldScene::RevealSeal(bool visible)
