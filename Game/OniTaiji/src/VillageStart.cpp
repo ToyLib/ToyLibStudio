@@ -13,7 +13,7 @@ constexpr std::string_view kStory[]{
     "AskElders", "OldFriends", "PeachSecret", "NightShrine", "Unseal", "Stele", "TouchStele",
     "FourOaths", "OathBreak", "AfterOath", "PromiseKept", "ShadowWarning", "ShadowBattle",
     "PeachLesson", "PeachPowers", "SealPurified", "BlackTablet", "TabletMemory", "EldersSilent",
-    "PillarRises", "IslandSeal", "SealRevealed"
+    "PillarRises", "IslandSeal", "SealRevealed", "RevisitLands"
 };
 
 bool Reached(std::string_view phase, std::string_view checkpoint)

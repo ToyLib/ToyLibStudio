@@ -84,7 +84,11 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "SealRevealed")
         {
-            return "鬼ヶ島の封印を守っていたのは、羅刹丸だった。";
+            return "羅刹丸の守っていた封印について、家の前のお爺さんに聞こう";
+        }
+        if (phase == "RevisitLands")
+        {
+            return "草原・雪原・山岳をもう一度巡り、三つの桃の力で封印を支えよう";
         }
         if (phase == "Dusk")
         {

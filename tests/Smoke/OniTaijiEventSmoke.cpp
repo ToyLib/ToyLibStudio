@@ -264,7 +264,7 @@ int main(int argc, char** argv)
                 }
                 if (id == "Village")
                 {
-                    const bool castDog = phase == "IslandSeal" || phase == "SealRevealed";
+                    const bool castDog = phase == "IslandSeal" || phase == "SealRevealed" || phase == "RevisitLands";
                     const bool afterBattle = phase == "BlackTablet" || phase == "TabletMemory" ||
                                              phase == "EldersSilent" || phase == "PillarRises" || castDog;
                     const bool unlocked = phase == "PeachPowers" || phase == "SealPurified" || afterBattle;
@@ -1441,7 +1441,13 @@ int main(int argc, char** argv)
         }
         step();
         CHECK(village->Phases().Current() == "SealRevealed" && !app.GetCameraManager()->HasTemporaryView());
-        CHECK(village->Hud().Text("Objective")->GetText().find("羅刹丸") != std::string::npos);
+        CHECK(village->Hud().Text("Objective")->GetText().find("お爺さん") != std::string::npos);
+        walk(0, 3);
+        greet(true);
+        CHECK(village->Phases().Current() == "RevisitLands");
+        CHECK(village->Hud().Text("Objective")->GetText().find("草原・雪原・山岳") != std::string::npos);
+        CHECK(!app.GetCameraManager()->HasTemporaryView() && app.Progress().PeachPowersUnlocked());
+        CHECK(app.Items().Count("Peach") == 3 && app.GetTimeOfDaySystem()->GetHour() == 21);
         hero->ReceiveHit({{"damage",10000}});
         retryStage("PromiseKept");
         village = dynamic_cast<onitaiji::VillageScene*>(flow.CurrentScene());

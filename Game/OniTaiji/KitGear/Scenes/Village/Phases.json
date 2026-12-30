@@ -361,6 +361,18 @@
     },
     "SealRevealed": {
       "time": {"hour": 21, "minute": 0},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present", "InumaruCompanion": "Present"},
+      "interactions": {"Grandfather": true},
+      "events": [
+        {"trigger": "SceneSlot", "action": "StartScenario", "event": "Interaction.Activated",
+         "placementId": "Grandfather", "playerRole": "Momotaro", "scenario": "ThreeGuardians"}
+      ],
+      "transitions": [
+        {"event": "Scenario.Finished", "filter": {"eventID": "ThreeGuardians"}, "next": "RevisitLands"}
+      ]
+    },
+    "RevisitLands": {
+      "time": {"hour": 21, "minute": 0},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "InumaruCompanion": "Present"}
     },
     "ShadowWarning": {
