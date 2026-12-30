@@ -345,6 +345,21 @@ void IntegratedWorkspace()
         fs::create_directories(dest.parent_path());
         fs::copy_file(entry.path(), dest);
     }
+    // 本編から独立した、会話割り当て用の二人を作業コピーだけに置く。
+    const game_entry::ProjectData paths(game);
+    const auto fieldDir = game / "KitGear/Scenes/Field";
+    const auto fieldLayout = LoadSceneLayout((fieldDir / "Layout.json").string());
+    CHECK(fieldLayout);
+    auto withGuests = fieldLayout->desc;
+    withGuests.npcs.push_back({.type = "Noriko", .position = Vector3(-8, 0, 8), .targetId = "Noriko1"});
+    withGuests.npcs.push_back({.type = "Noriko", .position = Vector3(8, 0, 8), .targetId = "Noriko2"});
+    CHECK(SaveSceneLayout(paths, *fieldLayout, withGuests));
+    PhaseFile guests;
+    guests.Open(paths, fieldDir);
+    auto& visit = guests.data.phases.at("MasterEvent");
+    visit.SetState("Noriko1", NPCState::Present);
+    visit.SetState("Noriko2", NPCState::Present);
+    guests.Save(paths, ProjectEvents(paths));
     // テスト用の村人にも新規シナリオを結び付けられるようにする。
     const auto actors = game / "KitGear/Characters";
     auto villager = character::ReadCharacter(actors / "Noriko.json");
@@ -738,6 +753,8 @@ void PhaseEditing()
     auto source = LoadSceneLayout((scene / "Layout.json").string());
     CHECK(source);
     auto layout = source->desc;
+    layout.npcs.push_back({.type = "Noriko", .position = Vector3(-8, 0, 8), .targetId = "Noriko1"});
+    layout.npcs.push_back({.type = "Noriko", .position = Vector3(8, 0, 8), .targetId = "Noriko2"});
     layout.dropPools.front().object = "Object/Missing";
     CHECK(!SaveSceneLayout(phasePaths, *source, layout));
     layout.dropPools.front().object = "Object/Peach";
@@ -794,6 +811,8 @@ void PhaseEditing()
     talk.SetState("Master",NPCState::Absent);
     CHECK(rejects([&] { draft.Save(phasePaths, ScenarioEventsForTests()); }));
     talk.SetState("Master",NPCState::Present);
+    talk.SetState("Noriko1", NPCState::Present);
+    talk.SetState("Noriko2", NPCState::Present);
     talk.SetState("Noriko1",NPCState::Absent);
     talk.SetState("BunnyCamp",SpawnerState::Once);
     CHECK(rejects([&] { draft.Save(phasePaths, ScenarioEventsForTests()); }));

@@ -2,18 +2,12 @@
   "initial": "Exploration",
   "phases": {
     "Revisit": {
-      "time": {"hour": 8, "minute": 0}
+      "time": {
+        "hour": 8,
+        "minute": 0
+      }
     },
     "Exploration": {
-      "npcs": {
-        "Noriko1": "Present",
-        "Noriko2": "Present",
-        "Noriko3": "Present",
-        "Noriko4": "Present",
-        "Noriko5": "Present",
-        "Noriko6": "Present",
-        "Noriko7": "Present"
-      },
       "spawners": {
         "DinoCamp": "Once",
         "OrcCamp": "Once"
@@ -59,14 +53,7 @@
         "Master": true
       },
       "npcs": {
-        "Master": "Present",
-        "Noriko1": "Present",
-        "Noriko2": "Present",
-        "Noriko3": "Present",
-        "Noriko4": "Present",
-        "Noriko5": "Present",
-        "Noriko6": "Present",
-        "Noriko7": "Present"
+        "Master": "Present"
       },
       "spawners": {
         "DinoCamp": "ExitStage",
@@ -79,15 +66,6 @@
         "file": "Definitions/BGM/MusMus-BGM-196.ogg",
         "mode": "Play",
         "volume": 1.0
-      },
-      "npcs": {
-        "Noriko1": "Present",
-        "Noriko2": "Present",
-        "Noriko3": "Present",
-        "Noriko4": "Present",
-        "Noriko5": "Present",
-        "Noriko6": "Present",
-        "Noriko7": "Present"
       },
       "spawners": {
         "DinoCamp": "ExitStage",

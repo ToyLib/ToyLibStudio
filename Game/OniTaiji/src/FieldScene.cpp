@@ -161,7 +161,7 @@ void FieldScene::SpawnCharacters()
         {
             continue;
         }
-        for (const auto& type : {"Bunny", "Cactoro"})
+        for (const auto& type : {"Bunny", "GroveSpirit"})
         {
             OnEnemySpawned(type, [this](toy::kit::Character& enemy)
             {

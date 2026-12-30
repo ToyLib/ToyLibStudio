@@ -30,7 +30,7 @@
       "onTop": true
     }
   ],
-  "debugDraw": true,
+  "debugDraw": false,
   "dialogueStyle": {
     "choiceWidth": 250.0,
     "fontSize": 24
@@ -88,137 +88,9 @@
       ],
       "targetId": "Master",
       "type": "Master"
-    },
-    {
-      "onTop": true,
-      "position": [
-        -20.0,
-        3.0,
-        -25.600000381469727
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0,
-        1.0
-      ],
-      "targetId": "Noriko1",
-      "type": "Noriko"
-    },
-    {
-      "onTop": true,
-      "position": [
-        -10.0,
-        3.0,
-        10.0
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0,
-        1.0
-      ],
-      "targetId": "Noriko2",
-      "type": "Noriko"
-    },
-    {
-      "onTop": true,
-      "position": [
-        0.0,
-        3.0,
-        10.0
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0,
-        1.0
-      ],
-      "targetId": "Noriko3",
-      "type": "Noriko"
-    },
-    {
-      "onTop": true,
-      "position": [
-        10.0,
-        3.0,
-        10.0
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0,
-        1.0
-      ],
-      "targetId": "Noriko4",
-      "type": "Noriko"
-    },
-    {
-      "onTop": true,
-      "position": [
-        20.0,
-        3.0,
-        10.0
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0,
-        1.0
-      ],
-      "targetId": "Noriko5",
-      "type": "Noriko"
-    },
-    {
-      "onTop": true,
-      "position": [
-        40.0,
-        3.0,
-        10.0
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0,
-        1.0
-      ],
-      "targetId": "Noriko6",
-      "type": "Noriko"
-    },
-    {
-      "onTop": true,
-      "position": [
-        50.0,
-        3.0,
-        10.0
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0,
-        1.0
-      ],
-      "targetId": "Noriko7",
-      "type": "Noriko"
     }
   ],
-  "particles": [
-    {
-      "onTop": false,
-      "position": [
-        8.0,
-        4.0,
-        -30.0
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0,
-        1.0
-      ],
-      "type": "WaterSplash"
-    }
-  ],
+  "particles": [],
   "player": {
     "onTop": true,
     "position": [
@@ -251,12 +123,16 @@
         {
           "maxAlive": 4,
           "onTop": true,
-          "position": [-22, 0, -11],
+          "position": [
+            -22,
+            0,
+            -11
+          ],
           "radius": 4.0
         }
       ],
       "respawnDelaySec": 15.0,
-      "type": "Dino"
+      "type": "SnowApe"
     },
     {
       "id": "OrcCamp",
@@ -264,12 +140,16 @@
         {
           "maxAlive": 4,
           "onTop": true,
-          "position": [22, 0, -11],
+          "position": [
+            22,
+            0,
+            -11
+          ],
           "radius": 4.0
         }
       ],
       "respawnDelaySec": 20.0,
-      "type": "Orc"
+      "type": "FrostOni"
     },
     {
       "id": "HisuiBoss",
@@ -277,11 +157,109 @@
         {
           "maxAlive": 1,
           "onTop": true,
-          "position": [0.0, 0.0, -20.0],
+          "position": [
+            0.0,
+            0.0,
+            -20.0
+          ],
           "radius": 2.0
         }
       ],
       "type": "Hisui"
     }
+  ],
+  "staticObjects": [
+    {"type": "Object/WinterRidge", "position": [0, -2, 0], "onTop": false},
+    {"type": "Object/SnowGate", "position": [0, 0, -32], "onTop": true, "targetId": "MemoryGate", "scale": 1.35},
+    {"type": "Object/IceMarker", "position": [-6, 0, -10], "onTop": true, "scale": 0.85},
+    {"type": "Object/FrostCedar", "position": [-10, 0, -8], "onTop": true, "scale": 1.08},
+    {"type": "Object/IceMarker", "position": [-9, 0, -26], "onTop": true, "scale": 1.38},
+    {"type": "Object/StoneLantern", "position": [-4, 0, -28], "onTop": true, "scale": 0.92},
+    {"type": "Object/PassJizo", "position": [-11, 0, -31], "onTop": true},
+    {"type": "Object/FrostCedar", "position": [-16, 0, -21], "onTop": true, "rotation": [0, 0.071485, 0, 0.997442], "scale": 1.576},
+    {"type": "Object/FrostCedar", "position": [-22, 0, -25], "onTop": true, "rotation": [0, 0.152951, 0, 0.988234], "scale": 1.234},
+    {"type": "Object/FrostCedar", "position": [-26, 0, -23], "onTop": true, "rotation": [0, -0.018493, 0, 0.999829], "scale": 1.091},
+    {"type": "Object/FrostCedar", "position": [-31, 0, -18], "onTop": true, "rotation": [0, -0.11586, 0, 0.993266], "scale": 1.582},
+    {"type": "Object/FrostCedar", "position": [-34, 0, -9], "onTop": true, "rotation": [0, 0.033926, 0, 0.999424], "scale": 1.095},
+    {"type": "Object/FrostCedar", "position": [-32, 0, -3], "onTop": true, "rotation": [0, -0.079005, 0, 0.996874], "scale": 1.3},
+    {"type": "Object/FrostCedar", "position": [-20, 0, 1], "onTop": true, "rotation": [0, -0.131825, 0, 0.991273], "scale": 1.578},
+    {"type": "Object/FrostCedar", "position": [-14, 0, 5], "onTop": true, "rotation": [0, 0.185925, 0, 0.982564], "scale": 1.398},
+    {"type": "Object/FrostCedar", "position": [-8, 0, 12], "onTop": true, "rotation": [0, -0.178248, 0, 0.983986], "scale": 1.296},
+    {"type": "Object/FrostCedar", "position": [-6, 0, -45], "onTop": true, "rotation": [0, -0.106824, 0, 0.994278], "scale": 1.518},
+    {"type": "Object/FrostCedar", "position": [-15, 0, -41], "onTop": true, "rotation": [0, -0.078923, 0, 0.996881], "scale": 1.582},
+    {"type": "Object/IceMarker", "position": [-27, 0, -18], "onTop": true, "rotation": [0, -0.153784, 0, 0.988104], "scale": 0.912},
+    {"type": "Object/IceMarker", "position": [-31, 0, -13], "onTop": true, "rotation": [0, 0.075004, 0, 0.997183], "scale": 1.001},
+    {"type": "Object/IceMarker", "position": [-24, 0, 2], "onTop": true, "rotation": [0, 0.011229, 0, 0.999937], "scale": 1.186},
+    {"type": "Object/IceMarker", "position": [-39, 0, 19], "onTop": true, "rotation": [0, -0.222949, 0, 0.97483], "scale": 1.159},
+    {"type": "Object/IceMarker", "position": [-12, 0, 22], "onTop": true, "rotation": [0, -0.009735, 0, 0.999953], "scale": 0.953},
+    {"type": "Object/IceMarker", "position": [6, 0, -10], "onTop": true, "scale": 0.85},
+    {"type": "Object/FrostCedar", "position": [10, 0, -8], "onTop": true, "scale": 1.08},
+    {"type": "Object/IceMarker", "position": [9, 0, -26], "onTop": true, "scale": 1.38},
+    {"type": "Object/StoneLantern", "position": [4, 0, -28], "onTop": true, "scale": 0.92},
+    {"type": "Object/PassJizo", "position": [11, 0, -31], "onTop": true},
+    {"type": "Object/FrostCedar", "position": [16, 0, -21], "onTop": true, "rotation": [0, 0.188225, 0, 0.982126], "scale": 1.385},
+    {"type": "Object/FrostCedar", "position": [22, 0, -25], "onTop": true, "rotation": [0, -0.130406, 0, 0.991461], "scale": 1.377},
+    {"type": "Object/FrostCedar", "position": [26, 0, -23], "onTop": true, "rotation": [0, 0.148842, 0, 0.988861], "scale": 0.993},
+    {"type": "Object/FrostCedar", "position": [31, 0, -18], "onTop": true, "rotation": [0, 0.115342, 0, 0.993326], "scale": 0.984},
+    {"type": "Object/FrostCedar", "position": [34, 0, -9], "onTop": true, "rotation": [0, 0.20373, 0, 0.979027], "scale": 1.469},
+    {"type": "Object/FrostCedar", "position": [32, 0, -3], "onTop": true, "rotation": [0, 0.178245, 0, 0.983986], "scale": 1.114},
+    {"type": "Object/FrostCedar", "position": [20, 0, 1], "onTop": true, "rotation": [0, -0.025355, 0, 0.999679], "scale": 1.1},
+    {"type": "Object/FrostCedar", "position": [14, 0, 5], "onTop": true, "rotation": [0, -0.104356, 0, 0.99454], "scale": 1.479},
+    {"type": "Object/FrostCedar", "position": [8, 0, 12], "onTop": true, "rotation": [0, -0.160678, 0, 0.987007], "scale": 1.266},
+    {"type": "Object/FrostCedar", "position": [6, 0, -45], "onTop": true, "rotation": [0, -0.085853, 0, 0.996308], "scale": 1.095},
+    {"type": "Object/FrostCedar", "position": [15, 0, -41], "onTop": true, "rotation": [0, -0.028716, 0, 0.999588], "scale": 1.164},
+    {"type": "Object/IceMarker", "position": [27, 0, -18], "onTop": true, "rotation": [0, 0.035216, 0, 0.99938], "scale": 1.131},
+    {"type": "Object/IceMarker", "position": [31, 0, -13], "onTop": true, "rotation": [0, -0.026053, 0, 0.999661], "scale": 1.184},
+    {"type": "Object/IceMarker", "position": [24, 0, 2], "onTop": true, "rotation": [0, -0.199477, 0, 0.979902], "scale": 0.826},
+    {"type": "Object/IceMarker", "position": [39, 0, 19], "onTop": true, "rotation": [0, 0.13717, 0, 0.990548], "scale": 1.075},
+    {"type": "Object/IceMarker", "position": [12, 0, 22], "onTop": true, "rotation": [0, -0.15456, 0, 0.987983], "scale": 1.226},
+    {"type": "Object/FrostCedar", "position": [1.96, 0, 51.64], "onTop": true, "rotation": [0, 0.018936, 0, 0.999821], "scale": 1.857},
+    {"type": "Object/FrostCedar", "position": [10.65, 0, 46.91], "onTop": true, "rotation": [0, 0.111367, 0, 0.993779], "scale": 1.718},
+    {"type": "Object/FrostCedar", "position": [16.47, 0, 44.39], "onTop": true, "rotation": [0, 0.176698, 0, 0.984265], "scale": 1.592},
+    {"type": "Object/FrostCedar", "position": [27.02, 0, 44.32], "onTop": true, "rotation": [0, 0.270328, 0, 0.962768], "scale": 1.175},
+    {"type": "Object/FrostCedar", "position": [31.67, 0, 36.8], "onTop": true, "rotation": [0, 0.347935, 0, 0.937519], "scale": 1.664},
+    {"type": "Object/FrostCedar", "position": [38.34, 0, 31.32], "onTop": true, "rotation": [0, 0.428614, 0, 0.903488], "scale": 1.3},
+    {"type": "Object/FrostCedar", "position": [47.39, 0, 21.55], "onTop": true, "rotation": [0, 0.541331, 0, 0.840809], "scale": 1.714},
+    {"type": "Object/FrostCedar", "position": [45.78, 0, 11.07], "onTop": true, "rotation": [0, 0.618439, 0, 0.785833], "scale": 1.43},
+    {"type": "Object/FrostCedar", "position": [49.85, 0, 3.9], "onTop": true, "rotation": [0, 0.678983, 0, 0.734154], "scale": 1.876},
+    {"type": "Object/FrostCedar", "position": [54.91, 0, -6.9], "onTop": true, "rotation": [0, 0.749893, 0, 0.661559], "scale": 1.042},
+    {"type": "Object/FrostCedar", "position": [49.71, 0, -15.35], "onTop": true, "rotation": [0, 0.804666, 0, 0.593727], "scale": 1.408},
+    {"type": "Object/FrostCedar", "position": [46.4, 0, -20.54], "onTop": true, "rotation": [0, 0.838105, 0, 0.545508], "scale": 1.891},
+    {"type": "Object/FrostCedar", "position": [41.04, 0, -29.51], "onTop": true, "rotation": [0, 0.889892, 0, 0.456171], "scale": 1.006},
+    {"type": "Object/FrostCedar", "position": [33.26, 0, -37.23], "onTop": true, "rotation": [0, 0.934261, 0, 0.35659], "scale": 1.539},
+    {"type": "Object/FrostCedar", "position": [27.02, 0, -45.0], "onTop": true, "rotation": [0, 0.96367, 0, 0.267094], "scale": 1.6},
+    {"type": "Object/FrostCedar", "position": [16.38, 0, -44.41], "onTop": true, "rotation": [0, 0.98444, 0, 0.175721], "scale": 1.32},
+    {"type": "Object/FrostCedar", "position": [11.53, 0, -54.61], "onTop": true, "rotation": [0, 0.994594, 0, 0.103837], "scale": 1.737},
+    {"type": "Object/FrostCedar", "position": [2.27, 0, -54.96], "onTop": true, "rotation": [0, 0.999788, 0, 0.020606], "scale": 1.446},
+    {"type": "Object/FrostCedar", "position": [-9.66, 0, -49.19], "onTop": true, "rotation": [0, 0.9953, 0, -0.096836], "scale": 1.531},
+    {"type": "Object/FrostCedar", "position": [-17.12, 0, -49.41], "onTop": true, "rotation": [0, 0.986133, 0, -0.165959], "scale": 1.863},
+    {"type": "Object/FrostCedar", "position": [-25.02, 0, -44.24], "onTop": true, "rotation": [0, 0.96706, 0, -0.254547], "scale": 1.585},
+    {"type": "Object/FrostCedar", "position": [-35.36, 0, -36.54], "onTop": true, "rotation": [0, 0.926972, 0, -0.375131], "scale": 1.551},
+    {"type": "Object/FrostCedar", "position": [-44.07, 0, -30.9], "onTop": true, "rotation": [0, 0.88715, 0, -0.46148], "scale": 1.73},
+    {"type": "Object/FrostCedar", "position": [-51.63, 0, -23.37], "onTop": true, "rotation": [0, 0.840346, 0, -0.54205], "scale": 1.836},
+    {"type": "Object/FrostCedar", "position": [-45.64, 0, -12.57], "onTop": true, "rotation": [0, 0.795466, 0, -0.605998], "scale": 1.534},
+    {"type": "Object/FrostCedar", "position": [-55.4, 0, -5.75], "onTop": true, "rotation": [0, 0.742724, 0, -0.669598], "scale": 1.24},
+    {"type": "Object/FrostCedar", "position": [-48.95, 0, 4.45], "onTop": true, "rotation": [0, 0.674325, 0, -0.738435], "scale": 1.244},
+    {"type": "Object/FrostCedar", "position": [-51.15, 0, 14.47], "onTop": true, "rotation": [0, 0.603231, 0, -0.797567], "scale": 1.875},
+    {"type": "Object/FrostCedar", "position": [-45.02, 0, 24.89], "onTop": true, "rotation": [0, 0.50804, 0, -0.861334], "scale": 1.161},
+    {"type": "Object/FrostCedar", "position": [-38.52, 0, 29.66], "onTop": true, "rotation": [0, 0.441522, 0, -0.89725], "scale": 1.287},
+    {"type": "Object/FrostCedar", "position": [-36.23, 0, 38.59], "onTop": true, "rotation": [0, 0.368036, 0, -0.929812], "scale": 1.642},
+    {"type": "Object/FrostCedar", "position": [-24.4, 0, 40.68], "onTop": true, "rotation": [0, 0.266902, 0, -0.963724], "scale": 1.528},
+    {"type": "Object/FrostCedar", "position": [-16.87, 0, 47.77], "onTop": true, "rotation": [0, 0.16894, 0, -0.985626], "scale": 1.751},
+    {"type": "Object/FrostCedar", "position": [-7.12, 0, 50.4], "onTop": true, "rotation": [0, 0.070113, 0, -0.997539], "scale": 1.374},
+    {"type": "Object/IceMarker", "position": [3.87, 0, 58.67], "onTop": true, "rotation": [0, 0.032967, 0, 0.999456], "scale": 1.823},
+    {"type": "Object/IceMarker", "position": [26.46, 0, 59.42], "onTop": true, "rotation": [0, 0.207928, 0, 0.978144], "scale": 1.586},
+    {"type": "Object/IceMarker", "position": [47.09, 0, 42.39], "onTop": true, "rotation": [0, 0.406818, 0, 0.913509], "scale": 1.416},
+    {"type": "Object/IceMarker", "position": [66.38, 0, 11.19], "onTop": true, "rotation": [0, 0.645651, 0, 0.763633], "scale": 1.738},
+    {"type": "Object/IceMarker", "position": [62.48, 0, -14.32], "onTop": true, "rotation": [0, 0.782129, 0, 0.623117], "scale": 1.743},
+    {"type": "Object/IceMarker", "position": [50.04, 0, -37.65], "onTop": true, "rotation": [0, 0.894768, 0, 0.446531], "scale": 1.411},
+    {"type": "Object/IceMarker", "position": [25.64, 0, -54.49], "onTop": true, "rotation": [0, 0.975915, 0, 0.218152], "scale": 1.428},
+    {"type": "Object/IceMarker", "position": [-6.01, 0, -58.12], "onTop": true, "rotation": [0, 0.998672, 0, -0.051514], "scale": 1.448},
+    {"type": "Object/IceMarker", "position": [-29.32, 0, -50.66], "onTop": true, "rotation": [0, 0.965778, 0, -0.259369], "scale": 1.371},
+    {"type": "Object/IceMarker", "position": [-48.51, 0, -32.03], "onTop": true, "rotation": [0, 0.880617, 0, -0.473828], "scale": 1.506},
+    {"type": "Object/IceMarker", "position": [-55.81, 0, -16.17], "onTop": true, "rotation": [0, 0.79945, 0, -0.600733], "scale": 1.471},
+    {"type": "Object/IceMarker", "position": [-58.57, 0, 17.0], "onTop": true, "rotation": [0, 0.600541, 0, -0.799594], "scale": 1.612},
+    {"type": "Object/IceMarker", "position": [-46.27, 0, 43.8], "onTop": true, "rotation": [0, 0.395303, 0, -0.918551], "scale": 1.482},
+    {"type": "Object/IceMarker", "position": [-26.43, 0, 61.88], "onTop": true, "rotation": [0, 0.200487, 0, -0.979696], "scale": 1.361}
   ]
 }

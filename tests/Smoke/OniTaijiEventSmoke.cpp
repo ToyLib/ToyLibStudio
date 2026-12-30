@@ -555,7 +555,7 @@ int main(int argc, char** argv)
                 ++beacons;
             }
         }
-        CHECK(fixed == 14 && beacons == 3);
+        CHECK(fixed == 4 && beacons == 3);
     };
     auto pickStagePeach = [&](const std::string& next)
     {

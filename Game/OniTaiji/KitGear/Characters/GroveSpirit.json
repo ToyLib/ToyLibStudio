@@ -1,0 +1,128 @@
+{
+  "appearance": {
+    "candidateTexture": "Definitions/Textures/UI/candidate.png",
+    "contour": 1.0,
+    "fitToGroundPlane": true,
+    "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
+    "fontSize": 40,
+    "lockedTexture": "Definitions/Textures/UI/lockon.png",
+    "nameColor": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "nameFadeDistance": 0.0,
+    "nameHeight": 4.0,
+    "nameMaxDistance": 0.0,
+    "rootBone": "",
+    "showHpOnNameBoard": true,
+    "toon": true,
+    "useSceneNameBoard": true
+  },
+  "body": {
+    "offset": [
+      0.0,
+      0.0,
+      0.3237000107765198
+    ],
+    "scale": [
+      0.4399999976158142,
+      1.0,
+      0.38999998569488525
+    ]
+  },
+  "combat": {
+    "hitParameters": {
+      "damage": 10
+    },
+    "hitboxes": [
+      {
+        "bone": "",
+        "box": {
+          "offset": [
+            0.0,
+            0.0,
+            1.2120000123977661
+          ],
+          "scale": [
+            0.6000000238418579,
+            1.0,
+            0.6000000238418579
+          ]
+        },
+        "id": "attack"
+      }
+    ],
+    "knockback": {
+      "distance": 0.800000011920929,
+      "duration": 0.10000000149011612,
+      "enabled": true
+    }
+  },
+  "enableGroundPose": false,
+  "footstepSound": "",
+  "footstepVolume": 1.0,
+  "hurtboxes": [
+    {
+      "bone": "",
+      "box": {
+        "offset": [
+          0.0,
+          0.0,
+          0.3237000107765198
+        ],
+        "scale": [
+          0.4399999976158142,
+          1.0,
+          0.38999998569488525
+        ]
+      },
+      "damageMultiplier": 1.0,
+      "id": "body"
+    }
+  ],
+  "id": "GroveSpirit",
+  "markers": [
+    {
+      "id": "Camera",
+      "position": [
+        0.0,
+        2.450000047683716,
+        0.0
+      ]
+    }
+  ],
+  "model": "ToyKit/Models/Monsters/Big/MushroomKing.gltf",
+  "motions": {
+    "alert": 3,
+    "attack": 8,
+    "chase": 9,
+    "combatObserve": 3,
+    "death": 0,
+    "flee": 9,
+    "hitReact": 2,
+    "idle": 3,
+    "observe": 3,
+    "retreat": 9,
+    "returnHome": 10,
+    "strafe": 10,
+    "wander": 10
+  },
+  "name": "茸坊主",
+  "parameters": {
+    "despawnOnDeath": 1,
+    "maxHp": 30
+  },
+  "role": "Enemy",
+  "scale": 1.0,
+  "stateGraph": "GroveSpirit",
+  "turnSpeedDegPerSec": 720.0,
+  "version": 15,
+  "vision": {
+    "distance": 17.799999237060547,
+    "fov": 56.0,
+    "nearDistance": 4.0,
+    "requireLOS": false
+  },
+  "yaw": 180.0
+}

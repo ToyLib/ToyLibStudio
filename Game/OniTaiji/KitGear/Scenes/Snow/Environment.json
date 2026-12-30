@@ -2,12 +2,12 @@
   "fog": {
     "base": {
       "color": [
-        0.4000000059604645,
-        0.4000000059604645,
-        0.4000000059604645
+        0.68,
+        0.8,
+        0.95
       ],
-      "far": 200.0,
-      "near": 0.0010000000474974513
+      "near": 32,
+      "far": 133
     },
     "distanceScale": 1.0,
     "weatherEnabled": false
@@ -19,28 +19,7 @@
       0.5
     ],
     "intensity": 1.0,
-    "localLights": [
-      {
-        "color": [
-          0.5,
-          0.5,
-          1.0
-        ],
-        "constant": 1.0,
-        "enabled": true,
-        "intensity": 3.0,
-        "linear": 0.09000000357627869,
-        "name": "WaterEffect",
-        "position": [
-          8.0,
-          4.0,
-          -30.0
-        ],
-        "quadratic": 0.03200000151991844,
-        "radius": 28.0,
-        "type": "Point"
-      }
-    ],
+    "localLights": [],
     "sun": {
       "diffuse": [
         0.800000011920929,

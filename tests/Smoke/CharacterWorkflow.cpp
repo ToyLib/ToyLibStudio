@@ -1,3 +1,4 @@
+#include "KitCore/FlowProject.h"
 #include "KitCharacter/Behavior/StateGraphJson.h"
 #include "KitUI/HUD/HudJson.h"
 #include "KitScene/EnvironmentDocument.h"
@@ -2012,11 +2013,10 @@ void EditTrialField()
     CHECK(doc && doc->desc.player && doc->desc.player->type == "Momotaro");
     gear::LayoutDraft edit(*doc);
     edit.desc.player->type = "TrialHero";
-    auto guide = std::ranges::find(edit.desc.npcs, "Noriko", &PlacementDesc::type);
-    CHECK(guide != edit.desc.npcs.end());
-    guide->type = "TrialGuide";
-    // 本編の草原は単独開始。比較用の仲間はテスト用コピーにだけ配置する。
-    CHECK(edit.desc.companions.empty());
+    // 村人と比較用の仲間はテスト用の草原だけに配置する。
+    edit.desc.npcs.push_back({.type = "TrialGuide", .position = Vector3(-20, 3, 10), .targetId = "Guide"});
+    edit.desc.npcs.push_back({.type = "Noriko", .position = Vector3(18, 3, 10), .targetId = "Guest"});
+    edit.desc.companions.clear();
     edit.Add(gear::LayoutDraft::Companion, "Ninja");
     edit.Current().Move(Vector3(3, 0, 0));
     edit.Current().Placement()->onTop = true;
@@ -2026,6 +2026,12 @@ void EditTrialField()
     CHECK(edit.Save(oni.Paths(), *doc));
     const auto reopened = LoadSceneLayout(doc->path);
     CHECK(reopened && reopened->desc == edit.desc);
+    PhaseFile phase;
+    phase.Open(oni.Paths(), std::filesystem::path(doc->path).parent_path());
+    auto& exploration = phase.data.phases.at("Exploration");
+    exploration.SetState("Guide", NPCState::Present);
+    exploration.SetState("Guest", NPCState::Present);
+    phase.Save(oni.Paths(), ProjectEvents(oni.Paths()));
 }
 
 struct TrialField : onitaiji::FieldScene
@@ -2036,7 +2042,6 @@ struct TrialField : onitaiji::FieldScene
     using FieldScene::mPlayer;
     void DefineWorld() override
     {
-        FieldScene::DefineWorld();
         auto resolve = [this](const std::string& id) {
             const auto& assets = *GetApp()->GetAssetManager();
             auto data = ReadCharacterAsset(DefinitionPaths(assets), DefinitionPaths::Character(id));
@@ -2053,7 +2058,7 @@ struct TrialField : onitaiji::FieldScene
                 return agent;
             });
         }
-        for (std::string id : {"Cactoro", "Bunny"})
+        for (std::string id : {"GroveSpirit", "Bunny"})
         {
             auto create = MakeEnemyFactory(resolve(id), EnemyTargeting::PlayerTeam);
             RegisterEnemy(id, [this, id, create](toy::Application* app, const Vector3& pos, Prefab* target) {
