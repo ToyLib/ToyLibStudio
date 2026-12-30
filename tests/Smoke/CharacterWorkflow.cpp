@@ -1,3 +1,4 @@
+#include "KitItem/ItemJson.h"
 #include "KitCore/FlowProject.h"
 #include "KitCharacter/Behavior/StateGraphJson.h"
 #include "KitUI/HUD/HudJson.h"
@@ -2009,14 +2010,15 @@ void CheckSceneRoutes(toy::Application& app, bool writing)
 
 void EditTrialField()
 {
-    const auto doc = LoadSceneLayout((oni.game / "KitGear/Scenes/Field/Layout.json").string());
+    auto doc = LoadSceneLayout((oni.game / "KitGear/Scenes/Field/Layout.json").string());
     CHECK(doc && doc->desc.player && doc->desc.player->type == "Momotaro");
+    // 下書きは構築時に配置行を記録するため、仲間の入れ替えは構築前に準備する。
+    doc->desc.companions.clear();
+    // 村人と比較用の仲間はテスト用の草原だけに配置する。
+    doc->desc.npcs.push_back({.type = "TrialGuide", .position = Vector3(-20, 3, 10), .targetId = "Guide"});
+    doc->desc.npcs.push_back({.type = "Noriko", .position = Vector3(18, 3, 10), .targetId = "Guest"});
     gear::LayoutDraft edit(*doc);
     edit.desc.player->type = "TrialHero";
-    // 村人と比較用の仲間はテスト用の草原だけに配置する。
-    edit.desc.npcs.push_back({.type = "TrialGuide", .position = Vector3(-20, 3, 10), .targetId = "Guide"});
-    edit.desc.npcs.push_back({.type = "Noriko", .position = Vector3(18, 3, 10), .targetId = "Guest"});
-    edit.desc.companions.clear();
     edit.Add(gear::LayoutDraft::Companion, "Ninja");
     edit.Current().Move(Vector3(3, 0, 0));
     edit.Current().Placement()->onTop = true;
@@ -2036,6 +2038,10 @@ void EditTrialField()
 
 struct TrialField : onitaiji::FieldScene
 {
+    TrialField() : FieldScene("Field", std::make_shared<Inventory>(LoadItemCatalog(oni.Paths())))
+    {
+    }
+
     int guides = 0, enemyCount = 0;
     std::map<std::string, IAgent*> fighters;
     using FieldScene::PlayerRuntime;
@@ -2380,6 +2386,8 @@ struct Workflow : toy::Application
             guide.Body().SetInt("visits", 10);
             CHECK(!guide.Body().GetInt("zero"));
             player.SetPaused(true);
+            // HP満タンでは回復できないため、プレビューと実際の草原で同じ負傷状態にする。
+            player.Body().SetInt("hp", 70);
             const auto heal = toy::InputState::FromPressed({toy::Button::L2, toy::Button::X});
             player.ProcessInput(heal);
             player.Update(1);
@@ -2463,6 +2471,7 @@ struct Workflow : toy::Application
             auto* actor = dynamic_cast<rt::CharacterRuntime*>(agent);
             CHECK(actor && actor->Machine().Elapsed() > 0 && actor->GetBehavior()->Diagnostic().empty());
         }
+        field.PlayerRuntime()->GetBody().SetInt("hp", 70);
         field.ProcessInput(toy::InputState::FromPressed({toy::Button::L2, toy::Button::X}));
         const auto mp = field.PlayerRuntime()->Resource("MP").lock();
         CHECK(mp && mp->pool.Value() == 75);
