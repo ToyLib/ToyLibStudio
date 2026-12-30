@@ -77,10 +77,24 @@ std::string Application::ConfigureGame(toy::kit::GameFlow& flow)
             session.progress->Clear();
         }
     });
-    // Title、Prologue、Ending は専用の型を登録する。StartProject はフローに残った未登録 ID
-    // （Field、Snow）を SetDefaultFlowScene の生成関数に渡す。
+    // F9 のシーン一覧は初登場順。再訪する村は一つの項目にまとめる。
     flow.RegisterScene<onitaiji::TitleScene>();
     flow.RegisterScene<onitaiji::PrologueScene>();
+    for (const auto* id : {"Field", "Snow"})
+    {
+        flow.RegisterScene(id, [id, items = session.inventory, progress = session.progress]
+        {
+            return std::make_unique<onitaiji::FieldScene>(id, items, progress);
+        });
+    }
+    flow.RegisterScene("Mountain", [items = session.inventory, progress = session.progress]
+    {
+        return std::make_unique<onitaiji::MountainScene>(items, progress);
+    });
+    flow.RegisterScene("Onigashima", [items = session.inventory, progress = session.progress]
+    {
+        return std::make_unique<onitaiji::OnigashimaScene>(items, progress);
+    });
     flow.RegisterScene<onitaiji::EndingScene>();
     flow.RegisterScene(onitaiji::VillageScene::SceneID, [items = session.inventory, progress = session.progress]
     {
@@ -89,14 +103,6 @@ std::string Application::ConfigureGame(toy::kit::GameFlow& flow)
     flow.RegisterScene(onitaiji::RiverScene::SceneID, [items = session.inventory, progress = session.progress]
     {
         return std::make_unique<onitaiji::RiverScene>(items, progress);
-    });
-    flow.RegisterScene("Mountain", [items = session.inventory, progress = session.progress]
-    {
-        return std::make_unique<onitaiji::MountainScene>(items, progress);
-    });
-    flow.RegisterScene("Onigashima", [items = session.inventory, progress = session.progress]
-    {
-        return std::make_unique<onitaiji::OnigashimaScene>(items, progress);
     });
     SetDefaultFlowScene<onitaiji::FieldScene>(session.inventory, session.progress);
 

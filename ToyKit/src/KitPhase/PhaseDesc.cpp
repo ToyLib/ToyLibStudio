@@ -8,6 +8,56 @@
 
 namespace toy::kit {
 
+std::vector<std::string> PhaseDesc::ProgressionOrder() const
+{
+    std::vector<std::string> order;
+    std::set<std::string> visited;
+    std::set<std::string> destinations;
+    for (const auto& [id, phase] : phases)
+    {
+        for (const auto& route : phase.transitions)
+        {
+            destinations.insert(route.next);
+        }
+    }
+
+    // 逆順に探索して帰りがけ順を反転し、分岐の合流先を各経路の後に置く。
+    auto visit = [&](auto& self, const std::string& id) -> void
+    {
+        const auto it = phases.find(id);
+        if (it == phases.end() || !visited.insert(id).second)
+        {
+            return;
+        }
+        const auto& routes = it->second.transitions;
+        for (auto route = routes.rbegin(); route != routes.rend(); ++route)
+        {
+            self(self, route->next);
+        }
+        order.push_back(id);
+    };
+    auto append = [&](const std::string& id)
+    {
+        const auto start = order.size();
+        visit(visit, id);
+        std::reverse(order.begin() + start, order.end());
+    };
+    append(initial);
+    // 別シーンから戻った際の入口を先に扱い、最後に独立した循環を拾う。
+    for (const auto& [id, phase] : phases)
+    {
+        if (!destinations.contains(id))
+        {
+            append(id);
+        }
+    }
+    for (const auto& [id, phase] : phases)
+    {
+        append(id);
+    }
+    return order;
+}
+
 EventFilter PhaseScenario::SlotFilter() const
 {
     if (startDelay || target.empty() || scenario.empty() || playerRole.empty()

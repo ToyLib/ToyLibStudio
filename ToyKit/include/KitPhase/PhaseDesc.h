@@ -103,6 +103,8 @@ struct PhaseDesc
     bool operator==(const PhaseDesc&) const = default;
     std::string initial;
     std::map<std::string, PhaseDefinition> phases;
+    // 初期フェーズから遷移をたどった表示順。別の入口や循環も一度ずつ含める。
+    std::vector<std::string> ProgressionOrder() const;
     void Rename(std::string from, std::string to);
     void Remove(const std::string& id);
     void Validate() const;

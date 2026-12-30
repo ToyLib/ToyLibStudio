@@ -196,6 +196,24 @@ static void CheckDropPlan()
 
 int main()
 {
+    PhaseDesc graph;
+    graph.initial = "Start";
+    graph.phases["Start"].transitions = {{.next = "Right"}, {.next = "Left"}};
+    graph.phases["Left"].transitions = {{.next = "End"}};
+    graph.phases["Right"].transitions = {{.next = "End"}};
+    graph.phases["End"].transitions = {{.next = "Start"}};
+    graph.phases["Return"].transitions = {{.next = "Again"}};
+    graph.phases["Again"] = {};
+    graph.phases["Cycle"].transitions = {{.next = "Cycle"}};
+    CHECK((graph.ProgressionOrder() == std::vector<std::string>{
+        "Start", "Right", "Left", "End", "Return", "Again", "Cycle"}));
+    const auto village = ReadPhases("Game/OniTaiji/KitGear/Scenes/Village/Phases.json").ProgressionOrder();
+    CHECK((village == std::vector<std::string>{
+        "Home", "FindShrine", "OldPromise", "HomeAgain", "Dusk", "InumaruRun", "BeyondShrine",
+        "AskElders", "OldFriends", "PeachSecret", "NightShrine", "Unseal", "Stele", "TouchStele",
+        "FourOaths", "OathBreak", "AfterOath", "PromiseKept", "ShadowWarning", "ShadowBattle",
+        "PeachLesson", "PeachPowers", "SealPurified", "BlackTablet", "TabletMemory", "EldersSilent"}));
+
     CheckDropPlan();
     {
         auto ending = ReadPhases("Game/OniTaiji/KitGear/Scenes/Ending/Phases.json");

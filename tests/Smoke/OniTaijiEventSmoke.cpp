@@ -151,6 +151,8 @@ int main(int argc, char** argv)
     }
     bool selectorCalled = false;
     app.SetInitialSceneSelector([&](const GameFlow& available) {
+        CHECK((available.RegisteredSceneIDs() == std::vector<std::string>{
+            "Title", "Prologue", "Field", "Snow", "Mountain", "Onigashima", "Ending", "Village", "River"}));
         CHECK(available.HasScene("Title") && available.HasScene("Prologue"));
         CHECK(available.HasScene("Field") && available.HasScene("Snow"));
         CHECK(!available.HasScene("Story") && !available.HasScene("FieldGround"));
@@ -240,7 +242,9 @@ int main(int argc, char** argv)
             PhaseFile file;
             file.Open(project, project.Source(DefinitionPaths::ScenePath(id, DefinitionPaths::SceneFile::Layout)).parent_path());
             CHECK(!file.data.phases.empty());
-            for (const auto& [phase, desc] : file.data.phases)
+            const auto order = file.data.ProgressionOrder();
+            CHECK(order.size() == file.data.phases.size() && order.front() == file.data.initial);
+            for (const auto& phase : order)
             {
                 std::cout << "Starting " << id << "/" << phase << std::endl;
                 CHECK(flow.RequestPhaseStart(id, phase));

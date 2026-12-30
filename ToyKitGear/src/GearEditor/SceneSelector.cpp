@@ -53,16 +53,10 @@ void SceneSelector::Open(GameFlow& flow, const SceneViewer& viewer)
         {
             row.label = Tr("(unnamed)");
         }
-        auto collect = [&](const PhaseDesc& doc) {
-            for (const auto& [name, phase] : doc.phases)
-            {
-                row.phases.push_back(name);
-            }
-        };
         if (id == current)
         {
             mScene = static_cast<int>(mRows.size());
-            collect(flow.CurrentScene()->Phases().Desc());
+            row.phases = flow.CurrentScene()->Phases().Desc().ProgressionOrder();
         }
         else if (DefinitionPaths::ValidId(id))
         {
@@ -72,7 +66,7 @@ void SceneSelector::Open(GameFlow& flow, const SceneViewer& viewer)
                 const auto file = paths.Source(DefinitionPaths::ScenePath(id, DefinitionPaths::SceneFile::Phases));
                 if (auto phases = LoadPhases(file))
                 {
-                    collect(*phases);
+                    row.phases = phases->ProgressionOrder();
                 }
             }
             catch (const std::exception& e)
