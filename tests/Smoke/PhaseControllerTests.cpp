@@ -343,6 +343,10 @@ int main()
     CheckField("Snow", "SnowMasterTalk");
     {
         const auto mountain = ReadPhases("Game/OniTaiji/KitGear/Scenes/Mountain/Phases.json");
+        for (const auto& [id, phase] : mountain.phases)
+        {
+            CHECK(phase.Present("MountainGuardian") == (id == "Revisit"));
+        }
         CHECK(ParsePhases(PhasesJson(mountain)) == mountain);
         PhaseController phases;
         phases.Start(mountain);

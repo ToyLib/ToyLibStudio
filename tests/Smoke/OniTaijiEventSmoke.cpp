@@ -1510,11 +1510,12 @@ int main(int argc, char** argv)
                     CHECK(mark);
                     auto* mesh = mark->GetComponent<toy::MeshComponent>();
                     CHECK(mesh && !mesh->IsVisible());
-                    auto* bird = scene->PlacedPrefab("SnowGuardian").Resolve();
+                    const bool guest = destination != "Field";
                     const bool snow = destination == "Snow";
-                    CHECK((bird != nullptr) == snow);
-                    auto* plumage = bird ? bird->GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>() : nullptr;
-                    CHECK(!snow || (plumage && !plumage->IsVisible()));
+                    auto* cast = scene->PlacedPrefab(snow ? "SnowGuardian" : "MountainGuardian").Resolve();
+                    CHECK((cast != nullptr) == guest);
+                    auto* skin = cast ? cast->GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>() : nullptr;
+                    CHECK(!guest || (skin && !skin->IsVisible()));
                     if (!visited.insert(destination).second)
                     {
                         usePower(toy::Button::DPadUp);
@@ -1539,22 +1540,21 @@ int main(int argc, char** argv)
                     player->SetPosition(mark->GetPosition() + Vector3(0, 0, 2));
                     step(toy::InputState::FromPressed({toy::Button::DPadRight}));
                     CHECK(mesh->IsVisible());
-                    auto* guardian = bird ? bird : dog;
+                    auto* guardian = cast ? cast : dog;
                     const auto scale = guardian->GetScale();
                     usePower(toy::Button::DPadRight);
-                    if (destination == "Field" || snow)
+                    CHECK(ui->IsGamePaused() && app.GetCameraManager()->HasTemporaryView());
+                    CHECK(guardian->GetScale() > scale && (!guest || skin->IsVisible()));
+                    for (int frame = 0; frame < 240 && ui->IsGamePaused(); ++frame)
                     {
-                        CHECK(ui->IsGamePaused() && app.GetCameraManager()->HasTemporaryView());
-                        CHECK(guardian->GetScale() > scale && (!snow || plumage->IsVisible()));
-                        for (int frame = 0; frame < 240 && ui->IsGamePaused(); ++frame)
-                        {
-                            confirm();
-                        }
-                        CHECK(!ui->IsGamePaused() && !app.GetCameraManager()->HasTemporaryView());
-                        CHECK(guardian->GetScale() == scale && (!snow || !plumage->IsVisible()));
-                        CHECK(app.Progress().IsPurified(snow ? onitaiji::Guardian::Hisui : onitaiji::Guardian::Inumaru));
-                        checkParty({"Momotaro", "InumaruCompanion"});
+                        confirm();
                     }
+                    CHECK(!ui->IsGamePaused() && !app.GetCameraManager()->HasTemporaryView());
+                    CHECK(guardian->GetScale() == scale && (!guest || !skin->IsVisible()));
+                    const auto region = !guest ? onitaiji::Guardian::Inumaru :
+                        (snow ? onitaiji::Guardian::Hisui : onitaiji::Guardian::Sarukichi);
+                    CHECK(app.Progress().IsPurified(region));
+                    checkParty({"Momotaro", "InumaruCompanion"});
                     CHECK(!mesh->IsVisible() && app.Items().Count("Peach") == 3);
                     CHECK(scene->Phases().Current() == "Revisit");
                 }

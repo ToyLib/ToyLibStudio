@@ -19,10 +19,17 @@ constexpr std::array kCooldownSeconds{15.f, 6.f, 4.f};
 
 void FieldScene::OnCharactersPlaced()
 {
-    if (auto* bird = PlacedPrefab("SnowGuardian").Resolve())
+    if (mGuardian && mGuardian->id != Guardian::Inumaru && Phases().Current() == "Revisit")
     {
-        bird->SetVisible(false);
-        bird->SetCollisionEnabled(false);
+        auto* actor = PlacedPrefab(mGuardian->awakening).Resolve();
+        if (!actor)
+        {
+            toy::LogError("%s: missing guardian cast", GetSceneID());
+            RequestChange("Title");
+            return;
+        }
+        actor->SetVisible(false);
+        actor->SetCollisionEnabled(false);
     }
     // 第一幕でも同じ配置を読むため、印と光は最初に隠す。
     if (mGuardian && !PrepareSeal() && Phases().Current() == "Revisit")
@@ -62,25 +69,19 @@ bool FieldScene::CanUsePeaches()
 
 void FieldScene::OnSealPurified()
 {
-    if (mGuardian->id == Guardian::Inumaru || mGuardian->id == Guardian::Hisui)
+    if (!ShowGuardian())
     {
-        if (!ShowGuardian())
-        {
-            toy::LogError("%s: cannot start guardian dialogue", GetSceneID());
-            RevealSeal(true);
-            mPeachHint = "犬丸と一緒に、もう一度浄化しよう";
-        }
-        return;
+        toy::LogError("%s: cannot start guardian dialogue", GetSceneID());
+        RevealSeal(true);
+        mPeachHint = "犬丸と一緒に、もう一度浄化しよう";
     }
-    mProgress->Purify(mGuardian->id);
-    mPeachHint = "山岳の桃が黒い印を浄化した！";
 }
 
 bool FieldScene::ShowGuardian()
 {
-    // 犬丸は同行中の仲間、翡翠は雪原の再訪時だけ配置する演者。
-    const bool snow = mGuardian->id == Guardian::Hisui;
-    const auto cast = snow ? "SnowGuardian" : "InumaruCompanion";
+    // 犬丸は同行中の仲間、翡翠と猿吉は再訪時だけ配置する演者。
+    const bool guest = mGuardian->id != Guardian::Inumaru;
+    const auto cast = guest ? mGuardian->awakening : mGuardian->companion;
     const auto handle = PlacedPrefab(cast);
     auto* guardian = handle.Resolve();
     auto* seal = PlacedActor("ShadowSeal").Resolve();
@@ -99,31 +100,31 @@ bool FieldScene::ShowGuardian()
     const auto scale = guardian->GetScale();
     guardian->SetPosition(spot);
     mPlayer->SetPosition(hero);
-    const auto finish = [this, handle, scale, snow]()
+    const auto finish = [this, handle, scale, guest]()
     {
         if (auto* actor = handle.Resolve())
         {
             actor->SetScale(scale);
-            PlayParticle(snow ? "PeachMemory" : "PeachLife", actor->GetPosition());
-            if (snow)
+            PlayParticle(mGuardian->particle, actor->GetPosition());
+            if (guest)
             {
                 actor->SetVisible(false);
             }
         }
         PlacedActor("ShadowSeal").Resolve()->GetComponent<toy::PointLightComponent>()->SetEnabled(false);
         mProgress->Purify(mGuardian->id);
-        mPeachHint = snow ? "雪原の守護獣・翡翠が道を守っている" : "草原の守護獣・犬丸の力がよみがえった";
+        mPeachHint = mGuardian->message;
         mHintTime = 3.f;
     };
-    if (snow)
+    if (guest)
     {
         guardian->SetVisible(true);
     }
-    if (!Dialogue()->Play(snow ? "SnowGuardian" : "GrasslandGuardian", {"Momotaro", mPlayer->GetTargetHandle()},
+    if (!Dialogue()->Play(mGuardian->awakening, {"Momotaro", mPlayer->GetTargetHandle()},
                           {cast, handle}, finish,
                           {.sideDistance = 6.f, .towardFirst = 2.f, .eyeHeight = 2.f, .targetHeight = 1.4f, .duration = .85f}))
     {
-        if (snow)
+        if (guest)
         {
             guardian->SetVisible(false);
         }
@@ -133,10 +134,21 @@ bool FieldScene::ShowGuardian()
     }
     guardian->SetScale(scale * 2.4f);
     auto* light = seal->GetComponent<toy::PointLightComponent>();
-    light->SetColor(snow ? Vector3(.3f, .8f, 1.f) : Vector3(.55f, 1.f, .32f));
+    switch (mGuardian->id)
+    {
+    case Guardian::Inumaru:
+        light->SetColor(Vector3(.55f, 1.f, .32f));
+        break;
+    case Guardian::Hisui:
+        light->SetColor(Vector3(.3f, .8f, 1.f));
+        break;
+    case Guardian::Sarukichi:
+        light->SetColor(Vector3(1.f, .36f, .06f));
+        break;
+    }
     light->SetIntensity(6.f);
     light->SetEnabled(true);
-    PlayParticle(snow ? "PeachMemory" : "PeachLife", spot);
+    PlayParticle(mGuardian->particle, spot);
     return true;
 }
 

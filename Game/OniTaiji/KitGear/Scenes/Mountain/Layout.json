@@ -61,6 +61,7 @@
     "maxDistance": 30.0
   },
   "npcs": [
+    {"type": "SarukichiCompanion", "targetId": "MountainGuardian", "position": [0, 0, -33], "onTop": true},
     {
       "type": "Master",
       "onTop": true,
