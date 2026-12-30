@@ -231,6 +231,73 @@ int main(int argc, char** argv)
     }
     ready();
     auto confirm = [&] { step(toy::InputState::FromPressed({toy::Button::A})); step(); };
+    if (mode == "--phase-start")
+    {
+        const DefinitionPaths project(assets);
+        int count{};
+        for (const std::string id : {"Village", "River", "Mountain", "Snow", "Field", "Onigashima", "Ending", "Prologue"})
+        {
+            PhaseFile file;
+            file.Open(project, project.Source(DefinitionPaths::ScenePath(id, DefinitionPaths::SceneFile::Layout)).parent_path());
+            CHECK(!file.data.phases.empty());
+            for (const auto& [phase, desc] : file.data.phases)
+            {
+                std::cout << "Starting " << id << "/" << phase << std::endl;
+                CHECK(flow.RequestPhaseStart(id, phase));
+                ready();
+                auto* scene = flow.CurrentScene();
+                CHECK(flow.CurrentRegisteredID() == id && !scene->LayoutBlocked());
+                CHECK(scene->Phases().Current() == phase);
+                ++count;
+                for (int i = 0; i < 6; ++i)
+                {
+                    step();
+                }
+                CHECK(flow.IsSceneReady() && flow.CurrentScene() == scene);
+                if (id == "Village" || id == "River" || id == "Onigashima")
+                {
+                    CHECK(app.Items().Count("Peach") == 3 && app.Progress().HasAllPeaches());
+                }
+                if (id == "Village")
+                {
+                    CHECK(app.Progress().PeachPowersUnlocked() == (phase == "PeachPowers" || phase == "SealPurified"));
+                    if (phase == "ShadowBattle" || phase == "PeachLesson" || phase == "PeachPowers" || phase == "SealPurified")
+                    {
+                        CHECK(scene->PartyMembers().size() == 2);
+                        CHECK(app.Progress().SawRiverMemory());
+                    }
+                    if (phase == "Unseal" || phase == "OathBreak")
+                    {
+                        for (int i = 0; i < 220 && scene->Phases().Current() == phase; ++i)
+                        {
+                            step();
+                            CHECK(flow.CurrentScene() == scene && flow.IsSceneReady());
+                        }
+                        CHECK(scene->Phases().Current() == (phase == "Unseal" ? "Stele" : "AfterOath"));
+                    }
+                }
+                if (id == "Onigashima")
+                {
+                    CHECK(scene->PartyMembers().size() == 4);
+                }
+                for (const auto& guardian : onitaiji::kGuardians)
+                {
+                    if (id == guardian.region)
+                    {
+                        const int prior = static_cast<int>(guardian.id);
+                        CHECK(app.Items().Count("Peach") == prior + (phase != "Exploration"));
+                        CHECK(!app.Recruits().Has(guardian.id));
+                        CHECK(!app.Progress().SawRiverMemory() && !app.Progress().PeachPowersUnlocked());
+                        CHECK(scene->PartyMembers().size() == static_cast<std::size_t>(prior + 1));
+                    }
+                }
+            }
+        }
+        app.Shutdown();
+        fs::remove_all(temp);
+        std::cout << count << " phase starts passed" << std::endl;
+        return 0;
+    }
     const auto checkEnding = [&]
     {
         auto* ending = dynamic_cast<onitaiji::EndingScene*>(flow.CurrentScene());
