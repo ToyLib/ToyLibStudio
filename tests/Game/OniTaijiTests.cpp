@@ -217,8 +217,13 @@ void RunOniTaijiTests()
         ValidateCharacterGraph(designer, actor, definition);
         for (const auto& row : definition.states)
         {
+            const bool playerDialogue = id == "Momotaro" && row.id == "Dialogue";
+            if (playerDialogue)
+            {
+                CHECK(row.behavior == "ToyKit.Idle");
+            }
             if (row.behavior == "ToyKit.Inactive") continue;
-            CHECK(row.implementation == (row.behavior == "ToyKit.ExitStage" ? "C++" : "Lua"));
+            CHECK(row.implementation == ((playerDialogue || row.behavior == "ToyKit.ExitStage") ? "C++" : "Lua"));
             CHECK(ResolveBehavior(runtimeResolver, row, id)->PrepareEnter().empty());
             CHECK(ResolveBehavior(designerResolver, row, id)->PrepareEnter().empty());
         }

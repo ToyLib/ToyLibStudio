@@ -87,7 +87,12 @@ ctx -- receiver
         auto registry = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), data).registry;
         for (const auto& row : oni.definitions.at(data.stateGraph).states)
         {
-            const bool native = row.behavior == "ToyKit.Inactive" || row.behavior == "ToyKit.ExitStage";
+            const bool playerDialogue = id == "Momotaro" && row.id == "Dialogue";
+            if (playerDialogue)
+            {
+                CHECK(row.behavior == "ToyKit.Idle");
+            }
+            const bool native = playerDialogue || row.behavior == "ToyKit.Inactive" || row.behavior == "ToyKit.ExitStage";
             CHECK(row.implementation == (native ? "C++" : "Lua"));
             const auto& spec = registry.behaviors.at(row.behavior);
             if (spec.preset)
