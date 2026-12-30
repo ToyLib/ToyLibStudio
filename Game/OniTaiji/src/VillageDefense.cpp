@@ -4,9 +4,23 @@
 #include "Graphics/Light/PointLightComponent.h"
 #include "Graphics/Mesh/PrimitiveComponent.h"
 #include <algorithm>
+#include <utility>
 
 namespace onitaiji
 {
+
+void VillageScene::JoinBattle()
+{
+    if (!mJoinBattle)
+    {
+        toy::LogError("Village: missing Inumaru companion placement");
+        RequestChange("Title");
+        return;
+    }
+    mRetryPhase = "PromiseKept";
+    auto join = std::exchange(mJoinBattle, {});
+    join();
+}
 
 void VillageScene::SetLanterns(int darkRows)
 {
@@ -48,6 +62,27 @@ void VillageScene::SetLanterns(int darkRows)
     }
 }
 
+bool VillageScene::StartMist()
+{
+    const auto* source = FindMarker("MistSource");
+    auto* mist = source ? PlayParticle("ShadowMist", source->position) : nullptr;
+    if (!mist)
+    {
+        toy::LogError("Village: missing shadow battle setup");
+        RequestChange("Title");
+        return false;
+    }
+    mMist = mist->GetHandle();
+    if (auto* shrine = PlacedActor("PeachShrine").Resolve())
+    {
+        if (auto* light = shrine->GetComponent<toy::PointLightComponent>())
+        {
+            light->SetEnabled(false);
+        }
+    }
+    return true;
+}
+
 void VillageScene::UpdateMist(float dt)
 {
     const float previous = mMistTime;
@@ -62,22 +97,12 @@ void VillageScene::UpdateMist(float dt)
         const auto* eye = FindMarker("MistEye");
         const auto* source = FindMarker("MistSource");
         const auto* dog = PlacedPrefab(kDog).Resolve();
-        auto* mist = source ? PlayParticle("ShadowMist", source->position) : nullptr;
-        if (!eye || !dog || !mJoinBattle || !mist)
+        if (!eye || !dog || !mJoinBattle || !source || !StartMist())
         {
-            toy::LogError("Village: missing shadow battle setup");
             RequestChange("Title");
             return;
         }
-        mMist = mist->GetHandle();
         mGuardPosition = dog->GetPosition();
-        if (auto* shrine = PlacedActor("PeachShrine").Resolve())
-        {
-            if (auto* light = shrine->GetComponent<toy::PointLightComponent>())
-            {
-                light->SetEnabled(false);
-            }
-        }
         mNightView = camera->BeginTemporaryView(eye->position, source->position, .65f);
         if (!mNightView)
         {

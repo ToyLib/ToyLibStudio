@@ -26,6 +26,13 @@ private:
     static constexpr float kRiseEnd{kSealBreak + 3.f};
     static constexpr float kReturnView{kRiseEnd + 2.f};
 
+    void PreparePhaseStart(const std::string& phase) override;
+    void RestoreVillage();
+    void PreparePeachLights();
+    bool LightShrine(bool opened);
+    void HoldOath();
+    bool StartMist();
+    void JoinBattle();
     void OnLayoutLoaded() override;
     void UpdateMist(float dt);
     void UpdatePeachPowers(float dt);

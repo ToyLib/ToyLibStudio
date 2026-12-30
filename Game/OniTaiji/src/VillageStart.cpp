@@ -1,0 +1,99 @@
+#include "VillageScene.h"
+#include "KitGameplay/MovementUtil.h"
+#include "Graphics/Mesh/MeshComponent.h"
+#include <algorithm>
+
+namespace onitaiji
+{
+namespace
+{
+// 現在の一本道の物語順。ファイル中の記載順には依存しない。
+constexpr std::string_view kStory[]{
+    "Home", "FindShrine", "OldPromise", "HomeAgain", "Dusk", "InumaruRun", "BeyondShrine",
+    "AskElders", "OldFriends", "PeachSecret", "NightShrine", "Unseal", "Stele", "TouchStele",
+    "FourOaths", "OathBreak", "AfterOath", "PromiseKept", "ShadowWarning", "ShadowBattle",
+    "PeachLesson", "PeachPowers", "SealPurified"
+};
+
+bool Reached(std::string_view phase, std::string_view checkpoint)
+{
+    const auto current = std::ranges::find(kStory, phase);
+    return current != std::end(kStory) && current >= std::ranges::find(kStory, checkpoint);
+}
+}
+
+void VillageScene::PreparePhaseStart(const std::string& phase)
+{
+    FieldScene::PreparePhaseStart(phase);
+    if (Reached(phase, "AskElders"))
+    {
+        mProgress->RecordRiverMemory();
+    }
+    if (Reached(phase, "PeachPowers"))
+    {
+        mProgress->UnlockPeachPowers();
+    }
+}
+
+void VillageScene::RestoreVillage()
+{
+    const auto& phase = Phases().Current();
+    if (Reached(phase, "Dusk"))
+    {
+        SetLanterns(0);
+    }
+    if (!mPlayer || !Reached(phase, "AskElders"))
+    {
+        return;
+    }
+    const auto* approach = FindMarker("ShrineApproach");
+    const auto* spot = FindMarker("PromiseRight");
+    if (!approach || !spot)
+    {
+        toy::LogError("Village: missing shrine placement");
+        RequestChange("Title");
+        return;
+    }
+    mPlayer->SetPosition(approach->position);
+    if (phase == "AskElders")
+    {
+        toy::kit::FaceTowardPointXZ(*mPlayer, Vector3(0, 0, 3));
+    }
+    mGuardPosition = spot->position;
+    if (auto* dog = PlacedPrefab(kDog).Resolve())
+    {
+        dog->SetPosition(Reached(phase, "AfterOath") ? mGuardPosition : approach->position + Vector3(3, 0, 0));
+        toy::kit::FaceTowardPointXZ(*dog, mPlayer->GetPosition());
+    }
+    const bool opened = Reached(phase, "Stele");
+    if (Reached(phase, "PeachSecret") && !Reached(phase, "ShadowWarning") && !LightShrine(opened))
+    {
+        return;
+    }
+    if (opened)
+    {
+        PlacedActor("OathStele").Resolve()->GetComponent<toy::MeshComponent>()->SetVisible(true);
+    }
+    if (phase == "OathBreak")
+    {
+        ShowOath(true);
+        HoldOath();
+    }
+    if (Reached(phase, "ShadowWarning") && phase != "SealPurified")
+    {
+        SetLanterns(3);
+        if (!StartMist())
+        {
+            return;
+        }
+    }
+    if (Reached(phase, "ShadowBattle"))
+    {
+        if (Reached(phase, "PeachLesson"))
+        {
+            ++mBeastCount;
+        }
+        JoinBattle();
+    }
+}
+} // namespace onitaiji

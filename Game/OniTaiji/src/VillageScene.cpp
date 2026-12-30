@@ -4,7 +4,6 @@
 #include "KitGameplay/MovementUtil.h"
 #include "Graphics/Light/PointLightComponent.h"
 #include "Graphics/Mesh/PrimitiveComponent.h"
-#include <utility>
 #include <array>
 
 namespace onitaiji
@@ -153,39 +152,9 @@ void VillageScene::OnCharactersPlaced()
         return;
     }
     mStelePosition = stele->GetPosition();
-    const bool retry = Phases().Current() == "PromiseKept";
-    stone->SetVisible(retry);
-    if (mProgress->SawRiverMemory())
-    {
-        SetLanterns(0);
-    }
-    if (retry && mPlayer)
-    {
-        const auto* approach = FindMarker("ShrineApproach");
-        const auto* spot = FindMarker("PromiseRight");
-        auto* dog = PlacedPrefab(kDog).Resolve();
-        if (!approach || !spot || !dog)
-        {
-            toy::LogError("Village: missing retry placement");
-            RequestChange("Title");
-            return;
-        }
-        mPlayer->SetPosition(approach->position);
-        dog->SetPosition(spot->position);
-        toy::kit::FaceTowardPointXZ(*dog, mPlayer->GetPosition());
-    }
-    if (mPlayer && Phases().Current() == "AskElders")
-    {
-        if (const auto* approach = FindMarker("ShrineApproach"))
-        {
-            mPlayer->SetPosition(approach->position);
-            if (auto* dog = PlacedPrefab(kDog).Resolve())
-            {
-                dog->SetPosition(approach->position + Vector3(3, 0, 0));
-            }
-            toy::kit::FaceTowardPointXZ(*mPlayer, Vector3(0, 0, 3));
-        }
-    }
+    stone->SetVisible(false);
+    PreparePeachLights();
+    RestoreVillage();
 }
 
 void VillageScene::ProcessInput(const toy::InputState& input)
@@ -218,9 +187,7 @@ void VillageScene::Update(float dt)
     }
     else if (Phases().Current() == "ShadowBattle" && mJoinBattle)
     {
-        mRetryPhase = "PromiseKept";
-        auto join = std::exchange(mJoinBattle, {});
-        join();
+        JoinBattle();
         if (PartyMembers().size() < 2)
         {
             toy::LogError("Village: failed to spawn Inumaru");

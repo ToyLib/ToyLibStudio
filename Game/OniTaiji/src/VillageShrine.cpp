@@ -15,6 +15,50 @@ namespace
 const std::array kColors{Vector3(.26f, 1.f, .38f), Vector3(.42f, .78f, 1.f), Vector3(1.f, .23f, .08f)};
 }
 
+void VillageScene::PreparePeachLights()
+{
+    for (std::size_t i = 0; i < kPeaches.size(); ++i)
+    {
+        auto* peach = PlacedActor(kPeaches[i]).Resolve();
+        auto* mesh = peach->GetComponent<toy::MeshComponent>();
+        auto* light = peach->CreateComponent<toy::PointLightComponent>();
+        light->SetColor(kColors[i]);
+        light->SetLocalOffset(Vector3(0, .6f, .85f));
+        light->SetRadius(4.f);
+        light->SetEnabled(false);
+        mesh->SetContourFactor(1.06f);
+        mesh->SetContourColor(kColors[i]);
+    }
+}
+
+bool VillageScene::LightShrine(bool opened)
+{
+    auto* shrine = PlacedActor("PeachShrine").Resolve();
+    if (!shrine)
+    {
+        RequestChange("Title");
+        return false;
+    }
+    auto* beam = shrine->CreateComponent<toy::PrimitiveComponent>();
+    beam->SetCylinder(.14f, 16.f);
+    beam->SetLocalPositon(Vector3(0, 8, 0));
+    beam->SetDrawMode(toy::PrimitiveDrawMode::Unlit);
+    beam->SetColor(Vector3(1.f, .86f, .54f));
+    beam->SetBlendAdd(true);
+    auto* light = shrine->CreateComponent<toy::PointLightComponent>();
+    light->SetLocalOffset(Vector3(0, 2, 2));
+    light->SetColor(Vector3(1.f, .58f, .2f));
+    light->SetIntensity(4.f);
+    light->SetRadius(8.f);
+    beam->SetVisible(!opened);
+    if (opened)
+    {
+        light->SetLocalOffset(Vector3(0, 3, 4));
+        light->SetIntensity(3.f);
+    }
+    return true;
+}
+
 void VillageScene::UpdateNight(float dt)
 {
     const float previous = mNightTime;
@@ -46,16 +90,8 @@ void VillageScene::UpdateNight(float dt)
             auto* peach = PlacedActor(kPeaches[i]).Resolve();
             auto* mesh = peach->GetComponent<toy::MeshComponent>();
             auto* light = peach->GetComponent<toy::PointLightComponent>();
-            if (!light)
-            {
-                light = peach->CreateComponent<toy::PointLightComponent>();
-                light->SetColor(kColors[i]);
-                light->SetLocalOffset(Vector3(0, .6f, .85f));
-                light->SetRadius(4.f);
-                mesh->SetContourFactor(1.06f);
-                mesh->SetContourColor(kColors[i]);
-                mesh->SetVisible(true);
-            }
+            light->SetEnabled(true);
+            mesh->SetVisible(true);
             const float rise = std::clamp(std::min(age, 5.f - t) / .8f, 0.f, 1.f);
             const float angle = t * 1.1f + i * 2.094395f;
             peach->SetScale(.85f * rise);
@@ -75,24 +111,11 @@ void VillageScene::UpdateNight(float dt)
                 light->SetEnabled(false);
             }
         }
-        auto* shrine = PlacedActor("PeachShrine").Resolve();
-        if (!shrine)
+        if (!LightShrine(false))
         {
-            RequestChange("Title");
             return;
         }
-        auto* beam = shrine->CreateComponent<toy::PrimitiveComponent>();
-        beam->SetCylinder(.14f, 16.f);
-        beam->SetLocalPositon(Vector3(0, 8, 0));
-        beam->SetDrawMode(toy::PrimitiveDrawMode::Unlit);
-        beam->SetColor(Vector3(1.f, .86f, .54f));
-        beam->SetBlendAdd(true);
-        auto* light = shrine->CreateComponent<toy::PointLightComponent>();
-        light->SetLocalOffset(Vector3(0, 2, 2));
-        light->SetColor(Vector3(1.f, .58f, .2f));
-        light->SetIntensity(4.f);
-        light->SetRadius(8.f);
-        const auto pos = shrine->GetPosition();
+        const auto pos = PlacedActor("PeachShrine").Resolve()->GetPosition();
         camera->RetargetTemporaryView(mNightView, pos + Vector3(0, 3, 12), pos + Vector3(0, 4, 0), 0.f);
     }
     camera->UpdateTemporaryView(mNightView, dt);
@@ -213,6 +236,23 @@ void VillageScene::ShowOath(bool past)
     }
 }
 
+void VillageScene::HoldOath()
+{
+    const auto* eye = FindMarker("OathMaster");
+    auto* master = PlacedPrefab("YoungMaster").Resolve();
+    if (!eye || !master)
+    {
+        RequestChange("Title");
+        return;
+    }
+    const auto focus = master->GetPosition() + Vector3(0, 2.4f, 0);
+    mNightView = GetApp()->GetCameraManager()->BeginTemporaryView(eye->position, focus, 0.f);
+    if (!mNightView)
+    {
+        RequestChange("Title");
+    }
+}
+
 void VillageScene::PlayOath(const std::string& scenario)
 {
     const auto master = PlacedPrefab("YoungMaster");
@@ -227,16 +267,7 @@ void VillageScene::PlayOath(const std::string& scenario)
         RequestChange("Title");
         return;
     }
-    // 最後の師匠の表情を暗転まで保つ。
-    const auto focus = master.Resolve()->GetPosition() + Vector3(0, 2.4f, 0);
-    auto hold = [this, position = eye->position, focus]
-    {
-        mNightView = GetApp()->GetCameraManager()->BeginTemporaryView(position, focus, 0.f);
-        if (!mNightView)
-        {
-            RequestChange("Title");
-        }
-    };
+    auto hold = [this] { HoldOath(); };
     if (!Dialogue()->Play(scenario, {"YoungMaster", master}, {"Rasetsumaru", oni}, hold, {.duration = 0.f}))
     {
         toy::LogError("Village: cannot play %s", scenario.c_str());
