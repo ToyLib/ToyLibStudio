@@ -445,6 +445,25 @@ struct PhaseEditor
             ImGui::DragFloat(Label("Blend seconds"), &time->duration, 0.1f, 0.f, 0.f, "%.2f");
             time->duration = std::max(0.f, time->duration);
         }
+        source("Screen transition", phase.screen, toy::kit::PhaseScreen{});
+        if (auto& screen = phase.screen)
+        {
+            auto duration = [](const char* label, float& seconds)
+            {
+                ImGui::DragFloat(Label(label), &seconds, 0.05f, 0.f, 0.f, "%.2f");
+                seconds = std::max(0.f, seconds);
+            };
+            duration("Fade out (s)", screen->fadeOut);
+            duration("Black screen (s)", screen->blackout);
+            duration("Fade in (s)", screen->fadeIn);
+            duration("Hold (s)", screen->hold);
+            ImGui::InputText(Label("Chapter title"), &screen->title);
+            if (!screen->title.empty())
+            {
+                ImGui::SliderInt(Label("Font size"), &screen->fontSize, 1, 256);
+                ImGui::ColorEdit3(Label("Title color"), screen->color.data());
+            }
+        }
         source("BGM", phase.bgm, toy::kit::SceneAudioDesc{});
         if (phase.bgm)
         {

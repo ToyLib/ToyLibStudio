@@ -42,14 +42,9 @@ protected:
     bool ApplyScenarioEnvironment(const std::string& id) override;
 
 private:
-    void UpdateNight(float deltaTime);
-    void UpdateActEnd(float deltaTime);
+    void UpdateNight();
     void UpdateUnderlight(float deltaTime);
     float mLightTime{};
-    float mActEndTime{};
-    toy::SpriteComponent* mBackdrop{};
-    float mBlackoutTime{};
-    float mNightTime{};
     bool mNightReady{};
 };
 

@@ -1,11 +1,6 @@
 #include "StoryScene.h"
 #include "Graphics/Light/PointLightComponent.h"
 #include <algorithm>
-#include "Asset/AssetManager.h"
-#include "Graphics/Sprite/TextSpriteComponent.h"
-#include "KitScenario/DialogueController.h"
-#include "Engine/Core/Application.h"
-#include "Render/IRenderer.h"
 #include "TitleScene.h"
 #include "Guardians.h"
 #include "KitCharacter/Definition/CharacterCatalog.h"
@@ -79,106 +74,33 @@ void EndingScene::UpdatePaused(float deltaTime)
     UpdateUnderlight(deltaTime);
     if (Phases().Current() == "Night")
     {
-        UpdateNight(deltaTime);
+        UpdateNight();
     }
 }
 
 void EndingScene::Update(float deltaTime)
 {
     UpdateUnderlight(deltaTime);
-    constexpr float kFadeOut{0.8f};
-    constexpr float kSilence{1.5f};
-    auto* renderer = GetApp()->GetRenderer();
-    if (Phases().Current() == "ActEnd")
+    if (Phases().Current() == "Night")
     {
-        UpdateActEnd(deltaTime);
-    }
-    else if (Phases().Current() == "Blackout")
-    {
-        mBlackoutTime += deltaTime;
-        if (renderer)
-        {
-            renderer->SetFade(mBlackoutTime / kFadeOut);
-        }
-        if (mBlackoutTime >= kFadeOut + kSilence)
-        {
-            EmitSignal("OniTaiji.Nightfall");
-        }
-    }
-    else if (Phases().Current() == "Night")
-    {
-        UpdateNight(deltaTime);
+        UpdateNight();
     }
 }
 
-void EndingScene::UpdateNight(float deltaTime)
+void EndingScene::UpdateNight()
 {
-    constexpr float kFadeIn{1.f};
-    auto* renderer = GetApp()->GetRenderer();
-    if (mNightTime < kFadeIn)
+    if (!mNightReady)
     {
-        if (!mNightReady)
+        // 暗転中に配役と照明を切り替え、台詞が始まる前から師匠を映す。
+        auto* master = PlacedPrefab("Master").Resolve();
+        const auto* eye = FindMarker("MasterCloseUp");
+        const auto target = master ? master->FindMarkerWorldPosition("Camera") : std::nullopt;
+        if (!eye || !target || !ApplyScenarioEnvironment("Moonlight") || !UseFixedCamera(eye->position, *target))
         {
-            // 暗転中に配役と照明を切り替え、台詞が始まる前から師匠を映す。
-            auto* master = PlacedPrefab("Master").Resolve();
-            const auto* eye = FindMarker("MasterCloseUp");
-            const auto target = master ? master->FindMarkerWorldPosition("Camera") : std::nullopt;
-            if (!eye || !target || !ApplyScenarioEnvironment("Moonlight") || !UseFixedCamera(eye->position, *target))
-            {
-                RequestChange(TitleScene::SceneID);
-                return;
-            }
-            mNightReady = true;
-        }
-        mNightTime += deltaTime;
-        if (renderer)
-        {
-            renderer->SetFade(1.f - mNightTime / kFadeIn);
-        }
-    }
-}
-
-void EndingScene::UpdateActEnd(float deltaTime)
-{
-    constexpr float kFadeOut{0.9f};
-    constexpr float kPause{0.5f};
-    constexpr float kReveal{0.8f};
-    constexpr float kHold{2.5f};
-    mActEndTime += deltaTime;
-    auto* renderer = GetApp()->GetRenderer();
-    if (renderer)
-    {
-        if (mActEndTime < kFadeOut)
-        {
-            renderer->SetFade(mActEndTime / kFadeOut);
+            RequestChange(TitleScene::SceneID);
             return;
         }
-
-        // 暗転中に黒地と文字を重ね、タイトルへのフェード中も夜景を隠す。
-        if (!mBackdrop)
-        {
-            auto* card = CreateActor<toy::Actor>();
-            mBackdrop = card->CreateComponent<toy::SpriteComponent>(200);
-            mBackdrop->SetTexture(GetApp()->GetAssetManager()->GetWhite1x1Texture());
-            mBackdrop->SetIsTopLeft(false);
-            mBackdrop->SetColor(Vector3{});
-            auto* caption = card->CreateComponent<toy::TextSpriteComponent>(201);
-            caption->SetFont(StandardFont(52));
-            caption->SetIsTopLeft(false);
-            caption->SetColor(Vector3{1.f, .96f, .85f});
-            caption->SetText("第一幕　鬼退治　完");
-        }
-        const auto ui = renderer->GetUIScaleInfo();
-        mBackdrop->GetOwner()->SetPosition(Vector3{ui.virtualW * .5f, ui.virtualH * .5f, 0.f});
-        if (ui.scale > 0.f)
-        {
-            mBackdrop->SetScale(ui.screenW / ui.scale, ui.screenH / ui.scale);
-        }
-        renderer->SetFade(1.f - (mActEndTime - kFadeOut - kPause) / kReveal);
-    }
-    if (mActEndTime >= kFadeOut + kPause + kReveal + kHold)
-    {
-        EmitSignal("OniTaiji.ActFinished");
+        mNightReady = true;
     }
 }
 

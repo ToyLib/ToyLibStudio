@@ -62,6 +62,19 @@ struct PhaseTime
     float duration{};
 };
 
+// フェーズ開始からの秒数で指定する。タイトルがあれば黒地の中央に表示する。
+struct PhaseScreen
+{
+    bool operator==(const PhaseScreen&) const = default;
+    float fadeOut{};
+    float blackout{};
+    float fadeIn{};
+    float hold{};
+    std::string title{};
+    int fontSize{52};
+    std::array<float, 3> color{1.f, 1.f, 1.f};
+};
+
 struct PhaseDefinition
 {
     bool operator==(const PhaseDefinition&) const = default;
@@ -80,6 +93,7 @@ struct PhaseDefinition
     std::optional<PhaseTime> time;
     std::optional<WeatherType> weather;
     std::optional<SceneAudioDesc> bgm;
+    std::optional<PhaseScreen> screen;
     void SetState(const std::string& id, SpawnerState state);
     void SetState(const std::string& id, NPCState state);
 };

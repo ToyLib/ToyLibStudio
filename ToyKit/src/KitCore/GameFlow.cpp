@@ -248,7 +248,12 @@ void GameFlow::Shutdown()
     mPauseDesc = {};
     mScenes.clear();
 
-    mFadeAlpha = 0.0f;
+    SetFade(0.0f);
+}
+
+void GameFlow::SetFade(float alpha)
+{
+    mFadeAlpha = std::clamp(alpha, 0.f, 1.f);
     if (auto* renderer = mApp->GetRenderer())
     {
         renderer->SetFade(mFadeAlpha);
@@ -262,11 +267,7 @@ void GameFlow::SetInitialScene(std::unique_ptr<IScene> scene)
         return;
     }
 
-    mFadeAlpha = 1.0f;
-    if (auto* renderer = mApp->GetRenderer())
-    {
-        renderer->SetFade(mFadeAlpha);
-    }
+    SetFade(1.0f);
     EnterScene(std::move(scene));
 }
 
@@ -376,10 +377,7 @@ void GameFlow::Update(float deltaTime)
                 mFadeAlpha = 1.0f;
                 mState = FlowState::SwitchScene;
             }
-            if (auto* renderer = mApp->GetRenderer())
-            {
-                renderer->SetFade(mFadeAlpha);
-            }
+            SetFade(mFadeAlpha);
             break;
 
         case FlowState::SwitchScene:
@@ -407,10 +405,7 @@ void GameFlow::Update(float deltaTime)
                     mSceneEvents.Emit(SceneEvent::Ready);
                 }
             }
-            if (auto* renderer = mApp->GetRenderer())
-            {
-                renderer->SetFade(mFadeAlpha);
-            }
+            SetFade(mFadeAlpha);
             break;
 
         case FlowState::Stopped:

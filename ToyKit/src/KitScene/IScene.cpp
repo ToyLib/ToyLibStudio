@@ -3,6 +3,7 @@
 #include "Environment/EnvironmentSystem.h"
 #include "KitCharacter/CharacterRuntime.h"
 #include "Utils/Log.h"
+#include "Graphics/Sprite/TextSpriteComponent.h"
 #include "KitScene/IScene.h"
 #include "KitItem/Inventory.h"
 #include "KitScene/SceneDiagnostics.h"
@@ -75,6 +76,7 @@ void IScene::Tick(float deltaTime)
     {
         mEnvironment->Runtime().Update(ui ? ui->EnvironmentDeltaTime(deltaTime) : deltaTime);
     }
+    UpdatePhaseScreen(ui ? ui->EnvironmentDeltaTime(deltaTime) : deltaTime);
     if (paused)
     {
         UpdatePaused(deltaTime);
@@ -188,6 +190,13 @@ void IScene::Init(const SceneContext& ctx)
             EmitSignal(Events::Phase::Exited, {{"sceneId",id},{"phaseId",before}});
         }
         const auto& phase = *mPhases.State();
+        mScreenTime = 0.f;
+        mScreenFinished = false;
+        if (mScreenBackground)
+        {
+            mScreenBackground->SetVisible(false);
+            mScreenTitle->SetVisible(false);
+        }
         mAudio.ApplyPhase(phase.bgm);
         const auto* previous = before.empty() ? nullptr : &mPhases.Desc().phases.at(before);
         // 基本設定同士の遷移では、進行中の時計やシナリオによる変更を維持する。
@@ -468,6 +477,8 @@ void IScene::Unload()
     mDropFailed = false;
     mNPCInteractions.clear();
     mPhaseScenarioPlayer = {};
+    mScreenBackground = nullptr;
+    mScreenTitle = nullptr;
     if (mPhases.State() && mPhases.State()->time)
     {
         mApp->GetTimeOfDaySystem()->CancelTransition();

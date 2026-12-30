@@ -158,6 +158,21 @@ void PhaseDesc::Validate() const
                 throw std::invalid_argument("invalid phase time in " + id);
             }
         }
+        if (const auto& screen = phase.screen)
+        {
+            for (float seconds : {screen->fadeOut, screen->blackout, screen->fadeIn, screen->hold})
+            {
+                if (!std::isfinite(seconds) || seconds < 0.f)
+                {
+                    throw std::invalid_argument("Invalid screen duration in " + id);
+                }
+            }
+            if (screen->fontSize < 1 || screen->fontSize > 256 ||
+                !std::ranges::all_of(screen->color, [](float c) { return c >= 0.f && c <= 1.f; }))
+            {
+                throw std::invalid_argument("Invalid title style in " + id);
+            }
+        }
         if (phase.bgm && !phase.bgm->Valid())
         {
             throw std::invalid_argument("invalid BGM in " + id);

@@ -186,3 +186,9 @@ cmake --build build --target OniTaijiEventSmoke StarRelaySmoke
 ### インタラクション対象の識別
 
 ScenePlacements::objectTypes は静的オブジェクトの配置 ID と定義 ID をそれぞれ定義 ID に対応付ける。ValidateInteractions にはこの対応表を渡す。CanConfigureInteraction、InteractionEnabled、SetInteractionEnabled には NPC なら空文字、静的オブジェクトなら定義 ID を渡す。NPC のみ Present を必須とし、静的オブジェクトの個別指定は定義単位の設定に優先する。
+
+## 画面演出と章タイトル
+
+Flow Designer のフェーズ環境で「画面演出」を上書きすると、開始時に `screen` の `fadeOut`（暗転まで）、`blackout`（黒画面）、`fadeIn`（再表示）、`hold`（表示維持）の順に進みます。単位は秒で、省略した時間は0です。会話中も環境の時計に従って進行します。タイトルなしでフェードインが0秒の場合は黒画面を維持するため、次のフェーズでフェードインを指定してください。
+
+`title` に文字列を指定すると黒背景に中央揃えで表示します。`fontSize` は1〜256、`color` は0〜1のRGBです。演出が完了すると `Phase.ScreenFinished` が `sceneId` と `phaseId` を伴って一度だけ発行されます。[鬼退治の終幕](../../Game/OniTaiji/KitGear/Scenes/Ending/Phases.json) は同じイベントをフェーズ遷移とタイトルへの復帰に使い分けます。

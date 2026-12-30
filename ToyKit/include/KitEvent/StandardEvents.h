@@ -32,6 +32,7 @@ inline constexpr char Changed[] = "Inventory.Changed";
 inline constexpr char Full[] = "Inventory.Full";
 }
 namespace Phase {
+inline constexpr char ScreenFinished[] = "Phase.ScreenFinished";
 inline constexpr char Entered[] = "Phase.Entered";
 inline constexpr char Exited[] = "Phase.Exited";
 }

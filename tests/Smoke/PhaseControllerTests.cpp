@@ -196,6 +196,23 @@ int main()
 {
     CheckDropPlan();
     {
+        auto ending = ReadPhases("Game/OniTaiji/KitGear/Scenes/Ending/Phases.json");
+        CHECK(ParsePhases(PhasesJson(ending)) == ending);
+        auto& card = ending.phases.at("ActEnd").screen;
+        CHECK(card && card->title == "第一幕　鬼退治　完" && card->hold == 2.5f);
+        card->fadeIn = -1.f;
+        bool rejected{};
+        try
+        {
+            ending.Validate();
+        }
+        catch (const std::invalid_argument&)
+        {
+            rejected = true;
+        }
+        CHECK(rejected);
+    }
+    {
         PhaseDesc goals;
         goals.initial = "A";
         goals.phases["B"] = {};

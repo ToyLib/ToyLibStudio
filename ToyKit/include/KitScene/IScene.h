@@ -564,6 +564,11 @@ private:
     std::string mEntryPhase;
     PhaseController mPhases;
     std::function<void(const std::string&)> mPhaseScenarioPlayer;
+    void UpdatePhaseScreen(float deltaTime);
+    float mScreenTime{};
+    bool mScreenFinished{};
+    SpriteComponent* mScreenBackground{};
+    TextSpriteComponent* mScreenTitle{};
     detail::SceneCharacters mCharacters{*this};
     InteractionList mInteractions;
     std::map<std::string, std::unique_ptr<Prefab>> mCollectibles;

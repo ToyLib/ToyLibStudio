@@ -94,6 +94,12 @@ std::string PhasesJson(const PhaseDesc& document)
         {
             value["time"] = {{"hour",time->hour},{"minute",time->minute},{"duration",time->duration}};
         }
+        if (const auto& screen = phase.screen)
+        {
+            value["screen"] = {{"fadeOut", screen->fadeOut}, {"blackout", screen->blackout},
+                {"fadeIn", screen->fadeIn}, {"hold", screen->hold}, {"title", screen->title},
+                {"fontSize", screen->fontSize}, {"color", screen->color}};
+        }
         if (phase.bgm)
         {
             value["bgm"] = detail::EncodeSceneAudio(*phase.bgm, true);
@@ -163,8 +169,26 @@ PhaseDesc ParsePhases(const std::string& json)
     }
     for (const auto& [id, value] : phases.items())
     {
-        CheckKeys(value, {"spawners", "npcs", "interactions", "events", "transitions", "time", "weather", "bgm"});
+        CheckKeys(value, {"spawners", "npcs", "interactions", "events", "transitions", "time", "weather", "bgm", "screen"});
         auto& phase = document.phases[id];
+        if (value.contains("screen"))
+        {
+            const auto& data = value.at("screen");
+            CheckKeys(data, {"fadeOut", "blackout", "fadeIn", "hold", "title", "fontSize", "color"});
+            if ((data.contains("color") && (!data.at("color").is_array() || data.at("color").size() != 3)) ||
+                (data.contains("fontSize") && !data.at("fontSize").is_number_integer()))
+            {
+                throw std::invalid_argument("Invalid screen style in " + id);
+            }
+            auto& screen = phase.screen.emplace();
+            screen.fadeOut = data.value("fadeOut", 0.f);
+            screen.blackout = data.value("blackout", 0.f);
+            screen.fadeIn = data.value("fadeIn", 0.f);
+            screen.hold = data.value("hold", 0.f);
+            screen.title = data.value("title", "");
+            screen.fontSize = data.value("fontSize", screen.fontSize);
+            screen.color = data.value("color", screen.color);
+        }
         if (value.contains("bgm"))
         {
             phase.bgm = detail::DecodeSceneAudio(value.at("bgm"));

@@ -18,6 +18,81 @@
 
 namespace toy::kit {
 
+void IScene::UpdatePhaseScreen(float deltaTime)
+{
+    const auto* phase = mPhases.State();
+    if (!phase || !phase->screen)
+    {
+        return;
+    }
+    const auto& screen = *phase->screen;
+    mScreenTime += deltaTime;
+    const float reveal = screen.fadeOut + screen.blackout;
+    const float end = reveal + screen.fadeIn + screen.hold;
+    auto* renderer = mApp->GetRenderer();
+    if (renderer && !screen.title.empty() && mScreenTime >= screen.fadeOut)
+    {
+        if (!mScreenBackground)
+        {
+            auto* card = CreateActor<Actor>();
+            mScreenBackground = card->CreateComponent<SpriteComponent>(200);
+            mScreenBackground->SetTexture(mApp->GetAssetManager()->GetWhite1x1Texture());
+            mScreenBackground->SetIsTopLeft(false);
+            mScreenBackground->SetColor(Vector3{});
+            mScreenTitle = card->CreateComponent<TextSpriteComponent>(201);
+            mScreenTitle->SetIsTopLeft(false);
+        }
+        if (!mScreenTitle->IsVisible() || mScreenTitle->GetText().empty())
+        {
+            mScreenBackground->SetVisible(true);
+            mScreenTitle->SetVisible(true);
+            mScreenTitle->SetFont(StandardFont(screen.fontSize));
+            mScreenTitle->SetColor(Vector3{screen.color[0], screen.color[1], screen.color[2]});
+            mScreenTitle->SetText(screen.title);
+        }
+        const auto ui = renderer->GetUIScaleInfo();
+        mScreenBackground->GetOwner()->SetPosition(Vector3{ui.virtualW * .5f, ui.virtualH * .5f, 0.f});
+        if (ui.scale > 0.f)
+        {
+            mScreenBackground->SetScale(ui.screenW / ui.scale, ui.screenH / ui.scale);
+        }
+    }
+    if (mScreenFinished)
+    {
+        return;
+    }
+    // 章タイトルは暗転の下で生成し、背景と一緒にフェードインする。
+    float alpha = 1.f;
+    if (mScreenTime < screen.fadeOut)
+    {
+        alpha = mScreenTime / screen.fadeOut;
+    }
+    else if (mScreenTime >= reveal)
+    {
+        if (screen.fadeIn > 0.f)
+        {
+            alpha = std::max(0.f, 1.f - (mScreenTime - reveal) / screen.fadeIn);
+        }
+        else if (!screen.title.empty())
+        {
+            alpha = 0.f;
+        }
+    }
+    if (mFlow)
+    {
+        mFlow->SetFade(alpha);
+    }
+    else if (renderer)
+    {
+        renderer->SetFade(alpha);
+    }
+    if (mScreenTime >= end)
+    {
+        mScreenFinished = true;
+        EmitSignal(Events::Phase::ScreenFinished, {{"sceneId", mSceneID}, {"phaseId", mPhases.Current()}});
+    }
+}
+
 void IScene::SetHudLayout(HudLayoutDesc layout)
 {
     layout.Validate();

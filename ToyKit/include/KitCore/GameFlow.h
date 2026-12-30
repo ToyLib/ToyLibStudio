@@ -139,6 +139,7 @@ private:
     ProjectDefaults mDefaults;
 
     friend class IScene;
+    void SetFade(float alpha);
     friend class GameApplication;
     bool HandleEvent(const Event& event);
     std::vector<int> mRouteCounts;

@@ -36,6 +36,7 @@ std::span<const EventDesc> StandardEvents()
             {{"itemId", Type::String}, {"count", Type::Integer}}},
         {Events::Inventory::Full, "所持上限のため取得できなかった", EventScope::Scene,
             {{"itemId", Type::String}}},
+        {Events::Phase::ScreenFinished, "画面演出が終了した", EventScope::Scene, {scene, phase}},
         {Events::Phase::Entered, "フェーズに入った", EventScope::Scene, {scene, phase}},
         {Events::Phase::Exited, "フェーズを出た", EventScope::Scene, {scene, phase}},
         {Events::Scene::Entered, "シーンに入った", EventScope::Game, {scene}},
