@@ -77,7 +77,7 @@ void VillageScene::DefineWorld()
         }
         const auto handle = PlacedPrefab(kDog);
         auto* dog = dynamic_cast<toy::kit::Character*>(handle.Resolve());
-        if (scenario == "InumaruPromise")
+        if (scenario == "InumaruPromise" || scenario == "IslandSeal")
         {
             if (!dog || !mPlayer || !Dialogue() ||
                 !Dialogue()->Play(scenario, {"Momotaro", mPlayer->GetTargetHandle()}, {kDog, handle}))
@@ -188,7 +188,8 @@ void VillageScene::ProcessInput(const toy::InputState& input)
         }
         return;
     }
-    if (phase == "TabletMemory" || phase == "Dusk" || phase == "InumaruRun" || phase == "OldFriends" || phase == "PeachSecret" ||
+    if (phase == "EldersSilent" || phase == "PillarRises" || phase == "IslandSeal" ||
+        phase == "TabletMemory" || phase == "Dusk" || phase == "InumaruRun" || phase == "OldFriends" || phase == "PeachSecret" ||
         phase == "Unseal" || phase == "TouchStele" || phase == "FourOaths" || phase == "OathBreak" ||
         phase == "AfterOath" || phase == "PromiseKept" || phase == "ShadowWarning")
     {
@@ -212,6 +213,32 @@ void VillageScene::Update(float dt)
     if (auto* beast = mBeast.Resolve(); beast && !beast->IsDefeated())
     {
         mDropPosition = beast->GetPosition();
+    }
+    if (Phases().Current() == "IslandSeal")
+    {
+        auto* dog = PlacedPrefab(kDog).Resolve();
+        const auto* spot = FindMarker("PromiseRight");
+        const auto* island = FindMarker("IslandHorizon");
+        if (dog && spot && island)
+        {
+            dog->SetPosition(spot->position);
+            toy::kit::FaceTowardPointXZ(*dog, island->position);
+        }
+        return;
+    }
+    if (Phases().Current() == "EldersSilent")
+    {
+        mSilenceTime += dt;
+        if (mSilenceTime >= 2.f)
+        {
+            EmitSignal("OniTaiji.Tremor");
+        }
+        return;
+    }
+    if (Phases().Current() == "PillarRises")
+    {
+        UpdateTremor(dt);
+        return;
     }
     if (Phases().Current() == "BlackTablet")
     {

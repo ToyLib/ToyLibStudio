@@ -35,6 +35,11 @@ private:
     void JoinBattle();
     void OnLayoutLoaded() override;
     void UpdateMist(float dt);
+    void UpdateTremor(float dt);
+    void ShowPillar(float rise);
+    toy::ActorHandle mPillar;
+    float mSilenceTime{};
+    float mTremorTime{};
     void UpdatePeachPowers(float dt);
     void UsePeach(const toy::InputState& input);
     void RevealSeal(bool visible);

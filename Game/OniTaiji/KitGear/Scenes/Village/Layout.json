@@ -35,6 +35,8 @@
     "maxDistance": 30.0
   },
   "markers": [
+    {"id": "IslandHorizon", "position": [5, 0, -55]},
+    {"id": "IslandEye", "position": [0, 8, -5]},
     {"id": "MistEye", "position": [0, 6.5, -5]},
     {"id": "MistSource", "position": [0, 0.6, -17.5]},
     {"id": "PromiseEye", "position": [0, 3.3, -7.5]},

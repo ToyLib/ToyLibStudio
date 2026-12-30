@@ -337,7 +337,31 @@
     },
     "EldersSilent": {
       "time": {"hour": 21, "minute": 0},
-      "npcs": {"Grandfather": "Present", "Grandmother": "Present"}
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present"},
+      "transitions": [
+        {"event": "OniTaiji.Tremor", "next": "PillarRises"}
+      ]
+    },
+    "PillarRises": {
+      "time": {"hour": 21, "minute": 0},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present"},
+      "transitions": [
+        {"event": "OniTaiji.PillarSeen", "next": "IslandSeal"}
+      ]
+    },
+    "IslandSeal": {
+      "time": {"hour": 21, "minute": 0},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present", "InumaruCompanion": "Present"},
+      "events": [
+        {"trigger": "PhaseStart", "scenario": "IslandSeal", "delay": 0.35}
+      ],
+      "transitions": [
+        {"event": "Scenario.Finished", "filter": {"eventID": "IslandSeal"}, "next": "SealRevealed"}
+      ]
+    },
+    "SealRevealed": {
+      "time": {"hour": 21, "minute": 0},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present", "InumaruCompanion": "Present"}
     },
     "ShadowWarning": {
       "events": [

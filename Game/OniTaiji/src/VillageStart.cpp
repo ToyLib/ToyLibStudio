@@ -12,7 +12,8 @@ constexpr std::string_view kStory[]{
     "Home", "FindShrine", "OldPromise", "HomeAgain", "Dusk", "InumaruRun", "BeyondShrine",
     "AskElders", "OldFriends", "PeachSecret", "NightShrine", "Unseal", "Stele", "TouchStele",
     "FourOaths", "OathBreak", "AfterOath", "PromiseKept", "ShadowWarning", "ShadowBattle",
-    "PeachLesson", "PeachPowers", "SealPurified", "BlackTablet", "TabletMemory", "EldersSilent"
+    "PeachLesson", "PeachPowers", "SealPurified", "BlackTablet", "TabletMemory", "EldersSilent",
+    "PillarRises", "IslandSeal", "SealRevealed"
 };
 
 bool Reached(std::string_view phase, std::string_view checkpoint)
@@ -87,7 +88,11 @@ void VillageScene::RestoreVillage()
             return;
         }
     }
-    if (Reached(phase, "ShadowBattle"))
+    if (Reached(phase, "IslandSeal"))
+    {
+        ShowPillar(1.f);
+    }
+    else if (Reached(phase, "ShadowBattle"))
     {
         if (Reached(phase, "PeachLesson"))
         {

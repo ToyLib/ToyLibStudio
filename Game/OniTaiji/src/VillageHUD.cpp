@@ -74,6 +74,18 @@ void VillageScene::BindObjectiveText()
         {
             return "割れた黒い木札には、師匠の杖と同じ紋が刻まれていた。";
         }
+        if (phase == "PillarRises")
+        {
+            return mTremorTime < 3.f ? "ゴゴゴゴ……！" : "山の向こうから、黒い光が立ち昇る。";
+        }
+        if (phase == "IslandSeal")
+        {
+            return {};
+        }
+        if (phase == "SealRevealed")
+        {
+            return "鬼ヶ島の封印を守っていたのは、羅刹丸だった。";
+        }
         if (phase == "Dusk")
         {
             return "……ひぐらしの声が、やんだ。";

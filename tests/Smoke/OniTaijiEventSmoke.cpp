@@ -264,12 +264,18 @@ int main(int argc, char** argv)
                 }
                 if (id == "Village")
                 {
-                    const bool afterBattle = phase == "BlackTablet" || phase == "TabletMemory" || phase == "EldersSilent";
+                    const bool castDog = phase == "IslandSeal" || phase == "SealRevealed";
+                    const bool afterBattle = phase == "BlackTablet" || phase == "TabletMemory" ||
+                                             phase == "EldersSilent" || phase == "PillarRises" || castDog;
                     const bool unlocked = phase == "PeachPowers" || phase == "SealPurified" || afterBattle;
                     CHECK(app.Progress().PeachPowersUnlocked() == unlocked);
                     if (phase == "ShadowBattle" || phase == "PeachLesson" || unlocked)
                     {
-                        CHECK(scene->PartyMembers().size() == 2);
+                        CHECK(scene->PartyMembers().size() == (castDog ? 1u : 2u));
+                        if (castDog)
+                        {
+                            CHECK(scene->PlacedPrefab("InumaruCompanion").Resolve());
+                        }
                         CHECK(app.Progress().SawRiverMemory());
                     }
                     if (phase == "Unseal" || phase == "OathBreak")
@@ -1409,6 +1415,33 @@ int main(int argc, char** argv)
         CHECK(village->Phases().Current() == "EldersSilent" && !ui->IsGamePaused());
         CHECK(enemies().empty() && app.Items().Count("Peach") == 3);
         CHECK(village->Hud().Text("Objective")->GetText().find("師匠の杖") != std::string::npos);
+        if (!first)
+        {
+            auto* guard = village->PlacedPrefab("VillageGuard").Resolve();
+            CHECK(guard);
+            guard->ReceiveHit({{"damage", 10000}});
+        }
+        bool sawPillar{};
+        for (int i = 0; i < 210 && !ui->IsGamePaused(); ++i)
+        {
+            step();
+            if (village->Phases().Current() == "PillarRises" &&
+                village->Hud().Text("Objective")->GetText().find("黒い光") != std::string::npos)
+            {
+                CHECK(app.GetCameraManager()->HasTemporaryView());
+                sawPillar = true;
+            }
+        }
+        CHECK(sawPillar && village->Phases().Current() == "IslandSeal" && ui->IsGamePaused());
+        CHECK(village->PartyMembers().size() == 1);
+        CHECK(village->PlacedPrefab("InumaruCompanion").Resolve());
+        for (int i = 0; i < 180 && ui->IsGamePaused(); ++i)
+        {
+            confirm();
+        }
+        step();
+        CHECK(village->Phases().Current() == "SealRevealed" && !app.GetCameraManager()->HasTemporaryView());
+        CHECK(village->Hud().Text("Objective")->GetText().find("羅刹丸") != std::string::npos);
         hero->ReceiveHit({{"damage",10000}});
         retryStage("PromiseKept");
         village = dynamic_cast<onitaiji::VillageScene*>(flow.CurrentScene());

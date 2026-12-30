@@ -1,0 +1,52 @@
+{
+  "eventID": "IslandSeal",
+  "start": "island",
+  "nodes": [
+    {
+      "id": "island",
+      "speaker": "犬丸",
+      "camera": {"position": "PromiseEye", "lookAt": {"actor": "InumaruCompanion", "marker": "Camera"}, "duration": 0.3},
+      "text": "……鬼ヶ島だ。\nあの山を越えて、海を渡った先……。",
+      "next": "voice"
+    },
+    {
+      "id": "voice",
+      "speaker": "犬丸",
+      "text": "ぼく、あの音を覚えてる。\n島の底から、爪で岩をひっかくみたいに……。",
+      "next": "seal"
+    },
+    {
+      "id": "seal",
+      "speaker": "犬丸",
+      "camera": {"position": "PromiseClose", "lookAt": {"actor": "InumaruCompanion", "marker": "Camera"}, "duration": 0.7},
+      "text": "羅刹丸さまが、ずっと守ってたんだ。\nあれが外に出ないように、島の奥の封印を。",
+      "next": "guard"
+    },
+    {
+      "id": "guard",
+      "speaker": "桃太郎",
+      "camera": {"position": "PromiseEye", "lookAt": {"actor": "Momotaro", "marker": "Camera"}, "duration": 0.6},
+      "text": "守ってた……？\nじゃあ、あのとき門の前に立っていたのは……。",
+      "next": "promise"
+    },
+    {
+      "id": "promise",
+      "speaker": "犬丸",
+      "text": "「ここから先へは、誰も通すな。\nたとえ、あの子が来ても」って。",
+      "next": "sword"
+    },
+    {
+      "id": "sword",
+      "speaker": "桃太郎",
+      "camera": {"position": "PromiseClose", "lookAt": {"actor": "Momotaro", "marker": "Camera"}, "duration": 0.7},
+      "text": "……ぼくが、斬ったんだ。\n封印を守っていた人を。",
+      "next": "answer"
+    },
+    {
+      "id": "answer",
+      "speaker": "犬丸",
+      "camera": {"position": "PromiseEye", "lookAt": {"actor": "InumaruCompanion", "marker": "Camera"}, "duration": 0.6},
+      "text": "桃太郎。……ぼくも、あの門をくぐったよ。\nだから、ひとりで背負わないで。"
+    }
+  ]
+}
