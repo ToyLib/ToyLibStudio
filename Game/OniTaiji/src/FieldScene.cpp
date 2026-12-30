@@ -1,5 +1,8 @@
 #include "ToyLib.h"
 #include "Graphics/Light/PointLightComponent.h"
+#include "KitCharacter/Definition/CharacterCatalog.h"
+#include "KitScene/CastActor.h"
+#include "KitStudio/AssetReferences.h"
 #include "FieldScene.h"
 
 namespace onitaiji {
@@ -11,6 +14,32 @@ void FieldScene::DefineWorld()
         // 取得後は所持者を再配置せず、犬丸戦または師匠との会話から再開する。
         SetInitialPhase(mProgress->Recruits().Has(Guardian::Inumaru) ? "MasterEvent" : "MidBoss");
     }
+}
+
+void FieldScene::RegisterInumaruCast(std::function<void(const toy::kit::MotionDesc&)> onLoad)
+{
+    // 仲間の加入状態にかかわらず、追従 AI のない演者として配置する。
+    RegisterNPC("InumaruCompanion", [this, onLoad = std::move(onLoad)](
+        toy::Application* app, const Vector3& position, toy::kit::Prefab*) -> std::unique_ptr<toy::kit::IAgent>
+    {
+        try
+        {
+            const toy::kit::DefinitionFiles files(Paths(), toy::kit::DefinitionPaths::Characters);
+            const auto data = toy::kit::character::ReadCharacterAsset(Paths(), files.Require("InumaruCompanion"));
+            auto desc = toy::kit::character::MakeNPCCreateInfo(data);
+            desc.displayName.clear();
+            if (onLoad)
+            {
+                onLoad(data.motions);
+            }
+            return std::make_unique<toy::kit::CastActor>(app, desc, position);
+        }
+        catch (const std::exception& error)
+        {
+            toy::LogError("%s: %s", GetSceneID(), error.what());
+            return nullptr;
+        }
+    });
 }
 
 void FieldScene::OnLayoutLoaded()

@@ -23,6 +23,7 @@
 #include "../../Game/OniTaiji/Entry.h"
 #include "../../Game/OniTaiji/src/FieldScene.h"
 #include "../../Game/OniTaiji/src/VillageScene.h"
+#include "../../Game/OniTaiji/src/RiverScene.h"
 #include "../../Game/OniTaiji/src/StoryScene.h"
 #include "Physics/ColliderComponent.h"
 #include "Render/RenderBackendState.h"
@@ -871,6 +872,16 @@ int main(int argc, char** argv)
         greet(!first);
         CHECK(village->Phases().Current() == "FindShrine");
         CHECK(village->Hud().Text("Objective")->GetText().find("祠") != std::string::npos);
+        const float side = first ? 1.f : -1.f;
+        // 犬丸が走る前は祠の裏に回っても村に留まる。
+        walk(side * 2.55f, -15.9f);
+        walk(side * 4.2f, -17.6f);
+        walk(side * 4.2f, -24);
+        walk(0, -25);
+        CHECK(flow.CurrentRegisteredID() == "Village");
+        walk(side * 4.2f, -24);
+        walk(side * 4.2f, -17.6f);
+        walk(side * 2.55f, -15.9f);
         walk(0, -16.5f);
         CHECK(village->Hud().Text("InteractionHint")->IsVisible());
         confirm();
@@ -927,9 +938,31 @@ int main(int argc, char** argv)
         walk(0, -14);
         CHECK(!dog.Resolve());
         CHECK(village->Hud().Text("Objective")->GetText().find("祠の奥") != std::string::npos);
+        walk(side * 2.55f, -15.9f);
+        walk(side * 4.2f, -17.6f);
+        walk(side * 4.2f, -24);
+        for (int i = 0; i < 40 && flow.IsSceneReady() && flow.CurrentRegisteredID() == "Village"; ++i)
+        {
+            hero->WalkToward(Vector3(0, 0, -25), 8.f, stepTime);
+            step();
+        }
+        ready();
+        auto* river = dynamic_cast<onitaiji::RiverScene*>(flow.CurrentScene());
+        CHECK(river && !river->LayoutBlocked() && river->Phases().Current() == "Approach");
+        CHECK(river->PlacedPrefab("InumaruCompanion").Resolve() && river->AllowsPause());
+        CHECK(app.GetTimeOfDaySystem()->GetHour() == 18);
+        const auto current = river->PlacedActor("RiverCurrent");
+        CHECK(current.Resolve());
+        const float startX = current.Resolve()->GetPosition().x;
+        hero = dynamic_cast<Character*>(river->PartyMembers().front().Resolve());
+        CHECK(hero);
+        walk(-2, 2);
+        CHECK(river->Phases().Current() == "Riverbank");
+        CHECK(current.Resolve()->GetPosition().x != startX);
+        CHECK(river->Hud().Text("Objective")->GetText().find("川上") != std::string::npos);
         app.Shutdown();
         fs::remove_all(temp);
-        std::cout << "Village homecoming passed" << std::endl;
+        std::cout << "Village homecoming and river passed" << std::endl;
         return 0;
     }
     openTitle(toy::Button::A, 2);

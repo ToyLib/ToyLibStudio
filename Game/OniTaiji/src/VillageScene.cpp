@@ -1,10 +1,7 @@
 #include "VillageScene.h"
 #include "Utils/Log.h"
 #include "Engine/Core/Application.h"
-#include "KitCharacter/Definition/CharacterCatalog.h"
 #include "KitGameplay/MovementUtil.h"
-#include "KitScene/CastActor.h"
-#include "KitStudio/AssetReferences.h"
 #include <array>
 #include <algorithm>
 
@@ -40,7 +37,7 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "BeyondShrine")
         {
-            return "犬丸が祠の奥へ走っていった。様子を見に行こう";
+            return "犬丸を追って、祠の奥から清流へ向かおう";
         }
         if (phase == "HomeAgain")
         {
@@ -76,25 +73,10 @@ constexpr std::array kRoute{"LanternBend", "ShrineSide", "ShrineBack", "RiverPat
 
 void VillageScene::DefineWorld()
 {
-    // 村には仲間の加入状態にかかわらず、追従 AI のない演者として配置する。
-    RegisterNPC(kDog, [this](toy::Application* app, const Vector3& position,
-                             toy::kit::Prefab*) -> std::unique_ptr<toy::kit::IAgent>
+    RegisterInumaruCast([this](const toy::kit::MotionDesc& motions)
     {
-        try
-        {
-            const toy::kit::DefinitionFiles files(Paths(), toy::kit::DefinitionPaths::Characters);
-            const auto data = toy::kit::character::ReadCharacterAsset(Paths(), files.Require(kDog));
-            auto desc = toy::kit::character::MakeNPCCreateInfo(data);
-            desc.displayName.clear();
-            mBarkClip = data.motions.custom.at("bark");
-            mRunClip = data.motions.chase;
-            return std::make_unique<toy::kit::CastActor>(app, desc, position);
-        }
-        catch (const std::exception& error)
-        {
-            toy::LogError("Village: %s", error.what());
-            return nullptr;
-        }
+        mBarkClip = motions.custom.at("bark");
+        mRunClip = motions.chase;
     });
     SetPhaseScenarioPlayer([this](const std::string& scenario)
     {
@@ -135,6 +117,15 @@ void VillageScene::Update(float dt)
         if (mWalkTime >= kExploreSeconds)
         {
             EmitSignal("OniTaiji.Dusk");
+        }
+    }
+    else if (Phases().Current() == "BeyondShrine")
+    {
+        // 祠の正面や横で遷移せず、左右どちらから回り込んでも道に入れる。
+        const auto* path = FindMarker("RiverPath");
+        if (path && toy::kit::NearXZ(mPlayer->GetPosition(), path->position, 3.f))
+        {
+            EmitSignal("OniTaiji.GoRiver");
         }
     }
     else if (Phases().Current() == "InumaruRun")

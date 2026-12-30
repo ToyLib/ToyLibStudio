@@ -34,9 +34,9 @@
   },
   "markers": [
     {"id": "BarkEye", "position": [5, 3.4, -7]},
-    {"id": "LanternBend", "position": [1.35, 0, -15.9]},
-    {"id": "ShrineSide", "position": [3.65, 0, -18.3]},
-    {"id": "ShrineBack", "position": [3.65, 0, -23.6]},
+    {"id": "LanternBend", "position": [2.55, 0, -15.9]},
+    {"id": "ShrineSide", "position": [4.2, 0, -17.6]},
+    {"id": "ShrineBack", "position": [4.2, 0, -24]},
     {"id": "RiverPath", "position": [0, 0, -25]}
   ],
   "npcs": [
@@ -224,7 +224,7 @@
     {
       "type": "Object/StoneLantern",
       "position": [
-        -3.4,
+        -6.3,
         0,
         -17
       ],
@@ -272,7 +272,7 @@
     {
       "type": "Object/StoneLantern",
       "position": [
-        3.4,
+        6.3,
         0,
         -17
       ],
@@ -368,7 +368,7 @@
     {
       "type": "Object/PeachTree",
       "position": [
-        -6,
+        -8,
         0,
         -21
       ],
@@ -384,7 +384,7 @@
     {
       "type": "Object/PeachTree",
       "position": [
-        6,
+        8,
         0,
         -21
       ],

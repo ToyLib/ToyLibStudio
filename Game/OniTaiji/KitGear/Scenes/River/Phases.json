@@ -1,0 +1,14 @@
+{
+  "initial": "Approach",
+  "phases": {
+    "Approach": {
+      "npcs": {"InumaruCompanion": "Present"},
+      "transitions": [
+        {"event": "OniTaiji.FoundInumaru", "next": "Riverbank"}
+      ]
+    },
+    "Riverbank": {
+      "npcs": {"InumaruCompanion": "Present"}
+    }
+  }
+}
