@@ -1,6 +1,5 @@
 #include "StoryScene.h"
 #include "KitCharacter/Character.h"
-#include "KitStudio/AssetReferences.h"
 #include "TitleScene.h"
 #include "Guardians.h"
 #include "KitCharacter/Definition/CharacterCatalog.h"
@@ -40,8 +39,7 @@ void EndingScene::Update(float)
         master->SetDialogueMotionEnabled(true);
         try
         {
-            const toy::kit::DefinitionFiles files(Paths(), toy::kit::DefinitionPaths::Characters);
-            const auto data = toy::kit::character::ReadCharacterAsset(Paths(), files.Require("Master"));
+            const auto data = toy::kit::character::ReadCharacterAsset(Paths(), mCharacterFiles->Require("Master"));
             const auto& clips = data.motions.custom;
             if (auto it = clips.find("regret"); it != clips.end())
             {
@@ -80,6 +78,7 @@ bool EndingScene::ApplyScenarioEnvironment(const std::string& id, float duration
 
 void EndingScene::DefineWorld()
 {
+    mCharacterFiles.emplace(Paths(), toy::kit::DefinitionPaths::Characters);
     // 決戦時の残り HP に関係なく、三人とも入力や戦闘 AI のない演者として迎える。
     for (const auto& guardian : kGuardians)
     {
@@ -88,7 +87,7 @@ void EndingScene::DefineWorld()
         {
             try
             {
-                const auto data = toy::kit::character::ReadCharacterAsset(Paths(), toy::kit::DefinitionPaths::Character(id));
+                const auto data = toy::kit::character::ReadCharacterAsset(Paths(), mCharacterFiles->Require(id));
                 if (!toy::kit::character::ValidCharacterModel(*app, data))
                 {
                     return nullptr;

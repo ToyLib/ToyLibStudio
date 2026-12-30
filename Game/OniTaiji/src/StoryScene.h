@@ -2,6 +2,7 @@
 #include "KitEvent/StandardEvents.h"
 
 #include "KitScene/IScene.h"
+#include "KitStudio/AssetReferences.h"
 
 namespace onitaiji
 {
@@ -41,6 +42,7 @@ protected:
     bool ApplyScenarioEnvironment(const std::string& id, float duration = 0.f) override;
 
 private:
+    std::optional<toy::kit::DefinitionFiles> mCharacterFiles;
     bool mNightReady{};
     std::optional<int> mRegretClip;
 };

@@ -53,8 +53,11 @@ int main(int argc, char** argv)
     fs::copy(paths.DataRoot(), temp, fs::copy_options::recursive);
     fs::rename(temp / paths.Directory(DefinitionPaths::Characters).lexically_relative(paths.DataRoot()), actorDir);
     fs::create_directory(actorDir / "Cast");
-    for (const auto* file : {"Momotaro.json", "Master.json"})
+    for (const auto* file : {"Momotaro.json", "Master.json", "InumaruCompanion.json",
+                             "HisuiCompanion.json", "SarukichiCompanion.json"})
+    {
         fs::rename(actorDir / file, actorDir / "Cast" / file);
+    }
     auto mount = *assets.FindMount(DefinitionPaths::Root);
     mount.directories[DefinitionPaths::Characters] = actorDir.filename();
     assets.Mount(DefinitionPaths::Root, temp, mount.directories);
