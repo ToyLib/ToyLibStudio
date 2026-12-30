@@ -11,6 +11,13 @@
 namespace onitaiji
 {
 
+namespace
+{
+constexpr float kSealBreak{3.5f};
+constexpr float kRiseEnd{kSealBreak + 3.f};
+constexpr float kReturnView{kRiseEnd + 2.f};
+}
+
 void VillageScene::BindObjectiveText()
 {
     // 祖父母の両方に話を聞く各段階の目標を確認する。
@@ -57,6 +64,15 @@ void VillageScene::BindObjectiveText()
                 return "桃太郎「袋の中が、あったかい……！」";
             }
             return "桃太郎「親友だったのに……どうして師匠はぼくに鬼退治を？」";
+        }
+        if (phase == "Unseal")
+        {
+            return mUnsealTime < kSealBreak ? "三つの桃の光が、ひとつの紋に重なる……。"
+                                            : "封印が解け、石段の奥から古い石碑がせり上がる。";
+        }
+        if (phase == "Stele")
+        {
+            return "桃太郎「この角……羅刹丸だ。隣の三人は……？」";
         }
         if (phase == "NightShrine")
         {
@@ -166,6 +182,16 @@ void VillageScene::OnCharactersPlaced()
         }
         mesh->SetVisible(false);
     }
+    auto* stele = PlacedActor("OathStele").Resolve();
+    auto* stone = stele ? stele->GetComponent<toy::MeshComponent>() : nullptr;
+    if (!stone)
+    {
+        toy::LogError("Village: missing OathStele");
+        RequestChange("Title");
+        return;
+    }
+    mStelePosition = stele->GetPosition();
+    stone->SetVisible(false);
     if (mPlayer && Phases().Current() == "AskElders")
     {
         if (const auto* approach = FindMarker("ShrineApproach"))
@@ -183,7 +209,8 @@ void VillageScene::OnCharactersPlaced()
 void VillageScene::ProcessInput(const toy::InputState& input)
 {
     const auto& phase = Phases().Current();
-    if (phase == "Dusk" || phase == "InumaruRun" || phase == "OldFriends" || phase == "PeachSecret")
+    if (phase == "Dusk" || phase == "InumaruRun" || phase == "OldFriends" || phase == "PeachSecret" ||
+        phase == "Unseal")
     {
         ProcessPlayerInput({}, false);
         return;
@@ -201,6 +228,10 @@ void VillageScene::Update(float dt)
     if (Phases().Current() == "OldFriends")
     {
         UpdateNight(dt);
+    }
+    else if (Phases().Current() == "Unseal")
+    {
+        UpdateUnseal(dt);
     }
     else if (Phases().Current() == "HomeAgain")
     {
@@ -312,6 +343,96 @@ void VillageScene::UpdateNight(float dt)
         mNightView = 0;
         GetPostEffect().SetPostEffectOverride(std::nullopt);
         EmitSignal("OniTaiji.ShrineLit");
+    }
+}
+
+void VillageScene::UpdateUnseal(float dt)
+{
+    auto* camera = GetApp()->GetCameraManager();
+    auto* shrine = PlacedActor("PeachShrine").Resolve();
+    auto* stele = PlacedActor("OathStele").Resolve();
+    auto* beam = shrine ? shrine->GetComponent<toy::PrimitiveComponent>() : nullptr;
+    auto* light = shrine ? shrine->GetComponent<toy::PointLightComponent>() : nullptr;
+    if (!stele || !beam || !light)
+    {
+        toy::LogError("Village: missing shrine effects");
+        RequestChange("Title");
+        return;
+    }
+    const auto crest = shrine->GetPosition() + Vector3(0, 2.38f, 1.65f);
+    if (!mNightView)
+    {
+        // どの方向から調べても、紋と石碑が手前の桃太郎に隠れないようにする。
+        mNightView = camera->BeginTemporaryView(crest + Vector3(0, .6f, 6.f), crest, 0.f);
+        if (!mNightView)
+        {
+            RequestChange("Title");
+            return;
+        }
+        mPlayer->SetVisible(false);
+        toy::PostEffectDesc glow{};
+        glow.stage0 = {.type = toy::PostEffectType::Bloom, .intensity = .65f};
+        GetPostEffect().SetPostEffectOverride(glow);
+    }
+    const float previous = mUnsealTime;
+    mUnsealTime += dt;
+    const float t = mUnsealTime;
+    if (previous < kSealBreak)
+    {
+        // 三色の桃が紋を囲み、光の柱と一緒に紋の中心へ吸い込まれる。
+        const float gather = std::clamp((kSealBreak - t) / 1.1f, 0.f, 1.f);
+        beam->SetAxisScale(Vector3(1, gather, 1));
+        beam->SetLocalPositon(Vector3(0, 8.f * gather, 0));
+        beam->SetVisible(t < kSealBreak);
+        for (std::size_t i = 0; i < kPeaches.size(); ++i)
+        {
+            auto* peach = PlacedActor(kPeaches[i]).Resolve();
+            auto* halo = peach ? peach->GetComponent<toy::PointLightComponent>() : nullptr;
+            if (!halo)
+            {
+                toy::LogError("Village: missing peach light %s", kPeaches[i]);
+                RequestChange("Title");
+                return;
+            }
+            const float lift = std::clamp((t - .25f * i) / 1.2f, 0.f, 1.f);
+            const float angle = 2.094395f * i + .8f * t;
+            const float scale = lift * gather;
+            const Vector3 orbit(1.48f * std::sin(angle), 1.18f * std::cos(angle) - .32f, .65f);
+            peach->SetPosition(crest + orbit * scale + Vector3(0, -1.65f, 1.6f) * (1.f - lift));
+            peach->SetScale(.76f * scale);
+            peach->GetComponent<toy::MeshComponent>()->SetVisible(scale > 0.f);
+            halo->SetEnabled(scale > 0.f);
+            halo->SetIntensity(4.f * scale);
+        }
+        light->SetIntensity(4.f + 12.f * (1.f - gather));
+    }
+    if (t >= kSealBreak && previous < kRiseEnd)
+    {
+        if (previous < kSealBreak)
+        {
+            stele->GetComponent<toy::MeshComponent>()->SetVisible(true);
+            const auto focus = mStelePosition + Vector3(0, 1.68f, 0);
+            camera->RetargetTemporaryView(mNightView, focus + Vector3(0, .35f, 5.f), focus, 2.8f);
+            light->SetLocalOffset(Vector3(0, 3, 4));
+        }
+        const float u = std::min(1.f, (t - kSealBreak) / (kRiseEnd - kSealBreak));
+        const float rise = u * u * (3.f - 2.f * u);
+        stele->SetPosition(mStelePosition - Vector3(0, 3.8f * (1.f - rise), 0));
+        light->SetIntensity(3.f + 13.f * std::max(0.f, 1.f - u * 6.f));
+    }
+    if (previous < kReturnView && t >= kReturnView)
+    {
+        GetPostEffect().SetPostEffectOverride(std::nullopt);
+        mPlayer->SetVisible(true);
+        camera->ReturnTemporaryView(mNightView, .75f);
+    }
+    const auto state = camera->UpdateTemporaryView(mNightView, dt);
+    if (state == toy::CameraManager::ViewState::Restored || state == toy::CameraManager::ViewState::Inactive)
+    {
+        mNightView = 0;
+        mPlayer->SetVisible(true);
+        GetPostEffect().SetPostEffectOverride(std::nullopt);
+        EmitSignal("OniTaiji.SteleRevealed");
     }
 }
 

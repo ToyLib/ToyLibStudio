@@ -1104,8 +1104,32 @@ int main(int argc, char** argv)
         CHECK(village->Hud().Text("Objective")->GetText().find("光の柱") != std::string::npos);
         walk(0, -16.5f);
         CHECK(village->Hud().Text("Objective")->GetText().find("脈打") != std::string::npos);
+        const auto stele = village->PlacedActor("OathStele");
+        CHECK(stele.Resolve() && village->Hud().Text("InteractionHint")->IsVisible());
+        const auto goal = stele.Resolve()->GetPosition();
+        auto* stone = stele.Resolve()->GetComponent<toy::MeshComponent>();
+        auto* beam = shrine.Resolve()->GetComponent<toy::PrimitiveComponent>();
+        CHECK(stone && !stone->IsVisible() && beam && beam->IsVisible());
         confirm();
-        CHECK(app.Items().Count("Peach") == 3 && village->Phases().Current() == "NightShrine");
+        CHECK(village->Phases().Current() == "Unseal");
+        bool resonated{}, rising{};
+        for (int i = 0; i < 220 && village->Phases().Current() == "Unseal"; ++i)
+        {
+            step();
+            resonated |= glowCount() == 3 && beam->IsVisible() && !stone->IsVisible()
+                      && app.GetCameraManager()->HasTemporaryView();
+            if (stone->IsVisible())
+            {
+                CHECK(resonated && glowCount() == 0 && !beam->IsVisible());
+                rising |= stele.Resolve()->GetPosition().y < goal.y - 1.f;
+            }
+        }
+        CHECK(rising && stone->IsVisible() && (stele.Resolve()->GetPosition() - goal).Length() < .01f);
+        CHECK(!app.GetCameraManager()->HasTemporaryView() && !village->GetPostEffect().HasPostEffectOverride());
+        CHECK(village->Phases().Current() == "Stele" && !ui->IsGamePaused());
+        confirm();
+        CHECK(app.Items().Count("Peach") == 3 && village->Phases().Current() == "Stele");
+        walk(0, -12);
         app.Shutdown();
         fs::remove_all(temp);
         std::cout << "Village homecoming and river passed" << std::endl;

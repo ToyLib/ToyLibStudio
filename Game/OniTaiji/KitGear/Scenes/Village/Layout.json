@@ -111,6 +111,7 @@
   "dropPools": [],
   "spawners": [],
   "staticObjects": [
+    {"type": "Object/OathStele", "targetId": "OathStele", "position": [0, 0.34, -18.40], "onTop": false},
     {"type": "Object/MemoryPeach", "targetId": "FieldGlow", "position": [0, 0, 0], "scale": 1.0, "onTop": false},
     {"type": "Object/MemoryPeach", "targetId": "SnowGlow", "position": [0, 0, 0], "scale": 1.0, "onTop": false},
     {"type": "Object/MemoryPeach", "targetId": "MountainGlow", "position": [0, 0, 0], "scale": 1.0, "onTop": false},

@@ -47,7 +47,7 @@ def pole(c,a,b,r,top=None,n=8):
 
 def save(name,folder='Objects'):
     smooth_parts = name in {'Farmhouse', 'VillageShop', 'PeachShrine', 'Well', 'StoneLantern',
-                            'PeachTree', 'VillageTree'}
+                            'PeachTree', 'VillageTree', 'OathStele'}
     if smooth_parts:
         # 部材はそれぞれ閉じた立体。壁や梁、丸太の切り口は角を残し、曲面だけを補間する。
         bm.normal_update()

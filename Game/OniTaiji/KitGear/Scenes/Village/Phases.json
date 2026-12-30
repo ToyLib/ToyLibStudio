@@ -216,6 +216,21 @@
     },
     "NightShrine": {
       "time": {"hour": 21, "minute": 0},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present", "InumaruCompanion": "Present"},
+      "interactions": {"PeachShrine": true},
+      "transitions": [
+        {"event": "Interaction.Activated", "filter": {"placementId": "PeachShrine"}, "next": "Unseal"}
+      ]
+    },
+    "Unseal": {
+      "time": {"hour": 21, "minute": 0},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present", "InumaruCompanion": "Present"},
+      "transitions": [
+        {"event": "OniTaiji.SteleRevealed", "next": "Stele"}
+      ]
+    },
+    "Stele": {
+      "time": {"hour": 21, "minute": 0},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "InumaruCompanion": "Present"}
     },
     "BeyondShrine": {
