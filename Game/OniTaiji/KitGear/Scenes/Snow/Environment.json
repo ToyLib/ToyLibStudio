@@ -1,13 +1,16 @@
 {
-  "time": {
-    "hour": 22,
-    "minute": 0,
-    "running": true,
-    "scale": 3000
-  },
-  "weather": {
-    "type": "SNOW",
-    "overlay": true
+  "fog": {
+    "base": {
+      "color": [
+        0.4000000059604645,
+        0.4000000059604645,
+        0.4000000059604645
+      ],
+      "far": 200.0,
+      "near": 0.0010000000474974513
+    },
+    "distanceScale": 1.0,
+    "weatherEnabled": false
   },
   "lighting": {
     "ambient": [
@@ -15,74 +18,81 @@
       0.5,
       0.5
     ],
+    "intensity": 1.0,
+    "localLights": [
+      {
+        "color": [
+          0.5,
+          0.5,
+          1.0
+        ],
+        "constant": 1.0,
+        "enabled": true,
+        "intensity": 3.0,
+        "linear": 0.09000000357627869,
+        "name": "WaterEffect",
+        "position": [
+          8.0,
+          4.0,
+          -30.0
+        ],
+        "quadratic": 0.03200000151991844,
+        "radius": 28.0,
+        "type": "Point"
+      }
+    ],
     "sun": {
-      "position": [
-        0,
-        10,
-        -20
-      ],
-      "target": [
-        0,
-        0,
-        0
-      ],
       "diffuse": [
-        0.8,
-        0.8,
-        0.8
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929
+      ],
+      "position": [
+        0.0,
+        10.0,
+        -20.0
       ],
       "specular": [
         0.5,
         0.5,
         0.5
-      ]
-    },
-    "intensity": 1,
-    "localLights": [
-      {
-        "name": "WaterEffect",
-        "type": "Point",
-        "enabled": true,
-        "position": [
-          8,
-          4,
-          -30
-        ],
-        "color": [
-          0.5,
-          0.5,
-          1
-        ],
-        "intensity": 3,
-        "radius": 28,
-        "constant": 1,
-        "linear": 0.09,
-        "quadratic": 0.032
-      }
-    ]
-  },
-  "fog": {
-    "base": {
-      "color": [
-        0.4,
-        0.4,
-        0.4
       ],
-      "near": 0.001,
-      "far": 200
+      "target": [
+        0.0,
+        0.0,
+        0.0
+      ]
     }
   },
   "particles": [
     {
-      "type": "Snow",
+      "followCamera": true,
       "offset": [
-        0,
-        0,
-        0
+        0.0,
+        0.0,
+        0.0
       ],
-      "scale": 1,
-      "followCamera": true
+      "scale": 1.0,
+      "type": "Snow"
     }
   ],
-  "sky": "Weather"
+  "sky": "Weather",
+  "space": {
+    "nebulaStrength": 0.5,
+    "rotationSpeed": 0.009999999776482582,
+    "starBrightness": 1.2000000476837158,
+    "starDensity": 0.800000011920929
+  },
+  "time": {
+    "hour": 15,
+    "minute": 19,
+    "restoreOnExit": false,
+    "running": false,
+    "scale": 3000.0
+  },
+  "weather": {
+    "intensity": 1.0,
+    "overlay": true,
+    "type": "SNOW"
+  }
 }
