@@ -1,0 +1,63 @@
+{
+  "eventID": "InumaruPromise",
+  "start": "call",
+  "nodes": [
+    {
+      "id": "call",
+      "speaker": "犬丸",
+      "camera": {"position": "PromiseEye", "lookAt": {"actor": "InumaruCompanion", "marker": "Camera"}, "duration": 0.65},
+      "text": "……見たんだね、桃太郎。",
+      "next": "ask"
+    },
+    {
+      "id": "ask",
+      "speaker": "桃太郎",
+      "camera": {"position": "PromiseEye", "lookAt": {"actor": "Momotaro", "marker": "Camera"}, "duration": 0.65},
+      "text": "犬丸……知ってたの？\n師匠と羅刹丸が、ここで誓いを立てたこと。",
+      "next": "silence"
+    },
+    {
+      "id": "silence",
+      "speaker": "犬丸",
+      "text": "うん。ずっと、言えなかったんだ。",
+      "next": "why"
+    },
+    {
+      "id": "why",
+      "speaker": "桃太郎",
+      "text": "どうして……？",
+      "next": "promise"
+    },
+    {
+      "id": "promise",
+      "speaker": "犬丸",
+      "camera": {"position": "PromiseClose", "lookAt": {"actor": "InumaruCompanion", "marker": "Camera"}, "duration": 0.8},
+      "text": "羅刹丸さまと約束したんだ。\n桃太郎が自分で真実を見つけるまでは、何も話さないって。",
+      "next": "road"
+    },
+    {
+      "id": "road",
+      "speaker": "犬丸",
+      "text": "鬼ヶ島の門が開いたとき、何度も言いかけたんだ。\n「桃太郎、待って。あの人は……」って。",
+      "next": "guard"
+    },
+    {
+      "id": "guard",
+      "speaker": "犬丸",
+      "text": "ぼくも、翡翠も、猿吉もね。\n羅刹丸さまに頼まれて、きみを守っていたんだよ。",
+      "next": "truth"
+    },
+    {
+      "id": "truth",
+      "speaker": "桃太郎",
+      "camera": {"position": "PromiseEye", "lookAt": {"actor": "Momotaro", "marker": "Camera"}, "duration": 0.8},
+      "text": "じゃあ……ぼくが倒したのは……",
+      "next": "quiet"
+    },
+    {
+      "id": "quiet",
+      "camera": {"position": "PromiseEye", "lookAt": {"actor": "InumaruCompanion", "offset": [0, 3, 0]}, "duration": 0.75},
+      "text": "犬丸は、静かにうつむきました。"
+    }
+  ]
+}

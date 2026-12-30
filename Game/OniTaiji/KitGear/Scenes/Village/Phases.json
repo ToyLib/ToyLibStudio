@@ -267,6 +267,16 @@
     "AfterOath": {
       "screen": {"fadeIn": 0.8},
       "time": {"hour": 21, "minute": 0},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present", "InumaruCompanion": "Present"},
+      "events": [
+        {"trigger": "PhaseStart", "scenario": "InumaruPromise", "delay": 3.5}
+      ],
+      "transitions": [
+        {"event": "Scenario.Finished", "filter": {"eventID": "InumaruPromise"}, "next": "PromiseKept"}
+      ]
+    },
+    "PromiseKept": {
+      "time": {"hour": 21, "minute": 0},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "InumaruCompanion": "Present"}
     },
     "BeyondShrine": {

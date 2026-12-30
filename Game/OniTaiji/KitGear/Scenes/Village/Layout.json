@@ -33,6 +33,10 @@
     "maxDistance": 30.0
   },
   "markers": [
+    {"id": "PromiseEye", "position": [0, 3.3, -7.5]},
+    {"id": "PromiseClose", "position": [0, 3.6, -11.5]},
+    {"id": "PromiseLeft", "position": [-3.5, 0, -13.5]},
+    {"id": "PromiseRight", "position": [3.5, 0, -13.5]},
     {"id": "OathWide", "position": [0, 6.3, 5.8]},
     {"id": "OathSword", "position": [1, 2.6, -10.6]},
     {"id": "OathPin", "position": [-1, 2.6, -10.6]},

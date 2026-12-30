@@ -74,6 +74,10 @@ void VillageScene::BindObjectiveText()
         {
             return "桃太郎「刀を取らずにすむ道……じゃあ、どうしてぼくに剣を？」";
         }
+        if (phase == "PromiseKept")
+        {
+            return "桃太郎「羅刹丸は……ずっとぼくを守ってくれてたんだ」";
+        }
         if (phase == "Stele")
         {
             return "桃太郎「この角……羅刹丸だ。隣の三人は……？」";
@@ -155,6 +159,18 @@ void VillageScene::DefineWorld()
         }
         const auto handle = PlacedPrefab(kDog);
         auto* dog = dynamic_cast<toy::kit::Character*>(handle.Resolve());
+        if (scenario == "InumaruPromise")
+        {
+            if (!dog || !mPlayer || !Dialogue() ||
+                !Dialogue()->Play(scenario, {"Momotaro", mPlayer->GetTargetHandle()}, {kDog, handle}))
+            {
+                toy::LogError("Village: cannot play %s", scenario.c_str());
+                RequestChange("Title");
+                return;
+            }
+            dog->SetDialogueMotionEnabled(true);
+            return;
+        }
         if (!dog || !Dialogue() || !Dialogue()->PlaySolo(scenario, {kDog, handle}))
         {
             toy::LogError("Village: cannot play %s", scenario.c_str());
@@ -223,7 +239,8 @@ void VillageScene::ProcessInput(const toy::InputState& input)
 {
     const auto& phase = Phases().Current();
     if (phase == "Dusk" || phase == "InumaruRun" || phase == "OldFriends" || phase == "PeachSecret" ||
-        phase == "Unseal" || phase == "TouchStele" || phase == "FourOaths" || phase == "OathBreak")
+        phase == "Unseal" || phase == "TouchStele" || phase == "FourOaths" || phase == "OathBreak" ||
+        phase == "AfterOath")
     {
         ProcessPlayerInput({}, false);
         return;
@@ -243,6 +260,17 @@ void VillageScene::Update(float dt)
         GetApp()->GetCameraManager()->CancelTemporaryView(mNightView);
         mNightView = 0;
         ShowOath(false);
+        // 石碑を左右どちらから調べても、犬丸が桃太郎と重ならない側に立つ。
+        const auto* spot = FindMarker(mPlayer->GetPosition().x > 0.f ? "PromiseLeft" : "PromiseRight");
+        auto* dog = PlacedPrefab(kDog).Resolve();
+        if (!spot || !dog)
+        {
+            toy::LogError("Village: missing Inumaru or promise marker");
+            RequestChange("Title");
+            return;
+        }
+        dog->SetPosition(spot->position);
+        toy::kit::FaceTowardPointXZ(*dog, mPlayer->GetPosition());
     }
     else if (Phases().Current() == "OldFriends")
     {

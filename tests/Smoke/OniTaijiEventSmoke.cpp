@@ -1160,9 +1160,26 @@ int main(int argc, char** argv)
         CHECK(stone->IsVisible() && !village->GetPostEffect().HasPostEffectOverride());
         CHECK(!app.GetCameraManager()->HasTemporaryView() && !village->Hud().Text("InteractionHint")->IsVisible());
         CHECK((hero->GetPosition() - beforeOath).Length() < .2f);
-        confirm();
-        CHECK(app.Items().Count("Peach") == 3 && village->Phases().Current() == "AfterOath");
+        const auto companion = village->PlacedPrefab("InumaruCompanion");
+        CHECK(companion.Resolve() && (companion.Resolve()->GetPosition() - beforeOath).Length() > 3.f);
+        for (int i = 0; i < 80 && !ui->IsGamePaused(); ++i)
+        {
+            step();
+        }
+        CHECK(ui->IsGamePaused() && dynamic_cast<toy::MessageBoxActor*>(ui->GetTop()));
+        CHECK(app.GetCameraManager()->HasTemporaryView() && village->Phases().Current() == "AfterOath");
+        for (int i = 0; i < 160 && ui->IsGamePaused(); ++i)
+        {
+            confirm();
+        }
+        step();
+        CHECK(app.Items().Count("Peach") == 3 && village->Phases().Current() == "PromiseKept");
+        CHECK(companion.Resolve() && !ui->IsGamePaused() && !app.GetCameraManager()->HasTemporaryView());
+        CHECK(village->Hud().Text("Objective")->GetText().find("羅刹丸") != std::string::npos);
         walk(0, -12);
+        walk(0, -16.5f);
+        confirm();
+        CHECK(village->Phases().Current() == "PromiseKept" && !ui->IsGamePaused());
         app.Shutdown();
         fs::remove_all(temp);
         std::cout << "Village homecoming and river passed" << std::endl;
