@@ -48,6 +48,13 @@ private:
     Vector3 mGuardPosition{};
     float mMistTime{};
     int mDarkRows{-1};
+    void InspectTablet();
+    void UpdateTablet(float dt);
+    bool NearTablet() const;
+    toy::ActorHandle mTablet;
+    Vector3 mDropPosition{0, 0, -9.5f};
+    float mTabletTime{};
+    bool mShadowFallen{};
     int mBeastCount{};
     toy::kit::TargetHandle mBeast;
     void OnCharactersPlaced() override;

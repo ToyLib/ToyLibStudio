@@ -54,6 +54,26 @@ void VillageScene::BindObjectiveText()
     {
         const auto& phase = Phases().Current();
         const auto& goals = Phases().Objectives();
+        if (phase == "BlackTablet")
+        {
+            if (mNightView)
+            {
+                return "黒い木札の割れ目に、金色の紋が……。";
+            }
+            if (NearTablet())
+            {
+                return "［" + ButtonLabel(toy::Button::A) + "］黒い木札を拾う";
+            }
+            return "犬丸「桃太郎！　影が消えたあとに、何か落ちてるよ！」";
+        }
+        if (phase == "TabletMemory")
+        {
+            return {};
+        }
+        if (phase == "EldersSilent")
+        {
+            return "割れた黒い木札には、師匠の杖と同じ紋が刻まれていた。";
+        }
         if (phase == "Dusk")
         {
             return "……ひぐらしの声が、やんだ。";
@@ -96,7 +116,7 @@ void VillageScene::BindObjectiveText()
             if (phase == "SealPurified")
             {
                 return mBeast.Resolve() && !mBeast.Resolve()->IsDefeated()
-                    ? "霧が晴れた！　残った影の獣を倒そう" : "犬丸「もう、あの影の匂いはしないよ！」";
+                    ? "お婆さん「もう影は蘇らんよ。今じゃ、桃太郎！」" : "犬丸「もう、あの影の匂いはしないよ！」";
             }
             if (mRevealTime > 0.f)
             {

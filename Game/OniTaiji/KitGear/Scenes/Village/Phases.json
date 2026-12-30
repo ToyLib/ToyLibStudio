@@ -313,7 +313,31 @@
     "SealPurified": {
       "time": {"hour": 21, "minute": 0},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present"},
-      "spawners": {"ShadowRift": "Paused"}
+      "spawners": {"ShadowRift": "Once"},
+      "transitions": [
+        {"event": "OniTaiji.ShadowCleared", "next": "BlackTablet"}
+      ]
+    },
+    "BlackTablet": {
+      "time": {"hour": 21, "minute": 0},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present"},
+      "transitions": [
+        {"event": "OniTaiji.TabletFound", "next": "TabletMemory"}
+      ]
+    },
+    "TabletMemory": {
+      "time": {"hour": 21, "minute": 0},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present"},
+      "events": [
+        {"trigger": "PhaseStart", "scenario": "BlackTablet", "delay": 0.2}
+      ],
+      "transitions": [
+        {"event": "Scenario.Finished", "filter": {"eventID": "BlackTablet"}, "next": "EldersSilent"}
+      ]
+    },
+    "EldersSilent": {
+      "time": {"hour": 21, "minute": 0},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present"}
     },
     "ShadowWarning": {
       "events": [

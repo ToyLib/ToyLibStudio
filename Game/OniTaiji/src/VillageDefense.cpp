@@ -3,11 +3,100 @@
 #include "Engine/Core/Application.h"
 #include "Graphics/Light/PointLightComponent.h"
 #include "Graphics/Mesh/PrimitiveComponent.h"
+#include "KitGameplay/MovementUtil.h"
+#include <cmath>
 #include <algorithm>
 #include <utility>
 
 namespace onitaiji
 {
+
+bool VillageScene::NearTablet() const
+{
+    return mPlayer && !mPlayer->IsDefeated() && mTablet.Resolve() &&
+           toy::kit::NearXZ(mPlayer->GetPosition(), mDropPosition, 2.8f);
+}
+
+void VillageScene::InspectTablet()
+{
+    // 手に取った札を正面から映す。桃太郎がカメラと札の間に入らないようにする。
+    const auto focus = mPlayer->GetPosition() + Vector3(0, 1.8f, 1.f);
+    auto* tag = mTablet.Resolve();
+    tag->SetPosition(focus);
+    tag->SetRotation(Quaternion(Vector3::UnitZ, -.14f));
+    PlayParticle("PeachMemory", focus);
+    mTabletTime = 0.f;
+    mNightView = GetApp()->GetCameraManager()->BeginTemporaryView(focus + Vector3(0, .1f, 2.1f), focus, .25f);
+    if (!mNightView)
+    {
+        tag->DestroyActor();
+        EmitSignal("OniTaiji.TabletFound");
+    }
+}
+
+void VillageScene::UpdateTablet(float dt)
+{
+    if (mNightView)
+    {
+        auto* camera = GetApp()->GetCameraManager();
+        camera->UpdateTemporaryView(mNightView, dt);
+        mTabletTime += dt;
+        if (mTabletTime >= 1.6f)
+        {
+            camera->CancelTemporaryView(mNightView);
+            mNightView = 0;
+            if (auto* tag = mTablet.Resolve())
+            {
+                tag->DestroyActor();
+            }
+            EmitSignal("OniTaiji.TabletFound");
+        }
+        return;
+    }
+    auto* tag = mTablet.Resolve();
+    if (!tag)
+    {
+        mDropPosition.y = 0.f;
+        if (!SnapToTop(mDropPosition))
+        {
+            mDropPosition = mPlayer->GetPosition();
+        }
+        tag = CreateActor<toy::Actor>();
+        mTablet = tag->GetHandle();
+        mTabletTime = 0.f;
+        const Vector3 wood(.055f, .028f, .023f);
+        const Vector3 gold(1.f, .68f, .21f);
+        auto box = [tag](Vector3 size, Vector3 offset, Vector3 color)
+        {
+            auto* part = tag->CreateComponent<toy::PrimitiveComponent>();
+            part->SetBox(size);
+            part->SetLocalPositon(offset);
+            part->SetColor(color);
+            part->SetDrawMode(toy::PrimitiveDrawMode::Unlit);
+        };
+        // 割れた下端と、煤の中にのぞく金の紋。
+        box(Vector3{.66f, .96f, .12f}, Vector3{}, wood);
+        box(Vector3{.22f, .19f, .12f}, Vector3{-.22f, -.57f, 0}, wood);
+        box(Vector3{.16f, .11f, .12f}, Vector3{.05f, -.53f, 0}, wood);
+        box(Vector3{.54f, .035f, .13f}, Vector3{0, .36f, 0}, gold);
+        for (const float x : {-.14f, 0.f, .14f})
+        {
+            auto* bead = tag->CreateComponent<toy::PrimitiveComponent>();
+            bead->SetSphere(.085f);
+            bead->SetLocalPositon(Vector3(x, x == 0.f ? .17f : .025f, 0));
+            bead->SetColor(gold);
+            bead->SetDrawMode(toy::PrimitiveDrawMode::Unlit);
+        }
+        auto* glow = tag->CreateComponent<toy::PointLightComponent>();
+        glow->SetColor(gold);
+        glow->SetIntensity(3.f);
+        glow->SetRadius(3.f);
+        PlayParticle("ShadowBurst", mDropPosition);
+    }
+    mTabletTime += dt;
+    tag->SetPosition(mDropPosition + Vector3(0, .95f + .12f * std::sin(3.f * mTabletTime), 0));
+    tag->SetRotation(Quaternion(Vector3::UnitY, 1.6f * mTabletTime));
+}
 
 void VillageScene::JoinBattle()
 {

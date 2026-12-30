@@ -1,5 +1,7 @@
 {
   "events": [
+    { "name": "OniTaiji.ShadowCleared", "description": "浄化後に影の獣が消えた", "scope": "Phase" },
+    { "name": "OniTaiji.TabletFound", "description": "割れた黒い木札を拾った", "scope": "Phase" },
     { "name": "OniTaiji.ShadowReturned", "description": "影の獣が初めて復活した", "scope": "Phase" },
     { "name": "OniTaiji.PowersKnown", "description": "桃の力を習得済み", "scope": "Phase" },
     { "name": "OniTaiji.SealPurified", "description": "祠の前の印を浄化した", "scope": "Phase" },

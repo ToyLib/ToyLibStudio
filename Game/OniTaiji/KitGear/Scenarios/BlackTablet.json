@@ -1,0 +1,53 @@
+{
+  "eventID": "BlackTablet",
+  "start": "splinter",
+  "nodes": [
+    {
+      "id": "splinter",
+      "text": "煤をぬぐうと、割れた木札の端に\n金色の紋が浮かび上がった。",
+      "next": "staff"
+    },
+    {
+      "id": "staff",
+      "speaker": "桃太郎",
+      "text": "この紋……師匠の杖と同じだ。\nどうして、あの獣がこんなものを？",
+      "next": "warning"
+    },
+    {
+      "id": "warning",
+      "speaker": "お爺さん",
+      "camera": {"position": "GrandfatherEye", "lookAt": {"actor": "Grandfather", "marker": "Camera"}, "duration": 0.5},
+      "text": "桃太郎！　その札の裏を読むでないぞ！",
+      "next": "back"
+    },
+    {
+      "id": "back",
+      "speaker": "桃太郎",
+      "text": "……爺さま。\n裏に字があるって、どうして知ってるの？",
+      "next": "silence"
+    },
+    {
+      "id": "silence",
+      "speaker": "お爺さん",
+      "text": "…………。",
+      "next": "granny"
+    },
+    {
+      "id": "granny",
+      "speaker": "お婆さん",
+      "camera": {"position": "GrandmotherEye", "lookAt": {"actor": "Grandmother", "marker": "Camera"}, "duration": 0.7},
+      "text": "……とうとう、あの人が動き出したんじゃね。",
+      "next": "question"
+    },
+    {
+      "id": "question",
+      "speaker": "桃太郎",
+      "text": "あの人って……師匠のこと？",
+      "next": "end"
+    },
+    {
+      "id": "end",
+      "text": "お婆さんは口をつぐんだ。\nお爺さんの握った手が、かすかに震えていた。"
+    }
+  ]
+}

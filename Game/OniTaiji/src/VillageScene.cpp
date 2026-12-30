@@ -36,11 +36,30 @@ void VillageScene::DefineWorld()
         {
             toy::kit::FaceTowardPointXZ(*mPlayer, beast.GetPosition());
         }
+        mShadowFallen = false;
+        mDropPosition = beast.GetPosition();
         mBeast = beast.GetTargetHandle();
         PlayParticle("ShadowBurst", beast.GetPosition());
     });
+    ConnectSlot(toy::kit::Events::Character::Died, [this](const toy::kit::Event& event)
+    {
+        if (event.source.definitionId == "ShadowBeast" && event.source.instanceId == mBeast.InstanceId())
+        {
+            mShadowFallen = true;
+        }
+    });
     SetPhaseScenarioPlayer([this](const std::string& scenario)
     {
+        if (scenario == "BlackTablet")
+        {
+            if (!Dialogue() || !Dialogue()->Play(scenario, {"Grandfather", PlacedPrefab("Grandfather")},
+                                                {"Grandmother", PlacedPrefab("Grandmother")}))
+            {
+                toy::LogError("Village: cannot play BlackTablet");
+                RequestChange("Title");
+            }
+            return;
+        }
         if (scenario == "VillageOath")
         {
             PlayOath(scenario);
@@ -160,7 +179,16 @@ void VillageScene::OnCharactersPlaced()
 void VillageScene::ProcessInput(const toy::InputState& input)
 {
     const auto& phase = Phases().Current();
-    if (phase == "Dusk" || phase == "InumaruRun" || phase == "OldFriends" || phase == "PeachSecret" ||
+    if (phase == "BlackTablet" && (mNightView || (input.Pressed(toy::Button::A) && NearTablet())))
+    {
+        ProcessPlayerInput({}, false);
+        if (!mNightView)
+        {
+            InspectTablet();
+        }
+        return;
+    }
+    if (phase == "TabletMemory" || phase == "Dusk" || phase == "InumaruRun" || phase == "OldFriends" || phase == "PeachSecret" ||
         phase == "Unseal" || phase == "TouchStele" || phase == "FourOaths" || phase == "OathBreak" ||
         phase == "AfterOath" || phase == "PromiseKept" || phase == "ShadowWarning")
     {
@@ -179,6 +207,24 @@ void VillageScene::Update(float dt)
     FieldScene::Update(dt);
     if (!mPlayer || mLost || (Dialogue() && Dialogue()->IsPlaying()))
     {
+        return;
+    }
+    if (auto* beast = mBeast.Resolve(); beast && !beast->IsDefeated())
+    {
+        mDropPosition = beast->GetPosition();
+    }
+    if (Phases().Current() == "BlackTablet")
+    {
+        UpdateTablet(dt);
+        return;
+    }
+    if (Phases().Current() == "SealPurified" && mShadowFallen)
+    {
+        mTabletTime += dt;
+        if (mTabletTime >= .8f)
+        {
+            EmitSignal("OniTaiji.ShadowCleared");
+        }
         return;
     }
     if (Phases().Current() == "PromiseKept")

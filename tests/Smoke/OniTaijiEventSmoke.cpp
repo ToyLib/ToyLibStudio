@@ -260,8 +260,10 @@ int main(int argc, char** argv)
                 }
                 if (id == "Village")
                 {
-                    CHECK(app.Progress().PeachPowersUnlocked() == (phase == "PeachPowers" || phase == "SealPurified"));
-                    if (phase == "ShadowBattle" || phase == "PeachLesson" || phase == "PeachPowers" || phase == "SealPurified")
+                    const bool afterBattle = phase == "BlackTablet" || phase == "TabletMemory" || phase == "EldersSilent";
+                    const bool unlocked = phase == "PeachPowers" || phase == "SealPurified" || afterBattle;
+                    CHECK(app.Progress().PeachPowersUnlocked() == unlocked);
+                    if (phase == "ShadowBattle" || phase == "PeachLesson" || unlocked)
                     {
                         CHECK(scene->PartyMembers().size() == 2);
                         CHECK(app.Progress().SawRiverMemory());
@@ -1354,17 +1356,55 @@ int main(int argc, char** argv)
         CHECK(seal->IsVisible());
         usePower(toy::Button::DPadRight);
         CHECK(seal->IsVisible() && village->Phases().Current() == "PeachPowers");
+        const auto drop = revived.Resolve()->GetPosition();
+        if (!first)
+        {
+            // 復活待ちの間に浄化しても、すでに倒した場所から木札を拾える。
+            revived.Resolve()->ReceiveHit({{"damage", 10000}});
+            for (int i = 0; i < 30; ++i)
+            {
+                step();
+            }
+            CHECK(enemies().empty());
+        }
         hero->SetPosition(Vector3(0, 0, -15));
         usePower(toy::Button::DPadRight);
         CHECK(!seal->IsVisible() && village->Phases().Current() == "SealPurified");
         CHECK(app.Items().Count("Peach") == 3);
         CHECK(village->PlacedActor("StoneLantern1").Resolve()->GetComponent<toy::PointLightComponent>()->IsEnabled());
-        revived.Resolve()->ReceiveHit({{"damage",10000}});
+        if (first)
+        {
+            CHECK(revived.Resolve() && !revived.Resolve()->IsDefeated());
+            revived.Resolve()->ReceiveHit({{"damage", 10000}});
+        }
         for (int i = 0; i < 180; ++i)
         {
             step();
             CHECK(enemies().empty());
         }
+        CHECK(village->Phases().Current() == "BlackTablet");
+        hero->SetPosition(Vector3(0, 0, 12));
+        confirm();
+        CHECK(village->Phases().Current() == "BlackTablet" && !ui->IsGamePaused());
+        hero->SetPosition(drop);
+        step();
+        CHECK(village->Hud().Text("Objective")->GetText().find("木札を拾う") != std::string::npos);
+        confirm();
+        CHECK(app.GetCameraManager()->HasTemporaryView());
+        CHECK(village->Hud().Text("Objective")->GetText().find("金色の紋") != std::string::npos);
+        for (int i = 0; i < 60 && !ui->IsGamePaused(); ++i)
+        {
+            step();
+        }
+        CHECK(village->Phases().Current() == "TabletMemory" && ui->IsGamePaused());
+        for (int i = 0; i < 150 && ui->IsGamePaused(); ++i)
+        {
+            confirm();
+        }
+        step();
+        CHECK(village->Phases().Current() == "EldersSilent" && !ui->IsGamePaused());
+        CHECK(enemies().empty() && app.Items().Count("Peach") == 3);
+        CHECK(village->Hud().Text("Objective")->GetText().find("師匠の杖") != std::string::npos);
         hero->ReceiveHit({{"damage",10000}});
         retryStage("PromiseKept");
         village = dynamic_cast<onitaiji::VillageScene*>(flow.CurrentScene());

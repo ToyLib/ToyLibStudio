@@ -46,6 +46,7 @@
     {"id": "OathPin", "position": [-1, 2.6, -10.6]},
     {"id": "OathMaster", "position": [0.6, 3.2, -10.8]},
     {"id": "OathOni", "position": [-0.5, 5.2, -9.7]},
+    {"id": "GrandfatherEye", "position": [-5, 2.8, 4]},
     {"id": "GrandmotherEye", "position": [5, 2.8, 4]},
     {"id": "ShrineApproach", "position": [0, 0, -15]},
     {"id": "BarkEye", "position": [5, 3.4, -7]},

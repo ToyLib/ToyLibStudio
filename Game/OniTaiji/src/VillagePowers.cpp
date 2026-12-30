@@ -117,7 +117,7 @@ void VillageScene::UsePeach(const toy::InputState& input)
         }
         SetLanterns(0);
         EmitSignal("OniTaiji.SealPurified");
-        mPeachHint = "山岳の桃が印を浄化した。もう影の獣は復活しない！";
+        mPeachHint = mShadowFallen ? "山岳の桃が印を浄化した！" : "犬丸「桃太郎、見て！　獣の影が薄くなってる！」";
     }
     mCooldowns[index] = kCooldownSeconds[index];
 }

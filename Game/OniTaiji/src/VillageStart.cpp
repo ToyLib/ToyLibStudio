@@ -12,7 +12,7 @@ constexpr std::string_view kStory[]{
     "Home", "FindShrine", "OldPromise", "HomeAgain", "Dusk", "InumaruRun", "BeyondShrine",
     "AskElders", "OldFriends", "PeachSecret", "NightShrine", "Unseal", "Stele", "TouchStele",
     "FourOaths", "OathBreak", "AfterOath", "PromiseKept", "ShadowWarning", "ShadowBattle",
-    "PeachLesson", "PeachPowers", "SealPurified"
+    "PeachLesson", "PeachPowers", "SealPurified", "BlackTablet", "TabletMemory", "EldersSilent"
 };
 
 bool Reached(std::string_view phase, std::string_view checkpoint)
@@ -79,7 +79,7 @@ void VillageScene::RestoreVillage()
         ShowOath(true);
         HoldOath();
     }
-    if (Reached(phase, "ShadowWarning") && phase != "SealPurified")
+    if (Reached(phase, "ShadowWarning") && !Reached(phase, "SealPurified"))
     {
         SetLanterns(3);
         if (!StartMist())
