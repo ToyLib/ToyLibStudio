@@ -1,0 +1,47 @@
+{
+  "eventID": "PeachResonance",
+  "start": "pulse",
+  "nodes": [
+    {
+      "id": "pulse",
+      "speaker": "桃太郎",
+      "text": "犬丸、見て！　三つの桃が……。\nまるで、ひとつの心臓みたいに脈打ってる。",
+      "next": "sky"
+    },
+    {
+      "id": "sky",
+      "speaker": "犬丸",
+      "text": "光が空へ……。あっ、どれも海の向こうへ伸びていくぞ！\nあっちは、鬼ヶ島だ！",
+      "next": "crack"
+    },
+    {
+      "id": "crack",
+      "speaker": "桃太郎",
+      "text": "……ぱきっ、って。今、懐の中で……。\n祠で拾った黒い木札に、ひびが入ってる！",
+      "next": "voice"
+    },
+    {
+      "id": "voice",
+      "speaker": "師匠の声",
+      "text": "……ようやく、三つ揃ったか。",
+      "next": "call"
+    },
+    {
+      "id": "call",
+      "speaker": "桃太郎",
+      "text": "師匠！？　どこにいるの？\n師匠、返事をしてよ！",
+      "next": "wind"
+    },
+    {
+      "id": "wind",
+      "speaker": "犬丸",
+      "text": "……桃太郎、風下に回ってくれ。\nこの匂い……祠から噴き出した、あの黒い霧だ。",
+      "next": "home"
+    },
+    {
+      "id": "home",
+      "speaker": "犬丸",
+      "text": "村の方からだ！　桃太郎、急いで戻ろう！"
+    }
+  ]
+}

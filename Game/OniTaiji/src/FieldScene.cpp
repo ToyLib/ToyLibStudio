@@ -200,6 +200,12 @@ void FieldScene::UnloadScene()
 
 void FieldScene::Update(float deltaTime)
 {
+    // 守護獣の会話用カメラが完全に復帰してから、次の会話を開始する。
+    if (mResonancePending && Dialogue() && !Dialogue()->IsPlaying())
+    {
+        StartResonance();
+        return;
+    }
     if (mPeachNotice > 0.f)
     {
         mPeachNotice -= deltaTime;

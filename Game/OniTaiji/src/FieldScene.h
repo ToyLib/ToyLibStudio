@@ -48,6 +48,8 @@ private:
     bool CanUsePeaches();
     void UpdatePeachPowers(float dt);
     bool ShowGuardian();
+    bool mResonancePending{};
+    void StartResonance();
     void RevealSeal(bool visible);
     void UsePeach(const toy::InputState& input);
     void BindCommandBar();

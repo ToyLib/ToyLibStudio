@@ -301,6 +301,9 @@
     }
   ],
   "staticObjects": [
+    {"type": "Object/MemoryPeach", "targetId": "FieldGlow", "position": [0, 0, 0], "onTop": false},
+    {"type": "Object/MemoryPeach", "targetId": "SnowGlow", "position": [0, 0, 0], "onTop": false},
+    {"type": "Object/MemoryPeach", "targetId": "MountainGlow", "position": [0, 0, 0], "onTop": false},
     {"type": "Object/ShadowSeal", "targetId": "ShadowSeal", "position": [0, 0, -11], "onTop": true},
     {"type": "Object/MeadowRidge", "position": [0, -1, 0], "onTop": false},
     {"type": "Object/SacredRoot", "position": [0, 0, -32], "onTop": true, "targetId": "LifeTree", "scale": 1.42},

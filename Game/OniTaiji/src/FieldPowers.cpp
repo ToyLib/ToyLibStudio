@@ -4,6 +4,8 @@
 #include "KitGameplay/MovementUtil.h"
 #include "Graphics/Light/PointLightComponent.h"
 #include "Graphics/Mesh/MeshComponent.h"
+#include "Graphics/Mesh/PrimitiveComponent.h"
+#include <cmath>
 #include <algorithm>
 
 namespace onitaiji
@@ -11,6 +13,77 @@ namespace onitaiji
 
 namespace
 {
+constexpr std::array kGlowIds{"FieldGlow", "SnowGlow", "MountainGlow"};
+const std::array kGlowColors{Vector3(.26f, 1.f, .38f), Vector3(.42f, .78f, 1.f), Vector3(1.f, .23f, .08f)};
+
+// 会話でフィールドが停止している間も、三つの桃だけ同じ拍子で光らせる。
+class ResonanceActor final : public toy::Actor
+{
+public:
+    ResonanceActor(toy::Application* app, Vector3 center, std::array<toy::ActorHandle, 3> peaches)
+        : Actor(app), mCenter(center), mPeaches(peaches)
+    {
+        SetUpdateWhilePaused(true);
+        for (std::size_t i = 0; i < mPeaches.size(); ++i)
+        {
+            auto* peach = mPeaches[i].Resolve();
+            auto* mesh = peach->GetComponent<toy::MeshComponent>();
+            mesh->SetContourColor(kGlowColors[i]);
+            mesh->SetContourFactor(1.08f);
+            auto* light = peach->CreateComponent<toy::PointLightComponent>();
+            light->SetColor(kGlowColors[i]);
+            light->SetRadius(4.f);
+            light->SetEnabled(false);
+            auto* ray = peach->CreateComponent<toy::PrimitiveComponent>();
+            ray->SetCylinder(.045f, 24.f);
+            ray->SetLocalPositon(Vector3(0, 12.f, 0));
+            ray->SetColor(kGlowColors[i]);
+            ray->SetDrawMode(toy::PrimitiveDrawMode::Unlit);
+            ray->SetVisible(false);
+        }
+    }
+
+    void OnUpdate(float dt) override
+    {
+        mTime += dt;
+        const float pulse = .5f + .5f * std::sin(mTime * 5.f);
+        for (std::size_t i = 0; i < mPeaches.size(); ++i)
+        {
+            const float rise = std::clamp((mTime - .28f * i) / .8f, 0.f, 1.f);
+            auto* peach = mPeaches[i].Resolve();
+            if (!peach || rise <= 0.f)
+            {
+                continue;
+            }
+            peach->SetPosition(mCenter + Vector3((static_cast<float>(i) - 1.f) * 1.1f,
+                1.25f + rise * (1.1f + .14f * pulse + (i == 1 ? .45f : 0.f)), 0));
+            peach->SetScale(rise * (.67f + .1f * pulse));
+            peach->GetComponent<toy::MeshComponent>()->SetVisible(true);
+            auto* light = peach->GetComponent<toy::PointLightComponent>();
+            light->SetEnabled(true);
+            light->SetIntensity(rise * (2.f + 4.f * pulse));
+            peach->GetComponent<toy::PrimitiveComponent>()->SetVisible(mTime > 1.6f);
+        }
+    }
+
+    void Finish()
+    {
+        for (const auto& handle : mPeaches)
+        {
+            if (auto* peach = handle.Resolve())
+            {
+                peach->DestroyActor();
+            }
+        }
+        DestroyActor();
+    }
+
+private:
+    Vector3 mCenter{};
+    std::array<toy::ActorHandle, 3> mPeaches{};
+    float mTime{};
+};
+
 constexpr float kPurifyRadius{4.f};
 constexpr float kRevealDuration{12.f};
 constexpr std::array kPowerKeys{toy::Button::DPadLeft, toy::Button::DPadUp, toy::Button::DPadRight};
@@ -30,6 +103,21 @@ void FieldScene::OnCharactersPlaced()
         }
         actor->SetVisible(false);
         actor->SetCollisionEnabled(false);
+    }
+    if (mGuardian)
+    {
+        for (const auto* id : kGlowIds)
+        {
+            auto* peach = PlacedActor(id).Resolve();
+            auto* mesh = peach ? peach->GetComponent<toy::MeshComponent>() : nullptr;
+            if (!mesh)
+            {
+                toy::LogError("%s: missing %s", GetSceneID(), id);
+                RequestChange("Title");
+                return;
+            }
+            mesh->SetVisible(false);
+        }
     }
     // 第一幕でも同じ配置を読むため、印と光は最初に隠す。
     if (mGuardian && !PrepareSeal() && Phases().Current() == "Revisit")
@@ -112,7 +200,7 @@ bool FieldScene::ShowGuardian()
             }
         }
         PlacedActor("ShadowSeal").Resolve()->GetComponent<toy::PointLightComponent>()->SetEnabled(false);
-        mProgress->Purify(mGuardian->id);
+        mResonancePending = mProgress->Purify(mGuardian->id);
         mPeachHint = mGuardian->message;
         mHintTime = 3.f;
     };
@@ -150,6 +238,48 @@ bool FieldScene::ShowGuardian()
     light->SetEnabled(true);
     PlayParticle(mGuardian->particle, spot);
     return true;
+}
+
+void FieldScene::StartResonance()
+{
+    mResonancePending = false;
+    const auto dog = PlacedPrefab("InumaruCompanion");
+    auto* companion = dog.Resolve();
+    if (!companion || !mPlayer)
+    {
+        toy::LogError("%s: missing resonance cast", GetSceneID());
+        RequestChange("Title");
+        return;
+    }
+    const auto spot = PlacedActor("ShadowSeal").Resolve()->GetPosition();
+    auto ground = spot;
+    if (SnapToTop(ground))
+    {
+        companion->SetPosition(ground);
+    }
+    const auto center = (mPlayer->GetPosition() + companion->GetPosition()) * .5f;
+    std::array<toy::ActorHandle, 3> peaches;
+    for (std::size_t i = 0; i < peaches.size(); ++i)
+    {
+        peaches[i] = PlacedActor(kGlowIds[i]);
+    }
+    auto* effect = CreateActor<ResonanceActor>(center, peaches);
+    const auto finish = [this, handle = effect->GetHandle()]()
+    {
+        if (auto* actor = handle.Resolve())
+        {
+            static_cast<ResonanceActor*>(actor)->Finish();
+        }
+        mProgress->ReturnHome();
+        mHintTime = 0.f;
+    };
+    if (!Dialogue()->Play("PeachResonance", {"Momotaro", mPlayer->GetTargetHandle()},
+                          {"InumaruCompanion", dog}, finish,
+                          {.sideDistance = 6.f, .towardFirst = 1.f, .eyeHeight = 1.5f, .targetHeight = 1.9f}))
+    {
+        toy::LogError("%s: cannot play PeachResonance", GetSceneID());
+        finish();
+    }
 }
 
 void FieldScene::RevealSeal(bool visible)

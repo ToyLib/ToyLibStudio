@@ -25,19 +25,25 @@ public:
     void UnlockRevisits() { mCanRevisit = true; }
 
     bool IsPurified(Guardian region) const { return mPurified.contains(region); }
-    void Purify(Guardian region) { mPurified.insert(region); }
+    bool AllPurified() const { return mPurified.size() == kGuardians.size(); }
+    bool Purify(Guardian region) { return mPurified.insert(region).second && AllPurified(); }
+    bool ReturningHome() const { return mReturningHome; }
+    void ReturnHome() { mReturningHome = true; }
+    void ArriveHome() { mReturningHome = false; }
 
     void Clear()
     {
         mRecruits.Clear();
         mPeaches.clear();
         mPurified.clear();
+        mReturningHome = false;
         mCanRevisit = false;
         mSawRiverMemory = false;
         mPeachPowersUnlocked = false;
     }
 
 private:
+    bool mReturningHome{};
     bool mCanRevisit{};
     bool mSawRiverMemory{};
     bool mPeachPowersUnlocked{};

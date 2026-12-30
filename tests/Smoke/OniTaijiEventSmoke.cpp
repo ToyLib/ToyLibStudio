@@ -15,6 +15,7 @@
 #include "KitScene/SceneLayoutDocument.h"
 #include "Graphics/Mesh/MeshComponent.h"
 #include "Graphics/Mesh/SkeletalMeshComponent.h"
+#include "Graphics/Mesh/PrimitiveComponent.h"
 #include "Asset/Geometry/Mesh.h"
 #include "Graphics/Sprite/TextSpriteComponent.h"
 #include "Graphics/Light/SpotLightComponent.h"
@@ -921,7 +922,8 @@ int main(int argc, char** argv)
         std::cout << "Invalid village fallback passed" << std::endl;
         return 0;
     }
-    if (mode == "--village" || mode == "--village-reverse")
+    if (mode == "--village" || mode == "--village-reverse" ||
+        mode == "--village-field-last" || mode == "--village-snow-last")
     {
         openTitle(toy::Button::A, 1);
         ready();
@@ -975,7 +977,7 @@ int main(int argc, char** argv)
                 walk(0, 3);
             }
         };
-        const bool first = mode == "--village";
+        const bool first = mode != "--village-reverse";
         walk(0, 3);
         greet(first);
         CHECK(village->Phases().Current() == "Home");
@@ -1503,6 +1505,12 @@ int main(int argc, char** argv)
                 CHECK(app.Items().Count("Peach") == 3 && app.Progress().HasAllPeaches());
                 CHECK(enemies().empty() && scene->DropPlacements().empty());
                 CHECK(!scene->PlacedPrefab("Master").Resolve());
+                if (destination == "Village" && app.Progress().AllPurified())
+                {
+                    CHECK(!app.Progress().ReturningHome());
+                    scene->Hud().UpdateValues();
+                    CHECK(scene->Hud().Text("Objective")->GetText().find("村に戻った") != std::string::npos);
+                }
                 if (destination != "Village")
                 {
                     checkParty({"Momotaro", "InumaruCompanion"});
@@ -1545,9 +1553,34 @@ int main(int argc, char** argv)
                     usePower(toy::Button::DPadRight);
                     CHECK(ui->IsGamePaused() && app.GetCameraManager()->HasTemporaryView());
                     CHECK(guardian->GetScale() > scale && (!guest || skin->IsVisible()));
-                    for (int frame = 0; frame < 240 && ui->IsGamePaused(); ++frame)
+                    const bool last = visited.size() == 3;
+                    for (int frame = 0; frame < 240 && ui->IsGamePaused() && !app.Progress().AllPurified(); ++frame)
                     {
                         confirm();
+                    }
+                    step();
+                    CHECK(app.Progress().AllPurified() == last);
+                    if (last)
+                    {
+                        CHECK(ui->IsGamePaused() && !app.Progress().ReturningHome());
+                        for (int frame = 0; frame < 2.f / stepTime; ++frame)
+                        {
+                            step();
+                        }
+                        for (const auto* id : {"FieldGlow", "SnowGlow", "MountainGlow"})
+                        {
+                            auto* glow = scene->PlacedActor(id).Resolve();
+                            CHECK(glow && glow->GetComponent<toy::MeshComponent>()->IsVisible());
+                            CHECK(glow->GetComponent<toy::PrimitiveComponent>()->IsVisible());
+                        }
+                        for (int frame = 0; frame < 240 && ui->IsGamePaused(); ++frame)
+                        {
+                            confirm();
+                        }
+                        step();
+                        scene->Hud().UpdateValues();
+                        CHECK(app.Progress().ReturningHome());
+                        CHECK(scene->Hud().Text("Objective")->GetText().find("村へ戻ろう") != std::string::npos);
                     }
                     CHECK(!ui->IsGamePaused() && !app.GetCameraManager()->HasTemporaryView());
                     CHECK(guardian->GetScale() == scale && (!guest || !skin->IsVisible()));
@@ -1559,19 +1592,36 @@ int main(int argc, char** argv)
                     CHECK(scene->Phases().Current() == "Revisit");
                 }
             };
-            // 四地点の全方向を実際のポーズメニューから巡る。
-            travel(1, "Field");
-            travel(1, "Snow");
-            travel(2, "Mountain");
-            travel(1, "Field");
-            travel(2, "Mountain");
-            travel(2, "Snow");
-            travel(1, "Field");
-            travel(3, "Village");
-            travel(2, "Snow");
-            travel(3, "Village");
-            travel(3, "Mountain");
-            travel(3, "Village");
+            if (mode == "--village-field-last")
+            {
+                travel(2, "Snow");
+                travel(2, "Mountain");
+                travel(1, "Field");
+                travel(3, "Village");
+            }
+            else if (mode == "--village-snow-last")
+            {
+                travel(3, "Mountain");
+                travel(1, "Field");
+                travel(1, "Snow");
+                travel(3, "Village");
+            }
+            else
+            {
+                // 四地点の全方向を実際のポーズメニューから巡る。
+                travel(1, "Field");
+                travel(1, "Snow");
+                travel(2, "Mountain");
+                travel(1, "Field");
+                travel(2, "Mountain");
+                travel(2, "Snow");
+                travel(1, "Field");
+                travel(3, "Village");
+                travel(2, "Snow");
+                travel(3, "Village");
+                travel(3, "Mountain");
+                travel(3, "Village");
+            }
         }
         else
         {

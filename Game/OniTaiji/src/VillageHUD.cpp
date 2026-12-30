@@ -88,6 +88,10 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "RevisitLands")
         {
+            if (mProgress->AllPurified())
+            {
+                return "村に戻った　犬丸と村の様子を確かめよう";
+            }
             return "草原・雪原・山岳をもう一度巡ろう　［" + ButtonLabel(toy::Button::Start) + "］行き先を選ぶ";
         }
         if (phase == "Dusk")

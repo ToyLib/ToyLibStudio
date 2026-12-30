@@ -25,6 +25,10 @@ void FieldScene::BindObjectiveText()
             const std::string_view scene = GetSceneID();
             const std::string area = scene == "Field" ? "草原" : scene == "Snow" ? "雪原" : "山岳";
             const auto travel = "　［" + ButtonLabel(toy::Button::Start) + "］移動・帰村";
+            if (mProgress->ReturningHome())
+            {
+                return "犬丸と村へ戻ろう　［" + ButtonLabel(toy::Button::Start) + "］村へ帰る";
+            }
             if (mHintTime > 0.f)
             {
                 return mPeachHint;

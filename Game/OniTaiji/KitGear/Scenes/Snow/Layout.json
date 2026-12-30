@@ -170,6 +170,9 @@
     }
   ],
   "staticObjects": [
+    {"type": "Object/MemoryPeach", "targetId": "FieldGlow", "position": [0, 0, 0], "onTop": false},
+    {"type": "Object/MemoryPeach", "targetId": "SnowGlow", "position": [0, 0, 0], "onTop": false},
+    {"type": "Object/MemoryPeach", "targetId": "MountainGlow", "position": [0, 0, 0], "onTop": false},
     {"type": "Object/ShadowSeal", "targetId": "ShadowSeal", "position": [0, 0, -16], "onTop": true},
     {"type": "Object/WinterRidge", "position": [0, -2, 0], "onTop": false},
     {"type": "Object/SnowGate", "position": [0, 0, -32], "onTop": true, "targetId": "MemoryGate", "scale": 1.35},

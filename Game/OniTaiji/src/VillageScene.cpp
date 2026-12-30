@@ -19,6 +19,7 @@ void VillageScene::DefineWorld()
 {
     if (mProgress->CanRevisit())
     {
+        mProgress->ArriveHome();
         SetInitialPhase("RevisitLands");
     }
     else if (mProgress->SawRiverMemory())

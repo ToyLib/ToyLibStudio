@@ -156,6 +156,9 @@
     }
   ],
   "staticObjects": [
+    {"type": "Object/MemoryPeach", "targetId": "FieldGlow", "position": [0, 0, 0], "onTop": false},
+    {"type": "Object/MemoryPeach", "targetId": "SnowGlow", "position": [0, 0, 0], "onTop": false},
+    {"type": "Object/MemoryPeach", "targetId": "MountainGlow", "position": [0, 0, 0], "onTop": false},
     {"type": "Object/ShadowSeal", "targetId": "ShadowSeal", "position": [0, 0, -33], "onTop": true},
     {"type": "Object/Beacon", "playSoundOnSpawn": false, "targetId": "LowerFire", "onTop": true, "position": [3, 0, 46], "rotation": [0, 0, 0, 1]},
     {"type": "Object/Beacon", "playSoundOnSpawn": false, "targetId": "MiddleFire", "onTop": true, "position": [3, 0, 14], "rotation": [0, 0, 0, 1]},
