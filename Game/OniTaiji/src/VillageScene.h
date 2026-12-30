@@ -20,6 +20,12 @@ public:
     void ProcessInput(const toy::InputState& input) override;
 
 private:
+    static constexpr auto kDog{"InumaruCompanion"};
+    static constexpr std::array kPeaches{"FieldGlow", "SnowGlow", "MountainGlow"};
+    static constexpr float kSealBreak{3.5f};
+    static constexpr float kRiseEnd{kSealBreak + 3.f};
+    static constexpr float kReturnView{kRiseEnd + 2.f};
+
     void OnLayoutLoaded() override;
     void UpdateMist(float dt);
     void UpdatePeachPowers(float dt);

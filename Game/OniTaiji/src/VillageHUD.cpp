@@ -1,0 +1,163 @@
+#include "VillageScene.h"
+#include "Utils/Log.h"
+#include "KitGameplay/MovementUtil.h"
+#include <algorithm>
+#include <cmath>
+
+namespace onitaiji
+{
+
+namespace
+{
+constexpr std::array kPowerNames{"← 生命", "↑ 記憶", "→ 破邪"};
+}
+
+void VillageScene::BindObjectiveText()
+{
+    // 祖父母の両方に話を聞く各段階の目標を確認する。
+    const auto& phases = Phases().Desc().phases;
+    for (const auto* phase : {"Home", "OldPromise", "AskElders"})
+    {
+        const auto state = phases.find(phase);
+        for (const auto* id : {"Grandfather", "Grandmother"})
+        {
+            if (state == phases.end() || std::ranges::none_of(state->second.transitions,
+                [id](const auto& transition) { return transition.objective == id; }))
+            {
+                toy::LogError("Village: missing objective %s/%s", phase, id);
+                RequestChange("Title");
+                return;
+            }
+        }
+    }
+
+    Hud().BindText("PeachKeys", [this]() -> std::string
+    {
+        const auto& phase = Phases().Current();
+        if ((phase != "PeachPowers" && phase != "SealPurified") || mLost)
+        {
+            return {};
+        }
+        std::string keys;
+        for (std::size_t i = 0; i < kPowerNames.size(); ++i)
+        {
+            keys += kPowerNames[i];
+            if (mCooldowns[i] > 0.f)
+            {
+                keys += " " + std::to_string(static_cast<int>(std::ceil(mCooldowns[i]))) + "秒";
+            }
+            keys += "　　";
+        }
+        return keys;
+    });
+    Hud().BindText("Objective", [this]() -> std::string
+    {
+        const auto& phase = Phases().Current();
+        const auto& goals = Phases().Objectives();
+        if (phase == "Dusk")
+        {
+            return "……ひぐらしの声が、やんだ。";
+        }
+        if (phase == "BeyondShrine")
+        {
+            return "犬丸を追って、祠の奥から清流へ向かおう";
+        }
+        if (phase == "HomeAgain")
+        {
+            return "故郷の村　帰郷の章を終えた　自由に散策しよう";
+        }
+        if (phase == "OldFriends")
+        {
+            if (mNightTime >= 9.f)
+            {
+                return "……祠の紋が、桃の光に応えている。";
+            }
+            if (mNightTime >= 4.f)
+            {
+                return "桃太郎「袋の中が、あったかい……！」";
+            }
+            return "桃太郎「親友だったのに……どうして師匠はぼくに鬼退治を？」";
+        }
+        if (phase == "Unseal")
+        {
+            return mUnsealTime < kSealBreak ? "三つの桃の光が、ひとつの紋に重なる……。"
+                                            : "封印が解け、石段の奥から古い石碑がせり上がる。";
+        }
+        if (phase == "AfterOath")
+        {
+            return "桃太郎「刀を取らずにすむ道……じゃあ、どうしてぼくに剣を？」";
+        }
+        if (phase == "PeachPowers" || phase == "SealPurified")
+        {
+            if (mHintTime > 0.f)
+            {
+                return mPeachHint;
+            }
+            if (phase == "SealPurified")
+            {
+                return mBeast.Resolve() && !mBeast.Resolve()->IsDefeated()
+                    ? "霧が晴れた！　残った影の獣を倒そう" : "犬丸「もう、あの影の匂いはしないよ！」";
+            }
+            if (mRevealTime > 0.f)
+            {
+                return "祠の前の印に近づき、右で浄化しよう　残り" +
+                    std::to_string(static_cast<int>(std::ceil(mRevealTime))) + "秒";
+            }
+            return "三つの桃の力　上で祠の前に隠れた印を探そう";
+        }
+        if (phase == "ShadowBattle" || phase == "PeachLesson")
+        {
+            if (mBeastCount > 0 && (!mBeast.Resolve() || mBeast.Resolve()->IsDefeated()))
+            {
+                return "……倒したはずの影が、また霧の中に集まっていく。";
+            }
+            return mBeastCount > 1 ? "犬丸「また出てきた！　桃太郎、あの霧からだ！」"
+                                   : "犬丸と影の獣を倒そう　L2＋B 剣攻撃　L2＋Y 火球";
+        }
+        if (phase == "PromiseKept")
+        {
+            if (mMistTime >= 3.f)
+            {
+                return "祠から黒い霧があふれ、石灯籠の火が消えていく……。";
+            }
+            return "桃太郎「羅刹丸は……ずっとぼくを守ってくれてたんだ」";
+        }
+        if (phase == "Stele")
+        {
+            return "桃太郎「この角……羅刹丸だ。隣の三人は……？」";
+        }
+        if (phase == "NightShrine")
+        {
+            const auto* shrine = PlacedActor("PeachShrine").Resolve();
+            if (shrine && mPlayer && toy::kit::NearXZ(mPlayer->GetPosition(), shrine->GetPosition(), 4.5f))
+            {
+                return "三つの桃が、祠の前で静かに脈打っている。";
+            }
+            return "三つの桃を持って、光の柱が立つ祠へ向かおう";
+        }
+        if (phase == "Home" || phase == "OldPromise" || phase == "AskElders")
+        {
+            if (auto it = goals.find("Grandfather"); it != goals.end() && it->second.Complete())
+            {
+                return "井戸のそばのお婆さんに話しかけよう";
+            }
+            if (auto it = goals.find("Grandmother"); it != goals.end() && it->second.Complete())
+            {
+                return "茅葺きの家の前のお爺さんに話しかけよう";
+            }
+            if (phase == "AskElders")
+            {
+                return "師匠と羅刹丸のことを、お爺さんとお婆さんに聞こう";
+            }
+            return phase == "Home" ? "故郷の村　お爺さんとお婆さんにただいまを言おう"
+                                   : "師匠と同じ桃の紋だ……　二人に話を聞いてみよう";
+        }
+        if (phase == "FindShrine")
+        {
+            return "石灯籠をたどり、村の奥の祠を調べよう";
+        }
+        return {};
+    });
+}
+
+} // namespace onitaiji
