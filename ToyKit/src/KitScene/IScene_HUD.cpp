@@ -253,7 +253,12 @@ bool IScene::ShowResult(const ResultDesc& desc)
 
 MessageBoxActor* IScene::CreateHudMessageBox(std::string id, const MessageBoxActor::Desc& desc)
 {
-    auto* box = CreateActor<MessageBoxActor>(desc);
+    auto settings = desc;
+    if (!settings.font && settings.defaultFontPath.empty())
+    {
+        settings.defaultFontPath = StandardUI::FontPath;
+    }
+    auto* box = CreateActor<MessageBoxActor>(settings);
     Hud().BindMessageBox(std::move(id), box);
     return box;
 }
@@ -320,8 +325,7 @@ void IScene::UpdateHud()
             if (!mHudSample)
             {
                 MessageBoxActor::Desc desc;
-                const auto [fontMount, fontRelative] = mApp->GetAssetManager()->SplitPath(desc.defaultFontPath);
-                desc.font = mApp->GetAssetManager()->GetFont(fontMount, fontRelative, 24);
+                desc.font = StandardFont(24);
                 mHudSample = CreateActor<MessageBoxActor>(desc);
             }
             ApplyHudMessageStyle(*mHudSample, sample.rect, sample.style);

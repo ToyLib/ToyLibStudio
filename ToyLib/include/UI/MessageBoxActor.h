@@ -60,10 +60,9 @@ public:
         float       indicatorBobSpeed{6.0f};   // 揺れの速さ（rad/sec）
         
         // ----------------------------
-        // フォント（未指定ならデフォルトを使用）
-        // ----------------------------
+        // font を優先し、未指定なら呼び出し側が指定した論理パスを使う。
         std::shared_ptr<TextFont> font;
-        std::string defaultFontPath{"ToyKit/Font/rounded-mplus-1c-bold.ttf"};
+        std::string defaultFontPath{};
         int defaultFontSize{20};
         
         // ----------------------------
@@ -132,6 +131,7 @@ protected:
     void OnHidden() override;
     
 private:
+    void ApplyFont();
     void ApplyIndicatorStyle();
     void UpdateIndicator(float dt);
 

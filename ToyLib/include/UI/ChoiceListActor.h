@@ -53,10 +53,9 @@ public:
         Vector3 selectedTextColor{Vector3(1.0f, 1.0f, 1.0f)};
 
         // ----------------------------
-        // フォント（未指定ならシステムフォントを使用）
-        // ----------------------------
+        // font を優先し、未指定なら呼び出し側が指定した論理パスを使う。
         std::shared_ptr<TextFont> font;
-        std::string defaultFontPath{"ToyKit/Font/rounded-mplus-1c-bold.ttf"};
+        std::string defaultFontPath{};
         int defaultFontSize{22};
 
         // ----------------------------

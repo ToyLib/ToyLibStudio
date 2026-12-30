@@ -38,7 +38,7 @@ ConfirmDialogActor::ConfirmDialogActor(Application* app, const Desc& desc)
     auto* assets = app->GetAssetManager();
 
     // フォント（未指定ならシステムフォント）
-    if (!mDesc.font)
+    if (!mDesc.font && !mDesc.defaultFontPath.empty())
     {
         const auto [fontMount, fontRelative] = app->GetAssetManager()->SplitPath(mDesc.defaultFontPath);
         mDesc.font = app->GetAssetManager()->GetFont(fontMount, fontRelative, mDesc.defaultFontSize);

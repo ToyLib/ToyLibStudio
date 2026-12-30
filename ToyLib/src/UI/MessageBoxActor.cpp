@@ -34,18 +34,7 @@ MessageBoxActor::MessageBoxActor(Application* app, const Desc& desc)
     // 本文
     mText = CreateComponent<MessageTextComponent>(9001, VisualLayer::UI);
 
-    // フォント（未指定ならデフォルト）
-    if (mDesc.font)
-    {
-        mText->SetFont(mDesc.font);
-    }
-    else
-    {
-        const auto [fontMount, fontRelative] = app->GetAssetManager()->SplitPath(mDesc.defaultFontPath);
-        auto f = app->GetAssetManager()->GetFont(fontMount, fontRelative, mDesc.defaultFontSize);
-        mText->SetFont(f);
-        mDesc.font = f; // 次回以降のために保持（任意）
-    }
+    ApplyFont();
 
     // 色・行間
     mText->SetColor(mDesc.textColor);
@@ -62,6 +51,17 @@ MessageBoxActor::MessageBoxActor(Application* app, const Desc& desc)
     SetEnabled(false);
 }
 
+void MessageBoxActor::ApplyFont()
+{
+    if (!mDesc.font && !mDesc.defaultFontPath.empty())
+    {
+        auto* assets = GetApp()->GetAssetManager();
+        const auto [mount, path] = assets->SplitPath(mDesc.defaultFontPath);
+        mDesc.font = assets->GetFont(mount, path, mDesc.defaultFontSize);
+    }
+    mText->SetFont(mDesc.font);
+}
+
 void MessageBoxActor::ApplyDesc(const Desc& desc)
 {
     mDesc = desc;
@@ -75,18 +75,7 @@ void MessageBoxActor::ApplyDesc(const Desc& desc)
 
     if (mText)
     {
-        if (mDesc.font)
-        {
-            mText->SetFont(mDesc.font);
-        }
-        else
-        {
-            const auto [fontMount, fontRelative] = GetApp()->GetAssetManager()->SplitPath(mDesc.defaultFontPath);
-            auto f = GetApp()->GetAssetManager()->GetFont(fontMount, fontRelative, mDesc.defaultFontSize);
-            mText->SetFont(f);
-            mDesc.font = f;
-        }
-
+        ApplyFont();
         mText->SetColor(mDesc.textColor);
         mText->SetLineGapPx(mDesc.lineGapPx);
     }

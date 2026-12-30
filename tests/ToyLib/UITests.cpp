@@ -38,6 +38,9 @@ struct Screen : UIScreen
 
 void StackAndInput()
 {
+    CHECK(ChoiceListActor::Desc{}.defaultFontPath.empty());
+    CHECK(ConfirmDialogActor::Desc{}.defaultFontPath.empty());
+    CHECK(MessageBoxActor::Desc{}.defaultFontPath.empty());
     Application app;
     auto& stack = *app.GetUIStack();
     Screen pause(&app), dialog(&app);
