@@ -2,29 +2,29 @@
   "fog": {
     "base": {
       "color": [
-        0.83,
-        0.83,
-        0.72
+        0.94,
+        0.82,
+        0.62
       ],
-      "far": 100.0,
-      "near": 33.0
+      "far": 83.0,
+      "near": 23.0
     },
     "distanceScale": 1.0,
     "weatherEnabled": false
   },
   "lighting": {
     "ambient": [
-      0.5,
-      0.5,
-      0.5
+      0.56,
+      0.52,
+      0.47
     ],
     "intensity": 1.0,
     "localLights": [],
     "sun": {
       "diffuse": [
-        0.800000011920929,
-        0.800000011920929,
-        0.800000011920929
+        0.95,
+        0.79,
+        0.58
       ],
       "position": [
         0.0,
@@ -32,9 +32,9 @@
         -20.0
       ],
       "specular": [
-        0.5,
-        0.5,
-        0.5
+        0.35,
+        0.3,
+        0.23
       ],
       "target": [
         0.0,
@@ -53,7 +53,7 @@
   },
   "time": {
     "hour": 16,
-    "minute": 10,
+    "minute": 45,
     "restoreOnExit": false,
     "running": false,
     "scale": 1500.0

@@ -7,11 +7,11 @@ from pathlib import Path
 root=Path(__file__).resolve().parents[3]/'Game/OniTaiji/KitGear'
 bpy.ops.wm.read_factory_settings(use_empty=True)
 rng=random.Random(720)
-colors=dict(grass='91b259',field='b0c66c',moss='739844',path='dbb678',sand='edce91',
-    stone='818380',granite='b3afa1',charcoal='3c3940',cedar='663c29',beam='935434',oak='bf7944',
-    plaster='ffe7b2',straw='b0783e',wheat='d9a956',thatch='87502e',blue='354966',tile='53627d',
-    paper='ffce77',red='c5452a',gold='ffc560',pine='2f6046',leaf='508449',lime='729f45',
-    rose='bd5266',pink='f4889e',petal='ffbbbf',haze='699a8e',peak='91b2aa',water='4a9dba')
+colors=dict(grass='9aa759',field='b0c66c',moss='739844',path='dbb678',sand='edce91',
+    bark='70513c',reed='ae844d',persimmon='db6b29',stone='858172',granite='b3afa1',charcoal='3c3940',cedar='513929',beam='856044',oak='bb8d59',
+    plaster='ffe7b2',straw='bf9457',wheat='dcb578',thatch='886138',blue='354966',dust='c6a96a',
+    paper='ffe8b8',gold='ffc560',pine='2f6046',leaf='508449',lime='729f45',
+    pink='f4889e',petal='ffbbbf',haze='84927b',peak='ada98a',water='4a9dba')
 materials=[]
 for key,h in colors.items():
     mat=bpy.data.materials.new(key)
@@ -88,51 +88,107 @@ def flower(x,y,z,r):
         rock('gold',x+.59*r*sin(a),y+.59*r*cos(a),z,.45*r,.45*r,.13*r,2)
     rock('straw',x,y,z+.1*r,.23*r,.23*r,.12*r)
 
-def roof(y,w,d,rise,tiles=False):
-    length=math.hypot(d/2,rise)
+# 四方に葺き下ろし、軒の切り口、茅、棟包みを別々の面にする。
+def hip(y,w,d,rise,cap,shop=False):
+    rings=[]
+    for width,depth,height in [(w-.28,d-.28,y-.24),(w,d,y+.16),
+                               (w-.24,d-.24,y+.34),(cap,.52,y+rise)]:
+        rings.append([bm.verts.new((sx*width/2,sz*depth/2,height))
+                      for sx,sz in [(-1,-1),(1,-1),(1,1),(-1,1)]])
+    def panel(vertices,color):
+        bm.faces.new(vertices).material_index=list(colors).index(color)
+    panel(rings[0][::-1],'cedar')
+    for a,b,c in zip(rings,rings[1:],['thatch','straw','reed' if shop else 'straw']):
+        for i in range(4):
+            panel([a[i-1],a[i],b[i],b[i-1]],c)
+    panel(rings[-1],'thatch')
+    # 屋根面に沿って長さの違う細い茅の束を散らす。
+    reeds=random.Random(328)
+    for i in range(4):
+        for j in range(40):
+            f=(j+.5)/40
+            a,b=[r[i-1].co.lerp(r[i].co,f) for r in rings[-2:]]
+            start=reeds.uniform(0,.76)
+            end=min(.99,start+reeds.uniform(.09,.44))
+            def point(t):
+                v=a.lerp(b,t)
+                return (v.x,v.z-.006,v.y)
+            pole(reeds.choice(['wheat','reed','thatch']),point(start),point(end),.022,.009,4)
+    box('thatch',0,y+rise+.06,0,cap+.36,.29,.69)
+    pole('straw',(-cap/2-.14,y+rise+.22,0),(cap/2+.14,y+rise+.22,0),.23)
+    for j in range(7):
+        x=(j-3)*cap/6
+        for s in [-1,1]:
+            pole('cedar',(x,y+rise+.45,0),(x,y+rise-.11,s*.48),.045)
+
+def roof(y,w,d,rise):
+    # 板葺きの切妻。棟と押縁に木の色を残す。
     for s in [-1,1]:
         slope=-s*math.atan2(rise,d/2)
-        box('charcoal' if tiles else 'thatch',0,y+rise/2,s*d/4,w,.44,length,slope)
-        box('blue' if tiles else 'straw',0,y+rise/2+.23,s*d/4,w+.06,.28,length,slope)
-        for i in range(int(w*2)):
-            x=-w/2+.25+.5*i
-            pole('tile' if tiles else ('wheat' if i%3 else 'straw'),(x,y+.32,s*d/2),(x,y+rise+.41,0),.113 if tiles else .19)
-        box('cedar',0,y,s*d/2,w,.25,.24)
-    box('charcoal' if tiles else 'cedar',0,y+rise+.47,0,w+.28,.38,.5)
+        length=math.hypot(d/2,rise)
+        box('cedar',0,y+rise/2,s*d/4,w,.23,length,slope)
+        box('bark',0,y+rise/2+.14,s*d/4,w+.04,.12,length,slope)
+        for x in [-w*.47,0,w*.47]:
+            box('beam',x,y+rise/2+.22,s*d/4,.11,.08,length,slope)
+        box('beam',0,y,s*d/2,w,.19,.16)
+    box('cedar',0,y+rise+.25,0,w+.16,.25,.39)
 
-def home(tiles):
-    box('stone',0,.28,0,8,.56,6)
-    box('plaster',0,2.18,0,7.85,3.32,5.75)
+def home(shop):
+    box('stone',0,.21,0,7.84,.42,5.78)
+    box('plaster',0,1.95,0,7.76,3.08,5.62)
     for s in [-1,1]:
-        for x in [-3.91,-1.17,1.17,3.91]:
-            box('cedar',x,2.19,s*2.94,.26,3.56,.26)
-        for y in [.62,1.03,3.44,3.82]:
-            box('beam',0,y,s*2.95,8.13,.16,.14)
-        for z in [-2.1,0,2.1]:
-            box('cedar',s*3.95,2.17,z,.2,3.45,.19)
-        for y in [.62,1.03,3.44]:
-            box('beam',s*3.96,y,0,.16,.15,6.1)
-        for z in [-2.98,2.98]:
-            box('paper',s*2.53,2.19,z,2.14,1.73,.11)
-            for j in range(6):
-                box('cedar',s*2.53+(j-2.5)*.398,2.19,z*1.023,.066,1.86,.065)
-            for j in range(4):
-                box('cedar',s*2.53,1.34+j*.564,z*1.023,2.12,.07,.065)
-    box('cedar',0,1.94,2.98,2.27,3,.15)
-    for i in range(10):
-        box('beam',-.963+i*.214,1.92,3.084,.118,2.75,.067)
-    for i in range(4):
-        box('red' if tiles else 'blue',(i-1.5)*.53,2.96,3.18,.49,1.01,.07)
-    box('oak',0,.42,3.34,7.99,.25,1.11)
-    box('stone',0,.15,4,2.83,.3,.71)
-    for j in range(8):
-        box('cedar',0,3.93+j*.31,0,7.9,.32,5.69-j*.69)
-    roof(3.86,9.7,8.45,2.68,tiles)
-    for s in [-1,1]:
-        pole('cedar',(s*3.45,3.1,3.48),(s*3.45,4.28,3.48),.055)
-        rock('red',s*3.45,3,3.48,.31,.47,.31,2)
-        for y in [2.62,3.38]:
-            box('charcoal',s*3.45,y,3.48,.41,.105,.41)
+        for x in [-3.85,-1.16,1.16,3.85]:
+            box('cedar',x,1.96,s*2.87,.22,3.24,.21)
+        for y in [.48,1.12,2.92,3.36]:
+            box('cedar',0,y,s*2.88,8,.15,.15)
+        for z in [-1.46,0,1.46]:
+            box('cedar',s*3.9,1.91,z,.16,3.15,.16)
+        for y in [.48,1.12,2.92,3.36]:
+            box('cedar',s*3.92,y,0,.16,.15,5.82)
+        for i in range(4):
+            box('beam' if i%2 else 'bark',s*3.91,.55+i*.17,0,.09,.16,5.68)
+        # 障子と腰板
+        for z in [-2.88,2.88]:
+            box('paper',s*2.49,2,z,2.32,1.72,.09)
+            for j in range(7):
+                box('cedar',s*2.49+(j-3)*.38,2,z*1.025,.052,1.77,.055)
+            for j in range(1,5):
+                box('beam',s*2.49,1.1+j*.36,z*1.025,2.32,.041,.043)
+            box('beam',s*2.49,.81,z,2.41,.52,.1)
+        box('cedar',s*3.8,1.94,3.61,.16,3.37,.16)
+        box('cedar',0,3.37,s*3.61,8.56,.22,.21)
+    box('cedar',0,1.7,2.87,2.24,2.43,.14)
+    for i in range(12):
+        box('beam' if i%2 else 'bark',(i-5.5)*.178,1.69,2.97,.158,2.29,.08)
+    for j in range(4):
+        box('oak',0,.46,3.02+.26*j,7.98,.15,.25)
+    for x in [-3.8,-1.17,1.17,3.8]:
+        box('cedar',x,.21,3.63,.22,.42,.22)
+    box('stone',0,.13,4,2.4,.26,.75)
+    for j in range(15):
+        box('beam',(j-7)*.59,3.49,0,.112,.14,8.16)
+    hip(3.62,9.7,8.45,2.53 if shop else 3.14,5.4 if shop else 4.65,shop)
+    if shop:
+        pole('oak',(-1.42,2.98,3.23),(1.42,2.98,3.23),.047)
+        for i in range(4):
+            x=(i-1.5)*.59
+            box('blue',x,2.49,3.23,.56,.96,.05)
+            box('plaster',x,2.11,3.26,.56,.04,.018)
+        flower(-.3,2.56,3.27,.21)
+        flower(.3,2.56,3.27,.21)
+    else:
+        # 軒先の干し柿と、妻側の薪積み。
+        for i in range(6):
+            x=1.56+i*.34
+            pole('wheat',(x,3.38,3.58),(x,2.4,3.58),.013)
+            for j in range(3+i%2):
+                rock('persimmon',x,3.06-j*.22,3.58,.104,.119,.106)
+        for j in range(4):
+            for i in range(6-j):
+                x=-3.44+i*.28+j*.14
+                y=.68+.24*j
+                pole('cedar',(x,y,3.08),(x,y,3.78),.139)
+                pole('oak',(x,y,3.78),(x,y,3.8),.104)
 
 box('grass',0,-.25,0,52,.5,54)
 save('Village','Terrain')
@@ -144,19 +200,21 @@ for i in range(3):
     box('stone' if i%2==0 else 'granite',0,.19+.35*i,0,4.9-.51*i,.38,3.88-.44*i)
 box('cedar',0,2.34,0,3.23,2.66,2.32)
 for s in [-1,1]:
-    box('red',s*1.58,2.46,1.2,.27,2.89,.24)
+    box('cedar',s*1.58,2.46,1.2,.27,2.89,.24)
     box('beam',s*.64,2.16,1.19,1.16,2.12,.13)
     for j in range(5):
         box('cedar',s*(.18+j*.219),2.16,1.28,.061,2.07,.07)
-    box('red',0,3.49,s*1.23,4.16,.25,.33)
-    box('red',s*1.61,2.46,-1.16,.27,2.89,.24)
-roof(3.67,5.01,3.91,1.23,True)
+    box('cedar',0,3.49,s*1.23,4.16,.25,.33)
+    box('cedar',s*1.61,2.46,-1.16,.27,2.89,.24)
+roof(3.67,5.01,3.91,1.23)
 flower(0,2.38,1.41,.58)
 for i in range(15):
     x=(i-7)*.228
     rock('wheat',x,3.01+.14*x*x,1.55,.178,.113,.111)
 for i in [-1,0,1]:
-    box('plaster',i*.974,2.845+.13*i*i,1.56,.129,.365,.049)
+    # 注連縄から垂れる紙垂。
+    for j in range(4):
+        box('plaster',i*.974+.073*(j%2),2.97+.13*i*i-j*.113,1.61,.14,.119,.033)
 save('PeachShrine')
 for y,w,h in [(.21,1.24,.42),(.49,.92,.16),(1.07,.48,1.08),(1.66,1.11,.2),(2.39,1.32,.19),(2.565,.91,.18)]:
     box('stone',0,y,0,w,h,w)
@@ -164,7 +222,8 @@ box('paper',0,2,0,.71,.61,.71)
 for x in [-.36,.36]:
     for z in [-.36,.36]:
         box('charcoal',x,2,z,.091,.65,.091)
-rock('stone',0,2.78,0,.21,.24,.21)
+pole('stone',(0,2.47,0),(0,2.76,0),.77,.24,8)
+rock('stone',0,2.86,0,.17,.21,.17)
 save('StoneLantern')
 for j in range(12):
     a=j*pi/6
@@ -218,4 +277,34 @@ for s in [-1,1]:
             box('beam',x,y,-10.7,.117,.133,6.44)
 for j in range(11):
     box('stone' if j%2 else 'granite',0,.046,-16.9+j*1.25,3.13,.066,1.08)
+# 踏み固めた道の縁を崩し、ところどころに薄の穂を残す。
+for side in [-1,1]:
+    for j in range(71):
+        z=-23+j*.69
+        if abs(z-4)<2.8 or abs(z-19)<4.7 or abs(z+17)<4.7:
+            continue
+        x=side*rng.uniform(2.55,2.89)
+        rock('dust',x,.011,z,rng.uniform(.28,.69),.016,.86)
+        if j%3==0:
+            for k in range(5):
+                dx=rng.uniform(-.32,.32)
+                h=rng.uniform(.24,.64)
+                base=x+side*.67
+                pole('moss',(base,0,z),(base+dx,h,z+.1),.062,.004,4)
+                if k<2:
+                    pole('wheat',(base+dx,h,z+.1),(base+dx*1.4,h+.21,z+.11),.041,.009,5)
+    for j in range(12):
+        x=side*(3.4+j*1.11)
+        rock('dust',x,.01,6.26,.88,.018,rng.uniform(.17,.6))
+        rock('dust',x,.01,1.71,.88,.018,rng.uniform(.17,.6))
+# 村境の向こうに、尾根の裾に沿う杉林を重ねる。
+for i in range(98):
+    a=(i+rng.random())*2*pi/98
+    r=rng.uniform(30,39)/max(abs(cos(a)),abs(sin(a)))
+    x,z=r*cos(a),r*sin(a)
+    h=rng.uniform(6,14)
+    pole('cedar',(x,-1,z),(x,h*.68,z),.28,.12)
+    for j in range(3):
+        pole('pine' if j<2 else 'leaf',(x,h*(.19+.21*j),z),
+             (x,h*(.64+.18*j),z),h*(.23-.044*j),.025,7)
 save('VillageView')
