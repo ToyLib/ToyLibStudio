@@ -15,7 +15,18 @@ public:
     {
     }
 
+    void Update(float dt) override;
+    void ProcessInput(const toy::InputState& input) override;
+
 private:
+    void DefineWorld() override;
+    void UnloadScene() override;
+    void UpdateRun(float dt);
+    float mWalkTime{};
+    int mBarkClip{};
+    int mRunClip{};
+    std::size_t mWaypoint{};
+    std::uint64_t mRunView{};
     void BindObjectiveText() override;
 };
 

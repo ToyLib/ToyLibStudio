@@ -132,7 +132,12 @@
       ]
     },
     "HomeAgain": {
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/MusMus-BGM-161.ogg", "fadeInSec": 1.0},
+      "transitions": [
+        {"event": "OniTaiji.Dusk", "next": "Dusk"}
+      ],
       "npcs": {
+        "InumaruCompanion": "Present",
         "Grandfather": "Present",
         "Grandmother": "Present"
       },
@@ -158,6 +163,28 @@
           "scenario": "VillageRiver"
         }
       ]
+    },
+    "Dusk": {
+      "time": {"hour": 18, "minute": 5, "duration": 2.0},
+      "bgm": {"mode": "Stop"},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present", "InumaruCompanion": "Present"},
+      "events": [
+        {"trigger": "PhaseStart", "scenario": "VillageDusk", "delay": 2.1}
+      ],
+      "transitions": [
+        {"event": "Scenario.Finished", "filter": {"eventID": "VillageDusk"}, "next": "InumaruRun"}
+      ]
+    },
+    "InumaruRun": {
+      "time": {"hour": 18, "minute": 5},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present", "InumaruCompanion": "Present"},
+      "transitions": [
+        {"event": "OniTaiji.BeyondShrine", "next": "BeyondShrine"}
+      ]
+    },
+    "BeyondShrine": {
+      "time": {"hour": 18, "minute": 5},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present"}
     }
   }
 }

@@ -5,6 +5,8 @@
 #include "KitCharacter/Actions/AttackAction.h"
 #include "Physics/PhysWorld.h"
 #include "Audio/SoundComponent.h"
+#include "Camera/CameraManager.h"
+#include "Environment/TimeOfDaySystem.h"
 #include "Audio/AudioSystem.h"
 #include "Movement/AgentMoveComponent.h"
 #include "Physics/GravityComponent.h"
@@ -878,6 +880,53 @@ int main(int argc, char** argv)
         greet(!first);
         CHECK(village->Phases().Current() == "HomeAgain");
         CHECK(village->Hud().Text("Objective")->GetText().find("自由に散策") != std::string::npos);
+        const auto dog = village->PlacedPrefab("InumaruCompanion");
+        CHECK(dog.Resolve() && !ui->IsGamePaused());
+        CHECK(app.GetAudioSystem()->IsPlaying(toy::MusicLayer::Scene));
+        for (int i = 0; i < 100; ++i)
+        {
+            step();
+        }
+        CHECK(village->Phases().Current() == "HomeAgain");
+        for (int i = 0; i < 240 && !ui->IsGamePaused(); ++i)
+        {
+            step();
+        }
+        CHECK(village->Phases().Current() == "Dusk");
+        const auto* barking = dynamic_cast<Character*>(dog.Resolve());
+        CHECK(barking && barking->MotionPlayer()->CurrentClip() == 8);
+        step();
+        CHECK(barking->MotionPlayer()->GetNormalizedTime() > 0.f);
+        CHECK(!app.GetAudioSystem()->IsPlaying(toy::MusicLayer::Scene));
+        CHECK(dynamic_cast<toy::MessageBoxActor*>(ui->GetTop()));
+        for (int i = 0; i < 80 && ui->IsGamePaused(); ++i)
+        {
+            confirm();
+        }
+        step();
+        CHECK(village->Phases().Current() == "InumaruRun");
+        CHECK(app.GetCameraManager()->HasTemporaryView());
+        const auto* runner = dynamic_cast<Character*>(dog.Resolve());
+        CHECK(runner && runner->MotionPlayer()->CurrentClip() == 2);
+        bool passedShrine{};
+        for (int i = 0; i < 160 && village->Phases().Current() == "InumaruRun"; ++i)
+        {
+            CHECK(dog.Resolve());
+            const auto pos = dog.Resolve()->GetPosition();
+            if (pos.z < -19 && pos.z > -21)
+            {
+                CHECK(pos.x > 3.f);
+                passedShrine = true;
+            }
+            step();
+        }
+        CHECK(passedShrine && village->Phases().Current() == "BeyondShrine");
+        CHECK(!app.GetCameraManager()->HasTemporaryView() && !ui->IsGamePaused());
+        CHECK(!dog.Resolve() || !dog.Resolve()->IsActive());
+        CHECK(app.GetTimeOfDaySystem()->GetHour() == 18);
+        walk(0, -14);
+        CHECK(!dog.Resolve());
+        CHECK(village->Hud().Text("Objective")->GetText().find("祠の奥") != std::string::npos);
         app.Shutdown();
         fs::remove_all(temp);
         std::cout << "Village homecoming passed" << std::endl;

@@ -97,6 +97,7 @@
     "alert": 0,
     "attack": 4,
     "chase": 2,
+    "custom": {"bark": 8},
     "combatObserve": 0,
     "death": 11,
     "flee": 1,

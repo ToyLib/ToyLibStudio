@@ -1,0 +1,33 @@
+{
+  "eventID": "VillageDusk",
+  "start": "bark",
+  "nodes": [
+    {
+      "id": "bark",
+      "camera": {
+        "position": "BarkEye",
+        "lookAt": {"actor": "InumaruCompanion", "offset": [0, 1.2, 0]},
+        "duration": 0
+      },
+      "speaker": "犬丸",
+      "text": "ワン！　ワン！",
+      "next": "water"
+    },
+    {
+      "id": "water",
+      "text": "犬丸が耳を立てた、その先。\n祠の向こうから、ざあっと水の音がします。",
+      "next": "question"
+    },
+    {
+      "id": "question",
+      "speaker": "桃太郎",
+      "text": "どうしたんだ、犬丸？\n……川のほうに、何かいるのか？",
+      "next": "memory"
+    },
+    {
+      "id": "memory",
+      "speaker": "お婆さん",
+      "text": "……まさか、また流れてきたのかい？"
+    }
+  ]
+}

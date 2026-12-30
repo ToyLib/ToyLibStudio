@@ -1,5 +1,11 @@
 #include "VillageScene.h"
 #include "Utils/Log.h"
+#include "Engine/Core/Application.h"
+#include "KitCharacter/Definition/CharacterCatalog.h"
+#include "KitGameplay/MovementUtil.h"
+#include "KitScene/CastActor.h"
+#include "KitStudio/AssetReferences.h"
+#include <array>
 #include <algorithm>
 
 namespace onitaiji
@@ -28,6 +34,14 @@ void VillageScene::BindObjectiveText()
     {
         const auto& phase = Phases().Current();
         const auto& goals = Phases().Objectives();
+        if (phase == "Dusk")
+        {
+            return "……ひぐらしの声が、やんだ。";
+        }
+        if (phase == "BeyondShrine")
+        {
+            return "犬丸が祠の奥へ走っていった。様子を見に行こう";
+        }
         if (phase == "HomeAgain")
         {
             return "故郷の村　帰郷の章を終えた　自由に散策しよう";
@@ -51,6 +65,148 @@ void VillageScene::BindObjectiveText()
         }
         return {};
     });
+}
+
+namespace
+{
+constexpr float kExploreSeconds{12.f};
+constexpr auto kDog{"InumaruCompanion"};
+constexpr std::array kRoute{"LanternBend", "ShrineSide", "ShrineBack", "RiverPath"};
+}
+
+void VillageScene::DefineWorld()
+{
+    // 村には仲間の加入状態にかかわらず、追従 AI のない演者として配置する。
+    RegisterNPC(kDog, [this](toy::Application* app, const Vector3& position,
+                             toy::kit::Prefab*) -> std::unique_ptr<toy::kit::IAgent>
+    {
+        try
+        {
+            const toy::kit::DefinitionFiles files(Paths(), toy::kit::DefinitionPaths::Characters);
+            const auto data = toy::kit::character::ReadCharacterAsset(Paths(), files.Require(kDog));
+            auto desc = toy::kit::character::MakeNPCCreateInfo(data);
+            desc.displayName.clear();
+            mBarkClip = data.motions.custom.at("bark");
+            mRunClip = data.motions.chase;
+            return std::make_unique<toy::kit::CastActor>(app, desc, position);
+        }
+        catch (const std::exception& error)
+        {
+            toy::LogError("Village: %s", error.what());
+            return nullptr;
+        }
+    });
+    SetPhaseScenarioPlayer([this](const std::string& scenario)
+    {
+        const auto handle = PlacedPrefab(kDog);
+        auto* dog = dynamic_cast<toy::kit::Character*>(handle.Resolve());
+        if (!dog || !Dialogue() || !Dialogue()->PlaySolo(scenario, {kDog, handle}))
+        {
+            toy::LogError("Village: cannot play %s", scenario.c_str());
+            RequestChange("Title");
+            return;
+        }
+        dog->SetDialogueMotionEnabled(true);
+        dog->PlayAnimationOnce(mBarkClip);
+    });
+}
+
+void VillageScene::ProcessInput(const toy::InputState& input)
+{
+    const auto& phase = Phases().Current();
+    if (phase == "Dusk" || phase == "InumaruRun")
+    {
+        ProcessPlayerInput({}, false);
+        return;
+    }
+    FieldScene::ProcessInput(input);
+}
+
+void VillageScene::Update(float dt)
+{
+    FieldScene::Update(dt);
+    if (!mPlayer || mLost || (Dialogue() && Dialogue()->IsPlaying()))
+    {
+        return;
+    }
+    if (Phases().Current() == "HomeAgain")
+    {
+        mWalkTime += dt;
+        if (mWalkTime >= kExploreSeconds)
+        {
+            EmitSignal("OniTaiji.Dusk");
+        }
+    }
+    else if (Phases().Current() == "InumaruRun")
+    {
+        UpdateRun(dt);
+    }
+}
+
+void VillageScene::UpdateRun(float dt)
+{
+    auto* dog = PlacedPrefab(kDog).Resolve();
+    auto* camera = GetApp()->GetCameraManager();
+    if (!dog)
+    {
+        RequestChange("Title");
+        return;
+    }
+    if (mWaypoint == kRoute.size())
+    {
+        const auto state = camera->UpdateTemporaryView(mRunView, dt);
+        if (state == toy::CameraManager::ViewState::Restored || state == toy::CameraManager::ViewState::Inactive)
+        {
+            mRunView = 0;
+            EmitSignal("OniTaiji.BeyondShrine");
+        }
+        return;
+    }
+
+    const auto* marker = FindMarker(kRoute[mWaypoint]);
+    if (!marker)
+    {
+        toy::LogError("Village: missing marker %s", kRoute[mWaypoint]);
+        RequestChange("Title");
+        return;
+    }
+    // 石灯籠の内側を抜け、祠の右手から裏へ。最後は屋根の陰に隠れる。
+    constexpr float kRunSpeed{6.f};
+    const auto origin = dog->GetPosition();
+    const auto delta = marker->position - origin;
+    const float distance = delta.Length();
+    const float step = kRunSpeed * dt;
+    toy::kit::FaceTowardPointXZ(*dog, marker->position);
+    dog->SetPosition(distance <= step ? marker->position : origin + delta * (step / distance));
+    const auto focus = dog->GetPosition() + Vector3(0, 1, 0);
+    const Vector3 eye(0, 5.6f, std::max(-12.f, focus.z + 7.f));
+    if (!mRunView)
+    {
+        dog->CrossFadeAnimation(mRunClip, .12f);
+        mRunView = camera->BeginTemporaryView(eye, focus, 0.f);
+    }
+    else
+    {
+        camera->RetargetTemporaryView(mRunView, eye, focus, 0.f);
+    }
+    camera->UpdateTemporaryView(mRunView, dt);
+    if (distance <= step)
+    {
+        ++mWaypoint;
+        if (mWaypoint == kRoute.size())
+        {
+            camera->ReturnTemporaryView(mRunView, .65f);
+        }
+    }
+}
+
+void VillageScene::UnloadScene()
+{
+    if (mRunView)
+    {
+        GetApp()->GetCameraManager()->CancelTemporaryView(mRunView);
+    }
+    FieldScene::UnloadScene();
 }
 
 } // namespace onitaiji
