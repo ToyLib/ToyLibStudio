@@ -67,6 +67,7 @@
     },
     "River": {
       "routes": [
+        {"event": "OniTaiji.GoVillage", "target": "Village"},
         {"event": "OniTaiji.PlayerSpawnFailed", "target": "Title"}
       ],
       "x": 540.0,

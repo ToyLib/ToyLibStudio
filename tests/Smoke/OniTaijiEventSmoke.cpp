@@ -1006,6 +1006,7 @@ int main(int argc, char** argv)
         CHECK(dynamic_cast<toy::MessageBoxActor*>(ui->GetTop()));
         CHECK(app.GetTimeOfDaySystem()->GetHour() == 6);
         CHECK(!skin->IsVisible() && oldSkin->IsVisible());
+        CHECK(river->GetPostEffect().Current().stage0.type == toy::PostEffectType::Sepia);
         for (const auto* role : {"YoungMaster", "Rasetsumaru"})
         {
             auto* actor = dynamic_cast<Character*>(river->PlacedPrefab(role).Resolve());
@@ -1023,6 +1024,7 @@ int main(int argc, char** argv)
             step();
         }
         CHECK(river->Phases().Current() == "Awaken");
+        CHECK(river->GetPostEffect().Current().stage0.type == toy::PostEffectType::Sepia);
         CHECK(memoryPeach.Resolve()->GetPosition().x > origin.x + 9.f);
         for (int i = 0; i < 45; ++i)
         {
@@ -1030,6 +1032,7 @@ int main(int argc, char** argv)
         }
         CHECK(river->Phases().Current() == "AfterMemory" && !ui->IsGamePaused());
         CHECK(skin->IsVisible() && !oldSkin->IsVisible());
+        CHECK(river->GetPostEffect().Current().stage0.type != toy::PostEffectType::Sepia);
         CHECK(!app.GetCameraManager()->HasTemporaryView() && app.GetTimeOfDaySystem()->GetHour() == 18);
         CHECK(river->PlacedPrefab("InumaruCompanion").Resolve());
         CHECK((hero->GetPosition() - beforeMemory).Length() < .2f);
@@ -1037,6 +1040,23 @@ int main(int argc, char** argv)
         confirm();
         CHECK(river->Phases().Current() == "AfterMemory");
         walk(2, 4);
+        for (int i = 0; i < 90 && flow.IsSceneReady() && flow.CurrentRegisteredID() == "River"; ++i)
+        {
+            hero->WalkToward(Vector3(0, 0, 18), 8.f, stepTime);
+            step();
+        }
+        ready();
+        village = dynamic_cast<onitaiji::VillageScene*>(flow.CurrentScene());
+        CHECK(village && village->Phases().Current() == "AskElders");
+        CHECK(app.GetTimeOfDaySystem()->GetHour() == 18);
+        hero = dynamic_cast<Character*>(village->PartyMembers().front().Resolve());
+        CHECK(hero && hero->GetPosition().z < -14.f);
+        walk(0, 3);
+        greet(first);
+        CHECK(village->Phases().Current() == "AskElders");
+        CHECK(village->Hud().Text("Objective")->GetText().find(first ? "お婆さん" : "お爺さん") != std::string::npos);
+        greet(!first);
+        CHECK(village->Phases().Current() == "OldFriends" && !ui->IsGamePaused());
         app.Shutdown();
         fs::remove_all(temp);
         std::cout << "Village homecoming and river passed" << std::endl;

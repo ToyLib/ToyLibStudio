@@ -27,6 +27,7 @@ private:
     void PlayMemory(const std::string& scenario);
     void ShowMemory(bool past);
     void ReleasePeach(float dt);
+    float mAfterMemoryTime{};
     float mReleaseTime{};
     int mBowClip{};
     Vector3 mReleaseStart{};

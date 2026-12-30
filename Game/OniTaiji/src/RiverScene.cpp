@@ -47,6 +47,10 @@ void RiverScene::BindObjectiveText()
         }
         if (Phases().Current() == "AfterMemory")
         {
+            if (mAfterMemoryTime >= 4.f)
+            {
+                return "川に背を向け、来た道を戻って村の二人に話を聞こう";
+            }
             return "桃太郎「ぼくを川に流したのは……師匠だったの？」";
         }
         if (Phases().Current() != "Riverbank")
@@ -73,7 +77,7 @@ void RiverScene::OnCharactersPlaced()
     auto* memory = PlacedActor("MemoryPeach").Resolve();
     const auto* end = FindMarker("Downstream");
     const auto* eye = FindMarker("PastRiver");
-    if (!mesh || !shore || !memory || !memory->GetComponent<toy::MeshComponent>() || !end || !eye)
+    if (!FindMarker("VillagePath") || !mesh || !shore || !memory || !memory->GetComponent<toy::MeshComponent>() || !end || !eye)
     {
         toy::LogError("River: missing peach model or river marker");
         RequestChange("Title");
@@ -127,6 +131,16 @@ void RiverScene::Update(float dt)
     else if (phase == "Riverbank" || phase == "MarkedPeach" || phase == "AfterMemory")
     {
         UpdatePeach(dt);
+        if (phase == "AfterMemory" && mPlayer)
+        {
+            mAfterMemoryTime += dt;
+            const auto* path = FindMarker("VillagePath");
+            if (path && toy::kit::NearXZ(mPlayer->GetPosition(), path->position, 4.f))
+            {
+                mProgress->RecordRiverMemory();
+                EmitSignal("OniTaiji.GoVillage");
+            }
+        }
     }
     else if (mPlayer && Phases().Current() == "Approach")
     {
@@ -194,6 +208,16 @@ void RiverScene::UpdatePeach(float dt)
 
 void RiverScene::ShowMemory(bool past)
 {
+    if (past)
+    {
+        toy::PostEffectDesc memory{};
+        memory.stage0 = {.type = toy::PostEffectType::Sepia, .intensity = .8f};
+        GetPostEffect().SetPostEffectOverride(memory);
+    }
+    else
+    {
+        GetPostEffect().SetPostEffectOverride(std::nullopt);
+    }
     mPlayer->SetVisible(!past);
     PlacedPrefab(kPeach).Resolve()->SetVisible(!past);
     PlacedActor("MemoryPeach").Resolve()->GetComponent<toy::MeshComponent>()->SetVisible(past);

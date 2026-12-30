@@ -182,6 +182,25 @@
         {"event": "OniTaiji.BeyondShrine", "next": "BeyondShrine"}
       ]
     },
+    "AskElders": {
+      "time": {"hour": 18, "minute": 15},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present", "InumaruCompanion": "Present"},
+      "interactions": {"Grandfather": true, "Grandmother": true},
+      "events": [
+        {"trigger": "SceneSlot", "action": "StartScenario", "event": "Interaction.Activated",
+         "placementId": "Grandfather", "playerRole": "Momotaro", "scenario": "VillageWatch"},
+        {"trigger": "SceneSlot", "action": "StartScenario", "event": "Interaction.Activated",
+         "placementId": "Grandmother", "playerRole": "Momotaro", "scenario": "VillageLullaby"}
+      ],
+      "transitions": [
+        {"event": "Scenario.Finished", "filter": {"eventID": "VillageWatch"}, "objective": "Grandfather", "next": "OldFriends"},
+        {"event": "Scenario.Finished", "filter": {"eventID": "VillageLullaby"}, "objective": "Grandmother", "next": "OldFriends"}
+      ]
+    },
+    "OldFriends": {
+      "time": {"hour": 18, "minute": 15},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present", "InumaruCompanion": "Present"}
+    },
     "BeyondShrine": {
       "time": {"hour": 18, "minute": 5},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present"}

@@ -11,6 +11,7 @@
      "rotation": [0, -0.92387953, 0, 0.38268343], "onTop": true}
   ],
   "markers": [
+    {"id": "VillagePath", "position": [0, 0, 18]},
     {"id": "PastWide", "position": [0, 5.8, 18]},
     {"id": "PastOni", "position": [-1, 6.3, 5.8]},
     {"id": "PastMaster", "position": [-0.1, 2.75, 1.15]},

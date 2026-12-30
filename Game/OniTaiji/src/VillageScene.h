@@ -19,6 +19,7 @@ public:
     void ProcessInput(const toy::InputState& input) override;
 
 private:
+    void OnCharactersPlaced() override;
     void DefineWorld() override;
     void UnloadScene() override;
     void UpdateRun(float dt);

@@ -10,9 +10,9 @@ namespace onitaiji
 
 void VillageScene::BindObjectiveText()
 {
-    // 帰郷時と祠を調べた後の両方で、祖父母の会話目標が必要になる。
+    // 祖父母の両方に話を聞く各段階の目標を確認する。
     const auto& phases = Phases().Desc().phases;
-    for (const auto* phase : {"Home", "OldPromise"})
+    for (const auto* phase : {"Home", "OldPromise", "AskElders"})
     {
         const auto state = phases.find(phase);
         for (const auto* id : {"Grandfather", "Grandmother"})
@@ -43,7 +43,11 @@ void VillageScene::BindObjectiveText()
         {
             return "故郷の村　帰郷の章を終えた　自由に散策しよう";
         }
-        if (phase == "Home" || phase == "OldPromise")
+        if (phase == "OldFriends")
+        {
+            return "桃太郎「親友だったのに……どうして師匠はぼくに鬼退治を？」";
+        }
+        if (phase == "Home" || phase == "OldPromise" || phase == "AskElders")
         {
             if (auto it = goals.find("Grandfather"); it != goals.end() && it->second.Complete())
             {
@@ -52,6 +56,10 @@ void VillageScene::BindObjectiveText()
             if (auto it = goals.find("Grandmother"); it != goals.end() && it->second.Complete())
             {
                 return "茅葺きの家の前のお爺さんに話しかけよう";
+            }
+            if (phase == "AskElders")
+            {
+                return "師匠と羅刹丸のことを、お爺さんとお婆さんに聞こう";
             }
             return phase == "Home" ? "故郷の村　お爺さんとお婆さんにただいまを言おう"
                                    : "師匠と同じ桃の紋だ……　二人に話を聞いてみよう";
@@ -73,6 +81,10 @@ constexpr std::array kRoute{"LanternBend", "ShrineSide", "ShrineBack", "RiverPat
 
 void VillageScene::DefineWorld()
 {
+    if (mProgress->SawRiverMemory())
+    {
+        SetInitialPhase("AskElders");
+    }
     RegisterCast(kDog, [this](const toy::kit::MotionDesc& motions)
     {
         mBarkClip = motions.custom.at("bark");
@@ -91,6 +103,22 @@ void VillageScene::DefineWorld()
         dog->SetDialogueMotionEnabled(true);
         dog->PlayAnimationOnce(mBarkClip);
     });
+}
+
+void VillageScene::OnCharactersPlaced()
+{
+    if (mPlayer && Phases().Current() == "AskElders")
+    {
+        if (const auto* approach = FindMarker("ShrineApproach"))
+        {
+            mPlayer->SetPosition(approach->position);
+            if (auto* dog = PlacedPrefab(kDog).Resolve())
+            {
+                dog->SetPosition(approach->position + Vector3(3, 0, 0));
+            }
+            toy::kit::FaceTowardPointXZ(*mPlayer, Vector3(0, 0, 3));
+        }
+    }
 }
 
 void VillageScene::ProcessInput(const toy::InputState& input)

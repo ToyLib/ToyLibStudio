@@ -15,13 +15,18 @@ public:
     bool RecordPeach(Guardian region) { return mPeaches.insert(region).second; }
     bool HasAllPeaches() const { return mPeaches.size() == kGuardians.size(); }
 
+    void RecordRiverMemory() { mSawRiverMemory = true; }
+    bool SawRiverMemory() const { return mSawRiverMemory; }
+
     void Clear()
     {
         mRecruits.Clear();
         mPeaches.clear();
+        mSawRiverMemory = false;
     }
 
 private:
+    bool mSawRiverMemory{};
     Guardians mRecruits{};
     std::set<Guardian> mPeaches{};
 };
