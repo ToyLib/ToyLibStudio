@@ -1,62 +1,10 @@
 {
-  "hurtboxes": [
-    {
-      "id": "body",
-      "bone": "",
-      "box": {
-        "offset": [
-          0.0,
-          0.36000001430511475,
-          -0.2199999988079071
-        ],
-        "scale": [
-          0.3700000047683716,
-          0.8600000143051147,
-          0.46000000834465027
-        ]
-      },
-      "damageMultiplier": 1.0
-    }
-  ],
   "appearance": {
     "candidateTexture": "",
     "contour": 1.0,
     "fitToGroundPlane": true,
     "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
     "fontSize": 40,
-    "lights": [
-      {
-        "bone": "",
-        "light": {
-          "castShadow": true,
-          "color": [
-            1.0,
-            0.550000011920929,
-            0.18000000715255737
-          ],
-          "constant": 1.0,
-          "enabled": true,
-          "innerAngle": 12.0,
-          "intensity": 3.0,
-          "linear": 0.09000000357627869,
-          "name": "MasterSpot",
-          "outerAngle": 24.0,
-          "position": [
-            0.0,
-            5.099999904632568,
-            4.0
-          ],
-          "quadratic": 0.03200000151991844,
-          "radius": 10.0,
-          "target": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "type": "Spot"
-        }
-      }
-    ],
     "lockedTexture": "",
     "nameColor": [
       1.0,
@@ -86,6 +34,25 @@
   "enableGroundPose": false,
   "footstepSound": "",
   "footstepVolume": 1.0,
+  "hurtboxes": [
+    {
+      "bone": "",
+      "box": {
+        "offset": [
+          0.0,
+          0.36000001430511475,
+          -0.2199999988079071
+        ],
+        "scale": [
+          0.3700000047683716,
+          0.8600000143051147,
+          0.46000000834465027
+        ]
+      },
+      "damageMultiplier": 1.0,
+      "id": "body"
+    }
+  ],
   "id": "Master",
   "interaction": {
     "enabled": false,
