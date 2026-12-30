@@ -129,7 +129,7 @@ bool GameFlow::RequestRestart()
     return IsSceneReady() && mCurrentScene->mRegistered && RequestChange(mCurrentScene->mSceneID);
 }
 
-bool GameFlow::RequestPhaseStart(const std::string& id, const std::string& phase)
+bool GameFlow::RequestPhaseStart(const std::string& id, const std::string& phase, PhaseStartMode mode)
 {
     if (!IsSceneReady() || phase.empty())
     {
@@ -141,6 +141,7 @@ bool GameFlow::RequestPhaseStart(const std::string& id, const std::string& phase
         return false;
     }
     scene->mEntryPhase = phase;
+    scene->mDirectPhaseStart = mode == PhaseStartMode::Direct;
     RequestChange(std::move(scene));
     return true;
 }

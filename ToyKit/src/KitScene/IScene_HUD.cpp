@@ -240,7 +240,7 @@ bool IScene::ShowResult(const ResultDesc& desc)
             }
             else
             {
-                mFlow->RequestPhaseStart(GetSceneID(), phase);
+                mFlow->RequestPhaseStart(GetSceneID(), phase, GameFlow::PhaseStartMode::Retry);
             }
         }
         else

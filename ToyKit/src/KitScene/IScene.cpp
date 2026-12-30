@@ -341,6 +341,10 @@ void IScene::InitWorld(const SceneDefinitionResolver& resolver)
     // DefineWorld はファイルの台本を参照し、配置と難易度を上書きできる。
     mDefinitions = {};
     mDefinitions.scenarios = resolver.Scenarios();
+    if (std::exchange(mDirectPhaseStart, false))
+    {
+        PreparePhaseStart(mEntryPhase);
+    }
     DefineWorld();
     mEditing.mLayout = resolver.ResolveWorld(mDefinitions, mCodeDifficulty);
     if (const auto* layout = GetSceneLayoutDesc())

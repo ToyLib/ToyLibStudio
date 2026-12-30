@@ -466,6 +466,8 @@ protected:
     {
         return EnsureEnvironment().SwitchPreset(id, duration);
     }
+    // 開発用の直接開始時だけ、配置を決める前にゲーム固有の進行を準備する。
+    virtual void PreparePhaseStart(const std::string&) {}
     virtual void DefineWorld() {}
     // DefineWorld 内で初期配置を指定する。指定した場合は Layout.json を読み書きしない。
     void SetLayout(SceneLayoutDesc layout);
@@ -569,6 +571,7 @@ private:
     std::optional<SpawnDifficultyDesc> mCodeDifficulty;
     std::optional<PhaseDesc> mCodePhases;
     ScenarioCatalog mCodeScenarios;
+    bool mDirectPhaseStart{};
     std::string mEntryPhase;
     PhaseController mPhases;
     std::function<void(const std::string&)> mPhaseScenarioPlayer;
