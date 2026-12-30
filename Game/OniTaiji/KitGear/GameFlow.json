@@ -3,6 +3,8 @@
   "scenes": {
     "Field": {
       "routes": [
+        {"event": "OniTaiji.GoMountain", "target": "Mountain"},
+        {"event": "OniTaiji.GoVillage", "target": "Village"},
         {
           "event": "OniTaiji.GoSnow",
           "target": "Snow"
@@ -28,6 +30,8 @@
     },
     "Mountain": {
       "routes": [
+        {"event": "OniTaiji.GoField", "target": "Field"},
+        {"event": "OniTaiji.GoVillage", "target": "Village"},
         {"event": "OniTaiji.GoOnigashima", "target": "Onigashima"},
         {"event": "OniTaiji.GoSnow", "target": "Snow"},
         {"event": "OniTaiji.PlayerSpawnFailed", "target": "Title"}
@@ -52,6 +56,7 @@
     },
     "Snow": {
       "routes": [
+        {"event": "OniTaiji.GoVillage", "target": "Village"},
         {"event": "OniTaiji.GoMountain", "target": "Mountain"},
         {
           "event": "OniTaiji.GoField",
@@ -75,6 +80,9 @@
     },
     "Village": {
       "routes": [
+        {"event": "OniTaiji.GoField", "target": "Field"},
+        {"event": "OniTaiji.GoSnow", "target": "Snow"},
+        {"event": "OniTaiji.GoMountain", "target": "Mountain"},
         {"event": "OniTaiji.GoRiver", "target": "River"},
         {"event": "OniTaiji.PlayerSpawnFailed", "target": "Title"}
       ],

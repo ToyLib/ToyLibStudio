@@ -88,7 +88,7 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "RevisitLands")
         {
-            return "草原・雪原・山岳をもう一度巡り、三つの桃の力で封印を支えよう";
+            return "草原・雪原・山岳をもう一度巡ろう　［" + ButtonLabel(toy::Button::Start) + "］行き先を選ぶ";
         }
         if (phase == "Dusk")
         {

@@ -12,10 +12,16 @@ void FieldScene::PreparePhaseStart(const std::string& phase)
     mDirectStart = true;
     mProgress->Clear();
     const std::string_view scene = GetSceneID();
+    if (phase == "Revisit" || phase == "RevisitLands")
+    {
+        mProgress->RecordRiverMemory();
+        mProgress->UnlockPeachPowers();
+        mProgress->UnlockRevisits();
+    }
     int peaches{};
     for (const auto& guardian : kGuardians)
     {
-        if (scene == guardian.region)
+        if (scene == guardian.region && !mProgress->CanRevisit())
         {
             // 加入は師匠との会話が終わった時点で確定する。
             mDefeated = phase == "MasterEvent";
@@ -45,7 +51,12 @@ void FieldScene::PreparePhaseStart(const std::string& phase)
 
 void FieldScene::DefineWorld()
 {
-    if (std::string_view(GetSceneID()) == "Field" && mProgress->HasPeach(Guardian::Inumaru))
+    if (mProgress->CanRevisit() && std::ranges::any_of(kGuardians, [this](const auto& guardian)
+        { return std::string_view(GetSceneID()) == guardian.region; }))
+    {
+        SetInitialPhase("Revisit");
+    }
+    else if (std::string_view(GetSceneID()) == "Field" && mProgress->HasPeach(Guardian::Inumaru))
     {
         // 取得後は所持者を再配置せず、犬丸戦または師匠との会話から再開する。
         SetInitialPhase(mProgress->Recruits().Has(Guardian::Inumaru) ? "MasterEvent" : "MidBoss");
@@ -84,7 +95,10 @@ void FieldScene::OnLayoutLoaded()
     // 読み込み・検査済みの配置候補のうち、未加入の守護獣だけ生成を抑止する。
     for (const auto& guardian : kGuardians)
     {
-        if (Companions().contains(guardian.companion) && !mProgress->Recruits().Accompanies(guardian.id, GetSceneID()))
+        // 再訪の旅は犬丸と二人で出発し、翡翠と猿吉は各地で待つ。
+        const bool accompanies = mProgress->CanRevisit() && std::string_view(GetSceneID()) != "Onigashima"
+            ? guardian.id == Guardian::Inumaru : mProgress->Recruits().Accompanies(guardian.id, GetSceneID());
+        if (Companions().contains(guardian.companion) && !accompanies)
         {
             RegisterCompanion(guardian.companion, [](const toy::kit::PlacementDesc&) {});
         }
@@ -111,6 +125,10 @@ void FieldScene::SpawnCharacters()
             }
         });
     BindGuardian();
+    if (Phases().Current() == "Revisit")
+    {
+        return;
+    }
     if (mDirectStart && mGuardian && Phases().Current() != "Exploration")
     {
         const auto& npcs = GetSceneLayoutDesc()->npcs;

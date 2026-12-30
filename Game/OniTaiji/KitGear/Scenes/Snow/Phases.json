@@ -1,6 +1,9 @@
 {
   "initial": "Exploration",
   "phases": {
+    "Revisit": {
+      "time": {"hour": 8, "minute": 0}
+    },
     "Exploration": {
       "npcs": {
         "Noriko1": "Present",

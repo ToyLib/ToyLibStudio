@@ -21,15 +21,20 @@ public:
     bool PeachPowersUnlocked() const { return mPeachPowersUnlocked; }
     void UnlockPeachPowers() { mPeachPowersUnlocked = true; }
 
+    bool CanRevisit() const { return mCanRevisit; }
+    void UnlockRevisits() { mCanRevisit = true; }
+
     void Clear()
     {
         mRecruits.Clear();
         mPeaches.clear();
+        mCanRevisit = false;
         mSawRiverMemory = false;
         mPeachPowersUnlocked = false;
     }
 
 private:
+    bool mCanRevisit{};
     bool mSawRiverMemory{};
     bool mPeachPowersUnlocked{};
     Guardians mRecruits{};

@@ -1,6 +1,9 @@
 {
   "initial": "Exploration",
   "phases": {
+    "Revisit": {
+      "time": {"hour": 8, "minute": 0}
+    },
     "Exploration": {
       "interactions": {
         "Object/Beacon": true

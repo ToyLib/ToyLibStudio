@@ -19,6 +19,12 @@ void FieldScene::BindObjectiveText()
     {
         const auto& phase = Phases().Current();
         const auto& goals = Phases().Objectives();
+        if (phase == "Revisit")
+        {
+            const std::string_view scene = GetSceneID();
+            const std::string area = scene == "Field" ? "草原" : scene == "Snow" ? "雪原" : "山岳";
+            return area + "　犬丸と封印の跡を探そう　［" + ButtonLabel(toy::Button::Start) + "］移動・帰村";
+        }
         if (mPeachNotice > 0.f)
         {
             return "桃を手に入れた！　" + std::to_string(bag->Count("Peach")) + " / 3";

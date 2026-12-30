@@ -13,7 +13,9 @@
     "FieldMirror",
     "FieldWater"
   ],
-  "companions": [],
+  "companions": [
+    {"targetId": "InumaruCompanion", "type": "InumaruCompanion", "position": [3, 0, 2], "rotation": [0, 1, 0, 0], "onTop": true}
+  ],
   "debugDraw": true,
   "dialogueStyle": {
     "choiceWidth": 250.0,

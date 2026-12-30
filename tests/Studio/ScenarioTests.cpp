@@ -489,7 +489,7 @@ void IntegratedWorkspace()
     CHECK(!work.error && !work.doc.Dirty() && work.FlowDirty() && work.phases.draft.Dirty());
     Workspace reopened(game, "Definitions/Scenes/Field/Phases.json");
     CHECK(!reopened.error && reopened.view == View::Scene && !reopened.flowOpened);
-    CHECK(reopened.phases.Order().size() == 3);
+    CHECK(reopened.phases.Order().size() == 4 && reopened.phases.draft.data.phases.contains("Revisit"));
     reopened.ShowFlow();
     CHECK(reopened.flow.flow == *work.flow.original);
     // ファイル一覧の先頭に依存せず、保存した台本を論理パスから開く。
@@ -679,7 +679,7 @@ void PhaseEditing()
     PhaseEditor editor;
     editor.ScanScenes(game_entry::ProjectData(root.parent_path()));
     editor.Open(game_entry::ProjectData(root.parent_path()), root / "Scenes/Field");
-    CHECK(editor.Order().size() == 3 && editor.selected == "Exploration");
+    CHECK(editor.Order().size() == 4 && editor.selected == "Exploration");
     CHECK(editor.draft.source && ParsePhases(*editor.draft.source) == editor.draft.data);
     CHECK(LoadPhases(editor.draft.file) == editor.draft.data);
     auto* context = ImGui::CreateContext();
@@ -715,8 +715,9 @@ void PhaseEditing()
         CHECK(!editor.draft.Dirty());
     }
     ImGui::DestroyContext(context);
+    const auto beforeAdd = editor.Order().size();
     editor.Add();
-    CHECK(editor.Order().size() == 4 && editor.draft.Dirty());
+    CHECK(editor.Order().size() == beforeAdd + 1 && editor.draft.Dirty());
 
     const auto temp = fs::temp_directory_path() / ("PhaseEditing_" + std::to_string(SDL_GetTicksNS()));
     const toy::kit::DefinitionPaths phasePaths(temp, {temp, {}});

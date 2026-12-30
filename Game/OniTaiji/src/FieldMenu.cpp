@@ -365,6 +365,22 @@ void FieldScene::ProcessInput(const toy::InputState& input)
 
 std::vector<toy::kit::MenuAction> FieldScene::GetPauseMenuItems()
 {
+    if (Phases().Current() == "RevisitLands" || Phases().Current() == "Revisit")
+    {
+        std::vector<toy::kit::MenuAction> travel;
+        auto add = [&](const char* scene, const char* label, const char* event)
+        {
+            if (std::string_view(GetSceneID()) != scene)
+            {
+                travel.push_back({label, [this, event] { EmitSignal(event); }});
+            }
+        };
+        add("Field", "草原へ向かう", "OniTaiji.GoField");
+        add("Snow", "雪原へ向かう", "OniTaiji.GoSnow");
+        add("Mountain", "山岳へ向かう", "OniTaiji.GoMountain");
+        add("Village", "村へ帰る", "OniTaiji.GoVillage");
+        return travel;
+    }
     if (std::string_view(GetSceneID()) == "Field" && !mProgress->Recruits().Has(Guardian::Inumaru))
     {
         return {};

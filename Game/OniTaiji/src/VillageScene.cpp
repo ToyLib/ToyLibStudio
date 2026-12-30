@@ -17,7 +17,11 @@ constexpr std::array kRoute{"LanternBend", "ShrineSide", "ShrineBack", "RiverPat
 
 void VillageScene::DefineWorld()
 {
-    if (mProgress->SawRiverMemory())
+    if (mProgress->CanRevisit())
+    {
+        SetInitialPhase("RevisitLands");
+    }
+    else if (mProgress->SawRiverMemory())
     {
         SetInitialPhase("AskElders");
     }
@@ -213,6 +217,11 @@ void VillageScene::Update(float dt)
     if (auto* beast = mBeast.Resolve(); beast && !beast->IsDefeated())
     {
         mDropPosition = beast->GetPosition();
+    }
+    if (Phases().Current() == "RevisitLands")
+    {
+        mProgress->UnlockRevisits();
+        return;
     }
     if (Phases().Current() == "IslandSeal")
     {

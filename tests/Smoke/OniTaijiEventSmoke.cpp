@@ -296,6 +296,14 @@ int main(int argc, char** argv)
                 {
                     if (id == guardian.region)
                     {
+                        if (phase == "Revisit")
+                        {
+                            CHECK(app.Progress().CanRevisit() && app.Progress().PeachPowersUnlocked());
+                            CHECK(app.Items().Count("Peach") == 3 && scene->PartyMembers().size() == 2);
+                            CHECK(scene->PlacedPrefab("InumaruCompanion").Resolve());
+                            continue;
+                        }
+                        CHECK(!app.Progress().CanRevisit());
                         const int prior = static_cast<int>(guardian.id);
                         CHECK(app.Items().Count("Peach") == prior + (phase != "Exploration"));
                         CHECK(!app.Recruits().Has(guardian.id));
@@ -1448,22 +1456,65 @@ int main(int argc, char** argv)
         CHECK(village->Hud().Text("Objective")->GetText().find("草原・雪原・山岳") != std::string::npos);
         CHECK(!app.GetCameraManager()->HasTemporaryView() && app.Progress().PeachPowersUnlocked());
         CHECK(app.Items().Count("Peach") == 3 && app.GetTimeOfDaySystem()->GetHour() == 21);
-        hero->ReceiveHit({{"damage",10000}});
-        retryStage("PromiseKept");
-        village = dynamic_cast<onitaiji::VillageScene*>(flow.CurrentScene());
-        CHECK(village && app.Items().Count("Peach") == 3);
-        startDefense();
-        CHECK(village->Phases().Current() == "PeachPowers" && app.Progress().PeachPowersUnlocked());
-        seal = village->PlacedActor("ShadowSeal").Resolve()->GetComponent<toy::MeshComponent>();
-        usePower(toy::Button::DPadUp);
-        CHECK(seal->IsVisible());
-        for (int i = 0; i < 250; ++i)
+        if (first)
         {
-            step();
+            auto travel = [&](int index, const std::string& destination)
+            {
+                step(toy::InputState::FromPressed({toy::Button::Start}));
+                auto* list = dynamic_cast<toy::ChoiceListActor*>(ui->GetTop());
+                CHECK(flow.IsPauseMenuOpen() && list && list->GetItemCount() == 5);
+                list->SetSelectedIndex(index);
+                list->Decide();
+                for (int frame = 0; frame < 20 && flow.IsSceneReady(); ++frame)
+                {
+                    step();
+                }
+                ready();
+                CHECK(flow.CurrentRegisteredID() == destination);
+                auto* scene = flow.CurrentScene();
+                CHECK(scene->Phases().Current() == (destination == "Village" ? "RevisitLands" : "Revisit"));
+                CHECK(app.Progress().CanRevisit() && app.Progress().PeachPowersUnlocked());
+                CHECK(app.Items().Count("Peach") == 3 && app.Progress().HasAllPeaches());
+                CHECK(enemies().empty() && scene->DropPlacements().empty());
+                CHECK(!scene->PlacedPrefab("Master").Resolve());
+                if (destination != "Village")
+                {
+                    checkParty({"Momotaro", "InumaruCompanion"});
+                }
+            };
+            // 四地点の全方向を実際のポーズメニューから巡る。
+            travel(1, "Field");
+            travel(1, "Snow");
+            travel(2, "Mountain");
+            travel(1, "Field");
+            travel(2, "Mountain");
+            travel(2, "Snow");
+            travel(1, "Field");
+            travel(3, "Village");
+            travel(2, "Snow");
+            travel(3, "Village");
+            travel(3, "Mountain");
+            travel(3, "Village");
         }
-        CHECK(!seal->IsVisible() && !ui->IsGamePaused());
-        usePower(toy::Button::DPadUp);
-        CHECK(seal->IsVisible() && app.Items().Count("Peach") == 3);
+        else
+        {
+            hero->ReceiveHit({{"damage",10000}});
+            retryStage("PromiseKept");
+            village = dynamic_cast<onitaiji::VillageScene*>(flow.CurrentScene());
+            CHECK(village && app.Items().Count("Peach") == 3);
+            startDefense();
+            CHECK(village->Phases().Current() == "PeachPowers" && app.Progress().PeachPowersUnlocked());
+            seal = village->PlacedActor("ShadowSeal").Resolve()->GetComponent<toy::MeshComponent>();
+            usePower(toy::Button::DPadUp);
+            CHECK(seal->IsVisible());
+            for (int i = 0; i < 250; ++i)
+            {
+                step();
+            }
+            CHECK(!seal->IsVisible() && !ui->IsGamePaused());
+            usePower(toy::Button::DPadUp);
+            CHECK(seal->IsVisible() && app.Items().Count("Peach") == 3);
+        }
         app.Shutdown();
         fs::remove_all(temp);
         std::cout << "Village homecoming and river passed" << std::endl;
