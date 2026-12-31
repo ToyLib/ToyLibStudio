@@ -165,6 +165,7 @@ private:
 
     void RestoreVillage();
     void RestoreDawn();
+    void UpdateWelcome(float dt);
     void ReceiveDumplings(bool restoring);
     bool NearCoastRoad() const;
     void UpdateDeparture(float dt);

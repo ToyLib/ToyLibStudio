@@ -325,7 +325,7 @@ int main(int argc, char** argv)
     };
     auto checkReturn = [&](auto* village)
     {
-        CHECK(village->Phases().Current() == "VillageReturn" && app.Progress().ReturnedFromIsland());
+        CHECK(village->Phases().Current().starts_with("VillageReturn") && app.Progress().ReturnedFromIsland());
         CHECK(app.Items().Count("Kibidango") == 5 && village->PartyMembers().size() == 4);
         for (const auto* id : {"Grandmother", "Grandfather", "ReturningMaster", "VillageGuard", "VillageHisui", "VillageSarukichi"})
         {
@@ -424,7 +424,20 @@ int main(int argc, char** argv)
         }
         ready();
         CHECK(flow.CurrentRegisteredID() == "Village");
-        checkReturn(flow.CurrentScene());
+        auto* village = flow.CurrentScene();
+        checkReturn(village);
+        for (const auto* phase : {"VillageReturn", "VillageReturnFriends"})
+        {
+            CHECK(village->Phases().Current() == phase);
+            for (int i = 0; i < 400 && village->Phases().Current() == phase; ++i)
+            {
+                confirm();
+            }
+        }
+        step();
+        CHECK(village->Phases().Current() == "VillageReturnRest");
+        CHECK(!ui->IsGamePaused() && app.GetCameraManager()->HasTemporaryView());
+        checkReturn(village);
     };
     if (mode == "--mercy")
     {
@@ -498,7 +511,7 @@ int main(int argc, char** argv)
                 }
                 if (id == "Village")
                 {
-                    if (phase == "VillageReturn")
+                    if (phase.starts_with("VillageReturn"))
                     {
                         checkReturn(scene);
                         continue;

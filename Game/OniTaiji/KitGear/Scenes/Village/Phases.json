@@ -30,6 +30,20 @@
     "VillageReturn": {
       "time": {"hour": 16, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.13, "fadeInSec": 2.0},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present", "ReturningMaster": "Present"},
+      "events": [{"trigger": "PhaseStart", "scenario": "VillageWelcome", "delay": 1.2}],
+      "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "VillageWelcome"}, "next": "VillageReturnFriends"}]
+    },
+    "VillageReturnFriends": {
+      "time": {"hour": 16, "minute": 0},
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.13, "fadeInSec": 2.0},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present", "ReturningMaster": "Present"},
+      "events": [{"trigger": "PhaseStart", "scenario": "FriendsAtHome", "delay": 1.2}],
+      "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "FriendsAtHome"}, "next": "VillageReturnRest"}]
+    },
+    "VillageReturnRest": {
+      "time": {"hour": 16, "minute": 0},
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.13, "fadeInSec": 2.0},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "ReturningMaster": "Present"}
     },
     "Home": {

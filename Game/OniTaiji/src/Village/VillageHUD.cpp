@@ -56,9 +56,9 @@ void VillageScene::BindObjectiveText()
     {
         const auto& phase = Phases().Current();
         const auto& goals = Phases().Objectives();
-        if (phase == "VillageReturn")
+        if (phase.starts_with("VillageReturn"))
         {
-            return "桃太郎「婆さま！　ただいま！」";
+            return {};
         }
         if (phase == "VillageDawn")
         {

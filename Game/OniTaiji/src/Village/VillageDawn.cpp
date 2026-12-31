@@ -37,7 +37,7 @@ void VillageScene::RestoreDawn()
         RequestChange("Title");
         return;
     }
-    const bool returning = Phases().Current() == "VillageReturn";
+    const bool returning = Phases().Current().starts_with("VillageReturn");
     if (!returning && !ApplyScenarioEnvironment("Dawn"))
     {
         toy::LogError("Village: missing dawn environment");
@@ -91,8 +91,7 @@ void VillageScene::RestoreDawn()
             toy::kit::FaceTowardPointXZ(*person, granny->GetPosition());
         }
         ApplyNameBoardDistance({.maxDistance = 1.f});
-        mDeparture.mView = GetApp()->GetCameraManager()->BeginTemporaryView(
-            Vector3(8, 5, 3), Vector3(0, 1.3f, 9), 0.f);
+        UpdateWelcome(0.f);
         return;
     }
     if (dawn)
@@ -109,6 +108,37 @@ void VillageScene::RestoreDawn()
     {
         ReceiveDumplings(true);
     }
+}
+
+void VillageScene::UpdateWelcome(float dt)
+{
+    auto* camera = GetApp()->GetCameraManager();
+    const auto& phase = Phases().Current();
+    if (!mDeparture.mView)
+    {
+        if (phase == "VillageReturn")
+        {
+            mDeparture.mView = camera->BeginTemporaryView(Vector3(8, 5, 3), Vector3(0, 1.3f, 9), 0.f);
+        }
+        else
+        {
+            // 三人を囲む構図に切り替え、F9 からの開始でも同じ位置に揃える。
+            auto* granny = PlacedPrefab("Grandmother").Resolve();
+            auto* grandpa = PlacedPrefab("Grandfather").Resolve();
+            auto* master = PlacedPrefab("ReturningMaster").Resolve();
+            grandpa->SetPosition(Vector3(-1.8f, 0, 6.6f));
+            master->SetPosition(Vector3(0, 0, 8.3f));
+            toy::kit::FaceTowardPointXZ(*grandpa, master->GetPosition());
+            toy::kit::FaceTowardPointXZ(*master, granny->GetPosition());
+            toy::kit::FaceTowardPointXZ(*granny, master->GetPosition());
+            PlacedPrefab("VillageHisui").Resolve()->SetPosition(Vector3(-3, 2, 10));
+            const bool rest = phase == "VillageReturnRest";
+            const auto eye = rest ? Vector3(9, 5, 7) : Vector3(7, 3, 6.65f);
+            const auto focus = rest ? Vector3(0, 1.25f, 8.3f) : Vector3(0, 1.6f, 6.65f);
+            mDeparture.mView = camera->BeginTemporaryView(eye, focus, dt > 0.f ? .6f : 0.f);
+        }
+    }
+    camera->UpdateTemporaryView(mDeparture.mView, dt);
 }
 
 bool VillageScene::NearCoastRoad() const

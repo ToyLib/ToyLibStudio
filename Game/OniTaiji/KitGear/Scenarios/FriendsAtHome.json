@@ -1,0 +1,113 @@
+{
+  "eventID": "FriendsAtHome",
+  "start": "couple",
+  "nodes": [
+    {
+      "id": "couple",
+      "speaker": "お爺さん",
+      "text": "……ただいま。心配をかけたのう。",
+      "next": "home"
+    },
+    {
+      "id": "home",
+      "speaker": "お婆さん",
+      "text": "まったく。朝から何度、鍋に火を入れ直したか。",
+      "next": "hesitate"
+    },
+    {
+      "id": "hesitate",
+      "speaker": "師匠",
+      "text": "……わしは、ここで。",
+      "next": "stop"
+    },
+    {
+      "id": "stop",
+      "speaker": "お爺さん",
+      "text": "待て。わしを縛った縄の跡が、まだ痛むわい。\n話もせずに帰るつもりか。",
+      "next": "sorry"
+    },
+    {
+      "id": "sorry",
+      "speaker": "師匠",
+      "text": "……すまなかった。おぬしにも、桃太郎にも。",
+      "camera": {
+        "position": "WelcomeMaster",
+        "lookAt": {
+          "actor": "ReturningMaster",
+          "offset": [
+            0,
+            2.1,
+            0
+          ]
+        },
+        "duration": 0.45
+      },
+      "next": "ask"
+    },
+    {
+      "id": "ask",
+      "speaker": "お婆さん",
+      "text": "あの子に何をしたのか、あとでちゃんと聞かせておくれ。\n……羅刹丸には、会えたかい？",
+      "next": "last"
+    },
+    {
+      "id": "last",
+      "speaker": "師匠",
+      "text": "ああ。「達者でな、友よ」と……\nそう言うて、笑って逝った。",
+      "next": "four"
+    },
+    {
+      "id": "four",
+      "speaker": "お爺さん",
+      "text": "……四人で、もう一度この村で飯を食いたかったのう。",
+      "camera": {
+        "position": "WelcomeThree",
+        "lookAt": {
+          "actor": "Grandmother",
+          "offset": [
+            0,
+            1.65,
+            0
+          ]
+        },
+        "duration": 0.45
+      },
+      "next": "bowl"
+    },
+    {
+      "id": "bowl",
+      "speaker": "お婆さん",
+      "text": "爺さま。棚の奥の、大きな椀を出しとくれ。",
+      "next": "horn"
+    },
+    {
+      "id": "horn",
+      "speaker": "師匠",
+      "text": "あいつの……縁の欠けた、あの椀か。",
+      "next": "laugh"
+    },
+    {
+      "id": "laugh",
+      "speaker": "お婆さん",
+      "text": "そうさ。あの人は、いつもおかわりするからねえ。",
+      "next": "seat"
+    },
+    {
+      "id": "seat",
+      "speaker": "お爺さん",
+      "text": "ほれ、おぬしも手伝え。あいつの隣は、おぬしの席じゃ。",
+      "next": "back"
+    },
+    {
+      "id": "back",
+      "speaker": "師匠",
+      "text": "……ただいま。",
+      "next": "answer"
+    },
+    {
+      "id": "answer",
+      "speaker": "お婆さん",
+      "text": "おかえり。さあ、みんなでご飯にしよう。"
+    }
+  ]
+}

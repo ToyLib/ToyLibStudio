@@ -109,6 +109,24 @@ void VillageScene::DefineWorld()
     });
     SetPhaseScenarioPlayer([this](const std::string& scenario)
     {
+        if (scenario == "VillageWelcome" || scenario == "FriendsAtHome")
+        {
+            if (mDeparture.mView)
+            {
+                GetApp()->GetCameraManager()->CancelTemporaryView(mDeparture.mView);
+                mDeparture.mView = 0;
+            }
+            const bool welcome = scenario == "VillageWelcome";
+            const auto first = welcome ? mPlayer->GetTargetHandle() : PlacedPrefab("ReturningMaster");
+            if (!Dialogue() || !Dialogue()->Play(scenario, {welcome ? "Momotaro" : "ReturningMaster", first},
+                {"Grandmother", PlacedPrefab("Grandmother")}, {},
+                {.sideDistance = 7.f, .towardFirst = 0.f, .eyeHeight = 3.f, .targetHeight = 1.6f}))
+            {
+                toy::LogError("Village: cannot play %s", scenario.c_str());
+                RequestChange("Title");
+            }
+            return;
+        }
         if (scenario == "SarukichiArrives" || scenario == "HisuiArrives")
         {
             auto& view = scenario == "HisuiArrives" ? mSecondWave.mView : mThirdWave.mView;
@@ -314,9 +332,9 @@ void VillageScene::Update(float dt)
     {
         return;
     }
-    if (Phases().Current() == "VillageReturn")
+    if (Phases().Current().starts_with("VillageReturn"))
     {
-        GetApp()->GetCameraManager()->UpdateTemporaryView(mDeparture.mView, dt);
+        UpdateWelcome(dt);
         return;
     }
     if (Phases().Current() == "VillageDeparture")

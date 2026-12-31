@@ -1,0 +1,83 @@
+{
+  "eventID": "VillageWelcome",
+  "start": "call",
+  "nodes": [
+    {
+      "id": "call",
+      "speaker": "桃太郎",
+      "text": "婆さま！　ただいま！",
+      "next": "welcome"
+    },
+    {
+      "id": "welcome",
+      "speaker": "お婆さん",
+      "text": "おかえり、桃太郎。……ちょいと、顔をよう見せておくれ。",
+      "camera": {
+        "position": "WelcomeGranny",
+        "lookAt": {
+          "actor": "Grandmother",
+          "offset": [
+            0,
+            1.65,
+            0
+          ]
+        },
+        "duration": 0.45
+      },
+      "next": "palm"
+    },
+    {
+      "id": "palm",
+      "speaker": "桃太郎",
+      "text": "ほら、手も。もう、冷たくないよ。",
+      "camera": {
+        "position": "WelcomeHero",
+        "lookAt": {
+          "actor": "Momotaro",
+          "offset": [
+            0,
+            1.8,
+            0
+          ]
+        },
+        "duration": 0.45
+      },
+      "next": "warm"
+    },
+    {
+      "id": "warm",
+      "speaker": "お婆さん",
+      "text": "……ほんに。あったかいねえ。",
+      "next": "dog"
+    },
+    {
+      "id": "dog",
+      "speaker": "犬丸",
+      "text": "婆さま、ぼくたちも帰ったよ！",
+      "camera": {
+        "position": "WelcomeGroup",
+        "lookAt": {
+          "actor": "Momotaro",
+          "offset": [
+            0,
+            1.35,
+            0
+          ]
+        },
+        "duration": 0.45
+      },
+      "next": "friends"
+    },
+    {
+      "id": "friends",
+      "speaker": "お婆さん",
+      "text": "犬丸、翡翠、猿吉。みんな、おかえり。\nおや……爺さまも、あの人も。",
+      "next": "promise"
+    },
+    {
+      "id": "promise",
+      "speaker": "桃太郎",
+      "text": "うん。約束どおり、二人とも連れて帰ったよ。"
+    }
+  ]
+}
