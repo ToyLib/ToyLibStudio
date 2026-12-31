@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "LoadEntry",
+  "title": "つづきから",
+  "pauseGame": true,
+  "width": 600,
+  "itemHeight": 42,
+  "dynamic": {
+    "provider": "LoadEntry",
+    "layout": "DetailList",
+    "visibleRows": 2,
+    "emptyText": "記録がありません。",
+    "showIcon": true,
+    "showValue": true,
+    "showDisabledReason": true,
+    "showStatus": true,
+    "showDescription": true,
+    "refreshOnSelect": true,
+    "actionLabel": "再開"
+  }
+}

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ToyKit.h"
+#include "KitSave/SaveSlot.h"
 #include "KitEncounter/BossEncounter.h"
 #include "../StoryCheckpoint.h"
 #include "KitScene/SceneLayoutDesc.h"
@@ -25,6 +26,7 @@ public:
     {
         if (bag)
         {
+            mEntrySave = {mProgress->Snapshot(GetSceneID()), bag->Items()};
             BindInventory(bag);
             mCheckpoint.Capture(*bag);
         }
@@ -41,6 +43,7 @@ private:
         bool magic{};
     };
     PendingUse pendingUse;
+    toy::kit::SaveData mEntrySave;
     const GuardianDesc* mGuardian{};
     float mGuardianModelScale{1.f};
     std::string TargetUseReason(const PendingUse& request, const toy::kit::Character& target);

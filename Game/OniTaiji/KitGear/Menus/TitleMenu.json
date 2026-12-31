@@ -17,6 +17,7 @@
       "action": "EmitEvent",
       "target": "OniTaiji.StartActThree"
     },
+    {"label": "つづきから", "action": "OpenMenu", "target": "LoadEntry"},
     {
       "label": "やめる",
       "action": "Close"

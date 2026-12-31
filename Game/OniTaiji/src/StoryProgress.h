@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Guardians.h"
+#include "KitProgress/Progress.h"
 #include <set>
 #include <string>
 #include <array>
@@ -98,6 +99,74 @@ public:
             }
         }
         return AllPurified() ? "SilentVillage" : "RevisitLands";
+    }
+
+    toy::kit::Progress Snapshot(const std::string& scene) const
+    {
+        toy::kit::Progress result;
+        result.scene = scene;
+        for (const auto& entry : kCheckpoints)
+        {
+            if (entry.step == mVillage)
+            {
+                result.milestone = entry.phase;
+            }
+        }
+        result.Set("River", mSawRiverMemory);
+        result.Set("Powers", mPeachPowersUnlocked);
+        result.Set("Revisit", mCanRevisit);
+        result.Set("Returning", mReturningHome);
+        for (const auto& guardian : kGuardians)
+        {
+            const std::string region = guardian.region;
+            result.Set("Peach." + region, HasPeach(guardian.id));
+            result.Set("Purified." + region, IsPurified(guardian.id));
+            result.Set("Joined." + region, mRecruits.Has(guardian.id));
+        }
+        for (const auto& clue : mVillageClues)
+        {
+            result.Set("Clue." + clue);
+        }
+        return result;
+    }
+
+    bool Restore(const toy::kit::Progress& saved)
+    {
+        StoryProgress next;
+        next.RestoreVillagePhase(saved.milestone);
+        next.mSawRiverMemory = saved.Has("River");
+        next.mPeachPowersUnlocked = saved.Has("Powers");
+        next.mCanRevisit = saved.Has("Revisit");
+        next.mReturningHome = saved.Has("Returning");
+        for (const auto& guardian : kGuardians)
+        {
+            const std::string region = guardian.region;
+            if (saved.Has("Peach." + region))
+            {
+                next.RecordPeach(guardian.id);
+            }
+            if (saved.Has("Purified." + region))
+            {
+                next.Purify(guardian.id);
+            }
+            if (saved.Has("Joined." + region))
+            {
+                next.Recruits().Recruit(guardian.id);
+            }
+        }
+        for (const auto& flag : saved.flags)
+        {
+            if (flag.starts_with("Clue.") && flag.size() > 5)
+            {
+                next.mVillageClues.insert(flag.substr(5));
+            }
+        }
+        if (next.Snapshot(saved.scene) != saved)
+        {
+            return false;
+        }
+        *this = std::move(next);
+        return true;
     }
 
     void Clear()

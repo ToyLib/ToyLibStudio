@@ -272,6 +272,14 @@ int main(int argc, char** argv)
         std::cout << "Grandparent motions passed" << std::endl;
         return 0;
     }
+    onitaiji::StoryProgress sample;
+    sample.RestoreActThree();
+    sample.RecordPeach(onitaiji::Guardian::Hisui);
+    sample.Inspect("BlackPetals");
+    const auto saved = sample.Snapshot("Village");
+    onitaiji::StoryProgress restored;
+    CHECK(restored.Restore(saved) && restored.Snapshot("Village") == saved);
+    CHECK(restored.AllPurified() && restored.Inspected("BlackPetals") && restored.ShadowOniDefeated());
     auto& flow = app.GetGameFlow();
     auto* actors = app.GetActorManager();
     auto* ui = app.GetUIStack();
@@ -1641,7 +1649,7 @@ int main(int argc, char** argv)
         step(toy::InputState::FromPressed({button}));
         for (int i = 0; i < 6; ++i) step();
         auto* menu = dynamic_cast<toy::ChoiceListActor*>(ui->GetTop());
-        CHECK(menu && menu->GetItemCount() == 4);
+        CHECK(menu && menu->GetItemCount() == 5);
         auto* hint = flow.CurrentScene()->Hud().Text("StartHint");
         CHECK(hint && !hint->IsVisible());
         CHECK(menu->GetListLayout().size.x == 240 && menu->GetListLayout().offset.y == -80);
@@ -3838,7 +3846,7 @@ int main(int argc, char** argv)
         std::cout << "Village homecoming and river passed" << std::endl;
         return 0;
     }
-    openTitle(toy::Button::A, 3);
+    openTitle(toy::Button::A, 4);
     CHECK(flow.IsSceneReady() && flow.CurrentScene() == title);
     openTitle(toy::Button::Start, 0);
     ready();
@@ -3935,12 +3943,12 @@ int main(int argc, char** argv)
     checkStatus(*field);
     auto checkInventory = [&](int count) {
         auto* scene = flow.CurrentScene();
-        CHECK(scene->MenuProviderIds() == std::vector<std::string>({"PartyMembers", "PlayerInventory", "PlayerMagic"}));
+        CHECK(scene->MenuProviderIds() == std::vector<std::string>({"PartyMembers", "PlayerInventory", "PlayerMagic", "SaveEntry"}));
         auto press = [&](toy::Button b) { step(toy::InputState::FromPressed({b})); step(); };
         press(toy::Button::X);
         CHECK(scene->IsMenuOpen("MainMenu") && ui->IsGamePaused());
         auto* parent = dynamic_cast<toy::ChoiceListActor*>(ui->GetTop());
-        CHECK(parent && parent->GetItemCount() == 3);
+        CHECK(parent && parent->GetItemCount() == 4);
         press(toy::Button::A);
         auto* list = dynamic_cast<DetailListActor*>(ui->GetTop());
         CHECK(list && scene->IsMenuOpen("Inventory") && ui->IsGamePaused());

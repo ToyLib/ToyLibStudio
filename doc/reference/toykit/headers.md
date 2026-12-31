@@ -235,6 +235,12 @@
 | [`KitPrefab/Prefab.h`](../../../ToyKit/include/KitPrefab/Prefab.h) | `LifecycleState`, `LifecycleDesc`, `LifecycleEvent`, `Prefab` | 直接 |
 | [`KitPrefab/TargetHandle.h`](../../../ToyKit/include/KitPrefab/TargetHandle.h) | `TargetHandle` | 個別 |
 
+## KitProgress
+
+| 宣言元 | 型名の手掛かり | 読み込み |
+|---|---|---|
+| [`KitProgress/Progress.h`](../../../ToyKit/include/KitProgress/Progress.h) | `Progress` | 個別 |
+
 ## KitProjectile
 
 | 宣言元 | 型名の手掛かり | 読み込み |
@@ -251,6 +257,12 @@
 | [`KitProjectile/ProjectileResolver.h`](../../../ToyKit/include/KitProjectile/ProjectileResolver.h) | — | 直接 |
 | [`KitProjectile/ProjectileShot.h`](../../../ToyKit/include/KitProjectile/ProjectileShot.h) | `ProjectileShot` | 直接 |
 | [`KitProjectile/ProjectileShots.h`](../../../ToyKit/include/KitProjectile/ProjectileShots.h) | `ProjectileShots` | 個別 |
+
+## KitSave
+
+| 宣言元 | 型名の手掛かり | 読み込み |
+|---|---|---|
+| [`KitSave/SaveSlot.h`](../../../ToyKit/include/KitSave/SaveSlot.h) | `SaveData` | 個別 |
 
 ## KitScenario
 

@@ -126,6 +126,28 @@ void FieldScene::DefineUI()
     {
         return;
     }
+    RegisterMenuProvider("SaveEntry", [this]()
+    {
+        MenuContent content;
+        content.entries.push_back({"entry", "この場面の最初から", {}, "前の記録を上書きします。", {},
+                                   !mDirectStart, "デバッグ開始時は記録できません。"});
+        return content;
+    }, [this](const std::string&, const std::string&) -> std::string
+    {
+        try
+        {
+            if (!mDirectStart)
+            {
+                WriteSave(SaveDirectory("OniTaiji") / "entry.json", mEntrySave);
+                return "記録しました。";
+            }
+        }
+        catch (const std::exception& error)
+        {
+            toy::LogError("Save failed: %s", error.what());
+        }
+        return "記録できませんでした。";
+    });
     BindObjectiveHUD();
     BindCommandBar();
     if (mGuardian)

@@ -1,3 +1,4 @@
+#include "KitSave/SaveSlot.h"
 #include "KitMenu/PartyMenu.h"
 #include "KitEncounter/EnemyWave.h"
 #include "KitEncounter/BossEncounter.h"
@@ -1053,6 +1054,31 @@ void SceneActorLifetime()
     CHECK(manager->GetCount() == 1 && other.Resolve());
 }
 
+void SaveLifecycle()
+{
+    namespace fs = std::filesystem;
+    const auto dir = fs::temp_directory_path() / ("SaveSlot_" + std::to_string(SDL_GetTicksNS()));
+    fs::create_directories(dir);
+    const auto file = dir / "entry.json";
+    SaveData data{{"Village", "Found", {"First"}}, {{"Peach", 2}}};
+    WriteSave(file, data);
+    CHECK(ReadSave(file) == data);
+    data.progress.Set("New");
+    WriteSave(file, data);
+    CHECK(ReadSave(file) == data);
+    data.items.front().count = 0;
+    try
+    {
+        WriteSave(file, data);
+        CHECK(false);
+    }
+    catch (const std::invalid_argument&)
+    {
+    }
+    CHECK(ReadSave(file).items.front().count == 2);
+    fs::remove_all(dir);
+}
+
 void EncounterLifecycle()
 {
     toy::Application app;
@@ -1507,6 +1533,7 @@ void RunSceneTests()
     PhaseNPCs(true);
     ManagedPlayer();
     SceneActorLifetime();
+    SaveLifecycle();
     EncounterLifecycle();
     PartyLifecycle();
     CutsceneLifecycle();

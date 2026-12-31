@@ -6,6 +6,7 @@
   "items": [
     {"label": "持ち物", "action": "OpenMenu", "target": "Inventory"},
     {"label": "魔法", "action": "OpenMenu", "target": "Magic"},
+    {"label": "記録する", "action": "OpenMenu", "target": "SaveEntry"},
     {"label": "閉じる", "action": "Close"}
   ]
 }

@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "id": "SaveEntry",
+  "title": "記録する",
+  "pauseGame": true,
+  "width": 600,
+  "itemHeight": 42,
+  "dynamic": {
+    "provider": "SaveEntry",
+    "layout": "DetailList",
+    "visibleRows": 2,
+    "emptyText": "記録がありません。",
+    "showIcon": true,
+    "showValue": true,
+    "showDisabledReason": true,
+    "showStatus": true,
+    "showDescription": true,
+    "refreshOnSelect": true,
+    "actionLabel": "上書き保存"
+  }
+}
