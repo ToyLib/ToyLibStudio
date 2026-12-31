@@ -72,13 +72,14 @@ void VillageScene::UpdateNight(float dt)
     }
     auto* camera = GetApp()->GetCameraManager();
     const auto center = mPlayer->GetPosition() + Vector3(0, 1.4f, 0);
-    if (!mNightView)
+    if (previous < 4.f)
     {
+        mNightView = camera->BeginTemporaryView(center + Vector3(0, 2.f, 7.f), center, .6f);
+        // 別のカメラが使用中でも、桃の演出と進行は一度だけ開始する。
         toy::PostEffectDesc glow{};
         glow.stage0 = {.type = toy::PostEffectType::Bloom, .intensity = .55f};
         GetPostEffect().SetPostEffectOverride(glow);
         sound::kResonance.Play(GetApp());
-        mNightView = camera->BeginTemporaryView(center + Vector3(0, 2.f, 7.f), center, .6f);
     }
     if (t < 5.f)
     {
@@ -120,12 +121,21 @@ void VillageScene::UpdateNight(float dt)
         }
         sound::kGlow.Play(GetApp());
         const auto pos = PlacedActor("PeachShrine").Resolve()->GetPosition();
-        camera->RetargetTemporaryView(mNightView, pos + Vector3(0, 3, 12), pos + Vector3(0, 4, 0), 0.f);
+        if (mNightView)
+        {
+            camera->RetargetTemporaryView(mNightView, pos + Vector3(0, 3, 12), pos + Vector3(0, 4, 0), 0.f);
+        }
     }
-    camera->UpdateTemporaryView(mNightView, dt);
+    if (mNightView)
+    {
+        camera->UpdateTemporaryView(mNightView, dt);
+    }
     if (t >= 7.4f)
     {
-        camera->CancelTemporaryView(mNightView);
+        if (mNightView)
+        {
+            camera->CancelTemporaryView(mNightView);
+        }
         mNightView = 0;
         GetPostEffect().SetPostEffectOverride(std::nullopt);
         EmitSignal("OniTaiji.ShrineLit");

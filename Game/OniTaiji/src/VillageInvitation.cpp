@@ -91,7 +91,7 @@ void VillageScene::UpdateInvitation(float dt)
         PlayParticle("PeachMemory", mPlayer->GetPosition() + Vector3(0, 1.6f, 0));
         PlayParticle("PeachMemory", origin);
     }
-    if (elapsed >= start && !mNightView)
+    if (!mNightView && (fade ? previous == 0.f : previous < start && elapsed >= start))
     {
         mNightView = camera->BeginTemporaryView(origin + Vector3(2.f, 2.5f, -5.f), focus, .55f);
     }
