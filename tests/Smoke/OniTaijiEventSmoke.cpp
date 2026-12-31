@@ -1,4 +1,5 @@
 #include "Animation/AnimationPlayer.h"
+#include "Graphics/Effect/ParticleComponent.h"
 #include "../../Game/OniTaiji/src/Audio/Footsteps.h"
 #include "KitStudio/AssetReferences.h"
 #include "KitUI/DetailListActor.h"
@@ -464,6 +465,40 @@ int main(int argc, char** argv)
             const auto seat = village->PlacedPrefab(id).Resolve()->GetPosition();
             CHECK((seat - center).Length() < 4.f && (seat - bowl).Length() > 1.5f);
         }
+        auto* petal = village->PlacedActor("SupperPetal").Resolve();
+        CHECK(petal);
+        auto* mesh = petal->GetComponent<toy::MeshComponent>();
+        const auto rest = petal->GetPosition();
+        auto steamCount = [&]
+        {
+            int count{};
+            for (auto handle : actors->ActorsWith<toy::ParticleComponent>())
+            {
+                auto* actor = handle.Resolve();
+                if (actor && actor->GetActorID() == "BowlSteam")
+                {
+                    auto* steam = actor->GetComponent<toy::ParticleComponent>();
+                    CHECK(steam->Emitter().Emitting());
+                    CHECK((steam->GetEmitterPosition() - bowl - Vector3(0, .59f, 0)).Length() < .01f);
+                    ++count;
+                }
+            }
+            return count;
+        };
+        CHECK(!mesh->IsVisible() && steamCount() == 0);
+        for (int i = 0; i < 320; ++i)
+        {
+            step();
+            if (i == 90)
+            {
+                CHECK(mesh->IsVisible() && petal->GetPosition().y > rest.y + .5f);
+            }
+            if (i == 180)
+            {
+                CHECK(petal->GetPosition() == rest && steamCount() == 0);
+            }
+        }
+        CHECK(mesh->IsVisible() && petal->GetPosition() == rest && steamCount() == 1);
     };
     if (mode == "--mercy")
     {

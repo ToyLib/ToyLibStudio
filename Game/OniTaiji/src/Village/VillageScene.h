@@ -168,6 +168,7 @@ private:
     void UpdateWelcome(float dt);
     void UpdateSupper(float dt);
     std::string SupperLine() const;
+    Vector3 mPetalRest{};
     float mSupperTime{};
     bool mSupperStarted{};
     void ReceiveDumplings(bool restoring);
