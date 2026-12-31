@@ -227,6 +227,7 @@
 
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
+| [`KitScenario/CutsceneView.h`](../../../ToyKit/include/KitScenario/CutsceneView.h) | — | 個別 |
 | [`KitScenario/DialogueController.h`](../../../ToyKit/include/KitScenario/DialogueController.h) | `DialogueActor`, `DialogueController` | 直接 |
 | [`KitScenario/DialogueShot.h`](../../../ToyKit/include/KitScenario/DialogueShot.h) | `DialogueShotDesc`, `DialogueShot` | 直接 |
 | [`KitScenario/ScenarioCatalog.h`](../../../ToyKit/include/KitScenario/ScenarioCatalog.h) | `ScenarioCatalog` | 直接 |

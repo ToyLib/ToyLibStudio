@@ -13,6 +13,7 @@
 #include "TestBody.h"
 #include "KitGameplay/Cooldown.h"
 #include "KitScenario/DialogueShot.h"
+#include "KitScenario/CutsceneView.h"
 #include "KitScenario/DialogueController.h"
 #include "ToyLib.h"
 #include "Render/VK/VKRenderer.h"
@@ -1051,6 +1052,16 @@ void DialogueShotLifecycle()
     toy::VKRenderer renderer;
     app.GetCameraManager()->BindOutput(&renderer);
     app.GetCameraManager()->SetManualView(Matrix4::CreateLookAt(Vector3(0, 2, -8), Vector3::Zero, Vector3::UnitY));
+    auto& camera = *app.GetCameraManager();
+    auto view = camera.BeginTemporaryView(Vector3(1, 2, 3), Vector3::Zero, 0.f);
+    CHECK(camera.CancelTemporaryView(view));
+    auto next = camera.BeginTemporaryView(Vector3(1, 2, 4), Vector3::Zero, 0.f);
+    CHECK(cutscene::UpdateView(camera, view, .1f) == toy::CameraManager::ViewState::Inactive);
+    CHECK(!view && next && camera.HasTemporaryView());
+    CHECK(camera.ReturnTemporaryView(next, .5f));
+    CHECK(cutscene::UpdateView(camera, next, .25f) == toy::CameraManager::ViewState::Returning);
+    CHECK(next && cutscene::UpdateView(camera, next, .25f) == toy::CameraManager::ViewState::Restored);
+    CHECK(!next);
     Body first(app), bystander(app);
     first.SetPosition(Vector3(-1, 0, 0));
     const auto original = first.GetForward();

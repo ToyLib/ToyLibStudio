@@ -1,6 +1,6 @@
 #include "OnigashimaScene.h"
 #include "../Audio/EventSound.h"
-#include "Camera/CameraManager.h"
+#include "KitScenario/CutsceneView.h"
 #include "Graphics/Mesh/MeshComponent.h"
 #include "KitGameplay/MovementUtil.h"
 #include "Graphics/Mesh/SkeletalMeshComponent.h"
@@ -179,9 +179,9 @@ void OnigashimaScene::UpdateCore(float dt)
         PlayParticle("PeachPurify", center, 2.5f);
         PlayParticle("PeachLife", center, 1.6f);
     }
-    if (mIslandView && camera->UpdateTemporaryView(mIslandView, dt) == toy::CameraManager::ViewState::Restored)
+    if (mIslandView)
     {
-        mIslandView = 0;
+        toy::kit::cutscene::UpdateView(*camera, mIslandView, dt);
     }
     if ((expose && mExposeTime >= 3.8f && !mIslandView) || mCleanseTime >= 4.f)
     {

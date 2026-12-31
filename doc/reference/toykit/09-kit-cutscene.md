@@ -42,3 +42,7 @@ mDialogue->Show("次の村まで一緒に行こう。", [this] {
 | duration | 0.6 | 片道の秒数。振り向きは最初の半分で完了 |
 
 実際のシナリオとの連携は [OniTaiji の FieldScene](../../../Game/OniTaiji/src/Field/FieldScene.cpp) を参照してください。
+
+## イベント用の一時視点
+
+`KitScenario/CutsceneView.h` の `toy::kit::cutscene::UpdateView(camera, id, dt)` は一時視点を更新し、復帰完了（`Restored`）または中断（`Inactive`）で参照渡しの ID を 0 にします。戻り値で両者を区別できます。演出を進める条件はシーン側で決めます。
