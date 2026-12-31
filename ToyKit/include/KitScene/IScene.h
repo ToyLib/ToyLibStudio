@@ -617,6 +617,7 @@ private:
     std::optional<HudLayoutDesc> mCodeHud;
     std::unique_ptr<DialogueController> mDialogue;
     TargetHandle mDialogueSpeaker;
+    bool mFootstepsPaused{};
     bool mNeedsDialogueBox{};
     bool mDialogueVisibleInLayout{};
     void SyncStandardHud(const HudLayoutDesc& layout);

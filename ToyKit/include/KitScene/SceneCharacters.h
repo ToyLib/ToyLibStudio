@@ -73,6 +73,7 @@ public:
     Prefab* Player() const { return mPlayer.Resolve(); }
     void ProcessPlayerInput(const InputState& input);
     void UpdatePlayer(float dt);
+    void StopFootsteps();
     runtime::CharacterRuntime* PlayerRuntime();
     std::map<std::string, InteractionSpec> Interactions(const SceneLayoutDesc& layout) const;
     std::vector<TargetHandle> PartyMembers() const;

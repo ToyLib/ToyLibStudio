@@ -1217,8 +1217,15 @@ int main(int argc, char** argv)
             walk(x, 2.5f);
             auto* hint = village->Hud().Text("InteractionHint");
             CHECK(hint->IsVisible() && hint->GetText().find(grandpa ? "お爺さん" : "お婆さん") != std::string::npos);
+            auto* footsteps = hero->GetActorHandle().Resolve()->GetComponent<toy::SoundComponent>();
+            CHECK(footsteps);
+            hero->WalkToward(Vector3(x, 0, 1.f), 2.f, stepTime);
+            step();
+            const auto audio = app.GetAudioSystem()->GetStats();
+            CHECK(footsteps->IsPlaying() == (audio.ready && audio.effectsEnabled));
             confirm();
             CHECK(dynamic_cast<toy::MessageBoxActor*>(ui->GetTop()));
+            CHECK(!footsteps->IsPlaying());
             auto* speaker = dynamic_cast<Character*>(village->PlacedPrefab(grandpa ? "Grandfather" : "Grandmother").Resolve());
             CHECK(speaker && speaker->MotionPlayer()->CurrentClip() == 3);
             auto* other = dynamic_cast<Character*>(village->PlacedPrefab(grandpa ? "Grandmother" : "Grandfather").Resolve());

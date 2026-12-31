@@ -62,6 +62,12 @@ void IScene::Tick(float deltaTime)
     SyncPlayerDialogue();
     const auto* ui = mApp->GetUIStack();
     const bool paused = ui && ui->IsGamePaused();
+    // 通常の Actor 更新が止まると移動量から足音の停止を判定できない。
+    if (paused && !mFootstepsPaused)
+    {
+        mCharacters.StopFootsteps();
+    }
+    mFootstepsPaused = paused;
     if (!paused)
     {
         if (mFullHint > 0)

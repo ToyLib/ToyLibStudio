@@ -1,4 +1,6 @@
 #include "KitSpawn/SpawnDifficultyDesc.h"
+#include "Audio/SoundComponent.h"
+#include "Engine/Core/ActorManager.h"
 #include <span>
 #include <random>
 #include "KitScene/CastActor.h"
@@ -714,6 +716,20 @@ void SceneCharacters::SyncPhase()
     if (const auto* layout = mScene.GetSceneLayoutDesc())
     {
         ApplyPhase(*layout);
+    }
+}
+
+void SceneCharacters::StopFootsteps()
+{
+    // 会話に参加していない仲間や敵も含め、環境音や台詞には触れない。
+    for (auto handle : mScene.GetApp()->GetActorManager()->ActorsWith<toy::SoundComponent>())
+    {
+        auto* body = dynamic_cast<Character*>(Character::FromActor(handle.Resolve()));
+        if (body && body->mFootstepSound)
+        {
+            body->StopFootsteps();
+            body->mFootstepPosition.reset();
+        }
     }
 }
 
