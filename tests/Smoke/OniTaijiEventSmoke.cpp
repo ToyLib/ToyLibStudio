@@ -925,6 +925,21 @@ int main(int argc, char** argv)
             }
             CHECK(flow.CurrentScene()->Phases().Current() == phase);
         };
+        start("River", "Release", 0);
+        const auto release = DirectionDocument(project, "River").Baseline().cuts.at("Release");
+        const auto layout = LoadSceneLayout(project.Source(DefinitionPaths::ScenePath("River", DefinitionPaths::SceneFile::Layout)).string());
+        CHECK(layout);
+        for (int frame = 1; frame <= 80; ++frame)
+        {
+            step();
+            if (frame == 10 || frame == 60 || frame == 80)
+            {
+                auto preview = toy::kit::gear::DirectionPreview::ViewAt(release, Vector3::Zero,
+                    Matrix4::Identity, frame * stepTime, &layout->desc);
+                preview.Invert();
+                CHECK((app.GetRenderer()->GetCameraPosition() - preview.GetTranslation()).Length() < .01f);
+            }
+        }
         start("Village", "VillageDawn", 40);
         CHECK(app.Items().Count("Kibidango") == 0);
         start("Village", "VillageDeparture", 20);

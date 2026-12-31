@@ -70,6 +70,13 @@ Json Encode(const DirectionDesc& data)
         for (const auto& shot : cut.shots)
         {
             shots.push_back({{"eye", shot.eye}, {"target", shot.target}, {"blend", shot.blend}, {"duration", shot.duration}});
+            if (shot.tracking)
+            {
+                const auto& track = *shot.tracking;
+                shots.back()["tracking"] = {{"subject", track.subject}, {"destination", track.destination},
+                    {"travelEye", track.travelEye}, {"leadZ", track.leadZ}, {"bobHeight", track.bobHeight},
+                    {"angularSpeed", track.angularSpeed}};
+            }
         }
         auto& row = cuts[id];
         row = {{"shots", shots}, {"cues", cut.cues}};
@@ -157,6 +164,17 @@ DirectionDesc Decode(const std::string& text)
             row.at("target").get_to(shot.target);
             row.at("blend").get_to(shot.blend);
             row.at("duration").get_to(shot.duration);
+            if (row.contains("tracking"))
+            {
+                const auto& obj = row.at("tracking");
+                auto& track = shot.tracking.emplace();
+                obj.at("subject").get_to(track.subject);
+                obj.at("destination").get_to(track.destination);
+                obj.at("travelEye").get_to(track.travelEye);
+                obj.at("leadZ").get_to(track.leadZ);
+                obj.at("bobHeight").get_to(track.bobHeight);
+                obj.at("angularSpeed").get_to(track.angularSpeed);
+            }
             cut.shots.push_back(shot);
         }
     }
@@ -188,6 +206,14 @@ DirectionDesc Decode(const std::string& text)
                     throw std::runtime_error("Invalid camera vector");
                 }
                 row[key] = row.at(key).get<std::array<float, 3>>();
+            }
+            if (row.contains("tracking"))
+            {
+                for (const auto* key : {"leadZ", "bobHeight", "angularSpeed"})
+                {
+                    auto& value = row.at("tracking").at(key);
+                    value = value.get<float>();
+                }
             }
             for (const auto* key : {"blend", "duration"})
             {
@@ -371,8 +397,22 @@ void DirectionDocument::Validate(const DirectionDesc& data, const SceneLayoutDes
         for (const auto& shot : cut.shots)
         {
             const auto finite = [](float x) { return std::isfinite(x); };
+            if (shot.tracking)
+            {
+                const auto& track = *shot.tracking;
+                if (!DefinitionPaths::ValidId(track.subject) || !finite(track.leadZ) ||
+                    !finite(track.bobHeight) || !finite(track.angularSpeed) ||
+                    (track.travelEye && &shot == &cut.shots.front()) ||
+                    (!track.destination.empty() && (!DefinitionPaths::ValidId(track.destination) ||
+                        (layout && !layout->FindMarker(track.destination)))) ||
+                    (layout && std::ranges::count(layout->npcs, track.subject, &PlacementDesc::targetId) +
+                        std::ranges::count(layout->staticObjects, track.subject, &PlacementDesc::targetId) != 1))
+                {
+                    throw std::invalid_argument("Invalid tracking shot: " + id);
+                }
+            }
             if (!std::ranges::all_of(shot.eye, finite) || !std::ranges::all_of(shot.target, finite) ||
-                (shot.eye[0] == shot.target[0] && shot.eye[2] == shot.target[2]) ||
+                (!shot.tracking && shot.eye[0] == shot.target[0] && shot.eye[2] == shot.target[2]) ||
                 !finite(shot.blend) || !finite(shot.duration) || shot.duration <= 0.f ||
                 shot.blend < 0.f || shot.blend > shot.duration)
             {
@@ -428,7 +468,8 @@ void DirectionDocument::ValidateSavedLayout(const DirectionDesc& data) const
     std::optional<SceneLayoutDocument> layout;
     if (std::ranges::any_of(data.cuts, [](const auto& entry)
         {
-            return !entry.second.origin.empty() || !entry.second.parallel.empty();
+            return !entry.second.origin.empty() || !entry.second.parallel.empty() ||
+                std::ranges::any_of(entry.second.shots, [](const auto& shot) { return shot.tracking.has_value(); });
         }))
     {
         layout = LoadSceneLayout(mLayout.string());

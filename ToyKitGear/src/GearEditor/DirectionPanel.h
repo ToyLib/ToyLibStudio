@@ -283,7 +283,7 @@ private:
         }
         if (valid && mShow)
         {
-            mPreview.Show(renderer, cut, origin, mTime);
+            mPreview.Show(renderer, cut, origin, mTime, &layout);
         }
         else
         {
@@ -309,6 +309,11 @@ private:
             ImGui::SameLine();
             ImGui::TextDisabled("%.2f – %.2f s", start, start + shot.duration);
             start += shot.duration;
+            if (shot.tracking)
+            {
+                const auto& track = *shot.tracking;
+                ImGui::TextWrapped("%s → %s", track.subject.c_str(), track.destination.c_str());
+            }
             ImGui::DragFloat3(Label("Camera"), shot.eye.data(), .05f);
             ImGui::DragFloat3(Label("Look at"), shot.target.data(), .05f);
             ImGui::DragFloat(Label("Duration"), &shot.duration, .05f, .05f, 600.f, "%.2f s", ImGuiSliderFlags_AlwaysClamp);

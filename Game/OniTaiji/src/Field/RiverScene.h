@@ -37,8 +37,6 @@ private:
     toy::kit::cutscene::Cutscene mAfterMemory;
     toy::kit::cutscene::Cutscene mRelease;
     int mBowClip{};
-    Vector3 mReleaseStart{};
-    Vector3 mDownstream{};
     std::uint64_t mMemoryView{};
     float mCurrentOffset{};
     Vector3 mUpstream{};

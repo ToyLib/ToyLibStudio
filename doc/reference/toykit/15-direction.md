@@ -50,3 +50,5 @@ CutRules の objectTracks、npcTracks、companionTracks、playerTracks は種別
 DirectionDocument::LoadMode::Edit は構造を検証し、配置の照合を編集対象の Layout に委ねる。既定の Runtime と保存時には保存済み配置を照合する。
 
 CutDesc::CaptionIndex(elapsed) は経過時刻までに通過した必須字幕キューの個数を返す。先頭は 0、キューの時刻ちょうどで次の字幕に進む。
+
+ShotDesc::tracking があるショットは eye をワールド座標、target を subject の配置からの相対座標として解釈する。travelEye は直前の視点からの移動、destination は対象の終点マーカーを指定する。leadZ は注視点の初期補正、bobHeight と angularSpeed は上下動の振幅と角速度。SampleShot は経過時間と区間進捗から視点・注視点・対象位置を返す。

@@ -3,6 +3,7 @@
 #include "KitCore/DefinitionPaths.h"
 #include <array>
 #include <map>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -19,12 +20,25 @@ struct ParallelDesc
     bool operator==(const ParallelDesc&) const = default;
 };
 
+// 追従時の eye はワールド座標、target は配置からの相対座標。
+struct TrackingDesc
+{
+    std::string subject;
+    std::string destination;
+    bool travelEye{};
+    float leadZ{};
+    float bobHeight{};
+    float angularSpeed{};
+    bool operator==(const TrackingDesc&) const = default;
+};
+
 struct ShotDesc
 {
     std::array<float, 3> eye{0.f, 1.f, 5.f};
     std::array<float, 3> target{};
     float blend{.5f};
     float duration{2.f};
+    std::optional<TrackingDesc> tracking;
     bool operator==(const ShotDesc&) const = default;
 };
 

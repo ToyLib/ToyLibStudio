@@ -2,12 +2,67 @@
 
 #include "KitCutscene/Cutscene.h"
 #include "KitStudio/DirectionDocument.h"
+#include "KitScene/SceneLayoutDesc.h"
 
 namespace toy::kit::cutscene
 {
 inline Vector3 ShotOffset(const std::array<float, 3>& value)
 {
     return Vector3(value[0], value[1], value[2]);
+}
+
+struct ShotSample
+{
+    Vector3 eye;
+    Vector3 target;
+    Vector3 subject;
+};
+
+inline ShotSample SampleShot(const CutDesc& cut, std::size_t index, Vector3 origin,
+                             const SceneLayoutDesc* layout, float progress, float elapsed)
+{
+    const auto& shot = cut.shots.at(index);
+    if (!shot.tracking)
+    {
+        return {origin + ShotOffset(shot.eye), origin + ShotOffset(shot.target), origin};
+    }
+    const auto& track = *shot.tracking;
+    if (!layout)
+    {
+        throw std::invalid_argument("Tracking requires a layout");
+    }
+    const auto position = [&](const auto& placements) -> const PlacementDesc*
+    {
+        const auto it = std::ranges::find(placements, track.subject, &PlacementDesc::targetId);
+        return it == placements.end() ? nullptr : &*it;
+    };
+    const auto* actor = position(layout->staticObjects);
+    if (!actor)
+    {
+        actor = position(layout->npcs);
+    }
+    if (!actor)
+    {
+        throw std::invalid_argument("Missing subject: " + track.subject);
+    }
+    auto subject = actor->position;
+    const float t = std::clamp(progress, 0.f, 1.f);
+    if (!track.destination.empty())
+    {
+        const auto* end = layout->FindMarker(track.destination);
+        if (!end)
+        {
+            throw std::invalid_argument("Missing destination: " + track.destination);
+        }
+        subject = Vector3::Lerp(subject, end->position, t * t * (2.f - t));
+    }
+    subject.y += track.bobHeight * std::sin(elapsed * track.angularSpeed);
+    auto eye = ShotOffset(shot.eye);
+    if (track.travelEye)
+    {
+        eye = Vector3::Lerp(ShotOffset(cut.shots.at(index - 1).eye), eye, t);
+    }
+    return {eye, subject + ShotOffset(shot.target) + Vector3(0, 0, track.leadZ * (1.f - t)), subject};
 }
 
 // 配置や手元を基準に、ショットごとに異なる原点を使う。

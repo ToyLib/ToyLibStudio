@@ -4,8 +4,8 @@
     "Release": {
       "rules": {"shotCount": 2, "order": [], "required": [], "minTail": {}},
       "shots": [
-        {"eye": [-8.5, 4.8, 3.2], "target": [0, 1, 0], "blend": 0, "duration": 1},
-        {"eye": [1.5, 4.8, -2.8], "target": [0, 1.8, 0], "blend": 0, "duration": 4}
+        {"eye": [-8.5, 4.8, 3.2], "target": [0, 1, 0], "blend": 0, "duration": 1, "tracking": {"subject": "YoungMaster", "destination": "", "travelEye": false, "leadZ": 0, "bobHeight": 0, "angularSpeed": 0}},
+        {"eye": [1.5, 4.8, -2.8], "target": [0, 1.8, 0], "blend": 0, "duration": 4, "tracking": {"subject": "MemoryPeach", "destination": "Downstream", "travelEye": true, "leadZ": 1.5, "bobHeight": 0.08, "angularSpeed": 3.6}}
       ],
       "cues": {}
     },

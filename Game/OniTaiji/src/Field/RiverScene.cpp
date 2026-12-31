@@ -106,8 +106,7 @@ void RiverScene::OnCharactersPlaced()
     const auto* shore = FindMarker("PeachShallows");
     auto* mesh = peach ? peach->GetComponent<toy::MeshComponent>() : nullptr;
     auto* memory = PlacedActor("MemoryPeach").Resolve();
-    const auto* end = FindMarker("Downstream");
-    if (!FindMarker("VillagePath") || !mesh || !shore || !memory || !memory->GetComponent<toy::MeshComponent>() || !end)
+    if (!FindMarker("VillagePath") || !mesh || !shore || !memory || !memory->GetComponent<toy::MeshComponent>())
     {
         toy::LogError("River: missing peach model or river marker");
         RequestChange("Title");
@@ -152,8 +151,6 @@ void RiverScene::OnCharactersPlaced()
     {
         mPlayer->SetPosition(Vector3(1, 0, -2.5f));
     }
-    mReleaseStart = memory->GetPosition();
-    mDownstream = end->position;
     memory->GetComponent<toy::MeshComponent>()->SetVisible(false);
     mesh->SetVisible(Phases().Current() != "Approach");
     if (Phases().Current() != "Approach" && Phases().Current() != "Riverbank")
@@ -436,36 +433,35 @@ void RiverScene::PlayMemory(const std::string& scenario)
 void RiverScene::ReleasePeach(float dt)
 {
     auto* master = dynamic_cast<toy::kit::Character*>(PlacedPrefab("YoungMaster").Resolve());
-    auto* fruit = PlacedActor("MemoryPeach").Resolve();
+    const auto& cut = mDirection.cuts.at("Release");
+    const auto& drift = cut.shots.back();
+    auto* fruit = drift.tracking ? PlacedActor(drift.tracking->subject).Resolve() : nullptr;
     auto* camera = GetApp()->GetCameraManager();
-    if (!mPlayer || !master || !fruit)
+    if (!mPlayer || !master || !fruit || !cut.shots.front().tracking)
     {
         RequestChange("Title");
         return;
     }
-    using toy::kit::cutscene::ShotOffset;
-    const auto& cut = mDirection.cuts.at("Release");
+    const auto sample = [this, &cut](std::size_t index, float t, float elapsed)
+    {
+        return toy::kit::cutscene::SampleShot(cut, index, Vector3::Zero, GetSceneLayoutDesc(), t, elapsed);
+    };
     if (!mRelease.Started())
     {
         // 会話カメラが解放されたフレームに川を映し、追従視点を挟まない。
         ShowMemory(true);
-        toy::kit::FaceTowardPointXZ(*master, mReleaseStart);
-        master->PlayAnimationOnce(mBowClip);
         const auto& bow = cut.shots.front();
-        const auto& drift = cut.shots.back();
-        const auto eye = ShotOffset(bow.eye);
-        mRelease.Shot(eye, master->GetPosition() + ShotOffset(bow.target), bow.blend).Wait(bow.duration)
-            .Shot(eye, mReleaseStart + ShotOffset(drift.target) + Vector3(0, 0, 1.5f), drift.blend)
-            .Tween(drift.duration, [this, fruit, camera, eye, end = ShotOffset(drift.eye), target = ShotOffset(drift.target)](float t)
+        const auto first = sample(0, 0.f, 0.f);
+        const auto next = sample(1, 0.f, bow.duration);
+        toy::kit::FaceTowardPointXZ(*master, next.subject);
+        master->PlayAnimationOnce(mBowClip);
+        mRelease.Shot(first.eye, first.target, bow.blend).Wait(bow.duration)
+            .Shot(next.eye, next.target, drift.blend)
+            .Tween(drift.duration, [this, fruit, camera, sample](float t)
         {
-            auto pos = mReleaseStart + (mDownstream - mReleaseStart) * (t * t * (2.f - t));
-            pos.y += .08f * std::sin(mRelease.Elapsed() * 3.6f);
-            fruit->SetPosition(pos);
-            const auto focus = pos + target + Vector3(0, 0, 1.5f * (1.f - t));
-            if (mMemoryView)
-            {
-                camera->FollowTemporaryView(mMemoryView, Vector3::Lerp(eye, end, t), focus);
-            }
+            const auto frame = sample(1, t, mRelease.Elapsed());
+            fruit->SetPosition(frame.subject);
+            camera->FollowTemporaryView(mMemoryView, frame.eye, frame.target);
         });
     }
     const bool direct = Phases().Current() == "Awaken";
