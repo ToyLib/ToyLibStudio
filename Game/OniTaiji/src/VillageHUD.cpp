@@ -14,6 +14,7 @@ constexpr std::array kPowerNames{"← 生命", "↑ 記憶", "→ 破邪"};
 
 void VillageScene::BindObjectiveText()
 {
+    BindBossGauge("VillageWaveBoss", "影の大鬼");
     // 祖父母の両方に話を聞く各段階の目標を確認する。
     const auto& phases = Phases().Desc().phases;
     for (const auto* phase : {"Home", "OldPromise", "AskElders"})

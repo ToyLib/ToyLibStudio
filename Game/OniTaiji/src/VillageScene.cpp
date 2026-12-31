@@ -51,6 +51,7 @@ void VillageScene::DefineWorld()
     RegisterCast("ShadowOni", {}, "RisingOni");
     OnEnemySpawned("ShadowOni", [this](toy::kit::Character& oni)
     {
+        TrackBoss(oni);
         DressShadowOni(oni);
         LimitToApproach(oni);
         PlayParticle("ShadowBurst", oni.GetPosition());

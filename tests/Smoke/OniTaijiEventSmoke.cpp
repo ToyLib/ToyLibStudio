@@ -259,6 +259,14 @@ int main(int argc, char** argv)
         return 0;
     }
     ready();
+    const auto pressMenu = [&](toy::Button button)
+    {
+        step(toy::InputState::FromPressed({button}));
+        for (int i = 0; i < 6; ++i)
+        {
+            step();
+        }
+    };
     auto confirm = [&] { step(toy::InputState::FromPressed({toy::Button::A})); step(); };
     if (mode == "--phase-start")
     {
@@ -1747,6 +1755,19 @@ int main(int argc, char** argv)
                         auto* fighter = dynamic_cast<Character*>(scene->PartyMembers().front().Resolve());
                         CHECK(fighter);
                         fighter->SetInt("hp", 50);
+                        if (mode == "--village")
+                        {
+                            pressMenu(toy::Button::X);
+                            pressMenu(toy::Button::DPadDown);
+                            pressMenu(toy::Button::A);
+                            pressMenu(toy::Button::A);
+                            auto* targets = dynamic_cast<DetailListActor*>(ui->GetTop());
+                            CHECK(targets && scene->IsMenuOpen("PartyTarget") && targets->Entries().size() == 2);
+                            CHECK(targets->Entries()[0].label == "桃太郎" && targets->Entries()[1].label == "犬丸");
+                            pressMenu(toy::Button::B);
+                            pressMenu(toy::Button::B);
+                            pressMenu(toy::Button::B);
+                        }
                         usePower(toy::Button::DPadLeft);
                         CHECK(fighter->GetStatus()->hp == 90);
                         if (mode == "--village")
@@ -2017,6 +2038,9 @@ int main(int argc, char** argv)
                         CHECK(enemies().size() == 1);
                         const auto* boss = dynamic_cast<Character*>(enemies().front().Resolve());
                         CHECK(boss && boss->DefinitionId() == "ShadowOni");
+                        scene->Hud().UpdateValues();
+                        scene->Hud().UpdateVisibility();
+                        checkBossGauge(*boss);
                         auto* hero = scene->PartyMembers().front().Resolve();
                         if (liveCombat)
                         {
@@ -2046,6 +2070,7 @@ int main(int argc, char** argv)
                     }
                     CHECK(app.Progress().ShadowOniDefeated());
                     CHECK(scene->Phases().Current() == "ShadowOniDefeated");
+                    CHECK(!scene->Hud().Gauge("BossHP")->IsVisible());
                     CHECK(ui->IsGamePaused() && !scene->AllowsPause());
                     auto* vision = scene->PlacedPrefab("MasterVision").Resolve();
                     CHECK(vision);
@@ -3150,10 +3175,6 @@ int main(int argc, char** argv)
     ally->SetInt("hp", 70);
     returned->Hud().UpdateValues();
     CHECK(returned->Hud().Gauge("InumaruHP")->Ratio() == .7f);
-    auto pressMenu = [&](toy::Button button) {
-        step(toy::InputState::FromPressed({button}));
-        for (int i = 0; i < 6; ++i) step();
-    };
     pressMenu(toy::Button::X);
     pressMenu(toy::Button::A);
     auto* list = dynamic_cast<DetailListActor*>(ui->GetTop());

@@ -89,6 +89,7 @@ protected:
     bool mLost{};
     std::optional<toy::kit::Inventory> mSnapshot;
     std::string mRetryPhase;
+    void BindBossGauge(std::string phase, std::string name);
     void TrackBoss(toy::kit::Character& boss);
     bool IsBoss(const toy::kit::Event& event) const;
     bool BossMissing(float dt);

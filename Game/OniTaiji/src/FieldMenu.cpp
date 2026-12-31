@@ -78,6 +78,23 @@ std::string Reason(toy::kit::SkillUseResult result)
 }
 } // namespace
 
+void FieldScene::BindBossGauge(std::string phase, std::string name)
+{
+    Hud().BindGauge("BossHP", [this, name = std::move(name)](toy::kit::HudGauge& gauge, const Vector3&)
+    {
+        const auto* boss = dynamic_cast<const toy::kit::Character*>(mBossBody.Resolve());
+        if (const auto hp = boss ? boss->GetStatus() : std::nullopt)
+        {
+            gauge.SetRatio(hp->maxHp > 0 ? float(hp->hp) / hp->maxHp : 0.f);
+            gauge.SetText(name + "  " + std::to_string(hp->hp) + " / " + std::to_string(hp->maxHp));
+        }
+    });
+    Hud().ShowGaugeWhen("BossHP", [this, phase = std::move(phase)]
+    {
+        return Phases().Current() == phase && !mDefeated && mBossBody.Resolve();
+    });
+}
+
 std::string FieldScene::MemberName(const toy::kit::Character& member) const
 {
     if (auto it = Players().find(member.DefinitionId()); it != Players().end() && !it->second.name.empty())
@@ -86,7 +103,19 @@ std::string FieldScene::MemberName(const toy::kit::Character& member) const
     }
     const auto& names = CharacterNames();
     const auto it = names.find(member.DefinitionId());
-    return it != names.end() && !it->second.empty() ? it->second : member.DefinitionId();
+    if (it != names.end() && !it->second.empty())
+    {
+        return it->second;
+    }
+    // 村の防衛戦では仲間の生成を手動登録するため、自動登録名が残らない。
+    for (const auto& guardian : kGuardians)
+    {
+        if (member.DefinitionId() == guardian.companion)
+        {
+            return guardian.name;
+        }
+    }
+    return member.DefinitionId();
 }
 
 // 一覧の表示と選択確定の両方で、現在の所持品・使用者・対象から判定する。
@@ -118,19 +147,7 @@ void FieldScene::DefineUI()
     BindCommandBar();
     if (mGuardian)
     {
-        Hud().BindGauge("BossHP", [this](HudGauge& gauge, const Vector3&)
-        {
-            const auto* boss = dynamic_cast<const Character*>(mBossBody.Resolve());
-            if (const auto hp = boss ? boss->GetStatus() : std::nullopt)
-            {
-                gauge.SetRatio(hp->maxHp > 0 ? float(hp->hp) / hp->maxHp : 0.f);
-                gauge.SetText(std::string(mGuardian->name) + "  " + std::to_string(hp->hp) + " / " + std::to_string(hp->maxHp));
-            }
-        });
-        Hud().ShowGaugeWhen("BossHP", [this]
-        {
-            return Phases().Current() == "MidBoss" && !mDefeated && mBossBody.Resolve();
-        });
+        BindBossGauge("MidBoss", mGuardian->name);
     }
     for (const auto& guardian : kGuardians)
     {
