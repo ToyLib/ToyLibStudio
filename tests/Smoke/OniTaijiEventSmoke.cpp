@@ -628,6 +628,25 @@ int main(int argc, char** argv)
         CHECK(std::abs(plain->GetPosition().x) < .2f && std::abs(plain->GetPosition().y + 1.f) < .2f);
         confirm();
         CHECK(stream->Phases().Current() == "RiverMorningPeach");
+        for (int i = 0; i < 12; ++i)
+        {
+            step(toy::InputState::FromPressed({toy::Button::DPadUp}));
+        }
+        step();
+        CHECK(stream->Hud().Text("InteractionHint")->IsVisible());
+        confirm();
+        CHECK(stream->Phases().Current() == "RiverMorningCradle");
+        for (int i = 0; i < 140; ++i)
+        {
+            step();
+            if (i == 25)
+            {
+                CHECK(stream->Hud().Text("Objective")->GetText().find("泣き声") != std::string::npos);
+            }
+        }
+        CHECK(app.GetCameraManager()->HasTemporaryView());
+        CHECK(plain->GetPosition().y > 1.f && plain->GetScale() < 1.f);
+        CHECK(!marked->GetComponent<toy::MeshComponent>()->IsVisible());
     };
     if (mode == "--mercy")
     {
@@ -706,7 +725,7 @@ int main(int argc, char** argv)
                     CHECK(!scene->PlacedActor("RiverPeach").Resolve()->GetComponent<toy::MeshComponent>()->IsVisible());
                     auto* plain = scene->PlacedActor("MemoryPeach").Resolve();
                     CHECK(plain->GetComponent<toy::MeshComponent>()->IsVisible() == (phase != "RiverMorning"));
-                    CHECK(app.GetCameraManager()->HasTemporaryView() == (phase == "RiverMorningDrift"));
+                    CHECK(app.GetCameraManager()->HasTemporaryView() == (phase == "RiverMorningDrift" || phase == "RiverMorningCradle"));
                 }
                 if (id == "Village")
                 {

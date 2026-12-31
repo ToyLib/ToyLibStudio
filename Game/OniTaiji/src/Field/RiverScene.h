@@ -24,6 +24,9 @@ private:
     void OnCharactersPlaced() override;
     void UnloadScene() override;
     void UpdatePeach(float dt);
+    void UpdateCradle(float dt);
+    float mCradleTime{};
+    float mFruitScale{};
     void PlayMemory(const std::string& scenario);
     void ShowMemory(bool past);
     void ReleasePeach(float dt);

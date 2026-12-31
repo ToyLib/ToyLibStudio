@@ -57,5 +57,12 @@
     "loop": true,
     "volume": 1.0
   },
-  "toon": false
+  "toon": false,
+  "interaction": {
+    "enabled": false,
+    "signal": "Interaction.Activated",
+    "prompt": "桃に触れる",
+    "radius": 4.5,
+    "requireGrounded": true
+  }
 }
