@@ -5,8 +5,7 @@
 #include "KitScenario/ScenarioJson.h"
 #include "KitPhase/PhaseJson.h"
 #include "KitCore/DefinitionPaths.h"
-#include "EventCatalog.h"
-#include "Project.h"
+#include "KitStudio/EventCatalog.h"
 #include "KitCore/FlowDefinition.h"
 #include "KitPhase/PhaseDesc.h"
 #include "KitScenario/ScenarioPlayer.h"
@@ -16,12 +15,7 @@
 #include <regex>
 #include <stdexcept>
 
-const toy::kit::EventRegistry& studio::Project::CurrentEvents() const
-{
-    return Events()->Refresh();
-}
-
-namespace toy::kit::gear {
+namespace toy::kit {
 namespace fs = std::filesystem;
 
 std::string CatalogReference::DisplayLocation() const
@@ -169,7 +163,8 @@ void EventCatalog::Scan()
     errors.clear();
     const auto& root = paths.GameRoot();
     auto inspect = [&](const fs::path& file, auto read) {
-        auto location = studio::Utf8(file.lexically_relative(root));
+        const auto text = file.lexically_relative(root).generic_u8string();
+        const std::string location(reinterpret_cast<const char*>(text.data()), text.size());
         try { read(location); }
         catch (const std::exception& e) { errors.push_back(location + ": " + e.what()); }
     };

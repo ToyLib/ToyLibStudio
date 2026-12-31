@@ -76,7 +76,7 @@ public:
                 {
                     continue;
                 }
-                auto value = lit.Complete(text,spec);
+                auto value = CompleteAction(lit, text,spec);
                 bool restricted = spec.playerOnly && actor.role != toy::kit::CharacterRole::Player;
                 list.push_back({lit.begin,lit.end+lit.closed,value,value.size(),
                     id + std::string(ActionArguments(spec)),spec.description + (restricted ? Tr("  Player only") : "")});

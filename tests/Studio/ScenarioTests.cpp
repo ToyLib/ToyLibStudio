@@ -511,7 +511,7 @@ void IntegratedWorkspace()
     Workspace talk(game, "Definitions/Scenarios" / work.doc.file.filename());
     CHECK(talk.view == View::Scenario && talk.doc.data.eventID == "MasterTalk");
     CHECK(talk.Nodes().front().text == work.Nodes().front().text);
-    gear::EventCatalog catalog{game_entry::ProjectData(game)};
+    EventCatalog catalog{game_entry::ProjectData(game)};
     catalog.Open();
     catalog.Scan();
     CHECK(std::ranges::any_of(catalog.references, [&](const auto& ref) {

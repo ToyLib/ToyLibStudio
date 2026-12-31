@@ -159,7 +159,6 @@
 				Apps/AssetDesigner/Workspace.cpp,
 				Apps/CharacterDesigner/CharacterDesigner.cpp,
 				Apps/CharacterDesigner/Project.cpp,
-				Apps/Common/EventCatalog.cpp,
 				Apps/FlowDesigner/Document.cpp,
 				Apps/FlowDesigner/Workspace.cpp,
 				Apps/GearConfig/GearConfig.cpp,

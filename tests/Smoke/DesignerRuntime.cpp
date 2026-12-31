@@ -47,7 +47,7 @@ void CheckDesignerRuntime(toy::Application& app)
     const auto& dir = fixture.dir;
     Project game{dir / "Game/StarRelay"};
     BehaviorIndex index;
-    index.Refresh(game);
+    index.Refresh(game.Paths(), game.CurrentEvents());
     CHECK(index.issues.empty());
     auto guide = index.characters.at("Guide");
     {
@@ -83,11 +83,11 @@ void CheckDesignerRuntime(toy::Application& app)
         draft.stateGraph.clear();
         toy::kit::character::SaveCharacter(game.Paths(), game.Characters(), draft);
         BehaviorIndex check;
-        check.Refresh(game);
+        check.Refresh(game.Paths(), game.CurrentEvents());
         CHECK(check.issues.empty() && check.characters.contains(draft.id) && !check.users.contains(""));
         draft.role = CharacterRole::NPC;
         toy::kit::character::SaveCharacter(game.Paths(), game.Characters(), draft, &check.characters.at(draft.id));
-        check.Refresh(game);
+        check.Refresh(game.Paths(), game.CurrentEvents());
         CHECK(check.issues.size() == 1 && check.issues.front().find("missing State Machine") != std::string::npos);
         draft.role = CharacterRole::None;
         toy::kit::character::SaveCharacter(game.Paths(), game.Characters(), draft, &check.characters.at(draft.id));
@@ -227,7 +227,7 @@ void CheckDesignerRuntime(toy::Application& app)
         auto npc = guide;
         npc.stateGraph = "TestPatrol";
         const auto& patrol = index.definitions.at(npc.stateGraph);
-        index.Validate(game, npc, patrol);
+        index.Validate(game.Paths(), game.CurrentEvents(), npc, patrol);
         RuntimePreview view(app, game, npc, patrol, toby, Vector3(10,0,0));
         const auto& machine = view.Machine();
         auto advance = [&](int steps) {
@@ -286,15 +286,15 @@ void CheckDesignerRuntime(toy::Application& app)
         BehaviorDraft route;
         BehaviorDraft::Spec spec;
         spec.defaults = {{"delay",4},{"distance",2},{"speed",2}};
-        route.Add(game, "Route", spec, ReadScript(game_entry::ProjectData(root), "GameBehaviorScripts/Patrol.lua"));
+        route.Add(game.Paths(), "Route", spec, ReadScript(game_entry::ProjectData(root), "GameBehaviorScripts/Patrol.lua"));
         auto graph = d;
         graph.id = npc.stateGraph = "RouteTest";
         graph.states.push_back({"Patrol","StarRelay.Route",{},{}, "Lua"});
         CHECK(ConnectStates(graph, "Patrol", "Greeting", "StarRelay.InDeliveryRange"));
         CHECK(ConnectStates(graph, "Waiting", "Patrol", "ToyKit.AfterDelay"));
         CHECK(ConnectStates(graph, "Patrol", "Waiting", "ToyKit.AfterDelay"));
-        route.Save(game, npc, graph, {}, graph.id);
-        index.Refresh(game);
+        route.Save(game.Paths(), game.CurrentEvents(), npc, graph, {}, graph.id);
+        index.Refresh(game.Paths(), game.CurrentEvents());
         CHECK(index.definitions.at(graph.id).states.back().behavior == "StarRelay.Route");
         RuntimePreview view(app, game, npc, index.definitions.at(graph.id), toby, Vector3(10,0,0));
         for (int i = 0; i < 28; ++i)
@@ -453,13 +453,13 @@ void CheckDesignerRuntime(toy::Application& app)
         auto preset = d;
         preset.states.front().implementation = "Lua";
         preset.states.front().behavior = "ToyKit.Preset.Idle";
-        index.Validate(game, guide, preset);
+        index.Validate(game.Paths(), game.CurrentEvents(), guide, preset);
         {
             BehaviorDraft edits;
             auto resolver = rt::CharacterResolver::ForProject(game_entry::ProjectData(game.game), guide);
             auto graph = preset;
             auto& row = graph.states.front();
-            row.behavior = edits.Copy(game, "ProbeIdle", resolver, row.behavior);
+            row.behavior = edits.Copy(game.Paths(), "ProbeIdle", resolver, row.behavior);
             CHECK(!edits.scripts.at(row.behavior).preset);
             edits.scripts.at(row.behavior).draftSource =
                 "return {onTick=function(self,ctx) ctx:request('ToyKit.Idle') end}";
@@ -474,7 +474,7 @@ void CheckDesignerRuntime(toy::Application& app)
             spec.defaults.at("intervalSec") = .05f;
             BehaviorDraft edits;
             auto graph = preset;
-            graph.states.front().behavior = edits.Add(game, "Look", spec, *spec.draftSource);
+            graph.states.front().behavior = edits.Add(game.Paths(), "Look", spec, *spec.draftSource);
             RuntimePreview trial(app, game, guide, graph, toby, Vector3(9,0,0), {}, false, &edits);
             trial.Update(.1f);
             app.GetActorManager()->Update(.15f, false);
@@ -581,7 +581,7 @@ void CheckDesignerRuntime(toy::Application& app)
         ImGui::SetCurrentContext(old);
     }
     // Restart from disk, then run the exact same definition through gameplay.
-    index.Refresh(game);
+    index.Refresh(game.Paths(), game.CurrentEvents());
     auto resolver = rt::CharacterResolver::ForProject(game_entry::ProjectData(game.game), guide);
     auto& registry = resolver.registry;
     toy::kit::Character target(&app, toy::kit::character::MakeNPCCreateInfo(guide));
@@ -603,7 +603,7 @@ void CompareCourier(toy::Application& app, const toy::InputState& input)
     PreviewProject fixture;
     Project game{fixture.dir / "Game/StarRelay"};
     BehaviorIndex index;
-    index.Refresh(game);
+    index.Refresh(game.Paths(), game.CurrentEvents());
     auto& graph = index.definitions.at("Courier");
     auto& toby = index.characters.at("Toby");
     for (auto language : {"C++", "Lua"})

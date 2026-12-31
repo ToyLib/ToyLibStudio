@@ -47,7 +47,6 @@ public:
     bool NameAvailable(const std::string& name) const;
     bool CanEditDeclaration(const std::string& script) const;
     StateGraph Effective(const StateGraph& original, const std::string& actorId) const;
-    void SaveGraph(const StateGraph& graph, const StateGraph* original) const;
 
     // Lua と宣言の公開後にプロジェクト固有の参照を検証し、最後にグラフとキャラクターを保存する。
     void Save(const BehaviorSave& save, const std::function<void()>& validate) const;

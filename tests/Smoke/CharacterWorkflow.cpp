@@ -67,14 +67,14 @@ void CheckSavedBehavior(toy::Application& app, const Project& project, bool writ
         data.id = name;
         auto resolver = rt::CharacterResolver::ForProject(game_entry::ProjectData(project.game), data);
         BehaviorDraft edits;
-        auto id = edits.Copy(project, "TrialPreset_Move", resolver, "ToyKit.Preset.Wander");
+        auto id = edits.Copy(project.Paths(), "TrialPreset_Move", resolver, "ToyKit.Preset.Wander");
         auto& source = *edits.scripts.at(id).draftSource;
         source.insert(source.find("self.goal = nil"), "self.project = '" + game +
                       "'\n    self.radius = ctx:param('radius')\n    ");
         rt::StateGraph draft{name, "Wait",
             {{"Wait", "ToyKit.Preset.Idle", {}, {}, "Lua"},
              {"Move", id, {}, {{"radius", radius}}, "Lua"}}, {}};
-        edits.Save(project, data, draft, {}, {}, project.Characters());
+        edits.Save(project.Paths(), project.CurrentEvents(), data, draft, {}, {}, project.Characters());
     }
     const auto data = Open(project, name);
     CHECK(data.stateGraph == name);
@@ -1935,7 +1935,7 @@ void SaveCopies()
     BehaviorDraft edits;
     BehaviorDraft::Spec spec;
     spec.defaults = {{"noticeDistance", 8}};
-    const auto watch = edits.Add(oni, "TrialGuide_Watch", spec, R"lua(
+    const auto watch = edits.Add(oni.Paths(), "TrialGuide_Watch", spec, R"lua(
         return {onTick=function(self,ctx)
             assert(ctx:getInt("missing") == nil)
             ctx:setInt("visits", ctx:getInt("visits") + 1)
@@ -1948,7 +1948,7 @@ void SaveCopies()
         {{"Roam", "ToyKit.Idle", {}, {{"delay", 0.01f}}},
          {"Watch", watch, {}, {{"noticeDistance", 4}}, "Lua"}},
         {{"Roam", "Watch", "ToyKit.AfterDelay"}}};
-    edits.Save(oni, npc, graph, {}, {}, oni.Characters());
+    edits.Save(oni.Paths(), oni.CurrentEvents(), npc, graph, {}, {}, oni.Characters());
     for (const auto* data : {&hero, &npc})
     {
         CHECK(Open(oni, data->id) == *data);
@@ -2095,11 +2095,11 @@ void CheckSharedModule(toy::Application& app, CharacterDesc npc, const Character
     BehaviorDraft edits;
     BehaviorDraft::Spec spec;
     spec.defaults = {{"radius", 1}};
-    const auto near = edits.Add(oni, "TrialNear", spec, entry);
-    const auto far = edits.Add(oni, "TrialFar", spec, entry);
+    const auto near = edits.Add(oni.Paths(), "TrialNear", spec, entry);
+    const auto far = edits.Add(oni.Paths(), "TrialFar", spec, entry);
     rt::StateGraph graph{"TrialShared", "Near",
         {{"Near", near, {}, {{"radius", 3}}, "Lua"}, {"Far", far, {}, {{"radius", 7}}, "Lua"}}, {}};
-    edits.Save(oni, npc, graph, {}, graph.id);
+    edits.Save(oni.Paths(), oni.CurrentEvents(), npc, graph, {}, graph.id);
     RuntimePreview preview(app, oni, npc, graph, hero, Vector3(0,0,5));
     auto value = [&](float expected) {
         const auto fields = preview.InspectSelf();
@@ -2342,7 +2342,7 @@ struct Workflow : toy::Application
         // Designer と本編が同じ探索・戦闘用の Lua を読み込むことを確認する。
         {
             BehaviorIndex index;
-            index.Refresh(oni);
+            index.Refresh(oni.Paths(), oni.CurrentEvents());
             auto momotaro = index.characters.at("Momotaro");
             CHECK(momotaro.stateGraph == "Momotaro" && index.Id(momotaro) == "Momotaro");
             auto graph = index.Effective(momotaro);
@@ -2372,7 +2372,7 @@ struct Workflow : toy::Application
         const auto luaBefore = LuaEngine::LiveStates();
         {
             BehaviorIndex graphs;
-            graphs.Refresh(oni);
+            graphs.Refresh(oni.Paths(), oni.CurrentEvents());
             const auto& graph = graphs.Effective(hero);
             RuntimePreview player(*this, oni, hero, graph, hero, Vector3(0,0,5));
             // 非アクティブな Battle も含め、Lua を選択した State ごとに VM を持つ。

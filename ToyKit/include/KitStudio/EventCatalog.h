@@ -3,8 +3,8 @@
 #include <map>
 #include <memory>
 
-namespace toy::kit::gear {
-// ファイル上の所在は Gear だけが保持する。C++ 定義には表示用の出典を付ける。
+namespace toy::kit {
+// 参照元の所在を保持する。C++ 定義には表示用の出典を付ける。
 struct CatalogReference : EventReference
 {
     std::filesystem::path file;

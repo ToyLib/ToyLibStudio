@@ -393,7 +393,7 @@ struct Workspace final : studio::assets::Editor
     {
         try
         {
-            index.Refresh(project);
+            index.Refresh(project.Paths(), project.CurrentEvents());
             entries = ListCharacters(project.Paths());
             if (std::none_of(entries.begin(), entries.end(), [&](const auto& e) { return e.file == targetFile; }))
             {
@@ -816,13 +816,13 @@ struct Workspace final : studio::assets::Editor
                     else if (index.assignments.contains(saveId) || (!newPreset && index.nativeOnly.contains(index.Id(character))))
                     {
                         copy.stateGraph = index.assignments.contains(saveId) ? "" : index.Id(character);
-                        index.Validate(project, copy, index.Effective(copy));
+                        index.Validate(project.Paths(), project.CurrentEvents(), copy, index.Effective(copy));
                         toy::kit::character::SaveCharacter(project.Paths(), directory, copy, original);
                     }
                     else if (newPreset)
                     {
                         const auto graph = newPreset->build(saveId);
-                        BehaviorDraft{}.Save(project, copy, graph, {}, {}, directory, original);
+                        BehaviorDraft{}.Save(project.Paths(), project.CurrentEvents(), copy, graph, {}, {}, directory, original);
                     }
                     else
                     {
@@ -831,11 +831,11 @@ struct Workspace final : studio::assets::Editor
                         const bool assignedElsewhere = std::ranges::any_of(users, [&](const auto& id) { return id != saveId; });
                         if (saveAs || opened.empty() || assignedElsewhere)
                         {
-                            BehaviorDraft{}.Save(project, copy, graph, graph, {}, directory, original);
+                            BehaviorDraft{}.Save(project.Paths(), project.CurrentEvents(), copy, graph, graph, {}, directory, original);
                         }
                         else
                         {
-                            index.Validate(project, copy, graph);
+                            index.Validate(project.Paths(), project.CurrentEvents(), copy, graph);
                             toy::kit::character::SaveCharacter(project.Paths(), directory, copy, original);
                         }
                     }
@@ -1324,7 +1324,7 @@ struct Workspace final : studio::assets::Editor
         }
         try
         {
-            index.Validate(project, c, d);
+            index.Validate(project.Paths(), project.CurrentEvents(), c, d);
         }
         catch (const std::exception& e)
         {
@@ -1943,7 +1943,16 @@ struct Workspace final : studio::assets::Editor
                 }
                 for (const auto& issue : index.issues)
                 {
-                    ImGui::TextWrapped("%s", issue.c_str());
+                    constexpr std::string_view kIgnoredGraph = ": the StateGraphs JSON with the same name as a C++ original is not used.";
+                    if (issue.ends_with(kIgnoredGraph))
+                    {
+                        ImGui::TextWrapped("%.*s%s", static_cast<int>(issue.size() - kIgnoredGraph.size()), issue.c_str(),
+                                           Tr(": the StateGraphs JSON with the same name as a C++ original is not used."));
+                    }
+                    else
+                    {
+                        ImGui::TextWrapped("%s", issue.c_str());
+                    }
                 }
             }
             if (skin->GetMesh() && !clipIssue.empty())

@@ -333,12 +333,16 @@
 | [`KitStudio/AssetCatalog.h`](../../../ToyKit/include/KitStudio/AssetCatalog.h) | `Kind`, `DefinitionKind`, `AssetCatalog` | 個別 |
 | [`KitStudio/AssetOperations.h`](../../../ToyKit/include/KitStudio/AssetOperations.h) | `AssetOperations` | 個別 |
 | [`KitStudio/AssetReferences.h`](../../../ToyKit/include/KitStudio/AssetReferences.h) | `DefinitionFiles` | 個別 |
+| [`KitStudio/BehaviorDraft.h`](../../../ToyKit/include/KitStudio/BehaviorDraft.h) | `BehaviorSaveError`, `BehaviorDraft` | 個別 |
+| [`KitStudio/BehaviorIndex.h`](../../../ToyKit/include/KitStudio/BehaviorIndex.h) | `BehaviorIndex` | 個別 |
 | [`KitStudio/BehaviorProject.h`](../../../ToyKit/include/KitStudio/BehaviorProject.h) | `BehaviorCatalog`, `BehaviorEdit`, `BehaviorSave`, `BehaviorProject` | 個別 |
 | [`KitStudio/DirectionDocument.h`](../../../ToyKit/include/KitStudio/DirectionDocument.h) | `ParallelDesc`, `TrackingDesc`, `ShotDesc`, `CutInteractionRule`, `CutRules`, `CutDesc`, `BattleDesc`, `DirectionDesc`, `DirectionDocument` | 個別 |
 | [`KitStudio/DirectorySettings.h`](../../../ToyKit/include/KitStudio/DirectorySettings.h) | `DirectorySettings` | 個別 |
 | [`KitStudio/DirectorySettingsJson.h`](../../../ToyKit/include/KitStudio/DirectorySettingsJson.h) | `DirectorySettingsDocument` | 個別 |
+| [`KitStudio/EventCatalog.h`](../../../ToyKit/include/KitStudio/EventCatalog.h) | `CatalogReference`, `EventCatalog` | 個別 |
 | [`KitStudio/HudDocument.h`](../../../ToyKit/include/KitStudio/HudDocument.h) | `HudDocument` | 個別 |
 | [`KitStudio/ItemDocument.h`](../../../ToyKit/include/KitStudio/ItemDocument.h) | `ItemDocument` | 個別 |
+| [`KitStudio/LuaActions.h`](../../../ToyKit/include/KitStudio/LuaActions.h) | `ActionLiteral`, `ActionUsage` | 個別 |
 | [`KitStudio/MenuDocument.h`](../../../ToyKit/include/KitStudio/MenuDocument.h) | `MenuDocument` | 個別 |
 | [`KitStudio/ProjectileDocument.h`](../../../ToyKit/include/KitStudio/ProjectileDocument.h) | `ProjectileDocument` | 個別 |
 | [`KitStudio/StandardAssets.h`](../../../ToyKit/include/KitStudio/StandardAssets.h) | `CopyError`, `AssetGroup` | 個別 |

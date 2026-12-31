@@ -390,7 +390,7 @@ struct Navigation
         });
     }
 
-    void FollowReference(const toy::kit::gear::CatalogReference& ref)
+    void FollowReference(const toy::kit::CatalogReference& ref)
     {
         using namespace toy::kit;
         const bool scenario = ref.use == EventUse::Scenario;

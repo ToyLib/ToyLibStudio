@@ -1,7 +1,7 @@
 #pragma once
 
 #include "../../../Game/ProjectData.h"
-#include "EventCatalog.h"
+#include "KitStudio/EventCatalog.h"
 #include "Utils/Log.h"
 #include <map>
 #include <memory>
@@ -15,8 +15,8 @@ struct Project
     Project() = default;
     explicit Project(const fs::path& path) : game(path) {}
     fs::path game;
-    std::shared_ptr<toy::kit::gear::EventCatalog> Events() const { return events; }
-    const toy::kit::EventRegistry& CurrentEvents() const;
+    std::shared_ptr<toy::kit::EventCatalog> Events() const { return events; }
+    const toy::kit::EventRegistry& CurrentEvents() const { return events->Refresh(); }
     void Mount(toy::AssetManager& assets) const { paths.Mount(assets); }
     const toy::kit::DefinitionPaths& Paths() const { return paths; }
     fs::path Scenarios() const { return paths.Directory(toy::kit::DefinitionPaths::Scenarios); }
@@ -24,7 +24,7 @@ struct Project
 
 private:
     toy::kit::DefinitionPaths paths{game_entry::ProjectData(game)};
-    std::shared_ptr<toy::kit::gear::EventCatalog> events{std::make_shared<toy::kit::gear::EventCatalog>(paths)};
+    std::shared_ptr<toy::kit::EventCatalog> events{std::make_shared<toy::kit::EventCatalog>(paths)};
 };
 
 inline std::string Utf8(const fs::path& path)

@@ -631,7 +631,7 @@ void CheckPlayerDesigner(toy::Application& app, bool draft)
     fireAction->projectile = "OrbitVolley";
     Project game{"Game/OniTaiji"};
     BehaviorIndex index;
-    index.Refresh(game);
+    index.Refresh(game.Paths(), game.CurrentEvents());
     auto graph = index.Effective(momotaro);
     // 保存済みの Lua と Designer で複製した下書きの両方を試す。
     BehaviorDraft edits;
@@ -648,7 +648,7 @@ void CheckPlayerDesigner(toy::Application& app, bool draft)
         {
             continue;
         }
-        const auto id = edits.Copy(game, edits.Name(game, momotaro.id + "_" + row.id), resolver, row.behavior);
+        const auto id = edits.Copy(game.Paths(), edits.Name(game.Paths(), momotaro.id + "_" + row.id), resolver, row.behavior);
         CHECK(edits.scripts.at(id).requiredActions == registry.behaviors.at(row.behavior).requiredActions);
         row.behavior = id;
     }

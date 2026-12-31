@@ -1,3 +1,4 @@
+#include "KitStudio/BehaviorIndex.h"
 #include "KitCharacter/Behavior/StateGraphJson.h"
 #include "KitCore/FlowJson.h"
 #include "KitObject/ObjectJson.h"
@@ -798,7 +799,8 @@ void RemappedDefinitions()
     const D runtimePaths(assets);
     runtime::BehaviorProject project(editor);
     runtime::StateGraph graph{"Dog", "Idle", {{"Idle", "Test.Idle"}}, {}};
-    project.SaveGraph(graph, nullptr);
+    runtime::BehaviorIndex index;
+    index.Save(editor, ProjectEvents(editor), graph, false);
     CHECK(project.Scan().definitions.contains("Dog"));
     CHECK(runtimePaths.Resolve(D::Graph("Dog")) == data / "AI/States/Dog.json");
     CHECK(runtime::ReadDefinition(runtimePaths.Resolve(D::Graph("Dog"))) == graph);

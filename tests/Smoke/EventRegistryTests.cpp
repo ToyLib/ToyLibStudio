@@ -1,3 +1,6 @@
+#include "KitStudio/EventCatalog.h"
+#include "KitStudio/BehaviorIndex.h"
+#include <fstream>
 #include "KitCore/FlowJson.h"
 #include "KitScenario/ScenarioJson.h"
 #include "KitPhase/PhaseJson.h"
@@ -187,6 +190,37 @@ void EventDocuments()
     CHECK(!draft.Dirty() && ReadEvents(file) == document);
     draft.Save(game_entry::ProjectData(game));
     CHECK(!fs::exists(file.string() + ".bak01"));
+    {
+        const auto paths = game_entry::ProjectData(game);
+        std::ofstream(game / "Trial.cpp") << R"(EmitSignal("Trial.Ready");)";
+        EventCatalog catalog(paths);
+        catalog.Open();
+        catalog.Definitions().pop_back();
+        CHECK(Rejects([&] { catalog.Save(); }));
+        CHECK(catalog.Dirty() && catalog.Registry().Find("Trial.Ready"));
+        CHECK(ReadEvents(file) == document);
+        CHECK(std::ranges::any_of(catalog.references, [](const auto& reference)
+        {
+            return reference.name == "Trial.Ready" && reference.line == 1;
+        }));
+
+        runtime::BehaviorIndex index;
+        runtime::StateGraph graph{"TrialGraph", "Idle", {{"Idle", "Test.Idle"}}, {}};
+        index.Save(paths, catalog.Registry(), graph, false);
+        const auto original = graph;
+        graph.states.front().behavior = "Test.Other";
+        bool rejected{};
+        try
+        {
+            index.Save(paths, catalog.Registry(), graph, false);
+        }
+        catch (const std::runtime_error&)
+        {
+            rejected = true;
+        }
+        CHECK(rejected);
+        CHECK(runtime::BehaviorProject(paths).Scan().definitions.at(graph.id) == original);
+    }
     EventFile concurrent;
     concurrent.Open(file);
     draft.data.events.front().description = "変更";

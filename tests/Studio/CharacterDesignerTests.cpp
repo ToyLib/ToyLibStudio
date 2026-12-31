@@ -426,7 +426,7 @@ void PresetSearch()
     using namespace character_designer;
     const Project project{std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji"};
     BehaviorIndex index;
-    index.Refresh(project);
+    index.Refresh(project.Paths(), project.CurrentEvents());
     const auto& actor = index.characters.at("Master");
     const auto registry = rt::CharacterResolver::ForProject(game_entry::ProjectData(project.game), actor).registry;
     const auto& specs = registry.behaviors;
@@ -477,7 +477,7 @@ void StateParameterPanel()
     namespace fs = std::filesystem;
     const Project project{fs::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji"};
     BehaviorIndex index;
-    index.Refresh(project);
+    index.Refresh(project.Paths(), project.CurrentEvents());
     auto actor = index.characters.at("Ninja");
     auto graph = index.definitions.at("Ninja");
     auto& follow = graph.states.front();
@@ -543,7 +543,7 @@ void BehaviorViews()
     namespace fs = std::filesystem;
     const Project project{fs::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji"};
     BehaviorIndex index;
-    index.Refresh(project);
+    index.Refresh(project.Paths(), project.CurrentEvents());
     auto actor = index.characters.at("Ninja");
     auto graph = index.definitions.at("Ninja");
     std::swap(graph.states[0], graph.states[1]); // Start on the editable Battle script.

@@ -111,11 +111,6 @@ StateGraph BehaviorProject::Effective(const StateGraph& original, const std::str
     return ApplyOverrides(original, Overrides(actorId));
 }
 
-void BehaviorProject::SaveGraph(const StateGraph& graph, const StateGraph* original) const
-{
-    WriteDefinition(paths, graph, original);
-}
-
 void BehaviorProject::Save(const BehaviorSave& save, const std::function<void()>& validate) const
 {
     const auto& graph = save.graph;
@@ -199,7 +194,7 @@ void BehaviorProject::Save(const BehaviorSave& save, const std::function<void()>
             }
             return;
         }
-        SaveGraph(graph, save.original);
+        WriteDefinition(paths, graph, save.original);
         if (!save.characterDirectory.empty())
         {
             const auto file = paths.Source(DefinitionPaths::Graph(graph.id));

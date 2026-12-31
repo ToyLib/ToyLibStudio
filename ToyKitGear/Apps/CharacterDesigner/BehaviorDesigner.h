@@ -745,7 +745,7 @@ class BehaviorDesigner
                     {
                         try
                         {
-                            next = edits.Copy(project, edits.Name(project, actor.id + "_" + row.id), resolver, id);
+                            next = edits.Copy(project.Paths(), edits.Name(project.Paths(), actor.id + "_" + row.id), resolver, id);
                         }
                         catch (const std::exception& e)
                         {
@@ -822,7 +822,7 @@ class BehaviorDesigner
         {
             if (copyName.empty() && ValidId(actor.id))
             {
-                copyName = edits.Name(project, actor.id + "_" + row.id);
+                copyName = edits.Name(project.Paths(), actor.id + "_" + row.id);
             }
             ImGui::InputText(Label("Lua name"), &copyName);
             ImGui::BeginDisabled(!ValidId(copyName));
@@ -830,7 +830,7 @@ class BehaviorDesigner
             {
                 try
                 {
-                    row.behavior = edits.Copy(project, copyName, resolver, row.behavior);
+                    row.behavior = edits.Copy(project.Paths(), copyName, resolver, row.behavior);
                     row.implementation = "Lua";
                     kind = Kind::Lua;
                     message = Tr("Copied to draft with existing settings.");
@@ -989,7 +989,7 @@ class BehaviorDesigner
         {
             try
             {
-                edits.Add(project, luaName, newSpec, *newSpec.draftSource);
+                edits.Add(project.Paths(), luaName, newSpec, *newSpec.draftSource);
             }
             catch (const std::exception& e)
             {
@@ -1296,17 +1296,27 @@ class BehaviorDesigner
     void Save(const Project& project, BehaviorIndex& index, CharacterDesc& character,
               const std::filesystem::path& file, const std::optional<CharacterDesc>& baseline)
     {
-        if (!file.empty())
+        try
         {
-            project.Paths().RequireJsonFile(toy::kit::DefinitionPaths::Characters, file, file.stem().string());
+            edits.Save(project.Paths(), project.CurrentEvents(), character, draft, saved,
+                       {}, file.parent_path(), file.empty() ? nullptr : &baseline.value(), nativeSource);
         }
-        if (!file.empty() && toy::kit::character::ReadCharacter(file) != baseline)
+        catch (const rt::BehaviorSaveError& error)
         {
-            throw std::runtime_error(Tr("The character was changed outside the editor. Reload it."));
+            switch (error.reason)
+            {
+            case rt::BehaviorSaveError::Reason::CharacterChanged:
+                throw std::runtime_error(Tr("The character was changed outside the editor. Reload it."));
+            case rt::BehaviorSaveError::Reason::FixedAssignment:
+                throw std::runtime_error(Tr("The state machine is fixed by AssignTo in C++."));
+            case rt::BehaviorSaveError::Reason::NativeGraph:
+                throw std::runtime_error(Tr("The C++ original cannot be copied or changed."));
+            case rt::BehaviorSaveError::Reason::DynamicAction:
+                throw std::runtime_error(error.location + Tr(": list dynamic action candidates with -- @action ID."));
+            }
+            throw;
         }
-        edits.Save(project, character, draft, saved,
-                   {}, file.parent_path(), file.empty() ? nullptr : &baseline.value(), nativeSource);
-        index.Refresh(project);
+        index.Refresh(project.Paths(), project.CurrentEvents());
         const auto previous = selected;
         const auto previousMode = mode;
         const bool wasAgent = editingAgent;
@@ -1395,9 +1405,7 @@ public:
         edits.Apply(registry);
         try
         {
-            ValidateCharacterGraph(registry, character, draft);
-            toy::kit::ValidateSceneSlots(character.sceneSlots, &eventPanel.Registry());
-            toy::kit::ValidateEventReferences(eventPanel.Registry(),draft);
+            rt::ValidateBehaviorDraft(registry, eventPanel.Registry(), character, draft);
         }
         catch (const std::exception& e)
         {
@@ -1442,7 +1450,7 @@ public:
         }
         if (reload)
         {
-            index.Refresh(project);
+            index.Refresh(project.Paths(), project.CurrentEvents());
             Open(index.Effective(character), index.nativeOnly.contains(index.Id(character)));
             return;
         }
