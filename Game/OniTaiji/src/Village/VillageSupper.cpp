@@ -31,12 +31,9 @@ void VillageScene::HoldSheathedPose()
 void VillageScene::BeginSupper()
 {
     using toy::kit::cutscene::Cutscene;
-    auto cut = mDirection.cuts.at("Supper");
+    const auto& cut = mDirection.cuts.at("Supper");
     const auto& track = cut.parallel.at("Petal");
-    const float fall = cut.cues.at(track.begin);
-    const float land = cut.cues.at(track.end);
-    cut.cues.erase(track.begin);
-    cut.cues.erase(track.end);
+    const auto [fall, land] = cut.Interval("Petal");
     auto* table = PlacedActor(cut.origin).Resolve();
     const auto center = table->GetPosition();
     const auto bowl = PlacedActor("RasetsumaruBowl").Resolve()->GetPosition();
@@ -62,10 +59,6 @@ void VillageScene::BeginSupper()
             }
         }}
     };
-    if (land <= fall || cut.cues.size() != actions.size())
-    {
-        throw std::runtime_error("Invalid Supper cues");
-    }
     Cutscene shots, petals;
     toy::kit::cutscene::AppendShots(shots, cut, center, actions);
     auto* petal = PlacedActor(track.target).Resolve();

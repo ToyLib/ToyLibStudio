@@ -25,12 +25,17 @@ void VillageScene::UpdateMorning(float dt)
     }
     const bool alone = walking || phase == "VillageReturnMorningAlone";
     auto* camera = GetApp()->GetCameraManager();
-    auto* dog = dynamic_cast<toy::kit::Character*>(PlacedPrefab(kDog).Resolve());
-    auto* bird = dynamic_cast<toy::kit::Character*>(PlacedPrefab("FlyingHisui").Resolve());
-    auto* monkey = dynamic_cast<toy::kit::Character*>(PlacedPrefab("RunningSarukichi").Resolve());
+    const auto& tracks = mDirection.cuts.at("MorningSendoff").parallel;
+    const auto cast = [this, &tracks](const char* name)
+    {
+        return dynamic_cast<toy::kit::Character*>(PlacedPrefab(tracks.at(name).target).Resolve());
+    };
+    auto* dog = cast("Run");
+    auto* bird = cast("Flight");
+    auto* monkey = cast("Leap");
     const auto* group = FindMarker("MorningGroup");
     const auto* road = FindMarker("CoastRoad");
-    if (!road || !group || !mPlayer || (!alone && (!dog || !bird || !monkey)))
+    if (!road || !group || !mPlayer || (!alone && (!dog || !bird || !monkey || dog != cast("Exit"))))
     {
         RequestChange("Title");
         return;
@@ -145,7 +150,7 @@ void VillageScene::UpdateMorning(float dt)
     {
         if (sendoff)
         {
-            BeginSendoff();
+            BeginSendoff(bird, monkey, dog);
         }
         else if (alone)
         {
@@ -163,26 +168,16 @@ void VillageScene::UpdateMorning(float dt)
     }
 }
 
-void VillageScene::BeginSendoff()
+void VillageScene::BeginSendoff(toy::kit::Character* bird, toy::kit::Character* monkey, toy::kit::Character* dog)
 {
     using toy::kit::cutscene::Cutscene;
     const auto start = FindMarker("CoastRoad")->position;
     const auto hero = mPlayer->GetPosition();
-    auto* bird = dynamic_cast<toy::kit::Character*>(PlacedPrefab("FlyingHisui").Resolve());
-    auto* monkey = dynamic_cast<toy::kit::Character*>(PlacedPrefab("RunningSarukichi").Resolve());
-    auto* dog = dynamic_cast<toy::kit::Character*>(PlacedPrefab(kDog).Resolve());
-    auto cut = mDirection.cuts.at("MorningSendoff");
-    const auto take = [&](const char* key)
-    {
-        const float time = cut.cues.at(key);
-        cut.cues.erase(key);
-        return time;
-    };
-    const float fly = take("Fly");
-    const float climb = take("Climb");
-    const float run = take("Run");
-    const float stop = take("Stop");
-    const float leave = take("Leave");
+    const auto& cut = mDirection.cuts.at("MorningSendoff");
+    const auto [fly, flyEnd] = cut.Interval("Flight");
+    const auto [climb, climbEnd] = cut.Interval("Leap");
+    const auto [run, stop] = cut.Interval("Run");
+    const auto [leave, exit] = cut.Interval("Exit");
     Cutscene shots, flight, leap, departure;
     toy::kit::cutscene::AppendShots(shots, cut, start, {
         {"Wing", [this]() { sound::kWing.Play(GetApp()); }},
@@ -198,7 +193,7 @@ void VillageScene::BeginSendoff()
         sound::kBirdCry.Play(GetApp());
         bird->PlayAnimation(mSecondWave.mGlideClip);
         toy::kit::FaceDirectionXZ(*bird, Vector3(-.65f, 0, 1));
-    }).Tween(3.f, [this, bird, origin = bird->GetPosition()](float t)
+    }).Tween(flyEnd - fly, [this, bird, origin = bird->GetPosition()](float t)
     {
         bird->SetPosition(origin + Vector3(-12*t*t, 12*t, 17*t*t));
         toy::kit::FaceTowardPointXZ(*mPlayer, bird->GetPosition());
@@ -208,7 +203,7 @@ void VillageScene::BeginSendoff()
     {
         sound::kMonkeyCry.Play(GetApp());
         monkey->PlayAnimation(mThirdWave.mMonkeyRun);
-    }).Tween(4.f, [this, monkey, origin = monkey->GetPosition(), look = cut.cues.at("LookDog")](float t)
+    }).Tween(climbEnd - climb, [this, monkey, origin = monkey->GetPosition(), look = cut.cues.at("LookDog")](float t)
     {
         const float jump = std::clamp((t - .25f) * 4.f, 0.f, 1.f);
         monkey->SetPosition(origin + Vector3(13*t*t, 4.f*jump*(1.f-jump), 10*t));
@@ -229,7 +224,7 @@ void VillageScene::BeginSendoff()
         dog->SetPosition(start + Vector3(0, 0, seconds * 4.6f));
     };
     const float first = stop - run;
-    const float last = cut.Duration() - leave;
+    const float last = exit - leave;
     departure.Wait(run).Do(runDog).Tween(first, [move, first](float t) { move(first * t); })
         .Do([this, dog, hero]()
         {

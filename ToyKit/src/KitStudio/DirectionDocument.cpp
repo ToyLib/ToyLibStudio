@@ -46,32 +46,11 @@ void ValidateRules(const std::string& id, const CutDesc& cut)
             throw std::invalid_argument("Insufficient time after " + id + "/" + name);
         }
     }
-    // @0 は開始、@N は第 N ショット終了、@end はカット終了。
-    const auto time = [&](const std::string& name)
-    {
-        if (name == "@end")
-        {
-            return cut.Duration();
-        }
-        float at{};
-        for (std::size_t i = 0; i <= cut.shots.size(); ++i)
-        {
-            if (name == "@" + std::to_string(i))
-            {
-                return at;
-            }
-            if (i < cut.shots.size())
-            {
-                at += cut.shots[i].duration;
-            }
-        }
-        return cue(name);
-    };
     float previous = -1.f;
     std::string last;
     for (const auto& name : rules.order)
     {
-        const float at = time(name);
+        const float at = cut.Time(name);
         if (at <= previous)
         {
             throw std::invalid_argument(id + " requires " + last + " < " + name);
@@ -194,6 +173,40 @@ DirectionDesc Decode(const std::string& text)
 }
 }
 
+float CutDesc::Time(const std::string& name) const
+{
+    if (name == "@end")
+    {
+        return Duration();
+    }
+    if (name.starts_with('@'))
+    {
+        float at{};
+        for (std::size_t i = 0; i <= shots.size(); ++i)
+        {
+            if (name == "@" + std::to_string(i))
+            {
+                return at;
+            }
+            if (i < shots.size())
+            {
+                at += shots[i].duration;
+            }
+        }
+    }
+    if (!cues.contains(name))
+    {
+        throw std::invalid_argument("Missing cut time: " + name);
+    }
+    return cues.at(name);
+}
+
+std::pair<float, float> CutDesc::Interval(const std::string& name) const
+{
+    const auto& track = parallel.at(name);
+    return {Time(track.begin), Time(track.end)};
+}
+
 float CutDesc::Duration() const
 {
     float seconds{};
@@ -222,32 +235,45 @@ void DirectionDocument::Validate(const DirectionDesc& data, const SceneLayoutDes
             throw std::invalid_argument("Invalid cut or empty shot list");
         }
         ValidateRules(id, cut);
-        const auto checkPlacement = [&](const std::string& target)
+        const auto checkPlacement = [&](const std::string& target, bool actor)
         {
-            if (!DefinitionPaths::ValidId(target) ||
-                (layout && std::ranges::count(layout->staticObjects, target, &PlacementDesc::targetId) != 1))
+            if (!DefinitionPaths::ValidId(target))
+            {
+                throw std::invalid_argument("Invalid placement ID: " + target);
+            }
+            if (!layout)
+            {
+                return;
+            }
+            auto count = std::ranges::count(layout->staticObjects, target, &PlacementDesc::targetId);
+            if (actor)
+            {
+                count += std::ranges::count(layout->npcs, target, &PlacementDesc::targetId);
+                count += std::ranges::count(layout->companions, target, &PlacementDesc::targetId);
+                count += target == "Player" && layout->player.has_value();
+            }
+            if (count != 1)
             {
                 throw std::invalid_argument("Invalid placement in " + id + ": " + target);
             }
         };
         if (!cut.origin.empty())
         {
-            checkPlacement(cut.origin);
+            checkPlacement(cut.origin, false);
         }
         for (auto it = cut.parallel.begin(); it != cut.parallel.end(); ++it)
         {
             const auto& [name, track] = *it;
-            checkPlacement(track.target);
-            if (!DefinitionPaths::ValidId(name) || !cut.cues.contains(track.begin) || !cut.cues.contains(track.end) ||
-                cut.cues.at(track.begin) >= cut.cues.at(track.end))
+            checkPlacement(track.target, true);
+            const auto [begin, end] = cut.Interval(name);
+            if (!DefinitionPaths::ValidId(name) || begin >= end)
             {
                 throw std::invalid_argument("Invalid interval " + id + "/" + name + ": " + track.begin + " < " + track.end);
             }
             for (auto prev = cut.parallel.begin(); prev != it; ++prev)
             {
                 const auto& other = prev->second;
-                if (track.target == other.target && cut.cues.at(track.begin) < cut.cues.at(other.end) &&
-                    cut.cues.at(other.begin) < cut.cues.at(track.end))
+                if (track.target == other.target && begin < cut.Time(other.end) && cut.Time(other.begin) < end)
                 {
                     throw std::invalid_argument("Overlapping tracks in " + id + ": " + prev->first + ", " + name);
                 }

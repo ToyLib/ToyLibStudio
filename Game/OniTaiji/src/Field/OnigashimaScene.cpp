@@ -90,19 +90,23 @@ void OnigashimaScene::UpdateLanding(float dt)
     // 犬丸が先に飛び降り、翡翠は低く滑空して浜の上で待つ。
     struct Crossing
     {
-        float start;
-        float duration;
+        const char* track;
         float height;
         const char* clip;
         const char* rest;
     };
     constexpr std::array kCrossings{
-        Crossing{2.6f, 1.15f, 1.8f, "Armature_RPG|jump", "Armature_RPG|standSS"},
-        Crossing{2.f, 1.15f, 1.8f, "Charge", "Idle"},
-        Crossing{1.2f, 2.8f, 2.7f, "GlideInPlace", "HoverInPlace"},
-        Crossing{3.1f, 1.15f, 1.8f, "Run", "Idle"}
+        Crossing{"Hero", 1.8f, "Armature_RPG|jump", "Armature_RPG|standSS"},
+        Crossing{"Dog", 1.8f, "Charge", "Idle"},
+        Crossing{"Bird", 2.7f, "GlideInPlace", "HoverInPlace"},
+        Crossing{"Monkey", 1.8f, "Run", "Idle"}
     };
     const auto& cut = mDirection.cuts.at("Landing");
+    const auto riderAt = [&](size_t i) -> toy::kit::Character*
+    {
+        const auto& target = cut.parallel.at(kCrossings[i].track).target;
+        return target == "Player" ? mPlayer : dynamic_cast<toy::kit::Character*>(PlacedPrefab(target).Resolve());
+    };
     const auto& approach = cut.shots.at(0);
     const auto& shore = cut.shots.at(1);
     auto* camera = GetApp()->GetCameraManager();
@@ -119,8 +123,7 @@ void OnigashimaScene::UpdateLanding(float dt)
         tracks.emplace_back().Wait(cut.cues.at("Bark")).Do([this]() { sound::kBark.Play(GetApp()); });
         for (size_t i = 0; i < kCrossings.size(); ++i)
         {
-            auto* rider = i == 0 ? mPlayer :
-                dynamic_cast<toy::kit::Character*>(PlacedPrefab(kGuardians[i - 1].companion).Resolve());
+            auto* rider = riderAt(i);
             const auto play = [rider](const char* name)
             {
                 if (rider && rider->MotionPlayer())
@@ -133,8 +136,9 @@ void OnigashimaScene::UpdateLanding(float dt)
                 }
             };
             const auto crossing = kCrossings[i];
-            tracks.emplace_back().Wait(crossing.start).Do([play, crossing]() { play(crossing.clip); })
-                .Wait(crossing.duration).Do([play, crossing]() { play(crossing.rest); });
+            const auto [start, end] = cut.Interval(crossing.track);
+            tracks.emplace_back().Wait(start).Do([play, crossing]() { play(crossing.clip); })
+                .Wait(end - start).Do([play, crossing]() { play(crossing.rest); });
         }
         mIslandCut.Parallel(std::move(tracks));
     }
@@ -145,8 +149,7 @@ void OnigashimaScene::UpdateLanding(float dt)
     boat->SetPosition(origin);
     for (size_t i = 0; i < mShore.size(); ++i)
     {
-        auto* rider = i == 0 ? mPlayer :
-            dynamic_cast<toy::kit::Character*>(PlacedPrefab(kGuardians[i - 1].companion).Resolve());
+        auto* rider = riderAt(i);
         if (!rider)
         {
             continue;
@@ -161,7 +164,8 @@ void OnigashimaScene::UpdateLanding(float dt)
             }
         }
         const auto& crossing = kCrossings[i];
-        const float t = std::clamp((time - crossing.start) / crossing.duration, 0.f, 1.f);
+        const auto [start, end] = cut.Interval(crossing.track);
+        const float t = std::clamp((time - start) / (end - start), 0.f, 1.f);
         auto point = Vector3::Lerp(origin + kBoatSeats[i], mShore[i], t);
         point.y += 4.f * t * (1.f - t) * crossing.height;
         rider->SetPosition(point);

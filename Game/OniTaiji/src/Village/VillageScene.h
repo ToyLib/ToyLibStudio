@@ -209,7 +209,7 @@ private:
     bool mFarewellStarted{};
     toy::kit::DirectionDesc mDirection;
     toy::kit::cutscene::Cutscene mReturnCut;
-    void BeginSendoff();
+    void BeginSendoff(toy::kit::Character* bird, toy::kit::Character* monkey, toy::kit::Character* dog);
     bool mWalkReady{};
     void CheckRiverPath();
     toy::ActorHandle mPorchLamp{};

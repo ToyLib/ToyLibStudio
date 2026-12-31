@@ -3,6 +3,7 @@
 #include "KitCore/DefinitionPaths.h"
 #include <array>
 #include <map>
+#include <utility>
 #include <vector>
 
 namespace toy::kit
@@ -45,6 +46,8 @@ struct CutDesc
     std::map<std::string, ParallelDesc> parallel;
     CutRules rules;
     float Duration() const;
+    float Time(const std::string& name) const;
+    std::pair<float, float> Interval(const std::string& name) const;
     bool operator==(const CutDesc&) const = default;
 };
 

@@ -245,12 +245,7 @@ private:
         float bottom = pos.y + height;
         for (const auto& [name, track] : cut.parallel)
         {
-            if (!cut.cues.contains(track.begin) || !cut.cues.contains(track.end))
-            {
-                continue;
-            }
-            const float begin = cut.cues.at(track.begin);
-            const float end = cut.cues.at(track.end);
+            const auto [begin, end] = cut.Interval(name);
             bottom += 2.f;
             if (begin < end && end <= total)
             {

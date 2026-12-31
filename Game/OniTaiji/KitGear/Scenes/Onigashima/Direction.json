@@ -12,12 +12,13 @@
       "cues": {"Caption1": 2.7, "Caption2": 5.5}
     },
     "Landing": {
+      "parallel": {"Hero": {"begin": "HeroJump", "end": "HeroLand", "target": "Player"}, "Dog": {"begin": "DogJump", "end": "DogLand", "target": "InumaruCompanion"}, "Bird": {"begin": "BirdGlide", "end": "BirdLand", "target": "HisuiCompanion"}, "Monkey": {"begin": "MonkeyJump", "end": "MonkeyLand", "target": "SarukichiCompanion"}},
       "rules": {"shotCount": 2, "required": ["Wing", "Bark", "Caption1"], "order": [], "minTail": {}},
       "shots": [
         {"eye": [12, 6, -6], "target": [0, 1, 0], "blend": 0, "duration": 2},
         {"eye": [0, 5, 9], "target": [0, 2, -7], "blend": 3.8, "duration": 4}
       ],
-      "cues": {"Wing": 1.2, "Bark": 3.15, "Caption1": 3.0}
+      "cues": {"Wing": 1.2, "Bark": 3.15, "Caption1": 3.0, "HeroJump": 2.6, "HeroLand": 3.75, "DogJump": 2, "DogLand": 3.15, "BirdGlide": 1.2, "BirdLand": 4, "MonkeyJump": 3.1, "MonkeyLand": 4.25}
     },
     "GateOpening": {
       "rules": {"shotCount": 1, "required": ["Break"], "order": [], "minTail": {}},

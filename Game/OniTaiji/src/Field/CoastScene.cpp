@@ -207,10 +207,10 @@ void CoastScene::UpdateLanding(float dt)
         shots.Wait(cut.shots.at(1).duration);
 
         // 沖から走る演者を、波打ち際で当たり判定のある第一陣に引き継ぐ。
-        constexpr std::array kCast{"SurfLeft", "SurfCenter", "SurfRight"};
+        constexpr std::array kCast{"Left", "Center", "Right"};
         for (size_t i = 0; i < kCast.size(); ++i)
         {
-            auto* beast = dynamic_cast<toy::kit::Character*>(PlacedPrefab(kCast[i]).Resolve());
+            auto* beast = dynamic_cast<toy::kit::Character*>(PlacedPrefab(cut.parallel.at(kCast[i]).target).Resolve());
             if (!beast)
             {
                 continue;
@@ -225,11 +225,11 @@ void CoastScene::UpdateLanding(float dt)
             beast->PlayAnimation(mRunClip);
             beast->SetPosition(Vector3(x, -3, -15));
             toy::kit::FaceTowardPointXZ(*beast, Vector3(x, 0, 5));
-            const float start = i == 1 ? wave : cut.cues.at("Flanks");
+            const auto [start, end] = cut.Interval(kCast[i]);
             tracks.emplace_back().Wait(start).Do([this, x]()
             {
                 PlayParticle("ShadowWave", Vector3(x, 0, -14), .65f);
-            }).Tween(cut.Duration() - start, [beast, x](float t)
+            }).Tween(end - start, [beast, x](float t)
             {
                 beast->SetPosition(Vector3(x, -3.f + 3.f * std::min(1.f, t * 3.f), -15.f + 12.5f * t));
             });

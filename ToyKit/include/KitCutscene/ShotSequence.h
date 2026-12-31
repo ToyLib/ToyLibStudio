@@ -25,7 +25,11 @@ void AppendShots(Cutscene& timeline, const CutDesc& cut, Transform transform,
     for (const auto& [name, time] : cut.cues)
     {
         // 字幕の切り替えは HUD が経過時間から読み取る。
-        if (!name.starts_with("Caption"))
+        const bool boundary = std::ranges::any_of(cut.parallel, [&](const auto& entry)
+        {
+            return entry.second.begin == name || entry.second.end == name;
+        });
+        if (!name.starts_with("Caption") && (!boundary || actions.contains(name)))
         {
             cues.emplace(time, actions.at(name));
         }

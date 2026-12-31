@@ -203,6 +203,14 @@ void OniTaijiHudSettings()
         {
         }
     };
+    const auto& landing = document.Baseline().cuts.at("Landing");
+    CHECK(landing.parallel.at("Dog").target == "InumaruCompanion");
+    CHECK(landing.Interval("Hero").second == 3.75f);
+    auto tide = DirectionDocument(paths, "Coast").Baseline().cuts.at("BlackTide");
+    tide.shots.front().duration = 2.f;
+    CHECK(tide.Interval("Center").first == 2.f && tide.Interval("Left").second == tide.Duration());
+    rejectsCut("Village", "MorningSendoff", [](auto& cut) { cut.cues.at("FlyEnd") = .1f; });
+    rejectsCut("Onigashima", "Landing", [](auto& cut) { cut.parallel.at("Bird").target = "Player"; });
     rejectsCut("River", "BlackDrift", [](auto& cut) { cut.cues.at("Mark") = .5f; });
     rejectsCut("Village", "Unseal", [](auto& cut) { cut.cues.at("Risen") = 2.f; });
     rejectsCut("Onigashima", "Rupture", [](auto& cut) { cut.cues.at("Untie") = 1.f; });
