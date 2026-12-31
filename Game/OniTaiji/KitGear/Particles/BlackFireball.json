@@ -1,0 +1,59 @@
+{
+  "additiveBlend": false,
+  "componentLife": 0.0,
+  "emitterOffset": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "fieldExtent": [
+    20.0,
+    12.0,
+    20.0
+  ],
+  "format": "ToyKit.Particle.1",
+  "gravity": 0.0,
+  "id": "BlackFireball",
+  "lift": 0.0,
+  "light": {
+    "color": [
+      0.8,
+      0.045,
+      0.22
+    ],
+    "constant": 1.0,
+    "enabled": true,
+    "intensity": 2.2,
+    "linear": 0.09000000357627869,
+    "name": "",
+    "position": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "quadratic": 0.03200000151991844,
+    "radius": 5,
+    "type": "Point"
+  },
+  "maxParticles": 10,
+  "mode": "Spark",
+  "opacity": 1.0,
+  "particleLife": 0.25,
+  "respawnTop": true,
+  "size": 1.9,
+  "spawnRampSec": 0.0,
+  "spawnRatePerSec": 32,
+  "spread": 0.1,
+  "texture": "Definitions/Textures/Field/ShadowMist.png",
+  "tint": [
+    0.14,
+    0.035,
+    0.21
+  ],
+  "warmStart": true,
+  "wind": [
+    0.0,
+    0.0,
+    0.0
+  ]
+}

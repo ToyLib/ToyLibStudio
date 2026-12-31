@@ -10,7 +10,7 @@
     },
     {
       "id": "Battle",
-      "behavior": "OniTaiji.Dino_Battle",
+      "behavior": "OniTaiji.Magakage_Battle",
       "implementation": "Lua",
       "parameterSchema": "ToyKit.Battle",
       "parameters": {

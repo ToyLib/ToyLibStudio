@@ -1,6 +1,25 @@
 {
   "actions": [
     {
+      "cancelOnDamage": false,
+      "channels": [
+        "Movement",
+        "UpperBody"
+      ],
+      "description": "黒炎弾　横へかわそう！",
+      "duration": 0.0,
+      "id": "OniTaiji.BlackFireball",
+      "interruptible": false,
+      "ongoing": true,
+      "playerOnly": false,
+      "priority": 1,
+      "provider": "OniTaiji",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
       "cancelOnDamage": true,
       "channels": [
         "Movement",
@@ -188,6 +207,63 @@
       "resumeOnPop": false,
       "service": "",
       "walkOffset": true
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [
+        "Movement",
+        "UpperBody"
+      ],
+      "description": "呪印　放射弾の隙間へ！　当たると草原の桃を4秒封印",
+      "duration": 0.0,
+      "id": "OniTaiji.ShadowCurse",
+      "interruptible": false,
+      "ongoing": true,
+      "playerOnly": false,
+      "priority": 1,
+      "provider": "OniTaiji",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [
+        "Movement",
+        "UpperBody"
+      ],
+      "description": "吸命　緑の三方向弾に当たると禍影が回復！",
+      "duration": 0.0,
+      "id": "OniTaiji.ShadowDrain",
+      "interruptible": false,
+      "ongoing": true,
+      "playerOnly": false,
+      "priority": 1,
+      "provider": "OniTaiji",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": false,
+      "channels": [
+        "Movement",
+        "UpperBody"
+      ],
+      "description": "残響　青い三連弾が狙った場所へ戻るな！",
+      "duration": 0.0,
+      "id": "OniTaiji.ShadowEcho",
+      "interruptible": false,
+      "ongoing": true,
+      "playerOnly": false,
+      "priority": 1,
+      "provider": "OniTaiji",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
     },
     {
       "cancelOnDamage": true,

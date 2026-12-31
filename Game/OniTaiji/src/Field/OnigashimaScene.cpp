@@ -1,4 +1,5 @@
 #include "BoatSeats.h"
+#include "../MagakageActions.h"
 #include "../Audio/CombatSound.h"
 #include "Animation/AnimationPlayer.h"
 #include "OnigashimaScene.h"
@@ -419,6 +420,16 @@ void OnigashimaScene::SpawnCharacters()
     }
     if (IsThirdAct(Phases().Current()))
     {
+        mPlayer->OnAttackReceived().Connect([this](const AttackReceivedEvent& hit)
+        {
+            if (Phases().Current() == "IslandAltarFinalBattle" && hit.parameters.GetInt(magakage::kCurse).value_or(0))
+            {
+                // 既に使用した桃の再使用時間は短縮しない。
+                mCooldowns[0] = std::max(mCooldowns[0], 4.f);
+                mPeachHint = "呪印を受けた！　草原の桃が封じられた";
+                mHintTime = 2.f;
+            }
+        });
         OnEnemySpawned("Calamity", [this](Character& boss)
         {
             mArenaBoss = boss.GetTargetHandle();

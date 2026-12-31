@@ -78,7 +78,11 @@
     "retreat": 11,
     "returnHome": 18,
     "strafe": 19,
-    "wander": 18
+    "wander": 18,
+    "custom": {
+      "charge": 1,
+      "release": 9
+    }
   },
   "name": "禍影・桃太郎",
   "role": "Enemy",

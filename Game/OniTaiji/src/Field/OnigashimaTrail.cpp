@@ -1,4 +1,5 @@
 #include "OnigashimaScene.h"
+#include "../MagakageActions.h"
 #include "../Audio/CombatSound.h"
 #include "../Audio/EventSound.h"
 #include "Camera/OrbitCameraComponent.h"
@@ -52,6 +53,14 @@ std::string OnigashimaScene::TrailObjective() const
     }
     if (phase == "IslandAltarFinalBattle")
     {
+        if (const auto* boss = dynamic_cast<const toy::kit::Character*>(mArenaBoss.Resolve()))
+        {
+            const int cast = boss->GetInt(magakage::kCasting).value_or(0);
+            if (cast > 0 && cast <= static_cast<int>(magakage::kSpells.size()))
+            {
+                return magakage::kSpells[cast - 1].warning;
+            }
+        }
         return mHintTime > 0.f ? mPeachHint : "最終決戦　犬丸、翡翠、猿吉と禍影・桃太郎に挑もう　L2＋← で回復";
     }
     if (phase == "IslandAltarTransform")

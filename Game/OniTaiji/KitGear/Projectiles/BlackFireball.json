@@ -1,0 +1,20 @@
+{
+  "format": "ToyKit.Projectile.1",
+  "particle": "BlackFireball",
+  "impact": {
+    "colliderHalfSize": 0.55,
+    "damage": 22,
+    "inheritKnockback": false,
+    "particle": "",
+    "particleSec": 0.1,
+    "hitSE": "ToyKit/SE/Hit.wav",
+    "volume": 0.35,
+    "lingerSec": 0
+  },
+  "motion": {
+    "speed": 10,
+    "chargeSec": 0,
+    "homingRate": 0
+  },
+  "flightSec": 2.3
+}

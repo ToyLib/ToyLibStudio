@@ -1,0 +1,20 @@
+{
+  "format": "ToyKit.Projectile.1",
+  "particle": "ShadowEcho",
+  "impact": {
+    "colliderHalfSize": 0.32,
+    "damage": 9,
+    "inheritKnockback": false,
+    "particle": "",
+    "particleSec": 0.1,
+    "hitSE": "ToyKit/SE/Hit.wav",
+    "volume": 0.35,
+    "lingerSec": 0
+  },
+  "motion": {
+    "speed": 12,
+    "chargeSec": 0,
+    "homingRate": 0
+  },
+  "flightSec": 2.3
+}

@@ -1733,15 +1733,74 @@ int main(int argc, char** argv)
         CHECK(rival && rival->DefinitionId() == "MagakageBoss");
         CHECK(hasSolidColor(*rival) && !hasSolidColor(*hero));
         CHECK(gauge->IsVisible() && app.GetAudioSystem()->GetStats().scene.file == "ActBoss.ogg");
-        hero->SetInt("hp", 60);
-        peach(toy::Button::DPadLeft);
-        CHECK(hero->GetStatus()->hp > 60);
         int slashes{};
         auto slash = rival->OnAttackActive().Subscribe([&](const auto&) { ++slashes; });
-        for (int i = 0; i < 140; ++i)
+        std::map<int, std::set<std::uint64_t>> projectiles;
+        std::set<int> warnings;
+        bool drained{}, cursed{};
+        auto received = hero->OnAttackReceived().Subscribe([&](const auto& hit)
+        {
+            cursed |= hit.parameters.GetInt("OniTaiji.PeachCurse").value_or(0) == 1;
+        });
+        for (int i = 0; i < 600 && projectiles[14].size() < 12; ++i)
+        {
+            // 一巡するまで被弾に耐え、呪印は放射線上で受ける。
+            hero->SetInt("hp", 100);
+            const int art = rival->GetInt("OniTaiji.ShadowArt").value_or(0);
+            if (art == 4)
+            {
+                for (auto member : island->PartyMembers())
+                {
+                    if (auto* ally = member.Resolve(); ally && ally != hero)
+                    {
+                        ally->SetPosition(rival->GetPosition() + Vector3(-5, 0, 0));
+                    }
+                }
+                hero->SetPosition(rival->GetPosition() + Vector3(1.04f, 0, 3.86f));
+            }
+            const int hp = rival->GetStatus()->hp;
+            step();
+            drained |= rival->GetStatus()->hp > hp;
+            const auto text = island->Hud().Text("Objective")->GetText();
+            if (art > 0 && art <= 4 && text.starts_with(std::array{"黒炎弾", "吸命", "残響", "呪印"}[art - 1]))
+            {
+                warnings.insert(art);
+            }
+            for (auto handle : actors->ActorsWith<toy::ColliderComponent>())
+            {
+                auto* actor = handle.Resolve();
+                auto* collider = actor ? actor->GetComponent<toy::ColliderComponent>() : nullptr;
+                if (collider && collider->HasFlag(toy::C_ENEMY_TEAM))
+                {
+                    if (auto* shot = dynamic_cast<Projectile*>(Probe::FromActor(actor)))
+                    {
+                        projectiles[collider->GetHitParameters().GetInt("damage").value_or(0)].insert(
+                            shot->GetTargetHandle().InstanceId());
+                    }
+                }
+            }
+        }
+        for (int i = 0; i < 12; ++i)
         {
             step();
         }
+        std::cout << "Shadow arts " << warnings.size() << " shots " << projectiles[22].size() << " "
+                  << projectiles[12].size() << " " << projectiles[9].size() << " " << projectiles[14].size()
+                  << " drain " << drained << " curse " << cursed << std::endl;
+        CHECK(warnings.size() == 4 && projectiles[22].size() == 1 && projectiles[12].size() == 3);
+        CHECK(projectiles[9].size() == 3 && projectiles[14].size() == 12);
+        CHECK(drained && cursed);
+        hero->SetInt("hp", 60);
+        peach(toy::Button::DPadLeft);
+        CHECK(hero->GetStatus()->hp <= 60);
+        for (int i = 0; i < 85; ++i)
+        {
+            hero->SetInt("hp", 100);
+            step();
+        }
+        hero->SetInt("hp", 60);
+        peach(toy::Button::DPadLeft);
+        CHECK(hero->GetStatus()->hp > 60);
         CHECK(slashes > 0 && rival->GetStatus()->hp < rival->GetStatus()->maxHp);
         CHECK(gauge->Ratio() < 1.f && island->Phases().Current() == "IslandAltarFinalBattle");
         bool landed{};
