@@ -84,7 +84,13 @@ for i in range(32):
     x,z=sin(a)*86,cos(a)*86
     for j in range(4):
         p=(x+rng.uniform(-7,7),-10,z+rng.uniform(-7,7))
-        pole(rng.choice(['charcoal','slate','blue']),p,(p[0]*1.08,rng.uniform(9,42),p[2]),9,.65,6)
+        color = rng.choice(['charcoal','slate','blue'])
+        top = (p[0]*1.08,rng.uniform(9,42),p[2])
+        # Blender の -Y が出力時の +Z。舟と上陸路の左右に岩の半径分も余白を取る。
+        # 抽選後に除外し、他の岩の位置と色は維持する。
+        if p[2] < 0 and abs(p[0]) < 18:
+            continue
+        pole(color,p,top,9,.65,6)
 save('OniReef')
 
 # 参道の幟。金の紋と二股の裾。

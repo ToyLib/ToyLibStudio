@@ -273,29 +273,36 @@ void OnigashimaScene::UpdateTransformation(float dt)
         return;
     }
     auto* camera = GetApp()->GetCameraManager();
-    const auto center = mCalamityLanding + Vector3(0, 3.6f, 0);
+    const auto origin = mHasTransformPose ? mTransformOrigin : mCalamityLanding;
+    const auto center = origin + Vector3(0, 3.6f, 0);
+    const auto forward = Vector3::Transform(Vector3::UnitZ, mTransformRotation);
+    const auto side = Vector3::Transform(Vector3::UnitX, mTransformRotation);
     const float previous = mTransformTime;
     mTransformTime += dt;
     if (previous == 0.f)
     {
-        // 陣形だけを戻す。倒れた仲間や消費した持ち物はそのまま。
-        AssembleOnTrail();
+        if (!mHasTransformPose)
+        {
+            // F9 から変身演出に直接入った場合だけ初期陣形を用意する。
+            AssembleOnTrail();
+        }
         form->SetCollisionEnabled(false);
-        toy::kit::FaceTowardPointXZ(*form, mPlayer->GetPosition());
+        form->SetPosition(origin);
+        form->SetRotation(mTransformRotation);
         form->PlayAnimationOnce(mUnfurlClip, 0);
         sound::kSealBreak.Play(GetApp());
         PlayParticle("ShadowBurst", center, 2.5f);
-        mIslandView = camera->BeginTemporaryView(center + Vector3(2, -.6f, 8), center, .35f);
+        mIslandView = camera->BeginTemporaryView(center + forward * 8.f + side * 2.f - Vector3(0, .6f, 0), center, .35f);
     }
     if (previous < .5f && mTransformTime >= .5f)
     {
         sound::kIslandRumble.Play(GetApp());
-        camera->RetargetTemporaryView(mIslandView, center + Vector3(-2, 0, 15), center, 1.3f);
+        camera->RetargetTemporaryView(mIslandView, center + forward * 15.f - side * 2.f, center, 1.3f);
     }
     if (previous < 1.7f && mTransformTime >= 1.7f)
     {
         sound::kRoar.Play(GetApp());
-        PlayParticle("ShadowWave", mCalamityLanding, 2.f);
+        PlayParticle("ShadowWave", origin, 2.f);
     }
     camera->UpdateTemporaryView(mIslandView, dt);
     if (mTransformTime >= 4.6f)

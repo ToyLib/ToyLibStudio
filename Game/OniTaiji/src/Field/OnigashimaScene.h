@@ -57,6 +57,9 @@ private:
     int mUnfurlClip{};
     float mDescentTime{};
     Vector3 mCalamityLanding{};
+    Vector3 mTransformOrigin{};
+    Quaternion mTransformRotation{};
+    bool mHasTransformPose{};
     bool NearBonds() const;
     void UpdateRupture(float dt, toy::kit::Character& grandfather);
     float mRuptureTime{};

@@ -464,6 +464,16 @@ void OnigashimaScene::SpawnCharacters()
         OnEnemySpawned("Calamity", [this](Character& boss)
         {
             mArenaBoss = boss.GetTargetHandle();
+            // 変身後の演出だけに引き継ぎ、浄化以降の基準点は動かさない。
+            boss.OnDamaged().Connect([this, &boss](const DamageEvent& hit)
+            {
+                if (!mHasTransformPose && hit.remainingHp == boss.GetStatus()->maxHp / 2)
+                {
+                    mTransformOrigin = boss.GetPosition();
+                    mTransformRotation = boss.GetRotation();
+                    mHasTransformPose = true;
+                }
+            });
             StopAtHalf(boss, "OniTaiji.CalamityHalf");
             TrackBoss(boss);
             BindBossGauge("IslandAltarBattle", "災い");
@@ -483,7 +493,15 @@ void OnigashimaScene::SpawnCharacters()
             boss.SetInt("hp", boss.GetStatus()->maxHp / 2);
             TrackBoss(boss);
             BindBossGauge("IslandAltarAwakened", "災い・第二形態");
-            toy::kit::FaceTowardPointXZ(boss, mPlayer->GetPosition());
+            if (mHasTransformPose)
+            {
+                boss.SetPosition(mTransformOrigin);
+                boss.SetRotation(mTransformRotation);
+            }
+            else
+            {
+                toy::kit::FaceTowardPointXZ(boss, mPlayer->GetPosition());
+            }
         });
         OnEnemySpawned("MagakageClone", [this](Character& clone)
         {

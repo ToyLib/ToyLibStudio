@@ -2033,6 +2033,10 @@ int main(int argc, char** argv)
             return 0;
         };
         CHECK(checkCourt(calamity) == 0);
+        const auto transformPoint = calamity->GetPosition() + Vector3(3, 0, 0);
+        calamity->SetPosition(transformPoint);
+        calamity->SetRotation(Quaternion(Vector3::UnitY, .65f));
+        const auto transformForward = calamity->GetForward();
         const int half = maxHp / 2;
         calamity->ReceiveHit({{"damage", calamity->GetStatus()->hp - half - 1}});
         CHECK(calamity->GetStatus()->hp == half + 1);
@@ -2043,6 +2047,8 @@ int main(int argc, char** argv)
         step();
         CHECK(island->Phases().Current() == "IslandAltarTransform" && !island->AllowsPause());
         CHECK(enemies().empty() && island->PlacedPrefab("UnfoldingCalamity").Resolve());
+        CHECK((island->PlacedPrefab("UnfoldingCalamity").Resolve()->GetPosition() - transformPoint).Length() < .25f);
+        CHECK((island->PlacedPrefab("UnfoldingCalamity").Resolve()->GetForward() - transformForward).Length() < .01f);
         CHECK(app.GetCameraManager()->HasTemporaryView() && !gauge->IsVisible());
         for (int i = 0; i < 140 && enemies().empty(); ++i)
         {
@@ -2053,6 +2059,7 @@ int main(int argc, char** argv)
         CHECK(enemies().size() == 1);
         auto* awakened = dynamic_cast<Character*>(enemies().front().Resolve());
         CHECK(awakened && awakened->DefinitionId() == "CalamityAwakened");
+        CHECK((awakened->GetPosition() - transformPoint).Length() < .25f);
         CHECK(awakened->GetStatus()->maxHp == maxHp && awakened->GetStatus()->hp == half);
         island->Hud().UpdateValues();
         CHECK(gauge->IsVisible() && gauge->Ratio() == .5f);
