@@ -170,6 +170,8 @@ private:
     void UpdateSupper(float dt);
     void UpdatePorch(float dt);
     void UpdateMorning(float dt);
+    void UpdatePeachHome(float dt);
+    float mPeachHomeTime{};
     bool mMorningReady{};
     bool mFarewellStarted{};
     float mSendoffTime{};

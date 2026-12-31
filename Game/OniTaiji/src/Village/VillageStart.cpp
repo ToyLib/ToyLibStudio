@@ -10,6 +10,21 @@ void VillageScene::RestoreVillage()
 {
     // フェーズ確定後に F9 と同じ順序を参照する。未読の定義を先取りしない。
     const auto& phase = Phases().Current();
+    if (phase == "VillageReturnPeach")
+    {
+        if (mDirectStart)
+        {
+            mProgress->RestoreActThree();
+            mProgress->BringPeachHome();
+            if (!bag || !bag->Add("Kibidango", StoryProgress::kReturnDumplings))
+            {
+                RequestChange("Title");
+                return;
+            }
+        }
+        UpdatePeachHome(0.f);
+        return;
+    }
     if (phase.starts_with("VillageReturnPorch") || phase.starts_with("VillageReturnMorning"))
     {
         mProgress->RestoreActThree();

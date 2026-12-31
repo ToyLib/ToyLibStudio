@@ -5,6 +5,7 @@
 #include "Physics/GravityComponent.h"
 #include "Animation/AnimationPlayer.h"
 #include "Graphics/Mesh/SkeletalMeshComponent.h"
+#include "Graphics/Sprite/SpriteComponent.h"
 #include <algorithm>
 #include <cmath>
 
@@ -245,6 +246,72 @@ void VillageScene::UpdateMorning(float dt)
     if (mSendoffTime >= 14.f)
     {
         EmitSignal("OniTaiji.GuardiansDeparted");
+    }
+    camera->UpdateTemporaryView(mDeparture.mView, dt);
+}
+
+void VillageScene::UpdatePeachHome(float dt)
+{
+    auto* grandfather = PlacedPrefab("Grandfather").Resolve();
+    auto* grandmother = PlacedPrefab("Grandmother").Resolve();
+    auto* peach = PlacedActor("CarriedPeach").Resolve();
+    auto* skin = mPlayer ? mPlayer->GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>() : nullptr;
+    auto* motion = skin ? skin->Animation() : nullptr;
+    if (!grandfather || !grandmother || !peach || !motion)
+    {
+        RequestChange("Title");
+        return;
+    }
+    auto* camera = GetApp()->GetCameraManager();
+    const Vector3 stop(0, 0, 3);
+    if (!mDeparture.mView)
+    {
+        if (!ApplyScenarioEnvironment("Dawn"))
+        {
+            RequestChange("Title");
+            return;
+        }
+        HideStatus();
+        ApplyNameBoardDistance({.maxDistance = 1.f});
+        grandfather->SetPosition(stop + Vector3(-1.05f, 0, 1.85f));
+        grandmother->SetPosition(stop + Vector3(1.05f, 0, 2.25f));
+        peach->GetComponent<toy::MeshComponent>()->SetVisible(true);
+        mDeparture.mView = camera->BeginTemporaryView(Vector3(4, 3.3f, 8.5f), Vector3(0, 1.45f, .5f), 0.f);
+    }
+    if (auto* panel = Hud().Panel("PlayerStatus"))
+    {
+        panel->SetVisible(false);
+    }
+    const float before = mPeachHomeTime;
+    mPeachHomeTime += dt;
+    constexpr float kWalkEnd{5.f};
+    const float t = std::min(1.f, mPeachHomeTime / kWalkEnd);
+    const auto hero = stop - Vector3(0, 0, 7.f * (1.f - t));
+    mPlayer->SetPosition(hero);
+    toy::kit::FaceTowardPointXZ(*mPlayer, stop + Vector3(0, 0, 1));
+    toy::kit::FaceTowardPointXZ(*grandfather, hero);
+    toy::kit::FaceTowardPointXZ(*grandmother, hero);
+    const int clip = motion->Find(t < 1.f ? "Armature_RPG|carry" : "Armature_RPG|cradle");
+    if (clip < 0)
+    {
+        RequestChange("Title");
+        return;
+    }
+    if (motion->CurrentClip() != clip)
+    {
+        motion->Play(clip);
+    }
+    motion->Pause();
+    motion->Seek(t < 1.f ? std::fmod(mPeachHomeTime, 2.5f) : 2.49f);
+    // 歩幅に合わせて桃を上下させ、足を止めたら二人にそっと差し出す。
+    const float show = std::clamp((mPeachHomeTime - kWalkEnd) / 1.35f, 0.f, 1.f);
+    const float bob = t < 1.f ? .04f * std::sin(16.f * Math::Pi * t) : 0.f;
+    peach->SetPosition(hero + Vector3(0, 1.19f + bob, .64f) +
+                       Vector3(0, .09f, .12f) * (show * show * (3.f - 2.f * show)));
+    if (before < 4.f && mPeachHomeTime >= 4.f)
+    {
+        camera->RetargetTemporaryView(mDeparture.mView, Vector3(5.65f, 3.05f, 2.1f),
+                                      Vector3(0, 1.6f, 4.1f), 1.6f);
     }
     camera->UpdateTemporaryView(mDeparture.mView, dt);
 }

@@ -366,6 +366,12 @@ void RiverScene::UpdateCradle(float dt)
     }
     const float before = mCradleTime;
     mCradleTime += dt;
+    if (before < 8.5f && mCradleTime >= 8.5f)
+    {
+        mProgress->BringPeachHome();
+        EmitSignal("OniTaiji.GoVillage");
+        return;
+    }
     if (before < 3.f && mCradleTime >= 3.f)
     {
         sound::kLife.Play(GetApp());

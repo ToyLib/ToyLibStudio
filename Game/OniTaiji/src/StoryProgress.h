@@ -56,7 +56,8 @@ public:
     void DefeatShadowOni() { Advance(Checkpoint::Boss); }
 
     void ReturnFromIsland() { Advance(Checkpoint::Returned); }
-    bool ReturnedFromIsland() const { return mVillage == Checkpoint::Returned; }
+    bool ReturnedFromIsland() const { return mVillage >= Checkpoint::Returned; }
+    void BringPeachHome() { Advance(Checkpoint::PeachHome); }
     static constexpr int kDepartureDumplings{6};
     static constexpr int kReturnDumplings{kDepartureDumplings - 1};
 
@@ -115,7 +116,7 @@ private:
     std::set<std::string> mVillageClues{};
     enum class Checkpoint
     {
-        None, Found, Healed, Memory, First, Second, Third, Boss, Returned
+        None, Found, Healed, Memory, First, Second, Third, Boss, Returned, PeachHome
     };
     struct Entry
     {
@@ -130,7 +131,8 @@ private:
         Entry{Checkpoint::Second, "SecondWaveCleared"},
         Entry{Checkpoint::Third, "ThirdWaveCleared"},
         Entry{Checkpoint::Boss, "ShadowOniDefeated"},
-        Entry{Checkpoint::Returned, "VillageReturn"}
+        Entry{Checkpoint::Returned, "VillageReturn"},
+        Entry{Checkpoint::PeachHome, "VillageReturnPeach"}
     };
     void Advance(Checkpoint step)
     {

@@ -60,6 +60,22 @@ void VillageScene::BindObjectiveText()
         {
             return SupperLine();
         }
+        if (phase == "VillageReturnPeach")
+        {
+            if (mPeachHomeTime < 1.f || mPeachHomeTime >= 11.f)
+            {
+                return {};
+            }
+            if (mPeachHomeTime < 4.5f)
+            {
+                return "桃太郎「爺さま、婆さま！　ただいま！」";
+            }
+            if (mPeachHomeTime < 8.f)
+            {
+                return "桃太郎「見て。川上から、この桃が流れてきたんだ」";
+            }
+            return "桃太郎「ほら……中から、赤ん坊の声がするんだよ」";
+        }
         if (phase == "VillageReturnMorningWalk")
         {
             return "朝の村　祠の奥の道から清流へ向かおう";

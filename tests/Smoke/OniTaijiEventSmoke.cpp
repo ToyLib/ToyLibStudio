@@ -328,6 +328,14 @@ int main(int argc, char** argv)
     {
         CHECK(village->Phases().Current().starts_with("VillageReturn") && app.Progress().ReturnedFromIsland());
         CHECK(app.Items().Count("Kibidango") == 5);
+        if (village->Phases().Current() == "VillageReturnPeach")
+        {
+            CHECK(app.Progress().VillageEntry() == village->Phases().Current());
+            CHECK(village->PlacedPrefab("Grandfather").Resolve() && village->PlacedPrefab("Grandmother").Resolve());
+            CHECK(village->PartyMembers().size() == 1 && !village->PlacedPrefab("ReturningMaster").Resolve());
+            CHECK(village->PlacedActor("CarriedPeach").Resolve()->template GetComponent<toy::MeshComponent>()->IsVisible());
+            return;
+        }
         if (village->Phases().Current().starts_with("VillageReturnMorning"))
         {
             const bool walking = village->Phases().Current() == "VillageReturnMorningWalk";
@@ -647,6 +655,24 @@ int main(int argc, char** argv)
         CHECK(app.GetCameraManager()->HasTemporaryView());
         CHECK(plain->GetPosition().y > 1.f && plain->GetScale() < 1.f);
         CHECK(!marked->GetComponent<toy::MeshComponent>()->IsVisible());
+        for (int i = 0; i < 80 && flow.IsSceneReady() && flow.CurrentRegisteredID() == "River"; ++i)
+        {
+            step();
+        }
+        ready();
+        auto* home = flow.CurrentScene();
+        CHECK(home && home->Phases().Current() == "VillageReturnPeach");
+        checkReturn(home);
+        auto* carried = home->PlacedActor("CarriedPeach").Resolve();
+        const float startZ = carried->GetPosition().z;
+        for (int i = 0; i < 145; ++i)
+        {
+            step();
+            const auto delta = carried->GetPosition() - home->PartyMembers().front().Resolve()->GetPosition();
+            CHECK(delta.y > 1.f && delta.y < 1.5f && delta.z > .5f && delta.z < .9f);
+        }
+        CHECK(carried->GetPosition().z > startZ + 5.f);
+        CHECK(home->Hud().Text("Objective")->GetText().find("この桃") != std::string::npos);
     };
     if (mode == "--mercy")
     {
