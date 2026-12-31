@@ -327,7 +327,14 @@ int main(int argc, char** argv)
             }
             if (shotFrames > 0)
             {
-                CHECK((eye - lastEye).Length() < 3.f);
+                const float distance = (eye - lastEye).Length();
+                if (distance >= 3.f)
+                {
+                    std::cerr << "Camera jump " << lastPhase << " -> " << phase << " distance=" << distance
+                              << " from=" << lastEye.x << "," << lastEye.y << "," << lastEye.z
+                              << " to=" << eye.x << "," << eye.y << "," << eye.z << std::endl;
+                }
+                CHECK(distance < 3.f);
                 --shotFrames;
             }
             lastPhase = phase;

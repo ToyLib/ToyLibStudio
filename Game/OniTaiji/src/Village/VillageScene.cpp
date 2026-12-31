@@ -167,6 +167,8 @@ void VillageScene::DefineWorld()
             if (mDeparture.mView)
             {
                 HoldCutsceneView(mDeparture.mView);
+                // 会話終了から次のフェーズまでの間も帰村の画角を復元する。
+                mReturnCut.Reset();
             }
             const bool welcome = scenario == "VillageWelcome";
             const auto first = welcome ? mPlayer->GetTargetHandle() : PlacedPrefab("ReturningMaster");
