@@ -43,27 +43,29 @@ void VillageScene::UpdateHisuiArrival(float dt)
         bird->PlayAnimation(mSecondWave.mGlideClip);
         sound::kBirdCry.Play(GetApp());
         mSecondWave.mCut.Shot(eye, bird->GetPosition(), shot.blend);
+        toy::kit::cutscene::Cutscene motion, events;
+        motion.Follow(shot.duration, [bird, landing, eye, start, settle,
+            duration = shot.duration, offset = toy::kit::cutscene::ShotOffset(shot.target)](float progress)
+        {
+            const float time = progress * duration;
+            const float t = std::clamp((time - start) / (settle - start), 0.f, 1.f);
+            const auto position = landing + Vector3(-2.f, 10.f, 15.f) * (1.f - t) +
+                Vector3(2.f, 1.f, 0) * std::sin(t * 3.141593f);
+            bird->SetPosition(position);
+            if (t < 1.f)
+            {
+                toy::kit::FaceTowardPointXZ(*bird, landing);
+            }
+            return std::pair{eye, bird->GetPosition() + offset};
+        });
         const float wing = cut.cues.at("Wing");
-        mSecondWave.mCut.Wait(wing).Do([this, bird, landing]()
+        events.Wait(wing).Do([this, bird, landing]()
         {
             sound::kWing.Play(GetApp());
             bird->PlayAnimationOnce(mSecondWave.mLandClip, mSecondWave.mBirdIdle);
             PlayParticle("PeachMemory", landing);
-        }).Wait(shot.duration - wing);
-        mSecondWave.mCut.Update(0.f, *camera, mSecondWave.mView);
-    }
-    const float time = std::min(shot.duration, mSecondWave.mCut.Elapsed() + dt);
-    const float t = std::clamp((time - start) / (settle - start), 0.f, 1.f);
-    const auto position = landing + Vector3(-2.f, 10.f, 15.f) * (1.f - t) +
-        Vector3(2.f, 1.f, 0) * std::sin(t * 3.141593f);
-    bird->SetPosition(position);
-    if (t < 1.f)
-    {
-        toy::kit::FaceTowardPointXZ(*bird, landing);
-    }
-    if (mSecondWave.mView)
-    {
-        camera->FollowTemporaryView(mSecondWave.mView, eye, position + toy::kit::cutscene::ShotOffset(shot.target));
+        });
+        mSecondWave.mCut.Parallel({motion, events});
     }
     if (mSecondWave.mCut.Update(dt, *camera, mSecondWave.mView))
     {

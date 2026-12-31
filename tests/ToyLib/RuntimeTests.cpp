@@ -407,7 +407,9 @@ void TemporaryCameraView()
         const auto follow = begin(1.f);
         CHECK(!manager.FollowTemporaryView(cut, eye, Vector3::Zero));
         CHECK(manager.UpdateTemporaryView(follow, .5f) == State::Moving);
+        const auto beforeFollow = renderer.GetCameraPosition();
         CHECK(manager.FollowTemporaryView(follow, eye, Vector3::Zero));
+        CHECK((renderer.GetCameraPosition() - beforeFollow).Length() > .01f);
         CHECK(std::abs(manager.TemporaryViewWeight(follow) - .5f) < .0001f);
         CHECK(manager.UpdateTemporaryView(follow, .5f) == State::Holding);
         CHECK((renderer.GetCameraPosition() - eye).Length() < .0001f);

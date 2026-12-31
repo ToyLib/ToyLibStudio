@@ -911,7 +911,11 @@ int main(int argc, char** argv)
         for (const auto* scene : {"Village", "Coast", "River"})
         {
             DirectionDocument document(project, scene);
-            const auto data = document.Baseline();
+            auto data = document.Baseline();
+            if (std::string_view(scene) == "River")
+            {
+                data.cuts.at("Release").shots.back().blend = 2.f;
+            }
             document.Save(data);
             CHECK(DirectionDocument(project, scene).Baseline() == data);
         }
@@ -932,12 +936,13 @@ int main(int argc, char** argv)
         for (int frame = 1; frame <= 80; ++frame)
         {
             step();
-            if (frame == 10 || frame == 60 || frame == 80)
+            if (frame == 10 || frame == 40 || frame == 60 || frame == 80)
             {
                 auto preview = toy::kit::gear::DirectionPreview::ViewAt(release, Vector3::Zero,
                     Matrix4::Identity, frame * stepTime, &layout->desc);
                 preview.Invert();
                 CHECK((app.GetRenderer()->GetCameraPosition() - preview.GetTranslation()).Length() < .01f);
+                CHECK(Vector3::Dot(app.GetRenderer()->GetInvViewMatrix().GetZAxis(), preview.GetZAxis()) > .99999f);
             }
         }
         start("Village", "VillageDawn", 40);

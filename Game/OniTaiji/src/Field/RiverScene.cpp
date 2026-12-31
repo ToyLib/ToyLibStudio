@@ -457,11 +457,11 @@ void RiverScene::ReleasePeach(float dt)
         master->PlayAnimationOnce(mBowClip);
         mRelease.Shot(first.eye, first.target, bow.blend).Wait(bow.duration)
             .Shot(next.eye, next.target, drift.blend)
-            .Tween(drift.duration, [this, fruit, camera, sample](float t)
+            .Follow(drift.duration, [this, fruit, sample](float t)
         {
             const auto frame = sample(1, t, mRelease.Elapsed());
             fruit->SetPosition(frame.subject);
-            camera->FollowTemporaryView(mMemoryView, frame.eye, frame.target);
+            return std::pair{frame.eye, frame.target};
         });
     }
     const bool direct = Phases().Current() == "Awaken";

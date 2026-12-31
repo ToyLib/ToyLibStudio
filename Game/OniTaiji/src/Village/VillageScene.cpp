@@ -238,14 +238,17 @@ void VillageScene::DefineWorld()
 
 void VillageScene::PlayArrivalDialogue(const std::string& scenario)
 {
-    if (scenario == "SarukichiArrives" || scenario == "HisuiArrives")
+    const auto release = [this](auto& view)
     {
-        auto& view = scenario == "HisuiArrives" ? mSecondWave.mView : mThirdWave.mView;
         if (view)
         {
             GetApp()->GetCameraManager()->CancelTemporaryView(view);
             view = 0;
         }
+    };
+    if (scenario == "SarukichiArrives" || scenario == "HisuiArrives")
+    {
+        release(scenario == "HisuiArrives" ? mSecondWave.mView : mThirdWave.mView);
         const auto* guest = scenario == "HisuiArrives" ? "FlyingHisui" : "RunningSarukichi";
         if (!mPlayer || !Dialogue() || !Dialogue()->Play(scenario, {"Momotaro", mPlayer->GetTargetHandle()},
             {guest, PlacedPrefab(guest)}, {}, {.sideDistance = 6.f, .eyeHeight = 2.8f}))
@@ -257,12 +260,7 @@ void VillageScene::PlayArrivalDialogue(const std::string& scenario)
     }
     if (scenario == "ShadowOniRises" || scenario == "MasterInvitation")
     {
-        auto& view = scenario == "ShadowOniRises" ? mBoss.mView : mInvitation.mView;
-        if (view)
-        {
-            GetApp()->GetCameraManager()->CancelTemporaryView(view);
-            view = 0;
-        }
+        release(scenario == "ShadowOniRises" ? mBoss.mView : mInvitation.mView);
     }
     if (scenario == "MasterInvitation")
     {

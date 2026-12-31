@@ -190,10 +190,8 @@ bool CameraManager::FollowTemporaryView(ViewID id, const Vector3& eye, const Vec
         return false;
     }
     mView->path = CameraTransition(mView->path.ViewAt(0.f), eye, target);
-    if (mView->tween.IsFinished())
-    {
-        mOutput->SetViewMatrix(mView->path.ViewAt(1.f));
-    }
+    // タイムラインがこのフレームの時刻まで進んだ後でも、新しい注視点を即時反映する。
+    mOutput->SetViewMatrix(mView->path.ViewAt(mView->tween.GetValue()));
     return true;
 }
 

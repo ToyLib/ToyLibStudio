@@ -59,25 +59,27 @@ void VillageScene::UpdateSarukichiArrival(float dt)
         sound::kMonkeyCry.Play(GetApp());
         SetRiftVisible(true);
         mThirdWave.mCut.Shot(eye, monkey->GetPosition(), shot.blend);
-        mThirdWave.mCut.Wait(settle).Do([this, monkey, goal]()
+        toy::kit::cutscene::Cutscene motion, events;
+        motion.Follow(shot.duration, [monkey, goal, eye, start, settle,
+            duration = shot.duration, offset = toy::kit::cutscene::ShotOffset(shot.target)](float progress)
+        {
+            const float time = progress * duration;
+            const float t = std::clamp((time - start) / (settle - start), 0.f, 1.f);
+            monkey->SetPosition(goal + Vector3(-1.8f, 0, 13.f) * (1.f - t));
+            if (t < 1.f)
+            {
+                toy::kit::FaceTowardPointXZ(*monkey, goal);
+            }
+            return std::pair{eye, monkey->GetPosition() + offset};
+        });
+        events.Wait(settle).Do([this, monkey, goal]()
         {
             monkey->SetPosition(goal);
             monkey->PlayAnimation(mThirdWave.mMonkeyIdle);
             toy::kit::FaceTowardPointXZ(*monkey, mPlayer->GetPosition());
             PlayParticle("PeachPurify", goal);
-        }).Wait(shot.duration - settle);
-        mThirdWave.mCut.Update(0.f, *camera, mThirdWave.mView);
-    }
-    const float time = std::min(shot.duration, mThirdWave.mCut.Elapsed() + dt);
-    const float t = std::clamp((time - start) / (settle - start), 0.f, 1.f);
-    monkey->SetPosition(goal + Vector3(-1.8f, 0, 13.f) * (1.f - t));
-    if (t < 1.f)
-    {
-        toy::kit::FaceTowardPointXZ(*monkey, goal);
-    }
-    if (mThirdWave.mView)
-    {
-        camera->FollowTemporaryView(mThirdWave.mView, eye, monkey->GetPosition() + toy::kit::cutscene::ShotOffset(shot.target));
+        });
+        mThirdWave.mCut.Parallel({motion, events});
     }
     if (mThirdWave.mCut.Update(dt, *camera, mThirdWave.mView))
     {

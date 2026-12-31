@@ -19,6 +19,7 @@ public:
     using Action = std::function<void()>;
     using Condition = std::function<bool()>;
     using Sample = std::function<void(float)>;
+    using FollowSample = std::function<std::pair<Vector3, Vector3>(float)>;
 
     Cutscene& Do(Action action)
     {
@@ -33,6 +34,15 @@ public:
     Cutscene& WaitUntil(Condition ready)
     {
         return Append({0.f, {}, std::move(ready), {}});
+    }
+
+    // 追従先の姿勢と画角を同じ時刻で評価する。視点を取得できなくても姿勢は進める。
+    Cutscene& Follow(float seconds, FollowSample sample)
+    {
+        Step step;
+        step.seconds = seconds;
+        step.follow = std::move(sample);
+        return Append(std::move(step));
     }
 
     Cutscene& Tween(float seconds, Sample sample)
@@ -253,9 +263,18 @@ private:
             dt -= slice;
             mLocal += slice;
             mElapsed += slice;
+            const float progress = step.seconds > 0.f ? mLocal / step.seconds : 1.f;
             if (step.sample)
             {
-                step.sample(step.seconds > 0.f ? mLocal / step.seconds : 1.f);
+                step.sample(progress);
+            }
+            if (step.follow)
+            {
+                const auto [eye, target] = step.follow(progress);
+                if (view)
+                {
+                    camera.FollowTemporaryView(view, eye, target);
+                }
             }
             if (mLocal < step.seconds)
             {
@@ -284,6 +303,7 @@ private:
         Sample sample{};
         std::function<void(CameraManager&, CameraManager::ViewID&)> shot{};
         std::vector<Cutscene> tracks{};
+        FollowSample follow{};
     };
 
     static void CheckDuration(float seconds)

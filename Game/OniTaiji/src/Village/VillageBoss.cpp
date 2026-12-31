@@ -72,19 +72,20 @@ void VillageScene::UpdateShadowOni(float dt)
         PlayParticle("ShadowWave", center);
         PlayIslandRumble();
         mBoss.mCut.Shot(eye, center, shot.blend);
+        toy::kit::cutscene::Cutscene motion, events;
+        motion.Follow(shot.duration, [oni, center, eye, start, settle,
+            duration = shot.duration, offset = toy::kit::cutscene::ShotOffset(shot.target)](float progress)
+        {
+            const float time = progress * duration;
+            const float t = std::clamp((time - start) / (settle - start), 0.f, 1.f);
+            const float rise = t * t * (3.f - 2.f * t);
+            oni->SetPosition(center + Vector3(0, -9.f * (1.f - rise), 0));
+            const float shake = .13f * std::sin(49.f * time) * (1.f - rise);
+            return std::pair{eye + Vector3(0, shake, 0), center + offset * rise};
+        });
         const float roar = cut.cues.at("Roar");
-        mBoss.mCut.Wait(roar).Do([this]() { sound::kRoar.Play(GetApp()); }).Wait(shot.duration - roar);
-        mBoss.mCut.Update(0.f, *camera, mBoss.mView);
-    }
-    const float time = std::min(shot.duration, mBoss.mCut.Elapsed() + dt);
-    const float t = std::clamp((time - start) / (settle - start), 0.f, 1.f);
-    const float rise = t * t * (3.f - 2.f * t);
-    oni->SetPosition(center + Vector3(0, -9.f * (1.f - rise), 0));
-    if (mBoss.mView)
-    {
-        const float shake = .13f * std::sin(49.f * time) * (1.f - rise);
-        camera->FollowTemporaryView(mBoss.mView, eye + Vector3(0, shake, 0),
-                                      center + toy::kit::cutscene::ShotOffset(shot.target) * rise);
+        events.Wait(roar).Do([this]() { sound::kRoar.Play(GetApp()); });
+        mBoss.mCut.Parallel({motion, events});
     }
     if (mBoss.mCut.Update(dt, *camera, mBoss.mView))
     {

@@ -99,3 +99,5 @@ mDialogue->Show("次の村まで一緒に行こう。", [this] {
 `BeginPhase(phase)` はフェーズ変更時に台本をリセットし、登録が必要なときだけ true を返す。`Phase()` は登録中のフェーズ名を返す。`Cancel(camera, view)` は視点を解放して ID と台本を初期化する。入力復帰処理は省略できる。
 
 `ShotOffset` は座標を Vector3 に変換する。`StageShot` と `AppendShots` は原点を加えて単一または複数のショットを登録する。
+
+Follow(seconds, sample) は進捗 0〜1 で演者を更新し、返された視点位置と注視点を同じフレームに反映する。Shot の補間時間は維持され、視点取得に失敗しても sample は実行される。
