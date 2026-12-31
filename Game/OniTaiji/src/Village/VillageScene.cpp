@@ -70,7 +70,11 @@ void VillageScene::DefineWorld()
         mRun.mRunClip = motions.chase;
     }, "VillageDog");
     RegisterCast("Master", {}, "MasterVision");
-    RegisterCast("Master", {}, "ReturningMaster");
+    RegisterCast("Master", [this](const toy::kit::MotionDesc& motions)
+    {
+        mTeacherWalk = motions.chase;
+        mTeacherIdle = motions.idle;
+    }, "ReturningMaster");
     RegisterCast("ShadowOni", {}, "RisingOni");
     OnEnemySpawned("ShadowOni", [this](toy::kit::Character& oni)
     {

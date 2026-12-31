@@ -81,6 +81,33 @@ std::string VillageScene::FinaleLine() const
             return "桃太郎「……今度は、ぼくの番だね。」";
         }
     }
+    if (mFinalPhase == "VillageReturnFinalTeacher")
+    {
+        if (mFinalTime < 3.6f)
+        {
+            return {};
+        }
+        if (mFinalTime < 6.2f)
+        {
+            return "師匠「……そうか。」";
+        }
+        if (mFinalTime < 9.2f)
+        {
+            return "師匠「帰ってきたか……。」";
+        }
+        if (mFinalTime < 13.3f)
+        {
+            return "桃太郎「師匠。この子にも、剣を教えるの？」";
+        }
+        if (mFinalTime < 16.2f)
+        {
+            return "師匠「……さて、どうじゃろうな。」";
+        }
+        if (mFinalTime < 20.4f)
+        {
+            return "師匠「まずは、転んだときの起き上がり方からじゃ。」";
+        }
+    }
     return {};
 }
 
@@ -216,6 +243,40 @@ void VillageScene::UpdateFinale(float dt)
                            Vector3(.36f * std::sin(fall * 8.f), 1.25f * fall, .1f * fall));
         petal->SetRotation(Quaternion::Concatenate(Quaternion(Vector3::UnitX, 1.2f + 5.f * fall),
                                                   Quaternion(Vector3::UnitZ, .65f + 6.f * fall)));
+    }
+    if (memory && crossed(20.f))
+    {
+        EmitSignal("OniTaiji.TeacherReturns");
+    }
+    if (phase == "VillageReturnFinalTeacher")
+    {
+        auto* master = PlacedPrefab("ReturningMaster").Resolve();
+        if (!master)
+        {
+            RequestChange("Title");
+            return;
+        }
+        const float walk = std::min(1.f, mFinalTime / 3.6f);
+        master->SetPosition(Vector3::Lerp(Vector3(-6, 0, 1), Vector3(-1.85f, 0, 3), walk));
+        toy::kit::FaceTowardPointXZ(*master, position);
+        if (entered)
+        {
+            master->PlayAnimation(mTeacherWalk);
+            shot(Vector3(5, 3.4f, 1.f), Vector3(-1, 1.5f, 3.5f), 0.f);
+        }
+        if (crossed(3.6f))
+        {
+            master->CrossFadeAnimation(mTeacherIdle, .25f);
+            shot(Vector3(.32f, 2.3f, 4.25f), Vector3(-1.85f, 2.2f, 3), 0.f);
+        }
+        if (crossed(9.2f))
+        {
+            shot(Vector3(0, 2.45f, 5.1f), Vector3(0, 2.1f, 3.3f), 0.f);
+        }
+        if (crossed(13.3f))
+        {
+            shot(Vector3(0, 2.55f, 5.65f), Vector3(-.85f, 1.98f, 3), 0.f);
+        }
     }
 }
 } // namespace onitaiji

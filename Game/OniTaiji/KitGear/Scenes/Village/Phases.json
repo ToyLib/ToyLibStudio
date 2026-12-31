@@ -128,8 +128,13 @@
       "npcs": {"Grandfather": "Present", "Grandmother": "Present"}
     },
     "VillageReturnFinalMemory": {
+      "transitions": [{"event": "OniTaiji.TeacherReturns", "next": "VillageReturnFinalTeacher"}],
       "time": {"hour": 6, "minute": 30},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present"}
+    },
+    "VillageReturnFinalTeacher": {
+      "time": {"hour": 6, "minute": 30},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present", "ReturningMaster": "Present"}
     },
     "Home": {
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.13, "fadeInSec": 1.0},

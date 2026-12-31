@@ -178,6 +178,8 @@ private:
     std::string FinaleLine() const;
     std::string mFinalPhase{};
     float mFinalTime{};
+    int mTeacherWalk{};
+    int mTeacherIdle{};
     bool mMorningReady{};
     bool mFarewellStarted{};
     float mSendoffTime{};

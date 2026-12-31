@@ -720,6 +720,10 @@ int main(int argc, char** argv)
         CHECK(home->Phases().Current() == "VillageReturnFinalMemory" && visible("LittleFingers"));
         advance(330);
         CHECK(visible("SupperPetal") && !visible("LittleFingers"));
+        advance(135);
+        CHECK(home->Phases().Current() == "VillageReturnFinalTeacher");
+        CHECK(home->PlacedPrefab("ReturningMaster").Resolve()->GetPosition().x > -2.f);
+        CHECK(visible("SwaddledBaby") && visible("SupperPetal"));
     };
     if (mode == "--mercy")
     {
