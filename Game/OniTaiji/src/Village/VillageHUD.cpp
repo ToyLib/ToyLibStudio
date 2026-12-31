@@ -60,6 +60,10 @@ void VillageScene::BindObjectiveText()
         {
             return SupperLine();
         }
+        if (phase.starts_with("VillageReturnFinal"))
+        {
+            return FinaleLine();
+        }
         if (phase == "VillageReturnNewborn")
         {
             if (mNewbornTime < 3.5f)

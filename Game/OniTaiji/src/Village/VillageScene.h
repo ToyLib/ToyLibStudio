@@ -174,6 +174,10 @@ private:
     float mPeachHomeTime{};
     void UpdateNewborn(float dt);
     float mNewbornTime{};
+    void UpdateFinale(float dt);
+    std::string FinaleLine() const;
+    std::string mFinalPhase{};
+    float mFinalTime{};
     bool mMorningReady{};
     bool mFarewellStarted{};
     float mSendoffTime{};

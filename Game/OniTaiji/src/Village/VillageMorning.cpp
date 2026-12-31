@@ -283,7 +283,8 @@ void VillageScene::UpdatePeachHome(float dt)
     {
         panel->SetVisible(false);
     }
-    const bool newborn = Phases().Current() == "VillageReturnNewborn";
+    const bool finale = Phases().Current().starts_with("VillageReturnFinal");
+    const bool newborn = finale || Phases().Current() == "VillageReturnNewborn";
     if (newborn && mPeachHomeTime == 0.f)
     {
         // F9 でも、桃を二人に差し出した姿勢から始める。
@@ -315,7 +316,11 @@ void VillageScene::UpdatePeachHome(float dt)
     const float bob = t < 1.f ? .04f * std::sin(16.f * Math::Pi * t) : 0.f;
     peach->SetPosition(hero + Vector3(0, 1.19f + bob, .64f) +
                        Vector3(0, .09f, .12f) * (show * show * (3.f - 2.f * show)));
-    if (newborn)
+    if (finale)
+    {
+        UpdateFinale(dt);
+    }
+    else if (newborn)
     {
         UpdateNewborn(dt);
     }
@@ -385,6 +390,10 @@ void VillageScene::UpdateNewborn(float dt)
         peach->GetComponent<toy::MeshComponent>()->SetVisible(false);
         baby->GetComponent<toy::MeshComponent>()->SetVisible(true);
         shot(center + Vector3(0, .43f, 1.58f), center + Vector3(0, .08f, 0), 0.f);
+    }
+    if (crossed(20.f))
+    {
+        EmitSignal("OniTaiji.NoticeHorns");
     }
     const float elapsed = mNewbornTime - kOpen;
     const auto ease = [](float t)

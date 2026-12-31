@@ -107,8 +107,13 @@
       "npcs": {"Grandfather": "Present", "Grandmother": "Present"}
     },
     "VillageReturnNewborn": {
+      "transitions": [{"event": "OniTaiji.NoticeHorns", "next": "VillageReturnFinalHorns"}],
       "time": {"hour": 6, "minute": 30},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.12, "fadeInSec": 1.2},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present"}
+    },
+    "VillageReturnFinalHorns": {
+      "time": {"hour": 6, "minute": 30},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present"}
     },
     "Home": {

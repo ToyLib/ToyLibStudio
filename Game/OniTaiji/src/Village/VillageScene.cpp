@@ -359,7 +359,7 @@ void VillageScene::OnCharactersPlaced()
     }
     mUnseal.mStelePosition = stele->GetPosition();
     stone->SetVisible(false);
-    for (const auto* id : {"SwaddledBaby", "PeachLeft", "PeachRight", "CarriedPeach", "SupperTable", "RiceBowl", "RasetsumaruBowl", "SupperPetal"})
+    for (const auto* id : {"LittleHorns", "SwaddledBaby", "PeachLeft", "PeachRight", "CarriedPeach", "SupperTable", "RiceBowl", "RasetsumaruBowl", "SupperPetal"})
     {
         auto* prop = PlacedActor(id).Resolve();
         auto* mesh = prop ? prop->GetComponent<toy::MeshComponent>() : nullptr;

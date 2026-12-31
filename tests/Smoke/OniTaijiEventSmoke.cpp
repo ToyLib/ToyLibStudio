@@ -328,6 +328,12 @@ int main(int argc, char** argv)
     {
         CHECK(village->Phases().Current().starts_with("VillageReturn") && app.Progress().ReturnedFromIsland());
         CHECK(app.Items().Count("Kibidango") == 5);
+        if (village->Phases().Current().starts_with("VillageReturnFinal"))
+        {
+            CHECK(village->PartyMembers().size() == 1);
+            CHECK(village->PlacedPrefab("Grandfather").Resolve() && village->PlacedPrefab("Grandmother").Resolve());
+            return;
+        }
         if (village->Phases().Current() == "VillageReturnNewborn")
         {
             CHECK(village->PlacedPrefab("Grandfather").Resolve() && village->PlacedPrefab("Grandmother").Resolve());
@@ -693,6 +699,15 @@ int main(int argc, char** argv)
         }
         CHECK(home->Phases().Current() == "VillageReturnNewborn" && memory && opening);
         CHECK(visible("SwaddledBaby") && !visible("CarriedPeach") && !visible("PeachLeft") && !visible("PeachRight"));
+        auto advance = [&](int frames)
+        {
+            for (int i = 0; i < frames; ++i)
+            {
+                step();
+            }
+        };
+        advance(65);
+        CHECK(home->Phases().Current() == "VillageReturnFinalHorns" && visible("LittleHorns"));
     };
     if (mode == "--mercy")
     {
