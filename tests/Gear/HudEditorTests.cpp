@@ -1,5 +1,8 @@
 #include "../../ToyKitGear/src/GearEditor/DirectionPanel.h"
 #include "TestSupport.h"
+#include "KitScene/SceneLayoutDocument.h"
+#include "Render/VK/VKRenderer.h"
+#include "Camera/CameraManager.h"
 #include "Asset/Font/TextFont.h"
 #include "KitUI/HUD/HudJson.h"
 #include "KitStudio/MenuDocument.h"
@@ -164,6 +167,7 @@ void OniTaijiHudSettings()
     io.DisplaySize = {600, 800};
     io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
     gear::DirectionPanel direction;
+    toy::VKRenderer renderer;
     const auto paths = game_entry::ProjectData(game);
     const DirectionDocument document(paths, "Onigashima");
     CHECK(document.Exists() && document.Baseline().cuts.at("Unfold").shots.size() == 2);
@@ -173,11 +177,44 @@ void OniTaijiHudSettings()
         ImGui::NewFrame();
         ImGui::SetNextWindowSize({520, 720});
         ImGui::Begin("Direction");
-        direction.Draw(paths, "Onigashima");
+        direction.Draw(paths, "Onigashima", {}, renderer);
         ImGui::End();
         ImGui::Render();
         CHECK(ImGui::GetDrawData()->TotalVtxCount > 0 && !direction.Dirty());
     }
+    const auto layout = LoadSceneLayout(paths.Source(DefinitionPaths::ScenePath("Village", DefinitionPaths::SceneFile::Layout)).string());
+    CHECK(layout);
+    gear::DirectionPanel village;
+    std::vector<std::string> issues;
+    village.Check(paths, "Village", layout->desc, issues);
+    CHECK(issues.empty());
+    village.Check(paths, "Village", {}, issues);
+    CHECK(!issues.empty());
+    auto supper = DirectionDocument(paths, "Village").Baseline().cuts.at("Supper");
+    const auto table = std::ranges::find(layout->desc.staticObjects, supper.origin, &PlacementDesc::targetId);
+    CHECK(table != layout->desc.staticObjects.end());
+    const auto origin = table->position;
+    const auto initial = Matrix4::CreateLookAt(Vector3(1, 2, 3), Vector3::Zero, Vector3::UnitY);
+    renderer.SetViewMatrix(initial);
+    gear::DirectionPreview preview;
+    supper.shots.at(1).eye = {1.25f, 1.8f, 4.8f};
+    preview.Show(renderer, supper, origin, 5.f);
+    CHECK((renderer.GetCameraPosition() - origin - Vector3(1.25f, 1.8f, 4.8f)).Length() < .001f);
+    // 逆方向のシークでも、直前のプレビュー画角を補間の開始点にしない。
+    preview.Show(renderer, supper, origin, 3.6f);
+    CHECK((renderer.GetCameraPosition() - origin - Vector3(0, 6.4f, 10)).Length() < .001f);
+    const auto from = renderer.GetViewMatrix();
+    preview.Show(renderer, supper, origin, 4.225f);
+    const auto halfway = renderer.GetCameraPosition();
+    preview.Restore(renderer);
+    CHECK((renderer.GetCameraPosition() - Vector3(1, 2, 3)).Length() < .001f);
+    toy::CameraManager camera;
+    camera.BindOutput(&renderer);
+    camera.SetManualView(from);
+    const auto view = camera.BeginTemporaryView(origin + Vector3(1.25f, 1.8f, 4.8f), origin + Vector3(0, .34f, 2.04f), 1.25f);
+    camera.UpdateTemporaryView(view, .625f);
+    CHECK((renderer.GetCameraPosition() - halfway).Length() < .001f);
+    camera.CancelTemporaryView(view);
     gear::MenuEditor menuEditor{game_entry::ProjectData(game)};
     menuEditor.Open(menu.id);
     auto draw = [&] {

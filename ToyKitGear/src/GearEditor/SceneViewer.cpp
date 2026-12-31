@@ -155,6 +155,7 @@ void SceneViewer::SelectTab(SceneEditorTab tab)
     }
     if (tab != mTab)
     {
+        mSession->direction.Stop(*GetApp()->GetRenderer());
         if (mTab == SceneEditorTab::Stage)
         {
             mSession->stagePanel.Restore(*mSession->owner, mSession->draft.Source());
@@ -231,6 +232,7 @@ void SceneViewer::Close()
         return;
     }
     GetApp()->GetAudioSystem()->StopMusic(toy::MusicLayer::Preview);
+    mSession->direction.Stop(*GetApp()->GetRenderer());
     if (mSession->hud)
     {
         mSession->hud->EndPreview(*mSession->owner, GetUIRootRect(GetApp()->GetRenderer()));
@@ -316,9 +318,10 @@ void SceneViewer::DrawPanel()
             .audio = session.audio.Dirty() ? &session.audio.Draft() : nullptr,
             .hud = session.hud && session.hud->Dirty() ? &session.hud->hud : nullptr});
         session.menu.Check(session.diagnostics);
+        session.direction.Check(session.paths, session.owner->GetSceneID(), session.draft.desc, session.diagnostics);
         ImGui::OpenPopup(Label("Scene Check"));
     }
-    ImGui::SetItemTooltip("%s\n%s", Tr("Scene Check"), Tr("Checks the current scene, including Stage, Layout, Environment, Audio, HUD and Menu drafts. Nothing is saved."));
+    ImGui::SetItemTooltip("%s\n%s", Tr("Scene Check"), Tr("Checks the current scene, including Stage, Layout, Environment, Audio, HUD, Menu and Direction drafts. Nothing is saved."));
     ImGui::SetNextWindowSizeConstraints({0,0}, {size.x * .9f, size.y * .75f});
     if (ImGui::BeginPopup(Label("Scene Check")))
     {
@@ -419,7 +422,7 @@ void SceneViewer::DrawPanel()
     }
     else if (mTab == SceneEditorTab::Direction)
     {
-        session.direction.Draw(session.paths, session.owner->GetSceneID());
+        session.direction.Draw(session.paths, session.owner->GetSceneID(), session.draft.desc, *GetApp()->GetRenderer());
     }
     else if (mTab == SceneEditorTab::Menu)
     {

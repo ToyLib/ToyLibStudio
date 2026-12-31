@@ -7,6 +7,17 @@
 
 namespace toy::kit
 {
+struct SceneLayoutDesc;
+
+// 並列演出は同じカット内のキューを参照し、秒数を重複して持たない。
+struct ParallelDesc
+{
+    std::string begin;
+    std::string end;
+    std::string target;
+    bool operator==(const ParallelDesc&) const = default;
+};
+
 struct ShotDesc
 {
     std::array<float, 3> eye{0.f, 1.f, 5.f};
@@ -20,6 +31,8 @@ struct CutDesc
 {
     std::vector<ShotDesc> shots;
     std::map<std::string, float> cues;
+    std::string origin;
+    std::map<std::string, ParallelDesc> parallel;
     float Duration() const;
     bool operator==(const CutDesc&) const = default;
 };
@@ -45,11 +58,12 @@ public:
     const DirectionDesc& Baseline() const { return mBaseline; }
     bool Exists() const { return !mSource.empty(); }
     bool ChangedOnDisk() const;
-    static void Validate(const DirectionDesc& data);
+    static void Validate(const DirectionDesc& data, const SceneLayoutDesc* layout = nullptr);
     void Save(const DirectionDesc& data);
 
 private:
     std::filesystem::path mFile;
+    std::filesystem::path mLayout;
     std::string mSource;
     DirectionDesc mBaseline;
 };

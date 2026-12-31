@@ -282,6 +282,12 @@ void VillageScene::DefineWorld()
 void VillageScene::OnLayoutLoaded()
 {
     mDirection = toy::kit::DirectionDocument(Paths(), GetSceneID()).Baseline();
+    toy::kit::DirectionDocument::Validate(mDirection, GetSceneLayoutDesc());
+    const auto& supper = mDirection.cuts.at("Supper");
+    if (supper.origin.empty() || !supper.parallel.contains("Petal"))
+    {
+        throw std::runtime_error("Missing Supper origin or Petal track");
+    }
     mThirdWave.mRiftBeasts.Reset();
     mDefense.mDefenders.Clear();
     for (const auto& guardian : kGuardians)

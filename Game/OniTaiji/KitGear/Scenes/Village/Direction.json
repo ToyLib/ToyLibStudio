@@ -188,6 +188,10 @@
       "cues": {}
     },
     "Supper": {
+      "origin": "SupperTable",
+      "parallel": {
+        "Petal": {"begin": "Fall", "end": "Land", "target": "SupperPetal"}
+      },
       "shots": [
         {"eye": [0, 6.4, 10], "target": [0, 0.45, 0], "blend": 0, "duration": 3.6},
         {"eye": [0.65, 1.45, 4.49], "target": [0, 0.34, 2.04], "blend": 1.25, "duration": 3.9},

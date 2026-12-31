@@ -1,6 +1,7 @@
 #pragma once
 
-#include "KitStudio/DirectionDocument.h"
+#include "DirectionPreview.h"
+#include "KitScene/SceneLayoutDesc.h"
 #include "GearUI/Text.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
@@ -14,11 +15,39 @@ class DirectionPanel
 public:
     bool Dirty() const { return mDocument && mDraft != mDocument->Baseline(); }
 
-    void Draw(const DefinitionPaths& paths, const std::string& scene)
+    void Check(const DefinitionPaths& paths, const std::string& scene, const SceneLayoutDesc& layout,
+               std::vector<std::string>& issues) const
+    {
+        try
+        {
+            if (mDocument)
+            {
+                DirectionDocument::Validate(mDraft, &layout);
+            }
+            else
+            {
+                DirectionDocument::Validate(DirectionDocument(paths, scene).Baseline(), &layout);
+            }
+        }
+        catch (const std::exception& error)
+        {
+            issues.emplace_back(error.what());
+        }
+    }
+
+    void Stop(IRenderer& renderer)
+    {
+        mPlaying = false;
+        mShow = false;
+        mPreview.Restore(renderer);
+    }
+
+    void Draw(const DefinitionPaths& paths, const std::string& scene, const SceneLayoutDesc& layout, IRenderer& renderer)
     {
         const bool reload = ImGui::Button(Label("Reload from disk"));
         if (!mAttempted || reload)
         {
+            Stop(renderer);
             mAttempted = true;
             try
             {
@@ -38,13 +67,17 @@ public:
             return;
         }
         ImGui::SameLine();
+        std::vector<std::string> issues;
+        Check(paths, scene, layout, issues);
         ImGui::BeginDisabled(!Dirty());
         if (ImGui::Button(Label("Revert")))
         {
+            Stop(renderer);
             mDraft = mDocument->Baseline();
             mMessage.clear();
         }
         ImGui::SameLine();
+        ImGui::BeginDisabled(!issues.empty());
         if (ImGui::Button(Label("Save")))
         {
             try
@@ -62,26 +95,47 @@ public:
             }
         }
         ImGui::EndDisabled();
+        ImGui::EndDisabled();
+        for (const auto& issue : issues)
+        {
+            ImGui::TextWrapped("%s", issue.c_str());
+        }
         ImGui::TextWrapped("%s", mMessage.c_str());
         ImGui::TextDisabled(Tr("Scene: %s   |   Changes take effect on scene entry"), scene.c_str());
         if (ImGui::BeginTabBar("DirectionTabs"))
         {
             if (ImGui::BeginTabItem(Label("Cutscenes")))
             {
-                AddEntry(mDraft.cuts, CutDesc{{ShotDesc{}}, {}});
-                for (auto& [id, cut] : mDraft.cuts)
+                AddEntry(mDraft.cuts, CutDesc{.shots = {ShotDesc{}}});
+                if (!mDraft.cuts.empty())
                 {
-                    ImGui::PushID(id.c_str());
-                    if (ImGui::CollapsingHeader(id.c_str(), ImGuiTreeNodeFlags_DefaultOpen))
+                    if (!mDraft.cuts.contains(mCut))
                     {
-                        DrawCut(cut);
+                        mCut = mDraft.cuts.begin()->first;
                     }
+                    if (ImGui::BeginCombo(Label("Cut ID"), mCut.c_str()))
+                    {
+                        for (const auto& [id, cut] : mDraft.cuts)
+                        {
+                            if (ImGui::Selectable(id.c_str(), id == mCut))
+                            {
+                                Stop(renderer);
+                                mTime = 0.f;
+                                mOffset = Vector3::Zero;
+                                mCut = id;
+                            }
+                        }
+                        ImGui::EndCombo();
+                    }
+                    ImGui::PushID(mCut.c_str());
+                    DrawCut(mDraft.cuts.at(mCut), layout, renderer, issues.empty());
                     ImGui::PopID();
                 }
                 ImGui::EndTabItem();
             }
             if (ImGui::BeginTabItem(Label("Boss battles")))
             {
+                Stop(renderer);
                 AddEntry(mDraft.battles, BattleDesc{});
                 ImGui::InputInt(Label("Preview max HP"), &mMaxHp);
                 mMaxHp = std::clamp(mMaxHp, 2, 1000000);
@@ -118,9 +172,51 @@ private:
     }
 
     // 各ショットを実時間に比例した幅で表示し、効果の発火位置を重ねる。
-    static void DrawCut(CutDesc& cut)
+    void DrawCut(CutDesc& cut, const SceneLayoutDesc& layout, IRenderer& renderer, bool valid)
     {
-        const float total = cut.Duration();
+        const float total = std::max(.05f, cut.Duration());
+        Vector3 origin{};
+        if (!cut.origin.empty())
+        {
+            ImGui::Text(Tr("Origin: %s"), cut.origin.c_str());
+            const auto it = std::ranges::find(layout.staticObjects, cut.origin, &PlacementDesc::targetId);
+            if (it != layout.staticObjects.end())
+            {
+                origin = it->position;
+            }
+        }
+        else
+        {
+            ImGui::DragFloat3(Label("Preview origin"), &mOffset.x, .1f);
+            origin = mOffset;
+        }
+        ImGui::BeginDisabled(!valid);
+        ImGui::Checkbox(Label("Camera Preview"), &mShow);
+        if (!mShow)
+        {
+            mPlaying = false;
+        }
+        ImGui::SameLine();
+        if (ImGui::Button(mPlaying ? Label("Pause") : Label("Play")))
+        {
+            mShow = true;
+            mPlaying = !mPlaying;
+            if (mTime >= total)
+            {
+                mTime = 0.f;
+            }
+        }
+        ImGui::EndDisabled();
+        if (mPlaying)
+        {
+            mTime += ImGui::GetIO().DeltaTime;
+            mPlaying = mTime < total;
+        }
+        mTime = std::clamp(mTime, 0.f, total);
+        if (ImGui::SliderFloat(Label("Playhead"), &mTime, 0.f, total, "%.2f s", ImGuiSliderFlags_AlwaysClamp))
+        {
+            mPlaying = false;
+        }
         ImGui::Text(Tr("Timeline   %.2f s"), total);
         const auto pos = ImGui::GetCursorScreenPos();
         const float width = std::max(1.f, ImGui::GetContentRegionAvail().x);
@@ -132,24 +228,92 @@ private:
             const float x = pos.x + width * (at / total);
             at += cut.shots[i].duration;
             const auto color = i % 2 ? IM_COL32(46, 112, 151, 255) : IM_COL32(38, 139, 125, 255);
-            draw->AddRectFilled({x, pos.y}, {pos.x + width * (at / total), pos.y + height}, color);
+            const float end = pos.x + width * (at / total);
+            draw->AddRectFilled({x, pos.y}, {end, pos.y + height}, color);
+            const float blend = std::min(end, x + width * cut.shots[i].blend / total);
+            draw->AddRectFilled({x, pos.y + height - 4}, {blend, pos.y + height}, IM_COL32(132, 204, 255, 255));
+            if (end - x > ImGui::GetFontSize() * 1.6f)
+            {
+                draw->AddText({x + 3, pos.y + 2}, IM_COL32_WHITE, std::to_string(i + 1).c_str());
+            }
         }
         for (const auto& [name, time] : cut.cues)
         {
             const float x = pos.x + width * std::clamp(time / total, 0.f, 1.f);
             draw->AddLine({x, pos.y}, {x, pos.y + height}, IM_COL32(255, 211, 84, 255), 2.f);
         }
-        ImGui::Dummy({width, height});
+        float bottom = pos.y + height;
+        for (const auto& [name, track] : cut.parallel)
+        {
+            if (!cut.cues.contains(track.begin) || !cut.cues.contains(track.end))
+            {
+                continue;
+            }
+            const float begin = cut.cues.at(track.begin);
+            const float end = cut.cues.at(track.end);
+            bottom += 2.f;
+            if (begin < end && end <= total)
+            {
+                draw->AddRectFilled({pos.x + width * begin / total, bottom},
+                                    {pos.x + width * end / total, bottom + height}, IM_COL32(137, 88, 177, 255));
+            }
+            draw->AddText({pos.x + 3, bottom + 2}, IM_COL32_WHITE, name.c_str());
+            bottom += height;
+        }
+        ImGui::InvisibleButton("##timeline", {width, bottom - pos.y});
+        const float hover = total * std::clamp((ImGui::GetIO().MousePos.x - pos.x) / width, 0.f, 1.f);
+        if (ImGui::IsItemHovered())
+        {
+            ImGui::BeginTooltip();
+            ImGui::Text("%.2f s", hover);
+            for (const auto& [name, time] : cut.cues)
+            {
+                if (std::abs(time - hover) * width <= 5.f * total)
+                {
+                    ImGui::Text("%s  %.2f s", name.c_str(), time);
+                }
+            }
+            ImGui::EndTooltip();
+        }
+        if (ImGui::IsItemActive())
+        {
+            mTime = hover;
+            mPlaying = false;
+        }
+        const float cursor = pos.x + width * mTime / total;
+        draw->AddLine({cursor, pos.y}, {cursor, bottom}, IM_COL32_WHITE, 2.f);
+        for (const auto& [name, track] : cut.parallel)
+        {
+            ImGui::TextWrapped("%s  %s → %s  [%s]", name.c_str(), track.begin.c_str(), track.end.c_str(), track.target.c_str());
+        }
+        if (valid && mShow)
+        {
+            mPreview.Show(renderer, cut, origin, mTime);
+        }
+        else
+        {
+            Stop(renderer);
+        }
         for (auto& [name, time] : cut.cues)
         {
             ImGui::SliderFloat(name.c_str(), &time, 0.f, total, "%.2f s", ImGuiSliderFlags_AlwaysClamp);
         }
+        float start{};
         for (std::size_t i = 0; i < cut.shots.size(); ++i)
         {
             ImGui::PushID(static_cast<int>(i));
             auto& shot = cut.shots[i];
             ImGui::Separator();
             ImGui::Text(Tr("Shot %d   |   local X Y Z"), static_cast<int>(i + 1));
+            ImGui::SameLine();
+            if (ImGui::SmallButton(Label("Go to shot")))
+            {
+                mTime = start + shot.blend;
+                mPlaying = false;
+            }
+            ImGui::SameLine();
+            ImGui::TextDisabled("%.2f – %.2f s", start, start + shot.duration);
+            start += shot.duration;
             ImGui::DragFloat3(Label("Camera"), shot.eye.data(), .05f);
             ImGui::DragFloat3(Label("Look at"), shot.target.data(), .05f);
             ImGui::DragFloat(Label("Duration"), &shot.duration, .05f, .05f, 600.f, "%.2f s", ImGuiSliderFlags_AlwaysClamp);
@@ -172,6 +336,12 @@ private:
         }
     }
 
+    DirectionPreview mPreview;
+    Vector3 mOffset{};
+    float mTime{};
+    bool mShow{};
+    bool mPlaying{};
+    std::string mCut;
     std::optional<DirectionDocument> mDocument;
     DirectionDesc mDraft;
     std::string mId;

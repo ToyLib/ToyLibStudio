@@ -1095,6 +1095,39 @@ void DirectionLifecycle()
     {
     }
     CHECK(!second.ChangedOnDisk());
+    SceneLayoutDesc layout;
+    layout.staticObjects = {{.targetId = "Table"}, {.targetId = "Petal"}};
+    cut.origin = "Table";
+    cut.cues = {{"Fall", 1.f}, {"Land", 2.f}, {"Rest", 3.f}};
+    cut.parallel["Drop"] = {"Fall", "Land", "Petal"};
+    cut.parallel["Still"] = {"Land", "Rest", "Petal"};
+    DirectionDocument::Validate(data, &layout);
+    const auto invalid = [&]()
+    {
+        try
+        {
+            DirectionDocument::Validate(data, &layout);
+            CHECK(false);
+        }
+        catch (const std::invalid_argument&)
+        {
+        }
+    };
+    cut.parallel["Still"].begin = "Fall";
+    invalid();
+    cut.parallel["Still"].begin = "Missing";
+    invalid();
+    cut.parallel["Still"].begin = "Land";
+    cut.cues["Land"] = 1.f;
+    invalid();
+    cut.cues["Land"] = .5f;
+    invalid();
+    cut.cues["Land"] = 2.f;
+    cut.parallel["Drop"].target = "Missing";
+    invalid();
+    cut.parallel["Drop"].target = "Petal";
+    cut.origin = "Missing";
+    invalid();
     fs::remove_all(root);
 }
 

@@ -8,6 +8,7 @@
 #include "KitScene/SceneLayoutDocument.h"
 #include "KitObject/ObjectJson.h"
 #include "KitStudio/AssetReferences.h"
+#include "KitStudio/DirectionDocument.h"
 
 #include <algorithm>
 #include <fstream>
@@ -642,10 +643,18 @@ std::optional<SceneLayoutDocument> LoadSceneLayout(const std::string& path, std:
 
 bool SaveSceneLayout(const DefinitionPaths& paths, const SceneLayoutDocument& document, const SceneLayoutDesc& scene)
 {
+    if (!paths.IsSceneDestination(document.path, DefinitionPaths::SceneFile::Layout))
+    {
+        return false;
+    }
     Json root;
     try
     {
         root = detail::EncodeSceneLayout(scene);
+        // 配置側での削除・改名でも保存済みの演出の参照を壊さない。
+        const auto id = std::filesystem::path(document.path).parent_path().filename().string();
+        const DirectionDocument direction(paths, id);
+        DirectionDocument::Validate(direction.Baseline(), &scene);
         if (!scene.dropPools.empty())
         {
             const DefinitionFiles objects(paths, DefinitionPaths::Objects);
@@ -666,10 +675,6 @@ bool SaveSceneLayout(const DefinitionPaths& paths, const SceneLayoutDocument& do
         return false;
     }
 
-    if (!paths.IsSceneDestination(document.path, DefinitionPaths::SceneFile::Layout))
-    {
-        return false;
-    }
     return detail::SaveJson(document.path, root, document.isNew ? "" : document.sourceJson);
 }
 

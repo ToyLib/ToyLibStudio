@@ -334,7 +334,7 @@
 | [`KitStudio/AssetOperations.h`](../../../ToyKit/include/KitStudio/AssetOperations.h) | `AssetOperations` | 個別 |
 | [`KitStudio/AssetReferences.h`](../../../ToyKit/include/KitStudio/AssetReferences.h) | `DefinitionFiles` | 個別 |
 | [`KitStudio/BehaviorProject.h`](../../../ToyKit/include/KitStudio/BehaviorProject.h) | `BehaviorCatalog`, `BehaviorEdit`, `BehaviorSave`, `BehaviorProject` | 個別 |
-| [`KitStudio/DirectionDocument.h`](../../../ToyKit/include/KitStudio/DirectionDocument.h) | `ShotDesc`, `CutDesc`, `BattleDesc`, `DirectionDesc`, `DirectionDocument` | 個別 |
+| [`KitStudio/DirectionDocument.h`](../../../ToyKit/include/KitStudio/DirectionDocument.h) | `ParallelDesc`, `ShotDesc`, `CutDesc`, `BattleDesc`, `DirectionDesc`, `DirectionDocument` | 個別 |
 | [`KitStudio/DirectorySettings.h`](../../../ToyKit/include/KitStudio/DirectorySettings.h) | `DirectorySettings` | 個別 |
 | [`KitStudio/DirectorySettingsJson.h`](../../../ToyKit/include/KitStudio/DirectorySettingsJson.h) | `DirectorySettingsDocument` | 個別 |
 | [`KitStudio/HudDocument.h`](../../../ToyKit/include/KitStudio/HudDocument.h) | `HudDocument` | 個別 |

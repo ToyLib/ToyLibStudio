@@ -1,5 +1,6 @@
 #include "KitStudio/DirectionDocument.h"
 #include "../KitCore/SourceFile.h"
+#include "KitScene/SceneLayoutDocument.h"
 #include "../JsonDocument.h"
 #include <algorithm>
 #include <cmath>
@@ -21,7 +22,16 @@ Json Encode(const DirectionDesc& data)
         {
             shots.push_back({{"eye", shot.eye}, {"target", shot.target}, {"blend", shot.blend}, {"duration", shot.duration}});
         }
-        cuts[id] = {{"shots", shots}, {"cues", cut.cues}};
+        auto& row = cuts[id];
+        row = {{"shots", shots}, {"cues", cut.cues}};
+        if (!cut.origin.empty())
+        {
+            row["origin"] = cut.origin;
+        }
+        for (const auto& [name, track] : cut.parallel)
+        {
+            row["parallel"][name] = {{"begin", track.begin}, {"end", track.end}, {"target", track.target}};
+        }
     }
     for (const auto& [id, battle] : data.battles)
     {
@@ -38,6 +48,15 @@ DirectionDesc Decode(const std::string& text)
     {
         auto& cut = data.cuts[id];
         value.at("cues").get_to(cut.cues);
+        cut.origin = value.value("origin", std::string{});
+        if (value.contains("parallel"))
+        {
+            for (const auto& [name, track] : value.at("parallel").items())
+            {
+                cut.parallel[name] = {track.at("begin").get<std::string>(), track.at("end").get<std::string>(),
+                                      track.at("target").get<std::string>()};
+            }
+        }
         for (const auto& row : value.at("shots"))
         {
             ShotDesc shot;
@@ -106,13 +125,44 @@ int BattleDesc::TransitionHP(int maxHp) const
     return std::max(1, static_cast<int>(static_cast<long long>(maxHp) * transitionPercent / 100));
 }
 
-void DirectionDocument::Validate(const DirectionDesc& data)
+void DirectionDocument::Validate(const DirectionDesc& data, const SceneLayoutDesc* layout)
 {
     for (const auto& [id, cut] : data.cuts)
     {
         if (!DefinitionPaths::ValidId(id) || cut.shots.empty() || !std::isfinite(cut.Duration()))
         {
             throw std::invalid_argument("Invalid cut or empty shot list");
+        }
+        const auto checkPlacement = [&](const std::string& target)
+        {
+            if (!DefinitionPaths::ValidId(target) ||
+                (layout && std::ranges::count(layout->staticObjects, target, &PlacementDesc::targetId) != 1))
+            {
+                throw std::invalid_argument("Invalid placement in " + id + ": " + target);
+            }
+        };
+        if (!cut.origin.empty())
+        {
+            checkPlacement(cut.origin);
+        }
+        for (auto it = cut.parallel.begin(); it != cut.parallel.end(); ++it)
+        {
+            const auto& [name, track] = *it;
+            checkPlacement(track.target);
+            if (!DefinitionPaths::ValidId(name) || !cut.cues.contains(track.begin) || !cut.cues.contains(track.end) ||
+                cut.cues.at(track.begin) >= cut.cues.at(track.end))
+            {
+                throw std::invalid_argument("Invalid interval " + id + "/" + name + ": " + track.begin + " < " + track.end);
+            }
+            for (auto prev = cut.parallel.begin(); prev != it; ++prev)
+            {
+                const auto& other = prev->second;
+                if (track.target == other.target && cut.cues.at(track.begin) < cut.cues.at(other.end) &&
+                    cut.cues.at(other.begin) < cut.cues.at(track.end))
+                {
+                    throw std::invalid_argument("Overlapping tracks in " + id + ": " + prev->first + ", " + name);
+                }
+            }
         }
         for (const auto& shot : cut.shots)
         {
@@ -146,6 +196,8 @@ void DirectionDocument::Validate(const DirectionDesc& data)
 DirectionDocument::DirectionDocument(const DefinitionPaths& paths, const std::string& scene)
 {
     constexpr auto kind = DefinitionPaths::SceneFile::Direction;
+    mLayout = paths.SceneDestination(DefinitionPaths::ScenePath(scene, DefinitionPaths::SceneFile::Layout),
+                                     DefinitionPaths::SceneFile::Layout);
     mFile = paths.SceneDestination(DefinitionPaths::ScenePath(scene, kind), kind);
     if (mFile.empty())
     {
@@ -165,7 +217,19 @@ bool DirectionDocument::ChangedOnDisk() const
 
 void DirectionDocument::Save(const DirectionDesc& data)
 {
-    Validate(data);
+    std::optional<SceneLayoutDocument> layout;
+    if (std::ranges::any_of(data.cuts, [](const auto& entry)
+        {
+            return !entry.second.origin.empty() || !entry.second.parallel.empty();
+        }))
+    {
+        layout = LoadSceneLayout(mLayout.string());
+        if (!layout)
+        {
+            throw std::invalid_argument("Cannot resolve direction references without a saved layout");
+        }
+    }
+    Validate(data, layout ? &layout->desc : nullptr);
     if (!detail::SaveJsonFromText(mFile, Encode(data), mSource))
     {
         throw std::runtime_error("Save failed. Check external changes and file permissions.");

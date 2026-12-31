@@ -32,11 +32,12 @@ void VillageScene::BeginSupper()
 {
     using toy::kit::cutscene::Cutscene;
     auto cut = mDirection.cuts.at("Supper");
-    const float fall = cut.cues.at("Fall");
-    const float land = cut.cues.at("Land");
-    cut.cues.erase("Fall");
-    cut.cues.erase("Land");
-    auto* table = PlacedActor("SupperTable").Resolve();
+    const auto& track = cut.parallel.at("Petal");
+    const float fall = cut.cues.at(track.begin);
+    const float land = cut.cues.at(track.end);
+    cut.cues.erase(track.begin);
+    cut.cues.erase(track.end);
+    auto* table = PlacedActor(cut.origin).Resolve();
     const auto center = table->GetPosition();
     const auto bowl = PlacedActor("RasetsumaruBowl").Resolve()->GetPosition();
     const auto world = [center](const std::array<float, 3>& point)
@@ -71,7 +72,7 @@ void VillageScene::BeginSupper()
     }
     Cutscene shots, petals;
     toy::kit::cutscene::AppendShots(shots, cut, world, actions);
-    auto* petal = PlacedActor("SupperPetal").Resolve();
+    auto* petal = PlacedActor(track.target).Resolve();
     petals.Wait(fall).Tween(land - fall, [petal, rest = petal->GetPosition()](float t)
     {
         // 一枚だけが風に揺れながら落ち、卓面に近づくにつれて傾きと振幅が収まる。
@@ -106,7 +107,7 @@ void VillageScene::UpdateSupper(float dt)
     {
         BeginSupper();
     }
-    const auto center = PlacedActor("SupperTable").Resolve()->GetPosition();
+    const auto center = PlacedActor(mDirection.cuts.at("Supper").origin).Resolve()->GetPosition();
     // F9 直接開始時にも HUD のバインドが終わった最初のフレームで隠す。
     if (mSupper.Elapsed() == 0.f && dt > 0.f)
     {

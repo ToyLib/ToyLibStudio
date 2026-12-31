@@ -6,6 +6,7 @@
 #include "../../Game/OniTaiji/src/Audio/Footsteps.h"
 #include "KitStudio/AssetReferences.h"
 #include "KitStudio/DirectionDocument.h"
+#include "../../ToyKitGear/src/GearEditor/DirectionPreview.h"
 #include "KitUI/DetailListActor.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "KitCharacter/Definition/CharacterCatalog.h"
@@ -1016,14 +1017,44 @@ int main(int argc, char** argv)
         std::cout << "Sendoff passed" << std::endl;
         return 0;
     }
-    if (mode == "--supper")
+    if (mode == "--supper" || mode == "--supper-edit")
     {
         const DefinitionPaths project(assets);
         DirectionDocument document(project, "Village");
-        const auto data = document.Baseline();
+        auto data = document.Baseline();
+        if (mode == "--supper-edit")
+        {
+            // 編集はテスト用コピーに限定し、参照切れがあれば元のファイルを保持する。
+            auto broken = data;
+            broken.cuts.at("Supper").parallel.at("Petal").target = "MissingPetal";
+            try
+            {
+                document.Save(broken);
+                CHECK(false);
+            }
+            catch (const std::invalid_argument&)
+            {
+            }
+            CHECK(!document.ChangedOnDisk());
+            const auto path = project.Source(DefinitionPaths::ScenePath("Village", DefinitionPaths::SceneFile::Layout));
+            const auto layout = LoadSceneLayout(path.string());
+            CHECK(layout);
+            auto removed = layout->desc;
+            std::erase_if(removed.staticObjects, [](const auto& item) { return item.targetId == "SupperPetal"; });
+            CHECK(!SaveSceneLayout(project, *layout, removed));
+            CHECK(LoadSceneLayout(path.string())->sourceJson == layout->sourceJson);
+            auto& edited = data.cuts.at("Supper").shots.at(1);
+            edited.eye = {1.25f, 1.8f, 4.8f};
+            edited.target = {.2f, .55f, 2.04f};
+            edited.blend = 1.5f;
+        }
         document.Save(data);
-        CHECK(DirectionDocument(project, "Village").Baseline() == data);
-        const auto& cut = data.cuts.at("Supper");
+        const DirectionDocument reopened(project, "Village");
+        CHECK(reopened.Baseline() == data);
+        const auto& cut = reopened.Baseline().cuts.at("Supper");
+        const auto& track = cut.parallel.at("Petal");
+        CHECK(cut.origin == "SupperTable" && track.target == "SupperPetal");
+        CHECK(cut.cues.at(track.begin) == 16.f && cut.cues.at(track.end) == 20.f);
         CHECK(cut.shots.size() == 8 && cut.Duration() == 32.f);
         const std::array<float, 8> starts{0.f, 3.6f, 7.5f, 11.f, 15.f, 17.3f, 20.5f, 25.5f};
         float time{};
@@ -1051,6 +1082,22 @@ int main(int argc, char** argv)
                 const auto eye = app.GetRenderer()->GetCameraPosition();
                 CHECK((eye - previous).Length() < 1.f);
                 previous = eye;
+                if (frame == 87 || frame == 110 || frame == 360)
+                {
+                    auto preview = toy::kit::gear::DirectionPreview::ViewAt(cut, center, Matrix4::Identity, frame * stepTime);
+                    preview.Invert();
+                    CHECK((eye - preview.GetTranslation()).Length() < .002f);
+                    CHECK(Vector3::Dot(app.GetRenderer()->GetInvViewMatrix().GetZAxis(), preview.GetZAxis()) > .9999f);
+                }
+                if (frame == 110)
+                {
+                    const auto& shot = cut.shots.at(1);
+                    const auto expected = center + Vector3(shot.eye[0], shot.eye[1], shot.eye[2]);
+                    const auto target = center + Vector3(shot.target[0], shot.target[1], shot.target[2]);
+                    CHECK((eye - expected).Length() < .001f);
+                    CHECK(Vector3::Dot(app.GetRenderer()->GetInvViewMatrix().GetZAxis(),
+                                       Vector3::Normalize(target - eye)) > .9999f);
+                }
                 if (const auto line = lines.find(frame); line != lines.end())
                 {
                     const auto& text = village->Hud().Text("Objective")->GetText();
