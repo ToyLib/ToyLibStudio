@@ -1,4 +1,5 @@
 #include "FieldScene.h"
+#include "KitParty/PartyTarget.h"
 #include "KitCharacter/Actions/AttackAction.h"
 #include <algorithm>
 #include <sstream>
@@ -142,15 +143,8 @@ void FieldScene::DefineUI()
         // 出現演出中や退場後はパーティーにいないため、現在の同行者から探す。
         auto findMember = [this, type = guardian.companion]() -> const Character*
         {
-            for (const auto& handle : PartyMembers())
-            {
-                auto* member = dynamic_cast<const Character*>(handle.Resolve());
-                if (member && member->DefinitionId() == type && member->GetStatus())
-                {
-                    return member;
-                }
-            }
-            return nullptr;
+            auto* member = party::FindByDefinition(PartyMembers(), type);
+            return member && member->GetStatus() ? member : nullptr;
         };
         Hud().BindGauge(id, [findMember](HudGauge& gauge, const Vector3&)
         {
@@ -278,7 +272,7 @@ void FieldScene::DefineUI()
                 value += "  MP " + Number(mp->pool.Value()) + " / " + Number(mp->pool.Max());
             }
             const auto reason = TargetUseReason(pendingUse, *target);
-            content.entries.push_back({std::to_string(handle.InstanceId()), MemberName(*target), value,
+            content.entries.push_back({party::TargetKey(handle), MemberName(*target), value,
                                        {}, {}, reason.empty(), reason});
         }
         return content;
@@ -289,63 +283,55 @@ void FieldScene::DefineUI()
         {
             return "使用できません。";
         }
-        for (const auto& handle : PartyMembers())
+        auto* target = party::FindTarget(PartyMembers(), key);
+        if (!target)
         {
-            if (std::to_string(handle.InstanceId()) != key)
-            {
-                continue;
-            }
-            auto* target = dynamic_cast<Character*>(handle.Resolve());
-            if (!target)
-            {
-                break;
-            }
-            if (const auto reason = TargetUseReason(request, *target); !reason.empty())
-            {
-                return reason;
-            }
-            const auto name = MemberName(*target);
-            effect::AppliedEffects applied;
-            if (request.magic)
-            {
-                auto* caster = PlayerRuntime();
-                if (!caster)
-                {
-                    break;
-                }
-                const auto report = skill_use::UseFromMenu(*caster, request.id, *target);
-                if (report.result != SkillUseResult::Success)
-                {
-                    return Reason(report.result);
-                }
-                applied = report.effects;
-                EmitSignal(Events::Skill::Used, {{"skillId", request.id}, {"targetId", key}});
-            }
-            else
-            {
-                const int count = bag->Count(request.id);
-                const auto report = item_use::Use(*bag, request.id, *target);
-                if (report.result != ItemUseResult::Success)
-                {
-                    return "使用できません。";
-                }
-                applied = report.effects;
-                if (auto* player = PlayerRuntime(); player && applied.Amount(GameplayEffectType::HealHP) > 0)
-                {
-                    ShowItemRecovery(*player, handle);
-                }
-                EmitSignal(Events::Item::Used, {{"itemId", request.id}, {"targetId", key}});
-                if (bag->Count(request.id) != count)
-                {
-                    EmitSignal(Events::Inventory::Changed, {{"itemId", request.id}, {"count", std::int64_t(bag->Count(request.id))}});
-                }
-            }
-            Hud().UpdateValues();
-            CloseMenu(menu);
-            RefreshDetailMenu(request.menu, RecoveryMessage(name, applied));
-            return {};
+            return "対象がいません。";
         }
-        return "対象がいません。";
+        if (const auto reason = TargetUseReason(request, *target); !reason.empty())
+        {
+            return reason;
+        }
+        const auto name = MemberName(*target);
+        effect::AppliedEffects applied;
+        if (request.magic)
+        {
+            auto* caster = PlayerRuntime();
+            if (!caster)
+            {
+                return "対象がいません。";
+            }
+            const auto report = skill_use::UseFromMenu(*caster, request.id, *target);
+            if (report.result != SkillUseResult::Success)
+            {
+                return Reason(report.result);
+            }
+            applied = report.effects;
+            EmitSignal(Events::Skill::Used, {{"skillId", request.id}, {"targetId", key}});
+        }
+        else
+        {
+            const int count = bag->Count(request.id);
+            const auto report = item_use::Use(*bag, request.id, *target);
+            if (report.result != ItemUseResult::Success)
+            {
+                return "使用できません。";
+            }
+            applied = report.effects;
+            if (auto* player = PlayerRuntime(); player && applied.Amount(GameplayEffectType::HealHP) > 0)
+            {
+                ShowItemRecovery(*player, target->GetTargetHandle());
+            }
+            EmitSignal(Events::Item::Used, {{"itemId", request.id}, {"targetId", key}});
+            if (bag->Count(request.id) != count)
+            {
+                EmitSignal(Events::Inventory::Changed, {{"itemId", request.id}, {"count", std::int64_t(bag->Count(request.id))}});
+            }
+        }
+        Hud().UpdateValues();
+        CloseMenu(menu);
+        RefreshDetailMenu(request.menu, RecoveryMessage(name, applied));
+        return {};
     });
     // MainMenu.json から Inventory と Magic を開く。C++ から直接開く PartyTarget も読み込んでおく。
     RequireMenu("MainMenu");

@@ -34,7 +34,7 @@ void VillageScene::RestoreSilentVillage()
 {
     auto* granny = dynamic_cast<toy::kit::Character*>(PlacedPrefab("FallenGrandmother").Resolve());
     const auto* shrine = FindMarker("FindGrandmother");
-    if (!granny || !mDefense.mJoinBattle || !mPlayer || !shrine)
+    if (!granny || !mDefense.mDefenders.Pending("VillageGuard") || !mPlayer || !shrine)
     {
         toy::LogError("Village: missing search cast");
         RequestChange("Title");
@@ -86,8 +86,7 @@ void VillageScene::RestoreSilentVillage()
     mDefense.mGuardPosition = mProgress->GrandmotherFound()
         ? shrine->position + Vector3(3.2f, 0, .4f)
         : mPlayer->GetPosition() + Vector3(2.f, 0, 0);
-    auto join = std::move(mDefense.mJoinBattle);
-    join();
+    mDefense.mDefenders.Deploy("VillageGuard", mDefense.mGuardPosition);
 
     for (std::size_t i = 0; i < kClues.size(); ++i)
     {

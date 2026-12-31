@@ -181,19 +181,18 @@ void VillageScene::LimitToApproach(toy::kit::Prefab& actor)
 void VillageScene::RestoreDefenders()
 {
     // 戦闘不能者は PartyMembers に含まれない。加入済みの配置だけを再生成する。
-    for (const auto& [id, spawn] : mDefense.mDefenderSpawns)
+    mDefense.mDefenders.RestoreDefeated([this](const std::string& id)
     {
         auto* member = PlacedPrefab(id).Resolve();
-        if (member && member->IsDefeated())
+        return member && member->IsDefeated();
+    }, [this](const std::string& id)
+    {
+        if (auto* restored = PlacedPrefab(id).Resolve())
         {
-            spawn();
-            if (auto* restored = PlacedPrefab(id).Resolve())
-            {
-                LimitToApproach(*restored);
-                PlayParticle("PeachLife", restored->GetPosition());
-            }
+            LimitToApproach(*restored);
+            PlayParticle("PeachLife", restored->GetPosition());
         }
-    }
+    });
 }
 
 void VillageScene::PrepareFirstWave()
@@ -224,15 +223,14 @@ void VillageScene::PrepareFirstWave()
 
 void VillageScene::JoinBattle()
 {
-    if (!mDefense.mJoinBattle)
+    if (!mDefense.mDefenders.Pending("VillageGuard"))
     {
         toy::LogError("Village: missing Inumaru companion placement");
         RequestChange("Title");
         return;
     }
     mRetryPhase = "PromiseKept";
-    auto join = std::exchange(mDefense.mJoinBattle, {});
-    join();
+    mDefense.mDefenders.Deploy("VillageGuard", mDefense.mGuardPosition);
 }
 
 void VillageScene::SetLanterns(int darkRows)
@@ -310,7 +308,7 @@ void VillageScene::UpdateMist(float dt)
         const auto* eye = FindMarker("MistEye");
         const auto* source = FindMarker("MistSource");
         const auto* dog = PlacedPrefab(kDog).Resolve();
-        if (!eye || !dog || !mDefense.mJoinBattle || !source || !StartMist())
+        if (!eye || !dog || !mDefense.mDefenders.Pending("VillageGuard") || !source || !StartMist())
         {
             RequestChange("Title");
             return;

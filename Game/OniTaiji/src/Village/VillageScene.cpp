@@ -286,47 +286,25 @@ void VillageScene::DefineWorld()
 
 void VillageScene::OnLayoutLoaded()
 {
-    const auto monkey = Companions().find("SarukichiCompanion");
-    if (monkey == Companions().end())
+    mDefense.mDefenders.Clear();
+    for (const auto& guardian : kGuardians)
     {
-        toy::LogError("Village: missing Sarukichi companion");
-        RequestChange("Title");
-        return;
-    }
-    RegisterCompanion("SarukichiCompanion", [this, spawn = monkey->second](const toy::kit::PlacementDesc& item)
-    {
-        mThirdWave.mJoinSarukichi = [spawn, item]() { spawn(item); };
-        mDefense.mDefenderSpawns[item.targetId] = mThirdWave.mJoinSarukichi;
-    });
-    const auto bird = Companions().find("HisuiCompanion");
-    if (bird == Companions().end())
-    {
-        toy::LogError("Village: missing Hisui companion");
-        RequestChange("Title");
-        return;
-    }
-    RegisterCompanion("HisuiCompanion", [this, spawn = bird->second](const toy::kit::PlacementDesc& item)
-    {
-        mSecondWave.mJoinHisui = [spawn, item]() { spawn(item); };
-        mDefense.mDefenderSpawns[item.targetId] = mSecondWave.mJoinHisui;
-    });
-    // 同じ犬丸の定義から、演者が退場した後にだけ戦闘用の仲間を生成する。
-    const auto it = Companions().find(kDog);
-    if (it == Companions().end())
-    {
-        toy::LogError("Village: missing Inumaru companion");
-        RequestChange("Title");
-        return;
-    }
-    RegisterCompanion(kDog, [this, spawn = it->second](const toy::kit::PlacementDesc& item)
-    {
-        mDefense.mDefenderSpawns[item.targetId] = [spawn, item]() { spawn(item); };
-        mDefense.mJoinBattle = [this, spawn, placement = item]() mutable
+        const auto factory = Companions().find(guardian.companion);
+        if (factory == Companions().end())
         {
-            placement.position = mDefense.mGuardPosition;
-            spawn(placement);
-        };
-    });
+            toy::LogError("Village: missing companion %s", guardian.companion);
+            RequestChange("Title");
+            return;
+        }
+        RegisterCompanion(guardian.companion, [this, spawn = factory->second](const toy::kit::PlacementDesc& item)
+        {
+            if (!mDefense.mDefenders.Reserve(item, spawn))
+            {
+                toy::LogError("Village: invalid defender placement %s", item.targetId.c_str());
+                RequestChange("Title");
+            }
+        });
+    }
 }
 
 void VillageScene::OnCharactersPlaced()
@@ -531,7 +509,7 @@ void VillageScene::Update(float dt)
     {
         UpdateMist(dt);
     }
-    else if (Phases().Current() == "ShadowBattle" && mDefense.mJoinBattle)
+    else if (Phases().Current() == "ShadowBattle" && mDefense.mDefenders.Pending("VillageGuard"))
     {
         JoinBattle();
         if (PartyMembers().size() < 2)

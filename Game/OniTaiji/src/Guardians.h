@@ -1,7 +1,7 @@
 #pragma once
 
 #include <array>
-#include <set>
+#include "KitParty/PartyRoster.h"
 #include <string_view>
 
 namespace onitaiji {
@@ -35,9 +35,9 @@ inline constexpr std::array<GuardianDesc, 3> kGuardians{{
 class Guardians
 {
 public:
-    bool Recruit(Guardian id) { return mJoined.insert(id).second; }
-    bool Has(Guardian id) const { return mJoined.contains(id); }
-    void Clear() { mJoined.clear(); }
+    bool Recruit(Guardian id) { return mJoined.Recruit(id); }
+    bool Has(Guardian id) const { return mJoined.Has(id); }
+    void Clear() { mJoined.Clear(); }
 
     bool Accompanies(Guardian id, std::string_view scene) const
     {
@@ -60,7 +60,7 @@ public:
     }
 
 private:
-    std::set<Guardian> mJoined;
+    toy::kit::PartyRoster<Guardian> mJoined;
 };
 
 } // namespace onitaiji

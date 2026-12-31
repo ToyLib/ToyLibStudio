@@ -45,11 +45,7 @@ void VillageScene::UpdateSarukichiArrival(float dt)
     {
         RestoreDefenders();
         mProgress->ClearSecondWave();
-        if (mSecondWave.mJoinHisui)
-        {
-            auto join = std::exchange(mSecondWave.mJoinHisui, {});
-            join();
-        }
+        mDefense.mDefenders.Deploy("VillageHisui");
         mPlayer->SetPosition(Vector3(-1.8f, 0, -9.f));
         toy::kit::FaceTowardPointXZ(*mPlayer, goal);
         monkey->SetCollisionEnabled(false);
@@ -104,14 +100,8 @@ int VillageScene::RemainingBeasts() const
 void VillageScene::JoinDefenders()
 {
     // 再挑戦・直接開始時にも三人を揃える。
-    for (auto* spawn : {&mSecondWave.mJoinHisui, &mThirdWave.mJoinSarukichi})
-    {
-        if (*spawn)
-        {
-            auto join = std::exchange(*spawn, {});
-            join();
-        }
-    }
+    mDefense.mDefenders.Deploy("VillageHisui");
+    mDefense.mDefenders.Deploy("VillageSarukichi");
 }
 
 void VillageScene::UpdateThirdWave()

@@ -108,14 +108,12 @@ void VillageScene::UpdateSecondWave()
     const auto& phase = Phases().Current();
     if (!mSecondWave.mSecondReady)
     {
-        if (!mSecondWave.mJoinHisui)
+        if (!mDefense.mDefenders.Deploy("VillageHisui"))
         {
             toy::LogError("Village: missing Hisui placement");
             RequestChange("Title");
             return;
         }
-        auto join = std::exchange(mSecondWave.mJoinHisui, {});
-        join();
         mSecondWave.mSecondReady = true;
         mRetryPhase = "VillageWave2WestMist";
         for (const auto& member : PartyMembers())

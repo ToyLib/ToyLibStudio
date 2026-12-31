@@ -1,3 +1,5 @@
+#include "KitParty/PartyRoster.h"
+#include "KitParty/PartyDeployment.h"
 #include "KitCutscene/Cutscene.h"
 #include "KitStudio/ItemDocument.h"
 #include "KitStudio/MenuDocument.h"
@@ -1048,6 +1050,50 @@ void SceneActorLifetime()
     CHECK(manager->GetCount() == 1 && other.Resolve());
 }
 
+void PartyLifecycle()
+{
+    PartyRoster<std::string> roster;
+    CHECK(roster.Recruit("A") && !roster.Recruit("A"));
+    CHECK(roster.Has("A") && roster.Members().size() == 1);
+    CHECK(roster.Dismiss("A") && !roster.Has("A"));
+    CHECK(roster.Recruit("A"));
+    roster.Clear();
+    CHECK(roster.Members().empty());
+
+    PartyDeployment deployment;
+    PlacementDesc placement;
+    placement.type = "Ally";
+    placement.position = Vector3(3, 0, 1);
+    std::vector<PlacementDesc> spawned;
+    auto spawn = [&](const PlacementDesc& item)
+    {
+        spawned.push_back(item);
+    };
+    CHECK(!deployment.Reserve(placement, spawn));
+    placement.targetId = "A";
+    CHECK(deployment.Reserve(placement, spawn));
+    CHECK(!deployment.Reserve(placement, spawn));
+    placement.targetId = "B";
+    CHECK(deployment.Reserve(placement, spawn));
+    CHECK(deployment.Pending("A") && deployment.Deploy("A", Vector3::Zero));
+    CHECK(!deployment.Pending("A") && !deployment.Deploy("A"));
+    CHECK(spawned.size() == 1 && spawned.front().position.IsZero());
+    int restored{};
+    deployment.RestoreDefeated([](const std::string& id)
+    {
+        CHECK(id == "A");
+        return true;
+    }, [&](const std::string& id)
+    {
+        CHECK(id == "A");
+        ++restored;
+    });
+    CHECK(restored == 1 && spawned.size() == 2 && deployment.Pending("B"));
+    CHECK((spawned.back().position - placement.position).IsZero());
+    deployment.Clear();
+    CHECK(!deployment.Deploy("B"));
+}
+
 void CutsceneLifecycle()
 {
     toy::Application app;
@@ -1419,6 +1465,7 @@ void RunSceneTests()
     PhaseNPCs(true);
     ManagedPlayer();
     SceneActorLifetime();
+    PartyLifecycle();
     CutsceneLifecycle();
     DialogueShotLifecycle();
     DialoguePlayback();

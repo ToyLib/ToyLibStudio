@@ -1,3 +1,4 @@
+#include "KitParty/PartyTarget.h"
 #include "Animation/AnimationPlayer.h"
 #include "Graphics/Effect/ParticleComponent.h"
 #include "../../Game/OniTaiji/src/Audio/Footsteps.h"
@@ -405,7 +406,17 @@ int main(int argc, char** argv)
             CHECK(!village->PlacedActor("SupperTable").Resolve()->template GetComponent<toy::MeshComponent>()->IsVisible());
             return;
         }
-        CHECK(village->PartyMembers().size() == 4);
+        auto members = village->PartyMembers();
+        CHECK(members.size() == 4);
+        auto* dog = toy::kit::party::FindByDefinition(members, "InumaruCompanion");
+        CHECK(dog && dog == village->PlacedPrefab("VillageGuard").Resolve());
+        const auto key = toy::kit::party::TargetKey(dog->GetTargetHandle());
+        CHECK(toy::kit::party::FindTarget(members, key) == dog);
+        std::erase_if(members, [dog](const auto& handle)
+        {
+            return handle.Resolve() == dog;
+        });
+        CHECK(!toy::kit::party::FindTarget(members, key));
         const bool supper = village->Phases().Current().starts_with("VillageReturnSupper");
         for (const auto* id : {"SupperTable", "RiceBowl", "RasetsumaruBowl"})
         {

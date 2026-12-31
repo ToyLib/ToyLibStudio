@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../Field/FieldScene.h"
+#include "KitParty/PartyDeployment.h"
 #include <array>
 
 namespace onitaiji
@@ -57,7 +58,6 @@ private:
     struct ThirdWaveState
     {
         std::uint64_t mView{};
-        std::function<void()> mJoinSarukichi;
         std::vector<toy::kit::TargetHandle> mRiftBeasts;
         float mArrivalTime{};
         int mMonkeyRun{}, mMonkeyIdle{};
@@ -68,7 +68,6 @@ private:
     struct SecondWaveState
     {
         std::uint64_t mView{};
-        std::function<void()> mJoinHisui;
         float mFlightTime{};
         int mGlideClip{}, mLandClip{}, mBirdIdle{};
         toy::ActorHandle mPackMist;
@@ -78,9 +77,8 @@ private:
 
     struct DefenseState
     {
-        std::map<std::string, std::function<void()>> mDefenderSpawns;
+        toy::kit::PartyDeployment mDefenders;
         bool mWaveReady{};
-        std::function<void()> mJoinBattle;
         Vector3 mGuardPosition{};
         int mDarkRows{-1};
         bool mShadowFallen{};
