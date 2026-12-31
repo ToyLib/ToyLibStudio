@@ -247,7 +247,8 @@ int main()
     "VillageWave2WestMist", "VillageWave2West", "VillageWave2EastMist", "VillageWave2East", "SecondWaveCleared",
     "VillageWave3", "VillageWave3Purified", "ThirdWaveCleared", "VillageWaveBoss", "ShadowOniDefeated",
     "VisionFades", "ActEnd", "VillageDawn", "VillageCoastRoad", "VillageDeparture", "VillageReturn", "VillageReturnFriends", "VillageReturnRest", "VillageReturnSupper",
-    "VillageReturnSupperFade", "VillageReturnPorch", "VillageReturnPorchEnd"}));
+    "VillageReturnSupperFade", "VillageReturnPorch", "VillageReturnPorchEnd",
+    "VillageReturnMorning", "VillageReturnMorningSendoff", "VillageReturnMorningAlone"}));
 
     CheckDropPlan();
     {

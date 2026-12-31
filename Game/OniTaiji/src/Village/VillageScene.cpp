@@ -56,6 +56,7 @@ void VillageScene::DefineWorld()
     RegisterCast(kDog, [this](const toy::kit::MotionDesc& motions)
     {
         mRun.mBarkClip = motions.custom.at("bark");
+        mRun.mIdleClip = motions.idle;
         mRun.mRunClip = motions.chase;
     }, "VillageDog");
     RegisterCast("Master", {}, "MasterVision");
@@ -110,22 +111,31 @@ void VillageScene::DefineWorld()
     });
     SetPhaseScenarioPlayer([this](const std::string& scenario)
     {
-        if (scenario == "FinalLesson")
+        if (scenario == "FinalLesson" || scenario == "UntilNextTime")
         {
             if (mDeparture.mView)
             {
                 GetApp()->GetCameraManager()->CancelTemporaryView(mDeparture.mView);
                 mDeparture.mView = 0;
             }
-            if (!Dialogue() || !Dialogue()->Play(scenario, {"ReturningMaster", PlacedPrefab("ReturningMaster")},
+            const bool morning = scenario == "UntilNextTime";
+            const char* partner = morning ? kDog : "ReturningMaster";
+            if (!Dialogue() || !Dialogue()->Play(scenario, {partner, PlacedPrefab(partner)},
                 {"Momotaro", mPlayer->GetTargetHandle()}, {},
                 {.sideDistance = 6.3f, .towardFirst = 0.f, .eyeHeight = 1.65f, .targetHeight = 1.6f}))
             {
-                toy::LogError("Village: cannot play FinalLesson");
+                toy::LogError("Village: cannot play %s", scenario.c_str());
                 RequestChange("Title");
                 return;
             }
-            mLessonStarted = true;
+            if (morning)
+            {
+                mFarewellStarted = true;
+            }
+            else
+            {
+                mLessonStarted = true;
+            }
             PlayerRuntime()->SetDialogue(true);
             mPlayer->SetDialogueMotionEnabled(true);
             HoldSheathedPose();

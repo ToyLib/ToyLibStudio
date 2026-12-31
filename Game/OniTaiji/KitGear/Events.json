@@ -57,6 +57,7 @@
     { "name": "OniTaiji.GoOnigashima", "description": "鬼ヶ島へ渡る" },
     { "name": "OniTaiji.EnterGate", "description": "鬼門前へ進んだ", "scope": "Phase" },
     { "name": "OniTaiji.BladeRaised", "description": "禍影の前で刀を振り上げた" },
+    { "name": "OniTaiji.GuardiansDeparted", "description": "三獣がそれぞれの土地へ帰った" },
     { "name": "OniTaiji.SupperOver", "description": "夕餉を終えて縁側へ移る" },
     { "name": "OniTaiji.OfferDumpling", "description": "師匠にきびだんごを差し出す" },
     { "name": "OniTaiji.MarkCleared", "description": "桃太郎の手の黒い印が消えた" },

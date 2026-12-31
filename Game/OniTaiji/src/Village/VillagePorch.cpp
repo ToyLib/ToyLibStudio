@@ -53,6 +53,8 @@ void VillageScene::UpdatePorch(float dt)
         }
         // 軒桁が髷に重ならないよう、縁側の板を基準に家をひと回り広げる。
         auto* house = PlacedActor("Farmhouse1").Resolve();
+        mHousePosition = house->GetPosition();
+        mHouseScale = house->GetScale();
         constexpr float kHouseScale = 1.21f;
         house->SetPosition(center + (house->GetPosition() - center) * kHouseScale);
         house->SetScale(kHouseScale);
@@ -73,6 +75,7 @@ void VillageScene::UpdatePorch(float dt)
             orbit->InheritView(eye->position, center + Vector3(0, 1.6f, 0));
         }
         auto* lamp = CreateActor<toy::Actor>();
+        mPorchLamp = lamp->GetHandle();
         lamp->SetPosition(center + Vector3(.4f, 1.8f, .75f));
         auto* light = lamp->CreateComponent<toy::PointLightComponent>();
         light->SetColor(Vector3(1.f, .64f, .32f));

@@ -158,6 +158,7 @@ private:
         std::uint64_t mView{};
         float mWalkTime{};
         int mBarkClip{};
+        int mIdleClip{};
         int mRunClip{};
         std::size_t mWaypoint{};
     };
@@ -168,6 +169,13 @@ private:
     void UpdateWelcome(float dt);
     void UpdateSupper(float dt);
     void UpdatePorch(float dt);
+    void UpdateMorning(float dt);
+    bool mMorningReady{};
+    bool mFarewellStarted{};
+    float mSendoffTime{};
+    toy::ActorHandle mPorchLamp{};
+    Vector3 mHousePosition{};
+    float mHouseScale{1.f};
     void HoldSheathedPose();
     void HideStatus();
     bool mPorchReady{};

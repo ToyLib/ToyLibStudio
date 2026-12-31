@@ -328,6 +328,17 @@ int main(int argc, char** argv)
     {
         CHECK(village->Phases().Current().starts_with("VillageReturn") && app.Progress().ReturnedFromIsland());
         CHECK(app.Items().Count("Kibidango") == 5);
+        if (village->Phases().Current().starts_with("VillageReturnMorning"))
+        {
+            const bool alone = village->Phases().Current() == "VillageReturnMorningAlone";
+            CHECK(app.GetTimeOfDaySystem()->GetHour() == 6 && village->GetEnvironment()->PresetID() == "Dawn");
+            CHECK(!village->PlacedPrefab("ReturningMaster").Resolve());
+            for (const auto* id : {"InumaruCompanion", "FlyingHisui", "RunningSarukichi"})
+            {
+                CHECK(bool(village->PlacedPrefab(id).Resolve()) == !alone);
+            }
+            return;
+        }
         if (village->Phases().Current().starts_with("VillageReturnPorch"))
         {
             CHECK(app.GetTimeOfDaySystem()->GetHour() == 21);
@@ -527,6 +538,38 @@ int main(int argc, char** argv)
         step();
         CHECK(village->Phases().Current() == "VillageReturnPorchEnd");
         CHECK(!ui->IsGamePaused() && app.GetCameraManager()->HasTemporaryView());
+        for (int i = 0; i < 145; ++i)
+        {
+            step();
+        }
+        CHECK(village->Phases().Current() == "VillageReturnMorning" && ui->IsGamePaused());
+        checkReturn(village);
+        for (int i = 0; i < 420 && village->Phases().Current() == "VillageReturnMorning"; ++i)
+        {
+            confirm();
+        }
+        CHECK(village->Phases().Current() == "VillageReturnMorningSendoff");
+        checkReturn(village);
+        for (int i = 0; i < 300; ++i)
+        {
+            step();
+            if (i == 36)
+            {
+                CHECK(village->PlacedPrefab("FlyingHisui").Resolve()->GetPosition().y > 4.f);
+            }
+            if (i == 110)
+            {
+                CHECK(village->PlacedPrefab("RunningSarukichi").Resolve()->GetPosition().x > 4.f);
+            }
+            if (i == 182)
+            {
+                auto* friendDog = village->PlacedPrefab("InumaruCompanion").Resolve();
+                CHECK(friendDog->GetPosition().z > 18.f && friendDog->GetForward().z < 0.f);
+            }
+        }
+        CHECK(village->Phases().Current() == "VillageReturnMorningAlone");
+        CHECK(village->PartyMembers().size() == 1 && app.GetCameraManager()->HasTemporaryView());
+        checkReturn(village);
     };
     if (mode == "--mercy")
     {

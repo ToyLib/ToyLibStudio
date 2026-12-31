@@ -1,0 +1,197 @@
+{
+  "eventID": "UntilNextTime",
+  "start": "air",
+  "nodes": [
+    {
+      "id": "air",
+      "speaker": "翡翠",
+      "text": "あの雲の向こう、雪原まで晴れてるわ。\n……そろそろ、帰らなくちゃ。",
+      "camera": {
+        "position": "MorningBird",
+        "lookAt": {
+          "actor": "InumaruCompanion",
+          "offset": [
+            -2,
+            1.95,
+            -0.6
+          ]
+        },
+        "duration": 0.38
+      },
+      "next": "mountain"
+    },
+    {
+      "id": "mountain",
+      "speaker": "猿吉",
+      "text": "おいらも山に戻るよ。\n今ごろ、山の桃が食べごろなんだ！",
+      "next": "thanks",
+      "camera": {
+        "position": "MorningMonkey",
+        "lookAt": {
+          "actor": "InumaruCompanion",
+          "offset": [
+            2,
+            1,
+            -0.6
+          ]
+        },
+        "duration": 0.38
+      }
+    },
+    {
+      "id": "thanks",
+      "speaker": "桃太郎",
+      "text": "翡翠、猿吉。何度も助けてくれて、ありがとう。",
+      "camera": {
+        "position": "MorningHero",
+        "lookAt": {
+          "actor": "Momotaro",
+          "offset": [
+            0,
+            1.95,
+            0
+          ]
+        },
+        "duration": 0.45
+      },
+      "next": "snow"
+    },
+    {
+      "id": "snow",
+      "speaker": "翡翠",
+      "text": "今度は雪の上を歩く練習よ。\nまた、あたしが教えてあげる。",
+      "camera": {
+        "position": "MorningBird",
+        "lookAt": {
+          "actor": "InumaruCompanion",
+          "offset": [
+            -2,
+            1.95,
+            -0.6
+          ]
+        },
+        "duration": 0.38
+      },
+      "next": "fruit"
+    },
+    {
+      "id": "fruit",
+      "speaker": "猿吉",
+      "text": "山にも来いよ！　一番でっかい桃、残しとくからな。",
+      "next": "quiet",
+      "camera": {
+        "position": "MorningMonkey",
+        "lookAt": {
+          "actor": "InumaruCompanion",
+          "offset": [
+            2,
+            1,
+            -0.6
+          ]
+        },
+        "duration": 0.38
+      }
+    },
+    {
+      "id": "quiet",
+      "speaker": "犬丸",
+      "text": "……桃太郎。",
+      "camera": {
+        "position": "MorningDog",
+        "lookAt": {
+          "actor": "InumaruCompanion",
+          "offset": [
+            0,
+            1.0,
+            0
+          ]
+        },
+        "duration": 0.45
+      },
+      "next": "promise"
+    },
+    {
+      "id": "promise",
+      "speaker": "桃太郎",
+      "text": "犬丸も、草原へ帰るんだね。",
+      "camera": {
+        "position": "MorningHero",
+        "lookAt": {
+          "actor": "Momotaro",
+          "offset": [
+            0,
+            1.95,
+            0
+          ]
+        },
+        "duration": 0.45
+      },
+      "next": "guard"
+    },
+    {
+      "id": "guard",
+      "speaker": "桃太郎",
+      "text": "もう、ぼくを守らなくていいんだよ。\n羅刹丸との約束、ちゃんと果たしたんだから。",
+      "next": "know"
+    },
+    {
+      "id": "know",
+      "speaker": "犬丸",
+      "text": "うん。知ってる。",
+      "camera": {
+        "position": "MorningDog",
+        "lookAt": {
+          "actor": "InumaruCompanion",
+          "offset": [
+            0,
+            1.0,
+            0
+          ]
+        },
+        "duration": 0.45
+      },
+      "next": "play"
+    },
+    {
+      "id": "play",
+      "speaker": "犬丸",
+      "text": "だから今度は、遊びに来るよ！",
+      "next": "race"
+    },
+    {
+      "id": "race",
+      "speaker": "桃太郎",
+      "text": "じゃあ、また川まで競走しよう。\n次は、ぼくが勝つからね。",
+      "camera": {
+        "position": "MorningHero",
+        "lookAt": {
+          "actor": "Momotaro",
+          "offset": [
+            0,
+            1.95,
+            0
+          ]
+        },
+        "duration": 0.45
+      },
+      "next": "last"
+    },
+    {
+      "id": "last",
+      "speaker": "犬丸",
+      "text": "うん！　……またね、桃太郎！",
+      "camera": {
+        "position": "MorningGroup",
+        "lookAt": {
+          "actor": "InumaruCompanion",
+          "offset": [
+            0,
+            1.2,
+            0
+          ]
+        },
+        "duration": 0.45
+      }
+    }
+  ]
+}

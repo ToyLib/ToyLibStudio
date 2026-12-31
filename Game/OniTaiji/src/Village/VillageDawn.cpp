@@ -112,6 +112,11 @@ void VillageScene::RestoreDawn()
 
 void VillageScene::UpdateWelcome(float dt)
 {
+    if (Phases().Current().starts_with("VillageReturnMorning"))
+    {
+        UpdateMorning(dt);
+        return;
+    }
     if (Phases().Current().starts_with("VillageReturnPorch"))
     {
         UpdatePorch(dt);

@@ -72,7 +72,27 @@
     "VillageReturnPorchEnd": {
       "time": {"hour": 21, "minute": 0},
       "bgm": {"mode": "Stop"},
-      "npcs": {"ReturningMaster": "Present"}
+      "npcs": {"ReturningMaster": "Present"},
+      "screen": {"fadeOut": 3.6, "blackout": 0.65},
+      "transitions": [{"event": "Phase.ScreenFinished", "filter": {"phaseId": "VillageReturnPorchEnd"}, "next": "VillageReturnMorning"}]
+    },
+    "VillageReturnMorning": {
+      "screen": {"fadeIn": 1.3},
+      "time": {"hour": 6, "minute": 0},
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.12, "fadeInSec": 2.0},
+      "npcs": {"InumaruCompanion": "Present", "FlyingHisui": "Present", "RunningSarukichi": "Present"},
+      "events": [{"trigger": "PhaseStart", "scenario": "UntilNextTime", "delay": 2.1}],
+      "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "UntilNextTime"}, "next": "VillageReturnMorningSendoff"}]
+    },
+    "VillageReturnMorningSendoff": {
+      "time": {"hour": 6, "minute": 0},
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.12},
+      "npcs": {"InumaruCompanion": "Present", "FlyingHisui": "Present", "RunningSarukichi": "Present"},
+      "transitions": [{"event": "OniTaiji.GuardiansDeparted", "next": "VillageReturnMorningAlone"}]
+    },
+    "VillageReturnMorningAlone": {
+      "time": {"hour": 6, "minute": 0},
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.12}
     },
     "Home": {
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.13, "fadeInSec": 1.0},
