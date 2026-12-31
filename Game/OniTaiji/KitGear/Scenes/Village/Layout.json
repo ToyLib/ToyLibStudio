@@ -35,6 +35,10 @@
     "maxDistance": 30.0
   },
   "markers": [
+    {"id": "BlackPetals", "position": [-6.8, 0, 8.4]},
+    {"id": "BrokenStaff", "position": [-8, 0, 0.6]},
+    {"id": "ScorchedLantern", "position": [-3.4, 0, -6]},
+    {"id": "FindGrandmother", "position": [0, 0, -15.6]},
     {"id": "IslandHorizon", "position": [5, 0, -55]},
     {"id": "IslandEye", "position": [0, 8, -5]},
     {"id": "MistEye", "position": [0, 6.5, -5]},
@@ -58,6 +62,7 @@
     {"id": "RiverPath", "position": [0, 0, -25]}
   ],
   "npcs": [
+    {"type": "FallenGrandmother", "targetId": "FallenGrandmother", "position": [-1, 0.52, -15.6]},
     {"type": "YoungMaster", "targetId": "YoungMaster", "position": [-2.5, 0, -14], "rotation": [0, 0.707107, 0, 0.707107]},
     {"type": "Rasetsumaru", "targetId": "Rasetsumaru", "position": [3.8, 0, -14], "rotation": [0, -0.707107, 0, 0.707107]},
     {"type": "YoungGrandfather", "targetId": "YoungGrandfather", "position": [-2.6, 0, -10], "rotation": [0, 0.5, 0, 0.8660254]},

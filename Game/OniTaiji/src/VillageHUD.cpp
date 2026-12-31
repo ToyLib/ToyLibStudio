@@ -86,12 +86,16 @@ void VillageScene::BindObjectiveText()
         {
             return "羅刹丸の守っていた封印について、家の前のお爺さんに聞こう";
         }
+        if (phase == "SilentVillage")
+        {
+            return SearchObjective();
+        }
+        if (phase == "GrandmotherFound")
+        {
+            return "祠でお婆さんを見つけた　かすかに息をしている";
+        }
         if (phase == "RevisitLands")
         {
-            if (mProgress->AllPurified())
-            {
-                return "村に戻った　犬丸と村の様子を確かめよう";
-            }
             return "草原・雪原・山岳をもう一度巡ろう　［" + ButtonLabel(toy::Button::Start) + "］行き先を選ぶ";
         }
         if (phase == "Dusk")

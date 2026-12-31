@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Guardians.h"
+#include <string>
 
 namespace onitaiji
 {
@@ -31,8 +32,15 @@ public:
     void ReturnHome() { mReturningHome = true; }
     void ArriveHome() { mReturningHome = false; }
 
+    bool Inspected(const char* id) const { return mVillageClues.contains(id); }
+    void Inspect(const char* id) { mVillageClues.insert(id); }
+    bool GrandmotherFound() const { return mGrandmotherFound; }
+    void FindGrandmother() { mGrandmotherFound = true; }
+
     void Clear()
     {
+        mVillageClues.clear();
+        mGrandmotherFound = false;
         mRecruits.Clear();
         mPeaches.clear();
         mPurified.clear();
@@ -43,6 +51,8 @@ public:
     }
 
 private:
+    std::set<std::string> mVillageClues{};
+    bool mGrandmotherFound{};
     bool mReturningHome{};
     bool mCanRevisit{};
     bool mSawRiverMemory{};

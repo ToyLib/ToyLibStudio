@@ -371,6 +371,19 @@
         {"event": "Scenario.Finished", "filter": {"eventID": "ThreeGuardians"}, "next": "RevisitLands"}
       ]
     },
+    "SilentVillage": {
+      "bgm": {"mode": "Stop"},
+      "time": {"hour": 19, "minute": 0},
+      "npcs": {"FallenGrandmother": "Present"},
+      "transitions": [
+        {"event": "Scenario.Finished", "filter": {"eventID": "FindGrandmother"}, "next": "GrandmotherFound"}
+      ]
+    },
+    "GrandmotherFound": {
+      "bgm": {"mode": "Stop"},
+      "time": {"hour": 19, "minute": 0},
+      "npcs": {"FallenGrandmother": "Present"}
+    },
     "RevisitLands": {
       "time": {"hour": 21, "minute": 0},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "InumaruCompanion": "Present"}

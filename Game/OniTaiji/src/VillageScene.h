@@ -28,6 +28,11 @@ private:
 
     void PreparePhaseStart(const std::string& phase) override;
     void RestoreVillage();
+    void RestoreSilentVillage();
+    std::optional<std::size_t> NearbyClue();
+    std::string SearchObjective();
+    void InspectClue(std::size_t index);
+    std::array<toy::ActorHandle, 4> mClueLights{};
     void PreparePeachLights();
     bool LightShrine(bool opened);
     void HoldOath();

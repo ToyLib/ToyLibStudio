@@ -265,8 +265,15 @@ int main(int argc, char** argv)
                 }
                 if (id == "Village")
                 {
+                    const bool silent = phase == "SilentVillage" || phase == "GrandmotherFound";
+                    if (silent)
+                    {
+                        CHECK(app.Progress().AllPurified() && app.Progress().CanRevisit());
+                        CHECK(app.Progress().GrandmotherFound() == (phase == "GrandmotherFound"));
+                        CHECK(scene->PlacedPrefab("FallenGrandmother").Resolve());
+                    }
                     const bool castDog = phase == "IslandSeal" || phase == "SealRevealed" || phase == "RevisitLands";
-                    const bool afterBattle = phase == "BlackTablet" || phase == "TabletMemory" ||
+                    const bool afterBattle = silent || phase == "BlackTablet" || phase == "TabletMemory" ||
                                              phase == "EldersSilent" || phase == "PillarRises" || castDog;
                     const bool unlocked = phase == "PeachPowers" || phase == "SealPurified" || afterBattle;
                     CHECK(app.Progress().PeachPowersUnlocked() == unlocked);
@@ -1500,7 +1507,9 @@ int main(int argc, char** argv)
                 ready();
                 CHECK(flow.CurrentRegisteredID() == destination);
                 auto* scene = flow.CurrentScene();
-                CHECK(scene->Phases().Current() == (destination == "Village" ? "RevisitLands" : "Revisit"));
+                const auto home = app.Progress().GrandmotherFound() ? "GrandmotherFound" :
+                    (app.Progress().AllPurified() ? "SilentVillage" : "RevisitLands");
+                CHECK(scene->Phases().Current() == (destination == "Village" ? home : "Revisit"));
                 CHECK(app.Progress().CanRevisit() && app.Progress().PeachPowersUnlocked());
                 CHECK(app.Items().Count("Peach") == 3 && app.Progress().HasAllPeaches());
                 CHECK(enemies().empty() && scene->DropPlacements().empty());
@@ -1508,8 +1517,53 @@ int main(int argc, char** argv)
                 if (destination == "Village" && app.Progress().AllPurified())
                 {
                     CHECK(!app.Progress().ReturningHome());
+                    CHECK(!scene->PlacedPrefab("Grandfather").Resolve() && !scene->PlacedPrefab("Grandmother").Resolve());
+                    auto* granny = scene->PlacedPrefab("FallenGrandmother").Resolve();
+                    CHECK(granny && std::abs(granny->GetRotation().z) > .65f);
+                    for (int n = 1; n <= 6; ++n)
+                    {
+                        auto* lamp = scene->PlacedActor("StoneLantern" + std::to_string(n)).Resolve();
+                        CHECK(lamp && !lamp->GetComponent<toy::PointLightComponent>()->IsEnabled());
+                    }
+                    auto inspect = [&](const char* id, const char* prompt)
+                    {
+                        auto* marker = scene->FindMarker(id);
+                        CHECK(marker);
+                        scene->PartyMembers().front().Resolve()->SetPosition(marker->position + Vector3(0, 0, 1.8f));
+                        step();
+                        scene->Hud().UpdateValues();
+                        CHECK(scene->Hud().Text("Objective")->GetText().find(prompt) != std::string::npos);
+                        confirm();
+                        CHECK(ui->IsGamePaused());
+                        for (int frame = 0; frame < 150 && ui->IsGamePaused(); ++frame)
+                        {
+                            confirm();
+                        }
+                        step();
+                        CHECK(!ui->IsGamePaused() && !app.GetCameraManager()->HasTemporaryView());
+                    };
+                    if (!app.Progress().GrandmotherFound())
+                    {
+                        if (mode != "--village-snow-last")
+                        {
+                            if (!app.Progress().Inspected("BlackPetals"))
+                            {
+                                inspect("BlackPetals", "花びら");
+                                if (mode == "--village-field-last")
+                                {
+                                    return;
+                                }
+                            }
+                            inspect("BrokenStaff", "折れた杖");
+                            inspect("ScorchedLantern", "焼け跡");
+                            CHECK(app.Progress().Inspected("BlackPetals") && app.Progress().Inspected("BrokenStaff"));
+                            CHECK(app.Progress().Inspected("ScorchedLantern"));
+                        }
+                        inspect("FindGrandmother", "駆け寄る");
+                    }
+                    CHECK(app.Progress().GrandmotherFound() && scene->Phases().Current() == "GrandmotherFound");
                     scene->Hud().UpdateValues();
-                    CHECK(scene->Hud().Text("Objective")->GetText().find("村に戻った") != std::string::npos);
+                    CHECK(scene->Hud().Text("Objective")->GetText().find("お婆さん") != std::string::npos);
                 }
                 if (destination != "Village")
                 {
@@ -1597,6 +1651,10 @@ int main(int argc, char** argv)
                 travel(2, "Snow");
                 travel(2, "Mountain");
                 travel(1, "Field");
+                travel(3, "Village");
+                CHECK(app.Progress().Inspected("BlackPetals") && !app.Progress().GrandmotherFound());
+                travel(1, "Field");
+                CHECK(app.Progress().Inspected("BlackPetals"));
                 travel(3, "Village");
             }
             else if (mode == "--village-snow-last")

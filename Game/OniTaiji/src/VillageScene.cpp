@@ -20,7 +20,8 @@ void VillageScene::DefineWorld()
     if (mProgress->CanRevisit())
     {
         mProgress->ArriveHome();
-        SetInitialPhase("RevisitLands");
+        SetInitialPhase(mProgress->GrandmotherFound() ? "GrandmotherFound" :
+            (mProgress->AllPurified() ? "SilentVillage" : "RevisitLands"));
     }
     else if (mProgress->SawRiverMemory())
     {
@@ -30,6 +31,7 @@ void VillageScene::DefineWorld()
     {
         RegisterCast(role);
     }
+    RegisterCast("Grandmother", {}, "FallenGrandmother");
     RegisterCast(kDog, [this](const toy::kit::MotionDesc& motions)
     {
         mBarkClip = motions.custom.at("bark");
@@ -176,6 +178,15 @@ void VillageScene::OnCharactersPlaced()
 void VillageScene::ProcessInput(const toy::InputState& input)
 {
     const auto& phase = Phases().Current();
+    if (phase == "SilentVillage" && input.Pressed(toy::Button::A) && !input.Down(toy::Button::L2))
+    {
+        if (const auto clue = NearbyClue())
+        {
+            ProcessPlayerInput({}, false);
+            InspectClue(*clue);
+            return;
+        }
+    }
     if (phase == "BlackTablet" && (mNightView || (input.Pressed(toy::Button::A) && NearTablet())))
     {
         ProcessPlayerInput({}, false);

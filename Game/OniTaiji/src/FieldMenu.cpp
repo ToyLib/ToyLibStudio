@@ -371,7 +371,8 @@ void FieldScene::ProcessInput(const toy::InputState& input)
 
 std::vector<toy::kit::MenuAction> FieldScene::GetPauseMenuItems()
 {
-    if (Phases().Current() == "RevisitLands" || Phases().Current() == "Revisit")
+    const auto& phase = Phases().Current();
+    if (phase == "RevisitLands" || phase == "Revisit" || phase == "SilentVillage" || phase == "GrandmotherFound")
     {
         std::vector<toy::kit::MenuAction> travel;
         auto add = [&](const char* scene, const char* label, const char* event)

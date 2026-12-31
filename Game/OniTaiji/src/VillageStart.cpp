@@ -13,7 +13,7 @@ constexpr std::string_view kStory[]{
     "AskElders", "OldFriends", "PeachSecret", "NightShrine", "Unseal", "Stele", "TouchStele",
     "FourOaths", "OathBreak", "AfterOath", "PromiseKept", "ShadowWarning", "ShadowBattle",
     "PeachLesson", "PeachPowers", "SealPurified", "BlackTablet", "TabletMemory", "EldersSilent",
-    "PillarRises", "IslandSeal", "SealRevealed", "RevisitLands"
+    "PillarRises", "IslandSeal", "SealRevealed", "RevisitLands", "SilentVillage", "GrandmotherFound"
 };
 
 bool Reached(std::string_view phase, std::string_view checkpoint)
@@ -26,6 +26,18 @@ bool Reached(std::string_view phase, std::string_view checkpoint)
 void VillageScene::PreparePhaseStart(const std::string& phase)
 {
     FieldScene::PreparePhaseStart(phase);
+    if (Reached(phase, "SilentVillage"))
+    {
+        mProgress->UnlockRevisits();
+        for (const auto& guardian : kGuardians)
+        {
+            mProgress->Purify(guardian.id);
+        }
+        if (phase == "GrandmotherFound")
+        {
+            mProgress->FindGrandmother();
+        }
+    }
     if (Reached(phase, "AskElders"))
     {
         mProgress->RecordRiverMemory();
@@ -39,6 +51,11 @@ void VillageScene::PreparePhaseStart(const std::string& phase)
 void VillageScene::RestoreVillage()
 {
     const auto& phase = Phases().Current();
+    if (Reached(phase, "SilentVillage"))
+    {
+        RestoreSilentVillage();
+        return;
+    }
     if (Reached(phase, "Dusk"))
     {
         SetLanterns(0);
