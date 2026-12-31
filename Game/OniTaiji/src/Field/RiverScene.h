@@ -34,7 +34,7 @@ private:
     void PlayMemory(const std::string& scenario);
     void ShowMemory(bool past);
     void ReleasePeach(float dt);
-    float mAfterMemoryTime{};
+    toy::kit::cutscene::Cutscene mAfterMemory;
     toy::kit::cutscene::Cutscene mRelease;
     int mBowClip{};
     Vector3 mReleaseStart{};

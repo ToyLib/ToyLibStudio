@@ -263,7 +263,18 @@ void VillageScene::BeginRecovery()
     FrameGrandmother();
     sound::kLife.Play(GetApp());
     PlayParticle("PeachLife", center + Vector3(0, .5f, 0));
-    mSearch.mRecoveryTime = 0.f;
+    mSearch.mRecovery.Reset();
+    mSearch.mRecovery.Wait(.55f).Tween(1.1f, [handle = PlacedPrefab("FallenGrandmother"), center](float t)
+    {
+        if (auto* granny = handle.Resolve())
+        {
+            // 頭の位置が飛ばないよう足元も動かして身を起こす。
+            const float angle = 1.57f * (1.f - t * t * (3.f - 2.f * t));
+            granny->SetPosition(center + Vector3(-std::sin(angle), .52f * std::sin(angle), 0));
+            granny->SetRotation(Quaternion(Vector3::UnitZ, -angle));
+        }
+    });
+    mSearch.mRecovery.Update(0.f, *GetApp()->GetCameraManager(), mSearch.mView);
 }
 
 void VillageScene::UpdateRecovery(float dt)
@@ -272,21 +283,14 @@ void VillageScene::UpdateRecovery(float dt)
     auto* granny = handle.Resolve();
     if (!granny)
     {
-        mSearch.mRecoveryTime.reset();
+        mSearch.mRecovery.Reset();
         return;
     }
-    *mSearch.mRecoveryTime += dt;
-    const auto center = FindMarker("FindGrandmother")->position;
-    // 光が広がった後、頭の位置が飛ばないよう足元も動かして身を起こす。
-    const float t = std::clamp((*mSearch.mRecoveryTime - .55f) / 1.1f, 0.f, 1.f);
-    const float angle = 1.57f * (1.f - t * t * (3.f - 2.f * t));
-    granny->SetPosition(center + Vector3(-std::sin(angle), .52f * std::sin(angle), 0));
-    granny->SetRotation(Quaternion(Vector3::UnitZ, -angle));
-    if (t < 1.f)
+    if (!mSearch.mRecovery.Update(dt, *GetApp()->GetCameraManager(), mSearch.mView))
     {
         return;
     }
-    mSearch.mRecoveryTime.reset();
+    const auto center = FindMarker("FindGrandmother")->position;
     toy::kit::FaceTowardPointXZ(*granny, mPlayer->GetPosition());
     if (!Dialogue()->Play("GrandmotherAwakens", {"Momotaro", mPlayer->GetTargetHandle()},
                           {"FallenGrandmother", handle}, [this]() { mProgress->HealGrandmother(); },

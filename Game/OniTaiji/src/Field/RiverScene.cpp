@@ -84,7 +84,7 @@ void RiverScene::BindObjectiveText()
         }
         if (Phases().Current() == "AfterMemory")
         {
-            if (mAfterMemoryTime >= 4.f)
+            if (mAfterMemory.Started() && !mAfterMemory.Playing())
             {
                 return "川に背を向け、来た道を戻って村の二人に話を聞こう";
             }
@@ -241,7 +241,11 @@ void RiverScene::Update(float dt)
         UpdatePeach(dt);
         if (phase == "AfterMemory" && mPlayer)
         {
-            mAfterMemoryTime += dt;
+            if (!mAfterMemory.Started())
+            {
+                mAfterMemory.Wait(4.f);
+            }
+            mAfterMemory.Update(dt, *GetApp()->GetCameraManager(), mMemoryView);
             const auto* path = FindMarker("VillagePath");
             if (path && toy::kit::NearXZ(mPlayer->GetPosition(), path->position, 4.f))
             {
@@ -457,18 +461,21 @@ void RiverScene::ReleasePeach(float dt)
         ShowMemory(true);
         toy::kit::FaceTowardPointXZ(*master, mReleaseStart);
         master->PlayAnimationOnce(mBowClip);
-        mRelease.Shot(mRiverEye, master->GetPosition() + Vector3(0, 1, 0), 0.f).Wait(1.f).Wait(4.f);
+        mRelease.Shot(mRiverEye, master->GetPosition() + Vector3(0, 1, 0), 0.f).Wait(1.f)
+            .Tween(4.f, [this, fruit, camera](float t)
+        {
+            auto pos = mReleaseStart + (mDownstream - mReleaseStart) * (t * t * (2.f - t));
+            pos.y += .08f * std::sin(mRelease.Elapsed() * 3.6f);
+            fruit->SetPosition(pos);
+            const auto focus = pos + Vector3(0, 1.8f, 1.5f * (1.f - t));
+            if (mMemoryView)
+            {
+                camera->RetargetTemporaryView(mMemoryView, mRiverEye + Vector3(10.f * t, 0, -6.f * t), focus, 0.f);
+            }
+        });
     }
-    // 直行時は暗転前の最終位置から始める。
     const bool direct = Phases().Current() == "Awaken";
     const bool done = mRelease.Update(direct ? 5.f : dt, *camera, mMemoryView);
-    const float time = mRelease.Elapsed();
-    const float t = std::clamp((time - 1.f) / 4.f, 0.f, 1.f);
-    auto pos = mReleaseStart + (mDownstream - mReleaseStart) * (t * t * (2.f - t));
-    pos.y += .08f * std::sin(time * 3.6f);
-    fruit->SetPosition(pos);
-    const auto focus = pos + Vector3(0, 1.8f, 1.5f * (1.f - t));
-    camera->RetargetTemporaryView(mMemoryView, mRiverEye + Vector3(10.f * t, 0, -6.f * t), focus, 0.f);
     if (done && Phases().Current() == "Release")
     {
         EmitSignal("OniTaiji.PeachReleased");
@@ -477,6 +484,7 @@ void RiverScene::ReleasePeach(float dt)
 
 void RiverScene::UnloadScene()
 {
+    mAfterMemory.Reset();
     mRelease.Reset();
     mDrift.Reset();
     mCradle.Reset();

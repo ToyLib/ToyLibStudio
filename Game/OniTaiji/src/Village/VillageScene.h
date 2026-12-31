@@ -90,7 +90,8 @@ private:
 
     struct SearchState
     {
-        std::optional<float> mRecoveryTime{};
+        toy::kit::cutscene::Cutscene mRecovery;
+        std::uint64_t mView{};
         std::array<toy::ActorHandle, 4> mClueLights{};
     };
     SearchState mSearch{};

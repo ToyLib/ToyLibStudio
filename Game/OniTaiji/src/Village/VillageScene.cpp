@@ -403,7 +403,7 @@ void VillageScene::Update(float dt)
         sound::kResonance.Play(GetApp());
         PlayParticle("PeachLife", mPlayer->GetPosition());
     }
-    if (mSearch.mRecoveryTime)
+    if (mSearch.mRecovery.Playing())
     {
         UpdateRecovery(dt);
         return;
@@ -652,6 +652,7 @@ void VillageScene::UnloadScene()
     mTablet.mCut.Reset();
     mTablet.mClear.Reset();
     mOath.mCut.Reset();
+    mSearch.mRecovery.Reset();
     mCrest.mCut.Reset();
     mNight.mCut.Reset();
     mUnseal.mCut.Reset();

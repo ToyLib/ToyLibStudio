@@ -11,7 +11,7 @@ VillageScene::PhaseControl VillageScene::Controls() const
     {
         return {};
     }
-    if (phase.starts_with("VillageReturn") || phase == "VillageDeparture" || mCrest.mCut.Playing() || mSearch.mRecoveryTime || (phase == "GrandmotherHealed" && mTablet.mView) ||
+    if (phase.starts_with("VillageReturn") || phase == "VillageDeparture" || mCrest.mCut.Playing() || mSearch.mRecovery.Playing() || (phase == "GrandmotherHealed" && mTablet.mView) ||
         phase == "ShadowOniDefeated" || phase == "VisionFades" || phase == "ActEnd" ||
         phase == "ThirdWaveCleared" || phase == "SecondWaveCleared" || phase == "FirstWaveCleared" ||
         phase == "TabletEcho" || phase == "SealMemory" || phase == "SealMemoryFade")

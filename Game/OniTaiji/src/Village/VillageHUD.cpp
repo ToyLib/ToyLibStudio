@@ -159,7 +159,7 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "GrandmotherFound")
         {
-            if (mSearch.mRecoveryTime)
+            if (mSearch.mRecovery.Playing())
             {
                 return "草原の桃の光が、お婆さんを包んでいく……";
             }

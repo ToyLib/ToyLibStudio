@@ -130,13 +130,9 @@ void VillageScene::UpdateWelcome(float dt)
     }
     auto* camera = GetApp()->GetCameraManager();
     const auto& phase = Phases().Current();
-    if (!mDeparture.mView)
+    if (BeginReturnCut())
     {
-        if (phase == "VillageReturn")
-        {
-            mDeparture.mView = camera->BeginTemporaryView(Vector3(8, 5, 3), Vector3(0, 1.3f, 9), 0.f);
-        }
-        else
+        if (phase != "VillageReturn")
         {
             // 三人を囲む構図に切り替え、F9 からの開始でも同じ位置に揃える。
             auto* granny = PlacedPrefab("Grandmother").Resolve();
@@ -148,13 +144,17 @@ void VillageScene::UpdateWelcome(float dt)
             toy::kit::FaceTowardPointXZ(*master, granny->GetPosition());
             toy::kit::FaceTowardPointXZ(*granny, master->GetPosition());
             PlacedPrefab("VillageHisui").Resolve()->SetPosition(Vector3(-3, 2, 10));
-            const bool rest = phase == "VillageReturnRest";
-            const auto eye = rest ? Vector3(9, 5, 7) : Vector3(7, 3, 6.65f);
-            const auto focus = rest ? Vector3(0, 1.25f, 8.3f) : Vector3(0, 1.6f, 6.65f);
-            mDeparture.mView = camera->BeginTemporaryView(eye, focus, dt > 0.f ? .6f : 0.f);
         }
+        const auto id = phase == "VillageReturn" ? "Welcome" : phase == "VillageReturnRest" ? "Rest" : "Friends";
+        auto shot = mDirection.cuts.at(id).shots.front();
+        if (dt == 0.f)
+        {
+            shot.blend = 0.f;
+        }
+        StageShot(mReturnCut, shot, Vector3::Zero);
+        mReturnCut.Wait(shot.duration);
     }
-    camera->UpdateTemporaryView(mDeparture.mView, dt);
+    mReturnCut.Update(dt, *camera, mDeparture.mView);
 }
 
 bool VillageScene::NearCoastRoad() const

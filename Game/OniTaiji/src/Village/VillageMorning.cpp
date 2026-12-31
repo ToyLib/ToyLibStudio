@@ -1,3 +1,4 @@
+#include "../Field/StageShot.h"
 #include "VillageScene.h"
 #include "../Audio/EventSound.h"
 #include "../Audio/CombatSound.h"
@@ -293,9 +294,11 @@ void VillageScene::UpdatePeachHome(float dt)
         // 後続フェーズへ直接入ったときも、最初の補間を同じ画角から始める。
         if (Phases().Current() != "VillageReturnPeach")
         {
-            const auto& first = mDirection.cuts.at("Peach").shots.front();
-            mDeparture.mView = camera->BeginTemporaryView(Vector3(first.eye[0], first.eye[1], first.eye[2]),
-                Vector3(first.target[0], first.target[1], first.target[2]), 0.f);
+            auto first = mDirection.cuts.at("Peach").shots.front();
+            first.blend = 0.f;
+            toy::kit::cutscene::Cutscene initial;
+            StageShot(initial, first, Vector3::Zero);
+            initial.Update(0.f, *camera, mDeparture.mView);
         }
     }
     if (auto* panel = Hud().Panel("PlayerStatus"))
@@ -309,10 +312,6 @@ void VillageScene::UpdatePeachHome(float dt)
     if (Phases().Current() == "VillageReturnFinalSpring" || Phases().Current() == "VillageReturnFinalTale" ||
         Phases().Current() == "VillageReturnFinalAct")
     {
-        if (!mDeparture.mView)
-        {
-            mDeparture.mView = camera->BeginTemporaryView(Vector3(-2, 21, 22), Vector3(-3, 1, 0), 0.f);
-        }
         UpdateSpring(dt);
         return;
     }

@@ -1,6 +1,27 @@
 {
   "version": 1,
   "cuts": {
+    "Welcome": {
+      "rules": {"shotCount": 1, "required": [], "order": [], "minTail": {}},
+      "shots": [
+        {"eye": [8, 5, 3], "target": [0, 1.3, 9], "blend": 0, "duration": 1}
+      ],
+      "cues": {}
+    },
+    "Friends": {
+      "rules": {"shotCount": 1, "required": [], "order": [], "minTail": {}},
+      "shots": [
+        {"eye": [7, 3, 6.65], "target": [0, 1.6, 6.65], "blend": 0.6, "duration": 1}
+      ],
+      "cues": {}
+    },
+    "Rest": {
+      "rules": {"shotCount": 1, "required": [], "order": [], "minTail": {}},
+      "shots": [
+        {"eye": [9, 5, 7], "target": [0, 1.25, 8.3], "blend": 0.6, "duration": 1}
+      ],
+      "cues": {}
+    },
     "Mist": {
       "rules": {"shotCount": 1, "required": ["Wave", "Reach"], "order": ["Wave", "Reach"], "minTail": {}},
       "shots": [
