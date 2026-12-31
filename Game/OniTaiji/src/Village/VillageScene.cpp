@@ -670,7 +670,6 @@ void VillageScene::UnloadScene()
     mDeparture.mExit.Reset();
     mReturnCut.Reset();
     mSupper.Reset();
-    mSupperLine.clear();
     FieldScene::UnloadScene();
 }
 

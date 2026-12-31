@@ -245,7 +245,8 @@
       "cues": {}
     },
     "Supper": {
-      "rules": {"shotCount": 0, "required": ["Seat", "Bowl", "Master", "Meal", "Silence", "Fall", "Land", "Notice", "Question", "Smile", "Quiet", "Steam"], "order": [], "minTail": {}, "requireOrigin": true, "objectTracks": ["Petal"]},
+      "captionLines": ["", "犬丸「婆さま、そこは誰の席？」", "お婆さん「羅刹丸のさ。ほら、いつもの大きなお椀だよ」", "師匠「……おぬしの分、よそっておいたぞ」", "桃太郎「それじゃあ、みんなで……いただきます！」", "", "お婆さん「……おや。」", "お爺さん「どうしたんじゃ？」", "お婆さん「ふふっ。なんでもないよ。」", ""],
+      "rules": {"shotCount": 0, "required": ["Fall", "Land", "Steam"], "order": [], "minTail": {}, "requireOrigin": true, "objectTracks": ["Petal"], "captions": ["Seat", "Bowl", "Master", "Meal", "Silence", "Notice", "Question", "Smile", "Quiet"]},
       "origin": "SupperTable",
       "parallel": {
         "Petal": {"begin": "Fall", "end": "Land", "target": "SupperPetal"}

@@ -58,7 +58,7 @@ void VillageScene::BindObjectiveText()
         const auto& goals = Phases().Objectives();
         if (phase == "VillageReturnSupper")
         {
-            return mSupperLine;
+            return mDirection.cuts.at("Supper").CaptionAt(mSupper.Elapsed());
         }
         if (phase.starts_with("VillageReturnFinal"))
         {

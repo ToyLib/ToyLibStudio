@@ -68,3 +68,5 @@ subjectTypes で追従対象の型、presentIn で NPC が必要なフェーズ�
 登場カットの rules.dialoguePhase は会話を開始するフェーズ ID。Flow Designer の Scenario.Finished 遷移で「会話の直前のカット ID」を指定する。保存時と実行時に afterCut と相互照合し、未指定・別フェーズ・存在しないカットを拒否する。
 
 作品側で移動・揺れを加えるカットは基本構図だけをプレビューする旨を表示する。fixedBlends のショットはゲーム側が補間を制御するため、blend は 0 に限定する。
+
+夕食の字幕は Seat から Quiet まで順に切り替える。冒頭・Silence・Quiet の区間は空文字にする。Steam は字幕と独立した効果で、花びらの区間は Petal が参照する。

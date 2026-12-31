@@ -317,6 +317,8 @@ void OniTaijiHudSettings()
     rejectsCut("Village", "NightShrine", [](auto& cut) { cut.shots.pop_back(); });
     rejectsCut("Village", "Supper", [](auto& cut) { cut.cues.erase("Steam"); });
     rejectsCut("Onigashima", "FarewellFade", [](auto& cut) { cut.cues.at("Glow") = 2.f; });
+    rejectsCut("Village", "Supper", [](auto& cut) { cut.cues.at("Bowl") = cut.cues.at("Seat"); });
+    rejectsCut("Village", "Supper", [](auto& cut) { std::swap(cut.cues.at("Smile"), cut.cues.at("Quiet")); });
     auto supper = DirectionDocument(paths, "Village").Baseline().cuts.at("Supper");
     const auto table = std::ranges::find(layout->desc.staticObjects, supper.origin, &PlacementDesc::targetId);
     CHECK(table != layout->desc.staticObjects.end());

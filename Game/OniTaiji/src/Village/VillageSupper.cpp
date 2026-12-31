@@ -37,20 +37,7 @@ void VillageScene::BeginSupper()
     auto* table = PlacedActor(cut.origin).Resolve();
     const auto center = table->GetPosition();
     const auto bowl = PlacedActor("RasetsumaruBowl").Resolve()->GetPosition();
-    const auto line = [this](const char* text)
-    {
-        return [this, text]() { mSupperLine = text; };
-    };
     const std::map<std::string, Cutscene::Action> actions{
-        {"Seat", line("犬丸「婆さま、そこは誰の席？」")},
-        {"Bowl", line("お婆さん「羅刹丸のさ。ほら、いつもの大きなお椀だよ」")},
-        {"Master", line("師匠「……おぬしの分、よそっておいたぞ」")},
-        {"Meal", line("桃太郎「それじゃあ、みんなで……いただきます！」")},
-        {"Silence", line("")},
-        {"Notice", line("お婆さん「……おや。」")},
-        {"Question", line("お爺さん「どうしたんじゃ？」")},
-        {"Smile", line("お婆さん「ふふっ。なんでもないよ。」")},
-        {"Quiet", line("")},
         {"Steam", [this, bowl]()
         {
             if (auto* steam = PlayParticle("BowlSteam", bowl + Vector3(0, .59f, 0)))

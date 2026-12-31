@@ -223,7 +223,6 @@ private:
     const std::string& SupperPetalId() const { return mDirection.cuts.at("Supper").parallel.at("Petal").target; }
     void BeginSupper();
     toy::kit::cutscene::Cutscene mSupper;
-    std::string mSupperLine;
     void ReceiveDumplings();
     bool NearCoastRoad() const;
     void UpdateDeparture(float dt);

@@ -1208,6 +1208,7 @@ int main(int argc, char** argv)
                 supper.shots.front().duration = duration;
             }
             // 全キューを同じ幅だけずらし、短い区間や同時刻の効果の順序も維持する。
+            supper.captionLines.at(1) = "犬丸「おいしそう！」";
             supper.shots.front().duration += .5f;
             for (auto& [name, time] : supper.cues)
             {
@@ -1268,9 +1269,18 @@ int main(int argc, char** argv)
             start += shot.duration;
         }
         CHECK(!samples.empty());
-        const std::map<std::string, std::string> lines{
-            {"Seat", "犬丸"}, {"Bowl", "羅刹丸"}, {"Master", "師匠"}, {"Meal", "桃太郎"},
-            {"Notice", "おや"}, {"Question", "お爺さん"}, {"Smile", "ふふっ"}};
+        std::map<int, std::string> subtitles;
+        for (std::size_t i = 0; i < cut.captionLines.size(); ++i)
+        {
+            const auto& times = cut.rules.captions;
+            const float begin = i ? cut.cues.at(times[i - 1]) : 0.f;
+            const float finish = i < times.size() ? cut.cues.at(times[i]) : cut.Duration();
+            const int frame = frameAt((begin + finish) * .5f);
+            if (frame * stepTime > begin && frame * stepTime < finish)
+            {
+                subtitles.emplace(frame, cut.captionLines[i]);
+            }
+        }
         // 花びらの落下中に再開始し、旧台本の完了を持ち越さない。
         for (int frames : {falling, end + 10})
         {
@@ -1292,12 +1302,9 @@ int main(int argc, char** argv)
                     CHECK((eye - preview.GetTranslation()).Length() < .002f);
                     CHECK(Vector3::Dot(app.GetRenderer()->GetInvViewMatrix().GetZAxis(), preview.GetZAxis()) > .9999f);
                 }
-                for (const auto& [cue, text] : lines)
+                if (subtitles.contains(frame))
                 {
-                    if (frame == frameAt(cut.cues.at(cue)) + 2)
-                    {
-                        CHECK(village->Hud().Text("Objective")->GetText().find(text) != std::string::npos);
-                    }
+                    CHECK(village->Hud().Text("Objective")->GetText() == subtitles.at(frame));
                 }
                 if (frame == steamFrame - 2 || frame == steamFrame + 2)
                 {
