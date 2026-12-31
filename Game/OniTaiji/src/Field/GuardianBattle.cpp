@@ -19,6 +19,12 @@ bool FieldScene::IsBoss(const toy::kit::Event& event) const
            event.source.definitionId == mBossId;
 }
 
+bool FieldScene::BossHasLeft() const
+{
+    const auto* boss = mBossBody.Resolve();
+    return !boss || boss->IsDespawned();
+}
+
 bool FieldScene::BossMissing(float dt)
 {
     if (mBossBody.Resolve())

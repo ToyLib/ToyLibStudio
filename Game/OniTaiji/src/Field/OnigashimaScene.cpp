@@ -15,7 +15,8 @@ namespace
 {
 bool AltarCut(std::string_view phase)
 {
-    return phase == "IslandAltarCaptive" || phase == "IslandAltarReveal";
+    return phase == "IslandAltarCaptive" || phase == "IslandAltarReveal" ||
+        phase == "IslandAltarSilence" || phase == "IslandAltarPromise";
 }
 
 bool InsideGate(std::string_view phase)

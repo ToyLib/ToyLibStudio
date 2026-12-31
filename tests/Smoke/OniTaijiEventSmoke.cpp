@@ -407,7 +407,8 @@ int main(int argc, char** argv)
                     CHECK(scene->PlacedActor("OniAltar").Resolve()->GetComponent<toy::MeshComponent>()->IsVisible() == thirdAct);
                     CHECK(bool(scene->PlacedPrefab("Grandfather").Resolve()) == (altar || phase == "IslandGateOpen"));
                     CHECK(bool(scene->PlacedPrefab("AltarMaster").Resolve()) ==
-                          (phase == "IslandAltarReveal" || phase == "IslandAltarConfrontation"));
+                          (phase == "IslandAltarReveal" || phase == "IslandAltarConfrontation" ||
+                           phase == "IslandAltarPromise" || phase == "IslandAltarTruth"));
                     if (phase.starts_with("IslandGate") || altar)
                     {
                         const bool opening = phase == "IslandGateOpening";
@@ -1383,9 +1384,49 @@ int main(int argc, char** argv)
         CHECK(strikes > 0);
         CHECK(mentor->GetStatus()->hp < initialHp);
         CHECK(gauge->Ratio() < 1.f);
+        if (mode == "--coast-combat")
+        {
+            for (int i = 0; i < 1200 && island->Phases().Current() == "IslandAltarDuel"; ++i)
+            {
+                const auto key = i % 90 == 0 ? toy::Button::DPadLeft :
+                    i % 18 == 0 ? toy::Button::Y : toy::Button::B;
+                step(i % 6 == 0 ? toy::InputState::FromPressed({toy::Button::L2, key}) : toy::InputState{});
+            }
+        }
+        else
+        {
+            mentor->ReceiveHit({{"damage", 10000}});
+            step();
+        }
+        CHECK(island->Phases().Current() == "IslandAltarSilence" && !island->AllowsPause());
+        CHECK(!gauge->IsVisible() && !island->PlacedPrefab("AltarMaster").Resolve());
+        for (int i = 0; i < 180 && island->Phases().Current() == "IslandAltarSilence"; ++i)
+        {
+            step();
+        }
+        CHECK(island->Phases().Current() == "IslandAltarPromise");
+        for (int i = 0; i < 28; ++i)
+        {
+            step();
+        }
+        CHECK(island->PlacedPrefab("AltarMaster").Resolve() && enemies().empty());
+        CHECK(app.GetCameraManager()->HasTemporaryView() && !island->AllowsPause());
+        CHECK(app.GetAudioSystem()->GetStats().scene.file == "Flashback.ogg");
+        for (int i = 0; i < 260 && island->Phases().Current() == "IslandAltarPromise"; ++i)
+        {
+            confirm();
+        }
+        CHECK(island->Phases().Current() == "IslandAltarTruth");
+        for (int i = 0; i < 30; ++i)
+        {
+            step();
+        }
+        CHECK(island->AllowsPause() && !app.GetCameraManager()->HasTemporaryView());
+        CHECK(island->PlacedPrefab("Grandfather").Resolve() && island->PlacedPrefab("AltarMaster").Resolve());
+        CHECK(enemies().empty() && !gauge->IsVisible());
         app.Shutdown();
         fs::remove_all(temp);
-        std::cout << "Village dawn, coast departure and master duel started" << std::endl;
+        std::cout << "Village dawn, coast departure and master promise passed" << std::endl;
         return 0;
     }
     if (invalidVillage)

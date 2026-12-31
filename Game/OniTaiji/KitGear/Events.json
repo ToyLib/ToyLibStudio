@@ -1,5 +1,6 @@
 {
   "events": [
+    { "name": "OniTaiji.MasterYields", "description": "師匠が杖を下ろした", "scope": "Phase" },
     { "name": "OniTaiji.AltarFound", "description": "祭壇に囚われたお爺さんを発見した", "scope": "Phase" },
     { "name": "OniTaiji.MasterAppears", "description": "祭壇の前に師匠が現れた", "scope": "Phase" },
     { "name": "OniTaiji.MasterRevealed", "description": "桃太郎と師匠が対峙した", "scope": "Phase" },

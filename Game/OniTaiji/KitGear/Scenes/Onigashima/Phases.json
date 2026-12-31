@@ -77,7 +77,27 @@
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/ActBoss.ogg", "volume": 0.16, "fadeInSec": 0.35},
       "npcs": {"Grandfather": "Present"},
-      "spawners": {"AltarDuel": "Once"}
+      "spawners": {"AltarDuel": "Once"},
+      "transitions": [{"event": "Character.Died", "filter": {"role": "Enemy"},
+        "spawner": "AltarDuel", "objective": "AltarDuel", "next": "IslandAltarSilence"}]
+    },
+    "IslandAltarSilence": {
+      "time": {"hour": 8, "minute": 0},
+      "bgm": {"mode": "Stop"},
+      "npcs": {"Grandfather": "Present"},
+      "transitions": [{"event": "OniTaiji.MasterYields", "next": "IslandAltarPromise"}]
+    },
+    "IslandAltarPromise": {
+      "time": {"hour": 8, "minute": 0},
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Event/Flashback.ogg", "volume": 0.2, "fadeInSec": 0.8},
+      "npcs": {"Grandfather": "Present", "AltarMaster": "Present"},
+      "events": [{"trigger": "PhaseStart", "scenario": "MasterPromise", "delay": 0.5}],
+      "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "MasterPromise"}, "next": "IslandAltarTruth"}]
+    },
+    "IslandAltarTruth": {
+      "time": {"hour": 8, "minute": 0},
+      "bgm": {"mode": "Stop"},
+      "npcs": {"Grandfather": "Present", "AltarMaster": "Present"}
     },
     "Arrival": {
       "npcs": {

@@ -94,6 +94,7 @@ protected:
     void TrackBoss(toy::kit::Character& boss);
     bool IsBoss(const toy::kit::Event& event) const;
     bool BossMissing(float dt);
+    bool BossHasLeft() const;
     std::string MemberName(const toy::kit::Character& member) const;
     std::shared_ptr<toy::kit::Inventory> bag;
     std::shared_ptr<StoryProgress> mProgress;

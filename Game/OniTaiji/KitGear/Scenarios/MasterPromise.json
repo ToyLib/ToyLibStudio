@@ -1,0 +1,193 @@
+{
+  "eventID": "MasterPromise",
+  "start": "hand",
+  "nodes": [
+    {
+      "id": "hand",
+      "speaker": "師匠",
+      "text": "……その手、少し見せてくれんか。",
+      "camera": {
+        "position": "AltarClose",
+        "lookAt": {
+          "actor": "AltarMaster",
+          "marker": "Camera"
+        },
+        "duration": 0
+      },
+      "next": "warm"
+    },
+    {
+      "id": "warm",
+      "speaker": "師匠",
+      "text": "ああ……あったかいのう。\nあの晩は、いくらさすっても冷たいままじゃった。",
+      "next": "tablet"
+    },
+    {
+      "id": "tablet",
+      "speaker": "桃太郎",
+      "text": "木札の中で見た、あの赤ん坊……\nやっぱり、ぼくだったんだね。",
+      "camera": {
+        "position": "AltarReverse",
+        "lookAt": {
+          "actor": "Momotaro",
+          "offset": [
+            0,
+            2.1,
+            0
+          ]
+        },
+        "duration": 0
+      },
+      "next": "birth"
+    },
+    {
+      "id": "birth",
+      "speaker": "師匠",
+      "text": "お前が初めて泣いたのは、この鬼ヶ島じゃ。\n羅刹丸が抱き上げると、ぴたりと泣きやんだ。",
+      "camera": {
+        "position": "AltarClose",
+        "lookAt": {
+          "actor": "AltarMaster",
+          "marker": "Camera"
+        },
+        "duration": 0
+      },
+      "next": "horn"
+    },
+    {
+      "id": "horn",
+      "speaker": "師匠",
+      "text": "あいつの角を両手で握ってな。\nこれでは首も動かせんと、困った顔で笑っておった。",
+      "next": "shadow"
+    },
+    {
+      "id": "shadow",
+      "speaker": "師匠",
+      "text": "あの晩、わしらが島の底に災いを封じたとき、\n逃げ出した影のひとすじが、お前の手に絡みついた。",
+      "next": "peach"
+    },
+    {
+      "id": "peach",
+      "speaker": "師匠",
+      "text": "お前の息が止まりかけたとき、羅刹丸が\n大きな桃に、お前の命を宿してくれたんじゃ。",
+      "next": "second"
+    },
+    {
+      "id": "second",
+      "speaker": "桃太郎",
+      "text": "じゃあ、ばあさまが桃を割ったとき……",
+      "camera": {
+        "position": "AltarReverse",
+        "lookAt": {
+          "actor": "Momotaro",
+          "offset": [
+            0,
+            2.1,
+            0
+          ]
+        },
+        "duration": 0
+      },
+      "next": "cry"
+    },
+    {
+      "id": "cry",
+      "speaker": "師匠",
+      "text": "そうじゃ。あれがお前の二度目の産声じゃよ。\n川上まで聞こえた。……二人で、よう泣いた。",
+      "camera": {
+        "position": "AltarClose",
+        "lookAt": {
+          "actor": "AltarMaster",
+          "marker": "Camera"
+        },
+        "duration": 0
+      },
+      "next": "river"
+    },
+    {
+      "id": "river",
+      "speaker": "師匠",
+      "text": "川辺であいつに頼まれたんじゃ。\n「その子のことは頼んだぞ」とな。",
+      "next": "vow"
+    },
+    {
+      "id": "vow",
+      "speaker": "師匠",
+      "text": "わしは誓った。鬼と人が争っても、\nお前には、刀を取らずにすむ道を残すと。",
+      "next": "blade"
+    },
+    {
+      "id": "blade",
+      "speaker": "桃太郎",
+      "text": "……そのぼくに、刀を渡したのは師匠だよ。\nどうして、羅刹丸を討てって言ったの？",
+      "camera": {
+        "position": "AltarReverse",
+        "lookAt": {
+          "actor": "Momotaro",
+          "offset": [
+            0,
+            2.1,
+            0
+          ]
+        },
+        "duration": 0
+      },
+      "next": "fear"
+    },
+    {
+      "id": "fear",
+      "speaker": "師匠",
+      "text": "お前の手に、また黒い印が浮かんだ。\nあの晩のように、指先から冷たくなっていった。",
+      "camera": {
+        "position": "AltarClose",
+        "lookAt": {
+          "actor": "AltarMaster",
+          "marker": "Camera"
+        },
+        "duration": 0
+      },
+      "next": "gate"
+    },
+    {
+      "id": "gate",
+      "speaker": "師匠",
+      "text": "この祭壇で影を誰かに移せば、お前は助かる。\nじゃが羅刹丸は、どうしても門を通してくれなんだ。",
+      "next": "betrayal"
+    },
+    {
+      "id": "betrayal",
+      "speaker": "師匠",
+      "text": "あいつはお前にだけは本気で刃を振るえぬ。\n……わしは、それを知ってお前を差し向けた。",
+      "next": "sorry"
+    },
+    {
+      "id": "sorry",
+      "speaker": "師匠",
+      "text": "……すまんな、桃太郎。\nお前に刀を取らせて、友まで斬らせた。",
+      "next": "answer"
+    },
+    {
+      "id": "answer",
+      "speaker": "桃太郎",
+      "text": "……まだ、師匠を許せるかはわからない。\nでも、ひとつだけ、わかったよ。",
+      "camera": {
+        "position": "AltarReverse",
+        "lookAt": {
+          "actor": "Momotaro",
+          "offset": [
+            0,
+            2.1,
+            0
+          ]
+        },
+        "duration": 0
+      },
+      "next": "choice"
+    },
+    {
+      "id": "choice",
+      "speaker": "桃太郎",
+      "text": "羅刹丸が守ってくれたこの手で、\n今度はぼくが、爺さまの縄をほどくんだ。"
+    }
+  ]
+}

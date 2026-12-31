@@ -36,6 +36,10 @@ std::string OnigashimaScene::AltarObjective() const
     {
         return mAltarTime < 2.3f ? "桃太郎「……師匠？」" : "師匠「よく来たな、桃太郎」";
     }
+    if (Phases().Current() == "IslandAltarTruth")
+    {
+        return "桃太郎「爺さま、今、ほどくからね」";
+    }
     return {};
 }
 
@@ -68,7 +72,18 @@ void OnigashimaScene::UpdateAltar(float dt)
         }
         return;
     }
-    if (phase == "IslandAltarConfrontation" || phase == "IslandAltarDuel")
+    if (phase == "IslandAltarSilence")
+    {
+        // 戦闘用の師匠が一礼して退場するまで、会話用の師匠を重ねない。
+        mDelay += dt;
+        if (mDelay >= 1.5f && BossHasLeft())
+        {
+            AssembleOnTrail();
+            EmitSignal("OniTaiji.MasterYields");
+        }
+        return;
+    }
+    if (phase != "IslandAltarCaptive" && phase != "IslandAltarReveal")
     {
         return;
     }
