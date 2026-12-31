@@ -168,9 +168,23 @@
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Event/Flashback.ogg", "volume": 0.2, "fadeInSec": 1.5},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present"},
       "events": [{"trigger": "PhaseStart", "scenario": "SpiritReunion", "delay": 4.0}],
-      "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "SpiritReunion"}, "next": "IslandAltarCorePurified"}]
+      "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "SpiritReunion"}, "next": "IslandAltarCoreMark"}]
     },
-    "IslandAltarCorePurified": {
+    "IslandAltarCoreMark": {
+      "time": {"hour": 8, "minute": 0},
+      "bgm": {"mode": "Stop"},
+      "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present"},
+      "events": [{"trigger": "PhaseStart", "scenario": "MarkSurge", "delay": 6}],
+      "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "MarkSurge"}, "next": "IslandAltarCoreOffer"}]
+    },
+    "IslandAltarCoreOffer": {
+      "time": {"hour": 8, "minute": 0},
+      "bgm": {"mode": "Stop"},
+      "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present"},
+      "events": [{"trigger": "PhaseStart", "scenario": "MasterSacrifice", "delay": 3.5}],
+      "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "MasterSacrifice"}, "next": "IslandAltarCoreRefused"}]
+    },
+    "IslandAltarCoreRefused": {
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present"}

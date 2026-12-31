@@ -1,0 +1,131 @@
+{
+  "eventID": "MasterSacrifice",
+  "start": "stop",
+  "nodes": [
+    {
+      "id": "stop",
+      "speaker": "桃太郎",
+      "text": "だめだよ、師匠！",
+      "camera": {
+        "position": "SpiritReverse",
+        "lookAt": {
+          "actor": "Momotaro",
+          "offset": [
+            0,
+            2.1,
+            0
+          ]
+        },
+        "duration": 0
+      },
+      "next": "weak"
+    },
+    {
+      "id": "weak",
+      "speaker": "師匠",
+      "text": "じっとしておれ。すぐに、指も温かくなる。",
+      "camera": {
+        "position": "MarkMaster",
+        "lookAt": {
+          "actor": "AltarMaster",
+          "marker": "Camera"
+        },
+        "duration": 0
+      },
+      "next": "six"
+    },
+    {
+      "id": "six",
+      "speaker": "桃太郎",
+      "text": "……六つ、あるんだ。",
+      "camera": {
+        "position": "SpiritReverse",
+        "lookAt": {
+          "actor": "Momotaro",
+          "offset": [
+            0,
+            2.1,
+            0
+          ]
+        },
+        "duration": 0
+      },
+      "next": "what"
+    },
+    {
+      "id": "what",
+      "speaker": "師匠",
+      "text": "……何がじゃ？",
+      "camera": {
+        "position": "MarkMaster",
+        "lookAt": {
+          "actor": "AltarMaster",
+          "marker": "Camera"
+        },
+        "duration": 0
+      },
+      "next": "dumplings"
+    },
+    {
+      "id": "dumplings",
+      "speaker": "桃太郎",
+      "text": "婆さまの、きびだんご。\n爺さまと……師匠の分も、ちゃんとあるんだよ。",
+      "camera": {
+        "position": "SpiritReverse",
+        "lookAt": {
+          "actor": "Momotaro",
+          "offset": [
+            0,
+            2.1,
+            0
+          ]
+        },
+        "duration": 0
+      },
+      "next": "home"
+    },
+    {
+      "id": "home",
+      "speaker": "桃太郎",
+      "text": "ぼく、二人とも連れて帰るって約束したんだ。\n勝手に、ひとりで決めないでよ……！",
+      "next": "name"
+    },
+    {
+      "id": "name",
+      "speaker": "師匠",
+      "text": "……桃太郎。",
+      "camera": {
+        "position": "MarkMaster",
+        "lookAt": {
+          "actor": "AltarMaster",
+          "marker": "Camera"
+        },
+        "duration": 0
+      },
+      "next": "hand"
+    },
+    {
+      "id": "hand",
+      "speaker": "桃太郎",
+      "text": "その手、離さないで。\nぼくが立つのを、手伝って。",
+      "camera": {
+        "position": "MarkPair",
+        "lookAt": {
+          "actor": "Momotaro",
+          "offset": [
+            1,
+            1.8,
+            -1
+          ]
+        },
+        "duration": 0
+      },
+      "next": "answer"
+    },
+    {
+      "id": "answer",
+      "speaker": "師匠",
+      "text": "……ああ。ほれ、ゆっくりじゃ。"
+    }
+  ]
+}

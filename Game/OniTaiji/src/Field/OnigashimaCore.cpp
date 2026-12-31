@@ -25,11 +25,11 @@ std::string OnigashimaScene::CoreObjective() const
     {
         return "桃太郎「この手で……穢れだけを、焼き払うんだ！」";
     }
-    if (phase == "IslandAltarCorePurified")
+    if (phase == "IslandAltarCoreRefused")
     {
-        return "三つの桃の力で、災いの核を浄化した。";
+        return "桃太郎の手には、まだ黒い印が残っている。";
     }
-    if (phase == "IslandAltarCoreSpirit")
+    if (phase == "IslandAltarCoreSpirit" || phase == "IslandAltarCoreMark" || phase == "IslandAltarCoreOffer")
     {
         return {};
     }
@@ -84,7 +84,7 @@ void OnigashimaScene::UpdateSpirit(float dt)
     const float t = std::clamp((mSpiritTime - .4f) / 2.4f, 0.f, 1.f);
     const float fade = t * t * (3.f - 2.f * t);
     skin->SetOpacity(fade * (.68f + .04f * std::sin(mSpiritTime * 3.f)));
-    if (mIslandView)
+    if (mIslandView && Phases().Current() == "IslandAltarCoreSpirit")
     {
         const auto focus = origin + Vector3(0, 2.f + 4.f * fade, 0);
         camera->RetargetTemporaryView(mIslandView, origin + Vector3(5, 4 + 3 * fade, 8 + 5 * fade), focus, 0.f);
@@ -95,9 +95,14 @@ void OnigashimaScene::UpdateSpirit(float dt)
 void OnigashimaScene::UpdateCore(float dt)
 {
     const auto& phase = Phases().Current();
-    if (phase == "IslandAltarCoreSpirit" || phase == "IslandAltarCorePurified")
+    if (phase == "IslandAltarCoreSpirit" || phase == "IslandAltarCoreMark" ||
+        phase == "IslandAltarCoreOffer" || phase == "IslandAltarCoreRefused")
     {
         UpdateSpirit(dt);
+        if (phase != "IslandAltarCoreSpirit")
+        {
+            UpdateHandMark(dt);
+        }
         return;
     }
     auto* core = PlacedActor("CalamityCore").Resolve();

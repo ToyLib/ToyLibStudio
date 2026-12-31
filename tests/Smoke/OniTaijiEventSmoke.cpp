@@ -438,7 +438,10 @@ int main(int argc, char** argv)
                         {
                             return scene->PlacedActor(id).Resolve()->GetComponent<toy::MeshComponent>()->IsVisible();
                         };
-                        const bool spirit = phase == "IslandAltarCoreSpirit" || phase == "IslandAltarCorePurified";
+                        const bool hand = phase == "IslandAltarCoreMark" || phase == "IslandAltarCoreOffer" ||
+                            phase == "IslandAltarCoreRefused";
+                        const bool spirit = phase == "IslandAltarCoreSpirit" || hand;
+                        CHECK(shown("HandMark") == hand);
                         CHECK(shown("CalamityCore") == (corePhase && !spirit));
                         CHECK(bool(scene->PlacedPrefab("RasetsumaruSpirit").Resolve()) == spirit);
                         CHECK(shown("GateLife") == (phase == "IslandGateMemory" ||
@@ -1645,14 +1648,38 @@ int main(int argc, char** argv)
         {
             confirm();
         }
-        CHECK(island->Phases().Current() == "IslandAltarCorePurified" && island->AllowsPause());
+        for (const char* cut : {"IslandAltarCoreMark", "IslandAltarCoreOffer"})
+        {
+            CHECK(island->Phases().Current() == cut && !island->AllowsPause());
+            step();
+            CHECK(app.GetCameraManager()->HasTemporaryView() && visible("HandMark"));
+            for (int i = 0; i < 135; ++i)
+            {
+                step();
+            }
+            CHECK(island->Phases().Current() == cut && !island->AllowsPause());
+            CHECK(app.GetCameraManager()->HasTemporaryView());
+            const auto* master = island->PlacedPrefab("AltarMaster").Resolve();
+            CHECK(master && (master->GetPosition() - hero->GetPosition()).Length() < 3.f);
+            auto* heroSkin = hero->GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>();
+            Matrix4 wrist;
+            CHECK(heroSkin && heroSkin->BoneWorld("hand_L", wrist));
+            const auto palm = Vector3::Transform(Vector3::Zero, wrist);
+            CHECK((island->PlacedActor("HandMark").Resolve()->GetPosition() - palm).Length() < .55f);
+            for (int i = 0; i < 240 && island->Phases().Current() == cut; ++i)
+            {
+                confirm();
+            }
+        }
+        CHECK(island->Phases().Current() == "IslandAltarCoreRefused" && island->AllowsPause());
+        CHECK(visible("HandMark"));
         CHECK(island->PlacedPrefab("RasetsumaruSpirit").Resolve());
         CHECK(!visible("CalamityCore") && !app.GetCameraManager()->HasTemporaryView());
         CHECK(!visible("GateLife") && !visible("GateMemory") && !visible("GatePurify"));
         CHECK(app.Items().Count("Peach") == 3 && enemies().empty());
         app.Shutdown();
         fs::remove_all(temp);
-        std::cout << "Village dawn, coast departure and core purification passed" << std::endl;
+        std::cout << "Village dawn, core purification and master sacrifice attempt passed" << std::endl;
         return 0;
     }
     if (invalidVillage)

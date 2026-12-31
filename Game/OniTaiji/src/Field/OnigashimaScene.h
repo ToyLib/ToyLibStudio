@@ -24,6 +24,14 @@ private:
     static bool IsCalamityPhase(std::string_view phase);
     void UpdateTransformation(float dt);
     void UpdateSpirit(float dt);
+    void UpdateHandMark(float dt);
+    float mMarkTime{};
+    float mOfferTime{};
+    int mMasterRun{};
+    int mMasterIdle{};
+    int mInspectArm{};
+    Vector3 mMasterStart{};
+    Vector3 mMasterBeside{};
     float mSpiritTime{};
     bool NearCore() const;
     void UpdateCore(float dt);

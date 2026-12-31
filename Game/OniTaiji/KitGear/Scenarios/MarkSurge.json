@@ -1,0 +1,123 @@
+{
+  "eventID": "MarkSurge",
+  "start": "cold",
+  "nodes": [
+    {
+      "id": "cold",
+      "speaker": "桃太郎",
+      "text": "……あれ？　指が……動かない。",
+      "camera": {
+        "position": "SpiritReverse",
+        "lookAt": {
+          "actor": "Momotaro",
+          "offset": [
+            0,
+            2.1,
+            0
+          ]
+        },
+        "duration": 0
+      },
+      "next": "ink"
+    },
+    {
+      "id": "ink",
+      "speaker": "犬丸",
+      "text": "桃太郎！　手の印が、腕まで……！",
+      "camera": {
+        "position": "MarkPair",
+        "lookAt": {
+          "actor": "Momotaro",
+          "offset": [
+            1,
+            1.8,
+            -1
+          ]
+        },
+        "duration": 0
+      },
+      "next": "pulse"
+    },
+    {
+      "id": "pulse",
+      "speaker": "翡翠",
+      "text": "核は消えたのに……どこから、こんなに影が？",
+      "next": "thread"
+    },
+    {
+      "id": "thread",
+      "speaker": "羅刹丸",
+      "text": "あの晩、この子の手に絡みついた影だ。\n……今も、桃太郎の命にしがみついておる。",
+      "camera": {
+        "position": "SpiritClose",
+        "lookAt": {
+          "actor": "RasetsumaruSpirit",
+          "marker": "Camera"
+        },
+        "duration": 0
+      },
+      "next": "breath"
+    },
+    {
+      "id": "breath",
+      "speaker": "お爺さん",
+      "text": "桃太郎、爺の声が聞こえるか？\nゆっくり息をするんじゃ。",
+      "camera": {
+        "position": "MarkPair",
+        "lookAt": {
+          "actor": "Momotaro",
+          "offset": [
+            1,
+            1.8,
+            -1
+          ]
+        },
+        "duration": 0
+      },
+      "next": "decision"
+    },
+    {
+      "id": "decision",
+      "speaker": "師匠",
+      "text": "……桃太郎、その手をわしに貸しなさい。",
+      "next": "vessel"
+    },
+    {
+      "id": "vessel",
+      "speaker": "師匠",
+      "text": "祭壇はまだ使える。\n今度こそ、わしがこの影を引き受ける。",
+      "next": "cost"
+    },
+    {
+      "id": "cost",
+      "speaker": "羅刹丸",
+      "text": "待て！　今の体で受ければ、おぬしの命がもたんぞ！",
+      "camera": {
+        "position": "SpiritClose",
+        "lookAt": {
+          "actor": "RasetsumaruSpirit",
+          "marker": "Camera"
+        },
+        "duration": 0
+      },
+      "next": "debt"
+    },
+    {
+      "id": "debt",
+      "speaker": "師匠",
+      "text": "……わかっておるよ。\n桃太郎には、もう二度とあんな思いはさせん。",
+      "camera": {
+        "position": "MarkPair",
+        "lookAt": {
+          "actor": "Momotaro",
+          "offset": [
+            1,
+            1.8,
+            -1
+          ]
+        },
+        "duration": 0
+      }
+    }
+  ]
+}

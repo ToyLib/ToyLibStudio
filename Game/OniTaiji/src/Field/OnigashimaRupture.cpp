@@ -60,6 +60,12 @@ bool OnigashimaScene::PrepareRupture()
     {
         return false;
     }
+    auto* mark = PlacedActor("HandMark").Resolve();
+    if (!mark || !mark->GetComponent<toy::MeshComponent>())
+    {
+        return false;
+    }
+    mark->GetComponent<toy::MeshComponent>()->SetVisible(false);
     mCoreStart = mCalamityLanding + Vector3(0, 3, 0);
     core->GetComponent<toy::MeshComponent>()->SetVisible(false);
     mSealOrigin = seal->GetPosition();

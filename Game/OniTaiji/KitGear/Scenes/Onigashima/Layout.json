@@ -162,6 +162,8 @@
     }
   },
   "markers": [
+    {"id": "MarkMaster", "position": [-1, 6.1, 10]},
+    {"id": "MarkPair", "position": [4, 6.6, 1]},
     {"id": "SpiritClose", "position": [3, 10, 6]},
     {"id": "SpiritFriends", "position": [-5, 6.5, 2]},
     {"id": "SpiritReverse", "position": [2, 6, 3]},
@@ -215,6 +217,7 @@
     }
   ],
   "staticObjects": [
+    {"type": "Object/ShadowSeal", "targetId": "HandMark", "position": [0, 0, 8], "onTop": false},
     {"type": "Object/ShadowSeal", "targetId": "GateMark", "position": [0, 0, 14], "onTop": false},
     {"type": "Object/MemoryPeach", "targetId": "GateLife", "position": [-2, 0, 14], "onTop": false},
     {"type": "Object/MemoryPeach", "targetId": "GateMemory", "position": [0, 1, 14], "onTop": false},

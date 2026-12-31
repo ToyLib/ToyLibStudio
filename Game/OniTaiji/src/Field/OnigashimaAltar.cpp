@@ -14,11 +14,17 @@ void OnigashimaScene::DefineWorld()
     {
         mUnfurlClip = motion.custom.at("unfurl");
     }, "UnfoldingCalamity");
-    RegisterCast("Master", {}, "AltarMaster");
+    RegisterCast("Master", [this](const toy::kit::MotionDesc& motion)
+    {
+        mMasterRun = motion.chase;
+        mMasterIdle = motion.idle;
+        mInspectArm = motion.custom.at("inspectArm");
+    }, "AltarMaster");
     SetPhaseScenarioPlayer([this](const std::string& scenario)
     {
-        const char* partner = scenario == "SpiritReunion" ? "RasetsumaruSpirit" : "AltarMaster";
-        if (scenario == "SpiritReunion" && mIslandView)
+        const bool spirit = scenario == "SpiritReunion" || scenario == "MarkSurge";
+        const char* partner = spirit ? "RasetsumaruSpirit" : "AltarMaster";
+        if (mIslandView && (spirit || scenario == "MasterSacrifice"))
         {
             GetApp()->GetCameraManager()->CancelTemporaryView(mIslandView);
             mIslandView = 0;
