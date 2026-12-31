@@ -1,3 +1,4 @@
+#include "../Field/StageShot.h"
 #include "../Audio/CombatSound.h"
 #include "VillageScene.h"
 #include "Camera/OrbitCameraComponent.h"
@@ -58,31 +59,31 @@ void VillageScene::UpdateShadowOni(float dt)
         return;
     }
     auto* camera = GetApp()->GetCameraManager();
-    const Vector3 eye(0.f, 2.1f, -10.5f);
-    if (mBoss.mOniTime == 0.f)
+    const auto& cut = mDirection.cuts.at("ShadowOni");
+    const auto& shot = cut.shots.at(0);
+    const auto eye = ShotOffset(shot.eye);
+    const float start = cut.cues.at("Start");
+    if (!mBoss.mCut.Started())
     {
         DressShadowOni(*oni);
         oni->SetCollisionEnabled(false);
         toy::kit::FaceTowardPointXZ(*oni, mPlayer->GetPosition());
         PlayParticle("ShadowWave", center);
         PlayIslandRumble();
-        mBoss.mView = camera->BeginTemporaryView(eye, center, .45f);
+        mBoss.mCut.Shot(eye, center, shot.blend);
+        const float roar = cut.cues.at("Roar");
+        mBoss.mCut.Wait(roar).Do([this]() { sound::kRoar.Play(GetApp()); }).Wait(shot.duration - roar);
     }
-    constexpr float kRoarTime{2.1f};
-    if (mBoss.mOniTime < kRoarTime && mBoss.mOniTime + dt >= kRoarTime)
-    {
-        sound::kRoar.Play(GetApp());
-    }
-    mBoss.mOniTime += dt;
-    const float t = std::clamp((mBoss.mOniTime - .55f) / 2.1f, 0.f, 1.f);
+    mBoss.mCut.Update(dt, *camera, mBoss.mView);
+    const float time = mBoss.mCut.Elapsed();
+    const float t = std::clamp((time - start) / (shot.duration - start), 0.f, 1.f);
     const float rise = t * t * (3.f - 2.f * t);
     oni->SetPosition(center + Vector3(0, -9.f * (1.f - rise), 0));
     if (mBoss.mView)
     {
-        const float shake = .13f * std::sin(49.f * mBoss.mOniTime) * (1.f - rise);
+        const float shake = .13f * std::sin(49.f * time) * (1.f - rise);
         camera->RetargetTemporaryView(mBoss.mView, eye + Vector3(0, shake, 0),
-                                      center + Vector3(0, 4.f * rise, 0), .08f);
-        camera->UpdateTemporaryView(mBoss.mView, dt);
+                                      center + ShotOffset(shot.target) * rise, .08f);
     }
 }
 

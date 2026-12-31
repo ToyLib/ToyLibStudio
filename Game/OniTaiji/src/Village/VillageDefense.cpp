@@ -299,60 +299,58 @@ bool VillageScene::StartMist()
 
 void VillageScene::UpdateMist(float dt)
 {
-    const float previous = mMist.mElapsed;
-    mMist.mElapsed += dt;
-    if (mMist.mElapsed < 3.f)
-    {
-        return;
-    }
     auto* camera = GetApp()->GetCameraManager();
-    if (!mMist.mView)
+    if (!mMist.mCut.Started())
     {
+        const auto& cut = mDirection.cuts.at("Mist");
+        const auto& shot = cut.shots.at(0);
         const auto* eye = FindMarker("MistEye");
         const auto* source = FindMarker("MistSource");
-        const auto* dog = PlacedPrefab(kDog).Resolve();
-        if (!eye || !dog || !mDefense.mDefenders.Pending("VillageGuard") || !source || !StartMist())
+        if (!eye || !source)
         {
             RequestChange("Title");
             return;
         }
-        sound::kDarkMist.Play(GetApp());
-        mDefense.mGuardPosition = dog->GetPosition();
-        mMist.mView = camera->BeginTemporaryView(eye->position, source->position, .65f);
-        if (!mMist.mView)
+        const float wave = cut.cues.at("Wave");
+        const float reach = cut.cues.at("Reach");
+        mMist.mCut.Wait(3.f).Do([this]()
         {
-            RequestChange("Title");
-            return;
-        }
-    }
-    // 祠から村の入口へ引きながら、霧に追いつかれた列から消灯する。
-    // 戦闘中も残る薄い霧とは別に、消灯の間だけ道を走る濃い霧を放つ。
-    constexpr float kWaveStart{4.5f};
-    if (previous < kWaveStart && mMist.mElapsed >= kWaveStart)
-    {
-        const auto* source = FindMarker("MistSource");
-        if (!source || !PlayParticle("ShadowWave", source->position))
+            const auto* dog = PlacedPrefab(kDog).Resolve();
+            if (!dog || !mDefense.mDefenders.Pending("VillageGuard") || !StartMist())
+            {
+                RequestChange("Title");
+                return;
+            }
+            sound::kDarkMist.Play(GetApp());
+            mDefense.mGuardPosition = dog->GetPosition();
+        }).Shot(eye->position, source->position, shot.blend).Wait(wave).Do([this, pos = source->position]()
         {
-            toy::LogError("Village: missing ShadowWave");
-            RequestChange("Title");
-            return;
-        }
+            if (!PlayParticle("ShadowWave", pos))
+            {
+                RequestChange("Title");
+            }
+        });
+        // 低フレームレートでも霧が通過した列を順番に消灯する。
+        const auto extinguish = [this](int rows)
+        {
+            sound::kLanternOut.Play(GetApp());
+            SetLanterns(rows);
+        };
+        const float travel = reach - wave;
+        toy::kit::cutscene::Cutscene lights;
+        lights.Do([extinguish]() { extinguish(1); }).Wait(.4f * travel)
+            .Do([extinguish]() { extinguish(2); }).Wait(.56f * travel)
+            .Do([extinguish]() { extinguish(3); });
+        toy::kit::cutscene::Cutscene pan;
+        pan.Tween(travel, [this, camera, shot](float t)
+        {
+            const auto eye = Vector3::Lerp(Vector3(0, 6.5f, -5), ShotOffset(shot.eye), t);
+            const auto target = Vector3::Lerp(Vector3(0, 1, -17), ShotOffset(shot.target), t);
+            camera->RetargetTemporaryView(mMist.mView, eye, target, 0.f);
+        });
+        mMist.mCut.Parallel({pan, lights}).Wait(shot.duration - reach);
     }
-    const float travel = std::clamp((mMist.mElapsed - kWaveStart) / 4.f, 0.f, 1.f);
-    if (travel > 0.f)
-    {
-        const float z = -5.f + 29.f * travel;
-        camera->RetargetTemporaryView(mMist.mView, Vector3(0, 6.5f + 3.f * travel, z),
-                                      Vector3(0, 1, z - 12.f), 0.f);
-    }
-    const int rows = mMist.mElapsed < kWaveStart ? 0 : travel < .4f ? 1 : travel < .96f ? 2 : 3;
-    if (rows > 0 && rows > mDefense.mDarkRows)
-    {
-        sound::kLanternOut.Play(GetApp());
-    }
-    SetLanterns(rows);
-    camera->UpdateTemporaryView(mMist.mView, dt);
-    if (mMist.mElapsed >= 9.f)
+    if (mMist.mCut.Update(dt, *camera, mMist.mView))
     {
         camera->CancelTemporaryView(mMist.mView);
         mMist.mView = 0;

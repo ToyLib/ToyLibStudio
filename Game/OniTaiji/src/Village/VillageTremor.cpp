@@ -1,3 +1,4 @@
+#include "../Field/StageShot.h"
 #include "VillageScene.h"
 #include "../Audio/EventSound.h"
 #include "KitGameplay/MovementUtil.h"
@@ -61,19 +62,27 @@ void VillageScene::UpdateTremor(float dt)
         return;
     }
     auto* camera = GetApp()->GetCameraManager();
-    const auto previous = mTremor.mElapsed;
-    mTremor.mElapsed += dt;
-    const float t = mTremor.mElapsed;
-    if (!mTremor.mView)
+    const auto& cut = mDirection.cuts.at("Tremor");
+    const auto& shot = cut.shots.at(0);
+    const auto start = ShotOffset(shot.eye);
+    const auto road = approach->position + ShotOffset(shot.target);
+    if (!mTremor.mCut.Started())
     {
-        mTremor.mView = camera->BeginTemporaryView(Vector3(0, 4, 9), approach->position, .55f);
-        if (!mTremor.mView)
-        {
-            RequestChange("Title");
-            return;
-        }
+        const float change = cut.cues.at("Switch");
         PlayIslandRumble();
+        mTremor.mCut.Shot(start, road, shot.blend).Wait(change).Do([this, approach, island]()
+        {
+            // 遠景の間に戦闘用の犬丸を退場させ、戦闘不能でも会話の演者に交代できるようにする。
+            if (auto* guard = PlacedPrefab("VillageGuard").Resolve())
+            {
+                guard->Despawn();
+            }
+            mPlayer->SetPosition(approach->position);
+            toy::kit::FaceTowardPointXZ(*mPlayer, island->position);
+        }).Wait(shot.duration - change);
     }
+    const bool finished = mTremor.mCut.Update(dt, *camera, mTremor.mView);
+    const float t = mTremor.mCut.Elapsed();
     // 村道から祠の上へ視点を上げ、二度目の震動で山の向こうを映す。
     const auto smooth = [](float u)
     {
@@ -85,29 +94,17 @@ void VillageScene::UpdateTremor(float dt)
     const float shake = .095f * (1.f - smooth((t - 1.f) / 1.5f)) +
                         .18f * smooth((t - 2.9f) / .3f) * (1.f - smooth((t - 3.3f) / 2.f));
     const Vector3 offset(std::sin(41.f * t) * shake, std::sin(53.f * t) * shake, 0);
-    if (t >= .55f)
+    if (t >= shot.blend)
     {
-        const Vector3 start(0, 4, 9);
         const auto target = island->position + Vector3(0, 8.f + 10.f * rise, 0);
         camera->RetargetTemporaryView(mTremor.mView, start + (eye->position - start) * pan + offset,
-                                      approach->position + (target - approach->position) * pan, 0.f);
+                                      road + (target - road) * pan, 0.f);
     }
     if (rise > 0.f)
     {
         ShowPillar(rise);
     }
-    if (previous < 4.f && t >= 4.f)
-    {
-        // 遠景の間に戦闘用の犬丸を退場させ、戦闘不能でも会話の演者に交代できるようにする。
-        if (auto* guard = PlacedPrefab("VillageGuard").Resolve())
-        {
-            guard->Despawn();
-        }
-        mPlayer->SetPosition(approach->position);
-        toy::kit::FaceTowardPointXZ(*mPlayer, island->position);
-    }
-    camera->UpdateTemporaryView(mTremor.mView, dt);
-    if (t >= 6.6f)
+    if (finished)
     {
         camera->CancelTemporaryView(mTremor.mView);
         mTremor.mView = 0;

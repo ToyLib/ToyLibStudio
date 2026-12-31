@@ -1,3 +1,4 @@
+#include "../Field/StageShot.h"
 #include "../Audio/CombatSound.h"
 #include "VillageScene.h"
 #include "Camera/OrbitCameraComponent.h"
@@ -23,7 +24,11 @@ void VillageScene::UpdateHisuiArrival(float dt)
     }
     auto* camera = GetApp()->GetCameraManager();
     const Vector3 landing(2.f, 0, -9.f);
-    if (mSecondWave.mFlightTime == 0.f)
+    const auto& cut = mDirection.cuts.at("Hisui");
+    const auto& shot = cut.shots.at(0);
+    const auto eye = ShotOffset(shot.eye);
+    const float start = cut.cues.at("Start");
+    if (!mSecondWave.mCut.Started())
     {
         RestoreDefenders();
         mProgress->ClearFirstWave();
@@ -36,11 +41,18 @@ void VillageScene::UpdateHisuiArrival(float dt)
         }
         bird->PlayAnimation(mSecondWave.mGlideClip);
         sound::kBirdCry.Play(GetApp());
-        mSecondWave.mView = camera->BeginTemporaryView(Vector3(-4, 5, -14), bird->GetPosition(), .65f);
+        mSecondWave.mCut.Shot(eye, bird->GetPosition(), shot.blend);
+        const float wing = cut.cues.at("Wing");
+        mSecondWave.mCut.Wait(wing).Do([this, bird, landing]()
+        {
+            sound::kWing.Play(GetApp());
+            bird->PlayAnimationOnce(mSecondWave.mLandClip, mSecondWave.mBirdIdle);
+            PlayParticle("PeachMemory", landing);
+        }).Wait(shot.duration - wing);
     }
-    const float previous = mSecondWave.mFlightTime;
-    mSecondWave.mFlightTime += dt;
-    const float t = std::clamp((mSecondWave.mFlightTime - .55f) / 2.6f, 0.f, 1.f);
+    mSecondWave.mCut.Update(dt, *camera, mSecondWave.mView);
+    const float time = mSecondWave.mCut.Elapsed();
+    const float t = std::clamp((time - start) / (shot.duration - start), 0.f, 1.f);
     const auto position = landing + Vector3(-2.f, 10.f, 15.f) * (1.f - t) +
         Vector3(2.f, 1.f, 0) * std::sin(t * 3.141593f);
     bird->SetPosition(position);
@@ -48,16 +60,9 @@ void VillageScene::UpdateHisuiArrival(float dt)
     {
         toy::kit::FaceTowardPointXZ(*bird, landing);
     }
-    if (previous < 2.85f && mSecondWave.mFlightTime >= 2.85f)
-    {
-        sound::kWing.Play(GetApp());
-        bird->PlayAnimationOnce(mSecondWave.mLandClip, mSecondWave.mBirdIdle);
-        PlayParticle("PeachMemory", landing);
-    }
     if (mSecondWave.mView)
     {
-        camera->RetargetTemporaryView(mSecondWave.mView, Vector3(-4, 5, -14), position + Vector3(0, 1, 0), .1f);
-        camera->UpdateTemporaryView(mSecondWave.mView, dt);
+        camera->RetargetTemporaryView(mSecondWave.mView, eye, position + ShotOffset(shot.target), .1f);
     }
 }
 

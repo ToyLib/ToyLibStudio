@@ -68,3 +68,7 @@ FinalSpring は子ども、庭、犬丸、空、縁側、お婆さん、村全�
 ## 第二幕の祠と回想
 
 Village の Direction.json では Crest が紋への寄り、NightShrine が夜の桃と祠、Unseal が封印解除と石碑、Tablet が木札の寄りを指定する。四人の誓いと木札の記憶では、暗転後のフェーズに入るまで回想の視点とセピアを保つ。River の BlackDrift は翌朝の桃と同じ追従処理を使い、Mark で黒い印の音を鳴らす。
+
+## 村防衛の演出
+
+Mist の Wave と Reach の間に灯籠を三列消し、Tremor の Switch で戦闘用の犬丸を退場させる。Hisui、Sarukichi、ShadowOni の開始位置と動きはゲーム側で計算し、ショットの注視点は演者を基準にする。Vision と VisionFade は師匠との対話の前後に分け、幻影が消えてから ActEnd の暗転へ進む。各波の開始、会話の開始時刻、BGM は Phases.json で管理する。

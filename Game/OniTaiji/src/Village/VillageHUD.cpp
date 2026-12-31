@@ -143,7 +143,7 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "PillarRises")
         {
-            return mTremor.mElapsed < 3.f ? "ゴゴゴゴ……！" : "山の向こうから、黒い光が立ち昇る。";
+            return mTremor.mCut.Elapsed() < 3.f ? "ゴゴゴゴ……！" : "山の向こうから、黒い光が立ち昇る。";
         }
         if (phase == "IslandSeal")
         {
@@ -311,7 +311,7 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "PromiseKept")
         {
-            if (mMist.mElapsed >= 3.f)
+            if (mMist.mCut.Elapsed() >= 3.f)
             {
                 return "祠から黒い霧があふれ、石灯籠の火が消えていく……。";
             }

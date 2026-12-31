@@ -3722,6 +3722,7 @@ int main(int argc, char** argv)
                         CHECK(scene->Phases().Current() == "FirstWaveCleared" && ui->IsGamePaused());
                         checkWaveMusic();
                         CHECK(scene->PlacedPrefab("FlyingHisui").Resolve());
+                        CHECK((scene->PlacedPrefab("FlyingHisui").Resolve()->GetPosition() - Vector3(2.f, 0, -9.f)).Length() < .2f);
                         for (int frame = 0; frame < 160 && ui->IsGamePaused(); ++frame)
                         {
                             confirm();
@@ -3813,6 +3814,7 @@ int main(int argc, char** argv)
                             step();
                         }
                         CHECK(ui->IsGamePaused() && scene->PlacedPrefab("RunningSarukichi").Resolve());
+                        CHECK((scene->PlacedPrefab("RunningSarukichi").Resolve()->GetPosition() - Vector3(1.8f, 0, -8.f)).Length() < .2f);
                         for (int i = 0; i < 180 && ui->IsGamePaused(); ++i)
                         {
                             confirm();
@@ -3923,6 +3925,7 @@ int main(int argc, char** argv)
                         CHECK(scene->Phases().Current() == "ThirdWaveCleared");
                         CHECK(!app.GetAudioSystem()->IsPlaying(toy::MusicLayer::Scene));
                         CHECK(ui->IsGamePaused() && scene->PlacedPrefab("RisingOni").Resolve());
+                        CHECK((scene->PlacedPrefab("RisingOni").Resolve()->GetPosition() - Vector3(0.f, 0, -2.f)).Length() < .2f);
                         for (int i = 0; i < 180 && ui->IsGamePaused(); ++i)
                         {
                             confirm();

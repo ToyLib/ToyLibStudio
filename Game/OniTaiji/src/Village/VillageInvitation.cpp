@@ -1,3 +1,4 @@
+#include "../Field/StageShot.h"
 #include "../Audio/EventSound.h"
 #include "VillageScene.h"
 #include "Engine/Core/Application.h"
@@ -48,15 +49,17 @@ void VillageScene::UpdateInvitation(float dt)
     }
     auto* camera = GetApp()->GetCameraManager();
     const bool fade = phase == "VisionFades";
-    float& elapsed = fade ? mInvitation.mFadeTime : mInvitation.mVisionTime;
+    auto& timeline = fade ? mInvitation.mFade : mInvitation.mCut;
+    const auto& cut = mDirection.cuts.at(fade ? "VisionFade" : "Vision");
+    const auto& shot = cut.shots.at(0);
     const auto origin = master->GetPosition();
     const auto focus = origin + Vector3(0, 2.f, 0);
-    if (elapsed == 0.f)
+    if (!timeline.Started())
     {
         master->SetCollisionEnabled(false);
         skin->SetContourColor(Vector3(.12f, .45f, .66f));
         skin->SetGlowColor(Vector3(.08f, .35f, .6f));
-        if (mInvitation.mVisionTime == 0.f)
+        if (!mInvitation.mCut.Started())
         {
             // 最後の一撃をどこで放っても、参道の中央を空けて幻影を囲む。
             int slot{};
@@ -72,37 +75,30 @@ void VillageScene::UpdateInvitation(float dt)
             }
             toy::kit::FaceTowardPointXZ(*master, mPlayer->GetPosition());
         }
-        if (fade)
-        {
-            sound::kMasterVision.Play(GetApp());
-            PlayParticle("PeachMemory", focus);
-        }
-        else
+        if (!fade)
         {
             skin->SetOpacity(0.f);
+            timeline.Wait(1.35f);
         }
+        timeline.Do([this, fade, origin, focus]()
+        {
+            sound::kMasterVision.Play(GetApp());
+            if (!fade)
+            {
+                PlayParticle("PeachMemory", mPlayer->GetPosition() + Vector3(0, 1.6f, 0));
+            }
+            PlayParticle("PeachMemory", fade ? focus : origin);
+        });
+        StageShot(timeline, shot, origin);
+        timeline.Wait(shot.duration);
     }
-    const float previous = elapsed;
-    elapsed += dt;
-    const float start = fade ? 0.f : 1.35f;
-    if (!fade && previous < start && elapsed >= start)
-    {
-        sound::kMasterVision.Play(GetApp());
-        PlayParticle("PeachMemory", mPlayer->GetPosition() + Vector3(0, 1.6f, 0));
-        PlayParticle("PeachMemory", origin);
-    }
-    if (!mInvitation.mView && (fade ? previous == 0.f : previous < start && elapsed >= start))
-    {
-        mInvitation.mView = camera->BeginTemporaryView(origin + Vector3(2.f, 2.5f, -5.f), focus, .55f);
-    }
-    if (mInvitation.mView)
-    {
-        camera->UpdateTemporaryView(mInvitation.mView, dt);
-    }
-    const float t = std::clamp((elapsed - start) / 1.6f, 0.f, 1.f);
+    const bool finished = timeline.Update(dt, *camera, mInvitation.mView);
+    const float elapsed = timeline.Elapsed();
+    const float duration = cut.cues.at(fade ? "Vanish" : "Appear");
+    const float t = std::clamp((elapsed - (fade ? 0.f : 1.35f)) / duration, 0.f, 1.f);
     const float alpha = t * t * (3.f - 2.f * t);
     skin->SetOpacity((fade ? 1.f - alpha : alpha) * (.56f + .035f * std::sin(elapsed * 8.f)));
-    if (fade && elapsed >= 2.f)
+    if (fade && finished)
     {
         // 暗転中も幻影の消えた場所を映し、シーン終了時に視点を解放する。
         EmitSignal("OniTaiji.VisionGone");

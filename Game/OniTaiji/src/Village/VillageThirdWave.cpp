@@ -1,3 +1,4 @@
+#include "../Field/StageShot.h"
 #include "../Audio/CombatSound.h"
 #include "VillageScene.h"
 #include "Camera/OrbitCameraComponent.h"
@@ -41,7 +42,11 @@ void VillageScene::UpdateSarukichiArrival(float dt)
     }
     auto* camera = GetApp()->GetCameraManager();
     const Vector3 goal(1.8f, 0, -8.f);
-    if (mThirdWave.mArrivalTime == 0.f)
+    const auto& cut = mDirection.cuts.at("Sarukichi");
+    const auto& shot = cut.shots.at(0);
+    const auto eye = ShotOffset(shot.eye);
+    const float start = cut.cues.at("Start");
+    if (!mThirdWave.mCut.Started())
     {
         RestoreDefenders();
         mProgress->ClearSecondWave();
@@ -52,26 +57,26 @@ void VillageScene::UpdateSarukichiArrival(float dt)
         monkey->PlayAnimation(mThirdWave.mMonkeyRun);
         sound::kMonkeyCry.Play(GetApp());
         SetRiftVisible(true);
-        mThirdWave.mView = camera->BeginTemporaryView(Vector3(4.5f, 5.f, -9.5f), monkey->GetPosition(), .5f);
+        mThirdWave.mCut.Shot(eye, monkey->GetPosition(), shot.blend);
+        mThirdWave.mCut.Wait(shot.duration).Do([this, monkey, goal]()
+        {
+            monkey->SetPosition(goal);
+            monkey->PlayAnimation(mThirdWave.mMonkeyIdle);
+            toy::kit::FaceTowardPointXZ(*monkey, mPlayer->GetPosition());
+            PlayParticle("PeachPurify", goal);
+        });
     }
-    const auto previous = mThirdWave.mArrivalTime;
-    mThirdWave.mArrivalTime += dt;
-    const float t = std::clamp((mThirdWave.mArrivalTime - .45f) / 2.25f, 0.f, 1.f);
+    mThirdWave.mCut.Update(dt, *camera, mThirdWave.mView);
+    const float time = mThirdWave.mCut.Elapsed();
+    const float t = std::clamp((time - start) / (shot.duration - start), 0.f, 1.f);
     monkey->SetPosition(goal + Vector3(-1.8f, 0, 13.f) * (1.f - t));
     if (t < 1.f)
     {
         toy::kit::FaceTowardPointXZ(*monkey, goal);
     }
-    else if (previous < 2.7f)
-    {
-        monkey->PlayAnimation(mThirdWave.mMonkeyIdle);
-        toy::kit::FaceTowardPointXZ(*monkey, mPlayer->GetPosition());
-        PlayParticle("PeachPurify", goal);
-    }
     if (mThirdWave.mView)
     {
-        camera->RetargetTemporaryView(mThirdWave.mView, Vector3(4.5f, 5.f, -9.5f), monkey->GetPosition() + Vector3(0, 1.6f, 0), .1f);
-        camera->UpdateTemporaryView(mThirdWave.mView, dt);
+        camera->RetargetTemporaryView(mThirdWave.mView, eye, monkey->GetPosition() + ShotOffset(shot.target), .1f);
     }
 }
 

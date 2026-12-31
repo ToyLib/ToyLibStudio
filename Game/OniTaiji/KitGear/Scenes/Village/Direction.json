@@ -1,6 +1,48 @@
 {
   "version": 1,
   "cuts": {
+    "Mist": {
+      "shots": [
+        {"eye": [0, 9.5, 24], "target": [0, 1, 12], "blend": 0.65, "duration": 6}
+      ],
+      "cues": {"Wave": 1.5, "Reach": 5.5}
+    },
+    "Tremor": {
+      "shots": [
+        {"eye": [0, 4, 9], "target": [0, 0, 0], "blend": 0.55, "duration": 6.6}
+      ],
+      "cues": {"Switch": 4}
+    },
+    "Hisui": {
+      "shots": [
+        {"eye": [-4, 5, -14], "target": [0, 1, 0], "blend": 0.65, "duration": 3.15}
+      ],
+      "cues": {"Start": 0.55, "Wing": 2.85}
+    },
+    "Sarukichi": {
+      "shots": [
+        {"eye": [4.5, 5, -9.5], "target": [0, 1.6, 0], "blend": 0.5, "duration": 2.7}
+      ],
+      "cues": {"Start": 0.45}
+    },
+    "ShadowOni": {
+      "shots": [
+        {"eye": [0, 2.1, -10.5], "target": [0, 4, 0], "blend": 0.45, "duration": 2.65}
+      ],
+      "cues": {"Start": 0.55, "Roar": 2.1}
+    },
+    "Vision": {
+      "shots": [
+        {"eye": [2, 2.5, -5], "target": [0, 2, 0], "blend": 0.55, "duration": 3.15}
+      ],
+      "cues": {"Appear": 1.6}
+    },
+    "VisionFade": {
+      "shots": [
+        {"eye": [2, 2.5, -5], "target": [0, 2, 0], "blend": 0.55, "duration": 2}
+      ],
+      "cues": {"Vanish": 1.6}
+    },
     "Crest": {
       "shots": [
         {"eye": [0, 0.1, 2.6], "target": [0, 0, 0], "blend": 1.2, "duration": 1.85}

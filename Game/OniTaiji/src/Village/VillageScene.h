@@ -42,15 +42,15 @@ private:
     {
         std::uint64_t mView{};
         bool mInvitationReady{};
-        float mVisionTime{};
-        float mFadeTime{};
+        toy::kit::cutscene::Cutscene mCut;
+        toy::kit::cutscene::Cutscene mFade;
     };
     InvitationState mInvitation{};
 
     struct BossState
     {
         std::uint64_t mView{};
-        float mOniTime{};
+        toy::kit::cutscene::Cutscene mCut;
         bool mBossReady{};
     };
     BossState mBoss{};
@@ -59,7 +59,7 @@ private:
     {
         std::uint64_t mView{};
         toy::kit::EnemyWave mRiftBeasts;
-        float mArrivalTime{};
+        toy::kit::cutscene::Cutscene mCut;
         int mMonkeyRun{}, mMonkeyIdle{};
         bool mThirdReady{};
     };
@@ -68,7 +68,7 @@ private:
     struct SecondWaveState
     {
         std::uint64_t mView{};
-        float mFlightTime{};
+        toy::kit::cutscene::Cutscene mCut;
         int mGlideClip{}, mLandClip{}, mBirdIdle{};
         toy::ActorHandle mPackMist;
         bool mSecondReady{};
@@ -99,8 +99,8 @@ private:
     {
         std::uint64_t mView{};
         toy::ActorHandle mPillar;
-        float mSilenceTime{};
-        float mElapsed{};
+        toy::kit::cutscene::Cutscene mSilence;
+        toy::kit::cutscene::Cutscene mCut;
     };
     TremorState mTremor{};
 
@@ -108,7 +108,7 @@ private:
     {
         std::uint64_t mView{};
         toy::ActorHandle mActor{};
-        float mElapsed{};
+        toy::kit::cutscene::Cutscene mCut;
     };
     MistState mMist{};
 

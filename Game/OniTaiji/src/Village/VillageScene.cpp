@@ -425,8 +425,11 @@ void VillageScene::Update(float dt)
     }
     if (Phases().Current() == "EldersSilent")
     {
-        mTremor.mSilenceTime += dt;
-        if (mTremor.mSilenceTime >= 2.f)
+        if (!mTremor.mSilence.Started())
+        {
+            mTremor.mSilence.Wait(2.f);
+        }
+        if (mTremor.mSilence.Update(dt, *GetApp()->GetCameraManager(), mTremor.mView))
         {
             EmitSignal("OniTaiji.Tremor");
         }
@@ -632,6 +635,14 @@ void VillageScene::UpdateRun(float dt)
 
 void VillageScene::UnloadScene()
 {
+    mMist.mCut.Reset();
+    mTremor.mSilence.Reset();
+    mTremor.mCut.Reset();
+    mSecondWave.mCut.Reset();
+    mThirdWave.mCut.Reset();
+    mBoss.mCut.Reset();
+    mInvitation.mCut.Reset();
+    mInvitation.mFade.Reset();
     mTablet.mCut.Reset();
     mTablet.mClear.Reset();
     mOath.mCut.Reset();
