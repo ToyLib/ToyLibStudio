@@ -115,7 +115,7 @@
     "maxHp": 100
   },
   "role": "Companion",
-  "scale": 1.0,
+  "scale": 0.5,
   "stateGraph": "InumaruCompanion",
   "turnSpeedDegPerSec": 720.0,
   "version": 15,

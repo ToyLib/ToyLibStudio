@@ -19,14 +19,6 @@ void RegisterStatus(toy::kit::runtime::CharacterRegistry& registry)
 {
     registry.binders.emplace_back([](auto& bindings, toy::Application*, toy::kit::Character& body, const auto& data)
     {
-        // 戦闘用の当たり判定と追従経路を維持し、描画用メッシュだけを縮小する。
-        if (data.role == toy::kit::CharacterRole::Companion)
-        {
-            if (auto* mesh = body.GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>())
-            {
-                mesh->SetLocalScale(data.scale * onitaiji::kCompanionScale);
-            }
-        }
         // HP が減った個体だけに、攻撃や飛行のモーションを変えずに残像を付ける。
         body.OnDamaged().Connect([&body](const toy::kit::DamageEvent&)
         {

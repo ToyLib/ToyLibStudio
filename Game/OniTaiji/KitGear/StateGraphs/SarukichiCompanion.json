@@ -14,7 +14,7 @@
       "parameterSchema": "ToyKit.Preset.FollowLeader",
       "parameters": {
         "followDistance": 7.5,
-        "maxLeaderDistance": 13,
+        "maxLeaderDistance": 10,
         "returnDistance": 8,
         "stopDistance": 5,
         "followSpeed": 12
@@ -30,7 +30,7 @@
         "disengageDistance": 18,
         "approachOnAttack": 0,
         "attackRange": 2.8,
-        "attackCooldownSec": 1.3,
+        "attackCooldownSec": 1.8,
         "strafeSpeed": 4,
         "strafeSec": 0.32
       }
