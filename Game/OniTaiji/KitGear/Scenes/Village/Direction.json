@@ -1,6 +1,12 @@
 {
   "version": 1,
   "cuts": {
+    "Departure": {
+      "shots": [
+        {"eye": [5, 5, 3], "target": [0, 1, -4], "blend": 0.6, "duration": 3.2}
+      ],
+      "cues": {}
+    },
     "Peach": {
       "shots": [
         {"eye": [4, 3.3, 8.5], "target": [0, 1.45, 0.5], "blend": 0, "duration": 4},

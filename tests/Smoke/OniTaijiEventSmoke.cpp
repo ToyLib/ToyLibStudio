@@ -815,6 +815,43 @@ int main(int argc, char** argv)
         ready();
         CHECK(flow.CurrentRegisteredID() == "Title" && !app.GetCameraManager()->HasTemporaryView());
     };
+    if (mode == "--coast-cuts")
+    {
+        const DefinitionPaths project(assets);
+        for (const auto* scene : {"Village", "Coast"})
+        {
+            DirectionDocument document(project, scene);
+            const auto data = document.Baseline();
+            document.Save(data);
+            CHECK(DirectionDocument(project, scene).Baseline() == data);
+        }
+        const auto start = [&](const char* scene, const char* phase, int frames)
+        {
+            CHECK(flow.RequestPhaseStart(scene, phase));
+            ready();
+            for (int frame = 0; frame < frames; ++frame)
+            {
+                step();
+            }
+            CHECK(flow.CurrentScene()->Phases().Current() == phase);
+        };
+        start("Village", "VillageDawn", 40);
+        CHECK(app.Items().Count("Kibidango") == 0);
+        start("Village", "VillageDeparture", 20);
+        CHECK(app.GetCameraManager()->HasTemporaryView());
+        start("Coast", "BlackTide", 80);
+        CHECK(app.GetCameraManager()->HasTemporaryView());
+        start("Coast", "ShoreClear", 135);
+        CHECK(!app.GetCameraManager()->HasTemporaryView());
+        start("Coast", "Sailing", 110);
+        CHECK(app.GetCameraManager()->HasTemporaryView());
+        start("Coast", "Shore", 100);
+        CHECK(!app.GetCameraManager()->HasTemporaryView());
+        app.Shutdown();
+        fs::remove_all(temp);
+        std::cout << "Coast cuts passed" << std::endl;
+        return 0;
+    }
     if (mode == "--island-cuts")
     {
         const DefinitionPaths project(assets);

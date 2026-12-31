@@ -1,6 +1,8 @@
 #pragma once
 
 #include "FieldScene.h"
+#include "KitCutscene/Cutscene.h"
+#include "KitStudio/DirectionDocument.h"
 #include "KitGameplay/Cooldown.h"
 
 namespace onitaiji
@@ -29,8 +31,8 @@ private:
     void GatherParty();
     bool NearPier() const;
     void UpdateDeparture(float dt);
-    static constexpr float kSailingDuration{9.f};
-    float mDepartureTime{};
+    toy::kit::DirectionDesc mDirection;
+    toy::kit::cutscene::Cutscene mSailing;
     bool mBoarded{};
     void OnLayoutLoaded() override;
     void OnCharactersPlaced() override;
@@ -38,11 +40,10 @@ private:
     Vector3 mBoatOrigin{};
     Vector3 mSurfOrigin{};
     float mTide{};
-    float mLandingTime{};
+    toy::kit::cutscene::Cutscene mLanding;
     toy::kit::Cooldown mSpawnDelay;
     int mRunClip{};
     std::uint64_t mCoastView{};
-    bool mGathered{};
 };
 
 } // namespace onitaiji

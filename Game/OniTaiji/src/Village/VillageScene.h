@@ -230,7 +230,8 @@ private:
     struct DepartureState
     {
         bool mReceived{};
-        bool mStarted{};
+        toy::kit::cutscene::Cutscene mDawn;
+        toy::kit::cutscene::Cutscene mExit;
         std::uint64_t mView{};
     };
     DepartureState mDeparture{};

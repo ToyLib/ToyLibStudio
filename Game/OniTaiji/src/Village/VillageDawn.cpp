@@ -1,3 +1,4 @@
+#include "../Field/StageShot.h"
 #include "VillageScene.h"
 #include "../Audio/EventSound.h"
 #include "Camera/OrbitCameraComponent.h"
@@ -93,13 +94,10 @@ void VillageScene::RestoreDawn()
     }
     if (dawn)
     {
-        ConnectSlot(toy::kit::Events::Scenario::Finished, [this](const toy::kit::Event& event)
-        {
-            if (std::get<std::string>(event.payload.at("eventID")) == "DawnDumplings")
-            {
-                ReceiveDumplings();
-            }
-        });
+        // 会話中はシナリオが入力とカメラを管理し、会話完了による遷移を待って渡す。
+        mDeparture.mDawn.WaitUntil([this]() { return Phases().Current() == "VillageCoastRoad"; })
+            .Do([this]() { ReceiveDumplings(); });
+        mDeparture.mDawn.Update(0.f, *GetApp()->GetCameraManager(), mDeparture.mView);
     }
     else
     {
@@ -173,17 +171,13 @@ void VillageScene::UpdateDeparture(float dt)
     {
         return;
     }
-    if (!mDeparture.mStarted)
+    if (!mDeparture.mExit.Started())
     {
-        mDeparture.mStarted = true;
-        auto* camera = GetApp()->GetCameraManager();
-        mDeparture.mView = camera->BeginTemporaryView(exit->position + Vector3(5, 5, 3),
-                                                     exit->position + Vector3(0, 1, -4), .6f);
+        const auto& shot = mDirection.cuts.at("Departure").shots.at(0);
+        StageShot(mDeparture.mExit, shot, exit->position);
+        mDeparture.mExit.Wait(shot.duration);
     }
-    if (mDeparture.mView)
-    {
-        GetApp()->GetCameraManager()->UpdateTemporaryView(mDeparture.mView, dt);
-    }
+    mDeparture.mExit.Update(dt, *GetApp()->GetCameraManager(), mDeparture.mView);
     const bool arrived = mPlayer->WalkToward(exit->position, 3.5f, dt);
     if (const auto hero = Players().find(mPlayer->DefinitionId()); hero != Players().end())
     {

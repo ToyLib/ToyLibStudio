@@ -378,6 +378,10 @@ void VillageScene::Update(float dt)
         UpdateWelcome(dt);
         return;
     }
+    if (mDeparture.mDawn.Playing())
+    {
+        mDeparture.mDawn.Update(dt, *GetApp()->GetCameraManager(), mDeparture.mView);
+    }
     if (Phases().Current() == "VillageDeparture")
     {
         UpdateDeparture(dt);
@@ -632,6 +636,8 @@ void VillageScene::UpdateRun(float dt)
 
 void VillageScene::UnloadScene()
 {
+    mDeparture.mDawn.Reset();
+    mDeparture.mExit.Reset();
     mReturnCut.Reset();
     mReturnPhase.clear();
     mSupper.Reset();

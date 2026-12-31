@@ -58,3 +58,9 @@ FinalSpring は子ども、庭、犬丸、空、縁側、お婆さん、村全�
 
 `./OniTaijiEventSmoke GL --finale` で両シーンの保存・再読み込み、漂流中と回想中の直接再開始、
 入力待ちとスタッフロール終了を確認できます。`--mercy` では通常の進行でタイトル復帰まで確認できます。
+
+## 第三幕の出発
+
+夜明けはお婆さんに話しかけるまで自由に動ける。DawnDumplings が完了して VillageCoastRoad に移ると、きびだんごを一度だけ受け取る。村の Direction.json の Departure は海岸への出口を基準にしたショットで、暗転とシーン遷移は VillageDeparture が管理する。
+
+黒潮の浜では Coast の Direction.json の BlackTide が桟橋から沖への視点と影の出現を制御する。中央の影は第2ショットの開始時、左右の影は Flanks の時刻に走り始める。戦闘後に舟を調べると Sailing が始まり、第1ショットの終了で離岸する。座標は停泊位置を基準とし、最後の注視点だけ Horizon を基準とする。
