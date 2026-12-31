@@ -215,6 +215,8 @@ void OniTaijiHudSettings()
     CHECK(tide.Interval("Center").first == 2.f && tide.Interval("Left").second == tide.Duration());
     rejectsCut("Village", "MorningSendoff", [](auto& cut) { cut.cues.at("FlyEnd") = .1f; });
     rejectsCut("Onigashima", "Landing", [](auto& cut) { cut.parallel.at("Bird").target = "Player"; });
+    rejectsCut("Village", "MorningSendoff", [](auto& cut) { cut.cues.at("Bark") = cut.cues.at("Stop"); });
+    rejectsCut("Village", "MorningSendoff", [](auto& cut) { cut.cues.at("Bark") = cut.cues.at("Leave"); });
     rejectsCut("Village", "MorningSendoff", [](auto& cut) { cut.cues.at("Bark") = 6.f; });
     rejectsCut("Village", "MorningSendoff", [](auto& cut) { cut.cues.at("Bark") = 11.f; });
     rejectsCut("Village", "MorningSendoff", [](auto& cut) { std::swap(cut.parallel.at("Run"), cut.parallel.at("Exit")); });

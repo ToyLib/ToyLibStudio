@@ -471,7 +471,7 @@ void DirectionDocument::Validate(const DirectionDesc& data, const SceneLayoutDes
         for (const auto& [name, tracks] : rules.gapCues)
         {
             const auto [begin, end] = gap(tracks[0], tracks[1]);
-            if (!cut.cues.contains(name) || cut.cues.at(name) < begin || cut.cues.at(name) > end)
+            if (!cut.cues.contains(name) || cut.cues.at(name) <= begin || cut.cues.at(name) >= end)
             {
                 throw std::invalid_argument("Cue outside track gap: " + id + "/" + name);
             }

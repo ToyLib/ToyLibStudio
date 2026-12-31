@@ -182,11 +182,6 @@ void VillageScene::BeginSendoff(toy::kit::Character* bird, toy::kit::Character* 
     toy::kit::cutscene::AppendShots(shots, cut, start, {
         {"Wing", [this]() { sound::kWing.Play(GetApp()); }},
         {"LookDog", [this, start]() { toy::kit::FaceTowardPointXZ(*mPlayer, start); }},
-        {"Bark", [this, dog]()
-        {
-            dog->PlayAnimationOnce(mRun.mBarkClip, mRun.mIdleClip);
-            sound::kBark.Play(GetApp());
-        }}
     });
     flight.Wait(fly).Do([this, bird]()
     {
@@ -223,6 +218,7 @@ void VillageScene::BeginSendoff(toy::kit::Character* bird, toy::kit::Character* 
     {
         dog->SetPosition(start + Vector3(0, 0, seconds * 4.6f));
     };
+    const float bark = cut.cues.at("Bark");
     const float first = stop - run;
     const float last = exit - leave;
     departure.Wait(run).Do(runDog).Tween(first, [move, first](float t) { move(first * t); })
@@ -230,7 +226,11 @@ void VillageScene::BeginSendoff(toy::kit::Character* bird, toy::kit::Character* 
         {
             toy::kit::FaceTowardPointXZ(*dog, hero);
             dog->PlayAnimation(mRun.mIdleClip);
-        }).Wait(leave - stop).Do(runDog).Tween(last, [move, first, last](float t) { move(first + last * t); });
+        }).Wait(bark - stop).Do([this, dog]()
+        {
+            dog->PlayAnimationOnce(mRun.mBarkClip, mRun.mIdleClip);
+            sound::kBark.Play(GetApp());
+        }).Wait(leave - bark).Do(runDog).Tween(last, [move, first, last](float t) { move(first + last * t); });
     mReturnCut.Parallel({shots, flight, leap, departure});
 }
 
