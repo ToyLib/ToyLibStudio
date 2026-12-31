@@ -90,6 +90,10 @@ public:
 
     void Show(bool visible)
     {
+        if (!visible)
+        {
+            Read({});
+        }
         for (auto* sprite : mSprites)
         {
             sprite->SetVisible(visible);
@@ -176,7 +180,7 @@ void FieldScene::BindCommandBar()
         },
         [this]
         {
-            if (!mPlayer || mLost || mGroupFailed || GetApp()->GetUIStack()->IsGamePaused())
+            if (mCommandsBlocked || !mPlayer || mLost || mGroupFailed || GetApp()->GetUIStack()->IsGamePaused())
             {
                 return false;
             }
@@ -191,8 +195,18 @@ bool FieldScene::IsBattlePhase() const
     return phase.starts_with("Wave") || phase == "Duel" || phase == "MidBoss";
 }
 
+void FieldScene::BlockCommandInput()
+{
+    mCommandsBlocked = true;
+    if (mCommandBar)
+    {
+        mCommandBar->Show(false);
+    }
+}
+
 void FieldScene::ReadCommandInput(const toy::InputState& input)
 {
+    mCommandsBlocked = false;
     if (mCommandBar)
     {
         mCommandBar->Read(input);

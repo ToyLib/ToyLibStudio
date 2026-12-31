@@ -359,6 +359,7 @@ void FieldScene::ProcessInput(const toy::InputState& input)
     // MainMenu を開いた入力はここで消費し、それ以外は IScene の標準操作に渡す。
     if (input.Pressed(toy::Button::X) && !input.Down(toy::Button::L2) && OpenMenu("MainMenu"))
     {
+        BlockCommandInput();
         return;
     }
     if (input.Down(toy::Button::L2) && CanUsePeaches())

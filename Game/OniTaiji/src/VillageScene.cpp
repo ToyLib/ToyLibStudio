@@ -279,10 +279,15 @@ void VillageScene::OnCharactersPlaced()
 
 void VillageScene::ProcessInput(const toy::InputState& input)
 {
+    const auto blockInput = [this]()
+    {
+        BlockCommandInput();
+        ProcessPlayerInput({}, false);
+    };
     const auto& phase = Phases().Current();
     if (phase == "GrandmotherHealed" && (mNightView || PeachPressed(input, toy::Button::DPadUp)))
     {
-        ProcessPlayerInput({}, false);
+        blockInput();
         if (!mNightView)
         {
             CreateTablet();
@@ -294,13 +299,13 @@ void VillageScene::ProcessInput(const toy::InputState& input)
         phase == "ThirdWaveCleared" || phase == "SecondWaveCleared" || phase == "FirstWaveCleared" ||
         phase == "AfterSealMemory" || phase == "TabletEcho" || phase == "SealMemory" || phase == "SealMemoryFade")
     {
-        ProcessPlayerInput({}, false);
+        blockInput();
         return;
     }
     if (mRecoveryTime || (phase == "GrandmotherFound" &&
         PeachPressed(input, toy::Button::DPadLeft)))
     {
-        ProcessPlayerInput({}, false);
+        blockInput();
         if (!mRecoveryTime && NearGrandmother())
         {
             BeginRecovery();
@@ -311,14 +316,14 @@ void VillageScene::ProcessInput(const toy::InputState& input)
     {
         if (const auto clue = NearbyClue())
         {
-            ProcessPlayerInput({}, false);
+            blockInput();
             InspectClue(*clue);
             return;
         }
     }
     if (phase == "BlackTablet" && (mNightView || (input.Pressed(toy::Button::A) && NearTablet())))
     {
-        ProcessPlayerInput({}, false);
+        blockInput();
         if (!mNightView)
         {
             InspectTablet();
@@ -330,7 +335,7 @@ void VillageScene::ProcessInput(const toy::InputState& input)
         phase == "Unseal" || phase == "TouchStele" || phase == "FourOaths" || phase == "OathBreak" ||
         phase == "AfterOath" || phase == "PromiseKept" || phase == "ShadowWarning")
     {
-        ProcessPlayerInput({}, false);
+        blockInput();
         return;
     }
     FieldScene::ProcessInput(input);

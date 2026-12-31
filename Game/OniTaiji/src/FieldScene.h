@@ -57,6 +57,7 @@ private:
     void ReadCommandInput(const toy::InputState& input);
     void UpdateCommandBar();
     class CommandBar* mCommandBar{};
+    bool mCommandsBlocked{};
     virtual void BindObjectiveText();
     void DefineWorld() override;
     void CheckObjectives();
@@ -67,6 +68,7 @@ private:
     bool mGreetingSkipped{};
 
 protected:
+    void BlockCommandInput();
     void PreparePhaseStart(const std::string& phase) override;
     using PeachSlots = std::array<bool, 3>;
     PeachSlots AvailablePeaches() const;
