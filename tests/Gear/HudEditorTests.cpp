@@ -252,6 +252,15 @@ void OniTaijiHudSettings()
     rejectsCut("River", "BlackDrift", [](auto& cut) { cut.shots.at(1).blend = .2f; });
     rejectsCut("Village", "FinalSpring", [](auto& cut) { cut.shots.front().blend = .2f; });
     const auto riverData = DirectionDocument(paths, "River").Baseline();
+    for (const auto* id : {"BlackDrift", "MorningDrift"})
+    {
+        const auto& drift = riverData.cuts.at(id);
+        CHECK(!gear::DirectionPanel::CanMoveShotUp(drift, 0));
+        CHECK(!gear::DirectionPanel::CanMoveShotUp(drift, 1));
+        CHECK(gear::DirectionPanel::CanMoveShotUp(drift, 2));
+        CHECK(!gear::DirectionPanel::CanMoveShotUp(drift, drift.shots.size()));
+    }
+    CHECK(gear::DirectionPanel::CanMoveShotUp(villageData.cuts.at("Supper"), 1));
     for (bool npc : {true, false})
     {
         auto phases = ReadPhases(paths.Source(DefinitionPaths::ScenePath("River", DefinitionPaths::SceneFile::Phases)));

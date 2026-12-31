@@ -13,6 +13,20 @@ namespace toy::kit::gear
 class DirectionPanel
 {
 public:
+    static bool CanMoveShotUp(const CutDesc& cut, std::size_t index)
+    {
+        if (index == 0 || index >= cut.shots.size())
+        {
+            return false;
+        }
+        const auto& fixed = cut.rules.fixedBlends;
+        const auto isFixed = [&](std::size_t i)
+        {
+            return std::ranges::find(fixed, i) != fixed.end();
+        };
+        return isFixed(index) == isFixed(index - 1);
+    }
+
     bool Dirty() const { return mDocument && mDraft != mDocument->Baseline(); }
 
     void Check(const DefinitionPaths& paths, const std::string& scene, const SceneLayoutDesc& layout,
@@ -342,13 +356,15 @@ private:
             {
                 ImGui::DragFloat(Label("Blend"), &shot.blend, .05f, 0.f, shot.duration, "%.2f s", ImGuiSliderFlags_AlwaysClamp);
             }
-            if (i > 0 && ImGui::Button(Label("Move up")))
+            if (i > 0)
             {
-                std::swap(shot, cut.shots[i - 1]);
-                for (auto index : fixed)
+                // 固定補間の境界を越えてショット固有の補間値を失わないようにする。
+                ImGui::BeginDisabled(!CanMoveShotUp(cut, i));
+                if (ImGui::Button(Label("Move up")))
                 {
-                    cut.shots.at(index).blend = 0.f;
+                    std::swap(shot, cut.shots[i - 1]);
                 }
+                ImGui::EndDisabled();
             }
             if (!cut.rules.shotCount && cut.shots.size() > 1 && ImGui::Button(Label("Remove shot")))
             {
