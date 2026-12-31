@@ -78,7 +78,7 @@ void VillageScene::DefineWorld()
     RegisterCast("ShadowOni", {}, "RisingOni");
     OnEnemySpawned("ShadowOni", [this](toy::kit::Character& oni)
     {
-        TrackBoss(oni);
+        mBossEncounter.Track(oni);
         DressShadowOni(oni);
         LimitToApproach(oni);
         PlayParticle("ShadowBurst", oni.GetPosition());
@@ -87,20 +87,16 @@ void VillageScene::DefineWorld()
     {
         if (Phases().Current().starts_with("VillageWave3"))
         {
-            std::erase_if(mThirdWave.mRiftBeasts, [](const auto& handle)
-            {
-                return !handle.Resolve() || handle.Resolve()->IsDefeated();
-            });
-            mThirdWave.mRiftBeasts.push_back(beast.GetTargetHandle());
+            mThirdWave.mRiftBeasts.Track(beast);
         }
         if (Phases().Current().starts_with("VillageWave"))
         {
             LimitToApproach(beast);
             // 群れが同時に現れるときは先頭の一体だけ鳴らす。
-            if (mDefense.mShadowSoundDelay <= 0.f)
+            if (mDefense.mShadowSoundDelay.IsReady())
             {
                 sound::kShadowSpawn.PlayAt(GetApp(), beast.GetPosition());
-                mDefense.mShadowSoundDelay = .5f;
+                mDefense.mShadowSoundDelay.Start(.5f);
             }
             PlayParticle("ShadowBurst", beast.GetPosition());
             return;
@@ -286,6 +282,7 @@ void VillageScene::DefineWorld()
 
 void VillageScene::OnLayoutLoaded()
 {
+    mThirdWave.mRiftBeasts.Reset();
     mDefense.mDefenders.Clear();
     for (const auto& guardian : kGuardians)
     {
@@ -369,10 +366,7 @@ void VillageScene::OnCharactersPlaced()
 
 void VillageScene::Update(float dt)
 {
-    if (mDefense.mShadowSoundDelay > 0.f)
-    {
-        mDefense.mShadowSoundDelay -= dt;
-    }
+    mDefense.mShadowSoundDelay.Update(dt);
     FieldScene::Update(dt);
     if (!mPlayer || mLost || (Dialogue() && Dialogue()->IsPlaying()))
     {

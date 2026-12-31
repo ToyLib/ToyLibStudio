@@ -23,6 +23,7 @@ ToyKit は ToyLib の Actor、Component、UI を組み合わせて、シーン�
 | [9. KitScenario（会話演出）](09-kit-cutscene.md) | 二人の会話構図、振り向き、視点の復帰と中断 |
 | [10. Desc と作品の既定値](10-kit-defaults.md) | ProjectDefaults、JSON テンプレート、個別設定の適用順 |
 | [11. KitParty](11-kit-party.md) | 加入記録、途中参戦、戦闘不能からの復帰、対象選択 |
+| [12. KitEncounter](12-kit-encounter.md) | ボスの追跡、HP 下限、増援と全滅判定 |
 
 実装済みの機能と今後の検討項目は [機能候補](../../development/roadmap/toykit.md) にまとめています。設計方針や Actor の寿命管理については、[ToyKit 設計方針](../../development/design/toykit.md) と [Actor ライフサイクルのルール](../../toykit/actor-lifecycle.md) を参照してください。
 

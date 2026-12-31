@@ -182,6 +182,7 @@ void FieldScene::SpawnCharacters()
 
 void FieldScene::UnloadScene()
 {
+    mBossEncounter.Reset();
     // IScene::Unload から呼ばれる。次のシーンに基準線を残さない。
     if (const auto* layout = GetSceneLayoutDesc(); layout && layout->debugDraw)
     {

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ToyKit.h"
+#include "KitEncounter/BossEncounter.h"
 #include "../StoryCheckpoint.h"
 #include "KitScene/SceneLayoutDesc.h"
 #include "KitScenario/DialogueController.h"
@@ -38,9 +39,6 @@ private:
     const GuardianDesc* mGuardian{};
     float mGuardianModelScale{1.f};
     std::string TargetUseReason(const PendingUse& request, const toy::kit::Character& target);
-    toy::kit::TargetHandle mBossBody;
-    std::string mBossId;
-    float mMissingTime{};
     bool mDefeated{}, mFinished{};
     void UpdateGuardian(float dt);
     void BindGuardian();
@@ -92,10 +90,7 @@ protected:
     StoryCheckpoint mCheckpoint;
     std::string mRetryPhase;
     void BindBossGauge(std::string phase, std::string name);
-    void TrackBoss(toy::kit::Character& boss);
-    bool IsBoss(const toy::kit::Event& event) const;
-    bool BossMissing(float dt);
-    bool BossHasLeft() const;
+    toy::kit::BossEncounter mBossEncounter;
     std::string MemberName(const toy::kit::Character& member) const;
     std::shared_ptr<toy::kit::Inventory> bag;
     std::shared_ptr<StoryProgress> mProgress;

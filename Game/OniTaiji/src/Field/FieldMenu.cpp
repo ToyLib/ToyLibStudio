@@ -83,7 +83,7 @@ void FieldScene::BindBossGauge(std::string phase, std::string name)
 {
     Hud().BindGauge("BossHP", [this, name = std::move(name)](toy::kit::HudGauge& gauge, const Vector3&)
     {
-        const auto* boss = dynamic_cast<const toy::kit::Character*>(mBossBody.Resolve());
+        const auto* boss = mBossEncounter.Resolve();
         if (const auto hp = boss ? boss->GetStatus() : std::nullopt)
         {
             gauge.SetRatio(hp->maxHp > 0 ? float(hp->hp) / hp->maxHp : 0.f);
@@ -92,7 +92,7 @@ void FieldScene::BindBossGauge(std::string phase, std::string name)
     });
     Hud().ShowGaugeWhen("BossHP", [this, phase = std::move(phase)]
     {
-        return Phases().Current() == phase && !mDefeated && mBossBody.Resolve();
+        return Phases().Current() == phase && !mDefeated && mBossEncounter.Resolve();
     });
 }
 

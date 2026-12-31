@@ -2,6 +2,7 @@
 
 #include "FieldScene.h"
 #include "KitCutscene/Cutscene.h"
+#include "KitEncounter/EnemyWave.h"
 
 namespace onitaiji {
 
@@ -33,7 +34,6 @@ private:
     void UpdateDumpling(float dt);
     void PlaceSpectators();
     void UpdateFinalBattle(float dt);
-    void StopAtHalf(toy::kit::Character& boss, const char* signal);
     static void DressShadow(toy::SkeletalMeshComponent& skin);
     toy::kit::cutscene::Cutscene mShadowRise;
     bool mShadowPlaced{};
@@ -53,8 +53,7 @@ private:
     Vector3 mCoreStart{};
     float mExposeTime{};
     float mCleanseTime{};
-    toy::kit::TargetHandle mArenaBoss;
-    std::vector<toy::kit::TargetHandle> mClones;
+    toy::kit::EnemyWave mClones;
     toy::kit::cutscene::Cutscene mTransformation;
     int mUnfurlClip{};
     float mDescentTime{};

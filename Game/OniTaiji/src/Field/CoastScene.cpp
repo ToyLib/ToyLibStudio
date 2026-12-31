@@ -94,7 +94,7 @@ void CoastScene::Update(float dt)
     {
         surf->SetPosition(mSurfOrigin + Vector3(.25f * std::cos(mTide), 0, .32f * std::sin(mTide)));
     }
-    mSpawnDelay = std::max(0.f, mSpawnDelay - dt);
+    mSpawnDelay.Update(dt);
     if (!mPlayer || mLost || mGroupFailed)
     {
         return;
@@ -130,10 +130,10 @@ void CoastScene::DefineWorld()
     OnEnemySpawned("ShadowBeast", [this](toy::kit::Character& enemy)
     {
         PlayParticle("ShadowBurst", enemy.GetPosition());
-        if (mSpawnDelay <= 0.f)
+        if (mSpawnDelay.IsReady())
         {
             sound::kShadowSpawn.Play(GetApp());
-            mSpawnDelay = .5f;
+            mSpawnDelay.Start(.5f);
         }
     });
 }

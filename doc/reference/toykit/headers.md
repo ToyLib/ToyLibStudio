@@ -122,6 +122,13 @@
 |---|---|---|
 | [`KitCutscene/Cutscene.h`](../../../ToyKit/include/KitCutscene/Cutscene.h) | `Cutscene` | 個別 |
 
+## KitEncounter
+
+| 宣言元 | 型名の手掛かり | 読み込み |
+|---|---|---|
+| [`KitEncounter/BossEncounter.h`](../../../ToyKit/include/KitEncounter/BossEncounter.h) | `BossEncounter` | 個別 |
+| [`KitEncounter/EnemyWave.h`](../../../ToyKit/include/KitEncounter/EnemyWave.h) | `EnemyWave` | 個別 |
+
 ## KitEvent
 
 | 宣言元 | 型名の手掛かり | 読み込み |

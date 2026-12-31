@@ -5,37 +5,6 @@
 
 namespace onitaiji {
 
-void FieldScene::TrackBoss(toy::kit::Character& boss)
-{
-    mBossBody = boss.GetTargetHandle();
-    mBossId = boss.DefinitionId();
-    mMissingTime = 0.f;
-}
-
-bool FieldScene::IsBoss(const toy::kit::Event& event) const
-{
-    // 通知配信前に退場しても照合できるよう、ハンドルの個体IDを使う。
-    return event.source.instanceId != 0 && event.source.instanceId == mBossBody.InstanceId() &&
-           event.source.definitionId == mBossId;
-}
-
-bool FieldScene::BossHasLeft() const
-{
-    const auto* boss = mBossBody.Resolve();
-    return !boss || boss->IsDespawned();
-}
-
-bool FieldScene::BossMissing(float dt)
-{
-    if (mBossBody.Resolve())
-    {
-        mMissingTime = 0.f;
-        return false;
-    }
-    mMissingTime += dt;
-    return mMissingTime >= 2.f;
-}
-
 void FieldScene::BindGuardian()
 {
     for (const auto& guardian : kGuardians)
@@ -59,7 +28,7 @@ void FieldScene::BindGuardian()
         });
         OnEnemySpawned(guardian.enemy, [this](toy::kit::Character& boss)
         {
-            TrackBoss(boss);
+            mBossEncounter.Track(boss);
             switch (mGuardian->id)
             {
             case Guardian::Inumaru:
@@ -75,7 +44,7 @@ void FieldScene::BindGuardian()
         });
         ConnectSlot(toy::kit::Events::Character::Died, [this](const toy::kit::Event& event)
         {
-            if (Phases().Current() == "MidBoss" && IsBoss(event))
+            if (Phases().Current() == "MidBoss" && mBossEncounter.Matches(event.source))
             {
                 mDefeated = true;
             }
@@ -116,7 +85,7 @@ void FieldScene::UpdateGuardian(float dt)
         }
         EmitSignal("OniTaiji.GuardianDefeated");
     }
-    else if (BossMissing(dt))
+    else if (mBossEncounter.MissingFor(dt, 2.f))
     {
         mFinished = true;
         ShowResult({.title = std::string(mGuardian->name) + "を配置できません", .retry = false, .titleScene = "Title"});

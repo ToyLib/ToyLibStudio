@@ -4,7 +4,6 @@
 #include "Animation/AnimationPlayer.h"
 #include "OnigashimaScene.h"
 #include "KitUI/HUD/HudWidgets.h"
-#include "KitCharacter/Combat/Health.h"
 #include "KitGameplay/MovementUtil.h"
 #include "Camera/OrbitCameraComponent.h"
 #include "Graphics/Mesh/MeshComponent.h"
@@ -180,6 +179,7 @@ void OnigashimaScene::UpdateLanding(float dt)
 
 void OnigashimaScene::UnloadScene()
 {
+    mClones.Reset();
     mTransformation.Reset();
     mShadowRise.Reset();
     mShadowPlaced = false;
@@ -241,7 +241,7 @@ void OnigashimaScene::Update(float dt)
             EmitSignal("OniTaiji.BossDefeated");
         }
     }
-    else if (BossMissing(dt))
+    else if (mBossEncounter.MissingFor(dt, 2.f))
     {
         mFinished = true;
         ShowResult({.title = "羅刹丸を配置できません", .retry = false, .titleScene = "Title"});
@@ -401,21 +401,6 @@ void OnigashimaScene::DefineUI()
     Hud().ShowGaugeWhen("BossHP", [this] { return mMaxHp > 0 && !mWon && !mFinished; });
 }
 
-// 一撃で閾値を越えても撃破扱いにせず、次のフェーズへ渡す。
-void OnigashimaScene::StopAtHalf(toy::kit::Character& boss, const char* signal)
-{
-    const int half = boss.GetStatus()->maxHp / 2;
-    toy::kit::health::SetMinimumHP(boss, half);
-    boss.OnDamaged().Connect([this, &boss, signal, half](const toy::kit::DamageEvent& hit)
-    {
-        if (hit.remainingHp == half)
-        {
-            PlayParticle("ShadowBurst", boss.GetPosition(), 2.f);
-            EmitSignal(signal);
-        }
-    });
-}
-
 void OnigashimaScene::SpawnCharacters()
 {
     using namespace toy::kit;
@@ -446,26 +431,22 @@ void OnigashimaScene::SpawnCharacters()
         });
         OnEnemySpawned("Calamity", [this](Character& boss)
         {
-            mArenaBoss = boss.GetTargetHandle();
             // 変身後の演出だけに引き継ぎ、浄化以降の基準点は動かさない。
-            boss.OnDamaged().Connect([this, &boss](const DamageEvent& hit)
+            StopAtHealth(boss, boss.GetStatus()->maxHp / 2, [this](Character& body)
             {
-                if (!mHasTransformPose && hit.remainingHp == boss.GetStatus()->maxHp / 2)
-                {
-                    mTransformOrigin = boss.GetPosition();
-                    mTransformRotation = boss.GetRotation();
-                    mHasTransformPose = true;
-                }
+                mTransformOrigin = body.GetPosition();
+                mTransformRotation = body.GetRotation();
+                mHasTransformPose = true;
+                PlayParticle("ShadowBurst", mTransformOrigin, 2.f);
+                EmitSignal("OniTaiji.CalamityHalf");
             });
-            StopAtHalf(boss, "OniTaiji.CalamityHalf");
-            TrackBoss(boss);
+            mBossEncounter.Track(boss);
             BindBossGauge("IslandAltarBattle", "災い");
             toy::kit::FaceTowardPointXZ(boss, mPlayer->GetPosition());
             PlayParticle("ShadowBurst", boss.GetPosition(), 2.f);
         });
         OnEnemySpawned("CalamityAwakened", [this](Character& boss)
         {
-            mArenaBoss = boss.GetTargetHandle();
             boss.OnDamaged().Connect([this, &boss](const DamageEvent& hit)
             {
                 if (hit.remainingHp == 0)
@@ -474,7 +455,7 @@ void OnigashimaScene::SpawnCharacters()
                 }
             });
             boss.SetInt("hp", boss.GetStatus()->maxHp / 2);
-            TrackBoss(boss);
+            mBossEncounter.Track(boss);
             BindBossGauge("IslandAltarAwakened", "災い・第二形態");
             if (mHasTransformPose)
             {
@@ -488,7 +469,7 @@ void OnigashimaScene::SpawnCharacters()
         });
         OnEnemySpawned("MagakageClone", [this](Character& clone)
         {
-            mClones.push_back(clone.GetTargetHandle());
+            mClones.Track(clone);
             if (auto* skin = clone.GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>())
             {
                 DressShadow(*skin);
@@ -514,10 +495,13 @@ void OnigashimaScene::SpawnCharacters()
             }
             else
             {
-                StopAtHalf(boss, "OniTaiji.ShadowSplit");
+                StopAtHealth(boss, boss.GetStatus()->maxHp / 2, [this](Character& body)
+                {
+                    PlayParticle("ShadowBurst", body.GetPosition(), 2.f);
+                    EmitSignal("OniTaiji.ShadowSplit");
+                });
             }
-            mArenaBoss = boss.GetTargetHandle();
-            TrackBoss(boss);
+            mBossEncounter.Track(boss);
             BindBossGauge(Phases().Current(), "禍影・桃太郎");
             if (auto* skin = boss.GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>())
             {
@@ -527,7 +511,7 @@ void OnigashimaScene::SpawnCharacters()
         });
         OnEnemySpawned("MasterBoss", [this](Character& boss)
         {
-            TrackBoss(boss);
+            mBossEncounter.Track(boss);
             toy::kit::FaceTowardPointXZ(boss, mPlayer->GetPosition());
         });
         OnEnemySpawned("ShadowBeast", [this](Character& enemy)
@@ -543,7 +527,7 @@ void OnigashimaScene::SpawnCharacters()
         if (const auto status = boss.GetStatus())
         {
             AssembleAtGate(true);
-            TrackBoss(boss);
+            mBossEncounter.Track(boss);
             mHp = status->hp;
             mMaxHp = status->maxHp;
             mCheckpoint.Capture(*bag);
@@ -552,14 +536,14 @@ void OnigashimaScene::SpawnCharacters()
     });
     ConnectSlot(Events::Status::HPChanged, [this](const Event& event)
     {
-        if (IsBoss(event))
+        if (mBossEncounter.Matches(event.source))
         {
             mHp = static_cast<int>(std::get<std::int64_t>(event.payload.at("currentHp")));
         }
     });
     ConnectSlot(Events::Character::Died, [this](const Event& event)
     {
-        mWon |= IsBoss(event);
+        mWon |= mBossEncounter.Matches(event.source);
     });
 }
 

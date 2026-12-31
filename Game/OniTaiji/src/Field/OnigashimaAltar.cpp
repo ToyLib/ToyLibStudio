@@ -151,7 +151,7 @@ void OnigashimaScene::UpdateAltar(float dt)
     {
         // 戦闘用の師匠が一礼して退場するまで、会話用の師匠を重ねない。
         mDelay += dt;
-        if (mDelay >= 1.5f && BossHasLeft())
+        if (mDelay >= 1.5f && mBossEncounter.HasLeft())
         {
             AssembleOnTrail();
             EmitSignal("OniTaiji.MasterYields");

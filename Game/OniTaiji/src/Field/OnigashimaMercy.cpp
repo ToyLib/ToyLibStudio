@@ -244,7 +244,7 @@ void OnigashimaScene::UpdateMercy(float dt)
     {
         mPlayer->CancelAttack();
         mPlayer->ReleaseTarget();
-        if (auto* defeated = mArenaBoss.Resolve())
+        if (auto* defeated = mBossEncounter.Resolve())
         {
             defeated->SetVisible(false);
         }

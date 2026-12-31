@@ -1,6 +1,7 @@
 #pragma once
 
 #include "FieldScene.h"
+#include "KitGameplay/Cooldown.h"
 
 namespace onitaiji
 {
@@ -38,7 +39,7 @@ private:
     Vector3 mSurfOrigin{};
     float mTide{};
     float mLandingTime{};
-    float mSpawnDelay{};
+    toy::kit::Cooldown mSpawnDelay;
     int mRunClip{};
     std::uint64_t mCoastView{};
     bool mGathered{};

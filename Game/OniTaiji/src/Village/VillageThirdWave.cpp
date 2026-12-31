@@ -88,15 +88,6 @@ bool VillageScene::PurifyRift()
     return true;
 }
 
-int VillageScene::RemainingBeasts() const
-{
-    return static_cast<int>(std::ranges::count_if(mThirdWave.mRiftBeasts, [](const auto& handle)
-    {
-        auto* beast = handle.Resolve();
-        return beast && !beast->IsDefeated();
-    }));
-}
-
 void VillageScene::JoinDefenders()
 {
     // 再挑戦・直接開始時にも三人を揃える。
@@ -128,7 +119,7 @@ void VillageScene::UpdateThirdWave()
         }
     }
     // 浄化前の撃破数は数えず、生成済みの個体が残っているかを確認する。
-    if (phase == "VillageWave3Purified" && !mThirdWave.mRiftBeasts.empty() && RemainingBeasts() == 0)
+    if (phase == "VillageWave3Purified" && mThirdWave.mRiftBeasts.TryClear())
     {
         EmitSignal("OniTaiji.PackDefeated");
     }

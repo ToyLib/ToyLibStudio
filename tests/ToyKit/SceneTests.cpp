@@ -1,3 +1,5 @@
+#include "KitEncounter/EnemyWave.h"
+#include "KitEncounter/BossEncounter.h"
 #include "KitParty/PartyRoster.h"
 #include "KitParty/PartyDeployment.h"
 #include "KitCutscene/Cutscene.h"
@@ -1050,6 +1052,39 @@ void SceneActorLifetime()
     CHECK(manager->GetCount() == 1 && other.Resolve());
 }
 
+void EncounterLifecycle()
+{
+    toy::Application app;
+    EnemyWave wave;
+    CHECK(!wave.TryClear());
+    Body first(app), second(app);
+    CHECK(wave.Track(first) && !wave.Track(first));
+    CHECK(wave.Track(second) && wave.Remaining() == 2);
+    first.defeated = true;
+    CHECK(wave.Remaining() == 1 && !wave.TryClear());
+    second.defeated = true;
+    CHECK(wave.Remaining() == 0);
+    // 補充が止まるまでは、全滅した次のフレームにも増援を登録できる。
+    {
+        Body reinforcement(app);
+        CHECK(wave.Track(reinforcement));
+        CHECK(wave.Members().size() == 1 && wave.Remaining() == 1);
+        CHECK(!wave.TryClear());
+    }
+    CHECK(wave.TryClear() && !wave.TryClear());
+    Body next(app);
+    CHECK(!wave.Track(next));
+    wave.Reset();
+    CHECK(!wave.TryClear() && wave.Track(next));
+
+    BossEncounter boss;
+    CHECK(!boss.Matches({}) && boss.HasLeft());
+    CHECK(!boss.MissingFor(.5f, 1.f));
+    CHECK(boss.MissingFor(.5f, 1.f));
+    boss.Reset();
+    CHECK(!boss.MissingFor(.5f, 1.f));
+}
+
 void PartyLifecycle()
 {
     PartyRoster<std::string> roster;
@@ -1465,6 +1500,7 @@ void RunSceneTests()
     PhaseNPCs(true);
     ManagedPlayer();
     SceneActorLifetime();
+    EncounterLifecycle();
     PartyLifecycle();
     CutsceneLifecycle();
     DialogueShotLifecycle();

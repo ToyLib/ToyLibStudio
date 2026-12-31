@@ -223,7 +223,7 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "VillageWave3Purified")
         {
-            return "村防衛戦　第三波　発生源を浄化した！　残り " + std::to_string(RemainingBeasts()) + " 体";
+            return "村防衛戦　第三波　発生源を浄化した！　残り " + std::to_string(mThirdWave.mRiftBeasts.Remaining()) + " 体";
         }
         if (phase == "ThirdWaveCleared")
         {

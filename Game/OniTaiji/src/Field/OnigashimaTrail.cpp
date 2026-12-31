@@ -63,7 +63,7 @@ std::string OnigashimaScene::TrailObjective() const
     }
     if (phase.starts_with("IslandAltarFinal"))
     {
-        if (const auto* boss = dynamic_cast<const toy::kit::Character*>(mArenaBoss.Resolve()))
+        if (const auto* boss = mBossEncounter.Resolve())
         {
             const int cast = boss->GetInt(magakage::kCasting).value_or(0);
             if (cast > 0 && cast <= static_cast<int>(magakage::kSpells.size()))
@@ -80,7 +80,7 @@ std::string OnigashimaScene::TrailObjective() const
     }
     if (phase == "IslandAltarAwakened")
     {
-        if (const auto* boss = dynamic_cast<const toy::kit::Character*>(mArenaBoss.Resolve()))
+        if (const auto* boss = mBossEncounter.Resolve())
         {
             const int attack = boss->GetInt("OniTaiji.CalamityAttack").value_or(0);
             if (attack == 1)
@@ -209,8 +209,8 @@ void OnigashimaScene::UpdateIslandTrail(float dt)
         constexpr float kPartyClearance = 4.5f;
         constexpr float kBossClearance = 5.5f;
         keepInCourt(mPlayer, kPartyClearance);
-        keepInCourt(mArenaBoss.Resolve(), kBossClearance);
-        for (const auto& clone : mClones)
+        keepInCourt(mBossEncounter.Resolve(), kBossClearance);
+        for (const auto& clone : mClones.Members())
         {
             keepInCourt(clone.Resolve(), kPartyClearance);
         }
@@ -242,7 +242,7 @@ void OnigashimaScene::UpdateIslandTrail(float dt)
             mCheckpoint.Capture(*bag);
             if (phase == "IslandAltarFinalReturn")
             {
-                mClones.clear();
+                mClones.Reset();
                 mHintTime = 2.5f;
                 mPeachHint = "犬丸「分身は全部消えたよ！　あれが本物だ！」";
                 sound::kShadowRevive.Play(GetApp());

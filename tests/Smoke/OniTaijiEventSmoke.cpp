@@ -1,3 +1,4 @@
+#include "KitEncounter/BossEncounter.h"
 #include "KitParty/PartyTarget.h"
 #include "Animation/AnimationPlayer.h"
 #include "Graphics/Effect/ParticleComponent.h"
@@ -2069,6 +2070,18 @@ int main(int argc, char** argv)
         CHECK(app.GetAudioSystem()->GetStats().scene.file == "ActBoss.ogg");
         auto* calamity = dynamic_cast<Character*>(enemies().front().Resolve());
         CHECK(calamity && calamity->DefinitionId() == "Calamity");
+        toy::kit::BossEncounter trackedCalamity;
+        trackedCalamity.Track(*calamity);
+        toy::kit::EventSource source;
+        source.definitionId = calamity->DefinitionId();
+        source.instanceId = calamity->GetTargetHandle().InstanceId();
+        CHECK(trackedCalamity.Matches(source) && !trackedCalamity.MissingFor(3.f, 2.f));
+        auto otherSource = source;
+        ++otherSource.instanceId;
+        CHECK(!trackedCalamity.Matches(otherSource));
+        otherSource = source;
+        otherSource.definitionId = "Other";
+        CHECK(!trackedCalamity.Matches(otherSource));
         int slams{};
         int clawHits{};
         auto hits = calamity->OnAttackHit().Subscribe([&](const auto&) { ++clawHits; });
@@ -2116,6 +2129,7 @@ int main(int argc, char** argv)
         step();
         CHECK(island->Phases().Current() == "IslandAltarTransform" && !island->AllowsPause());
         CHECK(enemies().empty() && island->PlacedPrefab("UnfoldingCalamity").Resolve());
+        CHECK(trackedCalamity.Matches(source));
         CHECK((island->PlacedPrefab("UnfoldingCalamity").Resolve()->GetPosition() - transformPoint).Length() < .25f);
         CHECK((island->PlacedPrefab("UnfoldingCalamity").Resolve()->GetForward() - transformForward).Length() < .01f);
         CHECK(app.GetCameraManager()->HasTemporaryView() && !gauge->IsVisible());

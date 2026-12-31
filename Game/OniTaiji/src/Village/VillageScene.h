@@ -2,6 +2,8 @@
 
 #include "../Field/FieldScene.h"
 #include "KitParty/PartyDeployment.h"
+#include "KitEncounter/EnemyWave.h"
+#include "KitGameplay/Cooldown.h"
 #include <array>
 
 namespace onitaiji
@@ -58,7 +60,7 @@ private:
     struct ThirdWaveState
     {
         std::uint64_t mView{};
-        std::vector<toy::kit::TargetHandle> mRiftBeasts;
+        toy::kit::EnemyWave mRiftBeasts;
         float mArrivalTime{};
         int mMonkeyRun{}, mMonkeyIdle{};
         bool mThirdReady{};
@@ -83,7 +85,7 @@ private:
         int mDarkRows{-1};
         bool mShadowFallen{};
         int mBeastCount{};
-        float mShadowSoundDelay{};
+        toy::kit::Cooldown mShadowSoundDelay;
         toy::kit::TargetHandle mBeast;
     };
     DefenseState mDefense{};
@@ -247,7 +249,6 @@ private:
     bool CanTravel() const override;
     bool IsBattlePhase() const override;
     bool PurifyRift();
-    int RemainingBeasts() const;
     bool RevealPack();
     static constexpr float kPackRadius{4.5f};
     Vector3 PackCenter() const;
