@@ -311,7 +311,7 @@ void HudEditor::ImageInspector(HudSlotDesc& slot)
     {
         Changed();
     }
-    ImGui::SetItemTooltip("%s", Tr("Larger values draw in front. OniTaiji's gauges use 90 to 93."));
+    ImGui::SetItemTooltip("%s", Tr("Larger values draw in front of lower layers."));
     std::string source = Tr("Texture");
     if (!slot.capturePreset.empty())
     {

@@ -58,7 +58,7 @@ private:
     bool showNames{true};
     bool showSample{true};
     int samplePages{-1};
-    std::string sampleText{"師匠「桃太郎、北の雪原に鬼の足跡があったぞ。\n吹雪で消えてしまう前に追うのじゃ」"};
+    std::string sampleText{"案内人「この先に分かれ道があります。\n右の道を進むと、村に着きますよ」"};
     int newType{1};
     std::optional<HudDrag> drag;
 

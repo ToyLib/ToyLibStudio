@@ -512,7 +512,7 @@
 {"LIVE", "実行中"},
 {"LOOK AT  /  Actor", "注視先  /  登場人物"},
 {"Label", "表示名"},
-{"Larger values draw in front. OniTaiji's gauges use 90 to 93.", "大きい値ほど手前に表示します。鬼退治のゲージは 90 ～ 93 です。"},
+{"Larger values draw in front of lower layers.", "大きい値ほど手前に表示します。"},
 {"Larger values put waves closer together.", "大きくするほど波の間隔が狭くなります。"},
 {"Layout *", "配置 *"},
 {"Layout", "配置"},
