@@ -26,6 +26,11 @@ private:
     PeachSlots PhasePeaches() const override;
     void UpdateLanding(float dt);
     void GatherParty();
+    bool NearPier() const;
+    void UpdateDeparture(float dt);
+    static constexpr float kSailingDuration{9.f};
+    float mDepartureTime{};
+    bool mBoarded{};
     void OnLayoutLoaded() override;
     void OnCharactersPlaced() override;
     void BindObjectiveText() override;
@@ -35,7 +40,7 @@ private:
     float mLandingTime{};
     float mSpawnDelay{};
     int mRunClip{};
-    std::uint64_t mLandingView{};
+    std::uint64_t mCoastView{};
     bool mGathered{};
 };
 

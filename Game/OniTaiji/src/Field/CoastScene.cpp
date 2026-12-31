@@ -59,7 +59,17 @@ void CoastScene::BindObjectiveText()
         const auto& phase = Phases().Current();
         if (phase == "ShoreClear")
         {
-            return "黒潮の浜　影の軍勢を撃退した！　犬丸「桃太郎、舟も無事だよ！」";
+            return NearPier() ? "黒潮の浜　A　舟を調べる" :
+                "黒潮の浜　影の軍勢を撃退した！　桟橋の舟を調べよう";
+        }
+        if (phase == "Sailing")
+        {
+            if (mDepartureTime < 3.f)
+            {
+                return "犬丸「みんな乗ったよ、桃太郎！」";
+            }
+            return mDepartureTime < kSailingDuration ? "桃太郎「行こう、鬼ヶ島へ！　お爺さんを迎えに！」" :
+                "第三幕　鬼ヶ島へ";
         }
         if (IsBattlePhase())
         {
@@ -99,10 +109,13 @@ void CoastScene::Update(float dt)
         return;
     }
     const auto& phase = Phases().Current();
-    if (phase == "Shore")
+    if (phase == "Sailing")
     {
-        const auto* pier = FindMarker("Pier");
-        if (pier && toy::kit::NearXZ(mPlayer->GetPosition(), pier->position, 3.f))
+        UpdateDeparture(dt);
+    }
+    else if (phase == "Shore")
+    {
+        if (NearPier())
         {
             EmitSignal("OniTaiji.CoastAlarm");
         }
@@ -141,12 +154,21 @@ FieldScene::PeachSlots CoastScene::PhasePeaches() const
 
 bool CoastScene::AllowsPause() const
 {
-    return Phases().Current() != "BlackTide" && FieldScene::AllowsPause();
+    const auto& phase = Phases().Current();
+    return phase != "BlackTide" && (phase != "Sailing" || mDepartureTime >= kSailingDuration) &&
+        FieldScene::AllowsPause();
 }
 
 void CoastScene::ProcessInput(const toy::InputState& input)
 {
-    if (Phases().Current() == "BlackTide")
+    const auto& phase = Phases().Current();
+    const bool board = phase == "ShoreClear" && NearPier() &&
+        input.Pressed(toy::Button::A) && !input.Down(toy::Button::L2);
+    if (board)
+    {
+        EmitSignal("OniTaiji.BoardBoat");
+    }
+    if (board || phase == "BlackTide" || phase == "Sailing")
     {
         BlockCommandInput();
         ProcessPlayerInput({}, false);
@@ -185,14 +207,14 @@ void CoastScene::UpdateLanding(float dt)
     if (previous == 0.f)
     {
         sound::kGrowl.Play(GetApp());
-        mLandingView = camera->BeginTemporaryView(Vector3(-4, 3, 3), Vector3(0, 1, -14), .85f);
+        mCoastView = camera->BeginTemporaryView(Vector3(-4, 3, 3), Vector3(0, 1, -14), .85f);
     }
     if (previous < 3.f && mLandingTime >= 3.f)
     {
         sound::kDarkMist.Play(GetApp());
-        if (mLandingView)
+        if (mCoastView)
         {
-            camera->RetargetTemporaryView(mLandingView, Vector3(0, 5, 9), Vector3(0, 1, -4), 2.5f);
+            camera->RetargetTemporaryView(mCoastView, Vector3(0, 5, 9), Vector3(0, 1, -4), 2.5f);
         }
     }
     // 沖から走る演者を、波打ち際で当たり判定のある第一陣に引き継ぐ。
@@ -225,27 +247,114 @@ void CoastScene::UpdateLanding(float dt)
             PlayParticle("ShadowWave", Vector3(x, 0, -14), .65f);
         }
     }
-    if (mLandingView)
+    if (mCoastView)
     {
-        camera->UpdateTemporaryView(mLandingView, dt);
+        camera->UpdateTemporaryView(mCoastView, dt);
     }
     if (mLandingTime >= 6.f && !mGathered)
     {
         GatherParty();
-        if (mLandingView)
+        if (mCoastView)
         {
-            camera->CancelTemporaryView(mLandingView);
-            mLandingView = 0;
+            camera->CancelTemporaryView(mCoastView);
+            mCoastView = 0;
         }
         EmitSignal("OniTaiji.ShadowsLanded");
     }
 }
 
+bool CoastScene::NearPier() const
+{
+    const auto* pier = FindMarker("Pier");
+    return mPlayer && pier && toy::kit::NearXZ(mPlayer->GetPosition(), pier->position, 3.f);
+}
+
+void CoastScene::UpdateDeparture(float dt)
+{
+    auto* boat = PlacedActor("CoastBoat").Resolve();
+    const auto* horizon = FindMarker("Horizon");
+    if (!boat || !horizon)
+    {
+        return;
+    }
+    auto* camera = GetApp()->GetCameraManager();
+    if (!mBoarded)
+    {
+        // 戦闘不能の仲間も、浜を離れる前に合流させる。
+        for (const auto& item : GetSceneLayoutDesc()->companions)
+        {
+            auto* member = PlacedPrefab(item.targetId).Resolve();
+            if (!member || member->IsDefeated())
+            {
+                Companions().at(item.type)(item);
+            }
+        }
+        ApplyNameBoardDistance({.maxDistance = 1.f});
+        mCoastView = camera->BeginTemporaryView(mBoatOrigin + Vector3(8, 5, 5),
+            mBoatOrigin + Vector3(0, 1.6f, 0), 0.f);
+    }
+    const float previous = mDepartureTime;
+    mDepartureTime = std::min(kSailingDuration, mDepartureTime + dt);
+    constexpr float kCastOff = 3.f;
+    constexpr float kWideShot = 5.f;
+    if (previous < kCastOff && mDepartureTime >= kCastOff && mCoastView)
+    {
+        camera->RetargetTemporaryView(mCoastView, mBoatOrigin + Vector3(-1, 5, 9),
+            mBoatOrigin + Vector3(1, 1, -3), kWideShot - kCastOff);
+    }
+    if (previous < kWideShot && mDepartureTime >= kWideShot && mCoastView)
+    {
+        camera->RetargetTemporaryView(mCoastView, mBoatOrigin + Vector3(-1, 5, 1),
+            horizon->position - Vector3(0, 4, 0), kSailingDuration - kWideShot);
+    }
+
+    // 桟橋を離れながら船首を光の柱へ向け、船体の揺れを乗員にも反映する。
+    const float t = std::max(0.f, mDepartureTime - kCastOff) / (kSailingDuration - kCastOff);
+    const auto course = horizon->position - mBoatOrigin;
+    const float yaw = std::atan2(course.x, -course.z);
+    const auto forward = Vector3(std::sin(yaw), 0, -std::cos(yaw));
+    const auto origin = boat->GetPosition() + forward * (22.f * t * t * (2.f - t));
+    const auto rotation = Quaternion::Concatenate(boat->GetRotation(),
+        Quaternion(Vector3::UnitY, -yaw * std::min(1.f, t * 3.f)));
+    boat->SetPosition(origin);
+    boat->SetRotation(rotation);
+    auto seat = [&](toy::kit::Character& rider, Vector3 offset)
+    {
+        if (!mBoarded)
+        {
+            rider.SetMovable(false);
+            rider.SetCollisionEnabled(false);
+            rider.SetPositionBoundsXZ(Vector3(-17, 0, -50), Vector3(17, 0, 22));
+            if (auto* gravity = rider.Gravity())
+            {
+                gravity->SetTickEnabled(false);
+            }
+        }
+        rider.SetPosition(origin + Vector3::Transform(offset, rotation));
+        toy::kit::FaceTowardPointXZ(rider, rider.GetPosition() + forward);
+    };
+    seat(*mPlayer, Vector3(0, .83f, -1.71f));
+    for (const auto& guardian : kGuardians)
+    {
+        if (auto* ally = dynamic_cast<toy::kit::Character*>(PlacedPrefab(guardian.companion).Resolve()))
+        {
+            const auto offset = guardian.id == Guardian::Hisui ? Vector3(0, 2.7f, 1.9f) :
+                Vector3(guardian.id == Guardian::Inumaru ? -.68f : .68f, .34f, .85f);
+            seat(*ally, offset);
+        }
+    }
+    mBoarded = true;
+    if (mCoastView)
+    {
+        camera->UpdateTemporaryView(mCoastView, dt);
+    }
+}
+
 void CoastScene::UnloadScene()
 {
-    if (mLandingView)
+    if (mCoastView)
     {
-        GetApp()->GetCameraManager()->CancelTemporaryView(mLandingView);
+        GetApp()->GetCameraManager()->CancelTemporaryView(mCoastView);
     }
     FieldScene::UnloadScene();
 }

@@ -39,6 +39,11 @@
       ]
     },
     "ShoreClear": {
+      "transitions": [{"event": "OniTaiji.BoardBoat", "next": "Sailing"}],
+      "time": {"hour": 7, "minute": 0},
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Onigashima.ogg", "volume": 0.1, "fadeInSec": 1.2}
+    },
+    "Sailing": {
       "time": {"hour": 7, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Onigashima.ogg", "volume": 0.1, "fadeInSec": 1.2}
     }

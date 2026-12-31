@@ -1128,15 +1128,44 @@ int main(int argc, char** argv)
         }
         CHECK(coast->Phases().Current() == "ShoreClear" && enemies().empty());
         CHECK(!hero->IsDefeated() && app.GetAudioSystem()->GetStats().scene.file == "Onigashima.ogg");
-        hero->SetPosition(pier);
-        for (int i = 0; i < 30; ++i)
+        hero->SetPosition(Vector3(0, 0, 7));
+        confirm();
+        CHECK(coast->Phases().Current() == "ShoreClear");
+        for (int i = 0; i < 150 && (hero->GetPosition() - pier).Length() > 1.f; ++i)
         {
+            hero->WalkToward(pier, 7.f, stepTime);
             step();
         }
+        step();
+        CHECK((hero->GetPosition() - pier).Length() < 2.f);
         CHECK(coast->Phases().Current() == "ShoreClear" && enemies().empty());
+        CHECK(coast->Hud().Text("Objective")->GetText().find("舟を調べる") != std::string::npos);
+        step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::A}));
+        CHECK(coast->Phases().Current() == "ShoreClear");
+        if (mode == "--dawn")
+        {
+            coast->PlacedPrefab("InumaruCompanion").Resolve()->ReceiveHit({{"damage", 10000}});
+            step();
+            CHECK(coast->PartyMembers().size() < 4);
+        }
+        const auto dock = boat->GetPosition();
+        confirm();
+        CHECK(coast->Phases().Current() == "Sailing" && !coast->AllowsPause());
+        CHECK(app.GetCameraManager()->HasTemporaryView());
+        for (int i = 0; i < 210; ++i)
+        {
+            step();
+            CHECK(coast->PartyMembers().size() == 4);
+            for (auto rider : coast->PartyMembers())
+            {
+                CHECK((rider.Resolve()->GetPosition() - boat->GetPosition()).Length() < 4.f);
+            }
+        }
+        CHECK(coast->AllowsPause() && boat->GetPosition().z < dock.z - 20.f);
+        CHECK(boat->GetPosition().x > dock.x && enemies().empty());
         app.Shutdown();
         fs::remove_all(temp);
-        std::cout << "Village dawn departure passed" << std::endl;
+        std::cout << "Village dawn and coast departure passed" << std::endl;
         return 0;
     }
     if (invalidVillage)
