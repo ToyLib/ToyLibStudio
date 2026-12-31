@@ -181,6 +181,16 @@ private:
     toy::SpriteComponent* mCurtain{};
     void SetCurtain(float alpha, Vector3 color);
     void UpdateCredits();
+    void UpdateSpring(float dt);
+    struct Spring
+    {
+        toy::ActorHandle mChild{};
+        std::array<toy::ActorHandle, 2> mFeet{};
+        toy::ActorHandle mTray{};
+        std::array<toy::ActorHandle, 2> mCups{};
+        std::array<toy::ActorHandle, 30> mPetals{};
+    };
+    Spring mSpring{};
     void ClearCreditSet();
     toy::Actor* AddScenery(const std::string& path, Vector3 position, float scale = 1.f);
     struct Credits

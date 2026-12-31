@@ -157,6 +157,37 @@ std::string VillageScene::FinaleLine() const
             return "桃太郎「きみの名前は――」";
         }
     }
+    if (mFinalPhase == "VillageReturnFinalSpring")
+    {
+        if (mFinalTime < 3.2f)
+        {
+            return "数年後　　春";
+        }
+        if (mFinalTime < 7.8f)
+        {
+            return "鬼の子「桃太郎兄ちゃん！　今日もお稽古しよう！」";
+        }
+        if (mFinalTime < 11.4f)
+        {
+            return "桃太郎「よーし。じゃあ、まずは何からだっけ？」";
+        }
+        if (mFinalTime < 15.1f)
+        {
+            return "鬼の子「転んだときの、起き上がり方！」";
+        }
+        if (mFinalTime < 18.4f)
+        {
+            return "犬丸「ぼくも、まぜてー！」";
+        }
+        if (mFinalTime < 23.4f)
+        {
+            return {};
+        }
+        if (mFinalTime < 27.8f)
+        {
+            return "お婆さん「みんな、きびだんごができたよ！」";
+        }
+    }
     return {};
 }
 

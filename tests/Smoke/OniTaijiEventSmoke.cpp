@@ -731,6 +731,11 @@ int main(int argc, char** argv)
         advance(80);
         CHECK(home->Phases().Current() == "VillageReturnFinalCredits");
         CHECK(home->PlacedPrefab("InumaruCompanion").Resolve()->GetPosition().y > 100.f);
+        advance(845);
+        CHECK(home->Phases().Current() == "VillageReturnFinalSpring");
+        CHECK(!visible("SwaddledBaby") && !visible("LittleHorns"));
+        advance(75);
+        CHECK(home->Hud().Text("Objective")->GetText().find("お稽古") != std::string::npos);
     };
     if (mode == "--mercy")
     {

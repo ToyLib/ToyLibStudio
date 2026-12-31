@@ -283,6 +283,12 @@ void VillageScene::UpdatePeachHome(float dt)
     {
         panel->SetVisible(false);
     }
+    if (Phases().Current() == "VillageReturnFinalSpring")
+    {
+        UpdateSpring(dt);
+        camera->UpdateTemporaryView(mDeparture.mView, dt);
+        return;
+    }
     const bool finale = Phases().Current().starts_with("VillageReturnFinal");
     const bool newborn = finale || Phases().Current() == "VillageReturnNewborn";
     if (newborn && mPeachHomeTime == 0.f)

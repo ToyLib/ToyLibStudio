@@ -143,6 +143,12 @@
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "ReturningMaster": "Present"}
     },
     "VillageReturnFinalCredits": {
+      "transitions": [{"event": "OniTaiji.YearsLater", "next": "VillageReturnFinalSpring"}],
+      "time": {"hour": 6, "minute": 30},
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Theme/MainTheme.ogg", "volume": 0.12, "fadeInSec": 1.2},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present", "ReturningMaster": "Present", "InumaruCompanion": "Present", "FlyingHisui": "Present", "RunningSarukichi": "Present"}
+    },
+    "VillageReturnFinalSpring": {
       "time": {"hour": 6, "minute": 30},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Theme/MainTheme.ogg", "volume": 0.12, "fadeInSec": 1.2},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "ReturningMaster": "Present", "InumaruCompanion": "Present", "FlyingHisui": "Present", "RunningSarukichi": "Present"}

@@ -233,6 +233,10 @@ void VillageScene::UpdateCredits()
     const float y = ui.virtualH * (.83f - .58f * t);
     mCredits.mRole->GetOwner()->SetPosition(Vector3(x, y - 32.f, 0));
     mCredits.mName->GetOwner()->SetPosition(Vector3(x, y + 6.f, 0));
+    if (mFinalTime >= kShotSeconds * kRoll.size())
+    {
+        EmitSignal("OniTaiji.YearsLater");
+    }
     SetCurtain(std::clamp(1.f - std::min(t, 1.f - t) * 8.f, 0.f, 1.f), index == 0 && t < .5f ? Vector3::One : Vector3::Zero);
 }
 } // namespace onitaiji
