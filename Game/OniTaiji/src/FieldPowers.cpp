@@ -148,12 +148,47 @@ bool FieldScene::PrepareSeal()
     return true;
 }
 
-bool FieldScene::CanUsePeaches()
+FieldScene::PeachSlots FieldScene::AvailablePeaches() const
 {
+    if (!mPlayer || mPlayer->IsDefeated() || !mProgress->PeachPowersUnlocked())
+    {
+        return {};
+    }
     const auto& phase = Phases().Current();
-    return mPlayer && !mPlayer->IsDefeated() && mProgress->PeachPowersUnlocked() &&
-        (phase == "PeachPowers" || phase == "SealPurified" ||
-         phase.starts_with("VillageWave") || (mGuardian && phase == "Revisit"));
+    if (phase == "GrandmotherFound" || phase == "VillageWave1" ||
+        phase == "VillageWave3Purified" || phase == "VillageWaveBoss")
+    {
+        return {true, false, false};
+    }
+    if (phase == "GrandmotherHealed")
+    {
+        return {false, true, false};
+    }
+    if (phase.starts_with("VillageWave2"))
+    {
+        return {true, true, false};
+    }
+    if (phase == "VillageWave3")
+    {
+        return {true, false, true};
+    }
+    if (phase == "PeachPowers" || phase == "SealPurified" || (mGuardian && phase == "Revisit"))
+    {
+        return {true, true, true};
+    }
+    return {};
+}
+
+bool FieldScene::CanUsePeaches() const
+{
+    return std::ranges::any_of(AvailablePeaches(), [](bool enabled) { return enabled; });
+}
+
+bool FieldScene::PeachPressed(const toy::InputState& input, toy::Button button) const
+{
+    const auto key = std::ranges::find(kPowerKeys, button);
+    return key != kPowerKeys.end() && input.Down(toy::Button::L2) && input.Pressed(button) &&
+        AvailablePeaches()[key - kPowerKeys.begin()];
 }
 
 void FieldScene::OnSealPurified()
@@ -315,8 +350,8 @@ void FieldScene::UpdatePeachPowers(float dt)
 
 void FieldScene::UsePeach(const toy::InputState& input)
 {
-    const auto key = std::ranges::find_if(kPowerKeys, [&](auto button) { return input.Pressed(button); });
-    if (key == kPowerKeys.end() || ((Phases().Current() == "VillageWave1" || Phases().Current() == "VillageWaveBoss") && *key != toy::Button::DPadLeft))
+    const auto key = std::ranges::find_if(kPowerKeys, [&](auto button) { return PeachPressed(input, button); });
+    if (key == kPowerKeys.end())
     {
         return;
     }

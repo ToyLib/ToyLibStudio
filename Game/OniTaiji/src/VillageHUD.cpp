@@ -38,9 +38,14 @@ void VillageScene::BindObjectiveText()
         {
             return {};
         }
+        const auto enabled = AvailablePeaches();
         std::string keys{"L2＋ "};
         for (std::size_t i = 0; i < kPowerNames.size(); ++i)
         {
+            if (!enabled[i])
+            {
+                continue;
+            }
             keys += kPowerNames[i];
             if (mCooldowns[i] > 0.f)
             {

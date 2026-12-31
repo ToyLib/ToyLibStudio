@@ -45,7 +45,7 @@ private:
     void BindGuardian();
     void BindObjectiveHUD();
     void OnCharactersPlaced() override;
-    bool CanUsePeaches();
+    bool CanUsePeaches() const;
     void UpdatePeachPowers(float dt);
     bool ShowGuardian();
     bool mResonancePending{};
@@ -67,6 +67,9 @@ private:
 
 protected:
     void PreparePhaseStart(const std::string& phase) override;
+    using PeachSlots = std::array<bool, 3>;
+    PeachSlots AvailablePeaches() const;
+    bool PeachPressed(const toy::InputState& input, toy::Button button) const;
     bool mDirectStart{};
     bool PrepareSeal();
     virtual void OnSealPurified();

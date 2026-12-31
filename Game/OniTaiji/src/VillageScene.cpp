@@ -304,8 +304,7 @@ void VillageScene::OnCharactersPlaced()
 void VillageScene::ProcessInput(const toy::InputState& input)
 {
     const auto& phase = Phases().Current();
-    if (phase == "GrandmotherHealed" && (mNightView || (input.Down(toy::Button::L2) &&
-        input.Pressed(toy::Button::DPadUp) && mPlayer && !mPlayer->IsDefeated() && mProgress->PeachPowersUnlocked())))
+    if (phase == "GrandmotherHealed" && (mNightView || PeachPressed(input, toy::Button::DPadUp)))
     {
         ProcessPlayerInput({}, false);
         if (!mNightView)
@@ -322,11 +321,11 @@ void VillageScene::ProcessInput(const toy::InputState& input)
         ProcessPlayerInput({}, false);
         return;
     }
-    if (mRecoveryTime || (phase == "GrandmotherFound" && input.Down(toy::Button::L2) &&
-        input.Pressed(toy::Button::DPadLeft) && NearGrandmother()))
+    if (mRecoveryTime || (phase == "GrandmotherFound" &&
+        PeachPressed(input, toy::Button::DPadLeft)))
     {
         ProcessPlayerInput({}, false);
-        if (!mRecoveryTime)
+        if (!mRecoveryTime && NearGrandmother())
         {
             BeginRecovery();
         }
