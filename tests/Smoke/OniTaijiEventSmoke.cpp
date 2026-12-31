@@ -2107,10 +2107,11 @@ int main(int argc, char** argv)
                     CHECK(mesh->IsVisible());
                     auto* guardian = cast ? cast : dog;
                     const auto scale = guardian->GetScale();
-                    usePower(toy::Button::DPadRight);
-                    CHECK(ui->IsGamePaused() && app.GetCameraManager()->HasTemporaryView());
                     auto* model = guardian->GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>();
                     CHECK(model && model->GetLocalScale() * scale == .5f);
+                    usePower(toy::Button::DPadRight);
+                    CHECK(ui->IsGamePaused() && app.GetCameraManager()->HasTemporaryView());
+                    CHECK(guardian->GetScale() == scale);
                     CHECK(model->GetLocalScale() * guardian->GetScale() == 1.f && model->IsVisible());
                     const bool last = visited.size() == 3;
                     for (int frame = 0; frame < 240 && ui->IsGamePaused() && !app.Progress().AllPurified(); ++frame)
@@ -2142,6 +2143,7 @@ int main(int argc, char** argv)
                         CHECK(scene->Hud().Text("Objective")->GetText().find("村へ戻ろう") != std::string::npos);
                     }
                     CHECK(!ui->IsGamePaused() && !app.GetCameraManager()->HasTemporaryView());
+                    CHECK(model->GetLocalScale() * scale == .5f);
                     CHECK(guardian->GetScale() == scale && (!guest || !skin->IsVisible()));
                     const auto region = !guest ? onitaiji::Guardian::Inumaru :
                         (snow ? onitaiji::Guardian::Hisui : onitaiji::Guardian::Sarukichi);

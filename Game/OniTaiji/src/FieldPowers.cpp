@@ -207,14 +207,20 @@ bool FieldScene::ShowGuardian()
     }
     const auto previousGuardian = guardian->GetPosition();
     const auto previousHero = mPlayer->GetPosition();
-    const auto scale = guardian->GetScale();
+    const auto scale = model->GetLocalScale();
     guardian->SetPosition(spot);
     mPlayer->SetPosition(hero);
     const auto finish = [this, handle, scale, guest]()
     {
         if (auto* actor = handle.Resolve())
         {
-            actor->SetScale(scale);
+            if (auto* body = actor->GetActorHandle().Resolve())
+            {
+                if (auto* mesh = body->GetComponent<toy::SkeletalMeshComponent>())
+                {
+                    mesh->SetLocalScale(scale);
+                }
+            }
             PlayParticle(mGuardian->particle, actor->GetPosition());
             if (guest)
             {
@@ -243,7 +249,7 @@ bool FieldScene::ShowGuardian()
         return false;
     }
     // 儀式の大きさは中ボスのキャラクター定義に合わせる。
-    guardian->SetScale(mGuardianModelScale / model->GetLocalScale());
+    model->SetLocalScale(mGuardianModelScale);
     auto* light = seal->GetComponent<toy::PointLightComponent>();
     switch (mGuardian->id)
     {
