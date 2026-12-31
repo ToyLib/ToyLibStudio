@@ -127,6 +127,14 @@ Json Encode(const DirectionDesc& data)
             {
                 row["rules"]["leadInCue"] = rules.leadInCue;
             }
+            if (!rules.trackOrder.empty())
+            {
+                row["rules"]["trackOrder"] = rules.trackOrder;
+            }
+            if (!rules.gapCues.empty())
+            {
+                row["rules"]["gapCues"] = rules.gapCues;
+            }
             if (rules.sameTarget.size())
             {
                 row["rules"]["sameTarget"] = rules.sameTarget;
@@ -173,6 +181,8 @@ DirectionDesc Decode(const std::string& text)
             cut.rules.movingShots = rules.value("movingShots", cut.rules.movingShots);
             cut.rules.captions = rules.value("captions", cut.rules.captions);
             cut.rules.leadInCue = rules.value("leadInCue", cut.rules.leadInCue);
+            cut.rules.trackOrder = rules.value("trackOrder", cut.rules.trackOrder);
+            cut.rules.gapCues = rules.value("gapCues", cut.rules.gapCues);
             cut.rules.sameTarget = rules.value("sameTarget", cut.rules.sameTarget);
         }
         cut.origin = value.value("origin", std::string{});
@@ -411,6 +421,30 @@ void DirectionDocument::Validate(const DirectionDesc& data, const SceneLayoutDes
             if (targetOf(first) != targetOf(second))
             {
                 throw std::invalid_argument("Different targets: " + first + "/" + second);
+            }
+        }
+        const auto gap = [&](const std::string& before, const std::string& after)
+        {
+            targetOf(before);
+            targetOf(after);
+            const float begin = cut.Interval(before).second;
+            const float end = cut.Interval(after).first;
+            if (begin > end)
+            {
+                throw std::invalid_argument(id + " requires " + before + " before " + after);
+            }
+            return std::pair{begin, end};
+        };
+        for (const auto& [before, after] : rules.trackOrder)
+        {
+            gap(before, after);
+        }
+        for (const auto& [name, tracks] : rules.gapCues)
+        {
+            const auto [begin, end] = gap(tracks[0], tracks[1]);
+            if (!cut.cues.contains(name) || cut.cues.at(name) < begin || cut.cues.at(name) > end)
+            {
+                throw std::invalid_argument("Cue outside track gap: " + id + "/" + name);
             }
         }
         const auto checkPlacement = [&](const std::string& target, bool actor)

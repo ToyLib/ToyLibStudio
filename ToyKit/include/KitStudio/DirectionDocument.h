@@ -60,6 +60,8 @@ struct CutRules
     std::vector<std::size_t> movingShots;
     std::vector<std::string> captions;
     std::string leadInCue;
+    std::map<std::string, std::string> trackOrder;
+    std::map<std::string, std::array<std::string, 2>> gapCues;
     bool operator==(const CutRules&) const = default;
 };
 

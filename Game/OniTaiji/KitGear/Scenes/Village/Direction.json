@@ -110,7 +110,7 @@
     },
     "Peach": {
       "parallel": {"Walk": {"begin": "@0", "end": "WalkEnd", "target": "Player"}, "Show": {"begin": "WalkEnd", "end": "ShowEnd", "target": "Player"}},
-      "rules": {"shotCount": 0, "required": [], "order": ["@0", "WalkEnd", "ShowEnd", "@end"], "minTail": {}, "playerTracks": ["Walk", "Show"], "captions": ["Caption1", "Caption2", "Caption3"]},
+      "rules": {"shotCount": 0, "required": [], "order": [], "minTail": {}, "playerTracks": ["Walk", "Show"], "captions": ["Caption1", "Caption2", "Caption3"], "trackOrder": {"Walk": "Show"}},
       "shots": [
         {"eye": [4, 3.3, 8.5], "target": [0, 1.45, 0.5], "blend": 0, "duration": 4},
         {"eye": [5.65, 3.05, 2.1], "target": [0, 1.6, 4.1], "blend": 1.6, "duration": 7}
@@ -213,7 +213,7 @@
     },
     "MorningSendoff": {
       "parallel": {"Flight": {"begin": "Fly", "end": "FlyEnd", "target": "FlyingHisui"}, "Leap": {"begin": "Climb", "end": "ClimbEnd", "target": "RunningSarukichi"}, "Run": {"begin": "Run", "end": "Stop", "target": "InumaruCompanion"}, "Exit": {"begin": "Leave", "end": "@end", "target": "InumaruCompanion"}},
-      "rules": {"shotCount": 0, "required": ["Fly", "Wing", "Climb", "LookDog", "Run", "Stop", "Bark", "Leave"], "order": ["Run", "Stop", "Leave", "@end"], "minTail": {}, "npcTracks": ["Run", "Flight", "Leap", "Exit"], "sameTarget": {"Run": "Exit"}},
+      "rules": {"shotCount": 0, "required": ["Fly", "Wing", "Climb", "LookDog", "Run", "Stop", "Bark", "Leave"], "order": [], "minTail": {}, "npcTracks": ["Run", "Flight", "Leap", "Exit"], "sameTarget": {"Run": "Exit"}, "trackOrder": {"Run": "Exit"}, "gapCues": {"Bark": ["Run", "Exit"]}},
       "shots": [
         {"eye": [6.5, 4, -6], "target": [0, 1.2, -1.5], "blend": 0, "duration": 0.35},
         {"eye": [3, 3, -6.5], "target": [-4, 3.75, 3.4], "blend": 1.4, "duration": 2.65},
