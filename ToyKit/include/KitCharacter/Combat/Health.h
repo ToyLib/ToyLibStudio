@@ -16,6 +16,12 @@ inline std::optional<toy::kit::CharacterStatus> ReadStatus(const toy::IntParamet
     return toy::kit::CharacterStatus{hp, maximum, hp == 0, values.GetInt("despawnOnDeath").value_or(1) == 1};
 }
 
+// 標準の被ダメージ計算にだけ適用する。設定時に現在 HP を変えず、0 で解除する。
+inline void SetMinimumHP(Character& body, int minimum)
+{
+    body.SetInt("minimumHp", std::max(0, minimum));
+}
+
 inline void InitializeStatus(toy::kit::Character& body)
 {
     if (const auto status = body.GetStatus())
@@ -29,7 +35,11 @@ inline void InitializeStatus(toy::kit::Character& body)
         {
             const int defense = std::max(0, target.GetInt("defense").value_or(0));
             const int applied = std::max(1, damage - defense);
-            target.SetInt("hp", std::max(0, status->hp - applied));
+            const int floor = std::clamp(target.GetInt("minimumHp").value_or(0), 0, status->hp);
+            if (status->hp > floor)
+            {
+                target.SetInt("hp", std::max(floor, status->hp - applied));
+            }
         }
     });
 }

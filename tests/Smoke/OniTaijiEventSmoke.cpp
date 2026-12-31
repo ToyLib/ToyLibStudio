@@ -2081,6 +2081,11 @@ int main(int argc, char** argv)
         calamity->SetRotation(Quaternion(Vector3::UnitY, .65f));
         const auto transformForward = calamity->GetForward();
         const int half = maxHp / 2;
+        const int beforeDamage = calamity->GetStatus()->hp;
+        calamity->SetInt("defense", 3);
+        calamity->ReceiveHit({{"damage", 10}});
+        CHECK(calamity->GetStatus()->hp == beforeDamage - 7);
+        calamity->SetInt("defense", 0);
         calamity->ReceiveHit({{"damage", calamity->GetStatus()->hp - half - 1}});
         CHECK(calamity->GetStatus()->hp == half + 1);
         calamity->ReceiveHit({{"damage", mode == "--dawn" ? 1 : 10000}});
@@ -2295,6 +2300,12 @@ int main(int argc, char** argv)
         std::map<int, std::set<std::uint64_t>> projectiles;
         std::set<int> warnings;
         bool drained{}, cursed{};
+        const auto duelCenter = rival->GetPosition();
+        int incoming{};
+        auto damageTaken = rival->OnDamaged().Subscribe([&](const auto& hit)
+        {
+            incoming += hit.amount;
+        });
         auto received = hero->OnAttackReceived().Subscribe([&](const auto& hit)
         {
             cursed |= hit.parameters.GetInt("OniTaiji.PeachCurse").value_or(0) == 1;
@@ -2304,8 +2315,15 @@ int main(int argc, char** argv)
             // 一巡するまで被弾に耐え、呪印は放射線上で受ける。
             hero->SetInt("hp", 100);
             const int art = rival->GetInt("OniTaiji.ShadowArt").value_or(0);
+            if (art == 2 && rival->GetStatus()->hp == rival->GetStatus()->maxHp)
+            {
+                // 満タンだと吸命が命中しても回復量を検証できない。
+                rival->SetInt("hp", 1000);
+            }
             if (art == 4)
             {
+                // 外壁で発射が遮られないよう、十二方向弾を開けた決闘開始地点で受ける。
+                rival->SetPosition(duelCenter);
                 for (auto member : island->PartyMembers())
                 {
                     if (auto* ally = member.Resolve(); ally && ally != hero)
@@ -2321,8 +2339,10 @@ int main(int argc, char** argv)
                 rival->SetInt("hp", 1000);
             }
             const int hp = rival->GetStatus()->hp;
+            incoming = 0;
             step();
-            drained |= rival->GetStatus()->hp > hp;
+            // 同じフレームで三獣の攻撃が当たった場合も、実際の回復量を判定する。
+            drained |= rival->GetStatus()->hp + incoming > hp;
             const auto text = island->Hud().Text("Objective")->GetText();
             if (art > 0 && art <= 4 && text.starts_with(std::array{"黒炎弾", "吸命", "残響", "呪印"}[art - 1]))
             {

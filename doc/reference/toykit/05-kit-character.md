@@ -45,7 +45,9 @@ body.SetHitReceiver([](toy::kit::Character& target, const toy::IntParameters& hi
 
 `OnAttackReceived` は HP の有無を問わず通知されます。受信処理が未登録なら HP は変わりません。Kit は受信処理の前後を比較し、HP が減ったときに `OnDamaged` を通知します。個体値の直接編集は命中通知を発生させません。
 
-[OniTaiji の規則](../../../ToyKit/include/KitCharacter/Combat/Health.h) は正の `maxHp` から `hp` を初期化し、正の `damage` を引きます。`despawnOnDeath` は 0 で残留、1 で退場です。これらのキーの意味は作品が決めます。
+[標準の HP 処理](../../../ToyKit/include/KitCharacter/Combat/Health.h) は正の `maxHp` から `hp` を初期化します。正の `damage` から `defense` を引き、最低 1 のダメージを適用します。`despawnOnDeath` は 0 で残留、1 で退場です。
+
+`toy::kit::health::SetMinimumHP(body, minimum)` は標準の被ダメージ処理の下限を設定します。現在 HP より高い下限でも回復は発生しません。0 以下で解除します。直接の HP 代入や独自の被弾処理には適用されません。
 
 ゲーム中は `CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(*app.GetAssetManager()), data)` で登録済みの行動と標準プリセットを取得します。定義ルートを設定しない作品では、C++ で登録したキャラクターと標準プリセットを使います。`game_entry::ProjectData::Mount` を指定した作品では、さらに KitGear のキャラクター定義、Lua 宣言、状態グラフ、行動の差分を利用できます。Designer は `CharacterResolver::ForProject(paths, data)` に作品の `DefinitionPaths` を渡し、編集用に生成した API も照合します。
 

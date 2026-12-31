@@ -4,6 +4,7 @@
 #include "Animation/AnimationPlayer.h"
 #include "OnigashimaScene.h"
 #include "KitUI/HUD/HudWidgets.h"
+#include "KitCharacter/Combat/Health.h"
 #include "KitGameplay/MovementUtil.h"
 #include "Camera/OrbitCameraComponent.h"
 #include "Graphics/Mesh/MeshComponent.h"
@@ -400,18 +401,11 @@ void OnigashimaScene::DefineUI()
 // 一撃で閾値を越えても撃破扱いにせず、次のフェーズへ渡す。
 void OnigashimaScene::StopAtHalf(toy::kit::Character& boss, const char* signal)
 {
-    boss.SetHitReceiver([](toy::kit::Character& target, const toy::IntParameters& hit)
+    const int half = boss.GetStatus()->maxHp / 2;
+    toy::kit::health::SetMinimumHP(boss, half);
+    boss.OnDamaged().Connect([this, &boss, signal, half](const toy::kit::DamageEvent& hit)
     {
-        const auto status = target.GetStatus();
-        const int damage = hit.GetInt("damage").value_or(0);
-        if (status && damage > 0)
-        {
-            target.SetInt("hp", std::max(status->maxHp / 2, status->hp - damage));
-        }
-    });
-    boss.OnDamaged().Connect([this, &boss, signal](const toy::kit::DamageEvent& hit)
-    {
-        if (hit.remainingHp == boss.GetStatus()->maxHp / 2)
+        if (hit.remainingHp == half)
         {
             PlayParticle("ShadowBurst", boss.GetPosition(), 2.f);
             EmitSignal(signal);
