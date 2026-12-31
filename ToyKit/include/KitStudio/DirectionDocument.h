@@ -27,12 +27,23 @@ struct ShotDesc
     bool operator==(const ShotDesc&) const = default;
 };
 
+// ゲームの台本が要求する構造と時間の制約。0 件はショット数可変。
+struct CutRules
+{
+    std::size_t shotCount{};
+    std::vector<std::string> required;
+    std::vector<std::string> order;
+    std::map<std::string, float> minTail;
+    bool operator==(const CutRules&) const = default;
+};
+
 struct CutDesc
 {
     std::vector<ShotDesc> shots;
     std::map<std::string, float> cues;
     std::string origin;
     std::map<std::string, ParallelDesc> parallel;
+    CutRules rules;
     float Duration() const;
     bool operator==(const CutDesc&) const = default;
 };

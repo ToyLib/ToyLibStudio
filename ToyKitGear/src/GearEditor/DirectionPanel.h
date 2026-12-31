@@ -322,7 +322,7 @@ private:
             {
                 std::swap(shot, cut.shots[i - 1]);
             }
-            if (cut.shots.size() > 1 && ImGui::Button(Label("Remove shot")))
+            if (!cut.rules.shotCount && cut.shots.size() > 1 && ImGui::Button(Label("Remove shot")))
             {
                 cut.shots.erase(cut.shots.begin() + i);
                 ImGui::PopID();
@@ -330,7 +330,7 @@ private:
             }
             ImGui::PopID();
         }
-        if (ImGui::Button(Label("Add shot")))
+        if (!cut.rules.shotCount && ImGui::Button(Label("Add shot")))
         {
             cut.shots.emplace_back();
         }

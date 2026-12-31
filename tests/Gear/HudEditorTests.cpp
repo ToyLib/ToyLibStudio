@@ -190,6 +190,28 @@ void OniTaijiHudSettings()
     CHECK(issues.empty());
     village.Check(paths, "Village", {}, issues);
     CHECK(!issues.empty());
+    const auto rejectsCut = [&](const char* scene, const char* id, auto edit)
+    {
+        auto data = DirectionDocument(paths, scene).Baseline();
+        edit(data.cuts.at(id));
+        try
+        {
+            DirectionDocument::Validate(data);
+            CHECK(false);
+        }
+        catch (const std::invalid_argument&)
+        {
+        }
+    };
+    rejectsCut("River", "BlackDrift", [](auto& cut) { cut.cues.at("Mark") = .5f; });
+    rejectsCut("Village", "Unseal", [](auto& cut) { cut.cues.at("Risen") = 2.f; });
+    rejectsCut("Onigashima", "Rupture", [](auto& cut) { cut.cues.at("Untie") = 1.f; });
+    rejectsCut("Village", "Hisui", [](auto& cut) { cut.cues.at("Start") = cut.Duration(); });
+    rejectsCut("Coast", "Sailing", [](auto& cut) { cut.shots.resize(1); });
+    rejectsCut("Village", "FinalCredits", [](auto& cut) { cut.shots.emplace_back(); });
+    rejectsCut("Village", "NightShrine", [](auto& cut) { cut.shots.pop_back(); });
+    rejectsCut("Village", "Supper", [](auto& cut) { cut.cues.erase("Steam"); });
+    rejectsCut("Onigashima", "FarewellFade", [](auto& cut) { cut.cues.at("Glow") = 2.f; });
     auto supper = DirectionDocument(paths, "Village").Baseline().cuts.at("Supper");
     const auto table = std::ranges::find(layout->desc.staticObjects, supper.origin, &PlacementDesc::targetId);
     CHECK(table != layout->desc.staticObjects.end());

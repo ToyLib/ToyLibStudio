@@ -11,6 +11,67 @@ namespace
 {
 using Json = nlohmann::json;
 
+void ValidateRules(const std::string& id, const CutDesc& cut)
+{
+    const auto& rules = cut.rules;
+    if (rules.shotCount && rules.shotCount != cut.shots.size())
+    {
+        throw std::invalid_argument(id + " requires " + std::to_string(rules.shotCount) + " shots");
+    }
+    const auto cue = [&](const std::string& name)
+    {
+        if (!cut.cues.contains(name))
+        {
+            throw std::invalid_argument("Missing cue: " + id + "/" + name);
+        }
+        return cut.cues.at(name);
+    };
+    for (const auto& name : rules.required)
+    {
+        cue(name);
+    }
+    for (const auto& [name, seconds] : rules.minTail)
+    {
+        if (!std::isfinite(seconds) || seconds <= 0.f || cut.Duration() - cue(name) < seconds)
+        {
+            throw std::invalid_argument("Insufficient time after " + id + "/" + name);
+        }
+    }
+    // @0 は開始、@N は第 N ショット終了、@end はカット終了。
+    const auto time = [&](const std::string& name)
+    {
+        if (name == "@end")
+        {
+            return cut.Duration();
+        }
+        float at{};
+        for (std::size_t i = 0; i <= cut.shots.size(); ++i)
+        {
+            if (name == "@" + std::to_string(i))
+            {
+                return at;
+            }
+            if (i < cut.shots.size())
+            {
+                at += cut.shots[i].duration;
+            }
+        }
+        return cue(name);
+    };
+    float previous = -1.f;
+    std::string last;
+    for (const auto& name : rules.order)
+    {
+        const float at = time(name);
+        if (at <= previous)
+        {
+            throw std::invalid_argument(id + " requires " + last + " < " + name);
+        }
+        previous = at;
+        last = name;
+    }
+}
+
 Json Encode(const DirectionDesc& data)
 {
     Json cuts = Json::object();
@@ -24,6 +85,12 @@ Json Encode(const DirectionDesc& data)
         }
         auto& row = cuts[id];
         row = {{"shots", shots}, {"cues", cut.cues}};
+        const auto& rules = cut.rules;
+        if (rules != CutRules{})
+        {
+            row["rules"] = {{"shotCount", rules.shotCount}, {"required", rules.required},
+                            {"order", rules.order}, {"minTail", rules.minTail}};
+        }
         if (!cut.origin.empty())
         {
             row["origin"] = cut.origin;
@@ -48,6 +115,14 @@ DirectionDesc Decode(const std::string& text)
     {
         auto& cut = data.cuts[id];
         value.at("cues").get_to(cut.cues);
+        if (value.contains("rules"))
+        {
+            const auto& rules = value.at("rules");
+            rules.at("shotCount").get_to(cut.rules.shotCount);
+            rules.at("required").get_to(cut.rules.required);
+            rules.at("order").get_to(cut.rules.order);
+            rules.at("minTail").get_to(cut.rules.minTail);
+        }
         cut.origin = value.value("origin", std::string{});
         if (value.contains("parallel"))
         {
@@ -82,6 +157,10 @@ DirectionDesc Decode(const std::string& text)
     for (auto& [id, value] : normalized.at("cuts").items())
     {
         value["cues"] = data.cuts.at(id).cues;
+        if (value.contains("rules"))
+        {
+            value["rules"]["minTail"] = data.cuts.at(id).rules.minTail;
+        }
         for (auto& row : value.at("shots"))
         {
             for (const auto* key : {"eye", "target"})
@@ -133,6 +212,7 @@ void DirectionDocument::Validate(const DirectionDesc& data, const SceneLayoutDes
         {
             throw std::invalid_argument("Invalid cut or empty shot list");
         }
+        ValidateRules(id, cut);
         const auto checkPlacement = [&](const std::string& target)
         {
             if (!DefinitionPaths::ValidId(target) ||
