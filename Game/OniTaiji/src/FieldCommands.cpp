@@ -1,3 +1,4 @@
+#include "PeachCommands.h"
 #include "FieldScene.h"
 #include "KitCharacter/Actions/AttackAction.h"
 #include "Asset/AssetManager.h"
@@ -19,17 +20,18 @@ struct CommandSlot
     const char* label;
     const char* icon;
     Vector3 color;
+    const char* skillId{};
 };
 
 // 左は村の桃の力と同じ順。右は桃太郎の Field / Battle 入力に合わせる。
 const std::array<CommandSlot, 8> kSlots{{
-    {Button::DPadLeft, "←", "生命", "Items/Peach", Vector3{.22f, .59f, .38f}},
-    {Button::DPadUp, "↑", "記憶", "Items/Peach", Vector3{.18f, .46f, .78f}},
-    {Button::DPadRight, "→", "破邪", "Items/Peach", Vector3{.68f, .29f, .23f}},
+    {kPeachCommands[0].button, kPeachCommands[0].key, kPeachCommands[0].label, "Definitions/Textures/Items/Peach.png", Vector3{.22f, .59f, .38f}},
+    {kPeachCommands[1].button, kPeachCommands[1].key, kPeachCommands[1].label, "Definitions/Textures/Items/Peach.png", Vector3{.18f, .46f, .78f}},
+    {kPeachCommands[2].button, kPeachCommands[2].key, kPeachCommands[2].label, "Definitions/Textures/Items/Peach.png", Vector3{.68f, .29f, .23f}},
     {Button::DPadDown, "↓", "", "", {}},
-    {Button::X, "X", "回復", "Skills/Heal", Vector3{.12f, .46f, .38f}},
-    {Button::Y, "Y", "火球", "Skills/FireBall", Vector3{.68f, .23f, .12f}},
-    {Button::B, "B", "剣撃", "", Vector3{.24f, .34f, .60f}},
+    {Button::X, "X", "", "", Vector3{.12f, .46f, .38f}, "OniTaiji.Momotaro.Heal"},
+    {Button::Y, "Y", "", "", Vector3{.68f, .23f, .12f}, "ToyKit.FireProjectile"},
+    {Button::B, "B", "", "", Vector3{.24f, .34f, .60f}, "ToyKit.Melee"},
     {Button::A, "A", "跳躍", "", Vector3{.28f, .41f, .50f}}
 }};
 constexpr std::array<float, 4> kX{-54, 0, 54, 0};
@@ -41,7 +43,7 @@ class CommandBar final : public toy::Actor
 {
 public:
     CommandBar(toy::Application* app, std::shared_ptr<toy::TextFont> font,
-               std::shared_ptr<toy::TextFont> small)
+               std::shared_ptr<toy::TextFont> small, const toy::kit::runtime::CharacterRuntime* player)
         : Actor(app)
     {
         auto* assets = app->GetAssetManager();
@@ -71,9 +73,23 @@ public:
             const float y = kY[i % 4];
             tile.rim = picture(disc, 90, x, y, 54, 54);
             tile.face = picture(disc, 91, x, y, 49, 49);
-            if (*slot.icon)
+            tile.name = slot.label;
+            std::string iconPath = slot.icon;
+            if (slot.skillId && player)
             {
-                auto icon = assets->GetTexture("Definitions", std::string("Textures/") + slot.icon + ".png");
+                const auto& skills = player->Skills();
+                const auto skill = std::ranges::find(skills, slot.skillId, &toy::kit::SkillDesc::id);
+                if (skill != skills.end())
+                {
+                    tile.name = skill->name;
+                    iconPath = skill->icon;
+                    tile.usesMp = skill->resource == "MP";
+                }
+            }
+            if (!iconPath.empty())
+            {
+                auto [mount, path] = assets->SplitPath(iconPath);
+                auto icon = assets->GetTexture(mount, path);
                 if (icon)
                 {
                     tile.icon = picture(icon, 92, x, y - 7, 25, 25);
@@ -120,15 +136,14 @@ public:
         for (size_t i = 0; i < mTiles.size(); ++i)
         {
             auto& tile = mTiles[i];
-            const auto& slot = kSlots[i];
             const bool power = i < powers.size() && powers[i];
-            const bool assigned = i >= 4 || power;
+            const bool assigned = (i >= 4 && !tile.name.empty()) || power;
             const float seconds = power ? cooldowns[i] : 0.f;
-            const bool cooling = seconds > 0 || (magicCooling && (slot.button == Button::X || slot.button == Button::Y));
+            const bool cooling = seconds > 0 || (magicCooling && tile.usesMp);
             const bool selected = assigned && tile.pressed;
             const float alpha = assigned ? (mHeld || selected ? 1.f : .85f) : .48f;
             tile.rim->SetColor(selected ? Vector3::One : assigned && mHeld ? gold : Vector3(.58f, .53f, .43f));
-            tile.face->SetColor(selected ? gold : assigned && !cooling ? slot.color : ink);
+            tile.face->SetColor(selected ? gold : assigned && !cooling ? kSlots[i].color : ink);
             tile.face->SetAlpha(alpha);
             tile.rim->SetAlpha(alpha);
             tile.key->SetColor(assigned ? gold : Vector3(.62f, .62f, .65f));
@@ -137,7 +152,7 @@ public:
                 tile.icon->SetAlpha(!assigned ? 0.f : cooling ? .32f : alpha);
             }
             tile.label->SetText(!assigned ? "－" : seconds > 0
-                ? std::to_string(static_cast<int>(std::ceil(seconds))) + "秒" : slot.label);
+                ? std::to_string(static_cast<int>(std::ceil(seconds))) + "秒" : tile.name);
             tile.label->SetAlpha(assigned ? 1.f : .38f);
         }
     }
@@ -150,6 +165,8 @@ private:
         toy::SpriteComponent* icon{};
         toy::TextSpriteComponent* label{};
         toy::TextSpriteComponent* key{};
+        std::string name;
+        bool usesMp{};
         bool pressed{};
     };
     std::array<Tile, 8> mTiles{};
@@ -172,7 +189,7 @@ void FieldScene::BindCommandBar()
     {
         return;
     }
-    mCommandBar = CreateActor<CommandBar>(StandardFont(18), StandardFont(14));
+    mCommandBar = CreateActor<CommandBar>(StandardFont(18), StandardFont(14), PlayerRuntime());
     Hud().Bind("CommandBar", toy::kit::HudSlotType::Panel, {Vector2(20, 554), Vector2(400, 148)},
         [this](const toy::UIRect& rect, const std::string&)
         {

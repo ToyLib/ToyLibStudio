@@ -1,3 +1,4 @@
+#include "PeachCommands.h"
 #include "EventSound.h"
 #include "ToyLib.h"
 #include "FieldScene.h"
@@ -88,8 +89,6 @@ private:
 
 constexpr float kPurifyRadius{4.f};
 constexpr float kRevealDuration{12.f};
-constexpr std::array kPowerKeys{toy::Button::DPadLeft, toy::Button::DPadUp, toy::Button::DPadRight};
-constexpr std::array kCooldownSeconds{15.f, 6.f, 4.f};
 }
 
 void FieldScene::OnCharactersPlaced()
@@ -171,9 +170,9 @@ bool FieldScene::CanUsePeaches() const
 
 bool FieldScene::PeachPressed(const toy::InputState& input, toy::Button button) const
 {
-    const auto key = std::ranges::find(kPowerKeys, button);
-    return key != kPowerKeys.end() && input.Down(toy::Button::L2) && input.Pressed(button) &&
-        AvailablePeaches()[key - kPowerKeys.begin()];
+    const auto key = std::ranges::find(kPeachCommands, button, &PeachCommand::button);
+    return key != kPeachCommands.end() && input.Down(toy::Button::L2) && input.Pressed(button) &&
+        AvailablePeaches()[key - kPeachCommands.begin()];
 }
 
 void FieldScene::OnSealPurified()
@@ -341,19 +340,22 @@ void FieldScene::UpdatePeachPowers(float dt)
 
 void FieldScene::UsePeach(const toy::InputState& input)
 {
-    const auto key = std::ranges::find_if(kPowerKeys, [&](auto button) { return PeachPressed(input, button); });
-    if (key == kPowerKeys.end())
+    const auto key = std::ranges::find_if(kPeachCommands, [&](const auto& command)
+    {
+        return PeachPressed(input, command.button);
+    });
+    if (key == kPeachCommands.end())
     {
         return;
     }
-    const auto index = key - kPowerKeys.begin();
+    const auto index = key - kPeachCommands.begin();
     mHintTime = 1.4f;
     if (mCooldowns[index] > 0.f)
     {
         mPeachHint = "桃に力が戻るまで、もう少し待とう";
         return;
     }
-    if (*key == toy::Button::DPadLeft)
+    if (key->button == kLifeCommand.button)
     {
         bool healed{};
         for (const auto& member : PartyMembers())
@@ -374,14 +376,12 @@ void FieldScene::UsePeach(const toy::InputState& input)
         }
         mPeachHint = "草原の桃がみんなの傷を癒した";
     }
-    else if (!UseSealPower(*key))
+    else if (!UseSealPower(key->button))
     {
         return;
     }
-    static constexpr std::array kPowerSounds{sound::kLife, sound::kMemory, sound::kPurify};
-    static_assert(kPowerSounds.size() == kPowerKeys.size());
-    kPowerSounds[index].Play(GetApp());
-    mCooldowns[index] = kCooldownSeconds[index];
+    key->cue.Play(GetApp());
+    mCooldowns[index] = key->cooldown;
 }
 
 bool FieldScene::UseSealPower(toy::Button button)
@@ -392,7 +392,7 @@ bool FieldScene::UseSealPower(toy::Button button)
         return false;
     }
     auto* seal = PlacedActor("ShadowSeal").Resolve();
-    if (button == toy::Button::DPadUp)
+    if (button == kMemoryCommand.button)
     {
         RevealSeal(true);
         PlayParticle("PeachMemory", seal->GetPosition());

@@ -1,3 +1,4 @@
+#include "PeachCommands.h"
 #include "EventSound.h"
 #include "VillageScene.h"
 #include "Camera/OrbitCameraComponent.h"
@@ -61,7 +62,7 @@ bool VillageScene::UseSealPower(toy::Button button)
     {
         return false;
     }
-    if (button == toy::Button::DPadUp)
+    if (button == kMemoryCommand.button)
     {
         mPeachHint = "雪原の桃が、祠の前に黒い印を映し出した";
     }

@@ -1,3 +1,4 @@
+#include "PeachCommands.h"
 #include "EventSound.h"
 #include "CombatSound.h"
 #include "VillageScene.h"
@@ -302,7 +303,7 @@ void VillageScene::ProcessInput(const toy::InputState& input)
         blockInput();
         return;
     }
-    if (phase == "GrandmotherHealed" && (mNightView || PeachPressed(input, toy::Button::DPadUp)))
+    if (phase == "GrandmotherHealed" && (mNightView || PeachPressed(input, kMemoryCommand.button)))
     {
         blockInput();
         if (!mNightView)
@@ -320,7 +321,7 @@ void VillageScene::ProcessInput(const toy::InputState& input)
         return;
     }
     if (mRecoveryTime || (phase == "GrandmotherFound" &&
-        PeachPressed(input, toy::Button::DPadLeft)))
+        PeachPressed(input, kLifeCommand.button)))
     {
         blockInput();
         if (!mRecoveryTime && NearGrandmother())

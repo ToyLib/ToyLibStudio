@@ -1,3 +1,4 @@
+#include "PeachCommands.h"
 #include "VillageScene.h"
 #include "Utils/Log.h"
 #include "KitGameplay/MovementUtil.h"
@@ -6,11 +7,6 @@
 
 namespace onitaiji
 {
-
-namespace
-{
-constexpr std::array kPowerNames{"← 生命", "↑ 記憶", "→ 破邪"};
-}
 
 void VillageScene::BindObjectiveText()
 {
@@ -41,13 +37,13 @@ void VillageScene::BindObjectiveText()
         }
         const auto enabled = AvailablePeaches();
         std::string keys{"L2＋ "};
-        for (std::size_t i = 0; i < kPowerNames.size(); ++i)
+        for (std::size_t i = 0; i < kPeachCommands.size(); ++i)
         {
             if (!enabled[i])
             {
                 continue;
             }
-            keys += kPowerNames[i];
+            keys += std::string(kPeachCommands[i].key) + " " + kPeachCommands[i].label;
             if (mCooldowns[i] > 0.f)
             {
                 keys += " " + std::to_string(static_cast<int>(std::ceil(mCooldowns[i]))) + "秒";
