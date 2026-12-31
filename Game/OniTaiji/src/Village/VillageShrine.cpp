@@ -137,9 +137,8 @@ void VillageScene::UpdateNight(float dt)
 void VillageScene::UpdateCrestView(float dt)
 {
     auto* camera = GetApp()->GetCameraManager();
-    if (!mCrest.mView)
+    if (!mCrest.mCut.Started())
     {
-        mCrest.mShown = true;
         const auto* shrine = PlacedActor("PeachShrine").Resolve();
         if (!shrine)
         {
@@ -152,7 +151,7 @@ void VillageScene::UpdateCrestView(float dt)
         {
             sound::kGlow.Play(GetApp());
             BlockCommandInput();
-            mPlayer->SetVisible(false);
+            mPlayer->SetVisible(!mCrest.mView);
         });
         StageShot(mCrest.mCut, shot, crest);
         mCrest.mCut.Wait(shot.duration).ReturnView(.5f);
@@ -178,7 +177,7 @@ void VillageScene::UpdateUnseal(float dt)
         return;
     }
     const auto crest = shrine->GetPosition() + kCrestOffset;
-    if (!mUnseal.mView)
+    if (!mUnseal.mCut.Started())
     {
         // どの方向から調べても、紋と石碑が手前の桃太郎に隠れないようにする。
         const auto& cut = mDirection.cuts.at("Unseal");
@@ -186,7 +185,10 @@ void VillageScene::UpdateUnseal(float dt)
         const float risen = cut.cues.at("Risen");
         StageShot(mUnseal.mCut, cut.shots.at(0), crest);
         sound::kResonance.Play(GetApp());
-        mPlayer->SetVisible(false);
+        mUnseal.mCut.Do([this]()
+        {
+            mPlayer->SetVisible(!mUnseal.mView);
+        });
         toy::PostEffectDesc glow{};
         glow.stage0 = {.type = toy::PostEffectType::Bloom, .intensity = .65f};
         GetPostEffect().SetPostEffectOverride(glow);
@@ -240,9 +242,6 @@ void VillageScene::UpdateUnseal(float dt)
     }
     if (mUnseal.mCut.Update(dt, *camera, mUnseal.mView))
     {
-        mUnseal.mView = 0;
-        mPlayer->SetVisible(true);
-        GetPostEffect().SetPostEffectOverride(std::nullopt);
         EmitSignal("OniTaiji.SteleRevealed");
     }
 }

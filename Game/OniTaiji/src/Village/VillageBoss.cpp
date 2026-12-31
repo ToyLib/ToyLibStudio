@@ -73,9 +73,9 @@ void VillageScene::UpdateShadowOni(float dt)
         mBoss.mCut.Shot(eye, center, shot.blend);
         const float roar = cut.cues.at("Roar");
         mBoss.mCut.Wait(roar).Do([this]() { sound::kRoar.Play(GetApp()); }).Wait(shot.duration - roar);
+        mBoss.mCut.Update(0.f, *camera, mBoss.mView);
     }
-    mBoss.mCut.Update(dt, *camera, mBoss.mView);
-    const float time = mBoss.mCut.Elapsed();
+    const float time = std::min(shot.duration, mBoss.mCut.Elapsed() + dt);
     const float t = std::clamp((time - start) / (shot.duration - start), 0.f, 1.f);
     const float rise = t * t * (3.f - 2.f * t);
     oni->SetPosition(center + Vector3(0, -9.f * (1.f - rise), 0));
@@ -83,8 +83,9 @@ void VillageScene::UpdateShadowOni(float dt)
     {
         const float shake = .13f * std::sin(49.f * time) * (1.f - rise);
         camera->RetargetTemporaryView(mBoss.mView, eye + Vector3(0, shake, 0),
-                                      center + ShotOffset(shot.target) * rise, .08f);
+                                      center + ShotOffset(shot.target) * rise, t >= 1.f ? 0.f : .08f);
     }
+    mBoss.mCut.Update(dt, *camera, mBoss.mView);
 }
 
 } // namespace onitaiji

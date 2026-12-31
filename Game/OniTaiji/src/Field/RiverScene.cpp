@@ -208,10 +208,11 @@ void RiverScene::Update(float dt)
         current->SetPosition(Vector3(mCurrentOffset, 0, 0));
     }
     const auto& phase = Phases().Current();
-    if (phase == "AfterMemory" && mMemoryView)
+    if (phase == "AfterMemory" && mRelease.Started())
     {
         GetApp()->GetCameraManager()->CancelTemporaryView(mMemoryView);
         mMemoryView = 0;
+        mRelease.Reset();
         sound::kMemoryExit.Play(GetApp());
         ShowMemory(false);
     }
@@ -450,7 +451,7 @@ void RiverScene::ReleasePeach(float dt)
         RequestChange("Title");
         return;
     }
-    if (!mMemoryView)
+    if (!mRelease.Started())
     {
         // 会話カメラが解放されたフレームに川を映し、追従視点を挟まない。
         ShowMemory(true);

@@ -820,6 +820,23 @@ int main(int argc, char** argv)
         ready();
         CHECK(flow.CurrentRegisteredID() == "Title" && !app.GetCameraManager()->HasTemporaryView());
     };
+    if (mode == "--camera-busy")
+    {
+        CHECK(flow.RequestPhaseStart("Village", "OldPromise"));
+        ready();
+        auto* camera = app.GetCameraManager();
+        const auto view = camera->BeginTemporaryView(Vector3(0, 4, 8), Vector3::Zero, 0.f);
+        CHECK(view);
+        for (int frame = 0; frame < 100; ++frame)
+        {
+            step();
+        }
+        CHECK(flow.CurrentScene()->AllowsPause());
+        CHECK(camera->CancelTemporaryView(view));
+        app.Shutdown();
+        fs::remove_all(temp);
+        return 0;
+    }
     if (mode == "--coast-cuts")
     {
         const DefinitionPaths project(assets);

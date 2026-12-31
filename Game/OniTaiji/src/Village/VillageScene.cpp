@@ -392,7 +392,7 @@ void VillageScene::Update(float dt)
         UpdateDeparture(dt);
         return;
     }
-    if (mCrest.mView || (!mCrest.mShown && Phases().Current() == "OldPromise"))
+    if (mCrest.mCut.Playing() || (!mCrest.mCut.Started() && Phases().Current() == "OldPromise"))
     {
         UpdateCrestView(dt);
         return;

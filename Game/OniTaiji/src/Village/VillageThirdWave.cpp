@@ -65,9 +65,9 @@ void VillageScene::UpdateSarukichiArrival(float dt)
             toy::kit::FaceTowardPointXZ(*monkey, mPlayer->GetPosition());
             PlayParticle("PeachPurify", goal);
         });
+        mThirdWave.mCut.Update(0.f, *camera, mThirdWave.mView);
     }
-    mThirdWave.mCut.Update(dt, *camera, mThirdWave.mView);
-    const float time = mThirdWave.mCut.Elapsed();
+    const float time = std::min(shot.duration, mThirdWave.mCut.Elapsed() + dt);
     const float t = std::clamp((time - start) / (shot.duration - start), 0.f, 1.f);
     monkey->SetPosition(goal + Vector3(-1.8f, 0, 13.f) * (1.f - t));
     if (t < 1.f)
@@ -76,8 +76,9 @@ void VillageScene::UpdateSarukichiArrival(float dt)
     }
     if (mThirdWave.mView)
     {
-        camera->RetargetTemporaryView(mThirdWave.mView, eye, monkey->GetPosition() + ShotOffset(shot.target), .1f);
+        camera->RetargetTemporaryView(mThirdWave.mView, eye, monkey->GetPosition() + ShotOffset(shot.target), t >= 1.f ? 0.f : .1f);
     }
+    mThirdWave.mCut.Update(dt, *camera, mThirdWave.mView);
 }
 
 bool VillageScene::PurifyRift()

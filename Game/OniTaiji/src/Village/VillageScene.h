@@ -135,7 +135,6 @@ private:
     {
         toy::kit::cutscene::Cutscene mCut;
         std::uint64_t mView{};
-        bool mShown{};
     };
     CrestState mCrest{};
 

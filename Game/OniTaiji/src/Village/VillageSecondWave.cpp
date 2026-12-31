@@ -49,9 +49,9 @@ void VillageScene::UpdateHisuiArrival(float dt)
             bird->PlayAnimationOnce(mSecondWave.mLandClip, mSecondWave.mBirdIdle);
             PlayParticle("PeachMemory", landing);
         }).Wait(shot.duration - wing);
+        mSecondWave.mCut.Update(0.f, *camera, mSecondWave.mView);
     }
-    mSecondWave.mCut.Update(dt, *camera, mSecondWave.mView);
-    const float time = mSecondWave.mCut.Elapsed();
+    const float time = std::min(shot.duration, mSecondWave.mCut.Elapsed() + dt);
     const float t = std::clamp((time - start) / (shot.duration - start), 0.f, 1.f);
     const auto position = landing + Vector3(-2.f, 10.f, 15.f) * (1.f - t) +
         Vector3(2.f, 1.f, 0) * std::sin(t * 3.141593f);
@@ -62,8 +62,9 @@ void VillageScene::UpdateHisuiArrival(float dt)
     }
     if (mSecondWave.mView)
     {
-        camera->RetargetTemporaryView(mSecondWave.mView, eye, position + ShotOffset(shot.target), .1f);
+        camera->RetargetTemporaryView(mSecondWave.mView, eye, position + ShotOffset(shot.target), t >= 1.f ? 0.f : .1f);
     }
+    mSecondWave.mCut.Update(dt, *camera, mSecondWave.mView);
 }
 
 Vector3 VillageScene::PackCenter() const
