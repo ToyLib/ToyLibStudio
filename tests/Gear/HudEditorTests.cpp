@@ -211,6 +211,11 @@ void OniTaijiHudSettings()
     CHECK(tide.Interval("Center").first == 2.f && tide.Interval("Left").second == tide.Duration());
     rejectsCut("Village", "MorningSendoff", [](auto& cut) { cut.cues.at("FlyEnd") = .1f; });
     rejectsCut("Onigashima", "Landing", [](auto& cut) { cut.parallel.at("Bird").target = "Player"; });
+    rejectsCut("Village", "MorningSendoff", [](auto& cut) { cut.parallel.erase("Flight"); });
+    rejectsCut("Village", "MorningSendoff", [](auto& cut) { cut.parallel.at("Exit").target = "VillageGuard"; });
+    rejectsCut("Village", "Supper", [](auto& cut) { cut.origin.clear(); });
+    rejectsCut("Coast", "BlackTide", [](auto& cut) { cut.parallel.erase("Left"); });
+    rejectsCut("Onigashima", "Landing", [](auto& cut) { cut.parallel.at("Hero").target = "Other"; });
     rejectsCut("River", "BlackDrift", [](auto& cut) { cut.cues.at("Mark") = .5f; });
     rejectsCut("Village", "Unseal", [](auto& cut) { cut.cues.at("Risen") = 2.f; });
     rejectsCut("Onigashima", "Rupture", [](auto& cut) { cut.cues.at("Untie") = 1.f; });

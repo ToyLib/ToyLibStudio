@@ -13,7 +13,7 @@
     },
     "Landing": {
       "parallel": {"Hero": {"begin": "HeroJump", "end": "HeroLand", "target": "Player"}, "Dog": {"begin": "DogJump", "end": "DogLand", "target": "InumaruCompanion"}, "Bird": {"begin": "BirdGlide", "end": "BirdLand", "target": "HisuiCompanion"}, "Monkey": {"begin": "MonkeyJump", "end": "MonkeyLand", "target": "SarukichiCompanion"}},
-      "rules": {"shotCount": 2, "required": ["Wing", "Bark", "Caption1"], "order": [], "minTail": {}},
+      "rules": {"shotCount": 2, "required": ["Wing", "Bark", "Caption1"], "order": [], "minTail": {}, "playerTracks": ["Hero"], "companionTracks": ["Bird", "Monkey", "Dog"]},
       "shots": [
         {"eye": [12, 6, -6], "target": [0, 1, 0], "blend": 0, "duration": 2},
         {"eye": [0, 5, 9], "target": [0, 2, -7], "blend": 3.8, "duration": 4}

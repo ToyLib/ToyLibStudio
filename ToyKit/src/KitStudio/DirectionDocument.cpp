@@ -78,6 +78,30 @@ Json Encode(const DirectionDesc& data)
         {
             row["rules"] = {{"shotCount", rules.shotCount}, {"required", rules.required},
                             {"order", rules.order}, {"minTail", rules.minTail}};
+            if (rules.requireOrigin)
+            {
+                row["rules"]["requireOrigin"] = rules.requireOrigin;
+            }
+            if (rules.objectTracks.size())
+            {
+                row["rules"]["objectTracks"] = rules.objectTracks;
+            }
+            if (rules.npcTracks.size())
+            {
+                row["rules"]["npcTracks"] = rules.npcTracks;
+            }
+            if (rules.companionTracks.size())
+            {
+                row["rules"]["companionTracks"] = rules.companionTracks;
+            }
+            if (rules.playerTracks.size())
+            {
+                row["rules"]["playerTracks"] = rules.playerTracks;
+            }
+            if (rules.sameTarget.size())
+            {
+                row["rules"]["sameTarget"] = rules.sameTarget;
+            }
         }
         if (!cut.origin.empty())
         {
@@ -110,6 +134,12 @@ DirectionDesc Decode(const std::string& text)
             rules.at("required").get_to(cut.rules.required);
             rules.at("order").get_to(cut.rules.order);
             rules.at("minTail").get_to(cut.rules.minTail);
+            cut.rules.requireOrigin = rules.value("requireOrigin", cut.rules.requireOrigin);
+            cut.rules.objectTracks = rules.value("objectTracks", cut.rules.objectTracks);
+            cut.rules.npcTracks = rules.value("npcTracks", cut.rules.npcTracks);
+            cut.rules.companionTracks = rules.value("companionTracks", cut.rules.companionTracks);
+            cut.rules.playerTracks = rules.value("playerTracks", cut.rules.playerTracks);
+            cut.rules.sameTarget = rules.value("sameTarget", cut.rules.sameTarget);
         }
         cut.origin = value.value("origin", std::string{});
         if (value.contains("parallel"))
@@ -235,6 +265,47 @@ void DirectionDocument::Validate(const DirectionDesc& data, const SceneLayoutDes
             throw std::invalid_argument("Invalid cut or empty shot list");
         }
         ValidateRules(id, cut);
+        const auto& rules = cut.rules;
+        if (rules.requireOrigin && cut.origin.empty())
+        {
+            throw std::invalid_argument("Missing origin: " + id);
+        }
+        const auto targetOf = [&](const std::string& name) -> const std::string&
+        {
+            if (!cut.parallel.contains(name))
+            {
+                throw std::invalid_argument("Missing track: " + id + "/" + name);
+            }
+            return cut.parallel.at(name).target;
+        };
+        const auto requireTracks = [&](const auto& names, auto member)
+        {
+            for (const auto& name : names)
+            {
+                const auto& target = targetOf(name);
+                if (layout && std::ranges::count(layout->*member, target, &PlacementDesc::targetId) != 1)
+                {
+                    throw std::invalid_argument("Wrong placement kind: " + id + "/" + name);
+                }
+            }
+        };
+        requireTracks(rules.objectTracks, &SceneLayoutDesc::staticObjects);
+        requireTracks(rules.npcTracks, &SceneLayoutDesc::npcs);
+        requireTracks(rules.companionTracks, &SceneLayoutDesc::companions);
+        for (const auto& name : rules.playerTracks)
+        {
+            if (targetOf(name) != "Player" || (layout && !layout->player))
+            {
+                throw std::invalid_argument("Expected player: " + id + "/" + name);
+            }
+        }
+        for (const auto& [first, second] : rules.sameTarget)
+        {
+            if (targetOf(first) != targetOf(second))
+            {
+                throw std::invalid_argument("Different targets: " + first + "/" + second);
+            }
+        }
         const auto checkPlacement = [&](const std::string& target, bool actor)
         {
             if (!DefinitionPaths::ValidId(target))
@@ -322,6 +393,7 @@ DirectionDocument::DirectionDocument(const DefinitionPaths& paths, const std::st
     {
         mSource = detail::ReadSourceFile(mFile);
         mBaseline = Decode(mSource);
+        ValidateSavedLayout(mBaseline);
     }
 }
 
@@ -330,7 +402,7 @@ bool DirectionDocument::ChangedOnDisk() const
     return std::filesystem::exists(mFile) ? !Exists() || detail::ReadSourceFile(mFile) != mSource : Exists();
 }
 
-void DirectionDocument::Save(const DirectionDesc& data)
+void DirectionDocument::ValidateSavedLayout(const DirectionDesc& data) const
 {
     std::optional<SceneLayoutDocument> layout;
     if (std::ranges::any_of(data.cuts, [](const auto& entry)
@@ -345,6 +417,11 @@ void DirectionDocument::Save(const DirectionDesc& data)
         }
     }
     Validate(data, layout ? &layout->desc : nullptr);
+}
+
+void DirectionDocument::Save(const DirectionDesc& data)
+{
+    ValidateSavedLayout(data);
     if (!detail::SaveJsonFromText(mFile, Encode(data), mSource))
     {
         throw std::runtime_error("Save failed. Check external changes and file permissions.");

@@ -3,7 +3,7 @@
   "cuts": {
     "BlackTide": {
       "parallel": {"Left": {"begin": "Flanks", "end": "@end", "target": "SurfLeft"}, "Center": {"begin": "@1", "end": "@end", "target": "SurfCenter"}, "Right": {"begin": "Flanks", "end": "@end", "target": "SurfRight"}},
-      "rules": {"shotCount": 2, "required": ["Flanks"], "order": ["@1", "Flanks", "@end"], "minTail": {}},
+      "rules": {"shotCount": 2, "required": ["Flanks"], "order": ["@1", "Flanks", "@end"], "minTail": {}, "npcTracks": ["Left", "Center", "Right"]},
       "shots": [
         {"eye": [-4, 3, 3], "target": [0, 1, -14], "blend": 0.85, "duration": 3},
         {"eye": [0, 5, 9], "target": [0, 1, -4], "blend": 2.5, "duration": 3}

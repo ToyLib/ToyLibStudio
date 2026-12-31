@@ -35,6 +35,12 @@ struct CutRules
     std::vector<std::string> required;
     std::vector<std::string> order;
     std::map<std::string, float> minTail;
+    bool requireOrigin{};
+    std::vector<std::string> objectTracks;
+    std::vector<std::string> npcTracks;
+    std::vector<std::string> companionTracks;
+    std::vector<std::string> playerTracks;
+    std::map<std::string, std::string> sameTarget;
     bool operator==(const CutRules&) const = default;
 };
 
@@ -76,6 +82,7 @@ public:
     void Save(const DirectionDesc& data);
 
 private:
+    void ValidateSavedLayout(const DirectionDesc& data) const;
     std::filesystem::path mFile;
     std::filesystem::path mLayout;
     std::string mSource;

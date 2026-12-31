@@ -42,3 +42,5 @@ CutRules は固定ショット数（shotCount、0 は可変）、必須キュー
 字幕用のキュー名は `Caption` で始める。`required` の記載順に時刻を増やし、カット終了より前に設定する。`AppendShots` は字幕のアクションを登録せず、HUD が経過時間と比較する。
 
 `CutDesc::Time` はキュー名、開始 `@0`、第 N ショット終了 `@N`、全体終了 `@end` を秒に変換する。`Interval` は並列区間名から開始・終了秒を返す。対象は静的配置、NPC、仲間の targetId またはプレイヤーを表す `Player`。区間境界を効果にも使う場合だけ `AppendShots` に対応するアクションを渡す。
+
+CutRules の objectTracks、npcTracks、companionTracks、playerTracks は種別ごとの必須区間名を指定する。requireOrigin で原点を必須にし、sameTarget で同じ配置を使う区間を組にする。読み込みと保存時は保存済みレイアウトと照合する。

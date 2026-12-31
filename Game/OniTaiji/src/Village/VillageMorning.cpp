@@ -35,7 +35,7 @@ void VillageScene::UpdateMorning(float dt)
     auto* monkey = cast("Leap");
     const auto* group = FindMarker("MorningGroup");
     const auto* road = FindMarker("CoastRoad");
-    if (!road || !group || !mPlayer || (!alone && (!dog || !bird || !monkey || dog != cast("Exit"))))
+    if (!road || !group || !mPlayer || (!alone && (!dog || !bird || !monkey)))
     {
         RequestChange("Title");
         return;
