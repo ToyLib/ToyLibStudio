@@ -111,6 +111,17 @@ void VillageScene::BindObjectiveText()
         {
             return "桃に宿した「あの子」の命……。";
         }
+        if (phase == "VillageWave1")
+        {
+            const auto& pack = goals.at("ApproachPack");
+            const auto count = std::to_string(pack.current) + " / " + std::to_string(pack.required);
+            return "村防衛戦　第一波　" + count + "　" +
+                (mHintTime > 0.f ? mPeachHint : "犬丸と影の獣を倒そう");
+        }
+        if (phase == "FirstWaveCleared")
+        {
+            return "第一波を撃退した！　祠のお婆さんは無事だ";
+        }
         if (phase == "RevisitLands")
         {
             return "草原・雪原・山岳をもう一度巡ろう　［" + ButtonLabel(toy::Button::Start) + "］行き先を選ぶ";

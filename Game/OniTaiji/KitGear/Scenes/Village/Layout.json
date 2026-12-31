@@ -137,6 +137,15 @@
   "dropPools": [],
   "spawners": [
     {
+      "id": "ApproachPack",
+      "type": "ShadowBeast",
+      "points": [
+        {"maxAlive": 1, "onTop": true, "position": [-2.6, 0, -3], "radius": 0.15},
+        {"maxAlive": 1, "onTop": true, "position": [0, 0, -5], "radius": 0.15},
+        {"maxAlive": 1, "onTop": true, "position": [2.6, 0, -3], "radius": 0.15}
+      ]
+    },
+    {
       "id": "ShadowRift",
       "type": "ShadowBeast",
       "respawnDelaySec": 4.5,

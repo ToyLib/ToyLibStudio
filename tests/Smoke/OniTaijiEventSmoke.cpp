@@ -265,7 +265,8 @@ int main(int argc, char** argv)
                 }
                 if (id == "Village")
                 {
-                    const bool healed = phase == "GrandmotherHealed" || phase == "TabletEcho" ||
+                    const bool wave = phase == "VillageWave1" || phase == "FirstWaveCleared";
+                    const bool healed = wave || phase == "GrandmotherHealed" || phase == "TabletEcho" ||
                         phase == "SealMemory" || phase == "SealMemoryFade" || phase == "AfterSealMemory";
                     const bool silent = phase == "SilentVillage" || phase == "GrandmotherFound" || healed;
                     if (silent)
@@ -273,7 +274,8 @@ int main(int argc, char** argv)
                         CHECK(app.Progress().AllPurified() && app.Progress().CanRevisit());
                         CHECK(app.Progress().GrandmotherFound() == (phase == "GrandmotherFound" || healed));
                         CHECK(app.Progress().GrandmotherHealed() == healed);
-                        CHECK(app.Progress().SawSealMemory() == (phase == "AfterSealMemory"));
+                        CHECK(app.Progress().SawSealMemory() == (wave || phase == "AfterSealMemory"));
+                        CHECK(app.Progress().FirstWaveCleared() == (phase == "FirstWaveCleared"));
                         CHECK(scene->PlacedPrefab("FallenGrandmother").Resolve());
                     }
                     const bool castDog = phase == "IslandSeal" || phase == "SealRevealed" || phase == "RevisitLands";
@@ -1511,7 +1513,8 @@ int main(int argc, char** argv)
                 ready();
                 CHECK(flow.CurrentRegisteredID() == destination);
                 auto* scene = flow.CurrentScene();
-                const auto home = app.Progress().SawSealMemory() ? "AfterSealMemory" :
+                const auto home = app.Progress().FirstWaveCleared() ? "FirstWaveCleared" :
+                    app.Progress().SawSealMemory() ? "AfterSealMemory" :
                     app.Progress().GrandmotherHealed() ? "GrandmotherHealed" :
                     app.Progress().GrandmotherFound() ? "GrandmotherFound" :
                     (app.Progress().AllPurified() ? "SilentVillage" : "RevisitLands");
@@ -1623,7 +1626,67 @@ int main(int argc, char** argv)
                             step();
                         }
                     }
-                    CHECK(app.Progress().SawSealMemory() && scene->Phases().Current() == "AfterSealMemory");
+                    CHECK(app.Progress().SawSealMemory());
+                    if (!app.Progress().FirstWaveCleared())
+                    {
+                        CHECK(scene->Phases().Current() == "AfterSealMemory" && ui->IsGamePaused());
+                        for (int i = 0; i < 160 && ui->IsGamePaused(); ++i)
+                        {
+                            confirm();
+                        }
+                        step();
+                        CHECK(scene->Phases().Current() == "VillageWave1");
+                        if (mode == "--village-field-last")
+                        {
+                            scene->PartyMembers().front().Resolve()->ReceiveHit({{"damage", 10000}});
+                            retryStage("VillageWave1");
+                            scene = flow.CurrentScene();
+                            step();
+                        }
+                        checkParty({"Momotaro", "InumaruCompanion"});
+                        for (int frame = 0; frame < 20 && enemies().size() < 3; ++frame)
+                        {
+                            step();
+                        }
+                        CHECK(enemies().size() == 3);
+                        CHECK(scene->Phases().Objectives().at("ApproachPack").required == 3);
+                        CHECK(!scene->PlacedActor("ShadowSeal").Resolve()->GetComponent<toy::MeshComponent>()->IsVisible());
+                        auto* fighter = dynamic_cast<Character*>(scene->PartyMembers().front().Resolve());
+                        CHECK(fighter);
+                        fighter->SetInt("hp", 50);
+                        usePower(toy::Button::DPadLeft);
+                        CHECK(fighter->GetStatus()->hp == 90);
+                        if (mode == "--village")
+                        {
+                            // 通常の戦闘入力と犬丸の自動攻撃だけで撃退する。
+                            for (int i = 0; i < 850 && scene->Phases().Current() == "VillageWave1"; ++i)
+                            {
+                                if (i % 6 == 0)
+                                {
+                                    usePower(i % 18 == 0 ? toy::Button::Y : toy::Button::B);
+                                }
+                                else
+                                {
+                                    step();
+                                }
+                            }
+                        }
+                        else
+                        {
+                            for (const auto& beast : enemies())
+                            {
+                                auto* enemy = dynamic_cast<Character*>(beast.Resolve());
+                                CHECK(enemy && enemy->DefinitionId() == "ShadowBeast");
+                                beast.Resolve()->ReceiveHit({{"damage", 10000}});
+                            }
+                        }
+                        for (int i = 0; i < 130; ++i)
+                        {
+                            step();
+                        }
+                    }
+                    CHECK(app.Progress().FirstWaveCleared() && scene->Phases().Current() == "FirstWaveCleared");
+                    CHECK(enemies().empty());
                     CHECK(!scene->GetPostEffect().HasPostEffectOverride() && scene->AllowsPause());
                     CHECK(!scene->PlacedPrefab("YoungMaster").Resolve());
                     CHECK(!app.GetCameraManager()->HasTemporaryView() && app.Items().Count("Peach") == 3);

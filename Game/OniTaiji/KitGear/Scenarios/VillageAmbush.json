@@ -1,0 +1,29 @@
+{
+  "eventID": "VillageAmbush",
+  "start": "child",
+  "nodes": [
+    {
+      "id": "child",
+      "speaker": "桃太郎",
+      "text": "桃に、あの子の命を……？\n犬丸、今の話、もしかして……。",
+      "next": "footsteps"
+    },
+    {
+      "id": "footsteps",
+      "speaker": "犬丸",
+      "text": "しっ。……足音だ。参道を駆け上がってくる。\nひとつ、ふたつ……まだいるぞ！",
+      "next": "protect"
+    },
+    {
+      "id": "protect",
+      "speaker": "桃太郎",
+      "text": "影の獣だ！　ばあさま、祠のそばにいて！\n犬丸、ここで食い止めよう！",
+      "next": "together"
+    },
+    {
+      "id": "together",
+      "speaker": "犬丸",
+      "text": "任せて！　桃太郎の背中は、ぼくが守る！"
+    }
+  ]
+}

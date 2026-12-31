@@ -20,7 +20,11 @@ void VillageScene::DefineWorld()
     if (mProgress->CanRevisit())
     {
         mProgress->ArriveHome();
-        if (mProgress->GrandmotherHealed())
+        if (mProgress->FirstWaveCleared())
+        {
+            SetInitialPhase("FirstWaveCleared");
+        }
+        else if (mProgress->GrandmotherHealed())
         {
             SetInitialPhase(mProgress->SawSealMemory() ? "AfterSealMemory" : "GrandmotherHealed");
         }
@@ -46,6 +50,12 @@ void VillageScene::DefineWorld()
     }, "VillageDog");
     OnEnemySpawned("ShadowBeast", [this](toy::kit::Character& beast)
     {
+        if (Phases().Current() == "VillageWave1")
+        {
+            LimitToApproach(beast);
+            PlayParticle("ShadowBurst", beast.GetPosition());
+            return;
+        }
         if (++mBeastCount == 1 && mPlayer)
         {
             toy::kit::FaceTowardPointXZ(*mPlayer, beast.GetPosition());
@@ -64,6 +74,18 @@ void VillageScene::DefineWorld()
     });
     SetPhaseScenarioPlayer([this](const std::string& scenario)
     {
+        if (scenario == "VillageAmbush")
+        {
+            const auto dog = PlacedPrefab("VillageGuard");
+            if (!mPlayer || !dog.Resolve() || !Dialogue() ||
+                !Dialogue()->Play(scenario, {"Momotaro", mPlayer->GetTargetHandle()}, {"VillageGuard", dog},
+                                  {}, {.sideDistance = 7.f, .eyeHeight = 3.2f, .targetHeight = 1.8f}))
+            {
+                toy::LogError("Village: cannot play VillageAmbush");
+                RequestChange("Title");
+            }
+            return;
+        }
         if (scenario == "BlackTablet")
         {
             if (!Dialogue() || !Dialogue()->Play(scenario, {"Grandfather", PlacedPrefab("Grandfather")},
@@ -196,7 +218,7 @@ void VillageScene::ProcessInput(const toy::InputState& input)
         }
         return;
     }
-    if (phase == "TabletEcho" || phase == "SealMemory" || phase == "SealMemoryFade")
+    if (phase == "AfterSealMemory" || phase == "TabletEcho" || phase == "SealMemory" || phase == "SealMemoryFade")
     {
         ProcessPlayerInput({}, false);
         return;
@@ -287,12 +309,37 @@ void VillageScene::Update(float dt)
         UpdateTremor(dt);
         return;
     }
+    if (Phases().Current() == "VillageWave1" && !mWaveReady)
+    {
+        PrepareFirstWave();
+        return;
+    }
+    if (Phases().Current() == "FirstWaveCleared" && !mProgress->FirstWaveCleared())
+    {
+        for (const auto& member : PartyMembers())
+        {
+            if (auto* actor = member.Resolve())
+            {
+                ConstrainToPlayArea(*actor);
+            }
+        }
+        mProgress->ClearFirstWave();
+        mRetryPhase.clear();
+        return;
+    }
     if (Phases().Current() == "AfterSealMemory" && mNightView)
     {
         GetApp()->GetCameraManager()->CancelTemporaryView(mNightView);
         mNightView = 0;
         ShowOath(false);
         mProgress->RecordSealMemory();
+        // 木札は村のどこでも使えるため、襲撃前に祠の前へ集合する。
+        const auto center = FindMarker("FindGrandmother")->position;
+        mPlayer->SetPosition(center + Vector3(-2.f, 0, 2.f));
+        if (auto* dog = PlacedPrefab("VillageGuard").Resolve())
+        {
+            dog->SetPosition(center + Vector3(2.f, 0, 2.f));
+        }
         return;
     }
     if (Phases().Current() == "BlackTablet" || (Phases().Current() == "GrandmotherHealed" && mNightView))

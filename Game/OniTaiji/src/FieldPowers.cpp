@@ -152,7 +152,7 @@ bool FieldScene::CanUsePeaches()
 {
     const auto& phase = Phases().Current();
     return mPlayer && !mPlayer->IsDefeated() && mProgress->PeachPowersUnlocked() &&
-        (phase == "PeachPowers" || phase == "SealPurified" || (mGuardian && phase == "Revisit"));
+        (phase == "PeachPowers" || phase == "SealPurified" || phase == "VillageWave1" || (mGuardian && phase == "Revisit"));
 }
 
 void FieldScene::OnSealPurified()
@@ -315,7 +315,7 @@ void FieldScene::UpdatePeachPowers(float dt)
 void FieldScene::UsePeach(const toy::InputState& input)
 {
     const auto key = std::ranges::find_if(kPowerKeys, [&](auto button) { return input.Pressed(button); });
-    if (key == kPowerKeys.end())
+    if (key == kPowerKeys.end() || (Phases().Current() == "VillageWave1" && *key != toy::Button::DPadLeft))
     {
         return;
     }

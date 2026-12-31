@@ -35,6 +35,9 @@ private:
     void PreparePhaseStart(const std::string& phase) override;
     void RestoreVillage();
     void RestoreSilentVillage();
+    void PrepareFirstWave();
+    void LimitToApproach(toy::kit::Prefab& actor);
+    bool mWaveReady{};
     bool NearGrandmother();
     void BeginRecovery();
     void UpdateRecovery(float dt);

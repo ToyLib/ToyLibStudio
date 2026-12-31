@@ -203,11 +203,7 @@ void FieldScene::UpdateCommandBar()
         const auto mp = mPlayer->Resource("MP").lock();
         std::span<const float> powers;
         std::size_t firstPower{};
-        if (CanUsePeaches())
-        {
-            powers = mCooldowns;
-        }
-        else if (Phases().Current() == "GrandmotherFound")
+        if (Phases().Current() == "GrandmotherFound" || Phases().Current() == "VillageWave1")
         {
             powers = std::span{mCooldowns}.first<1>();
         }
@@ -215,6 +211,10 @@ void FieldScene::UpdateCommandBar()
         {
             firstPower = 1;
             powers = std::span{mCooldowns}.subspan<1, 1>();
+        }
+        else if (CanUsePeaches())
+        {
+            powers = mCooldowns;
         }
         mCommandBar->Paint(powers, mp && mp->cooldown.IsActive(), firstPower);
     }

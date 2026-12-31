@@ -425,6 +425,26 @@
     "AfterSealMemory": {
       "bgm": {"mode": "Stop"},
       "time": {"hour": 19, "minute": 0},
+      "npcs": {"FallenGrandmother": "Present"},
+      "events": [
+        {"trigger": "PhaseStart", "scenario": "VillageAmbush", "delay": 1.5}
+      ],
+      "transitions": [
+        {"event": "Scenario.Finished", "filter": {"eventID": "VillageAmbush"}, "next": "VillageWave1"}
+      ]
+    },
+    "VillageWave1": {
+      "time": {"hour": 19, "minute": 0},
+      "npcs": {"FallenGrandmother": "Present"},
+      "spawners": {"ApproachPack": "Once"},
+      "transitions": [
+        {"event": "Character.Died", "filter": {"role": "Enemy"}, "spawner": "ApproachPack",
+         "objective": "ApproachPack", "next": "FirstWaveCleared"}
+      ]
+    },
+    "FirstWaveCleared": {
+      "bgm": {"mode": "Stop"},
+      "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present"}
     },
     "RevisitLands": {

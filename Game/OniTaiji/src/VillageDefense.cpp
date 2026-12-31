@@ -1,4 +1,5 @@
 #include "VillageScene.h"
+#include "Camera/OrbitCameraComponent.h"
 #include "Graphics/Effect/ParticleComponent.h"
 #include "Utils/Log.h"
 #include "Engine/Core/Application.h"
@@ -135,6 +136,38 @@ void VillageScene::UpdateTablet(float dt)
     mTabletTime += dt;
     tag->SetPosition(mDropPosition + Vector3(0, .95f + .12f * std::sin(3.f * mTabletTime), 0));
     tag->SetRotation(Quaternion(Vector3::UnitY, 1.6f * mTabletTime));
+}
+
+void VillageScene::LimitToApproach(toy::kit::Prefab& actor)
+{
+    // 追いかけ合う犬丸と獣が民家や祠の裏に回り込まない範囲。
+    actor.SetPositionBoundsXZ(Vector3(-5.f, 0, -14.f), Vector3(5.f, 0, 2.f));
+}
+
+void VillageScene::PrepareFirstWave()
+{
+    auto* dog = PlacedPrefab("VillageGuard").Resolve();
+    if (!dog || !mPlayer)
+    {
+        toy::LogError("Village: missing first wave party");
+        RequestChange("Title");
+        return;
+    }
+    mWaveReady = true;
+    LimitToApproach(*mPlayer);
+    LimitToApproach(*dog);
+    mRetryPhase = "VillageWave1";
+    // 参道の中央を空け、祠を背にして犬丸と並ぶ。
+    const Vector3 target(0, 0, -4.f);
+    mPlayer->SetPosition(Vector3(-1.5f, 0, -11.f));
+    dog->SetPosition(Vector3(1.5f, 0, -11.f));
+    toy::kit::FaceTowardPointXZ(*mPlayer, target);
+    toy::kit::FaceTowardPointXZ(*dog, target);
+    if (auto* camera = mPlayer->GetOrbitCamera())
+    {
+        camera->InheritView(Vector3(-1.5f, 15.f, -19.f), Vector3(-1.5f, 1.f, -9.f));
+    }
+    PlayParticle("ShadowWave", target);
 }
 
 void VillageScene::JoinBattle()
