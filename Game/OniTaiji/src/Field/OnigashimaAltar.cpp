@@ -9,6 +9,7 @@ namespace onitaiji
 void OnigashimaScene::DefineWorld()
 {
     RegisterCast("Grandfather");
+    RegisterCast("Rasetsumaru", {}, "RasetsumaruSpirit");
     RegisterCast("CalamityAwakened", [this](const toy::kit::MotionDesc& motion)
     {
         mUnfurlClip = motion.custom.at("unfurl");
@@ -16,8 +17,14 @@ void OnigashimaScene::DefineWorld()
     RegisterCast("Master", {}, "AltarMaster");
     SetPhaseScenarioPlayer([this](const std::string& scenario)
     {
+        const char* partner = scenario == "SpiritReunion" ? "RasetsumaruSpirit" : "AltarMaster";
+        if (scenario == "SpiritReunion" && mIslandView)
+        {
+            GetApp()->GetCameraManager()->CancelTemporaryView(mIslandView);
+            mIslandView = 0;
+        }
         if (!mPlayer || !Dialogue() || !Dialogue()->Play(scenario, {"Momotaro", mPlayer->GetTargetHandle()},
-            {"AltarMaster", PlacedPrefab("AltarMaster")}))
+            {partner, PlacedPrefab(partner)}))
         {
             toy::LogError("Onigashima: cannot play %s", scenario.c_str());
             RequestChange("Title");

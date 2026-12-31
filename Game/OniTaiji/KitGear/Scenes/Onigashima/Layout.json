@@ -114,6 +114,7 @@
     "maxDistance": 30.0
   },
   "npcs": [
+    {"type": "RasetsumaruSpirit", "targetId": "RasetsumaruSpirit", "position": [0, 0, -2], "onTop": true},
     {"type": "UnfoldingCalamity", "targetId": "UnfoldingCalamity", "position": [0, 0, -2], "onTop": true},
     {"type": "Grandfather", "targetId": "Grandfather", "position": [0, 0, -9], "onTop": true},
     {"type": "AltarMaster", "targetId": "AltarMaster", "position": [2, 0, -4], "onTop": true},
@@ -161,6 +162,9 @@
     }
   },
   "markers": [
+    {"id": "SpiritClose", "position": [3, 10, 6]},
+    {"id": "SpiritFriends", "position": [-5, 6.5, 2]},
+    {"id": "SpiritReverse", "position": [2, 6, 3]},
     {"id": "AltarReverse", "position": [-1, 5.7, -1]},
     {"id": "AltarClose", "position": [0, 6.1, 1]},
     {"id": "AltarCaptive", "position": [-1.6, 7.1, -3]},

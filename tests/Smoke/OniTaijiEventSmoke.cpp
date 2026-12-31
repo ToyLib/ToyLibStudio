@@ -438,7 +438,9 @@ int main(int argc, char** argv)
                         {
                             return scene->PlacedActor(id).Resolve()->GetComponent<toy::MeshComponent>()->IsVisible();
                         };
-                        CHECK(shown("CalamityCore") == (corePhase && phase != "IslandAltarCorePurified"));
+                        const bool spirit = phase == "IslandAltarCoreSpirit" || phase == "IslandAltarCorePurified";
+                        CHECK(shown("CalamityCore") == (corePhase && !spirit));
+                        CHECK(bool(scene->PlacedPrefab("RasetsumaruSpirit").Resolve()) == spirit);
                         CHECK(shown("GateLife") == (phase == "IslandGateMemory" ||
                               phase == "IslandAltarCoreMemory" || purify || opening));
                         CHECK(shown("GateMemory") == (purify || opening));
@@ -1626,7 +1628,25 @@ int main(int argc, char** argv)
         {
             step();
         }
+        CHECK(island->Phases().Current() == "IslandAltarCoreSpirit" && !island->AllowsPause());
+        CHECK(!visible("CalamityCore") && app.GetCameraManager()->HasTemporaryView());
+        auto* spirit = island->PlacedPrefab("RasetsumaruSpirit").Resolve();
+        CHECK(spirit && enemies().empty());
+        auto* skin = spirit->GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>();
+        CHECK(skin && skin->GetOpacity() < .2f);
+        for (int i = 0; i < 95; ++i)
+        {
+            step();
+        }
+        CHECK(skin->GetOpacity() > .6f && skin->GetOpacity() < .8f);
+        CHECK(app.GetCameraManager()->HasTemporaryView() && !island->AllowsPause());
+        CHECK(app.GetAudioSystem()->GetStats().scene.file == "Flashback.ogg");
+        for (int i = 0; i < 320 && island->Phases().Current() == "IslandAltarCoreSpirit"; ++i)
+        {
+            confirm();
+        }
         CHECK(island->Phases().Current() == "IslandAltarCorePurified" && island->AllowsPause());
+        CHECK(island->PlacedPrefab("RasetsumaruSpirit").Resolve());
         CHECK(!visible("CalamityCore") && !app.GetCameraManager()->HasTemporaryView());
         CHECK(!visible("GateLife") && !visible("GateMemory") && !visible("GatePurify"));
         CHECK(app.Items().Count("Peach") == 3 && enemies().empty());

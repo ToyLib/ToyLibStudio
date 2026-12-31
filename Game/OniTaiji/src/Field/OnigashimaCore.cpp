@@ -3,6 +3,7 @@
 #include "Camera/CameraManager.h"
 #include "Graphics/Mesh/MeshComponent.h"
 #include "KitGameplay/MovementUtil.h"
+#include "Graphics/Mesh/SkeletalMeshComponent.h"
 #include <algorithm>
 #include <cmath>
 
@@ -28,6 +29,10 @@ std::string OnigashimaScene::CoreObjective() const
     {
         return "三つの桃の力で、災いの核を浄化した。";
     }
+    if (phase == "IslandAltarCoreSpirit")
+    {
+        return {};
+    }
     if (!NearCore())
     {
         return "広場に浮かぶ赤い核に近づこう";
@@ -43,11 +48,56 @@ std::string OnigashimaScene::CoreObjective() const
     return "猿吉「今だ、桃太郎！」　L2＋→　山岳の桃で穢れを焼き払おう";
 }
 
+void OnigashimaScene::UpdateSpirit(float dt)
+{
+    auto* spirit = PlacedPrefab("RasetsumaruSpirit").Resolve();
+    auto* actor = spirit ? spirit->GetActorHandle().Resolve() : nullptr;
+    auto* skin = actor ? actor->GetComponent<toy::SkeletalMeshComponent>() : nullptr;
+    if (!skin)
+    {
+        RequestChange("Title");
+        return;
+    }
+    auto* camera = GetApp()->GetCameraManager();
+    const auto origin = spirit->GetPosition();
+    if (mSpiritTime == 0.f)
+    {
+        spirit->SetCollisionEnabled(false);
+        skin->SetContourColor(Vector3(1.f, .83f, .45f));
+        skin->SetGlowColor(Vector3(.55f, .36f, .12f));
+        if (Phases().Current() == "IslandAltarCoreSpirit")
+        {
+            RallyGuardians();
+            sound::kGlow.Play(GetApp());
+            PlayParticle("PeachLife", origin + Vector3(0, 2, 0), 2.f);
+            mIslandView = camera->BeginTemporaryView(origin + Vector3(5, 4, 8),
+                                                     origin + Vector3(0, 2, 0), 0.f);
+        }
+        else
+        {
+            // 会話後から直接開始したときも魂を残す。
+            mSpiritTime = 4.f;
+        }
+        toy::kit::FaceTowardPointXZ(*spirit, mPlayer->GetPosition());
+    }
+    mSpiritTime += dt;
+    const float t = std::clamp((mSpiritTime - .4f) / 2.4f, 0.f, 1.f);
+    const float fade = t * t * (3.f - 2.f * t);
+    skin->SetOpacity(fade * (.68f + .04f * std::sin(mSpiritTime * 3.f)));
+    if (mIslandView)
+    {
+        const auto focus = origin + Vector3(0, 2.f + 4.f * fade, 0);
+        camera->RetargetTemporaryView(mIslandView, origin + Vector3(5, 4 + 3 * fade, 8 + 5 * fade), focus, 0.f);
+        camera->UpdateTemporaryView(mIslandView, dt);
+    }
+}
+
 void OnigashimaScene::UpdateCore(float dt)
 {
     const auto& phase = Phases().Current();
-    if (phase == "IslandAltarCorePurified")
+    if (phase == "IslandAltarCoreSpirit" || phase == "IslandAltarCorePurified")
     {
+        UpdateSpirit(dt);
         return;
     }
     auto* core = PlacedActor("CalamityCore").Resolve();

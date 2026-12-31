@@ -161,12 +161,19 @@
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present"},
-      "transitions": [{"event": "OniTaiji.CorePurified", "next": "IslandAltarCorePurified"}]
+      "transitions": [{"event": "OniTaiji.CorePurified", "next": "IslandAltarCoreSpirit"}]
+    },
+    "IslandAltarCoreSpirit": {
+      "time": {"hour": 8, "minute": 0},
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Event/Flashback.ogg", "volume": 0.2, "fadeInSec": 1.5},
+      "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present"},
+      "events": [{"trigger": "PhaseStart", "scenario": "SpiritReunion", "delay": 4.0}],
+      "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "SpiritReunion"}, "next": "IslandAltarCorePurified"}]
     },
     "IslandAltarCorePurified": {
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
-      "npcs": {"Grandfather": "Present", "AltarMaster": "Present"}
+      "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present"}
     },
     "Arrival": {
       "npcs": {

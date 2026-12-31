@@ -1,0 +1,189 @@
+{
+  "eventID": "SpiritReunion",
+  "start": "scent",
+  "nodes": [
+    {
+      "id": "scent",
+      "speaker": "犬丸",
+      "text": "……この匂い。\n羅刹丸さま！",
+      "camera": {
+        "position": "SpiritFriends",
+        "lookAt": {
+          "actor": "Momotaro",
+          "offset": [
+            0,
+            1.6,
+            0
+          ]
+        },
+        "duration": 0
+      },
+      "next": "promise"
+    },
+    {
+      "id": "promise",
+      "speaker": "羅刹丸",
+      "text": "おお、犬丸。……約束を守ってくれたか。",
+      "camera": {
+        "position": "SpiritClose",
+        "lookAt": {
+          "actor": "RasetsumaruSpirit",
+          "marker": "Camera"
+        },
+        "duration": 0
+      },
+      "next": "answer"
+    },
+    {
+      "id": "answer",
+      "speaker": "犬丸",
+      "text": "うん。でもね、途中からは、ぼくが\n桃太郎と一緒にいたかったんだ。",
+      "camera": {
+        "position": "SpiritFriends",
+        "lookAt": {
+          "actor": "Momotaro",
+          "offset": [
+            0,
+            1.6,
+            0
+          ]
+        },
+        "duration": 0
+      },
+      "next": "wings"
+    },
+    {
+      "id": "wings",
+      "speaker": "翡翠",
+      "text": "あたしもよ。ずいぶん遠くまで来たわね。",
+      "next": "feet"
+    },
+    {
+      "id": "feet",
+      "speaker": "猿吉",
+      "text": "まったくだ。こいつ、放っとくと\nひとりでどこまでも行っちまうんだ。",
+      "next": "grown"
+    },
+    {
+      "id": "grown",
+      "speaker": "羅刹丸",
+      "text": "ははっ。……桃太郎。大きくなったな。",
+      "camera": {
+        "position": "SpiritClose",
+        "lookAt": {
+          "actor": "RasetsumaruSpirit",
+          "marker": "Camera"
+        },
+        "duration": 0
+      },
+      "next": "blade"
+    },
+    {
+      "id": "blade",
+      "speaker": "桃太郎",
+      "text": "羅刹丸……ぼく、あのとき、あなたを……。",
+      "camera": {
+        "position": "SpiritReverse",
+        "lookAt": {
+          "actor": "Momotaro",
+          "offset": [
+            0,
+            2.1,
+            0
+          ]
+        },
+        "duration": 0
+      },
+      "next": "hand"
+    },
+    {
+      "id": "hand",
+      "speaker": "羅刹丸",
+      "text": "あのとき、お前が刀を握る手を見てな。\nわしは、妙なことを思い出した。",
+      "camera": {
+        "position": "SpiritClose",
+        "lookAt": {
+          "actor": "RasetsumaruSpirit",
+          "marker": "Camera"
+        },
+        "duration": 0
+      },
+      "next": "horn"
+    },
+    {
+      "id": "horn",
+      "speaker": "羅刹丸",
+      "text": "小さな指で、わしの角をぎゅっと握って、\nちっとも離してくれん赤ん坊のことだ。",
+      "next": "heard"
+    },
+    {
+      "id": "heard",
+      "speaker": "桃太郎",
+      "text": "……師匠から聞いたよ。\n首が動かせなくて、困ってたって。",
+      "camera": {
+        "position": "SpiritReverse",
+        "lookAt": {
+          "actor": "Momotaro",
+          "offset": [
+            0,
+            2.1,
+            0
+          ]
+        },
+        "duration": 0
+      },
+      "next": "secret"
+    },
+    {
+      "id": "secret",
+      "speaker": "羅刹丸",
+      "text": "困ったのは、鼻がかゆくなったときだけさ。\n……もう少し、抱いていたかった。",
+      "camera": {
+        "position": "SpiritClose",
+        "lookAt": {
+          "actor": "RasetsumaruSpirit",
+          "marker": "Camera"
+        },
+        "duration": 0
+      },
+      "next": "thanks"
+    },
+    {
+      "id": "thanks",
+      "speaker": "桃太郎",
+      "text": "……ぼく、あなたに会えたら、\n言いたいことがあったんだ。",
+      "camera": {
+        "position": "SpiritReverse",
+        "lookAt": {
+          "actor": "Momotaro",
+          "offset": [
+            0,
+            2.1,
+            0
+          ]
+        },
+        "duration": 0
+      },
+      "next": "life"
+    },
+    {
+      "id": "life",
+      "speaker": "桃太郎",
+      "text": "あの日、ぼくを生かしてくれて……\nありがとう、羅刹丸。",
+      "next": "warm"
+    },
+    {
+      "id": "warm",
+      "speaker": "羅刹丸",
+      "text": "ああ。……その声を、もう一度聞けてよかった。",
+      "camera": {
+        "position": "SpiritClose",
+        "lookAt": {
+          "actor": "RasetsumaruSpirit",
+          "marker": "Camera"
+        },
+        "duration": 0
+      }
+    }
+  ]
+}
