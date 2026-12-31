@@ -284,6 +284,12 @@ int main(int argc, char** argv)
                         CHECK(app.Progress().SecondWaveCleared() == (third || phase == "SecondWaveCleared"));
                         CHECK(app.Progress().ThirdWaveCleared() == boss);
                         CHECK(app.Progress().ShadowOniDefeated() == victory);
+                        const std::string_view entry = app.Progress().VillageEntry();
+                        CHECK(entry == (victory ? "ShadowOniDefeated" : boss ? "ThirdWaveCleared" :
+                            third || phase == "SecondWaveCleared" ? "SecondWaveCleared" :
+                            second || phase == "FirstWaveCleared" ? "FirstWaveCleared" :
+                            wave || phase == "AfterSealMemory" ? "AfterSealMemory" :
+                            healed ? "GrandmotherHealed" : phase));
                         CHECK((scene->PlacedPrefab("MasterVision").Resolve() != nullptr) ==
                               (phase == "ShadowOniDefeated" || phase == "VisionFades"));
                         CHECK(scene->PlacedPrefab("FallenGrandmother").Resolve());

@@ -33,7 +33,6 @@ private:
     static constexpr float kRiseEnd{kSealBreak + 3.f};
     static constexpr float kReturnView{kRiseEnd + 2.f};
 
-    void PreparePhaseStart(const std::string& phase) override;
     void RestoreVillage();
     void RestoreSilentVillage();
     void PrepareFirstWave();

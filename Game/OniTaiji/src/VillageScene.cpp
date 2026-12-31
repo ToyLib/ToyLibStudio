@@ -20,31 +20,7 @@ void VillageScene::DefineWorld()
     if (mProgress->CanRevisit())
     {
         mProgress->ArriveHome();
-        if (mProgress->ShadowOniDefeated())
-        {
-            SetInitialPhase("ShadowOniDefeated");
-        }
-        else if (mProgress->ThirdWaveCleared())
-        {
-            SetInitialPhase("ThirdWaveCleared");
-        }
-        else if (mProgress->SecondWaveCleared())
-        {
-            SetInitialPhase("SecondWaveCleared");
-        }
-        else if (mProgress->FirstWaveCleared())
-        {
-            SetInitialPhase("FirstWaveCleared");
-        }
-        else if (mProgress->GrandmotherHealed())
-        {
-            SetInitialPhase(mProgress->SawSealMemory() ? "AfterSealMemory" : "GrandmotherHealed");
-        }
-        else
-        {
-            SetInitialPhase(mProgress->GrandmotherFound() ? "GrandmotherFound" :
-                (mProgress->AllPurified() ? "SilentVillage" : "RevisitLands"));
-        }
+        SetInitialPhase(mProgress->VillageEntry());
     }
     else if (mProgress->SawRiverMemory())
     {

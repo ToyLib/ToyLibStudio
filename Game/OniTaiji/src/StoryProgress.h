@@ -2,6 +2,9 @@
 
 #include "Guardians.h"
 #include <string>
+#include <array>
+#include <algorithm>
+#include <string_view>
 
 namespace onitaiji
 {
@@ -34,39 +37,52 @@ public:
 
     bool Inspected(const char* id) const { return mVillageClues.contains(id); }
     void Inspect(const char* id) { mVillageClues.insert(id); }
-    bool GrandmotherFound() const { return mGrandmotherFound; }
-    void FindGrandmother() { mGrandmotherFound = true; }
 
-    bool GrandmotherHealed() const { return mGrandmotherHealed; }
-    void HealGrandmother()
+    // 村の防衛戦は一本道。通過した最新の節目だけを記録する。
+    bool GrandmotherFound() const { return mVillage >= Checkpoint::Found; }
+    bool GrandmotherHealed() const { return mVillage >= Checkpoint::Healed; }
+    bool SawSealMemory() const { return mVillage >= Checkpoint::Memory; }
+    bool FirstWaveCleared() const { return mVillage >= Checkpoint::First; }
+    bool SecondWaveCleared() const { return mVillage >= Checkpoint::Second; }
+    bool ThirdWaveCleared() const { return mVillage >= Checkpoint::Third; }
+    bool ShadowOniDefeated() const { return mVillage >= Checkpoint::Boss; }
+
+    void FindGrandmother() { Advance(Checkpoint::Found); }
+    void HealGrandmother() { Advance(Checkpoint::Healed); }
+    void RecordSealMemory() { Advance(Checkpoint::Memory); }
+    void ClearFirstWave() { Advance(Checkpoint::First); }
+    void ClearSecondWave() { Advance(Checkpoint::Second); }
+    void ClearThirdWave() { Advance(Checkpoint::Third); }
+    void DefeatShadowOni() { Advance(Checkpoint::Boss); }
+
+    void RestoreVillagePhase(std::string_view phase)
     {
-        FindGrandmother();
-        mGrandmotherHealed = true;
+        for (const auto& entry : kCheckpoints)
+        {
+            if (entry.phase == phase)
+            {
+                Advance(entry.step);
+                break;
+            }
+        }
     }
 
-    bool SawSealMemory() const { return mSawSealMemory; }
-    void RecordSealMemory() { mSawSealMemory = true; }
-
-    bool FirstWaveCleared() const { return mFirstWaveCleared; }
-    void ClearFirstWave() { mFirstWaveCleared = true; }
-
-    bool SecondWaveCleared() const { return mSecondWaveCleared; }
-    bool ShadowOniDefeated() const { return mShadowOniDefeated; }
-    void DefeatShadowOni() { mShadowOniDefeated = true; }
-    bool ThirdWaveCleared() const { return mThirdWaveCleared; }
-    void ClearSecondWave() { mSecondWaveCleared = true; }
-    void ClearThirdWave() { mThirdWaveCleared = true; }
+    const char* VillageEntry() const
+    {
+        for (const auto& entry : kCheckpoints)
+        {
+            if (entry.step == mVillage)
+            {
+                return entry.phase;
+            }
+        }
+        return AllPurified() ? "SilentVillage" : "RevisitLands";
+    }
 
     void Clear()
     {
-        mSecondWaveCleared = false;
-        mShadowOniDefeated = false;
-        mThirdWaveCleared = false;
-        mFirstWaveCleared = false;
-        mSawSealMemory = false;
+        mVillage = Checkpoint::None;
         mVillageClues.clear();
-        mGrandmotherFound = false;
-        mGrandmotherHealed = false;
         mRecruits.Clear();
         mPeaches.clear();
         mPurified.clear();
@@ -78,13 +94,29 @@ public:
 
 private:
     std::set<std::string> mVillageClues{};
-    bool mGrandmotherFound{};
-    bool mGrandmotherHealed{};
-    bool mSecondWaveCleared{};
-    bool mShadowOniDefeated{};
-    bool mThirdWaveCleared{};
-    bool mFirstWaveCleared{};
-    bool mSawSealMemory{};
+    enum class Checkpoint
+    {
+        None, Found, Healed, Memory, First, Second, Third, Boss
+    };
+    struct Entry
+    {
+        Checkpoint step;
+        const char* phase;
+    };
+    static constexpr std::array kCheckpoints{
+        Entry{Checkpoint::Found, "GrandmotherFound"},
+        Entry{Checkpoint::Healed, "GrandmotherHealed"},
+        Entry{Checkpoint::Memory, "AfterSealMemory"},
+        Entry{Checkpoint::First, "FirstWaveCleared"},
+        Entry{Checkpoint::Second, "SecondWaveCleared"},
+        Entry{Checkpoint::Third, "ThirdWaveCleared"},
+        Entry{Checkpoint::Boss, "ShadowOniDefeated"}
+    };
+    void Advance(Checkpoint step)
+    {
+        mVillage = std::max(mVillage, step);
+    }
+    Checkpoint mVillage{Checkpoint::None};
     bool mReturningHome{};
     bool mCanRevisit{};
     bool mSawRiverMemory{};

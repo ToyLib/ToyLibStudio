@@ -5,84 +5,48 @@
 
 namespace onitaiji
 {
-namespace
-{
-// 現在の一本道の物語順。ファイル中の記載順には依存しない。
-constexpr std::string_view kStory[]{
-    "Home", "FindShrine", "OldPromise", "HomeAgain", "Dusk", "InumaruRun", "BeyondShrine",
-    "AskElders", "OldFriends", "PeachSecret", "NightShrine", "Unseal", "Stele", "TouchStele",
-    "FourOaths", "OathBreak", "AfterOath", "PromiseKept", "ShadowWarning", "ShadowBattle",
-    "PeachLesson", "PeachPowers", "SealPurified", "BlackTablet", "TabletMemory", "EldersSilent",
-    "PillarRises", "IslandSeal", "SealRevealed", "RevisitLands", "SilentVillage", "GrandmotherFound", "GrandmotherHealed",
-    "TabletEcho", "SealMemory", "SealMemoryFade", "AfterSealMemory", "VillageWave1", "FirstWaveCleared",
-    "VillageWave2WestMist", "VillageWave2West", "VillageWave2EastMist", "VillageWave2East", "SecondWaveCleared",
-    "VillageWave3", "VillageWave3Purified", "ThirdWaveCleared", "VillageWaveBoss", "ShadowOniDefeated",
-    "VisionFades", "ActEnd"
-};
-
-bool Reached(std::string_view phase, std::string_view checkpoint)
-{
-    const auto current = std::ranges::find(kStory, phase);
-    return current != std::end(kStory) && current >= std::ranges::find(kStory, checkpoint);
-}
-}
-
-void VillageScene::PreparePhaseStart(const std::string& phase)
-{
-    FieldScene::PreparePhaseStart(phase);
-    if (Reached(phase, "RevisitLands"))
-    {
-        mProgress->UnlockRevisits();
-    }
-    if (Reached(phase, "SilentVillage"))
-    {
-        for (const auto& guardian : kGuardians)
-        {
-            mProgress->Purify(guardian.id);
-        }
-        if (Reached(phase, "ShadowOniDefeated"))
-        {
-            mProgress->DefeatShadowOni();
-        }
-        if (Reached(phase, "ThirdWaveCleared"))
-        {
-            mProgress->ClearThirdWave();
-        }
-        if (Reached(phase, "SecondWaveCleared"))
-        {
-            mProgress->ClearSecondWave();
-        }
-        if (Reached(phase, "FirstWaveCleared"))
-        {
-            mProgress->ClearFirstWave();
-        }
-        if (Reached(phase, "AfterSealMemory"))
-        {
-            mProgress->RecordSealMemory();
-        }
-        if (Reached(phase, "GrandmotherHealed"))
-        {
-            mProgress->HealGrandmother();
-        }
-        else if (phase == "GrandmotherFound")
-        {
-            mProgress->FindGrandmother();
-        }
-    }
-    if (Reached(phase, "AskElders"))
-    {
-        mProgress->RecordRiverMemory();
-    }
-    if (Reached(phase, "PeachPowers"))
-    {
-        mProgress->UnlockPeachPowers();
-    }
-}
 
 void VillageScene::RestoreVillage()
 {
+    // フェーズ確定後に F9 と同じ順序を参照する。未読の定義を先取りしない。
     const auto& phase = Phases().Current();
-    if (Reached(phase, "SilentVillage"))
+    const auto order = Phases().Desc().ProgressionOrder();
+    const auto current = std::ranges::find(order, phase);
+    if (current == order.end())
+    {
+        return;
+    }
+    const auto reached = [&](std::string_view checkpoint)
+    {
+        return std::ranges::find(order, checkpoint) <= current;
+    };
+    if (mDirectStart)
+    {
+        if (reached("AskElders"))
+        {
+            mProgress->RecordRiverMemory();
+        }
+        if (reached("PeachPowers"))
+        {
+            mProgress->UnlockPeachPowers();
+        }
+        if (reached("RevisitLands"))
+        {
+            mProgress->UnlockRevisits();
+        }
+        if (reached("SilentVillage"))
+        {
+            for (const auto& guardian : kGuardians)
+            {
+                mProgress->Purify(guardian.id);
+            }
+            for (auto it = order.begin(); it <= current; ++it)
+            {
+                mProgress->RestoreVillagePhase(*it);
+            }
+        }
+    }
+    if (reached("SilentVillage"))
     {
         RestoreSilentVillage();
         if (phase == "SealMemoryFade")
@@ -92,11 +56,11 @@ void VillageScene::RestoreVillage()
         }
         return;
     }
-    if (Reached(phase, "Dusk"))
+    if (reached("Dusk"))
     {
         SetLanterns(0);
     }
-    if (!mPlayer || !Reached(phase, "AskElders"))
+    if (!mPlayer || !reached("AskElders"))
     {
         return;
     }
@@ -116,11 +80,11 @@ void VillageScene::RestoreVillage()
     mGuardPosition = spot->position;
     if (auto* dog = PlacedPrefab(kDog).Resolve())
     {
-        dog->SetPosition(Reached(phase, "AfterOath") ? mGuardPosition : approach->position + Vector3(3, 0, 0));
+        dog->SetPosition(reached("AfterOath") ? mGuardPosition : approach->position + Vector3(3, 0, 0));
         toy::kit::FaceTowardPointXZ(*dog, mPlayer->GetPosition());
     }
-    const bool opened = Reached(phase, "Stele");
-    if (Reached(phase, "PeachSecret") && !Reached(phase, "ShadowWarning") && !LightShrine(opened))
+    const bool opened = reached("Stele");
+    if (reached("PeachSecret") && !reached("ShadowWarning") && !LightShrine(opened))
     {
         return;
     }
@@ -133,7 +97,7 @@ void VillageScene::RestoreVillage()
         ShowOath(true);
         HoldOath();
     }
-    if (Reached(phase, "ShadowWarning") && !Reached(phase, "SealPurified"))
+    if (reached("ShadowWarning") && !reached("SealPurified"))
     {
         SetLanterns(3);
         if (!StartMist())
@@ -141,13 +105,13 @@ void VillageScene::RestoreVillage()
             return;
         }
     }
-    if (Reached(phase, "IslandSeal"))
+    if (reached("IslandSeal"))
     {
         ShowPillar(1.f);
     }
-    else if (Reached(phase, "ShadowBattle"))
+    else if (reached("ShadowBattle"))
     {
-        if (Reached(phase, "PeachLesson"))
+        if (reached("PeachLesson"))
         {
             ++mBeastCount;
         }
