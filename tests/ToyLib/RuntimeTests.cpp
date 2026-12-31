@@ -404,6 +404,13 @@ void TemporaryCameraView()
         CHECK((renderer.GetCameraPosition() - midway).Length() < .0001f);
         CHECK(manager.UpdateTemporaryView(cut, .5f) == State::Restored);
         restored();
+        const auto hold = begin(1.f);
+        CHECK(manager.UpdateTemporaryView(hold, .4f) == State::Moving);
+        const auto held = renderer.GetCameraPosition();
+        CHECK(!manager.ReleaseTemporaryView(cut) && manager.HasTemporaryView());
+        CHECK(manager.ReleaseTemporaryView(hold) && !manager.HasTemporaryView());
+        CHECK((renderer.GetCameraPosition() - held).Length() < .0001f);
+        CHECK(manager.SetManualView(start));
         last = begin(.5f);
     }
     CHECK(!manager.GetActiveCamera());

@@ -238,6 +238,39 @@ void IScene::Init(const SceneContext& ctx)
     mActiveMounts = std::move(mounts);
 }
 
+void IScene::HoldCutsceneView(std::uint64_t& viewID)
+{
+    mApp->GetCameraManager()->ReleaseTemporaryView(viewID);
+    viewID = 0;
+}
+
+void IScene::SetCutsceneActive(bool active)
+{
+    if (!mApp)
+    {
+        return;
+    }
+    auto& cameras = *mApp->GetCameraManager();
+    const auto current = cameras.ActiveHandle();
+    // 自分が止めたカメラだけを復帰し、途中で選択が変わった場合は旧カメラに触れない。
+    if (mPausedCamera.id && (!active || current.id != mPausedCamera.id))
+    {
+        if (auto* paused = cameras.Resolve(mPausedCamera); paused && current.id == mPausedCamera.id)
+        {
+            paused->SetIsEnabled(true);
+        }
+        mPausedCamera = {};
+    }
+    if (active && !mPausedCamera.id)
+    {
+        if (auto* camera = cameras.GetActiveCamera(); camera && camera->GetIsEnabled())
+        {
+            mPausedCamera = current;
+            camera->SetIsEnabled(false);
+        }
+    }
+}
+
 bool IScene::UseFixedCamera(const Vector3& eye, const Vector3& target)
 {
     if ((eye - target).IsZero())
@@ -504,6 +537,7 @@ void IScene::Unload()
     mPlaced.clear();
     mPreviewTargets.clear();
     UnloadScene();
+    SetCutsceneActive(false);
     mConnections.clear();
     mEvents->EndScene();
     mEvents = std::make_shared<EventBus>();

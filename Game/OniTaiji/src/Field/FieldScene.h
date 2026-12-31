@@ -69,7 +69,6 @@ private:
 
 protected:
     void HideStatus();
-    void HoldCutsceneView(std::uint64_t& viewID);
     void BlockCommandInput();
     void PreparePhaseStart(const std::string& phase) override;
     using PeachSlots = std::array<bool, 3>;

@@ -14,6 +14,7 @@
 #include "KitGameplay/Cooldown.h"
 #include "KitScenario/DialogueShot.h"
 #include "KitScenario/CutsceneView.h"
+#include "Camera/FixedCameraComponent.h"
 #include "KitScenario/DialogueController.h"
 #include "ToyLib.h"
 #include "Render/VK/VKRenderer.h"
@@ -1120,6 +1121,8 @@ void DialoguePlayback()
     app.GetCameraManager()->SetManualView(Matrix4::CreateLookAt(Vector3(0, 2, -8), Vector3::Zero, Vector3::UnitY));
     struct Room : IScene
     {
+        using IScene::SetCutsceneActive;
+        using IScene::HoldCutsceneView;
         using IScene::RegisterScenario;
         using IScene::GetEventBus;
     } scene;
@@ -1251,7 +1254,23 @@ void DialoguePlayback()
     restored();
     bus.Dispatch();
     CHECK(signals.size() == 3);
+    toy::Actor owner(&app);
+    auto* fixed = owner.CreateComponent<toy::FixedCameraComponent>();
+    auto& cameras = *app.GetCameraManager();
+    CHECK(cameras.Activate(fixed->Handle()));
+    fixed->SetIsEnabled(false);
+    scene.SetCutsceneActive(true);
+    scene.SetCutsceneActive(false);
+    CHECK(!fixed->GetIsEnabled());
+    fixed->SetIsEnabled(true);
+    scene.SetCutsceneActive(true);
+    CHECK(!fixed->GetIsEnabled());
+    const Vector3 eye(3, 4, 5);
+    auto held = cameras.BeginTemporaryView(eye, Vector3::Zero, 0.f);
+    scene.HoldCutsceneView(held);
+    CHECK(!held && !cameras.HasTemporaryView() && (renderer.GetCameraPosition() - eye).Length() < .001f);
     scene.Unload();
+    CHECK(fixed->GetIsEnabled());
     scene.Init({&app});
     CHECK(!field.Supports("Talk") && !intro.Supports("Intro"));
     scene.Unload();

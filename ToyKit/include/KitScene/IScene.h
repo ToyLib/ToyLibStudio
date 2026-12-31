@@ -415,6 +415,9 @@ protected:
     void UpdatePlayAreaBoundary(const Vector3& observerPosition)
     { mStage.UpdatePlayAreaBoundary(observerPosition); }
 
+    // 演出間の視点を維持し、演出中は通常カメラの割り込みを防ぐ。
+    void HoldCutsceneView(std::uint64_t& viewID);
+    void SetCutsceneActive(bool active);
     // 同一シーンではカメラを再利用。マーカー不足や視点と注視点の一致は false。
     bool UseFixedCamera(const Vector3& eye, const Vector3& target);
     bool UseFixedCamera(const std::string& eyeID, const std::string& targetID);
@@ -626,6 +629,7 @@ private:
     toy::Actor* mHudImageActor{};
     std::vector<toy::NineSliceSpriteComponent*> mHudSprites;
     toy::Application* mApp{};
+    toy::CameraHandle mPausedCamera{};
     toy::CameraHandle mFixedCamera;
     void BindCaptureTargets();
     void BindParticles(std::shared_ptr<const ParticleCatalog> particles);

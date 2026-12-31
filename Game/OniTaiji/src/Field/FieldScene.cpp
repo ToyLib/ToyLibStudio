@@ -1,5 +1,3 @@
-#include "Camera/CameraManager.h"
-#include "Render/IRenderer.h"
 #include "../Audio/EventSound.h"
 #include "ToyLib.h"
 #include "Graphics/Light/PointLightComponent.h"
@@ -9,18 +7,6 @@
 #include "FieldScene.h"
 
 namespace onitaiji {
-
-void FieldScene::HoldCutsceneView(std::uint64_t& viewID)
-{
-    // 演出カメラを解放しても、次のカットの補間は直前の構図から始める。
-    auto* camera = GetApp()->GetCameraManager();
-    const auto view = GetApp()->GetRenderer()->GetViewMatrix();
-    if (camera->CancelTemporaryView(viewID))
-    {
-        camera->SetManualView(view);
-    }
-    viewID = 0;
-}
 
 void FieldScene::HideStatus()
 {

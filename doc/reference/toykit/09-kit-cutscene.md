@@ -46,3 +46,7 @@ mDialogue->Show("次の村まで一緒に行こう。", [this] {
 ## イベント用の一時視点
 
 `KitScenario/CutsceneView.h` の `toy::kit::cutscene::UpdateView(camera, id, dt)` は一時視点を更新し、復帰完了（`Restored`）または中断（`Inactive`）で参照渡しの ID を 0 にします。戻り値で両者を区別できます。演出を進める条件はシーン側で決めます。
+
+連続する演出では `IScene::SetCutsceneActive(true)` で通常カメラを一時停止し、演出の最後に `SetCutsceneActive(false)` で再開します。シーンを終了しても停止を解除します。もともと無効だったカメラは有効にしません。カメラを切り替える場合は新しいカメラにも停止を適用してください。
+
+会話の直前に `IScene::HoldCutsceneView(id)` を呼ぶと、現在の構図を保ったまま一時視点を解放し、ID を 0 にします。その構図が次の会話の開始・復帰位置になります。

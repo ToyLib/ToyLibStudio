@@ -170,13 +170,9 @@ void OnigashimaScene::UpdateIslandTrail(float dt)
 {
     const auto& phase = Phases().Current();
     // 会話終了から次の演出開始までの隙間にも、追従カメラを割り込ませない。
-    if (auto* orbit = mPlayer->GetOrbitCamera())
-    {
-        const bool cinematic = phase == "IslandAltarCoreSpirit" || phase == "IslandAltarCoreMark" ||
-            phase == "IslandAltarCoreOffer" || phase.starts_with("IslandAltarCoreShadow") ||
-            phase.starts_with("IslandAltarMercy");
-        orbit->SetIsEnabled(!cinematic);
-    }
+    SetCutsceneActive(phase == "IslandAltarCoreSpirit" || phase == "IslandAltarCoreMark" ||
+                      phase == "IslandAltarCoreOffer" || phase.starts_with("IslandAltarCoreShadow") ||
+                      phase.starts_with("IslandAltarMercy"));
     if (phase == "IslandAltarCalamity" || (IsCalamityPhase(phase) && mDescentTime == 0.f))
     {
         UpdateCalamity(dt);

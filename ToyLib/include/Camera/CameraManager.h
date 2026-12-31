@@ -41,6 +41,8 @@ public:
     bool ReturnTemporaryView(ViewID id, float seconds);
     // 復帰したフレームだけ Restored を返す。中断では完了通知を行わない。
     ViewState UpdateTemporaryView(ViewID id, float dt);
+    // 出力中の構図を維持して一時視点の所有権だけを解放する。
+    bool ReleaseTemporaryView(ViewID id);
     bool CancelTemporaryView(ViewID id);
 
     // 追従カメラの視点が平面の範囲内にあるときだけ、高さの下限を適用する。

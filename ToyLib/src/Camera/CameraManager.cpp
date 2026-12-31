@@ -233,6 +233,16 @@ CameraManager::ViewState CameraManager::UpdateTemporaryView(ViewID id, float dt)
     return tween.IsFinished() ? ViewState::Holding : ViewState::Moving;
 }
 
+bool CameraManager::ReleaseTemporaryView(ViewID id)
+{
+    if (!mView || id != mViewID)
+    {
+        return false;
+    }
+    mView.reset();
+    return true;
+}
+
 bool CameraManager::CancelTemporaryView(ViewID id)
 {
     if (!mOutput || !mView || id != mViewID)
@@ -240,8 +250,7 @@ bool CameraManager::CancelTemporaryView(ViewID id)
         return false;
     }
     mOutput->SetViewMatrix(mView->original);
-    mView.reset();
-    return true;
+    return ReleaseTemporaryView(id);
 }
 
 } // namespace toy

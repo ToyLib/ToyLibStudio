@@ -55,6 +55,7 @@ Follow と Orbit では壁判定と空中の高さ制御の設定も確認でき
 2. 演出側で毎フレーム `cameras.UpdateTemporaryView(id, dt)` を一度呼びます。移動中は `Moving`、到着後は `Holding` です。ポーズ中も更新される呼び出し元を使います。
 3. `cameras.ReturnTemporaryView(id, seconds)` で現在の位置から復帰を開始します。復帰中は `Returning`、完了した更新で一度だけ `Restored` が返ります。0 秒を指定すると次の更新で復帰します。
 4. シーン破棄時は `cameras.CancelTemporaryView(id)` で即時に元のビューを適用します。中断後と期限切れの ID では更新結果が `Inactive` になります。
+5. 構図を保ったまま次の演出へ渡す場合は `cameras.ReleaseTemporaryView(id)` を使います。古い ID は無視されます。通常カメラは次の更新から出力を再開します。
 
 カメラの進み具合は `TemporaryViewWeight(id)` で取得できます。OniTaiji の師匠との会話では、早送りしたときに振り向きとカメラの復帰時間を揃えるために使います。
 
