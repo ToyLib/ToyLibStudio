@@ -1,3 +1,4 @@
+#include "EventSound.h"
 #include "VillageScene.h"
 #include "Utils/Log.h"
 #include "Engine/Core/Application.h"
@@ -76,6 +77,7 @@ void VillageScene::UpdateNight(float dt)
         toy::PostEffectDesc glow{};
         glow.stage0 = {.type = toy::PostEffectType::Bloom, .intensity = .55f};
         GetPostEffect().SetPostEffectOverride(glow);
+        sound::kResonance.Play(GetApp());
         mNightView = camera->BeginTemporaryView(center + Vector3(0, 2.f, 7.f), center, .6f);
     }
     if (t < 5.f)
@@ -116,6 +118,7 @@ void VillageScene::UpdateNight(float dt)
         {
             return;
         }
+        sound::kGlow.Play(GetApp());
         const auto pos = PlacedActor("PeachShrine").Resolve()->GetPosition();
         camera->RetargetTemporaryView(mNightView, pos + Vector3(0, 3, 12), pos + Vector3(0, 4, 0), 0.f);
     }
@@ -147,6 +150,7 @@ void VillageScene::UpdateCrestView(float dt)
         {
             return;
         }
+        sound::kGlow.Play(GetApp());
         BlockCommandInput();
         mPlayer->SetVisible(false);
         camera->RetargetTemporaryView(mCrestView, crest + Vector3(0, .1f, 2.6f), crest, 1.2f);
@@ -189,6 +193,7 @@ void VillageScene::UpdateUnseal(float dt)
             RequestChange("Title");
             return;
         }
+        sound::kResonance.Play(GetApp());
         mPlayer->SetVisible(false);
         toy::PostEffectDesc glow{};
         glow.stage0 = {.type = toy::PostEffectType::Bloom, .intensity = .65f};
@@ -230,6 +235,8 @@ void VillageScene::UpdateUnseal(float dt)
     {
         if (previous < kSealBreak)
         {
+            sound::kSealBreak.Play(GetApp());
+            sound::kStoneRise.Play(GetApp());
             stele->GetComponent<toy::MeshComponent>()->SetVisible(true);
             const auto focus = mStelePosition + Vector3(0, 1.68f, 0);
             camera->RetargetTemporaryView(mNightView, focus + Vector3(0, .35f, 5.f), focus, 2.8f);
@@ -350,6 +357,7 @@ void VillageScene::PlayOath(const std::string& scenario)
         RequestChange("Title");
         return;
     }
+    sound::kMemoryEnter.Play(GetApp());
     ShowOath(true);
 }
 

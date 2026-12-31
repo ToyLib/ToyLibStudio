@@ -36,8 +36,8 @@ public:
               OnCamera onCamera = {}, OnEnvironment onEnvironment = {});
 
 private:
-    void Show(const std::string& id);
-    void Advance(const ScenarioRoute& route);
+    void Show(EventBus& bus, const std::string& id);
+    void Advance(EventBus& bus, const ScenarioRoute& route);
 
     ScenarioDesc mScenario;
     Present mPresent;

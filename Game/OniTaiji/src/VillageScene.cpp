@@ -1,3 +1,4 @@
+#include "EventSound.h"
 #include "CombatSound.h"
 #include "VillageScene.h"
 #include "Utils/Log.h"
@@ -376,6 +377,7 @@ void VillageScene::Update(float dt)
     if (Phases().Current() == "PeachPowers" && !mProgress->PeachPowersUnlocked())
     {
         mProgress->UnlockPeachPowers();
+        sound::kResonance.Play(GetApp());
         PlayParticle("PeachLife", mPlayer->GetPosition());
     }
     if (mRecoveryTime)
@@ -458,6 +460,7 @@ void VillageScene::Update(float dt)
     {
         GetApp()->GetCameraManager()->CancelTemporaryView(mNightView);
         mNightView = 0;
+        sound::kMemoryExit.Play(GetApp());
         ShowOath(false);
         mProgress->RecordSealMemory();
         // 木札は村のどこでも使えるため、襲撃前に祠の前へ集合する。
@@ -516,6 +519,7 @@ void VillageScene::Update(float dt)
     {
         GetApp()->GetCameraManager()->CancelTemporaryView(mNightView);
         mNightView = 0;
+        sound::kMemoryExit.Play(GetApp());
         ShowOath(false);
         // 石碑を左右どちらから調べても、犬丸が桃太郎と重ならない側に立つ。
         const auto* spot = FindMarker(mPlayer->GetPosition().x > 0.f ? "PromiseLeft" : "PromiseRight");

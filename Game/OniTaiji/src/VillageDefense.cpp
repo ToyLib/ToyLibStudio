@@ -1,3 +1,4 @@
+#include "EventSound.h"
 #include "VillageScene.h"
 #include "Camera/OrbitCameraComponent.h"
 #include "Graphics/Effect/ParticleComponent.h"
@@ -149,7 +150,12 @@ void VillageScene::InspectTablet()
     auto* tag = mTablet.Resolve();
     if (Phases().Current() == "GrandmotherHealed")
     {
+        sound::kMemory.Play(GetApp());
         mPlayer->SetVisible(false);
+    }
+    else
+    {
+        sound::kBlackMark.Play(GetApp());
     }
     tag->SetPosition(focus);
     tag->SetRotation(Quaternion(Vector3::UnitZ, -.14f));
@@ -348,6 +354,7 @@ void VillageScene::UpdateMist(float dt)
             RequestChange("Title");
             return;
         }
+        sound::kDarkMist.Play(GetApp());
         mGuardPosition = dog->GetPosition();
         mNightView = camera->BeginTemporaryView(eye->position, source->position, .65f);
         if (!mNightView)
@@ -376,7 +383,12 @@ void VillageScene::UpdateMist(float dt)
         camera->RetargetTemporaryView(mNightView, Vector3(0, 6.5f + 3.f * travel, z),
                                       Vector3(0, 1, z - 12.f), 0.f);
     }
-    SetLanterns(mMistTime < kWaveStart ? 0 : travel < .4f ? 1 : travel < .96f ? 2 : 3);
+    const int rows = mMistTime < kWaveStart ? 0 : travel < .4f ? 1 : travel < .96f ? 2 : 3;
+    if (rows > 0 && rows > mDarkRows)
+    {
+        sound::kLanternOut.Play(GetApp());
+    }
+    SetLanterns(rows);
     camera->UpdateTemporaryView(mNightView, dt);
     if (mMistTime >= 9.f)
     {

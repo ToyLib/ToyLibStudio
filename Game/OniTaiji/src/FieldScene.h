@@ -62,6 +62,7 @@ private:
     void DefineWorld() override;
     void CheckObjectives();
     void UpdateStagePeach();
+    bool mPeachAnnounced{};
     toy::kit::PlacementDesc mStagePeach{};
     float mPeachNotice{};
     void SkipRecruitmentGreeting();

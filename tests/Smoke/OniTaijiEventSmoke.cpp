@@ -168,6 +168,16 @@ int main(int argc, char** argv)
         return mountainStart ? std::string("Mountain") : std::string{};
     });
     CHECK(app.Initialize() && selectorCalled);
+    if (mode == "--village")
+    {
+        for (const auto* clip : {"Peach/Appear", "Peach/Get", "Peach/Resonance", "Peach/Life",
+                                 "Peach/Memory", "Peach/Purify", "Shrine/Glow", "Shrine/SealBreak",
+                                 "Shrine/StoneRise", "Shrine/BlackMark", "Shrine/DarkMist", "Shrine/LanternOut",
+                                 "Event/MasterVision", "Event/TabletCrack", "Event/MemoryEnter", "Event/MemoryExit"})
+        {
+            CHECK(assets.GetSoundEffect(toy::Mount::Definitions, std::string("SE/") + clip + ".wav"));
+        }
+    }
     if (mode == "--boss")
     {
         // 配布先のマウントから効果音を実際にデコードする。
@@ -1483,6 +1493,9 @@ int main(int argc, char** argv)
         CHECK(dogFighter);
         hero->SetInt("hp", 20);
         dogFighter->SetInt("hp", 20);
+        const auto lifeSound = assets.GetSoundEffect(toy::Mount::Definitions, "SE/Peach/Life.wav");
+        const auto lifeRefs = lifeSound.use_count();
+        const auto audioStats = app.GetAudioSystem()->GetStats();
         CHECK(village->Hud().ManualType("CommandBar") == toy::kit::HudSlotType::Panel);
         step(toy::InputState::FromPressed({toy::Button::DPadLeft, toy::Button::DPadUp}));
         CHECK(!seal->IsVisible() && hero->GetStatus()->hp == 20);
@@ -1491,8 +1504,16 @@ int main(int argc, char** argv)
         step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::DPadLeft}));
         step();
         CHECK(hero->GetStatus()->hp == 60 && dogFighter->GetStatus()->hp == 60);
+        if (audioStats.ready && audioStats.effectsEnabled)
+        {
+            CHECK(lifeSound.use_count() == lifeRefs + 1);
+        }
         usePower(toy::Button::DPadLeft);
         CHECK(hero->GetStatus()->hp == 60 && dogFighter->GetStatus()->hp == 60);
+        if (audioStats.ready && audioStats.effectsEnabled)
+        {
+            CHECK(lifeSound.use_count() == lifeRefs + 1);
+        }
         CHECK(village->Hud().Text("PeachKeys")->GetText().find("秒") != std::string::npos);
         usePower(toy::Button::DPadRight);
         CHECK(!seal->IsVisible() && village->Phases().Current() == "PeachPowers");

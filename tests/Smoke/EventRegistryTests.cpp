@@ -323,11 +323,18 @@ void EventDocuments()
         CHECK(when.Matches(event));
         ++delivered;
     });
+    int lines{};
+    auto shown = bus.ConnectSlot(Events::Scenario::LineShown, [&](const Event& event)
+    {
+        CHECK(std::get<std::string>(event.payload.at("eventID")) == scenario.Build().eventID);
+        CHECK(std::get<std::string>(event.payload.at("lineId")) == "a");
+        ++lines;
+    });
     ScenarioPlayer player;
     player.Play(bus, [](auto&, auto decide) { decide(0); }, scenario.Build(), {});
     CHECK(delivered == 0);
     bus.Dispatch();
-    CHECK(delivered == 1);
+    CHECK(delivered == 1 && lines == 1);
     when.filter["time"] = 3;
     CHECK(Rejects([&] { ValidateEventReferences(bus.Registry(), phases); }));
     auto invalid = scenario.Build();

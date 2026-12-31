@@ -69,10 +69,10 @@ void ScenarioPlayer::Play(EventBus& bus, Present present, ScenarioDesc scenario,
     mOnCamera = std::move(onCamera);
     mOnEnvironment = std::move(onEnvironment);
     bus.EmitSignal(Events::Scenario::Started, {{"eventID",mScenario.eventID}});
-    Show(mScenario.start);
+    Show(bus, mScenario.start);
 }
 
-void ScenarioPlayer::Show(const std::string& id)
+void ScenarioPlayer::Show(EventBus& bus, const std::string& id)
 {
     // 行の表示前に環境と視点を切り替える。環境の切り替え失敗は記録し、会話は続行する。
     const auto& line = mScenario.lines.at(id);
@@ -86,10 +86,11 @@ void ScenarioPlayer::Show(const std::string& id)
         mOnCamera(*line.camera);
     }
     // Hide() も通常の決定通知を送る。中断・再生し直し・二重決定では行を進めない。
-    mPending = std::make_shared<Decide>([this, &line](int index) {
+    mPending = std::make_shared<Decide>([this, &bus, &line](int index) {
         mPending.reset();
-        Advance(line.routes.at(index));
+        Advance(bus, line.routes.at(index));
     });
+    bus.EmitSignal(Events::Scenario::LineShown, {{"eventID", mScenario.eventID}, {"lineId", id}});
     mPresent(line, [pending = std::weak_ptr(mPending)](int index) {
         if (auto decide = pending.lock(); decide && *decide)
         {
@@ -99,11 +100,11 @@ void ScenarioPlayer::Show(const std::string& id)
     });
 }
 
-void ScenarioPlayer::Advance(const ScenarioRoute& route)
+void ScenarioPlayer::Advance(EventBus& bus, const ScenarioRoute& route)
 {
     if (!route.next.empty())
     {
-        Show(route.next);
+        Show(bus, route.next);
         return;
     }
     mOnCamera = {};

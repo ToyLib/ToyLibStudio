@@ -41,6 +41,7 @@ inline constexpr char Entered[] = "Scene.Entered";
 inline constexpr char Exited[] = "Scene.Exited";
 }
 namespace Scenario {
+inline constexpr char LineShown[] = "Scenario.LineShown";
 inline constexpr char Started[] = "Scenario.Started";
 inline constexpr char Finished[] = "Scenario.Finished";
 }

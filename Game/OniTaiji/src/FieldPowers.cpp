@@ -1,3 +1,4 @@
+#include "EventSound.h"
 #include "ToyLib.h"
 #include "FieldScene.h"
 #include "Utils/Log.h"
@@ -308,7 +309,9 @@ void FieldScene::StartResonance()
     {
         toy::LogError("%s: cannot play PeachResonance", GetSceneID());
         finish();
+        return;
     }
+    sound::kResonance.Play(GetApp());
 }
 
 void FieldScene::RevealSeal(bool visible)
@@ -375,6 +378,9 @@ void FieldScene::UsePeach(const toy::InputState& input)
     {
         return;
     }
+    static constexpr std::array kPowerSounds{sound::kLife, sound::kMemory, sound::kPurify};
+    static_assert(kPowerSounds.size() == kPowerKeys.size());
+    kPowerSounds[index].Play(GetApp());
     mCooldowns[index] = kCooldownSeconds[index];
 }
 

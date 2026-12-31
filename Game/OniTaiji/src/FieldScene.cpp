@@ -1,3 +1,4 @@
+#include "EventSound.h"
 #include "ToyLib.h"
 #include "Graphics/Light/PointLightComponent.h"
 #include "KitCharacter/Definition/CharacterCatalog.h"
@@ -149,12 +150,21 @@ void FieldScene::SpawnCharacters()
             }
         }
     }
+    ConnectSlot(toy::kit::Events::Scenario::LineShown, [this](const toy::kit::Event& event)
+    {
+        if (std::get<std::string>(event.payload.at("eventID")) == "PeachResonance" &&
+            std::get<std::string>(event.payload.at("lineId")) == "crack")
+        {
+            sound::kTabletCrack.Play(GetApp());
+        }
+    });
     ConnectSlot(toy::kit::Events::Item::Collected, [this](const toy::kit::Event& event)
     {
         if (mGuardian && event.source.definitionId == "Object/Peach" && bag && bag->Has("Peach"))
         {
             mProgress->RecordPeach(mGuardian->id);
             mSnapshot = *bag;
+            sound::kGet.Play(GetApp());
             mPeachNotice = 3.f;
         }
     });

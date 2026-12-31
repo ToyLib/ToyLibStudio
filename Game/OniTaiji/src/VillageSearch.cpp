@@ -1,3 +1,4 @@
+#include "EventSound.h"
 #include "VillageScene.h"
 #include "Camera/OrbitCameraComponent.h"
 #include "Engine/Core/Application.h"
@@ -266,6 +267,7 @@ void VillageScene::BeginRecovery()
     toy::kit::FaceTowardPointXZ(*mPlayer, center);
     toy::kit::FaceTowardPointXZ(*dog, center);
     FrameGrandmother();
+    sound::kLife.Play(GetApp());
     PlayParticle("PeachLife", center + Vector3(0, .5f, 0));
     mRecoveryTime = 0.f;
 }

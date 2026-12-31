@@ -29,6 +29,7 @@
 | `Item.Collected` | itemId、取得者 ID | アイテム取得処理 |
 | `Phase.Entered` / `Phase.Exited` | sceneId、phaseId | PhaseController |
 | `Scene.Entered` / `Scene.Exited` | sceneId | GameFlow |
+| `Scenario.LineShown` | eventID, lineId | ScenarioPlayer が各行の表示時に一度通知 |
 | `Scenario.Started` / `Scenario.Finished` | eventID | ScenarioPlayer |
 | `StarRelay.StarsDelivered` | 引き渡した個数 | StarRelay |
 

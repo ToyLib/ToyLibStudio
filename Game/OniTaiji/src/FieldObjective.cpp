@@ -1,3 +1,4 @@
+#include "EventSound.h"
 #include "FieldScene.h"
 #include <cmath>
 #include "Utils/Log.h"
@@ -126,6 +127,11 @@ void FieldScene::BindObjectiveText()
 void FieldScene::UpdateStagePeach()
 {
     const auto& goals = Phases().Objectives();
+    if (!mPeachAnnounced && goals.contains("Peaches") && Drops("FieldPeaches").available)
+    {
+        mPeachAnnounced = true;
+        sound::kAppear.Play(GetApp());
+    }
     const auto peach = goals.find("StagePeach");
     if (!mGuardian || peach == goals.end() || peach->second.Complete())
     {
@@ -153,6 +159,7 @@ void FieldScene::UpdateStagePeach()
     mStagePeach.position = feet + mPlayer->GetForward() * 1.5f;
     if (PlaceCollectible(mStagePeach, feet))
     {
+        sound::kAppear.Play(GetApp());
         return;
     }
     mGroupFailed = true;

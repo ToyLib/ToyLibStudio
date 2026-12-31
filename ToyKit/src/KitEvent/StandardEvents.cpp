@@ -42,6 +42,7 @@ std::span<const EventDesc> StandardEvents()
         {Events::Scene::Entered, "シーンに入った", EventScope::Game, {scene}},
         {Events::Scene::Exited, "シーンを出た", EventScope::Game, {scene}},
         {Events::Scenario::Started, "会話を開始した", EventScope::Scene, {scenario}},
+        {Events::Scenario::LineShown, "会話の行を表示した", EventScope::Scene, {scenario, {"lineId", Type::String}}},
         {Events::Scenario::Finished, "会話を終了した", EventScope::Scene, {scenario}}
     };
     return definitions;

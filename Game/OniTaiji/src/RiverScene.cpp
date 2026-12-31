@@ -1,3 +1,4 @@
+#include "EventSound.h"
 #include "RiverScene.h"
 #include "KitGameplay/MovementUtil.h"
 #include "Camera/CameraManager.h"
@@ -132,6 +133,7 @@ void RiverScene::Update(float dt)
     {
         GetApp()->GetCameraManager()->CancelTemporaryView(mMemoryView);
         mMemoryView = 0;
+        sound::kMemoryExit.Play(GetApp());
         ShowMemory(false);
     }
     if (phase == "Release")
@@ -178,6 +180,11 @@ void RiverScene::UpdatePeach(float dt)
         mPeachView = camera->BeginTemporaryView(mUpstream + Vector3(6, 3, 3), mUpstream, .9f);
     }
 
+    const float reveal = kLookUpstream + .7f * kDriftSeconds;
+    if (drifting && mPeachTime < reveal && mPeachTime + dt >= reveal)
+    {
+        sound::kBlackMark.Play(GetApp());
+    }
     mPeachTime += dt;
     // 岸で流れが緩むにつれて、裏側の印がこちらを向く。
     const float t = std::clamp((mPeachTime - kLookUpstream) / kDriftSeconds, 0.f, 1.f);
@@ -244,6 +251,7 @@ void RiverScene::PlayMemory(const std::string& scenario)
         RequestChange("Title");
         return;
     }
+    sound::kMemoryEnter.Play(GetApp());
     ShowMemory(true);
 }
 

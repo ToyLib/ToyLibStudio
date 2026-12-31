@@ -1,3 +1,4 @@
+#include "EventSound.h"
 #include "VillageScene.h"
 #include "Engine/Core/Application.h"
 #include "Graphics/Mesh/SkeletalMeshComponent.h"
@@ -73,6 +74,7 @@ void VillageScene::UpdateInvitation(float dt)
         }
         if (fade)
         {
+            sound::kMasterVision.Play(GetApp());
             PlayParticle("PeachMemory", focus);
         }
         else
@@ -85,6 +87,7 @@ void VillageScene::UpdateInvitation(float dt)
     const float start = fade ? 0.f : 1.35f;
     if (!fade && previous < start && elapsed >= start)
     {
+        sound::kMasterVision.Play(GetApp());
         PlayParticle("PeachMemory", mPlayer->GetPosition() + Vector3(0, 1.6f, 0));
         PlayParticle("PeachMemory", origin);
     }
