@@ -63,7 +63,7 @@
     {"id": "GrandfatherEye", "position": [-5, 2.8, 4]},
     {"id": "GrandmotherEye", "position": [5, 2.8, 4]},
     {"id": "ShrineApproach", "position": [0, 0, -15]},
-    {"id": "BarkEye", "position": [5, 3.4, -7]},
+    {"id": "BarkEye", "position": [1.45, 2.45, -8.6]},
     {"id": "LanternBend", "position": [2.55, 0, -15.9]},
     {"id": "ShrineSide", "position": [4.2, 0, -17.6]},
     {"id": "ShrineBack", "position": [4.2, 0, -24]},

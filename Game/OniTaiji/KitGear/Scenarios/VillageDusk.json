@@ -6,7 +6,7 @@
       "id": "bark",
       "camera": {
         "position": "BarkEye",
-        "lookAt": {"actor": "InumaruCompanion", "offset": [0, 1.2, 0]},
+        "lookAt": {"actor": "InumaruCompanion", "offset": [0, 1.45, 0]},
         "duration": 0
       },
       "speaker": "犬丸",

@@ -12,6 +12,7 @@ namespace onitaiji
 
 namespace
 {
+const Vector3 kCrestOffset(0, 2.38f, 1.65f);
 const std::array kColors{Vector3(.26f, 1.f, .38f), Vector3(.42f, .78f, 1.f), Vector3(1.f, .23f, .08f)};
 }
 
@@ -128,6 +129,43 @@ void VillageScene::UpdateNight(float dt)
     }
 }
 
+void VillageScene::UpdateCrestView(float dt)
+{
+    auto* camera = GetApp()->GetCameraManager();
+    if (!mCrestView)
+    {
+        mCrestShown = true;
+        const auto* shrine = PlacedActor("PeachShrine").Resolve();
+        if (!shrine)
+        {
+            return;
+        }
+        // 封印解除と同じ紋を正面から捉え、金色の花まで寄る。
+        const auto crest = shrine->GetPosition() + kCrestOffset;
+        mCrestView = camera->BeginTemporaryView(crest + Vector3(0, .35f, 4.2f), crest, 0.f);
+        if (!mCrestView)
+        {
+            return;
+        }
+        BlockCommandInput();
+        mPlayer->SetVisible(false);
+        camera->RetargetTemporaryView(mCrestView, crest + Vector3(0, .1f, 2.6f), crest, 1.2f);
+    }
+    constexpr float kHoldEnd{1.85f};
+    const float previous = mCrestTime;
+    mCrestTime += dt;
+    if (previous < kHoldEnd && mCrestTime >= kHoldEnd)
+    {
+        camera->ReturnTemporaryView(mCrestView, .5f);
+    }
+    const auto state = camera->UpdateTemporaryView(mCrestView, dt);
+    if (state == toy::CameraManager::ViewState::Restored || state == toy::CameraManager::ViewState::Inactive)
+    {
+        mCrestView = 0;
+        mPlayer->SetVisible(true);
+    }
+}
+
 void VillageScene::UpdateUnseal(float dt)
 {
     auto* camera = GetApp()->GetCameraManager();
@@ -141,7 +179,7 @@ void VillageScene::UpdateUnseal(float dt)
         RequestChange("Title");
         return;
     }
-    const auto crest = shrine->GetPosition() + Vector3(0, 2.38f, 1.65f);
+    const auto crest = shrine->GetPosition() + kCrestOffset;
     if (!mNightView)
     {
         // どの方向から調べても、紋と石碑が手前の桃太郎に隠れないようにする。

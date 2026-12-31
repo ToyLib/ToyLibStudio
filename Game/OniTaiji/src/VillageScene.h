@@ -19,7 +19,7 @@ public:
     bool AllowsPause() const override
     {
         const auto& phase = Phases().Current();
-        return phase != "ShadowOniDefeated" && phase != "VisionFades" && phase != "ActEnd" &&
+        return !mCrestView && phase != "ShadowOniDefeated" && phase != "VisionFades" && phase != "ActEnd" &&
             phase != "ThirdWaveCleared" && phase != "SecondWaveCleared" && phase != "FirstWaveCleared" && !mRecoveryTime && !(phase == "GrandmotherHealed" && mNightView) &&
             phase != "TabletEcho" && phase != "SealMemory" && phase != "SealMemoryFade" && FieldScene::AllowsPause();
     }
@@ -117,6 +117,10 @@ private:
     void UnloadScene() override;
     void UpdateRun(float dt);
     void UpdateNight(float dt);
+    void UpdateCrestView(float dt);
+    std::uint64_t mCrestView{};
+    float mCrestTime{};
+    bool mCrestShown{};
     void UpdateUnseal(float dt);
     void PlayOath(const std::string& scenario);
     void ShowOath(bool past);

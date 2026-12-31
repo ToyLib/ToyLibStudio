@@ -1057,6 +1057,18 @@ int main(int argc, char** argv)
         CHECK(village->Hud().Text("InteractionHint")->IsVisible());
         confirm();
         CHECK(village->Phases().Current() == "OldPromise");
+        CHECK(app.GetCameraManager()->HasTemporaryView() && !village->AllowsPause());
+        for (int frame = 0; frame < 1.4f / stepTime; ++frame)
+        {
+            step();
+        }
+        const auto crestEye = app.GetRenderer()->GetCameraPosition();
+        CHECK((crestEye - Vector3(0, 2.48f, -15.75f)).Length() < .1f);
+        for (int frame = 0; frame < 2.f / stepTime && app.GetCameraManager()->HasTemporaryView(); ++frame)
+        {
+            step();
+        }
+        CHECK(!app.GetCameraManager()->HasTemporaryView() && village->AllowsPause());
         walk(0, 3);
         greet(first);
         greet(!first);

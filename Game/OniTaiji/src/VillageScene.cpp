@@ -285,6 +285,11 @@ void VillageScene::ProcessInput(const toy::InputState& input)
         ProcessPlayerInput({}, false);
     };
     const auto& phase = Phases().Current();
+    if (mCrestView)
+    {
+        blockInput();
+        return;
+    }
     if (phase == "GrandmotherHealed" && (mNightView || PeachPressed(input, toy::Button::DPadUp)))
     {
         blockInput();
@@ -346,6 +351,11 @@ void VillageScene::Update(float dt)
     FieldScene::Update(dt);
     if (!mPlayer || mLost || (Dialogue() && Dialogue()->IsPlaying()))
     {
+        return;
+    }
+    if (mCrestView || (!mCrestShown && Phases().Current() == "OldPromise"))
+    {
+        UpdateCrestView(dt);
         return;
     }
     if (Phases().Current() == "PeachPowers" && !mProgress->PeachPowersUnlocked())
@@ -594,6 +604,10 @@ void VillageScene::UpdateRun(float dt)
 
 void VillageScene::UnloadScene()
 {
+    if (mCrestView)
+    {
+        GetApp()->GetCameraManager()->CancelTemporaryView(mCrestView);
+    }
     if (mNightView)
     {
         GetApp()->GetCameraManager()->CancelTemporaryView(mNightView);
