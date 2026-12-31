@@ -196,6 +196,10 @@
     }
   ],
   "staticObjects": [
+    {"type": "Object/ShadowSeal", "targetId": "GateMark", "position": [0, 0, 14], "onTop": false},
+    {"type": "Object/MemoryPeach", "targetId": "GateLife", "position": [-2, 0, 14], "onTop": false},
+    {"type": "Object/MemoryPeach", "targetId": "GateMemory", "position": [0, 1, 14], "onTop": false},
+    {"type": "Object/MemoryPeach", "targetId": "GatePurify", "position": [2, 0, 14], "onTop": false},
     {"type": "Object/CoastBoat", "targetId": "IslandBoat", "position": [0, 0, 95], "onTop": false},
     {"type": "Object/OniDoors", "position": [0, 0, 14], "onTop": true, "targetId": "OniGate"},
     {"type": "Object/OniArch", "position": [0, 0, 13.9], "onTop": true},

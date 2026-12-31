@@ -23,7 +23,7 @@ private:
     Vector3 mMooring{};
     std::array<Vector3, 4> mShore{};
     float mLandingTime{};
-    std::uint64_t mLandingView{};
+    std::uint64_t mIslandView{};
     static bool IsThirdAct(std::string_view phase);
     bool IsBattlePhase() const override;
     PeachSlots PhasePeaches() const override;
@@ -33,6 +33,13 @@ private:
     float mScentTimer{};
     float mAmbushTime{};
     std::string mLastPack;
+    void UsePeach(const toy::InputState& input) override;
+    bool PrepareIslandGate();
+    void UpdateIslandGate(float dt);
+    bool NearIslandGate() const;
+    std::string GateObjective() const;
+    Vector3 mDoorOrigin{};
+    float mOpeningTime{};
     void OpenGate();
     void AssembleAtGate(bool outsideOnly);
 

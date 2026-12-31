@@ -29,8 +29,28 @@
         "spawner": "IslandFlank", "objective": "IslandFlank", "next": "IslandClear"}]
     },
     "IslandClear": {
+      "transitions": [{"event": "OniTaiji.GateMarked", "next": "IslandGateLife"}],
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Onigashima.ogg", "volume": 0.13, "fadeInSec": 1.0}
+    },
+    "IslandGateLife": {
+      "time": {"hour": 8, "minute": 0},
+      "transitions": [{"event": "OniTaiji.GatePeach", "next": "IslandGateMemory"}]
+    },
+    "IslandGateMemory": {
+      "time": {"hour": 8, "minute": 0},
+      "transitions": [{"event": "OniTaiji.GatePeach", "next": "IslandGatePurify"}]
+    },
+    "IslandGatePurify": {
+      "time": {"hour": 8, "minute": 0},
+      "transitions": [{"event": "OniTaiji.GatePeach", "next": "IslandGateOpening"}]
+    },
+    "IslandGateOpening": {
+      "time": {"hour": 8, "minute": 0},
+      "transitions": [{"event": "OniTaiji.GateOpened", "next": "IslandGateOpen"}]
+    },
+    "IslandGateOpen": {
+      "time": {"hour": 8, "minute": 0}
     },
     "Arrival": {
       "npcs": {

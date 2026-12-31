@@ -20,7 +20,9 @@ bool OnigashimaScene::IsBattlePhase() const
 
 FieldScene::PeachSlots OnigashimaScene::PhasePeaches() const
 {
-    return {IsThirdAct(Phases().Current()) && IsBattlePhase(), false, false};
+    const auto& phase = Phases().Current();
+    return {(IsThirdAct(phase) && IsBattlePhase()) || phase == "IslandGateLife",
+            phase == "IslandGateMemory", phase == "IslandGatePurify"};
 }
 
 std::string OnigashimaScene::TrailObjective() const
@@ -47,7 +49,7 @@ std::string OnigashimaScene::TrailObjective() const
         return wave + "　残り " + std::to_string(goal.required - goal.current) + " 体　" +
             (mHintTime > 0.f ? mPeachHint : "L2＋← で回復");
     }
-    return "影の軍勢を撃退した！　犬丸「また匂いがする。あの鬼門の向こうだ！」";
+    return GateObjective();
 }
 
 // F9 と再挑戦では、上陸演出を経由せず坂の上から始める。
@@ -63,6 +65,10 @@ void OnigashimaScene::AssembleOnTrail()
     if (Phases().Current() == "IslandClear")
     {
         center.z -= 6.f;
+    }
+    if (Phases().Current().starts_with("IslandGate"))
+    {
+        center = mDoorOrigin + Vector3(0, 0, 7);
     }
     SnapToTop(center);
     mPlayer->SetPosition(center);
@@ -99,8 +105,9 @@ void OnigashimaScene::UpdateIslandTrail(float dt)
         }
         return;
     }
-    if (phase == "IslandClear")
+    if (phase == "IslandClear" || phase.starts_with("IslandGate"))
     {
+        UpdateIslandGate(dt);
         return;
     }
     const auto* marker = FindMarker("ScentBreak");

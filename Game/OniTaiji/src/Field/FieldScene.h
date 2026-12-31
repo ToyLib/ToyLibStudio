@@ -52,7 +52,6 @@ private:
     bool mResonancePending{};
     void StartResonance();
     void RevealSeal(bool visible);
-    void UsePeach(const toy::InputState& input);
     void BindCommandBar();
     void ReadCommandInput(const toy::InputState& input);
     void UpdateCommandBar();
@@ -78,6 +77,7 @@ protected:
     bool PrepareSeal();
     virtual void OnSealPurified();
     virtual PeachSlots PhasePeaches() const;
+    virtual void UsePeach(const toy::InputState& input);
     virtual bool UseSealPower(toy::Button button);
     virtual bool CanTravel() const;
     virtual bool IsBattlePhase() const;

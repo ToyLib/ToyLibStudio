@@ -401,6 +401,21 @@ int main(int argc, char** argv)
                     const bool thirdAct = phase == "Landing" || phase == "Landed" || phase.starts_with("Island");
                     auto* boat = scene->PlacedActor("IslandBoat").Resolve();
                     CHECK(boat && boat->GetComponent<toy::MeshComponent>()->IsVisible() == thirdAct);
+                    const bool marked = phase.starts_with("IslandGate") && phase != "IslandGateOpen";
+                    CHECK(scene->PlacedActor("GateMark").Resolve()->GetComponent<toy::MeshComponent>()->IsVisible() == marked);
+                    if (phase.starts_with("IslandGate"))
+                    {
+                        const bool opening = phase == "IslandGateOpening";
+                        const bool purify = phase == "IslandGatePurify";
+                        auto shown = [&](const char* id)
+                        {
+                            return scene->PlacedActor(id).Resolve()->GetComponent<toy::MeshComponent>()->IsVisible();
+                        };
+                        CHECK(shown("GateLife") == (phase == "IslandGateMemory" || purify || opening));
+                        CHECK(shown("GateMemory") == (purify || opening));
+                        CHECK(shown("GatePurify") == opening);
+                        CHECK(shown("OniGate") == marked);
+                    }
                     if (thirdAct)
                     {
                         CHECK(app.Progress().AllPurified() && app.Items().Count("Kibidango") == 6);
@@ -1150,11 +1165,27 @@ int main(int argc, char** argv)
         hero->SetPosition(Vector3(0, 0, 7));
         confirm();
         CHECK(coast->Phases().Current() == "ShoreClear");
-        for (int i = 0; i < 150 && (hero->GetPosition() - pier).Length() > 1.f; ++i)
+        // 戦闘後は仲間の位置が毎回違う。進路を塞がれたときは横へ回り込む。
+        auto approach = [&](Vector3 destination, auto reached)
         {
-            hero->WalkToward(pier, 7.f, stepTime);
-            step();
-        }
+            int detour{};
+            for (int i = 0; i < 260 && !reached(); ++i)
+            {
+                const auto before = hero->GetPosition();
+                const auto goal = detour > 0 ? before + Vector3(-1, 0, .5f) : destination;
+                hero->WalkToward(goal, 7.f, stepTime);
+                step();
+                if (detour > 0)
+                {
+                    --detour;
+                }
+                else if ((hero->GetPosition() - before).Length() < .05f)
+                {
+                    detour = 6;
+                }
+            }
+        };
+        approach(pier, [&] { return (hero->GetPosition() - pier).Length() <= 1.f; });
         step();
         CHECK((hero->GetPosition() - pier).Length() < 2.f);
         CHECK(coast->Phases().Current() == "ShoreClear" && enemies().empty());
@@ -1239,16 +1270,56 @@ int main(int argc, char** argv)
         CHECK(island->Phases().Current() == "IslandClear" && !hero->IsDefeated());
         CHECK(app.GetAudioSystem()->GetStats().scene.file == "Onigashima.ogg");
         // 第一幕の開戦位置を越えても再び軍勢や師匠は出現しない。
-        hero->SetPosition(Vector3(0, 8, 20));
+        auto visible = [&](const char* id)
+        {
+            return island->PlacedActor(id).Resolve()->GetComponent<toy::MeshComponent>()->IsVisible();
+        };
+        auto peach = [&](toy::Button key)
+        {
+            step(toy::InputState::FromPressed({toy::Button::L2, key}));
+            step();
+        };
+        auto* door = island->PlacedActor("OniGate").Resolve();
+        const auto gate = door->GetPosition();
+        CHECK(!visible("GateMark") && visible("OniGate"));
+        approach(gate, [&] { return island->Phases().Current() != "IslandClear"; });
+        CHECK(island->Phases().Current() == "IslandGateLife" && enemies().empty());
+        CHECK(!island->PlacedPrefab("Master").Resolve());
+        CHECK(visible("GateMark") && !visible("GateLife"));
+        peach(toy::Button::DPadRight);
+        CHECK(island->Phases().Current() == "IslandGateLife");
+        hero->SetInt("hp", 100);
+        peach(toy::Button::DPadLeft);
+        CHECK(island->Phases().Current() == "IslandGateMemory" && visible("GateLife"));
+        const auto nearGate = hero->GetPosition();
+        hero->SetPosition(nearGate + Vector3(0, 0, 12));
+        peach(toy::Button::DPadUp);
+        CHECK(island->Phases().Current() == "IslandGateMemory" && !visible("GateMemory"));
+        hero->SetPosition(nearGate);
+        peach(toy::Button::DPadUp);
+        CHECK(island->Phases().Current() == "IslandGatePurify" && visible("GateMemory"));
+        peach(toy::Button::DPadRight);
+        CHECK(island->Phases().Current() == "IslandGateOpening" && !island->AllowsPause());
+        CHECK(visible("GatePurify") && app.GetCameraManager()->HasTemporaryView());
         for (int i = 0; i < 45; ++i)
         {
             step();
         }
-        CHECK(island->Phases().Current() == "IslandClear" && enemies().empty());
-        CHECK(!island->PlacedPrefab("Master").Resolve());
+        CHECK(!visible("GateMark") && door->GetPosition().y < gate.y);
+        for (int i = 0; i < 40; ++i)
+        {
+            step();
+        }
+        CHECK(island->Phases().Current() == "IslandGateOpen" && island->AllowsPause());
+        CHECK(!app.GetCameraManager()->HasTemporaryView() && !visible("OniGate"));
+        CHECK(!door->GetComponent<toy::ColliderComponent>()->GetEnabled());
+        CHECK(!visible("GateLife") && !visible("GateMemory") && !visible("GatePurify"));
+        CHECK(app.Items().Count("Peach") == 3);
+        approach(gate - Vector3(0, 0, 4), [&] { return hero->GetPosition().z < gate.z - 2.f; });
+        CHECK(hero->GetPosition().z < gate.z && enemies().empty());
         app.Shutdown();
         fs::remove_all(temp);
-        std::cout << "Village dawn, coast departure and island ambush passed" << std::endl;
+        std::cout << "Village dawn, coast departure and island gate passed" << std::endl;
         return 0;
     }
     if (invalidVillage)

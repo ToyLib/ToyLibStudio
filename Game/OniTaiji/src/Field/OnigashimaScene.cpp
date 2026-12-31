@@ -43,12 +43,14 @@ void OnigashimaScene::OnLayoutLoaded()
 
 bool OnigashimaScene::AllowsPause() const
 {
-    return Phases().Current() != "Landing" && Phases().Current() != "IslandAmbush" && FieldScene::AllowsPause();
+    return Phases().Current() != "Landing" && Phases().Current() != "IslandAmbush" &&
+        Phases().Current() != "IslandGateOpening" && FieldScene::AllowsPause();
 }
 
 void OnigashimaScene::ProcessInput(const toy::InputState& input)
 {
-    if (Phases().Current() == "Landing" || Phases().Current() == "IslandAmbush")
+    if (Phases().Current() == "Landing" || Phases().Current() == "IslandAmbush" ||
+        Phases().Current() == "IslandGateOpening")
     {
         BlockCommandInput();
         ProcessPlayerInput({}, false);
@@ -134,13 +136,13 @@ void OnigashimaScene::UpdateLanding(float dt)
     auto* camera = GetApp()->GetCameraManager();
     const auto eye = mShore[0] + Vector3(0, 5, 9);
     const auto target = mShore[0] + Vector3(0, 2, -7);
-    if (mLandingView)
+    if (mIslandView)
     {
         if (previous < 2.f && mLandingTime >= 2.f)
         {
-            camera->RetargetTemporaryView(mLandingView, eye, target, 3.8f);
+            camera->RetargetTemporaryView(mIslandView, eye, target, 3.8f);
         }
-        camera->UpdateTemporaryView(mLandingView, dt);
+        camera->UpdateTemporaryView(mIslandView, dt);
     }
     if (finished)
     {
@@ -148,10 +150,10 @@ void OnigashimaScene::UpdateLanding(float dt)
         {
             orbit->InheritView(eye, target);
         }
-        if (mLandingView)
+        if (mIslandView)
         {
-            camera->CancelTemporaryView(mLandingView);
-            mLandingView = 0;
+            camera->CancelTemporaryView(mIslandView);
+            mIslandView = 0;
         }
         ApplyNameBoardDistance(GetSceneLayoutDesc()->nameBoard);
         if (!direct)
@@ -163,9 +165,9 @@ void OnigashimaScene::UpdateLanding(float dt)
 
 void OnigashimaScene::UnloadScene()
 {
-    if (mLandingView)
+    if (mIslandView)
     {
-        GetApp()->GetCameraManager()->CancelTemporaryView(mLandingView);
+        GetApp()->GetCameraManager()->CancelTemporaryView(mIslandView);
     }
     FieldScene::UnloadScene();
 }
@@ -251,6 +253,12 @@ void OnigashimaScene::OnCharactersPlaced()
 {
     // 配置完了直後は出現演出中の仲間が PartyMembers にまだ含まれない。
     const auto& phase = Phases().Current();
+    if (!PrepareIslandGate())
+    {
+        toy::LogError("Onigashima: missing gate placement");
+        RequestChange("Title");
+        return;
+    }
     const bool landing = phase == "Landing" || phase == "Landed";
     auto* boat = PlacedActor("IslandBoat").Resolve();
     if (boat)
@@ -284,7 +292,7 @@ void OnigashimaScene::OnCharactersPlaced()
         if (phase == "Landing")
         {
             ApplyNameBoardDistance({.maxDistance = 1.f});
-            mLandingView = GetApp()->GetCameraManager()->BeginTemporaryView(
+            mIslandView = GetApp()->GetCameraManager()->BeginTemporaryView(
                 mMooring + Vector3(12, 6, -6), mMooring + Vector3(0, 1, 0), 0.f);
         }
         UpdateLanding(0.f);

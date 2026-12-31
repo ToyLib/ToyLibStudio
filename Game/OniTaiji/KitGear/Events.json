@@ -1,5 +1,8 @@
 {
   "events": [
+    { "name": "OniTaiji.GateMarked", "description": "鬼門に黒い印が現れた", "scope": "Phase" },
+    { "name": "OniTaiji.GatePeach", "description": "鬼門の封印に桃が応えた", "scope": "Phase" },
+    { "name": "OniTaiji.GateOpened", "description": "三つの桃で鬼門が開いた", "scope": "Phase" },
     { "name": "OniTaiji.ScentLost", "description": "鬼門へ続く匂いが途切れた", "scope": "Phase" },
     { "name": "OniTaiji.IslandAttack", "description": "鬼門への坂に影の軍勢が現れた", "scope": "Phase" },
     { "name": "OniTaiji.Landed", "description": "桃太郎と三獣が鬼ヶ島に上陸した", "scope": "Phase" },
