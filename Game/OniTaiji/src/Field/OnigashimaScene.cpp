@@ -35,6 +35,13 @@ bool InsideGate(std::string_view phase)
 void OnigashimaScene::OnLayoutLoaded()
 {
     FieldScene::OnLayoutLoaded();
+    mDirection = toy::kit::DirectionDocument(Paths(), GetSceneID()).Baseline();
+    const auto& cues = mDirection.cuts.at("Unfold").cues;
+    if (cues.size() != 2 || !cues.contains("Rumble") || !cues.contains("Roar") ||
+        !mDirection.battles.contains("Calamity") || !mDirection.battles.contains("MagakageBoss"))
+    {
+        throw std::runtime_error("Incomplete Onigashima direction");
+    }
     if (mProgress->ShadowOniDefeated())
     {
         SetInitialPhase("Landing");
@@ -432,7 +439,7 @@ void OnigashimaScene::SpawnCharacters()
         OnEnemySpawned("Calamity", [this](Character& boss)
         {
             // 変身後の演出だけに引き継ぎ、浄化以降の基準点は動かさない。
-            StopAtHealth(boss, boss.GetStatus()->maxHp / 2, [this](Character& body)
+            StopAtHealth(boss, mDirection.battles.at("Calamity").TransitionHP(boss.GetStatus()->maxHp), [this](Character& body)
             {
                 mTransformOrigin = body.GetPosition();
                 mTransformRotation = body.GetRotation();
@@ -454,7 +461,7 @@ void OnigashimaScene::SpawnCharacters()
                     mCoreStart = boss.GetPosition() + Vector3(0, 2.9f, 0) + boss.GetForward() * 2.f;
                 }
             });
-            boss.SetInt("hp", boss.GetStatus()->maxHp / 2);
+            boss.SetInt("hp", mDirection.battles.at("Calamity").TransitionHP(boss.GetStatus()->maxHp));
             mBossEncounter.Track(boss);
             BindBossGauge("IslandAltarAwakened", "災い・第二形態");
             if (mHasTransformPose)
@@ -490,12 +497,12 @@ void OnigashimaScene::SpawnCharacters()
         {
             if (Phases().Current() == "IslandAltarFinalReturn")
             {
-                boss.SetInt("hp", boss.GetStatus()->maxHp / 2);
+                boss.SetInt("hp", mDirection.battles.at("MagakageBoss").TransitionHP(boss.GetStatus()->maxHp));
                 PlayParticle("ShadowBurst", boss.GetPosition());
             }
             else
             {
-                StopAtHealth(boss, boss.GetStatus()->maxHp / 2, [this](Character& body)
+                StopAtHealth(boss, mDirection.battles.at("MagakageBoss").TransitionHP(boss.GetStatus()->maxHp), [this](Character& body)
                 {
                     PlayParticle("ShadowBurst", body.GetPosition(), 2.f);
                     EmitSignal("OniTaiji.ShadowSplit");

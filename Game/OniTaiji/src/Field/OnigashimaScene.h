@@ -2,6 +2,7 @@
 
 #include "FieldScene.h"
 #include "KitCutscene/Cutscene.h"
+#include "KitStudio/DirectionDocument.h"
 #include "KitEncounter/EnemyWave.h"
 
 namespace onitaiji {
@@ -54,6 +55,7 @@ private:
     float mExposeTime{};
     float mCleanseTime{};
     toy::kit::EnemyWave mClones;
+    toy::kit::DirectionDesc mDirection;
     toy::kit::cutscene::Cutscene mTransformation;
     int mUnfurlClip{};
     float mDescentTime{};

@@ -1,4 +1,5 @@
 #include "KitEncounter/BossEncounter.h"
+#include "KitSave/SaveSlot.h"
 #include "KitParty/PartyTarget.h"
 #include "Animation/AnimationPlayer.h"
 #include "Graphics/Effect/ParticleComponent.h"
@@ -278,7 +279,15 @@ int main(int argc, char** argv)
     sample.Inspect("BlackPetals");
     const auto saved = sample.Snapshot("Village");
     onitaiji::StoryProgress restored;
-    CHECK(restored.Restore(saved) && restored.Snapshot("Village") == saved);
+    auto savedItems = app.Items();
+    savedItems.Clear();
+    CHECK(savedItems.Add("Peach", 1));
+    const auto slot = temp / "entry.json";
+    WriteSave(slot, SaveData{saved, savedItems.Items()});
+    savedItems.Clear();
+    const auto loadedEntry = ReadSave(slot);
+    CHECK(RestoreItems(loadedEntry, savedItems) && savedItems.Count("Peach") == 1);
+    CHECK(restored.Restore(loadedEntry.progress) && restored.Snapshot("Village") == saved);
     CHECK(restored.AllPurified() && restored.Inspected("BlackPetals") && restored.ShadowOniDefeated());
     auto& flow = app.GetGameFlow();
     auto* actors = app.GetActorManager();
@@ -3846,6 +3855,12 @@ int main(int argc, char** argv)
         std::cout << "Village homecoming and river passed" << std::endl;
         return 0;
     }
+    openTitle(toy::Button::A, 3);
+    CHECK(title->IsMenuOpen("LoadEntry"));
+    auto* load = dynamic_cast<DetailListActor*>(ui->GetTop());
+    CHECK(load && load->Entries().size() == 1 && load->Entries().front().id == "entry");
+    pressMenu(toy::Button::B);
+    pressMenu(toy::Button::B);
     openTitle(toy::Button::A, 4);
     CHECK(flow.IsSceneReady() && flow.CurrentScene() == title);
     openTitle(toy::Button::Start, 0);
@@ -3949,6 +3964,14 @@ int main(int argc, char** argv)
         CHECK(scene->IsMenuOpen("MainMenu") && ui->IsGamePaused());
         auto* parent = dynamic_cast<toy::ChoiceListActor*>(ui->GetTop());
         CHECK(parent && parent->GetItemCount() == 4);
+        parent->SetSelectedIndex(2);
+        press(toy::Button::A);
+        auto* save = dynamic_cast<DetailListActor*>(ui->GetTop());
+        CHECK(save && scene->IsMenuOpen("SaveEntry") && save->Entries().size() == 1);
+        CHECK(save->Entries().front().id == "entry");
+        press(toy::Button::B);
+        CHECK(ui->GetTop() == parent);
+        parent->SetSelectedIndex(0);
         press(toy::Button::A);
         auto* list = dynamic_cast<DetailListActor*>(ui->GetTop());
         CHECK(list && scene->IsMenuOpen("Inventory") && ui->IsGamePaused());

@@ -1,3 +1,4 @@
+#include "../../ToyKitGear/src/GearEditor/DirectionPanel.h"
 #include "TestSupport.h"
 #include "Asset/Font/TextFont.h"
 #include "KitUI/HUD/HudJson.h"
@@ -149,8 +150,9 @@ void OniTaijiHudSettings()
     CHECK(titleMenu.items.at(0).target == "OniTaiji.Started");
     CHECK(titleMenu.items.at(1).target == "OniTaiji.GoVillage");
     CHECK(titleMenu.items.at(2).target == "OniTaiji.StartActThree");
-    CHECK(titleMenu.items.at(3).action == MenuActionType::Close);
-    CHECK(saved.Preview(titleMenu).size() == 1);
+    CHECK(titleMenu.items.at(3).action == MenuActionType::OpenMenu && titleMenu.items.at(3).target == "LoadEntry");
+    CHECK(titleMenu.items.at(4).action == MenuActionType::Close);
+    CHECK(saved.Preview(titleMenu).size() == 2);
     CHECK(ParseMenu(MenuJson(titleMenu)) == titleMenu);
     const auto names = saved.EventNames();
     CHECK(std::ranges::find(names, "OniTaiji.Started") != names.end());
@@ -161,6 +163,21 @@ void OniTaijiHudSettings()
     io.IniFilename = nullptr;
     io.DisplaySize = {600, 800};
     io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+    gear::DirectionPanel direction;
+    const auto paths = game_entry::ProjectData(game);
+    const DirectionDocument document(paths, "Onigashima");
+    CHECK(document.Exists() && document.Baseline().cuts.at("Unfold").shots.size() == 2);
+    CHECK(document.Baseline().battles.at("Calamity").transitionPercent == 50);
+    for (int frame = 0; frame < 2; ++frame)
+    {
+        ImGui::NewFrame();
+        ImGui::SetNextWindowSize({520, 720});
+        ImGui::Begin("Direction");
+        direction.Draw(paths, "Onigashima");
+        ImGui::End();
+        ImGui::Render();
+        CHECK(ImGui::GetDrawData()->TotalVtxCount > 0 && !direction.Dirty());
+    }
     gear::MenuEditor menuEditor{game_entry::ProjectData(game)};
     menuEditor.Open(menu.id);
     auto draw = [&] {

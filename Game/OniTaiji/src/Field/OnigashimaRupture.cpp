@@ -1,3 +1,4 @@
+#include "KitCutscene/ShotSequence.h"
 #include "OnigashimaScene.h"
 #include "../Audio/CombatSound.h"
 #include "../Audio/EventSound.h"
@@ -290,21 +291,21 @@ void OnigashimaScene::UpdateTransformation(float dt)
         form->PlayAnimationOnce(mUnfurlClip, 0);
         sound::kSealBreak.Play(GetApp());
         PlayParticle("ShadowBurst", center, 2.5f);
-        mTransformation
-            .Shot(center + forward * 8.f + side * 2.f - Vector3(0, .6f, 0), center, .35f)
-            .Wait(.5f)
-            .Do([this]()
+        const auto world = [&](const std::array<float, 3>& local)
+        {
+            return center + side * local[0] + Vector3::UnitY * local[1] + forward * local[2];
+        };
+        toy::kit::cutscene::AppendShots(mTransformation, mDirection.cuts.at("Unfold"), world, {
+            {"Rumble", [this]()
             {
                 sound::kIslandRumble.Play(GetApp());
-            })
-            .Shot(center + forward * 15.f - side * 2.f, center, 1.3f)
-            .Wait(1.2f)
-            .Do([this, origin]()
+            }},
+            {"Roar", [this, origin]()
             {
                 sound::kRoar.Play(GetApp());
                 PlayParticle("ShadowWave", origin, 2.f);
-            })
-            .Wait(2.9f);
+            }}
+        });
     }
     if (mTransformation.Update(dt, *camera, mIslandView))
     {

@@ -91,3 +91,5 @@ original = draft;
 [KitProgress と KitSave](13-kit-save.md) では進行と所持品を保存します。
 
 [ActionRPG テンプレート](14-action-rpg.md) から新しい戦闘シーンを作成できます。
+
+[演出・戦闘エディタ](15-direction.md) でカメラの時系列とボスの形態変更を調整します。

@@ -76,7 +76,7 @@ public:
     explicit DefinitionPaths(const AssetManager& assets);
     void Mount(AssetManager& assets) const { ProjectPaths::Apply(assets, mSnapshot->mounts); }
 
-    enum class SceneFile { Layout, Environment, Audio, Phases, HudAssignment };
+    enum class SceneFile { Layout, Environment, Audio, Phases, HudAssignment, Direction };
     static const char* SceneFilename(SceneFile kind);
     static Path Scene(const std::string& id) { return ValidId(id) ? Folder(Scenes) / id : Path{}; }
     // 列挙済みの物理ディレクトリと論理パスでファイル名の規則を共有する。

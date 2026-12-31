@@ -96,6 +96,7 @@ const char* DefinitionPaths::SceneFilename(SceneFile kind)
     case SceneFile::Audio: return "Audio.json";
     case SceneFile::Phases: return "Phases.json";
     case SceneFile::HudAssignment: return "HUD.json";
+    case SceneFile::Direction: return "Direction.json";
     }
     throw std::invalid_argument("Invalid scene file kind");
 }

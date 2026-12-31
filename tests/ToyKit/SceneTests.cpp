@@ -1,3 +1,4 @@
+#include "KitCutscene/ShotSequence.h"
 #include "KitQuest/Quest.h"
 #include "KitSave/SaveSlot.h"
 #include "KitMenu/PartyMenu.h"
@@ -1055,6 +1056,48 @@ void SceneActorLifetime()
     CHECK(manager->GetCount() == 1 && other.Resolve());
 }
 
+void DirectionLifecycle()
+{
+    namespace fs = std::filesystem;
+    const auto root = fs::temp_directory_path() / ("Direction_" + std::to_string(SDL_GetTicksNS()));
+    const DefinitionPaths paths(root, {root / "Data", {}});
+    fs::create_directories(paths.Resolve(DefinitionPaths::Scene("Arena")));
+    DirectionDocument document(paths, "Arena");
+    CHECK(!document.Exists());
+    DirectionDesc data;
+    auto& cut = data.cuts["Reveal"];
+    cut.shots = {ShotDesc{}, ShotDesc{}};
+    cut.cues["Flash"] = 2.f;
+    data.battles["Boss"].transitionPercent = 35;
+    document.Save(data);
+    DirectionDocument second(paths, "Arena");
+    CHECK(second.Baseline() == data && !document.ChangedOnDisk());
+    CHECK(data.battles.at("Boss").TransitionHP(101) == 35);
+    cut.shots[0].duration = 3.f;
+    second.Save(data);
+    CHECK(document.ChangedOnDisk());
+    try
+    {
+        document.Save(document.Baseline());
+        CHECK(false);
+    }
+    catch (const std::runtime_error&)
+    {
+    }
+    CHECK(DirectionDocument(paths, "Arena").Baseline() == data);
+    cut.cues["Flash"] = 10.f;
+    try
+    {
+        second.Save(data);
+        CHECK(false);
+    }
+    catch (const std::invalid_argument&)
+    {
+    }
+    CHECK(!second.ChangedOnDisk());
+    fs::remove_all(root);
+}
+
 void QuestLifecycle()
 {
     QuestProgress quest;
@@ -1552,6 +1595,7 @@ void RunSceneTests()
     PhaseNPCs(true);
     ManagedPlayer();
     SceneActorLifetime();
+    DirectionLifecycle();
     QuestLifecycle();
     SaveLifecycle();
     EncounterLifecycle();

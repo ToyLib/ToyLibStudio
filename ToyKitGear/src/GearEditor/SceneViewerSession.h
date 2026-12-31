@@ -11,6 +11,7 @@
 #include "Layout/StagePanel.h"
 #include "Common/SceneFileControls.h"
 #include "AudioPanel.h"
+#include "DirectionPanel.h"
 #include "GearEditor/Environment/EnvironmentEditor.h"
 #include "UI/UIStack.h"
 #include "KitScene/IScene.h"
@@ -40,6 +41,7 @@ struct SceneViewer::Session
     LayoutDraft draft;
     std::unique_ptr<HudEditor> hud;
     MenuEditor menu{paths};
+    DirectionPanel direction;
     LayoutPreview preview;
     Matrix4 view{Matrix4::Identity};
     LayoutOverview overview;
