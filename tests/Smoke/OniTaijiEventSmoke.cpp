@@ -1003,6 +1003,23 @@ int main(int argc, char** argv)
                         CHECK(!scene->PlacedPrefab("Master").Resolve());
                     }
                 }
+                if (id == "Coast" && phase == "Wave1")
+                {
+                    auto* hero = dynamic_cast<Character*>(scene->PartyMembers().front().Resolve());
+                    CHECK(hero && app.Items().Count("Kibidango") == 6);
+                    hero->ReceiveHit({{"damage", 10000}});
+                    CHECK(hero->IsDefeated());
+                    for (int i = 0; i < 15; ++i)
+                    {
+                        step();
+                    }
+                    CHECK(ui->IsGamePaused() && app.Items().Count("Kibidango") == 6);
+                    confirm();
+                    ready();
+                    CHECK(flow.CurrentRegisteredID() == id && flow.CurrentScene()->Phases().Current() == phase);
+                    CHECK(!ui->IsGamePaused() && app.Items().Count("Kibidango") == 6);
+                    continue;
+                }
                 for (const auto& guardian : onitaiji::kGuardians)
                 {
                     if (id == guardian.region)

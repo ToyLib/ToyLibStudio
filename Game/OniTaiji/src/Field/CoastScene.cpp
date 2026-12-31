@@ -24,7 +24,9 @@ void CoastScene::OnLayoutLoaded()
     {
         toy::LogError("Coast: cannot restore provisions");
         RequestChange("Title");
+        return;
     }
+    mSnapshot = *bag;
 }
 
 void CoastScene::OnCharactersPlaced()
