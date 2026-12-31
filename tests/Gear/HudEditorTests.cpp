@@ -221,6 +221,32 @@ void OniTaijiHudSettings()
     horns.cues.at("Caption1") = 2.f;
     CHECK(horns.CaptionIndex(1.9f) == 0 && horns.CaptionIndex(2.f) == 1);
     rejectsCut("Village", "FinalTeacher", [](auto& cut) { cut.cues.at("Caption2") = 1.f; });
+    rejectsCut("River", "Release", [](auto& cut) { cut.shots.front().tracking.reset(); });
+    rejectsCut("River", "Release", [](auto& cut) { cut.shots.back().tracking->destination.clear(); });
+    const auto river = LoadSceneLayout(paths.Source(DefinitionPaths::ScenePath("River", DefinitionPaths::SceneFile::Layout)).string());
+    CHECK(river);
+    for (bool wrongKind : {true, false})
+    {
+        auto data = DirectionDocument(paths, "River").Baseline();
+        auto& shots = data.cuts.at("Release").shots;
+        if (wrongKind)
+        {
+            shots.back().tracking->subject = shots.front().tracking->subject;
+        }
+        else
+        {
+            const auto frame = cutscene::SampleShot(data.cuts.at("Release"), 0, Vector3::Zero, &river->desc, 0.f, 0.f);
+            shots.front().eye = {frame.target.x, frame.target.y, frame.target.z};
+        }
+        try
+        {
+            DirectionDocument::Validate(data, &river->desc);
+            CHECK(false);
+        }
+        catch (const std::invalid_argument&)
+        {
+        }
+    }
     rejectsCut("River", "Release", [](auto& cut) { cut.shots.pop_back(); });
     rejectsCut("Village", "Peach", [](auto& cut) { cut.cues.at("ShowEnd") = 4.f; });
     rejectsCut("Onigashima", "ShadowRise", [](auto& cut) { cut.cues.at("RiseEnd") = 2.f; });

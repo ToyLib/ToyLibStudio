@@ -2,6 +2,7 @@
 #include "../KitCore/SourceFile.h"
 #include "KitScene/SceneLayoutDocument.h"
 #include "../JsonDocument.h"
+#include "KitCutscene/ShotSequence.h"
 #include <algorithm>
 #include <cmath>
 
@@ -105,6 +106,18 @@ Json Encode(const DirectionDesc& data)
             {
                 row["rules"]["playerTracks"] = rules.playerTracks;
             }
+            if (!rules.npcShots.empty())
+            {
+                row["rules"]["npcShots"] = rules.npcShots;
+            }
+            if (!rules.objectShots.empty())
+            {
+                row["rules"]["objectShots"] = rules.objectShots;
+            }
+            if (!rules.movingShots.empty())
+            {
+                row["rules"]["movingShots"] = rules.movingShots;
+            }
             if (rules.sameTarget.size())
             {
                 row["rules"]["sameTarget"] = rules.sameTarget;
@@ -146,6 +159,9 @@ DirectionDesc Decode(const std::string& text)
             cut.rules.npcTracks = rules.value("npcTracks", cut.rules.npcTracks);
             cut.rules.companionTracks = rules.value("companionTracks", cut.rules.companionTracks);
             cut.rules.playerTracks = rules.value("playerTracks", cut.rules.playerTracks);
+            cut.rules.npcShots = rules.value("npcShots", cut.rules.npcShots);
+            cut.rules.objectShots = rules.value("objectShots", cut.rules.objectShots);
+            cut.rules.movingShots = rules.value("movingShots", cut.rules.movingShots);
             cut.rules.sameTarget = rules.value("sameTarget", cut.rules.sameTarget);
         }
         cut.origin = value.value("origin", std::string{});
@@ -309,6 +325,34 @@ void DirectionDocument::Validate(const DirectionDesc& data, const SceneLayoutDes
             throw std::invalid_argument("Invalid cut or empty shot list");
         }
         ValidateRules(id, cut);
+        const auto requireTracking = [&](std::size_t index) -> const TrackingDesc&
+        {
+            if (index >= cut.shots.size() || !cut.shots[index].tracking)
+            {
+                throw std::invalid_argument("Missing tracking shot: " + id);
+            }
+            return *cut.shots[index].tracking;
+        };
+        const auto requireSubjects = [&](const auto& indices, auto member)
+        {
+            for (auto index : indices)
+            {
+                const auto& subject = requireTracking(index).subject;
+                if (layout && std::ranges::count(layout->*member, subject, &PlacementDesc::targetId) != 1)
+                {
+                    throw std::invalid_argument("Wrong tracking subject kind: " + id + "/" + subject);
+                }
+            }
+        };
+        requireSubjects(cut.rules.npcShots, &SceneLayoutDesc::npcs);
+        requireSubjects(cut.rules.objectShots, &SceneLayoutDesc::staticObjects);
+        for (auto index : cut.rules.movingShots)
+        {
+            if (requireTracking(index).destination.empty())
+            {
+                throw std::invalid_argument("Missing destination: " + id);
+            }
+        }
         const auto& rules = cut.rules;
         if (rules.requireOrigin && cut.origin.empty())
         {
@@ -409,6 +453,19 @@ void DirectionDocument::Validate(const DirectionDesc& data, const SceneLayoutDes
                         std::ranges::count(layout->staticObjects, track.subject, &PlacementDesc::targetId) != 1))
                 {
                     throw std::invalid_argument("Invalid tracking shot: " + id);
+                }
+                if (layout)
+                {
+                    const auto i = static_cast<std::size_t>(&shot - cut.shots.data());
+                    const float start = i ? cut.Time("@" + std::to_string(i)) : cut.LeadIn();
+                    for (float t : {0.f, .5f, 1.f})
+                    {
+                        const auto frame = cutscene::SampleShot(cut, i, Vector3::Zero, layout, t, start + t * shot.duration);
+                        if ((frame.eye - frame.target).IsZero())
+                        {
+                            throw std::invalid_argument("Coincident camera and target: " + id);
+                        }
+                    }
                 }
             }
             if (!std::ranges::all_of(shot.eye, finite) || !std::ranges::all_of(shot.target, finite) ||

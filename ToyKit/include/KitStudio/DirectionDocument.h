@@ -55,6 +55,9 @@ struct CutRules
     std::vector<std::string> companionTracks;
     std::vector<std::string> playerTracks;
     std::map<std::string, std::string> sameTarget;
+    std::vector<std::size_t> npcShots;
+    std::vector<std::size_t> objectShots;
+    std::vector<std::size_t> movingShots;
     bool operator==(const CutRules&) const = default;
 };
 

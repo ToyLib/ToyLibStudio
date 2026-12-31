@@ -105,14 +105,14 @@ void RiverScene::OnCharactersPlaced()
     auto* peach = PlacedActor(kPeach).Resolve();
     const auto* shore = FindMarker("PeachShallows");
     auto* mesh = peach ? peach->GetComponent<toy::MeshComponent>() : nullptr;
-    auto* memory = PlacedActor("MemoryPeach").Resolve();
+    mDirection = toy::kit::DirectionDocument(Paths(), GetSceneID()).Baseline();
+    auto* memory = PlacedActor(MemoryPeachId()).Resolve();
     if (!FindMarker("VillagePath") || !mesh || !shore || !memory || !memory->GetComponent<toy::MeshComponent>())
     {
         toy::LogError("River: missing peach model or river marker");
         RequestChange("Title");
         return;
     }
-    mDirection = toy::kit::DirectionDocument(Paths(), GetSceneID()).Baseline();
     mUpstream = peach->GetPosition();
     mShallows = shore->position;
     const auto& phase = Phases().Current();
@@ -274,7 +274,7 @@ void RiverScene::UpdatePeach(float dt)
 {
     const auto& phase = Phases().Current();
     const bool morning = phase.starts_with("RiverMorning");
-    auto* fruit = PlacedActor(morning ? "MemoryPeach" : kPeach).Resolve();
+    auto* fruit = PlacedActor(morning ? MemoryPeachId() : kPeach).Resolve();
     if (phase != "RiverMorningDrift" && phase != "Riverbank")
     {
         // 拾うまでの散策中は水面の揺れだけを継続する。
@@ -334,7 +334,7 @@ void RiverScene::UpdatePeach(float dt)
 
 void RiverScene::UpdateCradle(float dt)
 {
-    auto* fruit = PlacedActor("MemoryPeach").Resolve();
+    auto* fruit = PlacedActor(MemoryPeachId()).Resolve();
     auto* skin = mPlayer ? mPlayer->GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>() : nullptr;
     auto* motion = skin ? skin->Animation() : nullptr;
     const int clip = motion ? motion->Find("Armature_RPG|cradle") : -1;
@@ -412,12 +412,12 @@ void RiverScene::ShowMemory(bool past)
     }
     mPlayer->SetVisible(!past);
     PlacedPrefab(kPeach).Resolve()->SetVisible(!past);
-    PlacedActor("MemoryPeach").Resolve()->GetComponent<toy::MeshComponent>()->SetVisible(past);
+    PlacedActor(MemoryPeachId()).Resolve()->GetComponent<toy::MeshComponent>()->SetVisible(past);
 }
 
 void RiverScene::PlayMemory(const std::string& scenario)
 {
-    const auto master = PlacedPrefab("YoungMaster");
+    const auto master = PlacedPrefab(YoungMasterId());
     const auto oni = PlacedPrefab("Rasetsumaru");
     if (!mPlayer || !Dialogue() || !Dialogue()->Play(scenario, {"YoungMaster", master},
         {"Rasetsumaru", oni}, [this] { ReleasePeach(0.f); }, {.duration = 0.f}))
@@ -432,10 +432,10 @@ void RiverScene::PlayMemory(const std::string& scenario)
 
 void RiverScene::ReleasePeach(float dt)
 {
-    auto* master = dynamic_cast<toy::kit::Character*>(PlacedPrefab("YoungMaster").Resolve());
+    auto* master = dynamic_cast<toy::kit::Character*>(PlacedPrefab(YoungMasterId()).Resolve());
     const auto& cut = mDirection.cuts.at("Release");
     const auto& drift = cut.shots.back();
-    auto* fruit = drift.tracking ? PlacedActor(drift.tracking->subject).Resolve() : nullptr;
+    auto* fruit = PlacedActor(MemoryPeachId()).Resolve();
     auto* camera = GetApp()->GetCameraManager();
     if (!mPlayer || !master || !fruit || !cut.shots.front().tracking)
     {

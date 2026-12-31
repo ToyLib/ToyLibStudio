@@ -27,6 +27,8 @@ private:
     void UpdatePeach(float dt);
     void UpdateCradle(float dt);
     Vector3 PlacePeach(toy::Actor& peach, float time, float t, bool morning);
+    const std::string& MemoryPeachId() const { return mDirection.cuts.at("Release").shots.back().tracking.value().subject; }
+    const std::string& YoungMasterId() const { return mDirection.cuts.at("Release").shots.front().tracking.value().subject; }
     toy::kit::DirectionDesc mDirection;
     toy::kit::cutscene::Cutscene mDrift;
     toy::kit::cutscene::Cutscene mCradle;

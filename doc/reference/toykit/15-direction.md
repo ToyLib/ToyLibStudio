@@ -52,3 +52,5 @@ DirectionDocument::LoadMode::Edit は構造を検証し、配置の照合を編�
 CutDesc::CaptionIndex(elapsed) は経過時刻までに通過した必須字幕キューの個数を返す。先頭は 0、キューの時刻ちょうどで次の字幕に進む。
 
 ShotDesc::tracking があるショットは eye をワールド座標、target を subject の配置からの相対座標として解釈する。travelEye は直前の視点からの移動、destination は対象の終点マーカーを指定する。leadZ は注視点の初期補正、bobHeight と angularSpeed は上下動の振幅と角速度。SampleShot は経過時間と区間進捗から視点・注視点・対象位置を返す。
+
+npcShots、objectShots は追従を必須にするショット番号（0 始まり）を種別別に指定する。movingShots は終点マーカーも必須にする。配置解決後の始点・中点・終点で視点と注視点の一致を検査する。
