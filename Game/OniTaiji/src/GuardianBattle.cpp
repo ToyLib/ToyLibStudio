@@ -1,4 +1,6 @@
 #include "FieldScene.h"
+#include "KitCharacter/Definition/CharacterCatalog.h"
+#include "KitStudio/AssetReferences.h"
 
 namespace onitaiji {
 
@@ -36,6 +38,8 @@ void FieldScene::BindGuardian()
             continue;
         }
         mGuardian = &guardian;
+        const toy::kit::DefinitionFiles files(Paths(), toy::kit::DefinitionPaths::Characters);
+        mGuardianModelScale = toy::kit::character::ReadCharacterAsset(Paths(), files.Require(guardian.enemy)).scale;
         ConnectSlot(toy::kit::Events::Scenario::Finished, [this](const toy::kit::Event& event)
         {
             // 行き先のイベントより先に届く会話終了通知で、見送りを含めて加入を確定する。

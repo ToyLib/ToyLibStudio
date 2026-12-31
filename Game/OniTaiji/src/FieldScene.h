@@ -36,6 +36,7 @@ private:
     };
     PendingUse pendingUse;
     const GuardianDesc* mGuardian{};
+    float mGuardianModelScale{1.f};
     std::string TargetUseReason(const PendingUse& request, const toy::kit::Character& target);
     toy::kit::TargetHandle mBossBody;
     std::string mBossId;

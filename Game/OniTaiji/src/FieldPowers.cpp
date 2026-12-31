@@ -1,3 +1,4 @@
+#include "ToyLib.h"
 #include "FieldScene.h"
 #include "Utils/Log.h"
 #include "KitCharacter/Combat/Health.h"
@@ -192,7 +193,9 @@ bool FieldScene::ShowGuardian()
     const auto handle = PlacedPrefab(cast);
     auto* guardian = handle.Resolve();
     auto* seal = PlacedActor("ShadowSeal").Resolve();
-    if (!guardian || !seal || !Dialogue())
+    auto* body = guardian ? guardian->GetActorHandle().Resolve() : nullptr;
+    auto* model = body ? body->GetComponent<toy::SkeletalMeshComponent>() : nullptr;
+    if (!model || !seal || !Dialogue())
     {
         return false;
     }
@@ -239,8 +242,8 @@ bool FieldScene::ShowGuardian()
         mPlayer->SetPosition(previousHero);
         return false;
     }
-    // 仲間のモデルは中ボスの半分。儀式中だけ元の大きさに戻す。
-    guardian->SetScale(scale / kCompanionScale);
+    // 儀式の大きさは中ボスのキャラクター定義に合わせる。
+    guardian->SetScale(mGuardianModelScale / model->GetLocalScale());
     auto* light = seal->GetComponent<toy::PointLightComponent>();
     switch (mGuardian->id)
     {

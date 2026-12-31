@@ -1,3 +1,4 @@
+#include "KitStudio/AssetReferences.h"
 #include "KitUI/DetailListActor.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "KitCharacter/Definition/CharacterCatalog.h"
@@ -167,6 +168,30 @@ int main(int argc, char** argv)
         return mountainStart ? std::string("Mountain") : std::string{};
     });
     CHECK(app.Initialize() && selectorCalled);
+    if (mode == "--boss")
+    {
+        const DefinitionPaths project(assets);
+        const DefinitionFiles files(project, DefinitionPaths::Characters);
+        for (const auto& guardian : onitaiji::kGuardians)
+        {
+            const auto boss = character::ReadCharacterAsset(project, files.Require(guardian.enemy));
+            const auto ally = character::ReadCharacterAsset(project, files.Require(guardian.companion));
+            CHECK(ally.scale == boss.scale * .5f);
+            CHECK(std::abs(ally.appearance.nameHeight - boss.appearance.nameHeight * .5f) < .001f);
+            const auto cameraHeight = [](const auto& data)
+            {
+                for (const auto& marker : data.markers)
+                {
+                    if (marker.id == "Camera")
+                    {
+                        return marker.position[1];
+                    }
+                }
+                throw std::runtime_error("Missing Camera marker");
+            };
+            CHECK(std::abs(cameraHeight(ally) - cameraHeight(boss) * .5f) < .001f);
+        }
+    }
     if (mode == "--elders")
     {
         const DefinitionPaths project(assets);
