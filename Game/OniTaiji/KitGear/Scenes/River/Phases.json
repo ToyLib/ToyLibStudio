@@ -61,6 +61,14 @@
       "npcs": {"InumaruCompanion": "Present"}
     },
     "RiverMorning": {
+      "time": {"hour": 6, "minute": 15},
+      "transitions": [{"event": "OniTaiji.MorningBank", "next": "RiverMorningDrift"}]
+    },
+    "RiverMorningDrift": {
+      "time": {"hour": 6, "minute": 15},
+      "transitions": [{"event": "OniTaiji.PeachArrived", "next": "RiverMorningPeach"}]
+    },
+    "RiverMorningPeach": {
       "time": {"hour": 6, "minute": 15}
     }
   }

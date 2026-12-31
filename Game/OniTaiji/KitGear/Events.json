@@ -42,6 +42,7 @@
     { "name": "OniTaiji.PeachReleased", "description": "若き師匠が桃を川に流した", "scope": "Phase" },
     { "name": "OniTaiji.PeachArrived", "description": "黒い印の桃が岸に流れ着いた", "scope": "Phase" },
     { "name": "OniTaiji.GoRiver", "description": "祠の奥から清流へ向かう" },
+    { "name": "OniTaiji.MorningBank", "description": "朝の清流で川岸に近づいた", "scope": "Phase" },
     { "name": "OniTaiji.FoundInumaru", "description": "清流で犬丸に追いついた", "scope": "Phase" },
     { "name": "OniTaiji.Dusk", "description": "村に夕闇が迫った", "scope": "Phase" },
     { "name": "OniTaiji.ShrineLit", "description": "三つの桃に祠が応えた", "scope": "Phase" },

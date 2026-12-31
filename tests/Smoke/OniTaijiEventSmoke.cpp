@@ -604,6 +604,30 @@ int main(int argc, char** argv)
         CHECK(app.Progress().ReturnedFromIsland() && app.GetTimeOfDaySystem()->GetHour() == 6);
         walkForward(stream->PartyMembers().front().Resolve());
         CHECK(stream->Phases().Current() == "RiverMorning");
+        auto* plain = stream->PlacedActor("MemoryPeach").Resolve();
+        auto* marked = stream->PlacedActor("RiverPeach").Resolve();
+        CHECK(plain && !plain->GetComponent<toy::MeshComponent>()->IsVisible());
+        for (int i = 0; i < 45 && stream->Phases().Current() == "RiverMorning"; ++i)
+        {
+            step(toy::InputState::FromPressed({toy::Button::DPadUp}));
+        }
+        CHECK(stream->Phases().Current() == "RiverMorningDrift");
+        step();
+        CHECK(app.GetCameraManager()->HasTemporaryView());
+        CHECK(plain->GetComponent<toy::MeshComponent>()->IsVisible() && plain->GetPosition().x < -15.f);
+        bool passedMidstream{};
+        for (int i = 0; i < 250 && stream->Phases().Current() == "RiverMorningDrift"; ++i)
+        {
+            step();
+            CHECK(!marked->GetComponent<toy::MeshComponent>()->IsVisible());
+            const auto x = plain->GetPosition().x;
+            passedMidstream |= x > -10.f && x < -5.f;
+        }
+        CHECK(passedMidstream && !app.GetCameraManager()->HasTemporaryView());
+        CHECK(stream->Phases().Current() == "RiverMorningPeach");
+        CHECK(std::abs(plain->GetPosition().x) < .2f && std::abs(plain->GetPosition().y + 1.f) < .2f);
+        confirm();
+        CHECK(stream->Phases().Current() == "RiverMorningPeach");
     };
     if (mode == "--mercy")
     {
@@ -674,6 +698,15 @@ int main(int argc, char** argv)
                 if (id == "Village" || id == "River" || id == "Onigashima")
                 {
                     CHECK(app.Items().Count("Peach") == 3 && app.Progress().HasAllPeaches());
+                }
+                if (id == "River" && phase.starts_with("RiverMorning"))
+                {
+                    CHECK(app.Progress().ReturnedFromIsland() && app.Items().Count("Kibidango") == 5);
+                    CHECK(!scene->PlacedPrefab("InumaruCompanion").Resolve());
+                    CHECK(!scene->PlacedActor("RiverPeach").Resolve()->GetComponent<toy::MeshComponent>()->IsVisible());
+                    auto* plain = scene->PlacedActor("MemoryPeach").Resolve();
+                    CHECK(plain->GetComponent<toy::MeshComponent>()->IsVisible() == (phase != "RiverMorning"));
+                    CHECK(app.GetCameraManager()->HasTemporaryView() == (phase == "RiverMorningDrift"));
                 }
                 if (id == "Village")
                 {

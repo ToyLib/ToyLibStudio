@@ -39,6 +39,20 @@ void RiverScene::BindObjectiveText()
 {
     Hud().BindText("Objective", [this]() -> std::string
     {
+        if (Phases().Current() == "RiverMorning")
+        {
+            return "朝の清流　川岸へ近づこう";
+        }
+        if (Phases().Current() == "RiverMorningDrift")
+        {
+            if (mPeachTime < kLookUpstream)
+            {
+                return {};
+            }
+            return mPeachTime < kLookUpstream + kDriftSeconds * .75f ?
+                "どんぶらこ、どんぶらこ。川上から、大きな桃が流れてきました。" :
+                "桃太郎「……今度は、黒い印がない。」";
+        }
         if (Phases().Current() == "Approach")
         {
             return "清流　川辺で待つ犬丸に近づこう";
@@ -89,7 +103,10 @@ void RiverScene::OnCharactersPlaced()
         RequestChange("Title");
         return;
     }
-    if (Phases().Current() == "RiverMorning")
+    mUpstream = peach->GetPosition();
+    mShallows = shore->position;
+    const auto& phase = Phases().Current();
+    if (phase.starts_with("RiverMorning"))
     {
         if (mDirectStart)
         {
@@ -105,12 +122,22 @@ void RiverScene::OnCharactersPlaced()
         memory->GetComponent<toy::MeshComponent>()->SetVisible(false);
         if (mPlayer)
         {
+            if (phase != "RiverMorning")
+            {
+                mPlayer->SetPosition(Vector3(0, 0, 1));
+            }
             toy::kit::FaceTowardPointXZ(*mPlayer, shore->position);
             if (auto* orbit = mPlayer->GetOrbitCamera())
             {
                 const auto hero = mPlayer->GetPosition();
                 orbit->InheritView(hero + Vector3(0, 4, 7), hero + Vector3(0, 1, 0));
             }
+        }
+        if (phase == "RiverMorningPeach")
+        {
+            mPeachTime = kRevealEnd;
+            memory->GetComponent<toy::MeshComponent>()->SetVisible(true);
+            UpdatePeach(0.f);
         }
         HideStatus();
         return;
@@ -125,8 +152,6 @@ void RiverScene::OnCharactersPlaced()
     mRiverEye = eye->position;
     memory->GetComponent<toy::MeshComponent>()->SetVisible(false);
     mesh->SetVisible(Phases().Current() != "Approach");
-    mUpstream = peach->GetPosition();
-    mShallows = shore->position;
     if (Phases().Current() != "Approach" && Phases().Current() != "Riverbank")
     {
         mPeachTime = kRevealEnd;
@@ -142,9 +167,14 @@ void RiverScene::OnCharactersPlaced()
 void RiverScene::ProcessInput(const toy::InputState& input)
 {
     const auto& phase = Phases().Current();
-    if (phase == "RiverMorning")
+    if (phase.starts_with("RiverMorning"))
     {
         BlockCommandInput();
+        if (phase == "RiverMorningDrift")
+        {
+            ProcessPlayerInput({}, false);
+            return;
+        }
         ProcessPlayerInput(input, false);
         return;
     }
@@ -173,7 +203,19 @@ void RiverScene::Update(float dt)
         sound::kMemoryExit.Play(GetApp());
         ShowMemory(false);
     }
-    if (phase == "Release")
+    if (phase == "RiverMorning")
+    {
+        if (mPlayer && toy::kit::NearXZ(mPlayer->GetPosition(), mShallows, 7.5f))
+        {
+            toy::kit::FaceTowardPointXZ(*mPlayer, mShallows);
+            EmitSignal("OniTaiji.MorningBank");
+        }
+    }
+    else if (phase == "RiverMorningDrift" || phase == "RiverMorningPeach")
+    {
+        UpdatePeach(dt);
+    }
+    else if (phase == "Release")
     {
         ReleasePeach(dt);
     }
@@ -203,13 +245,15 @@ void RiverScene::Update(float dt)
 
 void RiverScene::UpdatePeach(float dt)
 {
-    auto* peach = PlacedActor(kPeach).Resolve();
+    const auto& phase = Phases().Current();
+    const bool morning = phase.starts_with("RiverMorning");
+    auto* peach = PlacedActor(morning ? "MemoryPeach" : kPeach).Resolve();
     if (!peach)
     {
         RequestChange("Title");
         return;
     }
-    const bool drifting = Phases().Current() == "Riverbank";
+    const bool drifting = phase == "Riverbank" || phase == "RiverMorningDrift";
     auto* camera = GetApp()->GetCameraManager();
     if (drifting && mPeachTime == 0.f)
     {
@@ -218,7 +262,7 @@ void RiverScene::UpdatePeach(float dt)
     }
 
     const float reveal = kLookUpstream + .7f * kDriftSeconds;
-    if (drifting && mPeachTime < reveal && mPeachTime + dt >= reveal)
+    if (!morning && drifting && mPeachTime < reveal && mPeachTime + dt >= reveal)
     {
         sound::kBlackMark.Play(GetApp());
     }
@@ -230,10 +274,13 @@ void RiverScene::UpdatePeach(float dt)
     auto pos = mUpstream + (mShallows - mUpstream) * travel;
     pos.y += .085f * std::sin(3.6f * mPeachTime);
     pos.z += .38f * std::sin(Math::Pi * travel);
-    peach->SetPosition(pos);
     const Quaternion yaw(Vector3::UnitY, -Math::Pi * (1.f - turn) + .08f * std::sin(mPeachTime));
     const Quaternion roll(Vector3::UnitZ, .07f * std::sin(2.7f * mPeachTime));
-    peach->SetRotation(Quaternion::Concatenate(yaw, roll));
+    const auto rotation = Quaternion::Concatenate(yaw, roll);
+    // 印のない桃は底が原点なので、実の中心を印付きの桃と同じ水位に合わせる。
+    const auto offset = morning ? Vector3::Transform(Vector3(0, .57f * peach->GetScale(), 0), rotation) : Vector3::Zero;
+    peach->SetPosition(pos - offset);
+    peach->SetRotation(rotation);
 
     if (!drifting)
     {
