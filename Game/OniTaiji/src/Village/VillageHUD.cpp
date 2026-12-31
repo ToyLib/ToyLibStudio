@@ -60,6 +60,26 @@ void VillageScene::BindObjectiveText()
         {
             return SupperLine();
         }
+        if (phase == "VillageReturnNewborn")
+        {
+            if (mNewbornTime < 3.5f)
+            {
+                return "お爺さん「なあ、婆さん。あの日も、こんな朝じゃったな」";
+            }
+            if (mNewbornTime < 8.f)
+            {
+                return "お婆さん「『明日の朝は、必ず川へ行ってくれ』って。あたしゃ一睡もできなくてねえ」";
+            }
+            if (mNewbornTime < 12.f)
+            {
+                return "お爺さん「川で拾った桃が割れて、小さな手がわしの指を握ったんじゃ」";
+            }
+            if (mNewbornTime < 15.5f)
+            {
+                return "お婆さん「その手の小さかったこと。……おまえだよ、桃太郎」";
+            }
+            return {};
+        }
         if (phase == "VillageReturnPeach")
         {
             if (mPeachHomeTime < 1.f || mPeachHomeTime >= 11.f)

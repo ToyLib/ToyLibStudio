@@ -1,4 +1,5 @@
 #include "VillageScene.h"
+#include "../Audio/EventSound.h"
 #include "../Audio/CombatSound.h"
 #include "Camera/OrbitCameraComponent.h"
 #include "KitGameplay/MovementUtil.h"
@@ -282,6 +283,12 @@ void VillageScene::UpdatePeachHome(float dt)
     {
         panel->SetVisible(false);
     }
+    const bool newborn = Phases().Current() == "VillageReturnNewborn";
+    if (newborn && mPeachHomeTime == 0.f)
+    {
+        // F9 でも、桃を二人に差し出した姿勢から始める。
+        mPeachHomeTime = 11.f;
+    }
     const float before = mPeachHomeTime;
     mPeachHomeTime += dt;
     constexpr float kWalkEnd{5.f};
@@ -308,11 +315,103 @@ void VillageScene::UpdatePeachHome(float dt)
     const float bob = t < 1.f ? .04f * std::sin(16.f * Math::Pi * t) : 0.f;
     peach->SetPosition(hero + Vector3(0, 1.19f + bob, .64f) +
                        Vector3(0, .09f, .12f) * (show * show * (3.f - 2.f * show)));
-    if (before < 4.f && mPeachHomeTime >= 4.f)
+    if (newborn)
+    {
+        UpdateNewborn(dt);
+    }
+    else if (before < 11.f && mPeachHomeTime >= 11.f)
+    {
+        EmitSignal("OniTaiji.ShowPeach");
+    }
+    else if (before < 4.f && mPeachHomeTime >= 4.f)
     {
         camera->RetargetTemporaryView(mDeparture.mView, Vector3(5.65f, 3.05f, 2.1f),
                                       Vector3(0, 1.6f, 4.1f), 1.6f);
     }
     camera->UpdateTemporaryView(mDeparture.mView, dt);
+}
+
+void VillageScene::UpdateNewborn(float dt)
+{
+    auto* peach = PlacedActor("CarriedPeach").Resolve();
+    auto* baby = PlacedActor("SwaddledBaby").Resolve();
+    auto* left = PlacedActor("PeachLeft").Resolve();
+    auto* right = PlacedActor("PeachRight").Resolve();
+    if (!baby || !left || !right || !peach)
+    {
+        RequestChange("Title");
+        return;
+    }
+    const float before = mNewbornTime;
+    mNewbornTime += dt;
+    const auto crossed = [&](float time) { return before < time && mNewbornTime >= time; };
+    auto* camera = GetApp()->GetCameraManager();
+    const auto shot = [&](Vector3 eye, Vector3 focus, float duration)
+    {
+        camera->RetargetTemporaryView(mDeparture.mView, eye, focus, duration);
+    };
+    const auto center = peach->GetPosition() + Vector3(0, .39f, 0);
+    if (before == 0.f)
+    {
+        shot(Vector3(2.4f, 2.65f, 2.2f), Vector3(-.5f, 2.05f, 5), .8f);
+    }
+    if (crossed(3.5f))
+    {
+        toy::PostEffectDesc memory{};
+        memory.stage0 = {.type = toy::PostEffectType::Sepia, .intensity = .72f};
+        GetPostEffect().SetPostEffectOverride(memory);
+        sound::kMemoryEnter.Play(GetApp());
+        shot(Vector3(-2.3f, 2.65f, 2.35f), Vector3(.8f, 2.17f, 5), 0.f);
+    }
+    if (crossed(8.f))
+    {
+        shot(Vector3(2.4f, 2.65f, 2.2f), Vector3(-.5f, 2.05f, 5), 0.f);
+    }
+    if (crossed(12.f))
+    {
+        GetPostEffect().SetPostEffectOverride(std::nullopt);
+        sound::kMemoryExit.Play(GetApp());
+        shot(Vector3(-2.3f, 2.65f, 2.35f), Vector3(.8f, 2.17f, 5), 0.f);
+    }
+    constexpr float kOpen{16.f};
+    if (mNewbornTime < kOpen)
+    {
+        return;
+    }
+    if (crossed(kOpen))
+    {
+        sound::kLife.Play(GetApp());
+        PlayParticle("PeachLife", center, .85f);
+        peach->GetComponent<toy::MeshComponent>()->SetVisible(false);
+        baby->GetComponent<toy::MeshComponent>()->SetVisible(true);
+        shot(center + Vector3(0, .43f, 1.58f), center + Vector3(0, .08f, 0), 0.f);
+    }
+    const float elapsed = mNewbornTime - kOpen;
+    const auto ease = [](float t)
+    {
+        t = std::clamp(t, 0.f, 1.f);
+        return t * t * (3.f - 2.f * t);
+    };
+    const float open = ease(elapsed / 1.45f);
+    const float fade = ease((elapsed - .8f) / 1.f);
+    for (auto* half : {left, right})
+    {
+        const float side = half == left ? -1.f : 1.f;
+        half->GetComponent<toy::MeshComponent>()->SetVisible(fade < 1.f);
+        if (fade < 1.f)
+        {
+            const Quaternion roll(Vector3::UnitZ, -side * open * 1.15f);
+            const float scale = peach->GetScale() * (1.f - .99f * fade);
+            half->SetRotation(roll);
+            half->SetScale(scale);
+            half->SetPosition(center + Vector3(side * .32f, -.25f, .15f) * open -
+                              Vector3::Transform(Vector3(0, .57f * scale, 0), roll));
+        }
+    }
+    // 赤ん坊は腕の中で一度ふわりと浮き、呼吸に合わせてかすかに動く。
+    baby->SetScale(.8f + .3f * open);
+    baby->SetPosition(center + Vector3(0, .12f * std::sin(open * Math::Pi) + .009f * std::sin(elapsed * 3.f), .025f));
+    baby->SetRotation(Quaternion::Concatenate(Quaternion(Vector3::UnitY, Math::Pi),
+                                              Quaternion(Vector3::UnitZ, -.53f * open)));
 }
 } // namespace onitaiji

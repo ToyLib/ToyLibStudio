@@ -112,7 +112,7 @@ void VillageScene::RestoreDawn()
 
 void VillageScene::UpdateWelcome(float dt)
 {
-    if (Phases().Current() == "VillageReturnPeach")
+    if (Phases().Current() == "VillageReturnPeach" || Phases().Current() == "VillageReturnNewborn")
     {
         UpdatePeachHome(dt);
         return;

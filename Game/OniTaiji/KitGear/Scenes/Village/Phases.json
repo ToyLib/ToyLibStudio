@@ -101,6 +101,12 @@
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.12}
     },
     "VillageReturnPeach": {
+      "transitions": [{"event": "OniTaiji.ShowPeach", "next": "VillageReturnNewborn"}],
+      "time": {"hour": 6, "minute": 30},
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.12, "fadeInSec": 1.2},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present"}
+    },
+    "VillageReturnNewborn": {
       "time": {"hour": 6, "minute": 30},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.12, "fadeInSec": 1.2},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present"}

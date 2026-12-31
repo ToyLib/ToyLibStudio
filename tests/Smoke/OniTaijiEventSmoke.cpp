@@ -328,6 +328,12 @@ int main(int argc, char** argv)
     {
         CHECK(village->Phases().Current().starts_with("VillageReturn") && app.Progress().ReturnedFromIsland());
         CHECK(app.Items().Count("Kibidango") == 5);
+        if (village->Phases().Current() == "VillageReturnNewborn")
+        {
+            CHECK(village->PlacedPrefab("Grandfather").Resolve() && village->PlacedPrefab("Grandmother").Resolve());
+            CHECK(!village->PlacedActor("SwaddledBaby").Resolve()->template GetComponent<toy::MeshComponent>()->IsVisible());
+            return;
+        }
         if (village->Phases().Current() == "VillageReturnPeach")
         {
             CHECK(app.Progress().VillageEntry() == village->Phases().Current());
@@ -673,6 +679,20 @@ int main(int argc, char** argv)
         }
         CHECK(carried->GetPosition().z > startZ + 5.f);
         CHECK(home->Hud().Text("Objective")->GetText().find("この桃") != std::string::npos);
+        auto visible = [&](const char* id)
+        {
+            return home->PlacedActor(id).Resolve()->GetComponent<toy::MeshComponent>()->IsVisible();
+        };
+        bool memory{};
+        bool opening{};
+        for (int i = 0; i < 465; ++i)
+        {
+            step();
+            memory |= home->Hud().Text("Objective")->GetText().find("川で拾った桃") != std::string::npos;
+            opening |= visible("PeachLeft") && visible("PeachRight") && !visible("CarriedPeach");
+        }
+        CHECK(home->Phases().Current() == "VillageReturnNewborn" && memory && opening);
+        CHECK(visible("SwaddledBaby") && !visible("CarriedPeach") && !visible("PeachLeft") && !visible("PeachRight"));
     };
     if (mode == "--mercy")
     {
