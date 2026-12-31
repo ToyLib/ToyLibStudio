@@ -1,5 +1,6 @@
 {
   "mode": "Play",
-  "file": "Definitions/BGM/MusMus-BGM-112.ogg",
+  "file": "Definitions/BGM/Field/MusMus-BGM-112.ogg",
+  "volume": 0.65,
   "fadeInSec": 1.0
 }

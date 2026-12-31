@@ -132,7 +132,7 @@
       ]
     },
     "HomeAgain": {
-      "bgm": {"mode": "Play", "file": "Definitions/BGM/MusMus-BGM-161.ogg", "fadeInSec": 1.0},
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/MusMus-BGM-161.ogg", "volume": 0.12, "fadeInSec": 1.0},
       "transitions": [
         {"event": "OniTaiji.Dusk", "next": "Dusk"}
       ],

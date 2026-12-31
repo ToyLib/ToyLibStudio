@@ -2,7 +2,6 @@
 #include "Camera/OrbitCameraComponent.h"
 #include "Engine/Core/Application.h"
 #include "Graphics/Mesh/SkeletalMeshComponent.h"
-#include "KitCore/Audio.h"
 #include "KitGameplay/MovementUtil.h"
 #include <algorithm>
 #include <cmath>
@@ -65,7 +64,7 @@ void VillageScene::UpdateShadowOni(float dt)
         oni->SetCollisionEnabled(false);
         toy::kit::FaceTowardPointXZ(*oni, mPlayer->GetPosition());
         PlayParticle("ShadowWave", center);
-        toy::kit::PlaySE(GetApp(), "Definitions", "SE/IslandRumble.wav", {.volume = .8f});
+        PlayIslandRumble();
         mNightView = camera->BeginTemporaryView(eye, center, .45f);
     }
     mOniTime += dt;

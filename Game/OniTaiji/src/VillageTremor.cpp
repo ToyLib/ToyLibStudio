@@ -9,6 +9,11 @@
 namespace onitaiji
 {
 
+void VillageScene::PlayIslandRumble()
+{
+    toy::kit::PlaySE(GetApp(), toy::Mount::Definitions, "SE/Event/IslandRumble.wav", {.volume = .65f});
+}
+
 void VillageScene::ShowPillar(float rise)
 {
     const auto* island = FindMarker("IslandHorizon");
@@ -67,7 +72,7 @@ void VillageScene::UpdateTremor(float dt)
             RequestChange("Title");
             return;
         }
-        toy::kit::PlaySE(GetApp(), "Definitions", "SE/IslandRumble.wav", {.volume = .85f});
+        PlayIslandRumble();
     }
     // 村道から祠の上へ視点を上げ、二度目の震動で山の向こうを映す。
     const auto smooth = [](float u)

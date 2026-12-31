@@ -246,7 +246,8 @@ ToyKit の [SceneEnvironment](../../../ToyKit/include/KitScene/SceneEnvironment.
 ```json
 {
   "mode": "Play",
-  "file": "Definitions/BGM/MusMus-BGM-161.ogg",
+  "file": "Definitions/BGM/Field/MusMus-BGM-161.ogg",
+  "volume": 0.12,
   "fadeInSec": 1.0
 }
 ```

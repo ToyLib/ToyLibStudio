@@ -66,7 +66,7 @@
     "riseSpeed": 5.0
   },
   "footstepSound": "ToyKit/SE/Walk.wav",
-  "footstepVolume": 0.800000011920929,
+  "footstepVolume": 0.8,
   "hurtboxes": [
     {
       "bone": "",

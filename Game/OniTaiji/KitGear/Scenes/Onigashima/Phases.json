@@ -14,10 +14,10 @@
     },
     "Duel": {
       "bgm": {
-        "fadeInSec": 0.0,
-        "file": "Definitions/BGM/MusMus-BGM-168.ogg",
+        "fadeInSec": 0.35,
+        "file": "Definitions/BGM/Battle/MusMus-BGM-168.ogg",
         "mode": "Play",
-        "volume": 1.0
+        "volume": 0.16
       },
       "spawners": {
         "OniLord": "Once"

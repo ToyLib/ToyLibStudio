@@ -63,10 +63,10 @@
     },
     "MidBoss": {
       "bgm": {
-        "fadeInSec": 0.0,
-        "file": "Definitions/BGM/MusMus-BGM-196.ogg",
+        "fadeInSec": 0.35,
+        "file": "Definitions/BGM/Battle/MusMus-BGM-196.ogg",
         "mode": "Play",
-        "volume": 1.0
+        "volume": 0.13
       },
       "spawners": {
         "DinoCamp": "ExitStage",

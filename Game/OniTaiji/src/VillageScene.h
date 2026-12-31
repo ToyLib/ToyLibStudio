@@ -43,6 +43,7 @@ private:
     void RestoreDefenders();
     std::map<std::string, std::function<void()>> mDefenderSpawns;
     void UpdateThirdWave();
+    void PlayIslandRumble();
     void UpdateShadowOni(float dt);
     void UpdateInvitation(float dt);
     bool mInvitationReady{};

@@ -2179,7 +2179,8 @@ void CheckCharacterLights(toy::Application& app)
     {
         auto master = character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Master.json");
         // 移動に追従する真下向きのライトをテスト用に設定する。
-        master.appearance.lights.at(0).light.position = Vector3(0, 5, 0);
+        master.appearance.lights = {{.light = {.name = "MasterSpot", .type = LocalLightType::Spot,
+                                              .position = Vector3(0, 5, 0), .castShadow = true}}};
         Character body(&app, character::MakeNPCCreateInfo(master));
         body.SetPosition(Vector3(2, 3, 4));
         auto* spot = body.GetActorHandle().Resolve()->GetComponent<toy::SpotLightComponent>();
@@ -3714,9 +3715,13 @@ struct SmokeApp : toy::Application
 #endif
         if (std::getenv("TOY_TEST_AUDIO_LIFETIME"))
         {
-            // 同名の曲が両方のマウントにある。再生中の参照で選択先を区別する。
+            // 音源を複製せず、同じ曲を二つのマウントから読み分ける。
+            auto& manager = *GetAssetManager();
+            const auto original = *manager.FindMount(toy::Mount::Assets);
+            const auto definitions = *manager.FindMount(toy::Mount::Definitions);
+            manager.Mount(toy::Mount::Assets, definitions.root, definitions.directories);
             using toy::MusicLayer;
-            const std::string path = "BGM/MusMus-BGM-112.ogg";
+            const std::string path = "BGM/Field/MusMus-BGM-112.ogg";
             auto assets = GetAssetManager()->GetMusic(toy::Mount::Assets, path);
             auto studio = GetAssetManager()->GetMusic(toy::Mount::Definitions, path);
             CHECK(assets && studio && assets != studio);
@@ -3750,6 +3755,7 @@ struct SmokeApp : toy::Application
             audio.SetMusicEnabled(false);
             CHECK(!SceneAudio::Play(audio, MusicLayer::Scene, song));
             audio.SetMusicEnabled(true);
+            manager.Mount(toy::Mount::Assets, original.root, original.directories);
         }
         for (int hz : {20, 60})
         {
