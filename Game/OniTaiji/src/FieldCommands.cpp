@@ -107,7 +107,7 @@ public:
 
     bool Held() const { return mHeld; }
 
-    void Paint(std::span<const float> powers, bool magicCooling, std::size_t firstPower)
+    void Paint(std::span<const float> powers, bool magicCooling, std::size_t firstPower, bool skipMemory)
     {
         const Vector3 gold{1.f, .81f, .39f};
         const Vector3 ink{.07f, .08f, .14f};
@@ -117,7 +117,7 @@ public:
         {
             auto& tile = mTiles[i];
             const auto& slot = kSlots[i];
-            const bool power = i >= firstPower && i - firstPower < powers.size();
+            const bool power = !(skipMemory && i == 1) && i >= firstPower && i - firstPower < powers.size();
             const bool assigned = i >= 4 || power;
             const float seconds = power ? powers[i - firstPower] : 0.f;
             const bool cooling = seconds > 0 || (magicCooling && (slot.button == Button::X || slot.button == Button::Y));
@@ -203,7 +203,8 @@ void FieldScene::UpdateCommandBar()
         const auto mp = mPlayer->Resource("MP").lock();
         std::span<const float> powers;
         std::size_t firstPower{};
-        if (Phases().Current() == "GrandmotherFound" || Phases().Current() == "VillageWave1")
+        if (Phases().Current() == "GrandmotherFound" || Phases().Current() == "VillageWave1" ||
+            Phases().Current() == "VillageWave3Purified")
         {
             powers = std::span{mCooldowns}.first<1>();
         }
@@ -220,7 +221,7 @@ void FieldScene::UpdateCommandBar()
         {
             powers = mCooldowns;
         }
-        mCommandBar->Paint(powers, mp && mp->cooldown.IsActive(), firstPower);
+        mCommandBar->Paint(powers, mp && mp->cooldown.IsActive(), firstPower, Phases().Current() == "VillageWave3");
     }
 }
 }

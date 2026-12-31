@@ -19,7 +19,7 @@ public:
     bool AllowsPause() const override
     {
         const auto& phase = Phases().Current();
-        return phase != "FirstWaveCleared" && !mRecoveryTime && !(phase == "GrandmotherHealed" && mNightView) &&
+        return phase != "SecondWaveCleared" && phase != "FirstWaveCleared" && !mRecoveryTime && !(phase == "GrandmotherHealed" && mNightView) &&
             phase != "TabletEcho" && phase != "SealMemory" && phase != "SealMemoryFade" && FieldScene::AllowsPause();
     }
     void Update(float dt) override;
@@ -38,6 +38,16 @@ private:
     void PrepareFirstWave();
     void UpdateHisuiArrival(float dt);
     void UpdateSecondWave();
+    void UpdateSarukichiArrival(float dt);
+    void UpdateThirdWave();
+    void SetRiftVisible(bool visible);
+    bool PurifyRift() override;
+    int RemainingBeasts() const;
+    std::function<void()> mJoinSarukichi;
+    std::vector<toy::kit::TargetHandle> mRiftBeasts;
+    float mArrivalTime{};
+    int mMonkeyRun{}, mMonkeyIdle{};
+    bool mThirdReady{};
     bool RevealPack() override;
     static constexpr float kPackRadius{4.5f};
     Vector3 PackCenter() const;

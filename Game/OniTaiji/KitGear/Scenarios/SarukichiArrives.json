@@ -1,0 +1,10 @@
+{
+  "eventID": "SarukichiArrives",
+  "start": "warning",
+  "nodes": [
+    {"id": "warning", "speaker": "猿吉", "text": "おーい、桃太郎！　そいつらの足もとを見ろ！", "next": "mark"},
+    {"id": "mark", "speaker": "桃太郎", "text": "猿吉！　……黒い印だ。\n倒した獣の影が、あそこに吸い込まれてる！", "next": "fire"},
+    {"id": "fire", "speaker": "猿吉", "text": "あの印が開いてるかぎり、何度でも出てくるぞ。\n山の桃を使え！　破邪の火で、根っこから焼くんだ！", "next": "charge"},
+    {"id": "charge", "speaker": "猿吉", "text": "犬丸、翡翠、こっちはおれたちで引き受けようぜ！\n桃太郎、今のうちに印のそばへ！"}
+  ]
+}

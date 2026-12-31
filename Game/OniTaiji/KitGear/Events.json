@@ -1,5 +1,7 @@
 {
   "events": [
+    { "name": "OniTaiji.RiftBurned", "description": "参道の発生源を浄化した", "scope": "Phase" },
+    { "name": "OniTaiji.PackDefeated", "description": "浄化後に残った獣を撃退した", "scope": "Phase" },
     { "name": "OniTaiji.PackRevealed", "description": "雪原の桃で潜む影の獣を発見した", "scope": "Phase" },
     { "name": "OniTaiji.TabletResonated", "description": "雪原の桃が黒い木札の記憶を映した", "scope": "Phase" },
     { "name": "OniTaiji.Tremor", "description": "木札を巡る沈黙を地鳴りが破った", "scope": "Phase" },

@@ -113,10 +113,6 @@ void VillageScene::UpdateSecondWave()
         auto join = std::exchange(mJoinHisui, {});
         join();
         mSecondReady = true;
-        if (phase == "SecondWaveCleared")
-        {
-            return;
-        }
         mRetryPhase = "VillageWave2WestMist";
         for (const auto& member : PartyMembers())
         {
@@ -139,18 +135,6 @@ void VillageScene::UpdateSecondWave()
         {
             mPackMist = mist->GetHandle();
         }
-    }
-    if (phase == "SecondWaveCleared" && !mProgress->SecondWaveCleared())
-    {
-        for (const auto& member : PartyMembers())
-        {
-            if (auto* actor = member.Resolve())
-            {
-                ConstrainToPlayArea(*actor);
-            }
-        }
-        mProgress->ClearSecondWave();
-        mRetryPhase.clear();
     }
 }
 

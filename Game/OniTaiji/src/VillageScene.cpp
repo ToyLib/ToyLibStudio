@@ -20,7 +20,11 @@ void VillageScene::DefineWorld()
     if (mProgress->CanRevisit())
     {
         mProgress->ArriveHome();
-        if (mProgress->SecondWaveCleared())
+        if (mProgress->ThirdWaveCleared())
+        {
+            SetInitialPhase("ThirdWaveCleared");
+        }
+        else if (mProgress->SecondWaveCleared())
         {
             SetInitialPhase("SecondWaveCleared");
         }
@@ -47,6 +51,11 @@ void VillageScene::DefineWorld()
         RegisterCast(role);
     }
     RegisterCast("Grandmother", {}, "FallenGrandmother");
+    RegisterCast("SarukichiCompanion", [this](const toy::kit::MotionDesc& motions)
+    {
+        mMonkeyRun = motions.chase;
+        mMonkeyIdle = motions.idle;
+    }, "RunningSarukichi");
     RegisterCast("HisuiCompanion", [this](const toy::kit::MotionDesc& motions)
     {
         mGlideClip = motions.custom.at("glide");
@@ -60,7 +69,15 @@ void VillageScene::DefineWorld()
     }, "VillageDog");
     OnEnemySpawned("ShadowBeast", [this](toy::kit::Character& beast)
     {
-        if (Phases().Current() == "VillageWave1" || Phases().Current().starts_with("VillageWave2"))
+        if (Phases().Current().starts_with("VillageWave3"))
+        {
+            std::erase_if(mRiftBeasts, [](const auto& handle)
+            {
+                return !handle.Resolve() || handle.Resolve()->IsDefeated();
+            });
+            mRiftBeasts.push_back(beast.GetTargetHandle());
+        }
+        if (Phases().Current().starts_with("VillageWave"))
         {
             LimitToApproach(beast);
             PlayParticle("ShadowBurst", beast.GetPosition());
@@ -84,17 +101,18 @@ void VillageScene::DefineWorld()
     });
     SetPhaseScenarioPlayer([this](const std::string& scenario)
     {
-        if (scenario == "HisuiArrives")
+        if (scenario == "SarukichiArrives" || scenario == "HisuiArrives")
         {
             if (mNightView)
             {
                 GetApp()->GetCameraManager()->CancelTemporaryView(mNightView);
                 mNightView = 0;
             }
+            const auto* guest = scenario == "HisuiArrives" ? "FlyingHisui" : "RunningSarukichi";
             if (!mPlayer || !Dialogue() || !Dialogue()->Play(scenario, {"Momotaro", mPlayer->GetTargetHandle()},
-                {"FlyingHisui", PlacedPrefab("FlyingHisui")}, {}, {.sideDistance = 6.f, .eyeHeight = 2.8f}))
+                {guest, PlacedPrefab(guest)}, {}, {.sideDistance = 6.f, .eyeHeight = 2.8f}))
             {
-                toy::LogError("Village: cannot play HisuiArrives");
+                toy::LogError("Village: cannot play %s", scenario.c_str());
                 RequestChange("Title");
             }
             return;
@@ -163,6 +181,17 @@ void VillageScene::DefineWorld()
 
 void VillageScene::OnLayoutLoaded()
 {
+    const auto monkey = Companions().find("SarukichiCompanion");
+    if (monkey == Companions().end())
+    {
+        toy::LogError("Village: missing Sarukichi companion");
+        RequestChange("Title");
+        return;
+    }
+    RegisterCompanion("SarukichiCompanion", [this, spawn = monkey->second](const toy::kit::PlacementDesc& item)
+    {
+        mJoinSarukichi = [spawn, item]() { spawn(item); };
+    });
     const auto bird = Companions().find("HisuiCompanion");
     if (bird == Companions().end())
     {
@@ -254,7 +283,7 @@ void VillageScene::ProcessInput(const toy::InputState& input)
         }
         return;
     }
-    if (phase == "FirstWaveCleared" || phase == "AfterSealMemory" || phase == "TabletEcho" || phase == "SealMemory" || phase == "SealMemoryFade")
+    if (phase == "SecondWaveCleared" || phase == "FirstWaveCleared" || phase == "AfterSealMemory" || phase == "TabletEcho" || phase == "SealMemory" || phase == "SealMemoryFade")
     {
         ProcessPlayerInput({}, false);
         return;
@@ -355,7 +384,17 @@ void VillageScene::Update(float dt)
         UpdateHisuiArrival(dt);
         return;
     }
-    if (Phases().Current().starts_with("VillageWave2") || Phases().Current() == "SecondWaveCleared")
+    if (Phases().Current() == "SecondWaveCleared")
+    {
+        UpdateSarukichiArrival(dt);
+        return;
+    }
+    if (Phases().Current().starts_with("VillageWave3") || Phases().Current() == "ThirdWaveCleared")
+    {
+        UpdateThirdWave();
+        return;
+    }
+    if (Phases().Current().starts_with("VillageWave2"))
     {
         UpdateSecondWave();
         return;

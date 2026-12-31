@@ -11,6 +11,7 @@
   ],
   "capturePresets": [],
   "companions": [
+    {"type": "SarukichiCompanion", "targetId": "VillageSarukichi", "position": [-3, 0, -9], "onTop": true},
     {"type": "HisuiCompanion", "targetId": "VillageHisui", "position": [3, 0, -9], "onTop": true},
     {"type": "InumaruCompanion", "targetId": "VillageGuard", "position": [3.5, 0, -13.5], "onTop": true}
   ],
@@ -64,6 +65,7 @@
     {"id": "RiverPath", "position": [0, 0, -25]}
   ],
   "npcs": [
+    {"type": "RunningSarukichi", "targetId": "RunningSarukichi", "position": [0, 0, 5], "onTop": true},
     {"type": "FlyingHisui", "targetId": "FlyingHisui", "position": [0, 10, 6], "onTop": false},
     {"type": "FallenGrandmother", "targetId": "FallenGrandmother", "position": [-1, 0.52, -15.6]},
     {"type": "YoungMaster", "targetId": "YoungMaster", "position": [-2.5, 0, -14], "rotation": [0, 0.707107, 0, 0.707107]},
@@ -138,6 +140,7 @@
   },
   "dropPools": [],
   "spawners": [
+    {"id": "VillageRift", "type": "ShadowBeast", "respawnDelaySec": 3.5, "points": [{"maxAlive": 3, "onTop": true, "position": [0, 0, -3], "radius": 2.1}]},
     {"id": "WestShadows", "type": "ShadowBeast", "points": [
       {"maxAlive": 1, "onTop": true, "position": [-3, 0, -8], "radius": 0.1},
       {"maxAlive": 1, "onTop": true, "position": [-1, 0, -7], "radius": 0.1}

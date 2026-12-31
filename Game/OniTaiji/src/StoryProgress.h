@@ -51,11 +51,14 @@ public:
     void ClearFirstWave() { mFirstWaveCleared = true; }
 
     bool SecondWaveCleared() const { return mSecondWaveCleared; }
+    bool ThirdWaveCleared() const { return mThirdWaveCleared; }
     void ClearSecondWave() { mSecondWaveCleared = true; }
+    void ClearThirdWave() { mThirdWaveCleared = true; }
 
     void Clear()
     {
         mSecondWaveCleared = false;
+        mThirdWaveCleared = false;
         mFirstWaveCleared = false;
         mSawSealMemory = false;
         mVillageClues.clear();
@@ -75,6 +78,7 @@ private:
     bool mGrandmotherFound{};
     bool mGrandmotherHealed{};
     bool mSecondWaveCleared{};
+    bool mThirdWaveCleared{};
     bool mFirstWaveCleared{};
     bool mSawSealMemory{};
     bool mReturningHome{};

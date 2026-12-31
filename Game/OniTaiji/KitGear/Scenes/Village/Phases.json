@@ -473,6 +473,24 @@
         "objective": "EastShadows", "next": "SecondWaveCleared"}]
     },
     "SecondWaveCleared": {
+      "time": {"hour": 19, "minute": 0},
+      "npcs": {"FallenGrandmother": "Present", "RunningSarukichi": "Present"},
+      "events": [{"trigger": "PhaseStart", "scenario": "SarukichiArrives", "delay": 3.5}],
+      "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "SarukichiArrives"}, "next": "VillageWave3"}]
+    },
+    "VillageWave3": {
+      "time": {"hour": 19, "minute": 0},
+      "npcs": {"FallenGrandmother": "Present"},
+      "spawners": {"VillageRift": "Active"},
+      "transitions": [{"event": "OniTaiji.RiftBurned", "next": "VillageWave3Purified"}]
+    },
+    "VillageWave3Purified": {
+      "time": {"hour": 19, "minute": 0},
+      "npcs": {"FallenGrandmother": "Present"},
+      "spawners": {"VillageRift": "Once"},
+      "transitions": [{"event": "OniTaiji.PackDefeated", "next": "ThirdWaveCleared"}]
+    },
+    "ThirdWaveCleared": {
       "bgm": {"mode": "Stop"},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present"}

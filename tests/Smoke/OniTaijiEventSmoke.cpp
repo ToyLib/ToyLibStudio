@@ -266,7 +266,8 @@ int main(int argc, char** argv)
                 }
                 if (id == "Village")
                 {
-                    const bool second = phase.starts_with("VillageWave2") || phase == "SecondWaveCleared";
+                    const bool third = phase.starts_with("VillageWave3") || phase == "ThirdWaveCleared";
+                    const bool second = third || phase.starts_with("VillageWave2") || phase == "SecondWaveCleared";
                     const bool wave = second || phase == "VillageWave1" || phase == "FirstWaveCleared";
                     const bool healed = wave || phase == "GrandmotherHealed" || phase == "TabletEcho" ||
                         phase == "SealMemory" || phase == "SealMemoryFade" || phase == "AfterSealMemory";
@@ -278,7 +279,8 @@ int main(int argc, char** argv)
                         CHECK(app.Progress().GrandmotherHealed() == healed);
                         CHECK(app.Progress().SawSealMemory() == (wave || phase == "AfterSealMemory"));
                         CHECK(app.Progress().FirstWaveCleared() == (second || phase == "FirstWaveCleared"));
-                        CHECK(app.Progress().SecondWaveCleared() == (phase == "SecondWaveCleared"));
+                        CHECK(app.Progress().SecondWaveCleared() == (third || phase == "SecondWaveCleared"));
+                        CHECK(app.Progress().ThirdWaveCleared() == (phase == "ThirdWaveCleared"));
                         CHECK(scene->PlacedPrefab("FallenGrandmother").Resolve());
                     }
                     const bool castDog = phase == "IslandSeal" || phase == "SealRevealed" || phase == "RevisitLands";
@@ -288,7 +290,7 @@ int main(int argc, char** argv)
                     CHECK(app.Progress().PeachPowersUnlocked() == unlocked);
                     if (phase == "ShadowBattle" || phase == "PeachLesson" || unlocked)
                     {
-                        CHECK(scene->PartyMembers().size() == (second ? 3u : (castDog ? 1u : 2u)));
+                        CHECK(scene->PartyMembers().size() == (third ? 4u : second ? 3u : (castDog ? 1u : 2u)));
                         if (castDog)
                         {
                             CHECK(scene->PlacedPrefab("InumaruCompanion").Resolve());
@@ -1516,7 +1518,8 @@ int main(int argc, char** argv)
                 ready();
                 CHECK(flow.CurrentRegisteredID() == destination);
                 auto* scene = flow.CurrentScene();
-                const auto home = app.Progress().SecondWaveCleared() ? "SecondWaveCleared" :
+                const auto home = app.Progress().ThirdWaveCleared() ? "ThirdWaveCleared" :
+                    app.Progress().SecondWaveCleared() ? "SecondWaveCleared" :
                     app.Progress().FirstWaveCleared() ? "FirstWaveCleared" :
                     app.Progress().SawSealMemory() ? "AfterSealMemory" :
                     app.Progress().GrandmotherHealed() ? "GrandmotherHealed" :
@@ -1773,7 +1776,109 @@ int main(int argc, char** argv)
                             CHECK(scene->Phases().Current() == (east ? "SecondWaveCleared" : "VillageWave2EastMist"));
                         }
                     }
-                    CHECK(app.Progress().SecondWaveCleared() && scene->Phases().Current() == "SecondWaveCleared");
+                    CHECK(app.Progress().SecondWaveCleared());
+                    if (!app.Progress().ThirdWaveCleared())
+                    {
+                        CHECK(scene->Phases().Current() == "SecondWaveCleared");
+                        for (int i = 0; i < 120 && !ui->IsGamePaused(); ++i)
+                        {
+                            step();
+                        }
+                        CHECK(ui->IsGamePaused() && scene->PlacedPrefab("RunningSarukichi").Resolve());
+                        for (int i = 0; i < 180 && ui->IsGamePaused(); ++i)
+                        {
+                            confirm();
+                        }
+                        step();
+                        CHECK(scene->Phases().Current() == "VillageWave3");
+                        if (mode == "--village-field-last")
+                        {
+                            scene->PartyMembers().front().Resolve()->ReceiveHit({{"damage", 10000}});
+                            retryStage("VillageWave3");
+                            scene = flow.CurrentScene();
+                            step();
+                        }
+                        for (int i = 0; i < 24 && enemies().size() < 3; ++i)
+                        {
+                            step();
+                        }
+                        checkParty({"Momotaro", "InumaruCompanion", "HisuiCompanion", "SarukichiCompanion"});
+                        CHECK(scene->Phases().Current() == "VillageWave3" && enemies().size() == 3);
+                        auto* rift = scene->PlacedActor("ShadowSeal").Resolve();
+                        auto* mark = rift->GetComponent<toy::MeshComponent>();
+                        CHECK(mark->IsVisible());
+                        auto* player = scene->PartyMembers().front().Resolve();
+                        player->SetPosition(Vector3(0, 0, -13));
+                        usePower(toy::Button::DPadRight);
+                        CHECK(mark->IsVisible());
+                        if (mode == "--village-field-last")
+                        {
+                            const auto initial = enemies();
+                            auto victim = initial.front();
+                            victim.Resolve()->ReceiveHit({{"damage", 10000}});
+                            step();
+                            CHECK(enemies().size() == 2);
+                            bool respawned{};
+                            for (int i = 0; i < 220 && !respawned; ++i)
+                            {
+                                step();
+                                for (const auto& enemy : enemies())
+                                {
+                                    if (std::ranges::none_of(initial, [&](const auto& old)
+                                        { return old.InstanceId() == enemy.InstanceId(); }))
+                                    {
+                                        respawned = true;
+                                    }
+                                }
+                            }
+                            CHECK(respawned && !victim.Resolve());
+                        }
+                        if (mode == "--village-snow-last")
+                        {
+                            for (const auto& beast : enemies())
+                            {
+                                beast.Resolve()->ReceiveHit({{"damage", 10000}});
+                            }
+                            step();
+                            CHECK(enemies().empty() && scene->Phases().Current() == "VillageWave3");
+                        }
+                        player->SetPosition(rift->GetPosition());
+                        step(toy::InputState::FromPressed({toy::Button::DPadRight}));
+                        usePower(toy::Button::DPadUp);
+                        CHECK(mark->IsVisible());
+                        player->SetPosition(rift->GetPosition());
+                        usePower(toy::Button::DPadRight);
+                        CHECK(!mark->IsVisible());
+                        if (mode == "--village")
+                        {
+                            CHECK(scene->Phases().Current() == "VillageWave3Purified");
+                            for (int frame = 0; frame < 850 && !enemies().empty(); ++frame)
+                            {
+                                if (frame % 6 == 0)
+                                {
+                                    toy::kit::FaceTowardPointXZ(*player, enemies().front().Resolve()->GetPosition());
+                                    usePower(frame % 90 == 0 ? toy::Button::DPadLeft :
+                                        (frame % 18 == 0 ? toy::Button::Y : toy::Button::B));
+                                }
+                                else
+                                {
+                                    step();
+                                }
+                            }
+                        }
+                        else
+                        {
+                            for (const auto& beast : enemies())
+                            {
+                                beast.Resolve()->ReceiveHit({{"damage", 10000}});
+                            }
+                        }
+                        for (int i = 0; i < 160; ++i)
+                        {
+                            step();
+                        }
+                    }
+                    CHECK(app.Progress().ThirdWaveCleared() && scene->Phases().Current() == "ThirdWaveCleared");
                     CHECK(enemies().empty());
                     CHECK(!scene->GetPostEffect().HasPostEffectOverride() && scene->AllowsPause());
                     CHECK(!scene->PlacedPrefab("YoungMaster").Resolve());

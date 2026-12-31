@@ -145,7 +145,22 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "SecondWaveCleared")
         {
-            return "第二波を撃退した！　参道の黒い霧が晴れた";
+            return "第二波を撃退した！　参道を誰かが駆けてくる……";
+        }
+        if (phase == "VillageWave3")
+        {
+            const auto* seal = PlacedActor("ShadowSeal").Resolve();
+            const bool near = seal && mPlayer && toy::kit::NearXZ(mPlayer->GetPosition(), seal->GetPosition(), 4.f);
+            return near ? "村防衛戦　第三波　L2＋→　山岳の桃で発生源を浄化しよう" :
+                          "村防衛戦　第三波　獣が復活する！　参道の黒い印に近づこう";
+        }
+        if (phase == "VillageWave3Purified")
+        {
+            return "村防衛戦　第三波　発生源を浄化した！　残り " + std::to_string(RemainingBeasts()) + " 体";
+        }
+        if (phase == "ThirdWaveCleared")
+        {
+            return "第三波を撃退した！　影の獣の気配が消えた";
         }
         if (phase == "RevisitLands")
         {
