@@ -98,25 +98,26 @@ int VillageScene::RemainingBeasts() const
     }));
 }
 
+void VillageScene::JoinDefenders()
+{
+    // 再挑戦・直接開始時にも三人を揃える。
+    for (auto* spawn : {&mJoinHisui, &mJoinSarukichi})
+    {
+        if (*spawn)
+        {
+            auto join = std::exchange(*spawn, {});
+            join();
+        }
+    }
+}
+
 void VillageScene::UpdateThirdWave()
 {
     const auto& phase = Phases().Current();
     if (!mThirdReady)
     {
-        // 再挑戦・直接開始時には翡翠もここで加入させる。
-        for (auto* spawn : {&mJoinHisui, &mJoinSarukichi})
-        {
-            if (*spawn)
-            {
-                auto join = std::exchange(*spawn, {});
-                join();
-            }
-        }
+        JoinDefenders();
         mThirdReady = true;
-        if (phase == "ThirdWaveCleared")
-        {
-            return;
-        }
         mRetryPhase = "VillageWave3";
         for (const auto& member : PartyMembers())
         {
@@ -137,18 +138,6 @@ void VillageScene::UpdateThirdWave()
     if (phase == "VillageWave3Purified" && !mRiftBeasts.empty() && RemainingBeasts() == 0)
     {
         EmitSignal("OniTaiji.PackDefeated");
-    }
-    if (phase == "ThirdWaveCleared" && !mProgress->ThirdWaveCleared())
-    {
-        for (const auto& member : PartyMembers())
-        {
-            if (auto* actor = member.Resolve())
-            {
-                ConstrainToPlayArea(*actor);
-            }
-        }
-        mProgress->ClearThirdWave();
-        mRetryPhase.clear();
     }
 }
 

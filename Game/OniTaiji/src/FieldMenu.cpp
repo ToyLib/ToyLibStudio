@@ -373,7 +373,7 @@ std::vector<toy::kit::MenuAction> FieldScene::GetPauseMenuItems()
 {
     const auto& phase = Phases().Current();
     if (phase == "RevisitLands" || phase == "Revisit" || phase == "SilentVillage" || phase == "GrandmotherFound" ||
-        phase == "GrandmotherHealed" || phase == "ThirdWaveCleared")
+        phase == "GrandmotherHealed" || phase == "ShadowOniDefeated")
     {
         std::vector<toy::kit::MenuAction> travel;
         auto add = [&](const char* scene, const char* label, const char* event)

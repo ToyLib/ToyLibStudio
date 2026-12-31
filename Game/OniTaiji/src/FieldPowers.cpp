@@ -316,7 +316,7 @@ void FieldScene::UpdatePeachPowers(float dt)
 void FieldScene::UsePeach(const toy::InputState& input)
 {
     const auto key = std::ranges::find_if(kPowerKeys, [&](auto button) { return input.Pressed(button); });
-    if (key == kPowerKeys.end() || (Phases().Current() == "VillageWave1" && *key != toy::Button::DPadLeft))
+    if (key == kPowerKeys.end() || ((Phases().Current() == "VillageWave1" || Phases().Current() == "VillageWaveBoss") && *key != toy::Button::DPadLeft))
     {
         return;
     }

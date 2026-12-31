@@ -204,7 +204,7 @@ void FieldScene::UpdateCommandBar()
         std::span<const float> powers;
         std::size_t firstPower{};
         if (Phases().Current() == "GrandmotherFound" || Phases().Current() == "VillageWave1" ||
-            Phases().Current() == "VillageWave3Purified")
+            Phases().Current() == "VillageWave3Purified" || Phases().Current() == "VillageWaveBoss")
         {
             powers = std::span{mCooldowns}.first<1>();
         }

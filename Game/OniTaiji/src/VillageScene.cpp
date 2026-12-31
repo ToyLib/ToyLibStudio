@@ -20,7 +20,11 @@ void VillageScene::DefineWorld()
     if (mProgress->CanRevisit())
     {
         mProgress->ArriveHome();
-        if (mProgress->ThirdWaveCleared())
+        if (mProgress->ShadowOniDefeated())
+        {
+            SetInitialPhase("ShadowOniDefeated");
+        }
+        else if (mProgress->ThirdWaveCleared())
         {
             SetInitialPhase("ThirdWaveCleared");
         }
@@ -67,6 +71,13 @@ void VillageScene::DefineWorld()
         mBarkClip = motions.custom.at("bark");
         mRunClip = motions.chase;
     }, "VillageDog");
+    RegisterCast("ShadowOni", {}, "RisingOni");
+    OnEnemySpawned("ShadowOni", [this](toy::kit::Character& oni)
+    {
+        DressShadowOni(oni);
+        LimitToApproach(oni);
+        PlayParticle("ShadowBurst", oni.GetPosition());
+    });
     OnEnemySpawned("ShadowBeast", [this](toy::kit::Character& beast)
     {
         if (Phases().Current().starts_with("VillageWave3"))
@@ -117,14 +128,19 @@ void VillageScene::DefineWorld()
             }
             return;
         }
-        if (scenario == "VillageAmbush")
+        if (scenario == "ShadowOniRises" && mNightView)
+        {
+            GetApp()->GetCameraManager()->CancelTemporaryView(mNightView);
+            mNightView = 0;
+        }
+        if (scenario == "VillageAmbush" || scenario == "ShadowOniRises")
         {
             const auto dog = PlacedPrefab("VillageGuard");
             if (!mPlayer || !dog.Resolve() || !Dialogue() ||
                 !Dialogue()->Play(scenario, {"Momotaro", mPlayer->GetTargetHandle()}, {"VillageGuard", dog},
                                   {}, {.sideDistance = 7.f, .eyeHeight = 3.2f, .targetHeight = 1.8f}))
             {
-                toy::LogError("Village: cannot play VillageAmbush");
+                toy::LogError("Village: cannot play %s", scenario.c_str());
                 RequestChange("Title");
             }
             return;
@@ -283,7 +299,8 @@ void VillageScene::ProcessInput(const toy::InputState& input)
         }
         return;
     }
-    if (phase == "SecondWaveCleared" || phase == "FirstWaveCleared" || phase == "AfterSealMemory" || phase == "TabletEcho" || phase == "SealMemory" || phase == "SealMemoryFade")
+    if (phase == "ThirdWaveCleared" || phase == "SecondWaveCleared" || phase == "FirstWaveCleared" ||
+        phase == "AfterSealMemory" || phase == "TabletEcho" || phase == "SealMemory" || phase == "SealMemoryFade")
     {
         ProcessPlayerInput({}, false);
         return;
@@ -389,7 +406,13 @@ void VillageScene::Update(float dt)
         UpdateSarukichiArrival(dt);
         return;
     }
-    if (Phases().Current().starts_with("VillageWave3") || Phases().Current() == "ThirdWaveCleared")
+    if (Phases().Current() == "ThirdWaveCleared" || Phases().Current() == "VillageWaveBoss" ||
+        Phases().Current() == "ShadowOniDefeated")
+    {
+        UpdateShadowOni(dt);
+        return;
+    }
+    if (Phases().Current().starts_with("VillageWave3"))
     {
         UpdateThirdWave();
         return;

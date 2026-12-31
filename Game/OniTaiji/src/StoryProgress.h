@@ -51,6 +51,8 @@ public:
     void ClearFirstWave() { mFirstWaveCleared = true; }
 
     bool SecondWaveCleared() const { return mSecondWaveCleared; }
+    bool ShadowOniDefeated() const { return mShadowOniDefeated; }
+    void DefeatShadowOni() { mShadowOniDefeated = true; }
     bool ThirdWaveCleared() const { return mThirdWaveCleared; }
     void ClearSecondWave() { mSecondWaveCleared = true; }
     void ClearThirdWave() { mThirdWaveCleared = true; }
@@ -58,6 +60,7 @@ public:
     void Clear()
     {
         mSecondWaveCleared = false;
+        mShadowOniDefeated = false;
         mThirdWaveCleared = false;
         mFirstWaveCleared = false;
         mSawSealMemory = false;
@@ -78,6 +81,7 @@ private:
     bool mGrandmotherFound{};
     bool mGrandmotherHealed{};
     bool mSecondWaveCleared{};
+    bool mShadowOniDefeated{};
     bool mThirdWaveCleared{};
     bool mFirstWaveCleared{};
     bool mSawSealMemory{};

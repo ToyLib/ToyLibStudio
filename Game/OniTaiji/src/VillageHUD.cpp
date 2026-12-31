@@ -160,7 +160,15 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "ThirdWaveCleared")
         {
-            return "第三波を撃退した！　影の獣の気配が消えた";
+            return "第三波を撃退した！　獣の影が集まっていく……";
+        }
+        if (phase == "VillageWaveBoss")
+        {
+            return "村防衛戦　犬丸、翡翠、猿吉と影の大鬼を倒そう　L2＋← で回復";
+        }
+        if (phase == "ShadowOniDefeated")
+        {
+            return "影の大鬼を倒した！　村に静けさが戻った";
         }
         if (phase == "RevisitLands")
         {

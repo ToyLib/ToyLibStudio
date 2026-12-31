@@ -266,7 +266,8 @@ int main(int argc, char** argv)
                 }
                 if (id == "Village")
                 {
-                    const bool third = phase.starts_with("VillageWave3") || phase == "ThirdWaveCleared";
+                    const bool boss = phase == "ThirdWaveCleared" || phase == "VillageWaveBoss" || phase == "ShadowOniDefeated";
+                    const bool third = phase.starts_with("VillageWave3") || boss;
                     const bool second = third || phase.starts_with("VillageWave2") || phase == "SecondWaveCleared";
                     const bool wave = second || phase == "VillageWave1" || phase == "FirstWaveCleared";
                     const bool healed = wave || phase == "GrandmotherHealed" || phase == "TabletEcho" ||
@@ -280,7 +281,8 @@ int main(int argc, char** argv)
                         CHECK(app.Progress().SawSealMemory() == (wave || phase == "AfterSealMemory"));
                         CHECK(app.Progress().FirstWaveCleared() == (second || phase == "FirstWaveCleared"));
                         CHECK(app.Progress().SecondWaveCleared() == (third || phase == "SecondWaveCleared"));
-                        CHECK(app.Progress().ThirdWaveCleared() == (phase == "ThirdWaveCleared"));
+                        CHECK(app.Progress().ThirdWaveCleared() == boss);
+                        CHECK(app.Progress().ShadowOniDefeated() == (phase == "ShadowOniDefeated"));
                         CHECK(scene->PlacedPrefab("FallenGrandmother").Resolve());
                     }
                     const bool castDog = phase == "IslandSeal" || phase == "SealRevealed" || phase == "RevisitLands";
@@ -1518,7 +1520,8 @@ int main(int argc, char** argv)
                 ready();
                 CHECK(flow.CurrentRegisteredID() == destination);
                 auto* scene = flow.CurrentScene();
-                const auto home = app.Progress().ThirdWaveCleared() ? "ThirdWaveCleared" :
+                const auto home = app.Progress().ShadowOniDefeated() ? "ShadowOniDefeated" :
+                    app.Progress().ThirdWaveCleared() ? "ThirdWaveCleared" :
                     app.Progress().SecondWaveCleared() ? "SecondWaveCleared" :
                     app.Progress().FirstWaveCleared() ? "FirstWaveCleared" :
                     app.Progress().SawSealMemory() ? "AfterSealMemory" :
@@ -1693,6 +1696,12 @@ int main(int argc, char** argv)
                         }
                     }
                     CHECK(app.Progress().FirstWaveCleared());
+                    // 仲間を追いかけた敵が間合いから外れたら、桃太郎も追ってから攻撃する。
+                    auto pursue = [](toy::kit::Prefab& hero, const Vector3& target)
+                    {
+                        toy::kit::MoveTowardPointXZ(hero, target, 6.f, .3f, 2.5f);
+                        toy::kit::FaceTowardPointXZ(hero, target);
+                    };
                     if (!app.Progress().SecondWaveCleared())
                     {
                         CHECK(scene->Phases().Current() == "FirstWaveCleared" && ui->IsGamePaused());
@@ -1751,7 +1760,7 @@ int main(int argc, char** argv)
                                         const auto targets = enemies();
                                         if (!targets.empty())
                                         {
-                                            toy::kit::FaceTowardPointXZ(*player, targets.front().Resolve()->GetPosition());
+                                            pursue(*player, targets.front().Resolve()->GetPosition());
                                         }
                                         usePower(frame % 90 == 0 ? toy::Button::DPadLeft :
                                             (frame % 18 == 0 ? toy::Button::Y : toy::Button::B));
@@ -1856,7 +1865,7 @@ int main(int argc, char** argv)
                             {
                                 if (frame % 6 == 0)
                                 {
-                                    toy::kit::FaceTowardPointXZ(*player, enemies().front().Resolve()->GetPosition());
+                                    pursue(*player, enemies().front().Resolve()->GetPosition());
                                     usePower(frame % 90 == 0 ? toy::Button::DPadLeft :
                                         (frame % 18 == 0 ? toy::Button::Y : toy::Button::B));
                                 }
@@ -1878,7 +1887,60 @@ int main(int argc, char** argv)
                             step();
                         }
                     }
-                    CHECK(app.Progress().ThirdWaveCleared() && scene->Phases().Current() == "ThirdWaveCleared");
+                    CHECK(app.Progress().ThirdWaveCleared());
+                    if (!app.Progress().ShadowOniDefeated())
+                    {
+                        CHECK(scene->Phases().Current() == "ThirdWaveCleared");
+                        CHECK(ui->IsGamePaused() && scene->PlacedPrefab("RisingOni").Resolve());
+                        for (int i = 0; i < 180 && ui->IsGamePaused(); ++i)
+                        {
+                            confirm();
+                        }
+                        step();
+                        CHECK(scene->Phases().Current() == "VillageWaveBoss");
+                        if (mode == "--village-field-last")
+                        {
+                            scene->PartyMembers().front().Resolve()->ReceiveHit({{"damage", 10000}});
+                            retryStage("VillageWaveBoss");
+                            scene = flow.CurrentScene();
+                            step();
+                        }
+                        for (int i = 0; i < 24 && enemies().empty(); ++i)
+                        {
+                            step();
+                        }
+                        checkParty({"Momotaro", "InumaruCompanion", "HisuiCompanion", "SarukichiCompanion"});
+                        CHECK(!scene->PlacedPrefab("RisingOni").Resolve());
+                        CHECK(enemies().size() == 1);
+                        const auto* boss = dynamic_cast<Character*>(enemies().front().Resolve());
+                        CHECK(boss && boss->DefinitionId() == "ShadowOni");
+                        auto* hero = scene->PartyMembers().front().Resolve();
+                        if (mode == "--village")
+                        {
+                            for (int i = 0; i < 1300 && !enemies().empty(); ++i)
+                            {
+                                if (i % 6 == 0)
+                                {
+                                    pursue(*hero, enemies().front().Resolve()->GetPosition());
+                                    usePower(i % 90 == 0 ? toy::Button::DPadLeft :
+                                        (i % 18 == 0 ? toy::Button::Y : toy::Button::B));
+                                }
+                                else
+                                {
+                                    step();
+                                }
+                            }
+                        }
+                        else
+                        {
+                            enemies().front().Resolve()->ReceiveHit({{"damage", 10000}});
+                        }
+                        for (int i = 0; i < 120; ++i)
+                        {
+                            step();
+                        }
+                    }
+                    CHECK(app.Progress().ShadowOniDefeated() && scene->Phases().Current() == "ShadowOniDefeated");
                     CHECK(enemies().empty());
                     CHECK(!scene->GetPostEffect().HasPostEffectOverride() && scene->AllowsPause());
                     CHECK(!scene->PlacedPrefab("YoungMaster").Resolve());

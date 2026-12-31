@@ -19,7 +19,7 @@ public:
     bool AllowsPause() const override
     {
         const auto& phase = Phases().Current();
-        return phase != "SecondWaveCleared" && phase != "FirstWaveCleared" && !mRecoveryTime && !(phase == "GrandmotherHealed" && mNightView) &&
+        return phase != "ThirdWaveCleared" && phase != "SecondWaveCleared" && phase != "FirstWaveCleared" && !mRecoveryTime && !(phase == "GrandmotherHealed" && mNightView) &&
             phase != "TabletEcho" && phase != "SealMemory" && phase != "SealMemoryFade" && FieldScene::AllowsPause();
     }
     void Update(float dt) override;
@@ -39,7 +39,12 @@ private:
     void UpdateHisuiArrival(float dt);
     void UpdateSecondWave();
     void UpdateSarukichiArrival(float dt);
+    void JoinDefenders();
     void UpdateThirdWave();
+    void UpdateShadowOni(float dt);
+    void DressShadowOni(toy::kit::Character& oni);
+    float mOniTime{};
+    bool mBossReady{};
     void SetRiftVisible(bool visible);
     bool PurifyRift() override;
     int RemainingBeasts() const;

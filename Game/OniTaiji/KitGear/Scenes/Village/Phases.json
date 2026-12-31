@@ -491,6 +491,19 @@
       "transitions": [{"event": "OniTaiji.PackDefeated", "next": "ThirdWaveCleared"}]
     },
     "ThirdWaveCleared": {
+      "time": {"hour": 19, "minute": 0},
+      "npcs": {"FallenGrandmother": "Present", "RisingOni": "Present"},
+      "events": [{"trigger": "PhaseStart", "scenario": "ShadowOniRises", "delay": 3.8}],
+      "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "ShadowOniRises"}, "next": "VillageWaveBoss"}]
+    },
+    "VillageWaveBoss": {
+      "time": {"hour": 19, "minute": 0},
+      "npcs": {"FallenGrandmother": "Present"},
+      "spawners": {"VillageBoss": "Once"},
+      "transitions": [{"event": "Character.Died", "filter": {"role": "Enemy"}, "spawner": "VillageBoss",
+        "objective": "VillageBoss", "next": "ShadowOniDefeated"}]
+    },
+    "ShadowOniDefeated": {
       "bgm": {"mode": "Stop"},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present"}

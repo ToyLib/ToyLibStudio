@@ -65,6 +65,7 @@
     {"id": "RiverPath", "position": [0, 0, -25]}
   ],
   "npcs": [
+    {"type": "RisingOni", "targetId": "RisingOni", "position": [0, 0, -2], "onTop": true},
     {"type": "RunningSarukichi", "targetId": "RunningSarukichi", "position": [0, 0, 5], "onTop": true},
     {"type": "FlyingHisui", "targetId": "FlyingHisui", "position": [0, 10, 6], "onTop": false},
     {"type": "FallenGrandmother", "targetId": "FallenGrandmother", "position": [-1, 0.52, -15.6]},
@@ -140,6 +141,7 @@
   },
   "dropPools": [],
   "spawners": [
+    {"id": "VillageBoss", "type": "ShadowOni", "points": [{"maxAlive": 1, "onTop": true, "position": [0, 0, -2], "radius": 0}]},
     {"id": "VillageRift", "type": "ShadowBeast", "respawnDelaySec": 3.5, "points": [{"maxAlive": 3, "onTop": true, "position": [0, 0, -3], "radius": 2.1}]},
     {"id": "WestShadows", "type": "ShadowBeast", "points": [
       {"maxAlive": 1, "onTop": true, "position": [-3, 0, -8], "radius": 0.1},

@@ -1,0 +1,10 @@
+{
+  "eventID": "ShadowOniRises",
+  "start": "shadow",
+  "nodes": [
+    {"id": "shadow", "speaker": "翡翠", "text": "桃太郎、足もとを見て！　倒した獣の影が、一つに……！", "next": "oni"},
+    {"id": "oni", "speaker": "猿吉", "text": "でっけえ鬼だな……。よし、おれが横から回り込む！", "next": "dog"},
+    {"id": "dog", "speaker": "犬丸", "text": "桃太郎、背中はぼくに任せて！　祠には通さないよ！", "next": "charge"},
+    {"id": "charge", "speaker": "桃太郎", "text": "行こう、みんな！　この村はぼくたちが守る！"}
+  ]
+}
