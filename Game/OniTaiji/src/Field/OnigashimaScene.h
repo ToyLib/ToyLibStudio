@@ -27,6 +27,8 @@ private:
     void UpdateSpirit(float dt);
     void UpdateHandMark(float dt);
     void UpdateShadowRise(float dt);
+    void UpdateMercy(float dt);
+    void PlaceSpectators();
     void UpdateFinalBattle(float dt);
     void StopAtHalf(toy::kit::Character& boss, const char* signal);
     static void DressShadow(toy::SkeletalMeshComponent& skin);
@@ -68,6 +70,9 @@ private:
     Vector3 mMooring{};
     std::array<Vector3, 4> mShore{};
     float mLandingTime{};
+    float mRaiseTime{};
+    float mSheatheTime{};
+    bool mChoiceReady{};
     std::uint64_t mIslandView{};
     static bool IsThirdAct(std::string_view phase);
     bool IsBattlePhase() const override;

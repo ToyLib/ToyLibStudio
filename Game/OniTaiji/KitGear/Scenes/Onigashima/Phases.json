@@ -216,7 +216,27 @@
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/ActBoss.ogg", "volume": 0.16, "fadeInSec": 0.35},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present"},
-      "spawners": {"FinalDuel": "Once"}
+      "spawners": {"FinalDuel": "Once"},
+      "transitions": [
+        {"event": "Character.Died", "filter": {"role": "Enemy"}, "spawner": "FinalDuel", "objective": "FinalDuel", "next": "IslandAltarMercyRaise"}
+      ]
+    },
+    "IslandAltarMercyRaise": {
+      "time": {"hour": 8, "minute": 0},
+      "bgm": {"mode": "Stop"},
+      "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present", "Magakage": "Present"},
+      "transitions": [{"event": "OniTaiji.BladeRaised", "next": "IslandAltarMercyChoice"}]
+    },
+    "IslandAltarMercyChoice": {
+      "time": {"hour": 8, "minute": 0},
+      "bgm": {"mode": "Stop"},
+      "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present", "Magakage": "Present"},
+      "transitions": [{"event": "OniTaiji.Sheathe", "next": "IslandAltarMercySheathe"}]
+    },
+    "IslandAltarMercySheathe": {
+      "time": {"hour": 8, "minute": 0},
+      "bgm": {"mode": "Stop"},
+      "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present", "Magakage": "Present"}
     },
     "Arrival": {
       "npcs": {

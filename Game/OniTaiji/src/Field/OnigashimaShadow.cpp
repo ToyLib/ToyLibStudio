@@ -33,6 +33,11 @@ void OnigashimaScene::UpdateFinalBattle(float dt)
 
     // 直接開始時も会話終了時と同じ陣形にし、見守る二人を剣の届かない位置へ移す。
     RallyGuardians();
+    PlaceSpectators();
+}
+
+void OnigashimaScene::PlaceSpectators()
+{
     for (const char* id : {"AltarMaster", "RasetsumaruSpirit"})
     {
         if (auto* guest = PlacedPrefab(id).Resolve())

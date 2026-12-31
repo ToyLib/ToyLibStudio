@@ -1,3 +1,4 @@
+#include "Animation/AnimationPlayer.h"
 #include "../../Game/OniTaiji/src/Audio/Footsteps.h"
 #include "KitStudio/AssetReferences.h"
 #include "KitUI/DetailListActor.h"
@@ -322,6 +323,50 @@ int main(int argc, char** argv)
             step(i % 6 == 0 ? toy::InputState::FromPressed({toy::Button::L2, key}) : toy::InputState{});
         }
     };
+    auto chooseMercy = [&](auto* island)
+    {
+        CHECK(enemies().size() == 1);
+        enemies().front().Resolve()->ReceiveHit({{"damage", 9999}});
+        for (int i = 0; i < 200 && island->Phases().Current() != "IslandAltarMercyChoice"; ++i)
+        {
+            step();
+        }
+        CHECK(island->Phases().Current() == "IslandAltarMercyChoice");
+        CHECK(enemies().empty() && !island->Hud().Gauge("BossHP")->IsVisible());
+        CHECK(app.GetCameraManager()->HasTemporaryView() && !island->AllowsPause());
+        auto* hero = dynamic_cast<Character*>(island->PartyMembers().front().Resolve());
+        const auto* motion = hero->MotionPlayer();
+        CHECK(motion->CurrentClip() == motion->Find("Armature_RPG|pumpSS") && motion->IsPaused());
+        const float held = motion->GetNormalizedTime();
+        for (int i = 0; i < 120; ++i)
+        {
+            step();
+        }
+        step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::A}));
+        step();
+        CHECK(island->Phases().Current() == "IslandAltarMercyChoice" && motion->GetNormalizedTime() == held);
+        confirm();
+        for (int i = 0; i < 130; ++i)
+        {
+            step();
+        }
+        CHECK(island->Phases().Current() == "IslandAltarMercySheathe" && !hero->IsAttacking());
+        CHECK(motion->CurrentClip() == motion->Find("Armature_RPG|sheathe") && motion->GetNormalizedTime() > .99f);
+    };
+    if (mode == "--mercy")
+    {
+        CHECK(flow.RequestPhaseStart("Onigashima", "IslandAltarFinalReturn"));
+        ready();
+        for (int i = 0; i < 25; ++i)
+        {
+            step();
+        }
+        chooseMercy(flow.CurrentScene());
+        app.Shutdown();
+        fs::remove_all(temp);
+        std::cout << "Mercy choice passed" << std::endl;
+        return 0;
+    }
     if (mode == "--clone-combat")
     {
         CHECK(flow.RequestPhaseStart("Onigashima", "IslandAltarFinalBattle"));
@@ -458,15 +503,16 @@ int main(int argc, char** argv)
                     const bool altar = phase.starts_with("IslandAltar");
                     CHECK(scene->PlacedActor("OniAltar").Resolve()->GetComponent<toy::MeshComponent>()->IsVisible() == thirdAct);
                     CHECK(bool(scene->PlacedPrefab("Grandfather").Resolve()) == (altar || phase == "IslandGateOpen"));
+                    const bool mercy = phase.starts_with("IslandAltarMercy");
                     const bool finalBattle = phase.starts_with("IslandAltarFinal");
                     const bool corePhase = phase.starts_with("IslandAltarCore");
                     CHECK(bool(scene->PlacedPrefab("AltarMaster").Resolve()) ==
                           (phase == "IslandAltarReveal" || phase == "IslandAltarConfrontation" ||
                            phase == "IslandAltarPromise" || phase == "IslandAltarTruth" ||
                            phase == "IslandAltarRupture" || phase == "IslandAltarCalamity" || phase == "IslandAltarBattle" ||
-                           phase == "IslandAltarTransform" || phase == "IslandAltarAwakened" || corePhase || finalBattle));
+                           phase == "IslandAltarTransform" || phase == "IslandAltarAwakened" || corePhase || finalBattle || mercy));
                     const bool risen = phase == "IslandAltarCalamity" || phase == "IslandAltarBattle" ||
-                        phase == "IslandAltarTransform" || phase == "IslandAltarAwakened" || corePhase || finalBattle;
+                        phase == "IslandAltarTransform" || phase == "IslandAltarAwakened" || corePhase || finalBattle || mercy;
                     CHECK(bool(scene->PlacedPrefab("UnfoldingCalamity").Resolve()) == (phase == "IslandAltarTransform"));
                     CHECK(scene->PlacedActor("AltarBonds").Resolve()->GetComponent<toy::MeshComponent>()->IsVisible() ==
                           (thirdAct && !risen));
@@ -500,8 +546,8 @@ int main(int argc, char** argv)
                             return scene->PlacedActor(id).Resolve()->GetComponent<toy::MeshComponent>()->IsVisible();
                         };
                         const bool shadow = phase.starts_with("IslandAltarCoreShadow");
-                        CHECK(bool(scene->PlacedPrefab("Magakage").Resolve()) == shadow);
-                        const bool hand = phase == "IslandAltarCoreMark" || phase == "IslandAltarCoreOffer" || shadow || finalBattle;
+                        CHECK(bool(scene->PlacedPrefab("Magakage").Resolve()) == (shadow || mercy));
+                        const bool hand = phase == "IslandAltarCoreMark" || phase == "IslandAltarCoreOffer" || shadow || finalBattle || mercy;
                         const bool spirit = phase == "IslandAltarCoreSpirit" || hand;
                         CHECK(shown("HandMark") == hand);
                         CHECK(shown("CalamityCore") == (corePhase && !spirit));
@@ -1908,6 +1954,7 @@ int main(int argc, char** argv)
         returned->ReceiveHit({{"damage", 10}});
         step();
         CHECK(returned->GetStatus()->hp < splitHp && island->Phases().Current() == "IslandAltarFinalReturn");
+        chooseMercy(island);
         app.Shutdown();
         fs::remove_all(temp);
         std::cout << "Village dawn, core purification and final battle passed" << std::endl;

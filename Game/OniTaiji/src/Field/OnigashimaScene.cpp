@@ -17,7 +17,7 @@ namespace
 {
 bool AltarCut(std::string_view phase)
 {
-    return phase == "IslandAltarCaptive" || phase == "IslandAltarReveal" ||
+    return phase.starts_with("IslandAltarMercy") || phase == "IslandAltarCaptive" || phase == "IslandAltarReveal" ||
         phase == "IslandAltarSilence" || phase == "IslandAltarPromise" || phase == "IslandAltarRupture" ||
         phase == "IslandAltarCalamity" || phase == "IslandAltarTransform" ||
         phase == "IslandAltarCoreExpose" || phase == "IslandAltarCoreCleansing" ||
@@ -62,6 +62,14 @@ bool OnigashimaScene::AllowsPause() const
 
 void OnigashimaScene::ProcessInput(const toy::InputState& input)
 {
+    if (Phases().Current() == "IslandAltarMercyChoice")
+    {
+        if (mChoiceReady && input.Pressed(toy::Button::A) && !input.Down(toy::Button::L2))
+        {
+            EmitSignal("OniTaiji.Sheathe");
+        }
+        mChoiceReady = !input.Down(toy::Button::A);
+    }
     const bool rescue = Phases().Current() == "IslandAltarTruth" && NearBonds() &&
         input.Pressed(toy::Button::A) && !input.Down(toy::Button::L2);
     if (rescue)

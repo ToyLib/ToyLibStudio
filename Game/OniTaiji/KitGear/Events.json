@@ -56,6 +56,8 @@
     { "name": "OniTaiji.GoMountain", "description": "山岳への移動を選んだ" },
     { "name": "OniTaiji.GoOnigashima", "description": "鬼ヶ島へ渡る" },
     { "name": "OniTaiji.EnterGate", "description": "鬼門前へ進んだ", "scope": "Phase" },
+    { "name": "OniTaiji.BladeRaised", "description": "禍影の前で刀を振り上げた" },
+    { "name": "OniTaiji.Sheathe", "description": "刀を納めることを選んだ" },
     { "name": "OniTaiji.StartDuel", "description": "羅刹丸に挑む" },
     { "name": "OniTaiji.BossDefeated", "description": "羅刹丸を倒した" },
     { "name": "OniTaiji.StartMountainDuel", "description": "山頂で猿吉に挑む" },

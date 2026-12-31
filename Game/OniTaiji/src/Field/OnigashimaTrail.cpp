@@ -34,6 +34,10 @@ FieldScene::PeachSlots OnigashimaScene::PhasePeaches() const
 std::string OnigashimaScene::TrailObjective() const
 {
     const auto& phase = Phases().Current();
+    if (phase.starts_with("IslandAltarMercy"))
+    {
+        return phase == "IslandAltarMercyChoice" ? "A　刀を納める" : "";
+    }
     if (phase.starts_with("IslandAltarCore"))
     {
         return CoreObjective();
@@ -137,7 +141,9 @@ void OnigashimaScene::AssembleOnTrail()
     }
     if (IsCalamityPhase(Phases().Current()))
     {
-        center = mCalamityLanding + Vector3(0, 0, 10);
+        // 納刀時は三獣が横からのカメラに重ならないよう後方に集める。
+        const bool mercy = Phases().Current().starts_with("IslandAltarMercy");
+        center = mCalamityLanding + Vector3(0, 0, mercy ? 14.f : 10.f);
     }
     SnapToTop(center);
     mPlayer->SetPosition(center);
@@ -170,6 +176,11 @@ void OnigashimaScene::UpdateIslandTrail(float dt)
         {
             return;
         }
+    }
+    if (phase.starts_with("IslandAltarMercy"))
+    {
+        UpdateMercy(dt);
+        return;
     }
     if (phase.starts_with("IslandAltarFinal"))
     {
