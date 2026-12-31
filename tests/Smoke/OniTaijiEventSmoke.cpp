@@ -716,6 +716,10 @@ int main(int argc, char** argv)
         advance(45);
         CHECK(home->Phases().Current() == "VillageReturnFinalEmbrace");
         CHECK(home->PlacedActor("SwaddledBaby").Resolve()->GetPosition().z < 3.6f);
+        advance(155);
+        CHECK(home->Phases().Current() == "VillageReturnFinalMemory" && visible("LittleFingers"));
+        advance(330);
+        CHECK(visible("SupperPetal") && !visible("LittleFingers"));
     };
     if (mode == "--mercy")
     {

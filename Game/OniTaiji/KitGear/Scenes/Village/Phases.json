@@ -123,6 +123,11 @@
       "npcs": {"Grandfather": "Present", "Grandmother": "Present"}
     },
     "VillageReturnFinalEmbrace": {
+      "transitions": [{"event": "OniTaiji.RememberFriend", "next": "VillageReturnFinalMemory"}],
+      "time": {"hour": 6, "minute": 30},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present"}
+    },
+    "VillageReturnFinalMemory": {
       "time": {"hour": 6, "minute": 30},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present"}
     },

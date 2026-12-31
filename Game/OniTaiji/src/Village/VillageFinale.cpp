@@ -58,6 +58,29 @@ std::string VillageScene::FinaleLine() const
             return "桃太郎「ぼくが、守ってあげるからね。」";
         }
     }
+    if (mFinalPhase == "VillageReturnFinalMemory")
+    {
+        if (mFinalTime < 2.5f)
+        {
+            return {};
+        }
+        if (mFinalTime < 7.2f)
+        {
+            return "羅刹丸「小さな指で、わしの角をぎゅっと握って、ちっとも離してくれん赤ん坊のことだ。」";
+        }
+        if (mFinalTime < 10.7f)
+        {
+            return "羅刹丸「……もう少し、抱いていたかった。」";
+        }
+        if (mFinalTime < 12.7f)
+        {
+            return {};
+        }
+        if (mFinalTime < 16.4f)
+        {
+            return "桃太郎「……今度は、ぼくの番だね。」";
+        }
+    }
     return {};
 }
 
@@ -99,7 +122,7 @@ void VillageScene::UpdateFinale(float dt)
     baby->SetPosition(position);
     baby->SetRotation(rotation);
     baby->SetScale(1.1f);
-    horns->SetPosition(position + Vector3::Transform(Vector3(0, -.13f * (1.f - peek), 0), tilt));
+    horns->SetPosition(position + Vector3::Transform(Vector3(0, -.13f * (1.f - peek), .11f * hug), tilt));
     horns->SetRotation(Quaternion::Concatenate(Quaternion(Vector3::UnitX, .32f), rotation));
     horns->SetScale(1.1f);
     if (reveal)
@@ -128,6 +151,71 @@ void VillageScene::UpdateFinale(float dt)
     if (embracing && entered)
     {
         shot(Vector3(-1.85f, 2.45f, 4.28f), Vector3(0, 2.06f, 3.42f), 1.6f);
+    }
+    if (embracing && crossed(7.5f))
+    {
+        EmitSignal("OniTaiji.RememberFriend");
+    }
+    if (phase == "VillageReturnFinalMemory")
+    {
+        // 寄りのカットは本体と重ならない位置に手元を組んで映す。
+        const Vector3 inset(0, 10, 3);
+        auto* hand = PlacedActor("GentleHand").Resolve();
+        auto* fingers = PlacedActor("LittleFingers").Resolve();
+        if (entered)
+        {
+            hand->SetPosition(inset);
+            hand->SetRotation(Quaternion(Vector3::UnitY, Math::Pi));
+            hand->GetComponent<toy::MeshComponent>()->SetVisible(true);
+            fingers->GetComponent<toy::MeshComponent>()->SetVisible(true);
+            shot(inset + Vector3(0, .19f, .66f), inset, 0.f);
+        }
+        const float grip = Ease((mFinalTime - .45f) / 1.1f);
+        fingers->SetPosition(inset + Vector3(.049f, .062f, .024f) * (1.f - grip));
+        fingers->SetRotation(Quaternion::Concatenate(Quaternion(Vector3::UnitY, Math::Pi),
+                                                     Quaternion(Vector3::UnitZ, .54f * (1.f - grip))));
+        if (crossed(2.5f))
+        {
+            toy::PostEffectDesc memory{};
+            memory.stage0 = {.type = toy::PostEffectType::Sepia, .intensity = .8f};
+            GetPostEffect().SetPostEffectOverride(memory);
+            sound::kMemoryEnter.Play(GetApp());
+        }
+        if (crossed(10.7f))
+        {
+            GetPostEffect().SetPostEffectOverride(std::nullopt);
+            sound::kMemoryExit.Play(GetApp());
+            hand->GetComponent<toy::MeshComponent>()->SetVisible(false);
+            fingers->GetComponent<toy::MeshComponent>()->SetVisible(false);
+            shot(Vector3(0, 2.35f, 4.92f), Vector3(0, 2.26f, 3.35f), 0.f);
+        }
+        if (mFinalTime >= 11.f && mFinalTime < 12.5f)
+        {
+            auto* tear = PlacedActor("TearDrop").Resolve();
+            const float t = (mFinalTime - 11.f) / 1.5f;
+            tear->GetComponent<toy::MeshComponent>()->SetVisible(true);
+            tear->SetPosition(Vector3(.17f, 2.34f - .65f * t * t, 3.59f + .13f * t));
+        }
+        if (crossed(12.5f))
+        {
+            PlacedActor("TearDrop").Resolve()->GetComponent<toy::MeshComponent>()->SetVisible(false);
+        }
+        if (crossed(15.f))
+        {
+            shot(Vector3(0, 2.21f, 4.9f), position + Vector3(0, .11f, 0), 1.35f);
+        }
+    }
+    const bool memory = phase == "VillageReturnFinalMemory";
+    if (hug == 1.f && !embracing && (!memory || mFinalTime >= 15.f))
+    {
+        auto* petal = PlacedActor("SupperPetal").Resolve();
+        const float fall = memory ? 1.f - Ease((mFinalTime - 15.f) / 3.4f) : 0.f;
+        petal->GetComponent<toy::MeshComponent>()->SetVisible(true);
+        petal->SetScale(.32f);
+        petal->SetPosition(position + Vector3(.223f, .173f, .215f) +
+                           Vector3(.36f * std::sin(fall * 8.f), 1.25f * fall, .1f * fall));
+        petal->SetRotation(Quaternion::Concatenate(Quaternion(Vector3::UnitX, 1.2f + 5.f * fall),
+                                                  Quaternion(Vector3::UnitZ, .65f + 6.f * fall)));
     }
 }
 } // namespace onitaiji
