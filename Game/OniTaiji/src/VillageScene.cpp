@@ -367,6 +367,11 @@ void VillageScene::Update(float dt)
     {
         return;
     }
+    if (Phases().Current() == "PeachPowers" && !mProgress->PeachPowersUnlocked())
+    {
+        mProgress->UnlockPeachPowers();
+        PlayParticle("PeachLife", mPlayer->GetPosition());
+    }
     if (mRecoveryTime)
     {
         UpdateRecovery(dt);

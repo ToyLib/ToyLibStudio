@@ -30,9 +30,12 @@ bool Reached(std::string_view phase, std::string_view checkpoint)
 void VillageScene::PreparePhaseStart(const std::string& phase)
 {
     FieldScene::PreparePhaseStart(phase);
-    if (Reached(phase, "SilentVillage"))
+    if (Reached(phase, "RevisitLands"))
     {
         mProgress->UnlockRevisits();
+    }
+    if (Reached(phase, "SilentVillage"))
+    {
         for (const auto& guardian : kGuardians)
         {
             mProgress->Purify(guardian.id);

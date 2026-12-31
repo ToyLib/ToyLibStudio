@@ -180,12 +180,15 @@ void FieldScene::BindCommandBar()
             {
                 return false;
             }
-            const auto& phase = Phases().Current();
-            return mCommandBar->Held() || mPlayer->IsTargetLocked() || phase.starts_with("Wave") ||
-                phase == "Duel" || phase == "MidBoss" || phase == "ShadowBattle" ||
-                CanUsePeaches();
+            return mCommandBar->Held() || mPlayer->IsTargetLocked() || IsBattlePhase() || CanUsePeaches();
         },
         [this](bool visible) { mCommandBar->Show(visible); });
+}
+
+bool FieldScene::IsBattlePhase() const
+{
+    const auto& phase = Phases().Current();
+    return phase.starts_with("Wave") || phase == "Duel" || phase == "MidBoss";
 }
 
 void FieldScene::ReadCommandInput(const toy::InputState& input)

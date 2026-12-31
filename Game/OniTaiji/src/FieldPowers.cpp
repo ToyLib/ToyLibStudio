@@ -154,29 +154,12 @@ FieldScene::PeachSlots FieldScene::AvailablePeaches() const
     {
         return {};
     }
-    const auto& phase = Phases().Current();
-    if (phase == "GrandmotherFound" || phase == "VillageWave1" ||
-        phase == "VillageWave3Purified" || phase == "VillageWaveBoss")
-    {
-        return {true, false, false};
-    }
-    if (phase == "GrandmotherHealed")
-    {
-        return {false, true, false};
-    }
-    if (phase.starts_with("VillageWave2"))
-    {
-        return {true, true, false};
-    }
-    if (phase == "VillageWave3")
-    {
-        return {true, false, true};
-    }
-    if (phase == "PeachPowers" || phase == "SealPurified" || (mGuardian && phase == "Revisit"))
-    {
-        return {true, true, true};
-    }
-    return {};
+    return PhasePeaches();
+}
+
+FieldScene::PeachSlots FieldScene::PhasePeaches() const
+{
+    return mGuardian && Phases().Current() == "Revisit" ? PeachSlots{true, true, true} : PeachSlots{};
 }
 
 bool FieldScene::CanUsePeaches() const
@@ -328,11 +311,6 @@ void FieldScene::RevealSeal(bool visible)
 
 void FieldScene::UpdatePeachPowers(float dt)
 {
-    if (Phases().Current() == "PeachPowers" && !mProgress->PeachPowersUnlocked())
-    {
-        mProgress->UnlockPeachPowers();
-        PlayParticle("PeachLife", mPlayer->GetPosition());
-    }
     for (auto& remaining : mCooldowns)
     {
         remaining = std::max(0.f, remaining - dt);
@@ -362,7 +340,6 @@ void FieldScene::UsePeach(const toy::InputState& input)
         mPeachHint = "桃に力が戻るまで、もう少し待とう";
         return;
     }
-    auto* seal = PlacedActor("ShadowSeal").Resolve();
     if (*key == toy::Button::DPadLeft)
     {
         bool healed{};
@@ -384,49 +361,44 @@ void FieldScene::UsePeach(const toy::InputState& input)
         }
         mPeachHint = "草原の桃がみんなの傷を癒した";
     }
-    else if (Phases().Current().starts_with("VillageWave3"))
+    else if (!UseSealPower(*key))
     {
-        if (*key != toy::Button::DPadRight || !PurifyRift())
-        {
-            mHintTime = 0.f;
-            return;
-        }
-    }
-    else if (Phases().Current().starts_with("VillageWave2"))
-    {
-        if (*key != toy::Button::DPadUp || !RevealPack())
-        {
-            return;
-        }
-    }
-    else if (Phases().Current() == "SealPurified" || (mGuardian && mProgress->IsPurified(mGuardian->id)))
-    {
-        mPeachHint = "この印はもう浄化されている";
         return;
     }
-    else if (*key == toy::Button::DPadUp)
+    mCooldowns[index] = kCooldownSeconds[index];
+}
+
+bool FieldScene::UseSealPower(toy::Button button)
+{
+    if (mGuardian && mProgress->IsPurified(mGuardian->id))
+    {
+        mPeachHint = "この印はもう浄化されている";
+        return false;
+    }
+    auto* seal = PlacedActor("ShadowSeal").Resolve();
+    if (button == toy::Button::DPadUp)
     {
         RevealSeal(true);
         PlayParticle("PeachMemory", seal->GetPosition());
-        mPeachHint = mGuardian ? "雪原の桃が黒い印を映し出した" : "雪原の桃が、祠の前に黒い印を映し出した";
+        mPeachHint = "雪原の桃が黒い印を映し出した";
     }
     else
     {
         if (mRevealTime <= 0.f)
         {
             mPeachHint = "まずL2＋↑で黒い印を見つけよう";
-            return;
+            return false;
         }
         if (!toy::kit::NearXZ(mPlayer->GetPosition(), seal->GetPosition(), kPurifyRadius))
         {
             mPeachHint = "黒い印にもっと近づこう";
-            return;
+            return false;
         }
         RevealSeal(false);
         PlayParticle("PeachPurify", seal->GetPosition());
         OnSealPurified();
     }
-    mCooldowns[index] = kCooldownSeconds[index];
+    return true;
 }
 
 } // namespace onitaiji

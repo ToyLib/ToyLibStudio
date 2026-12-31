@@ -12,7 +12,7 @@ void FieldScene::PreparePhaseStart(const std::string& phase)
     mDirectStart = true;
     mProgress->Clear();
     const std::string_view scene = GetSceneID();
-    if (phase == "Revisit" || phase == "RevisitLands")
+    if (phase == "Revisit")
     {
         mProgress->RecordRiverMemory();
         mProgress->UnlockPeachPowers();
@@ -210,7 +210,7 @@ void FieldScene::Update(float deltaTime)
     {
         mPeachNotice -= deltaTime;
     }
-    if (mPlayer && !mPlayer->IsDefeated() && (Phases().Current() == "PeachPowers" || CanUsePeaches()))
+    if (CanUsePeaches())
     {
         UpdatePeachPowers(deltaTime);
     }
