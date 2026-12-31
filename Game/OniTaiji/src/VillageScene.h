@@ -16,13 +16,7 @@ public:
     {
     }
 
-    bool AllowsPause() const override
-    {
-        const auto& phase = Phases().Current();
-        return !mCrestView && phase != "ShadowOniDefeated" && phase != "VisionFades" && phase != "ActEnd" &&
-            phase != "ThirdWaveCleared" && phase != "SecondWaveCleared" && phase != "FirstWaveCleared" && !mRecoveryTime && !(phase == "GrandmotherHealed" && mNightView) &&
-            phase != "TabletEcho" && phase != "SealMemory" && phase != "SealMemoryFade" && FieldScene::AllowsPause();
-    }
+    bool AllowsPause() const override;
     void Update(float dt) override;
     void ProcessInput(const toy::InputState& input) override;
 
@@ -33,6 +27,15 @@ private:
     static constexpr float kRiseEnd{kSealBreak + 3.f};
     static constexpr float kReturnView{kRiseEnd + 2.f};
 
+    struct PhaseControl
+    {
+        bool blockInput{};
+        bool blockPause{};
+        bool travel{};
+        bool battle{};
+        PeachSlots peaches{};
+    };
+    PhaseControl Controls() const;
     void RestoreVillage();
     void RestoreSilentVillage();
     void PrepareFirstWave();

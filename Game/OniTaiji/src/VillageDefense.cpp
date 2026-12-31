@@ -15,33 +15,6 @@
 namespace onitaiji
 {
 
-FieldScene::PeachSlots VillageScene::PhasePeaches() const
-{
-    const auto& phase = Phases().Current();
-    if (phase == "GrandmotherFound" || phase == "VillageWave1" ||
-        phase == "VillageWave3Purified" || phase == "VillageWaveBoss")
-    {
-        return {true, false, false};
-    }
-    if (phase == "GrandmotherHealed")
-    {
-        return {false, true, false};
-    }
-    if (phase.starts_with("VillageWave2"))
-    {
-        return {true, true, false};
-    }
-    if (phase == "VillageWave3")
-    {
-        return {true, false, true};
-    }
-    if (phase == "PeachPowers" || phase == "SealPurified")
-    {
-        return {true, true, true};
-    }
-    return {};
-}
-
 bool VillageScene::UseSealPower(toy::Button button)
 {
     const auto& phase = Phases().Current();
@@ -67,19 +40,6 @@ bool VillageScene::UseSealPower(toy::Button button)
         mPeachHint = "雪原の桃が、祠の前に黒い印を映し出した";
     }
     return true;
-}
-
-bool VillageScene::CanTravel() const
-{
-    const auto& phase = Phases().Current();
-    return phase == "RevisitLands" || phase == "SilentVillage" ||
-        phase == "GrandmotherFound" || phase == "GrandmotherHealed";
-}
-
-bool VillageScene::IsBattlePhase() const
-{
-    const auto& phase = Phases().Current();
-    return phase == "ShadowBattle" || phase.starts_with("VillageWave");
 }
 
 void VillageScene::OnSealPurified()

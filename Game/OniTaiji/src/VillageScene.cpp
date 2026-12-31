@@ -1,4 +1,3 @@
-#include "PeachCommands.h"
 #include "EventSound.h"
 #include "CombatSound.h"
 #include "VillageScene.h"
@@ -288,75 +287,6 @@ void VillageScene::OnCharactersPlaced()
     stone->SetVisible(false);
     PreparePeachLights();
     RestoreVillage();
-}
-
-void VillageScene::ProcessInput(const toy::InputState& input)
-{
-    const auto blockInput = [this]()
-    {
-        BlockCommandInput();
-        ProcessPlayerInput({}, false);
-    };
-    const auto& phase = Phases().Current();
-    if (mCrestView)
-    {
-        blockInput();
-        return;
-    }
-    if (phase == "GrandmotherHealed" && (mNightView || PeachPressed(input, kMemoryCommand.button)))
-    {
-        blockInput();
-        if (!mNightView)
-        {
-            CreateTablet();
-            InspectTablet();
-        }
-        return;
-    }
-    if (phase == "ShadowOniDefeated" || phase == "VisionFades" || phase == "ActEnd" ||
-        phase == "ThirdWaveCleared" || phase == "SecondWaveCleared" || phase == "FirstWaveCleared" ||
-        phase == "AfterSealMemory" || phase == "TabletEcho" || phase == "SealMemory" || phase == "SealMemoryFade")
-    {
-        blockInput();
-        return;
-    }
-    if (mRecoveryTime || (phase == "GrandmotherFound" &&
-        PeachPressed(input, kLifeCommand.button)))
-    {
-        blockInput();
-        if (!mRecoveryTime && NearGrandmother())
-        {
-            BeginRecovery();
-        }
-        return;
-    }
-    if (phase == "SilentVillage" && input.Pressed(toy::Button::A) && !input.Down(toy::Button::L2))
-    {
-        if (const auto clue = NearbyClue())
-        {
-            blockInput();
-            InspectClue(*clue);
-            return;
-        }
-    }
-    if (phase == "BlackTablet" && (mNightView || (input.Pressed(toy::Button::A) && NearTablet())))
-    {
-        blockInput();
-        if (!mNightView)
-        {
-            InspectTablet();
-        }
-        return;
-    }
-    if (phase == "EldersSilent" || phase == "PillarRises" || phase == "IslandSeal" ||
-        phase == "TabletMemory" || phase == "Dusk" || phase == "InumaruRun" || phase == "OldFriends" || phase == "PeachSecret" ||
-        phase == "Unseal" || phase == "TouchStele" || phase == "FourOaths" || phase == "OathBreak" ||
-        phase == "AfterOath" || phase == "PromiseKept" || phase == "ShadowWarning")
-    {
-        blockInput();
-        return;
-    }
-    FieldScene::ProcessInput(input);
 }
 
 void VillageScene::Update(float dt)
