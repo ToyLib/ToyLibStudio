@@ -129,12 +129,13 @@
       "cues": {"MemoryIn": 3.5, "MemoryOut": 12, "Open": 16, "Caption1": 3.5, "Caption2": 8.0, "Caption3": 12.0, "Caption4": 15.5}
     },
     "FinalHorns": {
+      "rules": {"shotCount": 0, "required": ["Caption1", "Caption2", "Caption3", "Caption4"], "order": [], "minTail": {}},
       "shots": [
         {"eye": [0, 2.11, 5.08], "target": [0, 1.85, 3.76], "blend": 0.8, "duration": 4.5},
         {"eye": [-2.3, 2.65, 2.35], "target": [0.8, 2.17, 5], "blend": 0, "duration": 3.5},
         {"eye": [0, 2.4, 5.1], "target": [0, 2.18, 3], "blend": 0, "duration": 4}
       ],
-      "cues": {}
+      "cues": {"Caption1": 1.8, "Caption2": 4.5, "Caption3": 8.0, "Caption4": 11.0}
     },
     "FinalChoice": {
       "shots": [
@@ -143,36 +144,38 @@
       "cues": {}
     },
     "FinalEmbrace": {
+      "rules": {"shotCount": 0, "required": ["Caption1", "Caption2", "Caption3"], "order": [], "minTail": {}},
       "shots": [
         {"eye": [-1.85, 2.45, 4.28], "target": [0, 2.06, 3.42], "blend": 1.6, "duration": 7.5}
       ],
-      "cues": {}
+      "cues": {"Caption1": 0.6, "Caption2": 3.4, "Caption3": 6.8}
     },
     "FinalMemory": {
-      "rules": {"shotCount": 0, "required": ["MemoryIn", "MemoryOut", "TearEnd"], "order": ["MemoryIn", "MemoryOut", "TearEnd"], "minTail": {}},
+      "rules": {"shotCount": 0, "required": ["MemoryIn", "MemoryOut", "TearEnd", "Caption1", "Caption2", "Caption3", "Caption4", "Caption5"], "order": ["MemoryIn", "MemoryOut", "TearEnd"], "minTail": {}},
       "shots": [
         {"eye": [0, 10.19, 3.66], "target": [0, 10, 3], "blend": 0, "duration": 10.7},
         {"eye": [0, 2.35, 4.92], "target": [0, 2.26, 3.35], "blend": 0, "duration": 4.3},
         {"eye": [0, 2.21, 4.9], "target": [-0.06, 1.91266, 3.53], "blend": 1.35, "duration": 5}
       ],
-      "cues": {"MemoryIn": 2.5, "MemoryOut": 10.7, "TearEnd": 12.5}
+      "cues": {"MemoryIn": 2.5, "MemoryOut": 10.7, "TearEnd": 12.5, "Caption1": 2.5, "Caption2": 7.2, "Caption3": 10.7, "Caption4": 12.7, "Caption5": 16.4}
     },
     "FinalTeacher": {
-      "rules": {"shotCount": 0, "required": ["Stop"], "order": ["@0", "Stop"], "minTail": {}},
+      "rules": {"shotCount": 0, "required": ["Stop", "Caption1", "Caption2", "Caption3", "Caption4", "Caption5", "Caption6"], "order": ["@0", "Stop"], "minTail": {}},
       "shots": [
         {"eye": [5, 3.4, 1], "target": [-1, 1.5, 3.5], "blend": 0.8, "duration": 3.6},
         {"eye": [0.32, 2.3, 4.25], "target": [-1.85, 2.2, 3], "blend": 0, "duration": 5.6},
         {"eye": [0, 2.45, 5.1], "target": [0, 2.1, 3.3], "blend": 0, "duration": 4.1},
         {"eye": [0, 2.55, 5.65], "target": [-0.85, 1.98, 3], "blend": 0, "duration": 7.7}
       ],
-      "cues": {"Stop": 3.6}
+      "cues": {"Stop": 3.6, "Caption1": 3.6, "Caption2": 6.2, "Caption3": 9.2, "Caption4": 13.3, "Caption5": 16.2, "Caption6": 20.4}
     },
     "FinalName": {
+      "rules": {"shotCount": 0, "required": ["Caption1", "Caption2", "Caption3", "Caption4", "Caption5", "Caption6"], "order": [], "minTail": {}},
       "shots": [
         {"eye": [4.7, 3.9, 1.3], "target": [-0.45, 1.6, 4], "blend": 0.8, "duration": 13.4},
         {"eye": [0, 2.47, 5.38], "target": [0, 2.07, 3.36], "blend": 0, "duration": 6.6}
       ],
-      "cues": {}
+      "cues": {"Caption1": 3.9, "Caption2": 8.2, "Caption3": 11.1, "Caption4": 13.4, "Caption5": 16.2, "Caption6": 19.0}
     },
     "FinalCredits": {
       "rules": {"shotCount": 7, "required": [], "order": [], "minTail": {}},
@@ -188,7 +191,7 @@
       "cues": {}
     },
     "FinalSpring": {
-      "rules": {"shotCount": 7, "required": ["Rest"], "order": [], "minTail": {}},
+      "rules": {"shotCount": 7, "required": ["Rest", "Caption1", "Caption2", "Caption3", "Caption4", "Caption5", "Caption6", "Caption7"], "order": [], "minTail": {}},
       "shots": [
         {"eye": [2.5, 1.1, -4], "target": [0, 0.43, 0], "blend": 0, "duration": 5.8},
         {"eye": [4.7, 2.2, 2.4], "target": [0, 1.5, 1.3], "blend": 0, "duration": 9.2},
@@ -198,7 +201,7 @@
         {"eye": [2.1, 2.35, 4], "target": [0, 1.65, 0], "blend": 0, "duration": 3.5},
         {"eye": [-2, 4, 10], "target": [-3, 1, 0], "blend": 0, "duration": 8}
       ],
-      "cues": {"Rest": 18.4}
+      "cues": {"Rest": 18.4, "Caption1": 3.2, "Caption2": 7.8, "Caption3": 11.4, "Caption4": 15.1, "Caption5": 18.4, "Caption6": 23.4, "Caption7": 27.8}
     },
     "Porch": {
       "shots": [{"eye": [0, 1.65, 6.3], "target": [0, 1.6, 0], "blend": 0, "duration": 2.5}],

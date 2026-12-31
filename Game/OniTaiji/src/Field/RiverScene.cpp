@@ -61,14 +61,11 @@ void RiverScene::BindObjectiveText()
         }
         if (Phases().Current() == "RiverMorningDrift")
         {
-            const auto& shots = mDirection.cuts.at("MorningDrift").shots;
-            if (mDrift.Elapsed() < shots.at(0).duration)
-            {
-                return {};
-            }
-            return mDrift.Elapsed() < shots[0].duration + shots.at(1).duration * .75f ?
-                "どんぶらこ、どんぶらこ。川上から、大きな桃が流れてきました。" :
-                "桃太郎「……今度は、黒い印がない。」";
+            static constexpr std::array kLines{
+                "", "どんぶらこ、どんぶらこ。川上から、大きな桃が流れてきました。",
+                "桃太郎「……今度は、黒い印がない。」"
+            };
+            return kLines.at(mDirection.cuts.at("MorningDrift").CaptionIndex(mDrift.Elapsed()));
         }
         if (Phases().Current() == "Approach")
         {
@@ -94,16 +91,12 @@ void RiverScene::BindObjectiveText()
         {
             return {};
         }
-        const auto& shots = mDirection.cuts.at("BlackDrift").shots;
-        if (mDrift.Elapsed() < shots.at(0).duration)
-        {
-            return "清流　犬丸はじっと川上を見つめている";
-        }
-        if (mDrift.Elapsed() < shots.at(0).duration + shots.at(1).duration * .75f)
-        {
-            return "ドンブラコ、ドンブラコと、大きな桃が流れてきました。";
-        }
-        return "桃太郎「……あの黒い印、犬丸の首輪にあったのと同じだ」";
+        static constexpr std::array kLines{
+            "清流　犬丸はじっと川上を見つめている",
+            "ドンブラコ、ドンブラコと、大きな桃が流れてきました。",
+            "桃太郎「……あの黒い印、犬丸の首輪にあったのと同じだ」"
+        };
+        return kLines.at(mDirection.cuts.at("BlackDrift").CaptionIndex(mDrift.Elapsed()));
     });
 }
 

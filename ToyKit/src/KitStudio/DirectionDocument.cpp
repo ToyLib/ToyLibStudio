@@ -237,6 +237,19 @@ std::pair<float, float> CutDesc::Interval(const std::string& name) const
     return {Time(track.begin), Time(track.end)};
 }
 
+std::size_t CutDesc::CaptionIndex(float elapsed) const
+{
+    std::size_t index{};
+    for (const auto& name : rules.required)
+    {
+        if (name.starts_with("Caption") && elapsed >= cues.at(name))
+        {
+            ++index;
+        }
+    }
+    return index;
+}
+
 float CutDesc::LeadIn() const
 {
     return cues.contains("LeadIn") ? cues.at("LeadIn") : 0.f;

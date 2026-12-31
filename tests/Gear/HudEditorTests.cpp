@@ -217,6 +217,10 @@ void OniTaijiHudSettings()
     rejectsCut("Village", "Supper", [](auto& cut) { cut.origin.clear(); });
     rejectsCut("Coast", "BlackTide", [](auto& cut) { cut.parallel.erase("Left"); });
     rejectsCut("Onigashima", "Landing", [](auto& cut) { cut.parallel.at("Hero").target = "Other"; });
+    auto horns = DirectionDocument(paths, "Village").Baseline().cuts.at("FinalHorns");
+    horns.cues.at("Caption1") = 2.f;
+    CHECK(horns.CaptionIndex(1.9f) == 0 && horns.CaptionIndex(2.f) == 1);
+    rejectsCut("Village", "FinalTeacher", [](auto& cut) { cut.cues.at("Caption2") = 1.f; });
     rejectsCut("River", "Release", [](auto& cut) { cut.shots.pop_back(); });
     rejectsCut("Village", "Peach", [](auto& cut) { cut.cues.at("ShowEnd") = 4.f; });
     rejectsCut("Onigashima", "ShadowRise", [](auto& cut) { cut.cues.at("RiseEnd") = 2.f; });

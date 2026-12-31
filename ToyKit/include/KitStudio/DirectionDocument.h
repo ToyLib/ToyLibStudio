@@ -51,6 +51,7 @@ struct CutDesc
     std::string origin;
     std::map<std::string, ParallelDesc> parallel;
     CutRules rules;
+    std::size_t CaptionIndex(float elapsed) const;
     float LeadIn() const;
     float Duration() const;
     float Time(const std::string& name) const;

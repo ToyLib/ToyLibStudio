@@ -10,22 +10,22 @@
       "cues": {}
     },
     "BlackDrift": {
-      "rules": {"shotCount": 3, "required": ["Mark"], "order": ["@1", "Mark", "@2"], "minTail": {}},
+      "rules": {"shotCount": 3, "required": ["Mark", "Caption1", "Caption2"], "order": ["@1", "Mark", "@2"], "minTail": {}},
       "shots": [
         {"eye": [6, 3, 3], "target": [0, 0, 0], "blend": 0.9, "duration": 1.2},
         {"eye": [6, 3.05, 3], "target": [0, 0, 0], "blend": 0, "duration": 7},
         {"eye": [1.35, 3.05, 4.5], "target": [0, 0.58, 0], "blend": 0, "duration": 1.7}
       ],
-      "cues": {"Mark": 6.1}
+      "cues": {"Mark": 6.1, "Caption1": 1.2, "Caption2": 6.45}
     },
     "MorningDrift": {
-      "rules": {"shotCount": 3, "required": [], "order": [], "minTail": {}},
+      "rules": {"shotCount": 3, "required": ["Caption1", "Caption2"], "order": [], "minTail": {}},
       "shots": [
         {"eye": [6, 3, 3], "target": [0, 0, 0], "blend": 0.9, "duration": 1.2},
         {"eye": [6, 3.05, 3], "target": [0, 0, 0], "blend": 0, "duration": 7},
         {"eye": [1.35, 3.05, 4.5], "target": [0, 0.58, 0], "blend": 0, "duration": 1.7}
       ],
-      "cues": {}
+      "cues": {"Caption1": 1.2, "Caption2": 6.45}
     },
     "MorningCradle": {
       "rules": {"shotCount": 0, "required": ["Life", "Caption1", "Caption2", "Caption3"], "order": [], "minTail": {}},

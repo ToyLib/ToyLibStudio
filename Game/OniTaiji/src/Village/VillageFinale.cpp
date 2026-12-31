@@ -8,6 +8,7 @@
 #include "Graphics/Mesh/MeshComponent.h"
 #include "KitGameplay/MovementUtil.h"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <limits>
 
@@ -44,22 +45,14 @@ std::string VillageScene::FinaleLine() const
     const float time = mReturnCut.Elapsed();
     if (mReturnCut.Phase() == "VillageReturnFinalHorns")
     {
-        if (time < 1.8f)
-        {
-            return {};
-        }
-        if (time < 4.5f)
-        {
-            return "お爺さん「……鬼の子じゃ。」";
-        }
-        if (time < 8.f)
-        {
-            return "お婆さん「まあ……なんて小さな角だこと。」";
-        }
-        if (time < 11.f)
-        {
-            return "桃太郎「……鬼の、子……。」";
-        }
+        static constexpr std::array kLines{
+            "",
+            "お爺さん「……鬼の子じゃ。」",
+            "お婆さん「まあ……なんて小さな角だこと。」",
+            "桃太郎「……鬼の、子……。」",
+            ""
+        };
+        return kLines.at(mDirection.cuts.at("FinalHorns").CaptionIndex(time));
     }
     if (mReturnCut.Phase() == "VillageReturnFinalChoice")
     {
@@ -67,126 +60,65 @@ std::string VillageScene::FinaleLine() const
     }
     if (mReturnCut.Phase() == "VillageReturnFinalEmbrace")
     {
-        if (time < 0.6f)
-        {
-            return {};
-        }
-        if (time < 3.4f)
-        {
-            return "桃太郎「……怖くないよ。」";
-        }
-        if (time < 6.8f)
-        {
-            return "桃太郎「ぼくが、守ってあげるからね。」";
-        }
+        static constexpr std::array kLines{
+            "",
+            "桃太郎「……怖くないよ。」",
+            "桃太郎「ぼくが、守ってあげるからね。」",
+            ""
+        };
+        return kLines.at(mDirection.cuts.at("FinalEmbrace").CaptionIndex(time));
     }
     if (mReturnCut.Phase() == "VillageReturnFinalMemory")
     {
-        if (time < 2.5f)
-        {
-            return {};
-        }
-        if (time < 7.2f)
-        {
-            return "羅刹丸「小さな指で、わしの角をぎゅっと握って、ちっとも離してくれん赤ん坊のことだ。」";
-        }
-        if (time < 10.7f)
-        {
-            return "羅刹丸「……もう少し、抱いていたかった。」";
-        }
-        if (time < 12.7f)
-        {
-            return {};
-        }
-        if (time < 16.4f)
-        {
-            return "桃太郎「……今度は、ぼくの番だね。」";
-        }
+        static constexpr std::array kLines{
+            "",
+            "羅刹丸「小さな指で、わしの角をぎゅっと握って、ちっとも離してくれん赤ん坊のことだ。」",
+            "羅刹丸「……もう少し、抱いていたかった。」",
+            "",
+            "桃太郎「……今度は、ぼくの番だね。」",
+            ""
+        };
+        return kLines.at(mDirection.cuts.at("FinalMemory").CaptionIndex(time));
     }
     if (mReturnCut.Phase() == "VillageReturnFinalTeacher")
     {
-        if (time < 3.6f)
-        {
-            return {};
-        }
-        if (time < 6.2f)
-        {
-            return "師匠「……そうか。」";
-        }
-        if (time < 9.2f)
-        {
-            return "師匠「帰ってきたか……。」";
-        }
-        if (time < 13.3f)
-        {
-            return "桃太郎「師匠。この子にも、剣を教えるの？」";
-        }
-        if (time < 16.2f)
-        {
-            return "師匠「……さて、どうじゃろうな。」";
-        }
-        if (time < 20.4f)
-        {
-            return "師匠「まずは、転んだときの起き上がり方からじゃ。」";
-        }
+        static constexpr std::array kLines{
+            "",
+            "師匠「……そうか。」",
+            "師匠「帰ってきたか……。」",
+            "桃太郎「師匠。この子にも、剣を教えるの？」",
+            "師匠「……さて、どうじゃろうな。」",
+            "師匠「まずは、転んだときの起き上がり方からじゃ。」",
+            ""
+        };
+        return kLines.at(mDirection.cuts.at("FinalTeacher").CaptionIndex(time));
     }
     if (mReturnCut.Phase() == "VillageReturnFinalName")
     {
-        if (time < 3.9f)
-        {
-            return "お婆さん「それで、この子の名前はどうするんだい？」";
-        }
-        if (time < 8.2f)
-        {
-            return "お爺さん「桃から生まれたんじゃ。桃太郎でどうじゃ？」";
-        }
-        if (time < 11.1f)
-        {
-            return "桃太郎「それ、ぼくの名前だよ！」";
-        }
-        if (time < 13.4f)
-        {
-            return {};
-        }
-        if (time < 16.2f)
-        {
-            return "桃太郎「……そうだなあ。」";
-        }
-        if (time < 19.0f)
-        {
-            return "桃太郎「きみの名前は――」";
-        }
+        static constexpr std::array kLines{
+            "お婆さん「それで、この子の名前はどうするんだい？」",
+            "お爺さん「桃から生まれたんじゃ。桃太郎でどうじゃ？」",
+            "桃太郎「それ、ぼくの名前だよ！」",
+            "",
+            "桃太郎「……そうだなあ。」",
+            "桃太郎「きみの名前は――」",
+            ""
+        };
+        return kLines.at(mDirection.cuts.at("FinalName").CaptionIndex(time));
     }
     if (mReturnCut.Phase() == "VillageReturnFinalSpring")
     {
-        if (time < 3.2f)
-        {
-            return "数年後　　春";
-        }
-        if (time < 7.8f)
-        {
-            return "鬼の子「桃太郎兄ちゃん！　今日もお稽古しよう！」";
-        }
-        if (time < 11.4f)
-        {
-            return "桃太郎「よーし。じゃあ、まずは何からだっけ？」";
-        }
-        if (time < 15.1f)
-        {
-            return "鬼の子「転んだときの、起き上がり方！」";
-        }
-        if (time < 18.4f)
-        {
-            return "犬丸「ぼくも、まぜてー！」";
-        }
-        if (time < 23.4f)
-        {
-            return {};
-        }
-        if (time < 27.8f)
-        {
-            return "お婆さん「みんな、きびだんごができたよ！」";
-        }
+        static constexpr std::array kLines{
+            "数年後　　春",
+            "鬼の子「桃太郎兄ちゃん！　今日もお稽古しよう！」",
+            "桃太郎「よーし。じゃあ、まずは何からだっけ？」",
+            "鬼の子「転んだときの、起き上がり方！」",
+            "犬丸「ぼくも、まぜてー！」",
+            "",
+            "お婆さん「みんな、きびだんごができたよ！」",
+            ""
+        };
+        return kLines.at(mDirection.cuts.at("FinalSpring").CaptionIndex(time));
     }
     return {};
 }

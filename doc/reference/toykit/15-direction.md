@@ -48,3 +48,5 @@ CutRules の objectTracks、npcTracks、companionTracks、playerTracks は種別
 予約キュー LeadIn は最初のショットまでの待機秒数を指定する。CutDesc::LeadIn() は省略時に 0 を返す。Duration() とショット終端は待機を含み、字幕と効果はカット開始からの絶対秒で指定する。
 
 DirectionDocument::LoadMode::Edit は構造を検証し、配置の照合を編集対象の Layout に委ねる。既定の Runtime と保存時には保存済み配置を照合する。
+
+CutDesc::CaptionIndex(elapsed) は経過時刻までに通過した必須字幕キューの個数を返す。先頭は 0、キューの時刻ちょうどで次の字幕に進む。
