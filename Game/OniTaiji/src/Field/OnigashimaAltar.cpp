@@ -9,6 +9,10 @@ namespace onitaiji
 void OnigashimaScene::DefineWorld()
 {
     RegisterCast("Grandfather");
+    RegisterCast("CalamityAwakened", [this](const toy::kit::MotionDesc& motion)
+    {
+        mUnfurlClip = motion.custom.at("unfurl");
+    }, "UnfoldingCalamity");
     RegisterCast("Master", {}, "AltarMaster");
     SetPhaseScenarioPlayer([this](const std::string& scenario)
     {

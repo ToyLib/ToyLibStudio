@@ -15,7 +15,7 @@ bool OnigashimaScene::IsThirdAct(std::string_view phase)
 bool OnigashimaScene::IsBattlePhase() const
 {
     const auto& phase = Phases().Current();
-    return phase == "IslandAltarBattle" || phase == "IslandAltarDuel" ||
+    return phase == "IslandAltarBattle" || phase == "IslandAltarAwakened" || phase == "IslandAltarDuel" ||
         phase == "IslandVanguard" || phase == "IslandFlank" || FieldScene::IsBattlePhase();
 }
 
@@ -41,6 +41,15 @@ std::string OnigashimaScene::TrailObjective() const
     if (phase == "IslandAmbush")
     {
         return "犬丸「待って！　匂いが消えた……影の獣だ！」";
+    }
+    if (phase == "IslandAltarTransform")
+    {
+        return mTransformTime < 2.f ? "猿吉「おい、背中が割れたぞ！」" :
+            "翡翠「翼が……六枚！　胸の奥も赤く光ってる！」";
+    }
+    if (phase == "IslandAltarAwakened")
+    {
+        return mHintTime > 0.f ? mPeachHint : "災い・第二形態　三獣とともに戦おう　L2＋← で回復";
     }
     if (phase == "IslandAltarBattle")
     {
@@ -87,7 +96,7 @@ void OnigashimaScene::AssembleOnTrail()
     {
         center = PlacedActor("OniAltar").Resolve()->GetPosition() + Vector3(0, 0, 13);
     }
-    if (Phases().Current() == "IslandAltarCalamity" || Phases().Current() == "IslandAltarBattle")
+    if (IsCalamityPhase(Phases().Current()))
     {
         center = mCalamityLanding + Vector3(0, 0, 10);
     }
@@ -115,13 +124,18 @@ void OnigashimaScene::AssembleOnTrail()
 void OnigashimaScene::UpdateIslandTrail(float dt)
 {
     const auto& phase = Phases().Current();
-    if (phase == "IslandAltarCalamity" || (phase == "IslandAltarBattle" && mDescentTime == 0.f))
+    if (phase == "IslandAltarCalamity" || (IsCalamityPhase(phase) && mDescentTime == 0.f))
     {
         UpdateCalamity(dt);
         if (phase == "IslandAltarCalamity")
         {
             return;
         }
+    }
+    if (phase == "IslandAltarTransform")
+    {
+        UpdateTransformation(dt);
+        return;
     }
     if (IsBattlePhase())
     {

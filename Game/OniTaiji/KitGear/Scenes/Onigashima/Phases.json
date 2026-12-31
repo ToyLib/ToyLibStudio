@@ -116,7 +116,20 @@
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/ActBoss.ogg", "volume": 0.16, "fadeInSec": 0.35},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present"},
-      "spawners": {"Calamity": "Once"}
+      "spawners": {"Calamity": "Once"},
+      "transitions": [{"event": "OniTaiji.CalamityHalf", "next": "IslandAltarTransform"}]
+    },
+    "IslandAltarTransform": {
+      "time": {"hour": 8, "minute": 0},
+      "bgm": {"mode": "Stop"},
+      "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "UnfoldingCalamity": "Present"},
+      "transitions": [{"event": "OniTaiji.WingsOpen", "next": "IslandAltarAwakened"}]
+    },
+    "IslandAltarAwakened": {
+      "time": {"hour": 8, "minute": 0},
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/ActBoss.ogg", "volume": 0.16, "fadeInSec": 0.35},
+      "npcs": {"Grandfather": "Present", "AltarMaster": "Present"},
+      "spawners": {"CalamityAwakened": "Once"}
     },
     "Arrival": {
       "npcs": {

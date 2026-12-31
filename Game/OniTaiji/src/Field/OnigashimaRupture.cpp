@@ -35,7 +35,7 @@ void Pose(toy::kit::Character& actor, const char* motion)
 bool OnigashimaScene::PrepareRupture()
 {
     const auto& phase = Phases().Current();
-    const bool risen = phase == "IslandAltarCalamity" || phase == "IslandAltarBattle";
+    const bool risen = IsCalamityPhase(phase);
     auto* seal = PlacedActor("IslandSeal").Resolve();
     auto* bonds = PlacedActor("AltarBonds").Resolve();
     auto* calamity = PlacedActor("IslandCalamity").Resolve();
@@ -176,7 +176,7 @@ void OnigashimaScene::UpdateRupture(float dt, toy::kit::Character& grandfather)
 
 void OnigashimaScene::UpdateCalamity(float dt)
 {
-    const bool direct = Phases().Current() == "IslandAltarBattle";
+    const bool direct = Phases().Current() != "IslandAltarCalamity";
     auto* camera = GetApp()->GetCameraManager();
     constexpr float kDuration = 6.f;
     if (mDescentTime == 0.f)
@@ -240,6 +240,54 @@ void OnigashimaScene::UpdateCalamity(float dt)
         camera->CancelTemporaryView(mIslandView);
         mIslandView = 0;
         EmitSignal("OniTaiji.CalamityLanded");
+    }
+}
+
+bool OnigashimaScene::IsCalamityPhase(std::string_view phase)
+{
+    return phase == "IslandAltarCalamity" || phase == "IslandAltarBattle" ||
+        phase == "IslandAltarTransform" || phase == "IslandAltarAwakened";
+}
+
+void OnigashimaScene::UpdateTransformation(float dt)
+{
+    auto* form = dynamic_cast<toy::kit::Character*>(PlacedPrefab("UnfoldingCalamity").Resolve());
+    if (!form)
+    {
+        RequestChange("Title");
+        return;
+    }
+    auto* camera = GetApp()->GetCameraManager();
+    const auto center = mCalamityLanding + Vector3(0, 3.6f, 0);
+    const float previous = mTransformTime;
+    mTransformTime += dt;
+    if (previous == 0.f)
+    {
+        // 陣形だけを戻す。倒れた仲間や消費した持ち物はそのまま。
+        AssembleOnTrail();
+        form->SetCollisionEnabled(false);
+        toy::kit::FaceTowardPointXZ(*form, mPlayer->GetPosition());
+        form->PlayAnimationOnce(mUnfurlClip, 0);
+        sound::kSealBreak.Play(GetApp());
+        PlayParticle("ShadowBurst", center, 2.5f);
+        mIslandView = camera->BeginTemporaryView(center + Vector3(2, -.6f, 8), center, .35f);
+    }
+    if (previous < .5f && mTransformTime >= .5f)
+    {
+        sound::kIslandRumble.Play(GetApp());
+        camera->RetargetTemporaryView(mIslandView, center + Vector3(-2, 0, 15), center, 1.3f);
+    }
+    if (previous < 1.7f && mTransformTime >= 1.7f)
+    {
+        sound::kRoar.Play(GetApp());
+        PlayParticle("ShadowWave", mCalamityLanding, 2.f);
+    }
+    camera->UpdateTemporaryView(mIslandView, dt);
+    if (mTransformTime >= 4.6f)
+    {
+        camera->CancelTemporaryView(mIslandView);
+        mIslandView = 0;
+        EmitSignal("OniTaiji.WingsOpen");
     }
 }
 } // namespace onitaiji

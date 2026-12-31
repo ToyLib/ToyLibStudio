@@ -21,6 +21,10 @@ private:
     bool PrepareRupture();
     void RallyGuardians();
     void UpdateCalamity(float dt);
+    static bool IsCalamityPhase(std::string_view phase);
+    void UpdateTransformation(float dt);
+    float mTransformTime{};
+    int mUnfurlClip{};
     float mDescentTime{};
     Vector3 mCalamityLanding{};
     bool NearBonds() const;

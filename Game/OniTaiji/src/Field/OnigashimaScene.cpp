@@ -17,7 +17,7 @@ bool AltarCut(std::string_view phase)
 {
     return phase == "IslandAltarCaptive" || phase == "IslandAltarReveal" ||
         phase == "IslandAltarSilence" || phase == "IslandAltarPromise" || phase == "IslandAltarRupture" ||
-        phase == "IslandAltarCalamity";
+        phase == "IslandAltarCalamity" || phase == "IslandAltarTransform";
 }
 
 bool InsideGate(std::string_view phase)
@@ -361,7 +361,11 @@ void OnigashimaScene::DefineUI()
     if (IsThirdAct(Phases().Current()))
     {
         Hud().BindText("Objective", [this] { return TrailObjective(); });
-        if (Phases().Current() == "IslandAltarBattle")
+        if (Phases().Current() == "IslandAltarAwakened")
+        {
+            BindBossGauge("IslandAltarAwakened", "災い・第二形態");
+        }
+        else if (Phases().Current() == "IslandAltarBattle")
         {
             BindBossGauge("IslandAltarBattle", "災い");
         }
@@ -408,10 +412,35 @@ void OnigashimaScene::SpawnCharacters()
     {
         OnEnemySpawned("Calamity", [this](Character& boss)
         {
+            // 一撃で閾値を越えても撃破を通知せず、第一形態だけ半分で止める。
+            boss.SetHitReceiver([](Character& target, const toy::IntParameters& hit)
+            {
+                const auto status = target.GetStatus();
+                const int damage = hit.GetInt("damage").value_or(0);
+                if (status && damage > 0)
+                {
+                    target.SetInt("hp", std::max(status->maxHp / 2, status->hp - damage));
+                }
+            });
+            boss.OnDamaged().Connect([this, &boss](const DamageEvent& hit)
+            {
+                if (hit.remainingHp == boss.GetStatus()->maxHp / 2)
+                {
+                    PlayParticle("ShadowBurst", boss.GetPosition(), 2.f);
+                    EmitSignal("OniTaiji.CalamityHalf");
+                }
+            });
             TrackBoss(boss);
             BindBossGauge("IslandAltarBattle", "災い");
             toy::kit::FaceTowardPointXZ(boss, mPlayer->GetPosition());
             PlayParticle("ShadowBurst", boss.GetPosition(), 2.f);
+        });
+        OnEnemySpawned("CalamityAwakened", [this](Character& boss)
+        {
+            boss.SetInt("hp", boss.GetStatus()->maxHp / 2);
+            TrackBoss(boss);
+            BindBossGauge("IslandAltarAwakened", "災い・第二形態");
+            toy::kit::FaceTowardPointXZ(boss, mPlayer->GetPosition());
         });
         OnEnemySpawned("MasterBoss", [this](Character& boss)
         {

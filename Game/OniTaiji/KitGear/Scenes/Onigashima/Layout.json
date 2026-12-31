@@ -114,6 +114,7 @@
     "maxDistance": 30.0
   },
   "npcs": [
+    {"type": "UnfoldingCalamity", "targetId": "UnfoldingCalamity", "position": [0, 0, -2], "onTop": true},
     {"type": "Grandfather", "targetId": "Grandfather", "position": [0, 0, -9], "onTop": true},
     {"type": "AltarMaster", "targetId": "AltarMaster", "position": [2, 0, -4], "onTop": true},
     {
@@ -166,6 +167,9 @@
     {"id": "ScentBreak", "position": [0, 0, 58]}
   ],
   "spawners": [
+    {"id": "CalamityAwakened", "type": "CalamityAwakened", "points": [
+      {"maxAlive": 1, "onTop": true, "position": [0, 0, -2], "radius": 0}
+    ]},
     {"id": "Calamity", "type": "Calamity", "points": [
       {"maxAlive": 1, "onTop": true, "position": [0, 0, -2], "radius": 0}
     ]},
