@@ -4,10 +4,12 @@ from math import sin, cos, pi
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from village_geometry import pole, rock, save, rng, materials
+from village_geometry import pole, rock, save, rng, materials, colors, bm
+from character_rig import Rig
 
 # 墨色の煙、紫の火、面の奥で燃える目。
 for name, color in [('charcoal','211628'), ('blue','502456'), ('pink','bb285a')]:
+    colors[name] = color
     mat = next(m for m in materials if m.name == name)
     mat.diffuse_color = tuple((v/255)**2.2 for v in bytes.fromhex(color)) + (1,)
     mat.node_tree.nodes.get('Principled BSDF').inputs['Base Color'].default_value = mat.diffuse_color
@@ -24,6 +26,16 @@ for i in range(12):
     for j in range(3):
         rock('pink' if j==0 else 'slate',x*1.7,rng.uniform(3,11),z*1.7,.23,.48,.25)
 
+# 同じ形状から戦闘用のスキンも作る。部位ごとに新しい頂点を関節へ割り当てる。
+rig = Rig(colors)
+rig.joint('Root',(0,0,0))
+rig.joint('Body',(0,6,0),'Root')
+parts = {}
+def bind(name):
+    for vertex in bm.verts:
+        parts.setdefault(vertex, list(rig.bones).index(name))
+
+bind('Body')
 # 肩から突き出す二本の腕と、地面をつかむ鉤爪。
 for side in (-1,1):
     def point(x,y,z):
@@ -36,6 +48,10 @@ for side in (-1,1):
         x = 4.65+i*.9
         pole('charcoal',point(x,6,4),point(x,6.6,6),.64,.45)
         pole('granite',point(x,6.6,6),point(x-.25,4.7,6.8),.46,0)
+
+    arm = 'Left' if side < 0 else 'Right'
+    rig.joint(arm,point(4,9,0),'Body')
+    bind(arm)
 
 # 割れた白い面に三つの眼。額の紋は桃の三粒を逆さにした形。
 rock('charcoal',0,11,1,4.35,4,3.6,3)
@@ -50,4 +66,29 @@ for side in (-1,1):
     rock('gold',*point(.42,13.74,4.12),.23,.31,.18,2)
 rock('pink',0,12.42,4.52,.6,1,.36,2)
 rock('gold',0,12.42,4.86,.19,.63,.13,2)
+rig.joint('Mask',(0,10,1),'Body')
+bind('Mask')
+# Blender の Z-up から glTF の Y-up へ。各面で法線を分ける。
+for triangle in bm.calc_loop_triangles():
+    for loop in triangle:
+        x,y,z = loop.vert.co
+        rig.indices.append(len(rig.pos))
+        rig.pos.append((x,z,-y))
+        rig.norm.append((0,0,0))
+        rig.ids.append((parts[loop.vert],0,0,0))
+        rig.uv.append(((loop.face.material_index+.5)/len(colors),.5))
+
+def pose(name,t,key,turn,move):
+    breath = sin(2*pi*t)
+    wind = sin(pi*min(1,t/.48))**2 if name=='Slam' else 0
+    strike = sin(pi*max(0,(t-.28)/.72))**2 if name=='Slam' else 0
+    recoil = sin(pi*t) if name=='Hit' else 0
+    sink = t*t if name=='Fall' else 0
+    move('Body',0,.32*breath+.9*wind-1.3*strike-19*sink,-1.1*strike)
+    turn('Body',0,4*breath+120*sink)
+    turn('Mask',12*recoil-9*strike,0,3*breath)
+    for side,arm in [(-1,'Left'),(1,'Right')]:
+        turn(arm,6*breath+65*wind-25*strike+14*recoil,side*(29*strike-12*wind),side*5*breath)
+
+rig.export('Calamity',[('Hover',2.6),('Slam',1.45),('Hit',.28),('Fall',2.2)],pose)
 save('IslandCalamity')

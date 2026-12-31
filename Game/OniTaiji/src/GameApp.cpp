@@ -29,7 +29,8 @@ void BindCombatSounds(toy::Application* app, toy::kit::Character& body, const to
     }
     if (data.role == Role::Enemy)
     {
-        const bool boss = data.id == "Rasetsumaru" || data.id == "ShadowOni" || data.id == "MasterBoss";
+        const bool boss = data.id == "Rasetsumaru" || data.id == "ShadowOni" ||
+            data.id == "MasterBoss" || data.id == "Calamity";
         const auto defeat = boss ? kBossDefeat : data.id == "ShadowBeast" ? kShadowVanish : kDefeat;
         body.OnDamaged().Connect([app, &body, defeat](const toy::kit::DamageEvent& event)
         {
@@ -49,7 +50,7 @@ void BindCombatSounds(toy::Application* app, toy::kit::Character& body, const to
     {
         body.OnAttackActive().Connect([app, &body](const auto&) { kGrowl.PlayAt(app, body.GetPosition()); });
     }
-    else if (data.id == "Rasetsumaru" || data.id == "ShadowOni")
+    else if (data.id == "Rasetsumaru" || data.id == "ShadowOni" || data.id == "Calamity")
     {
         const auto roar = onitaiji::FindCombatMotion(*app->GetAssetManager(), data.model, "Roar");
         body.OnAttackActive().Connect([app, &body, roar](const toy::kit::AttackActiveEvent& event)

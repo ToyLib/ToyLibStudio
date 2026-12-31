@@ -409,12 +409,23 @@ int main(int argc, char** argv)
                     CHECK(bool(scene->PlacedPrefab("AltarMaster").Resolve()) ==
                           (phase == "IslandAltarReveal" || phase == "IslandAltarConfrontation" ||
                            phase == "IslandAltarPromise" || phase == "IslandAltarTruth" ||
-                           phase == "IslandAltarRupture" || phase == "IslandAltarCalamity"));
-                    const bool risen = phase == "IslandAltarCalamity";
+                           phase == "IslandAltarRupture" || phase == "IslandAltarCalamity" || phase == "IslandAltarBattle"));
+                    const bool risen = phase == "IslandAltarCalamity" || phase == "IslandAltarBattle";
                     CHECK(scene->PlacedActor("AltarBonds").Resolve()->GetComponent<toy::MeshComponent>()->IsVisible() ==
                           (thirdAct && !risen));
                     CHECK(scene->PlacedActor("IslandSeal").Resolve()->GetComponent<toy::MeshComponent>()->IsVisible() == !risen);
-                    CHECK(scene->PlacedActor("IslandCalamity").Resolve()->GetComponent<toy::MeshComponent>()->IsVisible() == risen);
+                    CHECK(scene->PlacedActor("IslandCalamity").Resolve()->GetComponent<toy::MeshComponent>()->IsVisible() ==
+                          (phase == "IslandAltarCalamity"));
+                    if (phase == "IslandAltarBattle")
+                    {
+                        for (int i = 0; i < 25; ++i)
+                        {
+                            step();
+                        }
+                        CHECK(scene->Hud().Gauge("BossHP")->IsVisible());
+                        CHECK(!app.GetCameraManager()->HasTemporaryView() && scene->AllowsPause());
+                        CHECK(scene->PlacedPrefab("Grandfather").Resolve()->GetPosition().x < -8.f);
+                    }
                     if (phase.starts_with("IslandGate") || altar)
                     {
                         const bool opening = phase == "IslandGateOpening";
@@ -1457,14 +1468,37 @@ int main(int argc, char** argv)
         {
             step();
         }
-        CHECK(island->Phases().Current() == "IslandAltarCalamity" && island->AllowsPause());
+        CHECK(island->Phases().Current() == "IslandAltarCalamity" && !island->AllowsPause());
         CHECK(disaster->GetPosition().y > risingY + 5.f);
-        CHECK(!app.GetCameraManager()->HasTemporaryView() && hero->IsMovable() && hero->IsGrounded());
+        CHECK(app.GetCameraManager()->HasTemporaryView());
         CHECK(island->PlacedPrefab("Grandfather").Resolve()->GetPosition().x < altar.x - 3.f);
         CHECK(enemies().empty() && !visible("AltarBonds") && !visible("IslandSeal"));
+        for (int i = 0; i < 140 && enemies().empty(); ++i)
+        {
+            step();
+        }
+        CHECK(island->Phases().Current() == "IslandAltarBattle" && island->AllowsPause());
+        CHECK(!app.GetCameraManager()->HasTemporaryView() && !visible("IslandCalamity"));
+        CHECK(island->PartyMembers().size() == 4 && enemies().size() == 1);
+        CHECK(app.GetAudioSystem()->GetStats().scene.file == "ActBoss.ogg");
+        auto* calamity = dynamic_cast<Character*>(enemies().front().Resolve());
+        CHECK(calamity && calamity->DefinitionId() == "Calamity");
+        int slams{};
+        int clawHits{};
+        auto hits = calamity->OnAttackHit().Subscribe([&](const auto&) { ++clawHits; });
+        auto attacks = calamity->OnAttackActive().Subscribe([&](const auto&) { ++slams; });
+        const auto maxHp = calamity->GetStatus()->maxHp;
+        for (int i = 0; i < 140; ++i)
+        {
+            step();
+        }
+        island->Hud().UpdateValues();
+        CHECK(slams > 0 && calamity->GetStatus()->hp < maxHp);
+        CHECK(clawHits > 0);
+        CHECK(gauge->IsVisible() && std::abs(gauge->Ratio() - float(calamity->GetStatus()->hp) / maxHp) < .001f);
         app.Shutdown();
         fs::remove_all(temp);
-        std::cout << "Village dawn, coast departure and calamity reveal passed" << std::endl;
+        std::cout << "Village dawn, coast departure and calamity battle passed" << std::endl;
         return 0;
     }
     if (invalidVillage)

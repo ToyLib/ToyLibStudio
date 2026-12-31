@@ -16,7 +16,8 @@ namespace
 bool AltarCut(std::string_view phase)
 {
     return phase == "IslandAltarCaptive" || phase == "IslandAltarReveal" ||
-        phase == "IslandAltarSilence" || phase == "IslandAltarPromise" || phase == "IslandAltarRupture";
+        phase == "IslandAltarSilence" || phase == "IslandAltarPromise" || phase == "IslandAltarRupture" ||
+        phase == "IslandAltarCalamity";
 }
 
 bool InsideGate(std::string_view phase)
@@ -360,7 +361,14 @@ void OnigashimaScene::DefineUI()
     if (IsThirdAct(Phases().Current()))
     {
         Hud().BindText("Objective", [this] { return TrailObjective(); });
-        BindBossGauge("IslandAltarDuel", "師匠");
+        if (Phases().Current() == "IslandAltarBattle")
+        {
+            BindBossGauge("IslandAltarBattle", "災い");
+        }
+        else
+        {
+            BindBossGauge("IslandAltarDuel", "師匠");
+        }
         return;
     }
     Hud().BindGauge("BossHP", [this](toy::kit::HudGauge& gauge, const Vector3&)
@@ -398,6 +406,13 @@ void OnigashimaScene::SpawnCharacters()
     }
     if (IsThirdAct(Phases().Current()))
     {
+        OnEnemySpawned("Calamity", [this](Character& boss)
+        {
+            TrackBoss(boss);
+            BindBossGauge("IslandAltarBattle", "災い");
+            toy::kit::FaceTowardPointXZ(boss, mPlayer->GetPosition());
+            PlayParticle("ShadowBurst", boss.GetPosition(), 2.f);
+        });
         OnEnemySpawned("MasterBoss", [this](Character& boss)
         {
             TrackBoss(boss);

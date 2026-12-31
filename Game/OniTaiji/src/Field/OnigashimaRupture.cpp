@@ -35,7 +35,7 @@ void Pose(toy::kit::Character& actor, const char* motion)
 bool OnigashimaScene::PrepareRupture()
 {
     const auto& phase = Phases().Current();
-    const bool risen = phase == "IslandAltarCalamity";
+    const bool risen = phase == "IslandAltarCalamity" || phase == "IslandAltarBattle";
     auto* seal = PlacedActor("IslandSeal").Resolve();
     auto* bonds = PlacedActor("AltarBonds").Resolve();
     auto* calamity = PlacedActor("IslandCalamity").Resolve();
@@ -44,10 +44,21 @@ bool OnigashimaScene::PrepareRupture()
     {
         return false;
     }
+    const auto& spawners = GetSceneLayoutDesc()->spawners;
+    const auto spawn = std::ranges::find(spawners, "Calamity", &toy::kit::SpawnerDesc::id);
+    if (spawn == spawners.end() || spawn->points.empty())
+    {
+        return false;
+    }
+    mCalamityLanding = spawn->points.front().position;
+    if (!SnapToTop(mCalamityLanding))
+    {
+        return false;
+    }
     mSealOrigin = seal->GetPosition();
     seal->GetComponent<toy::MeshComponent>()->SetVisible(!risen);
     bonds->GetComponent<toy::MeshComponent>()->SetVisible(IsThirdAct(phase) && !risen);
-    calamity->GetComponent<toy::MeshComponent>()->SetVisible(risen);
+    calamity->GetComponent<toy::MeshComponent>()->SetVisible(phase == "IslandAltarCalamity");
     return true;
 }
 
@@ -62,32 +73,9 @@ void OnigashimaScene::UpdateRupture(float dt, toy::kit::Character& grandfather)
 {
     const auto altar = PlacedActor("OniAltar").Resolve()->GetPosition();
     auto* calamity = PlacedActor("IslandCalamity").Resolve();
-    auto* master = PlacedPrefab("AltarMaster").Resolve();
-    const auto regroup = [&]
-    {
-        Vector3 safe = altar + Vector3(-4, 0, 4);
-        SnapToTop(safe);
-        grandfather.SetPosition(safe);
-        toy::kit::FaceTowardPointXZ(grandfather, mSealOrigin);
-        toy::kit::FaceTowardPointXZ(*mPlayer, mSealOrigin);
-        if (master)
-        {
-            toy::kit::FaceTowardPointXZ(*master, mSealOrigin);
-        }
-    };
     const float previous = mRuptureTime;
     mRuptureTime += dt;
     const float t = mRuptureTime;
-    if (Phases().Current() == "IslandAltarCalamity")
-    {
-        if (previous == 0.f)
-        {
-            regroup();
-        }
-        calamity->SetPosition(mSealOrigin + Vector3::UnitY * (.24f * std::sin(1.6f * t)));
-        return;
-    }
-
     auto* camera = GetApp()->GetCameraManager();
     auto* bonds = PlacedActor("AltarBonds").Resolve();
     auto* seal = PlacedActor("IslandSeal").Resolve();
@@ -139,7 +127,14 @@ void OnigashimaScene::UpdateRupture(float dt, toy::kit::Character& grandfather)
             gravity->SetTickEnabled(true);
         }
         AssembleOnTrail();
-        regroup();
+        Vector3 safe = altar + Vector3(-4, 0, 4);
+        SnapToTop(safe);
+        grandfather.SetPosition(safe);
+        toy::kit::FaceTowardPointXZ(grandfather, mSealOrigin);
+        if (auto* master = PlacedPrefab("AltarMaster").Resolve())
+        {
+            toy::kit::FaceTowardPointXZ(*master, mSealOrigin);
+        }
     }
     const float rise = Ease((t - 5.6f) / 3.8f);
     if (t >= 2.6f)
@@ -174,10 +169,77 @@ void OnigashimaScene::UpdateRupture(float dt, toy::kit::Character& grandfather)
     camera->UpdateTemporaryView(mIslandView, dt);
     if (t >= 11.5f)
     {
+        // 降下カットへ視点を引き継ぎ、一瞬だけ追従視点に戻るのを防ぐ。
+        EmitSignal("OniTaiji.CalamityRisen");
+    }
+}
+
+void OnigashimaScene::UpdateCalamity(float dt)
+{
+    const bool direct = Phases().Current() == "IslandAltarBattle";
+    auto* camera = GetApp()->GetCameraManager();
+    constexpr float kDuration = 6.f;
+    if (mDescentTime == 0.f)
+    {
+        // 師匠戦で倒れた仲間も合流し、二人を広場の外へ逃がす。
+        RallyGuardians();
+        for (const auto* id : {"Grandfather", "AltarMaster"})
+        {
+            if (auto* guest = PlacedPrefab(id).Resolve())
+            {
+                Vector3 safe(std::string_view(id) == "Grandfather" ? -10.f : 10.f, 0, -6);
+                SnapToTop(safe);
+                guest->SetPosition(safe);
+                toy::kit::FaceTowardPointXZ(*guest, mPlayer->GetPosition());
+            }
+        }
+        if (!direct)
+        {
+            const auto eye = mSealOrigin + Vector3(3, 7, 26);
+            const auto target = mSealOrigin + Vector3(0, 9, 0);
+            if (mIslandView)
+            {
+                camera->RetargetTemporaryView(mIslandView, eye, target, .4f);
+            }
+            else
+            {
+                mIslandView = camera->BeginTemporaryView(eye, target, .4f);
+            }
+            sound::kDarkMist.Play(GetApp());
+        }
+    }
+    const float previous = mDescentTime;
+    mDescentTime += dt;
+    if (direct)
+    {
+        return;
+    }
+    auto* shadow = PlacedActor("IslandCalamity").Resolve();
+    const auto& landing = mCalamityLanding;
+    const float progress = Ease((mDescentTime - 1.f) / 4.f);
+    const float scale = 1.f - .6f * progress;
+    auto point = Vector3::Lerp(mSealOrigin, landing, progress);
+    point.y += 28.f * progress * (1.f - progress);
+    shadow->SetPosition(point);
+    shadow->SetScale(scale);
+    if (mDescentTime >= .4f)
+    {
+        const auto target = point + Vector3(0, 9 * scale, 0);
+        const auto eye = Vector3::Lerp(mSealOrigin + Vector3(3, 7, 26), landing + Vector3(0, 5, 17), progress);
+        camera->RetargetTemporaryView(mIslandView, eye, target, 0.f);
+    }
+    if (previous < 5.f && mDescentTime >= 5.f)
+    {
+        PlayParticle("ShadowBurst", landing, 3.f);
+        sound::kIslandRumble.Play(GetApp());
+    }
+    camera->UpdateTemporaryView(mIslandView, dt);
+    if (mDescentTime >= kDuration)
+    {
+        shadow->GetComponent<toy::MeshComponent>()->SetVisible(false);
         camera->CancelTemporaryView(mIslandView);
         mIslandView = 0;
-        mRuptureTime = 0.f;
-        EmitSignal("OniTaiji.CalamityRisen");
+        EmitSignal("OniTaiji.CalamityLanded");
     }
 }
 } // namespace onitaiji

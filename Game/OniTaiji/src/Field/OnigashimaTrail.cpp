@@ -15,7 +15,8 @@ bool OnigashimaScene::IsThirdAct(std::string_view phase)
 bool OnigashimaScene::IsBattlePhase() const
 {
     const auto& phase = Phases().Current();
-    return phase == "IslandAltarDuel" || phase == "IslandVanguard" || phase == "IslandFlank" || FieldScene::IsBattlePhase();
+    return phase == "IslandAltarBattle" || phase == "IslandAltarDuel" ||
+        phase == "IslandVanguard" || phase == "IslandFlank" || FieldScene::IsBattlePhase();
 }
 
 FieldScene::PeachSlots OnigashimaScene::PhasePeaches() const
@@ -40,6 +41,10 @@ std::string OnigashimaScene::TrailObjective() const
     if (phase == "IslandAmbush")
     {
         return "犬丸「待って！　匂いが消えた……影の獣だ！」";
+    }
+    if (phase == "IslandAltarBattle")
+    {
+        return mHintTime > 0.f ? mPeachHint : "犬丸、翡翠、猿吉とともに災いに立ち向かおう　L2＋← で回復";
     }
     if (phase == "IslandAltarDuel")
     {
@@ -82,6 +87,10 @@ void OnigashimaScene::AssembleOnTrail()
     {
         center = PlacedActor("OniAltar").Resolve()->GetPosition() + Vector3(0, 0, 13);
     }
+    if (Phases().Current() == "IslandAltarCalamity" || Phases().Current() == "IslandAltarBattle")
+    {
+        center = mCalamityLanding + Vector3(0, 0, 10);
+    }
     SnapToTop(center);
     mPlayer->SetPosition(center);
     toy::kit::FaceDirectionXZ(*mPlayer, Vector3(0, 0, -1));
@@ -106,6 +115,14 @@ void OnigashimaScene::AssembleOnTrail()
 void OnigashimaScene::UpdateIslandTrail(float dt)
 {
     const auto& phase = Phases().Current();
+    if (phase == "IslandAltarCalamity" || (phase == "IslandAltarBattle" && mDescentTime == 0.f))
+    {
+        UpdateCalamity(dt);
+        if (phase == "IslandAltarCalamity")
+        {
+            return;
+        }
+    }
     if (IsBattlePhase())
     {
         if (phase == "IslandAltarDuel" && !mCaptivePlaced)

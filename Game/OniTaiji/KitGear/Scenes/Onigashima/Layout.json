@@ -166,6 +166,9 @@
     {"id": "ScentBreak", "position": [0, 0, 58]}
   ],
   "spawners": [
+    {"id": "Calamity", "type": "Calamity", "points": [
+      {"maxAlive": 1, "onTop": true, "position": [0, 0, -2], "radius": 0}
+    ]},
     {"id": "AltarDuel", "type": "MasterBoss", "points": [
       {"maxAlive": 1, "onTop": true, "position": [2, 0, -4], "radius": 0}
     ]},

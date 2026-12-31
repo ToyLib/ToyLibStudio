@@ -19,6 +19,10 @@ private:
     void DefineWorld() override;
     void UpdateAltar(float dt);
     bool PrepareRupture();
+    void RallyGuardians();
+    void UpdateCalamity(float dt);
+    float mDescentTime{};
+    Vector3 mCalamityLanding{};
     bool NearBonds() const;
     void UpdateRupture(float dt, toy::kit::Character& grandfather);
     float mRuptureTime{};

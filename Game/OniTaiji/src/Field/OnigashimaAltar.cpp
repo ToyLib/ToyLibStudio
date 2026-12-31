@@ -55,7 +55,12 @@ std::string OnigashimaScene::AltarObjective() const
     }
     if (Phases().Current() == "IslandAltarCalamity")
     {
-        return "鬼ヶ島の封印が破れ、島の底から災いが姿を現した。";
+        if (mDescentTime < 2.f)
+        {
+            return "翡翠「来るわ！　祭壇を越えて、こっちへ！」";
+        }
+        return mDescentTime < 4.f ? "猿吉「爺さんたちは下がってな！」" :
+            "桃太郎「犬丸、翡翠、猿吉！　ここで食い止めよう！」";
     }
     return {};
 }
@@ -81,7 +86,7 @@ void OnigashimaScene::UpdateAltar(float dt)
         captive->SetPosition(altar + Vector3(0, 1.2f, 0));
         toy::kit::FaceDirectionXZ(*captive, Vector3::UnitZ);
     }
-    if (phase == "IslandAltarRupture" || phase == "IslandAltarCalamity")
+    if (phase == "IslandAltarRupture")
     {
         UpdateRupture(dt, *captive);
         return;
@@ -147,19 +152,23 @@ void OnigashimaScene::UpdateAltar(float dt)
     }
     else if (reveal && mAltarTime >= 5.5f)
     {
-        // 鬼門への道で倒れた仲間も、師匠に向き合う前に合流させる。
-        for (const auto& item : GetSceneLayoutDesc()->companions)
-        {
-            auto* member = PlacedPrefab(item.targetId).Resolve();
-            if (!member || member->IsDefeated())
-            {
-                Companions().at(item.type)(item);
-            }
-        }
-        AssembleOnTrail();
+        RallyGuardians();
         camera->CancelTemporaryView(mIslandView);
         mIslandView = 0;
         EmitSignal("OniTaiji.MasterRevealed");
     }
+}
+
+void OnigashimaScene::RallyGuardians()
+{
+    for (const auto& item : GetSceneLayoutDesc()->companions)
+    {
+        auto* member = PlacedPrefab(item.targetId).Resolve();
+        if (!member || member->IsDefeated())
+        {
+            Companions().at(item.type)(item);
+        }
+    }
+    AssembleOnTrail();
 }
 } // namespace onitaiji

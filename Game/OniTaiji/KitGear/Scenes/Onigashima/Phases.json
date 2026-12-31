@@ -107,9 +107,16 @@
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present"}
     },
     "IslandAltarCalamity": {
+      "transitions": [{"event": "OniTaiji.CalamityLanded", "next": "IslandAltarBattle"}],
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present"}
+    },
+    "IslandAltarBattle": {
+      "time": {"hour": 8, "minute": 0},
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/ActBoss.ogg", "volume": 0.16, "fadeInSec": 0.35},
+      "npcs": {"Grandfather": "Present", "AltarMaster": "Present"},
+      "spawners": {"Calamity": "Once"}
     },
     "Arrival": {
       "npcs": {

@@ -1,5 +1,6 @@
 {
   "events": [
+    { "name": "OniTaiji.CalamityLanded", "description": "災いが祭壇を越えて襲いかかる", "scope": "Phase" },
     { "name": "OniTaiji.UntieGrandfather", "description": "祭壇の縄をほどく", "scope": "Phase" },
     { "name": "OniTaiji.CalamityRisen", "description": "封印が破れ、島の底から災いが現れた", "scope": "Phase" },
     { "name": "OniTaiji.MasterYields", "description": "師匠が杖を下ろした", "scope": "Phase" },
