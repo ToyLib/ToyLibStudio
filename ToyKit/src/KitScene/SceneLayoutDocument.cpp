@@ -653,7 +653,7 @@ bool SaveSceneLayout(const DefinitionPaths& paths, const SceneLayoutDocument& do
         root = detail::EncodeSceneLayout(scene);
         // 配置側での削除・改名でも保存済みの演出の参照を壊さない。
         const auto id = std::filesystem::path(document.path).parent_path().filename().string();
-        const DirectionDocument direction(paths, id);
+        const DirectionDocument direction(paths, id, DirectionDocument::LoadMode::Edit);
         DirectionDocument::Validate(direction.Baseline(), &scene);
         if (!scene.dropPools.empty())
         {

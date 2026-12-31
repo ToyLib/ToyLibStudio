@@ -75,7 +75,8 @@ struct DirectionDesc
 class DirectionDocument
 {
 public:
-    DirectionDocument(const DefinitionPaths& paths, const std::string& scene);
+    enum class LoadMode { Runtime, Edit };
+    DirectionDocument(const DefinitionPaths& paths, const std::string& scene, LoadMode mode = LoadMode::Runtime);
     const DirectionDesc& Baseline() const { return mBaseline; }
     bool Exists() const { return !mSource.empty(); }
     bool ChangedOnDisk() const;

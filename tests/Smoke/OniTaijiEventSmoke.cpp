@@ -1,3 +1,4 @@
+#include <fstream>
 #include "KitEncounter/BossEncounter.h"
 #include "KitSave/SaveSlot.h"
 #include "KitParty/PartyTarget.h"
@@ -1104,6 +1105,25 @@ int main(int argc, char** argv)
             std::erase_if(removed.staticObjects, [](const auto& item) { return item.targetId == "SupperPetal"; });
             CHECK(!SaveSceneLayout(project, *layout, removed));
             CHECK(LoadSceneLayout(path.string())->sourceJson == layout->sourceJson);
+            // 外部編集で参照が切れた状態をテスト用コピーに作り、配置側から修復する。
+            auto external = layout->sourceJson;
+            const auto index = external.find("SupperPetal", external.find("\"targetId\":\"SupperPetal\""));
+            CHECK(index != std::string::npos);
+            external.replace(index, std::string("SupperPetal").size(), "LostPetal");
+            std::ofstream(path) << external;
+            const auto damaged = LoadSceneLayout(path.string());
+            CHECK(damaged);
+            try
+            {
+                DirectionDocument strict(project, "Village");
+                CHECK(false);
+            }
+            catch (const std::invalid_argument&)
+            {
+            }
+            CHECK(DirectionDocument(project, "Village", DirectionDocument::LoadMode::Edit).Baseline() == data);
+            CHECK(SaveSceneLayout(project, *damaged, layout->desc));
+            CHECK(DirectionDocument(project, "Village").Baseline() == data);
             auto& edited = data.cuts.at("Supper").shots.at(1);
             edited.eye = {1.25f, 1.8f, 4.8f};
             edited.target = {.2f, .55f, 2.04f};

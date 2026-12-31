@@ -384,7 +384,7 @@ void DirectionDocument::Validate(const DirectionDesc& data, const SceneLayoutDes
     }
 }
 
-DirectionDocument::DirectionDocument(const DefinitionPaths& paths, const std::string& scene)
+DirectionDocument::DirectionDocument(const DefinitionPaths& paths, const std::string& scene, LoadMode mode)
 {
     constexpr auto kind = DefinitionPaths::SceneFile::Direction;
     mLayout = paths.SceneDestination(DefinitionPaths::ScenePath(scene, DefinitionPaths::SceneFile::Layout),
@@ -398,7 +398,10 @@ DirectionDocument::DirectionDocument(const DefinitionPaths& paths, const std::st
     {
         mSource = detail::ReadSourceFile(mFile);
         mBaseline = Decode(mSource);
-        ValidateSavedLayout(mBaseline);
+        if (mode == LoadMode::Runtime)
+        {
+            ValidateSavedLayout(mBaseline);
+        }
     }
 }
 

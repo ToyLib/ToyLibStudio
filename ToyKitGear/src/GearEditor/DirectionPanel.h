@@ -26,7 +26,7 @@ public:
             }
             else
             {
-                DirectionDocument::Validate(DirectionDocument(paths, scene).Baseline(), &layout);
+                DirectionDocument::Validate(DirectionDocument(paths, scene, DirectionDocument::LoadMode::Edit).Baseline(), &layout);
             }
         }
         catch (const std::exception& error)
@@ -51,7 +51,7 @@ public:
             mAttempted = true;
             try
             {
-                DirectionDocument next(paths, scene);
+                DirectionDocument next(paths, scene, DirectionDocument::LoadMode::Edit);
                 mDraft = next.Baseline();
                 mDocument = std::move(next);
                 mMessage.clear();
