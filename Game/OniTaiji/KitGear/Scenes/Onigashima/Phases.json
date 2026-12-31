@@ -6,7 +6,31 @@
       "transitions": [{"event": "OniTaiji.Landed", "next": "Landed"}]
     },
     "Landed": {
-      "time": {"hour": 8, "minute": 0}
+      "time": {"hour": 8, "minute": 0},
+      "transitions": [{"event": "OniTaiji.ScentLost", "next": "IslandAmbush"}]
+    },
+    "IslandAmbush": {
+      "time": {"hour": 8, "minute": 0},
+      "bgm": {"mode": "Stop"},
+      "transitions": [{"event": "OniTaiji.IslandAttack", "next": "IslandVanguard"}]
+    },
+    "IslandVanguard": {
+      "time": {"hour": 8, "minute": 0},
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/MidBoss.ogg", "volume": 0.13, "fadeInSec": 0.35},
+      "spawners": {"IslandVanguard": "Once"},
+      "transitions": [{"event": "Character.Died", "filter": {"role": "Enemy"},
+        "spawner": "IslandVanguard", "objective": "IslandVanguard", "next": "IslandFlank"}]
+    },
+    "IslandFlank": {
+      "time": {"hour": 8, "minute": 0},
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/MidBoss.ogg", "volume": 0.13, "fadeInSec": 0.35},
+      "spawners": {"IslandFlank": "Once"},
+      "transitions": [{"event": "Character.Died", "filter": {"role": "Enemy"},
+        "spawner": "IslandFlank", "objective": "IslandFlank", "next": "IslandClear"}]
+    },
+    "IslandClear": {
+      "time": {"hour": 8, "minute": 0},
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Onigashima.ogg", "volume": 0.13, "fadeInSec": 1.0}
     },
     "Arrival": {
       "npcs": {

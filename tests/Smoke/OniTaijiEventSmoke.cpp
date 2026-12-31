@@ -398,7 +398,7 @@ int main(int argc, char** argv)
                 if (id == "Onigashima")
                 {
                     CHECK(scene->PartyMembers().size() == 4);
-                    const bool thirdAct = phase == "Landing" || phase == "Landed";
+                    const bool thirdAct = phase == "Landing" || phase == "Landed" || phase.starts_with("Island");
                     auto* boat = scene->PlacedActor("IslandBoat").Resolve();
                     CHECK(boat && boat->GetComponent<toy::MeshComponent>()->IsVisible() == thirdAct);
                     if (thirdAct)
@@ -1111,17 +1111,16 @@ int main(int argc, char** argv)
         CHECK(!app.GetCameraManager()->HasTemporaryView() && coast->AllowsPause());
         step(); // 退場した演者の破棄と第一陣の生成を待つ。
         CHECK(!coast->PlacedPrefab("SurfCenter").Resolve());
-        for (int wave = 1; wave <= 3; ++wave)
+        auto repel = [&](auto* scene, const std::string& phase, int count)
         {
-            const auto phase = "Wave" + std::to_string(wave);
-            CHECK(coast->Phases().Current() == phase);
-            for (int i = 0; i < 20 && !coast->Phases().Objectives().at(phase).required; ++i)
+            CHECK(scene->Phases().Current() == phase);
+            for (int i = 0; i < 20 && !scene->Phases().Objectives().at(phase).required; ++i)
             {
                 step();
             }
-            CHECK(coast->Phases().Objectives().at(phase).required == wave + 2);
+            CHECK(scene->Phases().Objectives().at(phase).required == count);
             CHECK(app.GetAudioSystem()->GetStats().scene.file == "MidBoss.ogg");
-            for (int frame = 0; frame < 900 && coast->Phases().Current() == phase; ++frame)
+            for (int frame = 0; frame < 900 && scene->Phases().Current() == phase; ++frame)
             {
                 if (mode == "--coast-combat" && frame % 6 == 0)
                 {
@@ -1141,6 +1140,10 @@ int main(int argc, char** argv)
                     step();
                 }
             }
+        };
+        for (int wave = 1; wave <= 3; ++wave)
+        {
+            repel(coast, "Wave" + std::to_string(wave), wave + 2);
         }
         CHECK(coast->Phases().Current() == "ShoreClear" && enemies().empty());
         CHECK(!hero->IsDefeated() && app.GetAudioSystem()->GetStats().scene.file == "Onigashima.ogg");
@@ -1214,9 +1217,38 @@ int main(int argc, char** argv)
             step(toy::InputState::FromPressed({toy::Button::DPadUp}));
         }
         CHECK(hero->GetPosition().z < beach.z - 1.f);
+        CHECK(island->Phases().Current() == "Landed" && enemies().empty());
+        CHECK(island->FindMarker("ScentBreak"));
+        CHECK(island->Hud().Text("Objective")->GetText().find("青い光") != std::string::npos);
+        for (int i = 0; i < 180 && island->Phases().Current() == "Landed"; ++i)
+        {
+            step(toy::InputState::FromPressed({toy::Button::DPadUp}));
+        }
+        CHECK(island->Phases().Current() == "IslandAmbush" && !island->AllowsPause());
+        CHECK(enemies().empty());
+        for (int i = 0; i < 60 && island->Phases().Current() == "IslandAmbush"; ++i)
+        {
+            step();
+        }
+        CHECK(island->AllowsPause() && island->PartyMembers().size() == 4);
+        hero->SetInt("hp", 60);
+        step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::DPadLeft}));
+        CHECK(hero->GetStatus()->hp > 60);
+        repel(island, "IslandVanguard", 4);
+        repel(island, "IslandFlank", 5);
+        CHECK(island->Phases().Current() == "IslandClear" && !hero->IsDefeated());
+        CHECK(app.GetAudioSystem()->GetStats().scene.file == "Onigashima.ogg");
+        // 第一幕の開戦位置を越えても再び軍勢や師匠は出現しない。
+        hero->SetPosition(Vector3(0, 8, 20));
+        for (int i = 0; i < 45; ++i)
+        {
+            step();
+        }
+        CHECK(island->Phases().Current() == "IslandClear" && enemies().empty());
+        CHECK(!island->PlacedPrefab("Master").Resolve());
         app.Shutdown();
         fs::remove_all(temp);
-        std::cout << "Village dawn, coast departure and island landing passed" << std::endl;
+        std::cout << "Village dawn, coast departure and island ambush passed" << std::endl;
         return 0;
     }
     if (invalidVillage)

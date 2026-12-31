@@ -24,6 +24,15 @@ private:
     std::array<Vector3, 4> mShore{};
     float mLandingTime{};
     std::uint64_t mLandingView{};
+    static bool IsThirdAct(std::string_view phase);
+    bool IsBattlePhase() const override;
+    PeachSlots PhasePeaches() const override;
+    void UpdateIslandTrail(float dt);
+    void AssembleOnTrail();
+    std::string TrailObjective() const;
+    float mScentTimer{};
+    float mAmbushTime{};
+    std::string mLastPack;
     void OpenGate();
     void AssembleAtGate(bool outsideOnly);
 

@@ -22,7 +22,7 @@ bool InsideGate(std::string_view phase)
 void OnigashimaScene::PreparePhaseStart(const std::string& phase)
 {
     FieldScene::PreparePhaseStart(phase);
-    if (phase == "Landing" || phase == "Landed")
+    if (IsThirdAct(phase))
     {
         mProgress->RestoreActThree();
         if (!bag || !bag->Add("Kibidango", StoryProgress::kDepartureDumplings))
@@ -43,12 +43,12 @@ void OnigashimaScene::OnLayoutLoaded()
 
 bool OnigashimaScene::AllowsPause() const
 {
-    return Phases().Current() != "Landing" && FieldScene::AllowsPause();
+    return Phases().Current() != "Landing" && Phases().Current() != "IslandAmbush" && FieldScene::AllowsPause();
 }
 
 void OnigashimaScene::ProcessInput(const toy::InputState& input)
 {
-    if (Phases().Current() == "Landing")
+    if (Phases().Current() == "Landing" || Phases().Current() == "IslandAmbush")
     {
         BlockCommandInput();
         ProcessPlayerInput({}, false);
@@ -182,6 +182,11 @@ void OnigashimaScene::Update(float dt)
         UpdateLanding(dt);
         return;
     }
+    if (IsThirdAct(Phases().Current()))
+    {
+        UpdateIslandTrail(dt);
+        return;
+    }
     if (!mPlayer->IsDefeated())
     {
         if (Phases().Current() == "Arrival" && mPlayer->GetPosition().z <= 21.f)
@@ -252,7 +257,7 @@ void OnigashimaScene::OnCharactersPlaced()
     {
         if (auto* mesh = boat->GetComponent<toy::MeshComponent>())
         {
-            mesh->SetVisible(landing);
+            mesh->SetVisible(IsThirdAct(phase));
         }
     }
     if (landing && mPlayer)
@@ -263,7 +268,8 @@ void OnigashimaScene::OnCharactersPlaced()
             return;
         }
         mMooring = boat->GetPosition();
-        mShore = {Vector3(0, 0, 88), Vector3(-3, 0, 87), Vector3(0, 0, 86), Vector3(3, 0, 87)};
+        // 翡翠の当たり判定が坂への進路を塞がないよう、右後方で滞空する。
+        mShore = {Vector3(0, 0, 88), Vector3(-3, 0, 87), Vector3(2, 0, 89), Vector3(3, 0, 87)};
         for (auto& point : mShore)
         {
             if (!SnapToTop(point))
@@ -282,6 +288,11 @@ void OnigashimaScene::OnCharactersPlaced()
                 mMooring + Vector3(12, 6, -6), mMooring + Vector3(0, 1, 0), 0.f);
         }
         UpdateLanding(0.f);
+        return;
+    }
+    if (IsThirdAct(phase) && mPlayer)
+    {
+        AssembleOnTrail();
         return;
     }
     mRetryPhase = "Arrival";
@@ -326,17 +337,9 @@ void OnigashimaScene::AssembleAtGate(bool outsideOnly)
 void OnigashimaScene::DefineUI()
 {
     FieldScene::DefineUI();
-    if (Phases().Current() == "Landing" || Phases().Current() == "Landed")
+    if (IsThirdAct(Phases().Current()))
     {
-        Hud().BindText("Objective", [this]() -> std::string
-        {
-            if (Phases().Current() == "Landed")
-            {
-                return "第三幕　鬼ヶ島　　三獣とともに上陸した";
-            }
-            return mLandingTime < 3.f ? "翡翠「浜に鬼の姿はないわ。今のうちに！」" :
-                "犬丸「桃太郎、お爺さんの匂いだ！　島の奥へ続いてる！」";
-        });
+        Hud().BindText("Objective", [this] { return TrailObjective(); });
     }
     Hud().BindGauge("BossHP", [this](toy::kit::HudGauge& gauge, const Vector3&)
     {
@@ -370,6 +373,15 @@ void OnigashimaScene::SpawnCharacters()
         {
             mPlayer->SetPosition(gate);
         }
+    }
+    if (IsThirdAct(Phases().Current()))
+    {
+        OnEnemySpawned("ShadowBeast", [this](Character& enemy)
+        {
+            PlayParticle("ShadowBurst", enemy.GetPosition());
+            toy::kit::FaceTowardPointXZ(enemy, mPlayer->GetPosition());
+        });
+        return;
     }
     OnNPCSpawned("Master", [this](Prefab& npc) { mMaster = npc.GetTargetHandle(); });
     OnEnemySpawned("Rasetsumaru", [this](Character& boss)
