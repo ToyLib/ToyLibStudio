@@ -12,7 +12,18 @@ public:
 
     void Update(float dt) override;
 
+    void ProcessInput(const toy::InputState& input) override;
+    bool AllowsPause() const override;
+
 private:
+    void OnLayoutLoaded() override;
+    void PreparePhaseStart(const std::string& phase) override;
+    void UnloadScene() override;
+    void UpdateLanding(float dt);
+    Vector3 mMooring{};
+    std::array<Vector3, 4> mShore{};
+    float mLandingTime{};
+    std::uint64_t mLandingView{};
     void OpenGate();
     void AssembleAtGate(bool outsideOnly);
 

@@ -93,6 +93,7 @@
     },
     "Coast": {
       "routes": [
+        {"event": "OniTaiji.GoOnigashima", "target": "Onigashima"},
         {"event": "OniTaiji.PlayerSpawnFailed", "target": "Title"}
       ],
       "x": 790.0,

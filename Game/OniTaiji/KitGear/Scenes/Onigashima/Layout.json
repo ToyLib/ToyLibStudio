@@ -180,6 +180,7 @@
     }
   ],
   "staticObjects": [
+    {"type": "Object/CoastBoat", "targetId": "IslandBoat", "position": [0, 0, 95], "onTop": false},
     {"type": "Object/OniDoors", "position": [0, 0, 14], "onTop": true, "targetId": "OniGate"},
     {"type": "Object/OniArch", "position": [0, 0, 13.9], "onTop": true},
     {"type": "Object/OniReef", "position": [0, 0, 0], "onTop": false},

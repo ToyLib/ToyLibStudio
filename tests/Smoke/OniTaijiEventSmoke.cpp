@@ -398,6 +398,14 @@ int main(int argc, char** argv)
                 if (id == "Onigashima")
                 {
                     CHECK(scene->PartyMembers().size() == 4);
+                    const bool thirdAct = phase == "Landing" || phase == "Landed";
+                    auto* boat = scene->PlacedActor("IslandBoat").Resolve();
+                    CHECK(boat && boat->GetComponent<toy::MeshComponent>()->IsVisible() == thirdAct);
+                    if (thirdAct)
+                    {
+                        CHECK(app.Progress().AllPurified() && app.Items().Count("Kibidango") == 6);
+                        CHECK(!scene->PlacedPrefab("Master").Resolve());
+                    }
                 }
                 for (const auto& guardian : onitaiji::kGuardians)
                 {
@@ -1160,7 +1168,8 @@ int main(int argc, char** argv)
         confirm();
         CHECK(coast->Phases().Current() == "Sailing" && !coast->AllowsPause());
         CHECK(app.GetCameraManager()->HasTemporaryView());
-        for (int i = 0; i < 210; ++i)
+        const int provisions = app.Items().Count("Kibidango");
+        for (int i = 0; i < 175; ++i)
         {
             step();
             CHECK(coast->PartyMembers().size() == 4);
@@ -1169,11 +1178,45 @@ int main(int argc, char** argv)
                 CHECK((rider.Resolve()->GetPosition() - boat->GetPosition()).Length() < 4.f);
             }
         }
-        CHECK(coast->AllowsPause() && boat->GetPosition().z < dock.z - 20.f);
+        CHECK(!coast->AllowsPause() && boat->GetPosition().z < dock.z - 20.f);
         CHECK(boat->GetPosition().x > dock.x && enemies().empty());
+        for (int i = 0; i < 180 && flow.CurrentRegisteredID() == "Coast"; ++i)
+        {
+            step();
+        }
+        ready();
+        CHECK(flow.CurrentRegisteredID() == "Onigashima");
+        auto* island = flow.CurrentScene();
+        CHECK(island->Phases().Current() == "Landing" && !island->AllowsPause());
+        CHECK(app.GetCameraManager()->HasTemporaryView());
+        CHECK(app.Items().Count("Kibidango") == provisions && app.Items().Count("Peach") == 3);
+        CHECK(island->PlacedActor("IslandBoat").Resolve());
+        for (int i = 0; i < 160 && island->Phases().Current() == "Landing"; ++i)
+        {
+            step();
+        }
+        for (int i = 0; i < 12; ++i)
+        {
+            step();
+        }
+        CHECK(island->Phases().Current() == "Landed" && island->AllowsPause());
+        CHECK(!app.GetCameraManager()->HasTemporaryView() && !island->PlacedPrefab("Master").Resolve());
+        CHECK(island->PartyMembers().size() == 4 && enemies().empty());
+        for (auto rider : island->PartyMembers())
+        {
+            CHECK(rider.Resolve()->GetPosition().z > 80.f && rider.Resolve()->GetPosition().z < 92.f);
+        }
+        hero = dynamic_cast<Character*>(island->PartyMembers().front().Resolve());
+        CHECK(hero && hero->IsGrounded() && hero->IsMovable());
+        const auto beach = hero->GetPosition();
+        for (int i = 0; i < 12; ++i)
+        {
+            step(toy::InputState::FromPressed({toy::Button::DPadUp}));
+        }
+        CHECK(hero->GetPosition().z < beach.z - 1.f);
         app.Shutdown();
         fs::remove_all(temp);
-        std::cout << "Village dawn and coast departure passed" << std::endl;
+        std::cout << "Village dawn, coast departure and island landing passed" << std::endl;
         return 0;
     }
     if (invalidVillage)

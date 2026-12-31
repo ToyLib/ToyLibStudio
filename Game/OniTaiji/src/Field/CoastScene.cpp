@@ -1,3 +1,4 @@
+#include "BoatSeats.h"
 #include "CoastScene.h"
 #include "../Audio/CombatSound.h"
 #include "../Audio/EventSound.h"
@@ -155,7 +156,7 @@ FieldScene::PeachSlots CoastScene::PhasePeaches() const
 bool CoastScene::AllowsPause() const
 {
     const auto& phase = Phases().Current();
-    return phase != "BlackTide" && (phase != "Sailing" || mDepartureTime >= kSailingDuration) &&
+    return phase != "BlackTide" && phase != "Sailing" &&
         FieldScene::AllowsPause();
 }
 
@@ -333,15 +334,17 @@ void CoastScene::UpdateDeparture(float dt)
         rider.SetPosition(origin + Vector3::Transform(offset, rotation));
         toy::kit::FaceTowardPointXZ(rider, rider.GetPosition() + forward);
     };
-    seat(*mPlayer, Vector3(0, .83f, -1.71f));
-    for (const auto& guardian : kGuardians)
+    seat(*mPlayer, kBoatSeats[0]);
+    for (size_t i = 0; i < kGuardians.size(); ++i)
     {
-        if (auto* ally = dynamic_cast<toy::kit::Character*>(PlacedPrefab(guardian.companion).Resolve()))
+        if (auto* ally = dynamic_cast<toy::kit::Character*>(PlacedPrefab(kGuardians[i].companion).Resolve()))
         {
-            const auto offset = guardian.id == Guardian::Hisui ? Vector3(0, 2.7f, 1.9f) :
-                Vector3(guardian.id == Guardian::Inumaru ? -.68f : .68f, .34f, .85f);
-            seat(*ally, offset);
+            seat(*ally, kBoatSeats[i + 1]);
         }
+    }
+    if (previous < kSailingDuration && mDepartureTime >= kSailingDuration)
+    {
+        EmitSignal("OniTaiji.GoOnigashima");
     }
     mBoarded = true;
     if (mCoastView)

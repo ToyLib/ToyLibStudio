@@ -1,5 +1,6 @@
 {
   "events": [
+    { "name": "OniTaiji.Landed", "description": "桃太郎と三獣が鬼ヶ島に上陸した", "scope": "Phase" },
     { "name": "OniTaiji.BoardBoat", "description": "桟橋の舟を調べて鬼ヶ島へ出航する", "scope": "Phase" },
     { "name": "OniTaiji.CoastAlarm", "description": "犬丸が黒潮の異変を察知した", "scope": "Phase" },
     { "name": "OniTaiji.ShadowsLanded", "description": "海から影の軍勢が上陸した", "scope": "Phase" },

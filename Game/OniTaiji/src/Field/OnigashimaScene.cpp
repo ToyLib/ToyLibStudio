@@ -1,6 +1,13 @@
+#include "BoatSeats.h"
+#include "../Audio/CombatSound.h"
+#include "Animation/AnimationPlayer.h"
 #include "OnigashimaScene.h"
 #include "KitUI/HUD/HudWidgets.h"
+#include "KitGameplay/MovementUtil.h"
+#include "Camera/OrbitCameraComponent.h"
+#include "Graphics/Mesh/MeshComponent.h"
 #include <algorithm>
+#include <cmath>
 
 namespace onitaiji {
 
@@ -12,11 +19,167 @@ bool InsideGate(std::string_view phase)
 }
 }
 
+void OnigashimaScene::PreparePhaseStart(const std::string& phase)
+{
+    FieldScene::PreparePhaseStart(phase);
+    if (phase == "Landing" || phase == "Landed")
+    {
+        mProgress->RestoreActThree();
+        if (!bag || !bag->Add("Kibidango", StoryProgress::kDepartureDumplings))
+        {
+            RequestChange("Title");
+        }
+    }
+}
+
+void OnigashimaScene::OnLayoutLoaded()
+{
+    FieldScene::OnLayoutLoaded();
+    if (mProgress->ShadowOniDefeated())
+    {
+        SetInitialPhase("Landing");
+    }
+}
+
+bool OnigashimaScene::AllowsPause() const
+{
+    return Phases().Current() != "Landing" && FieldScene::AllowsPause();
+}
+
+void OnigashimaScene::ProcessInput(const toy::InputState& input)
+{
+    if (Phases().Current() == "Landing")
+    {
+        BlockCommandInput();
+        ProcessPlayerInput({}, false);
+        return;
+    }
+    FieldScene::ProcessInput(input);
+}
+
+void OnigashimaScene::UpdateLanding(float dt)
+{
+    auto* boat = PlacedActor("IslandBoat").Resolve();
+    if (!boat)
+    {
+        return;
+    }
+    const bool direct = Phases().Current() == "Landed";
+    constexpr float kDuration = 6.f;
+    const float previous = mLandingTime;
+    mLandingTime = direct ? kDuration : std::min(kDuration, previous + dt);
+    const float remaining = std::max(0.f, 1.f - mLandingTime / 2.f);
+    const auto origin = mMooring + Vector3(0, .1f * std::sin(mLandingTime * Math::Pi), 6.f * remaining * remaining);
+    boat->SetPosition(origin);
+
+    // 犬丸が先に飛び降り、翡翠は低く滑空して浜の上で待つ。
+    struct Crossing
+    {
+        float start;
+        float duration;
+        float height;
+        const char* clip;
+        const char* rest;
+    };
+    constexpr std::array kCrossings{
+        Crossing{2.6f, 1.15f, 1.8f, "Armature_RPG|jump", "Armature_RPG|standSS"},
+        Crossing{2.f, 1.15f, 1.8f, "Charge", "Idle"},
+        Crossing{1.2f, 2.8f, 2.7f, "GlideInPlace", "HoverInPlace"},
+        Crossing{3.1f, 1.15f, 1.8f, "Run", "Idle"}
+    };
+    if (!direct && previous < 1.2f && mLandingTime >= 1.2f)
+    {
+        sound::kWing.Play(GetApp());
+    }
+    if (!direct && previous < 3.15f && mLandingTime >= 3.15f)
+    {
+        sound::kBark.Play(GetApp());
+    }
+    const bool finished = mLandingTime >= kDuration;
+    for (size_t i = 0; i < mShore.size(); ++i)
+    {
+        auto* rider = i == 0 ? mPlayer :
+            dynamic_cast<toy::kit::Character*>(PlacedPrefab(kGuardians[i - 1].companion).Resolve());
+        if (!rider)
+        {
+            continue;
+        }
+        if (previous == 0.f || finished)
+        {
+            rider->SetMovable(finished);
+            rider->SetCollisionEnabled(finished);
+            if (auto* gravity = rider->Gravity())
+            {
+                gravity->SetTickEnabled(finished);
+            }
+        }
+        const auto& crossing = kCrossings[i];
+        const float end = crossing.start + crossing.duration;
+        const bool leaving = previous < crossing.start && mLandingTime >= crossing.start;
+        const bool arriving = previous < end && mLandingTime >= end;
+        if (!direct && (leaving || arriving) && rider->MotionPlayer())
+        {
+            const int clip = rider->MotionPlayer()->Find(arriving ? crossing.rest : crossing.clip);
+            if (clip >= 0)
+            {
+                rider->CrossFadeAnimation(clip, .12f);
+            }
+        }
+        const float t = std::clamp((mLandingTime - crossing.start) / crossing.duration, 0.f, 1.f);
+        auto point = Vector3::Lerp(origin + kBoatSeats[i], mShore[i], t);
+        point.y += 4.f * t * (1.f - t) * crossing.height;
+        rider->SetPosition(point);
+        toy::kit::FaceTowardPointXZ(*rider, point - Vector3::UnitZ);
+    }
+    auto* camera = GetApp()->GetCameraManager();
+    const auto eye = mShore[0] + Vector3(0, 5, 9);
+    const auto target = mShore[0] + Vector3(0, 2, -7);
+    if (mLandingView)
+    {
+        if (previous < 2.f && mLandingTime >= 2.f)
+        {
+            camera->RetargetTemporaryView(mLandingView, eye, target, 3.8f);
+        }
+        camera->UpdateTemporaryView(mLandingView, dt);
+    }
+    if (finished)
+    {
+        if (auto* orbit = mPlayer->GetOrbitCamera())
+        {
+            orbit->InheritView(eye, target);
+        }
+        if (mLandingView)
+        {
+            camera->CancelTemporaryView(mLandingView);
+            mLandingView = 0;
+        }
+        ApplyNameBoardDistance(GetSceneLayoutDesc()->nameBoard);
+        if (!direct)
+        {
+            EmitSignal("OniTaiji.Landed");
+        }
+    }
+}
+
+void OnigashimaScene::UnloadScene()
+{
+    if (mLandingView)
+    {
+        GetApp()->GetCameraManager()->CancelTemporaryView(mLandingView);
+    }
+    FieldScene::UnloadScene();
+}
+
 void OnigashimaScene::Update(float dt)
 {
     FieldScene::Update(dt);
     if (mFinished || !mPlayer || mGroupFailed || mLost)
     {
+        return;
+    }
+    if (Phases().Current() == "Landing")
+    {
+        UpdateLanding(dt);
         return;
     }
     if (!mPlayer->IsDefeated())
@@ -82,6 +245,45 @@ void OnigashimaScene::OpenGate()
 void OnigashimaScene::OnCharactersPlaced()
 {
     // 配置完了直後は出現演出中の仲間が PartyMembers にまだ含まれない。
+    const auto& phase = Phases().Current();
+    const bool landing = phase == "Landing" || phase == "Landed";
+    auto* boat = PlacedActor("IslandBoat").Resolve();
+    if (boat)
+    {
+        if (auto* mesh = boat->GetComponent<toy::MeshComponent>())
+        {
+            mesh->SetVisible(landing);
+        }
+    }
+    if (landing && mPlayer)
+    {
+        if (!boat)
+        {
+            RequestChange("Title");
+            return;
+        }
+        mMooring = boat->GetPosition();
+        mShore = {Vector3(0, 0, 88), Vector3(-3, 0, 87), Vector3(0, 0, 86), Vector3(3, 0, 87)};
+        for (auto& point : mShore)
+        {
+            if (!SnapToTop(point))
+            {
+                toy::LogError("Onigashima: landing point outside terrain");
+                RequestChange("Title");
+                return;
+            }
+        }
+        mShore[2].y += 2.f;
+        mRetryPhase = "Landed";
+        if (phase == "Landing")
+        {
+            ApplyNameBoardDistance({.maxDistance = 1.f});
+            mLandingView = GetApp()->GetCameraManager()->BeginTemporaryView(
+                mMooring + Vector3(12, 6, -6), mMooring + Vector3(0, 1, 0), 0.f);
+        }
+        UpdateLanding(0.f);
+        return;
+    }
     mRetryPhase = "Arrival";
     if (InsideGate(Phases().Current()) && mPlayer)
     {
@@ -124,6 +326,18 @@ void OnigashimaScene::AssembleAtGate(bool outsideOnly)
 void OnigashimaScene::DefineUI()
 {
     FieldScene::DefineUI();
+    if (Phases().Current() == "Landing" || Phases().Current() == "Landed")
+    {
+        Hud().BindText("Objective", [this]() -> std::string
+        {
+            if (Phases().Current() == "Landed")
+            {
+                return "第三幕　鬼ヶ島　　三獣とともに上陸した";
+            }
+            return mLandingTime < 3.f ? "翡翠「浜に鬼の姿はないわ。今のうちに！」" :
+                "犬丸「桃太郎、お爺さんの匂いだ！　島の奥へ続いてる！」";
+        });
+    }
     Hud().BindGauge("BossHP", [this](toy::kit::HudGauge& gauge, const Vector3&)
     {
         gauge.SetRatio(mMaxHp > 0 ? float(mHp) / mMaxHp : 0.f);

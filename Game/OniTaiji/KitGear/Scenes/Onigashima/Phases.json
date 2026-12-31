@@ -1,6 +1,13 @@
 {
   "initial": "Arrival",
   "phases": {
+    "Landing": {
+      "time": {"hour": 8, "minute": 0},
+      "transitions": [{"event": "OniTaiji.Landed", "next": "Landed"}]
+    },
+    "Landed": {
+      "time": {"hour": 8, "minute": 0}
+    },
     "Arrival": {
       "npcs": {
         "Master": "Present"
