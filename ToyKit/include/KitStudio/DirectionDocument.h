@@ -10,6 +10,7 @@
 namespace toy::kit
 {
 struct SceneLayoutDesc;
+struct PhaseDesc;
 
 // 並列演出は同じカット内のキューを参照し、秒数を重複して持たない。
 struct ParallelDesc
@@ -62,6 +63,9 @@ struct CutRules
     std::string leadInCue;
     std::map<std::string, std::string> trackOrder;
     std::map<std::string, std::array<std::string, 2>> gapCues;
+    std::map<std::string, std::size_t> subjectTypes;
+    std::map<std::string, std::size_t> presentIn;
+    std::map<std::string, std::size_t> interactIn;
     bool operator==(const CutRules&) const = default;
 };
 
@@ -108,6 +112,7 @@ public:
     bool Exists() const { return !mSource.empty(); }
     bool ChangedOnDisk() const;
     static void Validate(const DirectionDesc& data, const SceneLayoutDesc* layout = nullptr);
+    static void ValidatePhases(const DirectionDesc& data, const PhaseDesc& phases);
     void Save(const DirectionDesc& data);
 
 private:

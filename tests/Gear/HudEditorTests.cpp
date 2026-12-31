@@ -1,5 +1,6 @@
 #include "../../ToyKitGear/src/GearEditor/DirectionPanel.h"
 #include "TestSupport.h"
+#include "KitPhase/PhaseJson.h"
 #include "KitScene/SceneLayoutDocument.h"
 #include "Render/VK/VKRenderer.h"
 #include "Camera/CameraManager.h"
@@ -232,6 +233,37 @@ void OniTaijiHudSettings()
     rejectsCut("River", "Release", [](auto& cut) { cut.shots.back().tracking->destination.clear(); });
     const auto river = LoadSceneLayout(paths.Source(DefinitionPaths::ScenePath("River", DefinitionPaths::SceneFile::Layout)).string());
     CHECK(river);
+    const auto riverData = DirectionDocument(paths, "River").Baseline();
+    for (bool npc : {true, false})
+    {
+        auto phases = ReadPhases(paths.Source(DefinitionPaths::ScenePath("River", DefinitionPaths::SceneFile::Phases)));
+        if (npc)
+        {
+            phases.phases.at("Memory").npcs.clear();
+        }
+        else
+        {
+            phases.phases.at("RiverMorningPeach").transitions.clear();
+        }
+        try
+        {
+            DirectionDocument::ValidatePhases(riverData, phases);
+            CHECK(false);
+        }
+        catch (const std::invalid_argument&)
+        {
+        }
+    }
+    auto other = riverData;
+    other.cuts.at("Release").shots.back().tracking->subject = "RiverPeach";
+    try
+    {
+        DirectionDocument::Validate(other, &river->desc);
+        CHECK(false);
+    }
+    catch (const std::invalid_argument&)
+    {
+    }
     for (bool wrongKind : {true, false})
     {
         auto data = DirectionDocument(paths, "River").Baseline();

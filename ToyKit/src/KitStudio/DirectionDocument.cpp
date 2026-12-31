@@ -1,4 +1,5 @@
 #include "KitStudio/DirectionDocument.h"
+#include "KitPhase/PhaseJson.h"
 #include "../KitCore/SourceFile.h"
 #include "KitScene/SceneLayoutDocument.h"
 #include "../JsonDocument.h"
@@ -135,6 +136,18 @@ Json Encode(const DirectionDesc& data)
             {
                 row["rules"]["gapCues"] = rules.gapCues;
             }
+            if (!rules.subjectTypes.empty())
+            {
+                row["rules"]["subjectTypes"] = rules.subjectTypes;
+            }
+            if (!rules.presentIn.empty())
+            {
+                row["rules"]["presentIn"] = rules.presentIn;
+            }
+            if (!rules.interactIn.empty())
+            {
+                row["rules"]["interactIn"] = rules.interactIn;
+            }
             if (rules.sameTarget.size())
             {
                 row["rules"]["sameTarget"] = rules.sameTarget;
@@ -183,6 +196,9 @@ DirectionDesc Decode(const std::string& text)
             cut.rules.leadInCue = rules.value("leadInCue", cut.rules.leadInCue);
             cut.rules.trackOrder = rules.value("trackOrder", cut.rules.trackOrder);
             cut.rules.gapCues = rules.value("gapCues", cut.rules.gapCues);
+            cut.rules.subjectTypes = rules.value("subjectTypes", cut.rules.subjectTypes);
+            cut.rules.presentIn = rules.value("presentIn", cut.rules.presentIn);
+            cut.rules.interactIn = rules.value("interactIn", cut.rules.interactIn);
             cut.rules.sameTarget = rules.value("sameTarget", cut.rules.sameTarget);
         }
         cut.origin = value.value("origin", std::string{});
@@ -373,6 +389,19 @@ void DirectionDocument::Validate(const DirectionDesc& data, const SceneLayoutDes
                 }
             }
         };
+        for (const auto& [type, index] : cut.rules.subjectTypes)
+        {
+            const auto& subject = requireTracking(index).subject;
+            const auto matches = [&](const PlacementDesc& row)
+            {
+                return row.targetId == subject && row.type == type;
+            };
+            if (layout && !std::ranges::any_of(layout->npcs, matches) &&
+                !std::ranges::any_of(layout->staticObjects, matches))
+            {
+                throw std::invalid_argument("Expected " + type + " for " + subject);
+            }
+        }
         requireSubjects(cut.rules.npcShots, &SceneLayoutDesc::npcs);
         requireSubjects(cut.rules.objectShots, &SceneLayoutDesc::staticObjects);
         for (auto index : cut.rules.movingShots)
@@ -595,6 +624,47 @@ void DirectionDocument::ValidateSavedLayout(const DirectionDesc& data) const
         }
     }
     Validate(data, layout ? &layout->desc : nullptr);
+    const auto file = DefinitionPaths::SceneFileIn(mFile.parent_path(), DefinitionPaths::SceneFile::Phases);
+    ValidatePhases(data, LoadPhases(file).value_or(PhaseDesc{}));
+}
+
+void DirectionDocument::ValidatePhases(const DirectionDesc& data, const PhaseDesc& phases)
+{
+    for (const auto& [id, cut] : data.cuts)
+    {
+        const auto subjectIn = [&](const std::string& name, std::size_t index) -> const std::string&
+        {
+            if (!phases.phases.contains(name) || index >= cut.shots.size() || !cut.shots[index].tracking)
+            {
+                throw std::invalid_argument("Missing phase or tracking: " + id + "/" + name);
+            }
+            return cut.shots[index].tracking->subject;
+        };
+        for (const auto& [name, index] : cut.rules.presentIn)
+        {
+            const auto& subject = subjectIn(name, index);
+            if (!phases.phases.at(name).Present(subject))
+            {
+                throw std::invalid_argument("Missing NPC: " + name + "/" + subject);
+            }
+        }
+        for (const auto& [name, index] : cut.rules.interactIn)
+        {
+            const auto& subject = subjectIn(name, index);
+            const auto& phase = phases.phases.at(name);
+            const auto activates = [&](const PhaseTransition& route)
+            {
+                const auto it = route.when.filter.find("placementId");
+                return route.when.event == "Interaction.Activated" && it != route.when.filter.end() &&
+                    std::holds_alternative<std::string>(it->second) && std::get<std::string>(it->second) == subject;
+            };
+            if (!phase.interactions.contains(subject) || !phase.interactions.at(subject) ||
+                !std::ranges::any_of(phase.transitions, activates))
+            {
+                throw std::invalid_argument("Missing interaction: " + name + "/" + subject);
+            }
+        }
+    }
 }
 
 void DirectionDocument::Save(const DirectionDesc& data)
