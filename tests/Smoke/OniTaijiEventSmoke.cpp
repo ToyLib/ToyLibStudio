@@ -728,6 +728,9 @@ int main(int argc, char** argv)
         CHECK(home->Phases().Current() == "VillageReturnFinalName");
         advance(325);
         CHECK(home->Hud().Text("Objective")->GetText().find("名前は") != std::string::npos);
+        advance(80);
+        CHECK(home->Phases().Current() == "VillageReturnFinalCredits");
+        CHECK(home->PlacedPrefab("InumaruCompanion").Resolve()->GetPosition().y > 100.f);
     };
     if (mode == "--mercy")
     {

@@ -351,5 +351,13 @@ void VillageScene::UpdateFinale(float dt)
         }
         SetCurtain(Ease((mFinalTime - 17.4f) / 2.15f), Vector3::One);
     }
+    if (phase == "VillageReturnFinalName" && crossed(20.f))
+    {
+        EmitSignal("OniTaiji.RollCredits");
+    }
+    if (phase == "VillageReturnFinalCredits")
+    {
+        UpdateCredits();
+    }
 }
 } // namespace onitaiji

@@ -138,8 +138,14 @@
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "ReturningMaster": "Present"}
     },
     "VillageReturnFinalName": {
+      "transitions": [{"event": "OniTaiji.RollCredits", "next": "VillageReturnFinalCredits"}],
       "time": {"hour": 6, "minute": 30},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "ReturningMaster": "Present"}
+    },
+    "VillageReturnFinalCredits": {
+      "time": {"hour": 6, "minute": 30},
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Theme/MainTheme.ogg", "volume": 0.12, "fadeInSec": 1.2},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present", "ReturningMaster": "Present", "InumaruCompanion": "Present", "FlyingHisui": "Present", "RunningSarukichi": "Present"}
     },
     "Home": {
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.13, "fadeInSec": 1.0},

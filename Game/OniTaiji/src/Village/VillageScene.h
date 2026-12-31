@@ -180,6 +180,18 @@ private:
     float mFinalTime{};
     toy::SpriteComponent* mCurtain{};
     void SetCurtain(float alpha, Vector3 color);
+    void UpdateCredits();
+    void ClearCreditSet();
+    toy::Actor* AddScenery(const std::string& path, Vector3 position, float scale = 1.f);
+    struct Credits
+    {
+        int mShot{-1};
+        std::vector<toy::ActorHandle> mSet{};
+        toy::ActorHandle mMoving{};
+        toy::TextSpriteComponent* mRole{};
+        toy::TextSpriteComponent* mName{};
+    };
+    Credits mCredits{};
     int mTeacherWalk{};
     int mTeacherIdle{};
     bool mMorningReady{};
