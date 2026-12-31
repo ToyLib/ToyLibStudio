@@ -1,0 +1,56 @@
+{
+  "eventID": "TrueEnding",
+  "start": "page0",
+  "nodes": [
+    {
+      "id": "page0",
+      "text": "こうして、桃から生まれた桃太郎は、\n桃から生まれた鬼の子と、末永く、幸せに暮らしました。",
+      "camera": {
+        "position": "SpringSky",
+        "lookAt": {
+          "actor": "Momotaro",
+          "offset": [
+            0,
+            1,
+            -1
+          ]
+        },
+        "duration": 0
+      },
+      "next": "page1"
+    },
+    {
+      "id": "page1",
+      "text": "それからというもの、この村では、\n鬼退治に出かける者は、ひとりもおりませんでした。",
+      "camera": {
+        "position": "SpringSky",
+        "lookAt": {
+          "actor": "Momotaro",
+          "offset": [
+            0,
+            1,
+            -1
+          ]
+        },
+        "duration": 0
+      },
+      "next": "page2"
+    },
+    {
+      "id": "page2",
+      "text": "めでたし、めでたし。",
+      "camera": {
+        "position": "SpringSky",
+        "lookAt": {
+          "actor": "Momotaro",
+          "offset": [
+            0,
+            1,
+            -1
+          ]
+        },
+        "duration": 0
+      }
+    }
+  ]
+}

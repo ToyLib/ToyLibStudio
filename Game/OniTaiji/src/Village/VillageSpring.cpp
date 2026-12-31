@@ -31,10 +31,18 @@ void VillageScene::UpdateSpring(float dt)
     const auto bench = porch->position + Vector3(0, 0, .43f);
     const auto yard = Vector3(-3, 0, 1);
     const auto& phase = Phases().Current();
+    const bool spring = phase == "VillageReturnFinalSpring";
     if (mFinalPhase != phase)
     {
+        mFinalTime = spring ? 0.f : 36.f;
+        if (!spring)
+        {
+            SetCurtain(0.f, Vector3::Zero);
+        }
         mFinalPhase = phase;
-        mFinalTime = 0.f;
+    }
+    if (!mSpring.mChild.Resolve())
+    {
         ClearCreditSet();
         if (mCredits.mRole)
         {
@@ -82,7 +90,7 @@ void VillageScene::UpdateSpring(float dt)
         prop("PeachTree", Vector3(3, 0, -2), 1.25f);
         prop("PeachTree", Vector3(-11, 0, 9), 1.13f);
         prop("PeachTree", Vector3(-15, 0, -3));
-        dog->PlayAnimation(mRun.mRunClip);
+        dog->PlayAnimation(spring ? mRun.mRunClip : mRun.mIdleClip);
         bird->PlayAnimation(mSecondWave.mGlideClip);
         monkey->PlayAnimation(mThirdWave.mMonkeyIdle);
         auto* grannySkin = grandmother->GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>();
@@ -98,11 +106,19 @@ void VillageScene::UpdateSpring(float dt)
     const float before = mFinalTime;
     mFinalTime += dt;
     const float t = mFinalTime;
+    if (spring && before < 36.f && t >= 36.f)
+    {
+        EmitSignal("OniTaiji.TellEnding");
+    }
     const auto shot = [&](Vector3 eye, Vector3 focus, float duration = 0.f)
     {
         GetApp()->GetCameraManager()->RetargetTemporaryView(mDeparture.mView, eye, focus, duration);
     };
     SetCurtain(1.f - std::min(t / 1.45f, 1.f), Vector3::Zero);
+    if (auto* panel = Hud().Panel("PlayerStatus"))
+    {
+        panel->SetVisible(false);
+    }
     HoldSheathedPose();
     auto* child = mSpring.mChild.Resolve();
     auto* tray = mSpring.mTray.Resolve();

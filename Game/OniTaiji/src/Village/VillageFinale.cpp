@@ -29,12 +29,10 @@ void VillageScene::SetCurtain(float alpha, Vector3 color)
         mCurtain->SetTexture(GetApp()->GetAssetManager()->GetWhite1x1Texture());
         mCurtain->SetIsTopLeft(false);
     }
-    const auto ui = GetApp()->GetRenderer()->GetUIScaleInfo();
-    mCurtain->GetOwner()->SetPosition(Vector3(ui.virtualW * .5f, ui.virtualH * .5f, 0));
-    if (ui.scale > 0.f)
-    {
-        mCurtain->SetScale(ui.screenW / ui.scale, ui.screenH / ui.scale);
-    }
+    const auto root = toy::GetUIRootRect(GetApp()->GetRenderer());
+    const auto center = root.GetPoint(toy::UIAnchor::Center);
+    mCurtain->GetOwner()->SetPosition(Vector3(center.x, center.y, 0));
+    mCurtain->SetScale(root.size.x, root.size.y);
     mCurtain->SetColor(color);
     mCurtain->SetAlpha(alpha);
     mCurtain->SetVisible(alpha > 0.f);

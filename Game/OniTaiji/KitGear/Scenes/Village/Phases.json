@@ -149,9 +149,31 @@
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "ReturningMaster": "Present", "InumaruCompanion": "Present", "FlyingHisui": "Present", "RunningSarukichi": "Present"}
     },
     "VillageReturnFinalSpring": {
+      "transitions": [{"event": "OniTaiji.TellEnding", "next": "VillageReturnFinalTale"}],
       "time": {"hour": 6, "minute": 30},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Theme/MainTheme.ogg", "volume": 0.12, "fadeInSec": 1.2},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "ReturningMaster": "Present", "InumaruCompanion": "Present", "FlyingHisui": "Present", "RunningSarukichi": "Present"}
+    },
+    "VillageReturnFinalTale": {
+      "events": [{"trigger": "PhaseStart", "scenario": "TrueEnding", "delay": 0.65}],
+      "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "TrueEnding"}, "next": "VillageReturnFinalAct"}],
+      "time": {"hour": 6, "minute": 30},
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Theme/MainTheme.ogg", "volume": 0.12, "fadeInSec": 1.2},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present", "ReturningMaster": "Present", "InumaruCompanion": "Present", "FlyingHisui": "Present", "RunningSarukichi": "Present"}
+    },
+    "VillageReturnFinalAct": {
+      "time": {"hour": 6, "minute": 30},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present", "ReturningMaster": "Present", "InumaruCompanion": "Present", "FlyingHisui": "Present", "RunningSarukichi": "Present"},
+      "screen": {"fadeOut": 1.8, "blackout": 0.65, "fadeIn": 1.0, "hold": 3.0,
+                 "title": "第三幕　鬼と桃　完", "fontSize": 52, "color": [1.0, 0.96, 0.85]},
+      "transitions": [{"event": "Phase.ScreenFinished", "filter": {"phaseId": "VillageReturnFinalAct"}, "next": "VillageReturnFinalEnd"}]
+    },
+    "VillageReturnFinalEnd": {
+      "time": {"hour": 6, "minute": 30},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present"},
+      "bgm": {"mode": "Stop"},
+      "screen": {"fadeIn": 1.2, "hold": 3.6,
+                 "title": "鬼退治　おしまい", "fontSize": 56, "color": [1.0, 0.85, 0.78]}
     },
     "Home": {
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.13, "fadeInSec": 1.0},

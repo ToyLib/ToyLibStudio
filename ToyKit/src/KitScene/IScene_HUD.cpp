@@ -50,12 +50,10 @@ void IScene::UpdatePhaseScreen(float deltaTime)
             mScreenTitle->SetColor(Vector3{screen.color[0], screen.color[1], screen.color[2]});
             mScreenTitle->SetText(screen.title);
         }
-        const auto ui = renderer->GetUIScaleInfo();
-        mScreenBackground->GetOwner()->SetPosition(Vector3{ui.virtualW * .5f, ui.virtualH * .5f, 0.f});
-        if (ui.scale > 0.f)
-        {
-            mScreenBackground->SetScale(ui.screenW / ui.scale, ui.screenH / ui.scale);
-        }
+        const auto root = toy::GetUIRootRect(renderer);
+        const auto center = root.GetPoint(toy::UIAnchor::Center);
+        mScreenBackground->GetOwner()->SetPosition(Vector3{center.x, center.y, 0.f});
+        mScreenBackground->SetScale(root.size.x, root.size.y);
     }
     if (mScreenFinished)
     {

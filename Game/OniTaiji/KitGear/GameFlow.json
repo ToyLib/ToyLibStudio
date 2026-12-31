@@ -81,6 +81,7 @@
     },
     "Village": {
       "routes": [
+        {"event": "Phase.ScreenFinished", "filter": {"phaseId": "VillageReturnFinalEnd"}, "target": "Title"},
         {"event": "Phase.ScreenFinished", "filter": {"phaseId": "VillageDeparture"}, "target": "Coast"},
         {"event": "Phase.ScreenFinished", "filter": {"phaseId": "ActEnd"}, "target": "Title"},
         {"event": "OniTaiji.GoField", "target": "Field"},

@@ -248,7 +248,7 @@ int main()
     "VillageWave3", "VillageWave3Purified", "ThirdWaveCleared", "VillageWaveBoss", "ShadowOniDefeated",
     "VisionFades", "ActEnd", "VillageDawn", "VillageCoastRoad", "VillageDeparture", "VillageReturn", "VillageReturnFriends", "VillageReturnRest", "VillageReturnSupper",
     "VillageReturnSupperFade", "VillageReturnPorch", "VillageReturnPorchEnd",
-    "VillageReturnMorning", "VillageReturnMorningSendoff", "VillageReturnMorningAlone", "VillageReturnMorningWalk", "VillageReturnPeach", "VillageReturnNewborn", "VillageReturnFinalHorns", "VillageReturnFinalChoice", "VillageReturnFinalEmbrace", "VillageReturnFinalMemory", "VillageReturnFinalTeacher", "VillageReturnFinalName", "VillageReturnFinalCredits", "VillageReturnFinalSpring"}));
+    "VillageReturnMorning", "VillageReturnMorningSendoff", "VillageReturnMorningAlone", "VillageReturnMorningWalk", "VillageReturnPeach", "VillageReturnNewborn", "VillageReturnFinalHorns", "VillageReturnFinalChoice", "VillageReturnFinalEmbrace", "VillageReturnFinalMemory", "VillageReturnFinalTeacher", "VillageReturnFinalName", "VillageReturnFinalCredits", "VillageReturnFinalSpring", "VillageReturnFinalTale", "VillageReturnFinalAct", "VillageReturnFinalEnd"}));
 
     CheckDropPlan();
     {

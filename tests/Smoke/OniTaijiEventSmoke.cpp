@@ -736,6 +736,18 @@ int main(int argc, char** argv)
         CHECK(!visible("SwaddledBaby") && !visible("LittleHorns"));
         advance(75);
         CHECK(home->Hud().Text("Objective")->GetText().find("お稽古") != std::string::npos);
+        advance(630);
+        CHECK(home->Phases().Current() == "VillageReturnFinalTale" && ui->IsGamePaused());
+        for (int i = 0; i < 200 && home->Phases().Current() == "VillageReturnFinalTale"; ++i)
+        {
+            confirm();
+        }
+        CHECK(home->Phases().Current() == "VillageReturnFinalAct");
+        advance(145);
+        CHECK(home->Phases().Current() == "VillageReturnFinalEnd");
+        advance(100);
+        ready();
+        CHECK(flow.CurrentRegisteredID() == "Title" && !app.GetCameraManager()->HasTemporaryView());
     };
     if (mode == "--mercy")
     {

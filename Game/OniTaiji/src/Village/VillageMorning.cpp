@@ -283,8 +283,17 @@ void VillageScene::UpdatePeachHome(float dt)
     {
         panel->SetVisible(false);
     }
-    if (Phases().Current() == "VillageReturnFinalSpring")
+    if (Phases().Current() == "VillageReturnFinalEnd")
     {
+        return;
+    }
+    if (Phases().Current() == "VillageReturnFinalSpring" || Phases().Current() == "VillageReturnFinalTale" ||
+        Phases().Current() == "VillageReturnFinalAct")
+    {
+        if (!mDeparture.mView)
+        {
+            mDeparture.mView = camera->BeginTemporaryView(Vector3(-2, 21, 22), Vector3(-3, 1, 0), 0.f);
+        }
         UpdateSpring(dt);
         camera->UpdateTemporaryView(mDeparture.mView, dt);
         return;

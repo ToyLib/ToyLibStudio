@@ -66,6 +66,7 @@
     { "name": "OniTaiji.ChooseName", "description": "家族で鬼の子の名前を考える", "scope": "Phase" },
     { "name": "OniTaiji.RollCredits", "description": "名を呼ぶ声から旅の仲間のその後へ", "scope": "Phase" },
     { "name": "OniTaiji.YearsLater", "description": "数年後、桜の咲く村で", "scope": "Phase" },
+    { "name": "OniTaiji.TellEnding", "description": "春の村を見渡して物語を結ぶ", "scope": "Phase" },
     { "name": "OniTaiji.ShowPeach", "description": "桃太郎が祖父母に川の桃を見せた", "scope": "Phase" },
     { "name": "OniTaiji.MorningWalk", "description": "三獣を見送り、朝の村を歩く" },
     { "name": "OniTaiji.GuardiansDeparted", "description": "三獣がそれぞれの土地へ帰った" },

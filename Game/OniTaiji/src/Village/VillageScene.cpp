@@ -125,6 +125,19 @@ void VillageScene::DefineWorld()
     });
     SetPhaseScenarioPlayer([this](const std::string& scenario)
     {
+        if (scenario == "TrueEnding")
+        {
+            if (mDeparture.mView)
+            {
+                GetApp()->GetCameraManager()->CancelTemporaryView(mDeparture.mView);
+                mDeparture.mView = 0;
+            }
+            if (!Dialogue() || !Dialogue()->PlaySolo(scenario, {"Momotaro", mPlayer->GetTargetHandle()}))
+            {
+                RequestChange("Title");
+            }
+            return;
+        }
         if (scenario == "FinalLesson" || scenario == "UntilNextTime")
         {
             if (mDeparture.mView)
