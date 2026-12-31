@@ -437,6 +437,7 @@ void OnigashimaScene::SpawnCharacters()
         });
         OnEnemySpawned("CalamityAwakened", [this](Character& boss)
         {
+            mAwakened = boss.GetTargetHandle();
             boss.SetInt("hp", boss.GetStatus()->maxHp / 2);
             TrackBoss(boss);
             BindBossGauge("IslandAltarAwakened", "災い・第二形態");

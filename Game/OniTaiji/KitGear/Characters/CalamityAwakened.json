@@ -51,13 +51,47 @@
           ]
         },
         "id": "attack"
+      },
+      {
+        "id": "beam",
+        "bone": "",
+        "box": {
+          "offset": [
+            0,
+            -3,
+            20
+          ],
+          "scale": [
+            0.23,
+            0.32,
+            2.05
+          ]
+        }
       }
     ],
     "knockback": {
       "distance": 1.5,
       "duration": 0.20000000298023224,
       "enabled": true
-    }
+    },
+    "windows": [
+      {
+        "clip": 1,
+        "start": 0.38,
+        "end": 0.73,
+        "hitboxes": [
+          "attack"
+        ]
+      },
+      {
+        "clip": 6,
+        "start": 0.605,
+        "end": 0.79,
+        "hitboxes": [
+          "beam"
+        ]
+      }
+    ]
   },
   "enableGroundPose": false,
   "footstepSound": "",
@@ -108,7 +142,9 @@
     "strafe": 0,
     "wander": 0,
     "custom": {
-      "unfurl": 4
+      "unfurl": 4,
+      "wingVolley": 5,
+      "coreBeam": 6
     }
   },
   "name": "災い・第二形態",
@@ -127,5 +163,6 @@
     "nearDistance": 16,
     "requireLOS": false
   },
-  "yaw": 0
+  "yaw": 0,
+  "invulnerableDuringAttack": true
 }

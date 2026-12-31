@@ -1525,13 +1525,57 @@ int main(int argc, char** argv)
         awakened->ReceiveHit({{"damage", 1}});
         step();
         CHECK(awakened->GetStatus()->hp < half && island->Phases().Current() == "IslandAltarAwakened");
-        int wingedHits{};
-        auto retaliation = awakened->OnAttackHit().Subscribe([&](const auto&) { ++wingedHits; });
-        for (int i = 0; i < 160 && !wingedHits; ++i)
+        std::set<std::uint64_t> shards;
+        bool wingWarning{}, beamWarning{}, beamHit{};
+        Vector3 aim{}, escape{};
+        int beforeBeam{};
+        auto retaliation = awakened->OnAttackHit().Subscribe([&](const auto&)
+        {
+            beamHit |= awakened->GetInt("OniTaiji.CalamityAttack").value_or(0) == 2;
+        });
+        for (int i = 0; i < 220; ++i)
         {
             step();
+            const auto line = island->Hud().Text("Objective")->GetText();
+            wingWarning |= line.starts_with("六翼連弾") && shards.empty();
+            if (line.starts_with("紅蓮砲") && !beamWarning)
+            {
+                CHECK(!awakened->IsAttackColliderActive());
+                beamWarning = true;
+                aim = awakened->GetForward();
+                const auto onLine = awakened->GetPosition() + aim * 7.f;
+                hero->SetPosition(onLine);
+                escape = onLine + Vector3(aim.z, 0, -aim.x) * 5.f;
+                beforeBeam = hero->GetStatus()->hp;
+            }
+            if (beamWarning && awakened->IsAttacking())
+            {
+                CHECK(Vector3::Dot(aim, awakened->GetForward()) > .999f);
+                if (mode == "--coast-combat")
+                {
+                    hero->WalkToward(escape, 6.f, stepTime);
+                }
+            }
+            for (auto handle : actors->ActorsWith<toy::ColliderComponent>())
+            {
+                auto* actor = handle.Resolve();
+                if (actor && actor->GetComponent<toy::ColliderComponent>()->HasFlag(toy::C_ENEMY_TEAM))
+                {
+                    if (auto* shot = dynamic_cast<Projectile*>(Probe::FromActor(actor)))
+                    {
+                        shards.insert(shot->GetTargetHandle().InstanceId());
+                    }
+                }
+            }
+            if (beamWarning && !awakened->IsAttacking())
+            {
+                break;
+            }
         }
-        CHECK(wingedHits > 0 && island->Phases().Current() == "IslandAltarAwakened");
+        std::cout << "Calamity shards=" << shards.size() << " beamHit=" << beamHit << std::endl;
+        CHECK(wingWarning && beamWarning && shards.size() == 6);
+        CHECK(beamHit && island->Phases().Current() == "IslandAltarAwakened");
+        CHECK((hero->GetStatus()->hp < beforeBeam) == (mode == "--dawn"));
         app.Shutdown();
         fs::remove_all(temp);
         std::cout << "Village dawn, coast departure and calamity transformation passed" << std::endl;

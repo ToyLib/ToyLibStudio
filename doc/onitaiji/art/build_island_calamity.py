@@ -76,9 +76,16 @@ if awakened:
     # 胸の核と、背中から扇状に開く三対の刃。
     pole('gold',(0,6,3.8),(0,6,4.4),1.75,1.65,10)
     pole('charcoal',(0,6,4.4),(0,6,4.6),1.4,1.4,10)
+    bind('Body')
+    rig.joint('Core',(0,6,-4.7),'Body')
     rock('pink',0,6,4.7,1.25,1.25,.7,2)
     rock('paper',0,6,5.34,.33,.84,.14,2)
-    bind('Body')
+    bind('Core')
+    # 細い予告線と本射は同じ軸を使い、発射中だけ半径を広げる。
+    rig.joint('Ray',(0,6,-5.3),'Root')
+    pole('pink',(0,6,5.3),(0,6,6.3),1,1,12)
+    pole('paper',(0,6,5.3),(0,6,6.32),.7,.7,12)
+    bind('Ray')
     for side,wing in [(-1,'WingL'),(1,'WingR')]:
         rig.joint(wing,(side*2,8,2),'Body')
         for i in range(3):
@@ -110,17 +117,27 @@ def pose(name,t,key,turn,move):
     move('Body',0,.32*breath+.9*wind-1.3*strike-19*sink,-1.1*strike)
     turn('Body',0,4*breath+120*sink)
     if awakened:
+        beam = name == 'CoreBeam'
+        charge = min(1,t/.6) if beam else 0
+        pulse = sin(12*pi*t)**2
+        radius = 1+charge*(.45+.45*pulse) if t<.62 else 1
+        key('Core','scale',(radius,)*3)
+        width = .001
+        if beam and t < .8:
+            width = .15 if t < .6 else 2.7+.24*pulse
+        key('Ray','scale',(width,width,29 if width>.01 else .001))
         unfurl = (1-cos(pi*min(1,t*1.6)))/2 if name=='Unfurl' else 1
         for side,wing in [(-1,'WingL'),(1,'WingR')]:
             key(wing,'scale',(.01+.99*unfurl,)*3)
-            turn(wing,0,side*(18*(1-unfurl)+6*breath),side*(34*(1-unfurl)+5*breath-14*strike))
+            flap = sin(3*pi*(t-.1))**2 if name=='WingVolley' else 0
+            turn(wing,0,side*(18*(1-unfurl)+6*breath+45*flap),side*(34*(1-unfurl)+5*breath-14*strike+14*charge))
     turn('Mask',12*recoil-9*strike,0,3*breath)
     for side,arm in [(-1,'Left'),(1,'Right')]:
         turn(arm,6*breath+65*wind-25*strike+14*recoil,side*(29*strike-12*wind),side*5*breath)
 
 motions = [('Hover',2.6),('Slam',1.45),('Hit',.28),('Fall',2.2)]
 if awakened:
-    rig.export('CalamityAwakened',motions+[('Unfurl',2.6)],pose)
+    rig.export('CalamityAwakened',motions+[('Unfurl',2.6),('WingVolley',2.4),('CoreBeam',3.2)],pose)
 else:
     rig.export('Calamity',motions,pose)
     save('IslandCalamity')

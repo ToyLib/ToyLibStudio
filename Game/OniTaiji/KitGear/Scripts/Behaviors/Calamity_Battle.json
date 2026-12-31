@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "id": "OniTaiji.Calamity_Battle",
+  "requiredActions": [
+    "ToyKit.Observe",
+    "ToyKit.Chase",
+    "ToyKit.Melee",
+    "OniTaiji.WingVolley",
+    "OniTaiji.CoreBeam"
+  ],
+  "defaults": {}
+}

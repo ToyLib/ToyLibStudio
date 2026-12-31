@@ -49,6 +49,18 @@ std::string OnigashimaScene::TrailObjective() const
     }
     if (phase == "IslandAltarAwakened")
     {
+        if (const auto* boss = dynamic_cast<const toy::kit::Character*>(mAwakened.Resolve()))
+        {
+            const int attack = boss->GetInt("OniTaiji.CalamityAttack").value_or(0);
+            if (attack == 1)
+            {
+                return "六翼連弾　狙われた場所から離れよう！";
+            }
+            if (attack == 2)
+            {
+                return "紅蓮砲　赤い予告線の横へ逃げよう！";
+            }
+        }
         return mHintTime > 0.f ? mPeachHint : "災い・第二形態　三獣とともに戦おう　L2＋← で回復";
     }
     if (phase == "IslandAltarBattle")

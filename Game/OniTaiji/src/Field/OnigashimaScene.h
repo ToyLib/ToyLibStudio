@@ -23,6 +23,7 @@ private:
     void UpdateCalamity(float dt);
     static bool IsCalamityPhase(std::string_view phase);
     void UpdateTransformation(float dt);
+    toy::kit::TargetHandle mAwakened;
     float mTransformTime{};
     int mUnfurlClip{};
     float mDescentTime{};

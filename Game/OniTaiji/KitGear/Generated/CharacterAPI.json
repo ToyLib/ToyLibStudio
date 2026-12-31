@@ -6,6 +6,25 @@
         "Movement",
         "UpperBody"
       ],
+      "description": "胸の核から予告線に沿って紅蓮砲を放つ",
+      "duration": 0.0,
+      "id": "OniTaiji.CoreBeam",
+      "interruptible": false,
+      "ongoing": true,
+      "playerOnly": false,
+      "priority": 1,
+      "provider": "OniTaiji",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": true,
+      "channels": [
+        "Movement",
+        "UpperBody"
+      ],
       "description": "翡翠が羽根を三連射する",
       "duration": 1.5299999713897705,
       "id": "OniTaiji.FeatherVolley",
@@ -255,6 +274,25 @@
       "ongoing": false,
       "playerOnly": false,
       "priority": 0,
+      "provider": "OniTaiji",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "walkOffset": false
+    },
+    {
+      "cancelOnDamage": true,
+      "channels": [
+        "Movement",
+        "UpperBody"
+      ],
+      "description": "六枚の翼から左右一対ずつ赤い刃を放つ",
+      "duration": 0.0,
+      "id": "OniTaiji.WingVolley",
+      "interruptible": false,
+      "ongoing": true,
+      "playerOnly": false,
+      "priority": 1,
       "provider": "OniTaiji",
       "requiresInput": false,
       "resumeOnPop": false,

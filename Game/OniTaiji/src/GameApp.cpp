@@ -4,6 +4,7 @@
 #include "Momotaro.h"
 #include "InumaruRush.h"
 #include "BossActions.h"
+#include "CalamityActions.h"
 #include "HisuiVolley.h"
 #include "ToyLib.h"
 #include "Field/OnigashimaScene.h"
@@ -56,7 +57,12 @@ void BindCombatSounds(toy::Application* app, toy::kit::Character& body, const to
         const auto roar = onitaiji::FindCombatMotion(*app->GetAssetManager(), data.model, "Roar");
         body.OnAttackActive().Connect([app, &body, roar](const toy::kit::AttackActiveEvent& event)
         {
-            const auto& cue = roar == event.clipIndex ? kRoar : kSlam;
+            const int special = body.GetInt("OniTaiji.CalamityAttack").value_or(0);
+            if (special == 1)
+            {
+                return;
+            }
+            const auto& cue = special == 2 ? kSealBreak : roar == event.clipIndex ? kRoar : kSlam;
             cue.PlayAt(app, body.GetPosition());
         });
     }
@@ -103,6 +109,7 @@ Application::Application() : GameApplication("OniTaiji", DisplayName, ProjectMou
     toy::kit::runtime::CharacterRegistry::AddModule("OniTaiji", onitaiji::RegisterInumaruRush);
     toy::kit::runtime::CharacterRegistry::AddModule("OniTaiji", onitaiji::RegisterBossActions);
     toy::kit::runtime::CharacterRegistry::AddModule("OniTaiji", onitaiji::RegisterHisuiVolley);
+    toy::kit::runtime::CharacterRegistry::AddModule("OniTaiji", onitaiji::RegisterCalamityActions);
     Register<onitaiji::Momotaro>();
 }
 
