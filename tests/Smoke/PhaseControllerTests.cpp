@@ -224,6 +224,18 @@ int main()
     CHECK(afterMemory.screen && afterMemory.screen->fadeIn > 0.f);
     CHECK(!afterMemory.events.empty() && afterMemory.events.front().startDelay);
     CHECK(afterMemory.screen->fadeIn <= *afterMemory.events.front().startDelay);
+    auto broken = villagePhases;
+    broken.phases.at("AfterSealMemory").screen.reset();
+    bool rejectedBlackout{};
+    try
+    {
+        broken.Validate();
+    }
+    catch (const std::invalid_argument& error)
+    {
+        rejectedBlackout = std::string(error.what()).find("SealMemoryFade -> AfterSealMemory") != std::string::npos;
+    }
+    CHECK(rejectedBlackout);
     const auto village = villagePhases.ProgressionOrder();
     CHECK((village == std::vector<std::string>{
         "Home", "FindShrine", "OldPromise", "HomeAgain", "Dusk", "InumaruRun", "BeyondShrine",

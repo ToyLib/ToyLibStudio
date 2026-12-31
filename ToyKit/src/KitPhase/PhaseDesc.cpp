@@ -163,6 +163,21 @@ void PhaseDesc::Validate() const
                 throw std::invalid_argument("invalid transition in " + id + " -> " + route.next);
             }
             route.when.Validate();
+            // 暗転したまま同一シーン内で遷移すると、次の画面演出まで黒が残る。
+            // シーン移動と、黒背景の章タイトルは対象外。
+            if (route.when.event == Events::Phase::ScreenFinished)
+            {
+                if (!phase.screen)
+                {
+                    throw std::invalid_argument("Missing screen for ScreenFinished in " + id);
+                }
+                const auto& next = phases.at(route.next).screen;
+                if (phase.screen->title.empty() && phase.screen->fadeIn == 0.f &&
+                    (!next || (next->title.empty() && next->fadeIn == 0.f)))
+                {
+                    throw std::invalid_argument("Missing fade-in after blackout: " + id + " -> " + route.next);
+                }
+            }
             if (!route.spawner.empty() && (route.objective.empty() || phase.Spawner(route.spawner) != SpawnerState::Once
                 || route.when.event != "Character.Died" || route.when.count != 1))
             {

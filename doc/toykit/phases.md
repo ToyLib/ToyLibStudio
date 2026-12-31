@@ -191,6 +191,8 @@ ScenePlacements::objectTypes は静的オブジェクトの配置 ID と定義 I
 
 Flow Designer のフェーズ環境で「画面演出」を上書きすると、開始時に `screen` の `fadeOut`（暗転まで）、`blackout`（黒画面）、`fadeIn`（再表示）、`hold`（表示維持）の順に進みます。単位は秒で、省略した時間は0です。会話中も環境の時計に従って進行します。タイトルなしでフェードインが0秒の場合は黒画面を維持するため、次のフェーズでフェードインを指定してください。
 
+この暗転を `Phase.ScreenFinished` で同じシーンの次のフェーズにつなぐときは、遷移先に正の `fadeIn` または章タイトルが必要です。`PhaseDesc::Validate()` は復帰設定がない場合に遷移元と遷移先を報告します。別シーンへの移動は対象外です。
+
 `title` に文字列を指定すると黒背景に中央揃えで表示します。`fontSize` は1〜256、`color` は0〜1のRGBです。演出が完了すると `Phase.ScreenFinished` が `sceneId` と `phaseId` を伴って一度だけ発行されます。[鬼退治の終幕](../../Game/OniTaiji/KitGear/Scenes/Ending/Phases.json) は同じイベントをフェーズ遷移とタイトルへの復帰に使い分けます。
 
 ### フェーズの直接開始と再挑戦
