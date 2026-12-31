@@ -4,6 +4,7 @@
 
 namespace onitaiji::sound
 {
+inline constexpr Cue kIslandRumble{"SE/Event/IslandRumble.wav", .65f};
 inline constexpr Cue kAppear{"SE/Peach/Appear.wav", .42f};
 inline constexpr Cue kGet{"SE/Peach/Get.wav", .56f};
 inline constexpr Cue kResonance{"SE/Peach/Resonance.wav", .58f};

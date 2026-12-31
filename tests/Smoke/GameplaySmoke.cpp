@@ -1,3 +1,4 @@
+#include "KitCore/Audio.h"
 #include "KitUI/DetailListActor.h"
 #include "KitCharacter/Behavior/StateGraphJson.h"
 #include "KitCharacter/Asset/CharacterAsset.h"
@@ -830,6 +831,13 @@ void CheckPlayerDesigner(toy::Application& app, bool draft)
     // 二振り目の振り音と命中音が対になり、命中前には後者を再生しない。
     const auto swingSound = app.GetAssetManager()->GetSoundEffect(toy::Mount::Definitions, "SE/Battle/SwordSwingLight.wav");
     const auto hitSound = app.GetAssetManager()->GetSoundEffect(toy::Mount::Definitions, "SE/Battle/SwordHitLight.wav");
+    toy::kit::PlaySE3D(nullptr, toy::Mount::Definitions, "SE/Battle/SwordSwingLight.wav", Vector3{});
+    if (std::getenv("TOY_TEST_AUDIO_LIFETIME"))
+    {
+        const auto refs = swingSound.use_count();
+        toy::kit::PlaySE3D(&app, toy::Mount::Definitions, "SE/Battle/SwordSwingLight.wav", origin);
+        CHECK(swingSound.use_count() == refs + 1);
+    }
     const auto swingRefs = swingSound.use_count();
     const auto hitRefs = hitSound.use_count();
     test.ProcessInput(slash);

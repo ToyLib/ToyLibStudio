@@ -18,10 +18,7 @@ struct Cue
 
     void PlayAt(toy::Application* app, const Vector3& position) const
     {
-        if (app && app->GetAudioSystem())
-        {
-            app->GetAudioSystem()->PlaySE3D(toy::Mount::Definitions, path, position, {.volume = volume});
-        }
+        toy::kit::PlaySE3D(app, toy::Mount::Definitions, path, position, {.volume = volume});
     }
 };
 

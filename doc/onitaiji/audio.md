@@ -63,3 +63,5 @@ FFmpeg の ebur128 で全曲を測定。音源の差し替え時は、通常曲�
 | Shrine/BlackMark・DarkMist・LanternOut | 清流の桃の印と木札の発見、祠の霧、石灯籠が一列ずつ消える瞬間 |
 | Event/MemoryEnter・MemoryExit | 清流、四人の誓い、黒い木札の回想に入るときと現代に戻るとき |
 | Event/TabletCrack・MasterVision | PeachResonance の crack 行の表示、師匠の幻影の出現と消失 |
+
+固定音と位置音はそれぞれ ToyKit の `PlaySE(app, mount, path, params)` と `PlaySE3D(app, mount, path, position, params)` を使う。どちらもアプリまたは音声システムがなければ再生を省略する。

@@ -1,5 +1,5 @@
 #include "VillageScene.h"
-#include "KitCore/Audio.h"
+#include "EventSound.h"
 #include "KitGameplay/MovementUtil.h"
 #include "Graphics/Mesh/PrimitiveComponent.h"
 #include "Utils/Log.h"
@@ -11,7 +11,7 @@ namespace onitaiji
 
 void VillageScene::PlayIslandRumble()
 {
-    toy::kit::PlaySE(GetApp(), toy::Mount::Definitions, "SE/Event/IslandRumble.wav", {.volume = .65f});
+    sound::kIslandRumble.Play(GetApp());
 }
 
 void VillageScene::ShowPillar(float rise)
