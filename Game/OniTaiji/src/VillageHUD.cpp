@@ -100,7 +100,16 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "GrandmotherHealed")
         {
-            return "師匠はお爺さんを連れて鬼ヶ島へ向かった";
+            return mNightView ? "黒い木札のひびから、青い光がこぼれる……" :
+                "師匠とお爺さんは鬼ヶ島へ　L2＋↑　雪原の桃で黒い木札の記憶を映そう";
+        }
+        if (phase == "TabletEcho" || phase == "SealMemory" || phase == "SealMemoryFade")
+        {
+            return {};
+        }
+        if (phase == "AfterSealMemory")
+        {
+            return "桃に宿した「あの子」の命……。";
         }
         if (phase == "RevisitLands")
         {

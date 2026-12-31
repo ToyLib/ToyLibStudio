@@ -224,7 +224,8 @@ int main()
         "AskElders", "OldFriends", "PeachSecret", "NightShrine", "Unseal", "Stele", "TouchStele",
         "FourOaths", "OathBreak", "AfterOath", "PromiseKept", "ShadowWarning", "ShadowBattle",
         "PeachLesson", "PeachPowers", "SealPurified", "BlackTablet", "TabletMemory", "EldersSilent",
-        "PillarRises", "IslandSeal", "SealRevealed", "RevisitLands", "SilentVillage", "GrandmotherFound", "GrandmotherHealed"}));
+        "PillarRises", "IslandSeal", "SealRevealed", "RevisitLands", "SilentVillage", "GrandmotherFound", "GrandmotherHealed",
+    "TabletEcho", "SealMemory", "SealMemoryFade", "AfterSealMemory"}));
 
     CheckDropPlan();
     {

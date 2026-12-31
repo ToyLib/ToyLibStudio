@@ -22,7 +22,7 @@ void VillageScene::DefineWorld()
         mProgress->ArriveHome();
         if (mProgress->GrandmotherHealed())
         {
-            SetInitialPhase("GrandmotherHealed");
+            SetInitialPhase(mProgress->SawSealMemory() ? "AfterSealMemory" : "GrandmotherHealed");
         }
         else
         {
@@ -74,7 +74,7 @@ void VillageScene::DefineWorld()
             }
             return;
         }
-        if (scenario == "VillageOath")
+        if (scenario == "VillageOath" || scenario == "SealMemory")
         {
             PlayOath(scenario);
             return;
@@ -185,6 +185,22 @@ void VillageScene::OnCharactersPlaced()
 void VillageScene::ProcessInput(const toy::InputState& input)
 {
     const auto& phase = Phases().Current();
+    if (phase == "GrandmotherHealed" && (mNightView || (input.Down(toy::Button::L2) &&
+        input.Pressed(toy::Button::DPadUp) && mPlayer && !mPlayer->IsDefeated() && mProgress->PeachPowersUnlocked())))
+    {
+        ProcessPlayerInput({}, false);
+        if (!mNightView)
+        {
+            CreateTablet();
+            InspectTablet();
+        }
+        return;
+    }
+    if (phase == "TabletEcho" || phase == "SealMemory" || phase == "SealMemoryFade")
+    {
+        ProcessPlayerInput({}, false);
+        return;
+    }
     if (mRecoveryTime || (phase == "GrandmotherFound" && input.Down(toy::Button::L2) &&
         input.Pressed(toy::Button::DPadLeft) && NearGrandmother()))
     {
@@ -271,7 +287,15 @@ void VillageScene::Update(float dt)
         UpdateTremor(dt);
         return;
     }
-    if (Phases().Current() == "BlackTablet")
+    if (Phases().Current() == "AfterSealMemory" && mNightView)
+    {
+        GetApp()->GetCameraManager()->CancelTemporaryView(mNightView);
+        mNightView = 0;
+        ShowOath(false);
+        mProgress->RecordSealMemory();
+        return;
+    }
+    if (Phases().Current() == "BlackTablet" || (Phases().Current() == "GrandmotherHealed" && mNightView))
     {
         UpdateTablet(dt);
         return;

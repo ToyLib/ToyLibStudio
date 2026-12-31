@@ -13,7 +13,8 @@ constexpr std::string_view kStory[]{
     "AskElders", "OldFriends", "PeachSecret", "NightShrine", "Unseal", "Stele", "TouchStele",
     "FourOaths", "OathBreak", "AfterOath", "PromiseKept", "ShadowWarning", "ShadowBattle",
     "PeachLesson", "PeachPowers", "SealPurified", "BlackTablet", "TabletMemory", "EldersSilent",
-    "PillarRises", "IslandSeal", "SealRevealed", "RevisitLands", "SilentVillage", "GrandmotherFound", "GrandmotherHealed"
+    "PillarRises", "IslandSeal", "SealRevealed", "RevisitLands", "SilentVillage", "GrandmotherFound", "GrandmotherHealed",
+    "TabletEcho", "SealMemory", "SealMemoryFade", "AfterSealMemory"
 };
 
 bool Reached(std::string_view phase, std::string_view checkpoint)
@@ -33,7 +34,11 @@ void VillageScene::PreparePhaseStart(const std::string& phase)
         {
             mProgress->Purify(guardian.id);
         }
-        if (phase == "GrandmotherHealed")
+        if (phase == "AfterSealMemory")
+        {
+            mProgress->RecordSealMemory();
+        }
+        if (Reached(phase, "GrandmotherHealed"))
         {
             mProgress->HealGrandmother();
         }
@@ -58,6 +63,11 @@ void VillageScene::RestoreVillage()
     if (Reached(phase, "SilentVillage"))
     {
         RestoreSilentVillage();
+        if (phase == "SealMemoryFade")
+        {
+            ShowOath(true);
+            HoldOath();
+        }
         return;
     }
     if (Reached(phase, "Dusk"))

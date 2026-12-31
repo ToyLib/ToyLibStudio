@@ -1,0 +1,184 @@
+{
+  "eventID": "SealMemory",
+  "start": "night",
+  "nodes": [
+    {
+      "id": "night",
+      "text": "黒い木札の記憶　――四人の誓いの前夜。\n鬼ヶ島の災いを封じた直後、村の祠にて。",
+      "camera": {
+        "position": "SealWide",
+        "lookAt": {
+          "actor": "YoungMaster",
+          "offset": [
+            2.5,
+            3.4,
+            2
+          ]
+        },
+        "duration": 0
+      },
+      "next": "quiet"
+    },
+    {
+      "id": "quiet",
+      "text": "……地鳴りが止まった。\n羅刹丸、これで島の底の封印は……。",
+      "camera": {
+        "position": "OathSword",
+        "lookAt": {
+          "actor": "YoungMaster",
+          "offset": [
+            0,
+            2.1,
+            4
+          ]
+        },
+        "duration": 0.55
+      },
+      "speaker": "若きお爺さん",
+      "next": "breath"
+    },
+    {
+      "id": "breath",
+      "text": "待って。この子が、さっきから泣かないの。\n……ねえ、手がこんなに冷たいよ。",
+      "camera": {
+        "position": "OathPin",
+        "lookAt": {
+          "actor": "YoungMaster",
+          "offset": [
+            5.1,
+            2.1,
+            4
+          ]
+        },
+        "duration": 0.55
+      },
+      "speaker": "若きお婆さん",
+      "next": "mark"
+    },
+    {
+      "id": "mark",
+      "text": "その手を見せてみろ。……黒い印か。\n封印は成った。だが、このままではあの子は助からぬぞ。",
+      "camera": {
+        "position": "OathOni",
+        "lookAt": {
+          "actor": "Rasetsumaru",
+          "offset": [
+            0,
+            6.5,
+            0
+          ]
+        },
+        "duration": 0.55
+      },
+      "speaker": "羅刹丸",
+      "next": "life"
+    },
+    {
+      "id": "life",
+      "text": "なら、俺の命を使え。\nこの札に、俺の名を刻めばいいんだろう。",
+      "camera": {
+        "position": "OathMaster",
+        "lookAt": {
+          "actor": "YoungMaster",
+          "offset": [
+            0,
+            2.4,
+            0
+          ]
+        },
+        "duration": 0.55
+      },
+      "speaker": "若き師匠",
+      "next": "price"
+    },
+    {
+      "id": "price",
+      "text": "いけないよ！　そんなことをしたら、あんたが……！",
+      "camera": {
+        "position": "OathPin",
+        "lookAt": {
+          "actor": "YoungMaster",
+          "offset": [
+            5.1,
+            2.1,
+            4
+          ]
+        },
+        "duration": 0.55
+      },
+      "speaker": "若きお婆さん",
+      "next": "grip"
+    },
+    {
+      "id": "grip",
+      "text": "……ほら、見てみろ。こんなに小さな手で、\nおぬしの指を握って、離そうとせんじゃないか。",
+      "camera": {
+        "position": "OathSword",
+        "lookAt": {
+          "actor": "YoungMaster",
+          "offset": [
+            0,
+            2.1,
+            4
+          ]
+        },
+        "duration": 0.55
+      },
+      "speaker": "若きお爺さん",
+      "next": "wait"
+    },
+    {
+      "id": "wait",
+      "text": "……待て。ひとつだけ、方法がある。",
+      "camera": {
+        "position": "OathOni",
+        "lookAt": {
+          "actor": "Rasetsumaru",
+          "offset": [
+            0,
+            6.5,
+            0
+          ]
+        },
+        "duration": 0.55
+      },
+      "speaker": "羅刹丸",
+      "next": "how"
+    },
+    {
+      "id": "how",
+      "text": "……教えてくれ、羅刹丸。",
+      "camera": {
+        "position": "OathMaster",
+        "lookAt": {
+          "actor": "YoungMaster",
+          "offset": [
+            0,
+            2.4,
+            0
+          ]
+        },
+        "duration": 0.55
+      },
+      "speaker": "若き師匠",
+      "next": "peach"
+    },
+    {
+      "id": "peach",
+      "text": "桃に宿すのだ。\n……あの子の命を。",
+      "camera": {
+        "position": "OathOni",
+        "lookAt": {
+          "actor": "Rasetsumaru",
+          "offset": [
+            0,
+            6.5,
+            0
+          ]
+        },
+        "duration": 0.55
+      },
+      "speaker": "羅刹丸"
+    }
+  ]
+}

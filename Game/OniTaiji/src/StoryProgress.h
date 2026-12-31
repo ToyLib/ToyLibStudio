@@ -44,8 +44,12 @@ public:
         mGrandmotherHealed = true;
     }
 
+    bool SawSealMemory() const { return mSawSealMemory; }
+    void RecordSealMemory() { mSawSealMemory = true; }
+
     void Clear()
     {
+        mSawSealMemory = false;
         mVillageClues.clear();
         mGrandmotherFound = false;
         mGrandmotherHealed = false;
@@ -62,6 +66,7 @@ private:
     std::set<std::string> mVillageClues{};
     bool mGrandmotherFound{};
     bool mGrandmotherHealed{};
+    bool mSawSealMemory{};
     bool mReturningHome{};
     bool mCanRevisit{};
     bool mSawRiverMemory{};

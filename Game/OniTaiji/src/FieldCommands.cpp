@@ -107,7 +107,7 @@ public:
 
     bool Held() const { return mHeld; }
 
-    void Paint(std::span<const float> powers, bool magicCooling)
+    void Paint(std::span<const float> powers, bool magicCooling, std::size_t firstPower)
     {
         const Vector3 gold{1.f, .81f, .39f};
         const Vector3 ink{.07f, .08f, .14f};
@@ -117,8 +117,9 @@ public:
         {
             auto& tile = mTiles[i];
             const auto& slot = kSlots[i];
-            const bool assigned = i >= 4 || i < powers.size();
-            const float seconds = i < powers.size() ? powers[i] : 0.f;
+            const bool power = i >= firstPower && i - firstPower < powers.size();
+            const bool assigned = i >= 4 || power;
+            const float seconds = power ? powers[i - firstPower] : 0.f;
             const bool cooling = seconds > 0 || (magicCooling && (slot.button == Button::X || slot.button == Button::Y));
             const bool selected = assigned && tile.pressed;
             const float alpha = assigned ? (mHeld || selected ? 1.f : .85f) : .48f;
@@ -182,7 +183,7 @@ void FieldScene::BindCommandBar()
             const auto& phase = Phases().Current();
             return mCommandBar->Held() || mPlayer->IsTargetLocked() || phase.starts_with("Wave") ||
                 phase == "Duel" || phase == "MidBoss" || phase == "ShadowBattle" ||
-                phase == "GrandmotherFound" || CanUsePeaches();
+                phase == "GrandmotherFound" || phase == "GrandmotherHealed" || CanUsePeaches();
         },
         [this](bool visible) { mCommandBar->Show(visible); });
 }
@@ -201,6 +202,7 @@ void FieldScene::UpdateCommandBar()
     {
         const auto mp = mPlayer->Resource("MP").lock();
         std::span<const float> powers;
+        std::size_t firstPower{};
         if (CanUsePeaches())
         {
             powers = mCooldowns;
@@ -209,7 +211,12 @@ void FieldScene::UpdateCommandBar()
         {
             powers = std::span{mCooldowns}.first<1>();
         }
-        mCommandBar->Paint(powers, mp && mp->cooldown.IsActive());
+        else if (Phases().Current() == "GrandmotherHealed")
+        {
+            firstPower = 1;
+            powers = std::span{mCooldowns}.subspan<1, 1>();
+        }
+        mCommandBar->Paint(powers, mp && mp->cooldown.IsActive(), firstPower);
     }
 }
 }

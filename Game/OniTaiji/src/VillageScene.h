@@ -16,7 +16,12 @@ public:
     {
     }
 
-    bool AllowsPause() const override { return !mRecoveryTime && FieldScene::AllowsPause(); }
+    bool AllowsPause() const override
+    {
+        const auto& phase = Phases().Current();
+        return !mRecoveryTime && !(phase == "GrandmotherHealed" && mNightView) &&
+            phase != "TabletEcho" && phase != "SealMemory" && phase != "SealMemoryFade" && FieldScene::AllowsPause();
+    }
     void Update(float dt) override;
     void ProcessInput(const toy::InputState& input) override;
 
@@ -57,9 +62,11 @@ private:
     Vector3 mGuardPosition{};
     float mMistTime{};
     int mDarkRows{-1};
+    void CreateTablet();
     void InspectTablet();
     void UpdateTablet(float dt);
     bool NearTablet() const;
+    toy::ActorHandle mMemoryLight;
     toy::ActorHandle mTablet;
     Vector3 mDropPosition{0, 0, -9.5f};
     float mTabletTime{};

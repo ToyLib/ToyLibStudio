@@ -388,6 +388,41 @@
       "npcs": {"FallenGrandmother": "Present"}
     },
     "GrandmotherHealed": {
+      "transitions": [
+        {"event": "OniTaiji.TabletResonated", "next": "TabletEcho"}
+      ],
+      "bgm": {"mode": "Stop"},
+      "time": {"hour": 19, "minute": 0},
+      "npcs": {"FallenGrandmother": "Present"}
+    },
+    "TabletEcho": {
+      "time": {"hour": 19, "minute": 0},
+      "npcs": {"FallenGrandmother": "Present"},
+      "screen": {"fadeOut": 0.55, "blackout": 0.3},
+      "transitions": [
+        {"event": "Phase.ScreenFinished", "filter": {"phaseId": "TabletEcho"}, "next": "SealMemory"}
+      ]
+    },
+    "SealMemory": {
+      "time": {"hour": 23, "minute": 0},
+      "npcs": {"FallenGrandmother": "Present", "YoungMaster": "Present", "Rasetsumaru": "Present", "YoungGrandfather": "Present", "YoungGrandmother": "Present"},
+      "screen": {"fadeIn": 0.8},
+      "events": [
+        {"trigger": "PhaseStart", "scenario": "SealMemory", "delay": 0.05}
+      ],
+      "transitions": [
+        {"event": "Scenario.Finished", "filter": {"eventID": "SealMemory"}, "next": "SealMemoryFade"}
+      ]
+    },
+    "SealMemoryFade": {
+      "time": {"hour": 23, "minute": 0},
+      "npcs": {"FallenGrandmother": "Present", "YoungMaster": "Present", "Rasetsumaru": "Present", "YoungGrandfather": "Present", "YoungGrandmother": "Present"},
+      "screen": {"fadeOut": 0.45, "blackout": 0.45},
+      "transitions": [
+        {"event": "Phase.ScreenFinished", "filter": {"phaseId": "SealMemoryFade"}, "next": "AfterSealMemory"}
+      ]
+    },
+    "AfterSealMemory": {
       "bgm": {"mode": "Stop"},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present"}

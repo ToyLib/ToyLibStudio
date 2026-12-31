@@ -265,13 +265,15 @@ int main(int argc, char** argv)
                 }
                 if (id == "Village")
                 {
-                    const bool healed = phase == "GrandmotherHealed";
+                    const bool healed = phase == "GrandmotherHealed" || phase == "TabletEcho" ||
+                        phase == "SealMemory" || phase == "SealMemoryFade" || phase == "AfterSealMemory";
                     const bool silent = phase == "SilentVillage" || phase == "GrandmotherFound" || healed;
                     if (silent)
                     {
                         CHECK(app.Progress().AllPurified() && app.Progress().CanRevisit());
                         CHECK(app.Progress().GrandmotherFound() == (phase == "GrandmotherFound" || healed));
                         CHECK(app.Progress().GrandmotherHealed() == healed);
+                        CHECK(app.Progress().SawSealMemory() == (phase == "AfterSealMemory"));
                         CHECK(scene->PlacedPrefab("FallenGrandmother").Resolve());
                     }
                     const bool castDog = phase == "IslandSeal" || phase == "SealRevealed" || phase == "RevisitLands";
@@ -1509,7 +1511,8 @@ int main(int argc, char** argv)
                 ready();
                 CHECK(flow.CurrentRegisteredID() == destination);
                 auto* scene = flow.CurrentScene();
-                const auto home = app.Progress().GrandmotherHealed() ? "GrandmotherHealed" :
+                const auto home = app.Progress().SawSealMemory() ? "AfterSealMemory" :
+                    app.Progress().GrandmotherHealed() ? "GrandmotherHealed" :
                     app.Progress().GrandmotherFound() ? "GrandmotherFound" :
                     (app.Progress().AllPurified() ? "SilentVillage" : "RevisitLands");
                 CHECK(scene->Phases().Current() == (destination == "Village" ? home : "Revisit"));
@@ -1591,10 +1594,42 @@ int main(int argc, char** argv)
                         }
                         step();
                     }
-                    CHECK(app.Progress().GrandmotherHealed() && scene->Phases().Current() == "GrandmotherHealed");
+                    CHECK(app.Progress().GrandmotherHealed());
+                    if (!app.Progress().SawSealMemory())
+                    {
+                        CHECK(scene->Phases().Current() == "GrandmotherHealed");
+                        scene->Hud().UpdateValues();
+                        CHECK(scene->Hud().Text("Objective")->GetText().find("L2＋↑") != std::string::npos);
+                        step(toy::InputState::FromPressed({toy::Button::DPadUp}));
+                        CHECK(!app.GetCameraManager()->HasTemporaryView());
+                        usePower(toy::Button::DPadUp);
+                        CHECK(app.GetCameraManager()->HasTemporaryView() && !scene->AllowsPause());
+                        for (int frame = 0; frame < 240 && !ui->IsGamePaused(); ++frame)
+                        {
+                            step();
+                        }
+                        CHECK(ui->IsGamePaused() && scene->Phases().Current() == "SealMemory");
+                        CHECK(scene->GetPostEffect().Current().stage0.type == toy::PostEffectType::Sepia);
+                        for (const auto* role : {"YoungMaster", "Rasetsumaru", "YoungGrandfather", "YoungGrandmother"})
+                        {
+                            CHECK(scene->PlacedPrefab(role).Resolve());
+                        }
+                        for (int frame = 0; frame < 300 && ui->IsGamePaused(); ++frame)
+                        {
+                            confirm();
+                        }
+                        for (int frame = 0; frame < 120; ++frame)
+                        {
+                            step();
+                        }
+                    }
+                    CHECK(app.Progress().SawSealMemory() && scene->Phases().Current() == "AfterSealMemory");
+                    CHECK(!scene->GetPostEffect().HasPostEffectOverride() && scene->AllowsPause());
+                    CHECK(!scene->PlacedPrefab("YoungMaster").Resolve());
                     CHECK(!app.GetCameraManager()->HasTemporaryView() && app.Items().Count("Peach") == 3);
-                    scene->Hud().UpdateValues();
-                    CHECK(scene->Hud().Text("Objective")->GetText().find("鬼ヶ島") != std::string::npos);
+                    CHECK(app.GetTimeOfDaySystem()->GetHour() == 19);
+                    usePower(toy::Button::DPadUp);
+                    CHECK(!app.GetCameraManager()->HasTemporaryView());
                 }
                 if (destination != "Village")
                 {

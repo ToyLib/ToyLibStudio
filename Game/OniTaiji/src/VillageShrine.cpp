@@ -223,7 +223,35 @@ void VillageScene::ShowOath(bool past)
     mPlayer->SetVisible(!past);
     PlacedPrefab("OathStele").Resolve()->SetVisible(!past);
     auto* shrine = PlacedActor("PeachShrine").Resolve();
-    shrine->GetComponent<toy::PointLightComponent>()->SetEnabled(!past);
+    if (auto* light = shrine->GetComponent<toy::PointLightComponent>())
+    {
+        light->SetEnabled(!past);
+    }
+    if (mProgress->GrandmotherHealed())
+    {
+        for (const auto* id : {"FallenGrandmother", "VillageGuard"})
+        {
+            if (auto* actor = PlacedPrefab(id).Resolve())
+            {
+                actor->SetVisible(!past);
+            }
+        }
+        ShowPillar(past ? 0.f : 1.f);
+        if (past)
+        {
+            auto* lamp = CreateActor<toy::Actor>();
+            mMemoryLight = lamp->GetHandle();
+            lamp->SetPosition(shrine->GetPosition() + Vector3(0, 3.f, 9.f));
+            auto* light = lamp->CreateComponent<toy::PointLightComponent>();
+            light->SetColor(Vector3(1.f, .81f, .58f));
+            light->SetRadius(11.f);
+            light->SetIntensity(3.5f);
+        }
+        else if (auto* lamp = mMemoryLight.Resolve())
+        {
+            lamp->DestroyActor();
+        }
+    }
     if (past)
     {
         toy::PostEffectDesc memory{};
@@ -255,13 +283,23 @@ void VillageScene::HoldOath()
 
 void VillageScene::PlayOath(const std::string& scenario)
 {
+    if (scenario == "SealMemory" && mNightView)
+    {
+        GetApp()->GetCameraManager()->CancelTemporaryView(mNightView);
+        mNightView = 0;
+        if (auto* tag = mTablet.Resolve())
+        {
+            tag->DestroyActor();
+        }
+    }
     const auto master = PlacedPrefab("YoungMaster");
     const auto oni = PlacedPrefab("Rasetsumaru");
     const auto* eye = FindMarker("OathMaster");
     auto* shrine = PlacedActor("PeachShrine").Resolve();
     if (!mPlayer || !Dialogue() || !eye || !master.Resolve() || !oni.Resolve() ||
         !PlacedPrefab("YoungGrandfather").Resolve() || !PlacedPrefab("YoungGrandmother").Resolve() ||
-        !PlacedPrefab("OathStele").Resolve() || !shrine || !shrine->GetComponent<toy::PointLightComponent>())
+        !PlacedPrefab("OathStele").Resolve() || !shrine ||
+        (scenario == "VillageOath" && !shrine->GetComponent<toy::PointLightComponent>()))
     {
         toy::LogError("Village: missing oath cast or shrine");
         RequestChange("Title");
