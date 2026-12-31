@@ -42,7 +42,7 @@ void OnigashimaScene::UpdateHandMark(float dt)
         if (surge)
         {
             sound::kBlackMark.Play(GetApp());
-            mIslandView = camera->BeginTemporaryView(palm + Vector3(.6f, .5f, -2.5f), palm, 0.f);
+            mIslandView = camera->BeginTemporaryView(palm + Vector3(.6f, .5f, -2.5f), palm, .55f);
         }
         else
         {
@@ -103,7 +103,7 @@ void OnigashimaScene::UpdateHandMark(float dt)
             master->PlayAnimationOnce(mInspectArm, mMasterIdle);
             sound::kBlackMark.Play(GetApp());
             const auto focus = Vector3::Lerp(hero, beside, .5f) + Vector3(0, 1.75f, 0);
-            mIslandView = camera->BeginTemporaryView(focus + Vector3(-3, 1, -4), focus, .25f);
+            mIslandView = camera->BeginTemporaryView(focus + Vector3(-3, 1, -4), focus, .5f);
         }
         mOfferTime += dt;
         // 影が師匠の胸に届く寸前で、桃太郎が引き戻す。

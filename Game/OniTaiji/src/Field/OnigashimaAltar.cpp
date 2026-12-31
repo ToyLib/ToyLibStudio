@@ -29,10 +29,10 @@ void OnigashimaScene::DefineWorld()
         const bool spirit = farewell || scenario == "SpiritReunion" || scenario == "MarkSurge";
         const char* partner = spirit ? "RasetsumaruSpirit" :
             (scenario == "FinalChallenge" || scenario == "AcceptShadow") ? "Magakage" : "AltarMaster";
-        if (mIslandView && (scenario == "ShareDumpling" || spirit || scenario == "MasterSacrifice" || scenario == "AcceptShadow"))
+        if (mIslandView && (scenario == "ShareDumpling" || spirit || scenario == "MasterSacrifice" ||
+                            scenario == "AcceptShadow" || scenario == "FinalChallenge"))
         {
-            GetApp()->GetCameraManager()->CancelTemporaryView(mIslandView);
-            mIslandView = 0;
+            HoldCutsceneView(mIslandView);
         }
         if (!mPlayer)
         {

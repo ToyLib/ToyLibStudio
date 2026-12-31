@@ -63,7 +63,7 @@ void OnigashimaScene::UpdateFarewell(float dt)
         }
         const auto focus = left + (gone ? Vector3(.45f, 1.75f, 0) : Vector3(2, 1.85f, 0));
         const auto eye = focus + (gone ? Vector3(2, .35f, 4) : Vector3(0, .75f, 7));
-        mIslandView = camera->BeginTemporaryView(eye, focus, 0.f);
+        mIslandView = camera->BeginTemporaryView(eye, focus, .65f);
     }
     auto* hero = mPlayer->GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>();
     HoldPose(*hero, "Armature_RPG|sheathe", 1.92f);
@@ -77,8 +77,7 @@ void OnigashimaScene::UpdateFarewell(float dt)
         mFarewellTime += dt;
         if (mFarewellTime >= 3.6f)
         {
-            camera->CancelTemporaryView(mIslandView);
-            mIslandView = 0;
+            HoldCutsceneView(mIslandView);
             EmitSignal("OniTaiji.OfferDumpling");
         }
         return;
@@ -268,7 +267,7 @@ void OnigashimaScene::UpdateMercy(float dt)
         mShadowOrigin = shadow->GetPosition();
         PlaceSpectators();
         const auto focus = mCalamityLanding + Vector3(0, 1.85f, 6);
-        mIslandView = camera->BeginTemporaryView(focus + Vector3(6.8f, .6f, -.6f), focus, raising ? .45f : 0.f);
+        mIslandView = camera->BeginTemporaryView(focus + Vector3(6.8f, .6f, -.6f), focus, raising ? .75f : 0.f);
     }
     camera->UpdateTemporaryView(mIslandView, dt);
     constexpr float kRaiseDuration = 1.8f;
@@ -312,8 +311,7 @@ void OnigashimaScene::UpdateMercy(float dt)
         }
         if (mReleaseTime >= 6.6f)
         {
-            camera->CancelTemporaryView(mIslandView);
-            mIslandView = 0;
+            HoldCutsceneView(mIslandView);
             EmitSignal("OniTaiji.MarkCleared");
             return;
         }

@@ -21,9 +21,9 @@ void VillageScene::UpdateMorning(float dt)
         if (mDeparture.mView)
         {
             const auto state = GetApp()->GetCameraManager()->UpdateTemporaryView(mDeparture.mView, dt);
-            if (state == toy::CameraManager::ViewState::Restored || state == toy::CameraManager::ViewState::Inactive)
+            if (state == toy::CameraManager::ViewState::Holding || state == toy::CameraManager::ViewState::Inactive)
             {
-                mDeparture.mView = 0;
+                HoldCutsceneView(mDeparture.mView);
             }
         }
         CheckRiverPath();
@@ -124,13 +124,16 @@ void VillageScene::UpdateMorning(float dt)
             mPlayer->PlayAnimation(player->second.data.ResolvePlayerMotions().idle);
         }
         toy::kit::FaceTowardPointXZ(*mPlayer, hero - Vector3(0, 0, 1));
+        // 見送り前の集合位置には戻らず、散策開始時の視点に直接つなぐ。
+        const auto eye = hero + Vector3(0, 4, 7);
+        const auto target = hero + Vector3(0, 1, 0);
         if (auto* orbit = mPlayer->GetOrbitCamera())
         {
-            orbit->InheritView(hero + Vector3(0, 4, 7), hero + Vector3(0, 1, 0));
+            orbit->InheritView(eye, target);
         }
         if (mDeparture.mView)
         {
-            camera->ReturnTemporaryView(mDeparture.mView, 1.f);
+            camera->RetargetTemporaryView(mDeparture.mView, eye, target, 1.f);
         }
         mWalkReady = true;
         return;

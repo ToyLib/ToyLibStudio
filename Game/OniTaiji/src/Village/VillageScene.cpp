@@ -129,8 +129,7 @@ void VillageScene::DefineWorld()
         {
             if (mDeparture.mView)
             {
-                GetApp()->GetCameraManager()->CancelTemporaryView(mDeparture.mView);
-                mDeparture.mView = 0;
+                HoldCutsceneView(mDeparture.mView);
             }
             if (!Dialogue() || !Dialogue()->PlaySolo(scenario, {"Momotaro", mPlayer->GetTargetHandle()}))
             {
@@ -142,8 +141,7 @@ void VillageScene::DefineWorld()
         {
             if (mDeparture.mView)
             {
-                GetApp()->GetCameraManager()->CancelTemporaryView(mDeparture.mView);
-                mDeparture.mView = 0;
+                HoldCutsceneView(mDeparture.mView);
             }
             const bool morning = scenario == "UntilNextTime";
             const char* partner = morning ? kDog : "ReturningMaster";
@@ -172,8 +170,7 @@ void VillageScene::DefineWorld()
         {
             if (mDeparture.mView)
             {
-                GetApp()->GetCameraManager()->CancelTemporaryView(mDeparture.mView);
-                mDeparture.mView = 0;
+                HoldCutsceneView(mDeparture.mView);
             }
             const bool welcome = scenario == "VillageWelcome";
             const auto first = welcome ? mPlayer->GetTargetHandle() : PlacedPrefab("ReturningMaster");

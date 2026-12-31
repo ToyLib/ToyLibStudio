@@ -355,7 +355,7 @@ void RiverScene::UpdateCradle(float dt)
         Hud().ShowGaugeWhen("BossHP", [] { return false; });
         mFruitScale = fruit->GetScale();
         fruit->GetComponent<toy::MeshComponent>()->SetVisible(true);
-        mPeachView = camera->BeginTemporaryView(mShallows + Vector3(5.8f, 2.5f, 2.9f), mShallows + Vector3(0, .55f, 0), 0.f);
+        mPeachView = camera->BeginTemporaryView(mShallows + Vector3(5.8f, 2.5f, 2.9f), mShallows + Vector3(0, .55f, 0), .9f);
         // 桃の寄りの間に、岸の中央へ立ち位置をそろえる。
         mPlayer->SetPosition(bank);
         toy::kit::FaceTowardPointXZ(*mPlayer, mShallows);

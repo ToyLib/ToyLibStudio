@@ -82,8 +82,11 @@ void OnigashimaScene::UpdateSpirit(float dt, float opacity)
             RallyGuardians();
             sound::kGlow.Play(GetApp());
             PlayParticle("PeachLife", origin + Vector3(0, 2, 0), 2.f);
-            mIslandView = camera->BeginTemporaryView(origin + Vector3(5, 4, 8),
-                                                     origin + Vector3(0, 2, 0), 0.f);
+            if (!mIslandView)
+            {
+                mIslandView = camera->BeginTemporaryView(origin + Vector3(5, 4, 8),
+                                                         origin + Vector3(0, 2, 0), 0.f);
+            }
         }
         else
         {
@@ -134,6 +137,7 @@ void OnigashimaScene::UpdateCore(float dt)
         sound::kBlackMark.Play(GetApp());
         mIslandView = camera->BeginTemporaryView(mCoreStart + Vector3(4, 2, 8), mCoreStart, .45f);
     }
+    const float previousExpose = mExposeTime;
     mExposeTime += dt;
     auto point = center;
     if (expose)
@@ -141,7 +145,12 @@ void OnigashimaScene::UpdateCore(float dt)
         const float t = std::clamp((mExposeTime - .65f) / 2.3f, 0.f, 1.f);
         point = Vector3::Lerp(mCoreStart, center, t * t * (3.f - 2.f * t));
         point.y += 7.f * t * (1.f - t);
-        if (mExposeTime >= .5f)
+        // 核が静止してから操作用のカメラへ引き、復帰中は追尾を止める。
+        if (previousExpose < 3.f && mExposeTime >= 3.f)
+        {
+            camera->ReturnTemporaryView(mIslandView, .75f);
+        }
+        else if (mExposeTime >= .5f && mExposeTime < 3.f)
         {
             camera->RetargetTemporaryView(mIslandView, point + Vector3(4, 2, 8), point, 0.f);
         }
@@ -170,14 +179,13 @@ void OnigashimaScene::UpdateCore(float dt)
         PlayParticle("PeachPurify", center, 2.5f);
         PlayParticle("PeachLife", center, 1.6f);
     }
-    if (mIslandView)
+    if (mIslandView && camera->UpdateTemporaryView(mIslandView, dt) == toy::CameraManager::ViewState::Restored)
     {
-        camera->UpdateTemporaryView(mIslandView, dt);
-    }
-    if ((expose && mExposeTime >= 3.8f) || mCleanseTime >= 4.f)
-    {
-        camera->CancelTemporaryView(mIslandView);
         mIslandView = 0;
+    }
+    if ((expose && mExposeTime >= 3.8f && !mIslandView) || mCleanseTime >= 4.f)
+    {
+        // 浄化の構図はそのまま羅刹丸の出現へ引き継ぐ。
         toy::kit::FaceTowardPointXZ(*mPlayer, center);
         EmitSignal(expose ? "OniTaiji.CoreExposed" : "OniTaiji.CorePurified");
     }

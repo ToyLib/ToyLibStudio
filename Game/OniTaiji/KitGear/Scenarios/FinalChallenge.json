@@ -12,7 +12,7 @@
           "actor": "Magakage",
           "marker": "Camera"
         },
-        "duration": 0
+        "duration": 0.55
       },
       "next": "echo"
     },

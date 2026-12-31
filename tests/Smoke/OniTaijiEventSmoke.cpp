@@ -265,6 +265,10 @@ int main(int argc, char** argv)
     auto* ui = app.GetUIStack();
     // 本編と同じ順に入力、イベント配送、接地判定、UI 更新を進める。
     float stepTime = .05f;
+    const bool checkEndingCamera = mode == "--dawn" || mode == "--coast-combat" || mode == "--mercy";
+    std::string lastPhase;
+    Vector3 lastEye{};
+    int shotFrames{};
     auto step = [&](toy::InputState input = {}) {
         const bool captured = ui->ProcessInput(input);
         if (!captured) flow.ProcessInput(input);
@@ -272,6 +276,28 @@ int main(int argc, char** argv)
         if (!ui->IsGamePaused()) app.GetPhysWorld()->Step();
         actors->Update(stepTime,ui->IsGamePaused());
         actors->Finalize();
+        if (checkEndingCamera && flow.IsSceneReady() && flow.CurrentScene())
+        {
+            const auto& phase = flow.CurrentScene()->Phases().Current();
+            const auto eye = app.GetRenderer()->GetCameraPosition();
+            // 会話終了と次の演出開始の間に、操作用の遠景が一瞬でも入ったら検出する。
+            if (phase != lastPhase)
+            {
+                const bool continuous = phase == "IslandAltarCoreMark" || phase == "IslandAltarCoreOffer" ||
+                    phase == "IslandAltarCoreShadowRise" || phase == "IslandAltarFinalBattle" ||
+                    phase == "IslandAltarMercyFarewell" || phase == "IslandAltarMercyFarewellGift" ||
+                    phase == "IslandAltarMercyFarewellHome" || phase == "VillageReturnFriends" ||
+                    phase == "VillageReturnPorchEnd" || phase == "RiverMorningCradle";
+                shotFrames = continuous ? 2 : 0;
+            }
+            if (shotFrames > 0)
+            {
+                CHECK((eye - lastEye).Length() < 3.f);
+                --shotFrames;
+            }
+            lastPhase = phase;
+            lastEye = eye;
+        }
     };
     auto ready = [&] {
         for (int i = 0; i < static_cast<int>(6.f / stepTime) && !flow.IsSceneReady(); ++i) step();

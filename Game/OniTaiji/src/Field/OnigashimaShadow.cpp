@@ -84,7 +84,7 @@ void OnigashimaScene::UpdateShadowRise(float dt)
             sound::kDarkMist.Play(GetApp());
             PlayParticle("ShadowBurst", hero, .28f);
             mIslandView = camera->BeginTemporaryView(hero + Vector3(-2, 6, 1),
-                                                     hero - Vector3(0, 0, 1.6f), .3f);
+                                                     hero - Vector3(0, 0, 1.6f), .55f);
         }
     }
     const float before = mShadowTime;
@@ -124,15 +124,14 @@ void OnigashimaScene::UpdateShadowRise(float dt)
     }
     if (before < 6.7f && mShadowTime >= 6.7f)
     {
-        const auto center = Vector3::Lerp(hero, mShadowTarget, .5f);
-        camera->RetargetTemporaryView(mIslandView, center + Vector3(-9, 3.4f, 1),
-                                      center + Vector3(0, 1.45f, 0), .65f);
+        // 会話の引きも戦闘開始時も、桃太郎の背後から同じ構図でつなぐ。
+        camera->RetargetTemporaryView(mIslandView, hero + Vector3(0, 6, 9),
+                                      hero + Vector3(0, 1, -5), 1.65f);
     }
     camera->UpdateTemporaryView(mIslandView, dt);
     if (mShadowTime >= kEnd)
     {
-        camera->CancelTemporaryView(mIslandView);
-        mIslandView = 0;
+        // 対峙した構図を会話開始まで維持する。
         EmitSignal("OniTaiji.ShadowRisen");
     }
 }

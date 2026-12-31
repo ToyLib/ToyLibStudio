@@ -234,7 +234,7 @@ void VillageScene::UpdateFinale(float dt)
     {
         if (entered)
         {
-            shot(center + Vector3(0, .44f, 1.32f), center + Vector3(0, .18f, 0), 0.f);
+            shot(center + Vector3(0, .44f, 1.32f), center + Vector3(0, .18f, 0), .8f);
         }
         if (crossed(4.5f))
         {
@@ -251,7 +251,7 @@ void VillageScene::UpdateFinale(float dt)
     }
     if (crying && entered)
     {
-        shot(Vector3(0, 2.24f, 5.62f), Vector3(0, 2.08f, 3.55f), 0.f);
+        shot(Vector3(0, 2.24f, 5.62f), Vector3(0, 2.08f, 3.55f), .8f);
     }
     if (embracing && entered)
     {
@@ -340,7 +340,7 @@ void VillageScene::UpdateFinale(float dt)
         if (entered)
         {
             master->PlayAnimation(mTeacherWalk);
-            shot(Vector3(5, 3.4f, 1.f), Vector3(-1, 1.5f, 3.5f), 0.f);
+            shot(Vector3(5, 3.4f, 1.f), Vector3(-1, 1.5f, 3.5f), .8f);
         }
         if (crossed(3.6f))
         {
@@ -372,7 +372,7 @@ void VillageScene::UpdateFinale(float dt)
             }
             master->SetPosition(Vector3(-1.85f, 0, 3));
             toy::kit::FaceTowardPointXZ(*master, position);
-            shot(Vector3(4.7f, 3.9f, 1.3f), Vector3(-.45f, 1.6f, 4), 0.f);
+            shot(Vector3(4.7f, 3.9f, 1.3f), Vector3(-.45f, 1.6f, 4), .8f);
         }
         if (crossed(13.4f))
         {
