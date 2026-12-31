@@ -246,7 +246,8 @@ int main()
     "TabletEcho", "SealMemory", "SealMemoryFade", "AfterSealMemory", "VillageWave1", "FirstWaveCleared",
     "VillageWave2WestMist", "VillageWave2West", "VillageWave2EastMist", "VillageWave2East", "SecondWaveCleared",
     "VillageWave3", "VillageWave3Purified", "ThirdWaveCleared", "VillageWaveBoss", "ShadowOniDefeated",
-    "VisionFades", "ActEnd", "VillageDawn", "VillageCoastRoad", "VillageDeparture", "VillageReturn", "VillageReturnFriends", "VillageReturnRest", "VillageReturnSupper"}));
+    "VisionFades", "ActEnd", "VillageDawn", "VillageCoastRoad", "VillageDeparture", "VillageReturn", "VillageReturnFriends", "VillageReturnRest", "VillageReturnSupper",
+    "VillageReturnSupperFade", "VillageReturnPorch", "VillageReturnPorchEnd"}));
 
     CheckDropPlan();
     {

@@ -52,7 +52,27 @@
       "screen": {"fadeIn": 0.9},
       "time": {"hour": 18, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.13, "fadeInSec": 2.0},
-      "npcs": {"Grandfather": "Present", "Grandmother": "Present", "ReturningMaster": "Present"}
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present", "ReturningMaster": "Present"},
+      "transitions": [{"event": "OniTaiji.SupperOver", "next": "VillageReturnSupperFade"}]
+    },
+    "VillageReturnSupperFade": {
+      "screen": {"fadeOut": 1.6, "blackout": 0.55},
+      "time": {"hour": 18, "minute": 0},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present", "ReturningMaster": "Present"},
+      "transitions": [{"event": "Phase.ScreenFinished", "filter": {"phaseId": "VillageReturnSupperFade"}, "next": "VillageReturnPorch"}]
+    },
+    "VillageReturnPorch": {
+      "screen": {"fadeIn": 1.4},
+      "time": {"hour": 21, "minute": 0},
+      "bgm": {"mode": "Stop"},
+      "npcs": {"ReturningMaster": "Present"},
+      "events": [{"trigger": "PhaseStart", "scenario": "FinalLesson", "delay": 2.5}],
+      "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "FinalLesson"}, "next": "VillageReturnPorchEnd"}]
+    },
+    "VillageReturnPorchEnd": {
+      "time": {"hour": 21, "minute": 0},
+      "bgm": {"mode": "Stop"},
+      "npcs": {"ReturningMaster": "Present"}
     },
     "Home": {
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.13, "fadeInSec": 1.0},

@@ -1,6 +1,7 @@
 #include "../Audio/EventSound.h"
 #include "../Audio/CombatSound.h"
 #include "VillageScene.h"
+#include "KitCharacter/CharacterRuntime.h"
 #include "Utils/Log.h"
 #include "Engine/Core/Application.h"
 #include "KitGameplay/MovementUtil.h"
@@ -109,6 +110,27 @@ void VillageScene::DefineWorld()
     });
     SetPhaseScenarioPlayer([this](const std::string& scenario)
     {
+        if (scenario == "FinalLesson")
+        {
+            if (mDeparture.mView)
+            {
+                GetApp()->GetCameraManager()->CancelTemporaryView(mDeparture.mView);
+                mDeparture.mView = 0;
+            }
+            if (!Dialogue() || !Dialogue()->Play(scenario, {"ReturningMaster", PlacedPrefab("ReturningMaster")},
+                {"Momotaro", mPlayer->GetTargetHandle()}, {},
+                {.sideDistance = 6.3f, .towardFirst = 0.f, .eyeHeight = 1.65f, .targetHeight = 1.6f}))
+            {
+                toy::LogError("Village: cannot play FinalLesson");
+                RequestChange("Title");
+                return;
+            }
+            mLessonStarted = true;
+            PlayerRuntime()->SetDialogue(true);
+            mPlayer->SetDialogueMotionEnabled(true);
+            HoldSheathedPose();
+            return;
+        }
         if (scenario == "VillageWelcome" || scenario == "FriendsAtHome")
         {
             if (mDeparture.mView)

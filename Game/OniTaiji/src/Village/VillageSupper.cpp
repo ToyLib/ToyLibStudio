@@ -47,6 +47,36 @@ std::string VillageScene::SupperLine() const
     return mSupperTime < 26.5f ? "お婆さん「ふふっ。なんでもないよ。」" : "";
 }
 
+void VillageScene::HideStatus()
+{
+    for (const auto* id : {"PlayerHP", "PlayerMP", "MagicCooldown", "InumaruHP", "HisuiHP", "SarukichiHP"})
+    {
+        Hud().ShowGaugeWhen(id, [] { return false; });
+    }
+    if (auto* panel = Hud().Panel("PlayerStatus"))
+    {
+        panel->SetAlpha(0.f);
+    }
+}
+
+void VillageScene::HoldSheathedPose()
+{
+    auto* skin = mPlayer->GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>();
+    if (auto* motion = skin ? skin->Animation() : nullptr)
+    {
+        const int clip = motion->Find("Armature_RPG|sheathe");
+        if (clip >= 0)
+        {
+            if (motion->CurrentClip() != clip)
+            {
+                motion->Play(clip);
+            }
+            motion->Pause();
+            motion->Seek(1.92f);
+        }
+    }
+}
+
 void VillageScene::UpdateSupper(float dt)
 {
     auto* camera = GetApp()->GetCameraManager();
@@ -79,14 +109,7 @@ void VillageScene::UpdateSupper(float dt)
     // F9 直接開始時にも HUD のバインドが終わった最初のフレームで隠す。
     if (mSupperTime == 0.f && dt > 0.f)
     {
-        for (const auto* id : {"PlayerHP", "PlayerMP", "MagicCooldown", "InumaruHP", "HisuiHP", "SarukichiHP"})
-        {
-            Hud().ShowGaugeWhen(id, [] { return false; });
-        }
-        if (auto* panel = Hud().Panel("PlayerStatus"))
-        {
-            panel->SetAlpha(0.f);
-        }
+        HideStatus();
     }
 
     // 正面の一席だけを空け、仲間の追従中もそれぞれの椀の前に留める。
@@ -116,23 +139,10 @@ void VillageScene::UpdateSupper(float dt)
     seat(PlacedPrefab("VillageSarukichi").Resolve(), 2.4f, 2.4f);
 
     // 食卓では刀を抜かず、鬼ヶ島で納刀した姿を保つ。
-    auto* skin = mPlayer->GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>();
-    if (auto* motion = skin ? skin->Animation() : nullptr)
-    {
-        const int clip = motion->Find("Armature_RPG|sheathe");
-        if (clip >= 0)
-        {
-            if (motion->CurrentClip() != clip)
-            {
-                motion->Play(clip);
-            }
-            motion->Pause();
-            motion->Seek(1.92f);
-        }
-    }
+    HoldSheathedPose();
 
     const float before = mSupperTime;
-    mSupperTime = std::min(30.f, mSupperTime + dt);
+    mSupperTime = std::min(32.f, mSupperTime + dt);
     if (before < 3.6f && mSupperTime >= 3.6f)
     {
         camera->RetargetTemporaryView(mDeparture.mView, bowl + Vector3(.65f, 1.45f, 2.45f),
@@ -186,7 +196,14 @@ void VillageScene::UpdateSupper(float dt)
     }
     if (before < 27.f && mSupperTime >= 27.f)
     {
-        PlayParticle("BowlSteam", bowl + Vector3(0, .59f, 0));
+        if (auto* steam = PlayParticle("BowlSteam", bowl + Vector3(0, .59f, 0)))
+        {
+            mSteam = steam->GetHandle();
+        }
+    }
+    if (before < 32.f && mSupperTime >= 32.f && Phases().Current() == "VillageReturnSupper")
+    {
+        EmitSignal("OniTaiji.SupperOver");
     }
     camera->UpdateTemporaryView(mDeparture.mView, dt);
 }

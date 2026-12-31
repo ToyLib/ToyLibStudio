@@ -327,8 +327,18 @@ int main(int argc, char** argv)
     auto checkReturn = [&](auto* village)
     {
         CHECK(village->Phases().Current().starts_with("VillageReturn") && app.Progress().ReturnedFromIsland());
-        CHECK(app.Items().Count("Kibidango") == 5 && village->PartyMembers().size() == 4);
-        const bool supper = village->Phases().Current() == "VillageReturnSupper";
+        CHECK(app.Items().Count("Kibidango") == 5);
+        if (village->Phases().Current().starts_with("VillageReturnPorch"))
+        {
+            CHECK(app.GetTimeOfDaySystem()->GetHour() == 21);
+            CHECK(village->GetEnvironment()->PresetID() == "Moonlight");
+            CHECK(village->PlacedPrefab("ReturningMaster").Resolve());
+            CHECK(!village->PlacedPrefab("Grandfather").Resolve() && !village->PlacedPrefab("Grandmother").Resolve());
+            CHECK(!village->PlacedActor("SupperTable").Resolve()->template GetComponent<toy::MeshComponent>()->IsVisible());
+            return;
+        }
+        CHECK(village->PartyMembers().size() == 4);
+        const bool supper = village->Phases().Current().starts_with("VillageReturnSupper");
         for (const auto* id : {"SupperTable", "RiceBowl", "RasetsumaruBowl"})
         {
             auto* prop = village->PlacedActor(id).Resolve();
@@ -499,6 +509,24 @@ int main(int argc, char** argv)
             }
         }
         CHECK(mesh->IsVisible() && petal->GetPosition() == rest && steamCount() == 1);
+        for (int i = 0; i < 180 && village->Phases().Current() != "VillageReturnPorch"; ++i)
+        {
+            step();
+        }
+        CHECK(village->Phases().Current() == "VillageReturnPorch");
+        for (int i = 0; i < 65; ++i)
+        {
+            step();
+        }
+        checkReturn(village);
+        CHECK(steamCount() == 0 && !mesh->IsVisible() && ui->IsGamePaused());
+        for (int i = 0; i < 420 && village->Phases().Current() == "VillageReturnPorch"; ++i)
+        {
+            confirm();
+        }
+        step();
+        CHECK(village->Phases().Current() == "VillageReturnPorchEnd");
+        CHECK(!ui->IsGamePaused() && app.GetCameraManager()->HasTemporaryView());
     };
     if (mode == "--mercy")
     {

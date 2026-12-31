@@ -167,6 +167,12 @@ private:
     void RestoreDawn();
     void UpdateWelcome(float dt);
     void UpdateSupper(float dt);
+    void UpdatePorch(float dt);
+    void HoldSheathedPose();
+    void HideStatus();
+    bool mPorchReady{};
+    bool mLessonStarted{};
+    toy::ActorHandle mSteam{};
     std::string SupperLine() const;
     Vector3 mPetalRest{};
     float mSupperTime{};

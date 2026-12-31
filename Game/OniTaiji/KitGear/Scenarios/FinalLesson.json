@@ -1,0 +1,161 @@
+{
+  "eventID": "FinalLesson",
+  "start": "night",
+  "nodes": [
+    {
+      "id": "night",
+      "speaker": "師匠",
+      "text": "……桃太郎。わしは、お前に何を教えてきたんじゃろうな。",
+      "next": "first"
+    },
+    {
+      "id": "first",
+      "speaker": "桃太郎",
+      "text": "刀の振り方。敵との間合い。",
+      "camera": {
+        "position": "PorchHero",
+        "lookAt": {
+          "actor": "Momotaro",
+          "offset": [
+            0,
+            1.9,
+            0
+          ]
+        },
+        "duration": 0.55
+      },
+      "next": "fall"
+    },
+    {
+      "id": "fall",
+      "speaker": "桃太郎",
+      "text": "あと……転んだときの、起き上がり方。",
+      "next": "memory"
+    },
+    {
+      "id": "memory",
+      "speaker": "師匠",
+      "text": "ふふっ。お前は転ぶたびに、\nわしの袖をつかんで起き上がったな。",
+      "camera": {
+        "position": "PorchMaster",
+        "lookAt": {
+          "actor": "ReturningMaster",
+          "offset": [
+            0,
+            2.3,
+            0
+          ]
+        },
+        "duration": 0.55
+      },
+      "next": "sleeve"
+    },
+    {
+      "id": "sleeve",
+      "speaker": "桃太郎",
+      "text": "師匠、いつも手の届くところにいてくれたから。",
+      "next": "forgot"
+    },
+    {
+      "id": "forgot",
+      "speaker": "師匠",
+      "text": "……それでも、肝心なことを一つ、教え忘れておった。",
+      "camera": {
+        "position": "PorchPair",
+        "lookAt": {
+          "actor": "Momotaro",
+          "offset": [
+            -1.32,
+            1.6,
+            0
+          ]
+        },
+        "duration": 0.55
+      },
+      "next": "what"
+    },
+    {
+      "id": "what",
+      "speaker": "桃太郎",
+      "text": "なに？",
+      "next": "sword"
+    },
+    {
+      "id": "sword",
+      "speaker": "師匠",
+      "text": "刀を、納めることじゃ。",
+      "camera": {
+        "position": "PorchMaster",
+        "lookAt": {
+          "actor": "ReturningMaster",
+          "offset": [
+            0,
+            2.3,
+            0
+          ]
+        },
+        "duration": 0.55
+      },
+      "next": "learn"
+    },
+    {
+      "id": "learn",
+      "speaker": "桃太郎",
+      "text": "……それは、ぼくが自分で覚えたよ。",
+      "camera": {
+        "position": "PorchHero",
+        "lookAt": {
+          "actor": "Momotaro",
+          "offset": [
+            0,
+            1.95,
+            0
+          ]
+        },
+        "duration": 0.55
+      },
+      "next": "yes"
+    },
+    {
+      "id": "yes",
+      "speaker": "師匠",
+      "text": "……そうじゃな。",
+      "camera": {
+        "position": "PorchMaster",
+        "lookAt": {
+          "actor": "ReturningMaster",
+          "offset": [
+            0,
+            2.3,
+            0
+          ]
+        },
+        "duration": 0.55
+      },
+      "next": "license"
+    },
+    {
+      "id": "license",
+      "speaker": "師匠",
+      "text": "桃太郎。お前はもう、免許皆伝じゃ。",
+      "next": "thanks"
+    },
+    {
+      "id": "thanks",
+      "speaker": "桃太郎",
+      "text": "……ありがとうございました。師匠。",
+      "camera": {
+        "position": "PorchPair",
+        "lookAt": {
+          "actor": "Momotaro",
+          "offset": [
+            -1.32,
+            1.6,
+            0
+          ]
+        },
+        "duration": 0.55
+      }
+    }
+  ]
+}
