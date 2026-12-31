@@ -59,6 +59,78 @@ public:
         }});
     }
 
+    // 同じ視点を共有する固定長の台本を並行して進める。
+    Cutscene& Parallel(std::vector<Cutscene> tracks)
+    {
+        Step group;
+        for (const auto& track : tracks)
+        {
+            if (track.Started())
+            {
+                throw std::logic_error("Parallel requires fresh tracks");
+            }
+            for (const auto& step : track.mSteps)
+            {
+                if (step.ready || !step.tracks.empty())
+                {
+                    throw std::invalid_argument("Parallel requires linear timed tracks");
+                }
+            }
+        }
+        group.tracks = std::move(tracks);
+        return Append(std::move(group));
+    }
+
+    Cutscene& HoldView()
+    {
+        return Append({0.f, {}, {}, {}, [](CameraManager& camera, CameraManager::ViewID& view)
+        {
+            camera.ReleaseTemporaryView(view);
+            view = 0;
+        }});
+    }
+
+    Cutscene& ReturnView(float seconds)
+    {
+        CheckDuration(seconds);
+        Append({0.f, {}, {}, {}, [seconds](CameraManager& camera, CameraManager::ViewID& view)
+        {
+            if (view && camera.ReturnTemporaryView(view, seconds))
+            {
+                UpdateView(camera, view, 0.f);
+            }
+        }});
+        return Wait(seconds);
+    }
+
+    // 未実行の音声や台詞を飛ばし、呼び出し側が指定した最終状態だけを適用する。
+    bool Skip(Action finalize)
+    {
+        CheckIdle();
+        if (mStarted && !Playing())
+        {
+            return false;
+        }
+        mStarted = true;
+        mSteps.clear();
+        UpdateScope scope{mUpdating};
+        mUpdating = true;
+        finalize();
+        return true;
+    }
+
+    void Cancel(CameraManager& camera, CameraManager::ViewID& view, Action releaseInput)
+    {
+        CheckIdle();
+        if (view)
+        {
+            camera.CancelTemporaryView(view);
+            view = 0;
+        }
+        Reset();
+        releaseInput();
+    }
+
     float Elapsed() const { return mElapsed; }
     bool Started() const { return mStarted; }
     bool Playing() const { return mStarted && mIndex < mSteps.size(); }
@@ -66,25 +138,82 @@ public:
     // 完了したフレームだけ true。視点の復帰・次の会話への引き継ぎは呼び出し側で選ぶ。
     bool Update(float dt, CameraManager& camera, CameraManager::ViewID& view)
     {
+        return Advance(dt, camera, view, true);
+    }
+
+    void Reset()
+    {
+        CheckIdle();
+        *this = Cutscene{};
+    }
+
+private:
+    struct UpdateScope
+    {
+        bool& updating;
+        ~UpdateScope()
+        {
+            updating = false;
+        }
+    };
+
+    bool Advance(float dt, CameraManager& camera, CameraManager::ViewID& view, bool driveView)
+    {
         CheckDuration(dt);
-        if (mStarted && !Playing())
+        if (mSteps.empty())
         {
             return false;
         }
         CheckIdle();
-        struct UpdateScope
-        {
-            bool& updating;
-            ~UpdateScope()
-            {
-                updating = false;
-            }
-        } scope{mUpdating};
+        UpdateScope scope{mUpdating};
         mUpdating = true;
         mStarted = true;
         while (Playing())
         {
-            const auto& step = mSteps[mIndex];
+            auto& step = mSteps[mIndex];
+            if (!step.tracks.empty())
+            {
+                // 先に全トラックの時刻 0 の処理を済ませ、次の境界まで一度だけ視点を進める。
+                if (!step.tracks.front().Started())
+                {
+                    for (auto& track : step.tracks)
+                    {
+                        track.Advance(0.f, camera, view, false);
+                    }
+                }
+                for (;;)
+                {
+                    float slice = dt;
+                    bool pending{};
+                    for (const auto& track : step.tracks)
+                    {
+                        if (track.Playing())
+                        {
+                            pending = true;
+                            slice = std::min(slice, track.mSteps[track.mIndex].seconds - track.mLocal);
+                        }
+                    }
+                    if (!pending)
+                    {
+                        break;
+                    }
+                    if (dt == 0.f)
+                    {
+                        return false;
+                    }
+                    AdvanceView(camera, view, slice);
+                    dt -= slice;
+                    mElapsed += slice;
+                    mLocal += slice;
+                    for (auto& track : step.tracks)
+                    {
+                        track.Advance(slice, camera, view, false);
+                    }
+                }
+                mLocal = 0.f;
+                ++mIndex;
+                continue;
+            }
             if (step.ready && !step.ready())
             {
                 AdvanceView(camera, view, dt);
@@ -99,7 +228,10 @@ public:
                 step.shot(camera, view);
             }
             const float slice = std::min(dt, step.seconds - mLocal);
-            AdvanceView(camera, view, slice);
+            if (driveView)
+            {
+                AdvanceView(camera, view, slice);
+            }
             dt -= slice;
             mLocal += slice;
             mElapsed += slice;
@@ -118,13 +250,6 @@ public:
         return true;
     }
 
-    void Reset()
-    {
-        CheckIdle();
-        *this = Cutscene{};
-    }
-
-private:
     void CheckIdle() const
     {
         if (mUpdating)
@@ -140,6 +265,7 @@ private:
         Condition ready{};
         Sample sample{};
         std::function<void(CameraManager&, CameraManager::ViewID&)> shot{};
+        std::vector<Cutscene> tracks{};
     };
 
     static void CheckDuration(float seconds)
