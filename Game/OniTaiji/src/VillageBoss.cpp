@@ -23,29 +23,6 @@ void VillageScene::DressShadowOni(toy::kit::Character& oni)
 void VillageScene::UpdateShadowOni(float dt)
 {
     const auto& phase = Phases().Current();
-    if (phase == "ShadowOniDefeated")
-    {
-        if (!mProgress->ShadowOniDefeated() || !mBossReady)
-        {
-            JoinDefenders();
-            for (const auto& member : PartyMembers())
-            {
-                if (auto* actor = member.Resolve())
-                {
-                    ConstrainToPlayArea(*actor);
-                    if (!mProgress->ShadowOniDefeated())
-                    {
-                        PlayParticle("PeachPurify", actor->GetPosition());
-                    }
-                }
-            }
-            mProgress->DefeatShadowOni();
-            mRetryPhase.clear();
-            mBossReady = true;
-        }
-        return;
-    }
-
     const Vector3 center(0, 0, -2);
     if (!mBossReady)
     {

@@ -168,7 +168,15 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "ShadowOniDefeated")
         {
-            return "影の大鬼を倒した！　村に静けさが戻った";
+            return "影の大鬼を倒した！　黒い木札のひびから光が……";
+        }
+        if (phase == "VisionFades")
+        {
+            return "桃太郎「待って、師匠……！」";
+        }
+        if (phase == "InvitedToIsland")
+        {
+            return "師匠の誘い　鬼ヶ島の門で、師匠と爺さまが待っている";
         }
         if (phase == "RevisitLands")
         {

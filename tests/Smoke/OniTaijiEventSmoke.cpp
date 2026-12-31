@@ -266,7 +266,8 @@ int main(int argc, char** argv)
                 }
                 if (id == "Village")
                 {
-                    const bool boss = phase == "ThirdWaveCleared" || phase == "VillageWaveBoss" || phase == "ShadowOniDefeated";
+                    const bool victory = phase == "ShadowOniDefeated" || phase == "VisionFades" || phase == "InvitedToIsland";
+                    const bool boss = phase == "ThirdWaveCleared" || phase == "VillageWaveBoss" || victory;
                     const bool third = phase.starts_with("VillageWave3") || boss;
                     const bool second = third || phase.starts_with("VillageWave2") || phase == "SecondWaveCleared";
                     const bool wave = second || phase == "VillageWave1" || phase == "FirstWaveCleared";
@@ -282,7 +283,10 @@ int main(int argc, char** argv)
                         CHECK(app.Progress().FirstWaveCleared() == (second || phase == "FirstWaveCleared"));
                         CHECK(app.Progress().SecondWaveCleared() == (third || phase == "SecondWaveCleared"));
                         CHECK(app.Progress().ThirdWaveCleared() == boss);
-                        CHECK(app.Progress().ShadowOniDefeated() == (phase == "ShadowOniDefeated"));
+                        CHECK(app.Progress().ShadowOniDefeated() == victory);
+                        CHECK(app.Progress().InvitedToIsland() == (phase == "InvitedToIsland"));
+                        CHECK((scene->PlacedPrefab("MasterVision").Resolve() != nullptr) ==
+                              (phase == "ShadowOniDefeated" || phase == "VisionFades"));
                         CHECK(scene->PlacedPrefab("FallenGrandmother").Resolve());
                     }
                     const bool castDog = phase == "IslandSeal" || phase == "SealRevealed" || phase == "RevisitLands";
@@ -1520,7 +1524,8 @@ int main(int argc, char** argv)
                 ready();
                 CHECK(flow.CurrentRegisteredID() == destination);
                 auto* scene = flow.CurrentScene();
-                const auto home = app.Progress().ShadowOniDefeated() ? "ShadowOniDefeated" :
+                const auto home = app.Progress().InvitedToIsland() ? "InvitedToIsland" :
+                    app.Progress().ShadowOniDefeated() ? "ShadowOniDefeated" :
                     app.Progress().ThirdWaveCleared() ? "ThirdWaveCleared" :
                     app.Progress().SecondWaveCleared() ? "SecondWaveCleared" :
                     app.Progress().FirstWaveCleared() ? "FirstWaveCleared" :
@@ -1940,7 +1945,28 @@ int main(int argc, char** argv)
                             step();
                         }
                     }
-                    CHECK(app.Progress().ShadowOniDefeated() && scene->Phases().Current() == "ShadowOniDefeated");
+                    CHECK(app.Progress().ShadowOniDefeated());
+                    if (!app.Progress().InvitedToIsland())
+                    {
+                        CHECK(scene->Phases().Current() == "ShadowOniDefeated");
+                        CHECK(ui->IsGamePaused() && !scene->AllowsPause());
+                        auto* vision = scene->PlacedPrefab("MasterVision").Resolve();
+                        CHECK(vision);
+                        auto* skin = vision->GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>();
+                        CHECK(skin && skin->GetOpacity() > .4f && skin->GetOpacity() < .7f);
+                        for (int i = 0; i < 350 && ui->IsGamePaused(); ++i)
+                        {
+                            confirm();
+                        }
+                        step();
+                        CHECK(scene->Phases().Current() == "VisionFades");
+                        for (int i = 0; i < 60; ++i)
+                        {
+                            step();
+                        }
+                    }
+                    CHECK(app.Progress().InvitedToIsland() && scene->Phases().Current() == "InvitedToIsland");
+                    CHECK(!scene->PlacedPrefab("MasterVision").Resolve());
                     CHECK(enemies().empty());
                     CHECK(!scene->GetPostEffect().HasPostEffectOverride() && scene->AllowsPause());
                     CHECK(!scene->PlacedPrefab("YoungMaster").Resolve());

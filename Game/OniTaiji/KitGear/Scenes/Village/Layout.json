@@ -53,6 +53,8 @@
     {"id": "OathWide", "position": [0, 6.3, 5.8]},
     {"id": "OathSword", "position": [1, 2.6, -10.6]},
     {"id": "OathPin", "position": [-1, 2.6, -10.6]},
+    {"id": "VisionClose", "position": [1.1, 2.7, -6.6]},
+    {"id": "VisionReverse", "position": [0.65, 2.4, -6.3]},
     {"id": "OathMaster", "position": [0.6, 3.2, -10.8]},
     {"id": "OathOni", "position": [-0.5, 5.2, -9.7]},
     {"id": "GrandfatherEye", "position": [-5, 2.8, 4]},
@@ -65,6 +67,7 @@
     {"id": "RiverPath", "position": [0, 0, -25]}
   ],
   "npcs": [
+    {"type": "MasterVision", "targetId": "MasterVision", "position": [0, 0, -3], "onTop": true},
     {"type": "RisingOni", "targetId": "RisingOni", "position": [0, 0, -2], "onTop": true},
     {"type": "RunningSarukichi", "targetId": "RunningSarukichi", "position": [0, 0, 5], "onTop": true},
     {"type": "FlyingHisui", "targetId": "FlyingHisui", "position": [0, 10, 6], "onTop": false},

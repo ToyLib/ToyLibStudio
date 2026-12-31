@@ -506,6 +506,18 @@
     "ShadowOniDefeated": {
       "bgm": {"mode": "Stop"},
       "time": {"hour": 19, "minute": 0},
+      "npcs": {"FallenGrandmother": "Present", "MasterVision": "Present"},
+      "events": [{"trigger": "PhaseStart", "scenario": "MasterInvitation", "delay": 4.5}],
+      "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "MasterInvitation"}, "next": "VisionFades"}]
+    },
+    "VisionFades": {
+      "time": {"hour": 19, "minute": 0},
+      "npcs": {"FallenGrandmother": "Present", "MasterVision": "Present"},
+      "transitions": [{"event": "OniTaiji.VisionGone", "next": "InvitedToIsland"}]
+    },
+    "InvitedToIsland": {
+      "bgm": {"mode": "Stop"},
+      "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present"}
     },
     "RevisitLands": {

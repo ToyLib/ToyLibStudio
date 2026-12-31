@@ -19,7 +19,8 @@ public:
     bool AllowsPause() const override
     {
         const auto& phase = Phases().Current();
-        return phase != "ThirdWaveCleared" && phase != "SecondWaveCleared" && phase != "FirstWaveCleared" && !mRecoveryTime && !(phase == "GrandmotherHealed" && mNightView) &&
+        return phase != "ShadowOniDefeated" && phase != "VisionFades" &&
+            phase != "ThirdWaveCleared" && phase != "SecondWaveCleared" && phase != "FirstWaveCleared" && !mRecoveryTime && !(phase == "GrandmotherHealed" && mNightView) &&
             phase != "TabletEcho" && phase != "SealMemory" && phase != "SealMemoryFade" && FieldScene::AllowsPause();
     }
     void Update(float dt) override;
@@ -42,6 +43,10 @@ private:
     void JoinDefenders();
     void UpdateThirdWave();
     void UpdateShadowOni(float dt);
+    void UpdateInvitation(float dt);
+    bool mInvitationReady{};
+    float mVisionTime{};
+    float mFadeTime{};
     void DressShadowOni(toy::kit::Character& oni);
     float mOniTime{};
     bool mBossReady{};

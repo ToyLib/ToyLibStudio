@@ -20,7 +20,11 @@ void VillageScene::DefineWorld()
     if (mProgress->CanRevisit())
     {
         mProgress->ArriveHome();
-        if (mProgress->ShadowOniDefeated())
+        if (mProgress->InvitedToIsland())
+        {
+            SetInitialPhase("InvitedToIsland");
+        }
+        else if (mProgress->ShadowOniDefeated())
         {
             SetInitialPhase("ShadowOniDefeated");
         }
@@ -71,6 +75,7 @@ void VillageScene::DefineWorld()
         mBarkClip = motions.custom.at("bark");
         mRunClip = motions.chase;
     }, "VillageDog");
+    RegisterCast("Master", {}, "MasterVision");
     RegisterCast("ShadowOni", {}, "RisingOni");
     OnEnemySpawned("ShadowOni", [this](toy::kit::Character& oni)
     {
@@ -128,10 +133,22 @@ void VillageScene::DefineWorld()
             }
             return;
         }
-        if (scenario == "ShadowOniRises" && mNightView)
+        if ((scenario == "ShadowOniRises" || scenario == "MasterInvitation") && mNightView)
         {
             GetApp()->GetCameraManager()->CancelTemporaryView(mNightView);
             mNightView = 0;
+        }
+        if (scenario == "MasterInvitation")
+        {
+            const auto vision = PlacedPrefab("MasterVision");
+            if (!mPlayer || !vision.Resolve() || !Dialogue() ||
+                !Dialogue()->Play(scenario, {"Momotaro", mPlayer->GetTargetHandle()}, {"MasterVision", vision},
+                                  {}, {.sideDistance = 6.f, .eyeHeight = 3.f, .targetHeight = 2.f}))
+            {
+                toy::LogError("Village: cannot play MasterInvitation");
+                RequestChange("Title");
+            }
+            return;
         }
         if (scenario == "VillageAmbush" || scenario == "ShadowOniRises")
         {
@@ -299,7 +316,8 @@ void VillageScene::ProcessInput(const toy::InputState& input)
         }
         return;
     }
-    if (phase == "ThirdWaveCleared" || phase == "SecondWaveCleared" || phase == "FirstWaveCleared" ||
+    if (phase == "ShadowOniDefeated" || phase == "VisionFades" ||
+        phase == "ThirdWaveCleared" || phase == "SecondWaveCleared" || phase == "FirstWaveCleared" ||
         phase == "AfterSealMemory" || phase == "TabletEcho" || phase == "SealMemory" || phase == "SealMemoryFade")
     {
         ProcessPlayerInput({}, false);
@@ -406,8 +424,13 @@ void VillageScene::Update(float dt)
         UpdateSarukichiArrival(dt);
         return;
     }
-    if (Phases().Current() == "ThirdWaveCleared" || Phases().Current() == "VillageWaveBoss" ||
-        Phases().Current() == "ShadowOniDefeated")
+    if (Phases().Current() == "ShadowOniDefeated" || Phases().Current() == "VisionFades" ||
+        Phases().Current() == "InvitedToIsland")
+    {
+        UpdateInvitation(dt);
+        return;
+    }
+    if (Phases().Current() == "ThirdWaveCleared" || Phases().Current() == "VillageWaveBoss")
     {
         UpdateShadowOni(dt);
         return;

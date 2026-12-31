@@ -1,0 +1,54 @@
+{
+  "eventID": "MasterInvitation",
+  "start": "crack",
+  "nodes": [
+    {
+      "id": "crack", "speaker": "犬丸",
+      "camera": {"position": "VisionReverse", "lookAt": {"actor": "Momotaro", "offset": [0, 2.1, 0]}, "duration": 0},
+      "text": "桃太郎、懐の木札が……！\nひびの奥から、誰かの声がするよ。",
+      "next": "answer"
+    },
+    {
+      "id": "answer", "speaker": "師匠の幻影",
+      "camera": {"position": "VisionClose", "lookAt": {"actor": "MasterVision", "marker": "Camera"}, "duration": 0.65},
+      "text": "……今度は、ちゃんと聞こえるかのう。\n桃太郎。",
+      "next": "grandfather"
+    },
+    {
+      "id": "grandfather", "speaker": "桃太郎",
+      "camera": {"position": "VisionReverse", "lookAt": {"actor": "Momotaro", "offset": [0, 2.1, 0]}, "duration": 0.55},
+      "text": "師匠！　爺さまはどこ？\nどうして、ばあさまをあんな所に置いていったの？",
+      "next": "shore"
+    },
+    {
+      "id": "shore", "speaker": "師匠の幻影",
+      "camera": {"position": "VisionClose", "lookAt": {"actor": "MasterVision", "marker": "Camera"}, "duration": 0.55},
+      "text": "爺さまなら、わしの隣におる。\n……お前が来るまで、ここを動かんときかんでな。",
+      "next": "seal"
+    },
+    {
+      "id": "seal", "speaker": "桃太郎",
+      "text": "木札の中で見たよ。師匠も羅刹丸も、\nあの子を助けようと、あんなに必死だった。",
+      "next": "why"
+    },
+    {
+      "id": "why", "speaker": "桃太郎",
+      "text": "なのに……どうしてぼくに、羅刹丸を討たせたの？",
+      "next": "save"
+    },
+    {
+      "id": "save", "speaker": "師匠の幻影",
+      "text": "……すべては、お前を救うためじゃ。",
+      "next": "invite"
+    },
+    {
+      "id": "invite", "speaker": "師匠の幻影",
+      "text": "三つの桃を持って、鬼ヶ島へ来い。\n羅刹丸が守り続けた門の前で、すべて話そう。",
+      "next": "truth"
+    },
+    {
+      "id": "truth", "speaker": "師匠の幻影",
+      "text": "……お前が、何者なのかもな。"
+    }
+  ]
+}

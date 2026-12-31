@@ -51,6 +51,8 @@ public:
     void ClearFirstWave() { mFirstWaveCleared = true; }
 
     bool SecondWaveCleared() const { return mSecondWaveCleared; }
+    bool InvitedToIsland() const { return mInvitedToIsland; }
+    void RecordInvitation() { mInvitedToIsland = true; }
     bool ShadowOniDefeated() const { return mShadowOniDefeated; }
     void DefeatShadowOni() { mShadowOniDefeated = true; }
     bool ThirdWaveCleared() const { return mThirdWaveCleared; }
@@ -60,6 +62,7 @@ public:
     void Clear()
     {
         mSecondWaveCleared = false;
+        mInvitedToIsland = false;
         mShadowOniDefeated = false;
         mThirdWaveCleared = false;
         mFirstWaveCleared = false;
@@ -81,6 +84,7 @@ private:
     bool mGrandmotherFound{};
     bool mGrandmotherHealed{};
     bool mSecondWaveCleared{};
+    bool mInvitedToIsland{};
     bool mShadowOniDefeated{};
     bool mThirdWaveCleared{};
     bool mFirstWaveCleared{};
