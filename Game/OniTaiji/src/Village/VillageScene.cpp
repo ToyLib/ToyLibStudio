@@ -183,7 +183,7 @@ void VillageScene::DefineWorld()
         }
         if (scenario == "VillageAmbush")
         {
-            PlayArrivalDialogue(scenario);
+            PlayArrivalDialogue({}, scenario);
             return;
         }
         if (scenario == "BlackTablet")
@@ -236,16 +236,24 @@ void VillageScene::DefineWorld()
     });
 }
 
-void VillageScene::PlayArrivalDialogue(const std::string& scenario)
+void VillageScene::PlayArrivalDialogue(const std::string& cut, const std::string& phaseScenario)
 {
+    const auto* state = Phases().State();
+    const auto scenario = state && !cut.empty() ? state->ScenarioAfterCut(cut) : phaseScenario;
+    if (scenario.empty())
+    {
+        toy::LogError("Village: missing scenario after %s", cut.c_str());
+        RequestChange("Title");
+        return;
+    }
     const auto release = [this](auto& view)
     {
         toy::kit::cutscene::CancelView(*GetApp()->GetCameraManager(), view);
     };
-    if (scenario == "SarukichiArrives" || scenario == "HisuiArrives")
+    if (cut == "Sarukichi" || cut == "Hisui")
     {
-        release(scenario == "HisuiArrives" ? mSecondWave.mView : mThirdWave.mView);
-        const auto* guest = scenario == "HisuiArrives" ? "FlyingHisui" : "RunningSarukichi";
+        release(cut == "Hisui" ? mSecondWave.mView : mThirdWave.mView);
+        const auto* guest = cut == "Hisui" ? "FlyingHisui" : "RunningSarukichi";
         if (!mPlayer || !Dialogue() || !Dialogue()->Play(scenario, {"Momotaro", mPlayer->GetTargetHandle()},
             {guest, PlacedPrefab(guest)}, {}, {.sideDistance = 6.f, .eyeHeight = 2.8f}))
         {
@@ -254,23 +262,23 @@ void VillageScene::PlayArrivalDialogue(const std::string& scenario)
         }
         return;
     }
-    if (scenario == "ShadowOniRises" || scenario == "MasterInvitation")
+    if (cut == "ShadowOni" || cut == "Vision")
     {
-        release(scenario == "ShadowOniRises" ? mBoss.mView : mInvitation.mView);
+        release(cut == "ShadowOni" ? mBoss.mView : mInvitation.mView);
     }
-    if (scenario == "MasterInvitation")
+    if (cut == "Vision")
     {
         const auto vision = PlacedPrefab("MasterVision");
         if (!mPlayer || !vision.Resolve() || !Dialogue() ||
             !Dialogue()->Play(scenario, {"Momotaro", mPlayer->GetTargetHandle()}, {"MasterVision", vision},
                               {}, {.sideDistance = 6.f, .eyeHeight = 3.f, .targetHeight = 2.f}))
         {
-            toy::LogError("Village: cannot play MasterInvitation");
+            toy::LogError("Village: cannot play %s", scenario.c_str());
             RequestChange("Title");
         }
         return;
     }
-    if (scenario == "ShadowOniRises" || scenario == "VillageAmbush")
+    if (cut == "ShadowOni" || cut.empty())
     {
         const auto dog = PlacedPrefab("VillageGuard");
         if (!mPlayer || !dog.Resolve() || !Dialogue() ||

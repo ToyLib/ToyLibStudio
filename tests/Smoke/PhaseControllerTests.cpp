@@ -220,6 +220,22 @@ int main()
         "Start", "Right", "Left", "End", "Return", "Again", "Cycle"}));
     const auto villagePhases = ReadPhases("Game/OniTaiji/KitGear/Scenes/Village/Phases.json");
     // 木札の回想から戻る際、襲撃の会話が始まる前に暗転を解除する。
+    CHECK(ParsePhases(PhasesJson(villagePhases)) == villagePhases);
+    auto arrival = villagePhases;
+    auto& arrivalPhase = arrival.phases.at("FirstWaveCleared");
+    CHECK(arrivalPhase.ScenarioAfterCut("Hisui") == "HisuiArrives");
+    CHECK(arrivalPhase.ScenarioAfterCut("Vision").empty());
+    arrivalPhase.transitions.front().when.filter.at("eventID") = std::string("Alternate");
+    CHECK(ParsePhases(PhasesJson(arrival)).phases.at("FirstWaveCleared").ScenarioAfterCut("Hisui") == "Alternate");
+    arrivalPhase.transitions.front().when.count = 2;
+    try
+    {
+        arrival.Validate();
+        CHECK(false);
+    }
+    catch (const std::invalid_argument&)
+    {
+    }
     const auto& afterMemory = villagePhases.phases.at("AfterSealMemory");
     CHECK(afterMemory.screen && afterMemory.screen->fadeIn > 0.f);
     CHECK(!afterMemory.events.empty() && afterMemory.events.front().startDelay);

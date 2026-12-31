@@ -58,6 +58,25 @@ std::vector<std::string> PhaseDesc::ProgressionOrder() const
     return order;
 }
 
+std::string PhaseDefinition::ScenarioAfterCut(const std::string& cut) const
+{
+    for (const auto& route : transitions)
+    {
+        if (!cut.empty() && route.afterCut == cut)
+        {
+            const auto it = route.when.filter.find("eventID");
+            if (it != route.when.filter.end())
+            {
+                if (const auto* scenario = std::get_if<std::string>(&it->second))
+                {
+                    return *scenario;
+                }
+            }
+        }
+    }
+    return {};
+}
+
 EventFilter PhaseScenario::SlotFilter() const
 {
     if (startDelay || target.empty() || scenario.empty() || playerRole.empty()
@@ -155,6 +174,7 @@ void PhaseDesc::Validate() const
         {
             throw std::invalid_argument("empty phase ID");
         }
+        std::set<std::string> cuts;
         std::vector<EventFilter> seen;
         for (const auto& route : phase.transitions)
         {
@@ -163,6 +183,13 @@ void PhaseDesc::Validate() const
                 throw std::invalid_argument("invalid transition in " + id + " -> " + route.next);
             }
             route.when.Validate();
+            if (!route.afterCut.empty() &&
+                (route.when.event != Events::Scenario::Finished || route.when.count != 1 ||
+                 route.when.filter.size() != 1 || phase.ScenarioAfterCut(route.afterCut).empty() ||
+                 !cuts.insert(route.afterCut).second))
+            {
+                throw std::invalid_argument("Invalid afterCut in " + id + ": " + route.afterCut);
+            }
             // 暗転したまま同一シーン内で遷移すると、次の画面演出まで黒が残る。
             // シーン移動と、黒背景の章タイトルは対象外。
             if (route.when.event == Events::Phase::ScreenFinished)
@@ -460,6 +487,13 @@ void PhaseDesc::ValidateReferences(const std::vector<std::string>& spawnerIds,
             if (std::ranges::find(npcIds, target) != npcIds.end() && !phase.Present(target))
             {
                 throw std::invalid_argument(name + ": Interaction requires Present NPC " + target);
+            }
+        }
+        for (const auto& route : phase.transitions)
+        {
+            if (!route.afterCut.empty() && !hasScenario(phase.ScenarioAfterCut(route.afterCut)))
+            {
+                throw std::invalid_argument(name + ": Unknown scenario after " + route.afterCut);
             }
         }
         for (const auto& trigger : phase.events)

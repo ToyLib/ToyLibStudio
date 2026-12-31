@@ -281,7 +281,7 @@ private:
     bool NearTablet() const;
     void OnCharactersPlaced() override;
     void DefineWorld() override;
-    void PlayArrivalDialogue(const std::string& scenario);
+    void PlayArrivalDialogue(const std::string& cut, const std::string& phaseScenario = {});
     void UnloadScene() override;
     void BeginRun(bool bark);
     void UpdateRun(float dt);

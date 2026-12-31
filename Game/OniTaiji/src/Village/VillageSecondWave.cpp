@@ -69,7 +69,7 @@ void VillageScene::UpdateHisuiArrival(float dt)
     }
     if (mSecondWave.mCut.Update(dt, *camera, mSecondWave.mView))
     {
-        PlayArrivalDialogue("HisuiArrives");
+        PlayArrivalDialogue("Hisui");
     }
 }
 

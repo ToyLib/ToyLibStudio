@@ -100,7 +100,7 @@ void VillageScene::UpdateInvitation(float dt)
     skin->SetOpacity((fade ? 1.f - alpha : alpha) * (.56f + .035f * std::sin(elapsed * 8.f)));
     if (!fade && finished)
     {
-        PlayArrivalDialogue("MasterInvitation");
+        PlayArrivalDialogue("Vision");
     }
     if (fade && finished)
     {

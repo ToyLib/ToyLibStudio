@@ -142,6 +142,10 @@ std::string PhasesJson(const PhaseDesc& document)
         {
             Json item{{"next",route.next}};
             detail::WriteFilter(item, route.when);
+            if (!route.afterCut.empty())
+            {
+                item["afterCut"] = route.afterCut;
+            }
             if (!route.objective.empty())
             {
                 item["objective"] = route.objective;
@@ -245,10 +249,11 @@ PhaseDesc ParsePhases(const std::string& json)
         for (const auto& route : List(value, "transitions"))
         {
             const auto next = Name(route, "next");
-            CheckKeys(route, {"event", "filter", "count", "next", "objective", "spawner"});
+            CheckKeys(route, {"event", "filter", "count", "next", "objective", "spawner", "afterCut"});
             phase.transitions.push_back({next, detail::ReadFilter(route),
                 route.contains("objective") ? Name(route, "objective") : "",
-                route.contains("spawner") ? Name(route, "spawner") : ""});
+                route.contains("spawner") ? Name(route, "spawner") : "",
+                route.contains("afterCut") ? Name(route, "afterCut") : ""});
         }
     }
     document.Validate();

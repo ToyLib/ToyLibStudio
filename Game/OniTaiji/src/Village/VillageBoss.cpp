@@ -89,7 +89,7 @@ void VillageScene::UpdateShadowOni(float dt)
     }
     if (mBoss.mCut.Update(dt, *camera, mBoss.mView))
     {
-        PlayArrivalDialogue("ShadowOniRises");
+        PlayArrivalDialogue("ShadowOni");
     }
 }
 

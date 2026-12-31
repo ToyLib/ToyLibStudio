@@ -83,7 +83,7 @@ void VillageScene::UpdateSarukichiArrival(float dt)
     }
     if (mThirdWave.mCut.Update(dt, *camera, mThirdWave.mView))
     {
-        PlayArrivalDialogue("SarukichiArrives");
+        PlayArrivalDialogue("Sarukichi");
     }
 }
 

@@ -52,6 +52,7 @@ struct PhaseTransition
     EventFilter when;
     std::string objective{};
     std::string spawner{};
+    std::string afterCut{};
 };
 
 struct PhaseTime
@@ -90,6 +91,7 @@ struct PhaseDefinition
     bool Present(const std::string& id) const;
     std::vector<PhaseScenario> events;
     std::vector<PhaseTransition> transitions;
+    std::string ScenarioAfterCut(const std::string& cut) const;
     std::optional<PhaseTime> time;
     std::optional<WeatherType> weather;
     std::optional<SceneAudioDesc> bgm;

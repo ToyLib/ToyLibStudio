@@ -629,7 +629,7 @@
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/MidBoss.ogg", "volume": 0.13, "fadeInSec": 0.35},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present", "FlyingHisui": "Present"},
-      "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "HisuiArrives"}, "next": "VillageWave2WestMist"}]
+      "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "HisuiArrives"}, "afterCut": "Hisui", "next": "VillageWave2WestMist"}]
     },
     "VillageWave2WestMist": {
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/MidBoss.ogg", "volume": 0.13, "fadeInSec": 0.35},
@@ -663,7 +663,7 @@
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/MidBoss.ogg", "volume": 0.13, "fadeInSec": 0.35},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present", "RunningSarukichi": "Present"},
-      "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "SarukichiArrives"}, "next": "VillageWave3"}]
+      "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "SarukichiArrives"}, "afterCut": "Sarukichi", "next": "VillageWave3"}]
     },
     "VillageWave3": {
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/MidBoss.ogg", "volume": 0.13, "fadeInSec": 0.35},
@@ -683,7 +683,7 @@
       "bgm": {"mode": "Stop"},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present", "RisingOni": "Present"},
-      "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "ShadowOniRises"}, "next": "VillageWaveBoss"}]
+      "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "ShadowOniRises"}, "afterCut": "ShadowOni", "next": "VillageWaveBoss"}]
     },
     "VillageWaveBoss": {
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/ActBoss.ogg", "volume": 0.16, "fadeInSec": 0.35},
@@ -697,7 +697,7 @@
       "bgm": {"mode": "Stop"},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present", "MasterVision": "Present"},
-      "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "MasterInvitation"}, "next": "VisionFades"}]
+      "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "MasterInvitation"}, "afterCut": "Vision", "next": "VisionFades"}]
     },
     "VisionFades": {
       "time": {"hour": 19, "minute": 0},
