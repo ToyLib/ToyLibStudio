@@ -105,8 +105,7 @@ private:
 
     toy::kit::TargetHandle mMaster;
     int mHp{}, mMaxHp{};
-    float mDelay{};
-    bool mGateOpen{}, mWon{}, mAnnounced{}, mFinished{};
+    bool mGateOpen{}, mWon{}, mFinished{};
 };
 
 } // namespace onitaiji

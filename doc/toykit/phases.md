@@ -137,7 +137,7 @@ Environment の空や照明は、シーンで設定した時刻ごとの演出�
 {"trigger": "PhaseStart", "scenario": "Prologue", "delay": 0.8}
 ```
 
-`PhaseStart` は各フェーズに1件まで設定できます。`delay` は0以上の秒数で、省略時は0です。ポーズ中は時間を進めません。フェーズを離れると待機を取り消し、再入場すると再び一度だけ再生します。シーン側では [StoryScene.cpp](../../Game/OniTaiji/src/StoryScene.cpp) のように `DefineUI` で `SetupStagedDialogue` を呼ぶと、Layout の配役とカメラを使って指定の台本を再生できます。独自の再生処理は `SetPhaseScenarioPlayer` で登録します。
+`PhaseStart` は各フェーズに1件まで設定できます。`delay` は0以上の秒数で、省略時は0です。ポーズ中は時間を進めません。フェーズを離れると待機を取り消し、再入場すると再び一度だけ再生します。シーン側では `DefineUI` で `SetupStagedDialogue` を呼ぶと、Layout の配役とカメラを使って指定の台本を再生できます。[StoryScene.cpp](../../Game/OniTaiji/src/StoryScene.cpp) のように演出と同期する場合は `PrepareStagedDialogue` で再生関数を取得し、`SetPhaseScenarioPlayer` で開始通知の受け取り方を登録します。
 
 ### NPC の操作をフェーズで切り替える
 

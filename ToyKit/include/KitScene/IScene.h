@@ -491,6 +491,8 @@ protected:
             mEntryPhase = std::move(phase);
         }
     }
+    // 固定カメラと会話枠を準備し、台本から呼び出せる再生関数を返す。
+    std::function<bool(const std::string&)> PrepareStagedDialogue();
     // Layout の二人の演者とカメラを使って PhaseStart の台本を再生する。
     bool SetupStagedDialogue(std::function<void()> onFailure);
     // DefineUI で会話枠と配役を準備し、PhaseStart の再生方法を登録する。

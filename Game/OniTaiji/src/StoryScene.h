@@ -1,4 +1,5 @@
 #pragma once
+#include "KitCutscene/Cutscene.h"
 #include "KitEvent/StandardEvents.h"
 
 #include "KitScene/IScene.h"
@@ -21,6 +22,16 @@ protected:
         }
     }
     void DefineUI() override;
+    void Update(float dt) override;
+    void UnloadScene() override;
+    virtual void StagePhase(toy::kit::cutscene::Cutscene&) {}
+
+private:
+    toy::kit::cutscene::Cutscene mStory;
+    std::function<bool(const std::string&)> mPlay;
+    std::string mPhase;
+    std::string mScenario;
+    std::uint64_t mView{};
 };
 
 class PrologueScene final : public StoryScene
@@ -38,12 +49,11 @@ public:
 
 protected:
     void DefineWorld() override;
-    void Update(float deltaTime) override;
+    void StagePhase(toy::kit::cutscene::Cutscene& timeline) override;
     bool ApplyScenarioEnvironment(const std::string& id, float duration = 0.f) override;
 
 private:
     std::optional<toy::kit::DefinitionFiles> mCharacterFiles;
-    bool mNightReady{};
     std::optional<int> mRegretClip;
 };
 

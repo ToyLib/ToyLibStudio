@@ -248,30 +248,41 @@ void OnigashimaScene::Update(float dt)
             OpenGate();
         }
     }
-    if (Phases().Current() == "Victory")
+    const auto& phase = Phases().Current();
+    if (phase == "Victory")
     {
-        mFinished = true;
-        if (!Dialogue() || !Dialogue()->Play("OniVictory", {"Momotaro", mPlayer->GetTargetHandle()},
-                                              {"Master", mMaster}))
+        if (BeginIslandCut())
         {
-            ShowResult({.title = "鬼退治達成", .retry = false, .titleScene = "Title"});
+            mIslandCut.Do([this]()
+            {
+                mFinished = true;
+                if (!Dialogue() || !Dialogue()->Play("OniVictory", {"Momotaro", mPlayer->GetTargetHandle()},
+                                                     {"Master", mMaster}))
+                {
+                    ShowResult({.title = "鬼退治達成", .retry = false, .titleScene = "Title"});
+                }
+            });
         }
+        mIslandCut.Update(dt, *GetApp()->GetCameraManager(), mIslandView);
         return;
     }
-    if (Phases().Current() != "Duel")
+    if (phase != "Duel")
     {
         return;
     }
-    if (mWon)
+    if (BeginIslandCut())
     {
-        mDelay += dt;
-        if (!mAnnounced && mDelay >= 1.5f)
+        mIslandCut.WaitUntil([this]() { return mBossEncounter.Resolve() || mWon; }).Do([this]()
         {
-            mAnnounced = true;
-            EmitSignal("OniTaiji.BossDefeated");
-        }
+            AssembleAtGate(true);
+            mCheckpoint.Capture(*bag);
+        }).WaitUntil([this]() { return mWon; }).Wait(1.5f);
     }
-    else if (mBossEncounter.MissingFor(dt, 2.f))
+    if (mIslandCut.Update(dt, *GetApp()->GetCameraManager(), mIslandView))
+    {
+        EmitSignal("OniTaiji.BossDefeated");
+    }
+    else if (!mWon && mBossEncounter.MissingFor(dt, 2.f))
     {
         mFinished = true;
         ShowResult({.title = "羅刹丸を配置できません", .retry = false, .titleScene = "Title"});
@@ -554,12 +565,9 @@ void OnigashimaScene::SpawnCharacters()
     {
         if (const auto status = boss.GetStatus())
         {
-            AssembleAtGate(true);
             mBossEncounter.Track(boss);
             mHp = status->hp;
             mMaxHp = status->maxHp;
-            mCheckpoint.Capture(*bag);
-            mDelay = 0.f;
         }
     });
     ConnectSlot(Events::Status::HPChanged, [this](const Event& event)

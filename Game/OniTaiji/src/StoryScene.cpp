@@ -1,30 +1,68 @@
 #include "StoryScene.h"
+#include "Engine/Core/Application.h"
 #include "KitCharacter/Character.h"
 #include "TitleScene.h"
 #include "Guardians.h"
 #include "KitCharacter/Definition/CharacterCatalog.h"
 #include "KitScene/CastActor.h"
 #include "Utils/Log.h"
+#include <utility>
 
 namespace onitaiji
 {
 
 void StoryScene::DefineUI()
 {
-    // 準備失敗と PhaseStart での再生失敗はどちらもタイトルへ戻す。
-    const auto returnToTitle = [this]
+    mPlay = PrepareStagedDialogue();
+    if (!mPlay)
     {
         RequestChange(TitleScene::SceneID);
-    };
-    if (!SetupStagedDialogue(returnToTitle))
-    {
-        returnToTitle();
+        return;
     }
+    // PhaseStart の待ち時間は KitPhase に任せ、開始通知を受けたフレームで再生する。
+    SetPhaseScenarioPlayer([this](const std::string& scenario)
+    {
+        mScenario = scenario;
+    });
 }
 
-void EndingScene::Update(float)
+void StoryScene::Update(float dt)
 {
-    if (Phases().Current() == "Night" && !mNightReady)
+    if (!mPlay)
+    {
+        return;
+    }
+    if (mPhase != Phases().Current())
+    {
+        mPhase = Phases().Current();
+        mStory.Reset();
+        StagePhase(mStory);
+        mStory.WaitUntil([this]() { return !mScenario.empty(); }).Do([this]()
+        {
+            if (!mPlay(std::exchange(mScenario, std::string{})))
+            {
+                RequestChange(TitleScene::SceneID);
+            }
+        });
+    }
+    mStory.Update(dt, *GetApp()->GetCameraManager(), mView);
+}
+
+void StoryScene::UnloadScene()
+{
+    mStory.Reset();
+    mScenario.clear();
+    mPhase.clear();
+    mPlay = {};
+}
+
+void EndingScene::StagePhase(toy::kit::cutscene::Cutscene& timeline)
+{
+    if (Phases().Current() != "Night")
+    {
+        return;
+    }
+    timeline.Do([this]()
     {
         // 暗転中に配役と照明を切り替え、台詞が始まる前から師匠を映す。
         auto* master = dynamic_cast<toy::kit::Character*>(PlacedPrefab("Master").Resolve());
@@ -54,8 +92,7 @@ void EndingScene::Update(float)
         {
             toy::LogError("MasterNight: %s", error.what());
         }
-        mNightReady = true;
-    }
+    });
 }
 
 bool EndingScene::ApplyScenarioEnvironment(const std::string& id, float duration)

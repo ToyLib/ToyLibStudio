@@ -3,6 +3,7 @@
 #include "ToyKit.h"
 #include "KitSave/SaveSlot.h"
 #include "KitEncounter/BossEncounter.h"
+#include "KitCutscene/Cutscene.h"
 #include "../StoryCheckpoint.h"
 #include "KitScene/SceneLayoutDesc.h"
 #include "KitScenario/DialogueController.h"
@@ -48,6 +49,9 @@ private:
     float mGuardianModelScale{1.f};
     std::string TargetUseReason(const PendingUse& request, const toy::kit::Character& target);
     bool mDefeated{}, mFinished{};
+    toy::kit::cutscene::Cutscene mGuardianCut;
+    std::uint64_t mGuardianView{};
+    bool mGreetingFinished{};
     void UpdateGuardian(float dt);
     void BindGuardian();
     void BindObjectiveHUD();

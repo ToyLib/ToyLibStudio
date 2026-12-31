@@ -98,6 +98,10 @@ int main(int argc, char** argv)
         {
             phases.data.initial = "Night";
         }
+        if (immediateEnding)
+        {
+            phases.data.phases.at("Return").events.front().startDelay = 0.f;
+        }
         phases.data.phases.at("Night").events.front().startDelay = 0.f;
         phases.Save(project, ProjectEvents(project));
     }
@@ -1385,7 +1389,8 @@ int main(int argc, char** argv)
         {
             CHECK((ending->PlacedPrefab(guardian.companion).Resolve() != nullptr) == !nightStart);
         }
-        for (int i = 0; i < 120 && !dynamic_cast<toy::MessageBoxActor*>(ui->GetTop()); ++i)
+        const int startFrames = immediateEnding || nightStart ? 1 : 120;
+        for (int i = 0; i < startFrames && !dynamic_cast<toy::MessageBoxActor*>(ui->GetTop()); ++i)
         {
             step();
         }

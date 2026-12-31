@@ -668,12 +668,12 @@ void IScene::StartPhases(const SceneDefinitionResolver& resolver)
     }
 }
 
-bool IScene::SetupStagedDialogue(std::function<void()> onFailure)
+std::function<bool(const std::string&)> IScene::PrepareStagedDialogue()
 {
     const auto* layout = GetSceneLayoutDesc();
     if (LayoutBlocked() || !layout || !layout->staging)
     {
-        return false;
+        return {};
     }
     const auto& stage = *layout->staging;
     // Designer から単独会話のフェーズを直接開始した場合も、その場の配役だけを要求する。
@@ -684,11 +684,12 @@ bool IScene::SetupStagedDialogue(std::function<void()> onFailure)
         (needsSecond && !mCharacters.PlacedNPC(stage.second).Resolve()) ||
         !UseFixedCamera(stage.eye, stage.target))
     {
-        return false;
+        return {};
     }
 
     mNeedsDialogueBox = true;
-    SetPhaseScenarioPlayer([this, stage, onFailure = std::move(onFailure)](const std::string& scenario) {
+    return [this, stage](const std::string& scenario)
+    {
         // フェーズの再入場で再生成された演者も配置 ID から引き直す。
         const DialogueActor first{stage.first, mCharacters.PlacedNPC(stage.first)};
         const DialogueActor second{stage.second, mCharacters.PlacedNPC(stage.second)};
@@ -701,10 +702,23 @@ bool IScene::SetupStagedDialogue(std::function<void()> onFailure)
         if (!started)
         {
             toy::LogError("Scene %s: could not start %s", GetSceneID(), scenario.c_str());
-            if (onFailure)
-            {
-                onFailure();
-            }
+        }
+        return started;
+    };
+}
+
+bool IScene::SetupStagedDialogue(std::function<void()> onFailure)
+{
+    auto play = PrepareStagedDialogue();
+    if (!play)
+    {
+        return false;
+    }
+    SetPhaseScenarioPlayer([play = std::move(play), onFailure = std::move(onFailure)](const std::string& scenario)
+    {
+        if (!play(scenario) && onFailure)
+        {
+            onFailure();
         }
     });
     return true;

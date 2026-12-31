@@ -1388,6 +1388,8 @@ void DialoguePlayback()
     app.GetCameraManager()->SetManualView(Matrix4::CreateLookAt(Vector3(0, 2, -8), Vector3::Zero, Vector3::UnitY));
     struct Room : IScene
     {
+        using IScene::PrepareStagedDialogue;
+        using IScene::SetupStagedDialogue;
         using IScene::SetCutsceneActive;
         using IScene::HoldCutsceneView;
         using IScene::RegisterScenario;
@@ -1404,6 +1406,9 @@ void DialoguePlayback()
     fs::copy(assets, root, fs::copy_options::recursive);
     game_entry::ProjectData::Mount(*app.GetAssetManager(), root);
     scene.Init({&app});
+    // 通常の会話用シーンには固定カメラの配役がない。
+    CHECK(!scene.PrepareStagedDialogue());
+    CHECK(!scene.SetupStagedDialogue({}));
     // 初回の Supports / Play では台本ディレクトリが既になくてもよい。
     fs::remove_all(root);
 
