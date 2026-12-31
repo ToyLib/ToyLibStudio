@@ -438,8 +438,9 @@ int main(int argc, char** argv)
                         {
                             return scene->PlacedActor(id).Resolve()->GetComponent<toy::MeshComponent>()->IsVisible();
                         };
-                        const bool hand = phase == "IslandAltarCoreMark" || phase == "IslandAltarCoreOffer" ||
-                            phase == "IslandAltarCoreRefused";
+                        const bool shadow = phase.starts_with("IslandAltarCoreShadow");
+                        CHECK(bool(scene->PlacedPrefab("Magakage").Resolve()) == shadow);
+                        const bool hand = phase == "IslandAltarCoreMark" || phase == "IslandAltarCoreOffer" || shadow;
                         const bool spirit = phase == "IslandAltarCoreSpirit" || hand;
                         CHECK(shown("HandMark") == hand);
                         CHECK(shown("CalamityCore") == (corePhase && !spirit));
@@ -1671,7 +1672,42 @@ int main(int argc, char** argv)
                 confirm();
             }
         }
-        CHECK(island->Phases().Current() == "IslandAltarCoreRefused" && island->AllowsPause());
+        CHECK(island->Phases().Current() == "IslandAltarCoreShadowRise" && !island->AllowsPause());
+        for (int i = 0; i < 25; ++i)
+        {
+            step();
+        }
+        auto* doubleBody = island->PlacedPrefab("Magakage").Resolve();
+        CHECK(doubleBody && app.GetCameraManager()->HasTemporaryView());
+        CHECK((hero->GetPosition() - doubleBody->GetPosition()).Length() < .3f);
+        CHECK(doubleBody->GetForward().y > .95f);
+        for (int i = 0; i < 52; ++i)
+        {
+            step();
+        }
+        CHECK(doubleBody->GetForward().y > .25f && doubleBody->GetForward().y < .95f);
+        for (int i = 0; i < 110; ++i)
+        {
+            step();
+        }
+        CHECK(island->Phases().Current() == "IslandAltarCoreShadowReady" && island->AllowsPause());
+        CHECK(island->PlacedPrefab("Magakage").Resolve() == doubleBody);
+        CHECK(doubleBody->GetForward().z > .99f);
+        CHECK((hero->GetPosition() - doubleBody->GetPosition()).Length() > 5.f);
+        const auto hasSolidColor = [](toy::kit::Prefab& cast)
+        {
+            toy::RenderQueue queue;
+            cast.GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>()->GatherRenderItems(queue);
+            for (const auto& item : queue.Items())
+            {
+                if (item.type == toy::RenderItemType::SkinnedMesh && item.depthWrite)
+                {
+                    return queue.GetSkinnedMeshPayload(item.payloadIndex).overrideColor;
+                }
+            }
+            throw std::runtime_error("missing skinned body");
+        };
+        CHECK(hasSolidColor(*doubleBody) && !hasSolidColor(*hero));
         CHECK(visible("HandMark"));
         CHECK(island->PlacedPrefab("RasetsumaruSpirit").Resolve());
         CHECK(!visible("CalamityCore") && !app.GetCameraManager()->HasTemporaryView());
@@ -1679,7 +1715,7 @@ int main(int argc, char** argv)
         CHECK(app.Items().Count("Peach") == 3 && enemies().empty());
         app.Shutdown();
         fs::remove_all(temp);
-        std::cout << "Village dawn, core purification and master sacrifice attempt passed" << std::endl;
+        std::cout << "Village dawn, core purification and shadow rise passed" << std::endl;
         return 0;
     }
     if (invalidVillage)

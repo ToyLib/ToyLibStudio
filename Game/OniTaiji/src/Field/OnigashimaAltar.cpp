@@ -9,6 +9,7 @@ namespace onitaiji
 void OnigashimaScene::DefineWorld()
 {
     RegisterCast("Grandfather");
+    RegisterCast("Momotaro", {}, "Magakage");
     RegisterCast("Rasetsumaru", {}, "RasetsumaruSpirit");
     RegisterCast("CalamityAwakened", [this](const toy::kit::MotionDesc& motion)
     {

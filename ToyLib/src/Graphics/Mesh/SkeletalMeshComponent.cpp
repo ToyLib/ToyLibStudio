@@ -148,8 +148,8 @@ void SkeletalMeshComponent::GatherRenderItems(RenderQueue& queue)
         SkinnedMeshPayload sp {};
         sp.toon = mIsToon;
         sp.opacity = mOpacity;
-        sp.overrideColor = false;
-        sp.overrideColorValue = Vector3(0.0f, 0.0f, 0.0f);
+        sp.overrideColor = mOverrideColor.has_value();
+        sp.overrideColorValue = mOverrideColor.value_or(Vector3::Zero);
 
         const uint32_t payloadIndexWorld = queue.PushSkinnedMeshPayload(sp);
 

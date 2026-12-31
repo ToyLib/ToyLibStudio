@@ -114,6 +114,7 @@
     "maxDistance": 30.0
   },
   "npcs": [
+    {"type": "Magakage", "targetId": "Magakage", "position": [0, 0, 2.5], "onTop": true},
     {"type": "RasetsumaruSpirit", "targetId": "RasetsumaruSpirit", "position": [0, 0, -2], "onTop": true},
     {"type": "UnfoldingCalamity", "targetId": "UnfoldingCalamity", "position": [0, 0, -2], "onTop": true},
     {"type": "Grandfather", "targetId": "Grandfather", "position": [0, 0, -9], "onTop": true},

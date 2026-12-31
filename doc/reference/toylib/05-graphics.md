@@ -13,6 +13,7 @@
 | `VisualComponent::SetTexture(texture)` / `GetTexture()` | FootSprite を含む派生クラスでテクスチャを共有します。 |
 | `VertexArray::GetMaterialIndex()` / `SetMaterialIndex(index)` | Mesh が持つ材質配列の添字を取得・設定します。 |
 | `MeshComponent::SetMesh(mesh)` | 描画するモデルを設定します。 |
+| `SkeletalMeshComponent::SetOverrideColor(color)` | 本体を指定の単色で描きます。共有マテリアルや残像には影響しません。`std::nullopt` で解除します。 |
 | `SkeletalMeshComponent::PlayTrail(seconds)` | 現在のモーションを変えずに指定秒数だけ残像を記録します。再指定すると時間を更新します。停止中は時間が進まず、記録終了後に残像が順に消えます。 |
 | `SkeletalMeshComponent::IsTrailRecording()` | 時間指定または `AnimFlags::Trail` で記録が有効かを返します。 |
 | `SkeletalMeshComponent::Animation()` | 再生するアニメーションを選択するか、再生状態を直接操作します。 |

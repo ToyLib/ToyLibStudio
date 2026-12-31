@@ -20,7 +20,7 @@ bool AltarCut(std::string_view phase)
         phase == "IslandAltarCalamity" || phase == "IslandAltarTransform" ||
         phase == "IslandAltarCoreExpose" || phase == "IslandAltarCoreCleansing" ||
         phase == "IslandAltarCoreSpirit" || phase == "IslandAltarCoreMark" ||
-        phase == "IslandAltarCoreOffer";
+        phase == "IslandAltarCoreOffer" || phase == "IslandAltarCoreShadowRise";
 }
 
 bool InsideGate(std::string_view phase)

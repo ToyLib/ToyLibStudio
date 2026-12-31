@@ -122,7 +122,7 @@ void OnigashimaScene::UpdateHandMark(float dt)
             PlayParticle("PeachLife", hand, .65f);
         }
     }
-    if (mIslandView)
+    if ((surge || offer) && mIslandView)
     {
         camera->UpdateTemporaryView(mIslandView, dt);
     }

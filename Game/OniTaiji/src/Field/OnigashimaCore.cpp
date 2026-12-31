@@ -25,9 +25,21 @@ std::string OnigashimaScene::CoreObjective() const
     {
         return "桃太郎「この手で……穢れだけを、焼き払うんだ！」";
     }
-    if (phase == "IslandAltarCoreRefused")
+    if (phase == "IslandAltarCoreShadowRise")
     {
-        return "桃太郎の手には、まだ黒い印が残っている。";
+        if (mShadowTime < 2.7f)
+        {
+            return "犬丸「桃太郎、足元を見て！」";
+        }
+        if (mShadowTime < 5.5f)
+        {
+            return "猿吉「おい……影だけが動いてるぞ！」";
+        }
+        return "桃太郎「……ぼくと、同じ顔……？」";
+    }
+    if (phase == "IslandAltarCoreShadowReady")
+    {
+        return "禍影・桃太郎が現れた。";
     }
     if (phase == "IslandAltarCoreSpirit" || phase == "IslandAltarCoreMark" || phase == "IslandAltarCoreOffer")
     {
@@ -96,12 +108,16 @@ void OnigashimaScene::UpdateCore(float dt)
 {
     const auto& phase = Phases().Current();
     if (phase == "IslandAltarCoreSpirit" || phase == "IslandAltarCoreMark" ||
-        phase == "IslandAltarCoreOffer" || phase == "IslandAltarCoreRefused")
+        phase == "IslandAltarCoreOffer" || phase.starts_with("IslandAltarCoreShadow"))
     {
         UpdateSpirit(dt);
         if (phase != "IslandAltarCoreSpirit")
         {
             UpdateHandMark(dt);
+        }
+        if (phase.starts_with("IslandAltarCoreShadow"))
+        {
+            UpdateShadowRise(dt);
         }
         return;
     }

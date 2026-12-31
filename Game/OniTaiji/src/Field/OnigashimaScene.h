@@ -25,6 +25,9 @@ private:
     void UpdateTransformation(float dt);
     void UpdateSpirit(float dt);
     void UpdateHandMark(float dt);
+    void UpdateShadowRise(float dt);
+    float mShadowTime{};
+    Vector3 mShadowTarget{};
     float mMarkTime{};
     float mOfferTime{};
     int mMasterRun{};

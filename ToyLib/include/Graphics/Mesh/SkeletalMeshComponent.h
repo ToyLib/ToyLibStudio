@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <deque>
 #include <memory>
+#include <optional>
 #include <vector>
 
 namespace toy {
@@ -39,6 +40,9 @@ public:
     void SetOpacity(float opacity) { mOpacity = std::clamp(opacity, 0.0f, 1.0f); }
     float GetOpacity() const { return mOpacity; }
 
+    // 本体の色だけを個体ごとに差し替える。解除時は共有マテリアルの色に戻す。
+    void SetOverrideColor(std::optional<Vector3> color) { mOverrideColor = color; }
+
     void SetGlowColor(const Vector3& color) { mGlowColor = color; }
     const Vector3& GetGlowColor() const { return mGlowColor; }
 
@@ -67,6 +71,7 @@ public:
     void SetTrailStyle(const TrailStyle& style) { mTrailStyle = style; }
 
 private:
+    std::optional<Vector3> mOverrideColor{};
     float mOpacity{1.0f};
     Vector3 mGlowColor{};
     struct TrailSample

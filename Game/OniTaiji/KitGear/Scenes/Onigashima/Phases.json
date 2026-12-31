@@ -182,12 +182,18 @@
       "bgm": {"mode": "Stop"},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present"},
       "events": [{"trigger": "PhaseStart", "scenario": "MasterSacrifice", "delay": 3.5}],
-      "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "MasterSacrifice"}, "next": "IslandAltarCoreRefused"}]
+      "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "MasterSacrifice"}, "next": "IslandAltarCoreShadowRise"}]
     },
-    "IslandAltarCoreRefused": {
+    "IslandAltarCoreShadowRise": {
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
-      "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present"}
+      "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present", "Magakage": "Present"},
+      "transitions": [{"event": "OniTaiji.ShadowRisen", "next": "IslandAltarCoreShadowReady"}]
+    },
+    "IslandAltarCoreShadowReady": {
+      "time": {"hour": 8, "minute": 0},
+      "bgm": {"mode": "Stop"},
+      "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present", "Magakage": "Present"}
     },
     "Arrival": {
       "npcs": {
