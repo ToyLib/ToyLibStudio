@@ -121,7 +121,7 @@
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
 | [`KitCutscene/Cutscene.h`](../../../ToyKit/include/KitCutscene/Cutscene.h) | `Cutscene` | 個別 |
-| [`KitCutscene/ShotSequence.h`](../../../ToyKit/include/KitCutscene/ShotSequence.h) | `ShotSample` | 個別 |
+| [`KitCutscene/ShotSequence.h`](../../../ToyKit/include/KitCutscene/ShotSequence.h) | `ShotSample`, `ShotPlayback` | 個別 |
 
 ## KitEncounter
 

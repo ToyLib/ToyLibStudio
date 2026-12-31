@@ -311,8 +311,13 @@ private:
             start += shot.duration;
             if (shot.tracking)
             {
-                const auto& track = *shot.tracking;
-                ImGui::TextWrapped("%s → %s", track.subject.c_str(), track.destination.c_str());
+                auto& track = *shot.tracking;
+                ImGui::InputText(Label("Tracking subject"), &track.subject);
+                ImGui::InputText(Label("Destination marker"), &track.destination);
+                ImGui::DragFloat(Label("Lead Z"), &track.leadZ, .01f);
+                ImGui::DragFloat(Label("Bob height"), &track.bobHeight, .01f);
+                ImGui::DragFloat(Label("Angular speed"), &track.angularSpeed, .01f);
+                ImGui::Checkbox(Label("Travel eye"), &track.travelEye);
             }
             ImGui::DragFloat3(Label("Camera"), shot.eye.data(), .05f);
             ImGui::DragFloat3(Label("Look at"), shot.target.data(), .05f);

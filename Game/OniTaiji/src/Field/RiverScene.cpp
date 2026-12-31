@@ -434,7 +434,6 @@ void RiverScene::ReleasePeach(float dt)
 {
     auto* master = dynamic_cast<toy::kit::Character*>(PlacedPrefab(YoungMasterId()).Resolve());
     const auto& cut = mDirection.cuts.at("Release");
-    const auto& drift = cut.shots.back();
     auto* fruit = PlacedActor(MemoryPeachId()).Resolve();
     auto* camera = GetApp()->GetCameraManager();
     if (!mPlayer || !master || !fruit || !cut.shots.front().tracking)
@@ -442,27 +441,24 @@ void RiverScene::ReleasePeach(float dt)
         RequestChange("Title");
         return;
     }
-    const auto sample = [this, &cut](std::size_t index, float t, float elapsed)
-    {
-        return toy::kit::cutscene::SampleShot(cut, index, Vector3::Zero, GetSceneLayoutDesc(), t, elapsed);
-    };
     if (!mRelease.Started())
     {
         // 会話カメラが解放されたフレームに川を映し、追従視点を挟まない。
         ShowMemory(true);
-        const auto& bow = cut.shots.front();
-        const auto first = sample(0, 0.f, 0.f);
-        const auto next = sample(1, 0.f, bow.duration);
-        toy::kit::FaceTowardPointXZ(*master, next.subject);
+        toy::kit::FaceTowardPointXZ(*master, fruit->GetPosition());
         master->PlayAnimationOnce(mBowClip);
-        mRelease.Shot(first.eye, first.target, bow.blend).Wait(bow.duration)
-            .Shot(next.eye, next.target, drift.blend)
-            .Follow(drift.duration, [this, fruit, sample](float t)
-        {
-            const auto frame = sample(1, t, mRelease.Elapsed());
-            fruit->SetPosition(frame.subject);
-            return std::pair{frame.eye, frame.target};
-        });
+        toy::kit::cutscene::AppendShots(mRelease, cut, Vector3::Zero, {},
+            {GetSceneLayoutDesc(), [master, fruit](std::size_t index, const auto& frame)
+            {
+                if (index == 0)
+                {
+                    master->SetPosition(frame.subject);
+                }
+                else
+                {
+                    fruit->SetPosition(frame.subject);
+                }
+            }});
     }
     const bool direct = Phases().Current() == "Awaken";
     const bool done = mRelease.Update(direct ? cut.Duration() : dt, *camera, mMemoryView);

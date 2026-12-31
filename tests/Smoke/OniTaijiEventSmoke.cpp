@@ -929,6 +929,7 @@ int main(int argc, char** argv)
             auto data = document.Baseline();
             if (std::string_view(scene) == "River")
             {
+                data.cuts.at("Release").shots.front().tracking->leadZ = 1.2f;
                 data.cuts.at("Release").shots.back().blend = 2.f;
             }
             document.Save(data);

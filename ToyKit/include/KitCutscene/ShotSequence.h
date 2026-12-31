@@ -1,5 +1,7 @@
 #pragma once
 
+#include <memory>
+
 #include "KitCutscene/Cutscene.h"
 #include "KitStudio/DirectionDocument.h"
 #include "KitScene/SceneLayoutDesc.h"
@@ -68,13 +70,24 @@ inline ShotSample SampleShot(const CutDesc& cut, std::size_t index, Vector3 orig
 // 配置や手元を基準に、ショットごとに異なる原点を使う。
 inline void StageShot(toy::kit::cutscene::Cutscene& timeline, const toy::kit::ShotDesc& shot, Vector3 origin)
 {
+    if (shot.tracking)
+    {
+        throw std::invalid_argument("Use AppendShots for tracking");
+    }
     timeline.Shot(origin + ShotOffset(shot.eye), origin + ShotOffset(shot.target), shot.blend);
 }
+
+struct ShotPlayback
+{
+    // 配置は再生が完了するまで保持する。
+    const SceneLayoutDesc* layout{};
+    std::function<void(std::size_t, const ShotSample&)> apply{};
+};
 
 // ショットと効果の時刻を同じ時計に載せる。座標変換と効果の実装は作品側が指定する。
 template<class Transform>
 void AppendShots(Cutscene& timeline, const CutDesc& cut, Transform transform,
-                 const std::map<std::string, Cutscene::Action>& actions)
+                 const std::map<std::string, Cutscene::Action>& actions, ShotPlayback playback = {})
 {
     std::multimap<float, Cutscene::Action> cues;
     // 明示的に登録された効果だけを発火する。区間や姿勢の時刻は単独でも保持できる。
@@ -97,27 +110,63 @@ void AppendShots(Cutscene& timeline, const CutDesc& cut, Transform transform,
     }
     timeline.Wait(cut.LeadIn() - elapsed);
     elapsed = cut.LeadIn();
-    for (const auto& shot : cut.shots)
+    std::shared_ptr<const CutDesc> source;
+    for (std::size_t index = 0; index < cut.shots.size(); ++index)
     {
-        timeline.Shot(transform(shot.eye), transform(shot.target), shot.blend);
+        const auto& shot = cut.shots[index];
+        const float start = elapsed;
+        if (shot.tracking)
+        {
+            if (!source)
+            {
+                source = std::make_shared<CutDesc>(cut);
+            }
+            const auto frame = SampleShot(cut, index, Vector3::Zero, playback.layout, 0.f, start);
+            timeline.Shot(frame.eye, frame.target, shot.blend);
+        }
+        else
+        {
+            timeline.Shot(transform(shot.eye), transform(shot.target), shot.blend);
+        }
+        const auto advance = [&](float until)
+        {
+            if (shot.tracking && until > elapsed)
+            {
+                timeline.Follow(until - elapsed, [source, playback, index, start, elapsed, until](float t)
+                {
+                    const float time = elapsed + (until - elapsed) * t;
+                    const float progress = (time - start) / source->shots[index].duration;
+                    const auto frame = SampleShot(*source, index, Vector3::Zero, playback.layout, progress, time);
+                    if (playback.apply)
+                    {
+                        playback.apply(index, frame);
+                    }
+                    return std::pair{frame.eye, frame.target};
+                });
+            }
+            else
+            {
+                timeline.Wait(until - elapsed);
+            }
+            elapsed = until;
+        };
         const float end = elapsed + shot.duration;
         while (cue != cues.end() && cue->first <= end)
         {
-            timeline.Wait(cue->first - elapsed).Do(cue->second);
-            elapsed = cue->first;
+            advance(cue->first);
+            timeline.Do(cue->second);
             ++cue;
         }
-        timeline.Wait(end - elapsed);
-        elapsed = end;
+        advance(end);
     }
 }
 
 inline void AppendShots(Cutscene& timeline, const CutDesc& cut, Vector3 origin,
-                        const std::map<std::string, Cutscene::Action>& actions)
+                        const std::map<std::string, Cutscene::Action>& actions, ShotPlayback playback = {})
 {
     AppendShots(timeline, cut, [origin](const auto& value)
     {
         return origin + ShotOffset(value);
-    }, actions);
+    }, actions, playback);
 }
 }

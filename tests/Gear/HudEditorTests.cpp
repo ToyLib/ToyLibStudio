@@ -225,6 +225,7 @@ void OniTaijiHudSettings()
     horns.cues.at("Caption1") = 2.f;
     CHECK(horns.CaptionIndex(1.9f) == 0 && horns.CaptionIndex(2.f) == 1);
     rejectsCut("Village", "FinalTeacher", [](auto& cut) { cut.cues.at("Caption2") = 1.f; });
+    rejectsCut("River", "Release", [](auto& cut) { cut.rules.npcShots.clear(); });
     rejectsCut("River", "Release", [](auto& cut) { cut.shots.front().tracking.reset(); });
     rejectsCut("River", "Release", [](auto& cut) { cut.shots.back().tracking->destination.clear(); });
     const auto river = LoadSceneLayout(paths.Source(DefinitionPaths::ScenePath("River", DefinitionPaths::SceneFile::Layout)).string());

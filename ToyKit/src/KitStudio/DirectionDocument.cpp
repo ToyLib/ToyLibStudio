@@ -497,6 +497,12 @@ void DirectionDocument::Validate(const DirectionDesc& data, const SceneLayoutDes
             if (shot.tracking)
             {
                 const auto& track = *shot.tracking;
+                const auto index = static_cast<std::size_t>(&shot - cut.shots.data());
+                if (std::ranges::find(cut.rules.npcShots, index) == cut.rules.npcShots.end() &&
+                    std::ranges::find(cut.rules.objectShots, index) == cut.rules.objectShots.end())
+                {
+                    throw std::invalid_argument("Undeclared tracking shot: " + id);
+                }
                 if (!DefinitionPaths::ValidId(track.subject) || !finite(track.leadZ) ||
                     !finite(track.bobHeight) || !finite(track.angularSpeed) ||
                     (track.travelEye && &shot == &cut.shots.front()) ||
