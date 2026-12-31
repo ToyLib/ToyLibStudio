@@ -70,3 +70,5 @@ subjectTypes で追従対象の型、presentIn で NPC が必要なフェーズ�
 作品側で移動・揺れを加えるカットは基本構図だけをプレビューする旨を表示する。fixedBlends のショットはゲーム側が補間を制御するため、blend は 0 に限定する。
 
 夕食の字幕は Seat から Quiet まで順に切り替える。冒頭・Silence・Quiet の区間は空文字にする。Steam は字幕と独立した効果で、花びらの区間は Petal が参照する。
+
+字幕が必要なカットには rules.requireCaptions を指定する。境界と本文の両方を消したデータも拒否する。字幕を持たないカットの CaptionAt は空文字を返す。

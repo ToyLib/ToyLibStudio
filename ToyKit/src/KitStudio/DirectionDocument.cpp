@@ -39,7 +39,7 @@ void ValidateRules(const std::string& id, const CutDesc& cut)
     {
         cue(name);
     }
-    if ((!rules.captions.empty() || !cut.captionLines.empty()) &&
+    if ((rules.requireCaptions || !rules.captions.empty() || !cut.captionLines.empty()) &&
         cut.captionLines.size() != rules.captions.size() + 1)
     {
         throw std::invalid_argument("Invalid caption count: " + id + " expected " +
@@ -108,6 +108,10 @@ Json Encode(const DirectionDesc& data)
             if (rules.basePreviewOnly)
             {
                 row["rules"]["basePreviewOnly"] = true;
+            }
+            if (rules.requireCaptions)
+            {
+                row["rules"]["requireCaptions"] = true;
             }
             if (rules.requireOrigin)
             {
@@ -214,6 +218,7 @@ DirectionDesc Decode(const std::string& text)
             rules.at("required").get_to(cut.rules.required);
             rules.at("order").get_to(cut.rules.order);
             rules.at("minTail").get_to(cut.rules.minTail);
+            cut.rules.requireCaptions = rules.value("requireCaptions", false);
             cut.rules.requireOrigin = rules.value("requireOrigin", cut.rules.requireOrigin);
             cut.rules.objectTracks = rules.value("objectTracks", cut.rules.objectTracks);
             cut.rules.npcTracks = rules.value("npcTracks", cut.rules.npcTracks);
@@ -364,7 +369,8 @@ std::size_t CutDesc::CaptionIndex(float elapsed) const
 
 const std::string& CutDesc::CaptionAt(float elapsed) const
 {
-    return captionLines.at(CaptionIndex(elapsed));
+    static const std::string kEmpty;
+    return captionLines.empty() ? kEmpty : captionLines.at(CaptionIndex(elapsed));
 }
 
 float CutDesc::LeadIn() const

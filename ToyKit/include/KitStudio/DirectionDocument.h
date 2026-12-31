@@ -51,6 +51,7 @@ struct CutRules
     std::vector<std::string> order;
     std::map<std::string, float> minTail;
     bool requireOrigin{};
+    bool requireCaptions{};
     bool basePreviewOnly{};
     std::vector<std::string> objectTracks;
     std::vector<std::string> npcTracks;

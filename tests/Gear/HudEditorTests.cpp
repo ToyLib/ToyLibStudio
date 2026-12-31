@@ -351,6 +351,12 @@ void OniTaijiHudSettings()
     timing.shots.emplace_back();
     timing.cues = {{"UnusedBoundary", .2f}, {"CaptionEffect", .3f}, {"Line", .5f}};
     timing.rules.captions = {"Line"};
+    CHECK(CutDesc{}.CaptionAt(0.f).empty());
+    rejectsCut("Village", "Supper", [](auto& cut)
+    {
+        cut.rules.captions.clear();
+        cut.captionLines.clear();
+    });
     timing.captionLines = {"first", "next"};
     CHECK(timing.CaptionAt(.49f) == "first" && timing.CaptionAt(.5f) == "next");
     rejectsCut("Village", "FinalHorns", [](auto& cut) { cut.captionLines.pop_back(); });
