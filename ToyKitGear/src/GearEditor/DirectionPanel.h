@@ -190,6 +190,10 @@ private:
             ImGui::DragFloat3(Label("Preview origin"), &mOffset.x, .1f);
             origin = mOffset;
         }
+        if (cut.rules.basePreviewOnly)
+        {
+            ImGui::TextWrapped("%s", Tr("Camera motion follows game actors or effects. Preview shows base shots only."));
+        }
         ImGui::BeginDisabled(!valid);
         ImGui::Checkbox(Label("Camera Preview"), &mShow);
         if (!mShow)
@@ -322,10 +326,22 @@ private:
             ImGui::DragFloat3(Label("Camera"), shot.eye.data(), .05f);
             ImGui::DragFloat3(Label("Look at"), shot.target.data(), .05f);
             ImGui::DragFloat(Label("Duration"), &shot.duration, .05f, .05f, 600.f, "%.2f s", ImGuiSliderFlags_AlwaysClamp);
-            ImGui::DragFloat(Label("Blend"), &shot.blend, .05f, 0.f, shot.duration, "%.2f s", ImGuiSliderFlags_AlwaysClamp);
+            const auto& fixed = cut.rules.fixedBlends;
+            if (std::ranges::find(fixed, i) != fixed.end())
+            {
+                ImGui::TextDisabled("%s", Tr("Blend controlled by game"));
+            }
+            else
+            {
+                ImGui::DragFloat(Label("Blend"), &shot.blend, .05f, 0.f, shot.duration, "%.2f s", ImGuiSliderFlags_AlwaysClamp);
+            }
             if (i > 0 && ImGui::Button(Label("Move up")))
             {
                 std::swap(shot, cut.shots[i - 1]);
+                for (auto index : fixed)
+                {
+                    cut.shots.at(index).blend = 0.f;
+                }
             }
             if (!cut.rules.shotCount && cut.shots.size() > 1 && ImGui::Button(Label("Remove shot")))
             {

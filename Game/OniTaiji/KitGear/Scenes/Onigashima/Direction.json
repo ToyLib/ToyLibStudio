@@ -42,7 +42,7 @@
       "cues": {"Caption1": 2.3}
     },
     "Rupture": {
-      "rules": {"shotCount": 2, "required": ["Guard", "Untie", "Rescue", "Break", "Rise", "Roar"], "order": ["@0", "Guard", "Untie", "@1", "Rescue", "Break", "Rise", "Roar"], "minTail": {}, "captions": ["Caption1", "Caption2", "Caption3"]},
+      "rules": {"shotCount": 2, "required": ["Guard", "Untie", "Rescue", "Break", "Rise", "Roar"], "order": ["@0", "Guard", "Untie", "@1", "Rescue", "Break", "Rise", "Roar"], "minTail": {}, "captions": ["Caption1", "Caption2", "Caption3"], "basePreviewOnly": true},
       "shots": [
         {"eye": [-4.6, 0.8, 5], "target": [0, 0, 0], "blend": 0.65, "duration": 2.6},
         {"eye": [3, 7, 14], "target": [0, 8.7, 3], "blend": 1.35, "duration": 8.9}
@@ -50,14 +50,14 @@
       "cues": {"Guard": 1.2, "Untie": 2, "Rescue": 4, "Break": 5, "Rise": 5.6, "Roar": 8.8, "Caption1": 2.6, "Caption2": 5.0, "Caption3": 8.0}
     },
     "Descent": {
-      "rules": {"shotCount": 1, "required": ["Start", "Land"], "order": ["Start", "Land"], "minTail": {}, "captions": ["Caption1", "Caption2"]},
+      "rules": {"shotCount": 1, "required": ["Start", "Land"], "order": ["Start", "Land"], "minTail": {}, "captions": ["Caption1", "Caption2"], "basePreviewOnly": true},
       "shots": [
         {"eye": [3, 7, 26], "target": [0, 9, 0], "blend": 0.4, "duration": 6}
       ],
       "cues": {"Start": 1, "Land": 5, "Caption1": 2.0, "Caption2": 4.0}
     },
     "CoreExpose": {
-      "rules": {"shotCount": 1, "required": ["Drop", "Rest"], "order": ["Drop", "Rest"], "minTail": {}},
+      "rules": {"shotCount": 1, "required": ["Drop", "Rest"], "order": ["Drop", "Rest"], "minTail": {}, "basePreviewOnly": true},
       "shots": [
         {"eye": [4, 2, 8], "target": [0, 0, 0], "blend": 0.45, "duration": 3}
       ],
@@ -71,7 +71,7 @@
       "cues": {"Release": 2.2}
     },
     "CoreSpirit": {
-      "rules": {"shotCount": 1, "required": ["Rise", "Peak"], "order": ["Rise", "Peak"], "minTail": {}},
+      "rules": {"shotCount": 1, "required": ["Rise", "Peak"], "order": ["Rise", "Peak"], "minTail": {}, "basePreviewOnly": true},
       "shots": [
         {"eye": [5, 4, 8], "target": [0, 2, 0], "blend": 0, "duration": 4}
       ],
@@ -107,7 +107,7 @@
       "cues": {}
     },
     "MercyRelease": {
-      "rules": {"shotCount": 3, "required": ["Merge", "Clear"], "order": ["Merge", "@1", "Clear", "@2"], "minTail": {}},
+      "rules": {"shotCount": 3, "required": ["Merge", "Clear"], "order": ["Merge", "@1", "Clear", "@2"], "minTail": {}, "basePreviewOnly": true},
       "shots": [
         {"eye": [6.8, 0.6, -0.6], "target": [0, 0, 0], "blend": 0, "duration": 2.25},
         {"eye": [0.6, 0.5, -2.5], "target": [0, 0, 0], "blend": 0.65, "duration": 2.75},

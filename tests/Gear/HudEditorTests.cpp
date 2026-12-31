@@ -249,6 +249,8 @@ void OniTaijiHudSettings()
         {
         }
     }
+    rejectsCut("River", "BlackDrift", [](auto& cut) { cut.shots.at(1).blend = .2f; });
+    rejectsCut("Village", "FinalSpring", [](auto& cut) { cut.shots.front().blend = .2f; });
     const auto riverData = DirectionDocument(paths, "River").Baseline();
     for (bool npc : {true, false})
     {

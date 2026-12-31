@@ -1921,4 +1921,6 @@
 {"Bob height", "上下動の振幅"},
 {"Angular speed", "上下動の角速度"},
 {"Travel eye", "前の視点から移動"},
+{"Camera motion follows game actors or effects. Preview shows base shots only.", "本編の役者や効果によるカメラ移動は再現されません。基本の構図だけを表示します。"},
+{"Blend controlled by game", "補間はゲーム側で制御"},
 {"Go to shot", "ここへ移動"},

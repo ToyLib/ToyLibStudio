@@ -51,6 +51,7 @@ struct CutRules
     std::vector<std::string> order;
     std::map<std::string, float> minTail;
     bool requireOrigin{};
+    bool basePreviewOnly{};
     std::vector<std::string> objectTracks;
     std::vector<std::string> npcTracks;
     std::vector<std::string> companionTracks;
@@ -67,6 +68,7 @@ struct CutRules
     std::map<std::string, std::size_t> presentIn;
     std::map<std::string, std::size_t> interactIn;
     std::string dialoguePhase;
+    std::vector<std::size_t> fixedBlends;
     bool operator==(const CutRules&) const = default;
 };
 

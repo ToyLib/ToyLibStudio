@@ -66,3 +66,5 @@ Phases.json の Scenario.Finished 遷移に afterCut を指定すると、登場
 subjectTypes で追従対象の型、presentIn で NPC が必要なフェーズ、interactIn で操作と遷移が必要なフェーズをショット番号に対応付ける。ValidatePhases は演出の読み込み・保存とフェーズ保存で参照を検証する。
 
 登場カットの rules.dialoguePhase は会話を開始するフェーズ ID。Flow Designer の Scenario.Finished 遷移で「会話の直前のカット ID」を指定する。保存時と実行時に afterCut と相互照合し、未指定・別フェーズ・存在しないカットを拒否する。
+
+作品側で移動・揺れを加えるカットは基本構図だけをプレビューする旨を表示する。fixedBlends のショットはゲーム側が補間を制御するため、blend は 0 に限定する。

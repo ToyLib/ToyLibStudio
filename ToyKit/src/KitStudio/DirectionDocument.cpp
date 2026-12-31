@@ -20,6 +20,13 @@ void ValidateRules(const std::string& id, const CutDesc& cut)
     {
         throw std::invalid_argument(id + " requires " + std::to_string(rules.shotCount) + " shots");
     }
+    for (auto index : rules.fixedBlends)
+    {
+        if (index >= cut.shots.size() || cut.shots[index].blend != 0.f)
+        {
+            throw std::invalid_argument("Game controls blend: " + id);
+        }
+    }
     const auto cue = [&](const std::string& name)
     {
         if (!cut.cues.contains(name))
@@ -88,6 +95,10 @@ Json Encode(const DirectionDesc& data)
         {
             row["rules"] = {{"shotCount", rules.shotCount}, {"required", rules.required},
                             {"order", rules.order}, {"minTail", rules.minTail}};
+            if (rules.basePreviewOnly)
+            {
+                row["rules"]["basePreviewOnly"] = true;
+            }
             if (rules.requireOrigin)
             {
                 row["rules"]["requireOrigin"] = rules.requireOrigin;
@@ -152,6 +163,10 @@ Json Encode(const DirectionDesc& data)
             {
                 row["rules"]["dialoguePhase"] = rules.dialoguePhase;
             }
+            if (!rules.fixedBlends.empty())
+            {
+                row["rules"]["fixedBlends"] = rules.fixedBlends;
+            }
             if (rules.sameTarget.size())
             {
                 row["rules"]["sameTarget"] = rules.sameTarget;
@@ -204,6 +219,8 @@ DirectionDesc Decode(const std::string& text)
             cut.rules.presentIn = rules.value("presentIn", cut.rules.presentIn);
             cut.rules.interactIn = rules.value("interactIn", cut.rules.interactIn);
             cut.rules.dialoguePhase = rules.value("dialoguePhase", cut.rules.dialoguePhase);
+            cut.rules.fixedBlends = rules.value("fixedBlends", cut.rules.fixedBlends);
+            cut.rules.basePreviewOnly = rules.value("basePreviewOnly", false);
             cut.rules.sameTarget = rules.value("sameTarget", cut.rules.sameTarget);
         }
         cut.origin = value.value("origin", std::string{});
