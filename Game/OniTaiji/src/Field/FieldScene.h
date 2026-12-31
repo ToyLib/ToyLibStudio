@@ -1,7 +1,7 @@
 #pragma once
 
 #include "ToyKit.h"
-#include "../StoryProgress.h"
+#include "../StoryCheckpoint.h"
 #include "KitScene/SceneLayoutDesc.h"
 #include "KitScenario/DialogueController.h"
 
@@ -20,7 +20,7 @@ public:
         if (bag)
         {
             BindInventory(bag);
-            mSnapshot = *bag;
+            mCheckpoint.Capture(*bag);
         }
     }
     std::vector<toy::kit::MenuAction> GetPauseMenuItems() override;
@@ -89,7 +89,7 @@ protected:
     bool AllowPhaseProgress() const override { return !mPlayer || !mPlayer->IsDefeated(); }
     bool mGroupFailed{};
     bool mLost{};
-    std::optional<toy::kit::Inventory> mSnapshot;
+    StoryCheckpoint mCheckpoint;
     std::string mRetryPhase;
     void BindBossGauge(std::string phase, std::string name);
     void TrackBoss(toy::kit::Character& boss);

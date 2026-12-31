@@ -221,7 +221,7 @@ private:
     Vector3 mPetalRest{};
     float mSupperTime{};
     bool mSupperStarted{};
-    void ReceiveDumplings(bool restoring);
+    void ReceiveDumplings();
     bool NearCoastRoad() const;
     void UpdateDeparture(float dt);
     struct DepartureState

@@ -127,16 +127,6 @@ void RiverScene::OnCharactersPlaced()
     const auto& phase = Phases().Current();
     if (phase.starts_with("RiverMorning"))
     {
-        if (mDirectStart)
-        {
-            mProgress->RestoreActThree();
-            mProgress->ReturnFromIsland();
-            if (!bag || !bag->Add("Kibidango", StoryProgress::kReturnDumplings))
-            {
-                RequestChange("Title");
-                return;
-            }
-        }
         mesh->SetVisible(false);
         memory->GetComponent<toy::MeshComponent>()->SetVisible(false);
         if (mPlayer)

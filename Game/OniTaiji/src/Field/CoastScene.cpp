@@ -14,19 +14,7 @@ namespace onitaiji
 
 void CoastScene::OnLayoutLoaded()
 {
-    // 海岸では配置した三獣全員が同行する。村を経由しない F9 のときだけ出発時点を復元。
-    if (!mDirectStart)
-    {
-        return;
-    }
-    mProgress->RestoreActThree();
-    if (!bag || !bag->Add("Kibidango", StoryProgress::kDepartureDumplings))
-    {
-        toy::LogError("Coast: cannot restore provisions");
-        RequestChange("Title");
-        return;
-    }
-    mSnapshot = *bag;
+    // 海岸では配置した三獣全員が同行するため、再訪時の同行制限を適用しない。
 }
 
 void CoastScene::OnCharactersPlaced()

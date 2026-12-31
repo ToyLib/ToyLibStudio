@@ -7,7 +7,7 @@
 namespace onitaiji
 {
 
-void VillageScene::ReceiveDumplings(bool restoring)
+void VillageScene::ReceiveDumplings()
 {
     if (mDeparture.mReceived)
     {
@@ -20,10 +20,7 @@ void VillageScene::ReceiveDumplings(bool restoring)
         return;
     }
     mDeparture.mReceived = true;
-    if (!restoring)
-    {
-        sound::kGet.Play(GetApp());
-    }
+    sound::kGet.Play(GetApp());
 }
 
 void VillageScene::RestoreDawn()
@@ -76,7 +73,7 @@ void VillageScene::RestoreDawn()
     {
         auto* master = PlacedPrefab("ReturningMaster").Resolve();
         auto* grandpa = PlacedPrefab("Grandfather").Resolve();
-        if (!master || !grandpa || (mDirectStart && !bag->Add("Kibidango", StoryProgress::kReturnDumplings)))
+        if (!master || !grandpa)
         {
             RequestChange("Title");
             return;
@@ -100,13 +97,13 @@ void VillageScene::RestoreDawn()
         {
             if (std::get<std::string>(event.payload.at("eventID")) == "DawnDumplings")
             {
-                ReceiveDumplings(false);
+                ReceiveDumplings();
             }
         });
     }
     else
     {
-        ReceiveDumplings(true);
+        mDeparture.mReceived = bag && bag->Has("Kibidango");
     }
 }
 

@@ -32,20 +32,6 @@ bool InsideGate(std::string_view phase)
 }
 }
 
-void OnigashimaScene::PreparePhaseStart(const std::string& phase)
-{
-    FieldScene::PreparePhaseStart(phase);
-    if (IsThirdAct(phase))
-    {
-        mProgress->RestoreActThree();
-        const bool home = phase == "IslandAltarMercyFarewellHome";
-        if (!bag || !bag->Add("Kibidango", home ? StoryProgress::kReturnDumplings : StoryProgress::kDepartureDumplings))
-        {
-            RequestChange("Title");
-        }
-    }
-}
-
 void OnigashimaScene::OnLayoutLoaded()
 {
     FieldScene::OnLayoutLoaded();
@@ -270,7 +256,7 @@ void OnigashimaScene::OpenGate()
     {
         mGateOpen = true;
         mRetryPhase = "GateReady";
-        mSnapshot = *bag;
+        mCheckpoint.Capture(*bag);
         return;
     }
     mFinished = true;
@@ -563,7 +549,7 @@ void OnigashimaScene::SpawnCharacters()
             TrackBoss(boss);
             mHp = status->hp;
             mMaxHp = status->maxHp;
-            mSnapshot = *bag;
+            mCheckpoint.Capture(*bag);
             mDelay = 0.f;
         }
     });

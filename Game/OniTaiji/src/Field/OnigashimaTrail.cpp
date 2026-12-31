@@ -10,7 +10,7 @@ namespace onitaiji
 
 bool OnigashimaScene::IsThirdAct(std::string_view phase)
 {
-    return phase == "Landing" || phase == "Landed" || phase.starts_with("Island");
+    return StoryCheckpoint::IsIslandFinalAct(phase);
 }
 
 bool OnigashimaScene::IsBattlePhase() const
@@ -239,7 +239,7 @@ void OnigashimaScene::UpdateIslandTrail(float dt)
         {
             mLastPack = phase;
             mRetryPhase = phase;
-            mSnapshot = *bag;
+            mCheckpoint.Capture(*bag);
             if (phase == "IslandAltarFinalReturn")
             {
                 mClones.clear();

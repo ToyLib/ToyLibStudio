@@ -13,28 +13,11 @@ void VillageScene::RestoreVillage()
     if (phase == "VillageReturnPeach" || phase == "VillageReturnNewborn" ||
         phase.starts_with("VillageReturnFinal"))
     {
-        if (mDirectStart)
-        {
-            mProgress->RestoreActThree();
-            mProgress->BringPeachHome();
-            if (!bag || !bag->Add("Kibidango", StoryProgress::kReturnDumplings))
-            {
-                RequestChange("Title");
-                return;
-            }
-        }
         UpdatePeachHome(0.f);
         return;
     }
     if (phase.starts_with("VillageReturnPorch") || phase.starts_with("VillageReturnMorning"))
     {
-        mProgress->RestoreActThree();
-        mProgress->ReturnFromIsland();
-        if (!bag || !bag->Add("Kibidango", StoryProgress::kReturnDumplings))
-        {
-            RequestChange("Title");
-            return;
-        }
         UpdateWelcome(0.f);
         return;
     }

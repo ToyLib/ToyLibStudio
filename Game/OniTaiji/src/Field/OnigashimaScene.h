@@ -69,7 +69,6 @@ private:
     float mAltarTime{};
     bool mCaptivePlaced{};
     void OnLayoutLoaded() override;
-    void PreparePhaseStart(const std::string& phase) override;
     void UnloadScene() override;
     void UpdateLanding(float dt);
     Vector3 mMooring{};

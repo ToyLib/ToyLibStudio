@@ -23,42 +23,11 @@ void FieldScene::HideStatus()
 void FieldScene::PreparePhaseStart(const std::string& phase)
 {
     mDirectStart = true;
-    mProgress->Clear();
-    const std::string_view scene = GetSceneID();
-    if (phase == "Revisit")
+    mDefeated = phase == "MasterEvent";
+    if (!mCheckpoint.Prepare(GetSceneID(), phase, *mProgress, bag.get()))
     {
-        mProgress->RecordRiverMemory();
-        mProgress->UnlockPeachPowers();
-        mProgress->UnlockRevisits();
-    }
-    int peaches{};
-    for (const auto& guardian : kGuardians)
-    {
-        if (scene == guardian.region && !mProgress->CanRevisit())
-        {
-            // 加入は師匠との会話が終わった時点で確定する。
-            mDefeated = phase == "MasterEvent";
-            if (phase != "Exploration")
-            {
-                mProgress->RecordPeach(guardian.id);
-                ++peaches;
-            }
-            break;
-        }
-        mProgress->RecordPeach(guardian.id);
-        mProgress->Recruits().Recruit(guardian.id);
-        ++peaches;
-    }
-    if (bag)
-    {
-        bag->Clear();
-        if (peaches > 0 && !bag->Add("Peach", peaches))
-        {
-            toy::LogError("Cannot restore peaches for %s", GetSceneID());
-            RequestChange("Title");
-            return;
-        }
-        mSnapshot = *bag;
+        toy::LogError("Cannot restore checkpoint for %s", GetSceneID());
+        RequestChange("Title");
     }
 }
 
@@ -175,7 +144,7 @@ void FieldScene::SpawnCharacters()
         if (mGuardian && event.source.definitionId == "Object/Peach" && bag && bag->Has("Peach"))
         {
             mProgress->RecordPeach(mGuardian->id);
-            mSnapshot = *bag;
+            mCheckpoint.Capture(*bag);
             sound::kGet.Play(GetApp());
             mPeachNotice = 3.f;
         }
@@ -241,10 +210,9 @@ void FieldScene::Update(float deltaTime)
     // 同じフレームでボスを倒しても、桃太郎が倒れた場合は敗北を優先する。
     if (mLost || mGroupFailed)
     {
-        if (mSnapshot)
+        if (bag)
         {
-            *bag = *mSnapshot;
-            mSnapshot.reset();
+            mCheckpoint.RestoreInventory(*bag);
         }
         if (mLost && !mGroupFailed)
         {
