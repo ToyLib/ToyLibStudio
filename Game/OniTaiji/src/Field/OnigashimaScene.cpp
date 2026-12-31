@@ -413,6 +413,7 @@ void OnigashimaScene::SpawnCharacters()
     {
         OnEnemySpawned("Calamity", [this](Character& boss)
         {
+            mCalamityBoss = boss.GetTargetHandle();
             // 一撃で閾値を越えても撃破を通知せず、第一形態だけ半分で止める。
             boss.SetHitReceiver([](Character& target, const toy::IntParameters& hit)
             {
@@ -438,7 +439,7 @@ void OnigashimaScene::SpawnCharacters()
         });
         OnEnemySpawned("CalamityAwakened", [this](Character& boss)
         {
-            mAwakened = boss.GetTargetHandle();
+            mCalamityBoss = boss.GetTargetHandle();
             boss.OnDamaged().Connect([this, &boss](const DamageEvent& hit)
             {
                 if (hit.remainingHp == 0)

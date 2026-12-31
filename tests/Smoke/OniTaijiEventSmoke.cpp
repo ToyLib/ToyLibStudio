@@ -1437,6 +1437,8 @@ int main(int argc, char** argv)
             step();
         }
         CHECK(island->PlacedPrefab("AltarMaster").Resolve() && enemies().empty());
+        CHECK(app.GetRenderer()->GetCameraPosition().y >
+              island->PlacedPrefab("AltarMaster").Resolve()->GetPosition().y + 2.5f);
         CHECK(app.GetCameraManager()->HasTemporaryView() && !island->AllowsPause());
         CHECK(app.GetAudioSystem()->GetStats().scene.file == "Flashback.ogg");
         for (int i = 0; i < 260 && island->Phases().Current() == "IslandAltarPromise"; ++i)
@@ -1502,6 +1504,21 @@ int main(int argc, char** argv)
         CHECK(slams > 0 && calamity->GetStatus()->hp < maxHp);
         CHECK(clawHits > 0);
         CHECK(gauge->IsVisible() && std::abs(gauge->Ratio() - float(calamity->GetStatus()->hp) / maxHp) < .001f);
+        const auto checkCourt = [&](Character* boss)
+        {
+            const auto altarPoint = island->PlacedActor("OniAltar").Resolve()->GetPosition();
+            const auto savedHero = hero->GetPosition();
+            const auto savedBoss = boss->GetPosition();
+            hero->SetPosition(altarPoint + Vector3(-5, 0, -1));
+            boss->SetPosition(altarPoint + Vector3(5, 0, -1));
+            step();
+            CHECK(hero->GetPosition().z >= altarPoint.z + 4.f);
+            CHECK(boss->GetPosition().z >= altarPoint.z + 5.f);
+            hero->SetPosition(savedHero);
+            boss->SetPosition(savedBoss);
+            return 0;
+        };
+        CHECK(checkCourt(calamity) == 0);
         const int half = maxHp / 2;
         calamity->ReceiveHit({{"damage", calamity->GetStatus()->hp - half - 1}});
         CHECK(calamity->GetStatus()->hp == half + 1);
@@ -1579,6 +1596,7 @@ int main(int argc, char** argv)
         CHECK(wingWarning && beamWarning && shards.size() == 6);
         CHECK(beamHit && island->Phases().Current() == "IslandAltarAwakened");
         CHECK((hero->GetStatus()->hp < beforeBeam) == (mode == "--dawn"));
+        CHECK(checkCourt(awakened) == 0);
         awakened->ReceiveHit({{"damage", 10000}});
         step();
         step();

@@ -57,7 +57,7 @@ std::string OnigashimaScene::TrailObjective() const
     }
     if (phase == "IslandAltarAwakened")
     {
-        if (const auto* boss = dynamic_cast<const toy::kit::Character*>(mAwakened.Resolve()))
+        if (const auto* boss = dynamic_cast<const toy::kit::Character*>(mCalamityBoss.Resolve()))
         {
             const int attack = boss->GetInt("OniTaiji.CalamityAttack").value_or(0);
             if (attack == 1)
@@ -150,6 +150,31 @@ void OnigashimaScene::UpdateIslandTrail(float dt)
         if (phase == "IslandAltarCalamity")
         {
             return;
+        }
+    }
+    if (phase == "IslandAltarBattle" || phase == "IslandAltarAwakened")
+    {
+        // 祭壇と灯籠の隙間に押し込まれないよう、奥行きだけを制限する。
+        const float altarZ = PlacedActor("OniAltar").Resolve()->GetPosition().z;
+        const auto keepInCourt = [altarZ](toy::kit::Prefab* actor, float clearance)
+        {
+            if (actor)
+            {
+                auto point = actor->GetPosition();
+                if (point.z < altarZ + clearance)
+                {
+                    point.z = altarZ + clearance;
+                    actor->SetPosition(point);
+                }
+            }
+        };
+        constexpr float kPartyClearance = 4.5f;
+        constexpr float kBossClearance = 5.5f;
+        keepInCourt(mPlayer, kPartyClearance);
+        keepInCourt(mCalamityBoss.Resolve(), kBossClearance);
+        for (const auto& guardian : kGuardians)
+        {
+            keepInCourt(PlacedPrefab(guardian.companion).Resolve(), kPartyClearance);
         }
     }
     if (phase.starts_with("IslandAltarCore"))

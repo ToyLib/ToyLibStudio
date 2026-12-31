@@ -30,7 +30,7 @@ private:
     Vector3 mCoreStart{};
     float mExposeTime{};
     float mCleanseTime{};
-    toy::kit::TargetHandle mAwakened;
+    toy::kit::TargetHandle mCalamityBoss;
     float mTransformTime{};
     int mUnfurlClip{};
     float mDescentTime{};

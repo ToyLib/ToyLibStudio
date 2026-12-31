@@ -134,8 +134,8 @@ void OnigashimaScene::UpdateAltar(float dt)
             toy::kit::FaceTowardPointXZ(*master, mPlayer->GetPosition());
             sound::kDarkMist.Play(GetApp());
             PlayParticle("ShadowBurst", master->GetPosition());
-            target = master->GetPosition() + Vector3(0, 2, 0);
-            eye = target + Vector3(-1, -.4f, 6);
+            target = master->GetPosition() + Vector3(0, 2.35f, 0);
+            eye = target + Vector3(-1, .65f, 6);
         }
         toy::kit::FaceTowardPointXZ(*mPlayer, target);
         if (mIslandView)
