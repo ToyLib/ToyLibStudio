@@ -1041,6 +1041,21 @@ int main(int argc, char** argv)
         advance(30);
         CHECK(!app.GetCameraManager()->HasTemporaryView());
         CHECK(flow.CurrentScene()->Phases().Current() == "RiverMorningPeach");
+        // 歩き出しだけを遅らせ、差し出す区間から歩行時間を逆算していないことを確認する。
+        DirectionDocument edit(project, "Village");
+        auto draft = edit.Baseline();
+        auto& peach = draft.cuts.at("Peach");
+        peach.parallel.at("Walk").begin = "WalkStart";
+        peach.cues["WalkStart"] = 2.f;
+        edit.Save(draft);
+        CHECK(flow.RequestPhaseStart("Village", "VillageReturnPeach"));
+        ready();
+        const auto actor = flow.CurrentScene()->PartyMembers().front();
+        const auto start = actor.Resolve()->GetPosition();
+        advance(20);
+        CHECK((actor.Resolve()->GetPosition() - start).Length() < .01f);
+        advance(50);
+        CHECK(actor.Resolve()->GetPosition().z > start.z + 2.f);
         for (const auto* phase : {"VillageReturnNewborn", "VillageReturnFinalMemory"})
         {
             CHECK(flow.RequestPhaseStart("Village", phase));

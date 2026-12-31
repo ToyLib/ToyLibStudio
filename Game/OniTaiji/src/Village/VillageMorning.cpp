@@ -25,14 +25,19 @@ void VillageScene::UpdateMorning(float dt)
     }
     const bool alone = walking || phase == "VillageReturnMorningAlone";
     auto* camera = GetApp()->GetCameraManager();
-    const auto& tracks = mDirection.cuts.at("MorningSendoff").parallel;
-    const auto cast = [this, &tracks](const char* name)
+    const bool sendoff = phase == "VillageReturnMorningSendoff";
+    const auto cast = [this, sendoff, alone](const char* name, const char* gatheringId) -> toy::kit::Character*
     {
-        return dynamic_cast<toy::kit::Character*>(PlacedPrefab(tracks.at(name).target).Resolve());
+        if (alone)
+        {
+            return nullptr;
+        }
+        const std::string id = sendoff ? mDirection.cuts.at("MorningSendoff").parallel.at(name).target : gatheringId;
+        return dynamic_cast<toy::kit::Character*>(PlacedPrefab(id).Resolve());
     };
-    auto* dog = cast("Run");
-    auto* bird = cast("Flight");
-    auto* monkey = cast("Leap");
+    auto* dog = cast("Run", kDog);
+    auto* bird = cast("Flight", "FlyingHisui");
+    auto* monkey = cast("Leap", "RunningSarukichi");
     const auto* group = FindMarker("MorningGroup");
     const auto* road = FindMarker("CoastRoad");
     if (!road || !group || !mPlayer || (!alone && (!dog || !bird || !monkey)))
@@ -145,7 +150,6 @@ void VillageScene::UpdateMorning(float dt)
     {
         return;
     }
-    const bool sendoff = phase == "VillageReturnMorningSendoff";
     if (mReturnCut.BeginPhase(Phases().Current()))
     {
         if (sendoff)
@@ -303,8 +307,9 @@ void VillageScene::UpdatePeachHome(float dt, bool restoring)
     // F9 でも桃を差し出した姿勢から始める。
     const auto& cut = mDirection.cuts.at("Peach");
     const float time = newborn ? cut.Duration() : mReturnCut.Elapsed();
-    const auto [walkEnd, showEnd] = cut.Interval("Show");
-    const float t = std::min(1.f, time / walkEnd);
+    const auto [walkStart, walkEnd] = cut.Interval("Walk");
+    const auto [showStart, showEnd] = cut.Interval("Show");
+    const float t = std::clamp((time - walkStart) / (walkEnd - walkStart), 0.f, 1.f);
     const auto hero = stop - Vector3(0, 0, 7.f * (1.f - t));
     mPlayer->SetPosition(hero);
     toy::kit::FaceTowardPointXZ(*mPlayer, stop + Vector3(0, 0, 1));
@@ -321,9 +326,9 @@ void VillageScene::UpdatePeachHome(float dt, bool restoring)
         motion->Play(clip);
     }
     motion->Pause();
-    motion->Seek(t < 1.f ? std::fmod(time, 2.5f) : 2.49f);
+    motion->Seek(t < 1.f ? std::fmod(std::max(0.f, time - walkStart), 2.5f) : 2.49f);
     // 歩幅に合わせて桃を上下させ、足を止めたら二人にそっと差し出す。
-    const float show = std::clamp((time - walkEnd) / (showEnd - walkEnd), 0.f, 1.f);
+    const float show = std::clamp((time - showStart) / (showEnd - showStart), 0.f, 1.f);
     const float bob = t < 1.f ? .04f * std::sin(16.f * Math::Pi * t) : 0.f;
     peach->SetPosition(hero + Vector3(0, 1.19f + bob, .64f) +
                        Vector3(0, .09f, .12f) * (show * show * (3.f - 2.f * show)));
