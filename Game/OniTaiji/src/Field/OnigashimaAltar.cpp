@@ -1,3 +1,4 @@
+#include "StageShot.h"
 #include "OnigashimaScene.h"
 #include "../Audio/EventSound.h"
 #include "Camera/CameraManager.h"
@@ -71,18 +72,19 @@ void OnigashimaScene::DefineWorld()
 
 std::string OnigashimaScene::AltarObjective() const
 {
+    const float time = mCutPhase == Phases().Current() ? mIslandCut.Elapsed() : 0.f;
     if (Phases().Current() == "IslandAltarCaptive")
     {
-        if (mAltarTime < 2.4f)
+        if (time < 2.4f)
         {
             return "桃太郎「お爺さん！」";
         }
-        return mAltarTime < 5.6f ? "お爺さん「桃太郎……いかん、わしに近づくな！」" :
+        return time < 5.6f ? "お爺さん「桃太郎……いかん、わしに近づくな！」" :
             "？？？「……その子なら、必ず来ると言ったろう」";
     }
     if (Phases().Current() == "IslandAltarReveal")
     {
-        return mAltarTime < 2.3f ? "桃太郎「……師匠？」" : "師匠「よく来たな、桃太郎」";
+        return time < 2.3f ? "桃太郎「……師匠？」" : "師匠「よく来たな、桃太郎」";
     }
     if (Phases().Current() == "IslandAltarTruth")
     {
@@ -90,24 +92,24 @@ std::string OnigashimaScene::AltarObjective() const
     }
     if (Phases().Current() == "IslandAltarRupture")
     {
-        if (mRuptureTime < 2.6f)
+        if (time < 2.6f)
         {
             return "桃太郎「爺さま、今、ほどくからね」";
         }
-        if (mRuptureTime < 5.f)
+        if (time < 5.f)
         {
             return "お爺さん「この音……！　桃太郎、下がれ！」";
         }
-        return mRuptureTime < 8.f ? "師匠「いかん……島の底の封印が！」" :
+        return time < 8.f ? "師匠「いかん……島の底の封印が！」" :
             "犬丸「羅刹丸さまが、ずっと押さえてたのは……！」";
     }
     if (Phases().Current() == "IslandAltarCalamity")
     {
-        if (mDescentTime < 2.f)
+        if (time < 2.f)
         {
             return "翡翠「来るわ！　祭壇を越えて、こっちへ！」";
         }
-        return mDescentTime < 4.f ? "猿吉「爺さんたちは下がってな！」" :
+        return time < 4.f ? "猿吉「爺さんたちは下がってな！」" :
             "桃太郎「犬丸、翡翠、猿吉！　ここで食い止めよう！」";
     }
     return {};
@@ -150,8 +152,11 @@ void OnigashimaScene::UpdateAltar(float dt)
     if (phase == "IslandAltarSilence")
     {
         // 戦闘用の師匠が一礼して退場するまで、会話用の師匠を重ねない。
-        mDelay += dt;
-        if (mDelay >= 1.5f && mBossEncounter.HasLeft())
+        if (BeginIslandCut())
+        {
+            mIslandCut.Wait(1.5f).WaitUntil([this]() { return mBossEncounter.HasLeft(); });
+        }
+        if (mIslandCut.Update(dt, *GetApp()->GetCameraManager(), mIslandView))
         {
             AssembleOnTrail();
             EmitSignal("OniTaiji.MasterYields");
@@ -164,41 +169,34 @@ void OnigashimaScene::UpdateAltar(float dt)
     }
     const bool reveal = phase == "IslandAltarReveal";
     auto* camera = GetApp()->GetCameraManager();
-    if (mAltarTime == 0.f)
+    auto* master = PlacedPrefab("AltarMaster").Resolve();
+    if (reveal && !master)
     {
-        auto target = altar + Vector3(0, 3.15f, 0);
-        auto eye = target + Vector3(-1.6f, .4f, 6);
+        return;
+    }
+    if (BeginIslandCut())
+    {
+        const auto& shot = mDirection.cuts.at(reveal ? "Reveal" : "Captive").shots.at(0);
+        const auto origin = reveal ? master->GetPosition() : altar;
         if (reveal)
         {
-            auto* master = PlacedPrefab("AltarMaster").Resolve();
-            if (!master)
-            {
-                return;
-            }
             toy::kit::FaceTowardPointXZ(*master, mPlayer->GetPosition());
             sound::kDarkMist.Play(GetApp());
             PlayParticle("ShadowBurst", master->GetPosition());
-            target = master->GetPosition() + Vector3(0, 2.35f, 0);
-            eye = target + Vector3(-1, .65f, 6);
         }
-        toy::kit::FaceTowardPointXZ(*mPlayer, target);
-        if (mIslandView)
-        {
-            camera->RetargetTemporaryView(mIslandView, eye, target, .65f);
-        }
-        else
-        {
-            mIslandView = camera->BeginTemporaryView(eye, target, .65f);
-        }
+        toy::kit::FaceTowardPointXZ(*mPlayer, origin + ShotOffset(shot.target));
+        StageShot(mIslandCut, shot, origin);
+        mIslandCut.Wait(shot.duration);
     }
-    mAltarTime += dt;
-    camera->UpdateTemporaryView(mIslandView, dt);
-    if (!reveal && mAltarTime >= 8.4f)
+    if (!mIslandCut.Update(dt, *camera, mIslandView))
     {
-        mAltarTime = 0.f;
+        return;
+    }
+    if (!reveal)
+    {
         EmitSignal("OniTaiji.MasterAppears");
     }
-    else if (reveal && mAltarTime >= 5.5f)
+    else
     {
         RallyGuardians();
         camera->CancelTemporaryView(mIslandView);

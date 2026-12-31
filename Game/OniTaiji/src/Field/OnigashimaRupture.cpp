@@ -1,4 +1,4 @@
-#include "KitCutscene/ShotSequence.h"
+#include "StageShot.h"
 #include "OnigashimaScene.h"
 #include "../Audio/CombatSound.h"
 #include "../Audio/EventSound.h"
@@ -87,17 +87,22 @@ void OnigashimaScene::UpdateRupture(float dt, toy::kit::Character& grandfather)
 {
     const auto altar = PlacedActor("OniAltar").Resolve()->GetPosition();
     auto* calamity = PlacedActor("IslandCalamity").Resolve();
-    const float previous = mRuptureTime;
-    mRuptureTime += dt;
-    const float t = mRuptureTime;
     auto* camera = GetApp()->GetCameraManager();
     auto* bonds = PlacedActor("AltarBonds").Resolve();
     auto* seal = PlacedActor("IslandSeal").Resolve();
     const auto knot = altar + Vector3(0, 2.6f, .9f);
-    const auto close = knot + Vector3(-4.6f, .8f, 5);
-    if (previous == 0.f)
+    const auto& cut = mDirection.cuts.at("Rupture");
+    const auto& first = cut.shots.at(0);
+    const auto& second = cut.shots.at(1);
+    const float guard = cut.cues.at("Guard");
+    const float untie = cut.cues.at("Untie");
+    const float rescue = cut.cues.at("Rescue");
+    const float fracture = cut.cues.at("Break");
+    const float emerge = cut.cues.at("Rise");
+    const float roar = cut.cues.at("Roar");
+    if (BeginIslandCut())
     {
-        mIslandView = camera->BeginTemporaryView(close, knot, .65f);
+        StageShot(mIslandCut, first, knot);
         mRescueStart = mPlayer->GetPosition();
         mPlayer->SetCollisionEnabled(false);
         if (auto* gravity = mPlayer->Gravity())
@@ -105,83 +110,73 @@ void OnigashimaScene::UpdateRupture(float dt, toy::kit::Character& grandfather)
             gravity->SetTickEnabled(false);
         }
         Pose(*mPlayer, "Armature_RPG|walk");
+        mIslandCut.Wait(guard).Do([this]() { Pose(*mPlayer, "Armature_RPG|guard"); })
+            .Wait(untie - guard).Do([this, knot]()
+        {
+            sound::kGlow.Play(GetApp());
+            PlayParticle("PeachLife", knot);
+        }).Tween(first.duration - untie, [bonds, altar](float t)
+        {
+            bonds->SetPosition(altar - Vector3::UnitY * (1.5f * Ease(t)));
+        }).Do([this, bonds]()
+        {
+            bonds->GetComponent<toy::MeshComponent>()->SetVisible(false);
+            Pose(*mPlayer, "Armature_RPG|standSS");
+            sound::kIslandRumble.Play(GetApp());
+        }).Wait(rescue - first.duration).Do([this, altar, &grandfather]()
+        {
+            mPlayer->SetCollisionEnabled(true);
+            if (auto* gravity = mPlayer->Gravity())
+            {
+                gravity->SetTickEnabled(true);
+            }
+            AssembleOnTrail();
+            Vector3 safe = altar + Vector3(-4, 0, 4);
+            SnapToTop(safe);
+            grandfather.SetPosition(safe);
+            toy::kit::FaceTowardPointXZ(grandfather, mSealOrigin);
+            if (auto* master = PlacedPrefab("AltarMaster").Resolve())
+            {
+                toy::kit::FaceTowardPointXZ(*master, mSealOrigin);
+            }
+        }).Wait(fracture - rescue).Do([this]()
+        {
+            sound::kSealBreak.Play(GetApp());
+            PlayParticle("ShadowBurst", mSealOrigin + Vector3(0, 8.7f, 3), 4.f);
+        }).Wait(roar - fracture).Do([this]() { sound::kRoar.Play(GetApp()); })
+            .Wait(cut.Duration() - roar);
     }
+    const bool finished = mIslandCut.Update(dt, *camera, mIslandView);
+    const float t = mIslandCut.Elapsed();
     const auto step = altar + Vector3(.65f, 1.2f, 1.55f);
-    if (t < 4.f)
+    if (t < rescue)
     {
-        mPlayer->SetPosition(Vector3::Lerp(mRescueStart, step, Ease(t / 1.2f)));
+        mPlayer->SetPosition(Vector3::Lerp(mRescueStart, step, Ease(t / guard)));
         toy::kit::FaceTowardPointXZ(*mPlayer, knot);
     }
-    if (previous < 1.2f && t >= 1.2f)
+    const float rise = Ease((t - emerge) / 3.8f);
+    if (t >= first.duration)
     {
-        Pose(*mPlayer, "Armature_RPG|guard");
-    }
-    if (previous < 2.f && t >= 2.f)
-    {
-        sound::kGlow.Play(GetApp());
-        PlayParticle("PeachLife", knot);
-    }
-    if (t >= 2.f && previous < 2.6f)
-    {
-        bonds->SetPosition(altar - Vector3::UnitY * (1.5f * Ease((t - 2.f) / .6f)));
-    }
-    if (previous < 2.6f && t >= 2.6f)
-    {
-        bonds->GetComponent<toy::MeshComponent>()->SetVisible(false);
-        Pose(*mPlayer, "Armature_RPG|standSS");
-        sound::kIslandRumble.Play(GetApp());
-    }
-
-    // 視点が祭壇を離れたところで二人を石段の外へ退避させる。
-    if (previous < 4.f && t >= 4.f)
-    {
-        mPlayer->SetCollisionEnabled(true);
-        if (auto* gravity = mPlayer->Gravity())
-        {
-            gravity->SetTickEnabled(true);
-        }
-        AssembleOnTrail();
-        Vector3 safe = altar + Vector3(-4, 0, 4);
-        SnapToTop(safe);
-        grandfather.SetPosition(safe);
-        toy::kit::FaceTowardPointXZ(grandfather, mSealOrigin);
-        if (auto* master = PlacedPrefab("AltarMaster").Resolve())
-        {
-            toy::kit::FaceTowardPointXZ(*master, mSealOrigin);
-        }
-    }
-    const float rise = Ease((t - 5.6f) / 3.8f);
-    if (t >= 2.6f)
-    {
-        const float pan = Ease((t - 2.6f) / 1.35f);
+        const float pan = second.blend > 0.f ? Ease((t - first.duration) / second.blend) : 1.f;
         const float shake = (.08f + .19f * Ease((t - 4.5f) / .7f)) * (1.f - rise);
         const Vector3 offset(std::sin(t * 41) * shake, std::sin(t * 53) * shake, 0);
-        const auto eye = mSealOrigin + Vector3(3, 7, 14 + 12 * rise);
-        const auto target = mSealOrigin + Vector3(0, 8.7f + 1.8f * rise, 3);
-        camera->RetargetTemporaryView(mIslandView, Vector3::Lerp(close, eye, pan) + offset,
-                                      Vector3::Lerp(knot, target, pan), 0.f);
+        const auto eye = mSealOrigin + ShotOffset(second.eye) + Vector3(0, 0, 12 * rise);
+        const auto target = mSealOrigin + ShotOffset(second.target) + Vector3(0, 1.8f * rise, 0);
+        camera->RetargetTemporaryView(mIslandView, Vector3::Lerp(knot + ShotOffset(first.eye), eye, pan) + offset,
+                                      Vector3::Lerp(knot + ShotOffset(first.target), target, pan), 0.f);
     }
-    if (previous < 5.f && t >= 5.f)
+    if (t >= fracture)
     {
-        sound::kSealBreak.Play(GetApp());
-        PlayParticle("ShadowBurst", mSealOrigin + Vector3(0, 8.7f, 3), 4.f);
+        const float sink = Ease((t - fracture) / 1.4f);
+        seal->SetPosition(mSealOrigin - Vector3::UnitY * (16.f * sink));
+        seal->GetComponent<toy::MeshComponent>()->SetVisible(sink < 1.f);
     }
-    if (t >= 5.f && previous < 6.4f)
-    {
-        seal->SetPosition(mSealOrigin - Vector3::UnitY * (16.f * Ease((t - 5.f) / 1.4f)));
-        seal->GetComponent<toy::MeshComponent>()->SetVisible(t < 6.4f);
-    }
-    if (t >= 5.6f)
+    if (t >= emerge)
     {
         calamity->SetPosition(mSealOrigin - Vector3::UnitY * (18.f * (1.f - rise)));
         calamity->GetComponent<toy::MeshComponent>()->SetVisible(true);
     }
-    if (previous < 8.8f && t >= 8.8f)
-    {
-        sound::kRoar.Play(GetApp());
-    }
-    camera->UpdateTemporaryView(mIslandView, dt);
-    if (t >= 11.5f)
+    if (finished)
     {
         // 降下カットへ視点を引き継ぎ、一瞬だけ追従視点に戻るのを防ぐ。
         EmitSignal("OniTaiji.CalamityRisen");
@@ -192,9 +187,13 @@ void OnigashimaScene::UpdateCalamity(float dt)
 {
     const bool direct = Phases().Current() != "IslandAltarCalamity";
     auto* camera = GetApp()->GetCameraManager();
-    constexpr float kDuration = 6.f;
-    if (mDescentTime == 0.f)
+    const auto& cut = mDirection.cuts.at("Descent");
+    const auto& shot = cut.shots.at(0);
+    const float start = cut.cues.at("Start");
+    const float land = cut.cues.at("Land");
+    if (!mDescentReady)
     {
+        mDescentReady = true;
         // 師匠戦で倒れた仲間も合流し、二人を広場の外へ逃がす。
         RallyGuardians();
         for (const auto* id : {"Grandfather", "AltarMaster"})
@@ -207,48 +206,37 @@ void OnigashimaScene::UpdateCalamity(float dt)
                 toy::kit::FaceTowardPointXZ(*guest, mPlayer->GetPosition());
             }
         }
-        if (!direct)
-        {
-            const auto eye = mSealOrigin + Vector3(3, 7, 26);
-            const auto target = mSealOrigin + Vector3(0, 9, 0);
-            if (mIslandView)
-            {
-                camera->RetargetTemporaryView(mIslandView, eye, target, .4f);
-            }
-            else
-            {
-                mIslandView = camera->BeginTemporaryView(eye, target, .4f);
-            }
-            sound::kDarkMist.Play(GetApp());
-        }
     }
-    const float previous = mDescentTime;
-    mDescentTime += dt;
     if (direct)
     {
         return;
     }
+    if (BeginIslandCut())
+    {
+        StageShot(mIslandCut, shot, mSealOrigin);
+        sound::kDarkMist.Play(GetApp());
+        mIslandCut.Wait(land).Do([this]()
+        {
+            PlayParticle("ShadowBurst", mCalamityLanding, 3.f);
+            sound::kIslandRumble.Play(GetApp());
+        }).Wait(cut.Duration() - land);
+    }
+    const bool finished = mIslandCut.Update(dt, *camera, mIslandView);
     auto* shadow = PlacedActor("IslandCalamity").Resolve();
     const auto& landing = mCalamityLanding;
-    const float progress = Ease((mDescentTime - 1.f) / 4.f);
+    const float progress = Ease((mIslandCut.Elapsed() - start) / (land - start));
     const float scale = 1.f - .6f * progress;
     auto point = Vector3::Lerp(mSealOrigin, landing, progress);
     point.y += 28.f * progress * (1.f - progress);
     shadow->SetPosition(point);
     shadow->SetScale(scale);
-    if (mDescentTime >= .4f)
+    if (mIslandCut.Elapsed() >= shot.blend)
     {
-        const auto target = point + Vector3(0, 9 * scale, 0);
-        const auto eye = Vector3::Lerp(mSealOrigin + Vector3(3, 7, 26), landing + Vector3(0, 5, 17), progress);
+        const auto target = point + ShotOffset(shot.target) * scale;
+        const auto eye = Vector3::Lerp(mSealOrigin + ShotOffset(shot.eye), landing + Vector3(0, 5, 17), progress);
         camera->RetargetTemporaryView(mIslandView, eye, target, 0.f);
     }
-    if (previous < 5.f && mDescentTime >= 5.f)
-    {
-        PlayParticle("ShadowBurst", landing, 3.f);
-        sound::kIslandRumble.Play(GetApp());
-    }
-    camera->UpdateTemporaryView(mIslandView, dt);
-    if (mDescentTime >= kDuration)
+    if (finished)
     {
         shadow->GetComponent<toy::MeshComponent>()->SetVisible(false);
         camera->CancelTemporaryView(mIslandView);

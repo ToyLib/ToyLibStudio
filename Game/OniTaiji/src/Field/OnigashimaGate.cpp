@@ -1,3 +1,4 @@
+#include "StageShot.h"
 #include "OnigashimaScene.h"
 #include "PeachCommands.h"
 #include "Camera/CameraManager.h"
@@ -152,46 +153,36 @@ void OnigashimaScene::UpdateIslandGate(float dt)
     auto* camera = GetApp()->GetCameraManager();
     auto* mark = PlacedActor("GateMark").Resolve();
     const auto center = mark->GetPosition();
-    const float previous = mOpeningTime;
-    if (previous == 0.f)
+    if (BeginIslandCut())
     {
+        const auto& cut = mDirection.cuts.at("GateOpening");
+        const float release = cut.cues.at("Break");
         sound::kResonance.Play(GetApp());
-        mIslandView = camera->BeginTemporaryView(center + Vector3(4, 2, 12), center, .5f);
-    }
-    mOpeningTime += dt;
-    constexpr float kBreak = 1.4f;
-    if (previous < kBreak)
-    {
-        const float t = std::min(1.f, mOpeningTime / kBreak);
-        for (size_t i = 0; i < kPeaches.size(); ++i)
+        StageShot(mIslandCut, cut.shots.at(0), center);
+        mIslandCut.Tween(release, [this, center](float t)
         {
-            auto* peach = PlacedActor(kPeaches[i]).Resolve();
             const auto spin = Quaternion(Vector3::UnitZ, Math::Pi * t * t);
-            peach->SetPosition(center + Vector3::Transform(kOffsets[i], spin) * (1.f - t * t));
-            if (mOpeningTime >= kBreak)
+            for (size_t i = 0; i < kPeaches.size(); ++i)
             {
-                peach->GetComponent<toy::MeshComponent>()->SetVisible(false);
+                auto* peach = PlacedActor(kPeaches[i]).Resolve();
+                peach->SetPosition(center + Vector3::Transform(kOffsets[i], spin) * (1.f - t * t));
             }
-        }
-        if (mOpeningTime >= kBreak)
+        }).Do([this, mark, center]()
         {
+            for (const auto* id : kPeaches)
+            {
+                PlacedActor(id).Resolve()->GetComponent<toy::MeshComponent>()->SetVisible(false);
+            }
             mark->GetComponent<toy::MeshComponent>()->SetVisible(false);
             PlayParticle("PeachPurify", center, 1.6f);
             sound::kSealBreak.Play(GetApp());
             sound::kIslandRumble.Play(GetApp());
-        }
+        }).Tween(cut.Duration() - release, [this](float t)
+        {
+            PlacedActor("OniGate").Resolve()->SetPosition(mDoorOrigin - Vector3::UnitY * (10.f * t * t * (3.f - 2.f * t)));
+        });
     }
-    if (mIslandView)
-    {
-        camera->UpdateTemporaryView(mIslandView, dt);
-    }
-    if (mOpeningTime < kBreak)
-    {
-        return;
-    }
-    const float t = std::min(1.f, (mOpeningTime - kBreak) / 2.f);
-    PlacedActor("OniGate").Resolve()->SetPosition(mDoorOrigin - Vector3::UnitY * (10.f * t * t * (3.f - 2.f * t)));
-    if (t >= 1.f)
+    if (mIslandCut.Update(dt, *camera, mIslandView))
     {
         if (mIslandView)
         {

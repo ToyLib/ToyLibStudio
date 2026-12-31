@@ -44,7 +44,7 @@ std::string OnigashimaScene::TrailObjective() const
     }
     if (phase == "Landing")
     {
-        return mLandingTime < 3.f ? "翡翠「浜に鬼の姿はないわ。今のうちに！」" :
+        return mIslandCut.Elapsed() < 3.f ? "翡翠「浜に鬼の姿はないわ。今のうちに！」" :
             "犬丸「桃太郎、お爺さんの匂いだ！　島の奥へ続いてる！」";
     }
     if (phase == "Landed")
@@ -173,7 +173,7 @@ void OnigashimaScene::UpdateIslandTrail(float dt)
     SetCutsceneActive(phase == "IslandAltarCoreSpirit" || phase == "IslandAltarCoreMark" ||
                       phase == "IslandAltarCoreOffer" || phase.starts_with("IslandAltarCoreShadow") ||
                       phase.starts_with("IslandAltarMercy"));
-    if (phase == "IslandAltarCalamity" || (IsCalamityPhase(phase) && mDescentTime == 0.f))
+    if (phase == "IslandAltarCalamity" || (IsCalamityPhase(phase) && !mDescentReady))
     {
         UpdateCalamity(dt);
         if (phase == "IslandAltarCalamity")
@@ -278,16 +278,16 @@ void OnigashimaScene::UpdateIslandTrail(float dt)
     auto target = marker->position;
     if (phase == "IslandAmbush")
     {
-        if (mAmbushTime == 0.f)
+        if (BeginIslandCut())
         {
+            mIslandCut.Wait(2.2f);
             sound::kGrowl.Play(GetApp());
             target.z -= 7.f;
             SnapToTop(target);
             PlayParticle("ShadowWave", target);
             toy::kit::FaceTowardPointXZ(*mPlayer, target);
         }
-        mAmbushTime += dt;
-        if (mAmbushTime >= 2.2f)
+        if (mIslandCut.Update(dt, *GetApp()->GetCameraManager(), mIslandView))
         {
             EmitSignal("OniTaiji.IslandAttack");
         }

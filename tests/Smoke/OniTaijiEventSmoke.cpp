@@ -835,6 +835,17 @@ int main(int argc, char** argv)
                 step();
             }
         };
+        start("Landing");
+        advance(66);
+        CHECK(app.GetCameraManager()->HasTemporaryView());
+        start("IslandGateOpening");
+        advance(75);
+        CHECK(flow.CurrentScene()->Phases().Current() == "IslandGateOpen");
+        CHECK(!app.GetCameraManager()->HasTemporaryView());
+        start("IslandAltarRupture");
+        advance(239);
+        CHECK(flow.CurrentScene()->Phases().Current() == "IslandAltarCalamity");
+        CHECK(app.GetCameraManager()->HasTemporaryView());
         start("IslandAltarCoreMark");
         advance(65);
         start("IslandAltarMercyChoice");

@@ -1,3 +1,4 @@
+#include "StageShot.h"
 #include "BoatSeats.h"
 #include "../MagakageActions.h"
 #include "../Audio/CombatSound.h"
@@ -88,13 +89,6 @@ void OnigashimaScene::UpdateLanding(float dt)
         return;
     }
     const bool direct = Phases().Current() == "Landed";
-    constexpr float kDuration = 6.f;
-    const float previous = mLandingTime;
-    mLandingTime = direct ? kDuration : std::min(kDuration, previous + dt);
-    const float remaining = std::max(0.f, 1.f - mLandingTime / 2.f);
-    const auto origin = mMooring + Vector3(0, .1f * std::sin(mLandingTime * Math::Pi), 6.f * remaining * remaining);
-    boat->SetPosition(origin);
-
     // 犬丸が先に飛び降り、翡翠は低く滑空して浜の上で待つ。
     struct Crossing
     {
@@ -110,15 +104,47 @@ void OnigashimaScene::UpdateLanding(float dt)
         Crossing{1.2f, 2.8f, 2.7f, "GlideInPlace", "HoverInPlace"},
         Crossing{3.1f, 1.15f, 1.8f, "Run", "Idle"}
     };
-    if (!direct && previous < 1.2f && mLandingTime >= 1.2f)
+    const auto& cut = mDirection.cuts.at("Landing");
+    const auto& approach = cut.shots.at(0);
+    const auto& shore = cut.shots.at(1);
+    auto* camera = GetApp()->GetCameraManager();
+    const bool entered = !direct && BeginIslandCut();
+    if (entered)
     {
-        sound::kWing.Play(GetApp());
+        std::vector<toy::kit::cutscene::Cutscene> tracks;
+        auto& shots = tracks.emplace_back();
+        StageShot(shots, approach, mMooring);
+        shots.Wait(approach.duration);
+        StageShot(shots, shore, mShore[0]);
+        shots.Wait(shore.duration);
+        tracks.emplace_back().Wait(cut.cues.at("Wing")).Do([this]() { sound::kWing.Play(GetApp()); });
+        tracks.emplace_back().Wait(cut.cues.at("Bark")).Do([this]() { sound::kBark.Play(GetApp()); });
+        for (size_t i = 0; i < kCrossings.size(); ++i)
+        {
+            auto* rider = i == 0 ? mPlayer :
+                dynamic_cast<toy::kit::Character*>(PlacedPrefab(kGuardians[i - 1].companion).Resolve());
+            const auto play = [rider](const char* name)
+            {
+                if (rider && rider->MotionPlayer())
+                {
+                    const int clip = rider->MotionPlayer()->Find(name);
+                    if (clip >= 0)
+                    {
+                        rider->CrossFadeAnimation(clip, .12f);
+                    }
+                }
+            };
+            const auto crossing = kCrossings[i];
+            tracks.emplace_back().Wait(crossing.start).Do([play, crossing]() { play(crossing.clip); })
+                .Wait(crossing.duration).Do([play, crossing]() { play(crossing.rest); });
+        }
+        mIslandCut.Parallel(std::move(tracks));
     }
-    if (!direct && previous < 3.15f && mLandingTime >= 3.15f)
-    {
-        sound::kBark.Play(GetApp());
-    }
-    const bool finished = mLandingTime >= kDuration;
+    const bool finished = direct || mIslandCut.Update(dt, *camera, mIslandView);
+    const float time = direct ? cut.Duration() : mIslandCut.Elapsed();
+    const float remaining = std::max(0.f, 1.f - time / approach.duration);
+    const auto origin = mMooring + Vector3(0, .1f * std::sin(time * Math::Pi), 6.f * remaining * remaining);
+    boat->SetPosition(origin);
     for (size_t i = 0; i < mShore.size(); ++i)
     {
         auto* rider = i == 0 ? mPlayer :
@@ -127,7 +153,7 @@ void OnigashimaScene::UpdateLanding(float dt)
         {
             continue;
         }
-        if (previous == 0.f || finished)
+        if (entered || finished)
         {
             rider->SetMovable(finished);
             rider->SetCollisionEnabled(finished);
@@ -137,34 +163,14 @@ void OnigashimaScene::UpdateLanding(float dt)
             }
         }
         const auto& crossing = kCrossings[i];
-        const float end = crossing.start + crossing.duration;
-        const bool leaving = previous < crossing.start && mLandingTime >= crossing.start;
-        const bool arriving = previous < end && mLandingTime >= end;
-        if (!direct && (leaving || arriving) && rider->MotionPlayer())
-        {
-            const int clip = rider->MotionPlayer()->Find(arriving ? crossing.rest : crossing.clip);
-            if (clip >= 0)
-            {
-                rider->CrossFadeAnimation(clip, .12f);
-            }
-        }
-        const float t = std::clamp((mLandingTime - crossing.start) / crossing.duration, 0.f, 1.f);
+        const float t = std::clamp((time - crossing.start) / crossing.duration, 0.f, 1.f);
         auto point = Vector3::Lerp(origin + kBoatSeats[i], mShore[i], t);
         point.y += 4.f * t * (1.f - t) * crossing.height;
         rider->SetPosition(point);
         toy::kit::FaceTowardPointXZ(*rider, point - Vector3::UnitZ);
     }
-    auto* camera = GetApp()->GetCameraManager();
-    const auto eye = mShore[0] + Vector3(0, 5, 9);
-    const auto target = mShore[0] + Vector3(0, 2, -7);
-    if (mIslandView)
-    {
-        if (previous < 2.f && mLandingTime >= 2.f)
-        {
-            camera->RetargetTemporaryView(mIslandView, eye, target, 3.8f);
-        }
-        camera->UpdateTemporaryView(mIslandView, dt);
-    }
+    const auto eye = mShore[0] + ShotOffset(shore.eye);
+    const auto target = mShore[0] + ShotOffset(shore.target);
     if (finished)
     {
         if (auto* orbit = mPlayer->GetOrbitCamera())
@@ -199,6 +205,7 @@ void OnigashimaScene::UnloadScene()
 {
     mIslandCut.Reset();
     mCutPhase.clear();
+    mDescentReady = false;
     mChoiceReady = false;
     mSpiritReady = false;
     mMarkReady = false;
@@ -333,8 +340,6 @@ void OnigashimaScene::OnCharactersPlaced()
         if (phase == "Landing")
         {
             ApplyNameBoardDistance({.maxDistance = 1.f});
-            mIslandView = GetApp()->GetCameraManager()->BeginTemporaryView(
-                mMooring + Vector3(12, 6, -6), mMooring + Vector3(0, 1, 0), 0.f);
         }
         UpdateLanding(0.f);
         return;

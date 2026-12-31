@@ -59,25 +59,22 @@ private:
     toy::kit::DirectionDesc mDirection;
     toy::kit::cutscene::Cutscene mTransformation;
     int mUnfurlClip{};
-    float mDescentTime{};
+    bool mDescentReady{};
     Vector3 mCalamityLanding{};
     Vector3 mTransformOrigin{};
     Quaternion mTransformRotation{};
     bool mHasTransformPose{};
     bool NearBonds() const;
     void UpdateRupture(float dt, toy::kit::Character& grandfather);
-    float mRuptureTime{};
     Vector3 mRescueStart{};
     Vector3 mSealOrigin{};
     std::string AltarObjective() const;
-    float mAltarTime{};
     bool mCaptivePlaced{};
     void OnLayoutLoaded() override;
     void UnloadScene() override;
     void UpdateLanding(float dt);
     Vector3 mMooring{};
     std::array<Vector3, 4> mShore{};
-    float mLandingTime{};
     toy::ActorHandle mDumpling{};
     Vector3 mSpiritOrigin{};
     Vector3 mShadowOrigin{};
@@ -90,7 +87,6 @@ private:
     void AssembleOnTrail();
     std::string TrailObjective() const;
     float mScentTimer{};
-    float mAmbushTime{};
     std::string mLastPack;
     void UsePeach(const toy::InputState& input) override;
     bool PrepareIslandGate();
@@ -98,7 +94,6 @@ private:
     bool NearIslandGate() const;
     std::string GateObjective() const;
     Vector3 mDoorOrigin{};
-    float mOpeningTime{};
     void OpenGate();
     void AssembleAtGate(bool outsideOnly);
 
