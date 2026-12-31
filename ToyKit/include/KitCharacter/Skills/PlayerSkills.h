@@ -5,6 +5,7 @@
 #include "KitCharacter/Actions/HealAction.h"
 #include "KitCharacter/Actions/MeleeAction.h"
 #include "KitCore/Audio.h"
+#include <functional>
 
 namespace toy::kit {
 
@@ -31,6 +32,7 @@ class PlayerSkills
     ProjectileShots<Shot> shots;
     std::vector<Volley> groups;
     TargetEffects mEffects;
+    std::function<SkillSound(const SkillSound&)> mMeleeSoundSelector;
 
     void Sound(const SkillSound& sound)
     {
@@ -63,7 +65,10 @@ class PlayerSkills
             if (a.type == SkillType::Melee)
             {
                 spec = runtime::MakePlayerMeleeAction(data, a, body, lights,
-                    [this](const SkillSound& sound) { Sound(sound); });
+                    [this](const SkillSound& sound)
+                    {
+                        Sound(mMeleeSoundSelector ? mMeleeSoundSelector(sound) : sound);
+                    });
                 continue;
             }
             auto context = std::make_shared<CastContext>(CastContext{*this, a});
@@ -94,6 +99,12 @@ public:
         }
         const auto& [asset, particles] = it->second;
         return std::make_unique<ProjectileEffect>(*app, asset, particles.flight, center);
+    }
+
+    // 近接技の開始・命中時に個体ごとの音を選ぶ。未設定時は技の定義をそのまま使う。
+    void SetMeleeSoundSelector(std::function<SkillSound(const SkillSound&)> selector)
+    {
+        mMeleeSoundSelector = std::move(selector);
     }
 
     Character& Body() const { return body; }

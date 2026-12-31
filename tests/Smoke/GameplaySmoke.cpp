@@ -827,7 +827,16 @@ void CheckPlayerDesigner(toy::Application& app, bool draft)
     CHECK(test.Actions().History().back().id == "ToyKit.Melee");
     CHECK(test.Actions().History().back().status == rt::ActionStatus::Completed);
     test.Update(.016f);
+    // 二振り目の振り音と命中音が対になり、命中前には後者を再生しない。
+    const auto swingSound = app.GetAssetManager()->GetSoundEffect(toy::Mount::Definitions, "SE/Battle/SwordSwingLight.wav");
+    const auto hitSound = app.GetAssetManager()->GetSoundEffect(toy::Mount::Definitions, "SE/Battle/SwordHitLight.wav");
+    const auto swingRefs = swingSound.use_count();
+    const auto hitRefs = hitSound.use_count();
     test.ProcessInput(slash);
+    if (std::getenv("TOY_TEST_AUDIO_LIFETIME"))
+    {
+        CHECK(swingSound && hitSound && swingSound.use_count() == swingRefs + 1 && hitSound.use_count() == hitRefs);
+    }
     CHECK(test.Body().IsAttacking() && test.Body().IsTargetLocked());
     CHECK(test.Actions().Active().size() == 1 && test.Actions().Active().begin()->second.run.id == "ToyKit.Melee");
     const auto* motion = test.Body().MotionPlayer();
@@ -845,6 +854,10 @@ void CheckPlayerDesigner(toy::Application& app, bool draft)
     CHECK(flash && !flash->IsEnabled());
     test.Body().OnAttackHit().Emit({target->GetActorHandle().Resolve(), target->GetPosition(), 10, 90});
     CHECK(flash->IsEnabled() && test.Body().IsHitStopping());
+    if (std::getenv("TOY_TEST_AUDIO_LIFETIME"))
+    {
+        CHECK(hitSound.use_count() == hitRefs + 1);
+    }
     test.Body().ReceiveHit({{"damage", 1}});
     test.Update(.016f);
     CHECK(test.Actions().Active().empty());
@@ -852,7 +865,9 @@ void CheckPlayerDesigner(toy::Application& app, bool draft)
     for (int i = 0; i < 8; ++i) test.Update(.016f);
     CHECK(!flash->IsEnabled());
     // 中断した一撃の購読を次の攻撃に持ち越さない。
+    const auto interruptedRefs = hitSound.use_count();
     test.Body().OnAttackHit().Emit({target->GetActorHandle().Resolve(), target->GetPosition(), 10, 80});
+    CHECK(hitSound.use_count() == interruptedRefs);
     CHECK(!flash->IsEnabled() && !test.Body().IsAttackColliderActive());
 }
 

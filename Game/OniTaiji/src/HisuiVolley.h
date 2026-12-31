@@ -1,5 +1,6 @@
 #pragma once
 
+#include "CombatSound.h"
 #include "KitCharacter/Combat/AttackPath.h"
 #include "KitCharacter/Actions/AttackAction.h"
 #include "KitCharacter/Module/CharacterRegistry.h"
@@ -99,6 +100,7 @@ public:
             using Shot = toy::kit::ProjectileShot;
             const auto info = Shot::MakeCreateInfo(mFlight->particles, mFlight->asset.desc, body, {});
             mFlight->shots.Spawn({}, mFlight->app, origin, direction, nullptr, body, mFlight->asset, info);
+            sound::kFeather.PlayAt(mFlight->app, origin);
             ++mCount;
         }
         return mAttack.Update(body, dt);
@@ -170,6 +172,7 @@ inline void RegisterHisuiVolley(rt::CharacterRegistry& registry)
                 {
                     return false;
                 }
+                sound::kWing.PlayAt(flight->app, body.GetPosition());
                 flight->combatFlight = forCombat;
                 flight->airborneSec = 0;
                 flight->fired = false;

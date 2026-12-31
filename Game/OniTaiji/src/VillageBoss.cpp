@@ -1,3 +1,4 @@
+#include "CombatSound.h"
 #include "VillageScene.h"
 #include "Camera/OrbitCameraComponent.h"
 #include "Engine/Core/Application.h"
@@ -66,6 +67,11 @@ void VillageScene::UpdateShadowOni(float dt)
         PlayParticle("ShadowWave", center);
         PlayIslandRumble();
         mNightView = camera->BeginTemporaryView(eye, center, .45f);
+    }
+    constexpr float kRoarTime{2.1f};
+    if (mOniTime < kRoarTime && mOniTime + dt >= kRoarTime)
+    {
+        sound::kRoar.Play(GetApp());
     }
     mOniTime += dt;
     const float t = std::clamp((mOniTime - .55f) / 2.1f, 0.f, 1.f);

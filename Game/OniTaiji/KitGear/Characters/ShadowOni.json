@@ -60,8 +60,8 @@
     }
   },
   "enableGroundPose": false,
-  "footstepSound": "",
-  "footstepVolume": 1.0,
+  "footstepSound": "Definitions/SE/Enemy/OniStomp.wav",
+  "footstepVolume": 0.45,
   "hurtboxes": [
     {
       "bone": "",

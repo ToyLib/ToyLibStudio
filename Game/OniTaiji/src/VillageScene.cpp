@@ -1,3 +1,4 @@
+#include "CombatSound.h"
 #include "VillageScene.h"
 #include "Utils/Log.h"
 #include "Engine/Core/Application.h"
@@ -69,6 +70,12 @@ void VillageScene::DefineWorld()
         if (Phases().Current().starts_with("VillageWave"))
         {
             LimitToApproach(beast);
+            // 群れが同時に現れるときは先頭の一体だけ鳴らす。
+            if (mShadowSoundDelay <= 0.f)
+            {
+                sound::kShadowSpawn.PlayAt(GetApp(), beast.GetPosition());
+                mShadowSoundDelay = .5f;
+            }
             PlayParticle("ShadowBurst", beast.GetPosition());
             return;
         }
@@ -76,6 +83,8 @@ void VillageScene::DefineWorld()
         {
             toy::kit::FaceTowardPointXZ(*mPlayer, beast.GetPosition());
         }
+        const auto& cue = mBeastCount == 1 ? sound::kShadowSpawn : sound::kShadowRevive;
+        cue.PlayAt(GetApp(), beast.GetPosition());
         mShadowFallen = false;
         mDropPosition = beast.GetPosition();
         mBeast = beast.GetTargetHandle();
@@ -182,6 +191,7 @@ void VillageScene::DefineWorld()
         }
         dog->SetDialogueMotionEnabled(true);
         dog->PlayAnimationOnce(mBarkClip);
+        sound::kBark.Play(GetApp());
     });
 }
 
@@ -349,6 +359,10 @@ void VillageScene::ProcessInput(const toy::InputState& input)
 
 void VillageScene::Update(float dt)
 {
+    if (mShadowSoundDelay > 0.f)
+    {
+        mShadowSoundDelay -= dt;
+    }
     FieldScene::Update(dt);
     if (!mPlayer || mLost || (Dialogue() && Dialogue()->IsPlaying()))
     {

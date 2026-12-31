@@ -1,3 +1,4 @@
+#include "CombatSound.h"
 #include "VillageScene.h"
 #include "Camera/OrbitCameraComponent.h"
 #include "Engine/Core/Application.h"
@@ -53,6 +54,7 @@ void VillageScene::UpdateSarukichiArrival(float dt)
         toy::kit::FaceTowardPointXZ(*mPlayer, goal);
         monkey->SetCollisionEnabled(false);
         monkey->PlayAnimation(mMonkeyRun);
+        sound::kMonkeyCry.Play(GetApp());
         SetRiftVisible(true);
         mNightView = camera->BeginTemporaryView(Vector3(4.5f, 5.f, -9.5f), monkey->GetPosition(), .5f);
     }

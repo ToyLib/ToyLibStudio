@@ -1,4 +1,5 @@
 #pragma once
+#include "CombatSound.h"
 #include "KitCharacter/Combat/AttackPath.h"
 #include "KitGameplay/Cooldown.h"
 #include "KitCharacter/Module/CharacterRegistry.h"
@@ -36,6 +37,10 @@ public:
         target = request.target->GetTargetHandle();
         FaceTowardPointXZ(body, request.target->GetPosition());
         body.PlayAnimation(clip);
+        if (auto* actor = body.GetActorHandle().Resolve())
+        {
+            sound::kRush.PlayAt(actor->GetApp(), body.GetPosition());
+        }
         if (mGuard)
         {
             mCooldown->Start(4.f);

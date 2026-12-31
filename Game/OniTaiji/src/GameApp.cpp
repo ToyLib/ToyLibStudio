@@ -1,3 +1,4 @@
+#include "CombatSound.h"
 #include "../Entry.h"
 #include "Momotaro.h"
 #include "InumaruRush.h"
@@ -15,10 +16,53 @@
 namespace game_entry::OniTaiji {
 
 namespace {
+void BindCombatSounds(toy::Application* app, toy::kit::Character& body, const toy::kit::CharacterDesc& data)
+{
+    using namespace onitaiji::sound;
+    using Role = toy::kit::CharacterRole;
+    if (data.role == Role::Player)
+    {
+        body.OnDamaged().Connect([app](const auto&) { kDamage.Play(app); });
+        return;
+    }
+    if (data.role == Role::Enemy)
+    {
+        const bool boss = data.id == "Rasetsumaru" || data.id == "ShadowOni";
+        const auto defeat = boss ? kBossDefeat : data.id == "ShadowBeast" ? kShadowVanish : kDefeat;
+        body.OnDamaged().Connect([app, &body, defeat](const toy::kit::DamageEvent& event)
+        {
+            if (event.remainingHp == 0)
+            {
+                defeat.PlayAt(app, body.GetPosition());
+            }
+        });
+    }
+
+    // 攻撃の判定開始は一動作につき一度。多段攻撃や複数体への命中でも音を重ねない。
+    if (data.id == "Sarukichi" || data.id == "SarukichiCompanion")
+    {
+        body.OnAttackActive().Connect([app, &body](const auto&) { kStaff.PlayAt(app, body.GetPosition()); });
+    }
+    else if (data.id == "Inumaru" || data.id == "InumaruCompanion")
+    {
+        body.OnAttackActive().Connect([app, &body](const auto&) { kGrowl.PlayAt(app, body.GetPosition()); });
+    }
+    else if (data.id == "Rasetsumaru" || data.id == "ShadowOni")
+    {
+        const auto roar = onitaiji::FindCombatMotion(*app->GetAssetManager(), data.model, "Roar");
+        body.OnAttackActive().Connect([app, &body, roar](const toy::kit::AttackActiveEvent& event)
+        {
+            const auto& cue = roar == event.clipIndex ? kRoar : kSlam;
+            cue.PlayAt(app, body.GetPosition());
+        });
+    }
+}
+
 void RegisterStatus(toy::kit::runtime::CharacterRegistry& registry)
 {
-    registry.binders.emplace_back([](auto& bindings, toy::Application*, toy::kit::Character& body, const auto& data)
+    registry.binders.emplace_back([](auto& bindings, toy::Application* app, toy::kit::Character& body, const auto& data)
     {
+        BindCombatSounds(app, body, data);
         // HP が減った個体だけに、攻撃や飛行のモーションを変えずに残像を付ける。
         body.OnDamaged().Connect([&body](const toy::kit::DamageEvent&)
         {

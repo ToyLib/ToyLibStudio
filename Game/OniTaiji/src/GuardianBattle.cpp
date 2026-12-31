@@ -1,3 +1,4 @@
+#include "CombatSound.h"
 #include "FieldScene.h"
 #include "KitCharacter/Definition/CharacterCatalog.h"
 #include "KitStudio/AssetReferences.h"
@@ -53,6 +54,18 @@ void FieldScene::BindGuardian()
         OnEnemySpawned(guardian.enemy, [this](toy::kit::Character& boss)
         {
             TrackBoss(boss);
+            switch (mGuardian->id)
+            {
+            case Guardian::Inumaru:
+                sound::kBark.Play(GetApp());
+                break;
+            case Guardian::Hisui:
+                sound::kBirdCry.Play(GetApp());
+                break;
+            case Guardian::Sarukichi:
+                sound::kMonkeyCry.Play(GetApp());
+                break;
+            }
         });
         ConnectSlot(toy::kit::Events::Character::Died, [this](const toy::kit::Event& event)
         {

@@ -7,8 +7,8 @@
     "inheritKnockback": false,
     "particle": "",
     "particleSec": 0.1,
-    "hitSE": "",
-    "volume": 1,
+    "hitSE": "ToyKit/SE/Hit.wav",
+    "volume": 0.35,
     "lingerSec": 0
   },
   "motion": {

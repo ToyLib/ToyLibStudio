@@ -16,6 +16,25 @@ void Momotaro::RegisterActions()
         {
             return;
         }
+        // 空振りでも一振りごとに音を替え、命中時は同じ種類の音を使う。
+        state->SetMeleeSoundSelector([swing = 0](const toy::kit::SkillSound& sound) mutable
+        {
+            if (sound.path == "Definitions/SE/Battle/SwordSwing.wav")
+            {
+                swing = swing % 3 + 1;
+                if (swing != 1)
+                {
+                    return toy::kit::SkillSound{swing == 2 ? "Definitions/SE/Battle/SwordSwingLight.wav"
+                                                          : "Definitions/SE/Battle/SwordSwingHeavy.wav", sound.volume};
+                }
+            }
+            else if (sound.path == "ToyKit/SE/Hit.wav" && swing > 1)
+            {
+                return toy::kit::SkillSound{swing == 2 ? "Definitions/SE/Battle/SwordHitLight.wav"
+                                                      : "Definitions/SE/Battle/SwordHitHeavy.wav", sound.volume * .75f};
+            }
+            return sound;
+        });
         auto& body = state->Body();
         body.OnDamaged().Connect([&body, death = data.ResolvePlayerMotions().death](const auto&) {
             if (!body.IsDefeated())

@@ -74,6 +74,8 @@ body.SetHitReceiver([](toy::kit::Character& target, const toy::IntParameters& hi
 | 敵と仲間の初期姿勢、被弾・死亡 | [EnemyRuntime.cpp](../../../ToyKit/src/KitCharacter/Behavior/EnemyRuntime.cpp) |
 | 状態ごとの Behavior と Action の実行 | [CharacterRuntime.cpp](../../../ToyKit/src/KitCharacter/CharacterRuntime.cpp) |
 
+近接攻撃の開始音と命中音を個体ごとに選ぶ場合は、`ResidentActions<PlayerSkills<>>::OnBind` で `state->SetMeleeSoundSelector(selector)` を設定します。関数は技の `SkillSound` を受け取り、再生する `SkillSound` を返します。空の関数を渡すと定義どおりの再生に戻ります。魔法や飛翔体には適用しません。
+
 ### Action の実装を探す
 
 標準 ID の `ToyKit.` を外し、末尾に `Action.cpp` を付けると [KitCharacter/Actions](../../../ToyKit/src/KitCharacter/Actions) のファイル名になります。例えば `ToyKit.Jump` は [JumpAction.cpp](../../../ToyKit/src/KitCharacter/Actions/JumpAction.cpp) です。プレイヤーと敵の近接攻撃は [MeleeAction.cpp](../../../ToyKit/src/KitCharacter/Actions/MeleeAction.cpp) を共有します。

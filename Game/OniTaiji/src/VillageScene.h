@@ -112,6 +112,7 @@ private:
     float mTabletTime{};
     bool mShadowFallen{};
     int mBeastCount{};
+    float mShadowSoundDelay{};
     toy::kit::TargetHandle mBeast;
     void OnCharactersPlaced() override;
     void DefineWorld() override;

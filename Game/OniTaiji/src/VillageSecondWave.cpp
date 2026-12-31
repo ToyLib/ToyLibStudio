@@ -1,3 +1,4 @@
+#include "CombatSound.h"
 #include "VillageScene.h"
 #include "Camera/OrbitCameraComponent.h"
 #include "Engine/Core/Application.h"
@@ -34,6 +35,7 @@ void VillageScene::UpdateHisuiArrival(float dt)
             gravity->SetTickEnabled(false);
         }
         bird->PlayAnimation(mGlideClip);
+        sound::kBirdCry.Play(GetApp());
         mNightView = camera->BeginTemporaryView(Vector3(-4, 5, -14), bird->GetPosition(), .65f);
     }
     const float previous = mFlightTime;
@@ -48,6 +50,7 @@ void VillageScene::UpdateHisuiArrival(float dt)
     }
     if (previous < 2.85f && mFlightTime >= 2.85f)
     {
+        sound::kWing.Play(GetApp());
         bird->PlayAnimationOnce(mLandClip, mBirdIdle);
         PlayParticle("PeachMemory", landing);
     }

@@ -32,3 +32,21 @@ FFmpeg の ebur128 で全曲を測定。音源の差し替え時は、通常曲�
 | Definitions/SE/Event/IslandRumble.wav | 0.65 | 光の柱と影の大鬼の登場 |
 
 技音と足音は Characters、飛翔体の命中音は Projectiles、配置音は Objects で管理する。地鳴りは VillageScene::PlayIslandRumble から ToyKit の PlaySE を一度呼ぶ。共通の決定音とキャンセル音は標準 UI の設定に従う。
+
+### 戦闘と三獣
+
+追加素材は 48 kHz、16 bit PCM、モノラルの WAV。Sound で生成した原音の先頭と末尾を整え、ゲーム用のピークを約 −5.4 dBFS に揃えた。表のパスは `KitGear/SE` からの相対パスで、拡張子は省略している。
+
+| 素材 | 再生のタイミング |
+|---|---|
+| Battle/SwordSwingLight・SwordSwingHeavy | 桃太郎の二振り目と三振り目。通常音から順に循環 |
+| Battle/SwordHitLight・SwordHitHeavy | 同じ一振りで命中したときだけ再生。通常攻撃の命中音量の75% |
+| Battle/PlayerDamage | 桃太郎のHPが実際に減ったとき |
+| Companion/InumaruBark・InumaruGrowl・InumaruRush | 犬丸の登場と村の夕暮れ、近接攻撃、突進開始 |
+| Companion/HisuiCry・HisuiWing・HisuiFeather | 翡翠の登場、離陸と村での着地、羽根の発射。命中は共通の Hit.wav を音量0.35で使用 |
+| Companion/SarukichiCry・SarukichiStaff | 猿吉の登場、棍棒の攻撃判定開始 |
+| Enemy/OniRoar・OniSlam・OniStomp | 羅刹丸の咆哮と影の大鬼の出現、金棒の攻撃、接地移動 |
+| Enemy/ShadowSpawn・ShadowVanish・ShadowRevive | 影の獣の出現、消滅、復活。群れの出現音は0.5秒以内に重ねない |
+| Enemy/EnemyDefeat・BossDefeat | 通常の敵の撃破、各幕ボスの撃破 |
+
+三獣と鬼の動作音は `src/CombatSound.h` に音量をまとめ、位置の分かる戦闘音には PlaySE3D、演出の合図には PlaySE を使う。桃太郎の剣の音は `src/Momotaro.cpp` で個体ごとに選ぶ。技定義の標準音を別のファイルに変更した場合はその指定を優先する。鬼の足音はキャラクター定義、羽根の命中音は飛翔体定義で調整する。

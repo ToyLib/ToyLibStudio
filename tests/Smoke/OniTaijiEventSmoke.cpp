@@ -170,6 +170,17 @@ int main(int argc, char** argv)
     CHECK(app.Initialize() && selectorCalled);
     if (mode == "--boss")
     {
+        // 配布先のマウントから効果音を実際にデコードする。
+        for (const auto* clip : {"Battle/PlayerDamage", "Battle/SwordSwingLight", "Battle/SwordSwingHeavy",
+                                 "Battle/SwordHitLight", "Battle/SwordHitHeavy", "Companion/InumaruBark",
+                                 "Companion/InumaruGrowl", "Companion/InumaruRush", "Companion/HisuiCry",
+                                 "Companion/HisuiWing", "Companion/HisuiFeather", "Companion/SarukichiCry",
+                                 "Companion/SarukichiStaff", "Enemy/OniRoar", "Enemy/OniSlam", "Enemy/OniStomp",
+                                 "Enemy/ShadowSpawn", "Enemy/ShadowVanish", "Enemy/ShadowRevive",
+                                 "Enemy/EnemyDefeat", "Enemy/BossDefeat"})
+        {
+            CHECK(assets.GetSoundEffect(toy::Mount::Definitions, std::string("SE/") + clip + ".wav"));
+        }
         const DefinitionPaths project(assets);
         const DefinitionFiles files(project, DefinitionPaths::Characters);
         for (const auto& guardian : onitaiji::kGuardians)
@@ -1098,6 +1109,7 @@ int main(int argc, char** argv)
             step();
         }
         CHECK(village->Phases().Current() == "Dusk");
+        CHECK(app.GetAudioSystem()->GetStats().oneShots > 0);
         const auto* barking = dynamic_cast<Character*>(dog.Resolve());
         CHECK(barking && barking->MotionPlayer()->CurrentClip() == 8);
         step();
