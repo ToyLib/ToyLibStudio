@@ -134,11 +134,7 @@ public:
     void Cancel(CameraManager& camera, CameraManager::ViewID& view, Action releaseInput = {})
     {
         CheckIdle();
-        if (view)
-        {
-            camera.CancelTemporaryView(view);
-            view = 0;
-        }
+        CancelView(camera, view);
         Reset();
         if (releaseInput)
         {

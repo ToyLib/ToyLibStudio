@@ -124,11 +124,7 @@ void VillageScene::UpdateNight(float dt)
     }
     if (mNight.mCut.Update(dt, *camera, mNight.mView))
     {
-        if (mNight.mView)
-        {
-            camera->CancelTemporaryView(mNight.mView);
-        }
-        mNight.mView = 0;
+        toy::kit::cutscene::CancelView(*camera, mNight.mView);
         GetPostEffect().SetPostEffectOverride(std::nullopt);
         EmitSignal("OniTaiji.ShrineLit");
     }
@@ -308,8 +304,7 @@ void VillageScene::HoldOath()
         return Phases().Current() == "AfterOath" || Phases().Current() == "AfterSealMemory";
     }).Do([this]()
     {
-        GetApp()->GetCameraManager()->CancelTemporaryView(mOath.mView);
-        mOath.mView = 0;
+        toy::kit::cutscene::CancelView(*GetApp()->GetCameraManager(), mOath.mView);
         sound::kMemoryExit.Play(GetApp());
         ShowOath(false);
     });
@@ -324,8 +319,7 @@ void VillageScene::PlayOath(const std::string& scenario)
 {
     if (scenario == "SealMemory" && mTablet.mView)
     {
-        GetApp()->GetCameraManager()->CancelTemporaryView(mTablet.mView);
-        mTablet.mView = 0;
+        toy::kit::cutscene::CancelView(*GetApp()->GetCameraManager(), mTablet.mView);
         if (auto* tag = mTablet.mActor.Resolve())
         {
             tag->DestroyActor();

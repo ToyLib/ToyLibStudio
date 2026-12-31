@@ -162,8 +162,8 @@ void OnigashimaScene::UpdateRupture(float dt, toy::kit::Character& grandfather)
         const Vector3 offset(std::sin(t * 41) * shake, std::sin(t * 53) * shake, 0);
         const auto eye = mSealOrigin + toy::kit::cutscene::ShotOffset(second.eye) + Vector3(0, 0, 12 * rise);
         const auto target = mSealOrigin + toy::kit::cutscene::ShotOffset(second.target) + Vector3(0, 1.8f * rise, 0);
-        camera->RetargetTemporaryView(mIslandView, Vector3::Lerp(knot + toy::kit::cutscene::ShotOffset(first.eye), eye, pan) + offset,
-                                      Vector3::Lerp(knot + toy::kit::cutscene::ShotOffset(first.target), target, pan), 0.f);
+        camera->FollowTemporaryView(mIslandView, Vector3::Lerp(knot + toy::kit::cutscene::ShotOffset(first.eye), eye, pan) + offset,
+                                      Vector3::Lerp(knot + toy::kit::cutscene::ShotOffset(first.target), target, pan));
     }
     if (t >= fracture)
     {
@@ -234,13 +234,12 @@ void OnigashimaScene::UpdateCalamity(float dt)
     {
         const auto target = point + toy::kit::cutscene::ShotOffset(shot.target) * scale;
         const auto eye = Vector3::Lerp(mSealOrigin + toy::kit::cutscene::ShotOffset(shot.eye), landing + Vector3(0, 5, 17), progress);
-        camera->RetargetTemporaryView(mIslandView, eye, target, 0.f);
+        camera->FollowTemporaryView(mIslandView, eye, target);
     }
     if (finished)
     {
         shadow->GetComponent<toy::MeshComponent>()->SetVisible(false);
-        camera->CancelTemporaryView(mIslandView);
-        mIslandView = 0;
+        toy::kit::cutscene::CancelView(*camera, mIslandView);
         EmitSignal("OniTaiji.CalamityLanded");
     }
 }
@@ -297,8 +296,7 @@ void OnigashimaScene::UpdateTransformation(float dt)
     }
     if (mTransformation.Update(dt, *camera, mIslandView))
     {
-        camera->CancelTemporaryView(mIslandView);
-        mIslandView = 0;
+        toy::kit::cutscene::CancelView(*camera, mIslandView);
         EmitSignal("OniTaiji.WingsOpen");
     }
 }

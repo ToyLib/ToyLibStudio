@@ -103,3 +103,5 @@ mDialogue->Show("次の村まで一緒に行こう。", [this] {
 Follow(seconds, sample) は進捗 0〜1 で演者を更新し、返された視点位置と注視点を同じフレームに反映する。Shot の補間時間は維持され、視点取得に失敗しても sample は実行される。
 
 追従は npcShots / objectShots で宣言し、AppendShots の ShotPlayback に再生中有効な配置と対象更新関数を渡す。キューの前後でも SampleShot はショット全体の進行率とカット開始からの秒数を使う。StageShot は固定視点専用。
+
+CancelView はタイムラインを保持して一時視点を解放し、ID をクリアする。移動中の画角は Follow で更新し、ブレンドを毎フレーム開始し直さない。

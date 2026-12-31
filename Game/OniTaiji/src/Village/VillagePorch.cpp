@@ -25,11 +25,7 @@ void VillageScene::UpdatePorch(float dt)
             RequestChange("Title");
             return;
         }
-        if (mDeparture.mView)
-        {
-            camera->CancelTemporaryView(mDeparture.mView);
-            mDeparture.mView = 0;
-        }
+        toy::kit::cutscene::CancelView(*camera, mDeparture.mView);
         if (auto* steam = mSteam.Resolve())
         {
             steam->DestroyActor();

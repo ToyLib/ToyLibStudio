@@ -1295,8 +1295,9 @@ void CutsceneLifecycle()
     CHECK(scene.Update(2.f, camera, view));
     CHECK(progress == 1.f && cues == 3 && !scene.Playing());
     CHECK(!scene.Update(2.f, camera, view) && cues == 3);
-    CHECK(camera.CancelTemporaryView(view));
-    view = 0;
+    cutscene::CancelView(camera, view);
+    cutscene::CancelView(camera, view);
+    CHECK(!view && !camera.HasTemporaryView());
     scene.Reset();
     scene.Wait(.5f).Do([&]() { ++cues; }).Wait(.25f).Do([&]() { ++cues; });
     CHECK(scene.Update(1.f, camera, view) && cues == 5);

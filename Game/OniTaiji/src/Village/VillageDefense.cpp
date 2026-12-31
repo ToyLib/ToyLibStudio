@@ -148,8 +148,7 @@ void VillageScene::UpdateTablet(float dt)
                 EmitSignal("OniTaiji.TabletResonated");
                 return;
             }
-            camera->CancelTemporaryView(mTablet.mView);
-            mTablet.mView = 0;
+            toy::kit::cutscene::CancelView(*camera, mTablet.mView);
             if (auto* tag = mTablet.mActor.Resolve())
             {
                 tag->DestroyActor();
@@ -342,18 +341,17 @@ void VillageScene::UpdateMist(float dt)
             .Do([extinguish]() { extinguish(2); }).Wait(.56f * travel)
             .Do([extinguish]() { extinguish(3); });
         toy::kit::cutscene::Cutscene pan;
-        pan.Tween(travel, [this, camera, shot](float t)
+        pan.Follow(travel, [shot](float t)
         {
             const auto eye = Vector3::Lerp(Vector3(0, 6.5f, -5), toy::kit::cutscene::ShotOffset(shot.eye), t);
             const auto target = Vector3::Lerp(Vector3(0, 1, -17), toy::kit::cutscene::ShotOffset(shot.target), t);
-            camera->RetargetTemporaryView(mMist.mView, eye, target, 0.f);
+            return std::pair{eye, target};
         });
         mMist.mCut.Parallel({pan, lights}).Wait(cut.Duration() - reach);
     }
     if (mMist.mCut.Update(dt, *camera, mMist.mView))
     {
-        camera->CancelTemporaryView(mMist.mView);
-        mMist.mView = 0;
+        toy::kit::cutscene::CancelView(*camera, mMist.mView);
         EmitSignal("OniTaiji.LanternsOut");
     }
 }

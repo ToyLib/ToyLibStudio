@@ -57,11 +57,7 @@ void VillageScene::UpdateMorning(float dt)
             RequestChange("Title");
             return;
         }
-        if (mDeparture.mView)
-        {
-            camera->CancelTemporaryView(mDeparture.mView);
-            mDeparture.mView = 0;
-        }
+        toy::kit::cutscene::CancelView(*camera, mDeparture.mView);
         if (auto* lamp = mPorchLamp.Resolve())
         {
             lamp->DestroyActor();

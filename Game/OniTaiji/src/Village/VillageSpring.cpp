@@ -226,6 +226,6 @@ void VillageScene::UpdateSpring(float dt)
     default:
         break;
     }
-    camera->RetargetTemporaryView(mDeparture.mView, eye, target, 0.f);
+    camera->FollowTemporaryView(mDeparture.mView, eye, target);
 }
 } // namespace onitaiji

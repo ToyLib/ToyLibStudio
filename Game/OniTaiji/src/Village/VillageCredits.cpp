@@ -238,7 +238,7 @@ void VillageScene::SampleCredits(int index, float t)
     }
     const auto offset = index == 6 ? Vector3::Zero : kStage;
     auto* camera = GetApp()->GetCameraManager();
-    camera->RetargetTemporaryView(mDeparture.mView, eye + offset, target + offset, 0.f);
+    camera->FollowTemporaryView(mDeparture.mView, eye + offset, target + offset);
     const auto ui = GetApp()->GetRenderer()->GetUIScaleInfo();
     const float x = ui.virtualW * .25f;
     const float y = ui.virtualH * (.83f - .58f * t);

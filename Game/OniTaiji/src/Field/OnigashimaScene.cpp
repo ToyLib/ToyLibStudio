@@ -179,11 +179,7 @@ void OnigashimaScene::UpdateLanding(float dt)
         {
             orbit->InheritView(eye, target);
         }
-        if (mIslandView)
-        {
-            camera->CancelTemporaryView(mIslandView);
-            mIslandView = 0;
-        }
+        toy::kit::cutscene::CancelView(*camera, mIslandView);
         ApplyNameBoardDistance(GetSceneLayoutDesc()->nameBoard);
         if (!direct)
         {

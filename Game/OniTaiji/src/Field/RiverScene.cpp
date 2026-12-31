@@ -191,8 +191,7 @@ void RiverScene::Update(float dt)
     const auto& phase = Phases().Current();
     if (phase == "AfterMemory" && mRelease.Started())
     {
-        GetApp()->GetCameraManager()->CancelTemporaryView(mMemoryView);
-        mMemoryView = 0;
+        toy::kit::cutscene::CancelView(*GetApp()->GetCameraManager(), mMemoryView);
         mRelease.Reset();
         sound::kMemoryExit.Play(GetApp());
         ShowMemory(false);
@@ -285,14 +284,14 @@ void RiverScene::UpdatePeach(float dt)
         const auto& look = shots.at(0);
         const auto& follow = shots.at(1);
         const auto& close = shots.at(2);
-        const auto track = [this, camera, fruit, morning, from = ShotOffset(follow.eye), to = ShotOffset(close.eye),
+        const auto track = [this, fruit, morning, from = ShotOffset(follow.eye), to = ShotOffset(close.eye),
                             focus = ShotOffset(follow.target), end = ShotOffset(close.target)](float t)
         {
             const auto pos = PlacePeach(*fruit, mDrift.Elapsed(), t, morning);
             const float turn = t * t * (3.f - 2.f * t);
             auto eye = Vector3::Lerp(from, to, turn);
             eye.z = from.z + (to.z - from.z) * std::clamp((t - .7f) / .3f, 0.f, 1.f);
-            camera->RetargetTemporaryView(mPeachView, pos + eye, pos + Vector3::Lerp(focus, end, turn), 0.f);
+            return std::pair{pos + eye, pos + Vector3::Lerp(focus, end, turn)};
         };
         mDrift.Shot(mUpstream + ShotOffset(look.eye), mUpstream + ShotOffset(look.target), look.blend)
             .Tween(look.duration, [this, fruit, morning](float)
@@ -301,17 +300,17 @@ void RiverScene::UpdatePeach(float dt)
             });
         if (morning)
         {
-            mDrift.Tween(follow.duration, track);
+            mDrift.Follow(follow.duration, track);
         }
         else
         {
             const float mark = cut.cues.at("Mark") - look.duration;
             const float turn = mark / follow.duration;
-            mDrift.Tween(mark, [track, turn](float t) { track(t * turn); })
+            mDrift.Follow(mark, [track, turn](float t) { return track(t * turn); })
                 .Do([this]() { sound::kBlackMark.Play(GetApp()); })
-                .Tween(follow.duration - mark, [track, turn](float t) { track(turn + t * (1.f - turn)); });
+                .Follow(follow.duration - mark, [track, turn](float t) { return track(turn + t * (1.f - turn)); });
         }
-        mDrift.Tween(close.duration, [track](float) { track(1.f); }).ReturnView(.75f);
+        mDrift.Follow(close.duration, [track](float) { return track(1.f); }).ReturnView(.75f);
     }
     const bool arrived = mDrift.Update(dt, *camera, mPeachView);
     if (mDrift.Elapsed() >= cut.Duration())

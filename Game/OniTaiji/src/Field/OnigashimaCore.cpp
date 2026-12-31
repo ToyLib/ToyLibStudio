@@ -97,7 +97,7 @@ void OnigashimaScene::UpdateSpirit(float dt, float opacity)
         if (mIslandView)
         {
             const auto focus = origin + toy::kit::cutscene::ShotOffset(shot.target) + Vector3(0, 4, 0) * fade;
-            camera->RetargetTemporaryView(mIslandView, origin + toy::kit::cutscene::ShotOffset(shot.eye) + Vector3(0, 3, 5) * fade, focus, 0.f);
+            camera->FollowTemporaryView(mIslandView, origin + toy::kit::cutscene::ShotOffset(shot.eye) + Vector3(0, 3, 5) * fade, focus);
         }
     }
     mSpiritPulse += 3.f * dt;
@@ -149,7 +149,7 @@ void OnigashimaScene::UpdateCore(float dt)
         point.y += 7.f * t * (1.f - t);
         if (mIslandCut.Elapsed() >= drop && mIslandCut.Elapsed() < shot.duration)
         {
-            camera->RetargetTemporaryView(mIslandView, point + toy::kit::cutscene::ShotOffset(shot.eye), point + toy::kit::cutscene::ShotOffset(shot.target), 0.f);
+            camera->FollowTemporaryView(mIslandView, point + toy::kit::cutscene::ShotOffset(shot.eye), point + toy::kit::cutscene::ShotOffset(shot.target));
         }
     }
     if (cleanse)

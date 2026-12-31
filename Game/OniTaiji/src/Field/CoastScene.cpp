@@ -239,11 +239,7 @@ void CoastScene::UpdateLanding(float dt)
     if (mLanding.Update(dt, *camera, mCoastView))
     {
         GatherParty();
-        if (mCoastView)
-        {
-            camera->CancelTemporaryView(mCoastView);
-            mCoastView = 0;
-        }
+        toy::kit::cutscene::CancelView(*camera, mCoastView);
         EmitSignal("OniTaiji.ShadowsLanded");
     }
 }

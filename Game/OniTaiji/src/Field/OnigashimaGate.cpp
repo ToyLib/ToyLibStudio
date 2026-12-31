@@ -184,11 +184,7 @@ void OnigashimaScene::UpdateIslandGate(float dt)
     }
     if (mIslandCut.Update(dt, *camera, mIslandView))
     {
-        if (mIslandView)
-        {
-            camera->CancelTemporaryView(mIslandView);
-            mIslandView = 0;
-        }
+        toy::kit::cutscene::CancelView(*camera, mIslandView);
         if (!SetPlacementActive("OniGate", false))
         {
             RequestChange("Title");

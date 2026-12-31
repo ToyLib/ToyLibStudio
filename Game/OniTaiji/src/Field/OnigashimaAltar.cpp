@@ -196,8 +196,7 @@ void OnigashimaScene::UpdateAltar(float dt)
     else
     {
         RallyGuardians();
-        camera->CancelTemporaryView(mIslandView);
-        mIslandView = 0;
+        toy::kit::cutscene::CancelView(*camera, mIslandView);
         EmitSignal("OniTaiji.MasterRevealed");
     }
 }

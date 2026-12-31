@@ -97,8 +97,8 @@ void VillageScene::UpdateTremor(float dt)
     if (t >= shot.blend)
     {
         const auto target = island->position + Vector3(0, 8.f + 10.f * rise, 0);
-        camera->RetargetTemporaryView(mTremor.mView, start + (eye->position - start) * pan + offset,
-                                      road + (target - road) * pan, 0.f);
+        camera->FollowTemporaryView(mTremor.mView, start + (eye->position - start) * pan + offset,
+                                      road + (target - road) * pan);
     }
     if (rise > 0.f)
     {
@@ -106,8 +106,7 @@ void VillageScene::UpdateTremor(float dt)
     }
     if (finished)
     {
-        camera->CancelTemporaryView(mTremor.mView);
-        mTremor.mView = 0;
+        toy::kit::cutscene::CancelView(*camera, mTremor.mView);
         EmitSignal("OniTaiji.PillarSeen");
     }
 }

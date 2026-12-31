@@ -240,11 +240,7 @@ void VillageScene::PlayArrivalDialogue(const std::string& scenario)
 {
     const auto release = [this](auto& view)
     {
-        if (view)
-        {
-            GetApp()->GetCameraManager()->CancelTemporaryView(view);
-            view = 0;
-        }
+        toy::kit::cutscene::CancelView(*GetApp()->GetCameraManager(), view);
     };
     if (scenario == "SarukichiArrives" || scenario == "HisuiArrives")
     {
@@ -617,12 +613,12 @@ void VillageScene::BeginRun(bool bark)
             return;
         }
         const auto to = marker->position;
-        mRun.mRoute.Tween((to - from).Length() / 6.f, [this, dog, camera, from, to](float t)
+        mRun.mRoute.Follow((to - from).Length() / 6.f, [dog, from, to](float t)
         {
             toy::kit::FaceTowardPointXZ(*dog, to);
             dog->SetPosition(Vector3::Lerp(from, to, t));
             const auto focus = dog->GetPosition() + Vector3::UnitY;
-            camera->RetargetTemporaryView(mRun.mView, Vector3(0, 5.6f, std::max(-12.f, focus.z + 7.f)), focus, 0.f);
+            return std::pair{Vector3(0, 5.6f, std::max(-12.f, focus.z + 7.f)), focus};
         });
         from = to;
     }
