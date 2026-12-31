@@ -27,18 +27,19 @@ void ValidateRules(const std::string& id, const CutDesc& cut)
         }
         return cut.cues.at(name);
     };
-    float caption = -1.f;
     for (const auto& name : rules.required)
     {
+        cue(name);
+    }
+    float caption = -1.f;
+    for (const auto& name : rules.captions)
+    {
         const float at = cue(name);
-        if (name.starts_with("Caption"))
+        if (name == rules.leadInCue || at <= caption || at >= cut.Duration())
         {
-            if (at <= caption || at >= cut.Duration())
-            {
-                throw std::invalid_argument("Invalid caption timing: " + id + "/" + name);
-            }
-            caption = at;
+            throw std::invalid_argument("Invalid caption timing: " + id + "/" + name);
         }
+        caption = at;
     }
     for (const auto& [name, seconds] : rules.minTail)
     {
@@ -118,6 +119,14 @@ Json Encode(const DirectionDesc& data)
             {
                 row["rules"]["movingShots"] = rules.movingShots;
             }
+            if (!rules.captions.empty())
+            {
+                row["rules"]["captions"] = rules.captions;
+            }
+            if (!rules.leadInCue.empty())
+            {
+                row["rules"]["leadInCue"] = rules.leadInCue;
+            }
             if (rules.sameTarget.size())
             {
                 row["rules"]["sameTarget"] = rules.sameTarget;
@@ -162,6 +171,8 @@ DirectionDesc Decode(const std::string& text)
             cut.rules.npcShots = rules.value("npcShots", cut.rules.npcShots);
             cut.rules.objectShots = rules.value("objectShots", cut.rules.objectShots);
             cut.rules.movingShots = rules.value("movingShots", cut.rules.movingShots);
+            cut.rules.captions = rules.value("captions", cut.rules.captions);
+            cut.rules.leadInCue = rules.value("leadInCue", cut.rules.leadInCue);
             cut.rules.sameTarget = rules.value("sameTarget", cut.rules.sameTarget);
         }
         cut.origin = value.value("origin", std::string{});
@@ -282,9 +293,9 @@ std::pair<float, float> CutDesc::Interval(const std::string& name) const
 std::size_t CutDesc::CaptionIndex(float elapsed) const
 {
     std::size_t index{};
-    for (const auto& name : rules.required)
+    for (const auto& name : rules.captions)
     {
-        if (name.starts_with("Caption") && elapsed >= cues.at(name))
+        if (elapsed >= cues.at(name))
         {
             ++index;
         }
@@ -294,7 +305,15 @@ std::size_t CutDesc::CaptionIndex(float elapsed) const
 
 float CutDesc::LeadIn() const
 {
-    return cues.contains("LeadIn") ? cues.at("LeadIn") : 0.f;
+    if (rules.leadInCue.empty())
+    {
+        return 0.f;
+    }
+    if (!cues.contains(rules.leadInCue))
+    {
+        throw std::invalid_argument("Missing lead-in cue: " + rules.leadInCue);
+    }
+    return cues.at(rules.leadInCue);
 }
 
 float CutDesc::Duration() const

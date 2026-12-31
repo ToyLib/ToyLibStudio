@@ -39,13 +39,13 @@ Calamity と MagakageBoss の形態変更 HP を 1〜99% で調整します。�
 
 CutRules は固定ショット数（shotCount、0 は可変）、必須キュー（required）、厳密な時刻順（order）、キューから終了までの最小秒数（minTail）を定義します。order 内の @0 は開始、@1 は第1ショット終了、@end は全体の終了です。固定数のカットではショットの追加と削除を表示しません。読込、編集中のチェック、保存で同じ制約を検証します。
 
-字幕用のキュー名は `Caption` で始める。`required` の記載順に時刻を増やし、カット終了より前に設定する。`AppendShots` は字幕のアクションを登録せず、HUD が経過時間と比較する。
+字幕キューは CutRules の `captions` の記載順に時刻を増やし、カット終了より前に設定する。`AppendShots` は字幕のアクションを登録せず、HUD が経過時間と比較する。
 
 `CutDesc::Time` はキュー名、開始 `@0`、第 N ショット終了 `@N`、全体終了 `@end` を秒に変換する。`Interval` は並列区間名から開始・終了秒を返す。対象は静的配置、NPC、仲間の targetId またはプレイヤーを表す `Player`。区間境界を効果にも使う場合だけ `AppendShots` に対応するアクションを渡す。
 
 CutRules の objectTracks、npcTracks、companionTracks、playerTracks は種別ごとの必須区間名を指定する。requireOrigin で原点を必須にし、sameTarget で同じ配置を使う区間を組にする。読み込みと保存時は保存済みレイアウトと照合する。
 
-予約キュー LeadIn は最初のショットまでの待機秒数を指定する。CutDesc::LeadIn() は省略時に 0 を返す。Duration() とショット終端は待機を含み、字幕と効果はカット開始からの絶対秒で指定する。
+CutRules の leadInCue に指定したキューは最初のショットまでの待機秒数を指定する。CutDesc::LeadIn() は省略時に 0 を返す。Duration() とショット終端は待機を含み、字幕と効果はカット開始からの絶対秒で指定する。
 
 DirectionDocument::LoadMode::Edit は構造を検証し、配置の照合を編集対象の Layout に委ねる。既定の Runtime と保存時には保存済み配置を照合する。
 
@@ -54,3 +54,5 @@ CutDesc::CaptionIndex(elapsed) は経過時刻までに通過した必須字幕�
 ShotDesc::tracking があるショットは eye をワールド座標、target を subject の配置からの相対座標として解釈する。travelEye は直前の視点からの移動、destination は対象の終点マーカーを指定する。leadZ は注視点の初期補正、bobHeight と angularSpeed は上下動の振幅と角速度。SampleShot は経過時間と区間進捗から視点・注視点・対象位置を返す。
 
 npcShots、objectShots は追従を必須にするショット番号（0 始まり）を種別別に指定する。movingShots は終点マーカーも必須にする。配置解決後の始点・中点・終点で視点と注視点の一致を検査する。
+
+AppendShots は渡されたアクションのキーだけを効果として登録する。字幕と待機は専用フィールド、区間は parallel の参照、残りの時刻は移動・姿勢などの制御に使える。

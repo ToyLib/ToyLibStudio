@@ -77,17 +77,15 @@ void AppendShots(Cutscene& timeline, const CutDesc& cut, Transform transform,
                  const std::map<std::string, Cutscene::Action>& actions)
 {
     std::multimap<float, Cutscene::Action> cues;
-    for (const auto& [name, time] : cut.cues)
+    // 明示的に登録された効果だけを発火する。区間や姿勢の時刻は単独でも保持できる。
+    for (const auto& [name, action] : actions)
     {
-        // 字幕の切り替えは HUD が経過時間から読み取る。
-        const bool boundary = std::ranges::any_of(cut.parallel, [&](const auto& entry)
+        if (!action || !cut.cues.contains(name) || name == cut.rules.leadInCue ||
+            std::ranges::find(cut.rules.captions, name) != cut.rules.captions.end())
         {
-            return entry.second.begin == name || entry.second.end == name;
-        });
-        if (name != "LeadIn" && !name.starts_with("Caption") && (!boundary || actions.contains(name)))
-        {
-            cues.emplace(time, actions.at(name));
+            throw std::invalid_argument("Invalid action binding: " + name);
         }
+        cues.emplace(cut.cues.at(name), action);
     }
     auto cue = cues.begin();
     float elapsed{};

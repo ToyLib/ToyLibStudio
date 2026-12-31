@@ -58,6 +58,8 @@ struct CutRules
     std::vector<std::size_t> npcShots;
     std::vector<std::size_t> objectShots;
     std::vector<std::size_t> movingShots;
+    std::vector<std::string> captions;
+    std::string leadInCue;
     bool operator==(const CutRules&) const = default;
 };
 

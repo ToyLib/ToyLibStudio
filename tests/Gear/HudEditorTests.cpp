@@ -288,6 +288,16 @@ void OniTaijiHudSettings()
     toy::CameraManager camera;
     camera.BindOutput(&renderer);
     camera.SetManualView(from);
+    CutDesc timing;
+    timing.shots.emplace_back();
+    timing.cues = {{"UnusedBoundary", .2f}, {"CaptionEffect", .3f}, {"Line", .5f}};
+    timing.rules.captions = {"Line"};
+    cutscene::Cutscene playback;
+    int effects{};
+    cutscene::AppendShots(playback, timing, Vector3::Zero, {{"CaptionEffect", [&]() { ++effects; }}});
+    toy::CameraManager::ViewID timingView{};
+    CHECK(playback.Update(2.f, camera, timingView) && effects == 1 && timing.CaptionIndex(.5f) == 1);
+    playback.Cancel(camera, timingView);
     const auto view = camera.BeginTemporaryView(origin + Vector3(1.25f, 1.8f, 4.8f), origin + Vector3(0, .34f, 2.04f), 1.25f);
     camera.UpdateTemporaryView(view, .625f);
     CHECK((renderer.GetCameraPosition() - halfway).Length() < .001f);
