@@ -80,8 +80,28 @@ int main(int argc, char** argv)
     mount.directories[DefinitionPaths::Characters] = actorDir.filename();
     assets.Mount(DefinitionPaths::Root, temp, mount.directories);
     const std::string_view requested = argc > 2 ? argv[2] : "";
+    const bool editHomecoming = requested == "--mercy-edit";
+    if (editHomecoming)
+    {
+        // テスト用コピーで字幕と境界名を変更し、帰村経路の旧台本への依存を検出する。
+        const DefinitionPaths project(assets);
+        DirectionDocument document(project, "Village");
+        auto data = document.Baseline();
+        auto& supper = data.cuts.at("Supper");
+        const auto index = std::min<std::size_t>(2, supper.rules.captions.size());
+        CHECK(index > 0);
+        auto& boundaryName = supper.rules.captions.at(index - 1);
+        supper.captionLines.at(index) = "お婆さん「みんな、席についたかい？」";
+        auto cue = supper.cues.extract(boundaryName);
+        boundaryName = "TableTalk";
+        CHECK(!supper.cues.contains(boundaryName));
+        cue.key() = boundaryName;
+        supper.cues.insert(std::move(cue));
+        document.Save(data);
+        CHECK(DirectionDocument(project, "Village").Baseline() == data);
+    }
     const bool customThresholds = requested == "--battle-thresholds";
-    const std::string_view mode = customThresholds ? "--dawn" : requested;
+    const std::string_view mode = editHomecoming ? "--mercy" : customThresholds ? "--dawn" : requested;
     const bool edge = mode == "--battle-low" || mode == "--battle-high";
     const bool boundary = edge || mode == "--battle-boundaries";
     const bool endurance = mode == "--dawn" || mode == "--coast-combat";
@@ -447,6 +467,23 @@ int main(int argc, char** argv)
     {
         return DirectionDocument(DefinitionPaths(assets), "Village").Baseline().cuts.at("Supper");
     };
+    // 字幕の各区間の中央をサンプリングし、無字幕の区間も比較する。
+    const auto captionSamples = [&](const CutDesc& cut)
+    {
+        std::map<int, std::string> subtitles;
+        for (std::size_t i = 0; i < cut.captionLines.size(); ++i)
+        {
+            const auto& times = cut.rules.captions;
+            const float begin = i ? cut.cues.at(times[i - 1]) : 0.f;
+            const float finish = i < times.size() ? cut.cues.at(times[i]) : cut.Duration();
+            const int frame = static_cast<int>(std::lround((begin + finish) * .5f / stepTime));
+            if (frame * stepTime > begin && frame * stepTime < finish)
+            {
+                subtitles.emplace(frame, cut.captionLines[i]);
+            }
+        }
+        return subtitles;
+    };
     auto checkReturn = [&](auto* village)
     {
         const auto tableId = readSupper().origin;
@@ -622,6 +659,7 @@ int main(int argc, char** argv)
         CHECK(!ui->IsGamePaused() && app.GetCameraManager()->HasTemporaryView());
         checkReturn(village);
         const auto supperCut = readSupper();
+        const auto subtitles = captionSamples(supperCut);
         const auto& tableId = supperCut.origin;
         const auto& petalId = supperCut.parallel.at("Petal").target;
         for (int i = 0; i < 300 && village->Phases().Current() == "VillageReturnRest"; ++i)
@@ -667,9 +705,10 @@ int main(int argc, char** argv)
         for (int frame = 1; frame < frameAt(supperCut.Duration()) - 3; ++frame)
         {
             step();
-            if (frame == frameAt(supperCut.cues.at("Bowl")) + 2)
+            // 入場直後に 1 フレーム進めている。
+            if (subtitles.contains(frame + 1))
             {
-                CHECK(village->Hud().Text("Objective")->GetText().find("羅刹丸") != std::string::npos);
+                CHECK(village->Hud().Text("Objective")->GetText() == subtitles.at(frame + 1));
             }
             if (frame == frameAt((fall + land) * .5f))
             {
@@ -1253,6 +1292,7 @@ int main(int argc, char** argv)
         if (mode == "--supper")
         {
             // 初期コンテンツの仕様だけをここで保証する。
+            CHECK(cut.CaptionAt(cut.cues.at("Bowl")).find("羅刹丸") != std::string::npos);
             CHECK(cut.origin == "SupperTable" && track.target == "SupperPetal");
             CHECK(cut.cues.at(track.begin) == 16.f && cut.cues.at(track.end) == 20.f);
             CHECK(cut.shots.size() == 8 && cut.Duration() == 32.f);
@@ -1288,18 +1328,7 @@ int main(int argc, char** argv)
             start += shot.duration;
         }
         CHECK(!samples.empty());
-        std::map<int, std::string> subtitles;
-        for (std::size_t i = 0; i < cut.captionLines.size(); ++i)
-        {
-            const auto& times = cut.rules.captions;
-            const float begin = i ? cut.cues.at(times[i - 1]) : 0.f;
-            const float finish = i < times.size() ? cut.cues.at(times[i]) : cut.Duration();
-            const int frame = frameAt((begin + finish) * .5f);
-            if (frame * stepTime > begin && frame * stepTime < finish)
-            {
-                subtitles.emplace(frame, cut.captionLines[i]);
-            }
-        }
+        const auto subtitles = captionSamples(cut);
         // 花びらの落下中に再開始し、旧台本の完了を持ち越さない。
         for (int frames : {falling, end + 10})
         {
