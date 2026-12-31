@@ -178,6 +178,8 @@ private:
     std::string FinaleLine() const;
     std::string mFinalPhase{};
     float mFinalTime{};
+    toy::SpriteComponent* mCurtain{};
+    void SetCurtain(float alpha, Vector3 color);
     int mTeacherWalk{};
     int mTeacherIdle{};
     bool mMorningReady{};

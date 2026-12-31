@@ -1,6 +1,9 @@
 #include "VillageScene.h"
 #include "../Audio/EventSound.h"
 #include "Camera/CameraManager.h"
+#include "Asset/AssetManager.h"
+#include "Graphics/Sprite/SpriteComponent.h"
+#include "ToyLib.h"
 #include "Engine/Core/Application.h"
 #include "Graphics/Mesh/MeshComponent.h"
 #include "KitGameplay/MovementUtil.h"
@@ -16,6 +19,25 @@ float Ease(float t)
     t = std::clamp(t, 0.f, 1.f);
     return t * t * (3.f - 2.f * t);
 }
+}
+
+void VillageScene::SetCurtain(float alpha, Vector3 color)
+{
+    if (!mCurtain)
+    {
+        mCurtain = CreateActor<toy::Actor>()->CreateComponent<toy::SpriteComponent>(190);
+        mCurtain->SetTexture(GetApp()->GetAssetManager()->GetWhite1x1Texture());
+        mCurtain->SetIsTopLeft(false);
+    }
+    const auto ui = GetApp()->GetRenderer()->GetUIScaleInfo();
+    mCurtain->GetOwner()->SetPosition(Vector3(ui.virtualW * .5f, ui.virtualH * .5f, 0));
+    if (ui.scale > 0.f)
+    {
+        mCurtain->SetScale(ui.screenW / ui.scale, ui.screenH / ui.scale);
+    }
+    mCurtain->SetColor(color);
+    mCurtain->SetAlpha(alpha);
+    mCurtain->SetVisible(alpha > 0.f);
 }
 
 std::string VillageScene::FinaleLine() const
@@ -106,6 +128,33 @@ std::string VillageScene::FinaleLine() const
         if (mFinalTime < 20.4f)
         {
             return "師匠「まずは、転んだときの起き上がり方からじゃ。」";
+        }
+    }
+    if (mFinalPhase == "VillageReturnFinalName")
+    {
+        if (mFinalTime < 3.9f)
+        {
+            return "お婆さん「それで、この子の名前はどうするんだい？」";
+        }
+        if (mFinalTime < 8.2f)
+        {
+            return "お爺さん「桃から生まれたんじゃ。桃太郎でどうじゃ？」";
+        }
+        if (mFinalTime < 11.1f)
+        {
+            return "桃太郎「それ、ぼくの名前だよ！」";
+        }
+        if (mFinalTime < 13.4f)
+        {
+            return {};
+        }
+        if (mFinalTime < 16.2f)
+        {
+            return "桃太郎「……そうだなあ。」";
+        }
+        if (mFinalTime < 19.0f)
+        {
+            return "桃太郎「きみの名前は――」";
         }
     }
     return {};
@@ -277,6 +326,30 @@ void VillageScene::UpdateFinale(float dt)
         {
             shot(Vector3(0, 2.55f, 5.65f), Vector3(-.85f, 1.98f, 3), 0.f);
         }
+    }
+    if (phase == "VillageReturnFinalTeacher" && crossed(21.f))
+    {
+        EmitSignal("OniTaiji.ChooseName");
+    }
+    if (phase == "VillageReturnFinalName")
+    {
+        if (entered)
+        {
+            auto* master = PlacedPrefab("ReturningMaster").Resolve();
+            if (!master)
+            {
+                RequestChange("Title");
+                return;
+            }
+            master->SetPosition(Vector3(-1.85f, 0, 3));
+            toy::kit::FaceTowardPointXZ(*master, position);
+            shot(Vector3(4.7f, 3.9f, 1.3f), Vector3(-.45f, 1.6f, 4), 0.f);
+        }
+        if (crossed(13.4f))
+        {
+            shot(Vector3(0, 2.47f, 5.38f), Vector3(0, 2.07f, 3.36f), 0.f);
+        }
+        SetCurtain(Ease((mFinalTime - 17.4f) / 2.15f), Vector3::One);
     }
 }
 } // namespace onitaiji

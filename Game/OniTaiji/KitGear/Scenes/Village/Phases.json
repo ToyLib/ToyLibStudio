@@ -133,6 +133,11 @@
       "npcs": {"Grandfather": "Present", "Grandmother": "Present"}
     },
     "VillageReturnFinalTeacher": {
+      "transitions": [{"event": "OniTaiji.ChooseName", "next": "VillageReturnFinalName"}],
+      "time": {"hour": 6, "minute": 30},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present", "ReturningMaster": "Present"}
+    },
+    "VillageReturnFinalName": {
       "time": {"hour": 6, "minute": 30},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "ReturningMaster": "Present"}
     },

@@ -724,6 +724,10 @@ int main(int argc, char** argv)
         CHECK(home->Phases().Current() == "VillageReturnFinalTeacher");
         CHECK(home->PlacedPrefab("ReturningMaster").Resolve()->GetPosition().x > -2.f);
         CHECK(visible("SwaddledBaby") && visible("SupperPetal"));
+        advance(330);
+        CHECK(home->Phases().Current() == "VillageReturnFinalName");
+        advance(325);
+        CHECK(home->Hud().Text("Objective")->GetText().find("名前は") != std::string::npos);
     };
     if (mode == "--mercy")
     {
