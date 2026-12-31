@@ -330,6 +330,7 @@ int main(int argc, char** argv)
                     const bool silent = phase == "SilentVillage" || phase == "GrandmotherFound" || healed;
                     if (silent)
                     {
+                        CHECK(scene->GetEnvironment()->PresetID() == "SilentVillage");
                         CHECK(app.Progress().AllPurified() && app.Progress().CanRevisit());
                         CHECK(app.Progress().GrandmotherFound() == (phase == "GrandmotherFound" || healed));
                         CHECK(app.Progress().GrandmotherHealed() == healed);

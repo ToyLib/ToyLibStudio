@@ -6,8 +6,7 @@
 #include "Graphics/Mesh/PrimitiveComponent.h"
 #include "KitGameplay/MovementUtil.h"
 #include "Physics/GravityComponent.h"
-#include "Render/IRenderer.h"
-#include "Render/LightingManager.h"
+#include "Environment/TimeOfDaySystem.h"
 #include "Utils/Log.h"
 #include <algorithm>
 #include <cmath>
@@ -42,10 +41,17 @@ void VillageScene::RestoreSilentVillage()
         return;
     }
     SetLanterns(3);
-    auto lighting = GetApp()->GetRenderer()->GetLightingManager();
-    lighting->SetFogColor(Vector3(.27f, .075f, .095f));
-    lighting->SetFogMinDist(6.f);
-    lighting->SetFogMaxDist(40.f);
+    // F9 からの開始でもフェーズ固有の時刻を維持する。
+    auto* clock = GetApp()->GetTimeOfDaySystem();
+    const auto hour = clock->GetHour();
+    const auto minute = clock->GetMinute();
+    if (!ApplyScenarioEnvironment("SilentVillage"))
+    {
+        toy::LogError("Village: missing SilentVillage environment");
+        RequestChange("Title");
+        return;
+    }
+    clock->SetTime(hour, minute);
     ShowPillar(1.f);
     PlacedActor("OathStele").Resolve()->GetComponent<toy::MeshComponent>()->SetVisible(true);
     granny->SetCollisionEnabled(false);
