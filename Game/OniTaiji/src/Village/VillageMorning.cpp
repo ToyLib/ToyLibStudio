@@ -240,7 +240,7 @@ void VillageScene::AppendReturnShots(const std::map<std::string, toy::kit::cutsc
     toy::kit::cutscene::AppendShots(mReturnCut, mDirection.cuts.at(id), Vector3::Zero, actions);
 }
 
-void VillageScene::UpdatePeachHome(float dt)
+void VillageScene::UpdatePeachHome(float dt, bool restoring)
 {
     auto* grandfather = PlacedPrefab("Grandfather").Resolve();
     auto* grandmother = PlacedPrefab("Grandmother").Resolve();
@@ -254,7 +254,7 @@ void VillageScene::UpdatePeachHome(float dt)
     }
     auto* camera = GetApp()->GetCameraManager();
     const Vector3 stop(0, 0, 3);
-    if (!mDeparture.mView)
+    if (restoring)
     {
         if (!ApplyScenarioEnvironment("Dawn"))
         {
@@ -271,9 +271,8 @@ void VillageScene::UpdatePeachHome(float dt)
         {
             auto first = mDirection.cuts.at("Peach").shots.front();
             first.blend = 0.f;
-            toy::kit::cutscene::Cutscene initial;
-            toy::kit::cutscene::StageShot(initial, first, Vector3::Zero);
-            initial.Update(0.f, *camera, mDeparture.mView);
+            toy::kit::cutscene::StageShot(mReturnCut, first, Vector3::Zero);
+            mReturnCut.Update(0.f, *camera, mDeparture.mView);
         }
     }
     if (auto* panel = Hud().Panel("PlayerStatus"))

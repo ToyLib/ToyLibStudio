@@ -13,7 +13,7 @@ void VillageScene::RestoreVillage()
     if (phase == "VillageReturnPeach" || phase == "VillageReturnNewborn" ||
         phase.starts_with("VillageReturnFinal"))
     {
-        UpdatePeachHome(0.f);
+        UpdatePeachHome(0.f, true);
         return;
     }
     if (phase.starts_with("VillageReturnPorch") || phase.starts_with("VillageReturnMorning"))

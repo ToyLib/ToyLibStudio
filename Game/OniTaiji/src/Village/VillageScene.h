@@ -171,7 +171,7 @@ private:
     void UpdateSupper(float dt);
     void UpdatePorch(float dt);
     void UpdateMorning(float dt);
-    void UpdatePeachHome(float dt);
+    void UpdatePeachHome(float dt, bool restoring = false);
     void UpdateNewborn(float dt);
     void UpdateFinale(float dt);
     std::string FinaleLine() const;
