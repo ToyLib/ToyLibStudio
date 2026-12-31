@@ -945,7 +945,9 @@ int main(int argc, char** argv)
         std::cout << "Invalid village fallback passed" << std::endl;
         return 0;
     }
-    if (mode == "--village" || mode == "--village-reverse" ||
+    // 通しテストは敵の撃破を制御する。実戦の勝敗は専用モードで検証する。
+    const bool liveCombat = mode == "--village-combat";
+    if (liveCombat || mode == "--village" || mode == "--village-reverse" ||
         mode == "--village-field-last" || mode == "--village-snow-last")
     {
         openTitle(toy::Button::A, 1);
@@ -1508,6 +1510,17 @@ int main(int argc, char** argv)
         CHECK(app.Items().Count("Peach") == 3 && app.GetTimeOfDaySystem()->GetHour() == 21);
         if (first)
         {
+            auto checkBattle = [&](toy::kit::IScene& scene)
+            {
+                const auto remaining = enemies();
+                const auto* player = scene.PartyMembers().front().Resolve();
+                if (!remaining.empty() || !player || player->IsDefeated())
+                {
+                    throw std::runtime_error("Combat failed in " + scene.Phases().Current() +
+                        ", enemies=" + std::to_string(remaining.size()) +
+                        ", player=" + (player && !player->IsDefeated() ? "alive" : "defeated"));
+                }
+            };
             std::set<std::string> visited;
             auto travel = [&](int index, const std::string& destination)
             {
@@ -1669,7 +1682,7 @@ int main(int argc, char** argv)
                         fighter->SetInt("hp", 50);
                         usePower(toy::Button::DPadLeft);
                         CHECK(fighter->GetStatus()->hp == 90);
-                        if (mode == "--village")
+                        if (liveCombat)
                         {
                             // 通常の戦闘入力と犬丸の自動攻撃だけで撃退する。
                             for (int i = 0; i < 850 && scene->Phases().Current() == "VillageWave1"; ++i)
@@ -1683,6 +1696,7 @@ int main(int argc, char** argv)
                                     step();
                                 }
                             }
+                            checkBattle(*scene);
                         }
                         else
                         {
@@ -1754,7 +1768,7 @@ int main(int argc, char** argv)
                                 step();
                             }
                             CHECK(scene->Phases().Current() == battle && enemies().size() == 2);
-                            if (mode == "--village")
+                            if (liveCombat)
                             {
                                 for (int frame = 0; frame < 850 && scene->Phases().Current() == battle; ++frame)
                                 {
@@ -1773,6 +1787,7 @@ int main(int argc, char** argv)
                                         step();
                                     }
                                 }
+                                checkBattle(*scene);
                             }
                             else
                             {
@@ -1861,7 +1876,7 @@ int main(int argc, char** argv)
                         player->SetPosition(rift->GetPosition());
                         usePower(toy::Button::DPadRight);
                         CHECK(!mark->IsVisible());
-                        if (mode == "--village")
+                        if (liveCombat)
                         {
                             CHECK(scene->Phases().Current() == "VillageWave3Purified");
                             for (int frame = 0; frame < 850 && !enemies().empty(); ++frame)
@@ -1877,6 +1892,7 @@ int main(int argc, char** argv)
                                     step();
                                 }
                             }
+                            checkBattle(*scene);
                         }
                         else
                         {
@@ -1918,7 +1934,7 @@ int main(int argc, char** argv)
                         const auto* boss = dynamic_cast<Character*>(enemies().front().Resolve());
                         CHECK(boss && boss->DefinitionId() == "ShadowOni");
                         auto* hero = scene->PartyMembers().front().Resolve();
-                        if (mode == "--village")
+                        if (liveCombat)
                         {
                             for (int i = 0; i < 1300 && !enemies().empty(); ++i)
                             {
@@ -1933,6 +1949,7 @@ int main(int argc, char** argv)
                                     step();
                                 }
                             }
+                            checkBattle(*scene);
                         }
                         else
                         {
