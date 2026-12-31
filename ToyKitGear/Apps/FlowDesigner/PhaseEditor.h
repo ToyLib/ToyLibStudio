@@ -509,6 +509,10 @@ struct PhaseEditor
             ImGui::InputText(Label("Objective ID (all required)"), &item.objective);
             ImGui::InputText(Label("Once spawner (optional)"), &item.spawner);
             toy::kit::gear::EditEventFilter(registry,item.when,toy::kit::EventUse::PhaseTransition);
+            if (item.when.event == "Scenario.Finished" || !item.afterCut.empty())
+            {
+                ImGui::InputText(Label("After cut ID (optional)"), &item.afterCut);
+            }
             if (item.when.event == "Item.Collected" && !draft.placements.dropPools.empty() &&
                 ImGui::BeginCombo("ドロップ条件", "定義から設定"))
             {

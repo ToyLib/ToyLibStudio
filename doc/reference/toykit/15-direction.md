@@ -64,3 +64,5 @@ CaptionAt は captions の順に字幕を選び、境界時刻から次の行を
 Phases.json の Scenario.Finished 遷移に afterCut を指定すると、登場演出の完了時に PhaseDefinition::ScenarioAfterCut で filter.eventID の会話を取得できる。同じフェーズ内でカット名は一意とし、終了は 1 回だけ待つ。
 
 subjectTypes で追従対象の型、presentIn で NPC が必要なフェーズ、interactIn で操作と遷移が必要なフェーズをショット番号に対応付ける。ValidatePhases は演出の読み込み・保存とフェーズ保存で参照を検証する。
+
+登場カットの rules.dialoguePhase は会話を開始するフェーズ ID。Flow Designer の Scenario.Finished 遷移で「会話の直前のカット ID」を指定する。保存時と実行時に afterCut と相互照合し、未指定・別フェーズ・存在しないカットを拒否する。

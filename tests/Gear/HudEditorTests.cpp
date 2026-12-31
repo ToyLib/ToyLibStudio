@@ -235,6 +235,20 @@ void OniTaijiHudSettings()
     rejectsCut("River", "Release", [](auto& cut) { cut.shots.back().tracking->destination.clear(); });
     const auto river = LoadSceneLayout(paths.Source(DefinitionPaths::ScenePath("River", DefinitionPaths::SceneFile::Layout)).string());
     CHECK(river);
+    const auto villageData = DirectionDocument(paths, "Village").Baseline();
+    for (const auto* id : {"Hisui2", "Vision", ""})
+    {
+        auto phases = ReadPhases(paths.Source(DefinitionPaths::ScenePath("Village", DefinitionPaths::SceneFile::Phases)));
+        phases.phases.at("FirstWaveCleared").transitions.front().afterCut = id;
+        try
+        {
+            DirectionDocument::ValidatePhases(villageData, phases);
+            CHECK(false);
+        }
+        catch (const std::invalid_argument&)
+        {
+        }
+    }
     const auto riverData = DirectionDocument(paths, "River").Baseline();
     for (bool npc : {true, false})
     {

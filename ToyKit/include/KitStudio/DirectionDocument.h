@@ -66,6 +66,7 @@ struct CutRules
     std::map<std::string, std::size_t> subjectTypes;
     std::map<std::string, std::size_t> presentIn;
     std::map<std::string, std::size_t> interactIn;
+    std::string dialoguePhase;
     bool operator==(const CutRules&) const = default;
 };
 

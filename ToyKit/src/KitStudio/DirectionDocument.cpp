@@ -148,6 +148,10 @@ Json Encode(const DirectionDesc& data)
             {
                 row["rules"]["interactIn"] = rules.interactIn;
             }
+            if (!rules.dialoguePhase.empty())
+            {
+                row["rules"]["dialoguePhase"] = rules.dialoguePhase;
+            }
             if (rules.sameTarget.size())
             {
                 row["rules"]["sameTarget"] = rules.sameTarget;
@@ -199,6 +203,7 @@ DirectionDesc Decode(const std::string& text)
             cut.rules.subjectTypes = rules.value("subjectTypes", cut.rules.subjectTypes);
             cut.rules.presentIn = rules.value("presentIn", cut.rules.presentIn);
             cut.rules.interactIn = rules.value("interactIn", cut.rules.interactIn);
+            cut.rules.dialoguePhase = rules.value("dialoguePhase", cut.rules.dialoguePhase);
             cut.rules.sameTarget = rules.value("sameTarget", cut.rules.sameTarget);
         }
         cut.origin = value.value("origin", std::string{});
@@ -601,6 +606,10 @@ DirectionDocument::DirectionDocument(const DefinitionPaths& paths, const std::st
             ValidateSavedLayout(mBaseline);
         }
     }
+    else if (mode == LoadMode::Runtime)
+    {
+        ValidateSavedLayout(mBaseline);
+    }
 }
 
 bool DirectionDocument::ChangedOnDisk() const
@@ -630,8 +639,25 @@ void DirectionDocument::ValidateSavedLayout(const DirectionDesc& data) const
 
 void DirectionDocument::ValidatePhases(const DirectionDesc& data, const PhaseDesc& phases)
 {
+    for (const auto& [name, phase] : phases.phases)
+    {
+        for (const auto& route : phase.transitions)
+        {
+            if (!route.afterCut.empty() && (!data.cuts.contains(route.afterCut) ||
+                data.cuts.at(route.afterCut).rules.dialoguePhase != name))
+            {
+                throw std::invalid_argument("Unexpected afterCut: " + name + "/" + route.afterCut);
+            }
+        }
+    }
     for (const auto& [id, cut] : data.cuts)
     {
+        const auto& dialogue = cut.rules.dialoguePhase;
+        if (!dialogue.empty() && (!phases.phases.contains(dialogue) ||
+            phases.phases.at(dialogue).ScenarioAfterCut(id).empty()))
+        {
+            throw std::invalid_argument("Missing dialogue: " + dialogue + "/" + id);
+        }
         const auto subjectIn = [&](const std::string& name, std::size_t index) -> const std::string&
         {
             if (!phases.phases.contains(name) || index >= cut.shots.size() || !cut.shots[index].tracking)

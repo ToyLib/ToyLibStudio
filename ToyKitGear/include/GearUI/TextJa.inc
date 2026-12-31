@@ -1285,6 +1285,7 @@
 {"Save the scenario first, then save the phase.", "シナリオを保存した後、フェーズに戻ってシナリオトリガーを保存してください。"},
 {"Enter text and save to create the scenario.", "本文を入力して保存するとシナリオを作成します。"},
 {"Objective ID (all required)", "目標 ID（全達成で遷移）"},
+{"After cut ID (optional)", "会話の直前のカット ID（任意）"},
 {"Once spawner (optional)", "一度だけ生成するグループ（任意）"},
 {"Player role", "プレイヤー役"},
 {"Prompt", "操作案内"},
