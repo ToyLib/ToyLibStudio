@@ -1,0 +1,85 @@
+{
+  "eventID": "FinalChallenge",
+  "start": "voice",
+  "nodes": [
+    {
+      "id": "voice",
+      "speaker": "禍影・桃太郎",
+      "text": "……ぼくが、みんなを守るんだ。\nだから、誰も近づくな。",
+      "camera": {
+        "position": "ShadowClose",
+        "lookAt": {
+          "actor": "Magakage",
+          "marker": "Camera"
+        },
+        "duration": 0
+      },
+      "next": "echo"
+    },
+    {
+      "id": "echo",
+      "speaker": "桃太郎",
+      "text": "……その声も、ぼくと同じだ。",
+      "camera": {
+        "position": "SpiritReverse",
+        "lookAt": {
+          "actor": "Momotaro",
+          "offset": [
+            0,
+            2.1,
+            0
+          ]
+        },
+        "duration": 0
+      },
+      "next": "nose"
+    },
+    {
+      "id": "nose",
+      "speaker": "犬丸",
+      "text": "声は同じでも、匂いでわかるよ。\n桃太郎、ぼくはきみの隣にいる。",
+      "camera": {
+        "position": "FinalParty",
+        "lookAt": {
+          "actor": "Momotaro",
+          "offset": [
+            0,
+            1.55,
+            0
+          ]
+        },
+        "duration": 0
+      },
+      "next": "sky"
+    },
+    {
+      "id": "sky",
+      "speaker": "翡翠",
+      "text": "上は任せて。影がどこへ動いても、見失わないわ。",
+      "next": "side"
+    },
+    {
+      "id": "side",
+      "speaker": "猿吉",
+      "text": "なら、おいらは右だ！\n……お前の左は犬丸の場所だもんな。",
+      "next": "stand"
+    },
+    {
+      "id": "stand",
+      "speaker": "桃太郎",
+      "text": "うん。犬丸、翡翠、猿吉……一緒に行こう！",
+      "camera": {
+        "position": "SpiritReverse",
+        "lookAt": {
+          "actor": "Momotaro",
+          "offset": [
+            0,
+            2.1,
+            0
+          ]
+        },
+        "duration": 0
+      }
+    }
+  ]
+}

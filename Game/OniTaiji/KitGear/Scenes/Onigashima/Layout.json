@@ -163,6 +163,8 @@
     }
   },
   "markers": [
+    {"id": "ShadowClose", "position": [-1.2, 5.8, 6]},
+    {"id": "FinalParty", "position": [0, 6.7, 3.5]},
     {"id": "MarkMaster", "position": [-1, 6.1, 10]},
     {"id": "MarkPair", "position": [4, 6.6, 1]},
     {"id": "SpiritClose", "position": [3, 10, 6]},
@@ -174,6 +176,9 @@
     {"id": "ScentBreak", "position": [0, 0, 58]}
   ],
   "spawners": [
+    {"id": "FinalDuel", "type": "MagakageBoss", "points": [
+      {"maxAlive": 1, "onTop": true, "position": [0, 0, 2.5], "radius": 0}
+    ]},
     {"id": "CalamityAwakened", "type": "CalamityAwakened", "points": [
       {"maxAlive": 1, "onTop": true, "position": [0, 0, -2], "radius": 0}
     ]},

@@ -1,0 +1,128 @@
+{
+  "appearance": {
+    "candidateTexture": "Definitions/Textures/UI/candidate.png",
+    "contour": 1.0,
+    "fitToGroundPlane": true,
+    "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
+    "fontSize": 40,
+    "lockedTexture": "Definitions/Textures/UI/lockon.png",
+    "nameColor": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "nameFadeDistance": 0.0,
+    "nameHeight": 3.5,
+    "nameMaxDistance": 0.0,
+    "rootBone": "",
+    "showHpOnNameBoard": false,
+    "toon": true,
+    "useSceneNameBoard": true
+  },
+  "body": {
+    "offset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "scale": [
+      0.5,
+      1.0,
+      0.4000000059604645
+    ]
+  },
+  "enableGroundPose": false,
+  "footstepSound": "",
+  "footstepVolume": 1.0,
+  "hurtboxes": [
+    {
+      "bone": "",
+      "box": {
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.5,
+          1.0,
+          0.4000000059604645
+        ]
+      },
+      "damageMultiplier": 1.0,
+      "id": "body"
+    }
+  ],
+  "id": "MagakageBoss",
+  "markers": [
+    {
+      "id": "Camera",
+      "position": [
+        0.0,
+        2.299999952316284,
+        0.0
+      ]
+    }
+  ],
+  "model": "Assets/Momotaro/Momotaro.gltf",
+  "motions": {
+    "alert": 17,
+    "attack": 13,
+    "chase": 11,
+    "combatObserve": 17,
+    "death": 0,
+    "flee": 11,
+    "hitReact": 2,
+    "idle": 17,
+    "observe": 17,
+    "retreat": 11,
+    "returnHome": 18,
+    "strafe": 19,
+    "wander": 18
+  },
+  "name": "禍影・桃太郎",
+  "role": "Enemy",
+  "scale": 1.0,
+  "stateGraph": "MagakageBoss",
+  "turnSpeedDegPerSec": 720.0,
+  "version": 15,
+  "vision": {
+    "distance": 35,
+    "fov": 180,
+    "nearDistance": 16,
+    "requireLOS": false
+  },
+  "yaw": 180.0,
+  "combat": {
+    "hitParameters": {
+      "damage": 18
+    },
+    "hitboxes": [
+      {
+        "bone": "",
+        "box": {
+          "offset": [
+            0,
+            0,
+            1.35
+          ],
+          "scale": [
+            1.35,
+            1.3,
+            1.35
+          ]
+        },
+        "id": "attack"
+      }
+    ],
+    "knockback": {
+      "distance": 1.5,
+      "duration": 0.20000000298023224,
+      "enabled": true
+    }
+  },
+  "parameters": {
+    "maxHp": 1200,
+    "despawnOnDeath": 1
+  }
+}

@@ -24,7 +24,8 @@ void OnigashimaScene::DefineWorld()
     SetPhaseScenarioPlayer([this](const std::string& scenario)
     {
         const bool spirit = scenario == "SpiritReunion" || scenario == "MarkSurge";
-        const char* partner = spirit ? "RasetsumaruSpirit" : "AltarMaster";
+        const char* partner = spirit ? "RasetsumaruSpirit" :
+            scenario == "FinalChallenge" ? "Magakage" : "AltarMaster";
         if (mIslandView && (spirit || scenario == "MasterSacrifice"))
         {
             GetApp()->GetCameraManager()->CancelTemporaryView(mIslandView);

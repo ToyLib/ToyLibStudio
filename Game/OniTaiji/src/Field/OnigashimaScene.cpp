@@ -6,6 +6,7 @@
 #include "KitGameplay/MovementUtil.h"
 #include "Camera/OrbitCameraComponent.h"
 #include "Graphics/Mesh/MeshComponent.h"
+#include "Graphics/Mesh/SkeletalMeshComponent.h"
 #include <algorithm>
 #include <cmath>
 
@@ -20,7 +21,8 @@ bool AltarCut(std::string_view phase)
         phase == "IslandAltarCalamity" || phase == "IslandAltarTransform" ||
         phase == "IslandAltarCoreExpose" || phase == "IslandAltarCoreCleansing" ||
         phase == "IslandAltarCoreSpirit" || phase == "IslandAltarCoreMark" ||
-        phase == "IslandAltarCoreOffer" || phase == "IslandAltarCoreShadowRise";
+        phase == "IslandAltarCoreOffer" || phase == "IslandAltarCoreShadowRise" ||
+        phase == "IslandAltarCoreShadowReady";
 }
 
 bool InsideGate(std::string_view phase)
@@ -364,7 +366,11 @@ void OnigashimaScene::DefineUI()
     if (IsThirdAct(Phases().Current()))
     {
         Hud().BindText("Objective", [this] { return TrailObjective(); });
-        if (Phases().Current() == "IslandAltarAwakened")
+        if (Phases().Current() == "IslandAltarFinalBattle")
+        {
+            BindBossGauge("IslandAltarFinalBattle", "禍影・桃太郎");
+        }
+        else if (Phases().Current() == "IslandAltarAwakened")
         {
             BindBossGauge("IslandAltarAwakened", "災い・第二形態");
         }
@@ -415,7 +421,7 @@ void OnigashimaScene::SpawnCharacters()
     {
         OnEnemySpawned("Calamity", [this](Character& boss)
         {
-            mCalamityBoss = boss.GetTargetHandle();
+            mArenaBoss = boss.GetTargetHandle();
             // 一撃で閾値を越えても撃破を通知せず、第一形態だけ半分で止める。
             boss.SetHitReceiver([](Character& target, const toy::IntParameters& hit)
             {
@@ -441,7 +447,7 @@ void OnigashimaScene::SpawnCharacters()
         });
         OnEnemySpawned("CalamityAwakened", [this](Character& boss)
         {
-            mCalamityBoss = boss.GetTargetHandle();
+            mArenaBoss = boss.GetTargetHandle();
             boss.OnDamaged().Connect([this, &boss](const DamageEvent& hit)
             {
                 if (hit.remainingHp == 0)
@@ -452,6 +458,17 @@ void OnigashimaScene::SpawnCharacters()
             boss.SetInt("hp", boss.GetStatus()->maxHp / 2);
             TrackBoss(boss);
             BindBossGauge("IslandAltarAwakened", "災い・第二形態");
+            toy::kit::FaceTowardPointXZ(boss, mPlayer->GetPosition());
+        });
+        OnEnemySpawned("MagakageBoss", [this](Character& boss)
+        {
+            mArenaBoss = boss.GetTargetHandle();
+            TrackBoss(boss);
+            BindBossGauge("IslandAltarFinalBattle", "禍影・桃太郎");
+            if (auto* skin = boss.GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>())
+            {
+                DressShadow(*skin);
+            }
             toy::kit::FaceTowardPointXZ(boss, mPlayer->GetPosition());
         });
         OnEnemySpawned("MasterBoss", [this](Character& boss)

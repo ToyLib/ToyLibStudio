@@ -260,7 +260,7 @@ bool OnigashimaScene::IsCalamityPhase(std::string_view phase)
 {
     return phase == "IslandAltarCalamity" || phase == "IslandAltarBattle" ||
         phase == "IslandAltarTransform" || phase == "IslandAltarAwakened" ||
-        phase.starts_with("IslandAltarCore");
+        phase.starts_with("IslandAltarCore") || phase == "IslandAltarFinalBattle";
 }
 
 void OnigashimaScene::UpdateTransformation(float dt)

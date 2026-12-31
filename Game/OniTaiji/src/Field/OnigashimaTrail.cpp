@@ -15,7 +15,7 @@ bool OnigashimaScene::IsThirdAct(std::string_view phase)
 bool OnigashimaScene::IsBattlePhase() const
 {
     const auto& phase = Phases().Current();
-    return phase == "IslandAltarBattle" || phase == "IslandAltarAwakened" || phase == "IslandAltarDuel" ||
+    return phase == "IslandAltarFinalBattle" || phase == "IslandAltarBattle" || phase == "IslandAltarAwakened" || phase == "IslandAltarDuel" ||
         phase == "IslandVanguard" || phase == "IslandFlank" || FieldScene::IsBattlePhase();
 }
 
@@ -50,6 +50,10 @@ std::string OnigashimaScene::TrailObjective() const
     {
         return "犬丸「待って！　匂いが消えた……影の獣だ！」";
     }
+    if (phase == "IslandAltarFinalBattle")
+    {
+        return mHintTime > 0.f ? mPeachHint : "最終決戦　犬丸、翡翠、猿吉と禍影・桃太郎に挑もう　L2＋← で回復";
+    }
     if (phase == "IslandAltarTransform")
     {
         return mTransformTime < 2.f ? "猿吉「おい、背中が割れたぞ！」" :
@@ -57,7 +61,7 @@ std::string OnigashimaScene::TrailObjective() const
     }
     if (phase == "IslandAltarAwakened")
     {
-        if (const auto* boss = dynamic_cast<const toy::kit::Character*>(mCalamityBoss.Resolve()))
+        if (const auto* boss = dynamic_cast<const toy::kit::Character*>(mArenaBoss.Resolve()))
         {
             const int attack = boss->GetInt("OniTaiji.CalamityAttack").value_or(0);
             if (attack == 1)
@@ -152,7 +156,11 @@ void OnigashimaScene::UpdateIslandTrail(float dt)
             return;
         }
     }
-    if (phase == "IslandAltarBattle" || phase == "IslandAltarAwakened")
+    if (phase == "IslandAltarFinalBattle")
+    {
+        UpdateFinalBattle(dt);
+    }
+    if (phase == "IslandAltarBattle" || phase == "IslandAltarAwakened" || phase == "IslandAltarFinalBattle")
     {
         // 祭壇と灯籠の隙間に押し込まれないよう、奥行きだけを制限する。
         const float altarZ = PlacedActor("OniAltar").Resolve()->GetPosition().z;
@@ -171,7 +179,7 @@ void OnigashimaScene::UpdateIslandTrail(float dt)
         constexpr float kPartyClearance = 4.5f;
         constexpr float kBossClearance = 5.5f;
         keepInCourt(mPlayer, kPartyClearance);
-        keepInCourt(mCalamityBoss.Resolve(), kBossClearance);
+        keepInCourt(mArenaBoss.Resolve(), kBossClearance);
         for (const auto& guardian : kGuardians)
         {
             keepInCourt(PlacedPrefab(guardian.companion).Resolve(), kPartyClearance);

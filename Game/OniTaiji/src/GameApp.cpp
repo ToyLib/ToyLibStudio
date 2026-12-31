@@ -32,7 +32,7 @@ void BindCombatSounds(toy::Application* app, toy::kit::Character& body, const to
     if (data.role == Role::Enemy)
     {
         const bool boss = data.id == "Rasetsumaru" || data.id == "ShadowOni" ||
-            data.id == "MasterBoss" || calamity;
+            data.id == "MasterBoss" || data.id == "MagakageBoss" || calamity;
         const auto defeat = boss ? kBossDefeat : data.id == "ShadowBeast" ? kShadowVanish : kDefeat;
         body.OnDamaged().Connect([app, &body, defeat](const toy::kit::DamageEvent& event)
         {
@@ -47,6 +47,10 @@ void BindCombatSounds(toy::Application* app, toy::kit::Character& body, const to
     if (data.id == "Sarukichi" || data.id == "SarukichiCompanion" || data.id == "MasterBoss")
     {
         body.OnAttackActive().Connect([app, &body](const auto&) { kStaff.PlayAt(app, body.GetPosition()); });
+    }
+    else if (data.id == "MagakageBoss")
+    {
+        body.OnAttackActive().Connect([app, &body](const auto&) { kShadowSlash.PlayAt(app, body.GetPosition()); });
     }
     else if (data.id == "Inumaru" || data.id == "InumaruCompanion")
     {

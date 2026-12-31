@@ -26,6 +26,8 @@ private:
     void UpdateSpirit(float dt);
     void UpdateHandMark(float dt);
     void UpdateShadowRise(float dt);
+    void UpdateFinalBattle(float dt);
+    static void DressShadow(toy::SkeletalMeshComponent& skin);
     float mShadowTime{};
     Vector3 mShadowTarget{};
     float mMarkTime{};
@@ -43,7 +45,7 @@ private:
     Vector3 mCoreStart{};
     float mExposeTime{};
     float mCleanseTime{};
-    toy::kit::TargetHandle mCalamityBoss;
+    toy::kit::TargetHandle mArenaBoss;
     float mTransformTime{};
     int mUnfurlClip{};
     float mDescentTime{};

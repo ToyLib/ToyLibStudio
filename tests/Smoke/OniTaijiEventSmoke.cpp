@@ -406,21 +406,22 @@ int main(int argc, char** argv)
                     const bool altar = phase.starts_with("IslandAltar");
                     CHECK(scene->PlacedActor("OniAltar").Resolve()->GetComponent<toy::MeshComponent>()->IsVisible() == thirdAct);
                     CHECK(bool(scene->PlacedPrefab("Grandfather").Resolve()) == (altar || phase == "IslandGateOpen"));
+                    const bool finalBattle = phase == "IslandAltarFinalBattle";
                     const bool corePhase = phase.starts_with("IslandAltarCore");
                     CHECK(bool(scene->PlacedPrefab("AltarMaster").Resolve()) ==
                           (phase == "IslandAltarReveal" || phase == "IslandAltarConfrontation" ||
                            phase == "IslandAltarPromise" || phase == "IslandAltarTruth" ||
                            phase == "IslandAltarRupture" || phase == "IslandAltarCalamity" || phase == "IslandAltarBattle" ||
-                           phase == "IslandAltarTransform" || phase == "IslandAltarAwakened" || corePhase));
+                           phase == "IslandAltarTransform" || phase == "IslandAltarAwakened" || corePhase || finalBattle));
                     const bool risen = phase == "IslandAltarCalamity" || phase == "IslandAltarBattle" ||
-                        phase == "IslandAltarTransform" || phase == "IslandAltarAwakened" || corePhase;
+                        phase == "IslandAltarTransform" || phase == "IslandAltarAwakened" || corePhase || finalBattle;
                     CHECK(bool(scene->PlacedPrefab("UnfoldingCalamity").Resolve()) == (phase == "IslandAltarTransform"));
                     CHECK(scene->PlacedActor("AltarBonds").Resolve()->GetComponent<toy::MeshComponent>()->IsVisible() ==
                           (thirdAct && !risen));
                     CHECK(scene->PlacedActor("IslandSeal").Resolve()->GetComponent<toy::MeshComponent>()->IsVisible() == !risen);
                     CHECK(scene->PlacedActor("IslandCalamity").Resolve()->GetComponent<toy::MeshComponent>()->IsVisible() ==
                           (phase == "IslandAltarCalamity"));
-                    if (phase == "IslandAltarBattle" || phase == "IslandAltarAwakened")
+                    if (phase == "IslandAltarBattle" || phase == "IslandAltarAwakened" || finalBattle)
                     {
                         for (int i = 0; i < 25; ++i)
                         {
@@ -440,7 +441,7 @@ int main(int argc, char** argv)
                         };
                         const bool shadow = phase.starts_with("IslandAltarCoreShadow");
                         CHECK(bool(scene->PlacedPrefab("Magakage").Resolve()) == shadow);
-                        const bool hand = phase == "IslandAltarCoreMark" || phase == "IslandAltarCoreOffer" || shadow;
+                        const bool hand = phase == "IslandAltarCoreMark" || phase == "IslandAltarCoreOffer" || shadow || finalBattle;
                         const bool spirit = phase == "IslandAltarCoreSpirit" || hand;
                         CHECK(shown("HandMark") == hand);
                         CHECK(shown("CalamityCore") == (corePhase && !spirit));
@@ -1690,7 +1691,7 @@ int main(int argc, char** argv)
         {
             step();
         }
-        CHECK(island->Phases().Current() == "IslandAltarCoreShadowReady" && island->AllowsPause());
+        CHECK(island->Phases().Current() == "IslandAltarCoreShadowReady" && !island->AllowsPause());
         CHECK(island->PlacedPrefab("Magakage").Resolve() == doubleBody);
         CHECK(doubleBody->GetForward().z > .99f);
         CHECK((hero->GetPosition() - doubleBody->GetPosition()).Length() > 5.f);
@@ -1710,12 +1711,53 @@ int main(int argc, char** argv)
         CHECK(hasSolidColor(*doubleBody) && !hasSolidColor(*hero));
         CHECK(visible("HandMark"));
         CHECK(island->PlacedPrefab("RasetsumaruSpirit").Resolve());
+        for (int i = 0; i < 18; ++i)
+        {
+            step();
+        }
+        CHECK(app.GetCameraManager()->HasTemporaryView() && enemies().empty());
+        for (int i = 0; i < 200 && island->Phases().Current() == "IslandAltarCoreShadowReady"; ++i)
+        {
+            confirm();
+        }
+        CHECK(island->Phases().Current() == "IslandAltarFinalBattle" && island->AllowsPause());
         CHECK(!visible("CalamityCore") && !app.GetCameraManager()->HasTemporaryView());
         CHECK(!visible("GateLife") && !visible("GateMemory") && !visible("GatePurify"));
-        CHECK(app.Items().Count("Peach") == 3 && enemies().empty());
+        for (int i = 0; i < 35 && enemies().empty(); ++i)
+        {
+            step();
+        }
+        CHECK(app.Items().Count("Peach") == 3 && enemies().size() == 1);
+        CHECK(!island->PlacedPrefab("Magakage").Resolve() && island->PartyMembers().size() == 4);
+        auto* rival = dynamic_cast<Character*>(enemies().front().Resolve());
+        CHECK(rival && rival->DefinitionId() == "MagakageBoss");
+        CHECK(hasSolidColor(*rival) && !hasSolidColor(*hero));
+        CHECK(gauge->IsVisible() && app.GetAudioSystem()->GetStats().scene.file == "ActBoss.ogg");
+        hero->SetInt("hp", 60);
+        peach(toy::Button::DPadLeft);
+        CHECK(hero->GetStatus()->hp > 60);
+        int slashes{};
+        auto slash = rival->OnAttackActive().Subscribe([&](const auto&) { ++slashes; });
+        for (int i = 0; i < 140; ++i)
+        {
+            step();
+        }
+        CHECK(slashes > 0 && rival->GetStatus()->hp < rival->GetStatus()->maxHp);
+        CHECK(gauge->Ratio() < 1.f && island->Phases().Current() == "IslandAltarFinalBattle");
+        bool landed{};
+        auto strike = hero->OnAttackHit().Subscribe([&](const auto&) { landed = true; });
+        for (int i = 0; i < 140 && !landed; ++i)
+        {
+            if (hero->IsMovable())
+            {
+                hero->WalkToward(rival->GetPosition(), 6.f, stepTime);
+            }
+            step(i % 8 == 0 ? toy::InputState::FromPressed({toy::Button::L2, toy::Button::B}) : toy::InputState{});
+        }
+        CHECK(landed);
         app.Shutdown();
         fs::remove_all(temp);
-        std::cout << "Village dawn, core purification and shadow rise passed" << std::endl;
+        std::cout << "Village dawn, core purification and final battle passed" << std::endl;
         return 0;
     }
     if (invalidVillage)

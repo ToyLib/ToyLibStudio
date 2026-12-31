@@ -20,6 +20,7 @@ inline constexpr Cue kShadowRevive{"SE/Enemy/ShadowRevive.wav", .64f};
 inline constexpr Cue kShadowVanish{"SE/Enemy/ShadowVanish.wav", .46f};
 inline constexpr Cue kDefeat{"SE/Enemy/EnemyDefeat.wav", .42f};
 inline constexpr Cue kBossDefeat{"SE/Enemy/BossDefeat.wav", .75f};
+inline constexpr Cue kShadowSlash{"SE/Battle/SwordSwingHeavy.wav", .55f};
 inline constexpr Cue kDamage{"SE/Battle/PlayerDamage.wav", .65f};
 
 } // namespace onitaiji::sound

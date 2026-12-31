@@ -10,6 +10,37 @@
 
 namespace onitaiji
 {
+void OnigashimaScene::DressShadow(toy::SkeletalMeshComponent& skin)
+{
+    skin.SetEnableShadow(false);
+    skin.SetOverrideColor(Vector3(.025f, .008f, .045f));
+    skin.SetContourColor(Vector3(.72f, .025f, .12f));
+    skin.SetContourFactor(1.035f);
+}
+
+void OnigashimaScene::UpdateFinalBattle(float dt)
+{
+    UpdateSpirit(dt);
+    UpdateHandMark(dt);
+    if (mLastPack == Phases().Current())
+    {
+        return;
+    }
+
+    // 直接開始時も会話終了時と同じ陣形にし、見守る二人を剣の届かない位置へ移す。
+    RallyGuardians();
+    for (const char* id : {"AltarMaster", "RasetsumaruSpirit"})
+    {
+        if (auto* guest = PlacedPrefab(id).Resolve())
+        {
+            Vector3 point(std::string_view(id) == "AltarMaster" ? 10.f : 0.f, 0, -6);
+            SnapToTop(point);
+            guest->SetPosition(point);
+            toy::kit::FaceTowardPointXZ(*guest, mPlayer->GetPosition());
+        }
+    }
+}
+
 void OnigashimaScene::UpdateShadowRise(float dt)
 {
     const bool rising = Phases().Current() == "IslandAltarCoreShadowRise";
@@ -37,10 +68,7 @@ void OnigashimaScene::UpdateShadowRise(float dt)
         {
             gravity->SetTickEnabled(false);
         }
-        skin->SetEnableShadow(false);
-        skin->SetOverrideColor(Vector3(.025f, .008f, .045f));
-        skin->SetContourColor(Vector3(.72f, .025f, .12f));
-        skin->SetContourFactor(1.035f);
+        DressShadow(*skin);
         toy::kit::FaceTowardPointXZ(*mPlayer, mShadowTarget);
         if (rising)
         {

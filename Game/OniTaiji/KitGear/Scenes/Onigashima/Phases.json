@@ -193,7 +193,15 @@
     "IslandAltarCoreShadowReady": {
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
-      "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present", "Magakage": "Present"}
+      "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present", "Magakage": "Present"},
+      "events": [{"trigger": "PhaseStart", "scenario": "FinalChallenge", "delay": 0.45}],
+      "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "FinalChallenge"}, "next": "IslandAltarFinalBattle"}]
+    },
+    "IslandAltarFinalBattle": {
+      "time": {"hour": 8, "minute": 0},
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/ActBoss.ogg", "volume": 0.16, "fadeInSec": 0.35},
+      "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present"},
+      "spawners": {"FinalDuel": "Once"}
     },
     "Arrival": {
       "npcs": {
