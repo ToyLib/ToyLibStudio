@@ -101,13 +101,22 @@ int main(int argc, char** argv)
         CHECK(DirectionDocument(project, "Village").Baseline() == data);
     }
     const bool customThresholds = requested == "--battle-thresholds";
-    const std::string_view mode = editHomecoming ? "--mercy" : customThresholds ? "--dawn" : requested;
-    const bool edge = mode == "--battle-low" || mode == "--battle-high";
-    const bool boundary = edge || mode == "--battle-boundaries";
-    const bool endurance = mode == "--dawn" || mode == "--coast-combat";
-    if (edge || endurance)
+    const bool arts = requested == "--battle-arts" || requested == "--battle-arts-evade";
+    const bool edge = requested == "--battle-low" || requested == "--battle-high";
+    const bool boundary = edge || requested == "--battle-boundaries";
+    const bool exerciseArts = arts || customThresholds;
+    auto mode = requested;
+    if (editHomecoming)
     {
-        // 技を一巡させる試験は前後半に十分な HP を確保する。実データの境界は別に検査する。
+        mode = "--mercy";
+    }
+    else if (exerciseArts)
+    {
+        mode = requested == "--battle-arts-evade" ? "--coast-combat" : "--dawn";
+    }
+    // 通常の通し試験では作品の HP と遷移率を上書きしない。
+    if (edge || exerciseArts)
+    {
         const DefinitionPaths project(assets);
         DirectionDocument document(project, "Onigashima");
         auto data = document.Baseline();
@@ -2744,19 +2753,37 @@ int main(int argc, char** argv)
         otherSource = source;
         otherSource.definitionId = "Other";
         CHECK(!trackedCalamity.Matches(otherSource));
-        int slams{};
-        int clawHits{};
-        auto hits = calamity->OnAttackHit().Subscribe([&](const auto&) { ++clawHits; });
-        auto attacks = calamity->OnAttackActive().Subscribe([&](const auto&) { ++slams; });
         const auto maxHp = calamity->GetStatus()->maxHp;
-        for (int i = 0; i < 140; ++i)
+        const auto battles = DirectionDocument(DefinitionPaths(assets), "Onigashima").Baseline().battles;
+        const int transformHp = battles.at("Calamity").TransitionHP(maxHp);
+        const auto checkBattleData = [&](const Character& body, const std::string& battle)
         {
-            step();
+            const auto actor = character::ReadCharacter(actorDir / DefinitionPaths::JsonFile(body.DefinitionId()));
+            CHECK(actor.parameters.GetInt("maxHp") == body.GetStatus()->maxHp);
+            if (!exerciseArts)
+            {
+                const auto original = character::ReadCharacterAsset(paths, DefinitionPaths::Character(body.DefinitionId()));
+                CHECK(original.parameters.GetInt("maxHp") == body.GetStatus()->maxHp);
+                const auto authored = DirectionDocument(paths, "Onigashima").Baseline().battles.at(battle);
+                CHECK(authored == battles.at(battle));
+            }
+        };
+        checkBattleData(*calamity, "Calamity");
+        if (exerciseArts)
+        {
+            int slams{};
+            int clawHits{};
+            auto hits = calamity->OnAttackHit().Subscribe([&](const auto&) { ++clawHits; });
+            auto attacks = calamity->OnAttackActive().Subscribe([&](const auto&) { ++slams; });
+            for (int i = 0; i < 140; ++i)
+            {
+                step();
+            }
+            island->Hud().UpdateValues();
+            CHECK(slams > 0 && calamity->GetStatus()->hp < maxHp);
+            CHECK(clawHits > 0);
+            CHECK(gauge->IsVisible() && std::abs(gauge->Ratio() - float(calamity->GetStatus()->hp) / maxHp) < .001f);
         }
-        island->Hud().UpdateValues();
-        CHECK(slams > 0 && calamity->GetStatus()->hp < maxHp);
-        CHECK(clawHits > 0);
-        CHECK(gauge->IsVisible() && std::abs(gauge->Ratio() - float(calamity->GetStatus()->hp) / maxHp) < .001f);
         const auto checkCourt = [&](Character* boss)
         {
             const auto altarPoint = island->PlacedActor("OniAltar").Resolve()->GetPosition();
@@ -2771,24 +2798,29 @@ int main(int argc, char** argv)
             boss->SetPosition(savedBoss);
             return 0;
         };
-        CHECK(checkCourt(calamity) == 0);
+        if (exerciseArts)
+        {
+            CHECK(checkCourt(calamity) == 0);
+        }
         const auto transformPoint = calamity->GetPosition() + Vector3(3, 0, 0);
         calamity->SetPosition(transformPoint);
         calamity->SetRotation(Quaternion(Vector3::UnitY, .65f));
         const auto transformForward = calamity->GetForward();
-        const auto battles = DirectionDocument(DefinitionPaths(assets), "Onigashima").Baseline().battles;
-        const int transformHp = battles.at("Calamity").TransitionHP(maxHp);
         const int beforeDamage = calamity->GetStatus()->hp;
         const int room = beforeDamage - transformHp - 1;
-        CHECK(room > 0);
-        const int effective = std::min(room, 7);
-        calamity->SetInt("defense", 3);
-        calamity->ReceiveHit({{"damage", effective + 3}});
-        CHECK(calamity->GetStatus()->hp == beforeDamage - effective);
-        calamity->SetInt("defense", 0);
-        if (room > effective)
+        CHECK(room >= 0);
+        if (exerciseArts)
         {
-            calamity->ReceiveHit({{"damage", room - effective}});
+            const int effective = std::min(room, 7);
+            calamity->SetInt("defense", 3);
+            calamity->ReceiveHit({{"damage", effective + 3}});
+            CHECK(calamity->GetStatus()->hp == beforeDamage - effective);
+        }
+        calamity->SetInt("defense", 0);
+        const int remaining = calamity->GetStatus()->hp - transformHp - 1;
+        if (remaining > 0)
+        {
+            calamity->ReceiveHit({{"damage", remaining}});
         }
         CHECK(calamity->GetStatus()->hp == transformHp + 1);
         calamity->ReceiveHit({{"damage", mode == "--dawn" ? 1 : 10000}});
@@ -2812,73 +2844,79 @@ int main(int argc, char** argv)
         auto* awakened = dynamic_cast<Character*>(enemies().front().Resolve());
         CHECK(awakened && awakened->DefinitionId() == "CalamityAwakened");
         CHECK((awakened->GetPosition() - transformPoint).Length() < .25f);
-        CHECK(awakened->GetStatus()->maxHp == maxHp && awakened->GetStatus()->hp == transformHp);
+        checkBattleData(*awakened, "Calamity");
+        const int awakenedMax = awakened->GetStatus()->maxHp;
+        const int awakenedHp = battles.at("Calamity").TransitionHP(awakenedMax);
+        CHECK(awakened->GetStatus()->hp == awakenedHp);
         island->Hud().UpdateValues();
-        CHECK(gauge->IsVisible() && std::abs(gauge->Ratio() - float(transformHp) / maxHp) < .001f);
-        awakened->ReceiveHit({{"damage", 1}});
-        step();
-        CHECK(awakened->GetStatus()->hp < transformHp && island->Phases().Current() == "IslandAltarAwakened");
-        std::set<std::uint64_t> shards;
-        bool wingWarning{}, beamWarning{}, beamActive{}, heroHit{};
-        Vector3 aim{}, escape{};
-        int beforeBeam{};
-        auto retaliation = awakened->OnAttackHit().Subscribe([&](const auto& event)
+        CHECK(gauge->IsVisible() && std::abs(gauge->Ratio() - float(awakenedHp) / awakenedMax) < .001f);
+        if (exerciseArts)
         {
-            if (awakened->GetInt("OniTaiji.CalamityAttack").value_or(0) == 2 &&
-                event.target == hero->GetActorHandle().Resolve())
-            {
-                heroHit = true;
-            }
-        });
-        for (int i = 0; i < 220; ++i)
-        {
+            awakened->ReceiveHit({{"damage", 1}});
             step();
-            const auto line = island->Hud().Text("Objective")->GetText();
-            wingWarning |= line.starts_with("六翼連弾") && shards.empty();
-            if (line.starts_with("紅蓮砲") && !beamWarning)
+            CHECK(awakened->GetStatus()->hp < awakenedHp && island->Phases().Current() == "IslandAltarAwakened");
+            std::set<std::uint64_t> shards;
+            bool wingWarning{}, beamWarning{}, beamActive{}, heroHit{};
+            Vector3 aim{}, escape{};
+            int beforeBeam{};
+            auto retaliation = awakened->OnAttackHit().Subscribe([&](const auto& event)
             {
-                CHECK(!awakened->IsAttackColliderActive());
-                beamWarning = true;
-                aim = awakened->GetForward();
-                const auto onLine = awakened->GetPosition() + aim * 7.f;
-                hero->SetPosition(onLine);
-                escape = onLine + Vector3(aim.z, 0, -aim.x) * 5.f;
-                beforeBeam = hero->GetStatus()->hp;
-            }
-            if (beamWarning && awakened->IsAttacking())
-            {
-                beamActive |= awakened->IsAttackColliderActive();
-                CHECK(Vector3::Dot(aim, awakened->GetForward()) > .999f);
-                if (mode == "--coast-combat")
+                if (awakened->GetInt("OniTaiji.CalamityAttack").value_or(0) == 2 &&
+                    event.target == hero->GetActorHandle().Resolve())
                 {
-                    hero->WalkToward(escape, 6.f, stepTime);
+                    heroHit = true;
                 }
-            }
-            for (auto handle : actors->ActorsWith<toy::ColliderComponent>())
+            });
+            for (int i = 0; i < 220; ++i)
             {
-                auto* actor = handle.Resolve();
-                if (actor && actor->GetComponent<toy::ColliderComponent>()->HasFlag(toy::C_ENEMY_TEAM))
+                step();
+                const auto line = island->Hud().Text("Objective")->GetText();
+                wingWarning |= line.starts_with("六翼連弾") && shards.empty();
+                if (line.starts_with("紅蓮砲") && !beamWarning)
                 {
-                    if (auto* shot = dynamic_cast<Projectile*>(Probe::FromActor(actor)))
+                    CHECK(!awakened->IsAttackColliderActive());
+                    beamWarning = true;
+                    aim = awakened->GetForward();
+                    const auto onLine = awakened->GetPosition() + aim * 7.f;
+                    hero->SetPosition(onLine);
+                    escape = onLine + Vector3(aim.z, 0, -aim.x) * 5.f;
+                    beforeBeam = hero->GetStatus()->hp;
+                }
+                if (beamWarning && awakened->IsAttacking())
+                {
+                    beamActive |= awakened->IsAttackColliderActive();
+                    CHECK(Vector3::Dot(aim, awakened->GetForward()) > .999f);
+                    if (mode == "--coast-combat")
                     {
-                        shards.insert(shot->GetTargetHandle().InstanceId());
+                        hero->WalkToward(escape, 6.f, stepTime);
                     }
                 }
+                for (auto handle : actors->ActorsWith<toy::ColliderComponent>())
+                {
+                    auto* actor = handle.Resolve();
+                    if (actor && actor->GetComponent<toy::ColliderComponent>()->HasFlag(toy::C_ENEMY_TEAM))
+                    {
+                        if (auto* shot = dynamic_cast<Projectile*>(Probe::FromActor(actor)))
+                        {
+                            shards.insert(shot->GetTargetHandle().InstanceId());
+                        }
+                    }
+                }
+                if (beamWarning && !awakened->IsAttacking())
+                {
+                    break;
+                }
             }
-            if (beamWarning && !awakened->IsAttacking())
-            {
-                break;
-            }
+            std::cout << "Calamity shards=" << shards.size() << " beamActive=" << beamActive
+                      << " heroHit=" << heroHit << std::endl;
+            CHECK(wingWarning && beamWarning && shards.size() == 6);
+            // 回避時に仲間が射線へ入るかどうかは AI の行動次第。発射と主人公への命中を分けて検証する。
+            CHECK(beamActive && island->Phases().Current() == "IslandAltarAwakened");
+            CHECK(heroHit == (mode == "--dawn"));
+            CHECK((hero->GetStatus()->hp < beforeBeam) == heroHit);
+            CHECK(checkCourt(awakened) == 0);
         }
-        std::cout << "Calamity shards=" << shards.size() << " beamActive=" << beamActive
-                  << " heroHit=" << heroHit << std::endl;
-        CHECK(wingWarning && beamWarning && shards.size() == 6);
-        // 回避時に仲間が射線へ入るかどうかは AI の行動次第。発射と主人公への命中を分けて検証する。
-        CHECK(beamActive && island->Phases().Current() == "IslandAltarAwakened");
-        CHECK(heroHit == (mode == "--dawn"));
-        CHECK((hero->GetStatus()->hp < beforeBeam) == heroHit);
-        CHECK(checkCourt(awakened) == 0);
-        awakened->ReceiveHit({{"damage", 10000}});
+        awakened->ReceiveHit({{"damage", awakenedMax}});
         step();
         step();
         CHECK(island->Phases().Current() == "IslandAltarCoreExpose" && !island->AllowsPause());
@@ -3009,125 +3047,134 @@ int main(int argc, char** argv)
         CHECK(rival && rival->DefinitionId() == "MagakageBoss");
         CHECK(hasSolidColor(*rival) && !hasSolidColor(*hero));
         CHECK(gauge->IsVisible() && app.GetAudioSystem()->GetStats().scene.file == "ActBoss.ogg");
+        checkBattleData(*rival, "MagakageBoss");
         const int rivalMaxHp = rival->GetStatus()->maxHp;
         const int splitHp = battles.at("MagakageBoss").TransitionHP(rivalMaxHp);
-        const int reserve = rivalMaxHp - splitHp;
-        // 吸命の試験では分身前に回復可能な HP が必要。
-        CHECK(reserve >= 2);
-        const int recoveryHp = rivalMaxHp - std::max(1, reserve / 3);
-        int slashes{};
-        auto slash = rival->OnAttackActive().Subscribe([&](const auto&) { ++slashes; });
-        std::map<int, std::set<std::uint64_t>> projectiles;
-        std::set<int> warnings;
-        bool drained{}, cursed{};
-        const auto duelCenter = rival->GetPosition();
-        int incoming{};
-        auto damageTaken = rival->OnDamaged().Subscribe([&](const auto& hit)
+        if (exerciseArts)
         {
-            incoming += hit.amount;
-        });
-        auto received = hero->OnAttackReceived().Subscribe([&](const auto& hit)
-        {
-            cursed |= hit.parameters.GetInt("OniTaiji.PeachCurse").value_or(0) == 1;
-        });
-        for (int i = 0; i < 600 && projectiles[14].size() < 12; ++i)
-        {
-            // 一巡するまで被弾に耐え、呪印は放射線上で受ける。
-            hero->SetInt("hp", 100);
-            const int art = rival->GetInt("OniTaiji.ShadowArt").value_or(0);
-            if (art == 2 && rival->GetStatus()->hp == rival->GetStatus()->maxHp)
+            const int reserve = rivalMaxHp - splitHp;
+            // 吸命の試験では分身前に回復可能な HP が必要。
+            CHECK(reserve >= 2);
+            const int recoveryHp = rivalMaxHp - std::max(1, reserve / 3);
+            int slashes{};
+            auto slash = rival->OnAttackActive().Subscribe([&](const auto&) { ++slashes; });
+            std::map<int, std::set<std::uint64_t>> projectiles;
+            std::set<int> warnings;
+            bool drained{}, cursed{};
+            const auto duelCenter = rival->GetPosition();
+            int incoming{};
+            auto damageTaken = rival->OnDamaged().Subscribe([&](const auto& hit)
             {
-                // 満タンだと吸命が命中しても回復量を検証できない。
-                rival->SetInt("hp", recoveryHp);
-            }
-            if (art == 4)
+                incoming += hit.amount;
+            });
+            auto received = hero->OnAttackReceived().Subscribe([&](const auto& hit)
             {
-                // 外壁で発射が遮られないよう、十二方向弾を開けた決闘開始地点で受ける。
-                rival->SetPosition(duelCenter);
-                for (auto member : island->PartyMembers())
+                cursed |= hit.parameters.GetInt("OniTaiji.PeachCurse").value_or(0) == 1;
+            });
+            for (int i = 0; i < 600 && projectiles[14].size() < 12; ++i)
+            {
+                // 一巡するまで被弾に耐え、呪印は放射線上で受ける。
+                hero->SetInt("hp", 100);
+                const int art = rival->GetInt("OniTaiji.ShadowArt").value_or(0);
+                if (art == 2 && rival->GetStatus()->hp == rival->GetStatus()->maxHp)
                 {
-                    if (auto* ally = member.Resolve(); ally && ally != hero)
+                    // 満タンだと吸命が命中しても回復量を検証できない。
+                    rival->SetInt("hp", recoveryHp);
+                }
+                // 吸命は詠唱開始時の位置を狙う。黒炎の終了後から中央弾の着弾まで射線を保つ。
+                const bool receiveDrain = !projectiles[22].empty() && art != 1 && !drained &&
+                    (projectiles[12].empty() || art == 2);
+                if (receiveDrain || art == 4)
+                {
+                    // 壁や仲間に遮られないよう、開けた決闘開始地点で受ける。
+                    rival->SetPosition(duelCenter);
+                    for (auto member : island->PartyMembers())
                     {
-                        ally->SetPosition(rival->GetPosition() + Vector3(-5, 0, 0));
+                        if (auto* ally = member.Resolve(); ally && ally != hero)
+                        {
+                            ally->SetPosition(rival->GetPosition() + Vector3(-5, 0, 0));
+                        }
+                    }
+                    const auto offset = receiveDrain ? Vector3(0, 0, 3.f) : Vector3(1.04f, 0, 3.86f);
+                    hero->SetPosition(duelCenter + offset);
+                }
+                // 分身への移行前に必ず専用技を一巡させる。
+                if (rival->GetStatus()->hp < splitHp + reserve / 3)
+                {
+                    rival->SetInt("hp", recoveryHp);
+                }
+                const int hp = rival->GetStatus()->hp;
+                incoming = 0;
+                step();
+                // 同じフレームで三獣の攻撃が当たった場合も、実際の回復量を判定する。
+                drained |= rival->GetStatus()->hp + incoming > hp;
+                const auto text = island->Hud().Text("Objective")->GetText();
+                if (art > 0 && art <= 4 && text.starts_with(std::array{"黒炎弾", "吸命", "残響", "呪印"}[art - 1]))
+                {
+                    warnings.insert(art);
+                }
+                for (auto handle : actors->ActorsWith<toy::ColliderComponent>())
+                {
+                    auto* actor = handle.Resolve();
+                    auto* collider = actor ? actor->GetComponent<toy::ColliderComponent>() : nullptr;
+                    if (collider && collider->HasFlag(toy::C_ENEMY_TEAM))
+                    {
+                        if (auto* shot = dynamic_cast<Projectile*>(Probe::FromActor(actor)))
+                        {
+                            projectiles[collider->GetHitParameters().GetInt("damage").value_or(0)].insert(
+                                shot->GetTargetHandle().InstanceId());
+                        }
                     }
                 }
-                hero->SetPosition(rival->GetPosition() + Vector3(1.04f, 0, 3.86f));
             }
-            // 分身への移行前に必ず専用技を一巡させる。
-            if (rival->GetStatus()->hp < splitHp + reserve / 3)
+            for (int i = 0; i < 12; ++i)
+            {
+                step();
+            }
+            std::cout << "Shadow arts " << warnings.size() << " shots " << projectiles[22].size() << " "
+                      << projectiles[12].size() << " " << projectiles[9].size() << " " << projectiles[14].size()
+                      << " drain " << drained << " curse " << cursed << std::endl;
+            CHECK(warnings.size() == 4 && projectiles[22].size() == 1 && projectiles[12].size() == 3);
+            CHECK(projectiles[9].size() == 3 && projectiles[14].size() == 12);
+            CHECK(drained && cursed);
+            hero->SetInt("hp", 60);
+            peach(toy::Button::DPadLeft);
+            CHECK(hero->GetStatus()->hp <= 60);
+            for (int i = 0; i < 85; ++i)
+            {
+                hero->SetInt("hp", 100);
+                step();
+            }
+            hero->SetInt("hp", 60);
+            peach(toy::Button::DPadLeft);
+            CHECK(hero->GetStatus()->hp > 60);
+            CHECK(slashes > 0 && rival->GetStatus()->hp < rival->GetStatus()->maxHp);
+            CHECK(gauge->Ratio() < 1.f && island->Phases().Current() == "IslandAltarFinalBattle");
+            // 呪印の検証後は三獣と敵の位置が毎回異なる。間合いに入ってから刀を振る。
+            bool landed{};
+            auto strike = hero->OnAttackHit().Subscribe([&](const auto& event)
+            {
+                landed |= event.target == rival->GetActorHandle().Resolve();
+            });
+            for (int i = 0; i < 140 && !landed; ++i)
             {
                 rival->SetInt("hp", recoveryHp);
-            }
-            const int hp = rival->GetStatus()->hp;
-            incoming = 0;
-            step();
-            // 同じフレームで三獣の攻撃が当たった場合も、実際の回復量を判定する。
-            drained |= rival->GetStatus()->hp + incoming > hp;
-            const auto text = island->Hud().Text("Objective")->GetText();
-            if (art > 0 && art <= 4 && text.starts_with(std::array{"黒炎弾", "吸命", "残響", "呪印"}[art - 1]))
-            {
-                warnings.insert(art);
-            }
-            for (auto handle : actors->ActorsWith<toy::ColliderComponent>())
-            {
-                auto* actor = handle.Resolve();
-                auto* collider = actor ? actor->GetComponent<toy::ColliderComponent>() : nullptr;
-                if (collider && collider->HasFlag(toy::C_ENEMY_TEAM))
+                if (hero->IsMovable())
                 {
-                    if (auto* shot = dynamic_cast<Projectile*>(Probe::FromActor(actor)))
-                    {
-                        projectiles[collider->GetHitParameters().GetInt("damage").value_or(0)].insert(
-                            shot->GetTargetHandle().InstanceId());
-                    }
+                    hero->WalkToward(rival->GetPosition(), 6.f, stepTime);
                 }
+                const bool inRange = GetDistanceXZ(*hero, rival->GetPosition()) < 1.8f;
+                step(inRange ? toy::InputState::FromPressed({toy::Button::L2, toy::Button::B}) : toy::InputState{});
             }
+            CHECK(landed);
         }
-        for (int i = 0; i < 12; ++i)
-        {
-            step();
-        }
-        std::cout << "Shadow arts " << warnings.size() << " shots " << projectiles[22].size() << " "
-                  << projectiles[12].size() << " " << projectiles[9].size() << " " << projectiles[14].size()
-                  << " drain " << drained << " curse " << cursed << std::endl;
-        CHECK(warnings.size() == 4 && projectiles[22].size() == 1 && projectiles[12].size() == 3);
-        CHECK(projectiles[9].size() == 3 && projectiles[14].size() == 12);
-        CHECK(drained && cursed);
-        hero->SetInt("hp", 60);
-        peach(toy::Button::DPadLeft);
-        CHECK(hero->GetStatus()->hp <= 60);
-        for (int i = 0; i < 85; ++i)
-        {
-            hero->SetInt("hp", 100);
-            step();
-        }
-        hero->SetInt("hp", 60);
-        peach(toy::Button::DPadLeft);
-        CHECK(hero->GetStatus()->hp > 60);
-        CHECK(slashes > 0 && rival->GetStatus()->hp < rival->GetStatus()->maxHp);
-        CHECK(gauge->Ratio() < 1.f && island->Phases().Current() == "IslandAltarFinalBattle");
-        // 呪印の検証後は三獣と敵の位置が毎回異なる。間合いに入ってから刀を振る。
-        bool landed{};
-        auto strike = hero->OnAttackHit().Subscribe([&](const auto& event)
-        {
-            landed |= event.target == rival->GetActorHandle().Resolve();
-        });
-        for (int i = 0; i < 140 && !landed; ++i)
-        {
-            rival->SetInt("hp", recoveryHp);
-            if (hero->IsMovable())
-            {
-                hero->WalkToward(rival->GetPosition(), 6.f, stepTime);
-            }
-            const bool inRange = GetDistanceXZ(*hero, rival->GetPosition()) < 1.8f;
-            step(inRange ? toy::InputState::FromPressed({toy::Button::L2, toy::Button::B}) : toy::InputState{});
-        }
-        CHECK(landed);
         // 最大 HP を超えず、分身への遷移直前から同じフレームで境界に到達させる。
         CHECK(island->Phases().Current() == "IslandAltarFinalBattle");
-        rival->SetInt("hp", splitHp + std::min(reserve, 2));
-        if (reserve >= 2)
+        const int untilSplit = rival->GetStatus()->hp - splitHp - 1;
+        CHECK(untilSplit >= 0);
+        if (untilSplit > 0)
         {
-            rival->ReceiveHit({{"damage", 1}});
+            rival->ReceiveHit({{"damage", untilSplit}});
         }
         CHECK(rival->GetStatus()->hp == splitHp + 1);
         rival->ReceiveHit({{"damage", mode == "--dawn" ? 1 : 9999}});
@@ -3164,9 +3211,12 @@ int main(int argc, char** argv)
         CHECK(returned && returned->DefinitionId() == "MagakageBoss" && returned->GetStatus()->hp == splitHp);
         island->Hud().UpdateValues();
         CHECK(gauge->IsVisible() && std::abs(gauge->Ratio() - float(splitHp) / returned->GetStatus()->maxHp) < .001f);
-        returned->ReceiveHit({{"damage", 10}});
-        step();
-        CHECK(returned->GetStatus()->hp < splitHp && island->Phases().Current() == "IslandAltarFinalReturn");
+        if (splitHp > 1)
+        {
+            returned->ReceiveHit({{"damage", std::min(10, splitHp - 1)}});
+            step();
+            CHECK(returned->GetStatus()->hp < splitHp && island->Phases().Current() == "IslandAltarFinalReturn");
+        }
         chooseMercy(island);
         app.Shutdown();
         fs::remove_all(temp);

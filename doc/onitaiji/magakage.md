@@ -11,7 +11,7 @@
 
 - 順序は `KitGear/Scripts/Behaviors/Magakage_Battle.lua`、弾速と威力は `KitGear/Projectiles`、見た目は `KitGear/Particles` の各技の定義で調整する。
 - `src/MagakageActions.h` が各技の照準、詠唱、発射、弾の寿命を管理する。呪印の被弾処理は鬼ヶ島のシーン側が担当する。
-- `OniTaijiEventSmoke GL --dawn` と `--coast-combat` は専用技一巡中のHPを補い、呪印を受ける位置に操作キャラクターを置いて、予告、発射数、吸命、封印と解除を検証する。
+- `OniTaijiEventSmoke GL --battle-arts` と `--battle-arts-evade` は専用技一巡中のHPを補い、呪印を受ける位置に操作キャラクターを置いて、予告、発射数、吸命、封印と解除を検証する。
 
 ## 分身戦
 
@@ -29,3 +29,5 @@ MercyRelease の二番目のショットは影が消えた瞬間の手の位置�
 帰村フラグは FarewellHome の開始時に立て、暗転と場面転換は KitPhase に任せます。
 
 `OniTaijiEventSmoke GL --island-cuts` は演出データの保存・再読込、印の暴走から選択への直接開始、受け渡し中の再開始と消費数を確認します。`--mercy` では最終戦から選択、受容、別れ、帰村を経てタイトルまで進みます。
+
+通常の `--dawn` と `--coast-combat` は作品の最大 HP と遷移率をそのまま使い、実行中の値と照合する。専用技の再現用に `--battle-arts` と `--battle-arts-evade` だけはテスト用コピーで最大 HP を 1200、遷移率を 50% に固定する。境界だけを確認する場合は `--battle-boundaries` を使う。

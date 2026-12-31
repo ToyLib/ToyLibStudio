@@ -18,8 +18,10 @@ F9 で Onigashima の IslandAltarAwakened を選ぶと、残り HP が半分の�
 - 六翼連弾は `KitGear/Projectiles/WingShard.json` で弾速と一発の威力を調整する。
 - 紅蓮砲は `KitGear/Characters/CalamityAwakened.json` の beam とクリップ6の攻撃判定を使う。発射時刻を変更したら `src/CalamityActions.h` の発動タイミングとモデルの Ray の拡大時刻も合わせる。
 - モデルの再生成はリポジトリ直下で `blender -b -P doc/onitaiji/art/build_island_calamity.py -- --awakened` を実行する。
-- `OniTaijiEventSmoke GL --dawn` は射線上に残る場合、`--coast-combat` は横へ移動する場合の HP 変化を検証する。両方で六発の生成、予告表示と紅蓮砲の攻撃判定の発生を確認する。命中通知は桃太郎を対象とするものだけを数え、仲間の位置にかかわらず回避を判定する。
+- `OniTaijiEventSmoke GL --battle-arts` は射線上に残る場合、`--battle-arts-evade` は横へ移動する場合の HP 変化を検証する。両方で六発の生成、予告表示と紅蓮砲の攻撃判定の発生を確認する。命中通知は桃太郎を対象とするものだけを数え、仲間の位置にかかわらず回避を判定する。
 
 ## 上陸から降下までの演出
 
 鬼ヶ島の Direction.json で Landing（舟と浜）、GateOpening（鬼門の印）、Captive（祭壇）、Reveal（師匠）、Rupture（縄と封印）、Descent（封印）を各配置からの相対座標で指定する。Rupture の第2ショットは揺れと災いの上昇に合わせて補正し、同じ視点を Descent に引き継ぐ。桃の使用、師匠との会話・戦闘、縄をほどく操作はフェーズ側で進行を待つ。
+
+通常の `--dawn` と `--coast-combat` は作品の最大 HP と遷移率をそのまま使い、実行中の値と照合する。専用技の再現用に `--battle-arts` と `--battle-arts-evade` だけはテスト用コピーで最大 HP を 1200、遷移率を 50% に固定する。境界だけを確認する場合は `--battle-boundaries` を使う。
