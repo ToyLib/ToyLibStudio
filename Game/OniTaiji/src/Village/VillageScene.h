@@ -27,9 +27,6 @@ public:
 private:
     static constexpr auto kDog{"InumaruCompanion"};
     static constexpr std::array kPeaches{"FieldGlow", "SnowGlow", "MountainGlow"};
-    static constexpr float kSealBreak{3.5f};
-    static constexpr float kRiseEnd{kSealBreak + 3.f};
-    static constexpr float kReturnView{kRiseEnd + 2.f};
 
     struct PhaseControl
     {
@@ -117,15 +114,18 @@ private:
 
     struct TabletState
     {
+        toy::kit::cutscene::Cutscene mCut;
         std::uint64_t mView{};
         toy::ActorHandle mActor{};
         Vector3 mDropPosition{0, 0, -9.5f};
-        float mElapsed{};
+        toy::kit::cutscene::Cutscene mClear;
+        float mBobTime{};
     };
     TabletState mTablet{};
 
     struct OathState
     {
+        toy::kit::cutscene::Cutscene mCut;
         std::uint64_t mView{};
         toy::ActorHandle mMemoryLight;
     };
@@ -133,35 +133,35 @@ private:
 
     struct CrestState
     {
+        toy::kit::cutscene::Cutscene mCut;
         std::uint64_t mView{};
-        float mElapsed{};
         bool mShown{};
     };
     CrestState mCrest{};
 
     struct UnsealState
     {
+        toy::kit::cutscene::Cutscene mCut;
         std::uint64_t mView{};
-        float mElapsed{};
         Vector3 mStelePosition{};
     };
     UnsealState mUnseal{};
 
     struct NightState
     {
+        toy::kit::cutscene::Cutscene mCut;
         std::uint64_t mView{};
-        float mElapsed{};
     };
     NightState mNight{};
 
     struct RunState
     {
         std::uint64_t mView{};
-        float mWalkTime{};
+        toy::kit::cutscene::Cutscene mExplore;
+        toy::kit::cutscene::Cutscene mRoute;
         int mBarkClip{};
         int mIdleClip{};
         int mRunClip{};
-        std::size_t mWaypoint{};
     };
     RunState mRun{};
 
@@ -282,6 +282,7 @@ private:
     void OnCharactersPlaced() override;
     void DefineWorld() override;
     void UnloadScene() override;
+    void BeginRun(bool bark);
     void UpdateRun(float dt);
     void UpdateNight(float dt);
     void UpdateCrestView(float dt);

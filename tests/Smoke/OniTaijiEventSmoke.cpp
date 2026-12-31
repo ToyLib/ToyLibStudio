@@ -818,7 +818,7 @@ int main(int argc, char** argv)
     if (mode == "--coast-cuts")
     {
         const DefinitionPaths project(assets);
-        for (const auto* scene : {"Village", "Coast"})
+        for (const auto* scene : {"Village", "Coast", "River"})
         {
             DirectionDocument document(project, scene);
             const auto data = document.Baseline();

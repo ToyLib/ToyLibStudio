@@ -64,3 +64,7 @@ FinalSpring は子ども、庭、犬丸、空、縁側、お婆さん、村全�
 夜明けはお婆さんに話しかけるまで自由に動ける。DawnDumplings が完了して VillageCoastRoad に移ると、きびだんごを一度だけ受け取る。村の Direction.json の Departure は海岸への出口を基準にしたショットで、暗転とシーン遷移は VillageDeparture が管理する。
 
 黒潮の浜では Coast の Direction.json の BlackTide が桟橋から沖への視点と影の出現を制御する。中央の影は第2ショットの開始時、左右の影は Flanks の時刻に走り始める。戦闘後に舟を調べると Sailing が始まり、第1ショットの終了で離岸する。座標は停泊位置を基準とし、最後の注視点だけ Horizon を基準とする。
+
+## 第二幕の祠と回想
+
+Village の Direction.json では Crest が紋への寄り、NightShrine が夜の桃と祠、Unseal が封印解除と石碑、Tablet が木札の寄りを指定する。四人の誓いと木札の記憶では、暗転後のフェーズに入るまで回想の視点とセピアを保つ。River の BlackDrift は翌朝の桃と同じ追従処理を使い、Mark で黒い印の音を鳴らす。

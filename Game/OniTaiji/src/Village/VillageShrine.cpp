@@ -1,3 +1,4 @@
+#include "../Field/StageShot.h"
 #include "../Audio/EventSound.h"
 #include "VillageScene.h"
 #include "Utils/Log.h"
@@ -63,74 +64,65 @@ bool VillageScene::LightShrine(bool opened)
 
 void VillageScene::UpdateNight(float dt)
 {
-    const float previous = mNight.mElapsed;
-    mNight.mElapsed += dt;
-    const float t = mNight.mElapsed - 4.f;
-    if (t < 0.f)
-    {
-        return;
-    }
     auto* camera = GetApp()->GetCameraManager();
-    const auto center = mPlayer->GetPosition() + Vector3(0, 1.4f, 0);
-    if (previous < 4.f)
+    if (!mNight.mCut.Started())
     {
-        mNight.mView = camera->BeginTemporaryView(center + Vector3(0, 2.f, 7.f), center, .6f);
-        // 別のカメラが使用中でも、桃の演出と進行は一度だけ開始する。
-        toy::PostEffectDesc glow{};
-        glow.stage0 = {.type = toy::PostEffectType::Bloom, .intensity = .55f};
-        GetPostEffect().SetPostEffectOverride(glow);
-        sound::kResonance.Play(GetApp());
-    }
-    if (t < 5.f)
-    {
-        // 一つずつ袋から浮かび、桃太郎の周りを回ってから手元へ戻る。
-        for (std::size_t i = 0; i < kPeaches.size(); ++i)
+        const auto& shots = mDirection.cuts.at("NightShrine").shots;
+        const float duration = shots.at(0).duration;
+        mNight.mCut.Wait(4.f).Do([this]()
         {
-            const float age = t - .55f * i;
-            if (age <= 0.f)
+            // 別のカメラが使用中でも、桃の演出と進行は一度だけ開始する。
+            toy::PostEffectDesc glow{};
+            glow.stage0 = {.type = toy::PostEffectType::Bloom, .intensity = .55f};
+            GetPostEffect().SetPostEffectOverride(glow);
+            sound::kResonance.Play(GetApp());
+        });
+        const auto center = mPlayer->GetPosition() + Vector3(0, 1.4f, 0);
+        StageShot(mNight.mCut, shots.at(0), center);
+        mNight.mCut.Tween(duration, [this, center, duration](float progress)
+        {
+            const float t = progress * duration;
+            // 一つずつ袋から浮かび、桃太郎の周りを回ってから手元へ戻る。
+            for (std::size_t i = 0; i < kPeaches.size(); ++i)
             {
-                continue;
+                const float age = t - .55f * i;
+                if (age <= 0.f)
+                {
+                    continue;
+                }
+                auto* peach = PlacedActor(kPeaches[i]).Resolve();
+                auto* mesh = peach->GetComponent<toy::MeshComponent>();
+                auto* light = peach->GetComponent<toy::PointLightComponent>();
+                light->SetEnabled(true);
+                mesh->SetVisible(true);
+                const float rise = std::clamp(std::min(age, duration - t) / .8f, 0.f, 1.f);
+                const float angle = t * 1.1f + i * 2.094395f;
+                peach->SetScale(.85f * rise);
+                peach->SetPosition(center + Vector3(1.7f * std::cos(angle), .5f + .35f * std::sin(age * 3.f),
+                                                   1.7f * std::sin(angle)) * rise);
+                light->SetIntensity(rise * (3.f + std::sin(age * 5.f)));
             }
-            auto* peach = PlacedActor(kPeaches[i]).Resolve();
-            auto* mesh = peach->GetComponent<toy::MeshComponent>();
-            auto* light = peach->GetComponent<toy::PointLightComponent>();
-            light->SetEnabled(true);
-            mesh->SetVisible(true);
-            const float rise = std::clamp(std::min(age, 5.f - t) / .8f, 0.f, 1.f);
-            const float angle = t * 1.1f + i * 2.094395f;
-            peach->SetScale(.85f * rise);
-            peach->SetPosition(center + Vector3(1.7f * std::cos(angle), .5f + .35f * std::sin(age * 3.f),
-                                               1.7f * std::sin(angle)) * rise);
-            light->SetIntensity(rise * (3.f + std::sin(age * 5.f)));
-        }
-    }
-    else if (previous < 9.f)
-    {
-        for (const auto* id : kPeaches)
+        }).Do([this]()
         {
-            auto* peach = PlacedActor(id).Resolve();
-            peach->GetComponent<toy::MeshComponent>()->SetVisible(false);
-            if (auto* light = peach->GetComponent<toy::PointLightComponent>())
+            for (const auto* id : kPeaches)
             {
-                light->SetEnabled(false);
+                auto* peach = PlacedActor(id).Resolve();
+                peach->GetComponent<toy::MeshComponent>()->SetVisible(false);
+                if (auto* light = peach->GetComponent<toy::PointLightComponent>())
+                {
+                    light->SetEnabled(false);
+                }
             }
-        }
-        if (!LightShrine(false))
-        {
-            return;
-        }
-        sound::kGlow.Play(GetApp());
-        const auto pos = PlacedActor("PeachShrine").Resolve()->GetPosition();
-        if (mNight.mView)
-        {
-            camera->RetargetTemporaryView(mNight.mView, pos + Vector3(0, 3, 12), pos + Vector3(0, 4, 0), 0.f);
-        }
+            if (!LightShrine(false))
+            {
+                return;
+            }
+            sound::kGlow.Play(GetApp());
+        });
+        StageShot(mNight.mCut, shots.at(1), PlacedActor("PeachShrine").Resolve()->GetPosition());
+        mNight.mCut.Wait(shots.at(1).duration);
     }
-    if (mNight.mView)
-    {
-        camera->UpdateTemporaryView(mNight.mView, dt);
-    }
-    if (t >= 7.4f)
+    if (mNight.mCut.Update(dt, *camera, mNight.mView))
     {
         if (mNight.mView)
         {
@@ -155,25 +147,17 @@ void VillageScene::UpdateCrestView(float dt)
         }
         // 封印解除と同じ紋を正面から捉え、金色の花まで寄る。
         const auto crest = shrine->GetPosition() + kCrestOffset;
-        mCrest.mView = camera->BeginTemporaryView(crest + Vector3(0, .35f, 4.2f), crest, 0.f);
-        if (!mCrest.mView)
+        const auto& shot = mDirection.cuts.at("Crest").shots.at(0);
+        mCrest.mCut.Shot(crest + Vector3(0, .35f, 4.2f), crest, 0.f).Do([this]()
         {
-            return;
-        }
-        sound::kGlow.Play(GetApp());
-        BlockCommandInput();
-        mPlayer->SetVisible(false);
-        camera->RetargetTemporaryView(mCrest.mView, crest + Vector3(0, .1f, 2.6f), crest, 1.2f);
+            sound::kGlow.Play(GetApp());
+            BlockCommandInput();
+            mPlayer->SetVisible(false);
+        });
+        StageShot(mCrest.mCut, shot, crest);
+        mCrest.mCut.Wait(shot.duration).ReturnView(.5f);
     }
-    constexpr float kHoldEnd{1.85f};
-    const float previous = mCrest.mElapsed;
-    mCrest.mElapsed += dt;
-    if (previous < kHoldEnd && mCrest.mElapsed >= kHoldEnd)
-    {
-        camera->ReturnTemporaryView(mCrest.mView, .5f);
-    }
-    const auto state = camera->UpdateTemporaryView(mCrest.mView, dt);
-    if (state == toy::CameraManager::ViewState::Restored || state == toy::CameraManager::ViewState::Inactive)
+    if (mCrest.mCut.Update(dt, *camera, mCrest.mView))
     {
         mCrest.mView = 0;
         mPlayer->SetVisible(true);
@@ -197,74 +181,64 @@ void VillageScene::UpdateUnseal(float dt)
     if (!mUnseal.mView)
     {
         // どの方向から調べても、紋と石碑が手前の桃太郎に隠れないようにする。
-        mUnseal.mView = camera->BeginTemporaryView(crest + Vector3(0, .6f, 6.f), crest, 0.f);
-        if (!mUnseal.mView)
-        {
-            RequestChange("Title");
-            return;
-        }
+        const auto& cut = mDirection.cuts.at("Unseal");
+        const float release = cut.shots.at(0).duration;
+        const float risen = cut.cues.at("Risen");
+        StageShot(mUnseal.mCut, cut.shots.at(0), crest);
         sound::kResonance.Play(GetApp());
         mPlayer->SetVisible(false);
         toy::PostEffectDesc glow{};
         glow.stage0 = {.type = toy::PostEffectType::Bloom, .intensity = .65f};
         GetPostEffect().SetPostEffectOverride(glow);
-    }
-    const float previous = mUnseal.mElapsed;
-    mUnseal.mElapsed += dt;
-    const float t = mUnseal.mElapsed;
-    if (previous < kSealBreak)
-    {
-        // 三色の桃が紋を囲み、光の柱と一緒に紋の中心へ吸い込まれる。
-        const float gather = std::clamp((kSealBreak - t) / 1.1f, 0.f, 1.f);
-        beam->SetAxisScale(Vector3(1, gather, 1));
-        beam->SetLocalPositon(Vector3(0, 8.f * gather, 0));
-        beam->SetVisible(t < kSealBreak);
-        for (std::size_t i = 0; i < kPeaches.size(); ++i)
+        mUnseal.mCut.Tween(release, [this, crest, beam, light, release](float progress)
         {
-            auto* peach = PlacedActor(kPeaches[i]).Resolve();
-            auto* halo = peach ? peach->GetComponent<toy::PointLightComponent>() : nullptr;
-            if (!halo)
+            const float t = progress * release;
+            // 三色の桃が紋を囲み、光の柱と一緒に紋の中心へ吸い込まれる。
+            const float gather = std::clamp((release - t) / 1.1f, 0.f, 1.f);
+            beam->SetAxisScale(Vector3(1, gather, 1));
+            beam->SetLocalPositon(Vector3(0, 8.f * gather, 0));
+            beam->SetVisible(t < release);
+            for (std::size_t i = 0; i < kPeaches.size(); ++i)
             {
-                toy::LogError("Village: missing peach light %s", kPeaches[i]);
-                RequestChange("Title");
-                return;
+                auto* peach = PlacedActor(kPeaches[i]).Resolve();
+                auto* halo = peach ? peach->GetComponent<toy::PointLightComponent>() : nullptr;
+                if (!halo)
+                {
+                    toy::LogError("Village: missing peach light %s", kPeaches[i]);
+                    RequestChange("Title");
+                    return;
+                }
+                const float lift = std::clamp((t - .25f * i) / 1.2f, 0.f, 1.f);
+                const float angle = 2.094395f * i + .8f * t;
+                const float scale = lift * gather;
+                const Vector3 orbit(1.48f * std::sin(angle), 1.18f * std::cos(angle) - .32f, .65f);
+                peach->SetPosition(crest + orbit * scale + Vector3(0, -1.65f, 1.6f) * (1.f - lift));
+                peach->SetScale(.76f * scale);
+                peach->GetComponent<toy::MeshComponent>()->SetVisible(scale > 0.f);
+                halo->SetEnabled(scale > 0.f);
+                halo->SetIntensity(4.f * scale);
             }
-            const float lift = std::clamp((t - .25f * i) / 1.2f, 0.f, 1.f);
-            const float angle = 2.094395f * i + .8f * t;
-            const float scale = lift * gather;
-            const Vector3 orbit(1.48f * std::sin(angle), 1.18f * std::cos(angle) - .32f, .65f);
-            peach->SetPosition(crest + orbit * scale + Vector3(0, -1.65f, 1.6f) * (1.f - lift));
-            peach->SetScale(.76f * scale);
-            peach->GetComponent<toy::MeshComponent>()->SetVisible(scale > 0.f);
-            halo->SetEnabled(scale > 0.f);
-            halo->SetIntensity(4.f * scale);
-        }
-        light->SetIntensity(4.f + 12.f * (1.f - gather));
-    }
-    if (t >= kSealBreak && previous < kRiseEnd)
-    {
-        if (previous < kSealBreak)
+            light->SetIntensity(4.f + 12.f * (1.f - gather));
+        }).Do([this, stele, light]()
         {
             sound::kSealBreak.Play(GetApp());
             sound::kStoneRise.Play(GetApp());
             stele->GetComponent<toy::MeshComponent>()->SetVisible(true);
-            const auto focus = mUnseal.mStelePosition + Vector3(0, 1.68f, 0);
-            camera->RetargetTemporaryView(mUnseal.mView, focus + Vector3(0, .35f, 5.f), focus, 2.8f);
             light->SetLocalOffset(Vector3(0, 3, 4));
-        }
-        const float u = std::min(1.f, (t - kSealBreak) / (kRiseEnd - kSealBreak));
-        const float rise = u * u * (3.f - 2.f * u);
-        stele->SetPosition(mUnseal.mStelePosition - Vector3(0, 3.8f * (1.f - rise), 0));
-        light->SetIntensity(3.f + 13.f * std::max(0.f, 1.f - u * 6.f));
+        });
+        StageShot(mUnseal.mCut, cut.shots.at(1), mUnseal.mStelePosition + Vector3(0, 1.68f, 0));
+        mUnseal.mCut.Tween(risen - release, [this, stele, light](float u)
+        {
+            const float rise = u * u * (3.f - 2.f * u);
+            stele->SetPosition(mUnseal.mStelePosition - Vector3(0, 3.8f * (1.f - rise), 0));
+            light->SetIntensity(3.f + 13.f * std::max(0.f, 1.f - u * 6.f));
+        }).Wait(cut.Duration() - risen).Do([this]()
+        {
+            GetPostEffect().SetPostEffectOverride(std::nullopt);
+            mPlayer->SetVisible(true);
+        }).ReturnView(.75f);
     }
-    if (previous < kReturnView && t >= kReturnView)
-    {
-        GetPostEffect().SetPostEffectOverride(std::nullopt);
-        mPlayer->SetVisible(true);
-        camera->ReturnTemporaryView(mUnseal.mView, .75f);
-    }
-    const auto state = camera->UpdateTemporaryView(mUnseal.mView, dt);
-    if (state == toy::CameraManager::ViewState::Restored || state == toy::CameraManager::ViewState::Inactive)
+    if (mUnseal.mCut.Update(dt, *camera, mUnseal.mView))
     {
         mUnseal.mView = 0;
         mPlayer->SetVisible(true);
@@ -329,7 +303,18 @@ void VillageScene::HoldOath()
         return;
     }
     const auto focus = master->GetPosition() + Vector3(0, 2.4f, 0);
-    mOath.mView = GetApp()->GetCameraManager()->BeginTemporaryView(eye->position, focus, 0.f);
+    mOath.mCut.Reset();
+    mOath.mCut.Shot(eye->position, focus, 0.f).WaitUntil([this]()
+    {
+        return Phases().Current() == "AfterOath" || Phases().Current() == "AfterSealMemory";
+    }).Do([this]()
+    {
+        GetApp()->GetCameraManager()->CancelTemporaryView(mOath.mView);
+        mOath.mView = 0;
+        sound::kMemoryExit.Play(GetApp());
+        ShowOath(false);
+    });
+    mOath.mCut.Update(0.f, *GetApp()->GetCameraManager(), mOath.mView);
     if (!mOath.mView)
     {
         RequestChange("Title");

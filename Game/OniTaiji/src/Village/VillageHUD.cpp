@@ -263,11 +263,11 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "OldFriends")
         {
-            if (mNight.mElapsed >= 9.f)
+            if (mNight.mCut.Elapsed() >= 9.f)
             {
                 return "……祠の紋が、桃の光に応えている。";
             }
-            if (mNight.mElapsed >= 4.f)
+            if (mNight.mCut.Elapsed() >= 4.f)
             {
                 return "桃太郎「袋の中が、あったかい……！」";
             }
@@ -275,7 +275,7 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "Unseal")
         {
-            return mUnseal.mElapsed < kSealBreak ? "三つの桃の光が、ひとつの紋に重なる……。"
+            return mUnseal.mCut.Elapsed() < mDirection.cuts.at("Unseal").shots.at(0).duration ? "三つの桃の光が、ひとつの紋に重なる……。"
                                             : "封印が解け、石段の奥から古い石碑がせり上がる。";
         }
         if (phase == "AfterOath")

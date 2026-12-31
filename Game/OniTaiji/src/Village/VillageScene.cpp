@@ -275,8 +275,7 @@ void VillageScene::DefineWorld()
             return;
         }
         dog->SetDialogueMotionEnabled(true);
-        dog->PlayAnimationOnce(mRun.mBarkClip);
-        sound::kBark.Play(GetApp());
+        BeginRun(true);
     });
 }
 
@@ -476,10 +475,7 @@ void VillageScene::Update(float dt)
     }
     if (Phases().Current() == "AfterSealMemory" && mOath.mView)
     {
-        GetApp()->GetCameraManager()->CancelTemporaryView(mOath.mView);
-        mOath.mView = 0;
-        sound::kMemoryExit.Play(GetApp());
-        ShowOath(false);
+        mOath.mCut.Update(dt, *GetApp()->GetCameraManager(), mOath.mView);
         mProgress->RecordSealMemory();
         // 木札は村のどこでも使えるため、襲撃前に祠の前へ集合する。
         const auto center = FindMarker("FindGrandmother")->position;
@@ -497,8 +493,11 @@ void VillageScene::Update(float dt)
     }
     if (Phases().Current() == "SealPurified" && mDefense.mShadowFallen)
     {
-        mTablet.mElapsed += dt;
-        if (mTablet.mElapsed >= .8f)
+        if (!mTablet.mClear.Started())
+        {
+            mTablet.mClear.Wait(.8f);
+        }
+        if (mTablet.mClear.Update(dt, *GetApp()->GetCameraManager(), mTablet.mView))
         {
             EmitSignal("OniTaiji.ShadowCleared");
         }
@@ -535,10 +534,7 @@ void VillageScene::Update(float dt)
     }
     else if (Phases().Current() == "AfterOath" && mOath.mView)
     {
-        GetApp()->GetCameraManager()->CancelTemporaryView(mOath.mView);
-        mOath.mView = 0;
-        sound::kMemoryExit.Play(GetApp());
-        ShowOath(false);
+        mOath.mCut.Update(dt, *GetApp()->GetCameraManager(), mOath.mView);
         // 石碑を左右どちらから調べても、犬丸が桃太郎と重ならない側に立つ。
         const auto* spot = FindMarker(mPlayer->GetPosition().x > 0.f ? "PromiseLeft" : "PromiseRight");
         auto* dog = PlacedPrefab(kDog).Resolve();
@@ -561,8 +557,11 @@ void VillageScene::Update(float dt)
     }
     else if (Phases().Current() == "HomeAgain")
     {
-        mRun.mWalkTime += dt;
-        if (mRun.mWalkTime >= kExploreSeconds)
+        if (!mRun.mExplore.Started())
+        {
+            mRun.mExplore.Wait(kExploreSeconds);
+        }
+        if (mRun.mExplore.Update(dt, *GetApp()->GetCameraManager(), mRun.mView))
         {
             EmitSignal("OniTaiji.Dusk");
         }
@@ -577,65 +576,70 @@ void VillageScene::Update(float dt)
     }
 }
 
-void VillageScene::UpdateRun(float dt)
+void VillageScene::BeginRun(bool bark)
 {
-    auto* dog = PlacedPrefab(kDog).Resolve();
+    auto* dog = dynamic_cast<toy::kit::Character*>(PlacedPrefab(kDog).Resolve());
     auto* camera = GetApp()->GetCameraManager();
     if (!dog)
     {
         RequestChange("Title");
         return;
     }
-    if (mRun.mWaypoint == kRoute.size())
+    if (bark)
     {
-        const auto state = camera->UpdateTemporaryView(mRun.mView, dt);
-        if (state == toy::CameraManager::ViewState::Restored || state == toy::CameraManager::ViewState::Inactive)
+        mRun.mRoute.Do([this, dog]()
         {
-            mRun.mView = 0;
-            EmitSignal("OniTaiji.BeyondShrine");
-        }
-        return;
+            dog->PlayAnimationOnce(mRun.mBarkClip);
+            sound::kBark.Play(GetApp());
+        }).WaitUntil([this]() { return Phases().Current() == "InumaruRun"; });
     }
+    auto from = dog->GetPosition();
+    mRun.mRoute.Do([this, dog]() { dog->CrossFadeAnimation(mRun.mRunClip, .12f); });
+    mRun.mRoute.Shot(Vector3(0, 5.6f, std::max(-12.f, from.z + 7.f)), from + Vector3::UnitY, 0.f);
+    for (const auto* id : kRoute)
+    {
+        const auto* marker = FindMarker(id);
+        if (!marker)
+        {
+            RequestChange("Title");
+            return;
+        }
+        const auto to = marker->position;
+        mRun.mRoute.Tween((to - from).Length() / 6.f, [this, dog, camera, from, to](float t)
+        {
+            toy::kit::FaceTowardPointXZ(*dog, to);
+            dog->SetPosition(Vector3::Lerp(from, to, t));
+            const auto focus = dog->GetPosition() + Vector3::UnitY;
+            camera->RetargetTemporaryView(mRun.mView, Vector3(0, 5.6f, std::max(-12.f, focus.z + 7.f)), focus, 0.f);
+        });
+        from = to;
+    }
+    mRun.mRoute.ReturnView(.65f);
+    mRun.mRoute.Update(0.f, *camera, mRun.mView);
+}
 
-    const auto* marker = FindMarker(kRoute[mRun.mWaypoint]);
-    if (!marker)
+void VillageScene::UpdateRun(float dt)
+{
+    if (!mRun.mRoute.Started())
     {
-        toy::LogError("Village: missing marker %s", kRoute[mRun.mWaypoint]);
-        RequestChange("Title");
-        return;
+        BeginRun(false);
     }
-    // 石灯籠の内側を抜け、祠の右手から裏へ。最後は屋根の陰に隠れる。
-    constexpr float kRunSpeed{6.f};
-    const auto origin = dog->GetPosition();
-    const auto delta = marker->position - origin;
-    const float distance = delta.Length();
-    const float step = kRunSpeed * dt;
-    toy::kit::FaceTowardPointXZ(*dog, marker->position);
-    dog->SetPosition(distance <= step ? marker->position : origin + delta * (step / distance));
-    const auto focus = dog->GetPosition() + Vector3(0, 1, 0);
-    const Vector3 eye(0, 5.6f, std::max(-12.f, focus.z + 7.f));
-    if (!mRun.mView)
+    if (mRun.mRoute.Update(dt, *GetApp()->GetCameraManager(), mRun.mView))
     {
-        dog->CrossFadeAnimation(mRun.mRunClip, .12f);
-        mRun.mView = camera->BeginTemporaryView(eye, focus, 0.f);
-    }
-    else
-    {
-        camera->RetargetTemporaryView(mRun.mView, eye, focus, 0.f);
-    }
-    camera->UpdateTemporaryView(mRun.mView, dt);
-    if (distance <= step)
-    {
-        ++mRun.mWaypoint;
-        if (mRun.mWaypoint == kRoute.size())
-        {
-            camera->ReturnTemporaryView(mRun.mView, .65f);
-        }
+        EmitSignal("OniTaiji.BeyondShrine");
     }
 }
 
 void VillageScene::UnloadScene()
 {
+    mTablet.mCut.Reset();
+    mTablet.mClear.Reset();
+    mOath.mCut.Reset();
+    mCrest.mCut.Reset();
+    mNight.mCut.Reset();
+    mUnseal.mCut.Reset();
+    mRun.mRoute.Reset();
+    mRun.mExplore.Reset();
     mDeparture.mDawn.Reset();
     mDeparture.mExit.Reset();
     mReturnCut.Reset();

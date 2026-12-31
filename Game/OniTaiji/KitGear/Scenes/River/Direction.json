@@ -1,6 +1,14 @@
 {
   "version": 1,
   "cuts": {
+    "BlackDrift": {
+      "shots": [
+        {"eye": [6, 3, 3], "target": [0, 0, 0], "blend": 0.9, "duration": 1.2},
+        {"eye": [6, 3.05, 3], "target": [0, 0, 0], "blend": 0, "duration": 7},
+        {"eye": [1.35, 3.05, 4.5], "target": [0, 0.58, 0], "blend": 0, "duration": 1.7}
+      ],
+      "cues": {"Mark": 6.1}
+    },
     "MorningDrift": {
       "shots": [
         {"eye": [6, 3, 3], "target": [0, 0, 0], "blend": 0.9, "duration": 1.2},

@@ -1,6 +1,32 @@
 {
   "version": 1,
   "cuts": {
+    "Crest": {
+      "shots": [
+        {"eye": [0, 0.1, 2.6], "target": [0, 0, 0], "blend": 1.2, "duration": 1.85}
+      ],
+      "cues": {}
+    },
+    "NightShrine": {
+      "shots": [
+        {"eye": [0, 2, 7], "target": [0, 0, 0], "blend": 0.6, "duration": 5},
+        {"eye": [0, 3, 12], "target": [0, 4, 0], "blend": 0, "duration": 2.4}
+      ],
+      "cues": {}
+    },
+    "Unseal": {
+      "shots": [
+        {"eye": [0, 0.6, 6], "target": [0, 0, 0], "blend": 0, "duration": 3.5},
+        {"eye": [0, 0.35, 5], "target": [0, 0, 0], "blend": 2.8, "duration": 5}
+      ],
+      "cues": {"Risen": 6.5}
+    },
+    "Tablet": {
+      "shots": [
+        {"eye": [0, 0.1, 2.1], "target": [0, 0, 0], "blend": 0.25, "duration": 1.6}
+      ],
+      "cues": {}
+    },
     "Departure": {
       "shots": [
         {"eye": [5, 5, 3], "target": [0, 1, -4], "blend": 0.6, "duration": 3.2}

@@ -1,3 +1,4 @@
+#include "../Field/StageShot.h"
 #include "../Field/PeachCommands.h"
 #include "../Audio/EventSound.h"
 #include "VillageScene.h"
@@ -66,7 +67,7 @@ void VillageScene::CreateTablet()
 {
     auto* tag = CreateActor<toy::Actor>();
     mTablet.mActor = tag->GetHandle();
-    mTablet.mElapsed = 0.f;
+    mTablet.mBobTime = 0.f;
     const Vector3 wood(.055f, .028f, .023f);
     const Vector3 gold(1.f, .68f, .21f);
     auto box = [tag](Vector3 size, Vector3 offset, Vector3 color)
@@ -121,8 +122,12 @@ void VillageScene::InspectTablet()
     tag->SetPosition(focus);
     tag->SetRotation(Quaternion(Vector3::UnitZ, -.14f));
     PlayParticle("PeachMemory", focus);
-    mTablet.mElapsed = 0.f;
-    mTablet.mView = GetApp()->GetCameraManager()->BeginTemporaryView(focus + Vector3(0, .1f, 2.1f), focus, .25f);
+    mTablet.mBobTime = 0.f;
+    const auto& shot = mDirection.cuts.at("Tablet").shots.at(0);
+    mTablet.mCut.Reset();
+    StageShot(mTablet.mCut, shot, focus);
+    mTablet.mCut.Wait(shot.duration);
+    mTablet.mCut.Update(0.f, *GetApp()->GetCameraManager(), mTablet.mView);
     if (!mTablet.mView)
     {
         tag->DestroyActor();
@@ -135,9 +140,7 @@ void VillageScene::UpdateTablet(float dt)
     if (mTablet.mView)
     {
         auto* camera = GetApp()->GetCameraManager();
-        camera->UpdateTemporaryView(mTablet.mView, dt);
-        mTablet.mElapsed += dt;
-        if (mTablet.mElapsed >= 1.6f)
+        if (mTablet.mCut.Update(dt, *camera, mTablet.mView))
         {
             if (Phases().Current() == "GrandmotherHealed")
             {
@@ -167,9 +170,9 @@ void VillageScene::UpdateTablet(float dt)
         tag = mTablet.mActor.Resolve();
         PlayParticle("ShadowBurst", mTablet.mDropPosition);
     }
-    mTablet.mElapsed += dt;
-    tag->SetPosition(mTablet.mDropPosition + Vector3(0, .95f + .12f * std::sin(3.f * mTablet.mElapsed), 0));
-    tag->SetRotation(Quaternion(Vector3::UnitY, 1.6f * mTablet.mElapsed));
+    mTablet.mBobTime += dt;
+    tag->SetPosition(mTablet.mDropPosition + Vector3(0, .95f + .12f * std::sin(3.f * mTablet.mBobTime), 0));
+    tag->SetRotation(Quaternion(Vector3::UnitY, 1.6f * mTablet.mBobTime));
 }
 
 void VillageScene::LimitToApproach(toy::kit::Prefab& actor)

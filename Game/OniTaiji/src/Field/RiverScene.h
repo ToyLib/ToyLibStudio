@@ -26,7 +26,6 @@ private:
     void UnloadScene() override;
     void UpdatePeach(float dt);
     void UpdateCradle(float dt);
-    void UpdateMorningPeach(float dt);
     Vector3 PlacePeach(toy::Actor& peach, float time, float t, bool morning);
     toy::kit::DirectionDesc mDirection;
     toy::kit::cutscene::Cutscene mDrift;
@@ -36,7 +35,7 @@ private:
     void ShowMemory(bool past);
     void ReleasePeach(float dt);
     float mAfterMemoryTime{};
-    float mReleaseTime{};
+    toy::kit::cutscene::Cutscene mRelease;
     int mBowClip{};
     Vector3 mReleaseStart{};
     Vector3 mDownstream{};
@@ -47,7 +46,6 @@ private:
     Vector3 mShallows{};
     float mPeachTime{};
     std::uint64_t mPeachView{};
-    bool mReturning{};
 };
 
 } // namespace onitaiji

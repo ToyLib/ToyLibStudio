@@ -17,9 +17,6 @@ namespace onitaiji
 
 namespace
 {
-constexpr float kLookUpstream{1.2f};
-constexpr float kDriftSeconds{7.f};
-constexpr float kRevealEnd{kLookUpstream + kDriftSeconds + 1.7f};
 constexpr auto kPeach{"RiverPeach"};
 }
 
@@ -97,11 +94,12 @@ void RiverScene::BindObjectiveText()
         {
             return {};
         }
-        if (mPeachTime < kLookUpstream)
+        const auto& shots = mDirection.cuts.at("BlackDrift").shots;
+        if (mDrift.Elapsed() < shots.at(0).duration)
         {
             return "清流　犬丸はじっと川上を見つめている";
         }
-        if (mPeachTime < kLookUpstream + kDriftSeconds * .75f)
+        if (mDrift.Elapsed() < shots.at(0).duration + shots.at(1).duration * .75f)
         {
             return "ドンブラコ、ドンブラコと、大きな桃が流れてきました。";
         }
@@ -123,12 +121,12 @@ void RiverScene::OnCharactersPlaced()
         RequestChange("Title");
         return;
     }
+    mDirection = toy::kit::DirectionDocument(Paths(), GetSceneID()).Baseline();
     mUpstream = peach->GetPosition();
     mShallows = shore->position;
     const auto& phase = Phases().Current();
     if (phase.starts_with("RiverMorning"))
     {
-        mDirection = toy::kit::DirectionDocument(Paths(), GetSceneID()).Baseline();
         mesh->SetVisible(false);
         memory->GetComponent<toy::MeshComponent>()->SetVisible(false);
         if (mPlayer)
@@ -148,7 +146,7 @@ void RiverScene::OnCharactersPlaced()
         {
             mPeachTime = mDirection.cuts.at("MorningDrift").Duration();
             memory->GetComponent<toy::MeshComponent>()->SetVisible(true);
-            UpdateMorningPeach(0.f);
+            UpdatePeach(0.f);
         }
         if (phase == "RiverMorningCradle")
         {
@@ -169,11 +167,10 @@ void RiverScene::OnCharactersPlaced()
     mesh->SetVisible(Phases().Current() != "Approach");
     if (Phases().Current() != "Approach" && Phases().Current() != "Riverbank")
     {
-        mPeachTime = kRevealEnd;
+        mPeachTime = mDirection.cuts.at("BlackDrift").Duration();
         peach->SetPosition(mShallows);
         if (Phases().Current() == "Awaken")
         {
-            mReleaseTime = 5.f;
             ReleasePeach(0.f);
         }
     }
@@ -232,7 +229,7 @@ void RiverScene::Update(float dt)
     }
     else if (phase == "RiverMorningDrift" || phase == "RiverMorningPeach")
     {
-        UpdateMorningPeach(dt);
+        UpdatePeach(dt);
     }
     else if (phase == "Release")
     {
@@ -280,100 +277,64 @@ Vector3 RiverScene::PlacePeach(toy::Actor& peach, float time, float t, bool morn
     return pos;
 }
 
-void RiverScene::UpdateMorningPeach(float dt)
+void RiverScene::UpdatePeach(float dt)
 {
-    auto* fruit = PlacedActor("MemoryPeach").Resolve();
-    if (Phases().Current() == "RiverMorningPeach")
+    const auto& phase = Phases().Current();
+    const bool morning = phase.starts_with("RiverMorning");
+    auto* fruit = PlacedActor(morning ? "MemoryPeach" : kPeach).Resolve();
+    if (phase != "RiverMorningDrift" && phase != "Riverbank")
     {
         // 拾うまでの散策中は水面の揺れだけを継続する。
         mPeachTime += dt;
-        PlacePeach(*fruit, mPeachTime, 1.f, true);
+        PlacePeach(*fruit, mPeachTime, 1.f, morning);
         return;
     }
     auto* camera = GetApp()->GetCameraManager();
+    const auto& cut = mDirection.cuts.at(morning ? "MorningDrift" : "BlackDrift");
     if (!mDrift.Started())
     {
         fruit->GetComponent<toy::MeshComponent>()->SetVisible(true);
-        const auto& shots = mDirection.cuts.at("MorningDrift").shots;
+        const auto& shots = cut.shots;
         const auto offset = [](const auto& v) { return Vector3(v[0], v[1], v[2]); };
         const auto& look = shots.at(0);
         const auto& follow = shots.at(1);
         const auto& close = shots.at(2);
-        const auto track = [this, camera, fruit, from = offset(follow.eye), to = offset(close.eye),
+        const auto track = [this, camera, fruit, morning, from = offset(follow.eye), to = offset(close.eye),
                             focus = offset(follow.target), end = offset(close.target)](float t)
         {
-            const auto pos = PlacePeach(*fruit, mDrift.Elapsed(), t, true);
+            const auto pos = PlacePeach(*fruit, mDrift.Elapsed(), t, morning);
             const float turn = t * t * (3.f - 2.f * t);
             auto eye = Vector3::Lerp(from, to, turn);
             eye.z = from.z + (to.z - from.z) * std::clamp((t - .7f) / .3f, 0.f, 1.f);
             camera->RetargetTemporaryView(mPeachView, pos + eye, pos + Vector3::Lerp(focus, end, turn), 0.f);
         };
         mDrift.Shot(mUpstream + offset(look.eye), mUpstream + offset(look.target), look.blend)
-            .Tween(look.duration, [this, fruit](float) { PlacePeach(*fruit, mDrift.Elapsed(), 0.f, true); })
-            .Tween(follow.duration, track)
-            .Tween(close.duration, [track](float) { track(1.f); })
-            .ReturnView(.75f);
+            .Tween(look.duration, [this, fruit, morning](float)
+            {
+                PlacePeach(*fruit, mDrift.Elapsed(), 0.f, morning);
+            });
+        if (morning)
+        {
+            mDrift.Tween(follow.duration, track);
+        }
+        else
+        {
+            const float mark = cut.cues.at("Mark") - look.duration;
+            const float turn = mark / follow.duration;
+            mDrift.Tween(mark, [track, turn](float t) { track(t * turn); })
+                .Do([this]() { sound::kBlackMark.Play(GetApp()); })
+                .Tween(follow.duration - mark, [track, turn](float t) { track(turn + t * (1.f - turn)); });
+        }
+        mDrift.Tween(close.duration, [track](float) { track(1.f); }).ReturnView(.75f);
     }
     const bool arrived = mDrift.Update(dt, *camera, mPeachView);
-    if (mDrift.Elapsed() >= mDirection.cuts.at("MorningDrift").Duration())
+    if (mDrift.Elapsed() >= cut.Duration())
     {
-        PlacePeach(*fruit, mDrift.Elapsed(), 1.f, true);
+        PlacePeach(*fruit, mDrift.Elapsed(), 1.f, morning);
     }
     if (arrived)
     {
         mPeachTime = mDrift.Elapsed();
-        EmitSignal("OniTaiji.PeachArrived");
-    }
-}
-
-void RiverScene::UpdatePeach(float dt)
-{
-    const auto& phase = Phases().Current();
-    auto* peach = PlacedActor(kPeach).Resolve();
-    if (!peach)
-    {
-        RequestChange("Title");
-        return;
-    }
-    const bool drifting = phase == "Riverbank";
-    auto* camera = GetApp()->GetCameraManager();
-    if (drifting && mPeachTime == 0.f)
-    {
-        peach->GetComponent<toy::MeshComponent>()->SetVisible(true);
-        mPeachView = camera->BeginTemporaryView(mUpstream + Vector3(6, 3, 3), mUpstream, .9f);
-    }
-
-    const float reveal = kLookUpstream + .7f * kDriftSeconds;
-    if (drifting && mPeachTime < reveal && mPeachTime + dt >= reveal)
-    {
-        sound::kBlackMark.Play(GetApp());
-    }
-    mPeachTime += dt;
-    // 岸で流れが緩むにつれて、裏側の印がこちらを向く。
-    const float t = std::clamp((mPeachTime - kLookUpstream) / kDriftSeconds, 0.f, 1.f);
-    const auto pos = PlacePeach(*peach, mPeachTime, t, false);
-    const float turn = t * t * (3.f - 2.f * t);
-    if (!drifting)
-    {
-        return;
-    }
-    if (!mReturning && mPeachTime >= kRevealEnd)
-    {
-        camera->ReturnTemporaryView(mPeachView, .75f);
-        mReturning = true;
-    }
-    else if (!mReturning && mPeachTime >= kLookUpstream)
-    {
-        // 犬丸の手前を通る間は水面側にカメラを置く。
-        const float close = std::clamp((t - .7f) / .3f, 0.f, 1.f);
-        const auto eye = pos + Vector3(6.f - 4.65f * turn, 3.05f, 3.f + 1.5f * close);
-        camera->RetargetTemporaryView(mPeachView, eye, pos + Vector3(0, .58f * turn, 0), 0.f);
-    }
-    const auto state = camera->UpdateTemporaryView(mPeachView, dt);
-    if (mReturning && (state == toy::CameraManager::ViewState::Restored ||
-                       state == toy::CameraManager::ViewState::Inactive))
-    {
-        mPeachView = 0;
         EmitSignal("OniTaiji.PeachArrived");
     }
 }
@@ -495,22 +456,19 @@ void RiverScene::ReleasePeach(float dt)
         ShowMemory(true);
         toy::kit::FaceTowardPointXZ(*master, mReleaseStart);
         master->PlayAnimationOnce(mBowClip);
-        mMemoryView = camera->BeginTemporaryView(mRiverEye, master->GetPosition() + Vector3(0, 1, 0), 0.f);
-        if (!mMemoryView)
-        {
-            RequestChange("Title");
-            return;
-        }
+        mRelease.Shot(mRiverEye, master->GetPosition() + Vector3(0, 1, 0), 0.f).Wait(1.f).Wait(4.f);
     }
-    // 一礼のあと、印のない桃が流れに乗る。現在の桃と同じ岸から下流を追う。
-    mReleaseTime += dt;
-    const float t = std::clamp((mReleaseTime - 1.f) / 4.f, 0.f, 1.f);
+    // 直行時は暗転前の最終位置から始める。
+    const bool direct = Phases().Current() == "Awaken";
+    const bool done = mRelease.Update(direct ? 5.f : dt, *camera, mMemoryView);
+    const float time = mRelease.Elapsed();
+    const float t = std::clamp((time - 1.f) / 4.f, 0.f, 1.f);
     auto pos = mReleaseStart + (mDownstream - mReleaseStart) * (t * t * (2.f - t));
-    pos.y += .08f * std::sin(mReleaseTime * 3.6f);
+    pos.y += .08f * std::sin(time * 3.6f);
     fruit->SetPosition(pos);
     const auto focus = pos + Vector3(0, 1.8f, 1.5f * (1.f - t));
     camera->RetargetTemporaryView(mMemoryView, mRiverEye + Vector3(10.f * t, 0, -6.f * t), focus, 0.f);
-    if (t >= 1.f && Phases().Current() == "Release")
+    if (done && Phases().Current() == "Release")
     {
         EmitSignal("OniTaiji.PeachReleased");
     }
@@ -518,6 +476,7 @@ void RiverScene::ReleasePeach(float dt)
 
 void RiverScene::UnloadScene()
 {
+    mRelease.Reset();
     mDrift.Reset();
     mCradle.Reset();
     if (mMemoryView)
