@@ -36,6 +36,8 @@ public:
     // 復帰先を維持したまま、現在の構図から次の構図へ切り替える。
     bool RetargetTemporaryView(ViewID id, const Vector3& eye,
                                const Vector3& target, float seconds);
+    // 開始画角と補間の進み具合を保ち、移動する被写体に追従する。
+    bool FollowTemporaryView(ViewID id, const Vector3& eye, const Vector3& target);
     bool HasTemporaryView() const { return mView.has_value(); }
     float TemporaryViewWeight(ViewID id) const;
     bool ReturnTemporaryView(ViewID id, float seconds);

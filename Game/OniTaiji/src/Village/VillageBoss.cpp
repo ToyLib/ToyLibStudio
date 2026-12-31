@@ -82,8 +82,8 @@ void VillageScene::UpdateShadowOni(float dt)
     if (mBoss.mView)
     {
         const float shake = .13f * std::sin(49.f * time) * (1.f - rise);
-        camera->RetargetTemporaryView(mBoss.mView, eye + Vector3(0, shake, 0),
-                                      center + toy::kit::cutscene::ShotOffset(shot.target) * rise, t >= 1.f ? 0.f : .08f);
+        camera->FollowTemporaryView(mBoss.mView, eye + Vector3(0, shake, 0),
+                                      center + toy::kit::cutscene::ShotOffset(shot.target) * rise);
     }
     mBoss.mCut.Update(dt, *camera, mBoss.mView);
 }

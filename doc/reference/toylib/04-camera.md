@@ -93,3 +93,5 @@ void UseFixedCamera(toy::Application& app)
     app.GetCameraManager()->Activate(camera->Handle());
 }
 ```
+
+移動する対象には毎フレーム更新前に `FollowTemporaryView(id, eye, target)` を呼びます。補間開始時の画角と進行度を維持し、到着後は即座に追従します。現在の画角から新しい補間を開始する場合は `RetargetTemporaryView` を使います。

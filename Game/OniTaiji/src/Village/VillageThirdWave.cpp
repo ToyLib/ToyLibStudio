@@ -76,7 +76,7 @@ void VillageScene::UpdateSarukichiArrival(float dt)
     }
     if (mThirdWave.mView)
     {
-        camera->RetargetTemporaryView(mThirdWave.mView, eye, monkey->GetPosition() + toy::kit::cutscene::ShotOffset(shot.target), t >= 1.f ? 0.f : .1f);
+        camera->FollowTemporaryView(mThirdWave.mView, eye, monkey->GetPosition() + toy::kit::cutscene::ShotOffset(shot.target));
     }
     mThirdWave.mCut.Update(dt, *camera, mThirdWave.mView);
 }

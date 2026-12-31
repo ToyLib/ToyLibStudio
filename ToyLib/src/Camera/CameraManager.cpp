@@ -183,6 +183,20 @@ bool CameraManager::RetargetTemporaryView(ViewID id, const Vector3& eye,
     return true;
 }
 
+bool CameraManager::FollowTemporaryView(ViewID id, const Vector3& eye, const Vector3& target)
+{
+    if (!mOutput || !mView || id != mViewID || mView->returning || (eye - target).IsZero())
+    {
+        return false;
+    }
+    mView->path = CameraTransition(mView->path.ViewAt(0.f), eye, target);
+    if (mView->tween.IsFinished())
+    {
+        mOutput->SetViewMatrix(mView->path.ViewAt(1.f));
+    }
+    return true;
+}
+
 float CameraManager::TemporaryViewWeight(ViewID id) const
 {
     return mView && id == mViewID ? mView->tween.GetValue() : 0.f;

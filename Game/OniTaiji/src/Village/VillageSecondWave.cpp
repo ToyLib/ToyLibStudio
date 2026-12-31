@@ -62,7 +62,7 @@ void VillageScene::UpdateHisuiArrival(float dt)
     }
     if (mSecondWave.mView)
     {
-        camera->RetargetTemporaryView(mSecondWave.mView, eye, position + toy::kit::cutscene::ShotOffset(shot.target), t >= 1.f ? 0.f : .1f);
+        camera->FollowTemporaryView(mSecondWave.mView, eye, position + toy::kit::cutscene::ShotOffset(shot.target));
     }
     mSecondWave.mCut.Update(dt, *camera, mSecondWave.mView);
 }
