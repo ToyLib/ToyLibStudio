@@ -50,6 +50,25 @@
       "transitions": [{"event": "OniTaiji.GateOpened", "next": "IslandGateOpen"}]
     },
     "IslandGateOpen": {
+      "npcs": {"Grandfather": "Present"},
+      "transitions": [{"event": "OniTaiji.AltarFound", "next": "IslandAltarCaptive"}],
+      "time": {"hour": 8, "minute": 0}
+    },
+    "IslandAltarCaptive": {
+      "bgm": {"mode": "Stop"},
+      "npcs": {"Grandfather": "Present"},
+      "transitions": [{"event": "OniTaiji.MasterAppears", "next": "IslandAltarReveal"}],
+      "time": {"hour": 8, "minute": 0}
+    },
+    "IslandAltarReveal": {
+      "bgm": {"mode": "Stop"},
+      "npcs": {"Grandfather": "Present", "AltarMaster": "Present"},
+      "transitions": [{"event": "OniTaiji.MasterRevealed", "next": "IslandAltarConfrontation"}],
+      "time": {"hour": 8, "minute": 0}
+    },
+    "IslandAltarConfrontation": {
+      "bgm": {"mode": "Stop"},
+      "npcs": {"Grandfather": "Present", "AltarMaster": "Present"},
       "time": {"hour": 8, "minute": 0}
     },
     "Arrival": {

@@ -49,6 +49,10 @@ std::string OnigashimaScene::TrailObjective() const
         return wave + "　残り " + std::to_string(goal.required - goal.current) + " 体　" +
             (mHintTime > 0.f ? mPeachHint : "L2＋← で回復");
     }
+    if (phase.starts_with("IslandAltar"))
+    {
+        return AltarObjective();
+    }
     return GateObjective();
 }
 
@@ -69,6 +73,10 @@ void OnigashimaScene::AssembleOnTrail()
     if (Phases().Current().starts_with("IslandGate"))
     {
         center = mDoorOrigin + Vector3(0, 0, 7);
+    }
+    if (Phases().Current().starts_with("IslandAltar"))
+    {
+        center = PlacedActor("OniAltar").Resolve()->GetPosition() + Vector3(0, 0, 13);
     }
     SnapToTop(center);
     mPlayer->SetPosition(center);
@@ -103,6 +111,11 @@ void OnigashimaScene::UpdateIslandTrail(float dt)
             mSnapshot = *bag;
             sound::kShadowSpawn.Play(GetApp());
         }
+        return;
+    }
+    if (phase == "IslandGateOpen" || phase.starts_with("IslandAltar"))
+    {
+        UpdateAltar(dt);
         return;
     }
     if (phase == "IslandClear" || phase.starts_with("IslandGate"))

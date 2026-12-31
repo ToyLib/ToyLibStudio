@@ -403,7 +403,12 @@ int main(int argc, char** argv)
                     CHECK(boat && boat->GetComponent<toy::MeshComponent>()->IsVisible() == thirdAct);
                     const bool marked = phase.starts_with("IslandGate") && phase != "IslandGateOpen";
                     CHECK(scene->PlacedActor("GateMark").Resolve()->GetComponent<toy::MeshComponent>()->IsVisible() == marked);
-                    if (phase.starts_with("IslandGate"))
+                    const bool altar = phase.starts_with("IslandAltar");
+                    CHECK(scene->PlacedActor("OniAltar").Resolve()->GetComponent<toy::MeshComponent>()->IsVisible() == thirdAct);
+                    CHECK(bool(scene->PlacedPrefab("Grandfather").Resolve()) == (altar || phase == "IslandGateOpen"));
+                    CHECK(bool(scene->PlacedPrefab("AltarMaster").Resolve()) ==
+                          (phase == "IslandAltarReveal" || phase == "IslandAltarConfrontation"));
+                    if (phase.starts_with("IslandGate") || altar)
                     {
                         const bool opening = phase == "IslandGateOpening";
                         const bool purify = phase == "IslandGatePurify";
@@ -1317,9 +1322,29 @@ int main(int argc, char** argv)
         CHECK(app.Items().Count("Peach") == 3);
         approach(gate - Vector3(0, 0, 4), [&] { return hero->GetPosition().z < gate.z - 2.f; });
         CHECK(hero->GetPosition().z < gate.z && enemies().empty());
+        CHECK(island->Phases().Current() == "IslandGateOpen");
+        const auto altar = island->PlacedActor("OniAltar").Resolve()->GetPosition();
+        approach(altar, [&] { return island->Phases().Current() == "IslandAltarCaptive"; });
+        step();
+        CHECK(island->Phases().Current() == "IslandAltarCaptive" && !island->AllowsPause());
+        CHECK(island->PlacedPrefab("Grandfather").Resolve()->GetPosition().y > altar.y + 1.f);
+        CHECK(!island->PlacedPrefab("AltarMaster").Resolve() && app.GetCameraManager()->HasTemporaryView());
+        for (int i = 0; i < 600 && island->Phases().Current() == "IslandAltarCaptive"; ++i)
+        {
+            step();
+        }
+        CHECK(island->Phases().Current() == "IslandAltarReveal" && !island->AllowsPause());
+        CHECK(island->PlacedPrefab("AltarMaster").Resolve() && app.GetCameraManager()->HasTemporaryView());
+        for (int i = 0; i < 400 && island->Phases().Current() == "IslandAltarReveal"; ++i)
+        {
+            step();
+        }
+        CHECK(island->Phases().Current() == "IslandAltarConfrontation" && island->AllowsPause());
+        CHECK(!app.GetCameraManager()->HasTemporaryView() && enemies().empty());
+        CHECK(island->PlacedPrefab("Grandfather").Resolve() && island->PlacedPrefab("AltarMaster").Resolve());
         app.Shutdown();
         fs::remove_all(temp);
-        std::cout << "Village dawn, coast departure and island gate passed" << std::endl;
+        std::cout << "Village dawn, coast departure and altar reveal passed" << std::endl;
         return 0;
     }
     if (invalidVillage)

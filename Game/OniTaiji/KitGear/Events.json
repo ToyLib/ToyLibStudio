@@ -1,5 +1,8 @@
 {
   "events": [
+    { "name": "OniTaiji.AltarFound", "description": "祭壇に囚われたお爺さんを発見した", "scope": "Phase" },
+    { "name": "OniTaiji.MasterAppears", "description": "祭壇の前に師匠が現れた", "scope": "Phase" },
+    { "name": "OniTaiji.MasterRevealed", "description": "桃太郎と師匠が対峙した", "scope": "Phase" },
     { "name": "OniTaiji.GateMarked", "description": "鬼門に黒い印が現れた", "scope": "Phase" },
     { "name": "OniTaiji.GatePeach", "description": "鬼門の封印に桃が応えた", "scope": "Phase" },
     { "name": "OniTaiji.GateOpened", "description": "三つの桃で鬼門が開いた", "scope": "Phase" },

@@ -1,0 +1,108 @@
+#include "OnigashimaScene.h"
+#include "../Audio/EventSound.h"
+#include "Camera/CameraManager.h"
+#include "KitGameplay/MovementUtil.h"
+#include "Physics/GravityComponent.h"
+
+namespace onitaiji
+{
+void OnigashimaScene::DefineWorld()
+{
+    RegisterCast("Grandfather");
+    RegisterCast("Master", {}, "AltarMaster");
+}
+
+std::string OnigashimaScene::AltarObjective() const
+{
+    if (Phases().Current() == "IslandAltarCaptive")
+    {
+        if (mAltarTime < 2.4f)
+        {
+            return "桃太郎「お爺さん！」";
+        }
+        return mAltarTime < 5.6f ? "お爺さん「桃太郎……いかん、わしに近づくな！」" :
+            "？？？「……その子なら、必ず来ると言ったろう」";
+    }
+    if (Phases().Current() == "IslandAltarReveal")
+    {
+        return mAltarTime < 2.3f ? "桃太郎「……師匠？」" : "師匠「よく来たな、桃太郎」";
+    }
+    return "鬼ヶ島　祭壇の前で師匠と対峙した";
+}
+
+void OnigashimaScene::UpdateAltar(float dt)
+{
+    const auto& phase = Phases().Current();
+    const auto altar = PlacedActor("OniAltar").Resolve()->GetPosition();
+    auto* captive = dynamic_cast<toy::kit::Character*>(PlacedPrefab("Grandfather").Resolve());
+    if (!captive || !mPlayer)
+    {
+        return;
+    }
+    // 祭壇の天板に足を合わせ、二重の縛めの中心に固定する。
+    if (mAltarTime == 0.f)
+    {
+        captive->SetCollisionEnabled(false);
+        if (auto* gravity = captive->Gravity())
+        {
+            gravity->SetTickEnabled(false);
+        }
+        captive->SetPosition(altar + Vector3(0, 1.2f, 0));
+        toy::kit::FaceDirectionXZ(*captive, Vector3::UnitZ);
+    }
+    if (phase == "IslandGateOpen")
+    {
+        if (toy::kit::NearXZ(mPlayer->GetPosition(), altar, 14.f))
+        {
+            EmitSignal("OniTaiji.AltarFound");
+        }
+        return;
+    }
+    if (phase == "IslandAltarConfrontation")
+    {
+        return;
+    }
+    const bool reveal = phase == "IslandAltarReveal";
+    auto* camera = GetApp()->GetCameraManager();
+    if (mAltarTime == 0.f)
+    {
+        auto target = altar + Vector3(0, 3.15f, 0);
+        auto eye = target + Vector3(-1.6f, .4f, 6);
+        if (reveal)
+        {
+            auto* master = PlacedPrefab("AltarMaster").Resolve();
+            if (!master)
+            {
+                return;
+            }
+            toy::kit::FaceTowardPointXZ(*master, mPlayer->GetPosition());
+            sound::kDarkMist.Play(GetApp());
+            PlayParticle("ShadowBurst", master->GetPosition());
+            target = master->GetPosition() + Vector3(0, 2, 0);
+            eye = target + Vector3(-1, -.4f, 6);
+        }
+        toy::kit::FaceTowardPointXZ(*mPlayer, target);
+        if (mIslandView)
+        {
+            camera->RetargetTemporaryView(mIslandView, eye, target, .65f);
+        }
+        else
+        {
+            mIslandView = camera->BeginTemporaryView(eye, target, .65f);
+        }
+    }
+    mAltarTime += dt;
+    camera->UpdateTemporaryView(mIslandView, dt);
+    if (!reveal && mAltarTime >= 8.4f)
+    {
+        mAltarTime = 0.f;
+        EmitSignal("OniTaiji.MasterAppears");
+    }
+    else if (reveal && mAltarTime >= 5.5f)
+    {
+        camera->CancelTemporaryView(mIslandView);
+        mIslandView = 0;
+        EmitSignal("OniTaiji.MasterRevealed");
+    }
+}
+} // namespace onitaiji

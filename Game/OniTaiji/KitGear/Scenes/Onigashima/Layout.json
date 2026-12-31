@@ -114,6 +114,8 @@
     "maxDistance": 30.0
   },
   "npcs": [
+    {"type": "Grandfather", "targetId": "Grandfather", "position": [0, 0, -9], "onTop": true},
+    {"type": "AltarMaster", "targetId": "AltarMaster", "position": [2, 0, -4], "onTop": true},
     {
       "type": "Master",
       "onTop": true,
@@ -204,6 +206,7 @@
     {"type": "Object/OniDoors", "position": [0, 0, 14], "onTop": true, "targetId": "OniGate"},
     {"type": "Object/OniArch", "position": [0, 0, 13.9], "onTop": true},
     {"type": "Object/OniReef", "position": [0, 0, 0], "onTop": false},
+    {"type": "Object/OniAltar", "position": [0, 0, -9], "onTop": true, "targetId": "OniAltar"},
     {"type": "Object/OniSeal", "position": [0, 0, -19], "onTop": true, "targetId": "IslandSeal"},
     {"type": "Object/OniRampart", "position": [0, 0, -14], "onTop": true},
     {"type": "Object/OniRampart", "position": [-8.5, 0, -14], "onTop": true},

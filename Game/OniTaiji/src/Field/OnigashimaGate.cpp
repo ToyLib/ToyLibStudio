@@ -38,7 +38,7 @@ bool OnigashimaScene::PrepareIslandGate()
     }
     mDoorOrigin = door->GetPosition();
     const auto& phase = Phases().Current();
-    const bool open = phase == "IslandGateOpen";
+    const bool open = phase == "IslandGateOpen" || phase.starts_with("IslandAltar");
     // 地面用の三つ渦を立てて、扉の金の紋の手前に重ねる。
     mark->SetPosition(mDoorOrigin + Vector3(0, 3.45f, .95f));
     mark->SetRotation(Quaternion(Vector3::UnitX, Math::Pi * .5f));
