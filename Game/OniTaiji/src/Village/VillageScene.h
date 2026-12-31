@@ -173,11 +173,13 @@ private:
     bool mMorningReady{};
     bool mFarewellStarted{};
     float mSendoffTime{};
+    float mAloneTime{};
+    bool mWalkReady{};
+    void CheckRiverPath();
     toy::ActorHandle mPorchLamp{};
     Vector3 mHousePosition{};
     float mHouseScale{1.f};
     void HoldSheathedPose();
-    void HideStatus();
     bool mPorchReady{};
     bool mLessonStarted{};
     toy::ActorHandle mSteam{};

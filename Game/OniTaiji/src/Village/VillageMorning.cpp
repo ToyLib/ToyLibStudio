@@ -3,6 +3,8 @@
 #include "Camera/OrbitCameraComponent.h"
 #include "KitGameplay/MovementUtil.h"
 #include "Physics/GravityComponent.h"
+#include "Animation/AnimationPlayer.h"
+#include "Graphics/Mesh/SkeletalMeshComponent.h"
 #include <algorithm>
 #include <cmath>
 
@@ -11,7 +13,21 @@ namespace onitaiji
 void VillageScene::UpdateMorning(float dt)
 {
     const auto& phase = Phases().Current();
-    const bool alone = phase == "VillageReturnMorningAlone";
+    const bool walking = phase == "VillageReturnMorningWalk";
+    if (walking && mWalkReady)
+    {
+        if (mDeparture.mView)
+        {
+            const auto state = GetApp()->GetCameraManager()->UpdateTemporaryView(mDeparture.mView, dt);
+            if (state == toy::CameraManager::ViewState::Restored || state == toy::CameraManager::ViewState::Inactive)
+            {
+                mDeparture.mView = 0;
+            }
+        }
+        CheckRiverPath();
+        return;
+    }
+    const bool alone = walking || phase == "VillageReturnMorningAlone";
     auto* camera = GetApp()->GetCameraManager();
     auto* dog = dynamic_cast<toy::kit::Character*>(PlacedPrefab(kDog).Resolve());
     auto* bird = dynamic_cast<toy::kit::Character*>(PlacedPrefab("FlyingHisui").Resolve());
@@ -89,7 +105,44 @@ void VillageScene::UpdateMorning(float dt)
         mMorningReady = true;
     }
     HideStatus();
+    if (walking)
+    {
+        mPlayer->SetCollisionEnabled(true);
+        if (auto* gravity = mPlayer->Gravity())
+        {
+            gravity->SetTickEnabled(true);
+        }
+        auto* skin = mPlayer->GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>();
+        if (auto* motion = skin ? skin->Animation() : nullptr)
+        {
+            motion->Resume();
+        }
+        if (const auto player = Players().find(mPlayer->DefinitionId()); player != Players().end())
+        {
+            mPlayer->PlayAnimation(player->second.data.ResolvePlayerMotions().idle);
+        }
+        toy::kit::FaceTowardPointXZ(*mPlayer, hero - Vector3(0, 0, 1));
+        if (auto* orbit = mPlayer->GetOrbitCamera())
+        {
+            orbit->InheritView(hero + Vector3(0, 4, 7), hero + Vector3(0, 1, 0));
+        }
+        if (mDeparture.mView)
+        {
+            camera->ReturnTemporaryView(mDeparture.mView, 1.f);
+        }
+        mWalkReady = true;
+        return;
+    }
     HoldSheathedPose();
+    if (alone)
+    {
+        mAloneTime += dt;
+        if (mAloneTime >= 2.5f)
+        {
+            EmitSignal("OniTaiji.MorningWalk");
+            return;
+        }
+    }
     if (!mDeparture.mView)
     {
         if (phase == "VillageReturnMorning" && mFarewellStarted)

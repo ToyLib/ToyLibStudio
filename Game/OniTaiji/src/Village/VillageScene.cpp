@@ -18,6 +18,16 @@ constexpr float kExploreSeconds{12.f};
 constexpr std::array kRoute{"LanternBend", "ShrineSide", "ShrineBack", "RiverPath"};
 }
 
+void VillageScene::CheckRiverPath()
+{
+    // 祠の正面や横で遷移せず、左右どちらから回り込んでも道に入れる。
+    const auto* path = FindMarker("RiverPath");
+    if (path && toy::kit::NearXZ(mPlayer->GetPosition(), path->position, 3.f))
+    {
+        EmitSignal("OniTaiji.GoRiver");
+    }
+}
+
 void VillageScene::DefineWorld()
 {
     if (!mDirectStart && mProgress->ReturnedFromIsland())
@@ -568,12 +578,7 @@ void VillageScene::Update(float dt)
     }
     else if (Phases().Current() == "BeyondShrine")
     {
-        // 祠の正面や横で遷移せず、左右どちらから回り込んでも道に入れる。
-        const auto* path = FindMarker("RiverPath");
-        if (path && toy::kit::NearXZ(mPlayer->GetPosition(), path->position, 3.f))
-        {
-            EmitSignal("OniTaiji.GoRiver");
-        }
+        CheckRiverPath();
     }
     else if (Phases().Current() == "InumaruRun")
     {

@@ -60,6 +60,10 @@ void VillageScene::BindObjectiveText()
         {
             return SupperLine();
         }
+        if (phase == "VillageReturnMorningWalk")
+        {
+            return "朝の村　祠の奥の道から清流へ向かおう";
+        }
         if (phase.starts_with("VillageReturn"))
         {
             return {};

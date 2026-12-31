@@ -68,6 +68,7 @@ private:
     bool mGreetingSkipped{};
 
 protected:
+    void HideStatus();
     void BlockCommandInput();
     void PreparePhaseStart(const std::string& phase) override;
     using PeachSlots = std::array<bool, 3>;

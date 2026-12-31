@@ -59,6 +59,9 @@
     "AfterMemory": {
       "screen": {"fadeIn": 0.8},
       "npcs": {"InumaruCompanion": "Present"}
+    },
+    "RiverMorning": {
+      "time": {"hour": 6, "minute": 15}
     }
   }
 }

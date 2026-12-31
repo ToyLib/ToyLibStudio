@@ -330,9 +330,10 @@ int main(int argc, char** argv)
         CHECK(app.Items().Count("Kibidango") == 5);
         if (village->Phases().Current().starts_with("VillageReturnMorning"))
         {
-            const bool alone = village->Phases().Current() == "VillageReturnMorningAlone";
+            const bool walking = village->Phases().Current() == "VillageReturnMorningWalk";
+            const bool alone = walking || village->Phases().Current() == "VillageReturnMorningAlone";
             CHECK(app.GetTimeOfDaySystem()->GetHour() == 6 && village->GetEnvironment()->PresetID() == "Dawn");
-            CHECK(!village->PlacedPrefab("ReturningMaster").Resolve());
+            CHECK(bool(village->PlacedPrefab("ReturningMaster").Resolve()) == walking);
             for (const auto* id : {"InumaruCompanion", "FlyingHisui", "RunningSarukichi"})
             {
                 CHECK(bool(village->PlacedPrefab(id).Resolve()) == !alone);
@@ -570,6 +571,39 @@ int main(int argc, char** argv)
         CHECK(village->Phases().Current() == "VillageReturnMorningAlone");
         CHECK(village->PartyMembers().size() == 1 && app.GetCameraManager()->HasTemporaryView());
         checkReturn(village);
+        for (int i = 0; i < 75; ++i)
+        {
+            step();
+        }
+        CHECK(village->Phases().Current() == "VillageReturnMorningWalk");
+        CHECK(!app.GetCameraManager()->HasTemporaryView() && village->AllowsPause());
+        checkReturn(village);
+        auto walkForward = [&](auto* walker)
+        {
+            const auto start = walker->GetPosition();
+            for (int i = 0; i < 12; ++i)
+            {
+                step(toy::InputState::FromPressed({toy::Button::DPadUp}));
+            }
+            CHECK(walker->GetPosition().z < start.z - .5f);
+        };
+        auto* walker = village->PartyMembers().front().Resolve();
+        walkForward(walker);
+        step();
+        walker->SetPosition(Vector3(0, 0, -14));
+        step();
+        CHECK(flow.IsSceneReady() && flow.CurrentScene() == village);
+        walker->SetPosition(Vector3(0, 0, -25));
+        step();
+        step();
+        ready();
+        auto* stream = dynamic_cast<onitaiji::RiverScene*>(flow.CurrentScene());
+        CHECK(stream && stream->Phases().Current() == "RiverMorning");
+        CHECK(stream->PartyMembers().size() == 1 && !stream->PlacedPrefab("InumaruCompanion").Resolve());
+        CHECK(!stream->PlacedActor("RiverPeach").Resolve()->GetComponent<toy::MeshComponent>()->IsVisible());
+        CHECK(app.Progress().ReturnedFromIsland() && app.GetTimeOfDaySystem()->GetHour() == 6);
+        walkForward(stream->PartyMembers().front().Resolve());
+        CHECK(stream->Phases().Current() == "RiverMorning");
     };
     if (mode == "--mercy")
     {

@@ -91,6 +91,12 @@
       "transitions": [{"event": "OniTaiji.GuardiansDeparted", "next": "VillageReturnMorningAlone"}]
     },
     "VillageReturnMorningAlone": {
+      "transitions": [{"event": "OniTaiji.MorningWalk", "next": "VillageReturnMorningWalk"}],
+      "time": {"hour": 6, "minute": 0},
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.12}
+    },
+    "VillageReturnMorningWalk": {
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present", "ReturningMaster": "Present"},
       "time": {"hour": 6, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.12}
     },

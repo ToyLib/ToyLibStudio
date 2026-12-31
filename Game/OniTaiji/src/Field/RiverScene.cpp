@@ -1,5 +1,6 @@
 #include "../Audio/EventSound.h"
 #include "RiverScene.h"
+#include "Camera/OrbitCameraComponent.h"
 #include "KitGameplay/MovementUtil.h"
 #include "Camera/CameraManager.h"
 #include "Engine/Core/Application.h"
@@ -21,6 +22,10 @@ constexpr auto kPeach{"RiverPeach"};
 
 void RiverScene::DefineWorld()
 {
+    if (!mDirectStart && mProgress->ReturnedFromIsland())
+    {
+        SetInitialPhase("RiverMorning");
+    }
     RegisterCast("InumaruCompanion");
     RegisterCast("YoungMaster", [this](const toy::kit::MotionDesc& motions)
     {
@@ -84,6 +89,32 @@ void RiverScene::OnCharactersPlaced()
         RequestChange("Title");
         return;
     }
+    if (Phases().Current() == "RiverMorning")
+    {
+        if (mDirectStart)
+        {
+            mProgress->RestoreActThree();
+            mProgress->ReturnFromIsland();
+            if (!bag || !bag->Add("Kibidango", StoryProgress::kReturnDumplings))
+            {
+                RequestChange("Title");
+                return;
+            }
+        }
+        mesh->SetVisible(false);
+        memory->GetComponent<toy::MeshComponent>()->SetVisible(false);
+        if (mPlayer)
+        {
+            toy::kit::FaceTowardPointXZ(*mPlayer, shore->position);
+            if (auto* orbit = mPlayer->GetOrbitCamera())
+            {
+                const auto hero = mPlayer->GetPosition();
+                orbit->InheritView(hero + Vector3(0, 4, 7), hero + Vector3(0, 1, 0));
+            }
+        }
+        HideStatus();
+        return;
+    }
     // 帰路の判定範囲から離し、回想直後の自動帰村を防ぐ。
     if (mPlayer && Phases().Current() != "Approach")
     {
@@ -111,6 +142,12 @@ void RiverScene::OnCharactersPlaced()
 void RiverScene::ProcessInput(const toy::InputState& input)
 {
     const auto& phase = Phases().Current();
+    if (phase == "RiverMorning")
+    {
+        BlockCommandInput();
+        ProcessPlayerInput(input, false);
+        return;
+    }
     if (phase != "Approach" && phase != "MarkedPeach" && phase != "AfterMemory")
     {
         ProcessPlayerInput({}, false);

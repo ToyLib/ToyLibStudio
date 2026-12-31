@@ -47,18 +47,6 @@ std::string VillageScene::SupperLine() const
     return mSupperTime < 26.5f ? "お婆さん「ふふっ。なんでもないよ。」" : "";
 }
 
-void VillageScene::HideStatus()
-{
-    for (const auto* id : {"PlayerHP", "PlayerMP", "MagicCooldown", "InumaruHP", "HisuiHP", "SarukichiHP"})
-    {
-        Hud().ShowGaugeWhen(id, [] { return false; });
-    }
-    if (auto* panel = Hud().Panel("PlayerStatus"))
-    {
-        panel->SetAlpha(0.f);
-    }
-}
-
 void VillageScene::HoldSheathedPose()
 {
     auto* skin = mPlayer->GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>();

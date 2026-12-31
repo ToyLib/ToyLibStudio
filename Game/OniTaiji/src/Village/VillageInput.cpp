@@ -7,6 +7,10 @@ namespace onitaiji
 VillageScene::PhaseControl VillageScene::Controls() const
 {
     const auto& phase = Phases().Current();
+    if (phase == "VillageReturnMorningWalk")
+    {
+        return {};
+    }
     if (phase.starts_with("VillageReturn") || phase == "VillageDeparture" || mCrest.mView || mSearch.mRecoveryTime || (phase == "GrandmotherHealed" && mTablet.mView) ||
         phase == "ShadowOniDefeated" || phase == "VisionFades" || phase == "ActEnd" ||
         phase == "ThirdWaveCleared" || phase == "SecondWaveCleared" || phase == "FirstWaveCleared" ||
@@ -79,6 +83,12 @@ void VillageScene::ProcessInput(const toy::InputState& input)
         ProcessPlayerInput({}, false);
     };
     const auto& phase = Phases().Current();
+    if (phase == "VillageReturnMorningWalk")
+    {
+        BlockCommandInput();
+        ProcessPlayerInput(input, false);
+        return;
+    }
     if (Controls().blockInput)
     {
         blockInput();
