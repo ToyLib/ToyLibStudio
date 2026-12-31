@@ -43,6 +43,14 @@ struct ShotDesc
     bool operator==(const ShotDesc&) const = default;
 };
 
+struct CutInteractionRule
+{
+    std::size_t shot{};
+    int count{1};
+    std::string next;
+    bool operator==(const CutInteractionRule&) const = default;
+};
+
 // ゲームの台本が要求する構造と時間の制約。0 件はショット数可変。
 struct CutRules
 {
@@ -67,7 +75,7 @@ struct CutRules
     std::map<std::string, std::array<std::string, 2>> gapCues;
     std::map<std::string, std::size_t> subjectTypes;
     std::map<std::string, std::size_t> presentIn;
-    std::map<std::string, std::size_t> interactIn;
+    std::map<std::string, CutInteractionRule> interactIn;
     std::string dialoguePhase;
     std::vector<std::size_t> fixedBlends;
     bool operator==(const CutRules&) const = default;

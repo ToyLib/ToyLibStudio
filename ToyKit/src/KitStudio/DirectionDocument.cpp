@@ -169,9 +169,9 @@ Json Encode(const DirectionDesc& data)
             {
                 row["rules"]["presentIn"] = rules.presentIn;
             }
-            if (!rules.interactIn.empty())
+            for (const auto& [name, rule] : rules.interactIn)
             {
-                row["rules"]["interactIn"] = rules.interactIn;
+                row["rules"]["interactIn"][name] = {{"shot", rule.shot}, {"count", rule.count}, {"next", rule.next}};
             }
             if (!rules.dialoguePhase.empty())
             {
@@ -233,7 +233,14 @@ DirectionDesc Decode(const std::string& text)
             cut.rules.gapCues = rules.value("gapCues", cut.rules.gapCues);
             cut.rules.subjectTypes = rules.value("subjectTypes", cut.rules.subjectTypes);
             cut.rules.presentIn = rules.value("presentIn", cut.rules.presentIn);
-            cut.rules.interactIn = rules.value("interactIn", cut.rules.interactIn);
+            if (rules.contains("interactIn"))
+            {
+                for (const auto& [name, row] : rules.at("interactIn").items())
+                {
+                    cut.rules.interactIn[name] = {row.at("shot").get<std::size_t>(), row.at("count").get<int>(),
+                                                  row.at("next").get<std::string>()};
+                }
+            }
             cut.rules.dialoguePhase = rules.value("dialoguePhase", cut.rules.dialoguePhase);
             cut.rules.fixedBlends = rules.value("fixedBlends", cut.rules.fixedBlends);
             cut.rules.basePreviewOnly = rules.value("basePreviewOnly", false);
@@ -713,18 +720,19 @@ void DirectionDocument::ValidatePhases(const DirectionDesc& data, const PhaseDes
                 throw std::invalid_argument("Missing NPC: " + name + "/" + subject);
             }
         }
-        for (const auto& [name, index] : cut.rules.interactIn)
+        for (const auto& [name, rule] : cut.rules.interactIn)
         {
-            const auto& subject = subjectIn(name, index);
+            const auto& subject = subjectIn(name, rule.shot);
             const auto& phase = phases.phases.at(name);
             const auto activates = [&](const PhaseTransition& route)
             {
-                const auto it = route.when.filter.find("placementId");
-                return route.when.event == "Interaction.Activated" && it != route.when.filter.end() &&
-                    std::holds_alternative<std::string>(it->second) && std::get<std::string>(it->second) == subject;
+                return route.when.Matches({.name = Events::Interaction::Activated, .payload = {{"placementId", subject}}});
             };
+            const auto route = std::ranges::find_if(phase.transitions, activates);
             if (!phase.interactions.contains(subject) || !phase.interactions.at(subject) ||
-                !std::ranges::any_of(phase.transitions, activates))
+                route == phase.transitions.end() || !route->when.filter.contains("placementId") ||
+                rule.count < 1 || route->when.count != rule.count || route->next != rule.next ||
+                !phases.phases.contains(rule.next) || std::ranges::count_if(phase.transitions, activates) != 1)
             {
                 throw std::invalid_argument("Missing interaction: " + name + "/" + subject);
             }

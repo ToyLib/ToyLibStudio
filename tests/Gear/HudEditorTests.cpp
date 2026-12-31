@@ -272,6 +272,27 @@ void OniTaijiHudSettings()
         {
         }
     }
+    for (bool wrongCount : {true, false})
+    {
+        auto phases = ReadPhases(paths.Source(DefinitionPaths::ScenePath("River", DefinitionPaths::SceneFile::Phases)));
+        auto& route = phases.phases.at("RiverMorningPeach").transitions.front();
+        if (wrongCount)
+        {
+            route.when.count = 2;
+        }
+        else
+        {
+            route.next = "RiverMorningDrift";
+        }
+        try
+        {
+            DirectionDocument::ValidatePhases(riverData, phases);
+            CHECK(false);
+        }
+        catch (const std::invalid_argument&)
+        {
+        }
+    }
     auto other = riverData;
     other.cuts.at("Release").shots.back().tracking->subject = "RiverPeach";
     try

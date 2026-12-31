@@ -74,3 +74,5 @@ subjectTypes で追従対象の型、presentIn で NPC が必要なフェーズ�
 字幕が必要なカットには rules.requireCaptions を指定する。境界と本文の両方を消したデータも拒否する。字幕を持たないカットの CaptionAt は空文字を返す。
 
 afterCut と PhaseStart は同じフェーズに設定できない。会話 ID や遅延が異なる場合も、登場演出の完了を待つフェーズでは afterCut だけを使う。
+
+interactIn の各フェーズには shot（対象のショット番号）、count（必要な操作回数）、next（遷移先）を指定する。対象の操作に一致する遷移は一つに限る。
