@@ -1,6 +1,7 @@
 #include "OnigashimaScene.h"
 #include "../Audio/EventSound.h"
 #include "Camera/CameraManager.h"
+#include "KitCharacter/CharacterRuntime.h"
 #include "KitGameplay/MovementUtil.h"
 #include "Physics/GravityComponent.h"
 #include <algorithm>
@@ -26,8 +27,8 @@ void OnigashimaScene::DefineWorld()
     {
         const bool spirit = scenario == "SpiritReunion" || scenario == "MarkSurge";
         const char* partner = spirit ? "RasetsumaruSpirit" :
-            scenario == "FinalChallenge" ? "Magakage" : "AltarMaster";
-        if (mIslandView && (spirit || scenario == "MasterSacrifice"))
+            (scenario == "FinalChallenge" || scenario == "AcceptShadow") ? "Magakage" : "AltarMaster";
+        if (mIslandView && (spirit || scenario == "MasterSacrifice" || scenario == "AcceptShadow"))
         {
             GetApp()->GetCameraManager()->CancelTemporaryView(mIslandView);
             mIslandView = 0;
@@ -37,6 +38,12 @@ void OnigashimaScene::DefineWorld()
         {
             toy::LogError("Onigashima: cannot play %s", scenario.c_str());
             RequestChange("Title");
+        }
+        else if (scenario == "AcceptShadow")
+        {
+            // 会話ステートへの遷移で待機姿勢になるため、停止前に納刀姿勢を再適用する。
+            PlayerRuntime()->SetDialogue(true);
+            UpdateMercy(0.f);
         }
     });
 }

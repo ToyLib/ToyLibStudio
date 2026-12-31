@@ -72,6 +72,8 @@ private:
     float mLandingTime{};
     float mRaiseTime{};
     float mSheatheTime{};
+    float mReleaseTime{};
+    Vector3 mShadowOrigin{};
     bool mChoiceReady{};
     std::uint64_t mIslandView{};
     static bool IsThirdAct(std::string_view phase);

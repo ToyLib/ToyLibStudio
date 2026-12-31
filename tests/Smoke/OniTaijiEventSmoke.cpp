@@ -352,6 +352,25 @@ int main(int argc, char** argv)
         }
         CHECK(island->Phases().Current() == "IslandAltarMercySheathe" && !hero->IsAttacking());
         CHECK(motion->CurrentClip() == motion->Find("Armature_RPG|sheathe") && motion->GetNormalizedTime() > .99f);
+        auto* mark = island->PlacedActor("HandMark").Resolve()->template GetComponent<toy::MeshComponent>();
+        CHECK(mark->IsVisible());
+        for (int i = 0; i < 240 && island->Phases().Current() == "IslandAltarMercySheathe"; ++i)
+        {
+            confirm();
+        }
+        CHECK(island->Phases().Current() == "IslandAltarMercyRelease" && mark->IsVisible());
+        auto* shadow = island->PlacedPrefab("Magakage").Resolve();
+        auto* skin = shadow->GetActorHandle().Resolve()->template GetComponent<toy::SkeletalMeshComponent>();
+        for (float time = 0.f; time < 1.2f; time += stepTime)
+        {
+            step();
+        }
+        CHECK(skin->GetOpacity() > 0.f && skin->GetOpacity() < 1.f && mark->IsVisible());
+        for (float time = 0.f; time < 5.f; time += stepTime)
+        {
+            step();
+        }
+        CHECK(!mark->IsVisible() && skin->GetOpacity() == 0.f && enemies().empty());
     };
     if (mode == "--mercy")
     {

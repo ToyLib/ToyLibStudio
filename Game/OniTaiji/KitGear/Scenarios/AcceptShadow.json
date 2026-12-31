@@ -1,0 +1,47 @@
+{
+  "eventID": "AcceptShadow",
+  "start": "voice",
+  "nodes": [
+    {
+      "id": "voice",
+      "speaker": "禍影・桃太郎",
+      "text": "……どうして、斬らないの？",
+      "next": "fear"
+    },
+    {
+      "id": "fear",
+      "speaker": "桃太郎",
+      "text": "「誰も近づくな」って……ぼくも、そう思ったんだ。",
+      "next": "hurt"
+    },
+    {
+      "id": "hurt",
+      "speaker": "桃太郎",
+      "text": "師匠が、ぼくの代わりに消えようとしたとき。\nもう誰かを失うのが、怖くて。",
+      "next": "alone"
+    },
+    {
+      "id": "alone",
+      "speaker": "禍影・桃太郎",
+      "text": "……ぼくがいなくなれば、もう怖くないよ。",
+      "next": "answer"
+    },
+    {
+      "id": "answer",
+      "speaker": "桃太郎",
+      "text": "ううん。怖がってるのも、みんなを守りたいのも、\nどっちも、ぼくだ。",
+      "next": "home"
+    },
+    {
+      "id": "home",
+      "speaker": "桃太郎",
+      "text": "きみも、ぼくの一部だよ。\n……一緒に帰ろう。",
+      "next": "reply"
+    },
+    {
+      "id": "reply",
+      "speaker": "禍影・桃太郎",
+      "text": "……うん。"
+    }
+  ]
+}

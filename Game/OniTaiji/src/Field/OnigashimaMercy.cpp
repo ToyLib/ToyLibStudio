@@ -1,4 +1,6 @@
 #include "OnigashimaScene.h"
+#include "../Audio/EventSound.h"
+#include "Graphics/Mesh/MeshComponent.h"
 #include "Animation/AnimationPlayer.h"
 #include "Camera/CameraManager.h"
 #include "Graphics/Mesh/SkeletalMeshComponent.h"
@@ -30,7 +32,10 @@ void HoldPose(toy::SkeletalMeshComponent& skin, const char* name, float seconds)
 void OnigashimaScene::UpdateMercy(float dt)
 {
     UpdateSpirit(dt);
-    UpdateHandMark(dt);
+    if (mReleaseTime < 4.f)
+    {
+        UpdateHandMark(dt);
+    }
     auto* shadow = dynamic_cast<toy::kit::Character*>(PlacedPrefab("Magakage").Resolve());
     auto* actor = shadow ? shadow->GetActorHandle().Resolve() : nullptr;
     auto* dark = actor ? actor->GetComponent<toy::SkeletalMeshComponent>() : nullptr;
@@ -43,6 +48,16 @@ void OnigashimaScene::UpdateMercy(float dt)
     auto* camera = GetApp()->GetCameraManager();
     const auto& phase = Phases().Current();
     const bool raising = phase == "IslandAltarMercyRaise";
+    // 会話中はシナリオ側にカメラを預け、二人の姿勢だけ保つ。
+    constexpr float kSheathed = 1.92f;
+    if (Dialogue() && Dialogue()->IsPlaying())
+    {
+        mPlayer->SetDialogueMotionEnabled(true);
+        shadow->SetDialogueMotionEnabled(true);
+        HoldPose(*dark, "Armature_RPG|dead", .4f);
+        HoldPose(*hero, "Armature_RPG|sheathe", kSheathed);
+        return;
+    }
     if (!mIslandView)
     {
         mPlayer->CancelAttack();
@@ -67,6 +82,7 @@ void OnigashimaScene::UpdateMercy(float dt)
         }
         toy::kit::FaceTowardPointXZ(*mPlayer, shadow->GetPosition());
         toy::kit::FaceTowardPointXZ(*shadow, mPlayer->GetPosition());
+        mShadowOrigin = shadow->GetPosition();
         PlaceSpectators();
         const auto focus = mCalamityLanding + Vector3(0, 1.85f, 6);
         mIslandView = camera->BeginTemporaryView(focus + Vector3(6.8f, .6f, -.6f), focus, raising ? .45f : 0.f);
@@ -75,9 +91,52 @@ void OnigashimaScene::UpdateMercy(float dt)
     constexpr float kRaiseDuration = 1.8f;
     mRaiseTime = raising ? std::min(kRaiseDuration, mRaiseTime + dt) : kRaiseDuration;
     HoldPose(*dark, "Armature_RPG|dead", std::min(.4f, mRaiseTime * .5f));
+    if (phase == "IslandAltarMercyRelease")
+    {
+        if (mReleaseTime == 0.f)
+        {
+            mPlayer->SetDialogueMotionEnabled(false);
+            shadow->SetDialogueMotionEnabled(false);
+        }
+        // F9 で直接開始しても、刀を納めた姿から影を迎える。
+        HoldPose(*hero, "Armature_RPG|sheathe", kSheathed);
+        const float before = mReleaseTime;
+        mReleaseTime += dt;
+        const auto home = mPlayer->GetPosition();
+        const float t = std::clamp((mReleaseTime - .45f) / 1.8f, 0.f, 1.f);
+        const float ease = t * t * (3.f - 2.f * t);
+        shadow->SetPosition(Vector3::Lerp(mShadowOrigin, home, ease));
+        dark->SetOpacity(1.f - ease);
+        if (before == 0.f)
+        {
+            sound::kResonance.Play(GetApp());
+            dark->SetContourColor(Vector3(1.f, .72f, .35f));
+        }
+        if (before < 2.25f && mReleaseTime >= 2.25f)
+        {
+            shadow->SetVisible(false);
+            PlayParticle("PeachLife", home + Vector3(0, 1.55f, 0), .6f);
+            auto* mark = PlacedActor("HandMark").Resolve();
+            const auto palm = mark->GetPosition();
+            camera->RetargetTemporaryView(mIslandView, palm + Vector3(.6f, .5f, -2.5f), palm, .65f);
+        }
+        if (before < 4.f && mReleaseTime >= 4.f)
+        {
+            auto* mark = PlacedActor("HandMark").Resolve();
+            mark->GetComponent<toy::MeshComponent>()->SetVisible(false);
+            sound::kGlow.Play(GetApp());
+            PlayParticle("PeachLife", mark->GetPosition(), .28f);
+        }
+        if (before < 5.f && mReleaseTime >= 5.f)
+        {
+            const auto focus = home + Vector3(0, 1.65f, 0);
+            camera->RetargetTemporaryView(mIslandView, focus + Vector3(2, .4f, -4), focus, .9f);
+        }
+        return;
+    }
     if (phase == "IslandAltarMercySheathe")
     {
-        mSheatheTime = std::min(1.92f, mSheatheTime + dt);
+        mSheatheTime = std::min(kSheathed, mSheatheTime + dt);
         HoldPose(*hero, "Armature_RPG|sheathe", mSheatheTime);
         return;
     }

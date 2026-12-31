@@ -57,7 +57,8 @@ void OnigashimaScene::UpdateHandMark(float dt)
     mMarkTime += dt;
     const float spread = std::clamp(mMarkTime / 1.8f, 0.f, 1.f);
     mark->SetPosition(palm);
-    mark->SetScale((.055f + spread * .14f) * (1.f + .12f * std::sin(mMarkTime * 11.f)));
+    const float remaining = 1.f - std::clamp((mReleaseTime - 3.f), 0.f, 1.f);
+    mark->SetScale(remaining * (.055f + spread * .14f) * (1.f + .12f * std::sin(mMarkTime * 11.f)));
     if (surge)
     {
         if (before < 1.8f && mMarkTime >= 1.8f)

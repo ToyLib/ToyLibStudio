@@ -236,6 +236,13 @@
     "IslandAltarMercySheathe": {
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
+      "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present", "Magakage": "Present"},
+      "events": [{"trigger": "PhaseStart", "scenario": "AcceptShadow", "delay": 2.4}],
+      "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "AcceptShadow"}, "next": "IslandAltarMercyRelease"}]
+    },
+    "IslandAltarMercyRelease": {
+      "time": {"hour": 8, "minute": 0},
+      "bgm": {"mode": "Stop"},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present", "Magakage": "Present"}
     },
     "Arrival": {
