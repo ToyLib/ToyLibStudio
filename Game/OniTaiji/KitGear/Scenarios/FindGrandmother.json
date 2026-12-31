@@ -4,6 +4,7 @@
   "nodes": [
     {
       "id": "0",
+      "camera": {"position": "GrandmotherApproach", "lookAt": {"actor": "Momotaro", "offset": [2.5, 1.1, 0]}, "duration": 0},
       "speaker": "桃太郎",
       "text": "……ばあさま！？　ばあさま、目を開けて！",
       "next": "1"

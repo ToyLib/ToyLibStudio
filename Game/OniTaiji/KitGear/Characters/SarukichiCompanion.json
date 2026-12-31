@@ -12,7 +12,7 @@
       1.0
     ],
     "nameFadeDistance": 0.0,
-    "nameHeight": 4.199999809265137,
+    "nameHeight": 2.1,
     "nameMaxDistance": 0.0,
     "rootBone": "",
     "showHpOnNameBoard": true,
@@ -121,7 +121,7 @@
       "id": "Camera",
       "position": [
         0.0,
-        2.7750000953674316,
+        1.3875,
         0.0
       ]
     }

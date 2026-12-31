@@ -40,6 +40,8 @@
     {"id": "BlackPetals", "position": [-6.8, 0, 8.4]},
     {"id": "BrokenStaff", "position": [-8, 0, 0.6]},
     {"id": "ScorchedLantern", "position": [-3.4, 0, -6]},
+    {"id": "GrandmotherApproach", "position": [0.6, 5.9, -7.5]},
+    {"id": "GrandmotherAwake", "position": [-0.8, 3.2, -10.1]},
     {"id": "FindGrandmother", "position": [0, 0, -15.6]},
     {"id": "IslandHorizon", "position": [5, 0, -55]},
     {"id": "IslandEye", "position": [0, 8, -5]},

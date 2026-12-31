@@ -239,7 +239,8 @@ bool FieldScene::ShowGuardian()
         mPlayer->SetPosition(previousHero);
         return false;
     }
-    guardian->SetScale(scale * 2.4f);
+    // 仲間のモデルは中ボスの半分。儀式中だけ元の大きさに戻す。
+    guardian->SetScale(scale / kCompanionScale);
     auto* light = seal->GetComponent<toy::PointLightComponent>();
     switch (mGuardian->id)
     {

@@ -86,8 +86,8 @@
     {"type": "Grandmother", "targetId": "Grandmother", "position": [-11.5, 0, -1.5], "onTop": true, "rotation": [0, 0.7071067690849304, 0, 0.7071067690849304]},
     {"type": "Momotaro", "targetId": "Momotaro", "position": [-2, 0, -1.5], "rotation": [0, 0.9659258263, 0, 0.2588190451], "onTop": true},
     {"type": "Master", "targetId": "Master", "position": [-2, 0, -4], "rotation": [0, 0.2588190451, 0, 0.9659258263], "onTop": true},
-    {"type": "InumaruCompanion", "targetId": "InumaruCompanion", "position": [-0.85, 0, 0.35], "rotation": [0, 0.8660254038, 0, 0.5], "onTop": true, "scale": 0.5625},
-    {"type": "HisuiCompanion", "targetId": "HisuiCompanion", "position": [-3.45, 0, -2.75], "rotation": [0, 0.7071, 0, 0.7071], "onTop": true, "scale": 0.5625},
-    {"type": "SarukichiCompanion", "targetId": "SarukichiCompanion", "position": [-0.85, 0, -5.85], "rotation": [0, 0.259, 0, 0.966], "onTop": true, "scale": 0.5625}
+    {"type": "InumaruCompanion", "targetId": "InumaruCompanion", "position": [-0.85, 0, 0.35], "rotation": [0, 0.8660254038, 0, 0.5], "onTop": true},
+    {"type": "HisuiCompanion", "targetId": "HisuiCompanion", "position": [-3.45, 0, -2.75], "rotation": [0, 0.7071, 0, 0.7071], "onTop": true},
+    {"type": "SarukichiCompanion", "targetId": "SarukichiCompanion", "position": [-0.85, 0, -5.85], "rotation": [0, 0.259, 0, 0.966], "onTop": true}
   ]
 }

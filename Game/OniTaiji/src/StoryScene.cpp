@@ -93,6 +93,10 @@ void EndingScene::DefineWorld()
                     return nullptr;
                 }
                 auto desc = toy::kit::character::MakeNPCCreateInfo(data);
+                if (data.role == toy::kit::CharacterRole::Companion)
+                {
+                    desc.scale *= kCompanionScale;
+                }
                 desc.displayName.clear();
                 if (welcome)
                 {

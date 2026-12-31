@@ -6,6 +6,9 @@
 
 namespace onitaiji {
 
+// 仲間の表示倍率。中ボスと儀式の守護獣は元の大きさ。
+inline constexpr float kCompanionScale{.5f};
+
 enum class Guardian { Inumaru, Hisui, Sarukichi };
 
 struct GuardianDesc

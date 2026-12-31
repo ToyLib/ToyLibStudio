@@ -4,6 +4,7 @@
   "nodes": [
     {
       "id": "warmth",
+      "camera": {"position": "GrandmotherAwake", "lookAt": {"actor": "FallenGrandmother", "offset": [-1, 1.55, 0]}, "duration": 0},
       "speaker": "お婆さん",
       "text": "……あったかいねえ。\n桃太郎……その手は、お前かい。",
       "next": "relief"

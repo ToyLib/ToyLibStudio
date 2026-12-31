@@ -501,6 +501,8 @@ int main(int argc, char** argv)
             CHECK(body && body->DefinitionId() == name && ids.insert(member.InstanceId()).second);
             if (name.ends_with("Companion"))
             {
+                const auto* mesh = body->GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>();
+                CHECK(mesh && mesh->GetLocalScale() * body->GetScale() == .5f);
                 const auto id = std::string(name.substr(0, name.size() - 9)) + "HP";
                 auto* gauge = flow.CurrentScene()->Hud().Gauge(id);
                 CHECK(gauge && gauge->IsVisible());
@@ -1576,6 +1578,16 @@ int main(int argc, char** argv)
                         CHECK(scene->Hud().Text("Objective")->GetText().find(prompt) != std::string::npos);
                         confirm();
                         CHECK(ui->IsGamePaused());
+                        if (std::string_view(id) == "FindGrandmother")
+                        {
+                            for (int i = 0; i < 16; ++i)
+                            {
+                                step();
+                            }
+                            const auto* eye = scene->FindMarker("GrandmotherApproach");
+                            CHECK(eye && eye->position.z > marker->position.z);
+                            CHECK((app.GetRenderer()->GetCameraPosition() - eye->position).Length() < .1f);
+                        }
                         for (int frame = 0; frame < 150 && ui->IsGamePaused(); ++frame)
                         {
                             confirm();
@@ -1623,6 +1635,13 @@ int main(int argc, char** argv)
                             step();
                         }
                         CHECK(ui->IsGamePaused() && std::abs(granny->GetRotation().z) < .01f);
+                        for (int i = 0; i < 16; ++i)
+                        {
+                            step();
+                        }
+                        const auto* awake = scene->FindMarker("GrandmotherAwake");
+                        CHECK(awake && awake->position.z > granny->GetPosition().z);
+                        CHECK((app.GetRenderer()->GetCameraPosition() - awake->position).Length() < .1f);
                         for (int frame = 0; frame < 240 && ui->IsGamePaused(); ++frame)
                         {
                             confirm();
@@ -2065,7 +2084,9 @@ int main(int argc, char** argv)
                     const auto scale = guardian->GetScale();
                     usePower(toy::Button::DPadRight);
                     CHECK(ui->IsGamePaused() && app.GetCameraManager()->HasTemporaryView());
-                    CHECK(guardian->GetScale() > scale && (!guest || skin->IsVisible()));
+                    auto* model = guardian->GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>();
+                    CHECK(model && model->GetLocalScale() * scale == .5f);
+                    CHECK(model->GetLocalScale() * guardian->GetScale() == 1.f && model->IsVisible());
                     const bool last = visited.size() == 3;
                     for (int frame = 0; frame < 240 && ui->IsGamePaused() && !app.Progress().AllPurified(); ++frame)
                     {

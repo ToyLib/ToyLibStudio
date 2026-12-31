@@ -74,6 +74,7 @@ private:
     void LimitToApproach(toy::kit::Prefab& actor);
     bool mWaveReady{};
     bool NearGrandmother();
+    void FrameGrandmother(const Vector3& center);
     void BeginRecovery();
     void UpdateRecovery(float dt);
     std::optional<float> mRecoveryTime{};

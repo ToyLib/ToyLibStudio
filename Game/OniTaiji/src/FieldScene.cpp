@@ -82,6 +82,10 @@ void FieldScene::RegisterCast(const std::string& id, std::function<void(const to
             const toy::kit::DefinitionFiles files(Paths(), toy::kit::DefinitionPaths::Characters);
             const auto data = toy::kit::character::ReadCharacterAsset(Paths(), files.Require(id));
             auto desc = toy::kit::character::MakeNPCCreateInfo(data);
+            if (data.role == toy::kit::CharacterRole::Companion)
+            {
+                desc.scale *= kCompanionScale;
+            }
             desc.displayName.clear();
             if (onLoad)
             {
