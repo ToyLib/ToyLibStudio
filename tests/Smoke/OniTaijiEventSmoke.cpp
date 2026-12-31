@@ -82,16 +82,29 @@ int main(int argc, char** argv)
     const std::string_view requested = argc > 2 ? argv[2] : "";
     const bool customThresholds = requested == "--battle-thresholds";
     const std::string_view mode = customThresholds ? "--dawn" : requested;
-    if (customThresholds)
+    const bool edge = mode == "--battle-low" || mode == "--battle-high";
+    const bool boundary = edge || mode == "--battle-boundaries";
+    const bool endurance = mode == "--dawn" || mode == "--coast-combat";
+    if (edge || endurance)
     {
-        // テスト用コピーだけで、両ボスを異なる遷移率に変更して再読み込みする。
+        // 技を一巡させる試験は前後半に十分な HP を確保する。実データの境界は別に検査する。
         const DefinitionPaths project(assets);
         DirectionDocument document(project, "Onigashima");
         auto data = document.Baseline();
-        data.battles.at("Calamity").transitionPercent = 43;
-        data.battles.at("MagakageBoss").transitionPercent = 41;
+        const int percent = mode == "--battle-high" ? 99 : edge ? 1 : 50;
+        data.battles.at("Calamity").transitionPercent = customThresholds ? 43 : percent;
+        data.battles.at("MagakageBoss").transitionPercent = customThresholds ? 41 : percent;
         document.Save(data);
         CHECK(DirectionDocument(project, "Onigashima").Baseline() == data);
+        for (const auto* id : {"Calamity", "CalamityAwakened", "MagakageBoss"})
+        {
+            const auto file = actorDir / DefinitionPaths::JsonFile(id);
+            const auto original = character::ReadCharacter(file);
+            auto actor = original;
+            actor.parameters.SetInt("maxHp", edge ? 100 : 1200);
+            character::SaveCharacter(project, actorDir, actor, &original);
+            CHECK(character::ReadCharacter(file).parameters == actor.parameters);
+        }
     }
     const bool invalidVillage = mode == "--village-invalid";
     if (invalidVillage)
@@ -1359,6 +1372,56 @@ int main(int argc, char** argv)
         app.Shutdown();
         fs::remove_all(temp);
         std::cout << "Mercy choice passed" << std::endl;
+        return 0;
+    }
+    if (boundary)
+    {
+        const auto battles = DirectionDocument(DefinitionPaths(assets), "Onigashima").Baseline().battles;
+        for (bool shadow : {false, true})
+        {
+            const auto* phase = shadow ? "IslandAltarFinalBattle" : "IslandAltarBattle";
+            const auto* id = shadow ? "MagakageBoss" : "Calamity";
+            CHECK(flow.RequestPhaseStart("Onigashima", phase));
+            ready();
+            auto* island = flow.CurrentScene();
+            for (int i = 0; i < 50 && enemies().empty(); ++i)
+            {
+                step();
+            }
+            CHECK(enemies().size() == 1 && island->Phases().Current() == phase);
+            auto* boss = dynamic_cast<Character*>(enemies().front().Resolve());
+            CHECK(boss && boss->DefinitionId() == id);
+            const int maximum = boss->GetStatus()->maxHp;
+            const int limit = battles.at(id).TransitionHP(maximum);
+            if (edge)
+            {
+                CHECK(maximum == 100 && limit == (mode == "--battle-high" ? 99 : 1));
+            }
+            boss->SetInt("defense", 0);
+            boss->SetInt("hp", maximum);
+            if (maximum - limit > 1)
+            {
+                boss->ReceiveHit({{"damage", maximum - limit - 1}});
+            }
+            CHECK(boss->GetStatus()->hp == limit + 1 && island->Phases().Current() == phase);
+            boss->ReceiveHit({{"damage", shadow ? maximum : 1}});
+            CHECK(!boss->IsDefeated() && boss->GetStatus()->hp == limit);
+            if (shadow)
+            {
+                CHECK(waitForClones(island));
+            }
+            else
+            {
+                for (int i = 0; i < 10 && island->Phases().Current() == phase; ++i)
+                {
+                    step();
+                }
+                CHECK(island->Phases().Current() == "IslandAltarTransform");
+            }
+        }
+        app.Shutdown();
+        fs::remove_all(temp);
+        std::cout << "Battle boundaries passed" << std::endl;
         return 0;
     }
     if (mode == "--clone-combat")
@@ -2681,11 +2744,17 @@ int main(int argc, char** argv)
         const auto battles = DirectionDocument(DefinitionPaths(assets), "Onigashima").Baseline().battles;
         const int transformHp = battles.at("Calamity").TransitionHP(maxHp);
         const int beforeDamage = calamity->GetStatus()->hp;
+        const int room = beforeDamage - transformHp - 1;
+        CHECK(room > 0);
+        const int effective = std::min(room, 7);
         calamity->SetInt("defense", 3);
-        calamity->ReceiveHit({{"damage", 10}});
-        CHECK(calamity->GetStatus()->hp == beforeDamage - 7);
+        calamity->ReceiveHit({{"damage", effective + 3}});
+        CHECK(calamity->GetStatus()->hp == beforeDamage - effective);
         calamity->SetInt("defense", 0);
-        calamity->ReceiveHit({{"damage", calamity->GetStatus()->hp - transformHp - 1}});
+        if (room > effective)
+        {
+            calamity->ReceiveHit({{"damage", room - effective}});
+        }
         CHECK(calamity->GetStatus()->hp == transformHp + 1);
         calamity->ReceiveHit({{"damage", mode == "--dawn" ? 1 : 10000}});
         calamity->ReceiveHit({{"damage", 10000}});
@@ -2908,7 +2977,9 @@ int main(int argc, char** argv)
         const int rivalMaxHp = rival->GetStatus()->maxHp;
         const int splitHp = battles.at("MagakageBoss").TransitionHP(rivalMaxHp);
         const int reserve = rivalMaxHp - splitHp;
-        const int recoveryHp = std::max(splitHp + 1, rivalMaxHp - std::max(1, reserve / 3));
+        // 吸命の試験では分身前に回復可能な HP が必要。
+        CHECK(reserve >= 2);
+        const int recoveryHp = rivalMaxHp - std::max(1, reserve / 3);
         int slashes{};
         auto slash = rival->OnAttackActive().Subscribe([&](const auto&) { ++slashes; });
         std::map<int, std::set<std::uint64_t>> projectiles;
