@@ -113,6 +113,16 @@
       "npcs": {"Grandfather": "Present", "Grandmother": "Present"}
     },
     "VillageReturnFinalHorns": {
+      "transitions": [{"event": "OniTaiji.HearInfant", "next": "VillageReturnFinalChoice"}],
+      "time": {"hour": 6, "minute": 30},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present"}
+    },
+    "VillageReturnFinalChoice": {
+      "transitions": [{"event": "OniTaiji.Embrace", "next": "VillageReturnFinalEmbrace"}],
+      "time": {"hour": 6, "minute": 30},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present"}
+    },
+    "VillageReturnFinalEmbrace": {
       "time": {"hour": 6, "minute": 30},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present"}
     },

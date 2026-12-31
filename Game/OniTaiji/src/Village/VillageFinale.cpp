@@ -39,6 +39,25 @@ std::string VillageScene::FinaleLine() const
             return "桃太郎「……鬼の、子……。」";
         }
     }
+    if (mFinalPhase == "VillageReturnFinalChoice")
+    {
+        return mFinalTime < 1.5f ? "おぎゃあ……おぎゃあ……" : "［" + ButtonLabel(toy::Button::A) + "］抱きしめる";
+    }
+    if (mFinalPhase == "VillageReturnFinalEmbrace")
+    {
+        if (mFinalTime < 0.6f)
+        {
+            return {};
+        }
+        if (mFinalTime < 3.4f)
+        {
+            return "桃太郎「……怖くないよ。」";
+        }
+        if (mFinalTime < 6.8f)
+        {
+            return "桃太郎「ぼくが、守ってあげるからね。」";
+        }
+    }
     return {};
 }
 
@@ -69,9 +88,14 @@ void VillageScene::UpdateFinale(float dt)
     const bool reveal = phase == "VillageReturnFinalHorns";
     const float peek = reveal ? Ease((mFinalTime - .45f) / 1.1f) : 1.f;
     const auto center = Vector3(0, 1.67f, 3.76f);
-    const auto tilt = Quaternion(Vector3::UnitZ, -.53f + peek * .17f);
+    const bool crying = phase == "VillageReturnFinalChoice";
+    const bool embracing = phase == "VillageReturnFinalEmbrace";
+    const float hug = reveal || crying ? 0.f : (embracing ? Ease(mFinalTime / 1.6f) : 1.f);
+    const float sway = crying ? .055f * std::sin(mFinalTime * 13.f) : .025f * hug * std::sin(mFinalTime * 2.f);
+    const auto tilt = Quaternion(Vector3::UnitZ, -.53f + peek * .17f - .45f * hug + sway);
     const auto rotation = Quaternion::Concatenate(Quaternion(Vector3::UnitY, Math::Pi), tilt);
-    const auto position = center + Vector3(0, .009f * std::sin(mFinalTime * 3.f), 0);
+    const auto position = center + Vector3(-.06f, .125f, -.23f) * hug +
+                          Vector3(0, .009f * std::sin(mFinalTime * 3.f), 0);
     baby->SetPosition(position);
     baby->SetRotation(rotation);
     baby->SetScale(1.1f);
@@ -92,6 +116,18 @@ void VillageScene::UpdateFinale(float dt)
         {
             shot(Vector3(0, 2.4f, 5.1f), Vector3(0, 2.18f, 3), 0.f);
         }
+    }
+    if (reveal && crossed(12.f))
+    {
+        EmitSignal("OniTaiji.HearInfant");
+    }
+    if (crying && entered)
+    {
+        shot(Vector3(0, 2.24f, 5.62f), Vector3(0, 2.08f, 3.55f), 0.f);
+    }
+    if (embracing && entered)
+    {
+        shot(Vector3(-1.85f, 2.45f, 4.28f), Vector3(0, 2.06f, 3.42f), 1.6f);
     }
 }
 } // namespace onitaiji

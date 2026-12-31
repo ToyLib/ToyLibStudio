@@ -59,6 +59,8 @@
     { "name": "OniTaiji.EnterGate", "description": "鬼門前へ進んだ", "scope": "Phase" },
     { "name": "OniTaiji.BladeRaised", "description": "禍影の前で刀を振り上げた" },
     { "name": "OniTaiji.NoticeHorns", "description": "おくるみから小さな角がのぞく", "scope": "Phase" },
+    { "name": "OniTaiji.HearInfant", "description": "鬼の子が泣き出す", "scope": "Phase" },
+    { "name": "OniTaiji.Embrace", "description": "桃太郎が鬼の子を抱きしめる", "scope": "Phase" },
     { "name": "OniTaiji.ShowPeach", "description": "桃太郎が祖父母に川の桃を見せた", "scope": "Phase" },
     { "name": "OniTaiji.MorningWalk", "description": "三獣を見送り、朝の村を歩く" },
     { "name": "OniTaiji.GuardiansDeparted", "description": "三獣がそれぞれの土地へ帰った" },
