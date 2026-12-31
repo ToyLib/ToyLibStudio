@@ -63,6 +63,7 @@ void VillageScene::UpdateShadowOni(float dt)
     const auto& shot = cut.shots.at(0);
     const auto eye = toy::kit::cutscene::ShotOffset(shot.eye);
     const float start = cut.cues.at("Start");
+    const float settle = cut.cues.at("Settle");
     if (!mBoss.mCut.Started())
     {
         DressShadowOni(*oni);
@@ -76,7 +77,7 @@ void VillageScene::UpdateShadowOni(float dt)
         mBoss.mCut.Update(0.f, *camera, mBoss.mView);
     }
     const float time = std::min(shot.duration, mBoss.mCut.Elapsed() + dt);
-    const float t = std::clamp((time - start) / (shot.duration - start), 0.f, 1.f);
+    const float t = std::clamp((time - start) / (settle - start), 0.f, 1.f);
     const float rise = t * t * (3.f - 2.f * t);
     oni->SetPosition(center + Vector3(0, -9.f * (1.f - rise), 0));
     if (mBoss.mView)
@@ -85,7 +86,10 @@ void VillageScene::UpdateShadowOni(float dt)
         camera->FollowTemporaryView(mBoss.mView, eye + Vector3(0, shake, 0),
                                       center + toy::kit::cutscene::ShotOffset(shot.target) * rise);
     }
-    mBoss.mCut.Update(dt, *camera, mBoss.mView);
+    if (mBoss.mCut.Update(dt, *camera, mBoss.mView))
+    {
+        PlayArrivalDialogue("ShadowOniRises");
+    }
 }
 
 } // namespace onitaiji

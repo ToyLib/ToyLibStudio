@@ -629,7 +629,6 @@
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/MidBoss.ogg", "volume": 0.13, "fadeInSec": 0.35},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present", "FlyingHisui": "Present"},
-      "events": [{"trigger": "PhaseStart", "scenario": "HisuiArrives", "delay": 4.2}],
       "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "HisuiArrives"}, "next": "VillageWave2WestMist"}]
     },
     "VillageWave2WestMist": {
@@ -664,7 +663,6 @@
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/MidBoss.ogg", "volume": 0.13, "fadeInSec": 0.35},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present", "RunningSarukichi": "Present"},
-      "events": [{"trigger": "PhaseStart", "scenario": "SarukichiArrives", "delay": 3.5}],
       "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "SarukichiArrives"}, "next": "VillageWave3"}]
     },
     "VillageWave3": {
@@ -685,7 +683,6 @@
       "bgm": {"mode": "Stop"},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present", "RisingOni": "Present"},
-      "events": [{"trigger": "PhaseStart", "scenario": "ShadowOniRises", "delay": 3.8}],
       "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "ShadowOniRises"}, "next": "VillageWaveBoss"}]
     },
     "VillageWaveBoss": {
@@ -700,7 +697,6 @@
       "bgm": {"mode": "Stop"},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present", "MasterVision": "Present"},
-      "events": [{"trigger": "PhaseStart", "scenario": "MasterInvitation", "delay": 4.5}],
       "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "MasterInvitation"}, "next": "VisionFades"}]
     },
     "VisionFades": {

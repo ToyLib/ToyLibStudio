@@ -78,7 +78,7 @@ void VillageScene::UpdateInvitation(float dt)
         if (!fade)
         {
             skin->SetOpacity(0.f);
-            timeline.Wait(1.35f);
+            timeline.Wait(cut.LeadIn());
         }
         timeline.Do([this, fade, origin, focus]()
         {
@@ -94,10 +94,14 @@ void VillageScene::UpdateInvitation(float dt)
     }
     const bool finished = timeline.Update(dt, *camera, mInvitation.mView);
     const float elapsed = timeline.Elapsed();
-    const float duration = cut.cues.at(fade ? "Vanish" : "Appear");
-    const float t = std::clamp((elapsed - (fade ? 0.f : 1.35f)) / duration, 0.f, 1.f);
+    const float duration = cut.cues.at(fade ? "Vanish" : "Appear") - cut.LeadIn();
+    const float t = std::clamp((elapsed - cut.LeadIn()) / duration, 0.f, 1.f);
     const float alpha = t * t * (3.f - 2.f * t);
     skin->SetOpacity((fade ? 1.f - alpha : alpha) * (.56f + .035f * std::sin(elapsed * 8.f)));
+    if (!fade && finished)
+    {
+        PlayArrivalDialogue("MasterInvitation");
+    }
     if (fade && finished)
     {
         // 暗転中も幻影の消えた場所を映し、シーン終了時に視点を解放する。

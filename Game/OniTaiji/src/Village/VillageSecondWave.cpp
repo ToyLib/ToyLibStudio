@@ -28,6 +28,7 @@ void VillageScene::UpdateHisuiArrival(float dt)
     const auto& shot = cut.shots.at(0);
     const auto eye = toy::kit::cutscene::ShotOffset(shot.eye);
     const float start = cut.cues.at("Start");
+    const float settle = cut.cues.at("Settle");
     if (!mSecondWave.mCut.Started())
     {
         RestoreDefenders();
@@ -52,7 +53,7 @@ void VillageScene::UpdateHisuiArrival(float dt)
         mSecondWave.mCut.Update(0.f, *camera, mSecondWave.mView);
     }
     const float time = std::min(shot.duration, mSecondWave.mCut.Elapsed() + dt);
-    const float t = std::clamp((time - start) / (shot.duration - start), 0.f, 1.f);
+    const float t = std::clamp((time - start) / (settle - start), 0.f, 1.f);
     const auto position = landing + Vector3(-2.f, 10.f, 15.f) * (1.f - t) +
         Vector3(2.f, 1.f, 0) * std::sin(t * 3.141593f);
     bird->SetPosition(position);
@@ -64,7 +65,10 @@ void VillageScene::UpdateHisuiArrival(float dt)
     {
         camera->FollowTemporaryView(mSecondWave.mView, eye, position + toy::kit::cutscene::ShotOffset(shot.target));
     }
-    mSecondWave.mCut.Update(dt, *camera, mSecondWave.mView);
+    if (mSecondWave.mCut.Update(dt, *camera, mSecondWave.mView))
+    {
+        PlayArrivalDialogue("HisuiArrives");
+    }
 }
 
 Vector3 VillageScene::PackCenter() const

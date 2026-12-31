@@ -865,6 +865,29 @@ int main(int argc, char** argv)
         ready();
         CHECK(flow.CurrentRegisteredID() == "Title" && !app.GetCameraManager()->HasTemporaryView());
     };
+    if (mode == "--arrival-duration")
+    {
+        const DefinitionPaths project(assets);
+        DirectionDocument document(project, "Village");
+        auto data = document.Baseline();
+        data.cuts.at("Hisui").shots.front().duration = 6.f;
+        document.Save(data);
+        CHECK(flow.RequestPhaseStart("Village", "FirstWaveCleared"));
+        ready();
+        for (int frame = 0; frame < 100; ++frame)
+        {
+            step();
+        }
+        CHECK(!ui->IsGamePaused() && app.GetCameraManager()->HasTemporaryView());
+        for (int frame = 0; frame < 30 && !ui->IsGamePaused(); ++frame)
+        {
+            step();
+        }
+        CHECK(ui->IsGamePaused());
+        app.Shutdown();
+        fs::remove_all(temp);
+        return 0;
+    }
     if (mode == "--camera-busy")
     {
         CHECK(flow.RequestPhaseStart("Village", "OldPromise"));

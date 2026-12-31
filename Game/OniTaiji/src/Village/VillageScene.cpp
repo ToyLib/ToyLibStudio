@@ -181,54 +181,9 @@ void VillageScene::DefineWorld()
             }
             return;
         }
-        if (scenario == "SarukichiArrives" || scenario == "HisuiArrives")
+        if (scenario == "VillageAmbush")
         {
-            auto& view = scenario == "HisuiArrives" ? mSecondWave.mView : mThirdWave.mView;
-            if (view)
-            {
-                GetApp()->GetCameraManager()->CancelTemporaryView(view);
-                view = 0;
-            }
-            const auto* guest = scenario == "HisuiArrives" ? "FlyingHisui" : "RunningSarukichi";
-            if (!mPlayer || !Dialogue() || !Dialogue()->Play(scenario, {"Momotaro", mPlayer->GetTargetHandle()},
-                {guest, PlacedPrefab(guest)}, {}, {.sideDistance = 6.f, .eyeHeight = 2.8f}))
-            {
-                toy::LogError("Village: cannot play %s", scenario.c_str());
-                RequestChange("Title");
-            }
-            return;
-        }
-        if (scenario == "ShadowOniRises" || scenario == "MasterInvitation")
-        {
-            auto& view = scenario == "ShadowOniRises" ? mBoss.mView : mInvitation.mView;
-            if (view)
-            {
-                GetApp()->GetCameraManager()->CancelTemporaryView(view);
-                view = 0;
-            }
-        }
-        if (scenario == "MasterInvitation")
-        {
-            const auto vision = PlacedPrefab("MasterVision");
-            if (!mPlayer || !vision.Resolve() || !Dialogue() ||
-                !Dialogue()->Play(scenario, {"Momotaro", mPlayer->GetTargetHandle()}, {"MasterVision", vision},
-                                  {}, {.sideDistance = 6.f, .eyeHeight = 3.f, .targetHeight = 2.f}))
-            {
-                toy::LogError("Village: cannot play MasterInvitation");
-                RequestChange("Title");
-            }
-            return;
-        }
-        if (scenario == "VillageAmbush" || scenario == "ShadowOniRises")
-        {
-            const auto dog = PlacedPrefab("VillageGuard");
-            if (!mPlayer || !dog.Resolve() || !Dialogue() ||
-                !Dialogue()->Play(scenario, {"Momotaro", mPlayer->GetTargetHandle()}, {"VillageGuard", dog},
-                                  {}, {.sideDistance = 7.f, .eyeHeight = 3.2f, .targetHeight = 1.8f}))
-            {
-                toy::LogError("Village: cannot play %s", scenario.c_str());
-                RequestChange("Title");
-            }
+            PlayArrivalDialogue(scenario);
             return;
         }
         if (scenario == "BlackTablet")
@@ -279,6 +234,60 @@ void VillageScene::DefineWorld()
         dog->SetDialogueMotionEnabled(true);
         BeginRun(true);
     });
+}
+
+void VillageScene::PlayArrivalDialogue(const std::string& scenario)
+{
+    if (scenario == "SarukichiArrives" || scenario == "HisuiArrives")
+    {
+        auto& view = scenario == "HisuiArrives" ? mSecondWave.mView : mThirdWave.mView;
+        if (view)
+        {
+            GetApp()->GetCameraManager()->CancelTemporaryView(view);
+            view = 0;
+        }
+        const auto* guest = scenario == "HisuiArrives" ? "FlyingHisui" : "RunningSarukichi";
+        if (!mPlayer || !Dialogue() || !Dialogue()->Play(scenario, {"Momotaro", mPlayer->GetTargetHandle()},
+            {guest, PlacedPrefab(guest)}, {}, {.sideDistance = 6.f, .eyeHeight = 2.8f}))
+        {
+            toy::LogError("Village: cannot play %s", scenario.c_str());
+            RequestChange("Title");
+        }
+        return;
+    }
+    if (scenario == "ShadowOniRises" || scenario == "MasterInvitation")
+    {
+        auto& view = scenario == "ShadowOniRises" ? mBoss.mView : mInvitation.mView;
+        if (view)
+        {
+            GetApp()->GetCameraManager()->CancelTemporaryView(view);
+            view = 0;
+        }
+    }
+    if (scenario == "MasterInvitation")
+    {
+        const auto vision = PlacedPrefab("MasterVision");
+        if (!mPlayer || !vision.Resolve() || !Dialogue() ||
+            !Dialogue()->Play(scenario, {"Momotaro", mPlayer->GetTargetHandle()}, {"MasterVision", vision},
+                              {}, {.sideDistance = 6.f, .eyeHeight = 3.f, .targetHeight = 2.f}))
+        {
+            toy::LogError("Village: cannot play MasterInvitation");
+            RequestChange("Title");
+        }
+        return;
+    }
+    if (scenario == "ShadowOniRises" || scenario == "VillageAmbush")
+    {
+        const auto dog = PlacedPrefab("VillageGuard");
+        if (!mPlayer || !dog.Resolve() || !Dialogue() ||
+            !Dialogue()->Play(scenario, {"Momotaro", mPlayer->GetTargetHandle()}, {"VillageGuard", dog},
+                              {}, {.sideDistance = 7.f, .eyeHeight = 3.2f, .targetHeight = 1.8f}))
+        {
+            toy::LogError("Village: cannot play %s", scenario.c_str());
+            RequestChange("Title");
+        }
+        return;
+    }
 }
 
 void VillageScene::OnLayoutLoaded()

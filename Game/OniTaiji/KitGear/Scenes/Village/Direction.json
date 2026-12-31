@@ -37,32 +37,32 @@
       "cues": {"Switch": 4, "Caption1": 3.0}
     },
     "Hisui": {
-      "rules": {"shotCount": 1, "required": ["Start", "Wing"], "order": ["Start", "Wing"], "minTail": {}},
+      "rules": {"shotCount": 1, "required": ["Start", "Wing"], "order": ["Start", "Wing", "Settle"], "minTail": {}},
       "shots": [
-        {"eye": [-4, 5, -14], "target": [0, 1, 0], "blend": 0.65, "duration": 3.15}
+        {"eye": [-4, 5, -14], "target": [0, 1, 0], "blend": 0.65, "duration": 4.2}
       ],
-      "cues": {"Start": 0.55, "Wing": 2.85}
+      "cues": {"Start": 0.55, "Wing": 2.85, "Settle": 3.15}
     },
     "Sarukichi": {
-      "rules": {"shotCount": 1, "required": ["Start"], "order": ["Start", "@end"], "minTail": {}},
+      "rules": {"shotCount": 1, "required": ["Start"], "order": ["Start", "Settle"], "minTail": {}},
       "shots": [
-        {"eye": [4.5, 5, -9.5], "target": [0, 1.6, 0], "blend": 0.5, "duration": 2.7}
+        {"eye": [4.5, 5, -9.5], "target": [0, 1.6, 0], "blend": 0.5, "duration": 3.5}
       ],
-      "cues": {"Start": 0.45}
+      "cues": {"Start": 0.45, "Settle": 2.7}
     },
     "ShadowOni": {
-      "rules": {"shotCount": 1, "required": ["Start", "Roar"], "order": ["Start", "Roar"], "minTail": {}},
+      "rules": {"shotCount": 1, "required": ["Start", "Roar"], "order": ["Start", "Roar", "Settle"], "minTail": {}},
       "shots": [
-        {"eye": [0, 2.1, -10.5], "target": [0, 4, 0], "blend": 0.45, "duration": 2.65}
+        {"eye": [0, 2.1, -10.5], "target": [0, 4, 0], "blend": 0.45, "duration": 3.8}
       ],
-      "cues": {"Start": 0.55, "Roar": 2.1}
+      "cues": {"Start": 0.55, "Roar": 2.1, "Settle": 2.65}
     },
     "Vision": {
-      "rules": {"shotCount": 1, "required": ["Appear"], "order": ["@0", "Appear"], "minTail": {}},
+      "rules": {"shotCount": 1, "required": ["Appear"], "order": ["LeadIn", "Appear"], "minTail": {}},
       "shots": [
         {"eye": [2, 2.5, -5], "target": [0, 2, 0], "blend": 0.55, "duration": 3.15}
       ],
-      "cues": {"Appear": 1.6}
+      "cues": {"Appear": 2.95, "LeadIn": 1.35}
     },
     "VisionFade": {
       "rules": {"shotCount": 1, "required": ["Vanish"], "order": ["@0", "Vanish"], "minTail": {}},
