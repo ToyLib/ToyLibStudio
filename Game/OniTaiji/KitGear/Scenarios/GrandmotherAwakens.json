@@ -1,0 +1,47 @@
+{
+  "eventID": "GrandmotherAwakens",
+  "start": "warmth",
+  "nodes": [
+    {
+      "id": "warmth",
+      "speaker": "お婆さん",
+      "text": "……あったかいねえ。\n桃太郎……その手は、お前かい。",
+      "next": "relief"
+    },
+    {
+      "id": "relief",
+      "speaker": "桃太郎",
+      "text": "ばあさま！　よかった……。\nねえ、爺さまは？　一緒じゃなかったの？",
+      "next": "departure"
+    },
+    {
+      "id": "departure",
+      "speaker": "お婆さん",
+      "text": "……桃太郎。お前の師匠がな、\nお爺さんを連れて、鬼ヶ島へ向かったんじゃ。",
+      "next": "voice"
+    },
+    {
+      "id": "voice",
+      "speaker": "桃太郎",
+      "text": "師匠が……？　さっき、三つの桃が光ったとき、\n師匠の声が聞こえたんだ。「ようやく、三つ揃ったか」って。",
+      "next": "farewell"
+    },
+    {
+      "id": "farewell",
+      "speaker": "お婆さん",
+      "text": "あの人、ここを発つ前に、わしに頭を下げてのう。\n「どうか、あの子を恨まんでやってくれ」と……。",
+      "next": "plea"
+    },
+    {
+      "id": "plea",
+      "speaker": "お婆さん",
+      "text": "桃太郎……あの人を止めておくれ。\nお爺さんまで、帰ってこられなくなる前に。",
+      "next": "promise"
+    },
+    {
+      "id": "promise",
+      "speaker": "桃太郎",
+      "text": "うん。爺さまを連れて帰るよ。\n師匠にも、ぼくの口でちゃんと聞く。どうしてなのか。"
+    }
+  ]
+}

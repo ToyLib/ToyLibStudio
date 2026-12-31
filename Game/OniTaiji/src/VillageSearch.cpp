@@ -8,6 +8,7 @@
 #include "Render/IRenderer.h"
 #include "Render/LightingManager.h"
 #include "Utils/Log.h"
+#include <algorithm>
 #include <cmath>
 
 namespace onitaiji
@@ -32,7 +33,8 @@ constexpr std::array kClues{
 void VillageScene::RestoreSilentVillage()
 {
     auto* granny = dynamic_cast<toy::kit::Character*>(PlacedPrefab("FallenGrandmother").Resolve());
-    if (!granny || !mJoinBattle || !mPlayer)
+    const auto* shrine = FindMarker("FindGrandmother");
+    if (!granny || !mJoinBattle || !mPlayer || !shrine)
     {
         toy::LogError("Village: missing search cast");
         RequestChange("Title");
@@ -50,8 +52,16 @@ void VillageScene::RestoreSilentVillage()
     {
         gravity->SetTickEnabled(false);
     }
-    granny->SetRotation(Quaternion(Vector3::UnitZ, -1.57f));
-    if (Phases().Current() == "GrandmotherFound")
+    if (mProgress->GrandmotherHealed())
+    {
+        granny->SetPosition(shrine->position);
+        toy::kit::FaceTowardPointXZ(*granny, shrine->position + Vector3(-1.8f, 0, 1.6f));
+    }
+    else
+    {
+        granny->SetRotation(Quaternion(Vector3::UnitZ, -1.57f));
+    }
+    if (mProgress->GrandmotherFound())
     {
         mPlayer->SetPosition(Vector3(-1.8f, 0, -14.f));
         toy::kit::FaceTowardPointXZ(*mPlayer, granny->GetPosition());
@@ -66,7 +76,9 @@ void VillageScene::RestoreSilentVillage()
         const auto origin = mPlayer->GetPosition();
         camera->InheritView(origin + Vector3(0, 7.f, 9.f), origin + Vector3(0, 1.f, -2.f));
     }
-    mGuardPosition = mPlayer->GetPosition() + Vector3(2.f, 0, 0);
+    mGuardPosition = mProgress->GrandmotherFound()
+        ? shrine->position + Vector3(3.2f, 0, .4f)
+        : mPlayer->GetPosition() + Vector3(2.f, 0, 0);
     auto join = std::move(mJoinBattle);
     join();
 
@@ -219,6 +231,63 @@ void VillageScene::InspectClue(std::size_t index)
                           {.sideDistance = 7.f, .towardFirst = 1.f, .eyeHeight = 5.f, .targetHeight = 1.f}))
     {
         toy::LogError("Village: cannot inspect %s", id);
+    }
+}
+
+bool VillageScene::NearGrandmother()
+{
+    const auto* granny = PlacedPrefab("FallenGrandmother").Resolve();
+    return mPlayer && !mPlayer->IsDefeated() && granny && mProgress->PeachPowersUnlocked() &&
+        toy::kit::NearXZ(mPlayer->GetPosition(), granny->GetPosition(), 3.f);
+}
+
+void VillageScene::BeginRecovery()
+{
+    const auto* marker = FindMarker("FindGrandmother");
+    auto* dog = PlacedPrefab("VillageGuard").Resolve();
+    if (!marker || !dog || !Dialogue())
+    {
+        toy::LogError("Village: missing recovery cast or marker");
+        return;
+    }
+    const auto center = marker->position;
+    mPlayer->SetPosition(center + Vector3(-2.1f, 0, .4f));
+    dog->SetPosition(center + Vector3(3.2f, 0, .4f));
+    toy::kit::FaceTowardPointXZ(*mPlayer, center);
+    toy::kit::FaceTowardPointXZ(*dog, center);
+    PlayParticle("PeachLife", center + Vector3(0, .5f, 0));
+    mRecoveryTime = 0.f;
+}
+
+void VillageScene::UpdateRecovery(float dt)
+{
+    const auto handle = PlacedPrefab("FallenGrandmother");
+    auto* granny = handle.Resolve();
+    if (!granny)
+    {
+        mRecoveryTime.reset();
+        return;
+    }
+    *mRecoveryTime += dt;
+    const auto center = FindMarker("FindGrandmother")->position;
+    // 光が広がった後、頭の位置が飛ばないよう足元も動かして身を起こす。
+    const float t = std::clamp((*mRecoveryTime - .55f) / 1.1f, 0.f, 1.f);
+    const float angle = 1.57f * (1.f - t * t * (3.f - 2.f * t));
+    granny->SetPosition(center + Vector3(-std::sin(angle), .52f * std::sin(angle), 0));
+    granny->SetRotation(Quaternion(Vector3::UnitZ, -angle));
+    if (t < 1.f)
+    {
+        return;
+    }
+    mRecoveryTime.reset();
+    toy::kit::FaceTowardPointXZ(*granny, mPlayer->GetPosition());
+    if (!Dialogue()->Play("GrandmotherAwakens", {"Momotaro", mPlayer->GetTargetHandle()},
+                          {"FallenGrandmother", handle}, [this]() { mProgress->HealGrandmother(); },
+                          {.sideDistance = 5.8f, .towardFirst = 1.f, .eyeHeight = 2.6f, .targetHeight = 1.5f}))
+    {
+        toy::LogError("Village: cannot play GrandmotherAwakens");
+        granny->SetPosition(center + Vector3(-1.f, .52f, 0));
+        granny->SetRotation(Quaternion(Vector3::UnitZ, -1.57f));
     }
 }
 } // namespace onitaiji

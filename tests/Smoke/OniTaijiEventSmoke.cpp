@@ -265,11 +265,13 @@ int main(int argc, char** argv)
                 }
                 if (id == "Village")
                 {
-                    const bool silent = phase == "SilentVillage" || phase == "GrandmotherFound";
+                    const bool healed = phase == "GrandmotherHealed";
+                    const bool silent = phase == "SilentVillage" || phase == "GrandmotherFound" || healed;
                     if (silent)
                     {
                         CHECK(app.Progress().AllPurified() && app.Progress().CanRevisit());
-                        CHECK(app.Progress().GrandmotherFound() == (phase == "GrandmotherFound"));
+                        CHECK(app.Progress().GrandmotherFound() == (phase == "GrandmotherFound" || healed));
+                        CHECK(app.Progress().GrandmotherHealed() == healed);
                         CHECK(scene->PlacedPrefab("FallenGrandmother").Resolve());
                     }
                     const bool castDog = phase == "IslandSeal" || phase == "SealRevealed" || phase == "RevisitLands";
@@ -1507,7 +1509,8 @@ int main(int argc, char** argv)
                 ready();
                 CHECK(flow.CurrentRegisteredID() == destination);
                 auto* scene = flow.CurrentScene();
-                const auto home = app.Progress().GrandmotherFound() ? "GrandmotherFound" :
+                const auto home = app.Progress().GrandmotherHealed() ? "GrandmotherHealed" :
+                    app.Progress().GrandmotherFound() ? "GrandmotherFound" :
                     (app.Progress().AllPurified() ? "SilentVillage" : "RevisitLands");
                 CHECK(scene->Phases().Current() == (destination == "Village" ? home : "Revisit"));
                 CHECK(app.Progress().CanRevisit() && app.Progress().PeachPowersUnlocked());
@@ -1519,7 +1522,7 @@ int main(int argc, char** argv)
                     CHECK(!app.Progress().ReturningHome());
                     CHECK(!scene->PlacedPrefab("Grandfather").Resolve() && !scene->PlacedPrefab("Grandmother").Resolve());
                     auto* granny = scene->PlacedPrefab("FallenGrandmother").Resolve();
-                    CHECK(granny && std::abs(granny->GetRotation().z) > .65f);
+                    CHECK(granny && (std::abs(granny->GetRotation().z) > .65f) == !app.Progress().GrandmotherHealed());
                     for (int n = 1; n <= 6; ++n)
                     {
                         auto* lamp = scene->PlacedActor("StoneLantern" + std::to_string(n)).Resolve();
@@ -1561,9 +1564,37 @@ int main(int argc, char** argv)
                         }
                         inspect("FindGrandmother", "駆け寄る");
                     }
-                    CHECK(app.Progress().GrandmotherFound() && scene->Phases().Current() == "GrandmotherFound");
+                    if (!app.Progress().GrandmotherHealed())
+                    {
+                        CHECK(app.Progress().GrandmotherFound() && scene->Phases().Current() == "GrandmotherFound");
+                        scene->Hud().UpdateValues();
+                        CHECK(scene->Hud().Text("Objective")->GetText().find("L2＋←") != std::string::npos);
+                        auto* player = scene->PartyMembers().front().Resolve();
+                        const auto near = player->GetPosition();
+                        player->SetPosition(Vector3(0, 0, 0));
+                        usePower(toy::Button::DPadLeft);
+                        CHECK(scene->AllowsPause());
+                        player->SetPosition(near);
+                        step(toy::InputState::FromPressed({toy::Button::DPadLeft}));
+                        usePower(toy::Button::DPadUp);
+                        CHECK(scene->AllowsPause() && !app.Progress().GrandmotherHealed());
+                        usePower(toy::Button::DPadLeft);
+                        CHECK(!scene->AllowsPause());
+                        for (int frame = 0; frame < 160 && !ui->IsGamePaused(); ++frame)
+                        {
+                            step();
+                        }
+                        CHECK(ui->IsGamePaused() && std::abs(granny->GetRotation().z) < .01f);
+                        for (int frame = 0; frame < 240 && ui->IsGamePaused(); ++frame)
+                        {
+                            confirm();
+                        }
+                        step();
+                    }
+                    CHECK(app.Progress().GrandmotherHealed() && scene->Phases().Current() == "GrandmotherHealed");
+                    CHECK(!app.GetCameraManager()->HasTemporaryView() && app.Items().Count("Peach") == 3);
                     scene->Hud().UpdateValues();
-                    CHECK(scene->Hud().Text("Objective")->GetText().find("お婆さん") != std::string::npos);
+                    CHECK(scene->Hud().Text("Objective")->GetText().find("鬼ヶ島") != std::string::npos);
                 }
                 if (destination != "Village")
                 {

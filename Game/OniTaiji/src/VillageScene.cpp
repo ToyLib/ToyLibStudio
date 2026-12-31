@@ -20,8 +20,15 @@ void VillageScene::DefineWorld()
     if (mProgress->CanRevisit())
     {
         mProgress->ArriveHome();
-        SetInitialPhase(mProgress->GrandmotherFound() ? "GrandmotherFound" :
-            (mProgress->AllPurified() ? "SilentVillage" : "RevisitLands"));
+        if (mProgress->GrandmotherHealed())
+        {
+            SetInitialPhase("GrandmotherHealed");
+        }
+        else
+        {
+            SetInitialPhase(mProgress->GrandmotherFound() ? "GrandmotherFound" :
+                (mProgress->AllPurified() ? "SilentVillage" : "RevisitLands"));
+        }
     }
     else if (mProgress->SawRiverMemory())
     {
@@ -178,6 +185,16 @@ void VillageScene::OnCharactersPlaced()
 void VillageScene::ProcessInput(const toy::InputState& input)
 {
     const auto& phase = Phases().Current();
+    if (mRecoveryTime || (phase == "GrandmotherFound" && input.Down(toy::Button::L2) &&
+        input.Pressed(toy::Button::DPadLeft) && NearGrandmother()))
+    {
+        ProcessPlayerInput({}, false);
+        if (!mRecoveryTime)
+        {
+            BeginRecovery();
+        }
+        return;
+    }
     if (phase == "SilentVillage" && input.Pressed(toy::Button::A) && !input.Down(toy::Button::L2))
     {
         if (const auto clue = NearbyClue())
@@ -212,6 +229,11 @@ void VillageScene::Update(float dt)
     FieldScene::Update(dt);
     if (!mPlayer || mLost || (Dialogue() && Dialogue()->IsPlaying()))
     {
+        return;
+    }
+    if (mRecoveryTime)
+    {
+        UpdateRecovery(dt);
         return;
     }
     if (auto* beast = mBeast.Resolve(); beast && !beast->IsDefeated())

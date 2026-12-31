@@ -92,7 +92,15 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "GrandmotherFound")
         {
-            return "祠でお婆さんを見つけた　かすかに息をしている";
+            if (mRecoveryTime)
+            {
+                return "草原の桃の光が、お婆さんを包んでいく……";
+            }
+            return NearGrandmother() ? "L2＋←　草原の桃でお婆さんを回復しよう" : "祠のお婆さんのそばへ戻ろう";
+        }
+        if (phase == "GrandmotherHealed")
+        {
+            return "師匠はお爺さんを連れて鬼ヶ島へ向かった";
         }
         if (phase == "RevisitLands")
         {

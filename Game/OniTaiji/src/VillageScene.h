@@ -16,6 +16,7 @@ public:
     {
     }
 
+    bool AllowsPause() const override { return !mRecoveryTime && FieldScene::AllowsPause(); }
     void Update(float dt) override;
     void ProcessInput(const toy::InputState& input) override;
 
@@ -29,6 +30,10 @@ private:
     void PreparePhaseStart(const std::string& phase) override;
     void RestoreVillage();
     void RestoreSilentVillage();
+    bool NearGrandmother();
+    void BeginRecovery();
+    void UpdateRecovery(float dt);
+    std::optional<float> mRecoveryTime{};
     std::optional<std::size_t> NearbyClue();
     std::string SearchObjective();
     void InspectClue(std::size_t index);

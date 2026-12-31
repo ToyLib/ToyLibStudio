@@ -5,6 +5,7 @@
 #include "Graphics/Sprite/TextSpriteComponent.h"
 #include "UI/UIStack.h"
 #include <cmath>
+#include <span>
 
 namespace onitaiji
 {
@@ -106,7 +107,7 @@ public:
 
     bool Held() const { return mHeld; }
 
-    void Paint(const std::array<float, 3>* powers, bool magicCooling)
+    void Paint(std::span<const float> powers, bool magicCooling)
     {
         const Vector3 gold{1.f, .81f, .39f};
         const Vector3 ink{.07f, .08f, .14f};
@@ -116,8 +117,8 @@ public:
         {
             auto& tile = mTiles[i];
             const auto& slot = kSlots[i];
-            const bool assigned = i >= 4 || (powers && i < powers->size());
-            const float seconds = powers && i < powers->size() ? (*powers)[i] : 0.f;
+            const bool assigned = i >= 4 || i < powers.size();
+            const float seconds = i < powers.size() ? powers[i] : 0.f;
             const bool cooling = seconds > 0 || (magicCooling && (slot.button == Button::X || slot.button == Button::Y));
             const bool selected = assigned && tile.pressed;
             const float alpha = assigned ? (mHeld || selected ? 1.f : .85f) : .48f;
@@ -181,7 +182,7 @@ void FieldScene::BindCommandBar()
             const auto& phase = Phases().Current();
             return mCommandBar->Held() || mPlayer->IsTargetLocked() || phase.starts_with("Wave") ||
                 phase == "Duel" || phase == "MidBoss" || phase == "ShadowBattle" ||
-                CanUsePeaches();
+                phase == "GrandmotherFound" || CanUsePeaches();
         },
         [this](bool visible) { mCommandBar->Show(visible); });
 }
@@ -199,7 +200,16 @@ void FieldScene::UpdateCommandBar()
     if (mCommandBar && mPlayer)
     {
         const auto mp = mPlayer->Resource("MP").lock();
-        mCommandBar->Paint(CanUsePeaches() ? &mCooldowns : nullptr, mp && mp->cooldown.IsActive());
+        std::span<const float> powers;
+        if (CanUsePeaches())
+        {
+            powers = mCooldowns;
+        }
+        else if (Phases().Current() == "GrandmotherFound")
+        {
+            powers = std::span{mCooldowns}.first<1>();
+        }
+        mCommandBar->Paint(powers, mp && mp->cooldown.IsActive());
     }
 }
 }

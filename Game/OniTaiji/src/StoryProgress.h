@@ -37,10 +37,18 @@ public:
     bool GrandmotherFound() const { return mGrandmotherFound; }
     void FindGrandmother() { mGrandmotherFound = true; }
 
+    bool GrandmotherHealed() const { return mGrandmotherHealed; }
+    void HealGrandmother()
+    {
+        FindGrandmother();
+        mGrandmotherHealed = true;
+    }
+
     void Clear()
     {
         mVillageClues.clear();
         mGrandmotherFound = false;
+        mGrandmotherHealed = false;
         mRecruits.Clear();
         mPeaches.clear();
         mPurified.clear();
@@ -53,6 +61,7 @@ public:
 private:
     std::set<std::string> mVillageClues{};
     bool mGrandmotherFound{};
+    bool mGrandmotherHealed{};
     bool mReturningHome{};
     bool mCanRevisit{};
     bool mSawRiverMemory{};

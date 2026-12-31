@@ -380,6 +380,14 @@
       ]
     },
     "GrandmotherFound": {
+      "transitions": [
+        {"event": "Scenario.Finished", "filter": {"eventID": "GrandmotherAwakens"}, "next": "GrandmotherHealed"}
+      ],
+      "bgm": {"mode": "Stop"},
+      "time": {"hour": 19, "minute": 0},
+      "npcs": {"FallenGrandmother": "Present"}
+    },
+    "GrandmotherHealed": {
       "bgm": {"mode": "Stop"},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present"}
