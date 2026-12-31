@@ -78,7 +78,20 @@ int main(int argc, char** argv)
     auto mount = *assets.FindMount(DefinitionPaths::Root);
     mount.directories[DefinitionPaths::Characters] = actorDir.filename();
     assets.Mount(DefinitionPaths::Root, temp, mount.directories);
-    const std::string_view mode = argc > 2 ? argv[2] : "";
+    const std::string_view requested = argc > 2 ? argv[2] : "";
+    const bool customThresholds = requested == "--battle-thresholds";
+    const std::string_view mode = customThresholds ? "--dawn" : requested;
+    if (customThresholds)
+    {
+        // テスト用コピーだけで、両ボスを異なる遷移率に変更して再読み込みする。
+        const DefinitionPaths project(assets);
+        DirectionDocument document(project, "Onigashima");
+        auto data = document.Baseline();
+        data.battles.at("Calamity").transitionPercent = 43;
+        data.battles.at("MagakageBoss").transitionPercent = 41;
+        document.Save(data);
+        CHECK(DirectionDocument(project, "Onigashima").Baseline() == data);
+    }
     const bool invalidVillage = mode == "--village-invalid";
     if (invalidVillage)
     {
@@ -378,6 +391,30 @@ int main(int argc, char** argv)
             if (body && body->IsActive() && !body->IsDefeated()) result.push_back(body->GetTargetHandle());
         }
         return result;
+    };
+    const auto waitForClones = [&](auto* island)
+    {
+        for (int frame = 0; frame <= 50; ++frame)
+        {
+            const auto targets = enemies();
+            if (island->Phases().Current() == "IslandAltarFinalClones" && targets.size() == 3 &&
+                std::ranges::all_of(targets, [](const auto& handle)
+                {
+                    const auto* clone = dynamic_cast<const Character*>(handle.Resolve());
+                    return clone && clone->DefinitionId() == "MagakageClone";
+                }))
+            {
+                return true;
+            }
+            if (frame == 50)
+            {
+                std::cerr << "Clone spawn timeout phase=" << island->Phases().Current()
+                          << " enemies=" << targets.size() << std::endl;
+                break;
+            }
+            step();
+        }
+        return false;
     };
     auto fightClones = [&](auto* island, Character* hero)
     {
@@ -1197,11 +1234,8 @@ int main(int argc, char** argv)
         step();
         CHECK(island->PartyMembers().size() == 3);
         enemies().front().Resolve()->ReceiveHit({{"damage", 9999}});
-        for (int i = 0; i < 50 && enemies().size() != 3; ++i)
-        {
-            step();
-        }
-        CHECK(enemies().size() == 3 && island->PartyMembers().size() == 4);
+        CHECK(waitForClones(island));
+        CHECK(island->PartyMembers().size() == 4);
         fightClones(island, hero);
         CHECK(island->Phases().Current() == "IslandAltarFinalReturn");
         app.Shutdown();
@@ -1361,7 +1395,13 @@ int main(int argc, char** argv)
                         }
                         if (phase == "IslandAltarFinalReturn")
                         {
-                            CHECK(enemies().size() == 1 && scene->Hud().Gauge("BossHP")->Ratio() <= .5f);
+                            CHECK(enemies().size() == 1);
+                            const auto* boss = dynamic_cast<Character*>(enemies().front().Resolve());
+                            CHECK(boss && boss->GetStatus());
+                            const int maxHp = boss->GetStatus()->maxHp;
+                            const auto battles = DirectionDocument(project, "Onigashima").Baseline().battles;
+                            const auto limit = battles.at("MagakageBoss").TransitionHP(maxHp);
+                            CHECK(scene->Hud().Gauge("BossHP")->Ratio() <= float(limit) / maxHp + .001f);
                         }
                         CHECK(!app.GetCameraManager()->HasTemporaryView() && scene->AllowsPause());
                         CHECK(scene->PlacedPrefab("Grandfather").Resolve()->GetPosition().x < -8.f);
@@ -2496,17 +2536,18 @@ int main(int argc, char** argv)
         calamity->SetPosition(transformPoint);
         calamity->SetRotation(Quaternion(Vector3::UnitY, .65f));
         const auto transformForward = calamity->GetForward();
-        const int half = maxHp / 2;
+        const auto battles = DirectionDocument(DefinitionPaths(assets), "Onigashima").Baseline().battles;
+        const int transformHp = battles.at("Calamity").TransitionHP(maxHp);
         const int beforeDamage = calamity->GetStatus()->hp;
         calamity->SetInt("defense", 3);
         calamity->ReceiveHit({{"damage", 10}});
         CHECK(calamity->GetStatus()->hp == beforeDamage - 7);
         calamity->SetInt("defense", 0);
-        calamity->ReceiveHit({{"damage", calamity->GetStatus()->hp - half - 1}});
-        CHECK(calamity->GetStatus()->hp == half + 1);
+        calamity->ReceiveHit({{"damage", calamity->GetStatus()->hp - transformHp - 1}});
+        CHECK(calamity->GetStatus()->hp == transformHp + 1);
         calamity->ReceiveHit({{"damage", mode == "--dawn" ? 1 : 10000}});
         calamity->ReceiveHit({{"damage", 10000}});
-        CHECK(calamity->GetStatus()->hp == half && !calamity->IsDefeated());
+        CHECK(calamity->GetStatus()->hp == transformHp && !calamity->IsDefeated());
         step();
         step();
         CHECK(island->Phases().Current() == "IslandAltarTransform" && !island->AllowsPause());
@@ -2525,12 +2566,12 @@ int main(int argc, char** argv)
         auto* awakened = dynamic_cast<Character*>(enemies().front().Resolve());
         CHECK(awakened && awakened->DefinitionId() == "CalamityAwakened");
         CHECK((awakened->GetPosition() - transformPoint).Length() < .25f);
-        CHECK(awakened->GetStatus()->maxHp == maxHp && awakened->GetStatus()->hp == half);
+        CHECK(awakened->GetStatus()->maxHp == maxHp && awakened->GetStatus()->hp == transformHp);
         island->Hud().UpdateValues();
-        CHECK(gauge->IsVisible() && gauge->Ratio() == .5f);
+        CHECK(gauge->IsVisible() && std::abs(gauge->Ratio() - float(transformHp) / maxHp) < .001f);
         awakened->ReceiveHit({{"damage", 1}});
         step();
-        CHECK(awakened->GetStatus()->hp < half && island->Phases().Current() == "IslandAltarAwakened");
+        CHECK(awakened->GetStatus()->hp < transformHp && island->Phases().Current() == "IslandAltarAwakened");
         std::set<std::uint64_t> shards;
         bool wingWarning{}, beamWarning{}, beamActive{}, heroHit{};
         Vector3 aim{}, escape{};
@@ -2722,6 +2763,10 @@ int main(int argc, char** argv)
         CHECK(rival && rival->DefinitionId() == "MagakageBoss");
         CHECK(hasSolidColor(*rival) && !hasSolidColor(*hero));
         CHECK(gauge->IsVisible() && app.GetAudioSystem()->GetStats().scene.file == "ActBoss.ogg");
+        const int rivalMaxHp = rival->GetStatus()->maxHp;
+        const int splitHp = battles.at("MagakageBoss").TransitionHP(rivalMaxHp);
+        const int reserve = rivalMaxHp - splitHp;
+        const int recoveryHp = rivalMaxHp - reserve / 3;
         int slashes{};
         auto slash = rival->OnAttackActive().Subscribe([&](const auto&) { ++slashes; });
         std::map<int, std::set<std::uint64_t>> projectiles;
@@ -2745,7 +2790,7 @@ int main(int argc, char** argv)
             if (art == 2 && rival->GetStatus()->hp == rival->GetStatus()->maxHp)
             {
                 // 満タンだと吸命が命中しても回復量を検証できない。
-                rival->SetInt("hp", 1000);
+                rival->SetInt("hp", recoveryHp);
             }
             if (art == 4)
             {
@@ -2761,9 +2806,9 @@ int main(int argc, char** argv)
                 hero->SetPosition(rival->GetPosition() + Vector3(1.04f, 0, 3.86f));
             }
             // 分身への移行前に必ず専用技を一巡させる。
-            if (rival->GetStatus()->hp < 800)
+            if (rival->GetStatus()->hp < splitHp + reserve / 3)
             {
-                rival->SetInt("hp", 1000);
+                rival->SetInt("hp", recoveryHp);
             }
             const int hp = rival->GetStatus()->hp;
             incoming = 0;
@@ -2828,16 +2873,11 @@ int main(int argc, char** argv)
             step(inRange ? toy::InputState::FromPressed({toy::Button::L2, toy::Button::B}) : toy::InputState{});
         }
         CHECK(landed);
-        const int splitHp = rival->GetStatus()->maxHp / 2;
         rival->ReceiveHit({{"damage", rival->GetStatus()->hp - splitHp - 1}});
         CHECK(rival->GetStatus()->hp == splitHp + 1);
         rival->ReceiveHit({{"damage", mode == "--dawn" ? 1 : 9999}});
         CHECK(!rival->IsDefeated() && rival->GetStatus()->hp == splitHp);
-        for (int i = 0; i < 50 && enemies().size() != 3; ++i)
-        {
-            step();
-        }
-        CHECK(island->Phases().Current() == "IslandAltarFinalClones" && enemies().size() == 3);
+        CHECK(waitForClones(island));
         // Actor 更新で生成された分身を次のシーン更新で HUD に反映する。
         step();
         CHECK(!gauge->IsVisible());
@@ -2868,7 +2908,7 @@ int main(int argc, char** argv)
         auto* returned = dynamic_cast<Character*>(enemies().front().Resolve());
         CHECK(returned && returned->DefinitionId() == "MagakageBoss" && returned->GetStatus()->hp == splitHp);
         island->Hud().UpdateValues();
-        CHECK(gauge->IsVisible() && gauge->Ratio() == .5f);
+        CHECK(gauge->IsVisible() && std::abs(gauge->Ratio() - float(splitHp) / returned->GetStatus()->maxHp) < .001f);
         returned->ReceiveHit({{"damage", 10}});
         step();
         CHECK(returned->GetStatus()->hp < splitHp && island->Phases().Current() == "IslandAltarFinalReturn");
