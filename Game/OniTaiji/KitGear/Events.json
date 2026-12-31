@@ -57,6 +57,8 @@
     { "name": "OniTaiji.GoOnigashima", "description": "鬼ヶ島へ渡る" },
     { "name": "OniTaiji.EnterGate", "description": "鬼門前へ進んだ", "scope": "Phase" },
     { "name": "OniTaiji.BladeRaised", "description": "禍影の前で刀を振り上げた" },
+    { "name": "OniTaiji.MarkCleared", "description": "桃太郎の手の黒い印が消えた" },
+    { "name": "OniTaiji.SpiritDeparted", "description": "羅刹丸の魂を見送った" },
     { "name": "OniTaiji.Sheathe", "description": "刀を納めることを選んだ" },
     { "name": "OniTaiji.StartDuel", "description": "羅刹丸に挑む" },
     { "name": "OniTaiji.BossDefeated", "description": "羅刹丸を倒した" },

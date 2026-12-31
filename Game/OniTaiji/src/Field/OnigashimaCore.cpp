@@ -60,7 +60,7 @@ std::string OnigashimaScene::CoreObjective() const
     return "猿吉「今だ、桃太郎！」　L2＋→　山岳の桃で穢れを焼き払おう";
 }
 
-void OnigashimaScene::UpdateSpirit(float dt)
+void OnigashimaScene::UpdateSpirit(float dt, float opacity)
 {
     auto* spirit = PlacedPrefab("RasetsumaruSpirit").Resolve();
     auto* actor = spirit ? spirit->GetActorHandle().Resolve() : nullptr;
@@ -95,7 +95,7 @@ void OnigashimaScene::UpdateSpirit(float dt)
     mSpiritTime += dt;
     const float t = std::clamp((mSpiritTime - .4f) / 2.4f, 0.f, 1.f);
     const float fade = t * t * (3.f - 2.f * t);
-    skin->SetOpacity(fade * (.68f + .04f * std::sin(mSpiritTime * 3.f)));
+    skin->SetOpacity(opacity * fade * (.68f + .04f * std::sin(mSpiritTime * 3.f)));
     if (mIslandView && Phases().Current() == "IslandAltarCoreSpirit")
     {
         const auto focus = origin + Vector3(0, 2.f + 4.f * fade, 0);

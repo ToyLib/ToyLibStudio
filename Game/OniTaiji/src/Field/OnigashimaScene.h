@@ -24,10 +24,11 @@ private:
     void UpdateCalamity(float dt);
     static bool IsCalamityPhase(std::string_view phase);
     void UpdateTransformation(float dt);
-    void UpdateSpirit(float dt);
+    void UpdateSpirit(float dt, float opacity = 1.f);
     void UpdateHandMark(float dt);
     void UpdateShadowRise(float dt);
     void UpdateMercy(float dt);
+    void UpdateFarewell(float dt);
     void PlaceSpectators();
     void UpdateFinalBattle(float dt);
     void StopAtHalf(toy::kit::Character& boss, const char* signal);
@@ -73,6 +74,8 @@ private:
     float mRaiseTime{};
     float mSheatheTime{};
     float mReleaseTime{};
+    float mFarewellTime{};
+    Vector3 mSpiritOrigin{};
     Vector3 mShadowOrigin{};
     bool mChoiceReady{};
     std::uint64_t mIslandView{};

@@ -1,0 +1,71 @@
+{
+  "eventID": "SpiritFarewell",
+  "start": "river",
+  "nodes": [
+    {
+      "id": "river",
+      "speaker": "師匠",
+      "text": "羅刹丸。あの川辺で、おぬしに誓ったのにな。\nあの子には、刀を取らずにすむ道を残すと。",
+      "next": "blade"
+    },
+    {
+      "id": "blade",
+      "speaker": "師匠",
+      "text": "わしは、あの子に刀を渡した。\n……おぬしを斬らせるために。",
+      "next": "name"
+    },
+    {
+      "id": "name",
+      "speaker": "羅刹丸",
+      "text": "ああ。……あれは、痛かったぞ。",
+      "next": "sorry"
+    },
+    {
+      "id": "sorry",
+      "speaker": "師匠",
+      "text": "……すまん。",
+      "next": "today"
+    },
+    {
+      "id": "today",
+      "speaker": "羅刹丸",
+      "text": "だが、いま見たか。\nあの子が、自分で刀を納めたところを。",
+      "next": "hands"
+    },
+    {
+      "id": "hands",
+      "speaker": "師匠",
+      "text": "……ああ。あの小さな手がなあ。",
+      "next": "sound"
+    },
+    {
+      "id": "sound",
+      "speaker": "羅刹丸",
+      "text": "川下から、あの子の泣き声が聞こえたときも、\nお前、そんな顔をしておった。",
+      "next": "tears"
+    },
+    {
+      "id": "tears",
+      "speaker": "師匠",
+      "text": "おぬしこそ。川の音も聞こえんほど\n大声で泣きおって。",
+      "next": "home"
+    },
+    {
+      "id": "home",
+      "speaker": "羅刹丸",
+      "text": "ははっ。……もう、行け。\nあの子がお前の分のだんごを持って、待っとるぞ。",
+      "next": "part"
+    },
+    {
+      "id": "part",
+      "speaker": "師匠",
+      "text": "……ああ。今度は、一緒に帰るよ。\nさらばじゃ、友よ。",
+      "next": "last"
+    },
+    {
+      "id": "last",
+      "speaker": "羅刹丸",
+      "text": "……達者でな、友よ。"
+    }
+  ]
+}

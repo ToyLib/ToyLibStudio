@@ -371,6 +371,33 @@ int main(int argc, char** argv)
             step();
         }
         CHECK(!mark->IsVisible() && skin->GetOpacity() == 0.f && enemies().empty());
+        for (int i = 0; i < 40; ++i)
+        {
+            step();
+        }
+        CHECK(island->Phases().Current() == "IslandAltarMercyFarewell" && !mark->IsVisible());
+        CHECK(!island->PlacedPrefab("Magakage").Resolve());
+        for (int i = 0; i < 350 && island->Phases().Current() == "IslandAltarMercyFarewell"; ++i)
+        {
+            confirm();
+        }
+        CHECK(island->Phases().Current() == "IslandAltarMercyFarewellFade");
+        auto* soul = island->PlacedPrefab("RasetsumaruSpirit").Resolve();
+        CHECK(soul);
+        auto* glow = soul->GetActorHandle().Resolve()->template GetComponent<toy::SkeletalMeshComponent>();
+        const float startOpacity = glow->GetOpacity();
+        for (int i = 0; i < 50; ++i)
+        {
+            step();
+        }
+        CHECK(glow->GetOpacity() > 0.f && glow->GetOpacity() < startOpacity);
+        for (int i = 0; i < 90; ++i)
+        {
+            step();
+        }
+        CHECK(island->Phases().Current() == "IslandAltarMercyFarewellEnd");
+        CHECK(!island->PlacedPrefab("RasetsumaruSpirit").Resolve() && island->PlacedPrefab("AltarMaster").Resolve());
+        CHECK(!mark->IsVisible() && enemies().empty() && app.GetCameraManager()->HasTemporaryView());
     };
     if (mode == "--mercy")
     {
@@ -565,9 +592,11 @@ int main(int argc, char** argv)
                             return scene->PlacedActor(id).Resolve()->GetComponent<toy::MeshComponent>()->IsVisible();
                         };
                         const bool shadow = phase.starts_with("IslandAltarCoreShadow");
-                        CHECK(bool(scene->PlacedPrefab("Magakage").Resolve()) == (shadow || mercy));
-                        const bool hand = phase == "IslandAltarCoreMark" || phase == "IslandAltarCoreOffer" || shadow || finalBattle || mercy;
-                        const bool spirit = phase == "IslandAltarCoreSpirit" || hand;
+                        const bool farewell = phase.starts_with("IslandAltarMercyFarewell");
+                        CHECK(bool(scene->PlacedPrefab("Magakage").Resolve()) == (shadow || (mercy && !farewell)));
+                        const bool hand = phase == "IslandAltarCoreMark" || phase == "IslandAltarCoreOffer" || shadow || finalBattle || (mercy && !farewell);
+                        const bool spirit = phase == "IslandAltarCoreSpirit" || hand ||
+                            (farewell && phase != "IslandAltarMercyFarewellEnd");
                         CHECK(shown("HandMark") == hand);
                         CHECK(shown("CalamityCore") == (corePhase && !spirit));
                         CHECK(bool(scene->PlacedPrefab("RasetsumaruSpirit").Resolve()) == spirit);

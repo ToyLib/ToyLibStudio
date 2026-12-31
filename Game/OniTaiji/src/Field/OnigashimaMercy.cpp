@@ -29,8 +29,90 @@ void HoldPose(toy::SkeletalMeshComponent& skin, const char* name, float seconds)
 }
 }
 
+void OnigashimaScene::UpdateFarewell(float dt)
+{
+    const auto& phase = Phases().Current();
+    const bool gone = phase == "IslandAltarMercyFarewellEnd";
+    auto* master = PlacedPrefab("AltarMaster").Resolve();
+    auto* spirit = PlacedPrefab("RasetsumaruSpirit").Resolve();
+    if (!master || (!gone && !spirit))
+    {
+        RequestChange("Title");
+        return;
+    }
+    auto* camera = GetApp()->GetCameraManager();
+    if (!mIslandView && Dialogue() && !Dialogue()->IsPlaying())
+    {
+        // 二人を映すカメラより後ろへ桃太郎と三獣を下げる。
+        AssembleOnTrail();
+        ApplyNameBoardDistance({.maxDistance = 1.f});
+        PlacedActor("HandMark").Resolve()->GetComponent<toy::MeshComponent>()->SetVisible(false);
+        auto center = mCalamityLanding + Vector3(0, 0, 2);
+        auto left = center - Vector3(2, 0, 0);
+        mSpiritOrigin = center + Vector3(2, 0, 0);
+        SnapToTop(left);
+        SnapToTop(mSpiritOrigin);
+        master->SetPosition(left);
+        toy::kit::FaceTowardPointXZ(*master, mSpiritOrigin);
+        if (spirit)
+        {
+            UpdateSpirit(0.f);
+            spirit->SetPosition(mSpiritOrigin);
+            toy::kit::FaceTowardPointXZ(*spirit, left);
+        }
+        const auto focus = left + (gone ? Vector3(.45f, 1.75f, 0) : Vector3(2, 1.85f, 0));
+        const auto eye = focus + (gone ? Vector3(2, .35f, 4) : Vector3(0, .75f, 7));
+        mIslandView = camera->BeginTemporaryView(eye, focus, 0.f);
+    }
+    auto* hero = mPlayer->GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>();
+    HoldPose(*hero, "Armature_RPG|sheathe", 1.92f);
+    if (!mIslandView)
+    {
+        return;
+    }
+    camera->UpdateTemporaryView(mIslandView, dt);
+    if (gone)
+    {
+        return;
+    }
+    if (phase != "IslandAltarMercyFarewellFade")
+    {
+        UpdateSpirit(dt);
+        return;
+    }
+
+    const float before = mFarewellTime;
+    mFarewellTime += dt;
+    const float t = std::clamp((mFarewellTime - .6f) / 3.6f, 0.f, 1.f);
+    const float fade = t * t * (3.f - 2.f * t);
+    UpdateSpirit(dt, 1.f - fade);
+    const auto light = mSpiritOrigin + Vector3(0, 1.6f + 2.f * fade, 0);
+    if (before < .6f && mFarewellTime >= .6f)
+    {
+        sound::kGlow.Play(GetApp());
+    }
+    for (float beat : {.6f, 1.4f, 2.2f, 3.f, 3.8f})
+    {
+        if (before < beat && mFarewellTime >= beat)
+        {
+            PlayParticle("PeachLife", light, .8f - .55f * fade);
+        }
+    }
+    if (mFarewellTime >= 4.6f)
+    {
+        const auto focus = master->GetPosition() + Vector3(.45f, 1.75f, 0);
+        camera->RetargetTemporaryView(mIslandView, focus + Vector3(2, .35f, 4), focus, 1.6f);
+        EmitSignal("OniTaiji.SpiritDeparted");
+    }
+}
+
 void OnigashimaScene::UpdateMercy(float dt)
 {
+    if (Phases().Current().starts_with("IslandAltarMercyFarewell"))
+    {
+        UpdateFarewell(dt);
+        return;
+    }
     UpdateSpirit(dt);
     if (mReleaseTime < 4.f)
     {
@@ -126,6 +208,13 @@ void OnigashimaScene::UpdateMercy(float dt)
             mark->GetComponent<toy::MeshComponent>()->SetVisible(false);
             sound::kGlow.Play(GetApp());
             PlayParticle("PeachLife", mark->GetPosition(), .28f);
+        }
+        if (mReleaseTime >= 6.6f)
+        {
+            camera->CancelTemporaryView(mIslandView);
+            mIslandView = 0;
+            EmitSignal("OniTaiji.MarkCleared");
+            return;
         }
         if (before < 5.f && mReleaseTime >= 5.f)
         {

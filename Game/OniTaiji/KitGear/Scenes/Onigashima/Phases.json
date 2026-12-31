@@ -243,7 +243,26 @@
     "IslandAltarMercyRelease": {
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
-      "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present", "Magakage": "Present"}
+      "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present", "Magakage": "Present"},
+      "transitions": [{"event": "OniTaiji.MarkCleared", "next": "IslandAltarMercyFarewell"}]
+    },
+    "IslandAltarMercyFarewell": {
+      "time": {"hour": 8, "minute": 0},
+      "bgm": {"mode": "Stop"},
+      "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present"},
+      "events": [{"trigger": "PhaseStart", "scenario": "SpiritFarewell", "delay": 0.75}],
+      "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "SpiritFarewell"}, "next": "IslandAltarMercyFarewellFade"}]
+    },
+    "IslandAltarMercyFarewellFade": {
+      "time": {"hour": 8, "minute": 0},
+      "bgm": {"mode": "Stop"},
+      "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present"},
+      "transitions": [{"event": "OniTaiji.SpiritDeparted", "next": "IslandAltarMercyFarewellEnd"}]
+    },
+    "IslandAltarMercyFarewellEnd": {
+      "time": {"hour": 8, "minute": 0},
+      "bgm": {"mode": "Stop"},
+      "npcs": {"Grandfather": "Present", "AltarMaster": "Present"}
     },
     "Arrival": {
       "npcs": {
