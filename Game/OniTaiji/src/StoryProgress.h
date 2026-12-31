@@ -55,6 +55,22 @@ public:
     void ClearThirdWave() { Advance(Checkpoint::Third); }
     void DefeatShadowOni() { Advance(Checkpoint::Boss); }
 
+    static constexpr int kDepartureDumplings{6};
+
+    // 第三幕の開始地点と、村を経由しないデバッグ開始で同じ進行を復元する。
+    void RestoreActThree()
+    {
+        RecordRiverMemory();
+        UnlockPeachPowers();
+        UnlockRevisits();
+        DefeatShadowOni();
+        for (const auto& guardian : kGuardians)
+        {
+            Purify(guardian.id);
+            Recruits().Recruit(guardian.id);
+        }
+    }
+
     void RestoreVillagePhase(std::string_view phase)
     {
         for (const auto& entry : kCheckpoints)

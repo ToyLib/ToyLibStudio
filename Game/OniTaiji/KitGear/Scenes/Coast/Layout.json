@@ -1,0 +1,22 @@
+{
+  "ground": [
+    {"model": "Definitions/Terrain/Coast.glb", "position": [0, 0, 0], "collision": true, "playArea": "None"}
+  ],
+  "playArea": {"min": [-17, -3.4], "max": [17, 22]},
+  "player": {"type": "Momotaro", "position": [0, 0, 17], "rotation": [0, 1, 0, 0], "onTop": true},
+  "companions": [
+    {"type": "InumaruCompanion", "targetId": "InumaruCompanion", "position": [-2, 0, 16], "onTop": true},
+    {"type": "HisuiCompanion", "targetId": "HisuiCompanion", "position": [0, 0, 19], "onTop": true},
+    {"type": "SarukichiCompanion", "targetId": "SarukichiCompanion", "position": [2, 0, 16], "onTop": true}
+  ],
+  "markers": [
+    {"id": "Pier", "position": [-10, 0, -2.5]},
+    {"id": "Horizon", "position": [3, 5, -49]}
+  ],
+  "staticObjects": [
+    {"type": "Object/CoastView", "targetId": "CoastView", "position": [0, 0, 0]},
+    {"type": "Object/CoastSurf", "targetId": "CoastSurf", "position": [0, 0, 0]},
+    {"type": "Object/CoastBoat", "targetId": "CoastBoat", "position": [-6.8, 0, -8.2], "onTop": false}
+  ],
+  "allowPause": true
+}

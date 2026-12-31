@@ -10,8 +10,8 @@
 |---|---|---|---:|---:|
 | BGM/Theme/MainTheme.ogg | MusMus-BGM-161.ogg | 共通テーマ（タイトル、プロローグ、エンディング） | −8.8 LUFS | 0.12 |
 | BGM/Field/Grassland.ogg | MusMus-BGM-065.ogg | 草原 | −8.8 LUFS | 0.12 |
-| BGM/Field/Onigashima.ogg | MusMus-BGM-038.ogg | 鬼ヶ島上陸から門前の第三陣撃破まで | −9.0 LUFS | 0.13 |
-| BGM/Field/Village.ogg | MusMus-BGM-081.ogg | 村への帰還から夕暮れの異変まで | −9.4 LUFS | 0.13 |
+| BGM/Field/Onigashima.ogg | MusMus-BGM-038.ogg | 鬼ヶ島上陸から門前の第三陣撃破まで、黒潮の浜 | −9.0 LUFS | 鬼ヶ島 0.13、浜 0.10 |
+| BGM/Field/Village.ogg | MusMus-BGM-081.ogg | 村への帰還から夕暮れの異変まで、第三幕の夜明けの村 | −9.4 LUFS | 0.13 |
 | BGM/Field/Snowfield.ogg | MusMus-BGM-112.ogg | 雪原 | −23.3 LUFS | 0.65 |
 | BGM/Field/Mountain.ogg | MusMus-BGM-031.ogg | 山岳 | −12.7 LUFS | 0.19 |
 | BGM/Event/Flashback.ogg | MusMus-BGM-157.ogg | 清流の桃、四人の誓い、黒い木札の回想（フェードイン0.8秒） | −12.9 LUFS | 0.20 |

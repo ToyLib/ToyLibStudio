@@ -1,0 +1,8 @@
+{
+  "initial": "Shore",
+  "phases": {
+    "Shore": {
+      "time": {"hour": 7, "minute": 0}
+    }
+  }
+}

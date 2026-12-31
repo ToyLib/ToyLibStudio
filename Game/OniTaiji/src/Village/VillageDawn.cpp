@@ -13,7 +13,7 @@ void VillageScene::ReceiveDumplings(bool restoring)
     {
         return;
     }
-    if (!bag || !bag->Add("Kibidango", 6))
+    if (!bag || !bag->Add("Kibidango", StoryProgress::kDepartureDumplings))
     {
         toy::LogError("Village: cannot give Kibidango");
         RequestChange("Title");
@@ -43,15 +43,7 @@ void VillageScene::RestoreDawn()
         RequestChange("Title");
         return;
     }
-    mProgress->RecordRiverMemory();
-    mProgress->UnlockPeachPowers();
-    mProgress->UnlockRevisits();
-    mProgress->DefeatShadowOni();
-    for (const auto& guardian : kGuardians)
-    {
-        mProgress->Purify(guardian.id);
-        mProgress->Recruits().Recruit(guardian.id);
-    }
+    mProgress->RestoreActThree();
     SetLanterns(3);
     ShowPillar(1.f);
     PlacedActor("OathStele").Resolve()->GetComponent<toy::MeshComponent>()->SetVisible(true);

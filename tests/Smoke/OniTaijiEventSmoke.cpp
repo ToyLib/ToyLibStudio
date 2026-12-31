@@ -155,7 +155,7 @@ int main(int argc, char** argv)
     bool selectorCalled = false;
     app.SetInitialSceneSelector([&](const GameFlow& available) {
         CHECK((available.RegisteredSceneIDs() == std::vector<std::string>{
-            "Title", "Prologue", "Field", "Snow", "Mountain", "Onigashima", "Ending", "Village", "River"}));
+            "Title", "Prologue", "Field", "Snow", "Mountain", "Onigashima", "Ending", "Village", "River", "Coast"}));
         CHECK(available.HasScene("Title") && available.HasScene("Prologue"));
         CHECK(available.HasScene("Field") && available.HasScene("Snow"));
         CHECK(!available.HasScene("Story") && !available.HasScene("FieldGround"));
@@ -293,7 +293,7 @@ int main(int argc, char** argv)
     {
         const DefinitionPaths project(assets);
         int count{};
-        for (const std::string id : {"Village", "River", "Mountain", "Snow", "Field", "Onigashima", "Ending", "Prologue"})
+        for (const std::string id : {"Coast", "Village", "River", "Mountain", "Snow", "Field", "Onigashima", "Ending", "Prologue"})
         {
             PhaseFile file;
             file.Open(project, project.Source(DefinitionPaths::ScenePath(id, DefinitionPaths::SceneFile::Layout)).parent_path());
@@ -380,6 +380,12 @@ int main(int argc, char** argv)
                         }
                         CHECK(scene->Phases().Current() == (phase == "Unseal" ? "Stele" : "AfterOath"));
                     }
+                }
+                if (id == "Coast")
+                {
+                    CHECK(app.Items().Count("Peach") == 3 && app.Items().Count("Kibidango") == 6);
+                    CHECK(app.Progress().AllPurified() && app.Progress().ShadowOniDefeated());
+                    CHECK(scene->PartyMembers().size() == 4 && scene->PlacedActor("CoastBoat").Resolve());
                 }
                 if (id == "Onigashima")
                 {
@@ -1048,12 +1054,36 @@ int main(int argc, char** argv)
         {
             CHECK(member.Resolve() && member.Resolve()->GetPosition().z > 8.f);
         }
-        for (int i = 0; i < 240 && flow.CurrentRegisteredID() != "Title"; ++i)
+        for (int i = 0; i < 240 && flow.CurrentRegisteredID() != "Coast"; ++i)
         {
             step();
         }
         ready();
-        CHECK(flow.CurrentRegisteredID() == "Title" && !app.Items().Count("Kibidango"));
+        CHECK(flow.CurrentRegisteredID() == "Coast");
+        auto* coast = flow.CurrentScene();
+        CHECK(!coast->LayoutBlocked() && coast->Phases().Current() == "Shore" && coast->AllowsPause());
+        CHECK(coast->PartyMembers().size() == 4 && app.Items().Count("Kibidango") == 6);
+        CHECK(app.Items().Count("Peach") == 3 && app.Progress().AllPurified());
+        for (const auto& guardian : onitaiji::kGuardians)
+        {
+            CHECK(coast->PlacedPrefab(guardian.companion).Resolve());
+        }
+        auto* boat = coast->PlacedActor("CoastBoat").Resolve();
+        auto* surf = coast->PlacedActor("CoastSurf").Resolve();
+        CHECK(boat && surf);
+        const float y = boat->GetPosition().y;
+        const float z = surf->GetPosition().z;
+        hero = dynamic_cast<Character*>(coast->PartyMembers().front().Resolve());
+        CHECK(hero && coast->FindMarker("Pier"));
+        const auto pier = coast->FindMarker("Pier")->position;
+        for (int i = 0; i < 100; ++i)
+        {
+            hero->WalkToward(pier, 7.f, stepTime);
+            step();
+        }
+        CHECK(hero->IsGrounded() && (hero->GetPosition() - pier).Length() < 1.f);
+        CHECK(boat->GetPosition().y != y && surf->GetPosition().z != z);
+        CHECK(coast->Hud().Text("Objective")->GetText().find("犬丸") != std::string::npos);
         app.Shutdown();
         fs::remove_all(temp);
         std::cout << "Village dawn departure passed" << std::endl;

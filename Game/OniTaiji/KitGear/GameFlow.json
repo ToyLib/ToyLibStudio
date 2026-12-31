@@ -80,7 +80,7 @@
     },
     "Village": {
       "routes": [
-        {"event": "Phase.ScreenFinished", "filter": {"phaseId": "VillageDeparture"}, "target": "Title"},
+        {"event": "Phase.ScreenFinished", "filter": {"phaseId": "VillageDeparture"}, "target": "Coast"},
         {"event": "Phase.ScreenFinished", "filter": {"phaseId": "ActEnd"}, "target": "Title"},
         {"event": "OniTaiji.GoField", "target": "Field"},
         {"event": "OniTaiji.GoSnow", "target": "Snow"},
@@ -90,6 +90,13 @@
       ],
       "x": 305.0,
       "y": 220.0
+    },
+    "Coast": {
+      "routes": [
+        {"event": "OniTaiji.PlayerSpawnFailed", "target": "Title"}
+      ],
+      "x": 790.0,
+      "y": 325.0
     },
     "Title": {
       "routes": [

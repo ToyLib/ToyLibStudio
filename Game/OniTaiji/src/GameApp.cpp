@@ -9,6 +9,7 @@
 #include "Field/MountainScene.h"
 #include "Village/VillageScene.h"
 #include "Field/RiverScene.h"
+#include "Field/CoastScene.h"
 #include "TitleScene.h"
 #include "StoryScene.h"
 #include "KitCharacter/Combat/Health.h"
@@ -150,6 +151,10 @@ std::string Application::ConfigureGame(toy::kit::GameFlow& flow)
     flow.RegisterScene(onitaiji::RiverScene::SceneID, [items = session.inventory, progress = session.progress]
     {
         return std::make_unique<onitaiji::RiverScene>(items, progress);
+    });
+    flow.RegisterScene(onitaiji::CoastScene::SceneID, [items = session.inventory, progress = session.progress]
+    {
+        return std::make_unique<onitaiji::CoastScene>(items, progress);
     });
     SetDefaultFlowScene<onitaiji::FieldScene>(session.inventory, session.progress);
 

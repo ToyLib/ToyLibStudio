@@ -63,7 +63,7 @@ def save(name,folder='Objects'):
     mesh=bpy.data.meshes.new(name)
     bm.to_mesh(mesh)
     bm.clear()
-    if smooth_parts or name == 'VillageView' or name.startswith('River'):
+    if smooth_parts or name == 'VillageView' or name.startswith(('River', 'Coast')):
         mesh.update()
         # 書き出す各コーナーの法線が単位長で、面の表側を向いていることを確認する。
         normals = mesh.corner_normals
