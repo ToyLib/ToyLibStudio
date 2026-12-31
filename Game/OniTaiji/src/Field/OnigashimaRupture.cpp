@@ -55,6 +55,13 @@ bool OnigashimaScene::PrepareRupture()
     {
         return false;
     }
+    auto* core = PlacedActor("CalamityCore").Resolve();
+    if (!core || !core->GetComponent<toy::MeshComponent>())
+    {
+        return false;
+    }
+    mCoreStart = mCalamityLanding + Vector3(0, 3, 0);
+    core->GetComponent<toy::MeshComponent>()->SetVisible(false);
     mSealOrigin = seal->GetPosition();
     seal->GetComponent<toy::MeshComponent>()->SetVisible(!risen);
     bonds->GetComponent<toy::MeshComponent>()->SetVisible(IsThirdAct(phase) && !risen);
@@ -246,7 +253,8 @@ void OnigashimaScene::UpdateCalamity(float dt)
 bool OnigashimaScene::IsCalamityPhase(std::string_view phase)
 {
     return phase == "IslandAltarCalamity" || phase == "IslandAltarBattle" ||
-        phase == "IslandAltarTransform" || phase == "IslandAltarAwakened";
+        phase == "IslandAltarTransform" || phase == "IslandAltarAwakened" ||
+        phase.starts_with("IslandAltarCore");
 }
 
 void OnigashimaScene::UpdateTransformation(float dt)

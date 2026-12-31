@@ -406,13 +406,14 @@ int main(int argc, char** argv)
                     const bool altar = phase.starts_with("IslandAltar");
                     CHECK(scene->PlacedActor("OniAltar").Resolve()->GetComponent<toy::MeshComponent>()->IsVisible() == thirdAct);
                     CHECK(bool(scene->PlacedPrefab("Grandfather").Resolve()) == (altar || phase == "IslandGateOpen"));
+                    const bool corePhase = phase.starts_with("IslandAltarCore");
                     CHECK(bool(scene->PlacedPrefab("AltarMaster").Resolve()) ==
                           (phase == "IslandAltarReveal" || phase == "IslandAltarConfrontation" ||
                            phase == "IslandAltarPromise" || phase == "IslandAltarTruth" ||
                            phase == "IslandAltarRupture" || phase == "IslandAltarCalamity" || phase == "IslandAltarBattle" ||
-                           phase == "IslandAltarTransform" || phase == "IslandAltarAwakened"));
+                           phase == "IslandAltarTransform" || phase == "IslandAltarAwakened" || corePhase));
                     const bool risen = phase == "IslandAltarCalamity" || phase == "IslandAltarBattle" ||
-                        phase == "IslandAltarTransform" || phase == "IslandAltarAwakened";
+                        phase == "IslandAltarTransform" || phase == "IslandAltarAwakened" || corePhase;
                     CHECK(bool(scene->PlacedPrefab("UnfoldingCalamity").Resolve()) == (phase == "IslandAltarTransform"));
                     CHECK(scene->PlacedActor("AltarBonds").Resolve()->GetComponent<toy::MeshComponent>()->IsVisible() ==
                           (thirdAct && !risen));
@@ -431,13 +432,15 @@ int main(int argc, char** argv)
                     }
                     if (phase.starts_with("IslandGate") || altar)
                     {
-                        const bool opening = phase == "IslandGateOpening";
-                        const bool purify = phase == "IslandGatePurify";
+                        const bool opening = phase == "IslandGateOpening" || phase == "IslandAltarCoreCleansing";
+                        const bool purify = phase == "IslandGatePurify" || phase == "IslandAltarCorePurify";
                         auto shown = [&](const char* id)
                         {
                             return scene->PlacedActor(id).Resolve()->GetComponent<toy::MeshComponent>()->IsVisible();
                         };
-                        CHECK(shown("GateLife") == (phase == "IslandGateMemory" || purify || opening));
+                        CHECK(shown("CalamityCore") == (corePhase && phase != "IslandAltarCorePurified"));
+                        CHECK(shown("GateLife") == (phase == "IslandGateMemory" ||
+                              phase == "IslandAltarCoreMemory" || purify || opening));
                         CHECK(shown("GateMemory") == (purify || opening));
                         CHECK(shown("GatePurify") == opening);
                         CHECK(shown("OniGate") == marked);
@@ -1576,9 +1579,42 @@ int main(int argc, char** argv)
         CHECK(wingWarning && beamWarning && shards.size() == 6);
         CHECK(beamHit && island->Phases().Current() == "IslandAltarAwakened");
         CHECK((hero->GetStatus()->hp < beforeBeam) == (mode == "--dawn"));
+        awakened->ReceiveHit({{"damage", 10000}});
+        step();
+        step();
+        CHECK(island->Phases().Current() == "IslandAltarCoreExpose" && !island->AllowsPause());
+        CHECK(!gauge->IsVisible() && visible("CalamityCore") && app.GetCameraManager()->HasTemporaryView());
+        for (int i = 0; i < 85; ++i)
+        {
+            step();
+        }
+        CHECK(island->Phases().Current() == "IslandAltarCoreLife" && island->AllowsPause());
+        CHECK(enemies().empty() && !app.GetCameraManager()->HasTemporaryView());
+        const auto core = island->PlacedActor("CalamityCore").Resolve()->GetPosition();
+        hero->SetPosition(Vector3(0, 0, 8));
+        peach(toy::Button::DPadLeft);
+        CHECK(island->Phases().Current() == "IslandAltarCoreLife" && !visible("GateLife"));
+        approach(core, [&] { return (hero->GetPosition() - core).Length() < 4.5f; });
+        peach(toy::Button::DPadRight);
+        CHECK(island->Phases().Current() == "IslandAltarCoreLife");
+        peach(toy::Button::DPadLeft);
+        CHECK(island->Phases().Current() == "IslandAltarCoreMemory" && visible("GateLife"));
+        peach(toy::Button::DPadUp);
+        CHECK(island->Phases().Current() == "IslandAltarCorePurify" && visible("GateMemory"));
+        peach(toy::Button::DPadRight);
+        CHECK(island->Phases().Current() == "IslandAltarCoreCleansing" && visible("GatePurify"));
+        CHECK(!island->AllowsPause() && app.GetCameraManager()->HasTemporaryView());
+        for (int i = 0; i < 90; ++i)
+        {
+            step();
+        }
+        CHECK(island->Phases().Current() == "IslandAltarCorePurified" && island->AllowsPause());
+        CHECK(!visible("CalamityCore") && !app.GetCameraManager()->HasTemporaryView());
+        CHECK(!visible("GateLife") && !visible("GateMemory") && !visible("GatePurify"));
+        CHECK(app.Items().Count("Peach") == 3 && enemies().empty());
         app.Shutdown();
         fs::remove_all(temp);
-        std::cout << "Village dawn, coast departure and calamity transformation passed" << std::endl;
+        std::cout << "Village dawn, coast departure and core purification passed" << std::endl;
         return 0;
     }
     if (invalidVillage)

@@ -17,7 +17,8 @@ bool AltarCut(std::string_view phase)
 {
     return phase == "IslandAltarCaptive" || phase == "IslandAltarReveal" ||
         phase == "IslandAltarSilence" || phase == "IslandAltarPromise" || phase == "IslandAltarRupture" ||
-        phase == "IslandAltarCalamity" || phase == "IslandAltarTransform";
+        phase == "IslandAltarCalamity" || phase == "IslandAltarTransform" ||
+        phase == "IslandAltarCoreExpose" || phase == "IslandAltarCoreCleansing";
 }
 
 bool InsideGate(std::string_view phase)
@@ -438,6 +439,13 @@ void OnigashimaScene::SpawnCharacters()
         OnEnemySpawned("CalamityAwakened", [this](Character& boss)
         {
             mAwakened = boss.GetTargetHandle();
+            boss.OnDamaged().Connect([this, &boss](const DamageEvent& hit)
+            {
+                if (hit.remainingHp == 0)
+                {
+                    mCoreStart = boss.GetPosition() + Vector3(0, 2.9f, 0) + boss.GetForward() * 2.f;
+                }
+            });
             boss.SetInt("hp", boss.GetStatus()->maxHp / 2);
             TrackBoss(boss);
             BindBossGauge("IslandAltarAwakened", "災い・第二形態");

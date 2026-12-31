@@ -22,6 +22,10 @@ bool OnigashimaScene::IsBattlePhase() const
 FieldScene::PeachSlots OnigashimaScene::PhasePeaches() const
 {
     const auto& phase = Phases().Current();
+    if (phase.starts_with("IslandAltarCore"))
+    {
+        return {phase == "IslandAltarCoreLife", phase == "IslandAltarCoreMemory", phase == "IslandAltarCorePurify"};
+    }
     return {(IsThirdAct(phase) && IsBattlePhase()) || phase == "IslandGateLife",
             phase == "IslandGateMemory", phase == "IslandGatePurify"};
 }
@@ -29,6 +33,10 @@ FieldScene::PeachSlots OnigashimaScene::PhasePeaches() const
 std::string OnigashimaScene::TrailObjective() const
 {
     const auto& phase = Phases().Current();
+    if (phase.starts_with("IslandAltarCore"))
+    {
+        return CoreObjective();
+    }
     if (phase == "Landing")
     {
         return mLandingTime < 3.f ? "翡翠「浜に鬼の姿はないわ。今のうちに！」" :
@@ -143,6 +151,11 @@ void OnigashimaScene::UpdateIslandTrail(float dt)
         {
             return;
         }
+    }
+    if (phase.starts_with("IslandAltarCore"))
+    {
+        UpdateCore(dt);
+        return;
     }
     if (phase == "IslandAltarTransform")
     {

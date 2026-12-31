@@ -16,15 +16,15 @@ const std::array kColors{Vector3(.26f, 1.f, .38f), Vector3(.42f, .78f, 1.f), Vec
 
 size_t ChargedPeaches(std::string_view phase)
 {
-    if (phase == "IslandGateMemory")
+    if (phase == "IslandGateMemory" || phase == "IslandAltarCoreMemory")
     {
         return 1;
     }
-    if (phase == "IslandGatePurify")
+    if (phase == "IslandGatePurify" || phase == "IslandAltarCorePurify")
     {
         return 2;
     }
-    return phase == "IslandGateOpening" ? 3 : 0;
+    return phase == "IslandGateOpening" || phase == "IslandAltarCoreCleansing" ? 3 : 0;
 }
 }
 
@@ -99,14 +99,15 @@ std::string OnigashimaScene::GateObjective() const
 void OnigashimaScene::UsePeach(const toy::InputState& input)
 {
     const auto& phase = Phases().Current();
-    if (!phase.starts_with("IslandGate"))
+    const bool core = phase.starts_with("IslandAltarCore");
+    if (!core && !phase.starts_with("IslandGate"))
     {
         FieldScene::UsePeach(input);
         return;
     }
-    // 儀式では生命を門に注ぐ。仲間が全快していても発動する。
+    // 儀式では生命を門や核に注ぐ。仲間が全快していても発動する。
     const auto index = ChargedPeaches(phase);
-    if (index >= kPeachCommands.size() || !NearIslandGate() ||
+    if (index >= kPeachCommands.size() || !(core ? NearCore() : NearIslandGate()) ||
         !PeachPressed(input, kPeachCommands[index].button))
     {
         return;
@@ -115,7 +116,20 @@ void OnigashimaScene::UsePeach(const toy::InputState& input)
     peach->GetComponent<toy::MeshComponent>()->SetVisible(true);
     PlayParticle(kEffects[index], peach->GetPosition());
     kPeachCommands[index].cue.Play(GetApp());
-    EmitSignal("OniTaiji.GatePeach");
+    EmitSignal(core ? "OniTaiji.CorePeach" : "OniTaiji.GatePeach");
+}
+
+// 鬼門で使った三つの桃を核の周囲に展開し、最後に中心へ集める。
+void OnigashimaScene::UpdateCorePeaches(const Vector3& center, float merge)
+{
+    const auto count = ChargedPeaches(Phases().Current());
+    const auto spin = Quaternion(Vector3::UnitZ, 2.f * Math::Pi * merge * merge);
+    for (size_t i = 0; i < kPeaches.size(); ++i)
+    {
+        auto* peach = PlacedActor(kPeaches[i]).Resolve();
+        peach->SetPosition(center + Vector3::Transform(kOffsets[i], spin) * (1.f - merge));
+        peach->GetComponent<toy::MeshComponent>()->SetVisible(i < count && merge < 1.f);
+    }
 }
 
 void OnigashimaScene::UpdateIslandGate(float dt)

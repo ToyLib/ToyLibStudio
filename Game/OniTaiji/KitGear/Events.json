@@ -1,5 +1,8 @@
 {
   "events": [
+    { "name": "OniTaiji.CoreExposed", "description": "災いの胸から赤い核が露出した", "scope": "Phase" },
+    { "name": "OniTaiji.CorePeach", "description": "災いの核に桃の力を注いだ", "scope": "Phase" },
+    { "name": "OniTaiji.CorePurified", "description": "三つの桃で災いの核を浄化した", "scope": "Phase" },
     { "name": "OniTaiji.CalamityHalf", "description": "災いの体力が半分になった", "scope": "Phase" },
     { "name": "OniTaiji.WingsOpen", "description": "災いが六枚の翼を広げた", "scope": "Phase" },
     { "name": "OniTaiji.CalamityLanded", "description": "災いが祭壇を越えて襲いかかる", "scope": "Phase" },

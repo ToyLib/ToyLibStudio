@@ -23,6 +23,13 @@ private:
     void UpdateCalamity(float dt);
     static bool IsCalamityPhase(std::string_view phase);
     void UpdateTransformation(float dt);
+    bool NearCore() const;
+    void UpdateCore(float dt);
+    void UpdateCorePeaches(const Vector3& center, float merge);
+    std::string CoreObjective() const;
+    Vector3 mCoreStart{};
+    float mExposeTime{};
+    float mCleanseTime{};
     toy::kit::TargetHandle mAwakened;
     float mTransformTime{};
     int mUnfurlClip{};

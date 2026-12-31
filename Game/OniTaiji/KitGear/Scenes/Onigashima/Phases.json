@@ -129,7 +129,44 @@
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/ActBoss.ogg", "volume": 0.16, "fadeInSec": 0.35},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present"},
-      "spawners": {"CalamityAwakened": "Once"}
+      "spawners": {"CalamityAwakened": "Once"},
+      "transitions": [{"event": "Character.Died", "filter": {"role": "Enemy"},
+        "spawner": "CalamityAwakened", "objective": "CalamityAwakened", "next": "IslandAltarCoreExpose"}]
+    },
+    "IslandAltarCoreExpose": {
+      "time": {"hour": 8, "minute": 0},
+      "bgm": {"mode": "Stop"},
+      "npcs": {"Grandfather": "Present", "AltarMaster": "Present"},
+      "transitions": [{"event": "OniTaiji.CoreExposed", "next": "IslandAltarCoreLife"}]
+    },
+    "IslandAltarCoreLife": {
+      "time": {"hour": 8, "minute": 0},
+      "bgm": {"mode": "Stop"},
+      "npcs": {"Grandfather": "Present", "AltarMaster": "Present"},
+      "transitions": [{"event": "OniTaiji.CorePeach", "next": "IslandAltarCoreMemory"}]
+    },
+    "IslandAltarCoreMemory": {
+      "time": {"hour": 8, "minute": 0},
+      "bgm": {"mode": "Stop"},
+      "npcs": {"Grandfather": "Present", "AltarMaster": "Present"},
+      "transitions": [{"event": "OniTaiji.CorePeach", "next": "IslandAltarCorePurify"}]
+    },
+    "IslandAltarCorePurify": {
+      "time": {"hour": 8, "minute": 0},
+      "bgm": {"mode": "Stop"},
+      "npcs": {"Grandfather": "Present", "AltarMaster": "Present"},
+      "transitions": [{"event": "OniTaiji.CorePeach", "next": "IslandAltarCoreCleansing"}]
+    },
+    "IslandAltarCoreCleansing": {
+      "time": {"hour": 8, "minute": 0},
+      "bgm": {"mode": "Stop"},
+      "npcs": {"Grandfather": "Present", "AltarMaster": "Present"},
+      "transitions": [{"event": "OniTaiji.CorePurified", "next": "IslandAltarCorePurified"}]
+    },
+    "IslandAltarCorePurified": {
+      "time": {"hour": 8, "minute": 0},
+      "bgm": {"mode": "Stop"},
+      "npcs": {"Grandfather": "Present", "AltarMaster": "Present"}
     },
     "Arrival": {
       "npcs": {
