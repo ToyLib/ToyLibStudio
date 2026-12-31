@@ -184,8 +184,24 @@ void OnigashimaScene::UpdateLanding(float dt)
     }
 }
 
+bool OnigashimaScene::BeginIslandCut()
+{
+    if (mCutPhase == Phases().Current())
+    {
+        return false;
+    }
+    mIslandCut.Reset();
+    mCutPhase = Phases().Current();
+    return true;
+}
+
 void OnigashimaScene::UnloadScene()
 {
+    mIslandCut.Reset();
+    mCutPhase.clear();
+    mChoiceReady = false;
+    mSpiritReady = false;
+    mMarkReady = false;
     mClones.Reset();
     mTransformation.Reset();
     mShadowRise.Reset();

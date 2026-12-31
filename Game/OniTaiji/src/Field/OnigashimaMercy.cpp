@@ -42,7 +42,11 @@ void OnigashimaScene::UpdateFarewell(float dt)
         return;
     }
     auto* camera = GetApp()->GetCameraManager();
-    if (!mIslandView && Dialogue() && !Dialogue()->IsPlaying())
+    const bool fading = phase == "IslandAltarMercyFarewellFade";
+    const bool entered = BeginIslandCut();
+    const auto& cut = mDirection.cuts.at(gone ? "FarewellEnd" : fading ? "FarewellFade" : "Farewell");
+    const bool direct = !mIslandView;
+    if (entered && direct && Dialogue() && !Dialogue()->IsPlaying())
     {
         // 二人を映すカメラより後ろへ桃太郎と三獣を下げる。
         AssembleOnTrail();
@@ -61,56 +65,57 @@ void OnigashimaScene::UpdateFarewell(float dt)
             spirit->SetPosition(mSpiritOrigin);
             toy::kit::FaceTowardPointXZ(*spirit, left);
         }
-        const auto focus = left + (gone ? Vector3(.45f, 1.75f, 0) : Vector3(2, 1.85f, 0));
-        const auto eye = focus + (gone ? Vector3(2, .35f, 4) : Vector3(0, .75f, 7));
-        mIslandView = camera->BeginTemporaryView(eye, focus, .65f);
     }
     auto* hero = mPlayer->GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>();
     HoldPose(*hero, "Armature_RPG|sheathe", 1.92f);
-    if (!mIslandView)
+    if (entered)
     {
-        return;
-    }
-    camera->UpdateTemporaryView(mIslandView, dt);
-    if (gone)
-    {
-        mFarewellTime += dt;
-        if (mFarewellTime >= 3.6f)
+        const auto focus = master->GetPosition() + (gone ? Vector3(.45f, 1.75f, 0) : Vector3(2, 1.85f, 0));
+        auto shot = cut.shots.front();
+        if (gone && direct)
         {
-            HoldCutsceneView(mIslandView);
-            EmitSignal("OniTaiji.OfferDumpling");
+            shot.blend = .65f;
         }
-        return;
-    }
-    if (phase != "IslandAltarMercyFarewellFade")
-    {
-        UpdateSpirit(dt);
-        return;
-    }
-
-    const float before = mFarewellTime;
-    mFarewellTime += dt;
-    const float t = std::clamp((mFarewellTime - .6f) / 3.6f, 0.f, 1.f);
-    const float fade = t * t * (3.f - 2.f * t);
-    UpdateSpirit(dt, 1.f - fade);
-    const auto light = mSpiritOrigin + Vector3(0, 1.6f + 2.f * fade, 0);
-    if (before < .6f && mFarewellTime >= .6f)
-    {
-        sound::kGlow.Play(GetApp());
-    }
-    for (float beat : {.6f, 1.4f, 2.2f, 3.f, 3.8f})
-    {
-        if (before < beat && mFarewellTime >= beat)
+        StageShot(mIslandCut, shot, focus);
+        if (fading)
         {
-            PlayParticle("PeachLife", light, .8f - .55f * fade);
+            const float glow = cut.cues.at("Glow");
+            const float length = cut.cues.at("Fade") - glow;
+            mIslandCut.Wait(glow).Do([this]() { sound::kGlow.Play(GetApp()); });
+            for (int i = 0; i < 5; ++i)
+            {
+                const float t = i * .8f / length;
+                const float fade = t * t * (3.f - 2.f * t);
+                mIslandCut.Do([this, fade]()
+                {
+                    PlayParticle("PeachLife", mSpiritOrigin + Vector3(0, 1.6f + 2.f * fade, 0), .8f - .55f * fade);
+                });
+                if (i < 4)
+                {
+                    mIslandCut.Wait(.8f);
+                }
+            }
+            mIslandCut.Wait(shot.duration - glow - 3.2f);
+        }
+        else
+        {
+            mIslandCut.Wait(shot.duration);
+            if (gone)
+            {
+                mIslandCut.HoldView();
+            }
         }
     }
-    if (mFarewellTime >= 4.6f)
+    const bool finished = mIslandCut.Update(dt, *camera, mIslandView);
+    if (!gone)
     {
-        const auto focus = master->GetPosition() + Vector3(.45f, 1.75f, 0);
-        camera->RetargetTemporaryView(mIslandView, focus + Vector3(2, .35f, 4), focus, 1.6f);
-        mFarewellTime = 0.f;
-        EmitSignal("OniTaiji.SpiritDeparted");
+        const float glow = fading ? cut.cues.at("Glow") : 0.f;
+        const float t = fading ? std::clamp((mIslandCut.Elapsed() - glow) / (cut.cues.at("Fade") - glow), 0.f, 1.f) : 0.f;
+        UpdateSpirit(dt, 1.f - t * t * (3.f - 2.f * t));
+    }
+    if (finished && (gone || fading))
+    {
+        EmitSignal(gone ? "OniTaiji.OfferDumpling" : "OniTaiji.SpiritDeparted");
     }
 }
 
@@ -126,12 +131,13 @@ void OnigashimaScene::UpdateDumpling(float dt)
     const bool home = Phases().Current() == "IslandAltarMercyFarewellHome";
     auto* hero = mPlayer->GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>();
     HoldPose(*hero, "Armature_RPG|sheathe", 1.92f);
-    if ((Dialogue() && Dialogue()->IsPlaying()) || (!home && mDumplingTime > 0.f && !mIslandView))
+    if (Dialogue() && Dialogue()->IsPlaying())
     {
         return;
     }
     auto* camera = GetApp()->GetCameraManager();
-    if (!mIslandView)
+    const auto& cut = mDirection.cuts.at(home ? "FarewellHome" : "FarewellGift");
+    if (BeginIslandCut())
     {
         ApplyNameBoardDistance({.maxDistance = 1.f});
         PlacedActor("HandMark").Resolve()->GetComponent<toy::MeshComponent>()->SetVisible(false);
@@ -154,10 +160,11 @@ void OnigashimaScene::UpdateDumpling(float dt)
         place(PlacedPrefab("SarukichiCompanion").Resolve(), -2.8f, 1.5f);
         place(PlacedPrefab("HisuiCompanion").Resolve(), 3.4f, -1);
         const auto focus = center + Vector3(0, 1.5f, 0);
+        StageShot(mIslandCut, cut.shots.front(), focus);
         if (home)
         {
             mProgress->ReturnFromIsland();
-            mIslandView = camera->BeginTemporaryView(focus + Vector3(0, 3, 10), focus, .5f);
+            mIslandCut.Wait(cut.Duration());
         }
         else
         {
@@ -168,18 +175,27 @@ void OnigashimaScene::UpdateDumpling(float dt)
             sweet->SetColor(Vector3(1.f, .83f, .42f));
             sweet->SetDrawMode(toy::PrimitiveDrawMode::Unlit);
             master->PlayAnimationOnce(mInspectArm, mMasterIdle);
-            mIslandView = camera->BeginTemporaryView(focus + Vector3(0, .35f, 3.8f), focus, .4f);
+            const float receive = cut.cues.at("Receive");
+            mIslandCut.Wait(receive).Do([this, sweet]()
+            {
+                if (!bag || !bag->Remove("Kibidango"))
+                {
+                    RequestChange("Title");
+                    return;
+                }
+                sound::kGet.Play(GetApp());
+                sweet->SetVisible(false);
+            }).Wait(cut.Duration() - receive);
         }
     }
-    camera->UpdateTemporaryView(mIslandView, dt);
-    if (home)
+    mIslandCut.Update(dt, *camera, mIslandView);
+    if (home || mIslandCut.Elapsed() >= cut.cues.at("Receive"))
     {
         return;
     }
     auto* item = mDumpling.Resolve();
-    const float before = mDumplingTime;
-    mDumplingTime += dt;
-    const float t = std::clamp((mDumplingTime - .5f) / 1.2f, 0.f, 1.f);
+    const float pass = cut.cues.at("Pass");
+    const float t = std::clamp((mIslandCut.Elapsed() - pass) / (cut.cues.at("Receive") - pass), 0.f, 1.f);
     Matrix4 joint;
     const auto from = hero->BoneWorld("hand_L", joint) ? Vector3::Transform(Vector3::Zero, joint) :
         mPlayer->GetPosition() + Vector3(0, 1.35f, 0);
@@ -189,16 +205,6 @@ void OnigashimaScene::UpdateDumpling(float dt)
         Vector3::Transform(Vector3(.12f, -.385f, .09f), joint) :
         master->GetPosition() + Vector3(.45f, 1.55f, .22f);
     item->SetPosition(Vector3::Lerp(from, to, t * t * (3.f - 2.f * t)) + Vector3(0, t * (1.f - t), 0));
-    if (before < 1.7f && mDumplingTime >= 1.7f)
-    {
-        if (!bag || !bag->Remove("Kibidango"))
-        {
-            RequestChange("Title");
-            return;
-        }
-        sound::kGet.Play(GetApp());
-        item->GetComponent<toy::PrimitiveComponent>()->SetVisible(false);
-    }
 }
 
 void OnigashimaScene::UpdateMercy(float dt)
@@ -214,7 +220,7 @@ void OnigashimaScene::UpdateMercy(float dt)
         return;
     }
     UpdateSpirit(dt);
-    if (mReleaseTime < 4.f)
+    if (mCutPhase != "IslandAltarMercyRelease" || mIslandCut.Elapsed() < mDirection.cuts.at("MercyRelease").cues.at("Clear"))
     {
         UpdateHandMark(dt);
     }
@@ -240,7 +246,10 @@ void OnigashimaScene::UpdateMercy(float dt)
         HoldPose(*hero, "Armature_RPG|sheathe", kSheathed);
         return;
     }
-    if (!mIslandView)
+    const bool entered = BeginIslandCut();
+    const bool release = phase == "IslandAltarMercyRelease";
+    const bool sheathe = phase == "IslandAltarMercySheathe";
+    if (entered && !mIslandView)
     {
         mPlayer->CancelAttack();
         mPlayer->ReleaseTarget();
@@ -266,71 +275,87 @@ void OnigashimaScene::UpdateMercy(float dt)
         toy::kit::FaceTowardPointXZ(*shadow, mPlayer->GetPosition());
         mShadowOrigin = shadow->GetPosition();
         PlaceSpectators();
-        const auto focus = mCalamityLanding + Vector3(0, 1.85f, 6);
-        mIslandView = camera->BeginTemporaryView(focus + Vector3(6.8f, .6f, -.6f), focus, raising ? .75f : 0.f);
     }
-    camera->UpdateTemporaryView(mIslandView, dt);
-    constexpr float kRaiseDuration = 1.8f;
-    mRaiseTime = raising ? std::min(kRaiseDuration, mRaiseTime + dt) : kRaiseDuration;
-    HoldPose(*dark, "Armature_RPG|dead", std::min(.4f, mRaiseTime * .5f));
-    if (phase == "IslandAltarMercyRelease")
+    const auto& raise = mDirection.cuts.at("MercyRaise");
+    if (entered)
     {
-        if (mReleaseTime == 0.f)
+        const auto focus = mCalamityLanding + Vector3(0, 1.85f, 6);
+        if (release)
         {
+            const auto& cut = mDirection.cuts.at("MercyRelease");
+            const auto& first = cut.shots.at(0);
+            const auto& hand = cut.shots.at(1);
+            const auto& last = cut.shots.at(2);
+            const float clear = cut.cues.at("Clear");
+            const auto home = mPlayer->GetPosition();
             mPlayer->SetDialogueMotionEnabled(false);
             shadow->SetDialogueMotionEnabled(false);
-        }
-        // F9 で直接開始しても、刀を納めた姿から影を迎える。
-        HoldPose(*hero, "Armature_RPG|sheathe", kSheathed);
-        const float before = mReleaseTime;
-        mReleaseTime += dt;
-        const auto home = mPlayer->GetPosition();
-        const float t = std::clamp((mReleaseTime - .45f) / 1.8f, 0.f, 1.f);
-        const float ease = t * t * (3.f - 2.f * t);
-        shadow->SetPosition(Vector3::Lerp(mShadowOrigin, home, ease));
-        dark->SetOpacity(1.f - ease);
-        if (before == 0.f)
-        {
             sound::kResonance.Play(GetApp());
             dark->SetContourColor(Vector3(1.f, .72f, .35f));
+            StageShot(mIslandCut, first, focus);
+            mIslandCut.Wait(first.duration).Do([this, shadow, home, hand]()
+            {
+                shadow->SetVisible(false);
+                PlayParticle("PeachLife", home + Vector3(0, 1.55f, 0), .6f);
+                // 刀を納めた後の手の位置はカット開始時に取得する。
+                const auto palm = PlacedActor("HandMark").Resolve()->GetPosition();
+                GetApp()->GetCameraManager()->RetargetTemporaryView(mIslandView, palm + ShotOffset(hand.eye),
+                    palm + ShotOffset(hand.target), hand.blend);
+            }).Wait(clear - first.duration).Do([this]()
+            {
+                auto* mark = PlacedActor("HandMark").Resolve();
+                mark->GetComponent<toy::MeshComponent>()->SetVisible(false);
+                sound::kGlow.Play(GetApp());
+                PlayParticle("PeachLife", mark->GetPosition(), .28f);
+            }).Wait(first.duration + hand.duration - clear);
+            StageShot(mIslandCut, last, home + Vector3(0, 1.65f, 0));
+            mIslandCut.Wait(last.duration).HoldView();
         }
-        if (before < 2.25f && mReleaseTime >= 2.25f)
+        else
         {
-            shadow->SetVisible(false);
-            PlayParticle("PeachLife", home + Vector3(0, 1.55f, 0), .6f);
-            auto* mark = PlacedActor("HandMark").Resolve();
-            const auto palm = mark->GetPosition();
-            camera->RetargetTemporaryView(mIslandView, palm + Vector3(.6f, .5f, -2.5f), palm, .65f);
+            auto shot = mDirection.cuts.at(sheathe ? "MercySheathe" : "MercyRaise").shots.front();
+            if (!raising)
+            {
+                shot.blend = 0.f;
+            }
+            if (!mIslandView)
+            {
+                StageShot(mIslandCut, shot, focus);
+            }
+            // 選択中は刀を止め、ProcessInput の A 入力だけで次へ進む。
+            if (raising || sheathe)
+            {
+                mIslandCut.Wait(shot.duration);
+            }
         }
-        if (before < 4.f && mReleaseTime >= 4.f)
-        {
-            auto* mark = PlacedActor("HandMark").Resolve();
-            mark->GetComponent<toy::MeshComponent>()->SetVisible(false);
-            sound::kGlow.Play(GetApp());
-            PlayParticle("PeachLife", mark->GetPosition(), .28f);
-        }
-        if (mReleaseTime >= 6.6f)
-        {
-            HoldCutsceneView(mIslandView);
-            EmitSignal("OniTaiji.MarkCleared");
-            return;
-        }
-        if (before < 5.f && mReleaseTime >= 5.f)
-        {
-            const auto focus = home + Vector3(0, 1.65f, 0);
-            camera->RetargetTemporaryView(mIslandView, focus + Vector3(2, .4f, -4), focus, .9f);
-        }
-        return;
     }
-    if (phase == "IslandAltarMercySheathe")
+    const bool finished = mIslandCut.Update(dt, *camera, mIslandView);
+    const float time = mIslandCut.Elapsed();
+    const float raised = raising ? time : raise.Duration();
+    HoldPose(*dark, "Armature_RPG|dead", std::min(.4f, raised * .5f));
+    if (release)
     {
-        mSheatheTime = std::min(kSheathed, mSheatheTime + dt);
-        HoldPose(*hero, "Armature_RPG|sheathe", mSheatheTime);
+        HoldPose(*hero, "Armature_RPG|sheathe", kSheathed);
+        const auto& cut = mDirection.cuts.at("MercyRelease");
+        const float merge = cut.cues.at("Merge");
+        const float t = std::clamp((time - merge) / (cut.shots.front().duration - merge), 0.f, 1.f);
+        const float ease = t * t * (3.f - 2.f * t);
+        shadow->SetPosition(Vector3::Lerp(mShadowOrigin, mPlayer->GetPosition(), ease));
+        dark->SetOpacity(1.f - ease);
+        if (finished)
+        {
+            EmitSignal("OniTaiji.MarkCleared");
+        }
         return;
     }
-    const float t = std::clamp((mRaiseTime - .45f) / 1.2f, 0.f, 1.f);
+    if (sheathe)
+    {
+        HoldPose(*hero, "Armature_RPG|sheathe", std::min(kSheathed, time));
+        return;
+    }
+    const float t = std::clamp((raised - .45f) / 1.2f, 0.f, 1.f);
     HoldPose(*hero, "Armature_RPG|pumpSS", .17f * t * t * (3.f - 2.f * t));
-    if (raising && mRaiseTime >= kRaiseDuration)
+    if (raising && finished)
     {
         EmitSignal("OniTaiji.BladeRaised");
     }

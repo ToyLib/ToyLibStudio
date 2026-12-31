@@ -1,6 +1,5 @@
 #include "OnigashimaScene.h"
 #include "../Audio/EventSound.h"
-#include "KitScenario/CutsceneView.h"
 #include "Graphics/Mesh/MeshComponent.h"
 #include "KitGameplay/MovementUtil.h"
 #include "Graphics/Mesh/SkeletalMeshComponent.h"
@@ -72,39 +71,41 @@ void OnigashimaScene::UpdateSpirit(float dt, float opacity)
     }
     auto* camera = GetApp()->GetCameraManager();
     const auto origin = spirit->GetPosition();
-    if (mSpiritTime == 0.f)
+    const bool appearing = Phases().Current() == "IslandAltarCoreSpirit";
+    if (!mSpiritReady)
     {
+        mSpiritReady = true;
         spirit->SetCollisionEnabled(false);
         skin->SetContourColor(Vector3(1.f, .83f, .45f));
         skin->SetGlowColor(Vector3(.55f, .36f, .12f));
-        if (Phases().Current() == "IslandAltarCoreSpirit")
+        toy::kit::FaceTowardPointXZ(*spirit, mPlayer->GetPosition());
+        mSpiritPulse = appearing ? 0.f : 12.f;
+    }
+    float fade = 1.f;
+    if (appearing)
+    {
+        const auto& cut = mDirection.cuts.at("CoreSpirit");
+        const auto& shot = cut.shots.front();
+        if (BeginIslandCut())
         {
             RallyGuardians();
             sound::kGlow.Play(GetApp());
             PlayParticle("PeachLife", origin + Vector3(0, 2, 0), 2.f);
-            if (!mIslandView)
-            {
-                mIslandView = camera->BeginTemporaryView(origin + Vector3(5, 4, 8),
-                                                         origin + Vector3(0, 2, 0), 0.f);
-            }
+            StageShot(mIslandCut, shot, origin);
+            mIslandCut.Wait(shot.duration);
         }
-        else
+        mIslandCut.Update(dt, *camera, mIslandView);
+        const float rise = cut.cues.at("Rise");
+        const float t = std::clamp((mIslandCut.Elapsed() - rise) / (cut.cues.at("Peak") - rise), 0.f, 1.f);
+        fade = t * t * (3.f - 2.f * t);
+        if (mIslandView)
         {
-            // 会話後から直接開始したときも魂を残す。
-            mSpiritTime = 4.f;
+            const auto focus = origin + ShotOffset(shot.target) + Vector3(0, 4, 0) * fade;
+            camera->RetargetTemporaryView(mIslandView, origin + ShotOffset(shot.eye) + Vector3(0, 3, 5) * fade, focus, 0.f);
         }
-        toy::kit::FaceTowardPointXZ(*spirit, mPlayer->GetPosition());
     }
-    mSpiritTime += dt;
-    const float t = std::clamp((mSpiritTime - .4f) / 2.4f, 0.f, 1.f);
-    const float fade = t * t * (3.f - 2.f * t);
-    skin->SetOpacity(opacity * fade * (.68f + .04f * std::sin(mSpiritTime * 3.f)));
-    if (mIslandView && Phases().Current() == "IslandAltarCoreSpirit")
-    {
-        const auto focus = origin + Vector3(0, 2.f + 4.f * fade, 0);
-        camera->RetargetTemporaryView(mIslandView, origin + Vector3(5, 4 + 3 * fade, 8 + 5 * fade), focus, 0.f);
-        camera->UpdateTemporaryView(mIslandView, dt);
-    }
+    mSpiritPulse += 3.f * dt;
+    skin->SetOpacity(opacity * fade * (.68f + .04f * std::sin(mSpiritPulse)));
 }
 
 void OnigashimaScene::UpdateCore(float dt)
@@ -130,60 +131,58 @@ void OnigashimaScene::UpdateCore(float dt)
     auto* camera = GetApp()->GetCameraManager();
     const bool expose = phase == "IslandAltarCoreExpose";
     const bool cleanse = phase == "IslandAltarCoreCleansing";
-    if (expose && mExposeTime == 0.f)
-    {
-        mCooldowns = {};
-        PlayParticle("ShadowBurst", mCoreStart, 1.5f);
-        sound::kBlackMark.Play(GetApp());
-        mIslandView = camera->BeginTemporaryView(mCoreStart + Vector3(4, 2, 8), mCoreStart, .45f);
-    }
-    const float previousExpose = mExposeTime;
-    mExposeTime += dt;
     auto point = center;
+    float merge{};
+    bool finished{};
     if (expose)
     {
-        const float t = std::clamp((mExposeTime - .65f) / 2.3f, 0.f, 1.f);
+        const auto& cut = mDirection.cuts.at("CoreExpose");
+        const auto& shot = cut.shots.front();
+        if (BeginIslandCut())
+        {
+            mCooldowns = {};
+            PlayParticle("ShadowBurst", mCoreStart, 1.5f);
+            sound::kBlackMark.Play(GetApp());
+            StageShot(mIslandCut, shot, mCoreStart);
+            mIslandCut.Wait(shot.duration).ReturnView(.75f).Wait(.05f);
+        }
+        finished = mIslandCut.Update(dt, *camera, mIslandView);
+        const float drop = cut.cues.at("Drop");
+        const float t = std::clamp((mIslandCut.Elapsed() - drop) / (cut.cues.at("Rest") - drop), 0.f, 1.f);
         point = Vector3::Lerp(mCoreStart, center, t * t * (3.f - 2.f * t));
         point.y += 7.f * t * (1.f - t);
-        // 核が静止してから操作用のカメラへ引き、復帰中は追尾を止める。
-        if (previousExpose < 3.f && mExposeTime >= 3.f)
+        if (mIslandCut.Elapsed() >= drop && mIslandCut.Elapsed() < shot.duration)
         {
-            camera->ReturnTemporaryView(mIslandView, .75f);
-        }
-        else if (mExposeTime >= .5f && mExposeTime < 3.f)
-        {
-            camera->RetargetTemporaryView(mIslandView, point + Vector3(4, 2, 8), point, 0.f);
+            camera->RetargetTemporaryView(mIslandView, point + ShotOffset(shot.eye), point + ShotOffset(shot.target), 0.f);
         }
     }
-    const float previous = mCleanseTime;
     if (cleanse)
     {
-        if (previous == 0.f)
+        const auto& cut = mDirection.cuts.at("CoreCleansing");
+        if (BeginIslandCut())
         {
             sound::kResonance.Play(GetApp());
-            mIslandView = camera->BeginTemporaryView(center + Vector3(5, 2, 8), center, .45f);
+            toy::kit::cutscene::AppendShots(mIslandCut, cut, [center](const auto& v)
+            {
+                return center + ShotOffset(v);
+            }, {{"Release", [this, center]()
+            {
+                sound::kSealBreak.Play(GetApp());
+                PlayParticle("PeachPurify", center, 2.5f);
+                PlayParticle("PeachLife", center, 1.6f);
+            }}});
         }
-        mCleanseTime += dt;
+        finished = mIslandCut.Update(dt, *camera, mIslandView);
+        merge = std::min(1.f, mIslandCut.Elapsed() / cut.cues.at("Release"));
     }
-    constexpr float kRelease = 2.2f;
-    const float merge = std::min(1.f, mCleanseTime / kRelease);
+    mCorePulse += dt * 6.f;
     core->SetPosition(point);
-    core->SetScale((1.f + .08f * std::sin(mExposeTime * 6.f)) * (1.f - merge * merge));
+    core->SetScale((1.f + .08f * std::sin(mCorePulse)) * (1.f - merge * merge));
     mesh->SetVisible(merge < 1.f);
     mesh->SetContourColor(Vector3(1.f, .1f + .9f * merge, .08f + .92f * merge));
     mesh->SetContourFactor(1.08f);
     UpdateCorePeaches(center, merge);
-    if (previous < kRelease && mCleanseTime >= kRelease)
-    {
-        sound::kSealBreak.Play(GetApp());
-        PlayParticle("PeachPurify", center, 2.5f);
-        PlayParticle("PeachLife", center, 1.6f);
-    }
-    if (mIslandView)
-    {
-        toy::kit::cutscene::UpdateView(*camera, mIslandView, dt);
-    }
-    if ((expose && mExposeTime >= 3.8f && !mIslandView) || mCleanseTime >= 4.f)
+    if (finished)
     {
         // 浄化の構図はそのまま羅刹丸の出現へ引き継ぐ。
         toy::kit::FaceTowardPointXZ(*mPlayer, center);

@@ -70,9 +70,9 @@ void OnigashimaScene::UpdateHandMark(float dt)
     const auto hand = skin->BoneWorld("hand_L", joint) ? Vector3::Transform(Vector3::Zero, joint) :
         hero + Vector3(.55f, 1.45f, -.35f);
     const auto palm = hand + kPalmOffset;
-    if (mMarkTime == 0.f)
+    if (!mMarkReady)
     {
-        mMasterStart = master->GetPosition();
+        mMarkReady = true;
         mMasterBeside = mCalamityLanding + Vector3(1.65f, 0, 8.6f);
         SnapToTop(mMasterBeside);
         mark->SetRotation(Quaternion(Vector3::UnitX, -Math::Pi * .5f));
@@ -82,93 +82,95 @@ void OnigashimaScene::UpdateHandMark(float dt)
             mesh->SetVisible(true);
             CreateActor<HandMarkFollower>(body->GetHandle(), mark->GetHandle());
         }
-        if (surge)
-        {
-            sound::kBlackMark.Play(GetApp());
-            mIslandView = camera->BeginTemporaryView(palm + Vector3(.6f, .5f, -2.5f), palm, .55f);
-        }
-        else
+        if (!surge)
         {
             // F9 で師匠が駆け寄った後から開始する場合。
-            mMarkTime = 6.f;
+            mMarkPulse = 66.f;
             master->SetPosition(beside);
             toy::kit::FaceTowardPointXZ(*master, hero);
             toy::kit::FaceTowardPointXZ(*mPlayer, beside);
         }
     }
-    const float before = mMarkTime;
-    mMarkTime += dt;
-    const float spread = std::clamp(mMarkTime / 1.8f, 0.f, 1.f);
     mark->SetPosition(palm);
-    const float remaining = 1.f - std::clamp((mReleaseTime - 3.f), 0.f, 1.f);
-    mark->SetScale(remaining * (.055f + spread * .14f) * (1.f + .12f * std::sin(mMarkTime * 11.f)));
-    if (surge)
+    const auto currentHand = [skin, hand]()
     {
-        if (before < 1.8f && mMarkTime >= 1.8f)
+        Matrix4 wrist;
+        return skin->BoneWorld("hand_L", wrist) ? Vector3::Transform(Vector3::Zero, wrist) : hand;
+    };
+    if (surge && BeginIslandCut())
+    {
+        const auto& cut = mDirection.cuts.at("CoreMark");
+        const auto& close = cut.shots.at(0);
+        const auto& wide = cut.shots.at(1);
+        const float arm = cut.cues.at("Arm");
+        const float run = cut.cues.at("Run");
+        const float stop = cut.cues.at("Stop");
+        sound::kBlackMark.Play(GetApp());
+        StageShot(mIslandCut, close, palm);
+        mIslandCut.Wait(close.duration).Do([this, hero, currentHand]()
         {
             sound::kDarkMist.Play(GetApp());
-            PlayParticle("ShadowBurst", hand, .45f);
+            PlayParticle("ShadowBurst", currentHand(), .45f);
             PlayParticle("ShadowWave", hero);
             const int hit = mPlayer->MotionPlayer()->Find("Armature_RPG|hit1");
             if (hit >= 0)
             {
                 mPlayer->PlayAnimationOnce(hit);
             }
-            camera->RetargetTemporaryView(mIslandView, hero + Vector3(6, 4, -8),
-                                          hero + Vector3(1, 1.6f, -1), .7f);
-        }
-        if (before < 2.15f && mMarkTime >= 2.15f && skin->BoneWorld("arm_lo_L", joint))
+        });
+        StageShot(mIslandCut, wide, hero);
+        mIslandCut.Wait(arm - close.duration).Do([this, skin]()
         {
-            PlayParticle("ShadowBurst", Vector3::Transform(Vector3::Zero, joint), .32f);
-        }
-        if (before < 2.3f && mMarkTime >= 2.3f)
+            Matrix4 elbow;
+            if (skin->BoneWorld("arm_lo_L", elbow))
+            {
+                PlayParticle("ShadowBurst", Vector3::Transform(Vector3::Zero, elbow), .32f);
+            }
+        }).Wait(run - arm).Do([this, master, beside]()
         {
             master->CrossFadeAnimation(mMasterRun, .12f);
             toy::kit::FaceTowardPointXZ(*master, beside);
-        }
-        if (mMarkTime >= 2.3f && before < 5.5f)
+        }).Tween(stop - run, [master, start = master->GetPosition(), beside](float t)
         {
-            const float run = std::min(1.f, (mMarkTime - 2.3f) / 3.2f);
-            master->SetPosition(Vector3::Lerp(mMasterStart, beside, run));
-            if (mMarkTime >= 5.5f)
-            {
-                master->CrossFadeAnimation(mMasterIdle, .15f);
-                toy::kit::FaceTowardPointXZ(*master, hero);
-                toy::kit::FaceTowardPointXZ(*mPlayer, beside);
-            }
-        }
+            master->SetPosition(Vector3::Lerp(start, beside, t));
+        }).Do([this, master, hero, beside]()
+        {
+            master->CrossFadeAnimation(mMasterIdle, .15f);
+            toy::kit::FaceTowardPointXZ(*master, hero);
+            toy::kit::FaceTowardPointXZ(*mPlayer, beside);
+        }).Wait(cut.Duration() - stop);
     }
-    if (offer)
+    if (offer && BeginIslandCut())
     {
-        const float previous = mOfferTime;
-        if (previous == 0.f)
-        {
-            master->PlayAnimationOnce(mInspectArm, mMasterIdle);
-            sound::kBlackMark.Play(GetApp());
-            const auto focus = Vector3::Lerp(hero, beside, .5f) + Vector3(0, 1.75f, 0);
-            mIslandView = camera->BeginTemporaryView(focus + Vector3(-3, 1, -4), focus, .5f);
-        }
-        mOfferTime += dt;
+        const auto& cut = mDirection.cuts.at("CoreOffer");
+        master->PlayAnimationOnce(mInspectArm, mMasterIdle);
+        sound::kBlackMark.Play(GetApp());
+        StageShot(mIslandCut, cut.shots.front(), Vector3::Lerp(hero, beside, .5f) + Vector3(0, 1.75f, 0));
         // 影が師匠の胸に届く寸前で、桃太郎が引き戻す。
         const auto chest = beside + Vector3(0, 1.9f, 0);
+        const float pull = cut.cues.at("Pull");
         for (int i = 1; i <= 10; ++i)
         {
-            const float beat = i * .25f;
-            if (previous < beat && mOfferTime >= beat)
+            const float reach = std::min(i / 8.f, (10 - i) / 2.f);
+            mIslandCut.Wait(pull / 10.f).Do([this, currentHand, chest, reach]()
             {
-                const float reach = std::min(beat / 2.f, (2.5f - beat) / .5f);
-                PlayParticle("ShadowBurst", Vector3::Lerp(hand, chest, reach * .85f), .22f);
-            }
+                PlayParticle("ShadowBurst", Vector3::Lerp(currentHand(), chest, reach * .85f), .22f);
+            });
         }
-        if (previous < 2.5f && mOfferTime >= 2.5f)
+        mIslandCut.Do([this, currentHand]()
         {
             sound::kGlow.Play(GetApp());
-            PlayParticle("PeachLife", hand, .65f);
-        }
+            PlayParticle("PeachLife", currentHand(), .65f);
+        }).Wait(cut.Duration() - pull);
     }
-    if ((surge || offer) && mIslandView)
+    if (surge || offer)
     {
-        camera->UpdateTemporaryView(mIslandView, dt);
+        mIslandCut.Update(dt, *camera, mIslandView);
     }
+    mMarkPulse += dt * 11.f;
+    const float spread = surge ? std::min(1.f, mIslandCut.Elapsed() / mDirection.cuts.at("CoreMark").shots.front().duration) : 1.f;
+    const float remaining = phase == "IslandAltarMercyRelease" && mCutPhase == phase ?
+        std::clamp(mDirection.cuts.at("MercyRelease").cues.at("Clear") - mIslandCut.Elapsed(), 0.f, 1.f) : 1.f;
+    mark->SetScale(remaining * (.055f + spread * .14f) * (1.f + .12f * std::sin(mMarkPulse)));
 }
 } // namespace onitaiji

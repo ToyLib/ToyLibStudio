@@ -1,8 +1,7 @@
 #pragma once
 
 #include "FieldScene.h"
-#include "KitCutscene/Cutscene.h"
-#include "KitStudio/DirectionDocument.h"
+#include "StageShot.h"
 #include "KitEncounter/EnemyWave.h"
 
 namespace onitaiji {
@@ -39,21 +38,23 @@ private:
     toy::kit::cutscene::Cutscene mShadowRise;
     bool mShadowPlaced{};
     Vector3 mShadowTarget{};
-    float mMarkTime{};
-    float mOfferTime{};
     int mMasterRun{};
     int mMasterIdle{};
     int mInspectArm{};
-    Vector3 mMasterStart{};
+    bool BeginIslandCut();
+    toy::kit::cutscene::Cutscene mIslandCut;
+    std::string mCutPhase;
+    bool mSpiritReady{};
+    bool mMarkReady{};
+    float mSpiritPulse{};
+    float mMarkPulse{};
+    float mCorePulse{};
     Vector3 mMasterBeside{};
-    float mSpiritTime{};
     bool NearCore() const;
     void UpdateCore(float dt);
     void UpdateCorePeaches(const Vector3& center, float merge);
     std::string CoreObjective() const;
     Vector3 mCoreStart{};
-    float mExposeTime{};
-    float mCleanseTime{};
     toy::kit::EnemyWave mClones;
     toy::kit::DirectionDesc mDirection;
     toy::kit::cutscene::Cutscene mTransformation;
@@ -77,12 +78,7 @@ private:
     Vector3 mMooring{};
     std::array<Vector3, 4> mShore{};
     float mLandingTime{};
-    float mRaiseTime{};
-    float mSheatheTime{};
-    float mReleaseTime{};
-    float mDumplingTime{};
     toy::ActorHandle mDumpling{};
-    float mFarewellTime{};
     Vector3 mSpiritOrigin{};
     Vector3 mShadowOrigin{};
     bool mChoiceReady{};

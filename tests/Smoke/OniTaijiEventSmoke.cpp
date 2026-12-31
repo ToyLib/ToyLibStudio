@@ -815,6 +815,50 @@ int main(int argc, char** argv)
         ready();
         CHECK(flow.CurrentRegisteredID() == "Title" && !app.GetCameraManager()->HasTemporaryView());
     };
+    if (mode == "--island-cuts")
+    {
+        const DefinitionPaths project(assets);
+        DirectionDocument document(project, "Onigashima");
+        const auto data = document.Baseline();
+        document.Save(data);
+        CHECK(DirectionDocument(project, "Onigashima").Baseline() == data);
+        const auto start = [&](const char* phase)
+        {
+            CHECK(flow.RequestPhaseStart("Onigashima", phase));
+            ready();
+            CHECK(flow.CurrentScene()->Phases().Current() == phase);
+        };
+        const auto advance = [&](int frames)
+        {
+            for (int frame = 0; frame < frames; ++frame)
+            {
+                step();
+            }
+        };
+        start("IslandAltarCoreMark");
+        advance(65);
+        start("IslandAltarMercyChoice");
+        advance(130);
+        CHECK(flow.CurrentScene()->Phases().Current() == "IslandAltarMercyChoice");
+        CHECK(app.GetCameraManager()->HasTemporaryView());
+        confirm();
+        advance(4);
+        CHECK(flow.CurrentScene()->Phases().Current() == "IslandAltarMercySheathe");
+        start("IslandAltarMercyFarewellGift");
+        advance(22);
+        CHECK(app.Items().Count("Kibidango") == 6);
+        start("IslandAltarMercyFarewellGift");
+        advance(25);
+        CHECK(app.Items().Count("Kibidango") == 6);
+        advance(20);
+        CHECK(app.Items().Count("Kibidango") == 5);
+        advance(25);
+        CHECK(app.Items().Count("Kibidango") == 5 && ui->IsGamePaused());
+        app.Shutdown();
+        fs::remove_all(temp);
+        std::cout << "Island cuts passed" << std::endl;
+        return 0;
+    }
     if (mode == "--finale")
     {
         const DefinitionPaths project(assets);

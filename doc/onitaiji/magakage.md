@@ -19,3 +19,13 @@
 - `IslandAltarFinalClones` では本体が退場し、倒れた三獣が復帰する。紫の輪郭の分身が3体現れ、剣撃で攻める。残数は出現グループの討伐目標から取得する。
 - `IslandAltarFinalReturn` では本体が最大HPの半分で復帰する。吸命でHPが戻っても二度目の分身は発生しない。
 - 分身の能力は `KitGear/Characters/MagakageClone.json`、接近と攻撃の間隔は `KitGear/StateGraphs/MagakageClone.json` で調整する。
+
+## 決戦前後の演出
+
+[鬼ヶ島の演出データ](../../Game/OniTaiji/KitGear/Scenes/Onigashima/Direction.json) の CoreExpose から CoreOffer で核、羅刹丸の魂、左手の印と師匠の動きを調整します。手の寄りは手のひら、引きは桃太郎の位置、申し出は二人の中点を基準にします。会話の開始は Phases.json が管理します。
+
+MercyRaise が終わると「刀を納める」の入力を待ちます。A を離して押し直すまで進まず、L2＋A では納刀しません。
+MercyRelease の二番目のショットは影が消えた瞬間の手の位置を使います。FarewellGift の Receive で、きびだんごを一つ消費します。
+帰村フラグは FarewellHome の開始時に立て、暗転と場面転換は KitPhase に任せます。
+
+`OniTaijiEventSmoke GL --island-cuts` は演出データの保存・再読込、印の暴走から選択への直接開始、受け渡し中の再開始と消費数を確認します。`--mercy` では最終戦から選択、受容、別れ、帰村を経てタイトルまで進みます。

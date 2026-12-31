@@ -1,6 +1,87 @@
 {
   "version": 1,
   "cuts": {
+    "CoreExpose": {
+      "shots": [
+        {"eye": [4, 2, 8], "target": [0, 0, 0], "blend": 0.45, "duration": 3}
+      ],
+      "cues": {"Drop": 0.65, "Rest": 2.95}
+    },
+    "CoreCleansing": {
+      "shots": [
+        {"eye": [5, 2, 8], "target": [0, 0, 0], "blend": 0.45, "duration": 4}
+      ],
+      "cues": {"Release": 2.2}
+    },
+    "CoreSpirit": {
+      "shots": [
+        {"eye": [5, 4, 8], "target": [0, 2, 0], "blend": 0, "duration": 4}
+      ],
+      "cues": {"Rise": 0.4, "Peak": 2.8}
+    },
+    "CoreMark": {
+      "shots": [
+        {"eye": [0.6, 0.5, -2.5], "target": [0, 0, 0], "blend": 0.55, "duration": 1.8},
+        {"eye": [6, 4, -8], "target": [1, 1.6, -1], "blend": 0.7, "duration": 4.2}
+      ],
+      "cues": {"Arm": 2.15, "Run": 2.3, "Stop": 5.5}
+    },
+    "CoreOffer": {
+      "shots": [
+        {"eye": [-3, 1, -4], "target": [0, 0, 0], "blend": 0.5, "duration": 3.5}
+      ],
+      "cues": {"Pull": 2.5}
+    },
+    "MercyRaise": {
+      "shots": [
+        {"eye": [6.8, 0.6, -0.6], "target": [0, 0, 0], "blend": 0.75, "duration": 1.8}
+      ],
+      "cues": {}
+    },
+    "MercySheathe": {
+      "shots": [
+        {"eye": [6.8, 0.6, -0.6], "target": [0, 0, 0], "blend": 0, "duration": 2.4}
+      ],
+      "cues": {}
+    },
+    "MercyRelease": {
+      "shots": [
+        {"eye": [6.8, 0.6, -0.6], "target": [0, 0, 0], "blend": 0, "duration": 2.25},
+        {"eye": [0.6, 0.5, -2.5], "target": [0, 0, 0], "blend": 0.65, "duration": 2.75},
+        {"eye": [2, 0.4, -4], "target": [0, 0, 0], "blend": 0.9, "duration": 1.6}
+      ],
+      "cues": {"Merge": 0.45, "Clear": 4}
+    },
+    "Farewell": {
+      "shots": [
+        {"eye": [0, 0.75, 7], "target": [0, 0, 0], "blend": 0.65, "duration": 0.75}
+      ],
+      "cues": {}
+    },
+    "FarewellFade": {
+      "shots": [
+        {"eye": [0, 0.75, 7], "target": [0, 0, 0], "blend": 0.65, "duration": 4.6}
+      ],
+      "cues": {"Glow": 0.6, "Fade": 4.2}
+    },
+    "FarewellEnd": {
+      "shots": [
+        {"eye": [2, 0.35, 4], "target": [0, 0, 0], "blend": 1.6, "duration": 3.6}
+      ],
+      "cues": {}
+    },
+    "FarewellGift": {
+      "shots": [
+        {"eye": [0, 0.35, 3.8], "target": [0, 0, 0], "blend": 0.4, "duration": 2.8}
+      ],
+      "cues": {"Pass": 0.5, "Receive": 1.7}
+    },
+    "FarewellHome": {
+      "shots": [
+        {"eye": [0, 3, 10], "target": [0, 0, 0], "blend": 0.5, "duration": 5.1}
+      ],
+      "cues": {}
+    },
     "Unfold": {
       "shots": [
         {"eye": [2, -0.6, 8], "target": [0, 0, 0], "blend": 0.35, "duration": 0.5},
