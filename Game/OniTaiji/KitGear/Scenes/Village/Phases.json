@@ -27,6 +27,11 @@
                  "title": "第三幕　鬼と桃　　海岸へ", "fontSize": 46, "color": [1.0, 0.96, 0.85]},
       "bgm": {"mode": "Stop"}
     },
+    "VillageReturn": {
+      "time": {"hour": 16, "minute": 0},
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.13, "fadeInSec": 2.0},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present", "ReturningMaster": "Present"}
+    },
     "Home": {
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.13, "fadeInSec": 1.0},
       "npcs": {

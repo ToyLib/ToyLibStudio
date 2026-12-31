@@ -1,6 +1,7 @@
 #include "OnigashimaScene.h"
 #include "../Audio/EventSound.h"
 #include "Graphics/Mesh/MeshComponent.h"
+#include "Graphics/Mesh/PrimitiveComponent.h"
 #include "Animation/AnimationPlayer.h"
 #include "Camera/CameraManager.h"
 #include "Graphics/Mesh/SkeletalMeshComponent.h"
@@ -73,6 +74,13 @@ void OnigashimaScene::UpdateFarewell(float dt)
     camera->UpdateTemporaryView(mIslandView, dt);
     if (gone)
     {
+        mFarewellTime += dt;
+        if (mFarewellTime >= 3.6f)
+        {
+            camera->CancelTemporaryView(mIslandView);
+            mIslandView = 0;
+            EmitSignal("OniTaiji.OfferDumpling");
+        }
         return;
     }
     if (phase != "IslandAltarMercyFarewellFade")
@@ -102,12 +110,105 @@ void OnigashimaScene::UpdateFarewell(float dt)
     {
         const auto focus = master->GetPosition() + Vector3(.45f, 1.75f, 0);
         camera->RetargetTemporaryView(mIslandView, focus + Vector3(2, .35f, 4), focus, 1.6f);
+        mFarewellTime = 0.f;
         EmitSignal("OniTaiji.SpiritDeparted");
+    }
+}
+
+void OnigashimaScene::UpdateDumpling(float dt)
+{
+    auto* master = dynamic_cast<toy::kit::Character*>(PlacedPrefab("AltarMaster").Resolve());
+    auto* grandpa = PlacedPrefab("Grandfather").Resolve();
+    if (!master || !grandpa)
+    {
+        RequestChange("Title");
+        return;
+    }
+    const bool home = Phases().Current() == "IslandAltarMercyFarewellHome";
+    auto* hero = mPlayer->GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>();
+    HoldPose(*hero, "Armature_RPG|sheathe", 1.92f);
+    if ((Dialogue() && Dialogue()->IsPlaying()) || (!home && mDumplingTime > 0.f && !mIslandView))
+    {
+        return;
+    }
+    auto* camera = GetApp()->GetCameraManager();
+    if (!mIslandView)
+    {
+        ApplyNameBoardDistance({.maxDistance = 1.f});
+        PlacedActor("HandMark").Resolve()->GetComponent<toy::MeshComponent>()->SetVisible(false);
+        const auto center = mCalamityLanding + Vector3(0, 0, 4);
+        const auto place = [&](toy::kit::Prefab* body, float x, float z)
+        {
+            if (!body)
+            {
+                return;
+            }
+            auto point = center + Vector3(x, 0, z);
+            SnapToTop(point);
+            body->SetPosition(point);
+            toy::kit::FaceTowardPointXZ(*body, home ? point + Vector3::UnitZ : center);
+        };
+        place(mPlayer, home ? 0.f : .85f, 0);
+        place(master, home ? -2.f : -.85f, 0);
+        place(grandpa, 2.2f, -1);
+        place(PlacedPrefab("InumaruCompanion").Resolve(), 1.3f, 1.5f);
+        place(PlacedPrefab("SarukichiCompanion").Resolve(), -2.8f, 1.5f);
+        place(PlacedPrefab("HisuiCompanion").Resolve(), 3.4f, -1);
+        const auto focus = center + Vector3(0, 1.5f, 0);
+        if (home)
+        {
+            mProgress->ReturnFromIsland();
+            mIslandView = camera->BeginTemporaryView(focus + Vector3(0, 3, 10), focus, .5f);
+        }
+        else
+        {
+            auto* item = CreateActor<toy::Actor>();
+            mDumpling = item->GetHandle();
+            auto* sweet = item->CreateComponent<toy::PrimitiveComponent>();
+            sweet->SetSphere(.13f);
+            sweet->SetColor(Vector3(1.f, .83f, .42f));
+            sweet->SetDrawMode(toy::PrimitiveDrawMode::Unlit);
+            master->PlayAnimationOnce(mInspectArm, mMasterIdle);
+            mIslandView = camera->BeginTemporaryView(focus + Vector3(0, .35f, 3.8f), focus, .4f);
+        }
+    }
+    camera->UpdateTemporaryView(mIslandView, dt);
+    if (home)
+    {
+        return;
+    }
+    auto* item = mDumpling.Resolve();
+    const float before = mDumplingTime;
+    mDumplingTime += dt;
+    const float t = std::clamp((mDumplingTime - .5f) / 1.2f, 0.f, 1.f);
+    Matrix4 joint;
+    const auto from = hero->BoneWorld("hand_L", joint) ? Vector3::Transform(Vector3::Zero, joint) :
+        mPlayer->GetPosition() + Vector3(0, 1.35f, 0);
+    // 師匠の左手は独立した手首ボーンがないため、前腕から掌までの距離を使う。
+    auto* skin = master->GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>();
+    const auto to = skin && skin->BoneWorld("Forearm.L", joint) ?
+        Vector3::Transform(Vector3(.12f, -.385f, .09f), joint) :
+        master->GetPosition() + Vector3(.45f, 1.55f, .22f);
+    item->SetPosition(Vector3::Lerp(from, to, t * t * (3.f - 2.f * t)) + Vector3(0, t * (1.f - t), 0));
+    if (before < 1.7f && mDumplingTime >= 1.7f)
+    {
+        if (!bag || !bag->Remove("Kibidango"))
+        {
+            RequestChange("Title");
+            return;
+        }
+        sound::kGet.Play(GetApp());
+        item->GetComponent<toy::PrimitiveComponent>()->SetVisible(false);
     }
 }
 
 void OnigashimaScene::UpdateMercy(float dt)
 {
+    if (Phases().Current() == "IslandAltarMercyFarewellGift" || Phases().Current() == "IslandAltarMercyFarewellHome")
+    {
+        UpdateDumpling(dt);
+        return;
+    }
     if (Phases().Current().starts_with("IslandAltarMercyFarewell"))
     {
         UpdateFarewell(dt);

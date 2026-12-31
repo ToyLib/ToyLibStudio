@@ -55,7 +55,10 @@ public:
     void ClearThirdWave() { Advance(Checkpoint::Third); }
     void DefeatShadowOni() { Advance(Checkpoint::Boss); }
 
+    void ReturnFromIsland() { Advance(Checkpoint::Returned); }
+    bool ReturnedFromIsland() const { return mVillage == Checkpoint::Returned; }
     static constexpr int kDepartureDumplings{6};
+    static constexpr int kReturnDumplings{kDepartureDumplings - 1};
 
     // 第三幕の開始地点と、村を経由しないデバッグ開始で同じ進行を復元する。
     void RestoreActThree()
@@ -112,7 +115,7 @@ private:
     std::set<std::string> mVillageClues{};
     enum class Checkpoint
     {
-        None, Found, Healed, Memory, First, Second, Third, Boss
+        None, Found, Healed, Memory, First, Second, Third, Boss, Returned
     };
     struct Entry
     {
@@ -126,7 +129,8 @@ private:
         Entry{Checkpoint::First, "FirstWaveCleared"},
         Entry{Checkpoint::Second, "SecondWaveCleared"},
         Entry{Checkpoint::Third, "ThirdWaveCleared"},
-        Entry{Checkpoint::Boss, "ShadowOniDefeated"}
+        Entry{Checkpoint::Boss, "ShadowOniDefeated"},
+        Entry{Checkpoint::Returned, "VillageReturn"}
     };
     void Advance(Checkpoint step)
     {

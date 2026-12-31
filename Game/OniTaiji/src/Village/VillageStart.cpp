@@ -10,7 +10,7 @@ void VillageScene::RestoreVillage()
 {
     // フェーズ確定後に F9 と同じ順序を参照する。未読の定義を先取りしない。
     const auto& phase = Phases().Current();
-    if (phase == "VillageDawn" || phase == "VillageCoastRoad" || phase == "VillageDeparture")
+    if (phase == "VillageDawn" || phase == "VillageCoastRoad" || phase == "VillageDeparture" || phase == "VillageReturn")
     {
         RestoreDawn();
         return;

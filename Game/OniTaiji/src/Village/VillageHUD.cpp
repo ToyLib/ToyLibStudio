@@ -56,6 +56,10 @@ void VillageScene::BindObjectiveText()
     {
         const auto& phase = Phases().Current();
         const auto& goals = Phases().Objectives();
+        if (phase == "VillageReturn")
+        {
+            return "桃太郎「婆さま！　ただいま！」";
+        }
         if (phase == "VillageDawn")
         {
             return "第三幕　鬼と桃　　夜明けの村　家の前の婆さまに話しかけよう";

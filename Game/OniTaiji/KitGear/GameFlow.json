@@ -41,6 +41,7 @@
     },
     "Onigashima": {
       "routes": [
+        {"event": "Phase.ScreenFinished", "filter": {"phaseId": "IslandAltarMercyFarewellHome"}, "target": "Village"},
         {"event": "OniTaiji.PlayerSpawnFailed", "target": "Title"},
         {"event": "Scenario.Finished", "filter": {"eventID": "OniVictory"}, "target": "Ending"}
       ],

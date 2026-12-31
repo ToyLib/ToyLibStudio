@@ -7,7 +7,7 @@ namespace onitaiji
 VillageScene::PhaseControl VillageScene::Controls() const
 {
     const auto& phase = Phases().Current();
-    if (phase == "VillageDeparture" || mCrest.mView || mSearch.mRecoveryTime || (phase == "GrandmotherHealed" && mTablet.mView) ||
+    if (phase == "VillageReturn" || phase == "VillageDeparture" || mCrest.mView || mSearch.mRecoveryTime || (phase == "GrandmotherHealed" && mTablet.mView) ||
         phase == "ShadowOniDefeated" || phase == "VisionFades" || phase == "ActEnd" ||
         phase == "ThirdWaveCleared" || phase == "SecondWaveCleared" || phase == "FirstWaveCleared" ||
         phase == "TabletEcho" || phase == "SealMemory" || phase == "SealMemoryFade")

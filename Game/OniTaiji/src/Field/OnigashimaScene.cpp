@@ -38,7 +38,8 @@ void OnigashimaScene::PreparePhaseStart(const std::string& phase)
     if (IsThirdAct(phase))
     {
         mProgress->RestoreActThree();
-        if (!bag || !bag->Add("Kibidango", StoryProgress::kDepartureDumplings))
+        const bool home = phase == "IslandAltarMercyFarewellHome";
+        if (!bag || !bag->Add("Kibidango", home ? StoryProgress::kReturnDumplings : StoryProgress::kDepartureDumplings))
         {
             RequestChange("Title");
         }

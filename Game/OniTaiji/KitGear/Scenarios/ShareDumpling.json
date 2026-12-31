@@ -1,0 +1,59 @@
+{
+  "eventID": "ShareDumpling",
+  "start": "gift",
+  "nodes": [
+    {
+      "id": "gift",
+      "speaker": "桃太郎",
+      "text": "……はい、師匠。婆さまのきびだんご。",
+      "next": "warm"
+    },
+    {
+      "id": "warm",
+      "speaker": "師匠",
+      "text": "……まだ、ぬくいのう。",
+      "next": "hand"
+    },
+    {
+      "id": "hand",
+      "speaker": "桃太郎",
+      "text": "ずっと握ってたから。",
+      "next": "sorry"
+    },
+    {
+      "id": "sorry",
+      "speaker": "師匠",
+      "text": "桃太郎。わしは、お前に……。",
+      "next": "later"
+    },
+    {
+      "id": "later",
+      "speaker": "桃太郎",
+      "text": "聞きたいこと、まだいっぱいあるよ。\nだから、帰り道で話して。",
+      "next": "home"
+    },
+    {
+      "id": "home",
+      "speaker": "お爺さん",
+      "text": "ほれ、二人とも。婆さんを待たせると、\nわしまで叱られるわい。",
+      "next": "dog"
+    },
+    {
+      "id": "dog",
+      "speaker": "犬丸",
+      "text": "桃太郎！　今度はみんな一緒だね！",
+      "next": "yes"
+    },
+    {
+      "id": "yes",
+      "speaker": "桃太郎",
+      "text": "うん。……帰ろう、師匠。",
+      "next": "reply"
+    },
+    {
+      "id": "reply",
+      "speaker": "師匠",
+      "text": "……ああ。いただきます。"
+    }
+  ]
+}

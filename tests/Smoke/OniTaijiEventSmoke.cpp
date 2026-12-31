@@ -323,6 +323,15 @@ int main(int argc, char** argv)
             step(i % 6 == 0 ? toy::InputState::FromPressed({toy::Button::L2, key}) : toy::InputState{});
         }
     };
+    auto checkReturn = [&](auto* village)
+    {
+        CHECK(village->Phases().Current() == "VillageReturn" && app.Progress().ReturnedFromIsland());
+        CHECK(app.Items().Count("Kibidango") == 5 && village->PartyMembers().size() == 4);
+        for (const auto* id : {"Grandmother", "Grandfather", "ReturningMaster", "VillageGuard", "VillageHisui", "VillageSarukichi"})
+        {
+            CHECK(village->PlacedPrefab(id).Resolve());
+        }
+    };
     auto chooseMercy = [&](auto* island)
     {
         CHECK(enemies().size() == 1);
@@ -398,6 +407,24 @@ int main(int argc, char** argv)
         CHECK(island->Phases().Current() == "IslandAltarMercyFarewellEnd");
         CHECK(!island->PlacedPrefab("RasetsumaruSpirit").Resolve() && island->PlacedPrefab("AltarMaster").Resolve());
         CHECK(!mark->IsVisible() && enemies().empty() && app.GetCameraManager()->HasTemporaryView());
+        CHECK(app.Items().Count("Kibidango") == 6);
+        for (int i = 0; i < 210; ++i)
+        {
+            step();
+        }
+        CHECK(island->Phases().Current() == "IslandAltarMercyFarewellGift" && app.Items().Count("Kibidango") == 5);
+        for (int i = 0; i < 350 && island->Phases().Current() == "IslandAltarMercyFarewellGift"; ++i)
+        {
+            confirm();
+        }
+        CHECK(island->Phases().Current() == "IslandAltarMercyFarewellHome");
+        for (int i = 0; i < 300 && flow.CurrentRegisteredID() != "Village"; ++i)
+        {
+            step();
+        }
+        ready();
+        CHECK(flow.CurrentRegisteredID() == "Village");
+        checkReturn(flow.CurrentScene());
     };
     if (mode == "--mercy")
     {
@@ -471,6 +498,11 @@ int main(int argc, char** argv)
                 }
                 if (id == "Village")
                 {
+                    if (phase == "VillageReturn")
+                    {
+                        checkReturn(scene);
+                        continue;
+                    }
                     if (phase == "VillageDawn" || phase == "VillageCoastRoad" || phase == "VillageDeparture")
                     {
                         CHECK(app.GetTimeOfDaySystem()->GetHour() == 6);
@@ -596,7 +628,7 @@ int main(int argc, char** argv)
                         CHECK(bool(scene->PlacedPrefab("Magakage").Resolve()) == (shadow || (mercy && !farewell)));
                         const bool hand = phase == "IslandAltarCoreMark" || phase == "IslandAltarCoreOffer" || shadow || finalBattle || (mercy && !farewell);
                         const bool spirit = phase == "IslandAltarCoreSpirit" || hand ||
-                            (farewell && phase != "IslandAltarMercyFarewellEnd");
+                            (phase == "IslandAltarMercyFarewell" || phase == "IslandAltarMercyFarewellFade");
                         CHECK(shown("HandMark") == hand);
                         CHECK(shown("CalamityCore") == (corePhase && !spirit));
                         CHECK(bool(scene->PlacedPrefab("RasetsumaruSpirit").Resolve()) == spirit);
@@ -608,7 +640,8 @@ int main(int argc, char** argv)
                     }
                     if (thirdAct)
                     {
-                        CHECK(app.Progress().AllPurified() && app.Items().Count("Kibidango") == 6);
+                        CHECK(app.Progress().AllPurified() && app.Items().Count("Kibidango") ==
+                              (phase == "IslandAltarMercyFarewellHome" ? 5 : 6));
                         CHECK(!scene->PlacedPrefab("Master").Resolve());
                     }
                 }

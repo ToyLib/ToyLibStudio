@@ -19,7 +19,11 @@ constexpr std::array kRoute{"LanternBend", "ShrineSide", "ShrineBack", "RiverPat
 
 void VillageScene::DefineWorld()
 {
-    if (!mDirectStart && mProgress->ShadowOniDefeated())
+    if (!mDirectStart && mProgress->ReturnedFromIsland())
+    {
+        SetInitialPhase("VillageReturn");
+    }
+    else if (!mDirectStart && mProgress->ShadowOniDefeated())
     {
         SetInitialPhase("VillageDawn");
     }
@@ -54,6 +58,7 @@ void VillageScene::DefineWorld()
         mRun.mRunClip = motions.chase;
     }, "VillageDog");
     RegisterCast("Master", {}, "MasterVision");
+    RegisterCast("Master", {}, "ReturningMaster");
     RegisterCast("ShadowOni", {}, "RisingOni");
     OnEnemySpawned("ShadowOni", [this](toy::kit::Character& oni)
     {
@@ -307,6 +312,11 @@ void VillageScene::Update(float dt)
     FieldScene::Update(dt);
     if (!mPlayer || mLost || (Dialogue() && Dialogue()->IsPlaying()))
     {
+        return;
+    }
+    if (Phases().Current() == "VillageReturn")
+    {
+        GetApp()->GetCameraManager()->UpdateTemporaryView(mDeparture.mView, dt);
         return;
     }
     if (Phases().Current() == "VillageDeparture")

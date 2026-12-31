@@ -29,7 +29,7 @@ void OnigashimaScene::DefineWorld()
         const bool spirit = farewell || scenario == "SpiritReunion" || scenario == "MarkSurge";
         const char* partner = spirit ? "RasetsumaruSpirit" :
             (scenario == "FinalChallenge" || scenario == "AcceptShadow") ? "Magakage" : "AltarMaster";
-        if (mIslandView && (spirit || scenario == "MasterSacrifice" || scenario == "AcceptShadow"))
+        if (mIslandView && (scenario == "ShareDumpling" || spirit || scenario == "MasterSacrifice" || scenario == "AcceptShadow"))
         {
             GetApp()->GetCameraManager()->CancelTemporaryView(mIslandView);
             mIslandView = 0;
@@ -53,6 +53,12 @@ void OnigashimaScene::DefineWorld()
         {
             toy::LogError("Onigashima: cannot play %s", scenario.c_str());
             RequestChange("Title");
+        }
+        else if (scenario == "ShareDumpling")
+        {
+            PlayerRuntime()->SetDialogue(true);
+            mPlayer->SetDialogueMotionEnabled(true);
+            UpdateDumpling(0.f);
         }
         else if (scenario == "AcceptShadow")
         {

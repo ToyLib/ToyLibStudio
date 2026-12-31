@@ -262,7 +262,22 @@
     "IslandAltarMercyFarewellEnd": {
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
-      "npcs": {"Grandfather": "Present", "AltarMaster": "Present"}
+      "npcs": {"Grandfather": "Present", "AltarMaster": "Present"},
+      "transitions": [{"event": "OniTaiji.OfferDumpling", "next": "IslandAltarMercyFarewellGift"}]
+    },
+    "IslandAltarMercyFarewellGift": {
+      "time": {"hour": 8, "minute": 0},
+      "bgm": {"mode": "Stop"},
+      "npcs": {"Grandfather": "Present", "AltarMaster": "Present"},
+      "events": [{"trigger": "PhaseStart", "scenario": "ShareDumpling", "delay": 2.8}],
+      "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "ShareDumpling"}, "next": "IslandAltarMercyFarewellHome"}]
+    },
+    "IslandAltarMercyFarewellHome": {
+      "time": {"hour": 8, "minute": 0},
+      "bgm": {"mode": "Stop"},
+      "npcs": {"Grandfather": "Present", "AltarMaster": "Present"},
+      "screen": {"fadeOut": 2.5, "blackout": 0.6, "fadeIn": 0.6, "hold": 1.4,
+                 "title": "一行は、海を渡り、懐かしい村へ。", "fontSize": 38, "color": [1.0, 0.96, 0.85]}
     },
     "Arrival": {
       "npcs": {

@@ -37,7 +37,8 @@ void VillageScene::RestoreDawn()
         RequestChange("Title");
         return;
     }
-    if (!ApplyScenarioEnvironment("Dawn"))
+    const bool returning = Phases().Current() == "VillageReturn";
+    if (!returning && !ApplyScenarioEnvironment("Dawn"))
     {
         toy::LogError("Village: missing dawn environment");
         RequestChange("Title");
@@ -45,11 +46,12 @@ void VillageScene::RestoreDawn()
     }
     mProgress->RestoreActThree();
     SetLanterns(3);
-    ShowPillar(1.f);
+    ShowPillar(returning ? 0.f : 1.f);
     PlacedActor("OathStele").Resolve()->GetComponent<toy::MeshComponent>()->SetVisible(true);
     const auto& phase = Phases().Current();
     const bool dawn = phase == "VillageDawn";
-    const auto origin = phase == "VillageDeparture" ? road->position : Vector3(5, 0, 4);
+    const auto origin = returning ? Vector3(0, 0, 10) :
+        phase == "VillageDeparture" ? road->position : Vector3(5, 0, 4);
     mPlayer->SetPosition(origin);
     toy::kit::FaceTowardPointXZ(*mPlayer, dawn ? granny->GetPosition() : exit->position);
     if (auto* camera = mPlayer->GetOrbitCamera())
@@ -70,6 +72,29 @@ void VillageScene::RestoreDawn()
     }
     bird->SetPosition(origin + Vector3(0, 2, -2));
     monkey->SetPosition(origin + Vector3(2, 0, 0));
+    if (returning)
+    {
+        auto* master = PlacedPrefab("ReturningMaster").Resolve();
+        auto* grandpa = PlacedPrefab("Grandfather").Resolve();
+        if (!master || !grandpa || (mDirectStart && !bag->Add("Kibidango", StoryProgress::kReturnDumplings)))
+        {
+            RequestChange("Title");
+            return;
+        }
+        mProgress->ReturnFromIsland();
+        granny->SetPosition(Vector3(0, 0, 5));
+        grandpa->SetPosition(origin + Vector3(-1.5f, 0, 2));
+        master->SetPosition(origin + Vector3(1.5f, 0, 2));
+        toy::kit::FaceTowardPointXZ(*granny, origin);
+        for (auto* person : {grandpa, master, static_cast<toy::kit::Prefab*>(mPlayer)})
+        {
+            toy::kit::FaceTowardPointXZ(*person, granny->GetPosition());
+        }
+        ApplyNameBoardDistance({.maxDistance = 1.f});
+        mDeparture.mView = GetApp()->GetCameraManager()->BeginTemporaryView(
+            Vector3(8, 5, 3), Vector3(0, 1.3f, 9), 0.f);
+        return;
+    }
     if (dawn)
     {
         ConnectSlot(toy::kit::Events::Scenario::Finished, [this](const toy::kit::Event& event)
