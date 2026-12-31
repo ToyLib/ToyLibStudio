@@ -41,19 +41,12 @@ void RiverScene::BindObjectiveText()
     {
         if (Phases().Current() == "RiverMorningCradle")
         {
-            if (mCradle.Elapsed() < mDirection.cuts.at("MorningCradle").cues.at("Caption1"))
-            {
-                return {};
-            }
-            if (mCradle.Elapsed() < mDirection.cuts.at("MorningCradle").cues.at("Caption2"))
-            {
-                return "桃の中から、赤ん坊の泣き声がします。　おぎゃあ……おぎゃあ……";
-            }
-            if (mCradle.Elapsed() < mDirection.cuts.at("MorningCradle").cues.at("Caption3"))
-            {
-                return "桃太郎「……だいじょうぶ。ここにいるよ。」";
-            }
-            return {};
+            static constexpr std::array kLines{
+                "",
+                "桃の中から、赤ん坊の泣き声がします。　おぎゃあ……おぎゃあ……",
+                "桃太郎「……だいじょうぶ。ここにいるよ。」",
+                ""};
+            return mDirection.cuts.at("MorningCradle").CaptionAt(mCradle.Elapsed(), kLines);
         }
         if (Phases().Current() == "RiverMorning")
         {
@@ -65,7 +58,7 @@ void RiverScene::BindObjectiveText()
                 "", "どんぶらこ、どんぶらこ。川上から、大きな桃が流れてきました。",
                 "桃太郎「……今度は、黒い印がない。」"
             };
-            return kLines.at(mDirection.cuts.at("MorningDrift").CaptionIndex(mDrift.Elapsed()));
+            return mDirection.cuts.at("MorningDrift").CaptionAt(mDrift.Elapsed(), kLines);
         }
         if (Phases().Current() == "Approach")
         {
@@ -96,7 +89,7 @@ void RiverScene::BindObjectiveText()
             "ドンブラコ、ドンブラコと、大きな桃が流れてきました。",
             "桃太郎「……あの黒い印、犬丸の首輪にあったのと同じだ」"
         };
-        return kLines.at(mDirection.cuts.at("BlackDrift").CaptionIndex(mDrift.Elapsed()));
+        return mDirection.cuts.at("BlackDrift").CaptionAt(mDrift.Elapsed(), kLines);
     });
 }
 

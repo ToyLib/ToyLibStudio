@@ -66,39 +66,26 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "VillageReturnNewborn")
         {
-            if (mReturnCut.Elapsed() < mDirection.cuts.at("Newborn").cues.at("Caption1"))
-            {
-                return "お爺さん「なあ、婆さん。あの日も、こんな朝じゃったな」";
-            }
-            if (mReturnCut.Elapsed() < mDirection.cuts.at("Newborn").cues.at("Caption2"))
-            {
-                return "お婆さん「『明日の朝は、必ず川へ行ってくれ』って。あたしゃ一睡もできなくてねえ」";
-            }
-            if (mReturnCut.Elapsed() < mDirection.cuts.at("Newborn").cues.at("Caption3"))
-            {
-                return "お爺さん「川で拾った桃が割れて、小さな手がわしの指を握ったんじゃ」";
-            }
-            if (mReturnCut.Elapsed() < mDirection.cuts.at("Newborn").cues.at("Caption4"))
-            {
-                return "お婆さん「その手の小さかったこと。……おまえだよ、桃太郎」";
-            }
-            return {};
+            static constexpr std::array kLines{
+                "お爺さん「なあ、婆さん。あの日も、こんな朝じゃったな」",
+                "お婆さん「『明日の朝は、必ず川へ行ってくれ』って。あたしゃ一睡もできなくてねえ」",
+                "お爺さん「川で拾った桃が割れて、小さな手がわしの指を握ったんじゃ」",
+                "お婆さん「その手の小さかったこと。……おまえだよ、桃太郎」",
+                ""};
+            return mDirection.cuts.at("Newborn").CaptionAt(mReturnCut.Elapsed(), kLines);
         }
         if (phase == "VillageReturnPeach")
         {
-            if (mReturnCut.Elapsed() < mDirection.cuts.at("Peach").cues.at("Caption1") || mReturnCut.Elapsed() >= mDirection.cuts.at("Peach").Duration())
+            if (mReturnCut.Elapsed() >= mDirection.cuts.at("Peach").Duration())
             {
                 return {};
             }
-            if (mReturnCut.Elapsed() < mDirection.cuts.at("Peach").cues.at("Caption2"))
-            {
-                return "桃太郎「爺さま、婆さま！　ただいま！」";
-            }
-            if (mReturnCut.Elapsed() < mDirection.cuts.at("Peach").cues.at("Caption3"))
-            {
-                return "桃太郎「見て。川上から、この桃が流れてきたんだ」";
-            }
-            return "桃太郎「ほら……中から、赤ん坊の声がするんだよ」";
+            static constexpr std::array kLines{
+                "",
+                "桃太郎「爺さま、婆さま！　ただいま！」",
+                "桃太郎「見て。川上から、この桃が流れてきたんだ」",
+                "桃太郎「ほら……中から、赤ん坊の声がするんだよ」"};
+            return mDirection.cuts.at("Peach").CaptionAt(mReturnCut.Elapsed(), kLines);
         }
         if (phase == "VillageReturnMorningWalk")
         {
@@ -143,7 +130,10 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "PillarRises")
         {
-            return mTremor.mCut.Elapsed() < mDirection.cuts.at("Tremor").cues.at("Caption1") ? "ゴゴゴゴ……！" : "山の向こうから、黒い光が立ち昇る。";
+            static constexpr std::array kLines{
+                "ゴゴゴゴ……！",
+                "山の向こうから、黒い光が立ち昇る。"};
+            return mDirection.cuts.at("Tremor").CaptionAt(mTremor.mCut.Elapsed(), kLines);
         }
         if (phase == "IslandSeal")
         {
@@ -263,15 +253,11 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "OldFriends")
         {
-            if (mNight.mCut.Elapsed() >= mDirection.cuts.at("NightShrine").cues.at("Caption2"))
-            {
-                return "……祠の紋が、桃の光に応えている。";
-            }
-            if (mNight.mCut.Elapsed() >= mDirection.cuts.at("NightShrine").cues.at("Caption1"))
-            {
-                return "桃太郎「袋の中が、あったかい……！」";
-            }
-            return "桃太郎「親友だったのに……どうして師匠はぼくに鬼退治を？」";
+            static constexpr std::array kLines{
+                "桃太郎「親友だったのに……どうして師匠はぼくに鬼退治を？」",
+                "桃太郎「袋の中が、あったかい……！」",
+                "……祠の紋が、桃の光に応えている。"};
+            return mDirection.cuts.at("NightShrine").CaptionAt(mNight.mCut.Elapsed(), kLines);
         }
         if (phase == "Unseal")
         {
@@ -311,11 +297,10 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "PromiseKept")
         {
-            if (mMist.mCut.Elapsed() >= mDirection.cuts.at("Mist").cues.at("Caption1"))
-            {
-                return "祠から黒い霧があふれ、石灯籠の火が消えていく……。";
-            }
-            return "桃太郎「羅刹丸は……ずっとぼくを守ってくれてたんだ」";
+            static constexpr std::array kLines{
+                "桃太郎「羅刹丸は……ずっとぼくを守ってくれてたんだ」",
+                "祠から黒い霧があふれ、石灯籠の火が消えていく……。"};
+            return mDirection.cuts.at("Mist").CaptionAt(mMist.mCut.Elapsed(), kLines);
         }
         if (phase == "Stele")
         {

@@ -44,8 +44,10 @@ std::string OnigashimaScene::TrailObjective() const
     }
     if (phase == "Landing")
     {
-        return mIslandCut.Elapsed() < mDirection.cuts.at("Landing").cues.at("Caption1") ? "翡翠「浜に鬼の姿はないわ。今のうちに！」" :
-            "犬丸「桃太郎、お爺さんの匂いだ！　島の奥へ続いてる！」";
+        static constexpr std::array kLines{
+            "翡翠「浜に鬼の姿はないわ。今のうちに！」",
+            "犬丸「桃太郎、お爺さんの匂いだ！　島の奥へ続いてる！」"};
+        return mDirection.cuts.at("Landing").CaptionAt(mIslandCut.Elapsed(), kLines);
     }
     if (phase == "Landed")
     {
@@ -75,8 +77,10 @@ std::string OnigashimaScene::TrailObjective() const
     }
     if (phase == "IslandAltarTransform")
     {
-        return mTransformation.Elapsed() < mDirection.cuts.at("Unfold").cues.at("Caption1") ? "猿吉「おい、背中が割れたぞ！」" :
-            "翡翠「翼が……六枚！　胸の奥も赤く光ってる！」";
+        static constexpr std::array kLines{
+            "猿吉「おい、背中が割れたぞ！」",
+            "翡翠「翼が……六枚！　胸の奥も赤く光ってる！」"};
+        return mDirection.cuts.at("Unfold").CaptionAt(mTransformation.Elapsed(), kLines);
     }
     if (phase == "IslandAltarAwakened")
     {

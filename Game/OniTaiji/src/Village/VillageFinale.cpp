@@ -52,7 +52,7 @@ std::string VillageScene::FinaleLine() const
             "桃太郎「……鬼の、子……。」",
             ""
         };
-        return kLines.at(mDirection.cuts.at("FinalHorns").CaptionIndex(time));
+        return mDirection.cuts.at("FinalHorns").CaptionAt(time, kLines);
     }
     if (mReturnCut.Phase() == "VillageReturnFinalChoice")
     {
@@ -66,7 +66,7 @@ std::string VillageScene::FinaleLine() const
             "桃太郎「ぼくが、守ってあげるからね。」",
             ""
         };
-        return kLines.at(mDirection.cuts.at("FinalEmbrace").CaptionIndex(time));
+        return mDirection.cuts.at("FinalEmbrace").CaptionAt(time, kLines);
     }
     if (mReturnCut.Phase() == "VillageReturnFinalMemory")
     {
@@ -78,7 +78,7 @@ std::string VillageScene::FinaleLine() const
             "桃太郎「……今度は、ぼくの番だね。」",
             ""
         };
-        return kLines.at(mDirection.cuts.at("FinalMemory").CaptionIndex(time));
+        return mDirection.cuts.at("FinalMemory").CaptionAt(time, kLines);
     }
     if (mReturnCut.Phase() == "VillageReturnFinalTeacher")
     {
@@ -91,7 +91,7 @@ std::string VillageScene::FinaleLine() const
             "師匠「まずは、転んだときの起き上がり方からじゃ。」",
             ""
         };
-        return kLines.at(mDirection.cuts.at("FinalTeacher").CaptionIndex(time));
+        return mDirection.cuts.at("FinalTeacher").CaptionAt(time, kLines);
     }
     if (mReturnCut.Phase() == "VillageReturnFinalName")
     {
@@ -104,7 +104,7 @@ std::string VillageScene::FinaleLine() const
             "桃太郎「きみの名前は――」",
             ""
         };
-        return kLines.at(mDirection.cuts.at("FinalName").CaptionIndex(time));
+        return mDirection.cuts.at("FinalName").CaptionAt(time, kLines);
     }
     if (mReturnCut.Phase() == "VillageReturnFinalSpring")
     {
@@ -118,7 +118,7 @@ std::string VillageScene::FinaleLine() const
             "お婆さん「みんな、きびだんごができたよ！」",
             ""
         };
-        return kLines.at(mDirection.cuts.at("FinalSpring").CaptionIndex(time));
+        return mDirection.cuts.at("FinalSpring").CaptionAt(time, kLines);
     }
     return {};
 }

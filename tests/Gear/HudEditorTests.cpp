@@ -297,6 +297,9 @@ void OniTaijiHudSettings()
     timing.shots.emplace_back();
     timing.cues = {{"UnusedBoundary", .2f}, {"CaptionEffect", .3f}, {"Line", .5f}};
     timing.rules.captions = {"Line"};
+    constexpr std::array kCaptionTest{"first", "next"};
+    CHECK(std::string(timing.CaptionAt(.5f, kCaptionTest)) == "next");
+    CHECK(std::string(timing.CaptionAt(.5f, std::array{"short"})).empty());
     cutscene::Cutscene playback;
     int effects{};
     cutscene::AppendShots(playback, timing, Vector3::Zero, {{"CaptionEffect", [&]() { ++effects; }}});

@@ -75,16 +75,18 @@ std::string OnigashimaScene::AltarObjective() const
     const float time = mIslandCut.Phase() == Phases().Current() ? mIslandCut.Elapsed() : 0.f;
     if (Phases().Current() == "IslandAltarCaptive")
     {
-        if (time < mDirection.cuts.at("Captive").cues.at("Caption1"))
-        {
-            return "桃太郎「お爺さん！」";
-        }
-        return time < mDirection.cuts.at("Captive").cues.at("Caption2") ? "お爺さん「桃太郎……いかん、わしに近づくな！」" :
-            "？？？「……その子なら、必ず来ると言ったろう」";
+        static constexpr std::array kLines{
+            "桃太郎「お爺さん！」",
+            "お爺さん「桃太郎……いかん、わしに近づくな！」",
+            "？？？「……その子なら、必ず来ると言ったろう」"};
+        return mDirection.cuts.at("Captive").CaptionAt(time, kLines);
     }
     if (Phases().Current() == "IslandAltarReveal")
     {
-        return time < mDirection.cuts.at("Reveal").cues.at("Caption1") ? "桃太郎「……師匠？」" : "師匠「よく来たな、桃太郎」";
+        static constexpr std::array kLines{
+            "桃太郎「……師匠？」",
+            "師匠「よく来たな、桃太郎」"};
+        return mDirection.cuts.at("Reveal").CaptionAt(time, kLines);
     }
     if (Phases().Current() == "IslandAltarTruth")
     {
@@ -92,25 +94,20 @@ std::string OnigashimaScene::AltarObjective() const
     }
     if (Phases().Current() == "IslandAltarRupture")
     {
-        if (time < mDirection.cuts.at("Rupture").cues.at("Caption1"))
-        {
-            return "桃太郎「爺さま、今、ほどくからね」";
-        }
-        if (time < mDirection.cuts.at("Rupture").cues.at("Caption2"))
-        {
-            return "お爺さん「この音……！　桃太郎、下がれ！」";
-        }
-        return time < mDirection.cuts.at("Rupture").cues.at("Caption3") ? "師匠「いかん……島の底の封印が！」" :
-            "犬丸「羅刹丸さまが、ずっと押さえてたのは……！」";
+        static constexpr std::array kLines{
+            "桃太郎「爺さま、今、ほどくからね」",
+            "お爺さん「この音……！　桃太郎、下がれ！」",
+            "師匠「いかん……島の底の封印が！」",
+            "犬丸「羅刹丸さまが、ずっと押さえてたのは……！」"};
+        return mDirection.cuts.at("Rupture").CaptionAt(time, kLines);
     }
     if (Phases().Current() == "IslandAltarCalamity")
     {
-        if (time < mDirection.cuts.at("Descent").cues.at("Caption1"))
-        {
-            return "翡翠「来るわ！　祭壇を越えて、こっちへ！」";
-        }
-        return time < mDirection.cuts.at("Descent").cues.at("Caption2") ? "猿吉「爺さんたちは下がってな！」" :
-            "桃太郎「犬丸、翡翠、猿吉！　ここで食い止めよう！」";
+        static constexpr std::array kLines{
+            "翡翠「来るわ！　祭壇を越えて、こっちへ！」",
+            "猿吉「爺さんたちは下がってな！」",
+            "桃太郎「犬丸、翡翠、猿吉！　ここで食い止めよう！」"};
+        return mDirection.cuts.at("Descent").CaptionAt(time, kLines);
     }
     return {};
 }
