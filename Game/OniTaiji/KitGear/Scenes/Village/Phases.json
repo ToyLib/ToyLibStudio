@@ -2,6 +2,7 @@
   "initial": "Home",
   "phases": {
     "Home": {
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.13, "fadeInSec": 1.0},
       "npcs": {
         "Grandfather": "Present",
         "Grandmother": "Present"
@@ -48,6 +49,7 @@
       ]
     },
     "FindShrine": {
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.13, "fadeInSec": 1.0},
       "npcs": {
         "Grandfather": "Present",
         "Grandmother": "Present"
@@ -86,6 +88,7 @@
       ]
     },
     "OldPromise": {
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.13, "fadeInSec": 1.0},
       "npcs": {
         "Grandfather": "Present",
         "Grandmother": "Present"
@@ -132,7 +135,7 @@
       ]
     },
     "HomeAgain": {
-      "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/MusMus-BGM-161.ogg", "volume": 0.12, "fadeInSec": 1.0},
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.13, "fadeInSec": 1.0},
       "transitions": [
         {"event": "OniTaiji.Dusk", "next": "Dusk"}
       ],
@@ -246,6 +249,7 @@
       ]
     },
     "FourOaths": {
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Event/Flashback.ogg", "volume": 0.2, "fadeInSec": 0.8},
       "time": {"hour": 6, "minute": 30},
       "npcs": {"YoungMaster": "Present", "Rasetsumaru": "Present", "YoungGrandfather": "Present", "YoungGrandmother": "Present"},
       "screen": {"fadeIn": 0.8},
@@ -257,6 +261,7 @@
       ]
     },
     "OathBreak": {
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Event/Flashback.ogg", "volume": 0.2, "fadeInSec": 0.8},
       "time": {"hour": 6, "minute": 30},
       "npcs": {"YoungMaster": "Present", "Rasetsumaru": "Present", "YoungGrandfather": "Present", "YoungGrandmother": "Present"},
       "screen": {"fadeOut": 0.35, "blackout": 0.5},
@@ -404,6 +409,7 @@
       ]
     },
     "SealMemory": {
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Event/Flashback.ogg", "volume": 0.2, "fadeInSec": 0.8},
       "time": {"hour": 23, "minute": 0},
       "npcs": {"FallenGrandmother": "Present", "YoungMaster": "Present", "Rasetsumaru": "Present", "YoungGrandfather": "Present", "YoungGrandmother": "Present"},
       "screen": {"fadeIn": 0.8},
@@ -415,6 +421,7 @@
       ]
     },
     "SealMemoryFade": {
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Event/Flashback.ogg", "volume": 0.2, "fadeInSec": 0.8},
       "time": {"hour": 23, "minute": 0},
       "npcs": {"FallenGrandmother": "Present", "YoungMaster": "Present", "Rasetsumaru": "Present", "YoungGrandfather": "Present", "YoungGrandmother": "Present"},
       "screen": {"fadeOut": 0.45, "blackout": 0.45},
@@ -435,6 +442,7 @@
       ]
     },
     "VillageWave1": {
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/MidBoss.ogg", "volume": 0.13, "fadeInSec": 0.35},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present"},
       "spawners": {"ApproachPack": "Once"},
@@ -444,17 +452,20 @@
       ]
     },
     "FirstWaveCleared": {
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/MidBoss.ogg", "volume": 0.13, "fadeInSec": 0.35},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present", "FlyingHisui": "Present"},
       "events": [{"trigger": "PhaseStart", "scenario": "HisuiArrives", "delay": 4.2}],
       "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "HisuiArrives"}, "next": "VillageWave2WestMist"}]
     },
     "VillageWave2WestMist": {
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/MidBoss.ogg", "volume": 0.13, "fadeInSec": 0.35},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present"},
       "transitions": [{"event": "OniTaiji.PackRevealed", "next": "VillageWave2West"}]
     },
     "VillageWave2West": {
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/MidBoss.ogg", "volume": 0.13, "fadeInSec": 0.35},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present"},
       "spawners": {"WestShadows": "Once"},
@@ -462,11 +473,13 @@
         "objective": "WestShadows", "next": "VillageWave2EastMist"}]
     },
     "VillageWave2EastMist": {
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/MidBoss.ogg", "volume": 0.13, "fadeInSec": 0.35},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present"},
       "transitions": [{"event": "OniTaiji.PackRevealed", "next": "VillageWave2East"}]
     },
     "VillageWave2East": {
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/MidBoss.ogg", "volume": 0.13, "fadeInSec": 0.35},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present"},
       "spawners": {"EastShadows": "Once"},
@@ -474,30 +487,35 @@
         "objective": "EastShadows", "next": "SecondWaveCleared"}]
     },
     "SecondWaveCleared": {
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/MidBoss.ogg", "volume": 0.13, "fadeInSec": 0.35},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present", "RunningSarukichi": "Present"},
       "events": [{"trigger": "PhaseStart", "scenario": "SarukichiArrives", "delay": 3.5}],
       "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "SarukichiArrives"}, "next": "VillageWave3"}]
     },
     "VillageWave3": {
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/MidBoss.ogg", "volume": 0.13, "fadeInSec": 0.35},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present"},
       "spawners": {"VillageRift": "Active"},
       "transitions": [{"event": "OniTaiji.RiftBurned", "next": "VillageWave3Purified"}]
     },
     "VillageWave3Purified": {
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/MidBoss.ogg", "volume": 0.13, "fadeInSec": 0.35},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present"},
       "spawners": {"VillageRift": "Once"},
       "transitions": [{"event": "OniTaiji.PackDefeated", "next": "ThirdWaveCleared"}]
     },
     "ThirdWaveCleared": {
+      "bgm": {"mode": "Stop"},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present", "RisingOni": "Present"},
       "events": [{"trigger": "PhaseStart", "scenario": "ShadowOniRises", "delay": 3.8}],
       "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "ShadowOniRises"}, "next": "VillageWaveBoss"}]
     },
     "VillageWaveBoss": {
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/ActBoss.ogg", "volume": 0.16, "fadeInSec": 0.35},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present"},
       "spawners": {"VillageBoss": "Once"},

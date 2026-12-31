@@ -1,3 +1,6 @@
 {
-  "mode": "Stop"
+  "mode": "Play",
+  "file": "Definitions/BGM/Theme/MainTheme.ogg",
+  "volume": 0.12,
+  "fadeInSec": 1.0
 }

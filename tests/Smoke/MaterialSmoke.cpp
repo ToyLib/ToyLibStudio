@@ -179,7 +179,7 @@ struct MaterialSmoke final : toy::Application
         auto* audioSystem = GetAudioSystem();
         assets->Mount("AudioTest", std::filesystem::path(__FILE__).parent_path().parent_path()
             .parent_path() / "Game/OniTaiji/KitGear");
-        const char* song = "BGM/Field/MusMus-BGM-112.ogg";
+        const char* song = "BGM/Field/Snowfield.ogg";
         auto track = assets->GetMusic("AudioTest", song);
         CHECK(track);
         toy::MusicDecoder first, second;
@@ -200,7 +200,7 @@ struct MaterialSmoke final : toy::Application
         const auto nested = audioSystem->GetStats();
         CHECK(nested.ready && nested.preview.playing);
         CHECK(nested.scene.paused && nested.overrideTrack.paused);
-        CHECK(nested.scene.file == "MusMus-BGM-112.ogg");
+        CHECK(nested.scene.file == "Snowfield.ogg");
         CHECK(!audioSystem->PlayMusic(toy::MusicLayer::Preview, "AudioTest", "BGM/missing.ogg", {.volume = 0}));
         CHECK(audioSystem->GetStats().preview.playing);
         audioSystem->StopMusic(toy::MusicLayer::Preview);

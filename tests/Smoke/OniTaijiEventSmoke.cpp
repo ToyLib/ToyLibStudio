@@ -495,6 +495,7 @@ int main(int argc, char** argv)
         CHECK(sawMonologue && sawUnderlight && cardSeconds >= 3.5f);
         ready();
         CHECK(flow.CurrentRegisteredID() == "Title");
+        CHECK(app.GetAudioSystem()->GetStats().scene.file == "MainTheme.ogg");
     };
     if (immediateEnding || nightStart || mode == "--ending")
     {
@@ -996,6 +997,7 @@ int main(int argc, char** argv)
         auto* village = dynamic_cast<onitaiji::VillageScene*>(flow.CurrentScene());
         CHECK(flow.CurrentRegisteredID() == "Village" && village && !village->LayoutBlocked());
         CHECK(village->Phases().Current() == "Home" && village->AllowsPause());
+        CHECK(app.GetAudioSystem()->GetStats().scene.file == "Village.ogg");
         auto* hero = dynamic_cast<Character*>(village->PartyMembers().front().Resolve());
         CHECK(hero && enemies().empty());
         auto walk = [&](float x, float z)
@@ -1085,6 +1087,7 @@ int main(int argc, char** argv)
         const auto dog = village->PlacedPrefab("InumaruCompanion");
         CHECK(dog.Resolve() && !ui->IsGamePaused());
         CHECK(app.GetAudioSystem()->IsPlaying(toy::MusicLayer::Scene));
+        CHECK(app.GetAudioSystem()->GetStats().scene.file == "Village.ogg");
         for (int i = 0; i < 100; ++i)
         {
             step();
@@ -1198,6 +1201,7 @@ int main(int argc, char** argv)
         CHECK(app.GetTimeOfDaySystem()->GetHour() == 6);
         CHECK(!skin->IsVisible() && oldSkin->IsVisible());
         CHECK(river->GetPostEffect().Current().stage0.type == toy::PostEffectType::Sepia);
+        CHECK(app.GetAudioSystem()->GetStats().scene.file == "Flashback.ogg");
         for (const auto* role : {"YoungMaster", "Rasetsumaru"})
         {
             auto* actor = dynamic_cast<Character*>(river->PlacedPrefab(role).Resolve());
@@ -1216,12 +1220,14 @@ int main(int argc, char** argv)
         }
         CHECK(river->Phases().Current() == "Awaken");
         CHECK(river->GetPostEffect().Current().stage0.type == toy::PostEffectType::Sepia);
+        CHECK(app.GetAudioSystem()->GetStats().scene.file == "Flashback.ogg");
         CHECK(memoryPeach.Resolve()->GetPosition().x > origin.x + 9.f);
         for (int i = 0; i < 45; ++i)
         {
             step();
         }
         CHECK(river->Phases().Current() == "AfterMemory" && !ui->IsGamePaused());
+        CHECK(app.GetAudioSystem()->GetStats().scene.file.empty());
         CHECK(skin->IsVisible() && !oldSkin->IsVisible());
         CHECK(river->GetPostEffect().Current().stage0.type != toy::PostEffectType::Sepia);
         CHECK(!app.GetCameraManager()->HasTemporaryView() && app.GetTimeOfDaySystem()->GetHour() == 18);
@@ -1230,6 +1236,7 @@ int main(int argc, char** argv)
         CHECK(!prompt->IsVisible());
         confirm();
         CHECK(river->Phases().Current() == "AfterMemory");
+        CHECK(app.GetAudioSystem()->GetStats().scene.file.empty());
         walk(2, 4);
         for (int i = 0; i < 90 && flow.IsSceneReady() && flow.CurrentRegisteredID() == "River"; ++i)
         {
@@ -1327,6 +1334,7 @@ int main(int argc, char** argv)
         CHECK(village->Phases().Current() == "FourOaths" && ui->IsGamePaused());
         CHECK(!stone->IsVisible() && app.GetTimeOfDaySystem()->GetHour() == 6);
         CHECK(village->GetPostEffect().Current().stage0.type == toy::PostEffectType::Sepia);
+        CHECK(app.GetAudioSystem()->GetStats().scene.file == "Flashback.ogg");
         for (const auto* role : {"YoungMaster", "Rasetsumaru", "YoungGrandfather", "YoungGrandmother"})
         {
             auto* actor = dynamic_cast<Character*>(village->PlacedPrefab(role).Resolve());
@@ -1338,11 +1346,13 @@ int main(int argc, char** argv)
         }
         step();
         CHECK(village->Phases().Current() == "OathBreak" && app.GetCameraManager()->HasTemporaryView());
+        CHECK(app.GetAudioSystem()->GetStats().scene.file == "Flashback.ogg");
         for (int i = 0; i < 45; ++i)
         {
             step();
         }
         CHECK(village->Phases().Current() == "AfterOath" && app.GetTimeOfDaySystem()->GetHour() == 21);
+        CHECK(app.GetAudioSystem()->GetStats().scene.file.empty());
         CHECK(stone->IsVisible() && !village->GetPostEffect().HasPostEffectOverride());
         CHECK(!app.GetCameraManager()->HasTemporaryView() && !village->Hud().Text("InteractionHint")->IsVisible());
         CHECK((hero->GetPosition() - beforeOath).Length() < .2f);
@@ -1714,6 +1724,7 @@ int main(int argc, char** argv)
                         }
                         CHECK(ui->IsGamePaused() && scene->Phases().Current() == "SealMemory");
                         CHECK(scene->GetPostEffect().Current().stage0.type == toy::PostEffectType::Sepia);
+                        CHECK(app.GetAudioSystem()->GetStats().scene.file == "Flashback.ogg");
                         for (const auto* role : {"YoungMaster", "Rasetsumaru", "YoungGrandfather", "YoungGrandmother"})
                         {
                             CHECK(scene->PlacedPrefab(role).Resolve());
@@ -1728,15 +1739,24 @@ int main(int argc, char** argv)
                         }
                     }
                     CHECK(app.Progress().SawSealMemory());
+                    const auto checkWaveMusic = [&]()
+                    {
+                        const auto track = app.GetAudioSystem()->GetStats().scene;
+                        // 手動ステップではストリームを補充しないため、開始後は選択中の曲を検証する。
+                        CHECK(track.file == "MidBoss.ogg");
+                    };
                     if (!app.Progress().FirstWaveCleared())
                     {
                         CHECK(scene->Phases().Current() == "AfterSealMemory" && ui->IsGamePaused());
+                        CHECK(app.GetAudioSystem()->GetStats().scene.file.empty());
                         for (int i = 0; i < 160 && ui->IsGamePaused(); ++i)
                         {
                             confirm();
                         }
                         step();
                         CHECK(scene->Phases().Current() == "VillageWave1");
+                        CHECK(app.GetAudioSystem()->IsPlaying(toy::MusicLayer::Scene));
+                        checkWaveMusic();
                         if (mode == "--village-field-last")
                         {
                             scene->PartyMembers().front().Resolve()->ReceiveHit({{"damage", 10000}});
@@ -1818,6 +1838,7 @@ int main(int argc, char** argv)
                     if (!app.Progress().SecondWaveCleared())
                     {
                         CHECK(scene->Phases().Current() == "FirstWaveCleared" && ui->IsGamePaused());
+                        checkWaveMusic();
                         CHECK(scene->PlacedPrefab("FlyingHisui").Resolve());
                         for (int frame = 0; frame < 160 && ui->IsGamePaused(); ++frame)
                         {
@@ -1825,6 +1846,7 @@ int main(int argc, char** argv)
                         }
                         step();
                         CHECK(scene->Phases().Current() == "VillageWave2WestMist");
+                        checkWaveMusic();
                         for (int i = 0; i < 15 && scene->PlacedPrefab("FlyingHisui").Resolve(); ++i)
                         {
                             step();
@@ -1903,6 +1925,7 @@ int main(int argc, char** argv)
                     if (!app.Progress().ThirdWaveCleared())
                     {
                         CHECK(scene->Phases().Current() == "SecondWaveCleared");
+                        checkWaveMusic();
                         for (int i = 0; i < 120 && !ui->IsGamePaused(); ++i)
                         {
                             step();
@@ -1914,6 +1937,7 @@ int main(int argc, char** argv)
                         }
                         step();
                         CHECK(scene->Phases().Current() == "VillageWave3");
+                        checkWaveMusic();
                         if (mode == "--village-field-last")
                         {
                             scene->PartyMembers().front().Resolve()->ReceiveHit({{"damage", 10000}});
@@ -2015,6 +2039,7 @@ int main(int argc, char** argv)
                     if (!app.Progress().ShadowOniDefeated())
                     {
                         CHECK(scene->Phases().Current() == "ThirdWaveCleared");
+                        CHECK(!app.GetAudioSystem()->IsPlaying(toy::MusicLayer::Scene));
                         CHECK(ui->IsGamePaused() && scene->PlacedPrefab("RisingOni").Resolve());
                         for (int i = 0; i < 180 && ui->IsGamePaused(); ++i)
                         {
@@ -2041,6 +2066,8 @@ int main(int argc, char** argv)
                         scene->Hud().UpdateValues();
                         scene->Hud().UpdateVisibility();
                         checkBossGauge(*boss);
+                        CHECK(app.GetAudioSystem()->IsPlaying(toy::MusicLayer::Scene));
+                        CHECK(app.GetAudioSystem()->GetStats().scene.file == "ActBoss.ogg");
                         auto* hero = scene->PartyMembers().front().Resolve();
                         if (liveCombat)
                         {
@@ -2070,6 +2097,7 @@ int main(int argc, char** argv)
                     }
                     CHECK(app.Progress().ShadowOniDefeated());
                     CHECK(scene->Phases().Current() == "ShadowOniDefeated");
+                    CHECK(!app.GetAudioSystem()->IsPlaying(toy::MusicLayer::Scene));
                     CHECK(!scene->Hud().Gauge("BossHP")->IsVisible());
                     CHECK(ui->IsGamePaused() && !scene->AllowsPause());
                     auto* vision = scene->PlacedPrefab("MasterVision").Resolve();
@@ -2332,6 +2360,7 @@ int main(int argc, char** argv)
     }
     auto* field = dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene());
     CHECK(field && !field->LayoutBlocked() && field->AllowsPause() && std::string_view(field->GetSceneID()) == "Field");
+    CHECK(app.GetAudioSystem()->GetStats().scene.file == "Grassland.ogg");
     CHECK(field->CapturePresets().contains("FieldMirror") && field->CapturePresets().contains("FieldWater"));
     auto checkStatus = [](IScene& scene)
     {
@@ -2709,6 +2738,7 @@ int main(int argc, char** argv)
         CHECK(island);
         CHECK(flow.CurrentRegisteredID() == "Onigashima" && !island->LayoutBlocked());
         CHECK(app.Items().Count("Peach") == 3 && island->Phases().Current() == "Arrival");
+        CHECK(app.GetAudioSystem()->GetStats().scene.file == "Onigashima.ogg");
         CHECK(enemies().empty() && master(island));
         checkParty({"Momotaro", "InumaruCompanion", "HisuiCompanion", "SarukichiCompanion"});
         auto* heroBody = island->PartyMembers().front().Resolve();
@@ -2759,6 +2789,7 @@ int main(int argc, char** argv)
                     step();
                 }
                 CHECK(island->Phases().Current() == phase);
+                CHECK(app.GetAudioSystem()->GetStats().scene.file == "Onigashima.ogg");
                 CHECK(enemies().size() == (wave == 2 ? 4u : 3u));
                 if (attempt == 0 || wave == attempt)
                 {
@@ -2811,6 +2842,7 @@ int main(int argc, char** argv)
         }
         step();
         CHECK(island->Phases().Current() == "GateReady" && enemies().empty() && !gateClosed());
+        CHECK(app.GetAudioSystem()->GetStats().scene.file.empty());
         heroBody->SetPosition(master(island)->GetPosition());
         for (int i = 0; i < 12; ++i)
         {
@@ -2835,6 +2867,7 @@ int main(int argc, char** argv)
             step();
         }
         CHECK(island->Phases().Current() == "Duel" && enemies().size() == 1);
+        CHECK(app.GetAudioSystem()->GetStats().scene.file == "ActBoss.ogg");
         const auto boss = enemies().front();
         auto* lord = dynamic_cast<Character*>(boss.Resolve());
         CHECK(lord && lord->DefinitionId() == "Rasetsumaru");
@@ -3054,6 +3087,7 @@ int main(int argc, char** argv)
         openTitle(toy::Button::Start, 0);
         ready();
         CHECK(flow.CurrentRegisteredID() == "Prologue");
+        CHECK(app.GetAudioSystem()->GetStats().scene.file == "MainTheme.ogg");
         app.Shutdown();
         fs::remove_all(temp);
         std::cout << "Onigashima duel passed" << std::endl;

@@ -15,7 +15,7 @@
     "Duel": {
       "bgm": {
         "fadeInSec": 0.35,
-        "file": "Definitions/BGM/Battle/MusMus-BGM-168.ogg",
+        "file": "Definitions/BGM/Battle/ActBoss.ogg",
         "mode": "Play",
         "volume": 0.16
       },
@@ -30,6 +30,7 @@
       ]
     },
     "GateReady": {
+      "bgm": {"mode": "Stop"},
       "events": [
         {
           "action": "StartScenario",
@@ -54,6 +55,7 @@
       ]
     },
     "Victory": {
+      "bgm": {"mode": "Stop"},
       "npcs": {
         "Master": "Present"
       }

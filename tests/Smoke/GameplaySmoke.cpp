@@ -3721,7 +3721,7 @@ struct SmokeApp : toy::Application
             const auto definitions = *manager.FindMount(toy::Mount::Definitions);
             manager.Mount(toy::Mount::Assets, definitions.root, definitions.directories);
             using toy::MusicLayer;
-            const std::string path = "BGM/Field/MusMus-BGM-112.ogg";
+            const std::string path = "BGM/Field/Snowfield.ogg";
             auto assets = GetAssetManager()->GetMusic(toy::Mount::Assets, path);
             auto studio = GetAssetManager()->GetMusic(toy::Mount::Definitions, path);
             CHECK(assets && studio && assets != studio);

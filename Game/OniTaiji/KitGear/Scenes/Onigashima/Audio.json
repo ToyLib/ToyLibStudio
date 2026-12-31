@@ -1,3 +1,6 @@
 {
-  "mode": "Stop"
+  "mode": "Play",
+  "file": "Definitions/BGM/Field/Onigashima.ogg",
+  "volume": 0.13,
+  "fadeInSec": 1.0
 }

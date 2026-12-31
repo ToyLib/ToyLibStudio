@@ -64,7 +64,7 @@
     "MidBoss": {
       "bgm": {
         "fadeInSec": 0.35,
-        "file": "Definitions/BGM/Battle/MusMus-BGM-196.ogg",
+        "file": "Definitions/BGM/Battle/MidBoss.ogg",
         "mode": "Play",
         "volume": 0.13
       },
