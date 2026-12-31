@@ -131,6 +131,10 @@ for s in (-1,1): sweep('fold',[(0,2.963,-.168,.046),(s*.147,2.77,-.442,.043),(s*
 # 回転は度数、時間は秒。片足の接地と杖の上下を歩調に合わせる。
 motions=[('Idle',4),('Walk',1.24),('Run',.76),('Talk',3.2),('Bow',2.6),('StaffTap',1.6),('Regret',4.8),('InspectArm',3.6)]
 
+# 既存クリップの番号は保ち、現在の師匠にだけ戦闘用の動作を足す。
+if not young:
+    motions.extend([('StaffStrike',1.04), ('Flinch',.32)])
+
 def pose(name,t,key,turn,move):
     a=2*pi*t
     f,g,h=sin(a),cos(a),(1-cos(a))/2
@@ -141,25 +145,33 @@ def pose(name,t,key,turn,move):
     talk=name=='Talk'
     inspect=h if name=='InspectArm' else 0
     tap=sin(pi*t/.48)**2 if name=='StaffTap' and t<.48 else 0
-    lift=.16*tap+(.092*h if walk else 0)
+    # 杖を引き、前に振り下ろしてから構えに戻す。
+    strike = name == 'StaffStrike'
+    wind = sin(pi*t/.32)**2 if strike and t < .32 else 0
+    swing = sin(pi*(t-.22)/.78)**2 if strike and t > .22 else 0
+    recoil = sin(pi*t)**2 if name == 'Flinch' else 0
+    reach = .36*swing-.16*wind
+    lift=.21*wind+.16*tap+(.092*h if walk else 0)
     # 支持脚の傾きで短くなる分だけ腰を下げ、接地中の草履を床に合わせる。
     hip_y=.905*(cos(stride*f*pi/180)-1) if walk else 0
     move('Hip',.025*g if walk else 0,hip_y)
     move('Spine',0,0 if walk else .012*f,0)
-    turn('Spine',1.2*f+18*bow+4*inspect+(5 if name=='Run' else 0),stride*.12*f,1.1*f)
+    turn('Spine',12*swing-8*wind-14*recoil+1.2*f+18*bow+4*inspect+(5 if name=='Run' else 0),stride*.12*f,1.1*f)
     # 背の高い羅刹丸へ顔を向け、別れの一礼では視線を落とす。
     gaze = -12 if young and name=='Idle' else 0
-    turn('Head',gaze+2*f+12*bow+14*inspect+(5+3*h if regret else 0)+(5*sin(3*a) if talk else 0),-4*f+18*inspect,2*g)
+    turn('Head',-9*recoil-8*swing+gaze+2*f+12*bow+14*inspect+(5+3*h if regret else 0)+(5*sin(3*a) if talk else 0),-4*f+18*inspect,2*g)
     turn('Beard',-17*bow-3*sin(a-.4)-7*inspect)
     turn('Knot',5*sin(a-.6))
     key('Eyes','scale',(1, .73+.24*h if regret or young else .01,1 if regret or young else .01))
     move('Eyes',0,0,0 if regret or young else -.16)
     key('Jaw','scale',(1,1+1.7*sin(a*4)**2 if talk else 1,1))
-    move('Staff',0,lift,.12*f if walk else 0)
+    move('Staff',0,lift,.12*f if walk else reach)
+    if strike:
+        turn('Staff',84*swing-22*wind,0,-14*swing)
     turn('Rings',12*sin(a+.4) if walk else 3*f,0,5*f+15*tap)
     turn('Arm.R',-6*bow,0,-3*bow)
-    move('Forearm.R',0,lift-hip_y,.12*f-.115*bow if walk else -.115*bow)
-    turn('Arm.L',stride*.68*f-(18*h if talk else 0)-16*inspect,0,8*inspect+6*h*talk)
+    move('Forearm.R',0,lift-hip_y,.12*f-.115*bow if walk else reach-.115*bow)
+    turn('Arm.L',-28*recoil+24*swing+stride*.68*f-(18*h if talk else 0)-16*inspect,0,8*inspect+6*h*talk)
     turn('Forearm.L',-54*h*talk-94*inspect,-45*inspect,10*h*talk)
     for s,side in [(-1,'R'),(1,'L')]:
         bend=stride*max(0,s*g)*1.12

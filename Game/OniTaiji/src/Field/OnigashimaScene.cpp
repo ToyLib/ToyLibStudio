@@ -353,6 +353,8 @@ void OnigashimaScene::DefineUI()
     if (IsThirdAct(Phases().Current()))
     {
         Hud().BindText("Objective", [this] { return TrailObjective(); });
+        BindBossGauge("IslandAltarDuel", "師匠");
+        return;
     }
     Hud().BindGauge("BossHP", [this](toy::kit::HudGauge& gauge, const Vector3&)
     {
@@ -389,6 +391,11 @@ void OnigashimaScene::SpawnCharacters()
     }
     if (IsThirdAct(Phases().Current()))
     {
+        OnEnemySpawned("MasterBoss", [this](Character& boss)
+        {
+            TrackBoss(boss);
+            toy::kit::FaceTowardPointXZ(boss, mPlayer->GetPosition());
+        });
         OnEnemySpawned("ShadowBeast", [this](Character& enemy)
         {
             PlayParticle("ShadowBurst", enemy.GetPosition());

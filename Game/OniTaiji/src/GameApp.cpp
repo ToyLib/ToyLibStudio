@@ -29,7 +29,7 @@ void BindCombatSounds(toy::Application* app, toy::kit::Character& body, const to
     }
     if (data.role == Role::Enemy)
     {
-        const bool boss = data.id == "Rasetsumaru" || data.id == "ShadowOni";
+        const bool boss = data.id == "Rasetsumaru" || data.id == "ShadowOni" || data.id == "MasterBoss";
         const auto defeat = boss ? kBossDefeat : data.id == "ShadowBeast" ? kShadowVanish : kDefeat;
         body.OnDamaged().Connect([app, &body, defeat](const toy::kit::DamageEvent& event)
         {
@@ -41,7 +41,7 @@ void BindCombatSounds(toy::Application* app, toy::kit::Character& body, const to
     }
 
     // 攻撃の判定開始は一動作につき一度。多段攻撃や複数体への命中でも音を重ねない。
-    if (data.id == "Sarukichi" || data.id == "SarukichiCompanion")
+    if (data.id == "Sarukichi" || data.id == "SarukichiCompanion" || data.id == "MasterBoss")
     {
         body.OnAttackActive().Connect([app, &body](const auto&) { kStaff.PlayAt(app, body.GetPosition()); });
     }

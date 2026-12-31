@@ -1,0 +1,52 @@
+{
+  "eventID": "AltarConfrontation",
+  "start": "release",
+  "nodes": [
+    {
+      "id": "release", "speaker": "桃太郎",
+      "camera": {"position": "AltarReverse", "lookAt": {"actor": "Momotaro", "offset": [0, 2.1, 0]}, "duration": 0},
+      "text": "師匠、爺さまを放してよ！\nぼくを呼んだのは、師匠でしょう？",
+      "next": "price"
+    },
+    {
+      "id": "price", "speaker": "師匠",
+      "camera": {"position": "AltarClose", "lookAt": {"actor": "AltarMaster", "marker": "Camera"}, "duration": 0},
+      "text": "三つの桃を、そこへ置きなさい。\n今ならまだ、お前の中の影を引き離せる。",
+      "next": "vessel"
+    },
+    {
+      "id": "vessel", "speaker": "お爺さん",
+      "camera": {"position": "AltarCaptive", "lookAt": {"actor": "AltarMaster", "offset": [-2, 3.5, -5]}, "duration": 0},
+      "text": "その続きを言わんか。\n引き離した影を、誰に移すつもりじゃ。",
+      "next": "realize"
+    },
+    {
+      "id": "realize", "speaker": "桃太郎",
+      "camera": {"position": "AltarReverse", "lookAt": {"actor": "Momotaro", "offset": [0, 2.1, 0]}, "duration": 0},
+      "text": "……だから、爺さまをそこに？",
+      "next": "promise"
+    },
+    {
+      "id": "promise", "speaker": "師匠",
+      "camera": {"position": "AltarClose", "lookAt": {"actor": "AltarMaster", "marker": "Camera"}, "duration": 0},
+      "text": "あの日、羅刹丸と約束した。\nこの子だけは、何があっても救うとな。",
+      "next": "refuse"
+    },
+    {
+      "id": "refuse", "speaker": "桃太郎",
+      "camera": {"position": "AltarReverse", "lookAt": {"actor": "Momotaro", "offset": [0, 2.1, 0]}, "duration": 0},
+      "text": "爺さまがいない家に、ぼくだけ帰って……\nばあさまに、なんて言えばいいの？",
+      "next": "friends"
+    },
+    {
+      "id": "friends", "speaker": "桃太郎",
+      "text": "犬丸、翡翠、猿吉！　力を貸して。\nみんなで爺さまを連れて帰ろう！",
+      "next": "challenge"
+    },
+    {
+      "id": "challenge", "speaker": "師匠",
+      "camera": {"position": "AltarClose", "lookAt": {"actor": "AltarMaster", "marker": "Camera"}, "duration": 0},
+      "text": "……そうか。ならば、構えなさい。\n稽古のときのようには、いかんぞ。"
+    }
+  ]
+}

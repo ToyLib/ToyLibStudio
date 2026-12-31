@@ -15,7 +15,7 @@ bool OnigashimaScene::IsThirdAct(std::string_view phase)
 bool OnigashimaScene::IsBattlePhase() const
 {
     const auto& phase = Phases().Current();
-    return phase == "IslandVanguard" || phase == "IslandFlank" || FieldScene::IsBattlePhase();
+    return phase == "IslandAltarDuel" || phase == "IslandVanguard" || phase == "IslandFlank" || FieldScene::IsBattlePhase();
 }
 
 FieldScene::PeachSlots OnigashimaScene::PhasePeaches() const
@@ -40,6 +40,10 @@ std::string OnigashimaScene::TrailObjective() const
     if (phase == "IslandAmbush")
     {
         return "犬丸「待って！　匂いが消えた……影の獣だ！」";
+    }
+    if (phase == "IslandAltarDuel")
+    {
+        return mHintTime > 0.f ? mPeachHint : "犬丸、翡翠、猿吉とともに師匠を止めよう　L2＋← で回復";
     }
     if (IsBattlePhase())
     {
@@ -104,12 +108,23 @@ void OnigashimaScene::UpdateIslandTrail(float dt)
     const auto& phase = Phases().Current();
     if (IsBattlePhase())
     {
+        if (phase == "IslandAltarDuel" && !mCaptivePlaced)
+        {
+            UpdateAltar(dt);
+        }
         if (mLastPack != phase)
         {
             mLastPack = phase;
             mRetryPhase = phase;
             mSnapshot = *bag;
-            sound::kShadowSpawn.Play(GetApp());
+            if (phase == "IslandAltarDuel")
+            {
+                sound::kStaff.Play(GetApp());
+            }
+            else
+            {
+                sound::kShadowSpawn.Play(GetApp());
+            }
         }
         return;
     }

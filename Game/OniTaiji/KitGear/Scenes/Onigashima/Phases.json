@@ -67,9 +67,17 @@
       "time": {"hour": 8, "minute": 0}
     },
     "IslandAltarConfrontation": {
+      "events": [{"trigger": "PhaseStart", "scenario": "AltarConfrontation"}],
+      "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "AltarConfrontation"}, "next": "IslandAltarDuel"}],
       "bgm": {"mode": "Stop"},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present"},
       "time": {"hour": 8, "minute": 0}
+    },
+    "IslandAltarDuel": {
+      "time": {"hour": 8, "minute": 0},
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/ActBoss.ogg", "volume": 0.16, "fadeInSec": 0.35},
+      "npcs": {"Grandfather": "Present"},
+      "spawners": {"AltarDuel": "Once"}
     },
     "Arrival": {
       "npcs": {

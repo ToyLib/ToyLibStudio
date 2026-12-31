@@ -10,6 +10,15 @@ void OnigashimaScene::DefineWorld()
 {
     RegisterCast("Grandfather");
     RegisterCast("Master", {}, "AltarMaster");
+    SetPhaseScenarioPlayer([this](const std::string& scenario)
+    {
+        if (!mPlayer || !Dialogue() || !Dialogue()->Play(scenario, {"Momotaro", mPlayer->GetTargetHandle()},
+            {"AltarMaster", PlacedPrefab("AltarMaster")}))
+        {
+            toy::LogError("Onigashima: cannot play %s", scenario.c_str());
+            RequestChange("Title");
+        }
+    });
 }
 
 std::string OnigashimaScene::AltarObjective() const
@@ -27,7 +36,7 @@ std::string OnigashimaScene::AltarObjective() const
     {
         return mAltarTime < 2.3f ? "桃太郎「……師匠？」" : "師匠「よく来たな、桃太郎」";
     }
-    return "鬼ヶ島　祭壇の前で師匠と対峙した";
+    return {};
 }
 
 void OnigashimaScene::UpdateAltar(float dt)
@@ -40,8 +49,9 @@ void OnigashimaScene::UpdateAltar(float dt)
         return;
     }
     // 祭壇の天板に足を合わせ、二重の縛めの中心に固定する。
-    if (mAltarTime == 0.f)
+    if (!mCaptivePlaced)
     {
+        mCaptivePlaced = true;
         captive->SetCollisionEnabled(false);
         if (auto* gravity = captive->Gravity())
         {
@@ -58,7 +68,7 @@ void OnigashimaScene::UpdateAltar(float dt)
         }
         return;
     }
-    if (phase == "IslandAltarConfrontation")
+    if (phase == "IslandAltarConfrontation" || phase == "IslandAltarDuel")
     {
         return;
     }
@@ -100,6 +110,16 @@ void OnigashimaScene::UpdateAltar(float dt)
     }
     else if (reveal && mAltarTime >= 5.5f)
     {
+        // 鬼門への道で倒れた仲間も、師匠に向き合う前に合流させる。
+        for (const auto& item : GetSceneLayoutDesc()->companions)
+        {
+            auto* member = PlacedPrefab(item.targetId).Resolve();
+            if (!member || member->IsDefeated())
+            {
+                Companions().at(item.type)(item);
+            }
+        }
+        AssembleOnTrail();
         camera->CancelTemporaryView(mIslandView);
         mIslandView = 0;
         EmitSignal("OniTaiji.MasterRevealed");

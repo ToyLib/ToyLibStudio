@@ -20,6 +20,7 @@ private:
     void UpdateAltar(float dt);
     std::string AltarObjective() const;
     float mAltarTime{};
+    bool mCaptivePlaced{};
     void OnLayoutLoaded() override;
     void PreparePhaseStart(const std::string& phase) override;
     void UnloadScene() override;

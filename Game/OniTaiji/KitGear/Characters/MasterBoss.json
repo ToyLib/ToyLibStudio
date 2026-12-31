@@ -1,0 +1,135 @@
+{
+  "appearance": {
+    "candidateTexture": "Definitions/Textures/UI/candidate.png",
+    "contour": 1.0,
+    "fitToGroundPlane": true,
+    "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
+    "fontSize": 40,
+    "lockedTexture": "Definitions/Textures/UI/lockon.png",
+    "nameColor": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "nameFadeDistance": 0.0,
+    "nameHeight": 4.0,
+    "nameMaxDistance": 0.0,
+    "rootBone": "",
+    "showHpOnNameBoard": false,
+    "toon": true,
+    "useSceneNameBoard": true
+  },
+  "body": {
+    "offset": [
+      0.0,
+      0.36000001430511475,
+      -0.2199999988079071
+    ],
+    "scale": [
+      0.3700000047683716,
+      0.8600000143051147,
+      0.46000000834465027
+    ]
+  },
+  "enableGroundPose": false,
+  "footstepSound": "",
+  "footstepVolume": 1.0,
+  "hurtboxes": [
+    {
+      "bone": "",
+      "box": {
+        "offset": [
+          0.0,
+          0.36000001430511475,
+          -0.2199999988079071
+        ],
+        "scale": [
+          0.3700000047683716,
+          0.8600000143051147,
+          0.46000000834465027
+        ]
+      },
+      "damageMultiplier": 1.0,
+      "id": "body"
+    }
+  ],
+  "id": "MasterBoss",
+  "markers": [
+    {
+      "id": "Camera",
+      "position": [
+        0.0,
+        2.5,
+        0.0
+      ]
+    }
+  ],
+  "model": "Definitions/Models/Field/Master.glb",
+  "motions": {
+    "chase": 2,
+    "custom": {
+      "bow": 4,
+      "inspectArm": 7,
+      "regret": 6,
+      "staffTap": 5,
+      "talk": 3
+    },
+    "flee": 2,
+    "idle": 0,
+    "wander": 1,
+    "attack": 8,
+    "death": 4,
+    "hitReact": 9,
+    "alert": 0,
+    "combatObserve": 0,
+    "observe": 0,
+    "retreat": 2,
+    "returnHome": 1,
+    "strafe": 1
+  },
+  "name": "師匠",
+  "role": "Enemy",
+  "scale": 1.0,
+  "stateGraph": "MasterBoss",
+  "turnSpeedDegPerSec": 720.0,
+  "version": 15,
+  "vision": {
+    "distance": 35,
+    "fov": 180,
+    "nearDistance": 16,
+    "requireLOS": false
+  },
+  "yaw": 180.0,
+  "combat": {
+    "hitParameters": {
+      "damage": 16
+    },
+    "hitboxes": [
+      {
+        "bone": "",
+        "box": {
+          "offset": [
+            0,
+            0,
+            1.6
+          ],
+          "scale": [
+            1.6,
+            1.4,
+            1.4
+          ]
+        },
+        "id": "attack"
+      }
+    ],
+    "knockback": {
+      "distance": 1.5,
+      "duration": 0.20000000298023224,
+      "enabled": true
+    }
+  },
+  "parameters": {
+    "despawnOnDeath": 1,
+    "maxHp": 650
+  }
+}

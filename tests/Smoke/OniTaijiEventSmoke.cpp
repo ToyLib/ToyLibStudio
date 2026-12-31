@@ -1324,6 +1324,12 @@ int main(int argc, char** argv)
         CHECK(hero->GetPosition().z < gate.z && enemies().empty());
         CHECK(island->Phases().Current() == "IslandGateOpen");
         const auto altar = island->PlacedActor("OniAltar").Resolve()->GetPosition();
+        if (mode == "--dawn")
+        {
+            island->PlacedPrefab("InumaruCompanion").Resolve()->ReceiveHit({{"damage", 10000}});
+            step();
+            CHECK(island->PartyMembers().size() < 4);
+        }
         approach(altar, [&] { return island->Phases().Current() == "IslandAltarCaptive"; });
         step();
         CHECK(island->Phases().Current() == "IslandAltarCaptive" && !island->AllowsPause());
@@ -1339,12 +1345,47 @@ int main(int argc, char** argv)
         {
             step();
         }
-        CHECK(island->Phases().Current() == "IslandAltarConfrontation" && island->AllowsPause());
-        CHECK(!app.GetCameraManager()->HasTemporaryView() && enemies().empty());
+        CHECK(island->Phases().Current() == "IslandAltarConfrontation");
+        CHECK(enemies().empty());
         CHECK(island->PlacedPrefab("Grandfather").Resolve() && island->PlacedPrefab("AltarMaster").Resolve());
+        for (int i = 0; i < 24; ++i)
+        {
+            step();
+        }
+        CHECK(island->Phases().Current() == "IslandAltarConfrontation" && enemies().empty());
+        CHECK(app.GetCameraManager()->HasTemporaryView());
+        for (int i = 0; i < 120 && island->Phases().Current() == "IslandAltarConfrontation"; ++i)
+        {
+            confirm();
+        }
+        CHECK(island->Phases().Current() == "IslandAltarDuel");
+        step();
+        CHECK(!app.GetCameraManager()->HasTemporaryView() && !island->PlacedPrefab("AltarMaster").Resolve());
+        for (int i = 0; i < 40 && enemies().empty(); ++i)
+        {
+            step();
+        }
+        CHECK(island->PartyMembers().size() == 4);
+        CHECK(enemies().size() == 1);
+        CHECK(app.GetAudioSystem()->GetStats().scene.file == "ActBoss.ogg");
+        auto* mentor = dynamic_cast<Character*>(enemies().front().Resolve());
+        CHECK(mentor && mentor->DefinitionId() == "MasterBoss");
+        auto* gauge = island->Hud().Gauge("BossHP");
+        island->Hud().UpdateValues();
+        CHECK(gauge && gauge->IsVisible() && gauge->Ratio() > 0.f);
+        const auto initialHp = mentor->GetStatus()->hp;
+        int strikes{};
+        auto active = mentor->OnAttackActive().Subscribe([&](const auto&) { ++strikes; });
+        for (int i = 0; i < 100; ++i)
+        {
+            step();
+        }
+        CHECK(strikes > 0);
+        CHECK(mentor->GetStatus()->hp < initialHp);
+        CHECK(gauge->Ratio() < 1.f);
         app.Shutdown();
         fs::remove_all(temp);
-        std::cout << "Village dawn, coast departure and altar reveal passed" << std::endl;
+        std::cout << "Village dawn, coast departure and master duel started" << std::endl;
         return 0;
     }
     if (invalidVillage)
