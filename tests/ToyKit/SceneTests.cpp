@@ -1,3 +1,4 @@
+#include "KitQuest/Quest.h"
 #include "KitSave/SaveSlot.h"
 #include "KitMenu/PartyMenu.h"
 #include "KitEncounter/EnemyWave.h"
@@ -1054,6 +1055,24 @@ void SceneActorLifetime()
     CHECK(manager->GetCount() == 1 && other.Resolve());
 }
 
+void QuestLifecycle()
+{
+    QuestProgress quest;
+    constexpr std::array goals{
+        QuestObjective{"A", "Inspect", "First", 1.f},
+        QuestObjective{"B", "Talk", "Second", 2.f, true}};
+    auto locate = [](const char*)
+    {
+        return Vector3(1.f, 7.f, 0.f);
+    };
+    CHECK(quest.Next(goals) == 0 && quest.Nearby(goals, Vector3::Zero, locate) == 0);
+    CHECK(quest.Complete("A") && !quest.Complete("A"));
+    CHECK(quest.Nearby(goals, Vector3::Zero, locate) == 1);
+    quest.Clear();
+    CHECK(quest.Nearby(goals, Vector3(-1, 0, 0), locate) == 1);
+    CHECK(quest.Complete("B") && !quest.Next(goals) && !quest.Nearby(goals, Vector3::Zero, locate));
+}
+
 void SaveLifecycle()
 {
     namespace fs = std::filesystem;
@@ -1533,6 +1552,7 @@ void RunSceneTests()
     PhaseNPCs(true);
     ManagedPlayer();
     SceneActorLifetime();
+    QuestLifecycle();
     SaveLifecycle();
     EncounterLifecycle();
     PartyLifecycle();

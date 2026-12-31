@@ -15,18 +15,12 @@ namespace onitaiji
 {
 namespace
 {
-struct Clue
-{
-    const char* id;
-    const char* prompt;
-    const char* hint;
-};
-
+using Clue = toy::kit::QuestObjective;
 constexpr std::array kClues{
     Clue{"BlackPetals", "黒い花びらを調べる", "村が静まり返っている　入口の桃の木を調べよう"},
     Clue{"BrokenStaff", "折れた杖を調べる", "家の前に何か落ちている"},
     Clue{"ScorchedLantern", "石灯籠の焼け跡を調べる", "参道の焼けた石灯籠を調べよう"},
-    Clue{"FindGrandmother", "倒れている人に駆け寄る", "犬丸「祠の方から、かすかな息づかいがする！」"}
+    Clue{"FindGrandmother", "倒れている人に駆け寄る", "犬丸「祠の方から、かすかな息づかいがする！」", 3.f, true}
 };
 }
 
@@ -165,17 +159,18 @@ void VillageScene::RestoreSilentVillage()
 
 std::optional<std::size_t> VillageScene::NearbyClue()
 {
-    for (std::size_t i = 0; i < kClues.size(); ++i)
+    if (!mPlayer)
     {
-        const auto& clue = kClues[i];
-        const auto* marker = FindMarker(clue.id);
-        if (mPlayer && marker && !mProgress->Inspected(clue.id) &&
-            toy::kit::NearXZ(mPlayer->GetPosition(), marker->position, 3.f))
-        {
-            return i;
-        }
+        return std::nullopt;
     }
-    return std::nullopt;
+    return mProgress->VillageSearch().Nearby(kClues, mPlayer->GetPosition(), [this](const char* id) -> std::optional<Vector3>
+    {
+        if (const auto* marker = FindMarker(id))
+        {
+            return marker->position;
+        }
+        return std::nullopt;
+    });
 }
 
 std::string VillageScene::SearchObjective()
@@ -184,12 +179,9 @@ std::string VillageScene::SearchObjective()
     {
         return "［" + ButtonLabel(toy::Button::A) + "］" + kClues[*nearby].prompt;
     }
-    for (const auto& clue : kClues)
+    if (const auto next = mProgress->VillageSearch().Next(kClues))
     {
-        if (!mProgress->Inspected(clue.id))
-        {
-            return clue.hint;
-        }
+        return kClues[*next].hint;
     }
     return {};
 }
@@ -212,7 +204,7 @@ void VillageScene::InspectClue(std::size_t index)
         return;
     }
     const auto* id = kClues[index].id;
-    const bool found = index + 1 == kClues.size();
+    const bool found = kClues[index].finishesQuest;
     const auto focus = FindMarker(id)->position;
     if (found)
     {
@@ -227,13 +219,10 @@ void VillageScene::InspectClue(std::size_t index)
     }
     const auto finish = [this, index, found]()
     {
+        mProgress->Inspect(kClues[index].id);
         if (found)
         {
             mProgress->FindGrandmother();
-        }
-        else
-        {
-            mProgress->Inspect(kClues[index].id);
         }
         for (std::size_t i = 0; i < mSearch.mClueLights.size(); ++i)
         {

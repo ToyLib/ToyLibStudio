@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Guardians.h"
+#include "KitQuest/Quest.h"
 #include "KitProgress/Progress.h"
 #include <set>
 #include <string>
@@ -37,8 +38,9 @@ public:
     void ReturnHome() { mReturningHome = true; }
     void ArriveHome() { mReturningHome = false; }
 
-    bool Inspected(const char* id) const { return mVillageClues.contains(id); }
-    void Inspect(const char* id) { mVillageClues.insert(id); }
+    toy::kit::QuestProgress& VillageSearch() { return mVillageClues; }
+    bool Inspected(const char* id) const { return mVillageClues.Done(id); }
+    void Inspect(const char* id) { mVillageClues.Complete(id); }
 
     // 村の防衛戦は一本道。通過した最新の節目だけを記録する。
     bool GrandmotherFound() const { return mVillage >= Checkpoint::Found; }
@@ -123,7 +125,7 @@ public:
             result.Set("Purified." + region, IsPurified(guardian.id));
             result.Set("Joined." + region, mRecruits.Has(guardian.id));
         }
-        for (const auto& clue : mVillageClues)
+        for (const auto& clue : mVillageClues.Completed())
         {
             result.Set("Clue." + clue);
         }
@@ -158,7 +160,7 @@ public:
         {
             if (flag.starts_with("Clue.") && flag.size() > 5)
             {
-                next.mVillageClues.insert(flag.substr(5));
+                next.mVillageClues.Complete(flag.substr(5));
             }
         }
         if (next.Snapshot(saved.scene) != saved)
@@ -172,7 +174,7 @@ public:
     void Clear()
     {
         mVillage = Checkpoint::None;
-        mVillageClues.clear();
+        mVillageClues.Clear();
         mRecruits.Clear();
         mPeaches.clear();
         mPurified.clear();
@@ -183,7 +185,7 @@ public:
     }
 
 private:
-    std::set<std::string> mVillageClues{};
+    toy::kit::QuestProgress mVillageClues;
     enum class Checkpoint
     {
         None, Found, Healed, Memory, First, Second, Third, Boss, Returned, PeachHome

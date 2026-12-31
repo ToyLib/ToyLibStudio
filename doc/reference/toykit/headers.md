@@ -258,6 +258,12 @@
 | [`KitProjectile/ProjectileShot.h`](../../../ToyKit/include/KitProjectile/ProjectileShot.h) | `ProjectileShot` | 直接 |
 | [`KitProjectile/ProjectileShots.h`](../../../ToyKit/include/KitProjectile/ProjectileShots.h) | `ProjectileShots` | 個別 |
 
+## KitQuest
+
+| 宣言元 | 型名の手掛かり | 読み込み |
+|---|---|---|
+| [`KitQuest/Quest.h`](../../../ToyKit/include/KitQuest/Quest.h) | `QuestObjective`, `QuestProgress` | 個別 |
+
 ## KitSave
 
 | 宣言元 | 型名の手掛かり | 読み込み |
