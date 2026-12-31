@@ -172,6 +172,8 @@ void OniTaijiHudSettings()
     const DirectionDocument document(paths, "Onigashima");
     CHECK(document.Exists() && document.Baseline().cuts.at("Unfold").shots.size() == 2);
     const auto& calamity = document.Baseline().battles.at("Calamity");
+    CHECK(toy::kit::BattleDesc{99}.TransitionHP(2) == 1);
+    CHECK(toy::kit::BattleDesc{99}.TransitionHP(100) == 99);
     CHECK(calamity.TransitionHP(100) == calamity.transitionPercent);
     for (int frame = 0; frame < 2; ++frame)
     {

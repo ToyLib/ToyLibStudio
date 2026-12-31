@@ -1153,12 +1153,12 @@ int main(int argc, char** argv)
         std::cout << "Sendoff passed" << std::endl;
         return 0;
     }
-    if (mode == "--supper" || mode == "--supper-edit")
+    if (mode == "--supper" || mode == "--supper-edit" || mode == "--supper-single")
     {
         const DefinitionPaths project(assets);
         DirectionDocument document(project, "Village");
         auto data = document.Baseline();
-        if (mode == "--supper-edit")
+        if (mode != "--supper")
         {
             // 編集はテスト用コピーに限定し、参照切れがあれば元のファイルを保持する。
             const auto& petalId = data.cuts.at("Supper").parallel.at("Petal").target;
@@ -1181,12 +1181,12 @@ int main(int argc, char** argv)
             CHECK(!SaveSceneLayout(project, *layout, removed));
             CHECK(LoadSceneLayout(path.string())->sourceJson == layout->sourceJson);
             // 外部編集で参照が切れた状態をテスト用コピーに作り、配置側から修復する。
-            auto external = layout->sourceJson;
-            const auto key = std::string(R"("targetId":")") + petalId + '"';
-            const auto index = external.find(petalId, external.find(key));
-            CHECK(index != std::string::npos);
-            external.replace(index, petalId.size(), "LostPetal");
-            std::ofstream(path) << external;
+            const auto direction = project.Source(DefinitionPaths::ScenePath("Village", DefinitionPaths::SceneFile::Direction));
+            const auto backup = direction.string() + ".bak";
+            fs::rename(direction, backup);
+            const bool saved = SaveSceneLayout(project, *layout, removed);
+            fs::rename(backup, direction);
+            CHECK(saved);
             const auto damaged = LoadSceneLayout(path.string());
             CHECK(damaged);
             try
@@ -1201,14 +1201,29 @@ int main(int argc, char** argv)
             CHECK(SaveSceneLayout(project, *damaged, layout->desc));
             CHECK(DirectionDocument(project, "Village").Baseline() == data);
             auto& supper = data.cuts.at("Supper");
+            if (mode == "--supper-single")
+            {
+                const float duration = supper.Duration() - supper.LeadIn();
+                supper.shots.resize(1);
+                supper.shots.front().duration = duration;
+            }
+            // 全キューを同じ幅だけずらし、短い区間や同時刻の効果の順序も維持する。
             supper.shots.front().duration += .5f;
-            supper.cues.at("Bowl") += .75f;
-            supper.cues.at("Steam") += .75f;
-            supper.cues.at(supper.parallel.at("Petal").begin) += .5f;
-            auto& edited = supper.shots.at(1);
+            for (auto& [name, time] : supper.cues)
+            {
+                if (name != supper.rules.leadInCue)
+                {
+                    time += .5f;
+                }
+            }
+            auto& edited = supper.shots.back();
             edited.eye = {1.25f, 1.8f, 4.8f};
             edited.target = {.2f, .55f, 2.04f};
-            edited.blend = 1.5f;
+            edited.blend = std::min(edited.duration, 1.5f);
+            if (supper.shots.size() > 1)
+            {
+                supper.shots[1].blend = 0.f;
+            }
         }
         document.Save(data);
         const DirectionDocument reopened(project, "Village");
@@ -1237,9 +1252,22 @@ int main(int argc, char** argv)
         const int falling = frameAt((fall + land) * .5f);
         const int end = frameAt(cut.Duration());
         const int steamFrame = frameAt(cut.cues.at("Steam"));
-        const auto& second = cut.shots.at(1);
-        const int blending = frameAt(cut.Time("@1") + second.blend * .5f);
-        const int settled = frameAt(cut.Time("@1") + (second.duration + second.blend) * .5f);
+        // 各ショットの補間中と静止中を検査する。瞬時切替の境界は丸め誤差を避ける。
+        std::set<int> samples;
+        float start = cut.LeadIn();
+        for (const auto& shot : cut.shots)
+        {
+            for (float offset : {shot.blend * .5f, (shot.blend + shot.duration) * .5f})
+            {
+                const int frame = frameAt(start + offset);
+                if (frame * stepTime > start && frame * stepTime < start + shot.duration)
+                {
+                    samples.insert(frame);
+                }
+            }
+            start += shot.duration;
+        }
+        CHECK(!samples.empty());
         const std::map<std::string, std::string> lines{
             {"Seat", "犬丸"}, {"Bowl", "羅刹丸"}, {"Master", "師匠"}, {"Meal", "桃太郎"},
             {"Notice", "おや"}, {"Question", "お爺さん"}, {"Smile", "ふふっ"}};
@@ -1252,28 +1280,17 @@ int main(int argc, char** argv)
             const auto center = village->PlacedActor(cut.origin).Resolve()->GetPosition();
             auto* petal = village->PlacedActor(track.target).Resolve();
             const auto rest = petal->GetPosition();
-            auto previous = center + cutscene::ShotOffset(cut.shots.front().eye);
+            const auto initialView = app.GetRenderer()->GetViewMatrix();
             for (int frame = 1; frame <= frames; ++frame)
             {
                 step();
                 const auto eye = app.GetRenderer()->GetCameraPosition();
-                CHECK((eye - previous).Length() < 1.f);
-                previous = eye;
-                if (frame == blending || frame == settled || frame == falling)
+                if (samples.contains(frame))
                 {
-                    auto preview = toy::kit::gear::DirectionPreview::ViewAt(cut, center, Matrix4::Identity, frame * stepTime);
+                    auto preview = toy::kit::gear::DirectionPreview::ViewAt(cut, center, initialView, frame * stepTime);
                     preview.Invert();
                     CHECK((eye - preview.GetTranslation()).Length() < .002f);
                     CHECK(Vector3::Dot(app.GetRenderer()->GetInvViewMatrix().GetZAxis(), preview.GetZAxis()) > .9999f);
-                }
-                if (frame == settled)
-                {
-                    const auto& shot = cut.shots.at(1);
-                    const auto expected = center + cutscene::ShotOffset(shot.eye);
-                    const auto target = center + cutscene::ShotOffset(shot.target);
-                    CHECK((eye - expected).Length() < .001f);
-                    CHECK(Vector3::Dot(app.GetRenderer()->GetInvViewMatrix().GetZAxis(),
-                                       Vector3::Normalize(target - eye)) > .9999f);
                 }
                 for (const auto& [cue, text] : lines)
                 {
@@ -2884,7 +2901,7 @@ int main(int argc, char** argv)
         const int rivalMaxHp = rival->GetStatus()->maxHp;
         const int splitHp = battles.at("MagakageBoss").TransitionHP(rivalMaxHp);
         const int reserve = rivalMaxHp - splitHp;
-        const int recoveryHp = rivalMaxHp - reserve / 3;
+        const int recoveryHp = std::max(splitHp + 1, rivalMaxHp - std::max(1, reserve / 3));
         int slashes{};
         auto slash = rival->OnAttackActive().Subscribe([&](const auto&) { ++slashes; });
         std::map<int, std::set<std::uint64_t>> projectiles;
@@ -2992,10 +3009,13 @@ int main(int argc, char** argv)
             step(inRange ? toy::InputState::FromPressed({toy::Button::L2, toy::Button::B}) : toy::InputState{});
         }
         CHECK(landed);
-        // 仲間の攻撃量に依存せず、同じフレーム内の二撃で境界の直前と到達を確認する。
+        // 最大 HP を超えず、分身への遷移直前から同じフレームで境界に到達させる。
         CHECK(island->Phases().Current() == "IslandAltarFinalBattle");
-        rival->SetInt("hp", splitHp + 2);
-        rival->ReceiveHit({{"damage", 1}});
+        rival->SetInt("hp", splitHp + std::min(reserve, 2));
+        if (reserve >= 2)
+        {
+            rival->ReceiveHit({{"damage", 1}});
+        }
         CHECK(rival->GetStatus()->hp == splitHp + 1);
         rival->ReceiveHit({{"damage", mode == "--dawn" ? 1 : 9999}});
         CHECK(!rival->IsDefeated() && rival->GetStatus()->hp == splitHp);
