@@ -32,3 +32,10 @@
 
 `./OniTaijiEventSmoke GL --supper` はテスト用コピーで演出データを保存・再読込し、
 落下中の再開始、台詞、花びら、湯気、カメラの連続性と縁側への遷移を確認します。
+
+## 縁側と翌朝
+
+縁側のカメラは `PorchCenter`、三獣の見送りと余韻は `CoastRoad`、散策への復帰は桃太郎の位置を原点にします。
+免許皆伝と別れの会話は引き続き Phases.json の FinalLesson と UntilNextTime が開始します。
+MorningSendoff のカメラと三獣の動きは並行して進み、14 秒で退場、2.5 秒後に散策へ戻ります。
+`./OniTaijiEventSmoke GL --sendoff` で退場中の再開始、三獣の動きと操作復帰を確認できます。

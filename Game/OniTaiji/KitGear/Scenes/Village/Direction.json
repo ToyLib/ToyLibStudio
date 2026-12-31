@@ -1,6 +1,33 @@
 {
   "version": 1,
   "cuts": {
+    "Porch": {
+      "shots": [{"eye": [0, 1.65, 6.3], "target": [0, 1.6, 0], "blend": 0, "duration": 2.5}],
+      "cues": {}
+    },
+    "PorchEnd": {
+      "shots": [{"eye": [0, 1.55, 7.5], "target": [0, 1.6, 0], "blend": 1.6, "duration": 4.25}],
+      "cues": {}
+    },
+    "MorningSendoff": {
+      "shots": [
+        {"eye": [6.5, 4, -6], "target": [0, 1.2, -1.5], "blend": 0, "duration": 0.35},
+        {"eye": [3, 3, -6.5], "target": [-4, 3.75, 3.4], "blend": 1.4, "duration": 2.65},
+        {"eye": [-1, 3, -4.5], "target": [3, 1, 2.4], "blend": 0.75, "duration": 3},
+        {"eye": [2, 2.4, -7.5], "target": [0, 0.95, 1], "blend": 0.8, "duration": 2.15},
+        {"eye": [1.3, 1.6, 1.69], "target": [0, 1, 5.29], "blend": 0.6, "duration": 2.45},
+        {"eye": [2, 3, -9.5], "target": [0, 1, 1], "blend": 1.65, "duration": 3.4}
+      ],
+      "cues": {"Fly": 0.35, "Wing": 0.9, "Climb": 3.7, "LookDog": 6, "Run": 7, "Stop": 8.15, "Bark": 9, "Leave": 10.6}
+    },
+    "MorningAlone": {
+      "shots": [{"eye": [2, 3, -9.5], "target": [0, 1, 1], "blend": 0, "duration": 2.5}],
+      "cues": {}
+    },
+    "MorningWalk": {
+      "shots": [{"eye": [0, 4, 7], "target": [0, 1, 0], "blend": 1, "duration": 1}],
+      "cues": {}
+    },
     "Supper": {
       "shots": [
         {"eye": [0, 6.4, 10], "target": [0, 0.45, 0], "blend": 0, "duration": 3.6},

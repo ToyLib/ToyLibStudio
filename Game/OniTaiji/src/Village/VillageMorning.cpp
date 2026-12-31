@@ -18,14 +18,7 @@ void VillageScene::UpdateMorning(float dt)
     const bool walking = phase == "VillageReturnMorningWalk";
     if (walking && mWalkReady)
     {
-        if (mDeparture.mView)
-        {
-            const auto state = GetApp()->GetCameraManager()->UpdateTemporaryView(mDeparture.mView, dt);
-            if (state == toy::CameraManager::ViewState::Holding || state == toy::CameraManager::ViewState::Inactive)
-            {
-                HoldCutsceneView(mDeparture.mView);
-            }
-        }
+        mReturnCut.Update(dt, *GetApp()->GetCameraManager(), mDeparture.mView);
         CheckRiverPath();
         return;
     }
@@ -125,133 +118,141 @@ void VillageScene::UpdateMorning(float dt)
         }
         toy::kit::FaceTowardPointXZ(*mPlayer, hero - Vector3(0, 0, 1));
         // 見送り前の集合位置には戻らず、散策開始時の視点に直接つなぐ。
-        const auto eye = hero + Vector3(0, 4, 7);
-        const auto target = hero + Vector3(0, 1, 0);
+        const auto& shot = mDirection.cuts.at("MorningWalk").shots.front();
+        const auto eye = hero + Vector3(shot.eye[0], shot.eye[1], shot.eye[2]);
+        const auto target = hero + Vector3(shot.target[0], shot.target[1], shot.target[2]);
         if (auto* orbit = mPlayer->GetOrbitCamera())
         {
             orbit->InheritView(eye, target);
         }
+        BeginReturnCut();
         if (mDeparture.mView)
         {
-            camera->RetargetTemporaryView(mDeparture.mView, eye, target, 1.f);
+            mReturnCut.Shot(eye, target, shot.blend).Wait(shot.blend).HoldView();
+            mReturnCut.Update(0.f, *camera, mDeparture.mView);
         }
         mWalkReady = true;
         return;
     }
     HoldSheathedPose();
-    if (alone)
+    if (phase == "VillageReturnMorning" && mFarewellStarted)
     {
-        mAloneTime += dt;
-        if (mAloneTime >= 2.5f)
-        {
-            EmitSignal("OniTaiji.MorningWalk");
-            return;
-        }
-    }
-    if (!mDeparture.mView)
-    {
-        if (phase == "VillageReturnMorning" && mFarewellStarted)
-        {
-            return;
-        }
-        mDeparture.mView = camera->BeginTemporaryView(alone ? hero + Vector3(2, 3, -5) : group->position,
-                                                     alone ? start + Vector3(0, 1, 1) : focus, 0.f);
-    }
-    if (phase != "VillageReturnMorningSendoff")
-    {
-        camera->UpdateTemporaryView(mDeparture.mView, dt);
         return;
     }
-
-    const float before = mSendoffTime;
-    mSendoffTime += dt;
-    const auto crossed = [&](float time) { return before < time && mSendoffTime >= time; };
-    const auto shot = [&](const Vector3& eye, const Vector3& target, float duration)
+    const bool sendoff = phase == "VillageReturnMorningSendoff";
+    if (BeginReturnCut())
     {
-        camera->RetargetTemporaryView(mDeparture.mView, eye, target, duration);
+        if (sendoff)
+        {
+            BeginSendoff();
+        }
+        else if (alone)
+        {
+            const auto& cut = mDirection.cuts.at("MorningAlone");
+            toy::kit::cutscene::AppendShots(mReturnCut, cut, [start](const auto& v)
+            {
+                return start + Vector3(v[0], v[1], v[2]);
+            }, {});
+        }
+        else
+        {
+            mReturnCut.Shot(group->position, focus, 0.f);
+        }
+    }
+    if (mReturnCut.Update(dt, *camera, mDeparture.mView) && (alone || sendoff))
+    {
+        EmitSignal(alone ? "OniTaiji.MorningWalk" : "OniTaiji.GuardiansDeparted");
+    }
+}
+
+bool VillageScene::BeginReturnCut()
+{
+    if (mReturnPhase == Phases().Current())
+    {
+        return false;
+    }
+    mReturnPhase = Phases().Current();
+    mReturnCut.Reset();
+    return true;
+}
+
+void VillageScene::BeginSendoff()
+{
+    using toy::kit::cutscene::Cutscene;
+    const auto start = FindMarker("CoastRoad")->position;
+    const auto hero = mPlayer->GetPosition();
+    auto* bird = dynamic_cast<toy::kit::Character*>(PlacedPrefab("FlyingHisui").Resolve());
+    auto* monkey = dynamic_cast<toy::kit::Character*>(PlacedPrefab("RunningSarukichi").Resolve());
+    auto* dog = dynamic_cast<toy::kit::Character*>(PlacedPrefab(kDog).Resolve());
+    auto cut = mDirection.cuts.at("MorningSendoff");
+    const auto take = [&](const char* key)
+    {
+        const float time = cut.cues.at(key);
+        cut.cues.erase(key);
+        return time;
     };
-    if (crossed(.35f))
+    const float fly = take("Fly");
+    const float climb = take("Climb");
+    const float run = take("Run");
+    const float stop = take("Stop");
+    const float leave = take("Leave");
+    Cutscene shots, flight, leap, departure;
+    toy::kit::cutscene::AppendShots(shots, cut, [start](const auto& v)
+    {
+        return start + Vector3(v[0], v[1], v[2]);
+    }, {
+        {"Wing", [this]() { sound::kWing.Play(GetApp()); }},
+        {"LookDog", [this, start]() { toy::kit::FaceTowardPointXZ(*mPlayer, start); }},
+        {"Bark", [this, dog]()
+        {
+            dog->PlayAnimationOnce(mRun.mBarkClip, mRun.mIdleClip);
+            sound::kBark.Play(GetApp());
+        }}
+    });
+    flight.Wait(fly).Do([this, bird]()
     {
         sound::kBirdCry.Play(GetApp());
         bird->PlayAnimation(mSecondWave.mGlideClip);
         toy::kit::FaceDirectionXZ(*bird, Vector3(-.65f, 0, 1));
-        shot(hero + Vector3(3, 3, -2), birdStart + Vector3(-2, 3, 4), 1.4f);
-    }
-    if (mSendoffTime >= .35f && before < 3.35f)
+    }).Tween(3.f, [this, bird, origin = bird->GetPosition()](float t)
     {
-        const float t = std::min(1.f, (mSendoffTime - .35f) / 3.f);
-        bird->SetPosition(birdStart + Vector3(-12*t*t, 12*t, 17*t*t));
+        bird->SetPosition(origin + Vector3(-12*t*t, 12*t, 17*t*t));
         toy::kit::FaceTowardPointXZ(*mPlayer, bird->GetPosition());
-        if (crossed(.9f))
-        {
-            sound::kWing.Play(GetApp());
-        }
-        if (t >= 1.f)
-        {
-            bird->SetVisible(false);
-        }
-    }
-    if (crossed(3.f))
-    {
-        shot(hero + Vector3(-1, 3, 0), monkeyStart + Vector3(1, 1, 3), .75f);
-    }
-    if (crossed(3.7f))
+    }).Do([bird]() { bird->SetVisible(false); });
+
+    leap.Wait(climb).Do([this, monkey]()
     {
         sound::kMonkeyCry.Play(GetApp());
         monkey->PlayAnimation(mThirdWave.mMonkeyRun);
-    }
-    if (mSendoffTime >= 3.7f && before < 7.7f)
+    }).Tween(4.f, [this, monkey, origin = monkey->GetPosition(), look = cut.cues.at("LookDog")](float t)
     {
-        const float t = std::min(1.f, (mSendoffTime - 3.7f) / 4.f);
-        const float leap = std::clamp((t - .25f) * 4.f, 0.f, 1.f);
-        monkey->SetPosition(monkeyStart + Vector3(13*t*t, 4.f*leap*(1.f-leap), 10*t));
+        const float jump = std::clamp((t - .25f) * 4.f, 0.f, 1.f);
+        monkey->SetPosition(origin + Vector3(13*t*t, 4.f*jump*(1.f-jump), 10*t));
         toy::kit::FaceDirectionXZ(*monkey, Vector3(2.6f*t, 0, 1));
-        if (mSendoffTime < 6.f)
+        if (mReturnCut.Elapsed() < look)
         {
             toy::kit::FaceTowardPointXZ(*mPlayer, monkey->GetPosition());
         }
-        if (t >= 1.f)
+    }).Do([monkey]() { monkey->SetVisible(false); });
+
+    const auto runDog = [this, dog]()
+    {
+        toy::kit::FaceDirectionXZ(*dog, Vector3::UnitZ);
+        dog->PlayAnimation(mRun.mRunClip);
+    };
+    const auto move = [dog, start](float seconds)
+    {
+        dog->SetPosition(start + Vector3(0, 0, seconds * 4.6f));
+    };
+    const float first = stop - run;
+    const float last = cut.Duration() - leave;
+    departure.Wait(run).Do(runDog).Tween(first, [move, first](float t) { move(first * t); })
+        .Do([this, dog, hero]()
         {
-            monkey->SetVisible(false);
-        }
-    }
-    if (crossed(6.f))
-    {
-        shot(hero + Vector3(2, 2.4f, -3), start + Vector3(0, .95f, 1), .8f);
-        toy::kit::FaceTowardPointXZ(*mPlayer, start);
-    }
-    if (crossed(7.f))
-    {
-        toy::kit::FaceDirectionXZ(*dog, Vector3::UnitZ);
-        dog->PlayAnimation(mRun.mRunClip);
-    }
-    if (mSendoffTime >= 7.f)
-    {
-        const float run = std::clamp(mSendoffTime - 7.f, 0.f, 1.15f) + std::max(0.f, mSendoffTime - 10.6f);
-        dog->SetPosition(start + Vector3(0, 0, run * 4.6f));
-    }
-    if (crossed(8.15f))
-    {
-        toy::kit::FaceTowardPointXZ(*dog, hero);
-        dog->PlayAnimation(mRun.mIdleClip);
-        shot(dog->GetPosition() + Vector3(1.3f, 1.6f, -3.6f), dog->GetPosition() + Vector3(0, 1, 0), .6f);
-    }
-    if (crossed(9.f))
-    {
-        dog->PlayAnimationOnce(mRun.mBarkClip, mRun.mIdleClip);
-        sound::kBark.Play(GetApp());
-    }
-    if (crossed(10.6f))
-    {
-        toy::kit::FaceDirectionXZ(*dog, Vector3::UnitZ);
-        dog->PlayAnimation(mRun.mRunClip);
-        shot(hero + Vector3(2, 3, -5), start + Vector3(0, 1, 1), 1.65f);
-    }
-    if (mSendoffTime >= 14.f)
-    {
-        EmitSignal("OniTaiji.GuardiansDeparted");
-    }
-    camera->UpdateTemporaryView(mDeparture.mView, dt);
+            toy::kit::FaceTowardPointXZ(*dog, hero);
+            dog->PlayAnimation(mRun.mIdleClip);
+        }).Wait(leave - stop).Do(runDog).Tween(last, [move, first, last](float t) { move(first + last * t); });
+    mReturnCut.Parallel({shots, flight, leap, departure});
 }
 
 void VillageScene::UpdatePeachHome(float dt)

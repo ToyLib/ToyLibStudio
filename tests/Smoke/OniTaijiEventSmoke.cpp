@@ -815,6 +815,53 @@ int main(int argc, char** argv)
         ready();
         CHECK(flow.CurrentRegisteredID() == "Title" && !app.GetCameraManager()->HasTemporaryView());
     };
+    if (mode == "--sendoff")
+    {
+        // 退場中の直接再開始でも前の台本から完了が届かないことを確認する。
+        for (int frames : {180, 280})
+        {
+            CHECK(flow.RequestPhaseStart("Village", "VillageReturnMorningSendoff"));
+            ready();
+            auto* village = flow.CurrentScene();
+            for (int frame = 0; frame < frames; ++frame)
+            {
+                step();
+                if (frame == 40)
+                {
+                    CHECK(village->PlacedPrefab("FlyingHisui").Resolve()->GetPosition().y > 4.f);
+                }
+                if (frame == 110)
+                {
+                    CHECK(village->PlacedPrefab("RunningSarukichi").Resolve()->GetPosition().x > 4.f);
+                }
+                if (frame == 175)
+                {
+                    CHECK(village->PlacedPrefab("InumaruCompanion").Resolve()->GetForward().z < 0.f);
+                }
+            }
+        }
+        auto* village = flow.CurrentScene();
+        step();
+        CHECK(village->Phases().Current() == "VillageReturnMorningAlone");
+        CHECK(app.GetCameraManager()->HasTemporaryView());
+        for (int frame = 0; frame < 75; ++frame)
+        {
+            step();
+        }
+        CHECK(village->Phases().Current() == "VillageReturnMorningWalk" && village->AllowsPause());
+        CHECK(!app.GetCameraManager()->HasTemporaryView());
+        auto* walker = village->PartyMembers().front().Resolve();
+        const auto start = walker->GetPosition();
+        for (int frame = 0; frame < 12; ++frame)
+        {
+            step(toy::InputState::FromPressed({toy::Button::DPadUp}));
+        }
+        CHECK(walker->GetPosition().z < start.z - .5f);
+        app.Shutdown();
+        fs::remove_all(temp);
+        std::cout << "Sendoff passed" << std::endl;
+        return 0;
+    }
     if (mode == "--supper")
     {
         const DefinitionPaths project(assets);

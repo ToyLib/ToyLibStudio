@@ -86,14 +86,22 @@ void VillageScene::UpdatePorch(float dt)
     HideStatus();
     HoldSheathedPose();
     const bool end = Phases().Current() == "VillageReturnPorchEnd";
-    if (!mDeparture.mView && (end || !mLessonStarted))
+    if (!end && mLessonStarted)
     {
-        mDeparture.mView = camera->BeginTemporaryView(eye->position + (end ? Vector3(0, -.1f, 1.2f) : Vector3::Zero),
-            center + Vector3(0, 1.6f, 0), end && dt > 0.f ? 1.6f : 0.f);
+        return;
     }
-    if (mDeparture.mView)
+    if (BeginReturnCut())
     {
-        camera->UpdateTemporaryView(mDeparture.mView, dt);
+        auto cut = mDirection.cuts.at(end ? "PorchEnd" : "Porch");
+        if (dt == 0.f)
+        {
+            cut.shots.front().blend = 0.f;
+        }
+        toy::kit::cutscene::AppendShots(mReturnCut, cut, [center](const auto& v)
+        {
+            return center + Vector3(v[0], v[1], v[2]);
+        }, {});
     }
+    mReturnCut.Update(dt, *camera, mDeparture.mView);
 }
 } // namespace onitaiji

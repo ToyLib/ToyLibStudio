@@ -4,7 +4,7 @@
 #include "KitParty/PartyDeployment.h"
 #include "KitEncounter/EnemyWave.h"
 #include "KitGameplay/Cooldown.h"
-#include "KitCutscene/Cutscene.h"
+#include "KitCutscene/ShotSequence.h"
 #include <array>
 
 namespace onitaiji
@@ -207,8 +207,11 @@ private:
     int mTeacherIdle{};
     bool mMorningReady{};
     bool mFarewellStarted{};
-    float mSendoffTime{};
-    float mAloneTime{};
+    toy::kit::DirectionDesc mDirection;
+    toy::kit::cutscene::Cutscene mReturnCut;
+    std::string mReturnPhase;
+    bool BeginReturnCut();
+    void BeginSendoff();
     bool mWalkReady{};
     void CheckRiverPath();
     toy::ActorHandle mPorchLamp{};

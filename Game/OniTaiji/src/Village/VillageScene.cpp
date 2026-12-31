@@ -282,6 +282,7 @@ void VillageScene::DefineWorld()
 
 void VillageScene::OnLayoutLoaded()
 {
+    mDirection = toy::kit::DirectionDocument(Paths(), GetSceneID()).Baseline();
     mThirdWave.mRiftBeasts.Reset();
     mDefense.mDefenders.Clear();
     for (const auto& guardian : kGuardians)
@@ -631,6 +632,8 @@ void VillageScene::UpdateRun(float dt)
 
 void VillageScene::UnloadScene()
 {
+    mReturnCut.Reset();
+    mReturnPhase.clear();
     mSupper.Reset();
     mSupperLine.clear();
     for (const auto view : {mDeparture.mView, mCrest.mView, mRun.mView, mNight.mView, mUnseal.mView, mOath.mView,

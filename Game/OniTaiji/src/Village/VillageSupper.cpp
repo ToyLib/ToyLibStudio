@@ -31,7 +31,7 @@ void VillageScene::HoldSheathedPose()
 void VillageScene::BeginSupper()
 {
     using toy::kit::cutscene::Cutscene;
-    auto cut = toy::kit::DirectionDocument(Paths(), GetSceneID()).Baseline().cuts.at("Supper");
+    auto cut = mDirection.cuts.at("Supper");
     const float fall = cut.cues.at("Fall");
     const float land = cut.cues.at("Land");
     cut.cues.erase("Fall");
