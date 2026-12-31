@@ -9,7 +9,33 @@
     {"type": "HisuiCompanion", "targetId": "HisuiCompanion", "position": [0, 0, 19], "onTop": true},
     {"type": "SarukichiCompanion", "targetId": "SarukichiCompanion", "position": [2, 0, 16], "onTop": true}
   ],
+  "npcs": [
+    {"type": "SurfBeast", "targetId": "SurfLeft", "position": [-4, -3, -15], "onTop": false},
+    {"type": "SurfBeast", "targetId": "SurfCenter", "position": [0, -3, -15], "onTop": false},
+    {"type": "SurfBeast", "targetId": "SurfRight", "position": [4, -3, -15], "onTop": false}
+  ],
+  "spawners": [
+    {"id": "Wave1", "type": "ShadowBeast", "sampleCount": 3, "points": [
+      {"maxAlive": 1, "onTop": true, "position": [-4, 0, -2.5], "radius": 0.12},
+      {"maxAlive": 1, "onTop": true, "position": [0, 0, -2.5], "radius": 0.12},
+      {"maxAlive": 1, "onTop": true, "position": [4, 0, -2.5], "radius": 0.12}
+    ]},
+    {"id": "Wave2", "type": "ShadowBeast", "sampleCount": 4, "points": [
+      {"maxAlive": 1, "onTop": true, "position": [-10, 0, -2.5], "radius": 0.12},
+      {"maxAlive": 1, "onTop": true, "position": [-6, 0, -2.5], "radius": 0.12},
+      {"maxAlive": 1, "onTop": true, "position": [6, 0, -2.5], "radius": 0.12},
+      {"maxAlive": 1, "onTop": true, "position": [10, 0, -2.5], "radius": 0.12}
+    ]},
+    {"id": "Wave3", "type": "ShadowBeast", "sampleCount": 5, "points": [
+      {"maxAlive": 1, "onTop": true, "position": [-12, 0, -2.5], "radius": 0.12},
+      {"maxAlive": 1, "onTop": true, "position": [-6, 0, -2.5], "radius": 0.12},
+      {"maxAlive": 1, "onTop": true, "position": [0, 0, -2.5], "radius": 0.12},
+      {"maxAlive": 1, "onTop": true, "position": [6, 0, -2.5], "radius": 0.12},
+      {"maxAlive": 1, "onTop": true, "position": [12, 0, -2.5], "radius": 0.12}
+    ]}
+  ],
   "markers": [
+    {"id": "BeachLine", "position": [0, 0, 7]},
     {"id": "Pier", "position": [-10, 0, -2.5]},
     {"id": "Horizon", "position": [3, 5, -49]}
   ],

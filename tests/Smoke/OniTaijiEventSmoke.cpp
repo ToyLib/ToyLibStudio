@@ -1010,7 +1010,7 @@ int main(int argc, char** argv)
         confirm();
         for (int i = 0; i < 8 && flow.IsSceneReady(); ++i) step();
     };
-    if (mode == "--dawn")
+    if (mode == "--dawn" || mode == "--coast-combat")
     {
         openTitle(toy::Button::A, 2);
         ready();
@@ -1084,6 +1084,56 @@ int main(int argc, char** argv)
         CHECK(hero->IsGrounded() && (hero->GetPosition() - pier).Length() < 1.f);
         CHECK(boat->GetPosition().y != y && surf->GetPosition().z != z);
         CHECK(coast->Hud().Text("Objective")->GetText().find("犬丸") != std::string::npos);
+        CHECK(coast->Phases().Current() == "BlackTide" && !coast->AllowsPause());
+        CHECK(enemies().empty() && app.GetCameraManager()->HasTemporaryView());
+        auto* lead = coast->PlacedPrefab("SurfCenter").Resolve();
+        CHECK(lead && lead->GetPosition().z < -10.f);
+        for (int i = 0; i < 140 && coast->Phases().Current() == "BlackTide"; ++i)
+        {
+            step();
+        }
+        CHECK(!app.GetCameraManager()->HasTemporaryView() && coast->AllowsPause());
+        step(); // 退場した演者の破棄と第一陣の生成を待つ。
+        CHECK(!coast->PlacedPrefab("SurfCenter").Resolve());
+        for (int wave = 1; wave <= 3; ++wave)
+        {
+            const auto phase = "Wave" + std::to_string(wave);
+            CHECK(coast->Phases().Current() == phase);
+            for (int i = 0; i < 20 && !coast->Phases().Objectives().at(phase).required; ++i)
+            {
+                step();
+            }
+            CHECK(coast->Phases().Objectives().at(phase).required == wave + 2);
+            CHECK(app.GetAudioSystem()->GetStats().scene.file == "MidBoss.ogg");
+            for (int frame = 0; frame < 900 && coast->Phases().Current() == phase; ++frame)
+            {
+                if (mode == "--coast-combat" && frame % 6 == 0)
+                {
+                    const auto key = frame % 90 == 0 ? toy::Button::DPadLeft :
+                        frame % 18 == 0 ? toy::Button::Y : toy::Button::B;
+                    step(toy::InputState::FromPressed({toy::Button::L2, key}));
+                }
+                else
+                {
+                    if (mode == "--dawn")
+                    {
+                        for (auto handle : enemies())
+                        {
+                            handle.Resolve()->ReceiveHit({{"damage", 10000}});
+                        }
+                    }
+                    step();
+                }
+            }
+        }
+        CHECK(coast->Phases().Current() == "ShoreClear" && enemies().empty());
+        CHECK(!hero->IsDefeated() && app.GetAudioSystem()->GetStats().scene.file == "Onigashima.ogg");
+        hero->SetPosition(pier);
+        for (int i = 0; i < 30; ++i)
+        {
+            step();
+        }
+        CHECK(coast->Phases().Current() == "ShoreClear" && enemies().empty());
         app.Shutdown();
         fs::remove_all(temp);
         std::cout << "Village dawn departure passed" << std::endl;

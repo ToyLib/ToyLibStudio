@@ -17,14 +17,26 @@ public:
 
     void Update(float dt) override;
 
+    void ProcessInput(const toy::InputState& input) override;
+    bool AllowsPause() const override;
+
 private:
+    void DefineWorld() override;
+    void UnloadScene() override;
+    PeachSlots PhasePeaches() const override;
+    void UpdateLanding(float dt);
+    void GatherParty();
     void OnLayoutLoaded() override;
     void OnCharactersPlaced() override;
     void BindObjectiveText() override;
     Vector3 mBoatOrigin{};
     Vector3 mSurfOrigin{};
     float mTide{};
-    bool mReachedPier{};
+    float mLandingTime{};
+    float mSpawnDelay{};
+    int mRunClip{};
+    std::uint64_t mLandingView{};
+    bool mGathered{};
 };
 
 } // namespace onitaiji

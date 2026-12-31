@@ -2,7 +2,45 @@
   "initial": "Shore",
   "phases": {
     "Shore": {
-      "time": {"hour": 7, "minute": 0}
+      "time": {"hour": 7, "minute": 0},
+      "transitions": [{"event": "OniTaiji.CoastAlarm", "next": "BlackTide"}]
+    },
+    "BlackTide": {
+      "time": {"hour": 7, "minute": 0},
+      "bgm": {"mode": "Stop"},
+      "npcs": {"SurfLeft": "Present", "SurfCenter": "Present", "SurfRight": "Present"},
+      "transitions": [{"event": "OniTaiji.ShadowsLanded", "next": "Wave1"}]
+    },
+    "Wave1": {
+      "time": {"hour": 7, "minute": 0},
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/MidBoss.ogg", "volume": 0.13, "fadeInSec": 0.35},
+      "spawners": {"Wave1": "Once"},
+      "transitions": [
+        {"event": "Character.Died", "filter": {"role": "Enemy"}, "spawner": "Wave1",
+         "objective": "Wave1", "next": "Wave2"}
+      ]
+    },
+    "Wave2": {
+      "time": {"hour": 7, "minute": 0},
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/MidBoss.ogg", "volume": 0.13, "fadeInSec": 0.35},
+      "spawners": {"Wave2": "Once"},
+      "transitions": [
+        {"event": "Character.Died", "filter": {"role": "Enemy"}, "spawner": "Wave2",
+         "objective": "Wave2", "next": "Wave3"}
+      ]
+    },
+    "Wave3": {
+      "time": {"hour": 7, "minute": 0},
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/MidBoss.ogg", "volume": 0.13, "fadeInSec": 0.35},
+      "spawners": {"Wave3": "Once"},
+      "transitions": [
+        {"event": "Character.Died", "filter": {"role": "Enemy"}, "spawner": "Wave3",
+         "objective": "Wave3", "next": "ShoreClear"}
+      ]
+    },
+    "ShoreClear": {
+      "time": {"hour": 7, "minute": 0},
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Onigashima.ogg", "volume": 0.1, "fadeInSec": 1.2}
     }
   }
 }
