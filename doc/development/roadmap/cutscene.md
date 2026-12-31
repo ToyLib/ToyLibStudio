@@ -39,3 +39,7 @@
 1. `cmake --build build --target GameApp ToyLibTests ToyKitTests StudioTests GameTests -j 8` と `ctest --test-dir build --output-on-failure` を実行する。カメラと時間のテストは [SceneTests.cpp](../../../tests/ToyKit/SceneTests.cpp) に追加する。
 2. 草原と雪原で、二人が向き合い、会話と選択肢の間は構図が保たれることを確認する。
 3. その場に残る、早送りする、再度話す、別のシーンに移る、の各経路でビューと二人の向きが復帰し、操作停止が残らないことを確認する。
+
+### 演者の表示名
+
+`IScene::CharacterDisplayName(id)` はプレイヤー定義、キャラクターカタログの順で表示名を探し、未設定なら ID を返す。手動登録した演者にも使える。`CharacterNames()` は自動登録した対象だけを列挙する。

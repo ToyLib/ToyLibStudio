@@ -196,6 +196,7 @@ public:
     // 指定範囲だけを更新する。未初期化・対象外・適用失敗時は false。
     // 配置済みの個体、地形、台本、フェーズの更新には CreateSceneReload で再生成する。
     bool ReloadDefinitions(SceneReloadScope scope);
+    std::string CharacterDisplayName(const std::string& id) const { return mCharacters.CharacterDisplayName(id); }
     const auto& CharacterNames() const { return mCharacters.CharacterNames(); }
 
     bool RegisterMenu(MenuDesc desc, MenuHandler handler = {});

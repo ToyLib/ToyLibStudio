@@ -97,25 +97,7 @@ void FieldScene::BindBossGauge(std::string phase, std::string name)
 
 std::string FieldScene::MemberName(const toy::kit::Character& member) const
 {
-    if (auto it = Players().find(member.DefinitionId()); it != Players().end() && !it->second.name.empty())
-    {
-        return it->second.name;
-    }
-    const auto& names = CharacterNames();
-    const auto it = names.find(member.DefinitionId());
-    if (it != names.end() && !it->second.empty())
-    {
-        return it->second;
-    }
-    // 村の防衛戦では仲間の生成を手動登録するため、自動登録名が残らない。
-    for (const auto& guardian : kGuardians)
-    {
-        if (member.DefinitionId() == guardian.companion)
-        {
-            return guardian.name;
-        }
-    }
-    return member.DefinitionId();
+    return CharacterDisplayName(member.DefinitionId());
 }
 
 // 一覧の表示と選択確定の両方で、現在の所持品・使用者・対象から判定する。

@@ -65,6 +65,7 @@ public:
     const auto& NPCs() const { return mNPCFactories; }
     const auto& Enemies() const { return mEnemyFactories; }
     const auto& Companions() const { return mCompanionFactories; }
+    std::string CharacterDisplayName(const std::string& id) const;
     const auto& CharacterNames() const { return mCharacterNames; }
 
     void SetPlayer(Prefab& body, bool placed = false);

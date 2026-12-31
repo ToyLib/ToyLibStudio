@@ -995,6 +995,7 @@ void StudioAssetPaths()
     auto saveRole = [&](const char* id, CharacterRole role) {
         auto c = hero;
         c.id = id;
+        c.name = std::string("表示名") + id;
         c.role = role;
         if (role != CharacterRole::NPC)
         {
@@ -1085,6 +1086,9 @@ void StudioAssetPaths()
     custom.ReloadDefinitions(toy::kit::SceneReloadScope::SpawnAssets);
     CHECK(!custom.Enemies().contains("Scout"));
     CHECK(!custom.CharacterNames().contains("Guide"));
+    CHECK(custom.CharacterDisplayName("Guide") == "表示名Guide");
+    CHECK(custom.CharacterDisplayName("Ally") == "表示名Ally");
+    CHECK(custom.CharacterDisplayName("Unknown") == "Unknown");
     custom.NPCs().at("Guide")(PlacementDesc{});
     CHECK(custom.calls == 1);
     custom.Unload();

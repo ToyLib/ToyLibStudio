@@ -264,6 +264,16 @@ void SceneCharacters::RegisterNPC(std::string type, PlacementFactory fn)
     mNPCFactories.emplace(std::move(type), std::move(fn));
 }
 
+std::string SceneCharacters::CharacterDisplayName(const std::string& id) const
+{
+    if (const auto player = mPlayers.find(id); player != mPlayers.end() && !player->second.name.empty())
+    {
+        return player->second.name;
+    }
+    const auto entry = mCatalog.find(id);
+    return entry != mCatalog.end() && !entry->second.name.empty() ? entry->second.name : id;
+}
+
 void SceneCharacters::RegisterCompanion(std::string type, PlacementFactory fn)
 {
     RemoveAutomatic(type);
