@@ -6,6 +6,11 @@
 #include "KitScene/SceneLayoutDesc.h"
 #include "KitScenario/DialogueController.h"
 
+namespace toy::kit
+{
+class ActionBar;
+}
+
 namespace onitaiji {
 
 // 各フィールドでプレイヤーの生成、入力処理、道具と魔法のメニューを共用する。
@@ -53,7 +58,7 @@ private:
     void BindCommandBar();
     void ReadCommandInput(const toy::InputState& input);
     void UpdateCommandBar();
-    class CommandBar* mCommandBar{};
+    toy::kit::ActionBar* mCommandBar{};
     bool mCommandsBlocked{};
     virtual void BindObjectiveText();
     void DefineWorld() override;

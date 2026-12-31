@@ -27,3 +27,9 @@ OniTaiji では `Guardians` がこの記録を保持します。各地域で誰�
 - メニューは一覧作成時に `party::TargetKey(handle)` を行のキーとして保存します。確定時に `party::FindTarget(PartyMembers(), key)` で検索し直します。退場や再生成で元の個体がいなくなった場合は nullptr が返ります。
 
 表示名や回復の可否はゲームのキャラクター定義と道具・スキルのルールに従います。
+
+## KitMenu の道具と魔法
+
+[PartyMenu](../../../ToyKit/include/KitMenu/PartyMenu.h) の `menu::CanUseItem` と `menu::CheckSkill` は現在の同行者を順に調べ、消費せずに使用可否を返します。`menu::PartyTargets` は名前と使用不可理由を返す関数を受け取り、個体 ID、HP、MP を含む MenuContent を生成します。理由が空なら選択可能です。決定時は個体と使用条件を再確認します。
+
+[ActionBar](../../../ToyKit/include/KitMenu/ActionBar.h) は左右各4枠の ActionSlot と修飾ボタン、表示名を受け取ります。Read で入力を更新し、Paint に各枠の有効状態と残り秒数、MP の再使用待ちを渡します。実際の技の発動はゲーム側が担当します。

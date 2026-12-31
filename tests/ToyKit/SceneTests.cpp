@@ -1,3 +1,4 @@
+#include "KitMenu/PartyMenu.h"
 #include "KitEncounter/EnemyWave.h"
 #include "KitEncounter/BossEncounter.h"
 #include "KitParty/PartyRoster.h"
@@ -1087,6 +1088,12 @@ void EncounterLifecycle()
 
 void PartyLifecycle()
 {
+    auto label = [](const Character&) -> std::string
+    {
+        return "unused";
+    };
+    const auto empty = menu::PartyTargets({}, "Test", label, label);
+    CHECK(empty.status == "Test" && empty.entries.empty());
     PartyRoster<std::string> roster;
     CHECK(roster.Recruit("A") && !roster.Recruit("A"));
     CHECK(roster.Has("A") && roster.Members().size() == 1);

@@ -177,6 +177,13 @@
 | [`KitLight/LocalLightJson.h`](../../../ToyKit/include/KitLight/LocalLightJson.h) | — | 直接 |
 | [`KitLight/LocalLightRuntime.h`](../../../ToyKit/include/KitLight/LocalLightRuntime.h) | — | 直接 |
 
+## KitMenu
+
+| 宣言元 | 型名の手掛かり | 読み込み |
+|---|---|---|
+| [`KitMenu/ActionBar.h`](../../../ToyKit/include/KitMenu/ActionBar.h) | `ActionSlotState`, `ActionSlot`, `ActionBar` | 個別 |
+| [`KitMenu/PartyMenu.h`](../../../ToyKit/include/KitMenu/PartyMenu.h) | — | 個別 |
+
 ## KitObject
 
 | 宣言元 | 型名の手掛かり | 読み込み |

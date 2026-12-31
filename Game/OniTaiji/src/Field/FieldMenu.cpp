@@ -1,5 +1,5 @@
 #include "FieldScene.h"
-#include "KitParty/PartyTarget.h"
+#include "KitMenu/PartyMenu.h"
 #include "KitCharacter/Actions/AttackAction.h"
 #include <algorithm>
 #include <sstream>
@@ -184,10 +184,7 @@ void FieldScene::DefineUI()
                     false, "L2を押しながら方向キーで使います。"});
                 continue;
             }
-            const bool enabled = std::ranges::any_of(party, [&](const TargetHandle& handle) {
-                auto* target = dynamic_cast<Character*>(handle.Resolve());
-                return target && item_use::CanUse(*bag, item.id, *target) == ItemUseResult::Success;
-            });
+            const bool enabled = menu::CanUseItem(*bag, item.id, party);
             content.entries.push_back({item.id, item.name, "× " + std::to_string(stack.count),
                 item.description, item.icon, enabled, enabled ? "" : (item.use ? "使える対象がいません。" : "今は使えません。")});
         }
@@ -215,22 +212,8 @@ void FieldScene::DefineUI()
             {
                 continue;
             }
-            auto result = SkillUseResult::InvalidTarget;
-            for (const auto& handle : party)
-            {
-                auto* target = dynamic_cast<Character*>(handle.Resolve());
-                if (!target)
-                {
-                    continue;
-                }
-                result = IsMenuMagic(skill) ? skill_use::CanUseFromMenu(*player, skill.id, *target)
-                                             : SkillUseResult::NotUsableFromMenu;
-                // 対象を替えると使える可能性がある場合だけ、次の仲間を調べる。
-                if (result != SkillUseResult::NoEffect && result != SkillUseResult::InvalidTarget)
-                {
-                    break;
-                }
-            }
+            const auto result = IsMenuMagic(skill) ? menu::CheckSkill(*player, skill.id, party)
+                                                   : SkillUseResult::NotUsableFromMenu;
             content.entries.push_back({skill.id, skill.name, skill.resource + " " + Number(skill.cost),
                 skill.description + "\n再使用時間 " + Number(skill.cooldown) + "秒", skill.icon,
                 result == SkillUseResult::Success, Reason(result)});
@@ -257,25 +240,13 @@ void FieldScene::DefineUI()
         {
             return content;
         }
-        content.status = pendingUse.label;
-        for (const auto& handle : PartyMembers())
+        return menu::PartyTargets(PartyMembers(), pendingUse.label, [this](const Character& target)
         {
-            auto* target = dynamic_cast<Character*>(handle.Resolve());
-            if (!target)
-            {
-                continue;
-            }
-            const auto hp = target->GetStatus();
-            auto value = hp ? "HP " + std::to_string(hp->hp) + " / " + std::to_string(hp->maxHp) : "—";
-            if (auto mp = target->Resource("MP").lock())
-            {
-                value += "  MP " + Number(mp->pool.Value()) + " / " + Number(mp->pool.Max());
-            }
-            const auto reason = TargetUseReason(pendingUse, *target);
-            content.entries.push_back({party::TargetKey(handle), MemberName(*target), value,
-                                       {}, {}, reason.empty(), reason});
-        }
-        return content;
+            return MemberName(target);
+        }, [this](const Character& target)
+        {
+            return TargetUseReason(pendingUse, target);
+        });
     }, [this](const std::string& menu, const std::string& key) -> std::string {
         // 一覧表示後に仲間が入れ替わる可能性があるため、確定時に個体 ID で探し直す。
         const auto request = pendingUse;
