@@ -4,6 +4,7 @@
 #include "KitParty/PartyDeployment.h"
 #include "KitEncounter/EnemyWave.h"
 #include "KitGameplay/Cooldown.h"
+#include "KitCutscene/Cutscene.h"
 #include <array>
 
 namespace onitaiji
@@ -217,10 +218,9 @@ private:
     bool mPorchReady{};
     bool mLessonStarted{};
     toy::ActorHandle mSteam{};
-    std::string SupperLine() const;
-    Vector3 mPetalRest{};
-    float mSupperTime{};
-    bool mSupperStarted{};
+    void BeginSupper();
+    toy::kit::cutscene::Cutscene mSupper;
+    std::string mSupperLine;
     void ReceiveDumplings();
     bool NearCoastRoad() const;
     void UpdateDeparture(float dt);

@@ -5,48 +5,11 @@
 #include "Graphics/Mesh/SkeletalMeshComponent.h"
 #include "KitGameplay/MovementUtil.h"
 #include "Physics/GravityComponent.h"
-#include <algorithm>
+#include "KitCutscene/ShotSequence.h"
 #include <cmath>
 
 namespace onitaiji
 {
-std::string VillageScene::SupperLine() const
-{
-    if (mSupperTime < 1.f)
-    {
-        return {};
-    }
-    if (mSupperTime < 4.5f)
-    {
-        return "犬丸「婆さま、そこは誰の席？」";
-    }
-    if (mSupperTime < 8.f)
-    {
-        return "お婆さん「羅刹丸のさ。ほら、いつもの大きなお椀だよ」";
-    }
-    if (mSupperTime < 11.5f)
-    {
-        return "師匠「……おぬしの分、よそっておいたぞ」";
-    }
-    if (mSupperTime < 15.f)
-    {
-        return "桃太郎「それじゃあ、みんなで……いただきます！」";
-    }
-    if (mSupperTime < 20.5f)
-    {
-        return {};
-    }
-    if (mSupperTime < 22.f)
-    {
-        return "お婆さん「……おや。」";
-    }
-    if (mSupperTime < 24.f)
-    {
-        return "お爺さん「どうしたんじゃ？」";
-    }
-    return mSupperTime < 26.5f ? "お婆さん「ふふっ。なんでもないよ。」" : "";
-}
-
 void VillageScene::HoldSheathedPose()
 {
     auto* skin = mPlayer->GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>();
@@ -65,37 +28,87 @@ void VillageScene::HoldSheathedPose()
     }
 }
 
-void VillageScene::UpdateSupper(float dt)
+void VillageScene::BeginSupper()
 {
-    auto* camera = GetApp()->GetCameraManager();
+    using toy::kit::cutscene::Cutscene;
+    auto cut = toy::kit::DirectionDocument(Paths(), GetSceneID()).Baseline().cuts.at("Supper");
+    const float fall = cut.cues.at("Fall");
+    const float land = cut.cues.at("Land");
+    cut.cues.erase("Fall");
+    cut.cues.erase("Land");
     auto* table = PlacedActor("SupperTable").Resolve();
     const auto center = table->GetPosition();
     const auto bowl = PlacedActor("RasetsumaruBowl").Resolve()->GetPosition();
-    auto* petal = PlacedActor("SupperPetal").Resolve();
-    const auto focus = center + Vector3(0, .45f, 0);
-    const auto wide = center + Vector3(0, 6.4f, 10.f);
-    if (!mSupperStarted)
+    const auto world = [center](const std::array<float, 3>& point)
     {
-        mSupperStarted = true;
-        mPetalRest = petal->GetPosition();
-        if (mDeparture.mView)
+        return center + Vector3(point[0], point[1], point[2]);
+    };
+    const auto line = [this](const char* text)
+    {
+        return [this, text]() { mSupperLine = text; };
+    };
+    const std::map<std::string, Cutscene::Action> actions{
+        {"Seat", line("犬丸「婆さま、そこは誰の席？」")},
+        {"Bowl", line("お婆さん「羅刹丸のさ。ほら、いつもの大きなお椀だよ」")},
+        {"Master", line("師匠「……おぬしの分、よそっておいたぞ」")},
+        {"Meal", line("桃太郎「それじゃあ、みんなで……いただきます！」")},
+        {"Silence", line("")},
+        {"Notice", line("お婆さん「……おや。」")},
+        {"Question", line("お爺さん「どうしたんじゃ？」")},
+        {"Smile", line("お婆さん「ふふっ。なんでもないよ。」")},
+        {"Quiet", line("")},
+        {"Steam", [this, bowl]()
         {
-            camera->CancelTemporaryView(mDeparture.mView);
-        }
-        for (const auto* id : {"SupperTable", "RiceBowl", "RasetsumaruBowl"})
-        {
-            PlacedActor(id).Resolve()->GetComponent<toy::MeshComponent>()->SetVisible(true);
-        }
-        auto* light = table->CreateComponent<toy::PointLightComponent>();
-        light->SetLocalOffset(Vector3(0, 3.5f, 0));
-        light->SetColor(Vector3(1.f, .66f, .32f));
-        light->SetRadius(5.3f);
-        light->SetIntensity(.7f);
-        mDeparture.mView = camera->BeginTemporaryView(wide, focus, 0.f);
+            if (auto* steam = PlayParticle("BowlSteam", bowl + Vector3(0, .59f, 0)))
+            {
+                mSteam = steam->GetHandle();
+            }
+        }}
+    };
+    if (land <= fall || cut.cues.size() != actions.size())
+    {
+        throw std::runtime_error("Invalid Supper cues");
     }
+    Cutscene shots, petals;
+    toy::kit::cutscene::AppendShots(shots, cut, world, actions);
+    auto* petal = PlacedActor("SupperPetal").Resolve();
+    petals.Wait(fall).Tween(land - fall, [petal, rest = petal->GetPosition()](float t)
+    {
+        // 一枚だけが風に揺れながら落ち、卓面に近づくにつれて傾きと振幅が収まる。
+        const float drift = 1.f - t;
+        const float sway = t * Math::Pi * 4.5f;
+        petal->GetComponent<toy::MeshComponent>()->SetVisible(true);
+        petal->SetPosition(rest + Vector3(
+            drift * (.7f + 1.1f * std::sin(sway)),
+            3.1f * drift + .08f * std::sin(2.f * sway) * drift,
+            drift * (.28f * std::cos(sway) + .12f)));
+        const Quaternion turn(Vector3::UnitY, .6f + 7.f * t);
+        const Quaternion roll(Vector3::UnitX, drift * (1.f + 1.6f * std::sin(sway)));
+        petal->SetRotation(Quaternion::Concatenate(roll, turn));
+    });
+    // 暗転中も追従カメラに戻さず、縁側の開始時に一時視点を解放する。
+    mSupper.Parallel({shots, petals});
 
+    for (const auto* id : {"SupperTable", "RiceBowl", "RasetsumaruBowl"})
+    {
+        PlacedActor(id).Resolve()->GetComponent<toy::MeshComponent>()->SetVisible(true);
+    }
+    auto* light = table->CreateComponent<toy::PointLightComponent>();
+    light->SetLocalOffset(Vector3(0, 3.5f, 0));
+    light->SetColor(Vector3(1.f, .66f, .32f));
+    light->SetRadius(5.3f);
+    light->SetIntensity(.7f);
+}
+
+void VillageScene::UpdateSupper(float dt)
+{
+    if (!mSupper.Started())
+    {
+        BeginSupper();
+    }
+    const auto center = PlacedActor("SupperTable").Resolve()->GetPosition();
     // F9 直接開始時にも HUD のバインドが終わった最初のフレームで隠す。
-    if (mSupperTime == 0.f && dt > 0.f)
+    if (mSupper.Elapsed() == 0.f && dt > 0.f)
     {
         HideStatus();
     }
@@ -107,7 +120,7 @@ void VillageScene::UpdateSupper(float dt)
         {
             return;
         }
-        if (mSupperTime == 0.f)
+        if (mSupper.Elapsed() == 0.f)
         {
             guest->SetCollisionEnabled(false);
             if (auto* body = dynamic_cast<toy::kit::Character*>(guest); body && body->Gravity())
@@ -129,70 +142,10 @@ void VillageScene::UpdateSupper(float dt)
     // 食卓では刀を抜かず、鬼ヶ島で納刀した姿を保つ。
     HoldSheathedPose();
 
-    const float before = mSupperTime;
-    mSupperTime = std::min(32.f, mSupperTime + dt);
-    if (before < 3.6f && mSupperTime >= 3.6f)
-    {
-        camera->RetargetTemporaryView(mDeparture.mView, bowl + Vector3(.65f, 1.45f, 2.45f),
-                                      bowl + Vector3(0, .34f, 0), 1.25f);
-    }
-    if (before < 7.5f && mSupperTime >= 7.5f)
-    {
-        camera->RetargetTemporaryView(mDeparture.mView, bowl + Vector3(1.7f, 1.55f, -1.1f),
-                                      bowl + Vector3(-1.65f, .86f, .3f), 1.f);
-    }
-    if (before < 11.f && mSupperTime >= 11.f)
-    {
-        camera->RetargetTemporaryView(mDeparture.mView, wide, focus, 1.8f);
-    }
-    if (before < 15.f && mSupperTime >= 15.f)
-    {
-        camera->RetargetTemporaryView(mDeparture.mView, bowl + Vector3(.45f, 2.3f, 4.2f),
-                                      bowl + Vector3(-.2f, 1.2f, 0), 1.7f);
-    }
-    constexpr float kFall = 16.f;
-    constexpr float kLand = 20.f;
-    if (mSupperTime >= kFall && before < kLand)
-    {
-        // 一枚だけが風に揺れながら落ち、卓面に近づくにつれて傾きと振幅が収まる。
-        const float t = std::clamp((mSupperTime - kFall) / (kLand - kFall), 0.f, 1.f);
-        const float drift = 1.f - t;
-        const float sway = t * Math::Pi * 4.5f;
-        petal->GetComponent<toy::MeshComponent>()->SetVisible(true);
-        petal->SetPosition(mPetalRest + Vector3(
-            drift * (.7f + 1.1f * std::sin(sway)),
-            3.1f * drift + .08f * std::sin(2.f * sway) * drift,
-            drift * (.28f * std::cos(sway) + .12f)));
-        const Quaternion turn(Vector3::UnitY, .6f + 7.f * t);
-        const Quaternion roll(Vector3::UnitX, drift * (1.f + 1.6f * std::sin(sway)));
-        petal->SetRotation(Quaternion::Concatenate(roll, turn));
-    }
-    if (before < 17.3f && mSupperTime >= 17.3f)
-    {
-        camera->RetargetTemporaryView(mDeparture.mView, bowl + Vector3(.32f, 1.35f, 2.25f),
-                                      bowl + Vector3(-.24f, .33f, 0), 2.7f);
-    }
-    if (before < 20.5f && mSupperTime >= 20.5f)
-    {
-        camera->RetargetTemporaryView(mDeparture.mView, center + Vector3(-.3f, 2.2f, 1.2f),
-                                      center + Vector3(-2.65f, .92f, -1.35f), .85f);
-    }
-    if (before < 25.5f && mSupperTime >= 25.5f)
-    {
-        camera->RetargetTemporaryView(mDeparture.mView, bowl + Vector3(.45f, 1.45f, 2.95f),
-                                      bowl + Vector3(-.1f, .79f, 0), 1.35f);
-    }
-    if (before < 27.f && mSupperTime >= 27.f)
-    {
-        if (auto* steam = PlayParticle("BowlSteam", bowl + Vector3(0, .59f, 0)))
-        {
-            mSteam = steam->GetHandle();
-        }
-    }
-    if (before < 32.f && mSupperTime >= 32.f && Phases().Current() == "VillageReturnSupper")
+    if (mSupper.Update(dt, *GetApp()->GetCameraManager(), mDeparture.mView) &&
+        Phases().Current() == "VillageReturnSupper")
     {
         EmitSignal("OniTaiji.SupperOver");
     }
-    camera->UpdateTemporaryView(mDeparture.mView, dt);
 }
 } // namespace onitaiji

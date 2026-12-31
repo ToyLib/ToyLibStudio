@@ -5,6 +5,7 @@
 #include "Graphics/Effect/ParticleComponent.h"
 #include "../../Game/OniTaiji/src/Audio/Footsteps.h"
 #include "KitStudio/AssetReferences.h"
+#include "KitStudio/DirectionDocument.h"
 #include "KitUI/DetailListActor.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "KitCharacter/Definition/CharacterCatalog.h"
@@ -814,6 +815,87 @@ int main(int argc, char** argv)
         ready();
         CHECK(flow.CurrentRegisteredID() == "Title" && !app.GetCameraManager()->HasTemporaryView());
     };
+    if (mode == "--supper")
+    {
+        const DefinitionPaths project(assets);
+        DirectionDocument document(project, "Village");
+        const auto data = document.Baseline();
+        document.Save(data);
+        CHECK(DirectionDocument(project, "Village").Baseline() == data);
+        const auto& cut = data.cuts.at("Supper");
+        CHECK(cut.shots.size() == 8 && cut.Duration() == 32.f);
+        const std::array<float, 8> starts{0.f, 3.6f, 7.5f, 11.f, 15.f, 17.3f, 20.5f, 25.5f};
+        float time{};
+        for (size_t i = 0; i < starts.size(); ++i)
+        {
+            CHECK(std::abs(time - starts[i]) < .001f);
+            time += cut.shots[i].duration;
+        }
+        const std::map<int, std::string> lines{
+            {40, "犬丸"}, {110, "羅刹丸"}, {180, "師匠"}, {260, "桃太郎"},
+            {420, "おや"}, {460, "お爺さん"}, {500, "ふふっ"}};
+        // 花びらの落下中に F9 と同じ経路で再開始し、旧台本の完了を持ち越さない。
+        for (int frames : {360, 650})
+        {
+            CHECK(flow.RequestPhaseStart("Village", "VillageReturnSupper"));
+            ready();
+            auto* village = flow.CurrentScene();
+            const auto center = village->PlacedActor("SupperTable").Resolve()->GetPosition();
+            auto* petal = village->PlacedActor("SupperPetal").Resolve();
+            const auto rest = petal->GetPosition();
+            auto previous = center + Vector3(0, 6.4f, 10);
+            for (int frame = 1; frame <= frames; ++frame)
+            {
+                step();
+                const auto eye = app.GetRenderer()->GetCameraPosition();
+                CHECK((eye - previous).Length() < 1.f);
+                previous = eye;
+                if (const auto line = lines.find(frame); line != lines.end())
+                {
+                    const auto& text = village->Hud().Text("Objective")->GetText();
+                    CHECK(text.find(line->second) != std::string::npos);
+                }
+                if (frame == 530 || frame == 550)
+                {
+                    int steam{};
+                    for (auto handle : actors->ActorsWith<toy::ParticleComponent>())
+                    {
+                        if (auto* actor = handle.Resolve(); actor && actor->GetActorID() == "BowlSteam")
+                        {
+                            ++steam;
+                        }
+                    }
+                    CHECK(steam == (frame == 530 ? 0 : 1));
+                }
+                if (frame == 10)
+                {
+                    CHECK(!petal->GetComponent<toy::MeshComponent>()->IsVisible());
+                }
+                if (frame == 360)
+                {
+                    CHECK(petal->GetPosition().y > rest.y + .5f);
+                }
+                if (frame == 420)
+                {
+                    CHECK(petal->GetPosition() == rest);
+                }
+                if (frame < 639)
+                {
+                    CHECK(village->Phases().Current() == "VillageReturnSupper");
+                }
+            }
+        }
+        CHECK(flow.CurrentScene()->Phases().Current() == "VillageReturnSupperFade");
+        for (int i = 0; i < 50; ++i)
+        {
+            step();
+        }
+        CHECK(flow.CurrentScene()->Phases().Current() == "VillageReturnPorch");
+        app.Shutdown();
+        fs::remove_all(temp);
+        std::cout << "Supper passed" << std::endl;
+        return 0;
+    }
     if (mode == "--mercy")
     {
         CHECK(flow.RequestPhaseStart("Onigashima", "IslandAltarFinalReturn"));

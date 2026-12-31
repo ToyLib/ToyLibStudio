@@ -22,3 +22,13 @@
 - `./OniTaijiEventSmoke GL --village` で撃破を制御し、仲間の復帰と第二幕終了までの遷移を確認します。
 - `./OniTaijiEventSmoke GL --village-combat` で通常の攻撃と回復による戦闘を確認します。勝敗は AI の行動にも左右されます。
 - `--village-field-last` と `--village-snow-last` で別の巡回順と敗北後の再挑戦を確認します。
+
+## 帰村後の食卓
+
+[Direction.json](../../Game/OniTaiji/KitGear/Scenes/Village/Direction.json) の `Supper` は
+食卓の中心 `SupperTable` を原点にした8ショットです。椀は現在、卓の中心から Z 方向に 2.04 離れています。
+`Fall` から `Land` まで花びらを動かし、`Steam` で椀から湯気を出します。
+台詞と効果の実装は VillageSupper.cpp にあります。32 秒で SupperOver を送り、縁側に切り替わるまで最後の構図を保ちます。
+
+`./OniTaijiEventSmoke GL --supper` はテスト用コピーで演出データを保存・再読込し、
+落下中の再開始、台詞、花びら、湯気、カメラの連続性と縁側への遷移を確認します。

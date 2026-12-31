@@ -631,6 +631,8 @@ void VillageScene::UpdateRun(float dt)
 
 void VillageScene::UnloadScene()
 {
+    mSupper.Reset();
+    mSupperLine.clear();
     for (const auto view : {mDeparture.mView, mCrest.mView, mRun.mView, mNight.mView, mUnseal.mView, mOath.mView,
                             mTablet.mView, mMist.mView, mTremor.mView, mSecondWave.mView,
                             mThirdWave.mView, mBoss.mView, mInvitation.mView})
