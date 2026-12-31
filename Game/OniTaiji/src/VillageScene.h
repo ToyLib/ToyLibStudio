@@ -41,6 +41,8 @@ private:
     void UpdateSecondWave();
     void UpdateSarukichiArrival(float dt);
     void JoinDefenders();
+    void RestoreDefenders();
+    std::map<std::string, std::function<void()>> mDefenderSpawns;
     void UpdateThirdWave();
     void UpdateShadowOni(float dt);
     void UpdateInvitation(float dt);

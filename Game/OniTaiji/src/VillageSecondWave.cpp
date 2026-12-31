@@ -24,6 +24,7 @@ void VillageScene::UpdateHisuiArrival(float dt)
     const Vector3 landing(2.f, 0, -9.f);
     if (mFlightTime == 0.f)
     {
+        RestoreDefenders();
         mProgress->ClearFirstWave();
         mPlayer->SetPosition(Vector3(-1.5f, 0, -10.f));
         toy::kit::FaceTowardPointXZ(*mPlayer, landing);

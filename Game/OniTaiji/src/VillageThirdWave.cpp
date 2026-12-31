@@ -42,6 +42,7 @@ void VillageScene::UpdateSarukichiArrival(float dt)
     const Vector3 goal(1.8f, 0, -8.f);
     if (mArrivalTime == 0.f)
     {
+        RestoreDefenders();
         mProgress->ClearSecondWave();
         if (mJoinHisui)
         {

@@ -1682,6 +1682,13 @@ int main(int argc, char** argv)
                         fighter->SetInt("hp", 50);
                         usePower(toy::Button::DPadLeft);
                         CHECK(fighter->GetStatus()->hp == 90);
+                        if (mode == "--village")
+                        {
+                            auto* dog = scene->PlacedPrefab("VillageGuard").Resolve();
+                            CHECK(dog && dog->IsActive());
+                            dog->ReceiveHit({{"damage", 10000}});
+                            CHECK(dog->IsDefeated() && scene->PartyMembers().size() == 1);
+                        }
                         if (liveCombat)
                         {
                             // 通常の戦闘入力と犬丸の自動攻撃だけで撃退する。
@@ -1713,6 +1720,7 @@ int main(int argc, char** argv)
                         }
                     }
                     CHECK(app.Progress().FirstWaveCleared());
+                    CHECK(scene->PlacedPrefab("VillageGuard").Resolve()->IsActive());
                     // 仲間を追いかけた敵が間合いから外れたら、桃太郎も追ってから攻撃する。
                     auto pursue = [](toy::kit::Prefab& hero, const Vector3& target)
                     {
@@ -1859,6 +1867,15 @@ int main(int argc, char** argv)
                                 }
                             }
                             CHECK(respawned && !victim.Resolve());
+                        }
+                        if (mode == "--village")
+                        {
+                            for (const auto* id : {"VillageGuard", "VillageHisui", "VillageSarukichi"})
+                            {
+                                auto* ally = scene->PlacedPrefab(id).Resolve();
+                                ally->ReceiveHit({{"damage", 10000}});
+                                CHECK(ally->IsDefeated());
+                            }
                         }
                         if (mode == "--village-snow-last")
                         {

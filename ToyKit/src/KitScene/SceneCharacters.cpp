@@ -326,9 +326,20 @@ void SceneCharacters::RegisterCompanion(std::string type, character::CompanionFa
         {
             return;
         }
+        // 同じ配置の仲間を再生成するときも、パーティーの並びを維持する。
+        const auto previous = mScene.PlacedPrefab(item.targetId);
         PlaceCharacter(companion->GetBody(), item);
         companion->GetBody().EnableSensorDebugLines();
         AttachEvents(*companion, CharacterRole::Companion, item.targetId);
+        for (auto& current : mActive->companions)
+        {
+            if (previous.Resolve() == &current->GetBody() && current->GetBody().IsDefeated())
+            {
+                current->GetBody().Despawn();
+                current.swap(companion);
+                break;
+            }
+        }
         mActive->companions.push_back(std::move(companion));
     });
 }
@@ -717,6 +728,15 @@ void SceneCharacters::Update(float dt)
             npc->Update(dt);
         }
     }
+    std::erase_if(mActive->companions, [](auto& companion)
+    {
+        if (!companion->GetBody().CanCollect())
+        {
+            return false;
+        }
+        companion->Stop();
+        return true;
+    });
     for (auto& companion : mActive->companions)
     {
         companion->Update(dt);

@@ -27,6 +27,7 @@ void VillageScene::UpdateShadowOni(float dt)
     if (!mBossReady)
     {
         JoinDefenders();
+        RestoreDefenders();
         mProgress->ClearThirdWave();
         mRetryPhase = "VillageWaveBoss";
         int slot{};

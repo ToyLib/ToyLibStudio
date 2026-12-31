@@ -144,6 +144,24 @@ void VillageScene::LimitToApproach(toy::kit::Prefab& actor)
     actor.SetPositionBoundsXZ(Vector3(-5.f, 0, -14.f), Vector3(5.f, 0, 2.f));
 }
 
+void VillageScene::RestoreDefenders()
+{
+    // 戦闘不能者は PartyMembers に含まれない。加入済みの配置だけを再生成する。
+    for (const auto& [id, spawn] : mDefenderSpawns)
+    {
+        auto* member = PlacedPrefab(id).Resolve();
+        if (member && member->IsDefeated())
+        {
+            spawn();
+            if (auto* restored = PlacedPrefab(id).Resolve())
+            {
+                LimitToApproach(*restored);
+                PlayParticle("PeachLife", restored->GetPosition());
+            }
+        }
+    }
+}
+
 void VillageScene::PrepareFirstWave()
 {
     auto* dog = PlacedPrefab("VillageGuard").Resolve();

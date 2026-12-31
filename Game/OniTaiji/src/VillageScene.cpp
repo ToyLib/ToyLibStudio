@@ -220,6 +220,7 @@ void VillageScene::OnLayoutLoaded()
     RegisterCompanion("SarukichiCompanion", [this, spawn = monkey->second](const toy::kit::PlacementDesc& item)
     {
         mJoinSarukichi = [spawn, item]() { spawn(item); };
+        mDefenderSpawns[item.targetId] = mJoinSarukichi;
     });
     const auto bird = Companions().find("HisuiCompanion");
     if (bird == Companions().end())
@@ -231,6 +232,7 @@ void VillageScene::OnLayoutLoaded()
     RegisterCompanion("HisuiCompanion", [this, spawn = bird->second](const toy::kit::PlacementDesc& item)
     {
         mJoinHisui = [spawn, item]() { spawn(item); };
+        mDefenderSpawns[item.targetId] = mJoinHisui;
     });
     // 同じ犬丸の定義から、演者が退場した後にだけ戦闘用の仲間を生成する。
     const auto it = Companions().find(kDog);
@@ -242,6 +244,7 @@ void VillageScene::OnLayoutLoaded()
     }
     RegisterCompanion(kDog, [this, spawn = it->second](const toy::kit::PlacementDesc& item)
     {
+        mDefenderSpawns[item.targetId] = [spawn, item]() { spawn(item); };
         mJoinBattle = [this, spawn, placement = item]() mutable
         {
             placement.position = mGuardPosition;

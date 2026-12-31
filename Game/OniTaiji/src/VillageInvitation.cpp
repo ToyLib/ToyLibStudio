@@ -15,6 +15,7 @@ void VillageScene::UpdateInvitation(float dt)
     if (!mInvitationReady)
     {
         JoinDefenders();
+        RestoreDefenders();
         mInvitationReady = true;
         for (const auto& member : PartyMembers())
         {
