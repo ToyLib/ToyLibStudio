@@ -78,3 +78,5 @@ afterCut と PhaseStart は同じフェーズに設定できない。会話 ID �
 interactIn の各フェーズには shot（対象のショット番号）、count（必要な操作回数）、next（遷移先）を指定する。対象の操作に一致する遷移は一つに限る。
 
 「上へ移動」は補間が固定された位置と通常の位置の間では使えない。同じ種別の位置同士では補間値を含めて入れ替える。
+
+DirectionDocument::ValidateReferences は演出と配置・フェーズ間の参照を検証する。配置やフェーズの下書きを渡すと、指定したデータだけを置き換えて検査する。Flow Designer の「演出参照を検証」とフェーズ保存は PhaseFile::ValidateDirection を使う。

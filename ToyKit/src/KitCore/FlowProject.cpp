@@ -408,6 +408,12 @@ std::vector<std::string> PhaseFile::UnknownTargets(const PhaseDefinition& phase,
     return result;
 }
 
+void PhaseFile::ValidateDirection(const DefinitionPaths& paths) const
+{
+    const DirectionDocument direction(paths, file.parent_path().filename().string(), DirectionDocument::LoadMode::Edit);
+    direction.ValidateReferences(direction.Baseline(), nullptr, &data);
+}
+
 void PhaseFile::Save(const DefinitionPaths& paths, const EventRegistry& events)
 {
     if (!paths.IsSceneDestination(file, DefinitionPaths::SceneFile::Phases))
@@ -430,8 +436,7 @@ void PhaseFile::Save(const DefinitionPaths& paths, const EventRegistry& events)
     });
     ValidateDropPhases(data, current.dropPools, current.interactions);
     data.ValidateInteractions(current.interactions, current.objectTypes, [&](const auto& id) { return catalog.definitions.contains(id); });
-    const DirectionDocument direction(paths, file.parent_path().filename().string(), DirectionDocument::LoadMode::Edit);
-    DirectionDocument::ValidatePhases(direction.Baseline(), data);
+    ValidateDirection(paths);
     SaveJsonDocument(file, source, PhasesJson(data), Dirty());
     placements = current;
     baseline = data;

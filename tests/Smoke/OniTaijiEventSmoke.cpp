@@ -1197,7 +1197,13 @@ int main(int argc, char** argv)
             const auto direction = project.Source(DefinitionPaths::ScenePath("Village", DefinitionPaths::SceneFile::Direction));
             const auto backup = direction.string() + ".bak";
             fs::rename(direction, backup);
+            // カットを参照するフェーズだけが残った状態でも保存を拒否する。
+            CHECK(!SaveSceneLayout(project, *layout, removed));
+            const auto phases = project.Source(DefinitionPaths::ScenePath("Village", DefinitionPaths::SceneFile::Phases));
+            const auto phaseBackup = phases.string() + ".bak";
+            fs::rename(phases, phaseBackup);
             const bool saved = SaveSceneLayout(project, *layout, removed);
+            fs::rename(phaseBackup, phases);
             fs::rename(backup, direction);
             CHECK(saved);
             const auto damaged = LoadSceneLayout(path.string());

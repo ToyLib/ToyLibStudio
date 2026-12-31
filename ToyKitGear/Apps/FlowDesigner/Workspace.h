@@ -42,6 +42,15 @@ struct Workspace : Navigation
             });
         }
         ImGui::SameLine();
+        if (ImGui::Button(Label("Check cutscene references")))
+        {
+            Try([this]()
+            {
+                phases.draft.ValidateDirection(project.Paths());
+                status = Tr("Cutscene references valid");
+            });
+        }
+        ImGui::SameLine();
         if (view == View::Phase)
         {
             browser.NewScenario(true);

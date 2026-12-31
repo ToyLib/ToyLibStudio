@@ -647,14 +647,10 @@ DirectionDocument::DirectionDocument(const DefinitionPaths& paths, const std::st
     {
         mSource = detail::ReadSourceFile(mFile);
         mBaseline = Decode(mSource);
-        if (mode == LoadMode::Runtime)
-        {
-            ValidateSavedLayout(mBaseline);
-        }
     }
-    else if (mode == LoadMode::Runtime)
+    if (mode == LoadMode::Runtime)
     {
-        ValidateSavedLayout(mBaseline);
+        ValidateReferences(mBaseline);
     }
 }
 
@@ -663,10 +659,11 @@ bool DirectionDocument::ChangedOnDisk() const
     return std::filesystem::exists(mFile) ? !Exists() || detail::ReadSourceFile(mFile) != mSource : Exists();
 }
 
-void DirectionDocument::ValidateSavedLayout(const DirectionDesc& data) const
+void DirectionDocument::ValidateReferences(const DirectionDesc& data, const SceneLayoutDesc* layoutDraft,
+                                           const PhaseDesc* phaseDraft) const
 {
     std::optional<SceneLayoutDocument> layout;
-    if (std::ranges::any_of(data.cuts, [](const auto& entry)
+    if (!layoutDraft && std::ranges::any_of(data.cuts, [](const auto& entry)
         {
             return !entry.second.origin.empty() || !entry.second.parallel.empty() ||
                 std::ranges::any_of(entry.second.shots, [](const auto& shot) { return shot.tracking.has_value(); });
@@ -677,10 +674,29 @@ void DirectionDocument::ValidateSavedLayout(const DirectionDesc& data) const
         {
             throw std::invalid_argument("Cannot resolve direction references without a saved layout");
         }
+        layoutDraft = &layout->desc;
     }
-    Validate(data, layout ? &layout->desc : nullptr);
+    Validate(data, layoutDraft);
+    if (phaseDraft)
+    {
+        phaseDraft->Validate();
+        ValidatePhases(data, *phaseDraft);
+        return;
+    }
     const auto file = DefinitionPaths::SceneFileIn(mFile.parent_path(), DefinitionPaths::SceneFile::Phases);
-    ValidatePhases(data, LoadPhases(file).value_or(PhaseDesc{}));
+    if (!std::filesystem::exists(file))
+    {
+        ValidatePhases(data, PhaseDesc{});
+        return;
+    }
+    // パネルの再描画では外部変更を検出し、内容が同じ間は再解析を省く。
+    auto source = detail::ReadSourceFile(file);
+    if (!mCachedPhases || source != mPhaseSource)
+    {
+        mCachedPhases = std::make_shared<PhaseDesc>(ParsePhases(source));
+        mPhaseSource = std::move(source);
+    }
+    ValidatePhases(data, *mCachedPhases);
 }
 
 void DirectionDocument::ValidatePhases(const DirectionDesc& data, const PhaseDesc& phases)
@@ -742,7 +758,7 @@ void DirectionDocument::ValidatePhases(const DirectionDesc& data, const PhaseDes
 
 void DirectionDocument::Save(const DirectionDesc& data)
 {
-    ValidateSavedLayout(data);
+    ValidateReferences(data);
     if (!detail::SaveJsonFromText(mFile, Encode(data), mSource))
     {
         throw std::runtime_error("Save failed. Check external changes and file permissions.");

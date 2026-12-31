@@ -68,6 +68,7 @@ struct PhaseFile
     ScenePlacements placements;
     std::vector<std::string> UnknownTargets(const PhaseDefinition& phase, bool enemy) const;
     void Open(const DefinitionPaths& paths, const std::filesystem::path& scene);
+    void ValidateDirection(const DefinitionPaths& paths) const;
     void Save(const DefinitionPaths& paths, const EventRegistry& events);
     bool Dirty() const { return data != baseline; }
 };

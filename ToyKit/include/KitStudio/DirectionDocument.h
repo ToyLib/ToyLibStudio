@@ -3,6 +3,7 @@
 #include "KitCore/DefinitionPaths.h"
 #include <array>
 #include <map>
+#include <memory>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -122,10 +123,14 @@ public:
     bool ChangedOnDisk() const;
     static void Validate(const DirectionDesc& data, const SceneLayoutDesc* layout = nullptr);
     static void ValidatePhases(const DirectionDesc& data, const PhaseDesc& phases);
+    // 下書きが指定されていない参照先は保存済みデータで検証する。
+    void ValidateReferences(const DirectionDesc& data, const SceneLayoutDesc* layoutDraft = nullptr,
+                            const PhaseDesc* phaseDraft = nullptr) const;
     void Save(const DirectionDesc& data);
 
 private:
-    void ValidateSavedLayout(const DirectionDesc& data) const;
+    mutable std::string mPhaseSource;
+    mutable std::shared_ptr<const PhaseDesc> mCachedPhases;
     std::filesystem::path mFile;
     std::filesystem::path mLayout;
     std::string mSource;

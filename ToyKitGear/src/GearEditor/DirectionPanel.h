@@ -36,11 +36,12 @@ public:
         {
             if (mDocument)
             {
-                DirectionDocument::Validate(mDraft, &layout);
+                mDocument->ValidateReferences(mDraft, &layout);
             }
             else
             {
-                DirectionDocument::Validate(DirectionDocument(paths, scene, DirectionDocument::LoadMode::Edit).Baseline(), &layout);
+                const DirectionDocument document(paths, scene, DirectionDocument::LoadMode::Edit);
+                document.ValidateReferences(document.Baseline(), &layout);
             }
         }
         catch (const std::exception& error)
