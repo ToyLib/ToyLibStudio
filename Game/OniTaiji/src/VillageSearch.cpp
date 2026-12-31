@@ -188,16 +188,12 @@ std::string VillageScene::SearchObjective()
     return {};
 }
 
-void VillageScene::FrameGrandmother(const Vector3& center)
+void VillageScene::FrameGrandmother()
 {
-    // 会話終了後も祠の屋根を挟まないよう、追従カメラを参道側に戻す。
-    const auto* eye = FindMarker("GrandmotherApproach");
-    if (auto* camera = mPlayer->GetOrbitCamera(); camera && eye)
+    auto* orbit = mPlayer->GetOrbitCamera();
+    if (!orbit || !Dialogue() || !Dialogue()->PrepareReturnView(*orbit, "GrandmotherApproach", "GrandmotherFocus"))
     {
-        const toy::CameraPose pose{eye->position, center + Vector3(0, 1.f, 0)};
-        camera->InheritView(pose.eye, pose.target);
-        // 同じフレームで始まる会話が保存する復帰先も更新する。
-        GetApp()->GetCameraManager()->SetManualView(pose.ToViewMatrix());
+        toy::LogWarn("Village: cannot prepare grandmother return view");
     }
 }
 
@@ -216,7 +212,7 @@ void VillageScene::InspectClue(std::size_t index)
     {
         mPlayer->SetPosition(focus + Vector3(-2.1f, 0, .4f));
         companion->SetPosition(focus + Vector3(3.2f, 0, .4f));
-        FrameGrandmother(focus);
+        FrameGrandmother();
     }
     if (auto* glow = mClueLights[index].Resolve())
     {
@@ -269,7 +265,7 @@ void VillageScene::BeginRecovery()
     dog->SetPosition(center + Vector3(3.2f, 0, .4f));
     toy::kit::FaceTowardPointXZ(*mPlayer, center);
     toy::kit::FaceTowardPointXZ(*dog, center);
-    FrameGrandmother(center);
+    FrameGrandmother();
     PlayParticle("PeachLife", center + Vector3(0, .5f, 0));
     mRecoveryTime = 0.f;
 }

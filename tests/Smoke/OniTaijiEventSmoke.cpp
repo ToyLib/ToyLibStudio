@@ -1619,6 +1619,11 @@ int main(int argc, char** argv)
                         }
                         step();
                         CHECK(!ui->IsGamePaused() && !app.GetCameraManager()->HasTemporaryView());
+                        if (std::string_view(id) == "FindGrandmother")
+                        {
+                            const auto* target = scene->FindMarker("GrandmotherFocus");
+                            CHECK(target && app.GetRenderer()->GetCameraPosition().z > target->position.z);
+                        }
                     };
                     if (!app.Progress().GrandmotherFound())
                     {

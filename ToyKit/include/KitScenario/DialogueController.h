@@ -2,6 +2,12 @@
 
 #include "KitScenario/DialogueShot.h"
 
+#include <string_view>
+
+namespace toy {
+class OrbitCameraComponent;
+}
+
 namespace toy::kit {
 
 struct DialogueActor
@@ -30,6 +36,8 @@ public:
               ScenarioPlayer::OnEnd finished = {}, const DialogueShotDesc& desc = {});
     // 単独の演者を、台本先頭行のカメラから映す。
     bool PlaySolo(const std::string& eventID, DialogueActor actor);
+    // 会話前に追従視点と復帰先を同じ構図にそろえる。演出中は変更しない。
+    bool PrepareReturnView(OrbitCameraComponent& orbit, std::string_view eyeMarker, std::string_view targetMarker);
     bool Supports(const std::string& eventID) const;
     bool IsPlaying() const { return mShot.IsPlaying() || mPlayer.IsWaiting(); }
     void Cancel();

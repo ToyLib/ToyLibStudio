@@ -1,4 +1,6 @@
 #include "Utils/Log.h"
+#include "Camera/OrbitCameraComponent.h"
+#include "Engine/Core/Application.h"
 #include "KitScenario/DialogueController.h"
 #include "KitScene/IScene.h"
 #include "KitPrefab/Prefab.h"
@@ -32,6 +34,27 @@ const ScenarioDesc* DialogueController::FindPlayable(const std::string& eventID)
         toy::LogError("Scenario %s: %s", eventID.c_str(), error.what());
         return nullptr;
     }
+}
+
+bool DialogueController::PrepareReturnView(OrbitCameraComponent& orbit, std::string_view eyeMarker,
+                                           std::string_view targetMarker)
+{
+    auto* cameras = mScene.GetApp()->GetCameraManager();
+    const auto* eye = mScene.FindMarker(eyeMarker);
+    const auto* target = mScene.FindMarker(targetMarker);
+    if (!eye || !target || IsPlaying() || cameras->HasTemporaryView())
+    {
+        return false;
+    }
+    const auto direction = target->position - eye->position;
+    if (direction.x * direction.x + direction.z * direction.z < .000001f)
+    {
+        return false;
+    }
+    const CameraPose pose{eye->position, target->position};
+    orbit.InheritView(pose.eye, pose.target);
+    cameras->SetManualView(pose.ToViewMatrix());
+    return true;
 }
 
 bool DialogueController::Supports(const std::string& eventID) const
