@@ -121,6 +121,7 @@
   },
   "name": "翡翠",
   "parameters": {
+    "surfaceFootsteps": 1,
     "despawnOnDeath": 0,
     "maxHp": 100
   },

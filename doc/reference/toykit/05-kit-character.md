@@ -300,3 +300,9 @@ Lua の `ctx:trait("travelXZ")` は前回の索敵更新からの水平移動距
 壁による押し戻しも含むため、リーダーと同じ速さで進む場合とその場で止まった場合を区別できる。
 飛行設定付きの仲間は空中で壁・床として扱わず、接地後は元の属性に戻す。
 移動時の地形制限と壁からの押し戻し、索敵と被弾の判定は飛行中も有効。
+
+## 接地位置に応じた足音
+
+[FootstepSurface.h](../../../ToyKit/include/KitCharacter/FootstepSurface.h) の `FootstepSurfaceAt(areas, point, fallback)` はローカル XZ 座標を含む最初の領域の地面名を返します。`FootstepArea` の幅・奥行きは中心から端までの距離で、`ellipse` を有効にすると楕円になります。
+
+`SelectFootstep(sounds, surface, foot, fallback)` は `FootstepSounds` の一覧から左足（0）または右足（1）の音源を選びます。該当する地面や音源が未指定なら既定音を返します。いずれの戻り値も `string_view` なので、元の文字列の寿命内で使用してください。`Character::SetFootstepContacts` のコールバックから利用できます。

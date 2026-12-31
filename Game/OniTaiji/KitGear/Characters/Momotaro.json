@@ -216,6 +216,7 @@
   },
   "name": "桃太郎",
   "parameters": {
+    "surfaceFootsteps": 1,
     "despawnOnDeath": 1,
     "maxHp": 100
   },

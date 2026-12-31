@@ -110,6 +110,7 @@
   },
   "name": "忍者くん",
   "parameters": {
+    "surfaceFootsteps": 1,
     "despawnOnDeath": 0,
     "maxHp": 100
   },

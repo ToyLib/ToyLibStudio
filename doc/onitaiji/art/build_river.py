@@ -4,6 +4,7 @@ from pathlib import Path
 from math import sin, cos, pi
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from ground_paths import bank, river_road
 from village_geometry import box, pole, rng, rock, save
 
 # 水際までが歩ける一枚の地面。小石と草は当たり判定のない景観に分ける。
@@ -68,12 +69,13 @@ for x,z,r in [(-12,-9,1.8),(-9,-10,.8),(5,-12,1.2),(9,-9,2.3),(13,-7,.9),(2,-7,.
     rock('slate', x, -.32, z, r, r*.72, r, 2)
 
 # 手前は砂利の河原から細い土の道へ。
-box('gravel', 0, -.013, -1.6, 39, .045, 4.92)
+x,z,w,d = bank
+box('gravel', x, -.013, z, w, .045, d)
 for x in range(-19,20):
     rock('gravel', x, .003, .75, 1.65, .014, rng.uniform(.6,2), 2)
     rock('granite', x, -.19, -4, 1.27, .26, rng.uniform(.53,1.3), 2)
-for i in range(29):
-    rock('path', .68*sin(i*.24), .003, 1.6+i*.87, 2.26, .022, 1.6, 2)
+for x,z,w,d in river_road:
+    rock('path', x, .003, z, w, .022, d, 2)
 for i in range(270):
     x,z=rng.uniform(-18,18),rng.uniform(-3.95,1.1)
     r=rng.uniform(.055,.23)

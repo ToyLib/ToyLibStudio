@@ -4,6 +4,7 @@ from math import cos, sin, pi
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from ground_paths import village_roads, plazas, shrine, trail
 from village_geometry import bm, box, colors, pole, rng, rock, save
 
 def flower(x,y,z,r):
@@ -172,12 +173,10 @@ for pink in [False,True]:
     save('PeachTree' if pink else 'VillageTree')
 
 # 道と遠景は当たり判定を持たない一枚の景観にまとめる。
-box('path',0,.006,3,5.7,.01,48)
-box('path',0,.009,4,34,.011,4.72)
-for x in [-10,10]:
-    box('path',x,.012,-1,3.8,.012,10)
-for x,z in [(0,4),(0,-17),(0,19)]:
-    pole('path',(x,0,z),(x,.021,z),5.48,n=24)
+for (x,z,w,d), (y,h) in zip(village_roads, [(.006,.01),(.009,.011),(.012,.012),(.012,.012)], strict=True):
+    box('path',x,y,z,w,h,d)
+for x,z,r in plazas:
+    pole('path',(x,0,z),(x,.021,z),r,n=24)
 for j in range(590):
     x,z=rng.uniform(-25,25),rng.uniform(-26,26)
     if abs(x)<2.8 or (abs(z-4)<2.38 and abs(x)<17):
@@ -234,10 +233,8 @@ for i in range(98):
         pole('pine' if j<2 else 'leaf',(x,h*(.19+.21*j),z),
              (x,h*(.64+.18*j),z),h*(.23-.044*j),.025,7)
 # 祠の両脇から杉林へ抜ける小道。生垣の切れ目から奥へ続く。
-for side in [-1,1]:
-    for x,z in [(2.6,-16),(3.7,-17.1),(4.2,-18.5),(4.2,-20),(4.2,-21.5),
-                (4.2,-23),(3.7,-24),(2.5,-24.6),(1.2,-25)]:
-        rock('path',side*x,.01,z,1.32,.018,1.36,2)
-for i in range(9):
-    rock('path',.24*sin(i),.008,-25-i*1.2,1.75,.023,1.6,2)
+for x,z,w,d in shrine:
+    rock('path',x,.01,z,w,.018,d,2)
+for x,z,w,d in trail:
+    rock('path',x,.008,z,w,.023,d,2)
 save('VillageView')

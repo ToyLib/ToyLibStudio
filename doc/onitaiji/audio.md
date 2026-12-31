@@ -70,7 +70,7 @@ FFmpeg の ebur128 で全曲を測定。音源の差し替え時は、通常曲�
 
 共通素材 `ToyKit/SE/Walk.wav` から二歩を切り出し、地面ごとに帯域と長さを調整して粒状の音などを重ねた。各組の 1 が左足、2 が右足。長さは約 0.15〜0.22 秒。
 
-`src/Audio/Footsteps.h` でモデルの足の高さから決めた接地時刻を登録する。キャラクター定義の `footstepSound` が `Definitions/SE/Steps/Grass1.wav` のとき、次の規則で接地位置に応じて音源を選ぶ。鬼などの専用音は接地時刻だけを同期する。
+`src/Audio/Footsteps.h` でモデルの足の高さから決めた接地時刻を登録する。キャラクター定義に既定音 `footstepSound` を指定し、`parameters.surfaceFootsteps` を 1 にしたとき、次の規則で接地位置に応じて音源を選ぶ。鬼などの専用音は接地時刻だけを同期する。
 
 | 場所 | 音源 |
 |---|---|
@@ -81,4 +81,6 @@ FFmpeg の ebur128 で全曲を測定。音源の差し替え時は、通常曲�
 | 山岳・鬼ヶ島 | Stone |
 | 黒潮の浜 | Sand |
 
-村と清流の道は景観モデルに含まれるため、生成スクリプトの座標から範囲を近似する。道の位置や幅を変えたら `Footing` も更新する。
+村と清流の道は衝突判定を持たない景観に含まれる。景観の配置を逆変換し、道を長方形、広場と小道を楕円で近似する。清流では砂利の範囲を優先する。
+
+道を変更するときは `doc/onitaiji/art/ground_paths.py` の座標を編集し、リポジトリ直下で `python3 doc/onitaiji/art/ground_paths.py` を実行して `GroundAreas.h` を再生成する。`--check` で同期を確認できる。対応する景観も `build_village.py` または `build_river.py` で再生成する。音源の差し替えは `Footsteps.h` の `kSteps` で行う。

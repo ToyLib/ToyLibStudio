@@ -144,6 +144,7 @@
   },
   "name": "猿吉",
   "parameters": {
+    "surfaceFootsteps": 1,
     "despawnOnDeath": 0,
     "maxHp": 100
   },

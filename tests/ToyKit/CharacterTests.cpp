@@ -1,3 +1,4 @@
+#include "KitCharacter/FootstepSurface.h"
 #include "KitGameplay/MovementUtil.h"
 #include "KitCharacter/Behavior/CharacterBehavior.h"
 #include "TestSupport.h"
@@ -612,6 +613,14 @@ void PlayerMotionOverrides()
 
 void CharacterFootsteps()
 {
+    constexpr FootstepArea areas[] = {{"Tile", 0, 1, 2, 1, true}, {"Sand", 0, 0, 4, 4}};
+    CHECK(FootstepSurfaceAt(areas, Vector3(0, 0, 1), "Grass") == "Tile");
+    CHECK(FootstepSurfaceAt(areas, Vector3(2, 0, 2), "Grass") == "Sand");
+    CHECK(FootstepSurfaceAt(areas, Vector3(5, 0, 0), "Grass") == "Grass");
+    constexpr FootstepSounds sounds[] = {{"Tile", "left.wav", "right.wav"}};
+    CHECK(SelectFootstep(sounds, "Tile", 0, "") == "left.wav");
+    CHECK(SelectFootstep(sounds, "Tile", 1, "") == "right.wav");
+    CHECK(SelectFootstep(sounds, "Sand", 0, "base.wav") == "base.wav");
     using namespace toy::kit::character;
     CharacterDesc c;
     c.stateGraph = "Idle";

@@ -84,6 +84,7 @@
 | [`KitCharacter/Definition/CharacterFile.h`](../../../ToyKit/include/KitCharacter/Definition/CharacterFile.h) | `MotionClips` | 個別 |
 | [`KitCharacter/Definition/CharacterMarker.h`](../../../ToyKit/include/KitCharacter/Definition/CharacterMarker.h) | `CharacterMarker` | 個別 |
 | [`KitCharacter/Definition/ColliderLimits.h`](../../../ToyKit/include/KitCharacter/Definition/ColliderLimits.h) | `ColliderLimits` | 個別 |
+| [`KitCharacter/FootstepSurface.h`](../../../ToyKit/include/KitCharacter/FootstepSurface.h) | `FootstepArea`, `FootstepSounds` | 個別 |
 | [`KitCharacter/MakeAgent.h`](../../../ToyKit/include/KitCharacter/MakeAgent.h) | — | 直接 |
 | [`KitCharacter/Module/CharacterAPIExporter.h`](../../../ToyKit/include/KitCharacter/Module/CharacterAPIExporter.h) | `CharacterAPIExporter` | 個別 |
 | [`KitCharacter/Module/CharacterModule.h`](../../../ToyKit/include/KitCharacter/Module/CharacterModule.h) | `ActionDefinition`, `ResidentAction`, `InstantAction`, `ServiceAction`, `Action`, `Behavior`, `StateGraphBuilder`, `CharacterModule` | 個別 |

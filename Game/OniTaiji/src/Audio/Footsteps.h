@@ -3,12 +3,25 @@
 #include "KitCharacter/Character.h"
 #include "KitCharacter/Definition/CharacterDesc.h"
 #include "KitCore/GameApplication.h"
-#include <cmath>
+#include "KitScene/IScene.h"
+#include "GroundAreas.h"
+#include <algorithm>
 
 namespace onitaiji::sound
 {
 
-inline std::string_view Footing(std::string_view scene, Vector3 position)
+inline constexpr toy::kit::FootstepSounds kSteps[] =
+{
+    {"Grass", "Definitions/SE/Steps/Grass1.wav", "Definitions/SE/Steps/Grass2.wav"},
+    {"Snow", "Definitions/SE/Steps/Snow1.wav", "Definitions/SE/Steps/Snow2.wav"},
+    {"Stone", "Definitions/SE/Steps/Stone1.wav", "Definitions/SE/Steps/Stone2.wav"},
+    {"Sand", "Definitions/SE/Steps/Sand1.wav", "Definitions/SE/Steps/Sand2.wav"},
+    {"Gravel", "Definitions/SE/Steps/Gravel1.wav", "Definitions/SE/Steps/Gravel2.wav"},
+    {"Soil", "Definitions/SE/Steps/Soil1.wav", "Definitions/SE/Steps/Soil2.wav"},
+};
+
+inline std::string_view Footing(std::string_view scene, Vector3 position,
+                                const toy::kit::SceneLayoutDesc* layout = nullptr)
 {
     if (scene == "Snow")
     {
@@ -22,38 +35,27 @@ inline std::string_view Footing(std::string_view scene, Vector3 position)
     {
         return "Sand";
     }
-    // 道は地形と別の景観メッシュ。生成スクリプトの道幅と広場の半径を使う。
-    if (scene == "River")
+    const bool river = scene == "River";
+    if (!river && scene != "Village" && scene != "Ending")
     {
-        if (position.z < 1.3f)
-        {
-            return "Gravel";
-        }
-        const float center = .68f * std::sin((position.z - 1.6f) * .24f / .87f);
-        return std::abs(position.x - center) < 2.26f ? "Soil" : "Grass";
+        return "Grass";
     }
-    if (scene == "Village" || scene == "Ending")
+    // 景観は非衝突メッシュ。配置の平行移動・回転・拡大率を戻して道を判定する。
+    if (layout)
     {
-        if (scene == "Ending")
+        const auto& objects = layout->staticObjects;
+        const auto it = std::ranges::find(objects, river ? "Object/RiverView" : "Object/VillageView",
+                                          &toy::kit::PlacementDesc::type);
+        if (it == objects.end() || it->scale.value_or(1.f) <= 0.f)
         {
-            position -= Vector3(-17, 3.65f, -2.75f);
+            return "Grass";
         }
-        const float x = std::abs(position.x);
-        const float z = position.z;
-        if (x < 2.85f || (x < 17.f && std::abs(z - 4.f) < 2.36f) ||
-            (std::abs(x - 10.f) < 1.9f && std::abs(z + 1.f) < 5.f))
-        {
-            return "Soil";
-        }
-        for (float center : {4.f, -17.f, 19.f})
-        {
-            if (std::hypot(x, z - center) < 5.48f)
-            {
-                return "Soil";
-            }
-        }
+        auto inverse = it->rotation;
+        inverse.Conjugate();
+        position = Vector3::Transform(position - it->position, inverse) * (1.f / it->scale.value_or(1.f));
     }
-    return "Grass";
+    return river ? toy::kit::FootstepSurfaceAt(kRiverPaths, position, "Grass") :
+                   toy::kit::FootstepSurfaceAt(kVillagePaths, position, "Grass");
 }
 
 inline void BindFootsteps(toy::Application* app, toy::kit::Character& body, const toy::kit::CharacterDesc& data)
@@ -83,16 +85,22 @@ inline void BindFootsteps(toy::Application* app, toy::kit::Character& body, cons
     {
         contacts[motion.chase] = {.65f, .15f};
     }
-    if (data.footstepSound != "Definitions/SE/Steps/Grass1.wav")
+    if (!data.parameters.GetInt("surfaceFootsteps").value_or(0))
     {
         body.SetFootstepContacts(std::move(contacts));
         return;
     }
-    body.SetFootstepContacts(std::move(contacts), [game = dynamic_cast<toy::kit::GameApplication*>(app)]
+    auto* game = dynamic_cast<toy::kit::GameApplication*>(app);
+    body.SetFootstepContacts(std::move(contacts), [game, fallback = data.footstepSound]
         (const Vector3& position, int foot)
     {
-        const auto surface = Footing(game ? game->GetGameFlow().CurrentRegisteredID() : "", position);
-        return "Definitions/SE/Steps/" + std::string(surface) + (foot == 0 ? "1.wav" : "2.wav");
+        const auto* scene = game ? game->GetGameFlow().CurrentScene() : nullptr;
+        if (!scene)
+        {
+            return fallback;
+        }
+        const auto surface = Footing(game->GetGameFlow().CurrentRegisteredID(), position, scene->GetSceneLayoutDesc());
+        return std::string(toy::kit::SelectFootstep(kSteps, surface, foot, fallback));
     });
 }
 

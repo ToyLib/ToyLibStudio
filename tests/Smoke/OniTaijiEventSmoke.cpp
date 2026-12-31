@@ -173,11 +173,21 @@ int main(int argc, char** argv)
     CHECK(app.Initialize() && selectorCalled);
     if (mode == "--village")
     {
-        for (const auto* surface : {"Grass", "Soil", "Snow", "Stone", "Gravel", "Sand"})
+        const DefinitionPaths project(assets);
+        const DefinitionFiles files(project, DefinitionPaths::Characters);
+        for (const auto* id : {"Momotaro", "HisuiCompanion", "InumaruCompanion", "SarukichiCompanion", "Ninja"})
         {
-            for (const auto* suffix : {"1.wav", "2.wav"})
+            const auto data = character::ReadCharacterAsset(project, files.Require(id));
+            const auto loaded = character::ParseCharacter(character::CharacterJson(data));
+            CHECK(loaded.parameters.GetInt("surfaceFootsteps") == 1);
+            CHECK(!loaded.footstepSound.empty() && loaded.footstepSound == data.footstepSound);
+        }
+        for (const auto& pair : onitaiji::sound::kSteps)
+        {
+            for (const auto path : {pair.left, pair.right})
             {
-                CHECK(assets.GetSoundEffect(toy::Mount::Definitions, std::string("SE/Steps/") + surface + suffix));
+                const auto [mount, relative] = assets.SplitPath(std::string(path));
+                CHECK(assets.GetSoundEffect(mount, relative));
             }
         }
         for (const auto* clip : {"Peach/Appear", "Peach/Get", "Peach/Resonance", "Peach/Life",
@@ -2474,6 +2484,17 @@ int main(int argc, char** argv)
         CHECK(Footing("Mountain", {}) == "Stone" && Footing("Onigashima", {}) == "Stone");
         CHECK(Footing("Village", Vector3(0, 0, 10)) == "Soil");
         CHECK(Footing("Village", Vector3(9, 0, 10)) == "Grass");
+        CHECK(Footing("Village", Vector3(4.2f, 0, -21.5f)) == "Soil");
+        CHECK(Footing("River", Vector3(12, 0, 10)) == "Grass");
+        CHECK(Footing("River", Vector3(0, 0, 10)) == "Soil");
+        SceneLayoutDesc rotated;
+        PlacementDesc view;
+        view.type = "Object/VillageView";
+        view.position = Vector3(-17, 3.65f, -2.75f);
+        view.rotation = Quaternion(Vector3::UnitY, Math::Pi * .5f);
+        rotated.staticObjects.push_back(view);
+        CHECK(Footing("Ending", view.position + Vector3(15, 0, 0), &rotated) == "Soil");
+        CHECK(Footing("Ending", view.position + Vector3(0, 0, 15), &rotated) == "Grass");
         CHECK(Footing("Coast", {}) == "Sand" && Footing("River", {}) == "Gravel");
         auto* footsteps = hero->GetActorHandle().Resolve()->GetComponent<toy::SoundComponent>();
         CHECK(footsteps);
