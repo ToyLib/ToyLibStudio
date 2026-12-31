@@ -5,7 +5,7 @@
     {
       "id": "StartMenu",
       "type": "Panel",
-      "layout": {"anchor": "Bottom", "offset": [0, -80], "size": [240, 144]},
+      "layout": {"anchor": "Bottom", "offset": [0, -80], "size": [240, 192]},
       "menu": {
         "buttons": ["A", "Start"],
         "id": "TitleMenu"

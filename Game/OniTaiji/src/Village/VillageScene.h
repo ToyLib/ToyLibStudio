@@ -164,6 +164,17 @@ private:
     RunState mRun{};
 
     void RestoreVillage();
+    void RestoreDawn();
+    void ReceiveDumplings(bool restoring);
+    bool NearCoastRoad() const;
+    void UpdateDeparture(float dt);
+    struct DepartureState
+    {
+        bool mReceived{};
+        bool mStarted{};
+        std::uint64_t mView{};
+    };
+    DepartureState mDeparture{};
     void RestoreSilentVillage();
     void PrepareFirstWave();
     void UpdateHisuiArrival(float dt);

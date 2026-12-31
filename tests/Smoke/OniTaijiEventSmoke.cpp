@@ -320,6 +320,14 @@ int main(int argc, char** argv)
                 }
                 if (id == "Village")
                 {
+                    if (phase == "VillageDawn" || phase == "VillageCoastRoad" || phase == "VillageDeparture")
+                    {
+                        CHECK(app.GetTimeOfDaySystem()->GetHour() == 6);
+                        CHECK(app.Progress().ShadowOniDefeated() && app.Progress().AllPurified());
+                        CHECK(scene->PartyMembers().size() == 4);
+                        CHECK(app.Items().Count("Kibidango") == (phase == "VillageDawn" ? 0 : 6));
+                        continue;
+                    }
                     const bool victory = phase == "ShadowOniDefeated" || phase == "VisionFades" || phase == "ActEnd";
                     const bool boss = phase == "ThirdWaveCleared" || phase == "VillageWaveBoss" || victory;
                     const bool third = phase.starts_with("VillageWave3") || boss;
@@ -988,7 +996,7 @@ int main(int argc, char** argv)
         step(toy::InputState::FromPressed({button}));
         for (int i = 0; i < 6; ++i) step();
         auto* menu = dynamic_cast<toy::ChoiceListActor*>(ui->GetTop());
-        CHECK(menu && menu->GetItemCount() == 3);
+        CHECK(menu && menu->GetItemCount() == 4);
         auto* hint = flow.CurrentScene()->Hud().Text("StartHint");
         CHECK(hint && !hint->IsVisible());
         CHECK(menu->GetListLayout().size.x == 240 && menu->GetListLayout().offset.y == -80);
@@ -996,6 +1004,61 @@ int main(int argc, char** argv)
         confirm();
         for (int i = 0; i < 8 && flow.IsSceneReady(); ++i) step();
     };
+    if (mode == "--dawn")
+    {
+        openTitle(toy::Button::A, 2);
+        ready();
+        auto* dawn = dynamic_cast<onitaiji::VillageScene*>(flow.CurrentScene());
+        CHECK(dawn && !dawn->LayoutBlocked() && dawn->Phases().Current() == "VillageDawn");
+        CHECK(app.GetTimeOfDaySystem()->GetHour() == 6 && app.Progress().ShadowOniDefeated());
+        CHECK(dawn->GetEnvironment()->PresetID() == "Dawn");
+        CHECK(dawn->PartyMembers().size() == 4 && app.Items().Count("Peach") == 3);
+        CHECK(!dawn->PlacedPrefab("Grandfather").Resolve() && dawn->PlacedPrefab("Grandmother").Resolve());
+        auto* hero = dynamic_cast<Character*>(dawn->PartyMembers().front().Resolve());
+        CHECK(hero);
+        auto move = [&](Vector3 pos)
+        {
+            hero->SetPosition(pos);
+            for (int i = 0; i < 12; ++i)
+            {
+                step();
+            }
+        };
+        move(Vector3(0, 0, 14));
+        confirm();
+        CHECK(dawn->Phases().Current() == "VillageDawn" && !app.Items().Count("Kibidango"));
+        move(Vector3(9, 0, 2.5f));
+        confirm();
+        for (int i = 0; i < 250 && dawn->Phases().Current() == "VillageDawn"; ++i)
+        {
+            confirm();
+        }
+        CHECK(dawn->Phases().Current() == "VillageCoastRoad" && app.Items().Count("Kibidango") == 6);
+        confirm();
+        CHECK(!ui->IsGamePaused() && app.Items().Count("Kibidango") == 6);
+        move(Vector3(0, 0, 14));
+        confirm();
+        CHECK(dawn->Phases().Current() == "VillageDeparture" && !dawn->AllowsPause());
+        for (int i = 0; i < 25; ++i)
+        {
+            step();
+        }
+        CHECK(hero->GetPosition().z > 15 && dawn->PartyMembers().size() == 4);
+        for (const auto& member : dawn->PartyMembers())
+        {
+            CHECK(member.Resolve() && member.Resolve()->GetPosition().z > 8.f);
+        }
+        for (int i = 0; i < 240 && flow.CurrentRegisteredID() != "Title"; ++i)
+        {
+            step();
+        }
+        ready();
+        CHECK(flow.CurrentRegisteredID() == "Title" && !app.Items().Count("Kibidango"));
+        app.Shutdown();
+        fs::remove_all(temp);
+        std::cout << "Village dawn departure passed" << std::endl;
+        return 0;
+    }
     if (invalidVillage)
     {
         openTitle(toy::Button::A, 1);
@@ -2314,7 +2377,7 @@ int main(int argc, char** argv)
         std::cout << "Village homecoming and river passed" << std::endl;
         return 0;
     }
-    openTitle(toy::Button::A, 2);
+    openTitle(toy::Button::A, 3);
     CHECK(flow.IsSceneReady() && flow.CurrentScene() == title);
     openTitle(toy::Button::Start, 0);
     ready();

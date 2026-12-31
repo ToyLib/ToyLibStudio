@@ -1,6 +1,32 @@
 {
   "initial": "Home",
   "phases": {
+    "VillageDawn": {
+      "time": {"hour": 6, "minute": 0},
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.13, "fadeInSec": 1.5},
+      "npcs": {"Grandmother": "Present"},
+      "interactions": {"Grandmother": true},
+      "events": [
+        {"trigger": "SceneSlot", "action": "StartScenario", "event": "Interaction.Activated",
+         "placementId": "Grandmother", "playerRole": "Momotaro", "scenario": "DawnDumplings"}
+      ],
+      "transitions": [
+        {"event": "Scenario.Finished", "filter": {"eventID": "DawnDumplings"}, "next": "VillageCoastRoad"}
+      ]
+    },
+    "VillageCoastRoad": {
+      "time": {"hour": 6, "minute": 0},
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.13},
+      "npcs": {"Grandmother": "Present"},
+      "transitions": [{"event": "OniTaiji.LeaveVillage", "next": "VillageDeparture"}]
+    },
+    "VillageDeparture": {
+      "time": {"hour": 6, "minute": 0},
+      "npcs": {"Grandmother": "Present"},
+      "screen": {"fadeOut": 3.2, "blackout": 0.4, "fadeIn": 0.6, "hold": 2.0,
+                 "title": "第三幕　鬼と桃　　海岸へ", "fontSize": 46, "color": [1.0, 0.96, 0.85]},
+      "bgm": {"mode": "Stop"}
+    },
     "Home": {
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.13, "fadeInSec": 1.0},
       "npcs": {

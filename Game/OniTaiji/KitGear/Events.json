@@ -1,5 +1,7 @@
 {
   "events": [
+    { "name": "OniTaiji.StartActThree", "description": "第三幕を夜明けの村から開始する", "scope": "Scene" },
+    { "name": "OniTaiji.LeaveVillage", "description": "三獣と海岸へ出発する", "scope": "Phase" },
     { "name": "OniTaiji.VisionGone", "description": "鬼ヶ島へ誘った師匠の幻影が消えた", "scope": "Phase" },
     { "name": "OniTaiji.RiftBurned", "description": "参道の発生源を浄化した", "scope": "Phase" },
     { "name": "OniTaiji.PackDefeated", "description": "浄化後に残った獣を撃退した", "scope": "Phase" },

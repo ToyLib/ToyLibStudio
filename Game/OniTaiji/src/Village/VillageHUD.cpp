@@ -56,6 +56,19 @@ void VillageScene::BindObjectiveText()
     {
         const auto& phase = Phases().Current();
         const auto& goals = Phases().Objectives();
+        if (phase == "VillageDawn")
+        {
+            return "第三幕　鬼と桃　　夜明けの村　家の前の婆さまに話しかけよう";
+        }
+        if (phase == "VillageCoastRoad")
+        {
+            return NearCoastRoad() ? "［" + ButtonLabel(toy::Button::A) + "］三獣と海岸へ出発する" :
+                "きびだんごを六つ受け取った　祠を背に、村の入口へ向かおう";
+        }
+        if (phase == "VillageDeparture")
+        {
+            return {};
+        }
         if (phase == "BlackTablet")
         {
             if (mTablet.mView)

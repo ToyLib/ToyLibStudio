@@ -7,7 +7,7 @@ namespace onitaiji
 VillageScene::PhaseControl VillageScene::Controls() const
 {
     const auto& phase = Phases().Current();
-    if (mCrest.mView || mSearch.mRecoveryTime || (phase == "GrandmotherHealed" && mTablet.mView) ||
+    if (phase == "VillageDeparture" || mCrest.mView || mSearch.mRecoveryTime || (phase == "GrandmotherHealed" && mTablet.mView) ||
         phase == "ShadowOniDefeated" || phase == "VisionFades" || phase == "ActEnd" ||
         phase == "ThirdWaveCleared" || phase == "SecondWaveCleared" || phase == "FirstWaveCleared" ||
         phase == "TabletEcho" || phase == "SealMemory" || phase == "SealMemoryFade")
@@ -98,6 +98,13 @@ void VillageScene::ProcessInput(const toy::InputState& input)
         {
             BeginRecovery();
         }
+        return;
+    }
+    if (phase == "VillageCoastRoad" && input.Pressed(toy::Button::A) &&
+        !input.Down(toy::Button::L2) && NearCoastRoad())
+    {
+        blockInput();
+        EmitSignal("OniTaiji.LeaveVillage");
         return;
     }
     if (phase == "SilentVillage" && input.Pressed(toy::Button::A) && !input.Down(toy::Button::L2))

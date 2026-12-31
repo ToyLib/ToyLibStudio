@@ -19,7 +19,11 @@ constexpr std::array kRoute{"LanternBend", "ShrineSide", "ShrineBack", "RiverPat
 
 void VillageScene::DefineWorld()
 {
-    if (mProgress->CanRevisit())
+    if (!mDirectStart && mProgress->ShadowOniDefeated())
+    {
+        SetInitialPhase("VillageDawn");
+    }
+    else if (mProgress->CanRevisit())
     {
         mProgress->ArriveHome();
         SetInitialPhase(mProgress->VillageEntry());
@@ -305,6 +309,11 @@ void VillageScene::Update(float dt)
     {
         return;
     }
+    if (Phases().Current() == "VillageDeparture")
+    {
+        UpdateDeparture(dt);
+        return;
+    }
     if (mCrest.mView || (!mCrest.mShown && Phases().Current() == "OldPromise"))
     {
         UpdateCrestView(dt);
@@ -559,7 +568,7 @@ void VillageScene::UpdateRun(float dt)
 
 void VillageScene::UnloadScene()
 {
-    for (const auto view : {mCrest.mView, mRun.mView, mNight.mView, mUnseal.mView, mOath.mView,
+    for (const auto view : {mDeparture.mView, mCrest.mView, mRun.mView, mNight.mView, mUnseal.mView, mOath.mView,
                             mTablet.mView, mMist.mView, mTremor.mView, mSecondWave.mView,
                             mThirdWave.mView, mBoss.mView, mInvitation.mView})
     {

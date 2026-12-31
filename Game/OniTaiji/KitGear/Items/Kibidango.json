@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "id": "Kibidango",
+  "name": "きびだんご",
+  "description": "婆さまが夜明け前から丸めてくれた旅の糧。帰りの二人の分も入っている。",
+  "icon": "",
+  "category": "Food",
+  "maxStack": 99,
+  "sortOrder": 20
+}

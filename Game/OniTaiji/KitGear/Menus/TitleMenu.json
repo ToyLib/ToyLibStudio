@@ -13,6 +13,11 @@
       "target": "OniTaiji.GoVillage"
     },
     {
+      "label": "第三幕　鬼と桃",
+      "action": "EmitEvent",
+      "target": "OniTaiji.StartActThree"
+    },
+    {
       "label": "やめる",
       "action": "Close"
     }

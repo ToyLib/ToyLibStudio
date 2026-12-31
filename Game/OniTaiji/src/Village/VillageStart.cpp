@@ -10,6 +10,11 @@ void VillageScene::RestoreVillage()
 {
     // フェーズ確定後に F9 と同じ順序を参照する。未読の定義を先取りしない。
     const auto& phase = Phases().Current();
+    if (phase == "VillageDawn" || phase == "VillageCoastRoad" || phase == "VillageDeparture")
+    {
+        RestoreDawn();
+        return;
+    }
     const auto order = Phases().Desc().ProgressionOrder();
     const auto current = std::ranges::find(order, phase);
     if (current == order.end())

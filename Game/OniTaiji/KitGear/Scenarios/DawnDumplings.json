@@ -1,0 +1,59 @@
+{
+  "eventID": "DawnDumplings",
+  "start": "line0",
+  "nodes": [
+    {
+      "id": "line0",
+      "speaker": "お婆さん",
+      "text": "おや、もう出るのかい。\nちょうど蒸し上がったところだよ。",
+      "next": "line1"
+    },
+    {
+      "id": "line1",
+      "speaker": "桃太郎",
+      "text": "わあ、きびだんご！　まだあったかい。",
+      "next": "line2"
+    },
+    {
+      "id": "line2",
+      "speaker": "お婆さん",
+      "text": "ほれ、犬丸たちの分も包んでおいたよ。\n海岸までの道は長いからね。",
+      "next": "line3"
+    },
+    {
+      "id": "line3",
+      "speaker": "桃太郎",
+      "text": "ひい、ふう、みい……六つ？\nぼくたち、四人だよ。",
+      "next": "line4"
+    },
+    {
+      "id": "line4",
+      "speaker": "お婆さん",
+      "text": "……帰りには、二人増えるだろう？",
+      "next": "line5"
+    },
+    {
+      "id": "line5",
+      "speaker": "桃太郎",
+      "text": "……うん。爺さまも、師匠も。\n二人とも、ぼくが連れて帰るよ。",
+      "next": "line6"
+    },
+    {
+      "id": "line6",
+      "speaker": "お婆さん",
+      "text": "桃太郎。あんたも、だよ。",
+      "next": "line7"
+    },
+    {
+      "id": "line7",
+      "speaker": "桃太郎",
+      "text": "……うん！　行ってきます、婆さま！",
+      "next": "line8"
+    },
+    {
+      "id": "line8",
+      "speaker": "犬丸",
+      "text": "翡翠、猿吉、行こう！\n村の入口から、海岸へ続く道があるよ。"
+    }
+  ]
+}

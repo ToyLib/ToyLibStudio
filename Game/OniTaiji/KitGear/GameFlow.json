@@ -80,6 +80,7 @@
     },
     "Village": {
       "routes": [
+        {"event": "Phase.ScreenFinished", "filter": {"phaseId": "VillageDeparture"}, "target": "Title"},
         {"event": "Phase.ScreenFinished", "filter": {"phaseId": "ActEnd"}, "target": "Title"},
         {"event": "OniTaiji.GoField", "target": "Field"},
         {"event": "OniTaiji.GoSnow", "target": "Snow"},
@@ -96,7 +97,8 @@
           "event": "OniTaiji.Started",
           "target": "Prologue"
         },
-        {"event": "OniTaiji.GoVillage", "target": "Village"}
+        {"event": "OniTaiji.GoVillage", "target": "Village"},
+        {"event": "OniTaiji.StartActThree", "target": "Village"}
       ],
       "x": 52.0,
       "y": 45.0

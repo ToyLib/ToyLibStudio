@@ -122,7 +122,10 @@ std::string Application::ConfigureGame(toy::kit::GameFlow& flow)
         }
     });
     // F9 のシーン一覧は初登場順。再訪する村は一つの項目にまとめる。
-    flow.RegisterScene<onitaiji::TitleScene>();
+    flow.RegisterScene(onitaiji::TitleScene::SceneID, [progress = session.progress]
+    {
+        return std::make_unique<onitaiji::TitleScene>(progress);
+    });
     flow.RegisterScene<onitaiji::PrologueScene>();
     for (const auto* id : {"Field", "Snow"})
     {

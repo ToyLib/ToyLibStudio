@@ -1,6 +1,7 @@
 #pragma once
 
 #include "KitScene/IScene.h"
+#include "StoryProgress.h"
 
 namespace onitaiji
 {
@@ -12,7 +13,19 @@ class TitleScene : public toy::kit::IScene
 {
 public:
     static constexpr auto SceneID{"Title"};
-    TitleScene() : IScene(SceneID) {}
+    explicit TitleScene(std::shared_ptr<StoryProgress> progress)
+        : IScene(SceneID), mProgress(std::move(progress)) {}
+
+private:
+    std::shared_ptr<StoryProgress> mProgress;
+
+    void DefineWorld() override
+    {
+        ConnectSlot("OniTaiji.StartActThree", [this](const toy::kit::Event&)
+        {
+            mProgress->DefeatShadowOni();
+        });
+    }
 
 protected:
     void DefineUI() override
