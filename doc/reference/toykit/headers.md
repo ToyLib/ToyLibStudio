@@ -116,6 +116,12 @@
 | [`KitCore/ProjectDefinitionResolver.h`](../../../ToyKit/include/KitCore/ProjectDefinitionResolver.h) | `StartupError`, `ProjectDefinitionResolver` | 個別 |
 | [`KitCore/ProjectPaths.h`](../../../ToyKit/include/KitCore/ProjectPaths.h) | `ProjectPaths` | 直接 |
 
+## KitCutscene
+
+| 宣言元 | 型名の手掛かり | 読み込み |
+|---|---|---|
+| [`KitCutscene/Cutscene.h`](../../../ToyKit/include/KitCutscene/Cutscene.h) | `Cutscene` | 個別 |
+
 ## KitEvent
 
 | 宣言元 | 型名の手掛かり | 読み込み |

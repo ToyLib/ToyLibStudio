@@ -53,7 +53,7 @@ void OnigashimaScene::PlaceSpectators()
 void OnigashimaScene::UpdateShadowRise(float dt)
 {
     const bool rising = Phases().Current() == "IslandAltarCoreShadowRise";
-    if (!rising && mShadowTime > 0.f)
+    if (!rising && mShadowPlaced)
     {
         return;
     }
@@ -66,11 +66,11 @@ void OnigashimaScene::UpdateShadowRise(float dt)
         return;
     }
 
-    constexpr float kEnd = 8.5f;
     const auto hero = mPlayer->GetPosition();
     auto* camera = GetApp()->GetCameraManager();
-    if (mShadowTime == 0.f)
+    if (!mShadowPlaced)
     {
+        mShadowPlaced = true;
         mShadowTarget = shadow->GetPosition();
         shadow->SetCollisionEnabled(false);
         if (auto* gravity = shadow->Gravity())
@@ -83,15 +83,37 @@ void OnigashimaScene::UpdateShadowRise(float dt)
         {
             sound::kDarkMist.Play(GetApp());
             PlayParticle("ShadowBurst", hero, .28f);
-            mIslandView = camera->BeginTemporaryView(hero + Vector3(-2, 6, 1),
-                                                     hero - Vector3(0, 0, 1.6f), .55f);
+            const auto face = mShadowTarget + Vector3(0, 2.3f, 0);
+            mShadowRise
+                .Shot(hero + Vector3(-2, 6, 1), hero - Vector3(0, 0, 1.6f), .55f)
+                .Wait(1.6f)
+                .Do([this, hero]()
+                {
+                    sound::kBlackMark.Play(GetApp());
+                    PlayParticle("ShadowWave", hero, .65f);
+                })
+                .Shot(hero + Vector3(-7, 4, -2), Vector3::Lerp(hero, mShadowTarget, .5f) + Vector3::UnitY, 1.1f)
+                .Wait(3.3f)
+                .Do([this]()
+                {
+                    sound::kShadowSpawn.Play(GetApp());
+                    PlayParticle("ShadowBurst", mShadowTarget, .55f);
+                })
+                .Shot(face + Vector3(-1, .35f, 3.7f), face, .4f)
+                .Wait(1.8f)
+                .Shot(hero + Vector3(0, 6, 9), hero + Vector3(0, 1, -5), 1.65f)
+                .Wait(1.8f);
         }
     }
-    const float before = mShadowTime;
-    mShadowTime = rising ? std::min(kEnd, before + dt) : kEnd;
-    const auto progress = [this](float start, float duration)
+    const bool finished = rising && mShadowRise.Update(dt, *camera, mIslandView);
+    const auto progress = [this, rising](float start, float duration)
     {
-        const float t = std::clamp((mShadowTime - start) / duration, 0.f, 1.f);
+        // F9 で後続フェーズに入った場合は最終姿勢を直接適用する。
+        if (!rising)
+        {
+            return 1.f;
+        }
+        const float t = std::clamp((mShadowRise.Elapsed() - start) / duration, 0.f, 1.f);
         return t * t * (3.f - 2.f * t);
     };
 
@@ -104,32 +126,7 @@ void OnigashimaScene::UpdateShadowRise(float dt)
     shadow->SetRotation(Quaternion(Vector3::UnitX, -.5f * Math::Pi * (1.f - rise)));
     skin->SetAxisScale(Vector3(1, .05f + .95f * stretch, .025f + .975f * rise));
     skin->SetOpacity(stretch * (.72f + .28f * rise));
-    if (!rising)
-    {
-        return;
-    }
-    if (before < 1.6f && mShadowTime >= 1.6f)
-    {
-        sound::kBlackMark.Play(GetApp());
-        PlayParticle("ShadowWave", hero, .65f);
-        camera->RetargetTemporaryView(mIslandView, hero + Vector3(-7, 4, -2),
-                                      Vector3::Lerp(hero, mShadowTarget, .5f) + Vector3::UnitY, 1.1f);
-    }
-    if (before < 4.9f && mShadowTime >= 4.9f)
-    {
-        sound::kShadowSpawn.Play(GetApp());
-        PlayParticle("ShadowBurst", mShadowTarget, .55f);
-        const auto face = mShadowTarget + Vector3(0, 2.3f, 0);
-        camera->RetargetTemporaryView(mIslandView, face + Vector3(-1, .35f, 3.7f), face, .4f);
-    }
-    if (before < 6.7f && mShadowTime >= 6.7f)
-    {
-        // 会話の引きも戦闘開始時も、桃太郎の背後から同じ構図でつなぐ。
-        camera->RetargetTemporaryView(mIslandView, hero + Vector3(0, 6, 9),
-                                      hero + Vector3(0, 1, -5), 1.65f);
-    }
-    camera->UpdateTemporaryView(mIslandView, dt);
-    if (mShadowTime >= kEnd)
+    if (finished)
     {
         // 対峙した構図を会話開始まで維持する。
         EmitSignal("OniTaiji.ShadowRisen");

@@ -27,11 +27,11 @@ std::string OnigashimaScene::CoreObjective() const
     }
     if (phase == "IslandAltarCoreShadowRise")
     {
-        if (mShadowTime < 2.7f)
+        if (mShadowRise.Elapsed() < 2.7f)
         {
             return "犬丸「桃太郎、足元を見て！」";
         }
-        if (mShadowTime < 5.5f)
+        if (mShadowRise.Elapsed() < 5.5f)
         {
             return "猿吉「おい……影だけが動いてるぞ！」";
         }

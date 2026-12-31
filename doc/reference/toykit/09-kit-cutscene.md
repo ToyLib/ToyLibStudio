@@ -1,4 +1,41 @@
-# KitScenario の会話演出
+# KitCutscene と会話演出
+
+## 時間に沿って演出を組み立てる
+
+[Cutscene](../../../ToyKit/include/KitCutscene/Cutscene.h) をシーンのメンバに持ち、開始時に一度だけ手順を登録します。時間の単位は秒です。
+
+```cpp
+if (!mIntro.Started())
+{
+    mIntro.Shot(eye, target, .5f)
+        .Wait(.5f)
+        .Do([this]()
+        {
+            ShowMessage();
+        })
+        .WaitUntil([this]()
+        {
+            return IsMessageClosed();
+        })
+        .Tween(.4f, [this](float t)
+        {
+            SetFade(t);
+        });
+}
+if (mIntro.Update(dt, *GetApp()->GetCameraManager(), mView))
+{
+    HoldCutsceneView(mView);
+    EmitSignal("Intro.Finished");
+}
+```
+
+- `Do` は音、モーション、配置変更などを一度実行します。`Tween` は経過率を渡し、終了値は 1 です。時間 0 の場合は終了値だけを渡します。
+- `Shot` は一時視点を開始または更新します。補間は後続の処理と並行するため、カメラの移動を待つ場合は `Wait` を追加します。`WaitUntil` の条件が成立するまではカメラだけが進みます。
+- `Update` はフレーム内の残り時間を次の手順に渡し、最後の手順が終わった時だけ true を返します。`Elapsed()` は条件待ちを除いた台本上の経過秒数です。
+- 入力制御や会話、次のフェーズの選択はシーンが担当します。視点 ID は 0 で初期化し、終了時は次の演出に渡すか、`CancelTemporaryView` で復帰して 0 に戻します。演出中の視点の更新は KitCutscene に任せます。
+- コールバックは後のフレームでも有効な値を保持し、同じ台本への再入や変更は避けます。中断時には `Reset()` で手順と経過時間を破棄し、シーン側で視点や入力を解放します。
+
+## KitScenario の会話演出
 
 [DialogueShot](../../../ToyKit/include/KitScenario/DialogueShot.h) は、配置済みの二人の `Prefab` を向かい合わせ、両者を映す視点に移動します。会話を閉じるときに `Return` を呼ぶと、二人の向きとカメラが元に戻ります。
 

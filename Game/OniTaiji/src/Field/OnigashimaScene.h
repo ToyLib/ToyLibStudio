@@ -1,6 +1,7 @@
 #pragma once
 
 #include "FieldScene.h"
+#include "KitCutscene/Cutscene.h"
 
 namespace onitaiji {
 
@@ -34,7 +35,8 @@ private:
     void UpdateFinalBattle(float dt);
     void StopAtHalf(toy::kit::Character& boss, const char* signal);
     static void DressShadow(toy::SkeletalMeshComponent& skin);
-    float mShadowTime{};
+    toy::kit::cutscene::Cutscene mShadowRise;
+    bool mShadowPlaced{};
     Vector3 mShadowTarget{};
     float mMarkTime{};
     float mOfferTime{};
@@ -53,7 +55,7 @@ private:
     float mCleanseTime{};
     toy::kit::TargetHandle mArenaBoss;
     std::vector<toy::kit::TargetHandle> mClones;
-    float mTransformTime{};
+    toy::kit::cutscene::Cutscene mTransformation;
     int mUnfurlClip{};
     float mDescentTime{};
     Vector3 mCalamityLanding{};

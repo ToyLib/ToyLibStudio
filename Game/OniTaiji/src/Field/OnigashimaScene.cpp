@@ -180,6 +180,9 @@ void OnigashimaScene::UpdateLanding(float dt)
 
 void OnigashimaScene::UnloadScene()
 {
+    mTransformation.Reset();
+    mShadowRise.Reset();
+    mShadowPlaced = false;
     if (mIslandView)
     {
         GetApp()->GetCameraManager()->CancelTemporaryView(mIslandView);

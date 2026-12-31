@@ -75,7 +75,7 @@ std::string OnigashimaScene::TrailObjective() const
     }
     if (phase == "IslandAltarTransform")
     {
-        return mTransformTime < 2.f ? "猿吉「おい、背中が割れたぞ！」" :
+        return mTransformation.Elapsed() < 2.f ? "猿吉「おい、背中が割れたぞ！」" :
             "翡翠「翼が……六枚！　胸の奥も赤く光ってる！」";
     }
     if (phase == "IslandAltarAwakened")

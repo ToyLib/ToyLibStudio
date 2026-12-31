@@ -1,3 +1,4 @@
+#include "KitCutscene/Cutscene.h"
 #include "KitStudio/ItemDocument.h"
 #include "KitStudio/MenuDocument.h"
 #include "KitItem/Inventory.h"
@@ -1047,6 +1048,70 @@ void SceneActorLifetime()
     CHECK(manager->GetCount() == 1 && other.Resolve());
 }
 
+void CutsceneLifecycle()
+{
+    toy::Application app;
+    toy::VKRenderer renderer;
+    app.GetCameraManager()->BindOutput(&renderer);
+    app.GetCameraManager()->SetManualView(Matrix4::CreateLookAt(Vector3(0, 2, -8), Vector3::Zero, Vector3::UnitY));
+    auto& camera = *app.GetCameraManager();
+    toy::CameraManager::ViewID view{};
+    cutscene::Cutscene scene;
+    int cues{};
+    bool closed{};
+    float progress{};
+    scene.Shot(Vector3(1, 2, 3), Vector3::Zero, .5f)
+        .Do([&]() { ++cues; })
+        .Wait(.5f)
+        .Shot(Vector3(2, 3, 4), Vector3::Zero, 1.f)
+        .Do([&]() { ++cues; })
+        .WaitUntil([&]() { return closed; })
+        .Tween(1.f, [&](float t) { progress = t; })
+        .Do([&]() { ++cues; });
+    CHECK(!scene.Update(0.f, camera, view));
+    CHECK(scene.Playing() && view && cues == 1);
+    const auto first = view;
+    CHECK(!scene.Update(2.f, camera, view));
+    CHECK(view == first && cues == 2 && scene.Elapsed() == .5f);
+    CHECK(!scene.Update(.5f, camera, view) && cues == 2);
+    closed = true;
+    CHECK(!scene.Update(.25f, camera, view) && progress == .25f);
+    CHECK(scene.Update(2.f, camera, view));
+    CHECK(progress == 1.f && cues == 3 && !scene.Playing());
+    CHECK(!scene.Update(2.f, camera, view) && cues == 3);
+    CHECK(camera.CancelTemporaryView(view));
+    view = 0;
+    scene.Reset();
+    scene.Wait(.5f).Do([&]() { ++cues; }).Wait(.25f).Do([&]() { ++cues; });
+    CHECK(scene.Update(1.f, camera, view) && cues == 5);
+    scene.Reset();
+    scene.Wait(1.f).Do([&]() { ++cues; });
+    CHECK(!scene.Update(.5f, camera, view));
+    scene.Reset();
+    CHECK(!scene.Started() && scene.Elapsed() == 0.f && cues == 5);
+    scene.Do([&]()
+    {
+        try
+        {
+            scene.Reset();
+            CHECK(false);
+        }
+        catch (const std::logic_error&)
+        {
+        }
+    });
+    CHECK(scene.Update(0.f, camera, view));
+    scene.Reset();
+    try
+    {
+        scene.Wait(-1.f);
+        CHECK(false);
+    }
+    catch (const std::invalid_argument&)
+    {
+    }
+}
+
 void DialogueShotLifecycle()
 {
     toy::Application app;
@@ -1354,6 +1419,7 @@ void RunSceneTests()
     PhaseNPCs(true);
     ManagedPlayer();
     SceneActorLifetime();
+    CutsceneLifecycle();
     DialogueShotLifecycle();
     DialoguePlayback();
     StandaloneEffectActor();
