@@ -430,8 +430,13 @@ int main(int argc, char** argv)
             step(i % 6 == 0 ? toy::InputState::FromPressed({toy::Button::L2, key}) : toy::InputState{});
         }
     };
+    const auto readSupper = [&]()
+    {
+        return DirectionDocument(DefinitionPaths(assets), "Village").Baseline().cuts.at("Supper");
+    };
     auto checkReturn = [&](auto* village)
     {
+        const auto tableId = readSupper().origin;
         CHECK(village->Phases().Current().starts_with("VillageReturn") && app.Progress().ReturnedFromIsland());
         CHECK(app.Items().Count("Kibidango") == 5);
         if (village->Phases().Current().starts_with("VillageReturnFinal"))
@@ -472,7 +477,7 @@ int main(int argc, char** argv)
             CHECK(village->GetEnvironment()->PresetID() == "Moonlight");
             CHECK(village->PlacedPrefab("ReturningMaster").Resolve());
             CHECK(!village->PlacedPrefab("Grandfather").Resolve() && !village->PlacedPrefab("Grandmother").Resolve());
-            CHECK(!village->PlacedActor("SupperTable").Resolve()->template GetComponent<toy::MeshComponent>()->IsVisible());
+            CHECK(!village->PlacedActor(tableId.c_str()).Resolve()->template GetComponent<toy::MeshComponent>()->IsVisible());
             return;
         }
         auto members = village->PartyMembers();
@@ -487,7 +492,7 @@ int main(int argc, char** argv)
         });
         CHECK(!toy::kit::party::FindTarget(members, key));
         const bool supper = village->Phases().Current().starts_with("VillageReturnSupper");
-        for (const auto* id : {"SupperTable", "RiceBowl", "RasetsumaruBowl"})
+        for (const auto* id : {tableId.c_str(), "RiceBowl", "RasetsumaruBowl"})
         {
             auto* prop = village->PlacedActor(id).Resolve();
             CHECK(prop && prop->template GetComponent<toy::MeshComponent>()->IsVisible() == supper);
@@ -603,19 +608,19 @@ int main(int argc, char** argv)
         CHECK(village->Phases().Current() == "VillageReturnRest");
         CHECK(!ui->IsGamePaused() && app.GetCameraManager()->HasTemporaryView());
         checkReturn(village);
-        for (int i = 0; i < 300; ++i)
+        const auto supperCut = readSupper();
+        const auto& tableId = supperCut.origin;
+        const auto& petalId = supperCut.parallel.at("Petal").target;
+        for (int i = 0; i < 300 && village->Phases().Current() == "VillageReturnRest"; ++i)
         {
             step();
-            if (i == 150)
-            {
-                CHECK(village->Hud().Text("Objective")->GetText().find("羅刹丸") != std::string::npos);
-            }
         }
+        step();
         CHECK(village->Phases().Current() == "VillageReturnSupper");
         CHECK(!village->Hud().Gauge("PlayerHP")->IsVisible() && !village->Hud().Gauge("InumaruHP")->IsVisible());
         checkReturn(village);
         CHECK(app.GetCameraManager()->HasTemporaryView() && !village->AllowsPause());
-        const auto center = village->PlacedActor("SupperTable").Resolve()->GetPosition();
+        const auto center = village->PlacedActor(tableId.c_str()).Resolve()->GetPosition();
         const auto bowl = village->PlacedActor("RasetsumaruBowl").Resolve()->GetPosition();
         CHECK(bowl.z > center.z && bowl.y == center.y);
         for (const auto* id : {"Grandmother", "Grandfather", "ReturningMaster", "VillageGuard", "VillageHisui", "VillageSarukichi"})
@@ -623,7 +628,7 @@ int main(int argc, char** argv)
             const auto seat = village->PlacedPrefab(id).Resolve()->GetPosition();
             CHECK((seat - center).Length() < 4.f && (seat - bowl).Length() > 1.5f);
         }
-        auto* petal = village->PlacedActor("SupperPetal").Resolve();
+        auto* petal = village->PlacedActor(petalId.c_str()).Resolve();
         CHECK(petal);
         auto* mesh = petal->GetComponent<toy::MeshComponent>();
         const auto rest = petal->GetPosition();
@@ -644,16 +649,26 @@ int main(int argc, char** argv)
             return count;
         };
         CHECK(!mesh->IsVisible() && steamCount() == 0);
-        for (int i = 0; i < 320; ++i)
+        const auto [fall, land] = supperCut.Interval("Petal");
+        const auto frameAt = [&](float seconds) { return static_cast<int>(std::lround(seconds / stepTime)); };
+        for (int frame = 1; frame < frameAt(supperCut.Duration()) - 3; ++frame)
         {
             step();
-            if (i == 90)
+            if (frame == frameAt(supperCut.cues.at("Bowl")) + 2)
+            {
+                CHECK(village->Hud().Text("Objective")->GetText().find("羅刹丸") != std::string::npos);
+            }
+            if (frame == frameAt((fall + land) * .5f))
             {
                 CHECK(mesh->IsVisible() && petal->GetPosition().y > rest.y + .5f);
             }
-            if (i == 180)
+            if (frame == frameAt(land) + 2)
             {
-                CHECK(petal->GetPosition() == rest && steamCount() == 0);
+                CHECK(petal->GetPosition() == rest);
+            }
+            if (frame == frameAt(supperCut.cues.at("Steam")) - 4)
+            {
+                CHECK(steamCount() == 0);
             }
         }
         CHECK(mesh->IsVisible() && petal->GetPosition() == rest && steamCount() == 1);
@@ -835,11 +850,11 @@ int main(int argc, char** argv)
         advance(155);
         CHECK(home->Phases().Current() == "VillageReturnFinalMemory" && visible("LittleFingers"));
         advance(330);
-        CHECK(visible("SupperPetal") && !visible("LittleFingers"));
+        CHECK(visible(petalId.c_str()) && !visible("LittleFingers"));
         advance(135);
         CHECK(home->Phases().Current() == "VillageReturnFinalTeacher");
         CHECK(home->PlacedPrefab("ReturningMaster").Resolve()->GetPosition().x > -2.f);
-        CHECK(visible("SwaddledBaby") && visible("SupperPetal"));
+        CHECK(visible("SwaddledBaby") && visible(petalId.c_str()));
         advance(330);
         CHECK(home->Phases().Current() == "VillageReturnFinalName");
         advance(325);
@@ -1145,6 +1160,7 @@ int main(int argc, char** argv)
         if (mode == "--supper-edit")
         {
             // 編集はテスト用コピーに限定し、参照切れがあれば元のファイルを保持する。
+            const auto& petalId = data.cuts.at("Supper").parallel.at("Petal").target;
             auto broken = data;
             broken.cuts.at("Supper").parallel.at("Petal").target = "MissingPetal";
             try
@@ -1160,14 +1176,15 @@ int main(int argc, char** argv)
             const auto layout = LoadSceneLayout(path.string());
             CHECK(layout);
             auto removed = layout->desc;
-            std::erase_if(removed.staticObjects, [](const auto& item) { return item.targetId == "SupperPetal"; });
+            std::erase_if(removed.staticObjects, [&](const auto& item) { return item.targetId == petalId; });
             CHECK(!SaveSceneLayout(project, *layout, removed));
             CHECK(LoadSceneLayout(path.string())->sourceJson == layout->sourceJson);
             // 外部編集で参照が切れた状態をテスト用コピーに作り、配置側から修復する。
             auto external = layout->sourceJson;
-            const auto index = external.find("SupperPetal", external.find("\"targetId\":\"SupperPetal\""));
+            const auto key = std::string(R"("targetId":")") + petalId + '"';
+            const auto index = external.find(petalId, external.find(key));
             CHECK(index != std::string::npos);
-            external.replace(index, std::string("SupperPetal").size(), "LostPetal");
+            external.replace(index, petalId.size(), "LostPetal");
             std::ofstream(path) << external;
             const auto damaged = LoadSceneLayout(path.string());
             CHECK(damaged);
@@ -1182,7 +1199,12 @@ int main(int argc, char** argv)
             CHECK(DirectionDocument(project, "Village", DirectionDocument::LoadMode::Edit).Baseline() == data);
             CHECK(SaveSceneLayout(project, *damaged, layout->desc));
             CHECK(DirectionDocument(project, "Village").Baseline() == data);
-            auto& edited = data.cuts.at("Supper").shots.at(1);
+            auto& supper = data.cuts.at("Supper");
+            supper.shots.front().duration += .5f;
+            supper.cues.at("Bowl") += .75f;
+            supper.cues.at("Steam") += .75f;
+            supper.cues.at(supper.parallel.at("Petal").begin) += .5f;
+            auto& edited = supper.shots.at(1);
             edited.eye = {1.25f, 1.8f, 4.8f};
             edited.target = {.2f, .55f, 2.04f};
             edited.blend = 1.5f;
@@ -1192,57 +1214,74 @@ int main(int argc, char** argv)
         CHECK(reopened.Baseline() == data);
         const auto& cut = reopened.Baseline().cuts.at("Supper");
         const auto& track = cut.parallel.at("Petal");
-        CHECK(cut.origin == "SupperTable" && track.target == "SupperPetal");
-        CHECK(cut.cues.at(track.begin) == 16.f && cut.cues.at(track.end) == 20.f);
-        CHECK(cut.shots.size() == 8 && cut.Duration() == 32.f);
-        const std::array<float, 8> starts{0.f, 3.6f, 7.5f, 11.f, 15.f, 17.3f, 20.5f, 25.5f};
-        float time{};
-        for (size_t i = 0; i < starts.size(); ++i)
+        if (mode == "--supper")
         {
-            CHECK(std::abs(time - starts[i]) < .001f);
-            time += cut.shots[i].duration;
+            // 初期コンテンツの仕様だけをここで保証する。
+            CHECK(cut.origin == "SupperTable" && track.target == "SupperPetal");
+            CHECK(cut.cues.at(track.begin) == 16.f && cut.cues.at(track.end) == 20.f);
+            CHECK(cut.shots.size() == 8 && cut.Duration() == 32.f);
+            const std::array<float, 8> starts{0.f, 3.6f, 7.5f, 11.f, 15.f, 17.3f, 20.5f, 25.5f};
+            float time{};
+            for (size_t i = 0; i < starts.size(); ++i)
+            {
+                CHECK(std::abs(time - starts[i]) < .001f);
+                time += cut.shots[i].duration;
+            }
         }
-        const std::map<int, std::string> lines{
-            {40, "犬丸"}, {110, "羅刹丸"}, {180, "師匠"}, {260, "桃太郎"},
-            {420, "おや"}, {460, "お爺さん"}, {500, "ふふっ"}};
-        // 花びらの落下中に F9 と同じ経路で再開始し、旧台本の完了を持ち越さない。
-        for (int frames : {360, 650})
+        const auto frameAt = [&](float seconds)
+        {
+            return static_cast<int>(std::lround(seconds / stepTime));
+        };
+        const auto [fall, land] = cut.Interval("Petal");
+        const int falling = frameAt((fall + land) * .5f);
+        const int end = frameAt(cut.Duration());
+        const int steamFrame = frameAt(cut.cues.at("Steam"));
+        const auto& second = cut.shots.at(1);
+        const int blending = frameAt(cut.Time("@1") + second.blend * .5f);
+        const int settled = frameAt(cut.Time("@1") + (second.duration + second.blend) * .5f);
+        const std::map<std::string, std::string> lines{
+            {"Seat", "犬丸"}, {"Bowl", "羅刹丸"}, {"Master", "師匠"}, {"Meal", "桃太郎"},
+            {"Notice", "おや"}, {"Question", "お爺さん"}, {"Smile", "ふふっ"}};
+        // 花びらの落下中に再開始し、旧台本の完了を持ち越さない。
+        for (int frames : {falling, end + 10})
         {
             CHECK(flow.RequestPhaseStart("Village", "VillageReturnSupper"));
             ready();
             auto* village = flow.CurrentScene();
-            const auto center = village->PlacedActor("SupperTable").Resolve()->GetPosition();
-            auto* petal = village->PlacedActor("SupperPetal").Resolve();
+            const auto center = village->PlacedActor(cut.origin).Resolve()->GetPosition();
+            auto* petal = village->PlacedActor(track.target).Resolve();
             const auto rest = petal->GetPosition();
-            auto previous = center + Vector3(0, 6.4f, 10);
+            auto previous = center + cutscene::ShotOffset(cut.shots.front().eye);
             for (int frame = 1; frame <= frames; ++frame)
             {
                 step();
                 const auto eye = app.GetRenderer()->GetCameraPosition();
                 CHECK((eye - previous).Length() < 1.f);
                 previous = eye;
-                if (frame == 87 || frame == 110 || frame == 360)
+                if (frame == blending || frame == settled || frame == falling)
                 {
                     auto preview = toy::kit::gear::DirectionPreview::ViewAt(cut, center, Matrix4::Identity, frame * stepTime);
                     preview.Invert();
                     CHECK((eye - preview.GetTranslation()).Length() < .002f);
                     CHECK(Vector3::Dot(app.GetRenderer()->GetInvViewMatrix().GetZAxis(), preview.GetZAxis()) > .9999f);
                 }
-                if (frame == 110)
+                if (frame == settled)
                 {
                     const auto& shot = cut.shots.at(1);
-                    const auto expected = center + Vector3(shot.eye[0], shot.eye[1], shot.eye[2]);
-                    const auto target = center + Vector3(shot.target[0], shot.target[1], shot.target[2]);
+                    const auto expected = center + cutscene::ShotOffset(shot.eye);
+                    const auto target = center + cutscene::ShotOffset(shot.target);
                     CHECK((eye - expected).Length() < .001f);
                     CHECK(Vector3::Dot(app.GetRenderer()->GetInvViewMatrix().GetZAxis(),
                                        Vector3::Normalize(target - eye)) > .9999f);
                 }
-                if (const auto line = lines.find(frame); line != lines.end())
+                for (const auto& [cue, text] : lines)
                 {
-                    const auto& text = village->Hud().Text("Objective")->GetText();
-                    CHECK(text.find(line->second) != std::string::npos);
+                    if (frame == frameAt(cut.cues.at(cue)) + 2)
+                    {
+                        CHECK(village->Hud().Text("Objective")->GetText().find(text) != std::string::npos);
+                    }
                 }
-                if (frame == 530 || frame == 550)
+                if (frame == steamFrame - 2 || frame == steamFrame + 2)
                 {
                     int steam{};
                     for (auto handle : actors->ActorsWith<toy::ParticleComponent>())
@@ -1252,21 +1291,21 @@ int main(int argc, char** argv)
                             ++steam;
                         }
                     }
-                    CHECK(steam == (frame == 530 ? 0 : 1));
+                    CHECK(steam == (frame < steamFrame ? 0 : 1));
                 }
-                if (frame == 10)
+                if (frame == frameAt(fall * .5f))
                 {
                     CHECK(!petal->GetComponent<toy::MeshComponent>()->IsVisible());
                 }
-                if (frame == 360)
+                if (frame == falling)
                 {
                     CHECK(petal->GetPosition().y > rest.y + .5f);
                 }
-                if (frame == 420)
+                if (frame == frameAt(land) + 2)
                 {
                     CHECK(petal->GetPosition() == rest);
                 }
-                if (frame < 639)
+                if (frame < end - 1)
                 {
                     CHECK(village->Phases().Current() == "VillageReturnSupper");
                 }
@@ -2943,6 +2982,7 @@ int main(int argc, char** argv)
         });
         for (int i = 0; i < 140 && !landed; ++i)
         {
+            rival->SetInt("hp", recoveryHp);
             if (hero->IsMovable())
             {
                 hero->WalkToward(rival->GetPosition(), 6.f, stepTime);
@@ -2951,7 +2991,10 @@ int main(int argc, char** argv)
             step(inRange ? toy::InputState::FromPressed({toy::Button::L2, toy::Button::B}) : toy::InputState{});
         }
         CHECK(landed);
-        rival->ReceiveHit({{"damage", rival->GetStatus()->hp - splitHp - 1}});
+        // 仲間の攻撃量に依存せず、同じフレーム内の二撃で境界の直前と到達を確認する。
+        CHECK(island->Phases().Current() == "IslandAltarFinalBattle");
+        rival->SetInt("hp", splitHp + 2);
+        rival->ReceiveHit({{"damage", 1}});
         CHECK(rival->GetStatus()->hp == splitHp + 1);
         rival->ReceiveHit({{"damage", mode == "--dawn" ? 1 : 9999}});
         CHECK(!rival->IsDefeated() && rival->GetStatus()->hp == splitHp);
