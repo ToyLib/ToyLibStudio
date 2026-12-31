@@ -44,6 +44,14 @@
     "VillageReturnRest": {
       "time": {"hour": 16, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.13, "fadeInSec": 2.0},
+      "npcs": {"Grandfather": "Present", "Grandmother": "Present", "ReturningMaster": "Present"},
+      "screen": {"fadeOut": 1.25, "blackout": 0.45},
+      "transitions": [{"event": "Phase.ScreenFinished", "filter": {"phaseId": "VillageReturnRest"}, "next": "VillageReturnSupper"}]
+    },
+    "VillageReturnSupper": {
+      "screen": {"fadeIn": 0.9},
+      "time": {"hour": 18, "minute": 0},
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Field/Village.ogg", "volume": 0.13, "fadeInSec": 2.0},
       "npcs": {"Grandfather": "Present", "Grandmother": "Present", "ReturningMaster": "Present"}
     },
     "Home": {

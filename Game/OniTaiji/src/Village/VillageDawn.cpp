@@ -112,6 +112,11 @@ void VillageScene::RestoreDawn()
 
 void VillageScene::UpdateWelcome(float dt)
 {
+    if (Phases().Current() == "VillageReturnSupper")
+    {
+        UpdateSupper(dt);
+        return;
+    }
     auto* camera = GetApp()->GetCameraManager();
     const auto& phase = Phases().Current();
     if (!mDeparture.mView)

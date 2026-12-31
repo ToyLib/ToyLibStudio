@@ -56,6 +56,10 @@ void VillageScene::BindObjectiveText()
     {
         const auto& phase = Phases().Current();
         const auto& goals = Phases().Objectives();
+        if (phase == "VillageReturnSupper")
+        {
+            return SupperLine();
+        }
         if (phase.starts_with("VillageReturn"))
         {
             return {};

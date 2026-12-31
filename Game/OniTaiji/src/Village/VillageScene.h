@@ -166,6 +166,10 @@ private:
     void RestoreVillage();
     void RestoreDawn();
     void UpdateWelcome(float dt);
+    void UpdateSupper(float dt);
+    std::string SupperLine() const;
+    float mSupperTime{};
+    bool mSupperStarted{};
     void ReceiveDumplings(bool restoring);
     bool NearCoastRoad() const;
     void UpdateDeparture(float dt);

@@ -317,6 +317,18 @@ void VillageScene::OnCharactersPlaced()
     }
     mUnseal.mStelePosition = stele->GetPosition();
     stone->SetVisible(false);
+    for (const auto* id : {"SupperTable", "RiceBowl", "RasetsumaruBowl"})
+    {
+        auto* prop = PlacedActor(id).Resolve();
+        auto* mesh = prop ? prop->GetComponent<toy::MeshComponent>() : nullptr;
+        if (!mesh)
+        {
+            toy::LogError("Village: missing supper prop %s", id);
+            RequestChange("Title");
+            return;
+        }
+        mesh->SetVisible(false);
+    }
     PreparePeachLights();
     RestoreVillage();
 }

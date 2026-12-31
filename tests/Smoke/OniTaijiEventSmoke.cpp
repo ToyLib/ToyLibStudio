@@ -327,6 +327,12 @@ int main(int argc, char** argv)
     {
         CHECK(village->Phases().Current().starts_with("VillageReturn") && app.Progress().ReturnedFromIsland());
         CHECK(app.Items().Count("Kibidango") == 5 && village->PartyMembers().size() == 4);
+        const bool supper = village->Phases().Current() == "VillageReturnSupper";
+        for (const auto* id : {"SupperTable", "RiceBowl", "RasetsumaruBowl"})
+        {
+            auto* prop = village->PlacedActor(id).Resolve();
+            CHECK(prop && prop->template GetComponent<toy::MeshComponent>()->IsVisible() == supper);
+        }
         for (const auto* id : {"Grandmother", "Grandfather", "ReturningMaster", "VillageGuard", "VillageHisui", "VillageSarukichi"})
         {
             CHECK(village->PlacedPrefab(id).Resolve());
@@ -438,6 +444,26 @@ int main(int argc, char** argv)
         CHECK(village->Phases().Current() == "VillageReturnRest");
         CHECK(!ui->IsGamePaused() && app.GetCameraManager()->HasTemporaryView());
         checkReturn(village);
+        for (int i = 0; i < 300; ++i)
+        {
+            step();
+            if (i == 150)
+            {
+                CHECK(village->Hud().Text("Objective")->GetText().find("羅刹丸") != std::string::npos);
+            }
+        }
+        CHECK(village->Phases().Current() == "VillageReturnSupper");
+        CHECK(!village->Hud().Gauge("PlayerHP")->IsVisible() && !village->Hud().Gauge("InumaruHP")->IsVisible());
+        checkReturn(village);
+        CHECK(app.GetCameraManager()->HasTemporaryView() && !village->AllowsPause());
+        const auto center = village->PlacedActor("SupperTable").Resolve()->GetPosition();
+        const auto bowl = village->PlacedActor("RasetsumaruBowl").Resolve()->GetPosition();
+        CHECK(bowl.z > center.z && bowl.y == center.y);
+        for (const auto* id : {"Grandmother", "Grandfather", "ReturningMaster", "VillageGuard", "VillageHisui", "VillageSarukichi"})
+        {
+            const auto seat = village->PlacedPrefab(id).Resolve()->GetPosition();
+            CHECK((seat - center).Length() < 4.f && (seat - bowl).Length() > 1.5f);
+        }
     };
     if (mode == "--mercy")
     {
