@@ -90,17 +90,14 @@ void VillageScene::UpdatePorch(float dt)
     {
         return;
     }
-    if (BeginReturnCut())
+    if (mReturnCut.BeginPhase(Phases().Current()))
     {
         auto cut = mDirection.cuts.at(end ? "PorchEnd" : "Porch");
         if (dt == 0.f)
         {
             cut.shots.front().blend = 0.f;
         }
-        toy::kit::cutscene::AppendShots(mReturnCut, cut, [center](const auto& v)
-        {
-            return center + Vector3(v[0], v[1], v[2]);
-        }, {});
+        toy::kit::cutscene::AppendShots(mReturnCut, cut, center, {});
     }
     mReturnCut.Update(dt, *camera, mDeparture.mView);
 }

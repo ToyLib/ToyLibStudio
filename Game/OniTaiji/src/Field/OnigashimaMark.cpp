@@ -97,7 +97,7 @@ void OnigashimaScene::UpdateHandMark(float dt)
         Matrix4 wrist;
         return skin->BoneWorld("hand_L", wrist) ? Vector3::Transform(Vector3::Zero, wrist) : hand;
     };
-    if (surge && BeginIslandCut())
+    if (surge && mIslandCut.BeginPhase(Phases().Current()))
     {
         const auto& cut = mDirection.cuts.at("CoreMark");
         const auto& close = cut.shots.at(0);
@@ -106,7 +106,7 @@ void OnigashimaScene::UpdateHandMark(float dt)
         const float run = cut.cues.at("Run");
         const float stop = cut.cues.at("Stop");
         sound::kBlackMark.Play(GetApp());
-        StageShot(mIslandCut, close, palm);
+        toy::kit::cutscene::StageShot(mIslandCut, close, palm);
         mIslandCut.Wait(close.duration).Do([this, hero, currentHand]()
         {
             sound::kDarkMist.Play(GetApp());
@@ -118,7 +118,7 @@ void OnigashimaScene::UpdateHandMark(float dt)
                 mPlayer->PlayAnimationOnce(hit);
             }
         });
-        StageShot(mIslandCut, wide, hero);
+        toy::kit::cutscene::StageShot(mIslandCut, wide, hero);
         mIslandCut.Wait(arm - close.duration).Do([this, skin]()
         {
             Matrix4 elbow;
@@ -140,12 +140,12 @@ void OnigashimaScene::UpdateHandMark(float dt)
             toy::kit::FaceTowardPointXZ(*mPlayer, beside);
         }).Wait(cut.Duration() - stop);
     }
-    if (offer && BeginIslandCut())
+    if (offer && mIslandCut.BeginPhase(Phases().Current()))
     {
         const auto& cut = mDirection.cuts.at("CoreOffer");
         master->PlayAnimationOnce(mInspectArm, mMasterIdle);
         sound::kBlackMark.Play(GetApp());
-        StageShot(mIslandCut, cut.shots.front(), Vector3::Lerp(hero, beside, .5f) + Vector3(0, 1.75f, 0));
+        toy::kit::cutscene::StageShot(mIslandCut, cut.shots.front(), Vector3::Lerp(hero, beside, .5f) + Vector3(0, 1.75f, 0));
         // 影が師匠の胸に届く寸前で、桃太郎が引き戻す。
         const auto chest = beside + Vector3(0, 1.9f, 0);
         const float pull = cut.cues.at("Pull");
@@ -169,7 +169,7 @@ void OnigashimaScene::UpdateHandMark(float dt)
     }
     mMarkPulse += dt * 11.f;
     const float spread = surge ? std::min(1.f, mIslandCut.Elapsed() / mDirection.cuts.at("CoreMark").shots.front().duration) : 1.f;
-    const float remaining = phase == "IslandAltarMercyRelease" && mCutPhase == phase ?
+    const float remaining = phase == "IslandAltarMercyRelease" && mIslandCut.Phase() == phase ?
         std::clamp(mDirection.cuts.at("MercyRelease").cues.at("Clear") - mIslandCut.Elapsed(), 0.f, 1.f) : 1.f;
     mark->SetScale(remaining * (.055f + spread * .14f) * (1.f + .12f * std::sin(mMarkPulse)));
 }

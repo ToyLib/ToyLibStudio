@@ -209,8 +209,6 @@ private:
     bool mFarewellStarted{};
     toy::kit::DirectionDesc mDirection;
     toy::kit::cutscene::Cutscene mReturnCut;
-    std::string mReturnPhase;
-    bool BeginReturnCut();
     void BeginSendoff();
     bool mWalkReady{};
     void CheckRiverPath();

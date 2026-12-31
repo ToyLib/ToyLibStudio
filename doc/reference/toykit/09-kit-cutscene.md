@@ -95,3 +95,7 @@ mDialogue->Show("次の村まで一緒に行こう。", [this] {
 連続する演出では `IScene::SetCutsceneActive(true)` で通常カメラを一時停止し、演出の最後に `SetCutsceneActive(false)` で再開します。シーンを終了しても停止を解除します。もともと無効だったカメラは有効にしません。カメラを切り替える場合は新しいカメラにも停止を適用してください。
 
 会話の直前に `IScene::HoldCutsceneView(id)` を呼ぶと、現在の構図を保ったまま一時視点を解放し、ID を 0 にします。その構図が次の会話の開始・復帰位置になります。
+
+`BeginPhase(phase)` はフェーズ変更時に台本をリセットし、登録が必要なときだけ true を返す。`Phase()` は登録中のフェーズ名を返す。`Cancel(camera, view)` は視点を解放して ID と台本を初期化する。入力復帰処理は省略できる。
+
+`ShotOffset` は座標を Vector3 に変換する。`StageShot` と `AppendShots` は原点を加えて単一または複数のショットを登録する。

@@ -5,6 +5,17 @@
 
 namespace toy::kit::cutscene
 {
+inline Vector3 ShotOffset(const std::array<float, 3>& value)
+{
+    return Vector3(value[0], value[1], value[2]);
+}
+
+// 配置や手元を基準に、ショットごとに異なる原点を使う。
+inline void StageShot(toy::kit::cutscene::Cutscene& timeline, const toy::kit::ShotDesc& shot, Vector3 origin)
+{
+    timeline.Shot(origin + ShotOffset(shot.eye), origin + ShotOffset(shot.target), shot.blend);
+}
+
 // ショットと効果の時刻を同じ時計に載せる。座標変換と効果の実装は作品側が指定する。
 template<class Transform>
 void AppendShots(Cutscene& timeline, const CutDesc& cut, Transform transform,
@@ -34,5 +45,14 @@ void AppendShots(Cutscene& timeline, const CutDesc& cut, Transform transform,
         timeline.Wait(end - elapsed);
         elapsed = end;
     }
+}
+
+inline void AppendShots(Cutscene& timeline, const CutDesc& cut, Vector3 origin,
+                        const std::map<std::string, Cutscene::Action>& actions)
+{
+    AppendShots(timeline, cut, [origin](const auto& value)
+    {
+        return origin + ShotOffset(value);
+    }, actions);
 }
 }

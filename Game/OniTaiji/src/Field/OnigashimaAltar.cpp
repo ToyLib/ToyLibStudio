@@ -1,4 +1,4 @@
-#include "StageShot.h"
+#include "KitCutscene/ShotSequence.h"
 #include "OnigashimaScene.h"
 #include "../Audio/EventSound.h"
 #include "Camera/CameraManager.h"
@@ -72,7 +72,7 @@ void OnigashimaScene::DefineWorld()
 
 std::string OnigashimaScene::AltarObjective() const
 {
-    const float time = mCutPhase == Phases().Current() ? mIslandCut.Elapsed() : 0.f;
+    const float time = mIslandCut.Phase() == Phases().Current() ? mIslandCut.Elapsed() : 0.f;
     if (Phases().Current() == "IslandAltarCaptive")
     {
         if (time < mDirection.cuts.at("Captive").cues.at("Caption1"))
@@ -152,7 +152,7 @@ void OnigashimaScene::UpdateAltar(float dt)
     if (phase == "IslandAltarSilence")
     {
         // 戦闘用の師匠が一礼して退場するまで、会話用の師匠を重ねない。
-        if (BeginIslandCut())
+        if (mIslandCut.BeginPhase(Phases().Current()))
         {
             mIslandCut.Wait(1.5f).WaitUntil([this]() { return mBossEncounter.HasLeft(); });
         }
@@ -174,7 +174,7 @@ void OnigashimaScene::UpdateAltar(float dt)
     {
         return;
     }
-    if (BeginIslandCut())
+    if (mIslandCut.BeginPhase(Phases().Current()))
     {
         const auto& shot = mDirection.cuts.at(reveal ? "Reveal" : "Captive").shots.at(0);
         const auto origin = reveal ? master->GetPosition() : altar;
@@ -184,8 +184,8 @@ void OnigashimaScene::UpdateAltar(float dt)
             sound::kDarkMist.Play(GetApp());
             PlayParticle("ShadowBurst", master->GetPosition());
         }
-        toy::kit::FaceTowardPointXZ(*mPlayer, origin + ShotOffset(shot.target));
-        StageShot(mIslandCut, shot, origin);
+        toy::kit::FaceTowardPointXZ(*mPlayer, origin + toy::kit::cutscene::ShotOffset(shot.target));
+        toy::kit::cutscene::StageShot(mIslandCut, shot, origin);
         mIslandCut.Wait(shot.duration);
     }
     if (!mIslandCut.Update(dt, *camera, mIslandView))

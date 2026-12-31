@@ -96,7 +96,7 @@ void VillageScene::UpdateSpring(float dt)
         }
     }
     const auto& cut = mDirection.cuts.at("FinalSpring");
-    if (BeginReturnCut())
+    if (mReturnCut.BeginPhase(Phases().Current()))
     {
         if (cut.shots.size() != 7)
         {

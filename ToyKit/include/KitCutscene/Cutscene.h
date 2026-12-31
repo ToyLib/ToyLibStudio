@@ -6,6 +6,8 @@
 #include <functional>
 #include <stdexcept>
 #include <utility>
+#include <string>
+#include <string_view>
 #include <vector>
 
 namespace toy::kit::cutscene
@@ -119,7 +121,7 @@ public:
         return true;
     }
 
-    void Cancel(CameraManager& camera, CameraManager::ViewID& view, Action releaseInput)
+    void Cancel(CameraManager& camera, CameraManager::ViewID& view, Action releaseInput = {})
     {
         CheckIdle();
         if (view)
@@ -128,9 +130,25 @@ public:
             view = 0;
         }
         Reset();
-        releaseInput();
+        if (releaseInput)
+        {
+            releaseInput();
+        }
     }
 
+    // 同一フェーズの更新では再登録しない。視点は次の演出へ引き継ぐ。
+    bool BeginPhase(std::string_view phase)
+    {
+        if (phase == mPhase)
+        {
+            return false;
+        }
+        Reset();
+        mPhase = phase;
+        return true;
+    }
+
+    const std::string& Phase() const { return mPhase; }
     float Elapsed() const { return mElapsed; }
     bool Started() const { return mStarted; }
     bool Playing() const { return mStarted && mIndex < mSteps.size(); }
@@ -297,6 +315,7 @@ private:
 
     std::vector<Step> mSteps;
     std::size_t mIndex{};
+    std::string mPhase;
     float mElapsed{};
     float mLocal{};
     bool mStarted{};

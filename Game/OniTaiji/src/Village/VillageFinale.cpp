@@ -42,7 +42,7 @@ void VillageScene::SetCurtain(float alpha, Vector3 color)
 std::string VillageScene::FinaleLine() const
 {
     const float time = mReturnCut.Elapsed();
-    if (mReturnPhase == "VillageReturnFinalHorns")
+    if (mReturnCut.Phase() == "VillageReturnFinalHorns")
     {
         if (time < 1.8f)
         {
@@ -61,11 +61,11 @@ std::string VillageScene::FinaleLine() const
             return "桃太郎「……鬼の、子……。」";
         }
     }
-    if (mReturnPhase == "VillageReturnFinalChoice")
+    if (mReturnCut.Phase() == "VillageReturnFinalChoice")
     {
         return time < mDirection.cuts.at("FinalChoice").Duration() ? "おぎゃあ……おぎゃあ……" : "［" + ButtonLabel(toy::Button::A) + "］抱きしめる";
     }
-    if (mReturnPhase == "VillageReturnFinalEmbrace")
+    if (mReturnCut.Phase() == "VillageReturnFinalEmbrace")
     {
         if (time < 0.6f)
         {
@@ -80,7 +80,7 @@ std::string VillageScene::FinaleLine() const
             return "桃太郎「ぼくが、守ってあげるからね。」";
         }
     }
-    if (mReturnPhase == "VillageReturnFinalMemory")
+    if (mReturnCut.Phase() == "VillageReturnFinalMemory")
     {
         if (time < 2.5f)
         {
@@ -103,7 +103,7 @@ std::string VillageScene::FinaleLine() const
             return "桃太郎「……今度は、ぼくの番だね。」";
         }
     }
-    if (mReturnPhase == "VillageReturnFinalTeacher")
+    if (mReturnCut.Phase() == "VillageReturnFinalTeacher")
     {
         if (time < 3.6f)
         {
@@ -130,7 +130,7 @@ std::string VillageScene::FinaleLine() const
             return "師匠「まずは、転んだときの起き上がり方からじゃ。」";
         }
     }
-    if (mReturnPhase == "VillageReturnFinalName")
+    if (mReturnCut.Phase() == "VillageReturnFinalName")
     {
         if (time < 3.9f)
         {
@@ -157,7 +157,7 @@ std::string VillageScene::FinaleLine() const
             return "桃太郎「きみの名前は――」";
         }
     }
-    if (mReturnPhase == "VillageReturnFinalSpring")
+    if (mReturnCut.Phase() == "VillageReturnFinalSpring")
     {
         if (time < 3.2f)
         {
@@ -194,7 +194,7 @@ std::string VillageScene::FinaleLine() const
 void VillageScene::UpdateFinale(float dt)
 {
     const auto& phase = Phases().Current();
-    const bool entered = BeginReturnCut();
+    const bool entered = mReturnCut.BeginPhase(Phases().Current());
     auto* baby = PlacedActor("SwaddledBaby").Resolve();
     auto* horns = PlacedActor("LittleHorns").Resolve();
     if (entered)

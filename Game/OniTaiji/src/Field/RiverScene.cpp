@@ -365,10 +365,7 @@ void RiverScene::UpdateCradle(float dt)
         Hud().ShowGaugeWhen("BossHP", [] { return false; });
         mFruitScale = fruit->GetScale();
         fruit->GetComponent<toy::MeshComponent>()->SetVisible(true);
-        toy::kit::cutscene::AppendShots(mCradle, mDirection.cuts.at("MorningCradle"), [this](const auto& v)
-        {
-            return mShallows + Vector3(v[0], v[1], v[2]);
-        }, {{"Life", [this]()
+        toy::kit::cutscene::AppendShots(mCradle, mDirection.cuts.at("MorningCradle"), mShallows, {{"Life", [this]()
         {
             sound::kLife.Play(GetApp());
             PlayParticle("PeachLife", mShallows, 1.25f);
@@ -485,17 +482,9 @@ void RiverScene::ReleasePeach(float dt)
 void RiverScene::UnloadScene()
 {
     mAfterMemory.Reset();
-    mRelease.Reset();
-    mDrift.Reset();
+    mRelease.Cancel(*GetApp()->GetCameraManager(), mMemoryView);
+    mDrift.Cancel(*GetApp()->GetCameraManager(), mPeachView);
     mCradle.Reset();
-    if (mMemoryView)
-    {
-        GetApp()->GetCameraManager()->CancelTemporaryView(mMemoryView);
-    }
-    if (mPeachView)
-    {
-        GetApp()->GetCameraManager()->CancelTemporaryView(mPeachView);
-    }
     FieldScene::UnloadScene();
 }
 

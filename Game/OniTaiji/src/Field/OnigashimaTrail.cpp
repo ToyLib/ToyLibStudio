@@ -278,7 +278,7 @@ void OnigashimaScene::UpdateIslandTrail(float dt)
     auto target = marker->position;
     if (phase == "IslandAmbush")
     {
-        if (BeginIslandCut())
+        if (mIslandCut.BeginPhase(Phases().Current()))
         {
             mIslandCut.Wait(2.2f);
             sound::kGrowl.Play(GetApp());

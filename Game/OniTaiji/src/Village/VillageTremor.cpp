@@ -1,4 +1,4 @@
-#include "../Field/StageShot.h"
+#include "KitCutscene/ShotSequence.h"
 #include "VillageScene.h"
 #include "../Audio/EventSound.h"
 #include "KitGameplay/MovementUtil.h"
@@ -64,8 +64,8 @@ void VillageScene::UpdateTremor(float dt)
     auto* camera = GetApp()->GetCameraManager();
     const auto& cut = mDirection.cuts.at("Tremor");
     const auto& shot = cut.shots.at(0);
-    const auto start = ShotOffset(shot.eye);
-    const auto road = approach->position + ShotOffset(shot.target);
+    const auto start = toy::kit::cutscene::ShotOffset(shot.eye);
+    const auto road = approach->position + toy::kit::cutscene::ShotOffset(shot.target);
     if (!mTremor.mCut.Started())
     {
         const float change = cut.cues.at("Switch");

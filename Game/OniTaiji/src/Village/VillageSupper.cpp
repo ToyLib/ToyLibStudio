@@ -40,10 +40,6 @@ void VillageScene::BeginSupper()
     auto* table = PlacedActor(cut.origin).Resolve();
     const auto center = table->GetPosition();
     const auto bowl = PlacedActor("RasetsumaruBowl").Resolve()->GetPosition();
-    const auto world = [center](const std::array<float, 3>& point)
-    {
-        return center + Vector3(point[0], point[1], point[2]);
-    };
     const auto line = [this](const char* text)
     {
         return [this, text]() { mSupperLine = text; };
@@ -71,7 +67,7 @@ void VillageScene::BeginSupper()
         throw std::runtime_error("Invalid Supper cues");
     }
     Cutscene shots, petals;
-    toy::kit::cutscene::AppendShots(shots, cut, world, actions);
+    toy::kit::cutscene::AppendShots(shots, cut, center, actions);
     auto* petal = PlacedActor(track.target).Resolve();
     petals.Wait(fall).Tween(land - fall, [petal, rest = petal->GetPosition()](float t)
     {

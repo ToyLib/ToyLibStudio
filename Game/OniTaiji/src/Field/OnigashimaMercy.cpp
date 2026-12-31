@@ -43,7 +43,7 @@ void OnigashimaScene::UpdateFarewell(float dt)
     }
     auto* camera = GetApp()->GetCameraManager();
     const bool fading = phase == "IslandAltarMercyFarewellFade";
-    const bool entered = BeginIslandCut();
+    const bool entered = mIslandCut.BeginPhase(Phases().Current());
     const auto& cut = mDirection.cuts.at(gone ? "FarewellEnd" : fading ? "FarewellFade" : "Farewell");
     const bool direct = !mIslandView;
     if (entered && direct && Dialogue() && !Dialogue()->IsPlaying())
@@ -76,7 +76,7 @@ void OnigashimaScene::UpdateFarewell(float dt)
         {
             shot.blend = .65f;
         }
-        StageShot(mIslandCut, shot, focus);
+        toy::kit::cutscene::StageShot(mIslandCut, shot, focus);
         if (fading)
         {
             const float glow = cut.cues.at("Glow");
@@ -137,7 +137,7 @@ void OnigashimaScene::UpdateDumpling(float dt)
     }
     auto* camera = GetApp()->GetCameraManager();
     const auto& cut = mDirection.cuts.at(home ? "FarewellHome" : "FarewellGift");
-    if (BeginIslandCut())
+    if (mIslandCut.BeginPhase(Phases().Current()))
     {
         ApplyNameBoardDistance({.maxDistance = 1.f});
         PlacedActor("HandMark").Resolve()->GetComponent<toy::MeshComponent>()->SetVisible(false);
@@ -160,7 +160,7 @@ void OnigashimaScene::UpdateDumpling(float dt)
         place(PlacedPrefab("SarukichiCompanion").Resolve(), -2.8f, 1.5f);
         place(PlacedPrefab("HisuiCompanion").Resolve(), 3.4f, -1);
         const auto focus = center + Vector3(0, 1.5f, 0);
-        StageShot(mIslandCut, cut.shots.front(), focus);
+        toy::kit::cutscene::StageShot(mIslandCut, cut.shots.front(), focus);
         if (home)
         {
             mProgress->ReturnFromIsland();
@@ -220,7 +220,7 @@ void OnigashimaScene::UpdateMercy(float dt)
         return;
     }
     UpdateSpirit(dt);
-    if (mCutPhase != "IslandAltarMercyRelease" || mIslandCut.Elapsed() < mDirection.cuts.at("MercyRelease").cues.at("Clear"))
+    if (mIslandCut.Phase() != "IslandAltarMercyRelease" || mIslandCut.Elapsed() < mDirection.cuts.at("MercyRelease").cues.at("Clear"))
     {
         UpdateHandMark(dt);
     }
@@ -246,7 +246,7 @@ void OnigashimaScene::UpdateMercy(float dt)
         HoldPose(*hero, "Armature_RPG|sheathe", kSheathed);
         return;
     }
-    const bool entered = BeginIslandCut();
+    const bool entered = mIslandCut.BeginPhase(Phases().Current());
     const bool release = phase == "IslandAltarMercyRelease";
     const bool sheathe = phase == "IslandAltarMercySheathe";
     if (entered && !mIslandView)
@@ -292,15 +292,15 @@ void OnigashimaScene::UpdateMercy(float dt)
             shadow->SetDialogueMotionEnabled(false);
             sound::kResonance.Play(GetApp());
             dark->SetContourColor(Vector3(1.f, .72f, .35f));
-            StageShot(mIslandCut, first, focus);
+            toy::kit::cutscene::StageShot(mIslandCut, first, focus);
             mIslandCut.Wait(first.duration).Do([this, shadow, home, hand]()
             {
                 shadow->SetVisible(false);
                 PlayParticle("PeachLife", home + Vector3(0, 1.55f, 0), .6f);
                 // 刀を納めた後の手の位置はカット開始時に取得する。
                 const auto palm = PlacedActor("HandMark").Resolve()->GetPosition();
-                GetApp()->GetCameraManager()->RetargetTemporaryView(mIslandView, palm + ShotOffset(hand.eye),
-                    palm + ShotOffset(hand.target), hand.blend);
+                GetApp()->GetCameraManager()->RetargetTemporaryView(mIslandView, palm + toy::kit::cutscene::ShotOffset(hand.eye),
+                    palm + toy::kit::cutscene::ShotOffset(hand.target), hand.blend);
             }).Wait(clear - first.duration).Do([this]()
             {
                 auto* mark = PlacedActor("HandMark").Resolve();
@@ -308,7 +308,7 @@ void OnigashimaScene::UpdateMercy(float dt)
                 sound::kGlow.Play(GetApp());
                 PlayParticle("PeachLife", mark->GetPosition(), .28f);
             }).Wait(first.duration + hand.duration - clear);
-            StageShot(mIslandCut, last, home + Vector3(0, 1.65f, 0));
+            toy::kit::cutscene::StageShot(mIslandCut, last, home + Vector3(0, 1.65f, 0));
             mIslandCut.Wait(last.duration).HoldView();
         }
         else
@@ -320,7 +320,7 @@ void OnigashimaScene::UpdateMercy(float dt)
             }
             if (!mIslandView)
             {
-                StageShot(mIslandCut, shot, focus);
+                toy::kit::cutscene::StageShot(mIslandCut, shot, focus);
             }
             // 選択中は刀を止め、ProcessInput の A 入力だけで次へ進む。
             if (raising || sheathe)

@@ -86,12 +86,12 @@ void OnigashimaScene::UpdateSpirit(float dt, float opacity)
     {
         const auto& cut = mDirection.cuts.at("CoreSpirit");
         const auto& shot = cut.shots.front();
-        if (BeginIslandCut())
+        if (mIslandCut.BeginPhase(Phases().Current()))
         {
             RallyGuardians();
             sound::kGlow.Play(GetApp());
             PlayParticle("PeachLife", origin + Vector3(0, 2, 0), 2.f);
-            StageShot(mIslandCut, shot, origin);
+            toy::kit::cutscene::StageShot(mIslandCut, shot, origin);
             mIslandCut.Wait(shot.duration);
         }
         mIslandCut.Update(dt, *camera, mIslandView);
@@ -100,8 +100,8 @@ void OnigashimaScene::UpdateSpirit(float dt, float opacity)
         fade = t * t * (3.f - 2.f * t);
         if (mIslandView)
         {
-            const auto focus = origin + ShotOffset(shot.target) + Vector3(0, 4, 0) * fade;
-            camera->RetargetTemporaryView(mIslandView, origin + ShotOffset(shot.eye) + Vector3(0, 3, 5) * fade, focus, 0.f);
+            const auto focus = origin + toy::kit::cutscene::ShotOffset(shot.target) + Vector3(0, 4, 0) * fade;
+            camera->RetargetTemporaryView(mIslandView, origin + toy::kit::cutscene::ShotOffset(shot.eye) + Vector3(0, 3, 5) * fade, focus, 0.f);
         }
     }
     mSpiritPulse += 3.f * dt;
@@ -138,12 +138,12 @@ void OnigashimaScene::UpdateCore(float dt)
     {
         const auto& cut = mDirection.cuts.at("CoreExpose");
         const auto& shot = cut.shots.front();
-        if (BeginIslandCut())
+        if (mIslandCut.BeginPhase(Phases().Current()))
         {
             mCooldowns = {};
             PlayParticle("ShadowBurst", mCoreStart, 1.5f);
             sound::kBlackMark.Play(GetApp());
-            StageShot(mIslandCut, shot, mCoreStart);
+            toy::kit::cutscene::StageShot(mIslandCut, shot, mCoreStart);
             mIslandCut.Wait(shot.duration).ReturnView(.75f).Wait(.05f);
         }
         finished = mIslandCut.Update(dt, *camera, mIslandView);
@@ -153,19 +153,16 @@ void OnigashimaScene::UpdateCore(float dt)
         point.y += 7.f * t * (1.f - t);
         if (mIslandCut.Elapsed() >= drop && mIslandCut.Elapsed() < shot.duration)
         {
-            camera->RetargetTemporaryView(mIslandView, point + ShotOffset(shot.eye), point + ShotOffset(shot.target), 0.f);
+            camera->RetargetTemporaryView(mIslandView, point + toy::kit::cutscene::ShotOffset(shot.eye), point + toy::kit::cutscene::ShotOffset(shot.target), 0.f);
         }
     }
     if (cleanse)
     {
         const auto& cut = mDirection.cuts.at("CoreCleansing");
-        if (BeginIslandCut())
+        if (mIslandCut.BeginPhase(Phases().Current()))
         {
             sound::kResonance.Play(GetApp());
-            toy::kit::cutscene::AppendShots(mIslandCut, cut, [center](const auto& v)
-            {
-                return center + ShotOffset(v);
-            }, {{"Release", [this, center]()
+            toy::kit::cutscene::AppendShots(mIslandCut, cut, center, {{"Release", [this, center]()
             {
                 sound::kSealBreak.Play(GetApp());
                 PlayParticle("PeachPurify", center, 2.5f);

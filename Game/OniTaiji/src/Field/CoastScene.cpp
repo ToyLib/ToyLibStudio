@@ -1,4 +1,4 @@
-#include "StageShot.h"
+#include "KitCutscene/ShotSequence.h"
 #include "BoatSeats.h"
 #include "CoastScene.h"
 #include "../Audio/CombatSound.h"
@@ -201,9 +201,9 @@ void CoastScene::UpdateLanding(float dt)
         std::vector<toy::kit::cutscene::Cutscene> tracks;
         auto& shots = tracks.emplace_back();
         sound::kGrowl.Play(GetApp());
-        StageShot(shots, cut.shots.at(0), Vector3::Zero);
+        toy::kit::cutscene::StageShot(shots, cut.shots.at(0), Vector3::Zero);
         shots.Wait(wave).Do([this]() { sound::kDarkMist.Play(GetApp()); });
-        StageShot(shots, cut.shots.at(1), Vector3::Zero);
+        toy::kit::cutscene::StageShot(shots, cut.shots.at(1), Vector3::Zero);
         shots.Wait(cut.shots.at(1).duration);
 
         // 沖から走る演者を、波打ち際で当たり判定のある第一陣に引き継ぐ。
@@ -281,7 +281,7 @@ void CoastScene::UpdateDeparture(float dt)
             const auto& shot = cut.shots[i];
             // 最後の遠景だけ、注視点を水平線のマーカーから測る。
             const auto focus = i + 1 == cut.shots.size() ? horizon->position : mBoatOrigin;
-            mSailing.Shot(mBoatOrigin + ShotOffset(shot.eye), focus + ShotOffset(shot.target), shot.blend)
+            mSailing.Shot(mBoatOrigin + toy::kit::cutscene::ShotOffset(shot.eye), focus + toy::kit::cutscene::ShotOffset(shot.target), shot.blend)
                 .Wait(shot.duration);
         }
     }
@@ -330,14 +330,9 @@ void CoastScene::UpdateDeparture(float dt)
 
 void CoastScene::UnloadScene()
 {
-    mLanding.Reset();
+    mLanding.Cancel(*GetApp()->GetCameraManager(), mCoastView);
     mSailing.Reset();
     mBoarded = false;
-    if (mCoastView)
-    {
-        GetApp()->GetCameraManager()->CancelTemporaryView(mCoastView);
-        mCoastView = 0;
-    }
     FieldScene::UnloadScene();
 }
 

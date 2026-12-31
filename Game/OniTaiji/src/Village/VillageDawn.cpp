@@ -1,4 +1,4 @@
-#include "../Field/StageShot.h"
+#include "KitCutscene/ShotSequence.h"
 #include "VillageScene.h"
 #include "../Audio/EventSound.h"
 #include "Camera/OrbitCameraComponent.h"
@@ -130,7 +130,7 @@ void VillageScene::UpdateWelcome(float dt)
     }
     auto* camera = GetApp()->GetCameraManager();
     const auto& phase = Phases().Current();
-    if (BeginReturnCut())
+    if (mReturnCut.BeginPhase(Phases().Current()))
     {
         if (phase != "VillageReturn")
         {
@@ -151,7 +151,7 @@ void VillageScene::UpdateWelcome(float dt)
         {
             shot.blend = 0.f;
         }
-        StageShot(mReturnCut, shot, Vector3::Zero);
+        toy::kit::cutscene::StageShot(mReturnCut, shot, Vector3::Zero);
         mReturnCut.Wait(shot.duration);
     }
     mReturnCut.Update(dt, *camera, mDeparture.mView);
@@ -174,7 +174,7 @@ void VillageScene::UpdateDeparture(float dt)
     if (!mDeparture.mExit.Started())
     {
         const auto& shot = mDirection.cuts.at("Departure").shots.at(0);
-        StageShot(mDeparture.mExit, shot, exit->position);
+        toy::kit::cutscene::StageShot(mDeparture.mExit, shot, exit->position);
         mDeparture.mExit.Wait(shot.duration);
     }
     mDeparture.mExit.Update(dt, *GetApp()->GetCameraManager(), mDeparture.mView);

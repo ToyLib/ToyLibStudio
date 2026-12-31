@@ -1,4 +1,4 @@
-#include "StageShot.h"
+#include "KitCutscene/ShotSequence.h"
 #include "OnigashimaScene.h"
 #include "../Audio/CombatSound.h"
 #include "../Audio/EventSound.h"
@@ -100,9 +100,9 @@ void OnigashimaScene::UpdateRupture(float dt, toy::kit::Character& grandfather)
     const float fracture = cut.cues.at("Break");
     const float emerge = cut.cues.at("Rise");
     const float roar = cut.cues.at("Roar");
-    if (BeginIslandCut())
+    if (mIslandCut.BeginPhase(Phases().Current()))
     {
-        StageShot(mIslandCut, first, knot);
+        toy::kit::cutscene::StageShot(mIslandCut, first, knot);
         mRescueStart = mPlayer->GetPosition();
         mPlayer->SetCollisionEnabled(false);
         if (auto* gravity = mPlayer->Gravity())
@@ -160,10 +160,10 @@ void OnigashimaScene::UpdateRupture(float dt, toy::kit::Character& grandfather)
         const float pan = second.blend > 0.f ? Ease((t - first.duration) / second.blend) : 1.f;
         const float shake = (.08f + .19f * Ease((t - 4.5f) / .7f)) * (1.f - rise);
         const Vector3 offset(std::sin(t * 41) * shake, std::sin(t * 53) * shake, 0);
-        const auto eye = mSealOrigin + ShotOffset(second.eye) + Vector3(0, 0, 12 * rise);
-        const auto target = mSealOrigin + ShotOffset(second.target) + Vector3(0, 1.8f * rise, 0);
-        camera->RetargetTemporaryView(mIslandView, Vector3::Lerp(knot + ShotOffset(first.eye), eye, pan) + offset,
-                                      Vector3::Lerp(knot + ShotOffset(first.target), target, pan), 0.f);
+        const auto eye = mSealOrigin + toy::kit::cutscene::ShotOffset(second.eye) + Vector3(0, 0, 12 * rise);
+        const auto target = mSealOrigin + toy::kit::cutscene::ShotOffset(second.target) + Vector3(0, 1.8f * rise, 0);
+        camera->RetargetTemporaryView(mIslandView, Vector3::Lerp(knot + toy::kit::cutscene::ShotOffset(first.eye), eye, pan) + offset,
+                                      Vector3::Lerp(knot + toy::kit::cutscene::ShotOffset(first.target), target, pan), 0.f);
     }
     if (t >= fracture)
     {
@@ -211,9 +211,9 @@ void OnigashimaScene::UpdateCalamity(float dt)
     {
         return;
     }
-    if (BeginIslandCut())
+    if (mIslandCut.BeginPhase(Phases().Current()))
     {
-        StageShot(mIslandCut, shot, mSealOrigin);
+        toy::kit::cutscene::StageShot(mIslandCut, shot, mSealOrigin);
         sound::kDarkMist.Play(GetApp());
         mIslandCut.Wait(land).Do([this]()
         {
@@ -232,8 +232,8 @@ void OnigashimaScene::UpdateCalamity(float dt)
     shadow->SetScale(scale);
     if (mIslandCut.Elapsed() >= shot.blend)
     {
-        const auto target = point + ShotOffset(shot.target) * scale;
-        const auto eye = Vector3::Lerp(mSealOrigin + ShotOffset(shot.eye), landing + Vector3(0, 5, 17), progress);
+        const auto target = point + toy::kit::cutscene::ShotOffset(shot.target) * scale;
+        const auto eye = Vector3::Lerp(mSealOrigin + toy::kit::cutscene::ShotOffset(shot.eye), landing + Vector3(0, 5, 17), progress);
         camera->RetargetTemporaryView(mIslandView, eye, target, 0.f);
     }
     if (finished)

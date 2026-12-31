@@ -1,4 +1,4 @@
-#include "../Field/StageShot.h"
+#include "KitCutscene/ShotSequence.h"
 #include "../Field/PeachCommands.h"
 #include "../Audio/EventSound.h"
 #include "VillageScene.h"
@@ -125,7 +125,7 @@ void VillageScene::InspectTablet()
     mTablet.mBobTime = 0.f;
     const auto& shot = mDirection.cuts.at("Tablet").shots.at(0);
     mTablet.mCut.Reset();
-    StageShot(mTablet.mCut, shot, focus);
+    toy::kit::cutscene::StageShot(mTablet.mCut, shot, focus);
     mTablet.mCut.Wait(shot.duration);
     mTablet.mCut.Update(0.f, *GetApp()->GetCameraManager(), mTablet.mView);
     if (!mTablet.mView)
@@ -344,8 +344,8 @@ void VillageScene::UpdateMist(float dt)
         toy::kit::cutscene::Cutscene pan;
         pan.Tween(travel, [this, camera, shot](float t)
         {
-            const auto eye = Vector3::Lerp(Vector3(0, 6.5f, -5), ShotOffset(shot.eye), t);
-            const auto target = Vector3::Lerp(Vector3(0, 1, -17), ShotOffset(shot.target), t);
+            const auto eye = Vector3::Lerp(Vector3(0, 6.5f, -5), toy::kit::cutscene::ShotOffset(shot.eye), t);
+            const auto target = Vector3::Lerp(Vector3(0, 1, -17), toy::kit::cutscene::ShotOffset(shot.target), t);
             camera->RetargetTemporaryView(mMist.mView, eye, target, 0.f);
         });
         mMist.mCut.Parallel({pan, lights}).Wait(shot.duration - reach);

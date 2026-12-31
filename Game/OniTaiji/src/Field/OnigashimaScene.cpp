@@ -1,4 +1,4 @@
-#include "StageShot.h"
+#include "KitCutscene/ShotSequence.h"
 #include "BoatSeats.h"
 #include "../MagakageActions.h"
 #include "../Audio/CombatSound.h"
@@ -106,14 +106,14 @@ void OnigashimaScene::UpdateLanding(float dt)
     const auto& approach = cut.shots.at(0);
     const auto& shore = cut.shots.at(1);
     auto* camera = GetApp()->GetCameraManager();
-    const bool entered = !direct && BeginIslandCut();
+    const bool entered = !direct && mIslandCut.BeginPhase(Phases().Current());
     if (entered)
     {
         std::vector<toy::kit::cutscene::Cutscene> tracks;
         auto& shots = tracks.emplace_back();
-        StageShot(shots, approach, mMooring);
+        toy::kit::cutscene::StageShot(shots, approach, mMooring);
         shots.Wait(approach.duration);
-        StageShot(shots, shore, mShore[0]);
+        toy::kit::cutscene::StageShot(shots, shore, mShore[0]);
         shots.Wait(shore.duration);
         tracks.emplace_back().Wait(cut.cues.at("Wing")).Do([this]() { sound::kWing.Play(GetApp()); });
         tracks.emplace_back().Wait(cut.cues.at("Bark")).Do([this]() { sound::kBark.Play(GetApp()); });
@@ -167,8 +167,8 @@ void OnigashimaScene::UpdateLanding(float dt)
         rider->SetPosition(point);
         toy::kit::FaceTowardPointXZ(*rider, point - Vector3::UnitZ);
     }
-    const auto eye = mShore[0] + ShotOffset(shore.eye);
-    const auto target = mShore[0] + ShotOffset(shore.target);
+    const auto eye = mShore[0] + toy::kit::cutscene::ShotOffset(shore.eye);
+    const auto target = mShore[0] + toy::kit::cutscene::ShotOffset(shore.target);
     if (finished)
     {
         if (auto* orbit = mPlayer->GetOrbitCamera())
@@ -188,21 +188,9 @@ void OnigashimaScene::UpdateLanding(float dt)
     }
 }
 
-bool OnigashimaScene::BeginIslandCut()
-{
-    if (mCutPhase == Phases().Current())
-    {
-        return false;
-    }
-    mIslandCut.Reset();
-    mCutPhase = Phases().Current();
-    return true;
-}
-
 void OnigashimaScene::UnloadScene()
 {
-    mIslandCut.Reset();
-    mCutPhase.clear();
+    mIslandCut.Cancel(*GetApp()->GetCameraManager(), mIslandView);
     mDescentReady = false;
     mChoiceReady = false;
     mSpiritReady = false;
@@ -211,10 +199,6 @@ void OnigashimaScene::UnloadScene()
     mTransformation.Reset();
     mShadowRise.Reset();
     mShadowPlaced = false;
-    if (mIslandView)
-    {
-        GetApp()->GetCameraManager()->CancelTemporaryView(mIslandView);
-    }
     FieldScene::UnloadScene();
 }
 
@@ -249,7 +233,7 @@ void OnigashimaScene::Update(float dt)
     const auto& phase = Phases().Current();
     if (phase == "Victory")
     {
-        if (BeginIslandCut())
+        if (mIslandCut.BeginPhase(Phases().Current()))
         {
             mIslandCut.Do([this]()
             {
@@ -268,7 +252,7 @@ void OnigashimaScene::Update(float dt)
     {
         return;
     }
-    if (BeginIslandCut())
+    if (mIslandCut.BeginPhase(Phases().Current()))
     {
         mIslandCut.WaitUntil([this]() { return mBossEncounter.Resolve() || mWon; }).Do([this]()
         {

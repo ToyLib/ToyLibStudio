@@ -1,4 +1,4 @@
-#include "../Field/StageShot.h"
+#include "KitCutscene/ShotSequence.h"
 #include "../Audio/EventSound.h"
 #include "VillageScene.h"
 #include "Engine/Core/Application.h"
@@ -89,7 +89,7 @@ void VillageScene::UpdateInvitation(float dt)
             }
             PlayParticle("PeachMemory", fade ? focus : origin);
         });
-        StageShot(timeline, shot, origin);
+        toy::kit::cutscene::StageShot(timeline, shot, origin);
         timeline.Wait(shot.duration);
     }
     const bool finished = timeline.Update(dt, *camera, mInvitation.mView);

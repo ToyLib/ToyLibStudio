@@ -1,4 +1,4 @@
-#include "../Field/StageShot.h"
+#include "KitCutscene/ShotSequence.h"
 #include "OnigashimaScene.h"
 #include "../Audio/CombatSound.h"
 #include "../Audio/EventSound.h"
@@ -86,24 +86,24 @@ void OnigashimaScene::UpdateShadowRise(float dt)
             PlayParticle("ShadowBurst", hero, .28f);
             const auto face = mShadowTarget + Vector3(0, 2.3f, 0);
             const auto& shots = mDirection.cuts.at("ShadowRise").shots;
-            StageShot(mShadowRise, shots[0], hero);
+            toy::kit::cutscene::StageShot(mShadowRise, shots[0], hero);
             mShadowRise.Wait(shots[0].duration)
                 .Do([this, hero]()
                 {
                     sound::kBlackMark.Play(GetApp());
                     PlayParticle("ShadowWave", hero, .65f);
                 });
-            mShadowRise.Shot(hero + ShotOffset(shots[1].eye),
-                Vector3::Lerp(hero, mShadowTarget, .5f) + ShotOffset(shots[1].target), shots[1].blend)
+            mShadowRise.Shot(hero + toy::kit::cutscene::ShotOffset(shots[1].eye),
+                Vector3::Lerp(hero, mShadowTarget, .5f) + toy::kit::cutscene::ShotOffset(shots[1].target), shots[1].blend)
                 .Wait(shots[1].duration)
                 .Do([this]()
                 {
                     sound::kShadowSpawn.Play(GetApp());
                     PlayParticle("ShadowBurst", mShadowTarget, .55f);
                 });
-            StageShot(mShadowRise, shots[2], face);
+            toy::kit::cutscene::StageShot(mShadowRise, shots[2], face);
             mShadowRise.Wait(shots[2].duration);
-            StageShot(mShadowRise, shots[3], hero);
+            toy::kit::cutscene::StageShot(mShadowRise, shots[3], hero);
             mShadowRise.Wait(shots[3].duration);
         }
     }

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Camera/CameraTransition.h"
-#include "KitStudio/DirectionDocument.h"
+#include "KitCutscene/ShotSequence.h"
 #include "Render/IRenderer.h"
 #include "Utils/Easing.h"
 #include <optional>
@@ -16,7 +16,7 @@ public:
     {
         const auto world = [origin](const auto& v)
         {
-            return origin + Vector3(v[0], v[1], v[2]);
+            return origin + toy::kit::cutscene::ShotOffset(v);
         };
         float start{};
         for (const auto& shot : cut.shots)

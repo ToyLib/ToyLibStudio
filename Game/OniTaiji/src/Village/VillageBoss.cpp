@@ -1,4 +1,4 @@
-#include "../Field/StageShot.h"
+#include "KitCutscene/ShotSequence.h"
 #include "../Audio/CombatSound.h"
 #include "VillageScene.h"
 #include "Camera/OrbitCameraComponent.h"
@@ -61,7 +61,7 @@ void VillageScene::UpdateShadowOni(float dt)
     auto* camera = GetApp()->GetCameraManager();
     const auto& cut = mDirection.cuts.at("ShadowOni");
     const auto& shot = cut.shots.at(0);
-    const auto eye = ShotOffset(shot.eye);
+    const auto eye = toy::kit::cutscene::ShotOffset(shot.eye);
     const float start = cut.cues.at("Start");
     if (!mBoss.mCut.Started())
     {
@@ -83,7 +83,7 @@ void VillageScene::UpdateShadowOni(float dt)
     {
         const float shake = .13f * std::sin(49.f * time) * (1.f - rise);
         camera->RetargetTemporaryView(mBoss.mView, eye + Vector3(0, shake, 0),
-                                      center + ShotOffset(shot.target) * rise, t >= 1.f ? 0.f : .08f);
+                                      center + toy::kit::cutscene::ShotOffset(shot.target) * rise, t >= 1.f ? 0.f : .08f);
     }
     mBoss.mCut.Update(dt, *camera, mBoss.mView);
 }

@@ -1,4 +1,4 @@
-#include "../Field/StageShot.h"
+#include "KitCutscene/ShotSequence.h"
 #include "../Audio/EventSound.h"
 #include "VillageScene.h"
 #include "Utils/Log.h"
@@ -78,7 +78,7 @@ void VillageScene::UpdateNight(float dt)
             sound::kResonance.Play(GetApp());
         });
         const auto center = mPlayer->GetPosition() + Vector3(0, 1.4f, 0);
-        StageShot(mNight.mCut, shots.at(0), center);
+        toy::kit::cutscene::StageShot(mNight.mCut, shots.at(0), center);
         mNight.mCut.Tween(duration, [this, center, duration](float progress)
         {
             const float t = progress * duration;
@@ -119,7 +119,7 @@ void VillageScene::UpdateNight(float dt)
             }
             sound::kGlow.Play(GetApp());
         });
-        StageShot(mNight.mCut, shots.at(1), PlacedActor("PeachShrine").Resolve()->GetPosition());
+        toy::kit::cutscene::StageShot(mNight.mCut, shots.at(1), PlacedActor("PeachShrine").Resolve()->GetPosition());
         mNight.mCut.Wait(shots.at(1).duration);
     }
     if (mNight.mCut.Update(dt, *camera, mNight.mView))
@@ -153,7 +153,7 @@ void VillageScene::UpdateCrestView(float dt)
             BlockCommandInput();
             mPlayer->SetVisible(!mCrest.mView);
         });
-        StageShot(mCrest.mCut, shot, crest);
+        toy::kit::cutscene::StageShot(mCrest.mCut, shot, crest);
         mCrest.mCut.Wait(shot.duration).ReturnView(.5f);
     }
     if (mCrest.mCut.Update(dt, *camera, mCrest.mView))
@@ -183,7 +183,7 @@ void VillageScene::UpdateUnseal(float dt)
         const auto& cut = mDirection.cuts.at("Unseal");
         const float release = cut.shots.at(0).duration;
         const float risen = cut.cues.at("Risen");
-        StageShot(mUnseal.mCut, cut.shots.at(0), crest);
+        toy::kit::cutscene::StageShot(mUnseal.mCut, cut.shots.at(0), crest);
         sound::kResonance.Play(GetApp());
         mUnseal.mCut.Do([this]()
         {
@@ -228,7 +228,7 @@ void VillageScene::UpdateUnseal(float dt)
             stele->GetComponent<toy::MeshComponent>()->SetVisible(true);
             light->SetLocalOffset(Vector3(0, 3, 4));
         });
-        StageShot(mUnseal.mCut, cut.shots.at(1), mUnseal.mStelePosition + Vector3(0, 1.68f, 0));
+        toy::kit::cutscene::StageShot(mUnseal.mCut, cut.shots.at(1), mUnseal.mStelePosition + Vector3(0, 1.68f, 0));
         mUnseal.mCut.Tween(risen - release, [this, stele, light](float u)
         {
             const float rise = u * u * (3.f - 2.f * u);

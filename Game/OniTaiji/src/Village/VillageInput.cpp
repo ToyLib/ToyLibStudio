@@ -89,7 +89,7 @@ void VillageScene::ProcessInput(const toy::InputState& input)
         ProcessPlayerInput(input, false);
         return;
     }
-    if (phase == "VillageReturnFinalChoice" && mReturnPhase == phase && mReturnCut.Elapsed() >= mDirection.cuts.at("FinalChoice").Duration() &&
+    if (phase == "VillageReturnFinalChoice" && mReturnCut.Phase() == phase && mReturnCut.Elapsed() >= mDirection.cuts.at("FinalChoice").Duration() &&
         input.Pressed(toy::Button::A) && !input.Down(toy::Button::L2))
     {
         blockInput();

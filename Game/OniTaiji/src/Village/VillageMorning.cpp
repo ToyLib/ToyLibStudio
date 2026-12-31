@@ -1,4 +1,4 @@
-#include "../Field/StageShot.h"
+#include "KitCutscene/ShotSequence.h"
 #include "VillageScene.h"
 #include "../Audio/EventSound.h"
 #include "../Audio/CombatSound.h"
@@ -126,7 +126,7 @@ void VillageScene::UpdateMorning(float dt)
         {
             orbit->InheritView(eye, target);
         }
-        BeginReturnCut();
+        mReturnCut.BeginPhase(Phases().Current());
         if (mDeparture.mView)
         {
             mReturnCut.Shot(eye, target, shot.blend).Wait(shot.blend).HoldView();
@@ -141,7 +141,7 @@ void VillageScene::UpdateMorning(float dt)
         return;
     }
     const bool sendoff = phase == "VillageReturnMorningSendoff";
-    if (BeginReturnCut())
+    if (mReturnCut.BeginPhase(Phases().Current()))
     {
         if (sendoff)
         {
@@ -150,10 +150,7 @@ void VillageScene::UpdateMorning(float dt)
         else if (alone)
         {
             const auto& cut = mDirection.cuts.at("MorningAlone");
-            toy::kit::cutscene::AppendShots(mReturnCut, cut, [start](const auto& v)
-            {
-                return start + Vector3(v[0], v[1], v[2]);
-            }, {});
+            toy::kit::cutscene::AppendShots(mReturnCut, cut, start, {});
         }
         else
         {
@@ -164,17 +161,6 @@ void VillageScene::UpdateMorning(float dt)
     {
         EmitSignal(alone ? "OniTaiji.MorningWalk" : "OniTaiji.GuardiansDeparted");
     }
-}
-
-bool VillageScene::BeginReturnCut()
-{
-    if (mReturnPhase == Phases().Current())
-    {
-        return false;
-    }
-    mReturnPhase = Phases().Current();
-    mReturnCut.Reset();
-    return true;
 }
 
 void VillageScene::BeginSendoff()
@@ -198,10 +184,7 @@ void VillageScene::BeginSendoff()
     const float stop = take("Stop");
     const float leave = take("Leave");
     Cutscene shots, flight, leap, departure;
-    toy::kit::cutscene::AppendShots(shots, cut, [start](const auto& v)
-    {
-        return start + Vector3(v[0], v[1], v[2]);
-    }, {
+    toy::kit::cutscene::AppendShots(shots, cut, start, {
         {"Wing", [this]() { sound::kWing.Play(GetApp()); }},
         {"LookDog", [this, start]() { toy::kit::FaceTowardPointXZ(*mPlayer, start); }},
         {"Bark", [this, dog]()
@@ -258,11 +241,8 @@ void VillageScene::BeginSendoff()
 
 void VillageScene::AppendReturnShots(const std::map<std::string, toy::kit::cutscene::Cutscene::Action>& actions)
 {
-    const auto id = mReturnPhase.substr(std::string_view("VillageReturn").size());
-    toy::kit::cutscene::AppendShots(mReturnCut, mDirection.cuts.at(id), [](const auto& v)
-    {
-        return Vector3(v[0], v[1], v[2]);
-    }, actions);
+    const auto id = mReturnCut.Phase().substr(std::string_view("VillageReturn").size());
+    toy::kit::cutscene::AppendShots(mReturnCut, mDirection.cuts.at(id), Vector3::Zero, actions);
 }
 
 void VillageScene::UpdatePeachHome(float dt)
@@ -297,7 +277,7 @@ void VillageScene::UpdatePeachHome(float dt)
             auto first = mDirection.cuts.at("Peach").shots.front();
             first.blend = 0.f;
             toy::kit::cutscene::Cutscene initial;
-            StageShot(initial, first, Vector3::Zero);
+            toy::kit::cutscene::StageShot(initial, first, Vector3::Zero);
             initial.Update(0.f, *camera, mDeparture.mView);
         }
     }
@@ -320,7 +300,7 @@ void VillageScene::UpdatePeachHome(float dt)
     bool arrived{};
     if (!newborn)
     {
-        if (BeginReturnCut())
+        if (mReturnCut.BeginPhase(Phases().Current()))
         {
             AppendReturnShots();
         }
@@ -378,7 +358,7 @@ void VillageScene::UpdateNewborn(float dt)
         return;
     }
     const auto center = peach->GetPosition() + Vector3(0, .39f, 0);
-    if (BeginReturnCut())
+    if (mReturnCut.BeginPhase(Phases().Current()))
     {
         AppendReturnShots({
             {"MemoryIn", [this]()

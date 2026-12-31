@@ -1,4 +1,4 @@
-#include "../Field/StageShot.h"
+#include "KitCutscene/ShotSequence.h"
 #include "../Audio/CombatSound.h"
 #include "VillageScene.h"
 #include "Camera/OrbitCameraComponent.h"
@@ -44,7 +44,7 @@ void VillageScene::UpdateSarukichiArrival(float dt)
     const Vector3 goal(1.8f, 0, -8.f);
     const auto& cut = mDirection.cuts.at("Sarukichi");
     const auto& shot = cut.shots.at(0);
-    const auto eye = ShotOffset(shot.eye);
+    const auto eye = toy::kit::cutscene::ShotOffset(shot.eye);
     const float start = cut.cues.at("Start");
     if (!mThirdWave.mCut.Started())
     {
@@ -76,7 +76,7 @@ void VillageScene::UpdateSarukichiArrival(float dt)
     }
     if (mThirdWave.mView)
     {
-        camera->RetargetTemporaryView(mThirdWave.mView, eye, monkey->GetPosition() + ShotOffset(shot.target), t >= 1.f ? 0.f : .1f);
+        camera->RetargetTemporaryView(mThirdWave.mView, eye, monkey->GetPosition() + toy::kit::cutscene::ShotOffset(shot.target), t >= 1.f ? 0.f : .1f);
     }
     mThirdWave.mCut.Update(dt, *camera, mThirdWave.mView);
 }

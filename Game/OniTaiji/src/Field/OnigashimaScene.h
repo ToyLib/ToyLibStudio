@@ -1,7 +1,7 @@
 #pragma once
 
 #include "FieldScene.h"
-#include "StageShot.h"
+#include "KitCutscene/ShotSequence.h"
 #include "KitEncounter/EnemyWave.h"
 
 namespace onitaiji {
@@ -41,9 +41,7 @@ private:
     int mMasterRun{};
     int mMasterIdle{};
     int mInspectArm{};
-    bool BeginIslandCut();
     toy::kit::cutscene::Cutscene mIslandCut;
-    std::string mCutPhase;
     bool mSpiritReady{};
     bool mMarkReady{};
     float mSpiritPulse{};

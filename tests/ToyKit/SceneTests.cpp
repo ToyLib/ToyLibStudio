@@ -1266,6 +1266,13 @@ void CutsceneLifecycle()
     auto& camera = *app.GetCameraManager();
     toy::CameraManager::ViewID view{};
     cutscene::Cutscene scene;
+    CHECK(scene.BeginPhase("First"));
+    scene.Wait(1.f);
+    CHECK(!scene.BeginPhase("First"));
+    CHECK(!scene.Update(.5f, camera, view));
+    CHECK(scene.BeginPhase("Second") && !scene.Started() && scene.Elapsed() == 0.f);
+    scene.Cancel(camera, view);
+    CHECK(scene.Phase().empty());
     int cues{};
     bool closed{};
     float progress{};

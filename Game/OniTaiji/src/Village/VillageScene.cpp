@@ -641,38 +641,29 @@ void VillageScene::UpdateRun(float dt)
 
 void VillageScene::UnloadScene()
 {
-    mMist.mCut.Reset();
+    auto& camera = *GetApp()->GetCameraManager();
+    mMist.mCut.Cancel(camera, mMist.mView);
     mTremor.mSilence.Reset();
-    mTremor.mCut.Reset();
-    mSecondWave.mCut.Reset();
-    mThirdWave.mCut.Reset();
-    mBoss.mCut.Reset();
-    mInvitation.mCut.Reset();
+    mTremor.mCut.Cancel(camera, mTremor.mView);
+    mSecondWave.mCut.Cancel(camera, mSecondWave.mView);
+    mThirdWave.mCut.Cancel(camera, mThirdWave.mView);
+    mBoss.mCut.Cancel(camera, mBoss.mView);
+    mInvitation.mCut.Cancel(camera, mInvitation.mView);
     mInvitation.mFade.Reset();
-    mTablet.mCut.Reset();
+    mTablet.mCut.Cancel(camera, mTablet.mView);
     mTablet.mClear.Reset();
-    mOath.mCut.Reset();
-    mSearch.mRecovery.Reset();
-    mCrest.mCut.Reset();
-    mNight.mCut.Reset();
-    mUnseal.mCut.Reset();
-    mRun.mRoute.Reset();
+    mOath.mCut.Cancel(camera, mOath.mView);
+    mSearch.mRecovery.Cancel(camera, mSearch.mView);
+    mCrest.mCut.Cancel(camera, mCrest.mView);
+    mNight.mCut.Cancel(camera, mNight.mView);
+    mUnseal.mCut.Cancel(camera, mUnseal.mView);
+    mRun.mRoute.Cancel(camera, mRun.mView);
     mRun.mExplore.Reset();
-    mDeparture.mDawn.Reset();
+    mDeparture.mDawn.Cancel(camera, mDeparture.mView);
     mDeparture.mExit.Reset();
     mReturnCut.Reset();
-    mReturnPhase.clear();
     mSupper.Reset();
     mSupperLine.clear();
-    for (const auto view : {mDeparture.mView, mCrest.mView, mRun.mView, mNight.mView, mUnseal.mView, mOath.mView,
-                            mTablet.mView, mMist.mView, mTremor.mView, mSecondWave.mView,
-                            mThirdWave.mView, mBoss.mView, mInvitation.mView})
-    {
-        if (view)
-        {
-            GetApp()->GetCameraManager()->CancelTemporaryView(view);
-        }
-    }
     FieldScene::UnloadScene();
 }
 

@@ -1,4 +1,4 @@
-#include "../Field/StageShot.h"
+#include "KitCutscene/ShotSequence.h"
 #include "../Audio/CombatSound.h"
 #include "VillageScene.h"
 #include "Camera/OrbitCameraComponent.h"
@@ -26,7 +26,7 @@ void VillageScene::UpdateHisuiArrival(float dt)
     const Vector3 landing(2.f, 0, -9.f);
     const auto& cut = mDirection.cuts.at("Hisui");
     const auto& shot = cut.shots.at(0);
-    const auto eye = ShotOffset(shot.eye);
+    const auto eye = toy::kit::cutscene::ShotOffset(shot.eye);
     const float start = cut.cues.at("Start");
     if (!mSecondWave.mCut.Started())
     {
@@ -62,7 +62,7 @@ void VillageScene::UpdateHisuiArrival(float dt)
     }
     if (mSecondWave.mView)
     {
-        camera->RetargetTemporaryView(mSecondWave.mView, eye, position + ShotOffset(shot.target), t >= 1.f ? 0.f : .1f);
+        camera->RetargetTemporaryView(mSecondWave.mView, eye, position + toy::kit::cutscene::ShotOffset(shot.target), t >= 1.f ? 0.f : .1f);
     }
     mSecondWave.mCut.Update(dt, *camera, mSecondWave.mView);
 }

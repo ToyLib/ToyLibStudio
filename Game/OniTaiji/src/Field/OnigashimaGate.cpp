@@ -1,4 +1,4 @@
-#include "StageShot.h"
+#include "KitCutscene/ShotSequence.h"
 #include "OnigashimaScene.h"
 #include "PeachCommands.h"
 #include "Camera/CameraManager.h"
@@ -153,12 +153,12 @@ void OnigashimaScene::UpdateIslandGate(float dt)
     auto* camera = GetApp()->GetCameraManager();
     auto* mark = PlacedActor("GateMark").Resolve();
     const auto center = mark->GetPosition();
-    if (BeginIslandCut())
+    if (mIslandCut.BeginPhase(Phases().Current()))
     {
         const auto& cut = mDirection.cuts.at("GateOpening");
         const float release = cut.cues.at("Break");
         sound::kResonance.Play(GetApp());
-        StageShot(mIslandCut, cut.shots.at(0), center);
+        toy::kit::cutscene::StageShot(mIslandCut, cut.shots.at(0), center);
         mIslandCut.Tween(release, [this, center](float t)
         {
             const auto spin = Quaternion(Vector3::UnitZ, Math::Pi * t * t);
