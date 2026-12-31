@@ -174,9 +174,9 @@ void VillageScene::BindObjectiveText()
         {
             return "桃太郎「待って、師匠……！」";
         }
-        if (phase == "InvitedToIsland")
+        if (phase == "ActEnd")
         {
-            return "師匠の誘い　鬼ヶ島の門で、師匠と爺さまが待っている";
+            return "";
         }
         if (phase == "RevisitLands")
         {

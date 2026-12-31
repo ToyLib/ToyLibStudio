@@ -80,6 +80,7 @@
     },
     "Village": {
       "routes": [
+        {"event": "Phase.ScreenFinished", "filter": {"phaseId": "ActEnd"}, "target": "Title"},
         {"event": "OniTaiji.GoField", "target": "Field"},
         {"event": "OniTaiji.GoSnow", "target": "Snow"},
         {"event": "OniTaiji.GoMountain", "target": "Mountain"},

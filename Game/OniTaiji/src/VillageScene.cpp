@@ -20,11 +20,7 @@ void VillageScene::DefineWorld()
     if (mProgress->CanRevisit())
     {
         mProgress->ArriveHome();
-        if (mProgress->InvitedToIsland())
-        {
-            SetInitialPhase("InvitedToIsland");
-        }
-        else if (mProgress->ShadowOniDefeated())
+        if (mProgress->ShadowOniDefeated())
         {
             SetInitialPhase("ShadowOniDefeated");
         }
@@ -316,7 +312,7 @@ void VillageScene::ProcessInput(const toy::InputState& input)
         }
         return;
     }
-    if (phase == "ShadowOniDefeated" || phase == "VisionFades" ||
+    if (phase == "ShadowOniDefeated" || phase == "VisionFades" || phase == "ActEnd" ||
         phase == "ThirdWaveCleared" || phase == "SecondWaveCleared" || phase == "FirstWaveCleared" ||
         phase == "AfterSealMemory" || phase == "TabletEcho" || phase == "SealMemory" || phase == "SealMemoryFade")
     {
@@ -425,7 +421,7 @@ void VillageScene::Update(float dt)
         return;
     }
     if (Phases().Current() == "ShadowOniDefeated" || Phases().Current() == "VisionFades" ||
-        Phases().Current() == "InvitedToIsland")
+        Phases().Current() == "ActEnd")
     {
         UpdateInvitation(dt);
         return;

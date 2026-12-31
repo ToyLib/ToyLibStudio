@@ -19,7 +19,7 @@ public:
     bool AllowsPause() const override
     {
         const auto& phase = Phases().Current();
-        return phase != "ShadowOniDefeated" && phase != "VisionFades" &&
+        return phase != "ShadowOniDefeated" && phase != "VisionFades" && phase != "ActEnd" &&
             phase != "ThirdWaveCleared" && phase != "SecondWaveCleared" && phase != "FirstWaveCleared" && !mRecoveryTime && !(phase == "GrandmotherHealed" && mNightView) &&
             phase != "TabletEcho" && phase != "SealMemory" && phase != "SealMemoryFade" && FieldScene::AllowsPause();
     }

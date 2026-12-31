@@ -513,9 +513,13 @@
     "VisionFades": {
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present", "MasterVision": "Present"},
-      "transitions": [{"event": "OniTaiji.VisionGone", "next": "InvitedToIsland"}]
+      "transitions": [{"event": "OniTaiji.VisionGone", "next": "ActEnd"}]
     },
-    "InvitedToIsland": {
+    "ActEnd": {
+      "screen": {
+        "fadeOut": 0.9, "blackout": 0.5, "fadeIn": 0.8, "hold": 2.5,
+        "title": "第二幕　桃の記憶　完", "fontSize": 52, "color": [1.0, 0.96, 0.85]
+      },
       "bgm": {"mode": "Stop"},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present"}

@@ -266,7 +266,7 @@ int main(int argc, char** argv)
                 }
                 if (id == "Village")
                 {
-                    const bool victory = phase == "ShadowOniDefeated" || phase == "VisionFades" || phase == "InvitedToIsland";
+                    const bool victory = phase == "ShadowOniDefeated" || phase == "VisionFades" || phase == "ActEnd";
                     const bool boss = phase == "ThirdWaveCleared" || phase == "VillageWaveBoss" || victory;
                     const bool third = phase.starts_with("VillageWave3") || boss;
                     const bool second = third || phase.starts_with("VillageWave2") || phase == "SecondWaveCleared";
@@ -284,7 +284,6 @@ int main(int argc, char** argv)
                         CHECK(app.Progress().SecondWaveCleared() == (third || phase == "SecondWaveCleared"));
                         CHECK(app.Progress().ThirdWaveCleared() == boss);
                         CHECK(app.Progress().ShadowOniDefeated() == victory);
-                        CHECK(app.Progress().InvitedToIsland() == (phase == "InvitedToIsland"));
                         CHECK((scene->PlacedPrefab("MasterVision").Resolve() != nullptr) ==
                               (phase == "ShadowOniDefeated" || phase == "VisionFades"));
                         CHECK(scene->PlacedPrefab("FallenGrandmother").Resolve());
@@ -1524,8 +1523,7 @@ int main(int argc, char** argv)
                 ready();
                 CHECK(flow.CurrentRegisteredID() == destination);
                 auto* scene = flow.CurrentScene();
-                const auto home = app.Progress().InvitedToIsland() ? "InvitedToIsland" :
-                    app.Progress().ShadowOniDefeated() ? "ShadowOniDefeated" :
+                const auto home = app.Progress().ShadowOniDefeated() ? "ShadowOniDefeated" :
                     app.Progress().ThirdWaveCleared() ? "ThirdWaveCleared" :
                     app.Progress().SecondWaveCleared() ? "SecondWaveCleared" :
                     app.Progress().FirstWaveCleared() ? "FirstWaveCleared" :
@@ -1946,34 +1944,45 @@ int main(int argc, char** argv)
                         }
                     }
                     CHECK(app.Progress().ShadowOniDefeated());
-                    if (!app.Progress().InvitedToIsland())
+                    CHECK(scene->Phases().Current() == "ShadowOniDefeated");
+                    CHECK(ui->IsGamePaused() && !scene->AllowsPause());
+                    auto* vision = scene->PlacedPrefab("MasterVision").Resolve();
+                    CHECK(vision);
+                    auto* skin = vision->GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>();
+                    CHECK(skin && skin->GetOpacity() > .4f && skin->GetOpacity() < .7f);
+                    for (int i = 0; i < 350 && ui->IsGamePaused(); ++i)
                     {
-                        CHECK(scene->Phases().Current() == "ShadowOniDefeated");
-                        CHECK(ui->IsGamePaused() && !scene->AllowsPause());
-                        auto* vision = scene->PlacedPrefab("MasterVision").Resolve();
-                        CHECK(vision);
-                        auto* skin = vision->GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>();
-                        CHECK(skin && skin->GetOpacity() > .4f && skin->GetOpacity() < .7f);
-                        for (int i = 0; i < 350 && ui->IsGamePaused(); ++i)
+                        confirm();
+                    }
+                    step();
+                    CHECK(scene->Phases().Current() == "VisionFades");
+                    for (int i = 0; i < 60 && scene->Phases().Current() == "VisionFades"; ++i)
+                    {
+                        step();
+                    }
+                    CHECK(scene->Phases().Current() == "ActEnd" && !scene->AllowsPause());
+                    step(); // フェーズ変更で退場した演者の破棄を待つ。
+                    CHECK(!scene->PlacedPrefab("MasterVision").Resolve() && enemies().empty());
+                    float cardSeconds{};
+                    for (int i = 0; i < 140 && flow.IsSceneReady() && flow.CurrentScene() == scene; ++i)
+                    {
+                        CHECK(!app.GetAudioSystem()->IsPlaying(toy::MusicLayer::Scene));
+                        for (auto handle : actors->ActorsWith<toy::TextSpriteComponent>())
                         {
-                            confirm();
+                            auto* caption = handle.Resolve()->GetComponent<toy::TextSpriteComponent>();
+                            if (caption->GetText() == "第二幕　桃の記憶　完")
+                            {
+                                const auto scale = app.GetRenderer()->GetUIScaleInfo();
+                                const auto center = caption->GetOwner()->GetPosition();
+                                CHECK(center.x == scale.virtualW * .5f && center.y == scale.virtualH * .5f);
+                                cardSeconds += stepTime;
+                            }
                         }
                         step();
-                        CHECK(scene->Phases().Current() == "VisionFades");
-                        for (int i = 0; i < 60; ++i)
-                        {
-                            step();
-                        }
                     }
-                    CHECK(app.Progress().InvitedToIsland() && scene->Phases().Current() == "InvitedToIsland");
-                    CHECK(!scene->PlacedPrefab("MasterVision").Resolve());
-                    CHECK(enemies().empty());
-                    CHECK(!scene->GetPostEffect().HasPostEffectOverride() && scene->AllowsPause());
-                    CHECK(!scene->PlacedPrefab("YoungMaster").Resolve());
-                    CHECK(!app.GetCameraManager()->HasTemporaryView() && app.Items().Count("Peach") == 3);
-                    CHECK(app.GetTimeOfDaySystem()->GetHour() == 19);
-                    usePower(toy::Button::DPadUp);
-                    CHECK(!app.GetCameraManager()->HasTemporaryView());
+                    CHECK(cardSeconds >= 3.5f);
+                    ready();
+                    CHECK(flow.CurrentRegisteredID() == "Title" && !app.GetCameraManager()->HasTemporaryView());
                 }
                 if (destination != "Village")
                 {
@@ -2076,18 +2085,15 @@ int main(int argc, char** argv)
             }
             else
             {
-                // 四地点の全方向を実際のポーズメニューから巡る。
+                // 村への往復も三つ目の浄化前に確認する。
                 travel(1, "Field");
                 travel(1, "Snow");
-                travel(2, "Mountain");
+                travel(3, "Village");
+                travel(2, "Snow");
                 travel(1, "Field");
                 travel(2, "Mountain");
                 travel(2, "Snow");
                 travel(1, "Field");
-                travel(3, "Village");
-                travel(2, "Snow");
-                travel(3, "Village");
-                travel(3, "Mountain");
                 travel(3, "Village");
             }
         }

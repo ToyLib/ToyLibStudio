@@ -30,12 +30,8 @@ void VillageScene::UpdateInvitation(float dt)
         mProgress->DefeatShadowOni();
         mRetryPhase.clear();
     }
-    if (phase == "InvitedToIsland")
+    if (phase == "ActEnd")
     {
-        if (!mProgress->InvitedToIsland())
-        {
-            mProgress->RecordInvitation();
-        }
         return;
     }
 
@@ -104,11 +100,7 @@ void VillageScene::UpdateInvitation(float dt)
     skin->SetOpacity((fade ? 1.f - alpha : alpha) * (.56f + .035f * std::sin(elapsed * 8.f)));
     if (fade && elapsed >= 2.f)
     {
-        if (mNightView)
-        {
-            camera->CancelTemporaryView(mNightView);
-            mNightView = 0;
-        }
+        // 暗転中も幻影の消えた場所を映し、シーン終了時に視点を解放する。
         EmitSignal("OniTaiji.VisionGone");
     }
 }
