@@ -50,8 +50,12 @@ public:
     bool FirstWaveCleared() const { return mFirstWaveCleared; }
     void ClearFirstWave() { mFirstWaveCleared = true; }
 
+    bool SecondWaveCleared() const { return mSecondWaveCleared; }
+    void ClearSecondWave() { mSecondWaveCleared = true; }
+
     void Clear()
     {
+        mSecondWaveCleared = false;
         mFirstWaveCleared = false;
         mSawSealMemory = false;
         mVillageClues.clear();
@@ -70,6 +74,7 @@ private:
     std::set<std::string> mVillageClues{};
     bool mGrandmotherFound{};
     bool mGrandmotherHealed{};
+    bool mSecondWaveCleared{};
     bool mFirstWaveCleared{};
     bool mSawSealMemory{};
     bool mReturningHome{};

@@ -19,7 +19,7 @@ public:
     bool AllowsPause() const override
     {
         const auto& phase = Phases().Current();
-        return !mRecoveryTime && !(phase == "GrandmotherHealed" && mNightView) &&
+        return phase != "FirstWaveCleared" && !mRecoveryTime && !(phase == "GrandmotherHealed" && mNightView) &&
             phase != "TabletEcho" && phase != "SealMemory" && phase != "SealMemoryFade" && FieldScene::AllowsPause();
     }
     void Update(float dt) override;
@@ -36,6 +36,16 @@ private:
     void RestoreVillage();
     void RestoreSilentVillage();
     void PrepareFirstWave();
+    void UpdateHisuiArrival(float dt);
+    void UpdateSecondWave();
+    bool RevealPack() override;
+    static constexpr float kPackRadius{4.5f};
+    Vector3 PackCenter() const;
+    std::function<void()> mJoinHisui;
+    float mFlightTime{};
+    int mGlideClip{}, mLandClip{}, mBirdIdle{};
+    toy::ActorHandle mPackMist;
+    bool mSecondReady{};
     void LimitToApproach(toy::kit::Prefab& actor);
     bool mWaveReady{};
     bool NearGrandmother();

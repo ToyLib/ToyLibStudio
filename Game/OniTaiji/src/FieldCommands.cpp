@@ -212,6 +212,10 @@ void FieldScene::UpdateCommandBar()
             firstPower = 1;
             powers = std::span{mCooldowns}.subspan<1, 1>();
         }
+        else if (Phases().Current().starts_with("VillageWave2"))
+        {
+            powers = std::span{mCooldowns}.first<2>();
+        }
         else if (CanUsePeaches())
         {
             powers = mCooldowns;

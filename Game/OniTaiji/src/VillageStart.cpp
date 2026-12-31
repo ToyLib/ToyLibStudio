@@ -14,7 +14,8 @@ constexpr std::string_view kStory[]{
     "FourOaths", "OathBreak", "AfterOath", "PromiseKept", "ShadowWarning", "ShadowBattle",
     "PeachLesson", "PeachPowers", "SealPurified", "BlackTablet", "TabletMemory", "EldersSilent",
     "PillarRises", "IslandSeal", "SealRevealed", "RevisitLands", "SilentVillage", "GrandmotherFound", "GrandmotherHealed",
-    "TabletEcho", "SealMemory", "SealMemoryFade", "AfterSealMemory", "VillageWave1", "FirstWaveCleared"
+    "TabletEcho", "SealMemory", "SealMemoryFade", "AfterSealMemory", "VillageWave1", "FirstWaveCleared",
+    "VillageWave2WestMist", "VillageWave2West", "VillageWave2EastMist", "VillageWave2East", "SecondWaveCleared"
 };
 
 bool Reached(std::string_view phase, std::string_view checkpoint)
@@ -34,7 +35,11 @@ void VillageScene::PreparePhaseStart(const std::string& phase)
         {
             mProgress->Purify(guardian.id);
         }
-        if (phase == "FirstWaveCleared")
+        if (phase == "SecondWaveCleared")
+        {
+            mProgress->ClearSecondWave();
+        }
+        if (Reached(phase, "FirstWaveCleared"))
         {
             mProgress->ClearFirstWave();
         }

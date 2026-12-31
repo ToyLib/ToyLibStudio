@@ -70,6 +70,7 @@ protected:
     bool mDirectStart{};
     bool PrepareSeal();
     virtual void OnSealPurified();
+    virtual bool RevealPack() { return false; }
     std::array<float, 3> mCooldowns{};
     float mRevealTime{};
     float mHintTime{};

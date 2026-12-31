@@ -443,6 +443,36 @@
       ]
     },
     "FirstWaveCleared": {
+      "time": {"hour": 19, "minute": 0},
+      "npcs": {"FallenGrandmother": "Present", "FlyingHisui": "Present"},
+      "events": [{"trigger": "PhaseStart", "scenario": "HisuiArrives", "delay": 4.2}],
+      "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "HisuiArrives"}, "next": "VillageWave2WestMist"}]
+    },
+    "VillageWave2WestMist": {
+      "time": {"hour": 19, "minute": 0},
+      "npcs": {"FallenGrandmother": "Present"},
+      "transitions": [{"event": "OniTaiji.PackRevealed", "next": "VillageWave2West"}]
+    },
+    "VillageWave2West": {
+      "time": {"hour": 19, "minute": 0},
+      "npcs": {"FallenGrandmother": "Present"},
+      "spawners": {"WestShadows": "Once"},
+      "transitions": [{"event": "Character.Died", "filter": {"role": "Enemy"}, "spawner": "WestShadows",
+        "objective": "WestShadows", "next": "VillageWave2EastMist"}]
+    },
+    "VillageWave2EastMist": {
+      "time": {"hour": 19, "minute": 0},
+      "npcs": {"FallenGrandmother": "Present"},
+      "transitions": [{"event": "OniTaiji.PackRevealed", "next": "VillageWave2East"}]
+    },
+    "VillageWave2East": {
+      "time": {"hour": 19, "minute": 0},
+      "npcs": {"FallenGrandmother": "Present"},
+      "spawners": {"EastShadows": "Once"},
+      "transitions": [{"event": "Character.Died", "filter": {"role": "Enemy"}, "spawner": "EastShadows",
+        "objective": "EastShadows", "next": "SecondWaveCleared"}]
+    },
+    "SecondWaveCleared": {
       "bgm": {"mode": "Stop"},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present"}

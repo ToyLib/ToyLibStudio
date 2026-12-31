@@ -1,5 +1,6 @@
 {
   "events": [
+    { "name": "OniTaiji.PackRevealed", "description": "雪原の桃で潜む影の獣を発見した", "scope": "Phase" },
     { "name": "OniTaiji.TabletResonated", "description": "雪原の桃が黒い木札の記憶を映した", "scope": "Phase" },
     { "name": "OniTaiji.Tremor", "description": "木札を巡る沈黙を地鳴りが破った", "scope": "Phase" },
     { "name": "OniTaiji.PillarSeen", "description": "鬼ヶ島の方角に黒い柱を見た", "scope": "Phase" },

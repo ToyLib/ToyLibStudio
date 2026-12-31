@@ -1,0 +1,10 @@
+{
+  "eventID": "HisuiArrives",
+  "start": "wing",
+  "nodes": [
+    {"id": "wing", "speaker": "翡翠", "text": "桃太郎、まだ剣をしまわないで！\n上から見たら、足跡だけが村に入ってきてたの。", "next": "prints"},
+    {"id": "prints", "speaker": "桃太郎", "text": "翡翠！　……ほんとだ。風が吹いても、\nあそこの黒い霧だけ、動かない。", "next": "peach"},
+    {"id": "peach", "speaker": "翡翠", "text": "霧に近づいて、雪原の桃をかざしてみて。\n姿を隠せても、そこを歩いた記憶までは消せないわ。", "next": "join"},
+    {"id": "join", "speaker": "翡翠", "text": "参道の両側にいるわ。姿が見えたら、\nわたしも犬丸と一緒に飛び込むからね！"}
+  ]
+}

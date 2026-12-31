@@ -20,7 +20,11 @@ void VillageScene::DefineWorld()
     if (mProgress->CanRevisit())
     {
         mProgress->ArriveHome();
-        if (mProgress->FirstWaveCleared())
+        if (mProgress->SecondWaveCleared())
+        {
+            SetInitialPhase("SecondWaveCleared");
+        }
+        else if (mProgress->FirstWaveCleared())
         {
             SetInitialPhase("FirstWaveCleared");
         }
@@ -43,6 +47,12 @@ void VillageScene::DefineWorld()
         RegisterCast(role);
     }
     RegisterCast("Grandmother", {}, "FallenGrandmother");
+    RegisterCast("HisuiCompanion", [this](const toy::kit::MotionDesc& motions)
+    {
+        mGlideClip = motions.custom.at("glide");
+        mLandClip = motions.custom.at("land");
+        mBirdIdle = motions.idle;
+    }, "FlyingHisui");
     RegisterCast(kDog, [this](const toy::kit::MotionDesc& motions)
     {
         mBarkClip = motions.custom.at("bark");
@@ -50,7 +60,7 @@ void VillageScene::DefineWorld()
     }, "VillageDog");
     OnEnemySpawned("ShadowBeast", [this](toy::kit::Character& beast)
     {
-        if (Phases().Current() == "VillageWave1")
+        if (Phases().Current() == "VillageWave1" || Phases().Current().starts_with("VillageWave2"))
         {
             LimitToApproach(beast);
             PlayParticle("ShadowBurst", beast.GetPosition());
@@ -74,6 +84,21 @@ void VillageScene::DefineWorld()
     });
     SetPhaseScenarioPlayer([this](const std::string& scenario)
     {
+        if (scenario == "HisuiArrives")
+        {
+            if (mNightView)
+            {
+                GetApp()->GetCameraManager()->CancelTemporaryView(mNightView);
+                mNightView = 0;
+            }
+            if (!mPlayer || !Dialogue() || !Dialogue()->Play(scenario, {"Momotaro", mPlayer->GetTargetHandle()},
+                {"FlyingHisui", PlacedPrefab("FlyingHisui")}, {}, {.sideDistance = 6.f, .eyeHeight = 2.8f}))
+            {
+                toy::LogError("Village: cannot play HisuiArrives");
+                RequestChange("Title");
+            }
+            return;
+        }
         if (scenario == "VillageAmbush")
         {
             const auto dog = PlacedPrefab("VillageGuard");
@@ -138,6 +163,17 @@ void VillageScene::DefineWorld()
 
 void VillageScene::OnLayoutLoaded()
 {
+    const auto bird = Companions().find("HisuiCompanion");
+    if (bird == Companions().end())
+    {
+        toy::LogError("Village: missing Hisui companion");
+        RequestChange("Title");
+        return;
+    }
+    RegisterCompanion("HisuiCompanion", [this, spawn = bird->second](const toy::kit::PlacementDesc& item)
+    {
+        mJoinHisui = [spawn, item]() { spawn(item); };
+    });
     // 同じ犬丸の定義から、演者が退場した後にだけ戦闘用の仲間を生成する。
     const auto it = Companions().find(kDog);
     if (it == Companions().end())
@@ -218,7 +254,7 @@ void VillageScene::ProcessInput(const toy::InputState& input)
         }
         return;
     }
-    if (phase == "AfterSealMemory" || phase == "TabletEcho" || phase == "SealMemory" || phase == "SealMemoryFade")
+    if (phase == "FirstWaveCleared" || phase == "AfterSealMemory" || phase == "TabletEcho" || phase == "SealMemory" || phase == "SealMemoryFade")
     {
         ProcessPlayerInput({}, false);
         return;
@@ -314,17 +350,14 @@ void VillageScene::Update(float dt)
         PrepareFirstWave();
         return;
     }
-    if (Phases().Current() == "FirstWaveCleared" && !mProgress->FirstWaveCleared())
+    if (Phases().Current() == "FirstWaveCleared")
     {
-        for (const auto& member : PartyMembers())
-        {
-            if (auto* actor = member.Resolve())
-            {
-                ConstrainToPlayArea(*actor);
-            }
-        }
-        mProgress->ClearFirstWave();
-        mRetryPhase.clear();
+        UpdateHisuiArrival(dt);
+        return;
+    }
+    if (Phases().Current().starts_with("VillageWave2") || Phases().Current() == "SecondWaveCleared")
+    {
+        UpdateSecondWave();
         return;
     }
     if (Phases().Current() == "AfterSealMemory" && mNightView)

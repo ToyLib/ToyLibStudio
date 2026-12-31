@@ -120,7 +120,32 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "FirstWaveCleared")
         {
-            return "第一波を撃退した！　祠のお婆さんは無事だ";
+            return "第一波を撃退した！　空から羽ばたく音が……";
+        }
+        if (phase.starts_with("VillageWave2"))
+        {
+            const bool east = phase.starts_with("VillageWave2East");
+            const auto* group = east ? "EastShadows" : "WestShadows";
+            const auto it = goals.find(group);
+            const int count = (east ? 2 : 0) + (it == goals.end() ? 0 : it->second.current);
+            const auto title = "村防衛戦　第二波　" + std::to_string(count) + " / 4　";
+            if (mHintTime > 0.f)
+            {
+                return title + mPeachHint;
+            }
+            if (phase.ends_with("Mist"))
+            {
+                if (mPlayer && toy::kit::NearXZ(mPlayer->GetPosition(), PackCenter(), kPackRadius))
+                {
+                    return title + "L2＋↑　雪原の桃で影を映そう";
+                }
+                return title + (east ? "参道の奥の霧" : "祠寄りの霧") + "に近づこう";
+            }
+            return title + "犬丸と翡翠と一緒に影の獣を倒そう";
+        }
+        if (phase == "SecondWaveCleared")
+        {
+            return "第二波を撃退した！　参道の黒い霧が晴れた";
         }
         if (phase == "RevisitLands")
         {

@@ -152,7 +152,8 @@ bool FieldScene::CanUsePeaches()
 {
     const auto& phase = Phases().Current();
     return mPlayer && !mPlayer->IsDefeated() && mProgress->PeachPowersUnlocked() &&
-        (phase == "PeachPowers" || phase == "SealPurified" || phase == "VillageWave1" || (mGuardian && phase == "Revisit"));
+        (phase == "PeachPowers" || phase == "SealPurified" || phase == "VillageWave1" ||
+         phase.starts_with("VillageWave2") || (mGuardian && phase == "Revisit"));
 }
 
 void FieldScene::OnSealPurified()
@@ -347,6 +348,13 @@ void FieldScene::UsePeach(const toy::InputState& input)
             return;
         }
         mPeachHint = "草原の桃がみんなの傷を癒した";
+    }
+    else if (Phases().Current().starts_with("VillageWave2"))
+    {
+        if (*key != toy::Button::DPadUp || !RevealPack())
+        {
+            return;
+        }
     }
     else if (Phases().Current() == "SealPurified" || (mGuardian && mProgress->IsPurified(mGuardian->id)))
     {
