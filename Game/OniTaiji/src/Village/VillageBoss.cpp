@@ -1,4 +1,4 @@
-#include "CombatSound.h"
+#include "../Audio/CombatSound.h"
 #include "VillageScene.h"
 #include "Camera/OrbitCameraComponent.h"
 #include "Engine/Core/Application.h"
@@ -24,7 +24,7 @@ void VillageScene::UpdateShadowOni(float dt)
 {
     const auto& phase = Phases().Current();
     const Vector3 center(0, 0, -2);
-    if (!mBossReady)
+    if (!mBoss.mBossReady)
     {
         JoinDefenders();
         RestoreDefenders();
@@ -46,7 +46,7 @@ void VillageScene::UpdateShadowOni(float dt)
         {
             orbit->InheritView(Vector3(-1.f, 14.f, -21.f), Vector3(0, 3.f, -6.f));
         }
-        mBossReady = true;
+        mBoss.mBossReady = true;
     }
     if (phase != "ThirdWaveCleared")
     {
@@ -59,30 +59,30 @@ void VillageScene::UpdateShadowOni(float dt)
     }
     auto* camera = GetApp()->GetCameraManager();
     const Vector3 eye(0.f, 2.1f, -10.5f);
-    if (mOniTime == 0.f)
+    if (mBoss.mOniTime == 0.f)
     {
         DressShadowOni(*oni);
         oni->SetCollisionEnabled(false);
         toy::kit::FaceTowardPointXZ(*oni, mPlayer->GetPosition());
         PlayParticle("ShadowWave", center);
         PlayIslandRumble();
-        mNightView = camera->BeginTemporaryView(eye, center, .45f);
+        mBoss.mView = camera->BeginTemporaryView(eye, center, .45f);
     }
     constexpr float kRoarTime{2.1f};
-    if (mOniTime < kRoarTime && mOniTime + dt >= kRoarTime)
+    if (mBoss.mOniTime < kRoarTime && mBoss.mOniTime + dt >= kRoarTime)
     {
         sound::kRoar.Play(GetApp());
     }
-    mOniTime += dt;
-    const float t = std::clamp((mOniTime - .55f) / 2.1f, 0.f, 1.f);
+    mBoss.mOniTime += dt;
+    const float t = std::clamp((mBoss.mOniTime - .55f) / 2.1f, 0.f, 1.f);
     const float rise = t * t * (3.f - 2.f * t);
     oni->SetPosition(center + Vector3(0, -9.f * (1.f - rise), 0));
-    if (mNightView)
+    if (mBoss.mView)
     {
-        const float shake = .13f * std::sin(49.f * mOniTime) * (1.f - rise);
-        camera->RetargetTemporaryView(mNightView, eye + Vector3(0, shake, 0),
+        const float shake = .13f * std::sin(49.f * mBoss.mOniTime) * (1.f - rise);
+        camera->RetargetTemporaryView(mBoss.mView, eye + Vector3(0, shake, 0),
                                       center + Vector3(0, 4.f * rise, 0), .08f);
-        camera->UpdateTemporaryView(mNightView, dt);
+        camera->UpdateTemporaryView(mBoss.mView, dt);
     }
 }
 

@@ -1,5 +1,5 @@
 #pragma once
-#include "CombatSound.h"
+#include "Audio/CombatSound.h"
 #include "KitCharacter/Combat/AttackPath.h"
 #include "KitGameplay/Cooldown.h"
 #include "KitCharacter/Module/CharacterRegistry.h"

@@ -77,10 +77,10 @@ void VillageScene::RestoreVillage()
     {
         toy::kit::FaceTowardPointXZ(*mPlayer, Vector3(0, 0, 3));
     }
-    mGuardPosition = spot->position;
+    mDefense.mGuardPosition = spot->position;
     if (auto* dog = PlacedPrefab(kDog).Resolve())
     {
-        dog->SetPosition(reached("AfterOath") ? mGuardPosition : approach->position + Vector3(3, 0, 0));
+        dog->SetPosition(reached("AfterOath") ? mDefense.mGuardPosition : approach->position + Vector3(3, 0, 0));
         toy::kit::FaceTowardPointXZ(*dog, mPlayer->GetPosition());
     }
     const bool opened = reached("Stele");
@@ -113,7 +113,7 @@ void VillageScene::RestoreVillage()
     {
         if (reached("PeachLesson"))
         {
-            ++mBeastCount;
+            ++mDefense.mBeastCount;
         }
         JoinBattle();
     }

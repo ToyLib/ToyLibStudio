@@ -1,4 +1,4 @@
-#include "EventSound.h"
+#include "../Audio/EventSound.h"
 #include "VillageScene.h"
 #include "Camera/OrbitCameraComponent.h"
 #include "Engine/Core/Application.h"
@@ -34,7 +34,7 @@ void VillageScene::RestoreSilentVillage()
 {
     auto* granny = dynamic_cast<toy::kit::Character*>(PlacedPrefab("FallenGrandmother").Resolve());
     const auto* shrine = FindMarker("FindGrandmother");
-    if (!granny || !mJoinBattle || !mPlayer || !shrine)
+    if (!granny || !mDefense.mJoinBattle || !mPlayer || !shrine)
     {
         toy::LogError("Village: missing search cast");
         RequestChange("Title");
@@ -83,10 +83,10 @@ void VillageScene::RestoreSilentVillage()
         const auto origin = mPlayer->GetPosition();
         camera->InheritView(origin + Vector3(0, 7.f, 9.f), origin + Vector3(0, 1.f, -2.f));
     }
-    mGuardPosition = mProgress->GrandmotherFound()
+    mDefense.mGuardPosition = mProgress->GrandmotherFound()
         ? shrine->position + Vector3(3.2f, 0, .4f)
         : mPlayer->GetPosition() + Vector3(2.f, 0, 0);
-    auto join = std::move(mJoinBattle);
+    auto join = std::move(mDefense.mJoinBattle);
     join();
 
     for (std::size_t i = 0; i < kClues.size(); ++i)
@@ -152,7 +152,7 @@ void VillageScene::RestoreSilentVillage()
         }
         auto* glow = CreateActor<toy::Actor>();
         glow->SetPosition(pos + Vector3(0, i == 2 ? 2.9f : .85f, 0));
-        mClueLights[i] = glow->GetHandle();
+        mSearch.mClueLights[i] = glow->GetHandle();
         auto* spark = glow->CreateComponent<toy::PrimitiveComponent>();
         spark->SetSphere(.085f);
         spark->SetDrawMode(toy::PrimitiveDrawMode::Unlit);
@@ -221,7 +221,7 @@ void VillageScene::InspectClue(std::size_t index)
         companion->SetPosition(focus + Vector3(3.2f, 0, .4f));
         FrameGrandmother();
     }
-    if (auto* glow = mClueLights[index].Resolve())
+    if (auto* glow = mSearch.mClueLights[index].Resolve())
     {
         glow->GetComponent<toy::PrimitiveComponent>()->SetVisible(false);
         glow->GetComponent<toy::PointLightComponent>()->SetEnabled(false);
@@ -236,9 +236,9 @@ void VillageScene::InspectClue(std::size_t index)
         {
             mProgress->Inspect(kClues[index].id);
         }
-        for (std::size_t i = 0; i < mClueLights.size(); ++i)
+        for (std::size_t i = 0; i < mSearch.mClueLights.size(); ++i)
         {
-            if (auto* glow = mClueLights[i].Resolve(); glow && (found || i == index))
+            if (auto* glow = mSearch.mClueLights[i].Resolve(); glow && (found || i == index))
             {
                 glow->DestroyActor();
             }
@@ -275,7 +275,7 @@ void VillageScene::BeginRecovery()
     FrameGrandmother();
     sound::kLife.Play(GetApp());
     PlayParticle("PeachLife", center + Vector3(0, .5f, 0));
-    mRecoveryTime = 0.f;
+    mSearch.mRecoveryTime = 0.f;
 }
 
 void VillageScene::UpdateRecovery(float dt)
@@ -284,13 +284,13 @@ void VillageScene::UpdateRecovery(float dt)
     auto* granny = handle.Resolve();
     if (!granny)
     {
-        mRecoveryTime.reset();
+        mSearch.mRecoveryTime.reset();
         return;
     }
-    *mRecoveryTime += dt;
+    *mSearch.mRecoveryTime += dt;
     const auto center = FindMarker("FindGrandmother")->position;
     // 光が広がった後、頭の位置が飛ばないよう足元も動かして身を起こす。
-    const float t = std::clamp((*mRecoveryTime - .55f) / 1.1f, 0.f, 1.f);
+    const float t = std::clamp((*mSearch.mRecoveryTime - .55f) / 1.1f, 0.f, 1.f);
     const float angle = 1.57f * (1.f - t * t * (3.f - 2.f * t));
     granny->SetPosition(center + Vector3(-std::sin(angle), .52f * std::sin(angle), 0));
     granny->SetRotation(Quaternion(Vector3::UnitZ, -angle));
@@ -298,7 +298,7 @@ void VillageScene::UpdateRecovery(float dt)
     {
         return;
     }
-    mRecoveryTime.reset();
+    mSearch.mRecoveryTime.reset();
     toy::kit::FaceTowardPointXZ(*granny, mPlayer->GetPosition());
     if (!Dialogue()->Play("GrandmotherAwakens", {"Momotaro", mPlayer->GetTargetHandle()},
                           {"FallenGrandmother", handle}, [this]() { mProgress->HealGrandmother(); },

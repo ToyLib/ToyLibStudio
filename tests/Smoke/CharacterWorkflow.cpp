@@ -21,7 +21,7 @@
 #include "../../ToyKitGear/Apps/CharacterDesigner/Project.h"
 #include "../../ToyKitGear/Apps/CharacterDesigner/ParametersPanel.h"
 #include "../../ToyKitGear/Apps/CharacterDesigner/RuntimePreview.h"
-#include "../../Game/OniTaiji/src/FieldScene.h"
+#include "../../Game/OniTaiji/src/Field/FieldScene.h"
 #include "KitCharacter/Combat/Health.h"
 #include "../../Game/StarRelay/Scenes/RunScene.h"
 #include "../../Game/StarRelay/Scenes/SceneChecks.h"

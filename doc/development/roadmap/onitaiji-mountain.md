@@ -19,7 +19,7 @@
 
 ## Phase 1　山道と山頂を歩けるようにする
 
-- Game/OniTaiji/KitGear/Scenes/Mountain に Layout、Environment、Audio、HUD、Phases を作る。[FieldScene](../../../Game/OniTaiji/src/FieldScene.h) の生成、カメラ、道具、魔法と共有所持品を使う。開発用にシーンを単独起動し、接続が完成するまで雪原から鬼ヶ島への現行経路を保つ。
+- Game/OniTaiji/KitGear/Scenes/Mountain に Layout、Environment、Audio、HUD、Phases を作る。[FieldScene](../../../Game/OniTaiji/src/Field/FieldScene.h) の生成、カメラ、道具、魔法と共有所持品を使う。開発用にシーンを単独起動し、接続が完成するまで雪原から鬼ヶ島への現行経路を保つ。
 - 山岳専用の完成地形は未配置。[地形定義例](../../../Game/OniTaiji/KitGear/Terrain/Field.terrain.json) を参考に独立した高さマップを試作し、実行時の接地・描画を確認する。既存の草原と雪原の地形ファイルは変更しない。
 - 登山口、折り返し、峠、広場を一続きにする。Tree、Brick、Campfire を目印と境界に使い、登り坂の先から次の火が見えるようにする。広場は直径30を仮値とし、外周からのカメラ距離とノックバック分を確保する。落下死は導入しない。
 
@@ -35,7 +35,7 @@
 | MidBoss | 通常敵は ExitStage、師匠の会話を停止。SarukichiBoss を Once、出現地点1か所、上限1体で生成 | 今回の猿吉の撃破で MasterEvent |
 | MasterEvent | 通常敵と中ボスの生成を停止。Master に MountainMasterTalk を割り当てる | 進路を選ぶまで維持 |
 
-- 通常敵の退場や同時撃破で勝利しないようにする。発行元の絞り込みが定義だけで足りない場合は、[鬼ヶ島](../../../Game/OniTaiji/src/OnigashimaScene.h) と同じく OnEnemySpawned で個体 ID を控え、定義 ID と両方が一致したときだけ専用イベントを発行する。
+- 通常敵の退場や同時撃破で勝利しないようにする。発行元の絞り込みが定義だけで足りない場合は、[鬼ヶ島](../../../Game/OniTaiji/src/Field/OnigashimaScene.h) と同じく OnEnemySpawned で個体 ID を控え、定義 ID と両方が一致したときだけ専用イベントを発行する。
 - 敗北とプレイヤー生成失敗は雪原と同じくタイトルへ戻す。相打ちは敗北優先。猿吉が生成できない場合はタイトルへ戻れる案内を出す。中ボス専用の再挑戦や大型ボス用の複数部位判定は初版の対象外。
 
 **完了条件**　開戦を見送ってから再度選択できる。開始通知を重ねても猿吉は1体。通常敵の再出現、他の敵の死亡による進行、師匠の重複がない。勝利、敗北、相打ち、生成失敗を個別に確認する。

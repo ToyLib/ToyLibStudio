@@ -74,7 +74,7 @@ game_entry::ProjectData::Mount(*GetAssetManager(), "Game/OniTaiji");
 
 プレイヤーを先に作る理由は、NPC の追従・逃走先や敵の反撃先の候補として 登録済みの本体を渡すため。[SceneCharacters](../../ToyKit/src/KitScene/SceneCharacters.cpp) がこの受け渡しを担当する。
 
-[ToyKit の自動登録処理](../../ToyKit/src/KitScene/SceneCharacters.cpp) は KitGear/Characters を調べ、Role に応じた生成関数を登録する。メッシュは生成時に読み込む。[雪原](../../Game/OniTaiji/src/FieldScene.cpp) でも同じ候補を使い、配置は [Snow/Layout.json](../../Game/OniTaiji/KitGear/Scenes/Snow/Layout.json) に分けて保存する。
+[ToyKit の自動登録処理](../../ToyKit/src/KitScene/SceneCharacters.cpp) は KitGear/Characters を調べ、Role に応じた生成関数を登録する。メッシュは生成時に読み込む。[雪原](../../Game/OniTaiji/src/Field/FieldScene.cpp) でも同じ候補を使い、配置は [Snow/Layout.json](../../Game/OniTaiji/KitGear/Scenes/Snow/Layout.json) に分けて保存する。
 
 ## 3. Cactoro が1体出現するまで
 
@@ -129,7 +129,7 @@ Field と Battle の Lua が入力を解釈する。剣、火球、回復の処�
 
 ## 6. 生成した後の入力と更新
 
-[FieldScene](../../Game/OniTaiji/src/FieldScene.cpp) が `SpawnLayoutPlayer` を呼び、ToyKit が入力と更新を担当する。
+[FieldScene](../../Game/OniTaiji/src/Field/FieldScene.cpp) が `SpawnLayoutPlayer` を呼び、ToyKit が入力と更新を担当する。
 
 - CharacterRuntime が現在の Lua Behavior に入力を渡し、移動時に ToyKit.Move を要求する。
 - `IScene::Tick` はプレイヤー、シーンの `Update(dt)`、NPC、仲間、敵グループの順で更新する。

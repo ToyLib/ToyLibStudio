@@ -1,4 +1,4 @@
-#include "PeachCommands.h"
+#include "../Field/PeachCommands.h"
 #include "VillageScene.h"
 #include "Utils/Log.h"
 #include "KitGameplay/MovementUtil.h"
@@ -58,7 +58,7 @@ void VillageScene::BindObjectiveText()
         const auto& goals = Phases().Objectives();
         if (phase == "BlackTablet")
         {
-            if (mNightView)
+            if (mTablet.mView)
             {
                 return "黒い木札の割れ目に、金色の紋が……。";
             }
@@ -78,7 +78,7 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "PillarRises")
         {
-            return mTremorTime < 3.f ? "ゴゴゴゴ……！" : "山の向こうから、黒い光が立ち昇る。";
+            return mTremor.mElapsed < 3.f ? "ゴゴゴゴ……！" : "山の向こうから、黒い光が立ち昇る。";
         }
         if (phase == "IslandSeal")
         {
@@ -94,7 +94,7 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "GrandmotherFound")
         {
-            if (mRecoveryTime)
+            if (mSearch.mRecoveryTime)
             {
                 return "草原の桃の光が、お婆さんを包んでいく……";
             }
@@ -102,7 +102,7 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "GrandmotherHealed")
         {
-            return mNightView ? "黒い木札のひびから、青い光がこぼれる……" :
+            return mTablet.mView ? "黒い木札のひびから、青い光がこぼれる……" :
                 "師匠とお爺さんは鬼ヶ島へ　L2＋↑　雪原の桃で黒い木札の記憶を映そう";
         }
         if (phase == "TabletEcho" || phase == "SealMemory" || phase == "SealMemoryFade")
@@ -198,11 +198,11 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "OldFriends")
         {
-            if (mNightTime >= 9.f)
+            if (mNight.mElapsed >= 9.f)
             {
                 return "……祠の紋が、桃の光に応えている。";
             }
-            if (mNightTime >= 4.f)
+            if (mNight.mElapsed >= 4.f)
             {
                 return "桃太郎「袋の中が、あったかい……！」";
             }
@@ -210,7 +210,7 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "Unseal")
         {
-            return mUnsealTime < kSealBreak ? "三つの桃の光が、ひとつの紋に重なる……。"
+            return mUnseal.mElapsed < kSealBreak ? "三つの桃の光が、ひとつの紋に重なる……。"
                                             : "封印が解け、石段の奥から古い石碑がせり上がる。";
         }
         if (phase == "AfterOath")
@@ -225,7 +225,7 @@ void VillageScene::BindObjectiveText()
             }
             if (phase == "SealPurified")
             {
-                return mBeast.Resolve() && !mBeast.Resolve()->IsDefeated()
+                return mDefense.mBeast.Resolve() && !mDefense.mBeast.Resolve()->IsDefeated()
                     ? "お婆さん「もう影は蘇らんよ。今じゃ、桃太郎！」" : "犬丸「もう、あの影の匂いはしないよ！」";
             }
             if (mRevealTime > 0.f)
@@ -237,16 +237,16 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "ShadowBattle" || phase == "PeachLesson")
         {
-            if (mBeastCount > 0 && (!mBeast.Resolve() || mBeast.Resolve()->IsDefeated()))
+            if (mDefense.mBeastCount > 0 && (!mDefense.mBeast.Resolve() || mDefense.mBeast.Resolve()->IsDefeated()))
             {
                 return "……倒したはずの影が、また霧の中に集まっていく。";
             }
-            return mBeastCount > 1 ? "犬丸「また出てきた！　桃太郎、あの霧からだ！」"
+            return mDefense.mBeastCount > 1 ? "犬丸「また出てきた！　桃太郎、あの霧からだ！」"
                                    : "犬丸と影の獣を倒そう　L2＋B 剣攻撃　L2＋Y 火球";
         }
         if (phase == "PromiseKept")
         {
-            if (mMistTime >= 3.f)
+            if (mMist.mElapsed >= 3.f)
             {
                 return "祠から黒い霧があふれ、石灯籠の火が消えていく……。";
             }

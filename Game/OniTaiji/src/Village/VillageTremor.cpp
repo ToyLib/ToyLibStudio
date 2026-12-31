@@ -1,5 +1,5 @@
 #include "VillageScene.h"
-#include "EventSound.h"
+#include "../Audio/EventSound.h"
 #include "KitGameplay/MovementUtil.h"
 #include "Graphics/Mesh/PrimitiveComponent.h"
 #include "Utils/Log.h"
@@ -23,11 +23,11 @@ void VillageScene::ShowPillar(float rise)
         RequestChange("Title");
         return;
     }
-    auto* pillar = mPillar.Resolve();
+    auto* pillar = mTremor.mPillar.Resolve();
     if (!pillar)
     {
         pillar = CreateActor<toy::Actor>();
-        mPillar = pillar->GetHandle();
+        mTremor.mPillar = pillar->GetHandle();
         // 山の稜線から黒い芯を立て、左右に紫の光を走らせる。
         auto shaft = [pillar](float x, float radius, float height, Vector3 color)
         {
@@ -61,13 +61,13 @@ void VillageScene::UpdateTremor(float dt)
         return;
     }
     auto* camera = GetApp()->GetCameraManager();
-    const auto previous = mTremorTime;
-    mTremorTime += dt;
-    const float t = mTremorTime;
-    if (!mNightView)
+    const auto previous = mTremor.mElapsed;
+    mTremor.mElapsed += dt;
+    const float t = mTremor.mElapsed;
+    if (!mTremor.mView)
     {
-        mNightView = camera->BeginTemporaryView(Vector3(0, 4, 9), approach->position, .55f);
-        if (!mNightView)
+        mTremor.mView = camera->BeginTemporaryView(Vector3(0, 4, 9), approach->position, .55f);
+        if (!mTremor.mView)
         {
             RequestChange("Title");
             return;
@@ -89,7 +89,7 @@ void VillageScene::UpdateTremor(float dt)
     {
         const Vector3 start(0, 4, 9);
         const auto target = island->position + Vector3(0, 8.f + 10.f * rise, 0);
-        camera->RetargetTemporaryView(mNightView, start + (eye->position - start) * pan + offset,
+        camera->RetargetTemporaryView(mTremor.mView, start + (eye->position - start) * pan + offset,
                                       approach->position + (target - approach->position) * pan, 0.f);
     }
     if (rise > 0.f)
@@ -106,11 +106,11 @@ void VillageScene::UpdateTremor(float dt)
         mPlayer->SetPosition(approach->position);
         toy::kit::FaceTowardPointXZ(*mPlayer, island->position);
     }
-    camera->UpdateTemporaryView(mNightView, dt);
+    camera->UpdateTemporaryView(mTremor.mView, dt);
     if (t >= 6.6f)
     {
-        camera->CancelTemporaryView(mNightView);
-        mNightView = 0;
+        camera->CancelTemporaryView(mTremor.mView);
+        mTremor.mView = 0;
         EmitSignal("OniTaiji.PillarSeen");
     }
 }

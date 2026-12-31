@@ -1,4 +1,4 @@
-#include "EventSound.h"
+#include "../Audio/EventSound.h"
 #include "VillageScene.h"
 #include "Utils/Log.h"
 #include "Engine/Core/Application.h"
@@ -63,9 +63,9 @@ bool VillageScene::LightShrine(bool opened)
 
 void VillageScene::UpdateNight(float dt)
 {
-    const float previous = mNightTime;
-    mNightTime += dt;
-    const float t = mNightTime - 4.f;
+    const float previous = mNight.mElapsed;
+    mNight.mElapsed += dt;
+    const float t = mNight.mElapsed - 4.f;
     if (t < 0.f)
     {
         return;
@@ -74,7 +74,7 @@ void VillageScene::UpdateNight(float dt)
     const auto center = mPlayer->GetPosition() + Vector3(0, 1.4f, 0);
     if (previous < 4.f)
     {
-        mNightView = camera->BeginTemporaryView(center + Vector3(0, 2.f, 7.f), center, .6f);
+        mNight.mView = camera->BeginTemporaryView(center + Vector3(0, 2.f, 7.f), center, .6f);
         // 別のカメラが使用中でも、桃の演出と進行は一度だけ開始する。
         toy::PostEffectDesc glow{};
         glow.stage0 = {.type = toy::PostEffectType::Bloom, .intensity = .55f};
@@ -121,22 +121,22 @@ void VillageScene::UpdateNight(float dt)
         }
         sound::kGlow.Play(GetApp());
         const auto pos = PlacedActor("PeachShrine").Resolve()->GetPosition();
-        if (mNightView)
+        if (mNight.mView)
         {
-            camera->RetargetTemporaryView(mNightView, pos + Vector3(0, 3, 12), pos + Vector3(0, 4, 0), 0.f);
+            camera->RetargetTemporaryView(mNight.mView, pos + Vector3(0, 3, 12), pos + Vector3(0, 4, 0), 0.f);
         }
     }
-    if (mNightView)
+    if (mNight.mView)
     {
-        camera->UpdateTemporaryView(mNightView, dt);
+        camera->UpdateTemporaryView(mNight.mView, dt);
     }
     if (t >= 7.4f)
     {
-        if (mNightView)
+        if (mNight.mView)
         {
-            camera->CancelTemporaryView(mNightView);
+            camera->CancelTemporaryView(mNight.mView);
         }
-        mNightView = 0;
+        mNight.mView = 0;
         GetPostEffect().SetPostEffectOverride(std::nullopt);
         EmitSignal("OniTaiji.ShrineLit");
     }
@@ -145,9 +145,9 @@ void VillageScene::UpdateNight(float dt)
 void VillageScene::UpdateCrestView(float dt)
 {
     auto* camera = GetApp()->GetCameraManager();
-    if (!mCrestView)
+    if (!mCrest.mView)
     {
-        mCrestShown = true;
+        mCrest.mShown = true;
         const auto* shrine = PlacedActor("PeachShrine").Resolve();
         if (!shrine)
         {
@@ -155,27 +155,27 @@ void VillageScene::UpdateCrestView(float dt)
         }
         // 封印解除と同じ紋を正面から捉え、金色の花まで寄る。
         const auto crest = shrine->GetPosition() + kCrestOffset;
-        mCrestView = camera->BeginTemporaryView(crest + Vector3(0, .35f, 4.2f), crest, 0.f);
-        if (!mCrestView)
+        mCrest.mView = camera->BeginTemporaryView(crest + Vector3(0, .35f, 4.2f), crest, 0.f);
+        if (!mCrest.mView)
         {
             return;
         }
         sound::kGlow.Play(GetApp());
         BlockCommandInput();
         mPlayer->SetVisible(false);
-        camera->RetargetTemporaryView(mCrestView, crest + Vector3(0, .1f, 2.6f), crest, 1.2f);
+        camera->RetargetTemporaryView(mCrest.mView, crest + Vector3(0, .1f, 2.6f), crest, 1.2f);
     }
     constexpr float kHoldEnd{1.85f};
-    const float previous = mCrestTime;
-    mCrestTime += dt;
-    if (previous < kHoldEnd && mCrestTime >= kHoldEnd)
+    const float previous = mCrest.mElapsed;
+    mCrest.mElapsed += dt;
+    if (previous < kHoldEnd && mCrest.mElapsed >= kHoldEnd)
     {
-        camera->ReturnTemporaryView(mCrestView, .5f);
+        camera->ReturnTemporaryView(mCrest.mView, .5f);
     }
-    const auto state = camera->UpdateTemporaryView(mCrestView, dt);
+    const auto state = camera->UpdateTemporaryView(mCrest.mView, dt);
     if (state == toy::CameraManager::ViewState::Restored || state == toy::CameraManager::ViewState::Inactive)
     {
-        mCrestView = 0;
+        mCrest.mView = 0;
         mPlayer->SetVisible(true);
     }
 }
@@ -194,11 +194,11 @@ void VillageScene::UpdateUnseal(float dt)
         return;
     }
     const auto crest = shrine->GetPosition() + kCrestOffset;
-    if (!mNightView)
+    if (!mUnseal.mView)
     {
         // どの方向から調べても、紋と石碑が手前の桃太郎に隠れないようにする。
-        mNightView = camera->BeginTemporaryView(crest + Vector3(0, .6f, 6.f), crest, 0.f);
-        if (!mNightView)
+        mUnseal.mView = camera->BeginTemporaryView(crest + Vector3(0, .6f, 6.f), crest, 0.f);
+        if (!mUnseal.mView)
         {
             RequestChange("Title");
             return;
@@ -209,9 +209,9 @@ void VillageScene::UpdateUnseal(float dt)
         glow.stage0 = {.type = toy::PostEffectType::Bloom, .intensity = .65f};
         GetPostEffect().SetPostEffectOverride(glow);
     }
-    const float previous = mUnsealTime;
-    mUnsealTime += dt;
-    const float t = mUnsealTime;
+    const float previous = mUnseal.mElapsed;
+    mUnseal.mElapsed += dt;
+    const float t = mUnseal.mElapsed;
     if (previous < kSealBreak)
     {
         // 三色の桃が紋を囲み、光の柱と一緒に紋の中心へ吸い込まれる。
@@ -248,25 +248,25 @@ void VillageScene::UpdateUnseal(float dt)
             sound::kSealBreak.Play(GetApp());
             sound::kStoneRise.Play(GetApp());
             stele->GetComponent<toy::MeshComponent>()->SetVisible(true);
-            const auto focus = mStelePosition + Vector3(0, 1.68f, 0);
-            camera->RetargetTemporaryView(mNightView, focus + Vector3(0, .35f, 5.f), focus, 2.8f);
+            const auto focus = mUnseal.mStelePosition + Vector3(0, 1.68f, 0);
+            camera->RetargetTemporaryView(mUnseal.mView, focus + Vector3(0, .35f, 5.f), focus, 2.8f);
             light->SetLocalOffset(Vector3(0, 3, 4));
         }
         const float u = std::min(1.f, (t - kSealBreak) / (kRiseEnd - kSealBreak));
         const float rise = u * u * (3.f - 2.f * u);
-        stele->SetPosition(mStelePosition - Vector3(0, 3.8f * (1.f - rise), 0));
+        stele->SetPosition(mUnseal.mStelePosition - Vector3(0, 3.8f * (1.f - rise), 0));
         light->SetIntensity(3.f + 13.f * std::max(0.f, 1.f - u * 6.f));
     }
     if (previous < kReturnView && t >= kReturnView)
     {
         GetPostEffect().SetPostEffectOverride(std::nullopt);
         mPlayer->SetVisible(true);
-        camera->ReturnTemporaryView(mNightView, .75f);
+        camera->ReturnTemporaryView(mUnseal.mView, .75f);
     }
-    const auto state = camera->UpdateTemporaryView(mNightView, dt);
+    const auto state = camera->UpdateTemporaryView(mUnseal.mView, dt);
     if (state == toy::CameraManager::ViewState::Restored || state == toy::CameraManager::ViewState::Inactive)
     {
-        mNightView = 0;
+        mUnseal.mView = 0;
         mPlayer->SetVisible(true);
         GetPostEffect().SetPostEffectOverride(std::nullopt);
         EmitSignal("OniTaiji.SteleRevealed");
@@ -295,14 +295,14 @@ void VillageScene::ShowOath(bool past)
         if (past)
         {
             auto* lamp = CreateActor<toy::Actor>();
-            mMemoryLight = lamp->GetHandle();
+            mOath.mMemoryLight = lamp->GetHandle();
             lamp->SetPosition(shrine->GetPosition() + Vector3(0, 3.f, 9.f));
             auto* light = lamp->CreateComponent<toy::PointLightComponent>();
             light->SetColor(Vector3(1.f, .81f, .58f));
             light->SetRadius(11.f);
             light->SetIntensity(3.5f);
         }
-        else if (auto* lamp = mMemoryLight.Resolve())
+        else if (auto* lamp = mOath.mMemoryLight.Resolve())
         {
             lamp->DestroyActor();
         }
@@ -329,8 +329,8 @@ void VillageScene::HoldOath()
         return;
     }
     const auto focus = master->GetPosition() + Vector3(0, 2.4f, 0);
-    mNightView = GetApp()->GetCameraManager()->BeginTemporaryView(eye->position, focus, 0.f);
-    if (!mNightView)
+    mOath.mView = GetApp()->GetCameraManager()->BeginTemporaryView(eye->position, focus, 0.f);
+    if (!mOath.mView)
     {
         RequestChange("Title");
     }
@@ -338,11 +338,11 @@ void VillageScene::HoldOath()
 
 void VillageScene::PlayOath(const std::string& scenario)
 {
-    if (scenario == "SealMemory" && mNightView)
+    if (scenario == "SealMemory" && mTablet.mView)
     {
-        GetApp()->GetCameraManager()->CancelTemporaryView(mNightView);
-        mNightView = 0;
-        if (auto* tag = mTablet.Resolve())
+        GetApp()->GetCameraManager()->CancelTemporaryView(mTablet.mView);
+        mTablet.mView = 0;
+        if (auto* tag = mTablet.mActor.Resolve())
         {
             tag->DestroyActor();
         }

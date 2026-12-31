@@ -49,11 +49,11 @@ FFmpeg の ebur128 で全曲を測定。音源の差し替え時は、通常曲�
 | Enemy/ShadowSpawn・ShadowVanish・ShadowRevive | 影の獣の出現、消滅、復活。群れの出現音は0.5秒以内に重ねない |
 | Enemy/EnemyDefeat・BossDefeat | 通常の敵の撃破、各幕ボスの撃破 |
 
-三獣と鬼の動作音は `src/CombatSound.h` に音量をまとめ、位置の分かる戦闘音には PlaySE3D、演出の合図には PlaySE を使う。桃太郎の剣の音は `src/Momotaro.cpp` で個体ごとに選ぶ。技定義の標準音を別のファイルに変更した場合はその指定を優先する。鬼の足音はキャラクター定義、羽根の命中音は飛翔体定義で調整する。
+三獣と鬼の動作音は `src/Audio/CombatSound.h` に音量をまとめ、位置の分かる戦闘音には PlaySE3D、演出の合図には PlaySE を使う。桃太郎の剣の音は `src/Momotaro.cpp` で個体ごとに選ぶ。技定義の標準音を別のファイルに変更した場合はその指定を優先する。鬼の足音はキャラクター定義、羽根の命中音は飛翔体定義で調整する。
 
 ### 三つの桃と記憶
 
-`src/EventSound.h` に音量をまとめ、カメラの位置に左右されない固定音で鳴らす。素材は Sound で生成し、モノラル 48 kHz の WAV に調整した。
+`src/Audio/EventSound.h` に音量をまとめ、カメラの位置に左右されない固定音で鳴らす。素材は Sound で生成し、モノラル 48 kHz の WAV に調整した。
 
 | SE 配下の素材 | 再生のタイミング |
 | --- | --- |

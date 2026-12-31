@@ -1,4 +1,4 @@
-#include "CombatSound.h"
+#include "../Audio/CombatSound.h"
 #include "VillageScene.h"
 #include "Camera/OrbitCameraComponent.h"
 #include "Engine/Core/Application.h"
@@ -41,26 +41,26 @@ void VillageScene::UpdateSarukichiArrival(float dt)
     }
     auto* camera = GetApp()->GetCameraManager();
     const Vector3 goal(1.8f, 0, -8.f);
-    if (mArrivalTime == 0.f)
+    if (mThirdWave.mArrivalTime == 0.f)
     {
         RestoreDefenders();
         mProgress->ClearSecondWave();
-        if (mJoinHisui)
+        if (mSecondWave.mJoinHisui)
         {
-            auto join = std::exchange(mJoinHisui, {});
+            auto join = std::exchange(mSecondWave.mJoinHisui, {});
             join();
         }
         mPlayer->SetPosition(Vector3(-1.8f, 0, -9.f));
         toy::kit::FaceTowardPointXZ(*mPlayer, goal);
         monkey->SetCollisionEnabled(false);
-        monkey->PlayAnimation(mMonkeyRun);
+        monkey->PlayAnimation(mThirdWave.mMonkeyRun);
         sound::kMonkeyCry.Play(GetApp());
         SetRiftVisible(true);
-        mNightView = camera->BeginTemporaryView(Vector3(4.5f, 5.f, -9.5f), monkey->GetPosition(), .5f);
+        mThirdWave.mView = camera->BeginTemporaryView(Vector3(4.5f, 5.f, -9.5f), monkey->GetPosition(), .5f);
     }
-    const auto previous = mArrivalTime;
-    mArrivalTime += dt;
-    const float t = std::clamp((mArrivalTime - .45f) / 2.25f, 0.f, 1.f);
+    const auto previous = mThirdWave.mArrivalTime;
+    mThirdWave.mArrivalTime += dt;
+    const float t = std::clamp((mThirdWave.mArrivalTime - .45f) / 2.25f, 0.f, 1.f);
     monkey->SetPosition(goal + Vector3(-1.8f, 0, 13.f) * (1.f - t));
     if (t < 1.f)
     {
@@ -68,21 +68,21 @@ void VillageScene::UpdateSarukichiArrival(float dt)
     }
     else if (previous < 2.7f)
     {
-        monkey->PlayAnimation(mMonkeyIdle);
+        monkey->PlayAnimation(mThirdWave.mMonkeyIdle);
         toy::kit::FaceTowardPointXZ(*monkey, mPlayer->GetPosition());
         PlayParticle("PeachPurify", goal);
     }
-    if (mNightView)
+    if (mThirdWave.mView)
     {
-        camera->RetargetTemporaryView(mNightView, Vector3(4.5f, 5.f, -9.5f), monkey->GetPosition() + Vector3(0, 1.6f, 0), .1f);
-        camera->UpdateTemporaryView(mNightView, dt);
+        camera->RetargetTemporaryView(mThirdWave.mView, Vector3(4.5f, 5.f, -9.5f), monkey->GetPosition() + Vector3(0, 1.6f, 0), .1f);
+        camera->UpdateTemporaryView(mThirdWave.mView, dt);
     }
 }
 
 bool VillageScene::PurifyRift()
 {
     const auto pos = PlacedActor("ShadowSeal").Resolve()->GetPosition();
-    if (!mThirdReady || Phases().Current() != "VillageWave3" || !toy::kit::NearXZ(mPlayer->GetPosition(), pos, 4.f))
+    if (!mThirdWave.mThirdReady || Phases().Current() != "VillageWave3" || !toy::kit::NearXZ(mPlayer->GetPosition(), pos, 4.f))
     {
         return false;
     }
@@ -94,7 +94,7 @@ bool VillageScene::PurifyRift()
 
 int VillageScene::RemainingBeasts() const
 {
-    return static_cast<int>(std::ranges::count_if(mRiftBeasts, [](const auto& handle)
+    return static_cast<int>(std::ranges::count_if(mThirdWave.mRiftBeasts, [](const auto& handle)
     {
         auto* beast = handle.Resolve();
         return beast && !beast->IsDefeated();
@@ -104,7 +104,7 @@ int VillageScene::RemainingBeasts() const
 void VillageScene::JoinDefenders()
 {
     // 再挑戦・直接開始時にも三人を揃える。
-    for (auto* spawn : {&mJoinHisui, &mJoinSarukichi})
+    for (auto* spawn : {&mSecondWave.mJoinHisui, &mThirdWave.mJoinSarukichi})
     {
         if (*spawn)
         {
@@ -117,10 +117,10 @@ void VillageScene::JoinDefenders()
 void VillageScene::UpdateThirdWave()
 {
     const auto& phase = Phases().Current();
-    if (!mThirdReady)
+    if (!mThirdWave.mThirdReady)
     {
         JoinDefenders();
-        mThirdReady = true;
+        mThirdWave.mThirdReady = true;
         mRetryPhase = "VillageWave3";
         for (const auto& member : PartyMembers())
         {
@@ -138,7 +138,7 @@ void VillageScene::UpdateThirdWave()
         }
     }
     // 浄化前の撃破数は数えず、生成済みの個体が残っているかを確認する。
-    if (phase == "VillageWave3Purified" && !mRiftBeasts.empty() && RemainingBeasts() == 0)
+    if (phase == "VillageWave3Purified" && !mThirdWave.mRiftBeasts.empty() && RemainingBeasts() == 0)
     {
         EmitSignal("OniTaiji.PackDefeated");
     }

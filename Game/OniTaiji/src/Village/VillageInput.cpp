@@ -1,5 +1,5 @@
 #include "VillageScene.h"
-#include "PeachCommands.h"
+#include "../Field/PeachCommands.h"
 
 namespace onitaiji
 {
@@ -7,7 +7,7 @@ namespace onitaiji
 VillageScene::PhaseControl VillageScene::Controls() const
 {
     const auto& phase = Phases().Current();
-    if (mCrestView || mRecoveryTime || (phase == "GrandmotherHealed" && mNightView) ||
+    if (mCrest.mView || mSearch.mRecoveryTime || (phase == "GrandmotherHealed" && mTablet.mView) ||
         phase == "ShadowOniDefeated" || phase == "VisionFades" || phase == "ActEnd" ||
         phase == "ThirdWaveCleared" || phase == "SecondWaveCleared" || phase == "FirstWaveCleared" ||
         phase == "TabletEcho" || phase == "SealMemory" || phase == "SealMemoryFade")
@@ -109,10 +109,10 @@ void VillageScene::ProcessInput(const toy::InputState& input)
             return;
         }
     }
-    if (phase == "BlackTablet" && (mNightView || (input.Pressed(toy::Button::A) && NearTablet())))
+    if (phase == "BlackTablet" && (mTablet.mView || (input.Pressed(toy::Button::A) && NearTablet())))
     {
         blockInput();
-        if (!mNightView)
+        if (!mTablet.mView)
         {
             InspectTablet();
         }

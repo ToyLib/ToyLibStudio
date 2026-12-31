@@ -1,7 +1,7 @@
 #pragma once
 
 #include "ToyKit.h"
-#include "StoryProgress.h"
+#include "../StoryProgress.h"
 #include "KitScene/SceneLayoutDesc.h"
 #include "KitScenario/DialogueController.h"
 

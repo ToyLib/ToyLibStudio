@@ -58,7 +58,7 @@
 #include "../../ToyKitGear/Apps/CharacterDesigner/AppearancePanel.h"
 #include "../../ToyKitGear/Apps/CharacterDesigner/LightPanel.h"
 #include <imgui.h>
-#include "../../Game/OniTaiji/src/FieldScene.h"
+#include "../../Game/OniTaiji/src/Field/FieldScene.h"
 #include "Physics/BoundingVolumeComponent.h"
 #include <iostream>
 #include <filesystem>

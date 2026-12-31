@@ -1,5 +1,5 @@
-#include "EventSound.h"
-#include "CombatSound.h"
+#include "../Audio/EventSound.h"
+#include "../Audio/CombatSound.h"
 #include "VillageScene.h"
 #include "Utils/Log.h"
 #include "Engine/Core/Application.h"
@@ -35,19 +35,19 @@ void VillageScene::DefineWorld()
     RegisterCast("Grandmother", {}, "FallenGrandmother");
     RegisterCast("SarukichiCompanion", [this](const toy::kit::MotionDesc& motions)
     {
-        mMonkeyRun = motions.chase;
-        mMonkeyIdle = motions.idle;
+        mThirdWave.mMonkeyRun = motions.chase;
+        mThirdWave.mMonkeyIdle = motions.idle;
     }, "RunningSarukichi");
     RegisterCast("HisuiCompanion", [this](const toy::kit::MotionDesc& motions)
     {
-        mGlideClip = motions.custom.at("glide");
-        mLandClip = motions.custom.at("land");
-        mBirdIdle = motions.idle;
+        mSecondWave.mGlideClip = motions.custom.at("glide");
+        mSecondWave.mLandClip = motions.custom.at("land");
+        mSecondWave.mBirdIdle = motions.idle;
     }, "FlyingHisui");
     RegisterCast(kDog, [this](const toy::kit::MotionDesc& motions)
     {
-        mBarkClip = motions.custom.at("bark");
-        mRunClip = motions.chase;
+        mRun.mBarkClip = motions.custom.at("bark");
+        mRun.mRunClip = motions.chase;
     }, "VillageDog");
     RegisterCast("Master", {}, "MasterVision");
     RegisterCast("ShadowOni", {}, "RisingOni");
@@ -62,50 +62,51 @@ void VillageScene::DefineWorld()
     {
         if (Phases().Current().starts_with("VillageWave3"))
         {
-            std::erase_if(mRiftBeasts, [](const auto& handle)
+            std::erase_if(mThirdWave.mRiftBeasts, [](const auto& handle)
             {
                 return !handle.Resolve() || handle.Resolve()->IsDefeated();
             });
-            mRiftBeasts.push_back(beast.GetTargetHandle());
+            mThirdWave.mRiftBeasts.push_back(beast.GetTargetHandle());
         }
         if (Phases().Current().starts_with("VillageWave"))
         {
             LimitToApproach(beast);
             // 群れが同時に現れるときは先頭の一体だけ鳴らす。
-            if (mShadowSoundDelay <= 0.f)
+            if (mDefense.mShadowSoundDelay <= 0.f)
             {
                 sound::kShadowSpawn.PlayAt(GetApp(), beast.GetPosition());
-                mShadowSoundDelay = .5f;
+                mDefense.mShadowSoundDelay = .5f;
             }
             PlayParticle("ShadowBurst", beast.GetPosition());
             return;
         }
-        if (++mBeastCount == 1 && mPlayer)
+        if (++mDefense.mBeastCount == 1 && mPlayer)
         {
             toy::kit::FaceTowardPointXZ(*mPlayer, beast.GetPosition());
         }
-        const auto& cue = mBeastCount == 1 ? sound::kShadowSpawn : sound::kShadowRevive;
+        const auto& cue = mDefense.mBeastCount == 1 ? sound::kShadowSpawn : sound::kShadowRevive;
         cue.PlayAt(GetApp(), beast.GetPosition());
-        mShadowFallen = false;
-        mDropPosition = beast.GetPosition();
-        mBeast = beast.GetTargetHandle();
+        mDefense.mShadowFallen = false;
+        mTablet.mDropPosition = beast.GetPosition();
+        mDefense.mBeast = beast.GetTargetHandle();
         PlayParticle("ShadowBurst", beast.GetPosition());
     });
     ConnectSlot(toy::kit::Events::Character::Died, [this](const toy::kit::Event& event)
     {
-        if (event.source.definitionId == "ShadowBeast" && event.source.instanceId == mBeast.InstanceId())
+        if (event.source.definitionId == "ShadowBeast" && event.source.instanceId == mDefense.mBeast.InstanceId())
         {
-            mShadowFallen = true;
+            mDefense.mShadowFallen = true;
         }
     });
     SetPhaseScenarioPlayer([this](const std::string& scenario)
     {
         if (scenario == "SarukichiArrives" || scenario == "HisuiArrives")
         {
-            if (mNightView)
+            auto& view = scenario == "HisuiArrives" ? mSecondWave.mView : mThirdWave.mView;
+            if (view)
             {
-                GetApp()->GetCameraManager()->CancelTemporaryView(mNightView);
-                mNightView = 0;
+                GetApp()->GetCameraManager()->CancelTemporaryView(view);
+                view = 0;
             }
             const auto* guest = scenario == "HisuiArrives" ? "FlyingHisui" : "RunningSarukichi";
             if (!mPlayer || !Dialogue() || !Dialogue()->Play(scenario, {"Momotaro", mPlayer->GetTargetHandle()},
@@ -116,10 +117,14 @@ void VillageScene::DefineWorld()
             }
             return;
         }
-        if ((scenario == "ShadowOniRises" || scenario == "MasterInvitation") && mNightView)
+        if (scenario == "ShadowOniRises" || scenario == "MasterInvitation")
         {
-            GetApp()->GetCameraManager()->CancelTemporaryView(mNightView);
-            mNightView = 0;
+            auto& view = scenario == "ShadowOniRises" ? mBoss.mView : mInvitation.mView;
+            if (view)
+            {
+                GetApp()->GetCameraManager()->CancelTemporaryView(view);
+                view = 0;
+            }
         }
         if (scenario == "MasterInvitation")
         {
@@ -191,7 +196,7 @@ void VillageScene::DefineWorld()
             return;
         }
         dog->SetDialogueMotionEnabled(true);
-        dog->PlayAnimationOnce(mBarkClip);
+        dog->PlayAnimationOnce(mRun.mBarkClip);
         sound::kBark.Play(GetApp());
     });
 }
@@ -207,8 +212,8 @@ void VillageScene::OnLayoutLoaded()
     }
     RegisterCompanion("SarukichiCompanion", [this, spawn = monkey->second](const toy::kit::PlacementDesc& item)
     {
-        mJoinSarukichi = [spawn, item]() { spawn(item); };
-        mDefenderSpawns[item.targetId] = mJoinSarukichi;
+        mThirdWave.mJoinSarukichi = [spawn, item]() { spawn(item); };
+        mDefense.mDefenderSpawns[item.targetId] = mThirdWave.mJoinSarukichi;
     });
     const auto bird = Companions().find("HisuiCompanion");
     if (bird == Companions().end())
@@ -219,8 +224,8 @@ void VillageScene::OnLayoutLoaded()
     }
     RegisterCompanion("HisuiCompanion", [this, spawn = bird->second](const toy::kit::PlacementDesc& item)
     {
-        mJoinHisui = [spawn, item]() { spawn(item); };
-        mDefenderSpawns[item.targetId] = mJoinHisui;
+        mSecondWave.mJoinHisui = [spawn, item]() { spawn(item); };
+        mDefense.mDefenderSpawns[item.targetId] = mSecondWave.mJoinHisui;
     });
     // 同じ犬丸の定義から、演者が退場した後にだけ戦闘用の仲間を生成する。
     const auto it = Companions().find(kDog);
@@ -232,10 +237,10 @@ void VillageScene::OnLayoutLoaded()
     }
     RegisterCompanion(kDog, [this, spawn = it->second](const toy::kit::PlacementDesc& item)
     {
-        mDefenderSpawns[item.targetId] = [spawn, item]() { spawn(item); };
-        mJoinBattle = [this, spawn, placement = item]() mutable
+        mDefense.mDefenderSpawns[item.targetId] = [spawn, item]() { spawn(item); };
+        mDefense.mJoinBattle = [this, spawn, placement = item]() mutable
         {
-            placement.position = mGuardPosition;
+            placement.position = mDefense.mGuardPosition;
             spawn(placement);
         };
     });
@@ -283,7 +288,7 @@ void VillageScene::OnCharactersPlaced()
         RequestChange("Title");
         return;
     }
-    mStelePosition = stele->GetPosition();
+    mUnseal.mStelePosition = stele->GetPosition();
     stone->SetVisible(false);
     PreparePeachLights();
     RestoreVillage();
@@ -291,16 +296,16 @@ void VillageScene::OnCharactersPlaced()
 
 void VillageScene::Update(float dt)
 {
-    if (mShadowSoundDelay > 0.f)
+    if (mDefense.mShadowSoundDelay > 0.f)
     {
-        mShadowSoundDelay -= dt;
+        mDefense.mShadowSoundDelay -= dt;
     }
     FieldScene::Update(dt);
     if (!mPlayer || mLost || (Dialogue() && Dialogue()->IsPlaying()))
     {
         return;
     }
-    if (mCrestView || (!mCrestShown && Phases().Current() == "OldPromise"))
+    if (mCrest.mView || (!mCrest.mShown && Phases().Current() == "OldPromise"))
     {
         UpdateCrestView(dt);
         return;
@@ -311,14 +316,14 @@ void VillageScene::Update(float dt)
         sound::kResonance.Play(GetApp());
         PlayParticle("PeachLife", mPlayer->GetPosition());
     }
-    if (mRecoveryTime)
+    if (mSearch.mRecoveryTime)
     {
         UpdateRecovery(dt);
         return;
     }
-    if (auto* beast = mBeast.Resolve(); beast && !beast->IsDefeated())
+    if (auto* beast = mDefense.mBeast.Resolve(); beast && !beast->IsDefeated())
     {
-        mDropPosition = beast->GetPosition();
+        mTablet.mDropPosition = beast->GetPosition();
     }
     if (Phases().Current() == "RevisitLands")
     {
@@ -339,8 +344,8 @@ void VillageScene::Update(float dt)
     }
     if (Phases().Current() == "EldersSilent")
     {
-        mSilenceTime += dt;
-        if (mSilenceTime >= 2.f)
+        mTremor.mSilenceTime += dt;
+        if (mTremor.mSilenceTime >= 2.f)
         {
             EmitSignal("OniTaiji.Tremor");
         }
@@ -351,7 +356,7 @@ void VillageScene::Update(float dt)
         UpdateTremor(dt);
         return;
     }
-    if (Phases().Current() == "VillageWave1" && !mWaveReady)
+    if (Phases().Current() == "VillageWave1" && !mDefense.mWaveReady)
     {
         PrepareFirstWave();
         return;
@@ -387,10 +392,10 @@ void VillageScene::Update(float dt)
         UpdateSecondWave();
         return;
     }
-    if (Phases().Current() == "AfterSealMemory" && mNightView)
+    if (Phases().Current() == "AfterSealMemory" && mOath.mView)
     {
-        GetApp()->GetCameraManager()->CancelTemporaryView(mNightView);
-        mNightView = 0;
+        GetApp()->GetCameraManager()->CancelTemporaryView(mOath.mView);
+        mOath.mView = 0;
         sound::kMemoryExit.Play(GetApp());
         ShowOath(false);
         mProgress->RecordSealMemory();
@@ -403,15 +408,15 @@ void VillageScene::Update(float dt)
         }
         return;
     }
-    if (Phases().Current() == "BlackTablet" || (Phases().Current() == "GrandmotherHealed" && mNightView))
+    if (Phases().Current() == "BlackTablet" || (Phases().Current() == "GrandmotherHealed" && mTablet.mView))
     {
         UpdateTablet(dt);
         return;
     }
-    if (Phases().Current() == "SealPurified" && mShadowFallen)
+    if (Phases().Current() == "SealPurified" && mDefense.mShadowFallen)
     {
-        mTabletTime += dt;
-        if (mTabletTime >= .8f)
+        mTablet.mElapsed += dt;
+        if (mTablet.mElapsed >= .8f)
         {
             EmitSignal("OniTaiji.ShadowCleared");
         }
@@ -421,7 +426,7 @@ void VillageScene::Update(float dt)
     {
         UpdateMist(dt);
     }
-    else if (Phases().Current() == "ShadowBattle" && mJoinBattle)
+    else if (Phases().Current() == "ShadowBattle" && mDefense.mJoinBattle)
     {
         JoinBattle();
         if (PartyMembers().size() < 2)
@@ -437,19 +442,19 @@ void VillageScene::Update(float dt)
         {
             EmitSignal("OniTaiji.PowersKnown");
         }
-        else if (mBeastCount >= 2 && mBeast.Resolve() && mBeast.Resolve()->IsActive())
+        else if (mDefense.mBeastCount >= 2 && mDefense.mBeast.Resolve() && mDefense.mBeast.Resolve()->IsActive())
         {
             EmitSignal("OniTaiji.ShadowReturned");
         }
     }
-    else if (Phases().Current() == "Dusk" && mDarkRows < 0)
+    else if (Phases().Current() == "Dusk" && mDefense.mDarkRows < 0)
     {
         SetLanterns(0);
     }
-    else if (Phases().Current() == "AfterOath" && mNightView)
+    else if (Phases().Current() == "AfterOath" && mOath.mView)
     {
-        GetApp()->GetCameraManager()->CancelTemporaryView(mNightView);
-        mNightView = 0;
+        GetApp()->GetCameraManager()->CancelTemporaryView(mOath.mView);
+        mOath.mView = 0;
         sound::kMemoryExit.Play(GetApp());
         ShowOath(false);
         // 石碑を左右どちらから調べても、犬丸が桃太郎と重ならない側に立つ。
@@ -474,8 +479,8 @@ void VillageScene::Update(float dt)
     }
     else if (Phases().Current() == "HomeAgain")
     {
-        mWalkTime += dt;
-        if (mWalkTime >= kExploreSeconds)
+        mRun.mWalkTime += dt;
+        if (mRun.mWalkTime >= kExploreSeconds)
         {
             EmitSignal("OniTaiji.Dusk");
         }
@@ -504,21 +509,21 @@ void VillageScene::UpdateRun(float dt)
         RequestChange("Title");
         return;
     }
-    if (mWaypoint == kRoute.size())
+    if (mRun.mWaypoint == kRoute.size())
     {
-        const auto state = camera->UpdateTemporaryView(mRunView, dt);
+        const auto state = camera->UpdateTemporaryView(mRun.mView, dt);
         if (state == toy::CameraManager::ViewState::Restored || state == toy::CameraManager::ViewState::Inactive)
         {
-            mRunView = 0;
+            mRun.mView = 0;
             EmitSignal("OniTaiji.BeyondShrine");
         }
         return;
     }
 
-    const auto* marker = FindMarker(kRoute[mWaypoint]);
+    const auto* marker = FindMarker(kRoute[mRun.mWaypoint]);
     if (!marker)
     {
-        toy::LogError("Village: missing marker %s", kRoute[mWaypoint]);
+        toy::LogError("Village: missing marker %s", kRoute[mRun.mWaypoint]);
         RequestChange("Title");
         return;
     }
@@ -532,39 +537,36 @@ void VillageScene::UpdateRun(float dt)
     dog->SetPosition(distance <= step ? marker->position : origin + delta * (step / distance));
     const auto focus = dog->GetPosition() + Vector3(0, 1, 0);
     const Vector3 eye(0, 5.6f, std::max(-12.f, focus.z + 7.f));
-    if (!mRunView)
+    if (!mRun.mView)
     {
-        dog->CrossFadeAnimation(mRunClip, .12f);
-        mRunView = camera->BeginTemporaryView(eye, focus, 0.f);
+        dog->CrossFadeAnimation(mRun.mRunClip, .12f);
+        mRun.mView = camera->BeginTemporaryView(eye, focus, 0.f);
     }
     else
     {
-        camera->RetargetTemporaryView(mRunView, eye, focus, 0.f);
+        camera->RetargetTemporaryView(mRun.mView, eye, focus, 0.f);
     }
-    camera->UpdateTemporaryView(mRunView, dt);
+    camera->UpdateTemporaryView(mRun.mView, dt);
     if (distance <= step)
     {
-        ++mWaypoint;
-        if (mWaypoint == kRoute.size())
+        ++mRun.mWaypoint;
+        if (mRun.mWaypoint == kRoute.size())
         {
-            camera->ReturnTemporaryView(mRunView, .65f);
+            camera->ReturnTemporaryView(mRun.mView, .65f);
         }
     }
 }
 
 void VillageScene::UnloadScene()
 {
-    if (mCrestView)
+    for (const auto view : {mCrest.mView, mRun.mView, mNight.mView, mUnseal.mView, mOath.mView,
+                            mTablet.mView, mMist.mView, mTremor.mView, mSecondWave.mView,
+                            mThirdWave.mView, mBoss.mView, mInvitation.mView})
     {
-        GetApp()->GetCameraManager()->CancelTemporaryView(mCrestView);
-    }
-    if (mNightView)
-    {
-        GetApp()->GetCameraManager()->CancelTemporaryView(mNightView);
-    }
-    if (mRunView)
-    {
-        GetApp()->GetCameraManager()->CancelTemporaryView(mRunView);
+        if (view)
+        {
+            GetApp()->GetCameraManager()->CancelTemporaryView(view);
+        }
     }
     FieldScene::UnloadScene();
 }

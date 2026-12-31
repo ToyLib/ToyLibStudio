@@ -1,5 +1,5 @@
-#include "PeachCommands.h"
-#include "EventSound.h"
+#include "../Field/PeachCommands.h"
+#include "../Audio/EventSound.h"
 #include "VillageScene.h"
 #include "Camera/OrbitCameraComponent.h"
 #include "Graphics/Effect/ParticleComponent.h"
@@ -44,7 +44,7 @@ bool VillageScene::UseSealPower(toy::Button button)
 
 void VillageScene::OnSealPurified()
 {
-    if (auto* mist = mMist.Resolve())
+    if (auto* mist = mMist.mActor.Resolve())
     {
         if (auto* effect = mist->GetComponent<toy::ParticleComponent>())
         {
@@ -53,20 +53,20 @@ void VillageScene::OnSealPurified()
     }
     SetLanterns(0);
     EmitSignal("OniTaiji.SealPurified");
-    mPeachHint = mShadowFallen ? "山岳の桃が印を浄化した！" : "犬丸「桃太郎、見て！　獣の影が薄くなってる！」";
+    mPeachHint = mDefense.mShadowFallen ? "山岳の桃が印を浄化した！" : "犬丸「桃太郎、見て！　獣の影が薄くなってる！」";
 }
 
 bool VillageScene::NearTablet() const
 {
-    return mPlayer && !mPlayer->IsDefeated() && mTablet.Resolve() &&
-           toy::kit::NearXZ(mPlayer->GetPosition(), mDropPosition, 2.8f);
+    return mPlayer && !mPlayer->IsDefeated() && mTablet.mActor.Resolve() &&
+           toy::kit::NearXZ(mPlayer->GetPosition(), mTablet.mDropPosition, 2.8f);
 }
 
 void VillageScene::CreateTablet()
 {
     auto* tag = CreateActor<toy::Actor>();
-    mTablet = tag->GetHandle();
-    mTabletTime = 0.f;
+    mTablet.mActor = tag->GetHandle();
+    mTablet.mElapsed = 0.f;
     const Vector3 wood(.055f, .028f, .023f);
     const Vector3 gold(1.f, .68f, .21f);
     auto box = [tag](Vector3 size, Vector3 offset, Vector3 color)
@@ -108,7 +108,7 @@ void VillageScene::InspectTablet()
 {
     // 手に取った札を正面から映す。桃太郎がカメラと札の間に入らないようにする。
     const auto focus = mPlayer->GetPosition() + Vector3(0, 1.8f, 1.f);
-    auto* tag = mTablet.Resolve();
+    auto* tag = mTablet.mActor.Resolve();
     if (Phases().Current() == "GrandmotherHealed")
     {
         sound::kMemory.Play(GetApp());
@@ -121,9 +121,9 @@ void VillageScene::InspectTablet()
     tag->SetPosition(focus);
     tag->SetRotation(Quaternion(Vector3::UnitZ, -.14f));
     PlayParticle("PeachMemory", focus);
-    mTabletTime = 0.f;
-    mNightView = GetApp()->GetCameraManager()->BeginTemporaryView(focus + Vector3(0, .1f, 2.1f), focus, .25f);
-    if (!mNightView)
+    mTablet.mElapsed = 0.f;
+    mTablet.mView = GetApp()->GetCameraManager()->BeginTemporaryView(focus + Vector3(0, .1f, 2.1f), focus, .25f);
+    if (!mTablet.mView)
     {
         tag->DestroyActor();
         EmitSignal(Phases().Current() == "GrandmotherHealed" ? "OniTaiji.TabletResonated" : "OniTaiji.TabletFound");
@@ -132,12 +132,12 @@ void VillageScene::InspectTablet()
 
 void VillageScene::UpdateTablet(float dt)
 {
-    if (mNightView)
+    if (mTablet.mView)
     {
         auto* camera = GetApp()->GetCameraManager();
-        camera->UpdateTemporaryView(mNightView, dt);
-        mTabletTime += dt;
-        if (mTabletTime >= 1.6f)
+        camera->UpdateTemporaryView(mTablet.mView, dt);
+        mTablet.mElapsed += dt;
+        if (mTablet.mElapsed >= 1.6f)
         {
             if (Phases().Current() == "GrandmotherHealed")
             {
@@ -145,9 +145,9 @@ void VillageScene::UpdateTablet(float dt)
                 EmitSignal("OniTaiji.TabletResonated");
                 return;
             }
-            camera->CancelTemporaryView(mNightView);
-            mNightView = 0;
-            if (auto* tag = mTablet.Resolve())
+            camera->CancelTemporaryView(mTablet.mView);
+            mTablet.mView = 0;
+            if (auto* tag = mTablet.mActor.Resolve())
             {
                 tag->DestroyActor();
             }
@@ -155,21 +155,21 @@ void VillageScene::UpdateTablet(float dt)
         }
         return;
     }
-    auto* tag = mTablet.Resolve();
+    auto* tag = mTablet.mActor.Resolve();
     if (!tag)
     {
-        mDropPosition.y = 0.f;
-        if (!SnapToTop(mDropPosition))
+        mTablet.mDropPosition.y = 0.f;
+        if (!SnapToTop(mTablet.mDropPosition))
         {
-            mDropPosition = mPlayer->GetPosition();
+            mTablet.mDropPosition = mPlayer->GetPosition();
         }
         CreateTablet();
-        tag = mTablet.Resolve();
-        PlayParticle("ShadowBurst", mDropPosition);
+        tag = mTablet.mActor.Resolve();
+        PlayParticle("ShadowBurst", mTablet.mDropPosition);
     }
-    mTabletTime += dt;
-    tag->SetPosition(mDropPosition + Vector3(0, .95f + .12f * std::sin(3.f * mTabletTime), 0));
-    tag->SetRotation(Quaternion(Vector3::UnitY, 1.6f * mTabletTime));
+    mTablet.mElapsed += dt;
+    tag->SetPosition(mTablet.mDropPosition + Vector3(0, .95f + .12f * std::sin(3.f * mTablet.mElapsed), 0));
+    tag->SetRotation(Quaternion(Vector3::UnitY, 1.6f * mTablet.mElapsed));
 }
 
 void VillageScene::LimitToApproach(toy::kit::Prefab& actor)
@@ -181,7 +181,7 @@ void VillageScene::LimitToApproach(toy::kit::Prefab& actor)
 void VillageScene::RestoreDefenders()
 {
     // 戦闘不能者は PartyMembers に含まれない。加入済みの配置だけを再生成する。
-    for (const auto& [id, spawn] : mDefenderSpawns)
+    for (const auto& [id, spawn] : mDefense.mDefenderSpawns)
     {
         auto* member = PlacedPrefab(id).Resolve();
         if (member && member->IsDefeated())
@@ -205,7 +205,7 @@ void VillageScene::PrepareFirstWave()
         RequestChange("Title");
         return;
     }
-    mWaveReady = true;
+    mDefense.mWaveReady = true;
     LimitToApproach(*mPlayer);
     LimitToApproach(*dog);
     mRetryPhase = "VillageWave1";
@@ -224,24 +224,24 @@ void VillageScene::PrepareFirstWave()
 
 void VillageScene::JoinBattle()
 {
-    if (!mJoinBattle)
+    if (!mDefense.mJoinBattle)
     {
         toy::LogError("Village: missing Inumaru companion placement");
         RequestChange("Title");
         return;
     }
     mRetryPhase = "PromiseKept";
-    auto join = std::exchange(mJoinBattle, {});
+    auto join = std::exchange(mDefense.mJoinBattle, {});
     join();
 }
 
 void VillageScene::SetLanterns(int darkRows)
 {
-    if (darkRows == mDarkRows)
+    if (darkRows == mDefense.mDarkRows)
     {
         return;
     }
-    mDarkRows = darkRows;
+    mDefense.mDarkRows = darkRows;
     // 左右三基ずつ。火袋を覆う薄い箱と点光源を同時に切り替える。
     for (int i = 0; i < 6; ++i)
     {
@@ -285,7 +285,7 @@ bool VillageScene::StartMist()
         RequestChange("Title");
         return false;
     }
-    mMist = mist->GetHandle();
+    mMist.mActor = mist->GetHandle();
     if (auto* shrine = PlacedActor("PeachShrine").Resolve())
     {
         if (auto* light = shrine->GetComponent<toy::PointLightComponent>())
@@ -298,27 +298,27 @@ bool VillageScene::StartMist()
 
 void VillageScene::UpdateMist(float dt)
 {
-    const float previous = mMistTime;
-    mMistTime += dt;
-    if (mMistTime < 3.f)
+    const float previous = mMist.mElapsed;
+    mMist.mElapsed += dt;
+    if (mMist.mElapsed < 3.f)
     {
         return;
     }
     auto* camera = GetApp()->GetCameraManager();
-    if (!mNightView)
+    if (!mMist.mView)
     {
         const auto* eye = FindMarker("MistEye");
         const auto* source = FindMarker("MistSource");
         const auto* dog = PlacedPrefab(kDog).Resolve();
-        if (!eye || !dog || !mJoinBattle || !source || !StartMist())
+        if (!eye || !dog || !mDefense.mJoinBattle || !source || !StartMist())
         {
             RequestChange("Title");
             return;
         }
         sound::kDarkMist.Play(GetApp());
-        mGuardPosition = dog->GetPosition();
-        mNightView = camera->BeginTemporaryView(eye->position, source->position, .65f);
-        if (!mNightView)
+        mDefense.mGuardPosition = dog->GetPosition();
+        mMist.mView = camera->BeginTemporaryView(eye->position, source->position, .65f);
+        if (!mMist.mView)
         {
             RequestChange("Title");
             return;
@@ -327,7 +327,7 @@ void VillageScene::UpdateMist(float dt)
     // 祠から村の入口へ引きながら、霧に追いつかれた列から消灯する。
     // 戦闘中も残る薄い霧とは別に、消灯の間だけ道を走る濃い霧を放つ。
     constexpr float kWaveStart{4.5f};
-    if (previous < kWaveStart && mMistTime >= kWaveStart)
+    if (previous < kWaveStart && mMist.mElapsed >= kWaveStart)
     {
         const auto* source = FindMarker("MistSource");
         if (!source || !PlayParticle("ShadowWave", source->position))
@@ -337,24 +337,24 @@ void VillageScene::UpdateMist(float dt)
             return;
         }
     }
-    const float travel = std::clamp((mMistTime - kWaveStart) / 4.f, 0.f, 1.f);
+    const float travel = std::clamp((mMist.mElapsed - kWaveStart) / 4.f, 0.f, 1.f);
     if (travel > 0.f)
     {
         const float z = -5.f + 29.f * travel;
-        camera->RetargetTemporaryView(mNightView, Vector3(0, 6.5f + 3.f * travel, z),
+        camera->RetargetTemporaryView(mMist.mView, Vector3(0, 6.5f + 3.f * travel, z),
                                       Vector3(0, 1, z - 12.f), 0.f);
     }
-    const int rows = mMistTime < kWaveStart ? 0 : travel < .4f ? 1 : travel < .96f ? 2 : 3;
-    if (rows > 0 && rows > mDarkRows)
+    const int rows = mMist.mElapsed < kWaveStart ? 0 : travel < .4f ? 1 : travel < .96f ? 2 : 3;
+    if (rows > 0 && rows > mDefense.mDarkRows)
     {
         sound::kLanternOut.Play(GetApp());
     }
     SetLanterns(rows);
-    camera->UpdateTemporaryView(mNightView, dt);
-    if (mMistTime >= 9.f)
+    camera->UpdateTemporaryView(mMist.mView, dt);
+    if (mMist.mElapsed >= 9.f)
     {
-        camera->CancelTemporaryView(mNightView);
-        mNightView = 0;
+        camera->CancelTemporaryView(mMist.mView);
+        mMist.mView = 0;
         EmitSignal("OniTaiji.LanternsOut");
     }
 }

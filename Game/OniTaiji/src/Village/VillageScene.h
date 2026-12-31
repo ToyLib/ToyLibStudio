@@ -1,6 +1,6 @@
 #pragma once
 
-#include "FieldScene.h"
+#include "../Field/FieldScene.h"
 #include <array>
 
 namespace onitaiji
@@ -36,6 +36,133 @@ private:
         PeachSlots peaches{};
     };
     PhaseControl Controls() const;
+
+    struct InvitationState
+    {
+        std::uint64_t mView{};
+        bool mInvitationReady{};
+        float mVisionTime{};
+        float mFadeTime{};
+    };
+    InvitationState mInvitation{};
+
+    struct BossState
+    {
+        std::uint64_t mView{};
+        float mOniTime{};
+        bool mBossReady{};
+    };
+    BossState mBoss{};
+
+    struct ThirdWaveState
+    {
+        std::uint64_t mView{};
+        std::function<void()> mJoinSarukichi;
+        std::vector<toy::kit::TargetHandle> mRiftBeasts;
+        float mArrivalTime{};
+        int mMonkeyRun{}, mMonkeyIdle{};
+        bool mThirdReady{};
+    };
+    ThirdWaveState mThirdWave{};
+
+    struct SecondWaveState
+    {
+        std::uint64_t mView{};
+        std::function<void()> mJoinHisui;
+        float mFlightTime{};
+        int mGlideClip{}, mLandClip{}, mBirdIdle{};
+        toy::ActorHandle mPackMist;
+        bool mSecondReady{};
+    };
+    SecondWaveState mSecondWave{};
+
+    struct DefenseState
+    {
+        std::map<std::string, std::function<void()>> mDefenderSpawns;
+        bool mWaveReady{};
+        std::function<void()> mJoinBattle;
+        Vector3 mGuardPosition{};
+        int mDarkRows{-1};
+        bool mShadowFallen{};
+        int mBeastCount{};
+        float mShadowSoundDelay{};
+        toy::kit::TargetHandle mBeast;
+    };
+    DefenseState mDefense{};
+
+    struct SearchState
+    {
+        std::optional<float> mRecoveryTime{};
+        std::array<toy::ActorHandle, 4> mClueLights{};
+    };
+    SearchState mSearch{};
+
+    struct TremorState
+    {
+        std::uint64_t mView{};
+        toy::ActorHandle mPillar;
+        float mSilenceTime{};
+        float mElapsed{};
+    };
+    TremorState mTremor{};
+
+    struct MistState
+    {
+        std::uint64_t mView{};
+        toy::ActorHandle mActor{};
+        float mElapsed{};
+    };
+    MistState mMist{};
+
+    struct TabletState
+    {
+        std::uint64_t mView{};
+        toy::ActorHandle mActor{};
+        Vector3 mDropPosition{0, 0, -9.5f};
+        float mElapsed{};
+    };
+    TabletState mTablet{};
+
+    struct OathState
+    {
+        std::uint64_t mView{};
+        toy::ActorHandle mMemoryLight;
+    };
+    OathState mOath{};
+
+    struct CrestState
+    {
+        std::uint64_t mView{};
+        float mElapsed{};
+        bool mShown{};
+    };
+    CrestState mCrest{};
+
+    struct UnsealState
+    {
+        std::uint64_t mView{};
+        float mElapsed{};
+        Vector3 mStelePosition{};
+    };
+    UnsealState mUnseal{};
+
+    struct NightState
+    {
+        std::uint64_t mView{};
+        float mElapsed{};
+    };
+    NightState mNight{};
+
+    struct RunState
+    {
+        std::uint64_t mView{};
+        float mWalkTime{};
+        int mBarkClip{};
+        int mRunClip{};
+        std::size_t mWaypoint{};
+    };
+    RunState mRun{};
+
     void RestoreVillage();
     void RestoreSilentVillage();
     void PrepareFirstWave();
@@ -44,17 +171,11 @@ private:
     void UpdateSarukichiArrival(float dt);
     void JoinDefenders();
     void RestoreDefenders();
-    std::map<std::string, std::function<void()>> mDefenderSpawns;
     void UpdateThirdWave();
     void PlayIslandRumble();
     void UpdateShadowOni(float dt);
     void UpdateInvitation(float dt);
-    bool mInvitationReady{};
-    float mVisionTime{};
-    float mFadeTime{};
     void DressShadowOni(toy::kit::Character& oni);
-    float mOniTime{};
-    bool mBossReady{};
     void SetRiftVisible(bool visible);
     PeachSlots PhasePeaches() const override;
     bool UseSealPower(toy::Button button) override;
@@ -62,30 +183,17 @@ private:
     bool IsBattlePhase() const override;
     bool PurifyRift();
     int RemainingBeasts() const;
-    std::function<void()> mJoinSarukichi;
-    std::vector<toy::kit::TargetHandle> mRiftBeasts;
-    float mArrivalTime{};
-    int mMonkeyRun{}, mMonkeyIdle{};
-    bool mThirdReady{};
     bool RevealPack();
     static constexpr float kPackRadius{4.5f};
     Vector3 PackCenter() const;
-    std::function<void()> mJoinHisui;
-    float mFlightTime{};
-    int mGlideClip{}, mLandClip{}, mBirdIdle{};
-    toy::ActorHandle mPackMist;
-    bool mSecondReady{};
     void LimitToApproach(toy::kit::Prefab& actor);
-    bool mWaveReady{};
     bool NearGrandmother();
     void FrameGrandmother();
     void BeginRecovery();
     void UpdateRecovery(float dt);
-    std::optional<float> mRecoveryTime{};
     std::optional<std::size_t> NearbyClue();
     std::string SearchObjective();
     void InspectClue(std::size_t index);
-    std::array<toy::ActorHandle, 4> mClueLights{};
     void PreparePeachLights();
     bool LightShrine(bool opened);
     void HoldOath();
@@ -95,49 +203,21 @@ private:
     void UpdateMist(float dt);
     void UpdateTremor(float dt);
     void ShowPillar(float rise);
-    toy::ActorHandle mPillar;
-    float mSilenceTime{};
-    float mTremorTime{};
     void OnSealPurified() override;
-    toy::ActorHandle mMist;
     void SetLanterns(int darkRows);
-    std::function<void()> mJoinBattle;
-    Vector3 mGuardPosition{};
-    float mMistTime{};
-    int mDarkRows{-1};
     void CreateTablet();
     void InspectTablet();
     void UpdateTablet(float dt);
     bool NearTablet() const;
-    toy::ActorHandle mMemoryLight;
-    toy::ActorHandle mTablet;
-    Vector3 mDropPosition{0, 0, -9.5f};
-    float mTabletTime{};
-    bool mShadowFallen{};
-    int mBeastCount{};
-    float mShadowSoundDelay{};
-    toy::kit::TargetHandle mBeast;
     void OnCharactersPlaced() override;
     void DefineWorld() override;
     void UnloadScene() override;
     void UpdateRun(float dt);
     void UpdateNight(float dt);
     void UpdateCrestView(float dt);
-    std::uint64_t mCrestView{};
-    float mCrestTime{};
-    bool mCrestShown{};
     void UpdateUnseal(float dt);
     void PlayOath(const std::string& scenario);
     void ShowOath(bool past);
-    float mUnsealTime{};
-    Vector3 mStelePosition{};
-    float mNightTime{};
-    std::uint64_t mNightView{};
-    float mWalkTime{};
-    int mBarkClip{};
-    int mRunClip{};
-    std::size_t mWaypoint{};
-    std::uint64_t mRunView{};
     void BindObjectiveText() override;
 };
 

@@ -41,7 +41,7 @@
 | 定義と編集 | ToyKit の [FlightDesc の読み書き](../../../ToyKit/src/KitCharacter/Definition/CharacterFile.cpp) と [検証](../../../ToyKit/src/KitCharacter/Definition/CharacterValidation.h)、ToyKitGear の [型付き編集](../../../ToyKitGear/Apps/CharacterDesigner/CharacterDesigner.cpp) | 高度・昇降速度の実値、モデルとモーション割り当て |
 | 仲間 AI | ToyKit の索敵、陣営、再集合、移動、行動の開始・中断 | [飛行追従](../../../Game/OniTaiji/KitGear/Scripts/Behaviors/HisuiCompanion_Follow.lua)の離陸距離、滞空時間、歩行への復帰、犬丸の突進、猿吉の棒術 |
 | 攻撃と部位 | ToyLib の形状判定、ToyKit の部位倍率、重複命中防止、[射線](../../../ToyKit/include/KitCharacter/Combat/AttackPath.h)、[弾の所有と回収](../../../ToyKit/include/KitProjectile/ProjectileShots.h) | 羽根が狙う部位、発射位置と時刻、弾数、色、威力、羅刹丸の跳び込み予告と技順 |
-| 進行 | ToyKit のシーン、編成の生成、イベント、会話、所持品と HUD | [加入順と地域別編成](../../../Game/OniTaiji/src/Guardians.h)、[ボス個体の監視](../../../Game/OniTaiji/src/FieldScene.cpp)、相打ち時の優先順位、再挑戦の復元条件 |
+| 進行 | ToyKit のシーン、編成の生成、イベント、会話、所持品と HUD | [加入順と地域別編成](../../../Game/OniTaiji/src/Guardians.h)、[ボス個体の監視](../../../Game/OniTaiji/src/Field/FieldScene.cpp)、相打ち時の優先順位、再挑戦の復元条件 |
 
 ## 共通化を待つもの
 

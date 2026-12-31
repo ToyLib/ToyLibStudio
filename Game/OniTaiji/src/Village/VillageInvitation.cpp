@@ -1,4 +1,4 @@
-#include "EventSound.h"
+#include "../Audio/EventSound.h"
 #include "VillageScene.h"
 #include "Engine/Core/Application.h"
 #include "Graphics/Mesh/SkeletalMeshComponent.h"
@@ -13,11 +13,11 @@ namespace onitaiji
 void VillageScene::UpdateInvitation(float dt)
 {
     const auto& phase = Phases().Current();
-    if (!mInvitationReady)
+    if (!mInvitation.mInvitationReady)
     {
         JoinDefenders();
         RestoreDefenders();
-        mInvitationReady = true;
+        mInvitation.mInvitationReady = true;
         for (const auto& member : PartyMembers())
         {
             if (auto* actor = member.Resolve())
@@ -48,7 +48,7 @@ void VillageScene::UpdateInvitation(float dt)
     }
     auto* camera = GetApp()->GetCameraManager();
     const bool fade = phase == "VisionFades";
-    float& elapsed = fade ? mFadeTime : mVisionTime;
+    float& elapsed = fade ? mInvitation.mFadeTime : mInvitation.mVisionTime;
     const auto origin = master->GetPosition();
     const auto focus = origin + Vector3(0, 2.f, 0);
     if (elapsed == 0.f)
@@ -56,7 +56,7 @@ void VillageScene::UpdateInvitation(float dt)
         master->SetCollisionEnabled(false);
         skin->SetContourColor(Vector3(.12f, .45f, .66f));
         skin->SetGlowColor(Vector3(.08f, .35f, .6f));
-        if (mVisionTime == 0.f)
+        if (mInvitation.mVisionTime == 0.f)
         {
             // 最後の一撃をどこで放っても、参道の中央を空けて幻影を囲む。
             int slot{};
@@ -91,13 +91,13 @@ void VillageScene::UpdateInvitation(float dt)
         PlayParticle("PeachMemory", mPlayer->GetPosition() + Vector3(0, 1.6f, 0));
         PlayParticle("PeachMemory", origin);
     }
-    if (!mNightView && (fade ? previous == 0.f : previous < start && elapsed >= start))
+    if (!mInvitation.mView && (fade ? previous == 0.f : previous < start && elapsed >= start))
     {
-        mNightView = camera->BeginTemporaryView(origin + Vector3(2.f, 2.5f, -5.f), focus, .55f);
+        mInvitation.mView = camera->BeginTemporaryView(origin + Vector3(2.f, 2.5f, -5.f), focus, .55f);
     }
-    if (mNightView)
+    if (mInvitation.mView)
     {
-        camera->UpdateTemporaryView(mNightView, dt);
+        camera->UpdateTemporaryView(mInvitation.mView, dt);
     }
     const float t = std::clamp((elapsed - start) / 1.6f, 0.f, 1.f);
     const float alpha = t * t * (3.f - 2.f * t);

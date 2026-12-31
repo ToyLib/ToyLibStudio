@@ -18,10 +18,10 @@
 
 ## 同じルールのステージを増やす
 
-鬼退治の[草原](../../Game/OniTaiji/KitGear/Scenes/Field/Layout.json)と[雪原](../../Game/OniTaiji/KitGear/Scenes/Snow/Layout.json)は、[GameApp.cpp](../../Game/OniTaiji/src/GameApp.cpp) で別の ID を渡して同じ [FieldScene](../../Game/OniTaiji/src/FieldScene.cpp) を生成します。各 ID に対応する配置、HUD、環境と遷移先が読み込まれます。同じ戦闘ルールのステージを増やす場合は、Gear でシーンデータを作成し、GameFlow にその ID のノードを追加してゲームを再起動します。C++ の登録リストを変更する必要はありません。
+鬼退治の[草原](../../Game/OniTaiji/KitGear/Scenes/Field/Layout.json)と[雪原](../../Game/OniTaiji/KitGear/Scenes/Snow/Layout.json)は、[GameApp.cpp](../../Game/OniTaiji/src/GameApp.cpp) で別の ID を渡して同じ [FieldScene](../../Game/OniTaiji/src/Field/FieldScene.cpp) を生成します。各 ID に対応する配置、HUD、環境と遷移先が読み込まれます。同じ戦闘ルールのステージを増やす場合は、Gear でシーンデータを作成し、GameFlow にその ID のノードを追加してゲームを再起動します。C++ の登録リストを変更する必要はありません。
 
-鬼退治の [FieldMenu](../../Game/OniTaiji/src/FieldMenu.cpp) は道具と魔法の選択、[FieldObjective](../../Game/OniTaiji/src/FieldObjective.cpp) は進捗の表示と配置失敗時の処理、[GuardianBattle](../../Game/OniTaiji/src/GuardianBattle.cpp) は中ボス戦と仲間の加入を担当します。
-[MountainScene](../../Game/OniTaiji/src/MountainScene.cpp) はかがり火と峠での再集合、[OnigashimaScene](../../Game/OniTaiji/src/OnigashimaScene.cpp) は鬼門・再挑戦・最終戦を扱うため、GameApp で個別に登録します。[VillageScene](../../Game/OniTaiji/src/VillageScene.cpp) も個別に登録し、FieldScene の目標表示条件を共用しながら、祖父母の会話目標の検証と村の案内文を担当します。
+鬼退治の [FieldMenu](../../Game/OniTaiji/src/Field/FieldMenu.cpp) は道具と魔法の選択、[FieldObjective](../../Game/OniTaiji/src/Field/FieldObjective.cpp) は進捗の表示と配置失敗時の処理、[GuardianBattle](../../Game/OniTaiji/src/Field/GuardianBattle.cpp) は中ボス戦と仲間の加入を担当します。
+[MountainScene](../../Game/OniTaiji/src/Field/MountainScene.cpp) はかがり火と峠での再集合、[OnigashimaScene](../../Game/OniTaiji/src/Field/OnigashimaScene.cpp) は鬼門・再挑戦・最終戦を扱うため、GameApp で個別に登録します。[VillageScene](../../Game/OniTaiji/src/Village/VillageScene.cpp) も個別に登録し、FieldScene の目標表示条件を共用しながら、祖父母の会話目標の検証と村の案内文を担当します。
 
 レイアウトのステージ設定を保存し、シーンを再起動すると次の設定が反映されます。
 

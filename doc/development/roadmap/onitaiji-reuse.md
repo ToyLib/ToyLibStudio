@@ -27,7 +27,7 @@
 
 ### 3. 会話の開始から終了までをまとめる
 
-- [x] [FieldScene](../../../Game/OniTaiji/src/FieldScene.cpp) と [PrologueScene](../../../Game/OniTaiji/src/StoryScene.cpp) に共通する ScenarioPlayer、DialogueShot、環境制御の接続を KitScenario に移す。
+- [x] [FieldScene](../../../Game/OniTaiji/src/Field/FieldScene.cpp) と [PrologueScene](../../../Game/OniTaiji/src/StoryScene.cpp) に共通する ScenarioPlayer、DialogueShot、環境制御の接続を KitScenario に移す。
 - [x] 登場人物、選択肢の有無、開始タイミング、終了シグナルの解釈、失敗時の遷移先は呼び出し側に残す。
 - [x] 自動開始と話しかけの両方で、カメラ復帰後に終了処理が一度だけ走ることを確認する。登場人物の欠落、読み込み失敗、途中退出でもカメラや停止状態が残らないようにする。
 

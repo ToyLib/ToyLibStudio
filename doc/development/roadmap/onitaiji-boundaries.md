@@ -15,7 +15,7 @@
 |---|---|---|
 | 複数コライダー | ToyLib がボーン追従と形状の接触を処理。[Character](../../../ToyKit/src/KitCharacter/Character.cpp) が同陣営の除外、攻撃区間ごとの重複防止、部位倍率、無敵を処理 | [羅刹丸の定義](../../../Game/OniTaiji/KitGear/Characters/Rasetsumaru.json) の頭部倍率、金棒の有効区間、各ボスの無敵の有無と発光色 |
 | AI と攻撃 | [CharacterRuntime](../../../ToyKit/src/KitCharacter/CharacterRuntime.cpp) の状態遷移、[AttackAction](../../../ToyKit/include/KitCharacter/Actions/AttackAction.h) の開始・中断、対象ハンドル | [行動スクリプト](../../../Game/OniTaiji/KitGear/Scripts/Behaviors/) の技順、咆哮条件、間合い。犬丸の吹き飛ばし、翡翠の三連射、猿吉の棒術 |
-| 仲間 | [SceneCharacters](../../../ToyKit/include/KitScene/SceneCharacters.h) の生成・一覧と [EnemyRuntime](../../../ToyKit/src/KitCharacter/Behavior/EnemyRuntime.cpp) の追従・再集合 | [Guardians](../../../Game/OniTaiji/src/Guardians.h) の加入記録、地域別編成、[峠での救済](../../../Game/OniTaiji/src/FieldScene.cpp) の発動条件と配置。現行の再集合は経路探索を保証しない |
+| 仲間 | [SceneCharacters](../../../ToyKit/include/KitScene/SceneCharacters.h) の生成・一覧と [EnemyRuntime](../../../ToyKit/src/KitCharacter/Behavior/EnemyRuntime.cpp) の追従・再集合 | [Guardians](../../../Game/OniTaiji/src/Guardians.h) の加入記録、地域別編成、[峠での救済](../../../Game/OniTaiji/src/Field/FieldScene.cpp) の発動条件と配置。現行の再集合は経路探索を保証しない |
 | 進行とUI | KitPhase、KitEvent、KitScenario、KitUI、Inventory が遷移、通知、会話、表示、所持品操作を提供 | 桃3個、雪原10体、師匠との会話、相打ちは敗北、再挑戦時の所持品復元、跳び込み先の警告文。タイトルでの初期化は [GameApp](../../../Game/OniTaiji/src/GameApp.cpp) |
 | 山岳 | ToyLib の地形照会、足裏の支持判定、移動制限。ToyKit の配置とキャラクター移動 | [高さマップと材質](../../../Game/OniTaiji/KitGear/Terrain/Mountain.terrain.json)、登山道、山頂の配置と開戦条件 |
 
@@ -49,7 +49,7 @@
 | 対象 | 推奨する変更 | 共通側へ移す条件 |
 |---|---|---|
 | [BossActions](../../../Game/OniTaiji/src/BossActions.h) と [HisuiVolley](../../../Game/OniTaiji/src/HisuiVolley.h) | モデル取得とモーション名からのクリップ検索をまとめる。対象保持・解除は既存の AttackAction と役割を照合する。跳び込み予告は作品に残す | 他の技でも同じ失敗処理が必要になれば KitCharacter の定義解決へ |
-| [FieldScene](../../../Game/OniTaiji/src/FieldScene.cpp) と [OnigashimaScene](../../../Game/OniTaiji/src/OnigashimaScene.h) | ボスの個体識別、別個体からの死亡通知の除外、未出現の監視を小さくまとめる。加入、ゲージ、勝利演出、相打ちの優先順は各シーンで決める | 別作品でも同じ監視が必要になれば KitScene へ。全ボス共通の基底シーンは保留 |
+| [FieldScene](../../../Game/OniTaiji/src/Field/FieldScene.cpp) と [OnigashimaScene](../../../Game/OniTaiji/src/Field/OnigashimaScene.h) | ボスの個体識別、別個体からの死亡通知の除外、未出現の監視を小さくまとめる。加入、ゲージ、勝利演出、相打ちの優先順は各シーンで決める | 別作品でも同じ監視が必要になれば KitScene へ。全ボス共通の基底シーンは保留 |
 | FieldScene の道具・魔法 | 個体IDで選択し、実行時に対象と使用可否を再確認する処理を作品内で共有。文言とメニュー構成は維持 | 別作品の選択 UI と共通の操作が確認できた場合のみ KitUI へ |
 | [CollisionRules の既定値](../../../ToyLib/include/Physics/CollisionRules.h) | 陣営別の押し戻し規則は ToyKit 寄りだが現状は差し替え可能。今回の移設は保留 | ToyLib 単体利用者の既定動作を検証し、KitCharacter 用の設定を分ける必要が生じた時点で再検討 |
 

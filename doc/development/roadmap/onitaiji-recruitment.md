@@ -35,7 +35,7 @@
 
 ## Phase 2　中ボス撃破を一度だけ確定する
 
-- [FieldScene](../../../Game/OniTaiji/src/FieldScene.cpp) の OnEnemySpawned と Character.Died の照合を FieldScene 系の共通処理にまとめる。シーン、MidBoss フェーズ、敵の定義 ID、今回生成した個体 ID をすべて確認する。猿吉の既存の生成失敗時の案内も維持する。
+- [FieldScene](../../../Game/OniTaiji/src/Field/FieldScene.cpp) の OnEnemySpawned と Character.Died の照合を FieldScene 系の共通処理にまとめる。シーン、MidBoss フェーズ、敵の定義 ID、今回生成した個体 ID をすべて確認する。猿吉の既存の生成失敗時の案内も維持する。
 - 同じ更新内の死亡通知を集め、桃太郎が生存している場合だけ撃破を確定する。草原と雪原で現在使っている Enemy 全般の死亡による MasterEvent 遷移を専用の撃破イベントに変更する。雪原の通常敵10体のカウントはそのまま使う。
 - 初回加入と戦闘クリアを分ける。再戦でも師匠は現れる。重複通知、通常敵の退場、仲間の戦闘不能、羅刹丸の撃破では加入しない。
 
@@ -56,7 +56,7 @@
 
 MasterTalk、SnowMasterTalk、MountainMasterTalk で、初回撃破後に名前と次の同行先を伝える。例として「犬丸の呪いが解けたぞ。雪原からはおぬしと一緒に戦ってくれるそうじゃ」。再会話と再戦では通常の行き先選択に戻す。既存の選択肢、移動先、見送りを維持する。
 
-[FieldScene](../../../Game/OniTaiji/src/FieldScene.cpp) の回復対象一覧で桃太郎、犬丸、翡翠、猿吉の名前と HP を確認する。犬丸への回復で別の仲間を回復しないこと、戦闘不能者の扱い、キャンセル時の消費も検証する。新しい専用画面は追加しない。
+[FieldScene](../../../Game/OniTaiji/src/Field/FieldScene.cpp) の回復対象一覧で桃太郎、犬丸、翡翠、猿吉の名前と HP を確認する。犬丸への回復で別の仲間を回復しないこと、戦闘不能者の扱い、キャンセル時の消費も検証する。新しい専用画面は追加しない。
 
 **完了条件**　初回のみ加入を案内し、移動後の仲間と説明が一致する。ScenarioTests で会話の各分岐とイベント参照を確認する。
 

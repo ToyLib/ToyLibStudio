@@ -62,4 +62,4 @@ const double mp = report.effects.Amount(GameplayEffectType::HealMP);
 
 Inventory の決定操作は「対象を選ぶ」です。確認文「{label}に使いますか？」は PartyTarget に設定します。「決定後も開いたまま再取得」をオンにすると、決定後に所持数と使用可否が更新されます。最後の1個を使い切るとその行が消えます。プレビューでの決定はログに記録されます。
 
-実行時は [Game 側の登録処理](../../Game/OniTaiji/src/FieldMenu.cpp) が開くたびに所持品を汎用の `MenuEntry` に変換します。別の一覧を作るときも同じ[メニュー API](ui.md)で供給元を追加できます。
+実行時は [Game 側の登録処理](../../Game/OniTaiji/src/Field/FieldMenu.cpp) が開くたびに所持品を汎用の `MenuEntry` に変換します。別の一覧を作るときも同じ[メニュー API](ui.md)で供給元を追加できます。

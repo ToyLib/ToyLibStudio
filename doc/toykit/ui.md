@@ -14,7 +14,7 @@ UI を開いている間の入力のルールをまとめる。画像アセッ�
   [UIFrame.h](../../ToyLib/include/UI/UIFrame.h)（背景・枠線）
 - 使用例: [TitleMenu.json](../../Game/OniTaiji/KitGear/Menus/TitleMenu.json)（選択肢）/
   [MasterTalk.json](../../Game/OniTaiji/KitGear/Scenarios/MasterTalk.json)（選択肢付きメッセージ）/
-  [FieldMenu.cpp](../../Game/OniTaiji/src/FieldMenu.cpp)・
+  [FieldMenu.cpp](../../Game/OniTaiji/src/Field/FieldMenu.cpp)・
   [SnowPause.json](../../Game/OniTaiji/KitGear/Menus/SnowPause.json)（ポーズメニューの項目 + 確認ダイアログ）/
   [GameApp.cpp](../../Game/OniTaiji/src/GameApp.cpp)（ポーズメニューの有効化）
 - ポーズメニュー: [PauseMenu.h](../../ToyKit/include/KitUI/PauseMenu.h) /
@@ -152,7 +152,7 @@ if (auto* gauge = Hud().Gauge("Pulse"))
 （モンスターは動き、時間も進む）。会話中も背景のキャラを動かしておきたい場合はこのままでよい。
 
 UI を開いている間ゲームを止めたい場合は、各部品の `Desc.pauseGame = true` にする
-（[FieldMenu.cpp](../../Game/OniTaiji/src/FieldMenu.cpp) の確認ダイアログが例）。
+（[FieldMenu.cpp](../../Game/OniTaiji/src/Field/FieldMenu.cpp) の確認ダイアログが例）。
 
 ```cpp
 toy::ConfirmDialogActor::Desc confirmDesc;
@@ -293,7 +293,7 @@ mMenu->Show({ "次へ進む", "やめる" },
 
 ## 6. 確認ダイアログ（`ConfirmDialogActor`）
 
-「はい / いいえ」を聞くだけの画面中央のダイアログ（[FieldMenu.cpp](../../Game/OniTaiji/src/FieldMenu.cpp)）。
+「はい / いいえ」を聞くだけの画面中央のダイアログ（[FieldMenu.cpp](../../Game/OniTaiji/src/Field/FieldMenu.cpp)）。
 
 ```cpp
 // DefineUI()

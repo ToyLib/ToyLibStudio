@@ -1,4 +1,4 @@
-#include "CombatSound.h"
+#include "../Audio/CombatSound.h"
 #include "VillageScene.h"
 #include "Camera/OrbitCameraComponent.h"
 #include "Engine/Core/Application.h"
@@ -23,7 +23,7 @@ void VillageScene::UpdateHisuiArrival(float dt)
     }
     auto* camera = GetApp()->GetCameraManager();
     const Vector3 landing(2.f, 0, -9.f);
-    if (mFlightTime == 0.f)
+    if (mSecondWave.mFlightTime == 0.f)
     {
         RestoreDefenders();
         mProgress->ClearFirstWave();
@@ -34,13 +34,13 @@ void VillageScene::UpdateHisuiArrival(float dt)
         {
             gravity->SetTickEnabled(false);
         }
-        bird->PlayAnimation(mGlideClip);
+        bird->PlayAnimation(mSecondWave.mGlideClip);
         sound::kBirdCry.Play(GetApp());
-        mNightView = camera->BeginTemporaryView(Vector3(-4, 5, -14), bird->GetPosition(), .65f);
+        mSecondWave.mView = camera->BeginTemporaryView(Vector3(-4, 5, -14), bird->GetPosition(), .65f);
     }
-    const float previous = mFlightTime;
-    mFlightTime += dt;
-    const float t = std::clamp((mFlightTime - .55f) / 2.6f, 0.f, 1.f);
+    const float previous = mSecondWave.mFlightTime;
+    mSecondWave.mFlightTime += dt;
+    const float t = std::clamp((mSecondWave.mFlightTime - .55f) / 2.6f, 0.f, 1.f);
     const auto position = landing + Vector3(-2.f, 10.f, 15.f) * (1.f - t) +
         Vector3(2.f, 1.f, 0) * std::sin(t * 3.141593f);
     bird->SetPosition(position);
@@ -48,16 +48,16 @@ void VillageScene::UpdateHisuiArrival(float dt)
     {
         toy::kit::FaceTowardPointXZ(*bird, landing);
     }
-    if (previous < 2.85f && mFlightTime >= 2.85f)
+    if (previous < 2.85f && mSecondWave.mFlightTime >= 2.85f)
     {
         sound::kWing.Play(GetApp());
-        bird->PlayAnimationOnce(mLandClip, mBirdIdle);
+        bird->PlayAnimationOnce(mSecondWave.mLandClip, mSecondWave.mBirdIdle);
         PlayParticle("PeachMemory", landing);
     }
-    if (mNightView)
+    if (mSecondWave.mView)
     {
-        camera->RetargetTemporaryView(mNightView, Vector3(-4, 5, -14), position + Vector3(0, 1, 0), .1f);
-        camera->UpdateTemporaryView(mNightView, dt);
+        camera->RetargetTemporaryView(mSecondWave.mView, Vector3(-4, 5, -14), position + Vector3(0, 1, 0), .1f);
+        camera->UpdateTemporaryView(mSecondWave.mView, dt);
     }
 }
 
@@ -92,10 +92,10 @@ bool VillageScene::RevealPack()
         mPeachHint = "黒い霧にもっと近づこう";
         return false;
     }
-    if (auto* mist = mPackMist.Resolve())
+    if (auto* mist = mSecondWave.mPackMist.Resolve())
     {
         mist->DestroyActor();
-        mPackMist = {};
+        mSecondWave.mPackMist = {};
     }
     PlayParticle("PeachMemory", center);
     mPeachHint = "雪原の桃が影の獣を映し出した！";
@@ -106,17 +106,17 @@ bool VillageScene::RevealPack()
 void VillageScene::UpdateSecondWave()
 {
     const auto& phase = Phases().Current();
-    if (!mSecondReady)
+    if (!mSecondWave.mSecondReady)
     {
-        if (!mJoinHisui)
+        if (!mSecondWave.mJoinHisui)
         {
             toy::LogError("Village: missing Hisui placement");
             RequestChange("Title");
             return;
         }
-        auto join = std::exchange(mJoinHisui, {});
+        auto join = std::exchange(mSecondWave.mJoinHisui, {});
         join();
-        mSecondReady = true;
+        mSecondWave.mSecondReady = true;
         mRetryPhase = "VillageWave2WestMist";
         for (const auto& member : PartyMembers())
         {
@@ -133,11 +133,11 @@ void VillageScene::UpdateSecondWave()
         }
     }
     // 発見前は霧だけを配置し、仲間の索敵や範囲攻撃で先に倒せないようにする。
-    if (phase.ends_with("Mist") && !mPackMist.Resolve())
+    if (phase.ends_with("Mist") && !mSecondWave.mPackMist.Resolve())
     {
         if (auto* mist = PlayParticle("HiddenPackMist", PackCenter()))
         {
-            mPackMist = mist->GetHandle();
+            mSecondWave.mPackMist = mist->GetHandle();
         }
     }
 }
