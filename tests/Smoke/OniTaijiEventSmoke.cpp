@@ -2170,6 +2170,7 @@ int main(int argc, char** argv)
                     }
                     CHECK(cardSeconds >= 3.5f);
                     ready();
+                    CHECK(app.GetAudioSystem()->GetStats().scene.file == "MainTheme.ogg");
                     CHECK(flow.CurrentRegisteredID() == "Title" && !app.GetCameraManager()->HasTemporaryView());
                 }
                 if (destination != "Village")

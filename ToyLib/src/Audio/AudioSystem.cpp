@@ -54,12 +54,15 @@ float AudioSystem::GetMusicVolume() const { return mMusic->Volume(); }
 
 bool AudioSystem::PlayLogicalMusic(MusicLayer layer, const std::string& logical, MusicParams params)
 {
+    // フレーム末の更新を待たず、曲の切り替え前に終了済みの音源を返す。
+    mEffects->Update();
     return mMusic->PlayLogical(layer, logical, params);
 }
 
 bool AudioSystem::PlayMusic(MusicLayer layer, const std::string& mount, const std::string& path,
                             MusicParams params)
 {
+    mEffects->Update();
     return mMusic->Play(layer, mount, path, params);
 }
 
