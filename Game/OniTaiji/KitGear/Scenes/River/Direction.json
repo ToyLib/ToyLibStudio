@@ -20,12 +20,12 @@
       "cues": {}
     },
     "MorningCradle": {
-      "rules": {"shotCount": 0, "required": ["Life"], "order": [], "minTail": {}},
+      "rules": {"shotCount": 0, "required": ["Life", "Caption1", "Caption2", "Caption3"], "order": [], "minTail": {}},
       "shots": [
         {"eye": [5.8, 2.5, 2.9], "target": [0, 0.55, 0], "blend": 0.9, "duration": 3},
         {"eye": [-2.85, 1.47, -0.4], "target": [0, 1.35, 3.1], "blend": 1.7, "duration": 5.5}
       ],
-      "cues": {"Life": 3}
+      "cues": {"Life": 3, "Caption1": 0.65, "Caption2": 3.0, "Caption3": 5.6}
     }
   },
   "battles": {}

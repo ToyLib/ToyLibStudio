@@ -37,9 +37,7 @@ void OnigashimaScene::OnLayoutLoaded()
 {
     FieldScene::OnLayoutLoaded();
     mDirection = toy::kit::DirectionDocument(Paths(), GetSceneID()).Baseline();
-    const auto& cues = mDirection.cuts.at("Unfold").cues;
-    if (cues.size() != 2 || !cues.contains("Rumble") || !cues.contains("Roar") ||
-        !mDirection.battles.contains("Calamity") || !mDirection.battles.contains("MagakageBoss"))
+    if (!mDirection.battles.contains("Calamity") || !mDirection.battles.contains("MagakageBoss"))
     {
         throw std::runtime_error("Incomplete Onigashima direction");
     }

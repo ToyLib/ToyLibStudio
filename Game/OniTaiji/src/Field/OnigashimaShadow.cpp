@@ -1,3 +1,4 @@
+#include "../Field/StageShot.h"
 #include "OnigashimaScene.h"
 #include "../Audio/CombatSound.h"
 #include "../Audio/EventSound.h"
@@ -84,25 +85,26 @@ void OnigashimaScene::UpdateShadowRise(float dt)
             sound::kDarkMist.Play(GetApp());
             PlayParticle("ShadowBurst", hero, .28f);
             const auto face = mShadowTarget + Vector3(0, 2.3f, 0);
-            mShadowRise
-                .Shot(hero + Vector3(-2, 6, 1), hero - Vector3(0, 0, 1.6f), .55f)
-                .Wait(1.6f)
+            const auto& shots = mDirection.cuts.at("ShadowRise").shots;
+            StageShot(mShadowRise, shots[0], hero);
+            mShadowRise.Wait(shots[0].duration)
                 .Do([this, hero]()
                 {
                     sound::kBlackMark.Play(GetApp());
                     PlayParticle("ShadowWave", hero, .65f);
-                })
-                .Shot(hero + Vector3(-7, 4, -2), Vector3::Lerp(hero, mShadowTarget, .5f) + Vector3::UnitY, 1.1f)
-                .Wait(3.3f)
+                });
+            mShadowRise.Shot(hero + ShotOffset(shots[1].eye),
+                Vector3::Lerp(hero, mShadowTarget, .5f) + ShotOffset(shots[1].target), shots[1].blend)
+                .Wait(shots[1].duration)
                 .Do([this]()
                 {
                     sound::kShadowSpawn.Play(GetApp());
                     PlayParticle("ShadowBurst", mShadowTarget, .55f);
-                })
-                .Shot(face + Vector3(-1, .35f, 3.7f), face, .4f)
-                .Wait(1.8f)
-                .Shot(hero + Vector3(0, 6, 9), hero + Vector3(0, 1, -5), 1.65f)
-                .Wait(1.8f);
+                });
+            StageShot(mShadowRise, shots[2], face);
+            mShadowRise.Wait(shots[2].duration);
+            StageShot(mShadowRise, shots[3], hero);
+            mShadowRise.Wait(shots[3].duration);
         }
     }
     const bool finished = rising && mShadowRise.Update(dt, *camera, mIslandView);
@@ -119,7 +121,8 @@ void OnigashimaScene::UpdateShadowRise(float dt)
 
     // 足を支点に地面に沿った姿勢から起こし、同時に厚みを戻す。
     const float stretch = progress(.25f, 1.4f);
-    const float slide = progress(1.6f, 3.3f);
+    const auto& shots = mDirection.cuts.at("ShadowRise").shots;
+    const float slide = progress(shots[0].duration, shots[1].duration);
     const float rise = progress(2.7f, 2.6f);
     const auto feet = Vector3::Lerp(hero, mShadowTarget, slide);
     shadow->SetPosition(feet + Vector3::UnitY * (.065f * (1.f - rise)));

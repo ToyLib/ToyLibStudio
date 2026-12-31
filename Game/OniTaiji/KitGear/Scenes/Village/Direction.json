@@ -23,18 +23,18 @@
       "cues": {}
     },
     "Mist": {
-      "rules": {"shotCount": 1, "required": ["Wave", "Reach"], "order": ["Wave", "Reach"], "minTail": {}},
+      "rules": {"shotCount": 1, "required": ["Wave", "Reach", "Caption1"], "order": ["Wave", "Reach"], "minTail": {}},
       "shots": [
         {"eye": [0, 9.5, 24], "target": [0, 1, 12], "blend": 0.65, "duration": 6}
       ],
-      "cues": {"Wave": 1.5, "Reach": 5.5}
+      "cues": {"Wave": 1.5, "Reach": 5.5, "Caption1": 3.0}
     },
     "Tremor": {
-      "rules": {"shotCount": 1, "required": ["Switch"], "order": [], "minTail": {}},
+      "rules": {"shotCount": 1, "required": ["Switch", "Caption1"], "order": [], "minTail": {}},
       "shots": [
         {"eye": [0, 4, 9], "target": [0, 0, 0], "blend": 0.55, "duration": 6.6}
       ],
-      "cues": {"Switch": 4}
+      "cues": {"Switch": 4, "Caption1": 3.0}
     },
     "Hisui": {
       "rules": {"shotCount": 1, "required": ["Start", "Wing"], "order": ["Start", "Wing"], "minTail": {}},
@@ -79,12 +79,12 @@
       "cues": {}
     },
     "NightShrine": {
-      "rules": {"shotCount": 2, "required": [], "order": [], "minTail": {}},
+      "rules": {"shotCount": 2, "required": ["Caption1"], "order": [], "minTail": {}},
       "shots": [
         {"eye": [0, 2, 7], "target": [0, 0, 0], "blend": 0.6, "duration": 5},
         {"eye": [0, 3, 12], "target": [0, 4, 0], "blend": 0, "duration": 2.4}
       ],
-      "cues": {}
+      "cues": {"Caption1": 4.0}
     },
     "Unseal": {
       "rules": {"shotCount": 2, "required": ["Risen"], "order": ["@1", "Risen"], "minTail": {}},
@@ -109,14 +109,15 @@
       "cues": {}
     },
     "Peach": {
+      "rules": {"shotCount": 0, "required": ["Caption1", "Caption2", "Caption3"], "order": [], "minTail": {}},
       "shots": [
         {"eye": [4, 3.3, 8.5], "target": [0, 1.45, 0.5], "blend": 0, "duration": 4},
         {"eye": [5.65, 3.05, 2.1], "target": [0, 1.6, 4.1], "blend": 1.6, "duration": 7}
       ],
-      "cues": {}
+      "cues": {"Caption1": 1.0, "Caption2": 4.5, "Caption3": 8.0}
     },
     "Newborn": {
-      "rules": {"shotCount": 0, "required": ["MemoryIn", "MemoryOut", "Open"], "order": ["MemoryIn", "MemoryOut", "Open"], "minTail": {}},
+      "rules": {"shotCount": 0, "required": ["MemoryIn", "MemoryOut", "Open", "Caption1", "Caption2", "Caption3", "Caption4"], "order": ["MemoryIn", "MemoryOut", "Open"], "minTail": {}},
       "shots": [
         {"eye": [2.4, 2.65, 2.2], "target": [-0.5, 2.05, 5], "blend": 0.8, "duration": 3.5},
         {"eye": [-2.3, 2.65, 2.35], "target": [0.8, 2.17, 5], "blend": 0, "duration": 4.5},
@@ -124,7 +125,7 @@
         {"eye": [-2.3, 2.65, 2.35], "target": [0.8, 2.17, 5], "blend": 0, "duration": 4},
         {"eye": [0, 2.1, 5.34], "target": [0, 1.75, 3.76], "blend": 0, "duration": 4}
       ],
-      "cues": {"MemoryIn": 3.5, "MemoryOut": 12, "Open": 16}
+      "cues": {"MemoryIn": 3.5, "MemoryOut": 12, "Open": 16, "Caption1": 3.5, "Caption2": 8.0, "Caption3": 12.0, "Caption4": 15.5}
     },
     "FinalHorns": {
       "shots": [

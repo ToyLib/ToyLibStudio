@@ -66,19 +66,19 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "VillageReturnNewborn")
         {
-            if (mReturnCut.Elapsed() < 3.5f)
+            if (mReturnCut.Elapsed() < mDirection.cuts.at("Newborn").cues.at("Caption1"))
             {
                 return "お爺さん「なあ、婆さん。あの日も、こんな朝じゃったな」";
             }
-            if (mReturnCut.Elapsed() < 8.f)
+            if (mReturnCut.Elapsed() < mDirection.cuts.at("Newborn").cues.at("Caption2"))
             {
                 return "お婆さん「『明日の朝は、必ず川へ行ってくれ』って。あたしゃ一睡もできなくてねえ」";
             }
-            if (mReturnCut.Elapsed() < 12.f)
+            if (mReturnCut.Elapsed() < mDirection.cuts.at("Newborn").cues.at("Caption3"))
             {
                 return "お爺さん「川で拾った桃が割れて、小さな手がわしの指を握ったんじゃ」";
             }
-            if (mReturnCut.Elapsed() < 15.5f)
+            if (mReturnCut.Elapsed() < mDirection.cuts.at("Newborn").cues.at("Caption4"))
             {
                 return "お婆さん「その手の小さかったこと。……おまえだよ、桃太郎」";
             }
@@ -86,15 +86,15 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "VillageReturnPeach")
         {
-            if (mReturnCut.Elapsed() < 1.f || mReturnCut.Elapsed() >= 11.f)
+            if (mReturnCut.Elapsed() < mDirection.cuts.at("Peach").cues.at("Caption1") || mReturnCut.Elapsed() >= mDirection.cuts.at("Peach").Duration())
             {
                 return {};
             }
-            if (mReturnCut.Elapsed() < 4.5f)
+            if (mReturnCut.Elapsed() < mDirection.cuts.at("Peach").cues.at("Caption2"))
             {
                 return "桃太郎「爺さま、婆さま！　ただいま！」";
             }
-            if (mReturnCut.Elapsed() < 8.f)
+            if (mReturnCut.Elapsed() < mDirection.cuts.at("Peach").cues.at("Caption3"))
             {
                 return "桃太郎「見て。川上から、この桃が流れてきたんだ」";
             }
@@ -143,7 +143,7 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "PillarRises")
         {
-            return mTremor.mCut.Elapsed() < 3.f ? "ゴゴゴゴ……！" : "山の向こうから、黒い光が立ち昇る。";
+            return mTremor.mCut.Elapsed() < mDirection.cuts.at("Tremor").cues.at("Caption1") ? "ゴゴゴゴ……！" : "山の向こうから、黒い光が立ち昇る。";
         }
         if (phase == "IslandSeal")
         {
@@ -263,11 +263,12 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "OldFriends")
         {
-            if (mNight.mCut.Elapsed() >= 9.f)
+            if (mNight.mCut.Elapsed() >= mDirection.cuts.at("NightShrine").cues.at("Caption1") +
+                mDirection.cuts.at("NightShrine").shots.front().duration)
             {
                 return "……祠の紋が、桃の光に応えている。";
             }
-            if (mNight.mCut.Elapsed() >= 4.f)
+            if (mNight.mCut.Elapsed() >= mDirection.cuts.at("NightShrine").cues.at("Caption1"))
             {
                 return "桃太郎「袋の中が、あったかい……！」";
             }
@@ -311,7 +312,7 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "PromiseKept")
         {
-            if (mMist.mCut.Elapsed() >= 3.f)
+            if (mMist.mCut.Elapsed() >= mDirection.cuts.at("Mist").cues.at("Caption1"))
             {
                 return "祠から黒い霧があふれ、石灯籠の火が消えていく……。";
             }

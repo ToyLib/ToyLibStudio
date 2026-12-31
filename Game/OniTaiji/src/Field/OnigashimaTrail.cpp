@@ -44,7 +44,7 @@ std::string OnigashimaScene::TrailObjective() const
     }
     if (phase == "Landing")
     {
-        return mIslandCut.Elapsed() < 3.f ? "翡翠「浜に鬼の姿はないわ。今のうちに！」" :
+        return mIslandCut.Elapsed() < mDirection.cuts.at("Landing").cues.at("Caption1") ? "翡翠「浜に鬼の姿はないわ。今のうちに！」" :
             "犬丸「桃太郎、お爺さんの匂いだ！　島の奥へ続いてる！」";
     }
     if (phase == "Landed")
@@ -75,7 +75,7 @@ std::string OnigashimaScene::TrailObjective() const
     }
     if (phase == "IslandAltarTransform")
     {
-        return mTransformation.Elapsed() < 2.f ? "猿吉「おい、背中が割れたぞ！」" :
+        return mTransformation.Elapsed() < mDirection.cuts.at("Unfold").cues.at("Caption1") ? "猿吉「おい、背中が割れたぞ！」" :
             "翡翠「翼が……六枚！　胸の奥も赤く光ってる！」";
     }
     if (phase == "IslandAltarAwakened")

@@ -26,9 +26,18 @@ void ValidateRules(const std::string& id, const CutDesc& cut)
         }
         return cut.cues.at(name);
     };
+    float caption = -1.f;
     for (const auto& name : rules.required)
     {
-        cue(name);
+        const float at = cue(name);
+        if (name.starts_with("Caption"))
+        {
+            if (at <= caption || at >= cut.Duration())
+            {
+                throw std::invalid_argument("Invalid caption timing: " + id + "/" + name);
+            }
+            caption = at;
+        }
     }
     for (const auto& [name, seconds] : rules.minTail)
     {

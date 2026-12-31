@@ -13,7 +13,11 @@ void AppendShots(Cutscene& timeline, const CutDesc& cut, Transform transform,
     std::multimap<float, Cutscene::Action> cues;
     for (const auto& [name, time] : cut.cues)
     {
-        cues.emplace(time, actions.at(name));
+        // 字幕の切り替えは HUD が経過時間から読み取る。
+        if (!name.starts_with("Caption"))
+        {
+            cues.emplace(time, actions.at(name));
+        }
     }
     auto cue = cues.begin();
     float elapsed{};

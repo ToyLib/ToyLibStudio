@@ -209,6 +209,7 @@ void OniTaijiHudSettings()
     rejectsCut("Village", "Hisui", [](auto& cut) { cut.cues.at("Start") = cut.Duration(); });
     rejectsCut("Coast", "Sailing", [](auto& cut) { cut.shots.resize(1); });
     rejectsCut("Village", "FinalCredits", [](auto& cut) { cut.shots.emplace_back(); });
+    rejectsCut("Village", "Peach", [](auto& cut) { cut.cues.at("Caption2") = .5f; });
     rejectsCut("Village", "NightShrine", [](auto& cut) { cut.shots.pop_back(); });
     rejectsCut("Village", "Supper", [](auto& cut) { cut.cues.erase("Steam"); });
     rejectsCut("Onigashima", "FarewellFade", [](auto& cut) { cut.cues.at("Glow") = 2.f; });

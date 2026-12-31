@@ -75,16 +75,16 @@ std::string OnigashimaScene::AltarObjective() const
     const float time = mCutPhase == Phases().Current() ? mIslandCut.Elapsed() : 0.f;
     if (Phases().Current() == "IslandAltarCaptive")
     {
-        if (time < 2.4f)
+        if (time < mDirection.cuts.at("Captive").cues.at("Caption1"))
         {
             return "桃太郎「お爺さん！」";
         }
-        return time < 5.6f ? "お爺さん「桃太郎……いかん、わしに近づくな！」" :
+        return time < mDirection.cuts.at("Captive").cues.at("Caption2") ? "お爺さん「桃太郎……いかん、わしに近づくな！」" :
             "？？？「……その子なら、必ず来ると言ったろう」";
     }
     if (Phases().Current() == "IslandAltarReveal")
     {
-        return time < 2.3f ? "桃太郎「……師匠？」" : "師匠「よく来たな、桃太郎」";
+        return time < mDirection.cuts.at("Reveal").cues.at("Caption1") ? "桃太郎「……師匠？」" : "師匠「よく来たな、桃太郎」";
     }
     if (Phases().Current() == "IslandAltarTruth")
     {
@@ -92,24 +92,24 @@ std::string OnigashimaScene::AltarObjective() const
     }
     if (Phases().Current() == "IslandAltarRupture")
     {
-        if (time < 2.6f)
+        if (time < mDirection.cuts.at("Rupture").cues.at("Caption1"))
         {
             return "桃太郎「爺さま、今、ほどくからね」";
         }
-        if (time < 5.f)
+        if (time < mDirection.cuts.at("Rupture").cues.at("Caption2"))
         {
             return "お爺さん「この音……！　桃太郎、下がれ！」";
         }
-        return time < 8.f ? "師匠「いかん……島の底の封印が！」" :
+        return time < mDirection.cuts.at("Rupture").cues.at("Caption3") ? "師匠「いかん……島の底の封印が！」" :
             "犬丸「羅刹丸さまが、ずっと押さえてたのは……！」";
     }
     if (Phases().Current() == "IslandAltarCalamity")
     {
-        if (time < 2.f)
+        if (time < mDirection.cuts.at("Descent").cues.at("Caption1"))
         {
             return "翡翠「来るわ！　祭壇を越えて、こっちへ！」";
         }
-        return time < 4.f ? "猿吉「爺さんたちは下がってな！」" :
+        return time < mDirection.cuts.at("Descent").cues.at("Caption2") ? "猿吉「爺さんたちは下がってな！」" :
             "桃太郎「犬丸、翡翠、猿吉！　ここで食い止めよう！」";
     }
     return {};

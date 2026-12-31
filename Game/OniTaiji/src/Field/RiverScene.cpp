@@ -41,15 +41,15 @@ void RiverScene::BindObjectiveText()
     {
         if (Phases().Current() == "RiverMorningCradle")
         {
-            if (mCradle.Elapsed() < .65f)
+            if (mCradle.Elapsed() < mDirection.cuts.at("MorningCradle").cues.at("Caption1"))
             {
                 return {};
             }
-            if (mCradle.Elapsed() < 3.f)
+            if (mCradle.Elapsed() < mDirection.cuts.at("MorningCradle").cues.at("Caption2"))
             {
                 return "桃の中から、赤ん坊の泣き声がします。　おぎゃあ……おぎゃあ……";
             }
-            if (mCradle.Elapsed() < 5.6f)
+            if (mCradle.Elapsed() < mDirection.cuts.at("MorningCradle").cues.at("Caption3"))
             {
                 return "桃太郎「……だいじょうぶ。ここにいるよ。」";
             }

@@ -313,7 +313,7 @@ void VillageScene::UpdateMist(float dt)
         }
         const float wave = cut.cues.at("Wave");
         const float reach = cut.cues.at("Reach");
-        mMist.mCut.Wait(3.f).Do([this]()
+        mMist.mCut.Wait(cut.cues.at("Caption1")).Do([this]()
         {
             const auto* dog = PlacedPrefab(kDog).Resolve();
             if (!dog || !mDefense.mDefenders.Pending("VillageGuard") || !StartMist())
