@@ -6,6 +6,7 @@
 #include "KitCharacter/CharacterCreateInfo.h"
 #include "ToyLib.h"
 
+#include <array>
 #include <functional>
 #include <optional>
 #include <map>
@@ -49,6 +50,9 @@ public:
     const toy::GravityComponent* Gravity() const { return mGravity; }
     float GetVerticalVelocity() const;
     bool  IsMoving() const;
+    // クリップごとの正規化接地時刻。音源の選択は接地時だけ呼び出す。
+    using FootstepSelector = std::function<std::string(const Vector3&, int)>;
+    void SetFootstepContacts(std::map<int, std::array<float, 2>> contacts, FootstepSelector select = {});
     void SetFootstepLoop(bool loop);
     void StopFootsteps();
     // NPC の水平歩行。壁や移動制限で進めない場合は未到着を返す。
@@ -227,6 +231,10 @@ private:
     ActorHandle mNameActor;
     toy::SoundComponent* mFootstepSound{};
     std::optional<Vector3> mFootstepPosition;
+    std::map<int, std::array<float, 2>> mFootstepContacts;
+    FootstepSelector mSelectFootstep;
+    int mFootstepClip{-1};
+    float mFootstepTime{};
     Signal<DamageEvent> mOnDamaged;
     Signal<AttackHitEvent> mOnAttackHit;
     Signal<AttackActiveEvent> mOnAttackActive;

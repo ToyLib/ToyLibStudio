@@ -1,3 +1,4 @@
+#include "../../Game/OniTaiji/src/Audio/Footsteps.h"
 #include "KitStudio/AssetReferences.h"
 #include "KitUI/DetailListActor.h"
 #include "KitCharacter/CharacterFactory.h"
@@ -170,6 +171,13 @@ int main(int argc, char** argv)
     CHECK(app.Initialize() && selectorCalled);
     if (mode == "--village")
     {
+        for (const auto* surface : {"Grass", "Soil", "Snow", "Stone", "Gravel", "Sand"})
+        {
+            for (const auto* suffix : {"1.wav", "2.wav"})
+            {
+                CHECK(assets.GetSoundEffect(toy::Mount::Definitions, std::string("SE/Steps/") + surface + suffix));
+            }
+        }
         for (const auto* clip : {"Peach/Appear", "Peach/Get", "Peach/Resonance", "Peach/Life",
                                  "Peach/Memory", "Peach/Purify", "Shrine/Glow", "Shrine/SealBreak",
                                  "Shrine/StoneRise", "Shrine/BlackMark", "Shrine/DarkMist", "Shrine/LanternOut",
@@ -1194,6 +1202,32 @@ int main(int argc, char** argv)
         CHECK(app.GetAudioSystem()->GetStats().scene.file == "Village.ogg");
         auto* hero = dynamic_cast<Character*>(village->PartyMembers().front().Resolve());
         CHECK(hero && enemies().empty());
+        using onitaiji::sound::Footing;
+        CHECK(Footing("Field", {}) == "Grass" && Footing("Snow", {}) == "Snow");
+        CHECK(Footing("Mountain", {}) == "Stone" && Footing("Onigashima", {}) == "Stone");
+        CHECK(Footing("Village", Vector3(0, 0, 10)) == "Soil");
+        CHECK(Footing("Village", Vector3(9, 0, 10)) == "Grass");
+        CHECK(Footing("Coast", {}) == "Sand" && Footing("River", {}) == "Gravel");
+        auto* footsteps = hero->GetActorHandle().Resolve()->GetComponent<toy::SoundComponent>();
+        CHECK(footsteps);
+        const auto audio = app.GetAudioSystem()->GetStats();
+        int contacts{};
+        for (int i = 0; i < 24; ++i)
+        {
+            const float time = hero->MotionPlayer()->GetNormalizedTime();
+            step(toy::InputState::FromPressed({toy::Button::DPadUp}));
+            if (footsteps->IsPlaying())
+            {
+                // 走りは一周期約 0.67 秒。1 フレーム以内に接地点を通過したか。
+                CHECK((time >= .33f && time < .41f) || (time >= .83f && time < .91f));
+                ++contacts;
+                footsteps->Stop();
+            }
+        }
+        if (audio.ready && audio.effectsEnabled)
+        {
+            CHECK(contacts >= 2 && contacts <= 5);
+        }
         auto walk = [&](float x, float z)
         {
             for (int i = 0; i < 240; ++i)
@@ -1217,15 +1251,13 @@ int main(int argc, char** argv)
             walk(x, 2.5f);
             auto* hint = village->Hud().Text("InteractionHint");
             CHECK(hint->IsVisible() && hint->GetText().find(grandpa ? "お爺さん" : "お婆さん") != std::string::npos);
-            auto* footsteps = hero->GetActorHandle().Resolve()->GetComponent<toy::SoundComponent>();
-            CHECK(footsteps);
-            hero->WalkToward(Vector3(x, 0, 1.f), 2.f, stepTime);
-            step();
-            const auto audio = app.GetAudioSystem()->GetStats();
-            CHECK(footsteps->IsPlaying() == (audio.ready && audio.effectsEnabled));
+            auto* dialogueSteps = hero->GetActorHandle().Resolve()->GetComponent<toy::SoundComponent>();
+            CHECK(dialogueSteps);
+            dialogueSteps->Play();
+            CHECK(dialogueSteps->IsPlaying() == (audio.ready && audio.effectsEnabled));
             confirm();
             CHECK(dynamic_cast<toy::MessageBoxActor*>(ui->GetTop()));
-            CHECK(!footsteps->IsPlaying());
+            CHECK(!dialogueSteps->IsPlaying());
             auto* speaker = dynamic_cast<Character*>(village->PlacedPrefab(grandpa ? "Grandfather" : "Grandmother").Resolve());
             CHECK(speaker && speaker->MotionPlayer()->CurrentClip() == 3);
             auto* other = dynamic_cast<Character*>(village->PlacedPrefab(grandpa ? "Grandmother" : "Grandfather").Resolve());

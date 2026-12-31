@@ -65,8 +65,8 @@
     "height": 2.5,
     "riseSpeed": 5.0
   },
-  "footstepSound": "ToyKit/SE/Walk.wav",
-  "footstepVolume": 0.8,
+  "footstepSound": "Definitions/SE/Steps/Grass1.wav",
+  "footstepVolume": 0.26,
   "hurtboxes": [
     {
       "bone": "",

@@ -110,6 +110,15 @@ void Character::SetupPresentation(const CharacterCreateInfo& desc)
     }
 }
 
+void Character::SetFootstepContacts(std::map<int, std::array<float, 2>> contacts, FootstepSelector select)
+{
+    StopFootsteps();
+    SetFootstepLoop(false);
+    mFootstepContacts = std::move(contacts);
+    mSelectFootstep = std::move(select);
+    mFootstepClip = -1;
+}
+
 void Character::SetFootstepLoop(bool loop)
 {
     if (mFootstepSound)
@@ -167,7 +176,48 @@ void Character::UpdatePresentation()
     const bool moving = delta.x * delta.x + delta.z * delta.z > 1e-8f;
     mFootstepPosition = pos;
 
-    if (moving && IsMovable() && IsActive() && (!mGravity || mGravity->IsGrounded()))
+    const bool stepping = moving && IsMovable() && IsActive() && (!mGravity || mGravity->IsGrounded());
+    if (!mFootstepContacts.empty())
+    {
+        const auto* motion = MotionPlayer();
+        const int clip = motion ? motion->CurrentClip() : -1;
+        const auto contacts = mFootstepContacts.find(clip);
+        if (!motion || contacts == mFootstepContacts.end() || motion->IsPaused())
+        {
+            mFootstepClip = -1;
+            return;
+        }
+        const float time = motion->GetNormalizedTime();
+        const float previous = clip == mFootstepClip ? mFootstepTime : -1.f;
+        mFootstepClip = clip;
+        mFootstepTime = time;
+        if (!stepping)
+        {
+            return;
+        }
+        for (int foot = 0; foot < 2; ++foot)
+        {
+            // 周回をまたぐフレームでも同じ接地を二度鳴らさない。
+            const float at = contacts->second[foot];
+            const bool crossed = time < previous ? at > previous || at <= time : previous < at && at <= time;
+            if (!crossed)
+            {
+                continue;
+            }
+            if (mSelectFootstep)
+            {
+                const auto path = mSelectFootstep(pos, foot);
+                const auto [mount, relative] = GetApp()->GetAssetManager()->SplitPath(path);
+                mFootstepSound->SetSound(mount, relative);
+            }
+            mFootstepSound->Stop();
+            mFootstepSound->Play();
+            break;
+        }
+        return;
+    }
+
+    if (stepping)
     {
         if (!mFootstepSound->IsPlaying())
         {

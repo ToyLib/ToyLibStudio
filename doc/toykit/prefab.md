@@ -227,3 +227,13 @@ FieldScene::~FieldScene() = default;
 1. Character Designer でモデル、当たり判定、地面への姿勢追従を設定します。
 2. 役割を選び、Behavior Designer で行動を設定します。標準の行動で足りない場合は [Action の組み合わせ](../examples/onitaiji-npc.md)を検討します。
 3. Test Character で動きを確認し、Layout に配置します。プレイヤーは `SpawnCharacters()` で生成します。
+
+## 接地時刻に合わせた足音
+
+`Character::SetFootstepContacts` にクリップ番号と左右の接地時刻の組を渡す。時刻は一周期を 0 以上 1 未満で表す。指定したクリップの接地点を通過し、接地して水平移動している場合に一度だけ鳴る。会話やメニューで停止した音は次の接地まで再生しない。
+
+```cpp
+body.SetFootstepContacts({{runClip, {.33f, .83f}}, {walkClip, {.5f, 0.f}}});
+```
+
+キャラクターの `footstepSound` と正の `footstepVolume` が必要。第2引数の関数を指定すると、ワールド座標と足番号（左 0、右 1）からマウント名を含む音源パスを選べる。省略時は定義の音源を使う。接地時刻の登録がないキャラクターでは移動中の連続再生を使う。

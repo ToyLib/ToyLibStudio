@@ -1,3 +1,4 @@
+#include "Audio/Footsteps.h"
 #include "Audio/CombatSound.h"
 #include "../Entry.h"
 #include "Momotaro.h"
@@ -64,6 +65,7 @@ void RegisterStatus(toy::kit::runtime::CharacterRegistry& registry)
     registry.binders.emplace_back([](auto& bindings, toy::Application* app, toy::kit::Character& body, const auto& data)
     {
         BindCombatSounds(app, body, data);
+        onitaiji::sound::BindFootsteps(app, body, data);
         // HP が減った個体だけに、攻撃や飛行のモーションを変えずに残像を付ける。
         body.OnDamaged().Connect([&body](const toy::kit::DamageEvent&)
         {

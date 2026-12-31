@@ -27,7 +27,7 @@ FFmpeg の ebur128 で全曲を測定。音源の差し替え時は、通常曲�
 | Definitions/SE/Battle/SwordSwing.wav | 0.65 | 桃太郎の剣攻撃の開始 |
 | ToyKit/SE/Hit.wav | 1.0 | 剣と飛翔体の命中 |
 | ToyKit/SE/Cast.wav、FireCast.wav | 0.4 | 桃太郎の回復と火球の発動 |
-| ToyKit/SE/Walk.wav | 0.8 | 足音を設定したキャラクター |
+| Definitions/SE/Steps/*.wav | 桃太郎 0.68、仲間 0.26 | 歩行・走行・横移動の接地時 |
 | Definitions/SE/Environment/Fire.wav | 0.5 | 焚き火とかがり火の位置でループ |
 | Definitions/SE/Event/IslandRumble.wav | 0.65 | 光の柱と影の大鬼の登場 |
 
@@ -65,3 +65,20 @@ FFmpeg の ebur128 で全曲を測定。音源の差し替え時は、通常曲�
 | Event/TabletCrack・MasterVision | PeachResonance の crack 行の表示、師匠の幻影の出現と消失 |
 
 固定音と位置音はそれぞれ ToyKit の `PlaySE(app, mount, path, params)` と `PlaySE3D(app, mount, path, position, params)` を使う。どちらもアプリまたは音声システムがなければ再生を省略する。
+
+## 一歩ごとの足音
+
+共通素材 `ToyKit/SE/Walk.wav` から二歩を切り出し、地面ごとに帯域と長さを調整して粒状の音などを重ねた。各組の 1 が左足、2 が右足。長さは約 0.15〜0.22 秒。
+
+`src/Audio/Footsteps.h` でモデルの足の高さから決めた接地時刻を登録する。キャラクター定義の `footstepSound` が `Definitions/SE/Steps/Grass1.wav` のとき、次の規則で接地位置に応じて音源を選ぶ。鬼などの専用音は接地時刻だけを同期する。
+
+| 場所 | 音源 |
+|---|---|
+| 草原・プロローグ | Grass |
+| 村・エンディング | 主な道と広場は Soil、周囲は Grass |
+| 清流 | 河原は Gravel、小道は Soil、周囲は Grass |
+| 雪原 | Snow |
+| 山岳・鬼ヶ島 | Stone |
+| 黒潮の浜 | Sand |
+
+村と清流の道は景観モデルに含まれるため、生成スクリプトの座標から範囲を近似する。道の位置や幅を変えたら `Footing` も更新する。
