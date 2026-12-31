@@ -222,7 +222,7 @@ private:
         const float width = std::max(1.f, ImGui::GetContentRegionAvail().x);
         const float height = ImGui::GetFrameHeight();
         auto* draw = ImGui::GetWindowDrawList();
-        float at{};
+        float at = cut.LeadIn();
         for (std::size_t i = 0; i < cut.shots.size(); ++i)
         {
             const float x = pos.x + width * (at / total);
@@ -293,7 +293,7 @@ private:
         {
             ImGui::SliderFloat(name.c_str(), &time, 0.f, total, "%.2f s", ImGuiSliderFlags_AlwaysClamp);
         }
-        float start{};
+        float start = cut.LeadIn();
         for (std::size_t i = 0; i < cut.shots.size(); ++i)
         {
             ImGui::PushID(static_cast<int>(i));

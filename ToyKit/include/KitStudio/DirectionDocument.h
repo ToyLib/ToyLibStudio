@@ -51,6 +51,7 @@ struct CutDesc
     std::string origin;
     std::map<std::string, ParallelDesc> parallel;
     CutRules rules;
+    float LeadIn() const;
     float Duration() const;
     float Time(const std::string& name) const;
     std::pair<float, float> Interval(const std::string& name) const;

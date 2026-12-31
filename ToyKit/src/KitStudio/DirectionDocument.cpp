@@ -211,12 +211,12 @@ float CutDesc::Time(const std::string& name) const
     }
     if (name.starts_with('@'))
     {
-        float at{};
+        float at = LeadIn();
         for (std::size_t i = 0; i <= shots.size(); ++i)
         {
             if (name == "@" + std::to_string(i))
             {
-                return at;
+                return i == 0 ? 0.f : at;
             }
             if (i < shots.size())
             {
@@ -237,9 +237,14 @@ std::pair<float, float> CutDesc::Interval(const std::string& name) const
     return {Time(track.begin), Time(track.end)};
 }
 
+float CutDesc::LeadIn() const
+{
+    return cues.contains("LeadIn") ? cues.at("LeadIn") : 0.f;
+}
+
 float CutDesc::Duration() const
 {
-    float seconds{};
+    float seconds = LeadIn();
     for (const auto& shot : shots)
     {
         seconds += shot.duration;

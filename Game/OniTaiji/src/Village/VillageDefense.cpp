@@ -313,7 +313,7 @@ void VillageScene::UpdateMist(float dt)
         }
         const float wave = cut.cues.at("Wave");
         const float reach = cut.cues.at("Reach");
-        mMist.mCut.Wait(cut.cues.at("Caption1")).Do([this]()
+        mMist.mCut.Wait(cut.LeadIn()).Do([this]()
         {
             const auto* dog = PlacedPrefab(kDog).Resolve();
             if (!dog || !mDefense.mDefenders.Pending("VillageGuard") || !StartMist())
@@ -323,7 +323,7 @@ void VillageScene::UpdateMist(float dt)
             }
             sound::kDarkMist.Play(GetApp());
             mDefense.mGuardPosition = dog->GetPosition();
-        }).Shot(eye->position, source->position, shot.blend).Wait(wave).Do([this, pos = source->position]()
+        }).Shot(eye->position, source->position, shot.blend).Wait(wave - cut.LeadIn()).Do([this, pos = source->position]()
         {
             if (!PlayParticle("ShadowWave", pos))
             {
@@ -348,7 +348,7 @@ void VillageScene::UpdateMist(float dt)
             const auto target = Vector3::Lerp(Vector3(0, 1, -17), toy::kit::cutscene::ShotOffset(shot.target), t);
             camera->RetargetTemporaryView(mMist.mView, eye, target, 0.f);
         });
-        mMist.mCut.Parallel({pan, lights}).Wait(shot.duration - reach);
+        mMist.mCut.Parallel({pan, lights}).Wait(cut.Duration() - reach);
     }
     if (mMist.mCut.Update(dt, *camera, mMist.mView))
     {

@@ -263,8 +263,7 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "OldFriends")
         {
-            if (mNight.mCut.Elapsed() >= mDirection.cuts.at("NightShrine").cues.at("Caption1") +
-                mDirection.cuts.at("NightShrine").shots.front().duration)
+            if (mNight.mCut.Elapsed() >= mDirection.cuts.at("NightShrine").cues.at("Caption2"))
             {
                 return "……祠の紋が、桃の光に応えている。";
             }

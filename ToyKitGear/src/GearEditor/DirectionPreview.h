@@ -18,7 +18,7 @@ public:
         {
             return origin + toy::kit::cutscene::ShotOffset(v);
         };
-        float start{};
+        float start = cut.LeadIn();
         for (const auto& shot : cut.shots)
         {
             if (time < start)

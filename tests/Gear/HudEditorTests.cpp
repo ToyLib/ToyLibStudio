@@ -233,6 +233,13 @@ void OniTaijiHudSettings()
     const auto initial = Matrix4::CreateLookAt(Vector3(1, 2, 3), Vector3::Zero, Vector3::UnitY);
     renderer.SetViewMatrix(initial);
     gear::DirectionPreview preview;
+    auto night = DirectionDocument(paths, "Village").Baseline().cuts.at("NightShrine");
+    CHECK(night.Time("@1") == 9.f && std::abs(night.Duration() - 11.4f) < .001f);
+    night.cues.at("Caption1") = 1.f;
+    preview.Show(renderer, night, origin, 3.f);
+    CHECK((renderer.GetCameraPosition() - Vector3(1, 2, 3)).Length() < .001f);
+    preview.Restore(renderer);
+    rejectsCut("Village", "Mist", [](auto& cut) { cut.cues.at("Wave") = 2.f; });
     supper.shots.at(1).eye = {1.25f, 1.8f, 4.8f};
     preview.Show(renderer, supper, origin, 5.f);
     CHECK((renderer.GetCameraPosition() - origin - Vector3(1.25f, 1.8f, 4.8f)).Length() < .001f);

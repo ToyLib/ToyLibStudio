@@ -69,7 +69,7 @@ void VillageScene::UpdateNight(float dt)
     {
         const auto& shots = mDirection.cuts.at("NightShrine").shots;
         const float duration = shots.at(0).duration;
-        mNight.mCut.Wait(mDirection.cuts.at("NightShrine").cues.at("Caption1")).Do([this]()
+        mNight.mCut.Wait(mDirection.cuts.at("NightShrine").LeadIn()).Do([this]()
         {
             // 別のカメラが使用中でも、桃の演出と進行は一度だけ開始する。
             toy::PostEffectDesc glow{};

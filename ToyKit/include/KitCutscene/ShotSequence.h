@@ -29,13 +29,21 @@ void AppendShots(Cutscene& timeline, const CutDesc& cut, Transform transform,
         {
             return entry.second.begin == name || entry.second.end == name;
         });
-        if (!name.starts_with("Caption") && (!boundary || actions.contains(name)))
+        if (name != "LeadIn" && !name.starts_with("Caption") && (!boundary || actions.contains(name)))
         {
             cues.emplace(time, actions.at(name));
         }
     }
     auto cue = cues.begin();
     float elapsed{};
+    while (cue != cues.end() && cue->first < cut.LeadIn())
+    {
+        timeline.Wait(cue->first - elapsed).Do(cue->second);
+        elapsed = cue->first;
+        ++cue;
+    }
+    timeline.Wait(cut.LeadIn() - elapsed);
+    elapsed = cut.LeadIn();
     for (const auto& shot : cut.shots)
     {
         timeline.Shot(transform(shot.eye), transform(shot.target), shot.blend);
