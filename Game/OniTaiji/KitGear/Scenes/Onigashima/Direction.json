@@ -2,14 +2,14 @@
   "version": 1,
   "cuts": {
     "ShadowRise": {
-      "rules": {"shotCount": 4, "required": ["Caption1", "Caption2"], "order": [], "minTail": {}},
+      "rules": {"shotCount": 4, "required": ["Caption1", "Caption2"], "order": ["Stretch", "StretchEnd", "Rise", "RiseEnd", "@end"], "minTail": {}},
       "shots": [
         {"eye": [-2, 6, 1], "target": [0, 0, -1.6], "blend": 0.55, "duration": 1.6},
         {"eye": [-7, 4, -2], "target": [0, 1, 0], "blend": 1.1, "duration": 3.3},
         {"eye": [-1, 0.35, 3.7], "target": [0, 0, 0], "blend": 0.4, "duration": 1.8},
         {"eye": [0, 6, 9], "target": [0, 1, -5], "blend": 1.65, "duration": 1.8}
       ],
-      "cues": {"Caption1": 2.7, "Caption2": 5.5}
+      "cues": {"Caption1": 2.7, "Caption2": 5.5, "Stretch": 0.25, "StretchEnd": 1.65, "Rise": 2.7, "RiseEnd": 5.3}
     },
     "Landing": {
       "parallel": {"Hero": {"begin": "HeroJump", "end": "HeroLand", "target": "Player"}, "Dog": {"begin": "DogJump", "end": "DogLand", "target": "InumaruCompanion"}, "Bird": {"begin": "BirdGlide", "end": "BirdLand", "target": "HisuiCompanion"}, "Monkey": {"begin": "MonkeyJump", "end": "MonkeyLand", "target": "SarukichiCompanion"}},

@@ -303,7 +303,7 @@ void VillageScene::UpdateFinale(float dt)
     }
     if (hug == 1.f && !embracing && (!memory || time >= 15.f))
     {
-        auto* petal = PlacedActor("SupperPetal").Resolve();
+        auto* petal = PlacedActor(SupperPetalId()).Resolve();
         const float fall = memory ? 1.f - Ease((time - 15.f) / 3.4f) : 0.f;
         petal->GetComponent<toy::MeshComponent>()->SetVisible(true);
         petal->SetScale(.32f);

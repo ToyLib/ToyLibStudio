@@ -120,10 +120,11 @@ void OnigashimaScene::UpdateShadowRise(float dt)
     };
 
     // 足を支点に地面に沿った姿勢から起こし、同時に厚みを戻す。
-    const float stretch = progress(.25f, 1.4f);
+    const auto& cues = mDirection.cuts.at("ShadowRise").cues;
+    const float stretch = progress(cues.at("Stretch"), cues.at("StretchEnd") - cues.at("Stretch"));
     const auto& shots = mDirection.cuts.at("ShadowRise").shots;
     const float slide = progress(shots[0].duration, shots[1].duration);
-    const float rise = progress(2.7f, 2.6f);
+    const float rise = progress(cues.at("Rise"), cues.at("RiseEnd") - cues.at("Rise"));
     const auto feet = Vector3::Lerp(hero, mShadowTarget, slide);
     shadow->SetPosition(feet + Vector3::UnitY * (.065f * (1.f - rise)));
     shadow->SetRotation(Quaternion(Vector3::UnitX, -.5f * Math::Pi * (1.f - rise)));

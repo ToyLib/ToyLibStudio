@@ -41,7 +41,7 @@ void VillageScene::UpdateSpring(float dt)
             mCredits.mRole->SetVisible(false);
             mCredits.mName->SetVisible(false);
         }
-        for (const auto* id : {"CarriedPeach", "SwaddledBaby", "LittleHorns", "SupperPetal"})
+        for (const auto* id : {"CarriedPeach", "SwaddledBaby", "LittleHorns", SupperPetalId().c_str()})
         {
             PlacedActor(id).Resolve()->GetComponent<toy::MeshComponent>()->SetVisible(false);
         }

@@ -219,6 +219,8 @@ private:
     bool mPorchReady{};
     bool mLessonStarted{};
     toy::ActorHandle mSteam{};
+    const std::string& SupperTableId() const { return mDirection.cuts.at("Supper").origin; }
+    const std::string& SupperPetalId() const { return mDirection.cuts.at("Supper").parallel.at("Petal").target; }
     void BeginSupper();
     toy::kit::cutscene::Cutscene mSupper;
     std::string mSupperLine;

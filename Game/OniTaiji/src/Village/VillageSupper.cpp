@@ -79,7 +79,7 @@ void VillageScene::BeginSupper()
     // 暗転中も追従カメラに戻さず、縁側の開始時に一時視点を解放する。
     mSupper.Parallel({shots, petals});
 
-    for (const auto* id : {"SupperTable", "RiceBowl", "RasetsumaruBowl"})
+    for (const auto* id : {SupperTableId().c_str(), "RiceBowl", "RasetsumaruBowl"})
     {
         PlacedActor(id).Resolve()->GetComponent<toy::MeshComponent>()->SetVisible(true);
     }
@@ -96,7 +96,7 @@ void VillageScene::UpdateSupper(float dt)
     {
         BeginSupper();
     }
-    const auto center = PlacedActor(mDirection.cuts.at("Supper").origin).Resolve()->GetPosition();
+    const auto center = PlacedActor(SupperTableId()).Resolve()->GetPosition();
     // F9 直接開始時にも HUD のバインドが終わった最初のフレームで隠す。
     if (mSupper.Elapsed() == 0.f && dt > 0.f)
     {

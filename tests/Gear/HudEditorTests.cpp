@@ -216,6 +216,9 @@ void OniTaijiHudSettings()
     rejectsCut("Village", "Supper", [](auto& cut) { cut.origin.clear(); });
     rejectsCut("Coast", "BlackTide", [](auto& cut) { cut.parallel.erase("Left"); });
     rejectsCut("Onigashima", "Landing", [](auto& cut) { cut.parallel.at("Hero").target = "Other"; });
+    rejectsCut("River", "Release", [](auto& cut) { cut.shots.pop_back(); });
+    rejectsCut("Village", "Peach", [](auto& cut) { cut.cues.at("ShowEnd") = 4.f; });
+    rejectsCut("Onigashima", "ShadowRise", [](auto& cut) { cut.cues.at("RiseEnd") = 2.f; });
     rejectsCut("River", "BlackDrift", [](auto& cut) { cut.cues.at("Mark") = .5f; });
     rejectsCut("Village", "Unseal", [](auto& cut) { cut.cues.at("Risen") = 2.f; });
     rejectsCut("Onigashima", "Rupture", [](auto& cut) { cut.cues.at("Untie") = 1.f; });

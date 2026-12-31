@@ -34,7 +34,7 @@ void VillageScene::UpdatePorch(float dt)
         {
             steam->DestroyActor();
         }
-        for (const auto* id : {"SupperTable", "RiceBowl", "RasetsumaruBowl", "SupperPetal"})
+        for (const auto* id : {SupperTableId().c_str(), "RiceBowl", "RasetsumaruBowl", SupperPetalId().c_str()})
         {
             auto* prop = PlacedActor(id).Resolve();
             prop->GetComponent<toy::MeshComponent>()->SetVisible(false);

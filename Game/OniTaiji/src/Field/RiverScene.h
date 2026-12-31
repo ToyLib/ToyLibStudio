@@ -39,7 +39,6 @@ private:
     int mBowClip{};
     Vector3 mReleaseStart{};
     Vector3 mDownstream{};
-    Vector3 mRiverEye{};
     std::uint64_t mMemoryView{};
     float mCurrentOffset{};
     Vector3 mUpstream{};

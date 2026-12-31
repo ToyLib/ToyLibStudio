@@ -114,8 +114,7 @@ void RiverScene::OnCharactersPlaced()
     auto* mesh = peach ? peach->GetComponent<toy::MeshComponent>() : nullptr;
     auto* memory = PlacedActor("MemoryPeach").Resolve();
     const auto* end = FindMarker("Downstream");
-    const auto* eye = FindMarker("PastRiver");
-    if (!FindMarker("VillagePath") || !mesh || !shore || !memory || !memory->GetComponent<toy::MeshComponent>() || !end || !eye)
+    if (!FindMarker("VillagePath") || !mesh || !shore || !memory || !memory->GetComponent<toy::MeshComponent>() || !end)
     {
         toy::LogError("River: missing peach model or river marker");
         RequestChange("Title");
@@ -162,7 +161,6 @@ void RiverScene::OnCharactersPlaced()
     }
     mReleaseStart = memory->GetPosition();
     mDownstream = end->position;
-    mRiverEye = eye->position;
     memory->GetComponent<toy::MeshComponent>()->SetVisible(false);
     mesh->SetVisible(Phases().Current() != "Approach");
     if (Phases().Current() != "Approach" && Phases().Current() != "Riverbank")
@@ -300,12 +298,12 @@ void RiverScene::UpdatePeach(float dt)
     {
         fruit->GetComponent<toy::MeshComponent>()->SetVisible(true);
         const auto& shots = cut.shots;
-        const auto offset = [](const auto& v) { return Vector3(v[0], v[1], v[2]); };
+        using toy::kit::cutscene::ShotOffset;
         const auto& look = shots.at(0);
         const auto& follow = shots.at(1);
         const auto& close = shots.at(2);
-        const auto track = [this, camera, fruit, morning, from = offset(follow.eye), to = offset(close.eye),
-                            focus = offset(follow.target), end = offset(close.target)](float t)
+        const auto track = [this, camera, fruit, morning, from = ShotOffset(follow.eye), to = ShotOffset(close.eye),
+                            focus = ShotOffset(follow.target), end = ShotOffset(close.target)](float t)
         {
             const auto pos = PlacePeach(*fruit, mDrift.Elapsed(), t, morning);
             const float turn = t * t * (3.f - 2.f * t);
@@ -313,7 +311,7 @@ void RiverScene::UpdatePeach(float dt)
             eye.z = from.z + (to.z - from.z) * std::clamp((t - .7f) / .3f, 0.f, 1.f);
             camera->RetargetTemporaryView(mPeachView, pos + eye, pos + Vector3::Lerp(focus, end, turn), 0.f);
         };
-        mDrift.Shot(mUpstream + offset(look.eye), mUpstream + offset(look.target), look.blend)
+        mDrift.Shot(mUpstream + ShotOffset(look.eye), mUpstream + ShotOffset(look.target), look.blend)
             .Tween(look.duration, [this, fruit, morning](float)
             {
                 PlacePeach(*fruit, mDrift.Elapsed(), 0.f, morning);
@@ -452,27 +450,33 @@ void RiverScene::ReleasePeach(float dt)
         RequestChange("Title");
         return;
     }
+    using toy::kit::cutscene::ShotOffset;
+    const auto& cut = mDirection.cuts.at("Release");
     if (!mRelease.Started())
     {
         // 会話カメラが解放されたフレームに川を映し、追従視点を挟まない。
         ShowMemory(true);
         toy::kit::FaceTowardPointXZ(*master, mReleaseStart);
         master->PlayAnimationOnce(mBowClip);
-        mRelease.Shot(mRiverEye, master->GetPosition() + Vector3(0, 1, 0), 0.f).Wait(1.f)
-            .Tween(4.f, [this, fruit, camera](float t)
+        const auto& bow = cut.shots.front();
+        const auto& drift = cut.shots.back();
+        const auto eye = ShotOffset(bow.eye);
+        mRelease.Shot(eye, master->GetPosition() + ShotOffset(bow.target), bow.blend).Wait(bow.duration)
+            .Shot(eye, mReleaseStart + ShotOffset(drift.target) + Vector3(0, 0, 1.5f), drift.blend)
+            .Tween(drift.duration, [this, fruit, camera, eye, end = ShotOffset(drift.eye), target = ShotOffset(drift.target)](float t)
         {
             auto pos = mReleaseStart + (mDownstream - mReleaseStart) * (t * t * (2.f - t));
             pos.y += .08f * std::sin(mRelease.Elapsed() * 3.6f);
             fruit->SetPosition(pos);
-            const auto focus = pos + Vector3(0, 1.8f, 1.5f * (1.f - t));
+            const auto focus = pos + target + Vector3(0, 0, 1.5f * (1.f - t));
             if (mMemoryView)
             {
-                camera->RetargetTemporaryView(mMemoryView, mRiverEye + Vector3(10.f * t, 0, -6.f * t), focus, 0.f);
+                camera->FollowTemporaryView(mMemoryView, Vector3::Lerp(eye, end, t), focus);
             }
         });
     }
     const bool direct = Phases().Current() == "Awaken";
-    const bool done = mRelease.Update(direct ? 5.f : dt, *camera, mMemoryView);
+    const bool done = mRelease.Update(direct ? cut.Duration() : dt, *camera, mMemoryView);
     if (done && Phases().Current() == "Release")
     {
         EmitSignal("OniTaiji.PeachReleased");

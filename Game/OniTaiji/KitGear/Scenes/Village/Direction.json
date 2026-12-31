@@ -109,12 +109,13 @@
       "cues": {}
     },
     "Peach": {
-      "rules": {"shotCount": 0, "required": ["Caption1", "Caption2", "Caption3"], "order": [], "minTail": {}},
+      "parallel": {"Walk": {"begin": "@0", "end": "WalkEnd", "target": "Player"}, "Show": {"begin": "WalkEnd", "end": "ShowEnd", "target": "Player"}},
+      "rules": {"shotCount": 0, "required": ["Caption1", "Caption2", "Caption3"], "order": ["@0", "WalkEnd", "ShowEnd", "@end"], "minTail": {}, "playerTracks": ["Walk", "Show"]},
       "shots": [
         {"eye": [4, 3.3, 8.5], "target": [0, 1.45, 0.5], "blend": 0, "duration": 4},
         {"eye": [5.65, 3.05, 2.1], "target": [0, 1.6, 4.1], "blend": 1.6, "duration": 7}
       ],
-      "cues": {"Caption1": 1.0, "Caption2": 4.5, "Caption3": 8.0}
+      "cues": {"Caption1": 1.0, "Caption2": 4.5, "Caption3": 8.0, "WalkEnd": 5, "ShowEnd": 6.35}
     },
     "Newborn": {
       "rules": {"shotCount": 0, "required": ["MemoryIn", "MemoryOut", "Open", "Caption1", "Caption2", "Caption3", "Caption4"], "order": ["MemoryIn", "MemoryOut", "Open"], "minTail": {}},

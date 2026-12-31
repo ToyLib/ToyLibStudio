@@ -125,8 +125,8 @@ void VillageScene::UpdateMorning(float dt)
         toy::kit::FaceTowardPointXZ(*mPlayer, hero - Vector3(0, 0, 1));
         // 見送り前の集合位置には戻らず、散策開始時の視点に直接つなぐ。
         const auto& shot = mDirection.cuts.at("MorningWalk").shots.front();
-        const auto eye = hero + Vector3(shot.eye[0], shot.eye[1], shot.eye[2]);
-        const auto target = hero + Vector3(shot.target[0], shot.target[1], shot.target[2]);
+        const auto eye = hero + toy::kit::cutscene::ShotOffset(shot.eye);
+        const auto target = hero + toy::kit::cutscene::ShotOffset(shot.target);
         if (auto* orbit = mPlayer->GetOrbitCamera())
         {
             orbit->InheritView(eye, target);
@@ -301,9 +301,10 @@ void VillageScene::UpdatePeachHome(float dt, bool restoring)
         arrived = mReturnCut.Update(dt, *camera, mDeparture.mView);
     }
     // F9 でも桃を差し出した姿勢から始める。
-    const float time = newborn ? mDirection.cuts.at("Peach").Duration() : mReturnCut.Elapsed();
-    constexpr float kWalkEnd{5.f};
-    const float t = std::min(1.f, time / kWalkEnd);
+    const auto& cut = mDirection.cuts.at("Peach");
+    const float time = newborn ? cut.Duration() : mReturnCut.Elapsed();
+    const auto [walkEnd, showEnd] = cut.Interval("Show");
+    const float t = std::min(1.f, time / walkEnd);
     const auto hero = stop - Vector3(0, 0, 7.f * (1.f - t));
     mPlayer->SetPosition(hero);
     toy::kit::FaceTowardPointXZ(*mPlayer, stop + Vector3(0, 0, 1));
@@ -322,7 +323,7 @@ void VillageScene::UpdatePeachHome(float dt, bool restoring)
     motion->Pause();
     motion->Seek(t < 1.f ? std::fmod(time, 2.5f) : 2.49f);
     // 歩幅に合わせて桃を上下させ、足を止めたら二人にそっと差し出す。
-    const float show = std::clamp((time - kWalkEnd) / 1.35f, 0.f, 1.f);
+    const float show = std::clamp((time - walkEnd) / (showEnd - walkEnd), 0.f, 1.f);
     const float bob = t < 1.f ? .04f * std::sin(16.f * Math::Pi * t) : 0.f;
     peach->SetPosition(hero + Vector3(0, 1.19f + bob, .64f) +
                        Vector3(0, .09f, .12f) * (show * show * (3.f - 2.f * show)));

@@ -1,6 +1,14 @@
 {
   "version": 1,
   "cuts": {
+    "Release": {
+      "rules": {"shotCount": 2, "order": [], "required": [], "minTail": {}},
+      "shots": [
+        {"eye": [-8.5, 4.8, 3.2], "target": [0, 1, 0], "blend": 0, "duration": 1},
+        {"eye": [1.5, 4.8, -2.8], "target": [0, 1.8, 0], "blend": 0, "duration": 4}
+      ],
+      "cues": {}
+    },
     "BlackDrift": {
       "rules": {"shotCount": 3, "required": ["Mark"], "order": ["@1", "Mark", "@2"], "minTail": {}},
       "shots": [
