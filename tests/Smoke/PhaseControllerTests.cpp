@@ -218,7 +218,13 @@ int main()
     graph.phases["Cycle"].transitions = {{.next = "Cycle"}};
     CHECK((graph.ProgressionOrder() == std::vector<std::string>{
         "Start", "Right", "Left", "End", "Return", "Again", "Cycle"}));
-    const auto village = ReadPhases("Game/OniTaiji/KitGear/Scenes/Village/Phases.json").ProgressionOrder();
+    const auto villagePhases = ReadPhases("Game/OniTaiji/KitGear/Scenes/Village/Phases.json");
+    // 木札の回想から戻る際、襲撃の会話が始まる前に暗転を解除する。
+    const auto& afterMemory = villagePhases.phases.at("AfterSealMemory");
+    CHECK(afterMemory.screen && afterMemory.screen->fadeIn > 0.f);
+    CHECK(!afterMemory.events.empty() && afterMemory.events.front().startDelay);
+    CHECK(afterMemory.screen->fadeIn <= *afterMemory.events.front().startDelay);
+    const auto village = villagePhases.ProgressionOrder();
     CHECK((village == std::vector<std::string>{
         "Home", "FindShrine", "OldPromise", "HomeAgain", "Dusk", "InumaruRun", "BeyondShrine",
         "AskElders", "OldFriends", "PeachSecret", "NightShrine", "Unseal", "Stele", "TouchStele",

@@ -423,6 +423,7 @@
       ]
     },
     "AfterSealMemory": {
+      "screen": {"fadeIn": 0.8},
       "bgm": {"mode": "Stop"},
       "time": {"hour": 19, "minute": 0},
       "npcs": {"FallenGrandmother": "Present"},
