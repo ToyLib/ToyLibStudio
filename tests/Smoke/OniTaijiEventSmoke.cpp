@@ -2087,11 +2087,21 @@ int main(int argc, char** argv)
         CHECK(gauge->Ratio() < 1.f);
         if (mode == "--coast-combat")
         {
-            for (int i = 0; i < 1200 && island->Phases().Current() == "IslandAltarDuel"; ++i)
+            // 師匠が間合いを取る長さで決着時刻が変わる。削り続けている間は待ち、停滞を検出する。
+            int lowestHp = mentor->GetStatus()->hp;
+            int lastDamage{};
+            for (int i = 0; i * stepTime < 120.f && island->Phases().Current() == "IslandAltarDuel"; ++i)
             {
-                if (hero->IsMovable() && !enemies().empty())
+                const auto targets = enemies();
+                if (!targets.empty() && mentor->GetStatus()->hp < lowestHp)
                 {
-                    hero->WalkToward(enemies().front().Resolve()->GetPosition(), 6.f, stepTime);
+                    lowestHp = mentor->GetStatus()->hp;
+                    lastDamage = i;
+                }
+                CHECK((i - lastDamage) * stepTime < 20.f);
+                if (hero->IsMovable() && !targets.empty())
+                {
+                    hero->WalkToward(targets.front().Resolve()->GetPosition(), 6.f, stepTime);
                 }
                 const auto key = i % 90 == 0 ? toy::Button::DPadLeft :
                     i % 18 == 0 ? toy::Button::Y : toy::Button::B;
@@ -2249,12 +2259,16 @@ int main(int argc, char** argv)
         step();
         CHECK(awakened->GetStatus()->hp < half && island->Phases().Current() == "IslandAltarAwakened");
         std::set<std::uint64_t> shards;
-        bool wingWarning{}, beamWarning{}, beamHit{};
+        bool wingWarning{}, beamWarning{}, beamActive{}, heroHit{};
         Vector3 aim{}, escape{};
         int beforeBeam{};
-        auto retaliation = awakened->OnAttackHit().Subscribe([&](const auto&)
+        auto retaliation = awakened->OnAttackHit().Subscribe([&](const auto& event)
         {
-            beamHit |= awakened->GetInt("OniTaiji.CalamityAttack").value_or(0) == 2;
+            if (awakened->GetInt("OniTaiji.CalamityAttack").value_or(0) == 2 &&
+                event.target == hero->GetActorHandle().Resolve())
+            {
+                heroHit = true;
+            }
         });
         for (int i = 0; i < 220; ++i)
         {
@@ -2273,6 +2287,7 @@ int main(int argc, char** argv)
             }
             if (beamWarning && awakened->IsAttacking())
             {
+                beamActive |= awakened->IsAttackColliderActive();
                 CHECK(Vector3::Dot(aim, awakened->GetForward()) > .999f);
                 if (mode == "--coast-combat")
                 {
@@ -2295,10 +2310,13 @@ int main(int argc, char** argv)
                 break;
             }
         }
-        std::cout << "Calamity shards=" << shards.size() << " beamHit=" << beamHit << std::endl;
+        std::cout << "Calamity shards=" << shards.size() << " beamActive=" << beamActive
+                  << " heroHit=" << heroHit << std::endl;
         CHECK(wingWarning && beamWarning && shards.size() == 6);
-        CHECK(beamHit && island->Phases().Current() == "IslandAltarAwakened");
-        CHECK((hero->GetStatus()->hp < beforeBeam) == (mode == "--dawn"));
+        // 回避時に仲間が射線へ入るかどうかは AI の行動次第。発射と主人公への命中を分けて検証する。
+        CHECK(beamActive && island->Phases().Current() == "IslandAltarAwakened");
+        CHECK(heroHit == (mode == "--dawn"));
+        CHECK((hero->GetStatus()->hp < beforeBeam) == heroHit);
         CHECK(checkCourt(awakened) == 0);
         awakened->ReceiveHit({{"damage", 10000}});
         step();
@@ -2351,19 +2369,21 @@ int main(int argc, char** argv)
             CHECK(island->Phases().Current() == cut && !island->AllowsPause());
             step();
             CHECK(app.GetCameraManager()->HasTemporaryView() && visible("HandMark"));
+            auto* heroSkin = hero->GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>();
+            auto* mark = island->PlacedActor("HandMark").Resolve();
             for (int i = 0; i < 135; ++i)
             {
                 step();
+                // 会話に切り替わって向きや待機姿勢が変わっても、同じフレームの手首に追従する。
+                Matrix4 wrist;
+                CHECK(heroSkin && heroSkin->BoneWorld("hand_L", wrist));
+                const auto expected = Vector3::Transform(Vector3::Zero, wrist) + Vector3(0, .04f, -.2f);
+                CHECK((mark->GetPosition() - expected).Length() < .001f);
             }
             CHECK(island->Phases().Current() == cut && !island->AllowsPause());
             CHECK(app.GetCameraManager()->HasTemporaryView());
             const auto* master = island->PlacedPrefab("AltarMaster").Resolve();
             CHECK(master && (master->GetPosition() - hero->GetPosition()).Length() < 3.f);
-            auto* heroSkin = hero->GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>();
-            Matrix4 wrist;
-            CHECK(heroSkin && heroSkin->BoneWorld("hand_L", wrist));
-            const auto palm = Vector3::Transform(Vector3::Zero, wrist);
-            CHECK((island->PlacedActor("HandMark").Resolve()->GetPosition() - palm).Length() < .55f);
             for (int i = 0; i < 240 && island->Phases().Current() == cut; ++i)
             {
                 confirm();
@@ -2519,15 +2539,20 @@ int main(int argc, char** argv)
         CHECK(hero->GetStatus()->hp > 60);
         CHECK(slashes > 0 && rival->GetStatus()->hp < rival->GetStatus()->maxHp);
         CHECK(gauge->Ratio() < 1.f && island->Phases().Current() == "IslandAltarFinalBattle");
+        // 呪印の検証後は三獣と敵の位置が毎回異なる。間合いに入ってから刀を振る。
         bool landed{};
-        auto strike = hero->OnAttackHit().Subscribe([&](const auto&) { landed = true; });
+        auto strike = hero->OnAttackHit().Subscribe([&](const auto& event)
+        {
+            landed |= event.target == rival->GetActorHandle().Resolve();
+        });
         for (int i = 0; i < 140 && !landed; ++i)
         {
             if (hero->IsMovable())
             {
                 hero->WalkToward(rival->GetPosition(), 6.f, stepTime);
             }
-            step(i % 8 == 0 ? toy::InputState::FromPressed({toy::Button::L2, toy::Button::B}) : toy::InputState{});
+            const bool inRange = GetDistanceXZ(*hero, rival->GetPosition()) < 1.8f;
+            step(inRange ? toy::InputState::FromPressed({toy::Button::L2, toy::Button::B}) : toy::InputState{});
         }
         CHECK(landed);
         const int splitHp = rival->GetStatus()->maxHp / 2;
@@ -2540,7 +2565,10 @@ int main(int argc, char** argv)
             step();
         }
         CHECK(island->Phases().Current() == "IslandAltarFinalClones" && enemies().size() == 3);
-        CHECK(!gauge->IsVisible() && island->Hud().Text("Objective")->GetText().find("残り 3 体") != std::string::npos);
+        // Actor 更新で生成された分身を次のシーン更新で HUD に反映する。
+        step();
+        CHECK(!gauge->IsVisible());
+        CHECK(island->Hud().Text("Objective")->GetText().find("残り 3 体") != std::string::npos);
         CHECK(island->PartyMembers().size() == 4);
         for (auto handle : enemies())
         {

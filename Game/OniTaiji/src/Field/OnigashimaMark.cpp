@@ -10,6 +10,44 @@
 
 namespace onitaiji
 {
+namespace
+{
+const Vector3 kPalmOffset(0, .04f, -.2f);
+
+// 会話中はシーンの時間が止まっても、DialogueShot が向きと骨格を更新する。
+// 会話と主人公の Actor の後で、印の位置だけを最終姿勢に合わせる。
+class HandMarkFollower final : public toy::Actor
+{
+public:
+    HandMarkFollower(toy::Application* app, toy::ActorHandle hero, toy::ActorHandle mark)
+        : Actor(app), mHero(hero), mMark(mark)
+    {
+        SetUpdateWhilePaused(true);
+    }
+
+    void OnUpdate(float) override
+    {
+        auto* mark = mMark.Resolve();
+        auto* hero = mHero.Resolve();
+        if (!mark || !hero || !mark->GetComponent<toy::MeshComponent>()->IsVisible())
+        {
+            DestroyActor();
+            return;
+        }
+        auto* skin = hero->GetComponent<toy::SkeletalMeshComponent>();
+        Matrix4 joint;
+        if (skin && skin->BoneWorld("hand_L", joint))
+        {
+            mark->SetPosition(Vector3::Transform(Vector3::Zero, joint) + kPalmOffset);
+        }
+    }
+
+private:
+    toy::ActorHandle mHero{};
+    toy::ActorHandle mMark{};
+};
+}
+
 void OnigashimaScene::UpdateHandMark(float dt)
 {
     const auto& phase = Phases().Current();
@@ -31,14 +69,19 @@ void OnigashimaScene::UpdateHandMark(float dt)
     Matrix4 joint;
     const auto hand = skin->BoneWorld("hand_L", joint) ? Vector3::Transform(Vector3::Zero, joint) :
         hero + Vector3(.55f, 1.45f, -.35f);
-    const auto palm = hand + Vector3(0, .04f, -.2f);
+    const auto palm = hand + kPalmOffset;
     if (mMarkTime == 0.f)
     {
         mMasterStart = master->GetPosition();
         mMasterBeside = mCalamityLanding + Vector3(1.65f, 0, 8.6f);
         SnapToTop(mMasterBeside);
         mark->SetRotation(Quaternion(Vector3::UnitX, -Math::Pi * .5f));
-        mark->GetComponent<toy::MeshComponent>()->SetVisible(true);
+        auto* mesh = mark->GetComponent<toy::MeshComponent>();
+        if (!mesh->IsVisible())
+        {
+            mesh->SetVisible(true);
+            CreateActor<HandMarkFollower>(body->GetHandle(), mark->GetHandle());
+        }
         if (surge)
         {
             sound::kBlackMark.Play(GetApp());
