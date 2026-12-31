@@ -22,7 +22,11 @@ void OnigashimaScene::UpdateFinalBattle(float dt)
 {
     UpdateSpirit(dt);
     UpdateHandMark(dt);
-    if (mLastPack == Phases().Current())
+    if (Phases().Current() == "IslandAltarFinalClones" && mLastPack == "IslandAltarFinalBattle")
+    {
+        ReviveGuardians();
+    }
+    if (mLastPack.starts_with("IslandAltarFinal"))
     {
         return;
     }

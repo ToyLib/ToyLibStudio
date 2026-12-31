@@ -19,6 +19,7 @@ private:
     void DefineWorld() override;
     void UpdateAltar(float dt);
     bool PrepareRupture();
+    void ReviveGuardians();
     void RallyGuardians();
     void UpdateCalamity(float dt);
     static bool IsCalamityPhase(std::string_view phase);
@@ -27,6 +28,7 @@ private:
     void UpdateHandMark(float dt);
     void UpdateShadowRise(float dt);
     void UpdateFinalBattle(float dt);
+    void StopAtHalf(toy::kit::Character& boss, const char* signal);
     static void DressShadow(toy::SkeletalMeshComponent& skin);
     float mShadowTime{};
     Vector3 mShadowTarget{};
@@ -46,6 +48,7 @@ private:
     float mExposeTime{};
     float mCleanseTime{};
     toy::kit::TargetHandle mArenaBoss;
+    std::vector<toy::kit::TargetHandle> mClones;
     float mTransformTime{};
     int mUnfurlClip{};
     float mDescentTime{};

@@ -12,3 +12,10 @@
 - 順序は `KitGear/Scripts/Behaviors/Magakage_Battle.lua`、弾速と威力は `KitGear/Projectiles`、見た目は `KitGear/Particles` の各技の定義で調整する。
 - `src/MagakageActions.h` が各技の照準、詠唱、発射、弾の寿命を管理する。呪印の被弾処理は鬼ヶ島のシーン側が担当する。
 - `OniTaijiEventSmoke GL --dawn` と `--coast-combat` は専用技一巡中のHPを補い、呪印を受ける位置に操作キャラクターを置いて、予告、発射数、吸命、封印と解除を検証する。
+
+## 分身戦
+
+- `IslandAltarFinalBattle` では禍影のHPが半分を下回らないようにし、半分に達したときに `OniTaiji.ShadowSplit` を通知する。
+- `IslandAltarFinalClones` では本体が退場し、倒れた三獣が復帰する。紫の輪郭の分身が3体現れ、剣撃で攻める。残数は出現グループの討伐目標から取得する。
+- `IslandAltarFinalReturn` では本体が最大HPの半分で復帰する。吸命でHPが戻っても二度目の分身は発生しない。
+- 分身の能力は `KitGear/Characters/MagakageClone.json`、接近と攻撃の間隔は `KitGear/StateGraphs/MagakageClone.json` で調整する。

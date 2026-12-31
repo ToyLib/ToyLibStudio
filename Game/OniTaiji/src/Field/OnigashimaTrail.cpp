@@ -16,7 +16,7 @@ bool OnigashimaScene::IsThirdAct(std::string_view phase)
 bool OnigashimaScene::IsBattlePhase() const
 {
     const auto& phase = Phases().Current();
-    return phase == "IslandAltarFinalBattle" || phase == "IslandAltarBattle" || phase == "IslandAltarAwakened" || phase == "IslandAltarDuel" ||
+    return phase.starts_with("IslandAltarFinal") || phase == "IslandAltarBattle" || phase == "IslandAltarAwakened" || phase == "IslandAltarDuel" ||
         phase == "IslandVanguard" || phase == "IslandFlank" || FieldScene::IsBattlePhase();
 }
 
@@ -51,7 +51,13 @@ std::string OnigashimaScene::TrailObjective() const
     {
         return "犬丸「待って！　匂いが消えた……影の獣だ！」";
     }
-    if (phase == "IslandAltarFinalBattle")
+    if (phase == "IslandAltarFinalClones")
+    {
+        const auto& goal = Phases().Objectives().at(phase);
+        return "影の分身　残り " + std::to_string(goal.required - goal.current) + " 体　" +
+            (mHintTime > 0.f ? mPeachHint : "三獣とともに分身を倒そう　L2＋← で回復");
+    }
+    if (phase.starts_with("IslandAltarFinal"))
     {
         if (const auto* boss = dynamic_cast<const toy::kit::Character*>(mArenaBoss.Resolve()))
         {
@@ -165,11 +171,11 @@ void OnigashimaScene::UpdateIslandTrail(float dt)
             return;
         }
     }
-    if (phase == "IslandAltarFinalBattle")
+    if (phase.starts_with("IslandAltarFinal"))
     {
         UpdateFinalBattle(dt);
     }
-    if (phase == "IslandAltarBattle" || phase == "IslandAltarAwakened" || phase == "IslandAltarFinalBattle")
+    if (phase == "IslandAltarBattle" || phase == "IslandAltarAwakened" || phase.starts_with("IslandAltarFinal"))
     {
         // 祭壇と灯籠の隙間に押し込まれないよう、奥行きだけを制限する。
         const float altarZ = PlacedActor("OniAltar").Resolve()->GetPosition().z;
@@ -189,6 +195,10 @@ void OnigashimaScene::UpdateIslandTrail(float dt)
         constexpr float kBossClearance = 5.5f;
         keepInCourt(mPlayer, kPartyClearance);
         keepInCourt(mArenaBoss.Resolve(), kBossClearance);
+        for (const auto& clone : mClones)
+        {
+            keepInCourt(clone.Resolve(), kPartyClearance);
+        }
         for (const auto& guardian : kGuardians)
         {
             keepInCourt(PlacedPrefab(guardian.companion).Resolve(), kPartyClearance);
@@ -215,7 +225,14 @@ void OnigashimaScene::UpdateIslandTrail(float dt)
             mLastPack = phase;
             mRetryPhase = phase;
             mSnapshot = *bag;
-            if (phase == "IslandAltarDuel")
+            if (phase == "IslandAltarFinalReturn")
+            {
+                mClones.clear();
+                mHintTime = 2.5f;
+                mPeachHint = "犬丸「分身は全部消えたよ！　あれが本物だ！」";
+                sound::kShadowRevive.Play(GetApp());
+            }
+            else if (phase == "IslandAltarDuel")
             {
                 sound::kStaff.Play(GetApp());
             }

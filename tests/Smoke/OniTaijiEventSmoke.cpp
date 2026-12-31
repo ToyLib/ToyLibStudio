@@ -297,6 +297,58 @@ int main(int argc, char** argv)
         }
     };
     auto confirm = [&] { step(toy::InputState::FromPressed({toy::Button::A})); step(); };
+    struct Probe : Prefab { using Prefab::FromActor; };
+    auto enemies = [&] {
+        std::vector<TargetHandle> result;
+        for (auto handle : actors->ActorsWith<toy::ColliderComponent>())
+        {
+            auto* actor = handle.Resolve();
+            if (!actor || !(actor->GetComponent<toy::ColliderComponent>()->GetFlags() & toy::C_ENEMY_TEAM)) continue;
+            auto* body = Probe::FromActor(actor);
+            if (body && body->IsActive() && !body->IsDefeated()) result.push_back(body->GetTargetHandle());
+        }
+        return result;
+    };
+    auto fightClones = [&](auto* island, Character* hero)
+    {
+        for (int i = 0; i < 1000 && island->Phases().Current() == "IslandAltarFinalClones"; ++i)
+        {
+            const auto targets = enemies();
+            if (!targets.empty() && hero->IsMovable())
+            {
+                hero->WalkToward(targets.front().Resolve()->GetPosition(), 6.f, stepTime);
+            }
+            const auto key = i % 90 == 0 ? toy::Button::DPadLeft : toy::Button::B;
+            step(i % 6 == 0 ? toy::InputState::FromPressed({toy::Button::L2, key}) : toy::InputState{});
+        }
+    };
+    if (mode == "--clone-combat")
+    {
+        CHECK(flow.RequestPhaseStart("Onigashima", "IslandAltarFinalBattle"));
+        ready();
+        auto* island = flow.CurrentScene();
+        for (int i = 0; i < 25; ++i)
+        {
+            step();
+        }
+        CHECK(enemies().size() == 1 && island->PartyMembers().size() == 4);
+        auto* hero = dynamic_cast<Character*>(island->PartyMembers().front().Resolve());
+        island->PlacedPrefab("InumaruCompanion").Resolve()->ReceiveHit({{"damage", 9999}});
+        step();
+        CHECK(island->PartyMembers().size() == 3);
+        enemies().front().Resolve()->ReceiveHit({{"damage", 9999}});
+        for (int i = 0; i < 50 && enemies().size() != 3; ++i)
+        {
+            step();
+        }
+        CHECK(enemies().size() == 3 && island->PartyMembers().size() == 4);
+        fightClones(island, hero);
+        CHECK(island->Phases().Current() == "IslandAltarFinalReturn");
+        app.Shutdown();
+        fs::remove_all(temp);
+        std::cout << "Shadow clones and guardian revival passed" << std::endl;
+        return 0;
+    }
     if (mode == "--phase-start")
     {
         const DefinitionPaths project(assets);
@@ -406,7 +458,7 @@ int main(int argc, char** argv)
                     const bool altar = phase.starts_with("IslandAltar");
                     CHECK(scene->PlacedActor("OniAltar").Resolve()->GetComponent<toy::MeshComponent>()->IsVisible() == thirdAct);
                     CHECK(bool(scene->PlacedPrefab("Grandfather").Resolve()) == (altar || phase == "IslandGateOpen"));
-                    const bool finalBattle = phase == "IslandAltarFinalBattle";
+                    const bool finalBattle = phase.starts_with("IslandAltarFinal");
                     const bool corePhase = phase.starts_with("IslandAltarCore");
                     CHECK(bool(scene->PlacedPrefab("AltarMaster").Resolve()) ==
                           (phase == "IslandAltarReveal" || phase == "IslandAltarConfrontation" ||
@@ -427,7 +479,15 @@ int main(int argc, char** argv)
                         {
                             step();
                         }
-                        CHECK(scene->Hud().Gauge("BossHP")->IsVisible());
+                        CHECK(scene->Hud().Gauge("BossHP")->IsVisible() == (phase != "IslandAltarFinalClones"));
+                        if (phase == "IslandAltarFinalClones")
+                        {
+                            CHECK(enemies().size() == 3);
+                        }
+                        if (phase == "IslandAltarFinalReturn")
+                        {
+                            CHECK(enemies().size() == 1 && scene->Hud().Gauge("BossHP")->Ratio() <= .5f);
+                        }
                         CHECK(!app.GetCameraManager()->HasTemporaryView() && scene->AllowsPause());
                         CHECK(scene->PlacedPrefab("Grandfather").Resolve()->GetPosition().x < -8.f);
                     }
@@ -659,18 +719,6 @@ int main(int argc, char** argv)
             if (npc.targetId == "Master")
                 if (auto* target = scene->FindPreviewTarget(npc.position)) return target->prefab.Resolve();
         return nullptr;
-    };
-    struct Probe : Prefab { using Prefab::FromActor; };
-    auto enemies = [&] {
-        std::vector<TargetHandle> result;
-        for (auto handle : actors->ActorsWith<toy::ColliderComponent>())
-        {
-            auto* actor = handle.Resolve();
-            if (!actor || !(actor->GetComponent<toy::ColliderComponent>()->GetFlags() & toy::C_ENEMY_TEAM)) continue;
-            auto* body = Probe::FromActor(actor);
-            if (body && body->IsActive() && !body->IsDefeated()) result.push_back(body->GetTargetHandle());
-        }
-        return result;
     };
     auto chooseTravel = [&](int choice) {
         auto* scene = flow.CurrentScene();
@@ -1758,6 +1806,11 @@ int main(int argc, char** argv)
                 }
                 hero->SetPosition(rival->GetPosition() + Vector3(1.04f, 0, 3.86f));
             }
+            // 分身への移行前に必ず専用技を一巡させる。
+            if (rival->GetStatus()->hp < 800)
+            {
+                rival->SetInt("hp", 1000);
+            }
             const int hp = rival->GetStatus()->hp;
             step();
             drained |= rival->GetStatus()->hp > hp;
@@ -1814,6 +1867,47 @@ int main(int argc, char** argv)
             step(i % 8 == 0 ? toy::InputState::FromPressed({toy::Button::L2, toy::Button::B}) : toy::InputState{});
         }
         CHECK(landed);
+        const int splitHp = rival->GetStatus()->maxHp / 2;
+        rival->ReceiveHit({{"damage", rival->GetStatus()->hp - splitHp - 1}});
+        CHECK(rival->GetStatus()->hp == splitHp + 1);
+        rival->ReceiveHit({{"damage", mode == "--dawn" ? 1 : 9999}});
+        CHECK(!rival->IsDefeated() && rival->GetStatus()->hp == splitHp);
+        for (int i = 0; i < 50 && enemies().size() != 3; ++i)
+        {
+            step();
+        }
+        CHECK(island->Phases().Current() == "IslandAltarFinalClones" && enemies().size() == 3);
+        CHECK(!gauge->IsVisible() && island->Hud().Text("Objective")->GetText().find("残り 3 体") != std::string::npos);
+        CHECK(island->PartyMembers().size() == 4);
+        for (auto handle : enemies())
+        {
+            auto* clone = dynamic_cast<Character*>(handle.Resolve());
+            CHECK(clone && clone->DefinitionId() == "MagakageClone" && hasSolidColor(*clone));
+        }
+        if (mode == "--dawn")
+        {
+            const auto clones = enemies();
+            clones[0].Resolve()->ReceiveHit({{"damage", 9999}});
+            step();
+            step();
+            CHECK(island->Hud().Text("Objective")->GetText().find("残り 2 体") != std::string::npos);
+            clones[1].Resolve()->ReceiveHit({{"damage", 9999}});
+            clones[2].Resolve()->ReceiveHit({{"damage", 9999}});
+        }
+        fightClones(island, hero);
+        CHECK(island->Phases().Current() == "IslandAltarFinalReturn");
+        for (int i = 0; i < 40 && enemies().empty(); ++i)
+        {
+            step();
+        }
+        CHECK(enemies().size() == 1);
+        auto* returned = dynamic_cast<Character*>(enemies().front().Resolve());
+        CHECK(returned && returned->DefinitionId() == "MagakageBoss" && returned->GetStatus()->hp == splitHp);
+        island->Hud().UpdateValues();
+        CHECK(gauge->IsVisible() && gauge->Ratio() == .5f);
+        returned->ReceiveHit({{"damage", 10}});
+        step();
+        CHECK(returned->GetStatus()->hp < splitHp && island->Phases().Current() == "IslandAltarFinalReturn");
         app.Shutdown();
         fs::remove_all(temp);
         std::cout << "Village dawn, core purification and final battle passed" << std::endl;

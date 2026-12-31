@@ -201,6 +201,21 @@
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/ActBoss.ogg", "volume": 0.16, "fadeInSec": 0.35},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present"},
+      "spawners": {"FinalDuel": "Once"},
+      "transitions": [{"event": "OniTaiji.ShadowSplit", "next": "IslandAltarFinalClones"}]
+    },
+    "IslandAltarFinalClones": {
+      "time": {"hour": 8, "minute": 0},
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/ActBoss.ogg", "volume": 0.16, "fadeInSec": 0.35},
+      "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present"},
+      "spawners": {"IslandAltarFinalClones": "Once"},
+      "transitions": [{"event": "Character.Died", "filter": {"role": "Enemy"},
+        "spawner": "IslandAltarFinalClones", "objective": "IslandAltarFinalClones", "next": "IslandAltarFinalReturn"}]
+    },
+    "IslandAltarFinalReturn": {
+      "time": {"hour": 8, "minute": 0},
+      "bgm": {"mode": "Play", "file": "Definitions/BGM/Battle/ActBoss.ogg", "volume": 0.16, "fadeInSec": 0.35},
+      "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present"},
       "spawners": {"FinalDuel": "Once"}
     },
     "Arrival": {

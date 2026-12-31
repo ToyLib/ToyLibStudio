@@ -176,6 +176,11 @@
     {"id": "ScentBreak", "position": [0, 0, 58]}
   ],
   "spawners": [
+    {"id": "IslandAltarFinalClones", "type": "MagakageClone", "sampleCount": 3, "points": [
+      {"maxAlive": 1, "onTop": true, "position": [-7, 0, 4], "radius": 0},
+      {"maxAlive": 1, "onTop": true, "position": [0, 0, -2], "radius": 0},
+      {"maxAlive": 1, "onTop": true, "position": [7, 0, 4], "radius": 0}
+    ]},
     {"id": "FinalDuel", "type": "MagakageBoss", "points": [
       {"maxAlive": 1, "onTop": true, "position": [0, 0, 2.5], "radius": 0}
     ]},

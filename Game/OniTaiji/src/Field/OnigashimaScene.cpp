@@ -367,9 +367,9 @@ void OnigashimaScene::DefineUI()
     if (IsThirdAct(Phases().Current()))
     {
         Hud().BindText("Objective", [this] { return TrailObjective(); });
-        if (Phases().Current() == "IslandAltarFinalBattle")
+        if (Phases().Current().starts_with("IslandAltarFinal"))
         {
-            BindBossGauge("IslandAltarFinalBattle", "禍影・桃太郎");
+            BindBossGauge(Phases().Current(), "禍影・桃太郎");
         }
         else if (Phases().Current() == "IslandAltarAwakened")
         {
@@ -402,6 +402,28 @@ void OnigashimaScene::DefineUI()
     Hud().ShowGaugeWhen("BossHP", [this] { return mMaxHp > 0 && !mWon && !mFinished; });
 }
 
+// 一撃で閾値を越えても撃破扱いにせず、次のフェーズへ渡す。
+void OnigashimaScene::StopAtHalf(toy::kit::Character& boss, const char* signal)
+{
+    boss.SetHitReceiver([](toy::kit::Character& target, const toy::IntParameters& hit)
+    {
+        const auto status = target.GetStatus();
+        const int damage = hit.GetInt("damage").value_or(0);
+        if (status && damage > 0)
+        {
+            target.SetInt("hp", std::max(status->maxHp / 2, status->hp - damage));
+        }
+    });
+    boss.OnDamaged().Connect([this, &boss, signal](const toy::kit::DamageEvent& hit)
+    {
+        if (hit.remainingHp == boss.GetStatus()->maxHp / 2)
+        {
+            PlayParticle("ShadowBurst", boss.GetPosition(), 2.f);
+            EmitSignal(signal);
+        }
+    });
+}
+
 void OnigashimaScene::SpawnCharacters()
 {
     using namespace toy::kit;
@@ -422,7 +444,7 @@ void OnigashimaScene::SpawnCharacters()
     {
         mPlayer->OnAttackReceived().Connect([this](const AttackReceivedEvent& hit)
         {
-            if (Phases().Current() == "IslandAltarFinalBattle" && hit.parameters.GetInt(magakage::kCurse).value_or(0))
+            if (Phases().Current().starts_with("IslandAltarFinal") && hit.parameters.GetInt(magakage::kCurse).value_or(0))
             {
                 // 既に使用した桃の再使用時間は短縮しない。
                 mCooldowns[0] = std::max(mCooldowns[0], 4.f);
@@ -433,24 +455,7 @@ void OnigashimaScene::SpawnCharacters()
         OnEnemySpawned("Calamity", [this](Character& boss)
         {
             mArenaBoss = boss.GetTargetHandle();
-            // 一撃で閾値を越えても撃破を通知せず、第一形態だけ半分で止める。
-            boss.SetHitReceiver([](Character& target, const toy::IntParameters& hit)
-            {
-                const auto status = target.GetStatus();
-                const int damage = hit.GetInt("damage").value_or(0);
-                if (status && damage > 0)
-                {
-                    target.SetInt("hp", std::max(status->maxHp / 2, status->hp - damage));
-                }
-            });
-            boss.OnDamaged().Connect([this, &boss](const DamageEvent& hit)
-            {
-                if (hit.remainingHp == boss.GetStatus()->maxHp / 2)
-                {
-                    PlayParticle("ShadowBurst", boss.GetPosition(), 2.f);
-                    EmitSignal("OniTaiji.CalamityHalf");
-                }
-            });
+            StopAtHalf(boss, "OniTaiji.CalamityHalf");
             TrackBoss(boss);
             BindBossGauge("IslandAltarBattle", "災い");
             toy::kit::FaceTowardPointXZ(boss, mPlayer->GetPosition());
@@ -471,11 +476,39 @@ void OnigashimaScene::SpawnCharacters()
             BindBossGauge("IslandAltarAwakened", "災い・第二形態");
             toy::kit::FaceTowardPointXZ(boss, mPlayer->GetPosition());
         });
+        OnEnemySpawned("MagakageClone", [this](Character& clone)
+        {
+            mClones.push_back(clone.GetTargetHandle());
+            if (auto* skin = clone.GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>())
+            {
+                DressShadow(*skin);
+                skin->SetContourColor(Vector3(.52f, .16f, .95f));
+                skin->SetOpacity(.78f);
+            }
+            toy::kit::FaceTowardPointXZ(clone, mPlayer->GetPosition());
+            PlayParticle("ShadowBurst", clone.GetPosition());
+            clone.OnDamaged().Connect([this, &clone](const DamageEvent& hit)
+            {
+                if (hit.remainingHp == 0)
+                {
+                    PlayParticle("ShadowBurst", clone.GetPosition());
+                }
+            });
+        });
         OnEnemySpawned("MagakageBoss", [this](Character& boss)
         {
+            if (Phases().Current() == "IslandAltarFinalReturn")
+            {
+                boss.SetInt("hp", boss.GetStatus()->maxHp / 2);
+                PlayParticle("ShadowBurst", boss.GetPosition());
+            }
+            else
+            {
+                StopAtHalf(boss, "OniTaiji.ShadowSplit");
+            }
             mArenaBoss = boss.GetTargetHandle();
             TrackBoss(boss);
-            BindBossGauge("IslandAltarFinalBattle", "禍影・桃太郎");
+            BindBossGauge(Phases().Current(), "禍影・桃太郎");
             if (auto* skin = boss.GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>())
             {
                 DressShadow(*skin);

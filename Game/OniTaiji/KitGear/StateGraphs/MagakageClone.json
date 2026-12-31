@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "id": "MagakageClone",
+  "initial": "Idle",
+  "states": [
+    {
+      "id": "Idle",
+      "behavior": "ToyKit.Preset.Idle",
+      "implementation": "Lua"
+    },
+    {
+      "id": "Battle",
+      "behavior": "OniTaiji.Dino_Battle",
+      "implementation": "Lua",
+      "parameterSchema": "ToyKit.Battle",
+      "parameters": {
+        "attackCooldownSec": 1.15,
+        "attackRange": 2.5,
+        "lowHpRatio": 0.20000000298023224,
+        "lowHpRetreatChance": 0.0,
+        "moveSpeed": 5.8,
+        "observeSec": 0.24,
+        "retreatChance": 0.0,
+        "retreatSec": 0.6000000238418579,
+        "retreatSpeed": 6.0,
+        "strafeAfterObserveChance": 0.55,
+        "strafeSec": 0.45,
+        "strafeSpeed": 5,
+        "approachOnAttack": 1,
+        "maxApproach": 2.0,
+        "disengageDistance": 40.0
+      }
+    },
+    {
+      "id": "Return",
+      "behavior": "ToyKit.Preset.ReturnHome",
+      "implementation": "Lua"
+    },
+    {
+      "id": "Exit",
+      "behavior": "ToyKit.ExitStage",
+      "implementation": "C++",
+      "parameters": {
+        "distance": 5.0,
+        "speed": 2.0,
+        "fadeSec": 1.0,
+        "timeoutSec": 5.0
+      }
+    },
+    {
+      "id": "Dead",
+      "behavior": "ToyKit.Inactive",
+      "implementation": "C++"
+    }
+  ],
+  "transitions": [
+    {
+      "condition": "ToyKit.Defeated",
+      "operation": "Reset",
+      "from": "*",
+      "to": "Dead"
+    },
+    {
+      "event": "Character.ExitRequested",
+      "from": "*",
+      "operation": "Reset",
+      "to": "Exit"
+    },
+    {
+      "condition": "ToyKit.Attacked",
+      "operation": "Change",
+      "from": "Idle",
+      "to": "Battle"
+    },
+    {
+      "condition": "ToyKit.TargetSeen",
+      "operation": "Change",
+      "from": "Idle",
+      "to": "Battle"
+    },
+    {
+      "condition": "ToyKit.TargetLost",
+      "operation": "Change",
+      "from": "Battle",
+      "to": "Return"
+    },
+    {
+      "condition": "ToyKit.AtHome",
+      "operation": "Change",
+      "from": "Return",
+      "to": "Idle"
+    }
+  ],
+  "agent": {
+    "policy": "Nearest",
+    "switchCooldownSec": 1.5,
+    "detectionDistance": 40.0
+  }
+}

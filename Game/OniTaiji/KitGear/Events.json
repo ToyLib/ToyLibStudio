@@ -2,6 +2,7 @@
   "events": [
     { "name": "OniTaiji.CoreExposed", "description": "災いの胸から赤い核が露出した", "scope": "Phase" },
     { "name": "OniTaiji.CorePeach", "description": "災いの核に桃の力を注いだ", "scope": "Phase" },
+    { "name": "OniTaiji.ShadowSplit", "description": "禍影のHPが半分になり三体の分身に分かれた", "scope": "Phase" },
     { "name": "OniTaiji.ShadowRisen", "description": "桃太郎の足元から禍影が立ち上がった", "scope": "Phase" },
     { "name": "OniTaiji.CorePurified", "description": "三つの桃で災いの核を浄化した", "scope": "Phase" },
     { "name": "OniTaiji.CalamityHalf", "description": "災いの体力が半分になった", "scope": "Phase" },

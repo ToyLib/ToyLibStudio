@@ -3,6 +3,7 @@
 #include "Camera/CameraManager.h"
 #include "KitGameplay/MovementUtil.h"
 #include "Physics/GravityComponent.h"
+#include <algorithm>
 
 namespace onitaiji
 {
@@ -178,16 +179,28 @@ void OnigashimaScene::UpdateAltar(float dt)
     }
 }
 
-void OnigashimaScene::RallyGuardians()
+void OnigashimaScene::ReviveGuardians()
 {
     for (const auto& item : GetSceneLayoutDesc()->companions)
     {
         auto* member = PlacedPrefab(item.targetId).Resolve();
         if (!member || member->IsDefeated())
         {
-            Companions().at(item.type)(item);
+            auto placement = item;
+            if (Phases().Current() == "IslandAltarFinalClones")
+            {
+                // 操作中の仲間は動かさず、倒れた仲間だけを広場の手前に戻す。
+                placement.position = mCalamityLanding + Vector3(std::clamp(item.position.x, -2.f, 2.f), 0, 10);
+                PlayParticle("PeachLife", placement.position);
+            }
+            Companions().at(item.type)(placement);
         }
     }
+}
+
+void OnigashimaScene::RallyGuardians()
+{
+    ReviveGuardians();
     AssembleOnTrail();
 }
 } // namespace onitaiji
