@@ -349,9 +349,11 @@ void OniTaijiHudSettings()
     timing.shots.emplace_back();
     timing.cues = {{"UnusedBoundary", .2f}, {"CaptionEffect", .3f}, {"Line", .5f}};
     timing.rules.captions = {"Line"};
-    constexpr std::array kCaptionTest{"first", "next"};
-    CHECK(std::string(timing.CaptionAt(.5f, kCaptionTest)) == "next");
-    CHECK(std::string(timing.CaptionAt(.5f, std::array{"short"})).empty());
+    timing.captionLines = {"first", "next"};
+    CHECK(timing.CaptionAt(.49f) == "first" && timing.CaptionAt(.5f) == "next");
+    rejectsCut("Village", "FinalHorns", [](auto& cut) { cut.captionLines.pop_back(); });
+    rejectsCut("River", "MorningDrift", [](auto& cut) { cut.captionLines.push_back("extra"); });
+    rejectsCut("Onigashima", "Landing", [](auto& cut) { cut.captionLines.clear(); });
     cutscene::Cutscene playback;
     int effects{};
     cutscene::AppendShots(playback, timing, Vector3::Zero, {{"CaptionEffect", [&]() { ++effects; }}});

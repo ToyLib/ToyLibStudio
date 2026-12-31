@@ -293,6 +293,13 @@ private:
         {
             Stop(renderer);
         }
+        for (std::size_t i = 0; i < cut.captionLines.size(); ++i)
+        {
+            const auto& label = i ? cut.rules.captions.at(i - 1) : std::string("@0");
+            ImGui::PushID("CaptionLines");
+            ImGui::InputText(label.c_str(), &cut.captionLines[i]);
+            ImGui::PopID();
+        }
         for (auto& [name, time] : cut.cues)
         {
             ImGui::SliderFloat(name.c_str(), &time, 0.f, total, "%.2f s", ImGuiSliderFlags_AlwaysClamp);

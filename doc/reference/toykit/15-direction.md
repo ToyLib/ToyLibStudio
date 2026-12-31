@@ -59,7 +59,7 @@ AppendShots は渡されたアクションのキーだけを効果として登�
 
 trackOrder は前の区間の終了が次の開始を越えないことを検証する。gapCues は指定した二つの区間の間（両端を除く）にキューを制限する。
 
-CaptionAt は captions の順に字幕を選び、境界時刻から次の行を返す。無字幕の区間には空文字を置く。行数が境界数 + 1 と異なる場合は表示しない。
+CaptionAt は captions の順に字幕を選び、境界時刻から次の行を返す。無字幕の区間には空文字を置く。字幕本文は各カットの captionLines に置き、Designer で編集できる。字幕を使う場合、行数が境界数 + 1 と異なるデータは読み込み・保存時に拒否する。
 
 Phases.json の Scenario.Finished 遷移に afterCut を指定すると、登場演出の完了時に PhaseDefinition::ScenarioAfterCut で filter.eventID の会話を取得できる。同じフェーズ内でカット名は一意とし、終了は 1 回だけ待つ。
 

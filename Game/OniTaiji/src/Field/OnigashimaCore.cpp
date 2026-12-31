@@ -26,11 +26,7 @@ std::string OnigashimaScene::CoreObjective() const
     }
     if (phase == "IslandAltarCoreShadowRise")
     {
-        static constexpr std::array kLines{
-            "犬丸「桃太郎、足元を見て！」",
-            "猿吉「おい……影だけが動いてるぞ！」",
-            "桃太郎「……ぼくと、同じ顔……？」"};
-        return mDirection.cuts.at("ShadowRise").CaptionAt(mShadowRise.Elapsed(), kLines);
+        return mDirection.cuts.at("ShadowRise").CaptionAt(mShadowRise.Elapsed());
     }
     if (phase == "IslandAltarCoreShadowReady")
     {

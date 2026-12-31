@@ -39,6 +39,12 @@ void ValidateRules(const std::string& id, const CutDesc& cut)
     {
         cue(name);
     }
+    if ((!rules.captions.empty() || !cut.captionLines.empty()) &&
+        cut.captionLines.size() != rules.captions.size() + 1)
+    {
+        throw std::invalid_argument("Invalid caption count: " + id + " expected " +
+            std::to_string(rules.captions.size() + 1) + ", got " + std::to_string(cut.captionLines.size()));
+    }
     float caption = -1.f;
     for (const auto& name : rules.captions)
     {
@@ -91,6 +97,10 @@ Json Encode(const DirectionDesc& data)
         auto& row = cuts[id];
         row = {{"shots", shots}, {"cues", cut.cues}};
         const auto& rules = cut.rules;
+        if (!cut.captionLines.empty())
+        {
+            row["captionLines"] = cut.captionLines;
+        }
         if (rules != CutRules{})
         {
             row["rules"] = {{"shotCount", rules.shotCount}, {"required", rules.required},
@@ -196,6 +206,7 @@ DirectionDesc Decode(const std::string& text)
     {
         auto& cut = data.cuts[id];
         value.at("cues").get_to(cut.cues);
+        cut.captionLines = value.value("captionLines", cut.captionLines);
         if (value.contains("rules"))
         {
             const auto& rules = value.at("rules");
@@ -349,6 +360,11 @@ std::size_t CutDesc::CaptionIndex(float elapsed) const
         }
     }
     return index;
+}
+
+const std::string& CutDesc::CaptionAt(float elapsed) const
+{
+    return captionLines.at(CaptionIndex(elapsed));
 }
 
 float CutDesc::LeadIn() const

@@ -45,14 +45,7 @@ std::string VillageScene::FinaleLine() const
     const float time = mReturnCut.Elapsed();
     if (mReturnCut.Phase() == "VillageReturnFinalHorns")
     {
-        static constexpr std::array kLines{
-            "",
-            "お爺さん「……鬼の子じゃ。」",
-            "お婆さん「まあ……なんて小さな角だこと。」",
-            "桃太郎「……鬼の、子……。」",
-            ""
-        };
-        return mDirection.cuts.at("FinalHorns").CaptionAt(time, kLines);
+        return mDirection.cuts.at("FinalHorns").CaptionAt(time);
     }
     if (mReturnCut.Phase() == "VillageReturnFinalChoice")
     {
@@ -60,65 +53,23 @@ std::string VillageScene::FinaleLine() const
     }
     if (mReturnCut.Phase() == "VillageReturnFinalEmbrace")
     {
-        static constexpr std::array kLines{
-            "",
-            "桃太郎「……怖くないよ。」",
-            "桃太郎「ぼくが、守ってあげるからね。」",
-            ""
-        };
-        return mDirection.cuts.at("FinalEmbrace").CaptionAt(time, kLines);
+        return mDirection.cuts.at("FinalEmbrace").CaptionAt(time);
     }
     if (mReturnCut.Phase() == "VillageReturnFinalMemory")
     {
-        static constexpr std::array kLines{
-            "",
-            "羅刹丸「小さな指で、わしの角をぎゅっと握って、ちっとも離してくれん赤ん坊のことだ。」",
-            "羅刹丸「……もう少し、抱いていたかった。」",
-            "",
-            "桃太郎「……今度は、ぼくの番だね。」",
-            ""
-        };
-        return mDirection.cuts.at("FinalMemory").CaptionAt(time, kLines);
+        return mDirection.cuts.at("FinalMemory").CaptionAt(time);
     }
     if (mReturnCut.Phase() == "VillageReturnFinalTeacher")
     {
-        static constexpr std::array kLines{
-            "",
-            "師匠「……そうか。」",
-            "師匠「帰ってきたか……。」",
-            "桃太郎「師匠。この子にも、剣を教えるの？」",
-            "師匠「……さて、どうじゃろうな。」",
-            "師匠「まずは、転んだときの起き上がり方からじゃ。」",
-            ""
-        };
-        return mDirection.cuts.at("FinalTeacher").CaptionAt(time, kLines);
+        return mDirection.cuts.at("FinalTeacher").CaptionAt(time);
     }
     if (mReturnCut.Phase() == "VillageReturnFinalName")
     {
-        static constexpr std::array kLines{
-            "お婆さん「それで、この子の名前はどうするんだい？」",
-            "お爺さん「桃から生まれたんじゃ。桃太郎でどうじゃ？」",
-            "桃太郎「それ、ぼくの名前だよ！」",
-            "",
-            "桃太郎「……そうだなあ。」",
-            "桃太郎「きみの名前は――」",
-            ""
-        };
-        return mDirection.cuts.at("FinalName").CaptionAt(time, kLines);
+        return mDirection.cuts.at("FinalName").CaptionAt(time);
     }
     if (mReturnCut.Phase() == "VillageReturnFinalSpring")
     {
-        static constexpr std::array kLines{
-            "数年後　　春",
-            "鬼の子「桃太郎兄ちゃん！　今日もお稽古しよう！」",
-            "桃太郎「よーし。じゃあ、まずは何からだっけ？」",
-            "鬼の子「転んだときの、起き上がり方！」",
-            "犬丸「ぼくも、まぜてー！」",
-            "",
-            "お婆さん「みんな、きびだんごができたよ！」",
-            ""
-        };
-        return mDirection.cuts.at("FinalSpring").CaptionAt(time, kLines);
+        return mDirection.cuts.at("FinalSpring").CaptionAt(time);
     }
     return {};
 }

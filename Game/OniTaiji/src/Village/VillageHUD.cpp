@@ -66,13 +66,7 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "VillageReturnNewborn")
         {
-            static constexpr std::array kLines{
-                "お爺さん「なあ、婆さん。あの日も、こんな朝じゃったな」",
-                "お婆さん「『明日の朝は、必ず川へ行ってくれ』って。あたしゃ一睡もできなくてねえ」",
-                "お爺さん「川で拾った桃が割れて、小さな手がわしの指を握ったんじゃ」",
-                "お婆さん「その手の小さかったこと。……おまえだよ、桃太郎」",
-                ""};
-            return mDirection.cuts.at("Newborn").CaptionAt(mReturnCut.Elapsed(), kLines);
+            return mDirection.cuts.at("Newborn").CaptionAt(mReturnCut.Elapsed());
         }
         if (phase == "VillageReturnPeach")
         {
@@ -80,12 +74,7 @@ void VillageScene::BindObjectiveText()
             {
                 return {};
             }
-            static constexpr std::array kLines{
-                "",
-                "桃太郎「爺さま、婆さま！　ただいま！」",
-                "桃太郎「見て。川上から、この桃が流れてきたんだ」",
-                "桃太郎「ほら……中から、赤ん坊の声がするんだよ」"};
-            return mDirection.cuts.at("Peach").CaptionAt(mReturnCut.Elapsed(), kLines);
+            return mDirection.cuts.at("Peach").CaptionAt(mReturnCut.Elapsed());
         }
         if (phase == "VillageReturnMorningWalk")
         {
@@ -130,10 +119,7 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "PillarRises")
         {
-            static constexpr std::array kLines{
-                "ゴゴゴゴ……！",
-                "山の向こうから、黒い光が立ち昇る。"};
-            return mDirection.cuts.at("Tremor").CaptionAt(mTremor.mCut.Elapsed(), kLines);
+            return mDirection.cuts.at("Tremor").CaptionAt(mTremor.mCut.Elapsed());
         }
         if (phase == "IslandSeal")
         {
@@ -253,11 +239,7 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "OldFriends")
         {
-            static constexpr std::array kLines{
-                "桃太郎「親友だったのに……どうして師匠はぼくに鬼退治を？」",
-                "桃太郎「袋の中が、あったかい……！」",
-                "……祠の紋が、桃の光に応えている。"};
-            return mDirection.cuts.at("NightShrine").CaptionAt(mNight.mCut.Elapsed(), kLines);
+            return mDirection.cuts.at("NightShrine").CaptionAt(mNight.mCut.Elapsed());
         }
         if (phase == "Unseal")
         {
@@ -297,10 +279,7 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "PromiseKept")
         {
-            static constexpr std::array kLines{
-                "桃太郎「羅刹丸は……ずっとぼくを守ってくれてたんだ」",
-                "祠から黒い霧があふれ、石灯籠の火が消えていく……。"};
-            return mDirection.cuts.at("Mist").CaptionAt(mMist.mCut.Elapsed(), kLines);
+            return mDirection.cuts.at("Mist").CaptionAt(mMist.mCut.Elapsed());
         }
         if (phase == "Stele")
         {

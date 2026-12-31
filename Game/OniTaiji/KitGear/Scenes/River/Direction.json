@@ -10,6 +10,7 @@
       "cues": {}
     },
     "BlackDrift": {
+      "captionLines": ["清流　犬丸はじっと川上を見つめている", "ドンブラコ、ドンブラコと、大きな桃が流れてきました。", "桃太郎「……あの黒い印、犬丸の首輪にあったのと同じだ」"],
       "rules": {"shotCount": 3, "required": ["Mark"], "order": ["@1", "Mark", "@2"], "minTail": {}, "captions": ["Caption1", "Caption2"], "basePreviewOnly": true, "fixedBlends": [1, 2]},
       "shots": [
         {"eye": [6, 3, 3], "target": [0, 0, 0], "blend": 0.9, "duration": 1.2},
@@ -19,6 +20,7 @@
       "cues": {"Mark": 6.1, "Caption1": 1.2, "Caption2": 6.45}
     },
     "MorningDrift": {
+      "captionLines": ["", "どんぶらこ、どんぶらこ。川上から、大きな桃が流れてきました。", "桃太郎「……今度は、黒い印がない。」"],
       "rules": {"shotCount": 3, "required": [], "order": [], "minTail": {}, "captions": ["Caption1", "Caption2"], "basePreviewOnly": true, "fixedBlends": [1, 2]},
       "shots": [
         {"eye": [6, 3, 3], "target": [0, 0, 0], "blend": 0.9, "duration": 1.2},
@@ -28,6 +30,7 @@
       "cues": {"Caption1": 1.2, "Caption2": 6.45}
     },
     "MorningCradle": {
+      "captionLines": ["", "桃の中から、赤ん坊の泣き声がします。　おぎゃあ……おぎゃあ……", "桃太郎「……だいじょうぶ。ここにいるよ。」", ""],
       "rules": {"shotCount": 0, "required": ["Life"], "order": [], "minTail": {}, "captions": ["Caption1", "Caption2", "Caption3"]},
       "shots": [
         {"eye": [5.8, 2.5, 2.9], "target": [0, 0.55, 0], "blend": 0.9, "duration": 3},

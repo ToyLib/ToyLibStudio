@@ -2,6 +2,7 @@
   "version": 1,
   "cuts": {
     "ShadowRise": {
+      "captionLines": ["犬丸「桃太郎、足元を見て！」", "猿吉「おい……影だけが動いてるぞ！」", "桃太郎「……ぼくと、同じ顔……？」"],
       "rules": {"shotCount": 4, "required": [], "order": ["Stretch", "StretchEnd", "Rise", "RiseEnd", "@end"], "minTail": {}, "captions": ["Caption1", "Caption2"]},
       "shots": [
         {"eye": [-2, 6, 1], "target": [0, 0, -1.6], "blend": 0.55, "duration": 1.6},
@@ -12,6 +13,7 @@
       "cues": {"Caption1": 2.7, "Caption2": 5.5, "Stretch": 0.25, "StretchEnd": 1.65, "Rise": 2.7, "RiseEnd": 5.3}
     },
     "Landing": {
+      "captionLines": ["翡翠「浜に鬼の姿はないわ。今のうちに！」", "犬丸「桃太郎、お爺さんの匂いだ！　島の奥へ続いてる！」"],
       "parallel": {"Hero": {"begin": "HeroJump", "end": "HeroLand", "target": "Player"}, "Dog": {"begin": "DogJump", "end": "DogLand", "target": "InumaruCompanion"}, "Bird": {"begin": "BirdGlide", "end": "BirdLand", "target": "HisuiCompanion"}, "Monkey": {"begin": "MonkeyJump", "end": "MonkeyLand", "target": "SarukichiCompanion"}},
       "rules": {"shotCount": 2, "required": ["Wing", "Bark"], "order": [], "minTail": {}, "playerTracks": ["Hero"], "companionTracks": ["Bird", "Monkey", "Dog"], "captions": ["Caption1"]},
       "shots": [
@@ -28,6 +30,7 @@
       "cues": {"Break": 1.4}
     },
     "Captive": {
+      "captionLines": ["桃太郎「お爺さん！」", "お爺さん「桃太郎……いかん、わしに近づくな！」", "？？？「……その子なら、必ず来ると言ったろう」"],
       "rules": {"shotCount": 1, "required": [], "order": [], "minTail": {}, "captions": ["Caption1", "Caption2"]},
       "shots": [
         {"eye": [-1.6, 3.55, 6], "target": [0, 3.15, 0], "blend": 0.65, "duration": 8.4}
@@ -35,6 +38,7 @@
       "cues": {"Caption1": 2.4, "Caption2": 5.6}
     },
     "Reveal": {
+      "captionLines": ["桃太郎「……師匠？」", "師匠「よく来たな、桃太郎」"],
       "rules": {"shotCount": 1, "required": [], "order": [], "minTail": {}, "captions": ["Caption1"]},
       "shots": [
         {"eye": [-1, 3, 6], "target": [0, 2.35, 0], "blend": 0.65, "duration": 5.5}
@@ -42,6 +46,7 @@
       "cues": {"Caption1": 2.3}
     },
     "Rupture": {
+      "captionLines": ["桃太郎「爺さま、今、ほどくからね」", "お爺さん「この音……！　桃太郎、下がれ！」", "師匠「いかん……島の底の封印が！」", "犬丸「羅刹丸さまが、ずっと押さえてたのは……！」"],
       "rules": {"shotCount": 2, "required": ["Guard", "Untie", "Rescue", "Break", "Rise", "Roar"], "order": ["@0", "Guard", "Untie", "@1", "Rescue", "Break", "Rise", "Roar"], "minTail": {}, "captions": ["Caption1", "Caption2", "Caption3"], "basePreviewOnly": true},
       "shots": [
         {"eye": [-4.6, 0.8, 5], "target": [0, 0, 0], "blend": 0.65, "duration": 2.6},
@@ -50,6 +55,7 @@
       "cues": {"Guard": 1.2, "Untie": 2, "Rescue": 4, "Break": 5, "Rise": 5.6, "Roar": 8.8, "Caption1": 2.6, "Caption2": 5.0, "Caption3": 8.0}
     },
     "Descent": {
+      "captionLines": ["翡翠「来るわ！　祭壇を越えて、こっちへ！」", "猿吉「爺さんたちは下がってな！」", "桃太郎「犬丸、翡翠、猿吉！　ここで食い止めよう！」"],
       "rules": {"shotCount": 1, "required": ["Start", "Land"], "order": ["Start", "Land"], "minTail": {}, "captions": ["Caption1", "Caption2"], "basePreviewOnly": true},
       "shots": [
         {"eye": [3, 7, 26], "target": [0, 9, 0], "blend": 0.4, "duration": 6}
@@ -151,6 +157,7 @@
       "cues": {}
     },
     "Unfold": {
+      "captionLines": ["猿吉「おい、背中が割れたぞ！」", "翡翠「翼が……六枚！　胸の奥も赤く光ってる！」"],
       "rules": {"shotCount": 0, "required": ["Rumble", "Roar"], "order": [], "minTail": {}, "captions": ["Caption1"]},
       "shots": [
         {"eye": [2, -0.6, 8], "target": [0, 0, 0], "blend": 0.35, "duration": 0.5},

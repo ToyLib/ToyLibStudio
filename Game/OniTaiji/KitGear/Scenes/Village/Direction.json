@@ -23,6 +23,7 @@
       "cues": {}
     },
     "Mist": {
+      "captionLines": ["桃太郎「羅刹丸は……ずっとぼくを守ってくれてたんだ」", "祠から黒い霧があふれ、石灯籠の火が消えていく……。"],
       "rules": {"shotCount": 1, "required": ["Wave", "Reach"], "order": ["LeadIn", "Wave", "Reach"], "minTail": {}, "captions": ["Caption1"], "leadInCue": "LeadIn", "basePreviewOnly": true},
       "shots": [
         {"eye": [0, 9.5, 24], "target": [0, 1, 12], "blend": 0.65, "duration": 6}
@@ -30,6 +31,7 @@
       "cues": {"Wave": 4.5, "Reach": 8.5, "Caption1": 3.0, "LeadIn": 3}
     },
     "Tremor": {
+      "captionLines": ["ゴゴゴゴ……！", "山の向こうから、黒い光が立ち昇る。"],
       "rules": {"shotCount": 1, "required": ["Switch"], "order": [], "minTail": {}, "captions": ["Caption1"], "basePreviewOnly": true},
       "shots": [
         {"eye": [0, 4, 9], "target": [0, 0, 0], "blend": 0.55, "duration": 6.6}
@@ -79,6 +81,7 @@
       "cues": {}
     },
     "NightShrine": {
+      "captionLines": ["桃太郎「親友だったのに……どうして師匠はぼくに鬼退治を？」", "桃太郎「袋の中が、あったかい……！」", "……祠の紋が、桃の光に応えている。"],
       "rules": {"shotCount": 2, "required": [], "order": [], "minTail": {}, "captions": ["Caption1", "Caption2"], "leadInCue": "LeadIn"},
       "shots": [
         {"eye": [0, 2, 7], "target": [0, 0, 0], "blend": 0.6, "duration": 5},
@@ -109,6 +112,7 @@
       "cues": {}
     },
     "Peach": {
+      "captionLines": ["", "桃太郎「爺さま、婆さま！　ただいま！」", "桃太郎「見て。川上から、この桃が流れてきたんだ」", "桃太郎「ほら……中から、赤ん坊の声がするんだよ」"],
       "parallel": {"Walk": {"begin": "@0", "end": "WalkEnd", "target": "Player"}, "Show": {"begin": "WalkEnd", "end": "ShowEnd", "target": "Player"}},
       "rules": {"shotCount": 0, "required": [], "order": [], "minTail": {}, "playerTracks": ["Walk", "Show"], "captions": ["Caption1", "Caption2", "Caption3"], "trackOrder": {"Walk": "Show"}},
       "shots": [
@@ -118,6 +122,7 @@
       "cues": {"Caption1": 1.0, "Caption2": 4.5, "Caption3": 8.0, "WalkEnd": 5, "ShowEnd": 6.35}
     },
     "Newborn": {
+      "captionLines": ["お爺さん「なあ、婆さん。あの日も、こんな朝じゃったな」", "お婆さん「『明日の朝は、必ず川へ行ってくれ』って。あたしゃ一睡もできなくてねえ」", "お爺さん「川で拾った桃が割れて、小さな手がわしの指を握ったんじゃ」", "お婆さん「その手の小さかったこと。……おまえだよ、桃太郎」", ""],
       "rules": {"shotCount": 0, "required": ["MemoryIn", "MemoryOut", "Open"], "order": ["MemoryIn", "MemoryOut", "Open"], "minTail": {}, "captions": ["Caption1", "Caption2", "Caption3", "Caption4"]},
       "shots": [
         {"eye": [2.4, 2.65, 2.2], "target": [-0.5, 2.05, 5], "blend": 0.8, "duration": 3.5},
@@ -129,6 +134,7 @@
       "cues": {"MemoryIn": 3.5, "MemoryOut": 12, "Open": 16, "Caption1": 3.5, "Caption2": 8.0, "Caption3": 12.0, "Caption4": 15.5}
     },
     "FinalHorns": {
+      "captionLines": ["", "お爺さん「……鬼の子じゃ。」", "お婆さん「まあ……なんて小さな角だこと。」", "桃太郎「……鬼の、子……。」", ""],
       "rules": {"shotCount": 0, "required": [], "order": [], "minTail": {}, "captions": ["Caption1", "Caption2", "Caption3", "Caption4"]},
       "shots": [
         {"eye": [0, 2.11, 5.08], "target": [0, 1.85, 3.76], "blend": 0.8, "duration": 4.5},
@@ -144,6 +150,7 @@
       "cues": {}
     },
     "FinalEmbrace": {
+      "captionLines": ["", "桃太郎「……怖くないよ。」", "桃太郎「ぼくが、守ってあげるからね。」", ""],
       "rules": {"shotCount": 0, "required": [], "order": [], "minTail": {}, "captions": ["Caption1", "Caption2", "Caption3"]},
       "shots": [
         {"eye": [-1.85, 2.45, 4.28], "target": [0, 2.06, 3.42], "blend": 1.6, "duration": 7.5}
@@ -151,6 +158,7 @@
       "cues": {"Caption1": 0.6, "Caption2": 3.4, "Caption3": 6.8}
     },
     "FinalMemory": {
+      "captionLines": ["", "羅刹丸「小さな指で、わしの角をぎゅっと握って、ちっとも離してくれん赤ん坊のことだ。」", "羅刹丸「……もう少し、抱いていたかった。」", "", "桃太郎「……今度は、ぼくの番だね。」", ""],
       "rules": {"shotCount": 0, "required": ["MemoryIn", "MemoryOut", "TearEnd"], "order": ["MemoryIn", "MemoryOut", "TearEnd"], "minTail": {}, "captions": ["Caption1", "Caption2", "Caption3", "Caption4", "Caption5"]},
       "shots": [
         {"eye": [0, 10.19, 3.66], "target": [0, 10, 3], "blend": 0, "duration": 10.7},
@@ -160,6 +168,7 @@
       "cues": {"MemoryIn": 2.5, "MemoryOut": 10.7, "TearEnd": 12.5, "Caption1": 2.5, "Caption2": 7.2, "Caption3": 10.7, "Caption4": 12.7, "Caption5": 16.4}
     },
     "FinalTeacher": {
+      "captionLines": ["", "師匠「……そうか。」", "師匠「帰ってきたか……。」", "桃太郎「師匠。この子にも、剣を教えるの？」", "師匠「……さて、どうじゃろうな。」", "師匠「まずは、転んだときの起き上がり方からじゃ。」", ""],
       "rules": {"shotCount": 0, "required": ["Stop"], "order": ["@0", "Stop"], "minTail": {}, "captions": ["Caption1", "Caption2", "Caption3", "Caption4", "Caption5", "Caption6"]},
       "shots": [
         {"eye": [5, 3.4, 1], "target": [-1, 1.5, 3.5], "blend": 0.8, "duration": 3.6},
@@ -170,6 +179,7 @@
       "cues": {"Stop": 3.6, "Caption1": 3.6, "Caption2": 6.2, "Caption3": 9.2, "Caption4": 13.3, "Caption5": 16.2, "Caption6": 20.4}
     },
     "FinalName": {
+      "captionLines": ["お婆さん「それで、この子の名前はどうするんだい？」", "お爺さん「桃から生まれたんじゃ。桃太郎でどうじゃ？」", "桃太郎「それ、ぼくの名前だよ！」", "", "桃太郎「……そうだなあ。」", "桃太郎「きみの名前は――」", ""],
       "rules": {"shotCount": 0, "required": [], "order": [], "minTail": {}, "captions": ["Caption1", "Caption2", "Caption3", "Caption4", "Caption5", "Caption6"]},
       "shots": [
         {"eye": [4.7, 3.9, 1.3], "target": [-0.45, 1.6, 4], "blend": 0.8, "duration": 13.4},
@@ -191,6 +201,7 @@
       "cues": {}
     },
     "FinalSpring": {
+      "captionLines": ["数年後　　春", "鬼の子「桃太郎兄ちゃん！　今日もお稽古しよう！」", "桃太郎「よーし。じゃあ、まずは何からだっけ？」", "鬼の子「転んだときの、起き上がり方！」", "犬丸「ぼくも、まぜてー！」", "", "お婆さん「みんな、きびだんごができたよ！」", ""],
       "rules": {"shotCount": 7, "required": ["Rest"], "order": [], "minTail": {}, "captions": ["Caption1", "Caption2", "Caption3", "Caption4", "Caption5", "Caption6", "Caption7"], "basePreviewOnly": true, "fixedBlends": [0, 1, 2, 3, 4, 5, 6]},
       "shots": [
         {"eye": [2.5, 1.1, -4], "target": [0, 0.43, 0], "blend": 0, "duration": 5.8},

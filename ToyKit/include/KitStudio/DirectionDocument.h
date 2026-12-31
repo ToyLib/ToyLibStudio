@@ -79,12 +79,9 @@ struct CutDesc
     std::string origin;
     std::map<std::string, ParallelDesc> parallel;
     CutRules rules;
+    std::vector<std::string> captionLines;
     std::size_t CaptionIndex(float elapsed) const;
-    template<std::size_t N>
-    const char* CaptionAt(float elapsed, const std::array<const char*, N>& lines) const
-    {
-        return N == rules.captions.size() + 1 ? lines[CaptionIndex(elapsed)] : "";
-    }
+    const std::string& CaptionAt(float elapsed) const;
     float LeadIn() const;
     float Duration() const;
     float Time(const std::string& name) const;
