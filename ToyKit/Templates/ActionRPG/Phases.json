@@ -1,0 +1,8 @@
+{
+  "initial": "Raid",
+  "phases": {
+    "Raid": {
+      "npcs": {"Guide": "Present"}, "spawners": {"Raid": "Once"}
+    }
+  }
+}

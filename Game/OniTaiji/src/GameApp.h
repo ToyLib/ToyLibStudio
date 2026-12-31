@@ -3,6 +3,7 @@
 #include "KitCore/GameApplication.h"
 #include "KitItem/Inventory.h"
 #include "StoryProgress.h"
+#include "KitTemplate/ActionRPGSession.h"
 
 namespace game_entry::OniTaiji {
 
@@ -21,12 +22,7 @@ public:
 
 private:
     // シーンの切り替えで破棄されないよう、所持品と Ready 通知の購読を作品側で保持する。
-    struct PlaySession
-    {
-        std::shared_ptr<toy::kit::Inventory> inventory;
-        std::shared_ptr<onitaiji::StoryProgress> progress;
-        std::shared_ptr<void> sceneEvents;
-    } session;
+    toy::kit::ActionRPGSession<onitaiji::StoryProgress> session;
 
     // シーンとポーズメニューを登録し、初期シーンの選択を GameFlow に委ねる。
     std::string ConfigureGame(toy::kit::GameFlow& flow) override;

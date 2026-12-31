@@ -89,3 +89,5 @@ original = draft;
 [DefinitionFiles](../../../ToyKit/include/KitStudio/AssetReferences.h) はサブフォルダーも含めて ID を照合します。Object と Particle は同じ種類の定義に同名のファイルが複数あると解決できません。フェーズの配置 ID と会話 ID の確認方法は [KitPhase](../../toykit/phases.md) を参照してください。
 
 [KitProgress と KitSave](13-kit-save.md) では進行と所持品を保存します。
+
+[ActionRPG テンプレート](14-action-rpg.md) から新しい戦闘シーンを作成できます。

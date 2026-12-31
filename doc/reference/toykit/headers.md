@@ -343,6 +343,12 @@
 | [`KitStudio/TerrainDocument.h`](../../../ToyKit/include/KitStudio/TerrainDocument.h) | `TerrainDocument` | 直接 |
 | [`KitStudio/TerrainMesh.h`](../../../ToyKit/include/KitStudio/TerrainMesh.h) | `TerrainMesh` | 個別 |
 
+## KitTemplate
+
+| 宣言元 | 型名の手掛かり | 読み込み |
+|---|---|---|
+| [`KitTemplate/ActionRPGSession.h`](../../../ToyKit/include/KitTemplate/ActionRPGSession.h) | `ActionRPGSession` | 個別 |
+
 ## KitTerrain
 
 | 宣言元 | 型名の手掛かり | 読み込み |

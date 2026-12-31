@@ -124,55 +124,21 @@ std::string Application::ConfigureGame(toy::kit::GameFlow& flow)
     using namespace toy::kit;
     // StartProject が既定値と作品イベントを登録した後、GameFlow.json を読む前に呼ばれる。
     // KitGear/Items の定義を使って所持品を作り、各 FieldScene に同じインスタンスを渡す。
-    session.progress = std::make_shared<onitaiji::StoryProgress>();
-    session.inventory = std::make_shared<Inventory>(ProjectDefinitions().Items());
-
-    // GameFlow::Update がフェードイン完了時に Ready を通知する。タイトルに戻った時点で所持品を空にする。
-    session.sceneEvents = flow.SubscribeSceneEvents([this, &flow](GameFlow::SceneEvent event) {
-        if (event != GameFlow::SceneEvent::Ready)
-        {
-            return;
-        }
-        if (flow.CurrentRegisteredID() == onitaiji::TitleScene::SceneID)
-        {
-            session.inventory->Clear();
-            session.progress->Clear();
-        }
-    });
+    session.Start(flow, ProjectDefinitions().Items(), onitaiji::TitleScene::SceneID);
     // F9 のシーン一覧は初登場順。再訪する村は一つの項目にまとめる。
     flow.RegisterScene(onitaiji::TitleScene::SceneID, [progress = session.progress, items = session.inventory]
     {
         return std::make_unique<onitaiji::TitleScene>(progress, items);
     });
     flow.RegisterScene<onitaiji::PrologueScene>();
-    for (const auto* id : {"Field", "Snow"})
-    {
-        flow.RegisterScene(id, [id, items = session.inventory, progress = session.progress]
-        {
-            return std::make_unique<onitaiji::FieldScene>(id, items, progress);
-        });
-    }
-    flow.RegisterScene("Mountain", [items = session.inventory, progress = session.progress]
-    {
-        return std::make_unique<onitaiji::MountainScene>(items, progress);
-    });
-    flow.RegisterScene("Onigashima", [items = session.inventory, progress = session.progress]
-    {
-        return std::make_unique<onitaiji::OnigashimaScene>(items, progress);
-    });
+    session.RegisterField<onitaiji::FieldScene>(flow, "Field");
+    session.RegisterField<onitaiji::FieldScene>(flow, "Snow");
+    session.RegisterField<onitaiji::MountainScene>(flow, "Mountain");
+    session.RegisterField<onitaiji::OnigashimaScene>(flow, "Onigashima");
     flow.RegisterScene<onitaiji::EndingScene>();
-    flow.RegisterScene(onitaiji::VillageScene::SceneID, [items = session.inventory, progress = session.progress]
-    {
-        return std::make_unique<onitaiji::VillageScene>(items, progress);
-    });
-    flow.RegisterScene(onitaiji::RiverScene::SceneID, [items = session.inventory, progress = session.progress]
-    {
-        return std::make_unique<onitaiji::RiverScene>(items, progress);
-    });
-    flow.RegisterScene(onitaiji::CoastScene::SceneID, [items = session.inventory, progress = session.progress]
-    {
-        return std::make_unique<onitaiji::CoastScene>(items, progress);
-    });
+    session.RegisterField<onitaiji::VillageScene>(flow, onitaiji::VillageScene::SceneID);
+    session.RegisterField<onitaiji::RiverScene>(flow, onitaiji::RiverScene::SceneID);
+    session.RegisterField<onitaiji::CoastScene>(flow, onitaiji::CoastScene::SceneID);
     SetDefaultFlowScene<onitaiji::FieldScene>(session.inventory, session.progress);
 
     // ToyKit のポーズメニューからタイトルへ戻るときの遷移先。フィールドの MainMenu とは別に扱う。

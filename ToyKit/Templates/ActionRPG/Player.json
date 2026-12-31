@@ -1,0 +1,106 @@
+{
+  "hurtboxes": [
+    {
+      "id": "body",
+      "bone": "",
+      "box": {
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.5,
+          1.0,
+          0.4000000059604645
+        ]
+      },
+      "damageMultiplier": 1.0
+    }
+  ],
+  "appearance": {
+    "candidateTexture": "",
+    "contour": 1.0099999904632568,
+    "fitToGroundPlane": true,
+    "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
+    "fontSize": 40,
+    "lockedTexture": "",
+    "nameColor": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "nameFadeDistance": 0.0,
+    "nameHeight": 3.5,
+    "nameMaxDistance": 0.0,
+    "rootBone": "",
+    "showHpOnNameBoard": false,
+    "toon": true,
+    "useSceneNameBoard": true
+  },
+  "body": {
+    "offset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "scale": [
+      0.5,
+      1.0,
+      0.4000000059604645
+    ]
+  },
+  "enableGroundPose": false,
+  "footstepSound": "ToyKit/SE/Walk.wav",
+  "footstepVolume": 1.0,
+  "id": "Player",
+  "markers": [
+    {
+      "id": "Camera",
+      "position": [
+        0,
+        2.3,
+        0
+      ]
+    }
+  ],
+  "model": "ToyKit/Models/Hero/hero_f.gltf",
+  "motions": {
+    "flee": 11,
+    "idle": 17
+  },
+  "name": "プレイヤー",
+  "player": {
+    "followWallCollision": false,
+    "lockOn": {
+      "breakDistance": 35.0,
+      "enabled": false,
+      "lostGraceSec": 0.699999988079071
+    },
+    "motions": {
+      "attack": 13,
+      "death": 0,
+      "hitReact": 2,
+      "idle": 17,
+      "jump": 4,
+      "lockOnMove": 19,
+      "run": 11
+    },
+    "orbitWallCollision": true
+  },
+  "role": "Player",
+  "scale": 1.0,
+  "stateGraph": "Player",
+  "version": 15,
+  "vision": {
+    "distance": 40.0,
+    "fov": 60.0,
+    "nearDistance": 20.0,
+    "requireLOS": false
+  },
+  "yaw": 180.0,
+  "parameters": {
+    "maxHp": 100,
+    "despawnOnDeath": 0
+  }
+}

@@ -1,0 +1,104 @@
+#pragma once
+
+#include "ToyKit.h"
+#include "KitEncounter/EnemyWave.h"
+#include "KitQuest/Quest.h"
+#include "KitGameplay/Cooldown.h"
+
+namespace game_entry::@id@
+{
+class RunScene final : public toy::kit::IScene
+{
+public:
+    static constexpr auto SceneID{"Run"};
+    RunScene(std::shared_ptr<toy::kit::Inventory> items, std::shared_ptr<toy::kit::QuestProgress> progress)
+        : IScene(SceneID), mQuest(std::move(progress))
+    {
+        BindInventory(items);
+    }
+
+    void SpawnCharacters() override
+    {
+        mPlayer = SpawnLayoutPlayer("Player");
+        UseFixedCamera(Vector3(0, 18, -14), Vector3::Zero);
+        OnEnemySpawned("Enemy", [this](toy::kit::Character& enemy)
+        {
+            mWave.Track(enemy);
+        });
+        RegisterNPCInteraction("NPC", {
+            .radius = 3.f,
+            .available = [this]()
+            {
+                return mWon;
+            },
+            .onInteract = [this]()
+            {
+                mQuest->Complete("Defend");
+                ShowResult({.title = "CLEAR!"});
+            }
+        });
+    }
+
+    void DefineUI() override
+    {
+        Hud().BindText("Goal", [this]() -> std::string
+        {
+            if (mWon)
+            {
+                return "討伐完了！ NPC の近くで " + ButtonLabel(toy::Button::A) + " を押そう";
+            }
+            return ButtonLabel(toy::Button::B) + " 近接攻撃　残り " + std::to_string(mWave.Remaining()) + " 体";
+        });
+    }
+
+    void ProcessInput(const toy::InputState& input) override
+    {
+        IScene::ProcessInput(input);
+        if (!mPlayer || mWon || !mAttack.IsReady() || !input.Pressed(toy::Button::B))
+        {
+            return;
+        }
+        mAttack.Start(.45f);
+        mPlayer->PlayAnimationOnce(13, 17);
+        for (const auto& handle : mWave.Members())
+        {
+            auto* enemy = handle.Resolve();
+            if (enemy && enemy->IsActive() && !enemy->IsDefeated() && toy::kit::NearXZ(mPlayer->GetPosition(), enemy->GetPosition(), 3.f))
+            {
+                toy::kit::FaceTowardPointXZ(*mPlayer, enemy->GetPosition());
+                enemy->ReceiveHit({{"damage", 15}});
+                break;
+            }
+        }
+    }
+
+    void Update(float dt) override
+    {
+        mAttack.Update(dt);
+        if (!mPlayer || mEnded)
+        {
+            return;
+        }
+        if (mPlayer->IsDefeated())
+        {
+            mEnded = true;
+            ShowResult({.title = "敗北"});
+        }
+        else if (mWave.TryClear())
+        {
+            mWon = true;
+        }
+    }
+
+    toy::kit::Character* Player() const { return mPlayer; }
+    const toy::kit::EnemyWave& Wave() const { return mWave; }
+
+private:
+    toy::kit::Character* mPlayer{};
+    std::shared_ptr<toy::kit::QuestProgress> mQuest;
+    toy::kit::EnemyWave mWave;
+    toy::kit::Cooldown mAttack;
+    bool mWon{};
+    bool mEnded{};
+};
+}

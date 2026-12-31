@@ -1,0 +1,25 @@
+#include "Entry.h"
+#include "KitCharacter/Combat/Health.h"
+#include "Scenes/RunScene.h"
+#include "KitTemplate/ActionRPGSession.h"
+
+namespace game_entry::@id@
+{
+Application::Application() : GameApplication("@id@", DisplayName, ProjectMount)
+{
+    using namespace toy::kit;
+    runtime::CharacterRegistry::AddModule("@id@", [](runtime::CharacterRegistry& registry)
+    {
+        registry.status = {health::ReadStatus, health::InitializeStatus};
+    });
+}
+
+std::string Application::ConfigureGame(toy::kit::GameFlow& flow)
+{
+    toy::kit::ActionRPGSession<toy::kit::QuestProgress> session;
+    session.Start(flow, ProjectDefinitions().Items());
+    session.RegisterField<RunScene>(flow, RunScene::SceneID);
+    flow.EnablePauseMenu({.restart = true});
+    return RunScene::SceneID;
+}
+}
