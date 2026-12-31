@@ -95,6 +95,18 @@
       "transitions": [{"event": "Scenario.Finished", "filter": {"eventID": "MasterPromise"}, "next": "IslandAltarTruth"}]
     },
     "IslandAltarTruth": {
+      "transitions": [{"event": "OniTaiji.UntieGrandfather", "next": "IslandAltarRupture"}],
+      "time": {"hour": 8, "minute": 0},
+      "bgm": {"mode": "Stop"},
+      "npcs": {"Grandfather": "Present", "AltarMaster": "Present"}
+    },
+    "IslandAltarRupture": {
+      "transitions": [{"event": "OniTaiji.CalamityRisen", "next": "IslandAltarCalamity"}],
+      "time": {"hour": 8, "minute": 0},
+      "bgm": {"mode": "Stop"},
+      "npcs": {"Grandfather": "Present", "AltarMaster": "Present"}
+    },
+    "IslandAltarCalamity": {
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present"}

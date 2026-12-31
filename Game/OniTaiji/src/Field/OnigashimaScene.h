@@ -18,6 +18,12 @@ public:
 private:
     void DefineWorld() override;
     void UpdateAltar(float dt);
+    bool PrepareRupture();
+    bool NearBonds() const;
+    void UpdateRupture(float dt, toy::kit::Character& grandfather);
+    float mRuptureTime{};
+    Vector3 mRescueStart{};
+    Vector3 mSealOrigin{};
     std::string AltarObjective() const;
     float mAltarTime{};
     bool mCaptivePlaced{};

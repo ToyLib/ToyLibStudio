@@ -16,6 +16,10 @@ for side in (-1, 1):
     for y in (1.4, 2.9, 4.3):
         pole('charcoal', (x,y-.13,0), (x,y+.13,0), .35)
         rock('gold', x,y,.34,.12,.12,.08)
+save('OniAltar')
+
+for side in (-1, 1):
+    x = side*2.25
     for y in (1.5, 2.9):
         pole('charcoal', (x,y,0), (side*.42,2.65,0), .08)
         for i in range(1,8):
@@ -29,4 +33,4 @@ for y in (2.54, 2.75):
 box('paper',0,2.58,.86,.26,.64,.035)
 for y in (2.46,2.62,2.78):
     box('persimmon',0,y,.885,.16,.06,.02)
-save('OniAltar')
+save('AltarBonds')

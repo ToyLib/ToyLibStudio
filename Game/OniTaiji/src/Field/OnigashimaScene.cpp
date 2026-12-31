@@ -16,7 +16,7 @@ namespace
 bool AltarCut(std::string_view phase)
 {
     return phase == "IslandAltarCaptive" || phase == "IslandAltarReveal" ||
-        phase == "IslandAltarSilence" || phase == "IslandAltarPromise";
+        phase == "IslandAltarSilence" || phase == "IslandAltarPromise" || phase == "IslandAltarRupture";
 }
 
 bool InsideGate(std::string_view phase)
@@ -55,7 +55,13 @@ bool OnigashimaScene::AllowsPause() const
 
 void OnigashimaScene::ProcessInput(const toy::InputState& input)
 {
-    if (Phases().Current() == "Landing" || Phases().Current() == "IslandAmbush" ||
+    const bool rescue = Phases().Current() == "IslandAltarTruth" && NearBonds() &&
+        input.Pressed(toy::Button::A) && !input.Down(toy::Button::L2);
+    if (rescue)
+    {
+        EmitSignal("OniTaiji.UntieGrandfather");
+    }
+    if (rescue || Phases().Current() == "Landing" || Phases().Current() == "IslandAmbush" ||
         Phases().Current() == "IslandGateOpening" || AltarCut(Phases().Current()))
     {
         BlockCommandInput();
@@ -259,7 +265,7 @@ void OnigashimaScene::OnCharactersPlaced()
 {
     // 配置完了直後は出現演出中の仲間が PartyMembers にまだ含まれない。
     const auto& phase = Phases().Current();
-    if (!PrepareIslandGate() || !SetPlacementActive("OniAltar", IsThirdAct(phase)))
+    if (!PrepareIslandGate() || !PrepareRupture() || !SetPlacementActive("OniAltar", IsThirdAct(phase)))
     {
         toy::LogError("Onigashima: missing gate placement");
         RequestChange("Title");

@@ -408,7 +408,13 @@ int main(int argc, char** argv)
                     CHECK(bool(scene->PlacedPrefab("Grandfather").Resolve()) == (altar || phase == "IslandGateOpen"));
                     CHECK(bool(scene->PlacedPrefab("AltarMaster").Resolve()) ==
                           (phase == "IslandAltarReveal" || phase == "IslandAltarConfrontation" ||
-                           phase == "IslandAltarPromise" || phase == "IslandAltarTruth"));
+                           phase == "IslandAltarPromise" || phase == "IslandAltarTruth" ||
+                           phase == "IslandAltarRupture" || phase == "IslandAltarCalamity"));
+                    const bool risen = phase == "IslandAltarCalamity";
+                    CHECK(scene->PlacedActor("AltarBonds").Resolve()->GetComponent<toy::MeshComponent>()->IsVisible() ==
+                          (thirdAct && !risen));
+                    CHECK(scene->PlacedActor("IslandSeal").Resolve()->GetComponent<toy::MeshComponent>()->IsVisible() == !risen);
+                    CHECK(scene->PlacedActor("IslandCalamity").Resolve()->GetComponent<toy::MeshComponent>()->IsVisible() == risen);
                     if (phase.starts_with("IslandGate") || altar)
                     {
                         const bool opening = phase == "IslandGateOpening";
@@ -1388,6 +1394,10 @@ int main(int argc, char** argv)
         {
             for (int i = 0; i < 1200 && island->Phases().Current() == "IslandAltarDuel"; ++i)
             {
+                if (hero->IsMovable() && !enemies().empty())
+                {
+                    hero->WalkToward(enemies().front().Resolve()->GetPosition(), 6.f, stepTime);
+                }
                 const auto key = i % 90 == 0 ? toy::Button::DPadLeft :
                     i % 18 == 0 ? toy::Button::Y : toy::Button::B;
                 step(i % 6 == 0 ? toy::InputState::FromPressed({toy::Button::L2, key}) : toy::InputState{});
@@ -1424,9 +1434,37 @@ int main(int argc, char** argv)
         CHECK(island->AllowsPause() && !app.GetCameraManager()->HasTemporaryView());
         CHECK(island->PlacedPrefab("Grandfather").Resolve() && island->PlacedPrefab("AltarMaster").Resolve());
         CHECK(enemies().empty() && !gauge->IsVisible());
+        confirm();
+        CHECK(island->Phases().Current() == "IslandAltarTruth" && visible("AltarBonds"));
+        const auto rescue = altar + Vector3(0, 0, 3.5f);
+        approach(rescue, [&] { return island->Hud().Text("Objective")->GetText().starts_with("A"); });
+        confirm();
+        CHECK(island->Phases().Current() == "IslandAltarRupture" && !island->AllowsPause());
+        CHECK(app.GetCameraManager()->HasTemporaryView() && !hero->Gravity()->IsTickEnabled());
+        for (int i = 0; i < 60; ++i)
+        {
+            step();
+        }
+        CHECK(!visible("AltarBonds") && visible("IslandSeal") && !visible("IslandCalamity"));
+        for (int i = 0; i < 80; ++i)
+        {
+            step();
+        }
+        CHECK(!visible("IslandSeal") && visible("IslandCalamity"));
+        const auto* disaster = island->PlacedActor("IslandCalamity").Resolve();
+        const float risingY = disaster->GetPosition().y;
+        for (int i = 0; i < 130; ++i)
+        {
+            step();
+        }
+        CHECK(island->Phases().Current() == "IslandAltarCalamity" && island->AllowsPause());
+        CHECK(disaster->GetPosition().y > risingY + 5.f);
+        CHECK(!app.GetCameraManager()->HasTemporaryView() && hero->IsMovable() && hero->IsGrounded());
+        CHECK(island->PlacedPrefab("Grandfather").Resolve()->GetPosition().x < altar.x - 3.f);
+        CHECK(enemies().empty() && !visible("AltarBonds") && !visible("IslandSeal"));
         app.Shutdown();
         fs::remove_all(temp);
-        std::cout << "Village dawn, coast departure and master promise passed" << std::endl;
+        std::cout << "Village dawn, coast departure and calamity reveal passed" << std::endl;
         return 0;
     }
     if (invalidVillage)

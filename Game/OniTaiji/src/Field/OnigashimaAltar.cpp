@@ -38,7 +38,24 @@ std::string OnigashimaScene::AltarObjective() const
     }
     if (Phases().Current() == "IslandAltarTruth")
     {
-        return "桃太郎「爺さま、今、ほどくからね」";
+        return NearBonds() ? "A　お爺さんの縄をほどく" : "祭壇の正面へ行き、お爺さんの縄をほどこう";
+    }
+    if (Phases().Current() == "IslandAltarRupture")
+    {
+        if (mRuptureTime < 2.6f)
+        {
+            return "桃太郎「爺さま、今、ほどくからね」";
+        }
+        if (mRuptureTime < 5.f)
+        {
+            return "お爺さん「この音……！　桃太郎、下がれ！」";
+        }
+        return mRuptureTime < 8.f ? "師匠「いかん……島の底の封印が！」" :
+            "犬丸「羅刹丸さまが、ずっと押さえてたのは……！」";
+    }
+    if (Phases().Current() == "IslandAltarCalamity")
+    {
+        return "鬼ヶ島の封印が破れ、島の底から災いが姿を現した。";
     }
     return {};
 }
@@ -63,6 +80,11 @@ void OnigashimaScene::UpdateAltar(float dt)
         }
         captive->SetPosition(altar + Vector3(0, 1.2f, 0));
         toy::kit::FaceDirectionXZ(*captive, Vector3::UnitZ);
+    }
+    if (phase == "IslandAltarRupture" || phase == "IslandAltarCalamity")
+    {
+        UpdateRupture(dt, *captive);
+        return;
     }
     if (phase == "IslandGateOpen")
     {

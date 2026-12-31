@@ -212,6 +212,8 @@
     {"type": "Object/OniDoors", "position": [0, 0, 14], "onTop": true, "targetId": "OniGate"},
     {"type": "Object/OniArch", "position": [0, 0, 13.9], "onTop": true},
     {"type": "Object/OniReef", "position": [0, 0, 0], "onTop": false},
+    {"type": "Object/AltarBonds", "position": [0, 0, -9], "onTop": true, "targetId": "AltarBonds"},
+    {"type": "Object/IslandCalamity", "position": [0, 0, -19], "onTop": true, "targetId": "IslandCalamity"},
     {"type": "Object/OniAltar", "position": [0, 0, -9], "onTop": true, "targetId": "OniAltar"},
     {"type": "Object/OniSeal", "position": [0, 0, -19], "onTop": true, "targetId": "IslandSeal"},
     {"type": "Object/OniRampart", "position": [0, 0, -14], "onTop": true},
