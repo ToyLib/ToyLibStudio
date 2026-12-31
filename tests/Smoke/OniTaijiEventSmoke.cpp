@@ -815,6 +815,64 @@ int main(int argc, char** argv)
         ready();
         CHECK(flow.CurrentRegisteredID() == "Title" && !app.GetCameraManager()->HasTemporaryView());
     };
+    if (mode == "--finale")
+    {
+        const DefinitionPaths project(assets);
+        for (const auto* id : {"River", "Village"})
+        {
+            DirectionDocument document(project, id);
+            const auto data = document.Baseline();
+            document.Save(data);
+            CHECK(DirectionDocument(project, id).Baseline() == data);
+        }
+        const auto village = DirectionDocument(project, "Village").Baseline();
+        CHECK(village.cuts.at("FinalCredits").Duration() == 42.f);
+        CHECK(village.cuts.at("FinalSpring").Duration() == 36.f);
+        const auto advance = [&](int frames)
+        {
+            for (int i = 0; i < frames; ++i)
+            {
+                step();
+            }
+        };
+        CHECK(flow.RequestPhaseStart("River", "RiverMorningDrift"));
+        ready();
+        advance(60);
+        CHECK(app.GetCameraManager()->HasTemporaryView());
+        CHECK(flow.RequestPhaseStart("River", "RiverMorningPeach"));
+        ready();
+        advance(30);
+        CHECK(!app.GetCameraManager()->HasTemporaryView());
+        CHECK(flow.CurrentScene()->Phases().Current() == "RiverMorningPeach");
+        for (const auto* phase : {"VillageReturnNewborn", "VillageReturnFinalMemory"})
+        {
+            CHECK(flow.RequestPhaseStart("Village", phase));
+            ready();
+            advance(90);
+            CHECK(flow.CurrentScene()->GetPostEffect().Current().stage0.type == toy::PostEffectType::Sepia);
+        }
+        CHECK(flow.RequestPhaseStart("Village", "VillageReturnFinalChoice"));
+        ready();
+        CHECK(!flow.CurrentScene()->GetPostEffect().HasPostEffectOverride());
+        confirm();
+        advance(36);
+        CHECK(flow.CurrentScene()->Phases().Current() == "VillageReturnFinalChoice");
+        step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::A}));
+        CHECK(flow.CurrentScene()->Phases().Current() == "VillageReturnFinalChoice");
+        confirm();
+        advance(8);
+        CHECK(flow.CurrentScene()->Phases().Current() == "VillageReturnFinalEmbrace");
+        CHECK(flow.RequestPhaseStart("Village", "VillageReturnFinalCredits"));
+        ready();
+        advance(830);
+        CHECK(flow.CurrentScene()->Phases().Current() == "VillageReturnFinalCredits");
+        advance(15);
+        CHECK(flow.CurrentScene()->Phases().Current() == "VillageReturnFinalSpring");
+        app.Shutdown();
+        fs::remove_all(temp);
+        std::cout << "Finale passed" << std::endl;
+        return 0;
+    }
     if (mode == "--sendoff")
     {
         // 退場中の直接再開始でも前の台本から完了が届かないことを確認する。

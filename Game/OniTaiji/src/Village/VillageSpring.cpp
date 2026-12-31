@@ -7,6 +7,7 @@
 #include "Physics/GravityComponent.h"
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace onitaiji
 {
@@ -32,15 +33,6 @@ void VillageScene::UpdateSpring(float dt)
     const auto yard = Vector3(-3, 0, 1);
     const auto& phase = Phases().Current();
     const bool spring = phase == "VillageReturnFinalSpring";
-    if (mFinalPhase != phase)
-    {
-        mFinalTime = spring ? 0.f : 36.f;
-        if (!spring)
-        {
-            SetCurtain(0.f, Vector3::Zero);
-        }
-        mFinalPhase = phase;
-    }
     if (!mSpring.mChild.Resolve())
     {
         ClearCreditSet();
@@ -103,17 +95,41 @@ void VillageScene::UpdateSpring(float dt)
             }
         }
     }
-    const float before = mFinalTime;
-    mFinalTime += dt;
-    const float t = mFinalTime;
-    if (spring && before < 36.f && t >= 36.f)
+    const auto& cut = mDirection.cuts.at("FinalSpring");
+    if (BeginReturnCut())
+    {
+        if (cut.shots.size() != 7)
+        {
+            throw std::runtime_error("FinalSpring requires seven shots");
+        }
+        if (spring)
+        {
+            toy::kit::cutscene::Cutscene camera, action;
+            for (std::size_t i = 0; i < cut.shots.size(); ++i)
+            {
+                camera.Tween(cut.shots[i].duration, [this, i](float progress)
+                {
+                    mSpring.mShot = i;
+                    mSpring.mProgress = progress;
+                });
+            }
+            action.Wait(cut.cues.at("Rest")).Do([this, dog]() { dog->PlayAnimation(mRun.mIdleClip); });
+            mReturnCut.Parallel({camera, action});
+        }
+        else
+        {
+            // 語りと幕の切り替えは KitPhase に任せ、最後の構図と花びらを維持する。
+            mSpring.mShot = cut.shots.size() - 1;
+            mSpring.mProgress = 1.f;
+            mReturnCut.Wait(std::numeric_limits<float>::max());
+        }
+    }
+    auto* camera = GetApp()->GetCameraManager();
+    if (mReturnCut.Update(dt, *camera, mDeparture.mView) && spring)
     {
         EmitSignal("OniTaiji.TellEnding");
     }
-    const auto shot = [&](Vector3 eye, Vector3 focus, float duration = 0.f)
-    {
-        GetApp()->GetCameraManager()->RetargetTemporaryView(mDeparture.mView, eye, focus, duration);
-    };
+    const float t = mReturnCut.Elapsed() + (spring ? 0.f : cut.Duration());
     SetCurtain(1.f - std::min(t / 1.45f, 1.f), Vector3::Zero);
     if (auto* panel = Hud().Panel("PlayerStatus"))
     {
@@ -145,10 +161,6 @@ void VillageScene::UpdateSpring(float dt)
     const float rush = std::clamp((t - 14.4f) / 4.f, 0.f, 1.f);
     dog->SetPosition(yard + Vector3(10.f - 8.f * rush, 0, 1.4f));
     toy::kit::FaceTowardPointXZ(*dog, hip);
-    if (before < 18.4f && t >= 18.4f)
-    {
-        dog->PlayAnimation(mRun.mIdleClip);
-    }
     const float angle = .43f * (t - 19.f);
     bird->SetPosition(Vector3(8.f * std::sin(angle), 9.45f + .35f * std::sin(t * 2), 7.f * std::cos(angle)));
     toy::kit::FaceTowardPointXZ(*bird, bird->GetPosition() + Vector3(std::cos(angle), 0, -std::sin(angle)));
@@ -182,34 +194,38 @@ void VillageScene::UpdateSpring(float dt)
         }
         seed += 2.39f;
     }
-    if (t < 5.8f)
+    // 動く被写体はそのフレームの位置を原点とする。
+    const auto& shot = cut.shots[mSpring.mShot];
+    Vector3 eye(shot.eye[0], shot.eye[1], shot.eye[2]);
+    Vector3 target(shot.target[0], shot.target[1], shot.target[2]);
+    switch (mSpring.mShot)
     {
-        shot(hip + Vector3(2.5f, 1.1f, -4), hip + Vector3(0, .43f, 0));
+    case 0:
+        eye += hip;
+        target += hip;
+        break;
+    case 1:
+        eye += yard;
+        target += yard;
+        break;
+    case 2:
+        eye += yard;
+        target += dog->GetPosition();
+        break;
+    case 4:
+        eye += bench;
+        target += bench;
+        break;
+    case 5:
+        eye += granny;
+        target += granny;
+        break;
+    case 6:
+        eye += Vector3(0, 17, 12) * mSpring.mProgress;
+        break;
+    default:
+        break;
     }
-    else if (t < 15.f)
-    {
-        shot(yard + Vector3(4.7f, 2.2f, 2.4f), yard + Vector3(0, 1.5f, 1.3f));
-    }
-    else if (t < 18.5f)
-    {
-        shot(yard + Vector3(-2.8f, 2.8f, 6.4f), dog->GetPosition() + Vector3(0, 1, 0));
-    }
-    else if (t < 21.5f)
-    {
-        shot(Vector3(5, 9.6f, 14), Vector3(1, 9.05f, 2.f));
-    }
-    else if (t < 24.5f)
-    {
-        shot(bench + Vector3(0, 1.55f, 5.5f), bench + Vector3(0, 1.22f, 0));
-    }
-    else if (t < 28.f)
-    {
-        shot(granny + Vector3(2.1f, 2.35f, 4), granny + Vector3(0, 1.65f, 0));
-    }
-    else
-    {
-        const float rise = std::min(1.f, (t - 28.f) / 8.f);
-        shot(Vector3(-2, 4 + 17 * rise, 10 + 12 * rise), Vector3(-3, 1, 0));
-    }
+    camera->RetargetTemporaryView(mDeparture.mView, eye, target, 0.f);
 }
 } // namespace onitaiji

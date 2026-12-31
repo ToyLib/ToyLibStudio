@@ -66,19 +66,19 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "VillageReturnNewborn")
         {
-            if (mNewbornTime < 3.5f)
+            if (mReturnCut.Elapsed() < 3.5f)
             {
                 return "お爺さん「なあ、婆さん。あの日も、こんな朝じゃったな」";
             }
-            if (mNewbornTime < 8.f)
+            if (mReturnCut.Elapsed() < 8.f)
             {
                 return "お婆さん「『明日の朝は、必ず川へ行ってくれ』って。あたしゃ一睡もできなくてねえ」";
             }
-            if (mNewbornTime < 12.f)
+            if (mReturnCut.Elapsed() < 12.f)
             {
                 return "お爺さん「川で拾った桃が割れて、小さな手がわしの指を握ったんじゃ」";
             }
-            if (mNewbornTime < 15.5f)
+            if (mReturnCut.Elapsed() < 15.5f)
             {
                 return "お婆さん「その手の小さかったこと。……おまえだよ、桃太郎」";
             }
@@ -86,15 +86,15 @@ void VillageScene::BindObjectiveText()
         }
         if (phase == "VillageReturnPeach")
         {
-            if (mPeachHomeTime < 1.f || mPeachHomeTime >= 11.f)
+            if (mReturnCut.Elapsed() < 1.f || mReturnCut.Elapsed() >= 11.f)
             {
                 return {};
             }
-            if (mPeachHomeTime < 4.5f)
+            if (mReturnCut.Elapsed() < 4.5f)
             {
                 return "桃太郎「爺さま、婆さま！　ただいま！」";
             }
-            if (mPeachHomeTime < 8.f)
+            if (mReturnCut.Elapsed() < 8.f)
             {
                 return "桃太郎「見て。川上から、この桃が流れてきたんだ」";
             }

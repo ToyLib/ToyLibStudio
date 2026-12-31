@@ -44,15 +44,15 @@ void RiverScene::BindObjectiveText()
     {
         if (Phases().Current() == "RiverMorningCradle")
         {
-            if (mCradleTime < .65f)
+            if (mCradle.Elapsed() < .65f)
             {
                 return {};
             }
-            if (mCradleTime < 3.f)
+            if (mCradle.Elapsed() < 3.f)
             {
                 return "桃の中から、赤ん坊の泣き声がします。　おぎゃあ……おぎゃあ……";
             }
-            if (mCradleTime < 5.6f)
+            if (mCradle.Elapsed() < 5.6f)
             {
                 return "桃太郎「……だいじょうぶ。ここにいるよ。」";
             }
@@ -64,11 +64,12 @@ void RiverScene::BindObjectiveText()
         }
         if (Phases().Current() == "RiverMorningDrift")
         {
-            if (mPeachTime < kLookUpstream)
+            const auto& shots = mDirection.cuts.at("MorningDrift").shots;
+            if (mDrift.Elapsed() < shots.at(0).duration)
             {
                 return {};
             }
-            return mPeachTime < kLookUpstream + kDriftSeconds * .75f ?
+            return mDrift.Elapsed() < shots[0].duration + shots.at(1).duration * .75f ?
                 "どんぶらこ、どんぶらこ。川上から、大きな桃が流れてきました。" :
                 "桃太郎「……今度は、黒い印がない。」";
         }
@@ -127,6 +128,7 @@ void RiverScene::OnCharactersPlaced()
     const auto& phase = Phases().Current();
     if (phase.starts_with("RiverMorning"))
     {
+        mDirection = toy::kit::DirectionDocument(Paths(), GetSceneID()).Baseline();
         mesh->SetVisible(false);
         memory->GetComponent<toy::MeshComponent>()->SetVisible(false);
         if (mPlayer)
@@ -144,9 +146,9 @@ void RiverScene::OnCharactersPlaced()
         }
         if (phase == "RiverMorningPeach")
         {
-            mPeachTime = kRevealEnd;
+            mPeachTime = mDirection.cuts.at("MorningDrift").Duration();
             memory->GetComponent<toy::MeshComponent>()->SetVisible(true);
-            UpdatePeach(0.f);
+            UpdateMorningPeach(0.f);
         }
         if (phase == "RiverMorningCradle")
         {
@@ -230,7 +232,7 @@ void RiverScene::Update(float dt)
     }
     else if (phase == "RiverMorningDrift" || phase == "RiverMorningPeach")
     {
-        UpdatePeach(dt);
+        UpdateMorningPeach(dt);
     }
     else if (phase == "Release")
     {
@@ -260,17 +262,80 @@ void RiverScene::Update(float dt)
     }
 }
 
+Vector3 RiverScene::PlacePeach(toy::Actor& peach, float time, float t, bool morning)
+{
+    const float travel = t * (1.5f - .5f * t * t);
+    const float turn = t * t * (3.f - 2.f * t);
+    auto pos = mUpstream + (mShallows - mUpstream) * travel;
+    pos.y += .085f * std::sin(3.6f * time);
+    pos.z += .38f * std::sin(Math::Pi * travel);
+    const Quaternion yaw(Vector3::UnitY, -Math::Pi * (1.f - turn) + .08f * std::sin(time));
+    const Quaternion roll(Vector3::UnitZ, .07f * std::sin(2.7f * time));
+    const auto rotation = Quaternion::Concatenate(yaw, roll);
+    // 印のない桃は底が原点なので、実の中心を印付きの桃と同じ水位に合わせる。
+    const auto offset = morning ? Vector3::Transform(Vector3(0, .57f * peach.GetScale(), 0), rotation) : Vector3::Zero;
+    peach.SetPosition(pos - offset);
+    peach.SetRotation(rotation);
+
+    return pos;
+}
+
+void RiverScene::UpdateMorningPeach(float dt)
+{
+    auto* fruit = PlacedActor("MemoryPeach").Resolve();
+    if (Phases().Current() == "RiverMorningPeach")
+    {
+        // 拾うまでの散策中は水面の揺れだけを継続する。
+        mPeachTime += dt;
+        PlacePeach(*fruit, mPeachTime, 1.f, true);
+        return;
+    }
+    auto* camera = GetApp()->GetCameraManager();
+    if (!mDrift.Started())
+    {
+        fruit->GetComponent<toy::MeshComponent>()->SetVisible(true);
+        const auto& shots = mDirection.cuts.at("MorningDrift").shots;
+        const auto offset = [](const auto& v) { return Vector3(v[0], v[1], v[2]); };
+        const auto& look = shots.at(0);
+        const auto& follow = shots.at(1);
+        const auto& close = shots.at(2);
+        const auto track = [this, camera, fruit, from = offset(follow.eye), to = offset(close.eye),
+                            focus = offset(follow.target), end = offset(close.target)](float t)
+        {
+            const auto pos = PlacePeach(*fruit, mDrift.Elapsed(), t, true);
+            const float turn = t * t * (3.f - 2.f * t);
+            auto eye = Vector3::Lerp(from, to, turn);
+            eye.z = from.z + (to.z - from.z) * std::clamp((t - .7f) / .3f, 0.f, 1.f);
+            camera->RetargetTemporaryView(mPeachView, pos + eye, pos + Vector3::Lerp(focus, end, turn), 0.f);
+        };
+        mDrift.Shot(mUpstream + offset(look.eye), mUpstream + offset(look.target), look.blend)
+            .Tween(look.duration, [this, fruit](float) { PlacePeach(*fruit, mDrift.Elapsed(), 0.f, true); })
+            .Tween(follow.duration, track)
+            .Tween(close.duration, [track](float) { track(1.f); })
+            .ReturnView(.75f);
+    }
+    const bool arrived = mDrift.Update(dt, *camera, mPeachView);
+    if (mDrift.Elapsed() >= mDirection.cuts.at("MorningDrift").Duration())
+    {
+        PlacePeach(*fruit, mDrift.Elapsed(), 1.f, true);
+    }
+    if (arrived)
+    {
+        mPeachTime = mDrift.Elapsed();
+        EmitSignal("OniTaiji.PeachArrived");
+    }
+}
+
 void RiverScene::UpdatePeach(float dt)
 {
     const auto& phase = Phases().Current();
-    const bool morning = phase.starts_with("RiverMorning");
-    auto* peach = PlacedActor(morning ? "MemoryPeach" : kPeach).Resolve();
+    auto* peach = PlacedActor(kPeach).Resolve();
     if (!peach)
     {
         RequestChange("Title");
         return;
     }
-    const bool drifting = phase == "Riverbank" || phase == "RiverMorningDrift";
+    const bool drifting = phase == "Riverbank";
     auto* camera = GetApp()->GetCameraManager();
     if (drifting && mPeachTime == 0.f)
     {
@@ -279,26 +344,15 @@ void RiverScene::UpdatePeach(float dt)
     }
 
     const float reveal = kLookUpstream + .7f * kDriftSeconds;
-    if (!morning && drifting && mPeachTime < reveal && mPeachTime + dt >= reveal)
+    if (drifting && mPeachTime < reveal && mPeachTime + dt >= reveal)
     {
         sound::kBlackMark.Play(GetApp());
     }
     mPeachTime += dt;
     // 岸で流れが緩むにつれて、裏側の印がこちらを向く。
     const float t = std::clamp((mPeachTime - kLookUpstream) / kDriftSeconds, 0.f, 1.f);
-    const float travel = t * (1.5f - .5f * t * t);
+    const auto pos = PlacePeach(*peach, mPeachTime, t, false);
     const float turn = t * t * (3.f - 2.f * t);
-    auto pos = mUpstream + (mShallows - mUpstream) * travel;
-    pos.y += .085f * std::sin(3.6f * mPeachTime);
-    pos.z += .38f * std::sin(Math::Pi * travel);
-    const Quaternion yaw(Vector3::UnitY, -Math::Pi * (1.f - turn) + .08f * std::sin(mPeachTime));
-    const Quaternion roll(Vector3::UnitZ, .07f * std::sin(2.7f * mPeachTime));
-    const auto rotation = Quaternion::Concatenate(yaw, roll);
-    // 印のない桃は底が原点なので、実の中心を印付きの桃と同じ水位に合わせる。
-    const auto offset = morning ? Vector3::Transform(Vector3(0, .57f * peach->GetScale(), 0), rotation) : Vector3::Zero;
-    peach->SetPosition(pos - offset);
-    peach->SetRotation(rotation);
-
     if (!drifting)
     {
         return;
@@ -338,14 +392,21 @@ void RiverScene::UpdateCradle(float dt)
     }
     auto* camera = GetApp()->GetCameraManager();
     const Vector3 bank(0, 0, -2.6f);
-    if (!mPeachView)
+    if (!mCradle.Started())
     {
         ApplyNameBoardDistance({.maxDistance = 1.f});
         HideStatus();
         Hud().ShowGaugeWhen("BossHP", [] { return false; });
         mFruitScale = fruit->GetScale();
         fruit->GetComponent<toy::MeshComponent>()->SetVisible(true);
-        mPeachView = camera->BeginTemporaryView(mShallows + Vector3(5.8f, 2.5f, 2.9f), mShallows + Vector3(0, .55f, 0), .9f);
+        toy::kit::cutscene::AppendShots(mCradle, mDirection.cuts.at("MorningCradle"), [this](const auto& v)
+        {
+            return mShallows + Vector3(v[0], v[1], v[2]);
+        }, {{"Life", [this]()
+        {
+            sound::kLife.Play(GetApp());
+            PlayParticle("PeachLife", mShallows, 1.25f);
+        }}});
         // 桃の寄りの間に、岸の中央へ立ち位置をそろえる。
         mPlayer->SetPosition(bank);
         toy::kit::FaceTowardPointXZ(*mPlayer, mShallows);
@@ -354,45 +415,36 @@ void RiverScene::UpdateCradle(float dt)
     {
         panel->SetVisible(false);
     }
-    const float before = mCradleTime;
-    mCradleTime += dt;
-    if (before < 8.5f && mCradleTime >= 8.5f)
+    if (mCradle.Update(dt, *camera, mPeachView))
     {
         mProgress->BringPeachHome();
         EmitSignal("OniTaiji.GoVillage");
         return;
     }
-    if (before < 3.f && mCradleTime >= 3.f)
-    {
-        sound::kLife.Play(GetApp());
-        PlayParticle("PeachLife", mShallows, 1.25f);
-        camera->RetargetTemporaryView(mPeachView, bank + Vector3(-2.85f, 2.05f, -3.85f),
-                                      bank + Vector3(0, 1.93f, -.35f), 1.7f);
-    }
+    const float time = mCradle.Elapsed();
     if (motion->CurrentClip() != clip)
     {
         motion->Play(clip);
     }
     motion->Pause();
-    motion->Seek(std::clamp(mCradleTime - 3.6f, 0.f, 2.49f));
+    motion->Seek(std::clamp(time - 3.6f, 0.f, 2.49f));
     const auto ease = [](float value)
     {
         const float t = std::clamp(value, 0.f, 1.f);
         return t * t * (3.f - 2.f * t);
     };
-    const float reach = ease((mCradleTime - 3.f) / 1.7f);
-    const float lift = ease((mCradleTime - 4.7f) / 1.4f);
-    const float cry = std::max(0.f, 1.f - std::abs(mCradleTime - 1.1f) * 2.f) +
-                      std::max(0.f, 1.f - std::abs(mCradleTime - 2.35f) * 2.f);
+    const float reach = ease((time - 3.f) / 1.7f);
+    const float lift = ease((time - 4.7f) / 1.4f);
+    const float cry = std::max(0.f, 1.f - std::abs(time - 1.1f) * 2.f) +
+                      std::max(0.f, 1.f - std::abs(time - 2.35f) * 2.f);
     const float scale = mFruitScale + (.68f - mFruitScale) * reach;
     auto center = Vector3::Lerp(mShallows, bank + Vector3(0, 1.42f, -.77f), reach);
     center += Vector3(0, .16f, .13f) * lift;
-    center.y += .045f * std::sin(mCradleTime * 3.6f);
-    const Quaternion tilt(Vector3::UnitZ, .085f * cry * std::sin(18.f * mCradleTime));
+    center.y += .045f * std::sin(time * 3.6f);
+    const Quaternion tilt(Vector3::UnitZ, .085f * cry * std::sin(18.f * time));
     fruit->SetScale(scale);
     fruit->SetRotation(tilt);
     fruit->SetPosition(center - Vector3::Transform(Vector3(0, .57f * scale, 0), tilt));
-    camera->UpdateTemporaryView(mPeachView, dt);
 }
 
 void RiverScene::ShowMemory(bool past)
@@ -466,6 +518,8 @@ void RiverScene::ReleasePeach(float dt)
 
 void RiverScene::UnloadScene()
 {
+    mDrift.Reset();
+    mCradle.Reset();
     if (mMemoryView)
     {
         GetApp()->GetCameraManager()->CancelTemporaryView(mMemoryView);

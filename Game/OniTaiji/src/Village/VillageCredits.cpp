@@ -26,7 +26,6 @@ constexpr std::array kRoll{
     Credit{"ゲームエンジン", "ToyLib　　ToyKit"},
     Credit{"制作", "ToyLibStudio"}
 };
-constexpr float kShotSeconds{6.f};
 // 村と同じシーンで背景だけを入れ替え、曲とロールを途切れさせない。
 const Vector3 kStage(0, 160, 0);
 }
@@ -61,10 +60,24 @@ void VillageScene::ClearCreditSet()
     mCredits.mMoving = {};
 }
 
-void VillageScene::UpdateCredits()
+void VillageScene::BeginCredits()
 {
-    const int index = std::min(static_cast<int>(mFinalTime / kShotSeconds), static_cast<int>(kRoll.size()) - 1);
-    const float t = std::min(1.f, mFinalTime / kShotSeconds - index);
+    const auto& shots = mDirection.cuts.at("FinalCredits").shots;
+    if (shots.size() != kRoll.size())
+    {
+        throw std::runtime_error("FinalCredits requires one shot per credit");
+    }
+    for (int index = 0; index < static_cast<int>(kRoll.size()); ++index)
+    {
+        mReturnCut.Tween(shots[index].duration, [this, index](float t)
+        {
+            SampleCredits(index, t);
+        });
+    }
+}
+
+void VillageScene::SampleCredits(int index, float t)
+{
     const float wave = std::sin(t * Math::Pi * 4.f);
     auto* dog = dynamic_cast<toy::kit::Character*>(PlacedPrefab(kDog).Resolve());
     auto* bird = dynamic_cast<toy::kit::Character*>(PlacedPrefab("FlyingHisui").Resolve());
@@ -175,8 +188,9 @@ void VillageScene::UpdateCredits()
         RequestChange("Title");
         return;
     }
-    Vector3 eye;
-    Vector3 target;
+    const auto& shot = mDirection.cuts.at("FinalCredits").shots[index];
+    Vector3 eye(shot.eye[0], shot.eye[1], shot.eye[2]);
+    Vector3 target(shot.target[0], shot.target[1], shot.target[2]);
     switch (index)
     {
     case 0:
@@ -186,43 +200,40 @@ void VillageScene::UpdateCredits()
         prop->SetPosition(kStage + run + Vector3(1.65f, 1.8f + .35f * wave, .3f));
         toy::kit::FaceTowardPointXZ(*dog, prop->GetPosition());
         prop->SetRotation(Quaternion(Vector3::UnitZ, std::sin(t * 80.f)));
-        target = run + Vector3(.8f, 1, 0);
-        eye = target + Vector3(3.f, 1.4f, 6);
+        eye += Vector3(10 * t, 0, .55f * wave);
+        target += Vector3(10 * t, 0, .55f * wave);
         break;
     }
     case 1:
-        target = Vector3(-6 + t * 12.f, 9.f + wave * .4f, 0);
+        target += Vector3(t * 12.f, wave * .4f, 0);
         bird->SetPosition(kStage + target);
         toy::kit::FaceTowardPointXZ(*bird, kStage + target + Vector3(1, 0, .35f));
-        eye = target + Vector3(4, 1, 6);
+        eye += Vector3(t * 12.f, wave * .4f, 0);
         break;
     case 2:
         monkey->SetPosition(kStage);
         toy::kit::FaceTowardPointXZ(*monkey, kStage + Vector3(0, 0, 1));
         prop->SetPosition(kStage + Vector3(0, .34f + .04f * wave, .52f));
-        target = Vector3(0, 1, 0);
-        eye = Vector3(3 - 4 * t, 1.65f, 5);
+        eye.x -= 4 * t;
         break;
     case 3:
-        target = Vector3(-6.8f, 1, -8.2f);
         prop->SetPosition(kStage + target + Vector3(0, -.95f + .06f * wave, 0));
         prop->SetRotation(Quaternion(Vector3::UnitZ, .025f * wave));
-        eye = target + Vector3(9, 4, 8 - 5 * t);
+        eye.z -= 5 * t;
         break;
     case 4:
         prop->SetScale(.05f + .95f * std::min(1.f, t * 3.f));
-        target = Vector3(0, 1.6f - t, -.7f);
-        eye = Vector3(2 - t, 1.9f - t, 6 - 4 * t);
+        target.y -= t;
+        eye += Vector3(-t, -t, -4 * t);
         break;
     case 5:
-        target = Vector3(-6 + 12 * t, .015f + .025f * wave, -7);
+        target += Vector3(12 * t, .025f * wave, 0);
         prop->SetPosition(kStage + target);
         prop->SetRotation(Quaternion(Vector3::UnitY, t * 5.f));
-        eye = target + Vector3(1.4f, 1.55f, 2.6f);
+        eye += Vector3(12 * t, .025f * wave, 0);
         break;
     default:
-        eye = Vector3(5 + t, 3 + t, 2.5f);
-        target = Vector3(-.5f, 1.6f, 4);
+        eye += Vector3(t, t, 0);
         break;
     }
     const auto offset = index == 6 ? Vector3::Zero : kStage;
@@ -233,10 +244,6 @@ void VillageScene::UpdateCredits()
     const float y = ui.virtualH * (.83f - .58f * t);
     mCredits.mRole->GetOwner()->SetPosition(Vector3(x, y - 32.f, 0));
     mCredits.mName->GetOwner()->SetPosition(Vector3(x, y + 6.f, 0));
-    if (mFinalTime >= kShotSeconds * kRoll.size())
-    {
-        EmitSignal("OniTaiji.YearsLater");
-    }
     SetCurtain(std::clamp(1.f - std::min(t, 1.f - t) * 8.f, 0.f, 1.f), index == 0 && t < .5f ? Vector3::One : Vector3::Zero);
 }
 } // namespace onitaiji

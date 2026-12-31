@@ -39,3 +39,22 @@
 免許皆伝と別れの会話は引き続き Phases.json の FinalLesson と UntilNextTime が開始します。
 MorningSendoff のカメラと三獣の動きは並行して進み、14 秒で退場、2.5 秒後に散策へ戻ります。
 `./OniTaijiEventSmoke GL --sendoff` で退場中の再開始、三獣の動きと操作復帰を確認できます。
+
+## 清流から最終幕まで
+
+[清流の Direction.json](../../Game/OniTaiji/KitGear/Scenes/River/Direction.json) の MorningDrift は
+川上を映す 1.2 秒、桃を追う 7 秒、浅瀬での寄り 1.7 秒の順です。最初は川上、追従中は実の中心を原点にします。
+0.75 秒かけて視点を戻すと散策を再開できます。桃の近くで A を押すと、浅瀬を基準とする MorningCradle が始まります。
+桃を持ち帰った記録は 8.5 秒の演出が終わった時点で更新します。
+
+帰村後は [村の Direction.json](../../Game/OniTaiji/KitGear/Scenes/Village/Direction.json) の Peach から
+FinalName まで村のワールド座標を使用します。FinalChoice では 1.5 秒後から A で抱きしめられます。
+入力があるまでフェーズは進みません。回想のセピアと音は MemoryIn、MemoryOut に合わせて切り替えます。
+
+FinalCredits は各 6 秒の 7 カットです。各ショットの開始位置からの移動と、背景・配役の切り替えは VillageCredits.cpp が担当します。
+FinalSpring は子ども、庭、犬丸、空、縁側、お婆さん、村全景の順に計 36 秒です。
+子ども、縁側、お婆さんのカットはそれぞれの位置を原点にし、犬丸のカットでは庭から犬丸を追います。
+最後の語りと第三幕の終了画面は Phases.json で進めます。
+
+`./OniTaijiEventSmoke GL --finale` で両シーンの保存・再読み込み、漂流中と回想中の直接再開始、
+入力待ちとスタッフロール終了を確認できます。`--mercy` では通常の進行でタイトル復帰まで確認できます。

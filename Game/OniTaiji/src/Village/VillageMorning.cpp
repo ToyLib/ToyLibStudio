@@ -255,6 +255,15 @@ void VillageScene::BeginSendoff()
     mReturnCut.Parallel({shots, flight, leap, departure});
 }
 
+void VillageScene::AppendReturnShots(const std::map<std::string, toy::kit::cutscene::Cutscene::Action>& actions)
+{
+    const auto id = mReturnPhase.substr(std::string_view("VillageReturn").size());
+    toy::kit::cutscene::AppendShots(mReturnCut, mDirection.cuts.at(id), [](const auto& v)
+    {
+        return Vector3(v[0], v[1], v[2]);
+    }, actions);
+}
+
 void VillageScene::UpdatePeachHome(float dt)
 {
     auto* grandfather = PlacedPrefab("Grandfather").Resolve();
@@ -281,7 +290,13 @@ void VillageScene::UpdatePeachHome(float dt)
         grandfather->SetPosition(stop + Vector3(-1.05f, 0, 1.85f));
         grandmother->SetPosition(stop + Vector3(1.05f, 0, 2.25f));
         peach->GetComponent<toy::MeshComponent>()->SetVisible(true);
-        mDeparture.mView = camera->BeginTemporaryView(Vector3(4, 3.3f, 8.5f), Vector3(0, 1.45f, .5f), 0.f);
+        // 後続フェーズへ直接入ったときも、最初の補間を同じ画角から始める。
+        if (Phases().Current() != "VillageReturnPeach")
+        {
+            const auto& first = mDirection.cuts.at("Peach").shots.front();
+            mDeparture.mView = camera->BeginTemporaryView(Vector3(first.eye[0], first.eye[1], first.eye[2]),
+                Vector3(first.target[0], first.target[1], first.target[2]), 0.f);
+        }
     }
     if (auto* panel = Hud().Panel("PlayerStatus"))
     {
@@ -299,20 +314,23 @@ void VillageScene::UpdatePeachHome(float dt)
             mDeparture.mView = camera->BeginTemporaryView(Vector3(-2, 21, 22), Vector3(-3, 1, 0), 0.f);
         }
         UpdateSpring(dt);
-        camera->UpdateTemporaryView(mDeparture.mView, dt);
         return;
     }
     const bool finale = Phases().Current().starts_with("VillageReturnFinal");
     const bool newborn = finale || Phases().Current() == "VillageReturnNewborn";
-    if (newborn && mPeachHomeTime == 0.f)
+    bool arrived{};
+    if (!newborn)
     {
-        // F9 でも、桃を二人に差し出した姿勢から始める。
-        mPeachHomeTime = 11.f;
+        if (BeginReturnCut())
+        {
+            AppendReturnShots();
+        }
+        arrived = mReturnCut.Update(dt, *camera, mDeparture.mView);
     }
-    const float before = mPeachHomeTime;
-    mPeachHomeTime += dt;
+    // F9 でも桃を差し出した姿勢から始める。
+    const float time = newborn ? mDirection.cuts.at("Peach").Duration() : mReturnCut.Elapsed();
     constexpr float kWalkEnd{5.f};
-    const float t = std::min(1.f, mPeachHomeTime / kWalkEnd);
+    const float t = std::min(1.f, time / kWalkEnd);
     const auto hero = stop - Vector3(0, 0, 7.f * (1.f - t));
     mPlayer->SetPosition(hero);
     toy::kit::FaceTowardPointXZ(*mPlayer, stop + Vector3(0, 0, 1));
@@ -329,9 +347,9 @@ void VillageScene::UpdatePeachHome(float dt)
         motion->Play(clip);
     }
     motion->Pause();
-    motion->Seek(t < 1.f ? std::fmod(mPeachHomeTime, 2.5f) : 2.49f);
+    motion->Seek(t < 1.f ? std::fmod(time, 2.5f) : 2.49f);
     // 歩幅に合わせて桃を上下させ、足を止めたら二人にそっと差し出す。
-    const float show = std::clamp((mPeachHomeTime - kWalkEnd) / 1.35f, 0.f, 1.f);
+    const float show = std::clamp((time - kWalkEnd) / 1.35f, 0.f, 1.f);
     const float bob = t < 1.f ? .04f * std::sin(16.f * Math::Pi * t) : 0.f;
     peach->SetPosition(hero + Vector3(0, 1.19f + bob, .64f) +
                        Vector3(0, .09f, .12f) * (show * show * (3.f - 2.f * show)));
@@ -343,16 +361,10 @@ void VillageScene::UpdatePeachHome(float dt)
     {
         UpdateNewborn(dt);
     }
-    else if (before < 11.f && mPeachHomeTime >= 11.f)
+    else if (arrived)
     {
         EmitSignal("OniTaiji.ShowPeach");
     }
-    else if (before < 4.f && mPeachHomeTime >= 4.f)
-    {
-        camera->RetargetTemporaryView(mDeparture.mView, Vector3(5.65f, 3.05f, 2.1f),
-                                      Vector3(0, 1.6f, 4.1f), 1.6f);
-    }
-    camera->UpdateTemporaryView(mDeparture.mView, dt);
 }
 
 void VillageScene::UpdateNewborn(float dt)
@@ -366,55 +378,40 @@ void VillageScene::UpdateNewborn(float dt)
         RequestChange("Title");
         return;
     }
-    const float before = mNewbornTime;
-    mNewbornTime += dt;
-    const auto crossed = [&](float time) { return before < time && mNewbornTime >= time; };
-    auto* camera = GetApp()->GetCameraManager();
-    const auto shot = [&](Vector3 eye, Vector3 focus, float duration)
-    {
-        camera->RetargetTemporaryView(mDeparture.mView, eye, focus, duration);
-    };
     const auto center = peach->GetPosition() + Vector3(0, .39f, 0);
-    if (before == 0.f)
+    if (BeginReturnCut())
     {
-        shot(Vector3(2.4f, 2.65f, 2.2f), Vector3(-.5f, 2.05f, 5), .8f);
+        AppendReturnShots({
+            {"MemoryIn", [this]()
+            {
+                toy::PostEffectDesc memory{};
+                memory.stage0 = {.type = toy::PostEffectType::Sepia, .intensity = .72f};
+                GetPostEffect().SetPostEffectOverride(memory);
+                sound::kMemoryEnter.Play(GetApp());
+            }},
+            {"MemoryOut", [this]()
+            {
+                GetPostEffect().SetPostEffectOverride(std::nullopt);
+                sound::kMemoryExit.Play(GetApp());
+            }},
+            {"Open", [this, center, peach, baby]()
+            {
+                sound::kLife.Play(GetApp());
+                PlayParticle("PeachLife", center, .85f);
+                peach->GetComponent<toy::MeshComponent>()->SetVisible(false);
+                baby->GetComponent<toy::MeshComponent>()->SetVisible(true);
+            }}
+        });
     }
-    if (crossed(3.5f))
-    {
-        toy::PostEffectDesc memory{};
-        memory.stage0 = {.type = toy::PostEffectType::Sepia, .intensity = .72f};
-        GetPostEffect().SetPostEffectOverride(memory);
-        sound::kMemoryEnter.Play(GetApp());
-        shot(Vector3(-2.3f, 2.65f, 2.35f), Vector3(.8f, 2.17f, 5), 0.f);
-    }
-    if (crossed(8.f))
-    {
-        shot(Vector3(2.4f, 2.65f, 2.2f), Vector3(-.5f, 2.05f, 5), 0.f);
-    }
-    if (crossed(12.f))
-    {
-        GetPostEffect().SetPostEffectOverride(std::nullopt);
-        sound::kMemoryExit.Play(GetApp());
-        shot(Vector3(-2.3f, 2.65f, 2.35f), Vector3(.8f, 2.17f, 5), 0.f);
-    }
-    constexpr float kOpen{16.f};
-    if (mNewbornTime < kOpen)
-    {
-        return;
-    }
-    if (crossed(kOpen))
-    {
-        sound::kLife.Play(GetApp());
-        PlayParticle("PeachLife", center, .85f);
-        peach->GetComponent<toy::MeshComponent>()->SetVisible(false);
-        baby->GetComponent<toy::MeshComponent>()->SetVisible(true);
-        shot(center + Vector3(0, .43f, 1.58f), center + Vector3(0, .08f, 0), 0.f);
-    }
-    if (crossed(20.f))
+    if (mReturnCut.Update(dt, *GetApp()->GetCameraManager(), mDeparture.mView))
     {
         EmitSignal("OniTaiji.NoticeHorns");
     }
-    const float elapsed = mNewbornTime - kOpen;
+    const float elapsed = mReturnCut.Elapsed() - mDirection.cuts.at("Newborn").cues.at("Open");
+    if (elapsed < 0.f)
+    {
+        return;
+    }
     const auto ease = [](float t)
     {
         t = std::clamp(t, 0.f, 1.f);

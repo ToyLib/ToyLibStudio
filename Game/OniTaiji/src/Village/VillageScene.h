@@ -172,19 +172,19 @@ private:
     void UpdatePorch(float dt);
     void UpdateMorning(float dt);
     void UpdatePeachHome(float dt);
-    float mPeachHomeTime{};
     void UpdateNewborn(float dt);
-    float mNewbornTime{};
     void UpdateFinale(float dt);
     std::string FinaleLine() const;
-    std::string mFinalPhase{};
-    float mFinalTime{};
+    void AppendReturnShots(const std::map<std::string, toy::kit::cutscene::Cutscene::Action>& actions = {});
+    void BeginCredits();
+    void SampleCredits(int index, float t);
     toy::SpriteComponent* mCurtain{};
     void SetCurtain(float alpha, Vector3 color);
-    void UpdateCredits();
     void UpdateSpring(float dt);
     struct Spring
     {
+        std::size_t mShot{};
+        float mProgress{};
         toy::ActorHandle mChild{};
         std::array<toy::ActorHandle, 2> mFeet{};
         toy::ActorHandle mTray{};

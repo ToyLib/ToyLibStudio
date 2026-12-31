@@ -1,6 +1,7 @@
 #pragma once
 
 #include "FieldScene.h"
+#include "KitCutscene/ShotSequence.h"
 
 namespace onitaiji
 {
@@ -25,7 +26,11 @@ private:
     void UnloadScene() override;
     void UpdatePeach(float dt);
     void UpdateCradle(float dt);
-    float mCradleTime{};
+    void UpdateMorningPeach(float dt);
+    Vector3 PlacePeach(toy::Actor& peach, float time, float t, bool morning);
+    toy::kit::DirectionDesc mDirection;
+    toy::kit::cutscene::Cutscene mDrift;
+    toy::kit::cutscene::Cutscene mCradle;
     float mFruitScale{};
     void PlayMemory(const std::string& scenario);
     void ShowMemory(bool past);
