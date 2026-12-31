@@ -227,6 +227,20 @@ int main()
     CHECK(arrivalPhase.ScenarioAfterCut("Vision").empty());
     arrivalPhase.transitions.front().when.filter.at("eventID") = std::string("Alternate");
     CHECK(ParsePhases(PhasesJson(arrival)).phases.at("FirstWaveCleared").ScenarioAfterCut("Hisui") == "Alternate");
+    for (const auto* scenario : {"Alternate", "HisuiArrives"})
+    {
+        auto conflict = arrival;
+        conflict.phases.at("FirstWaveCleared").events.push_back({.scenario = scenario, .startDelay = 0.f});
+        try
+        {
+            conflict.Validate();
+            CHECK(false);
+        }
+        catch (const std::invalid_argument& error)
+        {
+            CHECK(std::string(error.what()).find("PhaseStart conflicts with afterCut") != std::string::npos);
+        }
+    }
     arrivalPhase.transitions.front().when.count = 2;
     try
     {

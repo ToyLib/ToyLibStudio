@@ -288,6 +288,10 @@ void PhaseDesc::Validate() const
         {
             if (trigger.startDelay)
             {
+                if (!cuts.empty())
+                {
+                    throw std::invalid_argument("PhaseStart conflicts with afterCut in " + id);
+                }
                 if (!trigger.target.empty() || hasStart || trigger.scenario.empty() || !std::isfinite(*trigger.startDelay) || *trigger.startDelay < 0)
                 {
                     throw std::invalid_argument("Invalid or duplicate PhaseStart in " + id);
