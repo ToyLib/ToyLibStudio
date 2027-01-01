@@ -7,10 +7,10 @@
   "tags": ["Movement", "Random", "Home"],
   "requirements": "出現地点を基準に歩きます。対象・経路は不要です。",
   "description": "出現地点を中心にランダムな方向へ歩き、待機を繰り返します。",
-  "requiredActions": [
-    "ToyKit.Idle",
-    "ToyKit.WalkToOffset"
-  ],
+  "actionSlots": {
+    "idle": {"label": "待機", "preset": "Idle", "default": "ToyKit.Idle"},
+    "walkToOffset": {"label": "指定位置へ移動", "preset": "WalkToOffset", "default": "ToyKit.WalkToOffset"}
+  },
   "defaults": {
     "radius": 4,
     "waitMin": 1,

@@ -7,7 +7,13 @@
   "tags": ["Melee", "Chase", "Health", "Escape"],
   "requirements": "Enemy・Companion 用。近接攻撃の設定と対象が必要です。HP 未設定時は通常の攻撃間隔で戦います。",
   "description": "残り HP が少なくなると攻撃を控え、安全距離まで逃げて様子を見ます。",
-  "requiredActions": ["ToyKit.Idle", "ToyKit.Flee", "ToyKit.Observe", "ToyKit.Chase", "ToyKit.Melee"],
+  "actionSlots": {
+    "idle": {"label": "待機", "preset": "Idle", "default": "ToyKit.Idle"},
+    "flee": {"label": "逃走", "preset": "Flee", "default": "ToyKit.Flee"},
+    "observe": {"label": "観察", "preset": "Observe", "default": "ToyKit.Observe"},
+    "chase": {"label": "追跡", "preset": "Chase", "default": "ToyKit.Chase"},
+    "attack": {"label": "攻撃", "preset": "Melee", "default": "ToyKit.Melee"}
+  },
   "defaults": {"attackCooldownSec": 1, "lowHpRatio": 0.4, "safeDistance": 8},
   "fields": {
     "attackCooldownSec": {"label": "攻撃後の待ち時間", "unit": "s", "min": 0, "max": 10, "step": 0.1},

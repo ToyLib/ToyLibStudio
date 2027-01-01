@@ -24,30 +24,30 @@ function Coward:onTick(ctx, dt)
     local distance = ctx:distance()
     if not distance then
         self:onEnter()
-        ctx:request("ToyKit.Idle")
+        ctx:requestSlot("idle")
         return
     end
 
     local ratio = ctx:trait("healthRatio")
     if ratio and ratio <= ctx:param("lowHpRatio") then
         if distance < ctx:param("safeDistance") then
-            ctx:request("ToyKit.Flee")
+            ctx:requestSlot("flee")
         else
-            ctx:request("ToyKit.Observe")
+            ctx:requestSlot("observe")
         end
         return
     end
     Cooldown.update(self.cooldown, dt)
     if distance > ctx:trait("meleeReach") then
-        ctx:request("ToyKit.Chase")
+        ctx:requestSlot("chase")
         return
     end
     if not Cooldown.ready(self.cooldown) then
-        ctx:request("ToyKit.Observe")
+        ctx:requestSlot("observe")
         return
     end
 
-    local result, handle = ctx:request("ToyKit.Melee")
+    local result, handle = ctx:requestSlot("attack")
     if result == "Started" then
         self.attack = handle
     end

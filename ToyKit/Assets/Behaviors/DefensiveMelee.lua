@@ -23,22 +23,22 @@ function DefensiveMelee:onTick(ctx, dt)
     local distance = ctx:distance()
     if not distance then
         self:onEnter()
-        ctx:request("ToyKit.Idle")
+        ctx:requestSlot("idle")
         return
     end
 
     if distance > ctx:trait("meleeReach") then
         self.guarding = 0
-        ctx:request("ToyKit.Observe")
+        ctx:requestSlot("observe")
         return
     end
     self.guarding = self.guarding + dt
     if self.guarding < ctx:param("guardSec") then
-        ctx:request("ToyKit.Observe")
+        ctx:requestSlot("observe")
         return
     end
 
-    local result, handle = ctx:request("ToyKit.Melee")
+    local result, handle = ctx:requestSlot("attack")
     if result == "Started" then
         self.attack = handle
     end

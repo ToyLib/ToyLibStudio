@@ -12,13 +12,13 @@
   ],
   "requirements": "飛行設定を持つ Companion 専用です。",
   "description": "リーダーを飛行で追い、短い停止では滞空します。行き詰まったら着地して歩きます。",
-  "requiredActions": [
-    "ToyKit.Idle",
-    "ToyKit.TakeOff",
-    "ToyKit.FollowLeader",
-    "ToyKit.PlayMotion",
-    "ToyKit.Land"
-  ],
+  "actionSlots": {
+    "idle": {"label": "待機", "preset": "Idle", "default": "ToyKit.Idle"},
+    "takeOff": {"label": "離陸", "preset": "TakeOff", "default": "ToyKit.TakeOff"},
+    "followLeader": {"label": "リーダー追従", "preset": "FollowLeader", "default": "ToyKit.FollowLeader"},
+    "playMotion": {"label": "モーション再生", "preset": "PlayMotion", "default": "ToyKit.PlayMotion"},
+    "land": {"label": "着地", "preset": "Land", "default": "ToyKit.Land"}
+  },
   "defaults": {
     "followSpeed": 8,
     "followDistance": 4,

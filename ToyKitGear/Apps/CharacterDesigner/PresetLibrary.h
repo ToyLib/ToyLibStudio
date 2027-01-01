@@ -35,7 +35,7 @@ struct PresetLibrary
         }
         const auto text = StringUtil::ToLower(id + " " + info.displayName + " " + info.category + " " +
             StringUtil::Join(info.tags, " ") + " " + spec.description + " " + info.requirements + " " +
-            StringUtil::Join(spec.requiredActions, " ") + (spec.create ? " C++" : "") + (spec.script.empty() ? "" : " Lua"));
+            StringUtil::Join(spec.ResolveActions().ids, " ") + (spec.create ? " C++" : "") + (spec.script.empty() ? "" : " Lua"));
         std::istringstream words(StringUtil::ToLower(query));
         for (std::string word; words >> word; )
         {
@@ -54,7 +54,7 @@ struct PresetLibrary
         {
             return Tr("Companion only.");
         }
-        for (const auto& id : spec.requiredActions)
+        for (const auto& id : spec.ResolveActions().ids)
         {
             auto it = registry.actions.find(id);
             if (it == registry.actions.end())
@@ -166,9 +166,9 @@ struct PresetLibrary
         {
             ImGui::TextWrapped(Tr("Requirements  %s"), info.requirements.c_str());
         }
-        if (!spec.requiredActions.empty())
+        if (!spec.ResolveActions().ids.empty())
         {
-            ImGui::TextWrapped(Tr("Actions  %s"), StringUtil::Join(spec.requiredActions, ", ").c_str());
+            ImGui::TextWrapped(Tr("Actions  %s"), StringUtil::Join(spec.ResolveActions().ids, ", ").c_str());
         }
     }
 };

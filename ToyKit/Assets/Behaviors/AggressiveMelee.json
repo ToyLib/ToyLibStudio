@@ -7,7 +7,12 @@
   "tags": ["Melee", "Chase"],
   "requirements": "Enemy・Companion 用。近接攻撃の設定と対象が必要です。",
   "description": "間合いに入ると即座に攻撃し、相手が離れると追い続けます。",
-  "requiredActions": ["ToyKit.Idle", "ToyKit.Chase", "ToyKit.Observe", "ToyKit.Melee"],
+  "actionSlots": {
+    "idle": {"label": "待機", "preset": "Idle", "default": "ToyKit.Idle"},
+    "chase": {"label": "追跡", "preset": "Chase", "default": "ToyKit.Chase"},
+    "observe": {"label": "観察", "preset": "Observe", "default": "ToyKit.Observe"},
+    "attack": {"label": "攻撃", "preset": "Melee", "default": "ToyKit.Melee"}
+  },
   "defaults": {"attackCooldownSec": 0.3},
   "fields": {
     "attackCooldownSec": {"label": "攻撃後の待ち時間", "unit": "s", "min": 0, "max": 10, "step": 0.1}

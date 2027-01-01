@@ -858,7 +858,7 @@ class BehaviorDesigner
                 ImGui::TreePop();
             }
         }
-        if (spec.parameterSchema == "ToyKit.Preset.Patrol" || row.behavior == "ToyKit.Patrol")
+        if (spec.parameterSchema == "ToyKit.Preset.Patrol")
         {
             ImGui::TextWrapped("%s", Tr("Preview uses two temporary points. Set the actual path in Layout."));
         }

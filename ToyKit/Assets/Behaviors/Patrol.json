@@ -7,8 +7,8 @@
   "tags": ["Movement", "Route"],
   "requirements": "Layout に巡回グループを設定します。未設定時は待機します。",
   "description": "経路上の地点を順に歩き、各地点で指定時間だけ待ちます。",
-  "requiredActions": [
-    "ToyKit.Idle",
-    "ToyKit.Patrol"
-  ]
+  "actionSlots": {
+    "idle": {"label": "待機", "preset": "Idle", "default": "ToyKit.Idle"},
+    "patrol": {"label": "巡回", "preset": "Patrol", "default": "ToyKit.Patrol"}
+  }
 }

@@ -15,9 +15,9 @@ function Flee:onTick(ctx)
     end
 
     if self.running then
-        ctx:request("ToyKit.Flee")
+        ctx:requestSlot("flee")
     else
-        ctx:request("ToyKit.Idle")
+        ctx:requestSlot("idle")
     end
 end
 

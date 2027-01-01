@@ -115,7 +115,7 @@ class NpcPatrolStateMachine : public StateMachinePreset
     void Define() final
     {
         InitialState("Patrol");
-        State("Patrol").Behavior("ToyKit.Patrol");
+        State("Patrol").Behavior("ToyKit.Preset.Patrol");
         DialogueAndDefeat();
     }
 };
@@ -126,7 +126,7 @@ class PatrolStateMachine : public StateMachinePreset
     void Define() final
     {
         InitialState("Patrol");
-        State("Patrol").Behavior("ToyKit.Patrol");
+        State("Patrol").Behavior("ToyKit.Preset.Patrol");
         State("Alert").Behavior("ToyKit.Watch");
         State("Battle").Behavior("ToyKit.BasicMelee");
         State("Return").Lua("ToyKit.Preset.ReturnHome");

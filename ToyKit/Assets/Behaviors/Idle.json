@@ -7,5 +7,7 @@
   "tags": ["Idle", "Animation"],
   "requirements": "対象・経路は不要です。",
   "description": "待機モーションを再生します。",
-  "requiredActions": ["ToyKit.Idle"]
+  "actionSlots": {
+    "idle": {"label": "待機", "preset": "Idle", "default": "ToyKit.Idle"}
+  }
 }

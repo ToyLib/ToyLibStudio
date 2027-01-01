@@ -7,7 +7,7 @@
   "tags": ["Movement", "Home"],
   "requirements": "標準では Enemy・Companion 用です。帰還後の遷移には ToyKit.AtHome を使います。",
   "description": "出現地点に向かって歩きます。",
-  "requiredActions": [
-    "ToyKit.ReturnHome"
-  ]
+  "actionSlots": {
+    "returnHome": {"label": "帰還", "preset": "ReturnHome", "default": "ToyKit.ReturnHome"}
+  }
 }

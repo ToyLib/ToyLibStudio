@@ -10,14 +10,14 @@ function KeepDistance:onTick(ctx)
     local far = ctx:param("maxDistance")
     local band = Distance.band(distance, near, far)
     if not band then
-        ctx:request("ToyKit.Idle")
+        ctx:requestSlot("idle")
     elseif band == "near" then
-        ctx:request("ToyKit.AdjustDistance", {stopDistance = near, speed = ctx:param("retreatSpeed")})
+        ctx:requestSlot("adjustDistance", {stopDistance = near, speed = ctx:param("retreatSpeed")})
     elseif band == "far" then
-        ctx:request("ToyKit.AdjustDistance", {stopDistance = far, speed = ctx:param("approachSpeed")})
+        ctx:requestSlot("adjustDistance", {stopDistance = far, speed = ctx:param("approachSpeed")})
     else
-        ctx:request("ToyKit.Idle")
-        ctx:request("ToyKit.FaceTarget")
+        ctx:requestSlot("idle")
+        ctx:requestSlot("faceTarget")
     end
 end
 

@@ -222,8 +222,12 @@ public:
             for (const auto& row : draft.states)
             {
                 auto it = registry.behaviors.find(row.behavior);
-                if (it == registry.behaviors.end() ||
-                    std::ranges::find(it->second.requiredActions, single) == it->second.requiredActions.end())
+                if (it == registry.behaviors.end())
+                {
+                    continue;
+                }
+                const auto resolved = it->second.ResolveActions(row.actionBindings);
+                if (std::ranges::find(resolved.ids, single) == resolved.ids.end())
                 {
                     continue;
                 }
@@ -269,8 +273,8 @@ public:
         selected = draft.initial;
         sampleRoute = std::ranges::any_of(draft.states, [&](const auto& state) {
             auto it = registry.behaviors.find(state.behavior);
-            return state.behavior == "ToyKit.Patrol" || (it != registry.behaviors.end() &&
-                it->second.parameterSchema == "ToyKit.Preset.Patrol");
+            return it != registry.behaviors.end() &&
+                it->second.parameterSchema == "ToyKit.Preset.Patrol";
         });
         if (sampleRoute)
         {

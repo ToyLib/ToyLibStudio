@@ -11,10 +11,10 @@
   ],
   "requirements": "対象と視界センサーを設定します。",
   "description": "対象を見つけたら、近づくか見失うまで走ります。",
-  "requiredActions": [
-    "ToyKit.Idle",
-    "ToyKit.RunToTarget"
-  ],
+  "actionSlots": {
+    "idle": {"label": "待機", "preset": "Idle", "default": "ToyKit.Idle"},
+    "runToTarget": {"label": "対象へ走る", "preset": "RunToTarget", "default": "ToyKit.RunToTarget"}
+  },
   "defaults": {
     "stopDistance": 4,
     "loseDistance": 45,

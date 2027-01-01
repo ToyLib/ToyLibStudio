@@ -7,10 +7,10 @@
   "tags": ["Movement", "Companion", "Leader"],
   "requirements": "Companion 専用です。追従先のリーダーを指定します。",
   "description": "リーダーを追い、停止距離まで近づくと待機します。",
-  "requiredActions": [
-    "ToyKit.Idle",
-    "ToyKit.FollowLeader"
-  ],
+  "actionSlots": {
+    "idle": {"label": "待機", "preset": "Idle", "default": "ToyKit.Idle"},
+    "followLeader": {"label": "リーダー追従", "preset": "FollowLeader", "default": "ToyKit.FollowLeader"}
+  },
   "defaults": {
     "followSpeed": 8,
     "followDistance": 4,

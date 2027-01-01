@@ -17,13 +17,13 @@ float Side() { return Random(0, 1) < .5f ? -1.f : 1.f; }
 
 void Watch(Context& c)
 {
-    c.Request("ToyKit.Idle");
-    c.Request("ToyKit.FaceTarget");
+    c.RequestSlot("idle");
+    c.RequestSlot("faceTarget");
 }
 
 void Adjust(Context& c, float stop, float speed)
 {
-    c.Request("ToyKit.AdjustDistance", nullptr, {.speed = speed, .stopDistance = stop});
+    c.RequestSlot("adjustDistance", nullptr, {.speed = speed, .stopDistance = stop});
 }
 
 // State の再入場でのみローカル状態を初期化する。Resume では保持する。
@@ -44,30 +44,30 @@ struct Preset : Behavior
 
 struct Idle : Behavior
 {
-    void Tick(Context& c, float) override { c.Request("ToyKit.Idle"); }
+    void Tick(Context& c, float) override { c.RequestSlot("idle"); }
 };
 
 struct Patrol : Behavior
 {
     void Tick(Context& c, float) override
     {
-        c.Request(c.Trait("hasPatrol") == 1 ? "ToyKit.Patrol" : "ToyKit.Idle");
+        c.RequestSlot(c.Trait("hasPatrol") == 1 ? "patrol" : "idle");
     }
 };
 
 struct ReturnHome : Behavior
 {
-    void Tick(Context& c, float) override { c.Request("ToyKit.ReturnHome"); }
+    void Tick(Context& c, float) override { c.RequestSlot("returnHome"); }
 };
 
 struct WatchTarget : Behavior
 {
     void Tick(Context& c, float) override
     {
-        c.Request("ToyKit.Idle");
+        c.RequestSlot("idle");
         if (auto d = c.Distance(); d && *d <= c.Param("noticeDistance"))
         {
-            c.Request("ToyKit.FaceTarget");
+            c.RequestSlot("faceTarget");
         }
     }
 };
@@ -86,7 +86,7 @@ struct Flee : Preset<Flee>
         {
             running = true;
         }
-        c.Request(running ? "ToyKit.Flee" : "ToyKit.Idle");
+        c.RequestSlot(running ? "flee" : "idle");
     }
 };
 
@@ -100,11 +100,11 @@ struct FollowLeader : Preset<FollowLeader>
                  c.Trait("leaderDistance").value_or(-1) > (moving ? stop : c.Param("followDistance"));
         if (moving)
         {
-            c.Request("ToyKit.FollowLeader", nullptr, {.stopDistance = stop});
+            c.RequestSlot("followLeader", nullptr, {.stopDistance = stop});
         }
         else
         {
-            c.Request("ToyKit.Idle");
+            c.RequestSlot("idle");
         }
     }
 };
@@ -120,7 +120,7 @@ struct Approach : Preset<Approach<Friendly>>
         if (!d || *d > c.Param("noticeDistance"))
         {
             greeted = false;
-            c.Request("ToyKit.Idle");
+            c.RequestSlot("idle");
         }
         else if (!greeted && *d > stop + (Friendly ? .001f : 0.f))
         {
@@ -145,7 +145,7 @@ struct KeepDistance : Behavior
         auto d = c.Distance();
         if (!d)
         {
-            c.Request("ToyKit.Idle");
+            c.RequestSlot("idle");
         }
         else if (*d < c.Param("minDistance"))
         {
@@ -171,7 +171,7 @@ struct Shy : Preset<Shy>
         if (!d)
         {
             moving = false;
-            c.Request("ToyKit.Idle");
+            c.RequestSlot("idle");
             return;
         }
         const float near = c.Param("escapeDistance"), far = c.Param("followDistance");
@@ -215,11 +215,11 @@ struct Territorial : Preset<Territorial>
 
         if (returning)
         {
-            c.Request("ToyKit.WalkToOffset", nullptr, {.speed = c.Param("returnSpeed")});
+            c.RequestSlot("walkToOffset", nullptr, {.speed = c.Param("returnSpeed")});
         }
         else if (!inside)
         {
-            c.Request("ToyKit.Idle");
+            c.RequestSlot("idle");
         }
         else if (*d > stop + .001f)
         {
@@ -255,11 +255,11 @@ struct Timid : Preset<Timid>
 
         if (mode == Escape)
         {
-            c.Request("ToyKit.Flee");
+            c.RequestSlot("flee");
         }
         else if (mode == Rest)
         {
-            c.Request("ToyKit.Idle");
+            c.RequestSlot("idle");
         }
         else
         {
@@ -278,7 +278,7 @@ struct Playful : Preset<Playful>
         if (!d)
         {
             mode = ApproachTarget;
-            c.Request("ToyKit.Idle");
+            c.RequestSlot("idle");
             return;
         }
         const float near = c.Param("playDistance"), far = near + c.Param("backOff");
@@ -298,7 +298,7 @@ struct Playful : Preset<Playful>
         }
         if (mode == Circle)
         {
-            c.Request("ToyKit.Strafe", nullptr, {.x = side});
+            c.RequestSlot("strafe", nullptr, {.x = side});
             left -= dt;
         }
         else
@@ -322,7 +322,7 @@ struct Wander : Preset<Wander>
     {
         goal.reset();
         left = Random(c.Param("waitMin"), c.Param("waitMax"));
-        c.Request("ToyKit.Idle");
+        c.RequestSlot("idle");
     }
     void Tick(Context& c, float dt) override
     {
@@ -341,7 +341,7 @@ struct Wander : Preset<Wander>
         if (goal)
         {
             goal->speed = std::max(.01f, c.OffsetDistance(goal->x, goal->z) / std::max(dt, left));
-            c.Request("ToyKit.WalkToOffset", nullptr, *goal);
+            c.RequestSlot("walkToOffset", nullptr, *goal);
         }
         left -= dt;
     }
@@ -374,11 +374,11 @@ struct Lazy : Preset<Lazy>
         }
         if (goal)
         {
-            c.Request("ToyKit.WalkToOffset", nullptr, *goal);
+            c.RequestSlot("walkToOffset", nullptr, *goal);
         }
         else
         {
-            c.Request("ToyKit.Idle");
+            c.RequestSlot("idle");
         }
     }
 };
@@ -393,11 +393,11 @@ struct Chase : Preset<Chase>
         pursuing = d && *d > stop && *d <= c.Param("loseDistance") && (pursuing || c.CanSee());
         if (pursuing)
         {
-            c.Request("ToyKit.RunToTarget", nullptr, {.speed = c.Param("moveSpeed"), .stopDistance = stop});
+            c.RequestSlot("runToTarget", nullptr, {.speed = c.Param("moveSpeed"), .stopDistance = stop});
         }
         else
         {
-            c.Request("ToyKit.Idle");
+            c.RequestSlot("idle");
         }
     }
 };
@@ -425,11 +425,11 @@ struct Follow : Preset<Follow>
 
         if (mode == Rest)
         {
-            c.Request("ToyKit.Idle");
+            c.RequestSlot("idle");
         }
         else if (mode == Run)
         {
-            c.Request("ToyKit.RunToTarget", nullptr, {.speed = c.Param("runSpeed"), .stopDistance = stop});
+            c.RequestSlot("runToTarget", nullptr, {.speed = c.Param("runSpeed"), .stopDistance = stop});
         }
         else
         {
@@ -467,11 +467,11 @@ struct Guard : Preset<Guard>
 
         if (mode == Return)
         {
-            c.Request("ToyKit.WalkToOffset", nullptr, {.speed = c.Param("returnSpeed")});
+            c.RequestSlot("walkToOffset", nullptr, {.speed = c.Param("returnSpeed")});
         }
         else if (mode == Pursue)
         {
-            c.Request("ToyKit.RunToTarget", nullptr, {.speed = c.Param("chaseSpeed"), .stopDistance = stop});
+            c.RequestSlot("runToTarget", nullptr, {.speed = c.Param("chaseSpeed"), .stopDistance = stop});
         }
         else if (mode == Alert)
         {
@@ -480,7 +480,7 @@ struct Guard : Preset<Guard>
         }
         else
         {
-            c.Request("ToyKit.Idle");
+            c.RequestSlot("idle");
         }
     }
 };
@@ -510,7 +510,7 @@ struct TimedFlee : Preset<TimedFlee>
         }
         if (mode == Escape)
         {
-            c.Request("ToyKit.Flee");
+            c.RequestSlot("flee");
         }
         else if (d)
         {
@@ -518,7 +518,7 @@ struct TimedFlee : Preset<TimedFlee>
         }
         else
         {
-            c.Request("ToyKit.Idle");
+            c.RequestSlot("idle");
         }
         left -= dt;
     }
@@ -550,11 +550,11 @@ struct AerialFollow : Preset<AerialFollow>
                 }
                 if (mBlocked >= c.Param("blockedSec"))
                 {
-                    c.Request("ToyKit.Land");
+                    c.RequestSlot("land");
                 }
                 else
                 {
-                    c.Request("ToyKit.FollowLeader", nullptr, {.stopDistance = stop});
+                    c.RequestSlot("followLeader", nullptr, {.stopDistance = stop});
                     mSliding = true;
                 }
                 return;
@@ -565,11 +565,11 @@ struct AerialFollow : Preset<AerialFollow>
             {
                 StopHover(c);
                 mFlying = false;
-                c.Request("ToyKit.Land");
+                c.RequestSlot("land");
             }
             else if (!mHover)
             {
-                const auto result = c.Request("ToyKit.PlayMotion", MotionRequest{.name = "hover", .loop = true});
+                const auto result = c.RequestSlot("playMotion", MotionRequest{.name = "hover", .loop = true});
                 if (result.result == ActionResult::Started)
                 {
                     mHover = result.handle;
@@ -590,9 +590,9 @@ struct AerialFollow : Preset<AerialFollow>
         mWalk = std::max(0.f, mWalk - dt);
         if (!mMoving)
         {
-            c.Request("ToyKit.Idle");
+            c.RequestSlot("idle");
         }
-        else if (!mWalk && c.Request("ToyKit.TakeOff").result == ActionResult::Started)
+        else if (!mWalk && c.RequestSlot("takeOff").result == ActionResult::Started)
         {
             mFlying = true;
             mSliding = false;
@@ -600,7 +600,7 @@ struct AerialFollow : Preset<AerialFollow>
         }
         else
         {
-            c.Request("ToyKit.FollowLeader", nullptr, {.stopDistance = stop});
+            c.RequestSlot("followLeader", nullptr, {.stopDistance = stop});
         }
     }
 
@@ -664,17 +664,17 @@ struct RushAndMelee : Preset<RushAndMelee>
             mWait -= dt;
             if (mResting)
             {
-                c.Request("ToyKit.Observe");
+                c.RequestSlot("observe");
             }
             else
             {
-                c.Request("ToyKit.Strafe", nullptr, {.x = mSide});
+                c.RequestSlot("strafe", nullptr, {.x = mSide});
             }
             return;
         }
         if (!mCombo && mCooldown > 0)
         {
-            c.Request("ToyKit.Observe");
+            c.RequestSlot("observe");
             return;
         }
         const float reach = mCombo ? c.Trait("meleeReach").value() : c.Param("attackRange");
@@ -689,7 +689,7 @@ struct RushAndMelee : Preset<RushAndMelee>
         }
         if (mCombo)
         {
-            c.Request("ToyKit.Chase");
+            c.RequestSlot("chase");
         }
         if (mCooldown <= 0 && *distance <= reach && Start(c, false))
         {
@@ -697,14 +697,14 @@ struct RushAndMelee : Preset<RushAndMelee>
         }
         if (!mCombo)
         {
-            c.Request("ToyKit.Chase");
+            c.RequestSlot("chase");
         }
     }
 
 private:
     bool Start(Context& c, bool rushing)
     {
-        const auto result = c.Request(rushing ? "ToyKit.Rush" : "ToyKit.Melee");
+        const auto result = c.RequestSlot(rushing ? "rush" : "attack");
         if (result.result != ActionResult::Started)
         {
             return false;
@@ -759,7 +759,7 @@ struct RangedAndMelee : Preset<RangedAndMelee>
             mAction = 0;
             if (mAiming)
             {
-                c.Request("ToyKit.EndAim");
+                c.RequestSlot("endAim");
                 mAiming = false;
                 return;
             }
@@ -782,19 +782,19 @@ struct RangedAndMelee : Preset<RangedAndMelee>
             }
             if (!distance || (!keep && *distance <= c.Param("attackRange")))
             {
-                c.Request("ToyKit.EndAim");
+                c.RequestSlot("endAim");
             }
             else if (keep && (*distance < near || *distance > far))
             {
                 if (mAdjust <= 0)
                 {
-                    c.Request("ToyKit.EndAim");
+                    c.RequestSlot("endAim");
                     return;
                 }
                 mAdjust -= dt;
                 Adjust(c, (near + far) / 2, c.Param(*distance < near ? "retreatSpeed" : "moveSpeed"));
             }
-            else if (!keep || c.Request("ToyKit.WaitForShot").result != ActionResult::Started)
+            else if (!keep || c.RequestSlot("waitForShot").result != ActionResult::Started)
             {
                 Fire(c, dt, air);
             }
@@ -812,7 +812,7 @@ struct RangedAndMelee : Preset<RangedAndMelee>
             }
             else
             {
-                c.Request("ToyKit.EndAim");
+                c.RequestSlot("endAim");
                 mAiming = false;
             }
             return;
@@ -839,7 +839,7 @@ struct RangedAndMelee : Preset<RangedAndMelee>
         }
         else
         {
-            if (c.Request("ToyKit.WaitForShot").result == ActionResult::Started)
+            if (c.RequestSlot("waitForShot").result == ActionResult::Started)
             {
                 return;
             }
@@ -847,14 +847,14 @@ struct RangedAndMelee : Preset<RangedAndMelee>
             {
                 mRetreat -= dt;
                 mLast = *distance;
-                c.Request("ToyKit.Retreat");
+                c.RequestSlot("retreat");
                 return;
             }
             mRetreat = 0;
             mLast.reset();
             if (mWait > 0)
             {
-                c.Request("ToyKit.Observe");
+                c.RequestSlot("observe");
                 return;
             }
         }
@@ -862,9 +862,9 @@ struct RangedAndMelee : Preset<RangedAndMelee>
         {
             if (mWait > 0)
             {
-                c.Request("ToyKit.Strafe", nullptr, {.x = mSide});
+                c.RequestSlot("strafe", nullptr, {.x = mSide});
             }
-            else if (c.Request("ToyKit.BeginAim").result == ActionResult::Started)
+            else if (c.RequestSlot("beginAim").result == ActionResult::Started)
             {
                 mAiming = true;
                 mRetry = false;
@@ -877,23 +877,23 @@ struct RangedAndMelee : Preset<RangedAndMelee>
             }
             else
             {
-                c.Request(keep ? "ToyKit.Observe" : "ToyKit.Chase");
+                c.RequestSlot(keep ? "observe" : "chase");
             }
         }
         else if (*distance <= c.Param("attackRange") && *distance <= c.Trait("meleeReach").value())
         {
-            Start(c, "ToyKit.Melee");
+            Start(c, "attack");
         }
         else
         {
-            c.Request("ToyKit.Chase");
+            c.RequestSlot("chase");
         }
     }
 
 private:
     bool Start(Context& c, const char* id)
     {
-        const auto result = c.Request(id);
+        const auto result = c.RequestSlot(id);
         if (result.result != ActionResult::Started)
         {
             return false;
@@ -904,18 +904,18 @@ private:
 
     void BackAway(Context& c, float distance)
     {
-        if (!mSlash && distance <= c.Param("attackRange") && Start(c, "ToyKit.Melee"))
+        if (!mSlash && distance <= c.Param("attackRange") && Start(c, "attack"))
         {
             mSlash = true;
         }
         else if (mLast && distance <= *mLast + .001f)
         {
-            c.Request("ToyKit.Strafe", nullptr, {.x = mSide});
+            c.RequestSlot("strafe", nullptr, {.x = mSide});
             mLast.reset();
         }
         else
         {
-            c.Request("ToyKit.Retreat");
+            c.RequestSlot("retreat");
             mLast = distance;
         }
     }
@@ -925,22 +925,22 @@ private:
         if (mShift > 0)
         {
             mShift -= dt;
-            c.Request("ToyKit.SeekShotPath", nullptr, {.x = mSide});
+            c.RequestSlot("seekShotPath", nullptr, {.x = mSide});
             return;
         }
-        c.Request("ToyKit.Aim");
-        if (Start(c, "ToyKit.ProjectileAttack"))
+        c.RequestSlot("aim");
+        if (Start(c, "projectileAttack"))
         {
             return;
         }
-        if (!mRetry && c.Request("ToyKit.SeekShotPath", nullptr, {.x = mSide}).result == ActionResult::Started)
+        if (!mRetry && c.RequestSlot("seekShotPath", nullptr, {.x = mSide}).result == ActionResult::Started)
         {
             mRetry = true;
             mShift = c.Param("strafeSec") - dt;
         }
         else
         {
-            c.Request("ToyKit.EndAim");
+            c.RequestSlot("endAim");
             mAiming = air;
         }
     }
@@ -960,7 +960,7 @@ struct Dialogue : Behavior
             Watch(c);
             if (c.Param("playTalkMotion") != 0)
             {
-                const auto result = c.Request("ToyKit.PlayMotion", MotionRequest{"talk"});
+                const auto result = c.RequestSlot("playMotion", MotionRequest{"talk"});
                 if (result.result == ActionResult::Started)
                 {
                     mTalk = result.handle;
@@ -994,10 +994,10 @@ struct AdaptiveMelee : Preset<AdaptiveMelee>
         switch (mMode)
         {
         case Mode::Chase:
-            c.Request("ToyKit.Chase");
+            c.RequestSlot("chase");
             if (mElapsed >= c.Param("attackCooldownSec") && *distance <= c.Trait("meleeReach").value())
             {
-                const auto result = c.Request("ToyKit.Melee");
+                const auto result = c.RequestSlot("attack");
                 if (result.result == ActionResult::Started)
                 {
                     mAttack = result.handle;
@@ -1008,13 +1008,13 @@ struct AdaptiveMelee : Preset<AdaptiveMelee>
         case Mode::Attack:
             break;
         case Mode::Retreat:
-            c.Request("ToyKit.Retreat");
+            c.RequestSlot("retreat");
             break;
         case Mode::Observe:
-            c.Request("ToyKit.Observe");
+            c.RequestSlot("observe");
             break;
         case Mode::Strafe:
-            c.Request("ToyKit.Strafe", nullptr, {.x = mSide});
+            c.RequestSlot("strafe", nullptr, {.x = mSide});
             break;
         }
     }
@@ -1110,7 +1110,7 @@ struct Combat : Preset<Combat<style>>
         if (!d)
         {
             this->Lifecycle(c, Phase::Enter);
-            c.Request("ToyKit.Idle");
+            c.RequestSlot("idle");
             return;
         }
         const auto lowHp = [&] {
@@ -1119,12 +1119,12 @@ struct Combat : Preset<Combat<style>>
         };
         if (style == Tactic::Coward && lowHp())
         {
-            c.Request(*d < c.Param("safeDistance") ? "ToyKit.Flee" : "ToyKit.Observe");
+            c.RequestSlot(*d < c.Param("safeDistance") ? "flee" : "observe");
             return;
         }
         if (retreat > 0 || observe > 0)
         {
-            c.Request(retreat > 0 ? "ToyKit.Retreat" : "ToyKit.Observe");
+            c.RequestSlot(retreat > 0 ? "retreat" : "observe");
             (retreat > 0 ? retreat : observe) -= dt;
             return;
         }
@@ -1136,7 +1136,7 @@ struct Combat : Preset<Combat<style>>
             {
                 elapsed = 0;
             }
-            c.Request(style == Tactic::Defensive ? "ToyKit.Observe" : "ToyKit.Chase");
+            c.RequestSlot(style == Tactic::Defensive ? "observe" : "chase");
             return;
         }
         float interval = 0;
@@ -1154,7 +1154,7 @@ struct Combat : Preset<Combat<style>>
         }
         if (elapsed < interval)
         {
-            c.Request("ToyKit.Observe");
+            c.RequestSlot("observe");
             return;
         }
         if constexpr (style == Tactic::Strafe)
@@ -1166,12 +1166,12 @@ struct Combat : Preset<Combat<style>>
             }
             if (strafe > 0 && *d >= .1f)
             {
-                c.Request("ToyKit.Strafe", nullptr, {.x = side});
+                c.RequestSlot("strafe", nullptr, {.x = side});
                 strafe -= dt;
                 return;
             }
         }
-        const auto result = c.Request("ToyKit.Melee");
+        const auto result = c.RequestSlot("attack");
         if (result.result == ActionResult::Started)
         {
             attack = result.handle;

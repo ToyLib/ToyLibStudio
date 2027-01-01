@@ -76,6 +76,14 @@ local Context = {}
 ---@return ActionResult
 ---@return integer? handle
 function Context:request(id, input) end
+---@param name string
+---@param input? InputState|{duration?:number}|{x:number,z:number}|{x:number,z:number,speed?:number,stopDistance?:number,timeout?:number}|{x?:number,z?:number,speed?:number,stopDistance?:number}|{name:string,enabled:boolean}|{name:string,blendIn?:number,blendOut?:number,loop?:boolean}
+---@return ActionResult
+---@return integer? handle
+function Context:requestSlot(name, input) end
+---@param name string
+---@return boolean
+function Context:hasSlot(name) end
 ---Notify this Agent, the scene, the current target or all Agents in the scene.
 ---@param name string
 ---@param scope? 'Self'|'Scene'|'Phase'|'Game'|'Target'|'Broadcast'

@@ -68,7 +68,7 @@ end
 
 -- 追跡しながら攻撃間隔と間合いを確認し、近接攻撃が始まった場合だけハンドルを保存する。
 local function chaseAndAttack(self, ctx, distance)
-    ctx:request("ToyKit.Chase")
+    ctx:requestSlot("chase")
 
     -- meleeReach は相手の当たり判定と踏み込みを考慮した、実際に攻撃を始められる距離。
     if self.time < ctx:param("attackCooldownSec") then
@@ -79,7 +79,7 @@ local function chaseAndAttack(self, ctx, distance)
     end
 
     -- 開始できなければ追跡を続け、次のフレームで再判定する。
-    local result, handle = ctx:request("ToyKit.Melee")
+    local result, handle = ctx:requestSlot("attack")
     if result == "Started" then
         self.mode, self.attack = "attack", handle
     end
@@ -104,11 +104,11 @@ function Battle:onTick(ctx, dt)
     if self.mode == "chase" then
         chaseAndAttack(self, ctx, distance)
     elseif self.mode == "retreat" then
-        ctx:request("ToyKit.Retreat")
+        ctx:requestSlot("retreat")
     elseif self.mode == "observe" then
-        ctx:request("ToyKit.Observe")
+        ctx:requestSlot("observe")
     elseif self.mode == "strafe" then
-        ctx:request("ToyKit.Strafe", {x = self.side})
+        ctx:requestSlot("strafe", {x = self.side})
     end
 end
 

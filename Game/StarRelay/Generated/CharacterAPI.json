@@ -1066,15 +1066,6 @@
     },
     {
       "defaults": {},
-      "id": "ToyKit.Patrol",
-      "preset": true,
-      "requiredActions": [
-        "ToyKit.Idle",
-        "ToyKit.Patrol"
-      ]
-    },
-    {
-      "defaults": {},
       "id": "ToyKit.PlayerControl",
       "preset": true,
       "requiredActions": [

@@ -179,7 +179,7 @@ Behavior の依存だけが変わった場合、キャラクターの再保存�
 
 新規キャラクターで **Idle** のステートマシンプリセットを選んで保存すると、専用グラフの初期状態は **ToyKit.Idle [C++]** を使う。**Preset** で **[C++]** 表示の Idle、Patrol、Inactive を選べる。ゲームが登録した実装は **C++** から選ぶ。全 State を C++ にすれば、このグラフ用の Lua ファイルも Lua 実行環境も不要。Studio 本体には Lua が同梱されている。
 
-例として Waiting に ToyKit.Idle、Route に ToyKit.Patrol を設定する。Waiting の delay を 3 秒にし、ToyKit.AfterDelay で Route へ Change する。Play では仮の2地点を往復する。実際の巡回には NPC の配置でグループを指定する。
+例として Waiting に ToyKit.Idle、Route に ToyKit.Preset.Patrol を設定する。Waiting の delay を 3 秒にし、ToyKit.AfterDelay で Route へ Change する。Play では仮の2地点を往復する。実際の巡回には NPC の配置でグループを指定する。
 
 ### ステートのパラメーター
 

@@ -13,13 +13,13 @@
   ],
   "requirements": "Enemy・Companion 用。近接攻撃の設定と対象が必要です。",
   "description": "攻撃後に残り HP に応じた確率で後退して観察するか、左右に回り込みます。",
-  "requiredActions": [
-    "ToyKit.Chase",
-    "ToyKit.Melee",
-    "ToyKit.Retreat",
-    "ToyKit.Observe",
-    "ToyKit.Strafe"
-  ],
+  "actionSlots": {
+    "chase": {"label": "追跡", "preset": "Chase", "default": "ToyKit.Chase"},
+    "attack": {"label": "攻撃", "preset": "Melee", "default": "ToyKit.Melee"},
+    "retreat": {"label": "後退", "preset": "Retreat", "default": "ToyKit.Retreat"},
+    "observe": {"label": "観察", "preset": "Observe", "default": "ToyKit.Observe"},
+    "strafe": {"label": "回り込み", "preset": "Strafe", "default": "ToyKit.Strafe"}
+  },
   "defaults": {
     "attackCooldownSec": 1,
     "attackRange": 4,

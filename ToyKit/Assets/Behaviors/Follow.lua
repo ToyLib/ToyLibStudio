@@ -18,11 +18,11 @@ function Follow:onTick(ctx)
     end
 
     if self.mode == "rest" then
-        ctx:request("ToyKit.Idle")
+        ctx:requestSlot("idle")
     elseif self.mode == "run" then
-        ctx:request("ToyKit.RunToTarget", {speed = ctx:param("runSpeed"), stopDistance = stop})
+        ctx:requestSlot("runToTarget", {speed = ctx:param("runSpeed"), stopDistance = stop})
     else
-        ctx:request("ToyKit.AdjustDistance", {speed = ctx:param("walkSpeed"), stopDistance = stop})
+        ctx:requestSlot("adjustDistance", {speed = ctx:param("walkSpeed"), stopDistance = stop})
     end
 end
 

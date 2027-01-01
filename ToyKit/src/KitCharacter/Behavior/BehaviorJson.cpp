@@ -192,7 +192,10 @@ std::map<std::string, BehaviorDeclaration> ReadBehaviorDeclarations(const Defini
                     throw std::invalid_argument("Missing C++ preset " + id);
                 }
             }
-            json.at("requiredActions").get_to(spec.requiredActions);
+            if (json.contains("requiredActions") || !json.contains("actionSlots"))
+            {
+                throw std::invalid_argument("Expected actionSlots in " + id);
+            }
             spec.defaults = json.value("defaults", character::BehaviorArgs{});
             spec.library.displayName = json.value("displayName", "");
             spec.library.category = json.value("category", "");
@@ -205,6 +208,18 @@ std::map<std::string, BehaviorDeclaration> ReadBehaviorDeclarations(const Defini
             }
             result.emplace(id, BehaviorDeclaration{id, std::move(spec)});
         }
+    }
+    else
+    {
+        // 標準素材をマウントしない C++ 専用プロジェクトの巡回ステート。
+        const std::string id = "ToyKit.Preset.Patrol";
+        CharacterRegistry::BehaviorSpec spec;
+        spec.preset = true;
+        spec.parameterSchema = id;
+        spec.create = NativePreset(id);
+        spec.actionSlots = {{"idle", {"待機", "Idle", "ToyKit.Idle"}},
+                            {"patrol", {"巡回", "Patrol", "ToyKit.Patrol"}}};
+        result.emplace(id, BehaviorDeclaration{id, std::move(spec)});
     }
     if (paths.DataRoot().empty())
     {

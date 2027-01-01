@@ -3,9 +3,9 @@ local Patrol = {}
 
 function Patrol:onTick(ctx)
     if ctx:trait("hasPatrol") == 1 then
-        ctx:request("ToyKit.Patrol")
+        ctx:requestSlot("patrol")
     else
-        ctx:request("ToyKit.Idle")
+        ctx:requestSlot("idle")
     end
 end
 

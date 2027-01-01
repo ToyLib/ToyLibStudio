@@ -12,7 +12,7 @@ function Playful:onTick(ctx, dt)
     local distance = ctx:distance()
     if not distance then
         self.mode = "approach"
-        ctx:request("ToyKit.Idle")
+        ctx:requestSlot("idle")
         return
     end
     local near = ctx:param("playDistance")
@@ -27,11 +27,11 @@ function Playful:onTick(ctx, dt)
         self.mode = "approach"
     end
     if self.mode == "circle" then
-        ctx:request("ToyKit.Strafe", {x = self.side})
+        ctx:requestSlot("strafe", {x = self.side})
         self.left = self.left - dt
     else
         local goal = self.mode == "away" and far or near
-        ctx:request("ToyKit.AdjustDistance", {stopDistance = goal, speed = ctx:param("speed")})
+        ctx:requestSlot("adjustDistance", {stopDistance = goal, speed = ctx:param("speed")})
     end
 end
 

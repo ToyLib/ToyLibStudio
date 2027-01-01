@@ -22,9 +22,9 @@ function Lazy:onTick(ctx, dt)
         Timer.start(self.timer, ctx:param("walkSec"))
     end
     if self.goal then
-        ctx:request("ToyKit.WalkToOffset", self.goal)
+        ctx:requestSlot("walkToOffset", self.goal)
     else
-        ctx:request("ToyKit.Idle")
+        ctx:requestSlot("idle")
     end
 end
 

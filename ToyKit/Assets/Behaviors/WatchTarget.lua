@@ -5,10 +5,10 @@ local WatchTarget = {}
 
 -- 指定距離内にいる間だけ相手を向く。範囲外では最後の向きを保つ。
 function WatchTarget:onTick(ctx)
-    ctx:request("ToyKit.Idle")
+    ctx:requestSlot("idle")
     local distance = ctx:distance()
     if Distance.within(distance, ctx:param("noticeDistance")) then
-        ctx:request("ToyKit.FaceTarget")
+        ctx:requestSlot("faceTarget")
     end
 end
 

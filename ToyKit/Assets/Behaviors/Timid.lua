@@ -23,11 +23,11 @@ function Timid:onTick(ctx, dt)
         end
     end
     if self.mode == "flee" then
-        ctx:request("ToyKit.Flee")
+        ctx:requestSlot("flee")
     else
-        ctx:request("ToyKit.Idle")
+        ctx:requestSlot("idle")
         if self.mode ~= "idle" then
-            ctx:request("ToyKit.FaceTarget")
+            ctx:requestSlot("faceTarget")
         end
     end
 end

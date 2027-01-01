@@ -104,12 +104,12 @@ void CheckDesignerRuntime(toy::Application& app)
         auto nativeResolver = rt::CharacterResolver::ForProject(game_entry::ProjectData(offline), data);
         auto& native = nativeResolver.registry;
         CHECK(native.offline && native.behaviors.at("StarRelay.Welcome").catalogOnly);
-        CHECK(native.behaviors.at("ToyKit.Patrol").preset);
+        CHECK(native.behaviors.at("ToyKit.Preset.Patrol").preset);
         CHECK(native.behaviors.at("ToyKit.Idle").preset && native.behaviors.at("ToyKit.Inactive").preset);
         int visits = 0;
         native.services["Patrol"] = [&](auto&, const auto&) { ++visits; return true; };
         rt::StateGraph graph{data.stateGraph, "Waiting",
-            {{"Waiting", "ToyKit.Idle", {}, {{"delay", .1f}}}, {"Route", "ToyKit.Patrol", {}, {}}},
+            {{"Waiting", "ToyKit.Idle", {}, {{"delay", .1f}}}, {"Route", "ToyKit.Preset.Patrol", {}, {}}},
             {{"Waiting", "Route", "ToyKit.AfterDelay"}}};
         rt::CharacterRuntime actor(&app, ResolveCharacter(nativeResolver, data, &graph), {}, nullptr);
         for (int i = 0; i < 6; ++i)

@@ -20,10 +20,10 @@ function TimedFlee:onTick(ctx, dt)
         self.left = Random.range(ctx:param("observeDurationMin"), ctx:param("observeDurationMax"))
     end
     if self.mode == "escape" then
-        ctx:request("ToyKit.Flee")
+        ctx:requestSlot("flee")
     else
-        ctx:request("ToyKit.Idle")
-        if d then ctx:request("ToyKit.FaceTarget") end
+        ctx:requestSlot("idle")
+        if d then ctx:requestSlot("faceTarget") end
     end
     self.left = self.left - dt
 end

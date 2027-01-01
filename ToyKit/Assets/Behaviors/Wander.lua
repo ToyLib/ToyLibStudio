@@ -11,7 +11,7 @@ end
 function Wander:onEnter(ctx)
     self.goal = nil
     self.left = duration(ctx, "wait")
-    ctx:request("ToyKit.Idle")
+    ctx:requestSlot("idle")
 end
 
 function Wander:onTick(ctx, dt)
@@ -27,7 +27,7 @@ function Wander:onTick(ctx, dt)
     if self.goal then
         local distance = ctx:offsetDistance(self.goal.x, self.goal.z)
         self.goal.speed = math.max(0.01, distance / math.max(dt, self.left))
-        ctx:request("ToyKit.WalkToOffset", self.goal)
+        ctx:requestSlot("walkToOffset", self.goal)
     end
     self.left = self.left - dt
 end

@@ -19,14 +19,14 @@ function Territorial:onTick(ctx)
     end
 
     if self.returning then
-        ctx:request("ToyKit.WalkToOffset", {x = 0, z = 0, speed = ctx:param("returnSpeed")})
+        ctx:requestSlot("walkToOffset", {x = 0, z = 0, speed = ctx:param("returnSpeed")})
     elseif not inside then
-        ctx:request("ToyKit.Idle")
+        ctx:requestSlot("idle")
     elseif distance > stop + 0.001 then
-        ctx:request("ToyKit.AdjustDistance", {stopDistance = stop, speed = ctx:param("chaseSpeed")})
+        ctx:requestSlot("adjustDistance", {stopDistance = stop, speed = ctx:param("chaseSpeed")})
     else
-        ctx:request("ToyKit.Idle")
-        ctx:request("ToyKit.FaceTarget")
+        ctx:requestSlot("idle")
+        ctx:requestSlot("faceTarget")
     end
 end
 

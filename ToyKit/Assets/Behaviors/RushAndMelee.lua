@@ -45,9 +45,9 @@ local function combo(self, ctx, dt)
     if self.wait > 0 then
         self.wait = self.wait - dt
         if self.resting then
-            ctx:request("ToyKit.Observe")
+            ctx:requestSlot("observe")
         else
-            ctx:request("ToyKit.Strafe", {x = self.side})
+            ctx:requestSlot("strafe", {x = self.side})
         end
         return
     end
@@ -55,7 +55,7 @@ local function combo(self, ctx, dt)
     local reach = ctx:trait("meleeReach")
     -- 突進中の移動と命中判定は専用アクションに任せる。
     if self.rushCooldown <= 0 and distance >= ctx:param("rushDistance") and distance > reach then
-        local result, handle = ctx:request("ToyKit.Rush")
+        local result, handle = ctx:requestSlot("rush")
         if result == "Started" then
             self.rush, self.rushCooldown = handle, ctx:param("rushInterval")
             self.combo = 0
@@ -63,9 +63,9 @@ local function combo(self, ctx, dt)
         end
     end
 
-    ctx:request("ToyKit.Chase")
+    ctx:requestSlot("chase")
     if self.cooldown <= 0 and distance <= reach then
-        local result, handle = ctx:request("ToyKit.Melee")
+        local result, handle = ctx:requestSlot("attack")
         if result == "Started" then self.attack = handle end
     end
 end
@@ -81,26 +81,26 @@ local function guard(self, ctx, dt)
     if not distance then return end
     self.wait = math.max(0, self.wait - dt)
     if self.wait > 0 then
-        ctx:request("ToyKit.Observe")
+        ctx:requestSlot("observe")
         return
     end
 
     -- 突進の再使用待ちは個体側で管理し、追従から戻っても維持する。
     do
-        local result, handle = ctx:request("ToyKit.Rush")
+        local result, handle = ctx:requestSlot("rush")
         if result == "Started" then
             self.action, self.rushing = handle, true
             return
         end
     end
     if distance <= ctx:param("attackRange") then
-        local result, handle = ctx:request("ToyKit.Melee")
+        local result, handle = ctx:requestSlot("attack")
         if result == "Started" then
             self.action, self.rushing = handle, false
             return
         end
     end
-    ctx:request("ToyKit.Chase")
+    ctx:requestSlot("chase")
 end
 
 function Battle:onTick(ctx, dt)

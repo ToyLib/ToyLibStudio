@@ -23,13 +23,13 @@ function Berserker:onTick(ctx, dt)
     local distance = ctx:distance()
     if not distance then
         self:onEnter(ctx)
-        ctx:request("ToyKit.Idle")
+        ctx:requestSlot("idle")
         return
     end
 
     self.waited = self.waited + dt
     if distance > ctx:trait("meleeReach") then
-        ctx:request("ToyKit.Chase")
+        ctx:requestSlot("chase")
         return
     end
     local interval = ctx:param("attackCooldownSec")
@@ -38,11 +38,11 @@ function Berserker:onTick(ctx, dt)
         interval = interval * ctx:param("rageFactor")
     end
     if self.waited < interval then
-        ctx:request("ToyKit.Observe")
+        ctx:requestSlot("observe")
         return
     end
 
-    local result, handle = ctx:request("ToyKit.Melee")
+    local result, handle = ctx:requestSlot("attack")
     if result == "Started" then
         self.attack = handle
     end

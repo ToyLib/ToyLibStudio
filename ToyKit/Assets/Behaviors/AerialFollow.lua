@@ -36,9 +36,9 @@ function Follow:onTick(ctx, dt)
                 self.blocked = self.blocked + dt
             end
             if self.blocked >= ctx:param("blockedSec") then
-                ctx:request("ToyKit.Land")
+                ctx:requestSlot("land")
             else
-                ctx:request("ToyKit.FollowLeader", {stopDistance = stop})
+                ctx:requestSlot("followLeader", {stopDistance = stop})
                 self.sliding = true
             end
             return
@@ -49,9 +49,9 @@ function Follow:onTick(ctx, dt)
         if not d or d < 0 or self.rest >= ctx:param("hoverSec") then
             stopHover(self, ctx)
             self.flying = false
-            ctx:request("ToyKit.Land")
+            ctx:requestSlot("land")
         elseif not self.hover then
-            local result, handle = ctx:request("ToyKit.PlayMotion", {name = "hover", loop = true})
+            local result, handle = ctx:requestSlot("playMotion", {name = "hover", loop = true})
             if result == "Started" then self.hover = handle end
         end
         return
@@ -64,11 +64,11 @@ function Follow:onTick(ctx, dt)
     end
     self.walk = math.max(0, self.walk - dt)
     if not self.moving then
-        ctx:request("ToyKit.Idle")
-    elseif self.walk == 0 and ctx:request("ToyKit.TakeOff") == "Started" then
+        ctx:requestSlot("idle")
+    elseif self.walk == 0 and ctx:requestSlot("takeOff") == "Started" then
         self.flying, self.sliding, self.blocked = true, false, 0
     else
-        ctx:request("ToyKit.FollowLeader", {stopDistance = stop})
+        ctx:requestSlot("followLeader", {stopDistance = stop})
     end
 end
 

@@ -10,7 +10,7 @@ function Shy:onTick(ctx)
     local distance = ctx:distance()
     if not distance then
         self.moving = false
-        ctx:request("ToyKit.Idle")
+        ctx:requestSlot("idle")
         return
     end
 
@@ -25,10 +25,10 @@ function Shy:onTick(ctx)
 
     if self.moving then
         local speed = distance < comfort and ctx:param("escapeSpeed") or ctx:param("followSpeed")
-        ctx:request("ToyKit.AdjustDistance", {stopDistance = comfort, speed = speed})
+        ctx:requestSlot("adjustDistance", {stopDistance = comfort, speed = speed})
     else
-        ctx:request("ToyKit.Idle")
-        ctx:request("ToyKit.FaceTarget")
+        ctx:requestSlot("idle")
+        ctx:requestSlot("faceTarget")
     end
 end
 

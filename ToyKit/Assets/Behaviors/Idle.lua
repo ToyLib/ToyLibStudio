@@ -2,7 +2,7 @@
 local Idle = {}
 
 function Idle:onTick(ctx)
-    ctx:request("ToyKit.Idle")
+    ctx:requestSlot("idle")
 end
 
 return Idle

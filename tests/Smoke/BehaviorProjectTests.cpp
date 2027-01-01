@@ -173,6 +173,21 @@ ctx -- receiver
     auto kitResolver = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), ninja);
     auto& kit = kitResolver.registry;
 
+    for (const auto& [id, spec] : kit.behaviors)
+    {
+        if (!id.starts_with("ToyKit.Preset.") || spec.script.empty())
+        {
+            continue;
+        }
+        const auto usage = ScanActions(*kitResolver.ResolveScript(spec).source);
+        CHECK(usage.ids.empty() && usage.dynamicSlotLines.empty());
+        CHECK(usage.slots.size() == spec.actionSlots.size());
+        for (const auto& slot : usage.slots)
+        {
+            CHECK(spec.actionSlots.contains(slot));
+        }
+    }
+
     // 実装言語と無関係に、標準設定で装備する技の集合を固定する。
     const std::map<std::string, std::vector<std::string>> defaultsByBehavior{
         {"ToyKit.Preset.AdaptiveMelee", {"ToyKit.Chase", "ToyKit.Melee", "ToyKit.Observe", "ToyKit.Retreat", "ToyKit.Strafe"}},
@@ -1017,6 +1032,7 @@ ctx -- receiver
         CHECK(ResolveBehavior(reloadedResolver, state, trial.id)->PrepareEnter().empty());
         CHECK(result.fields.at("radius").unit == "m" && result.defaults.at("radius") == 4);
         CHECK(result.requiredActions == registry.behaviors.at("ToyKit.Preset.Wander").requiredActions);
+        CHECK(result.actionSlots == registry.behaviors.at("ToyKit.Preset.Wander").actionSlots);
         CHECK(!result.preset && result.parameterSchema == "ToyKit.Preset.Wander");
         graph.states.front().parameters["waitMin"] = 10;
         try

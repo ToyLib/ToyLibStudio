@@ -10,7 +10,7 @@ import statistics
 import subprocess
 import tempfile
 
-MODES = {"idle": "ToyKit.Preset.Idle", "native": "ToyKit.Patrol",
+MODES = {"idle": "ToyKit.Preset.Idle", "native": "ToyKit.Preset.Patrol",
          "lua": "ToyKit.Preset.Patrol", "battle": None}
 
 

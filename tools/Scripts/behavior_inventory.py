@@ -91,7 +91,21 @@ def inventory(root, game, dirs, scanner=None):
         # Lua alternatives to C++ behaviors inherit their native contract.
         if key in native:
             return native[key]["requiredActions"]
-        return spec.get("requiredActions")
+        return spec.get("requiredActions", [] if "actionSlots" in spec else None)
+
+    def resolve_slots(key, spec, state):
+        slots = native.get(key, spec).get("actionSlots", {})
+        overrides = state.get("actionBindings", {})
+        if not isinstance(overrides, dict) or overrides.keys() - slots.keys():
+            raise ValueError(f"{game}/{key}: unknown action binding")
+        ids = set()
+        for name, slot in slots.items():
+            action = overrides.get(name, slot.get("default", ""))
+            if not isinstance(action, str) or (not action and slot.get("required", True)):
+                raise ValueError(f"{game}/{key}: invalid action slot {name}")
+            if action:
+                ids.add(action)
+        return ids
 
     roles = {name: actor["role"] for name, (_, actor) in characters.items()}
     skills = {name: {a["id"] for a in actor.get("actionDefinitions", [])}
@@ -140,7 +154,7 @@ def inventory(root, game, dirs, scanner=None):
                 graph = copy.deepcopy(graphs[key][1])
                 states = {row["id"]: row for row in graph["states"]}
                 for state, changes in delta["states"].items():
-                    if state not in states or not isinstance(changes, dict) or set(changes) - {"behavior", "implementation", "parameters", "parameterSchema"}:
+                    if state not in states or not isinstance(changes, dict) or set(changes) - {"behavior", "implementation", "parameters", "parameterSchema", "actionBindings"}:
                         raise ValueError(f"Invalid override state: {path}/{state}")
                     row = states[state]
                     for field, value in changes.items():
@@ -185,7 +199,7 @@ def inventory(root, game, dirs, scanner=None):
             if language == "Lua" and key in scripts:
                 manifest, script, spec = scripts[key]
                 entry.update(declaration=relative(manifest) if manifest else None, script=relative(script))
-                references[key].append((name, state["id"]))
+                references[key].append((name, state["id"], state))
                 if users[name]:
                     used.add(key)
             elif language == "C++" and key.startswith("ToyKit.Preset.") and key in scripts and scripts[key][2].get("native"):
@@ -200,6 +214,8 @@ def inventory(root, game, dirs, scanner=None):
             audit = scanner and language == "Lua"
             if audit and required is None:
                 required = []
+            if required is not None:
+                required = set(required) | resolve_slots(key, spec, state)
             if not audit and (required is None or set(required) - available(name)):
                 raise ValueError(f"{game}/{name}: invalid action dependencies for {key}")
             for actor in users[name]:
@@ -227,7 +243,9 @@ def inventory(root, game, dirs, scanner=None):
             declared_ids = set(required or [])
             found = set(usage["actions"])
             dynamic = usage["dynamicLines"]
-            for graph, state_id in references[key] or [(None, None)]:
+            slots = native.get(key, spec).get("actionSlots", {})
+            for graph, state_id, row in references[key] or [(None, None, {})]:
+                bound = resolve_slots(key, spec, row)
                 def report(code, severity="error", **details):
                     diagnostics.append(dict(severity=severity, code=code, behavior=key,
                                             script=relative(path), declaration=relative(manifest) if manifest else None,
@@ -237,6 +255,10 @@ def inventory(root, game, dirs, scanner=None):
                     report("duplicate-contract")
                 if required is None:
                     report("missing-declaration")
+                for slot in sorted(set(usage["slots"]) - slots.keys()):
+                    report("undeclared-slot", slot=slot)
+                if usage["dynamicSlotLines"]:
+                    report("dynamic-slot", lines=usage["dynamicSlotLines"])
                 if dynamic:
                     report("dynamic-request", "review", lines=dynamic, annotated=usage["annotated"])
                 for action in sorted(found - declared_ids):
@@ -244,11 +266,11 @@ def inventory(root, game, dirs, scanner=None):
                 for action in sorted(declared_ids - found):
                     # A computed request may still consume the declared action.
                     report("unused-declaration", "review" if dynamic else "error", action=action)
-                for action in sorted((declared_ids | found) - available(graph)):
+                for action in sorted((declared_ids | found | bound) - available(graph)):
                     report("unknown-action", action=action)
                 for actor in users.get(graph, []):
                     if actor in roles and roles[actor] != "Player":
-                        for action in sorted((declared_ids | found) & player_only):
+                        for action in sorted((declared_ids | found | bound) & player_only):
                             report("player-only", action=action, character=actor,
                                    role=roles[actor])
     declared = {path for _, path, _ in scripts.values()}

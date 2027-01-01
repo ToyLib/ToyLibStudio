@@ -11,11 +11,11 @@
   ],
   "requirements": "追従対象を指定します。",
   "description": "対象が離れると走り、追いついたら歩いて停止します。",
-  "requiredActions": [
-    "ToyKit.Idle",
-    "ToyKit.AdjustDistance",
-    "ToyKit.RunToTarget"
-  ],
+  "actionSlots": {
+    "idle": {"label": "待機", "preset": "Idle", "default": "ToyKit.Idle"},
+    "adjustDistance": {"label": "距離調整", "preset": "AdjustDistance", "default": "ToyKit.AdjustDistance"},
+    "runToTarget": {"label": "対象へ走る", "preset": "RunToTarget", "default": "ToyKit.RunToTarget"}
+  },
   "defaults": {
     "stopDistance": 2,
     "startDistance": 4,

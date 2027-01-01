@@ -10,11 +10,11 @@
   ],
   "requirements": "会話相手を対象に指定します。モーションを使う場合は talk を設定します。",
   "description": "会話開始時に停止して相手を向き、終了時に会話モーションを解除します。",
-  "requiredActions": [
-    "ToyKit.Idle",
-    "ToyKit.FaceTarget",
-    "ToyKit.PlayMotion"
-  ],
+  "actionSlots": {
+    "idle": {"label": "待機", "preset": "Idle", "default": "ToyKit.Idle"},
+    "faceTarget": {"label": "振り向き", "preset": "FaceTarget", "default": "ToyKit.FaceTarget"},
+    "playMotion": {"label": "モーション再生", "preset": "PlayMotion", "default": "ToyKit.PlayMotion"}
+  },
   "defaults": {
     "playTalkMotion": 1
   },

@@ -11,11 +11,11 @@
   ],
   "requirements": "対象と視界センサーを設定します。",
   "description": "一定時間逃げてから振り返り、相手が近ければ再び逃げます。逃走時間の上限が0なら振り返りません。",
-  "requiredActions": [
-    "ToyKit.Idle",
-    "ToyKit.FaceTarget",
-    "ToyKit.Flee"
-  ],
+  "actionSlots": {
+    "idle": {"label": "待機", "preset": "Idle", "default": "ToyKit.Idle"},
+    "faceTarget": {"label": "振り向き", "preset": "FaceTarget", "default": "ToyKit.FaceTarget"},
+    "flee": {"label": "逃走", "preset": "Flee", "default": "ToyKit.Flee"}
+  },
   "defaults": {
     "moveSpeed": 6,
     "loseDistance": 30,

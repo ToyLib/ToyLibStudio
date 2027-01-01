@@ -17,15 +17,15 @@ function Guard:onTick(ctx, dt)
     if self.mode == "alert" and self.left <= 0 and d > stop then self.mode = "pursue" end
 
     if self.mode == "return" then
-        ctx:request("ToyKit.WalkToOffset", {x = 0, z = 0, speed = ctx:param("returnSpeed")})
+        ctx:requestSlot("walkToOffset", {x = 0, z = 0, speed = ctx:param("returnSpeed")})
     elseif self.mode == "pursue" then
-        ctx:request("ToyKit.RunToTarget", {speed = ctx:param("chaseSpeed"), stopDistance = stop})
+        ctx:requestSlot("runToTarget", {speed = ctx:param("chaseSpeed"), stopDistance = stop})
     elseif self.mode == "alert" then
-        ctx:request("ToyKit.Idle")
-        ctx:request("ToyKit.FaceTarget")
+        ctx:requestSlot("idle")
+        ctx:requestSlot("faceTarget")
         self.left = self.left - dt
     else
-        ctx:request("ToyKit.Idle")
+        ctx:requestSlot("idle")
     end
 end
 

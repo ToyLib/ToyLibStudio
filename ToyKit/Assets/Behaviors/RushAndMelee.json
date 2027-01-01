@@ -12,13 +12,13 @@
   ],
   "requirements": "Enemy・Companion 用。近接攻撃と突進を設定します。",
   "description": "突進で接近して連撃を行います。連撃を無効にすると、突進を優先して迎撃します。",
-  "requiredActions": [
-    "ToyKit.Chase",
-    "ToyKit.Melee",
-    "ToyKit.Observe",
-    "ToyKit.Rush",
-    "ToyKit.Strafe"
-  ],
+  "actionSlots": {
+    "chase": {"label": "追跡", "preset": "Chase", "default": "ToyKit.Chase"},
+    "attack": {"label": "攻撃", "preset": "Melee", "default": "ToyKit.Melee"},
+    "observe": {"label": "観察", "preset": "Observe", "default": "ToyKit.Observe"},
+    "rush": {"label": "突進", "preset": "Rush", "default": "ToyKit.Rush"},
+    "strafe": {"label": "回り込み", "preset": "Strafe", "default": "ToyKit.Strafe"}
+  },
   "defaults": {
     "attackRange": 4,
     "attackCooldownSec": 1,

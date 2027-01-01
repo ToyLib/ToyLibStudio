@@ -24,13 +24,13 @@ function StrafeAndAttack:onTick(ctx, dt)
     local distance = ctx:distance()
     if not distance then
         self:onEnter()
-        ctx:request("ToyKit.Idle")
+        ctx:requestSlot("idle")
         return
     end
 
     if distance > ctx:trait("meleeReach") then
         self.side = nil
-        ctx:request("ToyKit.Chase")
+        ctx:requestSlot("chase")
         return
     end
     if not self.side then
@@ -38,12 +38,12 @@ function StrafeAndAttack:onTick(ctx, dt)
         self.left = ctx:param("strafeSec")
     end
     if self.left > 0 and distance >= 0.1 then
-        ctx:request("ToyKit.Strafe", {x = self.side})
+        ctx:requestSlot("strafe", {x = self.side})
         self.left = self.left - dt
         return
     end
 
-    local result, handle = ctx:request("ToyKit.Melee")
+    local result, handle = ctx:requestSlot("attack")
     if result == "Started" then
         self.attack = handle
     end

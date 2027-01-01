@@ -27,25 +27,25 @@ function HitAndRun:onTick(ctx, dt)
     local distance = ctx:distance()
     if not distance then
         self:onEnter()
-        ctx:request("ToyKit.Idle")
+        ctx:requestSlot("idle")
         return
     end
 
     if self.escape > 0 then
-        ctx:request("ToyKit.Retreat")
+        ctx:requestSlot("retreat")
         self.escape = self.escape - dt
         return
     elseif self.watch > 0 then
-        ctx:request("ToyKit.Observe")
+        ctx:requestSlot("observe")
         self.watch = self.watch - dt
         return
     end
     if distance > ctx:trait("meleeReach") then
-        ctx:request("ToyKit.Chase")
+        ctx:requestSlot("chase")
         return
     end
 
-    local result, handle = ctx:request("ToyKit.Melee")
+    local result, handle = ctx:requestSlot("attack")
     if result == "Started" then
         self.attack = handle
     end

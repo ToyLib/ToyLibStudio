@@ -74,8 +74,13 @@ def exercise(root, scanner):
     assert any(d["code"] == "dynamic-request" and d["lines"] == [1]
                and not d["annotated"] and d["state"] is None for d in issues)
     idle.write_text('-- @action ToyKit.Idle\nctx:request(choice)\n')
-    issues = check(root, scanner, 0)
-    assert len(issues) == 1 and issues[0]["annotated"] and issues[0]["lines"] == [2]
+    issues = check(root, scanner, 1)
+    assert any(d["code"] == "dynamic-request" and d["annotated"] and d["lines"] == [2] for d in issues)
+    # 宣言されたスロットの既定 ID は直接参照の宣言にはならない。
+    assert any(d["code"] == "undeclared-action" and d["action"] == "ToyKit.Idle" for d in issues)
+    idle.write_text('ctx:requestSlot("missing")\nctx:requestSlot(choice)\n')
+    issues = check(root, scanner, 1)
+    assert {d["code"] for d in issues} == {"undeclared-slot", "dynamic-slot"}
     idle.write_text('ctx:request("NotRegistered")\n')
     issues = check(root, scanner, 1)
     assert any(d["code"] == "unknown-action" and d["behavior"] == "ToyKit.Preset.Idle" for d in issues)

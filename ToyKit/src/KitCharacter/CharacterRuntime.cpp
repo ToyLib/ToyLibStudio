@@ -319,7 +319,7 @@ CharacterRuntime::CharacterRuntime(Application* app, CharacterAsset asset,
     std::set<std::string> ids;
     for (const auto& row : definition.states)
     {
-        if ((registry.behaviors.at(row.behavior).parameterSchema == "ToyKit.Preset.Patrol" || row.behavior == "ToyKit.Patrol") &&
+        if (registry.behaviors.at(row.behavior).parameterSchema == "ToyKit.Preset.Patrol" &&
             !registry.services.contains("Patrol"))
         {
             toy::LogWarn("Patrol: %s/%s has no route, using Idle", actorId.c_str(), row.id.c_str());

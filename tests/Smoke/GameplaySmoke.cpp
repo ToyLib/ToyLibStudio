@@ -2599,6 +2599,19 @@ void CheckCombatPresets(toy::Application& app)
     constexpr float dt = 1.f / 60;
     for (const auto* language : {"Lua", "C++"})
     {
+        // 両実装とも同じスロットから個体固有の技を開始し、元の技は装備しない。
+        auto mapped = resolver;
+        mapped.registry.RegisterBinding("Test.Strike", "Melee");
+        rt::StateGraph melee{enemy.stateGraph, "Trial", {{"Trial", "ToyKit.Preset.AggressiveMelee", {}, {}, language}}, {}};
+        melee.states.front().actionBindings["attack"] = "Test.Strike";
+        {
+            rt::CharacterRuntime fighter(&app, ResolveCharacter(mapped, enemy, &melee), {}, &target);
+            target.SetPosition(fighter.GetBody().GetPosition() + fighter.GetBody().GetForward() * 1.5f);
+            last.clear();
+            fighter.Update(dt);
+            CHECK(last == "Test.Strike");
+            CHECK(!fighter.Actions().actions.contains("ToyKit.Melee"));
+        }
         rt::StateGraph graph{enemy.stateGraph, "Trial", {{"Trial", "ToyKit.Preset.ReturnHome", {}, {}, language}}, {}};
         rt::CharacterRuntime returning(&app, ResolveCharacter(resolver, enemy, &graph), {}, &target);
         returning.GetBody().SetPosition(Vector3(3, 0, 0));

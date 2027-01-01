@@ -4,7 +4,6 @@
 #include "KitCharacter/Behavior/StateMachinePresets.h"
 #include <algorithm>
 #include <sstream>
-#include "../Behavior/PresetBehaviors.h"
 #include "Input/InputSystem.h"
 
 namespace toy::kit::runtime {
@@ -209,10 +208,7 @@ void CharacterRegistry::Standard(const CharacterDesc& data)
     RegisterDefinition("ToyKit.Idle", CharacterRegistry::BehaviorSpec{{"ToyKit.Idle"}, [](const auto&) {
         return std::make_unique<IdleBehavior>();
     }, {}, {{"delay", 3.f}}});
-    // 巡回経路のある個体だけを歩かせ、未設定の個体は待機させる。
-    RegisterDefinition("ToyKit.Patrol", BehaviorSpec{{"ToyKit.Idle", "ToyKit.Patrol"},
-                                                     NativePreset("ToyKit.Preset.Patrol")});
-    for (const auto* id : {"ToyKit.Idle", "ToyKit.Inactive", "ToyKit.Patrol"})
+    for (const auto* id : {"ToyKit.Idle", "ToyKit.Inactive"})
     {
         behaviors.at(id).preset = true;
     }
