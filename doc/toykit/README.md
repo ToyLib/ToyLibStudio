@@ -36,6 +36,7 @@ Gear 版では [Master の Greeting](designers/character.md) で `duration` を 
 - [Phase 8　Agent の状態と Behavior の設計案](agent-state-design.md) で Character Designer への統合手順を確認する。
 - [Lua API リファレンス](lua-api-reference.md) で C++ API と Lua Utilities の使い方を調べ、[9つのケーススタディ](lua-api-reference.md#ケーススタディ)を試せます。
 - [はじめての Behavior 制作](behavior-guide.md) で、注視する NPC を作りながら判断と Action の組み合わせを学べます。
+- [Action 一覧](action-presets.md) と [プリセットと ID の分離案](action-preset-design.md) で現行の登録条件と次期設計を確認できます。
 - [標準 Lua Behavior ライブラリ](behavior-library.md) で動作、利用条件、必要な Action を比較できます。
 - [Lua テンプレート](designers/character.md#lua-テンプレートから作る) から独自の Behavior を作成できます。
 - [Lua Utilities](lua-utilities.md) で時間管理、乱数、距離判定、Action の終了待ちを共通化できます。
