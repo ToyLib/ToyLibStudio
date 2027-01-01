@@ -589,6 +589,22 @@ HUD Designer の **Lock-on** で **Candidate**（候補）と **Locked**（確�
 
 **Only listed characters** がオフなら全候補、オンなら一覧の定義 ID のみが対象になる。空の一覧を有効にすると誰にも表示しない。OniTaiji で敵を追加するときは使用する各 HUD の一覧を確認する。見た目は Character Designer の **Preview HUD** と **Lock-on** で確認できる。[実行中の表示制御](LockOnMarkers.md) も参照。
 
+HUD の JSON に直接指定する場合は、`lockOnMarkers` を `slots` と同じ階層に置く。次の例は Orc だけを対象にし、確定時だけ画像を表示する。
+
+```json
+{
+  "version": 1,
+  "id": "Field",
+  "slots": [],
+  "lockOnMarkers": {
+    "locked": "Definitions/Textures/UI/lockon.png",
+    "characters": ["Orc"]
+  }
+}
+```
+
+省略した場合の値は `HudLockOnMarkers` に従う。この例では幅と奥行きが各 5、高さが 0.2、地面追従は有効。対象一覧に同じ ID を複数書くと読み込みに失敗する。表示を一時停止して一覧を残すには **Enabled** をオフにする。
+
 ### HUD の名札スタイル
 
 `HudLayoutDesc::nameBoards` は `HudNameBoards` 型。styles に名前付きの `NameBoardStyle` を登録し、defaultStyle で既定を、characters で定義 ID ごとの差分を指定する。空の ID は非表示を表す。Find は個別指定を優先する。Distance は scenes 内の対象シーンの設定、次に HUD の distance を使う。Rename は参照を同時に更新し、Remove は参照中のスタイルを削除しない。HudDocument 経由で HUD とともに検証・保存する。

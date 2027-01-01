@@ -43,10 +43,18 @@ void HudDocuments()
     auto input = nlohmann::json::parse(HudLayoutJson(probe));
     input["lockOnMarkers"] = nlohmann::json::object();
     CHECK(ParseHudLayout(input.dump()) == probe);
+    CHECK(markers.Includes("Orc"));
+    input["lockOnMarkers"]["locked"] = "Definitions/Textures/UI/lockon.png";
+    input["lockOnMarkers"]["characters"] = {"Orc"};
+    const auto lockedOnly = ParseHudLayout(input.dump());
+    CHECK(lockedOnly.lockOnMarkers.candidate.empty());
+    CHECK(lockedOnly.lockOnMarkers.Includes("Orc") && !lockedOnly.lockOnMarkers.Includes("Master"));
+    CHECK(ParseHudLayout(HudLayoutJson(lockedOnly)) == lockedOnly);
     input["lockOnMarkers"]["characters"] = {"Orc", "Orc"};
     CHECK(rejects([&] { ParseHudLayout(input.dump()); }));
     markers.candidate = "Definitions/Textures/UI/candidate.png";
     markers.characters.emplace();
+    CHECK(!markers.Includes("Orc"));
     CHECK(ParseHudLayout(HudLayoutJson(probe)) == probe);
     markers.characters->insert("Orc");
     markers.enabled = false;

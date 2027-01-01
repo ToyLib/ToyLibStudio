@@ -105,3 +105,16 @@ OpenGL・Vulkan の双方で GameplaySmoke、DesignerPreviewSmoke、OniTaijiEven
 - P7 で観測者から変更可能な Controller と通知元を公開する経路を撤去した。LockOnTests で戻り値の型、購読中の通知、解除後の状態保持を確認した。CharacterTests、HudTests も成功した。
 - P8 で実行時と Character Designer の画像取得を `ActorHud::LoadMarkerTexture`、描画設定を `ActorHud::ConfigureMarker`、対象判定を `HudLockOnMarkers::Includes` に揃えた。画像パスが空なら画像なし、指定した画像の取得失敗は例外として扱う。
 - Scene はメニュー交換前に画像を確認する。HUD の適用時は AssetManager のキャッシュを参照し、設定と画像が両方一致したときだけ部品を維持する。Designer からの直接適用も画像取得に失敗した場合は前の部品を保持する。ファイル破損を検出するため、保存時にはキャッシュを使わず実ファイルを検査する。
+
+### P9 回帰検証
+
+[HUD の利用例](ui.md) に合わせて確定画像のみの JSON を保存・再読込し、対象一覧の省略、空、個別指定を HudTests で検証した。移行前の 41 定義と 6 HUD を再照合し、製品コードとデータに旧画像キー、Prefab のマーカー操作、変更可能な Controller の取得経路が残っていないことを確認した。
+
+Ninja Debug の全 CTest は 51 件成功、失敗なし。スキップは P5 と同じ APIIndex 6 件。P8 と P9 で次の試験を OpenGL・Vulkan の双方で実行し、計 26 実行が成功した。
+
+- GameplaySmoke と DesignerPreviewSmoke。設定を変えず再適用すると部品の状態が保たれ、高さを変えると候補・確定の双方が更新される。
+- OniTaijiEventSmoke の通常、--boss、--dawn、--mercy。
+- StarRelaySmoke の通常、--timeout、StarRelayAppSmoke、StarRelayGearSmoke、StarRelayRawSmoke。
+- StarterSmoke と ActionRPGSmoke。
+
+画面全体のピクセル比較、半透明物との重なり順、Designer の手動操作は未確認。表示の比較範囲は P1 と P5 に記載した自動検証に限る。
