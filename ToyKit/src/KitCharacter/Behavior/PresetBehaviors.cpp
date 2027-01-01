@@ -1451,6 +1451,130 @@ struct StrafeAndAttack : Preset<StrafeAndAttack>
     }
 };
 
+struct Caster : Preset<Caster>
+{
+    enum class Pattern
+    {
+        CastOnly,
+        Alternate,
+        AfterCycle
+    };
+
+    Pattern mPattern{};
+    ActionHandle mAction{};
+    const char* mArts[4]{};
+    int mCount{};
+    int mNext{};
+    bool mMelee{};
+    double mElapsed{};
+    double mDelay{};
+    float mSide{};
+
+    void Enter(Context& c)
+    {
+        if (c.HasSlot("melee"))
+        {
+            mPattern = static_cast<Pattern>(static_cast<int>(c.Param("castPattern")));
+        }
+        for (const char* slot : {"cast1", "cast2", "cast3", "cast4"})
+        {
+            if (c.HasSlot(slot))
+            {
+                mArts[mCount++] = slot;
+            }
+        }
+        mMelee = mPattern == Pattern::Alternate;
+        mDelay = c.Param("initialWaitSec");
+    }
+
+    void Tick(Context& c, float dt) override
+    {
+        const auto distance = c.Distance();
+        const bool alternate = mPattern == Pattern::Alternate;
+        if (!mCount || (alternate && !distance))
+        {
+            return;
+        }
+        if (mAction)
+        {
+            if (AttackPending(c, mAction))
+            {
+                return;
+            }
+            mAction = {};
+            mElapsed = 0;
+            mDelay = c.Param("attackCooldownSec");
+            if (alternate)
+            {
+                mMelee = !mMelee;
+            }
+            else if (mMelee)
+            {
+                mDelay += c.Param("cycleExtraCooldownSec");
+            }
+            mSide = 0;
+            const float chance = c.Param("strafeAfterObserveChance");
+            if (c.HasSlot("strafe") && chance > 0 && Random(0, 1) < chance)
+            {
+                mSide = Side();
+            }
+        }
+        if (!distance)
+        {
+            return;
+        }
+        mElapsed += dt;
+        if (mElapsed < mDelay)
+        {
+            c.RequestSlot("observe");
+            return;
+        }
+        if (mSide && mElapsed < mDelay + c.Param("strafeSec"))
+        {
+            c.RequestSlot("strafe", nullptr, {.x = mSide});
+            return;
+        }
+        const float timeout = c.Param("forceCastSec");
+        if (alternate && timeout > 0 && mElapsed > timeout)
+        {
+            mMelee = false;
+        }
+        const float range = c.Param("castRange");
+        if (!alternate && *distance > range)
+        {
+            c.RequestSlot("chase");
+            return;
+        }
+        if (mMelee && *distance > (alternate ? c.Trait("meleeReach").value() : c.Param("attackRange")))
+        {
+            if (alternate)
+            {
+                c.RequestSlot("chase");
+                return;
+            }
+            mMelee = false;
+        }
+        if (mMelee || *distance <= range)
+        {
+            const auto result = c.RequestSlot(mMelee ? "melee" : mArts[mNext]);
+            if (result.result == ActionResult::Started)
+            {
+                mAction = result.handle;
+                if (!mMelee)
+                {
+                    mNext = (mNext + 1) % mCount;
+                }
+                if (!alternate)
+                {
+                    mMelee = mPattern == Pattern::AfterCycle && !mMelee && mNext == 0;
+                }
+                return;
+            }
+        }
+        c.RequestSlot("chase");
+    }
+};
+
 enum class Tactic { Aggressive, Coward, Berserker, Defensive, HitAndRun };
 
 template<Tactic style>
@@ -1552,6 +1676,7 @@ PresetFactory NativePreset(const std::string& id)
         {"ToyKit.Preset.AggressiveMelee", Make<Combat<Tactic::Aggressive>>},
         {"ToyKit.Preset.Berserker", Make<Combat<Tactic::Berserker>>},
         {"ToyKit.Preset.MultiMelee", Make<MultiMelee>},
+        {"ToyKit.Preset.Caster", Make<Caster>},
         {"ToyKit.Preset.Chase", Make<Chase>},
         {"ToyKit.Preset.Coward", Make<Combat<Tactic::Coward>>},
         {"ToyKit.Preset.Curious", Make<Approach<false>>},

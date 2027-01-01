@@ -1,0 +1,132 @@
+{
+  "version": 1,
+  "native": true,
+  "id": "ToyKit.Preset.Caster",
+  "displayName": "詠唱と近接攻撃",
+  "category": "Combat",
+  "tags": [
+    "Cast",
+    "Melee",
+    "Chase"
+  ],
+  "requirements": "対象と使用する攻撃を設定します。",
+  "description": "最大4つの術を順に使い、近接攻撃を交互または一巡後に挟みます。",
+  "actionSlots": {
+    "chase": {
+      "label": "追跡",
+      "preset": "Chase",
+      "default": "ToyKit.Chase"
+    },
+    "observe": {
+      "label": "観察",
+      "preset": "Observe",
+      "default": "ToyKit.Observe"
+    },
+    "melee": {
+      "label": "近接攻撃",
+      "preset": "Melee",
+      "required": false
+    },
+    "strafe": {
+      "label": "回り込み",
+      "preset": "Strafe",
+      "required": false
+    },
+    "cast1": {
+      "label": "詠唱1",
+      "preset": "Cast",
+      "required": true
+    },
+    "cast2": {
+      "label": "詠唱2",
+      "preset": "Cast",
+      "required": false
+    },
+    "cast3": {
+      "label": "詠唱3",
+      "preset": "Cast",
+      "required": false
+    },
+    "cast4": {
+      "label": "詠唱4",
+      "preset": "Cast",
+      "required": false
+    }
+  },
+  "defaults": {
+    "castPattern": 0,
+    "castRange": 14,
+    "attackRange": 3,
+    "initialWaitSec": 0,
+    "attackCooldownSec": 1,
+    "cycleExtraCooldownSec": 0,
+    "forceCastSec": 0,
+    "strafeAfterObserveChance": 0,
+    "strafeSec": 0.5
+  },
+  "fields": {
+    "castPattern": {
+      "label": "戦闘パターン",
+      "unit": "",
+      "min": 0,
+      "max": 2,
+      "step": 1
+    },
+    "castRange": {
+      "label": "詠唱距離",
+      "unit": "m",
+      "min": 0,
+      "max": 100,
+      "step": 0.01
+    },
+    "attackRange": {
+      "label": "一巡後の近接距離",
+      "unit": "m",
+      "min": 0,
+      "max": 100,
+      "step": 0.01
+    },
+    "initialWaitSec": {
+      "label": "初回待機",
+      "unit": "s",
+      "min": 0,
+      "max": 60,
+      "step": 0.01
+    },
+    "attackCooldownSec": {
+      "label": "攻撃後の待機",
+      "unit": "s",
+      "min": 0,
+      "max": 10,
+      "step": 0.01
+    },
+    "cycleExtraCooldownSec": {
+      "label": "一巡後の追加待機",
+      "unit": "s",
+      "min": 0,
+      "max": 60,
+      "step": 0.01
+    },
+    "forceCastSec": {
+      "label": "交互時の詠唱優先まで（0で無効）",
+      "unit": "s",
+      "min": 0,
+      "max": 60,
+      "step": 0.01
+    },
+    "strafeAfterObserveChance": {
+      "label": "回り込み確率",
+      "unit": "",
+      "min": 0,
+      "max": 1,
+      "step": 0.01
+    },
+    "strafeSec": {
+      "label": "回り込み時間",
+      "unit": "s",
+      "min": 0,
+      "max": 10,
+      "step": 0.01
+    }
+  }
+}

@@ -523,6 +523,16 @@ CharacterRegistry::BehaviorSpec::ParameterIssue(const character::BehaviorArgs& o
             return Issue{"maxLeaderDistance", "離脱距離を合流距離より大きく、100 m 以下にしてください。"};
         }
     }
+    if (parameterSchema == "ToyKit.Preset.Caster" || parameterSchema == "ToyKit.Preset.StrafeAndAttack")
+    {
+        for (const auto& [key, value] : overrides)
+        {
+            if (fields.contains(key) && fields.at(key).step == 1 && std::floor(value) != value)
+            {
+                return Issue{key, "整数で指定してください。"};
+            }
+        }
+    }
     if (parameterSchema == "ToyKit.Preset.IdleVariation")
     {
         const auto values = Resolve(overrides);

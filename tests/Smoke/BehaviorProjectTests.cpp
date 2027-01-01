@@ -247,6 +247,10 @@ ctx -- receiver
     {
         const auto& actor = oni.characters.at("Sarukichi");
         const auto resolver = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), actor);
+        const auto& caster = resolver.registry.behaviors.at("ToyKit.Preset.Caster");
+        CHECK(!caster.ParameterIssue({{"castPattern", 2}}));
+        CHECK(caster.ParameterIssue({{"castPattern", 1.5f}}).has_value());
+        CHECK(caster.ParameterIssue({{"castPattern", 3}}).has_value());
         const auto& registry = resolver.registry;
         rt::StateGraph graph{actor.stateGraph, "A", {
             {"A", "ToyKit.Preset.StrafeAndAttack", {}, {}, "Lua"},
