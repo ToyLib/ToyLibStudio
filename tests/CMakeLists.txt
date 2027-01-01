@@ -41,7 +41,7 @@ target_include_directories(LauncherTests PRIVATE "${CMAKE_SOURCE_DIR}/Studio" "$
 target_link_libraries(LauncherTests PRIVATE GearDebug GearEditor StarRelayProject)
 if(TARGET StudioDocuments)
     add_regression_tests(Studio StudioDocuments AssetBrowser GearConfig CharacterDesigner Scenario Environment)
-    target_link_libraries(StudioTests PRIVATE GearEditor)
+    target_link_libraries(StudioTests PRIVATE CharacterDesignerPanels)
     target_include_directories(StudioTests PRIVATE "${LUA_DIR}")
 endif()
 add_regression_tests(Game ToyKit OniTaiji StarRelay StarRelayRaw)

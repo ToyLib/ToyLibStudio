@@ -40,9 +40,18 @@ target_include_directories(StudioDocuments PUBLIC "${studio_root}" "${CMAKE_SOUR
 target_link_libraries(StudioDocuments PUBLIC ToyKit)
 use_toylib_pch(StudioDocuments)
 
+set(character_panels
+    "${studio_root}/CharacterDesigner/BehaviorDesigner.cpp"
+    "${studio_root}/CharacterDesigner/RuntimePreview.cpp"
+    "${studio_root}/CharacterDesigner/SkillPanel.cpp")
+list(REMOVE_ITEM TOOL_SOURCES ${character_panels})
+add_library(CharacterDesignerPanels STATIC ${character_panels})
+target_link_libraries(CharacterDesignerPanels PUBLIC StudioDocuments GearEditor)
+use_toylib_pch(CharacterDesignerPanels)
+
 add_library(StudioTools OBJECT ${TOOL_SOURCES})
 target_include_directories(StudioTools PRIVATE "${CMAKE_SOURCE_DIR}/Studio")
-target_link_libraries(StudioTools PRIVATE StudioDocuments GearEditor)
+target_link_libraries(StudioTools PUBLIC CharacterDesignerPanels)
 use_toylib_pch(StudioTools)
 
 target_link_libraries(${GAME_TARGET} PRIVATE StudioTools StudioDocuments)

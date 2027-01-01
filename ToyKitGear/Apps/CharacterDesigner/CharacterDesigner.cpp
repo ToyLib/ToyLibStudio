@@ -1,4 +1,5 @@
 #include "KitCharacter/Definition/ColliderLimits.h"
+#include "KitCharacter/Combat/Health.h"
 #include "KitCore/DefinitionPaths.h"
 #include "GearUI/Theme.h"
 #include "Camera/CameraManager.h"

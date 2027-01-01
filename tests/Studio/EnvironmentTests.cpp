@@ -122,7 +122,7 @@ void EnvironmentCacheEdits()
     draft.time.hour = 19;
     CHECK(documents.Create("Dusk", draft));
     const auto dusk = paths.Directory(DefinitionPaths::Scenes) / "Field/Environments/Dusk.json";
-    CHECK(documents.Current().Path() == dusk.string());
+    CHECK(fs::path(documents.Current().Path()) == dusk);
     CHECK(documents.OpenPreset("Default") && documents.Current().Settings() == initial && documents.Current().Path().empty());
     CHECK(cache.Select("Dusk") && cache.Current().desc == draft);
     draft.time.hour = 20;
@@ -145,7 +145,7 @@ void EnvironmentCacheEdits()
     CHECK(documents.Current().Settings() == draft);
     const auto defaultFile = DefinitionPaths::EnvironmentPreset("Field", "Default").generic_string();
     CHECK(documents.SaveAs(DefinitionPaths::EnvironmentPreset("Other", "Default").generic_string(), initial, false));
-    CHECK(documents.Current().PresetID() == "Dusk" && documents.Current().Path() == dusk.string());
+    CHECK(documents.Current().PresetID() == "Dusk" && fs::path(documents.Current().Path()) == dusk);
     CHECK(!documents.SaveAs(DefinitionPaths::Flow().generic_string(), initial, true));
     CHECK(!documents.SaveAs(defaultFile.substr(0, defaultFile.size() - 5), initial, true));
     CHECK(documents.Current().PresetID() == "Dusk");

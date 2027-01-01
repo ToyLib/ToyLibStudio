@@ -22,6 +22,9 @@
 #include <fstream>
 #include <filesystem>
 #include "Utils/JsonHelper.h"
+#ifdef _WIN32
+#include <winerror.h>
+#endif
 
 namespace tests {
 namespace {
@@ -631,13 +634,27 @@ void IntegratedWorkspace()
     {
         const auto file = snow / "Phases.json", moved = snow / "Phases.moved";
         fs::rename(file, moved);
-        fs::create_symlink(fs::absolute(moved), file);
+        std::error_code linkError;
+        fs::create_symlink(fs::absolute(moved), file, linkError);
+#ifdef _WIN32
+        // リンク作成権限がない場合も、通常ファイル以外の拒否と復旧を検証する。
+        if (linkError == std::error_code(ERROR_PRIVILEGE_NOT_HELD, std::system_category()))
+        {
+            CHECK(fs::create_directory(file));
+            linkError.clear();
+        }
+#endif
+        if (linkError)
+        {
+            throw fs::filesystem_error("create_symlink", moved, file, linkError);
+        }
+        CHECK(!talk.project.Paths().IsSceneDestination(file, DefinitionPaths::SceneFile::Phases));
         talk.tree.Refresh(talk.phases, talk.project.Paths());
         CHECK(talk.tree.errors.contains(snow) && !talk.tree.saved.contains(snow));
         fs::remove(file);
         fs::rename(moved, file);
         talk.tree.Refresh(talk.phases, talk.project.Paths());
-        CHECK(talk.tree.errors.empty());
+        CHECK(talk.tree.errors.empty() && talk.tree.saved.contains(snow));
     }
     talk.VisitBranch(snow,"MasterEvent");
     CHECK(!visible(ScenarioScope::Unreferenced,"VillageTalk"));

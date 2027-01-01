@@ -937,7 +937,7 @@ if(BUILD_TESTING AND TARGET StarRelayProject)
     endforeach()
     if(TARGET StudioDocuments)
         add_executable(DesignerPreviewSmoke EXCLUDE_FROM_ALL tests/Smoke/DesignerRuntime.cpp)
-        target_link_libraries(DesignerPreviewSmoke PRIVATE StudioDocuments StarRelayProject GearEditor)
+        target_link_libraries(DesignerPreviewSmoke PRIVATE CharacterDesignerPanels StarRelayProject)
         target_include_directories(DesignerPreviewSmoke PRIVATE tests/Common)
         add_dependencies(DesignerPreviewSmoke CopyRuntimeResources)
     endif()
@@ -1011,9 +1011,13 @@ if(BUILD_TESTING)
         target_include_directories(AssetDesignerSmoke PRIVATE tests/Common Studio)
         add_dependencies(AssetDesignerSmoke VulkanShaders CopyRuntimeResources)
 
-        add_executable(GameplaySmoke EXCLUDE_FROM_ALL tests/Smoke/GameplaySmoke.cpp
+        add_executable(GameplaySmoke EXCLUDE_FROM_ALL
+            tests/Smoke/GameplaySmoke.cpp
+            tests/Smoke/GameplayCombat.cpp
+            tests/Smoke/GameplayCharacters.cpp
+            tests/Smoke/GameplayEnvironment.cpp
             tests/Smoke/CharacterWorkflow.cpp)
-        target_link_libraries(GameplaySmoke PRIVATE StarRelayProject OniTaijiProject StudioDocuments GearEditor)
+        target_link_libraries(GameplaySmoke PRIVATE StarRelayProject OniTaijiProject CharacterDesignerPanels)
         target_include_directories(GameplaySmoke PRIVATE tests/Common)
         add_custom_target(CopyFieldSmoke
             COMMAND ${CMAKE_COMMAND} -E copy_directory
