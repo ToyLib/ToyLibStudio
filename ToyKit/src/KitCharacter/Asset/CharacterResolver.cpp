@@ -105,10 +105,7 @@ void CharacterResolver::LoadScripts()
     {
         if (!declaration.inherits)
         {
-            if (!registry.behaviors.emplace(id, declaration.spec).second)
-            {
-                throw std::invalid_argument("Duplicate behavior spec " + id);
-            }
+            registry.RegisterDefinition(id, declaration.spec);
             continue;
         }
         auto it = registry.behaviors.find(id);
@@ -308,7 +305,16 @@ void ValidateCharacterGraph(const CharacterRegistry& registry, const CharacterDe
                 throw std::invalid_argument(row.id + "：" + issue->message);
             }
         }
-        for (const auto& action : spec.requiredActions)
+        const auto resolved = spec.ResolveActions(row.actionBindings);
+        for (const auto& [name, id] : resolved.slots)
+        {
+            const auto it = registry.actions.find(id);
+            if (it != registry.actions.end() && it->second.preset != spec.actionSlots.at(name).preset)
+            {
+                throw std::invalid_argument(row.id + ": incompatible Action " + id + " for slot " + name);
+            }
+        }
+        for (const auto& action : resolved.ids)
         {
             const auto it = registry.actions.find(action);
             if (it == registry.actions.end())

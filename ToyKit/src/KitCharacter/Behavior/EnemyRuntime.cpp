@@ -81,7 +81,7 @@ void CharacterRegistry::CombatActions(const CharacterDesc& data)
         {
             spec.defaults["delay"] = 1.f;
         }
-        behaviors.emplace(id, std::move(spec));
+        RegisterDefinition(id, std::move(spec));
     };
     repeat("ToyKit.Watch", "ToyKit.Alert");
     repeat("ToyKit.Pursue", "ToyKit.Chase");
@@ -89,7 +89,7 @@ void CharacterRegistry::CombatActions(const CharacterDesc& data)
     meleeBehavior.preset = true;
     meleeBehavior.requiredActions = {"ToyKit.Chase", "ToyKit.Melee", "ToyKit.Observe"};
     meleeBehavior.create = [](const auto&) { return std::make_unique<BasicMelee>(); };
-    behaviors.emplace("ToyKit.BasicMelee", std::move(meleeBehavior));
+    RegisterDefinition("ToyKit.BasicMelee", std::move(meleeBehavior));
     conditions.emplace("ToyKit.InMeleeRange", [](const Observation& o) {
         return ValidActionTarget(o.target) && GetDistanceXZ(o.body, o.target->GetPosition()) <= o.meleeReach;
     });

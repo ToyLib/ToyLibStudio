@@ -32,6 +32,8 @@ struct CompanionDesc
 
 using BehaviorArgs = std::map<std::string, float>;
 
+using ActionBindings = std::map<std::string, std::string>;
+
 struct StateDefinition
 {
     bool operator==(const StateDefinition&) const = default;
@@ -41,6 +43,7 @@ struct StateDefinition
     BehaviorArgs parameters;
     std::string implementation{"C++"};
     std::string parameterSchema{}; // Empty means use the assigned Behavior's declaration.
+    ActionBindings actionBindings{};
 };
 
 struct AgentSettings

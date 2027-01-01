@@ -6,6 +6,7 @@
 #include "PresetBehaviors.h"
 #include "Utils/JsonHelper.h"
 #include "../../CharacterProfile.h"
+#include "../../JsonKeys.h"
 #include <fstream>
 
 namespace toy::kit::runtime {
@@ -14,6 +15,21 @@ using Json = nlohmann::json;
 
 void ReadFields(const Json& json, CharacterRegistry::BehaviorSpec& spec)
 {
+    if (json.contains("actionSlots"))
+    {
+        const auto& slots = json.at("actionSlots").get_ref<const Json::object_t&>();
+        for (const auto& [name, field] : slots)
+        {
+            toy::kit::detail::CheckKeys(field, {"label", "preset", "default", "required"});
+            CharacterRegistry::ActionSlot slot{field.at("label"), field.at("preset"),
+                                               field.value("default", ""), field.value("required", true)};
+            if (name.empty() || slot.label.empty() || slot.preset.empty() || (slot.required && slot.defaultId.empty()))
+            {
+                throw std::invalid_argument("Invalid Action slot: " + name);
+            }
+            spec.actionSlots.emplace(name, std::move(slot));
+        }
+    }
     spec.description = json.value("description", "");
     if (!json.contains("fields"))
     {
@@ -70,6 +86,11 @@ BehaviorDeclaration DecodeDeclaration(const Json& json)
 Json BehaviorFields(const std::string& id, const CharacterRegistry::BehaviorSpec& spec)
 {
     Json data{{"id", id}, {"requiredActions", spec.requiredActions}, {"defaults", spec.defaults}};
+    for (const auto& [name, slot] : spec.actionSlots)
+    {
+        data["actionSlots"][name] = {{"label", slot.label}, {"preset", slot.preset},
+                                     {"default", slot.defaultId}, {"required", slot.required}};
+    }
     if (!spec.description.empty())
     {
         data["description"] = spec.description;
@@ -292,7 +313,7 @@ CatalogResult ReadBehaviorCatalog(CharacterRegistry& registry, const DefinitionP
                     throw std::invalid_argument("Invalid Behavior script: " + id);
                 }
                 ReadFields(b, spec);
-                copy.behaviors.emplace(id, std::move(spec));
+                copy.RegisterDefinition(id, std::move(spec));
             }
         }
         for (const auto& id : json.at("conditions"))

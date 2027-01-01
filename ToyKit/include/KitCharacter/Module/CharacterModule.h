@@ -156,6 +156,12 @@ public:
             return *this;
         }
 
+        Row& BindAction(std::string slot, std::string action)
+        {
+            graph.states[index].actionBindings[std::move(slot)] = std::move(action);
+            return *this;
+        }
+
         Row& Parameters(character::BehaviorArgs values, std::string schema = {})
         {
             graph.states[index].parameters = std::move(values);
@@ -330,12 +336,7 @@ protected:
         {
             runtime::CharacterRegistry::BehaviorSpec spec;
             BehaviorBinding{spec}.Lua(std::move(script));
-            auto [it, added] = registry.behaviors.emplace(id, std::move(spec));
-            if (!added)
-            {
-                throw std::invalid_argument("Duplicate Behavior " + id);
-            }
-            return {it->second};
+            return {registry.RegisterDefinition(id, std::move(spec))};
         }
     };
 

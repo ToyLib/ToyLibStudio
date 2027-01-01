@@ -28,6 +28,21 @@ struct CharacterRegistry
         std::string label, unit;
         float min, max, step;
     };
+    struct ActionSlot
+    {
+        std::string label;
+        std::string preset;
+        std::string defaultId;
+        bool required{true};
+        bool operator==(const ActionSlot&) const = default;
+    };
+
+    struct ResolvedActions
+    {
+        character::ActionBindings slots;
+        std::vector<std::string> ids;
+    };
+
     struct BehaviorSpec
     {
         std::vector<std::string> requiredActions;
@@ -48,6 +63,9 @@ struct CharacterRegistry
         };
         LibraryInfo library{};
 
+        std::map<std::string, ActionSlot> actionSlots{};
+        ResolvedActions ResolveActions(const character::ActionBindings& overrides = {}) const;
+
         struct Issue { std::string key, message; };
         character::BehaviorArgs Resolve(const character::BehaviorArgs& overrides) const;
         std::optional<Issue> ParameterIssue(const character::BehaviorArgs& overrides) const;
@@ -65,14 +83,12 @@ struct CharacterRegistry
     std::map<std::string, std::string> presets; // プリセット名から標準の割り当て先を検索する。
 
     void RegisterBindings(const CharacterDesc& data);
+    BehaviorSpec& RegisterDefinition(const std::string& id, BehaviorSpec spec);
     template<class T>
     void RegisterBehavior(const std::string& id, std::vector<std::string> required)
     {
         BehaviorSpec spec{std::move(required), [](const auto&) { return std::make_unique<T>(); }};
-        if (id.empty() || !behaviors.emplace(id, std::move(spec)).second)
-        {
-            throw std::invalid_argument("Invalid or duplicate Behavior " + id);
-        }
+        RegisterDefinition(id, std::move(spec));
     }
     // 個体ごとのサービスはグラフの生成時にだけ接続し、カタログ作成時には接続しない。
     struct Resident

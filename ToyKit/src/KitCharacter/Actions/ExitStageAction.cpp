@@ -74,7 +74,7 @@ void RegisterExitStage(CharacterRegistry& registry, const CharacterDesc& data)
         behavior.defaults[p.key] = defaults.*p.member;
         behavior.fields[p.key] = {p.label, "", p.min, p.max, .01f};
     }
-    registry.behaviors.emplace("ToyKit.ExitStage", std::move(behavior));
+    registry.RegisterDefinition("ToyKit.ExitStage", std::move(behavior));
 }
 
 } // namespace toy::kit::runtime

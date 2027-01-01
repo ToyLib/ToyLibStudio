@@ -65,6 +65,22 @@ bool InstallModules(const std::string& game, CharacterRegistry& registry)
 
 }
 
+CharacterRegistry::BehaviorSpec& CharacterRegistry::RegisterDefinition(const std::string& id, BehaviorSpec spec)
+{
+    if (id.empty() || behaviors.contains(id))
+    {
+        throw std::invalid_argument("Invalid or duplicate Behavior " + id);
+    }
+    for (const auto& [name, slot] : spec.actionSlots)
+    {
+        if (name.empty() || slot.label.empty() || slot.preset.empty() || (slot.required && slot.defaultId.empty()))
+        {
+            throw std::invalid_argument(id + ": invalid Action slot " + name);
+        }
+    }
+    return behaviors.emplace(id, std::move(spec)).first->second;
+}
+
 void CharacterRegistry::RegisterStandard(ActionSpec spec)
 {
     spec.preset = spec.id;
@@ -171,12 +187,12 @@ void CharacterRegistry::Standard(const CharacterDesc& data)
         BehaviorSpec control{{"ToyKit.Move", "ToyKit.Jump", "ToyKit.SelectTarget", "ToyKit.LockTarget", "ToyKit.ReleaseTarget"},
                              [](const auto&) { return std::make_unique<PlayerControl>(); }};
         control.preset = true;
-        behaviors.emplace("ToyKit.PlayerControl", std::move(control));
+        RegisterDefinition("ToyKit.PlayerControl", std::move(control));
     }
     conditions.emplace("ToyKit.Defeated", [](const Observation& o) { return o.body.IsDefeated(); });
     conditions.emplace("ToyKit.Dialogue", [](const Observation& o) { return o.dialogue; });
     conditions.emplace("ToyKit.DialogueEnded", [](const Observation& o) { return !o.dialogue; });
-    behaviors.emplace("ToyKit.Inactive", BehaviorSpec{{}, [](const auto&) { return std::make_unique<Behavior>(); }});
+    RegisterDefinition("ToyKit.Inactive", BehaviorSpec{{}, [](const auto&) { return std::make_unique<Behavior>(); }});
     conditions.emplace("ToyKit.AfterDelay", [](const Observation& info) { return info.elapsed >= info.delay; });
     RegisterBindings(data);
     // 待機状態への入場時と、中断していた待機状態への復帰時に Idle を要求する。
@@ -190,11 +206,11 @@ void CharacterRegistry::Standard(const CharacterDesc& data)
             }
         }
     };
-    behaviors.emplace("ToyKit.Idle", CharacterRegistry::BehaviorSpec{{"ToyKit.Idle"}, [](const auto&) {
+    RegisterDefinition("ToyKit.Idle", CharacterRegistry::BehaviorSpec{{"ToyKit.Idle"}, [](const auto&) {
         return std::make_unique<IdleBehavior>();
     }, {}, {{"delay", 3.f}}});
     // 巡回経路のある個体だけを歩かせ、未設定の個体は待機させる。
-    behaviors.emplace("ToyKit.Patrol", BehaviorSpec{{"ToyKit.Idle", "ToyKit.Patrol"},
+    RegisterDefinition("ToyKit.Patrol", BehaviorSpec{{"ToyKit.Idle", "ToyKit.Patrol"},
                                                      NativePreset("ToyKit.Preset.Patrol")});
     for (const auto* id : {"ToyKit.Idle", "ToyKit.Inactive", "ToyKit.Patrol"})
     {
@@ -493,6 +509,46 @@ CharacterRegistry::BehaviorSpec::ParameterIssue(const character::BehaviorArgs& o
     return {};
 }
 
+CharacterRegistry::ResolvedActions CharacterRegistry::BehaviorSpec::ResolveActions(
+    const character::ActionBindings& overrides) const
+{
+    ResolvedActions result;
+    const auto add = [&](const std::string& id)
+    {
+        if (std::ranges::find(result.ids, id) == result.ids.end())
+        {
+            result.ids.push_back(id);
+        }
+    };
+    for (const auto& id : requiredActions)
+    {
+        add(id);
+    }
+    for (const auto& [name, id] : overrides)
+    {
+        if (!actionSlots.contains(name))
+        {
+            throw std::invalid_argument("Unknown Action slot: " + name);
+        }
+    }
+    for (const auto& [name, slot] : actionSlots)
+    {
+        const auto it = overrides.find(name);
+        const auto& id = it == overrides.end() ? slot.defaultId : it->second;
+        if (id.empty())
+        {
+            if (slot.required)
+            {
+                throw std::invalid_argument("Missing required Action slot: " + name);
+            }
+            continue;
+        }
+        result.slots.emplace(name, id);
+        add(id);
+    }
+    return result;
+}
+
 CharacterRegistry::ActionUsers CharacterRegistry::CollectActionUsers(const StateGraph& d) const
 {
     ActionUsers result;
@@ -503,7 +559,7 @@ CharacterRegistry::ActionUsers CharacterRegistry::CollectActionUsers(const State
         {
             continue; // Incomplete drafts are diagnosed by ValidateCharacterGraph.
         }
-        for (const auto& id : it->second.requiredActions)
+        for (const auto& id : it->second.ResolveActions(row.actionBindings).ids)
         {
             auto& users = result[id];
             if (users.empty() || users.back() != row.id)

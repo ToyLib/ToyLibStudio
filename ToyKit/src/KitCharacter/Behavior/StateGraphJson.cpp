@@ -42,9 +42,9 @@ static StateGraph DecodeDefinition(const Json& root, const std::string& expected
     d.initial = root.at("initial");
     for (const auto& r : root.at("states").get_ref<const Json::array_t&>())
     {
-        toy::kit::detail::CheckKeys(r, {"id", "behavior", "implementation", "parameterSchema", "parameters"});
+        toy::kit::detail::CheckKeys(r, {"id", "behavior", "implementation", "parameterSchema", "parameters", "actionBindings"});
         d.states.push_back({r.at("id"), r.at("behavior"), {}, r.value("parameters", character::BehaviorArgs{}), r.value("implementation", "C++"),
-                            r.value("parameterSchema", "")});
+                            r.value("parameterSchema", ""), r.value("actionBindings", character::ActionBindings{})});
     }
     for (const auto& r : root.at("transitions").get_ref<const Json::array_t&>())
     {
@@ -92,6 +92,10 @@ std::string DefinitionJson(const StateGraph& d)
     for (const auto& row : d.states)
     {
         Json s{{"id", row.id}, {"behavior", row.behavior}, {"implementation", row.implementation}};
+        if (!row.actionBindings.empty())
+        {
+            s["actionBindings"] = row.actionBindings;
+        }
         if (!row.parameterSchema.empty())
         {
             s["parameterSchema"] = row.parameterSchema;
@@ -143,6 +147,10 @@ std::string BehaviorOverrides(const StateGraph& original, const StateGraph& edit
         if (base.implementation != it->implementation)
         {
             row["implementation"] = it->implementation;
+        }
+        if (base.actionBindings != it->actionBindings)
+        {
+            row["actionBindings"] = it->actionBindings;
         }
         if (base.parameterSchema != it->parameterSchema)
         {
@@ -213,6 +221,10 @@ StateGraph ApplyOverrides(const StateGraph& original, const std::filesystem::pat
             else if (key == "implementation")
             {
                 value.get_to(row->implementation);
+            }
+            else if (key == "actionBindings" && value.is_object())
+            {
+                row->actionBindings = value.get<character::ActionBindings>();
             }
             else if (key == "parameterSchema")
             {

@@ -188,6 +188,26 @@ int main()
         }
         graph = original;
         graph.states.front().parameters.clear();
+        graph.states.front().actionBindings = {{"attack", "Probe.Go"}, {"optional", ""}};
+        CHECK(ParseDefinition(DefinitionJson(graph), graph.id).states == graph.states);
+        CharacterRegistry::BehaviorSpec spec;
+        spec.actionSlots["attack"] = {"攻撃", "Melee", "ToyKit.Melee"};
+        spec.actionSlots["optional"] = {"任意", "Melee", "ToyKit.Melee", false};
+        CHECK(spec.ResolveActions().ids == std::vector<std::string>{"ToyKit.Melee"});
+        const auto resolved = spec.ResolveActions(graph.states.front().actionBindings);
+        CHECK(resolved.ids == std::vector<std::string>{"Probe.Go"});
+        CHECK(!resolved.slots.contains("optional"));
+        for (const auto* key : {"unknown", "attack"})
+        {
+            try
+            {
+                spec.ResolveActions({{key, ""}});
+                CHECK(false);
+            }
+            catch (const std::invalid_argument&)
+            {
+            }
+        }
         graph.states.front().implementation = "Lua";
         std::ofstream(path) << BehaviorOverrides(original, graph);
         cache.Clear();
