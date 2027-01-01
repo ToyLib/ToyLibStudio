@@ -4800,6 +4800,7 @@ void CheckPhasedPickup(toy::Application& app)
 
 struct Room : IScene
 {
+    using IScene::SetHudLayout;
     using IScene::GetEventBus;
     int arrivals = 0;
     void ConfigureRuntime(runtime::CharacterRegistry& registry) override
@@ -4941,6 +4942,15 @@ void CheckSoftShadow(toy::Actor& owner, std::string_view caption)
 void CheckStudioHud(Room& room)
 {
     auto& hud = room.Hud();
+    const auto original = hud.Layout();
+    HudLayoutDesc invalid{"Room", StandardHud::Slots()};
+    invalid.nameBoards.styles["Missing"].font = "Font/DoesNotExist.ttf";
+    invalid.nameBoards.defaultStyle = "Missing";
+    invalid.nameBoards.distance = {42, 5};
+    room.SetHudLayout(invalid);
+    CHECK(!room.ReloadDefinitions(SceneReloadScope::Hud));
+    CHECK(hud.Layout() == original && room.GetActorHud().Distance().maxDistance == 0);
+    room.SetHudLayout({"Room", StandardHud::Slots()});
     const toy::UIRect root{Vector2::Zero, Vector2(1280,720)};
     // 枠だけの Text と標準部品を、直接指定と保存後の両方で生成する。
     HudLayoutDesc simple{"Minimal", {
@@ -5044,9 +5054,10 @@ void CheckStudioHud(Room& room)
     CHECK(!hud.Panel("Info") && !hud.Gauge("Energy"));
 
     auto& actors = room.GetActorHud();
-    const auto boss = actors.BindHealth("BossHP", []
+    std::optional<CharacterStatus> bossStatus = CharacterStatus{30, 60, false, true};
+    const auto boss = actors.BindHealth("BossHP", [&bossStatus]
     {
-        return CharacterStatus{30, 60, false, true};
+        return bossStatus;
     }, {});
     hud.BindGauge("PlayerHP", [](HudGauge& gauge, const Vector3& normal) {
         CHECK(normal == Vector3(.25f,.85f,.35f));
@@ -5059,6 +5070,15 @@ void CheckStudioHud(Room& room)
         CHECK(hud.Gauge("PlayerHP") && hud.Gauge("PlayerHP")->Ratio() == .3f);
         CHECK(hud.Gauge("PlayerMP") && hud.Gauge("MagicCooldown"));
         CHECK(hud.Gauge("BossHP")->IsVisible() && hud.Gauge("BossHP")->Ratio() == .5f);
+        bossStatus.reset();
+        hud.UpdateValues();
+        hud.UpdateVisibility();
+        CHECK(!hud.Gauge("BossHP")->IsVisible());
+        bossStatus = CharacterStatus{15, 60, false, true};
+        hud.UpdateValues();
+        hud.UpdateVisibility();
+        CHECK(hud.Gauge("BossHP")->IsVisible() && hud.Gauge("BossHP")->Ratio() == .25f);
+        bossStatus->hp = 30;
         actors.SetNameBoardsVisible(false);
         hud.UpdateVisibility();
         CHECK(hud.Gauge("BossHP")->IsVisible());

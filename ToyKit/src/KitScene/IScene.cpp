@@ -462,16 +462,8 @@ void IScene::InitScene(const SceneDefinitionResolver& resolver)
     mHud.SetWidgetFactory([this] { return CreateActor<Actor>(); });
     mHud.syncNameBoards = [this](const HudNameBoards& boards)
     {
-        // 設定を置換する前に全書体を検査し、再読込失敗時も元の表示を維持する。
-        auto* assets = mApp->GetAssetManager();
-        for (const auto& [id, style] : boards.styles)
-        {
-            const auto [mount, path] = assets->SplitPath(style.font);
-            if (!assets->GetFont(mount, path, style.fontSize))
-            {
-                throw std::runtime_error("Cannot load name board font: " + style.font);
-            }
-        }
+        // Designer から直接プレビューする場合も適用前に検査する。
+        ValidateNameBoardFonts(boards);
         mActorHud.SetNameBoards(boards, mSceneID);
     };
     mHud.syncStandardHud = [this](const HudLayoutDesc& hud) { SyncStandardHud(hud); };

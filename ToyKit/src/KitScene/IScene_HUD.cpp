@@ -97,6 +97,19 @@ void IScene::SetHudLayout(HudLayoutDesc layout)
     mCodeHud = std::move(layout);
 }
 
+void IScene::ValidateNameBoardFonts(const HudNameBoards& boards) const
+{
+    auto* assets = mApp->GetAssetManager();
+    for (const auto& [id, style] : boards.styles)
+    {
+        const auto [mount, path] = assets->SplitPath(style.font);
+        if (!assets->GetFont(mount, path, style.fontSize))
+        {
+            throw std::runtime_error("Cannot load name board font: " + style.font);
+        }
+    }
+}
+
 bool IScene::ApplyHud(const SceneDefinitionResolver& resolver)
 {
     SceneDiagnostics report{Paths()};
@@ -115,14 +128,11 @@ bool IScene::ApplyHud(const SceneDefinitionResolver& resolver)
     {
         return false;
     }
-    try { LoadMenus(mMenuRoots, &*layout); }
-    catch (const std::exception& e)
-    {
-        toy::LogWarn("[Scene] HUD menus: %s", e.what());
-        return false;
-    }
     try
     {
+        // メニューを差し替える前にフォントを読み込む。以降は AssetManager のキャッシュを使う。
+        ValidateNameBoardFonts(layout->nameBoards);
+        LoadMenus(mMenuRoots, &*layout);
         mHud.SetLayout(std::move(*layout), GetUIRootRect(mApp->GetRenderer()));
     }
     catch (const std::exception& error)

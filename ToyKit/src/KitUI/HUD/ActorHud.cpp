@@ -197,13 +197,17 @@ ActorHud::Id ActorHud::BindHealth(std::string slot, Reader read, HudBindings::Vi
         Remove(it->second.id);
     }
     const auto id = ++mNext;
-    const auto registration = mBindings.BindGauge(slot, [this, read = std::move(read), caption = std::move(caption)](HudGauge& gauge, const Vector3&)
-    {
-        ApplyHealth(gauge, read(), caption);
-    }, [this, id, visible = std::move(visible)]
-    {
-        return IsVisible(id) && (!visible || visible());
-    });
+    // 値更新と可視性判定で同じ読取結果を使い、対象が失効したら前回の HP を隠す。
+    const auto available = std::make_shared<bool>(false);
+    const auto registration = mBindings.BindGauge(slot,
+        [this, available, read = std::move(read), caption = std::move(caption)](HudGauge& gauge, const Vector3&)
+        {
+            *available = ApplyHealth(gauge, read(), caption);
+        },
+        [this, id, available, visible = std::move(visible)]
+        {
+            return *available && IsVisible(id) && (!visible || visible());
+        });
     mSlots.emplace(std::move(slot), Slot{id, registration});
     mVisibility.emplace(id, true);
     return id;
