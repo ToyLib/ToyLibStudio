@@ -172,6 +172,30 @@ ctx -- receiver
     const auto& ninja = oni.characters.at("Ninja");
     auto kitResolver = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), ninja);
     auto& kit = kitResolver.registry;
+
+    // 実装言語と無関係に、標準設定で装備する技の集合を固定する。
+    const std::map<std::string, std::vector<std::string>> defaultsByBehavior{
+        {"ToyKit.Preset.AdaptiveMelee", {"ToyKit.Chase", "ToyKit.Melee", "ToyKit.Observe", "ToyKit.Retreat", "ToyKit.Strafe"}},
+        {"ToyKit.Preset.AerialFollow", {"ToyKit.FollowLeader", "ToyKit.Idle", "ToyKit.Land", "ToyKit.PlayMotion", "ToyKit.TakeOff"}},
+        {"ToyKit.Preset.Dialogue", {"ToyKit.FaceTarget", "ToyKit.Idle", "ToyKit.PlayMotion"}},
+        {"ToyKit.Preset.FollowLeader", {"ToyKit.FollowLeader", "ToyKit.Idle"}},
+        {"ToyKit.Preset.Idle", {"ToyKit.Idle"}},
+        {"ToyKit.Preset.RangedAndMelee", {"ToyKit.AdjustDistance", "ToyKit.Aim", "ToyKit.BeginAim", "ToyKit.Chase", "ToyKit.EndAim", "ToyKit.Melee", "ToyKit.Observe", "ToyKit.ProjectileAttack", "ToyKit.Retreat", "ToyKit.SeekShotPath", "ToyKit.Strafe", "ToyKit.WaitForShot"}},
+        {"ToyKit.Preset.ReturnHome", {"ToyKit.ReturnHome"}},
+        {"ToyKit.Preset.RushAndMelee", {"ToyKit.Chase", "ToyKit.Melee", "ToyKit.Observe", "ToyKit.Rush", "ToyKit.Strafe"}},
+        {"ToyKit.Preset.Wander", {"ToyKit.Idle", "ToyKit.WalkToOffset"}},
+    };
+    for (const auto& [id, expected] : defaultsByBehavior)
+    {
+        rt::StateGraph graph{"Test", "Trial", {{"Trial", id, {}, {}}}, {}};
+        const auto users = kit.CollectActionUsers(graph);
+        CHECK(users.size() == expected.size());
+        for (const auto& action : expected)
+        {
+            CHECK(users.contains(action));
+        }
+    }
+
     {
         const auto follow = kitResolver.ResolveScript(kit.behaviors.at("ToyKit.Preset.FollowLeader"));
         const auto utilities = follow.modules->sources.at("ToyKit.Utilities.Distance").source;
