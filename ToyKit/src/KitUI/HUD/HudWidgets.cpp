@@ -202,29 +202,36 @@ void HudBindings::BindText(std::string id, std::function<std::string()> text)
     });
 }
 
-void HudBindings::BindGauge(std::string id, GaugeUpdate update)
+HudBindings::GaugeId HudBindings::BindGauge(std::string id, GaugeUpdate update, Visible visible)
 {
     CheckBindingId(id);
+    const auto registration = ++mNextGauge;
     values.insert_or_assign(std::move(id), ValueBinding{HudSlotType::Gauge,
-        [update = std::move(update)](const Widget& w) { update(*w.gauge, w.color); }});
+        [update = std::move(update)](const Widget& w)
+        {
+            update(*w.gauge, w.color);
+        }, registration, std::move(visible)});
+    return registration;
 }
 
-void HudBindings::BindGauge(std::string id, std::function<float()> ratio)
+HudBindings::GaugeId HudBindings::BindGauge(std::string id, std::function<float()> ratio)
 {
-    BindGauge(std::move(id), [ratio = std::move(ratio)](HudGauge& gauge, const Vector3&) {
+    return BindGauge(std::move(id), [ratio = std::move(ratio)](HudGauge& gauge, const Vector3&)
+    {
         gauge.SetRatio(ratio());
     });
 }
 
-void HudBindings::UnbindGauge(const std::string& id)
+bool HudBindings::UnbindGauge(const std::string& id, GaugeId registration)
 {
-    CheckBindingId(id);
     const auto it = values.find(id);
-    if (it != values.end() && it->second.type == HudSlotType::Gauge)
+    if (!registration || it == values.end() || it->second.registration != registration)
     {
-        values.erase(it);
+        return false;
     }
-    ShowGaugeWhen(id, [] { return false; });
+    // 空の登録は値を供給しない。次の BindGauge で非表示も含めて置換する。
+    it->second = ValueBinding{HudSlotType::Gauge, {}};
+    return true;
 }
 
 void HudBindings::UpdateValues()
@@ -239,7 +246,11 @@ void HudBindings::UpdateValues()
         // 既存のシーンが明示的に登録した値を優先し、未登録の部品は HUD 定義から読む。
         if (auto it = values.find(id); it != values.end() && w.type == it->second.type)
         {
-            w.available = true;
+            w.available = bool(it->second.update);
+            if (!w.available)
+            {
+                continue;
+            }
             it->second.update(w);
         }
         else if (w.source && w.gauge)
@@ -412,6 +423,14 @@ void HudBindings::SyncWidgets()
                         if (!widgets.at(id).available)
                         {
                             return false;
+                        }
+                        if (auto value = values.find(id); value != values.end() && value->second.type == HudSlotType::Gauge)
+                        {
+                            const auto& binding = value->second;
+                            if (!binding.update || (binding.visible && !binding.visible()))
+                            {
+                                return false;
+                            }
                         }
                         const auto it = gaugeConditions.find(id);
                         return it == gaugeConditions.end() || !it->second || it->second();

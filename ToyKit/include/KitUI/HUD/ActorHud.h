@@ -41,7 +41,12 @@ private:
     bool mVisible{true};
     std::map<Id, bool> mVisibility;
     std::map<Id, ActorHandle> mBoards;
-    std::map<std::string, Id> mSlots;
+    struct Slot
+    {
+        Id id{};
+        HudBindings::GaugeId registration{};
+    };
+    std::map<std::string, Slot> mSlots;
 };
 
 } // namespace toy::kit

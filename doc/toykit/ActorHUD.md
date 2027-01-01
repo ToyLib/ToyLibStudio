@@ -106,8 +106,8 @@ void DefineUI() override
 ```
 
 - 読み取り関数は表示条件に関係なく呼ばれるため毎回対象を確認する。値がない場合は直前の値を更新しない。対象不在時に隠す条件も指定する。最後の書式関数を省略すると「12/20」になる。作品固有の文言は [羅刹丸の例](../../Game/OniTaiji/src/Field/OnigashimaScene.cpp) を参照。
-- Track と BindHealth の戻り値は表示単位の ID。同一スロットへの再登録で古い ID は失効する。Remove(id) は名札を破棄、または HudBindings::UnbindGauge で値と条件を解除しスロットを隠す。再利用には BindHealth を使う。スロットごとに値の登録元を一つにする。
-- SetVisible(id, false) で個別に停止し、SetAllVisible(false) で全体を停止する。true で再開しても個別の指定は保たれる。IsVisible は登録とこの二つの指定だけを示す。距離、親パネル、Scene 条件を含む最終描画判定は各部品が行う。
+- Track と BindHealth の戻り値は表示単位の ID。同一スロットへの再登録で古い ID は失効する。Remove(id) は名札を破棄、または HudBindings::UnbindGauge で値と条件を解除しスロットを隠す。BindGauge の戻り値は HudBindings 内の登録番号。UnbindGauge(slot, registration) は最新の登録と一致するときだけ解除する。後から直接 BindGauge した値は古い ActorHud の Remove や Clear で消えない。再登録で解除時の非表示も解ける。
+- SetVisible(id, false) で個別に停止し、SetAllVisible(false) で全体を停止する。true で再開しても個別の指定は保たれる。IsVisible は登録とこの二つの指定だけを示す。距離、親パネル、Scene 条件を含む最終描画判定は各部品が行う。ShowGaugeWhen はスロット全体の条件で、BindHealth の条件と論理積で適用する。カットシーンの制限だけを解除するときは ShowGaugeWhen(slot, {}) を使う。
 - PlayerHP は既存のデータソースから ApplyHealth を使う。個別 ID は発行せず、個別条件は Hud().ShowGaugeWhen で指定する。全体停止は次の値更新時に反映する。MP とクールダウンは対象外。HUD データの形式、既存のフォントや色設定、ToyLib の両描画バックエンドに変更はない。
 
 ### 回帰検証（P6）

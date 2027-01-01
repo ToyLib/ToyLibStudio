@@ -4976,9 +4976,29 @@ void CheckStudioHud(Room& room)
         CHECK(!hud.Gauge("BossHP")->IsVisible());
         actors.SetAllVisible(true);
     }
-    actors.Remove(boss);
+    hud.ShowGaugeWhen("BossHP", [] { return true; });
+    actors.SetVisible(boss, false);
     hud.UpdateVisibility();
     CHECK(!hud.Gauge("BossHP")->IsVisible());
+    actors.SetVisible(boss, true);
+    hud.ShowGaugeWhen("BossHP", [] { return false; });
+    hud.UpdateVisibility();
+    CHECK(!hud.Gauge("BossHP")->IsVisible());
+    hud.ShowGaugeWhen("BossHP", {});
+    const auto replacement = hud.BindGauge("BossHP", [] { return .25f; });
+    actors.Remove(boss);
+    hud.UpdateValues();
+    hud.UpdateVisibility();
+    CHECK(hud.Gauge("BossHP")->IsVisible() && hud.Gauge("BossHP")->Ratio() == .25f);
+    CHECK(hud.UnbindGauge("BossHP", replacement));
+    hud.UpdateValues();
+    hud.UpdateVisibility();
+    CHECK(!hud.Gauge("BossHP")->IsVisible());
+    hud.BindGauge("BossHP", [] { return .75f; });
+    CHECK(!hud.UnbindGauge("BossHP", replacement));
+    hud.UpdateValues();
+    hud.UpdateVisibility();
+    CHECK(hud.Gauge("BossHP")->IsVisible() && hud.Gauge("BossHP")->Ratio() == .75f);
 }
 
 void CheckMenus(toy::Application& app)

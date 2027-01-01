@@ -48,10 +48,12 @@ public:
     // 再読込でも評価されるため、加点やタイマー更新はシーンの Update で済ませておく。
     void BindText(std::string id, TextUpdate update);
     void BindText(std::string id, std::function<std::string()> text);
-    void BindGauge(std::string id, GaugeUpdate update);
-    void BindGauge(std::string id, std::function<float()> ratio);
-    // 手動の値と条件を解除し、再登録まで専用スロットを隠す。
-    void UnbindGauge(const std::string& id);
+    // 登録に付随する条件と ShowGaugeWhen のスロット条件は両方を評価する。
+    using GaugeId = uint64_t;
+    GaugeId BindGauge(std::string id, GaugeUpdate update, Visible visible = {});
+    GaugeId BindGauge(std::string id, std::function<float()> ratio);
+    // 登録が同じ場合だけ解除し、再登録まで専用スロットを隠す。
+    bool UnbindGauge(const std::string& id, GaugeId registration);
     void UpdateValues();
     void ShowGaugeWhen(std::string id, Visible condition)
     { CheckBindingId(id); gaugeConditions.insert_or_assign(std::move(id), std::move(condition)); }
@@ -131,7 +133,10 @@ private:
     {
         HudSlotType type;
         std::function<void(const Widget&)> update;
+        GaugeId registration{};
+        Visible visible;
     };
+    GaugeId mNextGauge{};
     std::map<std::string, ValueBinding> values;
     std::map<std::string, Visible> gaugeConditions;
     std::map<std::string, std::function<bool(TextSpriteComponent&)>> textConditions;

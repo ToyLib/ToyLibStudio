@@ -141,18 +141,17 @@ ActorHud::Id ActorHud::BindHealth(std::string slot, Reader read, HudBindings::Vi
 {
     if (auto it = mSlots.find(slot); it != mSlots.end())
     {
-        Remove(it->second);
+        Remove(it->second.id);
     }
     const auto id = ++mNext;
-    mBindings.BindGauge(slot, [this, read = std::move(read), caption = std::move(caption)](HudGauge& gauge, const Vector3&)
+    const auto registration = mBindings.BindGauge(slot, [this, read = std::move(read), caption = std::move(caption)](HudGauge& gauge, const Vector3&)
     {
         ApplyHealth(gauge, read(), caption);
-    });
-    mBindings.ShowGaugeWhen(slot, [this, id, visible = std::move(visible)]
+    }, [this, id, visible = std::move(visible)]
     {
         return IsVisible(id) && (!visible || visible());
     });
-    mSlots.emplace(std::move(slot), id);
+    mSlots.emplace(std::move(slot), Slot{id, registration});
     mVisibility.emplace(id, true);
     return id;
 }
@@ -250,9 +249,9 @@ void ActorHud::Remove(Id id)
     }
     for (auto it = mSlots.begin(); it != mSlots.end(); ++it)
     {
-        if (it->second == id)
+        if (it->second.id == id)
         {
-            mBindings.UnbindGauge(it->first);
+            mBindings.UnbindGauge(it->first, it->second.registration);
             mSlots.erase(it);
             return;
         }

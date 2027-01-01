@@ -72,6 +72,8 @@ Hud().BindGauge("PlayerHP", [this](toy::kit::HudGauge& gauge, const Vector3& nor
 });
 ```
 
+`BindGauge` の戻り値を保存し、`Hud().UnbindGauge(id, registration)` でその登録だけを解除できる。別の登録に置き換わっていたら false を返す。`ShowGaugeWhen` の条件は独立して再登録後も有効で、解除には `ShowGaugeWhen(id, {})` を使う。
+
 コールバックはシーン終了時に解除される。シーンの寿命より短い変数を参照でキャプチャしない。同じ ID を再登録すると最後の設定を使う。ポーズ直前に表示を確定するときは `Hud().UpdateValues()` を呼ぶ。
 
 `Hud().Text(id)`、`Hud().Panel(id)`、`Hud().Gauge(id)` は指定した型と ID の自動生成部品がなければ `nullptr` を返す。
