@@ -32,13 +32,16 @@
 ---| "ToyKit.Guard" # 正面の攻撃を防ぐ
 ---| "ToyKit.Hover" # 滞空しながら対象へ向き直る
 ---| "ToyKit.Idle" # 待機モーションを再生する
+---| "ToyKit.Interact" # 操作可能な最寄りの対象を調べる
 ---| "ToyKit.Jump" # ジャンプする
 ---| "ToyKit.Land" # 足元の支持面まで降下する
 ---| "ToyKit.LockTarget" # 候補から対象をロックする
 ---| "ToyKit.Melee" # 割り当てた攻撃モーションで近接攻撃する
 ---| "ToyKit.Move" # 入力で移動する
 ---| "ToyKit.MoveTo" # 指定したワールド座標の到着半径まで歩く
+---| "ToyKit.MoveToTarget" # 移動する対象の停止距離まで歩く
 ---| "ToyKit.Observe" # 対象に向き直り様子を見る
+---| "ToyKit.Orbit" # 対象の周りを指定時間だけ移動する
 ---| "ToyKit.Patrol" # 配置した経路を巡回する
 ---| "ToyKit.PlayMotion" # Animation で割り当てたキーを単発またはループ再生する
 ---| "ToyKit.ProjectileAttack" # 攻撃モーションに合わせて対象へ投射物を発射する
@@ -52,6 +55,7 @@
 ---| "ToyKit.SetLight" # 指定したキャラクターライトを点灯・消灯する
 ---| "ToyKit.Strafe" # 対象の周りを横移動する (x の符号が左右)
 ---| "ToyKit.TakeOff" # 地表から指定高度へ上昇する
+---| "ToyKit.Wait" # 指定秒数だけ待つ
 ---| "ToyKit.WaitForShot" # 再使用待ちまたは着地硬直中に対象を向く
 ---| "ToyKit.WalkToOffset" # 配置位置からの相対座標へ歩く (Tick)
 ---@alias ActionResult 'Started'|'Unavailable'|'Rejected'

@@ -307,6 +307,25 @@
     {
       "argument": 0,
       "cancelOnDamage": false,
+      "channels": [],
+      "description": "操作可能な最寄りの対象を調べる",
+      "duration": 0.0,
+      "id": "ToyKit.Interact",
+      "interruptible": true,
+      "ongoing": false,
+      "playerOnly": true,
+      "preset": "Interact",
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "ToyKit.Interact",
+      "standard": true,
+      "walkOffset": false
+    },
+    {
+      "argument": 0,
+      "cancelOnDamage": false,
       "channels": [
         "Movement"
       ],
@@ -430,6 +449,27 @@
       "walkOffset": false
     },
     {
+      "argument": 9,
+      "cancelOnDamage": true,
+      "channels": [
+        "Movement"
+      ],
+      "description": "移動する対象の停止距離まで歩く",
+      "duration": 0.0,
+      "id": "ToyKit.MoveToTarget",
+      "interruptible": true,
+      "ongoing": true,
+      "playerOnly": false,
+      "preset": "MoveToTarget",
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "standard": true,
+      "walkOffset": false
+    },
+    {
       "argument": 0,
       "cancelOnDamage": false,
       "channels": [],
@@ -440,6 +480,27 @@
       "ongoing": false,
       "playerOnly": false,
       "preset": "Observe",
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "standard": true,
+      "walkOffset": false
+    },
+    {
+      "argument": 10,
+      "cancelOnDamage": true,
+      "channels": [
+        "Movement"
+      ],
+      "description": "対象の周りを指定時間だけ移動する",
+      "duration": 0.0,
+      "id": "ToyKit.Orbit",
+      "interruptible": true,
+      "ongoing": true,
+      "playerOnly": false,
+      "preset": "Orbit",
       "priority": 0,
       "provider": "ToyKit",
       "requiresInput": false,
@@ -707,6 +768,25 @@
       "ongoing": false,
       "playerOnly": false,
       "preset": "TakeOff",
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "standard": true,
+      "walkOffset": false
+    },
+    {
+      "argument": 8,
+      "cancelOnDamage": false,
+      "channels": [],
+      "description": "指定秒数だけ待つ",
+      "duration": 0.0,
+      "id": "ToyKit.Wait",
+      "interruptible": true,
+      "ongoing": true,
+      "playerOnly": false,
+      "preset": "Wait",
       "priority": 0,
       "provider": "ToyKit",
       "requiresInput": false,
