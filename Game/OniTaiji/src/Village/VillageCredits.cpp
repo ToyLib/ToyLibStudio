@@ -44,6 +44,11 @@ toy::Actor* VillageScene::AddScenery(const std::string& path, Vector3 position, 
     prop->SetPosition(position);
     prop->SetScale(scale);
     prop->CreateComponent<toy::MeshComponent>()->SetMesh(mesh);
+    // 回想の地形は通常のステージと同じく、配置物の画風から除外する。
+    if (path.starts_with("Objects/"))
+    {
+        UseSceneRendering(*prop);
+    }
     return prop;
 }
 

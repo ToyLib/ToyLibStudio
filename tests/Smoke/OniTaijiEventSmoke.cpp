@@ -1197,10 +1197,37 @@ int main(int argc, char** argv)
         CHECK(flow.CurrentScene()->Phases().Current() == "VillageReturnFinalEmbrace");
         CHECK(flow.RequestPhaseStart("Village", "VillageReturnFinalCredits"));
         ready();
-        advance(830);
+        const auto scenery = [&](const std::string& path, bool toon)
+        {
+            const auto [mount, relative] = assets.SplitPath("Definitions/" + path + ".glb");
+            const auto model = assets.GetMesh(mount, relative);
+            CHECK(model);
+            toy::ActorHandle found{};
+            for (const auto& handle : actors->ActorsWith<toy::MeshComponent>())
+            {
+                auto* actor = handle.Resolve();
+                auto* visual = actor ? actor->GetComponent<toy::MeshComponent>() : nullptr;
+                if (visual && visual->GetMesh() == model)
+                {
+                    CHECK(visual->GetToon() == toon);
+                    found = handle;
+                }
+            }
+            CHECK(found.Resolve());
+            return found;
+        };
+        advance(30);
+        const auto hill = scenery("Objects/SummerHill", true);
+        advance(120);
+        CHECK(!hill.Resolve());
+        scenery("Terrain/Snow", false);
+        scenery("Objects/FrostCedar", true);
+        advance(680);
         CHECK(flow.CurrentScene()->Phases().Current() == "VillageReturnFinalCredits");
         advance(15);
         CHECK(flow.CurrentScene()->Phases().Current() == "VillageReturnFinalSpring");
+        scenery("Objects/OniChild", true);
+        scenery("Objects/TeaCup", true);
         app.Shutdown();
         fs::remove_all(temp);
         std::cout << "Finale passed" << std::endl;
