@@ -38,10 +38,12 @@ LockOnController::~LockOnController()
 
 void LockOnController::Reset()
 {
+    if (mCandidates.empty() && mMode == Mode::Free)
+    {
+        return;
+    }
     mCandidates.clear();
-    mTarget = {};
-    mMode = Mode::Free;
-    mLostTime = 0;
+    ClearLock(Mode::Free);
     mSelectionChanged.Emit(*this);
 }
 
@@ -64,13 +66,18 @@ bool LockOnController::Contains(const Prefab* target) const
         [target](const Candidate& c) { return c.target.Resolve() == target; });
 }
 
+bool LockOnController::CheckObserver()
+{
+    if (mObserver.IsActive() && !mObserver.IsDefeated())
+    {
+        return true;
+    }
+    Reset();
+    return false;
+}
+
 void LockOnController::Refresh(bool limitRange)
 {
-    if (!mObserver.IsActive() || mObserver.IsDefeated())
-    {
-        Reset();
-        return;
-    }
     mCandidates.clear();
     const auto* world = mObserver.GetApp()->GetPhysWorld();
     for (const auto& hit : mObserver.GetSensorHits())
@@ -99,7 +106,6 @@ void LockOnController::Refresh(bool limitRange)
     // 左右の切り替えは画面上の並びに従う。同じ X 座標なら検出順を保つ。
     std::stable_sort(mCandidates.begin(), mCandidates.end(),
         [](const Candidate& a, const Candidate& b) { return a.screenX < b.screenX; });
-    mSelectionChanged.Emit(*this);
 }
 
 void LockOnController::ChooseInitial()
@@ -121,18 +127,20 @@ bool LockOnController::TryLock(bool attacking)
     {
         return LockedCollider() != nullptr;
     }
-    if (attacking || mMode == Mode::Retargeting)
+    if (attacking || mMode == Mode::Retargeting || !CheckObserver())
     {
         return false;
     }
     Refresh(true);
     ChooseInitial();
+    mSelectionChanged.Emit(*this);
     return mMode == Mode::Locked;
 }
 
 void LockOnController::Select(Direction direction, bool attacking)
 {
-    if (attacking || mMode == Mode::Retargeting || (mMode == Mode::Locked && !LockedCollider()))
+    if (attacking || mMode == Mode::Retargeting ||
+        (mMode == Mode::Locked && !LockedCollider()) || !CheckObserver())
     {
         return;
     }
@@ -143,17 +151,20 @@ void LockOnController::Select(Direction direction, bool attacking)
     if (it == mCandidates.end())
     {
         ChooseInitial();
-        return;
     }
-    if (direction == Direction::Left && it != mCandidates.begin())
+    else
     {
-        --it;
+        if (direction == Direction::Left && it != mCandidates.begin())
+        {
+            --it;
+        }
+        if (direction == Direction::Right && it + 1 != mCandidates.end())
+        {
+            ++it;
+        }
+        Lock(it->target);
     }
-    if (direction == Direction::Right && it + 1 != mCandidates.end())
-    {
-        ++it;
-    }
-    Lock(it->target);
+    mSelectionChanged.Emit(*this);
 }
 
 void LockOnController::Lock(TargetHandle target)
@@ -163,60 +174,77 @@ void LockOnController::Lock(TargetHandle target)
     {
         return;
     }
-    if (next != mTarget.Resolve())
-    {
-        Release();
-    }
     mTarget = target;
     mMode = Mode::Locked;
     mLostTime = 0;
-    mSelectionChanged.Emit(*this);
+}
+
+void LockOnController::ClearLock(Mode next)
+{
+    mTarget = {};
+    mMode = next;
+    mLostTime = 0;
 }
 
 void LockOnController::Release()
 {
-    mTarget = {};
-    mMode = Mode::Free;
-    mLostTime = 0;
-    mSelectionChanged.Emit(*this);
+    if (mMode != Mode::Free)
+    {
+        ClearLock(Mode::Free);
+        mSelectionChanged.Emit(*this);
+    }
 }
 
-void LockOnController::ValidateTarget()
+bool LockOnController::DropInvalidTarget()
 {
-    if (!mObserver.IsActive() || mObserver.IsDefeated())
-    {
-        Reset();
-        return;
-    }
     if (mMode != Mode::Locked || LockedCollider())
     {
-        return;
+        return false;
     }
     const auto* target = mTarget.Resolve();
     // 自動で選び直すのは撃破を確認できたときだけ。参照が失効した場合は解除する。
     const bool retry = mAutoRetarget && target && target->IsDefeated();
-    Release();
-    if (retry)
+    ClearLock(retry ? Mode::Retargeting : Mode::Free);
+    return true;
+}
+
+void LockOnController::ValidateTarget()
+{
+    if (CheckObserver() && DropInvalidTarget())
     {
-        mMode = Mode::Retargeting;
+        mSelectionChanged.Emit(*this);
     }
 }
 
 void LockOnController::Update(float dt, bool attacking, bool movable)
 {
-    ValidateTarget();
-    // 攻撃の途中で別の相手に向き直らないよう、攻撃終了まで再選択を待つ。
+    if (!CheckObserver())
+    {
+        return;
+    }
+    const bool changed = DropInvalidTarget();
+    // 攻撃中の再選択待ちは、待機へ移った時点でのみ通知する。
     if (mMode == Mode::Retargeting)
     {
         if (attacking)
         {
+            if (changed)
+            {
+                mSelectionChanged.Emit(*this);
+            }
             return;
         }
-        Release();
+        ClearLock(Mode::Free);
         TryLock(false);
         return;
     }
     Refresh(false);
+    UpdateRange(dt, attacking, movable);
+    mSelectionChanged.Emit(*this);
+}
+
+void LockOnController::UpdateRange(float dt, bool attacking, bool movable)
+{
     auto* target = mTarget.Resolve();
     if (!target)
     {
@@ -225,7 +253,7 @@ void LockOnController::Update(float dt, bool attacking, bool movable)
     // 距離超過は即時解除。候補から外れた場合の猶予は、移動可能かつ攻撃中でない間だけ進む。
     if ((target->GetPosition() - mObserver.GetPosition()).LengthSq() > mBreakSq)
     {
-        Release();
+        ClearLock(Mode::Free);
         return;
     }
     if (Contains(target))
@@ -237,7 +265,7 @@ void LockOnController::Update(float dt, bool attacking, bool movable)
         mLostTime += dt;
         if (mLostTime > mGrace)
         {
-            Release();
+            ClearLock(Mode::Free);
         }
     }
 }

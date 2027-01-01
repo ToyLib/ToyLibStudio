@@ -270,12 +270,16 @@ void Prefab::Despawn()
     {
         mActor->SetState(toy::Actor::State::Active);
     }
+    const bool notify = IsActive() || mLifecycleState == LifecycleState::Spawning;
     mLifecycleState = LifecycleState::Despawning;
     mLifecycleTime = 0.0f;
     StopAttacking();
     // 出現途中で退場しても、不透明度を 1 に戻さない。
     mFadeStartOpacity = mLifecycleMesh ? mLifecycleMesh->GetOpacity() : 0.0f;
-    mOnDeactivated.Emit({*this});
+    if (notify)
+    {
+        mOnDeactivated.Emit({*this});
+    }
     mOnDespawnStarted.Emit({*this});
     if (mFadeStartOpacity <= 0.0f || mLifecycle.despawnFadeSec <= 0.0f)
     {

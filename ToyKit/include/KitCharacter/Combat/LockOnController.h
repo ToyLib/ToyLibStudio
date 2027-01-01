@@ -34,6 +34,7 @@ public:
 
     // 見失い猶予中の確定対象は候補に含まれない。
     void VisitCandidates(const std::function<void(Prefab&, bool)>& visit) const;
+    // 候補更新や操作が確定した時点で通知する。候補が同じ更新も含む。
     [[nodiscard]] std::shared_ptr<void> SubscribeSelectionChanged(Signal<LockOnController>::Handler handler) const
     {
         return mSelectionChanged.Subscribe(std::move(handler));
@@ -54,6 +55,10 @@ private:
         float screenX;
         float distanceSq;
     };
+    void ClearLock(Mode next);
+    bool CheckObserver();
+    bool DropInvalidTarget();
+    void UpdateRange(float dt, bool attacking, bool movable);
     void Refresh(bool limitRange);
     bool Contains(const Prefab* target) const;
     void ChooseInitial();

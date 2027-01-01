@@ -52,7 +52,6 @@ public:
     EventTriggerComponent* CreateEventTrigger(EventBus& bus, EventTriggerComponent::Desc desc);
     virtual ~Prefab();
 
-
     // 従来の直接生成は Active のまま。Spawn は新規生成直後に一度だけ呼ぶ。
     void Spawn(const LifecycleDesc& desc = {});
     void BeginDying(bool despawnOnDeath = true); // 最後の姿勢で停止する死亡クリップを開始してから呼ぶ
@@ -66,6 +65,7 @@ public:
 
     // 所有側が個体を回収できるかを表す。退場通知のコールバック内での自己破棄は避ける。
     bool CanCollect() const { return mCanCollect; }
+    // 死亡・退場の開始時に一度だけ通知する。出現途中の直接退場も含む。
     Signal<LifecycleEvent>& OnDeactivated() { return mOnDeactivated; }
     Signal<LifecycleEvent>& OnSpawned() { return mOnSpawned; }
     Signal<LifecycleEvent>& OnDespawnStarted() { return mOnDespawnStarted; }
