@@ -303,6 +303,11 @@ void ActionController::Update(Character& body, float dt)
     {
         return;
     }
+    // Finish で開始した待ち時間は次の更新から進める。同一個体の全回避 ID で共有する。
+    if (!body.IsHitStopping())
+    {
+        body.mDodgeCooldown.Update(dt);
+    }
     ResolveDamage(body);
     if (body.IsDefeated())
     {

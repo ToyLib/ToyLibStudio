@@ -339,7 +339,7 @@ std::optional<DamageEvent> Character::DispatchHit(const AttackReceivedEvent& hit
         return std::nullopt;
     }
     // 通常攻撃は予備動作から終了まで、突進などは攻撃判定が出ている間を保護する。
-    if (IsInvulnerableDuringAttack())
+    if (mDodgeProtected || IsInvulnerableDuringAttack())
     {
         return std::nullopt;
     }
@@ -381,6 +381,28 @@ void Character::StartHitStop(float duration)
     if (mActiveMove)
     {
         mActiveMove->SetIsMovable(false);
+    }
+}
+
+void Character::BeginDodge(const runtime::DodgeAction* owner)
+{
+    mDodgeOwner = owner;
+    // 通常移動とロックオン移動の残留入力を消す。被弾やノックバックの制御は維持する。
+    if (mDirMove && mOrbitMove)
+    {
+        mDirMove->SetIsMovable(false);
+        mOrbitMove->SetIsMovable(false);
+    }
+}
+
+void Character::EndDodge(float cooldown)
+{
+    mDodgeProtected = false;
+    mDodgeOwner = nullptr;
+    mDodgeCooldown.Start(cooldown);
+    if (mDesc.control == CharacterCreateInfo::Control::Player)
+    {
+        UpdateMode();
     }
 }
 
@@ -813,7 +835,7 @@ void Character::OnUpdate(float deltaTime)
 void Character::UpdateMode()
 {
     // 再選択待ちの間は Free を通知せず、次の相手へ直接切り替える。
-    if (mLockOn && mLockOn->GetMode() == LockOnController::Mode::Retargeting)
+    if (mDodgeOwner || (mLockOn && mLockOn->GetMode() == LockOnController::Mode::Retargeting))
     {
         mOrbitMove->SetIsMovable(false);
         mDirMove->SetIsMovable(false);

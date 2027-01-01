@@ -1,6 +1,7 @@
 #pragma once
 
 #include "KitPrefab/Prefab.h"
+#include "KitGameplay/Cooldown.h"
 #include "KitCharacter/Combat/CharacterCombat.h"
 #include "KitCharacter/Combat/LockOnController.h"
 #include "KitCharacter/CharacterCreateInfo.h"
@@ -15,7 +16,7 @@
 
 namespace toy { struct InputState; class PointLightComponent; }
 namespace toy::kit {
-namespace runtime { class CharacterRuntime; struct AbilityResource; }
+namespace runtime { class CharacterRuntime; class DodgeAction; class ActionController; struct AbilityResource; }
 namespace detail { class SceneCharacters; }
 
 //=============================================================================
@@ -184,6 +185,13 @@ private:
     std::optional<DamageEvent> DispatchHit(const AttackReceivedEvent& hit, const Vector3& hitDirection,
                                            TargetHandle attacker = {}, toy::Knockback knockback = {false});
     friend class detail::CharacterCombat;
+    friend class runtime::DodgeAction;
+    friend class runtime::ActionController;
+    void BeginDodge(const runtime::DodgeAction* owner);
+    void EndDodge(float cooldown);
+    const runtime::DodgeAction* mDodgeOwner{};
+    bool mDodgeProtected{};
+    Cooldown mDodgeCooldown{};
     void StopAttacking() override;
     bool MoveUntilWall(Vector3 step);
     void HandleCollision(const CollisionEvent& event);

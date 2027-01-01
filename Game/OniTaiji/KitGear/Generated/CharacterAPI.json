@@ -364,6 +364,28 @@
       "walkOffset": false
     },
     {
+      "argument": 6,
+      "cancelOnDamage": true,
+      "channels": [
+        "Movement",
+        "UpperBody"
+      ],
+      "description": "向きを保って指定方向に地上回避する",
+      "duration": 0.3499999940395355,
+      "id": "ToyKit.Dodge",
+      "interruptible": false,
+      "ongoing": true,
+      "playerOnly": false,
+      "preset": "Dodge",
+      "priority": 1,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "standard": true,
+      "walkOffset": false
+    },
+    {
       "argument": 0,
       "cancelOnDamage": false,
       "channels": [],

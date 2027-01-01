@@ -21,6 +21,7 @@
 ---| "ToyKit.Alert" # 対象を警戒する
 ---| "ToyKit.BeginAim" # 射撃の構えに入る。空中射撃では離陸する
 ---| "ToyKit.Chase" # 近接攻撃の間合いまで追う
+---| "ToyKit.Dodge" # 向きを保って指定方向に地上回避する
 ---| "ToyKit.EndAim" # 射撃の構えを解く。空中射撃では着地する
 ---| "ToyKit.ExitStage" # ステージ中心から外側へ歩いて退場する (AwayFromCenter)
 ---| "ToyKit.FaceTarget" # 対象の方向を向く。Agent は turnSpeedDegPerSec に従って旋回を続ける
@@ -66,7 +67,7 @@ function Input:down(button) end
 ---@class BehaviorContext
 local Context = {}
 ---@param id ActionId
----@param input? InputState|{x:number,z:number,speed?:number,stopDistance?:number,timeout?:number}|{x?:number,z?:number,speed?:number,stopDistance?:number}|{name:string,enabled:boolean}|{name:string,blendIn?:number,blendOut?:number,loop?:boolean}
+---@param input? InputState|{x:number,z:number}|{x:number,z:number,speed?:number,stopDistance?:number,timeout?:number}|{x?:number,z?:number,speed?:number,stopDistance?:number}|{name:string,enabled:boolean}|{name:string,blendIn?:number,blendOut?:number,loop?:boolean}
 ---@return ActionResult
 ---@return integer? handle
 function Context:request(id, input) end

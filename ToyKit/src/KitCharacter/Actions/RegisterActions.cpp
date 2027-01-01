@@ -25,6 +25,15 @@ void RegisterCommonActions(CharacterRegistry& registry, const CharacterDesc& dat
     if (data.role != CharacterRole::None)
     {
         registry.RegisterStandard(MakeMoveToAction(data));
+        if (std::ranges::none_of(data.actions, [](const auto& item)
+        {
+            return ActionId(item) == "ToyKit.Dodge";
+        }))
+        {
+            auto dodge = MakeDodgeAction(data, DodgeDesc{});
+            dodge.id = "Dodge";
+            registry.RegisterStandard(std::move(dodge));
+        }
     }
 }
 
@@ -111,7 +120,11 @@ void CharacterRegistry::RegisterBindings(const CharacterDesc& data)
 {
     for (const auto& binding : data.actions)
     {
-        if (const auto* rush = std::get_if<RushDesc>(&binding))
+        if (const auto* dodge = std::get_if<DodgeDesc>(&binding))
+        {
+            RegisterAction(MakeDodgeAction(data, *dodge));
+        }
+        else if (const auto* rush = std::get_if<RushDesc>(&binding))
         {
             RegisterRush(*this, *rush, data.ResolveMotions().chase);
         }
