@@ -1,6 +1,7 @@
 {
   "actions": [
     {
+      "argument": 0,
       "cancelOnDamage": false,
       "channels": [
         "Movement",
@@ -12,14 +13,17 @@
       "interruptible": false,
       "ongoing": true,
       "playerOnly": false,
+      "preset": "OniTaiji.BlackFireball",
       "priority": 1,
       "provider": "OniTaiji",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": false,
       "walkOffset": false
     },
     {
+      "argument": 0,
       "cancelOnDamage": true,
       "channels": [
         "Movement",
@@ -31,14 +35,17 @@
       "interruptible": false,
       "ongoing": true,
       "playerOnly": false,
+      "preset": "OniTaiji.CoreBeam",
       "priority": 1,
       "provider": "OniTaiji",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": false,
       "walkOffset": false
     },
     {
+      "argument": 0,
       "cancelOnDamage": true,
       "channels": [
         "Movement",
@@ -50,14 +57,17 @@
       "interruptible": false,
       "ongoing": true,
       "playerOnly": false,
+      "preset": "OniTaiji.FuryCombo",
       "priority": 1,
       "provider": "OniTaiji",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": false,
       "walkOffset": false
     },
     {
+      "argument": 0,
       "cancelOnDamage": true,
       "channels": [
         "Movement",
@@ -69,14 +79,17 @@
       "interruptible": false,
       "ongoing": true,
       "playerOnly": false,
+      "preset": "OniTaiji.LeapSmash",
       "priority": 1,
       "provider": "OniTaiji",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": false,
       "walkOffset": false
     },
     {
+      "argument": 0,
       "cancelOnDamage": true,
       "channels": [
         "Movement",
@@ -88,14 +101,17 @@
       "interruptible": false,
       "ongoing": true,
       "playerOnly": false,
+      "preset": "OniTaiji.Overhead",
       "priority": 1,
       "provider": "OniTaiji",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": false,
       "walkOffset": false
     },
     {
+      "argument": 0,
       "cancelOnDamage": true,
       "channels": [
         "Movement",
@@ -107,14 +123,17 @@
       "interruptible": false,
       "ongoing": true,
       "playerOnly": false,
+      "preset": "OniTaiji.OverheadSmash",
       "priority": 1,
       "provider": "OniTaiji",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": false,
       "walkOffset": false
     },
     {
+      "argument": 0,
       "cancelOnDamage": true,
       "channels": [
         "Movement",
@@ -126,14 +145,17 @@
       "interruptible": false,
       "ongoing": true,
       "playerOnly": false,
+      "preset": "OniTaiji.Roar",
       "priority": 1,
       "provider": "OniTaiji",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": false,
       "walkOffset": false
     },
     {
+      "argument": 0,
       "cancelOnDamage": false,
       "channels": [
         "Movement",
@@ -145,14 +167,17 @@
       "interruptible": false,
       "ongoing": true,
       "playerOnly": false,
+      "preset": "OniTaiji.ShadowCurse",
       "priority": 1,
       "provider": "OniTaiji",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": false,
       "walkOffset": false
     },
     {
+      "argument": 0,
       "cancelOnDamage": false,
       "channels": [
         "Movement",
@@ -164,14 +189,17 @@
       "interruptible": false,
       "ongoing": true,
       "playerOnly": false,
+      "preset": "OniTaiji.ShadowDrain",
       "priority": 1,
       "provider": "OniTaiji",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": false,
       "walkOffset": false
     },
     {
+      "argument": 0,
       "cancelOnDamage": false,
       "channels": [
         "Movement",
@@ -183,14 +211,17 @@
       "interruptible": false,
       "ongoing": true,
       "playerOnly": false,
+      "preset": "OniTaiji.ShadowEcho",
       "priority": 1,
       "provider": "OniTaiji",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": false,
       "walkOffset": false
     },
     {
+      "argument": 0,
       "cancelOnDamage": true,
       "channels": [
         "Movement",
@@ -202,14 +233,17 @@
       "interruptible": false,
       "ongoing": true,
       "playerOnly": false,
+      "preset": "OniTaiji.SpinSweep",
       "priority": 1,
       "provider": "OniTaiji",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": false,
       "walkOffset": false
     },
     {
+      "argument": 0,
       "cancelOnDamage": true,
       "channels": [
         "Movement",
@@ -221,14 +255,17 @@
       "interruptible": false,
       "ongoing": true,
       "playerOnly": false,
+      "preset": "OniTaiji.Sweep",
       "priority": 1,
       "provider": "OniTaiji",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": false,
       "walkOffset": false
     },
     {
+      "argument": 0,
       "cancelOnDamage": true,
       "channels": [
         "Movement",
@@ -240,14 +277,17 @@
       "interruptible": false,
       "ongoing": true,
       "playerOnly": false,
+      "preset": "OniTaiji.TripleThrust",
       "priority": 1,
       "provider": "OniTaiji",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": false,
       "walkOffset": false
     },
     {
+      "argument": 0,
       "cancelOnDamage": true,
       "channels": [
         "Movement",
@@ -259,14 +299,17 @@
       "interruptible": false,
       "ongoing": true,
       "playerOnly": false,
+      "preset": "OniTaiji.WingVolley",
       "priority": 1,
       "provider": "OniTaiji",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": false,
       "walkOffset": false
     },
     {
+      "argument": 2,
       "cancelOnDamage": false,
       "channels": [
         "Movement"
@@ -277,14 +320,17 @@
       "interruptible": true,
       "ongoing": false,
       "playerOnly": false,
+      "preset": "AdjustDistance",
       "priority": 0,
       "provider": "ToyKit",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": true,
       "walkOffset": false
     },
     {
+      "argument": 0,
       "cancelOnDamage": false,
       "channels": [],
       "description": "射撃位置で対象を向く",
@@ -293,14 +339,17 @@
       "interruptible": true,
       "ongoing": false,
       "playerOnly": false,
+      "preset": "Aim",
       "priority": 0,
       "provider": "ToyKit",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": true,
       "walkOffset": false
     },
     {
+      "argument": 0,
       "cancelOnDamage": false,
       "channels": [],
       "description": "対象を警戒する",
@@ -309,14 +358,17 @@
       "interruptible": true,
       "ongoing": false,
       "playerOnly": false,
+      "preset": "Alert",
       "priority": 0,
       "provider": "ToyKit",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": true,
       "walkOffset": false
     },
     {
+      "argument": 0,
       "cancelOnDamage": false,
       "channels": [],
       "description": "射撃の構えに入る。空中射撃では離陸する",
@@ -325,14 +377,17 @@
       "interruptible": true,
       "ongoing": false,
       "playerOnly": false,
+      "preset": "BeginAim",
       "priority": 0,
       "provider": "ToyKit",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": true,
       "walkOffset": false
     },
     {
+      "argument": 0,
       "cancelOnDamage": false,
       "channels": [
         "Movement"
@@ -343,14 +398,17 @@
       "interruptible": true,
       "ongoing": false,
       "playerOnly": false,
+      "preset": "Chase",
       "priority": 0,
       "provider": "ToyKit",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": true,
       "walkOffset": false
     },
     {
+      "argument": 0,
       "cancelOnDamage": false,
       "channels": [],
       "description": "射撃の構えを解く。空中射撃では着地する",
@@ -359,14 +417,17 @@
       "interruptible": true,
       "ongoing": false,
       "playerOnly": false,
+      "preset": "EndAim",
       "priority": 0,
       "provider": "ToyKit",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": true,
       "walkOffset": false
     },
     {
+      "argument": 0,
       "cancelOnDamage": false,
       "channels": [
         "Movement",
@@ -378,14 +439,17 @@
       "interruptible": false,
       "ongoing": true,
       "playerOnly": false,
+      "preset": "ExitStage",
       "priority": 2,
       "provider": "ToyKit",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": true,
       "walkOffset": false
     },
     {
+      "argument": 0,
       "cancelOnDamage": false,
       "channels": [],
       "description": "対象の方向を向く。Agent は turnSpeedDegPerSec に従って旋回を続ける",
@@ -394,14 +458,17 @@
       "interruptible": true,
       "ongoing": false,
       "playerOnly": false,
+      "preset": "FaceTarget",
       "priority": 0,
       "provider": "ToyKit",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": true,
       "walkOffset": false
     },
     {
+      "argument": 0,
       "cancelOnDamage": false,
       "channels": [
         "Movement"
@@ -412,14 +479,17 @@
       "interruptible": true,
       "ongoing": false,
       "playerOnly": false,
+      "preset": "Flee",
       "priority": 0,
       "provider": "ToyKit",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": true,
       "walkOffset": false
     },
     {
+      "argument": 2,
       "cancelOnDamage": false,
       "channels": [
         "Movement"
@@ -430,14 +500,17 @@
       "interruptible": true,
       "ongoing": false,
       "playerOnly": false,
+      "preset": "FollowLeader",
       "priority": 0,
       "provider": "ToyKit",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": true,
       "walkOffset": false
     },
     {
+      "argument": 2,
       "cancelOnDamage": false,
       "channels": [
         "Movement"
@@ -448,14 +521,17 @@
       "interruptible": true,
       "ongoing": false,
       "playerOnly": false,
+      "preset": "Glide",
       "priority": 0,
       "provider": "ToyKit",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": true,
       "walkOffset": true
     },
     {
+      "argument": 0,
       "cancelOnDamage": false,
       "channels": [],
       "description": "滞空しながら対象へ向き直る",
@@ -464,14 +540,17 @@
       "interruptible": true,
       "ongoing": false,
       "playerOnly": false,
+      "preset": "Hover",
       "priority": 0,
       "provider": "ToyKit",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": true,
       "walkOffset": false
     },
     {
+      "argument": 0,
       "cancelOnDamage": false,
       "channels": [],
       "description": "待機モーションを再生する",
@@ -480,14 +559,17 @@
       "interruptible": true,
       "ongoing": false,
       "playerOnly": false,
+      "preset": "Idle",
       "priority": 0,
       "provider": "ToyKit",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": true,
       "walkOffset": false
     },
     {
+      "argument": 0,
       "cancelOnDamage": false,
       "channels": [
         "Movement"
@@ -498,14 +580,17 @@
       "interruptible": true,
       "ongoing": false,
       "playerOnly": true,
+      "preset": "Jump",
       "priority": 0,
       "provider": "ToyKit",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": true,
       "walkOffset": false
     },
     {
+      "argument": 0,
       "cancelOnDamage": false,
       "channels": [
         "Movement"
@@ -516,14 +601,17 @@
       "interruptible": true,
       "ongoing": false,
       "playerOnly": false,
+      "preset": "Land",
       "priority": 0,
       "provider": "ToyKit",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": true,
       "walkOffset": false
     },
     {
+      "argument": 0,
       "cancelOnDamage": false,
       "channels": [],
       "description": "候補から対象をロックする",
@@ -532,14 +620,17 @@
       "interruptible": true,
       "ongoing": false,
       "playerOnly": true,
+      "preset": "LockTarget",
       "priority": 0,
       "provider": "ToyKit",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": true,
       "walkOffset": false
     },
     {
+      "argument": 0,
       "cancelOnDamage": true,
       "channels": [
         "Movement",
@@ -551,14 +642,17 @@
       "interruptible": false,
       "ongoing": true,
       "playerOnly": false,
+      "preset": "Melee",
       "priority": 1,
       "provider": "ToyKit",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": true,
       "walkOffset": false
     },
     {
+      "argument": 1,
       "cancelOnDamage": false,
       "channels": [
         "Movement"
@@ -569,14 +663,17 @@
       "interruptible": true,
       "ongoing": false,
       "playerOnly": true,
+      "preset": "Move",
       "priority": 0,
       "provider": "ToyKit",
       "requiresInput": true,
       "resumeOnPop": false,
       "service": "",
+      "standard": true,
       "walkOffset": false
     },
     {
+      "argument": 0,
       "cancelOnDamage": false,
       "channels": [],
       "description": "対象に向き直り様子を見る",
@@ -585,14 +682,17 @@
       "interruptible": true,
       "ongoing": false,
       "playerOnly": false,
+      "preset": "Observe",
       "priority": 0,
       "provider": "ToyKit",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": true,
       "walkOffset": false
     },
     {
+      "argument": 0,
       "cancelOnDamage": false,
       "channels": [],
       "description": "配置した経路を巡回する",
@@ -601,14 +701,17 @@
       "interruptible": true,
       "ongoing": false,
       "playerOnly": false,
+      "preset": "Patrol",
       "priority": 0,
       "provider": "ToyKit",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "Patrol",
+      "standard": true,
       "walkOffset": false
     },
     {
+      "argument": 3,
       "cancelOnDamage": true,
       "channels": [
         "Movement"
@@ -619,14 +722,17 @@
       "interruptible": true,
       "ongoing": true,
       "playerOnly": false,
+      "preset": "PlayMotion",
       "priority": 0,
       "provider": "ToyKit",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": true,
       "walkOffset": false
     },
     {
+      "argument": 0,
       "cancelOnDamage": true,
       "channels": [
         "Movement",
@@ -638,14 +744,17 @@
       "interruptible": false,
       "ongoing": true,
       "playerOnly": false,
+      "preset": "ProjectileAttack",
       "priority": 1,
       "provider": "ToyKit",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": true,
       "walkOffset": false
     },
     {
+      "argument": 0,
       "cancelOnDamage": false,
       "channels": [],
       "description": "ロックを解除する",
@@ -654,14 +763,17 @@
       "interruptible": true,
       "ongoing": false,
       "playerOnly": true,
+      "preset": "ReleaseTarget",
       "priority": 0,
       "provider": "ToyKit",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": true,
       "walkOffset": false
     },
     {
+      "argument": 0,
       "cancelOnDamage": false,
       "channels": [
         "Movement"
@@ -672,14 +784,17 @@
       "interruptible": true,
       "ongoing": false,
       "playerOnly": false,
+      "preset": "Retreat",
       "priority": 0,
       "provider": "ToyKit",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": true,
       "walkOffset": false
     },
     {
+      "argument": 0,
       "cancelOnDamage": false,
       "channels": [
         "Movement"
@@ -690,14 +805,17 @@
       "interruptible": true,
       "ongoing": false,
       "playerOnly": false,
+      "preset": "ReturnHome",
       "priority": 0,
       "provider": "ToyKit",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": true,
       "walkOffset": false
     },
     {
+      "argument": 2,
       "cancelOnDamage": false,
       "channels": [
         "Movement"
@@ -708,14 +826,17 @@
       "interruptible": true,
       "ongoing": false,
       "playerOnly": false,
+      "preset": "RunToTarget",
       "priority": 0,
       "provider": "ToyKit",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": true,
       "walkOffset": false
     },
     {
+      "argument": 0,
       "cancelOnDamage": true,
       "channels": [
         "Movement",
@@ -727,14 +848,17 @@
       "interruptible": false,
       "ongoing": true,
       "playerOnly": false,
+      "preset": "Rush",
       "priority": 1,
       "provider": "ToyKit",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": true,
       "walkOffset": false
     },
     {
+      "argument": 2,
       "cancelOnDamage": false,
       "channels": [
         "Movement"
@@ -745,14 +869,17 @@
       "interruptible": true,
       "ongoing": false,
       "playerOnly": false,
+      "preset": "SeekShotPath",
       "priority": 0,
       "provider": "ToyKit",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": true,
       "walkOffset": true
     },
     {
+      "argument": 1,
       "cancelOnDamage": false,
       "channels": [],
       "description": "L1 / R1 で対象を選択・切り替え",
@@ -761,14 +888,17 @@
       "interruptible": true,
       "ongoing": false,
       "playerOnly": true,
+      "preset": "SelectTarget",
       "priority": 0,
       "provider": "ToyKit",
       "requiresInput": true,
       "resumeOnPop": false,
       "service": "",
+      "standard": true,
       "walkOffset": false
     },
     {
+      "argument": 4,
       "cancelOnDamage": false,
       "channels": [],
       "description": "指定したキャラクターライトを点灯・消灯する",
@@ -777,14 +907,17 @@
       "interruptible": true,
       "ongoing": false,
       "playerOnly": false,
+      "preset": "SetLight",
       "priority": 0,
       "provider": "ToyKit",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": true,
       "walkOffset": false
     },
     {
+      "argument": 2,
       "cancelOnDamage": false,
       "channels": [
         "Movement"
@@ -795,14 +928,17 @@
       "interruptible": true,
       "ongoing": false,
       "playerOnly": false,
+      "preset": "Strafe",
       "priority": 0,
       "provider": "ToyKit",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": true,
       "walkOffset": true
     },
     {
+      "argument": 0,
       "cancelOnDamage": false,
       "channels": [
         "Movement"
@@ -813,14 +949,17 @@
       "interruptible": true,
       "ongoing": false,
       "playerOnly": false,
+      "preset": "TakeOff",
       "priority": 0,
       "provider": "ToyKit",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": true,
       "walkOffset": false
     },
     {
+      "argument": 0,
       "cancelOnDamage": false,
       "channels": [],
       "description": "再使用待ちまたは着地硬直中に対象を向く",
@@ -829,14 +968,17 @@
       "interruptible": true,
       "ongoing": false,
       "playerOnly": false,
+      "preset": "WaitForShot",
       "priority": 0,
       "provider": "ToyKit",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": true,
       "walkOffset": false
     },
     {
+      "argument": 2,
       "cancelOnDamage": false,
       "channels": [
         "Movement"
@@ -847,11 +989,13 @@
       "interruptible": true,
       "ongoing": false,
       "playerOnly": false,
+      "preset": "WalkToOffset",
       "priority": 0,
       "provider": "ToyKit",
       "requiresInput": false,
       "resumeOnPop": false,
       "service": "",
+      "standard": true,
       "walkOffset": true
     }
   ],
@@ -1121,5 +1265,5 @@
     "onInput",
     "onTick"
   ],
-  "version": 1
+  "version": 2
 }

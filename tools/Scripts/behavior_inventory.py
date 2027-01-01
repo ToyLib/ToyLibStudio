@@ -40,7 +40,7 @@ def inventory(root, game, dirs, scanner=None):
     kit = dirs["StandardBehaviors"]
     catalog = dirs["CharacterAPI"]
     api = read(catalog)
-    if api["game"] != game or api["version"] != 1:
+    if api["game"] != game or api["version"] != 2:
         raise ValueError(f"Wrong CharacterAPI for {game}")
     native = {item["id"]: item for item in api["behaviors"]}
     actions = {item["id"] for item in api["actions"]}

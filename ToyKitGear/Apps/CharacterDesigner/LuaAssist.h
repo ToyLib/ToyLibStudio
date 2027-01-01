@@ -10,19 +10,19 @@ inline std::string_view ActionArguments(const toy::kit::runtime::ActionSpec& spe
     {
         return ", input";
     }
-    if (spec.id == "ToyKit.RunToTarget")
+    if (spec.preset == "RunToTarget")
     {
         return ", {speed=8, stopDistance=2}";
     }
-    if (spec.id == "ToyKit.AdjustDistance")
+    if (spec.preset == "AdjustDistance")
     {
         return ", {speed=2, stopDistance=2}";
     }
-    if (spec.id == "ToyKit.Strafe")
+    if (spec.preset == "Strafe")
     {
         return ", {x=1}";
     }
-    if (spec.id == "ToyKit.FollowLeader")
+    if (spec.preset == "FollowLeader")
     {
         return ", {stopDistance=2}";
     }
@@ -30,11 +30,11 @@ inline std::string_view ActionArguments(const toy::kit::runtime::ActionSpec& spe
     {
         return ", {x=2, z=0, speed=2}";
     }
-    if (spec.id == "ToyKit.PlayMotion")
+    if (spec.argument == toy::kit::runtime::ActionArgument::Motion)
     {
         return R"(, {name="idle", blendIn=0.1, loop=false})";
     }
-    if (spec.id == "ToyKit.SetLight")
+    if (spec.argument == toy::kit::runtime::ActionArgument::Light)
     {
         return R"(, {name="LightName", enabled=true})";
     }

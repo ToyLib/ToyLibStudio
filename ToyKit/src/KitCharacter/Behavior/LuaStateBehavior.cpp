@@ -84,13 +84,16 @@ class LuaStateBehavior final : public Behavior
         WalkOffset offset;
         std::optional<LightSwitch> light;
         std::optional<MotionRequest> motion;
-        if (std::string_view(id) == "ToyKit.PlayMotion")
+        const auto& actions = self.context->controller.actions;
+        const auto found = actions.find(id);
+        const auto argument = found == actions.end() ? ActionArgument::None : found->second.argument;
+        if (argument == ActionArgument::Motion)
         {
             luaL_checktype(L, 3, LUA_TTABLE);
             lua_getfield(L, 3, "name");
             if (lua_type(L, -1) != LUA_TSTRING || !lua_rawlen(L, -1))
             {
-                return luaL_error(L, "ToyKit.PlayMotion requires a non-empty string name");
+                return luaL_error(L, "%s requires a non-empty string name", id);
             }
             // name をスタック上に残し、同期要求の間だけ参照する。
             motion.emplace();
@@ -99,7 +102,7 @@ class LuaStateBehavior final : public Behavior
                 lua_getfield(L, 3, field);
                 if (!lua_isnil(L, -1) && lua_type(L, -1) != LUA_TNUMBER)
                 {
-                    luaL_error(L, "ToyKit.PlayMotion requires numeric %s", field);
+                    luaL_error(L, "%s requires numeric %s", id, field);
                 }
                 const float value = float(luaL_optnumber(L, -1, fallback));
                 lua_pop(L, 1);
@@ -110,28 +113,28 @@ class LuaStateBehavior final : public Behavior
             lua_getfield(L, 3, "loop");
             if (!lua_isnil(L, -1) && !lua_isboolean(L, -1))
             {
-                return luaL_error(L, "ToyKit.PlayMotion requires boolean loop");
+                return luaL_error(L, "%s requires boolean loop", id);
             }
             motion->loop = lua_toboolean(L, -1);
         }
-        else if (std::string_view(id) == "ToyKit.SetLight")
+        else if (argument == ActionArgument::Light)
         {
             luaL_checktype(L, 3, LUA_TTABLE);
             lua_getfield(L, 3, "name");
             if (lua_type(L, -1) != LUA_TSTRING || !lua_rawlen(L, -1))
             {
-                return luaL_error(L, "ToyKit.SetLight requires a non-empty string name");
+                return luaL_error(L, "%s requires a non-empty string name", id);
             }
             // Request が戻るまで文字列を Lua スタックに残す。
             const std::string_view name(lua_tostring(L, -1), lua_rawlen(L, -1));
             lua_getfield(L, 3, "enabled");
             if (!lua_isboolean(L, -1))
             {
-                return luaL_error(L, "ToyKit.SetLight requires boolean enabled");
+                return luaL_error(L, "%s requires boolean enabled", id);
             }
             light = LightSwitch{name, bool(lua_toboolean(L, -1))};
         }
-        else if (lua_istable(L, 3))
+        else if (argument == ActionArgument::Offset && lua_istable(L, 3))
         {
             auto field = [&](const char* key, float fallback) {
                 lua_getfield(L, 3, key);
@@ -141,7 +144,7 @@ class LuaStateBehavior final : public Behavior
             };
             offset = {field("x", 0), field("z", 0), field("speed", 2), field("stopDistance", -1)};
         }
-        else if (!lua_isnoneornil(L, 3))
+        else if (found != actions.end() && !lua_isnoneornil(L, 3))
         {
             in = Get(L, 3, InputType).input;
         }

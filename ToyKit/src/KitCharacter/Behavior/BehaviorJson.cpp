@@ -227,7 +227,7 @@ CatalogResult ReadBehaviorCatalog(CharacterRegistry& registry, const DefinitionP
     const auto name = paths.GameRoot().filename().string();
     std::ifstream input(file);
     const auto json = Json::parse(input);
-    if (json.at("version") != 1 || json.at("game") != name)
+    if (json.at("version") != 2 || json.at("game") != name)
     {
         throw std::invalid_argument("API version or game mismatch");
     }
@@ -261,12 +261,16 @@ CatalogResult ReadBehaviorCatalog(CharacterRegistry& registry, const DefinitionP
         for (const auto& a : json.at("actions"))
         {
             std::string id = a.at("id");
-            if (id.starts_with("ToyKit.") && id != "ToyKit.FireProjectile")
+            if (a.at("standard").get<bool>())
             {
                 continue;
             }
             ActionSpec spec{id, a.at("description"), {}, a.at("playerOnly"), a.at("requiresInput"),
                             a.at("service"), a.value("walkOffset", false)};
+            spec.preset = a.at("preset").get<std::string>();
+            spec.argument = a.at("argument").get<ActionArgument>();
+            spec.catalogOnly = true;
+            copy.presets.emplace(spec.preset, id);
             spec.catalogOngoing = a.value("ongoing", false);
             if (a.contains("channels"))
             {
@@ -302,7 +306,7 @@ CatalogResult ReadBehaviorCatalog(CharacterRegistry& registry, const DefinitionP
 
 std::string CharacterAPIJson(const CharacterRegistry& registry, const std::string& game)
 {
-    Json out{{"version", 1}, {"game", game}, {"actions", Json::array()}, {"behaviors", Json::array()},
+    Json out{{"version", 2}, {"game", game}, {"actions", Json::array()}, {"behaviors", Json::array()},
              {"conditions", Json::array()}, {"hooks", {"onEnter","onSuspend","onResume","onExit","onInput","onTick"}}};
     if (!registry.assignments.empty())
     {
@@ -316,6 +320,7 @@ std::string CharacterAPIJson(const CharacterRegistry& registry, const std::strin
     {
         out["actions"].push_back({{"id", id}, {"description", spec.description}, {"playerOnly", spec.playerOnly},
             {"requiresInput", spec.requiresInput}, {"walkOffset", spec.walkOffset}, {"service", spec.service},
+            {"preset", spec.preset}, {"argument", spec.argument}, {"standard", spec.source == ActionSource::Standard},
             {"provider", id.substr(0, id.find('.'))}, {"ongoing", spec.Ongoing()}, {"channels", spec.policy.channels},
             {"priority", spec.policy.priority}, {"interruptible", spec.policy.interruptible},
             {"resumeOnPop", spec.policy.resumeOnPop}, {"cancelOnDamage", spec.policy.cancelOnDamage},

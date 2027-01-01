@@ -109,11 +109,11 @@ ActionResult ActionController::Request(Character& body, const ActionRequest& req
         }
         else if (!spec.handler(body, request))
         {
-            if (request.id == "ToyKit.Jump" && !body.IsGrounded())
+            if (spec.preset == "Jump" && !body.IsGrounded())
             {
                 reason = "not grounded";
             }
-            else if (request.id == "ToyKit.FaceTarget")
+            else if (spec.preset == "FaceTarget")
             {
                 reason = "no active target";
             }

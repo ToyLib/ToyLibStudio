@@ -113,7 +113,7 @@ public:
                 {
                     if (phase == rt::Phase::Enter && !needsInput && !walk)
                     {
-                        if (id == "ToyKit.PlayMotion")
+                        if (!motion.empty())
                         {
                             ctx.Request(id, rt::MotionRequest{.name = motion});
                         }
@@ -143,11 +143,11 @@ public:
                 }
             };
             Trial previewAction(single, registry.actions.at(single).requiresInput, registry.actions.at(single).walkOffset);
-            if (single == "ToyKit.PlayMotion")
+            if (registry.actions.at(single).argument == rt::ActionArgument::Motion)
             {
                 previewAction.motion = motionKey.empty() ? "idle" : motionKey;
             }
-            if (single == "ToyKit.SetLight")
+            if (registry.actions.at(single).argument == rt::ActionArgument::Light)
             {
                 if (c.appearance.lights.empty())
                 {

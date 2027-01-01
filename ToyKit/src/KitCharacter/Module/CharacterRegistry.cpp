@@ -543,7 +543,8 @@ std::string CharacterRegistry::UnlinkedDependency(const StateGraph& d) const
     // ランタイム構築時に、非アクティブな状態も含めて装備中の全アクションを関連付ける。
     for (const auto& [id, users] : CollectActionUsers(d))
     {
-        if ((!id.starts_with("ToyKit.") || id == "ToyKit.FireProjectile") && actions.contains(id) && !actions.at(id).Executable())
+        if (actions.contains(id) && (actions.at(id).catalogOnly ||
+            (actions.at(id).source == ActionSource::Character && !actions.at(id).Executable() && actions.at(id).service.empty())))
         {
             return reason("Action " + id);
         }

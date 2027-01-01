@@ -1438,7 +1438,8 @@ void CheckRuntimeNPC(toy::Application& app)
         Character cat(&app, MakeNPCCreateInfo(mapped));
         cat.PlayAnimation(mapped.ResolveMotions().idle);
         rt::ActionController controller;
-        const std::string id = "ToyKit.PlayMotion";
+        const std::string id = "Test.Play";
+        registry.RegisterBinding(id, "PlayMotion");
         controller.actions.emplace(id, registry.actions.at(id));
         rt::BehaviorContext ctx{cat, {}, controller};
         ctx.allowed = {id};
@@ -1459,8 +1460,8 @@ void CheckRuntimeNPC(toy::Application& app)
         CHECK(ctx.Status(once.handle).status == rt::ActionStatus::Completed && player->CurrentClip() == 0);
         auto script = rt::MakeLuaStateBehavior({}, "Motion", std::make_shared<const std::string>(R"lua(
             return {onEnter=function(self,ctx)
-                assert(ctx:request("ToyKit.PlayMotion", {name="CAT_PUNCH"}) == "Rejected")
-                local result, handle = ctx:request("ToyKit.PlayMotion", {name="punch", loop=true, blendIn=0, blendOut=0.1})
+                assert(ctx:request("Test.Play", {name="CAT_PUNCH"}) == "Rejected")
+                local result, handle = ctx:request("Test.Play", {name="punch", loop=true, blendIn=0, blendOut=0.1})
                 assert(result == "Started" and handle)
                 self.handle = handle
             end, onExit=function(self,ctx)
@@ -2223,17 +2224,18 @@ void CheckCharacterLights(toy::Application& app)
         rt::CharacterRegistry registry;
         registry.Standard(master);
         rt::ActionController controller;
-        controller.actions.emplace("ToyKit.SetLight", registry.actions.at("ToyKit.SetLight"));
+        registry.RegisterBinding("Test.Light", "SetLight");
+        controller.actions.emplace("Test.Light", registry.actions.at("Test.Light"));
         rt::BehaviorContext ctx{body, {}, controller};
-        ctx.allowed = {"ToyKit.SetLight"};
+        ctx.allowed = {"Test.Light"};
         auto script = rt::MakeLuaStateBehavior({}, "Lights", std::make_shared<const std::string>(R"lua(
             return {
                 onEnter=function(self, ctx)
-                    assert(ctx:request("ToyKit.SetLight", {name="missing", enabled=true}) == "Rejected")
-                    assert(ctx:request("ToyKit.SetLight", {name="MasterSpot", enabled=false}) == "Started")
+                    assert(ctx:request("Test.Light", {name="missing", enabled=true}) == "Rejected")
+                    assert(ctx:request("Test.Light", {name="MasterSpot", enabled=false}) == "Started")
                 end,
                 onExit=function(self, ctx)
-                    ctx:request("ToyKit.SetLight", {name="MasterSpot", enabled=true})
+                    ctx:request("Test.Light", {name="MasterSpot", enabled=true})
                 end
             }
         )lua"));
@@ -2244,7 +2246,7 @@ void CheckCharacterLights(toy::Application& app)
         CHECK(script->Diagnostic().empty() && spot->IsEnabled() && registered.size() == initial + 1);
         auto invalid = rt::MakeLuaStateBehavior({}, "Invalid", std::make_shared<const std::string>(R"lua(
             return {onEnter=function(self,ctx)
-                ctx:request("ToyKit.SetLight", {name="MasterSpot", enabled="false"})
+                ctx:request("Test.Light", {name="MasterSpot", enabled="false"})
             end}
         )lua"));
         CHECK(invalid->PrepareEnter().empty());

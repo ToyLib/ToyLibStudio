@@ -1246,7 +1246,7 @@ struct Workspace final : studio::assets::Editor
             const bool known = it != registry.actions.end();
             const bool allowed = known && (!it->second.playerOnly || c.role == CharacterRole::Player);
             const bool available = allowed && !registry.offline && it->second.Executable();
-            if (id == "ToyKit.PlayMotion")
+            if (known && it->second.argument == toy::kit::runtime::ActionArgument::Motion)
             {
                 if (trialMotion.empty())
                 {
@@ -1274,7 +1274,7 @@ struct Workspace final : studio::assets::Editor
             BehaviorTip(behaviorScreen ? Tr("Close Behavior Designer first.") :
                         registry.offline ? Tr("The game code is not linked.") : !known ? Tr("Unregistered action.") :
                         !allowed ? Tr("Player only.") : !available ? Tr("Needs actor or scene code, so it cannot run alone.") :
-                        id == "ToyKit.SetLight" ? Tr("Toggles the first light from its initial state.") :
+                        known && it->second.argument == toy::kit::runtime::ActionArgument::Light ? Tr("Toggles the first light from its initial state.") :
                         Tr("Tries only this action. If used in several states, the first state's settings apply."));
             ImGui::EndDisabled();
             ImGui::SameLine();
