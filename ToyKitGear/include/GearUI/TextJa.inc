@@ -2020,4 +2020,7 @@
 {"Required motions only", "必須モーションのみ"},
 {"Alternate", "往復"},
 {"Sequential", "順番"},
+{"Cast only", "詠唱のみ"},
+{"Alternate with melee", "近接と交互"},
+{"Melee after cycle", "一巡後に近接"},
 {"Random", "ランダム"},

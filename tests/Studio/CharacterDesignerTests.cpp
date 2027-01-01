@@ -446,7 +446,7 @@ void PresetSearch()
                              "Dialogue", "AdaptiveMelee", "Idle", "Wander", "Patrol", "ReturnHome", "FollowLeader",
                              "WatchTarget", "Flee", "KeepDistance", "Shy", "Curious",
                              "Timid", "Playful", "Friendly", "Lazy", "Territorial",
-                             "AggressiveMelee", "DefensiveMelee", "HitAndRun", "StrafeAndAttack",
+                             "AggressiveMelee", "DefensiveMelee", "HitAndRun", "StrafeAndAttack", "MultiMelee", "Caster",
                              "Coward", "Berserker"})
     {
         const auto& spec = specs.at(std::string("ToyKit.Preset.") + name);
@@ -551,10 +551,7 @@ void BehaviorViews()
     BehaviorIndex index;
     index.Refresh(project.Paths(), project.CurrentEvents());
     auto actor = index.characters.at("SarukichiCompanion");
-    auto graph = index.definitions.at("SarukichiCompanion");
-    std::swap(graph.states[0], graph.states[1]); // Start on the editable Battle script.
     BehaviorDesigner designer;
-    designer.Open(graph);
     auto& io = ImGui::GetIO();
     io.ConfigMacOSXBehaviors = false;
     auto frame = [&](const char* next = nullptr) {
@@ -616,7 +613,10 @@ void BehaviorViews()
     frame();
     CHECK(designer.Dirty() && !pane("Preset results"));
 
-    // テンプレートの選択だけでは変更せず、作成時に編集可能な Lua を割り当てる。
+    // 固有 Lua を持つ羅刹丸でテンプレート作成とコード編集を試す。
+    actor = index.characters.at("Rasetsumaru");
+    auto graph = index.definitions.at("Rasetsumaru");
+    std::swap(graph.states[0], graph.states[1]);
     designer.Open(graph);
     frame();
     inspector = pane("Behavior settings");

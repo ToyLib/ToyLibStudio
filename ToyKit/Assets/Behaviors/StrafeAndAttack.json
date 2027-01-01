@@ -7,6 +7,7 @@
   "tags": [
     "Melee",
     "Chase",
+    "Circle",
     "Random"
   ],
   "requirements": "対象と使用する攻撃を設定します。",

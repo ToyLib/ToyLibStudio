@@ -513,7 +513,16 @@ class BehaviorDesigner
             {
                 ImGui::PopStyleColor();
             }
-            if (spec.parameterSchema == "ToyKit.Preset.IdleVariation" && key == "selectionMode")
+            if (draft.states[selected].behavior == "ToyKit.Preset.Caster" && key == "castPattern")
+            {
+                int pattern = static_cast<int>(value);
+                const char* modes[]{Tr("Cast only"), Tr("Alternate with melee"), Tr("Melee after cycle")};
+                if (ImGui::Combo("##value", &pattern, modes, 3))
+                {
+                    values[key] = static_cast<float>(pattern);
+                }
+            }
+            else if (spec.parameterSchema == "ToyKit.Preset.IdleVariation" && key == "selectionMode")
             {
                 int mode = static_cast<int>(value);
                 const char* modes[]{Tr("Alternate"), Tr("Sequential"), Tr("Random")};
@@ -695,7 +704,7 @@ class BehaviorDesigner
             };
             ImGui::Text("%s  (%s)", slot.label.c_str(), name.c_str());
             ImGui::SetNextItemWidth(-ImGui::GetFontSize() * 8);
-            if (ImGui::BeginCombo("##Action", value.empty() ? Tr("None") : value.c_str()))
+            if (ImGui::BeginCombo("##Action", value.empty() ? (slot.required ? Tr("Required") : Tr("None")) : value.c_str()))
             {
                 if (!slot.required && ImGui::Selectable(Tr("None"), value.empty()))
                 {
