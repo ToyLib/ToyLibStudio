@@ -135,13 +135,7 @@ bool IScene::ReadPlayerGauge(const HudGaugeSource& source, HudGauge& gauge)
     }
     if (source.kind == HudGaugeSource::Kind::PlayerHP)
     {
-        const auto hp = player->GetBody().GetStatus();
-        if (!hp)
-        {
-            return false;
-        }
-        gauge.SetValue(hp->hp, hp->maxHp);
-        return true;
+        return mActorHud.ApplyHealth(gauge, player->GetBody().GetStatus());
     }
     const auto resource = player->Resource(source.resource).lock();
     if (!resource)

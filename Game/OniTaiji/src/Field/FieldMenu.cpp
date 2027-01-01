@@ -81,18 +81,16 @@ std::string Reason(toy::kit::SkillUseResult result)
 
 void FieldScene::BindBossGauge(std::string phase, std::string name)
 {
-    Hud().BindGauge("BossHP", [this, name = std::move(name)](toy::kit::HudGauge& gauge, const Vector3&)
+    GetActorHud().BindHealth("BossHP", [this]
     {
         const auto* boss = mBossEncounter.Resolve();
-        if (const auto hp = boss ? boss->GetStatus() : std::nullopt)
-        {
-            gauge.SetRatio(hp->maxHp > 0 ? float(hp->hp) / hp->maxHp : 0.f);
-            gauge.SetText(name + "  " + std::to_string(hp->hp) + " / " + std::to_string(hp->maxHp));
-        }
-    });
-    Hud().ShowGaugeWhen("BossHP", [this, phase = std::move(phase)]
+        return boss ? boss->GetStatus() : std::nullopt;
+    }, [this, phase = std::move(phase)]
     {
         return Phases().Current() == phase && !mDefeated && mBossEncounter.Resolve();
+    }, [name = std::move(name)](const toy::kit::CharacterStatus& hp)
+    {
+        return toy::kit::ActorHud::HealthText(name, hp);
     });
 }
 
@@ -168,15 +166,11 @@ void FieldScene::DefineUI()
             auto* member = party::FindByDefinition(PartyMembers(), type);
             return member && member->GetStatus() ? member : nullptr;
         };
-        Hud().BindGauge(id, [findMember](HudGauge& gauge, const Vector3&)
+        GetActorHud().BindHealth(id, [findMember]
         {
-            if (const auto* member = findMember())
-            {
-                const auto hp = member->GetStatus();
-                gauge.SetValue(hp->hp, hp->maxHp);
-            }
-        });
-        Hud().ShowGaugeWhen(id, [findMember] { return findMember() != nullptr; });
+            const auto* member = findMember();
+            return member ? member->GetStatus() : std::nullopt;
+        }, [findMember] { return findMember() != nullptr; });
     }
     // IScene::InitScene がキャラクター配置後、HUD 適用前に呼ぶ。KitGear/Menus の provider 名と
     // 登録 ID を一致させる。ToyKit は一覧の表示・再取得時に第2引数を、選択確定時に第3引数を呼ぶ。

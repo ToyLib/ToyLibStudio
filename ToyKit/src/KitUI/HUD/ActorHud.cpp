@@ -77,9 +77,14 @@ std::string ActorHud::NameText(const std::string& name, const std::optional<Char
     return name + "  HP " + std::to_string(status->hp) + "/" + std::to_string(status->maxHp);
 }
 
-bool ActorHud::ApplyHealth(HudGauge& gauge, const std::optional<CharacterStatus>& status, const Caption& caption)
+std::string ActorHud::HealthText(const std::string& name, const CharacterStatus& hp)
 {
-    if (!status)
+    return name + "  " + std::to_string(hp.hp) + " / " + std::to_string(hp.maxHp);
+}
+
+bool ActorHud::ApplyHealth(HudGauge& gauge, const std::optional<CharacterStatus>& status, const Caption& caption) const
+{
+    if (!mVisible || !status)
     {
         return false;
     }
@@ -102,7 +107,7 @@ ActorHud::Id ActorHud::BindHealth(std::string slot, Reader read, HudBindings::Vi
         Remove(it->second);
     }
     const auto id = ++mNext;
-    mBindings.BindGauge(slot, [read = std::move(read), caption = std::move(caption)](HudGauge& gauge, const Vector3&)
+    mBindings.BindGauge(slot, [this, read = std::move(read), caption = std::move(caption)](HudGauge& gauge, const Vector3&)
     {
         ApplyHealth(gauge, read(), caption);
     });

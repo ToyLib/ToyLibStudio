@@ -273,6 +273,7 @@ void RunHudTests()
     ActorHud hud(bindings);
     const CharacterStatus hp{12, 20, false, true};
     CHECK(ActorHud::NameText("A", hp) == "A  HP 12/20");
+    CHECK(ActorHud::HealthText("Boss", hp) == "Boss  12 / 20");
     CHECK(ActorHud::NameText("A", {}) == "A");
     auto read = [hp] { return hp; };
     const auto first = hud.BindHealth("Boss", read, {});

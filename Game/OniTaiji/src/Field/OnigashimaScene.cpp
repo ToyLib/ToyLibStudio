@@ -405,21 +405,21 @@ void OnigashimaScene::DefineUI()
         }
         return;
     }
-    Hud().BindGauge("BossHP", [this](toy::kit::HudGauge& gauge, const Vector3&)
+    GetActorHud().BindHealth("BossHP", [this]
     {
-        gauge.SetRatio(mMaxHp > 0 ? float(mHp) / mMaxHp : 0.f);
+        return toy::kit::CharacterStatus{mHp, mMaxHp, mWon, false};
+    }, [this] { return mMaxHp > 0 && !mWon && !mFinished; }, [this](const toy::kit::CharacterStatus& hp)
+    {
         for (const auto& member : PartyMembers())
         {
             const auto* body = dynamic_cast<const toy::kit::Character*>(member.Resolve());
             if (body && body->GetInt("OniTaiji.LeapTarget").value_or(0))
             {
-                gauge.SetText("羅刹丸　跳び込み！　" + MemberName(*body) + "の足元から離れろ");
-                return;
+                return "羅刹丸　跳び込み！　" + MemberName(*body) + "の足元から離れろ";
             }
         }
-        gauge.SetText("羅刹丸  " + std::to_string(mHp) + " / " + std::to_string(mMaxHp));
+        return toy::kit::ActorHud::HealthText("羅刹丸", hp);
     });
-    Hud().ShowGaugeWhen("BossHP", [this] { return mMaxHp > 0 && !mWon && !mFinished; });
 }
 
 void OnigashimaScene::SpawnCharacters()

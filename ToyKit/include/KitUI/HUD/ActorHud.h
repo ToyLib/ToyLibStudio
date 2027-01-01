@@ -28,8 +28,9 @@ public:
     bool IsVisible(Id id) const;
     void Update();
 
-    static bool ApplyHealth(HudGauge& gauge, const std::optional<CharacterStatus>& status,
-                            const Caption& caption = {});
+    static std::string HealthText(const std::string& name, const CharacterStatus& hp);
+    bool ApplyHealth(HudGauge& gauge, const std::optional<CharacterStatus>& status,
+                            const Caption& caption = {}) const;
     static std::string NameText(const std::string& name, const std::optional<CharacterStatus>& status);
 
 private:
