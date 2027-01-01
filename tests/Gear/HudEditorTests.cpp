@@ -499,6 +499,12 @@ void HudImages()
 
     CHECK(!editor.Dirty());
     const auto baseline = editor.hud;
+    editor.hud.nameBoards.enabled = false;
+    editor.Save();
+    editor.Reload();
+    CHECK(!editor.Dirty() && !editor.hud.nameBoards.enabled);
+    editor.hud = baseline;
+    editor.Save();
     editor.hud.nameBoards.styles["Label"].font = "Font/missing.ttf";
     editor.hud.nameBoards.defaultStyle = "Label";
     editor.hud.nameBoards.distance = {30, 5};

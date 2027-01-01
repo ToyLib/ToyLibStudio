@@ -505,8 +505,9 @@ static HudLayoutDesc DecodeHudLayout(const Json& data, bool prototype)
     if (data.contains("nameBoards"))
     {
         const auto& source = data.at("nameBoards");
-        detail::CheckKeys(source, {"styles", "defaultStyle", "characters", "distance", "scenes"});
+        detail::CheckKeys(source, {"enabled", "styles", "defaultStyle", "characters", "distance", "scenes"});
         auto& boards = hud.nameBoards;
+        boards.enabled = source.value("enabled", true);
         boards.defaultStyle = source.value("defaultStyle", "");
         boards.characters = source.value("characters", boards.characters);
         auto distance = [](const Json& entry)
@@ -699,7 +700,7 @@ static Json EncodeHudLayout(const HudLayoutDesc& hud, bool prototype = false)
     if (boards != HudNameBoards{})
     {
         auto& target = data["nameBoards"];
-        target = {{"defaultStyle", boards.defaultStyle}, {"characters", boards.characters},
+        target = {{"enabled", boards.enabled}, {"defaultStyle", boards.defaultStyle}, {"characters", boards.characters},
                   {"distance", {boards.distance.maxDistance, boards.distance.fadeDistance}},
                   {"styles", Json::object()}, {"scenes", Json::object()}};
         for (const auto& [id, style] : boards.styles)

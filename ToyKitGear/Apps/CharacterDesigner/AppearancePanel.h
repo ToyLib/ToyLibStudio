@@ -243,7 +243,7 @@ public:
         }
         board->SetText(text);
         board->GetOwner()->SetPosition(Vector3(0, look.nameHeight, 0));
-        board->SetVisible(visible && board->GetFont() && !text.empty());
+        board->SetVisible(visible && PreviewBoards().enabled && board->GetFont() && !text.empty());
         marker->SetFitToGroundPlane(look.fitToGroundPlane);
         marker->SetVisible(visible && marker->GetTexture());
     }

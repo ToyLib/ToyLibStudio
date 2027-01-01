@@ -49,6 +49,9 @@ void HudDocuments()
     CHECK(ParseHudLayout(HudLayoutJson(probe)) == probe);
     CHECK(boards.Find("Orc")->showHp && !boards.Find("NPC")->showHp && !boards.Find("Cast"));
     CHECK(boards.Distance("Field").maxDistance == 30 && boards.Distance("River").maxDistance == 0);
+    CHECK(boards.enabled);
+    boards.enabled = false;
+    CHECK(ParseHudLayout(HudLayoutJson(probe)) == probe);
     boards.Rename("Health", "HP");
     CHECK(boards.characters.at("Orc") == "HP" && !boards.Remove("HP"));
     boards.characters.erase("Orc");

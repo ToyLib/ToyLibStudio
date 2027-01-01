@@ -69,6 +69,7 @@ void HudEditor::NameBoardInspector()
     {
         ImGui::BulletText("%s", id.c_str());
     }
+    ImGui::Checkbox(Label("Enabled"), &boards.enabled);
     distance(boards.distance);
     bool local = boards.scenes.contains(scene);
     if (ImGui::Checkbox(Label("Override distance for this scene"), &local))

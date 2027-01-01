@@ -131,6 +131,7 @@ struct NameBoardStyle
 struct HudNameBoards
 {
     bool operator==(const HudNameBoards&) const = default;
+    bool enabled{true};
     std::map<std::string, NameBoardStyle> styles;
     std::string defaultStyle;
     // 空のスタイル ID は明示的な非表示。

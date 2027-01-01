@@ -27,7 +27,7 @@ public:
             style = it == boards.styles.end() ? nullptr : &it->second;
         }
         auto* board = GetComponent<TextBillboardComponent>();
-        mEnabled = style != nullptr;
+        mEnabled = boards.enabled && style != nullptr;
         if (!style)
         {
             board->SetVisible(false);
