@@ -7,28 +7,6 @@
         "Movement",
         "UpperBody"
       ],
-      "description": "羅刹丸が跳び込んで金棒を叩きつける",
-      "duration": 0.0,
-      "id": "OniTaiji.LeapSmash",
-      "interruptible": false,
-      "ongoing": true,
-      "playerOnly": false,
-      "preset": "OniTaiji.LeapSmash",
-      "priority": 1,
-      "provider": "OniTaiji",
-      "requiresInput": false,
-      "resumeOnPop": false,
-      "service": "",
-      "standard": false,
-      "walkOffset": false
-    },
-    {
-      "argument": 0,
-      "cancelOnDamage": true,
-      "channels": [
-        "Movement",
-        "UpperBody"
-      ],
       "description": "羅刹丸が咆哮する",
       "duration": 0.0,
       "id": "OniTaiji.Roar",

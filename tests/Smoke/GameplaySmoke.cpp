@@ -869,6 +869,83 @@ void CheckCastLab(toy::Application& app)
     CHECK(!test.Cast() && test.Actions().History().back().reason == "Damage");
 }
 
+void CheckLeapWarnings(toy::Application& app)
+{
+    namespace rt = toy::kit::runtime;
+    using namespace toy::kit::character;
+    const auto data = ReadCharacter("Game/OniTaiji/KitGear/Characters/Rasetsumaru.json");
+    const auto desc = MakeEnemyCreateInfo(data, EnemyTargeting::Fixed);
+    Character first(&app, desc);
+    Character second(&app, desc);
+    Character target(&app, MakePlayerCreateInfo(ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json")));
+    const std::string id = "OniTaiji.LeapSmash";
+    const auto warnings = [&] { return target.GetInt("OniTaiji.LeapTarget").value_or(0); };
+    rt::CharacterRegistry registry;
+    registry.RegisterProject("OniTaiji", data);
+    rt::ActionController controller;
+    controller.actions = registry.actions;
+    rt::BehaviorContext ctx{first, target.GetTargetHandle(), controller};
+    ctx.owner = "Battle";
+    ctx.allowed = {id};
+    target.SetPosition(Vector3(0, 0, 8));
+    CHECK(!ctx.Request(id).handle && warnings() == 0);
+    target.SetPosition(Vector3(0, 0, 6));
+    const auto run = ctx.Request(id);
+    CHECK(run.handle && warnings() == 1);
+    auto other = registry.actions.at(id).create();
+    CHECK(other->TryStart(second, {.target = &target}) && warnings() == 2);
+    CHECK(ctx.Cancel(run.handle) && warnings() == 1);
+    other->Finish(second, {.status = rt::ActionStatus::Cancelled});
+    CHECK(warnings() == 0);
+    CHECK(ctx.Request(id).handle && warnings() == 1);
+    controller.Leave(first, ctx.owner, false, "Exit");
+    CHECK(warnings() == 0 && !first.IsAttacking());
+    for (bool lethal : {false, true})
+    {
+        const auto next = ctx.Request(id);
+        CHECK(next.handle && warnings() == 1);
+        controller.Damaged(first, lethal);
+        CHECK(ctx.Status(next.handle).reason == (lethal ? "Death" : "Damage"));
+        CHECK(warnings() == 0 && !first.IsAttackColliderActive());
+    }
+}
+
+void CheckLeapPreview(toy::Application& app, bool lab)
+{
+    using namespace character_designer;
+    namespace rt = toy::kit::runtime;
+    const Project game{"Game/OniTaiji"};
+    auto data = character::ReadCharacter(game.game / "KitGear/Characters/Rasetsumaru.json");
+    const auto hero = character::ReadCharacter(game.game / "KitGear/Characters/Momotaro.json");
+    const auto graph = rt::ReadDefinition(game.game / "KitGear/StateGraphs/Rasetsumaru.json");
+    auto copy = *data.FindAction<LeapAttackDesc>();
+    copy.id = "Test.Leap";
+    data.actions.emplace_back(copy);
+    const auto saved = character::ParseCharacter(character::CharacterJson(data));
+    CHECK(saved.actions == data.actions);
+    RuntimePreview test(app, game, saved, graph, hero, Vector3(0, 0, 6), lab ? "" : copy.id, lab);
+    if (lab)
+    {
+        test.QueueSample("OniTaiji.LeapSmash");
+    }
+    test.Update(.02f);
+    const auto leap = test.Leap();
+    CHECK(leap && test.Body().MotionPlayer()->CurrentClip() == 8);
+    CHECK(test.TargetBody().GetInt("OniTaiji.LeapTarget").value_or(0) == (lab ? 1 : 0));
+    test.MoveTarget(Vector3(6, 0, 0));
+    test.Update(.02f);
+    CHECK(test.Leap() && (test.Leap()->destination - leap->destination).LengthSq() < .001f);
+    DrawPreview([&]
+    {
+        bool top = true;
+        test.Controls(top);
+    });
+    test.CancelSample(test.Actions().Active().begin()->first);
+    test.Update(.02f);
+    CHECK(!test.Leap() && !test.Body().IsAttacking());
+    CHECK(test.TargetBody().GetInt("OniTaiji.LeapTarget").value_or(0) == 0);
+}
+
 void CheckMeleePreview(toy::Application& app)
 {
     using namespace character_designer;
@@ -1520,6 +1597,7 @@ void CheckPlayerInputRequests(const toy::AssetManager& assets, toy::kit::Charact
     const auto resolver = rt::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(assets), player);
     auto& registry = resolver.registry;
     CHECK(!registry.actions.contains("ToyKit.Rush") && !registry.actions.contains("ToyKit.ProjectileAttack"));
+    CHECK(!registry.actions.contains("OniTaiji.LeapSmash"));
     CHECK(!registry.actions.contains("OniTaiji.Sweep") && !registry.actions.contains("OniTaiji.OverheadSmash"));
     CHECK(!registry.actions.contains("OniTaiji.Overhead") && !registry.actions.contains("OniTaiji.FuryCombo"));
     CHECK(registry.status.read && registry.status.initialize);
@@ -4853,6 +4931,12 @@ struct SmokeApp : toy::Application
             CheckBossMelee(*this, "OniTaiji.FuryCombo", 6, hz);
             GetActorManager()->Finalize();
         }
+        CheckLeapWarnings(*this);
+        GetActorManager()->Finalize();
+        CheckLeapPreview(*this, false);
+        GetActorManager()->Finalize();
+        CheckLeapPreview(*this, true);
+        GetActorManager()->Finalize();
         CheckMeleePreview(*this);
         GetActorManager()->Finalize();
         CheckWindowMelee(*this);

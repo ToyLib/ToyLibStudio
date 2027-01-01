@@ -10,82 +10,52 @@
 namespace onitaiji {
 namespace rt = toy::kit::runtime;
 
-class BossAttack final : public rt::TargetedAttack
-{
-public:
-    BossAttack(rt::AttackSpec attack, bool leap) : TargetedAttack(attack), mLeap(leap) {}
-
-private:
-    // 予告は開戦時に生成した一体の羅刹丸だけが付ける。中断時にも解除する。
-    void OnTargetChanged(bool active) override
-    {
-        if (mLeap)
-        {
-            if (auto* victim = dynamic_cast<toy::kit::Character*>(mTarget.Resolve()))
-            {
-                victim->SetInt("OniTaiji.LeapTarget", active ? 1 : 0);
-            }
-        }
-    }
-
-    bool mLeap{};
-};
-
 inline void RegisterBossActions(rt::CharacterRegistry& registry)
 {
-    const auto add = [&](std::string id, std::string description, std::string motion)
+    // 同じ仲間を狙う予告が重なった場合は、最後の解除まで HUD 表示を続ける。
+    registry.onLeapWarning = [](const std::string& id, toy::kit::TargetHandle target, bool active)
     {
-        rt::ActionSpec spec{id, description, {}};
-        spec.policy = {{"Movement", "UpperBody"}, 1, false, false, true};
-        spec.catalogOngoing = true;
-        registry.RegisterAction(std::move(spec));
-        registry.binders.emplace_back([id, motion](auto& bindings, toy::Application* app, auto&, const auto& data)
+        if (id != "OniTaiji.LeapSmash")
         {
-            const bool enemy = data.id == "Rasetsumaru" && data.role == toy::kit::CharacterRole::Enemy;
-            if (!enemy || !data.combat)
-            {
-                return rt::CharacterRegistry::Resident{};
-            }
-            auto* assets = app->GetAssetManager();
-            const auto index = FindCombatMotion(*assets, data.model, motion);
-            if (!index)
-            {
-                return rt::CharacterRegistry::Resident{};
-            }
-            const int clip = *index;
-            const bool leap = motion == "LeapSmash";
-            toy::kit::AttackTiming timing{0.f, 1.f};
-            timing.useHitbox = leap;
-            if (leap)
-            {
-                const auto& windows = data.combat->windows;
-                const auto first = std::ranges::find(windows, clip, &toy::kit::HitWindow::clip);
-                if (first == windows.end())
-                {
-                    return rt::CharacterRegistry::Resident{};
-                }
-                timing.hitStart = first->start;
-                timing.hitEnd = first->end;
-                timing.attackRange = 4.f;
-                timing.maxApproach = 3.f;
-                timing.returnRatio = 0.f;
-            }
-            const rt::AttackSpec attack{clip, data.ResolveMotions().idle, timing,
-                                        false, toy::AnimFlags::None, true, false};
-            auto& action = bindings.actions.at(id);
-            action.canStart = [leap](const auto& body, const rt::ActionRequest& request)
-            {
-                return request.target && request.target->IsActive() && !request.target->IsDefeated() &&
-                       request.target->GetBodyCollider() &&
-                       (!leap || GetDistanceXZ(body, request.target->GetPosition()) <= 7.f);
-            };
-            action.create = [attack, leap]
-            {
-                return std::make_unique<BossAttack>(attack, leap);
-            };
-            return rt::CharacterRegistry::Resident{};
-        });
+            return;
+        }
+        if (auto* victim = dynamic_cast<toy::kit::Character*>(target.Resolve()))
+        {
+            const int count = victim->GetInt("OniTaiji.LeapTarget").value_or(0);
+            victim->SetInt("OniTaiji.LeapTarget", active ? count + 1 : std::max(0, count - 1));
+        }
     };
+
+    rt::ActionSpec roar{"OniTaiji.Roar", "羅刹丸が咆哮する", {}};
+    roar.policy = {{"Movement", "UpperBody"}, 1, false, false, true};
+    roar.catalogOngoing = true;
+    registry.RegisterAction(std::move(roar));
+    registry.binders.emplace_back([](auto& bindings, toy::Application* app, auto&, const auto& data)
+    {
+        if (data.id != "Rasetsumaru" || data.role != toy::kit::CharacterRole::Enemy || !data.combat)
+        {
+            return rt::CharacterRegistry::Resident{};
+        }
+        const auto clip = FindCombatMotion(*app->GetAssetManager(), data.model, "Roar");
+        if (!clip)
+        {
+            return rt::CharacterRegistry::Resident{};
+        }
+        toy::kit::AttackTiming timing{0.f, 1.f};
+        timing.useHitbox = false;
+        const rt::AttackSpec attack{*clip, data.ResolveMotions().idle, timing, false, toy::AnimFlags::None, true, false};
+        auto& action = bindings.actions.at("OniTaiji.Roar");
+        action.canStart = [](const auto&, const rt::ActionRequest& request)
+        {
+            return request.target && request.target->IsActive() && !request.target->IsDefeated() &&
+                   request.target->GetBodyCollider();
+        };
+        action.create = [attack]
+        {
+            return std::make_unique<rt::TargetedAttack>(attack);
+        };
+        return rt::CharacterRegistry::Resident{};
+    });
     registry.binders.emplace_back([](auto& bindings, toy::Application* app, auto&, const auto& data)
     {
         if (data.id == "SarukichiCompanion" && data.role == toy::kit::CharacterRole::Companion && data.combat)
@@ -105,7 +75,5 @@ inline void RegisterBossActions(rt::CharacterRegistry& registry)
         }
         return rt::CharacterRegistry::Resident{};
     });
-    add("OniTaiji.Roar", "羅刹丸が咆哮する", "Roar");
-    add("OniTaiji.LeapSmash", "羅刹丸が跳び込んで金棒を叩きつける", "LeapSmash");
 }
 } // namespace onitaiji

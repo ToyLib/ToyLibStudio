@@ -159,7 +159,7 @@ void RunOniTaijiTests()
         {
             const bool boss = id == "Rasetsumaru";
             const auto model = assets.GetMesh(toy::Mount::Assets, boss ? "Rasetsumaru/Rasetsumaru.gltf" : "Sarukichi/Sarukichi.gltf");
-            CHECK(model && actor.actions.size() == (id == "SarukichiCompanion" ? 2 : 3));
+            CHECK(model && actor.actions.size() == (boss ? 4 : id == "SarukichiCompanion" ? 2 : 3));
             const auto clips = toy::kit::character::ResolveMotionClips(actor);
             toy::kit::runtime::CharacterRegistry standard;
             standard.Standard(actor);
@@ -178,6 +178,16 @@ void RunOniTaijiTests()
             CHECK(standard.actions.contains("OniTaiji.Sweep") == boss);
             CHECK(standard.actions.contains("OniTaiji.OverheadSmash") == boss);
             CHECK(standard.actions.contains("OniTaiji.FuryCombo") == boss);
+            CHECK(standard.actions.contains("OniTaiji.LeapSmash") == boss);
+            if (boss)
+            {
+                const auto* leap = actor.FindAction<toy::kit::LeapAttackDesc>();
+                CHECK(leap && leap->startRange == 7.f && clips.at(leap->motion) == 8);
+                CHECK(model->GetAnimationClips().at(8).mName == "LeapSmash");
+                CHECK(standard.actions.at(leap->id).preset == "LeapAttack");
+                CHECK(leap->approach.stopDistance == 4.f && leap->approach.maxDistance == 3.f &&
+                      leap->approach.returnRatio == 0.f);
+            }
             auto broken = actor;
             broken.FindAction<toy::kit::WindowMeleeDesc>()->motion = "idle";
             CHECK(!toy::kit::character::ValidMotions(broken, 13));

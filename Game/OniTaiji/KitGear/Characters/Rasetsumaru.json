@@ -26,6 +26,20 @@
         "motion": "furyCombo",
         "timingSource": "HitWindows"
       }
+    },
+    {
+      "id": "OniTaiji.LeapSmash",
+      "preset": "LeapAttack",
+      "settings": {
+        "approach": {
+          "maxDistance": 3.0,
+          "returnRatio": 0.0,
+          "stopDistance": 4.0
+        },
+        "description": "羅刹丸が跳び込んで金棒を叩きつける",
+        "motion": "leapSmash",
+        "startRange": 7.0
+      }
     }
   ],
   "appearance": {
@@ -469,6 +483,7 @@
     "combatObserve": 0,
     "custom": {
       "furyCombo": 6,
+      "leapSmash": 8,
       "overheadSmash": 4,
       "sweep": 3
     },

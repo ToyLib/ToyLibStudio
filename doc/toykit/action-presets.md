@@ -94,12 +94,15 @@ Cast は各キャラクターの actionDefinitions に ID を指定する。標�
 - `OniTaiji.WingVolley`　六枚の翼から左右一対ずつ赤い刃を放つ
 - `OniTaiji.CoreBeam`　胸の核から予告線に沿って紅蓮砲を放つ
 
-## 作品モジュールが登録する固有 Action 4 種
+## [LeapAttack](leap-attack.md) を使う個体別 Action
+
+- `OniTaiji.LeapSmash`　羅刹丸が狙った対象を予告し、開始時の方向へ最大 3 m 踏み込んで金棒を叩きつける。射程は 7 m。
+
+## 作品モジュールが登録する固有 Action 3 種
 
 ### 羅刹丸
 
 - `OniTaiji.Roar`　羅刹丸が咆哮する
-- `OniTaiji.LeapSmash`　羅刹丸が跳び込んで金棒を叩きつける
 
 ### StarRelay
 
@@ -115,7 +118,7 @@ Cast は各キャラクターの actionDefinitions に ID を指定する。標�
 
 ### 近接技の実装範囲
 
-[近接攻撃](../../ToyKit/src/KitCharacter/Actions/MeleeAction.cpp) は技ごとのモーションキーを解決する。Player は省略時に attack を使う。敵・仲間の猿吉はキーに対応する判定区間を使い、対象が離脱したら中断する。[作品側](../../Game/OniTaiji/src/BossActions.h) には咆哮と跳躍攻撃の着地点予告などを残している。
+[近接攻撃](../../ToyKit/src/KitCharacter/Actions/MeleeAction.cpp) は技ごとのモーションキーを解決する。Player は省略時に attack を使う。敵・仲間の猿吉はキーに対応する判定区間を使い、対象が離脱したら中断する。[作品側](../../Game/OniTaiji/src/BossActions.h) には咆哮と跳躍攻撃の対象を知らせる HUD 用の処理などを残している。
 
 ### 既存機能で組み立てる候補
 
