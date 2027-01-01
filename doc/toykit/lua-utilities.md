@@ -31,6 +31,7 @@ return Watch
 
 | モジュール | 関数と戻り値 |
 |---|---|
+| [IdleVariation](../../ToyKit/Assets/Scripts/Utilities/IdleVariation.lua) | `new(actions, low, high, mode, randomFirst, avoidRepeat)` で個体ごとの休憩状態を作る。actions は ctx を受け取り結果とハンドルを返す関数の配列。`tick(state, ctx, dt, idle)` で待機と再生を進め、`cancel(state, ctx)` で進行中の休憩を中断する。 |
 | [Timer](../../ToyKit/Assets/Scripts/Utilities/Timer.lua) | `new(seconds)` は残り時間を持つテーブルを作る。省略時は 0。`start(timer, seconds)` で再設定する。`update(timer, dt)` は残り時間が正から 0 に変わったときだけ true。`ready(timer)` は 0 の間ずっと true。 |
 | [Cooldown](../../ToyKit/Assets/Scripts/Utilities/Cooldown.lua) | Timer と同じ関数に加え、`tryStart(timer, seconds)` で使用可能なときだけ計測を開始して true を返す。待機中は残り時間を変えず false を返す。 |
 | [Random](../../ToyKit/Assets/Scripts/Utilities/Random.lua) | `range(low, high)` は範囲内の乱数、`chance(p)` は確率 p（0〜1）の抽選結果、`side()` は -1 または 1、`circle(radius)` は XZ 平面の円周上の相対座標 x, z を返す。 |

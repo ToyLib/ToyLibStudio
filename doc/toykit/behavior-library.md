@@ -11,6 +11,13 @@
 
 **Action bindings** で、選んだ State の動作を差し替えられる。例えば `StrafeAndAttack` の `attack` には、キャラクターが持つ `Melee` の技を割り当てる。**Reset** でその欄を、**Reset All** ですべての欄を既定に戻す。実装言語を切り替えたり Lua に複製したりしても割り当ては維持される。[定義と実行の仕組み](behavior-foundation.md) も参照。
 
+## 平常時の行動を設定する
+
+- **PatrolOrWatch** は入場時に一度待機する。配置に経路があれば巡回を優先する。経路のない配置では、対象が見えたときだけ振り向く。
+- **WanderAndFlee** は出現地点を中心に徘徊する。停止距離内では徘徊タイマーを進めない。視認時に再逃走距離以内なら逃げ、それ以外では通常時 70%、負傷時 95% の確率で逃げる。逃走後に一度観察し、安全距離を超えたら帰還する。被弾による戦闘開始は StateGraph 側で設定する。
+- **IdleVariation** は Character Designer で固定の PlayMotion を通常再生・ループなしで作り、**Action bindings** の variationA〜D に割り当てる。空欄を飛ばし、すべて空なら通常待機になる。選択方法は往復（0）、順番（1）、ランダム（2）。初回を抽選でき、ランダム時は同じ枠の連続選択を避けられる。通常待機中に相手を向くには watchTarget を有効にする。
+- **ReturnHome** は **Self signals** で arrived に任意の通知を設定できる。移動要求後、水平距離が arrivalDistance（既定 0.1 m）以内なら更新ごとに通知する。通知を受けて別の State へ遷移する構成を推奨する。未設定のときは通知しない。
+
 ## プリセット一覧
 
 名前から Lua、設定から既定値と入力範囲を定義した JSON を開ける。各 ID には `ToyKit.Preset.`、表中の Action には `ToyKit.` が付く。例えば `ToyKit.Preset.Flee` が判断し、`ToyKit.Flee` が移動を実行する。
@@ -22,7 +29,10 @@
 | [Idle](../../ToyKit/Assets/Behaviors/Idle.lua) · [設定](../../ToyKit/Assets/Behaviors/Idle.json) | 待機する。対象・経路は不要。 | `Idle` | Idle, Animation |
 | [Wander](../../ToyKit/Assets/Behaviors/Wander.lua) · [設定](../../ToyKit/Assets/Behaviors/Wander.json) | 出現地点を中心に徘徊する。対象・経路は不要。 | `Idle`, `WalkToOffset` | Movement, Random, Home |
 | [Patrol](../../ToyKit/Assets/Behaviors/Patrol.lua) · [設定](../../ToyKit/Assets/Behaviors/Patrol.json) | Layout の巡回グループを順に歩く。経路がなければ待機する。 | `Idle`, `Patrol` | Movement, Route |
-| [ReturnHome](../../ToyKit/Assets/Behaviors/ReturnHome.lua) · [設定](../../ToyKit/Assets/Behaviors/ReturnHome.json) | 初期位置に帰還する。標準では Enemy・Companion 用。帰還後の遷移には `ToyKit.AtHome` を使う。 | `ReturnHome` | Movement, Home |
+| [PatrolOrWatch](../../ToyKit/Assets/Behaviors/PatrolOrWatch.lua) · [設定](../../ToyKit/Assets/Behaviors/PatrolOrWatch.json) | 経路があれば巡回、なければ注視する。 | `Idle`, `Patrol`, `FaceTarget` | Patrol, Watch, NPC |
+| [WanderAndFlee](../../ToyKit/Assets/Behaviors/WanderAndFlee.lua) · [設定](../../ToyKit/Assets/Behaviors/WanderAndFlee.json) | 徘徊中の警戒・逃走・観察・帰還を切り替える。 | `Idle`, `WalkToOffset`, `Alert`, `Flee`, `Observe`, `ReturnHome` | Animal, Wander, Flee |
+| [IdleVariation](../../ToyKit/Assets/Behaviors/IdleVariation.lua) · [設定](../../ToyKit/Assets/Behaviors/IdleVariation.json) | 待機中に最大4種類のしぐさを再生する。 | `Idle`, `FaceTarget`, 固定 `PlayMotion` | Motion, Idle |
+| [ReturnHome](../../ToyKit/Assets/Behaviors/ReturnHome.lua) · [設定](../../ToyKit/Assets/Behaviors/ReturnHome.json) | 初期位置に帰還する。標準では Enemy・Companion 用。帰還後は `ToyKit.AtHome` 条件か arrived 通知で遷移する。 | `ReturnHome` | Movement, Home |
 | [Follow](../../ToyKit/Assets/Behaviors/Follow.lua) · [設定](../../ToyKit/Assets/Behaviors/Follow.json) | 対象を指定する。4 m 以上で歩き、10 m 以上で走る。6 m 以下で歩きに戻り、2 m 以下で止まる。 | `Idle`, `AdjustDistance`, `RunToTarget` | Movement, Target, Follow |
 | [Chase](../../ToyKit/Assets/Behaviors/Chase.lua) · [設定](../../ToyKit/Assets/Behaviors/Chase.json) | 視認した対象を追い、停止距離以内か見失う距離を超えると待機する。対象と視界センサーが必要。 | `Idle`, `RunToTarget` | Movement, Target, Chase |
 | [Guard](../../ToyKit/Assets/Behaviors/Guard.lua) · [設定](../../ToyKit/Assets/Behaviors/Guard.json) | 区域内で視認した相手を警戒してから追う。区域外に出ると持ち場へ戻る。対象と視界センサーが必要。 | `Idle`, `FaceTarget`, `RunToTarget`, `WalkToOffset` | Movement, Target, Guard |

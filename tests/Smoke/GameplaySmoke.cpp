@@ -2696,6 +2696,30 @@ void CheckCombatPresets(toy::Application& app)
             CHECK(body.IsAttacking()); // 通常の1秒より短い間隔で再攻撃する。
         }
     }
+    for (const auto* language : {"Lua", "C++"})
+    {
+        // 至近距離では待機し、近くで視認したら逃走し、見失ったら帰還する。
+        const auto rabbit = ReadCharacter("Game/OniTaiji/KitGear/Characters/Bunny.json");
+        auto probe = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), rabbit);
+        probe.registry.onResult = registry.onResult;
+        rt::StateGraph graph{rabbit.stateGraph, "Roam", {{"Roam", "ToyKit.Preset.WanderAndFlee", {}, {}, language}}, {}};
+        rt::CharacterRuntime sample(&app, ResolveCharacter(probe, rabbit, &graph), {}, &target);
+        target.SetPosition(sample.GetBody().GetForward() * 2.f);
+        last.clear();
+        sample.Update(dt);
+        CHECK(last == "ToyKit.Idle");
+        target.SetPosition(sample.GetBody().GetForward() * 6.f);
+        for (int i = 0; i < 3; ++i)
+        {
+            app.GetActorManager()->Update(dt, false);
+            app.GetPhysWorld()->Step();
+        }
+        sample.Update(dt);
+        CHECK(last == "ToyKit.Flee");
+        sample.SetTarget(nullptr);
+        sample.Update(dt);
+        CHECK(last == "ToyKit.ReturnHome");
+    }
 }
 
 // NPC をシーンに配置し、登録した振る舞いとアクションが実際の更新で連携することを確かめる。
@@ -3175,6 +3199,10 @@ void CheckRuntimeNPC(toy::Application& app)
                 rt::CharacterRuntime patrol(&app, ResolveCharacter(patrolRegistry, master, &draft), {}, &player);
                 step(patrol, 5, "ToyKit.Patrol");
                 CHECK(visits == 1);
+                draft.states.front().behavior = "ToyKit.Preset.PatrolOrWatch";
+                rt::CharacterRuntime village(&app, ResolveCharacter(patrolRegistry, master, &draft), {}, &player);
+                step(village, 5, "ToyKit.Patrol");
+                CHECK(visits == 2);
                 auto territory = trial("Territorial");
                 CHECK(step(territory, 6, "ToyKit.AdjustDistance") < 6);
                 step(territory, 15, "ToyKit.WalkToOffset");

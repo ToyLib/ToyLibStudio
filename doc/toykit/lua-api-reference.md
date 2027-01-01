@@ -94,6 +94,7 @@ Character Designer の State に割り当てる Lua から、キャラクター�
 | `ctx:actions()` | 文字列の配列 | 現在の Behavior に許可された Action ID を列挙する |
 | `ctx:describe(id)` | テーブルまたは値なし | 許可された Action の `description`、`requiresInput`、`ongoing`、`channels`、`priority` を取得する |
 | `ctx:requestSlot(name, arg)` | `result, handle` | State のスロットを通じて Action を要求する。C++ は `ctx.RequestSlot(name, ...)`。引数は割り当て先に従う |
+| `ctx:emitSignalSlot(name)` | なし | 宣言した Self 通知の名前を文字列リテラルで渡す。未割り当てなら発行しない。C++ は `ctx.EmitSignalSlot(name)` |
 | `ctx:hasSlot(name)` | boolean | 任意スロットに割り当てがあるかを調べる。C++ は `ctx.HasSlot(name)` |
 | `ctx:request(id, arg)` | `result, handle` | 行動を要求する。`arg` は省略可能で、必要に応じて入力、移動・モーション・ライトの設定テーブルを渡す |
 | `ctx:status(handle)` | `status, elapsed, reason` | 状態名、経過秒数、理由の文字列を取得する。追跡できない場合は `"Unknown", 0, ""` |

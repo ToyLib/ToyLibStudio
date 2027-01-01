@@ -1783,6 +1783,11 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
             direct.motions.death = 0;
         }
         direct.stateGraph = source.stateGraph;
+        if (role == CharacterRole::NPC)
+        {
+            // 海苔子の休憩・威嚇はグラフが参照する固定 PlayMotion と一緒に保存する。
+            direct.actions = source.actions;
+        }
         if (role == CharacterRole::Player && combat)
         {
             // 探索・戦闘グラフから要求する技はキャラクター自身が定義する。

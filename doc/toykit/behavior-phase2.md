@@ -8,3 +8,26 @@
 4. ReturnHome に任意の arrived スロットを追加する。State の signalBindings で登録済み Self イベントを選ぶ。未設定なら通知しない。Cactoro と GroveSpirit は帰還要求後、距離0.1以下で毎更新 Cactoro.Arrived を発行する。発行回数や遷移優先度を変えない。
 
 個々の移行で専用 Lua と宣言を削除する。通常グラフとネイティブ差分の保存、再読み込み、プレビュー、両言語の動作、全作品の依存監査を確認する。
+
+## 実装と設定
+
+[標準プリセット一覧](behavior-library.md) と [鬼退治での利用例](../examples/onitaiji-npc.md) を参照。
+
+### モーション引数
+
+PlayMotion 用の actionSlots に `motionForm` を指定できる。`Dynamic` は実行時にモーション名を渡す形式で、Dialogue と AerialFollow が使う。`Single` は固定設定の通常再生でループなしの形式。IdleVariation で選択できる。対象への攻撃やループ再生は休憩用の候補から外れる。
+
+### 帰還通知
+
+Behavior 定義の `signalSlots` にスロット名と表示名を登録する。State で上書きする例は [Cactoro のグラフ](../../Game/OniTaiji/KitGear/StateGraphs/Cactoro.json) にある。
+
+```json
+{
+  "id": "Return",
+  "behavior": "ToyKit.Preset.ReturnHome",
+  "implementation": "Lua",
+  "signalBindings": {"arrived": "Cactoro.Arrived"}
+}
+```
+
+C++ の作品定義では `SignalSlot("arrived", "帰還時の通知")` と `BindSignal("arrived", "Cactoro.Arrived")` で宣言・割り当てを行う。発行は `ctx.EmitSignalSlot("arrived")`、Lua では `ctx:emitSignalSlot("arrived")` を使う。スロットが未設定なら発行しない。Self 以外の配送先や必須ペイロードを持つイベントは選べない。到着判定は毎更新行うため、通知を受けて状態を切り替える場合は同じイベントを遷移にも指定する。

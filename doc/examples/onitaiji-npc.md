@@ -48,4 +48,4 @@
 
 ## 非戦闘 NPC の Noriko
 
-[Noriko の StateGraph](../../Game/OniTaiji/KitGear/StateGraphs/Noriko.json) の Roam はゲーム固有の Lua を使う。待機中のしぐさ、猫パンチを出す距離、逃げるタイミングは [Noriko_Roam.lua](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Noriko_Roam.lua) を確認する。旋回速度は [キャラクター定義](../../Game/OniTaiji/KitGear/Characters/Noriko.json) の `turnSpeedDegPerSec` で調整できる。
+[Noriko の StateGraph](../../Game/OniTaiji/KitGear/StateGraphs/Noriko.json) の Roam はゲーム固有の Lua を使う。待機中は [IdleVariation](../../ToyKit/Assets/Scripts/Utilities/IdleVariation.lua) が5〜10秒間隔で RestSit と RestStretch を交互に実行する。接近時は休憩を中断し、Threaten で猫パンチを再生する。3つの動作はキャラクター側の固定 PlayMotion に割り当てている。猫パンチを出す距離と逃げるタイミングは [Noriko_Roam.lua](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Noriko_Roam.lua) を確認する。旋回速度は [キャラクター定義](../../Game/OniTaiji/KitGear/Characters/Noriko.json) の `turnSpeedDegPerSec` で調整できる。
