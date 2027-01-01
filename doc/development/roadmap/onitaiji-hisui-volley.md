@@ -80,7 +80,7 @@ Phase 1〜6 を実装。飛行設定は CharacterDesc の flight と motions.cus
 
 ## Phase 4　敵版の弾と固有技の登録
 
-[ProjectileAttack](../../../ToyKit/src/KitCharacter/Actions/ProjectileAttackAction.cpp) の既存アクション `ToyKit.ProjectileAttack` を `Hisui + Enemy` と `HisuiCompanion + Companion` の組だけに許可する。両者は同じモデルの FeatherVolley を使う。[CombatMotion](../../../Game/OniTaiji/src/CombatMotion.h) の名前解決を維持する。
+[ProjectileAttack](../../../ToyKit/src/KitCharacter/Actions/ProjectileAttackAction.cpp) の既存アクション `ToyKit.ProjectileAttack` を `Hisui + Enemy` と `HisuiCompanion + Companion` の組だけに許可する。両者は同じモデルの FeatherVolley を使う。現在の設定は[翡翠のキャラクター定義](../../../Game/OniTaiji/KitGear/Characters/Hisui.json)を参照。
 
 敵専用の `Projectiles/HisuiBossFeather.json` と `Particles/HisuiBossFeather.json` を用意する。雪と重なっても見える濃い紫を候補とし、味方の青緑の [Feather](../../../Game/OniTaiji/KitGear/Projectiles/Feather.json) は変更しない。既存の ToyKit の型付き定義と読み込み・検証・保存 API を使い、敵味方の差は鬼退治側の設定で選ぶ。
 

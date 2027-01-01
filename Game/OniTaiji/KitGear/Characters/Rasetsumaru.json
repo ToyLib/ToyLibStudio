@@ -40,6 +40,15 @@
         "motion": "leapSmash",
         "startRange": 7.0
       }
+    },
+    {
+      "id": "OniTaiji.Roar",
+      "preset": "PlayMotion",
+      "settings": {
+        "description": "羅刹丸が咆哮する",
+        "mode": "TargetedAttack",
+        "motion": "roar"
+      }
     }
   ],
   "appearance": {
@@ -485,6 +494,7 @@
       "furyCombo": 6,
       "leapSmash": 8,
       "overheadSmash": 4,
+      "roar": 5,
       "sweep": 3
     },
     "death": 11,

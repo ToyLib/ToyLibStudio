@@ -98,11 +98,13 @@ Cast は各キャラクターの actionDefinitions に ID を指定する。標�
 
 - `OniTaiji.LeapSmash`　羅刹丸が狙った対象を予告し、開始時の方向へ最大 3 m 踏み込んで金棒を叩きつける。射程は 7 m。
 
-## 作品モジュールが登録する固有 Action 3 種
+## [PlayMotion](play-motion-roar.md) を使う個体別 Action
 
-### 羅刹丸
+空設定では要求時に name を渡す。固定時は motion と mode を指定し、ID だけで要求する。Normal は単発・ループとブレンドに対応する。
 
-- `OniTaiji.Roar`　羅刹丸が咆哮する
+- `OniTaiji.Roar`　羅刹丸が対象を向き、TargetedAttack で接触判定を出さずに咆哮する。
+
+## 作品モジュールが登録する固有 Action 2 種
 
 ### StarRelay
 

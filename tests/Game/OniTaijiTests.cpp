@@ -159,7 +159,7 @@ void RunOniTaijiTests()
         {
             const bool boss = id == "Rasetsumaru";
             const auto model = assets.GetMesh(toy::Mount::Assets, boss ? "Rasetsumaru/Rasetsumaru.gltf" : "Sarukichi/Sarukichi.gltf");
-            CHECK(model && actor.actions.size() == (boss ? 4 : id == "SarukichiCompanion" ? 2 : 3));
+            CHECK(model && actor.actions.size() == (boss ? 5 : id == "SarukichiCompanion" ? 2 : 3));
             const auto clips = toy::kit::character::ResolveMotionClips(actor);
             toy::kit::runtime::CharacterRegistry standard;
             standard.Standard(actor);
@@ -179,8 +179,14 @@ void RunOniTaijiTests()
             CHECK(standard.actions.contains("OniTaiji.OverheadSmash") == boss);
             CHECK(standard.actions.contains("OniTaiji.FuryCombo") == boss);
             CHECK(standard.actions.contains("OniTaiji.LeapSmash") == boss);
+            CHECK(standard.actions.contains("OniTaiji.Roar") == boss);
             if (boss)
             {
+                const auto* roar = actor.FindAction<toy::kit::PlayMotionDesc>();
+                CHECK(roar && roar->id == "OniTaiji.Roar" && clips.at(roar->motion) == 5);
+                CHECK(std::holds_alternative<toy::kit::TargetedMotion>(roar->mode));
+                CHECK(model->GetAnimationClips().at(5).mName == "Roar");
+                CHECK(standard.actions.at(roar->id).preset == "PlayMotion");
                 const auto* leap = actor.FindAction<toy::kit::LeapAttackDesc>();
                 CHECK(leap && leap->startRange == 7.f && clips.at(leap->motion) == 8);
                 CHECK(model->GetAnimationClips().at(8).mName == "LeapSmash");

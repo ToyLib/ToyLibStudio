@@ -66,6 +66,6 @@
 | 2 | 鬼退治の犬丸の突進を定義IDとロールで制限。別個体への誤割当をテストした。味方版は Cooldown を再利用し、距離4〜9の検査は C++ に集約した。 |
 | 3 | ToyLib の TerrainCollision::CastSegment で地形の両面と線分を照合。[ClearAttackPath](../../../ToyKit/include/KitCharacter/Combat/AttackPath.h) を3人の技で共有した。通常飛行の弾は中心の移動線分を検査する。弾群の配置中と直接の座標指定は対象外。 |
 | 4 | 桃太郎と翡翠が [ProjectileShots](../../../ToyKit/include/KitProjectile/ProjectileShots.h) で弾を管理。射手の陣営を引き継ぎ、敵弾の同陣営除外、命中通知、回収をテストした。射手には陣営が一つ必要。 |
-| 5 | 鬼退治の [CombatMotion](../../../Game/OniTaiji/src/CombatMotion.h) に固有技のクリップ検索を集約。FieldScene でボス個体の照合と未出現の監視を共有。道具・魔法の対象は一覧表示時と確定時に同じ条件で検査する。 |
+| 5 | 鬼退治の固有技は[キャラクター定義のモーションキー](../../toykit/action-presets.md)でクリップを指定する。FieldScene でボス個体の照合と未出現の監視を共有。道具・魔法の対象は一覧表示時と確定時に同じ条件で検査する。 |
 
 ボスの勝敗、仲間の加入条件、峠での合流、技のタイミングと回復メッセージは鬼退治に残した。既定の衝突ルールやデータ形式の変更は行っていない。

@@ -910,6 +910,46 @@ void CheckLeapWarnings(toy::Application& app)
     }
 }
 
+void CheckRoarPreview(toy::Application& app, bool lab)
+{
+    using namespace character_designer;
+    const Project game{"Game/OniTaiji"};
+    const auto data = character::ReadCharacter(game.game / "KitGear/Characters/Rasetsumaru.json");
+    const auto hero = character::ReadCharacter(game.game / "KitGear/Characters/Momotaro.json");
+    const auto graph = toy::kit::runtime::ReadDefinition(game.game / "KitGear/StateGraphs/Rasetsumaru.json");
+    int events{}, received{};
+    RuntimePreview test(app, game, data, graph, hero, Vector3(0, 0, 12), lab ? "" : "OniTaiji.Roar", lab);
+    test.Body().OnAttackReceived().Connect([&received](const auto&)
+    {
+        ++received;
+    });
+    test.Body().OnAttackActive().Connect([&events](const auto& event)
+    {
+        CHECK(event.clipIndex == 5);
+        ++events;
+    });
+    if (lab)
+    {
+        test.QueueSample("OniTaiji.Roar");
+    }
+    const float dt = lab ? 1.f / 20.f : 1.f / 60.f;
+    for (int i = 0; i < 5; ++i)
+    {
+        test.Update(dt);
+        app.GetActorManager()->Update(dt, false);
+        CHECK(test.Body().IsAttacking() && !test.Body().IsAttackColliderActive());
+        test.Body().ReceiveHit({{"damage", 1}});
+        CHECK(received == 0);
+        CHECK(test.Body().MotionPlayer()->CurrentClip() == 5);
+    }
+    CHECK(events == 1 && !test.Actions().Active().empty());
+    test.CancelSample(test.Actions().Active().begin()->first);
+    test.Update(dt);
+    CHECK(!test.Body().IsAttacking() && test.Actions().Active().empty());
+    test.Body().ReceiveHit({{"damage", 1}});
+    CHECK(received == 1);
+}
+
 void CheckLeapPreview(toy::Application& app, bool lab)
 {
     using namespace character_designer;
@@ -4941,6 +4981,8 @@ struct SmokeApp : toy::Application
         }
         CheckLeapWarnings(*this);
         GetActorManager()->Finalize();
+        CheckRoarPreview(*this, false);
+        CheckRoarPreview(*this, true);
         CheckLeapPreview(*this, false);
         GetActorManager()->Finalize();
         CheckLeapPreview(*this, true);

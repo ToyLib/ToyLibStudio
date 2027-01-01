@@ -57,7 +57,11 @@ void BindCombatSounds(toy::Application* app, toy::kit::Character& body, const to
     }
     else if (data.id == "Rasetsumaru" || data.id == "ShadowOni" || calamity)
     {
-        const auto roar = onitaiji::FindCombatMotion(*app->GetAssetManager(), data.model, "Roar");
+        std::optional<int> roar;
+        if (const auto it = data.motions.custom.find("roar"); it != data.motions.custom.end())
+        {
+            roar = it->second;
+        }
         body.OnAttackActive().Connect([app, &body, roar](const toy::kit::AttackActiveEvent& event)
         {
             const int special = body.GetInt("OniTaiji.CalamityAttack").value_or(0);
