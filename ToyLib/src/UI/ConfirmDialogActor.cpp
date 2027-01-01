@@ -54,6 +54,7 @@ ConfirmDialogActor::ConfirmDialogActor(Application* app, const Desc& desc)
     // 質問文（折り返しあり。文字送りはしない）
     mText = CreateComponent<MessageTextComponent>(kTextDrawOrder, VisualLayer::UI);
     mText->SetFont(mDesc.font);
+    mText->SetSoftShadow();
     mText->SetColor(mDesc.textColor);
     mText->SetLineGapPx(mDesc.lineGapPx);
 
@@ -74,10 +75,12 @@ ConfirmDialogActor::ConfirmDialogActor(Application* app, const Desc& desc)
     // はい / いいえ
     mYes = CreateComponent<TextSpriteComponent>(kTextDrawOrder, VisualLayer::UI);
     mYes->SetFont(mDesc.font);
+    mYes->SetSoftShadow();
     mYes->SetText(mDesc.yesText);
 
     mNo = CreateComponent<TextSpriteComponent>(kTextDrawOrder, VisualLayer::UI);
     mNo->SetFont(mDesc.font);
+    mNo->SetSoftShadow();
     mNo->SetText(mDesc.noText);
 
     RefreshButtonColors();

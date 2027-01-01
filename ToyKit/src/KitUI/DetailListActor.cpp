@@ -76,6 +76,7 @@ DetailListActor::DetailListActor(Application* app, const MenuDesc& definition)
     auto text = [&](Vector3 color) {
         auto* result = CreateComponent<TextSpriteComponent>(1000, VisualLayer::UI);
         result->SetFont(font);
+        result->SetSoftShadow();
         result->SetColor(color);
         return result;
     };

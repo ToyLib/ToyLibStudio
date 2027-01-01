@@ -60,6 +60,7 @@ ChoiceListActor::ChoiceListActor(Application* app, const Desc& desc)
     {
         mHeading = CreateComponent<TextSpriteComponent>(kTextDrawOrder, VisualLayer::UI);
         mHeading->SetFont(mDesc.font);
+        mHeading->SetSoftShadow();
         mHeading->SetColor(mDesc.selectedTextColor);
         mHeading->SetText(mDesc.heading);
     }
@@ -84,6 +85,7 @@ void ChoiceListActor::Show(const std::vector<std::string>& items,
     {
         auto* text = CreateComponent<TextSpriteComponent>(kTextDrawOrder, VisualLayer::UI);
         text->SetFont(mDesc.font);
+        text->SetSoftShadow();
         mItemTexts.push_back(text);
     }
     for (size_t i = 0; i < mItems.size(); ++i)

@@ -66,6 +66,7 @@ shape->SetEnableShadow(true);
 |---|---|
 | `SpriteComponent::SetTexture(texture)` / `SetScale(w, h)` | スプライトの画像とスケールを設定します。 |
 | `TextSpriteComponent::SetFont(font)` / `SetText(text)` | 画面に表示する文字のフォントと内容を設定します。 |
+| `TextSpriteComponent::SetSoftShadow()` | メニュー、選択肢、会話本文、HUD ゲージの文字に共通の黒い影を付けます。右下に論理座標で各 1 ずらし、文字の不透明度の 45% で描きます。 |
 | `TextSpriteComponent::SetShadow(offset, opacity)` | 黒い影を付けます。初期状態は無効です。`SetShadow(Vector2(2.0f, 2.0f))` で右下に論理座標で各 2 ずらし、文字の不透明度の 80% で描きます。第 2 引数に 0 を指定すると解除できます。 |
 | `NineSliceSpriteComponent::SetBorder(px)` / `SetSize(size)` | 端を分割する幅と、拡縮後のサイズを設定します。 |
 | `BillboardComponent::SetFacing(facing)` / `GetFacing()` | 画像・文字の向きを `BillboardFacing` で指定・取得します。 |

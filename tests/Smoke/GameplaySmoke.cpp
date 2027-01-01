@@ -3063,6 +3063,30 @@ struct Room : IScene
     void Update(float) override { gauge->SetValue(static_cast<int>(mp.Value()), static_cast<int>(mp.Max())); }
 };
 
+void CheckSoftShadow(toy::Actor& owner, std::string_view caption)
+{
+    for (auto* text : owner.GetAllComponents<toy::TextSpriteComponent>())
+    {
+        if (text->GetText() != caption)
+        {
+            continue;
+        }
+        toy::RenderQueue queue;
+        text->GatherRenderItems(queue);
+        CHECK(queue.Items().size() == 2);
+        const auto& shadow = queue.Items().front();
+        const auto& face = queue.Items().back();
+        const auto& tint = queue.GetSpritePayload(shadow.payloadIndex);
+        CHECK(tint.tint == Vector3::Zero);
+        CHECK(tint.opacity == queue.GetSpritePayload(face.payloadIndex).opacity * .45f);
+        const auto delta = shadow.world.GetTranslation() - face.world.GetTranslation();
+        const float scale = owner.GetApp()->GetRenderer()->GetUIScaleInfo().scale;
+        CHECK(std::abs(delta.x - scale) < .001f && std::abs(delta.y + scale) < .001f);
+        return;
+    }
+    throw std::runtime_error("Missing UI text: " + std::string(caption));
+}
+
 void CheckStudioHud(Room& room)
 {
     auto& hud = room.Hud();
@@ -3107,6 +3131,8 @@ void CheckStudioHud(Room& room)
         CHECK(energy->Ratio() == 1.f && timer.IsReady());
     }
     energy->SetValue(1, 4);
+    CheckSoftShadow(*energy->GetOwner(), "MP");
+    CheckSoftShadow(*energy->GetOwner(), "1/4");
     auto& info = layout.slots.front().children.front();
     // プレビューで同じ部品を使いながら影を追加・解除できる。
     toy::RenderQueue textQueue;
@@ -3253,6 +3279,8 @@ void CheckMenus(toy::Application& app)
     bag.push_back({"key", "Key"});
     CHECK(run->OpenMenu("main") && ui->IsGamePaused());
     auto* parent = top();
+    CheckSoftShadow(*parent, "Exit");
+    CheckSoftShadow(*parent, "Bag");
     parent->SetSelectedIndex(1);
     parent->Decide();
     CHECK(events.size() == 1 && events.back() == "main/bag");

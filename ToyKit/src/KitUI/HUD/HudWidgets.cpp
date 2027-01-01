@@ -79,11 +79,13 @@ HudGauge::HudGauge(Actor* owner, HudBindings& hud, std::string id, const HudGaug
 {
     mLabel = owner->CreateComponent<TextSpriteComponent>(desc.order + 2);
     mLabel->SetFont(desc.font);
+    mLabel->SetSoftShadow();
     mTrack = Rect(*owner, desc.order, desc.trackColor, desc.trackAlpha);
     mFill = Rect(*owner, desc.order + 1, desc.color, 1.f);
     mFill->SetVisible(false);
     mValue = owner->CreateComponent<TextSpriteComponent>(desc.order + 2);
     mValue->SetFont(desc.font);
+    mValue->SetSoftShadow();
     detail::BindWidget(*owner, hud, std::move(id), HudSlotType::Gauge, desc.fallback,
         [this, label = desc.label](const UIRect& rect, const std::string& caption) {
             mLabel->SetText(caption.empty() ? label : caption);

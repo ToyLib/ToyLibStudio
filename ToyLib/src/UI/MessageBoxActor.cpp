@@ -38,7 +38,7 @@ MessageBoxActor::MessageBoxActor(Application* app, const Desc& desc)
 
     // 色・行間
     mText->SetColor(mDesc.textColor);
-    mText->SetShadow(Vector2(1.0f, 1.0f), 0.45f);
+    mText->SetSoftShadow();
     mText->SetLineGapPx(mDesc.lineGapPx);
 
     // 送りインジケータ（本文と同じフォント・色）

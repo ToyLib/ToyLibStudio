@@ -64,6 +64,12 @@ public:
         mShadowOpacity = Math::Clamp(opacity, 0.0f, 1.0f);
     }
 
+    // メニューや会話など、背景パネル上の文字に使う薄い影。
+    void SetSoftShadow()
+    {
+        SetShadow(Vector2(1.0f, 1.0f), 0.45f);
+    }
+
     void GatherRenderItems(RenderQueue& out) override;
 
     // アクセサ
