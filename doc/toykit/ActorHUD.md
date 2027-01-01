@@ -245,3 +245,7 @@ OniTaiji は同一 HUD 内で書体・色・縁取りと距離を統一し、HP 
 - P19 で固定 HP の読み取り結果を可視性判定にも使い、対象不在時に前の数値を表示しないようにした。再読込時はメニューを入れ替える前に名札のフォントを検査する。Designer から直接プレビューする場合も検査する。
 - P20 の GameplaySmoke は非表示中の HUD 再読込、個別指定と全体指定の組み合わせ、固定ゲージへの影響、HP 取得失敗と復帰、読み込めないフォントの拒否を確認する。OniTaijiEventSmoke は桃太郎の名札が 1 件あることと、距離フェード前の表示状態を出航前・航行中・上陸中・上陸後・別れの演出で確認する。
 - Ninja Debug の CTest は 51 件成功、APIIndex 6 件スキップ。GL・Vulkan とも GameplaySmoke、DesignerPreviewSmoke、OniTaijiEventSmoke の通常・ボス・夜明け・慈悲の選択経路が成功。GL の代表名札は P12 と同じ 322×41、チェックサム 16202585653989990283。全演出の目視、Vulkan のピクセル比較、Release ビルドは未実施。
+
+## 関連する移行計画
+
+[ロックオンの足元マーカーを ActorHud に統合する](LockOnMarkers.md)

@@ -1,0 +1,71 @@
+# ロックオンの足元マーカーを ActorHud に統合する
+
+## P0 計画と調査
+
+基準は main の `427e06044`。この文書は実装前の計画で、以下の新しい API 名とデータ構造は案。[ActorHud](ActorHUD.md) の登録、表示条件、解除と HUD Designer の編集経路を再利用する。候補を示す足元画像と確定画像だけを移す。索敵、入力、カメラ、照準、攻撃、ロック解除の仕様は維持する。
+
+### 現在の経路と維持する挙動
+
+| 箇所 | 調査結果 |
+| --- | --- |
+| [Player.cpp](../../ToyKit/src/KitCharacter/Control/Player.cpp)、[Character.cpp](../../ToyKit/src/KitCharacter/Character.cpp) | プレイヤーの設定からロックオンを有効化する。センサーと画面投影を使い、ヒットストップ中にも対象を検証する。撃破時などの Reset を維持する。 |
+| [LockOnController.cpp](../../ToyKit/src/KitCharacter/Combat/LockOnController.cpp) | 活動中で未撃破の対象の本体コライダーを採用。候補を画面 X で安定ソートし、初期選択は設定に応じて最近または中央。左右選択、攻撃中の制限、距離超過による即時解除、見失い猶予、撃破時の再選択を担当する。 |
+| [Prefab.cpp](../../ToyKit/src/KitPrefab/Prefab.cpp) | 対象ごとに画像がある側の部品を生成。候補と確定は排他。別の観測者に表示が移った後、古い側の解除が新しい表示を消さない。死亡開始、退場、撃破で消す。 |
+| [CharacterFactory.cpp](../../ToyKit/src/KitCharacter/CharacterFactory.cpp)、[CharacterPresentation.cpp](../../ToyKit/src/KitCharacter/CharacterPresentation.cpp) | appearance の画像と地面追従設定を CharacterCreateInfo に転記し、本体初期化時に SetupTargetSprites を呼ぶ。 |
+| [AppearancePanel.h](../../ToyKitGear/Apps/CharacterDesigner/AppearancePanel.h) | Character Designer が画像と地面追従を編集し、候補・確定・オフを試写する。再生側は実際の Character 生成に依存している。 |
+
+**ロック状態と表示状態は一致しない場合がある。** 通常更新は距離制限なしで候補を更新し、初回選択・切り替え時は解除距離で絞る。見失い猶予中はロックが残っても候補集合から外れた対象のマーカーは消える。Release は有効な候補に戻し、Reset は候補も消す。Retargeting 中は攻撃完了まで再選択しない。HUD で再投影・再選別したり、LockedCollider だけから表示を復元したりしない。
+
+描画は [GroundConformSpriteComponent](../../ToyLib/src/Graphics/Sprite/GroundConformSpriteComponent.cpp) を使用する。幅・奥行き各 5、加算合成なし、アルファ 1、地面からの高さ 0.2、分割数 4、中心との最大高低差 0.6、初期非表示。地形、斜面、段差、Plane / Ocean、空中での中心位置と接地判定を維持する。
+
+### データの移行元
+
+OniTaiji の [Characters](../../Game/OniTaiji/KitGear/Characters) 全 31 件は地面追従が有効。候補画像は `Definitions/Textures/UI/candidate.png`、確定画像は `Definitions/Textures/UI/lockon.png`。画像自体は変更しない。
+
+| 画像 | 定義 ID |
+| --- | --- |
+| 両方あり（23） | Bunny、Cactoro、Calamity、CalamityAwakened、Dino、FrostOni、GroveSpirit、Hisui、HisuiCompanion、Inumaru、InumaruCompanion、MagakageBoss、MagakageClone、MasterBoss、Ninja、Orc、PassOni、Rasetsumaru、Sarukichi、SarukichiCompanion、ShadowBeast、ShadowOni、SnowApe |
+| 両方空（8） | Grandfather、Grandmother、Master、Momotaro、Noriko、YoungGrandfather、YoungGrandmother、YoungMaster |
+
+同じ役割でも差があるので、実際に表示され得る対象と画像設定は分けて検証する。画像なしでも選択可否は変えない。StarRelayGear の Master・Toby、標準テンプレート 4 件、ActionRPG の Player、Designer フィクスチャの Guide・Toby、[Defaults.json](../reference/toykit/Defaults.json) の例も両画像が空で地面追従は有効。計 41 件の設定から旧キーを撤去する。Starter と ActionRPG の生成物、C++ 定義、FieldSmoke の共有 HUD も確認する。
+
+## 統合方針
+
+- **ToyLib** は描画と接地計算を継続する。所有 Actor の GravityComponent から GroundPose を読むため、名札用の別 Actor には移さない。対象本体に取り付け、部品のメモリ所有は引き続き Actor とする。
+- **LockOnController / Character** は候補と確定対象を読み取り専用で提供する。候補内の TargetHandle と確定対象の識別だけを渡す。内部の並べ替え用データやコライダーの生ポインタを HUD に保存しない。Controller は HUD やスプライトを参照しない。
+- **Scene** は操作中の観測者を ActorHud に指定し、交代・解除時に切り替える。単独プレビューも同じ経路を使う。既存の演出で名札だけを隠す指定には連動させない。ロック解除や入力制限がある場面は従来のゲーム側の処理を保つ。
+- **ActorHud** は観測者 1 人と複数の表示対象を管理する。候補・確定の差分を反映し、対象ごとに自身が作成した部品だけを再利用・解除する。描画順と切り替えフレームを比較し、まず従来どおり候補・確定の部品を分ける。名札の有無や名前が空かどうかには依存させない。
+
+### 同期と寿命
+
+1. `SetLockOnObserver` で観測者を登録し、現在の状態を初回同期する。SceneCharacters の SetPlayer、プレイヤー再生成、借用切り替え、RuntimePreview を確認する。ロックオン無効・観測者なしなら表示しない。
+2. 入力直後の切り替え、通常更新、ヒットストップ中の検証、解除・Reset の結果を同じ描画フレームで反映する。Scene の Tick は Actor 更新より前なので Tick だけのポーリングは避ける。既存の Signal と購読解除を優先し、観測状態が確定した時点で通知する。表示停止中もゲームの更新を続け、復帰時は最新状態から同期する。
+3. 定義 ID は表示設定、InstanceId は個体の区別に使う。TargetHandle と ActorHandle を都度解決する。古い観測者の購読を外してから新しい観測者に切り替える。対象が先に死亡・退場した場合は候補更新を待たずに消す。即時破棄、同種再出現、観測者先行破棄も検証する。
+4. HUD の Clear・破棄と Scene 終了時に購読を解除し、有効な本体から専用部品を RemoveComponent で外す。対象が既に破棄された場合は部品を参照しない。更新走査中の追加・削除は ComponentCollection の遅延反映に従う。同型の他エフェクトは消さない。再読込で部品や購読が増殖しないことを確認する。
+
+### HUD 定義と編集
+
+`HudLayoutDesc::lockOnMarkers` に有効設定、候補・確定画像、幅・奥行き、地面からの高さ、地面追従、対象定義 ID の指定をまとめる。画像未設定の側は非表示。セクション未指定は表示なし。対象指定を省略した場合は全候補、明示した場合は列挙した定義だけに適用する。OniTaiji は画像ありの 23 件を明示し、画像なしの 8 件と未登録対象への意図しない表示を防ぐ。共有 HUD は実際の割り当て先を調べて一度だけ移行する。
+
+`SetLockOnMarkersVisible(false)` はマーカーだけを停止し、`SetAllVisible(false)` は全体を停止する。再開しても永続設定や各表示の個別停止を上書きしない。表示停止で Release や Reset を呼ばない。プリセット、継承、多人数用の表示レイヤー、汎用マーカー基底クラスは追加しない。
+
+HUD Designer は型付きデータを HudDocument 経由で編集する。ToyKit が JSON、値域、画像の解決と読み込み可否、保存競合、失敗時の復元を扱う。適用前に画像を検証し、失敗時は最後の正常な HUD を保つ。Character Designer は画像・追従の編集欄を撤去し、確認用の候補・確定・オフは選択中の HUD を参照する。プレビュー選択は保存しない。
+
+## 移行手順と完了条件
+
+各フェーズで関連ターゲットをビルドし、検証結果と未確認事項を記録して独立コミットする。実行経路と既存データの切り替えは P4 にまとめ、途中で既存作品を開けなくしない。
+
+| 段階 | 作業 | 検証 |
+| --- | --- | --- |
+| P0 調査・計画 | 本書と ActorHUD からの導線のみ | 基準ブランチ、既存テスト、文書リンクを確認 |
+| P1 比較基準 | 観測者・対象・シーン別の実効設定、操作から描画までの順序を記録。通常、傾斜、水面、撃破時の代表画面を採取 | LockOnTests と GameplaySmoke。猶予、左右選択、攻撃中、ヒットストップ、観測者交代を固定 |
+| P2 HUD 定義 | 型、検証、読み書き、診断、HUD Designer の編集・プレビューを追加 | HudTests、HudEditorTests。保存再読込、片側画像、破損画像、取消、保存競合、共有先を確認 |
+| P3 ActorHud 統合準備 | 読み取りと状態通知、観測者登録、表示切り替え、部品回収を実装。既存ゲームに二重登録しない | テスト用の独立した対象で複数候補、解除、再選択、死亡、破棄順、全体停止・復帰を確認 |
+| P4 一括移行・撤去 | Scene、両 Designer、実データ、テンプレート、テスト、文書例を切り替える。Prefab の TargetMarker、所有者、スプライト、専用 API、Controller の表示命令と表示専用の前回候補、Character の旧 3 キー・メンバー・生成・検証・診断を削除 | 41 件を照合。旧キーの拒否と残存検索。LockOnTests の選定テストと HUD 表示テストを分離し、既存の寿命・猶予の検証を維持。保存後の再読込と生成物を確認 |
+| P5 最終回帰 | 制作ガイド、利用例、索引、検証記録を更新。互換処理、移行専用コード、重複部品の残存を確認 | 全 CTest。GL・Vulkan で GameplaySmoke、DesignerPreviewSmoke、OniTaijiEventSmoke の通常・ボス・イベント経路を実行。P1 と表示位置、寸法、色、接地、切り替えフレーム、操作・進行を比較 |
+
+旧キーは Character の `appearance.candidateTexture`、`appearance.lockedTexture`、`appearance.fitToGroundPlane`。旧読み替えや二重保存は残さない。位置指定用の FindMarkerWorldPosition、地形描画部品、視界センサー、戦闘用ロックオン設定は撤去対象に含めない。
+
+### P0 の検証記録
+
+Ninja Debug で ToyKitTests、GearTests、GameTests をビルド。LockOnTests、CharacterTests、HudTests、HudEditorTests、OniTaijiTests、SceneTests と ManualLinks、ManualIndex の計 8 件が成功した。P0 は調査と計画のみ。GL・Vulkan の実画面比較と新方式の動作検証は未実施。
