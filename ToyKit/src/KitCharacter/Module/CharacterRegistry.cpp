@@ -523,6 +523,11 @@ CharacterRegistry::BehaviorSpec::ParameterIssue(const character::BehaviorArgs& o
             return Issue{"maxLeaderDistance", "離脱距離を合流距離より大きく、100 m 以下にしてください。"};
         }
     }
+    if (parameterSchema == "ToyKit.Preset.DodgeAndCounter" && overrides.contains("dodgeDirection") &&
+        std::floor(overrides.at("dodgeDirection")) != overrides.at("dodgeDirection"))
+    {
+        return Issue{"dodgeDirection", "回避方向は整数で指定してください。"};
+    }
     if (parameterSchema == "ToyKit.Preset.PhasedMelee" ||
         parameterSchema == "ToyKit.Preset.Caster" || parameterSchema == "ToyKit.Preset.StrafeAndAttack")
     {

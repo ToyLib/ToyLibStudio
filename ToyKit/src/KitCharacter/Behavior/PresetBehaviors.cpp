@@ -1479,6 +1479,29 @@ struct GuardAndCounter : CombatReaction<GuardAndCounter>
     void Move(Context& c) { c.RequestSlot("retreat"); }
 };
 
+struct DodgeAndCounter : CombatReaction<DodgeAndCounter>
+{
+    float mSide{1.f};
+
+    ActionReceipt Defend(Context& c)
+    {
+        const int mode = static_cast<int>(c.Param("dodgeDirection"));
+        const bool back = mode == 0 || (mode == 3 && Chance(c.Param("backwardChance")));
+        const float side = mode == 2 ? mSide : Side();
+        const auto direction = back ? DodgeRequest{0, -1, side} : DodgeRequest{side, 0, -side};
+        const auto receipt = c.RequestSlot("dodge", nullptr, {}, {}, {}, {}, direction);
+        if (receipt.result == ActionResult::Started)
+        {
+            mSide = -side;
+        }
+        return receipt;
+    }
+
+    bool CanCounter(Context&, ActionHandle) const { return true; }
+    float MoveDuration(Context& c) const { return c.HasSlot("strafe") ? c.Param("strafeSec") : 0; }
+    void Move(Context& c) { c.RequestSlot("strafe", nullptr, {.x = mSide}); }
+};
+
 struct MultiMelee : Preset<MultiMelee>
 {
     ActionHandle mAction{};
@@ -2072,6 +2095,7 @@ PresetFactory NativePreset(const std::string& id)
         {"ToyKit.Preset.PhasedMelee", Make<PhasedMelee>},
         {"ToyKit.Preset.ThreatenAndFlee", Make<ThreatenAndFlee>},
         {"ToyKit.Preset.GuardAndCounter", Make<GuardAndCounter>},
+        {"ToyKit.Preset.DodgeAndCounter", Make<DodgeAndCounter>},
         {"ToyKit.Preset.Chase", Make<Chase>},
         {"ToyKit.Preset.Coward", Make<Combat<Tactic::Coward>>},
         {"ToyKit.Preset.Curious", Make<Approach<false>>},

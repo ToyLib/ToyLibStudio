@@ -21,7 +21,11 @@ public:
         {
             return false;
         }
-        const auto [x, z] = *request.dodge;
+        auto [x, z, fallback] = *request.dodge;
+        if (fallback != 0 && std::abs(fallback) != 1)
+        {
+            return false;
+        }
         const double length = std::hypot(double(x), double(z));
         if (!(length > 0) || !std::isfinite(length))
         {
@@ -51,9 +55,20 @@ public:
         }
         forward.Normalize();
         mDirection = forward * float(z / length) + Vector3(forward.z, 0, -forward.x) * float(x / length);
-        if (!Clear(body, std::min(kStep, mSettings.distance)))
+        const float step = std::min(kStep, mSettings.distance);
+        if (!Clear(body, step))
         {
-            return false;
+            if (!fallback)
+            {
+                return false;
+            }
+            x = fallback;
+            z = 0;
+            mDirection = Vector3(forward.z, 0, -forward.x) * x;
+            if (!Clear(body, step))
+            {
+                return false;
+            }
         }
         if (mClip < 0 && mSettings.motion.empty())
         {

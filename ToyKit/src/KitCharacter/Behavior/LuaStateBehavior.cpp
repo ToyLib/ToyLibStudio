@@ -179,6 +179,7 @@ class LuaStateBehavior final : public Behavior
         {
             luaL_checktype(L, 3, LUA_TTABLE);
             MoveToRequest goal;
+            float fallbackSide{};
             bool hasX{}, hasZ{};
             lua_pushnil(L);
             while (lua_next(L, 3))
@@ -198,6 +199,14 @@ class LuaStateBehavior final : public Behavior
                 {
                     goal.z = value;
                     hasZ = true;
+                }
+                else if (argument == ActionArgument::Dodge && key == "fallbackSide")
+                {
+                    if (value != 0 && std::abs(value) != 1)
+                    {
+                        return luaL_error(L, "fallbackSide must be -1, 0 or 1");
+                    }
+                    fallbackSide = value;
                 }
                 else if (argument == ActionArgument::Dodge)
                 {
@@ -231,7 +240,7 @@ class LuaStateBehavior final : public Behavior
             }
             if (argument == ActionArgument::Dodge)
             {
-                dodge = DodgeRequest{goal.x, goal.z};
+                dodge = DodgeRequest{goal.x, goal.z, fallbackSide};
             }
             else
             {
@@ -484,12 +493,12 @@ class LuaStateBehavior final : public Behavior
 
     static constexpr Binding bindings[]{
         {{"request", "id, input", R"(---@param id ActionId
----@param input? InputState|{duration?:number}|{x:number,z:number}|{x:number,z:number,speed?:number,stopDistance?:number,timeout?:number}|{x?:number,z?:number,speed?:number,stopDistance?:number}|{name:string,enabled:boolean}|{name:string,blendIn?:number,blendOut?:number,loop?:boolean}
+---@param input? InputState|{duration?:number}|{x:number,z:number,fallbackSide?:number}|{x:number,z:number,speed?:number,stopDistance?:number,timeout?:number}|{x?:number,z?:number,speed?:number,stopDistance?:number}|{name:string,enabled:boolean}|{name:string,blendIn?:number,blendOut?:number,loop?:boolean}
 ---@return ActionResult
 ---@return integer? handle
 )"}, detail::LuaCallback<Request<false>>},
         {{"requestSlot", "name, input", R"(---@param name string
----@param input? InputState|{duration?:number}|{x:number,z:number}|{x:number,z:number,speed?:number,stopDistance?:number,timeout?:number}|{x?:number,z?:number,speed?:number,stopDistance?:number}|{name:string,enabled:boolean}|{name:string,blendIn?:number,blendOut?:number,loop?:boolean}
+---@param input? InputState|{duration?:number}|{x:number,z:number,fallbackSide?:number}|{x:number,z:number,speed?:number,stopDistance?:number,timeout?:number}|{x?:number,z?:number,speed?:number,stopDistance?:number}|{name:string,enabled:boolean}|{name:string,blendIn?:number,blendOut?:number,loop?:boolean}
 ---@return ActionResult
 ---@return integer? handle
 )"}, detail::LuaCallback<Request<true>>},

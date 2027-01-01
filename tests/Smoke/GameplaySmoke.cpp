@@ -201,6 +201,104 @@ void CheckAreaAttack(toy::Application& app)
     CHECK(hits == 1 && ctx.Status(action.handle).status == rt::ActionStatus::Completed);
 }
 
+void CheckReactions(toy::Application& app)
+{
+    namespace rt = toy::kit::runtime;
+    using namespace toy::kit::character;
+    const auto data = ReadCharacter("Game/OniTaiji/KitGear/Characters/Orc.json");
+    const auto hero = ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json");
+    const auto resolver = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), data);
+    const auto& registry = resolver.registry;
+    toy::Actor floor(&app);
+    auto* ground = floor.CreateComponent<toy::ColliderComponent>();
+    ground->SetFlags(toy::C_GROUND);
+    ground->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-10, -1, -10), Vector3(10, 0, 10));
+    floor.ComputeWorldTransform();
+    for (const auto* language : {"Lua", "C++"})
+    {
+        for (bool guard : {true, false})
+        {
+            Character body(&app, MakeEnemyCreateInfo(data, EnemyTargeting::Fixed));
+            Character target(&app, MakePlayerCreateInfo(hero));
+            target.SetPosition(Vector3(0, 0, 2));
+            for (int i = 0; i < 10; ++i)
+            {
+                app.GetActorManager()->Update(.02f, false);
+                app.GetPhysWorld()->Step();
+            }
+            const auto id = guard ? "ToyKit.Preset.GuardAndCounter" : "ToyKit.Preset.DodgeAndCounter";
+            StateDefinition row{"Trial", id, {}, {{"reactionChance", 1}, {"counterChance", 1},
+                {"reactionDelaySec", .125f}, {"counterDelaySec", 0}, {"attackRange", 5}}, language};
+            if (!guard)
+            {
+                row.parameters["dodgeDirection"] = 2;
+            }
+            auto behavior = ResolveBehavior(resolver, row, data.id);
+            CHECK(behavior->PrepareEnter().empty());
+            rt::ActionController controller;
+            controller.actions = registry.actions;
+            action_tests::Counters counts;
+            controller.actions.at("ToyKit.Melee") = action_tests::Spell(counts, "ToyKit.Melee");
+            const auto slots = registry.behaviors.at(id).ResolveActions();
+            rt::BehaviorContext ctx{body, target.GetTargetHandle(), controller, "Trial"};
+            ctx.actionSlots = slots.slots;
+            ctx.allowed = slots.ids;
+            ctx.parameters = registry.ResolveParameters(row);
+            int attempts{};
+            ctx.onResult = [&](const auto& action, auto result, auto)
+            {
+                if (action == "ToyKit.Guard" || action == "ToyKit.Dodge")
+                {
+                    CHECK(result == rt::ActionResult::Started);
+                    ++attempts;
+                }
+            };
+            behavior->Lifecycle(ctx, rt::Phase::Enter);
+            const auto tick = [&]()
+            {
+                behavior->Tick(ctx, .0625f);
+                CHECK(behavior->Diagnostic().empty());
+            };
+            const auto attack = [&]()
+            {
+                const auto clips = hero.ResolveMotions();
+                CHECK(target.PlayAttack(clips.attack, clips.idle, {.3f, .6f}));
+                CHECK(ctx.TargetAttacking());
+            };
+            target.SetRotation(Quaternion(Vector3::UnitY, 3.14159265f));
+            CHECK(ctx.TargetFacingMe());
+            ctx.parameters["reactionChance"] = 0;
+            attack();
+            const auto first = ctx.TargetAttackId();
+            tick();
+            ctx.parameters["reactionChance"] = 1;
+            tick();
+            tick();
+            CHECK(!attempts);
+            target.CancelAttack();
+            attack();
+            CHECK(ctx.TargetAttackId() != first);
+            tick();
+            CHECK(!attempts);
+            tick();
+            CHECK(attempts == 1);
+            if (guard)
+            {
+                controller.Update(body, .2f);
+                target.DealAreaHit(body, target.GetPosition(), 1);
+            }
+            controller.Update(body, 1.f);
+            tick();
+            CHECK(counts.starts == 1);
+            controller.Update(body, 1.f);
+            tick();
+            tick();
+            CHECK(attempts == 1);
+            controller.Stop(body, "Exit");
+        }
+    }
+}
+
 void CheckGuard(toy::Application& app)
 {
     namespace rt = toy::kit::runtime;
@@ -473,6 +571,12 @@ void CheckDodge(toy::Application& app)
     CHECK(std::abs(body.GetPosition().z + 1.f) < .01f);
     controller.Update(body, .61f);
     CHECK(!dodge(0, -1).handle);
+    const auto alternate = ctx.Request("ToyKit.Dodge", nullptr, {}, {}, {}, {}, rt::DodgeRequest{0, -1, 1});
+    CHECK(alternate.handle);
+    controller.Update(body, .5f);
+    CHECK(ctx.Status(alternate.handle).reason == "dodged" && body.GetPosition().x > 1.f);
+    controller.Update(body, .61f);
+    body.SetPosition(Vector3(0, 0, -1));
     CHECK(dodge(0, 1).handle);
     controller.Update(body, .5f);
     CHECK(controller.History().back().reason == "dodged");
@@ -484,7 +588,7 @@ void CheckDodge(toy::Application& app)
     CHECK(cliff.handle);
     controller.Update(body, .5f);
     CHECK(ctx.Status(cliff.handle).reason == "blocked" && body.GetPosition().z < 9.f);
-    for (const std::string args : {"{x=1}", "{x=1,z=0,speed=5}", "{x='1',z=0}"})
+    for (const std::string args : {"{x=1}", "{x=1,z=0,fallbackSide=2}", "{x=1,z=0,speed=5}", "{x='1',z=0}"})
     {
         auto invalid = rt::MakeLuaStateBehavior({}, "InvalidDodge", std::make_shared<const std::string>(
             "return {onEnter=function(self,ctx) ctx:request('Test.Back'," + args + ") end}"));
@@ -5327,6 +5431,8 @@ struct SmokeApp : toy::Application
         GetActorManager()->Finalize();
         CheckCombatHeal(*this);
         CheckAreaAttack(*this);
+        CheckReactions(*this);
+        GetActorManager()->Finalize();
         CheckGuard(*this);
         GetActorManager()->Finalize();
         CheckGuardPreview(*this, false);

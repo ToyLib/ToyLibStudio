@@ -6,6 +6,8 @@ local function chance(p)
     return p >= 1 or (p > 0 and math.random() < p)
 end
 
+Reaction.chance = chance
+
 function Reaction.enter(self)
     self.target, self.seen, self.action = 0, 0, nil
     self.defending, self.pending, self.counter = false, false, false

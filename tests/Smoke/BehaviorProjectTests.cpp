@@ -340,6 +340,7 @@ ctx -- receiver
     // 実装言語と無関係に、標準設定で装備する技の集合を固定する。
     const std::map<std::string, std::vector<std::string>> defaultsByBehavior{
         {"ToyKit.Preset.GuardAndCounter", {"ToyKit.Chase", "ToyKit.Observe", "ToyKit.Melee", "ToyKit.Retreat", "ToyKit.Guard"}},
+        {"ToyKit.Preset.DodgeAndCounter", {"ToyKit.Chase", "ToyKit.Observe", "ToyKit.Melee", "ToyKit.Strafe", "ToyKit.Dodge"}},
         {"ToyKit.Preset.AdaptiveMelee", {"ToyKit.Chase", "ToyKit.Melee", "ToyKit.Observe", "ToyKit.Retreat", "ToyKit.Strafe"}},
         {"ToyKit.Preset.AerialFollow", {"ToyKit.FollowLeader", "ToyKit.Idle", "ToyKit.Land", "ToyKit.PlayMotion", "ToyKit.TakeOff"}},
         {"ToyKit.Preset.Dialogue", {"ToyKit.FaceTarget", "ToyKit.Idle", "ToyKit.PlayMotion"}},

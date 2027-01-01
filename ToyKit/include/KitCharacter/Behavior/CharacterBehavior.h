@@ -143,6 +143,8 @@ struct MoveToRequest
 struct DodgeRequest
 {
     float x{}, z{};
+    // 開始時に進路が塞がれている場合だけ使う左右方向。0 は再試行なし。
+    float fallbackSide{};
 };
 
 struct OrbitRequest
