@@ -19,6 +19,7 @@ public:
     ActorHud(const ActorHud&) = delete;
     ActorHud& operator=(const ActorHud&) = delete;
 
+    // 対象が退場済み、または名前が空なら 0 を返す。
     Id Track(Character& body, const CharacterCreateInfo& style);
     Id BindHealth(std::string slot, Reader read, HudBindings::Visible visible, Caption caption = {});
     void Remove(Id id);
@@ -30,7 +31,7 @@ public:
 
     static std::string HealthText(const std::string& name, const CharacterStatus& hp);
     bool ApplyHealth(HudGauge& gauge, const std::optional<CharacterStatus>& status,
-                            const Caption& caption = {}) const;
+                     const Caption& caption = {}) const;
     static std::string NameText(const std::string& name, const std::optional<CharacterStatus>& status);
 
 private:

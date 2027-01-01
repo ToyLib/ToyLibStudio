@@ -291,6 +291,18 @@ void RunHudTests()
     hud.Clear();
     CHECK(!hud.IsVisible(next));
 
+    // HUD を先に破棄しても、値と表示条件が Scene の参照を保持しない。
+    auto capture = std::make_shared<int>(10);
+    {
+        ActorHud transient(bindings);
+        transient.BindHealth("Boss", [capture]
+        {
+            return CharacterStatus{*capture, 20, false, true};
+        }, [capture] { return *capture > 0; });
+        CHECK(capture.use_count() == 3);
+    }
+    CHECK(capture.use_count() == 1);
+
     HudDocuments();
     HudReload();
     HudLayouts();

@@ -26,7 +26,14 @@ struct GaugeState
         return scale;
     }
     void SetRatio(float value) { ratio = std::clamp(value, 0.f, 1.f); }
-    void SetValue(int value, int maximum) { SetRatio(maximum > 0 ? static_cast<float>(value) / maximum : 0.f); }
+    static float ValueRatio(int value, int maximum)
+    {
+        return maximum > 0 ? static_cast<float>(value) / maximum : 0.f;
+    }
+    void SetValue(int value, int maximum)
+    {
+        SetRatio(ValueRatio(value, maximum));
+    }
     float FillWidth() const { return width * ratio; }
     bool IsFillVisible() const { return visible && ratio > 0; }
 };

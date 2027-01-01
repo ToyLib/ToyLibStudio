@@ -1,4 +1,5 @@
 #pragma once
+#include "KitUI/HUD/ActorHud.h"
 #include "KitCore/DefinitionPaths.h"
 
 #include "KitCore/ProjectPaths.h"
@@ -205,12 +206,12 @@ public:
             dirty = false;
         }
         std::string text = c.name;
-        const auto status = rules.read ? rules.read(c.parameters) : std::nullopt;
+        auto status = rules.read ? rules.read(c.parameters) : std::nullopt;
         if (!text.empty() && status && look.showHpOnNameBoard)
         {
             // 編集中は満タンの表示幅を確認する。Play 中は個体のネームボードを使う。
-            const auto maximum = std::to_string(status->maxHp);
-            text += "  HP " + maximum + "/" + maximum;
+            status->hp = status->maxHp;
+            text = toy::kit::ActorHud::NameText(c.name, status);
         }
         board->SetDistanceFade(look.useSceneNameBoard ? 0.f : look.nameMaxDistance, look.nameFadeDistance);
         board->SetBlackOutline(look.nameOutline);

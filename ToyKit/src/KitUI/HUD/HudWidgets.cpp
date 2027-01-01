@@ -216,6 +216,17 @@ void HudBindings::BindGauge(std::string id, std::function<float()> ratio)
     });
 }
 
+void HudBindings::UnbindGauge(const std::string& id)
+{
+    CheckBindingId(id);
+    const auto it = values.find(id);
+    if (it != values.end() && it->second.type == HudSlotType::Gauge)
+    {
+        values.erase(it);
+    }
+    ShowGaugeWhen(id, [] { return false; });
+}
+
 void HudBindings::UpdateValues()
 {
     for (auto& [id, w] : widgets)

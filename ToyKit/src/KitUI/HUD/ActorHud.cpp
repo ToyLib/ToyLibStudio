@@ -1,5 +1,6 @@
 #include "KitUI/HUD/ActorHud.h"
 #include "KitUI/HUD/HudWidgets.h"
+#include "HudWidgetBinding.h"
 #include "KitCharacter/Character.h"
 #include "Graphics/Billboard/TextBillboardComponent.h"
 #include "Asset/AssetManager.h"
@@ -90,7 +91,7 @@ bool ActorHud::ApplyHealth(HudGauge& gauge, const std::optional<CharacterStatus>
     }
     if (caption)
     {
-        gauge.SetRatio(status->maxHp > 0 ? float(status->hp) / status->maxHp : 0.f);
+        gauge.SetRatio(detail::GaugeState::ValueRatio(status->hp, status->maxHp));
         gauge.SetText(caption(*status));
     }
     else
@@ -122,8 +123,12 @@ ActorHud::Id ActorHud::BindHealth(std::string slot, Reader read, HudBindings::Vi
 
 ActorHud::Id ActorHud::Track(Character& body, const CharacterCreateInfo& style)
 {
-    const auto owner = body.GetActorHandle();
-    auto* app = owner.Resolve()->GetApp();
+    auto* owner = body.GetActorHandle().Resolve();
+    if (!owner || body.IsDespawned() || style.displayName.empty())
+    {
+        return {};
+    }
+    auto* app = owner->GetApp();
     auto* assets = app->GetAssetManager();
     const auto [mount, path] = assets->SplitPath(style.fontPath);
     auto font = assets->GetFont(mount, path, style.fontSize);
@@ -184,8 +189,7 @@ void ActorHud::Remove(Id id)
     {
         if (it->second == id)
         {
-            mBindings.values.erase(it->first);
-            mBindings.ShowGaugeWhen(it->first, [] { return false; });
+            mBindings.UnbindGauge(it->first);
             mSlots.erase(it);
             return;
         }

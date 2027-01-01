@@ -50,6 +50,8 @@ public:
     void BindText(std::string id, std::function<std::string()> text);
     void BindGauge(std::string id, GaugeUpdate update);
     void BindGauge(std::string id, std::function<float()> ratio);
+    // 手動の値と条件を解除し、再登録まで専用スロットを隠す。
+    void UnbindGauge(const std::string& id);
     void UpdateValues();
     void ShowGaugeWhen(std::string id, Visible condition)
     { CheckBindingId(id); gaugeConditions.insert_or_assign(std::move(id), std::move(condition)); }
@@ -122,7 +124,6 @@ private:
     std::function<Actor*()> createWidget;
     friend struct SceneDiagnostics;
     friend class IScene;
-    friend class ActorHud;
     void CheckBindingId(const std::string& id) const;
     bool installingLayout{};
     std::function<void(const HudLayoutDesc&)> syncStandardHud;

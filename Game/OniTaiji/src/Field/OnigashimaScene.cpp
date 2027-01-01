@@ -4,7 +4,6 @@
 #include "../Audio/CombatSound.h"
 #include "Animation/AnimationPlayer.h"
 #include "OnigashimaScene.h"
-#include "KitUI/HUD/HudWidgets.h"
 #include "KitGameplay/MovementUtil.h"
 #include "Camera/OrbitCameraComponent.h"
 #include "Graphics/Mesh/MeshComponent.h"
