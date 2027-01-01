@@ -1359,7 +1359,8 @@ struct Workspace final : studio::assets::Editor
                 parameters::CombatActions(character, project.Paths(), users);
             }
             ImGui::TextWrapped("%s", Tr("Tune targeting and behavior in Behavior Designer under Agent and State parameters."));
-            if (IsPlayer() && (registry.skillProjectiles.has_value() || !character.actions.empty() || !character.resources.empty()))
+            if ((IsPlayer() && (registry.skillProjectiles.has_value() || !character.actions.empty() || !character.resources.empty())) ||
+                (character.role == toy::kit::CharacterRole::Companion && character.FindAction<toy::kit::CombatHealDesc>()))
             {
                 skills.Draw(character, registry, project.Paths());
             }

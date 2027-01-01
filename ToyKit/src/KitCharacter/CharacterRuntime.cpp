@@ -1,4 +1,5 @@
 #include "Behavior/FlightPhase.h"
+#include "KitCharacter/Actions/AttackAction.h"
 #include "KitEvent/StandardEvents.h"
 #include "KitCharacter/CharacterRuntime.h"
 #include "../CharacterProfile.h"
@@ -270,6 +271,27 @@ CharacterRuntime::CharacterRuntime(Application* app, CharacterAsset asset,
             }
             return route->Move(actor, request);
         };
+    }
+    // プレイヤーは PlayerSkills の共有プールを使用する。仲間は個体ごとに生成する。
+    if (data.role == CharacterRole::Companion && data.FindAction<CombatHealDesc>())
+    {
+        for (const auto& [id, settings] : data.resources)
+        {
+            if (registry.resources.contains(id))
+            {
+                continue;
+            }
+            auto pool = std::make_shared<AbilityResource>(AbilityResource{ResourcePool(settings.maximum), {}});
+            registry.resources.emplace(id, pool);
+            residents.push_back({pool, [this, pool, regen = settings.regenPerSecond](float dt)
+            {
+                pool->cooldown.Update(dt);
+                if (!body.IsDefeated())
+                {
+                    pool->pool.Restore(regen * dt);
+                }
+            }});
+        }
     }
     body.mResources = std::move(registry.resources);
     mRequestEffect = std::move(registry.requestEffect);

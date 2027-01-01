@@ -68,6 +68,20 @@ inline void ValidateMotionAssignments(const CharacterDesc& desc, const character
         {
             throw std::invalid_argument("Invalid, reserved or duplicate Action: " + id);
         }
+        if (const auto* heal = std::get_if<CombatHealDesc>(&binding))
+        {
+            const auto pool = desc.resources.find(heal->resource);
+            const bool resource = heal->resource.empty() ? heal->cost == 0 && heal->cooldown == 0 :
+                pool != desc.resources.end() && heal->cost >= 0 && heal->cost <= pool->second.maximum &&
+                std::isfinite(heal->cooldown) && heal->cooldown >= 0;
+            if ((desc.role != CharacterRole::Player && desc.role != CharacterRole::Companion) ||
+                !clips.contains(heal->motion) || !std::isfinite(heal->range) || heal->range <= 0 ||
+                !std::isfinite(heal->height) || heal->height < 0 || !resource || !effect::Valid(heal->effects) ||
+                !(heal->activation >= 0 && heal->activation < 1))
+            {
+                throw std::invalid_argument("Invalid combat Heal: " + id);
+            }
+        }
         if (const auto* area = std::get_if<AreaAttackDesc>(&binding))
         {
             if (!desc.combat || !clips.contains(area->motion) || area->damage <= 0 ||

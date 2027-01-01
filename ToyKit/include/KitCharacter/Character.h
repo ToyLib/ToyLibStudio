@@ -18,7 +18,7 @@
 
 namespace toy { struct InputState; class PointLightComponent; }
 namespace toy::kit {
-namespace runtime { class CharacterRuntime; class DodgeAction; class GuardAction; class ActionController; struct AbilityResource; }
+namespace runtime { class CharacterRuntime; class CombatHeal; class DodgeAction; class GuardAction; class ActionController; struct AbilityResource; }
 namespace detail { class SceneCharacters; }
 
 //=============================================================================
@@ -197,6 +197,7 @@ private:
                                            TargetHandle attacker = {}, toy::Knockback knockback = {false});
     friend class detail::CharacterCombat;
     friend class runtime::GuardAction;
+    friend class runtime::CombatHeal;
     std::weak_ptr<runtime::GuardProgress> mGuard;
     Signal<GuardedEvent> mOnGuarded;
     void StopMovementInput();

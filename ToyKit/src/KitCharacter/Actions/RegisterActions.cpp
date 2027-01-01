@@ -1,4 +1,5 @@
 #include "RegisterActions.h"
+#include "KitCharacter/Actions/HealAction.h"
 #include "ActionFactories.h"
 #include "KitCharacter/Actions/MeleeAction.h"
 
@@ -165,6 +166,10 @@ void CharacterRegistry::RegisterBindings(const CharacterDesc& data)
         {
             RegisterProjectileAttack(*this, *shot);
             RegisterAimActions(*this, *shot);
+        }
+        else if (const auto* heal = std::get_if<CombatHealDesc>(&binding))
+        {
+            RegisterAction(MakeCombatHeal(data, *heal));
         }
         else if (const auto* area = std::get_if<AreaAttackDesc>(&binding))
         {

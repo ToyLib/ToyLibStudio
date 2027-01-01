@@ -340,6 +340,15 @@ Json Encode(const CharacterDesc& c)
             }
             WriteSkillSound(row, "sound", a.sound);
         }
+        else if (const auto* heal = std::get_if<CombatHealDesc>(&binding))
+        {
+            using Target = CombatHealDesc::Target;
+            row = {{"motion", heal->motion}, {"range", heal->range}, {"height", heal->height},
+                   {"target", heal->target == Target::Ally ? "Ally" : heal->target == Target::Area ? "Area" : "Self"},
+                   {"activation", heal->activation}, {"effects", detail::WriteEffects(heal->effects)},
+                   {"resource", heal->resource}, {"cost", heal->cost}, {"cooldown", heal->cooldown},
+                   {"description", heal->description}};
+        }
         else if (const auto* area = std::get_if<AreaAttackDesc>(&binding))
         {
             row = {{"motion", area->motion}, {"radius", area->radius}, {"height", area->height},
@@ -709,6 +718,30 @@ void ReadActionDefinitions(const Json& data, CharacterDesc& c)
                 a.cooldownSec = Number(row.at("cooldownSec"), 0.f, std::numeric_limits<float>::max());
             }
             ReadSkillSound(row, "sound", a.sound);
+            continue;
+        }
+        if (type == "Heal" && row.contains("target"))
+        {
+            detail::CheckKeys(row, {"motion", "target", "range", "height", "activation", "effects",
+                                    "resource", "cost", "cooldown", "description"});
+            auto& heal = c.AddAction<CombatHealDesc>();
+            heal.id = id;
+            using Target = CombatHealDesc::Target;
+            const auto target = row.at("target").get<std::string>();
+            if (target != "Self" && target != "Ally" && target != "Area")
+            {
+                throw std::invalid_argument("Invalid Heal target: " + id);
+            }
+            heal.target = target == "Ally" ? Target::Ally : target == "Area" ? Target::Area : Target::Self;
+            row.at("motion").get_to(heal.motion);
+            heal.range = row.value("range", heal.range);
+            heal.height = row.value("height", heal.height);
+            heal.activation = row.value("activation", heal.activation);
+            heal.effects = detail::ReadEffects(row.at("effects"));
+            heal.resource = row.value("resource", std::string{});
+            heal.cost = row.value("cost", 0.f);
+            heal.cooldown = row.value("cooldown", 0.f);
+            heal.description = row.value("description", std::string{});
             continue;
         }
         if (type == "AreaAttack")

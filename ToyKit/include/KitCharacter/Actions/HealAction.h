@@ -3,6 +3,10 @@
 #include "KitGameplay/GameplayEffect.h"
 #include "KitProjectile/ProjectileEffect.h"
 
+namespace toy::kit::runtime {
+ActionSpec MakeCombatHeal(const CharacterDesc& data, const CombatHealDesc& heal);
+}
+
 namespace toy::kit {
 
 template<class Context>

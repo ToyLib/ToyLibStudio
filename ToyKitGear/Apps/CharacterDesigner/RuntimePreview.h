@@ -83,12 +83,18 @@ public:
         auto desc = MakeCharacterCreateInfo(other);
         desc.hitboxes.clear();
         desc.windows.clear();
-        desc.colliderFlags = c.role == CharacterRole::Player
+        const auto singleHeal = std::ranges::find(c.actions, single, toy::kit::ActionId);
+        const bool healing = singleHeal != c.actions.end() && std::holds_alternative<toy::kit::CombatHealDesc>(*singleHeal);
+        desc.colliderFlags = c.role == CharacterRole::Player && !healing
             ? toy::C_FOOT | toy::C_BODY | toy::C_ENEMY_TEAM
             : toy::C_FOOT | toy::C_BODY | toy::C_PLAYER_TEAM;
         const int idle = other.ResolveMotions().idle;
         target = std::make_unique<toy::kit::Character>(&app, desc);
         target->BindStatus(registry.status);
+        if (healing && target->GetStatus())
+        {
+            target->SetInt("hp", std::max(1, target->GetStatus()->maxHp / 2));
+        }
         target->SetPosition(position);
         target->PlayAnimation(idle);
         if (c.role == CharacterRole::Companion)
@@ -116,12 +122,17 @@ public:
                 std::optional<rt::DodgeRequest> dodge;
                 ActionLab* trialLab{};
                 bool waitForGround{};
+                bool healing{};
                 bool enabled{};
                 Trial(std::string name, bool input, bool move) : id(std::move(name)), needsInput(input), walk(move) {}
                 void Lifecycle(rt::BehaviorContext& ctx, rt::Phase phase) override
                 {
                     if (phase == rt::Phase::Enter && !needsInput && !walk && !goal && !dodge && !waitForGround)
                     {
+                        if (healing && ctx.body.GetStatus())
+                        {
+                            ctx.body.SetInt("hp", std::max(1, ctx.body.GetStatus()->maxHp / 2));
+                        }
                         if (!motion.empty())
                         {
                             ctx.Request(id, rt::MotionRequest{.name = motion});
@@ -172,6 +183,7 @@ public:
                 }
             };
             Trial previewAction(single, registry.actions.at(single).requiresInput, registry.actions.at(single).walkOffset);
+            previewAction.healing = healing;
             const auto& spec = registry.actions.at(single);
             if (ActionLab::SupportsTrial(spec) || spec.argument == rt::ActionArgument::Guard)
             {

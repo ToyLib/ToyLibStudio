@@ -22,7 +22,7 @@ struct ActionLab
 
     static bool SupportsTrial(const rt::ActionSpec& spec)
     {
-        return GroundTrial(spec) || spec.preset == "AreaAttack" || spec.preset == "Cast" || spec.preset == "LeapAttack" || spec.preset == "Wait" ||
+        return (spec.preset == "Heal" && !spec.catalogOngoing) || GroundTrial(spec) || spec.preset == "AreaAttack" || spec.preset == "Cast" || spec.preset == "LeapAttack" || spec.preset == "Wait" ||
                (spec.preset == "PlayMotion" && spec.argument == rt::ActionArgument::None);
     }
 

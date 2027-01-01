@@ -464,6 +464,11 @@ struct SkillPanel
         }
         if (ImGui::BeginCombo(Label("Preset"), preset.c_str()))
         {
+            if ((c.role == CharacterRole::Player || c.role == CharacterRole::Companion) &&
+                !motionKeys.empty() && ImGui::Selectable("Heal", preset == "Heal"))
+            {
+                preset = "Heal";
+            }
             if (c.combat && !motionKeys.empty() && ImGui::Selectable("AreaAttack", preset == "AreaAttack"))
             {
                 preset = "AreaAttack";
@@ -499,7 +504,9 @@ struct SkillPanel
         }
         const auto provider = registry.presets.find(preset);
         const auto* spec = provider == registry.presets.end() ? nullptr : &registry.actions.at(provider->second);
-        const bool supported = preset == "AreaAttack" ? c.combat && !motionKeys.empty() :
+        const bool supported = preset == "Heal" ?
+            !motionKeys.empty() && (c.role == CharacterRole::Player || c.role == CharacterRole::Companion) :
+            preset == "AreaAttack" ? c.combat && !motionKeys.empty() :
             preset == "ApplyEffect" ? c.role == CharacterRole::Player :
             preset == "LeapAttack" ? windows :
             preset == "Cast" ? c.role != CharacterRole::None :
@@ -509,7 +516,11 @@ struct SkillPanel
                              (windows && std::ranges::find(choices, windowMotion) == choices.end()));
         if (ImGui::Button(Label("Add action")))
         {
-            if (preset == "AreaAttack")
+            if (preset == "Heal")
+            {
+                c.actions.emplace_back(CombatHealDesc{bindingId, motionKeys.front()});
+            }
+            else if (preset == "AreaAttack")
             {
                 c.actions.emplace_back(AreaAttackDesc{bindingId, motionKeys.front()});
             }
@@ -581,6 +592,46 @@ struct SkillPanel
             }
             if (row != c.actions.end())
             {
+                if (auto* heal = std::get_if<CombatHealDesc>(&*row))
+                {
+                    SelectMotion(heal->motion, motionKeys);
+                    ImGui::InputText(Label("Description"), &heal->description);
+                    const char* targets[]{Tr("Self"), Tr("Ally"), Tr("Area")};
+                    int index = static_cast<int>(heal->target);
+                    if (ImGui::Combo(Label("Heal target"), &index, targets, 3))
+                    {
+                        heal->target = static_cast<CombatHealDesc::Target>(index);
+                    }
+                    if (heal->target != CombatHealDesc::Target::Self)
+                    {
+                        ImGui::DragFloat(Label("Area radius"), &heal->range, .1f, .01f, FLT_MAX, "%.2f", clamp);
+                        ImGui::DragFloat(Label("Height tolerance"), &heal->height, .1f, 0.f, FLT_MAX, "%.2f", clamp);
+                    }
+                    ImGui::SliderFloat(Label("Activation progress"), &heal->activation, 0.f, .999f);
+                    gear::EditGameplayEffects(heal->effects);
+                    if (ImGui::BeginCombo(Label("Resource"), heal->resource.c_str()))
+                    {
+                        if (ImGui::Selectable(Tr("None"), heal->resource.empty()))
+                        {
+                            heal->resource.clear();
+                            heal->cost = heal->cooldown = 0.f;
+                        }
+                        for (const auto& [key, resource] : c.resources)
+                        {
+                            if (ImGui::Selectable(key.c_str(), key == heal->resource))
+                            {
+                                heal->resource = key;
+                                heal->cost = std::min(heal->cost, resource.maximum);
+                            }
+                        }
+                        ImGui::EndCombo();
+                    }
+                    if (!heal->resource.empty())
+                    {
+                        ImGui::DragFloat(Label("Cost"), &heal->cost, 1.f, 0, FLT_MAX, "%.2f", clamp);
+                        ImGui::DragFloat(Label("Cooldown (s)"), &heal->cooldown, .1f, 0, FLT_MAX, "%.2f", clamp);
+                    }
+                }
                 if (auto* area = std::get_if<AreaAttackDesc>(&*row))
                 {
                     SelectMotion(area->motion, motionKeys);
@@ -724,7 +775,8 @@ struct SkillPanel
             ImGui::TextUnformatted(id.c_str());
             ImGui::DragFloat(Label("Maximum"), &r.maximum, 1, .01f, FLT_MAX, "%.2f", clamp);
             ImGui::DragFloat(Label("Regen per second"), &r.regenPerSecond, .1f, 0, FLT_MAX, "%.2f", clamp);
-            ImGui::BeginDisabled(std::ranges::any_of(c.ActionsOf<SkillDesc>(), [&](const auto& a) { return a.resource == id; }));
+            ImGui::BeginDisabled(std::ranges::any_of(c.ActionsOf<CombatHealDesc>(), [&](const auto& a) { return a.resource == id; }) ||
+                                 std::ranges::any_of(c.ActionsOf<SkillDesc>(), [&](const auto& a) { return a.resource == id; }));
             const bool remove = gear::editor::DangerButton(Label("Remove"), {}, true);
             ImGui::EndDisabled();
             ImGui::PopID();
@@ -742,6 +794,11 @@ struct SkillPanel
             resource.clear();
         }
         ImGui::EndDisabled();
+        if (c.role != CharacterRole::Player)
+        {
+            ImGui::PopID();
+            return;
+        }
         ImGui::SeparatorText(Tr("Player actions"));
         const char* types[] = {Tr("Melee"), Tr("Heal"), Tr("Fire projectile")};
         for (auto it = c.actions.begin(); it != c.actions.end(); ++it)

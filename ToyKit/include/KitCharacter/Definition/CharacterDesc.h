@@ -382,7 +382,23 @@ struct AreaAttackDesc
     bool operator==(const AreaAttackDesc&) const = default;
 };
 
-using ActionBindingDesc = std::variant<SkillDesc, AreaAttackDesc, ApplyEffectDesc, RushDesc, ProjectileAttackDesc, PresetActionDesc, WindowMeleeDesc, DodgeDesc, GuardDesc, CastDesc, LeapAttackDesc, PlayMotionDesc>;
+struct CombatHealDesc
+{
+    std::string id;
+    enum class Target { Self, Ally, Area };
+    std::string motion;
+    Target target{Target::Ally};
+    float range{5.f};
+    float height{1.5f};
+    float activation{.3f};
+    std::vector<GameplayEffectDesc> effects{{GameplayEffectType::HealHP, 10}};
+    std::string resource{};
+    float cost{}, cooldown{};
+    std::string description{};
+    bool operator==(const CombatHealDesc&) const = default;
+};
+
+using ActionBindingDesc = std::variant<SkillDesc, CombatHealDesc, AreaAttackDesc, ApplyEffectDesc, RushDesc, ProjectileAttackDesc, PresetActionDesc, WindowMeleeDesc, DodgeDesc, GuardDesc, CastDesc, LeapAttackDesc, PlayMotionDesc>;
 
 inline const std::string& ActionId(const ActionBindingDesc& binding)
 {
@@ -402,6 +418,10 @@ inline std::string ActionPreset(const ActionBindingDesc& binding)
     if (std::holds_alternative<AreaAttackDesc>(binding))
     {
         return "AreaAttack";
+    }
+    if (std::holds_alternative<CombatHealDesc>(binding))
+    {
+        return "Heal";
     }
     if (std::holds_alternative<PlayMotionDesc>(binding))
     {

@@ -73,6 +73,55 @@ struct TestProjectile : Projectile
     using Projectile::OnUpdate;
 };
 
+void CheckCombatHeal(toy::Application& app)
+{
+    namespace rt = toy::kit::runtime;
+    using namespace toy::kit::character;
+    auto data = ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json");
+    CombatHealDesc heal{"Test.Ally", "cast"};
+    heal.resource = "MP";
+    heal.cost = 8;
+    data.actions.emplace_back(heal);
+    heal.target = CombatHealDesc::Target::Area;
+    heal.id = "Test.AreaHeal";
+    data.actions.emplace_back(heal);
+    CHECK(ParseCharacter(CharacterJson(data)).actions == data.actions);
+    const game_entry::ProjectData paths("Game/OniTaiji");
+    const auto prepared = ResolveCharacterTemplate(rt::CharacterResolver::ForProject(paths, data), data);
+    rt::CharacterRuntime caster(&app, prepared.Instantiate(), {}, nullptr);
+    rt::CharacterRuntime ally(&app, prepared.Instantiate(), {}, nullptr);
+    auto& body = caster.GetBody();
+    auto& friendBody = ally.GetBody();
+    rt::CharacterRegistry registry;
+    registry.Standard(data);
+    rt::ActionController controller;
+    controller.actions = registry.actions;
+    rt::BehaviorContext ctx{body, friendBody.GetTargetHandle(), controller};
+    ctx.allowed = {"Test.Ally", "Test.AreaHeal"};
+    ctx.owner = "Battle";
+    auto pool = caster.Resource("MP").lock();
+    CHECK(pool && !ctx.Request("Test.Ally").handle);
+    friendBody.SetInt("hp", 50);
+    const auto cancelled = ctx.Request("Test.Ally");
+    CHECK(cancelled.handle && ctx.Cancel(cancelled.handle) && pool->pool.Value() == 100);
+    auto run = [&](const char* id)
+    {
+        const auto receipt = ctx.Request(id);
+        CHECK(receipt.handle);
+        for (int i = 0; i < 180 && !controller.Active().empty(); ++i)
+        {
+            app.GetActorManager()->Update(1.f / 60.f, false);
+            controller.Update(body, 1.f / 60.f);
+        }
+        CHECK(ctx.Status(receipt.handle).status == rt::ActionStatus::Completed);
+    };
+    run("Test.Ally");
+    CHECK(friendBody.GetStatus()->hp == 60 && pool->pool.Value() == 92);
+    body.SetInt("hp", 40);
+    run("Test.AreaHeal");
+    CHECK(body.GetStatus()->hp == 50 && friendBody.GetStatus()->hp == 70 && pool->pool.Value() == 84);
+}
+
 void CheckAreaAttack(toy::Application& app)
 {
     namespace rt = toy::kit::runtime;
@@ -5013,6 +5062,7 @@ struct SmokeApp : toy::Application
         }
         CheckCastLab(*this);
         GetActorManager()->Finalize();
+        CheckCombatHeal(*this);
         CheckAreaAttack(*this);
         CheckGuard(*this);
         GetActorManager()->Finalize();
