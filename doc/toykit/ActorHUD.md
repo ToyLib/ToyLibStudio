@@ -12,3 +12,49 @@ OniTaiji の頭上名札、HP、ボス戦とプレイヤーの固定表示を、
 6. P6 で通常戦闘、ボス戦、破棄、シーン遷移を回帰確認し利用例を整える。
 
 各段階で関連ターゲットをビルドし、実行可能なテストを行う。OpenGL と Vulkan の描画経路を保ち、実機で未確認の項目を区別する。
+
+## P1 調査結果と設計判断
+
+**IScene が小さな ActorHud を所有し、画面固定の部品とレイアウトは HudBindings に任せる。** 名前は HudGauge などに合わせる。同じ個体に複数の表示を登録できるよう、表示の識別子と個体の識別子を分ける。
+
+### 2 案の比較
+
+| 観点 | HudBindings を拡張 | ActorHud を独立させる（採用） |
+| --- | --- | --- |
+| 登録 | 既存の Bind 系 API と更新入口を集約できる。可変数の敵にはスロット ID と別の管理が必要 | 個体ごとの追従表示と固定スロットへの関連付けを管理。固定部品の生成は委譲 |
+| 寿命 | レイアウト差し替えで再生成する部品と、再出現で入れ替わる個体を同じクラスで管理 | レイアウト再読込で追従表示を作り直さず、個体の失効だけを処理できる |
+| 依存・テスト | メニューや時計にも使う汎用バインドに Prefab、ライフサイクル、ワールド描画の依存が増える | 状態取得と表示判断を部品なしで検証できる。Scene に更新順と終了処理を追加する必要がある |
+| 主なリスク | スロットの親子可視性や Designer プレビューに個体管理が混入 | 更新の二重実行と解除漏れ。値の反映先を一本化し、終了順を明示する |
+
+固定ゲージだけなら拡張案が小さい。実際には敵の再出現と HUD の再読込が独立し、頭上表示には矩形もスロットもない。これが分離の理由。独自のレイアウト、投影、ゲージ描画、タイマーは追加しない。
+
+### 現行動作の基準
+
+- **頭上** — ToyKit の KitCharacter/CharacterFactory.cpp はフォント未指定時に表示名を空にする。CharacterPresentation.cpp は非空時だけ別 Actor に TextBillboardComponent を生成する。本体の倍率を受けず、描画順 101、倍率 0.01、位置は本体座標の Y に nameHeight を加算。フォント、サイズ、色、黒縁は appearance に従う。PassOni は高さ 4.2、サイズ 26。状態があり showHpOnNameBoard が真なら名前に `  HP 12/20` を追加する。Grandfather と Momotaro は高さ 3.5、サイズ 26、名前のみ。グラフィカルな頭上バーは今回追加しない。
+- **距離と中断** — SceneStage が Application に距離設定を貸し出し、終了時に自身の参照を解除する。ToyLib の TextBillboardComponent は描画時にシーン設定または個別設定を読み、最大距離が正なら境界以遠を除外し、手前のフェード幅で線形に透明化する。VillageMorning、OnigashimaMercy などの最大距離 1 への変更は近距離で見えるため、一律非表示に置換しない。World パスの UnlitQuad を維持する。
+- **個体の寿命** — Character::RefreshStatus が文字を更新し、UpdatePresentation が位置を更新する。SetVisible は指定値と IsActive の論理積を名札に反映する。Prefab は出現フェード中に隠し、FinishSpawn で表示。BeginDying 自体は表示を変えず、Downed、退場開始、Despawn で隠す。Character のデストラクタが別 Actor を破棄する。FinishDespawn 後も Prefab が残り得るため、TargetHandle の失効だけでは判定できない。
+- **固定表示** — KitUI/HUD/HudWidgets.cpp の UpdateValues は明示バインドを優先し、未登録なら source を読む。HudGauge は最大値が非正なら比率 0、それ以外は比率を 0〜1 に制限。SetValue は `12/20` を表示。被弾・回復時は即時反映し、比率が閾値以下で代替色に切り替える。この経路に遅延バーや補間はない。戦闘側の被弾処理は移さない。
+
+固定表示の比較値は Game/OniTaiji/KitGear/HUDs/Field.json の例。各シーンの HUD 定義を正とし、数値をコードに複製しない。
+
+| ID | 配置、サイズ、文字 | 通常色 → 代替色（RGB） | 条件 |
+| --- | --- | --- | --- |
+| PlayerHP | 親内 (12, 9)、316×26、18 | (0.25, 0.85, 0.35) → (0.95, 0.25, 0.20) | 30% 以下 |
+| BossHP | Top (0, 42)、560×28、18 | (0.80, 0.20, 0.13) → (1, 0.43, 0.10) | 50% 以下 |
+
+- **プレイヤーと同行者** — KitScene/IScene_HUD.cpp の ReadPlayerGauge は操作主体が存在し Active かつ状態取得可能なときだけ HP を返す。リソースの整数化とクールダウンは既存処理を維持。FieldMenu.cpp は現在の PartyMembers から定義ごとに同行者を引き直し、状態がなければ隠す。
+- **ボス** — FieldMenu.cpp は指定フェーズ中、未撃破かつ mBossEncounter が解決できる間だけ表示。状態取得時に `名前  12 / 20` を設定し、状態がない場合は値を更新しない。VillageHUD も同経路。OnigashimaScene.cpp は形態ごとに同じ BossHP を再登録する。羅刹丸は Scene の mHp と mMaxHp を使い、最大値が正で勝利前かつ未終了の間だけ表示。跳び込み対象がいる間は警告文で数値を置き換える。RiverScene の明示的な非表示も維持する。
+
+### P2 以降の API 案と所有関係
+
+1. SceneCharacters のプレイヤー設定、NPC・同行者配置、敵の生成成功時（再出現を含む）に Scene が登録を決める。既存の作品用 OnEnemySpawned 等を上書きしない。手動生成は Scene から明示登録する。Character は名前、追従点、状態、本体の可視性を提供する。appearance は Scene が読む既定スタイルとし、Designer の型付き定義と保存形式を維持する。
+2. `ActorHud::Track(target, style)` は追従表示ごとに登録 ID を返す。`SetVisible(id, visible)`、`SetAllVisible(visible)`、`Remove(id)` を用意する。全体の再開時も個別の非表示と Scene 条件を保持する。個体は TargetHandle、表示用 Actor は ActorHandle で毎回解決する。死亡開始時の表示を保持できるよう、Active だけで一律に判定しない。退場済み・失効時には表示用 Actor を破棄して登録を除く。
+3. `BindHealth(slot, reader, format)` は固定表示をスロット単位で置換する。reader はハンドルを都度解決し、共通の現在値・最大値を返す。Scene 集計値も受け取れるようにする。名前・警告文と表示条件は Scene が指定する。PlayerHP の source と追従表示も同じ状態取得関数を使う。固定側は既存の BindGauge、ShowGaugeWhen、ReadPlayerGauge に接続し、HudGauge のポインタを保持しない。解除時は古いコールバックを外し、空いた専用スロットを隠す。再登録前の ID で新しい表示を消せないようにする。
+4. IScene の初回配置後と通常 Tick のイベント配信・SyncPhase 後、mHud.UpdateValues の直前に追従表示を同期する。固定値は既存の UpdateValues 内で適用し、UpdateHud の可視性処理を維持する。再読込で複数回評価される reader は副作用を持たせない。ポーズ時の距離変更は描画時に反映する。Scene 終了時は mHud のリセット前に登録と表示用 Actor を解放する。HUD 単独破棄時も解放し、失効済み参照と二重解除を許容する。
+5. P3 で Character の名札生成・更新・破棄と Prefab の SetNameBoardVisible フックを置き換える。P4 で固定 HP を移行し、P5 で旧参照を全体検索する。ToyLib の描画経路と Designer のプレビューにゲーム用の登録処理を持ち込まない。
+
+### 検証記録と次の比較項目
+
+P1 は Ninja Debug の ToyKitTests、GameTests をビルド確認し、CTest の CharacterRuntimeTests、SceneTests、CharacterTests、HudTests、OniTaijiTests が通過した。現行実装の基準確認であり、新 API の検証は P2 以降に行う。
+
+P2〜P6 では同一個体の複数登録、片方だけの解除、同種の再出現、スロット再利用、HUD 再読込、対象と HUD の双方の破棄順をテストする。出現中の SetVisible、死亡アニメーション中の非表示、カットシーン復帰、初回描画と Tick 末尾への同期変更による一フレーム差に注意する。OpenGL / Vulkan の実画面、通常戦闘、ボス形態遷移、警告文、シーン遷移は P1 では未確認。
