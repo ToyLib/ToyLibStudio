@@ -2560,6 +2560,25 @@ void CheckStatusTraits(toy::Application& app)
             }
 #endif
             CHECK(handle.Resolve()->GetPosition() == Vector3(3, 2 + style.nameBoard.height, 1));
+            // 生存中の再読込で登録、個別非表示、演出中の距離を失わない。
+            auto shared = LoadSceneHud(game_entry::ProjectData("Game/OniTaiji"), "River").nameBoards;
+            CHECK(hud.Distance().maxDistance == 30 && hud.Distance().fadeDistance == 5);
+            hud.OverrideDistance(toy::NameBoardDistance{1, 0});
+            hud.SetVisible(tracked, false);
+            shared.characters[data.id] = "Name";
+            hud.SetNameBoards(shared, "River");
+            CHECK(hud.Distance().maxDistance == 1 && !name->IsVisible());
+            CHECK(name->GetText() == "InitialStatus");
+            hud.OverrideDistance(std::nullopt);
+            CHECK(hud.Distance().maxDistance == 0);
+            hud.SetVisible(tracked, true);
+            CHECK(name->IsVisible());
+            shared.characters[data.id].clear();
+            hud.SetNameBoards(shared, "Village");
+            CHECK(!name->IsVisible() && !name->GetFont());
+            CHECK(hud.Distance().maxDistance == 30);
+            hud.SetNameBoards(boards, "Field");
+            CHECK(name->IsVisible() && name->GetText() == "InitialStatus  HP 30/100");
             body.SetVisible(false);
             CHECK(!name->IsVisible());
             body.Spawn({.spawnFadeSec = .05f});

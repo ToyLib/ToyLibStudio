@@ -103,12 +103,17 @@ void CharacterFileFormat()
         bad[group] = nullptr;
         CHECK(rejected(bad));
     }
-    bad = saved;
-    bad["appearance"]["nameColor"] = {1, 0};
-    CHECK(rejected(bad));
-    bad = saved;
-    bad["appearance"]["fontSize"] = 20.5;
-    CHECK(rejected(bad));
+    const nlohmann::json oldAppearance = {
+        {"font", "Font/test.ttf"}, {"fontSize", 26}, {"nameColor", {1, 1, 1}}, {"nameOutline", true},
+        {"nameMaxDistance", 30}, {"nameFadeDistance", 5}, {"useSceneNameBoard", true}, {"showHpOnNameBoard", true}
+    };
+    for (const auto& [key, value] : oldAppearance.items())
+    {
+        CHECK(!saved.at("appearance").contains(key));
+        bad = saved;
+        bad["appearance"][key] = value;
+        CHECK(rejected(bad));
+    }
     bad = saved;
     bad["body"]["scale"] = {1, 1, 1, 1};
     CHECK(rejected(bad));

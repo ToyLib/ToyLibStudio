@@ -499,6 +499,28 @@ void HudImages()
 
     CHECK(!editor.Dirty());
     const auto baseline = editor.hud;
+    editor.hud.nameBoards.styles["Label"].font = "Font/missing.ttf";
+    editor.hud.nameBoards.defaultStyle = "Label";
+    editor.hud.nameBoards.distance = {30, 5};
+    editor.Preview(bindings, root);
+    CHECK(editor.Dirty() && bindings.Layout().nameBoards == editor.hud.nameBoards);
+    bool saveRejected{};
+    try
+    {
+        editor.Save();
+    }
+    catch (const std::runtime_error&)
+    {
+        saveRejected = true;
+    }
+    CHECK(saveRejected);
+    CHECK(LoadHudLayout(path) == baseline && editor.Dirty());
+    editor.hud.nameBoards.defaultStyle = "Missing";
+    editor.Preview(bindings, root);
+    CHECK(bindings.Layout().nameBoards.defaultStyle == "Label");
+    editor.Revert();
+    editor.Preview(bindings, root);
+    CHECK(!editor.Dirty() && bindings.Layout() == baseline);
     editor.hud.slots.front().id.clear();
     CHECK(editor.Dirty());
     editor.Preview(bindings, root);

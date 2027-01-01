@@ -1187,7 +1187,7 @@ void RunLayoutTests()
         gear::LayoutDraft draft(scene);
         CHECK(!draft.desc.background2D.enabled);
         auto invalid = nlohmann::json::parse(SceneLayoutJson(draft.desc));
-        invalid["nameBoard"]["fadeDistance"] = -1;
+        invalid["nameBoard"] = {{"maxDistance", 30}, {"fadeDistance", 5}};
         std::string boardError;
         CHECK(!ParseSceneLayoutDocument("Layout.json", invalid.dump(), boardError));
         std::string error;

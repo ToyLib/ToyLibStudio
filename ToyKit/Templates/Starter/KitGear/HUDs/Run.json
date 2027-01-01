@@ -29,6 +29,9 @@
   ],
   "nameBoards": {
     "defaultStyle": "Name",
+    "characters": {
+      "Companion": "Companion"
+    },
     "styles": {
       "Name": {
         "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",

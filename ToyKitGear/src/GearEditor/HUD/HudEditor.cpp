@@ -1,3 +1,4 @@
+#include "Utils/Log.h"
 #include "KitUI/HUD/StandardHud.h"
 #include "GearUI/Theme.h"
 #include "HudEditor.h"
@@ -227,7 +228,15 @@ void HudEditor::EndPreview(IScene& owner, const UIRect& root) const
     // ディスク上のファイルが壊れていても、未保存の配置で再生を続けない。
     if (!owner.ReloadDefinitions(toy::kit::SceneReloadScope::Hud) && ready)
     {
-        bindings.SetLayout(document.Baseline(), root);
+        try
+        {
+            bindings.SetLayout(document.Baseline(), root);
+        }
+        catch (const std::exception& error)
+        {
+            // 元のフォントも失われている場合は、適用できた最後の表示を保つ。
+            toy::LogWarn("[HUD] Cannot restore preview: %s", error.what());
+        }
     }
 }
 

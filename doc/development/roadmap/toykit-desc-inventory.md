@@ -75,7 +75,7 @@
 | markers は空。yaw と wait は 0、group と route は未指定 | id と position は必須。route 指定時は to が必須。period は 6 秒、phase は 0 度 | マーカー編集。重複、自己参照、終点欠落を拒否 |
 | spawners は空。SpawnerDesc の respawnDelaySec は 10 秒 | type、points が必須。待ち時間は省略可 | 地点で未指定なら種類の待ち時間を継承。明示した 0 秒を保持 |
 | SpawnPointDesc は onTop が false、maxAlive が 1、radius が 3、待ち時間は種類から継承 | position と onTop は必須。他は任意 | 地点ごとに上書き・待ち時間の継承。maxAlive は正整数 |
-| nameBoard の距離は両方 0。background2D は無効、空、Cover | 指定時は nameBoard の maxDistance、fadeDistance、background2D の enabled、texture、fit が必須 | 名前表示距離と背景を編集。距離は非負、fit は列挙値 |
+| background2D は無効、空、Cover | 指定時は enabled、texture、fit が必須 | 背景を編集。fit は列挙値 |
 | postEffect は 2 段、アニメーションなし | 指定時は stage0 と stage1 に type、intensity または animation。後者は start、end、duration が必須、loop と pingPong は false | 効果とアニメーションを編集。強度 0〜1、時間は正 |
 
 ## 環境と音声
@@ -131,6 +131,7 @@ DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/Hud
 |---|---|---|
 | id は空、slots は空。HudSlotDesc の type は Panel | version 1、id、slots が必須。各要素は id、type、layout が必須 | 階層編集。ID は一意。children は Panel、Image、MessageBox に限定 |
 | anchor は TopLeft、pivot は anchor に追従、stretch は None、各寸法は 0 | layout.size が必須。他に anchor、pivot、offset、stretch、stretchMargin | 親を基準に配置。pivot の未指定は固定座標と区別 |
+| nameBoards は空 | 指定時は styles と distance が必須 | HUD Designer で既定スタイル、定義 ID ごとのスタイルとシーン別の距離を設定する |
 | widget は未指定。指定時は標準フォントとサイズ、白、不透明、text なし | widget の省略は実体なし。空オブジェクトは標準部品。font、fontSize、color、alpha、text は任意 | Create widget で生成を切替。text 未指定ならゲームから更新。label は Gauge 専用 |
 | texture、captureId、capturePreset は空、drawOrder は 100 | Image の参照元と描画順は任意 | 画像とキャプチャの参照元を選択。排他条件を検査 |
 | nineSlice は無効、各辺 24、cornerScale は 1 | nineSlice を書く場合は border が必須。enabled の省略は true | 分割と角倍率を編集。未指定と空指定は同じにならない |
@@ -149,9 +150,9 @@ DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/Hud
 | markers は空、footstepSound は空、footstepVolume は 1、enableGroundPose は false | markers は任意。各 id、position は必須。足音と接地の 3 キーは必須 | MarkerPanel、AppearancePanel。マーカーの重複、音量を検査 |
 | scale は 1、yaw は 180、body の offset は原点、scale は各 1 | 各項目と body 全体を省略可。指定する配列は 3 要素 | モデル倍率、向き、当たり判定。モデル倍率は 0.1〜6 |
 | vision.fov は 60 度、vision.distance は 15、vision.nearDistance は 4、vision.requireLOS は false | vision 全体と各項目を省略可。CharacterCreateInfo も同じ既定値 | 視野・距離・遮蔽判定を設定 |
-| appearance の font、candidateTexture、lockedTexture、rootBone は空、fitToGroundPlane は true、toon は false、contour は 1 | appearance 全体と各項目を省略可 | 外見と接地。空パスは表示なし |
+| appearance の candidateTexture、lockedTexture、rootBone は空、fitToGroundPlane は true、toon は false、contour は 1 | appearance 全体と各項目を省略可 | 外見と接地。空パスは表示なし |
 | appearance.lights は空 | CharacterLightDesc の配列。空なら保存時に省略。各要素に light が必須、bone は省略可 | Appearance → Lights で取り付け先を選択。ライト名は空文字と重複を禁止 |
-| fontSize は 40、nameColor は赤、nameHeight は 4、useSceneNameBoard と showHpOnNameBoard は true、nameMaxDistance と nameFadeDistance は 0 | 各項目を省略可。保存時は 0、false を含めて出力 | Show HP は戦闘の有無に依存せず、作品が HP を返すときだけ表示する |
+| nameHeight は 4 | 省略可 | 名札の高さを編集する。書式と距離は HUD の nameBoards に保存する |
 | combat は未指定、parameters は空 | combat の欠落は **戦闘なし**。空のオブジェクトは標準の攻撃判定とノックバック。attack、knockback、hitParameters はそれぞれ省略可 | CombatRequirementFor を共有。None と NPC は不可、Player は任意、Enemy と Companion は必須 |
 | motions は MotionDesc、player.motions は PlayerMotionDesc | 使用中の共通項目は必須。未使用でも初期値と異なる値は保存。操作用の 7 項目は個別に省略可。明示 0 を保持し、上書きがなければ player.motions を省略 | ResolvePlayerMotions() を共有。Default で項目ごとに共通設定に戻す |
 | player と lockOn は未指定。breakDistance は 35、lostGraceSec は 0.7、orbitWallCollision は true、followWallCollision は false | Player だけが player を指定可能。lockOn.enabled の省略時は combat の有無に追従し、距離と猶予は個別に指定可能 | Default / On / Off を選択。Reset player settings は操作設定全体を解除する |

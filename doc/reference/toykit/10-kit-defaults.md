@@ -53,7 +53,7 @@ void DefineEnvironment() override
 
 `layout.ground` の各要素は `GroundDesc` に対応します。`planeSize` を指定した平面では、`cameraFloor` で追従カメラの高さ制限を設定できます。省略すると `ResolveCameraFloor()` は `ocean` の値を使います。[平面と海の設定例](../../toykit/field.md#ground) も参照してください。
 
-セクション内の固定キーは各 Desc の JSON と同じ規則で検証します。例えば `layout.nameBoard` を書く場合は `maxDistance` と `fadeDistance` の両方が必要です。未知の固定キーはエラーです。作品固有の整数名は `character.parameters` と `character.combat.hitParameters` で使えます。
+セクション内の固定キーは各 Desc の JSON と同じ規則で検証します。未知の固定キーはエラーです。作品固有の整数名は `character.parameters` と `character.combat.hitParameters` で使えます。
 
 未指定に意味がある項目はキーを省略します。例えば `combat` を省略すると攻撃判定なし、`"combat": {}` は標準の戦闘設定です。役割による制約も適用されます。Player と NPC が共有する既定値には、Player 専用の `player` を入れず、個別定義で設定します。詳細は [キャラクター定義](05-kit-character.md) を参照してください。
 

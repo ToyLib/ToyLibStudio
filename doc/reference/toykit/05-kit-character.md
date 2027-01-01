@@ -94,15 +94,12 @@ Character Designer で保存する v17 の JSON では、外部の行動定義�
 
 `appearance.lights` は `CharacterLightDesc` の配列。各要素は取り付け先の `bone` と `LocalLightDesc` 型の `light` を持つ。位置とスポットライトの照射先は指定ボーンのローカル座標で、空文字なら Actor のローカル座標で指定する。指定ボーンが見つからない場合は消灯する。
 
-`appearance` の `font` と `nameHeight` はネームボードのフォントと表示高さ、`candidateTexture` と `lockedTexture` はロックオン候補と確定時の画像を指定する。`appearance.fitToGroundPlane`（既定値 `true`）を有効にすると、両方のマークが地面より高く頭の高さ以下にある表示中の Plane / Ocean に頂点ごとに追従する。物理判定には影響しない。素材のパスを空文字にすると該当する表示を無効にできる。次の表示設定もファイルに保存する。
+名札の文字列は `name`、高さは `appearance.nameHeight` で指定する。[HUD](../../toykit/ActorHUD.md) が見た目と表示距離を管理する。`candidateTexture` と `lockedTexture` はロックオン候補と確定時の画像を指定する。`appearance.fitToGroundPlane`（既定値 `true`）を有効にすると、両方のマークが地面より高く頭の高さ以下にある表示中の Plane / Ocean に頂点ごとに追従する。物理判定には影響しない。素材のパスを空文字にすると該当する表示を無効にできる。次の表示設定もファイルに保存する。
 
 | 項目 | 値 | 初期値 |
 |---|---|---|
-| `fontSize` | 1〜256 の整数 | 40 |
+| `nameHeight` | ワールド Y 方向のオフセット（−5〜30） | 4 |
 | `invulnerableGlowColor` | 攻撃中の無敵時に加算する RGB。各成分は 0〜1。黒で発光を無効化 | `[0, 0, 0]` |
-| `nameColor` | RGB の配列。各成分は 0〜1 | `[1, 0, 0]` |
-| `nameOutline` | ネームボードの名前と HP に黒い縁取りを付けるか | `false` |
-| `showHpOnNameBoard` | [Scene の標準名札](../../toykit/ActorHUD.md)で HP がある個体の名前に HP を併記するか | `true` |
 
 `vision` はプレイヤーのロックオンと敵・NPC の索敵に共通の設定。視野角 `fov` と最大距離 `distance` に加え、`nearDistance`（全方向の検知半径、0〜50）と `requireLOS`（壁や地面による遮蔽判定）を指定できる。`CharacterDesc` と `CharacterCreateInfo` の既定値は視野角 60 度、最大距離 15、全方向検知半径 4、遮蔽判定なし。検知対象のマスクはゲーム側で決める。
 
@@ -125,7 +122,7 @@ const auto c = toy::kit::character::ReadCharacterAsset(
 
 | 読み込んだ値 | 用途 |
 |---|---|
-| `c.id`、`c.name`、`c.model`、`c.appearance` | 識別、表示名、モデル、ネームボードやロックオン画像 |
+| `c.id`、`c.name`、`c.model`、`c.appearance` | 識別、表示名、モデル、名札の高さやロックオン画像 |
 | `c.body` | 体の当たり判定 |
 | `c.vision.fov`、`c.vision.distance`、`c.vision.nearDistance`、`c.vision.requireLOS` | 視野角、索敵距離、全方向検知、遮蔽判定 |
 | `c.motions` | [MotionTable](../../../ToyKit/include/KitCharacter/Motion/MotionTable.h) で指定する共通の動作クリップ |

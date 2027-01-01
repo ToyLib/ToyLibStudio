@@ -30,7 +30,7 @@ OniTaiji の頭上名札、HP、ボス戦とプレイヤーの固定表示を、
 
 ### 移行前の動作と比較基準
 
-- **頭上** — ToyKit の KitCharacter/CharacterFactory.cpp はフォント未指定時に表示名を空にする。CharacterPresentation.cpp は非空時だけ別 Actor に TextBillboardComponent を生成する。本体の倍率を受けず、描画順 101、倍率 0.01、位置は本体座標の Y に nameHeight を加算。フォント、サイズ、色、黒縁は appearance に従う。PassOni は高さ 4.2、サイズ 26。状態があり showHpOnNameBoard が真なら名前に `  HP 12/20` を追加する。Grandfather と Momotaro は高さ 3.5、サイズ 26、名前のみ。グラフィカルな頭上バーは今回追加しない。
+- **頭上** — ToyKit の KitCharacter/CharacterFactory.cpp はフォント未指定時に表示名を空にする。CharacterPresentation.cpp は非空時だけ別 Actor に TextBillboardComponent を生成する。本体の倍率を受けず、描画順 101、倍率 0.01、位置は本体座標の Y に nameHeight を加算。フォント、サイズ、色、黒縁は appearance に従う。PassOni は高さ 4.2、サイズ 26。状態があり HP 併記が有効なら名前に `  HP 12/20` を追加する。Grandfather と Momotaro は高さ 3.5、サイズ 26、名前のみ。グラフィカルな頭上バーは今回追加しない。
 - **距離と中断** — SceneStage が Application に距離設定を貸し出し、終了時に自身の参照を解除する。ToyLib の TextBillboardComponent は描画時にシーン設定または個別設定を読み、最大距離が正なら境界以遠を除外し、手前のフェード幅で線形に透明化する。VillageMorning、OnigashimaMercy などの最大距離 1 への変更は近距離で見えるため、一律非表示に置換しない。World パスの UnlitQuad を維持する。
 - **個体の寿命** — Character::RefreshStatus が文字を更新し、UpdatePresentation が位置を更新する。SetVisible は指定値と IsActive の論理積を名札に反映する。Prefab は出現フェード中に隠し、FinishSpawn で表示。BeginDying 自体は表示を変えず、Downed、退場開始、Despawn で隠す。Character のデストラクタが別 Actor を破棄する。FinishDespawn 後も Prefab が残り得るため、TargetHandle の失効だけでは判定できない。
 - **固定表示** — KitUI/HUD/HudWidgets.cpp の UpdateValues は明示バインドを優先し、未登録なら source を読む。HudGauge は最大値が非正なら比率 0、それ以外は比率を 0〜1 に制限。SetValue は `12/20` を表示。被弾・回復時は即時反映し、比率が閾値以下で代替色に切り替える。この経路に遅延バーや補間はない。戦闘側の被弾処理は移さない。
@@ -59,7 +59,7 @@ P1 は Ninja Debug の ToyKitTests、GameTests をビルド確認し、CTest の
 
 P2〜P6 では同一個体の複数登録、片方だけの解除、同種の再出現、スロット再利用、HUD 再読込、対象と HUD の双方の破棄順をテストする。出現中の SetVisible、死亡アニメーション中の非表示、カットシーン復帰、初回描画と Tick 末尾への同期変更による一フレーム差に注意する。OpenGL / Vulkan の実画面、通常戦闘、ボス形態遷移、警告文、シーン遷移は P1 では未確認。
 
-## 実装と使い方（P2〜P6）
+## 実装と使い方（P16）
 
 [ActorHud.h](../../ToyKit/include/KitUI/HUD/ActorHud.h) は ToyKit.h からも利用できる。IScene は HudBindings の後に ActorHud を構築し、Unload で先に ActorHud::Clear を呼ぶ。単独利用でも HudBindings を先に作り、ActorHud より長く保持する。
 
@@ -67,21 +67,21 @@ P2〜P6 では同一個体の複数登録、片方だけの解除、同種の再
 
 SceneCharacters はプレイヤー設定時と NPC・同行者・敵のイベント登録時に ConfigureActorHud を呼ぶ。標準実装は表示名があるときに Track を呼ぶ。手動で Character を生成した場合は生成側で登録する。CharacterDesigner の再生プレビューも自身の ActorHud に登録する。
 
-例えば、シーン内の名札を名前だけにするには次のように上書きする。標準実装も呼ぶと同じ対象にもう一つ名札が付く。
+CharacterFactory は名前とワールド Y 方向の高さだけを `NameBoardDesc` に渡す。演者は標準登録から除外する。HUD Designer で既定スタイルを選び、必要に応じてキャラクター定義 ID にスタイルを割り当てる。未設定の HUD、既定も割り当てもない対象、明示的な空スタイルは表示しない。HUD 読み込み前の登録は保持し、初回適用時と再読込時に生存中の対象を更新する。
+
+例えば HUD に定義した名前だけのスタイル `Name` を Scene から明示指定する場合は次のようにする。標準の自動選択を使う場合はオーバーライド不要。
 
 ```cpp
 toy::kit::ActorHud::Id ConfigureActorHud(toy::kit::Character& body,
-                       const toy::kit::NameBoardDesc& style) override
+                                        const toy::kit::NameBoardDesc& anchor) override
 {
-    auto nameOnly = style;
-    nameOnly.showHp = false;
-    return GetActorHud().Track(body, nameOnly);
+    return GetActorHud().Track(body, anchor, {}, "Name");
 }
 ```
 
-CharacterCreateInfo::nameBoard は NameBoardDesc 型。CharacterFactory が既存の appearance から変換する。Scene は名前・高さ・色など名札に必要な項目だけを受け取る。JSON のキーは変わらない。
+単独利用では `SetNameBoards(layout.nameBoards, sceneID)` を呼ぶ。距離は `OverrideDistance` の一時指定、シーン別設定、HUD 既定値の順に解決する。演出終了時は `OverrideDistance(std::nullopt)` で戻す。最大距離 30、フェード幅 5 のときは 25 から薄くなり 30 で消える。最大距離 0 は無制限。
 
-Track は Prefab 全般に使える。例えば防衛対象の tower に `GetActorHud().Track(tower, style, readHealth)` を登録すると、追従時に BindHealth と同じ形式の読み取り関数を呼ぶ。対象失効後は呼ばない。関数を省略した場合、Character は状態通知を使い、その他の Prefab は名前だけを表示する。Character 以外の個別の非表示は Scene が登録 ID に対して SetVisible で指定する。
+Track は Prefab 全般に使える。例えば防衛対象の tower に `GetActorHud().Track(tower, anchor, readHealth, "Health")` を登録すると、追従時に BindHealth と同じ形式の読み取り関数を呼ぶ。対象失効後は呼ばない。関数を省略した場合、Character は状態通知を使い、その他の Prefab は名前だけを表示する。Character 以外の個別の非表示は Scene が登録 ID に対して SetVisible で指定する。
 
 Track は個体の TargetHandle と本体の ActorHandle、表示に必要なスタイルを保持する。名前が空、退場済み、または本体のハンドルが失効済みなら登録せず 0 を返す。名札は本体の表示状態と Active / Dying を確認する。Despawned または参照失効時に回収する。名札用 Actor の破棄予約でハンドルが失効した場合も次の Update で登録を除く。
 
@@ -112,7 +112,7 @@ void DefineUI() override
 - 読み取り関数は表示条件に関係なく呼ばれるため毎回対象を確認する。値がない場合は直前の値を更新しない。対象不在時に隠す条件も指定する。最後の書式関数を省略すると「12/20」になる。作品固有の文言は [羅刹丸の例](../../Game/OniTaiji/src/Field/OnigashimaScene.cpp) を参照。
 - Track と BindHealth の戻り値は表示単位の ID。同一スロットへの再登録で古い ID は失効する。Remove(id) は名札を破棄、または HudBindings::UnbindGauge で値と条件を解除しスロットを隠す。BindGauge の戻り値は HudBindings 内の登録番号。UnbindGauge(slot, registration) は最新の登録と一致するときだけ解除する。後から直接 BindGauge した値は古い ActorHud の Remove や Clear で消えない。再登録で解除時の非表示も解ける。
 - SetVisible(id, false) で個別に停止し、SetAllVisible(false) で全体を停止する。true で再開しても個別の指定は保たれる。IsVisible は登録とこの二つの指定だけを示す。距離、親パネル、Scene 条件を含む最終描画判定は各部品が行う。ShowGaugeWhen はスロット全体の条件で、BindHealth の条件と論理積で適用する。カットシーンの制限だけを解除するときは ShowGaugeWhen(slot, {}) を使う。
-- PlayerHP は既存のデータソースから ApplyHealth を使う。個別 ID は発行せず、個別条件は Hud().ShowGaugeWhen で指定する。全体停止は次の値更新時に反映する。MP とクールダウンは対象外。HUD データの形式、既存のフォントや色設定、ToyLib の両描画バックエンドに変更はない。
+- PlayerHP は既存のデータソースから ApplyHealth を使う。個別 ID は発行せず、個別条件は Hud().ShowGaugeWhen で指定する。全体停止は次の値更新時に反映する。MP とクールダウンは対象外。固定ゲージは名札のスタイル指定に影響されない。
 
 ### 回帰検証（P6）
 
@@ -135,7 +135,7 @@ P7 で状態通知とプレイヤー切り替え、P8 で固定ゲージの所�
 
 ## P11 以降の計画 — 名札の見た目を HUD Designer に集約する
 
-P11 は計画のみ。P10 までの記述は移行前の仕様として残し、以下を次の到達点とする。ゲーム中の名札は現在と同じ文字列表示を維持する。グラフィカルな頭上バーの追加や固定ゲージの再設計は含めない。
+P1 の調査と各段階の検証記録は当時の仕様を示す。ゲーム中の名札は現在と同じ文字列表示を維持する。グラフィカルな頭上バーの追加や固定ゲージの再設計は含めない。
 
 ### 編集責務とデータの所有者
 
@@ -213,3 +213,13 @@ OniTaiji は同一 HUD 内で書体・色・縁取りと距離を統一し、HP 
 - Field、Mountain、Onigashima、Snow、Village、Prologue、Ending は最大距離 30、末尾 5 でフェード。Ending は Prologue HUD を共有。Village HUD を共有する River と Coast は無制限。Title は距離未指定。HUD の既定距離とシーン別の距離差分を同一 HUD に保存し、演出中の一時指定を最優先する。これにより割り当てファイルとの二重保存を避ける。
 - StarRelay の C++ 定義と StarRelayGear は赤、40 pt、名前のみ、距離 30 / 5。Starter と ActionRPG の Run、FieldSmoke、Designer フィクスチャ、標準テンプレートと Defaults の例も移行対象。演者は表示しない。
 - Debug ビルド、関連 5 テストと GameplaySmoke GL 成功。背景に依存しない代表画像として Orc の設定で「InitialStatus  HP 30/100」の描画用 RGBA を読み出した。322×41、FNV-1a 64 の値は 16202585653989990283。同一環境で移行後に比較する。
+
+### P13〜P16 実装結果と検証
+
+- HUD Designer が編集する `HudLayoutDesc::nameBoards` に書式と距離を集約した。独立した HUD ファイルごとに設定を持つ。共用 HUD の差分は同じファイルの `scenes` に置き、割り当て側と別々に保存する必要をなくした。Village は 30 / 5、River と Coast は 0 / 0。演出の一時指定は保存しない。
+- Character Designer はスタイルを持つ HUD のうち最初のものを初期選択し、定義 ID から自動で書式を引く。別の HUD や書式を選んでも変更はプレビューに限る。Starter の Companion は定義 ID で青を指定する。新しい ID で作成した仲間に青を使う場合も HUD Designer で割り当てる。
+- Character の旧書式・距離キーと Layout の名札設定を削除し、旧形式の入力を拒否する。ToyLib の描画部品には解決した距離を直接渡す。HUD 再読込時には Scene がフォントを先に検査する。プレビュー終了時にディスクと保存済みの基準データをどちらも適用できない場合は警告を出し、最後に適用できた表示を残す。
+- P12 の 31 定義と 9 シーンの組み合わせで名前、高さ、フォント、サイズ、色、縁取り、HP 併記、距離を照合した。GL の同一名札は 322×41、RGBA の FNV-1a 64 は 16202585653989990283 で一致した。
+- Ninja Debug の CTest は 51 件成功、APIIndex 6 件スキップ。HUD・Layout の再シリアライズ、HUD の保存と再読込、競合、未解決スタイル、フォント欠落時の保存失敗と取消を確認した。
+- GL・Vulkan で GameplaySmoke、OniTaijiEventSmoke の通常経路とボス経路、DesignerPreviewSmoke、StarRelay・StarRelayGear・StarRelayRaw、Starter・ActionRPG のスモークテストが成功。GameplaySmoke は個別非表示中の再読込、シーン別距離への復帰、非表示から HP 付き表示への復帰も確認する。
+- 全シーンの画面比較、Vulkan のピクセル照合、Designer の全操作の手動確認、Release ビルドは未実施。
