@@ -8,6 +8,7 @@
 #include "Environment/EnvironmentState.h"
 #include "Environment/SpaceDomeComponent.h"
 #include "Render/LightingManager.h"
+#include <map>
 #include <optional>
 #include <string>
 #include <vector>
@@ -55,6 +56,31 @@ struct FogDesc
     bool weatherEnabled{};
 };
 
+struct CharacterRenderStyle
+{
+    bool operator==(const CharacterRenderStyle&) const = default;
+    bool toon{};
+    float outlineFactor{1.f};
+    Vector3 outlineColor{.2f, .2f, .2f};
+};
+
+struct CharacterRenderOverride
+{
+    bool operator==(const CharacterRenderOverride&) const = default;
+    std::optional<bool> toon;
+    std::optional<float> outlineFactor;
+    std::optional<Vector3> outlineColor;
+};
+
+struct CharacterRendering
+{
+    bool operator==(const CharacterRendering&) const = default;
+    CharacterRenderStyle defaults;
+    std::map<std::string, CharacterRenderOverride> overrides;
+
+    CharacterRenderStyle Resolve(const std::string& definitionId) const;
+};
+
 struct EnvironmentDesc
 {
     bool operator==(const EnvironmentDesc&) const = default;
@@ -66,6 +92,7 @@ struct EnvironmentDesc
     FogDesc fog;
     std::vector<ParticleRef> particles;
     std::optional<PostEffectStage> postEffect;
+    CharacterRendering characterRendering;
 
     void Validate() const;
     bool ResolveAutomaticLighting() const

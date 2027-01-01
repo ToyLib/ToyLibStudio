@@ -77,3 +77,7 @@ Ninja Debug で ToyKitTests、GearTests、StudioTests、GameTests をビルド�
 ### P1 比較基準
 
 FieldSmoke の Momotaro、StarRelay と StarRelayGear の Toby・Master、Starter と ActionRPG の Player について初期化後のメッシュの Toon、輪郭倍率、色を検査する。Master は開始時に存在しないため配達フェーズで確認する。GL と Vulkan の 5 種のスモーク、関連 CTest 3 件が成功。比較は描画元の値で行い、画面のピクセル一致や特殊演出全体の目視確認は含まない。
+
+### P2〜P3
+
+P2 で未使用の常時テキスト 4 項目と生成処理を削除。製品コードの参照検索、関連 CTest 4 件、GameplaySmoke GL が成功した。P3 の C++ 定義は `EnvironmentDesc::characterRendering.defaults` と `overrides`。例外の未設定項目は `Resolve(id)` で共通値に解決する。色は RGB 各 0〜1。既定のままなら環境 JSON にセクションを出力しない。

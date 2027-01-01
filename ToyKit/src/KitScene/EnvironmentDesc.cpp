@@ -5,6 +5,18 @@
 
 namespace toy::kit {
 
+CharacterRenderStyle CharacterRendering::Resolve(const std::string& definitionId) const
+{
+    const auto it = overrides.find(definitionId);
+    if (it == overrides.end())
+    {
+        return defaults;
+    }
+    const auto& style = it->second;
+    return {style.toon.value_or(defaults.toon), style.outlineFactor.value_or(defaults.outlineFactor),
+            style.outlineColor.value_or(defaults.outlineColor)};
+}
+
 EnvironmentSettings::Fog EnvironmentDesc::ResolveFog() const
 {
     return {fog.base, fog.distanceScale, sky == SkyType::Weather && fog.weatherEnabled};
@@ -36,6 +48,18 @@ void EnvironmentDesc::Validate() const
     auto positive = [](float v) { return std::isfinite(v) && v >= 0; };
     auto vector = [](const Vector3& v) { return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z); };
     auto color = [&](const Vector3& v) { return positive(v.x) && positive(v.y) && positive(v.z); };
+    auto validateStyle = [&](const CharacterRenderStyle& style)
+    {
+        require(range(style.outlineFactor, .9f, 1.2f), "characterRendering.outline.factor");
+        const auto& rgb = style.outlineColor;
+        require(range(rgb.x, 0, 1) && range(rgb.y, 0, 1) && range(rgb.z, 0, 1), "characterRendering.outline.color");
+    };
+    validateStyle(characterRendering.defaults);
+    for (const auto& [id, entry] : characterRendering.overrides)
+    {
+        require(DefinitionPaths::ValidId(id), "characterRendering.overrides");
+        validateStyle(characterRendering.Resolve(id));
+    }
     if (d.postEffect)
     {
         require(static_cast<size_t>(d.postEffect->type) < std::size(PostEffectNames) &&

@@ -84,8 +84,39 @@ void ReadEnum(const Json& object, const char* key, Enum& value, const char* cons
 
 EnvironmentDesc detail::DecodeEnvironment(const Json& root)
 {
-    CheckKeys(root, {"time", "weather", "sky", "space", "lighting", "fog", "particles", "postEffect"});
+    CheckKeys(root, {"time", "weather", "sky", "space", "lighting", "fog", "particles", "postEffect", "characterRendering"});
     EnvironmentDesc d;
+    if (root.contains("characterRendering"))
+    {
+        const auto& source = root.at("characterRendering");
+        CheckKeys(source, {"toon", "outline", "overrides"});
+        auto readStyle = [](const Json& data, auto& style)
+        {
+            const auto& outline = Section(data, "outline");
+            CheckKeys(outline, {"factor", "color"});
+            if (data.contains("toon"))
+            {
+                Require(data.at("toon").is_boolean(), "toon");
+                style.toon = data.at("toon").get<bool>();
+            }
+            if (outline.contains("factor"))
+            {
+                style.outlineFactor = Number(outline.at("factor"));
+            }
+            if (outline.contains("color"))
+            {
+                style.outlineColor = ReadVector(outline.at("color"));
+            }
+        };
+        readStyle(source, d.characterRendering.defaults);
+        const auto& overrides = Section(source, "overrides");
+        Require(overrides.is_object(), "characterRendering.overrides");
+        for (const auto& [id, entry] : overrides.items())
+        {
+            CheckKeys(entry, {"toon", "outline"});
+            readStyle(entry, d.characterRendering.overrides[id]);
+        }
+    }
     if (root.contains("postEffect"))
     {
         const auto& effect = root.at("postEffect");
@@ -189,6 +220,30 @@ Json detail::EncodeEnvironment(const EnvironmentDesc& d)
         {"fog", {{"base", {{"color", vec(d.fog.base.Color)}, {"near", d.fog.base.MinDist}, {"far", d.fog.base.MaxDist}}},
                  {"distanceScale", d.fog.distanceScale}, {"weatherEnabled", d.fog.weatherEnabled}}}
     };
+    const auto& rendering = d.characterRendering;
+    if (rendering != CharacterRendering{})
+    {
+        const auto& base = rendering.defaults;
+        auto& target = root["characterRendering"];
+        target = {{"toon", base.toon}, {"outline", {{"factor", base.outlineFactor}, {"color", vec(base.outlineColor)}}}};
+        for (const auto& [id, style] : rendering.overrides)
+        {
+            auto& entry = target["overrides"][id];
+            entry = Json::object();
+            if (style.toon)
+            {
+                entry["toon"] = *style.toon;
+            }
+            if (style.outlineFactor)
+            {
+                entry["outline"]["factor"] = *style.outlineFactor;
+            }
+            if (style.outlineColor)
+            {
+                entry["outline"]["color"] = vec(*style.outlineColor);
+            }
+        }
+    }
     if (d.lighting.automatic.has_value())
     {
         root["lighting"]["automatic"] = *d.lighting.automatic;
