@@ -46,21 +46,11 @@
     {
       "id": "summit",
       "speaker": "師匠",
-      "text": "三つの桃が揃えば、鬼ヶ島の門も開くじゃろう。\n雪原に戻ると探索は最初からになるぞ。",
+      "text": "三つの桃が揃えば、鬼ヶ島の門も開くじゃろう。\n鬼ヶ島へ向かう支度はよいか？",
       "defaultChoice": 1,
       "choices": [
-        {
-          "text": "雪原に戻る",
-          "event": "OniTaiji.GoSnow"
-        },
-        {
-          "text": "山岳に残る",
-          "next": "stay"
-        },
-        {
-          "text": "鬼ヶ島へ向かう",
-          "event": "OniTaiji.GoOnigashima"
-        }
+        { "text": "鬼ヶ島へ行く", "event": "OniTaiji.GoOnigashima" },
+        { "text": "まだ行かない", "next": "stay" }
       ]
     },
     {

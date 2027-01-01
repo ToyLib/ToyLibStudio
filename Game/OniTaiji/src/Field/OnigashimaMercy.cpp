@@ -7,6 +7,7 @@
 #include "Graphics/Mesh/SkeletalMeshComponent.h"
 #include "KitGameplay/MovementUtil.h"
 #include "Physics/GravityComponent.h"
+#include "Physics/PhysWorld.h"
 #include <algorithm>
 
 namespace onitaiji
@@ -263,7 +264,15 @@ void OnigashimaScene::UpdateMercy(float dt)
         for (auto* body : {mPlayer, shadow})
         {
             auto point = mCalamityLanding + Vector3(0, 0, body == shadow ? 4.5f : 7.5f);
-            SnapToTop(point);
+            // 影の配置位置は決戦の出現地点と重なる。足元はキャラクターを除いた地形に合わせる。
+            toy::GroundHit ground;
+            if (!GetApp()->GetPhysWorld()->Terrain().HighestAt(point, ground))
+            {
+                toy::LogError("Onigashima: mercy position outside terrain");
+                RequestChange("Title");
+                return;
+            }
+            point.y = ground.y;
             body->SetCollisionEnabled(false);
             if (auto* gravity = body->Gravity())
             {

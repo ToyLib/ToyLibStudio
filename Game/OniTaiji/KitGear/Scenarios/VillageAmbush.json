@@ -4,6 +4,7 @@
   "nodes": [
     {
       "id": "child",
+      "camera": {"position": "AmbushEye", "lookAt": {"actor": "Momotaro", "offset": [2, 1.65, 0]}, "duration": 0},
       "speaker": "桃太郎",
       "text": "桃に、あの子の命を……？\n犬丸、今の話、もしかして……。",
       "next": "footsteps"

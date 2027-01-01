@@ -542,6 +542,17 @@ void OnigashimaScene::SpawnCharacters()
         });
         return;
     }
+    // 第二陣は二種類の敵が出るため、各陣の最初の一体でだけ鳴らす。
+    const auto playGuardSpawn = [this](Character&)
+    {
+        const auto& phase = Phases().Current();
+        if ((phase == "Wave1" || phase == "Wave2" || phase == "Wave3") && mIslandCut.BeginPhase(phase))
+        {
+            sound::kShadowSpawn.Play(GetApp());
+        }
+    };
+    OnEnemySpawned("Orc", playGuardSpawn);
+    OnEnemySpawned("Dino", playGuardSpawn);
     OnNPCSpawned("Master", [this](Prefab& npc) { mMaster = npc.GetTargetHandle(); });
     OnEnemySpawned("Rasetsumaru", [this](Character& boss)
     {

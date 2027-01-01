@@ -46,7 +46,7 @@ FFmpeg の ebur128 で全曲を測定。音源の差し替え時は、通常曲�
 | Companion/HisuiCry・HisuiWing・HisuiFeather | 翡翠の登場、離陸と村での着地、羽根の発射。命中は共通の Hit.wav を音量0.35で使用 |
 | Companion/SarukichiCry・SarukichiStaff | 猿吉の登場、棍棒の攻撃判定開始 |
 | Enemy/OniRoar・OniSlam・OniStomp | 羅刹丸の咆哮と影の大鬼の出現、金棒の攻撃、接地移動 |
-| Enemy/ShadowSpawn・ShadowVanish・ShadowRevive | 影の獣の出現、消滅、復活。群れの出現音は0.5秒以内に重ねない |
+| Enemy/ShadowSpawn・ShadowVanish・ShadowRevive | 第一幕の鬼門前では各陣の最初の一体に合わせて ShadowSpawn を一度再生。影の獣の出現、消滅、復活。群れの出現音は0.5秒以内に重ねない |
 | Enemy/EnemyDefeat・BossDefeat | 通常の敵の撃破、各幕ボスの撃破 |
 
 三獣と鬼の動作音は `src/Audio/CombatSound.h` に音量をまとめ、位置の分かる戦闘音には PlaySE3D、演出の合図には PlaySE を使う。桃太郎の剣の音は `src/Momotaro.cpp` で個体ごとに選ぶ。技定義の標準音を別のファイルに変更した場合はその指定を優先する。鬼の足音はキャラクター定義、羽根の命中音は飛翔体定義で調整する。

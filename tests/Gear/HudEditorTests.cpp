@@ -444,10 +444,7 @@ void OniTaijiHudSettings()
         CHECK(std::ranges::find(resources, "MP") != resources.end());
         auto hud = LoadSceneHud(game_entry::ProjectData(game), scene);
         CHECK(ParseHudLayout(HudLayoutJson(hud)) == hud);
-        saved.Open(hud.pauseMenu);
-        CHECK(!saved.Baseline().items.at(0).question.empty());
-        CHECK(saved.Preview(saved.Baseline()).size() == 1);
-        CHECK(ParseMenu(MenuJson(saved.Baseline())) == saved.Baseline());
+        CHECK(hud.pauseMenu.empty());
         auto& status = hud.slots.at(0).children;
         CHECK(status.at(2).widget->gauge->ready == "OK");
         using Kind = HudGaugeSource::Kind;

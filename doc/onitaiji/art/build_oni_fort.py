@@ -76,7 +76,7 @@ for i in range(-3,4):
         box('paper',x+.17*(j%2),y-.28-j*.28,z,.36,.34,.08)
 save('OniSeal')
 
-# 海面に突き出す玄武岩。正面には遠くの岩峰、左右には海の見える切れ目を残す。
+# 海面に突き出す玄武岩。左右には海の見える切れ目を残す。
 for i in range(32):
     a=2*pi*i/32
     if abs(sin(a))>.91:
@@ -86,9 +86,9 @@ for i in range(32):
         p=(x+rng.uniform(-7,7),-10,z+rng.uniform(-7,7))
         color = rng.choice(['charcoal','slate','blue'])
         top = (p[0]*1.08,rng.uniform(9,42),p[2])
-        # Blender の -Y が出力時の +Z。舟と上陸路の左右に岩の半径分も余白を取る。
+        # Blender の +Y は glTF で -Z、ToyLib で +Z（上陸側）。対岸の隙間も維持する。
         # 抽選後に除外し、他の岩の位置と色は維持する。
-        if p[2] < 0 and abs(p[0]) < 18:
+        if abs(p[0]) < 18:
             continue
         pole(color,p,top,9,.65,6)
 save('OniReef')

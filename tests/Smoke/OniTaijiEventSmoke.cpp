@@ -105,7 +105,8 @@ int main(int argc, char** argv)
     const bool edge = requested == "--battle-low" || requested == "--battle-high";
     const bool boundary = edge || requested == "--battle-boundaries";
     const bool exerciseArts = arts || customThresholds;
-    auto mode = requested;
+    const bool missingGuard = requested == "--boss-missing-guard";
+    auto mode = missingGuard ? std::string_view("--boss") : requested;
     if (editHomecoming)
     {
         mode = "--mercy";
@@ -573,6 +574,17 @@ int main(int argc, char** argv)
         CHECK(enemies().empty() && !island->Hud().Gauge("BossHP")->IsVisible());
         CHECK(app.GetCameraManager()->HasTemporaryView() && !island->AllowsPause());
         auto* hero = dynamic_cast<Character*>(island->PartyMembers().front().Resolve());
+        auto* shadow = island->PlacedPrefab("Magakage").Resolve();
+        CHECK(shadow);
+        const auto checkGrounded = [&](const Prefab& body)
+        {
+            const auto feet = body.GetPosition();
+            toy::GroundHit ground;
+            CHECK(app.GetPhysWorld()->Terrain().HighestAt(feet, ground));
+            CHECK(std::abs(feet.y - ground.y) < .01f);
+        };
+        checkGrounded(*hero);
+        checkGrounded(*shadow);
         const auto* motion = hero->MotionPlayer();
         CHECK(motion->CurrentClip() == motion->Find("Armature_RPG|pumpSS") && motion->IsPaused());
         const float held = motion->GetNormalizedTime();
@@ -589,6 +601,8 @@ int main(int argc, char** argv)
             step();
         }
         CHECK(island->Phases().Current() == "IslandAltarMercySheathe" && !hero->IsAttacking());
+        checkGrounded(*hero);
+        checkGrounded(*shadow);
         CHECK(motion->CurrentClip() == motion->Find("Armature_RPG|sheathe") && motion->GetNormalizedTime() > .99f);
         auto* mark = island->PlacedActor("HandMark").Resolve()->template GetComponent<toy::MeshComponent>();
         CHECK(mark->IsVisible());
@@ -597,7 +611,6 @@ int main(int argc, char** argv)
             confirm();
         }
         CHECK(island->Phases().Current() == "IslandAltarMercyRelease" && mark->IsVisible());
-        auto* shadow = island->PlacedPrefab("Magakage").Resolve();
         auto* skin = shadow->GetActorHandle().Resolve()->template GetComponent<toy::SkeletalMeshComponent>();
         for (float time = 0.f; time < 1.2f; time += stepTime)
         {
@@ -1905,6 +1918,16 @@ int main(int argc, char** argv)
                 if (auto* target = scene->FindPreviewTarget(npc.position)) return target->prefab.Resolve();
         return nullptr;
     };
+    // 第一幕のメニューには戻る操作がないため、再入場の検証だけは遷移イベントを直接送る。
+    auto revisitForTest = [&](const char* event)
+    {
+        flow.EmitSignal(event);
+        for (int i = 0; i < 20 && flow.IsSceneReady(); ++i)
+        {
+            step();
+        }
+        ready();
+    };
     auto chooseTravel = [&](int choice) {
         auto* scene = flow.CurrentScene();
         scene->Hud().UpdateValues();
@@ -1924,9 +1947,11 @@ int main(int argc, char** argv)
             }
             if (auto* choices = dynamic_cast<toy::ChoiceListActor*>(ui->GetTop()))
             {
-                const std::string_view id = scene->GetSceneID();
-                const bool travel = id == "Snow" || (id == "Mountain" && scene->Phases().Current() == "MasterEvent");
-                CHECK(!selected && choices->GetItemCount() == (travel ? 3 : 2));
+                CHECK(!selected && choices->GetItemCount() == 2);
+                if (scene->Phases().Current() == "MasterEvent")
+                {
+                    CHECK(choices->GetSelectedIndex() == 1);
+                }
                 CHECK(choices->GetListLayout().size.x == 250);
                 choices->SetSelectedIndex(choice);
                 selected = true;
@@ -2285,8 +2310,8 @@ int main(int argc, char** argv)
                 step();
             }
             CHECK(enemies().empty());
-            chooseTravel(0);
-            ready();
+            CHECK(flow.CurrentScene()->GetPauseMenuItems().empty());
+            revisitForTest("OniTaiji.GoSnow");
             CHECK(flow.CurrentRegisteredID() == "Snow" && flow.CurrentScene()->Phases().Current() == "Exploration");
         }
         app.Shutdown();
@@ -4051,6 +4076,9 @@ int main(int argc, char** argv)
                     if (!app.Progress().FirstWaveCleared())
                     {
                         CHECK(scene->Phases().Current() == "AfterSealMemory" && ui->IsGamePaused());
+                        const auto* ambushEye = scene->FindMarker("AmbushEye");
+                        CHECK(ambushEye && ambushEye->position.z > granny->GetPosition().z);
+                        CHECK((app.GetRenderer()->GetCameraPosition() - ambushEye->position).Length() < .1f);
                         CHECK(app.GetAudioSystem()->GetStats().scene.file.empty());
                         for (int i = 0; i < 160 && ui->IsGamePaused(); ++i)
                         {
@@ -4889,8 +4917,7 @@ int main(int argc, char** argv)
         const int firstField = chooseTravel(1);
         CHECK(goSnow == 0 && flow.CurrentScene() == field);
         CHECK(app.Recruits().Has(onitaiji::Guardian::Inumaru));
-        const auto pause = field->GetPauseMenuItems();
-        CHECK(pause.size() == 1 && pause.front().label == "雪原へ移動" && !pause.front().closeMenu);
+        CHECK(field->GetPauseMenuItems().empty());
         CHECK(chooseTravel(0) < firstField);
     }
     CHECK(goSnow == 1);
@@ -5030,8 +5057,7 @@ int main(int argc, char** argv)
     step();
     CHECK(!app.Recruits().Has(onitaiji::Guardian::Hisui));
     CHECK(snow->Phases().Current() == "MasterEvent");
-    const auto back = snow->GetPauseMenuItems();
-    CHECK(back.size() == 1 && back.front().label == "草原へ移動");
+    CHECK(snow->GetPauseMenuItems().empty());
     layout = snow->GetSceneLayoutDesc();
     CHECK(layout && layout->player && master(snow));
     target = snow->FindPreviewTarget(layout->player->position);
@@ -5045,7 +5071,7 @@ int main(int argc, char** argv)
     CHECK(goField == 0 && flow.CurrentScene() == snow);
     if (mode == "--boss")
     {
-        CHECK(chooseTravel(2) < firstSnow);
+        CHECK(chooseTravel(0) < firstSnow);
         ready();
         CHECK(flow.CurrentRegisteredID() == "Mountain" && app.Items().Count("Peach") == snowPeaches);
         checkParty({"Momotaro", "InumaruCompanion", "HisuiCompanion"});
@@ -5053,7 +5079,7 @@ int main(int argc, char** argv)
         const int firstSummit = chooseTravel(1);
         CHECK(app.Recruits().Has(onitaiji::Guardian::Sarukichi));
         CHECK(enemies().empty());
-        CHECK(chooseTravel(2) < firstSummit);
+        CHECK(chooseTravel(0) < firstSummit);
         ready();
         auto* island = dynamic_cast<onitaiji::FieldScene*>(flow.CurrentScene());
         CHECK(island);
@@ -5098,7 +5124,12 @@ int main(int argc, char** argv)
             }
             throw std::runtime_error("Missing OniGate");
         };
-        for (int attempt = 0; attempt <= 4; ++attempt)
+        const auto guardSound = assets.GetSoundEffect(toy::Mount::Definitions, "SE/Enemy/ShadowSpawn.wav");
+        CHECK(guardSound);
+        const auto idleRefs = guardSound.use_count();
+        // 0 は敵の消失、1〜3 は各陣での敗北、4 は全陣突破。
+        const int firstAttempt = missingGuard ? 0 : 1;
+        for (int attempt = firstAttempt; attempt <= 4; ++attempt)
         {
             CHECK(gateClosed());
             heroBody->SetPosition(Vector3(0, 0, 20));
@@ -5112,6 +5143,11 @@ int main(int argc, char** argv)
                 CHECK(island->Phases().Current() == phase);
                 CHECK(app.GetAudioSystem()->GetStats().scene.file == "Onigashima.ogg");
                 CHECK(enemies().size() == (wave == 2 ? 4u : 3u));
+                const auto audio = app.GetAudioSystem()->GetStats();
+                if (audio.ready && audio.effectsEnabled)
+                {
+                    CHECK(guardSound.use_count() > idleRefs);
+                }
                 if (attempt == 0 || wave == attempt)
                 {
                     // 第三陣は最後の撃破とプレイヤー死亡が同じ配信に入る。
@@ -5125,6 +5161,7 @@ int main(int argc, char** argv)
                     }
                     if (attempt == 0)
                     {
+                        std::cout << "Testing guard loss, expecting Missing group Guard1Orc" << std::endl;
                         enemies().front().Resolve()->Despawn();
                     }
                     else
@@ -5136,6 +5173,10 @@ int main(int argc, char** argv)
                         step();
                     }
                     CHECK(gateClosed() && island->Phases().Current() == phase);
+                    if (attempt == 0)
+                    {
+                        CHECK(island->Phases().MissingGroup(2.f) == "Guard1Orc");
+                    }
                     auto* result = dynamic_cast<toy::ChoiceListActor*>(ui->GetTop());
                     CHECK(result && result->GetItemCount() == 2);
                     result->SetSelectedIndex(0);
@@ -5414,47 +5455,17 @@ int main(int argc, char** argv)
         std::cout << "Onigashima duel passed" << std::endl;
         return 0;
     }
-    if (mode == "--pause-return")
-    {
-        step(); // 会話が閉じたフレームの入力占有を解除する。
-        step(toy::InputState::FromPressed({toy::Button::Start}));
-        auto* pauseList = dynamic_cast<toy::ChoiceListActor*>(ui->GetTop());
-        CHECK(flow.IsPauseMenuOpen() && pauseList && ui->IsGamePaused());
-        pauseList->SetSelectedIndex(1);
-        pauseList->Decide();
-        for (int i = 0; i < 6; ++i) step();
-        CHECK(dynamic_cast<toy::ConfirmDialogActor*>(ui->GetTop()));
-        confirm();
-        for (int i = 0; i < 20 && flow.IsSceneReady(); ++i) step();
-    }
-    else
-    {
-        chooseTravel(0);
-        CHECK(goField == 1);
-    }
-    ready();
+    CHECK(snow->GetPauseMenuItems().empty());
+    revisitForTest("OniTaiji.GoField");
+    CHECK(goField == 1);
     CHECK(flow.CurrentRegisteredID() == "Field");
     CHECK(app.Items().Count("Peach") == snowPeaches);
     checkParty({"Momotaro"});
     CHECK(app.Recruits().Has(onitaiji::Guardian::Hisui));
     CHECK(flow.CurrentScene()->Phases().Current() == "MasterEvent");
     CHECK(flow.CurrentScene()->DropPlacements().empty() && enemies().empty());
-    step(toy::InputState::FromPressed({toy::Button::Start}));
-    auto* travelMenu = dynamic_cast<toy::ChoiceListActor*>(ui->GetTop());
-    CHECK(travelMenu && flow.IsPauseMenuOpen());
-    travelMenu->SetSelectedIndex(1);
-    travelMenu->Decide();
-    for (int i = 0; i < 6; ++i)
-    {
-        step();
-    }
-    CHECK(dynamic_cast<toy::ConfirmDialogActor*>(ui->GetTop()));
-    confirm();
-    for (int i = 0; i < 20 && flow.IsSceneReady(); ++i)
-    {
-        step();
-    }
-    ready();
+    CHECK(flow.CurrentScene()->GetPauseMenuItems().empty());
+    revisitForTest("OniTaiji.GoSnow");
     CHECK(flow.CurrentRegisteredID() == "Snow");
     checkParty({"Momotaro", "InumaruCompanion"});
     if (mode == "--recruit")
@@ -5481,7 +5492,7 @@ int main(int argc, char** argv)
             {
                 step();
             }
-            CHECK(chooseTravel(2) < firstSnow);
+            CHECK(chooseTravel(0) < firstSnow);
             ready();
             CHECK(flow.CurrentRegisteredID() == "Mountain");
             checkParty({"Momotaro", "InumaruCompanion", "HisuiCompanion"});
@@ -5489,8 +5500,9 @@ int main(int argc, char** argv)
         returnToMountain(snowPeaches);
         fightSarukichi();
         CHECK(app.Items().Count("Peach") == 3);
-        chooseTravel(0);
-        ready();
+        chooseTravel(1);
+        CHECK(flow.CurrentScene()->GetPauseMenuItems().empty());
+        revisitForTest("OniTaiji.GoSnow");
         CHECK(flow.CurrentRegisteredID() == "Snow");
         returnToMountain(3);
         for (const auto* id : {"LowerFire", "MiddleFire", "UpperFire"})

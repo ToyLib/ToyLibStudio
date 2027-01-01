@@ -43,6 +43,7 @@
     {"id": "ScorchedLantern", "position": [-3.4, 0, -6]},
     {"id": "GrandmotherFocus", "position": [0, 1, -15.6]},
     {"id": "GrandmotherApproach", "position": [0.6, 5.9, -7.5]},
+    {"id": "AmbushEye", "position": [0, 3.1, -6.6]},
     {"id": "GrandmotherAwake", "position": [-0.8, 3.2, -10.1]},
     {"id": "FindGrandmother", "position": [0, 0, -15.6]},
     {"id": "MorningGroup", "position": [6.5, 4, 8]},

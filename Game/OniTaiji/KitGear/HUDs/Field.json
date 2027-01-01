@@ -1,6 +1,5 @@
 {
   "id": "Field",
-  "pauseMenu": "FieldPause",
   "slots": [
     {
       "children": [

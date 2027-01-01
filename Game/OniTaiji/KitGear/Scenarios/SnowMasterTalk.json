@@ -47,25 +47,16 @@
       "id": "return",
       "speaker": "師匠",
       "text": "峠では猿吉が暴れておる。山を登るか？",
+      "defaultChoice": 1,
       "choices": [
-        {
-          "text": "草原に戻る",
-          "event": "OniTaiji.GoField"
-        },
-        {
-          "text": "雪原に残る",
-          "next": "stay"
-        },
-        {
-          "text": "山岳へ向かう",
-          "event": "OniTaiji.GoMountain"
-        }
+        { "text": "山岳へ行く", "event": "OniTaiji.GoMountain" },
+        { "text": "まだ行かない", "next": "stay" }
       ]
     },
     {
       "id": "stay",
       "speaker": "師匠",
-      "text": "足元に気をつけるのじゃぞ。戻りたくなったら声をかけておくれ。"
+      "text": "足元に気をつけるのじゃぞ。支度ができたら声をかけておくれ。"
     }
   ]
 }

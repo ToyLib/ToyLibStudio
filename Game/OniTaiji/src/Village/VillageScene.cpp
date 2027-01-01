@@ -500,6 +500,8 @@ void VillageScene::Update(float dt)
         {
             dog->SetPosition(center + Vector3(2.f, 0, 2.f));
         }
+        // 木札を使ったときの視点に戻さず、暗転明けから参道側で三人を捉える。
+        FrameGrandmother();
         return;
     }
     if (Phases().Current() == "BlackTablet" || (Phases().Current() == "GrandmotherHealed" && mTablet.mView))

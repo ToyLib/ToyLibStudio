@@ -371,10 +371,6 @@ std::vector<toy::kit::MenuAction> FieldScene::GetPauseMenuItems()
         add("Village", "村へ帰る", "OniTaiji.GoVillage");
         return travel;
     }
-    if (std::string_view(GetSceneID()) == "Field" && !mProgress->Recruits().Has(Guardian::Inumaru))
-    {
-        return {};
-    }
     return IScene::GetPauseMenuItems();
 }
 

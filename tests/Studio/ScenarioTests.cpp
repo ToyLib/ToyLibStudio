@@ -931,18 +931,22 @@ void Scenarios()
     const auto& snow = catalog.Get("SnowMasterTalk");
     checkRecruitment(snow, "翡翠", "return");
     const auto& back = snow.lines.at("return");
-    CHECK(back.speaker == "師匠" && back.choices.size() == 3);
-    CHECK(back.routes.at(2).emission->event == "OniTaiji.GoMountain");
     const auto& mountain = catalog.Get("MountainMasterTalk");
     checkRecruitment(mountain, "猿吉", "summit");
     const auto& summit = mountain.lines.at("summit");
-    CHECK(summit.choices.size() == 3 && summit.defaultChoice == 1);
-    CHECK(summit.routes.at(0).emission->event == "OniTaiji.GoSnow");
-    CHECK(summit.routes.at(2).emission->event == "OniTaiji.GoOnigashima");
-    CHECK(back.defaultChoice == 0);
-    CHECK(back.routes.at(0).emission->event == "OniTaiji.GoField");
-    const auto& stay = snow.lines.at(back.routes.at(1).next);
-    CHECK(!stay.routes.front().emission && stay.routes.front().next.empty());
+    for (const auto* line : {&back, &summit})
+    {
+        CHECK(line->speaker == "師匠" && line->choices.size() == 2);
+        CHECK(line->defaultChoice == 1 && line->choices.at(1) == "まだ行かない");
+        CHECK(!line->routes.at(1).emission && line->routes.at(1).next == "stay");
+    }
+    CHECK(back.routes.at(0).emission->event == "OniTaiji.GoMountain");
+    CHECK(summit.routes.at(0).emission->event == "OniTaiji.GoOnigashima");
+    for (const auto* scenario : {&snow, &mountain})
+    {
+        const auto& stay = scenario->lines.at("stay");
+        CHECK(!stay.routes.front().emission && stay.routes.front().next.empty());
+    }
 
     CHECK(intro.start == "story" && opening.routes.front().next == "chores");
     // 読み直しの自己ループは廃止したシーンに依存せず検査する。

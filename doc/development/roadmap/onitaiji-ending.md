@@ -59,4 +59,5 @@
 - 序章と終幕の再生処理を [StoryScene](../../../Game/OniTaiji/src/StoryScene.cpp) に集約した。終幕は序章の会話 HUD と既存の音源を再利用し、雨のない夕方の草原を専用レイアウトで描く。
 - 桃太郎と師匠をカメラの注視対象にし、犬丸・翡翠・猿吉は既存の RegisterNPC と CastActor で配置した。戦闘中の個体を引き継がず、台本は五人の台詞から昔話の語りに戻る。ToyKit の API 変更は不要だった。
 - ビルド先で `./OniTaijiEventSmoke GL --boss` を実行すると、再挑戦、勝利、仲間の配置、所持品・加入状態の保持、タイトルでの初期化、次の序章までを検証できる。`./OniTaijiEventSmoke GL --ending-missing` は一時コピーから Homecoming を外してタイトルへの復帰を検証する。台本未検出の診断が出るのはこの試験の想定動作。
+- `./OniTaijiEventSmoke GL --boss-missing-guard` は鬼ヶ島の第一陣で敵を1体消し、`Missing group Guard1Orc` の検出と再挑戦後の通し進行を確認する。通常の `--boss` でこのエラーが出た場合は調査する。
 - 目視・実機確認の残項目は、五人が画面に収まるか、接写時に仲間が重ならないか、改行、音の切り替わり、決定ボタン長押し時の挙動。

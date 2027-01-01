@@ -14,8 +14,7 @@ UI を開いている間の入力のルールをまとめる。画像アセッ�
   [UIFrame.h](../../ToyLib/include/UI/UIFrame.h)（背景・枠線）
 - 使用例: [TitleMenu.json](../../Game/OniTaiji/KitGear/Menus/TitleMenu.json)（選択肢）/
   [MasterTalk.json](../../Game/OniTaiji/KitGear/Scenarios/MasterTalk.json)（選択肢付きメッセージ）/
-  [FieldMenu.cpp](../../Game/OniTaiji/src/Field/FieldMenu.cpp)・
-  [SnowPause.json](../../Game/OniTaiji/KitGear/Menus/SnowPause.json)（ポーズメニューの項目 + 確認ダイアログ）/
+  [FieldMenu.cpp](../../Game/OniTaiji/src/Field/FieldMenu.cpp)（再訪時のポーズメニュー）/
   [GameApp.cpp](../../Game/OniTaiji/src/GameApp.cpp)（ポーズメニューの有効化）
 - ポーズメニュー: [PauseMenu.h](../../ToyKit/include/KitUI/PauseMenu.h) /
   [GameFlow.h](../../ToyKit/include/KitCore/GameFlow.h)（ToyKit の標準機能）
@@ -259,7 +258,7 @@ mMsg->ShowWithChoices(story, { "次へ進む", "もう一度読む" },
 
 [鬼退治のタイトル](../../Game/OniTaiji/KitGear/HUDs/Title.json) では、HUD デザイナで最上位の空のパネル「StartMenu」を選び、「入力でメニューを開く」を有効にしています。A または Start で開き、「次へ進む」で `OniTaiji.Started` を送ります。[TitleMenu](../../Game/OniTaiji/KitGear/Menus/TitleMenu.json) の「やめる」は Close で閉じます。
 
-[草原の HUD](../../Game/OniTaiji/KitGear/HUDs/Field.json) では「ポーズメニューの追加項目」に [FieldPause](../../Game/OniTaiji/KitGear/Menus/FieldPause.json) を指定します。表示名、確認文、イベントはメニューデザイナで編集します。遷移先はゲームフローデザイナで指定します。
+鬼退治の第一幕では、ボス撃破後に師匠と話して次のステージへ進みます。「まだ行かない」が初期選択です。ポーズメニューの移動先は再訪時にだけ表示します。
 
 時計の書式には時を表す `{HH}` と分を表す `{mm}` を使えます。雪原では分を `00` に固定しています。HP の警告色としきい値、魔法ゲージの待機色と待機中・準備完了の文言も各ウィジェットで編集できます。HP・MP・魔法の再使用時間は各ゲージのデータソースで指定します。
 
