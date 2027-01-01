@@ -522,7 +522,8 @@ class BehaviorDesigner
                     values[key] = static_cast<float>(pattern);
                 }
             }
-            else if (spec.parameterSchema == "ToyKit.Preset.IdleVariation" && key == "selectionMode")
+            else if (key == "selectionMode" && (spec.parameterSchema == "ToyKit.Preset.IdleVariation" ||
+                draft.states[selected].behavior == "ToyKit.Preset.ThreatenAndFlee"))
             {
                 int mode = static_cast<int>(value);
                 const char* modes[]{Tr("Alternate"), Tr("Sequential"), Tr("Random")};

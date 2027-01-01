@@ -446,7 +446,7 @@ void PresetSearch()
                              "Dialogue", "AdaptiveMelee", "Idle", "Wander", "Patrol", "ReturnHome", "FollowLeader",
                              "WatchTarget", "Flee", "KeepDistance", "Shy", "Curious",
                              "Timid", "Playful", "Friendly", "Lazy", "Territorial",
-                             "AggressiveMelee", "DefensiveMelee", "HitAndRun", "StrafeAndAttack", "MultiMelee", "Caster",
+                             "AggressiveMelee", "DefensiveMelee", "HitAndRun", "StrafeAndAttack", "MultiMelee", "Caster", "PhasedMelee", "ThreatenAndFlee",
                              "Coward", "Berserker"})
     {
         const auto& spec = specs.at(std::string("ToyKit.Preset.") + name);
@@ -455,7 +455,7 @@ void PresetSearch()
     }
     PresetLibrary filter;
     CHECK(filter.Matches("ToyKit.Idle", specs.at("ToyKit.Idle")));
-    CHECK(!filter.Matches("OniTaiji.Noriko_Roam", specs.at("OniTaiji.Noriko_Roam")));
+    CHECK(!filter.Matches("Test.Script", LoadLuaTemplate(project, 0)));
     filter.category = "Personality";
     filter.tag = "Animal";
     filter.query = "sHY  恥ずかしがり AdjustDistance";
@@ -613,14 +613,27 @@ void BehaviorViews()
     frame();
     CHECK(designer.Dirty() && !pane("Preset results"));
 
-    // 固有 Lua を持つ羅刹丸でテンプレート作成とコード編集を試す。
-    actor = index.characters.at("Rasetsumaru");
-    auto graph = index.definitions.at("Rasetsumaru");
-    std::swap(graph.states[0], graph.states[1]);
-    designer.Open(graph);
+    designer.Open(index.definitions.at("SarukichiCompanion"));
+    frame();
+    auto* states = pane("State list");
+    CHECK(states);
+    ImGui::ActivateItemByID(states->GetID("Agent"));
+    frame();
+    auto* settingsPane = pane("Behavior settings");
+    CHECK(settingsPane && !settingsPane->DC.ChildWindows.Size);
+    ImGui::ActivateItemByID(settingsPane->GetID("Target policy"));
+    frame();
+    CHECK(!designer.Dirty());
+    io.AddKeyEvent(ImGuiKey_Escape, true);
+    frame();
+    io.AddKeyEvent(ImGuiKey_Escape, false);
+    // 作品固有 Lua に依存せず、テスト内で作成した下書きを編集する。
+    designer.Open(index.definitions.at("SarukichiCompanion"));
     frame();
     inspector = pane("Behavior settings");
     CHECK(inspector);
+    ImGui::ActivateItemByID(inspector->GetID("Lua"));
+    frame();
     inspector->StateStorage.SetInt(inspector->GetID("State parameters"), 0);
     inspector->StateStorage.SetInt(inspector->GetID("New Lua Behavior"), 1);
     frame();
@@ -648,20 +661,6 @@ void BehaviorViews()
     inspector->StateStorage.SetInt(inspector->GetID("State parameters"), 1);
     frame();
 
-    designer.Open(graph);
-    frame();
-    auto* states = pane("State list");
-    CHECK(states);
-    ImGui::ActivateItemByID(states->GetID("Agent"));
-    frame();
-    auto* settingsPane = pane("Behavior settings");
-    CHECK(settingsPane && !settingsPane->DC.ChildWindows.Size);
-    ImGui::ActivateItemByID(settingsPane->GetID("Target policy"));
-    frame();
-    CHECK(!designer.Dirty());
-    io.AddKeyEvent(ImGuiKey_Escape, true);
-    frame();
-    io.AddKeyEvent(ImGuiKey_Escape, false);
     frame("Graph");
     CHECK(pane("State list"));
     frame("Code");
@@ -679,7 +678,7 @@ void BehaviorViews()
     io.AddInputCharactersUTF8("x");
     frame();
     const auto& edits = designer.Edits();
-    const auto& id = graph.states.front().behavior;
+    const std::string id{"OniTaiji.TemplateProbe"};
     CHECK(edits.scripts.contains(id));
     const auto draft = edits.scripts.at(id).draftSource;
     io.AddKeyEvent(ImGuiKey_Escape, true);
