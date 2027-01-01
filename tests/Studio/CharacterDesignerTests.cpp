@@ -80,7 +80,7 @@ void CharacterFileFormat()
     actor.SetPosition(Vector3(5, 1, 0));
     actor.SetRotation(Quaternion(Vector3::UnitY, Math::Pi));
     CHECK((actor.LocalToWorldPoint(Vector3(0, 2.5f, 1)) - Vector3(5, 6, -2)).Length() < .001f);
-    CHECK(saved.at("version") == 15);
+    CHECK(saved.at("version") == 16);
     CHECK(CharacterJson(ParseCharacter(saved.dump())) == CharacterJson(c));
 
     auto rejected = [](const nlohmann::json& data) {
@@ -124,7 +124,7 @@ void CharacterFileFormat()
     bad = saved;
     bad["markers"][0]["position"] = {0, 1};
     CHECK(rejected(bad));
-    for (int version : {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16})
+    for (int version : {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17})
     {
         auto data = saved;
         data["version"] = version;
@@ -152,6 +152,7 @@ void CharacterFileFormat()
     CHECK(rejected(assigned));
     auto data = saved;
     data["motions"].erase("wander");
+    data["motions"].erase("walk");
     CHECK(rejected(data));
 
     c.role = CharacterRole::Enemy;
@@ -302,20 +303,20 @@ void PlayerOverrides()
     ChangeRole(c, CharacterRole::NPC);
     CHECK(!c.player && !c.combat && !c.ResolveLockOn());
     c.motions.idle = 5;
-    c.motions.flee = 6;
+    c.motions.run = 6;
     c.interaction.emplace();
     ChangeRole(c, CharacterRole::Player);
     CHECK(!c.interaction);
     CHECK(!c.player);
-    CHECK(c.ResolvePlayerMotions().idle == 5 && c.ResolvePlayerMotions().run == 6);
-    CHECK(c.ResolvePlayerMotions().lockOnMove == 6 && c.ResolvePlayerMotions().attack == 5);
+    CHECK(c.ResolveMotions().idle == 5 && c.ResolveMotions().run == 6);
+    CHECK(c.ResolveMotions().lockOnMove == 6 && c.ResolveMotions().attack == 8);
     ChangeRole(c, CharacterRole::Enemy);
     CHECK(!c.player && c.combat);
     c.motions.chase = 12;
     c.motions.strafe = 14;
     ChangeRole(c, CharacterRole::Player);
-    CHECK(c.ResolvePlayerMotions().run == 12 && c.ResolvePlayerMotions().lockOnMove == 14);
-    CHECK(c.ResolvePlayerMotions().attack == c.motions.attack && c.ResolveLockOn());
+    CHECK(c.ResolveMotions().run == 6 && c.ResolveMotions().lockOnMove == 14);
+    CHECK(c.ResolveMotions().attack == c.motions.attack && c.ResolveLockOn());
 }
 
 void RoleEditing()
@@ -326,7 +327,7 @@ void RoleEditing()
     c.id = "Small";
     c.model = "Small.gltf";
     c.role = CharacterRole::NPC;
-    c.motions.idle = c.motions.wander = 1;
+    c.motions = {.idle = 1, .walk = 1, .run = 0, .wander = 1, .attack = 1, .hitReact = 1, .death = 0};
     c.motions.flee = c.motions.chase = 0;
     c.parameters.SetInt("score", 42);
     auto moving = c;
@@ -350,17 +351,18 @@ void RoleEditing()
     auto inactive = c;
     inactive.motions.attack = 99;
     CHECK(ParseCharacter(CharacterJson(inactive)) == inactive);
-    CHECK(MotionIssue(inactive, 2).empty() && ValidMotions(inactive, 2));
+    CHECK(!MotionIssue(inactive, 2).empty() && !ValidMotions(inactive, 2));
     parameters::SetMelee(inactive, true);
     CHECK(!ValidMotions(inactive, 2) && !MotionIssue(inactive, 2).empty());
-    c.player.emplace().motions.jump = 0;
+    c.player.emplace();
+    c.motions.jump = 0;
     c.player->lockOn = false;
     parameters::ChangeRole(c, CharacterRole::Player);
-    CHECK(c.player && c.ResolvePlayerMotions().jump == 0);
+    CHECK(c.player && c.ResolveMotions().jump == 0);
     parameters::SetMelee(c, true);
     CHECK(c.combat && !c.ResolveLockOn());
-    CHECK(MotionIssue(c, 2).find("Common / Attack (8)") != std::string::npos);
-    CHECK(c.motions.attack == 8 && c.ResolvePlayerMotions().attack == 8);
+    CHECK(MotionIssue(c, 2).empty());
+    CHECK(c.motions.attack == 1 && c.ResolveMotions().attack == 1);
     c.combat->hitParameters.SetInt("force", 7);
     parameters::ChangeRole(c, CharacterRole::Enemy);
     CHECK(!c.player && c.combat);
@@ -368,12 +370,14 @@ void RoleEditing()
     parameters::ChangeRole(c, CharacterRole::Companion);
     CHECK(c.combat && c.combat->hitParameters.GetInt("force") == 7);
     parameters::ChangeRole(c, CharacterRole::NPC);
+    CHECK(c.motions.jump == 0);
+    c.motions.jump.reset();
     CHECK(!c.combat && MotionIssue(c, 2).empty() && CharacterJson(c) == original);
     parameters::ChangeRole(c, CharacterRole::Player);
-    c.player.emplace().motions.jump = 2;
-    CHECK(MotionIssue(c, 2).find("Player / Jump (2)") != std::string::npos);
-    c.player->motions.jump.reset();
-    CHECK(MotionIssue(c, 2).empty() && c.ResolvePlayerMotions().jump == 1);
+    c.motions.jump = 2;
+    CHECK(MotionIssue(c, 2).find("Jump (2)") != std::string::npos);
+    c.motions.jump.reset();
+    CHECK(MotionIssue(c, 2).empty() && c.ResolveMotions().jump == 1);
 }
 
 void PlayerCameraSettings()
@@ -722,7 +726,7 @@ void CombatActionEditing()
     draw("ToyKit.ProjectileAttack");
     draw(nullptr);
     CHECK(actor.rush && actor.projectileAttack);
-    CHECK(actor.motions.custom.at("projectileAttack") == actor.motions.attack);
+    CHECK(actor.motions.projectileAttack == actor.motions.attack);
     actor.projectileAttack->projectile = "Feather";
     auto copy = character::ParseCharacter(character::CharacterJson(actor));
     CHECK(copy.rush == actor.rush && copy.projectileAttack == actor.projectileAttack);

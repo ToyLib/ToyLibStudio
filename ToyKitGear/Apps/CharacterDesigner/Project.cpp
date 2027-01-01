@@ -38,33 +38,24 @@ std::string MotionIssue(const CharacterDesc& data, std::size_t clipCount)
             issue += std::string(" ") + group + label + " (" + std::to_string(clip) + ")";
         }
     };
+    const auto clips = ResolveMotionClips(data);
     for (const auto& a : data.actions)
     {
         if (a.type != toy::kit::SkillType::Melee)
         {
-            report("Action / ", a.id.c_str(), a.motion);
+            report("Action / ", a.id.c_str(), clips.contains(a.motion) ? clips.at(a.motion) : -1);
         }
     }
     for (const auto& binding : MotionBindings)
     {
-        if (data.UsesMotion(binding))
+        if (data.RequiresMotion(binding.id) || data.motions.*binding.setting)
         {
-            report(data.role == CharacterRole::Player ? "Common / " : "", binding.label, data.motions.*binding.member);
+            report("", binding.label, data.ResolveMotions().*binding.member);
         }
     }
     for (const auto& [key, index] : data.motions.custom)
     {
         report("PlayMotion / ", key.c_str(), index);
-    }
-    if (data.role == CharacterRole::Player && data.player)
-    {
-        for (const auto& binding : PlayerMotionBindings)
-        {
-            if (const auto clip = data.player->motions.*binding.setting)
-            {
-                report("Player / ", binding.label, *clip);
-            }
-        }
     }
     return issue;
 }

@@ -321,7 +321,7 @@ struct Workspace final : studio::assets::Editor
 
     bool IsPlayer() const { return character.role == CharacterRole::Player; }
 
-    int IdleClip() const { return IsPlayer() ? character.ResolvePlayerMotions().idle : character.motions.idle; }
+    int IdleClip() const { return character.ResolveMotions().idle; }
 
     void Load(const CharacterDesc& next)
     {
@@ -510,17 +510,29 @@ struct Workspace final : studio::assets::Editor
         std::string missing;
         for (const auto& binding : toy::kit::character::MotionBindings)
         {
-            const auto old = character.motions.*binding.member;
-            int index = previousClip(old);
+            const auto old = character.motions.*binding.setting;
+            if (!old && !next.RequiresMotion(binding.id))
+            {
+                continue;
+            }
+            int index = previousClip(old.value_or(-1));
             if (index < 0)
             {
                 index = FindClip(clips, binding.key);
             }
-            if (index < 0 && next.UsesMotion(binding))
+            if (index < 0 && binding.alias)
+            {
+                index = FindClip(clips, binding.alias);
+            }
+            if (index < 0 && !old && binding.fallback != toy::kit::MotionKey::Count)
+            {
+                continue;
+            }
+            if (index < 0)
             {
                 missing += std::string(" ") + binding.label;
             }
-            next.motions.*binding.member = std::max(index, 0);
+            next.motions.*binding.setting = index < 0 ? std::nullopt : std::optional<int>(index);
         }
         for (auto& [key, index] : next.motions.custom)
         {
@@ -530,33 +542,6 @@ struct Workspace final : studio::assets::Editor
                 missing += " " + key;
             }
             index = std::max(match, 0);
-        }
-        if (next.player)
-        {
-            for (const auto& binding : toy::kit::character::PlayerMotionBindings)
-            {
-                auto& setting = next.player->motions.*binding.setting;
-                if (!setting)
-                {
-                    continue;
-                }
-                int index = previousClip(*setting);
-                if (index < 0)
-                {
-                    index = FindClip(clips, binding.key);
-                }
-                if (index < 0 && binding.alias)
-                {
-                    index = FindClip(clips, binding.alias);
-                }
-                if (index < 0)
-                {
-                    missing += std::string(" ") + binding.label;
-                    setting.reset();
-                    continue;
-                }
-                setting = index;
-            }
         }
         if (newModel && ValidId(next.id) && std::any_of(entries.begin(), entries.end(),
             [&](const auto& entry) { return entry.file.stem() == next.id; }))
@@ -1489,19 +1474,6 @@ struct Workspace final : studio::assets::Editor
         {
             trialMotion.clear();
             character.motions = defaults.motions;
-            if (IsPlayer() && (character.player || defaults.player))
-            {
-                auto control = character.ResolvePlayer();
-                control.motions = defaults.ResolvePlayer().motions;
-                if (!defaults.player && control == toy::kit::PlayerControlDesc{})
-                {
-                    character.player.reset();
-                }
-                else
-                {
-                    character.player = control;
-                }
-            }
             preview(IdleClip(), false);
         }
         auto& custom = character.motions.custom;
@@ -1513,9 +1485,13 @@ struct Workspace final : studio::assets::Editor
                 if (enabled)
                 {
                     character.flight.emplace();
-                    for (const auto* key : {"takeOff", "hover", "glide", "land"})
+                    for (const auto& binding : toy::kit::character::MotionBindings)
                     {
-                        custom.try_emplace(key, IdleClip());
+                        auto& setting = character.motions.*binding.setting;
+                        if (!setting && character.RequiresMotion(binding.id) && character.ResolveMotions().*binding.member < 0)
+                        {
+                            setting = IdleClip();
+                        }
                     }
                 }
                 else
@@ -1566,7 +1542,21 @@ struct Workspace final : studio::assets::Editor
             ImGui::TableNextColumn();
             ImGui::SetNextItemWidth(-1);
             const bool inherited = setting && !setting->has_value();
-            const auto title = (inherited ? Tr("Default   ") : "") + label(index);
+            std::string title = index < 0 ? Tr("Unassigned") : label(index);
+            if (inherited && index >= 0)
+            {
+                auto source = binding.fallback;
+                while (source != toy::kit::MotionKey::Count)
+                {
+                    const auto& fallback = toy::kit::character::MotionBindings[static_cast<std::size_t>(source)];
+                    if (character.motions.*fallback.setting)
+                    {
+                        title = std::string(fallback.key) + " → " + title;
+                        break;
+                    }
+                    source = fallback.fallback;
+                }
+            }
             if (ImGui::BeginCombo("##clip", title.c_str()))
             {
                 if (setting && ImGui::Selectable(Label("Default"), inherited) && !inherited)
@@ -1595,46 +1585,41 @@ struct Workspace final : studio::assets::Editor
                 ImGui::EndCombo();
             }
             ImGui::TableNextColumn();
+            ImGui::BeginDisabled(index < 0);
             if (ImGui::Button(binding.once ? Label("Once") : Label("Loop"), {-1, 0}))
             {
                 preview(index, binding.once);
             }
+            ImGui::EndDisabled();
             ImGui::PopID();
             return index;
         };
-        if (IsPlayer())
+        for (const std::string_view category : {"Basic", "Combat", "AI", "Skill", "Flight"})
         {
-            for (const auto& binding : toy::kit::character::PlayerMotionBindings)
-            {
-                auto control = character.ResolvePlayer();
-                auto& setting = control.motions.*binding.setting;
-                const auto previous = setting;
-                row(binding, character.ResolvePlayerMotions().*binding.member, &setting);
-                if (setting != previous)
-                {
-                    character.player = control;
-                    preview(character.ResolvePlayerMotions().*binding.member, binding.once);
-                }
-            }
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
-            ImGui::TextDisabled("%s", Tr("Common"));
-        }
-        ImGui::PushID("common");
-        for (const auto& binding : toy::kit::character::MotionBindings)
-        {
-            if (character.UsesMotion(binding))
+            ImGui::TextDisabled("%s", category.data());
+            for (const auto& binding : toy::kit::character::MotionBindings)
             {
-                auto& index = character.motions.*binding.member;
-                index = row(binding, index);
+                if (category != binding.category)
+                {
+                    continue;
+                }
+                auto& setting = character.motions.*binding.setting;
+                const auto previous = setting;
+                row(binding, character.ResolveMotions().*binding.member, &setting);
+                const int resolved = character.ResolveMotions().*binding.member;
+                if (setting != previous && resolved >= 0)
+                {
+                    preview(resolved, binding.once);
+                }
             }
         }
-        ImGui::PopID();
         ImGui::PushID("custom");
         std::string removed;
         for (auto& [key, index] : custom)
         {
-            const toy::kit::character::MotionBinding binding{key.c_str(), key.c_str(), nullptr, true};
+            const toy::kit::character::MotionBinding binding{toy::kit::MotionKey::Count, key.c_str(), key.c_str(), "Custom", nullptr, nullptr, toy::kit::MotionKey::Count, true};
             index = row(binding, index);
             ImGui::PushID(key.c_str());
             if (toy::kit::gear::editor::DangerButton(Label("Remove"), {}, true))
@@ -1653,7 +1638,7 @@ struct Workspace final : studio::assets::Editor
         }
         ImGui::PopID();
         ImGui::EndTable();
-        if (IsPlayer() && character.ResolvePlayerMotions().jump == IdleClip())
+        if (IsPlayer() && character.ResolveMotions().jump == IdleClip())
         {
             ImGui::TextWrapped("%s", Tr("Jump and Idle are the same. Check the jump clip."));
         }

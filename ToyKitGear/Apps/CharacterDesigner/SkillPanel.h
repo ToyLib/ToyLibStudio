@@ -1,4 +1,5 @@
 #pragma once
+#include "KitCharacter/Definition/CharacterFile.h"
 #include "KitProjectile/ProjectileJson.h"
 #include "KitCore/DefinitionPaths.h"
 #include "ParametersPanel.h"
@@ -113,7 +114,10 @@ inline void CombatActions(CharacterDesc& c, const toy::kit::DefinitionPaths& pat
         if (fire)
         {
             c.projectileAttack.emplace();
-            c.motions.custom.try_emplace("projectileAttack", c.motions.attack);
+            if (!c.motions.projectileAttack)
+            {
+                c.motions.projectileAttack = c.motions.attack;
+            }
         }
         else
         {
@@ -231,7 +235,18 @@ inline void Skill(toy::kit::SkillDesc& a, const CharacterDesc& c, const toy::kit
     }
     number(Label("Cost"), a.cost);
     number(Label("Cooldown (s)"), a.cooldown);
-    ImGui::DragInt(Label("Cast clip"), &a.motion, 1, 0, INT_MAX, "%d", clamp);
+    if (ImGui::BeginCombo(Label("Cast motion"), a.motion.c_str()))
+    {
+        for (const auto& [key, clip] : toy::kit::character::ResolveMotionClips(c))
+        {
+            const auto label = key + " (" + std::to_string(clip) + ")";
+            if (ImGui::Selectable(label.c_str(), key == a.motion))
+            {
+                a.motion = key;
+            }
+        }
+        ImGui::EndCombo();
+    }
     ProjectileId(a.projectile, paths);
     if (a.type == SkillType::FireProjectile)
     {

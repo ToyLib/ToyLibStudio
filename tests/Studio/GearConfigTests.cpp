@@ -1155,7 +1155,7 @@ void StudioAssetPaths()
             }
         } skills;
         skills.player = town.Players().at("Player").data;
-        skills.player.actions.push_back({.id="ToyKit.FireProjectile", .type=SkillType::FireProjectile, .projectile="Bolt"});
+        skills.player.actions.push_back({.id="ToyKit.FireProjectile", .type=SkillType::FireProjectile, .projectile="Bolt", .motion="idle"});
         skills.Init({&app});
         SceneLayoutDesc check;
         check.player.emplace().type = "Player";

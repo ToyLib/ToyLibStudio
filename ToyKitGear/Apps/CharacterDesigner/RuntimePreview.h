@@ -83,7 +83,7 @@ public:
         desc.colliderFlags = c.role == CharacterRole::Player
             ? toy::C_FOOT | toy::C_BODY | toy::C_ENEMY_TEAM
             : toy::C_FOOT | toy::C_BODY | toy::C_PLAYER_TEAM;
-        const int idle = other.role == CharacterRole::Player ? other.ResolvePlayerMotions().idle : other.motions.idle;
+        const int idle = other.ResolveMotions().idle;
         target = std::make_unique<toy::kit::Character>(&app, desc);
         target->BindStatus(registry.status);
         target->SetPosition(position);
@@ -210,10 +210,10 @@ public:
                 point.wait = .5f;
                 layout.markers.push_back(point);
             }
-            const auto player = c.ResolvePlayerMotions();
+            const auto player = c.ResolveMotions();
             const bool controlled = c.role == CharacterRole::Player;
             registry.services["Patrol"] = toy::kit::MakePatrolAction(layout, "Preview", 2.f,
-                controlled ? player.run : c.motions.wander, controlled ? player.idle : c.motions.idle);
+                controlled ? player.run : player.wander, player.idle);
         }
         registry.console = &console;
         registry.onResult = [this](const std::string& id, rt::ActionResult result, const char* reason) {
