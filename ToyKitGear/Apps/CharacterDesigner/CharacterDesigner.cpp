@@ -1726,6 +1726,22 @@ struct Workspace final : studio::assets::Editor
         {
             world.Axes();
         }
+        if (const auto guard = body.InspectGuard())
+        {
+            const auto center = body.GetPosition() + Vector3::UnitY * .05f;
+            const auto forward = guard->forward;
+            const Vector3 side(forward.z, 0, -forward.x);
+            const auto color = guard->ready ? VisionColor : NearColor;
+            auto previous = center;
+            for (int i = 0; i <= 48; ++i)
+            {
+                const float angle = Math::ToRadians(guard->angleDeg * (i / 48.f - .5f));
+                const auto point = center + (forward * std::cos(angle) + side * std::sin(angle)) * 2.f;
+                world.Line(previous, point, color);
+                previous = point;
+            }
+            world.Line(previous, center, color);
+        }
         if (const auto dodge = preview->Dodge())
         {
             world.Line(dodge->origin, dodge->destination, NearColor);

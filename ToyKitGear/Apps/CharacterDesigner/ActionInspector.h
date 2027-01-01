@@ -88,6 +88,7 @@ struct ActionLab
     };
 
     std::vector<std::string> pending;
+    std::string singleGuard;
     rt::ActionHandle cancel{};
     bool enabled{};
 
@@ -107,7 +108,7 @@ struct ActionLab
         add("Preview.Stride", "Movement", 4, 0);
         for (const auto& [id, spec] : registry.actions)
         {
-            if (spec.argument == rt::ActionArgument::MoveTo || spec.argument == rt::ActionArgument::Dodge)
+            if (spec.argument == rt::ActionArgument::MoveTo || spec.argument == rt::ActionArgument::Guard || spec.argument == rt::ActionArgument::Dodge)
             {
                 required.push_back(id);
             }
@@ -133,6 +134,13 @@ struct ActionLab
                 ImGui::SameLine();
             }
             ImGui::TextDisabled(Tr("Queued %zu"), pending.size());
+            for (const auto& [id, spec] : controller.actions)
+            {
+                if (spec.argument == rt::ActionArgument::Guard && ImGui::Button(id.c_str()))
+                {
+                    pending.push_back(id);
+                }
+            }
             if (controller.actions.contains("ToyKit.Dodge"))
             {
                 EditDirection(direction);
@@ -181,7 +189,7 @@ struct ActionLab
             {
                 ImGui::ProgressBar(std::min(1.f, run.elapsed / policy.duration));
             }
-            if (enabled && ImGui::SmallButton(("Cancel##" + run.id).c_str()))
+            if ((enabled || run.id == singleGuard) && ImGui::SmallButton(("Cancel##" + run.id).c_str()))
             {
                 cancel = key;
             }

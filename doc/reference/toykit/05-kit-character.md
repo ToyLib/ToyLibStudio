@@ -349,3 +349,9 @@ Lua の `ctx:trait("travelXZ")` は前回の索敵更新からの水平移動距
 [FootstepSurface.h](../../../ToyKit/include/KitCharacter/FootstepSurface.h) の `FootstepSurfaceAt(areas, point, fallback)` はローカル XZ 座標を含む最初の領域の地面名を返します。`FootstepArea` の幅・奥行きは中心から端までの距離で、`ellipse` を有効にすると楕円になります。
 
 `SelectFootstep(sounds, surface, foot, fallback)` は `FootstepSounds` の一覧から左足（0）または右足（1）の音源を選びます。該当する地面や音源が未指定なら既定音を返します。いずれの戻り値も `string_view` なので、元の文字列の寿命内で使用してください。`Character::SetFootstepContacts` のコールバックから利用できます。
+
+### Guard
+
+[防御の設定と判定](../../toykit/guard.md) は `toy::kit::GuardDesc` で定義します。Lua の `ctx:request("ToyKit.Guard")` は手動解除まで保持し、`ctx:request("ToyKit.Guard", {duration=0.8})` は開始から 0.8 秒で終了します。C++ では `runtime::GuardRequest::duration` に構え時間を超える秒数を指定します。
+
+`Character::IsGuarding()` は構え始めから true です。`InspectGuard()` の ready で防御の有効化を確認できます。`OnGuarded()` は成功ごとに GuardedEvent を通知します。incoming と reduced は部位倍率適用後、通常の防御力適用前の攻撃値です。HP が減少した場合は DamageEvent の guarded でも判別できます。

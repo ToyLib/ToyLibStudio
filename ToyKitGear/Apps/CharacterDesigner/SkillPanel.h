@@ -301,6 +301,25 @@ struct SkillPanel
         }
     }
 
+    static void EditActionMotion(std::string& motion, const CharacterDesc& c)
+    {
+        if (ImGui::BeginCombo(Label("Motion key"), motion.empty() ? Tr("Automatic") : motion.c_str()))
+        {
+            if (ImGui::Selectable(Tr("Automatic"), motion.empty()))
+            {
+                motion.clear();
+            }
+            for (const auto& [key, clip] : toy::kit::character::ResolveMotionClips(c))
+            {
+                if (ImGui::Selectable(key.c_str(), key == motion))
+                {
+                    motion = key;
+                }
+            }
+            ImGui::EndCombo();
+        }
+    }
+
     static void EditDodge(toy::kit::DodgeDesc& dodge, const CharacterDesc& c)
     {
         ImGui::DragFloat(Label("Distance"), &dodge.distance, .05f, .01f, FLT_MAX, "%.2f", clamp);
@@ -312,21 +331,7 @@ struct SkillPanel
         }
         ImGui::DragFloat(Label("Recovery (s)"), &dodge.recovery, .01f, 0, FLT_MAX, "%.2f", clamp);
         ImGui::DragFloat(Label("Cooldown (s)"), &dodge.cooldown, .01f, 0, FLT_MAX, "%.2f", clamp);
-        if (ImGui::BeginCombo(Label("Motion key"), dodge.motion.empty() ? Tr("Automatic") : dodge.motion.c_str()))
-        {
-            if (ImGui::Selectable(Tr("Automatic"), dodge.motion.empty()))
-            {
-                dodge.motion.clear();
-            }
-            for (const auto& [key, clip] : toy::kit::character::ResolveMotionClips(c))
-            {
-                if (ImGui::Selectable(key.c_str(), key == dodge.motion))
-                {
-                    dodge.motion = key;
-                }
-            }
-            ImGui::EndCombo();
-        }
+        EditActionMotion(dodge.motion, c);
         bool enabled = dodge.invulnerable.has_value();
         if (ImGui::Checkbox(Label("Dodge invulnerability"), &enabled))
         {
@@ -363,7 +368,7 @@ struct SkillPanel
             for (const auto& [name, id] : registry.presets)
             {
                 const auto& spec = registry.actions.at(id);
-                if ((spec.source != runtime::ActionSource::Character || name == "Dodge") && (!spec.playerOnly || c.role == CharacterRole::Player) &&
+                if ((spec.source != runtime::ActionSource::Character || name == "Dodge" || name == "Guard") && (!spec.playerOnly || c.role == CharacterRole::Player) &&
                     ImGui::Selectable(name.c_str(), name == preset))
                 {
                     preset = name;
@@ -390,12 +395,16 @@ struct SkillPanel
         }
         const auto provider = registry.presets.find(preset);
         const auto* spec = provider == registry.presets.end() ? nullptr : &registry.actions.at(provider->second);
-        ImGui::BeginDisabled(!valid || !spec || (spec->source == runtime::ActionSource::Character && preset != "Dodge") ||
+        ImGui::BeginDisabled(!valid || !spec || (spec->source == runtime::ActionSource::Character && preset != "Dodge" && preset != "Guard") ||
                              (spec->playerOnly && c.role != CharacterRole::Player) ||
                              (windows && std::ranges::find(choices, windowMotion) == choices.end()));
         if (ImGui::Button(Label("Add action")))
         {
-            if (preset == "Dodge")
+            if (preset == "Guard")
+            {
+                c.AddAction<GuardDesc>().id = bindingId;
+            }
+            else if (preset == "Dodge")
             {
                 c.AddAction<DodgeDesc>().id = bindingId;
             }
@@ -428,6 +437,12 @@ struct SkillPanel
             }
             auto row = std::ranges::find(c.actions, id, ActionId);
             const bool standardDodge = id == "ToyKit.Dodge";
+            const bool standardGuard = id == "ToyKit.Guard";
+            if (standardGuard && row == c.actions.end() && ImGui::Button(Label("Customize guard")))
+            {
+                c.AddAction<GuardDesc>();
+                row = std::prev(c.actions.end());
+            }
             if (standardDodge && row == c.actions.end() && ImGui::Button(Label("Customize dodge")))
             {
                 c.AddAction<DodgeDesc>();
@@ -435,6 +450,13 @@ struct SkillPanel
             }
             if (row != c.actions.end())
             {
+                if (auto* guard = std::get_if<GuardDesc>(&*row))
+                {
+                    ImGui::DragFloat(Label("Guard angle"), &guard->angleDeg, 1.f, .1f, 360.f, "%.1f", clamp);
+                    ImGui::SliderFloat(Label("Damage reduction"), &guard->reduction, .001f, 1.f, "%.3f", clamp);
+                    ImGui::DragFloat(Label("Guard startup (s)"), &guard->startup, .01f, 0.f, FLT_MAX, "%.2f", clamp);
+                    EditActionMotion(guard->motion, c);
+                }
                 if (auto* dodge = std::get_if<DodgeDesc>(&*row))
                 {
                     EditDodge(*dodge, c);
@@ -460,8 +482,8 @@ struct SkillPanel
                     break;
                 }
                 ImGui::EndDisabled();
-                ImGui::BeginDisabled(!standardDodge && users.contains(id));
-                if (gear::editor::DangerButton(standardDodge ? Label("Restore default dodge") : Label("Remove"), {}, true))
+                ImGui::BeginDisabled(!standardDodge && !standardGuard && users.contains(id));
+                if (gear::editor::DangerButton(standardGuard ? Label("Restore default guard") : standardDodge ? Label("Restore default dodge") : Label("Remove"), {}, true))
                 {
                     c.actions.erase(row);
                 }

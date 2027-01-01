@@ -470,3 +470,9 @@ OniTaiji の通常フィールドと雪原では、保存後に **F10 → Layout
 ゲームと Designer は、ゲーム固有の Lua に対応する JSON を [BehaviorDeclaration](../../../ToyKit/include/KitCharacter/Module/CharacterRegistry.h) で読み込む。`Load` はファイル、`Parse` は文字列を受け取る。`requiredActions` を省略すると登録済みの定義を継承し、空配列を指定すると必要なアクションがないことを表す。
 
 新しい定義は `ToJson()` で出力する。既存の定義のアクション一覧だけを変更する場合は `UpdateActions` を使う。読み込み時から ID やアクション一覧が変わっていれば更新を拒否し、それ以外の項目は最新のファイルの値を保持する。
+
+### 正面防御を試す
+
+Action の ToyKit.Guard で「防御設定を編集」を選ぶと、角度、軽減率、構え時間、モーションを変更できます。別の ID で追加する場合は Guard を選びます。警備 Behavior の ToyKit.Preset.Guard とは独立しています。
+
+単体試行または Action Lab で開始すると、扇形が防御範囲を示します。「防御有効」になったら「正面から攻撃」「背面から攻撃」で有効な先頭の被弾部位に攻撃値 20 の接触を与えます。直近の防御には防御力を引く前の数値が表示されます。Cancel で解除できます。

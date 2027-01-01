@@ -114,11 +114,13 @@ public:
                 std::string lightName, motion;
                 std::optional<rt::MoveToRequest> goal;
                 std::optional<rt::DodgeRequest> dodge;
+                ActionLab* guardLab{};
+                bool started{};
                 bool enabled{};
                 Trial(std::string name, bool input, bool move) : id(std::move(name)), needsInput(input), walk(move) {}
                 void Lifecycle(rt::BehaviorContext& ctx, rt::Phase phase) override
                 {
-                    if (phase == rt::Phase::Enter && !needsInput && !walk && !goal && !dodge)
+                    if (phase == rt::Phase::Enter && !needsInput && !walk && !goal && !dodge && !guardLab)
                     {
                         if (!motion.empty())
                         {
@@ -137,6 +139,15 @@ public:
                 void Tick(rt::BehaviorContext& ctx, float) override
                 {
                     // プレビュー生成直後はまだ物理の接地判定が終わっていない。
+                    if (guardLab && !started && ctx.body.IsGrounded())
+                    {
+                        ctx.Request(id);
+                        started = true;
+                    }
+                    if (guardLab && guardLab->cancel)
+                    {
+                        ctx.Cancel(std::exchange(guardLab->cancel, 0));
+                    }
                     if (dodge && ctx.body.IsGrounded())
                     {
                         ctx.Request(id, nullptr, {}, {}, {}, {}, dodge);
@@ -161,6 +172,11 @@ public:
                 }
             };
             Trial previewAction(single, registry.actions.at(single).requiresInput, registry.actions.at(single).walkOffset);
+            if (registry.actions.at(single).argument == rt::ActionArgument::Guard)
+            {
+                lab.singleGuard = single;
+                previewAction.guardLab = &lab;
+            }
             if (registry.actions.at(single).argument == rt::ActionArgument::Dodge)
             {
                 previewAction.dodge = direction;
@@ -217,6 +233,7 @@ public:
         {
             const auto it = registry.actions.find(entry.first);
             return it != registry.actions.end() && (it->second.argument == rt::ActionArgument::MoveTo ||
+                                                   it->second.argument == rt::ActionArgument::Guard ||
                                                    it->second.argument == rt::ActionArgument::Dodge);
         }))
         {
@@ -446,6 +463,27 @@ public:
         }
         return lab.lastDestination;
     }
+    void SimulateHit(Vector3 from)
+    {
+        auto& body = Body();
+        for (auto* part : body.Hurtboxes())
+        {
+            if (!part->GetEnabled())
+            {
+                continue;
+            }
+            toy::Actor source(part->GetOwner()->GetApp());
+            source.SetPosition(body.GetPosition() + from);
+            auto* box = source.CreateComponent<toy::ColliderComponent>();
+            box->SetFlags(toy::C_HITBOX);
+            box->SetHitParameters({{"damage", 20}});
+            source.ComputeWorldTransform();
+            body.ReceiveColliderHit(*part, *box);
+            return;
+        }
+    }
+
+    void CancelSample(rt::ActionHandle handle) { lab.cancel = handle; }
     void QueueSample(std::string id) { lab.pending.push_back(std::move(id)); }
     const rt::ActionController& Actions() const { return actor->Actions(); }
 
@@ -479,6 +517,23 @@ public:
             ImGui::TextWrapped("%s", error.c_str());
         }
         lab.Draw(Actions());
+        if (const auto guard = Body().InspectGuard())
+        {
+            ImGui::TextUnformatted(guard->ready ? Tr("Guard ready") : Tr("Guard startup"));
+            if (guard->lastGuarded)
+            {
+                ImGui::Text(Tr("Last guard %d -> %d"), guard->lastGuarded->incoming, guard->lastGuarded->reduced);
+            }
+            if (ImGui::Button(Label("Front hit")))
+            {
+                SimulateHit(guard->forward);
+            }
+            ImGui::SameLine();
+            if (ImGui::Button(Label("Rear hit")))
+            {
+                SimulateHit(guard->forward * -1.f);
+            }
+        }
         if (const auto dodge = Dodge())
         {
             const auto delta = Body().GetPosition() - dodge->origin;
