@@ -712,6 +712,61 @@ void DrawPreview(auto draw)
     ImGui::SetCurrentContext(previous);
 }
 
+void CheckCastLab(toy::Application& app)
+{
+    using namespace character_designer;
+    namespace rt = toy::kit::runtime;
+    const Project game{"Game/OniTaiji"};
+    auto data = character::ReadCharacter(game.game / "KitGear/Characters/MagakageBoss.json");
+    auto& bolt = data.AddAction<CastDesc>();
+    bolt.id = "Test.Bolt";
+    bolt.projectile = "BlackFireball";
+    bolt.waves = 3;
+    bolt.interval = .01f;
+    bolt.timing = CastSeconds{"charge", "release", .12f, .1f, .4f};
+    const auto hero = character::ReadCharacter(game.game / "KitGear/Characters/Momotaro.json");
+    const auto graph = rt::ReadDefinition(game.game / "KitGear/StateGraphs/MagakageBoss.json");
+    RuntimePreview test(app, game, data, graph, hero, Vector3(0, 0, 8), "", true);
+    const auto tick = [&](float dt)
+    {
+        test.Update(dt);
+        app.GetActorManager()->Update(dt, false);
+        app.GetPhysWorld()->Step();
+    };
+    tick(.02f);
+    test.QueueSample("OniTaiji.ShadowEcho");
+    tick(.02f);
+    CHECK(test.Cast() && test.Cast()->waves == 3 && test.Cast()->phase == rt::CastPhase::Charging);
+    CHECK(test.Body().GetInt("OniTaiji.ShadowArt").value_or(0) == 3);
+    test.Body().ReceiveHit({{"damage", 1}});
+    CHECK(test.Cast() && !test.Cast()->emitted);
+    test.CancelSample(test.Actions().Active().begin()->first);
+    tick(.02f);
+    CHECK(!test.Cast() && test.Body().GetInt("OniTaiji.ShadowArt").value_or(-1) == 0);
+    test.QueueSample("Test.Bolt");
+    // 被弾後の行動再開を待つ。敵の意思決定が止まっている間も中断は処理される。
+    for (int i = 0; i < 60 && !test.Cast(); ++i)
+    {
+        tick(.02f);
+    }
+    CHECK(test.Cast() && test.Cast()->emitted == 0);
+    CHECK(test.Actions().Active().begin()->second.run.id == "Test.Bolt");
+    const auto aim = test.Cast()->aim;
+    test.MoveTarget(Vector3(6, 0, 1));
+    test.SetTargetPresent(false);
+    tick(.15f);
+    CHECK(test.Cast() && test.Cast()->emitted == 3 && (test.Cast()->aim - aim).LengthSq() < .0001f);
+    DrawPreview([&]
+    {
+        bool top = true;
+        test.Controls(top);
+    });
+    tick(.05f);
+    CHECK(test.Cast() && test.Cast()->emitted == 3 && test.Cast()->phase == rt::CastPhase::Recovery);
+    test.Body().ReceiveHit({{"damage", 1}});
+    CHECK(!test.Cast() && test.Actions().History().back().reason == "Damage");
+}
+
 void CheckBossCast(toy::Application& app, int index, int hz)
 {
     using namespace character_designer;
@@ -725,9 +780,11 @@ void CheckBossCast(toy::Application& app, int index, int hz)
     const auto graph = rt::ReadDefinition(game.game / ("KitGear/StateGraphs/" + boss + ".json"));
     RuntimePreview test(app, game, data, graph, hero, Vector3(0, 0, 8), id, false);
     auto& body = test.Body();
+    CHECK(test.Actions().actions.at(id).preset == "Cast");
     const auto key = index < 4 ? "OniTaiji.ShadowArt" : "OniTaiji.CalamityAttack";
     const auto dt = 1.f / hz;
     int frames{};
+    float peak{};
     bool released{};
     do
     {
@@ -738,6 +795,17 @@ void CheckBossCast(toy::Application& app, int index, int hz)
         if (test.Actions().Active().empty())
         {
             break;
+        }
+        const auto cast = test.Cast();
+        CHECK(cast && cast->normalized == (index >= 4));
+        const int waves[]{1, 1, 3, 1, 3, 0};
+        CHECK(cast->waves == waves[index]);
+        if (index == 4)
+        {
+            // 終端で待機に戻ると再生時刻は 0 に戻る。発射済みの波は取り消さない。
+            peak = std::max(peak, cast->time);
+            const int count = (peak >= .35f) + (peak >= .35f + .16f) + (peak >= .35f + .32f);
+            CHECK(cast->emitted == count);
         }
         CHECK(body.GetInt(key).value_or(0) == (index < 4 ? index + 1 : index - 3));
         if (index < 4 && body.MotionPlayer()->CurrentClip() == data.motions.custom.at("release") && !released)
@@ -4609,6 +4677,8 @@ struct SmokeApp : toy::Application
                 GetActorManager()->Finalize();
             }
         }
+        CheckCastLab(*this);
+        GetActorManager()->Finalize();
         CheckGuard(*this);
         GetActorManager()->Finalize();
         CheckGuardPreview(*this, false);

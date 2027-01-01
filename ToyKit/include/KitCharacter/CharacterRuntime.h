@@ -16,6 +16,8 @@ public:
     void Advance(float dt, bool runAgent);
     void ProcessInput(const InputState&) override;
     void Stop() override;
+    // 攻撃モーション中など Behavior の Tick が休止中でも、現ステートの要求だけを解除できる。
+    bool CancelAction(ActionHandle handle) { return context.Cancel(handle); }
     const ActionController& Actions() const { return controller; }
     Character& GetBody() override { return body; }
     const Character& GetBody() const override { return body; }

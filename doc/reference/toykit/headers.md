@@ -55,7 +55,7 @@
 |---|---|---|
 | [`KitCharacter/Actions/AttackAction.h`](../../../ToyKit/include/KitCharacter/Actions/AttackAction.h) | `AbilityResource`, `AttackSpec`, `AttackAction`, `PlayerMeleeOptions`, `PlayerAttack`, `MagicAction` | 個別 |
 | [`KitCharacter/Actions/CastAction.h`](../../../ToyKit/include/KitCharacter/Actions/CastAction.h) | `CastAction` | 個別 |
-| [`KitCharacter/Actions/CastPreset.h`](../../../ToyKit/include/KitCharacter/Actions/CastPreset.h) | `CastWave`, `CastProgress` | 個別 |
+| [`KitCharacter/Actions/CastPreset.h`](../../../ToyKit/include/KitCharacter/Actions/CastPreset.h) | `CastWave`, `CastPhase`, `CastProgress` | 個別 |
 | [`KitCharacter/Actions/DodgeAction.h`](../../../ToyKit/include/KitCharacter/Actions/DodgeAction.h) | `DodgeProgress` | 個別 |
 | [`KitCharacter/Actions/FireProjectileAction.h`](../../../ToyKit/include/KitCharacter/Actions/FireProjectileAction.h) | `FireProjectileAction` | 個別 |
 | [`KitCharacter/Actions/GuardAction.h`](../../../ToyKit/include/KitCharacter/Actions/GuardAction.h) | `GuardProgress` | 個別 |

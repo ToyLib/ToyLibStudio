@@ -361,3 +361,5 @@ Lua の `ctx:trait("travelXZ")` は前回の索敵更新からの水平移動距
 [Cast の設定と時刻](../../toykit/cast.md) は CharacterDesc の CastDesc に定義します。CastSeconds は秒数、CastMotion は攻撃モーションの進行率で制御します。標準の ToyKit.Projectile は effect 名です。実行時は独自に割り当てた ID を使います。
 
 作品側では CharacterRegistry::castEffects に CastEffect を登録します。accepts は対象と設定の検証、warning は予告の開始・解除、fire は各波の発射を担当します。CastWave の参照は呼び出し中のみ有効です。命中時まで保持する値はコピーしてください。実行中の ActionInstance に [InspectCast](../../../ToyKit/include/KitCharacter/Actions/CastPreset.h) を使うと、照準点、進行時間、発射済みの波数を取得できます。
+
+CastProgress::phase は Charging（詠唱）、Firing（連射中または攻撃判定中）、Recovery（硬直）を区別します。単発の直進弾は発射した更新で Recovery に移ります。CharacterRuntime::CancelAction(handle) は現ステートが所有する Action を解除します。敵の被弾中など Behavior の Tick を休止している間もプレビューから呼び出せます。Lua では従来どおり ctx:cancel(handle) を使います。

@@ -70,3 +70,10 @@ Character v17 の actionDefinitions に CastDesc を追加する。例は禍影�
 4. MagakageBoss と CalamityAwakened の2定義と作品コードを同時に移行する。旧実装を削除する。吸命・呪印、翼の対、紅蓮砲の判定時間、ボス遷移、既存 ProjectileAttack を GameplaySmoke と OniTaijiEventSmoke で照合する。
 
 影響は中〜大。特に作品単位で登録していた技の一覧とキャラクター別の実行定義の整合、AttackAction の更新順、発射後の弾の寿命が回帰リスク。ToyLib、入力、既存の Lua 要求 API の変更は想定しない。
+
+## 検証方法
+
+- [CharacterTests](../../tests/ToyKit/CharacterTests.cpp) は Seconds と Motion を同じキャラクターに登録して保存・再読込し、連射間隔 0 の拒否を確認する。
+- [GameplaySmoke](../../tests/Smoke/GameplaySmoke.cpp) の CheckBossCast は移行前から同じ6技を 20 / 60 Hz で実行し、予告値、完了、解放と終了の時刻を照合する。移行後は Cast の登録、波数、翼の発射時刻も確認する。
+- CheckCastLab は被弾後の手動解除、標準直進弾、対象移動と消失、複数波をまたぐ更新、被弾中断を確認する。
+- [OniTaijiEventSmoke](../../tests/Smoke/OniTaijiEventSmoke.cpp) の --battle-arts と --battle-arts-evade で、6発の翼弾、紅蓮砲の命中と回避、4術の弾数、吸命、呪印、戦闘後の遷移を比較する。

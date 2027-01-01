@@ -346,6 +346,16 @@ public:
         }
         stepped = false;
         auto from = Machine().Current();
+        // 攻撃中は敵の Behavior が更新されないため、Cast の中断を先に処理する。
+        if (lab.cancel)
+        {
+            const auto& active = Actions().Active();
+            const auto it = active.find(lab.cancel);
+            if (it != active.end() && Actions().actions.at(it->second.run.id).preset == "Cast")
+            {
+                actor->CancelAction(std::exchange(lab.cancel, 0));
+            }
+        }
         actor->Advance(dt, autoAgent && pinned.empty());
         bus->Dispatch();
         if (from != Machine().Current())
@@ -533,7 +543,12 @@ public:
         lab.Draw(Actions());
         if (const auto cast = Cast())
         {
-            ImGui::Text(Tr("Cast waves %d / %d"), cast->emitted, cast->waves);
+            ImGui::TextUnformatted(Tr(cast->phase == rt::CastPhase::Charging ? "Cast charging" :
+                                      cast->phase == rt::CastPhase::Firing ? "Cast firing" : "Cast recovery"));
+            if (cast->waves)
+            {
+                ImGui::Text(Tr("Cast waves %d / %d"), cast->emitted, cast->waves);
+            }
             ImGui::Text(Tr(cast->normalized ? "Motion %.1f%%" : "Elapsed %.2fs"),
                         cast->normalized ? cast->time * 100.f : cast->time);
             if (cast->emitted < cast->waves)

@@ -94,7 +94,8 @@ public:
         {
             if (body.IsAttacking() && !body.IsDefeated())
             {
-                mProgress.time = body.MotionPlayer()->GetNormalizedTime();
+                // 攻撃の終了通知より先に再生位置が待機の先頭へ戻る場合がある。
+                mProgress.time = std::max(mProgress.time, body.MotionPlayer()->GetNormalizedTime());
                 Emit(body);
             }
             return mAttack->Update(body, dt);
@@ -119,7 +120,31 @@ public:
         return mAttack ? mAttack->Finish(body, run) : std::string{};
     }
 
-    CastProgress Progress() const { return mProgress; }
+    CastProgress Progress() const
+    {
+        auto result = mProgress;
+        if (const auto* motion = std::get_if<CastMotion>(&mState->settings.timing); motion && motion->useHitbox)
+        {
+            if (result.time >= motion->hitStart && result.time < motion->hitEnd)
+            {
+                result.phase = CastPhase::Firing;
+                return result;
+            }
+            if (result.time < motion->hitStart && !result.emitted)
+            {
+                return result;
+            }
+        }
+        if (result.emitted == result.waves)
+        {
+            result.phase = CastPhase::Recovery;
+        }
+        else if (result.emitted)
+        {
+            result.phase = CastPhase::Firing;
+        }
+        return result;
+    }
 
 private:
     Vector3 Origin(const Character& body) const
