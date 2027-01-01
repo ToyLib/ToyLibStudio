@@ -471,6 +471,63 @@ void CheckMoveTo(toy::Application& app)
     CHECK(npc.GetPosition().z > -8);
 }
 
+void CheckBossMelee(toy::Application& app, const std::string& id, int clip, int hz)
+{
+    namespace rt = toy::kit::runtime;
+    using namespace toy::kit::character;
+    const bool overhead = id == "OniTaiji.Overhead";
+    const auto data = ReadCharacter(overhead ? "Game/OniTaiji/KitGear/Characters/Sarukichi.json" :
+                                              "Game/OniTaiji/KitGear/Characters/Rasetsumaru.json");
+    Character body(&app, MakeEnemyCreateInfo(data, EnemyTargeting::Fixed));
+    Character target(&app, MakePlayerCreateInfo(ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json")));
+    body.Gravity()->SetTickEnabled(false);
+    target.Gravity()->SetTickEnabled(false);
+    target.SetPosition(Vector3(0, 0, 10));
+    app.GetPhysWorld()->Step();
+    app.GetActorManager()->Update(1.f / hz, false);
+    rt::CharacterRegistry registry;
+    registry.RegisterProject("OniTaiji", data);
+    for (const auto& bind : registry.binders)
+    {
+        bind(registry, &app, body, data);
+    }
+    const auto& spec = registry.actions.at(id);
+    StateTuning tuning;
+    tuning.combat.attackRange = 4.f;
+    const rt::ActionRequest request{.target = &target, .tuning = &tuning};
+    const auto origin = body.GetPosition();
+    target.SetPosition(origin + Vector3(0, 0, 4.01f));
+    CHECK(!spec.canStart(body, request));
+    target.SetPosition(origin + Vector3(0, 0, 4.f));
+    CHECK(spec.canStart(body, request));
+    auto action = spec.create();
+    CHECK(action->TryStart(body, request));
+    CHECK(body.MotionPlayer()->CurrentClip() == clip);
+    const float dt = 1.f / hz;
+    float peak{};
+    int intervals{};
+    bool active{};
+    for (int i = 0; i < 6 * hz && body.IsAttacking(); ++i)
+    {
+        app.GetPhysWorld()->Step();
+        app.GetActorManager()->Update(dt, false);
+        peak = std::max(peak, (body.GetPosition() - origin).Length());
+        const bool enabled = body.IsAttackColliderActive();
+        if (enabled && !active)
+        {
+            ++intervals;
+        }
+        active = enabled;
+    }
+    CHECK(action->Update(body, dt) == rt::ActionStatus::Completed);
+    action->Finish(body, {.status = rt::ActionStatus::Completed});
+    CHECK(!body.IsAttackColliderActive() && body.IsMovable());
+    CHECK(intervals == (clip == 6 ? 3 : 1));
+    const float expected = overhead ? 1.f : 0.f;
+    CHECK(std::abs(peak - expected) < .001f);
+    CHECK(std::abs(body.GetPosition().z - origin.z - expected) < .001f);
+}
+
 void CheckWindowMelee(toy::Application& app)
 {
     namespace rt = toy::kit::runtime;
@@ -4697,6 +4754,17 @@ struct SmokeApp : toy::Application
         GetActorManager()->Finalize();
         CheckMoveToPreview(*this, "SarukichiCompanion", false);
         GetActorManager()->Finalize();
+        for (int hz : {20, 60})
+        {
+            CheckBossMelee(*this, "OniTaiji.Overhead", 5, hz);
+            GetActorManager()->Finalize();
+            CheckBossMelee(*this, "OniTaiji.Sweep", 3, hz);
+            GetActorManager()->Finalize();
+            CheckBossMelee(*this, "OniTaiji.OverheadSmash", 4, hz);
+            GetActorManager()->Finalize();
+            CheckBossMelee(*this, "OniTaiji.FuryCombo", 6, hz);
+            GetActorManager()->Finalize();
+        }
         CheckWindowMelee(*this);
         GetActorManager()->Finalize();
         CheckPlayerCombat(*this);
