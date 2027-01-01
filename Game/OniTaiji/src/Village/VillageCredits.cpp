@@ -49,7 +49,7 @@ toy::Actor* VillageScene::AddScenery(const std::string& path, Vector3 position, 
 
 void VillageScene::ClearCreditSet()
 {
-    for (const auto handle : mCredits.mSet)
+    for (const auto& handle : mCredits.mSet)
     {
         if (auto* prop = handle.Resolve())
         {
