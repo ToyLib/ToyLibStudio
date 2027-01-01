@@ -2017,3 +2017,6 @@
 {"Go to shot", "ここへ移動"},
 {"Unassigned", "未割り当て"},
 {"Required motions only", "必須モーションのみ"},
+{"Alternate", "往復"},
+{"Sequential", "順番"},
+{"Random", "ランダム"},

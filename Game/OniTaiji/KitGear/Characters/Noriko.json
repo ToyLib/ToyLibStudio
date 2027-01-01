@@ -1,4 +1,42 @@
 {
+  "actionDefinitions": [
+    {
+      "id": "OniTaiji.RestSit",
+      "preset": "PlayMotion",
+      "settings": {
+        "description": "座る",
+        "mode": "Normal",
+        "motion": "sit",
+        "blendIn": 0.1,
+        "blendOut": 0.0,
+        "loop": false
+      }
+    },
+    {
+      "id": "OniTaiji.RestStretch",
+      "preset": "PlayMotion",
+      "settings": {
+        "description": "伸びをする",
+        "mode": "Normal",
+        "motion": "stretch",
+        "blendIn": 0.1,
+        "blendOut": 0.0,
+        "loop": false
+      }
+    },
+    {
+      "id": "OniTaiji.Threaten",
+      "preset": "PlayMotion",
+      "settings": {
+        "description": "猫パンチで威嚇する",
+        "mode": "Normal",
+        "motion": "punch",
+        "blendIn": 0.1,
+        "blendOut": 0.0,
+        "loop": false
+      }
+    }
+  ],
   "appearance": {
     "candidateTexture": "",
     "contour": 1.0,

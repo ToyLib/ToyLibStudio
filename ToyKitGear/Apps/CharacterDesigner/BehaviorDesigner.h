@@ -513,7 +513,16 @@ class BehaviorDesigner
             {
                 ImGui::PopStyleColor();
             }
-            if ((spec.parameterSchema == "ToyKit.Battle" && key == "approachOnAttack") ||
+            if (spec.parameterSchema == "ToyKit.Preset.IdleVariation" && key == "selectionMode")
+            {
+                int mode = static_cast<int>(value);
+                const char* modes[]{Tr("Alternate"), Tr("Sequential"), Tr("Random")};
+                if (ImGui::Combo("##value", &mode, modes, 3))
+                {
+                    values[key] = static_cast<float>(mode);
+                }
+            }
+            else if ((spec.parameterSchema == "ToyKit.Battle" && key == "approachOnAttack") ||
                 (field.min == 0 && field.max == 1 && field.step == 1))
             {
                 bool enabled = value != 0;

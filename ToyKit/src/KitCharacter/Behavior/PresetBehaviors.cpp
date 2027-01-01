@@ -67,6 +67,98 @@ struct PatrolOrWatch : Preset<PatrolOrWatch>
     }
 };
 
+struct IdleVariation : Preset<IdleVariation>
+{
+    std::vector<std::string> mActions;
+    int mIndex{};
+    int mDirection{1};
+    ActionHandle mHandle{};
+    float mLeft{};
+
+    void Wait(Context& c)
+    {
+        mHandle = {};
+        mLeft = Random(c.Param("waitMin"), c.Param("waitMax"));
+    }
+
+    void Enter(Context& c)
+    {
+        for (const auto* slot : {"variationA", "variationB", "variationC", "variationD"})
+        {
+            if (c.HasSlot(slot))
+            {
+                mActions.emplace_back(slot);
+            }
+        }
+        if (mActions.size() > 1 && c.Param("randomFirst") == 1)
+        {
+            mIndex = std::rand() % static_cast<int>(mActions.size());
+        }
+        Wait(c);
+        c.RequestSlot("idle");
+    }
+
+    void Advance(Context& c)
+    {
+        const int count = static_cast<int>(mActions.size());
+        if (count < 2)
+        {
+            return;
+        }
+        if (c.Param("selectionMode") == 2)
+        {
+            mIndex = c.Param("avoidRepeat") == 1 ? (mIndex + 1 + std::rand() % (count - 1)) % count
+                                                 : std::rand() % count;
+        }
+        else if (c.Param("selectionMode") == 1)
+        {
+            mIndex = (mIndex + 1) % count;
+        }
+        else
+        {
+            if (mIndex == 0 || mIndex == count - 1)
+            {
+                mDirection = mIndex == 0 ? 1 : -1;
+            }
+            mIndex += mDirection;
+        }
+    }
+
+    void Tick(Context& c, float dt) override
+    {
+        if (mHandle)
+        {
+            if (c.Status(mHandle).status == ActionStatus::Running)
+            {
+                return;
+            }
+            Wait(c);
+        }
+        mLeft -= dt;
+        if (mLeft > 0 || mActions.empty())
+        {
+            c.RequestSlot("idle");
+        }
+        else
+        {
+            const auto receipt = c.RequestSlot(mActions[mIndex]);
+            if (receipt.result == ActionResult::Started)
+            {
+                mHandle = receipt.handle;
+                Advance(c);
+            }
+            else
+            {
+                Wait(c);
+            }
+        }
+        if (!mHandle && c.Param("watchTarget") == 1 && c.HasSlot("faceTarget") && c.Distance())
+        {
+            c.RequestSlot("faceTarget");
+        }
+    }
+};
+
 struct Patrol : Behavior
 {
     void Tick(Context& c, float) override
@@ -1337,6 +1429,7 @@ PresetFactory NativePreset(const std::string& id)
         {"ToyKit.Preset.KeepDistance", Make<KeepDistance>},
         {"ToyKit.Preset.Lazy", Make<Lazy>},
         {"ToyKit.Preset.PatrolOrWatch", Make<PatrolOrWatch>},
+        {"ToyKit.Preset.IdleVariation", Make<IdleVariation>},
         {"ToyKit.Preset.Patrol", Make<Patrol>},
         {"ToyKit.Preset.Playful", Make<Playful>},
         {"ToyKit.Preset.RangedAndMelee", Make<RangedAndMelee>},

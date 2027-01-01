@@ -11,54 +11,26 @@ local function duration(ctx, name)
     return min + math.random() * (max - min)
 end
 
-local function nextRest(self)
-    self.rest = nil
-    self.wait = 5 + math.random() * 5
+local Variation = require("ToyKit.Utilities.IdleVariation")
+local actions = {
+    function(ctx) return ctx:request("OniTaiji.RestSit") end,
+    function(ctx) return ctx:request("OniTaiji.RestStretch") end
+}
+
+local function idle(ctx)
+    ctx:request("ToyKit.Idle")
 end
 
 function Avoid:onEnter(ctx)
     self.mode = "waiting"
     self.punched = false
     self.punch = nil
-    self.sitNext = math.random() < 0.5
-    nextRest(self)
-    ctx:request("ToyKit.Idle")
-end
-
--- 休憩中も接近を検知する。逃走・威嚇の前に移動チャネルを空ける。
-local function interruptRest(self, ctx)
-    if self.rest then
-        ctx:cancel(self.rest)
-        nextRest(self)
-    end
-end
-
-local function idle(self, ctx, dt)
-    if self.rest then
-        if ctx:status(self.rest) == "Running" then
-            return
-        end
-        nextRest(self)
-    end
-
-    self.wait = self.wait - dt
-    if self.wait > 0 then
-        ctx:request("ToyKit.Idle")
-        return
-    end
-
-    local name = self.sitNext and "sit" or "stretch"
-    local result, handle = ctx:request("ToyKit.PlayMotion", {name = name})
-    if result == "Started" then
-        self.rest = handle
-        self.sitNext = not self.sitNext
-    else
-        nextRest(self)
-    end
+    self.rest = Variation.new(actions, 5, 10, 0, true, true)
+    idle(ctx)
 end
 
 local function flee(self, ctx)
-    interruptRest(self, ctx)
+    Variation.cancel(self.rest, ctx)
     self.mode, self.left = "running", duration(ctx, "flee")
 end
 
@@ -82,9 +54,9 @@ function Avoid:onTick(ctx, dt)
     if lost or (stop > 0 and distance <= stop) then
         self.mode = "waiting"
     elseif not self.punched and distance <= punchRange then
-        interruptRest(self, ctx)
+        Variation.cancel(self.rest, ctx)
         ctx:request("ToyKit.FaceTarget")
-        local result, handle = ctx:request("ToyKit.PlayMotion", {name = "punch"})
+        local result, handle = ctx:request("OniTaiji.Threaten")
         if result == "Started" then
             self.punch, self.punched = handle, true
             return
@@ -111,11 +83,11 @@ function Avoid:onTick(ctx, dt)
         ctx:request("ToyKit.Patrol")
     else
         if self.mode == "waiting" then
-            idle(self, ctx, dt)
+            Variation.tick(self.rest, ctx, dt, idle)
         else
             ctx:request("ToyKit.Idle")
         end
-        if distance and not self.rest then
+        if distance and not self.rest.handle then
             ctx:request("ToyKit.FaceTarget")
         end
     end

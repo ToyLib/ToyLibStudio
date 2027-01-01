@@ -105,7 +105,14 @@ ctx -- receiver
             CHECK(spec.script == data.id + "_" + row.id + ".lua");
             CHECK(owned.insert(spec.script).second);
             const auto source = ReadScript(game_entry::ProjectData("Game/OniTaiji"), spec.script);
-            CHECK(source.find("require(") == std::string::npos);
+            if (data.id == "Noriko")
+            {
+                CHECK(source.find("ToyKit.Utilities.IdleVariation") != std::string::npos);
+            }
+            else
+            {
+                CHECK(source.find("require(") == std::string::npos);
+            }
             const auto usage = ScanActions(source);
             CHECK(usage.dynamicLines.empty());
             CHECK(std::ranges::is_permutation(usage.ids, spec.requiredActions));

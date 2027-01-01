@@ -2704,6 +2704,18 @@ void CheckRuntimeNPC(toy::Application& app)
     CHECK(noriko.UsesAgentMovement() && noriko.turnSpeedDegPerSec == 720.f);
     auto roam = rt::ReadDefinition("Game/OniTaiji/KitGear/StateGraphs/Noriko.json").states.front();
     CHECK(roam.parameters.at("moveSpeed") == 4 && roam.parameters.at("stopRange") == 0);
+    for (const auto* language : {"Lua", "C++"})
+    {
+        auto resolver = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), noriko);
+        rt::StateGraph graph{noriko.stateGraph, "Trial", {{"Trial", "ToyKit.Preset.IdleVariation", {}, {}, language}}, {}};
+        auto& state = graph.states.front();
+        state.parameters = {{"waitMin", 0}, {"waitMax", 0}, {"randomFirst", 0}};
+        state.actionBindings = {{"variationA", "OniTaiji.RestSit"}, {"variationC", "OniTaiji.RestStretch"}};
+        rt::CharacterRuntime sample(&app, ResolveCharacter(resolver, noriko, &graph), {}, nullptr);
+        sample.Update(.05f);
+        CHECK(sample.GetBehavior()->Diagnostic().empty());
+        CHECK(sample.GetBody().MotionPlayer()->CurrentClip() == 4);
+    }
     // 同じキーの割り当てを変えるだけで両言語が違うクリップを再生する。
     {
         auto mapped = noriko;

@@ -523,6 +523,21 @@ CharacterRegistry::BehaviorSpec::ParameterIssue(const character::BehaviorArgs& o
             return Issue{"maxLeaderDistance", "離脱距離を合流距離より大きく、100 m 以下にしてください。"};
         }
     }
+    if (parameterSchema == "ToyKit.Preset.IdleVariation")
+    {
+        const auto values = Resolve(overrides);
+        if (values.at("waitMin") > values.at("waitMax"))
+        {
+            return Issue{"waitMax", "待機時間の上限を下限以上にしてください。"};
+        }
+        for (const auto* key : {"selectionMode", "randomFirst", "avoidRepeat", "watchTarget"})
+        {
+            if (std::floor(values.at(key)) != values.at(key))
+            {
+                return Issue{key, "整数で指定してください。"};
+            }
+        }
+    }
     if (parameterSchema == "ToyKit.Preset.WanderAndFlee")
     {
         if (auto issue = checkDistances("stopRange", "resumeFleeDistance"))

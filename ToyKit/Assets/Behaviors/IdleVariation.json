@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "native": true,
+  "id": "ToyKit.Preset.IdleVariation",
+  "displayName": "待機動作の切り替え",
+  "category": "Basic",
+  "tags": [
+    "Motion",
+    "Idle"
+  ],
+  "description": "待機中に最大4つの単発動作を往復、順番、ランダムで再生します。",
+  "requirements": "通常再生でループしない固定 PlayMotion を割り当てます。",
+  "actionSlots": {
+    "idle": {
+      "label": "待機",
+      "preset": "Idle",
+      "default": "ToyKit.Idle"
+    },
+    "faceTarget": {
+      "label": "注視",
+      "preset": "FaceTarget",
+      "default": "ToyKit.FaceTarget",
+      "required": false
+    },
+    "variationA": {
+      "label": "待機動作A",
+      "preset": "PlayMotion",
+      "motionForm": "Single",
+      "required": false
+    },
+    "variationB": {
+      "label": "待機動作B",
+      "preset": "PlayMotion",
+      "motionForm": "Single",
+      "required": false
+    },
+    "variationC": {
+      "label": "待機動作C",
+      "preset": "PlayMotion",
+      "motionForm": "Single",
+      "required": false
+    },
+    "variationD": {
+      "label": "待機動作D",
+      "preset": "PlayMotion",
+      "motionForm": "Single",
+      "required": false
+    }
+  },
+  "defaults": {
+    "waitMin": 5,
+    "waitMax": 10,
+    "selectionMode": 0,
+    "randomFirst": 1,
+    "avoidRepeat": 1,
+    "watchTarget": 0
+  },
+  "fields": {
+    "waitMin": {
+      "label": "最短待機時間",
+      "unit": "s",
+      "min": 0,
+      "max": 120,
+      "step": 0.1
+    },
+    "waitMax": {
+      "label": "最長待機時間",
+      "unit": "s",
+      "min": 0,
+      "max": 120,
+      "step": 0.1
+    },
+    "selectionMode": {
+      "label": "選択方法",
+      "unit": "",
+      "min": 0,
+      "max": 2,
+      "step": 1
+    },
+    "randomFirst": {
+      "label": "初回を抽選",
+      "unit": "",
+      "min": 0,
+      "max": 1,
+      "step": 1
+    },
+    "avoidRepeat": {
+      "label": "ランダム時の連続再生を避ける",
+      "unit": "",
+      "min": 0,
+      "max": 1,
+      "step": 1
+    },
+    "watchTarget": {
+      "label": "対象を向く",
+      "unit": "",
+      "min": 0,
+      "max": 1,
+      "step": 1
+    }
+  }
+}

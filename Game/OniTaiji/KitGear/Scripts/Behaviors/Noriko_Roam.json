@@ -2,11 +2,13 @@
   "version": 1,
   "id": "OniTaiji.Noriko_Roam",
   "requiredActions": [
+    "OniTaiji.RestSit",
+    "OniTaiji.RestStretch",
     "ToyKit.Idle",
     "ToyKit.FaceTarget",
-    "ToyKit.Patrol",
+    "OniTaiji.Threaten",
     "ToyKit.Flee",
-    "ToyKit.PlayMotion"
+    "ToyKit.Patrol"
   ],
   "defaults": {}
 }
