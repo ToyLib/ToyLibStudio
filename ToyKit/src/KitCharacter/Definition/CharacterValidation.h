@@ -308,21 +308,13 @@ inline void ValidateCharacterBody(const CharacterDesc& desc)
     const auto& look = desc.appearance;
     ValidateCharacterAsset(desc.model);
     ValidateCharacterAsset(desc.footstepSound);
-    ValidateCharacterAsset(look.font);
     ValidateCharacterAsset(look.candidateTexture);
     ValidateCharacterAsset(look.lockedTexture);
-    range("appearance.fontSize", look.fontSize, 1, 256);
     range("appearance.nameHeight", look.nameHeight, -5.f, 30.f);
-    range("appearance.nameMaxDistance", look.nameMaxDistance, 0.f, 1000.f);
-    range("appearance.nameFadeDistance", look.nameFadeDistance, 0.f, 1000.f);
     range("appearance.contour", look.contour, .9f, 1.2f);
     for (float component : look.invulnerableGlowColor)
     {
         range("appearance.invulnerableGlowColor", component, 0.f, 1.f);
-    }
-    for (float component : look.nameColor)
-    {
-        range("appearance.nameColor", component, 0.f, 1.f);
     }
     ValidateCollider(desc.body);
     std::set<std::string> ids;

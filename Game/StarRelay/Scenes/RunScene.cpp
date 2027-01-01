@@ -36,7 +36,6 @@ SceneLayoutDesc MakeRunLayout(SceneLayoutDesc layout)
         star("Star05",  11, -6), star("Star06",  3, -7),
         star("Star07",  -7, -6), star("Star08", -13, -1)
     };
-    layout.nameBoard = {.maxDistance = 30.f, .fadeDistance = 5.f};
     layout.grounds.push_back({.model = "ToyKit/Terrain/Field.glb"});
     layout.playArea = PlayArea{Vector3(-16, 0, -9), Vector3(16, 0, 9)};
     layout.player = PlacementDesc{.type = "Toby", .position = Vector3(0, 0, -3), .onTop = true};
@@ -70,11 +69,9 @@ CharacterDesc MakeToby(CharacterDesc toby)
     toby.vision.nearDistance = 20;
     toby.motions.idle = 17;
     toby.motions.flee = 11;
-    toby.appearance.font = StandardUI::FontPath;
     toby.appearance.nameHeight = 3.5f;
     toby.appearance.toon = true;
     toby.appearance.contour = 1.01f;
-    toby.appearance.showHpOnNameBoard = false;
     toby.role = CharacterRole::Player;
     // モーション番号はモデルごとに異なります。走りには上で指定した flee の番号を使い、ジャンプには 4 番を使います。
     toby.player.emplace();
@@ -98,8 +95,6 @@ CharacterDesc MakeMaster(CharacterDesc master)
     master.body.scale = {.37f, .86f, .46f};
     master.motions.idle = 1;
     master.motions.wander = 14;
-    master.appearance.font = StandardUI::FontPath;
-    master.appearance.showHpOnNameBoard = false;
     master.role = CharacterRole::NPC;
     return master;
 }
@@ -131,6 +126,9 @@ void RunScene::DefineWorld()
 
 HudLayoutDesc MakeRunHud(HudLayoutDesc hud)
 {
+    hud.nameBoards.styles["Label"] = {.fontSize = 40, .color = Vector3(1, 0, 0), .outline = false};
+    hud.nameBoards.defaultStyle = "Label";
+    hud.nameBoards.distance = {30, 5};
     // 子の位置は親パネルの左上から測ります。例えば Score は Header の左から 28、上から 18 の位置です。
     const HudWidgetStyle panel{.color = Vector3(.035f, .055f, .14f), .alpha = .92f};
     auto rect = [](float x, float y, float width, float height) {

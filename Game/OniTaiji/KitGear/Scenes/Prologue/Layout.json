@@ -7,7 +7,6 @@
     "target": "OpeningTarget",
     "duration": 0.0
   },
-  "nameBoard": {"fadeDistance": 5.0, "maxDistance": 30.0},
   "postEffect": {
     "stage0": {
       "intensity": 1.0,

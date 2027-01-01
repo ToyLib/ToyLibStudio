@@ -10,21 +10,10 @@
       "candidateTexture": "",
       "contour": 1.0,
       "fitToGroundPlane": true,
-      "font": "",
-      "fontSize": 40,
       "lockedTexture": "",
-      "nameColor": [
-        1.0,
-        0.0,
-        0.0
-      ],
-      "nameFadeDistance": 0.0,
       "nameHeight": 4.0,
-      "nameMaxDistance": 0.0,
       "rootBone": "",
-      "showHpOnNameBoard": true,
-      "toon": false,
-      "useSceneNameBoard": true
+      "toon": false
     },
     "body": {
       "offset": [
@@ -158,10 +147,6 @@
       "enabled": false,
       "fit": "Cover",
       "texture": ""
-    },
-    "nameBoard": {
-      "fadeDistance": 0.0,
-      "maxDistance": 0.0
     },
     "postEffect": {
       "stage0": {

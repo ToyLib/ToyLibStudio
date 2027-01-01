@@ -2474,7 +2474,8 @@ void CheckStatusTraits(toy::Application& app)
     ActorHud hud(bindings);
     ActorHud::Id tracked{};
     data.name = "StatusProbe";
-    data.appearance.showHpOnNameBoard = true;
+    const auto boards = LoadSceneHud(game_entry::ProjectData("Game/OniTaiji"), "Field").nameBoards;
+    hud.SetNameBoards(boards, "Field");
     {
         auto preview = data;
         preview.name = "InitialStatus";
@@ -2500,6 +2501,7 @@ void CheckStatusTraits(toy::Application& app)
             ActorHud transient(bindings);
             auto temporary = style.nameBoard;
             temporary.name = "Temporary";
+            transient.SetNameBoards(boards, "Field");
             transient.Track(body, temporary);
             CHECK(hasText("Temporary  HP 100/100"));
         }
@@ -2583,7 +2585,7 @@ void CheckStatusTraits(toy::Application& app)
         {
             CHECK(hp >= 0);
             return CharacterStatus{hp, 20, false, false};
-        });
+        }, "Health");
         CHECK(hasText("Tower  HP 12/20"));
         hp = 5;
         hud.Update();
@@ -5274,7 +5276,6 @@ void CheckOceanPanel(IScene& field, toy::Application& app)
     auto* ocean = target->actor.Resolve()->GetComponent<toy::OceanComponent>();
     CHECK(ocean && ocean->HasHeightMap());
     CHECK(field.GetStage().FindOcean(*it) == ocean);
-    draft.desc.nameBoard = {73, 7};
     auto sample = [&] {
         toy::RenderQueue queue;
         ocean->GatherRenderItems(queue);
@@ -5316,9 +5317,7 @@ void CheckOceanPanel(IScene& field, toy::Application& app)
     CHECK(preview.depthRange == 5);
     CHECK(preview.waveStrength == .37f && preview.waveScale == 1.5f && preview.reflection == .35f);
     CHECK(preview.glitter == 2 && preview.time == original.time + .25f && preview.wind.y > .999f);
-    CHECK(app.GetNameBoardDistance() && app.GetNameBoardDistance()->maxDistance == 73);
     panel.Restore(field, scene);
-    CHECK(app.GetNameBoardDistance()->maxDistance == scene.nameBoard.maxDistance);
     const auto restored = sample();
     CHECK(restored.foamTime == original.foamTime && restored.depthRange == original.depthRange);
     CHECK(restored.time == original.time && restored.waveStrength == original.waveStrength);
@@ -5488,7 +5487,6 @@ void CheckFieldBoundary(toy::Application& app)
     CHECK(!field.HudCaptureActor("FieldMirror") && field.CaptureActor("FieldMirror"));
     field.Unload();
     CHECK(!field.GetStage().GetTerrainArea() && !field.GetPlayArea());
-    CHECK(!app.GetNameBoardDistance());
     toy::GroundHit removed;
     CHECK(!app.GetPhysWorld()->Terrain().HighestAt(area.min, removed));
     CHECK(!field.CaptureActor("FieldMirror"));

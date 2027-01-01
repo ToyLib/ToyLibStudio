@@ -44,9 +44,8 @@ public:
     void SetBlackOutline(bool enabled);
     void SetFont(std::shared_ptr<class TextFont> font);
 
-    void SetDistanceFade(float maxDistance, float fadeDistance, bool useSceneNameBoard = false)
+    void SetDistanceFade(float maxDistance, float fadeDistance)
     {
-        mUseSceneNameBoard = useSceneNameBoard;
         mMaxDistance = maxDistance;
         mFadeDistance = fadeDistance;
     }
@@ -84,7 +83,6 @@ private:
     std::shared_ptr<class TextFont> mFont;
 
     bool mBlackOutline{};
-    bool mUseSceneNameBoard{};
     float mMaxDistance{};
     float mFadeDistance{};
     bool mIsDirty{true};

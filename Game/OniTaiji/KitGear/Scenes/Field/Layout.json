@@ -77,10 +77,6 @@
       "scale": 1.0
     }
   ],
-  "nameBoard": {
-    "fadeDistance": 5.0,
-    "maxDistance": 30.0
-  },
   "npcs": [
     {
       "onTop": true,

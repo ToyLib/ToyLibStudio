@@ -179,7 +179,7 @@ void OnigashimaScene::UpdateLanding(float dt)
             orbit->InheritView(eye, target);
         }
         toy::kit::cutscene::CancelView(*camera, mIslandView);
-        ApplyNameBoardDistance(GetSceneLayoutDesc()->nameBoard);
+        GetActorHud().OverrideDistance(std::nullopt);
         if (!direct)
         {
             EmitSignal("OniTaiji.Landed");
@@ -331,7 +331,7 @@ void OnigashimaScene::OnCharactersPlaced()
         mRetryPhase = "Landed";
         if (phase == "Landing")
         {
-            ApplyNameBoardDistance({.maxDistance = 1.f});
+            GetActorHud().OverrideDistance(toy::NameBoardDistance{.maxDistance = 1.f});
         }
         UpdateLanding(0.f);
         return;

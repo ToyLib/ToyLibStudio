@@ -20,7 +20,10 @@ public:
     ActorHud& operator=(const ActorHud&) = delete;
 
     // 対象が退場済み、または名前が空なら 0 を返す。
-    Id Track(Prefab& body, const NameBoardDesc& style, Reader read = {});
+    Id Track(Prefab& body, const NameBoardDesc& anchor, Reader read = {}, std::string styleId = {});
+    void SetNameBoards(const HudNameBoards& boards, const std::string& scene);
+    void OverrideDistance(std::optional<NameBoardDistance> distance);
+    NameBoardDistance Distance() const { return mOverride.value_or(mDistance); }
     Id BindHealth(std::string slot, Reader read, HudBindings::Visible visible, Caption caption = {});
     void Remove(Id id);
     void Clear();
@@ -37,6 +40,9 @@ public:
 
 private:
     HudBindings& mBindings;
+    HudNameBoards mStyles;
+    NameBoardDistance mDistance;
+    std::optional<NameBoardDistance> mOverride;
     Id mNext{};
     bool mVisible{true};
     std::map<Id, bool> mVisibility;

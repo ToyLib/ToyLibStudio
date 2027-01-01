@@ -242,6 +242,7 @@ void HudEditor::Preview(HudBindings& bindings, const UIRect& root)
         try
         {
             hud.Validate();
+            bindings.SetLayout(hud, root);
         }
         catch (const std::exception& e)
         {
@@ -250,7 +251,6 @@ void HudEditor::Preview(HudBindings& bindings, const UIRect& root)
             bindings.Resize(root);
             return;
         }
-        bindings.SetLayout(hud, root);
         previewPending = false;
     }
     else

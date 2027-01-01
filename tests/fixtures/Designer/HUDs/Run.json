@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "id": "Run",
+  "slots": [],
+  "nameBoards": {
+    "defaultStyle": "Name",
+    "styles": {
+      "Name": {
+        "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
+        "fontSize": 40,
+        "color": [
+          1,
+          0,
+          0
+        ],
+        "outline": false,
+        "showHp": false
+      }
+    },
+    "distance": [
+      30,
+      5
+    ]
+  }
+}

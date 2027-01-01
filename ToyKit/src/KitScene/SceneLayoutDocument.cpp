@@ -396,7 +396,7 @@ SceneLayoutDesc detail::DecodeSceneLayout(const Json& root)
     {
         SceneLayoutDesc scene;
         detail::CheckKeys(root, {"capturePresets", "boundaryColor", "allowPause", "debugDraw", "dialogueStyle",
-                                 "fixedCamera", "staging", "nameBoard", "postEffect", "background2D", "playArea", "ground", "markers", "player",
+                                 "fixedCamera", "staging", "postEffect", "background2D", "playArea", "ground", "markers", "player",
             "particles", "staticObjects", "companions", "npcs", "spawners", "dropPools"});
         location = "capturePresets";
         if (root.contains(location))
@@ -437,13 +437,6 @@ SceneLayoutDesc detail::DecodeSceneLayout(const Json& root)
             detail::CheckKeys(stage, {"first", "second", "eye", "target", "duration"});
             scene.staging = DialogueStaging{stage.at("first"), stage.at("second"), stage.at("eye"),
                                             stage.at("target"), ReadNumber(stage, "duration")};
-        }
-        if (root.contains("nameBoard"))
-        {
-            location = "nameBoard";
-            const auto& board = root.at("nameBoard");
-            detail::CheckKeys(board, {"maxDistance", "fadeDistance"});
-            scene.nameBoard = {ReadNumber(board, "maxDistance"), ReadNumber(board, "fadeDistance")};
         }
         if (root.contains("postEffect"))
         {

@@ -221,10 +221,8 @@ inline nlohmann::json EncodeSceneLayout(const SceneLayoutDesc& scene)
 {
     std::string location;
     ValidateSceneLayout(scene, location);
-    const auto& board = scene.nameBoard;
     const auto& bg = scene.background2D;
     nlohmann::json root = {
-        {"nameBoard", {{"maxDistance", board.maxDistance}, {"fadeDistance", board.fadeDistance}}},
         {"postEffect", {{"stage0", EncodeEffect(scene.postEffect[0])}, {"stage1", EncodeEffect(scene.postEffect[1])}}},
         {"background2D", {{"enabled", bg.enabled}, {"texture", bg.texture}, {"fit", BackgroundFitNames[static_cast<int>(bg.fit)]}}}
     };

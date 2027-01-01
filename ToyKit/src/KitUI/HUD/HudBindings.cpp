@@ -66,6 +66,10 @@ void HudBindings::BindMessageBox(std::string id, UIRect fallback, ApplyMessageBo
 
 void HudBindings::SetLayout(HudLayoutDesc layout, const UIRect& root)
 {
+    if (syncNameBoards)
+    {
+        syncNameBoards(layout.nameBoards);
+    }
     current = std::move(layout);
     // 自動生成の間だけ予約 ID を登録できる。更新コールバックには許可しない。
     {

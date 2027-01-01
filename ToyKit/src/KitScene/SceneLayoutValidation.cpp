@@ -299,9 +299,6 @@ void ValidateSpawners(const std::vector<SpawnerDesc>& spawners, std::string& loc
 
 void ValidateSceneLayout(const SceneLayoutDesc& scene, std::string& location)
 {
-    location = "nameBoard";
-    Number(scene.nameBoard.maxDistance, "maxDistance");
-    Number(scene.nameBoard.fadeDistance, "fadeDistance");
     location = "postEffect";
     for (const auto& stage : scene.postEffect)
     {

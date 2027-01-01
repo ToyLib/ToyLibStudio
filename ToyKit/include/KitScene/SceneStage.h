@@ -22,7 +22,6 @@ public:
     SceneStage(const SceneStage&) = delete;
     SceneStage& operator=(const SceneStage&) = delete;
 
-    void ApplyNameBoardDistance(NameBoardDistance distance);
     bool ApplyBackground(const Background2DDesc& background);
     OceanComponent* FindOcean(const GroundDesc& ground) const;
 
@@ -50,7 +49,6 @@ private:
     std::optional<PlayArea> PlaceGrounds(std::span<const GroundDesc> grounds, const SceneTerrains& terrains, bool bindPreview);
 
     IScene& mScene;
-    NameBoardDistance mNameBoard;
     class StageBackgroundSprite* mStageBackground{};
     bool mHasGround{};
     std::optional<PlayArea> mTerrainArea, mPlayArea;

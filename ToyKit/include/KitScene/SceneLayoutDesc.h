@@ -1,6 +1,5 @@
 #pragma once
 #include "KitScene/PrimitiveDesc.h"
-#include "Graphics/Billboard/NameBoardDistance.h"
 #include "KitScene/ScenePostEffect.h"
 
 #include "Environment/OceanShoreSettings.h"
@@ -188,7 +187,6 @@ struct SceneLayoutDesc
     MarkerView Markers() const { return MarkerView(markers); }
     std::string NextTargetId(std::string type) const;
     const MarkerDesc* FindMarker(std::string_view id) const { return Markers().Find(id); }
-    NameBoardDistance nameBoard;
     Background2DDesc background2D;
     ScenePostEffectSettings postEffect{};
     std::vector<GroundDesc> grounds;

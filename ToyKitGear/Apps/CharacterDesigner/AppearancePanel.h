@@ -1,4 +1,5 @@
 #pragma once
+#include "KitStudio/HudDocument.h"
 #include "KitUI/HUD/ActorHud.h"
 #include "KitCore/DefinitionPaths.h"
 
@@ -108,39 +109,43 @@ public:
             ImGui::TextWrapped("%s", Tr("Cannot play the footstep. Check the WAV file and audio device."));
         }
         ImGui::SeparatorText(Tr("Name board"));
-        if (Pick(Label("Font"), look.font, fonts))
-        {
-            dirty = true;
-        }
-        ImGui::BeginDisabled(look.font.empty());
         ImGui::InputText(Label("Name"), &c.name);
-        if (ImGui::SliderInt(Label("Font size"), &look.fontSize, 1, 256, "%d", ImGuiSliderFlags_AlwaysClamp))
-        {
-            dirty = true;
-        }
         ImGui::SliderFloat(Label("Height"), &look.nameHeight, -5, 30, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-        ImGui::Checkbox(Label("Use Scene Settings"), &look.useSceneNameBoard);
-        if (look.useSceneNameBoard)
+        if (ImGui::BeginCombo(Label("Preview HUD"), mPreviewId.c_str()))
         {
-            ImGui::TextWrapped("%s", Tr("The game uses the scene's display distance. It is shown here without a distance limit."));
+            for (const auto& [id, boards] : mPreviewHuds)
+            {
+                if (ImGui::Selectable(id.c_str(), id == mPreviewId))
+                {
+                    mPreviewId = id;
+                    mPreviewStyle.clear();
+                    dirty = true;
+                }
+            }
+            ImGui::EndCombo();
         }
-        ImGui::BeginDisabled(look.useSceneNameBoard);
-        ImGui::DragFloat(Label("Max Distance"), &look.nameMaxDistance, 0.1f, 0, 1000, "%.1f", ImGuiSliderFlags_AlwaysClamp);
-        ImGui::BeginDisabled(look.nameMaxDistance <= 0);
-        ImGui::DragFloat(Label("Fade Distance"), &look.nameFadeDistance, 0.1f, 0, 1000, "%.1f", ImGuiSliderFlags_AlwaysClamp);
-        ImGui::EndDisabled();
-        ImGui::TextWrapped("%s", Tr("A max distance of 0 always shows it. It fades over the given width before the max distance."));
-        ImGui::EndDisabled();
-        if (ImGui::ColorEdit3(Label("Color"), look.nameColor.data()))
+        const auto& styles = PreviewBoards().styles;
+        if (!styles.empty() && ImGui::BeginCombo(Label("Name board style"),
+            mPreviewStyle.empty() ? Tr("Automatic") : mPreviewStyle.c_str()))
         {
-            dirty = true;
+            if (ImGui::Selectable(Tr("Automatic"), mPreviewStyle.empty()))
+            {
+                mPreviewStyle.clear();
+                dirty = true;
+            }
+            for (const auto& [id, style] : styles)
+            {
+                if (ImGui::Selectable(id.c_str(), id == mPreviewStyle))
+                {
+                    mPreviewStyle = id;
+                    dirty = true;
+                }
+            }
+            ImGui::EndCombo();
         }
-        ImGui::Checkbox(Label("Black outline"), &look.nameOutline);
-        ImGui::Checkbox(Label("Show HP"), &look.showHpOnNameBoard);
-        ImGui::EndDisabled();
-        if (!look.font.empty() && c.name.empty())
+        if (!mHudWarning.empty())
         {
-            ImGui::TextWrapped("%s", Tr("Enter a name to show it."));
+            ImGui::TextWrapped("%s", mHudWarning.c_str());
         }
 
         ImGui::SeparatorText(Tr("Lock-on"));
@@ -176,6 +181,23 @@ public:
         return previewGlow && c.invulnerableDuringAttack ? Vector3(rgb[0], rgb[1], rgb[2]) : Vector3::Zero;
     }
 
+    const toy::kit::HudNameBoards& PreviewBoards() const
+    {
+        static const toy::kit::HudNameBoards empty;
+        return mPreviewId.empty() ? empty : mPreviewHuds.at(mPreviewId);
+    }
+
+    // 選択はプレビュー専用。編集中のキャラクターにも HUD 原本にも書き込まない。
+    toy::kit::HudNameBoards PlayBoards(const std::string& character) const
+    {
+        auto boards = PreviewBoards();
+        if (!mPreviewStyle.empty())
+        {
+            boards.characters[character] = mPreviewStyle;
+        }
+        return boards;
+    }
+
     void Update(const CharacterDesc& c, bool visible, const toy::kit::CharacterStatusRules& rules)
     {
         if (!visible || !panelVisible)
@@ -185,17 +207,23 @@ public:
         }
         panelVisible = false;
         const auto& look = c.appearance;
-        if (dirty)
+        const auto* style = mPreviewStyle.empty() ? PreviewBoards().Find(c.id) : &PreviewBoards().styles.at(mPreviewStyle);
+        if (dirty || mLastCharacter != c.id)
         {
+            mLastCharacter = c.id;
             warning.clear();
-            const auto [fontMount, fontRelative] = assets.SplitPath(look.font);
-            board->SetFont(look.font.empty() ? nullptr : assets.GetFont(fontMount, fontRelative, look.fontSize));
-            if (!look.font.empty() && !board->GetFont())
+            board->SetFont({});
+            if (style)
             {
-                warning = Tr("Cannot load the font. ");
+                const auto [mount, path] = assets.SplitPath(style->font);
+                board->SetFont(assets.GetFont(mount, path, style->fontSize));
+                if (!board->GetFont())
+                {
+                    warning = Tr("Cannot load the font. ");
+                }
+                board->SetColor(style->color);
+                board->SetBlackOutline(style->outline);
             }
-            const auto& rgb = look.nameColor;
-            board->SetColor(Vector3(rgb[0], rgb[1], rgb[2]));
             const auto& path = preview == 1 ? look.candidateTexture : look.lockedTexture;
             const auto [textureMount, textureRelative] = assets.SplitPath(path);
             marker->SetTexture(!preview || path.empty() ? nullptr : assets.GetTexture(textureMount, textureRelative));
@@ -207,14 +235,12 @@ public:
         }
         std::string text = c.name;
         auto status = rules.read ? rules.read(c.parameters) : std::nullopt;
-        if (!text.empty() && status && look.showHpOnNameBoard)
+        if (!text.empty() && status && style && style->showHp)
         {
             // 編集中は満タンの表示幅を確認する。Play 中は個体のネームボードを使う。
             status->hp = status->maxHp;
             text = toy::kit::ActorHud::NameText(c.name, status);
         }
-        board->SetDistanceFade(look.useSceneNameBoard ? 0.f : look.nameMaxDistance, look.nameFadeDistance);
-        board->SetBlackOutline(look.nameOutline);
         board->SetText(text);
         board->GetOwner()->SetPosition(Vector3(0, look.nameHeight, 0));
         board->SetVisible(visible && board->GetFont() && !text.empty());
@@ -241,7 +267,32 @@ private:
 
     void Scan()
     {
-        fonts = paths.AssetFiles(toy::kit::DefinitionPaths::Font, {".ttf", ".otf", ".ttc"});
+        mPreviewHuds.clear();
+        mHudWarning.clear();
+        const toy::kit::HudDocument document(paths, {});
+        for (const auto& id : document.AvailableHuds())
+        {
+            try
+            {
+                auto hud = toy::kit::LoadHudLayout(paths.Source(toy::kit::DefinitionPaths::HUD(id)));
+                if (!hud.nameBoards.styles.empty())
+                {
+                    mPreviewHuds.emplace(id, std::move(hud.nameBoards));
+                }
+            }
+            catch (const std::exception& error)
+            {
+                mHudWarning += id + " / " + error.what() + "\n";
+            }
+        }
+        if (!mPreviewHuds.contains(mPreviewId))
+        {
+            mPreviewId = mPreviewHuds.empty() ? "" : mPreviewHuds.begin()->first;
+        }
+        if (!PreviewBoards().styles.contains(mPreviewStyle))
+        {
+            mPreviewStyle.clear();
+        }
         sounds = paths.AssetFiles(toy::kit::DefinitionPaths::SE, {".wav"});
         images = paths.Files(toy::kit::DefinitionPaths::Textures, {".png", ".jpg", ".jpeg", ".bmp"});
         dirty = true;
@@ -290,7 +341,12 @@ private:
     bool previewFailed{};
     toy::TextBillboardComponent* board;
     toy::GroundConformSpriteComponent* marker;
-    std::vector<std::string> fonts, images, sounds;
+    std::map<std::string, toy::kit::HudNameBoards> mPreviewHuds;
+    std::string mPreviewId;
+    std::string mPreviewStyle;
+    std::string mLastCharacter;
+    std::string mHudWarning;
+    std::vector<std::string> images, sounds;
     int preview{};
     bool dirty{true};
     std::string warning;

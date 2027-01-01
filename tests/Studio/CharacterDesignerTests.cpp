@@ -55,7 +55,7 @@ void CharacterFileFormat()
     using namespace toy::kit::character;
     CharacterDesc c;
     c.stateGraph = "Idle";
-    CHECK(!c.combat && c.appearance.showHpOnNameBoard && !c.player);
+    CHECK(!c.combat && !c.player);
     CHECK(c.appearance.fitToGroundPlane);
     c.appearance.fitToGroundPlane = false;
     c.id = "Guide";
@@ -68,7 +68,7 @@ void CharacterFileFormat()
     const auto saved = nlohmann::json::parse(CharacterJson(c));
     CHECK(!saved.contains("combat"));
     const auto npc = ParseCharacter(saved.dump());
-    CHECK(!npc.combat.has_value() && npc.appearance.showHpOnNameBoard);
+    CHECK(!npc.combat.has_value());
     const auto body = MakeCharacterCreateInfo(npc);
     CHECK(!body.fitToGroundPlane);
     CHECK(body.toonRender && body.contourFactor == 1.001f);

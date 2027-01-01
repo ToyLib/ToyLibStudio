@@ -183,19 +183,11 @@ Json Encode(const CharacterDesc& c)
     }
     const auto& look = c.appearance;
     data["appearance"] = {
-        {"font", look.font}, {"candidateTexture", look.candidateTexture},
+        {"candidateTexture", look.candidateTexture},
         {"fitToGroundPlane", look.fitToGroundPlane},
         {"lockedTexture", look.lockedTexture}, {"rootBone", look.rootBone},
-        {"fontSize", look.fontSize}, {"nameColor", look.nameColor},
-        {"showHpOnNameBoard", look.showHpOnNameBoard},
-        {"useSceneNameBoard", look.useSceneNameBoard},
-        {"nameMaxDistance", look.nameMaxDistance}, {"nameFadeDistance", look.nameFadeDistance},
         {"nameHeight", look.nameHeight}, {"toon", look.toon}, {"contour", look.contour}
     };
-    if (look.nameOutline)
-    {
-        data["appearance"]["nameOutline"] = true;
-    }
     for (const auto& part : c.hurtboxes)
     {
         data["hurtboxes"].push_back({{"id", part.id}, {"bone", part.bone}, {"box", Box(part.box)},
@@ -523,9 +515,9 @@ void ReadVision(const Json& source, VisionDesc& vision)
 
 void ReadAppearance(const Json& source, AppearanceDesc& look)
 {
-    detail::CheckKeys(source, {"font", "candidateTexture", "lockedTexture", "fitToGroundPlane", "rootBone",
-                               "fontSize", "nameColor", "nameOutline", "invulnerableGlowColor", "showHpOnNameBoard", "nameHeight", "useSceneNameBoard",
-                               "nameMaxDistance", "nameFadeDistance", "toon", "contour", "lights"});
+    detail::CheckKeys(source, {"candidateTexture", "lockedTexture", "fitToGroundPlane", "rootBone",
+                               "invulnerableGlowColor", "nameHeight",
+                               "toon", "contour", "lights"});
     if (source.contains("lights"))
     {
         const auto& lights = source.at("lights");
@@ -539,29 +531,15 @@ void ReadAppearance(const Json& source, AppearanceDesc& look)
             look.lights.push_back({entry.value("bone", std::string{}), entry.at("light").get<LocalLightDesc>()});
         }
     }
-    look.font = source.value("font", look.font);
     look.candidateTexture = source.value("candidateTexture", look.candidateTexture);
     look.fitToGroundPlane = source.value("fitToGroundPlane", look.fitToGroundPlane);
     look.lockedTexture = source.value("lockedTexture", look.lockedTexture);
     look.rootBone = source.value("rootBone", look.rootBone);
-    if (source.contains("fontSize"))
-    {
-        look.fontSize = Number(source.at("fontSize"), std::numeric_limits<int>::min(), std::numeric_limits<int>::max());
-    }
     if (source.contains("invulnerableGlowColor"))
     {
         look.invulnerableGlowColor = ReadTriple(source.at("invulnerableGlowColor"), "appearance.invulnerableGlowColor");
     }
-    if (source.contains("nameColor"))
-    {
-        look.nameColor = ReadTriple(source.at("nameColor"), "appearance.nameColor");
-    }
-    look.nameOutline = source.value("nameOutline", look.nameOutline);
-    look.showHpOnNameBoard = source.value("showHpOnNameBoard", look.showHpOnNameBoard);
     look.nameHeight = source.value("nameHeight", look.nameHeight);
-    look.useSceneNameBoard = source.value("useSceneNameBoard", look.useSceneNameBoard);
-    look.nameMaxDistance = source.value("nameMaxDistance", look.nameMaxDistance);
-    look.nameFadeDistance = source.value("nameFadeDistance", look.nameFadeDistance);
     look.toon = source.value("toon", look.toon);
     look.contour = source.value("contour", look.contour);
 }

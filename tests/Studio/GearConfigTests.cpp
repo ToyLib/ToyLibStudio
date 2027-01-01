@@ -473,7 +473,6 @@ void StandardAssets()
           check.issues[0].find(hero) != std::string::npos);
     fs::rename(standard / "Models/Hero/temp.gltf", mesh);
     CHECK(paths.AssetFiles(game_entry::ProjectData::Font, {".ttf"}).size() == 2);
-    CHECK(character::ReadCharacterAsset(game_entry::ProjectData(game), game_entry::ProjectData::Character("Player")).appearance.font == font);
     CHECK(character::ReadCharacterAsset(game_entry::ProjectData(game), game_entry::ProjectData::Character("Player")).model == hero);
     CHECK(character::ReadCharacterAsset(game_entry::ProjectData(game), game_entry::ProjectData::Character("Player")).scale == 1.0f);
     const auto local = game / "KitGear/Art/Models/Hero/hero_f.gltf";

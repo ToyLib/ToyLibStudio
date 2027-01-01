@@ -39,20 +39,6 @@ public:
         dirty |= EditSettings(draft.desc, paths);
         dirty |= EditStaging(draft.desc);
         dirty |= EditPostEffect(draft.desc.postEffect, scene.GetPostEffect());
-        if (ImGui::CollapsingHeader(Label("Name board")))
-        {
-            auto& board = draft.desc.nameBoard;
-            bool changed = ImGui::DragFloat(Label("Max Distance"), &board.maxDistance, .1f, 0, 1000, "%.1f", ImGuiSliderFlags_AlwaysClamp);
-            ImGui::BeginDisabled(board.maxDistance <= 0);
-            changed |= ImGui::DragFloat(Label("Fade Distance"), &board.fadeDistance, .1f, 0, 1000, "%.1f", ImGuiSliderFlags_AlwaysClamp);
-            ImGui::EndDisabled();
-            if (changed)
-            {
-                dirty = true;
-            }
-            ImGui::TextWrapped("%s", Tr("0 max = always visible. Characters with custom distances are unaffected."));
-        }
-        scene.GetStage().ApplyNameBoardDistance(draft.desc.nameBoard);
         ImGui::SeparatorText(Tr("Play Area"));
         if (const auto& area = scene.GetStage().GetPlayArea())
         {
@@ -134,7 +120,6 @@ public:
 
     void Restore(IScene& scene, const SceneLayoutDesc& layout)
     {
-        scene.GetStage().ApplyNameBoardDistance(layout.nameBoard);
         if (previewPost)
         {
             scene.GetPostEffect().Preview(std::nullopt);

@@ -24,7 +24,6 @@ namespace toy::kit {
 
 void SceneStage::ApplyLayout(const SceneLayoutDesc& layout, const SceneTerrains& terrains)
 {
-    ApplyNameBoardDistance(layout.nameBoard);
     if (!mScene.mDefinitions.newLayout)
     {
         ApplyBackground(layout.background2D);
@@ -74,10 +73,6 @@ Actor* SceneStage::PlacePrimitive(const PrimitiveDesc& desc, const Vector3& posi
 void SceneStage::Release()
 {
     auto* app = mScene.GetApp();
-    if (app && app->GetNameBoardDistance() == &mNameBoard)
-    {
-        app->SetNameBoardDistance(nullptr);
-    }
     if (app && mHasGround)
     {
         app->GetPhysWorld()->Terrain().SetPolygons({});
@@ -88,12 +83,6 @@ void SceneStage::Release()
     mPlayArea.reset();
     mFollowPlayer = false;
     mPlayAreaBoundary.clear();
-}
-
-void SceneStage::ApplyNameBoardDistance(NameBoardDistance distance)
-{
-    mNameBoard = distance;
-    mScene.GetApp()->SetNameBoardDistance(&mNameBoard);
 }
 
 // 仮想解像度の変更やポーズ中のプレビューにも描画時に追従する。

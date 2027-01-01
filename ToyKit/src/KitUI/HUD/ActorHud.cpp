@@ -12,21 +12,49 @@ namespace {
 class NameBoardActor final : public Actor
 {
 public:
-    NameBoardActor(Application* app, Prefab& body, const NameBoardDesc& style)
+    NameBoardActor(Application* app, Prefab& body, const NameBoardDesc& anchor, std::string styleId)
         : Actor(app), mTarget(body.GetTargetHandle()), mOwner(body.GetActorHandle()),
-          mName(style.name), mHeight(style.height)
+          mName(anchor.name), mHeight(anchor.height), mStyleId(std::move(styleId))
     {
     }
 
-    void Observe(Prefab& body, bool showHp, ActorHud::Reader read)
+    void Apply(const HudNameBoards& boards, NameBoardDistance distance)
+    {
+        const auto* style = boards.Find(mDefinition);
+        if (!mStyleId.empty())
+        {
+            const auto it = boards.styles.find(mStyleId);
+            style = it == boards.styles.end() ? nullptr : &it->second;
+        }
+        auto* board = GetComponent<TextBillboardComponent>();
+        mEnabled = style != nullptr;
+        if (!style)
+        {
+            board->SetVisible(false);
+            board->SetFont({});
+            board->SetText({});
+            return;
+        }
+        auto* assets = GetApp()->GetAssetManager();
+        const auto [mount, path] = assets->SplitPath(style->font);
+        board->SetFont(assets->GetFont(mount, path, style->fontSize));
+        board->SetColor(style->color);
+        board->SetBlackOutline(style->outline);
+        board->SetDistanceFade(distance.maxDistance, distance.fadeDistance);
+        mShowHp = style->showHp;
+        board->SetText(ActorHud::NameText(mName, mShowHp ? mHp : std::nullopt));
+        Sync(mVisible);
+    }
+
+    void Observe(Prefab& body, ActorHud::Reader read)
     {
         const auto self = GetHandle();
         auto* character = dynamic_cast<Character*>(&body);
-        if (showHp && read)
+        if (read)
         {
             mRead = std::move(read);
         }
-        else if (showHp && character)
+        else if (character)
         {
             mStatus = character->OnStatusChanged().Subscribe([self](const auto& status)
             {
@@ -38,10 +66,11 @@ public:
         }
         if (!mRead)
         {
-            SetStatus(showHp && character ? character->GetStatus() : std::nullopt);
+            SetStatus(character ? character->GetStatus() : std::nullopt);
         }
         if (character)
         {
+            mDefinition = character->DefinitionId();
             mBodyVisible = character->IsVisible();
             mVisibility = character->OnVisibilityChanged().Subscribe([self](bool visible)
             {
@@ -71,12 +100,12 @@ public:
         {
             return false;
         }
-        GetComponent<TextBillboardComponent>()->SetVisible(visible && mBodyVisible &&
+        GetComponent<TextBillboardComponent>()->SetVisible(mEnabled && visible && mBodyVisible &&
             (body->IsActive() || body->GetLifecycleState() == LifecycleState::Dying));
         auto position = body->GetPosition();
         position.y += mHeight;
         SetPosition(position);
-        if (mRead)
+        if (mEnabled && mShowHp && mRead)
         {
             SetStatus(mRead());
         }
@@ -97,7 +126,10 @@ private:
         if (!mInitialized || mHp.has_value() != hp.has_value() ||
             (hp && (hp->hp != mHp->hp || hp->maxHp != mHp->maxHp)))
         {
-            GetComponent<TextBillboardComponent>()->SetText(ActorHud::NameText(mName, hp));
+            if (mEnabled && mShowHp)
+            {
+                GetComponent<TextBillboardComponent>()->SetText(ActorHud::NameText(mName, hp));
+            }
             mHp = hp;
             mInitialized = true;
         }
@@ -107,6 +139,9 @@ private:
     ActorHandle mOwner;
     std::string mName;
     float mHeight{};
+    std::string mStyleId, mDefinition;
+    bool mEnabled{};
+    bool mShowHp{};
     ActorHud::Reader mRead;
     bool mBodyVisible{true};
     bool mVisible{};
@@ -173,31 +208,52 @@ ActorHud::Id ActorHud::BindHealth(std::string slot, Reader read, HudBindings::Vi
     return id;
 }
 
-ActorHud::Id ActorHud::Track(Prefab& body, const NameBoardDesc& style, Reader read)
+ActorHud::Id ActorHud::Track(Prefab& body, const NameBoardDesc& anchor, Reader read, std::string styleId)
 {
     auto* owner = body.GetActorHandle().Resolve();
-    if (!owner || body.IsDespawned() || style.name.empty())
+    if (!owner || body.IsDespawned() || anchor.name.empty())
     {
         return {};
     }
     auto* app = owner->GetApp();
-    auto* assets = app->GetAssetManager();
-    const auto [mount, path] = assets->SplitPath(style.fontPath);
-    auto font = assets->GetFont(mount, path, style.fontSize);
     // 本体のスケールから独立したワールド座標で描画する。
-    auto* actor = app->GetActorManager()->Create<NameBoardActor>(body, style);
+    auto* actor = app->GetActorManager()->Create<NameBoardActor>(body, anchor, std::move(styleId));
     const auto id = ++mNext;
     mBoards.emplace(id, actor->GetHandle());
     mVisibility.emplace(id, true);
     auto* board = actor->CreateComponent<TextBillboardComponent>(101);
-    board->SetFont(font);
     board->SetScale(0.01f);
-    board->SetColor(style.color);
-    board->SetBlackOutline(style.outline);
-    board->SetDistanceFade(style.maxDistance, style.fadeDistance, style.useSceneDistance);
-    actor->Observe(body, style.showHp, std::move(read));
+    actor->Observe(body, std::move(read));
     actor->Sync(mVisible);
+    actor->Apply(mStyles, Distance());
     return id;
+}
+
+void ActorHud::SetNameBoards(const HudNameBoards& boards, const std::string& scene)
+{
+    boards.Validate();
+    mStyles = boards;
+    mDistance = boards.Distance(scene);
+    for (const auto& [id, handle] : mBoards)
+    {
+        if (auto* actor = static_cast<NameBoardActor*>(handle.Resolve()))
+        {
+            actor->Apply(mStyles, Distance());
+        }
+    }
+}
+
+void ActorHud::OverrideDistance(std::optional<NameBoardDistance> distance)
+{
+    mOverride = distance;
+    const auto value = Distance();
+    for (const auto& [id, handle] : mBoards)
+    {
+        if (auto* actor = handle.Resolve())
+        {
+            actor->GetComponent<TextBillboardComponent>()->SetDistanceFade(value.maxDistance, value.fadeDistance);
+        }
+    }
 }
 
 void ActorHud::Collect()
@@ -281,6 +337,9 @@ void ActorHud::Clear()
     {
         Remove(mVisibility.begin()->first);
     }
+    mStyles = {};
+    mDistance = {};
+    mOverride.reset();
     mVisible = true;
 }
 

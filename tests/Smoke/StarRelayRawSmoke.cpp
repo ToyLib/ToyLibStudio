@@ -4,7 +4,6 @@
 #include "../Common/TestSupport.h"
 #include "ToyLib.h"
 #include "Graphics/Sprite/TextSpriteComponent.h"
-#include "Graphics/Billboard/NameBoardDistance.h"
 #include "Render/RenderQueue.h"
 #include "Render/RenderBackendState.h"
 #include "Render/LightingManager.h"
@@ -16,7 +15,6 @@ static void CheckTextBillboard(Application& app)
     using namespace toy;
     auto* renderer = app.GetRenderer();
     const auto oldView = renderer->GetViewMatrix();
-    const auto* oldDistance = app.GetNameBoardDistance();
     auto* actor = app.GetActorManager()->Create<Actor>();
     actor->SetScale(2.f);
     auto* text = actor->CreateComponent<TextBillboardComponent>(101);
@@ -94,11 +92,9 @@ static void CheckTextBillboard(Application& app)
     text->SetFacing(BillboardFacing::ScreenAligned);
     CHECK(text->GetTexture() == texture && actor->GetRotation().w == 1.f);
 
-    NameBoardDistance distance{10, 4};
-    app.SetNameBoardDistance(&distance);
-    text->SetDistanceFade(0, 0, true);
+    text->SetDistanceFade(10, 4);
     CHECK(gather(Vector3{0, 0, 8}) == 1 && alpha() == .5f);
-    distance.maxDistance = 8;
+    text->SetDistanceFade(8, 4);
     CHECK(gather(Vector3{0, 0, 8}) == 0);
     text->SetText("");
     CHECK(gather(Vector3{0, 0, 2}) == 0);
@@ -143,7 +139,6 @@ static void CheckTextBillboard(Application& app)
     CHECK(gather(Vector3(0, 0, 2)) == 1 && alpha() == 1.f);
     lights->SetDirectionalLight(oldSun);
     lights->SetAmbientColor(oldAmbient);
-    app.SetNameBoardDistance(oldDistance);
     renderer->SetViewMatrix(oldView);
     actor->DestroyActor();
 }

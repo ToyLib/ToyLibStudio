@@ -185,7 +185,7 @@ void SceneCharacters::AttachEvents(IAgent& agent, CharacterRole type, const std:
     if (character)
     {
         character->mPlacementId = placementId;
-        if (type != CharacterRole::Player)
+        if (type != CharacterRole::Player && !dynamic_cast<CastActor*>(&agent))
         {
             mScene.ConfigureActorHud(*character, character->mDesc.nameBoard);
         }
@@ -531,7 +531,6 @@ void SceneCharacters::PlaceNPC(const SceneLayoutDesc& layout, const PlacementDes
         return;
     }
     auto desc = character::MakeNPCCreateInfo(data);
-    desc.nameBoard.name.clear();
     AddNPC(item, std::make_unique<CastActor>(app, desc, item.position));
 }
 

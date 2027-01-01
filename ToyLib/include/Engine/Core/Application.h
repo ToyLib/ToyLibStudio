@@ -56,8 +56,6 @@ public:
     class EnvironmentSystem* GetEnvironmentSystem() const { return mEnvironment.get(); }
     class TimeOfDaySystem* GetTimeOfDaySystem() const { return mTimeOfDaySys.get(); }
     class CameraManager*   GetCameraManager()   const { return mCameraManager.get(); }
-    void SetNameBoardDistance(const struct NameBoardDistance* distance) { mNameBoardDistance = distance; }
-    const NameBoardDistance* GetNameBoardDistance() const { return mNameBoardDistance; }
     // Initialize 前に一度だけ登録する。UI を使わないアプリでは nullptr。
     void InstallUI(std::unique_ptr<IApplicationUI> ui);
     IApplicationUI* GetApplicationUI() const { return mApplicationUI.get(); }
@@ -170,7 +168,6 @@ private:
     std::unique_ptr<class EnvironmentSystem> mEnvironment;
     std::unique_ptr<class TimeOfDaySystem> mTimeOfDaySys;
     std::unique_ptr<class CameraManager>   mCameraManager;
-    const NameBoardDistance* mNameBoardDistance{};
     // UIScreen を持つ UI と ActorManager の破棄が終わるまでスタックを保持する。
     std::unique_ptr<class UIStack>         mUIStack;
     std::unique_ptr<IApplicationUI> mApplicationUI;

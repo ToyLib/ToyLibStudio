@@ -28,19 +28,11 @@ struct CharacterStatusRules
     void (*initialize)(Character&){};
 };
 
-// シーンが選択する名札の既定値。名前が空なら登録しない。
+// 個体が提供する表示名と本体からの高さ。書式は HUD で管理する。
 struct NameBoardDesc
 {
     std::string name;
-    bool showHp{true};
-    std::string fontPath;
-    int fontSize{40};
     float height{4.0f};
-    bool useSceneDistance{true};
-    float maxDistance{};
-    float fadeDistance{};
-    Vector3 color{1.0f, 0.0f, 0.0f};
-    bool outline{};
 };
 
 //=============================================================================

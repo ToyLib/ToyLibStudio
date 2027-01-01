@@ -90,8 +90,6 @@
     "candidateTexture": "",
     "contour": 1.0,
     "fitToGroundPlane": true,
-    "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
-    "fontSize": 26,
     "lights": [
       {
         "bone": "sword",
@@ -118,19 +116,9 @@
       }
     ],
     "lockedTexture": "",
-    "nameColor": [
-      1.0,
-      1.0,
-      1.0
-    ],
-    "nameFadeDistance": 0.0,
     "nameHeight": 3.5,
-    "nameMaxDistance": 0.0,
-    "nameOutline": true,
     "rootBone": "",
-    "showHpOnNameBoard": false,
-    "toon": true,
-    "useSceneNameBoard": true
+    "toon": true
   },
   "body": {
     "offset": [

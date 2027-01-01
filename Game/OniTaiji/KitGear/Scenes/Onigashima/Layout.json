@@ -109,10 +109,6 @@
       "scale": 1.0
     }
   ],
-  "nameBoard": {
-    "fadeDistance": 5.0,
-    "maxDistance": 30.0
-  },
   "npcs": [
     {"type": "Magakage", "targetId": "Magakage", "position": [0, 0, 2.5], "onTop": true},
     {"type": "RasetsumaruSpirit", "targetId": "RasetsumaruSpirit", "position": [0, 0, -2], "onTop": true},

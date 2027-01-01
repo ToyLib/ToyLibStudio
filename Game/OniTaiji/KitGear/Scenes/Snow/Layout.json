@@ -68,10 +68,6 @@
       ]
     }
   ],
-  "nameBoard": {
-    "fadeDistance": 5.0,
-    "maxDistance": 30.0
-  },
   "npcs": [
     {"type": "HisuiCompanion", "targetId": "SnowGuardian", "position": [0, 0, -16], "onTop": true},
     {

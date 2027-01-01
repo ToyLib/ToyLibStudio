@@ -273,8 +273,6 @@ public:
 
     // 地形と Ground 属性の配置物のうち最上面を使う。未検出なら入力値を維持。
     bool SnapToTop(Vector3& position, const Vector3* source = nullptr) const;
-    void ApplyNameBoardDistance(NameBoardDistance distance)
-    { mStage.ApplyNameBoardDistance(distance); }
     bool ApplyStageBackground(const Background2DDesc& background)
     { return mStage.ApplyBackground(background); }
     const PreviewTarget* FindPreviewTarget(const Vector3& position) const

@@ -101,22 +101,14 @@ void SyncCharacterLights(Actor& actor, const std::vector<CharacterLightDesc>& li
 struct AppearanceDesc
 {
     bool operator==(const AppearanceDesc&) const = default;
-    std::string font;
     std::string candidateTexture;
     std::string lockedTexture;
     bool fitToGroundPlane{true};
     std::string rootBone;
     float nameHeight{4};
-    bool useSceneNameBoard{true};
-    float nameMaxDistance{}; // 0: 常時表示
-    float nameFadeDistance{}; // 最大距離の手前でフェードする幅
     bool toon{};
     float contour{1};
-    int fontSize{40};
     std::array<float, 3> invulnerableGlowColor{0, 0, 0};
-    std::array<float, 3> nameColor{1, 0, 0};
-    bool nameOutline{};
-    bool showHpOnNameBoard{true};
     std::vector<CharacterLightDesc> lights;
 };
 

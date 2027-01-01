@@ -130,7 +130,6 @@ void EndingScene::DefineWorld()
                     return nullptr;
                 }
                 auto desc = toy::kit::character::MakeNPCCreateInfo(data);
-                desc.nameBoard.name.clear();
                 if (welcome)
                 {
                     desc.idleClip = data.motions.custom.at("welcome");

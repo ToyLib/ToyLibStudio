@@ -366,5 +366,67 @@
     },
     {"id": "CommandBar", "type": "Panel", "layout": {"anchor": "BottomLeft", "offset": [20, -18], "size": [400, 148]}}
   ],
-  "version": 1
+  "version": 1,
+  "nameBoards": {
+    "defaultStyle": "Name",
+    "styles": {
+      "Name": {
+        "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
+        "fontSize": 26,
+        "color": [
+          1,
+          1,
+          1
+        ],
+        "outline": true,
+        "showHp": false
+      },
+      "Health": {
+        "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
+        "fontSize": 26,
+        "color": [
+          1,
+          1,
+          1
+        ],
+        "outline": true,
+        "showHp": true
+      }
+    },
+    "distance": [
+      30,
+      5
+    ],
+    "characters": {
+      "Bunny": "Health",
+      "Cactoro": "Health",
+      "Dino": "Health",
+      "FrostOni": "Health",
+      "GroveSpirit": "Health",
+      "Hisui": "Health",
+      "HisuiCompanion": "Health",
+      "Inumaru": "Health",
+      "InumaruCompanion": "Health",
+      "MagakageClone": "Health",
+      "Ninja": "Health",
+      "Noriko": "Health",
+      "Orc": "Health",
+      "PassOni": "Health",
+      "Sarukichi": "Health",
+      "SarukichiCompanion": "Health",
+      "ShadowBeast": "Health",
+      "ShadowOni": "Health",
+      "SnowApe": "Health"
+    },
+    "scenes": {
+      "River": [
+        0,
+        0
+      ],
+      "Coast": [
+        0,
+        0
+      ]
+    }
+  }
 }

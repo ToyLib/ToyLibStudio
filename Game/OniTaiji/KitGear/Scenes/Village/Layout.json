@@ -32,10 +32,6 @@
       "playArea": "Auto"
     }
   ],
-  "nameBoard": {
-    "fadeDistance": 5.0,
-    "maxDistance": 30.0
-  },
   "markers": [
     {"id": "SpringSky", "position": [-2, 21, 22]},
     {"id": "BlackPetals", "position": [-6.8, 0, 8.4]},

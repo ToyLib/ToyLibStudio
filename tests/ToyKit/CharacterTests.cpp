@@ -423,8 +423,8 @@ void CharacterAppearanceAndVision()
     c.model = "Guide.gltf";
     c.role = CharacterRole::NPC;
     CHECK(c.vision.fov == 60 && c.vision.distance == 15 && c.vision.nearDistance == 4 && !c.vision.requireLOS);
-    CHECK(c.appearance.fontSize == 40 && c.appearance.nameHeight == 4 && !c.appearance.toon);
-    c.appearance = AppearanceDesc{.nameHeight = 3.5f, .toon = true, .fontSize = 32};
+    CHECK(c.appearance.nameHeight == 4 && !c.appearance.toon);
+    c.appearance = AppearanceDesc{.nameHeight = 3.5f, .toon = true};
     c.appearance.lights = {{.bone = "hand_R", .light = {.name = "Torch"}},
                            {.light = {.name = "Beam", .type = LocalLightType::Spot}}};
     c.vision = VisionDesc{.fov = 90, .distance = 40, .nearDistance = 20, .requireLOS = true};
@@ -438,7 +438,7 @@ void CharacterAppearanceAndVision()
         CHECK(body.visionFovDeg == 90 && body.visionMaxDist == 40);
         CHECK(body.visionNearDist == 20 && body.visionRequireLOS);
         CHECK(body.lights == c.appearance.lights);
-        CHECK(body.nameBoard.height == 3.5f && body.toonRender && body.nameBoard.fontSize == 32);
+        CHECK(body.nameBoard.height == 3.5f && body.toonRender);
     }
 }
 
@@ -461,11 +461,9 @@ void CharacterBodyDefaults()
     CHECK(raw.visionNearDist == c.vision.nearDistance && raw.visionRequireLOS == c.vision.requireLOS);
 
     input["yaw"] = c.yaw = 0;
-    input["appearance"] = {{"fitToGroundPlane", false}, {"showHpOnNameBoard", false},
-                           {"nameHeight", 0}, {"nameOutline", true}, {"contour", .9f}};
+    input["appearance"] = {{"fitToGroundPlane", false},
+                           {"nameHeight", 0}, {"contour", .9f}};
     c.appearance.fitToGroundPlane = false;
-    c.appearance.nameOutline = true;
-    c.appearance.showHpOnNameBoard = false;
     c.appearance.nameHeight = 0;
     c.appearance.contour = .9f;
     input["vision"] = {{"nearDistance", 0}, {"requireLOS", true}};
@@ -475,11 +473,11 @@ void CharacterBodyDefaults()
     input["body"] = {{"scale", c.body.scale}};
     const auto loaded = ParseCharacter(input.dump());
     CHECK(CharacterJson(loaded) == CharacterJson(c));
-    CHECK(ParseCharacter(CharacterJson(loaded)).appearance.nameOutline);
+    CHECK(ParseCharacter(CharacterJson(loaded)).appearance.nameHeight == 0);
     for (const auto& info : {MakeNPCCreateInfo(c), MakeNPCCreateInfo(loaded)})
     {
         CHECK(info.yawOffsetDeg == 0 && info.scale == 1 && info.nameBoard.height == 0);
-        CHECK(info.nameBoard.outline && !info.fitToGroundPlane && !info.nameBoard.showHp && info.contourFactor == .9f);
+        CHECK(!info.fitToGroundPlane && info.contourFactor == .9f);
         CHECK(info.visionFovDeg == 60 && info.visionMaxDist == 15 && info.visionNearDist == 0 && info.visionRequireLOS);
         CHECK(info.colliderScale.x == .5f && info.colliderScale.z == .25f && info.colliderOffset.y == 0);
     }
@@ -579,17 +577,12 @@ void CharacterBodyValidation()
     reject([](auto& c, auto& j) { j["vision"]["fov"] = c.vision.fov = 181; });
     reject([](auto& c, auto& j) { j["vision"]["distance"] = c.vision.distance = 0; });
     reject([](auto& c, auto& j) { j["vision"]["nearDistance"] = c.vision.nearDistance = -1; });
-    reject([](auto& c, auto& j) { j["appearance"]["fontSize"] = c.appearance.fontSize = 257; });
     reject([](auto& c, auto& j) {
         c.appearance.invulnerableGlowColor[0] = 1.1f;
         j["appearance"]["invulnerableGlowColor"] = c.appearance.invulnerableGlowColor;
     });
-    reject([](auto& c, auto& j) { j["appearance"]["nameColor"][0] = c.appearance.nameColor[0] = 2; });
     reject([](auto& c, auto& j) { j["appearance"]["nameHeight"] = c.appearance.nameHeight = -6; });
-    reject([](auto& c, auto& j) { j["appearance"]["nameMaxDistance"] = c.appearance.nameMaxDistance = -1; });
-    reject([](auto& c, auto& j) { j["appearance"]["nameFadeDistance"] = c.appearance.nameFadeDistance = 1001; });
     reject([](auto& c, auto& j) { j["appearance"]["contour"] = c.appearance.contour = 1.3f; });
-    reject([](auto& c, auto& j) { j["appearance"]["font"] = c.appearance.font = "../font.ttf"; });
     reject([](auto& c, auto& j) { j["appearance"]["lockedTexture"] = c.appearance.lockedTexture = "/lock.png"; });
     valid.vision.distance = std::numeric_limits<float>::quiet_NaN();
     CHECK(!reason([&] { MakeNPCCreateInfo(valid); }).empty());

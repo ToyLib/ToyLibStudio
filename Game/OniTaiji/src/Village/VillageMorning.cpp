@@ -76,7 +76,7 @@ void VillageScene::UpdateMorning(float dt)
                 ally->Despawn();
             }
         }
-        ApplyNameBoardDistance({.maxDistance = 1.f});
+        GetActorHud().OverrideDistance(toy::NameBoardDistance{.maxDistance = 1.f});
         for (auto* body : {mPlayer, dog, bird, monkey})
         {
             if (body)
@@ -262,7 +262,7 @@ void VillageScene::UpdatePeachHome(float dt, bool restoring)
             return;
         }
         HideStatus();
-        ApplyNameBoardDistance({.maxDistance = 1.f});
+        GetActorHud().OverrideDistance(toy::NameBoardDistance{.maxDistance = 1.f});
         grandfather->SetPosition(stop + Vector3(-1.05f, 0, 1.85f));
         grandmother->SetPosition(stop + Vector3(1.05f, 0, 2.25f));
         peach->GetComponent<toy::MeshComponent>()->SetVisible(true);

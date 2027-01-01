@@ -140,5 +140,25 @@
       "widget": {"shadow": {"enabled": true, "opacity": 0.8, "offset": [2, 2]}}
     }
   ],
-  "version": 1
+  "version": 1,
+  "nameBoards": {
+    "defaultStyle": "Name",
+    "styles": {
+      "Name": {
+        "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
+        "fontSize": 40,
+        "color": [
+          1,
+          0,
+          0
+        ],
+        "outline": false,
+        "showHp": false
+      }
+    },
+    "distance": [
+      30,
+      5
+    ]
+  }
 }

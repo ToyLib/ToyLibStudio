@@ -22,21 +22,10 @@
     "candidateTexture": "",
     "contour": 1.0,
     "fitToGroundPlane": true,
-    "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
-    "fontSize": 40,
     "lockedTexture": "",
-    "nameColor": [
-      1.0,
-      0.0,
-      0.0
-    ],
-    "nameFadeDistance": 0.0,
     "nameHeight": 4.0,
-    "nameMaxDistance": 0.0,
     "rootBone": "",
-    "showHpOnNameBoard": false,
-    "toon": false,
-    "useSceneNameBoard": true
+    "toon": false
   },
   "body": {
     "offset": [

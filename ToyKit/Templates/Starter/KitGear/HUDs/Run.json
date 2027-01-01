@@ -26,5 +26,36 @@
         ]
       }
     }
-  ]
+  ],
+  "nameBoards": {
+    "defaultStyle": "Name",
+    "styles": {
+      "Name": {
+        "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
+        "fontSize": 40,
+        "color": [
+          1,
+          0,
+          0
+        ],
+        "outline": false,
+        "showHp": false
+      },
+      "Companion": {
+        "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
+        "fontSize": 40,
+        "color": [
+          0.25,
+          0.75,
+          1
+        ],
+        "outline": false,
+        "showHp": false
+      }
+    },
+    "distance": [
+      30,
+      5
+    ]
+  }
 }
