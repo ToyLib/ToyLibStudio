@@ -169,6 +169,23 @@ ctx -- receiver
             CHECK(spec.ParameterIssue({{"shotNear", 12}, {"shotFar", 10}}));
         }
     }
+    // 実際に複数の Melee を持つ猿吉で、State 別の割り当てと保存を確認する。
+    {
+        const auto& actor = oni.characters.at("Sarukichi");
+        const auto resolver = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), actor);
+        const auto& registry = resolver.registry;
+        rt::StateGraph graph{actor.stateGraph, "A", {
+            {"A", "ToyKit.Preset.StrafeAndAttack", {}, {}, "Lua"},
+            {"B", "ToyKit.Preset.StrafeAndAttack", {}, {}, "C++"}}, {}};
+        graph.states[0].actionBindings["attack"] = "OniTaiji.SpinSweep";
+        graph.states[1].actionBindings["attack"] = "OniTaiji.TripleThrust";
+        const auto saved = rt::ParseDefinition(rt::DefinitionJson(graph), graph.id);
+        ValidateCharacterGraph(registry, actor, saved);
+        const auto users = registry.CollectActionUsers(saved);
+        CHECK(users.at("OniTaiji.SpinSweep") == std::vector<std::string>{"A"});
+        CHECK(users.at("OniTaiji.TripleThrust") == std::vector<std::string>{"B"});
+        CHECK(!users.contains("ToyKit.Melee"));
+    }
     const auto& ninja = oni.characters.at("Ninja");
     auto kitResolver = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), ninja);
     auto& kit = kitResolver.registry;

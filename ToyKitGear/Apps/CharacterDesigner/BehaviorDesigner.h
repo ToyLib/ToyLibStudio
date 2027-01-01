@@ -663,6 +663,77 @@ class BehaviorDesigner
         Parameters(it->second);
     }
 
+    static void ActionBindings(const rt::CharacterRegistry& registry, const rt::CharacterRegistry::BehaviorSpec& spec,
+                               CharacterRole role, toy::kit::character::StateDefinition& row)
+    {
+        if (spec.actionSlots.empty() && row.actionBindings.empty())
+        {
+            return;
+        }
+        if (!ImGui::CollapsingHeader(Label("Action bindings"), ImGuiTreeNodeFlags_DefaultOpen))
+        {
+            return;
+        }
+        ImGui::PushID("ActionBindings");
+        for (const auto& [name, slot] : spec.actionSlots)
+        {
+            ImGui::PushID(name.c_str());
+            const auto it = row.actionBindings.find(name);
+            const bool overridden = it != row.actionBindings.end();
+            const auto value = overridden ? it->second : slot.defaultId;
+            const auto accepts = [&](const rt::ActionSpec& action)
+            {
+                return action.preset == slot.preset && (!action.playerOnly || role == CharacterRole::Player);
+            };
+            ImGui::Text("%s  (%s)", slot.label.c_str(), name.c_str());
+            ImGui::SetNextItemWidth(-ImGui::GetFontSize() * 8);
+            if (ImGui::BeginCombo("##Action", value.empty() ? Tr("None") : value.c_str()))
+            {
+                if (!slot.required && ImGui::Selectable(Tr("None"), value.empty()))
+                {
+                    row.actionBindings[name].clear();
+                }
+                for (const auto& [id, action] : registry.actions)
+                {
+                    if (accepts(action) && ImGui::Selectable(id.c_str(), id == value))
+                    {
+                        if (id == slot.defaultId)
+                        {
+                            row.actionBindings.erase(name);
+                        }
+                        else
+                        {
+                            row.actionBindings[name] = id;
+                        }
+                    }
+                }
+                ImGui::EndCombo();
+            }
+            ImGui::SameLine();
+            if (overridden)
+            {
+                if (ImGui::SmallButton(Label("Reset")))
+                {
+                    row.actionBindings.erase(name);
+                }
+            }
+            else
+            {
+                ImGui::TextDisabled("%s", Tr("Default"));
+            }
+            if (!value.empty() && (!registry.actions.contains(value) || !accepts(registry.actions.at(value))))
+            {
+                ErrorText(Tr("Unavailable action") + std::string("  ") + value);
+            }
+            ImGui::PopID();
+        }
+        if (!row.actionBindings.empty() && ImGui::SmallButton(Label("Reset All")))
+        {
+            row.actionBindings.clear();
+        }
+        ImGui::PopID();
+    }
+
     // 選択状態に割り当てた実装を調べ、その振る舞いで利用できる引数やアクションを編集する。
     void Inspector(const Project& project, const rt::CharacterResolver& resolver, const CharacterDesc& actor)
     {
@@ -755,6 +826,10 @@ class BehaviorDesigner
                             continue;
                         }
                     }
+                    if (row.behavior != next)
+                    {
+                        row.actionBindings.clear();
+                    }
                     row.behavior = next;
                     row.implementation = kind == Kind::Native || (spec.preset && spec.script.empty()) ? "C++" : "Lua";
                     if (row.parameterSchema.empty() && (current == registry.behaviors.end() ||
@@ -820,6 +895,7 @@ class BehaviorDesigner
             }
             BehaviorTip(Tr("Switch implementation language while keeping parameters and actions."));
         }
+        ActionBindings(registry, spec, actor.role, row);
         if (spec.preset && !spec.script.empty() && ImGui::CollapsingHeader(Label("Preset options")))
         {
             if (copyName.empty() && ValidId(actor.id))
@@ -1000,6 +1076,7 @@ class BehaviorDesigner
                 return;
             }
             auto& row = draft.states[selected];
+            row.actionBindings.clear();
             row.behavior = id;
             row.implementation = "Lua";
             if (row.parameterSchema.empty())
@@ -1095,7 +1172,30 @@ class BehaviorDesigner
         ImGui::TextUnformatted(Tr("ctx:request(id [, input]) -> result, handle (ongoing only)"));
         ImGui::TextUnformatted("ctx:status(handle) -> status, elapsed, reason   ctx:cancel(handle) -> bool");
         ImGui::InputText(Label("Search"), &filter);
-        auto current = registry.behaviors.find(draft.states[selected].behavior);
+        const auto& selectedRow = draft.states[selected];
+        auto current = registry.behaviors.find(selectedRow.behavior);
+        std::vector<std::string> used;
+        if (current != registry.behaviors.end())
+        {
+            for (const auto& [slot, definition] : current->second.actionSlots)
+            {
+                const auto call = "ctx:requestSlot(\"" + slot + "\")";
+                if (ImGui::SmallButton(call.c_str()))
+                {
+                    ImGui::SetClipboardText(call.c_str());
+                }
+                ImGui::SameLine();
+                ImGui::TextDisabled("%s", definition.label.c_str());
+            }
+            try
+            {
+                used = current->second.ResolveActions(selectedRow.actionBindings).ids;
+            }
+            catch (const std::invalid_argument& error)
+            {
+                ErrorText(error.what());
+            }
+        }
         for (const auto& [id, action] : registry.actions)
         {
             if (id.find(filter) == std::string::npos && action.description.find(filter) == std::string::npos)
@@ -1103,8 +1203,7 @@ class BehaviorDesigner
                 continue;
             }
             const bool restricted = action.playerOnly && actor.role != CharacterRole::Player;
-            const bool declared = current != registry.behaviors.end() &&
-                std::ranges::find(current->second.requiredActions, id) != current->second.requiredActions.end();
+            const bool declared = std::ranges::find(used, id) != used.end();
             ImGui::PushID(id.c_str());
             ImGui::SeparatorText(id.c_str());
             ImGui::Text("%s   %s   %s", action.description.c_str(), restricted ? Tr("Player only") : "",

@@ -744,7 +744,7 @@ void ExplicitDefinitionPaths()
     fs::create_directories(shared / "Logic/Presets");
     std::ofstream(shared / "Art/Models/Dog.glb") << "mesh";
     std::ofstream(shared / "Logic/Presets/Probe.json")
-        << R"({"version":1,"id":"ToyKit.Preset.Probe","requiredActions":[]})";
+        << R"({"version":1,"id":"ToyKit.Preset.Probe","actionSlots":{}})";
     std::ofstream(shared / "Logic/Presets/Probe.lua") << "return {}";
     auto cache = std::make_shared<runtime::CharacterDefinitions>();
     CHECK(!runtime::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(assets), {}, cache).registry.behaviors.contains("ToyKit.Preset.Probe"));

@@ -1498,6 +1498,8 @@
 {"State parameters", "状態パラメーター"},
 {"Behavior", "振る舞い"},
 {"Implementation", "実装"},
+{"Action bindings", "アクション割り当て"},
+{"Unavailable action", "使用できないアクション"},
 {"Preset options", "プリセット設定"},
 {"Lua name", "Lua 名"},
 {"Convert to Lua", "Lua に変換"},

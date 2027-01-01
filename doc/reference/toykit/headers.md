@@ -64,10 +64,11 @@
 | [`KitCharacter/Asset/CharacterAsset.h`](../../../ToyKit/include/KitCharacter/Asset/CharacterAsset.h) | `PreparedBehavior`, `PreparedBehaviors`, `CharacterTemplate`, `CharacterAsset` | 直接 |
 | [`KitCharacter/Asset/CharacterResolver.h`](../../../ToyKit/include/KitCharacter/Asset/CharacterResolver.h) | `CharacterDefinitions`, `ResolvedBehaviorScript`, `CharacterResolver` | 個別 |
 | [`KitCharacter/Behavior/BehaviorContextAPI.h`](../../../ToyKit/include/KitCharacter/Behavior/BehaviorContextAPI.h) | `BehaviorContextMethod` | 個別 |
-| [`KitCharacter/Behavior/BehaviorData.h`](../../../ToyKit/include/KitCharacter/Behavior/BehaviorData.h) | `FleeSettings`, `CompanionDesc`, `BehaviorArgs`, `StateDefinition`, `AgentSettings`, `ExitStageDesc`, `StateTuning`, `BehaviorParameter` | 個別 |
+| [`KitCharacter/Behavior/BehaviorData.h`](../../../ToyKit/include/KitCharacter/Behavior/BehaviorData.h) | `FleeSettings`, `CompanionDesc`, `BehaviorArgs`, `ActionBindings`, `StateDefinition`, `AgentSettings`, `ExitStageDesc`, `StateTuning`, `BehaviorParameter` | 個別 |
 | [`KitCharacter/Behavior/BehaviorJson.h`](../../../ToyKit/include/KitCharacter/Behavior/BehaviorJson.h) | — | 個別 |
 | [`KitCharacter/Behavior/CharacterBehavior.h`](../../../ToyKit/include/KitCharacter/Behavior/CharacterBehavior.h) | `Transition`, `Phase`, `CharacterStateMachine`, `EventInbox`, `Observation`, `Condition`, `Rule`, `RuleBasedAgent`, `ActionResult`, `WalkOffset`, `LightSwitch`, `MotionRequest`, `MoveToRequest`, `DodgeRequest`, `OrbitRequest`, `WaitRequest`, `GuardRequest`, `ActionRequest`, `ActionHandler`, `ActionHandle`, `ActionStatus`, `ActionRun`, `ActionInstance`, `ActionPolicy`, `ActionArgument`, `ActionSource`, `ActionSpec`, `ActionController`, `ActionReceipt`, `BehaviorContext`, `Behavior` | 個別 |
 | [`KitCharacter/Behavior/CombatSettings.h`](../../../ToyKit/include/KitCharacter/Behavior/CombatSettings.h) | `CombatStyle`, `CombatPersonality`, `TargetingDesc` | 直接 |
+| [`KitCharacter/Behavior/LuaActions.h`](../../../ToyKit/include/KitCharacter/Behavior/LuaActions.h) | `ActionLiteral`, `ActionUsage` | 個別 |
 | [`KitCharacter/Behavior/PatrolRoute.h`](../../../ToyKit/include/KitCharacter/Behavior/PatrolRoute.h) | `PatrolRoute` | 直接 |
 | [`KitCharacter/Behavior/StateGraph.h`](../../../ToyKit/include/KitCharacter/Behavior/StateGraph.h) | `Operation`, `TransitionTrigger`, `StateGraph` | 個別 |
 | [`KitCharacter/Behavior/StateGraphJson.h`](../../../ToyKit/include/KitCharacter/Behavior/StateGraphJson.h) | — | 直接 |
@@ -345,7 +346,6 @@
 | [`KitStudio/EventCatalog.h`](../../../ToyKit/include/KitStudio/EventCatalog.h) | `CatalogReference`, `EventCatalog` | 個別 |
 | [`KitStudio/HudDocument.h`](../../../ToyKit/include/KitStudio/HudDocument.h) | `HudDocument` | 個別 |
 | [`KitStudio/ItemDocument.h`](../../../ToyKit/include/KitStudio/ItemDocument.h) | `ItemDocument` | 個別 |
-| [`KitCharacter/Behavior/LuaActions.h`](../../../ToyKit/include/KitCharacter/Behavior/LuaActions.h) | `ActionLiteral`, `ActionUsage` | 個別 |
 | [`KitStudio/MenuDocument.h`](../../../ToyKit/include/KitStudio/MenuDocument.h) | `MenuDocument` | 個別 |
 | [`KitStudio/ProjectileDocument.h`](../../../ToyKit/include/KitStudio/ProjectileDocument.h) | `ProjectileDocument` | 個別 |
 | [`KitStudio/StandardAssets.h`](../../../ToyKit/include/KitStudio/StandardAssets.h) | `CopyError`, `AssetGroup` | 個別 |

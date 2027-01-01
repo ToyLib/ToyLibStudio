@@ -160,7 +160,7 @@ void BehaviorDraft::Save(const DefinitionPaths& paths, const EventRegistry& even
     for (const auto& [id, text] : originals)
     {
         const auto& spec = registry.behaviors.at(id);
-        if (spec.requiredActions != originalActions.at(id))
+        if (spec.requiredActions != originalActions.at(id) || spec.actionSlots != scripts.at(id).actionSlots)
         {
             throw std::runtime_error("Action declaration changed externally: " + id);
         }
