@@ -229,6 +229,28 @@ void PlayerValidation()
             melee.approach = toy::kit::MeleeApproach{1.25f, 1.f, .5f};
             const auto savedMelee = CharacterJson(enemy);
             CHECK(ParseCharacter(savedMelee).actions == enemy.actions);
+            auto attacker = enemy;
+            attacker.actions.emplace_back(toy::kit::AreaAttackDesc{"Test.Area", "swing"});
+            auto invalidArea = nlohmann::json::parse(CharacterJson(attacker));
+            invalidArea["actionDefinitions"][1]["settings"]["activation"] =
+                attacker.FindAction<toy::kit::AreaAttackDesc>()->activation = 1.f;
+            reject(attacker, invalidArea);
+            auto support = enemy;
+            support.role = CharacterRole::Companion;
+            support.actions.emplace_back(toy::kit::CombatHealDesc{"Test.Aid", "swing"});
+            auto invalidHeal = nlohmann::json::parse(CharacterJson(support));
+            invalidHeal["actionDefinitions"][1]["settings"]["resource"] =
+                support.FindAction<toy::kit::CombatHealDesc>()->resource = "Unknown";
+            reject(support, invalidHeal);
+            auto player = c;
+            player.role = CharacterRole::Player;
+            player.actions.emplace_back(toy::kit::ApplyEffectDesc{"Test.Pulse", "Test.Magnet", "磁石"});
+            const auto encodedEffect = CharacterJson(player);
+            CHECK(ParseCharacter(encodedEffect).actions == player.actions);
+            auto invalidEffect = nlohmann::json::parse(encodedEffect);
+            invalidEffect["actionDefinitions"][0]["settings"]["effect"] =
+                player.FindAction<toy::kit::ApplyEffectDesc>()->effect = "";
+            reject(player, invalidEffect);
             auto performer = enemy;
             performer.actions.emplace_back(toy::kit::PresetActionDesc{"Test.Dynamic", "PlayMotion"});
             performer.actions.emplace_back(toy::kit::PlayMotionDesc{

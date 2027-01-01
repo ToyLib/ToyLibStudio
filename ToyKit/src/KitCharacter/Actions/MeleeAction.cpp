@@ -186,7 +186,7 @@ ActionSpec MakeAreaAttack(const CharacterDesc& data, const AreaAttackDesc& area)
 {
     const int clip = character::ResolveMotionClips(data).at(area.motion);
     const AttackSpec attack{clip, data.ResolveMotions().idle, {area.activation, 1.f, 0.f, 0.f, 1.f, false},
-                            false, AnimFlags::None, area.atTarget};
+                            false, AnimFlags::None, area.atTarget, false, {}, true};
     ActionSpec spec{area.id, area.description.empty() ? "範囲攻撃" : area.description, {}};
     spec.source = ActionSource::Character;
     spec.preset = "AreaAttack";

@@ -46,6 +46,8 @@ struct AttackSpec
     bool useContextTarget{};
     bool useStateApproach{};
     std::optional<int> battleIdle{};
+    // 発動区間全体を一更新で通過する場合も自然終了時に一度だけ発動する。
+    bool activateOnCompletion{};
 
     int ReturnClip(bool locked) const
     {
@@ -68,7 +70,8 @@ public:
         {
             return false;
         }
-        const auto* target = attack.useContextTarget && request.target ? request.target->GetBodyCollider() : nullptr;
+        const auto* subject = attack.useContextTarget ? ContextTarget(request) : nullptr;
+        const auto* target = subject ? subject->GetBodyCollider() : nullptr;
         if (attack.useContextTarget && !target)
         {
             return false;
@@ -97,7 +100,11 @@ public:
     }
     ActionStatus Update(Character& body, float) final
     {
-        if (pending)
+        const auto* player = body.MotionPlayer();
+        const bool finished = attack.activateOnCompletion && activation && !body.IsAttacking() &&
+            !body.IsDefeated() && player && (player->IsFinished() ||
+                (player->IsLooping() && player->CurrentClip() == attack.ReturnClip(body.IsTargetLocked())));
+        if (pending || finished)
         {
             activation.reset();
             pending = false;
@@ -121,6 +128,7 @@ public:
     }
 protected:
     void SetAttack(AttackSpec spec) { attack = spec; }
+    virtual const Prefab* ContextTarget(const ActionRequest& request) const { return request.target; }
     virtual bool Begin(Character& body, const ColliderComponent* target)
     {
         return body.PlayAttack(attack.clip, attack.ReturnClip(body.IsTargetLocked()), attack.timing, attack.flags, target);

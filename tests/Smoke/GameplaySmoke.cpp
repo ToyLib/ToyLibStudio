@@ -78,6 +78,11 @@ void CheckCombatHeal(toy::Application& app)
     namespace rt = toy::kit::runtime;
     using namespace toy::kit::character;
     auto data = ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json");
+    toy::Actor floor(&app);
+    auto* ground = floor.CreateComponent<toy::ColliderComponent>();
+    ground->SetFlags(toy::C_GROUND);
+    ground->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-8, -1, -8), Vector3(8, 0, 8));
+    floor.ComputeWorldTransform();
     CombatHealDesc heal{"Test.Ally", "cast"};
     heal.resource = "MP";
     heal.cost = 8;
@@ -120,6 +125,35 @@ void CheckCombatHeal(toy::Application& app)
     body.SetInt("hp", 40);
     run("Test.AreaHeal");
     CHECK(body.GetStatus()->hp == 50 && friendBody.GetStatus()->hp == 70 && pool->pool.Value() == 84);
+    auto companion = ReadCharacter("Game/OniTaiji/KitGear/Characters/SarukichiCompanion.json");
+    companion.resources["MP"] = {20.f, 0.f};
+    heal.target = CombatHealDesc::Target::Ally;
+    heal.id = "Test.Support";
+    heal.motion = "attack";
+    companion.actions.emplace_back(heal);
+    CHECK(ParseCharacter(CharacterJson(companion)).actions == companion.actions);
+    auto support = ResolveCharacterTemplate(rt::CharacterResolver::ForProject(paths, companion), companion);
+    rt::CharacterRuntime helper(&app, support.Instantiate(), {}, &body);
+    auto& medic = helper.GetBody();
+    medic.SetPosition(body.GetPosition() + Vector3(1, 0, 0));
+    rt::CharacterRegistry helperActions;
+    helperActions.Standard(companion);
+    rt::ActionController supportController;
+    supportController.actions = helperActions.actions;
+    rt::BehaviorContext request{medic, {}, supportController};
+    request.leader = body.GetTargetHandle();
+    request.allowed = {heal.id};
+    request.owner = "Support";
+    CHECK(request.Request(heal.id).handle);
+    for (int i = 0; i < 120 && !supportController.Active().empty(); ++i)
+    {
+        app.GetActorManager()->Update(.05f, false);
+        supportController.Update(medic, .05f);
+    }
+    const auto mp = medic.Resource("MP").lock();
+    CHECK(mp);
+    CHECK(mp->pool.Value() == 12);
+    CHECK(body.GetStatus()->hp == 60);
 }
 
 void CheckAreaAttack(toy::Application& app)
@@ -489,6 +523,23 @@ void CheckMoveTo(toy::Application& app)
         Character goal(&app, MakeNPCCreateInfo(data));
         goal.SetPosition(Vector3(3, 0, 0));
         ctx.target = goal.GetTargetHandle();
+        auto script = rt::MakeLuaStateBehavior({}, "Timed", std::make_shared<const std::string>(R"lua(
+            return {onEnter=function(self,ctx)
+                local _, wait = ctx:request("ToyKit.Wait", {duration=0})
+                local _, orbit = ctx:request("ToyKit.Orbit", {duration=.02, speed=1, side=-1, reverse=false})
+                assert(wait and orbit)
+            end, onExit=function(self,ctx)
+                local _, move = ctx:request("ToyKit.MoveToTarget", {speed=3, stopDistance=1, timeout=2})
+                assert(move and ctx:cancel(move))
+            end}
+        )lua"));
+        CHECK(script->PrepareEnter().empty());
+        script->Lifecycle(ctx, rt::Phase::Enter);
+        CHECK(script->Diagnostic().empty() && controller.Active().size() == 2);
+        controller.Update(npc, .05f);
+        CHECK(controller.Active().empty());
+        script->Lifecycle(ctx, rt::Phase::Exit);
+        CHECK(script->Diagnostic().empty() && controller.Active().empty());
         const auto orbit = ctx.Request("ToyKit.Orbit");
         CHECK(orbit.handle);
         controller.Update(npc, .05f);

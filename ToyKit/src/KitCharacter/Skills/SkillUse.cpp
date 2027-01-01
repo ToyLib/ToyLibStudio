@@ -146,6 +146,13 @@ private:
         return applied;
     }
 
+    const Prefab* ContextTarget(const ActionRequest& request) const override
+    {
+        // 仲間の戦闘対象は敵のため、味方を指定していない時はリーダーを回復する。
+        const auto* selected = dynamic_cast<const Character*>(request.target);
+        return selected && selected->IsPlayerTeamBody() ? request.target : request.leader;
+    }
+
     bool Begin(Character& body, const ColliderComponent* target) override
     {
         if (target)
@@ -191,7 +198,7 @@ ActionSpec MakeCombatHeal(const CharacterDesc& data, const CombatHealDesc& heal)
 {
     const int clip = character::ResolveMotionClips(data).at(heal.motion);
     const AttackSpec attack{clip, data.ResolveMotions().idle, {heal.activation, 1.f, 0.f, 0.f, 1.f, false},
-                            false, AnimFlags::None, heal.target == CombatHealDesc::Target::Ally};
+                            false, AnimFlags::None, heal.target == CombatHealDesc::Target::Ally, false, {}, true};
     ActionSpec spec{heal.id, heal.description.empty() ? "戦闘中の回復" : heal.description, {}};
     spec.source = ActionSource::Character;
     spec.preset = "Heal";
