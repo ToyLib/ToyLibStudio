@@ -120,6 +120,7 @@ ActionSpec MakeFixedPlayMotion(const CharacterDesc& data, const PlayMotionDesc& 
     auto clips = std::make_shared<const character::MotionClips>(character::ResolveMotionClips(data));
     if (std::holds_alternative<MotionPlayback>(play.mode))
     {
+        spec.singlePlayback = !std::get<MotionPlayback>(play.mode).loop;
         spec.policy.channels = {"Movement"};
         spec.policy.cancelOnDamage = true;
         spec.create = [clips, fixed = std::make_shared<const PlayMotionDesc>(play)]

@@ -682,7 +682,7 @@ class BehaviorDesigner
             const auto value = overridden ? it->second : slot.defaultId;
             const auto accepts = [&](const rt::ActionSpec& action)
             {
-                return action.preset == slot.preset && (!action.playerOnly || role == CharacterRole::Player);
+                return slot.Accepts(action) && (!action.playerOnly || role == CharacterRole::Player);
             };
             ImGui::Text("%s  (%s)", slot.label.c_str(), name.c_str());
             ImGui::SetNextItemWidth(-ImGui::GetFontSize() * 8);

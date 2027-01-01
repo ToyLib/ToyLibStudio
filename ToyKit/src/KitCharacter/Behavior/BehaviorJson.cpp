@@ -20,9 +20,19 @@ void ReadFields(const Json& json, CharacterRegistry::BehaviorSpec& spec)
         const auto& slots = json.at("actionSlots").get_ref<const Json::object_t&>();
         for (const auto& [name, field] : slots)
         {
-            toy::kit::detail::CheckKeys(field, {"label", "preset", "default", "required"});
+            toy::kit::detail::CheckKeys(field, {"label", "preset", "default", "required", "motionForm"});
             CharacterRegistry::ActionSlot slot{field.at("label"), field.at("preset"),
                                                field.value("default", ""), field.value("required", true)};
+            if (field.contains("motionForm"))
+            {
+                using Form = CharacterRegistry::ActionSlot::MotionForm;
+                const auto form = field.at("motionForm").get<std::string>();
+                if (form != "Dynamic" && form != "Single")
+                {
+                    throw std::invalid_argument("Invalid motionForm: " + name);
+                }
+                slot.motionForm = form == "Dynamic" ? Form::Dynamic : Form::Single;
+            }
             if (name.empty() || !slot.Valid())
             {
                 throw std::invalid_argument("Invalid Action slot: " + name);
@@ -90,6 +100,11 @@ Json BehaviorFields(const std::string& id, const CharacterRegistry::BehaviorSpec
     {
         data["actionSlots"][name] = {{"label", slot.label}, {"preset", slot.preset},
                                      {"default", slot.defaultId}, {"required", slot.required}};
+        using Form = CharacterRegistry::ActionSlot::MotionForm;
+        if (slot.motionForm != Form::Any)
+        {
+            data["actionSlots"][name]["motionForm"] = slot.motionForm == Form::Dynamic ? "Dynamic" : "Single";
+        }
     }
     if (!spec.description.empty())
     {

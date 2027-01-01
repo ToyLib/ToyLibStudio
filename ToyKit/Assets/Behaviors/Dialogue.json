@@ -13,7 +13,7 @@
   "actionSlots": {
     "idle": {"label": "待機", "preset": "Idle", "default": "ToyKit.Idle"},
     "faceTarget": {"label": "振り向き", "preset": "FaceTarget", "default": "ToyKit.FaceTarget"},
-    "playMotion": {"label": "モーション再生", "preset": "PlayMotion", "default": "ToyKit.PlayMotion"}
+    "playMotion": {"label": "モーション再生", "preset": "PlayMotion", "default": "ToyKit.PlayMotion", "motionForm": "Dynamic"}
   },
   "defaults": {
     "playTalkMotion": 1

@@ -16,7 +16,7 @@
     "idle": {"label": "待機", "preset": "Idle", "default": "ToyKit.Idle"},
     "takeOff": {"label": "離陸", "preset": "TakeOff", "default": "ToyKit.TakeOff"},
     "followLeader": {"label": "リーダー追従", "preset": "FollowLeader", "default": "ToyKit.FollowLeader"},
-    "playMotion": {"label": "モーション再生", "preset": "PlayMotion", "default": "ToyKit.PlayMotion"},
+    "playMotion": {"label": "モーション再生", "preset": "PlayMotion", "default": "ToyKit.PlayMotion", "motionForm": "Dynamic"},
     "land": {"label": "着地", "preset": "Land", "default": "ToyKit.Land"}
   },
   "defaults": {

@@ -318,6 +318,17 @@ int main()
     catch (const std::invalid_argument&)
     {
     }
+    CharacterRegistry::ActionSlot motion{"待機", "PlayMotion", "", false};
+    motion.motionForm = CharacterRegistry::ActionSlot::MotionForm::Single;
+    ActionSpec playback;
+    playback.preset = "PlayMotion";
+    CHECK(!motion.Accepts(playback));
+    playback.singlePlayback = true;
+    CHECK(motion.Accepts(playback));
+    motion.motionForm = CharacterRegistry::ActionSlot::MotionForm::Dynamic;
+    CHECK(!motion.Accepts(playback));
+    playback.argument = ActionArgument::Motion;
+    CHECK(motion.Accepts(playback));
     CharacterDesc npc;
     npc.stateGraph = "Probe";
     npc.role = CharacterRole::NPC;

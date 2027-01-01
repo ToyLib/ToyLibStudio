@@ -261,6 +261,7 @@ struct ActionSpec
     ActionArgument argument{};
     ActionSource source{};
     bool catalogOnly{};
+    bool singlePlayback{};
     bool Ongoing() const { return bool(create) || catalogOngoing; }
     bool Executable() const { return bool(handler) || bool(create); }
 };

@@ -324,7 +324,7 @@ void ValidateCharacterGraph(const CharacterRegistry& registry, const CharacterDe
         for (const auto& [name, id] : resolved.slots)
         {
             const auto it = registry.actions.find(id);
-            if (it != registry.actions.end() && it->second.preset != spec.actionSlots.at(name).preset)
+            if (it != registry.actions.end() && !spec.actionSlots.at(name).Accepts(it->second))
             {
                 throw std::invalid_argument(row.id + ": incompatible Action " + id + " for slot " + name);
             }

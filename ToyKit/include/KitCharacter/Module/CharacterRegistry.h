@@ -34,7 +34,20 @@ struct CharacterRegistry
         std::string preset;
         std::string defaultId;
         bool required{true};
-        bool Valid() const { return !label.empty() && !preset.empty() && (!required || !defaultId.empty()); }
+        enum class MotionForm { Any, Dynamic, Single };
+        MotionForm motionForm{};
+        bool Valid() const
+        {
+            return !label.empty() && !preset.empty() && (!required || !defaultId.empty()) &&
+                   (motionForm == MotionForm::Any || preset == "PlayMotion");
+        }
+        bool Accepts(const ActionSpec& action) const
+        {
+            return action.preset == preset &&
+                (motionForm == MotionForm::Any ||
+                 (motionForm == MotionForm::Dynamic && action.argument == ActionArgument::Motion) ||
+                 (motionForm == MotionForm::Single && action.argument == ActionArgument::None && action.singlePlayback));
+        }
         bool operator==(const ActionSlot&) const = default;
     };
 
