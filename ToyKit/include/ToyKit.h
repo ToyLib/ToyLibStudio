@@ -61,6 +61,7 @@
 // KitUI
 #include "KitUI/StandardUI.h"
 #include "KitUI/HUD/HudJson.h"
+#include "KitUI/HUD/ActorHud.h"
 #include "KitUI/HUD/HudBindings.h"
 #include "KitUI/HUD/HudWidgets.h"
 

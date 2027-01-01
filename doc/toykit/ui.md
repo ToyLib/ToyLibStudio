@@ -45,6 +45,10 @@ F10 → HUD で Gauge を選び、**部品を生成 → データソース** を
 
 HUD Designer の **標準HUDを追加** で **操作案内（InteractionHint）** と **会話枠（DialogueBox）** を選んで保存する。ToyKit が自動で接続する。[予約 ID と表示条件](../reference/toykit/08-kit-hud.md#標準hudと予約id) を参照。
 
+### キャラクターの名札と HP
+
+標準の名札は Scene が登録する。ボスや同行者の固定 HP は `GetActorHud().BindHealth`、プレイヤーは HUD の `PlayerHP` ソースを使う。[ActorHud の利用例と解除方法](ActorHUD.md) を参照。
+
 ### C++ から値を渡す
 
 **手動（C++）** を選んだ場合、`DefineUI` で表示する値とスロット ID を結び付ける。初回表示、レイアウトの再読み込み、各 Tick の最後に ToyKit が値を取得する。

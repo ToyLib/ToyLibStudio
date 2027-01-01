@@ -28,7 +28,7 @@ OniTaiji の頭上名札、HP、ボス戦とプレイヤーの固定表示を、
 
 固定ゲージだけなら拡張案が小さい。実際には敵の再出現と HUD の再読込が独立し、頭上表示には矩形もスロットもない。これが分離の理由。独自のレイアウト、投影、ゲージ描画、タイマーは追加しない。
 
-### 現行動作の基準
+### 移行前の動作と比較基準
 
 - **頭上** — ToyKit の KitCharacter/CharacterFactory.cpp はフォント未指定時に表示名を空にする。CharacterPresentation.cpp は非空時だけ別 Actor に TextBillboardComponent を生成する。本体の倍率を受けず、描画順 101、倍率 0.01、位置は本体座標の Y に nameHeight を加算。フォント、サイズ、色、黒縁は appearance に従う。PassOni は高さ 4.2、サイズ 26。状態があり showHpOnNameBoard が真なら名前に `  HP 12/20` を追加する。Grandfather と Momotaro は高さ 3.5、サイズ 26、名前のみ。グラフィカルな頭上バーは今回追加しない。
 - **距離と中断** — SceneStage が Application に距離設定を貸し出し、終了時に自身の参照を解除する。ToyLib の TextBillboardComponent は描画時にシーン設定または個別設定を読み、最大距離が正なら境界以遠を除外し、手前のフェード幅で線形に透明化する。VillageMorning、OnigashimaMercy などの最大距離 1 への変更は近距離で見えるため、一律非表示に置換しない。World パスの UnlitQuad を維持する。
@@ -45,7 +45,7 @@ OniTaiji の頭上名札、HP、ボス戦とプレイヤーの固定表示を、
 - **プレイヤーと同行者** — KitScene/IScene_HUD.cpp の ReadPlayerGauge は操作主体が存在し Active かつ状態取得可能なときだけ HP を返す。リソースの整数化とクールダウンは既存処理を維持。FieldMenu.cpp は現在の PartyMembers から定義ごとに同行者を引き直し、状態がなければ隠す。
 - **ボス** — FieldMenu.cpp は指定フェーズ中、未撃破かつ mBossEncounter が解決できる間だけ表示。状態取得時に `名前  12 / 20` を設定し、状態がない場合は値を更新しない。VillageHUD も同経路。OnigashimaScene.cpp は形態ごとに同じ BossHP を再登録する。羅刹丸は Scene の mHp と mMaxHp を使い、最大値が正で勝利前かつ未終了の間だけ表示。跳び込み対象がいる間は警告文で数値を置き換える。RiverScene の明示的な非表示も維持する。
 
-### P2 以降の API 案と所有関係
+### P1 時点の API 案と所有関係
 
 1. SceneCharacters のプレイヤー設定、NPC・同行者配置、敵の生成成功時（再出現を含む）に Scene が登録を決める。既存の作品用 OnEnemySpawned 等を上書きしない。手動生成は Scene から明示登録する。Character は名前、追従点、状態、本体の可視性を提供する。appearance は Scene が読む既定スタイルとし、Designer の型付き定義と保存形式を維持する。
 2. `ActorHud::Track(target, style)` は追従表示ごとに登録 ID を返す。`SetVisible(id, visible)`、`SetAllVisible(visible)`、`Remove(id)` を用意する。全体の再開時も個別の非表示と Scene 条件を保持する。個体は TargetHandle、表示用 Actor は ActorHandle で毎回解決する。死亡開始時の表示を保持できるよう、Active だけで一律に判定しない。退場済み・失効時には表示用 Actor を破棄して登録を除く。
@@ -58,3 +58,61 @@ OniTaiji の頭上名札、HP、ボス戦とプレイヤーの固定表示を、
 P1 は Ninja Debug の ToyKitTests、GameTests をビルド確認し、CTest の CharacterRuntimeTests、SceneTests、CharacterTests、HudTests、OniTaijiTests が通過した。現行実装の基準確認であり、新 API の検証は P2 以降に行う。
 
 P2〜P6 では同一個体の複数登録、片方だけの解除、同種の再出現、スロット再利用、HUD 再読込、対象と HUD の双方の破棄順をテストする。出現中の SetVisible、死亡アニメーション中の非表示、カットシーン復帰、初回描画と Tick 末尾への同期変更による一フレーム差に注意する。OpenGL / Vulkan の実画面、通常戦闘、ボス形態遷移、警告文、シーン遷移は P1 では未確認。
+
+## 実装と使い方（P2〜P6）
+
+[ActorHud.h](../../ToyKit/include/KitUI/HUD/ActorHud.h) は ToyKit.h からも利用できる。IScene は HudBindings の後に ActorHud を構築し、Unload で先に ActorHud::Clear を呼ぶ。単独利用でも HudBindings を先に作り、ActorHud より長く保持する。
+
+### 頭上表示
+
+SceneCharacters はプレイヤー設定時と NPC・同行者・敵のイベント登録時に ConfigureActorHud を呼ぶ。標準実装は表示名があるときに Track を呼ぶ。手動で Character を生成した場合は生成側で登録する。CharacterDesigner の再生プレビューも自身の ActorHud に登録する。
+
+例えば、シーン内の名札を名前だけにするには次のように上書きする。標準実装も呼ぶと同じ対象にもう一つ名札が付く。
+
+```cpp
+void ConfigureActorHud(toy::kit::Character& body,
+                       const toy::kit::CharacterCreateInfo& style) override
+{
+    auto nameOnly = style;
+    nameOnly.showHpOnNameBoard = false;
+    GetActorHud().Track(body, nameOnly);
+}
+```
+
+Track は個体の TargetHandle と本体の ActorHandle、表示に必要なスタイルを保持する。名前が空、退場済み、または本体のハンドルが失効済みなら登録せず 0 を返す。名札は本体の表示状態と Active / Dying を確認する。Despawned または参照失効時に回収する。名札用 Actor の破棄予約でハンドルが失効した場合も次の Update で登録を除く。
+
+**更新順の変更理由**　ToyLib の Application は UpdateGame 後に ActorManager を更新する。Scene だけで同期すると移動に遅れるため、生成時、初回 HUD 適用前、通常・ポーズ中の Tick に加え、本体より後に生成した NameBoardActor の OnUpdate でも位置・表示・HP を同期する。文字列は値が変わったときだけ組み直す。単独利用では状態を変更したあと ActorHud::Update を呼べばその場で同期できる。
+
+### 固定ゲージ
+
+HUD 定義に Gauge 型の BossHP を用意する。例の mBoss は Scene が保持する TargetHandle で、個体の生ポインタを保存しない。
+
+```cpp
+void DefineUI() override
+{
+    GetActorHud().BindHealth("BossHP", [this]
+    {
+        const auto* boss = dynamic_cast<const toy::kit::Character*>(mBoss.Resolve());
+        return boss ? boss->GetStatus() : std::nullopt;
+    }, [this]
+    {
+        const auto* boss = mBoss.Resolve();
+        return boss && !boss->IsDefeated();
+    }, [](const toy::kit::CharacterStatus& hp)
+    {
+        return toy::kit::ActorHud::HealthText("守護者", hp);
+    });
+}
+```
+
+- 読み取り関数は表示条件に関係なく呼ばれるため毎回対象を確認する。値がない場合は直前の値を更新しない。対象不在時に隠す条件も指定する。最後の書式関数を省略すると「12/20」になる。作品固有の文言は [羅刹丸の例](../../Game/OniTaiji/src/Field/OnigashimaScene.cpp) を参照。
+- Track と BindHealth の戻り値は表示単位の ID。同一スロットへの再登録で古い ID は失効する。Remove(id) は名札を破棄、または HudBindings::UnbindGauge で値と条件を解除しスロットを隠す。再利用には BindHealth を使う。スロットごとに値の登録元を一つにする。
+- SetVisible(id, false) で個別に停止し、SetAllVisible(false) で全体を停止する。true で再開しても個別の指定は保たれる。IsVisible は登録とこの二つの指定だけを示す。距離、親パネル、Scene 条件を含む最終描画判定は各部品が行う。
+- PlayerHP は既存のデータソースから ApplyHealth を使う。個別 ID は発行せず、個別条件は Hud().ShowGaugeWhen で指定する。全体停止は次の値更新時に反映する。MP とクールダウンは対象外。HUD データの形式、既存のフォントや色設定、ToyLib の両描画バックエンドに変更はない。
+
+### 回帰検証（P6）
+
+- macOS、Ninja Debug。CTest は 51 件成功、失敗なし。CoolClock、Fermat、FirstLight、Ouroboros、SpiralGalaxy、StarRelayRaw の APIIndex 6 件はスキップ。
+- GameplaySmoke を GL と VK で実行。名札の複数登録と個別解除、座標・可視性、被弾と Lua による値変更、対象破棄後の回収、固定ゲージの再配置・中断・解除を確認した。HudTests では登録の置換と HUD 先行破棄によるコールバックの解放も確認した。
+- OniTaijiEventSmoke の GL 通常経路で序章、フィールド、中ボス、雪原、同行者、回復と再入場を確認した。ボス経路（--boss）は GL と VK で再挑戦、勝利後のゲージ非表示、タイトル復帰と次の序章を確認した。
+- 変更前後のピクセル比較、全カットシーンと全形態の目視確認、Release ビルドは未実施。

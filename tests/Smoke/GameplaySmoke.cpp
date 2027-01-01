@@ -2468,6 +2468,7 @@ void CheckStatusTraits(toy::Application& app)
     };
     HudBindings bindings;
     ActorHud hud(bindings);
+    ActorHud::Id tracked{};
     data.name = "StatusProbe";
     data.appearance.showHpOnNameBoard = true;
     {
@@ -2484,17 +2485,39 @@ void CheckStatusTraits(toy::Application& app)
         panel.RemoveActors();
         const auto style = character::MakeEnemyCreateInfo(preview, character::EnemyTargeting::Fixed);
         Character body(&app, style);
-        const auto board = hud.Track(body, style);
+        tracked = hud.Track(body, style);
         const auto extra = hud.Track(body, style);
         hud.Remove(extra);
-        CHECK(hud.IsVisible(board) && !hud.IsVisible(extra));
+        CHECK(hud.IsVisible(tracked) && !hud.IsVisible(extra));
         body.BindStatus(rules);
         hud.Update();
         CHECK(body.GetInt("hp") == 100 && hasText("InitialStatus  HP 100/100"));
         body.ReceiveHit({{"damage", 70}});
         hud.Update();
         CHECK(hasText("InitialStatus  HP 30/100"));
+        body.SetPosition(Vector3(3, 2, 1));
+        hud.Update();
+        bool found{};
+        for (const auto& handle : app.GetActorManager()->ActorsWith<toy::TextBillboardComponent>())
+        {
+            auto* name = handle.Resolve()->GetComponent<toy::TextBillboardComponent>();
+            if (name->GetText() != "InitialStatus  HP 30/100")
+            {
+                continue;
+            }
+            found = true;
+            CHECK(handle.Resolve()->GetPosition() == Vector3(3, 2 + style.nameYOffset, 1));
+            body.SetVisible(false);
+            hud.Update();
+            CHECK(!name->IsVisible());
+            body.SetVisible(true);
+            hud.Update();
+            CHECK(name->IsVisible());
+        }
+        CHECK(found);
     }
+    hud.Update();
+    CHECK(!hud.IsVisible(tracked) && !hasText("InitialStatus  HP 30/100"));
     data.parameters = {};
     // 作品のステータス読取が setInt 中に例外を投げても、Lua の診断として扱う。
     {
@@ -4899,6 +4922,11 @@ void CheckStudioHud(Room& room)
     hud.SetLayout({}, root);
     CHECK(!hud.Panel("Info") && !hud.Gauge("Energy"));
 
+    auto& actors = room.GetActorHud();
+    const auto boss = actors.BindHealth("BossHP", []
+    {
+        return CharacterStatus{30, 60, false, true};
+    }, {});
     hud.BindGauge("PlayerHP", [](HudGauge& gauge, const Vector3& normal) {
         CHECK(normal == Vector3(.25f,.85f,.35f));
         gauge.SetValue(30, 100);
@@ -4909,7 +4937,15 @@ void CheckStudioHud(Room& room)
         CHECK(hud.Panel("PlayerStatus") && hud.Panel("PlayerStatus")->GetAlpha() == .6f);
         CHECK(hud.Gauge("PlayerHP") && hud.Gauge("PlayerHP")->Ratio() == .3f);
         CHECK(hud.Gauge("PlayerMP") && hud.Gauge("MagicCooldown"));
+        CHECK(hud.Gauge("BossHP")->IsVisible() && hud.Gauge("BossHP")->Ratio() == .5f);
+        actors.SetAllVisible(false);
+        hud.UpdateVisibility();
+        CHECK(!hud.Gauge("BossHP")->IsVisible());
+        actors.SetAllVisible(true);
     }
+    actors.Remove(boss);
+    hud.UpdateVisibility();
+    CHECK(!hud.Gauge("BossHP")->IsVisible());
 }
 
 void CheckMenus(toy::Application& app)

@@ -153,6 +153,8 @@ v17 の `actionDefinitions` は `id`（Behavior が要求する名前）、`pres
 
 ### HP・リソース・技の編集
 
+名札の「Show HP」は、編集時には最大 HP で表示幅を確認し、再生時には現在の HP を表示します。ゲーム中の標準表示とシーンごとの変更方法は [ActorHud](../ActorHUD.md) を参照してください。
+
 鬼退治では **能力** タブで「HPを使う」を選ぶと、最大 HP と死亡時の消滅を設定できます。HP は個体の生成時に最大値から始まります。プレイヤーにはリソースとアクションも追加できます。[桃太郎の設定例](../../examples/onitaiji-player.md) で、回復技を追加する手順を紹介しています。
 
 - **リソース** に ID、最大値、毎秒の回復量を入力します。同じリソースを使う技は残量と再使用までの待ち時間を共有します。個体が違えば別々に管理されます。
@@ -212,7 +214,7 @@ Ninja の Follow では **停止 < 追従開始 ≦ 合流 < 離脱** にする�
 
 敵4種の Return は **ToyKit.Preset.ReturnHome** で出現地点に戻る。到着後の遷移先は各キャラクターの **ToyKit.AtHome** で決める。
 
-**Personality** では挨拶や縄張りの警戒などを選べます。**Combat** は Enemy・Companion の近接戦闘向けです。既存の Battle ステートを差し替える場合は、[戦闘パラメーターの引き継ぎ](../behavior-library.md#combat--近接戦闘)も確認してください。
+**Personality** では挨拶や縄張りの警戒などを選べます。**Combat** は Enemy・Companion の近接戦闘向けです。既存の Battle ステートを差し替える場合は、[戦闘パラメーターの引き継ぎ](../behavior-library.md#combat--近接戦闘と詠唱)も確認してください。
 
 独自 Lua で相手の方を向いたまま前後に移動するには、`onTick` で `ctx:request("ToyKit.AdjustDistance", {stopDistance = 3, speed = 2})` を呼ぶ。指定距離までの差を上限に、毎秒 2 m で移動する。移動は XZ 平面上で行い、障害物の迂回は行わない。
 

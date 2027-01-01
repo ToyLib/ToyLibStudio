@@ -371,6 +371,7 @@
 | 宣言元 | 型名の手掛かり | 読み込み |
 |---|---|---|
 | [`KitUI/DetailListActor.h`](../../../ToyKit/include/KitUI/DetailListActor.h) | `DetailListActor` | 個別 |
+| [`KitUI/HUD/ActorHud.h`](../../../ToyKit/include/KitUI/HUD/ActorHud.h) | `ActorHud` | 直接 |
 | [`KitUI/HUD/HudBindings.h`](../../../ToyKit/include/KitUI/HUD/HudBindings.h) | `HudImage`, `HudBindings` | 直接 |
 | [`KitUI/HUD/HudJson.h`](../../../ToyKit/include/KitUI/HUD/HudJson.h) | `HudAssignment`, `HudLayoutSource` | 直接 |
 | [`KitUI/HUD/HudLayoutDesc.h`](../../../ToyKit/include/KitUI/HUD/HudLayoutDesc.h) | `HudSlotType`, `HudMessageStyle`, `HudNineSlice`, `HudMenu`, `HudGaugeSource`, `HudGaugeStyle`, `HudTextShadow`, `HudWidgetStyle`, `HudSlotDesc`, `HudLayoutDesc` | 個別 |
