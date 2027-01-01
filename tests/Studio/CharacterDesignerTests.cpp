@@ -455,7 +455,7 @@ void PresetSearch()
     }
     PresetLibrary filter;
     CHECK(filter.Matches("ToyKit.Idle", specs.at("ToyKit.Idle")));
-    CHECK(!filter.Matches("OniTaiji.Master_Roam", specs.at("OniTaiji.Master_Roam")));
+    CHECK(!filter.Matches("OniTaiji.Noriko_Roam", specs.at("OniTaiji.Noriko_Roam")));
     filter.category = "Personality";
     filter.tag = "Animal";
     filter.query = "sHY  恥ずかしがり AdjustDistance";

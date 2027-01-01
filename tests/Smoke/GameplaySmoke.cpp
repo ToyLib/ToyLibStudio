@@ -4256,7 +4256,7 @@ struct Room : IScene
              {"ratio", EventFieldType::Number}, {"active", EventFieldType::Boolean}, {"id", EventFieldType::String}}});
         if (!definitions.Find("Test.Other")) definitions.Register({"Test.Other"});
         // NPC の初回 Enter は生成関数がシーンに個体を返す前に走る。
-        registry.behaviors.at("OniTaiji.Master_Roam").draftSource =
+        registry.behaviors.at("ToyKit.Preset.PatrolOrWatch").draftSource =
             "return {onEnter=function(self,ctx) ctx:request('ToyKit.Idle'); "
             "ctx:emitSignal('Test.Ready',nil,{count=3,ratio=0.5,active=true,id='Master'}); ctx:emitSignal('Test.Other') end}";
     }

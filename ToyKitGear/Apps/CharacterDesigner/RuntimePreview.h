@@ -273,7 +273,8 @@ public:
         sampleRoute = std::ranges::any_of(draft.states, [&](const auto& state) {
             auto it = registry.behaviors.find(state.behavior);
             return it != registry.behaviors.end() &&
-                it->second.parameterSchema == "ToyKit.Preset.Patrol";
+                (it->second.parameterSchema == "ToyKit.Preset.Patrol" ||
+                 it->second.parameterSchema == "ToyKit.Preset.PatrolOrWatch");
         });
         if (sampleRoute)
         {

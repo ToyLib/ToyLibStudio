@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "native": true,
+  "id": "ToyKit.Preset.PatrolOrWatch",
+  "displayName": "巡回または注視",
+  "category": "Basic",
+  "tags": [
+    "Patrol",
+    "Watch",
+    "NPC"
+  ],
+  "description": "経路があれば巡回し、なければ見える相手を向きます。",
+  "actionSlots": {
+    "idle": {
+      "label": "待機",
+      "preset": "Idle",
+      "default": "ToyKit.Idle"
+    },
+    "patrol": {
+      "label": "巡回",
+      "preset": "Patrol",
+      "default": "ToyKit.Patrol"
+    },
+    "faceTarget": {
+      "label": "注視",
+      "preset": "FaceTarget",
+      "default": "ToyKit.FaceTarget"
+    }
+  }
+}

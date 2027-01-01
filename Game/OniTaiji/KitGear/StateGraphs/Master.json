@@ -5,7 +5,7 @@
   "states": [
     {
       "id": "Roam",
-      "behavior": "OniTaiji.Master_Roam",
+      "behavior": "ToyKit.Preset.PatrolOrWatch",
       "implementation": "Lua"
     },
     {

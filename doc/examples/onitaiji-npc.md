@@ -4,7 +4,7 @@
 
 | キャラクター | 通常時の判断 | 切り替え |
 |---|---|---|
-| Master | [WatchRoute](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Master_Roam.lua) で巡回し、プレイヤーを見る | 会話中は [Dialogue](../../ToyKit/Assets/Behaviors/Dialogue.lua)、終了後に巡回へ戻る |
+| Master | [PatrolOrWatch](../../ToyKit/Assets/Behaviors/PatrolOrWatch.lua) で巡回し、プレイヤーを見る | 会話中は [Dialogue](../../ToyKit/Assets/Behaviors/Dialogue.lua)、終了後に巡回へ戻る |
 | Noriko | [Avoid](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Noriko_Roam.lua) で待機中に座ったり伸びたりし、近づかれると猫パンチして逃げる | `playTalkMotion = 0` で会話中は [Dialogue](../../ToyKit/Assets/Behaviors/Dialogue.lua) |
 | Cactoro | [Wander](../../ToyKit/Assets/Behaviors/Wander.lua) で歩行と待機を繰り返す | 発見・被弾で戦闘 |
 | Bunny | [Skittish](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Bunny_Roam.lua) で自由移動し、警戒時は逃げる | 被弾で戦闘 |

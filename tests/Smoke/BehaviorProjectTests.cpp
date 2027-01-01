@@ -111,7 +111,7 @@ ctx -- receiver
             CHECK(std::ranges::is_permutation(usage.ids, spec.requiredActions));
         }
     }
-    CHECK(owned.size() == 8);
+    CHECK(owned.size() == 5);
     for (const std::string id : {"Grandfather", "Grandmother", "Master", "Noriko", "Bunny", "Cactoro", "GroveSpirit"})
     {
         const auto& actor = oni.characters.at(id);

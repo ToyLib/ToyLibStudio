@@ -47,6 +47,26 @@ struct Idle : Behavior
     void Tick(Context& c, float) override { c.RequestSlot("idle"); }
 };
 
+struct PatrolOrWatch : Preset<PatrolOrWatch>
+{
+    void Enter(Context& c)
+    {
+        c.RequestSlot("idle");
+    }
+
+    void Tick(Context& c, float) override
+    {
+        if (c.Trait("hasPatrol") == 1)
+        {
+            c.RequestSlot("patrol");
+        }
+        else if (c.CanSee())
+        {
+            c.RequestSlot("faceTarget");
+        }
+    }
+};
+
 struct Patrol : Behavior
 {
     void Tick(Context& c, float) override
@@ -1204,6 +1224,7 @@ PresetFactory NativePreset(const std::string& id)
         {"ToyKit.Preset.Idle", Make<Idle>},
         {"ToyKit.Preset.KeepDistance", Make<KeepDistance>},
         {"ToyKit.Preset.Lazy", Make<Lazy>},
+        {"ToyKit.Preset.PatrolOrWatch", Make<PatrolOrWatch>},
         {"ToyKit.Preset.Patrol", Make<Patrol>},
         {"ToyKit.Preset.Playful", Make<Playful>},
         {"ToyKit.Preset.RangedAndMelee", Make<RangedAndMelee>},
