@@ -114,12 +114,6 @@ struct CharacterCreateInfo
     std::string ambientSound;
     float       ambientSoundVolume{1.0f};
 
-    // 常時表示テキスト（空文字なら非表示。吹き出し等。speechFontPath はゲーム側アセットなので必ず指定する）
-    std::string speechText;
-    std::string speechFontPath{""};
-    int         speechFontSize{50};
-    Vector3     speechColor{1.0f, 1.0f, 1.0f};
-
     // Prefab の視界センサー。Character はロックオン時もこの設定を使う。
     // 追跡や逃走を視認から始める場合は、対象のコライダーが visionFilter を通るように設定する。
     bool     enableVision{};

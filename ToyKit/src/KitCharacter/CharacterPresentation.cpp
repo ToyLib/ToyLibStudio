@@ -4,7 +4,6 @@
 #include "Graphics/Mesh/SkeletalMeshComponent.h"
 #include "Asset/AssetManager.h"
 #include "Audio/SoundComponent.h"
-#include "Graphics/Billboard/TextBillboardComponent.h"
 #include "Physics/GravityComponent.h"
 
 namespace toy::kit {
@@ -72,21 +71,11 @@ void Character::SetupPresentation(const CharacterCreateInfo& desc)
         mFootstepSound = sound(desc.footstepSound, desc.footstepVolume);
     }
 
-    auto* assets = GetApp()->GetAssetManager();
     if (!desc.ambientSound.empty())
     {
         auto* ambient = sound(desc.ambientSound, desc.ambientSoundVolume);
         ambient->SetLoop(true);
         ambient->Play();
-    }
-    if (!desc.speechText.empty())
-    {
-        auto* board = GetActor()->CreateComponent<toy::TextBillboardComponent>(500);
-        const auto [fontMount, fontRelative] = assets->SplitPath(desc.speechFontPath);
-        board->SetFont(assets->GetFont(fontMount, fontRelative, desc.speechFontSize));
-        board->SetColor(desc.speechColor);
-        board->SetText(desc.speechText);
-        board->SetScale(0.01f);
     }
 }
 

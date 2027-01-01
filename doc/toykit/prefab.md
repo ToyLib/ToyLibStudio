@@ -52,7 +52,7 @@ Agent<TPrefab>
 - 当たり判定の箱は、モデルの箱を `scale` × `colliderScale` 倍してから、`colliderOffset` × `scale` だけずらす。
   `colliderOffset` は元モデルの単位で指定し、`colliderScale` は掛からない（`CharacterCreateInfo` の攻撃判定も同じ）。
 - `CharacterCreateInfo` の追加設定は `gravityAccel`/`jumpSpeed`, `enableLockOnCombat`（**プレイヤー操作キャラだけ true**。
-  NPCはfalseのままにして、AIは IBehavior 側で索敵する）, `footstepSound`, `ambientSound`（常時ループ音）, `speechText`（吹き出し）
+  NPCはfalseのままにして、AIは IBehavior 側で索敵する）, `footstepSound`, `ambientSound`（常時ループ音）。
 - `StaticObjectDesc`: `model`, `actorScale`/`meshScale`, `colliderFromMeshComponent`（頂点直接 or MeshComponent経由）
 
 ---
