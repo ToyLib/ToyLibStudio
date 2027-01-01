@@ -75,8 +75,11 @@ struct RelaySmoke final : toy::Application
         if (timeout)
         {
             toy::kit::SceneEnvironment runtime(*this, nullptr, std::make_shared<toy::kit::ParticleCatalog>());
-            toy::kit::EnvironmentEditing probe(runtime, toy::kit::EnvironmentDocument(toy::kit::DefinitionPaths(*GetAssetManager()), "Run", runtime.Runtime().Settings()));
-            CHECK(probe.Document().Presets() == std::vector<std::string>({"Default", "Local"}));
+            // StarRelay は定義をマウントしない。KitGear と Assets のどちらもプリセットの探索対象外。
+            const toy::kit::DefinitionPaths paths(*GetAssetManager());
+            CHECK(paths.DataRoot().empty());
+            toy::kit::EnvironmentEditing probe(runtime, toy::kit::EnvironmentDocument(paths, "Run", runtime.Runtime().Settings()));
+            CHECK(probe.Document().Presets().empty());
             CHECK(!runtime.SwitchPreset("Old"));
             CHECK(!probe.SaveAs("Definitions/Scenes/Run/Environments/Unexpected.json", false));
         }
