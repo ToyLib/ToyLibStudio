@@ -57,6 +57,7 @@
 | [`KitCharacter/Actions/CastAction.h`](../../../ToyKit/include/KitCharacter/Actions/CastAction.h) | `CastAction` | 個別 |
 | [`KitCharacter/Actions/DodgeAction.h`](../../../ToyKit/include/KitCharacter/Actions/DodgeAction.h) | `DodgeProgress` | 個別 |
 | [`KitCharacter/Actions/FireProjectileAction.h`](../../../ToyKit/include/KitCharacter/Actions/FireProjectileAction.h) | `FireProjectileAction` | 個別 |
+| [`KitCharacter/Actions/GuardAction.h`](../../../ToyKit/include/KitCharacter/Actions/GuardAction.h) | `GuardProgress` | 個別 |
 | [`KitCharacter/Actions/HealAction.h`](../../../ToyKit/include/KitCharacter/Actions/HealAction.h) | `HealAction` | 個別 |
 | [`KitCharacter/Actions/MeleeAction.h`](../../../ToyKit/include/KitCharacter/Actions/MeleeAction.h) | `TargetedAttack` | 個別 |
 | [`KitCharacter/Asset/CharacterAsset.h`](../../../ToyKit/include/KitCharacter/Asset/CharacterAsset.h) | `PreparedBehavior`, `PreparedBehaviors`, `CharacterTemplate`, `CharacterAsset` | 直接 |
@@ -64,7 +65,7 @@
 | [`KitCharacter/Behavior/BehaviorContextAPI.h`](../../../ToyKit/include/KitCharacter/Behavior/BehaviorContextAPI.h) | `BehaviorContextMethod` | 個別 |
 | [`KitCharacter/Behavior/BehaviorData.h`](../../../ToyKit/include/KitCharacter/Behavior/BehaviorData.h) | `FleeSettings`, `CompanionDesc`, `BehaviorArgs`, `StateDefinition`, `AgentSettings`, `ExitStageDesc`, `StateTuning`, `BehaviorParameter` | 個別 |
 | [`KitCharacter/Behavior/BehaviorJson.h`](../../../ToyKit/include/KitCharacter/Behavior/BehaviorJson.h) | — | 個別 |
-| [`KitCharacter/Behavior/CharacterBehavior.h`](../../../ToyKit/include/KitCharacter/Behavior/CharacterBehavior.h) | `Transition`, `Phase`, `CharacterStateMachine`, `EventInbox`, `Observation`, `Condition`, `Rule`, `RuleBasedAgent`, `ActionResult`, `WalkOffset`, `LightSwitch`, `MotionRequest`, `MoveToRequest`, `DodgeRequest`, `ActionRequest`, `ActionHandler`, `ActionHandle`, `ActionStatus`, `ActionRun`, `ActionInstance`, `ActionPolicy`, `ActionArgument`, `ActionSource`, `ActionSpec`, `ActionController`, `ActionReceipt`, `BehaviorContext`, `Behavior` | 個別 |
+| [`KitCharacter/Behavior/CharacterBehavior.h`](../../../ToyKit/include/KitCharacter/Behavior/CharacterBehavior.h) | `Transition`, `Phase`, `CharacterStateMachine`, `EventInbox`, `Observation`, `Condition`, `Rule`, `RuleBasedAgent`, `ActionResult`, `WalkOffset`, `LightSwitch`, `MotionRequest`, `MoveToRequest`, `DodgeRequest`, `GuardRequest`, `ActionRequest`, `ActionHandler`, `ActionHandle`, `ActionStatus`, `ActionRun`, `ActionInstance`, `ActionPolicy`, `ActionArgument`, `ActionSource`, `ActionSpec`, `ActionController`, `ActionReceipt`, `BehaviorContext`, `Behavior` | 個別 |
 | [`KitCharacter/Behavior/CombatSettings.h`](../../../ToyKit/include/KitCharacter/Behavior/CombatSettings.h) | `CombatStyle`, `CombatPersonality`, `TargetingDesc` | 直接 |
 | [`KitCharacter/Behavior/PatrolRoute.h`](../../../ToyKit/include/KitCharacter/Behavior/PatrolRoute.h) | `PatrolRoute` | 直接 |
 | [`KitCharacter/Behavior/StateGraph.h`](../../../ToyKit/include/KitCharacter/Behavior/StateGraph.h) | `Operation`, `TransitionTrigger`, `StateGraph` | 個別 |
@@ -81,7 +82,7 @@
 | [`KitCharacter/Control/PlayerControlDesc.h`](../../../ToyKit/include/KitCharacter/Control/PlayerControlDesc.h) | `PlayerControlDesc` | 個別 |
 | [`KitCharacter/Control/PlayerControls.h`](../../../ToyKit/include/KitCharacter/Control/PlayerControls.h) | — | 直接 |
 | [`KitCharacter/Definition/CharacterCatalog.h`](../../../ToyKit/include/KitCharacter/Definition/CharacterCatalog.h) | `CharacterEntry`, `CharacterCatalog` | 直接 |
-| [`KitCharacter/Definition/CharacterDesc.h`](../../../ToyKit/include/KitCharacter/Definition/CharacterDesc.h) | `Collider`, `HurtboxDesc`, `HitboxDesc`, `HitWindow`, `CharacterRole`, `CombatRequirement`, `CharacterLightDesc`, `AppearanceDesc`, `VisionDesc`, `CombatDesc`, `ResourceDesc`, `SkillCategory`, `SkillType`, `SkillSound`, `SkillDesc`, `FlightDesc`, `RushDesc`, `ProjectileAttackDesc`, `DodgeWindow`, `DodgeDesc`, `PresetActionDesc`, `WindowMeleeDesc`, `ActionBindingDesc`, `CharacterDesc` | 直接 |
+| [`KitCharacter/Definition/CharacterDesc.h`](../../../ToyKit/include/KitCharacter/Definition/CharacterDesc.h) | `Collider`, `HurtboxDesc`, `HitboxDesc`, `HitWindow`, `CharacterRole`, `CombatRequirement`, `CharacterLightDesc`, `AppearanceDesc`, `VisionDesc`, `CombatDesc`, `ResourceDesc`, `SkillCategory`, `SkillType`, `SkillSound`, `SkillDesc`, `FlightDesc`, `RushDesc`, `ProjectileAttackDesc`, `GuardDesc`, `DodgeWindow`, `DodgeDesc`, `PresetActionDesc`, `WindowMeleeDesc`, `ActionBindingDesc`, `CharacterDesc` | 直接 |
 | [`KitCharacter/Definition/CharacterFile.h`](../../../ToyKit/include/KitCharacter/Definition/CharacterFile.h) | `MotionClips` | 個別 |
 | [`KitCharacter/Definition/CharacterMarker.h`](../../../ToyKit/include/KitCharacter/Definition/CharacterMarker.h) | `CharacterMarker` | 個別 |
 | [`KitCharacter/Definition/ColliderLimits.h`](../../../ToyKit/include/KitCharacter/Definition/ColliderLimits.h) | `ColliderLimits` | 個別 |
@@ -143,7 +144,7 @@
 | [`KitEvent/EventRegistry.h`](../../../ToyKit/include/KitEvent/EventRegistry.h) | `EventRegistry` | 直接 |
 | [`KitEvent/EventScope.h`](../../../ToyKit/include/KitEvent/EventScope.h) | `EventScope` | 個別 |
 | [`KitEvent/EventTriggerComponent.h`](../../../ToyKit/include/KitEvent/EventTriggerComponent.h) | `EventTriggerComponent` | 直接 |
-| [`KitEvent/Events.h`](../../../ToyKit/include/KitEvent/Events.h) | `CollisionEvent`, `GroundedEvent`, `AttackActiveEvent`, `DamageEvent`, `AttackReceivedEvent`, `AttackHitEvent`, `PlayModeEvent` | 直接 |
+| [`KitEvent/Events.h`](../../../ToyKit/include/KitEvent/Events.h) | `CollisionEvent`, `GroundedEvent`, `AttackActiveEvent`, `DamageEvent`, `GuardedEvent`, `AttackReceivedEvent`, `AttackHitEvent`, `PlayModeEvent` | 直接 |
 | [`KitEvent/SceneSlotDesc.h`](../../../ToyKit/include/KitEvent/SceneSlotDesc.h) | `SourceKind`, `SlotSource`, `SceneSlotDesc` | 直接 |
 | [`KitEvent/Signal.h`](../../../ToyKit/include/KitEvent/Signal.h) | `Signal` | 直接 |
 | [`KitEvent/StandardEvents.h`](../../../ToyKit/include/KitEvent/StandardEvents.h) | — | 直接 |

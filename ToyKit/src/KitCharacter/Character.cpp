@@ -331,6 +331,15 @@ bool Character::IsEnemyTeamBody() const
     return mCollider && mCollider->GetEnabled() && (mCollider->GetFlags() & flags) == flags;
 }
 
+std::optional<runtime::GuardProgress> Character::InspectGuard() const
+{
+    if (const auto state = mGuard.lock())
+    {
+        return *state;
+    }
+    return std::nullopt;
+}
+
 std::optional<DamageEvent> Character::DispatchHit(const AttackReceivedEvent& hit, const Vector3& hitDirection,
                                                   TargetHandle attacker, toy::Knockback knockback)
 {
@@ -343,13 +352,33 @@ std::optional<DamageEvent> Character::DispatchHit(const AttackReceivedEvent& hit
     {
         return std::nullopt;
     }
-    OnAttackReceived().Emit(hit);
+    // 接触は維持し、命中ごとのコピーにだけ軽減を適用する。直接の ReceiveHit は方向不明。
+    std::optional<AttackReceivedEvent> adjusted;
+    if (auto guard = mGuard.lock(); guard && guard->ready && IsGrounded() && !IsDefeated())
+    {
+        const auto damage = hit.parameters.GetInt("damage").value_or(0);
+        const float threshold = std::cos(Math::ToRadians(guard->angleDeg * .5f));
+        if (damage > 0 && hitDirection.LengthSq() > Math::NearZeroEpsilon &&
+            -Vector3::Dot(guard->forward, hitDirection) + 1.e-6f >= threshold)
+        {
+            const int reduced = guard->reduction == 1.f ? 0 :
+                std::max(1, static_cast<int>(std::round(damage * (1.0 - guard->reduction))));
+            adjusted = hit;
+            adjusted->parameters.SetInt("damage", reduced);
+            knockback.enabled = false;
+            const GuardedEvent event{damage, reduced, hitDirection};
+            guard->lastGuarded = event;
+            mOnGuarded.Emit(event);
+        }
+    }
+    const auto& received = adjusted ? *adjusted : hit;
+    OnAttackReceived().Emit(received);
     if (!mReceiveHit || !IsActive() || IsDefeated())
     {
         return std::nullopt;
     }
     const auto before = GetStatus();
-    mReceiveHit(*this, hit.parameters);
+    mReceiveHit(*this, received.parameters);
     const auto after = GetStatus();
     if (!before || !after || after->hp >= before->hp)
     {
@@ -364,7 +393,7 @@ std::optional<DamageEvent> Character::DispatchHit(const AttackReceivedEvent& hit
     {
         mLockOn->Reset();
     }
-    const DamageEvent result{appliedDamage, after->hp, hitDirection, attacker};
+    const DamageEvent result{appliedDamage, after->hp, hitDirection, attacker, adjusted.has_value()};
     mOnDamaged.Emit(result);
     return result;
 }
@@ -387,6 +416,11 @@ void Character::StartHitStop(float duration)
 void Character::BeginDodge(const runtime::DodgeAction* owner)
 {
     mDodgeOwner = owner;
+    StopMovementInput();
+}
+
+void Character::StopMovementInput()
+{
     if (mAgentMove)
     {
         mAgentMove->StopTurning();
@@ -404,6 +438,11 @@ void Character::EndDodge(float cooldown)
     mDodgeProtected = false;
     mDodgeOwner = nullptr;
     mDodgeCooldown.Start(cooldown);
+    RestoreMovementInput();
+}
+
+void Character::RestoreMovementInput()
+{
     if (mDesc.control == CharacterCreateInfo::Control::Player)
     {
         UpdateMode();
@@ -839,7 +878,7 @@ void Character::OnUpdate(float deltaTime)
 void Character::UpdateMode()
 {
     // 再選択待ちの間は Free を通知せず、次の相手へ直接切り替える。
-    if (mDodgeOwner || (mLockOn && mLockOn->GetMode() == LockOnController::Mode::Retargeting))
+    if (IsGuarding() || mDodgeOwner || (mLockOn && mLockOn->GetMode() == LockOnController::Mode::Retargeting))
     {
         mOrbitMove->SetIsMovable(false);
         mDirMove->SetIsMovable(false);

@@ -88,7 +88,7 @@ public:
     std::string Finish(Character& body, const ActionRun&) noexcept override
     {
         const auto* player = body.MotionPlayer();
-        if (mWalking && !body.IsDodging() && player && player->CurrentClip() == mWalk && player->IsLooping() &&
+        if (mWalking && !body.IsDodging() && !body.IsGuarding() && player && player->CurrentClip() == mWalk && player->IsLooping() &&
             body.IsActive() && body.IsMovable() && !body.IsDefeated())
         {
             body.PlayAnimation(mIdle);

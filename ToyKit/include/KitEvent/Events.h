@@ -45,6 +45,14 @@ struct DamageEvent
     int remainingHp;
     Vector3 hitDirection{}; // 攻撃者から被弾者への水平単位ベクトル。方向不明ならゼロ
     TargetHandle attacker{}; // HP を減らした本人。直接の ReceiveHit では空。
+    bool guarded{};
+};
+
+// 部位倍率の適用後、作品の防御力を適用する前の攻撃値。
+struct GuardedEvent
+{
+    int incoming{}, reduced{};
+    Vector3 hitDirection{};
 };
 
 // 接触開始または直接の ReceiveHit で、HPの有無にかかわらず被弾側に通知する。

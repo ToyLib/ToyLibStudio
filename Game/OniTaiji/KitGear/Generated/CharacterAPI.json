@@ -509,6 +509,28 @@
       "walkOffset": true
     },
     {
+      "argument": 7,
+      "cancelOnDamage": true,
+      "channels": [
+        "Movement",
+        "UpperBody"
+      ],
+      "description": "正面の攻撃を防ぐ",
+      "duration": 0.0,
+      "id": "ToyKit.Guard",
+      "interruptible": false,
+      "ongoing": true,
+      "playerOnly": false,
+      "preset": "Guard",
+      "priority": 1,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "standard": true,
+      "walkOffset": false
+    },
+    {
       "argument": 0,
       "cancelOnDamage": false,
       "channels": [],

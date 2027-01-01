@@ -14,6 +14,7 @@
 ---| "ToyKit.Flee" # 対象に背を向けて逃げる。Agent は逃走方向との角度差が60度以内で走り出す
 ---| "ToyKit.FollowLeader" # リーダーの停止距離まで走る
 ---| "ToyKit.Glide" # 高度を維持して横へ滑空する
+---| "ToyKit.Guard" # 正面の攻撃を防ぐ
 ---| "ToyKit.Hover" # 滞空しながら対象へ向き直る
 ---| "ToyKit.Idle" # 待機モーションを再生する
 ---| "ToyKit.Jump" # ジャンプする
@@ -52,7 +53,7 @@ function Input:down(button) end
 ---@class BehaviorContext
 local Context = {}
 ---@param id ActionId
----@param input? InputState|{x:number,z:number}|{x:number,z:number,speed?:number,stopDistance?:number,timeout?:number}|{x?:number,z?:number,speed?:number,stopDistance?:number}|{name:string,enabled:boolean}|{name:string,blendIn?:number,blendOut?:number,loop?:boolean}
+---@param input? InputState|{duration?:number}|{x:number,z:number}|{x:number,z:number,speed?:number,stopDistance?:number,timeout?:number}|{x?:number,z?:number,speed?:number,stopDistance?:number}|{name:string,enabled:boolean}|{name:string,blendIn?:number,blendOut?:number,loop?:boolean}
 ---@return ActionResult
 ---@return integer? handle
 function Context:request(id, input) end

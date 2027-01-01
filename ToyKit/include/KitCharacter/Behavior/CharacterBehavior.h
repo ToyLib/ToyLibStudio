@@ -262,7 +262,7 @@ public:
     void Stop(Character& body, const char* reason);
     void Leave(Character&, const std::string& owner, bool suspend, const char* reason);
     void Resume(const std::string& owner);
-    void Damaged(Character&, bool lethal);
+    void Damaged(Character&, bool lethal, bool guarded = false);
     struct Execution
     {
         ActionRun run;
@@ -276,7 +276,7 @@ private:
     std::deque<ActionRun> history;
     void End(Character&, ActionHandle, ActionStatus, const char*);
     bool dispatching{};
-    bool damagePending{}, deathPending{};
+    bool damagePending{}, deathPending{}, unguardedPending{};
     void ResolveDamage(Character&);
     std::vector<std::pair<std::string, std::string>> deferred;
 };

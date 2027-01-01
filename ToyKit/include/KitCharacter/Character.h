@@ -2,6 +2,8 @@
 
 #include "KitPrefab/Prefab.h"
 #include "KitGameplay/Cooldown.h"
+#include "KitCharacter/Actions/GuardAction.h"
+#include <memory>
 #include "KitCharacter/Combat/CharacterCombat.h"
 #include "KitCharacter/Combat/LockOnController.h"
 #include "KitCharacter/CharacterCreateInfo.h"
@@ -16,7 +18,7 @@
 
 namespace toy { struct InputState; class PointLightComponent; }
 namespace toy::kit {
-namespace runtime { class CharacterRuntime; class DodgeAction; class ActionController; struct AbilityResource; }
+namespace runtime { class CharacterRuntime; class DodgeAction; class GuardAction; class ActionController; struct AbilityResource; }
 namespace detail { class SceneCharacters; }
 
 //=============================================================================
@@ -82,6 +84,8 @@ public:
     void PlayAnimationOnce(int clipIndex, toy::AnimFlags flags = toy::AnimFlags::None);
     const toy::AnimationPlayer* MotionPlayer() const;
     bool IsPlayingAnimationOnce() const;
+    bool IsGuarding() const { return !mGuard.expired(); }
+    std::optional<runtime::GuardProgress> InspectGuard() const;
     bool IsDodging() const { return mDodgeOwner != nullptr; }
     void SetAnimationSpeed(float rate);
     // 会話ショット中に待機へ切り替えず、指定された演技だけを進める。
@@ -117,6 +121,8 @@ public:
     TargetHandle GetDamageSource() const override { return GetTargetHandle(); }
     bool IsPlayerTeamBody() const;
     bool IsEnemyTeamBody() const;
+    void ReceiveColliderHit(const toy::ColliderComponent& hurtbox, const toy::ColliderComponent& hitbox) override;
+    Signal<GuardedEvent>& OnGuarded() { return mOnGuarded; }
     Signal<DamageEvent>& OnDamaged() { return mOnDamaged; }
     Signal<AttackHitEvent>& OnAttackHit() { return mOnAttackHit; }
     Signal<AttackActiveEvent>& OnAttackActive() { return mOnAttackActive; }
@@ -186,6 +192,11 @@ private:
     std::optional<DamageEvent> DispatchHit(const AttackReceivedEvent& hit, const Vector3& hitDirection,
                                            TargetHandle attacker = {}, toy::Knockback knockback = {false});
     friend class detail::CharacterCombat;
+    friend class runtime::GuardAction;
+    std::weak_ptr<runtime::GuardProgress> mGuard;
+    Signal<GuardedEvent> mOnGuarded;
+    void StopMovementInput();
+    void RestoreMovementInput();
     friend class runtime::DodgeAction;
     friend class runtime::ActionController;
     void BeginDodge(const runtime::DodgeAction* owner);
@@ -196,7 +207,6 @@ private:
     void StopAttacking() override;
     bool MoveUntilWall(Vector3 step);
     void HandleCollision(const CollisionEvent& event);
-    void ReceiveColliderHit(const toy::ColliderComponent& hurtbox, const toy::ColliderComponent& hitbox) override;
 
     void UpdateMode();
     void UpdateMovableRecovery();

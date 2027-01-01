@@ -27,6 +27,15 @@ void RegisterCommonActions(CharacterRegistry& registry, const CharacterDesc& dat
         registry.RegisterStandard(MakeMoveToAction(data));
         if (std::ranges::none_of(data.actions, [](const auto& item)
         {
+            return ActionId(item) == "ToyKit.Guard";
+        }))
+        {
+            auto guard = MakeGuardAction(data, GuardDesc{});
+            guard.id = "Guard";
+            registry.RegisterStandard(std::move(guard));
+        }
+        if (std::ranges::none_of(data.actions, [](const auto& item)
+        {
             return ActionId(item) == "ToyKit.Dodge";
         }))
         {
@@ -120,7 +129,11 @@ void CharacterRegistry::RegisterBindings(const CharacterDesc& data)
 {
     for (const auto& binding : data.actions)
     {
-        if (const auto* dodge = std::get_if<DodgeDesc>(&binding))
+        if (const auto* guard = std::get_if<GuardDesc>(&binding))
+        {
+            RegisterAction(MakeGuardAction(data, *guard));
+        }
+        else if (const auto* dodge = std::get_if<DodgeDesc>(&binding))
         {
             RegisterAction(MakeDodgeAction(data, *dodge));
         }

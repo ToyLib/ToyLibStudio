@@ -262,9 +262,10 @@ void ActionController::Resume(const std::string& owner)
     }
 }
 
-void ActionController::Damaged(Character& body, bool lethal)
+void ActionController::Damaged(Character& body, bool lethal, bool guarded)
 {
     damagePending = true;
+    unguardedPending |= !guarded;
     deathPending |= lethal;
     // A hit can originate inside Start/Update/Finish. Never destroy the
     // executing instance while its callback still has a stack frame.
@@ -281,6 +282,9 @@ void ActionController::ResolveDamage(Character& body)
         return;
     }
     damagePending = false;
+    // 同一コールバック中の複数ヒットに通常被弾が含まれれば中断する。
+    const bool guardedOnly = !unguardedPending;
+    unguardedPending = false;
     if (deathPending)
     {
         deathPending = false;
@@ -290,7 +294,8 @@ void ActionController::ResolveDamage(Character& body)
     for (auto it = active.begin(); it != active.end();)
     {
         const auto& run = (it++)->second.run;
-        if (actions.at(run.id).policy.cancelOnDamage)
+        const auto& spec = actions.at(run.id);
+        if (spec.policy.cancelOnDamage && !(guardedOnly && spec.argument == ActionArgument::Guard))
         {
             End(body, run.handle, ActionStatus::Cancelled, "Damage");
         }

@@ -172,8 +172,8 @@ CharacterRuntime::CharacterRuntime(Application* app, CharacterAsset asset,
         });
     }
     body.BindStatus(registry.status);
-    body.OnDamaged().Connect([this](const DamageEvent&) {
-        controller.Damaged(body, body.IsDefeated());
+    body.OnDamaged().Connect([this](const DamageEvent& event) {
+        controller.Damaged(body, body.IsDefeated(), event.guarded);
     });
     context.traits["hasPatrol"] = registry.services.contains("Patrol") ? 1.f : 0.f;
     context.home = placement.position;
