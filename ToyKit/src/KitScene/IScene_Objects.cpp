@@ -324,6 +324,7 @@ void IScene::RegisterStaticObject(std::string type, StaticObjectDesc desc)
 
 void IScene::PlaceStaticObject(const ObjectAsset& asset, const PlacementDesc& item)
 {
+    Actor* actor{};
     if (const auto& spec = asset.desc.interaction)
     {
         if (item.targetId.empty() || mCollected.contains(item.targetId))
@@ -335,27 +336,21 @@ void IScene::PlaceStaticObject(const ObjectAsset& asset, const PlacementDesc& it
         {
             return;
         }
+        actor = body->GetActorHandle().Resolve();
         BindCollectible(std::move(body), item, *spec);
     }
     else
     {
-        auto* actor = CreateActor<toy::Actor>();
+        actor = CreateActor<toy::Actor>();
         if (!PlaceObject(*actor, asset, item))
         {
             return;
         }
         BindInstance(item, actor->GetHandle());
     }
-    if (asset.desc.useSceneRendering)
+    if (actor && asset.desc.useSceneRendering)
     {
-        auto& target = mPreviewTargets.at(&item.position);
-        target.useSceneRendering = true;
-        auto* actor = target.actor.Resolve();
-        auto* mesh = actor ? actor->GetComponent<MeshComponent>() : nullptr;
-        if (mesh)
-        {
-            mMeshRendering.defaults.Apply(*mesh);
-        }
+        UseSceneRendering(*actor);
     }
 }
 

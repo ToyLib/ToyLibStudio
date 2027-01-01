@@ -3,9 +3,26 @@
 #include "KitScene/IScene.h"
 #include "Engine/Core/Application.h"
 #include "Asset/AssetManager.h"
+#include <algorithm>
 #include <stdexcept>
 
 namespace toy::kit {
+
+void IScene::UseSceneRendering(Actor& actor)
+{
+    auto* mesh = actor.GetComponent<MeshComponent>();
+    if (!mesh)
+    {
+        return;
+    }
+    mMeshRendering.defaults.Apply(*mesh);
+    // 環境が変わらないシーンでも、動的生成で配列を拡張する前に失効分を回収する。
+    if (mRenderedObjects.size() == mRenderedObjects.capacity())
+    {
+        std::erase_if(mRenderedObjects, [](const ActorHandle& handle) { return !handle.Resolve(); });
+    }
+    mRenderedObjects.push_back(actor.GetHandle());
+}
 
 void IScene::BindMeshRendering()
 {
@@ -15,9 +32,9 @@ void IScene::BindMeshRendering()
         const auto& previous = mMeshRendering.defaults;
         if (previous != rendering.defaults)
         {
-            for (const auto& [position, target] : mPreviewTargets)
+            for (const auto& handle : mRenderedObjects)
             {
-                auto* actor = target.useSceneRendering ? target.actor.Resolve() : nullptr;
+                auto* actor = handle.Resolve();
                 auto* mesh = actor ? actor->GetComponent<MeshComponent>() : nullptr;
                 if (mesh)
                 {

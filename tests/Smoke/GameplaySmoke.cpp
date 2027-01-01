@@ -5552,6 +5552,11 @@ void CheckFieldBoundary(toy::Application& app)
         CHECK(binding && binding->actor.Resolve());
         auto* prop = binding->actor.Resolve()->GetComponent<toy::MeshComponent>();
         CHECK(prop && prop->GetToon() && prop->GetContourFactor() == 1.f);
+        auto* direct = field.CreateActor<toy::Actor>();
+        auto* visual = direct->CreateComponent<toy::MeshComponent>();
+        field.UseSceneRendering(*direct);
+        CHECK(visual->GetToon());
+        visual->SetContourColor(Vector3::UnitZ);
         next.characterOverrides["Momotaro"].toon = false;
         next.defaults.outlineFactor = 1.04f;
         auto* mesh = field.hero->GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>();
@@ -5564,6 +5569,9 @@ void CheckFieldBoundary(toy::Application& app)
         rendering.defaults.toon = false;
         runtime.Apply(false);
         CHECK(!prop->GetToon());
+        CHECK(!visual->GetToon() && visual->GetContourFactor() == 1.04f);
+        CHECK(visual->GetContourColor() == Vector3::UnitZ);
+        direct->DestroyActor();
         rendering = base;
         runtime.Apply(false);
         CHECK(mesh->GetContourColor() == Vector3::UnitX);

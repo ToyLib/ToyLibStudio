@@ -261,7 +261,6 @@ public:
     {
         ActorHandle actor;
         TargetHandle prefab;
-        bool useSceneRendering{};
         PreviewTransform get() const;
         void set(const PreviewTransform& t) const;
     };
@@ -466,6 +465,8 @@ protected:
     virtual void DefineEnvironment() {}
     // DefineEnvironment 内で呼ぶ。コードで指定した設定はファイル編集の対象外。
     void SetEnvironment(EnvironmentDesc settings);
+    // 生成時に一度呼び、Actor の主メッシュを環境の共通画風に連動させる。
+    void UseSceneRendering(Actor& actor);
     void SetAudio(SceneAudioDesc settings);
     virtual bool ApplyScenarioEnvironment(const std::string& id, float duration = 0.f)
     {
@@ -591,6 +592,7 @@ private:
     SpriteComponent* mScreenBackground{};
     TextSpriteComponent* mScreenTitle{};
     MeshRendering mMeshRendering;
+    std::vector<ActorHandle> mRenderedObjects;
     detail::SceneCharacters mCharacters{*this};
     InteractionList mInteractions;
     std::map<std::string, std::unique_ptr<Prefab>> mCollectibles;

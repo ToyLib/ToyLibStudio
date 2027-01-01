@@ -8,6 +8,8 @@ struct Field final : toy::kit::IScene
 {
     using IScene::OnEnemySpawned;
     using IScene::UseFixedCamera;
+    using IScene::UseSceneRendering;
+    using IScene::CreateActor;
     toy::kit::Character* hero = nullptr;
 
     Field() : IScene("FieldSmoke") {}

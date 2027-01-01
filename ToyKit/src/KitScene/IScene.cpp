@@ -547,6 +547,7 @@ void IScene::Unload()
     mCodePhases.reset();
     mCodeScenarios = {};
     mCharacters.Clear();
+    mRenderedObjects.clear();
     mMeshRendering = {};
 
     mLayoutPlayerDefault.reset();
