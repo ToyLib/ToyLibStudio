@@ -191,6 +191,7 @@ struct Workspace final : studio::assets::Editor
     std::future<std::string> selection;
     int clip{};
     std::string newMotionKey, trialMotion;
+    rt::DodgeRequest mTrialDirection{1.f, 0.f};
     rt::MoveToRequest mTrialDestination{2.f, 0.f};
     bool mRequiredMotionsOnly{};
     float rate{1};
@@ -1155,7 +1156,7 @@ struct Workspace final : studio::assets::Editor
             const auto selected = targetFile.empty() ? std::nullopt : std::optional{Read(targetFile)};
             app.GetRenderer()->WaitIdle();
             runtimeTest = std::make_unique<RuntimePreview>(app, project, data, definition, selected ? *selected : data, targetPosition, action, actionLab,
-                behaviorScreen ? &designer.Edits() : nullptr, trialMotion, mTrialDestination);
+                behaviorScreen ? &designer.Edits() : nullptr, trialMotion, mTrialDestination, mTrialDirection);
             skin->SetVisible(false);
             error.clear();
         }
@@ -1266,6 +1267,10 @@ struct Workspace final : studio::assets::Editor
                     ImGui::EndCombo();
                 }
                 ImGui::SameLine();
+            }
+            if (known && it->second.argument == rt::ActionArgument::Dodge)
+            {
+                ActionLab::EditDirection(mTrialDirection);
             }
             if (known && it->second.argument == rt::ActionArgument::MoveTo)
             {
@@ -1721,7 +1726,13 @@ struct Workspace final : studio::assets::Editor
         {
             world.Axes();
         }
-        if (const auto goal = preview->Destination())
+        if (const auto dodge = preview->Dodge())
+        {
+            world.Line(dodge->origin, dodge->destination, NearColor);
+            world.Line(dodge->destination, dodge->destination + Vector3::UnitY, NearColor);
+            world.Line(dodge->origin, body.GetPosition(), dodge->protectedNow ? VisionColor : BodyColor);
+        }
+        else if (const auto goal = preview->Destination())
         {
             const Vector3 center(goal->x, 0, goal->z);
             world.Line(body.GetPosition(), center, NearColor);

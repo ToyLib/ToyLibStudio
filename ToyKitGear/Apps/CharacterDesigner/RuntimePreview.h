@@ -50,7 +50,8 @@ public:
     // 編集中のキャラクターを動かすため、プロジェクトの定義を使ってプレビュー用の実行環境を構築する。
     RuntimePreview(toy::Application& app, const Project& project, const CharacterDesc& c,
                    rt::StateGraph draft, const CharacterDesc& other, Vector3 position, std::string action = {}, bool actionLab = false,
-                   const BehaviorDraft* edits = nullptr, std::string motionKey = {}, rt::MoveToRequest destination = {2.f, 0.f})
+                   const BehaviorDraft* edits = nullptr, std::string motionKey = {}, rt::MoveToRequest destination = {2.f, 0.f},
+                   rt::DodgeRequest direction = {1.f, 0.f})
         : cameras(*app.GetCameraManager()), previous(cameras.ActiveHandle()), single(std::move(action))
     {
         using namespace toy::kit::character;
@@ -98,6 +99,7 @@ public:
             RemoveEnemy();
         }
         lab.destination = destination;
+        lab.direction = direction;
         if (actionLab)
         {
             lab.Install(c, registry, draft);
@@ -111,11 +113,12 @@ public:
                 bool needsInput, walk;
                 std::string lightName, motion;
                 std::optional<rt::MoveToRequest> goal;
+                std::optional<rt::DodgeRequest> dodge;
                 bool enabled{};
                 Trial(std::string name, bool input, bool move) : id(std::move(name)), needsInput(input), walk(move) {}
                 void Lifecycle(rt::BehaviorContext& ctx, rt::Phase phase) override
                 {
-                    if (phase == rt::Phase::Enter && !needsInput && !walk && !goal)
+                    if (phase == rt::Phase::Enter && !needsInput && !walk && !goal && !dodge)
                     {
                         if (!motion.empty())
                         {
@@ -134,6 +137,11 @@ public:
                 void Tick(rt::BehaviorContext& ctx, float) override
                 {
                     // プレビュー生成直後はまだ物理の接地判定が終わっていない。
+                    if (dodge && ctx.body.IsGrounded())
+                    {
+                        ctx.Request(id, nullptr, {}, {}, {}, {}, dodge);
+                        dodge.reset();
+                    }
                     if (goal && ctx.body.IsGrounded())
                     {
                         ctx.Request(id, nullptr, {}, {}, {}, goal);
@@ -153,6 +161,10 @@ public:
                 }
             };
             Trial previewAction(single, registry.actions.at(single).requiresInput, registry.actions.at(single).walkOffset);
+            if (registry.actions.at(single).argument == rt::ActionArgument::Dodge)
+            {
+                previewAction.dodge = direction;
+            }
             if (registry.actions.at(single).argument == rt::ActionArgument::MoveTo)
             {
                 previewAction.goal = destination;
@@ -199,12 +211,13 @@ public:
             }
             draft = {registry.GraphId(c), "Trial", {std::move(trial)}, {}, draft.agent};
         }
-        // MoveTo の試行にだけ支持面を用意し、通常の試行には影響させない。
+        // 地上移動の試行にだけ支持面を用意し、通常の試行には影響させない。
         const auto users = registry.CollectActionUsers(draft);
         if (std::ranges::any_of(users, [&](const auto& entry)
         {
             const auto it = registry.actions.find(entry.first);
-            return it != registry.actions.end() && it->second.argument == rt::ActionArgument::MoveTo;
+            return it != registry.actions.end() && (it->second.argument == rt::ActionArgument::MoveTo ||
+                                                   it->second.argument == rt::ActionArgument::Dodge);
         }))
         {
             mPreviewFloor = std::make_unique<toy::Actor>(&app);
@@ -413,6 +426,18 @@ public:
             return false;
         }
     }
+    std::optional<rt::DodgeProgress> Dodge() const
+    {
+        for (const auto& [handle, exec] : Actions().Active())
+        {
+            if (const auto progress = rt::InspectDodge(*exec.instance))
+            {
+                return progress;
+            }
+        }
+        return std::nullopt;
+    }
+
     std::optional<rt::MoveToRequest> Destination() const
     {
         if (lab.enabled && Actions().Active().empty())
@@ -454,7 +479,15 @@ public:
             ImGui::TextWrapped("%s", error.c_str());
         }
         lab.Draw(Actions());
-        if (const auto goal = Destination())
+        if (const auto dodge = Dodge())
+        {
+            const auto delta = Body().GetPosition() - dodge->origin;
+            ImGui::Text(Tr("Dodge distance %.2f / %.2f"), std::hypot(delta.x, delta.z),
+                        (dodge->destination - dodge->origin).Length());
+            ImGui::TextUnformatted(dodge->recovering ? Tr("Dodge recovery") :
+                                   dodge->protectedNow ? Tr("Dodge invulnerability") : Tr("Dodging"));
+        }
+        else if (const auto goal = Destination())
         {
             const auto position = Body().GetPosition();
             const float distance = std::hypot(position.x - goal->x, position.z - goal->z);

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Project.h"
+#include "KitCharacter/Actions/DodgeAction.h"
 #include <imgui.h>
 #include "GearUI/Text.h"
 
@@ -12,6 +13,17 @@ using toy::kit::gear::Label;
 // Private to a single preview. No scene effects, no changes to the saved loadout.
 struct ActionLab
 {
+    rt::DodgeRequest direction{1.f, 0.f};
+
+    static void EditDirection(rt::DodgeRequest& request)
+    {
+        float axis[]{request.x, request.z};
+        if (ImGui::DragFloat2(Label("Dodge XZ (right, forward)"), axis, .05f, -1.f, 1.f))
+        {
+            request = {axis[0], axis[1]};
+        }
+    }
+
     rt::MoveToRequest destination{2.f, 0.f};
     std::optional<rt::MoveToRequest> lastDestination;
 
@@ -48,7 +60,14 @@ struct ActionLab
         {
             for (auto& id : lab.pending)
             {
-                if (ctx.controller.actions.at(id).argument == rt::ActionArgument::MoveTo)
+                if (ctx.controller.actions.at(id).argument == rt::ActionArgument::Dodge)
+                {
+                    if (ctx.Request(id, nullptr, {}, {}, {}, {}, lab.direction).handle)
+                    {
+                        lab.lastDestination.reset();
+                    }
+                }
+                else if (ctx.controller.actions.at(id).argument == rt::ActionArgument::MoveTo)
                 {
                     if (ctx.Request(id, nullptr, {}, {}, {}, lab.destination).handle)
                     {
@@ -88,7 +107,7 @@ struct ActionLab
         add("Preview.Stride", "Movement", 4, 0);
         for (const auto& [id, spec] : registry.actions)
         {
-            if (spec.argument == rt::ActionArgument::MoveTo)
+            if (spec.argument == rt::ActionArgument::MoveTo || spec.argument == rt::ActionArgument::Dodge)
             {
                 required.push_back(id);
             }
@@ -114,6 +133,17 @@ struct ActionLab
                 ImGui::SameLine();
             }
             ImGui::TextDisabled(Tr("Queued %zu"), pending.size());
+            if (controller.actions.contains("ToyKit.Dodge"))
+            {
+                EditDirection(direction);
+                for (const auto& [id, spec] : controller.actions)
+                {
+                    if (spec.argument == rt::ActionArgument::Dodge && ImGui::Button(id.c_str()))
+                    {
+                        pending.push_back(id);
+                    }
+                }
+            }
             if (controller.actions.contains("ToyKit.MoveTo"))
             {
                 EditDestination(destination);

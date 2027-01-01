@@ -301,6 +301,51 @@ struct SkillPanel
         }
     }
 
+    static void EditDodge(toy::kit::DodgeDesc& dodge, const CharacterDesc& c)
+    {
+        ImGui::DragFloat(Label("Distance"), &dodge.distance, .05f, .01f, FLT_MAX, "%.2f", clamp);
+        if (ImGui::DragFloat(Label("Dodge duration (s)"), &dodge.duration, .01f, .01f, FLT_MAX, "%.2f", clamp) &&
+            dodge.invulnerable && dodge.invulnerable->end > dodge.duration)
+        {
+            dodge.invulnerable->end = dodge.duration;
+            dodge.invulnerable->start = std::min(dodge.invulnerable->start, dodge.duration - .001f);
+        }
+        ImGui::DragFloat(Label("Recovery (s)"), &dodge.recovery, .01f, 0, FLT_MAX, "%.2f", clamp);
+        ImGui::DragFloat(Label("Cooldown (s)"), &dodge.cooldown, .01f, 0, FLT_MAX, "%.2f", clamp);
+        if (ImGui::BeginCombo(Label("Motion key"), dodge.motion.empty() ? Tr("Automatic") : dodge.motion.c_str()))
+        {
+            if (ImGui::Selectable(Tr("Automatic"), dodge.motion.empty()))
+            {
+                dodge.motion.clear();
+            }
+            for (const auto& [key, clip] : toy::kit::character::ResolveMotionClips(c))
+            {
+                if (ImGui::Selectable(key.c_str(), key == dodge.motion))
+                {
+                    dodge.motion = key;
+                }
+            }
+            ImGui::EndCombo();
+        }
+        bool enabled = dodge.invulnerable.has_value();
+        if (ImGui::Checkbox(Label("Dodge invulnerability"), &enabled))
+        {
+            if (enabled)
+            {
+                dodge.invulnerable = toy::kit::DodgeWindow{0.f, dodge.duration};
+            }
+            else
+            {
+                dodge.invulnerable.reset();
+            }
+        }
+        if (auto& window = dodge.invulnerable)
+        {
+            ImGui::SliderFloat(Label("Invulnerability start (s)"), &window->start, 0.f, window->end - .001f, "%.3f", clamp);
+            ImGui::SliderFloat(Label("Invulnerability end (s)"), &window->end, window->start + .001f, dodge.duration, "%.3f", clamp);
+        }
+    }
+
     void Bindings(CharacterDesc& c, const toy::kit::runtime::CharacterRegistry& registry,
                   const toy::kit::runtime::CharacterRegistry::ActionUsers& users)
     {
@@ -318,7 +363,7 @@ struct SkillPanel
             for (const auto& [name, id] : registry.presets)
             {
                 const auto& spec = registry.actions.at(id);
-                if (spec.source != runtime::ActionSource::Character && (!spec.playerOnly || c.role == CharacterRole::Player) &&
+                if ((spec.source != runtime::ActionSource::Character || name == "Dodge") && (!spec.playerOnly || c.role == CharacterRole::Player) &&
                     ImGui::Selectable(name.c_str(), name == preset))
                 {
                     preset = name;
@@ -345,12 +390,16 @@ struct SkillPanel
         }
         const auto provider = registry.presets.find(preset);
         const auto* spec = provider == registry.presets.end() ? nullptr : &registry.actions.at(provider->second);
-        ImGui::BeginDisabled(!valid || !spec || spec->source == runtime::ActionSource::Character ||
+        ImGui::BeginDisabled(!valid || !spec || (spec->source == runtime::ActionSource::Character && preset != "Dodge") ||
                              (spec->playerOnly && c.role != CharacterRole::Player) ||
                              (windows && std::ranges::find(choices, windowMotion) == choices.end()));
         if (ImGui::Button(Label("Add action")))
         {
-            if (windows)
+            if (preset == "Dodge")
+            {
+                c.AddAction<DodgeDesc>().id = bindingId;
+            }
+            else if (windows)
             {
                 c.actions.emplace_back(WindowMeleeDesc{bindingId, windowMotion});
             }
@@ -378,8 +427,18 @@ struct SkillPanel
                 }
             }
             auto row = std::ranges::find(c.actions, id, ActionId);
+            const bool standardDodge = id == "ToyKit.Dodge";
+            if (standardDodge && row == c.actions.end() && ImGui::Button(Label("Customize dodge")))
+            {
+                c.AddAction<DodgeDesc>();
+                row = std::prev(c.actions.end());
+            }
             if (row != c.actions.end())
             {
+                if (auto* dodge = std::get_if<DodgeDesc>(&*row))
+                {
+                    EditDodge(*dodge, c);
+                }
                 if (const auto* skill = std::get_if<SkillDesc>(&*row))
                 {
                     ImGui::TextDisabled("%s", skill->motion.empty() ? "attack" : skill->motion.c_str());
@@ -401,8 +460,8 @@ struct SkillPanel
                     break;
                 }
                 ImGui::EndDisabled();
-                ImGui::BeginDisabled(users.contains(id));
-                if (gear::editor::DangerButton(Label("Remove"), {}, true))
+                ImGui::BeginDisabled(!standardDodge && users.contains(id));
+                if (gear::editor::DangerButton(standardDodge ? Label("Restore default dodge") : Label("Remove"), {}, true))
                 {
                     c.actions.erase(row);
                 }
