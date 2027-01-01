@@ -45,6 +45,10 @@ public:
         }
         forward.Normalize();
         mState = std::make_shared<GuardProgress>();
+        if (ValidActionTarget(request.target))
+        {
+            mState->targetId = request.target->GetTargetHandle().InstanceId();
+        }
         mState->forward = forward;
         mState->angleDeg = mSettings.angleDeg;
         mState->reduction = mSettings.reduction;
@@ -71,6 +75,11 @@ public:
         }
         mState->ready = elapsed >= mSettings.startup;
         return ActionStatus::Running;
+    }
+
+    std::uint64_t GuardedTarget() const noexcept override
+    {
+        return mState && mState->blockedTarget ? mState->targetId : 0;
     }
 
     const char* EndReason() const noexcept override { return mAirborne ? "airborne" : "expired"; }

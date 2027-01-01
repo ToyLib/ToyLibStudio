@@ -218,6 +218,11 @@ void ActionController::End(Character& body, ActionHandle handle, ActionStatus st
     exec.run.status = status;
     exec.run.reason = reason;
     Scope guard(dispatching);
+    // 終了時に破棄される防御結果を、この実行の履歴にだけ残す。
+    if (status == ActionStatus::Completed)
+    {
+        exec.run.guardedTarget = exec.instance->GuardedTarget();
+    }
     auto next = exec.instance->Finish(body, exec.run);
     if (!next.empty())
     {

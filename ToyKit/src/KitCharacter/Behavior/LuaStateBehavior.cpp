@@ -406,6 +406,11 @@ class LuaStateBehavior final : public Behavior
         lua_pushboolean(L, Get(L).context->TargetFacingMe());
         return 1;
     }
+    static int GuardSucceeded(lua_State* L)
+    {
+        lua_pushboolean(L, Get(L).context->GuardSucceeded(luaL_checkinteger(L, 2)));
+        return 1;
+    }
     static int Distance(lua_State* L)
     {
         return PushNumber(L, Get(L).context->Distance());
@@ -530,6 +535,9 @@ class LuaStateBehavior final : public Behavior
 )"}, detail::LuaCallback<TargetAttackActive>},
         {{"targetFacingMe", "", R"(---@return boolean
 )"}, detail::LuaCallback<TargetFacingMe>},
+        {{"guardSucceeded", "handle", R"(---@param handle integer
+---@return boolean
+)"}, detail::LuaCallback<GuardSucceeded>},
         {{"distance", "", R"(---@return number? distanceXZ
 )"}, detail::LuaCallback<Distance>},
         {{"targetHomeDistance", "", R"(---@return number? targetDistanceFromHomeXZ

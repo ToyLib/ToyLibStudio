@@ -278,6 +278,7 @@ void CheckGuard(toy::Application& app)
             CHECK(body.InspectGuard() && body.InspectGuard()->ready == (i >= hz / 10));
             tick(dt);
         }
+        CHECK(!ctx.GuardSucceeded(handle));
         CHECK(!body.IsGuarding() && ctx.Status(handle).reason == "expired");
     }
     for (const std::string args : {"{speed=1}", "{duration='1'}", "1"})

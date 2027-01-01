@@ -1336,6 +1336,137 @@ bool AttackPending(Context& c, ActionHandle handle)
     return status == ActionStatus::Running || status == ActionStatus::Suspended;
 }
 
+bool Chance(float probability)
+{
+    return probability >= 1 || (probability > 0 && Random(0, 1) < probability);
+}
+
+// 反応を予約した攻撃と、実行中の防御・攻撃の寿命を分ける。
+template<class T>
+struct CombatReaction : Preset<T>
+{
+    std::uint64_t mTarget{};
+    std::uint64_t mSeen{};
+    ActionHandle mAction{};
+    bool mDefending{};
+    bool mPending{};
+    bool mCounter{};
+    double mDelay{};
+    double mCooldown{};
+    double mMove{};
+    double mIdle{};
+
+    void Tick(Context& c, float dt) override
+    {
+        auto& policy = static_cast<T&>(*this);
+        const auto target = c.TargetId();
+        const auto attack = c.TargetAttackId();
+        const auto distance = c.Distance();
+        if (target != mTarget)
+        {
+            mTarget = target;
+            mSeen = 0;
+            mCounter = mPending = mDefending = false;
+            mIdle = mMove = 0;
+        }
+        if (mAction)
+        {
+            if (AttackPending(c, mAction))
+            {
+                return;
+            }
+            if (mDefending)
+            {
+                mCounter = distance && *distance <= c.Param("attackRange") &&
+                    c.Status(mAction).status == ActionStatus::Completed &&
+                    policy.CanCounter(c, mAction) && Chance(c.Param("counterChance"));
+                mDelay = c.Param("counterDelaySec");
+            }
+            else
+            {
+                mCooldown = c.Param("attackCooldownSec");
+                mMove = policy.MoveDuration(c);
+            }
+            mAction = {};
+            mDefending = false;
+            mIdle = 0;
+        }
+        if (!distance)
+        {
+            return;
+        }
+
+        mCooldown = std::max(0.0, mCooldown - dt);
+        const bool near = *distance <= c.Param("attackRange");
+        if (mCounter && !near)
+        {
+            mCounter = false;
+        }
+        const bool threat = attack && *distance <= c.Param("reactionRange") && c.TargetFacingMe();
+        if (attack && attack != mSeen)
+        {
+            mSeen = attack;
+            mPending = !mCounter && threat && Chance(c.Param("reactionChance"));
+            if (mPending)
+            {
+                mDelay = c.Param("reactionDelaySec");
+                mIdle = mMove = 0;
+            }
+        }
+        mPending = mPending && threat;
+        if (mPending || mCounter)
+        {
+            mDelay -= dt;
+            if (mDelay > 0)
+            {
+                c.RequestSlot("observe");
+                return;
+            }
+            if (mPending)
+            {
+                mPending = false;
+                const auto receipt = policy.Defend(c);
+                if (receipt.result == ActionResult::Started)
+                {
+                    mAction = receipt.handle;
+                    mDefending = true;
+                    return;
+                }
+                c.RequestSlot("observe");
+                return;
+            }
+        }
+        else if (mMove > 0)
+        {
+            mMove -= dt;
+            policy.Move(c);
+            return;
+        }
+        else if (!near)
+        {
+            mIdle = 0;
+            c.RequestSlot("chase");
+            return;
+        }
+        else
+        {
+            mIdle += dt;
+            if (mCooldown > 0 || mIdle < c.Param("proactiveAttackSec"))
+            {
+                c.RequestSlot("observe");
+                return;
+            }
+        }
+        const auto receipt = c.RequestSlot(mCounter && c.HasSlot("counter") ? "counter" : "attack");
+        mCounter = false;
+        mIdle = 0;
+        if (receipt.result == ActionResult::Started)
+        {
+            mAction = receipt.handle;
+        }
+    }
+};
+
 struct MultiMelee : Preset<MultiMelee>
 {
     ActionHandle mAction{};

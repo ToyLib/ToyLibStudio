@@ -201,6 +201,7 @@ struct ActionRun
     ActionStatus status{ActionStatus::Running};
     float elapsed{};
     std::string reason;
+    std::uint64_t guardedTarget{};
 };
 
 // 受理した要求ごとに生成する。input と target の参照は開始処理中だけ有効。
@@ -216,6 +217,7 @@ public:
     }
     virtual ActionStatus Update(Character&, float dt) = 0;
     // 通常終了時だけ参照する。省略時は従来のステータス名を使う。
+    virtual std::uint64_t GuardedTarget() const noexcept { return 0; }
     virtual const char* EndReason() const noexcept { return nullptr; }
     // 登録済みのアクション ID を返すと、所有者の次回更新時にそのアクションを要求する。
     virtual std::string Finish(Character&, const ActionRun&) noexcept { return {}; }
@@ -366,6 +368,11 @@ struct BehaviorContext
     {
         auto run = controller.Find(handle, owner);
         return run ? *run : ActionRun{0, {}, {}, ActionStatus::Unknown};
+    }
+    bool GuardSucceeded(ActionHandle handle) const
+    {
+        const auto* run = controller.Find(handle, owner);
+        return run && run->guardedTarget && run->guardedTarget == TargetId();
     }
     bool Cancel(ActionHandle handle) const { return controller.Cancel(body, handle, owner); }
     bool HasSlot(const std::string& name) const { return actionSlots.contains(name); }

@@ -403,6 +403,10 @@ std::optional<DamageEvent> Character::DispatchHit(const AttackReceivedEvent& hit
             adjusted->parameters.SetInt("damage", reduced);
             knockback.enabled = false;
             const GuardedEvent event{damage, reduced, hitDirection};
+            if (guard->targetId && guard->targetId == attacker.InstanceId())
+            {
+                guard->blockedTarget = true;
+            }
             guard->lastGuarded = event;
             mOnGuarded.Emit(event);
         }
