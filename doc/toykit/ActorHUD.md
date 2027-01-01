@@ -70,18 +70,18 @@ SceneCharacters はプレイヤー設定時と NPC・同行者・敵のイベン
 例えば、シーン内の名札を名前だけにするには次のように上書きする。標準実装も呼ぶと同じ対象にもう一つ名札が付く。
 
 ```cpp
-void ConfigureActorHud(toy::kit::Character& body,
+toy::kit::ActorHud::Id ConfigureActorHud(toy::kit::Character& body,
                        const toy::kit::CharacterCreateInfo& style) override
 {
     auto nameOnly = style;
     nameOnly.showHpOnNameBoard = false;
-    GetActorHud().Track(body, nameOnly);
+    return GetActorHud().Track(body, nameOnly);
 }
 ```
 
 Track は個体の TargetHandle と本体の ActorHandle、表示に必要なスタイルを保持する。名前が空、退場済み、または本体のハンドルが失効済みなら登録せず 0 を返す。名札は本体の表示状態と Active / Dying を確認する。Despawned または参照失効時に回収する。名札用 Actor の破棄予約でハンドルが失効した場合も次の Update で登録を除く。
 
-**更新順の変更理由**　ToyLib の Application は UpdateGame 後に ActorManager を更新する。Scene だけで同期すると移動に遅れるため、生成時、初回 HUD 適用前、通常・ポーズ中の Tick に加え、本体より後に生成した NameBoardActor の OnUpdate でも位置・表示・HP を同期する。文字列は値が変わったときだけ組み直す。単独利用では状態を変更したあと ActorHud::Update を呼べばその場で同期できる。
+**更新順と通知**　通常の Tick は Collect で失効済み登録を除き、位置は本体より後に生成した名札 Actor の OnUpdate で同期する。初回とポーズ中、単独利用で位置を即時反映するときには Update を使う。HP は Character::OnStatusChanged、可視性は OnVisibilityChanged と OnSpawned に購読を限定し、名札より後に弾が命中しても同じフレームに反映する。出現完了で表示し、死亡開始時は直前の状態を維持する。死亡中の SetVisible(true) では名札を再表示しない。借用プレイヤー切り替え時には ConfigureActorHud の戻り値を使って前の自動登録だけを解除する。
 
 ### 固定ゲージ
 

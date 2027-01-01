@@ -514,7 +514,7 @@ protected:
     virtual void ValidateHud(const HudLayoutDesc&, SceneDiagnostics&) const {}
     virtual void SpawnCharacters() {}
     // 手動生成した個体にも同じ表示方針を適用できる。
-    virtual void ConfigureActorHud(Character& body, const CharacterCreateInfo& style);
+    virtual ActorHud::Id ConfigureActorHud(Character& body, const CharacterCreateInfo& style);
     // NPC 配置後、HUD 読込前に呼ばれる。ここで会話枠を作り、HUD のスロット ID に値をバインドする。
     virtual void OnCharactersPlaced() {}
     virtual void DefineUI() {}

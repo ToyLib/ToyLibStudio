@@ -84,6 +84,7 @@ void SceneCharacters::Clear()
     mActive.reset();
     mTemplates.clear();
     mEnemyCreators.clear();
+    mPlayerBoard = {};
     mPlayer = {};
     mOwnedPlayer.reset();
 }
@@ -128,9 +129,11 @@ void SceneCharacters::SetPlayer(Prefab& body, bool placed)
     }
     if (mPlayer.Resolve() != &body)
     {
+        mScene.GetActorHud().Remove(mPlayerBoard);
+        mPlayerBoard = {};
         if (auto* character = dynamic_cast<Character*>(&body))
         {
-            mScene.ConfigureActorHud(*character, character->mDesc);
+            mPlayerBoard = mScene.ConfigureActorHud(*character, character->mDesc);
         }
     }
     mPlayer = body.GetTargetHandle();

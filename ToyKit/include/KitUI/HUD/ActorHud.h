@@ -25,9 +25,10 @@ public:
     void Remove(Id id);
     void Clear();
     void SetVisible(Id id, bool visible);
-    void SetAllVisible(bool visible) { mVisible = visible; }
+    void SetAllVisible(bool visible);
     bool IsVisible(Id id) const;
     void Update();
+    void Collect();
 
     static std::string HealthText(const std::string& name, const CharacterStatus& hp);
     bool ApplyHealth(HudGauge& gauge, const std::optional<CharacterStatus>& status,

@@ -101,6 +101,7 @@ Character::Character(toy::Application* app, const CharacterCreateInfo& desc)
 void Character::SetVisible(bool visible)
 {
     mVisible = visible;
+    mOnVisibilityChanged.Emit(visible);
     if (mMesh)
     {
         mMesh->SetVisible(visible);
@@ -266,6 +267,7 @@ void Character::RefreshStatus()
     {
         mStatusChanged(status);
     }
+    mOnStatusChanged.Emit(status);
 }
 
 double Character::RestoreResource(const std::string& id, float amount)

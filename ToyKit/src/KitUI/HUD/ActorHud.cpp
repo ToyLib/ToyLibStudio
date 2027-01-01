@@ -8,38 +8,62 @@
 namespace toy::kit {
 namespace {
 
-// Scene の Tick 後に本体が移動するため、本体より後の Actor 更新でも同期する。
+// 位置は本体の後、状態は変更通知の時点で反映する。
 class NameBoardActor final : public Actor
 {
 public:
     NameBoardActor(Application* app, Character& body, const CharacterCreateInfo& style)
         : Actor(app), mTarget(body.GetTargetHandle()), mOwner(body.GetActorHandle()),
-          mName(style.displayName), mHeight(style.nameYOffset), mShowHp(style.showHpOnNameBoard)
+          mName(style.displayName), mHeight(style.nameYOffset), mBodyVisible(body.IsVisible())
     {
+    }
+
+    void Observe(Character& body, bool showHp)
+    {
+        const auto self = GetHandle();
+        if (showHp)
+        {
+            mStatus = body.OnStatusChanged().Subscribe([self](const auto& status)
+            {
+                if (auto* actor = static_cast<NameBoardActor*>(self.Resolve()))
+                {
+                    actor->SetStatus(status);
+                }
+            });
+        }
+        SetStatus(showHp ? body.GetStatus() : std::nullopt);
+        mVisibility = body.OnVisibilityChanged().Subscribe([self](bool visible)
+        {
+            if (auto* actor = static_cast<NameBoardActor*>(self.Resolve()))
+            {
+                auto* target = actor->mTarget.Resolve();
+                actor->mBodyVisible = visible && target && target->IsActive();
+                actor->Sync(actor->mVisible);
+            }
+        });
+        mSpawn = body.OnSpawned().Subscribe([self](const LifecycleEvent&)
+        {
+            if (auto* actor = static_cast<NameBoardActor*>(self.Resolve()))
+            {
+                actor->mBodyVisible = true;
+                actor->Sync(actor->mVisible);
+            }
+        });
     }
 
     bool Sync(bool visible)
     {
         mVisible = visible;
-        auto* body = static_cast<Character*>(mTarget.Resolve());
+        auto* body = mTarget.Resolve();
         if (!body || !mOwner.Resolve() || body->IsDespawned())
         {
             return false;
         }
-        auto* board = GetComponent<TextBillboardComponent>();
-        board->SetVisible(visible && body->IsVisible() &&
-                          (body->IsActive() || body->GetLifecycleState() == LifecycleState::Dying));
+        GetComponent<TextBillboardComponent>()->SetVisible(visible && mBodyVisible &&
+            (body->IsActive() || body->GetLifecycleState() == LifecycleState::Dying));
         auto position = body->GetPosition();
         position.y += mHeight;
         SetPosition(position);
-        const auto hp = mShowHp ? body->GetStatus() : std::nullopt;
-        if (!mInitialized || mHp.has_value() != hp.has_value() ||
-            (hp && (hp->hp != mHp->hp || hp->maxHp != mHp->maxHp)))
-        {
-            board->SetText(ActorHud::NameText(mName, hp));
-            mHp = hp;
-            mInitialized = true;
-        }
         return true;
     }
 
@@ -52,14 +76,26 @@ public:
     }
 
 private:
+    void SetStatus(const std::optional<CharacterStatus>& hp)
+    {
+        if (!mInitialized || mHp.has_value() != hp.has_value() ||
+            (hp && (hp->hp != mHp->hp || hp->maxHp != mHp->maxHp)))
+        {
+            GetComponent<TextBillboardComponent>()->SetText(ActorHud::NameText(mName, hp));
+            mHp = hp;
+            mInitialized = true;
+        }
+    }
+
     TargetHandle mTarget;
     ActorHandle mOwner;
     std::string mName;
     float mHeight{};
-    bool mShowHp{};
+    bool mBodyVisible{};
     bool mVisible{};
     bool mInitialized{};
     std::optional<CharacterStatus> mHp;
+    std::shared_ptr<void> mStatus, mVisibility, mSpawn;
 };
 
 } // namespace
@@ -143,8 +179,28 @@ ActorHud::Id ActorHud::Track(Character& body, const CharacterCreateInfo& style)
     board->SetColor(style.nameColor);
     board->SetBlackOutline(style.nameOutline);
     board->SetDistanceFade(style.nameMaxDistance, style.nameFadeDistance, style.useSceneNameBoard);
+    actor->Observe(body, style.showHpOnNameBoard);
     actor->Sync(mVisible);
     return id;
+}
+
+void ActorHud::Collect()
+{
+    std::erase_if(mBoards, [this](const auto& entry)
+    {
+        if (entry.second.Resolve())
+        {
+            return false;
+        }
+        mVisibility.erase(entry.first);
+        return true;
+    });
+}
+
+void ActorHud::SetAllVisible(bool visible)
+{
+    mVisible = visible;
+    Update();
 }
 
 void ActorHud::Update()
@@ -171,6 +227,13 @@ void ActorHud::SetVisible(Id id, bool visible)
     if (auto it = mVisibility.find(id); it != mVisibility.end())
     {
         it->second = visible;
+        if (auto board = mBoards.find(id); board != mBoards.end())
+        {
+            if (auto* actor = static_cast<NameBoardActor*>(board->second.Resolve()))
+            {
+                actor->Sync(mVisible && visible);
+            }
+        }
     }
 }
 

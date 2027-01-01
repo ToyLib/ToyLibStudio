@@ -127,6 +127,8 @@ public:
     bool IsEnemyTeamBody() const;
     void ReceiveColliderHit(const toy::ColliderComponent& hurtbox, const toy::ColliderComponent& hitbox) override;
     Signal<GuardedEvent>& OnGuarded() { return mOnGuarded; }
+    Signal<std::optional<CharacterStatus>>& OnStatusChanged() { return mOnStatusChanged; }
+    Signal<bool>& OnVisibilityChanged() { return mOnVisibilityChanged; }
     Signal<DamageEvent>& OnDamaged() { return mOnDamaged; }
     Signal<AttackHitEvent>& OnAttackHit() { return mOnAttackHit; }
     Signal<AttackActiveEvent>& OnAttackActive() { return mOnAttackActive; }
@@ -259,6 +261,8 @@ private:
     FootstepSelector mSelectFootstep;
     int mFootstepClip{-1};
     float mFootstepTime{};
+    Signal<std::optional<CharacterStatus>> mOnStatusChanged;
+    Signal<bool> mOnVisibilityChanged;
     Signal<DamageEvent> mOnDamaged;
     Signal<AttackHitEvent> mOnAttackHit;
     Signal<AttackActiveEvent> mOnAttackActive;

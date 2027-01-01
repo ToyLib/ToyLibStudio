@@ -115,6 +115,7 @@ private:
     std::unique_ptr<IAgent> mOwnedPlayer; // NPC と敵を先に破棄する
     std::unique_ptr<Active> mActive;
     TargetHandle mPlayer;
+    uint64_t mPlayerBoard{};
 };
 
 } // namespace detail

@@ -2492,8 +2492,22 @@ void CheckStatusTraits(toy::Application& app)
         body.BindStatus(rules);
         hud.Update();
         CHECK(body.GetInt("hp") == 100 && hasText("InitialStatus  HP 100/100"));
-        body.ReceiveHit({{"damage", 70}});
-        hud.Update();
+        // 弾と同じく、名札より後に更新される Actor からダメージを与える。
+        struct LateHit final : toy::Actor
+        {
+            using Actor::Actor;
+            TargetHandle target;
+            void OnUpdate(float) override
+            {
+                if (auto* victim = target.Resolve())
+                {
+                    victim->ReceiveHit({{"damage", 70}});
+                }
+                DestroyActor();
+            }
+        };
+        app.GetActorManager()->Create<LateHit>()->target = body.GetTargetHandle();
+        app.GetActorManager()->Update(.016f, false);
         CHECK(hasText("InitialStatus  HP 30/100"));
         body.SetPosition(Vector3(3, 2, 1));
         hud.Update();
@@ -2508,11 +2522,13 @@ void CheckStatusTraits(toy::Application& app)
             found = true;
             CHECK(handle.Resolve()->GetPosition() == Vector3(3, 2 + style.nameYOffset, 1));
             body.SetVisible(false);
-            hud.Update();
             CHECK(!name->IsVisible());
-            body.SetVisible(true);
-            hud.Update();
+            body.Spawn();
             CHECK(name->IsVisible());
+            body.BeginDying();
+            CHECK(name->IsVisible());
+            body.SetVisible(true);
+            CHECK(!name->IsVisible());
         }
         CHECK(found);
     }
@@ -2592,10 +2608,8 @@ void CheckStatusTraits(toy::Application& app)
             CHECK(actor.GetBehavior()->Diagnostic().find("Unknown character trait healthTypo") != std::string::npos);
         }
         body.SetInt("maxHp", 40);
-        hud.Update();
         CHECK(hasText(data.name + "  HP 10/40"));
         body.SetInt("hp", 0);
-        hud.Update();
         CHECK(body.IsDefeated() && hasText(data.name + "  HP 0/40"));
         hud.Remove(board);
     }
@@ -2640,6 +2654,25 @@ void CheckSceneCombatUpdates(toy::Application& app)
         }
     };
     Character player(&app, MakePlayerCreateInfo(ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json")));
+    {
+        struct SwitchScene : IScene
+        {
+            using IScene::SetCharacterPlayer;
+        } switching;
+        switching.Init({&app});
+        Character other(&app, MakeNPCCreateInfo(ReadCharacter("Game/OniTaiji/KitGear/Characters/Orc.json")));
+        auto count = [&]
+        {
+            return app.GetActorManager()->ActorsWith<toy::TextBillboardComponent>().size();
+        };
+        const auto before = count();
+        switching.SetCharacterPlayer(player);
+        switching.SetCharacterPlayer(other);
+        switching.SetCharacterPlayer(player);
+        CHECK(count() == before + 1);
+        switching.Unload();
+        CHECK(count() == before);
+    }
     Fighter enemy{ReadCharacter("Game/OniTaiji/KitGear/Characters/Cactoro.json")};
     Fighter ally{ReadCharacter("Game/OniTaiji/KitGear/Characters/Ninja.json")};
     Scene scene(player);

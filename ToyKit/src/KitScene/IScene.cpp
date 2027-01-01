@@ -57,12 +57,9 @@ void IScene::SyncPlayerDialogue()
     }
 }
 
-void IScene::ConfigureActorHud(Character& body, const CharacterCreateInfo& style)
+ActorHud::Id IScene::ConfigureActorHud(Character& body, const CharacterCreateInfo& style)
 {
-    if (!style.displayName.empty())
-    {
-        mActorHud.Track(body, style);
-    }
+    return mActorHud.Track(body, style);
 }
 
 void IScene::Tick(float deltaTime)
@@ -122,7 +119,7 @@ void IScene::Tick(float deltaTime)
     mPendingInteraction = 0;
     mCharacters.SyncPhase();
     mStage.FollowBoundaryPlayer(mCharacters.Player());
-    mActorHud.Update();
+    mActorHud.Collect();
     mHud.UpdateValues();
     UpdateHud();
 }
