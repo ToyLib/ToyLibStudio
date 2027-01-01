@@ -387,6 +387,10 @@ void Character::StartHitStop(float duration)
 void Character::BeginDodge(const runtime::DodgeAction* owner)
 {
     mDodgeOwner = owner;
+    if (mAgentMove)
+    {
+        mAgentMove->StopTurning();
+    }
     // 通常移動とロックオン移動の残留入力を消す。被弾やノックバックの制御は維持する。
     if (mDirMove && mOrbitMove)
     {

@@ -289,6 +289,16 @@ return toy::kit::character::MakeEnemyFactory(ResolveCharacterTemplate(std::move(
 
 `targeting` は動的索敵を使う Enemy と共通。LowestHp は残り HP の絶対値を比較する。
 
+## 地上回避
+
+[回避の設定と終了理由](../../toykit/dodge.md) を参照してください。C++ では `toy::kit::DodgeDesc` を CharacterDesc の明示設定に使用します。BehaviorContext::Request の末尾に `toy::kit::runtime::DodgeRequest{x, z}` を渡します。省略時とゼロ方向は拒否されます。
+
+```lua
+local result, handle = ctx:request("ToyKit.Dodge", {x=1, z=0})
+```
+
+`Character::IsDodging()` は移動中と硬直中に true になります。実行中の ActionInstance を [InspectDodge](../../../ToyKit/include/KitCharacter/Actions/DodgeAction.h) に渡すと、開始位置・予定終点・硬直中か・無敵区間内かを取得できます。回避以外には空の optional を返します。
+
 ## 指定位置への地上移動
 
 Player・NPC・Enemy・Companion で [ToyKit.MoveTo](../../../ToyKit/src/KitCharacter/Actions/MoveToAction.cpp) を使えます。Behavior の requiredActions に要求 ID を加え、接地後に一度だけ要求します。配置直後で接地前の場合は Rejected になるため、接地後に移動ステートに入るか、再試行する条件を Behavior に設けてください。

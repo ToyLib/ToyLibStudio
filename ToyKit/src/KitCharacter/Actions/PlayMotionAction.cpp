@@ -67,7 +67,7 @@ public:
     {
         // 割り込んだ技や被弾・死亡モーションを待機で上書きしない。
         const auto* player = body.MotionPlayer();
-        if (run.status == ActionStatus::Cancelled && !body.IsDefeated() && player && Playing(*player))
+        if (run.status == ActionStatus::Cancelled && !body.IsDodging() && !body.IsDefeated() && player && Playing(*player))
         {
             body.CrossFadeAnimation(idle, blendOut);
         }

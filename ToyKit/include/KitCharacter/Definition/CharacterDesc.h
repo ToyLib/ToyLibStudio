@@ -10,6 +10,7 @@
 #include "KitCharacter/Control/PlayerControlDesc.h"
 
 #include <array>
+#include <cmath>
 #include <map>
 #include <optional>
 #include <stdexcept>
@@ -240,6 +241,15 @@ struct DodgeDesc
     float cooldown{.6f};
     std::string motion;
     std::optional<DodgeWindow> invulnerable{};
+    bool ValidTimingAndDistance() const
+    {
+        return std::isfinite(distance) && distance > 0.f && std::isfinite(duration) && duration > 0.f &&
+               std::isfinite(recovery) && recovery >= 0.f && std::isfinite(duration + recovery) &&
+               std::isfinite(cooldown) && cooldown >= 0.f &&
+               (!invulnerable || (0.f <= invulnerable->start && invulnerable->start < invulnerable->end &&
+                                   invulnerable->end <= duration));
+    }
+
     bool operator==(const DodgeDesc&) const = default;
 };
 

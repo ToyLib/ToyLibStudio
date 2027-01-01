@@ -73,6 +73,191 @@ struct TestProjectile : Projectile
     using Projectile::OnUpdate;
 };
 
+void CheckDodge(toy::Application& app)
+{
+    namespace rt = toy::kit::runtime;
+    using namespace toy::kit::character;
+    auto data = ReadCharacter("Game/OniTaiji/KitGear/Characters/Orc.json");
+    auto& back = data.AddAction<DodgeDesc>();
+    back.id = "Test.Back";
+    back.distance = 1.5f;
+    back.cooldown = .5f;
+    // 同じクリップで MoveTo を中断しても、古い処理の Finish が待機に戻さない。
+    data.motions.wander = data.motions.retreat;
+    back.invulnerable = DodgeWindow{.0625f, .1875f};
+    rt::CharacterRegistry registry;
+    registry.Standard(data);
+    toy::Actor floor(&app);
+    auto* ground = floor.CreateComponent<toy::ColliderComponent>();
+    ground->SetFlags(toy::C_GROUND);
+    ground->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-8, -1, -8), Vector3(8, 0, 8));
+    floor.ComputeWorldTransform();
+    Character body(&app, MakeEnemyCreateInfo(data, EnemyTargeting::Fixed));
+    Character target(&app, MakePlayerCreateInfo(ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json")));
+    target.SetPosition(Vector3(0, 0, 5));
+    rt::ActionController controller;
+    controller.actions = registry.actions;
+    rt::BehaviorContext ctx{body, target.GetTargetHandle(), controller};
+    ctx.owner = "Battle";
+    ctx.allowed = {"ToyKit.Dodge", "Test.Back", "ToyKit.MoveTo", "ToyKit.Melee"};
+    auto dodge = [&](float x, float z, const char* id = "ToyKit.Dodge")
+    {
+        return ctx.Request(id, nullptr, {}, {}, {}, {}, rt::DodgeRequest{x, z});
+    };
+    auto tick = [&](float dt)
+    {
+        controller.Update(body, dt);
+        app.GetActorManager()->Update(dt, false);
+        app.GetPhysWorld()->Step();
+    };
+    CHECK(dodge(1, 0).result == rt::ActionResult::Rejected);
+    for (int i = 0; i < 10; ++i)
+    {
+        tick(.02f);
+    }
+    CHECK(body.IsGrounded());
+    CHECK(ctx.Request("ToyKit.Dodge").result == rt::ActionResult::Rejected);
+    CHECK(dodge(0, 0).result == rt::ActionResult::Rejected);
+    CHECK(dodge(NAN, 1).result == rt::ActionResult::Rejected);
+    for (int hz : {20, 60})
+    {
+        const float dt = 1.f / hz;
+        for (const auto direction : {Vector3::UnitX, Vector3(-1, 0, 0), Vector3::UnitZ, Vector3(0, 0, -1), Vector3(1, 0, 1)})
+        {
+            body.SetPosition(Vector3::Zero);
+            tick(dt);
+            const auto before = body.GetForward();
+            const auto run = dodge(direction.x, direction.z);
+            CHECK(run.handle && !dodge(0, -1, "Test.Back").handle);
+            CHECK(!ctx.Request("ToyKit.Melee").handle);
+            for (int i = 0; i < hz / 4; ++i)
+            {
+                tick(dt);
+            }
+            CHECK(std::abs(body.GetPosition().Length() - 2.f) < .002f);
+            CHECK(Vector3::Dot(body.GetForward(), before) > .999f);
+            CHECK(ctx.Status(run.handle).status == rt::ActionStatus::Running);
+            for (int i = 0; i < hz / 10; ++i)
+            {
+                tick(dt);
+            }
+            CHECK(ctx.Status(run.handle).reason == "dodged");
+            CHECK(!dodge(0, -1, "Test.Back").handle);
+            controller.Update(body, .61f);
+        }
+    }
+
+    body.SetPosition(Vector3::Zero);
+    tick(.02f);
+    auto script = rt::MakeLuaStateBehavior({}, "Dodge", std::make_shared<const std::string>(R"lua(
+        return {onEnter=function(self,ctx)
+            local result, h = ctx:request("Test.Back", {x=0, z=-1})
+            assert(result == "Started" and h)
+        end}
+    )lua"));
+    CHECK(script->PrepareEnter().empty());
+    script->Lifecycle(ctx, rt::Phase::Enter);
+    CHECK(script->Diagnostic().empty() && controller.Active().size() == 1);
+    CHECK(body.MotionPlayer()->CurrentClip() == data.ResolveMotions().retreat);
+    int hits{};
+    body.OnAttackReceived().Connect([&](const auto&) { ++hits; });
+    const auto hit = [&] { body.ReceiveHit({{"damage", 1}}); };
+    hit();
+    CHECK(hits == 1);
+    tick(.0625f);
+    hit();
+    CHECK(hits == 1);
+    target.SetPosition(Vector3(5, 0, 0));
+    tick(.125f);
+    hit();
+    CHECK(hits == 2);
+    tick(.0625f);
+    CHECK(std::abs(body.GetPosition().z + 1.5f) < .001f);
+    hit();
+    CHECK(hits == 3);
+    tick(.11f);
+    CHECK(controller.History().back().reason == "dodged");
+    controller.Update(body, .5f);
+    const auto moving = ctx.Request("ToyKit.MoveTo", nullptr, {}, {}, {}, rt::MoveToRequest{2, 0});
+    CHECK(moving.handle);
+    tick(.05f);
+    const auto interrupt = dodge(0, -1, "Test.Back");
+    CHECK(interrupt.handle && ctx.Status(moving.handle).reason == "Preempted");
+    CHECK(body.MotionPlayer()->CurrentClip() == data.ResolveMotions().retreat);
+    tick(.08f);
+    CHECK(ctx.Cancel(interrupt.handle));
+    hit();
+    CHECK(hits == 4 && !dodge(1, 0).handle);
+    // 同じ登録表で生成した別の個体は回避できる。
+    rt::ActionController other;
+    other.actions = registry.actions;
+    rt::BehaviorContext second{target, {}, other};
+    second.allowed = {"ToyKit.Dodge"};
+    second.owner = "Other";
+    const auto independent = second.Request("ToyKit.Dodge", nullptr, {}, {}, {}, {}, rt::DodgeRequest{1, 0});
+    CHECK(independent.handle && second.Cancel(independent.handle));
+    controller.Update(body, .5f);
+    const auto damage = dodge(1, 0);
+    hit();
+    CHECK(hits == 5);
+    controller.Damaged(body, false);
+    CHECK(ctx.Status(damage.handle).reason == "Damage");
+    controller.Update(body, .61f);
+    const auto exit = dodge(1, 0);
+    controller.Leave(body, ctx.owner, false, "Exit");
+    CHECK(ctx.Status(exit.handle).reason == "Exit");
+    controller.Update(body, .61f);
+
+    const auto death = dodge(0, -1, "Test.Back");
+    CHECK(death.handle);
+    tick(.08f);
+    controller.Damaged(body, true);
+    CHECK(ctx.Status(death.handle).reason == "Death" && !body.IsDodging());
+    hit();
+    CHECK(hits == 6);
+    controller.Update(body, .51f);
+
+    body.SetPosition(Vector3::Zero);
+    target.SetPosition(Vector3(0, 0, 5));
+    toy::Actor wall(&app);
+    auto* obstacle = wall.CreateComponent<toy::ColliderComponent>();
+    obstacle->SetFlags(toy::C_WALL);
+    const auto radius = body.GetBodyCollider()->GetBoundingVolume()->GetOBB()->radius;
+    const float edge = std::max(radius.x, radius.z) + 1.05f;
+    obstacle->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-5, 0, -edge - .2f), Vector3(5, 5, -edge));
+    wall.ComputeWorldTransform();
+    for (int i = 0; i < 5; ++i)
+    {
+        tick(.02f);
+    }
+    const auto blocked = dodge(0, -1);
+    CHECK(blocked.handle);
+    controller.Update(body, .5f);
+    CHECK(ctx.Status(blocked.handle).reason == "blocked");
+    CHECK(std::abs(body.GetPosition().z + 1.f) < .01f);
+    controller.Update(body, .61f);
+    CHECK(!dodge(0, -1).handle);
+    CHECK(dodge(0, 1).handle);
+    controller.Update(body, .5f);
+    CHECK(controller.History().back().reason == "dodged");
+    controller.Update(body, .61f);
+    body.SetPosition(Vector3(0, 0, 7));
+    target.SetPosition(Vector3(0, 0, 12));
+    tick(.02f);
+    const auto cliff = dodge(0, 1);
+    CHECK(cliff.handle);
+    controller.Update(body, .5f);
+    CHECK(ctx.Status(cliff.handle).reason == "blocked" && body.GetPosition().z < 9.f);
+    for (const std::string args : {"{x=1}", "{x=1,z=0,speed=5}", "{x='1',z=0}"})
+    {
+        auto invalid = rt::MakeLuaStateBehavior({}, "InvalidDodge", std::make_shared<const std::string>(
+            "return {onEnter=function(self,ctx) ctx:request('Test.Back'," + args + ") end}"));
+        CHECK(invalid->PrepareEnter().empty());
+        invalid->Lifecycle(ctx, rt::Phase::Enter);
+        CHECK(!invalid->Diagnostic().empty());
+    }
+}
+
 void CheckMoveTo(toy::Application& app)
 {
     using namespace toy::kit::character;
@@ -444,6 +629,80 @@ void DrawPreview(auto draw)
     CHECK(ImGui::GetDrawData()->TotalVtxCount > 0);
     ImGui::DestroyContext(ui);
     ImGui::SetCurrentContext(previous);
+}
+
+void CheckDodgePreview(toy::Application& app, bool lab)
+{
+    using namespace character_designer;
+    namespace rt = toy::kit::runtime;
+    const Project game{"Game/OniTaiji"};
+    auto hero = character::ReadCharacter(game.game / "KitGear/Characters/Momotaro.json");
+    auto& dodge = hero.AddAction<DodgeDesc>();
+    dodge.id = "Test.Roll";
+    dodge.invulnerable = DodgeWindow{0.f, .1f};
+    const auto graph = rt::ReadDefinition(game.game / "KitGear/StateGraphs/Momotaro.json");
+    RuntimePreview test(app, game, hero, graph, hero, Vector3(0, 0, 4), lab ? "" : "Test.Roll", lab);
+    auto& body = test.Body();
+    const auto tick = [&]
+    {
+        test.Update(.025f);
+        app.GetActorManager()->Update(.025f, false);
+        app.GetPhysWorld()->Step();
+    };
+    for (int i = 0; i < 4; ++i)
+    {
+        app.GetActorManager()->Update(.025f, false);
+        app.GetPhysWorld()->Step();
+    }
+    CHECK(body.IsGrounded());
+    auto* renderer = app.GetRenderer();
+    const auto view = renderer->GetViewMatrix(), projection = renderer->GetProjectionMatrix();
+    renderer->SetViewMatrix(Matrix4::CreateLookAt(Vector3(0, 3, -6), Vector3(0, 1, 3), Vector3::UnitY));
+    renderer->SetProjectionMatrix(Matrix4::CreatePerspectiveFOV(Math::ToRadians(60.f), 1280, 720, .1f, 100.f));
+    CHECK(body.TryLockOnTarget());
+    renderer->SetViewMatrix(view);
+    renderer->SetProjectionMatrix(projection);
+    if (lab)
+    {
+        test.QueueSample("Test.Roll");
+    }
+    tick();
+    CHECK(test.Dodge() && test.Dodge()->protectedNow);
+    CHECK(body.MotionPlayer()->CurrentClip() == hero.ResolveMotions().lockOnMove);
+    const int hp = body.GetStatus()->hp;
+    body.ReceiveHit({{"damage", 1}});
+    CHECK(body.GetStatus()->hp == hp);
+    DrawPreview([&]
+    {
+        bool top = true;
+        test.Controls(top);
+    });
+    for (int i = 0; i < 10; ++i)
+    {
+        tick();
+    }
+    CHECK(test.Dodge() && test.Dodge()->recovering && !test.Dodge()->protectedNow);
+    CHECK(std::abs(body.GetPosition().x - 2.f) < .002f);
+    if (lab)
+    {
+        body.ReceiveHit({{"damage", 1}});
+        CHECK(body.GetStatus()->hp < hp && !test.Dodge());
+        CHECK(test.Actions().History().back().reason == "Damage");
+    }
+    else
+    {
+        for (int i = 0; i < 5; ++i)
+        {
+            tick();
+        }
+        CHECK(body.IsTargetLocked() && !test.Dodge());
+        CHECK(body.MotionPlayer()->CurrentClip() == hero.ResolveMotions().battleIdle);
+        CHECK(test.Actions().History().back().reason == "dodged");
+        body.ReleaseTarget();
+        tick();
+        body.ApplyMovementInput(toy::InputState::FromPressed({toy::Button::DPadRight}));
+        CHECK(body.IsMoving());
+    }
 }
 
 void CheckMoveToGraph(toy::Application& app)
@@ -4097,7 +4356,13 @@ struct SmokeApp : toy::Application
             CheckSwordSwing(*this, hz, true);
             GetActorManager()->Finalize();
         }
+        CheckDodge(*this);
+        GetActorManager()->Finalize();
         CheckMoveTo(*this);
+        GetActorManager()->Finalize();
+        CheckDodgePreview(*this, false);
+        GetActorManager()->Finalize();
+        CheckDodgePreview(*this, true);
         GetActorManager()->Finalize();
         CheckMoveToGraph(*this);
         GetActorManager()->Finalize();

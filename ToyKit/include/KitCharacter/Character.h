@@ -82,6 +82,7 @@ public:
     void PlayAnimationOnce(int clipIndex, toy::AnimFlags flags = toy::AnimFlags::None);
     const toy::AnimationPlayer* MotionPlayer() const;
     bool IsPlayingAnimationOnce() const;
+    bool IsDodging() const { return mDodgeOwner != nullptr; }
     void SetAnimationSpeed(float rate);
     // 会話ショット中に待機へ切り替えず、指定された演技だけを進める。
     void SetDialogueMotionEnabled(bool enabled) { mDialogueMotionEnabled = enabled; }

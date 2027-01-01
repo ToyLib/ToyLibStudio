@@ -15,7 +15,7 @@ public:
 
     bool TryStart(Character& body, const ActionRequest& request) override
     {
-        if (!request.dodge || body.mDodgeOwner || !body.mDodgeCooldown.IsReady() ||
+        if (!request.dodge || !mSettings.ValidTimingAndDistance() || body.IsDodging() || !body.mDodgeCooldown.IsReady() ||
             !body.IsMovable() || !body.IsGrounded() || !body.GetBodyCollider() ||
             body.IsAttacking() || body.IsPlayingAnimationOnce())
         {
@@ -133,6 +133,8 @@ private:
 
     bool Clear(const Character& body, float distance) const
     {
+        // 同一フレームの分割移動でも、足元と胴体の判定を直前の位置に同期する。
+        body.GetWorldTransform();
         const auto from = GroundPath::Position(body);
         auto next = from + mDirection * distance;
         return body.IsGrounded() && GroundPath(body).Trace(from, next);
@@ -163,7 +165,8 @@ private:
     bool Protected() const
     {
         const auto& window = mSettings.invulnerable;
-        return !mBlocked && window && mElapsed >= window->start && mElapsed < window->end;
+        const float elapsed = static_cast<float>(mElapsed);
+        return !mBlocked && window && elapsed >= window->start && elapsed < window->end;
     }
 
     DodgeDesc mSettings;
