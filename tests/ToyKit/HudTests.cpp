@@ -303,6 +303,18 @@ void RunHudTests()
     }
     CHECK(capture.use_count() == 1);
 
+    // 別の所有者が値を登録し直した後、旧所有者の破棄で新しい登録を外さない。
+    HudBindings::GaugeId current{};
+    {
+        ActorHud previous(bindings);
+        previous.BindHealth("Boss", read, {});
+        current = bindings.BindGauge("Boss", [capture] { return *capture / 20.f; });
+    }
+    CHECK(capture.use_count() == 2);
+    CHECK(bindings.UnbindGauge("Boss", current));
+    CHECK(!bindings.UnbindGauge("Boss", current));
+    CHECK(capture.use_count() == 1);
+
     HudDocuments();
     HudReload();
     HudLayouts();

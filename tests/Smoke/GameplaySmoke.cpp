@@ -2490,8 +2490,18 @@ void CheckStatusTraits(toy::Application& app)
         hud.Remove(extra);
         CHECK(hud.IsVisible(tracked) && !hud.IsVisible(extra));
         body.BindStatus(rules);
-        hud.Update();
         CHECK(body.GetInt("hp") == 100 && hasText("InitialStatus  HP 100/100"));
+        // 先に HUD を破棄したあと、Actor 回収前に状態が変わっても再表示しない。
+        {
+            ActorHud transient(bindings);
+            auto temporary = style.nameBoard;
+            temporary.name = "Temporary";
+            transient.Track(body, temporary);
+            CHECK(hasText("Temporary  HP 100/100"));
+        }
+        body.SetInt("hp", 80);
+        CHECK(hasText("InitialStatus  HP 80/100") && !hasText("Temporary  HP 80/100"));
+        body.SetInt("hp", 100);
         // 弾と同じく、名札より後に更新される Actor からダメージを与える。
         struct LateHit final : toy::Actor
         {
@@ -2523,7 +2533,9 @@ void CheckStatusTraits(toy::Application& app)
             CHECK(handle.Resolve()->GetPosition() == Vector3(3, 2 + style.nameBoard.height, 1));
             body.SetVisible(false);
             CHECK(!name->IsVisible());
-            body.Spawn();
+            body.Spawn({.spawnFadeSec = .05f});
+            CHECK(!name->IsVisible());
+            app.GetActorManager()->Update(.06f, false);
             CHECK(name->IsVisible());
             body.BeginDying();
             CHECK(name->IsVisible());
@@ -2551,7 +2563,8 @@ void CheckStatusTraits(toy::Application& app)
         CHECK(hasText("Tower  HP 5/20"));
     }
     hp = -1;
-    hud.Update();
+    app.GetActorManager()->Update(.016f, false);
+    hud.Collect();
     CHECK(!hud.IsVisible(tracked) && !hasText("Tower  HP 5/20"));
     data.parameters = {};
     // 作品のステータス読取が setInt 中に例外を投げても、Lua の診断として扱う。
