@@ -1575,6 +1575,114 @@ struct Caster : Preset<Caster>
     }
 };
 
+struct PhasedMelee : Behavior
+{
+    ActionHandle mAction{};
+    double mWait{};
+    bool mAlternate{};
+    bool mEnhanced{};
+    bool mSpecial{};
+    int mRemaining{};
+
+    void Lifecycle(Context&, Phase phase) override
+    {
+        // 戦闘に入り直しても強化状態と大技の順番を引き継ぐ。
+        if (phase == Phase::Enter)
+        {
+            mAction = {};
+            mWait = 0;
+            mAlternate = false;
+        }
+    }
+
+    void Tick(Context& c, float dt) override
+    {
+        if (mAction)
+        {
+            if (AttackPending(c, mAction))
+            {
+                return;
+            }
+            mAction = {};
+            mWait = c.Param("attackCooldownSec");
+            if (mEnhanced)
+            {
+                mWait *= c.Param("phaseCooldownScale");
+            }
+            if (mSpecial)
+            {
+                mWait += c.Param("specialExtraCooldownSec");
+            }
+        }
+        const auto distance = c.Distance();
+        if (!distance)
+        {
+            return;
+        }
+        mWait = std::max(0.0, mWait - dt);
+        if (mWait > 0)
+        {
+            c.RequestSlot("observe");
+            return;
+        }
+
+        const bool change = !mEnhanced && c.Trait("healthRatio").value_or(1.f) <= c.Param("lowHpRatio");
+        const bool playChange = change && c.HasSlot("phaseChange");
+        if (change && !playChange)
+        {
+            mEnhanced = true;
+        }
+        const bool far = *distance > c.Param("attackRange");
+        const bool ready = mEnhanced && mRemaining == 0;
+        const bool leap = ready && far && *distance <= c.Param("leapRange") && c.HasSlot("leapAttack");
+        const bool close = ready && !far && c.HasSlot("specialAttack");
+        const char* slot = "attack";
+        if (playChange)
+        {
+            slot = "phaseChange";
+        }
+        else if (leap)
+        {
+            slot = "leapAttack";
+        }
+        else if (far)
+        {
+            c.RequestSlot("chase");
+            return;
+        }
+        else if (close)
+        {
+            slot = "specialAttack";
+        }
+        else if (mAlternate && c.HasSlot("alternateAttack"))
+        {
+            slot = "alternateAttack";
+        }
+
+        const auto receipt = c.RequestSlot(slot);
+        if (receipt.result != ActionResult::Started)
+        {
+            mWait = c.Param("retrySec");
+            return;
+        }
+        mAction = receipt.handle;
+        mSpecial = leap || close;
+        if (playChange)
+        {
+            mEnhanced = true;
+        }
+        else if (mSpecial)
+        {
+            mRemaining = static_cast<int>(c.Param("specialInterval"));
+        }
+        else
+        {
+            mAlternate = !mAlternate;
+            mRemaining = std::max(0, mRemaining - 1);
+        }
+    }
+};
+
 enum class Tactic { Aggressive, Coward, Berserker, Defensive, HitAndRun };
 
 template<Tactic style>
@@ -1677,6 +1785,7 @@ PresetFactory NativePreset(const std::string& id)
         {"ToyKit.Preset.Berserker", Make<Combat<Tactic::Berserker>>},
         {"ToyKit.Preset.MultiMelee", Make<MultiMelee>},
         {"ToyKit.Preset.Caster", Make<Caster>},
+        {"ToyKit.Preset.PhasedMelee", Make<PhasedMelee>},
         {"ToyKit.Preset.Chase", Make<Chase>},
         {"ToyKit.Preset.Coward", Make<Combat<Tactic::Coward>>},
         {"ToyKit.Preset.Curious", Make<Approach<false>>},

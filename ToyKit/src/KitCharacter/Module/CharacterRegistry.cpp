@@ -523,7 +523,8 @@ CharacterRegistry::BehaviorSpec::ParameterIssue(const character::BehaviorArgs& o
             return Issue{"maxLeaderDistance", "離脱距離を合流距離より大きく、100 m 以下にしてください。"};
         }
     }
-    if (parameterSchema == "ToyKit.Preset.Caster" || parameterSchema == "ToyKit.Preset.StrafeAndAttack")
+    if (parameterSchema == "ToyKit.Preset.PhasedMelee" ||
+        parameterSchema == "ToyKit.Preset.Caster" || parameterSchema == "ToyKit.Preset.StrafeAndAttack")
     {
         for (const auto& [key, value] : overrides)
         {

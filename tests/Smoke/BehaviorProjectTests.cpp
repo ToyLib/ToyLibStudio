@@ -281,6 +281,9 @@ ctx -- receiver
     {
         const auto& actor = oni.characters.at("Sarukichi");
         const auto resolver = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), actor);
+        const auto& phased = resolver.registry.behaviors.at("ToyKit.Preset.PhasedMelee");
+        CHECK(!phased.ParameterIssue({{"specialInterval", 2}}));
+        CHECK(phased.ParameterIssue({{"specialInterval", 1.5f}}).has_value());
         const auto& caster = resolver.registry.behaviors.at("ToyKit.Preset.Caster");
         CHECK(!caster.ParameterIssue({{"castPattern", 2}}));
         CHECK(caster.ParameterIssue({{"castPattern", 1.5f}}).has_value());

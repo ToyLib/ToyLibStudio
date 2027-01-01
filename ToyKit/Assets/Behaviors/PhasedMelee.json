@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "native": true,
+  "id": "ToyKit.Preset.PhasedMelee",
+  "displayName": "段階変化する近接戦闘",
+  "category": "Combat",
+  "tags": [
+    "Melee",
+    "Health",
+    "LeapAttack",
+    "Phase"
+  ],
+  "requirements": "Enemy・Companion 用。近接攻撃の設定と対象が必要です。",
+  "description": "HP が低下すると一度だけ強化し、通常技の間に距離に応じた大技を挟みます。",
+  "actionSlots": {
+    "chase": {
+      "label": "追跡",
+      "preset": "Chase",
+      "default": "ToyKit.Chase"
+    },
+    "observe": {
+      "label": "観察",
+      "preset": "Observe",
+      "default": "ToyKit.Observe"
+    },
+    "attack": {
+      "label": "攻撃",
+      "preset": "Melee",
+      "default": "ToyKit.Melee"
+    },
+    "alternateAttack": {
+      "label": "交互攻撃",
+      "preset": "Melee",
+      "required": false
+    },
+    "phaseChange": {
+      "label": "移行演出",
+      "preset": "PlayMotion",
+      "required": false
+    },
+    "specialAttack": {
+      "label": "近距離の大技",
+      "preset": "Melee",
+      "required": false
+    },
+    "leapAttack": {
+      "label": "飛び込み",
+      "preset": "LeapAttack",
+      "required": false
+    }
+  },
+  "defaults": {
+    "attackRange": 4,
+    "attackCooldownSec": 1,
+    "lowHpRatio": 0.4,
+    "phaseCooldownScale": 0.75,
+    "leapRange": 7,
+    "specialExtraCooldownSec": 0.8,
+    "retrySec": 0.15,
+    "specialInterval": 1
+  },
+  "fields": {
+    "attackRange": {
+      "label": "攻撃距離",
+      "unit": "m",
+      "min": 0.1,
+      "max": 20,
+      "step": 0.1
+    },
+    "attackCooldownSec": {
+      "label": "追跡開始から攻撃まで",
+      "unit": "s",
+      "min": 0,
+      "max": 10,
+      "step": 0.1
+    },
+    "lowHpRatio": {
+      "label": "低 HP の閾値",
+      "unit": "",
+      "min": 0,
+      "max": 1,
+      "step": 0.05
+    },
+    "phaseCooldownScale": {
+      "label": "強化後の待機倍率",
+      "min": 0,
+      "max": 5,
+      "step": 0.01,
+      "unit": ""
+    },
+    "leapRange": {
+      "label": "飛び込み距離",
+      "min": 0,
+      "max": 100,
+      "step": 0.1,
+      "unit": "m"
+    },
+    "specialExtraCooldownSec": {
+      "label": "大技後の追加待機",
+      "min": 0,
+      "max": 60,
+      "step": 0.01,
+      "unit": "s"
+    },
+    "retrySec": {
+      "label": "再試行までの待機",
+      "min": 0,
+      "max": 10,
+      "step": 0.01,
+      "unit": "s"
+    },
+    "specialInterval": {
+      "label": "大技の間の通常技数",
+      "min": 0,
+      "max": 20,
+      "step": 1,
+      "unit": "回"
+    }
+  }
+}
