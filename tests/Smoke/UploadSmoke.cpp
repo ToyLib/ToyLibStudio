@@ -103,7 +103,7 @@ struct UploadSmoke final : toy::Application
     toy::VKUploadQueue::Counters baseline{};
     void InitGame() override
     {
-        font = GetAssetManager()->GetFont(toy::Mount::ToyKit, "Font/rounded-mplus-1c-bold.ttf", 22);
+        font = GetAssetManager()->GetFont(toy::Mount::ToyKit, "Font/rounded-mplus-1c-bold.ttf", 26);
         CHECK(font);
         GetRenderer()->SetVSync(true);
         if (profile)
@@ -136,12 +136,13 @@ struct UploadSmoke final : toy::Application
             label = actor->CreateComponent<toy::TextSpriteComponent>();
             board = actor->CreateComponent<toy::TextBillboardComponent>();
             board->SetFont(font);
+            board->SetBlackOutline(true);
             label->SetFont(font);
             GetRenderer()->RequestSceneCapture(capture);
             board->SetText("first");
-            board->SetText("latest");
+            board->SetText("茸坊主  HP 30/30");
             label->SetText("first");
-            label->SetText("latest");
+            label->SetText("茸坊主  HP 30/30");
             baseline = toy::RenderBackendState::Get().GetVKUploads().lock()->Stats();
         }
         if (frame == 2)
@@ -149,6 +150,9 @@ struct UploadSmoke final : toy::Application
             auto queue = toy::RenderBackendState::Get().GetVKUploads().lock();
             CHECK(GetRenderer()->GetRenderStats().captureCount == 1);
             CHECK(board->GetTexture() && label->GetTexture());
+            // 同じフォントと文字列を共有しても、縁取りはボードだけに付く。
+            CHECK(board->GetTexture()->GetWidth() == label->GetTexture()->GetWidth() + 4);
+            CHECK(board->GetTexture()->GetHeight() == label->GetTexture()->GetHeight() + 4);
             CHECK(queue->Stats().recorded == baseline.recorded + 2);
             CHECK(queue->Stats().outsideUpdate == baseline.outsideUpdate);
             board->SetText("");

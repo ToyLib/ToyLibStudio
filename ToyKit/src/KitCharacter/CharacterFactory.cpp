@@ -37,6 +37,7 @@ void ApplyBody(const CharacterDesc& c, CharacterCreateInfo& body)
     body.fontPath = c.appearance.font;
     body.fontSize = c.appearance.fontSize;
     body.nameColor = XYZ(c.appearance.nameColor);
+    body.nameOutline = c.appearance.nameOutline;
     body.candidateTexture = c.appearance.candidateTexture;
     body.fitToGroundPlane = c.appearance.fitToGroundPlane;
     body.lockedTexture = c.appearance.lockedTexture;

@@ -89,6 +89,7 @@ void Character::SetupPresentation(const CharacterCreateInfo& desc)
         board->SetFont(assets->GetFont(fontMount, fontRelative, desc.fontSize));
         board->SetScale(0.01f);
         board->SetColor(desc.nameColor);
+        board->SetBlackOutline(desc.nameOutline);
         board->SetDistanceFade(desc.nameMaxDistance, desc.nameFadeDistance, desc.useSceneNameBoard);
         RefreshNameBoard(GetStatus());
     }

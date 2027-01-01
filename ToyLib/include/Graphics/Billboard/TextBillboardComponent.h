@@ -41,6 +41,7 @@ public:
     // 色 / フォント
     //----------------------------------------------------------
     void SetColor(const Vector3& color);
+    void SetBlackOutline(bool enabled);
     void SetFont(std::shared_ptr<class TextFont> font);
 
     void SetDistanceFade(float maxDistance, float fadeDistance, bool useSceneNameBoard = false)
@@ -82,6 +83,7 @@ private:
     Vector3     mColor{1.0f, 1.0f, 1.0f};
     std::shared_ptr<class TextFont> mFont;
 
+    bool mBlackOutline{};
     bool mUseSceneNameBoard{};
     float mMaxDistance{};
     float mFadeDistance{};

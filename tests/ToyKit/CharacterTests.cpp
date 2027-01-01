@@ -330,8 +330,9 @@ void CharacterBodyDefaults()
 
     input["yaw"] = c.yaw = 0;
     input["appearance"] = {{"fitToGroundPlane", false}, {"showHpOnNameBoard", false},
-                           {"nameHeight", 0}, {"contour", .9f}};
+                           {"nameHeight", 0}, {"nameOutline", true}, {"contour", .9f}};
     c.appearance.fitToGroundPlane = false;
+    c.appearance.nameOutline = true;
     c.appearance.showHpOnNameBoard = false;
     c.appearance.nameHeight = 0;
     c.appearance.contour = .9f;
@@ -342,10 +343,11 @@ void CharacterBodyDefaults()
     input["body"] = {{"scale", c.body.scale}};
     const auto loaded = ParseCharacter(input.dump());
     CHECK(CharacterJson(loaded) == CharacterJson(c));
+    CHECK(ParseCharacter(CharacterJson(loaded)).appearance.nameOutline);
     for (const auto& info : {MakeNPCCreateInfo(c), MakeNPCCreateInfo(loaded)})
     {
         CHECK(info.yawOffsetDeg == 0 && info.scale == 1 && info.nameYOffset == 0);
-        CHECK(!info.fitToGroundPlane && !info.showHpOnNameBoard && info.contourFactor == .9f);
+        CHECK(info.nameOutline && !info.fitToGroundPlane && !info.showHpOnNameBoard && info.contourFactor == .9f);
         CHECK(info.visionFovDeg == 60 && info.visionMaxDist == 15 && info.visionNearDist == 0 && info.visionRequireLOS);
         CHECK(info.colliderScale.x == .5f && info.colliderScale.z == .25f && info.colliderOffset.y == 0);
     }

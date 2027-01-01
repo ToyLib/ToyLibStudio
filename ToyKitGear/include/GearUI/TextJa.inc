@@ -980,6 +980,7 @@
 {"Shininess", "光沢"},
 {"Shore Foam", "岸の白波"},
 {"Show Behavior Designer", "振る舞いエディタを表示"},
+{"Black outline", "黒い縁取り"},
 {"Show HP", "HP を表示"},
 {"Show box", "コライダーを表示"},
 {"Show in folder", "フォルダで表示"},

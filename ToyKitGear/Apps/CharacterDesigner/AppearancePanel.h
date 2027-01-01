@@ -134,6 +134,7 @@ public:
         {
             dirty = true;
         }
+        ImGui::Checkbox(Label("Black outline"), &look.nameOutline);
         ImGui::Checkbox(Label("Show HP"), &look.showHpOnNameBoard);
         ImGui::EndDisabled();
         if (!look.font.empty() && c.name.empty())
@@ -212,6 +213,7 @@ public:
             text += "  HP " + maximum + "/" + maximum;
         }
         board->SetDistanceFade(look.useSceneNameBoard ? 0.f : look.nameMaxDistance, look.nameFadeDistance);
+        board->SetBlackOutline(look.nameOutline);
         board->SetText(text);
         board->GetOwner()->SetPosition(Vector3(0, look.nameHeight, 0));
         board->SetVisible(visible && board->GetFont() && !text.empty());

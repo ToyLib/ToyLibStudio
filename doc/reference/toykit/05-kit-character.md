@@ -101,6 +101,7 @@ Character Designer で保存する v15 の JSON では、外部の行動定義�
 | `fontSize` | 1〜256 の整数 | 40 |
 | `invulnerableGlowColor` | 攻撃中の無敵時に加算する RGB。各成分は 0〜1。黒で発光を無効化 | `[0, 0, 0]` |
 | `nameColor` | RGB の配列。各成分は 0〜1 | `[1, 0, 0]` |
+| `nameOutline` | ネームボードの名前と HP に黒い縁取りを付けるか | `false` |
 | `showHpOnNameBoard` | HP がある個体の名前に HP を併記するか | `true` |
 
 `vision` はプレイヤーのロックオンと敵・NPC の索敵に共通の設定。視野角 `fov` と最大距離 `distance` に加え、`nearDistance`（全方向の検知半径、0〜50）と `requireLOS`（壁や地面による遮蔽判定）を指定できる。`CharacterDesc` と `CharacterCreateInfo` の既定値は視野角 60 度、最大距離 15、全方向検知半径 4、遮蔽判定なし。検知対象のマスクはゲーム側で決める。

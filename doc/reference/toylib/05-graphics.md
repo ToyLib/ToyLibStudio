@@ -77,6 +77,8 @@ shape->SetEnableShadow(true);
 
 HUD の文字には `TextSpriteComponent`、Actor の頭上などに置く文字には `TextBillboardComponent` を使えます。
 
+`TextBillboardComponent::SetBlackOutline(true)` で文字に黒い縁取りを付けます。`IRenderer::CreateTextTexture(text, color, font, true)` でも同じ縁取りを指定できます。既定はオフです。縁の太さはフォントサイズに応じて変わり、26 ポイントでは文字テクスチャ上で 2 ピクセルです。共有フォントの設定は変わりません。
+
 | BillboardFacing | 向き |
 |---|---|
 | `YAxis` | 画像の既定。木などを直立させたまま Y 軸周りにカメラを向けます。 |

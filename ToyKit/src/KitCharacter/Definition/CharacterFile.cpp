@@ -198,6 +198,10 @@ Json Encode(const CharacterDesc& c)
         {"nameMaxDistance", look.nameMaxDistance}, {"nameFadeDistance", look.nameFadeDistance},
         {"nameHeight", look.nameHeight}, {"toon", look.toon}, {"contour", look.contour}
     };
+    if (look.nameOutline)
+    {
+        data["appearance"]["nameOutline"] = true;
+    }
     for (const auto& part : c.hurtboxes)
     {
         data["hurtboxes"].push_back({{"id", part.id}, {"bone", part.bone}, {"box", Box(part.box)},
@@ -422,7 +426,7 @@ void ReadVision(const Json& source, VisionDesc& vision)
 void ReadAppearance(const Json& source, AppearanceDesc& look)
 {
     detail::CheckKeys(source, {"font", "candidateTexture", "lockedTexture", "fitToGroundPlane", "rootBone",
-                               "fontSize", "nameColor", "invulnerableGlowColor", "showHpOnNameBoard", "nameHeight", "useSceneNameBoard",
+                               "fontSize", "nameColor", "nameOutline", "invulnerableGlowColor", "showHpOnNameBoard", "nameHeight", "useSceneNameBoard",
                                "nameMaxDistance", "nameFadeDistance", "toon", "contour", "lights"});
     if (source.contains("lights"))
     {
@@ -454,6 +458,7 @@ void ReadAppearance(const Json& source, AppearanceDesc& look)
     {
         look.nameColor = ReadTriple(source.at("nameColor"), "appearance.nameColor");
     }
+    look.nameOutline = source.value("nameOutline", look.nameOutline);
     look.showHpOnNameBoard = source.value("showHpOnNameBoard", look.showHpOnNameBoard);
     look.nameHeight = source.value("nameHeight", look.nameHeight);
     look.useSceneNameBoard = source.value("useSceneNameBoard", look.useSceneNameBoard);

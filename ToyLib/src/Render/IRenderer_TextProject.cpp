@@ -23,7 +23,8 @@ namespace toy {
 std::shared_ptr<Texture> IRenderer::CreateTextTexture(
     const std::string& text,
     const Vector3& color,
-    std::shared_ptr<TextFont> font)
+    std::shared_ptr<TextFont> font,
+    bool blackOutline)
 {
     if (!font || !font->IsValid())
     {
@@ -43,15 +44,45 @@ std::shared_ptr<Texture> IRenderer::CreateTextTexture(
     sdlColor.b = static_cast<Uint8>(std::clamp(color.z, 0.0f, 1.0f) * 255.0f);
     sdlColor.a = 255;
 
+    // 共有フォントを変更せず、縁と本文を一枚にまとめてから転送する。
+    std::unique_ptr<TTF_Font, decltype(&TTF_CloseFont)> outline(nullptr, TTF_CloseFont);
+    if (blackOutline)
+    {
+        outline.reset(TTF_CopyFont(nativeFont));
+        const int width = std::max(1, (font->GetPointSize() + 6) / 13);
+        if (!outline || !TTF_SetFontOutline(outline.get(), width))
+        {
+            toy::LogError("[Renderer] Text outline failed: %s", SDL_GetError());
+            outline.reset();
+        }
+    }
+
+    auto renderLine = [&](const std::string& line)
+    {
+        auto* face = TTF_RenderText_Blended(nativeFont, line.c_str(), line.size(), sdlColor);
+        if (!face || !outline)
+        {
+            return face;
+        }
+        auto* border = TTF_RenderText_Blended(outline.get(), line.c_str(), line.size(), SDL_Color{0, 0, 0, 255});
+        if (!border)
+        {
+            return face;
+        }
+        SDL_Rect dst{(border->w - face->w) / 2, (border->h - face->h) / 2, face->w, face->h};
+        if (!SDL_BlitSurface(face, nullptr, border, &dst))
+        {
+            SDL_DestroySurface(border);
+            return face;
+        }
+        SDL_DestroySurface(face);
+        return border;
+    };
+
     // 1行
     if (text.find('\n') == std::string::npos)
     {
-        SDL_Surface* surface = TTF_RenderText_Blended(
-            nativeFont,
-            text.c_str(),
-            static_cast<int>(text.size()),
-            sdlColor
-        );
+        SDL_Surface* surface = renderLine(text);
         if (!surface)
         {
             toy::LogError("[Renderer] TTF_RenderText_Blended failed: %s", SDL_GetError());
@@ -108,12 +139,7 @@ std::shared_ptr<Texture> IRenderer::CreateTextTexture(
     {
         const std::string drawStr = line.empty() ? std::string(" ") : line;
 
-        SDL_Surface* s = TTF_RenderText_Blended(
-            nativeFont,
-            drawStr.c_str(),
-            static_cast<int>(drawStr.size()),
-            sdlColor
-        );
+        SDL_Surface* s = renderLine(drawStr);
 
         if (!s)
         {

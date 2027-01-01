@@ -45,6 +45,15 @@ void TextBillboardComponent::SetColor(const Vector3& color)
     mIsDirty = true;
 }
 
+void TextBillboardComponent::SetBlackOutline(bool enabled)
+{
+    if (mBlackOutline != enabled)
+    {
+        mBlackOutline = enabled;
+        mIsDirty = true;
+    }
+}
+
 void TextBillboardComponent::SetFont(std::shared_ptr<TextFont> font)
 {
     if (mFont == font)
@@ -186,7 +195,7 @@ void TextBillboardComponent::UpdateTexture()
         return;
     }
 
-    auto tex = renderer->CreateTextTexture(mText, mColor, mFont);
+    auto tex = renderer->CreateTextTexture(mText, mColor, mFont, mBlackOutline);
     if (!tex)
     {
         SetTexture(nullptr);

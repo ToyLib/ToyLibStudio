@@ -265,7 +265,8 @@ public:
     std::shared_ptr<class Texture> CreateTextTexture(
         const std::string& text,
         const Vector3& color,
-        std::shared_ptr<class TextFont> font);
+        std::shared_ptr<class TextFont> font,
+        bool blackOutline = false);
 
     ScreenProjectResult WorldToScreen(const Vector3& worldPos) const;
 

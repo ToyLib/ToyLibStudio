@@ -110,6 +110,7 @@ struct CharacterCreateInfo
     float nameMaxDistance{}; // 0: 常時表示
     float nameFadeDistance{}; // 最大距離の手前でフェードする幅
     Vector3     nameColor{1.0f, 0.0f, 0.0f};
+    bool        nameOutline{};
 
     // ターゲット表示スプライト（空文字なら非表示）
     std::string candidateTexture;

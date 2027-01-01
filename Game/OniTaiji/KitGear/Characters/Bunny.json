@@ -4,13 +4,14 @@
     "contour": 1.0,
     "fitToGroundPlane": true,
     "font": "ToyKit/Font/rounded-mplus-1c-bold.ttf",
-    "fontSize": 40,
+    "fontSize": 26,
     "lockedTexture": "Definitions/Textures/UI/lockon.png",
     "nameColor": [
       1.0,
-      0.0,
-      0.0
+      1.0,
+      1.0
     ],
+    "nameOutline": true,
     "nameFadeDistance": 0.0,
     "nameHeight": 4.0,
     "nameMaxDistance": 0.0,

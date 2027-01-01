@@ -111,6 +111,7 @@ struct AppearanceDesc
     int fontSize{40};
     std::array<float, 3> invulnerableGlowColor{0, 0, 0};
     std::array<float, 3> nameColor{1, 0, 0};
+    bool nameOutline{};
     bool showHpOnNameBoard{true};
     std::vector<CharacterLightDesc> lights;
 };

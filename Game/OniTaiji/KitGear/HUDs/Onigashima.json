@@ -331,7 +331,15 @@
           1.0,
           0.949999988079071,
           0.6499999761581421
-        ]
+        ],
+        "shadow": {
+          "enabled": true,
+          "offset": [
+            2.0,
+            2.0
+          ],
+          "opacity": 0.800000011920929
+        }
       }
     },
     {"id": "CommandBar", "type": "Panel", "layout": {"anchor": "BottomLeft", "offset": [20, -18], "size": [400, 148]}}
