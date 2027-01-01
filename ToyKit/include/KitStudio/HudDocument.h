@@ -14,6 +14,8 @@ public:
     void Reload();
     void Save(const HudLayoutDesc& layout);
     void Assign(const std::string& hudID);
+    std::vector<std::string> CharacterIds() const;
+    std::vector<std::string> AssignedScenes() const;
     std::vector<std::string> PlayerResources() const;
     std::vector<std::string> AvailableHuds() const;
 

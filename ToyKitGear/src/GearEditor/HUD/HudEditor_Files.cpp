@@ -58,6 +58,11 @@ void HudEditor::Reload()
     {
         RefreshTextures();
         document.Reload();
+        mBoardScenes = document.AssignedScenes();
+        mBoardCharacters = document.CharacterIds();
+        mBoardStyle.clear();
+        mBoardId.clear();
+        mBoardCharacter.clear();
         candidate = document.Id();
         hud = document.Baseline();
         selected.clear();

@@ -70,6 +70,10 @@ private:
     void MenuReference(std::string& id, bool optional);
     void MenuInspector(HudSlotDesc& slot);
     void WidgetInspector(HudSlotDesc& slot);
+    void NameBoardInspector();
+    void FontInspector(std::string& path, int& size);
+    std::string mBoardStyle, mBoardId, mBoardCharacter;
+    std::vector<std::string> mBoardScenes, mBoardCharacters;
     std::vector<std::string> resources;
     std::vector<std::string> fonts;
     std::vector<std::string> textures;

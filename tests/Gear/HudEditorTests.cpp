@@ -595,6 +595,19 @@ void StudioHudWidgets()
            "children":[{"id":"Controls","type":"Text","layout":{"size":[600,30]},"widget":{}}]}
         ]})";
     gear::HudEditor editor(game_entry::ProjectData(game), "Run");
+    editor.hud.nameBoards.styles["Label"].font = "Font/test.ttf";
+    editor.hud.nameBoards.defaultStyle = "Label";
+    editor.hud.nameBoards.scenes["Run"] = {30, 5};
+    CHECK(editor.Dirty());
+    const auto font = game_entry::ProjectData(game).Resolve("Font/test.ttf");
+    fs::create_directories(font.parent_path());
+    std::ofstream(font) << "fixture";
+    editor.Save();
+    editor.hud.nameBoards.Rename("Label", "Other");
+    editor.Revert();
+    CHECK(!editor.Dirty() && editor.hud.nameBoards.defaultStyle == "Label");
+    editor.Reload();
+    CHECK(editor.hud.nameBoards.Distance("Run").maxDistance == 30);
     auto& controls = editor.hud.slots.front().children.at(0);
     CHECK(!editor.hud.slots.front().widget);
     CHECK(controls.widget && !controls.widget->text);

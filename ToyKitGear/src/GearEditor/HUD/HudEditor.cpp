@@ -480,6 +480,12 @@ void HudEditor::DrawContents(const UIRect& screen, bool shared)
     {
         return;
     }
+    if (ImGui::CollapsingHeader(Label("Name board")))
+    {
+        ImGui::PushID("nameBoards");
+        NameBoardInspector();
+        ImGui::PopID();
+    }
     if (ImGui::CollapsingHeader(Label("Pause menu items")))
     {
         ImGui::PushID("pause");

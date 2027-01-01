@@ -13,6 +13,170 @@ using toy::kit::gear::Tr;
 
 namespace toy::kit::gear {
 
+void HudEditor::FontInspector(std::string& path, int& size)
+{
+    if (ImGui::BeginCombo(Label("Font"), path.c_str()))
+    {
+        if (ImGui::IsWindowAppearing())
+        {
+            fonts = document.Paths().AssetFiles(DefinitionPaths::Font, {".ttf", ".otf", ".ttc"});
+        }
+        for (const auto& font : fonts)
+        {
+            if (ImGui::Selectable(font.c_str(), font == path))
+            {
+                path = font;
+                Changed();
+            }
+        }
+        ImGui::EndCombo();
+    }
+    if (ImGui::DragInt(Label("Font size"), &size, 1, 1, 256, "%d", ImGuiSliderFlags_AlwaysClamp))
+    {
+        Changed();
+    }
+}
+
+void HudEditor::NameBoardInspector()
+{
+    auto& boards = hud.nameBoards;
+    auto choose = [&](const char* label, std::string& selectedId, bool allowHidden)
+    {
+        const char* preview = selectedId.empty() ? Tr("Hidden") : selectedId.c_str();
+        if (ImGui::BeginCombo(label, preview))
+        {
+            if (allowHidden && ImGui::Selectable(Label("Hidden"), selectedId.empty()))
+            {
+                selectedId.clear();
+            }
+            for (const auto& [id, style] : boards.styles)
+            {
+                if (ImGui::Selectable(id.c_str(), selectedId == id))
+                {
+                    selectedId = id;
+                }
+            }
+            ImGui::EndCombo();
+        }
+    };
+    auto distance = [](NameBoardDistance& value)
+    {
+        ImGui::DragFloat(Label("Max Distance"), &value.maxDistance, .1f, 0, 1000, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+        ImGui::DragFloat(Label("Fade Distance"), &value.fadeDistance, .1f, 0, 1000, "%.1f", ImGuiSliderFlags_AlwaysClamp);
+    };
+    ImGui::TextDisabled("%s", Tr("Scenes using this HUD"));
+    for (const auto& id : mBoardScenes)
+    {
+        ImGui::BulletText("%s", id.c_str());
+    }
+    distance(boards.distance);
+    bool local = boards.scenes.contains(scene);
+    if (ImGui::Checkbox(Label("Override distance for this scene"), &local))
+    {
+        if (local)
+        {
+            boards.scenes[scene] = boards.distance;
+        }
+        else
+        {
+            boards.scenes.erase(scene);
+        }
+    }
+    if (local)
+    {
+        ImGui::PushID("local");
+        distance(boards.scenes.at(scene));
+        ImGui::PopID();
+    }
+    ImGui::SeparatorText(Tr("Name board style"));
+    if (!boards.styles.contains(mBoardStyle))
+    {
+        mBoardStyle = boards.styles.empty() ? "" : boards.styles.begin()->first;
+    }
+    choose("##style", mBoardStyle, false);
+    ImGui::InputText(Label("New ID"), &mBoardId);
+    ImGui::BeginDisabled(!DefinitionPaths::ValidId(mBoardId) || boards.styles.contains(mBoardId));
+    if (ImGui::Button(Label("Add")))
+    {
+        boards.styles.emplace(mBoardId, NameBoardStyle{});
+        mBoardStyle = mBoardId;
+        mBoardId.clear();
+        if (boards.styles.size() == 1)
+        {
+            boards.defaultStyle = mBoardStyle;
+        }
+    }
+    ImGui::SameLine();
+    ImGui::BeginDisabled(mBoardStyle.empty());
+    if (ImGui::Button(Label("Rename")))
+    {
+        boards.Rename(mBoardStyle, mBoardId);
+        mBoardStyle = mBoardId;
+        mBoardId.clear();
+    }
+    ImGui::EndDisabled();
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    if (ImGui::Button(Label("Remove")) && !mBoardStyle.empty())
+    {
+        if (!boards.Remove(mBoardStyle))
+        {
+            status = Tr("Remove style assignments first.");
+            failed = true;
+        }
+        else
+        {
+            mBoardStyle.clear();
+        }
+    }
+    if (auto it = boards.styles.find(mBoardStyle); it != boards.styles.end())
+    {
+        auto& style = it->second;
+        FontInspector(style.font, style.fontSize);
+        ImGui::ColorEdit3(Label("Color"), &style.color.x);
+        ImGui::Checkbox(Label("Black outline"), &style.outline);
+        ImGui::Checkbox(Label("Show HP"), &style.showHp);
+    }
+    ImGui::SeparatorText(Tr("Characters"));
+    choose(Label("Default"), boards.defaultStyle, true);
+    if (ImGui::BeginCombo("##character", mBoardCharacter.c_str()))
+    {
+        for (const auto& id : mBoardCharacters)
+        {
+            if (ImGui::Selectable(id.c_str(), id == mBoardCharacter))
+            {
+                mBoardCharacter = id;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::InputText(Label("Character ID"), &mBoardCharacter);
+    ImGui::BeginDisabled(!DefinitionPaths::ValidId(mBoardCharacter) || boards.characters.contains(mBoardCharacter));
+    if (ImGui::Button(Label("Assign style")))
+    {
+        boards.characters.emplace(mBoardCharacter, mBoardStyle);
+    }
+    ImGui::EndDisabled();
+    for (auto it = boards.characters.begin(); it != boards.characters.end();)
+    {
+        auto& [id, style] = *it;
+        ImGui::PushID(id.c_str());
+        ImGui::TextUnformatted(id.c_str());
+        choose("##assignment", style, true);
+        ImGui::SameLine();
+        const bool remove = ImGui::SmallButton(Label("Remove"));
+        ImGui::PopID();
+        if (remove)
+        {
+            it = boards.characters.erase(it);
+        }
+        else
+        {
+            ++it;
+        }
+    }
+}
+
 void HudEditor::MenuReference(std::string& id, bool optional)
 {
     if (ImGui::BeginCombo(Label("Menu ID"), id.c_str()))
@@ -131,26 +295,7 @@ void HudEditor::WidgetInspector(HudSlotDesc& slot)
         }
         return;
     }
-    if (ImGui::BeginCombo(Label("Font"), w.font.c_str()))
-    {
-        if (ImGui::IsWindowAppearing())
-        {
-            fonts = document.Paths().AssetFiles(DefinitionPaths::Font, {".ttf", ".otf", ".ttc"});
-        }
-        for (const auto& font : fonts)
-        {
-            if (ImGui::Selectable(font.c_str(), font == w.font))
-            {
-                w.font = font;
-                Changed();
-            }
-        }
-        ImGui::EndCombo();
-    }
-    if (ImGui::DragInt(Label("Font size"), &w.fontSize, 1, 1, 256, "%d", ImGuiSliderFlags_AlwaysClamp))
-    {
-        Changed();
-    }
+    FontInspector(w.font, w.fontSize);
     if (slot.type == HudSlotType::Gauge)
     {
         using Kind = HudGaugeSource::Kind;

@@ -53,6 +53,49 @@ void HudDocument::Assign(const std::string& hudID)
     SaveHudAssignment(root, scene, assignment, hudID);
 }
 
+std::vector<std::string> HudDocument::CharacterIds() const
+{
+    std::set<std::string> ids;
+    for (const auto& file : root.Files(DefinitionPaths::Characters, {".json"}))
+    {
+        try
+        {
+            ids.insert(character::ReadCharacter(root.JsonSource(DefinitionPaths::Characters, file)).id);
+        }
+        catch (const std::exception&)
+        {
+            // 編集中の定義は候補から外す。既存の割り当ては消さない。
+        }
+    }
+    return {ids.begin(), ids.end()};
+}
+
+std::vector<std::string> HudDocument::AssignedScenes() const
+{
+    std::set<std::string> ids{scene};
+    std::error_code ec;
+    for (fs::directory_iterator it(root.Directory(DefinitionPaths::Scenes), ec), end; !ec && it != end; it.increment(ec))
+    {
+        const auto id = it->path().filename().string();
+        if (!DefinitionPaths::ValidId(id) || !it->is_directory(ec))
+        {
+            continue;
+        }
+        try
+        {
+            if (LoadHudAssignment(root, id).hudID == Id())
+            {
+                ids.insert(id);
+            }
+        }
+        catch (const std::exception&)
+        {
+            // 別シーンの割り当て破損で編集中の HUD を開けなくしない。
+        }
+    }
+    return {ids.begin(), ids.end()};
+}
+
 std::vector<std::string> HudDocument::PlayerResources() const
 {
     std::set<std::string> ids;
