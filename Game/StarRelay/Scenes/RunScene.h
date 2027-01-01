@@ -14,7 +14,6 @@ toy::kit::HudLayoutDesc MakeRunHud(toy::kit::HudLayoutDesc hud);
 // Delivery.cpp で、操作や師匠の反応を下の 4 種類に分けて登録します。
 class Delivery final : public toy::kit::CharacterModule
 {
-    void RegisterActions() override;
     void RegisterBehaviors() override;
     void RegisterConditions() override;
     void RegisterStates() override;

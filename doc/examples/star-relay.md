@@ -107,7 +107,7 @@ V または Y を押すと、磁石と無敵は 1.5 秒続き、発動から 5 �
 - **Raw** では [Round.h](../../Game/StarRelayRaw/Round.h) の `PulseCooldownSec` を `5.f` から `3.f` に変えます。[Activate](../../Game/StarRelayRaw/Round.h) で、効果の残り時間 `pulse` と再使用までの時間 `cooldown` を別々に設定しています。
 - **ToyKit と Gear** では、共通の [RelayScene.h](../../Game/StarRelay/Scenes/RelayScene.h) にある `PulseCooldownSec` を同様に変えます。再ビルドすると両版に反映されます。
 
-Gear 版で [Courier.lua](../../Game/StarRelayGear/KitGear/Scripts/Behaviors/Courier.lua) を開くと、Y を押したときに `StarRelayGear.Magnet` を要求しています。[MagnetAction](../../Game/StarRelayGear/GameApp.cpp) から呼ばれる `StarRelay.Pulse` が、実際に使えるか判断します。ボタンを押したときの処理を調べたいときは Lua、待ち時間を調べたいときは共通の C++ を開きます。
+Gear 版で [Courier.lua](../../Game/StarRelayGear/KitGear/Scripts/Behaviors/Courier.lua) を開くと、Y を押したときに `StarRelayGear.Magnet` を要求しています。[Toby の ApplyEffect](../../Game/StarRelayGear/KitGear/Characters/Toby.json) から呼ばれる `StarRelay.Pulse` が、実際に使えるか判断します。ボタンを押したときの処理を調べたいときは Lua、待ち時間を調べたいときは共通の C++ を開きます。
 
 ゲージが 3 秒で満タンになり、星を引き寄せる効果は約 1.5 秒で切れたら成功です。元の遊び方に戻すには両方の `PulseCooldownSec` を `5.f` に戻して再ビルドします。
 

@@ -150,6 +150,15 @@ void CharacterRegistry::RegisterBindings(const CharacterDesc& data)
             RegisterProjectileAttack(*this, *shot);
             RegisterAimActions(*this, *shot);
         }
+        else if (const auto* effect = std::get_if<ApplyEffectDesc>(&binding))
+        {
+            ActionSpec spec{effect->id, effect->description.empty() ? effect->effect : effect->description, {}};
+            spec.source = ActionSource::Character;
+            spec.preset = "ApplyEffect";
+            spec.playerOnly = true;
+            spec.service = effect->effect;
+            RegisterAction(std::move(spec));
+        }
         else if (const auto* play = std::get_if<PlayMotionDesc>(&binding))
         {
             RegisterAction(MakeFixedPlayMotion(data, *play));

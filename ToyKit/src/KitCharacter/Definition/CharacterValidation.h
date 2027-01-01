@@ -68,6 +68,13 @@ inline void ValidateMotionAssignments(const CharacterDesc& desc, const character
         {
             throw std::invalid_argument("Invalid, reserved or duplicate Action: " + id);
         }
+        if (const auto* effect = std::get_if<ApplyEffectDesc>(&binding))
+        {
+            if (desc.role != CharacterRole::Player || !character::ValidSkillId(effect->effect))
+            {
+                throw std::invalid_argument("Invalid ApplyEffect: " + id);
+            }
+        }
         if (const auto* cast = std::get_if<CastDesc>(&binding))
         {
             const auto positiveOrZero = [](float value) { return std::isfinite(value) && value >= 0.f; };

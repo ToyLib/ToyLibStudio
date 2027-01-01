@@ -30,7 +30,7 @@ cmake --build build --target PrepareRun -j 8
 1. [Toby.json](KitGear/Characters/Toby.json) の `stateGraph` は `Courier` です。これは Toby の状態と行動の組み合わせに付けた名前です。
 2. [StateGraphs/Courier.json](KitGear/StateGraphs/Courier.json) の `Field` は、Lua の `StarRelayGear.Courier` を使います。
 3. [Courier.lua](KitGear/Scripts/Behaviors/Courier.lua) の `input:pressed("Y")` から `StarRelayGear.Magnet` を要求します。キーボードでは V がこの入力に対応します。
-4. [GameApp.cpp](GameApp.cpp) の `MagnetAction` が [RelayScene.h](../StarRelay/Scenes/RelayScene.h) の `StarRelay.Pulse` を呼びます。ゲージが満タンなら磁石が発動します。
+4. [Toby.json](KitGear/Characters/Toby.json) の `ApplyEffect` が [RelayScene.h](../StarRelay/Scenes/RelayScene.h) の `StarRelay.Pulse` を呼びます。ゲージが満タンなら磁石が発動します。
 
 ## C++ 版と見比べる
 

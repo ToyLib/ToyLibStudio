@@ -1,4 +1,14 @@
 {
+  "actionDefinitions": [
+    {
+      "id": "StarRelayGear.Magnet",
+      "preset": "ApplyEffect",
+      "settings": {
+        "description": "磁石と無敵を発動する",
+        "effect": "StarRelay.Pulse"
+      }
+    }
+  ],
   "hurtboxes": [
     {
       "id": "body",

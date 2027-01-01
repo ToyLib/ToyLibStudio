@@ -12,7 +12,7 @@ function Courier:onInput(ctx, input)
         ctx:request("ToyKit.Jump")
     end
     if input:pressed("Y") then
-        -- GameApp.cpp の MagnetAction を通して磁石を要求します。再使用できるかはシーンが判断します。
+        -- Toby.json の ApplyEffect を通して磁石を要求します。再使用できるかはシーンが判断します。
         ctx:request("StarRelayGear.Magnet")
     end
 end

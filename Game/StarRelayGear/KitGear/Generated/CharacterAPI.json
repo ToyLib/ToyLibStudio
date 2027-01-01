@@ -1,25 +1,6 @@
 {
   "actions": [
     {
-      "argument": 0,
-      "cancelOnDamage": false,
-      "channels": [],
-      "description": "磁石と無敵を発動する",
-      "duration": 0.0,
-      "id": "StarRelayGear.Magnet",
-      "interruptible": true,
-      "ongoing": false,
-      "playerOnly": true,
-      "preset": "StarRelayGear.Magnet",
-      "priority": 0,
-      "provider": "StarRelayGear",
-      "requiresInput": false,
-      "resumeOnPop": false,
-      "service": "StarRelay.Pulse",
-      "standard": false,
-      "walkOffset": false
-    },
-    {
       "argument": 2,
       "cancelOnDamage": false,
       "channels": [

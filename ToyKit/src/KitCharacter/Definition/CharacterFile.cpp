@@ -340,6 +340,10 @@ Json Encode(const CharacterDesc& c)
             }
             WriteSkillSound(row, "sound", a.sound);
         }
+        else if (const auto* effect = std::get_if<ApplyEffectDesc>(&binding))
+        {
+            row = {{"effect", effect->effect}, {"description", effect->description}};
+        }
         else if (const auto* play = std::get_if<PlayMotionDesc>(&binding))
         {
             row = {{"motion", play->motion}, {"mode", "TargetedAttack"}};
@@ -699,6 +703,13 @@ void ReadActionDefinitions(const Json& data, CharacterDesc& c)
                 a.cooldownSec = Number(row.at("cooldownSec"), 0.f, std::numeric_limits<float>::max());
             }
             ReadSkillSound(row, "sound", a.sound);
+            continue;
+        }
+        if (type == "ApplyEffect")
+        {
+            detail::CheckKeys(row, {"effect", "description"});
+            c.actions.emplace_back(ApplyEffectDesc{id, row.at("effect").get<std::string>(),
+                                                  row.value("description", std::string{})});
             continue;
         }
         if (type == "PlayMotion" && !row.empty())

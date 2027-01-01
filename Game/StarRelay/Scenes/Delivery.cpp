@@ -9,16 +9,6 @@ namespace {
 using namespace toy::kit;
 using namespace toy::kit::character;
 
-// Y ボタンから磁石までの流れは CourierBehavior::Input → MagnetAction → RelayScene::ConfigureRuntime です。
-// Service() が返す名前で、シーンに登録した磁石の処理を呼び出します。
-class MagnetAction final : public toy::kit::ServiceAction
-{
-    std::string Id() const override { return "StarRelay.Magnet"; }
-    std::string Description() const override { return "磁石と無敵を発動する"; }
-    bool PlayerOnly() const override { return true; }
-    std::string Service() const override { return "StarRelay.Pulse"; }
-};
-
 // Behavior は「いつ何をするか」を決め、Action は移動やジャンプなどの動作を実行します。
 class CourierBehavior final : public toy::kit::Behavior
 {
@@ -130,11 +120,6 @@ class ReceptionistStateMachine final : public StateMachinePreset
 };
 
 } // namespace
-
-void Delivery::RegisterActions()
-{
-    Action<MagnetAction>();
-}
 
 void Delivery::RegisterBehaviors()
 {

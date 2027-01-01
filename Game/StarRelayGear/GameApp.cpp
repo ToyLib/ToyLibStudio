@@ -20,20 +20,9 @@ class RunScene final : public StarRelay::RelayScene
     }
 };
 
-// Courier.lua が要求する操作名は Id()、実際に磁石を動かす共通処理の名前は Service() に書きます。
-class MagnetAction final : public toy::kit::ServiceAction
-{
-    std::string Id() const override { return "StarRelayGear.Magnet"; }
-    std::string Description() const override { return "磁石と無敵を発動する"; }
-    bool PlayerOnly() const override { return true; }
-    std::string Service() const override { return "StarRelay.Pulse"; }
-};
-
 // 状態と切り替え条件の組み合わせは KitGear/StateGraphs/Receptionist.json で確認できます。
 class Delivery final : public CharacterModule
 {
-    void RegisterActions() override { Action<MagnetAction>(); }
-
     void RegisterConditions() override
     {
         // body は師匠、target は主人公です。NearXZ は高さを無視して地面の上での距離を調べます。

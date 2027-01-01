@@ -63,6 +63,7 @@ CharacterDesc MakeToby(CharacterDesc toby)
     toby.footstepSound = "ToyKit/SE/Walk.wav";
     // id は配置や行動の設定から参照する名前、name は頭上の名札に表示する文字です。
     toby.id = "Toby";
+    toby.actions.emplace_back(toy::kit::ApplyEffectDesc{"StarRelay.Magnet", "StarRelay.Pulse", "磁石と無敵を発動する"});
     toby.name = "Toby";
     toby.body.scale = {.5f, 1.f, .4f};
     toby.vision.distance = 40;

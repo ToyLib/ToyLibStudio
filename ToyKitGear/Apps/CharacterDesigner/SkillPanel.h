@@ -464,6 +464,10 @@ struct SkillPanel
         }
         if (ImGui::BeginCombo(Label("Preset"), preset.c_str()))
         {
+            if (c.role == CharacterRole::Player && ImGui::Selectable("ApplyEffect", preset == "ApplyEffect"))
+            {
+                preset = "ApplyEffect";
+            }
             if (c.role != CharacterRole::None && ImGui::Selectable("Cast", preset == "Cast"))
             {
                 preset = "Cast";
@@ -491,7 +495,8 @@ struct SkillPanel
         }
         const auto provider = registry.presets.find(preset);
         const auto* spec = provider == registry.presets.end() ? nullptr : &registry.actions.at(provider->second);
-        const bool supported = preset == "LeapAttack" ? windows :
+        const bool supported = preset == "ApplyEffect" ? c.role == CharacterRole::Player :
+            preset == "LeapAttack" ? windows :
             preset == "Cast" ? c.role != CharacterRole::None :
             spec && (spec->source != runtime::ActionSource::Character || preset == "Dodge" || preset == "Guard") &&
             (!spec->playerOnly || c.role == CharacterRole::Player);
@@ -499,7 +504,11 @@ struct SkillPanel
                              (windows && std::ranges::find(choices, windowMotion) == choices.end()));
         if (ImGui::Button(Label("Add action")))
         {
-            if (preset == "Cast")
+            if (preset == "ApplyEffect")
+            {
+                c.actions.emplace_back(ApplyEffectDesc{bindingId, bindingId});
+            }
+            else if (preset == "Cast")
             {
                 auto& cast = c.AddAction<CastDesc>();
                 cast.id = bindingId;
@@ -563,6 +572,11 @@ struct SkillPanel
             }
             if (row != c.actions.end())
             {
+                if (auto* effect = std::get_if<ApplyEffectDesc>(&*row))
+                {
+                    ImGui::InputText(Label("Effect ID"), &effect->effect);
+                    ImGui::InputText(Label("Description"), &effect->description);
+                }
                 if (auto* cast = std::get_if<CastDesc>(&*row))
                 {
                     EditCast(*cast, c, registry, paths);
