@@ -944,7 +944,13 @@ void PhaseSpawnSlots()
 void DespawnOnDeath()
 {
     toy::Application app;
+    std::vector<LifecycleState> events;
+    auto record = [&](const LifecycleEvent& event)
+    {
+        events.push_back(event.body.GetLifecycleState());
+    };
     Body retained(app);
+    retained.OnDeactivated().Connect(record);
     int despawns = 0;
     retained.OnDespawned().Connect([&](const LifecycleEvent&) { ++despawns; });
     retained.BeginDying(false);
@@ -957,11 +963,27 @@ void DespawnOnDeath()
     app.GetActorManager()->Update(1.0f, false);
     CHECK(retained.CanCollect() && !retained.visible && despawns == 1);
 
+    CHECK(events.size() == 1 && events.back() == LifecycleState::Dying);
+
     Body removed(app);
+    removed.OnDeactivated().Connect(record);
     removed.BeginDying(true);
     app.GetActorManager()->Update(1.0f, false);
     app.GetActorManager()->Update(1.0f, false);
     CHECK(removed.IsDespawned() && removed.CanCollect());
+    CHECK(events.size() == 2 && events.back() == LifecycleState::Dying);
+
+    Body exiting(app);
+    exiting.OnDeactivated().Connect(record);
+    exiting.BeginStageExit(.2f);
+    exiting.Despawn();
+    CHECK(events.size() == 3 && events.back() == LifecycleState::Exiting);
+
+    Body direct(app);
+    direct.OnDeactivated().Connect(record);
+    direct.Despawn();
+    direct.Despawn();
+    CHECK(events.size() == 4 && events.back() == LifecycleState::Despawning);
 }
 } // namespace
 

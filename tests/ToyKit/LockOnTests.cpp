@@ -152,9 +152,72 @@ void LockGraceAndDistance()
     box->pos.x = 1;
     eye.Scan();
     CHECK(lock.TryLock(false));
+    int notifications{};
+    auto subscription = lock.SubscribeSelectionChanged([&](const LockOnController& state)
+    {
+        ++notifications;
+        CHECK(state.GetMode() == Mode::Free && !state.LockedCollider());
+    });
     enemy.SetPosition(Vector3(0, 0, 6));
     lock.Update(0, true, false);
+    CHECK(notifications == 1);
+    subscription.reset();
     CHECK(lock.GetMode() == Mode::Free && !lock.TryLock(false));
+}
+
+void SelectionNotifications()
+{
+    toy::Application app;
+    Body eye(app), first(app), second(app);
+    eye.SetupSensor(90, 20, character::EnemyBodyFilter(), false, 4);
+    auto* left = first.AddTarget(-1, 2);
+    auto* right = second.AddTarget(1, 3);
+    eye.Scan();
+    CharacterCreateInfo desc;
+    desc.preferNearestLockOnTarget = true;
+    desc.autoRetargetOnDefeat = true;
+    int count{};
+    Mode mode{};
+    const toy::ColliderComponent* target{};
+    std::shared_ptr<void> subscription;
+    {
+        LockOnController lock(eye, desc, ProjectX);
+        subscription = lock.SubscribeSelectionChanged([&](const LockOnController& state)
+        {
+            ++count;
+            mode = state.GetMode();
+            target = state.LockedCollider();
+        });
+        CHECK(lock.TryLock(false));
+        CHECK(count == 1 && mode == Mode::Locked && target == left);
+        lock.Select(Direction::Right, false);
+        CHECK(count == 2 && mode == Mode::Locked && target == right);
+        second.defeated = true;
+        lock.Update(0, true, false);
+        CHECK(count == 3 && mode == Mode::Retargeting && !target);
+        lock.Update(0, true, false);
+        CHECK(count == 3);
+        lock.Update(0, false, true);
+        CHECK(count == 4 && mode == Mode::Locked && target == left);
+        first.defeated = true;
+        second.defeated = false;
+        lock.Update(0, false, true);
+        CHECK(count == 5 && mode == Mode::Locked && target == right);
+        second.defeated = true;
+        lock.ValidateTarget();
+        CHECK(count == 6 && mode == Mode::Retargeting && !target);
+        lock.Release();
+        lock.Release();
+        CHECK(count == 7 && mode == Mode::Free);
+        lock.Reset();
+        lock.Reset();
+        CHECK(count == 8);
+        first.defeated = false;
+        CHECK(lock.TryLock(false));
+        CHECK(count == 9 && target == left);
+    }
+    // 購読者より先に Controller を破棄するときも、最後に一度だけ解除を伝える。
+    CHECK(count == 10 && mode == Mode::Free && !target);
 }
 
 void LockLifetime()
@@ -295,6 +358,7 @@ void RunLockOnTests()
     LockSelection();
     LockSwitchDistance();
     LockGraceAndDistance();
+    SelectionNotifications();
     LockLifetime();
     IndependentObservers();
     ObserverLifetime();

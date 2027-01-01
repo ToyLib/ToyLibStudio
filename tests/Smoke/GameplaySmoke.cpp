@@ -2371,6 +2371,13 @@ void CheckPlayerDesigner(toy::Application& app, bool draft)
         markerHud.SetAllVisible(true);
         markerHud.SetLockOnObserver(nullptr);
         noMarkers();
+        {
+            ActorHud temporary(markerBindings);
+            temporary.SetLockOnMarkers(markers, assets);
+            temporary.SetLockOnObserver(&test.Body());
+            checkMarker("lockon.png");
+        }
+        noMarkers();
         markerHud.SetLockOnObserver(&test.Body());
         checkMarker("lockon.png");
     }
@@ -2586,6 +2593,18 @@ void CheckStatusTraits(toy::Application& app)
         CHECK(hasText("InitialStatus"));
         panel.RemoveActors();
         const auto style = character::MakeEnemyCreateInfo(preview, character::EnemyTargeting::Fixed);
+        {
+            Character spawning(&app, style);
+            int deactivated{};
+            auto subscription = spawning.OnDeactivated().Subscribe([&](const LifecycleEvent&)
+            {
+                ++deactivated;
+            });
+            spawning.Spawn({.spawnFadeSec = 1.f});
+            CHECK(spawning.GetLifecycleState() == LifecycleState::Spawning);
+            spawning.Despawn();
+            CHECK(deactivated == 1 && spawning.IsDespawned());
+        }
         Character body(&app, style);
         tracked = hud.Track(body, style.nameBoard);
         const auto extra = hud.Track(body, style.nameBoard);
