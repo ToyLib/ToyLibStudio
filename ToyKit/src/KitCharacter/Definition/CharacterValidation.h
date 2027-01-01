@@ -68,6 +68,14 @@ inline void ValidateMotionAssignments(const CharacterDesc& desc, const character
         {
             throw std::invalid_argument("Invalid, reserved or duplicate Action: " + id);
         }
+        if (const auto* guard = std::get_if<GuardDesc>(&binding))
+        {
+            if (desc.role == CharacterRole::None || !guard->ValidSettings() ||
+                (!guard->motion.empty() && !clips.contains(guard->motion)))
+            {
+                throw std::invalid_argument("Invalid Guard settings: " + id);
+            }
+        }
         if (const auto* dodge = std::get_if<DodgeDesc>(&binding))
         {
             if (desc.role == CharacterRole::None || !dodge->ValidTimingAndDistance() ||

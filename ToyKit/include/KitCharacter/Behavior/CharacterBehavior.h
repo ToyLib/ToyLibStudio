@@ -145,6 +145,12 @@ struct DodgeRequest
     float x{}, z{};
 };
 
+struct GuardRequest
+{
+    // 構えを含む秒数。省略時は明示的な解除まで維持する。
+    std::optional<float> duration{};
+};
+
 struct ActionRequest
 {
     std::string id;
@@ -159,6 +165,7 @@ struct ActionRequest
     std::optional<MotionRequest> motion{};
     std::optional<MoveToRequest> moveTo{};
     std::optional<DodgeRequest> dodge{};
+    GuardRequest guard{};
     const character::StateTuning& State() const
     {
         static const character::StateTuning defaults;
@@ -210,7 +217,7 @@ struct ActionPolicy
 
 enum class ActionArgument
 {
-    None, Input, Offset, Motion, Light, MoveTo, Dodge
+    None, Input, Offset, Motion, Light, MoveTo, Dodge, Guard
 };
 
 enum class ActionSource
@@ -338,12 +345,12 @@ struct BehaviorContext
                           std::optional<LightSwitch> light = {},
                           std::optional<MotionRequest> motion = {},
                           std::optional<MoveToRequest> moveTo = {},
-                          std::optional<DodgeRequest> dodge = {}) const
+                          std::optional<DodgeRequest> dodge = {}, GuardRequest guard = {}) const
     {
         ActionHandle handle = 0;
         const char* reason = "undeclared Action";
         auto result = std::ranges::find(allowed, id) == allowed.end() ? ActionResult::Unavailable :
-                      controller.Request(body, {id, input, target.Resolve(), home, dt, offset, leader.Resolve(), &tuning, light, motion, moveTo, dodge}, reason, owner, handle);
+                      controller.Request(body, {id, input, target.Resolve(), home, dt, offset, leader.Resolve(), &tuning, light, motion, moveTo, dodge, guard}, reason, owner, handle);
         if (onResult)
         {
             onResult(id, result, reason);

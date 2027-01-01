@@ -226,9 +226,22 @@ void PlayerValidation()
             dodge.id = "Test.Backstep";
             dodge.motion = "idle";
             dodge.invulnerable = toy::kit::DodgeWindow{.03f, .15f};
+            auto& guard = fighter.AddAction<toy::kit::GuardDesc>();
+            guard.id = "Test.Shield";
+            guard.motion = "idle";
+            guard.angleDeg = 95.f;
+            guard.reduction = .5f;
+            guard.startup = 0.f;
             const auto encoded = CharacterJson(fighter);
             const auto decoded = ParseCharacter(encoded);
             CHECK(decoded.actions == fighter.actions);
+            auto invalidGuard = fighter;
+            auto inputGuard = nlohmann::json::parse(encoded);
+            inputGuard["actionDefinitions"][3]["settings"]["angleDeg"] =
+                invalidGuard.FindAction<toy::kit::GuardDesc>()->angleDeg = 361.f;
+            reject(invalidGuard, inputGuard);
+            CHECK(!toy::kit::GuardDesc{.reduction = 0.f}.ValidSettings());
+            CHECK(!toy::kit::GuardDesc{.startup = -1.f}.ValidSettings());
             auto invalidDodge = fighter;
             auto inputDodge = nlohmann::json::parse(encoded);
             inputDodge["actionDefinitions"][2]["settings"]["invulnerable"]["end"] =

@@ -86,10 +86,27 @@ class LuaStateBehavior final : public Behavior
         std::optional<MotionRequest> motion;
         std::optional<MoveToRequest> moveTo;
         std::optional<DodgeRequest> dodge;
+        GuardRequest guard;
         const auto& actions = self.context->controller.actions;
         const auto found = actions.find(id);
         const auto argument = found == actions.end() ? ActionArgument::None : found->second.argument;
-        if (argument == ActionArgument::MoveTo || argument == ActionArgument::Dodge)
+        if (argument == ActionArgument::Guard && !lua_isnoneornil(L, 3))
+        {
+            luaL_checktype(L, 3, LUA_TTABLE);
+            lua_pushnil(L);
+            while (lua_next(L, 3))
+            {
+                if (lua_type(L, -2) != LUA_TSTRING ||
+                    std::string_view(lua_tostring(L, -2), lua_rawlen(L, -2)) != "duration" ||
+                    lua_type(L, -1) != LUA_TNUMBER)
+                {
+                    return luaL_error(L, "%s accepts only a numeric duration", id);
+                }
+                guard.duration = static_cast<float>(lua_tonumber(L, -1));
+                lua_pop(L, 1);
+            }
+        }
+        else if (argument == ActionArgument::MoveTo || argument == ActionArgument::Dodge)
         {
             luaL_checktype(L, 3, LUA_TTABLE);
             MoveToRequest goal;
@@ -209,7 +226,7 @@ class LuaStateBehavior final : public Behavior
         {
             in = Get(L, 3, InputType).input;
         }
-        const auto receipt = self.context->Request(id, in, offset, light, motion, moveTo, dodge);
+        const auto receipt = self.context->Request(id, in, offset, light, motion, moveTo, dodge, guard);
         lua_pushstring(L, receipt.result == ActionResult::Started ? "Started" :
                           receipt.result == ActionResult::Unavailable ? "Unavailable" : "Rejected");
         if (receipt.handle)
@@ -364,7 +381,7 @@ class LuaStateBehavior final : public Behavior
 
     static constexpr Binding bindings[]{
         {{"request", "id, input", R"(---@param id ActionId
----@param input? InputState|{x:number,z:number}|{x:number,z:number,speed?:number,stopDistance?:number,timeout?:number}|{x?:number,z?:number,speed?:number,stopDistance?:number}|{name:string,enabled:boolean}|{name:string,blendIn?:number,blendOut?:number,loop?:boolean}
+---@param input? InputState|{duration?:number}|{x:number,z:number}|{x:number,z:number,speed?:number,stopDistance?:number,timeout?:number}|{x?:number,z?:number,speed?:number,stopDistance?:number}|{name:string,enabled:boolean}|{name:string,blendIn?:number,blendOut?:number,loop?:boolean}
 ---@return ActionResult
 ---@return integer? handle
 )"}, detail::LuaCallback<Request>},

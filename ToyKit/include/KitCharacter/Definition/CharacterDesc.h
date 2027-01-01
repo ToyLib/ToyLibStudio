@@ -226,6 +226,23 @@ struct ProjectileAttackDesc
 };
 
 // 引数と処理を提供元から継承する割り当て。設定を持つ技は専用型を使う。
+struct GuardDesc
+{
+    std::string id{"ToyKit.Guard"};
+    float angleDeg{120.f};
+    float reduction{.75f};
+    float startup{.1f};
+    std::string motion;
+
+    bool ValidSettings() const
+    {
+        return angleDeg > 0.f && angleDeg <= 360.f && reduction > 0.f && reduction <= 1.f &&
+               std::isfinite(startup) && startup >= 0.f;
+    }
+
+    bool operator==(const GuardDesc&) const = default;
+};
+
 struct DodgeWindow
 {
     float start{}, end{};
@@ -267,7 +284,7 @@ struct WindowMeleeDesc
     bool operator==(const WindowMeleeDesc&) const = default;
 };
 
-using ActionBindingDesc = std::variant<SkillDesc, RushDesc, ProjectileAttackDesc, PresetActionDesc, WindowMeleeDesc, DodgeDesc>;
+using ActionBindingDesc = std::variant<SkillDesc, RushDesc, ProjectileAttackDesc, PresetActionDesc, WindowMeleeDesc, DodgeDesc, GuardDesc>;
 
 inline const std::string& ActionId(const ActionBindingDesc& binding)
 {
@@ -279,6 +296,10 @@ inline std::string ActionPreset(const ActionBindingDesc& binding)
     if (const auto* action = std::get_if<PresetActionDesc>(&binding))
     {
         return action->preset;
+    }
+    if (std::holds_alternative<GuardDesc>(binding))
+    {
+        return "Guard";
     }
     if (std::holds_alternative<DodgeDesc>(binding))
     {

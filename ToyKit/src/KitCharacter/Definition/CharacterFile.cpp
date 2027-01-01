@@ -265,7 +265,15 @@ Json Encode(const CharacterDesc& c)
     for (const auto& binding : c.actions)
     {
         Json row = Json::object();
-        if (const auto* dodge = std::get_if<DodgeDesc>(&binding))
+        if (const auto* guard = std::get_if<GuardDesc>(&binding))
+        {
+            row = {{"angleDeg", guard->angleDeg}, {"reduction", guard->reduction}, {"startup", guard->startup}};
+            if (!guard->motion.empty())
+            {
+                row["motion"] = guard->motion;
+            }
+        }
+        else if (const auto* dodge = std::get_if<DodgeDesc>(&binding))
         {
             row = {{"distance", dodge->distance}, {"duration", dodge->duration},
                    {"recovery", dodge->recovery}, {"cooldown", dodge->cooldown}};
@@ -522,6 +530,17 @@ void ReadActionDefinitions(const Json& data, CharacterDesc& c)
         if (!row.is_object())
         {
             throw std::invalid_argument("Invalid Action settings: " + id);
+        }
+        if (type == "Guard")
+        {
+            detail::CheckKeys(row, {"angleDeg", "reduction", "startup", "motion"});
+            auto& guard = c.AddAction<GuardDesc>();
+            guard.id = id;
+            guard.angleDeg = row.value("angleDeg", guard.angleDeg);
+            guard.reduction = row.value("reduction", guard.reduction);
+            guard.startup = row.value("startup", guard.startup);
+            guard.motion = row.value("motion", std::string{});
+            continue;
         }
         if (type == "Dodge")
         {
