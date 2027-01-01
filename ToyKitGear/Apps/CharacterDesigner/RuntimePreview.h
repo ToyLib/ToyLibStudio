@@ -173,7 +173,7 @@ public:
             };
             Trial previewAction(single, registry.actions.at(single).requiresInput, registry.actions.at(single).walkOffset);
             const auto& spec = registry.actions.at(single);
-            if (spec.preset == "Cast" || spec.argument == rt::ActionArgument::Guard)
+            if (spec.preset == "Cast" || spec.preset == "LeapAttack" || spec.argument == rt::ActionArgument::Guard)
             {
                 lab.singleCancelable = single;
                 previewAction.trialLab = &lab;
@@ -346,14 +346,18 @@ public:
         }
         stepped = false;
         auto from = Machine().Current();
-        // 攻撃中は敵の Behavior が更新されないため、Cast の中断を先に処理する。
+        // 攻撃中は敵の Behavior が更新されないため、攻撃の中断を先に処理する。
         if (lab.cancel)
         {
             const auto& active = Actions().Active();
             const auto it = active.find(lab.cancel);
-            if (it != active.end() && Actions().actions.at(it->second.run.id).preset == "Cast")
+            if (it != active.end())
             {
-                actor->CancelAction(std::exchange(lab.cancel, 0));
+                const auto& preset = Actions().actions.at(it->second.run.id).preset;
+                if (preset == "Cast" || preset == "LeapAttack")
+                {
+                    actor->CancelAction(std::exchange(lab.cancel, 0));
+                }
             }
         }
         actor->Advance(dt, autoAgent && pinned.empty());
@@ -455,6 +459,18 @@ public:
             return false;
         }
     }
+    std::optional<rt::LeapProgress> Leap() const
+    {
+        for (const auto& [handle, exec] : Actions().Active())
+        {
+            if (const auto progress = rt::InspectLeap(*exec.instance))
+            {
+                return progress;
+            }
+        }
+        return {};
+    }
+
     std::optional<rt::CastProgress> Cast() const
     {
         for (const auto& [handle, exec] : Actions().Active())
@@ -541,6 +557,12 @@ public:
             ImGui::TextWrapped("%s", error.c_str());
         }
         lab.Draw(Actions());
+        if (const auto leap = Leap())
+        {
+            const auto delta = Body().GetPosition() - leap->origin;
+            ImGui::Text(Tr("Leap distance %.2f m / planned %.2f m (before walls)"),
+                        std::hypot(delta.x, delta.z), (leap->destination - leap->origin).Length());
+        }
         if (const auto cast = Cast())
         {
             ImGui::TextUnformatted(Tr(cast->phase == rt::CastPhase::Charging ? "Cast charging" :

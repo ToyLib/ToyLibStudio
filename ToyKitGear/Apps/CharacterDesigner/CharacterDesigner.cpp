@@ -1726,6 +1726,12 @@ struct Workspace final : studio::assets::Editor
         {
             world.Axes();
         }
+        if (const auto leap = preview->Leap())
+        {
+            world.Line(leap->origin, leap->destination, NearColor);
+            world.Line(leap->destination, leap->destination + Vector3::UnitY, NearColor);
+            world.Line(leap->origin, body.GetPosition(), VisionColor);
+        }
         if (const auto cast = preview->Cast())
         {
             world.Line(cast->origin, cast->aim, NearColor);

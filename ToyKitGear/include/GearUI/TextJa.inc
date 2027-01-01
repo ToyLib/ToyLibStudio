@@ -1823,6 +1823,8 @@
 {"Destination XZ", "目的地 XZ"},
 {"Timeout (s)", "制限時間（秒）"},
 {"Distance remaining %.2f", "残り距離 %.2f"},
+{"Leap start range (m)", "跳び込み開始距離の上限（m）"},
+{"Leap distance %.2f m / planned %.2f m (before walls)", "移動 %.2f m / 予定 %.2f m（壁による短縮前）"},
 {"Melee approach", "踏み込み"},
 {"Melee stop distance (m)", "停止間合いの上限（m）"},
 {"Max approach (m)", "最大踏み込み距離（m）"},

@@ -427,6 +427,13 @@ struct SkillPanel
         }
     }
 
+    static void EditApproach(toy::kit::MeleeApproach& step)
+    {
+        ImGui::DragFloat(Label("Melee stop distance (m)"), &step.stopDistance, .05f, 0.f, FLT_MAX, "%.2f", clamp);
+        ImGui::DragFloat(Label("Max approach (m)"), &step.maxDistance, .05f, .01f, FLT_MAX, "%.2f", clamp);
+        ImGui::SliderFloat(Label("Return ratio"), &step.returnRatio, 0.f, 1.f, "%.2f", clamp);
+    }
+
     void Bindings(CharacterDesc& c, const toy::kit::DefinitionPaths& paths, const toy::kit::runtime::CharacterRegistry& registry,
                   const toy::kit::runtime::CharacterRegistry::ActionUsers& users)
     {
@@ -439,11 +446,26 @@ struct SkillPanel
         ImGui::InputTextWithHint(Label("Action ID"), "Game.Action", &bindingId);
         const bool valid = character::ValidSkillId(bindingId) && !bindingId.starts_with("ToyKit.") &&
                            !registry.actions.contains(bindingId);
+        std::vector<std::string> choices;
+        if (c.combat && (c.role == CharacterRole::Enemy || c.role == CharacterRole::Companion))
+        {
+            for (const auto& [key, clip] : character::ResolveMotionClips(c))
+            {
+                if (std::ranges::find(c.combat->windows, clip, &HitWindow::clip) != c.combat->windows.end())
+                {
+                    choices.push_back(key);
+                }
+            }
+        }
         if (ImGui::BeginCombo(Label("Preset"), preset.c_str()))
         {
             if (c.role != CharacterRole::None && ImGui::Selectable("Cast", preset == "Cast"))
             {
                 preset = "Cast";
+            }
+            if (!choices.empty() && ImGui::Selectable("LeapAttack", preset == "LeapAttack"))
+            {
+                preset = "LeapAttack";
             }
             for (const auto& [name, id] : registry.presets)
             {
@@ -456,18 +478,7 @@ struct SkillPanel
             }
             ImGui::EndCombo();
         }
-        std::vector<std::string> choices;
-        if (c.combat && (c.role == CharacterRole::Enemy || c.role == CharacterRole::Companion))
-        {
-            for (const auto& [key, clip] : character::ResolveMotionClips(c))
-            {
-                if (std::ranges::find(c.combat->windows, clip, &HitWindow::clip) != c.combat->windows.end())
-                {
-                    choices.push_back(key);
-                }
-            }
-        }
-        const bool windows = preset == "Melee" && !choices.empty();
+        const bool windows = (preset == "Melee" || preset == "LeapAttack") && !choices.empty();
         if (windows)
         {
             ImGui::TextDisabled("%s", Tr("Hit windows"));
@@ -475,7 +486,8 @@ struct SkillPanel
         }
         const auto provider = registry.presets.find(preset);
         const auto* spec = provider == registry.presets.end() ? nullptr : &registry.actions.at(provider->second);
-        const bool supported = preset == "Cast" ? c.role != CharacterRole::None :
+        const bool supported = preset == "LeapAttack" ? windows :
+            preset == "Cast" ? c.role != CharacterRole::None :
             spec && (spec->source != runtime::ActionSource::Character || preset == "Dodge" || preset == "Guard") &&
             (!spec->playerOnly || c.role == CharacterRole::Player);
         ImGui::BeginDisabled(!valid || !supported ||
@@ -499,6 +511,10 @@ struct SkillPanel
             else if (preset == "Dodge")
             {
                 c.AddAction<DodgeDesc>().id = bindingId;
+            }
+            else if (preset == "LeapAttack")
+            {
+                c.actions.emplace_back(LeapAttackDesc{bindingId, windowMotion});
             }
             else if (windows)
             {
@@ -561,6 +577,14 @@ struct SkillPanel
                 {
                     ImGui::TextDisabled("%s", skill->motion.empty() ? "attack" : skill->motion.c_str());
                 }
+                if (auto* leap = std::get_if<LeapAttackDesc>(&*row))
+                {
+                    ImGui::TextDisabled("%s", Tr("Hit windows"));
+                    SelectMotion(leap->motion, choices);
+                    ImGui::InputText(Label("Description"), &leap->description);
+                    ImGui::DragFloat(Label("Leap start range (m)"), &leap->startRange, .05f, .01f, FLT_MAX, "%.2f", clamp);
+                    EditApproach(leap->approach);
+                }
                 if (auto* melee = std::get_if<WindowMeleeDesc>(&*row))
                 {
                     ImGui::TextDisabled("%s", Tr("Hit windows"));
@@ -580,9 +604,7 @@ struct SkillPanel
                     }
                     if (auto& step = melee->approach)
                     {
-                        ImGui::DragFloat(Label("Melee stop distance (m)"), &step->stopDistance, .05f, 0.f, FLT_MAX, "%.2f", clamp);
-                        ImGui::DragFloat(Label("Max approach (m)"), &step->maxDistance, .05f, .01f, FLT_MAX, "%.2f", clamp);
-                        ImGui::SliderFloat(Label("Return ratio"), &step->returnRatio, 0.f, 1.f, "%.2f", clamp);
+                        EditApproach(*step);
                         ImGui::TextWrapped("%s", Tr("Attack start range is set by the state."));
                     }
                 }

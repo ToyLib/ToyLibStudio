@@ -367,3 +367,9 @@ CastProgress::phase は Charging（詠唱）、Firing（連射中または攻撃
 ### HitWindows を使う Melee
 
 敵・仲間の WindowMeleeDesc には説明文 description と任意の MeleeApproach を設定できます。approach を省略するとその場で攻撃します。stopDistance は停止間合いの上限、maxDistance は最大前進距離、returnRatio は実際の前進距離のうち戻る割合です。攻撃開始の判定は従来どおりステートの combat.attackRange を使います。[定義例と検証条件](../../toykit/melee-extension.md)も参照してください。
+
+### LeapAttack
+
+[LeapAttack の設定例](../../toykit/leap-attack.md) を参照してください。LeapAttackDesc は startRange と MeleeApproach を必須とし、Enemy と Companion の既存の攻撃判定区間を使います。実行時はキャラクターに割り当てた ID を要求します。
+
+作品モジュールは CharacterRegistry::onLeapWarning に、要求 ID、TargetHandle、開始時 true・解除時 false を受け取る処理を登録できます。対象の消失後は Resolve() が null になるため、通知時に確認します。終了処理からも呼ばれるため例外を投げないようにします。InspectLeap は開始位置と壁による短縮前の予定位置を返します。Character::AttackApproachOffset() は実行中の踏み込みの変位を返し、壁やノックバックによって変わる場合があります。
