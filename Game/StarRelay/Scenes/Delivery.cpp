@@ -28,6 +28,7 @@ class CourierBehavior final : public toy::kit::Behavior
         }
         if (input.Pressed(toy::Button::Y))
         {
+            // MakeToby で装備した ApplyEffect が、シーンの StarRelay.Pulse を呼びます。
             ctx.Request("StarRelay.Magnet");
         }
     }
@@ -144,6 +145,7 @@ void Delivery::RegisterConditions()
 void Delivery::RegisterStates()
 {
     // AssignTo の引数は MakeToby と MakeMaster で決めた id です。巡回を試すには、.AssignTo("Master") を ReceptionistPatrol の行に移します。
+    // C++ 定義の装備を CharacterAPI の行動監査にも渡します。
     Registry().nativeCharacters.emplace_back([] { return MakeToby({}); });
     StateMachine<CourierStateMachine>("Courier").AssignTo("Toby");
     StateMachine<ReceptionistStateMachine<false>>("Receptionist").AssignTo("Master");

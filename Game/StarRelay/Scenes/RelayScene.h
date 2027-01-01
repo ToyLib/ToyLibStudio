@@ -8,12 +8,14 @@
 #include <vector>
 #include <cmath>
 
+namespace game_entry { struct RelayProbe; }
+
 namespace game_entry::StarRelay
 {
 using namespace toy::kit;
 
-// ToyKit 版と Gear 版の共通部分です。まず OnLayoutLoaded で星を作り、Update から UpdateStars を呼んで拾います。
-// まずはここで判定の広さを変えてみましょう。磁石の半径を広げると、遠くの星も引き寄せられます。
+// RunScene.cpp の MakeRunLayout が配置を決め、OnLayoutLoaded がそこに星を作ります。
+// MagnetRadius は引き寄せを始める距離、CollectRadius は星を取得する距離です。
 inline constexpr float MagnetRadius = 6.f;
 inline constexpr float CollectRadius = 1.5f;
 inline constexpr float SpikeRadius = 1.45f;
@@ -56,7 +58,7 @@ inline void MakeToken(toy::Actor& actor, Token token)
     }
 }
 
-// 両版とも ToyKit が場面の準備や更新に合わせて override の付いた関数を呼びます。
+// ToyKit がシーンの準備や更新に合わせて override の付いた関数を呼びます。
 class RelayScene : public toy::kit::IScene
 {
 public:
@@ -65,12 +67,10 @@ public:
     RelayScene() : IScene(SceneID) {}
 
 protected:
-    // C++ 版は星を拾った回数で配達に進みます。Gear 版だけがこの関数を上書きして全回収を知らせます。
-    virtual void OnAllStarsCollected() {}
     void DefineUI() override;
 
 private:
-    friend struct RelayProbe;
+    friend struct game_entry::RelayProbe;
     struct Star
     {
         float initialX; // 磁石で動いた後も、星ごとの揺れのタイミングを保ちます。
@@ -186,7 +186,7 @@ inline void RelayScene::SpawnCharacters()
 
 inline void RelayScene::DefineUI()
 {
-    // 画面に出す情報を HUD と呼びます。枠の ID は C++ 版の MakeRunHud と Gear 版の HUDs/Run.json で共通です。
+    // RunScene.cpp の MakeRunHud が作った表示枠に、同じ ID で更新処理を結び付けます。
     // 例えば Score の関数は表示を更新するときに呼ばれ、回収済みの星と配置総数を読み取ります。
     Hud().BindText("Score", [this](auto& score, const Vector3&) {
         score.SetFormat("STAR RELAY     星  {} / {}     残り  {:02} 秒", collected, stars.size(),
@@ -369,8 +369,6 @@ inline void RelayScene::UpdateStars(const Vector3& pos, float dt)
         ++collected;
         // 1 個拾うたびに通知します。C++ 版の MakeRunPhases は、この通知を星の個数分だけ数えます。
         EmitSignal(Events::Item::Collected, {{"itemId","Star"}});
-        // 最後の 1 個では Gear 版の GameApp.cpp にも知らせます。
-        if (collected == stars.size()) OnAllStarsCollected();
         PlaySE(GetApp(), toy::Mount::ToyKit, CollectSound, {.volume = .4f});
     }
 }

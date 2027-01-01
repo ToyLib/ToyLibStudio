@@ -1,25 +1,13 @@
 #include "Entry.h"
-#include "../StarRelay/Scenes/RelayScene.h"
+#include "Scenes/RunScene.h"
 #include "KitGameplay/MovementUtil.h"
 
 namespace game_entry::StarRelayGear {
 namespace {
 using namespace toy::kit;
-using StarRelay::DeliveryRadius;
 
-// Gear 版の読み方
-// 星の位置は KitGear/Scenes/Run/Layout.json の Stars、主人公の操作は KitGear/Scripts/Behaviors/Courier.lua にあります。
-// 星の回収や時間切れの判定は、C++ 版と同じ ../StarRelay/Scenes/RelayScene.h を使います。
-class RunScene final : public StarRelay::RelayScene
-{
-    void OnAllStarsCollected() override
-    {
-        // 最後の星を拾うと、共通の UpdateStars からここに来ます。
-        // KitGear/Scenes/Run/Phases.json がこの通知で Collect から Deliver に進み、師匠を登場させます。
-        EmitSignal("StarRelayGear.AllStarsCollected");
-    }
-};
-
+// GameFlow.json が開始シーンを選び、Scenes/RunScene.h が配置と HUD をゲームの処理に結び付けます。
+// 主人公の入力は KitGear/Scripts/Behaviors/Courier.lua、磁石の設定は KitGear/Characters/Toby.json で確認できます。
 // 状態と切り替え条件の組み合わせは KitGear/StateGraphs/Receptionist.json で確認できます。
 class Delivery final : public CharacterModule
 {

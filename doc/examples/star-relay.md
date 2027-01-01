@@ -10,12 +10,12 @@
 | [StarRelay](../../Game/StarRelay/README.md) | [RunScene.cpp](../../Game/StarRelay/Scenes/RunScene.cpp) の `MakeRunLayout` | ToyKit に配置とゲームの進行条件を C++ で渡す |
 | [StarRelayGear](../../Game/StarRelayGear/README.md) | [Layout.json](../../Game/StarRelayGear/KitGear/Scenes/Run/Layout.json) の `Star01` | Gear で配置を編集し、設定ファイルや Lua と C++ のつながりを追う |
 
-C++ を初めて読む人は表の上から、まず画面で位置を変えたい人は Gear 版から試せます。コードを開いたら、表の関数名や ID をファイル内検索してください。
+各作品の README に起動手順、実習、テストがあります。1作品だけを選んでも完結します。Raw は作品内の Assets、ToyKit と Gear は ToyKit の標準素材を使い、ゲーム固有のコードはそれぞれの作品内にあります。コードを開いたら、表の関数名や ID をファイル内検索してください。
 
 ## まず3版を起動する
 
 1. [環境構築](../setup/README.md) を済ませ、リポジトリ直下（`Game` と `doc` がある場所）から[ランチャー](../setup/launcher.md)を開きます。
-2. 上の3作品すべてにチェックを入れ、ランチャーを終了します。下表の再ビルドを1回実行し、ランチャーを開き直します。
+2. 試す作品にチェックを入れ、ランチャーを終了します。下表の再ビルドを1回実行し、ランチャーを開き直します。
 3. 1作品ずつ遊びます。名前が似ているので、起動したい版を指定する場合は起動コマンドの末尾に `--game StarRelayRaw`、`--game StarRelay`、`--game StarRelayGear` のいずれかを付けます。
 
 | 環境 | 再ビルド | 起動 |
@@ -72,6 +72,8 @@ C++ を初めて読む人は表の上から、まず画面で位置を変えた�
 
 ### Gear ではマーカーを追加する
 
+[Gear 版の実習](../../Game/StarRelayGear/README.md#9個目の星を追加する) に沿って F10 の Layout から追加できます。以下はそのとき保存される値と、直接ファイルを編集する場合の手順です。
+
 [Layout.json](../../Game/StarRelayGear/KitGear/Scenes/Run/Layout.json) の `markers` 配列で、`Star08` の要素を複製し、複製した方の `id` と `position` を次の値にします。前後の要素とはカンマで区切ります。
 
 ```json
@@ -94,7 +96,7 @@ C++ を初めて読む人は表の上から、まず画面で位置を変えた�
 |---|---|
 | Raw | [UpdateStars](../../Game/StarRelayRaw/GameApp.cpp) が回収数を増やし、`AllStarsCollected()` が成立したら `SpawnMaster()` を呼びます。 |
 | ToyKit | [UpdateStars](../../Game/StarRelay/Scenes/RelayScene.h) が星を拾うたびに `Item.Collected` を送ります。[MakeRunPhases](../../Game/StarRelay/Scenes/RunScene.cpp) で指定した回数に達すると配達に進みます。 |
-| Gear | 同じ [UpdateStars](../../Game/StarRelay/Scenes/RelayScene.h) が全回収時に [OnAllStarsCollected](../../Game/StarRelayGear/GameApp.cpp) を呼びます。[Phases.json](../../Game/StarRelayGear/KitGear/Scenes/Run/Phases.json) が `StarRelayGear.AllStarsCollected` を受けて配達に進みます。 |
+| Gear | [UpdateStars](../../Game/StarRelayGear/Scenes/RunScene.h) が最後の1個で全回収を通知します。[Phases.json](../../Game/StarRelayGear/KitGear/Scenes/Run/Phases.json) が `StarRelayGear.AllStarsCollected` を受けて配達に進みます。 |
 
 ToyKit と Gear では、星集めを `Collect`、配達を `Deliver` と呼びます。こうしたゲームの進行段階が **フェーズ** です。両版とも `Deliver` に入ると `Master` が `Present`（登場）になります。
 
@@ -105,11 +107,12 @@ ToyKit と Gear では、星集めを `Collect`、配達を `Deliver` と呼び�
 V または Y を押すと、磁石と無敵は 1.5 秒続き、発動から 5 秒でゲージが満タンになります。効果はそのままで、再使用までを 3 秒にするには、どこを変えるでしょうか。
 
 - **Raw** では [Round.h](../../Game/StarRelayRaw/Round.h) の `PulseCooldownSec` を `5.f` から `3.f` に変えます。[Activate](../../Game/StarRelayRaw/Round.h) で、効果の残り時間 `pulse` と再使用までの時間 `cooldown` を別々に設定しています。
-- **ToyKit と Gear** では、共通の [RelayScene.h](../../Game/StarRelay/Scenes/RelayScene.h) にある `PulseCooldownSec` を同様に変えます。再ビルドすると両版に反映されます。
+- **ToyKit** は [RelayScene.h](../../Game/StarRelay/Scenes/RelayScene.h) の `PulseCooldownSec` を `3.f` にします。入力から発動までの流れは [CourierBehavior](../../Game/StarRelay/Scenes/Delivery.cpp) → [MakeToby](../../Game/StarRelay/Scenes/RunScene.cpp) → `ConfigureRuntime` の順です。
+- **Gear** は [RunScene.h](../../Game/StarRelayGear/Scenes/RunScene.h) の `PulseCooldownSec` を `3.f` にします。設定は作品ごとに独立しているため、変更した版だけ再使用までの時間が短くなります。
 
-Gear 版で [Courier.lua](../../Game/StarRelayGear/KitGear/Scripts/Behaviors/Courier.lua) を開くと、Y を押したときに `StarRelayGear.Magnet` を要求しています。[Toby の ApplyEffect](../../Game/StarRelayGear/KitGear/Characters/Toby.json) から呼ばれる `StarRelay.Pulse` が、実際に使えるか判断します。ボタンを押したときの処理を調べたいときは Lua、待ち時間を調べたいときは共通の C++ を開きます。
+Gear 版で [Courier.lua](../../Game/StarRelayGear/KitGear/Scripts/Behaviors/Courier.lua) を開くと、Y を押したときに `StarRelayGear.Magnet` を要求しています。[Toby の ApplyEffect](../../Game/StarRelayGear/KitGear/Characters/Toby.json) から呼ばれる `StarRelay.Pulse` が、実際に使えるか判断します。ボタンを押したときの処理を調べたいときは Lua、待ち時間を調べたいときはGear 版の RunScene.h を開きます。
 
-ゲージが 3 秒で満タンになり、星を引き寄せる効果は約 1.5 秒で切れたら成功です。元の遊び方に戻すには両方の `PulseCooldownSec` を `5.f` に戻して再ビルドします。
+ゲージが 3 秒で満タンになり、星を引き寄せる効果は約 1.5 秒で切れたら成功です。元の遊び方に戻すには変更した作品の `PulseCooldownSec` を `5.f` に戻して再ビルドします。
 
 ## 困ったとき
 

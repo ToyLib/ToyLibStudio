@@ -1,4 +1,5 @@
 #include "../../Game/StarRelayGear/Entry.h"
+#include "../../Game/StarRelayGear/Scenes/RunScene.h"
 #include "RelayProbe.h"
 #include "Physics/PhysWorld.h"
 #include "Render/RenderBackendState.h"
@@ -6,7 +7,8 @@
 
 int main(int argc, char** argv)
 {
-    using namespace game_entry::StarRelay;
+    using game_entry::RelayProbe;
+    using game_entry::StarRelayGear::RunScene;
     toy::RenderBackendState::Get().Set(toy::ParseRenderBackend(argc > 1 ? argv[1] : "VK"));
     SDL_SetHint(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT, "0xF00D/0xCAFE");
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
@@ -23,7 +25,7 @@ int main(int argc, char** argv)
             app.GetActorManager()->Update(.05f, false);
             app.GetActorManager()->Finalize();
         }
-        auto* scene = dynamic_cast<RelayScene*>(flow.CurrentScene());
+        auto* scene = dynamic_cast<RunScene*>(flow.CurrentScene());
         CHECK(scene && flow.CurrentRegisteredID() == "Run");
         RelayProbe::Ready(*scene, true);
         RelayProbe::Exercise(*scene, app.GetSDLWindow(), timeout);

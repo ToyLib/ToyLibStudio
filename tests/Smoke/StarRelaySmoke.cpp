@@ -93,7 +93,7 @@ struct RelaySmoke final : toy::Application
     }
     void UpdateGame(float) override
     {
-        using game_entry::StarRelay::RelayProbe;
+        using game_entry::RelayProbe;
         flow.Update(.1f);
         if (++frame == 15)
         {

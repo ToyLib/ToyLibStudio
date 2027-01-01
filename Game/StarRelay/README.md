@@ -1,6 +1,6 @@
-# Star Relay
+# StarRelay — ToyKit の C++ API でゲームを定義する
 
-[3版を比べる実習](../../doc/examples/star-relay.md) · [Raw 版](../StarRelayRaw/README.md) · [Gear 版](../StarRelayGear/README.md)
+**このサンプルの到達点**　[MakeRunLayout](Scenes/RunScene.cpp) に星を1個追加し、配置数がフェーズの切り替え条件に反映されることを確かめます。シーン、行動、HUD はすべてこの作品の C++ で定義します。
 
 ToyKit の C++ API で、Toby が星を集めて師匠に届けるゲームを作ります。モデルと音声は ToyKit の標準素材を使います。
 
@@ -9,20 +9,30 @@ ToyKit の C++ API で、Toby が星を集めて師匠に届けるゲームを�
 - [GameApp.cpp](GameApp.cpp) でキャラクターの行動と、ゲームの舞台になる Run シーンを登録します。
 - [RunScene.cpp](Scenes/RunScene.cpp) でキャラクター、配置、環境、画面の表示枠（HUD）、ゲームの進行段階（フェーズ）を定義します。主人公の名札は `MakeToby` の `toby.name` で指定します。
 - [Delivery.cpp](Scenes/Delivery.cpp) で入力、師匠の出迎え、巡回の動きを定義します。
-- [RelayScene.h](Scenes/RelayScene.h) は [Gear 版](../StarRelayGear/README.md) と共通で、星の回収、勝敗判定、HUD の更新を担当します。
+- [RelayScene.h](Scenes/RelayScene.h) は星の回収、勝敗判定、HUD の更新を担当します。
 
 ## ビルドと起動
 
-3版を一緒に試すときは [通常のビルド手順](../../doc/examples/star-relay.md#まず3版を起動する) を使います。作品 ID は `StarRelay` です。矢印キーで移動し、V で磁石、Z でジャンプします。星を8個集め、中央の師匠の近くで Z を押すとクリアです。
+[環境構築](../../doc/setup/README.md)の後、[ランチャー](../../doc/setup/launcher.md)で `StarRelay` を選びます。macOS・Linux はリポジトリ直下から次を実行します。
+
+```sh
+cmake --preset debug
+cmake --build --preset debug-run
+./build/ninja-debug/GameApp --game StarRelay
+```
+
+Windows は `tools\Scripts\build-windows.cmd` でビルドし、`.\build\ninja\Debug\GameApp.exe --game StarRelay` で起動します。
+
+矢印キーか左スティックで移動し、V（Y）で磁石、Z（A）でジャンプします。移動か磁石で計測開始。トゲに触れると残り時間が3秒減ります。25秒以内に星を8個集め、中央の師匠の近くで Z（A）を押すとクリアです。
 
 ## 最初に変更するところ
 
 以下のコマンドは macOS・Linux 向けです。Windows では [再ビルド手順](../../doc/setup/launcher.md) を参照してください。
 
-1. [RunScene.cpp](Scenes/RunScene.cpp) の `MakeRunLayout` で `star("Star01", -13, 7)` の X を 0 に変更します。通常のビルドなら `cmake --build build --target PrepareRun`、単独ビルドなら `cmake --build build/relay-clean --target PrepareRun` を実行します。星が中央寄りに移り、表示が **0 / 8** のままなら成功です。
+1. [RunScene.cpp](Scenes/RunScene.cpp) の `MakeRunLayout` で `star("Star01", -13, 7)` の X を 0 に変更します。通常のビルドなら `cmake --build --preset debug-run`、単独ビルドなら `cmake --build build/relay-clean --target PrepareRun` を実行します。星が中央寄りに移り、表示が **0 / 8** のままなら成功です。
 2. [Delivery.cpp](Scenes/Delivery.cpp) の `WelcomeBehavior` で注視時間の係数を `1.5f` から `3.f` に変えて再ビルドします。星をすべて集めて師匠に近づき、左右に移動して反応を確認します。
 
-[9個目を追加する実習](../../doc/examples/star-relay.md#9個目の星を追加する) では、`DefineWorld` が星を数え、`MakeRunPhases` がその個数を師匠の登場条件に使う流れを追えます。
+9個目を追加するには、配置表の Star08 に続けて `star("Star09", -12, -5)` を加えます。`DefineWorld` が Stars を数え、`MakeRunPhases` がその個数を師匠の登場条件に使います。再ビルド後に **8 / 9** では師匠が現れず、**9 / 9** で現れることを確かめます。テスト前に配置を元に戻してください。
 
 ## キャラクターと行動定義
 
@@ -30,7 +40,7 @@ ToyKit の C++ API で、Toby が星を集めて師匠に届けるゲームを�
 
 - Toby の身体・モーション・入力設定は [RunScene.cpp](Scenes/RunScene.cpp) の `MakeToby` で作り、`DefineWorld()` で `RegisterPlayer` に渡します。状態は [Delivery.cpp](Scenes/Delivery.cpp) の `CourierStateMachine` で定義し、`AssignTo("Toby")` で割り当てます。Field の入力から移動、ジャンプ、磁石を要求します。
 - Master は `MakeMaster` で定義し、解決済みのテンプレートから `MakeNPCFactory` で作った生成関数を `RegisterNPC` に渡します。状態には [Delivery.cpp](Scenes/Delivery.cpp) の `Receptionist` を割り当てます。Waiting と Greeting の遷移は `ReceptionistStateMachine` で定義します。
-- 各状態の Behavior が必要な Action を宣言し、キャラクター生成時に自動装備します。未登録の Action は生成時にエラーになります。配置の `type` と `AssignTo` には同じキャラクター ID を使います。
+- 各状態の Behavior が必要な Action を宣言します。標準 Action はロールに応じて登録され、固有の技はキャラクターの定義から登録されます。未登録の Action は生成時にエラーになります。配置の `type` と `AssignTo` には同じキャラクター ID を使います。
 
 ## 巡回の制作例
 
@@ -61,14 +71,14 @@ ToyKit の C++ API で、Toby が星を集めて師匠に届けるゲームを�
 Run で星をすべて集めてから Toby を師匠に近づけ、向きと距離を変えて確認します。
 
 1. 水平距離が 3.5 以内になると、条件 `StarRelay.InDeliveryRange` が成立して Waiting から Greeting に切り替わります。
-2. `WelcomeBehavior::Lifecycle` がGreeting に切り替わったときに停止を要求し、注視時間を決めます。`Tick` はその間だけ `ToyKit.FaceTarget` を要求します。既定は 1.5 秒。
+2. `WelcomeBehavior::Lifecycle` が Greeting に切り替わったときに停止を要求し、注視時間を決めます。`Tick` はその間だけ `ToyKit.FaceTarget` を要求します。既定は 1.5 秒。
 3. 距離が 4 を超えるか、対象が消えると Waiting に戻ります。もう一度近づくと出迎えが始まります。
 
-星の所持数と受け渡し成立は [RelayScene.h](Scenes/RelayScene.h) で判定します。磁石の効果も RelayScene が `StarRelay.Pulse` サービスとして提供します。
+星の所持数と受け渡し成立は [RelayScene.h](Scenes/RelayScene.h) で判定します。
 
 ## 時間の調整
 
-この節の設定は Gear 版と共通です。変更して再ビルドすると両版に反映されます。
+`CourierBehavior::Input` が Y で `StarRelay.Magnet` を要求します。`MakeToby` の `ApplyEffect` が要求を `StarRelay.Pulse` に結び付け、`RelayScene::ConfigureRuntime` に登録した処理が残り時間を確認します。
 
 [RelayScene.h](Scenes/RelayScene.h) の `PulseCooldownSec` は発動から再使用までの秒数（5 秒）、`PulseDurationSec` は磁石と無敵の持続時間（1.5 秒）、`HitProtectionSec` は被弾後の無敵時間（1.3 秒）。磁石はゲージが 100% になると再使用できます。ポーズ中は制限時間と各タイマーが止まります。
 
@@ -77,7 +87,7 @@ Run で星をすべて集めてから Toby を師匠に近づけ、向きと距�
 
 ## 単独ビルドとテスト
 
-ここからは、3版の比較を終えて ToyKit 版だけを検証したい人向けです。
+C++ の定義だけで遊べることを、専用のビルド先で確認できます。
 
 ### ToyKit 版だけをビルドする場合
 

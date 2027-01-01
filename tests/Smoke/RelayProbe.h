@@ -1,14 +1,13 @@
 #pragma once
-#include "../../Game/StarRelay/Scenes/RelayScene.h"
 #include "../../ToyLib/src/Input/InputRouter.h"
 #include "Graphics/Sprite/TextSpriteComponent.h"
 #include "TestSupport.h"
 #include <cstdio>
 
-namespace game_entry::StarRelay {
+namespace game_entry {
 struct RelayProbe
 {
-    static void Ready(RelayScene& scene, bool gear = false)
+    static void Ready(auto& scene, bool gear = false)
     {
         CHECK(scene.GetSceneLayoutDesc() && (scene.Editing().Layout() != nullptr) == gear);
         auto* env = scene.GetEnvironment();
@@ -42,7 +41,7 @@ struct RelayProbe
         CHECK(scene.round.Status() == toy::kit::TimedRound::State::Ready);
     }
 
-    static void Exercise(RelayScene& scene, SDL_Window* window, bool timeout)
+    static void Exercise(auto& scene, SDL_Window* window, bool timeout)
     {
         using State = toy::kit::TimedRound::State;
         CHECK(scene.hero && !scene.stars.empty() && !scene.spikes.empty());

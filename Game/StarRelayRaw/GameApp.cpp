@@ -58,7 +58,7 @@ void MakeToken(toy::Actor& actor, Token token)
 }
 
 // 星の配置表です。各組の数値は地面の X（左右）と Z（奥行き）です。
-// 星を増やすときは Round.h の StarCount も合わせて変更しましょう。
+// Reset がこの表から星を1個ずつ作ります。Round.h の StarCount と要素数が違うと static_assert で検出します。
 const Vector2 locations[] = {
     Vector2(-13, 7), Vector2(-4, 7), Vector2(6, 6), Vector2(13, 2),
     Vector2(11, -6), Vector2(3, -7), Vector2(-7, -6), Vector2(-13, -1)

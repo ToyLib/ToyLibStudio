@@ -1,10 +1,20 @@
-# Star Relay (ToyLib)
+# StarRelayRaw — ToyLib でゲームループを組む
 
-[3版を比べる実習](../../doc/examples/star-relay.md) · [ToyKit 版](../StarRelay/README.md) · [Gear 版](../StarRelayGear/README.md)
+**このサンプルの到達点**　[配置表](GameApp.cpp)に星を1個追加し、[Round](Round.h) のクリア条件と一致させます。必要な素材はこの作品の [Assets](Assets) にあります。
 
 Toby が星を集めて師匠に届けるゲームです。ToyLib の描画・入力・音声を使い、星の回収や勝敗を判定する順序を C++ で組み立てます。
 
-[ランチャー](../../doc/setup/launcher.md)で `StarRelayRaw` を選んで再ビルドします。macOS・Linux ではリポジトリ直下から `./build/GameApp --game StarRelayRaw` で起動できます。
+## ビルドと起動
+
+[環境構築](../../doc/setup/README.md)の後、[ランチャー](../../doc/setup/launcher.md)で `StarRelayRaw` を選びます。macOS・Linux はリポジトリ直下から次を実行します。
+
+```sh
+cmake --preset debug
+cmake --build --preset debug-run
+./build/ninja-debug/GameApp --game StarRelayRaw
+```
+
+Windows は `tools\Scripts\build-windows.cmd` でビルドし、`.\build\ninja\Debug\GameApp.exe --game StarRelayRaw` で起動します。
 
 ## 遊び方
 
@@ -27,7 +37,7 @@ Toby が星を集めて師匠に届けるゲームです。ToyLib の描画・�
 
 [GameApp.cpp](GameApp.cpp) の `locations` の先頭を `Vector2(-13, 7)` から `Vector2(0, 7)` に変え、再ビルドします。星が中央寄りに移り、表示が **0 / 8** のままなら成功です。
 
-次は [9個目の星を追加する](../../doc/examples/star-relay.md#9個目の星を追加する) に進みます。Raw 版では [Round.h](Round.h) の `StarCount` も変更します。
+次に `locations` の末尾へ `Vector2(-12, -5)` を追加し、[Round.h](Round.h) の `StarCount` を 9 にして再ビルドします。`Reset` の `static_assert` はこの2か所の個数を照合します。**8 / 9** では師匠が現れず、最後の星で現れれば成功です。実習後は座標と個数を元に戻してからテストします。
 
 ## コードを読む順番
 
@@ -47,8 +57,7 @@ Toby が星を集めて師匠に届けるゲームです。ToyLib の描画・�
 共通ランチャーには ToyKit が含まれます。単独テストの StarRelayRawSmoke は ToyLib だけにリンクし、作品内の素材で動作します。起動後に足音の再生・停止、ジャンプ、着地、ポーズ、再挑戦を検証し、約 1.5 秒描画して終了します。リポジトリのルートから以下を実行します。
 
 ```sh
-cmake -S . -B build -DBUILD_TESTING=ON
-cmake --build build --target GameApp GameTests StarRelayRawSmoke
-ctest --test-dir build -R StarRelayRawTests --output-on-failure
-(cd build && ./tests/StarRelayRawSmoke)
+cmake --build build/ninja-debug --target GameTests StarRelayRawSmoke
+ctest --test-dir build/ninja-debug -R StarRelayRawTests --output-on-failure
+(cd build/ninja-debug && ./tests/StarRelayRawSmoke GL)
 ```
