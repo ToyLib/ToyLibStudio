@@ -2037,6 +2037,7 @@
 {"Character ID", "キャラクター ID"},
 {"Assign style", "スタイルを割り当て"},
 {"Cannot load the preview environment. Using defaults.", "プレビュー用環境を読み込めないため既定値を使用します。"},
+{"Use scene rendering", "シーンの画風を使用"},
 {"Preview environment", "プレビュー用環境"},
 {"Character rendering", "キャラクター描画"},
 {"Outline color", "輪郭線の色"},

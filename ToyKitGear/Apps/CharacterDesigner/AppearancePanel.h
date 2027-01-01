@@ -4,8 +4,7 @@
 #include "KitCore/DefinitionPaths.h"
 
 #include "KitCore/ProjectPaths.h"
-#include "KitCore/FlowProject.h"
-#include "KitScene/EnvironmentDocument.h"
+#include "../Common/RenderingPreview.h"
 #include "Project.h"
 #include "ToyLib.h"
 #include "Audio/SoundComponent.h"
@@ -36,10 +35,6 @@ public:
         marker = app.GetActorManager()->Create<toy::Actor>()->CreateComponent<toy::GroundConformSpriteComponent>();
         marker->SetVisible(false);
         Scan();
-        if (!mEnvironments.empty())
-        {
-            mEnvironmentId = mEnvironments.begin()->first;
-        }
     }
 
     AppearancePanel(const AppearancePanel&) = delete;
@@ -57,7 +52,7 @@ public:
     {
         auto& look = c.appearance;
         ImGui::SeparatorText(Tr("Rendering"));
-        DrawEnvironment();
+        mPreview.Draw();
         ImGui::Checkbox(Label("Invulnerable during attacks"), &c.invulnerableDuringAttack);
         ImGui::BeginDisabled(!c.invulnerableDuringAttack);
         ImGui::ColorEdit3(Label("Invulnerable glow"), look.invulnerableGlowColor.data());
@@ -139,9 +134,9 @@ public:
             }
             ImGui::EndCombo();
         }
-        if (!mAssetWarning.empty())
+        if (!mHudWarning.empty())
         {
-            ImGui::TextWrapped("%s", mAssetWarning.c_str());
+            ImGui::TextWrapped("%s", mHudWarning.c_str());
         }
 
         ImGui::SeparatorText(Tr("Lock-on"));
@@ -157,32 +152,7 @@ public:
         }
     }
 
-    const toy::kit::CharacterRendering& PreviewRendering() const
-    {
-        static const toy::kit::CharacterRendering defaults;
-        return mEnvironmentId.empty() ? defaults : mEnvironments.at(mEnvironmentId);
-    }
-
-    void DrawEnvironment()
-    {
-        if (ImGui::BeginCombo(Label("Preview environment"), mEnvironmentId.empty() ? Tr("Default") : mEnvironmentId.c_str()))
-        {
-            if (ImGui::Selectable(Label("Default"), mEnvironmentId.empty()))
-            {
-                mEnvironmentId.clear();
-            }
-            ImGui::PushID("scenes");
-            for (const auto& [id, rendering] : mEnvironments)
-            {
-                if (ImGui::Selectable(id.c_str(), id == mEnvironmentId))
-                {
-                    mEnvironmentId = id;
-                }
-            }
-            ImGui::PopID();
-            ImGui::EndCombo();
-        }
-    }
+    const toy::kit::CharacterRendering& PreviewRendering() const { return mPreview.Rendering(); }
 
     void Reload() { StopPreview(); dirty = true; previewGlow = false; }
 
@@ -287,40 +257,8 @@ public:
     void Scan()
     {
         mPreviewHuds.clear();
-        mAssetWarning.clear();
-        mEnvironments.clear();
-        std::vector<std::string> scenes;
-        try
-        {
-            scenes = toy::kit::SceneCatalog(paths).ids;
-        }
-        catch (const std::exception& error)
-        {
-            mAssetWarning += std::string(error.what()) + "\n";
-        }
-        for (const auto& scene : scenes)
-        {
-            try
-            {
-                if (auto env = toy::kit::LoadSceneEnvironment(paths, scene))
-                {
-                    mEnvironments.emplace(scene, env->Settings().characterRendering);
-                }
-                for (const auto& preset : toy::kit::EnvironmentDocument::LoadPresets(paths, scene))
-                {
-                    mEnvironments.emplace(scene + " / " + preset.PresetID(), preset.Settings().characterRendering);
-                }
-            }
-            catch (const std::exception& error)
-            {
-                mAssetWarning += scene + " / " + error.what() + "\n";
-            }
-        }
-        if (!mEnvironmentId.empty() && !mEnvironments.contains(mEnvironmentId))
-        {
-            mAssetWarning += mEnvironmentId + " / " + Tr("Cannot load the preview environment. Using defaults.") + "\n";
-            mEnvironmentId.clear();
-        }
+        mHudWarning.clear();
+        mPreview.Scan(paths);
         const toy::kit::HudDocument document(paths, {});
         for (const auto& id : document.AvailableHuds())
         {
@@ -334,7 +272,7 @@ public:
             }
             catch (const std::exception& error)
             {
-                mAssetWarning += id + " / " + error.what() + "\n";
+                mHudWarning += id + " / " + error.what() + "\n";
             }
         }
         if (!mPreviewHuds.contains(mPreviewId))
@@ -398,9 +336,8 @@ private:
     std::string mPreviewId;
     std::string mPreviewStyle;
     std::string mLastCharacter;
-    std::map<std::string, toy::kit::CharacterRendering> mEnvironments;
-    std::string mEnvironmentId;
-    std::string mAssetWarning;
+    toy::kit::gear::RenderingPreview mPreview;
+    std::string mHudWarning;
     std::vector<std::string> sounds;
     int preview{};
     bool dirty{true};

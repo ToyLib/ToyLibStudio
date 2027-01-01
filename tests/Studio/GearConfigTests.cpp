@@ -368,8 +368,10 @@ void StandardAssets()
         {
             continue;
         }
+        const auto object = ReadObject(entry.path());
+        CHECK(object.useSceneRendering == !object.IsBillboard());
         CHECK(nlohmann::json::parse(std::ifstream(entry.path())) ==
-              nlohmann::json::parse(ObjectJson(ReadObject(entry.path()))));
+              nlohmann::json::parse(ObjectJson(object)));
     }
     ObjectDesc board;
     board.id = "Tree";

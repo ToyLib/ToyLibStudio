@@ -154,6 +154,23 @@ void PrimitiveObjects()
     try { invalid.Validate(); } catch (const std::invalid_argument&) { mixed = true; }
     CHECK(mixed);
     const auto valid = nlohmann::json::parse(ObjectJson(object));
+    auto shared = object;
+    shared.useSceneRendering = true;
+    shared.toon = false;
+    shared.outline = {};
+    CHECK(ParseObject(ObjectJson(shared)) == shared);
+    auto conflict = valid;
+    conflict["useSceneRendering"] = true;
+    bool rejectedStyle{};
+    try
+    {
+        ParseObject(conflict.dump());
+    }
+    catch (const std::invalid_argument&)
+    {
+        rejectedStyle = true;
+    }
+    CHECK(rejectedStyle);
     for (const char* pointer : {"", "/interaction", "/collider", "/sound", "/simpleShadow", "/outline", "/particles/0"})
     {
         auto json = valid;

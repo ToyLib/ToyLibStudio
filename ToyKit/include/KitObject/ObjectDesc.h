@@ -33,6 +33,7 @@ struct ObjectDesc
     float scale{1};
     Vector3 rotation{};
     Vector3 offset{};
+    bool useSceneRendering{};
     bool toon{};
     bool shadow{true};
     ObjectOutline outline;

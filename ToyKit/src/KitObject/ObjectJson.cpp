@@ -171,11 +171,13 @@ Json EncodePrimitive(const PrimitiveDesc& p, const auto& xyz)
 // オブジェクトの JSON を実行用の定義に変換し、種類ごとの設定とアセット参照を検証する。
 ObjectDesc Decode(const Json& j)
 {
-    detail::CheckKeys(j, {"format", "id", "model", "texture", "primitive", "billboard", "rotation", "shadow", "toon",
+    detail::CheckKeys(j, {"format", "id", "model", "texture", "primitive", "billboard", "rotation", "shadow", "toon", "useSceneRendering",
                           "outline", "scale", "offset", "simpleShadow", "collider", "sound", "particles", "lights", "interaction"});
     ObjectDesc o;
     Check(j.at("format") == "ToyKit.Object.1", "Unsupported object format");
     o.id = j.at("id").get<std::string>();
+    o.useSceneRendering = j.value("useSceneRendering", false);
+    Check(!o.useSceneRendering || (!j.contains("toon") && !j.contains("outline")), "Conflicting object rendering");
     auto number = [](const Json& value) {
         Check(value.is_number() && std::isfinite(value.get<float>()), "Expected finite number");
         return value.get<float>();
@@ -237,13 +239,16 @@ ObjectDesc Decode(const Json& j)
         }
         o.rotation = xyz(j.at("rotation"));
         o.shadow = j.at("shadow").get<bool>();
-        o.toon = j.at("toon").get<bool>();
-        const auto& line = j.at("outline");
-        detail::CheckKeys(line, {"factor", "start", "end", "cycleSec"});
-        o.outline.factor = number(line.at("factor"));
-        o.outline.start = xyz(line.at("start"));
-        o.outline.end = xyz(line.at("end"));
-        o.outline.cycleSec = number(line.at("cycleSec"));
+        if (!o.useSceneRendering)
+        {
+            o.toon = j.at("toon").get<bool>();
+            const auto& line = j.at("outline");
+            detail::CheckKeys(line, {"factor", "start", "end", "cycleSec"});
+            o.outline.factor = number(line.at("factor"));
+            o.outline.start = xyz(line.at("start"));
+            o.outline.end = xyz(line.at("end"));
+            o.outline.cycleSec = number(line.at("cycleSec"));
+        }
     }
     o.scale = number(j.at("scale"));
     o.offset = xyz(j.at("offset"));
@@ -358,10 +363,17 @@ static Json Encode(const ObjectDesc& o)
             result["model"] = o.model;
         }
         result["rotation"] = xyz(o.rotation);
-        result["toon"] = o.toon;
         result["shadow"] = o.shadow;
-        result["outline"] = {{"factor",o.outline.factor}, {"start",xyz(o.outline.start)},
-                             {"end",xyz(o.outline.end)}, {"cycleSec",o.outline.cycleSec}};
+        if (o.useSceneRendering)
+        {
+            result["useSceneRendering"] = true;
+        }
+        else
+        {
+            result["toon"] = o.toon;
+            result["outline"] = {{"factor",o.outline.factor}, {"start",xyz(o.outline.start)},
+                                 {"end",xyz(o.outline.end)}, {"cycleSec",o.outline.cycleSec}};
+        }
     }
     return result;
 }

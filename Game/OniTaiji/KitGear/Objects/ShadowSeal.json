@@ -23,20 +23,6 @@
     0.0,
     0.0
   ],
-  "outline": {
-    "cycleSec": 0.0,
-    "end": [
-      0.0,
-      0.0,
-      0.0
-    ],
-    "factor": 1.0,
-    "start": [
-      0.0,
-      0.0,
-      0.0
-    ]
-  },
   "particles": [],
   "rotation": [
     0.0,
@@ -57,5 +43,5 @@
     "loop": true,
     "volume": 1.0
   },
-  "toon": false
+  "useSceneRendering": true
 }

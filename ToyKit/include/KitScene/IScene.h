@@ -261,6 +261,7 @@ public:
     {
         ActorHandle actor;
         TargetHandle prefab;
+        bool useSceneRendering{};
         PreviewTransform get() const;
         void set(const PreviewTransform& t) const;
     };

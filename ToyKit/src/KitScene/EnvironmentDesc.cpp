@@ -7,7 +7,7 @@
 
 namespace toy::kit {
 
-void CharacterRenderStyle::Apply(SkeletalMeshComponent& mesh, const CharacterRenderStyle* previous) const
+void CharacterRenderStyle::Apply(MeshComponent& mesh, const CharacterRenderStyle* previous) const
 {
     // 環境の更新時は、演出が個体ごとに変更した値を維持する。
     if (!previous || (toon != previous->toon && mesh.GetToon() == previous->toon))

@@ -627,7 +627,7 @@ int main(int argc, char** argv)
         checkGrounded(*shadow);
         CHECK(motion->CurrentClip() == motion->Find("Armature_RPG|sheathe") && motion->GetNormalizedTime() > .99f);
         auto* mark = island->PlacedActor("HandMark").Resolve()->template GetComponent<toy::MeshComponent>();
-        CHECK(mark->IsVisible());
+        CHECK(mark->IsVisible() && mark->GetToon());
         for (int i = 0; i < 240 && island->Phases().Current() == "IslandAltarMercySheathe"; ++i)
         {
             confirm();
@@ -850,7 +850,8 @@ int main(int argc, char** argv)
         auto* stream = dynamic_cast<onitaiji::RiverScene*>(flow.CurrentScene());
         CHECK(stream && stream->Phases().Current() == "RiverMorning");
         CHECK(stream->PartyMembers().size() == 1 && !stream->PlacedPrefab("InumaruCompanion").Resolve());
-        CHECK(!stream->PlacedActor("RiverPeach").Resolve()->GetComponent<toy::MeshComponent>()->IsVisible());
+        auto* riverPeach = stream->PlacedActor("RiverPeach").Resolve()->GetComponent<toy::MeshComponent>();
+        CHECK(!riverPeach->IsVisible() && riverPeach->GetToon());
         CHECK(app.Progress().ReturnedFromIsland() && app.GetTimeOfDaySystem()->GetHour() == 6);
         walkForward(stream->PartyMembers().front().Resolve());
         CHECK(stream->Phases().Current() == "RiverMorning");

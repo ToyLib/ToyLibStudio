@@ -13,7 +13,7 @@
 #include <string>
 #include <vector>
 
-namespace toy { class SkeletalMeshComponent; }
+namespace toy { class MeshComponent; }
 
 namespace toy::kit {
 
@@ -67,7 +67,7 @@ struct CharacterRenderStyle
     float outlineFactor{1.f};
     Vector3 outlineColor{.2f, .2f, .2f};
 
-    void Apply(SkeletalMeshComponent& mesh, const CharacterRenderStyle* previous = nullptr) const;
+    void Apply(MeshComponent& mesh, const CharacterRenderStyle* previous = nullptr) const;
 };
 
 struct CharacterRenderOverride

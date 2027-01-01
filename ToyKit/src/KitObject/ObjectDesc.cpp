@@ -38,6 +38,8 @@ void ObjectDesc::Validate() const
     };
     const int sources = int(!model.empty()) + int(!texture.empty()) + int(primitive.has_value());
     Check(sources == 1, "Expected one object source");
+    Check(!useSceneRendering || (!IsBillboard() && !toon && outline == ObjectOutline{}),
+          "Scene rendering requires a mesh without local styling");
     if (IsBillboard())
     {
         asset(texture, DefinitionPaths::Textures);

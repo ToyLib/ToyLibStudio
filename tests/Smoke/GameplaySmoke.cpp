@@ -5545,6 +5545,13 @@ void CheckFieldBoundary(toy::Application& app)
         auto& rendering = runtime.Settings().characterRendering;
         const auto base = rendering;
         auto next = base;
+        const auto& objects = field.GetSceneLayoutDesc()->staticObjects;
+        const auto brick = std::ranges::find(objects, "Object/Brick", &PlacementDesc::type);
+        CHECK(brick != objects.end());
+        const auto* binding = field.FindPreviewTarget(brick->position);
+        CHECK(binding && binding->actor.Resolve());
+        auto* prop = binding->actor.Resolve()->GetComponent<toy::MeshComponent>();
+        CHECK(prop && prop->GetToon() && prop->GetContourFactor() == 1.f);
         next.overrides["Momotaro"].toon = false;
         next.defaults.outlineFactor = 1.04f;
         auto* mesh = field.hero->GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>();
@@ -5553,9 +5560,14 @@ void CheckFieldBoundary(toy::Application& app)
         rendering = next;
         runtime.Apply(false);
         CHECK(!mesh->GetToon() && mesh->GetContourFactor() == 1.04f && mesh->GetContourColor() == Vector3::UnitX);
+        CHECK(prop->GetToon() && prop->GetContourFactor() == 1.04f && prop->GetContourColor() == Vector3::UnitY);
+        rendering.defaults.toon = false;
+        runtime.Apply(false);
+        CHECK(!prop->GetToon());
         rendering = base;
         runtime.Apply(false);
         CHECK(mesh->GetContourColor() == Vector3::UnitX);
+        CHECK(prop->GetToon() && prop->GetContourFactor() == 1.f);
         mesh->SetContourColor(base.defaults.outlineColor);
         tests::CheckCharacterRendering(*field.hero, true, 1.f);
     }

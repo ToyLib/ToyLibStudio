@@ -89,6 +89,7 @@ public:
     void PlaceLayout(const SceneLayoutDesc& layout, const SpawnDifficultyDesc& difficulty);
     void SyncPhase();
     void Update(float dt);
+    const CharacterRenderStyle& DefaultRendering() const { return mRendering.defaults; }
     void SetRendering(const CharacterRendering& rendering);
     void Clear();
 

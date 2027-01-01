@@ -87,13 +87,19 @@ Layout の `staticObjects` に保存される例です。
 
 配置の rotation（Quaternion の x, y, z, w） は定義の回転に加わります。配置側で scale を指定した個体はその値を使い、省略した個体は定義の Scale に従います。
 
+## シーンの画風を使う
+
+OniTaiji のメッシュ配置物は **Use scene rendering** をオンにしています。新しいメッシュでもこの項目をオンにすると、[Environment → Character rendering](../CharacterRendering.md) の共通の Toon、輪郭幅、輪郭色を使えます。キャラクター ID ごとの例外は適用されません。影は個別に設定できます。
+
+**Preview environment** でシーンやプリセットを選んで画風を確認します。この選択は保存されません。シーン連動をオンにすると、オブジェクト固有の Toon と輪郭設定（色の周期を含む）はリセットされます。固有の設定を使う場合は連動をオフにします。
+
 ## 調整できる項目
 
 | 項目 | 操作 |
 |---|---|
 | Model | KitGear/Objects、KitGear/Models、ToyKit/Models 以下のメッシュを選択。モデルだけを変更すると他の設定は残ります |
 | Rotation / Visual offset | 回転は XYZ の度数。オフセットでモデルと箱をまとめて原点からずらします |
-| Toon / Shadow | トゥーン描画と影の描画を切り替えます |
+| Toon / Shadow | Toon はシーン連動がオフのときに設定できます。Shadow は影の描画を切り替えます |
 | Box offset / Box scale | モデルのローカル座標で箱の中心と各軸の倍率を調整。Fit to mesh でモデルの外接箱に戻します |
 | Outline | Factor が 1 なら輪郭なし。Cycle (sec) が 0 なら開始色を固定し、正なら開始色から終了色まで繰り返し変化します。 |
 | Spatial sound | KitGear/SE または ToyKit/SE の WAV を試聴し、音量とループを指定。ゲームでは配置地点から再生します |

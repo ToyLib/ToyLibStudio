@@ -169,11 +169,16 @@ public:
     {
         mMesh = &mesh;
         mStyle = style;
+        mesh.SetContourColor(style.start);
         OnUpdate(0);
     }
 
     void OnUpdate(float dt) override
     {
+        if (mStyle.cycleSec <= 0)
+        {
+            return;
+        }
         mElapsed += dt;
         if (mElapsed > mStyle.cycleSec)
         {

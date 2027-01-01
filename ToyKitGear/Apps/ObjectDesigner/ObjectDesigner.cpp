@@ -1,5 +1,6 @@
 #include "KitObject/ObjectJson.h"
 #include "../Common/InteractionEditor.h"
+#include "../Common/RenderingPreview.h"
 #include "Graphics/Billboard/BillboardComponent.h"
 #include "Graphics/Mesh/PrimitiveComponent.h"
 #include "KitLight/LocalLightRuntime.h"
@@ -143,6 +144,7 @@ struct Workspace final : studio::assets::Editor
     fs::path opened;
     studio::assets::History<ObjectDesc> history;
     std::vector<std::string> models, textures, sounds;
+    gear::RenderingPreview renderingPreview;
     ObjectDesc draft;
     ObjectDesc baseline;
     std::string saveId, status;
@@ -253,6 +255,7 @@ struct Workspace final : studio::assets::Editor
     void Refresh()
     {
         auto paths = project.Paths();
+        renderingPreview.Scan(paths);
         models = paths.Meshes(toy::kit::DefinitionPaths::Objects);
         auto shared = paths.Meshes(toy::kit::DefinitionPaths::Models);
         models.insert(models.end(), shared.begin(), shared.end());
@@ -303,6 +306,11 @@ struct Workspace final : studio::assets::Editor
         else
         {
             ApplyObjectMesh(*mesh, draft);
+        }
+        if (draft.useSceneRendering)
+        {
+            MeshComponent& visual = draft.primitive ? static_cast<MeshComponent&>(*figure) : *mesh;
+            renderingPreview.Rendering().defaults.Apply(visual);
         }
         ApplyObjectShadow(*actor, draft, bounds, true);
     }
@@ -662,10 +670,21 @@ struct Workspace final : studio::assets::Editor
             xyz(Label("Visual offset"), draft.offset, .01f);
             const bool lit = !draft.primitive || figure->GetDrawMode() == PrimitiveDrawMode::Lit;
             ImGui::BeginDisabled(!lit);
-            ImGui::Checkbox(Label("Toon"), &draft.toon);
-            ImGui::SameLine();
             ImGui::Checkbox(Label("Shadow"), &draft.shadow);
-            if (ImGui::CollapsingHeader(Label("Outline")))
+            if (ImGui::Checkbox(Label("Use scene rendering"), &draft.useSceneRendering) && draft.useSceneRendering)
+            {
+                draft.toon = false;
+                draft.outline = {};
+            }
+            if (draft.useSceneRendering)
+            {
+                renderingPreview.Draw();
+            }
+            else
+            {
+                ImGui::Checkbox(Label("Toon"), &draft.toon);
+            }
+            if (!draft.useSceneRendering && ImGui::CollapsingHeader(Label("Outline")))
             {
                 auto& line = draft.outline;
                 ImGui::DragFloat(Label("Factor"), &line.factor, .001f, 1, 2, "%.3f", ImGuiSliderFlags_AlwaysClamp);
