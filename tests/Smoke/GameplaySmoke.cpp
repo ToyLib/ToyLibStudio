@@ -1077,6 +1077,10 @@ void CheckAttackPatterns(toy::Application& app)
             ctx.allowed = slots.ids;
             ctx.parameters = registry.ResolveParameters(row);
             ctx.traits["meleeReach"] = 3;
+            if (id == "Rasetsumaru")
+            {
+                ctx.traits["healthRatio"] = .6f;
+            }
             // 固定長の代役で技の演出から判断の順番と時刻を切り離す。
             for (const auto& action : slots.ids)
             {
@@ -1098,6 +1102,10 @@ void CheckAttackPatterns(toy::Application& app)
             behavior->Lifecycle(ctx, rt::Phase::Enter);
             for (; frame < 1200 && attacks.size() < expected.size(); ++frame)
             {
+                if (id == "Rasetsumaru" && attacks.size() == 2)
+                {
+                    target.SetPosition(body.GetPosition() + Vector3(0, 0, 4));
+                }
                 behavior->Tick(ctx, 1.f / 60);
                 CHECK(behavior->Diagnostic().empty());
                 controller.Leave(body, "Battle", false, "Exit");
@@ -1107,6 +1115,8 @@ void CheckAttackPatterns(toy::Application& app)
             frames = times;
         }
     };
+    check("Rasetsumaru", 7, {"OniTaiji.Roar", "OniTaiji.LeapSmash", "OniTaiji.Sweep",
+        "OniTaiji.FuryCombo", "OniTaiji.OverheadSmash"});
     check("Sarukichi", 1.8f, {"OniTaiji.SpinSweep", "OniTaiji.Overhead", "OniTaiji.SpinSweep"});
     check("SarukichiCompanion", 1.5f, {"OniTaiji.SpinSweep", "OniTaiji.TripleThrust", "OniTaiji.SpinSweep"});
     check("MagakageBoss", 8, {"OniTaiji.BlackFireball", "OniTaiji.ShadowDrain", "OniTaiji.ShadowEcho",

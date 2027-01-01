@@ -10,10 +10,22 @@
     },
     {
       "id": "Battle",
-      "behavior": "OniTaiji.Rasetsumaru_Battle",
+      "behavior": "ToyKit.Preset.PhasedMelee",
       "implementation": "Lua",
+      "actionBindings": {
+        "attack": "OniTaiji.Sweep",
+        "alternateAttack": "OniTaiji.OverheadSmash",
+        "phaseChange": "OniTaiji.Roar",
+        "specialAttack": "OniTaiji.FuryCombo",
+        "leapAttack": "OniTaiji.LeapSmash"
+      },
       "parameterSchema": "ToyKit.Battle",
       "parameters": {
+        "phaseCooldownScale": 0.75,
+        "leapRange": 7,
+        "specialExtraCooldownSec": 0.8,
+        "retrySec": 0.15,
+        "specialInterval": 1,
         "attackCooldownSec": 1.4,
         "attackRange": 4.0,
         "lowHpRatio": 0.6,

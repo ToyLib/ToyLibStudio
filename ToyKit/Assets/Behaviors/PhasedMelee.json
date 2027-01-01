@@ -68,7 +68,7 @@
       "step": 0.1
     },
     "attackCooldownSec": {
-      "label": "追跡開始から攻撃まで",
+      "label": "攻撃後の待機",
       "unit": "s",
       "min": 0,
       "max": 10,
