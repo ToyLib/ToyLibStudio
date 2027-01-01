@@ -2037,6 +2037,7 @@
 {"Character ID", "キャラクター ID"},
 {"Assign style", "スタイルを割り当て"},
 {"Cannot load the preview environment. Using defaults.", "プレビュー用環境を読み込めないため既定値を使用します。"},
+{"Saving removes local toon and outline settings. Turn this off before saving to restore them.", "保存すると個別のトゥーンと輪郭設定が削除されます。保存前にオフにすると元に戻ります。"},
 {"Use scene rendering", "シーンの画風を使用"},
 {"Preview environment", "プレビュー用環境"},
 {"Mesh rendering", "メッシュ描画"},

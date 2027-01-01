@@ -274,23 +274,25 @@ void ApplyObjectBillboard(BillboardComponent& board, const ObjectDesc& data)
 void ApplyObjectMesh(MeshComponent& mesh, const ObjectDesc& data)
 {
     mesh.SetLocalPositon(data.offset);
-    mesh.SetToonRender(data.toon);
+    // Designer が一時保持している個別設定は連動中のプレビューに反映しない。
+    const auto outline = data.useSceneRendering ? ObjectOutline{} : data.outline;
+    mesh.SetToonRender(!data.useSceneRendering && data.toon);
     mesh.SetEnableShadow(data.shadow);
-    mesh.SetContourFactor(data.outline.factor);
+    mesh.SetContourFactor(outline.factor);
     auto* owner = mesh.GetOwner();
     // プレビューで設定を繰り返し適用しても、輪郭色の更新用コンポーネントは共有する。
     auto* cycle = owner->GetComponent<OutlineCycle>();
-    if (!cycle && data.outline.factor > 1 && data.outline.cycleSec > 0)
+    if (!cycle && outline.factor > 1 && outline.cycleSec > 0)
     {
         cycle = owner->CreateComponent<OutlineCycle>(&mesh);
     }
     if (cycle)
     {
-        cycle->Configure(data.outline, mesh);
+        cycle->Configure(outline, mesh);
     }
     else
     {
-        mesh.SetContourColor(data.outline.start);
+        mesh.SetContourColor(outline.start);
     }
 }
 

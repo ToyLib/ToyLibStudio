@@ -437,6 +437,12 @@ struct Workspace final : studio::assets::Editor
         const auto file = files.Destination(paths, id, copy ? fs::path{} : opened);
         ValidateReferences(paths, draft);
         auto value = draft;
+        // 保存が成功するまでは、切り替え前の個別設定を編集中の値として保持する。
+        if (value.useSceneRendering)
+        {
+            value.toon = false;
+            value.outline = {};
+        }
         value.id = id;
         beforeSave(file);
         SaveObject(paths, file, value, copy || opened.empty() ? nullptr : &baseline);
@@ -671,13 +677,13 @@ struct Workspace final : studio::assets::Editor
             const bool lit = !draft.primitive || figure->GetDrawMode() == PrimitiveDrawMode::Lit;
             ImGui::BeginDisabled(!lit);
             ImGui::Checkbox(Label("Shadow"), &draft.shadow);
-            if (ImGui::Checkbox(Label("Use scene rendering"), &draft.useSceneRendering) && draft.useSceneRendering)
-            {
-                draft.toon = false;
-                draft.outline = {};
-            }
+            ImGui::Checkbox(Label("Use scene rendering"), &draft.useSceneRendering);
             if (draft.useSceneRendering)
             {
+                if (draft.toon || draft.outline != ObjectOutline{})
+                {
+                    ImGui::TextWrapped("%s", Tr("Saving removes local toon and outline settings. Turn this off before saving to restore them."));
+                }
                 renderingPreview.Draw();
             }
             else
