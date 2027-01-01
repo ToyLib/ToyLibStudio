@@ -28,6 +28,10 @@ public:
     void SetNameBoards(const HudNameBoards& boards, const std::string& scene);
     // 演出中の名札だけを制御する。HUD 定義や個別の表示指定は変更しない。
     void SetNameBoardsVisible(bool visible);
+    // Designer の単体プレビューでも実行時と同じ画像解決と接地設定を使う。
+    static std::shared_ptr<Texture> LoadMarkerTexture(AssetManager& assets, const std::string& image);
+    static void ConfigureMarker(GroundConformSpriteComponent& sprite, const HudLockOnMarkers& style);
+
     void SetLockOnObserver(Character* observer);
     void SetLockOnMarkers(const HudLockOnMarkers& markers, AssetManager& assets);
     void SetLockOnMarkersVisible(bool visible);

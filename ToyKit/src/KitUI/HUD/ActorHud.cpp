@@ -292,25 +292,40 @@ void ActorHud::SetLockOnObserver(Character* observer)
     }
 }
 
+std::shared_ptr<Texture> ActorHud::LoadMarkerTexture(AssetManager& assets, const std::string& image)
+{
+    if (image.empty())
+    {
+        return {};
+    }
+    const auto [mount, path] = assets.SplitPath(image);
+    auto texture = assets.GetTexture(mount, path);
+    if (!texture)
+    {
+        throw std::runtime_error("Cannot load lock-on marker: " + image);
+    }
+    return texture;
+}
+
+void ActorHud::ConfigureMarker(GroundConformSpriteComponent& sprite, const HudLockOnMarkers& style)
+{
+    sprite.SetSize(style.size.x, style.size.y);
+    sprite.SetBlendAdd(false);
+    sprite.SetAlpha(1.f);
+    sprite.SetGroundLift(style.groundLift);
+    sprite.SetFitToGroundPlane(style.fitToGroundPlane);
+}
+
 void ActorHud::SetLockOnMarkers(const HudLockOnMarkers& markers, AssetManager& assets)
 {
     markers.Validate();
-    auto load = [&](const std::string& image) -> std::shared_ptr<Texture>
+    auto candidate = LoadMarkerTexture(assets, markers.candidate);
+    auto locked = LoadMarkerTexture(assets, markers.locked);
+    // 同じパスでも素材の再読込で画像が入れ替わる場合がある。
+    if (markers == mMarkerStyle && candidate == mCandidateTexture && locked == mLockedTexture)
     {
-        if (image.empty())
-        {
-            return {};
-        }
-        const auto [mount, path] = assets.SplitPath(image);
-        auto texture = assets.GetTexture(mount, path);
-        if (!texture)
-        {
-            throw std::runtime_error("Cannot load lock-on marker: " + image);
-        }
-        return texture;
-    };
-    auto candidate = load(markers.candidate);
-    auto locked = load(markers.locked);
+        return;
+    }
     ClearMarkers();
     mMarkerStyle = markers;
     mCandidateTexture = std::move(candidate);
@@ -349,9 +364,9 @@ void ActorHud::SyncMarkers(const LockOnController& selection)
     selection.VisitCandidates([this](Prefab& target, bool locked)
     {
         auto* body = dynamic_cast<Character*>(&target);
-        const auto& ids = mMarkerStyle.characters;
         auto* owner = target.GetActorHandle().Resolve();
-        if (!owner || (ids && (!body || !ids->contains(body->DefinitionId()))))
+        static const std::string kNoDefinition;
+        if (!owner || !mMarkerStyle.Includes(body ? body->DefinitionId() : kNoDefinition))
         {
             return;
         }
@@ -369,11 +384,7 @@ void ActorHud::SyncMarkers(const LockOnController& selection)
                 }
                 auto* sprite = owner->CreateComponent<GroundConformSpriteComponent>();
                 sprite->SetTexture(texture);
-                sprite->SetSize(mMarkerStyle.size.x, mMarkerStyle.size.y);
-                sprite->SetBlendAdd(false);
-                sprite->SetAlpha(1.f);
-                sprite->SetGroundLift(mMarkerStyle.groundLift);
-                sprite->SetFitToGroundPlane(mMarkerStyle.fitToGroundPlane);
+                ConfigureMarker(*sprite, mMarkerStyle);
                 return sprite;
             };
             marker.owner = target.GetActorHandle();

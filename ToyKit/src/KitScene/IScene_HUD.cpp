@@ -97,21 +97,10 @@ void IScene::SetHudLayout(HudLayoutDesc layout)
     mCodeHud = std::move(layout);
 }
 
-void IScene::ValidateActorHudAssets(const HudLayoutDesc& hud) const
+void IScene::ValidateNameBoardFonts(const HudNameBoards& boards) const
 {
     auto* assets = mApp->GetAssetManager();
-    for (const auto& image : {hud.lockOnMarkers.candidate, hud.lockOnMarkers.locked})
-    {
-        if (!image.empty())
-        {
-            const auto [mount, path] = assets->SplitPath(image);
-            if (!assets->GetTexture(mount, path))
-            {
-                throw std::runtime_error("Cannot load lock-on marker: " + image);
-            }
-        }
-    }
-    for (const auto& [id, style] : hud.nameBoards.styles)
+    for (const auto& [id, style] : boards.styles)
     {
         const auto [mount, path] = assets->SplitPath(style.font);
         if (!assets->GetFont(mount, path, style.fontSize))
@@ -142,7 +131,10 @@ bool IScene::ApplyHud(const SceneDefinitionResolver& resolver)
     try
     {
         // メニューを差し替える前に表示素材を読み込む。以降は AssetManager のキャッシュを使う。
-        ValidateActorHudAssets(*layout);
+        ValidateNameBoardFonts(layout->nameBoards);
+        auto& assets = *mApp->GetAssetManager();
+        ActorHud::LoadMarkerTexture(assets, layout->lockOnMarkers.candidate);
+        ActorHud::LoadMarkerTexture(assets, layout->lockOnMarkers.locked);
         LoadMenus(mMenuRoots, &*layout);
         mHud.SetLayout(std::move(*layout), GetUIRootRect(mApp->GetRenderer()));
     }

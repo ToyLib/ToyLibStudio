@@ -463,7 +463,7 @@ void IScene::InitScene(const SceneDefinitionResolver& resolver)
     mHud.syncActorHud = [this](const HudLayoutDesc& hud)
     {
         // Designer から直接プレビューする場合も適用前に検査する。
-        ValidateActorHudAssets(hud);
+        ValidateNameBoardFonts(hud.nameBoards);
         mActorHud.SetLockOnMarkers(hud.lockOnMarkers, *mApp->GetAssetManager());
         mActorHud.SetNameBoards(hud.nameBoards, mSceneID);
     };

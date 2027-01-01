@@ -2346,8 +2346,21 @@ void CheckPlayerDesigner(toy::Application& app, bool draft)
         markerHud.SetLockOnMarkers(style, assets);
         checkMarker("lockon.png");
         markerHud.SetLockOnMarkers(markers, assets);
+        auto* owner = target->GetActorHandle().Resolve();
+        const auto before = owner->GetAllComponents<toy::GroundConformSpriteComponent>();
+        CHECK(before.size() == 2);
+        // 再生成で同じアドレスが再利用されても、部品固有の状態で区別する。
+        before.front()->SetGroundLift(.4f);
         markerHud.SetLockOnMarkers(markers, assets);
-        CHECK(target->GetActorHandle().Resolve()->GetAllComponents<toy::GroundConformSpriteComponent>().size() == 2);
+        CHECK(owner->GetAllComponents<toy::GroundConformSpriteComponent>() == before);
+        CHECK(before.front()->GetGroundLift() == .4f);
+        style = markers;
+        style.groundLift = .3f;
+        markerHud.SetLockOnMarkers(style, assets);
+        const auto changed = owner->GetAllComponents<toy::GroundConformSpriteComponent>();
+        CHECK(changed.size() == 2);
+        CHECK(changed.front()->GetGroundLift() == style.groundLift && changed.back()->GetGroundLift() == style.groundLift);
+        markerHud.SetLockOnMarkers(markers, assets);
         checkMarker("lockon.png");
         markerHud.SetLockOnMarkersVisible(false);
         noMarkers();

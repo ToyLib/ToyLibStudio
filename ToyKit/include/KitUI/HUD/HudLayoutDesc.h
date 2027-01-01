@@ -159,6 +159,8 @@ struct HudLockOnMarkers
     // 未指定なら全候補、空集合なら対象なし。
     std::optional<std::set<std::string>> characters;
 
+    bool Includes(const std::string& id) const { return !characters || characters->contains(id); }
+
     void Validate() const;
 };
 

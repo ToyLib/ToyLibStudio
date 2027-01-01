@@ -32,7 +32,6 @@ public:
         board->SetScale(.01f);
         board->SetVisible(false);
         marker = app.GetActorManager()->Create<toy::Actor>()->CreateComponent<toy::GroundConformSpriteComponent>();
-        marker->SetBlendAdd(false);
         marker->SetVisible(false);
         Scan();
     }
@@ -214,12 +213,16 @@ public:
                 board->SetBlackOutline(style->outline);
             }
             const auto& path = preview == 1 ? markers.candidate : markers.locked;
-            const auto [textureMount, textureRelative] = assets.SplitPath(path);
-            marker->SetTexture(!preview || path.empty() ? nullptr : assets.GetTexture(textureMount, textureRelative));
-            if (preview && !path.empty() && !marker->GetTexture())
+            try
             {
+                marker->SetTexture(preview ? toy::kit::ActorHud::LoadMarkerTexture(assets, path) : nullptr);
+            }
+            catch (const std::runtime_error&)
+            {
+                marker->SetTexture(nullptr);
                 warning += Tr("Cannot load the image. ");
             }
+            toy::kit::ActorHud::ConfigureMarker(*marker, markers);
             dirty = false;
         }
         std::string text = c.name;
@@ -233,11 +236,8 @@ public:
         board->SetText(text);
         board->GetOwner()->SetPosition(Vector3(0, look.nameHeight, 0));
         board->SetVisible(visible && PreviewBoards().enabled && board->GetFont() && !text.empty());
-        marker->SetSize(markers.size.x, markers.size.y);
-        marker->SetGroundLift(markers.groundLift);
-        marker->SetFitToGroundPlane(markers.fitToGroundPlane);
         marker->SetVisible(visible && markers.enabled && marker->GetTexture() &&
-                           (!markers.characters || markers.characters->contains(c.id)));
+                           markers.Includes(c.id));
     }
 
 private:

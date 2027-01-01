@@ -98,3 +98,10 @@ GameplaySmoke のプレイヤー再生で、候補画像と確定画像を持つ
 Ninja Debug をビルドし、公開ヘッダー索引を更新。全 CTest は 51 件成功、6 件スキップ、失敗なし。スキップは CoolClock、Fermat、FirstLight、Ouroboros、SpiralGalaxy、StarRelayRaw の APIIndex。GameplaySmoke では撃破直後の回収、全体・個別停止、観測者解除と再登録、対象一覧が空の場合、確定画像のみの場合、再適用時の部品数も確認した。
 
 OpenGL・Vulkan の双方で GameplaySmoke、DesignerPreviewSmoke、OniTaijiEventSmoke（通常、--boss、--dawn、--mercy）の計 12 実行が成功。表示比較は画像参照、可視性、描画キュー、傾斜上の頂点位置に基づく。全場面のピクセル一致、半透明物との重なり順、Designer の手動操作は未確認。
+
+### P6〜P8 定義と API の整理
+
+- P6 で省略時の値を Desc の初期値に統一した。対象一覧は重複 ID を含む場合に読み込みエラーとする。省略は全候補、空配列は対象なし。HudTests と HudEditorTests で部分指定、重複拒否、保存・再読込を確認した。
+- P7 で観測者から変更可能な Controller と通知元を公開する経路を撤去した。LockOnTests で戻り値の型、購読中の通知、解除後の状態保持を確認した。CharacterTests、HudTests も成功した。
+- P8 で実行時と Character Designer の画像取得を `ActorHud::LoadMarkerTexture`、描画設定を `ActorHud::ConfigureMarker`、対象判定を `HudLockOnMarkers::Includes` に揃えた。画像パスが空なら画像なし、指定した画像の取得失敗は例外として扱う。
+- Scene はメニュー交換前に画像を確認する。HUD の適用時は AssetManager のキャッシュを参照し、設定と画像が両方一致したときだけ部品を維持する。Designer からの直接適用も画像取得に失敗した場合は前の部品を保持する。ファイル破損を検出するため、保存時にはキャッシュを使わず実ファイルを検査する。
