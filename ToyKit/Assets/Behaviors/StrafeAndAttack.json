@@ -4,17 +4,111 @@
   "id": "ToyKit.Preset.StrafeAndAttack",
   "displayName": "回り込み攻撃",
   "category": "Combat",
-  "tags": ["Melee", "Chase", "Circle", "Random"],
-  "requirements": "Enemy・Companion 用。近接攻撃の設定と対象が必要です。",
-  "description": "間合いに入り、左右いずれかに回り込んでから攻撃します。",
+  "tags": [
+    "Melee",
+    "Chase",
+    "Random"
+  ],
+  "requirements": "対象と使用する攻撃を設定します。",
+  "description": "左右を抽選または交互に切り替え、回り込み後に距離で技を選びます。",
   "actionSlots": {
-    "idle": {"label": "待機", "preset": "Idle", "default": "ToyKit.Idle"},
-    "chase": {"label": "追跡", "preset": "Chase", "default": "ToyKit.Chase"},
-    "strafe": {"label": "回り込み", "preset": "Strafe", "default": "ToyKit.Strafe"},
-    "attack": {"label": "攻撃", "preset": "Melee", "default": "ToyKit.Melee"}
+    "idle": {
+      "label": "待機",
+      "preset": "Idle",
+      "default": "ToyKit.Idle"
+    },
+    "chase": {
+      "label": "追跡",
+      "preset": "Chase",
+      "default": "ToyKit.Chase"
+    },
+    "strafe": {
+      "label": "回り込み",
+      "preset": "Strafe",
+      "default": "ToyKit.Strafe"
+    },
+    "attack": {
+      "label": "攻撃",
+      "preset": "Melee",
+      "default": "ToyKit.Melee"
+    },
+    "observe": {
+      "label": "観察",
+      "preset": "Observe",
+      "default": "ToyKit.Observe"
+    },
+    "closeAttack": {
+      "label": "至近距離攻撃",
+      "preset": "Melee",
+      "required": false
+    }
   },
-  "defaults": {"strafeSec": 0.8},
+  "defaults": {
+    "attackRange": 0,
+    "attackCooldownSec": 0,
+    "closeRange": 1.8,
+    "strafeSec": 0.8,
+    "strafeRange": 0,
+    "alternateSide": 0,
+    "reverseOnBlocked": 0,
+    "avoidRepeat": 0
+  },
   "fields": {
-    "strafeSec": {"label": "回り込み時間", "unit": "s", "min": 0.1, "max": 10, "step": 0.1}
+    "attackRange": {
+      "label": "攻撃距離（0で近接射程）",
+      "unit": "m",
+      "min": 0,
+      "max": 100,
+      "step": 0.01
+    },
+    "attackCooldownSec": {
+      "label": "攻撃後の待機",
+      "unit": "s",
+      "min": 0,
+      "max": 60,
+      "step": 0.01
+    },
+    "closeRange": {
+      "label": "至近距離",
+      "unit": "m",
+      "min": 0,
+      "max": 100,
+      "step": 0.01
+    },
+    "strafeSec": {
+      "label": "回り込み時間",
+      "unit": "s",
+      "min": 0,
+      "max": 10,
+      "step": 0.01
+    },
+    "strafeRange": {
+      "label": "回り込み距離（0で攻撃距離）",
+      "unit": "m",
+      "min": 0,
+      "max": 100,
+      "step": 0.01
+    },
+    "alternateSide": {
+      "label": "左右交互",
+      "unit": "",
+      "min": 0,
+      "max": 1,
+      "step": 1
+    },
+    "reverseOnBlocked": {
+      "label": "移動拒否で反転",
+      "unit": "",
+      "min": 0,
+      "max": 1,
+      "step": 1
+    },
+    "avoidRepeat": {
+      "label": "至近技の連続使用を避ける",
+      "unit": "",
+      "min": 0,
+      "max": 1,
+      "step": 1
+    }
   }
 }

@@ -1,35 +1,38 @@
 local ActionWait = require("ToyKit.Utilities.ActionWait")
 local Random = require("ToyKit.Utilities.Random")
 
--- 攻撃前に円弧を描いて回り込む。左右の選択は回り込み開始時に一度だけ行う。
 ---@type StateBehavior
 local StrafeAndAttack = {}
 
-function StrafeAndAttack:onEnter()
-    self.attack = nil
-    self.side = nil
+function StrafeAndAttack:onEnter(ctx)
+    self.alternate = ctx:param("alternateSide") ~= 0
+    self.attack, self.wait = nil, 0
+    self.side = self.alternate and 1 or nil
+    self.left = ctx:param("strafeSec")
 end
 
 function StrafeAndAttack:onTick(ctx, dt)
-    -- 同じ攻撃の実行中は、新しい移動や攻撃を要求しない。
     if self.attack then
-        local waiting = ActionWait.poll(ctx, self.attack)
-        if waiting then
-            return
-        end
+        if ActionWait.poll(ctx, self.attack) then return end
         self.attack = nil
-        self.side = nil
+        self.side = self.alternate and -self.side or nil
+        self.left = ctx:param("strafeSec")
+        self.wait = ctx:param("attackCooldownSec")
     end
-
     local distance = ctx:distance()
     if not distance then
-        self:onEnter()
-        ctx:requestSlot("idle")
+        if not self.alternate then
+            self:onEnter(ctx)
+            ctx:requestSlot("idle")
+        end
         return
     end
-
-    if distance > ctx:trait("meleeReach") then
-        self.side = nil
+    self.wait = math.max(0, self.wait - dt)
+    local range = ctx:param("attackRange")
+    if range == 0 then range = ctx:trait("meleeReach") end
+    local start = ctx:param("strafeRange")
+    if distance > (start > 0 and start or range) then
+        if not self.alternate then self.side = nil end
         ctx:requestSlot("chase")
         return
     end
@@ -37,16 +40,28 @@ function StrafeAndAttack:onTick(ctx, dt)
         self.side = Random.side()
         self.left = ctx:param("strafeSec")
     end
-    if self.left > 0 and distance >= 0.1 then
-        ctx:requestSlot("strafe", {x = self.side})
+    -- 攻撃後の待機と並行して回り込む。
+    if self.left > 0 and (self.alternate or distance >= 0.1) then
         self.left = self.left - dt
+        local result = ctx:requestSlot("strafe", {x = self.side})
+        if result ~= "Started" and ctx:param("reverseOnBlocked") ~= 0 then self.side = -self.side end
+        return
+    elseif self.wait > 0 then
+        ctx:requestSlot("observe")
+        return
+    elseif distance > range then
+        ctx:requestSlot("chase")
         return
     end
-
-    local result, handle = ctx:requestSlot("attack")
-    if result == "Started" then
-        self.attack = handle
+    local result, handle
+    self.usedClose = ctx:hasSlot("closeAttack") and distance <= ctx:param("closeRange")
+        and (not self.usedClose or ctx:param("avoidRepeat") == 0)
+    if self.usedClose then
+        result, handle = ctx:requestSlot("closeAttack")
+    else
+        result, handle = ctx:requestSlot("attack")
     end
+    if result == "Started" then self.attack = handle end
 end
 
 return StrafeAndAttack

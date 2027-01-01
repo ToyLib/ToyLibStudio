@@ -22,10 +22,19 @@
     },
     {
       "id": "Battle",
-      "behavior": "OniTaiji.SarukichiCompanion_Battle",
+      "behavior": "ToyKit.Preset.StrafeAndAttack",
       "implementation": "Lua",
+      "actionBindings": {
+        "attack": "OniTaiji.TripleThrust",
+        "closeAttack": "OniTaiji.SpinSweep"
+      },
       "parameterSchema": "ToyKit.Battle",
       "parameters": {
+        "closeRange": 1.8,
+        "strafeRange": 4,
+        "alternateSide": 1,
+        "reverseOnBlocked": 1,
+        "avoidRepeat": 1,
         "moveSpeed": 8,
         "disengageDistance": 18,
         "approachOnAttack": 0,

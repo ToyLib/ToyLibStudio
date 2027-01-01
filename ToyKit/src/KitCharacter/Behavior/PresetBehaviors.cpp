@@ -1368,13 +1368,96 @@ struct MultiMelee : Preset<MultiMelee>
     }
 };
 
-enum class Tactic { Aggressive, Coward, Berserker, Defensive, HitAndRun, Strafe };
+struct StrafeAndAttack : Preset<StrafeAndAttack>
+{
+    ActionHandle mAction{};
+    float mSide{};
+    double mStep{};
+    double mWait{};
+    bool mAlternate{};
+    bool mUsedClose{};
+
+    void Enter(Context& c)
+    {
+        mAlternate = c.Param("alternateSide") != 0;
+        if (mAlternate)
+        {
+            mSide = 1;
+            mStep = c.Param("strafeSec");
+        }
+    }
+
+    void Tick(Context& c, float dt) override
+    {
+        if (mAction)
+        {
+            if (AttackPending(c, mAction))
+            {
+                return;
+            }
+            mAction = {};
+            mSide = mAlternate ? -mSide : 0;
+            mStep = c.Param("strafeSec");
+            mWait = c.Param("attackCooldownSec");
+        }
+        const auto distance = c.Distance();
+        if (!distance)
+        {
+            if (!mAlternate)
+            {
+                Lifecycle(c, Phase::Enter);
+                c.RequestSlot("idle");
+            }
+            return;
+        }
+        mWait = std::max(0.0, mWait - dt);
+        const float range = c.Param("attackRange") > 0 ? c.Param("attackRange") : c.Trait("meleeReach").value();
+        if (*distance > (c.Param("strafeRange") > 0 ? c.Param("strafeRange") : range))
+        {
+            if (!mAlternate)
+            {
+                mSide = 0;
+            }
+            c.RequestSlot("chase");
+            return;
+        }
+        if (!mSide)
+        {
+            mSide = Side();
+            mStep = c.Param("strafeSec");
+        }
+        if (mStep > 0 && (mAlternate || *distance >= .1f))
+        {
+            mStep -= dt;
+            const auto result = c.RequestSlot("strafe", nullptr, {.x = mSide});
+            if (result.result != ActionResult::Started && c.Param("reverseOnBlocked") != 0)
+            {
+                mSide = -mSide;
+            }
+            return;
+        }
+        if (mWait > 0 || *distance > range)
+        {
+            c.RequestSlot(mWait > 0 ? "observe" : "chase");
+            return;
+        }
+        mUsedClose = c.HasSlot("closeAttack") && *distance <= c.Param("closeRange") &&
+            (!mUsedClose || c.Param("avoidRepeat") == 0);
+        const auto result = c.RequestSlot(mUsedClose ? "closeAttack" : "attack");
+        if (result.result == ActionResult::Started)
+        {
+            mAction = result.handle;
+        }
+    }
+};
+
+enum class Tactic { Aggressive, Coward, Berserker, Defensive, HitAndRun };
 
 template<Tactic style>
 struct Combat : Preset<Combat<style>>
 {
     ActionHandle attack{};
-    float elapsed{}, retreat{}, observe{}, side{}, strafe{};
+    float elapsed{}, retreat{}, observe{};
     void Enter(Context& c)
     {
         if constexpr (style == Tactic::Aggressive || style == Tactic::Coward || style == Tactic::Berserker)
@@ -1392,7 +1475,7 @@ struct Combat : Preset<Combat<style>>
                 return;
             }
             attack = 0;
-            elapsed = side = 0;
+            elapsed = 0;
             if (style == Tactic::HitAndRun && status == ActionStatus::Completed)
             {
                 retreat = c.Param("retreatSec");
@@ -1424,7 +1507,6 @@ struct Combat : Preset<Combat<style>>
         elapsed += dt;
         if (*d > c.Trait("meleeReach").value())
         {
-            side = 0;
             if (style == Tactic::Defensive)
             {
                 elapsed = 0;
@@ -1449,20 +1531,6 @@ struct Combat : Preset<Combat<style>>
         {
             c.RequestSlot("observe");
             return;
-        }
-        if constexpr (style == Tactic::Strafe)
-        {
-            if (!side)
-            {
-                side = Side();
-                strafe = c.Param("strafeSec");
-            }
-            if (strafe > 0 && *d >= .1f)
-            {
-                c.RequestSlot("strafe", nullptr, {.x = side});
-                strafe -= dt;
-                return;
-            }
         }
         const auto result = c.RequestSlot("attack");
         if (result.result == ActionResult::Started)
@@ -1506,7 +1574,7 @@ PresetFactory NativePreset(const std::string& id)
         {"ToyKit.Preset.ReturnHome", Make<ReturnHome>},
         {"ToyKit.Preset.RushAndMelee", Make<RushAndMelee>},
         {"ToyKit.Preset.Shy", Make<Shy>},
-        {"ToyKit.Preset.StrafeAndAttack", Make<Combat<Tactic::Strafe>>},
+        {"ToyKit.Preset.StrafeAndAttack", Make<StrafeAndAttack>},
         {"ToyKit.Preset.Territorial", Make<Territorial>},
         {"ToyKit.Preset.TimedFlee", Make<TimedFlee>},
         {"ToyKit.Preset.Timid", Make<Timid>},
