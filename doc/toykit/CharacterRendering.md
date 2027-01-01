@@ -1,4 +1,4 @@
-# キャラクターのトゥーン・輪郭線を Scene / Environment で管理する
+# キャラクターと配置物のトゥーン・輪郭線を Scene / Environment で管理する
 
 ## 利用方法
 
@@ -21,6 +21,28 @@ SetEnvironment(std::move(env));
 [Object Designer](designers/object.md) のシーン連動を使い、55 件のメッシュ定義を共通の画風に統一した。既存の 17 環境では全件が Toon オンとなり、従来オフだった 16 件も対象になる。ビルボードの Tree、地形、影、HUD はこの切り替えに含まない。
 
 `IScene` はプレビューと独立に連動対象の ActorHandle を保持し、収集物を含む配置時に共通値を適用する。環境変更時には有効な対象だけにキャラクターと同じ差分適用を行う。定義 ID 別の例外はキャラクター専用。ゲーム中に個別に変えた輪郭色や倍率には上記の演出値の制約が適用される。
+
+### 直接生成する小道具
+
+`IScene` の派生クラスで、主メッシュを生成した後に一度だけ登録する。キャラクターと異なり定義 ID は不要。複数のメッシュを持つ Actor では最初の MeshComponent が対象になる。
+
+```cpp
+auto* prop = CreateActor<toy::Actor>();
+prop->CreateComponent<toy::MeshComponent>()->SetMesh(mesh);
+UseSceneRendering(*prop);
+```
+
+[村のエンドロール](../../Game/OniTaiji/src/Village/VillageCredits.cpp) と [春の後日談](../../Game/OniTaiji/src/Village/VillageSpring.cpp) は同じ生成関数で Objects 配下の小道具だけを登録する。回想用の Terrain と SkyDome はそれぞれの描画方式を維持する。
+
+### メッシュ共通化の移行記録
+
+- P1 で環境の画風を `meshRendering`、キャラクター別の例外を `characterOverrides` に統一。環境 JSON 21 件の値を照合した。旧キーは読み込み時に拒否する。
+- P2 で連動する配置物の管理をプレビューから分離。Scene は Actor の寿命を延ばさないハンドルを持つ。環境変更時は破棄済みの対象を飛ばし、配列拡張前に失効分を回収し、シーン終了時に一覧をクリアする。
+- P3 で直接生成するメッシュを移行。FinalCredits のカット切り替えで前の背景が破棄されること、雪の地形は通常描画、杉と春の小道具は Toon になることを検査する。
+- P4 で Object Designer の編集中は連動を解除すると個別設定が復元されるようにした。連動中の保存では個別設定を除いたコピーを渡し、成功時だけ編集値を更新する。新規オブジェクトの連動は既定でオフ。
+- P5 で周期色、シーン連動、個別設定への復帰、固定色への変更と保存・再読み込み、破棄後の環境復元を回帰テストに追加した。
+
+メッシュ共通化後の Ninja Debug では CTest 51 件成功、APIIndex 6 件スキップ。OpenGL・Vulkan 各 15 件のスモークが成功した。対象は Gameplay、DesignerPreview、KitPrimitive、OniTaijiEvent（通常、boss、dawn、mercy、finale）、StarRelay（通常、timeout、Gear、App、Raw）、Starter、ActionRPG。確認範囲は設定値、実行中のメッシュ、保存データ、ゲーム進行。Designer の手動操作と画面のピクセル比較は含まない。
 
 ## P0 調査と基本設計（移行前の記録）
 

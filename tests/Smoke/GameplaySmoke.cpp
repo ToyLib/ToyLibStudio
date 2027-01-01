@@ -5516,6 +5516,40 @@ void CheckTreeCulling(toy::Actor* actor, toy::VisualComponent* board, toy::Visua
     CHECK(frame.queue.Items().empty());
 }
 
+void CheckObjectRendering(toy::Application& app)
+{
+    toy::StandaloneActor actor(&app);
+    auto* mesh = actor.CreateComponent<toy::MeshComponent>();
+    ObjectDesc draft;
+    CHECK(!draft.useSceneRendering);
+    draft.toon = true;
+    draft.outline = {1.05f, Vector3::UnitX, Vector3::UnitY, 2.f};
+    const auto local = draft;
+    ApplyObjectMesh(*mesh, draft);
+    actor.Tick(1.f);
+    CHECK(mesh->GetContourColor() == Vector3(.5f, .5f, 0.f));
+
+    // プレビュー中は個別の色変化が共通画風を上書きしない。
+    draft.useSceneRendering = true;
+    ApplyObjectMesh(*mesh, draft);
+    MeshRenderStyle style;
+    style.outlineColor = Vector3::UnitZ;
+    style.Apply(*mesh);
+    actor.Tick(.5f);
+    CHECK(!mesh->GetToon() && mesh->GetContourFactor() == 1.f);
+    CHECK(mesh->GetContourColor() == Vector3::UnitZ);
+    draft.useSceneRendering = false;
+    CHECK(draft == local);
+    ApplyObjectMesh(*mesh, draft);
+    actor.Tick(.5f);
+    CHECK(mesh->GetToon() && mesh->GetContourFactor() == 1.05f);
+    CHECK(mesh->GetContourColor() == Vector3(.25f, .75f, 0.f));
+    draft.outline.cycleSec = 0.f;
+    ApplyObjectMesh(*mesh, draft);
+    actor.Tick(1.f);
+    CHECK(mesh->GetContourColor() == Vector3::UnitX);
+}
+
 void CheckFieldBoundary(toy::Application& app)
 {
     toy::ActorHandle bunny{};
@@ -5571,7 +5605,9 @@ void CheckFieldBoundary(toy::Application& app)
         CHECK(!prop->GetToon());
         CHECK(!visual->GetToon() && visual->GetContourFactor() == 1.04f);
         CHECK(visual->GetContourColor() == Vector3::UnitZ);
+        const auto handle = direct->GetHandle();
         direct->DestroyActor();
+        CHECK(!handle.Resolve());
         rendering = base;
         runtime.Apply(false);
         CHECK(mesh->GetContourColor() == Vector3::UnitX);
@@ -5996,6 +6032,7 @@ struct SmokeApp : toy::Application
         CheckFootPlane(*this);
         CheckSimpleShadow(*this);
         CheckOcean(*this);
+        CheckObjectRendering(*this);
         CheckFieldBoundary(*this);
         CheckCharacterLights(*this);
         CheckLocalLights(*this);

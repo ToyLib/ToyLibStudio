@@ -385,6 +385,16 @@ void MeshRenderingSettings()
         "toon":true,"outline":{"factor":1.05,"color":[0.2,0.4,0.6]},
         "characterOverrides":{"Toby":{"toon":false,"outline":{"factor":1}},"Master":{"outline":{"color":[1,0,0]}}}
     }})");
+    bool rejectedLegacy{};
+    try
+    {
+        ParseEnvironment(R"({"characterRendering":{"toon":true}})");
+    }
+    catch (const std::invalid_argument&)
+    {
+        rejectedLegacy = true;
+    }
+    CHECK(rejectedLegacy);
     const auto& styles = env.meshRendering;
     CHECK(styles.Resolve("Other") == styles.defaults);
     const auto toby = styles.Resolve("Toby");

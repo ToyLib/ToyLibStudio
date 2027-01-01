@@ -127,6 +127,24 @@ void PrimitiveObjects()
         }
         fs::remove(file);
     }
+    {
+        const DefinitionPaths paths(dir, {dir, {}});
+        auto shared = object;
+        shared.primitive = PrimitiveDesc{};
+        shared.useSceneRendering = true;
+        SaveObject(paths, file, shared, {});
+        const auto restored = ReadObject(file);
+        CHECK(restored == shared);
+        const auto json = nlohmann::json::parse(ObjectJson(restored));
+        CHECK(!json.contains("toon") && !json.contains("outline"));
+        auto local = restored;
+        local.useSceneRendering = false;
+        local.toon = true;
+        local.outline = {1.02f, Vector3::UnitY, Vector3::UnitZ, 2.f};
+        SaveObject(paths, file, local, &restored);
+        CHECK(ReadObject(file) == local);
+        fs::remove(file);
+    }
     items.Delete();
     CHECK(!fs::exists(path));
     try { SaveObject(DefinitionPaths(dir, {dir, {}}), file, object); CHECK(false); }

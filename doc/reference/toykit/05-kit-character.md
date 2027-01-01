@@ -13,7 +13,7 @@ toy::kit::CharacterDesc toby;
 toby.vision = {.distance = 40, .nearDistance = 20};
 ```
 
-トゥーンと輪郭線は [シーン環境のキャラクター描画設定](../../toykit/CharacterRendering.md) で指定します。
+トゥーンと輪郭線は [シーン環境のメッシュ描画設定](../../toykit/CharacterRendering.md) で指定します。
 
 JSON でも `scale`、`yaw`、`body`、`vision`、`appearance` は全体または項目ごとに省略できます。省略時は C++ のメンバ初期値を使います。例えば上の設定に対応する JSON の抜粋は次のとおりです。
 
