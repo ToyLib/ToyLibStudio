@@ -1,0 +1,75 @@
+# キャラクターのトゥーン・輪郭線を Scene / Environment で管理する
+
+## P0 調査と基本設計
+
+基準は main の `85579fa92`。この文書は実装前の計画で、追加する型名と JSON は案。キャラクターの基本的な画風をシーンの環境から決定し、同じキャラクターを別の画風のシーンで使えるようにする。既存作品は移行前と同じ描画と進行を維持する。未使用の常時テキストは撤去する。
+
+### 現在の経路
+
+- [CharacterDesc](../../ToyKit/include/KitCharacter/Definition/CharacterDesc.h) の appearance.toon と appearance.contour を [CharacterFactory](../../ToyKit/src/KitCharacter/CharacterFactory.cpp) が CharacterCreateInfo に転記する。[Character::SetupMesh](../../ToyKit/src/KitCharacter/Character.cpp) で toonRender、contourFactor、contourColor を適用する。色は生成情報にのみあり、既定値は RGB 各 0.2。
+- [Character Designer](../../ToyKitGear/Apps/CharacterDesigner/AppearancePanel.h) が Toon と幅を編集し、[単体表示](../../ToyKitGear/Apps/CharacterDesigner/CharacterDesigner.cpp) でもモデルに直接設定する。幅の百分率は (倍率 − 1) × 100。
+- [SkeletalMeshComponent](../../ToyLib/src/Graphics/Mesh/SkeletalMeshComponent.cpp) はトゥーンの指定を描画データに渡し、独立に倍率が 1 を超える場合だけ輪郭を描く。トゥーンのオン・オフと輪郭を連動させない。GL と Vulkan の既存の描画経路を使う。
+- [IScene](../../ToyKit/src/KitScene/IScene.cpp) はキャラクター生成前に環境を初期化する。C++ の DefineEnvironment / SetEnvironment と、環境ファイル・プリセットの両経路がある。[SceneEnvironment](../../ToyKit/src/KitScene/SceneEnvironment.cpp) の切り替えに加え、編集、取消、再読込が [EnvironmentRuntime::SetSettings](../../ToyKit/src/KitScene/EnvironmentRuntime.cpp) に到達する経路を確認する。
+- [CharacterPresentation](../../ToyKit/src/KitCharacter/CharacterPresentation.cpp) は speechText が空でないと本体に TextBillboardComponent を作る。リポジトリ内で設定する呼び出し元はなく、Character の JSON 項目でもない。共通のテキスト描画部品、会話、名札は利用中なので残す。
+
+### 移行データと比較基準
+
+| 対象 | 移行前の実効値と移行先 |
+| --- | --- |
+| [OniTaiji](../../Game/OniTaiji/KitGear/Scenes) | 全 31 定義でオン、倍率 1。基本環境 10 件と名前付きプリセット 7 件で同じ値を維持する。Title を含め配置や演出は変えない。 |
+| [StarRelay](../../Game/StarRelay/Scenes/RunScene.cpp) | C++ の Run 環境に Toby だけオン、倍率 1.01 を指定。Master はオフ、倍率 1。定義ファイルのマウントを追加しない。 |
+| [StarRelayGear](../../Game/StarRelayGear/KitGear/Scenes/Run/Environment.json) | Run 環境で同じ差を表現。Toby、Master の 2 定義から旧項目を除く。 |
+| [標準テンプレート](../../ToyKit/Assets/Templates/Characters) と [ActionRPG](../../ToyKit/Templates/ActionRPG/Player.json) | Player はオン、倍率 1.01。NPC、Enemy、Companion はオフ、倍率 1。[生成スクリプト](../../cmake/NewGame.cmake) で両作品が共有する Starter の Run 環境に Player の例外を置く。 |
+| テストと文書 | [Designer の Toby・Guide](../../tests/fixtures/Designer/Characters)、[FieldSmoke](../../tests/Smoke/FieldSmoke/Environment.json)、[Defaults.json](../reference/toykit/Defaults.json) と生成データを点検。Toby の例外と FieldSmoke で使う OniTaiji の画風は実際の読み込み先で再現する。 |
+
+旧項目のある JSON は上記のキャラクター定義・例を合わせて 41 件。P1 で実際の生成結果、定義 ID、読み込む環境を対応付ける。倍率 1.01 の比較には float の丸めを考慮する。新規の任意 ID に対して Player という役割から画風を暗黙に推測しない。StarRelayRaw は ToyLib を直接使うため移行対象外。
+
+## 責務とデータ案
+
+- ToyLib はメッシュの設定と描画を担当する。全体のシェーダー設定や Object、StaticObject、地形、背景には変更を加えない。
+- ToyKit の [EnvironmentDesc](../../ToyKit/include/KitScene/EnvironmentDesc.h) に characterRendering を追加。環境の共通値と定義 ID ごとの例外を解決し、実行時とプレビューで同じ処理を使う。JSON の読み書き、検証、保存失敗時の復元は ToyKit の環境 API に集約する。
+- Scene は環境を選び、生成・登録時と環境変更時に対象へ適用する。Character はメッシュと状態を保持する。画風の永続設定、適用対象の選別、シーン切り替えの判断は持たない。[ActorHud](ActorHUD.md) は名札やロックオン表示のままとし、モデルの描画設定を経由させない。
+- ToyKitGear の [Environment Editor](../../ToyKitGear/src/GearEditor/Environment/EnvironmentEditor.cpp) で共通値と例外を編集する。Character Designer では確認用の環境とプリセットだけを選択し、モデル差し替え、単体表示、テスト再生と相手にも反映する。選択はキャラクターや環境に書き戻さない。Designer は型付きデータを扱い、JSON を直接操作しない。
+
+StarRelayGear の環境に追加する部分の例。
+
+```json
+{
+  "characterRendering": {
+    "toon": false,
+    "outline": { "factor": 1.0, "color": [0.2, 0.2, 0.2] },
+    "overrides": {
+      "Toby": { "toon": true, "outline": { "factor": 1.01 } }
+    }
+  }
+}
+```
+
+省略時はオフ、倍率 1、色は RGB 各 0.2。例外で省略した項目は環境の共通値を使う。明示した false や倍率 1 と未指定を区別する。倍率は現行の 0.9〜1.2 を保ち、色は有限の RGB 3 要素、定義 ID は既存規則で検証する。未知キー、不正型、不正な数値は拒否する。別のスタイル資産、継承階層、汎用管理クラスは導入しない。
+
+### 適用順と寿命
+
+1. [SceneCharacters](../../ToyKit/src/KitScene/SceneCharacters.cpp) の SetPlayer、AttachEvents と実際の生成箇所を照合する。借用プレイヤー、NPC、同行者、敵の追加・再出現、CastActor、手動生成を含める。名札を登録しない個体にも適用する。初回描画と作品固有の装飾より前に基本値を設定する。
+2. 環境切り替え時は対象の有効な参照を既存の管理経路から取得する。破棄済みの個体、同じ ID の再生成、シーン終了後に古い参照を使わない。環境なしの場合は既定値を使い、前のシーンの値を持ち越さない。
+3. 基本値の変更時のみ該当項目を更新する。トゥーンと輪郭は環境の切り替え時に離散的に変更し、既存の照明補間は維持する。毎フレームの上書きは避ける。プレビュー取消と読込失敗では最後の有効な設定に戻す。
+4. [影の演出](../../Game/OniTaiji/src/Field/OnigashimaShadow.cpp)、[村のボス](../../Game/OniTaiji/src/Village/VillageBoss.cpp)、[幻影](../../Game/OniTaiji/src/Village/VillageInvitation.cpp) などの個体別演出を優先する。基本値が変わる最中の演出も調査し、終了時には現在の環境値を使う。発光、無敵演出、透明度、残像、ボーンライト、出現・退場処理には干渉しない。
+
+## 移行フェーズと完了条件
+
+各フェーズで関連ターゲットをビルドし、テストと未確認事項を記録して独立コミットする。設計変更は理由も本書に残す。
+
+| 段階 | 作業 | 主な検証 |
+| --- | --- | --- |
+| P0 計画 | 現状調査と本書のみ | 基準ブランチ、関連テスト、文書リンク |
+| P1 比較基準 | 生成経路・演出・環境別に現行の実効値を記録。ゲームとプレビューに比較テストを追加 | GL・Vulkan でトゥーン値、輪郭パスの有無・色・倍率、特殊演出と再出現を確認 |
+| P2 未使用機能撤去 | CharacterCreateInfo の speechText、speechFontPath、speechFontSize、speechColor と生成処理、不要な依存、文書記載を削除。代替 API は追加しない | 参照検索、ビルド、名札・会話・足音・環境音の回帰 |
+| P3 環境定義 | Desc、解決処理、環境 JSON、既定値、検証、保存と再読込を実装。既存作品への適用はまだ切り替えない | EnvironmentTests で省略、部分上書き、明示的なオフ、異常値、保存競合、取消を確認 |
+| P4 実行・編集経路 | 適用処理と Environment Editor の編集、Character Designer の環境プレビューを準備し、専用テストで検証 | 既存作品で二重適用しない。環境切り替え、編集復元、生成順、破棄順、個体演出を検証 |
+| P5 一括移行 | ゲーム、両 Designer、テンプレート、テスト、データを新方式に切り替える。同じコミットで Character の旧 2 キー、生成情報 3 項目、転記・描画・検証・編集処理を撤去 | 41 件と C++ 定義の移行前後を比較。旧キーの拒否、生成物の再読込、プレイヤーと NPC の混在、特殊演出を確認 |
+| P6 最終回帰 | main との差分レビュー、公開 API・利用例・索引更新、旧経路の残存検索 | 全 CTest、GL・Vulkan の GameplaySmoke、DesignerPreviewSmoke、OniTaijiEventSmoke の通常・ボス・夜明け・分岐、StarRelay 系、Starter・ActionRPG。P1 と表示・進行を比較 |
+
+旧データの自動読み替え、旧 API の別名、キャラクター側の予備設定は残さない。撤去対象の検索では Object 用の同名項目と ToyLib の描画 API を区別する。未実施の目視確認や画面比較は成功扱いにしない。
+
+### P0 検証記録
+
+Ninja Debug で ToyKitTests、GearTests、StudioTests、GameTests をビルドした。CharacterTests、CharacterDesignerTests、EnvironmentTests、SceneTests、HudTests、OniTaijiTests、StarRelayTests、ManualLinks、ManualIndex が成功。旧 2 キーを含むキャラクター関連 JSON 41 件と本書のリンク先を確認した。実装変更、データ移行、GL・Vulkan の画面比較は P0 では実施していない。
