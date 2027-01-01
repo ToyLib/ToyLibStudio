@@ -226,6 +226,32 @@ struct ProjectileAttackDesc
 };
 
 // 引数と処理を提供元から継承する割り当て。設定を持つ技は専用型を使う。
+struct CastSeconds
+{
+    std::string charge{"idle"}, release{"idle"};
+    float blend{.12f}, windup{1.f}, recovery{.4f};
+    bool operator==(const CastSeconds&) const = default;
+};
+
+struct CastMotion
+{
+    std::string motion{"attack"};
+    float hitStart{.35f}, hitEnd{.8f}, firstShot{.35f};
+    bool useHitbox{};
+    bool operator==(const CastMotion&) const = default;
+};
+
+struct CastDesc
+{
+    std::string id, effect{"ToyKit.Projectile"}, projectile;
+    float originHeight{1.4f};
+    bool cancelOnDamage{true};
+    std::variant<CastSeconds, CastMotion> timing{CastSeconds{}};
+    int waves{1};
+    float interval{};
+    bool operator==(const CastDesc&) const = default;
+};
+
 struct GuardDesc
 {
     std::string id{"ToyKit.Guard"};
@@ -284,7 +310,7 @@ struct WindowMeleeDesc
     bool operator==(const WindowMeleeDesc&) const = default;
 };
 
-using ActionBindingDesc = std::variant<SkillDesc, RushDesc, ProjectileAttackDesc, PresetActionDesc, WindowMeleeDesc, DodgeDesc, GuardDesc>;
+using ActionBindingDesc = std::variant<SkillDesc, RushDesc, ProjectileAttackDesc, PresetActionDesc, WindowMeleeDesc, DodgeDesc, GuardDesc, CastDesc>;
 
 inline const std::string& ActionId(const ActionBindingDesc& binding)
 {
@@ -296,6 +322,10 @@ inline std::string ActionPreset(const ActionBindingDesc& binding)
     if (const auto* action = std::get_if<PresetActionDesc>(&binding))
     {
         return action->preset;
+    }
+    if (std::holds_alternative<CastDesc>(binding))
+    {
+        return "Cast";
     }
     if (std::holds_alternative<GuardDesc>(binding))
     {

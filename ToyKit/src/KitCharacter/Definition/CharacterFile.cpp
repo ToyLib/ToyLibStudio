@@ -265,7 +265,28 @@ Json Encode(const CharacterDesc& c)
     for (const auto& binding : c.actions)
     {
         Json row = Json::object();
-        if (const auto* guard = std::get_if<GuardDesc>(&binding))
+        if (const auto* cast = std::get_if<CastDesc>(&binding))
+        {
+            row = {{"effect", cast->effect}, {"originHeight", cast->originHeight}, {"cancelOnDamage", cast->cancelOnDamage}};
+            if (!cast->projectile.empty())
+            {
+                row["projectile"] = cast->projectile;
+            }
+            auto& timing = row["timing"];
+            timing = {{"waves", cast->waves}, {"interval", cast->interval}};
+            if (const auto* sec = std::get_if<CastSeconds>(&cast->timing))
+            {
+                timing.update(Json{{"type", "Seconds"}, {"charge", sec->charge}, {"release", sec->release},
+                                   {"blend", sec->blend}, {"windup", sec->windup}, {"recovery", sec->recovery}});
+            }
+            else
+            {
+                const auto& motion = std::get<CastMotion>(cast->timing);
+                timing.update(Json{{"type", "Motion"}, {"motion", motion.motion}, {"hitStart", motion.hitStart},
+                                   {"hitEnd", motion.hitEnd}, {"useHitbox", motion.useHitbox}, {"firstShot", motion.firstShot}});
+            }
+        }
+        else if (const auto* guard = std::get_if<GuardDesc>(&binding))
         {
             row = {{"angleDeg", guard->angleDeg}, {"reduction", guard->reduction}, {"startup", guard->startup}};
             if (!guard->motion.empty())
@@ -530,6 +551,40 @@ void ReadActionDefinitions(const Json& data, CharacterDesc& c)
         if (!row.is_object())
         {
             throw std::invalid_argument("Invalid Action settings: " + id);
+        }
+        if (type == "Cast")
+        {
+            detail::CheckKeys(row, {"effect", "originHeight", "cancelOnDamage", "projectile", "timing"});
+            auto& cast = c.AddAction<CastDesc>();
+            cast.id = id;
+            cast.effect = row.at("effect").get<std::string>();
+            cast.originHeight = row.value("originHeight", cast.originHeight);
+            cast.cancelOnDamage = row.value("cancelOnDamage", true);
+            cast.projectile = row.value("projectile", std::string{});
+            const auto& t = row.at("timing");
+            if (t.contains("waves") && (!t.at("waves").is_number_integer() || t.at("waves") < 0 || t.at("waves") > 64))
+            {
+                throw std::invalid_argument("Invalid Cast waves: " + id);
+            }
+            cast.waves = t.value("waves", 1);
+            cast.interval = t.value("interval", 0.f);
+            if (t.at("type") == "Seconds")
+            {
+                detail::CheckKeys(t, {"type", "charge", "release", "blend", "windup", "recovery", "waves", "interval"});
+                cast.timing = CastSeconds{t.at("charge").get<std::string>(), t.at("release").get<std::string>(),
+                                          t.value("blend", .12f), t.at("windup").get<float>(), t.value("recovery", .4f)};
+            }
+            else if (t.at("type") == "Motion")
+            {
+                detail::CheckKeys(t, {"type", "motion", "hitStart", "hitEnd", "firstShot", "useHitbox", "waves", "interval"});
+                cast.timing = CastMotion{t.at("motion").get<std::string>(), t.at("hitStart").get<float>(),
+                                         t.at("hitEnd").get<float>(), t.value("firstShot", 0.f), t.value("useHitbox", false)};
+            }
+            else
+            {
+                throw std::invalid_argument("Invalid Cast timing: " + id);
+            }
+            continue;
         }
         if (type == "Guard")
         {

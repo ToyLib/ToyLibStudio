@@ -68,6 +68,32 @@ inline void ValidateMotionAssignments(const CharacterDesc& desc, const character
         {
             throw std::invalid_argument("Invalid, reserved or duplicate Action: " + id);
         }
+        if (const auto* cast = std::get_if<CastDesc>(&binding))
+        {
+            const auto positiveOrZero = [](float value) { return std::isfinite(value) && value >= 0.f; };
+            bool valid = desc.role != CharacterRole::None && character::ValidSkillId(cast->effect) &&
+                         std::isfinite(cast->originHeight) && cast->waves >= 0 && cast->waves <= 64 &&
+                         positiveOrZero(cast->interval) && (cast->waves <= 1 || cast->interval > 0.f) &&
+                         (cast->effect == "ToyKit.Projectile" ? character::ValidId(cast->projectile) && cast->waves > 0 :
+                                                               cast->projectile.empty());
+            if (const auto* sec = std::get_if<CastSeconds>(&cast->timing))
+            {
+                valid = valid && cast->waves > 0 && clips.contains(sec->charge) && clips.contains(sec->release) &&
+                        positiveOrZero(sec->blend) && positiveOrZero(sec->windup) && positiveOrZero(sec->recovery) &&
+                        std::isfinite(sec->windup + cast->interval * (cast->waves - 1) + sec->recovery);
+            }
+            else
+            {
+                const auto& motion = std::get<CastMotion>(cast->timing);
+                valid = valid && clips.contains(motion.motion) && motion.hitStart >= 0 && motion.hitEnd <= 1 &&
+                        motion.hitStart < motion.hitEnd && positiveOrZero(motion.firstShot) &&
+                        (cast->waves ? motion.firstShot + cast->interval * (cast->waves - 1) <= 1 : motion.useHitbox);
+            }
+            if (!valid)
+            {
+                throw std::invalid_argument("Invalid Cast settings: " + id);
+            }
+        }
         if (const auto* guard = std::get_if<GuardDesc>(&binding))
         {
             if (desc.role == CharacterRole::None || !guard->ValidSettings() ||

@@ -232,9 +232,24 @@ void PlayerValidation()
             guard.angleDeg = 95.f;
             guard.reduction = .5f;
             guard.startup = 0.f;
+            auto& cast = fighter.AddAction<toy::kit::CastDesc>();
+            cast.id = "Test.Cast";
+            cast.projectile = "Arrow";
+            cast.waves = 3;
+            cast.interval = .4f;
+            auto& beam = fighter.AddAction<toy::kit::CastDesc>();
+            beam.id = "Test.Beam";
+            beam.effect = "Test.Light";
+            beam.waves = 0;
+            beam.timing = toy::kit::CastMotion{"idle", .2f, .8f, 0.f, true};
             const auto encoded = CharacterJson(fighter);
             const auto decoded = ParseCharacter(encoded);
             CHECK(decoded.actions == fighter.actions);
+            auto invalidCast = fighter;
+            auto inputCast = nlohmann::json::parse(encoded);
+            inputCast["actionDefinitions"][4]["settings"]["timing"]["interval"] =
+                invalidCast.FindAction<toy::kit::CastDesc>()->interval = 0.f;
+            reject(invalidCast, inputCast);
             auto invalidGuard = fighter;
             auto inputGuard = nlohmann::json::parse(encoded);
             inputGuard["actionDefinitions"][3]["settings"]["angleDeg"] =
