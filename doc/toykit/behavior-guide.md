@@ -26,7 +26,7 @@
 
 **Preset options → View source (read only)** で [WatchTarget.lua](../../ToyKit/Assets/Behaviors/WatchTarget.lua) を開きます。上から順に読むと、毎回 `Idle` を要求し、`ctx:distance()` で相手との水平距離を調べ、範囲内なら `FaceTarget` も要求しています。待機と旋回を組み合わせると、その場で相手を向けます。
 
-`ctx:param("noticeDistance")` が画面の注視距離です。[WatchTarget.json](../../ToyKit/Assets/Behaviors/WatchTarget.json) の `defaults` が初期値、`fields` が表示名や単位、`requiredActions` が使う動作の一覧です。今回の編集は画面だけで行えます。
+`ctx:param("noticeDistance")` が画面の注視距離です。[WatchTarget.json](../../ToyKit/Assets/Behaviors/WatchTarget.json) の `defaults` が初期値、`fields` が表示名や単位、`actionSlots` が使う動作と既定の Action の一覧です。今回の編集は画面だけで行えます。
 
 <a id="lua"></a>
 ## 2. いったん気づいた相手を 10 m まで見送る
@@ -53,9 +53,9 @@ function WatchVisitor:onTick(ctx)
         self.watching = true
     end
 
-    ctx:request("ToyKit.Idle")
+    ctx:requestSlot("idle")
     if self.watching then
-        ctx:request("ToyKit.FaceTarget")
+        ctx:requestSlot("faceTarget")
     end
 end
 
@@ -93,7 +93,7 @@ return WatchVisitor
 <a id="actions"></a>
 ## 3. 作りたい動きから Action を選ぶ
 
-標準プリセットが使う 14 種類です。表では共通の `ToyKit.` を省いています。例えば逃げる判断を読むなら `ToyKit.Preset.Flee`、Lua から逃走を頼むなら `ctx:request("ToyKit.Flee")` です。
+標準プリセットで使う動作から 14 種類を紹介します。表では共通の `ToyKit.` を省いています。例えば逃げる判断を読むなら `ToyKit.Preset.Flee`、このプリセットから逃走を頼むなら `ctx:requestSlot("flee")` です。
 
 | Action | 使いどころ | 読むプリセット |
 |---|---|---|

@@ -1,10 +1,10 @@
 # Phase 14.9　Behavior から Action を自動装備する
 
-キャラクターの作者は State ごとの Behavior を選ぶ。Character JSON には stateGraph を保存し、Action の一覧を二重に管理しない。対象は StarRelay と OniTaiji の v12。旧 v9 / v10 の動作には手を加えない。
+キャラクターの作者は State ごとの Behavior を選ぶ。Character JSON には stateGraph を保存し、Action の一覧を二重に管理しない。
 
 ## 14.9.1　実行時の集約
 
-CharacterRegistry が全 State の BehaviorSpec.requiredActions から、Action ID と使用する State 名の対応を作る。プリセット、C++、Lua は同じ経路を使う。Lua は Phase 14.8 の保存済み宣言または下書きを使い、実行時にコードを解析しない。
+CharacterRegistry が全 State の `BehaviorSpec::ResolveActions` で直接依存と[スロットの割り当て](behavior-foundation.md)を解決し、Action ID と使用する State 名の対応を作る。プリセット、C++、Lua は同じ経路を使う。Lua は Phase 14.8 の保存済み宣言または下書きを使い、読み込み時にスロット名を検証する。
 
 - 初期状態以外も含め、ActionController に各 ID を一度ずつ登録する。各 State の要求権限は個々の Behavior の宣言に限定する。
 - 未登録、Player 専用、未リンク、常駐サービスの検査を維持する。シーンが供給する任意サービスの欠落時は従来の要求結果を維持する。

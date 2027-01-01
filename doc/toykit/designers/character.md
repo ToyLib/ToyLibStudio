@@ -162,10 +162,14 @@ v17 の `actionDefinitions` は `id`（Behavior が要求する名前）、`pres
 
 定義はキャラクター JSON の `resources` と `actionDefinitions` に保存されます。Lua では `ctx:request` に技の ID を渡します。技の種類を実行する C++ は作品の CharacterModule で `PlayerSkills<Shot>::Install(Registry())` を使って登録します。鬼退治は標準の `PlayerSkills<>` を使います。飛翔体のダメージと命中音は [Projectile Designer](../../../ToyKitGear/Apps/ProjectileDesigner/README.md) で設定し、技ごとに変えたい場合だけ上書きします。
 
+### State ごとの技の割り当て
+
+**Behavior Designer → Preset → Action bindings** で使用する技を選ぶ。候補は役割に合う Action プリセットとキャラクターの Role で絞られる。例えば猿吉の `StrafeAndAttack` では `attack` に `OniTaiji.SpinSweep` を選べる。**Reset** で個別に、**Reset All** で State 内の全スロットを既定に戻す。別の Behavior に変更すると上書きは解除される。標準プリセットの複製にはスロット定義と割り当てが引き継がれる。
+
 ### Action の自動装備
 
 キャラクター生成時に、初期状態以外も含むすべての State の Behavior から
-`requiredActions` を集め、各 Action を一度だけ登録する。各 State が要求できるのは
+直接呼び出す `requiredActions` と、`actionSlots` に対して `actionBindings` を適用した ID を集め、各 Action を一度だけ登録する。各 State が要求できるのは
 その Behavior の宣言に含まれるものだけ。C++ は登録時の宣言、Lua は自動抽出した宣言を使う。
 親の一覧は保存済みのグラフを参照し、**Play** は下書きを使う。
 再生中に依存が変わったら **Stop → Play** で装備を作り直す。
@@ -467,7 +471,7 @@ OniTaiji の通常フィールドと雪原では、保存後に **F10 → Layout
 
 ## Lua の振る舞い定義
 
-ゲームと Designer は、ゲーム固有の Lua に対応する JSON を [BehaviorDeclaration](../../../ToyKit/include/KitCharacter/Module/CharacterRegistry.h) で読み込む。`Load` はファイル、`Parse` は文字列を受け取る。`requiredActions` を省略すると登録済みの定義を継承し、空配列を指定すると必要なアクションがないことを表す。
+ゲームと Designer は、ゲーム固有の Lua に対応する JSON を [BehaviorDeclaration](../../../ToyKit/include/KitCharacter/Module/CharacterRegistry.h) で読み込む。`Load` はファイル、`Parse` は文字列を受け取る。`requiredActions` を省略すると登録済みの定義を継承し、空配列を指定すると直接要求する ID がないことを表す。
 
 新しい定義は `ToJson()` で出力する。既存の定義のアクション一覧だけを変更する場合は `UpdateActions` を使う。読み込み時から ID やアクション一覧が変わっていれば更新を拒否し、それ以外の項目は最新のファイルの値を保持する。
 

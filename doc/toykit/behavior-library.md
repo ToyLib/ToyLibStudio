@@ -9,6 +9,8 @@
 - 候補にマウスを置くと、説明、利用条件、必要な Action を確認できる。選択中のキャラクターで利用できない候補は灰色で表示され、マウスを置くと理由が分かる。対象や経路の有無は実行時の設定に依存する。
 - 検索中は現在の割り当てが維持される。候補を選ぶと下書きに反映される。**State parameters** で値を調整し、**Play** で確認する。独自の判断を加えるときは **Preset options → Convert to Lua** で作品側に複製する。複製後も [Lua Utilities](lua-utilities.md) の参照は維持される。
 
+**Action bindings** で、選んだ State の動作を差し替えられる。例えば `StrafeAndAttack` の `attack` には、キャラクターが持つ `Melee` の技を割り当てる。**Reset** でその欄を、**Reset All** ですべての欄を既定に戻す。実装言語を切り替えたり Lua に複製したりしても割り当ては維持される。[定義と実行の仕組み](behavior-foundation.md) も参照。
+
 ## プリセット一覧
 
 名前から Lua、設定から既定値と入力範囲を定義した JSON を開ける。各 ID には `ToyKit.Preset.`、表中の Action には `ToyKit.` が付く。例えば `ToyKit.Preset.Flee` が判断し、`ToyKit.Flee` が移動を実行する。
@@ -77,6 +79,6 @@ Reaction は指定した対象との水平距離で判断する。視界セン�
 
 ## 標準プリセットを追加する
 
-[ToyKit/Assets/Behaviors](../../ToyKit/Assets/Behaviors) に同名の `.lua` と `.json` を置く。JSON の `id` は `ToyKit.Preset.<ファイル名の拡張子を除いた部分>` とする。`requiredActions` に Lua が要求する Action を列挙し、調整可能な項目は `defaults` と `fields` に定義する。
+[ToyKit/Assets/Behaviors](../../ToyKit/Assets/Behaviors) に同名の `.lua` と `.json` を置く。JSON の `id` は `ToyKit.Preset.<ファイル名の拡張子を除いた部分>` とする。`actionSlots` に役割ごとの `label`、`preset`、`default`、必要に応じて `required` を定義し、調整可能な項目は `defaults` と `fields` に定義する。
 
 検索用の項目は `displayName`（表示名）、`category`（分類）、`tags`（文字列の配列）、`requirements`（利用条件）。どれも省略できる。カテゴリとタグの選択肢は各 JSON から自動的に集める。利用条件の文は説明用で、実際の利用可否はキャラクターの Role と登録済み Action に基づく。

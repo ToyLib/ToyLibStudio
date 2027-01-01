@@ -1,7 +1,7 @@
 # Phase 14.8　Lua から使用する Action を抽出する
 
 Behavior Designer で書く Lua を依存情報の原本とする。Action の登録は C++、
-キャラクターへの装備は Character Designer、実行時の検証は従来の requiredActions を使う。
+直接呼び出す ID は `requiredActions` に保存する。`ctx:requestSlot("attack")` のような呼び出しはスロット名として別に抽出し、宣言の `actionSlots` と照合する。スロット名には文字列リテラルを使う。実際に装備する ID は State の `actionBindings` と既定値から決まる。
 Kit の原本や C++ の定義は書き換えない。
 
 ## 14.8.1　解析
