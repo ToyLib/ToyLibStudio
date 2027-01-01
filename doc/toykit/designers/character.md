@@ -394,7 +394,7 @@ NPC、Enemy、Companion の間で Role を変更すると旋回速度は維持�
 
 **Lights** で **Add point light** または **Add spot light** を押し、**Attach to** で取り付け先を選ぶ。師匠の `MasterSpot` は **Cast shadow** をオンにして **Actor** を選び、位置を (0, 5, 0)、照射先を (0, 0, 0) にして真上から照らす。手の動きに合わせる場合はモデルの手のボーンを選び、**Light guides** でアニメーション中の位置と向きを確認する。
 
-**Rendering → Preview environment** でシーンまたはプリセットを選び、キャラクターとテスト相手の画風を確認する。初回は一覧の先頭を選び、候補がない場合は既定値を使う。選択はキャラクター定義に保存されない。環境の保存後は **Refresh assets** で読み直す。
+**Rendering → Preview environment** でシーンまたはプリセットを選び、キャラクターとテスト相手の画風を確認する。初回は一覧の先頭を選び、候補がない場合は既定値を使う。**Default** を選ぶと、シーンの設定を外して既定の画風を確認できる。再読み込み時に選択中の環境が見つからない場合は警告を表示して **Default** に戻る。再度読み込んでも **Default** の選択は維持される。選択はキャラクター定義に保存されない。環境の保存後は **Refresh assets** で読み直す。
 
 画風を変更するにはシーンの **Environment → Character rendering** を開く。**Toon** は陰影を段階的に描画する。**Outline width** は Toon と独立に −10〜20%（倍率 0.9〜1.2）で調整でき、0% 以下では輪郭を描画しない。色は **Outline color** で指定する。
 

@@ -2036,6 +2036,7 @@
 {"Remove style assignments first.", "使用中のスタイルです。先に割り当てを解除してください。"},
 {"Character ID", "キャラクター ID"},
 {"Assign style", "スタイルを割り当て"},
+{"Cannot load the preview environment. Using defaults.", "プレビュー用環境を読み込めないため既定値を使用します。"},
 {"Preview environment", "プレビュー用環境"},
 {"Character rendering", "キャラクター描画"},
 {"Outline color", "輪郭線の色"},

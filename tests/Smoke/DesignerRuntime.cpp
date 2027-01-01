@@ -608,6 +608,24 @@ void CompareCourier(toy::Application& app, const toy::InputState& input)
     index.Refresh(game.Paths(), game.CurrentEvents());
     auto& graph = index.definitions.at("Courier");
     auto& toby = index.characters.at("Toby");
+    {
+        namespace fs = std::filesystem;
+        const auto scenes = fixture.dir / "Game/StarRelay/KitGear/Scenes";
+        const auto run = scenes / "Run/Environment.json";
+        const auto other = scenes / "Another/Environment.json";
+        fs::create_directories(other.parent_path());
+        std::ofstream(other) << "{";
+        AppearancePanel panel(app, game.Paths());
+        CHECK(panel.PreviewRendering().Resolve("Toby").toon);
+        // 選択中の環境が消えても別のシーンに切り替えず、再走査後も既定値を保つ。
+        fs::rename(run, other);
+        panel.Scan();
+        CHECK(panel.PreviewRendering() == toy::kit::CharacterRendering{});
+        fs::rename(other, run);
+        panel.Scan();
+        CHECK(panel.PreviewRendering() == toy::kit::CharacterRendering{});
+        panel.RemoveActors();
+    }
     for (auto language : {"C++", "Lua"})
     {
         graph.states.front().implementation = language;

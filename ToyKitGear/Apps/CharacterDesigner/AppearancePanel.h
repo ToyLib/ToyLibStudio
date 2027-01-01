@@ -36,6 +36,10 @@ public:
         marker = app.GetActorManager()->Create<toy::Actor>()->CreateComponent<toy::GroundConformSpriteComponent>();
         marker->SetVisible(false);
         Scan();
+        if (!mEnvironments.empty())
+        {
+            mEnvironmentId = mEnvironments.begin()->first;
+        }
     }
 
     AppearancePanel(const AppearancePanel&) = delete;
@@ -135,9 +139,9 @@ public:
             }
             ImGui::EndCombo();
         }
-        if (!mHudWarning.empty())
+        if (!mAssetWarning.empty())
         {
-            ImGui::TextWrapped("%s", mHudWarning.c_str());
+            ImGui::TextWrapped("%s", mAssetWarning.c_str());
         }
 
         ImGui::SeparatorText(Tr("Lock-on"));
@@ -163,6 +167,11 @@ public:
     {
         if (ImGui::BeginCombo(Label("Preview environment"), mEnvironmentId.empty() ? Tr("Default") : mEnvironmentId.c_str()))
         {
+            if (ImGui::Selectable(Label("Default"), mEnvironmentId.empty()))
+            {
+                mEnvironmentId.clear();
+            }
+            ImGui::PushID("scenes");
             for (const auto& [id, rendering] : mEnvironments)
             {
                 if (ImGui::Selectable(id.c_str(), id == mEnvironmentId))
@@ -170,6 +179,7 @@ public:
                     mEnvironmentId = id;
                 }
             }
+            ImGui::PopID();
             ImGui::EndCombo();
         }
     }
@@ -273,14 +283,24 @@ private:
         previewSound->Stop();
     }
 
+public:
     void Scan()
     {
         mPreviewHuds.clear();
-        mHudWarning.clear();
+        mAssetWarning.clear();
         mEnvironments.clear();
+        std::vector<std::string> scenes;
         try
         {
-            for (const auto& scene : toy::kit::SceneCatalog(paths).ids)
+            scenes = toy::kit::SceneCatalog(paths).ids;
+        }
+        catch (const std::exception& error)
+        {
+            mAssetWarning += std::string(error.what()) + "\n";
+        }
+        for (const auto& scene : scenes)
+        {
+            try
             {
                 if (auto env = toy::kit::LoadSceneEnvironment(paths, scene))
                 {
@@ -291,14 +311,15 @@ private:
                     mEnvironments.emplace(scene + " / " + preset.PresetID(), preset.Settings().characterRendering);
                 }
             }
+            catch (const std::exception& error)
+            {
+                mAssetWarning += scene + " / " + error.what() + "\n";
+            }
         }
-        catch (const std::exception& error)
+        if (!mEnvironmentId.empty() && !mEnvironments.contains(mEnvironmentId))
         {
-            mHudWarning += std::string(error.what()) + "\n";
-        }
-        if (!mEnvironments.contains(mEnvironmentId))
-        {
-            mEnvironmentId = mEnvironments.empty() ? "" : mEnvironments.begin()->first;
+            mAssetWarning += mEnvironmentId + " / " + Tr("Cannot load the preview environment. Using defaults.") + "\n";
+            mEnvironmentId.clear();
         }
         const toy::kit::HudDocument document(paths, {});
         for (const auto& id : document.AvailableHuds())
@@ -313,7 +334,7 @@ private:
             }
             catch (const std::exception& error)
             {
-                mHudWarning += id + " / " + error.what() + "\n";
+                mAssetWarning += id + " / " + error.what() + "\n";
             }
         }
         if (!mPreviewHuds.contains(mPreviewId))
@@ -329,6 +350,7 @@ private:
         dirty = true;
     }
 
+private:
     bool Pick(const char* label, std::string& value, const std::vector<std::string>& paths)
     {
         bool changed = false;
@@ -378,7 +400,7 @@ private:
     std::string mLastCharacter;
     std::map<std::string, toy::kit::CharacterRendering> mEnvironments;
     std::string mEnvironmentId;
-    std::string mHudWarning;
+    std::string mAssetWarning;
     std::vector<std::string> sounds;
     int preview{};
     bool dirty{true};
