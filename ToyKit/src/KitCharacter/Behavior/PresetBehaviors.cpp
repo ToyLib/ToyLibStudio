@@ -1707,6 +1707,117 @@ struct PhasedMelee : Behavior
     }
 };
 
+struct ThreatenAndFlee : Preset<ThreatenAndFlee>
+{
+    enum class Mode
+    {
+        Waiting,
+        Running,
+        Watching
+    };
+
+    Mode mMode{Mode::Waiting};
+    IdleSequence mRest{};
+    ActionHandle mThreat{};
+    bool mThreatened{};
+    double mLeft{};
+
+    void Enter(Context& c)
+    {
+        mRest.Enter(c);
+    }
+
+    void Flee(Context& c)
+    {
+        mRest.Cancel(c);
+        mMode = Mode::Running;
+        mLeft = Random(c.Param("fleeDurationMin"), c.Param("fleeDurationMax"));
+    }
+
+    void Tick(Context& c, float dt) override
+    {
+        const auto distance = c.Distance();
+        const float stop = c.Param("stopRange");
+        const bool lost = !distance || *distance > c.Param("loseDistance");
+        if (mThreat)
+        {
+            if (c.Status(mThreat).status == ActionStatus::Running)
+            {
+                return;
+            }
+            mThreat = {};
+            Flee(c);
+        }
+        if (lost || *distance >= c.Param("rearmRange"))
+        {
+            mThreatened = false;
+        }
+        if (lost || (stop > 0 && *distance <= stop))
+        {
+            mMode = Mode::Waiting;
+        }
+        else if (!mThreatened && *distance <= c.Param("threatenRange"))
+        {
+            mRest.Cancel(c);
+            c.RequestSlot("faceTarget");
+            const auto result = c.RequestSlot("threaten");
+            if (result.result == ActionResult::Started)
+            {
+                mThreat = result.handle;
+                mThreatened = true;
+                return;
+            }
+            Flee(c);
+        }
+        else if (mMode == Mode::Waiting)
+        {
+            if (c.CanSee())
+            {
+                Flee(c);
+            }
+        }
+        else if (mLeft <= 0)
+        {
+            if (mMode == Mode::Running)
+            {
+                mMode = Mode::Watching;
+                mLeft = Random(c.Param("observeDurationMin"), c.Param("observeDurationMax"));
+            }
+            else if (*distance <= c.Param("resumeFleeDistance"))
+            {
+                Flee(c);
+            }
+        }
+
+        if (mMode != Mode::Waiting)
+        {
+            mLeft -= dt;
+        }
+        if (mMode == Mode::Running)
+        {
+            c.RequestSlot("flee");
+            return;
+        }
+        if (mMode == Mode::Waiting)
+        {
+            if (c.HasSlot("patrol") && c.Trait("hasPatrol") == 1)
+            {
+                c.RequestSlot("patrol");
+                return;
+            }
+            mRest.Tick(c, dt);
+        }
+        else
+        {
+            c.RequestSlot("idle");
+        }
+        if (distance && !mRest.mHandle)
+        {
+            c.RequestSlot("faceTarget");
+        }
+    }
+};
+
 enum class Tactic { Aggressive, Coward, Berserker, Defensive, HitAndRun };
 
 template<Tactic style>
@@ -1810,6 +1921,7 @@ PresetFactory NativePreset(const std::string& id)
         {"ToyKit.Preset.MultiMelee", Make<MultiMelee>},
         {"ToyKit.Preset.Caster", Make<Caster>},
         {"ToyKit.Preset.PhasedMelee", Make<PhasedMelee>},
+        {"ToyKit.Preset.ThreatenAndFlee", Make<ThreatenAndFlee>},
         {"ToyKit.Preset.Chase", Make<Chase>},
         {"ToyKit.Preset.Coward", Make<Combat<Tactic::Coward>>},
         {"ToyKit.Preset.Curious", Make<Approach<false>>},

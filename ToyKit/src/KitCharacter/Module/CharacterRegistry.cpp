@@ -345,7 +345,7 @@ character::StateTuning CharacterRegistry::BehaviorSpec::ResolveTuning(
         }
     }
     else if (parameterSchema == "ToyKit.Flee" || parameterSchema == "ToyKit.Preset.TimedFlee" ||
-        parameterSchema == "ToyKit.Preset.WanderAndFlee")
+        parameterSchema == "ToyKit.Preset.ThreatenAndFlee" || parameterSchema == "ToyKit.Preset.WanderAndFlee")
     {
         tuning.fleeSpeed = args.at("moveSpeed");
     }
@@ -391,7 +391,7 @@ CharacterRegistry::BehaviorSpec::ParameterIssue(const character::BehaviorArgs& o
         }
     }
     if (parameterSchema == "ToyKit.Flee" || parameterSchema == "ToyKit.Preset.TimedFlee" ||
-        parameterSchema == "ToyKit.Preset.WanderAndFlee")
+        parameterSchema == "ToyKit.Preset.ThreatenAndFlee" || parameterSchema == "ToyKit.Preset.WanderAndFlee")
     {
         const auto args = Resolve(overrides);
         if (args.at("fleeDurationMin") > args.at("fleeDurationMax"))
@@ -534,7 +534,22 @@ CharacterRegistry::BehaviorSpec::ParameterIssue(const character::BehaviorArgs& o
             }
         }
     }
-    if (parameterSchema == "ToyKit.Preset.IdleVariation")
+    if (parameterSchema == "ToyKit.Preset.ThreatenAndFlee")
+    {
+        if (auto issue = checkDistances("threatenRange", "rearmRange"))
+        {
+            return issue;
+        }
+        if (auto issue = checkDistances("stopRange", "resumeFleeDistance"))
+        {
+            return issue;
+        }
+        if (auto issue = checkDistances("resumeFleeDistance", "loseDistance"))
+        {
+            return issue;
+        }
+    }
+    if (parameterSchema == "ToyKit.Preset.IdleVariation" || parameterSchema == "ToyKit.Preset.ThreatenAndFlee")
     {
         const auto values = Resolve(overrides);
         if (values.at("waitMin") > values.at("waitMax"))
@@ -543,7 +558,7 @@ CharacterRegistry::BehaviorSpec::ParameterIssue(const character::BehaviorArgs& o
         }
         for (const auto* key : {"selectionMode", "randomFirst", "avoidRepeat", "watchTarget"})
         {
-            if (std::floor(values.at(key)) != values.at(key))
+            if (values.contains(key) && std::floor(values.at(key)) != values.at(key))
             {
                 return Issue{key, "整数で指定してください。"};
             }
