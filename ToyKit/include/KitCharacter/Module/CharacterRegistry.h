@@ -2,6 +2,7 @@
 #include "KitCharacter/Skills/SkillProjectiles.h"
 #include "KitCharacter/Behavior/CharacterBehavior.h"
 #include "KitCharacter/CharacterCreateInfo.h"
+#include "KitGameplay/Cooldown.h"
 #include <any>
 
 namespace toy::kit::runtime {
@@ -71,6 +72,9 @@ struct CharacterRegistry
     std::map<std::string, std::weak_ptr<AbilityResource>> resources;
     // PlayerSkills の登録時に有効化し、個体生成前に参照を解決する。
     std::optional<SkillProjectiles> skillProjectiles;
+    // 個体のバインド時に、作品側の離陸条件などと再使用待ちを共有できる。
+    std::shared_ptr<Cooldown> projectileCooldown{};
+    std::function<void()> onProjectileAttackStarted{};
     std::function<void(const std::string&, TargetHandle)> requestEffect;
     using Module = void (*)(CharacterRegistry&);
     static bool Link(const std::string& game, void (*load)());

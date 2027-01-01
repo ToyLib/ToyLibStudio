@@ -86,6 +86,7 @@ void CharacterRegistry::Standard(const CharacterDesc& data)
         return;
     }
     standardInstalled = true;
+    RegisterCommonActions(*this, data);
     if (data.role == CharacterRole::Enemy || data.role == CharacterRole::Companion)
     {
         CombatActions(data);
@@ -129,7 +130,6 @@ void CharacterRegistry::Standard(const CharacterDesc& data)
     conditions.emplace("ToyKit.DialogueEnded", [](const Observation& o) { return !o.dialogue; });
     behaviors.emplace("ToyKit.Inactive", BehaviorSpec{{}, [](const auto&) { return std::make_unique<Behavior>(); }});
     conditions.emplace("ToyKit.AfterDelay", [](const Observation& info) { return info.elapsed >= info.delay; });
-    RegisterCommonActions(*this, data);
     RegisterSkills(data);
     // 待機状態への入場時と、中断していた待機状態への復帰時に Idle を要求する。
     struct IdleBehavior final : Behavior
@@ -322,6 +322,21 @@ CharacterRegistry::BehaviorSpec::ParameterIssue(const character::BehaviorArgs& o
         }
         return {};
     };
+    for (const auto* key : {"combo", "keepRange"})
+    {
+        if (defaults.contains(key) && overrides.contains(key) && overrides.at(key) != 0 && overrides.at(key) != 1 &&
+            (parameterSchema == "ToyKit.Preset.RangedAndMelee" || parameterSchema == "ToyKit.Preset.RushAndMelee"))
+        {
+            return Issue{key, std::string(key) + " は 0 または 1 を指定してください。"};
+        }
+    }
+    if (parameterSchema == "ToyKit.Preset.RangedAndMelee")
+    {
+        if (auto issue = checkDistances("shotNear", "shotFar"))
+        {
+            return issue;
+        }
+    }
     if (parameterSchema == "ToyKit.Preset.Follow")
     {
         for (const auto* key : {"startDistance", "resumeDistance"})
@@ -383,7 +398,7 @@ CharacterRegistry::BehaviorSpec::ParameterIssue(const character::BehaviorArgs& o
     {
         return checkDistances("minDistance", "maxDistance");
     }
-    if (parameterSchema == "ToyKit.Preset.FollowLeader")
+    if (parameterSchema == "ToyKit.Preset.FollowLeader" || parameterSchema == "ToyKit.Preset.AerialFollow")
     {
         const auto args = Resolve(overrides);
         for (const auto* key : {"followSpeed", "followDistance", "stopDistance", "returnDistance", "maxLeaderDistance"})
@@ -499,7 +514,7 @@ character::CompanionDesc CharacterRegistry::CompanionDistances(const StateGraph&
     for (const auto& row : graph.states)
     {
         const auto& spec = StateParameters(row);
-        if (spec.parameterSchema != "ToyKit.Preset.FollowLeader")
+        if (spec.parameterSchema != "ToyKit.Preset.FollowLeader" && spec.parameterSchema != "ToyKit.Preset.AerialFollow")
         {
             continue;
         }
@@ -548,6 +563,8 @@ std::optional<CharacterRegistry> CharacterRegistry::TryCatalog(const std::string
     player.role = CharacterRole::Companion;
     // カタログには任意の飛行アクションも掲載する。
     player.flight.emplace();
+    player.rush.emplace();
+    player.projectileAttack.emplace();
     player.motions.custom = {{"takeOff", 0}, {"hover", 0}, {"glide", 0}, {"land", 0}};
     catalog.CombatActions(player);
     return catalog;

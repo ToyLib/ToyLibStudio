@@ -218,6 +218,25 @@ void PlayerValidation()
         auto input = nlohmann::json::parse(CharacterJson(c));
         if (role == CharacterRole::Enemy)
         {
+            auto fighter = c;
+            fighter.rush.emplace().speed = 22.f;
+            fighter.projectileAttack.emplace().projectile = "Arrow";
+            fighter.motions.custom["projectileAttack"] = 3;
+            const auto encoded = CharacterJson(fighter);
+            const auto decoded = ParseCharacter(encoded);
+            CHECK(decoded.rush == fighter.rush && decoded.projectileAttack == fighter.projectileAttack);
+            auto invalidRush = fighter;
+            auto inputRush = nlohmann::json::parse(encoded);
+            inputRush["rush"]["speed"] = invalidRush.rush->speed = 0;
+            reject(invalidRush, inputRush);
+            auto invalidShot = fighter;
+            auto inputShot = nlohmann::json::parse(encoded);
+            inputShot["projectileAttack"]["count"] = invalidShot.projectileAttack->count = 10;
+            reject(invalidShot, inputShot);
+            invalidShot = fighter;
+            inputShot = nlohmann::json::parse(encoded);
+            inputShot["projectileAttack"]["airborne"] = invalidShot.projectileAttack->airborne = true;
+            reject(invalidShot, inputShot);
             auto air = c;
             air.flight.emplace().height = 3.f;
             air.motions.custom = {{"takeOff", 2}, {"hover", 3}, {"glide", 4}, {"land", 9}};

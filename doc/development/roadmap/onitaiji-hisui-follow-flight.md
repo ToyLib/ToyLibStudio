@@ -2,9 +2,9 @@
 
 ## 実装結果
 
-Phase 1〜4 を実装した。追従は ToyKit.TakeOff、戦闘は OniTaiji.VolleyTakeOff から同じ離陸処理を呼び出す。
+Phase 1〜4 を実装した。追従は ToyKit.TakeOff、戦闘は ToyKit.BeginAim から同じ離陸処理を呼び出す。
 戦闘飛行の4秒制限と三連射の再使用待ちは追従に適用しない。
-[追従の Lua](../../../Game/OniTaiji/KitGear/Scripts/Behaviors/HisuiCompanion_Follow.lua) が移動と待機を切り替える。
+[追従の Lua](../../../ToyKit/Assets/Behaviors/AerialFollow.lua) が移動と待機を切り替える。
 距離6超で離陸し、3.5以内で0.5秒滞空して着地する。高度2.5、昇降速度5、追従速度は14を採用した。
 斜面では地表の法線に応じて速度を抑える。飛行中の仲間は他のキャラクターの壁や床にならず、接地後に元の属性が戻る。
 
@@ -38,7 +38,7 @@ Phase 1〜4 を実装した。追従は ToyKit.TakeOff、戦闘は OniTaiji.Voll
 
 ## Phase 1　戦闘と追従の離陸条件を分ける
 
-[HisuiVolley.h](../../../Game/OniTaiji/src/HisuiVolley.h) は現在、全飛行を4秒で降下させ、TakeOff に射撃の再使用待ちを適用する。
+[AimActions](../../../ToyKit/src/KitCharacter/Actions/AimActions.cpp) は現在、全飛行を4秒で降下させ、TakeOff に射撃の再使用待ちを適用する。
 戦闘用の離陸にだけこの制限を適用する。既存の TakeOff の実行処理を共有し、仲間の戦闘用要求に専用の受付条件を持たせる。追従からは通常の TakeOff を要求する。離陸成功時に用途を記録し、接地・中断・死亡時に解除する。
 追従中の射撃は拒否し、射撃の再使用待ち1.4秒は状態をまたいで進める。敵版は変更しない。
 
@@ -49,7 +49,7 @@ Phase 1〜4 を実装した。追従は ToyKit.TakeOff、戦闘は OniTaiji.Voll
 [ToyKit.FollowLeader](../../../ToyKit/src/KitCharacter/Actions/FollowLeaderAction.cpp) の移動・旋回・停止距離を再利用し、飛行設定があり高度制御中の個体だけ glide クリップを使う。地上は chase の Walk を維持する。既存の Glide は敵の周囲を横移動するため、追従の前進には使わない。
 敵がいない状態での滞空は対象不要の PlayMotion で hover を再生できるか確認し、必要な場合のみ共通動作を拡張する。
 
-鬼退治側に HisuiCompanion_Follow.lua と行動定義を追加し、Follow のみ差し替える。parameterSchema は ToyKit.Preset.FollowLeader を維持し、CompanionDistances が合流条件を読めるようにする。共通の FollowLeader.lua と他の仲間の定義は維持する。
+追従は標準の `ToyKit.Preset.AerialFollow` を使う。同名の parameterSchema が追従・合流距離と飛行中の待機時間を管理する。
 
 **確認**　距離6ちょうどと6超、3.5の境界、短い停止と再出発、長時間の連続走行を20 Hz・60 Hzで比較。追従中の発射と攻撃判定はゼロ。Designer での設定読込と行動プレビューも確認する。
 

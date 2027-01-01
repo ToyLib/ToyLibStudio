@@ -270,10 +270,11 @@ void ValidateCharacterGraph(const CharacterRegistry& registry, const CharacterDe
             throw std::invalid_argument(row.id + ": missing implementation " + row.implementation);
         }
         const auto& schema = registry.StateParameters(row);
-        if ((schema.parameterSchema == "ToyKit.Preset.FollowLeader" || spec.parameterSchema == "ToyKit.Preset.FollowLeader")
+        if ((schema.parameterSchema == "ToyKit.Preset.FollowLeader" || spec.parameterSchema == "ToyKit.Preset.FollowLeader" ||
+             schema.parameterSchema == "ToyKit.Preset.AerialFollow" || spec.parameterSchema == "ToyKit.Preset.AerialFollow")
             && data.role != CharacterRole::Companion)
         {
-            throw std::invalid_argument(row.id + "：FollowLeader は Companion 専用です。");
+            throw std::invalid_argument(row.id + "：リーダー追従は Companion 専用です。");
         }
         auto stateValues = row.parameters;
         if (registry.StandardSchemas().contains(row.parameterSchema))

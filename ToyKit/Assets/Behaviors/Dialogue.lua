@@ -1,4 +1,4 @@
--- Grandmother の会話開始時の姿勢を整える。台詞の進行はシナリオ側に任せる。
+-- NPC の会話開始時の姿勢を整える。台詞の進行はシナリオ側に任せる。
 ---@type StateBehavior
 local Talk = {}
 
@@ -7,6 +7,7 @@ local Talk = {}
 function Talk:onEnter(ctx)
     ctx:request("ToyKit.Idle")
     ctx:request("ToyKit.FaceTarget")
+    if ctx:param("playTalkMotion") == 0 then return end
     local result, handle = ctx:request("ToyKit.PlayMotion", {name = "talk"})
     if result == "Started" then self.talk = handle end
 end

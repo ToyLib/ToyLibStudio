@@ -21,8 +21,10 @@
     },
     {
       "id": "Dialogue",
-      "behavior": "OniTaiji.Noriko_Dialogue",
-      "implementation": "Lua"
+      "behavior": "ToyKit.Preset.Dialogue",
+      "implementation": "Lua",
+      "parameterSchema": "ToyKit.Preset.Dialogue",
+      "parameters": {"playTalkMotion": 0}
     }
   ],
   "transitions": [

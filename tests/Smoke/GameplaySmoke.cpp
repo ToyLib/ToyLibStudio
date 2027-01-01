@@ -552,7 +552,7 @@ void CheckPlayerInputRequests(const toy::AssetManager& assets, toy::kit::Charact
 
     const auto resolver = rt::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(assets), player);
     auto& registry = resolver.registry;
-    CHECK(registry.actions.contains("OniTaiji.InumaruRush"));
+    CHECK(!registry.actions.contains("ToyKit.Rush") && !registry.actions.contains("ToyKit.ProjectileAttack"));
     CHECK(registry.actions.contains("OniTaiji.Sweep") && registry.actions.contains("OniTaiji.OverheadSmash"));
     CHECK(registry.status.read && registry.status.initialize);
     // 標準操作は B → L2 → 左右の優先順。Momotaro では L2 を技の修飾に使う。
@@ -1345,10 +1345,14 @@ void CheckCombatPresets(toy::Application& app)
         CHECK(last == "ToyKit.ReturnHome" && returning.GetBody().GetPosition().x < 3.f);
     }
     for (const auto* language : {"Lua", "C++"})
-    for (const std::string name : {"AggressiveMelee", "DefensiveMelee", "HitAndRun",
+    for (const std::string name : {"AdaptiveMelee", "AggressiveMelee", "DefensiveMelee", "HitAndRun",
                                    "StrafeAndAttack", "Coward", "Berserker"})
     {
         rt::StateGraph graph{enemy.stateGraph, "Trial", {{"Trial", "ToyKit.Preset." + name, {}, {}, language}}, {}};
+        if (name == "AdaptiveMelee")
+        {
+            graph.states.front().parameters = {{"retreatChance", 1}, {"lowHpRetreatChance", 1}, {"retreatSec", .5f}};
+        }
         rt::CharacterRuntime npc(&app, ResolveCharacter(resolver, enemy, &graph), {}, &target);
         auto& body = npc.GetBody();
         auto step = [&] {
@@ -1383,7 +1387,7 @@ void CheckCombatPresets(toy::Application& app)
         CHECK(residentTicks == ticks + 1);
         for (int frame = 0; frame < 240 && !npc.Actions().Active().empty(); ++frame) step();
         CHECK(npc.Actions().Active().empty());
-        if (name == "HitAndRun")
+        if (name == "HitAndRun" || name == "AdaptiveMelee")
         {
             step();
             CHECK(last == "ToyKit.Retreat");
@@ -1959,20 +1963,27 @@ void CheckRuntimeNPC(toy::Application& app)
             CHECK(wander.GetBehavior()->Diagnostic().empty());
         }
     }
-    auto resolver = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), master);
-    auto& registry = resolver.registry;
-    int waypoint = 0;
-    registry.services["Patrol"] = [&](Character&, const auto&) { ++waypoint; return true; };
-    rt::CharacterRuntime guide(&app, ResolveCharacter(std::move(resolver), master), {}, &player);
-    guide.Update(.1f);
-    CHECK(waypoint == 1);
-    guide.SetDialogue(true);
-    guide.Update(.5f);
-    CHECK(guide.Machine().Current() == "Dialogue" && waypoint == 1);
-    guide.SetDialogue(false);
-    CHECK(guide.Machine().Current() == "Roam" && guide.Machine().Elapsed() == .1f);
-    guide.Update(.1f);
-    CHECK(waypoint == 2);
+    for (const auto* language : {"Lua", "C++"})
+    {
+        auto resolver = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), master);
+        auto& registry = resolver.registry;
+        int waypoint = 0;
+        registry.services["Patrol"] = [&](Character&, const auto&) { ++waypoint; return true; };
+        auto graph = rt::ReadDefinition("Game/OniTaiji/KitGear/StateGraphs/Master.json");
+        graph.states.at(1).implementation = language;
+        rt::CharacterRuntime guide(&app, ResolveCharacter(std::move(resolver), master, &graph), {}, &player);
+        guide.Update(.1f);
+        CHECK(waypoint == 1);
+        guide.SetDialogue(true);
+        CHECK(guide.GetBody().IsPlayingAnimationOnce());
+        guide.Update(.5f);
+        CHECK(guide.Machine().Current() == "Dialogue" && waypoint == 1);
+        guide.SetDialogue(false);
+        CHECK(guide.Actions().Active().empty());
+        CHECK(guide.Machine().Current() == "Roam" && guide.Machine().Elapsed() == .1f);
+        guide.Update(.1f);
+        CHECK(waypoint == 2);
+    }
 }
 
 void CheckSkyAndWeather(toy::Application& app)
@@ -4002,13 +4013,17 @@ struct SmokeApp : toy::Application
 };
 } // namespace
 
-int CharacterWorkflow(bool writing);
+int CharacterWorkflow(bool writing, bool combatOnly = false);
 
 int main(int argc, char** argv)
 {
     if (argc > 1)
     {
         toy::RenderBackendState::Get().Set(toy::ParseRenderBackend(argv[1]));
+    }
+    if (argc == 3 && std::string_view(argv[2]) == "--combat-actions")
+    {
+        return CharacterWorkflow(false, true);
     }
     if (argc == 3 && std::string_view(argv[2]) == "--workflow-write")
     {

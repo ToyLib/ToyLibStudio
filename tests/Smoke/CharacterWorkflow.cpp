@@ -772,7 +772,10 @@ void CheckGroundFollow(toy::Application& app, int hz, const std::string& id, boo
         CHECK(front.z > 10 && back.z > 7);
         if (trail)
         {
-            CHECK(front.z > back.z + 2 && front.z <= 13.1f);
+            const auto frontBox = body.GetBodyCollider()->GetBoundingVolume()->GetOBB();
+            const auto backBox = rear->GetBody().GetBodyCollider()->GetBoundingVolume()->GetOBB();
+            CHECK(frontBox && backBox);
+            CHECK(front.z - back.z >= frontBox->radius.z + backBox->radius.z && front.z <= 13.1f);
             CHECK(std::abs(front.x) < .5f && std::abs(back.x) < .5f);
         }
         else
@@ -827,20 +830,25 @@ void CheckGroundFollow(toy::Application& app, int hz, const std::string& id, boo
     terrain.SetPolygons({});
     if (id == "InumaruCompanion" && !trail)
     {
-        // 幅4.6の隙間は通れ、体幅より狭い2.4の隙間は通れない。
+        // キャラクターの縮尺に合わせ、体幅より広い隙間と狭い隙間を作る。
+        const auto box = body.GetBodyCollider()->GetBoundingVolume()->GetOBB();
+        CHECK(box);
+        const float radius = std::max(box->radius.x, box->radius.z);
+        const float wide = 18.f + radius + 1.f;
+        const float narrow = 18.f + radius * .8f;
         toy::Actor left(&app), right(&app);
         for (auto* edge : {&left, &right})
         {
             auto* side = edge->CreateComponent<toy::ColliderComponent>();
             side->SetFlags(toy::C_WALL);
             side->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-18, 0, -1), Vector3(18, 6, 1));
-            edge->SetPosition(Vector3(edge == &left ? -20.3f : 20.3f, 0, 10));
+            edge->SetPosition(Vector3(edge == &left ? -wide : wide, 0, 10));
             edge->ComputeWorldTransform();
         }
         CHECK(path.Connects(start, start + Vector3(0, 0, 12)));
         for (auto* edge : {&left, &right})
         {
-            edge->SetPosition(Vector3(edge == &left ? -19.2f : 19.2f, 0, 10));
+            edge->SetPosition(Vector3(edge == &left ? -narrow : narrow, 0, 10));
             edge->ComputeWorldTransform();
         }
         CHECK(!path.Connects(start, start + Vector3(0, 0, 12)));
@@ -1196,7 +1204,8 @@ void CheckFlyingFollow(toy::Application& app, int hz, FollowTrial trial, float d
     const auto slopeStart = bird.GetPosition();
     leader.SetPosition(slopeStart + Vector3(6, 0, 0));
     character::StateTuning tuning{};
-    const auto& glide = ally.Actions().actions.at("ToyKit.Glide");
+    const auto glide = rt::CharacterResolver::ForRuntime(DefinitionPaths(*app.GetAssetManager()),
+        Open(oni, "HisuiCompanion")).registry.actions.at("ToyKit.Glide");
     for (float speed : {4.f, 14.f})
     {
         tuning.combat.strafeSpeed = speed;
@@ -1306,7 +1315,7 @@ void CheckCompanionBattle(toy::Application& app, const std::string& id, const st
     }
     if (distance == 8 && (id == "InumaruCompanion" || flying))
     {
-        const auto action = id == "InumaruCompanion" ? "OniTaiji.GuardRush" : "OniTaiji.FeatherVolley";
+        const auto action = id == "InumaruCompanion" ? "ToyKit.Rush" : "ToyKit.ProjectileAttack";
         const auto& spec = ally->Actions().actions.at(action);
         CHECK(spec.create && spec.canStart(body, {.target = &target}) == !flying);
         if (flying)
@@ -1316,7 +1325,7 @@ void CheckCompanionBattle(toy::Application& app, const std::string& id, const st
             CHECK(!spec.canStart(body, {.target = &target}));
             body.Gravity()->BeginLanding();
             body.Gravity()->OnUpdate(.6f);
-            CHECK(ally->Actions().actions.at("OniTaiji.VolleyTakeOff").handler(body, {}));
+            CHECK(ally->Actions().actions.at("ToyKit.BeginAim").handler(body, {}));
             body.Gravity()->OnUpdate(.6f);
             CHECK(spec.canStart(body, {.target = &target}));
         }
@@ -1361,7 +1370,11 @@ void CheckCompanionBattle(toy::Application& app, const std::string& id, const st
         target.SetPosition(Vector3(100, 0, distance));
         body.GetActorHandle().Resolve()->ComputeWorldTransform();
         target.GetActorHandle().Resolve()->ComputeWorldTransform();
-        const bool inReach = distance <= 3 && distance <= body.MeleeReach(target.GetBodyCollider());
+        const auto graph = rt::ReadDefinition(oni.game / "KitGear/StateGraphs" / (id + ".json"));
+        const auto& battle = graph.states.at(1);
+        CHECK(battle.id == "Battle");
+        const bool inReach = distance <= battle.parameters.at("attackRange") &&
+                             distance <= body.MeleeReach(target.GetBodyCollider());
         ally->Update(dt);
         std::cout << "Ally distance=" << distance << " clip=" << body.MotionPlayer()->CurrentClip()
                   << " reach=" << body.MeleeReach(target.GetBodyCollider()) << " state=" << ally->Machine().Current() << std::endl;
@@ -1610,6 +1623,49 @@ void CheckHisuiBattle(toy::Application& app, float distance, int hz, VolleyTrial
     }
 }
 
+// 作品の個体 ID や飛行設定に依存せず、標準の地上戦でも同じ判断を使える。
+void CheckGroundCombatPresets(toy::Application& app)
+{
+    const DefinitionPaths paths(*app.GetAssetManager());
+    const auto hero = Open(oni, "Momotaro");
+    rt::CharacterRuntime player(&app, ResolveCharacter(rt::CharacterResolver::ForRuntime(paths, hero), hero), {}, nullptr);
+    auto& target = player.GetBody();
+    for (const auto* language : {"Lua", "C++"})
+    {
+        for (bool rush : {true, false})
+        {
+            auto data = Open(oni, rush ? "Inumaru" : "Hisui");
+            data.id = "GroundFighter";
+            if (!rush)
+            {
+                data.flight.reset();
+                data.projectileAttack->airborne = false;
+            }
+            auto resolver = rt::CharacterResolver::ForRuntime(paths, data);
+            const auto* preset = rush ? "ToyKit.Preset.RushAndMelee" : "ToyKit.Preset.RangedAndMelee";
+            rt::StateGraph trial{data.stateGraph, "Fight", {{"Fight", preset, {}, {}, language}}, {}};
+            std::string last;
+            resolver.registry.onResult = [&](const auto& id, auto result, auto)
+            {
+                if (result == rt::ActionResult::Started)
+                {
+                    last = id;
+                }
+            };
+            for (float distance : {9.f, 1.5f})
+            {
+                last.clear();
+                target.SetPosition(Vector3(0, 0, distance));
+                rt::CharacterRuntime fighter(&app, ResolveCharacter(resolver, data, &trial), {}, &target);
+                fighter.SetTarget(&target);
+                fighter.Update(1.f / 60.f);
+                CHECK(fighter.GetBehavior()->Diagnostic().empty());
+                CHECK(last == (distance < 2 ? "ToyKit.Melee" : rush ? "ToyKit.Rush" : "ToyKit.ProjectileAttack"));
+            }
+        }
+    }
+}
+
 void CheckInumaruRush(toy::Application& app)
 {
     auto dog = Open(oni, "Inumaru"), hero = Open(oni, "Momotaro");
@@ -1619,17 +1675,21 @@ void CheckInumaruRush(toy::Application& app)
     rt::CharacterRuntime player(&app, ResolveCharacter(registry(hero), hero), {}, nullptr);
     auto& target = player.GetBody();
     target.SetPosition(Vector3(0, 0, 10));
-    // 敵の犬丸用グラフを別の個体に割り当てても突進は利用できない。
+    // 個体名に依存せず、突進設定を持つ別の敵でも同じグラフを利用できる。
     auto other = dog;
     other.id = "OtherEnemy";
+    CHECK(registry(other).registry.actions.contains("ToyKit.Rush"));
+    other.rush.reset();
+    auto missing = registry(other);
+    CHECK(!missing.registry.actions.contains("ToyKit.Rush"));
     bool rejected{};
     try
     {
-        rt::CharacterRuntime invalid(&app, ResolveCharacter(registry(other), other), {}, &target);
+        ResolveCharacter(missing, other);
     }
-    catch (const std::invalid_argument& error)
+    catch (const std::exception& error)
     {
-        rejected = std::string_view(error.what()).find("Unbound Action OniTaiji.InumaruRush") != std::string_view::npos;
+        rejected = std::string_view(error.what()).find("ToyKit.Rush") != std::string_view::npos;
     }
     CHECK(rejected);
     rt::CharacterRuntime enemy(&app, ResolveCharacter(registry(dog), dog), {}, &target);
@@ -1661,7 +1721,7 @@ void CheckInumaruRush(toy::Application& app)
     const int dogHp = body.GetStatus()->hp;
     int received = 0;
     auto listener = body.OnAttackReceived().Subscribe([&](const auto&) { ++received; });
-    auto rush = enemy.Actions().actions.at("OniTaiji.InumaruRush").create();
+    auto rush = enemy.Actions().actions.at("ToyKit.Rush").create();
     CHECK(rush->TryStart(body, {.target = &target}));
     CHECK(collider->GetEnabled() && collider->GetKnockback().distance == 8.f);
     CHECK(drawsRedGlow());
@@ -1678,7 +1738,7 @@ void CheckInumaruRush(toy::Application& app)
     CHECK(!drawsRedGlow());
     rush->Finish(body, {});
     CHECK(collider->GetKnockback() == body.GetAttackKnockback());
-    auto cancelled = enemy.Actions().actions.at("OniTaiji.InumaruRush").create();
+    auto cancelled = enemy.Actions().actions.at("ToyKit.Rush").create();
     CHECK(cancelled->TryStart(body, {.target = &target}));
     cancelled->Finish(body, {.status = rt::ActionStatus::Cancelled});
     CHECK(!collider->GetEnabled() && collider->GetKnockback() == body.GetAttackKnockback());
@@ -2198,6 +2258,7 @@ struct Workflow : toy::Application
         ++frame;
     }
 
+    bool mCombatOnly{};
     bool writing;
     explicit Workflow(bool write) : writing(write) { oni.Mount(*GetAssetManager()); }
 
@@ -2267,33 +2328,9 @@ struct Workflow : toy::Application
         profile.reset();
     }
 
-    void InitGame() override
+    void CheckCombatActions()
     {
-#if TOY_ENABLE_OPENGL
-        // Automated smoke runs do not need a display refresh to advance.
-        if (SDL_GL_GetCurrentContext())
-        {
-            GetRenderer()->SetVSync(false);
-        }
-#endif
-        int count;
-        if (std::ifstream(".workflow-profile") >> count)
-        {
-            return ProfileField(count);
-        }
-        for (auto role : {CharacterRole::None, CharacterRole::Player, CharacterRole::NPC,
-                          CharacterRole::Enemy, CharacterRole::Companion})
-        {
-            for (bool melee : {false, true})
-            {
-                for (bool controls : {false, true})
-                {
-                    CheckRoleRoute(*this, writing, role, melee, controls);
-                }
-            }
-        }
-        CheckSceneRoutes(*this, writing);
-        CheckCharacterRoutes(*this, writing);
+        CheckGroundCombatPresets(*this);
         CheckInumaruRush(*this);
         for (float distance : {3.f, 4.f, 5.f, 6.f, 12.f, 13.f})
         {
@@ -2301,22 +2338,6 @@ struct Workflow : toy::Application
         }
         for (int hz : {20, 60})
         {
-            for (bool trail : {false, true})
-            {
-                CheckGroundFollow(*this, hz, "InumaruCompanion", trail);
-                CheckGroundFollow(*this, hz, "SarukichiCompanion", trail);
-                CheckGroundFollow(*this, hz, "InumaruCompanion", trail, true);
-            }
-            for (auto trial : {FollowTrial::Steep, FollowTrial::RaisedLeader, FollowTrial::Ledge, FollowTrial::Terrain, FollowTrial::Hover, FollowTrial::Rise, FollowTrial::Land,
-                               FollowTrial::Forced, FollowTrial::Regroup})
-            {
-                CheckFlyingFollow(*this, hz, trial);
-            }
-            CheckFlyingFollow(*this, hz, FollowTrial::Blocked, 17.5f);
-            for (float distance : {4.f, 8.f, 17.5f})
-            {
-                CheckFlyingFollow(*this, hz, FollowTrial::Glide, distance);
-            }
             for (float distance : {2.f, 3.f, 5.f, 6.f, 8.f, 10.f, 11.f})
             {
                 CheckCompanionBattle(*this, "HisuiCompanion", "Orc", hz, distance, AllyTrial::ReAim);
@@ -2335,6 +2356,59 @@ struct Workflow : toy::Application
         {
             CheckCompanionBattle(*this, guardian.companion, "Orc");
             CheckCompanionBattle(*this, guardian.companion, "Rasetsumaru");
+        }
+    }
+
+    void InitGame() override
+    {
+#if TOY_ENABLE_OPENGL
+        // Automated smoke runs do not need a display refresh to advance.
+        if (SDL_GL_GetCurrentContext())
+        {
+            GetRenderer()->SetVSync(false);
+        }
+#endif
+        if (mCombatOnly)
+        {
+            return CheckCombatActions();
+        }
+        int count;
+        if (std::ifstream(".workflow-profile") >> count)
+        {
+            return ProfileField(count);
+        }
+        for (auto role : {CharacterRole::None, CharacterRole::Player, CharacterRole::NPC,
+                          CharacterRole::Enemy, CharacterRole::Companion})
+        {
+            for (bool melee : {false, true})
+            {
+                for (bool controls : {false, true})
+                {
+                    CheckRoleRoute(*this, writing, role, melee, controls);
+                }
+            }
+        }
+        CheckSceneRoutes(*this, writing);
+        CheckCharacterRoutes(*this, writing);
+        CheckCombatActions();
+        for (int hz : {20, 60})
+        {
+            for (bool trail : {false, true})
+            {
+                CheckGroundFollow(*this, hz, "InumaruCompanion", trail);
+                CheckGroundFollow(*this, hz, "SarukichiCompanion", trail);
+                CheckGroundFollow(*this, hz, "InumaruCompanion", trail, true);
+            }
+            for (auto trial : {FollowTrial::Steep, FollowTrial::RaisedLeader, FollowTrial::Ledge, FollowTrial::Terrain, FollowTrial::Hover, FollowTrial::Rise, FollowTrial::Land,
+                               FollowTrial::Forced, FollowTrial::Regroup})
+            {
+                CheckFlyingFollow(*this, hz, trial);
+            }
+            CheckFlyingFollow(*this, hz, FollowTrial::Blocked, 17.5f);
+            for (float distance : {4.f, 8.f, 17.5f})
+            {
+                CheckFlyingFollow(*this, hz, FollowTrial::Glide, distance);
+            }
         }
         CheckBossCombat(*this);
         CheckBossDecisions(*this);
@@ -2484,10 +2558,11 @@ struct Workflow : toy::Application
 };
 } // namespace
 
-int CharacterWorkflow(bool writing)
+int CharacterWorkflow(bool writing, bool combatOnly)
 {
-    CHECK(fs::exists(".workflow-scratch"));
+    CHECK(combatOnly || fs::exists(".workflow-scratch"));
     Workflow app(writing);
+    app.mCombatOnly = combatOnly;
     if (!app.Initialize())
     {
         return 1;

@@ -23,19 +23,19 @@ function Follow:onTick(ctx, dt)
     local stop = ctx:param("stopDistance")
     local flight = ctx:trait("flight")
     -- 高台の縁で通常の停止距離に入っても、下段の上空に出るまで追従する。
-    local downhill = ctx:trait("leaderGroundDrop") > 2
+    local downhill = ctx:trait("leaderGroundDrop") > ctx:param("dropHeight")
     if downhill then stop = math.min(stop, 0.5) end
     self.moving = downhill and d > stop or Distance.following(d, self.moving, ctx:param("followDistance"), stop)
     if flight == Flight.AtAltitude then
         if self.moving then
             stopHover(self, ctx)
-            -- 坂の縁で前後に揺れていても、桃太郎に近づけない時間を計る。
+            -- 坂の縁で前後に揺れていても、リーダーに近づけない時間を計る。
             if not self.sliding or ctx:trait("travelXZ") >= dt or not self.closest or d < self.closest - 0.2 then
                 self.closest, self.blocked = d, 0
             else
                 self.blocked = self.blocked + dt
             end
-            if self.blocked >= 0.5 then
+            if self.blocked >= ctx:param("blockedSec") then
                 ctx:request("ToyKit.Land")
             else
                 ctx:request("ToyKit.FollowLeader", {stopDistance = stop})
@@ -46,7 +46,7 @@ function Follow:onTick(ctx, dt)
         self.sliding = false
         -- 短い停止なら降りずに待つ。リーダーを失った場合はすぐ降下する。
         self.rest = self.rest + dt
-        if not d or d < 0 or self.rest >= 0.5 then
+        if not d or d < 0 or self.rest >= ctx:param("hoverSec") then
             stopHover(self, ctx)
             self.flying = false
             ctx:request("ToyKit.Land")
@@ -60,7 +60,7 @@ function Follow:onTick(ctx, dt)
     if self.flying then
         -- 天井や被弾で降ろされた直後は、歩いて離陸地点を変える。
         stopHover(self, ctx)
-        self.flying, self.walk = false, 1
+        self.flying, self.walk = false, ctx:param("walkSec")
     end
     self.walk = math.max(0, self.walk - dt)
     if not self.moving then

@@ -80,7 +80,7 @@ Phase 1〜6 を実装。飛行設定は CharacterDesc の flight と motions.cus
 
 ## Phase 4　敵版の弾と固有技の登録
 
-[HisuiVolley.h](../../../Game/OniTaiji/src/HisuiVolley.h) の既存アクション `OniTaiji.FeatherVolley` を `Hisui + Enemy` と `HisuiCompanion + Companion` の組だけに許可する。両者は同じモデルの FeatherVolley を使う。[CombatMotion](../../../Game/OniTaiji/src/CombatMotion.h) の名前解決を維持する。
+[ProjectileAttack](../../../ToyKit/src/KitCharacter/Actions/ProjectileAttackAction.cpp) の既存アクション `ToyKit.ProjectileAttack` を `Hisui + Enemy` と `HisuiCompanion + Companion` の組だけに許可する。両者は同じモデルの FeatherVolley を使う。[CombatMotion](../../../Game/OniTaiji/src/CombatMotion.h) の名前解決を維持する。
 
 敵専用の `Projectiles/HisuiBossFeather.json` と `Particles/HisuiBossFeather.json` を用意する。雪と重なっても見える濃い紫を候補とし、味方の青緑の [Feather](../../../Game/OniTaiji/KitGear/Projectiles/Feather.json) は変更しない。既存の ToyKit の型付き定義と読み込み・検証・保存 API を使い、敵味方の差は鬼退治側の設定で選ぶ。
 
@@ -98,7 +98,7 @@ Phase 1〜6 を実装。飛行設定は CharacterDesc の flight と motions.cus
 
 ## Phase 5　雪原の戦闘AI
 
-[敵のグラフ](../../../Game/OniTaiji/KitGear/StateGraphs/Hisui.json) の Battle を `OniTaiji.Orc_Battle` から専用の `OniTaiji.Hisui_Battle` に切り替える。Lua と行動定義を追加し、Phase 2 で追加した飛行操作と、使用する Chase、Melee、Observe、Retreat、Strafe、FeatherVolley を宣言する。不要になったオーク用の抽選値は除き、Idle、Return、死亡、離脱の遷移を維持する。共有の Orc_Battle と [仲間版](../../../Game/OniTaiji/KitGear/Scripts/Behaviors/HisuiCompanion_Battle.lua) は変更しない。
+[敵のグラフ](../../../Game/OniTaiji/KitGear/StateGraphs/Hisui.json) の Battle を `OniTaiji.Orc_Battle` から専用の `ToyKit.Preset.RangedAndMelee` に切り替える。Lua と行動定義を追加し、Phase 2 で追加した飛行操作と、使用する Chase、Melee、Observe、Retreat、Strafe、FeatherVolley を宣言する。不要になったオーク用の抽選値は除き、Idle、Return、死亡、離脱の遷移を維持する。共有の Orc_Battle と [仲間版](../../../ToyKit/Assets/Behaviors/RangedAndMelee.lua) は変更しない。
 
 地上で再使用待ちの間は近接へ詰める。離陸できない場合は地上戦を続ける。滞空中に対象が近接圏へ入った場合は発射前なら着地し、発射後なら一巡を終えて着地する。中断時にも着地後の隙を設ける。間合いと技順は Lua、対象保持・発射・待ち時間の強制は C++ が担当する。再使用中と射線不通を区別できるよう、既存の行動結果と観測値で表現できるか実装時に確認する。判別できない場合は拒否時の横移動を一度に制限し、再拒否なら追跡へ移る。
 

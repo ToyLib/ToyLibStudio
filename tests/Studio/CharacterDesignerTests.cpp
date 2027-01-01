@@ -9,6 +9,7 @@
 #include <SDL3/SDL.h>
 #include "CharacterDesigner/Project.h"
 #include "CharacterDesigner/ParametersPanel.h"
+#include "CharacterDesigner/SkillPanel.h"
 #include "CharacterDesigner/BehaviorLua.h"
 #include "GearUI/LuaEditorStyle.h"
 #include <imgui_internal.h>
@@ -437,7 +438,8 @@ void PresetSearch()
         const auto reason = PresetLibrary::Unavailable(registry, LoadLuaTemplate(project, i), actor.role);
         CHECK(reason.empty() == (name != "Combat" && name != "ActionSequence"));
     }
-    for (const auto* name : {"Idle", "Wander", "Patrol", "ReturnHome", "FollowLeader",
+    for (const auto* name : {"RushAndMelee", "RangedAndMelee", "AerialFollow",
+                             "Dialogue", "AdaptiveMelee", "Idle", "Wander", "Patrol", "ReturnHome", "FollowLeader",
                              "WatchTarget", "Flee", "KeepDistance", "Shy", "Curious",
                              "Timid", "Playful", "Friendly", "Lazy", "Territorial",
                              "AggressiveMelee", "DefensiveMelee", "HitAndRun", "StrafeAndAttack",
@@ -544,8 +546,8 @@ void BehaviorViews()
     const Project project{fs::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji"};
     BehaviorIndex index;
     index.Refresh(project.Paths(), project.CurrentEvents());
-    auto actor = index.characters.at("Ninja");
-    auto graph = index.definitions.at("Ninja");
+    auto actor = index.characters.at("SarukichiCompanion");
+    auto graph = index.definitions.at("SarukichiCompanion");
     std::swap(graph.states[0], graph.states[1]); // Start on the editable Battle script.
     BehaviorDesigner designer;
     designer.Open(graph);
@@ -575,7 +577,7 @@ void BehaviorViews()
         return nullptr;
     };
     // 検索中は割り当てを維持し、結果を選んだときだけ変更する。
-    designer.Open(index.definitions.at("Ninja"));
+    designer.Open(index.definitions.at("SarukichiCompanion"));
     frame();
     auto* inspector = pane("Behavior settings");
     CHECK(inspector);
@@ -697,6 +699,37 @@ void BehaviorViews()
     CHECK(pane("State list"));
 }
 
+void CombatActionEditing()
+{
+    using namespace character_designer;
+    const Project project{std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji"};
+    auto actor = character::ReadCharacter(project.game / "KitGear/Characters/Orc.json");
+    auto draw = [&](const char* activate)
+    {
+        ImGui::NewFrame();
+        ImGui::SetNextWindowSize({850, 680});
+        ImGui::Begin("Combat actions test");
+        ImGui::SetNextItemOpen(true);
+        parameters::CombatActions(actor, project.Paths());
+        if (activate)
+        {
+            ImGui::ActivateItemByID(ImGui::GetID(activate));
+        }
+        ImGui::End();
+        ImGui::Render();
+    };
+    draw("ToyKit.Rush");
+    draw("ToyKit.ProjectileAttack");
+    draw(nullptr);
+    CHECK(actor.rush && actor.projectileAttack);
+    CHECK(actor.motions.custom.at("projectileAttack") == actor.motions.attack);
+    actor.projectileAttack->projectile = "Feather";
+    auto copy = character::ParseCharacter(character::CharacterJson(actor));
+    CHECK(copy.rush == actor.rush && copy.projectileAttack == actor.projectileAttack);
+    parameters::ChangeRole(copy, CharacterRole::NPC);
+    CHECK(!copy.rush && !copy.projectileAttack);
+}
+
 void LuaEditing()
 {
     using namespace character_designer;
@@ -764,6 +797,7 @@ void LuaEditing()
     PresetSearch();
     StateParameterPanel();
     BehaviorViews();
+    CombatActionEditing();
     ImGui::DestroyContext(context);
     ImGui::SetCurrentContext(previous);
 }

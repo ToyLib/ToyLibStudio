@@ -7,7 +7,6 @@ namespace onitaiji::sound
 
 inline constexpr Cue kBark{"SE/Companion/InumaruBark.wav", .58f};
 inline constexpr Cue kGrowl{"SE/Companion/InumaruGrowl.wav", .43f};
-inline constexpr Cue kRush{"SE/Companion/InumaruRush.wav", .72f};
 inline constexpr Cue kBirdCry{"SE/Companion/HisuiCry.wav", .48f};
 inline constexpr Cue kWing{"SE/Companion/HisuiWing.wav", .52f};
 inline constexpr Cue kFeather{"SE/Companion/HisuiFeather.wav", .45f};

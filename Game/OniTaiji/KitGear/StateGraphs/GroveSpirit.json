@@ -17,7 +17,7 @@
       }
     },
     {
-      "behavior": "OniTaiji.Cactoro.Battle",
+      "behavior": "ToyKit.Preset.AdaptiveMelee",
       "id": "Battle",
       "implementation": "Lua",
       "parameterSchema": "ToyKit.Battle",

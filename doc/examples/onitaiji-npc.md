@@ -4,18 +4,24 @@
 
 | キャラクター | 通常時の判断 | 切り替え |
 |---|---|---|
-| Master | [WatchRoute](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Master_Roam.lua) で巡回し、プレイヤーを見る | 会話中は [Dialogue](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Master_Dialogue.lua)、終了後に巡回へ戻る |
-| Noriko | [Avoid](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Noriko_Roam.lua) で待機中に座ったり伸びたりし、近づかれると猫パンチして逃げる | 会話中は [Dialogue](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Noriko_Dialogue.lua) |
+| Master | [WatchRoute](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Master_Roam.lua) で巡回し、プレイヤーを見る | 会話中は [Dialogue](../../ToyKit/Assets/Behaviors/Dialogue.lua)、終了後に巡回へ戻る |
+| Noriko | [Avoid](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Noriko_Roam.lua) で待機中に座ったり伸びたりし、近づかれると猫パンチして逃げる | `playTalkMotion = 0` で会話中は [Dialogue](../../ToyKit/Assets/Behaviors/Dialogue.lua) |
 | Cactoro | [Wander](../../ToyKit/Assets/Behaviors/Wander.lua) で歩行と待機を繰り返す | 発見・被弾で戦闘 |
 | Bunny | [Skittish](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Bunny_Roam.lua) で自由移動し、警戒時は逃げる | 被弾で戦闘 |
 | Dino・Orc | [Idle](../../ToyKit/Assets/Behaviors/Idle.lua) で待機 | 発見・被弾で戦闘 |
 | Ninja | [FollowLeader](../../ToyKit/Assets/Behaviors/FollowLeader.lua) でリーダーを追う | 敵を発見すると戦闘。離れすぎたら合流を優先 |
 
-敵4種と Ninja はそれぞれ専用の Battle を持つ。Bunny、Dino、Orc は帰還時に [ReturnHome](../../ToyKit/Assets/Behaviors/ReturnHome.lua) を使う。Orc だけ攻撃間隔を変えるなら [Orc.json](../../Game/OniTaiji/KitGear/StateGraphs/Orc.json) の Battle の attackCooldownSec を調整する。Orc の戦闘判断は [Orc_Battle.lua](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Orc_Battle.lua) で変更する。Dino と Orc は別々の StateGraph を使う。
+敵4種と Ninja は Battle で [AdaptiveMelee](../../ToyKit/Assets/Behaviors/AdaptiveMelee.lua) を共有する。Bunny、Dino、Orc は帰還時に [ReturnHome](../../ToyKit/Assets/Behaviors/ReturnHome.lua) を使う。Orc だけ攻撃間隔を変えるなら [Orc.json](../../Game/OniTaiji/KitGear/StateGraphs/Orc.json) の Battle の attackCooldownSec を調整する。Dino と Orc は別々の StateGraph を使う。
+
+## 犬丸と翡翠の設定
+
+[犬丸](../../Game/OniTaiji/KitGear/StateGraphs/Inumaru.json) と [仲間の犬丸](../../Game/OniTaiji/KitGear/StateGraphs/InumaruCompanion.json) は RushAndMelee を使い、仲間は `combo = 0` で迎撃する。突進速度、追尾、吹き飛ばしはキャラクター定義で設定する。
+
+[翡翠](../../Game/OniTaiji/KitGear/StateGraphs/Hisui.json) と [仲間の翡翠](../../Game/OniTaiji/KitGear/StateGraphs/HisuiCompanion.json) は RangedAndMelee を使う。敵は距離 6〜12 で射撃し、仲間は `keepRange = 1` で距離 6〜10 を保つ。仲間の Follow は AerialFollow を使う。飛行速度と停止距離、短い停止での滞空時間、強制着地後の歩行時間は Follow で調整する。
 
 ## Cactoro で Agent の判定を追う
 
-[Cactoro.json](../../Game/OniTaiji/KitGear/StateGraphs/Cactoro.json) に初期状態、遷移、巡回半径、戦闘パラメーターを設定する。[Battle](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Cactoro_Battle.lua) が攻撃後の後退や横移動を選ぶ。
+[Cactoro.json](../../Game/OniTaiji/KitGear/StateGraphs/Cactoro.json) に初期状態、遷移、巡回半径、戦闘パラメーターを設定する。[Battle](../../ToyKit/Assets/Behaviors/AdaptiveMelee.lua) が攻撃後の後退や横移動を選ぶ。
 
 | 現在 | Agent が調べるもの | 次の状態 |
 |---|---|---|

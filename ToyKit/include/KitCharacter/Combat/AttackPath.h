@@ -15,4 +15,6 @@ inline bool ClearAttackPath(toy::Application& app, const Character& body,
                                                   body.GetActorHandle().Resolve(), .707f, point, normal);
 }
 
-} // namespace toy::kit
+// 発射位置から対象の中心に最も近い被弾部位までの射線を調べる。
+bool ClearProjectilePath(Application& app, const Character& body, const Prefab& target, float height);
+}

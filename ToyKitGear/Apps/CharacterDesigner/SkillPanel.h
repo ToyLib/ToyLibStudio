@@ -49,6 +49,110 @@ inline void Sound(const char* label, toy::kit::SkillSound& sound)
     ImGui::PopID();
 }
 
+inline void ProjectileId(std::string& projectile, const toy::kit::DefinitionPaths& paths)
+{
+    if (ImGui::BeginCombo(Label("Projectile ID"), projectile.c_str()))
+    {
+        const auto ids = toy::kit::ListProjectileIds(paths);
+        if (ids.empty())
+        {
+            ImGui::TextDisabled("%s", Tr("No projectiles in this project."));
+        }
+        for (const auto& id : ids)
+        {
+            const bool selected = id == projectile;
+            if (ImGui::Selectable(id.c_str(), selected))
+            {
+                projectile = id;
+            }
+            if (selected)
+            {
+                ImGui::SetItemDefaultFocus();
+            }
+        }
+        ImGui::EndCombo();
+    }
+}
+
+inline void CombatActions(CharacterDesc& c, const toy::kit::DefinitionPaths& paths)
+{
+    if (!ImGui::CollapsingHeader(Label("Combat actions")))
+    {
+        return;
+    }
+    bool rush = c.rush.has_value();
+    if (ImGui::Checkbox("ToyKit.Rush", &rush))
+    {
+        if (rush)
+        {
+            c.rush.emplace();
+        }
+        else
+        {
+            c.rush.reset();
+        }
+    }
+    if (auto& r = c.rush)
+    {
+        ImGui::PushID("Rush");
+        ImGui::DragFloat(Label("Speed"), &r->speed, .1f, .01f, FLT_MAX, "%.2f", clamp);
+        ImGui::DragFloat(Label("Rush duration (s)"), &r->duration, .01f, .01f, FLT_MAX, "%.2f", clamp);
+        ImGui::DragFloat(Label("Stop distance"), &r->stopDistance, .1f, 0, FLT_MAX, "%.2f", clamp);
+        ImGui::DragFloat(Label("Minimum distance"), &r->minDistance, .1f, 0, FLT_MAX, "%.2f", clamp);
+        ImGui::DragFloat(Label("Maximum distance (0 = unlimited)"), &r->maxDistance, .1f, 0, FLT_MAX, "%.2f", clamp);
+        ImGui::DragFloat(Label("Cooldown (s)"), &r->cooldownSec, .1f, 0, FLT_MAX, "%.2f", clamp);
+        ImGui::Checkbox(Label("Track target during rush"), &r->tracking);
+        ImGui::Checkbox(Label("Require clear path"), &r->requireClearPath);
+        Knockback(r->knockback);
+        Sound(Label("Start SE"), r->sound);
+        ImGui::PopID();
+    }
+    bool fire = c.projectileAttack.has_value();
+    if (ImGui::Checkbox("ToyKit.ProjectileAttack", &fire))
+    {
+        if (fire)
+        {
+            c.projectileAttack.emplace();
+            c.motions.custom.try_emplace("projectileAttack", c.motions.attack);
+        }
+        else
+        {
+            c.projectileAttack.reset();
+        }
+    }
+    if (auto& a = c.projectileAttack)
+    {
+        ImGui::PushID("ProjectileAttack");
+        ProjectileId(a->projectile, paths);
+        ImGui::TextUnformatted("PlayMotion: projectileAttack");
+        ImGui::DragInt(Label("Shot count"), &a->count, 1, 1, 256, "%d", clamp);
+        ImGui::SliderFloat(Label("First shot (normalized)"), &a->firstShot, 0, .999f, "%.3f", clamp);
+        ImGui::SliderFloat(Label("Shot interval (normalized)"), &a->interval, 0, .999f, "%.3f", clamp);
+        if (a->firstShot + (a->count - 1) * a->interval >= 1.f)
+        {
+            ImGui::TextWrapped("%s", Tr("The last shot must fire before the motion ends."));
+        }
+        ImGui::DragFloat(Label("Launch height"), &a->height, .01f, 0, FLT_MAX, "%.2f", clamp);
+        ImGui::DragFloat(Label("Minimum distance"), &a->minDistance, .1f, 0, FLT_MAX, "%.2f", clamp);
+        ImGui::DragFloat(Label("Attack duration (s)"), &a->duration, .01f, .01f, FLT_MAX, "%.2f", clamp);
+        ImGui::Checkbox(Label("Lock first shot direction"), &a->lockDirection);
+        ImGui::BeginDisabled(!c.flight && !a->airborne);
+        ImGui::Checkbox(Label("Require flight altitude"), &a->airborne);
+        ImGui::EndDisabled();
+        bool useState = !a->cooldownSec;
+        if (ImGui::Checkbox(Label("Use state attack cooldown"), &useState))
+        {
+            a->cooldownSec = useState ? std::nullopt : std::optional<float>(1.f);
+        }
+        if (a->cooldownSec)
+        {
+            ImGui::DragFloat(Label("Cooldown (s)"), &*a->cooldownSec, .1f, 0, FLT_MAX, "%.2f", clamp);
+        }
+        Sound(Label("Shot SE"), a->sound);
+        ImGui::PopID();
+    }
+}
+
 inline void Skill(toy::kit::SkillDesc& a, const CharacterDesc& c, const toy::kit::DefinitionPaths& paths)
 {
     using namespace toy::kit;
@@ -128,27 +232,7 @@ inline void Skill(toy::kit::SkillDesc& a, const CharacterDesc& c, const toy::kit
     number(Label("Cost"), a.cost);
     number(Label("Cooldown (s)"), a.cooldown);
     ImGui::DragInt(Label("Cast clip"), &a.motion, 1, 0, INT_MAX, "%d", clamp);
-    if (ImGui::BeginCombo(Label("Projectile ID"), a.projectile.c_str()))
-    {
-        const auto ids = ListProjectileIds(paths);
-        if (ids.empty())
-        {
-            ImGui::TextDisabled("%s", Tr("No projectiles in this project."));
-        }
-        for (const auto& id : ids)
-        {
-            const bool selected = id == a.projectile;
-            if (ImGui::Selectable(id.c_str(), selected))
-            {
-                a.projectile = id;
-            }
-            if (selected)
-            {
-                ImGui::SetItemDefaultFocus();
-            }
-        }
-        ImGui::EndCombo();
-    }
+    ProjectileId(a.projectile, paths);
     if (a.type == SkillType::FireProjectile)
     {
         bool overrideDamage = a.damage.has_value();

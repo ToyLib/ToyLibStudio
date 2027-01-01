@@ -3,8 +3,11 @@
 ---@alias ActionId
 ---| "StarRelayGear.Magnet" # 磁石と無敵を発動する
 ---| "ToyKit.AdjustDistance" # 対象との距離を stopDistance まで調整する (speed 指定可)
+---| "ToyKit.Aim" # 射撃位置で対象を向く
 ---| "ToyKit.Alert" # 対象を警戒する
+---| "ToyKit.BeginAim" # 射撃の構えに入る。空中射撃では離陸する
 ---| "ToyKit.Chase" # 近接攻撃の間合いまで追う
+---| "ToyKit.EndAim" # 射撃の構えを解く。空中射撃では着地する
 ---| "ToyKit.ExitStage" # ステージ中心から外側へ歩いて退場する (AwayFromCenter)
 ---| "ToyKit.FaceTarget" # 対象の方向を向く。Agent は turnSpeedDegPerSec に従って旋回を続ける
 ---| "ToyKit.Flee" # 対象に背を向けて逃げる。Agent は逃走方向との角度差が60度以内で走り出す
@@ -20,14 +23,18 @@
 ---| "ToyKit.Observe" # 対象に向き直り様子を見る
 ---| "ToyKit.Patrol" # 配置した経路を巡回する
 ---| "ToyKit.PlayMotion" # Animation で割り当てたキーを単発またはループ再生する
+---| "ToyKit.ProjectileAttack" # 攻撃モーションに合わせて対象へ投射物を発射する
 ---| "ToyKit.ReleaseTarget" # ロックを解除する
 ---| "ToyKit.Retreat" # 戦闘対象から離脱する
 ---| "ToyKit.ReturnHome" # 出現地点に戻る
 ---| "ToyKit.RunToTarget" # 指定した停止距離まで対象に向かって走る
+---| "ToyKit.Rush" # 対象に突進し、最初の命中で攻撃判定を閉じる
+---| "ToyKit.SeekShotPath" # 射線が遮られたら横移動する
 ---| "ToyKit.SelectTarget" # L1 / R1 で対象を選択・切り替え
 ---| "ToyKit.SetLight" # 指定したキャラクターライトを点灯・消灯する
 ---| "ToyKit.Strafe" # 対象の周りを横移動する (x の符号が左右)
 ---| "ToyKit.TakeOff" # 地表から指定高度へ上昇する
+---| "ToyKit.WaitForShot" # 再使用待ちまたは着地硬直中に対象を向く
 ---| "ToyKit.WalkToOffset" # 配置位置からの相対座標へ歩く (Tick)
 ---@alias ActionResult 'Started'|'Unavailable'|'Rejected'
 ---@class InputState

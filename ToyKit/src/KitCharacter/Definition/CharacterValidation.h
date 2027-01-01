@@ -105,6 +105,35 @@ inline void ValidateCharacterBody(const CharacterDesc& desc)
             }
         }
     }
+    if ((desc.rush || desc.projectileAttack) &&
+        (desc.role != CharacterRole::Enemy && desc.role != CharacterRole::Companion))
+    {
+        throw std::invalid_argument("Invalid combat action role");
+    }
+    if (desc.rush)
+    {
+        const auto& r = *desc.rush;
+        if (!desc.combat || !(r.speed > 0 && r.duration > 0 && r.stopDistance >= 0 && r.minDistance >= 0 &&
+            (r.maxDistance == 0 || r.maxDistance >= r.minDistance) && r.cooldownSec >= 0 &&
+            r.knockback.distance >= 0 && r.knockback.duration >= 0) ||
+            !std::isfinite(r.speed + r.duration + r.stopDistance + r.minDistance + r.maxDistance +
+                           r.cooldownSec + r.knockback.distance + r.knockback.duration))
+        {
+            throw std::invalid_argument("Invalid rush settings");
+        }
+    }
+    if (desc.projectileAttack)
+    {
+        const auto& p = *desc.projectileAttack;
+        if (!character::ValidId(p.projectile) || !desc.motions.custom.contains("projectileAttack") ||
+            (p.airborne && !desc.flight) || p.count < 1 || p.count > 256 ||
+            !(p.firstShot >= 0 && p.interval >= 0 && p.firstShot + (p.count - 1) * p.interval < 1 &&
+              p.height >= 0 && p.minDistance >= 0 && p.duration > 0 && p.cooldownSec.value_or(0) >= 0) ||
+            !std::isfinite(p.height + p.minDistance + p.duration + p.cooldownSec.value_or(0)))
+        {
+            throw std::invalid_argument("Invalid projectile attack settings or motion");
+        }
+    }
     if (desc.flight)
     {
         const auto& f = *desc.flight;

@@ -19,7 +19,7 @@ StarRelay で試した「ゲームが C++ で技を登録し、制作者が状�
 | 戦闘中に次に何をするか | Inspector で Preset・C++・Lua を選択し、Lua は Code で編集 | Behavior が入力・観測値・設定を基に Action を要求する |
 | 技は実行できるか、どの時点で効果が出るか | ToyKit またはゲームの C++ Action | ActionController が競合と寿命を管理し、技が消費・発動を処理する |
 
-例えば [Ninja](../../Game/OniTaiji/KitGear/StateGraphs/Ninja.json) の Follow → Battle はグラフの遷移。戦闘中に HP が減ったときに後退しやすくする判断は [Battle の Lua](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Ninja_Battle.lua) にある。追跡・後退・横移動はこの Behavior 内の短い動作で、それぞれを独立した State にする必要はない。
+例えば [Ninja](../../Game/OniTaiji/KitGear/StateGraphs/Ninja.json) の Follow → Battle はグラフの遷移。戦闘中に HP が減ったときに後退しやすくする判断は [Battle の Lua](../../ToyKit/Assets/Behaviors/AdaptiveMelee.lua) にある。追跡・後退・横移動はこの Behavior 内の短い動作で、それぞれを独立した State にする必要はない。
 
 ### 実装の到達点
 
@@ -63,7 +63,7 @@ StarRelay で試した「ゲームが C++ で技を登録し、制作者が状�
 
 [実行順](../../ToyKit/src/KitCharacter/CharacterRuntime.cpp)、
 [Ninja の遷移](../../Game/OniTaiji/KitGear/StateGraphs/Ninja.json)、
-[戦闘判断](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Ninja_Battle.lua)を一緒に読むと責務を追える。
+[戦闘判断](../../ToyKit/Assets/Behaviors/AdaptiveMelee.lua)を一緒に読むと責務を追える。
 剣の一撃は Action、戦闘中に回復を優先する判断は Behavior、戦闘から離脱して復帰先を変える判断は遷移規則に置く。
 
 ### 制作時に変わったこと
@@ -329,7 +329,7 @@ Character Designer 内で Behavior Designer に切り替える。ゲーム選択
 
 [NPC と Enemy の対応表](../examples/onitaiji-npc.md)の6定義を StateGraph と Lua に移行。攻撃判定や死亡後の処理は C++ が担当する。
 
-[Ninja](../examples/onitaiji-character-loading.md#味方の-ninja) も移行した。FollowLeader.lua で追従と待機を選び、戦闘は当初、敵と共通の MeleeBattle.lua で処理していた。14.5.5 で Ninja_Battle.lua に独立させた。リーダーと戦闘対象の参照は独立し、合流中の索敵停止は ToyKit が担う。
+[Ninja](../examples/onitaiji-character-loading.md#味方の-ninja) も移行した。FollowLeader.lua で追従と待機を選び、戦闘は当初、敵と共通の MeleeBattle.lua で処理していた。現在は標準の AdaptiveMelee を使う。リーダーと戦闘対象の参照は独立し、合流中の索敵停止は ToyKit が担う。
 
 ## Phase 14.5　Behavior Designer 再設計（14.5.6 まで実装済み）
 

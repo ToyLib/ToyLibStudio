@@ -282,6 +282,21 @@ return toy::kit::character::MakeEnemyFactory(ResolveCharacterTemplate(std::move(
 
 `targeting` は動的索敵を使う Enemy と共通。LowestHp は残り HP の絶対値を比較する。
 
+## 敵・仲間の突進と投射物攻撃
+
+[CharacterDesc](../../../ToyKit/include/KitCharacter/Definition/CharacterDesc.h) に対応する設定を持つ Enemy・Companion でだけ使用できます。Character Designer の **Attributes → Combat actions** で有効にして、投射物を使う場合は ID を選び、PlayMotion で `projectileAttack` のクリップを設定します。Behavior の `requiredActions` に ID を追加し、`ctx:request` で開始したハンドルを追跡します。両方とも Movement と UpperBody を使い、被弾時に中断します。
+
+- [ToyKit.Rush](../../../ToyKit/src/KitCharacter/Actions/RushAction.cpp) は `rush` と近接判定を使います。`speed` は毎秒の移動量、`duration` は制限秒数、`stopDistance` は停止距離です。`minDistance` と `maxDistance` で開始距離を指定し、上限 0 は無制限です。`requireClearPath` は開始時の遮蔽確認、`tracking` は追尾を有効にします。直進時は壁で停止します。最初の命中で判定を閉じ、`knockback` を適用します。`cooldownSec` は突進開始から計ります。[敵の犬丸](../../../Game/OniTaiji/KitGear/Characters/Inumaru.json) と [仲間の犬丸](../../../Game/OniTaiji/KitGear/Characters/InumaruCompanion.json) で設定を比較できます。
+- [ToyKit.ProjectileAttack](../../../ToyKit/src/KitCharacter/Actions/ProjectileAttackAction.cpp) は `projectileAttack.projectile` で指定した投射物を、`motions.custom.projectileAttack` の再生に合わせて発射します。`firstShot` と `interval` はモーション全体を 1 とした初弾時刻と間隔です。`count` は 1〜256 で、最終弾が 1 未満に収まるようにします。`height` は発射位置の高さ、`minDistance` は初弾前の接近中断距離です。`lockDirection` が有効なら初弾の方向を保持し、無効なら毎回狙い直します。各弾の発射前に射線を確認します。`airborne` が有効なら `flight` と目標高度への到達が必要です。`duration` は動作時間の目安です。終了・中断後の `cooldownSec` を省略すると State の `attackCooldownSec` を使います。[敵の翡翠](../../../Game/OniTaiji/KitGear/Characters/Hisui.json) と [仲間の翡翠](../../../Game/OniTaiji/KitGear/Characters/HisuiCompanion.json) が使用例です。
+
+両方の `sound` は任意で、マウント名を含む `path` と `volume` を指定します。[RangedAndMelee](../../../ToyKit/Assets/Behaviors/RangedAndMelee.lua) の飛行の引き継ぎや着地硬直は [AimActions](../../../ToyKit/src/KitCharacter/Actions/AimActions.cpp) が担当します。個体のバインド時に `CharacterRegistry::projectileCooldown` で再使用待ちを共有し、`onProjectileAttackStarted` で攻撃開始を受け取れます。
+
+### 射撃準備と追従からの引き継ぎ
+
+`ctx:trait("airborneAttack")` は投射物攻撃を持つ個体で、空中射撃なら 1、地上射撃なら 0 を返します。`ToyKit.BeginAim` が構えまたは離陸、`ToyKit.Aim` が向き直り、`ToyKit.EndAim` が構えの解除または降下を担当します。`ToyKit.WaitForShot` は再使用待ちや着地硬直中に対象を向きます。`ToyKit.SeekShotPath` は射線が遮られたときに横移動を始めます。RangedAndMelee は一度だけ射線を取り直します。
+
+飛行追従中の仲間が `ToyKit.TargetSeen` で射撃に移ると、高度を維持し、戦闘飛行の 4 秒をその時点から計ります。追従へ戻っても射撃の再使用待ちは維持します。敵は着地後 1.5 秒間、攻撃を休みます。
+
 ## 敵・仲間の飛行
 
 CharacterDesigner の Flight を有効にし、PlayMotion の takeOff、hover、glide、land を

@@ -93,7 +93,7 @@
 
 #### 5.2 攻撃の確定点と標準 Signal を決める
 
-[Character の判定](../../../ToyKit/src/KitCharacter/Character.cpp) と [Projectile の発射者](../../../ToyKit/include/KitProjectile/Projectile.h) を基準にする。OnAttackReceived は HP 減少前に届く。OnAttackHit は HP が減り、攻撃者自身の攻撃コライダーと一致した場合に限り届く。[近接攻撃](../../../ToyKit/src/KitCharacter/Actions/MeleeAction.cpp) と [犬丸の突進](../../../Game/OniTaiji/src/InumaruRush.h) はこの同期通知を使う。弾の着弾や壁との接触はダメージ確定を意味しない。
+[Character の判定](../../../ToyKit/src/KitCharacter/Character.cpp) と [Projectile の発射者](../../../ToyKit/include/KitProjectile/Projectile.h) を基準にする。OnAttackReceived は HP 減少前に届く。OnAttackHit は HP が減り、攻撃者自身の攻撃コライダーと一致した場合に限り届く。[近接攻撃](../../../ToyKit/src/KitCharacter/Actions/MeleeAction.cpp) と [犬丸の突進](../../../ToyKit/src/KitCharacter/Actions/RushAction.cpp) はこの同期通知を使う。弾の着弾や壁との接触はダメージ確定を意味しない。
 
 | ケース | Character.Damaged | 新規の Attack.Hit |
 |---|---|---|

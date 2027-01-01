@@ -16,7 +16,7 @@
 
 ## 現状と実装方針
 
-- [犬丸](../../../Game/OniTaiji/KitGear/StateGraphs/InumaruCompanion.json)、[翡翠](../../../Game/OniTaiji/KitGear/StateGraphs/HisuiCompanion.json)、[猿吉](../../../Game/OniTaiji/KitGear/StateGraphs/SarukichiCompanion.json) はいずれも Battle に [Ninja_Battle](../../../Game/OniTaiji/KitGear/Scripts/Behaviors/Ninja_Battle.lua) を指定している。現状の索敵は最寄りの敵を距離18以内で選び、切替間隔は1.5秒。3人とも HP100、近接の基礎ダメージ10。
+- [犬丸](../../../Game/OniTaiji/KitGear/StateGraphs/InumaruCompanion.json)、[翡翠](../../../Game/OniTaiji/KitGear/StateGraphs/HisuiCompanion.json)、[猿吉](../../../Game/OniTaiji/KitGear/StateGraphs/SarukichiCompanion.json) はいずれも Battle に 旧 `Ninja_Battle`（現 [AdaptiveMelee](../../../ToyKit/Assets/Behaviors/AdaptiveMelee.lua)） を指定している。現状の索敵は最寄りの敵を距離18以内で選び、切替間隔は1.5秒。3人とも HP100、近接の基礎ダメージ10。
 - 各自の Battle を専用 Lua と対応する行動定義に切り替える。Follow、Dead、被弾処理と [仲間の再集合判定](../../../ToyKit/src/KitCharacter/Behavior/EnemyRuntime.cpp) は共有する。桃太郎から13を超えて離れたら新しい攻撃を始めず、8以内まで戻る。山頂での合流処理は継続する。
 - 距離、残り HP、直前の技、待ち時間による判断は Lua に置く。攻撃開始時の対象保持、モーション、有効区間、壁との衝突、弾の生成と後始末は既存の C++ アクションを優先する。固有技は OniTaiji で登録し、対象の定義 ID と Companion ロールを確認する。敵用の能力値や他の仲間の技が混ざらないようにする。
 - 既存の [TargetSelector](../../../ToyKit/include/KitGameplay/TargetSelector.h) で選べる Nearest と LowestHp から始める。桃太郎を狙っている敵の識別や周囲の敵数を Lua が取得できるとは仮定しない。初版は各自の距離と行動で分担し、必要性を実測してから観測項目を追加する。
@@ -32,7 +32,7 @@
 ## Phase 2　犬丸が突進で前線を作る
 
 - [InumaruCompanion](../../../Game/OniTaiji/KitGear/Characters/InumaruCompanion.json) は最寄りを狙う。距離9より遠ければ追跡、4〜9で突進可能なら Charge、近距離では Tsuppari を使う。距離が開いても突進の再使用は4秒以上空ける。初撃後は短く正面に留まり、後衛が撃てる時間を作る。
-- [InumaruRush](../../../Game/OniTaiji/src/InumaruRush.h) の対象保持、初回命中での判定解除、中断処理を再利用する。現行の突進は吹き飛ばし距離8で、移動中も相手に向き直る。味方版は開始方向を固定し、壁・最初の命中・移動上限で止める。初版の吹き飛ばしは無効にして桃太郎の攻撃範囲から敵を押し出さない。
+- [Rush](../../../ToyKit/src/KitCharacter/Actions/RushAction.cpp) の対象保持、初回命中での判定解除、中断処理を再利用する。現行の突進は吹き飛ばし距離8で、移動中も相手に向き直る。味方版は開始方向を固定し、壁・最初の命中・移動上限で止める。初版の吹き飛ばしは無効にして桃太郎の攻撃範囲から敵を押し出さない。
 - 通常攻撃は既存の近接で届く範囲を測る。犬丸が桃太郎の進路を塞ぐ場合は、突進後の停止位置と横移動を先に調整する。
 
 **完了条件**　雪原で開戦直後に距離を詰め、1回の突進で1体に1回だけ命中する。壁越しに当たらず、対象が倒れたら突進を終了する。敵の犬丸の突進と吹き飛ばしは従来どおり。

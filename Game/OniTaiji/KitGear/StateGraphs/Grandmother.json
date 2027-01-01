@@ -10,8 +10,10 @@
     },
     {
       "id": "Dialogue",
-      "behavior": "OniTaiji.Grandmother_Dialogue",
-      "implementation": "Lua"
+      "behavior": "ToyKit.Preset.Dialogue",
+      "implementation": "Lua",
+      "parameterSchema": "ToyKit.Preset.Dialogue",
+      "parameters": {"playTalkMotion": 1}
     }
   ],
   "transitions": [

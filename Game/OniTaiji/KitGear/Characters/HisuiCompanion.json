@@ -108,6 +108,7 @@
       "glide": 16,
       "hover": 15,
       "land": 17,
+      "projectileAttack": 7,
       "takeOff": 14
     },
     "death": 12,
@@ -125,6 +126,21 @@
     "surfaceFootsteps": 1,
     "despawnOnDeath": 0,
     "maxHp": 100
+  },
+  "projectileAttack": {
+    "projectile": "Feather",
+    "count": 3,
+    "firstShot": 0.38,
+    "interval": 0.12,
+    "height": 1.2,
+    "minDistance": 6,
+    "duration": 1.53,
+    "lockDirection": false,
+    "airborne": true,
+    "sound": {
+      "path": "Definitions/SE/Companion/HisuiFeather.wav",
+      "volume": 0.45
+    }
   },
   "role": "Companion",
   "scale": 0.5,

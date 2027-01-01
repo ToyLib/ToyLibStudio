@@ -22,10 +22,11 @@
     },
     {
       "id": "Battle",
-      "behavior": "OniTaiji.InumaruCompanion_Battle",
+      "behavior": "ToyKit.Preset.RushAndMelee",
       "implementation": "Lua",
       "parameterSchema": "ToyKit.Battle",
       "parameters": {
+        "combo": 0,
         "moveSpeed": 8,
         "disengageDistance": 18,
         "approachOnAttack": 0,

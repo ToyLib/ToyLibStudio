@@ -116,6 +116,25 @@
     "despawnOnDeath": 0,
     "maxHp": 100
   },
+  "rush": {
+    "speed": 18,
+    "duration": 0.42,
+    "stopDistance": 1.5,
+    "minDistance": 4,
+    "maxDistance": 9,
+    "cooldownSec": 4,
+    "tracking": false,
+    "requireClearPath": true,
+    "knockback": {
+      "enabled": false,
+      "distance": 0,
+      "duration": 0
+    },
+    "sound": {
+      "path": "Definitions/SE/Companion/InumaruRush.wav",
+      "volume": 0.72
+    }
+  },
   "role": "Companion",
   "scale": 0.5,
   "stateGraph": "InumaruCompanion",

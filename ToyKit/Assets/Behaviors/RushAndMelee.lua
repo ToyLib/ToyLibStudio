@@ -1,15 +1,15 @@
--- 犬丸は二連撃後に回り込む。低HPでは三連撃後に反撃の隙を作る。
+-- 連撃型は二連撃後に回り込む。低HPでは三連撃後に反撃の隙を作る。
 ---@type StateBehavior
 local Battle = {}
 
-function Battle:onEnter()
-    self.attack, self.combo = nil, 0
+function Battle:onEnter(ctx)
+    self.action, self.attack, self.combo = nil, nil, 0
     self.wait, self.cooldown = 0, 0
     self.rush, self.rushCooldown = nil, 0
-    self.side = math.random() < 0.5 and -1 or 1
+    self.side = ctx:param("combo") == 1 and math.random() < 0.5 and -1 or 1
 end
 
-function Battle:onTick(ctx, dt)
+local function combo(self, ctx, dt)
     local distance = ctx:distance()
     if not distance then return end
 
@@ -17,7 +17,7 @@ function Battle:onTick(ctx, dt)
     if self.rush then
         if ctx:status(self.rush) == "Running" then return end
         self.rush = nil
-        self.cooldown = ctx:param("attackCooldownSec") * 0.35
+        self.cooldown = ctx:param("attackCooldownSec") * ctx:param("comboFactor")
     end
     if self.attack then
         local status = ctx:status(self.attack)
@@ -31,7 +31,7 @@ function Battle:onTick(ctx, dt)
         else
             self.combo = self.combo + 1
             if self.combo < (low and 3 or 2) then
-                self.cooldown = self.cooldown * 0.35
+                self.cooldown = self.cooldown * ctx:param("comboFactor")
             else
                 self.combo = 0
                 self.resting = low
@@ -54,10 +54,10 @@ function Battle:onTick(ctx, dt)
 
     local reach = ctx:trait("meleeReach")
     -- 突進中の移動と命中判定は専用アクションに任せる。
-    if self.rushCooldown <= 0 and distance >= 8 and distance > reach then
-        local result, handle = ctx:request("OniTaiji.InumaruRush")
+    if self.rushCooldown <= 0 and distance >= ctx:param("rushDistance") and distance > reach then
+        local result, handle = ctx:request("ToyKit.Rush")
         if result == "Started" then
-            self.rush, self.rushCooldown = handle, 3
+            self.rush, self.rushCooldown = handle, ctx:param("rushInterval")
             self.combo = 0
             return
         end
@@ -67,6 +67,47 @@ function Battle:onTick(ctx, dt)
     if self.cooldown <= 0 and distance <= reach then
         local result, handle = ctx:request("ToyKit.Melee")
         if result == "Started" then self.attack = handle end
+    end
+end
+
+local function guard(self, ctx, dt)
+    if self.action then
+        local status = ctx:status(self.action)
+        if status == "Running" or status == "Suspended" then return end
+        self.action = nil
+        self.wait = self.rushing and ctx:param("rushRecovery") or ctx:param("attackCooldownSec")
+    end
+    local distance = ctx:distance()
+    if not distance then return end
+    self.wait = math.max(0, self.wait - dt)
+    if self.wait > 0 then
+        ctx:request("ToyKit.Observe")
+        return
+    end
+
+    -- 突進の再使用待ちは個体側で管理し、追従から戻っても維持する。
+    do
+        local result, handle = ctx:request("ToyKit.Rush")
+        if result == "Started" then
+            self.action, self.rushing = handle, true
+            return
+        end
+    end
+    if distance <= ctx:param("attackRange") then
+        local result, handle = ctx:request("ToyKit.Melee")
+        if result == "Started" then
+            self.action, self.rushing = handle, false
+            return
+        end
+    end
+    ctx:request("ToyKit.Chase")
+end
+
+function Battle:onTick(ctx, dt)
+    if ctx:param("combo") == 1 then
+        combo(self, ctx, dt)
+    else
+        guard(self, ctx, dt)
     end
 end
 

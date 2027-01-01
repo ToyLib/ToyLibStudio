@@ -155,6 +155,19 @@ void WriteParameters(Json& data, const char* key, const IntParameters& parameter
     }
 }
 
+void WriteSkillSound(Json& row, const char* key, const SkillSound& s)
+{
+    if (s.path.empty())
+    {
+        return;
+    }
+    if (!DefinitionPaths::ValidSEPath(s.path))
+    {
+        throw std::invalid_argument("Invalid SE path: " + s.path);
+    }
+    row[key] = {{"path", s.path}, {"volume", s.volume}};
+}
+
 Json Encode(const CharacterDesc& c)
 {
     detail::ValidateCharacterBody(c);
@@ -206,6 +219,30 @@ Json Encode(const CharacterDesc& c)
     {
         data["hurtboxes"].push_back({{"id", part.id}, {"bone", part.bone}, {"box", Box(part.box)},
                                      {"damageMultiplier", part.damageMultiplier}});
+    }
+    if (c.rush)
+    {
+        const auto& r = *c.rush;
+        auto& row = data["rush"];
+        row = {{"speed", r.speed}, {"duration", r.duration}, {"stopDistance", r.stopDistance},
+               {"minDistance", r.minDistance}, {"maxDistance", r.maxDistance}, {"cooldownSec", r.cooldownSec},
+               {"tracking", r.tracking}, {"requireClearPath", r.requireClearPath},
+               {"knockback", {{"enabled", r.knockback.enabled}, {"distance", r.knockback.distance},
+                              {"duration", r.knockback.duration}}}};
+        WriteSkillSound(row, "sound", r.sound);
+    }
+    if (c.projectileAttack)
+    {
+        const auto& a = *c.projectileAttack;
+        auto& row = data["projectileAttack"];
+        row = {{"projectile", a.projectile}, {"count", a.count}, {"firstShot", a.firstShot},
+               {"interval", a.interval}, {"height", a.height}, {"minDistance", a.minDistance},
+               {"duration", a.duration}, {"lockDirection", a.lockDirection}, {"airborne", a.airborne}};
+        if (a.cooldownSec)
+        {
+            row["cooldownSec"] = *a.cooldownSec;
+        }
+        WriteSkillSound(row, "sound", a.sound);
     }
     if (c.flight)
     {
@@ -301,21 +338,10 @@ Json Encode(const CharacterDesc& c)
         {
             row["effects"] = detail::WriteEffects(a.effects);
         }
-        auto sound = [&](const char* key, const SkillSound& s) {
-            if (s.path.empty())
-            {
-                return;
-            }
-            if (!DefinitionPaths::ValidSEPath(s.path))
-            {
-                throw std::invalid_argument("Invalid SE path: " + s.path);
-            }
-            row[key] = {{"path", s.path}, {"volume", s.volume}};
-        };
-        sound("cast", a.cast);
+        WriteSkillSound(row, "cast", a.cast);
         if (a.type != SkillType::Heal)
         {
-            sound("hit", a.hit);
+            WriteSkillSound(row, "hit", a.hit);
         }
         if (a.type == SkillType::Melee)
         {
@@ -469,6 +495,22 @@ void ReadAppearance(const Json& source, AppearanceDesc& look)
 }
 
 // キャラクター定義を内部表現に変換し、役割や戦闘設定に応じて必要なモーションを検証する。
+void ReadSkillSound(const Json& row, const char* key, SkillSound& s)
+{
+    if (!row.contains(key))
+    {
+        return;
+    }
+    const auto& value = row.at(key);
+    detail::CheckKeys(value, {"path", "volume"});
+    s.path = value.at("path");
+    if (!DefinitionPaths::ValidSEPath(s.path))
+    {
+        throw std::invalid_argument("Invalid SE path: " + s.path);
+    }
+    s.volume = Number(value.at("volume"), 0.f, 1.f);
+}
+
 void ReadSkills(const Json& data, CharacterDesc& c)
 {
     constexpr float limit = std::numeric_limits<float>::max();
@@ -529,22 +571,8 @@ void ReadSkills(const Json& data, CharacterDesc& c)
         a.start = Number(row.at("start"), 0.f, 1.f);
         a.end = Number(row.at("end"), a.start, 1.f);
         a.trail = row.at("trail");
-        auto sound = [&](const char* key, SkillSound& s) {
-            if (!row.contains(key))
-            {
-                return;
-            }
-            const auto& value = row.at(key);
-            detail::CheckKeys(value, {"path", "volume"});
-            s.path = value.at("path");
-            if (!DefinitionPaths::ValidSEPath(s.path))
-            {
-                throw std::invalid_argument("Invalid SE path: " + s.path);
-            }
-            s.volume = Number(value.at("volume"), 0.f, 1.f);
-        };
-        sound("cast", a.cast);
-        sound("hit", a.hit);
+        ReadSkillSound(row, "cast", a.cast);
+        ReadSkillSound(row, "hit", a.hit);
         if (type == "Melee")
         {
             detail::CheckKeys(row, {"category","name","description","icon","sortOrder","usableFromMenu",
@@ -619,7 +647,7 @@ CharacterDesc Decode(const Json& data, bool prototype = false)
     }
 
     detail::CheckKeys(data, {"version", "id", "role", "name", "model", "scale", "yaw", "markers", "stateGraph", "interaction", "sceneSlots",
-                             "flight", "invulnerableDuringAttack", "enableGroundPose", "footstepVolume", "footstepSound", "body", "hurtboxes", "vision", "appearance",
+                             "rush", "projectileAttack", "flight", "invulnerableDuringAttack", "enableGroundPose", "footstepVolume", "footstepSound", "body", "hurtboxes", "vision", "appearance",
                              "motions", "combat", "player", "parameters", "resources", "actionDefinitions", "turnSpeedDegPerSec"});
     CharacterDesc c;
     if (data.contains("sceneSlots"))
@@ -668,6 +696,48 @@ CharacterDesc Decode(const Json& data, bool prototype = false)
     c.footstepVolume = Number(data.at("footstepVolume"), 0.f, 1.f);
     data.at("footstepSound").get_to(c.footstepSound);
     c.role = ReadEnum<CharacterRole>(data, "role", RoleNames);
+    if (data.contains("rush"))
+    {
+        const auto& row = data.at("rush");
+        detail::CheckKeys(row, {"speed", "duration", "stopDistance", "minDistance", "maxDistance",
+                                "cooldownSec", "tracking", "requireClearPath", "knockback", "sound"});
+        auto& r = c.rush.emplace();
+        row.at("speed").get_to(r.speed);
+        row.at("duration").get_to(r.duration);
+        row.at("stopDistance").get_to(r.stopDistance);
+        row.at("minDistance").get_to(r.minDistance);
+        row.at("maxDistance").get_to(r.maxDistance);
+        row.at("cooldownSec").get_to(r.cooldownSec);
+        row.at("tracking").get_to(r.tracking);
+        row.at("requireClearPath").get_to(r.requireClearPath);
+        const auto& kb = row.at("knockback");
+        detail::CheckKeys(kb, {"enabled", "distance", "duration"});
+        kb.at("enabled").get_to(r.knockback.enabled);
+        kb.at("distance").get_to(r.knockback.distance);
+        kb.at("duration").get_to(r.knockback.duration);
+        ReadSkillSound(row, "sound", r.sound);
+    }
+    if (data.contains("projectileAttack"))
+    {
+        const auto& row = data.at("projectileAttack");
+        detail::CheckKeys(row, {"projectile", "count", "firstShot", "interval", "height", "minDistance",
+                                "duration", "cooldownSec", "lockDirection", "airborne", "sound"});
+        auto& a = c.projectileAttack.emplace();
+        row.at("projectile").get_to(a.projectile);
+        a.count = Number(row.at("count"), 1, 256);
+        row.at("firstShot").get_to(a.firstShot);
+        row.at("interval").get_to(a.interval);
+        row.at("height").get_to(a.height);
+        row.at("minDistance").get_to(a.minDistance);
+        row.at("duration").get_to(a.duration);
+        row.at("lockDirection").get_to(a.lockDirection);
+        row.at("airborne").get_to(a.airborne);
+        if (row.contains("cooldownSec"))
+        {
+            a.cooldownSec = Number(row.at("cooldownSec"), 0.f, std::numeric_limits<float>::max());
+        }
+        ReadSkillSound(row, "sound", a.sound);
+    }
     if (data.contains("flight"))
     {
         const auto& f = data.at("flight");

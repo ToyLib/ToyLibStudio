@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "native": true,
+  "id": "ToyKit.Preset.Dialogue",
+  "displayName": "会話",
+  "category": "Reaction",
+  "tags": [
+    "Target",
+    "Motion"
+  ],
+  "requirements": "会話相手を対象に指定します。モーションを使う場合は talk を設定します。",
+  "description": "会話開始時に停止して相手を向き、終了時に会話モーションを解除します。",
+  "requiredActions": [
+    "ToyKit.Idle",
+    "ToyKit.FaceTarget",
+    "ToyKit.PlayMotion"
+  ],
+  "defaults": {
+    "playTalkMotion": 1
+  },
+  "fields": {
+    "playTalkMotion": {
+      "label": "会話モーション",
+      "unit": "",
+      "min": 0,
+      "max": 1,
+      "step": 1
+    }
+  }
+}

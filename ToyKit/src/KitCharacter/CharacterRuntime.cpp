@@ -1,7 +1,9 @@
+#include "Behavior/FlightPhase.h"
 #include "KitEvent/StandardEvents.h"
 #include "KitCharacter/CharacterRuntime.h"
 #include "../CharacterProfile.h"
 #include "Actions/GroundFollow.h"
+#include "Actions/RegisterActions.h"
 #include "Utils/Log.h"
 #include "Input/InputSystem.h"
 #include <algorithm>
@@ -9,9 +11,6 @@
 namespace toy::kit::runtime {
 
 namespace {
-
-// Lua の ToyKit.Utilities.Flight に公開する状態値。
-enum class FlightPhase { Grounded = 0, Adjusting = 1, AtAltitude = 2, Descending = 3 };
 
 FlightPhase ReadFlightPhase(const GravityComponent& gravity)
 {
@@ -235,6 +234,15 @@ CharacterRuntime::CharacterRuntime(Application* app, CharacterAsset asset,
             residents.push_back(std::move(resident));
         }
     }
+    const auto usersByAction = registry.CollectActionUsers(definition);
+    if (data.projectileAttack)
+    {
+        context.traits["airborneAttack"] = data.projectileAttack->airborne ? 1.f : 0.f;
+        if (usersByAction.contains("ToyKit.BeginAim"))
+        {
+            residents.push_back(BindAimActions(registry, *app, body, data, usersByAction));
+        }
+    }
     if (registry.groundFollowOffset && data.role == CharacterRole::Companion)
     {
         mGroundFollow = std::make_shared<GroundFollow>(*registry.groundFollowOffset, data.motions.chase, data.motions.idle);
@@ -252,7 +260,7 @@ CharacterRuntime::CharacterRuntime(Application* app, CharacterAsset asset,
     }
     body.mResources = std::move(registry.resources);
     mRequestEffect = std::move(registry.requestEffect);
-    for (const auto& [id, users] : registry.CollectActionUsers(definition))
+    for (const auto& [id, users] : usersByAction)
     {
         auto spec = registry.actions.at(id);
         if (spec.catalogOngoing && !spec.create)
@@ -469,7 +477,7 @@ void CharacterRuntime::Select(const std::string& id)
     {
         tuning.fleeSpeed = binding.args.at("moveSpeed");
     }
-    else if (binding.schema == "ToyKit.Preset.FollowLeader")
+    else if (binding.schema == "ToyKit.Preset.FollowLeader" || binding.schema == "ToyKit.Preset.AerialFollow")
     {
         tuning.followSpeed = binding.args.at("followSpeed");
     }

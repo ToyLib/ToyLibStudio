@@ -19,10 +19,10 @@
 
 ### 2. 着地後の待ち時間と射撃できない理由を整理する（Game）
 
-[敵版 Lua](../../../Game/OniTaiji/KitGear/Scripts/Behaviors/Hisui_Battle.lua) の self.recovery と [HisuiVolley](../../../Game/OniTaiji/src/HisuiVolley.h) の recovery はともに1.5秒。Lua は Battle に入り直すと初期化され、C++ は個体に残る。Lua の判断が止まる間も常駐処理は進むため、観察を終える時刻と技が解禁される時刻がずれ得る。
+[敵版 Lua](../../../ToyKit/Assets/Behaviors/RangedAndMelee.lua) の self.recovery と [AimActions](../../../ToyKit/src/KitCharacter/Actions/AimActions.cpp) の recovery はともに1.5秒。Lua は Battle に入り直すと初期化され、C++ は個体に残る。Lua の判断が止まる間も常駐処理は進むため、観察を終える時刻と技が解禁される時刻がずれ得る。
 
 - 時間の管理は既存の個体側 Cooldown に一本化し、Lua は回復中に何をするかだけ決める。技を禁止するだけでは追跡を始めるため、従来のその場での観察も検証する。敵の着地硬直、羽根の再使用待ち、仲間の再離陸前の移動は目的が違うため統合しない。
-- [仲間版 Lua](../../../Game/OniTaiji/KitGear/Scripts/Behaviors/HisuiCompanion_Battle.lua) は WaitVolley で再使用待ちを区別するが、FeatherVolley の開始失敗は横移動の契機になる。飛行時間不足や対象無効でも横移動を選び得る。射線遮断だけ横移動、時間不足は降下、対象消失は状態遷移を優先する。まず鬼退治内で判定を一か所に集める。全 Action の戻り値変更は保留する。
+- [仲間版 Lua](../../../ToyKit/Assets/Behaviors/RangedAndMelee.lua) は WaitForShot で再使用待ちを区別するが、FeatherVolley の開始失敗は横移動の契機になる。飛行時間不足や対象無効でも横移動を選び得る。射線遮断だけ横移動、時間不足は降下、対象消失は状態遷移を優先する。まず鬼退治内で判定を一か所に集める。全 Action の戻り値変更は保留する。
 - 着地直後の再交戦、被弾、残り時間不足、遮蔽、対象消失で確認する。敵は初弾の方向固定、仲間は同じ対象を各発で狙い直す仕様を維持する。
 
 ### 3. 飛行状態の読み方と終了処理を揃える（ToyKit）
@@ -39,7 +39,7 @@
 |---|---|---|
 | 物理と地形 | ToyLib の [高度制御](../../../ToyLib/src/Physics/GravityComponent.cpp)、支持面、天井、地形との線分交差。ToyKit の移動・陣営別の衝突属性 | 山岳の登山道、峠での合流位置、飛行中に戦う条件 |
 | 定義と編集 | ToyKit の [FlightDesc の読み書き](../../../ToyKit/src/KitCharacter/Definition/CharacterFile.cpp) と [検証](../../../ToyKit/src/KitCharacter/Definition/CharacterValidation.h)、ToyKitGear の [型付き編集](../../../ToyKitGear/Apps/CharacterDesigner/CharacterDesigner.cpp) | 高度・昇降速度の実値、モデルとモーション割り当て |
-| 仲間 AI | ToyKit の索敵、陣営、再集合、移動、行動の開始・中断 | [飛行追従](../../../Game/OniTaiji/KitGear/Scripts/Behaviors/HisuiCompanion_Follow.lua)の離陸距離、滞空時間、歩行への復帰、犬丸の突進、猿吉の棒術 |
+| 仲間 AI | ToyKit の索敵、陣営、再集合、移動、行動の開始・中断 | [飛行追従](../../../ToyKit/Assets/Behaviors/AerialFollow.lua)の離陸距離、滞空時間、歩行への復帰、犬丸の突進、猿吉の棒術 |
 | 攻撃と部位 | ToyLib の形状判定、ToyKit の部位倍率、重複命中防止、[射線](../../../ToyKit/include/KitCharacter/Combat/AttackPath.h)、[弾の所有と回収](../../../ToyKit/include/KitProjectile/ProjectileShots.h) | 羽根が狙う部位、発射位置と時刻、弾数、色、威力、羅刹丸の跳び込み予告と技順 |
 | 進行 | ToyKit のシーン、編成の生成、イベント、会話、所持品と HUD | [加入順と地域別編成](../../../Game/OniTaiji/src/Guardians.h)、[ボス個体の監視](../../../Game/OniTaiji/src/Field/FieldScene.cpp)、相打ち時の優先順位、再挑戦の復元条件 |
 
@@ -67,8 +67,8 @@
 |---|---|
 | 1 | ToyKit.Glide の接線方向から FlightSpeed で角速度を制限した。勾配0.75、半径6の左右1ステップで20 Hz・60 Hzとも速度4を維持し、速度14指定時は斜面方向が約6.33になった。地上の Strafe には適用しない。 |
 | 2 | CharacterRuntime の飛行状態の読み取りと降下・解除を整理。仲間の監視はロールと飛行設定で判別する。[Flight の定数](../../toykit/lua-utilities.md)を3つの Lua に適用した。 |
-| 3 | 敵の着地硬直は個体の recovery のみが計時する。WaitVolley は敵の接地時に観察、仲間の再使用待ちに滞空する。射撃と SeekVolleyPath は同じ照準判定を使い、射線遮断時だけ横滑空を開始する。 |
-| 4 | [HisuiVolley.lua](../../../Game/OniTaiji/KitGear/Scripts/Behaviors/HisuiVolley.lua) に行動終了、降下、照準、横移動1回と再試行をまとめた。射程、地上戦、敵の方向固定、仲間の再照準は鬼退治側に残した。 |
+| 3 | 敵の着地硬直は個体の recovery のみが計時する。WaitForShot は敵の接地時に観察、仲間の再使用待ちに滞空する。射撃と SeekShotPath は同じ照準判定を使い、射線遮断時だけ横滑空を開始する。 |
+| 4 | [RangedAndMelee.lua](../../../ToyKit/Assets/Behaviors/RangedAndMelee.lua) に行動終了、降下、照準、横移動1回と再試行をまとめた。射程、地上戦、敵の方向固定、仲間の再照準は鬼退治側に残した。 |
 | 5 | Battle 再入場を挟む着地硬直と、試験用に上昇速度を0.85にした時間不足のケースを追加した。20 Hz・60 Hzとも硬直中の移動・攻撃がなく、硬直後は近接攻撃に復帰した。時間不足では射撃と横滑空を行わず着地した。 |
 
 全体ビルド、CTest（51件成功、モジュールのない6件はスキップ）、OpenGL の GameplaySmoke、CharacterWorkflow、OniTaijiEventSmoke（通常、再加入、山岳、鬼ヶ島）で検証した。距離8の滑空から初命中まで20 Hzで1.10秒、60 Hzで約0.98秒。対オーク・対羅刹丸の地上開始は各30秒27発命中・81ダメージを維持した。加入済みの山岳登山は13.2秒で、鬼ヶ島の再挑戦も完了した。

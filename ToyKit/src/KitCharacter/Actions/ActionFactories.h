@@ -3,6 +3,8 @@
 
 namespace toy::kit::runtime {
 
+void RegisterRush(CharacterRegistry& registry, const RushDesc& settings, int clip);
+void RegisterProjectileAttack(CharacterRegistry& registry, const ProjectileAttackDesc& settings);
 ActionSpec MakeAdjustDistanceAction(const CharacterDesc& data);
 ActionSpec MakeAlertAction(const CharacterDesc& data);
 ActionSpec MakeChaseAction(const CharacterDesc& data);

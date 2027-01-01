@@ -25,6 +25,7 @@
 | [Chase](../../ToyKit/Assets/Behaviors/Chase.lua) · [設定](../../ToyKit/Assets/Behaviors/Chase.json) | 視認した対象を追い、停止距離以内か見失う距離を超えると待機する。対象と視界センサーが必要。 | `Idle`, `RunToTarget` | Movement, Target, Chase |
 | [Guard](../../ToyKit/Assets/Behaviors/Guard.lua) · [設定](../../ToyKit/Assets/Behaviors/Guard.json) | 区域内で視認した相手を警戒してから追う。区域外に出ると持ち場へ戻る。対象と視界センサーが必要。 | `Idle`, `FaceTarget`, `RunToTarget`, `WalkToOffset` | Movement, Target, Guard |
 | [TimedFlee](../../ToyKit/Assets/Behaviors/TimedFlee.lua) · [設定](../../ToyKit/Assets/Behaviors/TimedFlee.json) | 視認した相手から一定時間逃げて振り返る。近ければまた逃げる。対象と視界センサーが必要。 | `Idle`, `FaceTarget`, `Flee` | Movement, Target, TimedFlee |
+| [AerialFollow](../../ToyKit/Assets/Behaviors/AerialFollow.lua) · [設定](../../ToyKit/Assets/Behaviors/AerialFollow.json) | 飛行可能な仲間がリーダーを追う。短い停止では滞空し、進めなければ降りて歩く。 | `Idle`, `TakeOff`, `FollowLeader`, `PlayMotion`, `Land` | Companion, Flight, Leader, Movement |
 | [FollowLeader](../../ToyKit/Assets/Behaviors/FollowLeader.lua) · [設定](../../ToyKit/Assets/Behaviors/FollowLeader.json) | リーダーに追従する。Companion 専用。追従先を設定する。 | `Idle`, `FollowLeader` | Movement, Companion, Leader |
 
 ### Reaction — 対象への反応
@@ -33,6 +34,7 @@ Reaction は指定した対象との水平距離で判断する。視界セン�
 
 | 名前 | 動作と利用条件 | 必要な Action | タグ |
 |---|---|---|---|
+| [Dialogue](../../ToyKit/Assets/Behaviors/Dialogue.lua) · [設定](../../ToyKit/Assets/Behaviors/Dialogue.json) | 会話開始時に停止して相手を向く。`playTalkMotion` が 1 なら `talk` を再生し、退出時に解除する。0 なら向きだけを整える。台詞と Push・Pop はシナリオと StateGraph が担当する。 | `Idle`, `FaceTarget`, `PlayMotion` | Target, Motion |
 | [WatchTarget](../../ToyKit/Assets/Behaviors/WatchTarget.lua) · [設定](../../ToyKit/Assets/Behaviors/WatchTarget.json) | 8 m 以内で注視する。範囲を出たら最後の向きを保つ。 | `Idle`, `FaceTarget` | Target, Observation |
 | [Flee](../../ToyKit/Assets/Behaviors/Flee.lua) · [設定](../../ToyKit/Assets/Behaviors/Flee.json) | 4 m 以内で背を向けて逃げ始め、10 m 以上離れると止まる。逃走開始距離を安全距離より小さくする。 | `Idle`, `Flee` | Target, Movement, Escape |
 | [KeepDistance](../../ToyKit/Assets/Behaviors/KeepDistance.lua) · [設定](../../ToyKit/Assets/Behaviors/KeepDistance.json) | 3 m 未満で後退し、7 m を超えると前進する。最短距離から最長距離の範囲に入るとその場で注視する。 | `Idle`, `FaceTarget`, `AdjustDistance` | Target, Movement, Distance |
@@ -62,6 +64,9 @@ Reaction は指定した対象との水平距離で判断する。視界セン�
 | [AggressiveMelee](../../ToyKit/Assets/Behaviors/AggressiveMelee.lua) · [設定](../../ToyKit/Assets/Behaviors/AggressiveMelee.json) | 間合いに入るとすぐに攻撃する。攻撃後の待ち時間は 0.3 秒。待機中も相手が離れれば追う。 | `Idle`, `Chase`, `Observe`, `Melee` | Melee, Chase |
 | [DefensiveMelee](../../ToyKit/Assets/Behaviors/DefensiveMelee.lua) · [設定](../../ToyKit/Assets/Behaviors/DefensiveMelee.json) | 追跡せずに待ち構え、相手が 0.6 秒間続けて間合いに入っていたら攻撃する。 | `Idle`, `Observe`, `Melee` | Melee, Guard, Observation |
 | [HitAndRun](../../ToyKit/Assets/Behaviors/HitAndRun.lua) · [設定](../../ToyKit/Assets/Behaviors/HitAndRun.json) | 攻撃完了後に 0.8 秒離脱、0.6 秒観察してから再接近する。攻撃が中断された場合は離脱を省く。 | `Idle`, `Retreat`, `Observe`, `Chase`, `Melee` | Melee, Chase, Escape |
+| [RushAndMelee](../../ToyKit/Assets/Behaviors/RushAndMelee.lua) · [設定](../../ToyKit/Assets/Behaviors/RushAndMelee.json) | 突進設定が必要。`combo` が 1 なら突進後に通常は二連撃、低 HP 時は三連撃。0 なら突進できるときに迎撃し、それ以外は近接攻撃と追跡を選ぶ。 | `Chase`, `Melee`, `Observe`, `Rush`, `Strafe` | Melee, Rush, Chase, Health |
+| [RangedAndMelee](../../ToyKit/Assets/Behaviors/RangedAndMelee.lua) · [設定](../../ToyKit/Assets/Behaviors/RangedAndMelee.json) | 投射物攻撃が必要。`shotNear` から `shotFar` までが射撃範囲。`keepRange` が 1 なら後退と距離調整で射程を保ち、0 なら近接後に短く離脱する。 | `Chase`, `Melee`, `Observe`, `Retreat`, `Strafe`, `AdjustDistance`, `ProjectileAttack`, `BeginAim`, `EndAim`, `Aim`, `SeekShotPath`, `WaitForShot` | Melee, Projectile, Flight, Chase |
+| [AdaptiveMelee](../../ToyKit/Assets/Behaviors/AdaptiveMelee.lua) · [設定](../../ToyKit/Assets/Behaviors/AdaptiveMelee.json) | 追跡開始から攻撃間隔を計り、間合いで攻撃する。攻撃完了後は HP に応じた確率で後退・観察し、それ以外は左右に回り込む。観察後にも回り込みを抽選する。 | `Chase`, `Melee`, `Retreat`, `Observe`, `Strafe` | Melee, Chase, Circle, Health, Random |
 | [StrafeAndAttack](../../ToyKit/Assets/Behaviors/StrafeAndAttack.lua) · [設定](../../ToyKit/Assets/Behaviors/StrafeAndAttack.json) | 間合いに入ると左右どちらかに 0.8 秒回り込んで攻撃する。相手が離れたら追い直す。 | `Idle`, `Chase`, `Strafe`, `Melee` | Melee, Chase, Circle, Random |
 | [Coward](../../ToyKit/Assets/Behaviors/Coward.lua) · [設定](../../ToyKit/Assets/Behaviors/Coward.json) | 通常は攻撃後に 1 秒待つ。HP が 40% 以下なら攻撃せず、8 m まで逃げて観察する。 | `Idle`, `Flee`, `Observe`, `Chase`, `Melee` | Melee, Chase, Health, Escape |
 | [Berserker](../../ToyKit/Assets/Behaviors/Berserker.lua) · [設定](../../ToyKit/Assets/Behaviors/Berserker.json) | HP が 40% 以下になると攻撃後の待ち時間を通常の 1 秒から 0.25 秒に短縮する。 | `Idle`, `Chase`, `Observe`, `Melee` | Melee, Chase, Health |

@@ -51,13 +51,13 @@ Actor の Y、足裏、被弾箱、発射点が一緒に上がることを確認
 
 ## Phase 2　仲間の射撃と戦闘AIを同時に切り替える
 
-[HisuiVolley.h](../../../Game/OniTaiji/src/HisuiVolley.h) の弾管理と発射処理を再利用する。
+[ProjectileAttack](../../../ToyKit/src/KitCharacter/Actions/ProjectileAttackAction.cpp) の弾管理と発射処理を再利用する。
 敵・仲間とも高度到達と一飛行一斉射を C++ で保証する。仲間は青緑の Feather、威力3×3、弾速20、各発の再照準を維持する。
 大型の敵は FeatherAim で被弾部位を選ぶ。各発で遮蔽と対象の生存を確認し、発射済みの羽根は直進させる。
 敵の固定照準、紫の弾、着地後の隙、近接制限は敵だけに適用する。
 
-[行動定義](../../../Game/OniTaiji/KitGear/Scripts/Behaviors/HisuiCompanion_Battle.json) と
-[Lua](../../../Game/OniTaiji/KitGear/Scripts/Behaviors/HisuiCompanion_Battle.lua) に TakeOff、Hover、Glide、Land を追加する。
+[行動定義](../../../ToyKit/Assets/Behaviors/RangedAndMelee.json) と
+[Lua](../../../ToyKit/Assets/Behaviors/RangedAndMelee.lua) に TakeOff、Hover、Glide、Land を追加する。
 flight の観測値とアクション結果で進める。地上射撃を禁止する変更と同じコミットにして、途中で仲間が撃てなくなるのを防ぐ。
 再使用待ちは従来の攻撃終了から2秒を基準に降下と並行して進め、Battle 再入場で短縮しない。
 距離3・5・6・8・10・11、壁際、初弾後に動く敵を20 Hz と60 Hz で検証する。

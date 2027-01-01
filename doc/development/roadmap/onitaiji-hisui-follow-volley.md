@@ -4,7 +4,7 @@
 
 Phase 1〜4 を実装した。CharacterRegistry::inheritFlight は確定した Change の Exit で呼び出す。仲間の翡翠だけが Follow から ToyKit.TargetSeen で Battle に移るときに許可する。降下中の引き継ぎは行わない。Lua は高度が安定してから最初の判断で飛行を認識する。上昇中も戦闘飛行の4秒は進む。
 
-距離調整には ToyKit.AdjustDistance を使い、追従と同じ斜面速度制限を適用した。再使用待ちの間は OniTaiji.WaitVolley で滞空する。地上からの離陸時には空中の距離調整に使う時間を持ち越さない。
+距離調整には ToyKit.AdjustDistance を使い、追従と同じ斜面速度制限を適用した。再使用待ちの間は ToyKit.WaitForShot で滞空する。地上からの離陸時には空中の距離調整に使う時間を持ち越さない。
 
 ### 検証結果
 
@@ -41,8 +41,8 @@ Phase 1〜4 を実装した。CharacterRegistry::inheritFlight は確定した C
 ## Phase 2　仲間の翡翠の戦闘飛行を空中から開始する
 
 - Game 側で仲間の翡翠の Follow → Battle に限定して許可する。索敵による交戦、生存中の有効な標的、上昇中または滞空中、合流不要を条件とする。被弾による遷移は対象外とする。
-- [HisuiVolley.h](../../../Game/OniTaiji/src/HisuiVolley.h) の FeatherFlight を引き継ぎ時に戦闘用へ切り替える。再離陸せず、この時点から戦闘飛行の4秒を計る。追従が4秒以上でも攻撃できるようにする。発射済みフラグや再使用待ちを遷移で解除しない。
-- [戦闘 Lua](../../../Game/OniTaiji/KitGear/Scripts/Behaviors/HisuiCompanion_Battle.lua) の onEnter で引き継ぎを self.air に反映する。高度が安定し、距離6〜10で射線が通れば既存の FeatherVolley を開始する。各発の再照準、発射タイミング、攻撃終了後の着地を共通にする。
+- [AimActions](../../../ToyKit/src/KitCharacter/Actions/AimActions.cpp) の FeatherFlight を引き継ぎ時に戦闘用へ切り替える。再離陸せず、この時点から戦闘飛行の4秒を計る。追従が4秒以上でも攻撃できるようにする。発射済みフラグや再使用待ちを遷移で解除しない。
+- [戦闘 Lua](../../../ToyKit/Assets/Behaviors/RangedAndMelee.lua) の onEnter で引き継ぎを self.air に反映する。高度が安定し、距離6〜10で射線が通れば既存の FeatherVolley を開始する。各発の再照準、発射タイミング、攻撃終了後の着地を共通にする。
 - 距離8の静止標的で、滑空・滞空・上昇のいずれからも降下と再離陸を挟まず、1回の飛行で1セットだけ撃つことを確認する。
 
 ## Phase 3　索敵した位置から空中で射撃位置を取る

@@ -134,6 +134,11 @@ CharacterTemplate ResolveCharacterTemplate(CharacterResolver resolver, const Cha
         {
             registry.skillProjectiles = ResolveSkills(definitions, paths, data);
         }
+        if (data.projectileAttack)
+        {
+            const auto& id = data.projectileAttack->projectile;
+            registry.skillProjectiles.emplace().emplace(id, definitions.Projectile(paths, id));
+        }
         StateGraph graph = definition;
         auto scripts = ResolveGraphScripts(resolver, graph);
         return {data, std::move(registry), std::move(graph), std::move(scripts)};

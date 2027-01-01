@@ -3,28 +3,25 @@
 ---@alias ActionId
 ---| "OniTaiji.BlackFireball" # 黒炎弾　横へかわそう！
 ---| "OniTaiji.CoreBeam" # 胸の核から予告線に沿って紅蓮砲を放つ
----| "OniTaiji.FeatherVolley" # 翡翠が羽根を三連射する
 ---| "OniTaiji.FuryCombo" # 羅刹丸が三連撃を放つ
----| "OniTaiji.GuardRush" # 仲間の犬丸が直進し、敵を押し出さずに迎撃する
----| "OniTaiji.InumaruRush" # 突進して最初に命中した相手を吹き飛ばす
 ---| "OniTaiji.LeapSmash" # 羅刹丸が跳び込んで金棒を叩きつける
 ---| "OniTaiji.Momotaro.Heal" # 回復
 ---| "OniTaiji.Overhead" # 猿吉が一歩踏み込み棒を振り下ろす
 ---| "OniTaiji.OverheadSmash" # 羅刹丸が金棒を振り下ろす
 ---| "OniTaiji.Roar" # 羅刹丸が咆哮する
----| "OniTaiji.SeekVolleyPath" # 射線が遮られた時だけ横滑空を開始する
 ---| "OniTaiji.ShadowCurse" # 呪印　放射弾の隙間へ！　当たると草原の桃を4秒封印
 ---| "OniTaiji.ShadowDrain" # 吸命　緑の三方向弾に当たると禍影が回復！
 ---| "OniTaiji.ShadowEcho" # 残響　青い三連弾が狙った場所へ戻るな！
 ---| "OniTaiji.SpinSweep" # 猿吉が棒を回して薙ぎ払う
 ---| "OniTaiji.Sweep" # 羅刹丸が金棒を横に薙ぐ
 ---| "OniTaiji.TripleThrust" # 猿吉が正面を三度突く
----| "OniTaiji.VolleyTakeOff" # 仲間の翡翠が三連射のため離陸する
----| "OniTaiji.WaitVolley" # 仲間は羽根の再使用待ちに滞空し、敵は着地硬直中に対象を見守る
 ---| "OniTaiji.WingVolley" # 六枚の翼から左右一対ずつ赤い刃を放つ
 ---| "ToyKit.AdjustDistance" # 対象との距離を stopDistance まで調整する (speed 指定可)
+---| "ToyKit.Aim" # 射撃位置で対象を向く
 ---| "ToyKit.Alert" # 対象を警戒する
+---| "ToyKit.BeginAim" # 射撃の構えに入る。空中射撃では離陸する
 ---| "ToyKit.Chase" # 近接攻撃の間合いまで追う
+---| "ToyKit.EndAim" # 射撃の構えを解く。空中射撃では着地する
 ---| "ToyKit.ExitStage" # ステージ中心から外側へ歩いて退場する (AwayFromCenter)
 ---| "ToyKit.FaceTarget" # 対象の方向を向く。Agent は turnSpeedDegPerSec に従って旋回を続ける
 ---| "ToyKit.FireProjectile" # 飛翔体を発射
@@ -41,14 +38,18 @@
 ---| "ToyKit.Observe" # 対象に向き直り様子を見る
 ---| "ToyKit.Patrol" # 配置した経路を巡回する
 ---| "ToyKit.PlayMotion" # Animation で割り当てたキーを単発またはループ再生する
+---| "ToyKit.ProjectileAttack" # 攻撃モーションに合わせて対象へ投射物を発射する
 ---| "ToyKit.ReleaseTarget" # ロックを解除する
 ---| "ToyKit.Retreat" # 戦闘対象から離脱する
 ---| "ToyKit.ReturnHome" # 出現地点に戻る
 ---| "ToyKit.RunToTarget" # 指定した停止距離まで対象に向かって走る
+---| "ToyKit.Rush" # 対象に突進し、最初の命中で攻撃判定を閉じる
+---| "ToyKit.SeekShotPath" # 射線が遮られたら横移動する
 ---| "ToyKit.SelectTarget" # L1 / R1 で対象を選択・切り替え
 ---| "ToyKit.SetLight" # 指定したキャラクターライトを点灯・消灯する
 ---| "ToyKit.Strafe" # 対象の周りを横移動する (x の符号が左右)
 ---| "ToyKit.TakeOff" # 地表から指定高度へ上昇する
+---| "ToyKit.WaitForShot" # 再使用待ちまたは着地硬直中に対象を向く
 ---| "ToyKit.WalkToOffset" # 配置位置からの相対座標へ歩く (Tick)
 ---@alias ActionResult 'Started'|'Unavailable'|'Rejected'
 ---@class InputState

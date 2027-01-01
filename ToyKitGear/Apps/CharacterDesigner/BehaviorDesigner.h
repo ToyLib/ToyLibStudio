@@ -513,7 +513,8 @@ class BehaviorDesigner
             {
                 ImGui::PopStyleColor();
             }
-            if (spec.parameterSchema == "ToyKit.Battle" && key == "approachOnAttack")
+            if ((spec.parameterSchema == "ToyKit.Battle" && key == "approachOnAttack") ||
+                (field.min == 0 && field.max == 1 && field.step == 1))
             {
                 bool enabled = value != 0;
                 if (ImGui::Checkbox("##value", &enabled))
@@ -544,7 +545,8 @@ class BehaviorDesigner
             }
             ImGui::PopID();
         };
-        const bool follow = spec.parameterSchema == "ToyKit.Preset.FollowLeader";
+        const bool follow = spec.parameterSchema == "ToyKit.Preset.FollowLeader" ||
+                            spec.parameterSchema == "ToyKit.Preset.AerialFollow";
         constexpr std::array order{"stopDistance", "followDistance", "returnDistance", "maxLeaderDistance"};
         if (follow)
         {
@@ -622,7 +624,7 @@ class BehaviorDesigner
                 {
                     continue;
                 }
-                if (id == "ToyKit.Preset.FollowLeader" && actor.role != CharacterRole::Companion)
+                if ((id == "ToyKit.Preset.FollowLeader" || id == "ToyKit.Preset.AerialFollow") && actor.role != CharacterRole::Companion)
                 {
                     continue;
                 }

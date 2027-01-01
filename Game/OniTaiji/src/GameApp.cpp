@@ -2,11 +2,9 @@
 #include "Audio/CombatSound.h"
 #include "../Entry.h"
 #include "Momotaro.h"
-#include "InumaruRush.h"
 #include "BossActions.h"
 #include "CalamityActions.h"
 #include "MagakageActions.h"
-#include "HisuiVolley.h"
 #include "ToyLib.h"
 #include "Field/OnigashimaScene.h"
 #include "Field/MountainScene.h"
@@ -78,6 +76,19 @@ void RegisterStatus(toy::kit::runtime::CharacterRegistry& registry)
     registry.binders.emplace_back([](auto& bindings, toy::Application* app, toy::kit::Character& body, const auto& data)
     {
         BindCombatSounds(app, body, data);
+        if (data.flight && (data.id == "Hisui" || data.id == "HisuiCompanion"))
+        {
+            auto& launch = bindings.actions.at("ToyKit.TakeOff").handler;
+            launch = [app, start = launch](auto& actor, const auto& request)
+            {
+                if (!start(actor, request))
+                {
+                    return false;
+                }
+                onitaiji::sound::kWing.PlayAt(app, actor.GetPosition());
+                return true;
+            };
+        }
         onitaiji::sound::BindFootsteps(app, body, data);
         // HP が減った個体だけに、攻撃や飛行のモーションを変えずに残像を付ける。
         body.OnDamaged().Connect([&body](const toy::kit::DamageEvent&)
@@ -111,9 +122,7 @@ Application::Application() : GameApplication("OniTaiji", DisplayName, ProjectMou
 {
     // ここでは登録関数を渡す。個体ごとの初期化は ToyKit が CharacterRuntime を構築するときに行う。
     toy::kit::runtime::CharacterRegistry::AddModule("OniTaiji", RegisterStatus);
-    toy::kit::runtime::CharacterRegistry::AddModule("OniTaiji", onitaiji::RegisterInumaruRush);
     toy::kit::runtime::CharacterRegistry::AddModule("OniTaiji", onitaiji::RegisterBossActions);
-    toy::kit::runtime::CharacterRegistry::AddModule("OniTaiji", onitaiji::RegisterHisuiVolley);
     toy::kit::runtime::CharacterRegistry::AddModule("OniTaiji", onitaiji::RegisterCalamityActions);
     toy::kit::runtime::CharacterRegistry::AddModule("OniTaiji", onitaiji::magakage::Register);
     Register<onitaiji::Momotaro>();

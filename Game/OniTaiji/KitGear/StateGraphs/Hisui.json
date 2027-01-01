@@ -10,7 +10,7 @@
     },
     {
       "id": "Battle",
-      "behavior": "OniTaiji.Hisui_Battle",
+      "behavior": "ToyKit.Preset.RangedAndMelee",
       "implementation": "Lua",
       "parameterSchema": "ToyKit.Battle",
       "parameters": {

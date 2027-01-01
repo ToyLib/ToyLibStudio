@@ -161,7 +161,7 @@ RegisterEnemy("Cactoro", MakeCactoroFactory(*GetApp()->GetAssetManager()));
 
 ## 味方の Ninja
 
-[Ninja.json](../../Game/OniTaiji/KitGear/Characters/Ninja.json) の Role は `Companion`。ToyKit が `MakeCompanionFactory` で登録し、Field の `companions` から生成する。個別の ID 判定は不要。[StateGraph](../../Game/OniTaiji/KitGear/StateGraphs/Ninja.json) で Follow、Battle、Dead を切り替える。Follow は [FollowLeader.lua](../../ToyKit/Assets/Behaviors/FollowLeader.lua)、Battle は専用の [Ninja_Battle.lua](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Ninja_Battle.lua) を使う。Dead は C++ の ToyKit.Inactive。
+[Ninja.json](../../Game/OniTaiji/KitGear/Characters/Ninja.json) の Role は `Companion`。ToyKit が `MakeCompanionFactory` で登録し、Field の `companions` から生成する。個別の ID 判定は不要。[StateGraph](../../Game/OniTaiji/KitGear/StateGraphs/Ninja.json) で Follow、Battle、Dead を切り替える。Follow は [FollowLeader.lua](../../ToyKit/Assets/Behaviors/FollowLeader.lua)、Battle は [AdaptiveMelee](../../ToyKit/Assets/Behaviors/AdaptiveMelee.lua) を使う。Dead は C++ の ToyKit.Inactive。
 
 リーダーの水平距離は ctx:trait("leaderDistance")、攻撃対象との距離は ctx:distance() で取得する。リーダー不在時は前者が -1 になり、その場で待機する。攻撃対象がいないときは後者が nil になる。
 

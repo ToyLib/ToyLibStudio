@@ -21,7 +21,7 @@
     },
     {
       "id": "Battle",
-      "behavior": "OniTaiji.Ninja_Battle",
+      "behavior": "ToyKit.Preset.AdaptiveMelee",
       "implementation": "Lua",
       "parameterSchema": "ToyKit.Battle",
       "parameters": {

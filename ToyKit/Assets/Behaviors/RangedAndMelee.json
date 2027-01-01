@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "native": true,
+  "id": "ToyKit.Preset.RangedAndMelee",
+  "displayName": "遠距離と近接攻撃",
+  "category": "Combat",
+  "tags": [
+    "Melee",
+    "Projectile",
+    "Flight",
+    "Chase"
+  ],
+  "requirements": "Enemy・Companion 用。近接攻撃と投射物攻撃を設定します。",
+  "description": "射程内で投射物を発射し、接近されると近接攻撃を使います。飛行射撃にも対応します。",
+  "requiredActions": [
+    "ToyKit.Chase",
+    "ToyKit.Melee",
+    "ToyKit.Observe",
+    "ToyKit.Retreat",
+    "ToyKit.Strafe",
+    "ToyKit.AdjustDistance",
+    "ToyKit.ProjectileAttack",
+    "ToyKit.BeginAim",
+    "ToyKit.EndAim",
+    "ToyKit.Aim",
+    "ToyKit.SeekShotPath",
+    "ToyKit.WaitForShot"
+  ],
+  "defaults": {
+    "attackRange": 4,
+    "attackCooldownSec": 1,
+    "strafeSec": 0.5,
+    "keepRange": 0,
+    "shotNear": 6,
+    "shotFar": 12,
+    "adjustSec": 1.2,
+    "moveSpeed": 8,
+    "retreatSpeed": 6,
+    "retreatSec": 0.8
+  },
+  "fields": {
+    "attackRange": {
+      "label": "近接距離",
+      "unit": "m",
+      "min": 0.1,
+      "max": 20,
+      "step": 0.05
+    },
+    "attackCooldownSec": {
+      "label": "攻撃間隔",
+      "unit": "s",
+      "min": 0,
+      "max": 10,
+      "step": 0.05
+    },
+    "strafeSec": {
+      "label": "回り込み時間",
+      "unit": "s",
+      "min": 0,
+      "max": 10,
+      "step": 0.05
+    },
+    "keepRange": {
+      "label": "射程を維持する",
+      "unit": "",
+      "min": 0,
+      "max": 1,
+      "step": 1
+    },
+    "shotNear": {
+      "label": "射撃の最短距離",
+      "unit": "m",
+      "min": 0,
+      "max": 100,
+      "step": 0.05
+    },
+    "shotFar": {
+      "label": "射撃の最長距離",
+      "unit": "m",
+      "min": 0.1,
+      "max": 100,
+      "step": 0.05
+    },
+    "adjustSec": {
+      "label": "空中の距離調整時間",
+      "unit": "s",
+      "min": 0,
+      "max": 10,
+      "step": 0.05
+    },
+    "moveSpeed": {
+      "label": "接近速度",
+      "unit": "m/s",
+      "min": 0.1,
+      "max": 20,
+      "step": 0.05
+    },
+    "retreatSpeed": {
+      "label": "後退速度",
+      "unit": "m/s",
+      "min": 0.1,
+      "max": 20,
+      "step": 0.05
+    },
+    "retreatSec": {
+      "label": "後退時間",
+      "unit": "s",
+      "min": 0,
+      "max": 10,
+      "step": 0.05
+    }
+  }
+}

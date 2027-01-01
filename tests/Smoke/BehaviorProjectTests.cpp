@@ -111,7 +111,22 @@ ctx -- receiver
             CHECK(std::ranges::is_permutation(usage.ids, spec.requiredActions));
         }
     }
-    CHECK(owned.size() == 17);
+    CHECK(owned.size() == 8);
+    for (const auto* id : {"Master", "Grandfather", "Grandmother", "Noriko"})
+    {
+        const auto& dialogue = oni.definitions.at(id).states.at(1);
+        CHECK(dialogue.behavior == "ToyKit.Preset.Dialogue");
+        CHECK(dialogue.parameters.at("playTalkMotion") == (std::string_view(id) == "Noriko" ? 0 : 1));
+    }
+    for (const auto* id : {"Orc", "Ninja", "Dino", "Bunny", "Cactoro", "GroveSpirit", "FrostOni",
+                           "ShadowOni", "ShadowBeast", "SnowApe", "PassOni", "MasterBoss", "Calamity", "MagakageClone"})
+    {
+        const auto& states = oni.definitions.at(id).states;
+        CHECK(std::ranges::any_of(states, [](const auto& row)
+        {
+            return row.behavior == "ToyKit.Preset.AdaptiveMelee" && row.parameterSchema == "ToyKit.Battle";
+        }));
+    }
     const auto& cactus = oni.definitions.at("Cactoro");
     CHECK(cactus.transitions.back().IsEvent() && cactus.transitions.back().name == "Cactoro.Arrived");
     for (const auto* id : {"Dino", "Orc", "Bunny"})
@@ -124,13 +139,43 @@ ctx -- receiver
         }
         CHECK(states.front().behavior == "ToyKit.Preset.Idle");
     }
+    for (const std::string id : {"Inumaru", "InumaruCompanion", "Hisui", "HisuiCompanion"})
+    {
+        const auto& actor = oni.characters.at(id);
+        const auto resolver = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), actor);
+        const auto& registry = resolver.registry;
+        auto graph = oni.definitions.at(id);
+        auto& battle = graph.states.at(1);
+        const bool dog = id.starts_with("Inumaru");
+        CHECK(battle.behavior == (dog ? "ToyKit.Preset.RushAndMelee" : "ToyKit.Preset.RangedAndMelee"));
+        const auto args = registry.ResolveParameters(battle);
+        CHECK(args.at(dog ? "combo" : "keepRange") == (dog != id.ends_with("Companion") ? 1 : 0));
+        if (id == "HisuiCompanion")
+        {
+            auto& follow = graph.states.front();
+            CHECK(follow.behavior == "ToyKit.Preset.AerialFollow" && follow.parameterSchema == follow.behavior);
+            CHECK(registry.CompanionDistances(graph).maxLeaderDistance == 10);
+            CHECK(registry.ResolveParameters(follow).at("followSpeed") == 14);
+            CHECK(registry.behaviors.at(follow.behavior).ParameterIssue({{"stopDistance", 5}}));
+            follow.implementation = "C++";
+        }
+        battle.implementation = "C++";
+        ValidateCharacterGraph(registry, actor, graph);
+        CHECK(ResolveBehavior(resolver, battle, id)->PrepareEnter().empty());
+        const auto& spec = registry.behaviors.at(battle.behavior);
+        CHECK(spec.ParameterIssue({{dog ? "combo" : "keepRange", .5f}}));
+        if (!dog)
+        {
+            CHECK(spec.ParameterIssue({{"shotNear", 12}, {"shotFar", 10}}));
+        }
+    }
     const auto& ninja = oni.characters.at("Ninja");
     auto kitResolver = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), ninja);
     auto& kit = kitResolver.registry;
     {
         const auto follow = kitResolver.ResolveScript(kit.behaviors.at("ToyKit.Preset.FollowLeader"));
         const auto utilities = follow.modules->sources.at("ToyKit.Utilities.Distance").source;
-        const auto other = kitResolver.ResolveScript(kit.behaviors.at("OniTaiji.Ninja_Battle"));
+        const auto other = kitResolver.ResolveScript(kit.behaviors.at("ToyKit.Preset.AdaptiveMelee"));
         CHECK(other.modules->sources.at("ToyKit.Utilities.Distance").source == utilities);
     }
     {
@@ -154,7 +199,7 @@ ctx -- receiver
         CHECK(npc.behaviors.at("ToyKit.Preset.Chase").ParameterIssue({{"loseDistance", 4}}));
         CHECK(npc.behaviors.at("ToyKit.Preset.Guard").ParameterIssue({{"guardRadius", 2}}));
         CHECK(npc.behaviors.at("ToyKit.Preset.TimedFlee").ParameterIssue({{"fleeDurationMin", 3}}));
-        for (const auto* name : {"Chase", "Guard", "TimedFlee", "Follow", "WatchTarget", "Flee", "Shy", "Curious", "KeepDistance",
+        for (const auto* name : {"Dialogue", "Chase", "Guard", "TimedFlee", "Follow", "WatchTarget", "Flee", "Shy", "Curious", "KeepDistance",
                                  "Timid", "Friendly", "Lazy", "Territorial", "Playful"})
         {
             const auto id = std::string("ToyKit.Preset.") + name;
@@ -173,7 +218,7 @@ ctx -- receiver
         const auto& orc = oni.characters.at("Orc");
         const auto enemyResolver = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), orc);
         auto& enemy = enemyResolver.registry;
-        for (const auto* name : {"AggressiveMelee", "DefensiveMelee", "HitAndRun",
+        for (const auto* name : {"AdaptiveMelee", "AggressiveMelee", "DefensiveMelee", "HitAndRun",
                                  "StrafeAndAttack", "Coward", "Berserker"})
         {
             const auto id = std::string("ToyKit.Preset.") + name;
@@ -420,7 +465,7 @@ ctx -- receiver
         CHECK(!second.behaviors.at("StarRelay.Courier").script.empty());
         auto other = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), ninja, cache).registry;
         CHECK(!other.behaviors.contains("StarRelay.Patrol"));
-        CHECK(other.behaviors.contains("OniTaiji.Ninja_Battle"));
+        CHECK(other.behaviors.contains("OniTaiji.Bunny_Roam"));
 
         const auto file = project.game / "KitGear/StateGraphs/TestGreeting.json";
         const auto api = project.game / "KitGear/Generated/CharacterAPI.json";
@@ -865,7 +910,18 @@ ctx -- receiver
         CHECK(check.definitions.at(fresh.id).initial == "Patrol");
         auto orc = check.characters.at("Orc");
         auto guard = check.definitions.at("Orc");
-        const auto dino = check.definitions.at("Dino");
+        auto dino = check.definitions.at("Dino");
+        // 一時プロジェクト内でのみ編集用の共有 Lua を作成する。
+        const auto scripts = temp.game / "KitGear/Scripts/Behaviors";
+        rt::BehaviorDeclaration sharedBattle;
+        sharedBattle.id = "Trial.SharedBattle";
+        sharedBattle.spec.requiredActions = {"ToyKit.Chase"};
+        std::ofstream(scripts / "SharedBattle.json") << rt::BehaviorDeclarationJson(sharedBattle);
+        std::ofstream(scripts / "SharedBattle.lua")
+            << R"(return {onTick = function(self, ctx) ctx:request("ToyKit.Chase") end})";
+        guard.states.at(1).behavior = dino.states.at(1).behavior = sharedBattle.id;
+        rt::WriteDefinition(temp.Paths(), guard, &check.definitions.at("Orc"));
+        rt::WriteDefinition(temp.Paths(), dino, &check.definitions.at("Dino"));
         const auto resolver = rt::CharacterResolver::ForProject(game_entry::ProjectData(temp.game), orc);
         auto& registry = resolver.registry;
         BehaviorDraft edits;
@@ -886,7 +942,6 @@ ctx -- receiver
         CHECK(check.issues.empty() && check.characters.at("Dino").stateGraph == "Dino");
         CHECK(check.characters.at("Orc").stateGraph == "Orc");
         CHECK(check.definitions.at("Dino") == dino);
-        CHECK(ReadScript(game_entry::ProjectData(temp.game), "Dino_Battle.lua") == text);
         // 他の敵も使う元の Lua は残し、編集した Orc だけを複製先に向ける。
         CHECK(ReadScript(game_entry::ProjectData(temp.game), spec.script) == text);
         const auto edited = check.definitions.at("Orc").states.at(1).behavior;
@@ -905,7 +960,7 @@ ctx -- receiver
         check.Refresh(temp.Paths(), temp.CurrentEvents());
         CHECK(check.issues.empty() && check.characters.at("Orc").stateGraph != "Dino");
         CHECK(check.definitions.at("Dino") == dino);
-        CHECK(ReadScript(game_entry::ProjectData(temp.game), "Dino_Battle.lua") == text);
+        CHECK(ReadScript(game_entry::ProjectData(temp.game), spec.script) == text);
         auto isolated = check.definitions.at(orc.stateGraph).states[1].behavior;
         auto isolatedRegistry = rt::CharacterResolver::ForProject(game_entry::ProjectData(temp.game), orc).registry;
         CHECK(ReadScript(game_entry::ProjectData(temp.game), isolatedRegistry.behaviors.at(isolated).script).ends_with("-- private battle"));

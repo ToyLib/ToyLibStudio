@@ -1,3 +1,4 @@
+#include "FlightPhase.h"
 #include "PresetBehaviors.h"
 #include "KitEvent/StandardEvents.h"
 #include <cmath>
@@ -524,6 +525,556 @@ struct TimedFlee : Preset<TimedFlee>
 };
 
 // 攻撃中は同じハンドルを監視し、完了とキャンセルを区別する。
+struct AerialFollow : Preset<AerialFollow>
+{
+    void Tick(Context& c, float dt) override
+    {
+        const auto distance = c.Trait("leaderDistance").value_or(-1.f);
+        const auto flight = static_cast<FlightPhase>(c.Trait("flight").value());
+        const bool downhill = c.Trait("leaderGroundDrop") > c.Param("dropHeight");
+        const float stop = downhill ? std::min(c.Param("stopDistance"), .5f) : c.Param("stopDistance");
+        mMoving = distance > (downhill || mMoving ? stop : c.Param("followDistance"));
+        if (flight == FlightPhase::AtAltitude)
+        {
+            if (mMoving)
+            {
+                StopHover(c);
+                if (!mSliding || c.Trait("travelXZ") >= dt || distance < mClosest - .2f)
+                {
+                    mClosest = distance;
+                    mBlocked = 0;
+                }
+                else
+                {
+                    mBlocked += dt;
+                }
+                if (mBlocked >= c.Param("blockedSec"))
+                {
+                    c.Request("ToyKit.Land");
+                }
+                else
+                {
+                    c.Request("ToyKit.FollowLeader", nullptr, {.stopDistance = stop});
+                    mSliding = true;
+                }
+                return;
+            }
+            mSliding = false;
+            mRest += dt;
+            if (distance < 0 || mRest >= c.Param("hoverSec"))
+            {
+                StopHover(c);
+                mFlying = false;
+                c.Request("ToyKit.Land");
+            }
+            else if (!mHover)
+            {
+                const auto result = c.Request("ToyKit.PlayMotion", MotionRequest{.name = "hover", .loop = true});
+                if (result.result == ActionResult::Started)
+                {
+                    mHover = result.handle;
+                }
+            }
+            return;
+        }
+        if (flight != FlightPhase::Grounded)
+        {
+            return;
+        }
+        if (mFlying)
+        {
+            StopHover(c);
+            mFlying = false;
+            mWalk = c.Param("walkSec");
+        }
+        mWalk = std::max(0.f, mWalk - dt);
+        if (!mMoving)
+        {
+            c.Request("ToyKit.Idle");
+        }
+        else if (!mWalk && c.Request("ToyKit.TakeOff").result == ActionResult::Started)
+        {
+            mFlying = true;
+            mSliding = false;
+            mBlocked = 0;
+        }
+        else
+        {
+            c.Request("ToyKit.FollowLeader", nullptr, {.stopDistance = stop});
+        }
+    }
+
+private:
+    void StopHover(Context& c)
+    {
+        if (mHover)
+        {
+            c.Cancel(mHover);
+            mHover = 0;
+        }
+        mRest = 0;
+    }
+
+    bool mMoving{}, mFlying{}, mSliding{};
+    float mClosest{}, mBlocked{}, mRest{}, mWalk{};
+    ActionHandle mHover{};
+};
+
+struct RushAndMelee : Preset<RushAndMelee>
+{
+    void Enter(Context& c)
+    {
+        mCombo = c.Param("combo") == 1;
+        mSide = mCombo ? Side() : 1.f;
+    }
+
+    void Tick(Context& c, float dt) override
+    {
+        const auto distance = c.Distance();
+        if (!distance && mCombo)
+        {
+            return;
+        }
+        mRushCooldown -= dt;
+        if (mAction)
+        {
+            const auto status = c.Status(mAction).status;
+            if (status == ActionStatus::Running || (!mCombo && status == ActionStatus::Suspended))
+            {
+                return;
+            }
+            mAction = 0;
+            mCooldown = c.Param("attackCooldownSec");
+            if (mRushing)
+            {
+                mCooldown = mCombo ? mCooldown * c.Param("comboFactor") : c.Param("rushRecovery");
+            }
+            else if (mCombo)
+            {
+                AfterMelee(c, status, *distance);
+            }
+        }
+        if (!distance)
+        {
+            return;
+        }
+        mCooldown -= dt;
+        if (mWait > 0)
+        {
+            mWait -= dt;
+            if (mResting)
+            {
+                c.Request("ToyKit.Observe");
+            }
+            else
+            {
+                c.Request("ToyKit.Strafe", nullptr, {.x = mSide});
+            }
+            return;
+        }
+        if (!mCombo && mCooldown > 0)
+        {
+            c.Request("ToyKit.Observe");
+            return;
+        }
+        const float reach = mCombo ? c.Trait("meleeReach").value() : c.Param("attackRange");
+        if (!mCombo || (mRushCooldown <= 0 && *distance >= c.Param("rushDistance") && *distance > reach))
+        {
+            if (Start(c, true))
+            {
+                mRushCooldown = c.Param("rushInterval");
+                mHits = 0;
+                return;
+            }
+        }
+        if (mCombo)
+        {
+            c.Request("ToyKit.Chase");
+        }
+        if (mCooldown <= 0 && *distance <= reach && Start(c, false))
+        {
+            return;
+        }
+        if (!mCombo)
+        {
+            c.Request("ToyKit.Chase");
+        }
+    }
+
+private:
+    bool Start(Context& c, bool rushing)
+    {
+        const auto result = c.Request(rushing ? "ToyKit.Rush" : "ToyKit.Melee");
+        if (result.result != ActionResult::Started)
+        {
+            return false;
+        }
+        mAction = result.handle;
+        mRushing = rushing;
+        return true;
+    }
+
+    void AfterMelee(Context& c, ActionStatus status, float distance)
+    {
+        if (status != ActionStatus::Completed || distance > 2 * c.Param("attackRange"))
+        {
+            mHits = 0;
+            return;
+        }
+        const bool low = c.Trait("healthRatio").value_or(1.f) <= c.Param("lowHpRatio");
+        if (++mHits < (low ? 3 : 2))
+        {
+            mCooldown *= c.Param("comboFactor");
+            return;
+        }
+        mHits = 0;
+        mResting = low;
+        mWait = c.Param(low ? "observeSec" : "strafeSec");
+        mSide = -mSide;
+    }
+
+    ActionHandle mAction{};
+    bool mCombo{}, mRushing{}, mResting{};
+    int mHits{};
+    float mCooldown{}, mRushCooldown{}, mWait{}, mSide{};
+};
+
+struct RangedAndMelee : Preset<RangedAndMelee>
+{
+    void Tick(Context& c, float dt) override
+    {
+        const bool keep = c.Param("keepRange") == 1;
+        const bool air = c.Trait("airborneAttack") == 1;
+        const auto phase = air ? static_cast<FlightPhase>(c.Trait("flight").value()) : FlightPhase::Grounded;
+        const auto distance = c.Distance();
+        const float near = c.Param("shotNear");
+        const float far = c.Param("shotFar");
+        if (mAction)
+        {
+            const auto status = c.Status(mAction).status;
+            if (status == ActionStatus::Running || status == ActionStatus::Suspended)
+            {
+                return;
+            }
+            mAction = 0;
+            if (mAiming)
+            {
+                c.Request("ToyKit.EndAim");
+                mAiming = false;
+                return;
+            }
+            if (keep)
+            {
+                mSide = -mSide;
+            }
+            else
+            {
+                mWait = c.Param("attackCooldownSec");
+                mRetreat = c.Param("retreatSec");
+            }
+        }
+        if (phase == FlightPhase::AtAltitude)
+        {
+            if (!mAiming)
+            {
+                mAiming = true;
+                mAdjust = c.Param("adjustSec");
+            }
+            if (!distance || (!keep && *distance <= c.Param("attackRange")))
+            {
+                c.Request("ToyKit.EndAim");
+            }
+            else if (keep && (*distance < near || *distance > far))
+            {
+                if (mAdjust <= 0)
+                {
+                    c.Request("ToyKit.EndAim");
+                    return;
+                }
+                mAdjust -= dt;
+                Adjust(c, (near + far) / 2, c.Param(*distance < near ? "retreatSpeed" : "moveSpeed"));
+            }
+            else if (!keep || c.Request("ToyKit.WaitForShot").result != ActionResult::Started)
+            {
+                Fire(c, dt, air);
+            }
+            return;
+        }
+        if (phase != FlightPhase::Grounded)
+        {
+            return;
+        }
+        if (!air && mAiming)
+        {
+            if (distance)
+            {
+                Fire(c, dt, air);
+            }
+            else
+            {
+                c.Request("ToyKit.EndAim");
+                mAiming = false;
+            }
+            return;
+        }
+        if (mAiming && keep)
+        {
+            mWait = .5f;
+        }
+        mAiming = false;
+        if (!distance)
+        {
+            return;
+        }
+        mWait = std::max(0.f, mWait - dt);
+        if (keep)
+        {
+            if (*distance < near)
+            {
+                BackAway(c, *distance);
+                return;
+            }
+            mLast.reset();
+            mSlash = false;
+        }
+        else
+        {
+            if (c.Request("ToyKit.WaitForShot").result == ActionResult::Started)
+            {
+                return;
+            }
+            if (mRetreat > 0 && *distance < near && (!mLast || *distance > *mLast + .001f))
+            {
+                mRetreat -= dt;
+                mLast = *distance;
+                c.Request("ToyKit.Retreat");
+                return;
+            }
+            mRetreat = 0;
+            mLast.reset();
+            if (mWait > 0)
+            {
+                c.Request("ToyKit.Observe");
+                return;
+            }
+        }
+        if (*distance >= near && *distance <= far)
+        {
+            if (mWait > 0)
+            {
+                c.Request("ToyKit.Strafe", nullptr, {.x = mSide});
+            }
+            else if (c.Request("ToyKit.BeginAim").result == ActionResult::Started)
+            {
+                mAiming = true;
+                mRetry = false;
+                mShift = mAdjust = 0;
+                mSide = -mSide;
+                if (!air)
+                {
+                    Fire(c, dt, air);
+                }
+            }
+            else
+            {
+                c.Request(keep ? "ToyKit.Observe" : "ToyKit.Chase");
+            }
+        }
+        else if (*distance <= c.Param("attackRange") && *distance <= c.Trait("meleeReach").value())
+        {
+            Start(c, "ToyKit.Melee");
+        }
+        else
+        {
+            c.Request("ToyKit.Chase");
+        }
+    }
+
+private:
+    bool Start(Context& c, const char* id)
+    {
+        const auto result = c.Request(id);
+        if (result.result != ActionResult::Started)
+        {
+            return false;
+        }
+        mAction = result.handle;
+        return true;
+    }
+
+    void BackAway(Context& c, float distance)
+    {
+        if (!mSlash && distance <= c.Param("attackRange") && Start(c, "ToyKit.Melee"))
+        {
+            mSlash = true;
+        }
+        else if (mLast && distance <= *mLast + .001f)
+        {
+            c.Request("ToyKit.Strafe", nullptr, {.x = mSide});
+            mLast.reset();
+        }
+        else
+        {
+            c.Request("ToyKit.Retreat");
+            mLast = distance;
+        }
+    }
+
+    void Fire(Context& c, float dt, bool air)
+    {
+        if (mShift > 0)
+        {
+            mShift -= dt;
+            c.Request("ToyKit.SeekShotPath", nullptr, {.x = mSide});
+            return;
+        }
+        c.Request("ToyKit.Aim");
+        if (Start(c, "ToyKit.ProjectileAttack"))
+        {
+            return;
+        }
+        if (!mRetry && c.Request("ToyKit.SeekShotPath", nullptr, {.x = mSide}).result == ActionResult::Started)
+        {
+            mRetry = true;
+            mShift = c.Param("strafeSec") - dt;
+        }
+        else
+        {
+            c.Request("ToyKit.EndAim");
+            mAiming = air;
+        }
+    }
+
+    ActionHandle mAction{};
+    std::optional<float> mLast{};
+    bool mAiming{}, mSlash{}, mRetry{};
+    float mSide{1.f}, mWait{}, mRetreat{}, mShift{}, mAdjust{};
+};
+
+struct Dialogue : Behavior
+{
+    void Lifecycle(Context& c, Phase phase) override
+    {
+        if (phase == Phase::Enter)
+        {
+            Watch(c);
+            if (c.Param("playTalkMotion") != 0)
+            {
+                const auto result = c.Request("ToyKit.PlayMotion", MotionRequest{"talk"});
+                if (result.result == ActionResult::Started)
+                {
+                    mTalk = result.handle;
+                }
+            }
+        }
+        else if (phase == Phase::Exit && mTalk)
+        {
+            c.Cancel(mTalk);
+            mTalk = 0;
+        }
+    }
+
+private:
+    ActionHandle mTalk{};
+};
+
+struct AdaptiveMelee : Preset<AdaptiveMelee>
+{
+    void Tick(Context& c, float dt) override
+    {
+        const auto distance = c.Distance();
+        if (!distance)
+        {
+            return;
+        }
+        mElapsed += dt;
+        UpdateMode(c, *distance);
+
+        // 切り替えたフレームから次の動作を要求する。
+        switch (mMode)
+        {
+        case Mode::Chase:
+            c.Request("ToyKit.Chase");
+            if (mElapsed >= c.Param("attackCooldownSec") && *distance <= c.Trait("meleeReach").value())
+            {
+                const auto result = c.Request("ToyKit.Melee");
+                if (result.result == ActionResult::Started)
+                {
+                    mAttack = result.handle;
+                    mMode = Mode::Attack;
+                }
+            }
+            break;
+        case Mode::Attack:
+            break;
+        case Mode::Retreat:
+            c.Request("ToyKit.Retreat");
+            break;
+        case Mode::Observe:
+            c.Request("ToyKit.Observe");
+            break;
+        case Mode::Strafe:
+            c.Request("ToyKit.Strafe", nullptr, {.x = mSide});
+            break;
+        }
+    }
+
+private:
+    enum class Mode
+    {
+        Chase, Attack, Retreat, Observe, Strafe
+    };
+
+    void Start(Mode mode)
+    {
+        mMode = mode;
+        mElapsed = 0;
+        if (mode == Mode::Strafe)
+        {
+            mSide = Side();
+        }
+    }
+
+    void UpdateMode(Context& c, float distance)
+    {
+        if (mMode == Mode::Attack)
+        {
+            const auto status = c.Status(mAttack).status;
+            if (status == ActionStatus::Running)
+            {
+                return;
+            }
+            mAttack = 0;
+            if (status != ActionStatus::Completed || distance > 2 * c.Param("attackRange"))
+            {
+                Start(Mode::Chase);
+                return;
+            }
+            const auto hp = c.Trait("healthRatio");
+            const bool low = hp && *hp <= c.Param("lowHpRatio");
+            const float chance = c.Param(low ? "lowHpRetreatChance" : "retreatChance");
+            Start(Random(0, 1) < chance ? Mode::Retreat : Mode::Strafe);
+        }
+        else if (mMode == Mode::Retreat && mElapsed >= c.Param("retreatSec"))
+        {
+            Start(Mode::Observe);
+        }
+        else if (mMode == Mode::Observe && mElapsed >= c.Param("observeSec"))
+        {
+            Start(Random(0, 1) < c.Param("strafeAfterObserveChance") ? Mode::Strafe : Mode::Chase);
+        }
+        else if (mMode == Mode::Strafe && mElapsed >= c.Param("strafeSec"))
+        {
+            Start(Mode::Chase);
+        }
+    }
+
+    Mode mMode{Mode::Chase};
+    ActionHandle mAttack{};
+    float mElapsed{};
+    float mSide{};
+};
+
 enum class Tactic { Aggressive, Coward, Berserker, Defensive, HitAndRun, Strafe };
 
 template<Tactic style>
@@ -635,12 +1186,15 @@ std::unique_ptr<Behavior> Make(const character::BehaviorArgs&) { return std::mak
 PresetFactory NativePreset(const std::string& id)
 {
     static const std::map<std::string, PresetFactory> factories{
+        {"ToyKit.Preset.AdaptiveMelee", Make<AdaptiveMelee>},
+        {"ToyKit.Preset.AerialFollow", Make<AerialFollow>},
         {"ToyKit.Preset.AggressiveMelee", Make<Combat<Tactic::Aggressive>>},
         {"ToyKit.Preset.Berserker", Make<Combat<Tactic::Berserker>>},
         {"ToyKit.Preset.Chase", Make<Chase>},
         {"ToyKit.Preset.Coward", Make<Combat<Tactic::Coward>>},
         {"ToyKit.Preset.Curious", Make<Approach<false>>},
         {"ToyKit.Preset.DefensiveMelee", Make<Combat<Tactic::Defensive>>},
+        {"ToyKit.Preset.Dialogue", Make<Dialogue>},
         {"ToyKit.Preset.Flee", Make<Flee>},
         {"ToyKit.Preset.Follow", Make<Follow>},
         {"ToyKit.Preset.FollowLeader", Make<FollowLeader>},
@@ -652,7 +1206,9 @@ PresetFactory NativePreset(const std::string& id)
         {"ToyKit.Preset.Lazy", Make<Lazy>},
         {"ToyKit.Preset.Patrol", Make<Patrol>},
         {"ToyKit.Preset.Playful", Make<Playful>},
+        {"ToyKit.Preset.RangedAndMelee", Make<RangedAndMelee>},
         {"ToyKit.Preset.ReturnHome", Make<ReturnHome>},
+        {"ToyKit.Preset.RushAndMelee", Make<RushAndMelee>},
         {"ToyKit.Preset.Shy", Make<Shy>},
         {"ToyKit.Preset.StrafeAndAttack", Make<Combat<Tactic::Strafe>>},
         {"ToyKit.Preset.Territorial", Make<Territorial>},

@@ -1358,6 +1358,10 @@ struct Workspace final : studio::assets::Editor
                 parameters::Knockback(character.combat->knockback);
                 parameters::Integers(Label("Hit parameters"), character.combat->hitParameters, hitParameterName);
             }
+            if (character.role == CharacterRole::Enemy || character.role == CharacterRole::Companion)
+            {
+                parameters::CombatActions(character, project.Paths());
+            }
             ImGui::TextWrapped("%s", Tr("Tune targeting and behavior in Behavior Designer under Agent and State parameters."));
             const auto registry = rt::CharacterResolver::ForProject(project.Paths(), character).registry;
             if (IsPlayer() && (registry.skillProjectiles.has_value() || !character.actions.empty() || !character.resources.empty()))

@@ -173,7 +173,8 @@ public:
                 const auto& schema = registry.StateParameters(row);
                 if (registry.StandardSchemas().contains(schema.parameterSchema) ||
                     schema.parameterSchema == "ToyKit.Preset.TimedFlee" ||
-                    schema.parameterSchema == "ToyKit.Preset.FollowLeader")
+                    schema.parameterSchema == "ToyKit.Preset.FollowLeader" ||
+                    schema.parameterSchema == "ToyKit.Preset.AerialFollow")
                 {
                     trial.parameterSchema = schema.parameterSchema;
                     trial.parameters = schema.Resolve(row.parameters);

@@ -10,7 +10,7 @@
     },
     {
       "id": "Battle",
-      "behavior": "OniTaiji.Dino_Battle",
+      "behavior": "ToyKit.Preset.AdaptiveMelee",
       "implementation": "Lua",
       "parameterSchema": "ToyKit.Battle",
       "parameters": {

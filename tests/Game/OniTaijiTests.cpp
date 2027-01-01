@@ -146,15 +146,26 @@ void RunOniTaijiTests()
         using Role = decltype(actor.role);
         CHECK(actor.id == id && actor.stateGraph == id);
         CHECK(actor.flight.has_value() == (id == "Hisui" || id == "HisuiCompanion"));
+        const auto saved = toy::kit::character::ParseCharacter(toy::kit::character::CharacterJson(actor));
+        CHECK(saved.rush == actor.rush && saved.projectileAttack == actor.projectileAttack);
+        CHECK(actor.rush.has_value() == id.starts_with("Inumaru"));
+        CHECK(actor.projectileAttack.has_value() == id.starts_with("Hisui"));
+        if (actor.rush)
+        {
+            CHECK(actor.rush->tracking == (id == "Inumaru"));
+            CHECK(actor.rush->knockback.enabled == (id == "Inumaru"));
+        }
         if (actor.flight)
         {
             const auto model = assets.GetMesh(toy::Mount::Assets, "Hisui/Hisui.gltf");
             CHECK(model && actor.motions.chase == 1);
             using namespace toy::kit::character;
-            CHECK(ParseCharacter(CharacterJson(actor)).flight == actor.flight);
+            CHECK(saved.flight == actor.flight);
+            CHECK(actor.projectileAttack->count == 3 && actor.projectileAttack->airborne);
+            CHECK(actor.projectileAttack->lockDirection == (id == "Hisui"));
             CHECK(actor.invulnerableDuringAttack == (id == "Hisui"));
             const auto& clips = model->GetAnimationClips();
-            CHECK(clips.at(3).mName == "Hover" && clips.at(7).mName == "FeatherVolley");
+            CHECK(clips.at(3).mName == "Hover" && clips.at(actor.motions.custom.at("projectileAttack")).mName == "FeatherVolley");
             CHECK(clips.at(actor.motions.custom.at("takeOff")).mName == "TakeOffInPlace");
             CHECK(clips.at(actor.motions.custom.at("hover")).mName == "HoverInPlace");
             CHECK(clips.at(actor.motions.custom.at("glide")).mName == "GlideInPlace");

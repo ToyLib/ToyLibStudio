@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "native": true,
+  "id": "ToyKit.Preset.AdaptiveMelee",
+  "displayName": "状況に応じた近接攻撃",
+  "category": "Combat",
+  "tags": [
+    "Melee",
+    "Chase",
+    "Circle",
+    "Health",
+    "Random"
+  ],
+  "requirements": "Enemy・Companion 用。近接攻撃の設定と対象が必要です。",
+  "description": "攻撃後に残り HP に応じた確率で後退して観察するか、左右に回り込みます。",
+  "requiredActions": [
+    "ToyKit.Chase",
+    "ToyKit.Melee",
+    "ToyKit.Retreat",
+    "ToyKit.Observe",
+    "ToyKit.Strafe"
+  ],
+  "defaults": {
+    "attackCooldownSec": 1,
+    "attackRange": 4,
+    "lowHpRatio": 0.4,
+    "retreatChance": 0.55,
+    "lowHpRetreatChance": 0.9,
+    "retreatSec": 1.5,
+    "observeSec": 1,
+    "strafeAfterObserveChance": 0.6,
+    "strafeSec": 0.8
+  },
+  "fields": {
+    "attackCooldownSec": {
+      "label": "追跡開始から攻撃まで",
+      "unit": "s",
+      "min": 0,
+      "max": 10,
+      "step": 0.1
+    },
+    "attackRange": {
+      "label": "攻撃距離",
+      "unit": "m",
+      "min": 0.1,
+      "max": 20,
+      "step": 0.1
+    },
+    "lowHpRatio": {
+      "label": "低 HP の閾値",
+      "unit": "",
+      "min": 0,
+      "max": 1,
+      "step": 0.05
+    },
+    "retreatChance": {
+      "label": "後退確率",
+      "unit": "",
+      "min": 0,
+      "max": 1,
+      "step": 0.05
+    },
+    "lowHpRetreatChance": {
+      "label": "低 HP 時の後退確率",
+      "unit": "",
+      "min": 0,
+      "max": 1,
+      "step": 0.05
+    },
+    "retreatSec": {
+      "label": "後退時間",
+      "unit": "s",
+      "min": 0,
+      "max": 10,
+      "step": 0.1
+    },
+    "observeSec": {
+      "label": "観察時間",
+      "unit": "s",
+      "min": 0,
+      "max": 10,
+      "step": 0.1
+    },
+    "strafeAfterObserveChance": {
+      "label": "観察後の回り込み確率",
+      "unit": "",
+      "min": 0,
+      "max": 1,
+      "step": 0.05
+    },
+    "strafeSec": {
+      "label": "回り込み時間",
+      "unit": "s",
+      "min": 0,
+      "max": 10,
+      "step": 0.1
+    }
+  }
+}

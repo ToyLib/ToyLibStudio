@@ -45,6 +45,14 @@ void RegisterCombatActions(CharacterRegistry& registry, const CharacterDesc& dat
     {
         registry.RegisterAction(MakeFollowLeaderAction(data));
     }
+    if (data.rush)
+    {
+        RegisterRush(registry, *data.rush, data.motions.chase);
+    }
+    if (data.projectileAttack)
+    {
+        RegisterProjectileAttack(registry, *data.projectileAttack);
+    }
     if (data.flight)
     {
         const auto settings = *data.flight;
@@ -97,6 +105,10 @@ void RegisterCombatActions(CharacterRegistry& registry, const CharacterDesc& dat
     registry.RegisterAction(MakeObserveAction(data));
     registry.RegisterAction(MakeReturnHomeAction(data));
     registry.RegisterAction(MakeMeleeAction(data));
+    if (data.projectileAttack)
+    {
+        RegisterAimActions(registry, *data.projectileAttack);
+    }
 }
 
 // Lua からの依存を検証する前に公開する。実行インスタンスは個体の生成時に結び付ける。

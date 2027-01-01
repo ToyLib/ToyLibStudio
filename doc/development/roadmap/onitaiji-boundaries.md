@@ -31,13 +31,13 @@
 
 ### 2. 犬丸の固有技の対象を限定する（Game、既存APIを再利用）
 
-[InumaruRush](../../../Game/OniTaiji/src/InumaruRush.h) の味方版は定義IDとロールを確認するが、敵版は全個体のバインドで生成関数を設定する。実際に使う技はグラフの宣言で絞られるため、現在ほかのキャラクターが突進しているという意味ではない。誤ったグラフを割り当てた場合も検出できるよう、敵版を Inumaru と Enemy の組に限定する。
+[Rush](../../../ToyKit/src/KitCharacter/Actions/RushAction.cpp) は敵・仲間のキャラクター定義に `rush` がある場合に登録する。犬丸の敵版は追尾し、仲間版は初期方向に直進する。設定のない個体に突進を要求するグラフを割り当てると検証で検出する。
 
-味方の4秒の待ち時間は [Cooldown](../../../ToyKit/include/KitGameplay/Cooldown.h) を再利用できる。待ち時間のポインタの有無と突進の種類を切り離す。距離4〜9も [Lua](../../../Game/OniTaiji/KitGear/Scripts/Behaviors/InumaruCompanion_Battle.lua) と C++ で重複している。開始可否を一か所で検証し、Lua は失敗時の追跡・近接を選ぶ。誤割当、対象消滅、再集合を挟んだ再使用、敵版だけの吹き飛ばしを検証する。
+味方の4秒の待ち時間は [Cooldown](../../../ToyKit/include/KitGameplay/Cooldown.h) を再利用できる。待ち時間のポインタの有無と突進の種類を切り離す。距離4〜9も [Lua](../../../ToyKit/Assets/Behaviors/RushAndMelee.lua) と C++ で重複している。開始可否を一か所で検証し、Lua は失敗時の追跡・近接を選ぶ。誤割当、対象消滅、再集合を挟んだ再使用、敵版だけの吹き飛ばしを検証する。
 
 ### 3. 飛翔体の管理と射線を共通化する（ToyKit と ToyLib）
 
-[PlayerSkills](../../../ToyKit/include/KitCharacter/Skills/PlayerSkills.h) と [HisuiVolley](../../../Game/OniTaiji/src/HisuiVolley.h) がそれぞれ発射済みの弾を所有し、更新・回収している。[ProjectileGroup](../../../ToyKit/include/KitProjectile/ProjectileGroup.h) は弾の所有権を持たないため、そのままでは代替できない。
+[PlayerSkills](../../../ToyKit/include/KitCharacter/Skills/PlayerSkills.h) と [ProjectileAttack](../../../ToyKit/src/KitCharacter/Actions/ProjectileAttackAction.cpp) がそれぞれ発射済みの弾を所有し、更新・回収している。[ProjectileGroup](../../../ToyKit/include/KitProjectile/ProjectileGroup.h) は弾の所有権を持たないため、そのままでは代替できない。
 
 1. **ToyKit** で [ProjectileShot](../../../ToyKit/src/KitProjectile/ProjectileShot.cpp) の生成後の所有、毎フレーム1回の更新、命中通知、回収を共有する。現状の生成設定はプレイヤー陣営固定。味方の翡翠には正しいが、敵に展開する前に射手の陣営を反映する。既存の差し替え可能な Shot 型、着弾音、弾群の更新順を維持する。
 2. **ToyLib** で線分と地形の交差を照会できるようにする。現在は翡翠が0.2間隔で最高面を採るため、細い尾根や上層の床で誤判定し得る。[物理照会](../../../ToyLib/include/Physics/PhysicsQueries.h) の地形グリッドと既存の三角形交差判定の再利用を検討する。キャラクターの歩行用の傾斜制限は射線に流用しない。
@@ -48,7 +48,7 @@
 
 | 対象 | 推奨する変更 | 共通側へ移す条件 |
 |---|---|---|
-| [BossActions](../../../Game/OniTaiji/src/BossActions.h) と [HisuiVolley](../../../Game/OniTaiji/src/HisuiVolley.h) | モデル取得とモーション名からのクリップ検索をまとめる。対象保持・解除は既存の AttackAction と役割を照合する。跳び込み予告は作品に残す | 他の技でも同じ失敗処理が必要になれば KitCharacter の定義解決へ |
+| [BossActions](../../../Game/OniTaiji/src/BossActions.h) と [ProjectileAttack](../../../ToyKit/src/KitCharacter/Actions/ProjectileAttackAction.cpp) | モデル取得とモーション名からのクリップ検索をまとめる。対象保持・解除は既存の AttackAction と役割を照合する。跳び込み予告は作品に残す | 他の技でも同じ失敗処理が必要になれば KitCharacter の定義解決へ |
 | [FieldScene](../../../Game/OniTaiji/src/Field/FieldScene.cpp) と [OnigashimaScene](../../../Game/OniTaiji/src/Field/OnigashimaScene.h) | ボスの個体識別、別個体からの死亡通知の除外、未出現の監視を小さくまとめる。加入、ゲージ、勝利演出、相打ちの優先順は各シーンで決める | 別作品でも同じ監視が必要になれば KitScene へ。全ボス共通の基底シーンは保留 |
 | FieldScene の道具・魔法 | 個体IDで選択し、実行時に対象と使用可否を再確認する処理を作品内で共有。文言とメニュー構成は維持 | 別作品の選択 UI と共通の操作が確認できた場合のみ KitUI へ |
 | [CollisionRules の既定値](../../../ToyLib/include/Physics/CollisionRules.h) | 陣営別の押し戻し規則は ToyKit 寄りだが現状は差し替え可能。今回の移設は保留 | ToyLib 単体利用者の既定動作を検証し、KitCharacter 用の設定を分ける必要が生じた時点で再検討 |

@@ -114,6 +114,7 @@
       "glide": 16,
       "hover": 15,
       "land": 17,
+      "projectileAttack": 7,
       "takeOff": 14
     },
     "death": 12,
@@ -130,6 +131,22 @@
   "parameters": {
     "despawnOnDeath": 1,
     "maxHp": 160
+  },
+  "projectileAttack": {
+    "projectile": "HisuiBossFeather",
+    "count": 3,
+    "firstShot": 0.38,
+    "interval": 0.12,
+    "height": 1.2,
+    "minDistance": 4,
+    "duration": 1.53,
+    "lockDirection": true,
+    "airborne": true,
+    "sound": {
+      "path": "Definitions/SE/Companion/HisuiFeather.wav",
+      "volume": 0.45
+    },
+    "cooldownSec": 3
   },
   "role": "Enemy",
   "scale": 1.0,

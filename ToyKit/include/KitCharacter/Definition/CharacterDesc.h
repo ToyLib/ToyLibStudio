@@ -188,6 +188,37 @@ struct FlightDesc
     float fallSpeed{5.f};
 };
 
+struct RushDesc
+{
+    bool operator==(const RushDesc&) const = default;
+    float speed{18.f};
+    float duration{.8f};
+    float stopDistance{1.5f};
+    float minDistance{};
+    float maxDistance{}; // 0 なら開始距離の上限なし
+    float cooldownSec{};
+    bool tracking{};
+    bool requireClearPath{true};
+    Knockback knockback{};
+    SkillSound sound{};
+};
+
+struct ProjectileAttackDesc
+{
+    bool operator==(const ProjectileAttackDesc&) const = default;
+    std::string projectile{};
+    int count{1};
+    float firstShot{.38f};
+    float interval{.12f}; // モーションの正規化時間
+    float height{1.2f};
+    float minDistance{};
+    float duration{1.f}; // インスペクター用の目安
+    std::optional<float> cooldownSec{}; // 省略時は State の攻撃間隔
+    bool lockDirection{};
+    bool airborne{};
+    SkillSound sound{};
+};
+
 struct CharacterDesc
 {
     bool operator==(const CharacterDesc&) const = default;
@@ -201,6 +232,8 @@ struct CharacterDesc
     bool invulnerableDuringAttack{};
     bool enableGroundPose{};
     std::optional<FlightDesc> flight;
+    std::optional<RushDesc> rush{};
+    std::optional<ProjectileAttackDesc> projectileAttack{};
     std::string id;
     std::string name;
     float scale{1};

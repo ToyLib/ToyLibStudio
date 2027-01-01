@@ -88,6 +88,11 @@ inline void ChangeRole(CharacterDesc& c, CharacterRole role)
     {
         c.sceneSlots.clear();
     }
+    if (role != CharacterRole::Enemy && role != CharacterRole::Companion)
+    {
+        c.rush.reset();
+        c.projectileAttack.reset();
+    }
     c.role = role;
     if (!c.UsesAgentMovement())
     {

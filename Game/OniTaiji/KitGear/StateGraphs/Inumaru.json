@@ -10,7 +10,7 @@
     },
     {
       "id": "Battle",
-      "behavior": "OniTaiji.Inumaru_Battle",
+      "behavior": "ToyKit.Preset.RushAndMelee",
       "implementation": "Lua",
       "parameterSchema": "ToyKit.Battle",
       "parameters": {
