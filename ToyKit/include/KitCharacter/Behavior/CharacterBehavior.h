@@ -1,4 +1,5 @@
 #pragma once
+#include <limits>
 #include "KitBehavior/Agent.h"
 #include "KitEvent/EventBus.h"
 #include "KitCharacter/Behavior/StateGraph.h"
@@ -128,6 +129,16 @@ struct MotionRequest
     bool loop{};
 };
 
+// ワールド座標の XZ。座標の指定漏れを原点への移動と区別する。
+struct MoveToRequest
+{
+    float x{std::numeric_limits<float>::quiet_NaN()};
+    float z{std::numeric_limits<float>::quiet_NaN()};
+    float speed{2.f};
+    float stopDistance{.2f};
+    float timeout{10.f};
+};
+
 struct ActionRequest
 {
     std::string id;
@@ -140,6 +151,7 @@ struct ActionRequest
     const character::StateTuning* tuning{};
     std::optional<LightSwitch> light{};
     std::optional<MotionRequest> motion{};
+    std::optional<MoveToRequest> moveTo{};
     const character::StateTuning& State() const
     {
         static const character::StateTuning defaults;
@@ -173,6 +185,8 @@ public:
         return true;
     }
     virtual ActionStatus Update(Character&, float dt) = 0;
+    // 通常終了時だけ参照する。省略時は従来のステータス名を使う。
+    virtual const char* EndReason() const noexcept { return nullptr; }
     // 登録済みのアクション ID を返すと、所有者の次回更新時にそのアクションを要求する。
     virtual std::string Finish(Character&, const ActionRun&) noexcept { return {}; }
 };
@@ -189,7 +203,7 @@ struct ActionPolicy
 
 enum class ActionArgument
 {
-    None, Input, Offset, Motion, Light
+    None, Input, Offset, Motion, Light, MoveTo
 };
 
 enum class ActionSource
@@ -315,12 +329,13 @@ struct BehaviorContext
     }
     ActionReceipt Request(const std::string& id, const InputState* input = nullptr, WalkOffset offset = {},
                           std::optional<LightSwitch> light = {},
-                          std::optional<MotionRequest> motion = {}) const
+                          std::optional<MotionRequest> motion = {},
+                          std::optional<MoveToRequest> moveTo = {}) const
     {
         ActionHandle handle = 0;
         const char* reason = "undeclared Action";
         auto result = std::ranges::find(allowed, id) == allowed.end() ? ActionResult::Unavailable :
-                      controller.Request(body, {id, input, target.Resolve(), home, dt, offset, leader.Resolve(), &tuning, light, motion}, reason, owner, handle);
+                      controller.Request(body, {id, input, target.Resolve(), home, dt, offset, leader.Resolve(), &tuning, light, motion, moveTo}, reason, owner, handle);
         if (onResult)
         {
             onResult(id, result, reason);

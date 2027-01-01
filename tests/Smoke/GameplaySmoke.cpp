@@ -1491,6 +1491,7 @@ void CheckRuntimeNPC(toy::Application& app)
             controller.Update(cat, .05f);
         }
         CHECK(ctx.Status(once.handle).status == rt::ActionStatus::Completed && player->CurrentClip() == 0);
+        CHECK(ctx.Status(once.handle).reason == "Completed");
         auto script = rt::MakeLuaStateBehavior({}, "Motion", std::make_shared<const std::string>(R"lua(
             return {onEnter=function(self,ctx)
                 assert(ctx:request("Test.Play", {name="CAT_PUNCH"}) == "Rejected")

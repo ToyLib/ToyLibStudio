@@ -323,9 +323,14 @@ void ActionController::Update(Character& body, float dt)
         }
         exec.run.elapsed += dt;
         ActionStatus status;
+        const char* reason{};
         try
         {
             status = exec.instance->Update(body, dt);
+            if (status == ActionStatus::Completed || status == ActionStatus::Failed)
+            {
+                reason = exec.instance->EndReason();
+            }
         }
         catch (...)
         {
@@ -350,7 +355,7 @@ void ActionController::Update(Character& body, float dt)
             status = ActionStatus::Failed;
         }
         const auto handle = exec.run.handle;
-        End(body, handle, status, StatusName(status));
+        End(body, handle, status, reason && *reason ? reason : StatusName(status));
         if (damagePending)
         {
             ResolveDamage(body);
