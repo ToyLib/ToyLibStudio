@@ -10,7 +10,7 @@ GetActorHud().SetLockOnMarkersVisible(false);
 GetActorHud().SetLockOnMarkersVisible(true);
 ```
 
-単独のプレビューでは `hud.SetLockOnMarkers(layout.lockOnMarkers, assets)` と `hud.SetLockOnObserver(&player)` を呼ぶ。観測終了時は `hud.SetLockOnObserver(nullptr)` で解除する。候補の列挙には `LockOnController::VisitCandidates`、変更通知には `OnSelectionChanged` を使う。ActorHud が通知を購読し、候補ごとの部品を対象の Actor に取り付ける。候補から外れたとき、撃破通知、退場時の `OnDeactivated`、観測者の Reset、HUD の Clear で不要な部品を外す。
+単独のプレビューでは `hud.SetLockOnMarkers(layout.lockOnMarkers, assets)` と `hud.SetLockOnObserver(&player)` を呼ぶ。観測終了時は `hud.SetLockOnObserver(nullptr)` で解除する。候補の列挙には `LockOnController::VisitCandidates`、変更通知には `SubscribeSelectionChanged` を使う。戻り値を手放すと購読が解除される。`Character::GetLockOnController()` は読み取り専用で、ロック操作は Character の API、状態確認は `IsTargetLocked()` に統一する。ActorHud が通知を購読し、候補ごとの部品を対象の Actor に取り付ける。候補から外れたとき、撃破通知、退場時の `OnDeactivated`、観測者の Reset、HUD の Clear で不要な部品を外す。
 
 ## P0 調査時点の仕様
 

@@ -1,6 +1,8 @@
 #include "KitCharacter/CharacterFactory.h"
 #include "KitGameplay/TargetSelector.h"
 #include <optional>
+#include <type_traits>
+#include "KitCharacter/Character.h"
 #include "TestSupport.h"
 #include "TestBody.h"
 #include "KitCharacter/Combat/LockOnController.h"
@@ -11,6 +13,8 @@ using namespace toy::kit;
 
 using Direction = LockOnController::Direction;
 using Mode = LockOnController::Mode;
+static_assert(std::is_same_v<decltype(std::declval<Character&>().GetLockOnController()), const LockOnController*>);
+
 std::optional<bool> Selection(const LockOnController& lock, const Prefab& target)
 {
     std::optional<bool> result;
@@ -42,8 +46,16 @@ void LockSelection()
 
     CharacterCreateInfo desc;
     LockOnController lock(eye, desc, ProjectX);
+    const auto& observer = lock;
+    std::optional<bool> selected;
+    auto subscription = observer.SubscribeSelectionChanged([&](const LockOnController& state)
+    {
+        selected = Selection(state, middle);
+    });
     CHECK(!lock.TryLock(true));
     CHECK(lock.TryLock(false) && lock.LockedCollider() == m);
+    CHECK(selected == true);
+    subscription.reset();
     lock.Select(Direction::Right, true);
     CHECK(lock.LockedCollider() == m);
     lock.Select(Direction::Right, false);
@@ -55,6 +67,7 @@ void LockSelection()
     lock.Release();
     CHECK(lock.GetMode() == Mode::Free && !lock.LockedCollider());
     CHECK(Selection(lock, middle) == false);
+    CHECK(selected == true);
 
     desc.preferNearestLockOnTarget = true;
     LockOnController nearest(eye, desc, ProjectX);

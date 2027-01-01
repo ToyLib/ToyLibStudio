@@ -158,10 +158,10 @@ public:
     void SelectNextTarget();
     void SelectPrevTarget();
     void ReleaseTarget();
-    LockOnController* GetLockOnController() { return mLockOn ? &*mLockOn : nullptr; }
+    // 操作は上記の Character API に限定し、観測側には読み取りと購読だけを許す。
+    const LockOnController* GetLockOnController() const { return mLockOn ? &*mLockOn : nullptr; }
 
     bool IsTargetLocked() const { return GetLockedTarget() != nullptr; }
-    bool HasLockedTarget() const { return IsTargetLocked(); }
 
     // 取得した本体 Collider はその場でのみ使用する。
     const toy::ColliderComponent* GetLockedTarget() const

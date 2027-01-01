@@ -284,7 +284,7 @@ void ActorHud::SetLockOnObserver(Character* observer)
     auto* lock = observer ? observer->GetLockOnController() : nullptr;
     if (lock)
     {
-        mSelection = lock->OnSelectionChanged().Subscribe([this](const LockOnController& selection)
+        mSelection = lock->SubscribeSelectionChanged([this](const LockOnController& selection)
         {
             SyncMarkers(selection);
         });
