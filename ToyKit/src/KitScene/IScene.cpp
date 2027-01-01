@@ -498,6 +498,7 @@ void IScene::Unload()
     mMenuRoots.clear();
     mMenuProviders.clear();
     mMenuConfirm = nullptr;
+    mActorHud.Clear();
     mHud = {};
     mHudFile.clear();
     mHudLoadIssues.clear();

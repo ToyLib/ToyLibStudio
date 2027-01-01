@@ -40,6 +40,7 @@ public:
     //-------------------------------------------------------------------
     bool SetLightEnabled(std::string_view name, bool enabled);
     void SetVisible(bool visible) override;
+    bool IsVisible() const { return mVisible; }
     void SetCollisionEnabled(bool enabled) override;
 
     // Agent を使わない個体では nullptr。旋回速度の単位は度/秒。
@@ -220,6 +221,7 @@ private:
     friend class detail::SceneCharacters;
     std::string mPlacementId;
     CharacterCreateInfo mDesc;
+    bool mVisible{true};
     bool mDialogueMotionEnabled{};
 
     toy::SkeletalMeshComponent* mMesh{};

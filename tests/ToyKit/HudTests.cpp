@@ -269,6 +269,27 @@ void HudWidgets()
 
 void RunHudTests()
 {
+    HudBindings bindings;
+    ActorHud hud(bindings);
+    const CharacterStatus hp{12, 20, false, true};
+    CHECK(ActorHud::NameText("A", hp) == "A  HP 12/20");
+    CHECK(ActorHud::NameText("A", {}) == "A");
+    auto read = [hp] { return hp; };
+    const auto first = hud.BindHealth("Boss", read, {});
+    const auto second = hud.BindHealth("Party", read, {});
+    hud.SetVisible(first, false);
+    hud.SetAllVisible(false);
+    CHECK(!hud.IsVisible(second));
+    hud.SetAllVisible(true);
+    CHECK(!hud.IsVisible(first) && hud.IsVisible(second));
+    const auto next = hud.BindHealth("Boss", read, {});
+    hud.Remove(first);
+    CHECK(hud.IsVisible(next));
+    hud.Remove(second);
+    CHECK(!hud.IsVisible(second) && hud.IsVisible(next));
+    hud.Clear();
+    CHECK(!hud.IsVisible(next));
+
     HudDocuments();
     HudReload();
     HudLayouts();

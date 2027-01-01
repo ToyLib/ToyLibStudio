@@ -122,6 +122,7 @@ private:
     std::function<Actor*()> createWidget;
     friend struct SceneDiagnostics;
     friend class IScene;
+    friend class ActorHud;
     void CheckBindingId(const std::string& id) const;
     bool installingLayout{};
     std::function<void(const HudLayoutDesc&)> syncStandardHud;

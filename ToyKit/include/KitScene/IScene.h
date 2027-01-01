@@ -17,6 +17,7 @@
 #include "KitScene/SceneStage.h"
 #include "KitScene/SceneDiagnostics.h"
 #include "KitUI/HUD/HudBindings.h"
+#include "KitUI/HUD/ActorHud.h"
 #include "UI/MessageBoxActor.h"
 #include "KitScene/SceneCharacters.h"
 #include "KitSpawn/SpawnDifficultyDesc.h"
@@ -130,6 +131,7 @@ public:
 
     // 更新処理（必要な Scene のみ override）
     HudBindings& Hud() { return mHud; }
+    ActorHud& ActorsHud() { return mActorHud; }
     // Layout の読込エラーや BlockLayout の報告があっても、編集・エラー表示のため初期化は続く。
     // ゲーム開始を止める場合は ProcessInput と Update でこの値を確認する。
     bool LayoutBlocked() const { return mLayoutBlocked; }
@@ -619,6 +621,7 @@ private:
     bool ReadPlayerGauge(const HudGaugeSource& source, HudGauge& gauge);
     void UpdateHud();
     HudBindings mHud;
+    ActorHud mActorHud{mHud};
     std::optional<HudLayoutDesc> mCodeHud;
     std::unique_ptr<DialogueController> mDialogue;
     TargetHandle mDialogueSpeaker;
