@@ -57,7 +57,7 @@ void IScene::SyncPlayerDialogue()
     }
 }
 
-ActorHud::Id IScene::ConfigureActorHud(Character& body, const CharacterCreateInfo& style)
+ActorHud::Id IScene::ConfigureActorHud(Character& body, const NameBoardDesc& style)
 {
     return mActorHud.Track(body, style);
 }

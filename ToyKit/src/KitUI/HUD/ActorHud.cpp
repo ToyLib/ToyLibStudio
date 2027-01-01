@@ -12,18 +12,23 @@ namespace {
 class NameBoardActor final : public Actor
 {
 public:
-    NameBoardActor(Application* app, Character& body, const CharacterCreateInfo& style)
+    NameBoardActor(Application* app, Prefab& body, const NameBoardDesc& style)
         : Actor(app), mTarget(body.GetTargetHandle()), mOwner(body.GetActorHandle()),
-          mName(style.displayName), mHeight(style.nameYOffset), mBodyVisible(body.IsVisible())
+          mName(style.name), mHeight(style.height)
     {
     }
 
-    void Observe(Character& body, bool showHp)
+    void Observe(Prefab& body, bool showHp, ActorHud::Reader read)
     {
         const auto self = GetHandle();
-        if (showHp)
+        auto* character = dynamic_cast<Character*>(&body);
+        if (showHp && read)
         {
-            mStatus = body.OnStatusChanged().Subscribe([self](const auto& status)
+            mRead = std::move(read);
+        }
+        else if (showHp && character)
+        {
+            mStatus = character->OnStatusChanged().Subscribe([self](const auto& status)
             {
                 if (auto* actor = static_cast<NameBoardActor*>(self.Resolve()))
                 {
@@ -31,16 +36,23 @@ public:
                 }
             });
         }
-        SetStatus(showHp ? body.GetStatus() : std::nullopt);
-        mVisibility = body.OnVisibilityChanged().Subscribe([self](bool visible)
+        if (!mRead)
         {
-            if (auto* actor = static_cast<NameBoardActor*>(self.Resolve()))
+            SetStatus(showHp && character ? character->GetStatus() : std::nullopt);
+        }
+        if (character)
+        {
+            mBodyVisible = character->IsVisible();
+            mVisibility = character->OnVisibilityChanged().Subscribe([self](bool visible)
             {
-                auto* target = actor->mTarget.Resolve();
-                actor->mBodyVisible = visible && target && target->IsActive();
-                actor->Sync(actor->mVisible);
-            }
-        });
+                if (auto* actor = static_cast<NameBoardActor*>(self.Resolve()))
+                {
+                    auto* target = actor->mTarget.Resolve();
+                    actor->mBodyVisible = visible && target && target->IsActive();
+                    actor->Sync(actor->mVisible);
+                }
+            });
+        }
         mSpawn = body.OnSpawned().Subscribe([self](const LifecycleEvent&)
         {
             if (auto* actor = static_cast<NameBoardActor*>(self.Resolve()))
@@ -64,6 +76,10 @@ public:
         auto position = body->GetPosition();
         position.y += mHeight;
         SetPosition(position);
+        if (mRead)
+        {
+            SetStatus(mRead());
+        }
         return true;
     }
 
@@ -91,7 +107,8 @@ private:
     ActorHandle mOwner;
     std::string mName;
     float mHeight{};
-    bool mBodyVisible{};
+    ActorHud::Reader mRead;
+    bool mBodyVisible{true};
     bool mVisible{};
     bool mInitialized{};
     std::optional<CharacterStatus> mHp;
@@ -156,10 +173,10 @@ ActorHud::Id ActorHud::BindHealth(std::string slot, Reader read, HudBindings::Vi
     return id;
 }
 
-ActorHud::Id ActorHud::Track(Character& body, const CharacterCreateInfo& style)
+ActorHud::Id ActorHud::Track(Prefab& body, const NameBoardDesc& style, Reader read)
 {
     auto* owner = body.GetActorHandle().Resolve();
-    if (!owner || body.IsDespawned() || style.displayName.empty())
+    if (!owner || body.IsDespawned() || style.name.empty())
     {
         return {};
     }
@@ -175,10 +192,10 @@ ActorHud::Id ActorHud::Track(Character& body, const CharacterCreateInfo& style)
     auto* board = actor->CreateComponent<TextBillboardComponent>(101);
     board->SetFont(font);
     board->SetScale(0.01f);
-    board->SetColor(style.nameColor);
-    board->SetBlackOutline(style.nameOutline);
-    board->SetDistanceFade(style.nameMaxDistance, style.nameFadeDistance, style.useSceneNameBoard);
-    actor->Observe(body, style.showHpOnNameBoard);
+    board->SetColor(style.color);
+    board->SetBlackOutline(style.outline);
+    board->SetDistanceFade(style.maxDistance, style.fadeDistance, style.useSceneDistance);
+    actor->Observe(body, style.showHp, std::move(read));
     actor->Sync(mVisible);
     return id;
 }

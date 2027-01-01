@@ -133,7 +133,7 @@ void SceneCharacters::SetPlayer(Prefab& body, bool placed)
         mPlayerBoard = {};
         if (auto* character = dynamic_cast<Character*>(&body))
         {
-            mPlayerBoard = mScene.ConfigureActorHud(*character, character->mDesc);
+            mPlayerBoard = mScene.ConfigureActorHud(*character, character->mDesc.nameBoard);
         }
     }
     mPlayer = body.GetTargetHandle();
@@ -187,7 +187,7 @@ void SceneCharacters::AttachEvents(IAgent& agent, CharacterRole type, const std:
         character->mPlacementId = placementId;
         if (type != CharacterRole::Player)
         {
-            mScene.ConfigureActorHud(*character, character->mDesc);
+            mScene.ConfigureActorHud(*character, character->mDesc.nameBoard);
         }
         EventSource source{character->DefinitionId(), character->GetTargetHandle().InstanceId(), {}, placementId};
         if (const auto& area = mScene.GetPlayArea())
@@ -531,7 +531,7 @@ void SceneCharacters::PlaceNPC(const SceneLayoutDesc& layout, const PlacementDes
         return;
     }
     auto desc = character::MakeNPCCreateInfo(data);
-    desc.displayName.clear();
+    desc.nameBoard.name.clear();
     AddNPC(item, std::make_unique<CastActor>(app, desc, item.position));
 }
 

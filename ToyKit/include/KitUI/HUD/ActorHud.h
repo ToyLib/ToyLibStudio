@@ -20,7 +20,7 @@ public:
     ActorHud& operator=(const ActorHud&) = delete;
 
     // 対象が退場済み、または名前が空なら 0 を返す。
-    Id Track(Character& body, const CharacterCreateInfo& style);
+    Id Track(Prefab& body, const NameBoardDesc& style, Reader read = {});
     Id BindHealth(std::string slot, Reader read, HudBindings::Visible visible, Caption caption = {});
     void Remove(Id id);
     void Clear();

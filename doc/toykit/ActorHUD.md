@@ -71,13 +71,17 @@ SceneCharacters はプレイヤー設定時と NPC・同行者・敵のイベン
 
 ```cpp
 toy::kit::ActorHud::Id ConfigureActorHud(toy::kit::Character& body,
-                       const toy::kit::CharacterCreateInfo& style) override
+                       const toy::kit::NameBoardDesc& style) override
 {
     auto nameOnly = style;
-    nameOnly.showHpOnNameBoard = false;
+    nameOnly.showHp = false;
     return GetActorHud().Track(body, nameOnly);
 }
 ```
+
+CharacterCreateInfo::nameBoard は NameBoardDesc 型。CharacterFactory が既存の appearance から変換する。Scene は名前・高さ・色など名札に必要な項目だけを受け取る。JSON のキーは変わらない。
+
+Track は Prefab 全般に使える。例えば防衛対象の tower に `GetActorHud().Track(tower, style, readHealth)` を登録すると、追従時に BindHealth と同じ形式の読み取り関数を呼ぶ。対象失効後は呼ばない。関数を省略した場合、Character は状態通知を使い、その他の Prefab は名前だけを表示する。Character 以外の個別の非表示は Scene が登録 ID に対して SetVisible で指定する。
 
 Track は個体の TargetHandle と本体の ActorHandle、表示に必要なスタイルを保持する。名前が空、退場済み、または本体のハンドルが失効済みなら登録せず 0 を返す。名札は本体の表示状態と Active / Dying を確認する。Despawned または参照失効時に回収する。名札用 Actor の破棄予約でハンドルが失効した場合も次の Update で登録を除く。
 

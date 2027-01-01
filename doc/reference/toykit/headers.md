@@ -74,7 +74,7 @@
 | [`KitCharacter/Behavior/StateGraphJson.h`](../../../ToyKit/include/KitCharacter/Behavior/StateGraphJson.h) | — | 直接 |
 | [`KitCharacter/Behavior/StateMachinePresets.h`](../../../ToyKit/include/KitCharacter/Behavior/StateMachinePresets.h) | `StateMachinePreset`, `EmptyStateMachine`, `IdleStateMachine`, `PlayerStateMachine`, `NpcPatrolStateMachine`, `PatrolStateMachine`, `EnemyStateMachine`, `CompanionStateMachine`, `StateMachineOption` | 直接 |
 | [`KitCharacter/Character.h`](../../../ToyKit/include/KitCharacter/Character.h) | `Character` | 直接 |
-| [`KitCharacter/CharacterCreateInfo.h`](../../../ToyKit/include/KitCharacter/CharacterCreateInfo.h) | `CharacterStatus`, `CharacterStatusRules`, `CharacterCreateInfo` | 直接 |
+| [`KitCharacter/CharacterCreateInfo.h`](../../../ToyKit/include/KitCharacter/CharacterCreateInfo.h) | `CharacterStatus`, `CharacterStatusRules`, `NameBoardDesc`, `CharacterCreateInfo` | 直接 |
 | [`KitCharacter/CharacterFactory.h`](../../../ToyKit/include/KitCharacter/CharacterFactory.h) | `NPCFactory`, `EnemyFactory`, `CompanionFactory`, `EnemyTargeting` | 直接 |
 | [`KitCharacter/CharacterRuntime.h`](../../../ToyKit/include/KitCharacter/CharacterRuntime.h) | `CharacterRuntime` | 個別 |
 | [`KitCharacter/Combat/AttackPath.h`](../../../ToyKit/include/KitCharacter/Combat/AttackPath.h) | — | 個別 |

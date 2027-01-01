@@ -252,7 +252,6 @@ private:
     friend class runtime::CharacterRuntime;
     std::map<std::string, std::weak_ptr<runtime::AbilityResource>> mResources;
     void RefreshStatus();
-    std::function<void(const std::optional<CharacterStatus>&)> mStatusChanged;
     CharacterStatusRules mStatus;
     HitReceiver mReceiveHit;
     toy::SoundComponent* mFootstepSound{};

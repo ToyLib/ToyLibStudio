@@ -116,7 +116,8 @@ void CharacterRuntime::ConfigureCombat(const CharacterDesc& data, character::Ene
                                       Prefab* player, character::CompanionDesc distances)
 {
     // 初回 Enter と同じフレーム内の書き換えも、索敵周期に依存せず反映する。
-    body.mStatusChanged = [this](const std::optional<CharacterStatus>& status) {
+    auto updateHealth = [this](const std::optional<CharacterStatus>& status)
+    {
         if (status && status->maxHp > 0)
         {
             context.traits["healthRatio"] = float(status->hp) / status->maxHp;
@@ -126,7 +127,8 @@ void CharacterRuntime::ConfigureCombat(const CharacterDesc& data, character::Ene
             context.traits.erase("healthRatio");
         }
     };
-    body.mStatusChanged(body.GetStatus());
+    updateHealth(body.GetStatus());
+    body.OnStatusChanged().Connect(std::move(updateHealth));
     context.traits["meleeReach"] = 0.f;
     body.PlayAnimation(data.ResolveMotions().idle);
     auto attacker = std::make_shared<TargetHandle>();

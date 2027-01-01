@@ -28,6 +28,21 @@ struct CharacterStatusRules
     void (*initialize)(Character&){};
 };
 
+// シーンが選択する名札の既定値。名前が空なら登録しない。
+struct NameBoardDesc
+{
+    std::string name;
+    bool showHp{true};
+    std::string fontPath;
+    int fontSize{40};
+    float height{4.0f};
+    bool useSceneDistance{true};
+    float maxDistance{};
+    float fadeDistance{};
+    Vector3 color{1.0f, 0.0f, 0.0f};
+    bool outline{};
+};
+
 //=============================================================================
 // CharacterCreateInfo
 //  Character の生成設定。モデルと当たり判定に加え、移動、カメラ、索敵の有効化を指定する。
@@ -100,17 +115,7 @@ struct CharacterCreateInfo
     std::string footstepSound;
     float       footstepVolume{1.0f};
 
-    // 名前ビルボード（空文字なら非表示。fontPath はゲーム側アセットなので必ず指定する）
-    std::string displayName;
-    bool        showHpOnNameBoard{true}; // false: HP があっても名前だけを表示する
-    std::string fontPath{""};
-    int         fontSize{40};
-    float       nameYOffset{4.0f};
-    bool useSceneNameBoard{true};
-    float nameMaxDistance{}; // 0: 常時表示
-    float nameFadeDistance{}; // 最大距離の手前でフェードする幅
-    Vector3     nameColor{1.0f, 0.0f, 0.0f};
-    bool        nameOutline{};
+    NameBoardDesc nameBoard;
 
     // ターゲット表示スプライト（空文字なら非表示）
     std::string candidateTexture;

@@ -262,12 +262,7 @@ void Character::BindStatus(CharacterStatusRules rules)
 
 void Character::RefreshStatus()
 {
-    const auto status = GetStatus();
-    if (mStatusChanged)
-    {
-        mStatusChanged(status);
-    }
-    mOnStatusChanged.Emit(status);
+    mOnStatusChanged.Emit(GetStatus());
 }
 
 double Character::RestoreResource(const std::string& id, float amount)

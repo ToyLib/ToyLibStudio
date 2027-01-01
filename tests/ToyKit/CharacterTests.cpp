@@ -438,7 +438,7 @@ void CharacterAppearanceAndVision()
         CHECK(body.visionFovDeg == 90 && body.visionMaxDist == 40);
         CHECK(body.visionNearDist == 20 && body.visionRequireLOS);
         CHECK(body.lights == c.appearance.lights);
-        CHECK(body.nameYOffset == 3.5f && body.toonRender && body.fontSize == 32);
+        CHECK(body.nameBoard.height == 3.5f && body.toonRender && body.nameBoard.fontSize == 32);
     }
 }
 
@@ -478,8 +478,8 @@ void CharacterBodyDefaults()
     CHECK(ParseCharacter(CharacterJson(loaded)).appearance.nameOutline);
     for (const auto& info : {MakeNPCCreateInfo(c), MakeNPCCreateInfo(loaded)})
     {
-        CHECK(info.yawOffsetDeg == 0 && info.scale == 1 && info.nameYOffset == 0);
-        CHECK(info.nameOutline && !info.fitToGroundPlane && !info.showHpOnNameBoard && info.contourFactor == .9f);
+        CHECK(info.yawOffsetDeg == 0 && info.scale == 1 && info.nameBoard.height == 0);
+        CHECK(info.nameBoard.outline && !info.fitToGroundPlane && !info.nameBoard.showHp && info.contourFactor == .9f);
         CHECK(info.visionFovDeg == 60 && info.visionMaxDist == 15 && info.visionNearDist == 0 && info.visionRequireLOS);
         CHECK(info.colliderScale.x == .5f && info.colliderScale.z == .25f && info.colliderOffset.y == 0);
     }

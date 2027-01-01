@@ -64,7 +64,7 @@ void FieldScene::RegisterCast(const std::string& id, std::function<void(const to
             const toy::kit::DefinitionFiles files(Paths(), toy::kit::DefinitionPaths::Characters);
             const auto data = toy::kit::character::ReadCharacterAsset(Paths(), files.Require(id));
             auto desc = toy::kit::character::MakeNPCCreateInfo(data);
-            desc.displayName.clear();
+            desc.nameBoard.name.clear();
             if (onLoad)
             {
                 onLoad(data);

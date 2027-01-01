@@ -2485,8 +2485,8 @@ void CheckStatusTraits(toy::Application& app)
         panel.RemoveActors();
         const auto style = character::MakeEnemyCreateInfo(preview, character::EnemyTargeting::Fixed);
         Character body(&app, style);
-        tracked = hud.Track(body, style);
-        const auto extra = hud.Track(body, style);
+        tracked = hud.Track(body, style.nameBoard);
+        const auto extra = hud.Track(body, style.nameBoard);
         hud.Remove(extra);
         CHECK(hud.IsVisible(tracked) && !hud.IsVisible(extra));
         body.BindStatus(rules);
@@ -2520,7 +2520,7 @@ void CheckStatusTraits(toy::Application& app)
                 continue;
             }
             found = true;
-            CHECK(handle.Resolve()->GetPosition() == Vector3(3, 2 + style.nameYOffset, 1));
+            CHECK(handle.Resolve()->GetPosition() == Vector3(3, 2 + style.nameBoard.height, 1));
             body.SetVisible(false);
             CHECK(!name->IsVisible());
             body.Spawn();
@@ -2534,6 +2534,25 @@ void CheckStatusTraits(toy::Application& app)
     }
     hud.Update();
     CHECK(!hud.IsVisible(tracked) && !hasText("InitialStatus  HP 30/100"));
+    // Character 以外でも同じ名札を使い、失効した対象の reader は呼ばない。
+    int hp = 12;
+    {
+        tests::Body tower(app);
+        auto style = character::MakeCharacterCreateInfo(data).nameBoard;
+        style.name = "Tower";
+        tracked = hud.Track(tower, style, [&hp]
+        {
+            CHECK(hp >= 0);
+            return CharacterStatus{hp, 20, false, false};
+        });
+        CHECK(hasText("Tower  HP 12/20"));
+        hp = 5;
+        hud.Update();
+        CHECK(hasText("Tower  HP 5/20"));
+    }
+    hp = -1;
+    hud.Update();
+    CHECK(!hud.IsVisible(tracked) && !hasText("Tower  HP 5/20"));
     data.parameters = {};
     // 作品のステータス読取が setInt 中に例外を投げても、Lua の診断として扱う。
     {
@@ -2600,7 +2619,7 @@ void CheckStatusTraits(toy::Application& app)
         auto& body = actor.GetBody();
         CHECK(actor.GetBehavior()->Diagnostic().empty() && body.GetInt("hp") == 10);
         CHECK(!body.GetStatus() && !body.IsDefeated());
-        const auto board = hud.Track(body, character::MakeCharacterCreateInfo(data));
+        const auto board = hud.Track(body, character::MakeCharacterCreateInfo(data).nameBoard);
         CHECK(hasText(data.name));
         if (lua)
         {

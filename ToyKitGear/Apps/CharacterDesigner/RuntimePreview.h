@@ -321,12 +321,12 @@ public:
             }
         };
         actor = std::make_unique<rt::CharacterRuntime>(&app, ResolveCharacter(resolver, c, &draft), toy::kit::AgentPlacement{}, target.get());
-        mActorHud.Track(*target, desc);
+        mActorHud.Track(*target, desc.nameBoard);
         if (enemy)
         {
-            mActorHud.Track(*enemy, desc);
+            mActorHud.Track(*enemy, desc.nameBoard);
         }
-        mActorHud.Track(Body(), MakeCharacterCreateInfo(c));
+        mActorHud.Track(Body(), MakeCharacterCreateInfo(c).nameBoard);
         bus->Registry() = project.CurrentEvents();
         actor->AttachEventBus(bus);
         toy::kit::BindDamageEvents(Body(), c.role, bus);
