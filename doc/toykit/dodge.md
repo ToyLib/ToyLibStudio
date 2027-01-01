@@ -4,7 +4,7 @@
 
 ## 1. 呼び出しと設定
 
-MoveTo と同じく、Player・NPC・Enemy・Companion に `ToyKit.Dodge` を標準登録する。実際に使うには Behavior の requiredActions に ID を宣言する。既存のグラフ、入力、敵の判断は変更しない。
+MoveTo と同じく、Player・NPC・Enemy・Companion に `ToyKit.Dodge` を標準登録する。標準 Behavior では actionSlots の dodge に割り当て、独自 Behavior から直接呼ぶ場合は requiredActions に ID を宣言する。既存のグラフ、入力、敵の判断は変更しない。
 
 ```lua
 -- 桃太郎の右ステップ。入力の立ち上がりで一度だけ要求する
@@ -90,3 +90,5 @@ Character v17 の actionDefinitions に型付きの DodgeDesc を追加する。
 - 回避中の入力制御と被弾保護は Character が所有する。通常移動やロックオン移動の速度を消し、AI の旋回を止める。回避のインスタンスを照合して解除する。既存の攻撃中無敵・発光設定はそのまま使用する。
 - 再使用待ちは Character に保持し、ActionController の更新冒頭で進める。Finish で待ち時間を設定した更新では減算しない。ヒットストップ中は待ち時間も停止する。
 - [Designer の操作](designers/character.md) と [OpenGL の回帰テスト](../../tests/Smoke/GameplaySmoke.cpp) を参照。ゲーム内のボタン、Lua、StateGraph、キャラクター定義は変更しない。
+
+[DodgeAndCounter](behavior-phase5.md) は進路が塞がれた場合に限り、別方向を一度試せる。要求の `fallbackSide` は左右の -1 または 1 を指定する。省略時は再試行しない。

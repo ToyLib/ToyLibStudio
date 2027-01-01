@@ -36,6 +36,7 @@ return Watch
 | [Cooldown](../../ToyKit/Assets/Scripts/Utilities/Cooldown.lua) | Timer と同じ関数に加え、`tryStart(timer, seconds)` で使用可能なときだけ計測を開始して true を返す。待機中は残り時間を変えず false を返す。 |
 | [Random](../../ToyKit/Assets/Scripts/Utilities/Random.lua) | `range(low, high)` は範囲内の乱数、`chance(p)` は確率 p（0〜1）の抽選結果、`side()` は -1 または 1、`circle(radius)` は XZ 平面の円周上の相対座標 x, z を返す。 |
 | [Distance](../../ToyKit/Assets/Scripts/Utilities/Distance.lua) | `within(d, radius)` は半径以内で true。`band(d, near, far)` は "near"、"inside"、"far" を返し、両端を "inside" に含める。対象なし（nil または負値）ならそれぞれ false、nil。`following(d, moving, start, stop)` は停止中なら開始距離を、追従中なら停止距離を超えている間 true。 |
+| [CombatReaction](../../ToyKit/Assets/Scripts/Utilities/CombatReaction.lua) | 防御と回避の[反撃条件と待ち時間](behavior-phase5.md)を共通管理する。 |
 | [ActionWait](../../ToyKit/Assets/Scripts/Utilities/ActionWait.lua) | `poll(ctx, handle)` は待機の要否、状態、経過時間、終了理由を返す。Running と Suspended では待機を続ける。ハンドルがなければ false, "Unknown" を返す。 |
 
 ## 飛行状態

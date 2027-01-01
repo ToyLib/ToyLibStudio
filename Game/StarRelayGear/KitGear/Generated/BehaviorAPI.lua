@@ -57,12 +57,12 @@ function Input:down(button) end
 ---@class BehaviorContext
 local Context = {}
 ---@param id ActionId
----@param input? InputState|{duration?:number}|{x:number,z:number}|{x:number,z:number,speed?:number,stopDistance?:number,timeout?:number}|{x?:number,z?:number,speed?:number,stopDistance?:number}|{name:string,enabled:boolean}|{name:string,blendIn?:number,blendOut?:number,loop?:boolean}
+---@param input? InputState|{duration?:number}|{x:number,z:number,fallbackSide?:number}|{x:number,z:number,speed?:number,stopDistance?:number,timeout?:number}|{x?:number,z?:number,speed?:number,stopDistance?:number}|{name:string,enabled:boolean}|{name:string,blendIn?:number,blendOut?:number,loop?:boolean}
 ---@return ActionResult
 ---@return integer? handle
 function Context:request(id, input) end
 ---@param name string
----@param input? InputState|{duration?:number}|{x:number,z:number}|{x:number,z:number,speed?:number,stopDistance?:number,timeout?:number}|{x?:number,z?:number,speed?:number,stopDistance?:number}|{name:string,enabled:boolean}|{name:string,blendIn?:number,blendOut?:number,loop?:boolean}
+---@param input? InputState|{duration?:number}|{x:number,z:number,fallbackSide?:number}|{x:number,z:number,speed?:number,stopDistance?:number,timeout?:number}|{x?:number,z?:number,speed?:number,stopDistance?:number}|{name:string,enabled:boolean}|{name:string,blendIn?:number,blendOut?:number,loop?:boolean}
 ---@return ActionResult
 ---@return integer? handle
 function Context:requestSlot(name, input) end
@@ -98,6 +98,19 @@ function Context:setInt(key, value) end
 ---@param key string
 ---@return number? # healthRatio is nil without HP
 function Context:trait(key) end
+---@return integer
+function Context:targetId() end
+---@return integer
+function Context:targetAttackId() end
+---@return boolean
+function Context:targetAttacking() end
+---@return boolean
+function Context:targetAttackActive() end
+---@return boolean
+function Context:targetFacingMe() end
+---@param handle integer
+---@return boolean
+function Context:guardSucceeded(handle) end
 ---@return number? distanceXZ
 function Context:distance() end
 ---@return number? targetDistanceFromHomeXZ

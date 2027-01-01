@@ -94,3 +94,5 @@ Character v17 の actionDefinitions に型付き GuardDesc を追加する。自
 [GameplaySmoke](../../tests/Smoke/GameplaySmoke.cpp) の CheckGuard は Orc のテスト用定義で 20 / 60 Hz の有効化と満了、Lua 引数、MoveTo の中断、Dodge と Melee の競合、手動解除を確認する。CheckGuardPreview は桃太郎のコピーでクリップ 1 の選択、正面・角度境界の連撃、背面、構え中、方向不明、完全防御、軽減後の死亡を確認する。通常被弾後はノックバックが終わるまで再開できない。
 
 既存の入力や AI からの自動発動は追加していない。実機での構えの見栄えとループの継ぎ目、作品固有の呪印付き飛翔体との組み合わせは目視確認の対象として残す。
+
+[GuardAndCounter](behavior-phase5.md) は正常終了後に `ctx:guardSucceeded(handle)` で防御結果を確認する。別の敵からの攻撃だけを防いだ場合は反撃しない。

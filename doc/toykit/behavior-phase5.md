@@ -14,3 +14,16 @@ Character の攻撃開始を識別し、対象と攻撃ごとに一度だけ距�
 ## 検証
 
 攻撃識別、反応の遅延と確率、防御結果の寿命、拒否・中断、距離境界、射撃後の移動を確認する。一時グラフで両言語を試し、設定の保存・再読込、既存グラフ、Designer、GL の戦闘と飛行を回帰検証する。
+
+## 反撃の設定
+
+攻撃番号は対象ごとに管理する。同じ State で同じ攻撃を再捕捉しても再抽選しない。向きは水平面の前方半分で判断する。飛来する弾の軌道や命中は予測しない。
+
+- `reactionRange` は反応距離、`attackRange` は反撃距離。反撃は `counterChance` と `counterDelaySec` で調整する。専用の `counter` が空なら `attack` を使う。
+- 防御は `guardDurationSec` を Guard の発生時間より長くする。回避は `dodgeDirection` を 0 後方、1 左右抽選、2 左右交互、3 混合から選ぶ。混合時は `backwardChance` で後方の割合を決める。
+
+## 引き撃ちの設定
+
+`closeResponse` は 0 自動（従来の `keepRange` に従う）、1 近接優先、2 後退優先、3 回避優先、4 射撃専用。近接を使わない場合は `attack` を空にできる。
+
+回避優先では `dodge` に `ToyKit.Dodge` を割り当て、`dodgeRange` と `dodgeChance` を設定する。射撃距離まで戻ると次の回避を抽選できる。射撃成功後に地上で射程内にいる場合は `repositionChance` の確率で `repositionSec` 秒移動する。`repositionMode` は 0 左右交互、1 左右抽選、2 後退。両確率の既定値は 0。

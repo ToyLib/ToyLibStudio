@@ -23,6 +23,12 @@ Character Designer の State に割り当てる Lua から、キャラクター�
 |---|---|---|
 | `ctx.HasTarget()` / `ctx.CanSee()` | `ctx:hasTarget()` / `ctx:canSee()` | 対象の有効性と視認を別々に判定 |
 | `ctx.Distance()` / `ctx.TargetHomeDistance()` | `ctx:distance()` / `ctx:targetHomeDistance()` | 無効な対象は `std::nullopt` / `nil` |
+| `ctx.TargetId()` | `ctx:targetId()` | 対象の個体 ID。対象なしは 0 |
+| `ctx.TargetAttackId()` | `ctx:targetAttackId()` | 対象ごとの攻撃番号。攻撃中以外は 0 |
+| `ctx.TargetAttacking()` | `ctx:targetAttacking()` | 対象が攻撃中 |
+| `ctx.TargetAttackActive()` | `ctx:targetAttackActive()` | 対象の攻撃判定が有効 |
+| `ctx.TargetFacingMe()` | `ctx:targetFacingMe()` | 水平面で自分が対象の前方にいる |
+| `ctx.GuardSucceeded(handle)` | `ctx:guardSucceeded(handle)` | 正常終了したガードで現在の対象からの攻撃を防いだ。履歴外は false |
 | `ctx.OffsetDistance(x, z)` | `ctx:offsetDistance(x, z)` | 省略した座標は 0 |
 | `ctx.Elapsed()` / `ctx.Param(key)` | `ctx:elapsed()` / `ctx:param(key)` | 経過秒数と設定値 |
 | `ctx.Trait(key)` | `ctx:trait(key)` | HP がない場合の healthRatio は `std::nullopt` / `nil`。未知のキーは C++ で `std::out_of_range`、Lua で実行エラー |
