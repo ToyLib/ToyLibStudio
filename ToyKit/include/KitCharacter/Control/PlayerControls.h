@@ -1,5 +1,6 @@
 #pragma once
 
+#include "KitCharacter/Control/PlayerControlDesc.h"
 #include "KitCharacter/Motion/MotionTable.h"
 #include "Input/InputSystem.h"
 
@@ -19,7 +20,8 @@ void SelectPlayerTarget(auto& body, const auto& input)
 }
 
 // 空中ではジャンプを優先し、地上では独自技が始まった場合に移動で上書きしない。
-void PlayPlayerMovement(auto& body, const ResolvedMotions& motions, auto&& tryAction)
+void PlayPlayerMovement(auto& body, const ResolvedMotions& motions,
+                        const PlayerControlDesc& control, auto&& tryAction)
 {
     if (body.GetVerticalVelocity() != 0.f)
     {
@@ -39,9 +41,10 @@ void PlayPlayerMovement(auto& body, const ResolvedMotions& motions, auto&& tryAc
                 const int current = player->CurrentClip();
                 if (current == motions.idle || current == motions.battleIdle)
                 {
-                    constexpr float kReadySeconds = 0.45f;
-                    constexpr float kRelaxSeconds = 0.65f;
-                    body.CrossFadeAnimation(clip, locked ? kReadySeconds : kRelaxSeconds);
+                    if (current != clip)
+                    {
+                        body.CrossFadeAnimation(clip, locked ? control.battleIdleBlendSec : control.idleBlendSec);
+                    }
                     return;
                 }
             }
@@ -50,7 +53,8 @@ void PlayPlayerMovement(auto& body, const ResolvedMotions& motions, auto&& tryAc
     }
 }
 
-void StandardPlayerInput(auto& body, const auto& input, const ResolvedMotions& motions, auto&& tryAction)
+void StandardPlayerInput(auto& body, const auto& input, const ResolvedMotions& motions,
+                        const PlayerControlDesc& control, auto&& tryAction)
 {
     if (body.IsDefeated())
     {
@@ -75,7 +79,7 @@ void StandardPlayerInput(auto& body, const auto& input, const ResolvedMotions& m
     {
         body.Jump();
     }
-    PlayPlayerMovement(body, motions, tryAction);
+    PlayPlayerMovement(body, motions, control, tryAction);
 }
 
 } // namespace toy::kit::character

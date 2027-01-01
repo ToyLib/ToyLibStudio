@@ -380,6 +380,12 @@ void PlayerValidation()
     invalid.motions.jump = -1;
     reject(invalid, input);
     input = nlohmann::json::parse(CharacterJson(c));
+    input["player"]["idleBlendSec"] = c.player.emplace().idleBlendSec = -1.f;
+    reject(c, input);
+    input["player"] = {{"battleIdleBlendSec", -1.f}};
+    c.player.emplace().battleIdleBlendSec = -1.f;
+    reject(c, input);
+    input["player"] = nlohmann::json::object();
     input["player"]["lockOn"]["breakDistance"] = c.player.emplace().breakDistance = 0;
     reject(c, input);
     input["player"]["lockOn"] = {{"lostGraceSec", 6}};
@@ -642,11 +648,16 @@ void CharacterMotionAssignments()
     CHECK(c.motions.idle == 3 && c.ResolveMotions().flee == 9);
     CHECK(c.ResolveMotions().idle == 3 && c.ResolveMotions().run == 9);
     c.player.emplace();
+    CHECK(c.ResolvePlayer().idleBlendSec == 0.f && c.ResolvePlayer().battleIdleBlendSec == 0.f);
+    c.player->battleIdleBlendSec = .25f;
+    c.player->idleBlendSec = .75f;
     c.motions = {.idle = 17, .battleIdle = 16, .walk = 6, .run = 11, .jump = 4, .flee = 6,
                  .attack = 13, .lockOnMove = 19, .hitReact = 2, .death = 0};
     const auto json = nlohmann::json::parse(CharacterJson(c));
     CHECK(json.at("motions").size() == 10 && !json.at("player").contains("motions"));
     const auto player = ParseCharacter(json.dump());
+    CHECK(player.ResolvePlayer().battleIdleBlendSec == .25f);
+    CHECK(player.ResolvePlayer().idleBlendSec == .75f);
     CHECK(player.motions == c.motions && MakePlayerCreateInfo(player).idleClip == 17);
     CHECK(!ValidMotions(player, 19) && ValidMotions(player, 20));
     CHECK(ResolveMotionClips(player).at("idle") == 17);

@@ -76,7 +76,7 @@ void RegisterPlayerActions(CharacterRegistry& registry, const CharacterDesc& dat
     registry.RegisterStandard(MakeSelectTargetAction());
     registry.RegisterStandard(MakeReleaseTargetAction());
     const auto motions = data.ResolveMotions();
-    registry.RegisterStandard(MakeMoveAction(motions));
+    registry.RegisterStandard(MakeMoveAction(motions, data.ResolvePlayer()));
     registry.RegisterStandard(MakeJumpAction(motions));
 }
 

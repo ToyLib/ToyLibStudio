@@ -20,7 +20,7 @@ ActionSpec MakeLockTargetAction();
 ActionSpec MakeGuardAction(const CharacterDesc& data, const GuardDesc& settings);
 ActionSpec MakeDodgeAction(const CharacterDesc& data, const DodgeDesc& settings);
 ActionSpec MakeMoveToAction(const CharacterDesc& data, bool tracking = false);
-ActionSpec MakeMoveAction(const ResolvedMotions& motions);
+ActionSpec MakeMoveAction(const ResolvedMotions& motions, const PlayerControlDesc& control);
 ActionSpec MakeObserveAction(const CharacterDesc& data);
 ActionSpec MakePatrolAction();
 ActionSpec MakeFixedPlayMotion(const CharacterDesc& data, const PlayMotionDesc& play);

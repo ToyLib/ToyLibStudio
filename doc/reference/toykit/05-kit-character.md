@@ -246,7 +246,9 @@ desc.player.emplace().breakDistance = 25.f;
 
 近接技の既定値は attack です。詠唱と発射は `actionDefinitions` の `settings.motion` に `"cast"` や `"shoot"` などのキー名を指定します。独自名も使えます。参照先がない技は保存できません。
 
-地上で停止中はロックオン時に `battleIdle`、解除時に `idle` を再生します。待機同士の切り替えは構えるときに 0.45 秒、構えを解くときに 0.65 秒かけてブレンドします。近接攻撃と詠唱は発動時の対象選択後に復帰先を決めます。会話中はロックオン状態にかかわらず `idle` を使います。
+`PlayPlayerMovement` と `StandardPlayerInput` には、クリップ番号を持つ `desc.ResolveMotions()` と操作設定を持つ `desc.ResolvePlayer()` をこの順で、独自技のコールバックの前に渡します。
+
+地上で停止中はロックオン時に `battleIdle`、解除時に `idle` を再生します。待機同士の切り替え時間は、戦闘待機へ移るときは `player.battleIdleBlendSec`、通常待機へ戻るときは `player.idleBlendSec` で指定します。単位は秒で、0 または省略時は即座に切り替わります。負の値は指定できません。Character Designer の Player 欄で編集できます。近接攻撃と詠唱は発動時の対象選択後に復帰先を決めます。会話中はロックオン状態にかかわらず `idle` を使います。
 
 `CharacterDesc::combat` は `std::optional<CombatDesc>` です。未指定なら攻撃判定を生成しません。`desc.combat.emplace();` と JSON の `"combat": {}` はどちらも標準の攻撃判定、ノックバック（距離 1.2、時間 0.15 秒）、空の命中パラメーターを使います。HP の有無は作品の状態参照で決まります。
 

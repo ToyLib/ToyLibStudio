@@ -237,6 +237,11 @@ inline void ValidateCharacterBody(const CharacterDesc& desc)
             throw std::invalid_argument(std::string(role) + " does not allow player settings");
         }
         const auto& control = *desc.player;
+        if (!std::isfinite(control.battleIdleBlendSec) || control.battleIdleBlendSec < 0.f ||
+            !std::isfinite(control.idleBlendSec) || control.idleBlendSec < 0.f)
+        {
+            throw std::runtime_error("Invalid player idle blend duration.");
+        }
         if (!(
             control.orbitDistanceScale >= .1f && control.orbitDistanceScale <= 5.f &&
             control.followDistance >= .1f && control.followDistance <= 100.f &&

@@ -234,6 +234,8 @@ void RunOniTaijiTests()
     const auto registry = toy::kit::runtime::CharacterResolver::ForProject(game_entry::ProjectData(game), player).registry;
     const auto motions = player.ResolveMotions();
     CHECK(motions.idle == 16 && motions.battleIdle == 17);
+    const auto control = player.ResolvePlayer();
+    CHECK(control.battleIdleBlendSec == .45f && control.idleBlendSec == .65f);
     CHECK(motions.run == 11 && motions.lockOnMove == 19 && motions.jump == 4);
     CHECK(motions.attack == 13 && motions.hitReact == 2 && motions.death == 0);
     CHECK(motions.shoot == 15 && motions.cast == 14);

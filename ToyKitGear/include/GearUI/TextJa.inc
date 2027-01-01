@@ -673,6 +673,8 @@
 {"Orbit (s)", "周回時間 (秒)"},
 {"Orbit distance scale", "旋回距離の倍率"},
 {"Follow camera distance", "追従カメラの水平距離"},
+{"Blend to battle idle (s)", "戦闘待機へのブレンド（秒）"},
+{"Blend to idle (s)", "通常待機へのブレンド（秒）"},
 {"Follow camera height", "追従カメラの高さ"},
 {"Follow look distance", "追従カメラの注視距離"},
 {"Inherit follow view", "ロック解除時に視点を維持"},

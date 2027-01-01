@@ -227,6 +227,14 @@ Json Encode(const CharacterDesc& c)
         player["orbitWallCollision"] = control.orbitWallCollision;
         player["followWallCollision"] = control.followWallCollision;
         const PlayerControlDesc defaults;
+        if (control.battleIdleBlendSec != defaults.battleIdleBlendSec)
+        {
+            player["battleIdleBlendSec"] = control.battleIdleBlendSec;
+        }
+        if (control.idleBlendSec != defaults.idleBlendSec)
+        {
+            player["idleBlendSec"] = control.idleBlendSec;
+        }
         if (control.orbitDistanceScale != defaults.orbitDistanceScale)
         {
             player["orbitDistanceScale"] = control.orbitDistanceScale;
@@ -1056,13 +1064,16 @@ CharacterDesc Decode(const Json& data, bool prototype = false)
     if (data.contains("player"))
     {
         const auto& player = data.at("player");
-        detail::CheckKeys(player, {"orbitWallCollision", "followWallCollision", "orbitDistanceScale", "followDistance", "followHeight", "followTargetDistance", "inheritFollowView", "lockOn"});
+        detail::CheckKeys(player, {"orbitWallCollision", "followWallCollision", "orbitDistanceScale", "followDistance", "followHeight", "followTargetDistance", "inheritFollowView", "lockOn",
+                                   "battleIdleBlendSec", "idleBlendSec"});
         auto& control = c.player.emplace();
         control.orbitWallCollision = player.value("orbitWallCollision", control.orbitWallCollision);
         control.followWallCollision = player.value("followWallCollision", control.followWallCollision);
         control.orbitDistanceScale = player.value("orbitDistanceScale", control.orbitDistanceScale);
         control.followDistance = player.value("followDistance", control.followDistance);
         control.followHeight = player.value("followHeight", control.followHeight);
+        control.battleIdleBlendSec = player.value("battleIdleBlendSec", control.battleIdleBlendSec);
+        control.idleBlendSec = player.value("idleBlendSec", control.idleBlendSec);
         control.followTargetDistance = player.value("followTargetDistance", control.followTargetDistance);
         control.inheritFollowView = player.value("inheritFollowView", control.inheritFollowView);
         if (player.contains("lockOn"))

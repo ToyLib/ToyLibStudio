@@ -178,6 +178,10 @@ inline void Player(CharacterDesc& c)
     changed |= ImGui::SliderFloat(Label("Follow camera distance"), &control.followDistance, .1f, 100.f);
     changed |= ImGui::SliderFloat(Label("Follow camera height"), &control.followHeight, 1.f, 10.f);
     changed |= ImGui::SliderFloat(Label("Follow look distance"), &control.followTargetDistance, 0.f, 100.f);
+    changed |= ImGui::DragFloat(Label("Blend to battle idle (s)"), &control.battleIdleBlendSec, .01f, 0.f,
+                                std::numeric_limits<float>::max(), "%.2f", ImGuiSliderFlags_AlwaysClamp);
+    changed |= ImGui::DragFloat(Label("Blend to idle (s)"), &control.idleBlendSec, .01f, 0.f,
+                                std::numeric_limits<float>::max(), "%.2f", ImGuiSliderFlags_AlwaysClamp);
     changed |= ImGui::Checkbox(Label("Inherit follow view"), &control.inheritFollowView);
     const char* defaultLabel = control.lockOn.has_value() ? Tr("Default") : c.ResolveLockOn() ? Tr("Default (On)") : Tr("Default (Off)");
     const char* modes[] = {defaultLabel, Tr("On"), Tr("Off")};
