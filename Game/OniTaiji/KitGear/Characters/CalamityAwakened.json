@@ -1,4 +1,44 @@
 {
+  "actionDefinitions": [
+    {
+      "id": "OniTaiji.WingVolley",
+      "preset": "Cast",
+      "settings": {
+        "cancelOnDamage": true,
+        "effect": "OniTaiji.WingVolley",
+        "originHeight": 2.0,
+        "timing": {
+          "firstShot": 0.35,
+          "hitEnd": 0.8,
+          "hitStart": 0.35,
+          "interval": 0.16,
+          "motion": "wingVolley",
+          "type": "Motion",
+          "useHitbox": false,
+          "waves": 3
+        }
+      }
+    },
+    {
+      "id": "OniTaiji.CoreBeam",
+      "preset": "Cast",
+      "settings": {
+        "cancelOnDamage": true,
+        "effect": "OniTaiji.CoreBeam",
+        "originHeight": 2.0,
+        "timing": {
+          "firstShot": 0.0,
+          "hitEnd": 0.79,
+          "hitStart": 0.605,
+          "interval": 0.0,
+          "motion": "coreBeam",
+          "type": "Motion",
+          "useHitbox": true,
+          "waves": 0
+        }
+      }
+    }
+  ],
   "appearance": {
     "candidateTexture": "Definitions/Textures/UI/candidate.png",
     "contour": 1.0,

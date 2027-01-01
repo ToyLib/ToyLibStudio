@@ -69,19 +69,9 @@ Character v17。3 作品の CharacterAPI と [登録処理](../../ToyKit/src/Kit
 - `OniTaiji.TripleThrust`　猿吉が正面を三度突く
 - `OniTaiji.SpinSweep`　猿吉が棒を回して薙ぎ払う
 
-## 作品モジュールが登録する固有 Action 14 種
+## [Cast](cast.md) を使う個体別 Action 6 種
 
-### 猿吉
-
-- `OniTaiji.Overhead`　猿吉が一歩踏み込み棒を振り下ろす
-
-### 羅刹丸
-
-- `OniTaiji.Roar`　羅刹丸が咆哮する
-- `OniTaiji.FuryCombo`　羅刹丸が三連撃を放つ
-- `OniTaiji.LeapSmash`　羅刹丸が跳び込んで金棒を叩きつける
-- `OniTaiji.Sweep`　羅刹丸が金棒を横に薙ぐ
-- `OniTaiji.OverheadSmash`　羅刹丸が金棒を振り下ろす
+Cast は各キャラクターの actionDefinitions に ID を指定する。標準の直進弾は ToyKit.Projectile、以下の技の発射効果は鬼退治の作品モジュールが提供する。
 
 ### 禍影
 
@@ -95,6 +85,20 @@ Character v17。3 作品の CharacterAPI と [登録処理](../../ToyKit/src/Kit
 - `OniTaiji.WingVolley`　六枚の翼から左右一対ずつ赤い刃を放つ
 - `OniTaiji.CoreBeam`　胸の核から予告線に沿って紅蓮砲を放つ
 
+## 作品モジュールが登録する固有 Action 8 種
+
+### 猿吉
+
+- `OniTaiji.Overhead`　猿吉が一歩踏み込み棒を振り下ろす
+
+### 羅刹丸
+
+- `OniTaiji.Roar`　羅刹丸が咆哮する
+- `OniTaiji.FuryCombo`　羅刹丸が三連撃を放つ
+- `OniTaiji.LeapSmash`　羅刹丸が跳び込んで金棒を叩きつける
+- `OniTaiji.Sweep`　羅刹丸が金棒を横に薙ぐ
+- `OniTaiji.OverheadSmash`　羅刹丸が金棒を振り下ろす
+
 ### StarRelay
 
 - `StarRelay.Magnet`　磁石と無敵を発動する
@@ -106,12 +110,6 @@ Character v17。3 作品の CharacterAPI と [登録処理](../../ToyKit/src/Kit
 猿吉の TripleThrust と SpinSweep は仲間版も使用する。作品の登録一覧に載ることと、任意のキャラクターで開始できることは別。
 
 ## 次に追加する候補
-
-以下は提案。現行の呼び出し ID と区別するため、候補名には名前空間を付けていない。
-
-| 優先 | 候補 | 実装先と設定 | 最初の確認対象 |
-|---|---|---|---|
-| 1 | 詠唱と発射の共通化 | 予告、照準固定、発射、硬直の開始・中断を共有。弾道や命中時の特殊効果は作品側に残す | 禍影の 4 術と Calamity の攻撃予告 |
 
 ### 近接技の実装範囲
 

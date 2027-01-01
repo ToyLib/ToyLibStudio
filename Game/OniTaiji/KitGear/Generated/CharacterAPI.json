@@ -2,50 +2,6 @@
   "actions": [
     {
       "argument": 0,
-      "cancelOnDamage": false,
-      "channels": [
-        "Movement",
-        "UpperBody"
-      ],
-      "description": "黒炎弾　横へかわそう！",
-      "duration": 0.0,
-      "id": "OniTaiji.BlackFireball",
-      "interruptible": false,
-      "ongoing": true,
-      "playerOnly": false,
-      "preset": "OniTaiji.BlackFireball",
-      "priority": 1,
-      "provider": "OniTaiji",
-      "requiresInput": false,
-      "resumeOnPop": false,
-      "service": "",
-      "standard": false,
-      "walkOffset": false
-    },
-    {
-      "argument": 0,
-      "cancelOnDamage": true,
-      "channels": [
-        "Movement",
-        "UpperBody"
-      ],
-      "description": "胸の核から予告線に沿って紅蓮砲を放つ",
-      "duration": 0.0,
-      "id": "OniTaiji.CoreBeam",
-      "interruptible": false,
-      "ongoing": true,
-      "playerOnly": false,
-      "preset": "OniTaiji.CoreBeam",
-      "priority": 1,
-      "provider": "OniTaiji",
-      "requiresInput": false,
-      "resumeOnPop": false,
-      "service": "",
-      "standard": false,
-      "walkOffset": false
-    },
-    {
-      "argument": 0,
       "cancelOnDamage": true,
       "channels": [
         "Movement",
@@ -156,72 +112,6 @@
     },
     {
       "argument": 0,
-      "cancelOnDamage": false,
-      "channels": [
-        "Movement",
-        "UpperBody"
-      ],
-      "description": "呪印　放射弾の隙間へ！　当たると草原の桃を4秒封印",
-      "duration": 0.0,
-      "id": "OniTaiji.ShadowCurse",
-      "interruptible": false,
-      "ongoing": true,
-      "playerOnly": false,
-      "preset": "OniTaiji.ShadowCurse",
-      "priority": 1,
-      "provider": "OniTaiji",
-      "requiresInput": false,
-      "resumeOnPop": false,
-      "service": "",
-      "standard": false,
-      "walkOffset": false
-    },
-    {
-      "argument": 0,
-      "cancelOnDamage": false,
-      "channels": [
-        "Movement",
-        "UpperBody"
-      ],
-      "description": "吸命　緑の三方向弾に当たると禍影が回復！",
-      "duration": 0.0,
-      "id": "OniTaiji.ShadowDrain",
-      "interruptible": false,
-      "ongoing": true,
-      "playerOnly": false,
-      "preset": "OniTaiji.ShadowDrain",
-      "priority": 1,
-      "provider": "OniTaiji",
-      "requiresInput": false,
-      "resumeOnPop": false,
-      "service": "",
-      "standard": false,
-      "walkOffset": false
-    },
-    {
-      "argument": 0,
-      "cancelOnDamage": false,
-      "channels": [
-        "Movement",
-        "UpperBody"
-      ],
-      "description": "残響　青い三連弾が狙った場所へ戻るな！",
-      "duration": 0.0,
-      "id": "OniTaiji.ShadowEcho",
-      "interruptible": false,
-      "ongoing": true,
-      "playerOnly": false,
-      "preset": "OniTaiji.ShadowEcho",
-      "priority": 1,
-      "provider": "OniTaiji",
-      "requiresInput": false,
-      "resumeOnPop": false,
-      "service": "",
-      "standard": false,
-      "walkOffset": false
-    },
-    {
-      "argument": 0,
       "cancelOnDamage": true,
       "channels": [
         "Movement",
@@ -234,28 +124,6 @@
       "ongoing": true,
       "playerOnly": false,
       "preset": "OniTaiji.Sweep",
-      "priority": 1,
-      "provider": "OniTaiji",
-      "requiresInput": false,
-      "resumeOnPop": false,
-      "service": "",
-      "standard": false,
-      "walkOffset": false
-    },
-    {
-      "argument": 0,
-      "cancelOnDamage": true,
-      "channels": [
-        "Movement",
-        "UpperBody"
-      ],
-      "description": "六枚の翼から左右一対ずつ赤い刃を放つ",
-      "duration": 0.0,
-      "id": "OniTaiji.WingVolley",
-      "interruptible": false,
-      "ongoing": true,
-      "playerOnly": false,
-      "preset": "OniTaiji.WingVolley",
       "priority": 1,
       "provider": "OniTaiji",
       "requiresInput": false,

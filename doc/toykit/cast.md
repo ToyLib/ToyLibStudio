@@ -1,4 +1,4 @@
-# Cast プリセット設計案
+# Cast プリセット設計
 
 基準は main の f60d257f。詠唱開始時の照準固定、予告、発射の時刻管理、終了と中断を ToyKit に集約する。初版は対象を指定する技を扱う。技の選択や再使用の判断は Behavior が行う。
 
@@ -49,10 +49,10 @@ Character v17 の actionDefinitions に CastDesc を追加する。例は禍影�
 
 - ID は Behavior が要求する名前、effect は発射・演出処理のキー。異なる ID で同じ effect を再利用できる。1 wave は1回の発射処理で、弾の個数は effect が決める。
 - timing は型付きの選択式。Seconds は上例の構えと解放を使う。Motion は motion キーと AttackTiming を持つ。翼弾は wingVolley、判定区間 0.35〜0.8、useHitbox=false、firstShot=0.35、interval=0.16、waves=3。紅蓮砲は coreBeam、useHitbox=true、waves=0、発射時刻なし。両方とも originHeight=2。
-- 有限値、解決可能なモーション、非負の時間、1〜64 波、複数波なら正の間隔を検証する。Motion は判定区間と最終発射が 0〜1 に収まること。0 波は攻撃判定のみの Motion に限定する。64 は暴走防止の提案値。
+- 有限値、解決可能なモーション、非負の時間、1〜64 波、複数波なら正の間隔を検証する。Motion は判定区間と最終発射が 0〜1 に収まること。0 波は攻撃判定のみの Motion に限定する。64 は1更新での過剰な発射を防ぐ上限。
 - ToyKit に標準の単発直進弾を用意し、ProjectileAsset を選べば作品コードなしで使えるようにする。作品独自の effect はモジュールが登録し、対応キャラクター、必要な素材、対応する時間基準や波数を検証する。翼弾は3波に限定する。未登録・不適合は理由を表示して実行を拒否する。
 
-[CharacterRegistry](../../ToyKit/src/KitCharacter/Module/CharacterRegistry.cpp) は作品モジュールを先に導入する。ここでは effect と説明を登録し、RegisterBindings で各 CastDesc から ActionSource::Character の ActionSpec を作る。現行の6件の RegisterAction は移行時に削除し、同一 ID を二重登録しない。明示設定専用の Cast は標準 ID に依存せず Designer の追加候補に載せる。全体の API 一覧は各キャラクターの定義から収集し、6件の ID と説明、Lua 補完が欠けないことを検証する。
+[CharacterRegistry](../../ToyKit/src/KitCharacter/Module/CharacterRegistry.cpp) は作品モジュールを先に導入する。ここでは effect と説明を登録し、RegisterBindings で各 CastDesc から ActionSource::Character の ActionSpec を作る。現行の6件の RegisterAction は移行時に削除し、同一 ID を二重登録しない。明示設定専用の Cast は標準 ID に依存せず Designer の追加候補に載せる。CharacterAPI.json は作品の C++ 登録を記録し、移行した6件は除外する。BehaviorAPI.lua には各キャラクターの定義から6件の ID と説明を収集する。
 
 ## 実行と中断
 

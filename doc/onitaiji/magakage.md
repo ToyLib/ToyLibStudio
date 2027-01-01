@@ -10,7 +10,7 @@
 | `OniTaiji.ShadowCurse` | 呪印 | 1.6秒 | 周囲から外へ12方向に放つ。1発14ダメージ。桃太郎に命中すると草原の桃の再使用待ちを最低4秒にする |
 
 - 順序は `KitGear/Scripts/Behaviors/Magakage_Battle.lua`、弾速と威力は `KitGear/Projectiles`、見た目は `KitGear/Particles` の各技の定義で調整する。
-- `src/MagakageActions.h` が各技の照準、詠唱、発射、弾の寿命を管理する。呪印の被弾処理は鬼ヶ島のシーン側が担当する。
+- `src/MagakageActions.h` が予告色・音・弾道・吸命を担当する。照準、詠唱、発射時刻、弾の寿命は [Cast](../toykit/cast.md) が管理し、時間は `KitGear/Characters/MagakageBoss.json` で調整する。呪印の被弾処理は鬼ヶ島のシーン側が担当する。
 - `OniTaijiEventSmoke GL --battle-arts` と `--battle-arts-evade` は専用技一巡中のHPを補い、呪印を受ける位置に操作キャラクターを置いて、予告、発射数、吸命、封印と解除を検証する。
 
 ## 分身戦

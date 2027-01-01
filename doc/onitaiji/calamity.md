@@ -16,7 +16,7 @@ F9 で Onigashima の IslandAltarAwakened を選ぶと、残り HP が半分の�
 
 - 攻撃順は `KitGear/Scripts/Behaviors/Calamity_Battle.lua`、待ち時間と近接距離は `KitGear/StateGraphs/CalamityAwakened.json` で調整する。
 - 六翼連弾は `KitGear/Projectiles/WingShard.json` で弾速と一発の威力を調整する。
-- 紅蓮砲は `KitGear/Characters/CalamityAwakened.json` の beam とクリップ6の攻撃判定を使う。発射時刻を変更したら `src/CalamityActions.h` の発動タイミングとモデルの Ray の拡大時刻も合わせる。
+- 紅蓮砲は `KitGear/Characters/CalamityAwakened.json` の beam とクリップ6の攻撃判定を使う。両技の発射時刻は同ファイルの [Cast](../toykit/cast.md) で調整する。紅蓮砲の判定区間とモデルの Ray の拡大時刻も合わせる。
 - モデルの再生成はリポジトリ直下で `blender -b -P doc/onitaiji/art/build_island_calamity.py -- --awakened` を実行する。
 - `OniTaijiEventSmoke GL --battle-arts` は射線上に残る場合、`--battle-arts-evade` は横へ移動する場合の HP 変化を検証する。両方で六発の生成、予告表示と紅蓮砲の攻撃判定の発生を確認する。命中通知は桃太郎を対象とするものだけを数え、仲間の位置にかかわらず回避を判定する。
 

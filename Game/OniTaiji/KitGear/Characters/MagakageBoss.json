@@ -1,4 +1,82 @@
 {
+  "actionDefinitions": [
+    {
+      "id": "OniTaiji.BlackFireball",
+      "preset": "Cast",
+      "settings": {
+        "cancelOnDamage": false,
+        "effect": "OniTaiji.BlackFireball",
+        "originHeight": 1.4,
+        "timing": {
+          "blend": 0.12,
+          "charge": "charge",
+          "interval": 0.4,
+          "recovery": 0.4,
+          "release": "release",
+          "type": "Seconds",
+          "waves": 1,
+          "windup": 1.1
+        }
+      }
+    },
+    {
+      "id": "OniTaiji.ShadowDrain",
+      "preset": "Cast",
+      "settings": {
+        "cancelOnDamage": false,
+        "effect": "OniTaiji.ShadowDrain",
+        "originHeight": 1.4,
+        "timing": {
+          "blend": 0.12,
+          "charge": "charge",
+          "interval": 0.4,
+          "recovery": 0.4,
+          "release": "release",
+          "type": "Seconds",
+          "waves": 1,
+          "windup": 1.3
+        }
+      }
+    },
+    {
+      "id": "OniTaiji.ShadowEcho",
+      "preset": "Cast",
+      "settings": {
+        "cancelOnDamage": false,
+        "effect": "OniTaiji.ShadowEcho",
+        "originHeight": 1.4,
+        "timing": {
+          "blend": 0.12,
+          "charge": "charge",
+          "interval": 0.4,
+          "recovery": 0.4,
+          "release": "release",
+          "type": "Seconds",
+          "waves": 3,
+          "windup": 1.1
+        }
+      }
+    },
+    {
+      "id": "OniTaiji.ShadowCurse",
+      "preset": "Cast",
+      "settings": {
+        "cancelOnDamage": false,
+        "effect": "OniTaiji.ShadowCurse",
+        "originHeight": 1.4,
+        "timing": {
+          "blend": 0.12,
+          "charge": "charge",
+          "interval": 0.4,
+          "recovery": 0.4,
+          "release": "release",
+          "type": "Seconds",
+          "waves": 1,
+          "windup": 1.6
+        }
+      }
+    }
+  ],
   "appearance": {
     "candidateTexture": "Definitions/Textures/UI/candidate.png",
     "contour": 1.0,
