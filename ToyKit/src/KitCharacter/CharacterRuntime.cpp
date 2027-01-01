@@ -325,10 +325,10 @@ CharacterRuntime::CharacterRuntime(Application* app, CharacterAsset asset,
             toy::LogWarn("Patrol: %s/%s has no route, using Idle", actorId.c_str(), row.id.c_str());
         }
         ids.insert(row.id);
-        const auto& spec = registry.behaviors.at(row.behavior);
-        auto& binding = bindings[row.id];
-        binding = {spec.requiredActions, registry.ResolveParameters(row), registry.StateParameters(row).parameterSchema};
-        behaviors.emplace(row.id, std::move(asset.behaviors.at(row.id).instance));
+        auto& prepared = asset.behaviors.at(row.id);
+        bindings[row.id] = {std::move(prepared.actions), registry.ResolveParameters(row),
+                            registry.StateParameters(row).parameterSchema, std::move(prepared.slots)};
+        behaviors.emplace(row.id, std::move(prepared.instance));
     }
     for (const auto& row : definition.transitions)
     {
@@ -495,6 +495,7 @@ void CharacterRuntime::Select(const std::string& id)
     const auto& binding = bindings.at(id);
     context.owner = id;
     context.allowed = binding.actions;
+    context.actionSlots = binding.slots;
     context.parameters = binding.args;
     auto& tuning = context.tuning;
     tuning = {};
@@ -702,7 +703,8 @@ void CharacterRuntime::ReloadScripts(PreparedBehaviors prepared)
     }
     for (const auto& [id, next] : prepared)
     {
-        if (!next.instance || !std::ranges::is_permutation(bindings.at(id).actions, next.actions))
+        if (!next.instance || bindings.at(id).slots != next.slots ||
+            !std::ranges::is_permutation(bindings.at(id).actions, next.actions))
         {
             throw std::runtime_error(id + ": Actions changed. Stop and Play to rebuild the character.");
         }

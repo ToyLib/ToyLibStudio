@@ -76,10 +76,19 @@ class LuaStateBehavior final : public Behavior
             self.context->EmitSignal(std::move(emission));
         });
     }
+    static int HasSlot(lua_State* L)
+    {
+        lua_pushboolean(L, Get(L).context->HasSlot(luaL_checkstring(L, 2)));
+        return 1;
+    }
+
+    template<bool Slot>
     static int Request(lua_State* L)
     {
         auto& self = Get(L);
-        const char* id = luaL_checkstring(L, 2);
+        const char* name = luaL_checkstring(L, 2);
+        // 引数の解釈にも割り当て後の Action 定義を使う。
+        const char* id = Slot ? self.context->SlotAction(name).c_str() : name;
         const InputState* in = nullptr;
         WalkOffset offset;
         std::optional<LightSwitch> light;
@@ -442,7 +451,15 @@ class LuaStateBehavior final : public Behavior
 ---@param input? InputState|{duration?:number}|{x:number,z:number}|{x:number,z:number,speed?:number,stopDistance?:number,timeout?:number}|{x?:number,z?:number,speed?:number,stopDistance?:number}|{name:string,enabled:boolean}|{name:string,blendIn?:number,blendOut?:number,loop?:boolean}
 ---@return ActionResult
 ---@return integer? handle
-)"}, detail::LuaCallback<Request>},
+)"}, detail::LuaCallback<Request<false>>},
+        {{"requestSlot", "name, input", R"(---@param name string
+---@param input? InputState|{duration?:number}|{x:number,z:number}|{x:number,z:number,speed?:number,stopDistance?:number,timeout?:number}|{x?:number,z?:number,speed?:number,stopDistance?:number}|{name:string,enabled:boolean}|{name:string,blendIn?:number,blendOut?:number,loop?:boolean}
+---@return ActionResult
+---@return integer? handle
+)"}, detail::LuaCallback<Request<true>>},
+        {{"hasSlot", "name", R"(---@param name string
+---@return boolean
+)"}, detail::LuaCallback<HasSlot>},
         {{"emitSignal", "name, scope, payload", R"(---Notify this Agent, the scene, the current target or all Agents in the scene.
 ---@param name string
 ---@param scope? 'Self'|'Scene'|'Phase'|'Game'|'Target'|'Broadcast'

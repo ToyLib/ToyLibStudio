@@ -320,6 +320,7 @@ struct BehaviorContext
     character::StateTuning tuning{};
     EventInbox events;
     std::function<void(EventEmissionDesc)> emitSignal;
+    character::ActionBindings actionSlots{};
     void EmitSignal(EventEmissionDesc emission)
     {
         if (!EventDesc::ValidName(emission.event))
@@ -353,6 +354,27 @@ struct BehaviorContext
         return run ? *run : ActionRun{0, {}, {}, ActionStatus::Unknown};
     }
     bool Cancel(ActionHandle handle) const { return controller.Cancel(body, handle, owner); }
+    bool HasSlot(const std::string& name) const { return actionSlots.contains(name); }
+    const std::string& SlotAction(const std::string& name) const
+    {
+        static const std::string kUnbound;
+        const auto it = actionSlots.find(name);
+        return it == actionSlots.end() ? kUnbound : it->second;
+    }
+
+    ActionReceipt RequestSlot(const std::string& name, MotionRequest motion) const
+    {
+        return Request(SlotAction(name), motion);
+    }
+
+    ActionReceipt RequestSlot(const std::string& name, const InputState* input = nullptr, WalkOffset offset = {},
+                              std::optional<LightSwitch> light = {}, std::optional<MotionRequest> motion = {},
+                              std::optional<MoveToRequest> moveTo = {}, std::optional<DodgeRequest> dodge = {},
+                              GuardRequest guard = {}, WaitRequest wait = {}, OrbitRequest orbit = {}) const
+    {
+        return Request(SlotAction(name), input, offset, light, motion, moveTo, dodge, guard, wait, orbit);
+    }
+
     ActionReceipt Request(const std::string& id, MotionRequest motion) const
     {
         return Request(id, nullptr, {}, {}, motion);

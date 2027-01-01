@@ -345,7 +345,7 @@
 | [`KitStudio/EventCatalog.h`](../../../ToyKit/include/KitStudio/EventCatalog.h) | `CatalogReference`, `EventCatalog` | 個別 |
 | [`KitStudio/HudDocument.h`](../../../ToyKit/include/KitStudio/HudDocument.h) | `HudDocument` | 個別 |
 | [`KitStudio/ItemDocument.h`](../../../ToyKit/include/KitStudio/ItemDocument.h) | `ItemDocument` | 個別 |
-| [`KitStudio/LuaActions.h`](../../../ToyKit/include/KitStudio/LuaActions.h) | `ActionLiteral`, `ActionUsage` | 個別 |
+| [`KitCharacter/Behavior/LuaActions.h`](../../../ToyKit/include/KitCharacter/Behavior/LuaActions.h) | `ActionLiteral`, `ActionUsage` | 個別 |
 | [`KitStudio/MenuDocument.h`](../../../ToyKit/include/KitStudio/MenuDocument.h) | `MenuDocument` | 個別 |
 | [`KitStudio/ProjectileDocument.h`](../../../ToyKit/include/KitStudio/ProjectileDocument.h) | `ProjectileDocument` | 個別 |
 | [`KitStudio/StandardAssets.h`](../../../ToyKit/include/KitStudio/StandardAssets.h) | `CopyError`, `AssetGroup` | 個別 |

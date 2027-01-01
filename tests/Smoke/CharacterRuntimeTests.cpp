@@ -321,6 +321,21 @@ int main()
     StateGraph graph{"Probe", "Wait", {{"Wait","Test.Wait",{},{}}, {"Later","Test.Wait",{},{}}}, {}};
     registration.behaviors.at("Test.Wait").requiredActions = {"Test.Action", "Test.Action"};
     ValidateCharacterGraph(registration, npc, graph);
+    auto withSlots = registration;
+    auto& mapped = withSlots.behaviors.at("Test.Wait");
+    mapped.requiredActions.clear();
+    mapped.actionSlots["attack"] = {"攻撃", "Melee", "Test.Action"};
+    try
+    {
+        ValidateCharacterGraph(withSlots, npc, graph);
+        CHECK(false);
+    }
+    catch (const std::invalid_argument& e)
+    {
+        CHECK(std::string(e.what()).find("incompatible Action") != std::string::npos);
+    }
+    withSlots.actions.at("Test.Action").preset = "Melee";
+    ValidateCharacterGraph(withSlots, npc, graph);
     auto invalidNpc = npc;
     invalidNpc.combat.emplace();
     try

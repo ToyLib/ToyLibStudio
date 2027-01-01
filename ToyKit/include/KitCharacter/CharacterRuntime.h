@@ -72,6 +72,7 @@ private:
         std::vector<std::string> actions;
         character::BehaviorArgs args;
         std::string schema{};
+        character::ActionBindings slots{};
     };
     std::map<std::string, Binding> bindings;
     void Select(const std::string& id);

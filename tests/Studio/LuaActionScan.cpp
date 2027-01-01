@@ -12,7 +12,8 @@ int main()
         for (const auto& [id, source] : sources.items())
         {
             const auto usage = character_designer::ScanActions(source.get_ref<const std::string&>());
-            results[id] = {{"actions", usage.ids}, {"dynamicLines", usage.dynamicLines},
+            results[id] = {{"actions", usage.ids}, {"slots", usage.slots},
+                           {"dynamicSlotLines", usage.dynamicSlotLines}, {"dynamicLines", usage.dynamicLines},
                            {"annotated", usage.annotated}};
         }
         std::cout << results.dump() << '\n';

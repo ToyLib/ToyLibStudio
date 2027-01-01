@@ -1,5 +1,5 @@
 #pragma once
-#include "KitStudio/LuaActions.h"
+#include "KitCharacter/Behavior/LuaActions.h"
 #include "GearUI/LuaSource.h"
 #include "KitCharacter/Behavior/CharacterBehavior.h"
 

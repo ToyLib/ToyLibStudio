@@ -22,6 +22,8 @@ struct ActionUsage
     }
 
     std::vector<std::string> ids;
+    std::vector<std::string> slots;
+    std::vector<int> dynamicSlotLines;
     std::vector<int> dynamicLines;
     bool annotated{};
 
@@ -42,6 +44,7 @@ inline ActionUsage ScanActions(std::string_view text, const toy::lua::LuaTokens&
     Stage stage = Stage::Code;
     int line = 0, call = 0;
     ActionLiteral literal{};
+    bool slot{};
     char previous = 0;
     auto identifier = [](char c) {
         return c == '_' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9');
@@ -81,12 +84,23 @@ inline ActionUsage ScanActions(std::string_view text, const toy::lua::LuaTokens&
                 {
                     if (!string && (c == ',' || c == ')'))
                     {
-                        result.literals.push_back(literal);
-                        result.Include(text.substr(literal.begin, literal.end - literal.begin));
+                        const auto value = text.substr(literal.begin, literal.end - literal.begin);
+                        if (slot)
+                        {
+                            if (std::ranges::find(result.slots, value) == result.slots.end())
+                            {
+                                result.slots.emplace_back(value);
+                            }
+                        }
+                        else
+                        {
+                            result.literals.push_back(literal);
+                            result.Include(value);
+                        }
                     }
                     else
                     {
-                        result.dynamicLines.push_back(call);
+                        (slot ? result.dynamicSlotLines : result.dynamicLines).push_back(call);
                     }
                 }
                 if (stage == Stage::Argument)
@@ -95,14 +109,14 @@ inline ActionUsage ScanActions(std::string_view text, const toy::lua::LuaTokens&
                     {
                         const bool closed = part.size() > 1 && part.back() == c;
                         literal = {span.begin + 1, span.end - size_t(closed), line, closed};
-                        if (!closed)
+                        if (!closed && !slot)
                         {
                             result.literals.push_back(literal);
                         }
                         stage = closed ? Stage::Delimiter : Stage::Code;
                         break;
                     }
-                    result.dynamicLines.push_back(call);
+                    (slot ? result.dynamicSlotLines : result.dynamicLines).push_back(call);
                 }
                 if (string)
                 {
@@ -111,7 +125,8 @@ inline ActionUsage ScanActions(std::string_view text, const toy::lua::LuaTokens&
                 }
                 if (stage == Stage::Colon && part.substr(i).starts_with("request"))
                 {
-                    i += std::string_view("request").size() - 1;
+                    slot = part.substr(i).starts_with("requestSlot");
+                    i += std::string_view(slot ? "requestSlot" : "request").size() - 1;
                     stage = Stage::Request;
                 }
                 else if (stage == Stage::Request && c == '(')
@@ -140,7 +155,7 @@ inline ActionUsage ScanActions(std::string_view text, const toy::lua::LuaTokens&
             }
         }
     }
-    if (stage == Stage::Delimiter)
+    if (!slot && stage == Stage::Delimiter)
     {
         result.literals.push_back(literal);
     }

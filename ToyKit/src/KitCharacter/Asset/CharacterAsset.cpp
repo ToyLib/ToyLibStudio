@@ -54,8 +54,9 @@ PreparedBehaviors Prepare(const CharacterRegistry& registry, const StateGraph& g
         {
             throw std::runtime_error(row.id + ": " + error);
         }
-        result.emplace(row.id, PreparedBehavior{registry.behaviors.at(row.behavior).requiredActions,
-                                                 std::move(behavior)});
+        auto dependencies = registry.behaviors.at(row.behavior).ResolveActions(row.actionBindings);
+        result.emplace(row.id, PreparedBehavior{std::move(dependencies.ids), std::move(behavior),
+                                                std::move(dependencies.slots)});
     }
     return result;
 }

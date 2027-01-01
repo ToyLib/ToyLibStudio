@@ -1,5 +1,5 @@
 #include "KitStudio/BehaviorDraft.h"
-#include "KitStudio/LuaActions.h"
+#include "KitCharacter/Behavior/LuaActions.h"
 #include "KitCharacter/Definition/CharacterFile.h"
 #include "KitCore/LuaSourceCache.h"
 #include "KitScript/LuaEngine.h"
@@ -275,6 +275,17 @@ void BehaviorDraft::Save(const DefinitionPaths& paths, const EventRegistry& even
                 throw std::runtime_error(id + ": " + error);
             }
             const auto usage = ScanActions(source);
+            for (const auto& slot : usage.slots)
+            {
+                if (!it->second.actionSlots.contains(slot))
+                {
+                    throw std::invalid_argument(id + ": unknown Action slot " + slot);
+                }
+            }
+            if (!usage.dynamicSlotLines.empty())
+            {
+                throw std::invalid_argument(id + ": use a literal slot name in requestSlot");
+            }
             if (!usage.dynamicLines.empty() && !usage.annotated)
             {
                 throw BehaviorSaveError(BehaviorSaveError::Reason::DynamicAction,

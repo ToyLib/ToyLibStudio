@@ -1,5 +1,6 @@
 #include "KitCharacter/Behavior/StateGraphJson.h"
 #include "KitCharacter/Behavior/BehaviorJson.h"
+#include "KitCharacter/Behavior/LuaActions.h"
 #include "KitScript/LuaEngine.h"
 #include "KitProjectile/ProjectileResolver.h"
 #include "KitParticle/ParticleJson.h"
@@ -137,6 +138,21 @@ ResolvedBehaviorScript CharacterResolver::ResolveScript(const CharacterRegistry:
     const auto file = ResolveScriptPath(paths, spec);
     auto source = spec.draftSource ? std::make_shared<const std::string>(*spec.draftSource)
                                    : definitions->sources.Read(file);
+    if (source->find("requestSlot") != std::string::npos)
+    {
+        const auto usage = ScanActions(*source);
+        for (const auto& slot : usage.slots)
+        {
+            if (!spec.actionSlots.contains(slot))
+            {
+                throw std::invalid_argument(spec.script + ": unknown Action slot " + slot);
+            }
+        }
+        if (!usage.dynamicSlotLines.empty())
+        {
+            throw std::invalid_argument(spec.script + ": use a literal slot name in requestSlot");
+        }
+    }
     return {file, std::move(source), definitions->Modules(file.parent_path(), paths.Resolve(DefinitionPaths::StandardUtilities()))};
 }
 

@@ -8,6 +8,7 @@ struct PreparedBehavior
 {
     std::vector<std::string> actions;
     std::unique_ptr<Behavior> instance;
+    character::ActionBindings slots{};
 };
 using PreparedBehaviors = std::map<std::string, PreparedBehavior>;
 
