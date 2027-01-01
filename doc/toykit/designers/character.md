@@ -113,7 +113,7 @@ ConnectSlot("Patrol.BossDefeated", [this](const toy::kit::Event& event) {
 
 シーンの ConnectSlot はアンロード時に解除される。途中で解除する場合は GetEventBus().ConnectSlot の戻り値を保持し、Disconnect() を呼ぶ。
 
-## v15 の Character Designer と Behavior Designer
+## v16 の Character Designer と Behavior Designer
 
 **Behavior Designer** を押すと、選択中のキャラクター専用の別ウィンドウが開く。
 **Show Behavior Designer** で前面に戻せる。3D 表示は元の画面を使い、
@@ -135,7 +135,7 @@ ConnectSlot("Patrol.BossDefeated", [this](const toy::kit::Event& event) {
 
 
 
-[StarRelayGear](../../../Game/StarRelayGear/README.md) を選び、Master の [Receptionist](../../../Game/StarRelayGear/KitGear/StateGraphs/Receptionist.json) を開く。Character JSON は v15 のみ読み込める。
+[StarRelayGear](../../../Game/StarRelayGear/README.md) を選び、Master の [Receptionist](../../../Game/StarRelayGear/KitGear/StateGraphs/Receptionist.json) を開く。Character JSON は v16 のみ読み込める。
 
 1. **Character Designer → Attributes** で `State Machine` を選ぶ。**Actions** には保存済みグラフから自動装備する動作と使用元の State が並ぶ。**Try** はその動作だけを実行する。複数のステートで使用する場合、一覧の先頭のステートの設定を使う。動作の不足はキャラクター、定義、状態、動作 ID とともに表示する。星やラウンドが必要な磁石の Try は無効。プレビューで Behavior から要求すると Rejected になり、実際の効果は Run で確認する。
 2. **Behavior Designer** でキャラクターの State を編集する。Designer 管理の場合、**Save As** で新規キャラクターを作ると、専用グラフとゲーム側の Lua も複製する。Kit のプリセットと C++ 実装は参照を維持する。別名のグラフを作りたい場合は **More → Duplicate graph... → Duplicate & save** で自動採番し、割り当てとキャラクター設定も保存する。
@@ -347,7 +347,7 @@ NPC、Enemy、Companion の間で Role を変更すると旋回速度は維持�
 
 1. **New** で `KitGear/Models/` または [ToyKit 標準アセット](../../../doc/toykit/standard-assets.md) のアニメーション付きモデル（glTF、GLB）を選ぶ。選んだモデルの論理パスを JSON に保存する。
 2. **ID**、**Name**、**Role** を設定する。State Machine を割り当てる前なら **None** のまま下書きを保存できる。動作テストには実行用の Role を選ぶ。**Melee attack** は NPC と None ではオフ、Enemy と Companion ではオンに固定される。Player だけが切り替えられる。オフにすると攻撃判定、Hit parameters、Knockback の設定は削除され、再度オンにすると標準設定になる。Integer parameters は維持される。**Animation** で各動作に使うクリップを確認し、**Save** で保存する。
-3. 既存キャラクターのモデルだけを変更するには **Character → Open Model...** で **New** と同じ候補から選ぶ。現在のモデルが強調表示され、**Browse...** からファイルも選べる。名前や能力値を維持し、同名のクリップとルートボーンを引き継ぐ。同名のクリップがなければアクションのキー名で検索し、見つからない場合は共通クリップに 0 番を仮に割り当て、Player 専用の上書きは **Default** に戻す。ルートボーンが見つからないときは移動の補正を解除する。保存前に **Animation**、大きさ、当たり判定を確認する。
+3. 既存キャラクターのモデルだけを変更するには **Character → Open Model...** で **New** と同じ候補から選ぶ。現在のモデルが強調表示され、**Browse...** からファイルも選べる。名前や能力値を維持し、同名のクリップとルートボーンを引き継ぐ。同名のクリップがなければアクションのキー名で検索し、候補が見つからない場合は一時的に 0 番を割り当てる。ルートボーンが見つからないときは移動の補正を解除する。保存前に **Animation**、大きさ、当たり判定を確認する。
 
 新しいゲームに導入する場合は [キャラクターの制作と配置](../../../doc/toykit/character-workflow.md) を参照。ゲーム側の初期実装を済ませると、[Scene Editor で NPC と敵を配置](../../../doc/toykit/character-workflow.md#place)できる。
 
@@ -394,8 +394,9 @@ NPC、Enemy、Companion の間で Role を変更すると旋回速度は維持�
 | Retreat / Combat watch / Strafe | 戦闘中の離脱・様子見・横移動 |
 | Hit reaction / Death | 被弾・死亡 |
 
-- **Role** や **Melee attack** を変更すると、必要なクリップが増えることがある。範囲外の番号は該当行とともに表示される。例えば **Common / Attack (8)** と表示されたら **Common** の **Attack** でモデルにあるクリップを選ぶ。修正すると保存・再生が可能になる。
-- Player の各行で **Default** を選ぶと、その項目の上書きだけを解除する。表示される番号は現在の実効値。**Common** で補完元を変更できる。番号 0 を選ぶと明示した値として保存する。[操作用クリップの補完規則](../../reference/toykit/05-kit-character.md) を参照。
+- 全ロールで同じ割り当てを使う。**Required motions only** で必須の標準キーに絞り込める。**Role** や **Melee attack** を変更しても番号は保持される。必須項目の不足や範囲外の番号を修正してから保存する。
+- **Default** を選ぶと明示指定を解除する。代替キーと実効値は矢印で表示する。0 は有効な番号。[補完規則](../../reference/toykit/05-kit-character.md#共通モーションテーブル) を参照。
+- 回復や飛翔体の **Cast motion** では割り当て済みのキー名を選ぶ。
 - **PlayMotion** に追加する場合、**Browse clips** でクリップを選び、**Motion key** に英字で始まるキーを入力して **Add key** を押す。標準キーと同じ名前は使えない。追加行のクリップを変更して **Save** すると、同じキーを使う C++ と Lua の両方に反映される。**Remove** で削除する前に Behavior の参照を確認する。
 - 追加キーはキャラクター JSON の `motions.custom` に保存される。Noriko の `punch`、`sit`、`stretch` は個体ごとの割り当て。モデル変更時に同名クリップが見つからないと追加キーは一時的に 0 番になるため、警告に表示されたキーを割り当て直す。[PlayMotion の使い方](../lua-api-reference.md#割り当てたモーションを再生する) も参照。
 - NPC の標準項目には **Idle / Wander / Flee / Chase** の4行が表示される。敵は行動パターンで使用するアクションだけをゲーム内で再生する。
@@ -411,7 +412,7 @@ NPC、Enemy、Companion の間で Role を変更すると旋回速度は維持�
 - **Companion** の追従と帰還の距離は Behavior Designer の **State parameters** で設定する。**Melee attack** が必須で、選択時にオンになる。
 - **Player** の壁判定は **Orbit wall collision**（自由移動、既定オン）と **Follow wall collision**（ロックオン、既定オフ）で個別に設定する。
 - **Lock on** の **Default** は **Melee attack** に連動する。**On** と **Off** は近接攻撃の設定を変えても維持される。**Break distance** は解除距離、**Lost grace (s)** は見失ってから解除するまでの秒数。オフにすると距離と猶予の欄は隠れる。移動とカメラ操作は引き続き使える。
-- **Reset player settings** は操作用の全クリップ、壁判定、ロックオンの指定をまとめて解除する。操作用クリップは共通設定から補完される。別の役割に切り替えたときも Player 専用設定は解除される。
+- **Reset player settings** はカメラとロックオンの設定を解除する。モーションの割り当ては保持する。
 
 ### 戦闘設定と対象選択
 
@@ -445,7 +446,7 @@ OniTaiji の通常フィールドと雪原では、保存後に **F10 → Layout
 
 ## 既存の設定を引き継ぐ
 
-同じモデルの設定を引き継ぐには一覧から元のキャラクターを開き、**Save As** で複製する。新規作成は ToyKit の標準値から始まる。ゲームと Designer が読み込むのは、現行の保存項目を含む JSON v15 のみ。旧形式の自動変換は行わない。
+同じモデルの設定を引き継ぐには一覧から元のキャラクターを開き、**Save As** で複製する。新規作成は ToyKit の標準値から始まる。ゲームと Designer が読み込むのは、現行の保存項目を含む JSON v16 のみ。旧形式の自動変換は行わない。
 
 ## Lua の振る舞い定義
 

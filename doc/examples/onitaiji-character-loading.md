@@ -13,7 +13,7 @@ Character Designer で Cactoro の行動を変えると、ゲームのどこに�
 | Cactoro を徘徊から待機に変える | Behavior Designer の Patrol で ToyKit.Preset.Idle を選んで保存 | 定義の更新後に個体を生成するとき |
 | Cactoro の出現位置や再出現までの時間を変える | [Field/Layout.json](../../Game/OniTaiji/KitGear/Scenes/Field/Layout.json) の `spawners` | シーンを読み直すとき |
 | Noriko をもう1人配置する | 同じシーンの `npcs` | シーンを読み直すとき |
-| Momotaro のジャンプモーションを変える | [Momotaro.json](../../Game/OniTaiji/KitGear/Characters/Momotaro.json) の `player.motions.jump` | プレイヤーを生成するとき |
+| Momotaro のジャンプモーションを変える | [Momotaro.json](../../Game/OniTaiji/KitGear/Characters/Momotaro.json) の `motions.jump` | プレイヤーを生成するとき |
 | Momotaro の入力を変える | [Field と Battle の Lua](../../Game/OniTaiji/KitGear/Scripts/Behaviors) | プレイヤーを生成するとき |
 
 **すでに生成された個体は、JSON を保存してもその場では変わらない。** 確実に確認するには、保存後に対象のシーンを読み直す。開発中は Designer とゲームの両方をリポジトリのルートから起動すると、同じファイルを参照できる。ビルド先から起動する場合は [PrepareRun](../setup/README.md) でアセットを反映する。

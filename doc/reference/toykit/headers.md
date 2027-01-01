@@ -77,10 +77,10 @@
 | [`KitCharacter/Combat/CharacterCombat.h`](../../../ToyKit/include/KitCharacter/Combat/CharacterCombat.h) | `AttackTiming`, `CharacterCombat` | 個別 |
 | [`KitCharacter/Combat/Health.h`](../../../ToyKit/include/KitCharacter/Combat/Health.h) | — | 個別 |
 | [`KitCharacter/Combat/LockOnController.h`](../../../ToyKit/include/KitCharacter/Combat/LockOnController.h) | `LockOnController` | 個別 |
-| [`KitCharacter/Control/PlayerControlDesc.h`](../../../ToyKit/include/KitCharacter/Control/PlayerControlDesc.h) | `PlayerMotionDesc`, `PlayerMotions`, `PlayerControlDesc`, `PlayerMotionBinding` | 個別 |
+| [`KitCharacter/Control/PlayerControlDesc.h`](../../../ToyKit/include/KitCharacter/Control/PlayerControlDesc.h) | `PlayerControlDesc` | 個別 |
 | [`KitCharacter/Control/PlayerControls.h`](../../../ToyKit/include/KitCharacter/Control/PlayerControls.h) | — | 直接 |
 | [`KitCharacter/Definition/CharacterCatalog.h`](../../../ToyKit/include/KitCharacter/Definition/CharacterCatalog.h) | `CharacterEntry`, `CharacterCatalog` | 直接 |
-| [`KitCharacter/Definition/CharacterDesc.h`](../../../ToyKit/include/KitCharacter/Definition/CharacterDesc.h) | `Collider`, `HurtboxDesc`, `HitboxDesc`, `HitWindow`, `CharacterRole`, `CombatRequirement`, `CharacterLightDesc`, `AppearanceDesc`, `VisionDesc`, `CombatDesc`, `ResourceDesc`, `SkillCategory`, `SkillType`, `SkillSound`, `SkillDesc`, `FlightDesc`, `CharacterDesc` | 直接 |
+| [`KitCharacter/Definition/CharacterDesc.h`](../../../ToyKit/include/KitCharacter/Definition/CharacterDesc.h) | `Collider`, `HurtboxDesc`, `HitboxDesc`, `HitWindow`, `CharacterRole`, `CombatRequirement`, `CharacterLightDesc`, `AppearanceDesc`, `VisionDesc`, `CombatDesc`, `ResourceDesc`, `SkillCategory`, `SkillType`, `SkillSound`, `SkillDesc`, `FlightDesc`, `RushDesc`, `ProjectileAttackDesc`, `CharacterDesc` | 直接 |
 | [`KitCharacter/Definition/CharacterFile.h`](../../../ToyKit/include/KitCharacter/Definition/CharacterFile.h) | `MotionClips` | 個別 |
 | [`KitCharacter/Definition/CharacterMarker.h`](../../../ToyKit/include/KitCharacter/Definition/CharacterMarker.h) | `CharacterMarker` | 個別 |
 | [`KitCharacter/Definition/ColliderLimits.h`](../../../ToyKit/include/KitCharacter/Definition/ColliderLimits.h) | `ColliderLimits` | 個別 |
@@ -91,7 +91,7 @@
 | [`KitCharacter/Module/CharacterRegistry.h`](../../../ToyKit/include/KitCharacter/Module/CharacterRegistry.h) | `CharacterRegistry`, `BehaviorDeclaration` | 個別 |
 | [`KitCharacter/Module/ResidentActions.h`](../../../ToyKit/include/KitCharacter/Module/ResidentActions.h) | `ResidentActions` | 個別 |
 | [`KitCharacter/Motion/MotionController.h`](../../../ToyKit/include/KitCharacter/Motion/MotionController.h) | `MotionController` | 個別 |
-| [`KitCharacter/Motion/MotionDesc.h`](../../../ToyKit/include/KitCharacter/Motion/MotionDesc.h) | `MotionDesc`, `MotionBinding` | 個別 |
+| [`KitCharacter/Motion/MotionTable.h`](../../../ToyKit/include/KitCharacter/Motion/MotionTable.h) | `MotionKey`, `MotionTable`, `ResolvedMotions`, `MotionBinding` | 個別 |
 | [`KitCharacter/Skills/PlayerSkills.h`](../../../ToyKit/include/KitCharacter/Skills/PlayerSkills.h) | `PlayerSkills` | 個別 |
 | [`KitCharacter/Skills/SkillProjectiles.h`](../../../ToyKit/include/KitCharacter/Skills/SkillProjectiles.h) | `SkillProjectile`, `SkillProjectiles` | 個別 |
 | [`KitCharacter/Skills/SkillUse.h`](../../../ToyKit/include/KitCharacter/Skills/SkillUse.h) | `SkillUseResult`, `SkillUseReport` | 直接 |

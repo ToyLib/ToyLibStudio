@@ -42,7 +42,7 @@
 | `spawnProjectile(name, speed, damage)`、`playEffect(name)` | `Notify` 中の要求。速度は正、ダメージは非負整数。現在はそれぞれ `onFire` と `onHeal` でだけ消費 | ゲーム拡張。既存名は互換用 |
 
 ボタンは `A B X Y L1 L2 R1 R2 Start Select DPadUp DPadDown DPadLeft DPadRight Up Left Down Right`。
-モーションは [PlayerMotionBindings](../../ToyKit/include/KitCharacter/Control/PlayerControlDesc.h) の `idle battleIdle run jump lockOnMove attack hitReact death`。`playMotion("attack")` だけでは攻撃判定は出ない。
+モーションは [MotionBindings](../../ToyKit/include/KitCharacter/Motion/MotionTable.h) の `idle battleIdle run jump lockOnMove attack hitReact death`。`playMotion("attack")` だけでは攻撃判定は出ない。
 
 ### 現行の 16 コールバック
 

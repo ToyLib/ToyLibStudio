@@ -4,7 +4,7 @@
 
 キャラクター定義は `CharacterDesc`、身体の生成設定は `CharacterCreateInfo`、ゲーム内の身体は `Character` です。プレイヤー・敵・仲間・NPC は共通の CharacterRuntime で StateGraph を実行します。
 
-作品側の定義型は `toy::kit` 直下にあります。`CharacterRole` は役割、`Collider` は身体と攻撃の当たり判定、`PlayerMotionDesc` は操作用クリップの上書きを指定します。`PlayerMotions` は解決後のクリップ番号を保持します。読み込みと生成の関数は `toy::kit::character` にあります。
+作品側の定義型は `toy::kit` 直下にあります。`CharacterRole` は役割、`Collider` は身体と攻撃の当たり判定、`MotionTable` は全ロール共通の割り当てを指定します。`ResolvedMotions` は解決後のクリップ番号を保持します。読み込みと生成の関数は `toy::kit::character` にあります。
 
 外見は `CharacterDesc::appearance`（`AppearanceDesc`）、視界は `CharacterDesc::vision`（`VisionDesc`）で指定します。[StarRelay の Toby](../../../Game/StarRelay/Scenes/RunScene.cpp) は視野角と遮蔽判定に既定値を使い、検知距離だけを変更します。
 
@@ -68,7 +68,7 @@ body.SetHitReceiver([](toy::kit::Character& target, const toy::IntParameters& hi
 | 定義の読み込み、敵・NPCの生成 | [CharacterFactory.cpp](../../../ToyKit/src/KitCharacter/CharacterFactory.cpp) |
 | プレイヤーの入力処理 | [PlayerControls.h](../../../ToyKit/include/KitCharacter/Control/PlayerControls.h) |
 | 戦闘処理とロックオン | [CharacterCombat.h](../../../ToyKit/include/KitCharacter/Combat/CharacterCombat.h)、[LockOnController.h](../../../ToyKit/include/KitCharacter/Combat/LockOnController.h) |
-| 行動パラメーターとモーションの対応 | [BehaviorData.h](../../../ToyKit/include/KitCharacter/Behavior/BehaviorData.h)、[MotionDesc.h](../../../ToyKit/include/KitCharacter/Motion/MotionDesc.h) |
+| 行動パラメーターとモーションの対応 | [BehaviorData.h](../../../ToyKit/include/KitCharacter/Behavior/BehaviorData.h)、[MotionTable.h](../../../ToyKit/include/KitCharacter/Motion/MotionTable.h) |
 | 標準 Action の登録 | [RegisterActions.cpp](../../../ToyKit/src/KitCharacter/Actions/RegisterActions.cpp) |
 | メニューからの使用判定と即時発動 | [SkillUse.h](../../../ToyKit/include/KitCharacter/Skills/SkillUse.h)・[魔法の定義と使用](../../toykit/magic.md) |
 | アイテムと魔法の共通効果 | [GameplayEffect.h](../../../ToyKit/include/KitGameplay/GameplayEffect.h) |
@@ -90,7 +90,7 @@ Gear で追加した技は `actionDefinitions` の `type` を確認します。�
 
 CharacterDesigner は [BehaviorProject](../../../ToyKit/include/KitStudio/BehaviorProject.h) を通じて行動定義を扱います。`Scan` でグラフを列挙し、`Effective` で個体の差分を適用します。`Save` は Lua と宣言を先に保存し、参照の検証後にグラフとキャラクターを保存します。失敗時は変更を逆順に復元します。保存中に外部で変更されたファイルは残し、復元できなかったパスを報告します。
 
-Character Designer で保存する v15 の JSON では、外部の行動定義を使う場合に `stateGraph` を指定する。Behavior Designer で編集したグラフは `KitGear/StateGraphs/<ID>.json` に保存される。
+Character Designer で保存する v16 の JSON では、外部の行動定義を使う場合に `stateGraph` を指定する。Behavior Designer で編集したグラフは `KitGear/StateGraphs/<ID>.json` に保存される。
 
 `appearance.lights` は `CharacterLightDesc` の配列。各要素は取り付け先の `bone` と `LocalLightDesc` 型の `light` を持つ。位置とスポットライトの照射先は指定ボーンのローカル座標で、空文字なら Actor のローカル座標で指定する。指定ボーンが見つからない場合は消灯する。
 
@@ -128,7 +128,7 @@ const auto c = toy::kit::character::ReadCharacterAsset(
 | `c.id`、`c.name`、`c.model`、`c.appearance` | 識別、表示名、モデル、ネームボードやロックオン画像 |
 | `c.body` | 体の当たり判定 |
 | `c.vision.fov`、`c.vision.distance`、`c.vision.nearDistance`、`c.vision.requireLOS` | 視野角、索敵距離、全方向検知、遮蔽判定 |
-| `c.motions` | [MotionDesc](../../../ToyKit/include/KitCharacter/Motion/MotionDesc.h) で指定する共通の動作クリップ |
+| `c.motions` | [MotionTable](../../../ToyKit/include/KitCharacter/Motion/MotionTable.h) で指定する共通の動作クリップ |
 | `c.player` | [PlayerControlDesc](../../../ToyKit/include/KitCharacter/Control/PlayerControlDesc.h) で指定する操作専用のクリップ、ロックオン、カメラの壁判定 |
 | `c.parameters`、`c.combat->hitParameters`、`c.combat->attack` | 個体値、命中パラメーター、攻撃判定 |
 | `c.stateGraph` | 状態グラフの参照先。C++ 側で行動を定義する個体では省略できる。
@@ -200,7 +200,7 @@ desc.role = toy::kit::CharacterRole::NPC;
 desc.turnSpeedDegPerSec = 360.f;
 ```
 
-対応するキャラクター JSON v15 の抜粋です。
+対応するキャラクター JSON v16 の抜粋です。
 
 ```json
 {
@@ -230,22 +230,26 @@ desc.player.emplace().breakDistance = 25.f;
 {"role": "Player", "player": {"lockOn": {"breakDistance": 25}}}
 ```
 
-プレイヤーの操作用クリップは `desc.ResolvePlayerMotions()` で取得します。C++ の `desc.player->motions` と JSON の `player.motions` には上書きしたい項目だけを指定できます。0 は有効なクリップ番号です。未指定の項目は保存後も次の規則に従います。
+### 共通モーションテーブル
 
-| 操作 | 近接攻撃あり | 近接攻撃なし |
-|---|---|---|
-| idle | 共通 idle | 共通 idle |
-| battleIdle | 解決後の idle | 解決後の idle |
-| run | 共通 chase | 共通 flee |
-| jump | 解決後の idle | 解決後の idle |
-| lockOnMove | 共通 strafe | 解決後の run |
-| attack、hitReact、death | 同名の共通クリップ | 解決後の idle |
+`desc.motions` の標準項目は `std::optional<int>` です。0 は有効で、未指定の項目は保存しません。ロールを変更しても明示値は保持されます。モデルの範囲は未使用の明示値も検査します。
+
+`desc.ResolveMotions()` は全ロールで同じ規則を使い、解決できない任意項目に -1 を返します。`toy::kit::character::ResolveMotionClips(desc)` は解決できた標準キーと `motions.custom` を名前で参照するための表です。標準名は独自キーに使えません。
+
+| キー | 未指定時 |
+|---|---|
+| battleIdle、jump、alert、observe | idle |
+| combatObserve | battleIdle |
+| wander、returnHome | walk |
+| flee、chase、retreat、strafe | run |
+| lockOnMove | strafe |
+| idle、walk、run、attack、hitReact、death、cast、shoot、projectileAttack、takeOff、glide、hover、land | 代替なし |
+
+`CharacterDesc::RequiresMotion` がロールや戦闘・飛行設定に必要な項目を判定します。全ロールで idle と flee の解決が必要です。例えば Player は `"motions": {"idle": 16, "battleIdle": 17, "run": 11, "jump": 4}` で flee に 11 を使えます。
+
+近接技は attack を参照します。詠唱と発射は `actionDefinitions` の `motion` に `"cast"` や `"shoot"` などのキー名を指定します。独自名も使えます。参照先がない技は保存できません。
 
 地上で停止中はロックオン時に `battleIdle`、解除時に `idle` を再生します。待機同士の切り替えは構えるときに 0.45 秒、構えを解くときに 0.65 秒かけてブレンドします。近接攻撃と詠唱は発動時の対象選択後に復帰先を決めます。会話中はロックオン状態にかかわらず `idle` を使います。
-
-例えば `"motions": {"jump": 4, "death": 0}` を `player` 内に書くと、ジャンプと死亡だけが固定されます。初期姿勢には Player は解決後の idle、NPC は共通 idle を使います。操作用のクリップを変更しても共通側の指定は維持されます。モデルの範囲は現在使うクリップだけ検査します。
-
-共通の `motions` は役割と戦闘設定に応じて必要なキーが変わります。未使用の項目も、`MotionDesc` の初期値と異なる番号は保存されます。例えば非戦闘の Player が `chase` に 0 を指定すると、保存・再読込後に NPC へ切り替えても 0 が残ります。負の番号は使用状況にかかわらず指定できません。
 
 `CharacterDesc::combat` は `std::optional<CombatDesc>` です。未指定なら攻撃判定を生成しません。`desc.combat.emplace();` と JSON の `"combat": {}` はどちらも標準の攻撃判定、ノックバック（距離 1.2、時間 0.15 秒）、空の命中パラメーターを使います。HP の有無は作品の状態参照で決まります。
 
@@ -290,7 +294,7 @@ return toy::kit::character::MakeEnemyFactory(ResolveCharacterTemplate(std::move(
 [CharacterDesc](../../../ToyKit/include/KitCharacter/Definition/CharacterDesc.h) に対応する設定を持つ Enemy・Companion でだけ使用できます。Character Designer の **Attributes → Combat actions** で有効にして、投射物を使う場合は ID を選び、PlayMotion で `projectileAttack` のクリップを設定します。Behavior の `requiredActions` に ID を追加し、`ctx:request` で開始したハンドルを追跡します。両方とも Movement と UpperBody を使い、被弾時に中断します。
 
 - [ToyKit.Rush](../../../ToyKit/src/KitCharacter/Actions/RushAction.cpp) は `rush` と近接判定を使います。`speed` は毎秒の移動量、`duration` は制限秒数、`stopDistance` は停止距離です。`minDistance` と `maxDistance` で開始距離を指定し、上限 0 は無制限です。`requireClearPath` は開始時の遮蔽確認、`tracking` は追尾を有効にします。直進時は壁で停止します。最初の命中で判定を閉じ、`knockback` を適用します。`cooldownSec` は突進開始から計ります。[敵の犬丸](../../../Game/OniTaiji/KitGear/Characters/Inumaru.json) と [仲間の犬丸](../../../Game/OniTaiji/KitGear/Characters/InumaruCompanion.json) で設定を比較できます。
-- [ToyKit.ProjectileAttack](../../../ToyKit/src/KitCharacter/Actions/ProjectileAttackAction.cpp) は `projectileAttack.projectile` で指定した投射物を、`motions.custom.projectileAttack` の再生に合わせて発射します。`firstShot` と `interval` はモーション全体を 1 とした初弾時刻と間隔です。`count` は 1〜256 で、最終弾が 1 未満に収まるようにします。`height` は発射位置の高さ、`minDistance` は初弾前の接近中断距離です。`lockDirection` が有効なら初弾の方向を保持し、無効なら毎回狙い直します。各弾の発射前に射線を確認します。`airborne` が有効なら `flight` と目標高度への到達が必要です。`duration` は動作時間の目安です。終了・中断後の `cooldownSec` を省略すると State の `attackCooldownSec` を使います。[敵の翡翠](../../../Game/OniTaiji/KitGear/Characters/Hisui.json) と [仲間の翡翠](../../../Game/OniTaiji/KitGear/Characters/HisuiCompanion.json) が使用例です。
+- [ToyKit.ProjectileAttack](../../../ToyKit/src/KitCharacter/Actions/ProjectileAttackAction.cpp) は `projectileAttack.projectile` で指定した投射物を、`motions.projectileAttack` の再生に合わせて発射します。`firstShot` と `interval` はモーション全体を 1 とした初弾時刻と間隔です。`count` は 1〜256 で、最終弾が 1 未満に収まるようにします。`height` は発射位置の高さ、`minDistance` は初弾前の接近中断距離です。`lockDirection` が有効なら初弾の方向を保持し、無効なら毎回狙い直します。各弾の発射前に射線を確認します。`airborne` が有効なら `flight` と目標高度への到達が必要です。`duration` は動作時間の目安です。終了・中断後の `cooldownSec` を省略すると State の `attackCooldownSec` を使います。[敵の翡翠](../../../Game/OniTaiji/KitGear/Characters/Hisui.json) と [仲間の翡翠](../../../Game/OniTaiji/KitGear/Characters/HisuiCompanion.json) が使用例です。
 
 両方の `sound` は任意で、マウント名を含む `path` と `volume` を指定します。[RangedAndMelee](../../../ToyKit/Assets/Behaviors/RangedAndMelee.lua) の飛行の引き継ぎや着地硬直は [AimActions](../../../ToyKit/src/KitCharacter/Actions/AimActions.cpp) が担当します。個体のバインド時に `CharacterRegistry::projectileCooldown` で再使用待ちを共有し、`onProjectileAttackStarted` で攻撃開始を受け取れます。
 
