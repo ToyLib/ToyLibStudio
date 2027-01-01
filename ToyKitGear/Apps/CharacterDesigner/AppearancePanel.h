@@ -4,6 +4,8 @@
 #include "KitCore/DefinitionPaths.h"
 
 #include "KitCore/ProjectPaths.h"
+#include "KitCore/FlowProject.h"
+#include "KitScene/EnvironmentDocument.h"
 #include "Project.h"
 #include "ToyLib.h"
 #include "Audio/SoundComponent.h"
@@ -158,6 +160,27 @@ public:
         }
     }
 
+    const toy::kit::CharacterRendering& PreviewRendering() const
+    {
+        static const toy::kit::CharacterRendering defaults;
+        return mEnvironmentId.empty() ? defaults : mEnvironments.at(mEnvironmentId);
+    }
+
+    void DrawEnvironment()
+    {
+        if (ImGui::BeginCombo(Label("Preview environment"), mEnvironmentId.empty() ? Tr("Default") : mEnvironmentId.c_str()))
+        {
+            for (const auto& [id, rendering] : mEnvironments)
+            {
+                if (ImGui::Selectable(id.c_str(), id == mEnvironmentId))
+                {
+                    mEnvironmentId = id;
+                }
+            }
+            ImGui::EndCombo();
+        }
+    }
+
     void Reload() { StopPreview(); dirty = true; previewGlow = false; }
 
     Vector3 PreviewGlow(const CharacterDesc& c) const
@@ -261,6 +284,29 @@ private:
     {
         mPreviewHuds.clear();
         mHudWarning.clear();
+        mEnvironments.clear();
+        try
+        {
+            for (const auto& scene : toy::kit::SceneCatalog(paths).ids)
+            {
+                if (auto env = toy::kit::LoadSceneEnvironment(paths, scene))
+                {
+                    mEnvironments.emplace(scene, env->Settings().characterRendering);
+                }
+                for (const auto& preset : toy::kit::EnvironmentDocument::LoadPresets(paths, scene))
+                {
+                    mEnvironments.emplace(scene + " / " + preset.PresetID(), preset.Settings().characterRendering);
+                }
+            }
+        }
+        catch (const std::exception& error)
+        {
+            mHudWarning += std::string(error.what()) + "\n";
+        }
+        if (!mEnvironments.contains(mEnvironmentId))
+        {
+            mEnvironmentId = mEnvironments.empty() ? "" : mEnvironments.begin()->first;
+        }
         const toy::kit::HudDocument document(paths, {});
         for (const auto& id : document.AvailableHuds())
         {
@@ -337,6 +383,8 @@ private:
     std::string mPreviewId;
     std::string mPreviewStyle;
     std::string mLastCharacter;
+    std::map<std::string, toy::kit::CharacterRendering> mEnvironments;
+    std::string mEnvironmentId;
     std::string mHudWarning;
     std::vector<std::string> sounds;
     int preview{};

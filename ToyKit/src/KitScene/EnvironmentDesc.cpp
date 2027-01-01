@@ -1,9 +1,49 @@
 #include "KitScene/EnvironmentDesc.h"
 #include "KitCore/DefinitionPaths.h"
+#include "KitCharacter/Character.h"
+#include "Graphics/Mesh/SkeletalMeshComponent.h"
 #include <cmath>
 #include <stdexcept>
 
 namespace toy::kit {
+
+void CharacterRenderStyle::Apply(SkeletalMeshComponent& mesh, const CharacterRenderStyle* previous) const
+{
+    // 環境の更新時は、演出が個体ごとに変更した値を維持する。
+    if (!previous || (toon != previous->toon && mesh.GetToon() == previous->toon))
+    {
+        mesh.SetToonRender(toon);
+    }
+    if (!previous || (outlineFactor != previous->outlineFactor && mesh.GetContourFactor() == previous->outlineFactor))
+    {
+        mesh.SetContourFactor(outlineFactor);
+    }
+    if (!previous || (outlineColor != previous->outlineColor && mesh.GetContourColor() == previous->outlineColor))
+    {
+        mesh.SetContourColor(outlineColor);
+    }
+}
+
+void CharacterRendering::Apply(Character& body, const CharacterRendering* previous) const
+{
+    auto* actor = body.GetActorHandle().Resolve();
+    auto* mesh = actor ? actor->GetComponent<SkeletalMeshComponent>() : nullptr;
+    if (!mesh)
+    {
+        return;
+    }
+    const auto& id = body.DefinitionId();
+    const auto style = Resolve(id);
+    if (previous)
+    {
+        const auto before = previous->Resolve(id);
+        style.Apply(*mesh, &before);
+    }
+    else
+    {
+        style.Apply(*mesh);
+    }
+}
 
 CharacterRenderStyle CharacterRendering::Resolve(const std::string& definitionId) const
 {

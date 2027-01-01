@@ -17,7 +17,7 @@ public:
 
 private:
     void DrawPresets(EnvironmentEditing& environment);
-    std::string mNewPreset, mPendingPreset;
+    std::string mNewPreset, mPendingPreset, mCharacterId;
     bool mGuides{};
     bool mCreateFailed{}, mSwitchFailed{};
 };

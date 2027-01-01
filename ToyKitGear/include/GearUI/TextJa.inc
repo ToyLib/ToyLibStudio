@@ -2036,3 +2036,7 @@
 {"Remove style assignments first.", "使用中のスタイルです。先に割り当てを解除してください。"},
 {"Character ID", "キャラクター ID"},
 {"Assign style", "スタイルを割り当て"},
+{"Preview environment", "プレビュー用環境"},
+{"Character rendering", "キャラクター描画"},
+{"Outline color", "輪郭線の色"},
+{"Check the left box to override a setting for this character.", "左のチェックを入れた項目だけ、このキャラクター専用の設定になります。"},

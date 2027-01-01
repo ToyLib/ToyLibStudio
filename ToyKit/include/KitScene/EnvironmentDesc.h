@@ -13,7 +13,11 @@
 #include <string>
 #include <vector>
 
+namespace toy { class SkeletalMeshComponent; }
+
 namespace toy::kit {
+
+class Character;
 
 using SkyType = SkyMode;
 inline constexpr const char* SkyNames[] = {"None", "Weather", "Space"};
@@ -62,6 +66,8 @@ struct CharacterRenderStyle
     bool toon{};
     float outlineFactor{1.f};
     Vector3 outlineColor{.2f, .2f, .2f};
+
+    void Apply(SkeletalMeshComponent& mesh, const CharacterRenderStyle* previous = nullptr) const;
 };
 
 struct CharacterRenderOverride
@@ -79,6 +85,7 @@ struct CharacterRendering
     std::map<std::string, CharacterRenderOverride> overrides;
 
     CharacterRenderStyle Resolve(const std::string& definitionId) const;
+    void Apply(Character& body, const CharacterRendering* previous = nullptr) const;
 };
 
 struct EnvironmentDesc

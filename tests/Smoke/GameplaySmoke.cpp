@@ -5519,6 +5519,20 @@ void CheckFieldBoundary(toy::Application& app)
     CHECK(field.hero && field.GetPlayArea());
     tests::CheckCharacterRendering(*field.hero, true, 1.f);
     {
+        CharacterRendering base;
+        base.defaults.toon = true;
+        auto next = base;
+        next.overrides["Momotaro"].toon = false;
+        next.defaults.outlineFactor = 1.04f;
+        auto* mesh = field.hero->GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>();
+        mesh->SetContourColor(Vector3::UnitX);
+        next.defaults.outlineColor = Vector3::UnitY;
+        next.Apply(*field.hero, &base);
+        CHECK(!mesh->GetToon() && mesh->GetContourFactor() == 1.04f && mesh->GetContourColor() == Vector3::UnitX);
+        base.Apply(*field.hero);
+        tests::CheckCharacterRendering(*field.hero, true, 1.f);
+    }
+    {
         using Section = toy::UnlitMeshComponent;
         auto* actors = app.GetActorManager();
         const auto before = actors->ActorsWith<Section>().size();
