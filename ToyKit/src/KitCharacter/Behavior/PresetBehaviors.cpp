@@ -1608,6 +1608,12 @@ struct PhasedMelee : Behavior
     bool mSpecial{};
     int mRemaining{};
 
+    // 単精度の設定値の端数で再試行が1フレーム遅れないようにする。
+    static double Seconds(float value)
+    {
+        return std::round(value * 1e6) / 1e6;
+    }
+
     void Lifecycle(Context&, Phase phase) override
     {
         // 戦闘に入り直しても強化状態と大技の順番を引き継ぐ。
@@ -1635,7 +1641,7 @@ struct PhasedMelee : Behavior
             }
             if (mSpecial)
             {
-                mWait += c.Param("specialExtraCooldownSec");
+                mWait += Seconds(c.Param("specialExtraCooldownSec"));
             }
         }
         const auto distance = c.Distance();
@@ -1686,7 +1692,7 @@ struct PhasedMelee : Behavior
         const auto receipt = c.RequestSlot(slot);
         if (receipt.result != ActionResult::Started)
         {
-            mWait = c.Param("retrySec");
+            mWait = Seconds(c.Param("retrySec"));
             return;
         }
         mAction = receipt.handle;

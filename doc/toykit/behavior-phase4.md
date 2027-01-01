@@ -13,3 +13,9 @@ ToyKit に Lua と C++ の標準プリセットを2つ追加する。作品の�
 ## 検証
 
 距離・HP 境界、拒否、待機、再入場、会話復帰を重点に比較する。両言語の解決、保存と再読込、全グラフの監査、GL スモークテストを行う。Designer の Lua 編集テストを作品専用 Behavior から独立させる。
+
+## 移行後の設定と確認方法
+
+- [羅刹丸](../../Game/OniTaiji/KitGear/StateGraphs/Rasetsumaru.json) は HP 60% 以下で咆哮する。強化後は 4 m 以内で三連撃、4 m を超えて 7 m 以内で跳び込みを選ぶ。通常技の交互順は大技を挟んでも変えない。再入場時は通常技を先頭に戻す。拒否後の待機と大技後の加算は秒数をマイクロ秒単位に丸め、単精度の端数がフレーム境界に影響するのを防ぐ。
+- [海苔子](../../Game/OniTaiji/KitGear/StateGraphs/Noriko.json) は 2.3 m 以内で猫パンチを出す。再使用には 3.5 m 以上の距離または対象喪失が必要。variationA と variationB に座る動作と伸びを割り当て、最初だけ抽選して以後は交互に再生する。
+- BehaviorProjectTests で両グラフの保存・再読込を確認する。GameplaySmoke GL では両言語の 20 Hz での咆哮再試行、強化後の技順、威嚇と再使用を検証する。character_workflow.py の GL テストでは実際の羅刹丸の攻撃と待機を確認する。

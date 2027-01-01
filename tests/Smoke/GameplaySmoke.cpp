@@ -1090,8 +1090,22 @@ void CheckAttackPatterns(toy::Application& app)
             std::vector<std::string> attacks;
             std::vector<int> times;
             int frame{};
+            const bool phased = id == "Rasetsumaru";
+            if (phased)
+            {
+                // 初回の咆哮を拒否し、20 Hz で 0.15 秒後に再試行する。
+                controller.actions.at("OniTaiji.Roar").canStart = [&](const auto&, const auto&)
+                {
+                    return frame > 0;
+                };
+            }
             ctx.onResult = [&](const auto& action, auto result, auto)
             {
+                if (phased && frame == 0)
+                {
+                    CHECK(action == "OniTaiji.Roar" && result == rt::ActionResult::Rejected);
+                    return;
+                }
                 CHECK(result == rt::ActionResult::Started);
                 if (action == "ToyKit.Melee" || action.starts_with("OniTaiji."))
                 {
@@ -1106,11 +1120,12 @@ void CheckAttackPatterns(toy::Application& app)
                 {
                     target.SetPosition(body.GetPosition() + Vector3(0, 0, 4));
                 }
-                behavior->Tick(ctx, 1.f / 60);
+                behavior->Tick(ctx, phased && attacks.empty() ? .05f : 1.f / 60);
                 CHECK(behavior->Diagnostic().empty());
                 controller.Leave(body, "Battle", false, "Exit");
             }
             CHECK(attacks == expected);
+            CHECK(!phased || times.front() == 3);
             CHECK(frames.empty() || times == frames);
             frames = times;
         }

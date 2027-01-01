@@ -42,10 +42,11 @@
 
 ### Reaction — 対象への反応
 
-Reaction は指定した対象との水平距離で判断する。視界センサーは不要。対象が未設定・非アクティブ・撃破済みなら待機する。表の距離は既定値。
+Reaction は指定した対象との水平距離で判断する。ThreatenAndFlee は逃走開始の判断に視界センサーも使う。表の距離は既定値。
 
 | 名前 | 動作と利用条件 | 必要な Action | タグ |
 |---|---|---|---|
+| [ThreatenAndFlee](../../ToyKit/Assets/Behaviors/ThreatenAndFlee.lua) · [設定](../../ToyKit/Assets/Behaviors/ThreatenAndFlee.json) | 2.3 m 以内で一度だけ威嚇して逃げる。3.5 m 以上離れると再使用できる。待機中は巡回または休憩する。 | `Idle`, `FaceTarget`, `Flee`, 単発の `PlayMotion`、任意で `Patrol` | Flee, Motion, Patrol |
 | [Dialogue](../../ToyKit/Assets/Behaviors/Dialogue.lua) · [設定](../../ToyKit/Assets/Behaviors/Dialogue.json) | 会話開始時に停止して相手を向く。`playTalkMotion` が 1 なら `talk` を再生し、退出時に解除する。0 なら向きだけを整える。台詞と Push・Pop はシナリオと StateGraph が担当する。 | `Idle`, `FaceTarget`, `PlayMotion` | Target, Motion |
 | [WatchTarget](../../ToyKit/Assets/Behaviors/WatchTarget.lua) · [設定](../../ToyKit/Assets/Behaviors/WatchTarget.json) | 8 m 以内で注視する。範囲を出たら最後の向きを保つ。 | `Idle`, `FaceTarget` | Target, Observation |
 | [Flee](../../ToyKit/Assets/Behaviors/Flee.lua) · [設定](../../ToyKit/Assets/Behaviors/Flee.json) | 4 m 以内で背を向けて逃げ始め、10 m 以上離れると止まる。逃走開始距離を安全距離より小さくする。 | `Idle`, `Flee` | Target, Movement, Escape |
@@ -69,7 +70,7 @@ Reaction は指定した対象との水平距離で判断する。視界セン�
 
 ### Combat — 近接戦闘と詠唱
 
-**Enemy または Companion** の戦闘用 State で使う。標的、攻撃モーション、攻撃判定を設定する。索敵、戦闘の終了、死亡、帰還先は StateGraph で決める。技の選択条件や移行例は [複数技の戦闘判断](behavior-phase3.md) を参照。
+**Enemy または Companion** の戦闘用 State で使う。標的、攻撃モーション、攻撃判定を設定する。索敵、戦闘の終了、死亡、帰還先は StateGraph で決める。技の選択条件や移行例は [複数技の戦闘判断](behavior-phase3.md) と [段階変化と威嚇逃走](behavior-phase4.md) を参照。
 
 | 名前 | 既定の動き | 必要な Action | タグ |
 |---|---|---|---|
@@ -79,6 +80,7 @@ Reaction は指定した対象との水平距離で判断する。視界セン�
 | [RushAndMelee](../../ToyKit/Assets/Behaviors/RushAndMelee.lua) · [設定](../../ToyKit/Assets/Behaviors/RushAndMelee.json) | 突進設定が必要。`combo` が 1 なら突進後に通常は二連撃、低 HP 時は三連撃。0 なら突進できるときに迎撃し、それ以外は近接攻撃と追跡を選ぶ。 | `Chase`, `Melee`, `Observe`, `Rush`, `Strafe` | Melee, Rush, Chase, Health |
 | [RangedAndMelee](../../ToyKit/Assets/Behaviors/RangedAndMelee.lua) · [設定](../../ToyKit/Assets/Behaviors/RangedAndMelee.json) | 投射物攻撃が必要。`shotNear` から `shotFar` までが射撃範囲。`keepRange` が 1 なら後退と距離調整で射程を保ち、0 なら近接後に短く離脱する。 | `Chase`, `Melee`, `Observe`, `Retreat`, `Strafe`, `AdjustDistance`, `ProjectileAttack`, `BeginAim`, `EndAim`, `Aim`, `SeekShotPath`, `WaitForShot` | Melee, Projectile, Flight, Chase |
 | [AdaptiveMelee](../../ToyKit/Assets/Behaviors/AdaptiveMelee.lua) · [設定](../../ToyKit/Assets/Behaviors/AdaptiveMelee.json) | 追跡開始から攻撃間隔を計り、間合いで攻撃する。攻撃完了後は HP に応じた確率で後退・観察し、それ以外は左右に回り込む。観察後にも回り込みを抽選する。 | `Chase`, `Melee`, `Retreat`, `Observe`, `Strafe` | Melee, Chase, Circle, Health, Random |
+| [PhasedMelee](../../ToyKit/Assets/Behaviors/PhasedMelee.lua) · [設定](../../ToyKit/Assets/Behaviors/PhasedMelee.json) | HP 低下で一度だけ強化し、通常技の間に距離に応じた大技を挟む。 | `Chase`, `Observe`, `Melee`、任意で `PlayMotion`, `LeapAttack` | Melee, Health, LeapAttack, Phase |
 | [MultiMelee](../../ToyKit/Assets/Behaviors/MultiMelee.lua) · [設定](../../ToyKit/Assets/Behaviors/MultiMelee.json) | 至近距離では closeAttack を優先。通常技の次に finisher を確率で挟む。 | `Chase`, `Observe`, `Melee` | Melee, Chase, Random |
 | [Caster](../../ToyKit/Assets/Behaviors/Caster.lua) · [設定](../../ToyKit/Assets/Behaviors/Caster.json) | cast1 は必須。最大4術を順に使う。melee を割り当てると交互・一巡後の近接も選択できる。 | `Chase`, `Observe`, `Cast`、任意で `Strafe`, `Melee` | Cast, Melee, Chase |
 | [StrafeAndAttack](../../ToyKit/Assets/Behaviors/StrafeAndAttack.lua) · [設定](../../ToyKit/Assets/Behaviors/StrafeAndAttack.json) | 間合いに入ると左右どちらかに 0.8 秒回り込んで攻撃する。左右交互、拒否時反転、至近距離技を設定できる。 | `Idle`, `Chase`, `Observe`, `Strafe`, `Melee` | Melee, Chase, Circle, Random |

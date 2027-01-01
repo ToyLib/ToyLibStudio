@@ -4,7 +4,7 @@
 
 ## 現行の挙動を基準にする
 
-- [戦闘 Lua](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Rasetsumaru_Battle.lua) は咆哮後、大技の順番で通常間合いより遠く、水平距離が 7 m 以下なら跳び込みを選ぶ。近距離では三連撃、7 m を超えると追跡する。大技後の追加待ち 0.8 秒も Lua が管理する。
+- [PhasedMelee](behavior-phase4.md) は咆哮後、大技の順番で通常間合いより遠く、水平距離が 7 m 以下なら跳び込みを選ぶ。近距離では三連撃、7 m を超えると追跡する。大技後の追加待ち 0.8 秒もプリセットが管理する。
 - [跳び込み攻撃の開始判定](../../ToyKit/src/KitCharacter/Actions/MeleeAction.cpp) は有効な対象と BodyCollider を必要とし、7 m ちょうどまで受け付ける。近距離を除外する判断は Lua 側だけにある。
 - [羅刹丸の定義](../../Game/OniTaiji/KitGear/Characters/Rasetsumaru.json) はクリップ 8 の 48〜65% で club・fistL・fistR を有効化する。跳躍の見た目はモーションに任せ、キャラクターの移動は既存の水平踏み込みを使う。攻撃の向きと移動先は開始時に決まり、対象が動いても追尾しない。
 - [鬼ヶ島の HUD](../../Game/OniTaiji/src/Field/OnigashimaScene.cpp) は対象の OniTaiji.LeapTarget を見て名前入りの警告を出す。現行に地面の予告円や着地時の追加ダメージはない。
@@ -30,7 +30,7 @@ Character v17 の actionDefinitions に型付き LeapAttackDesc を追加する�
 }
 ```
 
-- startRange は開始可能な水平距離。正の有限値。攻撃判定の半径には使わない。羅刹丸の Lua にも選択上限 7 があるため、将来値を変える際は両者の整合を確認する。初版では既存の Lua を維持する。
+- startRange は開始可能な水平距離。正の有限値。攻撃判定の半径には使わない。羅刹丸の Battle にも選択上限 leapRange（7 m）があるため、変更時は両者の整合を確認する。
 - approach は [MeleeApproach](melee-extension.md) を必須で再利用する。復帰率の既定は 0。実際の停止間合いは min(MeleeReach, stopDistance)。十分なリーチがあれば 6 m 先には 2 m、7 m 先には 3 m 前進する。壁で短縮される。
 - motion は解決可能で、同じクリップに combat.windows が必要。時刻や部位はそこだけに定義する。description は省略可能。ToyKit で型、未知キー、範囲、ロール、重複 ID を検証する。従来の Melee の省略時動作と保存形式を維持する。
 

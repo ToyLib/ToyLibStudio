@@ -37,7 +37,7 @@ Character v17 の actionDefinitions に次の定義を追加し、羅刹丸の m
 - Movement と UpperBody を占有し、優先度 1、割り込み不可、再開なし、被ダメージ時キャンセルを維持する。
 - 開始には有効で生存中の対象と BodyCollider が必要。距離や視線の制限は設けない。開始時に対象を向き、追尾も踏み込みもしない。対象の消失・無効化・死亡、自身の死亡で中断する。
 - AttackTiming は正規化区間 0〜1、useHitbox は false。初回の攻撃更新で OnAttackActive を一度発火する。接触ダメージは出さない。無敵は既存の IsAttacking と invulnerableDuringAttack に従う。終了・中断時の解除も AttackAction に任せる。
-- [戦闘 Lua](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Rasetsumaru_Battle.lua) の ctx:request("OniTaiji.Roar") を維持する。低 HP で一度だけ要求が成立し、Started で激昂、以後の待ち時間を 0.75 倍にする判断は Lua に残す。
+- [PhasedMelee](behavior-phase4.md) の phaseChange に OniTaiji.Roar を割り当てる。低 HP で一度だけ咆哮し、Started で激昂する。以後の基本待機時間は 0.75 倍になる。
 
 ## 移行範囲と実装順
 

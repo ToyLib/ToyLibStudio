@@ -1,5 +1,10 @@
 local ActionWait = require("ToyKit.Utilities.ActionWait")
 
+-- 秒数をマイクロ秒単位にそろえ、単精度の設定値で再試行が1フレーム遅れるのを防ぐ。
+local function seconds(value)
+    return math.floor(value * 1000000 + 0.5) / 1000000
+end
+
 ---@type StateBehavior
 local PhasedMelee = {}
 
@@ -14,7 +19,7 @@ function PhasedMelee:onTick(ctx, dt)
         if ActionWait.poll(ctx, self.action) then return end
         self.action = nil
         self.wait = ctx:param("attackCooldownSec") * (self.enhanced and ctx:param("phaseCooldownScale") or 1)
-        if self.special then self.wait = self.wait + ctx:param("specialExtraCooldownSec") end
+        if self.special then self.wait = self.wait + seconds(ctx:param("specialExtraCooldownSec")) end
     end
     local distance = ctx:distance()
     if not distance then return end
@@ -47,7 +52,7 @@ function PhasedMelee:onTick(ctx, dt)
         result, handle = ctx:requestSlot("attack")
     end
     if result ~= "Started" then
-        self.wait = ctx:param("retrySec")
+        self.wait = seconds(ctx:param("retrySec"))
         return
     end
     self.action, self.special = handle, leap or close
