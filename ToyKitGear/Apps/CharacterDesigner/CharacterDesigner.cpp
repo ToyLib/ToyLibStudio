@@ -1340,12 +1340,15 @@ struct Workspace final : studio::assets::Editor
                 parameters::Knockback(character.combat->knockback);
                 parameters::Integers(Label("Hit parameters"), character.combat->hitParameters, hitParameterName);
             }
+            const auto registry = rt::CharacterResolver::ForProject(project.Paths(), character).registry;
+            const auto users = index.definitions.contains(index.Id(character)) ?
+                registry.CollectActionUsers(index.Effective(character)) : rt::CharacterRegistry::ActionUsers{};
+            skills.Bindings(character, registry, users);
             if (character.role == CharacterRole::Enemy || character.role == CharacterRole::Companion)
             {
-                parameters::CombatActions(character, project.Paths());
+                parameters::CombatActions(character, project.Paths(), users);
             }
             ImGui::TextWrapped("%s", Tr("Tune targeting and behavior in Behavior Designer under Agent and State parameters."));
-            const auto registry = rt::CharacterResolver::ForProject(project.Paths(), character).registry;
             if (IsPlayer() && (registry.skillProjectiles.has_value() || !character.actions.empty() || !character.resources.empty()))
             {
                 skills.Draw(character, registry, project.Paths());
@@ -1602,7 +1605,7 @@ struct Workspace final : studio::assets::Editor
                     continue;
                 }
                 if (mRequiredMotionsOnly && !character.RequiresMotion(binding.id) &&
-                    !std::ranges::any_of(character.actions, [&](const auto& skill)
+                    !std::ranges::any_of(character.ActionsOf<toy::kit::SkillDesc>(), [&](const auto& skill)
                     {
                         return skill.motion == binding.key;
                     }))

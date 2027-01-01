@@ -75,27 +75,39 @@ inline void ProjectileId(std::string& projectile, const toy::kit::DefinitionPath
     }
 }
 
-inline void CombatActions(CharacterDesc& c, const toy::kit::DefinitionPaths& paths)
+inline void CombatActions(CharacterDesc& c, const toy::kit::DefinitionPaths& paths,
+                          const toy::kit::runtime::CharacterRegistry::ActionUsers& users = {})
 {
     if (!ImGui::CollapsingHeader(Label("Combat actions")))
     {
         return;
     }
-    bool rush = c.rush.has_value();
+    bool rush = c.FindAction<toy::kit::RushDesc>() != nullptr;
+    ImGui::BeginDisabled(std::ranges::any_of(c.ActionsOf<toy::kit::RushDesc>(), [&](const auto& r)
+    {
+        return users.contains(r.id) || r.id != "ToyKit.Rush";
+    }));
     if (ImGui::Checkbox("ToyKit.Rush", &rush))
     {
         if (rush)
         {
-            c.rush.emplace();
+            c.AddAction<toy::kit::RushDesc>();
         }
         else
         {
-            c.rush.reset();
+            c.RemoveActions<toy::kit::RushDesc>();
         }
     }
-    if (auto& r = c.rush)
+    ImGui::EndDisabled();
+    for (auto& binding : c.actions)
     {
-        ImGui::PushID("Rush");
+        auto* r = std::get_if<toy::kit::RushDesc>(&binding);
+        if (!r)
+        {
+            continue;
+        }
+        ImGui::PushID(r->id.c_str());
+        ImGui::TextDisabled("%s", r->id.c_str());
         ImGui::DragFloat(Label("Speed"), &r->speed, .1f, .01f, FLT_MAX, "%.2f", clamp);
         ImGui::DragFloat(Label("Rush duration (s)"), &r->duration, .01f, .01f, FLT_MAX, "%.2f", clamp);
         ImGui::DragFloat(Label("Stop distance"), &r->stopDistance, .1f, 0, FLT_MAX, "%.2f", clamp);
@@ -108,12 +120,14 @@ inline void CombatActions(CharacterDesc& c, const toy::kit::DefinitionPaths& pat
         Sound(Label("Start SE"), r->sound);
         ImGui::PopID();
     }
-    bool fire = c.projectileAttack.has_value();
+    bool fire = c.FindAction<toy::kit::ProjectileAttackDesc>() != nullptr;
+    const auto* shot = c.FindAction<toy::kit::ProjectileAttackDesc>();
+    ImGui::BeginDisabled(shot && users.contains(shot->id));
     if (ImGui::Checkbox("ToyKit.ProjectileAttack", &fire))
     {
         if (fire)
         {
-            c.projectileAttack.emplace();
+            c.AddAction<toy::kit::ProjectileAttackDesc>();
             if (!c.motions.projectileAttack)
             {
                 c.motions.projectileAttack = c.motions.attack;
@@ -121,10 +135,11 @@ inline void CombatActions(CharacterDesc& c, const toy::kit::DefinitionPaths& pat
         }
         else
         {
-            c.projectileAttack.reset();
+            c.RemoveActions<toy::kit::ProjectileAttackDesc>();
         }
     }
-    if (auto& a = c.projectileAttack)
+    ImGui::EndDisabled();
+    if (auto* a = c.FindAction<toy::kit::ProjectileAttackDesc>())
     {
         ImGui::PushID("ProjectileAttack");
         ProjectileId(a->projectile, paths);
@@ -204,6 +219,19 @@ inline void Skill(toy::kit::SkillDesc& a, const CharacterDesc& c, const toy::kit
     ImGui::SliderFloat(Label("Activation start"), &a.start, 0, a.end, "%.2f", clamp);
     ImGui::SliderFloat(Label("Activation end"), &a.end, a.start, 1, "%.2f", clamp);
     ImGui::Checkbox(Label("Weapon trail"), &a.trail);
+    if (ImGui::BeginCombo(Label("Cast motion"), a.motion.empty() && a.type == SkillType::Melee ? "attack" : a.motion.c_str()))
+    {
+        for (const auto& [key, clip] : toy::kit::character::ResolveMotionClips(c))
+        {
+            const auto label = key + " (" + std::to_string(clip) + ")";
+            if (ImGui::Selectable(label.c_str(), key == a.motion))
+            {
+                a.motion = key;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ProjectileId(a.projectile, paths);
     Sound(Label("Start SE"), a.cast);
     if (a.type == SkillType::Melee)
     {
@@ -235,19 +263,6 @@ inline void Skill(toy::kit::SkillDesc& a, const CharacterDesc& c, const toy::kit
     }
     number(Label("Cost"), a.cost);
     number(Label("Cooldown (s)"), a.cooldown);
-    if (ImGui::BeginCombo(Label("Cast motion"), a.motion.c_str()))
-    {
-        for (const auto& [key, clip] : toy::kit::character::ResolveMotionClips(c))
-        {
-            const auto label = key + " (" + std::to_string(clip) + ")";
-            if (ImGui::Selectable(label.c_str(), key == a.motion))
-            {
-                a.motion = key;
-            }
-        }
-        ImGui::EndCombo();
-    }
-    ProjectileId(a.projectile, paths);
     if (a.type == SkillType::FireProjectile)
     {
         bool overrideDamage = a.damage.has_value();
@@ -269,6 +284,87 @@ struct SkillPanel
 {
     std::string resource, action;
     int type{};
+    std::string bindingId, preset;
+
+    void Bindings(CharacterDesc& c, const toy::kit::runtime::CharacterRegistry& registry,
+                  const toy::kit::runtime::CharacterRegistry::ActionUsers& users)
+    {
+        using namespace toy::kit;
+        if (!ImGui::CollapsingHeader(Label("Actions")))
+        {
+            return;
+        }
+        ImGui::PushID("Bindings");
+        ImGui::InputTextWithHint(Label("Action ID"), "Game.Action", &bindingId);
+        const bool valid = character::ValidSkillId(bindingId) && !bindingId.starts_with("ToyKit.") &&
+                           !registry.actions.contains(bindingId);
+        if (ImGui::BeginCombo(Label("Preset"), preset.c_str()))
+        {
+            for (const auto& [name, id] : registry.presets)
+            {
+                const auto& spec = registry.actions.at(id);
+                if (spec.source != runtime::ActionSource::Character && (!spec.playerOnly || c.role == CharacterRole::Player) &&
+                    ImGui::Selectable(name.c_str(), name == preset))
+                {
+                    preset = name;
+                }
+            }
+            ImGui::EndCombo();
+        }
+        ImGui::BeginDisabled(!valid || !registry.presets.contains(preset) ||
+                             registry.actions.at(registry.presets.at(preset)).source == runtime::ActionSource::Character);
+        if (ImGui::Button(Label("Add action")))
+        {
+            c.actions.emplace_back(PresetActionDesc{bindingId, preset});
+            bindingId.clear();
+        }
+        ImGui::EndDisabled();
+        for (const auto& [id, spec] : registry.actions)
+        {
+            const auto source = spec.source == runtime::ActionSource::Standard ? "ToyKit" :
+                                spec.source == runtime::ActionSource::Native ? "C++" : "Character";
+            if (!ImGui::TreeNode(id.c_str(), "%s  /  %s  [%s]", id.c_str(), spec.preset.c_str(), source))
+            {
+                continue;
+            }
+            ImGui::TextWrapped("%s", spec.description.c_str());
+            if (const auto it = users.find(id); it != users.end())
+            {
+                for (const auto& state : it->second)
+                {
+                    ImGui::BulletText("%s", state.c_str());
+                }
+            }
+            auto row = std::ranges::find(c.actions, id, ActionId);
+            if (row != c.actions.end())
+            {
+                if (const auto* skill = std::get_if<SkillDesc>(&*row))
+                {
+                    ImGui::TextDisabled("%s", skill->motion.empty() ? "attack" : skill->motion.c_str());
+                }
+                ImGui::BeginDisabled(!valid || bindingId.empty() || std::holds_alternative<ProjectileAttackDesc>(*row));
+                if (ImGui::Button(Label("Duplicate")))
+                {
+                    auto copy = *row;
+                    std::visit([&](auto& item) { item.id = bindingId; }, copy);
+                    c.actions.push_back(std::move(copy));
+                    bindingId.clear();
+                    ImGui::EndDisabled();
+                    ImGui::TreePop();
+                    break;
+                }
+                ImGui::EndDisabled();
+                ImGui::BeginDisabled(users.contains(id));
+                if (gear::editor::DangerButton(Label("Remove"), {}, true))
+                {
+                    c.actions.erase(row);
+                }
+                ImGui::EndDisabled();
+            }
+            ImGui::TreePop();
+        }
+        ImGui::PopID();
+    }
 
     void Draw(CharacterDesc& c, const toy::kit::runtime::CharacterRegistry& registry,
               const toy::kit::DefinitionPaths& paths)
@@ -283,7 +379,7 @@ struct SkillPanel
             ImGui::TextUnformatted(id.c_str());
             ImGui::DragFloat(Label("Maximum"), &r.maximum, 1, .01f, FLT_MAX, "%.2f", clamp);
             ImGui::DragFloat(Label("Regen per second"), &r.regenPerSecond, .1f, 0, FLT_MAX, "%.2f", clamp);
-            ImGui::BeginDisabled(std::ranges::any_of(c.actions, [&](const auto& a) { return a.resource == id; }));
+            ImGui::BeginDisabled(std::ranges::any_of(c.ActionsOf<SkillDesc>(), [&](const auto& a) { return a.resource == id; }));
             const bool remove = gear::editor::DangerButton(Label("Remove"), {}, true);
             ImGui::EndDisabled();
             ImGui::PopID();
@@ -305,18 +401,13 @@ struct SkillPanel
         const char* types[] = {Tr("Melee"), Tr("Heal"), Tr("Fire projectile")};
         for (auto it = c.actions.begin(); it != c.actions.end(); ++it)
         {
-            if (!ImGui::TreeNode(it->id.c_str(), "%s  (%s)", it->id.c_str(), types[int(it->type)]))
+            auto* skill = std::get_if<SkillDesc>(&*it);
+            if (!skill || !ImGui::TreeNode(skill->id.c_str(), "%s  (%s)", skill->id.c_str(), types[int(skill->type)]))
             {
                 continue;
             }
-            Skill(*it, c, paths);
-            const bool remove = gear::editor::DangerButton(Label("Remove"), {}, true);
+            Skill(*skill, c, paths);
             ImGui::TreePop();
-            if (remove)
-            {
-                c.actions.erase(it);
-                break;
-            }
         }
         ImGui::Combo(Label("Action type"), &type, types, 3);
         ImGui::InputTextWithHint(Label("Action ID"), "Game.HighHeal", &action);
@@ -327,10 +418,10 @@ struct SkillPanel
         ImGui::BeginDisabled(!character::ValidSkillId(action) || (melee ? !c.combat : c.resources.empty()) ||
             (action.starts_with("ToyKit.") && !reserved && !fire) ||
             (!reserved && registry.actions.contains(action)) ||
-            std::ranges::any_of(c.actions, [&](const auto& a) { return a.id == action; }));
+            std::ranges::any_of(c.actions, [&](const auto& a) { return ActionId(a) == action; }));
         if (ImGui::Button(Label("Add action")))
         {
-            auto& a = c.actions.emplace_back();
+            auto& a = c.AddAction<SkillDesc>();
             a.type = kind;
             a.id = action;
             a.name = action;

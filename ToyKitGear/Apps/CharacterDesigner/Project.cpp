@@ -39,7 +39,7 @@ std::string MotionIssue(const CharacterDesc& data, std::size_t clipCount)
         }
     };
     const auto clips = ResolveMotionClips(data);
-    for (const auto& a : data.actions)
+    for (const auto& a : data.ActionsOf<toy::kit::SkillDesc>())
     {
         if (a.type != toy::kit::SkillType::Melee)
         {

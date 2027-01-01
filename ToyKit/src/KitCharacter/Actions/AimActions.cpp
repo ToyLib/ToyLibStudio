@@ -38,7 +38,7 @@ void RegisterAimActions(CharacterRegistry& registry, const ProjectileAttackDesc&
 CharacterRegistry::Resident BindAimActions(CharacterRegistry& registry, Application& app, Character& body,
                                           const CharacterDesc& data, const CharacterRegistry::ActionUsers& users)
 {
-    const auto& attack = *data.projectileAttack;
+    const auto& attack = *data.FindAction<ProjectileAttackDesc>();
     const bool air = attack.airborne;
     const bool enemy = data.role == CharacterRole::Enemy;
     auto state = std::make_shared<AimState>();
@@ -114,7 +114,7 @@ CharacterRegistry::Resident BindAimActions(CharacterRegistry& registry, Applicat
     {
         return !air || (state->flying && state->elapsed + duration + request.dt < kFlightLimitSec);
     };
-    auto& shot = actions.at("ToyKit.ProjectileAttack");
+    auto& shot = actions.at(attack.id);
     shot.canStart = [ready, check = shot.canStart](const auto& actor, const auto& request)
     {
         return ready(request) && check(actor, request);

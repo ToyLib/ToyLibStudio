@@ -90,8 +90,9 @@ inline void ChangeRole(CharacterDesc& c, CharacterRole role)
     }
     if (role != CharacterRole::Enemy && role != CharacterRole::Companion)
     {
-        c.rush.reset();
-        c.projectileAttack.reset();
+        c.RemoveActions<toy::kit::WindowMeleeDesc>();
+        c.RemoveActions<toy::kit::RushDesc>();
+        c.RemoveActions<toy::kit::ProjectileAttackDesc>();
     }
     c.role = role;
     if (!c.UsesAgentMovement())

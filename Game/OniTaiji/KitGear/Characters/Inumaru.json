@@ -1,4 +1,29 @@
 {
+  "actionDefinitions": [
+    {
+      "id": "ToyKit.Rush",
+      "preset": "Rush",
+      "settings": {
+        "cooldownSec": 0,
+        "duration": 0.8,
+        "knockback": {
+          "distance": 8,
+          "duration": 0.4,
+          "enabled": true
+        },
+        "maxDistance": 0,
+        "minDistance": 0,
+        "requireClearPath": false,
+        "sound": {
+          "path": "Definitions/SE/Companion/InumaruRush.wav",
+          "volume": 0.72
+        },
+        "speed": 24,
+        "stopDistance": 1.5,
+        "tracking": true
+      }
+    }
+  ],
   "appearance": {
     "candidateTexture": "Definitions/Textures/UI/candidate.png",
     "contour": 1.0,
@@ -16,10 +41,10 @@
       1.0,
       1.0
     ],
-    "nameOutline": true,
     "nameFadeDistance": 0.0,
     "nameHeight": 5.5,
     "nameMaxDistance": 0.0,
+    "nameOutline": true,
     "rootBone": "",
     "showHpOnNameBoard": true,
     "toon": true,
@@ -121,30 +146,11 @@
     "despawnOnDeath": 1,
     "maxHp": 190
   },
-  "rush": {
-    "speed": 24,
-    "duration": 0.8,
-    "stopDistance": 1.5,
-    "minDistance": 0,
-    "maxDistance": 0,
-    "cooldownSec": 0,
-    "tracking": true,
-    "requireClearPath": false,
-    "knockback": {
-      "enabled": true,
-      "distance": 8,
-      "duration": 0.4
-    },
-    "sound": {
-      "path": "Definitions/SE/Companion/InumaruRush.wav",
-      "volume": 0.72
-    }
-  },
   "role": "Enemy",
   "scale": 1.0,
   "stateGraph": "Inumaru",
   "turnSpeedDegPerSec": 720.0,
-  "version": 16,
+  "version": 17,
   "vision": {
     "distance": 15.0,
     "fov": 90.0,

@@ -55,7 +55,7 @@ bool ProcessCatalog(const std::string& game, const DefinitionPaths& paths, bool 
             }
             paths.RequireJsonFile(DefinitionPaths::Characters, entry.path(), entry.path().stem().string());
             runtime::CharacterRegistry local;
-            local.RegisterSkills(character::ReadCharacter(entry.path()));
+            local.RegisterProject(game, character::ReadCharacter(entry.path()));
             catalog->actions.merge(local.actions);
         }
     }

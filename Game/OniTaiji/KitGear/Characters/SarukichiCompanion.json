@@ -153,7 +153,7 @@
   "scale": 0.5,
   "stateGraph": "SarukichiCompanion",
   "turnSpeedDegPerSec": 720.0,
-  "version": 16,
+  "version": 17,
   "vision": {
     "distance": 17.799999237060547,
     "fov": 120.0,

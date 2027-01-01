@@ -29,7 +29,15 @@ CharacterResolver CharacterResolver::ForProject(const DefinitionPaths& paths, co
 {
     CharacterResolver resolver(paths, std::move(definitions));
     auto& registry = resolver.registry;
-    const bool linked = registry.RegisterProject(paths.GameRoot().filename().string(), data);
+    // 未リンクの作品では API 読み込み後に初めて作品提供のプリセットが揃う。
+    const bool hasReferences = data.FindAction<PresetActionDesc>() != nullptr;
+    CharacterDesc providers;
+    if (hasReferences)
+    {
+        providers = data;
+        providers.RemoveActions<PresetActionDesc>();
+    }
+    const bool linked = registry.RegisterProject(paths.GameRoot().filename().string(), hasReferences ? providers : data);
     const auto file = paths.DataRoot().empty() ? std::filesystem::path{}
         : std::filesystem::absolute(paths.Source(DefinitionPaths::CharacterAPI()));
     const bool verified = linked && resolver.definitions->verified.contains(file);
@@ -61,6 +69,10 @@ CharacterResolver CharacterResolver::ForProject(const DefinitionPaths& paths, co
         {
             registry.catalogStatus = e.what();
         }
+    }
+    for (const auto& ref : data.ActionsOf<PresetActionDesc>())
+    {
+        registry.RegisterBinding(ref.id, ref.preset);
     }
     resolver.LoadScripts();
     return resolver;

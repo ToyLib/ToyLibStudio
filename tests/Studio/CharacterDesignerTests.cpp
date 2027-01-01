@@ -80,7 +80,7 @@ void CharacterFileFormat()
     actor.SetPosition(Vector3(5, 1, 0));
     actor.SetRotation(Quaternion(Vector3::UnitY, Math::Pi));
     CHECK((actor.LocalToWorldPoint(Vector3(0, 2.5f, 1)) - Vector3(5, 6, -2)).Length() < .001f);
-    CHECK(saved.at("version") == 16);
+    CHECK(saved.at("version") == 17);
     CHECK(CharacterJson(ParseCharacter(saved.dump())) == CharacterJson(c));
 
     auto rejected = [](const nlohmann::json& data) {
@@ -124,7 +124,7 @@ void CharacterFileFormat()
     bad = saved;
     bad["markers"][0]["position"] = {0, 1};
     CHECK(rejected(bad));
-    for (int version : {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17})
+    for (int version : {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18})
     {
         auto data = saved;
         data["version"] = version;
@@ -725,13 +725,13 @@ void CombatActionEditing()
     draw("ToyKit.Rush");
     draw("ToyKit.ProjectileAttack");
     draw(nullptr);
-    CHECK(actor.rush && actor.projectileAttack);
+    CHECK(actor.FindAction<toy::kit::RushDesc>() && actor.FindAction<toy::kit::ProjectileAttackDesc>());
     CHECK(actor.motions.projectileAttack == actor.motions.attack);
-    actor.projectileAttack->projectile = "Feather";
+    actor.FindAction<toy::kit::ProjectileAttackDesc>()->projectile = "Feather";
     auto copy = character::ParseCharacter(character::CharacterJson(actor));
-    CHECK(copy.rush == actor.rush && copy.projectileAttack == actor.projectileAttack);
+    CHECK(copy.actions == actor.actions);
     parameters::ChangeRole(copy, CharacterRole::NPC);
-    CHECK(!copy.rush && !copy.projectileAttack);
+    CHECK(!copy.FindAction<toy::kit::RushDesc>() && !copy.FindAction<toy::kit::ProjectileAttackDesc>());
 }
 
 void LuaEditing()
@@ -843,7 +843,7 @@ void SkillDefinitions()
     limits.body.offset[0] = 20.01f;
     CHECK(!roundTrips());
     const auto ids = toy::kit::ListProjectileIds(game_entry::ProjectData(game));
-    for (const auto& action : player.actions)
+    for (const auto& action : player.ActionsOf<toy::kit::SkillDesc>())
         if (action.type != toy::kit::SkillType::Melee)
             CHECK(std::ranges::find(ids, action.projectile) != ids.end());
     const auto temp = std::filesystem::temp_directory_path() / ("ProjectileIds_" + std::to_string(SDL_GetTicksNS()));
@@ -856,8 +856,9 @@ void SkillDefinitions()
     CHECK(toy::kit::ListProjectileIds(game_entry::ProjectData(temp)) == expected);
     auto menuPlayer = player;
     menuPlayer.sceneSlots.clear();
-    for (auto& action : menuPlayer.actions)
+    for (auto& binding : menuPlayer.actions)
     {
+        auto& action = std::get<toy::kit::SkillDesc>(binding);
         action.icon.clear();
         action.category = toy::kit::SkillCategory::Physical;
         action.usableFromMenu = true;
@@ -868,13 +869,18 @@ void SkillDefinitions()
     SaveCharacter(game_entry::ProjectData(temp), characters, menuPlayer);
     CHECK(ReadCharacter(characters / (menuPlayer.id + ".json")) == menuPlayer);
     std::filesystem::remove_all(temp);
-    auto heal = player.actions.at(2);
+    auto heal = std::get<toy::kit::SkillDesc>(player.actions.at(2));
     heal.id = "Test.HighHeal";
     heal.effects.at(0).amount = 80;
     player.actions.push_back(heal);
     CHECK(ParseCharacter(CharacterJson(player)) == player);
     auto registry = toy::kit::runtime::CharacterResolver::ForProject(game_entry::ProjectData(game), player).registry;
     CHECK(registry.actions.at(heal.id).Ongoing());
+    auto alias = player;
+    alias.actions.emplace_back(toy::kit::PresetActionDesc{"Test.Pose", "PlayMotion"});
+    CHECK(ParseCharacter(CharacterJson(alias)) == alias);
+    const auto resolved = toy::kit::runtime::CharacterResolver::ForProject(game_entry::ProjectData(game), alias);
+    CHECK(resolved.registry.actions.at("Test.Pose").argument == toy::kit::runtime::ActionArgument::Motion);
     auto rejects = [&](auto change) {
         auto data = nlohmann::json::parse(CharacterJson(player));
         change(data["actionDefinitions"]);
@@ -885,25 +891,27 @@ void SkillDefinitions()
     for (const auto* sound : {"Definitions/SE/Skills/Fire.wav", "Assets/SE/Hit.wav", "ToyKit/SE/Hit.wav"})
     {
         auto copy = player;
-        copy.actions.front().cast.path = sound;
+        std::get<toy::kit::SkillDesc>(copy.actions.front()).cast.path = sound;
         CHECK(ParseCharacter(CharacterJson(copy)) == copy);
     }
-    CHECK(rejects([](auto& a) { a[0]["cast"]["path"] = "Definitions/SE/../Fire.wav"; }));
-    CHECK(rejects([](auto& a) { a[0]["hit"]["path"] = "Assets/SE//Hit.wav"; }));
-    CHECK(rejects([](auto& a) { a[0]["cast"]["path"] = "ToyKit/SE/."; }));
+    CHECK(rejects([](auto& a) { a[0]["settings"]["cast"]["path"] = "Definitions/SE/../Fire.wav"; }));
+    CHECK(rejects([](auto& a) { a[0]["settings"]["hit"]["path"] = "Assets/SE//Hit.wav"; }));
+    CHECK(rejects([](auto& a) { a[0]["settings"]["cast"]["path"] = "ToyKit/SE/."; }));
+    CHECK(rejects([](auto& a) { a[2]["id"] = "ToyKit.Melee"; }));
+    CHECK(rejects([](auto& a) { a[2]["type"] = "Heal"; }));
     CHECK(rejects([](auto& a) { a[3]["id"] = a[2]["id"]; }));
-    CHECK(rejects([](auto& a) { a[3]["resource"] = "Missing"; }));
-    CHECK(rejects([](auto& a) { a[2]["amount"] = 30; }));
-    CHECK(rejects([](auto& a) { a[2]["effects"].clear(); }));
-    CHECK(rejects([](auto& a) { a[2]["effects"][0]["amount"] = -1; }));
-    CHECK(rejects([](auto& a) { a[2]["icon"] = "Definitions/Textures/../bad.png"; }));
-    CHECK(rejects([](auto& a) { a[1]["usableFromMenu"] = true; }));
-    CHECK(rejects([](auto& a) { a[3]["cost"] = -1; }));
-    CHECK(rejects([](auto& a) { a[0]["start"] = .8; }));
-    CHECK(rejects([](auto& a) { a[1]["projectile"] = "../asset"; }));
-    CHECK(rejects([](auto& a) { a[1]["effect"] = "FireBall"; }));
-    CHECK(rejects([](auto& a) { a[2].erase("projectile"); a[2]["effect"] = "Heal"; }));
-    CHECK(rejects([](auto& a) { a[1]["damage"] = 1.5; }));
+    CHECK(rejects([](auto& a) { a[3]["settings"]["resource"] = "Missing"; }));
+    CHECK(rejects([](auto& a) { a[2]["settings"]["amount"] = 30; }));
+    CHECK(rejects([](auto& a) { a[2]["settings"]["effects"].clear(); }));
+    CHECK(rejects([](auto& a) { a[2]["settings"]["effects"][0]["amount"] = -1; }));
+    CHECK(rejects([](auto& a) { a[2]["settings"]["icon"] = "Definitions/Textures/../bad.png"; }));
+    CHECK(rejects([](auto& a) { a[1]["settings"]["usableFromMenu"] = true; }));
+    CHECK(rejects([](auto& a) { a[3]["settings"]["cost"] = -1; }));
+    CHECK(rejects([](auto& a) { a[0]["settings"]["start"] = .8; }));
+    CHECK(rejects([](auto& a) { a[1]["settings"]["projectile"] = "../asset"; }));
+    CHECK(rejects([](auto& a) { a[1]["settings"]["effect"] = "FireBall"; }));
+    CHECK(rejects([](auto& a) { a[2]["settings"].erase("projectile"); a[2]["settings"]["effect"] = "Heal"; }));
+    CHECK(rejects([](auto& a) { a[1]["settings"]["damage"] = 1.5; }));
 }
 
 void ProjectCharacterRoundTrip()

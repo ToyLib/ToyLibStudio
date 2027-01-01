@@ -113,7 +113,13 @@ ConnectSlot("Patrol.BossDefeated", [this](const toy::kit::Event& event) {
 
 シーンの ConnectSlot はアンロード時に解除される。途中で解除する場合は GetEventBus().ConnectSlot の戻り値を保持し、Disconnect() を呼ぶ。
 
-## v16 の Character Designer と Behavior Designer
+## Action の登録
+
+Actions で ID ごとのプリセット、提供元、使用するステートを確認できます。新しい ID は作品名を付けて入力します。標準の動作や作品提供の動作はプリセットを選んで追加します。技ごとに値を変える場合は既存の設定を複製し、対応する編集欄で調整します。使用中の ID は先に Behavior から外します。照準を共有する ProjectileAttack はキャラクターに 1 件です。
+
+v17 の `actionDefinitions` は `id`（Behavior が要求する名前）、`preset`（実行する処理）、`settings`（型別の設定）を保存します。設定のない動作には空オブジェクトを指定します。Rush と ProjectileAttack もこの配列に含みます。自動で登録される標準 ID の保存は不要です。
+
+## v17 の Character Designer と Behavior Designer
 
 **Behavior Designer** を押すと、選択中のキャラクター専用の別ウィンドウが開く。
 **Show Behavior Designer** で前面に戻せる。3D 表示は元の画面を使い、
@@ -135,7 +141,7 @@ ConnectSlot("Patrol.BossDefeated", [this](const toy::kit::Event& event) {
 
 
 
-[StarRelayGear](../../../Game/StarRelayGear/README.md) を選び、Master の [Receptionist](../../../Game/StarRelayGear/KitGear/StateGraphs/Receptionist.json) を開く。Character JSON は v16 のみ読み込める。
+[StarRelayGear](../../../Game/StarRelayGear/README.md) を選び、Master の [Receptionist](../../../Game/StarRelayGear/KitGear/StateGraphs/Receptionist.json) を開く。Character JSON は v17 のみ読み込める。
 
 1. **Character Designer → Attributes** で `State Machine` を選ぶ。**Actions** には保存済みグラフから自動装備する動作と使用元の State が並ぶ。**Try** はその動作だけを実行する。複数のステートで使用する場合、一覧の先頭のステートの設定を使う。動作の不足はキャラクター、定義、状態、動作 ID とともに表示する。星やラウンドが必要な磁石の Try は無効。プレビューで Behavior から要求すると Rejected になり、実際の効果は Run で確認する。
 2. **Behavior Designer** でキャラクターの State を編集する。Designer 管理の場合、**Save As** で新規キャラクターを作ると、専用グラフとゲーム側の Lua も複製する。Kit のプリセットと C++ 実装は参照を維持する。別名のグラフを作りたい場合は **More → Duplicate graph... → Duplicate & save** で自動採番し、割り当てとキャラクター設定も保存する。
@@ -152,7 +158,7 @@ ConnectSlot("Patrol.BossDefeated", [this](const toy::kit::Event& event) {
 - **リソース** に ID、最大値、毎秒の回復量を入力します。同じリソースを使う技は残量と再使用までの待ち時間を共有します。個体が違えば別々に管理されます。
 - [魔法メニュー](../magic.md)に載せる技には **魔法に分類** を設定し、名前・説明・アイコン・表示順を指定します。回復技は **メニューから使用可能** を選択できます。回復量は Asset Designer と共通の効果編集欄で指定します。
 - **プレイヤーのアクション** で種類を選び、`Game.HighHeal` のように名前を区切った ID を指定します。近接攻撃には戦闘設定が、回復と飛翔体発射にはリソースが必要です。
-- 近接攻撃はキャラクターの攻撃モーションと命中パラメーターを使います。技ごとに判定期間、射程、踏み込み、命中時の停止やライトを設定できます。回復と飛翔体発射では「飛翔体ID」を開き、現在の作品の `KitGear/Projectiles` 直下にある定義から選択します。選択した ID は `actionDefinitions` の `projectile` に保存されます。開始音と命中音には `Definitions/SE/Battle/SwordSwing.wav` のようなパスを指定します。
+- 近接攻撃はキャラクターの攻撃モーションと命中パラメーターを使います。技ごとに判定期間、射程、踏み込み、命中時の停止やライトを設定できます。回復と飛翔体発射では「飛翔体ID」を開き、現在の作品の `KitGear/Projectiles` 直下にある定義から選択します。選択した ID は `actionDefinitions` の `settings.projectile` に保存されます。開始音と命中音には `Definitions/SE/Battle/SwordSwing.wav` のようなパスを指定します。
 
 定義はキャラクター JSON の `resources` と `actionDefinitions` に保存されます。Lua では `ctx:request` に技の ID を渡します。技の種類を実行する C++ は作品の CharacterModule で `PlayerSkills<Shot>::Install(Registry())` を使って登録します。鬼退治は標準の `PlayerSkills<>` を使います。飛翔体のダメージと命中音は [Projectile Designer](../../../ToyKitGear/Apps/ProjectileDesigner/README.md) で設定し、技ごとに変えたい場合だけ上書きします。
 
@@ -446,7 +452,7 @@ OniTaiji の通常フィールドと雪原では、保存後に **F10 → Layout
 
 ## 既存の設定を引き継ぐ
 
-同じモデルの設定を引き継ぐには一覧から元のキャラクターを開き、**Save As** で複製する。新規作成は ToyKit の標準値から始まる。ゲームと Designer が読み込むのは、現行の保存項目を含む JSON v16 のみ。旧形式の自動変換は行わない。
+同じモデルの設定を引き継ぐには一覧から元のキャラクターを開き、**Save As** で複製する。新規作成は ToyKit の標準値から始まる。ゲームと Designer が読み込むのは、現行の保存項目を含む JSON v17 のみ。旧形式の自動変換は行わない。
 
 ## Lua の振る舞い定義
 

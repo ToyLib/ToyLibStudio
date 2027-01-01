@@ -83,7 +83,7 @@
   "role": "Player",
   "scale": 1.0,
   "stateGraph": "Courier",
-  "version": 16,
+  "version": 17,
   "vision": {
     "distance": 40.0,
     "fov": 60.0,

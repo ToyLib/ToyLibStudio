@@ -102,14 +102,16 @@ private:
 
 void RegisterRush(CharacterRegistry& registry, const RushDesc& settings, int clip)
 {
-    ActionSpec spec{"Rush", "対象に突進し、最初の命中で攻撃判定を閉じる", {}};
+    ActionSpec spec{settings.id, "対象に突進し、最初の命中で攻撃判定を閉じる", {}};
     spec.policy = {{"Movement", "UpperBody"}, 1, false, false, true, settings.duration};
     spec.catalogOngoing = true;
-    registry.RegisterStandard(std::move(spec));
+    spec.preset = "Rush";
+    spec.source = ActionSource::Character;
+    registry.RegisterAction(std::move(spec));
     registry.binders.emplace_back([settings, clip](auto& bindings, Application* app, auto&, const auto&)
     {
         auto cooldown = std::make_shared<Cooldown>();
-        auto& action = bindings.actions.at("ToyKit.Rush");
+        auto& action = bindings.actions.at(settings.id);
         action.canStart = [settings, app, cooldown](const Character& body, const ActionRequest& request)
         {
             if (cooldown->IsActive() || !body.IsMovable() || !ValidActionTarget(request.target))

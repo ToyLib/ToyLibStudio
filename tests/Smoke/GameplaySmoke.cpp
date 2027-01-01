@@ -78,8 +78,8 @@ void CheckSwordSwing(toy::Application& app, int hz, bool behind)
 {
     using namespace toy::kit::character;
     const auto data = ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json");
-    const auto melee = std::ranges::find(data.actions, "ToyKit.Melee", &SkillDesc::id);
-    CHECK(melee != data.actions.end());
+    const auto melee = std::get_if<SkillDesc>(&data.actions.at(0));
+    CHECK(melee && melee->id == "ToyKit.Melee");
     Character hero(&app, MakePlayerCreateInfo(data));
     Character enemy(&app, MakeEnemyCreateInfo(ReadCharacter("Game/OniTaiji/KitGear/Characters/Orc.json"), EnemyTargeting::Fixed));
     hero.Gravity()->SetTickEnabled(false);
@@ -370,11 +370,11 @@ void CheckPlayerSkills(toy::Application& app)
     CHECK(second.GetBody().GetInt("hp") == 100 && !momotaro.parameters.GetInt("hp"));
     first.ProcessInput(heal);
     CHECK(firstMp->pool.Value() == 75 && secondMp->pool.Value() == 100);
-    const auto healId = momotaro.actions.at(2).id;
+    const auto healId = std::get<toy::kit::SkillDesc>(momotaro.actions.at(2)).id;
     CHECK(skill_use::UseFromMenu(first, healId, first.GetBody()).result == SkillUseResult::Busy);
     CHECK(skill_use::CanUseFromMenu(second, healId, second.GetBody()) == SkillUseResult::NoEffect);
     CHECK(skill_use::CanUseFromMenu(second, "Missing", second.GetBody()) == SkillUseResult::NotLearned);
-    CHECK(skill_use::UseFromMenu(second, momotaro.actions.at(1).id, second.GetBody()).result == SkillUseResult::NotUsableFromMenu);
+    CHECK(skill_use::UseFromMenu(second, std::get<toy::kit::SkillDesc>(momotaro.actions.at(1)).id, second.GetBody()).result == SkillUseResult::NotUsableFromMenu);
     body.OnAttackActive().Emit({15});
     first.Update(.25f);
     CHECK(body.GetStatus()->hp == 30 && firstMp->pool.Value() == 76);
@@ -399,8 +399,8 @@ void CheckPlayerSkills(toy::Application& app)
 
     // 同じ発射型でも、個体へのバインド後に各技の ID と飛翔体を維持する。
     auto spells = momotaro;
-    spells.actions.at(1).projectile = "FireBall";
-    auto volley = spells.actions.at(1);
+    std::get<toy::kit::SkillDesc>(spells.actions.at(1)).projectile = "FireBall";
+    auto volley = std::get<toy::kit::SkillDesc>(spells.actions.at(1));
     volley.id = "Test.Volley";
     volley.projectile = "OrbitVolley";
     spells.actions.push_back(volley);
@@ -409,7 +409,7 @@ void CheckPlayerSkills(toy::Application& app)
     auto& skills = skillsResolver.registry;
     bool checked = false;
     skills.binders.emplace_back([&](auto& bound, auto*, auto&, const auto& data) {
-        for (const auto& skill : data.actions)
+        for (const auto& skill : data.template ActionsOf<toy::kit::SkillDesc>())
         {
             if (skill.type != SkillType::FireProjectile) continue;
             auto instance = bound.actions.at(skill.id).create();
@@ -425,8 +425,9 @@ void CheckPlayerSkills(toy::Application& app)
     // 戦闘時の種類に関係なく、メニューでは定義した効果だけを適用する。
     {
         auto data = momotaro;
-        for (auto& action : data.actions)
+        for (auto& binding : data.actions)
         {
+            auto& action = std::get<toy::kit::SkillDesc>(binding);
             action.category = SkillCategory::Physical;
             action.usableFromMenu = true;
             action.effects = {{GameplayEffectType::HealHP, 7}};
@@ -435,17 +436,17 @@ void CheckPlayerSkills(toy::Application& app)
         auto& target = user.GetBody();
         target.SetInt("hp", 50);
         const auto mp = user.Resource("MP").lock();
-        CHECK(skill_use::UseFromMenu(user, data.actions.at(0).id, target).effects.Amount(GameplayEffectType::HealHP) == 7);
+        CHECK(skill_use::UseFromMenu(user, std::get<toy::kit::SkillDesc>(data.actions.at(0)).id, target).effects.Amount(GameplayEffectType::HealHP) == 7);
         CHECK(mp && mp->pool.Value() == 100);
-        CHECK(skill_use::UseFromMenu(user, data.actions.at(1).id, target).effects.Amount(GameplayEffectType::HealHP) == 7);
+        CHECK(skill_use::UseFromMenu(user, std::get<toy::kit::SkillDesc>(data.actions.at(1)).id, target).effects.Amount(GameplayEffectType::HealHP) == 7);
         CHECK(target.GetStatus()->hp == 64 && mp->pool.Value() == 90);
-        CHECK(skill_use::CanUseFromMenu(user, data.actions.at(2).id, target) == SkillUseResult::CoolingDown);
+        CHECK(skill_use::CanUseFromMenu(user, std::get<toy::kit::SkillDesc>(data.actions.at(2)).id, target) == SkillUseResult::CoolingDown);
     }
 
     // 自分の MP を使って回復した場合も、消費と回復の両方が残る。
     {
         auto data = momotaro;
-        auto& action = data.actions.at(2);
+        auto& action = std::get<toy::kit::SkillDesc>(data.actions.at(2));
         action.cost = 10;
         action.cooldown = 0;
         action.effects = {{GameplayEffectType::HealMP, 3}, {GameplayEffectType::HealMP, 4}};
@@ -483,7 +484,7 @@ void CheckPlayerSkills(toy::Application& app)
     // Gear の値だけを変え、同じ Lua と C++ で別の回復量・消費・回復速度を再現する。
     auto custom = momotaro;
     custom.resources.at("MP") = {120, 8};
-    auto& skill = custom.actions.at(2);
+    auto& skill = std::get<toy::kit::SkillDesc>(custom.actions.at(2));
     CHECK(skill.type == toy::kit::SkillType::Heal);
     skill.effects.at(0).amount = 17;
     skill.cost = 20;
@@ -501,7 +502,7 @@ void CheckPlayerSkills(toy::Application& app)
     CHECK(changed.GetBody().GetStatus()->hp == 47 && resource->pool.Value() == 102);
     CHECK(resource->cooldown.Progress() == .25f);
     auto costly = momotaro;
-    costly.actions.at(2).cost = 90;
+    std::get<toy::kit::SkillDesc>(costly.actions.at(2)).cost = 90;
     costly.resources.at("MP").regenPerSecond = 0;
     rt::CharacterRuntime menuCaster(&app, ResolveCharacter(rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), costly), costly), {}, nullptr);
     menuCaster.GetBody().SetInt("hp", 10);
@@ -626,8 +627,8 @@ void CheckPlayerDesigner(toy::Application& app, bool draft)
     using namespace character_designer;
     auto momotaro = ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json");
     // 8 発の周回と散開を検査するため、プレビュー用のコピーだけに弾幕を割り当てる。
-    auto fireAction = std::ranges::find(momotaro.actions, "ToyKit.FireProjectile", &SkillDesc::id);
-    CHECK(fireAction != momotaro.actions.end());
+    auto fireAction = std::get_if<SkillDesc>(&momotaro.actions.at(1));
+    CHECK(fireAction && fireAction->id == "ToyKit.FireProjectile");
     fireAction->projectile = "OrbitVolley";
     Project game{"Game/OniTaiji"};
     BehaviorIndex index;

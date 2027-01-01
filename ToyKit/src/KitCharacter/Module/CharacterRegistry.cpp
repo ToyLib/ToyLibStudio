@@ -81,6 +81,10 @@ void CharacterRegistry::RegisterBinding(const std::string& id, const std::string
         throw std::invalid_argument("Unavailable Action preset " + preset + " for " + id);
     }
     auto spec = actions.at(source->second);
+    if (spec.source == ActionSource::Character && preset != "Melee")
+    {
+        throw std::invalid_argument("Explicit settings required for " + preset);
+    }
     spec.id = id;
     spec.source = ActionSource::Character;
     RegisterAction(std::move(spec));
@@ -116,7 +120,7 @@ void CharacterRegistry::RegisterAction(ActionSpec spec)
     {
         throw std::invalid_argument("Invalid or duplicate Action " + id);
     }
-    if (definition)
+    if (definition || id == "ToyKit." + preset)
     {
         presets.emplace(preset, id);
     }
@@ -174,7 +178,7 @@ void CharacterRegistry::Standard(const CharacterDesc& data)
     conditions.emplace("ToyKit.DialogueEnded", [](const Observation& o) { return !o.dialogue; });
     behaviors.emplace("ToyKit.Inactive", BehaviorSpec{{}, [](const auto&) { return std::make_unique<Behavior>(); }});
     conditions.emplace("ToyKit.AfterDelay", [](const Observation& info) { return info.elapsed >= info.delay; });
-    RegisterSkills(data);
+    RegisterBindings(data);
     // 待機状態への入場時と、中断していた待機状態への復帰時に Idle を要求する。
     struct IdleBehavior final : Behavior
     {
@@ -608,10 +612,11 @@ std::optional<CharacterRegistry> CharacterRegistry::TryCatalog(const std::string
     player.role = CharacterRole::Companion;
     // カタログには任意の飛行アクションも掲載する。
     player.flight.emplace();
-    player.rush.emplace();
-    player.projectileAttack.emplace();
+    player.AddAction<RushDesc>();
+    player.AddAction<ProjectileAttackDesc>();
     player.motions.takeOff = player.motions.hover = player.motions.glide = player.motions.land = 0;
     catalog.CombatActions(player);
+    catalog.RegisterBindings(player);
     return catalog;
 }
 

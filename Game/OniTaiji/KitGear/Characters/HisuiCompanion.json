@@ -1,4 +1,25 @@
 {
+  "actionDefinitions": [
+    {
+      "id": "ToyKit.ProjectileAttack",
+      "preset": "ProjectileAttack",
+      "settings": {
+        "airborne": true,
+        "count": 3,
+        "duration": 1.53,
+        "firstShot": 0.38,
+        "height": 1.2,
+        "interval": 0.12,
+        "lockDirection": false,
+        "minDistance": 6,
+        "projectile": "Feather",
+        "sound": {
+          "path": "Definitions/SE/Companion/HisuiFeather.wav",
+          "volume": 0.45
+        }
+      }
+    }
+  ],
   "appearance": {
     "candidateTexture": "Definitions/Textures/UI/candidate.png",
     "contour": 1.0,
@@ -11,10 +32,10 @@
       1.0,
       1.0
     ],
-    "nameOutline": true,
     "nameFadeDistance": 0.0,
     "nameHeight": 2.85,
     "nameMaxDistance": 0.0,
+    "nameOutline": true,
     "rootBone": "",
     "showHpOnNameBoard": true,
     "toon": true,
@@ -121,30 +142,15 @@
   },
   "name": "翡翠",
   "parameters": {
-    "surfaceFootsteps": 1,
     "despawnOnDeath": 0,
-    "maxHp": 100
-  },
-  "projectileAttack": {
-    "projectile": "Feather",
-    "count": 3,
-    "firstShot": 0.38,
-    "interval": 0.12,
-    "height": 1.2,
-    "minDistance": 6,
-    "duration": 1.53,
-    "lockDirection": false,
-    "airborne": true,
-    "sound": {
-      "path": "Definitions/SE/Companion/HisuiFeather.wav",
-      "volume": 0.45
-    }
+    "maxHp": 100,
+    "surfaceFootsteps": 1
   },
   "role": "Companion",
   "scale": 0.5,
   "stateGraph": "HisuiCompanion",
   "turnSpeedDegPerSec": 720.0,
-  "version": 16,
+  "version": 17,
   "vision": {
     "distance": 17.799999237060547,
     "fov": 120.0,

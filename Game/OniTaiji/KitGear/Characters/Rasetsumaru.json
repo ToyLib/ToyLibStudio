@@ -457,7 +457,7 @@
   "scale": 1.0,
   "stateGraph": "Rasetsumaru",
   "turnSpeedDegPerSec": 720.0,
-  "version": 16,
+  "version": 17,
   "vision": {
     "distance": 15.0,
     "fov": 90.0,

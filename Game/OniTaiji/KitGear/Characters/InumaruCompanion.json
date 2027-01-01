@@ -1,4 +1,29 @@
 {
+  "actionDefinitions": [
+    {
+      "id": "ToyKit.Rush",
+      "preset": "Rush",
+      "settings": {
+        "cooldownSec": 4,
+        "duration": 0.42,
+        "knockback": {
+          "distance": 0,
+          "duration": 0,
+          "enabled": false
+        },
+        "maxDistance": 9,
+        "minDistance": 4,
+        "requireClearPath": true,
+        "sound": {
+          "path": "Definitions/SE/Companion/InumaruRush.wav",
+          "volume": 0.72
+        },
+        "speed": 18,
+        "stopDistance": 1.5,
+        "tracking": false
+      }
+    }
+  ],
   "appearance": {
     "candidateTexture": "Definitions/Textures/UI/candidate.png",
     "contour": 1.0,
@@ -11,10 +36,10 @@
       1.0,
       1.0
     ],
-    "nameOutline": true,
     "nameFadeDistance": 0.0,
     "nameHeight": 2.75,
     "nameMaxDistance": 0.0,
+    "nameOutline": true,
     "rootBone": "",
     "showHpOnNameBoard": true,
     "toon": true,
@@ -114,34 +139,15 @@
   },
   "name": "犬丸",
   "parameters": {
-    "surfaceFootsteps": 1,
     "despawnOnDeath": 0,
-    "maxHp": 100
-  },
-  "rush": {
-    "speed": 18,
-    "duration": 0.42,
-    "stopDistance": 1.5,
-    "minDistance": 4,
-    "maxDistance": 9,
-    "cooldownSec": 4,
-    "tracking": false,
-    "requireClearPath": true,
-    "knockback": {
-      "enabled": false,
-      "distance": 0,
-      "duration": 0
-    },
-    "sound": {
-      "path": "Definitions/SE/Companion/InumaruRush.wav",
-      "volume": 0.72
-    }
+    "maxHp": 100,
+    "surfaceFootsteps": 1
   },
   "role": "Companion",
   "scale": 0.5,
   "stateGraph": "InumaruCompanion",
   "turnSpeedDegPerSec": 720.0,
-  "version": 16,
+  "version": 17,
   "vision": {
     "distance": 17.799999237060547,
     "fov": 160.0,

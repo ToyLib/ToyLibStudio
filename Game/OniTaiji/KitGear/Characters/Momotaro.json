@@ -1,83 +1,89 @@
 {
   "actionDefinitions": [
     {
-      "approach": 2.5,
-      "cast": {
-        "path": "Definitions/SE/Battle/SwordSwing.wav",
-        "volume": 0.65
-      },
-      "category": "Physical",
-      "description": "剣で敵を攻撃する。",
-      "end": 0.75,
-      "flashSeconds": 0.11999999731779099,
-      "hit": {
-        "path": "ToyKit/SE/Hit.wav",
-        "volume": 1.0
-      },
-      "hitStop": 0.07999999821186066,
-      "icon": "",
       "id": "ToyKit.Melee",
-      "light": "SwordHit",
-      "name": "剣攻撃",
-      "range": 3.0,
-      "sortOrder": 0,
-      "start": 0.5199999809265137,
-      "trail": false,
-      "type": "Melee",
-      "usableFromMenu": false
+      "preset": "Melee",
+      "settings": {
+        "approach": 2.5,
+        "cast": {
+          "path": "Definitions/SE/Battle/SwordSwing.wav",
+          "volume": 0.65
+        },
+        "category": "Physical",
+        "description": "剣で敵を攻撃する。",
+        "end": 0.75,
+        "flashSeconds": 0.11999999731779099,
+        "hit": {
+          "path": "ToyKit/SE/Hit.wav",
+          "volume": 1.0
+        },
+        "hitStop": 0.07999999821186066,
+        "icon": "",
+        "light": "SwordHit",
+        "name": "剣攻撃",
+        "range": 3.0,
+        "sortOrder": 0,
+        "start": 0.5199999809265137,
+        "trail": false,
+        "usableFromMenu": false
+      }
     },
     {
-      "cast": {
-        "path": "ToyKit/SE/FireCast.wav",
-        "volume": 0.4
-      },
-      "category": "Magic",
-      "cooldown": 2.0,
-      "cost": 10.0,
-      "description": "敵に向かって火球を放つ。",
-      "end": 0.550000011920929,
-      "forward": 0.4000000059604645,
-      "height": 1.600000023841858,
-      "icon": "Definitions/Textures/Skills/FireBall.png",
       "id": "ToyKit.FireProjectile",
-      "motion": "shoot",
-      "name": "火球",
-      "projectile": "FireBall",
-      "requireTarget": true,
-      "resource": "MP",
-      "sortOrder": 20,
-      "start": 0.3499999940395355,
-      "trail": false,
-      "type": "FireProjectile",
-      "usableFromMenu": false
+      "preset": "FireProjectile",
+      "settings": {
+        "cast": {
+          "path": "ToyKit/SE/FireCast.wav",
+          "volume": 0.4
+        },
+        "category": "Magic",
+        "cooldown": 2.0,
+        "cost": 10.0,
+        "description": "敵に向かって火球を放つ。",
+        "end": 0.550000011920929,
+        "forward": 0.4000000059604645,
+        "height": 1.600000023841858,
+        "icon": "Definitions/Textures/Skills/FireBall.png",
+        "motion": "shoot",
+        "name": "火球",
+        "projectile": "FireBall",
+        "requireTarget": true,
+        "resource": "MP",
+        "sortOrder": 20,
+        "start": 0.3499999940395355,
+        "trail": false,
+        "usableFromMenu": false
+      }
     },
     {
-      "cast": {
-        "path": "ToyKit/SE/Cast.wav",
-        "volume": 0.4
-      },
-      "category": "Magic",
-      "cooldown": 4.0,
-      "cost": 25.0,
-      "description": "味方1人のHPを30回復する。",
-      "effects": [
-        {
-          "amount": 30,
-          "type": "HealHP"
-        }
-      ],
-      "end": 0.550000011920929,
-      "icon": "Definitions/Textures/Skills/Heal.png",
       "id": "OniTaiji.Momotaro.Heal",
-      "motion": "cast",
-      "name": "回復",
-      "projectile": "Heal",
-      "resource": "MP",
-      "sortOrder": 10,
-      "start": 0.3499999940395355,
-      "trail": false,
-      "type": "Heal",
-      "usableFromMenu": true
+      "preset": "Heal",
+      "settings": {
+        "cast": {
+          "path": "ToyKit/SE/Cast.wav",
+          "volume": 0.4
+        },
+        "category": "Magic",
+        "cooldown": 4.0,
+        "cost": 25.0,
+        "description": "味方1人のHPを30回復する。",
+        "effects": [
+          {
+            "amount": 30,
+            "type": "HealHP"
+          }
+        ],
+        "end": 0.550000011920929,
+        "icon": "Definitions/Textures/Skills/Heal.png",
+        "motion": "cast",
+        "name": "回復",
+        "projectile": "Heal",
+        "resource": "MP",
+        "sortOrder": 10,
+        "start": 0.3499999940395355,
+        "trail": false,
+        "usableFromMenu": true
+      }
     }
   ],
   "appearance": {
@@ -117,10 +123,10 @@
       1.0,
       1.0
     ],
-    "nameOutline": true,
     "nameFadeDistance": 0.0,
     "nameHeight": 3.5,
     "nameMaxDistance": 0.0,
+    "nameOutline": true,
     "rootBone": "",
     "showHpOnNameBoard": false,
     "toon": true,
@@ -223,9 +229,9 @@
   },
   "name": "桃太郎",
   "parameters": {
-    "surfaceFootsteps": 1,
     "despawnOnDeath": 1,
-    "maxHp": 100
+    "maxHp": 100,
+    "surfaceFootsteps": 1
   },
   "player": {
     "followDistance": 11.0,
@@ -249,7 +255,7 @@
   "role": "Player",
   "scale": 1.0,
   "stateGraph": "Momotaro",
-  "version": 16,
+  "version": 17,
   "vision": {
     "distance": 40.0,
     "fov": 60.0,

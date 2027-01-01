@@ -26,7 +26,10 @@ void RegisterCommonActions(CharacterRegistry& registry, const CharacterDesc& dat
 
 void RegisterPlayerActions(CharacterRegistry& registry, const CharacterDesc& data)
 {
-    if (data.combat)
+    if (data.combat && std::ranges::none_of(data.actions, [](const auto& item)
+    {
+        return ActionId(item) == "ToyKit.Melee";
+    }))
     {
         registry.RegisterStandard(MakeMeleeAction(data));
     }
@@ -44,14 +47,6 @@ void RegisterCombatActions(CharacterRegistry& registry, const CharacterDesc& dat
     if (data.role == CharacterRole::Companion)
     {
         registry.RegisterStandard(MakeFollowLeaderAction(data));
-    }
-    if (data.rush)
-    {
-        RegisterRush(registry, *data.rush, data.ResolveMotions().chase);
-    }
-    if (data.projectileAttack)
-    {
-        RegisterProjectileAttack(registry, *data.projectileAttack);
     }
     if (data.flight)
     {
@@ -105,34 +100,41 @@ void RegisterCombatActions(CharacterRegistry& registry, const CharacterDesc& dat
     registry.RegisterStandard(MakeObserveAction(data));
     registry.RegisterStandard(MakeReturnHomeAction(data));
     registry.RegisterStandard(MakeMeleeAction(data));
-    if (data.projectileAttack)
-    {
-        RegisterAimActions(registry, *data.projectileAttack);
-    }
 }
 
-// Lua からの依存を検証する前に公開する。実行インスタンスは個体の生成時に結び付ける。
-void CharacterRegistry::RegisterSkills(const CharacterDesc& data)
+// 宣言と個体ごとの状態を分ける。参照型は提供元の登録完了後に解決する。
+void CharacterRegistry::RegisterBindings(const CharacterDesc& data)
 {
-    if (data.role != CharacterRole::Player)
+    for (const auto& binding : data.actions)
     {
-        return;
-    }
-    for (const auto& skill : data.actions)
-    {
-        if (skill.id == "ToyKit.Melee")
+        if (const auto* rush = std::get_if<RushDesc>(&binding))
         {
-            continue; // 標準アクションの演出だけを差し替える
+            RegisterRush(*this, *rush, data.ResolveMotions().chase);
         }
-        ActionSpec spec{skill.id, skill.type == SkillType::Heal ? "回復" :
-            skill.type == SkillType::Melee ? "近接攻撃" : "飛翔体を発射", {}};
-        spec.source = ActionSource::Character;
-        spec.preset = skill.type == SkillType::Heal ? "Heal" :
-            skill.type == SkillType::Melee ? "Melee" : "FireProjectile";
-        spec.playerOnly = true;
-        spec.catalogOngoing = true;
-        spec.policy = {{"Movement", "UpperBody"}, 1, false, false, true};
-        RegisterAction(std::move(spec));
+        else if (const auto* shot = std::get_if<ProjectileAttackDesc>(&binding))
+        {
+            RegisterProjectileAttack(*this, *shot);
+            RegisterAimActions(*this, *shot);
+        }
+        else if (const auto* skill = std::get_if<SkillDesc>(&binding))
+        {
+            if (data.role != CharacterRole::Player || (skill->type == SkillType::Melee && !data.combat))
+            {
+                continue;
+            }
+            ActionSpec spec{skill->id, skill->type == SkillType::Heal ? "回復" :
+                skill->type == SkillType::Melee ? "近接攻撃" : "飛翔体を発射", {}};
+            spec.source = ActionSource::Character;
+            spec.preset = ActionPreset(binding);
+            spec.playerOnly = skill->id != "ToyKit.Melee";
+            spec.catalogOngoing = true;
+            spec.policy = {{"Movement", "UpperBody"}, 1, false, false, true};
+            RegisterAction(std::move(spec));
+        }
+    }
+    for (const auto& ref : data.ActionsOf<PresetActionDesc>())
+    {
+        RegisterBinding(ref.id, ref.preset);
     }
 }
 

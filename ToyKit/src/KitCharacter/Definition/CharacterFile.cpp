@@ -96,7 +96,7 @@ bool ValidSkillId(const std::string& id)
 
 namespace {
 using Json = nlohmann::json;
-constexpr int RuntimeVersion = 16;
+constexpr int RuntimeVersion = 17;
 
 Json Box(const Collider& collider)
 {
@@ -190,30 +190,6 @@ Json Encode(const CharacterDesc& c)
         data["hurtboxes"].push_back({{"id", part.id}, {"bone", part.bone}, {"box", Box(part.box)},
                                      {"damageMultiplier", part.damageMultiplier}});
     }
-    if (c.rush)
-    {
-        const auto& r = *c.rush;
-        auto& row = data["rush"];
-        row = {{"speed", r.speed}, {"duration", r.duration}, {"stopDistance", r.stopDistance},
-               {"minDistance", r.minDistance}, {"maxDistance", r.maxDistance}, {"cooldownSec", r.cooldownSec},
-               {"tracking", r.tracking}, {"requireClearPath", r.requireClearPath},
-               {"knockback", {{"enabled", r.knockback.enabled}, {"distance", r.knockback.distance},
-                              {"duration", r.knockback.duration}}}};
-        WriteSkillSound(row, "sound", r.sound);
-    }
-    if (c.projectileAttack)
-    {
-        const auto& a = *c.projectileAttack;
-        auto& row = data["projectileAttack"];
-        row = {{"projectile", a.projectile}, {"count", a.count}, {"firstShot", a.firstShot},
-               {"interval", a.interval}, {"height", a.height}, {"minDistance", a.minDistance},
-               {"duration", a.duration}, {"lockDirection", a.lockDirection}, {"airborne", a.airborne}};
-        if (a.cooldownSec)
-        {
-            row["cooldownSec"] = *a.cooldownSec;
-        }
-        WriteSkillSound(row, "sound", a.sound);
-    }
     if (c.flight)
     {
         const auto& f = *c.flight;
@@ -286,48 +262,80 @@ Json Encode(const CharacterDesc& c)
     {
         data["resources"][id] = {{"maximum", r.maximum}, {"regenPerSecond", r.regenPerSecond}};
     }
-    for (const auto& a : c.actions)
+    for (const auto& binding : c.actions)
     {
-        if (a.type != SkillType::Heal && !a.usableFromMenu && !a.effects.empty())
+        Json row = Json::object();
+        if (const auto* rush = std::get_if<RushDesc>(&binding))
         {
-            throw std::invalid_argument("Unsupported skill effects: " + a.id);
+            const auto& r = *rush;
+            row = {{"speed", r.speed}, {"duration", r.duration}, {"stopDistance", r.stopDistance},
+                   {"minDistance", r.minDistance}, {"maxDistance", r.maxDistance}, {"cooldownSec", r.cooldownSec},
+                   {"tracking", r.tracking}, {"requireClearPath", r.requireClearPath},
+                   {"knockback", {{"enabled", r.knockback.enabled}, {"distance", r.knockback.distance},
+                                  {"duration", r.knockback.duration}}}};
+            WriteSkillSound(row, "sound", r.sound);
         }
-        Json row{{"category", a.category == SkillCategory::Magic ? "Magic" : "Physical"},
-                 {"name",a.name},{"description",a.description},{"icon",a.icon},
-                 {"sortOrder",a.sortOrder},{"usableFromMenu",a.usableFromMenu},{"id", a.id}, {"start", a.start}, {"end", a.end}, {"trail", a.trail}};
-        if (a.usableFromMenu || a.type == SkillType::Heal)
+        else if (const auto* shot = std::get_if<ProjectileAttackDesc>(&binding))
         {
-            row["effects"] = detail::WriteEffects(a.effects);
-        }
-        WriteSkillSound(row, "cast", a.cast);
-        if (a.type != SkillType::Heal)
-        {
-            WriteSkillSound(row, "hit", a.hit);
-        }
-        if (a.type == SkillType::Melee)
-        {
-            row.update({{"type", "Melee"}, {"range", a.range}, {"approach", a.approach},
-                        {"hitStop", a.hitStop}, {"light", a.light}, {"flashSeconds", a.flashSeconds}});
-        }
-        else
-        {
-            row.update({{"resource", a.resource}, {"cost", a.cost}, {"cooldown", a.cooldown},
-                        {"projectile", a.projectile}, {"motion", a.motion}});
-            if (a.type == SkillType::Heal)
+            const auto& a = *shot;
+            row = {{"projectile", a.projectile}, {"count", a.count}, {"firstShot", a.firstShot},
+                   {"interval", a.interval}, {"height", a.height}, {"minDistance", a.minDistance},
+                   {"duration", a.duration}, {"lockDirection", a.lockDirection}, {"airborne", a.airborne}};
+            if (a.cooldownSec)
             {
-                row["type"] = "Heal";
+                row["cooldownSec"] = *a.cooldownSec;
+            }
+            WriteSkillSound(row, "sound", a.sound);
+        }
+        else if (const auto* melee = std::get_if<WindowMeleeDesc>(&binding))
+        {
+            row = {{"motion", melee->motion}, {"timingSource", "HitWindows"}};
+        }
+        else if (const auto* skill = std::get_if<SkillDesc>(&binding))
+        {
+            const auto& a = *skill;
+            if (a.type != SkillType::Heal && !a.usableFromMenu && !a.effects.empty())
+            {
+                throw std::invalid_argument("Unsupported skill effects: " + a.id);
+            }
+            row = {{"category", a.category == SkillCategory::Magic ? "Magic" : "Physical"},
+                     {"name",a.name},{"description",a.description},{"icon",a.icon},
+                     {"sortOrder",a.sortOrder},{"usableFromMenu",a.usableFromMenu},{"start", a.start}, {"end", a.end}, {"trail", a.trail}};
+            if (a.usableFromMenu || a.type == SkillType::Heal)
+            {
+                row["effects"] = detail::WriteEffects(a.effects);
+            }
+            WriteSkillSound(row, "cast", a.cast);
+            if (a.type != SkillType::Heal)
+            {
+                WriteSkillSound(row, "hit", a.hit);
+            }
+            if (a.type == SkillType::Melee)
+            {
+                if (!a.motion.empty())
+                {
+                    row["motion"] = a.motion;
+                }
+                row.update({{"range", a.range}, {"approach", a.approach},
+                            {"hitStop", a.hitStop}, {"light", a.light}, {"flashSeconds", a.flashSeconds}});
             }
             else
             {
-                row.update({{"type", "FireProjectile"}, {"forward", a.forward},
-                            {"height", a.height}, {"requireTarget", a.requireTarget}});
-                if (a.damage)
+                row.update({{"resource", a.resource}, {"cost", a.cost}, {"cooldown", a.cooldown},
+                            {"projectile", a.projectile}, {"motion", a.motion}});
+                if (a.type == SkillType::FireProjectile)
                 {
-                    row["damage"] = *a.damage;
+                    row.update({{"forward", a.forward},
+                                {"height", a.height}, {"requireTarget", a.requireTarget}});
+                    if (a.damage)
+                    {
+                        row["damage"] = *a.damage;
+                    }
                 }
             }
         }
-        data["actionDefinitions"].push_back(std::move(row));
+        data["actionDefinitions"].push_back({{"id", ActionId(binding)}, {"preset", ActionPreset(binding)},
+                                             {"settings", std::move(row)}});
     }
     if (c.combat)
     {
@@ -472,7 +480,7 @@ void ReadSkillSound(const Json& row, const char* key, SkillSound& s)
     s.volume = Number(value.at("volume"), 0.f, 1.f);
 }
 
-void ReadSkills(const Json& data, CharacterDesc& c)
+void ReadActionDefinitions(const Json& data, CharacterDesc& c)
 {
     constexpr float limit = std::numeric_limits<float>::max();
     if (data.contains("resources"))
@@ -492,16 +500,78 @@ void ReadSkills(const Json& data, CharacterDesc& c)
     {
         return;
     }
-    std::unordered_set<std::string> ids;
-    for (const auto& row : data.at("actionDefinitions").get_ref<const Json::array_t&>())
+    for (const auto& binding : data.at("actionDefinitions").get_ref<const Json::array_t&>())
     {
-        auto& a = c.actions.emplace_back();
-        a.id = row.at("id");
-        if (!ValidSkillId(a.id) || !ids.insert(a.id).second)
+        detail::CheckKeys(binding, {"id", "preset", "settings"});
+        const auto id = binding.at("id").get<std::string>();
+        const auto type = binding.at("preset").get<std::string>();
+        const auto& row = binding.at("settings");
+        if (!row.is_object())
         {
-            throw std::invalid_argument("Invalid or duplicate Action: " + a.id);
+            throw std::invalid_argument("Invalid Action settings: " + id);
         }
-        const auto type = row.at("type").get<std::string>();
+        if (type == "Rush")
+        {
+            detail::CheckKeys(row, {"speed", "duration", "stopDistance", "minDistance", "maxDistance",
+                                    "cooldownSec", "tracking", "requireClearPath", "knockback", "sound"});
+            auto& r = c.AddAction<RushDesc>();
+            r.id = id;
+            row.at("speed").get_to(r.speed);
+            row.at("duration").get_to(r.duration);
+            row.at("stopDistance").get_to(r.stopDistance);
+            row.at("minDistance").get_to(r.minDistance);
+            row.at("maxDistance").get_to(r.maxDistance);
+            row.at("cooldownSec").get_to(r.cooldownSec);
+            row.at("tracking").get_to(r.tracking);
+            row.at("requireClearPath").get_to(r.requireClearPath);
+            const auto& kb = row.at("knockback");
+            detail::CheckKeys(kb, {"enabled", "distance", "duration"});
+            kb.at("enabled").get_to(r.knockback.enabled);
+            kb.at("distance").get_to(r.knockback.distance);
+            kb.at("duration").get_to(r.knockback.duration);
+            ReadSkillSound(row, "sound", r.sound);
+            continue;
+        }
+        if (type == "ProjectileAttack")
+        {
+            detail::CheckKeys(row, {"projectile", "count", "firstShot", "interval", "height", "minDistance",
+                                    "duration", "cooldownSec", "lockDirection", "airborne", "sound"});
+            auto& a = c.AddAction<ProjectileAttackDesc>();
+            a.id = id;
+            row.at("projectile").get_to(a.projectile);
+            a.count = Number(row.at("count"), 1, 256);
+            row.at("firstShot").get_to(a.firstShot);
+            row.at("interval").get_to(a.interval);
+            row.at("height").get_to(a.height);
+            row.at("minDistance").get_to(a.minDistance);
+            row.at("duration").get_to(a.duration);
+            row.at("lockDirection").get_to(a.lockDirection);
+            row.at("airborne").get_to(a.airborne);
+            if (row.contains("cooldownSec"))
+            {
+                a.cooldownSec = Number(row.at("cooldownSec"), 0.f, std::numeric_limits<float>::max());
+            }
+            ReadSkillSound(row, "sound", a.sound);
+            continue;
+        }
+        if (type == "Melee" && row.contains("timingSource"))
+        {
+            detail::CheckKeys(row, {"motion", "timingSource"});
+            if (row.at("timingSource") != "HitWindows")
+            {
+                throw std::invalid_argument("Invalid melee timing: " + id);
+            }
+            c.actions.emplace_back(WindowMeleeDesc{id, row.at("motion").get<std::string>()});
+            continue;
+        }
+        if (type != "Heal" && type != "FireProjectile" && (type != "Melee" || row.empty()))
+        {
+            detail::CheckKeys(row, {});
+            c.actions.emplace_back(PresetActionDesc{id, type});
+            continue;
+        }
+        auto& a = c.AddAction<SkillDesc>();
+        a.id = id;
         const auto category = row.at("category").get<std::string>();
         if (category == "Magic")
         {
@@ -537,8 +607,9 @@ void ReadSkills(const Json& data, CharacterDesc& c)
         if (type == "Melee")
         {
             detail::CheckKeys(row, {"category","name","description","icon","sortOrder","usableFromMenu",
-                                        "type","id","start","end","trail","cast","hit","range","approach",
-                                    "hitStop","light","flashSeconds","effects"});
+                                        "start","end","trail","cast","hit","range","approach",
+                                    "hitStop","light","flashSeconds","motion","effects"});
+            a.motion = row.value("motion", std::string{});
             a.range = Number(row.at("range"), 0.f, limit);
             a.approach = Number(row.at("approach"), 0.f, limit);
             a.hitStop = Number(row.at("hitStop"), 0.f, limit);
@@ -567,14 +638,14 @@ void ReadSkills(const Json& data, CharacterDesc& c)
             if (type == "Heal")
             {
                 detail::CheckKeys(row, {"category","name","description","icon","sortOrder","usableFromMenu",
-                                        "type","id","start","end","trail","cast","resource","cost",
+                                        "start","end","trail","cast","resource","cost",
                                         "cooldown","motion","projectile","effects"});
                 a.type = SkillType::Heal;
             }
             else if (type == "FireProjectile")
             {
                 detail::CheckKeys(row, {"category","name","description","icon","sortOrder","usableFromMenu",
-                                        "type","id","start","end","trail","cast","hit","resource","cost",
+                                        "start","end","trail","cast","hit","resource","cost",
                                         "cooldown","motion","projectile","damage","height","forward","requireTarget","effects"});
                 a.type = SkillType::FireProjectile;
                 if (row.contains("damage"))
@@ -590,12 +661,6 @@ void ReadSkills(const Json& data, CharacterDesc& c)
                 throw std::invalid_argument("Unknown Action type: " + type);
             }
         }
-        if ((a.id == "ToyKit.Melee" && a.type != SkillType::Melee) ||
-            (a.id == "ToyKit.FireProjectile" && a.type != SkillType::FireProjectile) ||
-            (a.id.starts_with("ToyKit.") && a.id != "ToyKit.Melee" && a.id != "ToyKit.FireProjectile"))
-        {
-            throw std::invalid_argument("Reserved Action: " + a.id);
-        }
     }
 }
 
@@ -604,11 +669,11 @@ CharacterDesc Decode(const Json& data, bool prototype = false)
     const auto& version = data.at("version");
     if (!version.is_number_integer() || version != RuntimeVersion)
     {
-        throw std::runtime_error("Unsupported character version. Expected 16.");
+        throw std::runtime_error("Unsupported character version. Expected 17.");
     }
 
     detail::CheckKeys(data, {"version", "id", "role", "name", "model", "scale", "yaw", "markers", "stateGraph", "interaction", "sceneSlots",
-                             "rush", "projectileAttack", "flight", "invulnerableDuringAttack", "enableGroundPose", "footstepVolume", "footstepSound", "body", "hurtboxes", "vision", "appearance",
+                             "flight", "invulnerableDuringAttack", "enableGroundPose", "footstepVolume", "footstepSound", "body", "hurtboxes", "vision", "appearance",
                              "motions", "combat", "player", "parameters", "resources", "actionDefinitions", "turnSpeedDegPerSec"});
     CharacterDesc c;
     if (data.contains("sceneSlots"))
@@ -657,48 +722,6 @@ CharacterDesc Decode(const Json& data, bool prototype = false)
     c.footstepVolume = Number(data.at("footstepVolume"), 0.f, 1.f);
     data.at("footstepSound").get_to(c.footstepSound);
     c.role = ReadEnum<CharacterRole>(data, "role", RoleNames);
-    if (data.contains("rush"))
-    {
-        const auto& row = data.at("rush");
-        detail::CheckKeys(row, {"speed", "duration", "stopDistance", "minDistance", "maxDistance",
-                                "cooldownSec", "tracking", "requireClearPath", "knockback", "sound"});
-        auto& r = c.rush.emplace();
-        row.at("speed").get_to(r.speed);
-        row.at("duration").get_to(r.duration);
-        row.at("stopDistance").get_to(r.stopDistance);
-        row.at("minDistance").get_to(r.minDistance);
-        row.at("maxDistance").get_to(r.maxDistance);
-        row.at("cooldownSec").get_to(r.cooldownSec);
-        row.at("tracking").get_to(r.tracking);
-        row.at("requireClearPath").get_to(r.requireClearPath);
-        const auto& kb = row.at("knockback");
-        detail::CheckKeys(kb, {"enabled", "distance", "duration"});
-        kb.at("enabled").get_to(r.knockback.enabled);
-        kb.at("distance").get_to(r.knockback.distance);
-        kb.at("duration").get_to(r.knockback.duration);
-        ReadSkillSound(row, "sound", r.sound);
-    }
-    if (data.contains("projectileAttack"))
-    {
-        const auto& row = data.at("projectileAttack");
-        detail::CheckKeys(row, {"projectile", "count", "firstShot", "interval", "height", "minDistance",
-                                "duration", "cooldownSec", "lockDirection", "airborne", "sound"});
-        auto& a = c.projectileAttack.emplace();
-        row.at("projectile").get_to(a.projectile);
-        a.count = Number(row.at("count"), 1, 256);
-        row.at("firstShot").get_to(a.firstShot);
-        row.at("interval").get_to(a.interval);
-        row.at("height").get_to(a.height);
-        row.at("minDistance").get_to(a.minDistance);
-        row.at("duration").get_to(a.duration);
-        row.at("lockDirection").get_to(a.lockDirection);
-        row.at("airborne").get_to(a.airborne);
-        if (row.contains("cooldownSec"))
-        {
-            a.cooldownSec = Number(row.at("cooldownSec"), 0.f, std::numeric_limits<float>::max());
-        }
-        ReadSkillSound(row, "sound", a.sound);
-    }
     if (data.contains("flight"))
     {
         const auto& f = data.at("flight");
@@ -851,7 +874,7 @@ CharacterDesc Decode(const Json& data, bool prototype = false)
         }
         c.motions.*binding->setting = Number(value, std::numeric_limits<int>::min(), std::numeric_limits<int>::max());
     }
-    ReadSkills(data, c);
+    ReadActionDefinitions(data, c);
     detail::ValidateCharacterBody(c);
     return c;
 }
@@ -988,7 +1011,7 @@ void SaveCharacter(const DefinitionPaths& paths, const std::filesystem::path& di
 {
     const auto data = Encode(c);
     Decode(data);
-    for (const auto& action : c.actions)
+    for (const auto& action : c.ActionsOf<SkillDesc>())
     {
         RequireIcon(paths, action.icon);
     }

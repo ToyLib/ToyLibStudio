@@ -56,9 +56,42 @@ inline void ValidateMotionAssignments(const CharacterDesc& desc, const character
             throw std::runtime_error(std::string("Missing or invalid motion: ") + binding.key);
         }
     }
-    for (const auto& action : desc.actions)
+    std::set<std::string> ids;
+    bool shot = false;
+    for (const auto& binding : desc.actions)
     {
-        if (!clips.contains(action.type == SkillType::Melee ? "attack" : action.motion))
+        const auto& id = ActionId(binding);
+        const auto preset = ActionPreset(binding);
+        if (!character::ValidSkillId(id) || !ids.insert(id).second || preset.empty() ||
+            (id.starts_with("ToyKit.") && (id != "ToyKit." + preset ||
+             std::holds_alternative<PresetActionDesc>(binding))))
+        {
+            throw std::invalid_argument("Invalid, reserved or duplicate Action: " + id);
+        }
+        if (std::holds_alternative<ProjectileAttackDesc>(binding))
+        {
+            if (shot)
+            {
+                throw std::invalid_argument("Only one aim group per character: " + id);
+            }
+            shot = true;
+        }
+        if (const auto* melee = std::get_if<WindowMeleeDesc>(&binding))
+        {
+            const auto it = clips.find(melee->motion);
+            if ((desc.role != CharacterRole::Enemy && desc.role != CharacterRole::Companion) ||
+                !desc.combat || it == clips.end() || std::ranges::none_of(desc.combat->windows, [&](const auto& window)
+                {
+                    return window.clip == it->second;
+                }))
+            {
+                throw std::invalid_argument("Missing melee motion or hit windows: " + id);
+            }
+        }
+    }
+    for (const auto& action : desc.ActionsOf<SkillDesc>())
+    {
+        if (!clips.contains(action.type == SkillType::Melee && action.motion.empty() ? "attack" : action.motion))
         {
             throw std::invalid_argument("Missing motion for action: " + action.id);
         }
@@ -124,14 +157,13 @@ inline void ValidateCharacterBody(const CharacterDesc& desc)
             throw std::runtime_error("Invalid lock-on distance or grace period.");
         }
     }
-    if ((desc.rush || desc.projectileAttack) &&
+    if ((desc.FindAction<RushDesc>() || desc.FindAction<ProjectileAttackDesc>()) &&
         (desc.role != CharacterRole::Enemy && desc.role != CharacterRole::Companion))
     {
         throw std::invalid_argument("Invalid combat action role");
     }
-    if (desc.rush)
+    for (const auto& r : desc.ActionsOf<RushDesc>())
     {
-        const auto& r = *desc.rush;
         if (!desc.combat || !(r.speed > 0 && r.duration > 0 && r.stopDistance >= 0 && r.minDistance >= 0 &&
             (r.maxDistance == 0 || r.maxDistance >= r.minDistance) && r.cooldownSec >= 0 &&
             r.knockback.distance >= 0 && r.knockback.duration >= 0) ||
@@ -141,9 +173,8 @@ inline void ValidateCharacterBody(const CharacterDesc& desc)
             throw std::invalid_argument("Invalid rush settings");
         }
     }
-    if (desc.projectileAttack)
+    for (const auto& p : desc.ActionsOf<ProjectileAttackDesc>())
     {
-        const auto& p = *desc.projectileAttack;
         if (!character::ValidId(p.projectile) || !desc.motions.projectileAttack ||
             (p.airborne && !desc.flight) || p.count < 1 || p.count > 256 ||
             !(p.firstShot >= 0 && p.interval >= 0 && p.firstShot + (p.count - 1) * p.interval < 1 &&

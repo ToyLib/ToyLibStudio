@@ -62,16 +62,16 @@ class PlayerSkills
     {
         assets = std::move(registry.skillProjectiles.value());
         const auto clips = character::ResolveMotionClips(data);
-        for (const auto& a : data.actions)
+        for (const auto& a : data.ActionsOf<toy::kit::SkillDesc>())
         {
             auto& spec = registry.actions.at(a.id);
             if (a.type == SkillType::Melee)
             {
-                spec = runtime::MakePlayerMeleeAction(data, a, body, lights,
+                spec.create = runtime::MakePlayerMeleeAction(data, a, body, lights,
                     [this](const SkillSound& sound)
                     {
                         Sound(mMeleeSoundSelector ? mMeleeSoundSelector(sound) : sound);
-                    });
+                    }).create;
                 continue;
             }
             auto context = std::make_shared<CastContext>(CastContext{*this, a, clips.at(a.motion)});

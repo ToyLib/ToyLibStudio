@@ -1639,7 +1639,7 @@ void CheckGroundCombatPresets(toy::Application& app)
             if (!rush)
             {
                 data.flight.reset();
-                data.projectileAttack->airborne = false;
+                data.FindAction<toy::kit::ProjectileAttackDesc>()->airborne = false;
             }
             auto resolver = rt::CharacterResolver::ForRuntime(paths, data);
             const auto* preset = rush ? "ToyKit.Preset.RushAndMelee" : "ToyKit.Preset.RangedAndMelee";
@@ -1679,7 +1679,7 @@ void CheckInumaruRush(toy::Application& app)
     auto other = dog;
     other.id = "OtherEnemy";
     CHECK(registry(other).registry.actions.contains("ToyKit.Rush"));
-    other.rush.reset();
+    other.RemoveActions<toy::kit::RushDesc>();
     auto missing = registry(other);
     CHECK(!missing.registry.actions.contains("ToyKit.Rush"));
     bool rejected{};
@@ -1795,7 +1795,7 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
         if (writing)
         {
             // 一時プロジェクトの保存検証にも、技が参照するアイコンを用意する。
-            for (const auto& action : direct.actions)
+            for (const auto& action : direct.ActionsOf<toy::kit::SkillDesc>())
             {
                 if (!action.icon.empty())
                 {

@@ -147,13 +147,13 @@ void RunOniTaijiTests()
         CHECK(actor.id == id && actor.stateGraph == id);
         CHECK(actor.flight.has_value() == (id == "Hisui" || id == "HisuiCompanion"));
         const auto saved = toy::kit::character::ParseCharacter(toy::kit::character::CharacterJson(actor));
-        CHECK(saved.rush == actor.rush && saved.projectileAttack == actor.projectileAttack);
-        CHECK(actor.rush.has_value() == id.starts_with("Inumaru"));
-        CHECK(actor.projectileAttack.has_value() == id.starts_with("Hisui"));
-        if (actor.rush)
+        CHECK(saved.actions == actor.actions);
+        CHECK((actor.FindAction<toy::kit::RushDesc>() != nullptr) == id.starts_with("Inumaru"));
+        CHECK((actor.FindAction<toy::kit::ProjectileAttackDesc>() != nullptr) == id.starts_with("Hisui"));
+        if (actor.FindAction<toy::kit::RushDesc>())
         {
-            CHECK(actor.rush->tracking == (id == "Inumaru"));
-            CHECK(actor.rush->knockback.enabled == (id == "Inumaru"));
+            CHECK(actor.FindAction<toy::kit::RushDesc>()->tracking == (id == "Inumaru"));
+            CHECK(actor.FindAction<toy::kit::RushDesc>()->knockback.enabled == (id == "Inumaru"));
         }
         if (actor.flight)
         {
@@ -161,8 +161,8 @@ void RunOniTaijiTests()
             CHECK(model && actor.motions.chase == 1);
             using namespace toy::kit::character;
             CHECK(saved.flight == actor.flight);
-            CHECK(actor.projectileAttack->count == 3 && actor.projectileAttack->airborne);
-            CHECK(actor.projectileAttack->lockDirection == (id == "Hisui"));
+            CHECK(actor.FindAction<toy::kit::ProjectileAttackDesc>()->count == 3 && actor.FindAction<toy::kit::ProjectileAttackDesc>()->airborne);
+            CHECK(actor.FindAction<toy::kit::ProjectileAttackDesc>()->lockDirection == (id == "Hisui"));
             CHECK(actor.invulnerableDuringAttack == (id == "Hisui"));
             const auto& clips = model->GetAnimationClips();
             CHECK(clips.at(3).mName == "Hover" && clips.at(actor.ResolveMotions().projectileAttack).mName == "FeatherVolley");
@@ -195,8 +195,9 @@ void RunOniTaijiTests()
     CHECK(motions.attack == 13 && motions.hitReact == 2 && motions.death == 0);
     CHECK(motions.shoot == 15 && motions.cast == 14);
     auto edited = player;
-    for (auto& skill : edited.actions)
+    for (auto& binding : edited.actions)
     {
+        auto& skill = std::get<toy::kit::SkillDesc>(binding);
         if (skill.id == "ToyKit.FireProjectile")
         {
             CHECK(skill.motion == "shoot");

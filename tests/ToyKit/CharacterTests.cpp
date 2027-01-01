@@ -219,23 +219,23 @@ void PlayerValidation()
         if (role == CharacterRole::Enemy)
         {
             auto fighter = c;
-            fighter.rush.emplace().speed = 22.f;
-            fighter.projectileAttack.emplace().projectile = "Arrow";
+            fighter.AddAction<toy::kit::RushDesc>().speed = 22.f;
+            fighter.AddAction<toy::kit::ProjectileAttackDesc>().projectile = "Arrow";
             fighter.motions.projectileAttack = 3;
             const auto encoded = CharacterJson(fighter);
             const auto decoded = ParseCharacter(encoded);
-            CHECK(decoded.rush == fighter.rush && decoded.projectileAttack == fighter.projectileAttack);
+            CHECK(decoded.actions == fighter.actions);
             auto invalidRush = fighter;
             auto inputRush = nlohmann::json::parse(encoded);
-            inputRush["rush"]["speed"] = invalidRush.rush->speed = 0;
+            inputRush["actionDefinitions"][0]["settings"]["speed"] = invalidRush.FindAction<toy::kit::RushDesc>()->speed = 0;
             reject(invalidRush, inputRush);
             auto invalidShot = fighter;
             auto inputShot = nlohmann::json::parse(encoded);
-            inputShot["projectileAttack"]["count"] = invalidShot.projectileAttack->count = 10;
+            inputShot["actionDefinitions"][1]["settings"]["count"] = invalidShot.FindAction<toy::kit::ProjectileAttackDesc>()->count = 10;
             reject(invalidShot, inputShot);
             invalidShot = fighter;
             inputShot = nlohmann::json::parse(encoded);
-            inputShot["projectileAttack"]["airborne"] = invalidShot.projectileAttack->airborne = true;
+            inputShot["actionDefinitions"][1]["settings"]["airborne"] = invalidShot.FindAction<toy::kit::ProjectileAttackDesc>()->airborne = true;
             reject(invalidShot, inputShot);
             auto air = c;
             air.flight.emplace().height = 3.f;

@@ -320,7 +320,7 @@ std::string CharacterAPIJson(const CharacterRegistry& registry, const std::strin
     {
         out["actions"].push_back({{"id", id}, {"description", spec.description}, {"playerOnly", spec.playerOnly},
             {"requiresInput", spec.requiresInput}, {"walkOffset", spec.walkOffset}, {"service", spec.service},
-            {"preset", spec.preset}, {"argument", spec.argument}, {"standard", spec.source == ActionSource::Standard},
+            {"preset", spec.preset}, {"argument", spec.argument}, {"standard", spec.source != ActionSource::Native},
             {"provider", id.substr(0, id.find('.'))}, {"ongoing", spec.Ongoing()}, {"channels", spec.policy.channels},
             {"priority", spec.policy.priority}, {"interruptible", spec.policy.interruptible},
             {"resumeOnPop", spec.policy.resumeOnPop}, {"cancelOnDamage", spec.policy.cancelOnDamage},

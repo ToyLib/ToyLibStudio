@@ -163,7 +163,10 @@ CharacterRuntime::CharacterRuntime(Application* app, CharacterAsset asset,
     });
     if (data.role == CharacterRole::Player)
     {
-        skills = data.actions;
+        for (const auto& skill : data.ActionsOf<SkillDesc>())
+        {
+            skills.push_back(skill);
+        }
         std::ranges::sort(skills, [](const SkillDesc& a, const SkillDesc& b) {
             return std::tie(a.sortOrder, a.id) < std::tie(b.sortOrder, b.id);
         });
@@ -234,10 +237,20 @@ CharacterRuntime::CharacterRuntime(Application* app, CharacterAsset asset,
             residents.push_back(std::move(resident));
         }
     }
-    const auto usersByAction = registry.CollectActionUsers(definition);
-    if (data.projectileAttack)
+    auto usersByAction = registry.CollectActionUsers(definition);
+    // 別名の利用も照準・追従の依存解決に含める。公開する ID は Behavior の宣言に限定する。
+    const auto requested = usersByAction;
+    for (const auto& ref : data.ActionsOf<PresetActionDesc>())
     {
-        context.traits["airborneAttack"] = data.projectileAttack->airborne ? 1.f : 0.f;
+        if (const auto it = requested.find(ref.id); it != requested.end())
+        {
+            auto& users = usersByAction[registry.presets.at(ref.preset)];
+            users.insert(users.end(), it->second.begin(), it->second.end());
+        }
+    }
+    if (data.FindAction<ProjectileAttackDesc>())
+    {
+        context.traits["airborneAttack"] = data.FindAction<ProjectileAttackDesc>()->airborne ? 1.f : 0.f;
         if (usersByAction.contains("ToyKit.BeginAim"))
         {
             residents.push_back(BindAimActions(registry, *app, body, data, usersByAction));
@@ -260,7 +273,15 @@ CharacterRuntime::CharacterRuntime(Application* app, CharacterAsset asset,
     }
     body.mResources = std::move(registry.resources);
     mRequestEffect = std::move(registry.requestEffect);
-    for (const auto& [id, users] : usersByAction)
+    // 提供元への個体固有のバインドと装飾を反映する。
+    for (const auto& ref : data.ActionsOf<PresetActionDesc>())
+    {
+        auto& spec = registry.actions.at(ref.id);
+        spec = registry.actions.at(registry.presets.at(ref.preset));
+        spec.id = ref.id;
+        spec.source = ActionSource::Character;
+    }
+    for (const auto& [id, users] : requested)
     {
         auto spec = registry.actions.at(id);
         if (spec.catalogOngoing && !spec.create)

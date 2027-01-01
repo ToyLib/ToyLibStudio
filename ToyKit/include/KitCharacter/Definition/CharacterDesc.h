@@ -16,6 +16,9 @@
 #include "Utils/IntParameters.h"
 #include <string>
 #include <vector>
+#include <variant>
+#include <ranges>
+#include <algorithm>
 
 namespace toy { class Actor; class PointLightComponent; }
 
@@ -190,6 +193,7 @@ struct FlightDesc
 
 struct RushDesc
 {
+    std::string id{"ToyKit.Rush"};
     bool operator==(const RushDesc&) const = default;
     float speed{18.f};
     float duration{.8f};
@@ -205,6 +209,7 @@ struct RushDesc
 
 struct ProjectileAttackDesc
 {
+    std::string id{"ToyKit.ProjectileAttack"};
     bool operator==(const ProjectileAttackDesc&) const = default;
     std::string projectile{};
     int count{1};
@@ -219,21 +224,69 @@ struct ProjectileAttackDesc
     SkillSound sound{};
 };
 
+// 引数と処理を提供元から継承する割り当て。設定を持つ技は専用型を使う。
+struct PresetActionDesc
+{
+    std::string id;
+    std::string preset;
+    bool operator==(const PresetActionDesc&) const = default;
+};
+
+struct WindowMeleeDesc
+{
+    std::string id;
+    std::string motion;
+    bool operator==(const WindowMeleeDesc&) const = default;
+};
+
+using ActionBindingDesc = std::variant<SkillDesc, RushDesc, ProjectileAttackDesc, PresetActionDesc, WindowMeleeDesc>;
+
+inline const std::string& ActionId(const ActionBindingDesc& binding)
+{
+    return std::visit([](const auto& value) -> const std::string& { return value.id; }, binding);
+}
+
+inline std::string ActionPreset(const ActionBindingDesc& binding)
+{
+    if (const auto* action = std::get_if<PresetActionDesc>(&binding))
+    {
+        return action->preset;
+    }
+    if (std::holds_alternative<RushDesc>(binding))
+    {
+        return "Rush";
+    }
+    if (std::holds_alternative<ProjectileAttackDesc>(binding))
+    {
+        return "ProjectileAttack";
+    }
+    if (const auto* skill = std::get_if<SkillDesc>(&binding))
+    {
+        if (skill->type == SkillType::FireProjectile)
+        {
+            return "FireProjectile";
+        }
+        if (skill->type == SkillType::Heal)
+        {
+            return "Heal";
+        }
+    }
+    return "Melee";
+}
+
 struct CharacterDesc
 {
     bool operator==(const CharacterDesc&) const = default;
     std::string model;
     IntParameters parameters;
     std::map<std::string, ResourceDesc> resources;
-    std::vector<SkillDesc> actions;
+    std::vector<ActionBindingDesc> actions;
     std::vector<CharacterMarker> markers;
     std::string footstepSound;
     float footstepVolume{1.0f};
     bool invulnerableDuringAttack{};
     bool enableGroundPose{};
     std::optional<FlightDesc> flight;
-    std::optional<RushDesc> rush{};
-    std::optional<ProjectileAttackDesc> projectileAttack{};
     std::string id;
     std::string name;
     float scale{1};
@@ -250,6 +303,51 @@ struct CharacterDesc
     CharacterRole role{CharacterRole::None};
     std::optional<PlayerControlDesc> player;
     float turnSpeedDegPerSec{DefaultTurnSpeedDegPerSec}; // Agent の旋回速度。0 なら即時旋回。
+
+    template<class T>
+    auto ActionsOf() const
+    {
+        return actions | std::views::filter([](const auto& item) { return std::holds_alternative<T>(item); })
+                       | std::views::transform([](const auto& item) -> const T& { return std::get<T>(item); });
+    }
+
+    template<class T>
+    const T* FindAction() const
+    {
+        for (const auto& item : actions)
+        {
+            if (const auto* value = std::get_if<T>(&item))
+            {
+                return value;
+            }
+        }
+        return nullptr;
+    }
+
+    template<class T>
+    T* FindAction()
+    {
+        for (auto& item : actions)
+        {
+            if (auto* value = std::get_if<T>(&item))
+            {
+                return value;
+            }
+        }
+        return nullptr;
+    }
+
+    template<class T>
+    T& AddAction()
+    {
+        return std::get<T>(actions.emplace_back(T{}));
+    }
+
+    template<class T>
+    void RemoveActions()
+    {
+        std::erase_if(actions, [](const auto& item) { return std::holds_alternative<T>(item); });
+    }
 
     bool UsesAgentMovement() const
     {
@@ -297,7 +395,7 @@ struct CharacterDesc
         case MotionKey::Land:
             return flight.has_value();
         case MotionKey::ProjectileAttack:
-            return projectileAttack.has_value();
+            return FindAction<ProjectileAttackDesc>() != nullptr;
         default:
             return false;
         }

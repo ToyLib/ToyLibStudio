@@ -118,7 +118,7 @@
   "scale": 1.0,
   "stateGraph": "SnowApe",
   "turnSpeedDegPerSec": 720.0,
-  "version": 16,
+  "version": 17,
   "vision": {
     "distance": 20.0,
     "fov": 90.0,

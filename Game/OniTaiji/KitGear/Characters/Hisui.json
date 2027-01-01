@@ -1,4 +1,26 @@
 {
+  "actionDefinitions": [
+    {
+      "id": "ToyKit.ProjectileAttack",
+      "preset": "ProjectileAttack",
+      "settings": {
+        "airborne": true,
+        "cooldownSec": 3,
+        "count": 3,
+        "duration": 1.53,
+        "firstShot": 0.38,
+        "height": 1.2,
+        "interval": 0.12,
+        "lockDirection": true,
+        "minDistance": 4,
+        "projectile": "HisuiBossFeather",
+        "sound": {
+          "path": "Definitions/SE/Companion/HisuiFeather.wav",
+          "volume": 0.45
+        }
+      }
+    }
+  ],
   "appearance": {
     "candidateTexture": "Definitions/Textures/UI/candidate.png",
     "contour": 1.0,
@@ -16,10 +38,10 @@
       1.0,
       1.0
     ],
-    "nameOutline": true,
     "nameFadeDistance": 0.0,
     "nameHeight": 5.699999809265137,
     "nameMaxDistance": 0.0,
+    "nameOutline": true,
     "rootBone": "",
     "showHpOnNameBoard": true,
     "toon": true,
@@ -130,27 +152,11 @@
     "despawnOnDeath": 1,
     "maxHp": 160
   },
-  "projectileAttack": {
-    "projectile": "HisuiBossFeather",
-    "count": 3,
-    "firstShot": 0.38,
-    "interval": 0.12,
-    "height": 1.2,
-    "minDistance": 4,
-    "duration": 1.53,
-    "lockDirection": true,
-    "airborne": true,
-    "sound": {
-      "path": "Definitions/SE/Companion/HisuiFeather.wav",
-      "volume": 0.45
-    },
-    "cooldownSec": 3
-  },
   "role": "Enemy",
   "scale": 1.0,
   "stateGraph": "Hisui",
   "turnSpeedDegPerSec": 720.0,
-  "version": 16,
+  "version": 17,
   "vision": {
     "distance": 15.0,
     "fov": 90.0,

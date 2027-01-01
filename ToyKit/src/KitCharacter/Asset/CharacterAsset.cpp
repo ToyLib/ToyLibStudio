@@ -63,7 +63,7 @@ PreparedBehaviors Prepare(const CharacterRegistry& registry, const StateGraph& g
 SkillProjectiles ResolveSkills(CharacterDefinitions& definitions, const DefinitionPaths& paths, const CharacterDesc& data)
 {
     SkillProjectiles result;
-    for (const auto& action : data.actions)
+    for (const auto& action : data.ActionsOf<toy::kit::SkillDesc>())
     {
         RequireIcon(paths, action.icon);
         if (action.type == SkillType::Melee || result.contains(action.projectile))
@@ -134,9 +134,9 @@ CharacterTemplate ResolveCharacterTemplate(CharacterResolver resolver, const Cha
         {
             registry.skillProjectiles = ResolveSkills(definitions, paths, data);
         }
-        if (data.projectileAttack)
+        if (data.FindAction<ProjectileAttackDesc>())
         {
-            const auto& id = data.projectileAttack->projectile;
+            const auto& id = data.FindAction<ProjectileAttackDesc>()->projectile;
             registry.skillProjectiles.emplace().emplace(id, definitions.Projectile(paths, id));
         }
         StateGraph graph = definition;

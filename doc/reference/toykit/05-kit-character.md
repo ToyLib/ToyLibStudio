@@ -82,7 +82,7 @@ body.SetHitReceiver([](toy::kit::Character& target, const toy::IntParameters& hi
 
 標準 ID の `ToyKit.` を外し、末尾に `Action.cpp` を付けると [KitCharacter/Actions](../../../ToyKit/src/KitCharacter/Actions) のファイル名になります。例えば `ToyKit.Jump` は [JumpAction.cpp](../../../ToyKit/src/KitCharacter/Actions/JumpAction.cpp) です。プレイヤーと敵の近接攻撃は [MeleeAction.cpp](../../../ToyKit/src/KitCharacter/Actions/MeleeAction.cpp) を共有します。
 
-Gear で追加した技は `actionDefinitions` の `type` を確認します。弾の型を差し替えられるテンプレート実装は [FireProjectileAction.h](../../../ToyKit/include/KitCharacter/Actions/FireProjectileAction.h) と [HealAction.h](../../../ToyKit/include/KitCharacter/Actions/HealAction.h) にあります。[桃太郎の操作と実装の対応表](../../examples/onitaiji-player.md#入力から-action-を選ぶ) も参照してください。
+Gear で追加した技は `actionDefinitions` の `preset` を確認します。弾の型を差し替えられるテンプレート実装は [FireProjectileAction.h](../../../ToyKit/include/KitCharacter/Actions/FireProjectileAction.h) と [HealAction.h](../../../ToyKit/include/KitCharacter/Actions/HealAction.h) にあります。[桃太郎の操作と実装の対応表](../../examples/onitaiji-player.md#入力から-action-を選ぶ) も参照してください。
 
 ## 1. ゲームとCharacter Designerの関係
 
@@ -90,7 +90,7 @@ Gear で追加した技は `actionDefinitions` の `type` を確認します。�
 
 CharacterDesigner は [BehaviorProject](../../../ToyKit/include/KitStudio/BehaviorProject.h) を通じて行動定義を扱います。`Scan` でグラフを列挙し、`Effective` で個体の差分を適用します。`Save` は Lua と宣言を先に保存し、参照の検証後にグラフとキャラクターを保存します。失敗時は変更を逆順に復元します。保存中に外部で変更されたファイルは残し、復元できなかったパスを報告します。
 
-Character Designer で保存する v16 の JSON では、外部の行動定義を使う場合に `stateGraph` を指定する。Behavior Designer で編集したグラフは `KitGear/StateGraphs/<ID>.json` に保存される。
+Character Designer で保存する v17 の JSON では、外部の行動定義を使う場合に `stateGraph` を指定する。Behavior Designer で編集したグラフは `KitGear/StateGraphs/<ID>.json` に保存される。
 
 `appearance.lights` は `CharacterLightDesc` の配列。各要素は取り付け先の `bone` と `LocalLightDesc` 型の `light` を持つ。位置とスポットライトの照射先は指定ボーンのローカル座標で、空文字なら Actor のローカル座標で指定する。指定ボーンが見つからない場合は消灯する。
 
@@ -200,7 +200,7 @@ desc.role = toy::kit::CharacterRole::NPC;
 desc.turnSpeedDegPerSec = 360.f;
 ```
 
-対応するキャラクター JSON v16 の抜粋です。
+対応するキャラクター JSON v17 の抜粋です。
 
 ```json
 {
@@ -247,7 +247,7 @@ desc.player.emplace().breakDistance = 25.f;
 
 `CharacterDesc::RequiresMotion` がロールや戦闘・飛行設定に必要な項目を判定します。全ロールで idle と flee の解決が必要です。例えば Player は `"motions": {"idle": 16, "battleIdle": 17, "run": 11, "jump": 4}` で flee に 11 を使えます。
 
-近接技は attack を参照します。詠唱と発射は `actionDefinitions` の `motion` に `"cast"` や `"shoot"` などのキー名を指定します。独自名も使えます。参照先がない技は保存できません。
+近接技の既定値は attack です。詠唱と発射は `actionDefinitions` の `settings.motion` に `"cast"` や `"shoot"` などのキー名を指定します。独自名も使えます。参照先がない技は保存できません。
 
 地上で停止中はロックオン時に `battleIdle`、解除時に `idle` を再生します。待機同士の切り替えは構えるときに 0.45 秒、構えを解くときに 0.65 秒かけてブレンドします。近接攻撃と詠唱は発動時の対象選択後に復帰先を決めます。会話中はロックオン状態にかかわらず `idle` を使います。
 

@@ -1,4 +1,5 @@
 #include "ActionTarget.h"
+#include "KitCharacter/Definition/CharacterFile.h"
 #include "KitCharacter/Actions/MeleeAction.h"
 #include "KitGameplay/MovementUtil.h"
 
@@ -70,7 +71,12 @@ ActionSpec MakePlayerMeleeAction(const CharacterDesc& data, const SkillDesc& ski
         }
         sound(skill.hit);
     };
-    auto spec = MakeMeleeAction(data, std::move(options));
+    auto configured = data;
+    if (!skill.motion.empty())
+    {
+        configured.motions.attack = character::ResolveMotionClips(data).at(skill.motion);
+    }
+    auto spec = MakeMeleeAction(configured, std::move(options));
     spec.preset = "Melee";
     spec.source = ActionSource::Character;
     spec.id = skill.id;

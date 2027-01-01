@@ -132,10 +132,12 @@ private:
 
 void RegisterProjectileAttack(CharacterRegistry& registry, const ProjectileAttackDesc& settings)
 {
-    ActionSpec spec{"ProjectileAttack", "攻撃モーションに合わせて対象へ投射物を発射する", {}};
+    ActionSpec spec{settings.id, "攻撃モーションに合わせて対象へ投射物を発射する", {}};
     spec.policy = {{"Movement", "UpperBody"}, 1, false, false, true, settings.duration};
     spec.catalogOngoing = true;
-    registry.RegisterStandard(std::move(spec));
+    spec.preset = "ProjectileAttack";
+    spec.source = ActionSource::Character;
+    registry.RegisterAction(std::move(spec));
     registry.binders.emplace_back([settings](CharacterRegistry& bindings, Application* app,
                                               Character& shooter, const CharacterDesc& data)
     {
@@ -165,7 +167,7 @@ void RegisterProjectileAttack(CharacterRegistry& registry, const ProjectileAttac
         const auto clips = data.ResolveMotions();
         const AttackSpec attack{clips.projectileAttack, settings.airborne ? clips.hover : data.ResolveMotions().idle,
                                 timing, false, AnimFlags::None, true, false};
-        auto& action = bindings.actions.at("ToyKit.ProjectileAttack");
+        auto& action = bindings.actions.at(settings.id);
         action.canStart = [state, check = action.canStart](const Character& body, const ActionRequest& request)
         {
             return state->cooldown->IsReady() && CanAim(body, request.target, state->settings) &&
