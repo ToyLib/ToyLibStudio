@@ -489,6 +489,12 @@ void HudEditor::DrawContents(const UIRect& screen, bool shared)
     {
         return;
     }
+    if (ImGui::CollapsingHeader(Label("Lock-on")))
+    {
+        ImGui::PushID("lockOnMarkers");
+        LockOnInspector();
+        ImGui::PopID();
+    }
     if (ImGui::CollapsingHeader(Label("Name board")))
     {
         ImGui::PushID("nameBoards");

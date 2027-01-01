@@ -71,6 +71,8 @@ private:
     void MenuInspector(HudSlotDesc& slot);
     void WidgetInspector(HudSlotDesc& slot);
     void NameBoardInspector();
+    void LockOnInspector();
+    std::string mMarkerCharacter;
     void FontInspector(std::string& path, int& size);
     std::string mBoardStyle, mBoardId, mBoardCharacter;
     std::vector<std::string> mBoardScenes, mBoardCharacters;

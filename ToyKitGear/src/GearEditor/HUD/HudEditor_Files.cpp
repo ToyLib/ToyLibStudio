@@ -63,6 +63,7 @@ void HudEditor::Reload()
         mBoardStyle.clear();
         mBoardId.clear();
         mBoardCharacter.clear();
+        mMarkerCharacter.clear();
         candidate = document.Id();
         hud = document.Baseline();
         selected.clear();

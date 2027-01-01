@@ -8,6 +8,16 @@
 
 namespace toy::kit {
 namespace {
+void ValidateTexture(const std::string& path, const std::string& id)
+{
+    if (!path.empty() && (!path.starts_with(DefinitionPaths::Prefix(DefinitionPaths::Textures)) ||
+        path.ends_with('/') || path.find_first_of("\\:") != std::string::npos ||
+        path.find('\0') != std::string::npos || path.find("/../") != std::string::npos || path.ends_with("/..")))
+    {
+        throw std::runtime_error("Invalid HUD texture: " + id);
+    }
+}
+
 const HudSlotDesc* FindSlot(const std::vector<HudSlotDesc>& slots, const std::string& id)
 {
     for (const auto& slot : slots)
@@ -163,9 +173,31 @@ void HudNameBoards::Validate() const
     }
 }
 
+void HudLockOnMarkers::Validate() const
+{
+    ValidateTexture(candidate, "lockOnMarkers.candidate");
+    ValidateTexture(locked, "lockOnMarkers.locked");
+    if (!(size.x > 0 && size.y > 0) || !std::isfinite(size.x) || !std::isfinite(size.y) ||
+        !std::isfinite(groundLift))
+    {
+        throw std::runtime_error("Invalid lock-on marker dimensions");
+    }
+    if (characters)
+    {
+        for (const auto& id : *characters)
+        {
+            if (!DefinitionPaths::ValidId(id))
+            {
+                throw std::runtime_error("Invalid lock-on marker character: " + id);
+            }
+        }
+    }
+}
+
 void HudLayoutDesc::ValidateSlots() const
 {
     nameBoards.Validate();
+    lockOnMarkers.Validate();
     const auto& hud = *this;
     const HudWidgetStyle widgetDefaults;
     std::set<std::string> ids;
@@ -284,16 +316,7 @@ void HudLayoutDesc::ValidateSlots() const
         }
         if (slot.type == HudSlotType::Image)
         {
-            if (!slot.texture.empty())
-            {
-                const auto& path = slot.texture;
-                if (!path.starts_with(DefinitionPaths::Prefix(DefinitionPaths::Textures)) || path.ends_with('/') ||
-                    path.find_first_of("\\:") != std::string::npos || path.find('\0') != std::string::npos ||
-                    path.find("/../") != std::string::npos || path.ends_with("/.."))
-                {
-                    throw std::runtime_error("Invalid HUD texture: " + slot.id);
-                }
-            }
+            ValidateTexture(slot.texture, slot.id);
             const auto& slice = slot.nineSlice;
             auto edge = [](int n) { return n >= 0 && n <= 16384; };
             if ((!slot.capturePreset.empty() && (!DefinitionPaths::ValidId(slot.capturePreset) || !slot.captureId.empty())) ||

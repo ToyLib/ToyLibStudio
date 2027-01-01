@@ -39,6 +39,22 @@ void HudDocuments()
         CHECK(reserved);
     }
     HudLayoutDesc probe{"Field"};
+    auto& markers = probe.lockOnMarkers;
+    markers.candidate = "Definitions/Textures/UI/candidate.png";
+    markers.characters.emplace();
+    CHECK(ParseHudLayout(HudLayoutJson(probe)) == probe);
+    markers.characters->insert("Orc");
+    markers.enabled = false;
+    markers.fitToGroundPlane = false;
+    markers.size = Vector2(3, 4);
+    markers.groundLift = .1f;
+    CHECK(ParseHudLayout(HudLayoutJson(probe)) == probe);
+    markers.size.x = 0;
+    CHECK(rejects([&] { probe.Validate(); }));
+    markers.size.x = 5;
+    markers.locked = "Definitions/Textures/../test.png";
+    CHECK(rejects([&] { probe.Validate(); }));
+    markers = {};
     auto& boards = probe.nameBoards;
     boards.styles["Name"] = {};
     boards.styles["Health"].showHp = true;

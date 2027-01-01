@@ -37,6 +37,82 @@ void HudEditor::FontInspector(std::string& path, int& size)
     }
 }
 
+void HudEditor::LockOnInspector()
+{
+    auto& markers = hud.lockOnMarkers;
+    ImGui::Checkbox(Label("Enabled"), &markers.enabled);
+    ImGui::TextWrapped("%s", Tr("Candidate and Locked are the images shown at the feet of a lock-on candidate and a locked target."));
+    auto pick = [&](const char* label, std::string& image)
+    {
+        if (ImGui::BeginCombo(label, image.empty() ? Tr("(None)") : image.c_str()))
+        {
+            if (ImGui::Selectable(Label("(None)"), image.empty()))
+            {
+                image.clear();
+            }
+            for (const auto& path : textures)
+            {
+                if (ImGui::Selectable(path.c_str(), path == image))
+                {
+                    image = path;
+                }
+            }
+            ImGui::EndCombo();
+        }
+    };
+    pick(Label("Candidate"), markers.candidate);
+    pick(Label("Locked"), markers.locked);
+    ImGui::DragFloat(Label("Width"), &markers.size.x, .05f, .01f, 1000.f);
+    ImGui::DragFloat(Label("Depth"), &markers.size.y, .05f, .01f, 1000.f);
+    ImGui::DragFloat(Label("Ground lift"), &markers.groundLift, .01f);
+    ImGui::Checkbox(Label("Fit to Ground Plane"), &markers.fitToGroundPlane);
+    bool limited = markers.characters.has_value();
+    if (ImGui::Checkbox(Label("Only listed characters"), &limited))
+    {
+        if (limited)
+        {
+            markers.characters.emplace();
+        }
+        else
+        {
+            markers.characters.reset();
+        }
+    }
+    if (!limited)
+    {
+        return;
+    }
+    auto& ids = *markers.characters;
+    if (ImGui::BeginCombo("##character", mMarkerCharacter.c_str()))
+    {
+        for (const auto& id : mBoardCharacters)
+        {
+            if (ImGui::Selectable(id.c_str(), id == mMarkerCharacter))
+            {
+                mMarkerCharacter = id;
+            }
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::InputText(Label("Character ID"), &mMarkerCharacter);
+    ImGui::BeginDisabled(!DefinitionPaths::ValidId(mMarkerCharacter) || ids.contains(mMarkerCharacter));
+    if (ImGui::Button(Label("Add")))
+    {
+        ids.insert(mMarkerCharacter);
+        mMarkerCharacter.clear();
+    }
+    ImGui::EndDisabled();
+    for (auto it = ids.begin(); it != ids.end();)
+    {
+        ImGui::PushID(it->c_str());
+        ImGui::TextUnformatted(it->c_str());
+        ImGui::SameLine();
+        const bool remove = ImGui::SmallButton(Label("Remove"));
+        ImGui::PopID();
+        it = remove ? ids.erase(it) : std::next(it);
+    }
+}
+
 void HudEditor::NameBoardInspector()
 {
     auto& boards = hud.nameBoards;

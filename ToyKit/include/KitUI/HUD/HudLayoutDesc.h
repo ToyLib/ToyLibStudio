@@ -4,6 +4,7 @@
 #include "Input/InputSystem.h"
 #include "KitUI/StandardUI.h"
 #include <map>
+#include <set>
 #include <optional>
 #include <string>
 #include <vector>
@@ -146,6 +147,21 @@ struct HudNameBoards
     void Validate() const;
 };
 
+struct HudLockOnMarkers
+{
+    bool operator==(const HudLockOnMarkers&) const = default;
+    bool enabled{true};
+    std::string candidate;
+    std::string locked;
+    Vector2 size{5.f, 5.f};
+    float groundLift{.2f};
+    bool fitToGroundPlane{true};
+    // 未指定なら全候補、空集合なら対象なし。
+    std::optional<std::set<std::string>> characters;
+
+    void Validate() const;
+};
+
 struct HudLayoutDesc
 {
     bool operator==(const HudLayoutDesc&) const = default;
@@ -153,6 +169,7 @@ struct HudLayoutDesc
     std::vector<HudSlotDesc> slots;
     std::string pauseMenu;
     HudNameBoards nameBoards;
+    HudLockOnMarkers lockOnMarkers;
 
     const HudSlotDesc* Find(const std::string& id) const;
     void Validate() const;

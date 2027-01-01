@@ -635,6 +635,26 @@ void StudioHudWidgets()
     CHECK(TTF_Init());
     const auto initCount = TTF_WasInit();
     editor.Save();
+    const auto beforeMarkers = editor.hud;
+    editor.hud.lockOnMarkers.locked = "Definitions/Textures/UI/lockon.png";
+    const auto image = game_entry::ProjectData(game).Resolve(editor.hud.lockOnMarkers.locked);
+    fs::create_directories(image.parent_path());
+    std::ofstream(image) << "broken";
+    bool invalidImage{};
+    try
+    {
+        editor.Save();
+    }
+    catch (const std::runtime_error&)
+    {
+        invalidImage = true;
+    }
+    CHECK(invalidImage && editor.Dirty() && LoadHudLayout(file) == beforeMarkers);
+    fs::copy_file(assets.parent_path().parent_path() / "Game/OniTaiji/KitGear/Textures/UI/lockon.png",
+                  image, fs::copy_options::overwrite_existing);
+    editor.Save();
+    editor.Reload();
+    CHECK(editor.hud.lockOnMarkers.locked == "Definitions/Textures/UI/lockon.png");
     const auto savedHud = editor.hud;
     // 一度読み込めたフォントが編集中に壊れた場合も、保存済み HUD と編集内容を保持する。
     std::ofstream(font) << "invalid font";

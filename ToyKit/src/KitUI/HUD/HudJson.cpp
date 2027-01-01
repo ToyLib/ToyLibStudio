@@ -7,6 +7,7 @@
 #include "../../JsonDocument.h"
 #include "json.hpp"
 #include <array>
+#include <SDL3_image/SDL_image.h>
 #include <cmath>
 #include <limits>
 #include <fstream>
@@ -497,12 +498,36 @@ Json WriteSlots(const std::vector<HudSlotDesc>& slots)
 
 static HudLayoutDesc DecodeHudLayout(const Json& data, bool prototype)
 {
-    detail::CheckKeys(data, {"version", "id", "slots", "pauseMenu", "nameBoards"});
+    detail::CheckKeys(data, {"version", "id", "slots", "pauseMenu", "nameBoards", "lockOnMarkers"});
     if ((!prototype || data.contains("version")) && data.at("version") != 1)
     {
         throw std::runtime_error("Unsupported HUD version");
     }
     HudLayoutDesc hud;
+    if (data.contains("lockOnMarkers"))
+    {
+        const auto& source = data.at("lockOnMarkers");
+        detail::CheckKeys(source, {"enabled", "candidate", "locked", "size", "groundLift", "fitToGroundPlane", "characters"});
+        auto& markers = hud.lockOnMarkers;
+        markers.enabled = source.value("enabled", true);
+        markers.candidate = source.value("candidate", "");
+        markers.locked = source.value("locked", "");
+        markers.groundLift = source.value("groundLift", markers.groundLift);
+        markers.fitToGroundPlane = source.value("fitToGroundPlane", true);
+        if (source.contains("size"))
+        {
+            markers.size = Pair(source.at("size"));
+        }
+        if (source.contains("characters"))
+        {
+            const auto& ids = source.at("characters");
+            if (!ids.is_array())
+            {
+                throw std::runtime_error("Expected lock-on marker character list");
+            }
+            markers.characters = ids.get<std::set<std::string>>();
+        }
+    }
     if (data.contains("nameBoards"))
     {
         const auto& source = data.at("nameBoards");
@@ -697,6 +722,18 @@ static Json EncodeHudLayout(const HudLayoutDesc& hud, bool prototype = false)
     {
         data["pauseMenu"] = hud.pauseMenu;
     }
+    const auto& markers = hud.lockOnMarkers;
+    if (markers != HudLockOnMarkers{})
+    {
+        auto& target = data["lockOnMarkers"];
+        target = {{"enabled", markers.enabled}, {"candidate", markers.candidate}, {"locked", markers.locked},
+                  {"size", {markers.size.x, markers.size.y}}, {"groundLift", markers.groundLift},
+                  {"fitToGroundPlane", markers.fitToGroundPlane}};
+        if (markers.characters)
+        {
+            target["characters"] = *markers.characters;
+        }
+    }
     const auto& boards = hud.nameBoards;
     if (boards != HudNameBoards{})
     {
@@ -736,6 +773,18 @@ void SaveHudLayout(const DefinitionPaths& paths, const HudLayoutDesc& hud, const
         throw std::runtime_error("Invalid HUD destination");
     }
     const auto data = EncodeHudLayout(hud);
+    for (const auto& image : {hud.lockOnMarkers.candidate, hud.lockOnMarkers.locked})
+    {
+        if (!image.empty())
+        {
+            auto* surface = IMG_Load(paths.Resolve(image).string().c_str());
+            if (!surface)
+            {
+                throw std::runtime_error("Cannot load lock-on marker: " + image);
+            }
+            SDL_DestroySurface(surface);
+        }
+    }
     if (!hud.nameBoards.styles.empty())
     {
         // Application を起動しない保存経路でも利用できるよう、今回の初期化分だけ解放する。

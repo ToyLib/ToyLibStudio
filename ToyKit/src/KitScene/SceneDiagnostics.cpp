@@ -114,6 +114,8 @@ void SceneDiagnostics::CheckLayout(const SceneLayoutDesc& scene, const SceneLayo
 
 void SceneDiagnostics::CheckHud(const HudLayoutDesc& hud, const HudBindings& bindings)
 {
+    Asset(hudFile, "lockOnMarkers.candidate", hud.lockOnMarkers.candidate);
+    Asset(hudFile, "lockOnMarkers.locked", hud.lockOnMarkers.locked);
     for (const auto& [id, style] : hud.nameBoards.styles)
     {
         Asset(hudFile, id, style.font);

@@ -531,6 +531,8 @@
 {"Local Y", "高さ"},
 {"Lock on", "ロックオン"},
 {"Lock target", "対象をロック"},
+{"Only listed characters", "一覧のキャラクターだけに表示"},
+{"Ground lift", "地面からの高さ"},
 {"Lock-on", "ロックオン表示"},
 {"Locked", "ロック中"},
 {"Locking to another state discards the return target on Reset. Transitions stop while locked.", "別の状態に固定すると Reset で復帰先を破棄します。固定中は自動・手動の遷移を停止します。"},
