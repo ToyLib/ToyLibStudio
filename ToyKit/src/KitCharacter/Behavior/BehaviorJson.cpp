@@ -308,6 +308,21 @@ std::string CharacterAPIJson(const CharacterRegistry& registry, const std::strin
 {
     Json out{{"version", 2}, {"game", game}, {"actions", Json::array()}, {"behaviors", Json::array()},
              {"conditions", Json::array()}, {"hooks", {"onEnter","onSuspend","onResume","onExit","onInput","onTick"}}};
+    for (const auto& create : registry.nativeCharacters)
+    {
+        const auto actor = create();
+        auto& entry = out["nativeCharacters"][actor.id];
+        if (!entry.is_null() || !character::ValidId(actor.id))
+        {
+            throw std::invalid_argument("Invalid native character " + actor.id);
+        }
+        entry["role"] = character::RoleNames[static_cast<int>(actor.role)];
+        entry["actions"] = Json::array();
+        for (const auto& binding : actor.actions)
+        {
+            entry["actions"].push_back(ActionId(binding));
+        }
+    }
     if (!registry.assignments.empty())
     {
         out["assignments"] = registry.assignments;

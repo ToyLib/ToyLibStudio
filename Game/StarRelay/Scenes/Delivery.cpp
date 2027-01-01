@@ -144,6 +144,7 @@ void Delivery::RegisterConditions()
 void Delivery::RegisterStates()
 {
     // AssignTo の引数は MakeToby と MakeMaster で決めた id です。巡回を試すには、.AssignTo("Master") を ReceptionistPatrol の行に移します。
+    Registry().nativeCharacters.emplace_back([] { return MakeToby({}); });
     StateMachine<CourierStateMachine>("Courier").AssignTo("Toby");
     StateMachine<ReceptionistStateMachine<false>>("Receptionist").AssignTo("Master");
     StateMachine<ReceptionistStateMachine<true>>("ReceptionistPatrol");

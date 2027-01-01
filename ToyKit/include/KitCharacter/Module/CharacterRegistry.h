@@ -117,6 +117,8 @@ struct CharacterRegistry
     character::BehaviorArgs ResolveParameters(const character::StateDefinition& row) const;
     character::CompanionDesc CompanionDistances(const StateGraph& definition) const;
     std::map<std::string, std::string> assignments;
+    // JSON を持たないキャラクターの定義を API 出力時だけ取得する。
+    std::vector<std::function<CharacterDesc()>> nativeCharacters;
     std::string GraphId(const CharacterDesc& data) const;
     std::map<std::string, StateGraph> nativeGraphs;
     std::map<std::string, BehaviorSpec> behaviors;

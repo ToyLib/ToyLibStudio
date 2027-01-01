@@ -96,6 +96,10 @@ def inventory(root, game, dirs, scanner=None):
     roles = {name: actor["role"] for name, (_, actor) in characters.items()}
     skills = {name: {a["id"] for a in actor.get("actionDefinitions", [])}
               for name, (_, actor) in characters.items()}
+    for name, actor in api.get("nativeCharacters", {}).items():
+        if name not in characters:
+            roles[name] = actor["role"]
+            skills[name] = set(actor["actions"])
     known = actions.union(*skills.values())
 
     def available(graph):

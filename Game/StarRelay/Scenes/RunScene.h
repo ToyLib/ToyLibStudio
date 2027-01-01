@@ -11,7 +11,7 @@ toy::kit::SceneLayoutDesc MakeRunLayout(toy::kit::SceneLayoutDesc layout);
 toy::kit::PhaseDesc MakeRunPhases(int starCount);
 toy::kit::HudLayoutDesc MakeRunHud(toy::kit::HudLayoutDesc hud);
 
-// Delivery.cpp で、操作や師匠の反応を下の 4 種類に分けて登録します。
+// Delivery.cpp で、操作や師匠の反応を下の 3 種類に分けて登録します。
 class Delivery final : public toy::kit::CharacterModule
 {
     void RegisterBehaviors() override;

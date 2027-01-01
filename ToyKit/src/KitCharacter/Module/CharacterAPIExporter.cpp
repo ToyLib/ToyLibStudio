@@ -44,6 +44,12 @@ bool ProcessCatalog(const std::string& game, const DefinitionPaths& paths, bool 
     };
     const auto metadata = CharacterAPIJson(*catalog, game);
     // C++ API と個体別の技を区別する。Lua 補完には全キャラクターの技を含める。
+    for (const auto& create : catalog->nativeCharacters)
+    {
+        runtime::CharacterRegistry local;
+        local.Standard(create());
+        catalog->actions.merge(local.actions);
+    }
     const auto characters = paths.SourceDirectory(DefinitionPaths::Characters);
     if (std::filesystem::is_directory(characters))
     {

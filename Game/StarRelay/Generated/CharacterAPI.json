@@ -1138,6 +1138,14 @@
     "onInput",
     "onTick"
   ],
+  "nativeCharacters": {
+    "Toby": {
+      "actions": [
+        "StarRelay.Magnet"
+      ],
+      "role": "Player"
+    }
+  },
   "stateGraphs": {
     "Courier": {
       "agent": {
