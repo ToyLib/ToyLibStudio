@@ -322,6 +322,8 @@ Lua ペインで `ctx:request("` と入力すると候補が表示される。�
 2. Slash を押して Step。優先度の高い Slash が Cast を中断する。Stride の経過時間は維持される。Action history に Cast の Cancelled と理由 Preempted が残る。
 3. Slash 中に Cast を要求して Step。Recent actions で channel busy を確認する。Lab の Cancel ボタンは次の更新で対象ハンドルを取り消す。再生を再開すると残ったタイマーは完了する。
 
+**MoveTo の試行**　Movement が空いたら「目的地 XZ」「速さ」「停止距離」「制限時間（秒）」を設定し、**ToyKit.MoveTo** または登録した別名を押す。初期値は原点から X 方向に 2、停止距離は 0.2。画面上の円が到着範囲で、残り距離は円の手前までを示す。実行中に入力欄を変更しても、反映されるのは次の要求から。Action history で `arrived`、`blocked`、`timeout` または中断理由を確認できる。使用中の ID は **Try** からも試せる。[Lua からの要求例](../move-to.md) を参照。
+
 通常のプレビューでも継続 Action を登録した場合は同じ履歴が表示される。StarRelay の通常の移動・ジャンプ・磁石は瞬間要求のまま。実際の詠唱・剣攻撃やシーン依存の効果は Lab の対象外。[登録と寿命の仕様](../behavior-13-6-7.md) も参照。
 
 ## 既存のキャラクターを編集する

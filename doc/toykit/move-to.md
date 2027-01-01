@@ -1,4 +1,4 @@
-# MoveTo プリセット設計案
+# MoveTo プリセット
 
 基準は main の 84cc4644。最初の用途は、会話やイベントで NPC を指定位置まで歩かせ、到着後に次の動作へ進めること。Player・NPC・Enemy・Companion の地上移動で共用する。
 
@@ -30,7 +30,7 @@ if self.move then
 end
 ```
 
-| 引数 | 初期案 | 意味 |
+| 引数 | 既定値 | 意味 |
 |---|---|---|
 | x, z | 必須 | ワールド座標。開始時に固定し、高さは地面と重力に従う |
 | speed | 2 | 1 秒あたりの移動量。正数 |
@@ -58,7 +58,7 @@ end
 
 [ActionController](../../ToyKit/src/KitCharacter/Actions/ActionController.cpp) は現在 Update の戻り値をそのまま理由名にする。ActionInstance に省略可能な終了理由の取得関数を追加し、通常の Completed / Failed でのみ採用する。空なら従来の StatusName を使う。例外や外部中断の理由を保持する。Finish の戻り値は次に要求する ID 用のため流用しない。ActionPolicy.duration は表示用で、制限時間はインスタンスが管理する。
 
-## 影響と実装順
+## 実装手順と検証方針
 
 1. **ToyKit 共通処理**　ActionArgument に MoveTo を末尾追加し既存の数値を維持。ActionRequest と BehaviorContext::Request に型付き MoveToRequest を末尾追加。終了理由を履歴・ctx:status に反映し、既存 Action の理由が変わらないテストを先に追加する。
 2. **移動と Lua**　MoveToAction の生成・登録、LuaStateBehavior の引数解析、Lua 型注釈を実装。既存の Offset は省略時に原点を補うため別の引数型を使う。判定は解決済みの引数種別を使い、別 ID でも同じ処理を通す。
@@ -66,3 +66,11 @@ end
 4. **検証**　NPC のテスト用グラフで入場時に一度要求し、到着後に会話へ進むことを確認。20/60 Hz、初期到着、大きな dt、低速、壁・崖、短時間の妨害、時間切れ、被弾、退出、死亡、競合、キャンセル後の再実行、別名、未装備、無効値を検証する。Player と仲間の通常操作復帰、既存 WalkToOffset と追従の回帰も確認する。
 
 影響は ToyKit の Action・Lua と Designer の試行 UI が中心。Character v17 の変更、既存 40 件の移行、作品の Lua・StateGraph の変更、ToyLib の変更は予定しない。標準 ID が増えるため、作品の同名登録の有無と生成 API 差分は確認する。
+
+
+## 実装と検証結果
+
+- [MoveToAction](../../ToyKit/src/KitCharacter/Actions/MoveToAction.cpp) が開始時に引数をコピーする。接地前の要求は Rejected。支持面を確認できない間は移動を保留し、停滞時間に含める。到着半径の許容差は 0.0001、進捗とみなす距離は 0.01 と 0.1 秒分の移動量の小さい方。
+- [Designer の操作](designers/character.md) では原点にキャラクターを置き、試行用の平面上で移動する。単体試行は初回接地後に要求する。通常のゲームではシーンの地形を使用する。
+- [GameplaySmoke](../../tests/Smoke/GameplaySmoke.cpp) で NPC の Lua 要求、到着から Talk への遷移、20/60 Hz、初期到着、低速、大きな dt、時間切れ、壁、崖、一時停止からの再移動、競合、被弾、死亡、退出、キャンセル、引数エラー、別名と未装備を確認した。Designer では NPC・Companion の単体試行と Player の Action Lab を検証した。
+- Character v17 のデータ、作品の Behavior・StateGraph、ToyLib に変更はない。3 作品の API 生成物を更新した。

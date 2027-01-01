@@ -73,6 +73,138 @@ struct TestProjectile : Projectile
     using Projectile::OnUpdate;
 };
 
+void CheckMoveTo(toy::Application& app)
+{
+    using namespace toy::kit::character;
+    namespace rt = toy::kit::runtime;
+    auto data = ReadCharacter("Game/OniTaiji/KitGear/Characters/Noriko.json");
+    data.actions.emplace_back(PresetActionDesc{"Test.Go", "MoveTo"});
+    rt::CharacterRegistry registry;
+    registry.Standard(data);
+    toy::Actor floor(&app);
+    auto* ground = floor.CreateComponent<toy::ColliderComponent>();
+    ground->SetFlags(toy::C_GROUND);
+    ground->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-8, -1, -8), Vector3(8, 0, 8));
+    floor.ComputeWorldTransform();
+    Character npc(&app, MakeNPCCreateInfo(data));
+    rt::ActionController controller;
+    controller.actions = registry.actions;
+    rt::BehaviorContext ctx{npc, {}, controller};
+    ctx.allowed = {"Test.Go", "ToyKit.WalkToOffset"};
+    ctx.owner = "Approach";
+    ctx.home = Vector3(10, 0, 10);
+    auto tick = [&](float dt)
+    {
+        controller.Update(npc, dt);
+        app.GetActorManager()->Update(dt, false);
+        app.GetPhysWorld()->Step();
+    };
+    auto start = [&](rt::MoveToRequest goal)
+    {
+        return ctx.Request("Test.Go", nullptr, {}, {}, {}, goal);
+    };
+    CHECK(ctx.Request("ToyKit.MoveTo").result == rt::ActionResult::Unavailable);
+    for (int i = 0; i < 30 && !npc.IsGrounded(); ++i)
+    {
+        tick(.02f);
+    }
+    CHECK(npc.IsGrounded());
+    CHECK(ctx.Request("Test.Go").result == rt::ActionResult::Rejected);
+    CHECK(start({}).result == rt::ActionResult::Rejected);
+    CHECK(start({0, 0, 0}).result == rt::ActionResult::Rejected);
+    CHECK(start({0, 0, 1, .01f}).result == rt::ActionResult::Rejected);
+    CHECK(start({0, 0, 1, .1f, -1}).result == rt::ActionResult::Rejected);
+    for (int hz : {20, 60})
+    {
+        const float dt = 1.f / hz;
+        npc.SetPosition(Vector3::Zero);
+        tick(dt);
+        auto script = rt::MakeLuaStateBehavior({}, "Approach", std::make_shared<const std::string>(R"lua(
+            return {onEnter=function(self,ctx)
+                local result, h = ctx:request("Test.Go", {x=2, z=0})
+                assert(result == "Started" and h)
+                self.h = h
+            end, onExit=function(self,ctx)
+                local status, elapsed, reason = ctx:status(self.h)
+                assert(status == "Completed" and reason == "arrived" and elapsed < 1)
+            end}
+        )lua"));
+        CHECK(script->PrepareEnter().empty());
+        script->Lifecycle(ctx, rt::Phase::Enter);
+        CHECK(script->Diagnostic().empty() && controller.Active().size() == 1);
+        CHECK(start({1, 0}).result == rt::ActionResult::Rejected);
+        CHECK(ctx.Request("ToyKit.WalkToOffset").result == rt::ActionResult::Rejected);
+        for (int i = 0; i < 2 * hz && !controller.Active().empty(); ++i)
+        {
+            tick(dt);
+        }
+        CHECK(std::abs(npc.GetPosition().x - 1.8f) < .001f);
+        script->Lifecycle(ctx, rt::Phase::Exit);
+        CHECK(script->Diagnostic().empty());
+    }
+    for (const std::string args : {"{x=1}", "{x=1,z=0,y=3}", "{x='1',z=0}"})
+    {
+        auto invalid = rt::MakeLuaStateBehavior({}, "Invalid", std::make_shared<const std::string>(
+            "return {onEnter=function(self,ctx) ctx:request('Test.Go'," + args + ") end}"));
+        CHECK(invalid->PrepareEnter().empty());
+        invalid->Lifecycle(ctx, rt::Phase::Enter);
+        CHECK(!invalid->Diagnostic().empty() && controller.Active().empty());
+    }
+    const auto arrived = start({1.8f, 0});
+    tick(.1f);
+    CHECK(ctx.Status(arrived.handle).reason == "arrived");
+    const auto timeout = start({4, 0, 2, .2f, .1f});
+    controller.Update(npc, 1.f);
+    CHECK(ctx.Status(timeout.handle).reason == "timeout");
+    CHECK(std::abs(npc.GetPosition().x - 2.f) < .001f);
+    const auto slow = start({3, 0, .01f});
+    for (int i = 0; i < 20; ++i)
+    {
+        tick(.05f);
+    }
+    CHECK(ctx.Cancel(slow.handle));
+    const auto hit = start({4, 0});
+    controller.Damaged(npc, false);
+    CHECK(ctx.Status(hit.handle).reason == "Damage");
+    const auto exit = start({4, 0});
+    controller.Leave(npc, ctx.owner, false, "Exit");
+    CHECK(ctx.Status(exit.handle).reason == "Exit");
+    const auto death = start({4, 0});
+    controller.Damaged(npc, true);
+    CHECK(ctx.Status(death.handle).reason == "Death");
+    auto blocked = [&](rt::MoveToRequest goal)
+    {
+        const auto run = start(goal);
+        for (int i = 0; i < 180 && !controller.Active().empty(); ++i)
+        {
+            tick(.05f);
+        }
+        CHECK(ctx.Status(run.handle).status == rt::ActionStatus::Failed);
+        CHECK(ctx.Status(run.handle).reason == "blocked");
+    };
+    toy::Actor wall(&app);
+    auto* obstacle = wall.CreateComponent<toy::ColliderComponent>();
+    obstacle->SetFlags(toy::C_WALL);
+    obstacle->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-6, 0, 2), Vector3(6, 5, 3));
+    wall.ComputeWorldTransform();
+    blocked({2, 6});
+    CHECK(npc.GetPosition().z < 2);
+    const auto retry = start({2, 5});
+    for (int i = 0; i < 6; ++i)
+    {
+        tick(.05f);
+    }
+    wall.SetPosition(Vector3(15, 0, 0));
+    wall.ComputeWorldTransform();
+    for (int i = 0; i < 60 && !controller.Active().empty(); ++i)
+    {
+        tick(.05f);
+    }
+    CHECK(ctx.Status(retry.handle).reason == "arrived");
+    blocked({2, -12});
+    CHECK(npc.GetPosition().z > -8);
+}
+
 void CheckWindowMelee(toy::Application& app)
 {
     namespace rt = toy::kit::runtime;
@@ -312,6 +444,109 @@ void DrawPreview(auto draw)
     CHECK(ImGui::GetDrawData()->TotalVtxCount > 0);
     ImGui::DestroyContext(ui);
     ImGui::SetCurrentContext(previous);
+}
+
+void CheckMoveToGraph(toy::Application& app)
+{
+    namespace rt = toy::kit::runtime;
+    const auto data = character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Noriko.json");
+    toy::Actor floor(&app);
+    auto* ground = floor.CreateComponent<toy::ColliderComponent>();
+    ground->SetFlags(toy::C_GROUND);
+    ground->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-8, -1, -8), Vector3(8, 0, 8));
+    floor.ComputeWorldTransform();
+    auto resolver = rt::CharacterResolver::ForRuntime(DefinitionPaths(*app.GetAssetManager()), data);
+    auto& spec = resolver.registry.behaviors["Test.Approach"];
+    spec.requiredActions = {"ToyKit.MoveTo"};
+    spec.script = "Approach.lua";
+    spec.draftSource = R"lua(return {
+        onEnter=function(self,ctx)
+            local result, h = ctx:request("ToyKit.MoveTo", {x=0,z=3})
+            assert(result == "Started" and h)
+            self.move = h
+        end,
+        onTick=function(self,ctx)
+            local status, elapsed, reason = ctx:status(self.move)
+            if status == "Completed" and reason == "arrived" then
+                ctx:setInt("atGate", 1)
+            end
+        end
+    })lua";
+    resolver.registry.conditions["Test.AtGate"] = [](const rt::Observation& observation)
+    {
+        return observation.body.GetInt("atGate") == 1;
+    };
+    rt::StateGraph graph{data.stateGraph, "Wait",
+        {{"Wait", "ToyKit.Idle"}, {"Approach", "Test.Approach", {}, {}, "Lua"}, {"Talk", "ToyKit.Idle"}},
+        {{"Approach", "Talk", "Test.AtGate"}}};
+    rt::CharacterRuntime npc(&app, ResolveCharacter(resolver, data, &graph), {}, nullptr);
+    auto tick = [&]
+    {
+        npc.Update(.05f);
+        app.GetActorManager()->Update(.05f, false);
+        app.GetPhysWorld()->Step();
+    };
+    for (int i = 0; i < 10; ++i)
+    {
+        tick();
+    }
+    npc.Request({rt::Operation::Change, "Approach"});
+    for (int i = 0; i < 60 && npc.Machine().Current() != "Talk"; ++i)
+    {
+        tick();
+    }
+    CHECK(npc.Machine().Current() == "Talk");
+    CHECK(std::abs(npc.GetBody().GetPosition().z - 2.8f) < .001f);
+    CHECK(npc.Actions().History().size() == 1);
+}
+
+void CheckMoveToPreview(toy::Application& app, const std::string& name, bool lab)
+{
+    using namespace character_designer;
+    namespace rt = toy::kit::runtime;
+    const Project game{"Game/OniTaiji"};
+    auto actor = character::ReadCharacter(game.game / "KitGear/Characters" / (name + ".json"));
+    actor.actions.emplace_back(PresetActionDesc{"Test.Go", "MoveTo"});
+    auto graph = rt::ReadDefinition(game.game / "KitGear/StateGraphs" / (name + ".json"));
+    RuntimePreview test(app, game, actor, graph, actor, Vector3(0, 0, 6), lab ? "" : "Test.Go", lab);
+    const auto tick = [&]
+    {
+        constexpr float kStep{1.f / 60.f};
+        test.Update(kStep);
+        app.GetActorManager()->Update(kStep, false);
+        app.GetPhysWorld()->Step();
+    };
+    for (int i = 0; i < 20; ++i)
+    {
+        tick();
+    }
+    CHECK(test.Body().IsGrounded());
+    if (lab)
+    {
+        test.QueueSample("Test.Go");
+        tick();
+    }
+    CHECK(test.Actions().Active().size() == 1);
+    CHECK(test.Destination() && test.Destination()->x == 2.f);
+    DrawPreview([&]
+    {
+        bool top = true;
+        test.Controls(top);
+    });
+    for (int i = 0; i < 120; ++i)
+    {
+        tick();
+    }
+    const auto& history = test.Actions().History();
+    CHECK(history.size() == 1 && history.back().id == "Test.Go");
+    CHECK(history.back().reason == "arrived");
+    CHECK(std::abs(test.Body().GetPosition().x - 1.8f) < .001f);
+    if (lab)
+    {
+        test.QueueSample("Preview.Stride");
+        tick();
+        CHECK(test.Actions().Active().size() == 1);
+    }
 }
 
 // Two instances from one registry must have separate cooldowns and cast subscriptions.
@@ -3862,6 +4097,16 @@ struct SmokeApp : toy::Application
             CheckSwordSwing(*this, hz, true);
             GetActorManager()->Finalize();
         }
+        CheckMoveTo(*this);
+        GetActorManager()->Finalize();
+        CheckMoveToGraph(*this);
+        GetActorManager()->Finalize();
+        CheckMoveToPreview(*this, "Noriko", false);
+        GetActorManager()->Finalize();
+        CheckMoveToPreview(*this, "Momotaro", true);
+        GetActorManager()->Finalize();
+        CheckMoveToPreview(*this, "SarukichiCompanion", false);
+        GetActorManager()->Finalize();
         CheckWindowMelee(*this);
         GetActorManager()->Finalize();
         CheckPlayerCombat(*this);

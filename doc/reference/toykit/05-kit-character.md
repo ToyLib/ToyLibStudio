@@ -289,6 +289,16 @@ return toy::kit::character::MakeEnemyFactory(ResolveCharacterTemplate(std::move(
 
 `targeting` は動的索敵を使う Enemy と共通。LowestHp は残り HP の絶対値を比較する。
 
+## 指定位置への地上移動
+
+Player・NPC・Enemy・Companion で [ToyKit.MoveTo](../../../ToyKit/src/KitCharacter/Actions/MoveToAction.cpp) を使えます。Behavior の requiredActions に要求 ID を加え、接地後に一度だけ要求します。配置直後で接地前の場合は Rejected になるため、接地後に移動ステートに入るか、再試行する条件を Behavior に設けてください。
+
+```lua
+local result, handle = ctx:request("ToyKit.MoveTo", {x=2, z=0, speed=2, stopDistance=0.2, timeout=10})
+```
+
+C++ では `toy::kit::runtime::MoveToRequest` を `BehaviorContext::Request` の末尾に渡します。座標はワールド XZ で、移動中の追跡や迂回はしません。[引数・結果一覧](../../toykit/move-to.md) を参照してください。独自の継続 Action も `ActionInstance::EndReason()` から終了理由の文字列を返せます。通常の Completed と Failed で履歴にコピーされ、省略時は従来のステータス名が残ります。
+
 ## 敵・仲間の突進と投射物攻撃
 
 [CharacterDesc](../../../ToyKit/include/KitCharacter/Definition/CharacterDesc.h) に対応する設定を持つ Enemy・Companion でだけ使用できます。Character Designer の **Attributes → Combat actions** で有効にして、投射物を使う場合は ID を選び、PlayMotion で `projectileAttack` のクリップを設定します。Behavior の `requiredActions` に ID を追加し、`ctx:request` で開始したハンドルを追跡します。両方とも Movement と UpperBody を使い、被弾時に中断します。
