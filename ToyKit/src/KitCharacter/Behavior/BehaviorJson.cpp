@@ -23,7 +23,7 @@ void ReadFields(const Json& json, CharacterRegistry::BehaviorSpec& spec)
             toy::kit::detail::CheckKeys(field, {"label", "preset", "default", "required"});
             CharacterRegistry::ActionSlot slot{field.at("label"), field.at("preset"),
                                                field.value("default", ""), field.value("required", true)};
-            if (name.empty() || slot.label.empty() || slot.preset.empty() || (slot.required && slot.defaultId.empty()))
+            if (name.empty() || !slot.Valid())
             {
                 throw std::invalid_argument("Invalid Action slot: " + name);
             }

@@ -75,7 +75,7 @@ int main()
     {
         void RegisterBehaviors() override
         {
-            Behavior<Wait>().Lua("Wait.lua");
+            Behavior<Wait>().Lua("Wait.lua").Slot("move", {"移動", "Probe.Go", "Probe.Go"});
             LuaBehavior("Probe.Route").Script("Route.lua").Require("Probe.Go").Defaults({{"speed", 2}});
         }
         void RegisterStates() override
@@ -83,7 +83,7 @@ int main()
             StateMachine<toy::kit::IdleStateMachine>("Common").AssignTo("One").AssignTo("Two");
             auto graph = Graph("Probe", "Waiting");
             graph.Agent().detectionDistance = 20.f;
-            graph.State("Waiting").Behavior<Wait>().Parameters({{"seconds", 3.f}}).On("Probe.Ready", "Done");
+            graph.State("Waiting").Behavior<Wait>().BindAction("move", "Probe.Go").Parameters({{"seconds", 3.f}}).On("Probe.Ready", "Done");
             graph.State("Done").Behavior("ToyKit.Inactive");
         }
         void RegisterConditions() override { Condition("Probe.Ready", [](const Observation&) { return true; }); }
@@ -96,6 +96,9 @@ int main()
     auto probe = CharacterRegistry::Catalog("Probe");
     CharacterRegistry::AddModule("Probe", &CharacterModule::Install<Skills>);
     CHECK(CharacterAPIJson(CharacterRegistry::Catalog("Probe"), "Probe") == CharacterAPIJson(probe, "Probe"));
+    const auto catalog = nlohmann::json::parse(CharacterAPIJson(probe, "Probe"));
+    CHECK(catalog.at("stateGraphs").at("Probe").at("states").at(0).at("actionBindings").at("move") == "Probe.Go");
+    CHECK(probe.behaviors.at("Probe.Wait").actionSlots.at("move").preset == "Probe.Go");
     CHECK(probe.actions.contains("Probe.Go") && probe.conditions.contains("Probe.Ready"));
     CHECK(probe.behaviors.at("Probe.Wait").requiredActions.at(0) == "Probe.Go");
     CHECK(probe.behaviors.at("Probe.Wait").defaults.at("seconds") == 2.f);

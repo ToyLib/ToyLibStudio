@@ -72,7 +72,7 @@ CharacterRegistry::BehaviorSpec& CharacterRegistry::RegisterDefinition(const std
     }
     for (const auto& [name, slot] : spec.actionSlots)
     {
-        if (name.empty() || slot.label.empty() || slot.preset.empty() || (slot.required && slot.defaultId.empty()))
+        if (name.empty() || !slot.Valid())
         {
             throw std::invalid_argument(id + ": invalid Action slot " + name);
         }
@@ -317,6 +317,44 @@ character::BehaviorArgs CharacterRegistry::ResolveParameters(const character::St
     return args;
 }
 
+bool CharacterRegistry::BehaviorSpec::UsesLeaderDistances() const
+{
+    return parameterSchema == "ToyKit.Preset.FollowLeader" || parameterSchema == "ToyKit.Preset.AerialFollow";
+}
+
+character::StateTuning CharacterRegistry::BehaviorSpec::ResolveTuning(
+    const character::BehaviorArgs& args, float detectionDistance) const
+{
+    character::StateTuning tuning;
+    tuning.disengageDistance = detectionDistance;
+    if (parameterSchema == "ToyKit.Battle")
+    {
+        for (const auto& p : character::CombatParameters)
+        {
+            tuning.combat.*p.member = args.at(p.key);
+        }
+        tuning.combat.approachOnAttack = args.at("approachOnAttack") != 0;
+        tuning.combat.maxApproach = args.at("maxApproach");
+        tuning.disengageDistance = args.at("disengageDistance");
+    }
+    else if (parameterSchema == "ToyKit.ExitStage")
+    {
+        for (const auto& p : character::ExitStageParameters)
+        {
+            tuning.exitStage.*p.member = args.at(p.key);
+        }
+    }
+    else if (parameterSchema == "ToyKit.Flee" || parameterSchema == "ToyKit.Preset.TimedFlee")
+    {
+        tuning.fleeSpeed = args.at("moveSpeed");
+    }
+    else if (UsesLeaderDistances())
+    {
+        tuning.followSpeed = args.at("followSpeed");
+    }
+    return tuning;
+}
+
 character::BehaviorArgs CharacterRegistry::BehaviorSpec::Resolve(const character::BehaviorArgs& overrides) const
 {
     auto args = defaults;
@@ -458,7 +496,7 @@ CharacterRegistry::BehaviorSpec::ParameterIssue(const character::BehaviorArgs& o
     {
         return checkDistances("minDistance", "maxDistance");
     }
-    if (parameterSchema == "ToyKit.Preset.FollowLeader" || parameterSchema == "ToyKit.Preset.AerialFollow")
+    if (UsesLeaderDistances())
     {
         const auto args = Resolve(overrides);
         for (const auto* key : {"followSpeed", "followDistance", "stopDistance", "returnDistance", "maxLeaderDistance"})
@@ -615,7 +653,7 @@ character::CompanionDesc CharacterRegistry::CompanionDistances(const StateGraph&
     for (const auto& row : graph.states)
     {
         const auto& spec = StateParameters(row);
-        if (spec.parameterSchema != "ToyKit.Preset.FollowLeader" && spec.parameterSchema != "ToyKit.Preset.AerialFollow")
+        if (!spec.UsesLeaderDistances())
         {
             continue;
         }

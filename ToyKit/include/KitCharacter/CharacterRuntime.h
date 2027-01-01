@@ -71,7 +71,7 @@ private:
     {
         std::vector<std::string> actions;
         character::BehaviorArgs args;
-        std::string schema{};
+        character::StateTuning tuning{};
         character::ActionBindings slots{};
     };
     std::map<std::string, Binding> bindings;

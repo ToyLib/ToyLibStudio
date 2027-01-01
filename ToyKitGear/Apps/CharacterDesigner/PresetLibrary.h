@@ -49,7 +49,7 @@ struct PresetLibrary
 
     static std::string Unavailable(const rt::CharacterRegistry& registry, const Spec& spec, CharacterRole role)
     {
-        if ((spec.parameterSchema == "ToyKit.Preset.FollowLeader" || spec.parameterSchema == "ToyKit.Preset.AerialFollow") &&
+        if (spec.UsesLeaderDistances() &&
             role != CharacterRole::Companion)
         {
             return Tr("Companion only.");

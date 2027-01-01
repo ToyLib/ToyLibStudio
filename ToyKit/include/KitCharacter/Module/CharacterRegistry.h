@@ -34,6 +34,7 @@ struct CharacterRegistry
         std::string preset;
         std::string defaultId;
         bool required{true};
+        bool Valid() const { return !label.empty() && !preset.empty() && (!required || !defaultId.empty()); }
         bool operator==(const ActionSlot&) const = default;
     };
 
@@ -64,6 +65,8 @@ struct CharacterRegistry
         LibraryInfo library{};
 
         std::map<std::string, ActionSlot> actionSlots{};
+        bool UsesLeaderDistances() const;
+        character::StateTuning ResolveTuning(const character::BehaviorArgs& args, float detectionDistance) const;
         ResolvedActions ResolveActions(const character::ActionBindings& overrides = {}) const;
 
         struct Issue { std::string key, message; };

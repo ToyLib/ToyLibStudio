@@ -303,6 +303,15 @@ protected:
             return *this;
         }
 
+        BehaviorBinding& Slot(std::string name, runtime::CharacterRegistry::ActionSlot slot)
+        {
+            if (name.empty() || !slot.Valid() || !spec.actionSlots.emplace(name, std::move(slot)).second)
+            {
+                throw std::invalid_argument("Invalid or duplicate Action slot: " + name);
+            }
+            return *this;
+        }
+
         BehaviorBinding& Require(std::string action)
         {
             if (action.empty() || std::ranges::find(spec.requiredActions, action) != spec.requiredActions.end())

@@ -326,8 +326,9 @@ CharacterRuntime::CharacterRuntime(Application* app, CharacterAsset asset,
         }
         ids.insert(row.id);
         auto& prepared = asset.behaviors.at(row.id);
-        bindings[row.id] = {std::move(prepared.actions), registry.ResolveParameters(row),
-                            registry.StateParameters(row).parameterSchema, std::move(prepared.slots)};
+        auto args = registry.ResolveParameters(row);
+        auto tuning = registry.StateParameters(row).ResolveTuning(args, settings.detectionDistance);
+        bindings[row.id] = {std::move(prepared.actions), std::move(args), tuning, std::move(prepared.slots)};
         behaviors.emplace(row.id, std::move(prepared.instance));
     }
     for (const auto& row : definition.transitions)
@@ -497,39 +498,12 @@ void CharacterRuntime::Select(const std::string& id)
     context.allowed = binding.actions;
     context.actionSlots = binding.slots;
     context.parameters = binding.args;
-    auto& tuning = context.tuning;
-    tuning = {};
-    tuning.disengageDistance = settings.detectionDistance;
-    if (binding.schema == "ToyKit.Battle")
-    {
-        for (const auto& p : character::CombatParameters)
-        {
-            tuning.combat.*p.member = binding.args.at(p.key);
-        }
-        tuning.combat.approachOnAttack = binding.args.at("approachOnAttack") != 0;
-        tuning.combat.maxApproach = binding.args.at("maxApproach");
-        tuning.disengageDistance = binding.args.at("disengageDistance");
-    }
-    else if (binding.schema == "ToyKit.ExitStage")
-    {
-        for (const auto& p : character::ExitStageParameters)
-        {
-            tuning.exitStage.*p.member = binding.args.at(p.key);
-        }
-    }
-    else if (binding.schema == "ToyKit.Flee" || binding.schema == "ToyKit.Preset.TimedFlee")
-    {
-        tuning.fleeSpeed = binding.args.at("moveSpeed");
-    }
-    else if (binding.schema == "ToyKit.Preset.FollowLeader" || binding.schema == "ToyKit.Preset.AerialFollow")
-    {
-        tuning.followSpeed = binding.args.at("followSpeed");
-    }
+    context.tuning = binding.tuning;
     if (sense)
     {
         const auto* target = context.target.Resolve();
         context.traits["meleeReach"] = target
-            ? tuning.combat.AttackStartRange(body.MeleeReach(target->GetBodyCollider())) : 0.f;
+            ? context.tuning.combat.AttackStartRange(body.MeleeReach(target->GetBodyCollider())) : 0.f;
     }
     context.elapsed = machine.Elapsed();
 }

@@ -545,8 +545,7 @@ class BehaviorDesigner
             }
             ImGui::PopID();
         };
-        const bool follow = spec.parameterSchema == "ToyKit.Preset.FollowLeader" ||
-                            spec.parameterSchema == "ToyKit.Preset.AerialFollow";
+        const bool follow = spec.UsesLeaderDistances();
         constexpr std::array order{"stopDistance", "followDistance", "returnDistance", "maxLeaderDistance"};
         if (follow)
         {
@@ -624,7 +623,7 @@ class BehaviorDesigner
                 {
                     continue;
                 }
-                if ((id == "ToyKit.Preset.FollowLeader" || id == "ToyKit.Preset.AerialFollow") && actor.role != CharacterRole::Companion)
+                if (spec.UsesLeaderDistances() && actor.role != CharacterRole::Companion)
                 {
                     continue;
                 }
