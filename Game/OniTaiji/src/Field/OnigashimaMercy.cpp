@@ -51,7 +51,7 @@ void OnigashimaScene::UpdateFarewell(float dt)
     {
         // 二人を映すカメラより後ろへ桃太郎と三獣を下げる。
         AssembleOnTrail();
-        GetActorHud().OverrideDistance(toy::NameBoardDistance{.maxDistance = 1.f});
+        GetActorHud().SetNameBoardsVisible(false);
         PlacedActor("HandMark").Resolve()->GetComponent<toy::MeshComponent>()->SetVisible(false);
         auto center = mCalamityLanding + Vector3(0, 0, 2);
         auto left = center - Vector3(2, 0, 0);
@@ -140,7 +140,7 @@ void OnigashimaScene::UpdateDumpling(float dt)
     const auto& cut = mDirection.cuts.at(home ? "FarewellHome" : "FarewellGift");
     if (mIslandCut.BeginPhase(Phases().Current()))
     {
-        GetActorHud().OverrideDistance(toy::NameBoardDistance{.maxDistance = 1.f});
+        GetActorHud().SetNameBoardsVisible(false);
         PlacedActor("HandMark").Resolve()->GetComponent<toy::MeshComponent>()->SetVisible(false);
         const auto center = mCalamityLanding + Vector3(0, 0, 4);
         const auto place = [&](toy::kit::Prefab* body, float x, float z)
@@ -258,7 +258,7 @@ void OnigashimaScene::UpdateMercy(float dt)
         {
             defeated->SetVisible(false);
         }
-        GetActorHud().OverrideDistance(toy::NameBoardDistance{.maxDistance = 1.f});
+        GetActorHud().SetNameBoardsVisible(false);
         AssembleOnTrail();
         DressShadow(*dark);
         for (auto* body : {mPlayer, shadow})

@@ -271,7 +271,7 @@ void CoastScene::UpdateDeparture(float dt)
                 Companions().at(item.type)(item);
             }
         }
-        GetActorHud().OverrideDistance(toy::NameBoardDistance{.maxDistance = 1.f});
+        GetActorHud().SetNameBoardsVisible(false);
         for (size_t i = 0; i < cut.shots.size(); ++i)
         {
             const auto& shot = cut.shots[i];

@@ -88,7 +88,7 @@ void VillageScene::RestoreDawn()
         {
             toy::kit::FaceTowardPointXZ(*person, granny->GetPosition());
         }
-        GetActorHud().OverrideDistance(toy::NameBoardDistance{.maxDistance = 1.f});
+        GetActorHud().SetNameBoardsVisible(false);
         UpdateWelcome(0.f);
         return;
     }

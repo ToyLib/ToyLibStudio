@@ -2560,18 +2560,26 @@ void CheckStatusTraits(toy::Application& app)
             }
 #endif
             CHECK(handle.Resolve()->GetPosition() == Vector3(3, 2 + style.nameBoard.height, 1));
-            // 生存中の再読込で登録、個別非表示、演出中の距離を失わない。
+            // 生存中の再読込で登録、個別非表示、演出中の非表示を失わない。
             auto shared = LoadSceneHud(game_entry::ProjectData("Game/OniTaiji"), "River").nameBoards;
             CHECK(hud.Distance().maxDistance == 30 && hud.Distance().fadeDistance == 5);
-            hud.OverrideDistance(toy::NameBoardDistance{1, 0});
+            hud.SetNameBoardsVisible(false);
+            CHECK(!name->IsVisible());
             hud.SetVisible(tracked, false);
             shared.characters[data.id] = "Name";
             hud.SetNameBoards(shared, "River");
-            CHECK(hud.Distance().maxDistance == 1 && !name->IsVisible());
+            CHECK(hud.Distance().maxDistance == 0 && !name->IsVisible());
             CHECK(name->GetText() == "InitialStatus");
-            hud.OverrideDistance(std::nullopt);
-            CHECK(hud.Distance().maxDistance == 0);
+            hud.SetNameBoardsVisible(true);
+            CHECK(!name->IsVisible());
+            shared.enabled = false;
+            hud.SetNameBoards(shared, "River");
             hud.SetVisible(tracked, true);
+            hud.SetNameBoardsVisible(false);
+            hud.SetNameBoardsVisible(true);
+            CHECK(!name->IsVisible());
+            shared.enabled = true;
+            hud.SetNameBoards(shared, "River");
             CHECK(name->IsVisible());
             shared.characters[data.id].clear();
             hud.SetNameBoards(shared, "Village");
@@ -5051,6 +5059,10 @@ void CheckStudioHud(Room& room)
         CHECK(hud.Gauge("PlayerHP") && hud.Gauge("PlayerHP")->Ratio() == .3f);
         CHECK(hud.Gauge("PlayerMP") && hud.Gauge("MagicCooldown"));
         CHECK(hud.Gauge("BossHP")->IsVisible() && hud.Gauge("BossHP")->Ratio() == .5f);
+        actors.SetNameBoardsVisible(false);
+        hud.UpdateVisibility();
+        CHECK(hud.Gauge("BossHP")->IsVisible());
+        actors.SetNameBoardsVisible(true);
         actors.SetAllVisible(false);
         hud.UpdateVisibility();
         CHECK(!hud.Gauge("BossHP")->IsVisible());

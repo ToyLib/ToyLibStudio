@@ -326,7 +326,7 @@ void RiverScene::UpdateCradle(float dt)
     const Vector3 bank(0, 0, -2.6f);
     if (!mCradle.Started())
     {
-        GetActorHud().OverrideDistance(toy::NameBoardDistance{.maxDistance = 1.f});
+        GetActorHud().SetNameBoardsVisible(false);
         HideStatus();
         Hud().ShowGaugeWhen("BossHP", [] { return false; });
         mFruitScale = fruit->GetScale();

@@ -18,7 +18,7 @@ public:
     {
     }
 
-    void Apply(const HudNameBoards& boards, NameBoardDistance distance)
+    void Apply(const HudNameBoards& boards, NameBoardDistance distance, bool visible)
     {
         const auto* style = boards.Find(mDefinition);
         if (!mStyleId.empty())
@@ -27,7 +27,8 @@ public:
             style = it == boards.styles.end() ? nullptr : &it->second;
         }
         auto* board = GetComponent<TextBillboardComponent>();
-        mEnabled = boards.enabled && style != nullptr;
+        mVisible = visible;
+        mEnabled = style != nullptr;
         if (!style)
         {
             board->SetVisible(false);
@@ -224,8 +225,7 @@ ActorHud::Id ActorHud::Track(Prefab& body, const NameBoardDesc& anchor, Reader r
     auto* board = actor->CreateComponent<TextBillboardComponent>(101);
     board->SetScale(0.01f);
     actor->Observe(body, std::move(read));
-    actor->Sync(mVisible);
-    actor->Apply(mStyles, Distance());
+    actor->Apply(mStyles, Distance(), IsVisible(id));
     return id;
 }
 
@@ -238,21 +238,17 @@ void ActorHud::SetNameBoards(const HudNameBoards& boards, const std::string& sce
     {
         if (auto* actor = static_cast<NameBoardActor*>(handle.Resolve()))
         {
-            actor->Apply(mStyles, Distance());
+            actor->Apply(mStyles, Distance(), IsVisible(id));
         }
     }
 }
 
-void ActorHud::OverrideDistance(std::optional<NameBoardDistance> distance)
+void ActorHud::SetNameBoardsVisible(bool visible)
 {
-    mOverride = distance;
-    const auto value = Distance();
-    for (const auto& [id, handle] : mBoards)
+    if (mNameBoardsVisible != visible)
     {
-        if (auto* actor = handle.Resolve())
-        {
-            actor->GetComponent<TextBillboardComponent>()->SetDistanceFade(value.maxDistance, value.fadeDistance);
-        }
+        mNameBoardsVisible = visible;
+        Update();
     }
 }
 
@@ -291,7 +287,8 @@ void ActorHud::Update()
 bool ActorHud::IsVisible(Id id) const
 {
     const auto it = mVisibility.find(id);
-    return mVisible && it != mVisibility.end() && it->second;
+    return mVisible && it != mVisibility.end() && it->second &&
+           (!mBoards.contains(id) || (mNameBoardsVisible && mStyles.enabled));
 }
 
 void ActorHud::SetVisible(Id id, bool visible)
@@ -303,7 +300,7 @@ void ActorHud::SetVisible(Id id, bool visible)
         {
             if (auto* actor = static_cast<NameBoardActor*>(board->second.Resolve()))
             {
-                actor->Sync(mVisible && visible);
+                actor->Sync(IsVisible(id));
             }
         }
     }
@@ -339,7 +336,7 @@ void ActorHud::Clear()
     }
     mStyles = {};
     mDistance = {};
-    mOverride.reset();
+    mNameBoardsVisible = true;
     mVisible = true;
 }
 

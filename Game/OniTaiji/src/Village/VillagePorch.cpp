@@ -54,7 +54,7 @@ void VillageScene::UpdatePorch(float dt)
         constexpr float kHouseScale = 1.21f;
         house->SetPosition(center + (house->GetPosition() - center) * kHouseScale);
         house->SetScale(kHouseScale);
-        GetActorHud().OverrideDistance(toy::NameBoardDistance{.maxDistance = 1.f});
+        GetActorHud().SetNameBoardsVisible(false);
         // 縁側は家の描画モデルの一部なので、板の高さに足元を固定する。
         for (auto* guest : {mPlayer, master})
         {
