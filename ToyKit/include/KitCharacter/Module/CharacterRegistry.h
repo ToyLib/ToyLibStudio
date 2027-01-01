@@ -10,6 +10,16 @@ namespace toy::kit::runtime {
 class CharacterRuntime;
 struct AbilityResource;
 
+struct CastWave;
+struct CastEffect
+{
+    std::string description;
+    std::string projectile;
+    std::function<bool(const CharacterDesc&, const CastDesc&)> accepts;
+    std::function<void(Application*, Character&, bool)> warning;
+    std::function<void(const CastWave&)> fire;
+};
+
 struct CharacterRegistry
 {
     struct Field
@@ -43,6 +53,8 @@ struct CharacterRegistry
     };
     std::function<void(const std::string&, ActionResult, const char*)> onResult{};
     std::map<std::string, ActionHandler> services;
+    std::map<std::string, CastEffect> castEffects;
+    SkillProjectiles castProjectiles;
     void RegisterAction(ActionSpec spec);
     void RegisterStandard(ActionSpec spec);
     void RegisterBinding(const std::string& id, const std::string& preset);

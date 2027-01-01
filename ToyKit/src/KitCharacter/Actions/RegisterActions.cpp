@@ -129,7 +129,11 @@ void CharacterRegistry::RegisterBindings(const CharacterDesc& data)
 {
     for (const auto& binding : data.actions)
     {
-        if (const auto* guard = std::get_if<GuardDesc>(&binding))
+        if (const auto* cast = std::get_if<CastDesc>(&binding))
+        {
+            RegisterCast(*this, data, *cast);
+        }
+        else if (const auto* guard = std::get_if<GuardDesc>(&binding))
         {
             RegisterAction(MakeGuardAction(data, *guard));
         }

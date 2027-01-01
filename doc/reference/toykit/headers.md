@@ -55,6 +55,7 @@
 |---|---|---|
 | [`KitCharacter/Actions/AttackAction.h`](../../../ToyKit/include/KitCharacter/Actions/AttackAction.h) | `AbilityResource`, `AttackSpec`, `AttackAction`, `PlayerMeleeOptions`, `PlayerAttack`, `MagicAction` | 個別 |
 | [`KitCharacter/Actions/CastAction.h`](../../../ToyKit/include/KitCharacter/Actions/CastAction.h) | `CastAction` | 個別 |
+| [`KitCharacter/Actions/CastPreset.h`](../../../ToyKit/include/KitCharacter/Actions/CastPreset.h) | `CastWave`, `CastProgress` | 個別 |
 | [`KitCharacter/Actions/DodgeAction.h`](../../../ToyKit/include/KitCharacter/Actions/DodgeAction.h) | `DodgeProgress` | 個別 |
 | [`KitCharacter/Actions/FireProjectileAction.h`](../../../ToyKit/include/KitCharacter/Actions/FireProjectileAction.h) | `FireProjectileAction` | 個別 |
 | [`KitCharacter/Actions/GuardAction.h`](../../../ToyKit/include/KitCharacter/Actions/GuardAction.h) | `GuardProgress` | 個別 |
@@ -82,7 +83,7 @@
 | [`KitCharacter/Control/PlayerControlDesc.h`](../../../ToyKit/include/KitCharacter/Control/PlayerControlDesc.h) | `PlayerControlDesc` | 個別 |
 | [`KitCharacter/Control/PlayerControls.h`](../../../ToyKit/include/KitCharacter/Control/PlayerControls.h) | — | 直接 |
 | [`KitCharacter/Definition/CharacterCatalog.h`](../../../ToyKit/include/KitCharacter/Definition/CharacterCatalog.h) | `CharacterEntry`, `CharacterCatalog` | 直接 |
-| [`KitCharacter/Definition/CharacterDesc.h`](../../../ToyKit/include/KitCharacter/Definition/CharacterDesc.h) | `Collider`, `HurtboxDesc`, `HitboxDesc`, `HitWindow`, `CharacterRole`, `CombatRequirement`, `CharacterLightDesc`, `AppearanceDesc`, `VisionDesc`, `CombatDesc`, `ResourceDesc`, `SkillCategory`, `SkillType`, `SkillSound`, `SkillDesc`, `FlightDesc`, `RushDesc`, `ProjectileAttackDesc`, `GuardDesc`, `DodgeWindow`, `DodgeDesc`, `PresetActionDesc`, `WindowMeleeDesc`, `ActionBindingDesc`, `CharacterDesc` | 直接 |
+| [`KitCharacter/Definition/CharacterDesc.h`](../../../ToyKit/include/KitCharacter/Definition/CharacterDesc.h) | `Collider`, `HurtboxDesc`, `HitboxDesc`, `HitWindow`, `CharacterRole`, `CombatRequirement`, `CharacterLightDesc`, `AppearanceDesc`, `VisionDesc`, `CombatDesc`, `ResourceDesc`, `SkillCategory`, `SkillType`, `SkillSound`, `SkillDesc`, `FlightDesc`, `RushDesc`, `ProjectileAttackDesc`, `CastSeconds`, `CastMotion`, `CastDesc`, `GuardDesc`, `DodgeWindow`, `DodgeDesc`, `PresetActionDesc`, `WindowMeleeDesc`, `ActionBindingDesc`, `CharacterDesc` | 直接 |
 | [`KitCharacter/Definition/CharacterFile.h`](../../../ToyKit/include/KitCharacter/Definition/CharacterFile.h) | `MotionClips` | 個別 |
 | [`KitCharacter/Definition/CharacterMarker.h`](../../../ToyKit/include/KitCharacter/Definition/CharacterMarker.h) | `CharacterMarker` | 個別 |
 | [`KitCharacter/Definition/ColliderLimits.h`](../../../ToyKit/include/KitCharacter/Definition/ColliderLimits.h) | `ColliderLimits` | 個別 |
@@ -90,7 +91,7 @@
 | [`KitCharacter/MakeAgent.h`](../../../ToyKit/include/KitCharacter/MakeAgent.h) | — | 直接 |
 | [`KitCharacter/Module/CharacterAPIExporter.h`](../../../ToyKit/include/KitCharacter/Module/CharacterAPIExporter.h) | `CharacterAPIExporter` | 個別 |
 | [`KitCharacter/Module/CharacterModule.h`](../../../ToyKit/include/KitCharacter/Module/CharacterModule.h) | `ActionDefinition`, `ResidentAction`, `InstantAction`, `ServiceAction`, `Action`, `Behavior`, `StateGraphBuilder`, `CharacterModule` | 個別 |
-| [`KitCharacter/Module/CharacterRegistry.h`](../../../ToyKit/include/KitCharacter/Module/CharacterRegistry.h) | `CharacterRegistry`, `BehaviorDeclaration` | 個別 |
+| [`KitCharacter/Module/CharacterRegistry.h`](../../../ToyKit/include/KitCharacter/Module/CharacterRegistry.h) | `CastEffect`, `CharacterRegistry`, `BehaviorDeclaration` | 個別 |
 | [`KitCharacter/Module/ResidentActions.h`](../../../ToyKit/include/KitCharacter/Module/ResidentActions.h) | `ResidentActions` | 個別 |
 | [`KitCharacter/Motion/MotionController.h`](../../../ToyKit/include/KitCharacter/Motion/MotionController.h) | `MotionController` | 個別 |
 | [`KitCharacter/Motion/MotionTable.h`](../../../ToyKit/include/KitCharacter/Motion/MotionTable.h) | `MotionKey`, `MotionTable`, `ResolvedMotions`, `MotionBinding` | 個別 |

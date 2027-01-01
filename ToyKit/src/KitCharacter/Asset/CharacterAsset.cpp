@@ -139,6 +139,23 @@ CharacterTemplate ResolveCharacterTemplate(CharacterResolver resolver, const Cha
             const auto& id = data.FindAction<ProjectileAttackDesc>()->projectile;
             registry.skillProjectiles.emplace().emplace(id, definitions.Projectile(paths, id));
         }
+        for (const auto& cast : data.ActionsOf<CastDesc>())
+        {
+            if (registry.actions.at(cast.id).catalogOnly)
+            {
+                if (!registry.offline)
+                {
+                    throw std::invalid_argument(cast.id + ": " + registry.actions.at(cast.id).description);
+                }
+                continue;
+            }
+            const auto& projectile = cast.effect == "ToyKit.Projectile" ? cast.projectile :
+                                     registry.castEffects.at(cast.effect).projectile;
+            if (!projectile.empty())
+            {
+                registry.castProjectiles.emplace(cast.id, definitions.Projectile(paths, projectile));
+            }
+        }
         StateGraph graph = definition;
         auto scripts = ResolveGraphScripts(resolver, graph);
         return {data, std::move(registry), std::move(graph), std::move(scripts)};

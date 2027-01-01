@@ -3,6 +3,7 @@
 
 namespace toy::kit::runtime {
 
+void RegisterCast(CharacterRegistry& registry, const CharacterDesc& data, const CastDesc& cast);
 void RegisterRush(CharacterRegistry& registry, const RushDesc& settings, int clip);
 void RegisterProjectileAttack(CharacterRegistry& registry, const ProjectileAttackDesc& settings);
 ActionSpec MakeAdjustDistanceAction(const CharacterDesc& data);
