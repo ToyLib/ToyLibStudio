@@ -1,8 +1,8 @@
 #pragma once
-#include "KitScene/EnvironmentDesc.h"
+#include "KitScene/Environment/EnvironmentDesc.h"
 #include "KitUI/HUD/ActorHud.h"
 #include "Project.h"
-#include "KitScene/SceneLayoutDesc.h"
+#include "KitScene/Layout/SceneLayoutDesc.h"
 #include "StateGraphView.h"
 #include "ActionInspector.h"
 #include "KitCharacter/CharacterFactory.h"

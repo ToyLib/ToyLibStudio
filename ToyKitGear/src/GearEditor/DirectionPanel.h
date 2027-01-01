@@ -1,7 +1,7 @@
 #pragma once
 
 #include "DirectionPreview.h"
-#include "KitScene/SceneLayoutDesc.h"
+#include "KitScene/Layout/SceneLayoutDesc.h"
 #include "GearUI/Text.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>

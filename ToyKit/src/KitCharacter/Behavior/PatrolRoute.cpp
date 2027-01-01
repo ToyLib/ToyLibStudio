@@ -1,6 +1,6 @@
 #include "KitCharacter/Behavior/PatrolRoute.h"
-#include "KitScene/SceneLayoutDesc.h"
-#include "KitPrefab/Prefab.h"
+#include "KitScene/Layout/SceneLayoutDesc.h"
+#include "KitWorld/Prefab/Prefab.h"
 #include <cmath>
 #include <stdexcept>
 #include <utility>

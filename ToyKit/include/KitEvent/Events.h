@@ -2,7 +2,7 @@
 
 #include "Utils/MathUtil.h"
 #include "Utils/IntParameters.h"
-#include "KitPrefab/TargetHandle.h"
+#include "KitWorld/Prefab/TargetHandle.h"
 
 namespace toy {
 class Actor;

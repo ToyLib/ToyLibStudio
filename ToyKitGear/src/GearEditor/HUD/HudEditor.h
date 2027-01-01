@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitStudio/HudDocument.h"
+#include "KitUI/HUD/HudDocument.h"
 #include "KitUI/HUD/HudBindings.h"
 #include <optional>
 

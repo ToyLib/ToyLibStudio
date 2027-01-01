@@ -5,7 +5,7 @@
 #include "Graphics/Mesh/SkeletalMeshComponent.h"
 #include "KitGameplay/MovementUtil.h"
 #include "Physics/GravityComponent.h"
-#include "KitCutscene/ShotSequence.h"
+#include "KitScenario/Cutscene/ShotSequence.h"
 #include <cmath>
 
 namespace onitaiji

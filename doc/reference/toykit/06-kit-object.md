@@ -1,4 +1,4 @@
-# 第6章 KitObject
+# 第6章 KitWorld/Object
 
 [ToyKit API リファレンス目次](README.md)
 
@@ -9,25 +9,25 @@ Object Designer の配置物と SceneCapture、C++ から配置するエフェ�
 | Object Designer で定義した配置物 | `ObjectDesc`、`PlaceObject` | シーンが配置先の Actor を管理 |
 | 鏡、水面、HUD 用のカメラ | `IScene::RegisterSceneCapture`、`SceneCaptureDesc` | シーンが配置先の Actor を管理 |
 | パーティクルやライトを持つ演出 | `EffectActorDesc`、`CreateActor<EffectActor>` | シーンが Actor を管理 |
-| コードから生成し、表示や当たり判定を切り替える配置物 | [KitPrefab](02-kit-prefab.md) の `StaticObjectDesc`、`MakeStaticObject` | 呼び出し側が `unique_ptr<StaticObject>` を保持 |
+| コードから生成し、表示や当たり判定を切り替える配置物 | [KitWorld/Prefab](02-kit-prefab.md) の `StaticObjectDesc`、`MakeStaticObject` | 呼び出し側が `unique_ptr<StaticObject>` を保持 |
 
 ## 局所照明の設定
 
-[LocalLightDesc](../../../ToyKit/include/KitLight/LocalLightDesc.h) は `Point` と `Spot` の共通設定です。環境の `lighting.localLights[]` はワールド座標、`ObjectDesc::lights` と `StaticObjectDesc::lights` は Actor のローカル座標です。JSON の各要素には `type` を必ず指定し、名前・有効状態・位置・色・減衰などを同じ階層に保存します。Spot では位置と異なる `target` を選び、半角は `0 ≤ innerAngle ≤ outerAngle ≤ 90` にします。
+[LocalLightDesc](../../../ToyKit/include/KitWorld/Light/LocalLightDesc.h) は `Point` と `Spot` の共通設定です。環境の `lighting.localLights[]` はワールド座標、`ObjectDesc::lights` と `StaticObjectDesc::lights` は Actor のローカル座標です。JSON の各要素には `type` を必ず指定し、名前・有効状態・位置・色・減衰などを同じ階層に保存します。Spot では位置と異なる `target` を選び、半角は `0 ≤ innerAngle ≤ outerAngle ≤ 90` にします。
 
-[LocalLightJson.h](../../../ToyKit/include/KitLight/LocalLightJson.h) の `LocalLightJson` と `ParseLocalLight` が文字列に変換し、復元します。Actor への適用と再利用は [LocalLightRuntime.h](../../../ToyKit/include/KitLight/LocalLightRuntime.h) の `ApplyLocalLight` と `SyncLocalLights` が担当します。
+[LocalLightJson.h](../../../ToyKit/include/KitWorld/Light/LocalLightJson.h) の `LocalLightJson` と `ParseLocalLight` が文字列に変換し、復元します。Actor への適用と再利用は [LocalLightRuntime.h](../../../ToyKit/include/KitWorld/Light/LocalLightRuntime.h) の `ApplyLocalLight` と `SyncLocalLights` が担当します。
 
 Spot の **Cast shadow**（`castShadow`、既定はオフ）を有効にすると、影を落とすメッシュがそのライトの光を遮ります。環境、オブジェクト、キャラクター、パーティクルで共通です。メイン視点でカメラからの距離を影響半径で割った値が小さい順に、影を指定した最大2灯に適用します。残りのライトとシーンキャプチャにはスポットライトの影を適用しません。
 
-`ParticleEffectDesc::light` は任意の1灯です。`ParticleRef::useLight = false` で配置ごとに抑止できます。`ProjectileCreateInfo::effect` と `EffectActor` は [EffectActorDesc](../../../ToyKit/include/KitObject/EffectActorDesc.h) を共有します。`effect.light` の指定があれば `effect.particle` のライトを上書きし、`enabled = false` で消灯します。粒子を省略するとライトだけを配置できます。
+`ParticleEffectDesc::light` は任意の1灯です。`ParticleRef::useLight = false` で配置ごとに抑止できます。`ProjectileCreateInfo::effect` と `EffectActor` は [EffectActorDesc](../../../ToyKit/include/KitWorld/Effect/EffectActorDesc.h) を共有します。`effect.light` の指定があれば `effect.particle` のライトを上書きし、`enabled = false` で消灯します。粒子を省略するとライトだけを配置できます。
 
-[EffectActorJson.h](../../../ToyKit/include/KitObject/EffectActorJson.h) の `EffectActorJson` と `ParseEffectActor` は、倍率と任意の粒子定義・ライトを一つの文字列にまとめて扱います。`ToyKit.EffectActor.1` の `particle` は粒子定義本体です。解決済みの定義を [AttachEffect](../../../ToyKit/include/KitObject/EffectActorRuntime.h) に渡すと、既存の Actor にも適用できます。
+[EffectActorJson.h](../../../ToyKit/include/KitWorld/Effect/EffectActorJson.h) の `EffectActorJson` と `ParseEffectActor` は、倍率と任意の粒子定義・ライトを一つの文字列にまとめて扱います。`ToyKit.EffectActor.1` の `particle` は粒子定義本体です。解決済みの定義を [AttachEffect](../../../ToyKit/include/KitWorld/Effect/EffectActorRuntime.h) に渡すと、既存の Actor にも適用できます。
 
 既存のプロジェクトを移す際は環境の配列名を `localLights` に変更し、各要素の `data` 内の値を直接その要素に移し、`"type": "Point"` を追加します。ゲーム側の魔法の色は粒子 JSON の `light.color` に移します。旧形式は読み込めません。
 
 ## Object Designer の定義を配置する
 
-[ObjectDesc.h](../../../ToyKit/include/KitObject/ObjectDesc.h) の `ObjectDesc` は、モデル、Billboard 画像、基本図形のいずれか一つ、描画設定、当たり判定、音、パーティクル、ライトを保持します。`ReadObject` と `SaveObject` で読み書きし、`ObjectJson` で保存内容を確認できます。
+[ObjectDesc.h](../../../ToyKit/include/KitWorld/Object/ObjectDesc.h) の `ObjectDesc` は、モデル、Billboard 画像、基本図形のいずれか一つ、描画設定、当たり判定、音、パーティクル、ライトを保持します。`ReadObject` と `SaveObject` で読み書きし、`ObjectJson` で保存内容を確認できます。
 
 `ObjectDesc::useSceneRendering` が true のとき、`IScene` は配置時と環境変更時に `meshRendering.defaults` をメッシュへ適用します。JSON では `"useSceneRendering": true` と `toon`・`outline` の併記を禁止します。ビルボードには使用できません。独自に `PlaceObject` だけを呼ぶ場合は、シーン内の生成処理で `UseSceneRendering(actor)` を一度呼ぶと主メッシュが環境変更に追従します。シーン外では環境の共通値を `MeshComponent` に `Apply` してください。
 
@@ -35,13 +35,13 @@ Spot の **Cast shadow**（`castShadow`、既定はオフ）を有効にする�
 
 通常は [Object Designer](../../toykit/designers/object.md) で保存した定義を **Layout → Refresh Assets → + Static** から `Object/<ID>` として選びます。`IScene::ReloadDefinitions(SceneReloadScope::SpawnAssets)` が配置処理を登録するので、個別の生成関数は不要です。
 
-[ObjectJson.h](../../../ToyKit/include/KitObject/ObjectJson.h) の `ResolveObject(catalog, desc)` が読み込み済みの粒子カタログから ID ごとに参照を解決し、`ObjectAsset` を返します。参照が見つからない場合は登録時にエラーになります。
+[ObjectJson.h](../../../ToyKit/include/KitWorld/Object/ObjectJson.h) の `ResolveObject(catalog, desc)` が読み込み済みの粒子カタログから ID ごとに参照を解決し、`ObjectAsset` を返します。参照が見つからない場合は登録時にエラーになります。
 
-[ObjectRuntime.h](../../../ToyKit/include/KitObject/ObjectRuntime.h) の `PlaceObject(actor, asset, item)` は、生成したばかりの Actor にコンポーネントを追加します。位置は `PlacementDesc`、倍率は配置側の指定があればその値、なければ定義の値を使います。回転はモデルの補正と配置時の回転を合成します。プレビューと配置処理は `ApplyObjectMesh` または `ApplyObjectBillboard` と、当たり判定の `ObjectDesc::Bounds` を共有します。
+[ObjectRuntime.h](../../../ToyKit/include/KitWorld/Object/ObjectRuntime.h) の `PlaceObject(actor, asset, item)` は、生成したばかりの Actor にコンポーネントを追加します。位置は `PlacementDesc`、倍率は配置側の指定があればその値、なければ定義の値を使います。回転はモデルの補正と配置時の回転を合成します。プレビューと配置処理は `ApplyObjectMesh` または `ApplyObjectBillboard` と、当たり判定の `ObjectDesc::Bounds` を共有します。
 
 ## StaticObject の取得と購読
 
-`ObjectDesc::interaction` と `StaticObjectDesc::interaction` は同じ [InteractionSpec](../../../ToyKit/include/KitGameplay/InteractionSpec.h) を使います。取得には `Events::Item::Collected` と登録済みの `itemId` が必要です。シーンに `IScene::BindInventory` で[所持品](../../toykit/inventory.md)を関連付けます。操作なしの配置には指定を省略します。
+`ObjectDesc::interaction` と `StaticObjectDesc::interaction` は同じ [InteractionSpec](../../../ToyKit/include/KitGameplay/Interaction/InteractionSpec.h) を使います。取得には `Events::Item::Collected` と登録済みの `itemId` が必要です。シーンに `IScene::BindInventory` で[所持品](../../toykit/inventory.md)を関連付けます。操作なしの配置には指定を省略します。
 
 ```cpp
 StaticObjectDesc peach;
@@ -82,7 +82,7 @@ void FieldScene::ConfigureCapture(toy::kit::SceneCaptureDesc& preset)
 
 C++ からは `SceneCaptureDesc` に固有の ID を付けて `RegisterSceneCapture(desc)` に渡せます。登録時に `Validate()` が値を検証します。同じ ID での定義の二重登録は例外になります。
 
-[SceneCaptureJson.h](../../../ToyKit/include/KitObject/SceneCaptureJson.h) の `LoadCapture(paths, id)` が保存先を解決します。文字列には `ParseCapture` と `CaptureJson`、ファイルには `ReadCapture` と `SaveCapture` を使います。[SceneCaptureRuntime.h](../../../ToyKit/include/KitObject/SceneCaptureRuntime.h) の `AttachCapture` は定義を受け取ってカメラと表示面を生成します。水面の向き補正はここで行います。
+[SceneCaptureJson.h](../../../ToyKit/include/KitWorld/Capture/SceneCaptureJson.h) の `LoadCapture(paths, id)` が保存先を解決します。文字列には `ParseCapture` と `CaptureJson`、ファイルには `ReadCapture` と `SaveCapture` を使います。[SceneCaptureRuntime.h](../../../ToyKit/include/KitWorld/Capture/SceneCaptureRuntime.h) の `AttachCapture` は定義を受け取ってカメラと表示面を生成します。水面の向き補正はここで行います。
 
 定義は各 Captures ディレクトリの直下に `<ID>.json` として置きます。`ToyKit.SceneCapture.1` の `surface` には `tint`（RGB）と `scanlineStrength`（0〜1）も必ず指定します。無着色なら `[1, 1, 1]`、標準の走査線強度は `1` です。固定配置では `attachment` を省略できます。追従させる場合は [PlayerCamera.json](../../../ToyKit/Assets/Templates/Captures/PlayerCamera.json) と同じ項目をすべて記述し、ボーンを使わない場合も `"bone": ""` とします。
 
@@ -112,8 +112,8 @@ HUD は撮影テクスチャを直接表示します。板の Surface エフェ�
 
 ## エフェクトを配置する
 
-[EffectActor.h](../../../ToyKit/include/KitObject/EffectActor.h) の `EffectActor` は `toy::Actor` の派生クラスです。ワールド座標に単独で配置するか、`StaticObject` に取り付けます。取り付けた場合は親のローカル座標をワールド座標に変換して追従し、親が破棄されると自身も終了します。[焚き火の配置例](../../toykit/field.md) を参照してください。
+[EffectActor.h](../../../ToyKit/include/KitWorld/Effect/EffectActor.h) の `EffectActor` は `toy::Actor` の派生クラスです。ワールド座標に単独で配置するか、`StaticObject` に取り付けます。取り付けた場合は親のローカル座標をワールド座標に変換して追従し、親が破棄されると自身も終了します。[焚き火の配置例](../../toykit/field.md) を参照してください。
 
 ## 配置 API の選択
 
-[ObjectRuntime.h](../../../ToyKit/include/KitObject/ObjectRuntime.h) の ApplyObjectMesh はメッシュに定義を適用します。既存 Actor に配置情報も反映する場合は PlaceObject を使用します。[Brick の保存例](../../../Game/OniTaiji/KitGear/Objects/Brick.json) と [Designer の操作](../../toykit/designers/object.md) を参照してください。
+[ObjectRuntime.h](../../../ToyKit/include/KitWorld/Object/ObjectRuntime.h) の ApplyObjectMesh はメッシュに定義を適用します。既存 Actor に配置情報も反映する場合は PlaceObject を使用します。[Brick の保存例](../../../Game/OniTaiji/KitGear/Objects/Brick.json) と [Designer の操作](../../toykit/designers/object.md) を参照してください。

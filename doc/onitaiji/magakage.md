@@ -26,7 +26,7 @@
 
 MercyRaise が終わると「刀を納める」の入力を待ちます。A を離して押し直すまで進まず、L2＋A では納刀しません。
 MercyRelease の二番目のショットは影が消えた瞬間の手の位置を使います。FarewellGift の Receive で、きびだんごを一つ消費します。
-帰村フラグは FarewellHome の開始時に立て、暗転と場面転換は KitPhase に任せます。
+帰村フラグは FarewellHome の開始時に立て、暗転と場面転換は KitScenario/Phase に任せます。
 
 `OniTaijiEventSmoke GL --island-cuts` は演出データの保存・再読込、印の暴走から選択への直接開始、受け渡し中の再開始と消費数を確認します。`--mercy` では最終戦から選択、受容、別れ、帰村を経てタイトルまで進みます。
 

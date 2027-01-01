@@ -1,4 +1,4 @@
-#include "KitCore/ProjectPaths.h"
+#include "KitCore/Project/ProjectPaths.h"
 #include "TestSupport.h"
 #include "ToyGen/ToyGen.h"
 #include "Launcher/ActiveGames.h"

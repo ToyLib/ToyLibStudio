@@ -68,10 +68,10 @@ Gear は `IScene::Editing()` から Layout、Audio、Environment の編集 API �
 
 | 対象 | 定義 | JSON API | 実行時の利用 |
 |---|---|---|---|
-| 作品の既定値 | `KitCore/ProjectDefaults.h` | `KitCore/ProjectDefaultsJson.h` | `GameFlow` が確定した値を保持する |
-| シーン遷移 | `KitCore/FlowDefinition.h` | `KitCore/FlowJson.h` | `StartFlow` が遷移図を受け取る。編集座標は `FlowDocument.h` に閉じる |
+| 作品の既定値 | `KitCore/Project/ProjectDefaults.h` | `KitCore/Project/ProjectDefaultsJson.h` | `GameFlow` が確定した値を保持する |
+| シーン遷移 | `KitCore/Flow/FlowDefinition.h` | `KitCore/Flow/FlowJson.h` | `StartFlow` が遷移図を受け取る。編集座標は `FlowDocument.h` に閉じる |
 | キャラクターの状態遷移 | `KitCharacter/Behavior/StateGraph.h` | `KitCharacter/Behavior/StateGraphJson.h` | `ValidateStructure` はメモリ上のグラフを検証する。差分の読み書きは JSON API が担う |
-| 出現難易度 | `KitSpawn/SpawnDifficultyDesc.h` | `KitSpawn/SpawnDifficultyJson.h` | 選択済みの `SpawnDifficultyDesc` をスポーナー設定に適用する |
+| 出現難易度 | `KitGameplay/Spawn/SpawnDifficultyDesc.h` | `KitGameplay/Spawn/SpawnDifficultyJson.h` | 選択済みの `SpawnDifficultyDesc` をスポーナー設定に適用する |
 
 ## 作品の既定値
 
@@ -85,7 +85,7 @@ Gear の Asset Designer、Asset Browser、Flow Designer は、それぞれのワ
 
 GearConfig の標準素材コピーには、開いている `DirectorySettingsDocument` の保存済み設定を使う。作品の切り替えと設定の保存時にコピー先のキャッシュを破棄する。
 
-[ToyKit の DefinitionPaths](../../../ToyKit/include/KitCore/DefinitionPaths.h) は作品ルートと、定義ルートおよび論理フォルダー名からの割り当てを受け取る。実行中の `DefinitionPaths(assets)` は `AssetManager` のマウント表を作成時点でコピーし、同じ `AssetMountTable` の処理で論理パスを解決する。`DefinitionPaths` のコピーは読み取り専用の設定を共有する。シーン内では `IScene::Paths()` を使い、診断、編集用 Document、Gear の素材候補と保存先も同じ設定を参照する。`AssetManager::PinMounts()` でゲームの初期化開始から終了まで、単独シーンでは初期化開始からアンロードまでマウントを固定する。利用中に異なる設定を指定すると、マウント表とキャッシュを変更する前に `std::logic_error` を送出する。終了後に再マウントすると次の初期化で反映される。初回シーン生成前の編集可否はアプリのマウントで判定する。未登録の `Definitions/` と `ToyKit/` は空のパスになり、Assets 内の同名フォルダーを探索しない。作品ごとに異なる保存先を指定でき、設定ファイルも必須ではない。
+[ToyKit の DefinitionPaths](../../../ToyKit/include/KitCore/Project/DefinitionPaths.h) は作品ルートと、定義ルートおよび論理フォルダー名からの割り当てを受け取る。実行中の `DefinitionPaths(assets)` は `AssetManager` のマウント表を作成時点でコピーし、同じ `AssetMountTable` の処理で論理パスを解決する。`DefinitionPaths` のコピーは読み取り専用の設定を共有する。シーン内では `IScene::Paths()` を使い、診断、編集用 Document、Gear の素材候補と保存先も同じ設定を参照する。`AssetManager::PinMounts()` でゲームの初期化開始から終了まで、単独シーンでは初期化開始からアンロードまでマウントを固定する。利用中に異なる設定を指定すると、マウント表とキャッシュを変更する前に `std::logic_error` を送出する。終了後に再マウントすると次の初期化で反映される。初回シーン生成前の編集可否はアプリのマウントで判定する。未登録の `Definitions/` と `ToyKit/` は空のパスになり、Assets 内の同名フォルダーを探索しない。作品ごとに異なる保存先を指定でき、設定ファイルも必須ではない。
 
 ```cpp
 using toy::kit::DefinitionPaths;
@@ -136,12 +136,12 @@ C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Desig
 
 | データ | 標準の物理パス | API |
 |---|---|---|
-| 撮影カメラ | `KitGear/Captures/<ID>.json` | [SceneCaptureJson](../../../ToyKit/include/KitObject/SceneCaptureJson.h) の `LoadCapture`、`ReadCapture`、`SaveCapture` |
+| 撮影カメラ | `KitGear/Captures/<ID>.json` | [SceneCaptureJson](../../../ToyKit/include/KitWorld/Capture/SceneCaptureJson.h) の `LoadCapture`、`ReadCapture`、`SaveCapture` |
 | キャラクター | `KitGear/Characters/<ID>.json` | [ReadCharacter / SaveCharacter](../../../ToyKit/include/KitCharacter/Definition/CharacterFile.h) |
-| 行動定義 | `KitGear/StateGraphs/<ID>.json`、`KitGear/BehaviorOverrides/<キャラクターID>.json` | [BehaviorProject](../../../ToyKit/include/KitStudio/BehaviorProject.h) |
-| 飛翔体 | `KitGear/Projectiles/<ID>.json` | [ProjectileDocument](../../../ToyKit/include/KitStudio/ProjectileDocument.h) の `Destination`、`Open`、`Save` |
-| 飛翔体の Lua | `KitGear/Scripts/Projectiles/<名前>.lua` | `ProjectileDocument::SelectScript`、[DefinitionPaths::ProjectileScript](../../../ToyKit/include/KitCore/DefinitionPaths.h) |
-| HUD の割り当て | `KitGear/Scenes/<シーンID>/HUD.json` | [HudDocument](../../../ToyKit/include/KitStudio/HudDocument.h) の `Assign`、`Reload` |
+| 行動定義 | `KitGear/StateGraphs/<ID>.json`、`KitGear/BehaviorOverrides/<キャラクターID>.json` | [BehaviorProject](../../../ToyKit/include/KitCharacter/Behavior/BehaviorProject.h) |
+| 飛翔体 | `KitGear/Projectiles/<ID>.json` | [ProjectileDocument](../../../ToyKit/include/KitGameplay/Projectile/ProjectileDocument.h) の `Destination`、`Open`、`Save` |
+| 飛翔体の Lua | `KitGear/Scripts/Projectiles/<名前>.lua` | `ProjectileDocument::SelectScript`、[DefinitionPaths::ProjectileScript](../../../ToyKit/include/KitCore/Project/DefinitionPaths.h) |
+| HUD の割り当て | `KitGear/Scenes/<シーンID>/HUD.json` | [HudDocument](../../../ToyKit/include/KitUI/HUD/HudDocument.h) の `Assign`、`Reload` |
 | アイテム | `KitGear/Items/<ID>.json` | `ItemDesc`、`ReadItem`、`LoadItemCatalog`、`ItemDocument::Open`、`Save`、`ChangedOnDisk`、`References`、`Delete` |
 | メニュー | `KitGear/Menus/<ID>.json` | `MenuDocument::Open`、`Create`、`Preview`、`Save`、`Delete` |
 | HUD の配置 | `KitGear/HUDs/<HUD ID>.json` | `HudDocument::Reload`、`Baseline`、`Save` |
@@ -218,11 +218,11 @@ C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Desig
 
 ### 地形の定義と配置
 
-[TerrainDesc](../../../ToyKit/include/KitTerrain/TerrainDesc.h) は高さグリッドと材質を保持する。コードから直接組み立てる場合も、読み込んだ場合も、同じ `Validate()` で寸法、高さの個数、色、UV の繰り返し、光沢を検証する。
+[TerrainDesc](../../../ToyKit/include/KitWorld/Terrain/TerrainDesc.h) は高さグリッドと材質を保持する。コードから直接組み立てる場合も、読み込んだ場合も、同じ `Validate()` で寸法、高さの個数、色、UV の繰り返し、光沢を検証する。
 
-[TerrainJson](../../../ToyKit/include/KitTerrain/TerrainJson.h) は `.terrain.json` と同名の `.height` を一組で扱う。新規保存先は `paths.Resolve(DefinitionPaths::TerrainFile(id))` で取得する。Terrain Designer と Layout の簡易編集では [TerrainDocument](../../../ToyKit/include/KitStudio/TerrainDocument.h) の `desc` を編集する。`SaveAs` は新規作成、`Save` は読込時または前回保存時から両方のファイルが変わっていない場合の更新に使う。更新中に JSON の保存が失敗した場合は高さを元に戻す。
+[TerrainJson](../../../ToyKit/include/KitWorld/Terrain/TerrainJson.h) は `.terrain.json` と同名の `.height` を一組で扱う。新規保存先は `paths.Resolve(DefinitionPaths::TerrainFile(id))` で取得する。Terrain Designer と Layout の簡易編集では [TerrainDocument](../../../ToyKit/include/KitWorld/Terrain/TerrainDocument.h) の `desc` を編集する。`SaveAs` は新規作成、`Save` は読込時または前回保存時から両方のファイルが変わっていない場合の更新に使う。更新中に JSON の保存が失敗した場合は高さを元に戻す。
 
-`SceneDefinitionResolver::LayoutAssets` が配置前に `capturePresets` と地形を解決する。カメラは登録済みの C++ 定義を優先し、配置と HUD は登録済みの定義だけを使う。地形は論理パスごとに一度解決し、`SceneTerrains` を `SceneStage` に渡す。[TerrainRuntime](../../../ToyKit/include/KitTerrain/TerrainRuntime.h) が定義から頂点と材質を生成し、描画と衝突判定に同じ形状を使う。テクスチャを読み込めない場合も地形の色と衝突面を維持する。
+`SceneDefinitionResolver::LayoutAssets` が配置前に `capturePresets` と地形を解決する。カメラは登録済みの C++ 定義を優先し、配置と HUD は登録済みの定義だけを使う。地形は論理パスごとに一度解決し、`SceneTerrains` を `SceneStage` に渡す。[TerrainRuntime](../../../ToyKit/include/KitWorld/Terrain/TerrainRuntime.h) が定義から頂点と材質を生成し、描画と衝突判定に同じ形状を使う。テクスチャを読み込めない場合も地形の色と衝突面を維持する。
 
 ## 起動とセッションの境界
 
@@ -235,4 +235,4 @@ C++ で登録する Lua は `GameBehaviorScripts/Guard.lua` と指定し、Desig
 - `ItemDesc::Validate` と `MenuDesc::Validate` は定義自体を検査する。アイコンの論理パスは `ValidateIcon`、ファイルの存在は `RequireIcon` で確認する。アイコンを修復できるよう、ItemDocument の Open は存在検査を保存時まで保留する。取得物の解決には `ReadProjectObject` を使い、保存と同じ参照検査を行う。
 - `ResolveMenus` が循環や参照切れを確認し、`ValidateMenuTree` がイベントのスコープと空の引数を検証する。実行シーンが分かる場合は供給元も照合する。`ReloadDefinitions(SceneReloadScope::Menus)` は HUD、ポーズ、明示したルートから到達するファイル定義を再構築する。失敗時は直前の登録を維持する。表示中のファイルメニューとポーズを閉じてから再読込する。C++ の登録と供給元は保持する。
 - `AssetCatalog` は素材列挙と用途の分類、`AssetOperations` は一般素材の変更、`standard::CopyStandardGroup` は標準素材の配置と失敗時の復元を担当する。Asset Browser は JSON・Lua を直接変更しない。登録ディレクトリと空でないフォルダも改名・削除できない。通常の画像などを改名しても参照元の自動更新は行わない。
-- 地形の編集データと GLB 入出力は KitStudio の `TerrainMesh` が担当する。Gear はブラシ操作とプレビューを担当する。
+- 地形の編集データと GLB 入出力は `KitWorld/Terrain` の `TerrainMesh` が担当する。Gear はブラシ操作とプレビューを担当する。

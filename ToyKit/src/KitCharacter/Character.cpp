@@ -1,7 +1,7 @@
 #include "KitCharacter/Motion/MotionController.h"
 #include "KitCharacter/Character.h"
-#include "KitCharacter/Actions/AttackAction.h"
-#include "KitProjectile/Projectile.h"
+#include "KitCharacter/Actions/Combat/AttackAction.h"
+#include "KitGameplay/Projectile/Projectile.h"
 #include "KitGameplay/MovementUtil.h"
 
 #include "Engine/Core/Actor.h"

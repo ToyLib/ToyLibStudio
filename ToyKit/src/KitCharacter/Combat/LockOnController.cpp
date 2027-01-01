@@ -1,6 +1,6 @@
 #include "KitCharacter/Combat/LockOnController.h"
 #include "KitCharacter/CharacterCreateInfo.h"
-#include "KitPrefab/Prefab.h"
+#include "KitWorld/Prefab/Prefab.h"
 #include "Engine/Core/Application.h"
 #include "Physics/ColliderComponent.h"
 #include "Physics/PhysWorld.h"

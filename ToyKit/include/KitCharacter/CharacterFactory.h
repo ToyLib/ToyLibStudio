@@ -1,7 +1,7 @@
 #pragma once
 
 #include "KitCharacter/Definition/CharacterDesc.h"
-#include "KitBehavior/Agent.h"
+#include "KitGameplay/Agent/Agent.h"
 #include "Character.h"
 #include <functional>
 

@@ -41,7 +41,7 @@
 
 ## 5. Interact
 
-- [InteractionList](../../ToyKit/include/KitGameplay/Interaction.h) の選択と TryInteract をシーンサービスから呼ぶ。初版はプレイヤーが現在の候補を操作する方式。操作可能距離、優先順位、ヒント、実際の扉や宝箱の処理は既存の提供元に任せる。
+- [InteractionList](../../ToyKit/include/KitGameplay/Interaction/Interaction.h) の選択と TryInteract をシーンサービスから呼ぶ。初版はプレイヤーが現在の候補を操作する方式。操作可能距離、優先順位、ヒント、実際の扉や宝箱の処理は既存の提供元に任せる。
 - 既存の入力経路を調べ、移行するシーンでは入力を一本化する。候補なし、競合、対象削除、押しっぱなし、メニュー中、サービス未提供で誤発火しないことを確認する。自動接近は別段階とする。
 
 ## 6. AreaAttack

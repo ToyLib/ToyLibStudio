@@ -1,9 +1,9 @@
-#include "KitScene/EnvironmentDocument.h"
-#include "KitScene/SceneEnvironment.h"
+#include "KitScene/Environment/EnvironmentDocument.h"
+#include "KitScene/Environment/SceneEnvironment.h"
 // 実ウィンドウでメイン画面と Scene Editor の併用、再作成、終了を検証する。
 #include "TestSupport.h"
 #include "../../ToyLib/src/Input/InputDevices.h"
-#include "KitCore/GameFlow.h"
+#include "KitCore/Flow/GameFlow.h"
 #include "UI/UIStack.h"
 #include "Input/ToolShortcuts.h"
 #include "GearDebug/DebugMonitor.h"

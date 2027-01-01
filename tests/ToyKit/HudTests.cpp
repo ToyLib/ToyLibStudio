@@ -4,7 +4,7 @@
 #include "KitUI/HUD/HudJson.h"
 #include "../../ToyKit/src/KitUI/HUD/HudWidgetBinding.h"
 #include "../../Game/ProjectData.h"
-#include "KitStudio/HudDocument.h"
+#include "KitUI/HUD/HudDocument.h"
 #include "KitScene/IScene.h"
 #include <fstream>
 #include <filesystem>

@@ -1,5 +1,5 @@
 #include "../../Game/ProjectData.h"
-#include "KitStudio/AssetReferences.h"
+#include "KitStudio/Asset/AssetReferences.h"
 #include "TestSupport.h"
 #include "AssetDesigner/Document.h"
 #include "AssetBrowser/Library.h"

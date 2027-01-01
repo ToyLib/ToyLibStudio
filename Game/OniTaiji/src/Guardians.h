@@ -1,7 +1,7 @@
 #pragma once
 
 #include <array>
-#include "KitParty/PartyRoster.h"
+#include "KitGameplay/Party/PartyRoster.h"
 #include <string_view>
 
 namespace onitaiji {

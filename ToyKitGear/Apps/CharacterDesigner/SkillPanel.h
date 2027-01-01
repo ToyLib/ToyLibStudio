@@ -1,6 +1,6 @@
 #pragma once
 #include "Project.h"
-#include "KitCore/DefinitionPaths.h"
+#include "KitCore/Project/DefinitionPaths.h"
 #include "ParametersPanel.h"
 #include "KitCharacter/Module/CharacterRegistry.h"
 

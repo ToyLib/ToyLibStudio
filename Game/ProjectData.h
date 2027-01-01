@@ -1,7 +1,7 @@
 #pragma once
 
-#include "KitCore/DefinitionPaths.h"
-#include "KitStudio/DirectorySettingsJson.h"
+#include "KitCore/Project/DefinitionPaths.h"
+#include "KitStudio/Settings/DirectorySettingsJson.h"
 
 
 namespace game_entry {

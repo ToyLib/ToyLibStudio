@@ -1,4 +1,4 @@
-#include "KitCutscene/ShotSequence.h"
+#include "KitScenario/Cutscene/ShotSequence.h"
 #include "../Audio/CombatSound.h"
 #include "VillageScene.h"
 #include "Camera/OrbitCameraComponent.h"

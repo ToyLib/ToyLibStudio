@@ -1,7 +1,7 @@
 #include "RegisterActions.h"
-#include "KitCharacter/Actions/HealAction.h"
+#include "KitCharacter/Actions/Combat/HealAction.h"
 #include "ActionFactories.h"
-#include "KitCharacter/Actions/MeleeAction.h"
+#include "KitCharacter/Actions/Combat/MeleeAction.h"
 
 namespace toy::kit::runtime {
 

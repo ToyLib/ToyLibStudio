@@ -1,9 +1,9 @@
 #pragma once
-#include "KitStudio/HudDocument.h"
+#include "KitUI/HUD/HudDocument.h"
 #include "KitUI/HUD/ActorHud.h"
-#include "KitCore/DefinitionPaths.h"
+#include "KitCore/Project/DefinitionPaths.h"
 
-#include "KitCore/ProjectPaths.h"
+#include "KitCore/Project/ProjectPaths.h"
 #include "../Common/RenderingPreview.h"
 #include "Project.h"
 #include "ToyLib.h"

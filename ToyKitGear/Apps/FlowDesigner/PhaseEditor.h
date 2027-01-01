@@ -4,9 +4,9 @@
 #include "GearUI/BGMFields.h"
 #include "Document.h"
 #include "RenameDialog.h"
-#include "KitCore/DefinitionPaths.h"
+#include "KitCore/Project/DefinitionPaths.h"
 #include "../EventFilterEditor.h"
-#include "KitPhase/PhaseDesc.h"
+#include "KitScenario/Phase/PhaseDesc.h"
 #include "GearUI/Text.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>

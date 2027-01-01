@@ -1,11 +1,11 @@
 #pragma once
 
-#include "KitGameplay/InteractionSpec.h"
+#include "KitGameplay/Interaction/InteractionSpec.h"
 #include "KitGameplay/GameplayEffect.h"
 #include "KitEvent/SceneSlotDesc.h"
 #include "Physics/Knockback.h"
 #include "KitCharacter/Definition/CharacterMarker.h"
-#include "KitLight/LocalLightDesc.h"
+#include "KitWorld/Light/LocalLightDesc.h"
 #include "KitCharacter/Motion/MotionTable.h"
 #include "KitCharacter/Control/PlayerControlDesc.h"
 

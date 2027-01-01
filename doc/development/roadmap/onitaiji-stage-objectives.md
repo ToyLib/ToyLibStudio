@@ -17,10 +17,10 @@
 
 | 所属 | 実装内容 |
 |---|---|
-| ToyKit / KitPhase | [PhaseDesc](../../../ToyKit/include/KitPhase/PhaseDesc.h) に型付きの目標定義と全達成条件を追加。[PhaseController](../../../ToyKit/src/KitPhase/PhaseController.cpp) が進捗を保持し、現在値・必要数・達成済み ID を読み取り専用で提供する。 |
-| ToyKit / KitSpawn・KitScene | [Spawner](../../../ToyKit/include/KitSpawn/Spawner.h) の Once の生成枠と個体ハンドルを使い、出現元別に予定数、生成数、撃破数を集計する。シーンが現在のフェーズに結果を渡す。 |
+| ToyKit / KitScenario/Phase | [PhaseDesc](../../../ToyKit/include/KitScenario/Phase/PhaseDesc.h) に型付きの目標定義と全達成条件を追加。[PhaseController](../../../ToyKit/src/KitScenario/Phase/PhaseController.cpp) が進捗を保持し、現在値・必要数・達成済み ID を読み取り専用で提供する。 |
+| ToyKit / KitGameplay/Spawn・KitScene | [Spawner](../../../ToyKit/include/KitGameplay/Spawn/Spawner.h) の Once の生成枠と個体ハンドルを使い、出現元別に予定数、生成数、撃破数を集計する。シーンが現在のフェーズに結果を渡す。 |
 | ToyKit / KitUI | [HudBindings](../../../ToyKit/include/KitUI/HUD/HudBindings.h) の BindText と ShowTextWhen を使い、現在の目標を表示する。分母・分子の算出は目標の進捗と共有する。 |
-| ToyKitGear | 型付きのフェーズ・配置・HUD データで目標、対象 ID、遷移先を編集し、未解決参照を示す。[PhaseJson](../../../ToyKit/include/KitPhase/PhaseJson.h) など ToyKit 側で読込、検証、保存、再読込を扱う。必要な編集 API が足りなければ ToyKit に追加する。 |
+| ToyKitGear | 型付きのフェーズ・配置・HUD データで目標、対象 ID、遷移先を編集し、未解決参照を示す。[PhaseJson](../../../ToyKit/include/KitScenario/Phase/PhaseJson.h) など ToyKit 側で読込、検証、保存、再読込を扱う。必要な編集 API が足りなければ ToyKit に追加する。 |
 | Game/OniTaiji | 配置、敵の種類・数、目標文、かがり火の炎と煙、鬼門の開閉、開戦会話、救済、再挑戦地点を決める。 |
 | ToyLib | 既存の描画、粒子、当たり判定を利用する。拠点やウェーブの概念は持ち込まない。 |
 

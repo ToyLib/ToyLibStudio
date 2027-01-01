@@ -1,9 +1,9 @@
 #pragma once
 
 #include "Project.h"
-#include "KitCharacter/Actions/DodgeAction.h"
-#include "KitCharacter/Actions/CastPreset.h"
-#include "KitCharacter/Actions/MeleeAction.h"
+#include "KitCharacter/Actions/Combat/DodgeAction.h"
+#include "KitCharacter/Actions/Combat/CastPreset.h"
+#include "KitCharacter/Actions/Combat/MeleeAction.h"
 #include <imgui.h>
 #include "GearUI/Text.h"
 

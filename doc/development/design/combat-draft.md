@@ -11,7 +11,7 @@
   `Humanoid`が自分の`OnCollision()`にConnectして`HandleCollision()`でチーム判定→`TakeDamage()`呼び出し、
   という形で実装。Bunny/Ninja/Skirmisher側は無変更（`Prefab::OnCollision`の双方向衝突登録により自動検知）。
   実機で攻撃時に`[Humanoid] ... took 1 damage`のログ出力を確認済み。
-  変更ファイル: `ToyKit/include/KitPrefab/Prefab.h`, `HumanoidDesc.h`, `Humanoid.h/.cpp`,
+  変更ファイル: `ToyKit/include/KitWorld/Prefab/Prefab.h`, `HumanoidDesc.h`, `Humanoid.h/.cpp`,
   `Game/OniTaiji/Actors/Player.cpp`。
   ダメージ量はまだ固定値(`1`)、`TakeDamage`の中身も検知確認用のprintfのみ。HP等の実際の処理は未着手。
 
@@ -50,7 +50,7 @@
   `ChaseAttackBehavior`をゲーム層(`Game/OniTaiji/Actors/`)に新設する方針にした。
   理由: `ChaseBehavior`はWolf/Shiro等の非戦闘の追跡NPC(RPG側)にも使われる汎用クラスで、
   ここに攻撃ロジックを混ぜると無関係な利用先にも影響するため。`KitStateMachine<TStateEnum>`
-  (`ToyKit/include/KitCore/KitStateMachine.h`)や`MovementUtil`はそのまま部品として使い回す。
+  (`ToyKit/include/KitCore/Application/KitStateMachine.h`)や`MovementUtil`はそのまま部品として使い回す。
 - **「Lockon状態」を別ステートにする案は不要と判明**: `ChaseBehavior`のChaseステートは、
   Idle→Chase遷移の瞬間だけセンサー(`HasSensorHit()`)を見て、以降は距離だけで
   追跡継続/断念を判定する（センサーを再チェックしない）——これ自体が既に

@@ -1,11 +1,11 @@
 #pragma once
 #include "KitCharacter/Definition/CharacterFile.h"
-#include "KitProjectile/ProjectileShots.h"
+#include "KitGameplay/Projectile/ProjectileShots.h"
 #include "KitCharacter/Skills/SkillProjectiles.h"
-#include "KitCharacter/Actions/FireProjectileAction.h"
-#include "KitCharacter/Actions/HealAction.h"
-#include "KitCharacter/Actions/MeleeAction.h"
-#include "KitCore/Audio.h"
+#include "KitCharacter/Actions/Combat/FireProjectileAction.h"
+#include "KitCharacter/Actions/Combat/HealAction.h"
+#include "KitCharacter/Actions/Combat/MeleeAction.h"
+#include "KitCore/Application/Audio.h"
 #include <functional>
 
 namespace toy::kit {

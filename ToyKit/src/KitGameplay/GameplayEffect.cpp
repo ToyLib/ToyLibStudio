@@ -1,6 +1,6 @@
 #include "KitGameplay/GameplayEffect.h"
 #include "KitCharacter/Combat/Health.h"
-#include "KitCharacter/Actions/AttackAction.h"
+#include "KitCharacter/Actions/Combat/AttackAction.h"
 #include <algorithm>
 #include <array>
 #include <limits>

@@ -1,8 +1,8 @@
 #pragma once
 
 #include "Guardians.h"
-#include "KitQuest/Quest.h"
-#include "KitProgress/Progress.h"
+#include "KitGameplay/Quest/Quest.h"
+#include "KitGameplay/Progress/Progress.h"
 #include <set>
 #include <string>
 #include <array>

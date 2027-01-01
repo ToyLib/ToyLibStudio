@@ -1,5 +1,5 @@
-#include "KitCore/FlowJson.h"
-#include "KitCore/FlowProject.h"
+#include "KitCore/Flow/FlowJson.h"
+#include "KitCore/Flow/FlowProject.h"
 #include "../../Game/ProjectData.h"
 #include "TestSupport.h"
 #include "../../Game/StarRelay/Entry.h"
@@ -7,7 +7,7 @@
 #include "Launcher/LauncherWindow.h"
 #include "Launcher/SceneSetup.h"
 #include "Launcher/AssetLaunch.h"
-#include "KitCore/GameApplication.h"
+#include "KitCore/Application/GameApplication.h"
 #include "Asset/AssetManager.h"
 #include <array>
 #include <chrono>

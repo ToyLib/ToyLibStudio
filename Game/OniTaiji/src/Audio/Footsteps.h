@@ -2,7 +2,7 @@
 
 #include "KitCharacter/Character.h"
 #include "KitCharacter/Definition/CharacterDesc.h"
-#include "KitCore/GameApplication.h"
+#include "KitCore/Application/GameApplication.h"
 #include "KitScene/IScene.h"
 #include "GroundAreas.h"
 #include <algorithm>

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "KitCharacter/Character.h"
-#include "KitBehavior/Agent.h"
+#include "KitGameplay/Agent/Agent.h"
 
 namespace toy::kit {
 

@@ -7,11 +7,11 @@
 #include "TestSupport.h"
 #include "TestBody.h"
 #include "../../Game/ProjectData.h"
-#include "KitObject/SceneCaptureJson.h"
-#include "KitObject/SceneCaptureRuntime.h"
+#include "KitWorld/Capture/SceneCaptureJson.h"
+#include "KitWorld/Capture/SceneCaptureRuntime.h"
 #include "KitScene/IScene.h"
 #include "KitScene/SceneDefinitionResolver.h"
-#include "KitCore/GameFlow.h"
+#include "KitCore/Flow/GameFlow.h"
 #include "KitCharacter/CharacterFactory.h"
 #include <fstream>
 #include <filesystem>

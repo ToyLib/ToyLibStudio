@@ -1,9 +1,9 @@
 #pragma once
-#include "KitCutscene/Cutscene.h"
+#include "KitScenario/Cutscene/Cutscene.h"
 #include "KitEvent/StandardEvents.h"
 
 #include "KitScene/IScene.h"
-#include "KitStudio/AssetReferences.h"
+#include "KitStudio/Asset/AssetReferences.h"
 
 namespace onitaiji
 {

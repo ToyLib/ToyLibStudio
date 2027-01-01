@@ -264,7 +264,7 @@
 		7EE8FF072EE1D352002844FB /* ToyKit */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			explicitFileTypes = {
-				include/KitCore/GameFlow.h = sourcecode.cpp.h;
+				include/KitCore/Flow/GameFlow.h = sourcecode.cpp.h;
 			};
 			path = ToyKit;
 			sourceTree = "<group>";

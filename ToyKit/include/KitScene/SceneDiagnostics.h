@@ -1,7 +1,7 @@
 #pragma once
 
-#include "KitCore/DefinitionPaths.h"
-#include "KitScene/SceneLayoutDesc.h"
+#include "KitCore/Project/DefinitionPaths.h"
+#include "KitScene/Layout/SceneLayoutDesc.h"
 #include "KitUI/HUD/HudBindings.h"
 #include <map>
 

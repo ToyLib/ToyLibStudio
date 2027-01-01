@@ -16,8 +16,8 @@ UI を開いている間の入力のルールをまとめる。画像アセッ�
   [MasterTalk.json](../../Game/OniTaiji/KitGear/Scenarios/MasterTalk.json)（選択肢付きメッセージ）/
   [FieldMenu.cpp](../../Game/OniTaiji/src/Field/FieldMenu.cpp)（再訪時のポーズメニュー）/
   [GameApp.cpp](../../Game/OniTaiji/src/GameApp.cpp)（ポーズメニューの有効化）
-- ポーズメニュー: [PauseMenu.h](../../ToyKit/include/KitUI/PauseMenu.h) /
-  [GameFlow.h](../../ToyKit/include/KitCore/GameFlow.h)（ToyKit の標準機能）
+- ポーズメニュー: [PauseMenu.h](../../ToyKit/include/KitUI/Menu/PauseMenu.h) /
+  [GameFlow.h](../../ToyKit/include/KitCore/Flow/GameFlow.h)（ToyKit の標準機能）
 
 ---
 
@@ -346,7 +346,7 @@ HUD から開く場合はパネルの位置と幅を使い、高さは項目数�
 
 ### シーンにメニューを登録する
 
-[MenuDesc.h](../../ToyKit/include/KitUI/MenuDesc.h) の `MenuDesc` に項目を定義し、[IScene](../../ToyKit/include/KitScene/IScene.h) に処理を登録します。ゲーム側で入力やイベントを受けたときに `OpenMenu(id)` を呼びます。以下は `IScene` 派生クラスでの例です。
+[MenuDesc.h](../../ToyKit/include/KitUI/Menu/MenuDesc.h) の `MenuDesc` に項目を定義し、[IScene](../../ToyKit/include/KitScene/IScene.h) に処理を登録します。ゲーム側で入力やイベントを受けたときに `OpenMenu(id)` を呼びます。以下は `IScene` 派生クラスでの例です。
 
 ```cpp
 void DefineUI() override
@@ -382,7 +382,7 @@ void ProcessInput(const toy::InputState& input) override
 - `refreshOnSelect` が true なら開いたまま供給元を再取得し、行 ID を基準に選択を復元して結果を表示します。行が消えた場合は同じ位置か末尾を選びます。false なら閉じてから通知します。[持ち物の例](inventory.md) を参照してください。
 - 登録はシーン単位です。未登録の ID は保存済み定義を検索します。表示中のメニューは再度開けません。`IsMenuOpen(id)` は親も含めて判定し、`CloseMenu(id)` は最前面だけを閉じます。
 
-[MenuDocument](../../ToyKit/include/KitStudio/MenuDocument.h) が編集と競合検出を担当し、[MenuJson](../../ToyKit/include/KitUI/MenuJson.h) が `KitGear/Menus/<ID>.json` を型付きデータに変換します。保存済み HUD、既定の HUD、他のメニューから参照中の定義は削除できません。C++ の文字列や未保存の下書きからの参照は削除検査に含まれません。
+[MenuDocument](../../ToyKit/include/KitUI/Menu/MenuDocument.h) が編集と競合検出を担当し、[MenuJson](../../ToyKit/include/KitUI/Menu/MenuJson.h) が `KitGear/Menus/<ID>.json` を型付きデータに変換します。保存済み HUD、既定の HUD、他のメニューから参照中の定義は削除できません。C++ の文字列や未保存の下書きからの参照は削除検査に含まれません。
 
 ### ポーズの標準プリセット
 

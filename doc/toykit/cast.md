@@ -17,7 +17,7 @@
 
 禍影は最終発射から 0.4 秒後に完了し、通常被弾では中断しない。覚醒後の2技は既存の AttackAction が終了を決め、被弾で中断する。秒数への一律変換はモーション速度変更時に判定がずれるため避ける。
 
-[ProjectileAttack](../../ToyKit/src/KitCharacter/Actions/ProjectileAttackAction.cpp) は初弾までの照準更新、最小距離、対象消失、各弾の遮蔽とクールダウンに独自の規則がある。初版は変更しない。
+[ProjectileAttack](../../ToyKit/src/KitCharacter/Actions/Combat/ProjectileAttackAction.cpp) は初弾までの照準更新、最小距離、対象消失、各弾の遮蔽とクールダウンに独自の規則がある。初版は変更しない。
 
 ## 定義と登録
 

@@ -1,5 +1,5 @@
 #include "KitCharacter/Behavior/StateGraph.h"
-#include "KitCore/DefinitionPaths.h"
+#include "KitCore/Project/DefinitionPaths.h"
 #include "KitEvent/EventDesc.h"
 #include <set>
 #include <stdexcept>

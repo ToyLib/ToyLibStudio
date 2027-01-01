@@ -1,4 +1,4 @@
-# 第2章 KitPrefab
+# 第2章 KitWorld/Prefab
 
 [ToyKit API リファレンス目次](README.md)
 
@@ -21,15 +21,15 @@ Prefab の実体は呼び出し側で所有します。Prefab の破棄時には
 
 ゲーム側は `Character::PlayAttack`、`CancelAttack`、`StartHitStop`、`StartKnockback` を呼びます。内部の [CharacterCombat](../../../ToyKit/src/KitCharacter/Combat/CharacterCombat.cpp) が攻撃判定の有効期間、踏み込みと復帰、停止時間、押し出し量を管理します。HP の増減、被弾通知、ロックオンは引き続き `Character` が取りまとめます。
 
-[Prefab.h](../../../ToyKit/include/KitPrefab/Prefab.h) · [Character.h](../../../ToyKit/include/KitCharacter/Character.h) · [StaticObject.h](../../../ToyKit/include/KitObject/StaticObject.h) · [Projectile.h](../../../ToyKit/include/KitProjectile/Projectile.h) · [StaticObjectPlacement.h](../../../ToyKit/include/KitObject/StaticObjectPlacement.h)
+[Prefab.h](../../../ToyKit/include/KitWorld/Prefab/Prefab.h) · [Character.h](../../../ToyKit/include/KitCharacter/Character.h) · [StaticObject.h](../../../ToyKit/include/KitWorld/Object/StaticObject.h) · [Projectile.h](../../../ToyKit/include/KitGameplay/Projectile/Projectile.h) · [StaticObjectPlacement.h](../../../ToyKit/include/KitWorld/Object/StaticObjectPlacement.h)
 
-構成の詳細は [CharacterCreateInfo.h](../../../ToyKit/include/KitCharacter/CharacterCreateInfo.h)、[StaticObjectDesc.h](../../../ToyKit/include/KitObject/StaticObjectDesc.h)、[ProjectileDesc.h](../../../ToyKit/include/KitProjectile/ProjectileDesc.h) を参照してください。
+構成の詳細は [CharacterCreateInfo.h](../../../ToyKit/include/KitCharacter/CharacterCreateInfo.h)、[StaticObjectDesc.h](../../../ToyKit/include/KitWorld/Object/StaticObjectDesc.h)、[ProjectileDesc.h](../../../ToyKit/include/KitGameplay/Projectile/ProjectileDesc.h) を参照してください。
 
 ## 飛翔体の定義と生成
 
-[ProjectileDesc](../../../ToyKit/include/KitProjectile/ProjectileDesc.h) は Projectile Designer で編集する設定です。`ReadProjectile` と `SaveProjectile` で`ToyKit.Projectile.1` 形式を読み書きします。`KitProjectile/ProjectileResolver.h` の `runtime::ResolveProjectile` は外部 Lua も読み込み、設定とソースを含む `ProjectileAsset` を返します。
+[ProjectileDesc](../../../ToyKit/include/KitGameplay/Projectile/ProjectileDesc.h) は Projectile Designer で編集する設定です。`ReadProjectile` と `SaveProjectile` で`ToyKit.Projectile.1` 形式を読み書きします。`KitGameplay/Projectile/ProjectileResolver.h` の `runtime::ResolveProjectile` は外部 Lua も読み込み、設定とソースを含む `ProjectileAsset` を返します。
 
-Lua と定義をまとめて編集する場合は [ProjectileDocument](../../../ToyKit/include/KitStudio/ProjectileDocument.h) を使います。`Open` で得た値を編集し、`ResolvePreview` で参照先を確認してから `Save` に渡します。別名保存時に同じ Lua を共有するには第 4 引数を `true` にします。
+Lua と定義をまとめて編集する場合は [ProjectileDocument](../../../ToyKit/include/KitGameplay/Projectile/ProjectileDocument.h) を使います。`Open` で得た値を編集し、`ResolvePreview` で参照先を確認してから `Save` に渡します。別名保存時に同じ Lua を共有するには第 4 引数を `true` にします。
 
 | 設定 | 用途 |
 |---|---|
@@ -40,7 +40,7 @@ Lua と定義をまとめて編集する場合は [ProjectileDocument](../../../
 | `impact` | 攻撃弾の判定サイズ、ダメージ、ノックバック継承、残留時間、着弾粒子と表示時間、命中音と音量 |
 | `individualScript` / `groupScript` | `ProjectileScripts` 配下の Lua ファイル名（既定は `KitGear/Scripts/Projectiles`）。単発では `groupScript` を省略 |
 
-`MakeProjectileCreateInfo(app, desc)` は粒子を解決し、溜めと飛行時間の合計を [ProjectileCreateInfo](../../../ToyKit/include/KitProjectile/ProjectileCreateInfo.h) の寿命に設定します。`ProjectileShot::MakeCreateInfo` が射手の陣営、判定とダメージを追加します。射手の本体にはプレイヤー・敵のどちらか一方の陣営が必要です。弾幕では一回の発射でこの生成情報を共有し、個別の Behavior は弾ごとに生成します。
+`MakeProjectileCreateInfo(app, desc)` は粒子を解決し、溜めと飛行時間の合計を [ProjectileCreateInfo](../../../ToyKit/include/KitGameplay/Projectile/ProjectileCreateInfo.h) の寿命に設定します。`ProjectileShot::MakeCreateInfo` が射手の陣営、判定とダメージを追加します。射手の本体にはプレイヤー・敵のどちらか一方の陣営が必要です。弾幕では一回の発射でこの生成情報を共有し、個別の Behavior は弾ごとに生成します。
 
 同じスレッドで同じ Lua ソースから続けて生成した弾は、先の弾が生きている間、コンパイル済みの関数と VM を共有します。各弾のスクリプトは個別に初期化され、`self`、ローカル変数、グローバル変数、乱数の状態は独立します。弾ごとに `MakeProjectileBehavior(asset)` を呼んでください。生成済みの `ProjectileBehavior` をコピーすると同じ個体の状態を参照します。
 
@@ -62,11 +62,11 @@ ball.SetVisible(true);
 
 ## 発動者に追従する演出
 
-[ProjectileEffect](../../../ToyKit/include/KitProjectile/ProjectileEffect.h) は衝突判定を持たない粒子をまとめて再生します。生成時に `ProjectileAsset` と中心座標を渡し、毎フレーム `Update(dt, center)` に発動者の位置を渡します。`IsExpired()` が true になったら所有者が回収します。
+[ProjectileEffect](../../../ToyKit/include/KitGameplay/Projectile/ProjectileEffect.h) は衝突判定を持たない粒子をまとめて再生します。生成時に `ProjectileAsset` と中心座標を渡し、毎フレーム `Update(dt, center)` に発動者の位置を渡します。`IsExpired()` が true になったら所有者が回収します。
 
 `orbit.startHeight` は初期の高さです。グループの C++ Behavior は `ctx.orbit` の `angularDegPerSec` と `verticalPerSec` に書き込めます。Lua では Action 名の後に同じ順で角速度と上下速度を返します。[Heal の例](../../../Game/OniTaiji/KitGear/Scripts/Projectiles/HealSpiral.lua) は離脱せず、寿命まで周回します。
 
-[ProjectileShots](../../../ToyKit/include/KitProjectile/ProjectileShots.h) は個体ごとに弾を所有します。`Spawn(onHit, ...)` で生成し、弾群の更新後に `Update(dt, target)` を一度呼びます。被弾部位への命中だけを通知し、着弾演出の終了後に回収します。射手の退場時に弾の表示と衝突を止める場合は `Deactivate()` を使います。
+[ProjectileShots](../../../ToyKit/include/KitGameplay/Projectile/ProjectileShots.h) は個体ごとに弾を所有します。`Spawn(onHit, ...)` で生成し、弾群の更新後に `Update(dt, target)` を一度呼びます。被弾部位への命中だけを通知し、着弾演出の終了後に回収します。射手の退場時に弾の表示と衝突を止める場合は `Deactivate()` を使います。
 
 ## 飛翔体の命中
 
@@ -78,7 +78,7 @@ ball.SetVisible(true);
 
 ## 飛翔体の直進と追尾
 
-[ProjectileMotion](../../../ToyKit/include/KitProjectile/ProjectileMotion.h) を使う場合は、発射時に一度だけ軌道を設定します。既存の `SetPosition()` で独自の軌道を与える使い方も維持しています。
+[ProjectileMotion](../../../ToyKit/include/KitGameplay/Projectile/ProjectileMotion.h) を使う場合は、発射時に一度だけ軌道を設定します。既存の `SetPosition()` で独自の軌道を与える使い方も維持しています。
 
 ```cpp
 // 生成時。direction は飛ぶ向き、target は最初の ColliderComponent*。
@@ -92,7 +92,7 @@ ball.UpdateMotion(dt, shooter.GetLockedTarget());
 - 直進だけなら `ball.StartMotion(direction, {.speed = 25.f});` と `ball.UpdateMotion(dt);` で使えます。
 - `chargeSec` は発射待ちの秒数で、寿命に含まれます。発射待ちの間は当たり判定を止め、待ち時間が終わった次の更新から移動します。
 - `homingRate` が正なら、発射待ちの間は対象を向き、移動中は徐々に旋回します。初期対象の個体 ID だけを保持し、ロック解除中や別の対象を選んでいる間は直進します。
-- 命中後と寿命切れには移動と当たり判定が止まります。[ProjectileShot](../../../ToyKit/src/KitProjectile/ProjectileShot.cpp) は命中演出と弾の残留時間がともに終わると回収可能になります。
+- 命中後と寿命切れには移動と当たり判定が止まります。[ProjectileShot](../../../ToyKit/src/KitGameplay/Projectile/ProjectileShot.cpp) は命中演出と弾の残留時間がともに終わると回収可能になります。
 
 ## 使用例
 

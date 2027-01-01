@@ -1,7 +1,7 @@
 #pragma once
 
 #include "StoryProgress.h"
-#include "KitItem/Inventory.h"
+#include "KitGameplay/Item/Inventory.h"
 #include <optional>
 
 namespace onitaiji

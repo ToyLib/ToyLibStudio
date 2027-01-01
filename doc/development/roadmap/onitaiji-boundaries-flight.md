@@ -10,7 +10,7 @@
 
 ### 1. 横への滑空でも斜面の速度制限を共有する（ToyKit）
 
-[FollowLeader](../../../ToyKit/src/KitCharacter/Actions/FollowLeaderAction.cpp) と [AdjustDistance](../../../ToyKit/src/KitCharacter/Actions/AdjustDistanceAction.cpp) は [FlightSpeed](../../../ToyKit/src/KitCharacter/Actions/FlightSpeed.h) で進行方向の勾配と昇降速度から水平速度を制限する。一方、[Glide の登録](../../../ToyKit/src/KitCharacter/Actions/RegisterActions.cpp) は [Strafe](../../../ToyKit/src/KitCharacter/Actions/StrafeAction.cpp) のクリップを差し替え、円弧上の移動先まで通常の横移動速度で進む。
+[FollowLeader](../../../ToyKit/src/KitCharacter/Actions/Navigation/FollowLeaderAction.cpp) と [AdjustDistance](../../../ToyKit/src/KitCharacter/Actions/Navigation/AdjustDistanceAction.cpp) は [FlightSpeed](../../../ToyKit/src/KitCharacter/Actions/Movement/FlightSpeed.h) で進行方向の勾配と昇降速度から水平速度を制限する。一方、[Glide の登録](../../../ToyKit/src/KitCharacter/Actions/RegisterActions.cpp) は [Strafe](../../../ToyKit/src/KitCharacter/Actions/Movement/StrafeAction.cpp) のクリップを差し替え、円弧上の移動先まで通常の横移動速度で進む。
 
 地形への進入制限は残っている。懸念は斜面を横切る際に高度補正が追いつかず、[Runtime](../../../ToyKit/src/KitCharacter/CharacterRuntime.cpp) が高度安定まで Lua の判断を止めること。横移動が長引くと戦闘飛行の残り時間が減る。現在の速度と勾配では発生しない可能性もある。
 
@@ -19,7 +19,7 @@
 
 ### 2. 着地後の待ち時間と射撃できない理由を整理する（Game）
 
-[敵版 Lua](../../../ToyKit/Assets/Behaviors/RangedAndMelee.lua) の self.recovery と [AimActions](../../../ToyKit/src/KitCharacter/Actions/AimActions.cpp) の recovery はともに1.5秒。Lua は Battle に入り直すと初期化され、C++ は個体に残る。Lua の判断が止まる間も常駐処理は進むため、観察を終える時刻と技が解禁される時刻がずれ得る。
+[敵版 Lua](../../../ToyKit/Assets/Behaviors/RangedAndMelee.lua) の self.recovery と [AimActions](../../../ToyKit/src/KitCharacter/Actions/Targeting/AimActions.cpp) の recovery はともに1.5秒。Lua は Battle に入り直すと初期化され、C++ は個体に残る。Lua の判断が止まる間も常駐処理は進むため、観察を終える時刻と技が解禁される時刻がずれ得る。
 
 - 時間の管理は既存の個体側 Cooldown に一本化し、Lua は回復中に何をするかだけ決める。技を禁止するだけでは追跡を始めるため、従来のその場での観察も検証する。敵の着地硬直、羽根の再使用待ち、仲間の再離陸前の移動は目的が違うため統合しない。
 - [仲間版 Lua](../../../ToyKit/Assets/Behaviors/RangedAndMelee.lua) は WaitForShot で再使用待ちを区別するが、FeatherVolley の開始失敗は横移動の契機になる。飛行時間不足や対象無効でも横移動を選び得る。射線遮断だけ横移動、時間不足は降下、対象消失は状態遷移を優先する。まず鬼退治内で判定を一か所に集める。全 Action の戻り値変更は保留する。
@@ -40,7 +40,7 @@
 | 物理と地形 | ToyLib の [高度制御](../../../ToyLib/src/Physics/GravityComponent.cpp)、支持面、天井、地形との線分交差。ToyKit の移動・陣営別の衝突属性 | 山岳の登山道、峠での合流位置、飛行中に戦う条件 |
 | 定義と編集 | ToyKit の [FlightDesc の読み書き](../../../ToyKit/src/KitCharacter/Definition/CharacterFile.cpp) と [検証](../../../ToyKit/src/KitCharacter/Definition/CharacterValidation.h)、ToyKitGear の [型付き編集](../../../ToyKitGear/Apps/CharacterDesigner/CharacterDesigner.cpp) | 高度・昇降速度の実値、モデルとモーション割り当て |
 | 仲間 AI | ToyKit の索敵、陣営、再集合、移動、行動の開始・中断 | [飛行追従](../../../ToyKit/Assets/Behaviors/AerialFollow.lua)の離陸距離、滞空時間、歩行への復帰、犬丸の突進、猿吉の棒術 |
-| 攻撃と部位 | ToyLib の形状判定、ToyKit の部位倍率、重複命中防止、[射線](../../../ToyKit/include/KitCharacter/Combat/AttackPath.h)、[弾の所有と回収](../../../ToyKit/include/KitProjectile/ProjectileShots.h) | 羽根が狙う部位、発射位置と時刻、弾数、色、威力、羅刹丸の跳び込み予告と技順 |
+| 攻撃と部位 | ToyLib の形状判定、ToyKit の部位倍率、重複命中防止、[射線](../../../ToyKit/include/KitCharacter/Combat/AttackPath.h)、[弾の所有と回収](../../../ToyKit/include/KitGameplay/Projectile/ProjectileShots.h) | 羽根が狙う部位、発射位置と時刻、弾数、色、威力、羅刹丸の跳び込み予告と技順 |
 | 進行 | ToyKit のシーン、編成の生成、イベント、会話、所持品と HUD | [加入順と地域別編成](../../../Game/OniTaiji/src/Guardians.h)、[ボス個体の監視](../../../Game/OniTaiji/src/Field/FieldScene.cpp)、相打ち時の優先順位、再挑戦の復元条件 |
 
 ## 共通化を待つもの

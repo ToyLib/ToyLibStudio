@@ -3,7 +3,7 @@
 #include "Graphics/Light/PointLightComponent.h"
 #include "KitCharacter/Definition/CharacterCatalog.h"
 #include "KitScene/CastActor.h"
-#include "KitStudio/AssetReferences.h"
+#include "KitStudio/Asset/AssetReferences.h"
 #include "FieldScene.h"
 
 namespace onitaiji {

@@ -1,7 +1,7 @@
 #include "PeachCommands.h"
 #include "FieldScene.h"
-#include "KitCharacter/Actions/AttackAction.h"
-#include "KitMenu/ActionBar.h"
+#include "KitCharacter/Actions/Combat/AttackAction.h"
+#include "KitUI/Menu/ActionBar.h"
 #include "UI/UIStack.h"
 
 namespace onitaiji

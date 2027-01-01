@@ -2,7 +2,7 @@
 
 #include "KitScene/IScene.h"
 #include "StoryProgress.h"
-#include "KitSave/SaveSlot.h"
+#include "KitCore/Save/SaveSlot.h"
 
 namespace onitaiji
 {

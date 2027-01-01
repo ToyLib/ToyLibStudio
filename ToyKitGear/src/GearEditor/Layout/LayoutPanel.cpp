@@ -1,5 +1,5 @@
 #include "GearUI/Theme.h"
-#include "KitCore/ProjectPaths.h"
+#include "KitCore/Project/ProjectPaths.h"
 #include "../SceneViewerSession.h"
 #include "GearUI/Text.h"
 

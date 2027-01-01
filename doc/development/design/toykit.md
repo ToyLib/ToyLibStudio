@@ -17,7 +17,7 @@ ToyKit では、シーンに何を置き、各キャラクターがどう行動�
 
 ## シーンを組み立てる
 
-[GameApplication](../../../ToyKit/include/KitCore/GameApplication.h) の `ConfigureGame` でシーンを登録し、[GameFlow](../../../ToyKit/include/KitCore/GameFlow.h) が開始、遷移、再挑戦、終了を管理する。[IScene](../../../ToyKit/src/KitScene/IScene.cpp) の主な構築手順は次のとおり。
+[GameApplication](../../../ToyKit/include/KitCore/Application/GameApplication.h) の `ConfigureGame` でシーンを登録し、[GameFlow](../../../ToyKit/include/KitCore/Flow/GameFlow.h) が開始、遷移、再挑戦、終了を管理する。[IScene](../../../ToyKit/src/KitScene/IScene.cpp) の主な構築手順は次のとおり。
 
 1. `DefineEnvironment()` で時刻や天候を設定する。
 2. `DefineWorld()` で地形や配置物を用意する。続いて Layout を適用し、キャラクターの生成関数を登録する。
@@ -40,7 +40,7 @@ Prefab は Actor と Component を組み合わせ、移動やモーション再�
 
 ## 行動の判断と実行を分ける
 
-単一の振る舞いは [Agent](../../../ToyKit/include/KitBehavior/Agent.h) に身体と `IBehavior` を組み合わせる。状態ごとに判断を切り替えるキャラクターには [CharacterRuntime](../../../ToyKit/include/KitCharacter/CharacterRuntime.h) を使う。どちらもシーンからは `IAgent` として扱える。
+単一の振る舞いは [Agent](../../../ToyKit/include/KitGameplay/Agent/Agent.h) に身体と `IBehavior` を組み合わせる。状態ごとに判断を切り替えるキャラクターには [CharacterRuntime](../../../ToyKit/include/KitCharacter/CharacterRuntime.h) を使う。どちらもシーンからは `IAgent` として扱える。
 
 - **StateGraph** が状態と遷移を定義する。割り込みから元の状態へ戻る場合は Push と Pop を使う。
 - **Behavior** が入力や対象との距離などから次の行動を選ぶ。C++ の `ctx.Request("ToyKit.FireProjectile")` や Lua の `ctx:request("ToyKit.Idle")` で登録済みの Action を要求する。

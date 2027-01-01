@@ -2,7 +2,7 @@
 
 // Generated from Game/*/Entry.h, Sandbox/*/Entry.h and ToyKitGear/Apps/*/Entry.h.
 #include "Launcher/Launcher.h"
-#include "KitCore/GameApplication.h"
+#include "KitCore/Application/GameApplication.h"
 @includes@
 #include <algorithm>
 #include <array>

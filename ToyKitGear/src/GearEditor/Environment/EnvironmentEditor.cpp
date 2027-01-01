@@ -3,7 +3,7 @@
 #include "GearEditor/Environment/LocalLightEditor.h"
 #include "GearEditor/PreviewGuides.h"
 #include "Environment/EnvironmentSystem.h"
-#include "KitCore/DefinitionPaths.h"
+#include "KitCore/Project/DefinitionPaths.h"
 #include "GearEditor/Environment/EnvironmentEditor.h"
 #include "Engine/Core/Application.h"
 #include "Engine/Core/Actor.h"

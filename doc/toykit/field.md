@@ -333,7 +333,7 @@ mStaticObjects.push_back(toy::kit::MakeStaticObject(GetApp(), {
 
 [Particle Designer](designers/particle.md) で作った演出は、物に付けるときは Object Designer の **Particles**、独立した地点に置くときは **Layout → + Particle**、カメラに追従させるときは **Environment → Particles** で選びます。OniTaiji では焚き火の Fire、水辺の WaterSplash、雪原の Snow がそれぞれの例です。
 
-C++ からは [KitObject](../reference/toykit/06-kit-object.md) の `EffectActorDesc` に `particle` と `light` を指定します。付属光のある粒子に対して `light` を明示すると、指定した1灯が優先されます。
+C++ からは [KitWorld/Object](../reference/toykit/06-kit-object.md) の `EffectActorDesc` に `particle` と `light` を指定します。付属光のある粒子に対して `light` を明示すると、指定した1灯が優先されます。
 
 ```cpp
 const toy::kit::EffectActorDesc flame{

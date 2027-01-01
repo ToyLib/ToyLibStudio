@@ -3,7 +3,7 @@
 #include "Engine/Core/Application.h"
 #include "Physics/PhysWorld.h"
 #include "KitCharacter/Definition/CharacterCatalog.h"
-#include "KitStudio/AssetReferences.h"
+#include "KitStudio/Asset/AssetReferences.h"
 
 namespace onitaiji {
 

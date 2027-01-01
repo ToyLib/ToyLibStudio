@@ -2,9 +2,9 @@
 #include "KitScene/IScene.h"
 #include "KitScene/SceneDiagnostics.h"
 #include "KitScene/SceneDefinitionResolver.h"
-#include "KitCharacter/Actions/AttackAction.h"
+#include "KitCharacter/Actions/Combat/AttackAction.h"
 #include <limits>
-#include "KitCore/GameFlow.h"
+#include "KitCore/Flow/GameFlow.h"
 #include "KitUI/HUD/HudWidgets.h"
 #include "Graphics/Sprite/TextSpriteComponent.h"
 #include "UI/MessageBoxActor.h"
@@ -12,7 +12,7 @@
 #include "UI/UIStack.h"
 #include "Asset/AssetManager.h"
 #include "Graphics/Sprite/NineSliceSpriteComponent.h"
-#include "KitObject/SceneCaptureRuntime.h"
+#include "KitWorld/Capture/SceneCaptureRuntime.h"
 #include "Engine/Core/ActorManager.h"
 #include <algorithm>
 

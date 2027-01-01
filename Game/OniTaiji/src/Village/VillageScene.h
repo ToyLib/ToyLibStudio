@@ -1,10 +1,10 @@
 #pragma once
 
 #include "../Field/FieldScene.h"
-#include "KitParty/PartyDeployment.h"
-#include "KitEncounter/EnemyWave.h"
+#include "KitGameplay/Party/PartyDeployment.h"
+#include "KitGameplay/Encounter/EnemyWave.h"
 #include "KitGameplay/Cooldown.h"
-#include "KitCutscene/ShotSequence.h"
+#include "KitScenario/Cutscene/ShotSequence.h"
 #include <array>
 
 namespace onitaiji

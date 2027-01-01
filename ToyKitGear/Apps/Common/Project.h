@@ -1,7 +1,7 @@
 #pragma once
 
 #include "../../../Game/ProjectData.h"
-#include "KitStudio/EventCatalog.h"
+#include "KitEvent/EventCatalog.h"
 #include "Utils/Log.h"
 #include <map>
 #include <memory>

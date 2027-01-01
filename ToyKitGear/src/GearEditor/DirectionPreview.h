@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Camera/CameraTransition.h"
-#include "KitCutscene/ShotSequence.h"
+#include "KitScenario/Cutscene/ShotSequence.h"
 #include "Render/IRenderer.h"
 #include "Utils/Easing.h"
 #include <optional>

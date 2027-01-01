@@ -11,7 +11,7 @@
 | シーンごとの配置データ | [Layout](../../toykit/layout.md) に地形や配置物、スポナーを保存できる。C++ で配置を組み立てる作品もある。 |
 | 環境設定と UI | [SceneStage](../../toykit/architecture.md) と [HUD](../../reference/toykit/08-kit-hud.md) を使える。作品独自の表示や初期化はシーンに残る。 |
 | 行動の共通化と Lua | [標準 Behavior](../../toykit/behavior-library.md) を利用できる。キャラクターのスクリプト再読み込みは [CharacterRuntime](../../../ToyKit/include/KitCharacter/CharacterRuntime.h) にある。 |
-| 飛翔体と一時演出 | [KitProjectile](../../reference/toykit/02-kit-prefab.md) が単発、弾幕、衝突判定のない演出を扱う。期限切れの個体の回収は所有者が行う。 |
+| 飛翔体と一時演出 | [KitGameplay/Projectile](../../reference/toykit/02-kit-prefab.md) が単発、弾幕、衝突判定のない演出を扱う。期限切れの個体の回収は所有者が行う。 |
 
 ## 次に検討すること
 

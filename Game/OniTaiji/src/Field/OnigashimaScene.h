@@ -1,8 +1,8 @@
 #pragma once
 
 #include "FieldScene.h"
-#include "KitCutscene/ShotSequence.h"
-#include "KitEncounter/EnemyWave.h"
+#include "KitScenario/Cutscene/ShotSequence.h"
+#include "KitGameplay/Encounter/EnemyWave.h"
 
 namespace onitaiji {
 

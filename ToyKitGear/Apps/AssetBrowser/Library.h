@@ -1,6 +1,6 @@
 #pragma once
-#include "KitStudio/AssetCatalog.h"
-#include "KitStudio/AssetOperations.h"
+#include "KitStudio/Asset/AssetCatalog.h"
+#include "KitStudio/Asset/AssetOperations.h"
 #include "Common/Project.h"
 
 namespace studio::assets {

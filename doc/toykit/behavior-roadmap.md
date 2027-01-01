@@ -102,9 +102,9 @@ Scene
                  └─ Dead     → ToyKit.Inactive
 ```
 
-- [Agent](../../ToyKit/include/KitBehavior/Agent.h) は Body と AgentStates を所有する。状態を変えても Body、カメラ、HP はそのまま。シーンは PlayerCombat の弱参照と本体から HP・MP・待ち時間を読み、HUD に渡す。
-- `AgentStates` は「いつ、どこへ遷移するか」を判定する。内部の [KitStateMachine](../../ToyKit/include/KitCore/KitStateMachine.h) は遷移の確定、時計、コールバックの実行を担当する。単一行動の v9 は論理上 Default 一つで、外側の Machine を作らない。
-- [IBehavior](../../ToyKit/include/KitBehavior/IBehavior.h) は「その状態で何をするか」を表す。C++ と Lua は同じ入退場の規約に従う。各状態が自分のインスタンスを持ち、同じ Lua ファイルを使っても `self` は別。通常の再入場では前の値が残る。再読み込みでは作り直す。
+- [Agent](../../ToyKit/include/KitGameplay/Agent/Agent.h) は Body と AgentStates を所有する。状態を変えても Body、カメラ、HP はそのまま。シーンは PlayerCombat の弱参照と本体から HP・MP・待ち時間を読み、HUD に渡す。
+- `AgentStates` は「いつ、どこへ遷移するか」を判定する。内部の [KitStateMachine](../../ToyKit/include/KitCore/Application/KitStateMachine.h) は遷移の確定、時計、コールバックの実行を担当する。単一行動の v9 は論理上 Default 一つで、外側の Machine を作らない。
+- [IBehavior](../../ToyKit/include/KitGameplay/Agent/IBehavior.h) は「その状態で何をするか」を表す。C++ と Lua は同じ入退場の規約に従う。各状態が自分のインスタンスを持ち、同じ Lua ファイルを使っても `self` は別。通常の再入場では前の値が残る。再読み込みでは作り直す。
 - [標準 Behavior](../../ToyKit/src/KitCharacter/Behavior/PresetBehaviors.cpp) は State ごとに追跡や警戒の進行状況を保持する。
 - Momotaro の Dialogue と Dead は入力を受け付けない状態。会話の進行はシーン、死亡モーションと詠唱取消は PlayerCombat が担当する。状態の数だけ戦闘処理を作る必要はない。
 
@@ -205,8 +205,8 @@ Phase 8.7 の確認範囲は CMake・Xcode、CTest 31 件、OpenGL・Vulkan の 
 ### 現状の分岐
 
 - [Player](../../Game/OniTaiji/src/Momotaro.cpp) は C++ / Lua の入力を 旧 `HandlePlayerInput` で扱い、移動などを実行しつつ技名を返す。PlayerCombat::Attack がロックオン、技の準備、詠唱の記録、PlayAttack、演出通知を担当する。
-- [戦闘 Action](../../ToyKit/src/KitCharacter/Actions/MeleeAction.cpp) が近接攻撃を開始する。
-- [移動 Action](../../ToyKit/src/KitCharacter/Actions/MoveAction.cpp) は Behavior の指示で移動と旋回を行う。
+- [戦闘 Action](../../ToyKit/src/KitCharacter/Actions/Combat/MeleeAction.cpp) が近接攻撃を開始する。
+- [移動 Action](../../ToyKit/src/KitCharacter/Actions/Movement/MoveAction.cpp) は Behavior の指示で移動と旋回を行う。
 
 ### 目標のクラス構成
 

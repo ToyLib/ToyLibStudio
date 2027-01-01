@@ -1,4 +1,4 @@
-#include "KitSpawn/SpawnDifficultyDesc.h"
+#include "KitGameplay/Spawn/SpawnDifficultyDesc.h"
 #include "Audio/SoundComponent.h"
 #include "Engine/Core/ActorManager.h"
 #include <span>
@@ -12,7 +12,7 @@
 #include "KitCharacter/Behavior/PatrolRoute.h"
 #include "KitScene/SceneCharacters.h"
 #include "KitScene/IScene.h"
-#include "PlaceRegistered.h"
+#include "Layout/PlaceRegistered.h"
 #include "Asset/AssetManager.h"
 
 namespace toy::kit {

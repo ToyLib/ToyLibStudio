@@ -80,7 +80,7 @@ Phase 1〜6 を実装。飛行設定は CharacterDesc の flight と motions.cus
 
 ## Phase 4　敵版の弾と固有技の登録
 
-[ProjectileAttack](../../../ToyKit/src/KitCharacter/Actions/ProjectileAttackAction.cpp) の既存アクション `ToyKit.ProjectileAttack` を `Hisui + Enemy` と `HisuiCompanion + Companion` の組だけに許可する。両者は同じモデルの FeatherVolley を使う。現在の設定は[翡翠のキャラクター定義](../../../Game/OniTaiji/KitGear/Characters/Hisui.json)を参照。
+[ProjectileAttack](../../../ToyKit/src/KitCharacter/Actions/Combat/ProjectileAttackAction.cpp) の既存アクション `ToyKit.ProjectileAttack` を `Hisui + Enemy` と `HisuiCompanion + Companion` の組だけに許可する。両者は同じモデルの FeatherVolley を使う。現在の設定は[翡翠のキャラクター定義](../../../Game/OniTaiji/KitGear/Characters/Hisui.json)を参照。
 
 敵専用の `Projectiles/HisuiBossFeather.json` と `Particles/HisuiBossFeather.json` を用意する。雪と重なっても見える濃い紫を候補とし、味方の青緑の [Feather](../../../Game/OniTaiji/KitGear/Projectiles/Feather.json) は変更しない。既存の ToyKit の型付き定義と読み込み・検証・保存 API を使い、敵味方の差は鬼退治側の設定で選ぶ。
 
@@ -88,7 +88,7 @@ Phase 1〜6 を実装。飛行設定は CharacterDesc の flight と motions.cus
 
 ### 空中射撃と回避の成立
 
-[ProjectileShot](../../../ToyKit/src/KitProjectile/ProjectileShot.cpp) の射手陣営、[ProjectileShots](../../../ToyKit/include/KitProjectile/ProjectileShots.h) の所有・更新、[ClearAttackPath](../../../ToyKit/include/KitCharacter/Combat/AttackPath.h) の射線を再利用する。敵は滞空が成立してから撃つ。発射点には Actor の現在位置に翼の相対オフセットだけを加える。初弾で高低差を含む3次元方向を保存し、射撃中は水平移動を止める。
+[ProjectileShot](../../../ToyKit/src/KitGameplay/Projectile/ProjectileShot.cpp) の射手陣営、[ProjectileShots](../../../ToyKit/include/KitGameplay/Projectile/ProjectileShots.h) の所有・更新、[ClearAttackPath](../../../ToyKit/include/KitCharacter/Combat/AttackPath.h) の射線を再利用する。敵は滞空が成立してから撃つ。発射点には Actor の現在位置に翼の相対オフセットだけを加える。初弾で高低差を含む3次元方向を保存し、射撃中は水平移動を止める。
 
 - 敵版だけ初弾で方向を保存し、後続は同方向に放つ。各発で射手・対象の生存、対象の判定、発射位置から固定方向への遮蔽を再確認する。対象消失や遮蔽時は未発射分を中止する。味方版は従来どおり各発で狙い直す。
 - 射撃には翼の近接判定を出さない。発射済みの弾は通常の技終了後も更新し、射手死亡・退場時には判定と描画を停止する。再使用待ちは個体ごとの Cooldown で管理し、Battle 再入場で短縮しない。

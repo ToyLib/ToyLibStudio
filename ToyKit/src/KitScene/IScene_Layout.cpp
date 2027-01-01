@@ -3,12 +3,12 @@
 #include "Graphics/Mesh/MeshComponent.h"
 #include "KitScene/SceneDefinitionResolver.h"
 #include "Utils/Log.h"
-#include "PlaceRegistered.h"
-#include "SceneLayoutValidation.h"
+#include "Layout/PlaceRegistered.h"
+#include "Layout/SceneLayoutValidation.h"
 #include <stdexcept>
 #include <set>
 #include "Asset/AssetManager.h"
-#include "KitPrefab/Prefab.h"
+#include "KitWorld/Prefab/Prefab.h"
 #include "Physics/PhysWorld.h"
 #include "Physics/ColliderComponent.h"
 #include "Physics/BoundingVolumeComponent.h"

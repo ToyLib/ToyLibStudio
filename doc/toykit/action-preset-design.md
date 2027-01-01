@@ -90,7 +90,7 @@ local result, handle = ctx:request("OniTaiji.TripleThrust")
 |---|---|
 | [LuaStateBehavior](../../ToyKit/src/KitCharacter/Behavior/LuaStateBehavior.cpp)、LuaAssist、RuntimePreview | PlayMotion、SetLight の文字列比較を廃止。引数種別 None / Input / Offset / Motion / Light を解決結果から取得。未定義 ID の拒否と型エラーを区別する |
 | [ActionController](../../ToyKit/src/KitCharacter/Actions/ActionController.cpp) | Jump や FaceTarget の失敗理由はプリセット側から返す。実行中 ID の一致判定は維持 |
-| [AimActions](../../ToyKit/src/KitCharacter/Actions/AimActions.cpp)、[CharacterRuntime](../../ToyKit/src/KitCharacter/CharacterRuntime.cpp) | 照準・空中射撃・追従が参照する相手を依存 ID として解決。標準の組を既定値にし、明示した別名を優先 |
+| [AimActions](../../ToyKit/src/KitCharacter/Actions/Targeting/AimActions.cpp)、[CharacterRuntime](../../ToyKit/src/KitCharacter/CharacterRuntime.cpp) | 照準・空中射撃・追従が参照する相手を依存 ID として解決。標準の組を既定値にし、明示した別名を優先 |
 | [CharacterRegistry](../../ToyKit/src/KitCharacter/Module/CharacterRegistry.cpp)、CharacterAPIExporter | ToyKit. 接頭辞から実行可否を推定せず、提供元・実行方式・リンク状態を公開。プリセット一覧と個体が要求できる ID を分ける |
 
 **共有状態の単位**　個体間では共有しない。実行タイマーはハンドルごと。現行の MP プールと再使用待ちは個体内の資源単位を維持する。照準から着地までの状態は個体内の射撃グループ単位にする。複数の射撃技を許す段階では各補助 Action がどの発射 ID と組になるかを指定し、曖昧な結合を拒否する。

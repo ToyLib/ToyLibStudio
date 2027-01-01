@@ -1,8 +1,8 @@
 #pragma once
 
-#include "KitCore/ProjectPaths.h"
+#include "KitCore/Project/ProjectPaths.h"
 #include "GearEditor/EditorPanel.h"
-#include "KitCore/DefinitionPaths.h"
+#include "KitCore/Project/DefinitionPaths.h"
 #include "GearEditor/SceneViewer.h"
 #include "Layout/LayoutPreview.h"
 #include "Layout/LayoutOverview.h"

@@ -1,10 +1,10 @@
-#include "KitPhase/PhaseJson.h"
+#include "KitScenario/Phase/PhaseJson.h"
 #include "GearUI/Theme.h"
 #include "GearEditor/SceneSelector.h"
 #include "GearEditor/SceneViewer.h"
 #include "Input/ToolShortcuts.h"
-#include "KitCore/GameFlow.h"
-#include "KitCore/DefinitionPaths.h"
+#include "KitCore/Flow/GameFlow.h"
+#include "KitCore/Project/DefinitionPaths.h"
 #include "Engine/Core/Application.h"
 #include "Utils/Log.h"
 #include <imgui.h>

@@ -1,6 +1,6 @@
 # 10. Desc と作品の既定値
 
-Desc はシーンやキャラクターを作る前に、配置や見た目、振る舞いの設定をまとめる C++ の値型です。作品内で共通に使う初期値を [ProjectDefaults](../../../ToyKit/include/KitCore/ProjectDefaults.h) にまとめられます。C++ で直接作る場合も、JSON から読み込む場合も、個別の設定は同じ型のメンバーに書きます。
+Desc はシーンやキャラクターを作る前に、配置や見た目、振る舞いの設定をまとめる C++ の値型です。作品内で共通に使う初期値を [ProjectDefaults](../../../ToyKit/include/KitCore/Project/ProjectDefaults.h) にまとめられます。C++ で直接作る場合も、JSON から読み込む場合も、個別の設定は同じ型のメンバーに書きます。
 
 ## 初期化と適用順
 
@@ -27,7 +27,7 @@ void DefineEnvironment() override
 }
 ```
 
-[StarRelay の RunScene](../../../Game/StarRelay/Scenes/RunScene.cpp) は各 Desc を値渡しで受け取り、主人公と師匠の設定を別々に変更します。`GameFlow` 単体では Kit 標準値を使います。作品の設定を使う場合は [ProjectDefaultsJson.h](../../../ToyKit/include/KitCore/ProjectDefaultsJson.h) をインクルードし、`GameFlow flow(&app, LoadProjectDefaults(paths));` のように渡します。単独のシーンプレビューでは `IScene::Init` で読み込みます。作品アプリの `ConfigureDefaults` が呼ばれるのは `GameApplication` 経由の起動時です。
+[StarRelay の RunScene](../../../Game/StarRelay/Scenes/RunScene.cpp) は各 Desc を値渡しで受け取り、主人公と師匠の設定を別々に変更します。`GameFlow` 単体では Kit 標準値を使います。作品の設定を使う場合は [ProjectDefaultsJson.h](../../../ToyKit/include/KitCore/Project/ProjectDefaultsJson.h) をインクルードし、`GameFlow flow(&app, LoadProjectDefaults(paths));` のように渡します。単独のシーンプレビューでは `IScene::Init` で読み込みます。作品アプリの `ConfigureDefaults` が呼ばれるのは `GameApplication` 経由の起動時です。
 
 作品の既定値は明示的にコピーした箇所にだけ適用されます。通常の `CharacterDesc{}` や個別ファイルの読み込み、ほかの作品には影響しません。配列はコピー後に追加するか置き換えるかを作品が決めます。星や HUD の枠を追加する場合は、共通設定と ID が重複しないようにします。
 
@@ -46,9 +46,9 @@ void DefineEnvironment() override
 | JSON キー | C++ の型 | 主な項目と省略時の扱い |
 |---|---|---|
 | `character` | [CharacterDesc](../../../ToyKit/include/KitCharacter/Definition/CharacterDesc.h) | `body` は当たり判定、`vision` は視界、`appearance` は外見、`motions` はクリップ番号。視野角は 60 度、距離は 15。既定値では ID とモデルを空にできます。バージョンを明記する場合は 13 です。 |
-| `environment` | [EnvironmentDesc](../../../ToyKit/include/KitScene/EnvironmentDesc.h) | `time`、`weather`、`sky`、`space`、`lighting`、`fog`、`particles`。正午から開始し、空は Weather。照明の自動制御を省略すると空の種類から決まります。 |
-| `layout` | [SceneLayoutDesc](../../../ToyKit/include/KitScene/SceneLayoutDesc.h) | `ground` は C++ の `grounds`、`staticObjects` は [基本図形を含む配置物](06-kit-object.md)、`markers` は地点、`player` と `npcs` は配置。地形・配置の回転は四元数 `[x,y,z,w]`。地形の `scale` は均一倍率、`axisScale` は軸別倍率です。 |
-| `audio` | [SceneAudioDesc](../../../ToyKit/include/KitScene/SceneAudioDesc.h) | `mode` は Continue、Stop、Play。既定は Continue、音量 1、フェードイン 0 秒。Play では `file` に曲を指定します。 |
+| `environment` | [EnvironmentDesc](../../../ToyKit/include/KitScene/Environment/EnvironmentDesc.h) | `time`、`weather`、`sky`、`space`、`lighting`、`fog`、`particles`。正午から開始し、空は Weather。照明の自動制御を省略すると空の種類から決まります。 |
+| `layout` | [SceneLayoutDesc](../../../ToyKit/include/KitScene/Layout/SceneLayoutDesc.h) | `ground` は C++ の `grounds`、`staticObjects` は [基本図形を含む配置物](06-kit-object.md)、`markers` は地点、`player` と `npcs` は配置。地形・配置の回転は四元数 `[x,y,z,w]`。地形の `scale` は均一倍率、`axisScale` は軸別倍率です。 |
+| `audio` | [SceneAudioDesc](../../../ToyKit/include/KitScene/Audio/SceneAudioDesc.h) | `mode` は Continue、Stop、Play。既定は Continue、音量 1、フェードイン 0 秒。Play では `file` に曲を指定します。 |
 | `hud` | [HudLayoutDesc](../../../ToyKit/include/KitUI/HUD/HudLayoutDesc.h) | `id` と `slots` は既定値では空にできます。バージョンは 1。枠を追加する場合は [HUD の定義](08-kit-hud.md) に従い、ID、種類、配置を指定します。 |
 
 `layout.ground` の各要素は `GroundDesc` に対応します。`planeSize` を指定した平面では、`cameraFloor` で追従カメラの高さ制限を設定できます。省略すると `ResolveCameraFloor()` は `ocean` の値を使います。[平面と海の設定例](../../toykit/field.md#ground) も参照してください。
@@ -75,7 +75,7 @@ void DefineEnvironment() override
 
 | 設定先 | 配列の要素 | 位置と照射先の基準 |
 |---|---|---|
-| `environment.lighting.localLights` | [LocalLightDesc](../../../ToyKit/include/KitLight/LocalLightDesc.h) | ワールド座標 |
+| `environment.lighting.localLights` | [LocalLightDesc](../../../ToyKit/include/KitWorld/Light/LocalLightDesc.h) | ワールド座標 |
 | `character.appearance.lights` | [CharacterLightDesc](../../../ToyKit/include/KitCharacter/Definition/CharacterDesc.h) | `bone` が空または省略なら Actor、指定時はそのボーンのローカル座標 |
 
 次の JSON は地面の原点を真上から照らし、キャラクターの剣には消灯状態の点光源を取り付けます。`ParseProjectDefaults` にそのまま渡せます。

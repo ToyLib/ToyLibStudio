@@ -27,7 +27,7 @@ Flow Designer の遷移に一意な `objective` を付けると、同じフェ�
 
 ## C++ と JSON の対応
 
-[PhaseDesc.h](../../ToyKit/include/KitPhase/PhaseDesc.h) に定義と状態名、[PhaseController.h](../../ToyKit/include/KitPhase/PhaseController.h) に実行時の API があります。通常は [IScene::SetPhases](cpp-scene-api.md) で定義を渡します。
+[PhaseDesc.h](../../ToyKit/include/KitScenario/Phase/PhaseDesc.h) に定義と状態名、[PhaseController.h](../../ToyKit/include/KitScenario/Phase/PhaseController.h) に実行時の API があります。通常は [IScene::SetPhases](cpp-scene-api.md) で定義を渡します。
 
 | Phases.json | C++ |
 |---|---|

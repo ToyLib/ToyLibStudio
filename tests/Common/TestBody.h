@@ -1,7 +1,7 @@
 #pragma once
 
 #include "ToyLib.h"
-#include "KitPrefab/Prefab.h"
+#include "KitWorld/Prefab/Prefab.h"
 #include "Physics/BoundingVolumeComponent.h"
 #include "Physics/SensorComponent.h"
 

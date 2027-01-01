@@ -1,5 +1,5 @@
-#include "KitProjectile/ProjectileBehavior.h"
-#include "KitProjectile/ProjectileDesc.h"
+#include "KitGameplay/Projectile/ProjectileBehavior.h"
+#include "KitGameplay/Projectile/ProjectileDesc.h"
 #include "KitScript/LuaEngine.h"
 #include <algorithm>
 #include <chrono>

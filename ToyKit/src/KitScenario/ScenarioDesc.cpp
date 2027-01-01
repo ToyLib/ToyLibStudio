@@ -1,5 +1,5 @@
 #include "KitScenario/ScenarioDesc.h"
-#include "KitCore/DefinitionPaths.h"
+#include "KitCore/Project/DefinitionPaths.h"
 #include "KitEvent/EventBus.h"
 #include <cmath>
 #include <stdexcept>

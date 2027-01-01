@@ -13,7 +13,7 @@ ToyKitでの「ゲームを作る」流れの全体像をまとめる。個々�
 KitGear の JSON を使う作品は [Entry.h の ProjectMount](../setup/launcher.md#作品ごとの開発機能) を宣言し、`GameApplication("Example", "Example Game", ProjectMount)` と指定する。Gear の有無とマウントの指定は独立している。
 
 ```cpp
-#include "KitCore/GameApplication.h"
+#include "KitCore/Application/GameApplication.h"
 
 class RunScene : public toy::kit::IScene
 {
@@ -58,7 +58,7 @@ private:
 3. `SpawnCharacters()` でプレイヤーを生成し、`SetPlayer(std::move(player))` で Agent を渡します。続いて ToyKit が Layout の NPC、仲間、敵のスポナーを順に配置します。
 4. `DefineUI()` で UI を生成します。
 
-[SceneStage](../../ToyKit/include/KitScene/SceneStage.h) は `Layout.json` の地形・海・移動範囲・背景画像を管理します。`GetStage()` で取得できます。地形は配置物の接地処理より先に登録し、退出時には `UnloadScene()` の後で解除します。Actor の破棄は `IScene` がまとめて行います。画面効果は同じファイルから `ScenePostEffect` に読み込みます。
+[SceneStage](../../ToyKit/include/KitScene/Stage/SceneStage.h) は `Layout.json` の地形・海・移動範囲・背景画像を管理します。`GetStage()` で取得できます。地形は配置物の接地処理より先に登録し、退出時には `UnloadScene()` の後で解除します。Actor の破棄は `IScene` がまとめて行います。画面効果は同じファイルから `ScenePostEffect` に読み込みます。
 
 [SceneCharacters](../../ToyKit/src/KitScene/SceneCharacters.cpp) が所有する Agent は、プレイヤー、ゲーム側の `Update()`、NPC、仲間、敵の順で更新します。退出時は NPC・仲間・敵を先に破棄し、プレイヤーを破棄してから `UnloadScene()` を呼びます。ゲームが所有を続ける場合は `SetCharacterPlayer(player->GetBody())` で参照だけを渡します。
 
@@ -81,7 +81,7 @@ StateGraph を使う場合、C++ や [Lua の Behavior](lua-behavior.md) が状�
 | `RequestChange("登録 ID")`、`RequestChange(std::make_unique<NextScene>())` | C++ のコード |
 | `EmitSignal("イベント名")` | 遷移表。現在の Scene の登録 ID と イベント名から行き先を選びます |
 
-[Game Flow Designer](designers/flow.md) では [FlowDocument](../../ToyKit/include/KitCore/FlowDefinition.h) を編集し、ノード座標も含めて `KitGear/GameFlow.json` に保存します。実行用の `FlowDefinition` には開始シーンと遷移表だけを渡します。`game_entry::ProjectData::Mount` を使う作品にこのファイルがあると起動時に読み込み、`ConfigureGame` の戻り値より、ファイルに指定した開始 Scene を優先します。コードだけで組み立てる場合は `flow.StartFlow()` に渡せます。`EmitSignal()` はイベントをキューに追加します。遷移条件は配送時に評価されます。実例は [OniTaiji のフロー定義](../../Game/OniTaiji/KitGear/GameFlow.json) を参照してください。
+[Game Flow Designer](designers/flow.md) では [FlowDocument](../../ToyKit/include/KitCore/Flow/FlowDefinition.h) を編集し、ノード座標も含めて `KitGear/GameFlow.json` に保存します。実行用の `FlowDefinition` には開始シーンと遷移表だけを渡します。`game_entry::ProjectData::Mount` を使う作品にこのファイルがあると起動時に読み込み、`ConfigureGame` の戻り値より、ファイルに指定した開始 Scene を優先します。コードだけで組み立てる場合は `flow.StartFlow()` に渡せます。`EmitSignal()` はイベントをキューに追加します。遷移条件は配送時に評価されます。実例は [OniTaiji のフロー定義](../../Game/OniTaiji/KitGear/GameFlow.json) を参照してください。
 
 ---
 

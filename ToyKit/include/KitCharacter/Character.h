@@ -1,8 +1,8 @@
 #pragma once
 
-#include "KitPrefab/Prefab.h"
+#include "KitWorld/Prefab/Prefab.h"
 #include "KitGameplay/Cooldown.h"
-#include "KitCharacter/Actions/GuardAction.h"
+#include "KitCharacter/Actions/Combat/GuardAction.h"
 #include <memory>
 #include "KitCharacter/Combat/CharacterCombat.h"
 #include "KitCharacter/Combat/LockOnController.h"

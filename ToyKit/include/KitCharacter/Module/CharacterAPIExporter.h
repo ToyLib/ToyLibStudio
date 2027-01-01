@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitCore/DefinitionPaths.h"
+#include "KitCore/Project/DefinitionPaths.h"
 #include <string>
 
 namespace toy::kit {

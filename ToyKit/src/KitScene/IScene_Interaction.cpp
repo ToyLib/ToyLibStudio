@@ -1,11 +1,11 @@
-#include "KitItem/Inventory.h"
+#include "KitGameplay/Item/Inventory.h"
 #include "Utils/Log.h"
 #include "KitScene/IScene.h"
 #include "KitCharacter/CharacterRuntime.h"
-#include "KitScenario/DialogueController.h"
+#include "KitScenario/Dialogue/DialogueController.h"
 #include "KitUI/HUD/HudWidgets.h"
 #include "Graphics/Sprite/TextSpriteComponent.h"
-#include "KitPrefab/Prefab.h"
+#include "KitWorld/Prefab/Prefab.h"
 
 namespace toy::kit {
 

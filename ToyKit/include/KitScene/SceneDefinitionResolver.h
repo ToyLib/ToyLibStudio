@@ -1,20 +1,20 @@
 #pragma once
 
 #include "KitScene/SceneDefinitions.h"
-#include "KitScene/SceneLayoutDocument.h"
+#include "KitScene/Layout/SceneLayoutDocument.h"
 #include "KitCharacter/Asset/CharacterAsset.h"
 #include "KitCharacter/Definition/CharacterCatalog.h"
-#include "KitScene/SceneAudioDocument.h"
+#include "KitScene/Audio/SceneAudioDocument.h"
 #include "KitScene/SceneDiagnostics.h"
-#include "KitTerrain/TerrainDesc.h"
+#include "KitWorld/Terrain/TerrainDesc.h"
 #include <functional>
 #include <span>
-#include "KitScene/EnvironmentDocument.h"
-#include "KitPhase/PhaseDesc.h"
-#include "KitObject/ObjectAsset.h"
-#include "KitObject/SceneCaptureDesc.h"
-#include "KitParticle/ParticleCatalog.h"
-#include "KitCore/ProjectDefaults.h"
+#include "KitScene/Environment/EnvironmentDocument.h"
+#include "KitScenario/Phase/PhaseDesc.h"
+#include "KitWorld/Object/ObjectAsset.h"
+#include "KitWorld/Capture/SceneCaptureDesc.h"
+#include "KitWorld/Particle/ParticleCatalog.h"
+#include "KitCore/Project/ProjectDefaults.h"
 
 namespace toy::kit {
 

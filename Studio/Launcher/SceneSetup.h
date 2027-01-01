@@ -1,8 +1,8 @@
 #pragma once
 
 #include "GearEditor/SceneViewer.h"
-#include "KitCore/GameApplication.h"
-#include "KitCore/DefinitionPaths.h"
+#include "KitCore/Application/GameApplication.h"
+#include "KitCore/Project/DefinitionPaths.h"
 #include "Utils/Log.h"
 
 namespace toy::launcher {

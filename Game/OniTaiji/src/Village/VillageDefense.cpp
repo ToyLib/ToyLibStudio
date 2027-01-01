@@ -1,4 +1,4 @@
-#include "KitCutscene/ShotSequence.h"
+#include "KitScenario/Cutscene/ShotSequence.h"
 #include "../Field/PeachCommands.h"
 #include "../Audio/EventSound.h"
 #include "VillageScene.h"

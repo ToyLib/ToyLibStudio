@@ -41,7 +41,7 @@ Phase 1〜4 を実装した。CharacterRegistry::inheritFlight は確定した C
 ## Phase 2　仲間の翡翠の戦闘飛行を空中から開始する
 
 - Game 側で仲間の翡翠の Follow → Battle に限定して許可する。索敵による交戦、生存中の有効な標的、上昇中または滞空中、合流不要を条件とする。被弾による遷移は対象外とする。
-- [AimActions](../../../ToyKit/src/KitCharacter/Actions/AimActions.cpp) の FeatherFlight を引き継ぎ時に戦闘用へ切り替える。再離陸せず、この時点から戦闘飛行の4秒を計る。追従が4秒以上でも攻撃できるようにする。発射済みフラグや再使用待ちを遷移で解除しない。
+- [AimActions](../../../ToyKit/src/KitCharacter/Actions/Targeting/AimActions.cpp) の FeatherFlight を引き継ぎ時に戦闘用へ切り替える。再離陸せず、この時点から戦闘飛行の4秒を計る。追従が4秒以上でも攻撃できるようにする。発射済みフラグや再使用待ちを遷移で解除しない。
 - [戦闘 Lua](../../../ToyKit/Assets/Behaviors/RangedAndMelee.lua) の onEnter で引き継ぎを self.air に反映する。高度が安定し、距離6〜10で射線が通れば既存の FeatherVolley を開始する。各発の再照準、発射タイミング、攻撃終了後の着地を共通にする。
 - 距離8の静止標的で、滑空・滞空・上昇のいずれからも降下と再離陸を挟まず、1回の飛行で1セットだけ撃つことを確認する。
 

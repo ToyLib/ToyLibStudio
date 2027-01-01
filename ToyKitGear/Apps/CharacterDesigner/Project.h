@@ -1,10 +1,10 @@
 #pragma once
 
-#include "KitStudio/BehaviorDraft.h"
-#include "KitStudio/BehaviorIndex.h"
+#include "KitCharacter/Behavior/BehaviorDraft.h"
+#include "KitCharacter/Behavior/BehaviorIndex.h"
 
 #include "KitCharacter/Definition/CharacterFile.h"
-#include "KitStudio/BehaviorProject.h"
+#include "KitCharacter/Behavior/BehaviorProject.h"
 #include "Common/Project.h"
 #include "KitCharacter/CharacterRuntime.h"
 

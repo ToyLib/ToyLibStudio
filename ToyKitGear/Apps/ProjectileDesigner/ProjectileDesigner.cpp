@@ -1,5 +1,5 @@
-#include "KitParticle/ParticleJson.h"
-#include "KitCore/DefinitionPaths.h"
+#include "KitWorld/Particle/ParticleJson.h"
+#include "KitCore/Project/DefinitionPaths.h"
 #include "AssetDesigner/Editor.h"
 #include "GearUI/ImGuiSystem.h"
 #include "Editor.h"

@@ -1,8 +1,8 @@
 #pragma once
-#include "KitCore/FlowJson.h"
-#include "KitCore/DefinitionPaths.h"
+#include "KitCore/Flow/FlowJson.h"
+#include "KitCore/Project/DefinitionPaths.h"
 #include "GearUI/Theme.h"
-#include "KitCore/FlowProject.h"
+#include "KitCore/Flow/FlowProject.h"
 #include "KitEvent/EventDocument.h"
 #include "../Common/EventPanel.h"
 #include "SceneFolders.h"

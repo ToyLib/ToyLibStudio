@@ -1,6 +1,6 @@
 // Tools without the Studio launcher use the same Entry.h as GameFactories.h.
 #include "@game@/Entry.h"
-#include "KitCore/GameApplication.h"
+#include "KitCore/Application/GameApplication.h"
 
 namespace {
 // A raw or ToyGen entry is linked, but has no CharacterModule to export.

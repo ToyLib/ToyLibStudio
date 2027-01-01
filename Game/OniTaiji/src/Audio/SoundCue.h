@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitCore/Audio.h"
+#include "KitCore/Application/Audio.h"
 
 namespace onitaiji::sound
 {

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitPrefab/TargetHandle.h"
+#include "KitWorld/Prefab/TargetHandle.h"
 #include "KitEvent/Signal.h"
 #include <functional>
 #include <optional>

@@ -138,7 +138,7 @@ struct MeadowScene final : public toy::kit::IScene
 `Entry.h` に次を追記します。ランチャーとゲームの両方が同じ `ProjectMount` を使い、GearEditor が F9 と F10 を処理します。
 
 ```cpp
-#include "KitCore/GameApplication.h"
+#include "KitCore/Application/GameApplication.h"
 #include "../ProjectData.h"
 
 namespace game_entry::Meadow {

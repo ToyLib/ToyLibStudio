@@ -1,5 +1,5 @@
 #pragma once
-#include "KitCore/DefinitionPaths.h"
+#include "KitCore/Project/DefinitionPaths.h"
 
 #include "KitCharacter/Behavior/StateGraph.h"
 #include <filesystem>

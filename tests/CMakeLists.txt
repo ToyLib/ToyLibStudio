@@ -72,6 +72,8 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME GearTranslationAudit
         COMMAND Python3::Interpreter -B "${CMAKE_CURRENT_SOURCE_DIR}/Gear/translation_audit.py")
     set(manual_dir "${CMAKE_CURRENT_BINARY_DIR}/manual")
+    # Meadow のサンプルから Game/<作品>/Entry.h と同じ相対パスで参照する。
+    configure_file("../Game/ProjectData.h" "${CMAKE_CURRENT_BINARY_DIR}/ProjectData.h" COPYONLY)
     set(manual_docs "${CMAKE_CURRENT_SOURCE_DIR}/../doc")
     set(manual_tools "${CMAKE_CURRENT_SOURCE_DIR}/../tools/Scripts")
     set_property(TARGET LuaActionScan PROPERTY EXCLUDE_FROM_ALL FALSE)

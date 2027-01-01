@@ -7,7 +7,7 @@
 #include "../ToyLua/ToyPreview.h"
 #include "Render/RenderBackendState.h"
 #include "Engine/Core/StartupSettings.h"
-#include "KitCore/ProjectDefinitionResolver.h"
+#include "KitCore/Project/ProjectDefinitionResolver.h"
 
 #include <iostream>
 #include <stdexcept>

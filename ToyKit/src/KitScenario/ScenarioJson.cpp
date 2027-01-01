@@ -1,9 +1,9 @@
 #include "KitScenario/ScenarioDocument.h"
 #include "KitScenario/ScenarioJson.h"
 #include "../KitEvent/EventFilterJson.h"
-#include "KitCore/DefinitionPaths.h"
+#include "KitCore/Project/DefinitionPaths.h"
 #include <cmath>
-#include "../KitStudio/JsonDocument.h"
+#include "../KitStudio/Document/JsonDocument.h"
 #include <algorithm>
 #include <set>
 

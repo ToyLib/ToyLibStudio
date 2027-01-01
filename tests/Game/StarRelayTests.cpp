@@ -1,4 +1,4 @@
-#include "KitCore/ProjectDefaultsJson.h"
+#include "KitCore/Project/ProjectDefaultsJson.h"
 #include "KitCharacter/Asset/CharacterAsset.h"
 #include "KitUI/HUD/HudJson.h"
 #include "../../Game/ProjectData.h"
@@ -7,7 +7,7 @@
 #include "TestSupport.h"
 #include "TestBody.h"
 #include "../../Game/StarRelay/Scenes/SceneChecks.h"
-#include "KitCore/ProjectPaths.h"
+#include "KitCore/Project/ProjectPaths.h"
 #include "KitScene/IScene.h"
 #include "KitCharacter/Definition/CharacterFile.h"
 #include <algorithm>

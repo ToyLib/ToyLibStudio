@@ -58,7 +58,7 @@
 
 ## 配置
 
-[SceneLayoutDesc](../../../ToyKit/include/KitScene/SceneLayoutDesc.h) を DefineWorld から SetLayout に渡す。[SetLayout](../../../ToyKit/src/KitScene/IScene_Layout.cpp) と [ParseSceneLayout](../../../ToyKit/src/KitScene/SceneLayoutDocument.cpp) は、配置を適用する前に [ValidateSceneLayout](../../../ToyKit/src/KitScene/SceneLayoutValidation.cpp) で数値、パス、役割別の制約、ID の重複と参照を検査する。JSON の型、必須キー、指定の有無で決まる制約は読み込み時に検査する。[Gear Layout](../../../ToyKitGear/src/GearEditor/Layout) は LayoutDraft の SceneLayoutDesc を診断と保存に直接渡す。ファイルの競合検出は SceneLayoutDocument が担う。作品固有の検査やアセットの存在確認は従来どおりシーンの診断で行う。
+[SceneLayoutDesc](../../../ToyKit/include/KitScene/Layout/SceneLayoutDesc.h) を DefineWorld から SetLayout に渡す。[SetLayout](../../../ToyKit/src/KitScene/IScene_Layout.cpp) と [ParseSceneLayout](../../../ToyKit/src/KitScene/Layout/SceneLayoutDocument.cpp) は、配置を適用する前に [ValidateSceneLayout](../../../ToyKit/src/KitScene/Layout/SceneLayoutValidation.cpp) で数値、パス、役割別の制約、ID の重複と参照を検査する。JSON の型、必須キー、指定の有無で決まる制約は読み込み時に検査する。[Gear Layout](../../../ToyKitGear/src/GearEditor/Layout) は LayoutDraft の SceneLayoutDesc を診断と保存に直接渡す。ファイルの競合検出は SceneLayoutDocument が担う。作品固有の検査やアセットの存在確認は従来どおりシーンの診断で行う。
 
 | Desc の項目と初期値 | 現行 JSON の表現・省略 | Gear の操作と制約 |
 |---|---|---|
@@ -80,7 +80,7 @@
 
 ## 環境と音声
 
-DefineEnvironment で SetEnvironment と SetAudio を個別に呼ぶ。[EnvironmentDesc](../../../ToyKit/include/KitScene/EnvironmentDesc.h) の値検査は [ValidateEnvironment](../../../ToyKit/src/KitScene/EnvironmentJson.cpp) を共有し、Environment.json は DecodeEnvironment が読む。[SceneAudioDesc](../../../ToyKit/include/KitScene/SceneAudioDesc.h) は SceneAudio::Apply で検証する。音声の保存と再読み込みは SceneEditingSession が担当する。ファイルの必須キーは各デコーダで別に検査する。
+DefineEnvironment で SetEnvironment と SetAudio を個別に呼ぶ。[EnvironmentDesc](../../../ToyKit/include/KitScene/Environment/EnvironmentDesc.h) の値検査は [ValidateEnvironment](../../../ToyKit/src/KitScene/Environment/EnvironmentJson.cpp) を共有し、Environment.json は DecodeEnvironment が読む。[SceneAudioDesc](../../../ToyKit/include/KitScene/Audio/SceneAudioDesc.h) は SceneAudio::Apply で検証する。音声の保存と再読み込みは SceneEditingSession が担当する。ファイルの必須キーは各デコーダで別に検査する。
 
 | Desc の項目と初期値 | 現行 JSON の表現・省略 | [Environment](../../../ToyKitGear/src/GearEditor/Environment)・[AudioPanel](../../../ToyKitGear/src/GearEditor/AudioPanel.cpp) |
 |---|---|---|
@@ -159,7 +159,7 @@ DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/Hud
 
 ## 作品側のステータス管理
 
-- [Character](../../../ToyKit/src/KitCharacter/Character.cpp) は近接、[Projectile](../../../ToyKit/src/KitProjectile/Projectile.cpp)、直接通知のいずれでも命中パラメーターを受信処理に渡す。未登録なら HP の減算は行わない。
+- [Character](../../../ToyKit/src/KitCharacter/Character.cpp) は近接、[Projectile](../../../ToyKit/src/KitGameplay/Projectile/Projectile.cpp)、直接通知のいずれでも命中パラメーターを受信処理に渡す。未登録なら HP の減算は行わない。
 - [OniTaiji の状態規則](../../../ToyKit/include/KitCharacter/Combat/Health.h) が個体の maxHp から hp を初期化し、damage を解釈する。[キャラクター定義](../../../Game/OniTaiji/KitGear/Characters) の最大 HP / 近接攻撃力は Momotaro と Ninja が 100 / 10、Orc が 50 / 15、Bunny、Cactoro、Dino が 30 / 10。Ninja は撃破後も退場しない。Master と Noriko は非戦闘。
 - Designer の外見表示は初期状態、Play と本編は現在の状態を参照する。HP がなければ HP 表示を省く。敵・仲間の healthRatio は C++ ではキーなし、Lua では nil になる。
 - [StarRelay](../../../Game/StarRelay/Scenes/RunScene.cpp) のトゲは残り時間を 3 秒減らす。HP による生死判定は不要。

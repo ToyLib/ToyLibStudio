@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitPrefab/Prefab.h"
+#include "KitWorld/Prefab/Prefab.h"
 #include "Physics/ColliderFlags.h"
 
 namespace toy::kit {

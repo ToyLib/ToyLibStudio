@@ -1,4 +1,4 @@
-#include "KitCutscene/ShotSequence.h"
+#include "KitScenario/Cutscene/ShotSequence.h"
 #include "OnigashimaScene.h"
 #include "PeachCommands.h"
 #include "Camera/CameraManager.h"

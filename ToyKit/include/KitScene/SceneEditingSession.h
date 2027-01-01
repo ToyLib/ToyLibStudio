@@ -1,9 +1,9 @@
 #pragma once
 
-#include "KitScene/EnvironmentDocument.h"
-#include "KitScene/SceneEnvironment.h"
-#include "KitScene/SceneAudioDocument.h"
-#include "KitScene/SceneLayoutDocument.h"
+#include "KitScene/Environment/EnvironmentDocument.h"
+#include "KitScene/Environment/SceneEnvironment.h"
+#include "KitScene/Audio/SceneAudioDocument.h"
+#include "KitScene/Layout/SceneLayoutDocument.h"
 #include <optional>
 
 namespace toy::kit {

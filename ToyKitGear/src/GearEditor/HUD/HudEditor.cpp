@@ -4,7 +4,7 @@
 #include "HudEditor.h"
 #include "KitScene/IScene.h"
 #include "../Common/SceneFileBar.h"
-#include "KitCore/DefinitionPaths.h"
+#include "KitCore/Project/DefinitionPaths.h"
 #include "Engine/Core/Application.h"
 #include "GearUI/EditorUI.h"
 #include <imgui.h>

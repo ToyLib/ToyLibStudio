@@ -80,15 +80,15 @@ body.SetHitReceiver([](toy::kit::Character& target, const toy::IntParameters& hi
 
 ### Action の実装を探す
 
-標準 ID の `ToyKit.` を外し、末尾に `Action.cpp` を付けると [KitCharacter/Actions](../../../ToyKit/src/KitCharacter/Actions) のファイル名になります。例えば `ToyKit.Jump` は [JumpAction.cpp](../../../ToyKit/src/KitCharacter/Actions/JumpAction.cpp) です。プレイヤーと敵の近接攻撃は [MeleeAction.cpp](../../../ToyKit/src/KitCharacter/Actions/MeleeAction.cpp) を共有します。
+標準 ID の `ToyKit.` を外し、末尾に `Action.cpp` を付けると [KitCharacter/Actions](../../../ToyKit/src/KitCharacter/Actions) のファイル名になります。例えば `ToyKit.Jump` は [JumpAction.cpp](../../../ToyKit/src/KitCharacter/Actions/Movement/JumpAction.cpp) です。プレイヤーと敵の近接攻撃は [MeleeAction.cpp](../../../ToyKit/src/KitCharacter/Actions/Combat/MeleeAction.cpp) を共有します。
 
-Gear で追加した技は `actionDefinitions` の `preset` を確認します。弾の型を差し替えられるテンプレート実装は [FireProjectileAction.h](../../../ToyKit/include/KitCharacter/Actions/FireProjectileAction.h) と [HealAction.h](../../../ToyKit/include/KitCharacter/Actions/HealAction.h) にあります。[桃太郎の操作と実装の対応表](../../examples/onitaiji-player.md#入力から-action-を選ぶ) も参照してください。
+Gear で追加した技は `actionDefinitions` の `preset` を確認します。弾の型を差し替えられるテンプレート実装は [FireProjectileAction.h](../../../ToyKit/include/KitCharacter/Actions/Combat/FireProjectileAction.h) と [HealAction.h](../../../ToyKit/include/KitCharacter/Actions/Combat/HealAction.h) にあります。[桃太郎の操作と実装の対応表](../../examples/onitaiji-player.md#入力から-action-を選ぶ) も参照してください。
 
 ## 1. ゲームとCharacter Designerの関係
 
 [BehaviorJson.h](../../../ToyKit/include/KitCharacter/Behavior/BehaviorJson.h) の `ParseBehaviorDeclaration`、`LoadBehaviorDeclaration`、`BehaviorDeclarationJson`、`UpdateBehaviorActions` が行動宣言の JSON を扱います。`CharacterAPIJson` と `BehaviorLuaAnnotations` は登録情報から開発用の一覧を生成します。CharacterAPI ツールは出力先の親にある `Settings.json` のキャラクター保存先を使って、個体別の技も補完候補に含めます。
 
-CharacterDesigner は [BehaviorProject](../../../ToyKit/include/KitStudio/BehaviorProject.h) を通じて行動定義を扱います。`Scan` でグラフを列挙し、`Effective` で個体の差分を適用します。`Save` は Lua と宣言を先に保存し、参照の検証後にグラフとキャラクターを保存します。失敗時は変更を逆順に復元します。保存中に外部で変更されたファイルは残し、復元できなかったパスを報告します。
+CharacterDesigner は [BehaviorProject](../../../ToyKit/include/KitCharacter/Behavior/BehaviorProject.h) を通じて行動定義を扱います。`Scan` でグラフを列挙し、`Effective` で個体の差分を適用します。`Save` は Lua と宣言を先に保存し、参照の検証後にグラフとキャラクターを保存します。失敗時は変更を逆順に復元します。保存中に外部で変更されたファイルは残し、復元できなかったパスを報告します。
 
 Character Designer で保存する v17 の JSON では、外部の行動定義を使う場合に `stateGraph` を指定する。Behavior Designer で編集したグラフは `KitGear/StateGraphs/<ID>.json` に保存される。
 
@@ -174,7 +174,7 @@ RegisterEnemy(c.id, std::move(create));
 
 ### 配置済み NPC に処理を追加する
 
-`CharacterDesc::interaction` は任意の [InteractionSpec](../../../ToyKit/include/KitGameplay/InteractionSpec.h)。`InteractionSpec::Create(InteractionKind::Talk, "話しかける")` で初期状態が無効の会話設定を作る。NPC の案内文、距離、接地条件、基本の有効状態、操作成立時の Signal を保持する。台本と役名は [Scene Slot](07-kit-scenario.md#配置したnpcに話しかける) に設定する。保存と再読み込みは Character の API を使う。
+`CharacterDesc::interaction` は任意の [InteractionSpec](../../../ToyKit/include/KitGameplay/Interaction/InteractionSpec.h)。`InteractionSpec::Create(InteractionKind::Talk, "話しかける")` で初期状態が無効の会話設定を作る。NPC の案内文、距離、接地条件、基本の有効状態、操作成立時の Signal を保持する。台本と役名は [Scene Slot](07-kit-scenario.md#配置したnpcに話しかける) に設定する。保存と再読み込みは Character の API を使う。
 
 `DefineWorld()` または `SpawnCharacters()` で `OnNPCSpawned("Master", [this](toy::kit::Prefab& body) { /* ... */ });` を登録する。自動登録または NPCFactory が返した個体ごとに位置、向き、倍率を適用してから呼ばれる。型ごとに最後の登録が有効。配置をすべて自前で処理する PlacementFactory には適用されない。
 
@@ -294,11 +294,11 @@ return toy::kit::character::MakeEnemyFactory(ResolveCharacterTemplate(std::move(
 local result, handle = ctx:request("ToyKit.Dodge", {x=1, z=0})
 ```
 
-`Character::IsDodging()` は移動中と硬直中に true になります。実行中の ActionInstance を [InspectDodge](../../../ToyKit/include/KitCharacter/Actions/DodgeAction.h) に渡すと、開始位置・予定終点・硬直中か・無敵区間内かを取得できます。回避以外には空の optional を返します。
+`Character::IsDodging()` は移動中と硬直中に true になります。実行中の ActionInstance を [InspectDodge](../../../ToyKit/include/KitCharacter/Actions/Combat/DodgeAction.h) に渡すと、開始位置・予定終点・硬直中か・無敵区間内かを取得できます。回避以外には空の optional を返します。
 
 ## 指定位置への地上移動
 
-Player・NPC・Enemy・Companion で [ToyKit.MoveTo](../../../ToyKit/src/KitCharacter/Actions/MoveToAction.cpp) を使えます。Behavior の requiredActions に要求 ID を加え、接地後に一度だけ要求します。配置直後で接地前の場合は Rejected になるため、接地後に移動ステートに入るか、再試行する条件を Behavior に設けてください。
+Player・NPC・Enemy・Companion で [ToyKit.MoveTo](../../../ToyKit/src/KitCharacter/Actions/Movement/MoveToAction.cpp) を使えます。Behavior の requiredActions に要求 ID を加え、接地後に一度だけ要求します。配置直後で接地前の場合は Rejected になるため、接地後に移動ステートに入るか、再試行する条件を Behavior に設けてください。
 
 ```lua
 local result, handle = ctx:request("ToyKit.MoveTo", {x=2, z=0, speed=2, stopDistance=0.2, timeout=10})
@@ -310,10 +310,10 @@ C++ では `toy::kit::runtime::MoveToRequest` を `BehaviorContext::Request` の
 
 [CharacterDesc](../../../ToyKit/include/KitCharacter/Definition/CharacterDesc.h) に対応する設定を持つ Enemy・Companion でだけ使用できます。Character Designer の **Attributes → Combat actions** で有効にして、投射物を使う場合は ID を選び、PlayMotion で `projectileAttack` のクリップを設定します。Behavior の `requiredActions` に ID を追加し、`ctx:request` で開始したハンドルを追跡します。両方とも Movement と UpperBody を使い、被弾時に中断します。
 
-- [ToyKit.Rush](../../../ToyKit/src/KitCharacter/Actions/RushAction.cpp) は `rush` と近接判定を使います。`speed` は毎秒の移動量、`duration` は制限秒数、`stopDistance` は停止距離です。`minDistance` と `maxDistance` で開始距離を指定し、上限 0 は無制限です。`requireClearPath` は開始時の遮蔽確認、`tracking` は追尾を有効にします。直進時は壁で停止します。最初の命中で判定を閉じ、`knockback` を適用します。`cooldownSec` は突進開始から計ります。[敵の犬丸](../../../Game/OniTaiji/KitGear/Characters/Inumaru.json) と [仲間の犬丸](../../../Game/OniTaiji/KitGear/Characters/InumaruCompanion.json) で設定を比較できます。
-- [ToyKit.ProjectileAttack](../../../ToyKit/src/KitCharacter/Actions/ProjectileAttackAction.cpp) は `projectileAttack.projectile` で指定した投射物を、`motions.projectileAttack` の再生に合わせて発射します。`firstShot` と `interval` はモーション全体を 1 とした初弾時刻と間隔です。`count` は 1〜256 で、最終弾が 1 未満に収まるようにします。`height` は発射位置の高さ、`minDistance` は初弾前の接近中断距離です。`lockDirection` が有効なら初弾の方向を保持し、無効なら毎回狙い直します。各弾の発射前に射線を確認します。`airborne` が有効なら `flight` と目標高度への到達が必要です。`duration` は動作時間の目安です。終了・中断後の `cooldownSec` を省略すると State の `attackCooldownSec` を使います。[敵の翡翠](../../../Game/OniTaiji/KitGear/Characters/Hisui.json) と [仲間の翡翠](../../../Game/OniTaiji/KitGear/Characters/HisuiCompanion.json) が使用例です。
+- [ToyKit.Rush](../../../ToyKit/src/KitCharacter/Actions/Movement/RushAction.cpp) は `rush` と近接判定を使います。`speed` は毎秒の移動量、`duration` は制限秒数、`stopDistance` は停止距離です。`minDistance` と `maxDistance` で開始距離を指定し、上限 0 は無制限です。`requireClearPath` は開始時の遮蔽確認、`tracking` は追尾を有効にします。直進時は壁で停止します。最初の命中で判定を閉じ、`knockback` を適用します。`cooldownSec` は突進開始から計ります。[敵の犬丸](../../../Game/OniTaiji/KitGear/Characters/Inumaru.json) と [仲間の犬丸](../../../Game/OniTaiji/KitGear/Characters/InumaruCompanion.json) で設定を比較できます。
+- [ToyKit.ProjectileAttack](../../../ToyKit/src/KitCharacter/Actions/Combat/ProjectileAttackAction.cpp) は `projectileAttack.projectile` で指定した投射物を、`motions.projectileAttack` の再生に合わせて発射します。`firstShot` と `interval` はモーション全体を 1 とした初弾時刻と間隔です。`count` は 1〜256 で、最終弾が 1 未満に収まるようにします。`height` は発射位置の高さ、`minDistance` は初弾前の接近中断距離です。`lockDirection` が有効なら初弾の方向を保持し、無効なら毎回狙い直します。各弾の発射前に射線を確認します。`airborne` が有効なら `flight` と目標高度への到達が必要です。`duration` は動作時間の目安です。終了・中断後の `cooldownSec` を省略すると State の `attackCooldownSec` を使います。[敵の翡翠](../../../Game/OniTaiji/KitGear/Characters/Hisui.json) と [仲間の翡翠](../../../Game/OniTaiji/KitGear/Characters/HisuiCompanion.json) が使用例です。
 
-両方の `sound` は任意で、マウント名を含む `path` と `volume` を指定します。[RangedAndMelee](../../../ToyKit/Assets/Behaviors/RangedAndMelee.lua) の飛行の引き継ぎや着地硬直は [AimActions](../../../ToyKit/src/KitCharacter/Actions/AimActions.cpp) が担当します。個体のバインド時に `CharacterRegistry::projectileCooldown` で再使用待ちを共有し、`onProjectileAttackStarted` で攻撃開始を受け取れます。
+両方の `sound` は任意で、マウント名を含む `path` と `volume` を指定します。[RangedAndMelee](../../../ToyKit/Assets/Behaviors/RangedAndMelee.lua) の飛行の引き継ぎや着地硬直は [AimActions](../../../ToyKit/src/KitCharacter/Actions/Targeting/AimActions.cpp) が担当します。個体のバインド時に `CharacterRegistry::projectileCooldown` で再使用待ちを共有し、`onProjectileAttackStarted` で攻撃開始を受け取れます。
 
 ### 射撃準備と追従からの引き継ぎ
 
@@ -357,7 +357,7 @@ Lua の `ctx:trait("travelXZ")` は前回の索敵更新からの水平移動距
 
 [Cast の設定と時刻](../../toykit/cast.md) は CharacterDesc の CastDesc に定義します。CastSeconds は秒数、CastMotion は攻撃モーションの進行率で制御します。標準の ToyKit.Projectile は effect 名です。実行時は独自に割り当てた ID を使います。
 
-作品側では CharacterRegistry::castEffects に CastEffect を登録します。accepts は対象と設定の検証、warning は予告の開始・解除、fire は各波の発射を担当します。CastWave の参照は呼び出し中のみ有効です。命中時まで保持する値はコピーしてください。実行中の ActionInstance に [InspectCast](../../../ToyKit/include/KitCharacter/Actions/CastPreset.h) を使うと、照準点、進行時間、発射済みの波数を取得できます。
+作品側では CharacterRegistry::castEffects に CastEffect を登録します。accepts は対象と設定の検証、warning は予告の開始・解除、fire は各波の発射を担当します。CastWave の参照は呼び出し中のみ有効です。命中時まで保持する値はコピーしてください。実行中の ActionInstance に [InspectCast](../../../ToyKit/include/KitCharacter/Actions/Combat/CastPreset.h) を使うと、照準点、進行時間、発射済みの波数を取得できます。
 
 CastProgress::phase は Charging（詠唱）、Firing（連射中または攻撃判定中）、Recovery（硬直）を区別します。単発の直進弾は発射した更新で Recovery に移ります。CharacterRuntime::CancelAction(handle) は現ステートが所有する Action を解除します。敵の被弾中など Behavior の Tick を休止している間もプレビューから呼び出せます。Lua では従来どおり ctx:cancel(handle) を使います。
 

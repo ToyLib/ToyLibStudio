@@ -22,7 +22,7 @@ GetActorHud().SetLockOnMarkersVisible(true);
 | --- | --- |
 | [Player.cpp](../../ToyKit/src/KitCharacter/Control/Player.cpp)、[Character.cpp](../../ToyKit/src/KitCharacter/Character.cpp) | プレイヤーの設定からロックオンを有効化する。センサーと画面投影を使い、ヒットストップ中にも対象を検証する。撃破時などの Reset を維持する。 |
 | [LockOnController.cpp](../../ToyKit/src/KitCharacter/Combat/LockOnController.cpp) | 活動中で未撃破の対象の本体コライダーを採用。候補を画面 X で安定ソートし、初期選択は設定に応じて最近または中央。左右選択、攻撃中の制限、距離超過による即時解除、見失い猶予、撃破時の再選択を担当する。 |
-| [Prefab.cpp](../../ToyKit/src/KitPrefab/Prefab.cpp) | 対象ごとに画像がある側の部品を生成。候補と確定は排他。別の観測者に表示が移った後、古い側の解除が新しい表示を消さない。死亡開始、退場、撃破で消す。 |
+| [Prefab.cpp](../../ToyKit/src/KitWorld/Prefab/Prefab.cpp) | 対象ごとに画像がある側の部品を生成。候補と確定は排他。別の観測者に表示が移った後、古い側の解除が新しい表示を消さない。死亡開始、退場、撃破で消す。 |
 | [CharacterFactory.cpp](../../ToyKit/src/KitCharacter/CharacterFactory.cpp)、[CharacterPresentation.cpp](../../ToyKit/src/KitCharacter/CharacterPresentation.cpp) | appearance の画像と地面追従設定を CharacterCreateInfo に転記し、本体初期化時に SetupTargetSprites を呼ぶ。 |
 | [AppearancePanel.h](../../ToyKitGear/Apps/CharacterDesigner/AppearancePanel.h) | Character Designer が画像と地面追従を編集し、候補・確定・オフを試写する。再生側は実際の Character 生成に依存している。 |
 

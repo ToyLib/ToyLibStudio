@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitBehavior/Agent.h"
+#include "KitGameplay/Agent/Agent.h"
 #include "KitCharacter/Character.h"
 
 #include <memory>

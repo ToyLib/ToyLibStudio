@@ -1,5 +1,5 @@
 #include "Common/Project.h"
-#include "KitStudio/AssetReferences.h"
+#include "KitStudio/Asset/AssetReferences.h"
 #include "Entry.h"
 #include "Editor.h"
 #include "GearUI/ImGuiSystem.h"

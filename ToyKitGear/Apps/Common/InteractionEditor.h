@@ -1,6 +1,6 @@
 #pragma once
-#include "KitGameplay/InteractionSpec.h"
-#include "KitItem/ItemJson.h"
+#include "KitGameplay/Interaction/InteractionSpec.h"
+#include "KitGameplay/Item/ItemJson.h"
 #include "GearUI/Text.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>

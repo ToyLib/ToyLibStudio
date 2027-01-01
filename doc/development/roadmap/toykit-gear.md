@@ -103,7 +103,7 @@ CMake と Xcode のターゲット名は機能別ディレクトリ名に揃え�
 ### Phase 3 — GearUI と GearDebug の分離
 
 - Studio のランチャーから IME などを使う際は GearUI の公開窓口を通し、実装への相対 include を解消する。
-- [GameApplication.cpp](../../../ToyKit/src/KitCore/GameApplication.cpp) の無条件の ImGuiSystem::Attach を外す。Launcher 経由と直接起動の取り付け箇所を整理する。既存の Application::InstallUI を利用する。
+- [GameApplication.cpp](../../../ToyKit/src/KitCore/Application/GameApplication.cpp) の無条件の ImGuiSystem::Attach を外す。Launcher 経由と直接起動の取り付け箇所を整理する。既存の Application::InstallUI を利用する。
 - ImGuiSystem が直接生成している DebugMonitor を GearDebug 側で登録する。UI の初期化、ゲーム開始、入力、終了の順序を保ち、パネル解除と GPU 計測停止を UI 破棄前に完了する。
 
 **完了条件**　Editor を登録しないテスト構成でも F3・F4 が動くことを確認する。
@@ -137,7 +137,7 @@ Gear フルは GearUI を共有する GearDebug と GearEditor の両方を指�
 
 #### 4.2　GameFlow が公開する操作と通知を決める
 
-- [GameFlow](../../../ToyKit/include/KitCore/GameFlow.h) は `CurrentScene()`、`CurrentRegisteredID()`、`IsSceneReady()`、`CanRequestChange()` を公開。F9 は登録一覧と登録 ID を使い、登録済みシーンの再開は `RequestRestart()` に統一する。
+- [GameFlow](../../../ToyKit/include/KitCore/Flow/GameFlow.h) は `CurrentScene()`、`CurrentRegisteredID()`、`IsSceneReady()`、`CanRequestChange()` を公開。F9 は登録一覧と登録 ID を使い、登録済みシーンの再開は `RequestRestart()` に統一する。
 - [シーンの状態と通知](../../reference/toykit/01-kit-core.md#シーンの状態と通知) に従い、最初の予約成立、操作可能、終了の順に必要な処理を行う。購読側が解除用ハンドルを保持し、終了時はシーン解放前に画面を閉じて購読を解除する。画面と購読の所有権は 4.3、4.4 で GearEditor へ移す。
 - [SceneTests](../../../tests/ToyKit/SceneTests.cpp) で 登録 ID による配置読み込み、予約の上書き、初期化中の再遷移、購読解除、終了順序を検証する。
 
@@ -158,7 +158,7 @@ Gear フルは GearUI を共有する GearDebug と GearEditor の両方を指�
 
 - [Studio の起動処理](../../../Studio/Launcher/SceneSetup.h) はシーンフォルダを作らない。候補の取得には `SceneCatalog` を使う。
 - [AssetLaunch](../../../Studio/Launcher/AssetLaunch.h) は Studio が管理する。ゲーム宛ての編集要求はランチャーで消費し、Designer 宛ての選択は対象ツールに引き渡す。対象作品、論理パス、Layout.json の存在を確認し、編集可能な場合だけ開始シーンを指定する。
-- [GameApplication](../../../ToyKit/src/KitCore/GameApplication.cpp) はシーン登録後に起動側の指定を一度だけ受け取り、登録内容と GameFlow.json に従って開始先を決める。GearEditor は指定 ID が最初の Ready と一致した場合だけ Stage を開く。
+- [GameApplication](../../../ToyKit/src/KitCore/Application/GameApplication.cpp) はシーン登録後に起動側の指定を一度だけ受け取り、登録内容と GameFlow.json に従って開始先を決める。GearEditor は指定 ID が最初の Ready と一致した場合だけ Stage を開く。
 - LaunchModeTests・GearConfigTests で通常起動、無効な要求、保存先、次回起動への持ち越しを検証する。OverlaySmoke は初回 Stage 表示と再読み込み後の非表示も確認する。
 
 #### Phase 4 の作品別動作確認
@@ -194,7 +194,7 @@ macOS の検証では、テスト専用の入力で OniTaiji、StarRelay、StarR
 
 現状は新規ゲームの生成と Gear Config が標準ひな形に `Player` と `NPC` を使う。既存作品の ID を維持しながら、新しい作品では作者が選んだ ID を一貫して使えるようにする。
 
-- [ ] [新規ゲーム生成](../../../cmake/NewGame.cmake) と [Gear Config の標準素材](../../../ToyKit/include/KitStudio/StandardAssets.h) で、ひな形の選択と生成先の ID を分ける。
+- [ ] [新規ゲーム生成](../../../cmake/NewGame.cmake) と [Gear Config の標準素材](../../../ToyKit/include/KitStudio/Asset/StandardAssets.h) で、ひな形の選択と生成先の ID を分ける。
 - [ ] [キャラクター定義](../../../ToyKit/Assets/Templates/Characters/Player.json) の `id`・`stateGraph`、[グラフ](../../../ToyKit/Assets/Templates/StateGraphs/Player.json) の `id`、両ファイル名に同じ設定を反映する。
 - [ ] [初期配置](../../../ToyKit/Templates/Starter/KitGear/Scenes/Run/Layout.json) の `type` と [生成処理](../../../ToyKit/Templates/Starter/Scenes/RunScene.h.in) の `SpawnLayoutPlayer` を一致させる。
 - [ ] 既定値と任意の ID の両方で新規作成、起動、Designer での再読み込みを検証する。StarRelay の `Toby` と OniTaiji の `Momotaro` は各作品の設定として保持する。

@@ -1,8 +1,8 @@
 #include "KitCharacter/Skills/SkillUse.h"
 #include "KitCharacter/CharacterRuntime.h"
-#include "KitCharacter/Actions/AttackAction.h"
+#include "KitCharacter/Actions/Combat/AttackAction.h"
 #include <utility>
-#include "KitCharacter/Actions/HealAction.h"
+#include "KitCharacter/Actions/Combat/HealAction.h"
 #include "KitGameplay/MovementUtil.h"
 
 namespace toy::kit::skill_use {

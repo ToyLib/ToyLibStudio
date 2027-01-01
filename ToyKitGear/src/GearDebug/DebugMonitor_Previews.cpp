@@ -10,7 +10,7 @@
 #include "Camera/FixedCameraComponent.h"
 #include "Camera/FollowCameraComponent.h"
 #include "Camera/OrbitCameraComponent.h"
-#include "KitScene/SceneEnvironment.h"
+#include "KitScene/Environment/SceneEnvironment.h"
 #include "Environment/EnvironmentSystem.h"
 #include "Render/RenderBackendState.h"
 #include <imgui.h>

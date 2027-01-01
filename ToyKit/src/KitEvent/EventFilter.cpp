@@ -1,5 +1,5 @@
 #include "KitEvent/SceneSlotDesc.h"
-#include "KitCore/DefinitionPaths.h"
+#include "KitCore/Project/DefinitionPaths.h"
 #include <algorithm>
 #include <stdexcept>
 

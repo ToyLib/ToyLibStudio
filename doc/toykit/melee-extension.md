@@ -45,10 +45,10 @@ Character v17 の WindowMeleeDesc に任意の型付き approach を追加する
 
 ## 開始から終了まで
 
-1. [MakeWindowMeleeAction](../../ToyKit/src/KitCharacter/Actions/MeleeAction.cpp) の開始条件を維持する。有効で生存中の対象と BodyCollider が必要。水平距離が State の combat.attackRange 以下のときだけ開始する。踏み込み分を射程に加算しない。
+1. [MakeWindowMeleeAction](../../ToyKit/src/KitCharacter/Actions/Combat/MeleeAction.cpp) の開始条件を維持する。有効で生存中の対象と BodyCollider が必要。水平距離が State の combat.attackRange 以下のときだけ開始する。踏み込み分を射程に加算しない。
 2. 先頭の判定区間と approach を AttackTiming に渡す。AttackSpec は useContextTarget=true、useStateApproach=false。Movement と UpperBody、優先度 1、割り込み不可、被弾中断を維持する。
 3. [CharacterCombat](../../ToyKit/src/KitCharacter/Combat/CharacterCombat.cpp) が開始時に方向と距離を決める。停止間合いは min(MeleeReach, stopDistance)、前進量は clamp(水平距離 − 停止間合い, 0, maxDistance)。停止間合いが 1.25 m で対象まで 2 m なら 0.75 m 前進する。壁、復帰、各段の発生・終了処理は既存経路を使う。
-4. [TargetedAttack](../../ToyKit/include/KitCharacter/Actions/MeleeAction.h) が対象消失と終了処理を担当する。攻撃後の技選択や待ち時間は引き続き Behavior が決める。4技に固有の追尾・旋回・予告処理はないため、初版では追加しない。
+4. [TargetedAttack](../../ToyKit/include/KitCharacter/Actions/Combat/MeleeAction.h) が対象消失と終了処理を担当する。攻撃後の技選択や待ち時間は引き続き Behavior が決める。4技に固有の追尾・旋回・予告処理はないため、初版では追加しない。
 
 ## Designer と登録
 

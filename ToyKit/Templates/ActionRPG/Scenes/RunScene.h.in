@@ -1,8 +1,8 @@
 #pragma once
 
 #include "ToyKit.h"
-#include "KitEncounter/EnemyWave.h"
-#include "KitQuest/Quest.h"
+#include "KitGameplay/Encounter/EnemyWave.h"
+#include "KitGameplay/Quest/Quest.h"
 #include "KitGameplay/Cooldown.h"
 
 namespace game_entry::@id@

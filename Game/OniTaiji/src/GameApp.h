@@ -1,7 +1,7 @@
 #pragma once
 
-#include "KitCore/GameApplication.h"
-#include "KitItem/Inventory.h"
+#include "KitCore/Application/GameApplication.h"
+#include "KitGameplay/Item/Inventory.h"
 #include "StoryProgress.h"
 #include "KitTemplate/ActionRPGSession.h"
 

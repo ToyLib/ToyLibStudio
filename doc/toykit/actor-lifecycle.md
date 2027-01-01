@@ -42,6 +42,6 @@ public:
 - `actor->DestroyActor()` または `manager->Destroy(actor)` で `Dead` にすると、直ちにハンドルが無効になります。実体は Actor 更新後の `Finalize()` で回収します。
 - Actor の入力処理中に生成した個体は、同じ入力を受けずにそのフレームの更新に参加します。Actor の更新中に生成した個体は、更新後に登録され、次のフレームから更新されます。
 - [IScene](../../ToyKit/include/KitScene/IScene.h) は生成した Actor をハンドルで記録します。`UnloadScene()` の後、生存中の個体にだけ破棄を要求します。シーン内の独自メンバーに保存した生ポインタは自動的に無効化されません。
-- Layout プレビューは Actor に `ActorHandle`、Prefab に `TargetHandle` を使います。Prefab の参照方法は [KitBehavior](../reference/toykit/03-kit-behavior.md) を参照してください。
+- Layout プレビューは Actor に `ActorHandle`、Prefab に `TargetHandle` を使います。Prefab の参照方法は [KitGameplay/Agent](../reference/toykit/03-kit-behavior.md) を参照してください。
 
 シーンが所有して独自の時間で更新する背景や一時エフェクトには `StandaloneActor` を使い、所有側で `Tick(dt)` を呼びます。ActorManager への登録はできません。

@@ -1,7 +1,7 @@
 #include "KitEvent/EventDocument.h"
-#include "KitObject/ObjectDesc.h"
-#include "KitCore/FlowDocument.h"
-#include "KitPhase/PhaseDesc.h"
+#include "KitWorld/Object/ObjectDesc.h"
+#include "KitCore/Flow/FlowDocument.h"
+#include "KitScenario/Phase/PhaseDesc.h"
 #include "KitScenario/ScenarioDesc.h"
 #include "KitCharacter/Behavior/CharacterBehavior.h"
 

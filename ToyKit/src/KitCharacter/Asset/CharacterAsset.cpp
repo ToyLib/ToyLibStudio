@@ -1,4 +1,4 @@
-#include "KitCore/Icon.h"
+#include "KitCore/Application/Icon.h"
 #include "KitCharacter/Definition/CharacterFile.h"
 #include "KitCharacter/Asset/CharacterAsset.h"
 

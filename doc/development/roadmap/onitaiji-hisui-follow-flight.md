@@ -38,7 +38,7 @@ Phase 1〜4 を実装した。追従は ToyKit.TakeOff、戦闘は ToyKit.BeginA
 
 ## Phase 1　戦闘と追従の離陸条件を分ける
 
-[AimActions](../../../ToyKit/src/KitCharacter/Actions/AimActions.cpp) は現在、全飛行を4秒で降下させ、TakeOff に射撃の再使用待ちを適用する。
+[AimActions](../../../ToyKit/src/KitCharacter/Actions/Targeting/AimActions.cpp) は現在、全飛行を4秒で降下させ、TakeOff に射撃の再使用待ちを適用する。
 戦闘用の離陸にだけこの制限を適用する。既存の TakeOff の実行処理を共有し、仲間の戦闘用要求に専用の受付条件を持たせる。追従からは通常の TakeOff を要求する。離陸成功時に用途を記録し、接地・中断・死亡時に解除する。
 追従中の射撃は拒否し、射撃の再使用待ち1.4秒は状態をまたいで進める。敵版は変更しない。
 
@@ -46,7 +46,7 @@ Phase 1〜4 を実装した。追従は ToyKit.TakeOff、戦闘は ToyKit.BeginA
 
 ## Phase 2　飛行中の追従移動と待機
 
-[ToyKit.FollowLeader](../../../ToyKit/src/KitCharacter/Actions/FollowLeaderAction.cpp) の移動・旋回・停止距離を再利用し、飛行設定があり高度制御中の個体だけ glide クリップを使う。地上は chase の Walk を維持する。既存の Glide は敵の周囲を横移動するため、追従の前進には使わない。
+[ToyKit.FollowLeader](../../../ToyKit/src/KitCharacter/Actions/Navigation/FollowLeaderAction.cpp) の移動・旋回・停止距離を再利用し、飛行設定があり高度制御中の個体だけ glide クリップを使う。地上は chase の Walk を維持する。既存の Glide は敵の周囲を横移動するため、追従の前進には使わない。
 敵がいない状態での滞空は対象不要の PlayMotion で hover を再生できるか確認し、必要な場合のみ共通動作を拡張する。
 
 追従は標準の `ToyKit.Preset.AerialFollow` を使う。同名の parameterSchema が追従・合流距離と飛行中の待機時間を管理する。

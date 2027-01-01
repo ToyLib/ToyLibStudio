@@ -50,13 +50,13 @@ Character v17 の actionDefinitions に型付きの DodgeDesc を追加する。
 ## 2. 実行規則
 
 1. **開始**　[ActionController](../../ToyKit/src/KitCharacter/Actions/ActionController.cpp) の通常の検査に加え、接地、支持面、胴体、方向、再使用待ちを確認する。移動不能、空中、攻撃中、他の単発モーション中は拒否する。最初の足元が安全でなければ Rejected。拒否時は移動・無敵・再使用待ちを開始せず、既存の Action も中断しない。
-2. **移動**　初版は等速。経過時間を duration で打ち切った累積予定距離の差分だけ進む。大きな dt は短い区間に分け、[GroundPath::Trace](../../ToyKit/src/KitCharacter/Actions/GroundPath.h) で壁・崖・段差を確認する。最後の安全位置で止め、壁沿いの滑走や迂回はしない。[Character](../../ToyKit/src/KitCharacter/Character.cpp) の非公開 MoveUntilWall を内部で使う向き変更なしの移動 API を追加し、実際の変位も確認する。WalkToward は移動先へ向き直るので使用しない。
+2. **移動**　初版は等速。経過時間を duration で打ち切った累積予定距離の差分だけ進む。大きな dt は短い区間に分け、[GroundPath::Trace](../../ToyKit/src/KitCharacter/Actions/Navigation/GroundPath.h) で壁・崖・段差を確認する。最後の安全位置で止め、壁沿いの滑走や迂回はしない。[Character](../../ToyKit/src/KitCharacter/Character.cpp) の非公開 MoveUntilWall を内部で使う向き変更なしの移動 API を追加し、実際の変位も確認する。WalkToward は移動先へ向き直るので使用しない。
 3. **硬直**　移動完了後も recovery の間はチャンネルを保持する。途中で遮断されたらその場で移動と無敵を終了し、硬直を経て Failed / blocked。移動から硬直へまたがる dt は余りだけを硬直に使う。ヒットストップ中は進行を止める。
 4. **終了**　正常終了は Completed / dodged。被弾・死亡・ステート退出・明示取消は既存の Cancelled と理由を使う。Finish で保護と移動制御を必ず解除する。割り込み先、死亡、被弾のアニメーションは上書きしない。開始済みなら失敗・取消でも再使用待ちを適用する。
 
 **競合**　Movement と UpperBody を占有し、優先度 1、割り込み不可、被弾中断あり、Pop 復帰なし。優先度 0 の MoveTo は中断できる。Melee や Rush からのキャンセル回避は認めない。既存の入力速度が重ならないよう、Player では成功時に通常移動の残留入力を消す。通常移動を実行する前に回避を要求し、成功時は同フレームの通常入力を送らない。既存の桃太郎のボタン割り当ては別途決める。
 
-**再使用待ち**　[Rush](../../ToyKit/src/KitCharacter/Actions/RushAction.cpp) の個体別バインドを参考に、同一個体の全 Dodge ID で Cooldown を 1 個共有する。別名の交互使用で待ち時間を回避できないようにする。待ち時間は実行した設定を使用し、終了フレームの dt を二重に消費しない。別キャラクター・別プレビューとは共有しない。開始拒否中の連打を避ける判断は Behavior 側に置く。
+**再使用待ち**　[Rush](../../ToyKit/src/KitCharacter/Actions/Movement/RushAction.cpp) の個体別バインドを参考に、同一個体の全 Dodge ID で Cooldown を 1 個共有する。別名の交互使用で待ち時間を回避できないようにする。待ち時間は実行した設定を使用し、終了フレームの dt を二重に消費しない。別キャラクター・別プレビューとは共有しない。開始拒否中の連打を避ける判断は Behavior 側に置く。
 
 ## 3. 被弾とモーション
 
@@ -86,7 +86,7 @@ Character v17 の actionDefinitions に型付きの DodgeDesc を追加する。
 
 ## 5. 実装メモ
 
-- [DodgeAction](../../ToyKit/src/KitCharacter/Actions/DodgeAction.cpp) は 1 回の移動を最大 0.1 ごとに分割し、各区間の開始時に支持面と体幅を確認する。最初の区間を進めない場合は拒否する。斜めで横成分の方が大きければ横移動のクリップを使う。
+- [DodgeAction](../../ToyKit/src/KitCharacter/Actions/Combat/DodgeAction.cpp) は 1 回の移動を最大 0.1 ごとに分割し、各区間の開始時に支持面と体幅を確認する。最初の区間を進めない場合は拒否する。斜めで横成分の方が大きければ横移動のクリップを使う。
 - 回避中の入力制御と被弾保護は Character が所有する。通常移動やロックオン移動の速度を消し、AI の旋回を止める。回避のインスタンスを照合して解除する。既存の攻撃中無敵・発光設定はそのまま使用する。
 - 再使用待ちは Character に保持し、ActionController の更新冒頭で進める。Finish で待ち時間を設定した更新では減算しない。ヒットストップ中は待ち時間も停止する。
 - [Designer の操作](designers/character.md) と [OpenGL の回帰テスト](../../tests/Smoke/GameplaySmoke.cpp) を参照。ゲーム内のボタン、Lua、StateGraph、キャラクター定義は変更しない。

@@ -1,8 +1,8 @@
 #pragma once
 
 #include "FieldScene.h"
-#include "KitCutscene/Cutscene.h"
-#include "KitStudio/DirectionDocument.h"
+#include "KitScenario/Cutscene/Cutscene.h"
+#include "KitScenario/Direction/DirectionDocument.h"
 #include "KitGameplay/Cooldown.h"
 
 namespace onitaiji

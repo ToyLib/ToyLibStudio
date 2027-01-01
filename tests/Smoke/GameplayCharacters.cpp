@@ -8,7 +8,7 @@
 #include "KitCharacter/Behavior/StateGraphJson.h"
 #include "KitCharacter/Asset/CharacterAsset.h"
 #include "Engine/Core/Application.h"
-#include "KitCore/DefinitionPaths.h"
+#include "KitCore/Project/DefinitionPaths.h"
 #include "KitUI/HUD/HudJson.h"
 #include "../../Game/ProjectData.h"
 #include <fstream>
@@ -16,10 +16,10 @@
 #include "KitGameplay/TargetSelector.h"
 #include "TestBody.h"
 #include "ToyKit.h"
-#include "KitCharacter/Actions/AttackAction.h"
+#include "KitCharacter/Actions/Combat/AttackAction.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "KitCharacter/Behavior/CombatSettings.h"
-#include "KitSpawn/Spawner.h"
+#include "KitGameplay/Spawn/Spawner.h"
 #include "KitScene/CastActor.h"
 #include <iostream>
 #include <limits>

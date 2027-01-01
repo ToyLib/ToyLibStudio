@@ -1,5 +1,5 @@
 #pragma once
-#include "KitProjectile/ProjectileAsset.h"
+#include "KitGameplay/Projectile/ProjectileAsset.h"
 #include <map>
 
 namespace toy::kit {

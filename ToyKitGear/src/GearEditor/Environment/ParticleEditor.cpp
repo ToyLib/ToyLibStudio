@@ -1,6 +1,6 @@
 #include "Engine/Core/Application.h"
-#include "KitCore/DefinitionPaths.h"
-#include "KitParticle/ParticleJson.h"
+#include "KitCore/Project/DefinitionPaths.h"
+#include "KitWorld/Particle/ParticleJson.h"
 #include "GearEditor/Environment/ParticleEditor.h"
 #include <imgui.h>
 #include "GearUI/EditorUI.h"

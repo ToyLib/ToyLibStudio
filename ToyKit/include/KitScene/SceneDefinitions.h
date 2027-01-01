@@ -1,8 +1,8 @@
 #pragma once
 
 #include "KitScenario/ScenarioCatalog.h"
-#include "KitScene/SceneLayoutDesc.h"
-#include "KitSpawn/SpawnDifficultyDesc.h"
+#include "KitScene/Layout/SceneLayoutDesc.h"
+#include "KitGameplay/Spawn/SpawnDifficultyDesc.h"
 #include <optional>
 
 namespace toy::kit {

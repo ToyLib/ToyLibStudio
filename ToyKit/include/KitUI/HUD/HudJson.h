@@ -1,5 +1,5 @@
 #pragma once
-#include "KitCore/DefinitionPaths.h"
+#include "KitCore/Project/DefinitionPaths.h"
 #include "KitUI/HUD/HudLayoutDesc.h"
 
 namespace toy::kit {

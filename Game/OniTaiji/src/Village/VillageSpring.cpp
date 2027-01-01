@@ -118,7 +118,7 @@ void VillageScene::UpdateSpring(float dt)
         }
         else
         {
-            // 語りと幕の切り替えは KitPhase に任せ、最後の構図と花びらを維持する。
+            // 語りと幕の切り替えは KitScenario/Phase に任せ、最後の構図と花びらを維持する。
             mSpring.mShot = cut.shots.size() - 1;
             mSpring.mProgress = 1.f;
             mReturnCut.Wait(std::numeric_limits<float>::max());

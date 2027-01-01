@@ -1,5 +1,5 @@
 #include "KitUI/HUD/StandardHud.h"
-#include "KitCore/DefinitionPaths.h"
+#include "KitCore/Project/DefinitionPaths.h"
 #include <algorithm>
 #include <array>
 #include <cmath>

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Engine/Core/ApplicationEntry.h"
-#include "KitCore/ProjectPaths.h"
+#include "KitCore/Project/ProjectPaths.h"
 #include "Render/RenderBackendState.h"
 
 #include <filesystem>

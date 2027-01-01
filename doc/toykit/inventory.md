@@ -23,9 +23,9 @@
 
 ## 定義と状態
 
-ToyKit の [ItemDesc](../../ToyKit/include/KitItem/ItemDesc.h) が定義を表し、[ItemJson](../../ToyKit/include/KitItem/ItemJson.h) が JSON 変換と読み込みを担当します。Gear は [ItemDocument](../../ToyKit/include/KitStudio/ItemDocument.h) 経由で編集します。外部変更があると保存を拒否し、保存済みオブジェクトから参照されるアイテムは削除できません。
+ToyKit の [ItemDesc](../../ToyKit/include/KitGameplay/Item/ItemDesc.h) が定義を表し、[ItemJson](../../ToyKit/include/KitGameplay/Item/ItemJson.h) が JSON 変換と読み込みを担当します。Gear は [ItemDocument](../../ToyKit/include/KitGameplay/Item/ItemDocument.h) 経由で編集します。外部変更があると保存を拒否し、保存済みオブジェクトから参照されるアイテムは削除できません。
 
-[Inventory](../../ToyKit/include/KitItem/Inventory.h) の `Count`、`Has`、`CanAdd` で照会します。`Add` と `Remove` は未定義 ID、非正数、上限超過や不足で false を返し、個数を変更しません。`Items()` は所持中の項目を sortOrder、ID の順に返します。直接の増減や `Clear()` はフィールドの取得イベントを発行しません。
+[Inventory](../../ToyKit/include/KitGameplay/Item/Inventory.h) の `Count`、`Has`、`CanAdd` で照会します。`Add` と `Remove` は未定義 ID、非正数、上限超過や不足で false を返し、個数を変更しません。`Items()` は所持中の項目を sortOrder、ID の順に返します。直接の増減や `Clear()` はフィールドの取得イベントを発行しません。
 
 ## 使用効果を編集する
 
@@ -33,7 +33,7 @@ Asset Designer で「使用可能」をオンにし、「効果の種類」と�
 
 `ItemDesc::use` は任意です。指定する場合は `consume` と1件以上の `effects` が必要です。現在の効果は `HealHP` のみで、`amount` は正の整数です。未対応の効果や不正な値を含む定義は保存・読み込みの段階で拒否します。
 
-[ItemUse API](../../ToyKit/include/KitItem/ItemUse.h) は所持品、アイテム ID、対象の Character を受け取ります。以下は使用効果を設定した仮のアイテム Potion の例です。
+[ItemUse API](../../ToyKit/include/KitGameplay/Item/ItemUse.h) は所持品、アイテム ID、対象の Character を受け取ります。以下は使用効果を設定した仮のアイテム Potion の例です。
 
 ```cpp
 using namespace toy::kit;

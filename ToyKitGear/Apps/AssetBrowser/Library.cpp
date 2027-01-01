@@ -1,6 +1,6 @@
-#include "KitCore/DefinitionPaths.h"
-#include "KitStudio/AssetCatalog.h"
-#include "KitCore/ProjectPaths.h"
+#include "KitCore/Project/DefinitionPaths.h"
+#include "KitStudio/Asset/AssetCatalog.h"
+#include "KitCore/Project/ProjectPaths.h"
 #include "Library.h"
 #include <stdexcept>
 

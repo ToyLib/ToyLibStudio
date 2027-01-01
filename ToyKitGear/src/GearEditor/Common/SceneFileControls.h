@@ -1,8 +1,8 @@
 #pragma once
-#include "KitCore/DefinitionPaths.h"
+#include "KitCore/Project/DefinitionPaths.h"
 
 #include "SceneFileBar.h"
-#include "KitScene/SceneLayoutDesc.h"
+#include "KitScene/Layout/SceneLayoutDesc.h"
 #include "KitScene/IScene.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>

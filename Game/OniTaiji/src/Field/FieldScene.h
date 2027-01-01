@@ -1,12 +1,12 @@
 #pragma once
 
 #include "ToyKit.h"
-#include "KitSave/SaveSlot.h"
-#include "KitEncounter/BossEncounter.h"
-#include "KitCutscene/Cutscene.h"
+#include "KitCore/Save/SaveSlot.h"
+#include "KitGameplay/Encounter/BossEncounter.h"
+#include "KitScenario/Cutscene/Cutscene.h"
 #include "../StoryCheckpoint.h"
-#include "KitScene/SceneLayoutDesc.h"
-#include "KitScenario/DialogueController.h"
+#include "KitScene/Layout/SceneLayoutDesc.h"
+#include "KitScenario/Dialogue/DialogueController.h"
 
 namespace toy::kit
 {

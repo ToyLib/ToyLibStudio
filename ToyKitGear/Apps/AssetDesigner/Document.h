@@ -1,6 +1,6 @@
 #pragma once
-#include "KitStudio/AssetCatalog.h"
-#include "KitCore/DefinitionPaths.h"
+#include "KitStudio/Asset/AssetCatalog.h"
+#include "KitCore/Project/DefinitionPaths.h"
 #include "Common/Project.h"
 #include <optional>
 

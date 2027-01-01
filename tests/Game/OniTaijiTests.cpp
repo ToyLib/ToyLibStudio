@@ -1,5 +1,5 @@
-#include "KitParticle/ParticleJson.h"
-#include "KitProjectile/ProjectileJson.h"
+#include "KitWorld/Particle/ParticleJson.h"
+#include "KitGameplay/Projectile/ProjectileJson.h"
 #include "ToyLib.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "KitCharacter/Behavior/StateGraphJson.h"

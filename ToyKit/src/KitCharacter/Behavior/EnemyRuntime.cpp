@@ -1,5 +1,5 @@
 #include "../Actions/RegisterActions.h"
-#include "../Actions/ActionTarget.h"
+#include "../Actions/Targeting/ActionTarget.h"
 #include "KitCharacter/CharacterRuntime.h"
 #include "KitGameplay/MovementUtil.h"
 

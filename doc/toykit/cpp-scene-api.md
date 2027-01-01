@@ -39,9 +39,9 @@
 自分で `GameFlow` の起動を管理する場合は、登録後に `FlowDefinition` を作り `StartFlow` に渡せます。下の関数はそれぞれ独立した使用例です。
 
 ```cpp
-#include "KitCore/FlowDefinition.h"
+#include "KitCore/Flow/FlowDefinition.h"
 #include "KitScene/IScene.h"
-#include "KitPhase/PhaseController.h"
+#include "KitScenario/Phase/PhaseController.h"
 #include "KitScenario/ScenarioPlayer.h"
 
 namespace example {

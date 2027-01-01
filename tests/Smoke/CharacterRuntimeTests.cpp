@@ -7,7 +7,7 @@
 #include <fstream>
 #include <chrono>
 #include "KitCharacter/Behavior/StateMachinePresets.h"
-#include "KitCharacter/Actions/AttackAction.h"
+#include "KitCharacter/Actions/Combat/AttackAction.h"
 using toy::kit::CharacterDesc;
 using toy::kit::CharacterRole;
 using namespace toy::kit::runtime;

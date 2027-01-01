@@ -2,7 +2,7 @@
 #include "../../ToyLib/src/Input/InputDevices.h"
 #include "TestSupport.h"
 #include "../../ToyKitGear/src/GearEditor/AudioPanel.h"
-#include "KitCore/GameFlow.h"
+#include "KitCore/Flow/GameFlow.h"
 #include "GearEditor/SceneViewer.h"
 #include "GearDebug/DebugMonitor.h"
 

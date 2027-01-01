@@ -1,4 +1,4 @@
-#include "KitCutscene/ShotSequence.h"
+#include "KitScenario/Cutscene/ShotSequence.h"
 #include "BoatSeats.h"
 #include "CoastScene.h"
 #include "../Audio/CombatSound.h"

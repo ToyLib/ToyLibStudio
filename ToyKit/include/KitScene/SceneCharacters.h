@@ -1,7 +1,7 @@
 #pragma once
 
-#include "KitScene/SceneLayoutDesc.h"
-#include "KitScene/EnvironmentDesc.h"
+#include "KitScene/Layout/SceneLayoutDesc.h"
+#include "KitScene/Environment/EnvironmentDesc.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "KitCharacter/Definition/CharacterCatalog.h"
 #include <functional>

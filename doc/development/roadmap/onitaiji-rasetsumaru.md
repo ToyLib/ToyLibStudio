@@ -5,7 +5,7 @@
 ## 現在地と設計方針
 
 - [羅刹丸の定義](../../../Game/OniTaiji/KitGear/Characters/Rasetsumaru.json)は最大 HP 520、基礎ダメージ 18、頭の倍率 2。既存の[部位判定と5技の有効区間](character-multiple-colliders.md)を使う。攻撃時間や倍率を Lua に複製しない。
-- [行動グラフ](../../../Game/OniTaiji/KitGear/StateGraphs/Rasetsumaru.json)は計画時点で旧 `Orc_Battle`（現 [AdaptiveMelee](../../../ToyKit/Assets/Behaviors/AdaptiveMelee.lua)） を使用する。[ToyKit.Melee](../../../ToyKit/src/KitCharacter/Actions/MeleeAction.cpp) は敵の motions.attack を固定で使うため、現状は横薙ぎしか選べない。
+- [行動グラフ](../../../Game/OniTaiji/KitGear/StateGraphs/Rasetsumaru.json)は計画時点で旧 `Orc_Battle`（現 [AdaptiveMelee](../../../ToyKit/Assets/Behaviors/AdaptiveMelee.lua)） を使用する。[ToyKit.Melee](../../../ToyKit/src/KitCharacter/Actions/Combat/MeleeAction.cpp) は敵の motions.attack を固定で使うため、現状は横薙ぎしか選べない。
 - 鬼退治側に専用の Lua 行動と技を登録する。Lua は距離、残り HP、直前の技から行動を選択し、C++ のアクションは対象確認、向き、移動、再生、中断を担当する。StateGraph は戦闘の開始・終了、対象喪失、死亡を管理する。シーンは出現と勝敗を管理し、技の選択には関与しない。
 - 以下の数値、入口、勝敗の扱いは初期案。難易度、仲間の編成、最終的な物語の順番はプレイテストで調整する。
 
@@ -13,7 +13,7 @@
 
 ### Phase 1　技を指定して再生する
 
-[犬丸の突進](../../../ToyKit/src/KitCharacter/Actions/RushAction.cpp)と同じ登録経路で、[AttackAction](../../../ToyKit/include/KitCharacter/Actions/AttackAction.h) を利用する。最初は Sweep と OverheadSmash の2技を別のアクションとして登録する。敵専用の登録条件とモーション名の解決方法を確認し、未対応のモデルやクリップでは開始させない。標準の近接攻撃を使う他の敵は変更しない。
+[犬丸の突進](../../../ToyKit/src/KitCharacter/Actions/Movement/RushAction.cpp)と同じ登録経路で、[AttackAction](../../../ToyKit/include/KitCharacter/Actions/Combat/AttackAction.h) を利用する。最初は Sweep と OverheadSmash の2技を別のアクションとして登録する。敵専用の登録条件とモーション名の解決方法を確認し、未対応のモデルやクリップでは開始させない。標準の近接攻撃を使う他の敵は変更しない。
 
 - 向きは予備動作中に決め、振り始めたら固定する。初版はその場で攻撃し、標準の踏み込みによるタイミングの上書きを避ける。
 - 攻撃の開始失敗、対象消滅、中断、死亡では判定と移動制限を解除する。攻撃中の被弾で毎回技が止まるかも調べ、必要なら羅刹丸のひるみ条件を調整する。
@@ -50,7 +50,7 @@
 - ボス HP は生成時の実際の最大値と現在値で初期化し、Status.HPChanged を追う。最大 HP を HUD に固定しない。ロックオン解除でもゲージは残し、名前表示との重複を避ける。
 - [死亡イベントの発行元](../../../ToyKit/src/KitScene/SceneCharacters.cpp)にある定義 ID と今回の個体 ID で羅刹丸の死亡を識別する。role が Enemy という条件だけで勝利にしない。データ側で発行元を絞れなければ、鬼退治側で確認して専用の勝利イベントを一度だけ発行する。
 - 同一更新内の死亡通知を集め、相打ちは桃太郎の敗北を優先する案とする。先着のイベントで即遷移させない。勝利時は攻撃停止、撃破演出、短い会話、タイトル帰還の順。プレイヤーの生成失敗とボスの生成失敗にも脱出経路を設ける。
-- 敗北時は「再挑戦」「タイトルへ」を提示する。再挑戦では決戦直前から HP・MP とボスの状態を再初期化し、所持品は開戦時に戻す案とする。開戦時に [Inventory](../../../ToyKit/include/KitItem/Inventory.h) を値コピーし、再挑戦時はセッションが共有している同じインスタンスへ代入する。タイトル帰還時に控えを破棄する。永続セーブは対象外。
+- 敗北時は「再挑戦」「タイトルへ」を提示する。再挑戦では決戦直前から HP・MP とボスの状態を再初期化し、所持品は開戦時に戻す案とする。開戦時に [Inventory](../../../ToyKit/include/KitGameplay/Item/Inventory.h) を値コピーし、再挑戦時はセッションが共有している同じインスタンスへ代入する。タイトル帰還時に控えを破棄する。永続セーブは対象外。
 
 **完了条件**　通常勝利、敗北、相打ち、別個体の死亡、生成失敗、3回連続の再挑戦を検証する。イベント購読、HP 表示、攻撃判定、所持品の重複や持ち越しがない。ここまでを最初の通しプレイ版とする。
 

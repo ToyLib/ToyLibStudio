@@ -1,5 +1,5 @@
-#include "SceneLayoutValidation.h"
-#include "KitUI/MenuJson.h"
+#include "Layout/SceneLayoutValidation.h"
+#include "KitUI/Menu/MenuJson.h"
 #include "KitScene/IScene.h"
 #include "KitScene/SceneDiagnostics.h"
 #include "Asset/AssetManager.h"

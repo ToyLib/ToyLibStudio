@@ -1,11 +1,11 @@
 #include "KitScenario/ScenarioDocument.h"
-#include "KitPhase/PhaseDesc.h"
+#include "KitScenario/Phase/PhaseDesc.h"
 #include "Document.h"
-#include "KitCore/FlowProject.h"
+#include "KitCore/Flow/FlowProject.h"
 #include "KitCharacter/Definition/CharacterCatalog.h"
-#include "KitScene/SceneLayoutDocument.h"
-#include "KitScene/EnvironmentDocument.h"
-#include "KitCore/DefinitionPaths.h"
+#include "KitScene/Layout/SceneLayoutDocument.h"
+#include "KitScene/Environment/EnvironmentDocument.h"
+#include "KitCore/Project/DefinitionPaths.h"
 #include <algorithm>
 #include <map>
 #include <stdexcept>

@@ -1,9 +1,9 @@
 #pragma once
-#include "KitCore/DefinitionPaths.h"
+#include "KitCore/Project/DefinitionPaths.h"
 
 #include "Common/Project.h"
-#include "KitCore/FlowDocument.h"
-#include "KitCore/FlowProject.h"
+#include "KitCore/Flow/FlowDocument.h"
+#include "KitCore/Flow/FlowProject.h"
 #include <ranges>
 
 namespace flow_designer {

@@ -1,8 +1,8 @@
 #pragma once
 
 #include "GearUI/Text.h"
-#include "KitCore/DefinitionPaths.h"
-#include "KitScene/SceneAudioDesc.h"
+#include "KitCore/Project/DefinitionPaths.h"
+#include "KitScene/Audio/SceneAudioDesc.h"
 #include <imgui.h>
 #include <limits>
 #include <vector>

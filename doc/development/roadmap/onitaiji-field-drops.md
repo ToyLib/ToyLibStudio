@@ -21,7 +21,7 @@
 
 ## Phase 1　ToyKit の抽選とデータ定義
 
-- KitSpawn の SpawnerDesc に候補地点から選ぶ数、シーンのレイアウトに複数群をまたぐドロップ定義を追加する。定義は一意の ID、対象の spawner ID 一覧、回収物の定義参照、割当個体数を持つ。例は「FieldPeaches、BunnyCamp と CactoroCamp、Object/Peach、3」。アイテム ID は回収物の InteractionSpec から解決し、二重に指定しない。
+- KitGameplay/Spawn の SpawnerDesc に候補地点から選ぶ数、シーンのレイアウトに複数群をまたぐドロップ定義を追加する。定義は一意の ID、対象の spawner ID 一覧、回収物の定義参照、割当個体数を持つ。例は「FieldPeaches、BunnyCamp と CactoroCamp、Object/Peach、3」。アイテム ID は回収物の InteractionSpec から解決し、二重に指定しない。
 - 初版は指定群を同じフェーズの Once、各地点 maxAlive=1、1体1個、群の重複参加なしに限定する。設定なしの通常スポーンは従来の全地点を使用。難易度適用後にも数を検証し、必要数を暗黙に減らさない。
 - 生成前に出現群 ID と元の地点番号から枠を識別。群ごとの非復元抽出の後、選んだ全枠から所持者を非復元抽出する。乱数源を注入できる純粋な計画生成処理にし、テストとプレビューは固定シード、本編は入場ごとのシードを使う。生成順、撃破順、毎フレームの更新で再抽選しない。
 - SceneLayoutDocument、SceneLayoutJson、SceneLayoutValidation と関連するフェーズ・参照検証を更新。空や重複した ID、未知の群、候補不足、割当超過、Collect 以外のオブジェクト、未登録アイテム、再出現設定との競合を診断する。

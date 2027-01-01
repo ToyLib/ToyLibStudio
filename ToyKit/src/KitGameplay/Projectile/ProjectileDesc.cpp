@@ -1,0 +1,68 @@
+#include "KitGameplay/Projectile/ProjectileDesc.h"
+#include "KitCore/Project/DefinitionPaths.h"
+#include <cmath>
+#include <stdexcept>
+
+namespace toy::kit {
+void OrbitDesc::Validate(float speed) const
+{
+    if (!std::isfinite(startHeight) || !std::isfinite(startDeg) || !(arcDeg > 0 && arcDeg <= 360) ||
+        count < 1 || count > MaxProjectileCount || !std::isfinite(radius) || radius <= 0 ||
+        !std::isfinite(orbitSec) || orbitSec < 0 || !std::isfinite(intervalSec) ||
+        intervalSec < 0 || !std::isfinite(speed) || speed < 0 || !std::isfinite(speed / radius))
+    {
+        throw std::invalid_argument("Invalid orbit");
+    }
+}
+
+void ProjectileDesc::Validate() const
+{
+    if (!DefinitionPaths::ValidId(particle))
+    {
+        throw std::invalid_argument("Select a valid particle ID");
+    }
+    const auto& m = motion;
+    if (!std::isfinite(m.speed) || !std::isfinite(m.homingRate) || !std::isfinite(LifeTime()) ||
+        m.speed < 0 || m.chargeSec < 0 || m.homingRate < 0 || flightSec <= 0)
+    {
+        throw std::invalid_argument("Invalid motion or flight duration");
+    }
+    if (impact)
+    {
+        const auto& hit = *impact;
+        if (!std::isfinite(hit.colliderHalfSize) || hit.colliderHalfSize <= 0 || hit.damage < 0 ||
+            !std::isfinite(hit.lingerSec) || hit.lingerSec < 0 ||
+            !std::isfinite(hit.particleSec) || hit.particleSec <= 0 ||
+            !std::isfinite(hit.volume) || hit.volume < 0 || hit.volume > 1 ||
+            (!hit.particle.empty() && !DefinitionPaths::ValidId(hit.particle)))
+        {
+            throw std::invalid_argument("Invalid projectile impact");
+        }
+        if (!hit.hitSE.empty() && !DefinitionPaths::ValidSEPath(hit.hitSE))
+        {
+            throw std::invalid_argument("Invalid impact SE path");
+        }
+    }
+    if (!individualScript.empty())
+    {
+        DefinitionPaths::ValidateProjectileScriptName(individualScript);
+    }
+    if (!groupScript.empty())
+    {
+        if (!orbit)
+        {
+            throw std::invalid_argument("Group script requires an orbit");
+        }
+        DefinitionPaths::ValidateProjectileScriptName(groupScript);
+    }
+    if (orbit)
+    {
+        if (m.chargeSec != 0)
+        {
+            throw std::invalid_argument("Orbit requires zero charge");
+        }
+        orbit->Validate(m.speed);
+    }
+}
+
+}

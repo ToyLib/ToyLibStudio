@@ -1,5 +1,5 @@
 #pragma once
-#include "KitLight/LocalLightDesc.h"
+#include "KitWorld/Light/LocalLightDesc.h"
 namespace studio { struct PreviewGuides; }
 
 namespace toy::kit::gear {

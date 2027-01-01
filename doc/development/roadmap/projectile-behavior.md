@@ -1,6 +1,6 @@
 # ToyKit の飛翔体と弾幕の制御計画
 
-単発・弾幕の制御、発射 Action、外部 Lua、[Projectile Designer](../../../ToyKitGear/Apps/ProjectileDesigner/README.md) は実装済み。現在の設定と呼び出し方は [KitProjectile](../../reference/toykit/02-kit-prefab.md)、実例は [設計方針](../design/toykit.md) を参照。
+単発・弾幕の制御、発射 Action、外部 Lua、[Projectile Designer](../../../ToyKitGear/Apps/ProjectileDesigner/README.md) は実装済み。現在の設定と呼び出し方は [KitGameplay/Projectile](../../reference/toykit/02-kit-prefab.md)、実例は [設計方針](../design/toykit.md) を参照。
 
 ## 個別 Lua の生成負荷
 
@@ -50,7 +50,7 @@ cmake --build build --target ProjectileBenchmark
 
 ### Step 1　Toby の火球で移動経路を一本化
 
-[Projectile](../../../ToyKit/src/KitProjectile/Projectile.cpp) の飛行時の変位を AgentMoveComponent に渡す。[ProjectileMotion](../../../ToyKit/src/KitProjectile/ProjectileMotion.cpp) の方向計算を維持する。追尾率は角速度と単位が異なるため、既存の方向補間をそのまま使う。静止した爆発エフェクトには移動処理を追加しない。
+[Projectile](../../../ToyKit/src/KitGameplay/Projectile/Projectile.cpp) の飛行時の変位を AgentMoveComponent に渡す。[ProjectileMotion](../../../ToyKit/src/KitGameplay/Projectile/ProjectileMotion.cpp) の方向計算を維持する。追尾率は角速度と単位が異なるため、既存の方向補間をそのまま使う。静止した爆発エフェクトには移動処理を追加しない。
 
 変更前後で同じ時間刻みとロック操作を与え、位置、衝突開始、命中回数、消滅時刻を比較する。[FireBall](../../../Game/OniTaiji/KitGear/Projectiles/FireBall.json) の溜め 0.3 秒、終了フレームの判定開始、次フレームからの飛行、飛行 1.5 秒、命中後の燃焼 0.6 秒を確認する。OniTaiji で無照準、同一対象の追尾、ロック解除・変更を試す。ここで一度レビューする。
 

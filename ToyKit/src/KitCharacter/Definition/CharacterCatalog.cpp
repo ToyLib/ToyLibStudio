@@ -1,5 +1,5 @@
 #include "Utils/Log.h"
-#include "KitCore/DefinitionPaths.h"
+#include "KitCore/Project/DefinitionPaths.h"
 #include "KitCharacter/Definition/CharacterCatalog.h"
 
 namespace toy::kit::character {

@@ -1,10 +1,10 @@
-#include "KitPhase/PhaseJson.h"
-#include "KitSpawn/SpawnDifficultyDesc.h"
-#include "KitObject/ObjectJson.h"
+#include "KitScenario/Phase/PhaseJson.h"
+#include "KitGameplay/Spawn/SpawnDifficultyDesc.h"
+#include "KitWorld/Object/ObjectJson.h"
 #include "KitCharacter/Definition/CharacterFile.h"
 #include "Environment/TimeOfDaySystem.h"
-#include "KitPhase/PhaseController.h"
-#include "KitScene/SceneLayoutDocument.h"
+#include "KitScenario/Phase/PhaseController.h"
+#include "KitScene/Layout/SceneLayoutDocument.h"
 #include "TestSupport.h"
 
 using namespace toy::kit;

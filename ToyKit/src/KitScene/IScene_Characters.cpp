@@ -1,7 +1,7 @@
 #include "Utils/Log.h"
 #include "KitCharacter/CharacterRuntime.h"
 #include "KitScene/IScene.h"
-#include "KitPrefab/Prefab.h"
+#include "KitWorld/Prefab/Prefab.h"
 
 namespace toy::kit {
 

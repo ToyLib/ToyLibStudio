@@ -57,7 +57,7 @@ Character v17。3 作品の CharacterAPI と [登録処理](../../ToyKit/src/Kit
 - 距離を指定して近づくなら RunToTarget、戦闘設定の間合いまで追うなら Chase。近すぎるときに下がる動きも含めるなら AdjustDistance。
 - Flee は背を向けて逃げ、Retreat は戦闘時の離脱速度を使う。Strafe は相手の周囲を横移動する。
 - WalkToOffset の基準は配置地点。任意のワールド座標や動く目標の横に到着する指示とは異なる。
-- Patrol はシーン側の Patrol サービスを使う。射撃補助は [AimActions](../../ToyKit/src/KitCharacter/Actions/AimActions.cpp) が地上・空中に応じて既存の行動を組み合わせる。
+- Patrol はシーン側の Patrol サービスを使う。射撃補助は [AimActions](../../ToyKit/src/KitCharacter/Actions/Targeting/AimActions.cpp) が地上・空中に応じて既存の行動を組み合わせる。
 - BasicMelee、Pursue、Regroup、Watch などは Action を選択する Behavior。Idle、Patrol、ExitStage のように両方に同名の ID がある。
 
 ## キャラクターの技定義から登録するもの

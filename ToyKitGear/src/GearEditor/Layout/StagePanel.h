@@ -1,4 +1,4 @@
-#include "KitObject/SceneCaptureJson.h"
+#include "KitWorld/Capture/SceneCaptureJson.h"
 #pragma once
 
 #include "GearUI/Theme.h"
@@ -8,7 +8,7 @@
 #include "DifficultyPanel.h"
 #include "LayoutRotation.h"
 #include "TerrainEditor.h"
-#include "KitCore/DefinitionPaths.h"
+#include "KitCore/Project/DefinitionPaths.h"
 #include <imgui.h>
 #include <algorithm>
 #include <array>

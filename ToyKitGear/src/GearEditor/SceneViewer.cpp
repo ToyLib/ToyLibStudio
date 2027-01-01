@@ -1,10 +1,10 @@
 #include "GearUI/Theme.h"
 #include "Utils/Log.h"
-#include "KitCore/GameFlow.h"
+#include "KitCore/Flow/GameFlow.h"
 #include "Input/ToolShortcuts.h"
 #include "Camera/CameraManager.h"
 #include "SceneViewerSession.h"
-#include "KitCore/DefinitionPaths.h"
+#include "KitCore/Project/DefinitionPaths.h"
 #include "GearUI/Text.h"
 
 using toy::kit::gear::Label;

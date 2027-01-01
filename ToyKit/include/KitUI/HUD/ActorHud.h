@@ -1,7 +1,7 @@
 #pragma once
 
 #include "KitCharacter/CharacterCreateInfo.h"
-#include "KitPrefab/TargetHandle.h"
+#include "KitWorld/Prefab/TargetHandle.h"
 #include "KitUI/HUD/HudBindings.h"
 
 namespace toy { class AssetManager; class GroundConformSpriteComponent; class Texture; }

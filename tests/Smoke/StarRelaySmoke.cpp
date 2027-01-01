@@ -1,5 +1,5 @@
 #include "../../Game/ProjectData.h"
-#include "KitCore/ProjectPaths.h"
+#include "KitCore/Project/ProjectPaths.h"
 #include "KitCharacter/Definition/CharacterCatalog.h"
 #include "Render/RenderBackendState.h"
 #include "ToyLib.h"

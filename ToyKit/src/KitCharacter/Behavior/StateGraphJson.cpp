@@ -1,6 +1,6 @@
 #include "../../JsonDocument.h"
 #include "KitCharacter/Behavior/StateGraphJson.h"
-#include "KitCore/DefinitionPaths.h"
+#include "KitCore/Project/DefinitionPaths.h"
 #include "KitEvent/EventDesc.h"
 #include "Utils/JsonHelper.h"
 #include <algorithm>

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "UI/ChoiceListActor.h"
-#include "KitCore/DefinitionPaths.h"
+#include "KitCore/Project/DefinitionPaths.h"
 
 namespace toy::kit {
 

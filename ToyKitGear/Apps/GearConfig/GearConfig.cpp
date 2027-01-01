@@ -4,7 +4,7 @@
 #include "GearUI/ImGuiSystem.h"
 #include "../../../Game/ProjectData.h"
 #include "Projects.h"
-#include "KitStudio/StandardAssets.h"
+#include "KitStudio/Asset/StandardAssets.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <optional>

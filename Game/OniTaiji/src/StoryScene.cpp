@@ -19,7 +19,7 @@ void StoryScene::DefineUI()
         RequestChange(TitleScene::SceneID);
         return;
     }
-    // PhaseStart の待ち時間は KitPhase に任せ、開始通知を受けたフレームで再生する。
+    // PhaseStart の待ち時間は KitScenario/Phase に任せ、開始通知を受けたフレームで再生する。
     SetPhaseScenarioPlayer([this](const std::string& scenario)
     {
         mScenario = scenario;

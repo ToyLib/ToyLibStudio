@@ -1,13 +1,13 @@
-# OniTaiji の KitCutscene 移行計画
+# OniTaiji の KitScenario/Cutscene 移行計画
 
 基準は main の 848f8f2b。各段階で既存の演出と比較し、確認できた単位で順番にコミットする。現在の会話、間、カメラ位置、操作に戻るタイミングを維持する。
 
 ## 移行の境界
 
 - ToyLib は描画、入力、カメラなどの基盤を担当する。
-- ToyKit は [KitCutscene](../../reference/toykit/09-kit-cutscene.md) の時間進行、待機、並列再生、終了処理と、[演出データ](../../reference/toykit/15-direction.md) の検証・永続化を担当する。
+- ToyKit は [KitScenario/Cutscene](../../reference/toykit/09-kit-cutscene.md) の時間進行、待機、並列再生、終了処理と、[演出データ](../../reference/toykit/15-direction.md) の検証・永続化を担当する。
 - ToyKitGear は型付きデータの編集とプレビューを担当する。読み書きは ToyKit の API を通す。
-- OniTaiji は台詞、配置、固有エフェクト、進行条件を担当する。KitPhase で開始と完了を管理し、戦闘は KitEncounter に任せる。探索や選択が必要な区間で演出を区切る。
+- OniTaiji は台詞、配置、固有エフェクト、進行条件を担当する。KitScenario/Phase で開始と完了を管理し、戦闘は KitGameplay/Encounter に任せる。探索や選択が必要な区間で演出を区切る。
 
 既存の ShadowRise の C++ シーケンスと、鬼ヶ島の Direction.json を使う Unfold を参考にする。調整対象のショットと時間はデータ化し、作品固有の動きはゲーム側から呼び出す。移行した区間の旧タイマーは撤去する。
 
@@ -15,7 +15,7 @@
 
 | 段階 | 対象 | 実施内容と確認点 |
 | --- | --- | --- |
-| C1 | KitCutscene の拡張 | Do、Wait、WaitUntil、Tween、Shot を土台に Parallel、HoldView、Skip を優先する。MoveTo、FaceTo、Motion、Dialogue、Fade、Shake、ReturnView、Finish は既存 API との重複を確認して共通化する。 |
+| C1 | KitScenario/Cutscene の拡張 | Do、Wait、WaitUntil、Tween、Shot を土台に Parallel、HoldView、Skip を優先する。MoveTo、FaceTo、Motion、Dialogue、Fade、Shake、ReturnView、Finish は既存 API との重複を確認して共通化する。 |
 | C2 | 食卓 | VillageSupper.cpp の UpdateSupper を試験移行。Direction.json でカットを管理し、花びらの軌道と椀の湯気はゲーム側に残す。 |
 | C3 | 縁側と翌朝 | VillagePorch と VillageMorning の免許皆伝、三獣の別れを移行。退場とカメラ追従を並行させ、散策に戻す。 |
 | C4 | 清流から最終エンディング | 印のない桃、帰村、赤ん坊の誕生、スタッフロールを区間ごとに移行。桃に触れる操作と場面転換を維持する。 |

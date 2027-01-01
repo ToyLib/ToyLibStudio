@@ -1,31 +1,31 @@
 #pragma once
 #include "Asset/AssetMountTable.h"
 
-#include "KitCore/ProjectDefaults.h"
+#include "KitCore/Project/ProjectDefaults.h"
 #include "KitScene/SceneDefinitions.h"
 #include "Camera/CameraRegistry.h"
 
 #include "Engine/Core/Application.h"
 #include "Engine/Core/Actor.h"
 #include "Input/InputSystem.h"
-#include "KitScene/SceneEnvironment.h"
-#include "KitScene/SceneAudio.h"
+#include "KitScene/Environment/SceneEnvironment.h"
+#include "KitScene/Audio/SceneAudio.h"
 #include "KitScene/SceneEditingSession.h"
-#include "KitUI/Menu.h"
-#include "KitUI/PauseMenu.h"
+#include "KitUI/Menu/Menu.h"
+#include "KitUI/Menu/PauseMenu.h"
 
-#include "KitScene/SceneStage.h"
+#include "KitScene/Stage/SceneStage.h"
 #include "KitScene/SceneDiagnostics.h"
 #include "KitUI/HUD/HudBindings.h"
 #include "KitUI/HUD/ActorHud.h"
 #include "UI/MessageBoxActor.h"
 #include "KitScene/SceneCharacters.h"
-#include "KitSpawn/SpawnDifficultyDesc.h"
-#include "KitPhase/PhaseController.h"
+#include "KitGameplay/Spawn/SpawnDifficultyDesc.h"
+#include "KitScenario/Phase/PhaseController.h"
 #include "KitScenario/ScenarioPlayer.h"
 #include "KitEvent/EventBus.h"
-#include "KitGameplay/Interaction.h"
-#include "KitObject/SceneCaptureDesc.h"
+#include "KitGameplay/Interaction/Interaction.h"
+#include "KitWorld/Capture/SceneCaptureDesc.h"
 #include <map>
 #include <set>
 #include <span>

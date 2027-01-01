@@ -1,6 +1,6 @@
 #include "KitEvent/EventDocument.h"
-#include "../KitStudio/JsonDocument.h"
-#include "KitCore/DefinitionPaths.h"
+#include "../KitStudio/Document/JsonDocument.h"
+#include "KitCore/Project/DefinitionPaths.h"
 #include "../JsonKeys.h"
 #include <stdexcept>
 

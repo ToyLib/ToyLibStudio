@@ -53,7 +53,7 @@ UseSceneRendering(*prop);
 - [CharacterDesc](../../ToyKit/include/KitCharacter/Definition/CharacterDesc.h) の appearance.toon と appearance.contour を [CharacterFactory](../../ToyKit/src/KitCharacter/CharacterFactory.cpp) が CharacterCreateInfo に転記する。[Character::SetupMesh](../../ToyKit/src/KitCharacter/Character.cpp) で toonRender、contourFactor、contourColor を適用する。色は生成情報にのみあり、既定値は RGB 各 0.2。
 - [Character Designer](../../ToyKitGear/Apps/CharacterDesigner/AppearancePanel.h) が Toon と幅を編集し、[単体表示](../../ToyKitGear/Apps/CharacterDesigner/CharacterDesigner.cpp) でもモデルに直接設定する。幅の百分率は (倍率 − 1) × 100。
 - [SkeletalMeshComponent](../../ToyLib/src/Graphics/Mesh/SkeletalMeshComponent.cpp) はトゥーンの指定を描画データに渡し、独立に倍率が 1 を超える場合だけ輪郭を描く。トゥーンのオン・オフと輪郭を連動させない。GL と Vulkan の既存の描画経路を使う。
-- [IScene](../../ToyKit/src/KitScene/IScene.cpp) はキャラクター生成前に環境を初期化する。C++ の DefineEnvironment / SetEnvironment と、環境ファイル・プリセットの両経路がある。[SceneEnvironment](../../ToyKit/src/KitScene/SceneEnvironment.cpp) の切り替えに加え、編集、取消、再読込が [EnvironmentRuntime::SetSettings](../../ToyKit/src/KitScene/EnvironmentRuntime.cpp) に到達する経路を確認する。
+- [IScene](../../ToyKit/src/KitScene/IScene.cpp) はキャラクター生成前に環境を初期化する。C++ の DefineEnvironment / SetEnvironment と、環境ファイル・プリセットの両経路がある。[SceneEnvironment](../../ToyKit/src/KitScene/Environment/SceneEnvironment.cpp) の切り替えに加え、編集、取消、再読込が [EnvironmentRuntime::SetSettings](../../ToyKit/src/KitScene/Environment/EnvironmentRuntime.cpp) に到達する経路を確認する。
 - [CharacterPresentation](../../ToyKit/src/KitCharacter/CharacterPresentation.cpp) は speechText が空でないと本体に TextBillboardComponent を作る。リポジトリ内で設定する呼び出し元はなく、Character の JSON 項目でもない。共通のテキスト描画部品、会話、名札は利用中なので残す。
 
 ### 移行データと比較基準
@@ -71,7 +71,7 @@ UseSceneRendering(*prop);
 ## 責務とデータ案
 
 - ToyLib はメッシュの設定と描画を担当する。全体のシェーダー設定や Object、StaticObject、地形、背景には変更を加えない。
-- ToyKit の [EnvironmentDesc](../../ToyKit/include/KitScene/EnvironmentDesc.h) に meshRendering を追加。環境の共通値と定義 ID ごとの例外を解決し、実行時とプレビューで同じ処理を使う。JSON の読み書き、検証、保存失敗時の復元は ToyKit の環境 API に集約する。
+- ToyKit の [EnvironmentDesc](../../ToyKit/include/KitScene/Environment/EnvironmentDesc.h) に meshRendering を追加。環境の共通値と定義 ID ごとの例外を解決し、実行時とプレビューで同じ処理を使う。JSON の読み書き、検証、保存失敗時の復元は ToyKit の環境 API に集約する。
 - Scene は環境を選び、生成・登録時と環境変更時に対象へ適用する。Character はメッシュと状態を保持する。画風の永続設定、適用対象の選別、シーン切り替えの判断は持たない。[ActorHud](ActorHUD.md) は名札やロックオン表示のままとし、モデルの描画設定を経由させない。
 - ToyKitGear の [Environment Editor](../../ToyKitGear/src/GearEditor/Environment/EnvironmentEditor.cpp) で共通値と例外を編集する。Character Designer では確認用の環境とプリセットだけを選択し、モデル差し替え、単体表示、テスト再生と相手にも反映する。選択はキャラクターや環境に書き戻さない。Designer は型付きデータを扱い、JSON を直接操作しない。
 

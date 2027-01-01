@@ -4,7 +4,7 @@
 #include "TestSupport.h"
 #include "KitCharacter/Control/PlayerControls.h"
 #include "TestBody.h"
-#include "KitSpawn/Spawner.h"
+#include "KitGameplay/Spawn/Spawner.h"
 #include "KitCharacter/Definition/CharacterFile.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "KitCharacter/Behavior/CombatSettings.h"

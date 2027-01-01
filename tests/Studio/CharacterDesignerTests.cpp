@@ -1,8 +1,8 @@
 #include "KitCharacter/Definition/ColliderLimits.h"
-#include "KitProjectile/ProjectileJson.h"
+#include "KitGameplay/Projectile/ProjectileJson.h"
 #include "KitCharacter/Behavior/BehaviorJson.h"
 #include "../../Game/ProjectData.h"
-#include "KitProjectile/ProjectileDesc.h"
+#include "KitGameplay/Projectile/ProjectileDesc.h"
 #include "KitScript/LuaEngine.h"
 #include <limits>
 #include "TestSupport.h"

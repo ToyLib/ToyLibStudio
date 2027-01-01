@@ -1,5 +1,5 @@
 #pragma once
-#include "KitUI/MenuJson.h"
+#include "KitUI/Menu/MenuJson.h"
 
 namespace toy::kit::gear {
 // テスト中の定義は開始時のコピー。ゲーム側のハンドラーは保持しない。

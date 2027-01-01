@@ -1,6 +1,6 @@
 #include "Editor.h"
 #include "../Common/GameplayEffectEditor.h"
-#include "KitStudio/ItemDocument.h"
+#include "KitGameplay/Item/ItemDocument.h"
 #include "GearUI/ImGuiSystem.h"
 #include "Graphics/Sprite/NineSliceSpriteComponent.h"
 #include "UI/UILayout.h"

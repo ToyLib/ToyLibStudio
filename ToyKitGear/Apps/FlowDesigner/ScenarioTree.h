@@ -1,5 +1,5 @@
 #pragma once
-#include "KitPhase/PhaseJson.h"
+#include "KitScenario/Phase/PhaseJson.h"
 #include "PhaseEditor.h"
 #include <set>
 

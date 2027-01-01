@@ -1,7 +1,7 @@
 #pragma once
 
-#include "KitCore/GameFlow.h"
-#include "KitItem/Inventory.h"
+#include "KitCore/Flow/GameFlow.h"
+#include "KitGameplay/Item/Inventory.h"
 
 namespace toy::kit
 {

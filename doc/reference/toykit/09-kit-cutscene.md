@@ -1,8 +1,8 @@
-# KitCutscene と会話演出
+# KitScenario/Cutscene と会話演出
 
 ## 時間に沿って演出を組み立てる
 
-[Cutscene](../../../ToyKit/include/KitCutscene/Cutscene.h) をシーンのメンバに持ち、開始時に一度だけ手順を登録します。時間の単位は秒です。
+[Cutscene](../../../ToyKit/include/KitScenario/Cutscene/Cutscene.h) をシーンのメンバに持ち、開始時に一度だけ手順を登録します。時間の単位は秒です。
 
 ```cpp
 if (!mIntro.Started())
@@ -32,7 +32,7 @@ if (mIntro.Update(dt, *GetApp()->GetCameraManager(), mView))
 - `Do` は音、モーション、配置変更などを一度実行します。`Tween` は経過率を渡し、終了値は 1 です。時間 0 の場合は終了値だけを渡します。
 - `Shot` は一時視点を開始または更新します。補間は後続の処理と並行するため、カメラの移動を待つ場合は `Wait` を追加します。`WaitUntil` の条件が成立するまではカメラだけが進みます。
 - `Update` はフレーム内の残り時間を次の手順に渡し、最後の手順が終わった時だけ true を返します。`Elapsed()` は条件待ちを除いた台本上の経過秒数です。
-- 入力制御や会話、次のフェーズの選択はシーンが担当します。視点 ID は 0 で初期化し、終了時は次の演出に渡すか、`CancelTemporaryView` で復帰して 0 に戻します。演出中の視点の更新は KitCutscene に任せます。
+- 入力制御や会話、次のフェーズの選択はシーンが担当します。視点 ID は 0 で初期化し、終了時は次の演出に渡すか、`CancelTemporaryView` で復帰して 0 に戻します。演出中の視点の更新は KitScenario/Cutscene に任せます。
 - コールバックは後のフレームでも有効な値を保持し、同じ台本への再入や変更は避けます。再編集には `Reset()` を使います。空の台本の `Update` は false を返します。
 
 ### 並列再生と終了
@@ -45,7 +45,7 @@ if (mIntro.Update(dt, *GetApp()->GetCameraManager(), mView))
 
 ## KitScenario の会話演出
 
-[DialogueShot](../../../ToyKit/include/KitScenario/DialogueShot.h) は、配置済みの二人の `Prefab` を向かい合わせ、両者を映す視点に移動します。会話を閉じるときに `Return` を呼ぶと、二人の向きとカメラが元に戻ります。
+[DialogueShot](../../../ToyKit/include/KitScenario/Dialogue/DialogueShot.h) は、配置済みの二人の `Prefab` を向かい合わせ、両者を映す視点に移動します。会話を閉じるときに `Return` を呼ぶと、二人の向きとカメラが元に戻ります。
 
 ## シーンから使う
 
@@ -90,7 +90,7 @@ mDialogue->Show("次の村まで一緒に行こう。", [this] {
 
 ## イベント用の一時視点
 
-`KitScenario/CutsceneView.h` の `toy::kit::cutscene::UpdateView(camera, id, dt)` は一時視点を更新し、復帰完了（`Restored`）または中断（`Inactive`）で参照渡しの ID を 0 にします。戻り値で両者を区別できます。演出を進める条件はシーン側で決めます。
+`KitScenario/Cutscene/CutsceneView.h` の `toy::kit::cutscene::UpdateView(camera, id, dt)` は一時視点を更新し、復帰完了（`Restored`）または中断（`Inactive`）で参照渡しの ID を 0 にします。戻り値で両者を区別できます。演出を進める条件はシーン側で決めます。
 
 連続する演出では `IScene::SetCutsceneActive(true)` で通常カメラを一時停止し、演出の最後に `SetCutsceneActive(false)` で再開します。シーンを終了しても停止を解除します。もともと無効だったカメラは有効にしません。カメラを切り替える場合は新しいカメラにも停止を適用してください。
 

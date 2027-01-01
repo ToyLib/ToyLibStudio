@@ -1,9 +1,9 @@
 #pragma once
-#include "KitCore/DefinitionPaths.h"
+#include "KitCore/Project/DefinitionPaths.h"
 
 #include "GearUI/Theme.h"
-#include "KitStudio/TerrainMesh.h"
-#include "KitStudio/TerrainDocument.h"
+#include "KitWorld/Terrain/TerrainMesh.h"
+#include "KitWorld/Terrain/TerrainDocument.h"
 #include <imgui.h>
 #include <memory>
 #include <optional>

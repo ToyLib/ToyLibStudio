@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitParticle/ParticleEffectDesc.h"
+#include "KitWorld/Particle/ParticleEffectDesc.h"
 #include <vector>
 
 namespace toy::kit {

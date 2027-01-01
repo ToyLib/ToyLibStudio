@@ -5,7 +5,7 @@
 ## 現行の挙動を基準にする
 
 - [PhasedMelee](behavior-phase4.md) は咆哮後、大技の順番で通常間合いより遠く、水平距離が 7 m 以下なら跳び込みを選ぶ。近距離では三連撃、7 m を超えると追跡する。大技後の追加待ち 0.8 秒もプリセットが管理する。
-- [跳び込み攻撃の開始判定](../../ToyKit/src/KitCharacter/Actions/MeleeAction.cpp) は有効な対象と BodyCollider を必要とし、7 m ちょうどまで受け付ける。近距離を除外する判断は Lua 側だけにある。
+- [跳び込み攻撃の開始判定](../../ToyKit/src/KitCharacter/Actions/Combat/MeleeAction.cpp) は有効な対象と BodyCollider を必要とし、7 m ちょうどまで受け付ける。近距離を除外する判断は Lua 側だけにある。
 - [羅刹丸の定義](../../Game/OniTaiji/KitGear/Characters/Rasetsumaru.json) はクリップ 8 の 48〜65% で club・fistL・fistR を有効化する。跳躍の見た目はモーションに任せ、キャラクターの移動は既存の水平踏み込みを使う。攻撃の向きと移動先は開始時に決まり、対象が動いても追尾しない。
 - [鬼ヶ島の HUD](../../Game/OniTaiji/src/Field/OnigashimaScene.cpp) は対象の OniTaiji.LeapTarget を見て名前入りの警告を出す。現行に地面の予告円や着地時の追加ダメージはない。
 
@@ -36,8 +36,8 @@ Character v17 の actionDefinitions に型付き LeapAttackDesc を追加する�
 
 ## 実行と予告
 
-1. [MakeWindowMeleeAction](../../ToyKit/src/KitCharacter/Actions/MeleeAction.cpp) から、クリップ解決、先頭区間と踏み込みの AttackSpec 変換を共通化する。通常の Melee は State の間合い、LeapAttack は startRange を使う。Movement と UpperBody を占有し、優先度 1、割り込み不可、Pop 復帰なし、通常の被弾中断を維持する。
-2. [TargetedAttack](../../ToyKit/include/KitCharacter/Actions/MeleeAction.h) を再利用し、TryStart が成功したときだけ OnTargetChanged(true) で予告する。対象は TargetHandle で保持する。拒否時の通知はゼロ。新たな接地・射線条件は加えない。
+1. [MakeWindowMeleeAction](../../ToyKit/src/KitCharacter/Actions/Combat/MeleeAction.cpp) から、クリップ解決、先頭区間と踏み込みの AttackSpec 変換を共通化する。通常の Melee は State の間合い、LeapAttack は startRange を使う。Movement と UpperBody を占有し、優先度 1、割り込み不可、Pop 復帰なし、通常の被弾中断を維持する。
+2. [TargetedAttack](../../ToyKit/include/KitCharacter/Actions/Combat/MeleeAction.h) を再利用し、TryStart が成功したときだけ OnTargetChanged(true) で予告する。対象は TargetHandle で保持する。拒否時の通知はゼロ。新たな接地・射線条件は加えない。
 3. ToyKit の CharacterRegistry に任意の予告コールバック onLeapWarning を設け、開始・解除時に要求 ID、対象ハンドル、開始か解除かを渡す。[鬼退治の登録処理](../../Game/OniTaiji/src/BossActions.h) は該当 ID に限り OniTaiji.LeapTarget を更新する。作品固有のキー・文言・音は ToyKit に持ち込まない。コールバックなしでも実行可能とする。複数の術者が同一対象を狙う場合は Game 側で対象ごとの予告数を管理し、最後の解除まで表示を維持する。
 4. [CharacterCombat](../../ToyKit/src/KitCharacter/Combat/CharacterCombat.cpp) の移動・壁停止・全判定区間を使用する。判定開始に向けて前進し、モーション完了で終了する。対象移動では継続、対象消失・撃破では従来どおり中断する。
 5. 完了、手動解除、対象消失、被弾、死亡、ステート退出で Finish に集約し、開始済みの予告だけを一度解除する。消失した対象への書き込みを避ける。攻撃判定と操作復帰は既存の AttackAction に委ねる。予告は判定開始後も技の終了まで維持する。

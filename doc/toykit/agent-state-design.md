@@ -14,7 +14,7 @@
 
 ## Phase 8.1 の使い方
 
-`AgentStateBuilder` と `AgentContext` で全状態を組み立て、[Agent](../../ToyKit/include/KitBehavior/Agent.h) の生成時に渡す。以下では FieldBehavior と BattleBehavior はゲーム側で定義した IBehavior、target は対象の Prefab、desc は CharacterCreateInfo とする。
+`AgentStateBuilder` と `AgentContext` で全状態を組み立て、[Agent](../../ToyKit/include/KitGameplay/Agent/Agent.h) の生成時に渡す。以下では FieldBehavior と BattleBehavior はゲーム側で定義した IBehavior、target は対象の Prefab、desc は CharacterCreateInfo とする。
 
 ```cpp
 using namespace toy::kit;
@@ -62,9 +62,9 @@ toy::kit::CharacterCreateInfo body = toy::kit::character::MakeNPCCreateInfo(npc)
 
 | 現在の実装 | 確認した挙動 | Phase 8 での対応 |
 |---|---|---|
-| [Agent.h](../../ToyKit/include/KitBehavior/Agent.h)・[IAgent.h](../../ToyKit/include/KitBehavior/IAgent.h) | Body と単一の unique_ptr を所有。構築時に衝突を接続し、アクティブなら OnStart。入力・更新・衝突も IsActive で制限。GetBehavior は空を許す | 既存コンストラクタを維持し、構築前に全状態を確定できる経路を追加。衝突接続は 1 本だけ |
+| [Agent.h](../../ToyKit/include/KitGameplay/Agent/Agent.h)・[IAgent.h](../../ToyKit/include/KitGameplay/Agent/IAgent.h) | Body と単一の unique_ptr を所有。構築時に衝突を接続し、アクティブなら OnStart。入力・更新・衝突も IsActive で制限。GetBehavior は空を許す | 既存コンストラクタを維持し、構築前に全状態を確定できる経路を追加。衝突接続は 1 本だけ |
 | [MakeAgent.h](../../ToyKit/include/KitCharacter/MakeAgent.h)・[SceneCharacters.cpp](../../ToyKit/src/KitScene/SceneCharacters.cpp) | MakeAgent は配置を適用してから初期化。シーンの AddNPC でも配置処理がある | 遅れて入る状態が初回入場地点を帰還地点にしないよう、生成時の配置を共有する。回転・スケールも必要な経路は AgentPlacement を渡す |
-| [KitStateMachine.h](../../ToyKit/include/KitCore/KitStateMachine.h) | Start で即入場。To は最後の予約を次の Update 冒頭で適用。同一状態なら再入場せず時間維持。入場時 0、初回更新時 dt。重複登録は置換され、未知の ID も拒否しない | 遷移適用・タイマーを再利用。名前解決と優先順位は外側で処理し、検証済みの遷移を 1 件だけ渡す。既存利用者の To の意味は変えない |
+| [KitStateMachine.h](../../ToyKit/include/KitCore/Application/KitStateMachine.h) | Start で即入場。To は最後の予約を次の Update 冒頭で適用。同一状態なら再入場せず時間維持。入場時 0、初回更新時 dt。重複登録は置換され、未知の ID も拒否しない | 遷移適用・タイマーを再利用。名前解決と優先順位は外側で処理し、検証済みの遷移を 1 件だけ渡す。既存利用者の To の意味は変えない |
 | [CharacterBehavior.h](../../ToyKit/include/KitCharacter/Behavior/CharacterBehavior.h) | State ごとに Behavior が Action を要求する | Resume では内部状態を維持する |
 | [PresetBehaviors.cpp](../../ToyKit/src/KitCharacter/Behavior/PresetBehaviors.cpp) | 標準 Behavior の C++ 実装 | Lua と同じパラメーターと Action を使用する |
 | [IScene.cpp](../../ToyKit/src/KitScene/IScene.cpp)・[入力処理](../../ToyKit/src/KitScene/IScene_Interaction.cpp) | UI ポーズ中は通常更新を省略。会話決定時は入力を消費。Player → Scene → NPC 等の順に更新。Enemy・Companion は行動不能時などに更新自体を省略 | 入力の二重配送を防ぐ。ポーズ解除まで進まない遷移や、行動不能でも必要な死亡遷移を扱う |

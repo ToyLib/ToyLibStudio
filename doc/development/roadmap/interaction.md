@@ -18,7 +18,7 @@
 
 ### 1. 現行動作をテストで固定する
 
-- [InteractionList](../../../ToyKit/include/KitGameplay/Interaction.h)、[会話の登録](../../../ToyKit/src/KitScene/IScene.cpp)、[会話の実行](../../../ToyKit/src/KitScene/IScene_Interaction.cpp) を起点に、候補選択から Scenario 終了までを追う。
+- [InteractionList](../../../ToyKit/include/KitGameplay/Interaction/Interaction.h)、[会話の登録](../../../ToyKit/src/KitScene/IScene.cpp)、[会話の実行](../../../ToyKit/src/KitScene/IScene_Interaction.cpp) を起点に、候補選択から Scenario 終了までを追う。
 - [GameplaySmoke](../../../tests/Smoke/GameplaySmoke.cpp) と関連テストに、距離外、同距離の登録順、操作不能、空中、会話中の再入力、対象退場のケースを追加する。
 - 下記のマスター移行表を基準に、両シーンの選択結果と再会話を記録する。StarRelay の師匠への配達は独自の C++ 操作なので、会話移行の対象外とし、回帰確認に含める。
 
@@ -78,7 +78,7 @@
 | [Signal<T>](../../../ToyKit/include/KitEvent/Signal.h) | Prefab の登場・退場・衝突・接地・攻撃受付、Character の攻撃判定・命中・被弾・操作モード変更、GameFlow のシーン状態を同期通知 | 発行中だけ有効な Actor ポインターを遅延配送に持ち込まない。接触の継続を毎回ゲームイベントに変換しない |
 | [SceneCharacters](../../../ToyKit/src/KitScene/SceneCharacters.cpp) | OnDamaged から Character.Damaged、Status.HPChanged、撃破時に Character.Died。退場時は Character.Exited | 発行元は被弾・退場した個体。既存の発行順と回数、退場と死亡の区別を維持 |
 | [Interaction](../../../ToyKit/src/KitScene/IScene_Interaction.cpp) / [ScenarioPlayer](../../../ToyKit/src/KitScenario/ScenarioPlayer.cpp) | 操作成立をキューに送り、Scene Slot で台本を開始。Scenario.Started / Finished と選択結果を通知 | 師匠の移動イベントは選択結果から一度だけ発行。操作ボタンと会話終了で重複発行しない |
-| [IScene](../../../ToyKit/src/KitScene/IScene.cpp) / [GameFlow](../../../ToyKit/src/KitCore/GameFlow.cpp) | Phase.Entered / Exited は Scene 宛て、Scene.Entered / Exited は Game 宛て。通常更新とポーズ中に Dispatch | 同じ Phase の遷移判定、GameFlow の遷移判定、未処理通知の順と退出時の処理を保持 |
+| [IScene](../../../ToyKit/src/KitScene/IScene.cpp) / [GameFlow](../../../ToyKit/src/KitCore/Flow/GameFlow.cpp) | Phase.Entered / Exited は Scene 宛て、Scene.Entered / Exited は Game 宛て。通常更新とポーズ中に Dispatch | 同じ Phase の遷移判定、GameFlow の遷移判定、未処理通知の順と退出時の処理を保持 |
 | [CharacterRuntime](../../../ToyKit/src/KitCharacter/CharacterRuntime.cpp) / Lua | Behavior の emitSignal と ConnectActor。Character.Greeted は Self、Character.ExitRequested は Target。受信名を context.events に格納 | 同名の複数回受信、発行元、payload は名前だけでは表現できない。既存の StateGraph の成立条件を保つ |
 | [EventTriggerComponent](../../../ToyKit/include/KitEvent/EventTriggerComponent.h) / [StarRelay](../../../Game/StarRelay/Scenes/RelayScene.h) | 前者は明示的な Fire と once・cooldown を提供。後者は星の取得成功時に Item.Collected を発行 | 発行済みの結果を Slot が再発行しない。既存の取得回数による進行を維持 |
 
@@ -93,7 +93,7 @@
 
 #### 5.2 攻撃の確定点と標準 Signal を決める
 
-[Character の判定](../../../ToyKit/src/KitCharacter/Character.cpp) と [Projectile の発射者](../../../ToyKit/include/KitProjectile/Projectile.h) を基準にする。OnAttackReceived は HP 減少前に届く。OnAttackHit は HP が減り、攻撃者自身の攻撃コライダーと一致した場合に限り届く。[近接攻撃](../../../ToyKit/src/KitCharacter/Actions/MeleeAction.cpp) と [犬丸の突進](../../../ToyKit/src/KitCharacter/Actions/RushAction.cpp) はこの同期通知を使う。弾の着弾や壁との接触はダメージ確定を意味しない。
+[Character の判定](../../../ToyKit/src/KitCharacter/Character.cpp) と [Projectile の発射者](../../../ToyKit/include/KitGameplay/Projectile/Projectile.h) を基準にする。OnAttackReceived は HP 減少前に届く。OnAttackHit は HP が減り、攻撃者自身の攻撃コライダーと一致した場合に限り届く。[近接攻撃](../../../ToyKit/src/KitCharacter/Actions/Combat/MeleeAction.cpp) と [犬丸の突進](../../../ToyKit/src/KitCharacter/Actions/Movement/RushAction.cpp) はこの同期通知を使う。弾の着弾や壁との接触はダメージ確定を意味しない。
 
 | ケース | Character.Damaged | 新規の Attack.Hit |
 |---|---|---|
@@ -144,7 +144,7 @@ Debug ビルド成功。CTest は51件成功、モジュールのない6件の A
 
 ### 6. StaticObject に展開する（完了）
 
-[Object Designer の取得設定](../../toykit/designers/object.md) と [KitObject API](../../reference/toykit/06-kit-object.md) を参照。Designer の ObjectDesc と C++ の StaticObjectDesc は同じ InteractionSpec を使う。Phase の有効状態は配置 ID、型、基本設定の順に解決する。
+[Object Designer の取得設定](../../toykit/designers/object.md) と [KitWorld/Object API](../../reference/toykit/06-kit-object.md) を参照。Designer の ObjectDesc と C++ の StaticObjectDesc は同じ InteractionSpec を使う。Phase の有効状態は配置 ID、型、基本設定の順に解決する。
 
 - StaticObjectDesc に InteractionSpec を追加し、同じ編集パネルで Collect と itemId を設定する。空の itemId を拒否し、保存・再読み込みで設定が一致することを確認する。
 - 配置 ID と TargetHandle を対応付け、Character と同じ経路で操作を登録する。

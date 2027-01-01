@@ -1,7 +1,7 @@
 #pragma once
 #include "KitCharacter/Module/CharacterRegistry.h"
-#include "KitCore/DefinitionPaths.h"
-#include "KitCore/LuaSourceCache.h"
+#include "KitCore/Project/DefinitionPaths.h"
+#include "KitScript/LuaSourceCache.h"
 #include <tuple>
 #include <exception>
 

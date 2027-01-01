@@ -1,6 +1,6 @@
 #include "GearUI/Theme.h"
-#include "KitStudio/AssetReferences.h"
-#include "KitObject/ObjectJson.h"
+#include "KitStudio/Asset/AssetReferences.h"
+#include "KitWorld/Object/ObjectJson.h"
 #include "../SceneViewerSession.h"
 #include "GearUI/EditorUI.h"
 #include "GearUI/Text.h"

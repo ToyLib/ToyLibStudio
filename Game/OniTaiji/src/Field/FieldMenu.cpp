@@ -1,6 +1,6 @@
 #include "FieldScene.h"
-#include "KitMenu/PartyMenu.h"
-#include "KitCharacter/Actions/AttackAction.h"
+#include "KitUI/Menu/PartyMenu.h"
+#include "KitCharacter/Actions/Combat/AttackAction.h"
 #include <algorithm>
 #include <sstream>
 

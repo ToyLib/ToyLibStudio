@@ -6,7 +6,7 @@
 
 ToyLib は視界に入った対象と距離を返す。ToyKit は観測者ごとに候補と選択中の相手を管理し、表示に反映する。OniTaiji と Character Designer を主な動作確認先とする。TestRPG 固有の挙動を維持するための互換分岐は増やさない。
 
-改修前は SensorComponent と Humanoid が共有の Collider に表示状態を書き込んでいた。Phase 3b で [LockOnController](../../../ToyKit/src/KitCharacter/Combat/LockOnController.cpp) が対象の [Prefab](../../../ToyKit/src/KitPrefab/Prefab.cpp) にマークを反映する構成に移行した。
+改修前は SensorComponent と Humanoid が共有の Collider に表示状態を書き込んでいた。Phase 3b で [LockOnController](../../../ToyKit/src/KitCharacter/Combat/LockOnController.cpp) が対象の [Prefab](../../../ToyKit/src/KitWorld/Prefab/Prefab.cpp) にマークを反映する構成に移行した。
 
 ## TestRPG の削除条件（全工程共通）
 
@@ -23,7 +23,7 @@ TestRPG はビルドが通る間は残す。ToyLib / ToyKit の改修で TestRPG
 | 1. 現状の確認 | tests、CMake、検証手順 | 現在の挙動を再現でき、期待する変更点と既存の仕様を区別できる |
 | 2a. フィルター | ToyLib の PhysWorld、SensorComponent | 組み合わせ条件を単体テストし、既存の検索結果を維持できる |
 | 2b. 検知条件の移行 | ToyKit の Prefab、HumanoidDesc、CreatureDesc、Player、Companion、CharacterFactory | 本体だけが候補になり、一般 NPC の逃走条件が変わらない |
-| 3a. 選択処理の抽出 | ToyKit の KitBehavior/LockOnController、Humanoid | 既存の表示経路のまま選択と解除のテストが通る |
+| 3a. 選択処理の抽出 | ToyKit の KitGameplay/Agent/LockOnController、Humanoid | 既存の表示経路のまま選択と解除のテストが通る |
 | 3b. 表示の移行 | ToyKit の Prefab、Humanoid、LockOnController | Collider の表示状態を読まずに候補とロックを描画できる |
 | 4. 旧処理の撤去 | ToyLib の SensorComponent、ColliderComponent と ToyKit の SetupSensor | 旧 API の参照がなく、クリーンビルドと統合確認が通る |
 

@@ -1,6 +1,6 @@
 #pragma once
 #include "Engine/Core/Actor.h"
-#include "KitPrefab/Prefab.h"
+#include "KitWorld/Prefab/Prefab.h"
 #include "Graphics/Mesh/SkeletalMeshComponent.h"
 #include "TestSupport.h"
 

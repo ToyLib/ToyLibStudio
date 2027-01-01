@@ -39,7 +39,7 @@ C++ でフェーズを使わない場合は、配置 ID のある NPC に操作�
 
 ## 二人の会話をシーンから再生する
 
-[DialogueController](../../../ToyKit/include/KitScenario/DialogueController.h) は、メッセージ、選択肢、会話カメラ、環境の切り替えと復帰後の通知をまとめて扱います。[標準HUD](08-kit-hud.md#標準hudと予約id) の `DialogueBox` を配置すると、HUD 適用後にシーンから取得できます。
+[DialogueController](../../../ToyKit/include/KitScenario/Dialogue/DialogueController.h) は、メッセージ、選択肢、会話カメラ、環境の切り替えと復帰後の通知をまとめて扱います。[標準HUD](08-kit-hud.md#標準hudと予約id) の `DialogueBox` を配置すると、HUD 適用後にシーンから取得できます。
 
 会話前に復帰先をそろえるには、`Play` の前に `dialogue->PrepareReturnView(*orbit, "GrandmotherApproach", "GrandmotherFocus")` を呼びます。第2引数は視点、第3引数は注視点のシーンマーカー ID です。追従カメラと現在のビューをその場で変更するため、会話の直前に入る演出にも同じ構図を使えます。会話中、一時視点の使用中、マーカーが見つからない場合、視線の水平方向を決められない場合は変更せずに `false` を返します。
 

@@ -1,6 +1,6 @@
 #pragma once
 #include <functional>
-#include "KitStudio/MenuDocument.h"
+#include "KitUI/Menu/MenuDocument.h"
 #include "MenuPreview.h"
 
 namespace toy::kit::gear {

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitCore/GameApplication.h"
+#include "KitCore/Application/GameApplication.h"
 #include "ProjectData.h"
 
 namespace game_entry::@id@

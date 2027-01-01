@@ -1,7 +1,7 @@
 #pragma once
 
 #include "FieldScene.h"
-#include "KitCutscene/ShotSequence.h"
+#include "KitScenario/Cutscene/ShotSequence.h"
 
 namespace onitaiji
 {

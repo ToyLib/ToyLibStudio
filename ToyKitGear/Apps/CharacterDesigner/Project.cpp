@@ -1,9 +1,9 @@
-#include "KitCore/LuaSourceCache.h"
-#include "KitCore/DefinitionPaths.h"
+#include "KitScript/LuaSourceCache.h"
+#include "KitCore/Project/DefinitionPaths.h"
 #include "KitEvent/EventDocument.h"
 #include "Project.h"
 #include "LuaAssist.h"
-#include "KitCore/ProjectPaths.h"
+#include "KitCore/Project/ProjectPaths.h"
 #include "KitScript/LuaEngine.h"
 #include "Utils/StringUtil.h"
 #include <algorithm>

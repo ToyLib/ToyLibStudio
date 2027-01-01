@@ -2,7 +2,7 @@
 
 #include "Audio/CombatSound.h"
 #include "Audio/EventSound.h"
-#include "KitCharacter/Actions/CastPreset.h"
+#include "KitCharacter/Actions/Combat/CastPreset.h"
 #include "KitCharacter/Combat/AttackPath.h"
 
 namespace onitaiji

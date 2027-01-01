@@ -1,7 +1,7 @@
 #include "SkillPanel.h"
-#include "KitProjectile/ProjectileJson.h"
+#include "KitGameplay/Projectile/ProjectileJson.h"
 #include "../Common/GameplayEffectEditor.h"
-#include "KitProjectile/ProjectileDesc.h"
+#include "KitGameplay/Projectile/ProjectileDesc.h"
 #include "KitCharacter/Combat/Health.h"
 #include <climits>
 

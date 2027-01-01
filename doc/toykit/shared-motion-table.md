@@ -51,7 +51,7 @@ Character v16 の抜粋。既存の AI キーと各技のほかの設定は省�
 C++ の検索候補は ToyKit 35、ToyKitGear 4、Game 15、tests 9 ファイル。識別子検索による調査対象数で、変更数の見積もりではない。検索は次の通り。
 
 ```sh
-rg -l 'PlayerMotion|ResolveMotionClips|MotionDesc|\.motions\b|skill\.motion\b|MotionBindings|Cast clip|->motions\b' Game ToyKit ToyKitGear tests -g '*.cpp' -g '*.h' | grep -v KitProjectile
+rg -l 'PlayerMotion|ResolveMotionClips|MotionDesc|\.motions\b|skill\.motion\b|MotionBindings|Cast clip|->motions\b' Game ToyKit ToyKitGear tests -g '*.cpp' -g '*.h' | grep -v KitGameplay/Projectile
 ```
 
 | 領域 | 主な確認先 |

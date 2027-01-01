@@ -5,18 +5,18 @@
 #include "Utils/Log.h"
 #include "Graphics/Sprite/TextSpriteComponent.h"
 #include "KitScene/IScene.h"
-#include "KitItem/Inventory.h"
+#include "KitGameplay/Item/Inventory.h"
 #include "KitScene/SceneDiagnostics.h"
 #include "Camera/FixedCameraComponent.h"
 #include "Camera/CameraManager.h"
-#include "KitCore/GameFlow.h"
+#include "KitCore/Flow/GameFlow.h"
 #include "KitEvent/StandardEvents.h"
-#include "KitCore/ProjectPaths.h"
-#include "KitScenario/DialogueController.h"
+#include "KitCore/Project/ProjectPaths.h"
+#include "KitScenario/Dialogue/DialogueController.h"
 #include "UI/UIStack.h"
 #include "UI/ConfirmDialogActor.h"
 #include "Asset/AssetManager.h"
-#include "KitPrefab/Prefab.h"
+#include "KitWorld/Prefab/Prefab.h"
 #include <algorithm>
 #include <stdexcept>
 

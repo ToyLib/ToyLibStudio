@@ -1,6 +1,6 @@
 #pragma once
 #include "GearUI/Theme.h"
-#include "KitStudio/EventCatalog.h"
+#include "KitEvent/EventCatalog.h"
 #include "Project.h"
 #include "../EventFilterEditor.h"
 #include "KitEvent/StandardEvents.h"

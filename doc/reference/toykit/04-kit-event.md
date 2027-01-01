@@ -128,7 +128,7 @@ Signal は Prefab などで起きた変化を通知します。コールバッ�
 
 `Connect()` で登録したハンドラーは Signal が保持します。参照先が先に消える場合は `Subscribe()` の戻り値を購読側のメンバーに保存します。戻り値を破棄すると購読もすぐに終了します。`Emit()` 中はハンドラー一覧を走査するため、その途中で同じ Signal にハンドラーを追加しないようにします。
 
-[Signal.h](../../../ToyKit/include/KitEvent/Signal.h) · [Events.h](../../../ToyKit/include/KitEvent/Events.h) · [Prefab.h](../../../ToyKit/include/KitPrefab/Prefab.h) · [Character.h](../../../ToyKit/include/KitCharacter/Character.h)
+[Signal.h](../../../ToyKit/include/KitEvent/Signal.h) · [Events.h](../../../ToyKit/include/KitEvent/Events.h) · [Prefab.h](../../../ToyKit/include/KitWorld/Prefab/Prefab.h) · [Character.h](../../../ToyKit/include/KitCharacter/Character.h)
 
 ## 使用例
 

@@ -19,15 +19,15 @@ def sources():
     # DebugMonitor, Behavior Designer and AudioPanel translate these names at runtime.
     yield ROOT / "ToyKit/include/KitCharacter/Behavior/BehaviorData.h"
     yield ROOT / "ToyLib/include/Input/ToolShortcuts.h"
-    yield ROOT / "ToyKit/include/KitScene/SceneAudioDesc.h"
+    yield ROOT / "ToyKit/include/KitScene/Audio/SceneAudioDesc.h"
     # Gear Config translates standard group labels and CopyError messages.
-    yield ROOT / "ToyKit/include/KitStudio/StandardAssets.h"
-    yield ROOT / "ToyKit/src/KitStudio/StandardAssets.cpp"
+    yield ROOT / "ToyKit/include/KitStudio/Asset/StandardAssets.h"
+    yield ROOT / "ToyKit/src/KitStudio/Asset/StandardAssets.cpp"
     # Editors pass document errors to Tr(e.what()).
-    yield ROOT / "ToyKit/src/KitStudio/HudDocument.cpp"
+    yield ROOT / "ToyKit/src/KitUI/HUD/HudDocument.cpp"
     yield ROOT / "ToyKit/src/KitUI/HUD/HudJson.cpp"
     yield ROOT / "ToyKit/src/KitUI/HUD/HudLayoutDesc.cpp"
-    yield ROOT / "ToyKit/src/KitStudio/ProjectileDocument.cpp"
+    yield ROOT / "ToyKit/src/KitGameplay/Projectile/ProjectileDocument.cpp"
     # GameplayEffectEditor translates the labels from effect::Definitions().
     yield ROOT / "ToyKit/src/KitGameplay/GameplayEffect.cpp"
 

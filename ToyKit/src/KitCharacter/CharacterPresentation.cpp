@@ -1,4 +1,4 @@
-#include "KitLight/LocalLightRuntime.h"
+#include "KitWorld/Light/LocalLightRuntime.h"
 #include "KitCharacter/Character.h"
 #include "Graphics/Light/PointLightComponent.h"
 #include "Graphics/Mesh/SkeletalMeshComponent.h"

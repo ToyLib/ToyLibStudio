@@ -6,7 +6,7 @@
 
 ## 暗転中にシーンの終了と初期化を別フレームに分ける
 
-[GameFlow](../../../ToyKit/src/KitCore/GameFlow.cpp) の通常遷移は次の順に進みます。
+[GameFlow](../../../ToyKit/src/KitCore/Flow/GameFlow.cpp) の通常遷移は次の順に進みます。
 
 ```mermaid
 stateDiagram-v2

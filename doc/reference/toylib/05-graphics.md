@@ -136,9 +136,9 @@ if (smoke->Configure(desc)) smoke->Play();
 
 ```cpp
 #include "ToyLib.h"
-#include "KitCore/DefinitionPaths.h"
-#include "KitParticle/ParticleJson.h"
-#include "KitParticle/ParticleRuntime.h"
+#include "KitCore/Project/DefinitionPaths.h"
+#include "KitWorld/Particle/ParticleJson.h"
+#include "KitWorld/Particle/ParticleRuntime.h"
 
 bool StartParticles(toy::Actor& actor, const std::string& id)
 {

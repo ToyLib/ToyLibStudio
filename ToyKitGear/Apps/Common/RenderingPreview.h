@@ -1,8 +1,8 @@
 #pragma once
 
 #include "GearUI/Text.h"
-#include "KitCore/FlowProject.h"
-#include "KitScene/EnvironmentDocument.h"
+#include "KitCore/Flow/FlowProject.h"
+#include "KitScene/Environment/EnvironmentDocument.h"
 #include <imgui.h>
 
 namespace toy::kit::gear {

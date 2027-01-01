@@ -1,7 +1,7 @@
 #pragma once
 // @project ToyKit
 
-#include "KitCore/GameApplication.h"
+#include "KitCore/Application/GameApplication.h"
 
 namespace game_entry::StarRelay
 {

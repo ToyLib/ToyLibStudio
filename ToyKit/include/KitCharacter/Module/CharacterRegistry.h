@@ -4,7 +4,7 @@
 #include "KitCharacter/CharacterCreateInfo.h"
 #include "KitGameplay/Cooldown.h"
 #include <any>
-#include "KitGameplay/Interaction.h"
+#include "KitGameplay/Interaction/Interaction.h"
 
 namespace toy::kit::runtime {
 

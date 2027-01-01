@@ -1,7 +1,7 @@
 #pragma once
 
-#include "KitSpawn/SpawnDifficultyJson.h"
-#include "KitCore/DefinitionPaths.h"
+#include "KitGameplay/Spawn/SpawnDifficultyJson.h"
+#include "KitCore/Project/DefinitionPaths.h"
 #include "GearUI/Text.h"
 #include <imgui.h>
 

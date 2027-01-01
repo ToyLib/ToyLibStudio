@@ -4,7 +4,7 @@
 
 ## 現状と設計判断
 
-[犬丸](../../../Game/OniTaiji/KitGear/StateGraphs/InumaruCompanion.json)と[猿吉](../../../Game/OniTaiji/KitGear/StateGraphs/SarukichiCompanion.json)は同じ[標準 Lua](../../../ToyKit/Assets/Behaviors/FollowLeader.lua)を使う。[FollowLeader](../../../ToyKit/src/KitCharacter/Actions/FollowLeaderAction.cpp) は現在位置からリーダーへ直進する。木に正面から当たっても次のフレームで同じ方向へ進む。折り返しの上下段や壁の両側では水平距離だけが近くなり、Lua が移動要求を止める可能性もある。個別の発生地点は Phase 1 で記録する。
+[犬丸](../../../Game/OniTaiji/KitGear/StateGraphs/InumaruCompanion.json)と[猿吉](../../../Game/OniTaiji/KitGear/StateGraphs/SarukichiCompanion.json)は同じ[標準 Lua](../../../ToyKit/Assets/Behaviors/FollowLeader.lua)を使う。[FollowLeader](../../../ToyKit/src/KitCharacter/Actions/Navigation/FollowLeaderAction.cpp) は現在位置からリーダーへ直進する。木に正面から当たっても次のフレームで同じ方向へ進む。折り返しの上下段や壁の両側では水平距離だけが近くなり、Lua が移動要求を止める可能性もある。個別の発生地点は Phase 1 で記録する。
 
 ### 距離の初期案
 
@@ -55,8 +55,8 @@
 | Phase | 実装結果 |
 |---|---|
 | 1 | 犬丸と猿吉の StateGraph で停止5、再開7.5を採用した。平地では両者とも距離5で停止し、停止後の小さな移動には反応しない。 |
-| 2 | [GroundPath](../../../ToyKit/src/KitCharacter/Actions/GroundPath.h) で既存の ToyLib の照会を組み合わせた。足裏を最大0.25間隔で調べ、段差と支持面を検査する。壁は中央・左右の2高度で検査する。桃太郎に接近する際は、体を重ねる必要のない終端だけ左右の検査を短縮し、中央は最後まで調べる。 |
-| 3 | [GroundFollow](../../../ToyKit/src/KitCharacter/Actions/GroundFollow.h) が最大64点の接地履歴を保持する。計画の専用 Behavior 追加は見送り、標準 FollowLeader の Lua と C++ が routeBlocked を参照する構成にした。個体バインドで指定した2人だけ経路を使い、翡翠と未指定の仲間は従来の直進を使う。単発モーション中も通過点を記録する。 |
+| 2 | [GroundPath](../../../ToyKit/src/KitCharacter/Actions/Navigation/GroundPath.h) で既存の ToyLib の照会を組み合わせた。足裏を最大0.25間隔で調べ、段差と支持面を検査する。壁は中央・左右の2高度で検査する。桃太郎に接近する際は、体を重ねる必要のない終端だけ左右の検査を短縮し、中央は最後まで調べる。 |
+| 3 | [GroundFollow](../../../ToyKit/src/KitCharacter/Actions/Movement/GroundFollow.h) が最大64点の接地履歴を保持する。計画の専用 Behavior 追加は見送り、標準 FollowLeader の Lua と C++ が routeBlocked を参照する構成にした。個体バインドで指定した2人だけ経路を使い、翡翠と未指定の仲間は従来の直進を使う。単発モーション中も通過点を記録する。 |
 | 4 | 履歴が使えない場合は四方向の格子を各方向6マス、最大48地点まで探索する。約0.5秒進めなければ横の足場を探し直す。[鬼退治のバインド](../../../Game/OniTaiji/src/GameApp.cpp) で犬丸は左1.5、猿吉は右1.5を優先し、狭い道は中央に戻して先行する仲間に間隔を取る。 |
 | 5 | 20 Hz・60 Hz での停止と迂回、壁越しで距離7の合流、狭い隙間の閉鎖と再開通、斜面、同時追従、峠の救済前の合流と鬼ヶ島の徒歩移動を検証した。 |
 
