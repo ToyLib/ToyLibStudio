@@ -5,6 +5,7 @@
 #include "KitCharacter/Behavior/PatrolRoute.h"
 #include "KitScene/SceneLayoutDesc.h"
 #include "Physics/ColliderFlags.h"
+#include "Physics/ColliderComponent.h"
 #include "StateGraphView.h"
 #include "ActionInspector.h"
 #include "KitCharacter/CharacterFactory.h"
@@ -32,6 +33,7 @@ class RuntimePreview final
     bool autoAgent{true};
     std::string pinned;
     ActionLab lab;
+    std::unique_ptr<toy::Actor> mPreviewFloor;
     std::shared_ptr<toy::kit::EventBus> bus{std::make_shared<toy::kit::EventBus>()};
     std::unique_ptr<rt::CharacterRuntime> actor;
     std::string single, previousState;
@@ -48,7 +50,7 @@ public:
     // 編集中のキャラクターを動かすため、プロジェクトの定義を使ってプレビュー用の実行環境を構築する。
     RuntimePreview(toy::Application& app, const Project& project, const CharacterDesc& c,
                    rt::StateGraph draft, const CharacterDesc& other, Vector3 position, std::string action = {}, bool actionLab = false,
-                   const BehaviorDraft* edits = nullptr, std::string motionKey = {})
+                   const BehaviorDraft* edits = nullptr, std::string motionKey = {}, rt::MoveToRequest destination = {2.f, 0.f})
         : cameras(*app.GetCameraManager()), previous(cameras.ActiveHandle()), single(std::move(action))
     {
         using namespace toy::kit::character;
@@ -95,6 +97,7 @@ public:
             enemy->PlayAnimation(idle);
             RemoveEnemy();
         }
+        lab.destination = destination;
         if (actionLab)
         {
             lab.Install(c, registry, draft);
@@ -107,11 +110,12 @@ public:
                 std::string id;
                 bool needsInput, walk;
                 std::string lightName, motion;
+                std::optional<rt::MoveToRequest> goal;
                 bool enabled{};
                 Trial(std::string name, bool input, bool move) : id(std::move(name)), needsInput(input), walk(move) {}
                 void Lifecycle(rt::BehaviorContext& ctx, rt::Phase phase) override
                 {
-                    if (phase == rt::Phase::Enter && !needsInput && !walk)
+                    if (phase == rt::Phase::Enter && !needsInput && !walk && !goal)
                     {
                         if (!motion.empty())
                         {
@@ -129,6 +133,12 @@ public:
                 }
                 void Tick(rt::BehaviorContext& ctx, float) override
                 {
+                    // プレビュー生成直後はまだ物理の接地判定が終わっていない。
+                    if (goal && ctx.body.IsGrounded())
+                    {
+                        ctx.Request(id, nullptr, {}, {}, {}, goal);
+                        goal.reset();
+                    }
                     if (walk)
                     {
                         ctx.Request(id, nullptr, {2,0,2});
@@ -143,6 +153,11 @@ public:
                 }
             };
             Trial previewAction(single, registry.actions.at(single).requiresInput, registry.actions.at(single).walkOffset);
+            if (registry.actions.at(single).argument == rt::ActionArgument::MoveTo)
+            {
+                previewAction.goal = destination;
+                lab.lastDestination = destination;
+            }
             if (registry.actions.at(single).argument == rt::ActionArgument::Motion)
             {
                 previewAction.motion = motionKey.empty() ? "idle" : motionKey;
@@ -183,6 +198,20 @@ public:
                 break;
             }
             draft = {registry.GraphId(c), "Trial", {std::move(trial)}, {}, draft.agent};
+        }
+        // MoveTo の試行にだけ支持面を用意し、通常の試行には影響させない。
+        const auto users = registry.CollectActionUsers(draft);
+        if (std::ranges::any_of(users, [&](const auto& entry)
+        {
+            const auto it = registry.actions.find(entry.first);
+            return it != registry.actions.end() && it->second.argument == rt::ActionArgument::MoveTo;
+        }))
+        {
+            mPreviewFloor = std::make_unique<toy::Actor>(&app);
+            auto* floor = mPreviewFloor->CreateComponent<toy::ColliderComponent>();
+            floor->SetFlags(toy::C_GROUND);
+            floor->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-50, -1, -50), Vector3(50, 0, 50));
+            mPreviewFloor->ComputeWorldTransform();
         }
         definition = draft;
         for (const auto& s : draft.states)
@@ -384,6 +413,14 @@ public:
             return false;
         }
     }
+    std::optional<rt::MoveToRequest> Destination() const
+    {
+        if (lab.enabled && Actions().Active().empty())
+        {
+            return lab.destination;
+        }
+        return lab.lastDestination;
+    }
     void QueueSample(std::string id) { lab.pending.push_back(std::move(id)); }
     const rt::ActionController& Actions() const { return actor->Actions(); }
 
@@ -417,6 +454,12 @@ public:
             ImGui::TextWrapped("%s", error.c_str());
         }
         lab.Draw(Actions());
+        if (const auto goal = Destination())
+        {
+            const auto position = Body().GetPosition();
+            const float distance = std::hypot(position.x - goal->x, position.z - goal->z);
+            ImGui::Text(Tr("Distance remaining %.2f"), std::max(0.f, distance - goal->stopDistance));
+        }
         if (ImGui::TreeNode(Label("Recent actions")))
         {
             for (auto i = actions.rbegin(); i != actions.rend(); ++i)

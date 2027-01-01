@@ -12,6 +12,22 @@ using toy::kit::gear::Label;
 // Private to a single preview. No scene effects, no changes to the saved loadout.
 struct ActionLab
 {
+    rt::MoveToRequest destination{2.f, 0.f};
+    std::optional<rt::MoveToRequest> lastDestination;
+
+    static void EditDestination(rt::MoveToRequest& goal)
+    {
+        float point[]{goal.x, goal.z};
+        if (ImGui::DragFloat2(Label("Destination XZ"), point, .1f, -48.f, 48.f))
+        {
+            goal.x = point[0];
+            goal.z = point[1];
+        }
+        ImGui::DragFloat(Label("Speed"), &goal.speed, .1f, .01f, 100.f);
+        ImGui::DragFloat(Label("Stop distance"), &goal.stopDistance, .05f, .05f, 48.f);
+        ImGui::DragFloat(Label("Timeout (s)"), &goal.timeout, .1f, .01f, 600.f);
+    }
+
     // 指定時間だけ実行中になるテスト用アクション。割り込みの挙動を確認するときに使う。
     struct Timer final : rt::ActionInstance
     {
@@ -32,7 +48,17 @@ struct ActionLab
         {
             for (auto& id : lab.pending)
             {
-                ctx.Request(id);
+                if (ctx.controller.actions.at(id).argument == rt::ActionArgument::MoveTo)
+                {
+                    if (ctx.Request(id, nullptr, {}, {}, {}, lab.destination).handle)
+                    {
+                        lab.lastDestination = lab.destination;
+                    }
+                }
+                else
+                {
+                    ctx.Request(id);
+                }
             }
             lab.pending.clear();
             if (lab.cancel)
@@ -60,6 +86,13 @@ struct ActionLab
         add("Preview.Cast", "UpperBody", 4, 0);
         add("Preview.Slash", "UpperBody", 2, 1);
         add("Preview.Stride", "Movement", 4, 0);
+        for (const auto& [id, spec] : registry.actions)
+        {
+            if (spec.argument == rt::ActionArgument::MoveTo)
+            {
+                required.push_back(id);
+            }
+        }
         registry.behaviors["Preview.Driver"] = {std::move(required), [this](const auto&) {
             return std::make_unique<Driver>(*this);
         }};
@@ -81,6 +114,17 @@ struct ActionLab
                 ImGui::SameLine();
             }
             ImGui::TextDisabled(Tr("Queued %zu"), pending.size());
+            if (controller.actions.contains("ToyKit.MoveTo"))
+            {
+                EditDestination(destination);
+                for (const auto& [id, spec] : controller.actions)
+                {
+                    if (spec.argument == rt::ActionArgument::MoveTo && ImGui::Button(id.c_str()))
+                    {
+                        pending.push_back(id);
+                    }
+                }
+            }
         }
         if (controller.Active().empty() && controller.History().empty() && !enabled)
         {
@@ -118,7 +162,7 @@ struct ActionLab
             {
                 ImGui::TextWrapped("#%lld  %s / %s   %.2fs  %s  %s", static_cast<long long>(it->handle),
                                    it->owner.c_str(), it->id.c_str(), it->elapsed, rt::StatusName(it->status),
-                                   it->status == rt::ActionStatus::Cancelled ? it->reason.c_str() : "");
+                                   it->reason != rt::StatusName(it->status) ? it->reason.c_str() : "");
             }
             ImGui::TreePop();
         }

@@ -2,7 +2,7 @@
 
 Character v17。3 作品の CharacterAPI と [登録処理](../../ToyKit/src/KitCharacter/Actions/RegisterActions.cpp) を照合した。登録されていても、対象、接地、サービス、実行中の別 Action などの条件で要求が拒否される場合がある。
 
-## ToyKit の標準 Action 34 種
+## ToyKit の標準 Action 35 種
 
 表では `ToyKit.` を省略した。「継続」は開始後にハンドルで完了や中断を追えるもの。「要求」は呼び出し時に処理されるもの。移動などは通常、Behavior が毎フレーム要求する。TakeOff や Land のように要求後の高度変化を別の処理が進めるものもある。
 
@@ -17,6 +17,7 @@ Character v17。3 作品の CharacterAPI と [登録処理](../../ToyKit/src/Kit
 | 全ロール共通 | `Strafe` | 要求 | 対象の周りを横移動する (x の符号が左右) |
 | 全ロール共通 | `RunToTarget` | 要求 | 指定した停止距離まで対象に向かって走る |
 | 全ロール共通 | `AdjustDistance` | 要求 | 対象との距離を stopDistance まで調整する (speed 指定可) |
+| Player・NPC・Enemy・Companion | [MoveTo](move-to.md) | 継続 | ワールド座標へ地上移動し、到着・停滞・時間切れを通知する |
 | 全ロール共通 | `WalkToOffset` | 要求 | 配置位置からの相対座標へ歩く (Tick) |
 | NPC・Enemy・Companion | `ExitStage` | 継続 | ステージ中心から外側へ歩いて退場する (AwayFromCenter) |
 | Player | `Move` | 要求 | 入力で移動する |
@@ -53,7 +54,7 @@ Character v17。3 作品の CharacterAPI と [登録処理](../../ToyKit/src/Kit
 
 ## キャラクターの技定義から登録するもの
 
-[桃太郎の定義](../../Game/OniTaiji/KitGear/Characters/Momotaro.json) では次の 3 件を使用する。Melee は上の 34 種にも含まれる。ほかの 2 件はキャラクターに技を設定したときに使える。Heal も ToyKit の技種別で、要求 ID は作品が決める。
+[桃太郎の定義](../../Game/OniTaiji/KitGear/Characters/Momotaro.json) では次の 3 件を使用する。Melee は上の 35 種にも含まれる。ほかの 2 件はキャラクターに技を設定したときに使える。Heal も ToyKit の技種別で、要求 ID は作品が決める。
 
 | 要求 ID | キー | 役割 |
 |---|---|---|
@@ -108,10 +109,9 @@ Character v17。3 作品の CharacterAPI と [登録処理](../../ToyKit/src/Kit
 
 | 優先 | 候補 | 実装先と設定 | 最初の確認対象 |
 |---|---|---|---|
-| 1 | MoveTo | 目的地と到着半径、速度、タイムアウトを受ける継続 Action。到着・経路遮断・中断を区別する | NPC の指定位置への移動。歩行の計算は WalkToOffset と共有 |
-| 2 | Dodge | 方向・距離・時間を指定する回避。衝突時の停止、被弾中断、再使用待ちを定義。無敵時間は任意 | 桃太郎のロックオン中の横回避と敵の後退回避 |
-| 3 | Guard | 構え・維持・解除と防御成功を管理。方向と軽減率は戦闘処理、構える判断は Behavior が担当 | 正面と背面、ガード中の死亡や会話への切り替え |
-| 4 | 詠唱と発射の共通化 | 予告、照準固定、発射、硬直の開始・中断を共有。弾道や命中時の特殊効果は作品側に残す | 禍影の 4 術と Calamity の攻撃予告 |
+| 1 | Dodge | 方向・距離・時間を指定する回避。衝突時の停止、被弾中断、再使用待ちを定義。無敵時間は任意 | 桃太郎のロックオン中の横回避と敵の後退回避 |
+| 2 | Guard | 構え・維持・解除と防御成功を管理。方向と軽減率は戦闘処理、構える判断は Behavior が担当 | 正面と背面、ガード中の死亡や会話への切り替え |
+| 3 | 詠唱と発射の共通化 | 予告、照準固定、発射、硬直の開始・中断を共有。弾道や命中時の特殊効果は作品側に残す | 禍影の 4 術と Calamity の攻撃予告 |
 
 ### 近接技の実装範囲
 

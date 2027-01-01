@@ -191,6 +191,7 @@ struct Workspace final : studio::assets::Editor
     std::future<std::string> selection;
     int clip{};
     std::string newMotionKey, trialMotion;
+    rt::MoveToRequest mTrialDestination{2.f, 0.f};
     bool mRequiredMotionsOnly{};
     float rate{1};
     float angle{};
@@ -1154,7 +1155,7 @@ struct Workspace final : studio::assets::Editor
             const auto selected = targetFile.empty() ? std::nullopt : std::optional{Read(targetFile)};
             app.GetRenderer()->WaitIdle();
             runtimeTest = std::make_unique<RuntimePreview>(app, project, data, definition, selected ? *selected : data, targetPosition, action, actionLab,
-                behaviorScreen ? &designer.Edits() : nullptr, trialMotion);
+                behaviorScreen ? &designer.Edits() : nullptr, trialMotion, mTrialDestination);
             skin->SetVisible(false);
             error.clear();
         }
@@ -1265,6 +1266,10 @@ struct Workspace final : studio::assets::Editor
                     ImGui::EndCombo();
                 }
                 ImGui::SameLine();
+            }
+            if (known && it->second.argument == rt::ActionArgument::MoveTo)
+            {
+                ActionLab::EditDestination(mTrialDestination);
             }
             ImGui::BeginDisabled(behaviorScreen || !available);
             if (ImGui::SmallButton(Label("Try")))
@@ -1715,6 +1720,14 @@ struct Workspace final : studio::assets::Editor
         if (showAxes)
         {
             world.Axes();
+        }
+        if (const auto goal = preview->Destination())
+        {
+            const Vector3 center(goal->x, 0, goal->z);
+            world.Line(body.GetPosition(), center, NearColor);
+            world.Line(center, center + Vector3::UnitY, NearColor);
+            Guides arrival{Matrix4::CreateTranslation(center) * view, projection, size, world.draw};
+            arrival.Range(goal->stopDistance);
         }
         if (preview->HasTarget())
         {
