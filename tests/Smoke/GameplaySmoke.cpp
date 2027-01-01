@@ -2466,6 +2466,8 @@ void CheckStatusTraits(toy::Application& app)
         }
         return false;
     };
+    HudBindings bindings;
+    ActorHud hud(bindings);
     data.name = "StatusProbe";
     data.appearance.showHpOnNameBoard = true;
     {
@@ -2480,10 +2482,17 @@ void CheckStatusTraits(toy::Application& app)
         panel.Update(preview, true, {});
         CHECK(hasText("InitialStatus"));
         panel.RemoveActors();
-        Character body(&app, character::MakeEnemyCreateInfo(preview, character::EnemyTargeting::Fixed));
+        const auto style = character::MakeEnemyCreateInfo(preview, character::EnemyTargeting::Fixed);
+        Character body(&app, style);
+        const auto board = hud.Track(body, style);
+        const auto extra = hud.Track(body, style);
+        hud.Remove(extra);
+        CHECK(hud.IsVisible(board) && !hud.IsVisible(extra));
         body.BindStatus(rules);
+        hud.Update();
         CHECK(body.GetInt("hp") == 100 && hasText("InitialStatus  HP 100/100"));
         body.ReceiveHit({{"damage", 70}});
+        hud.Update();
         CHECK(hasText("InitialStatus  HP 30/100"));
     }
     data.parameters = {};
@@ -2552,6 +2561,7 @@ void CheckStatusTraits(toy::Application& app)
         auto& body = actor.GetBody();
         CHECK(actor.GetBehavior()->Diagnostic().empty() && body.GetInt("hp") == 10);
         CHECK(!body.GetStatus() && !body.IsDefeated());
+        const auto board = hud.Track(body, character::MakeCharacterCreateInfo(data));
         CHECK(hasText(data.name));
         if (lua)
         {
@@ -2559,9 +2569,12 @@ void CheckStatusTraits(toy::Application& app)
             CHECK(actor.GetBehavior()->Diagnostic().find("Unknown character trait healthTypo") != std::string::npos);
         }
         body.SetInt("maxHp", 40);
+        hud.Update();
         CHECK(hasText(data.name + "  HP 10/40"));
         body.SetInt("hp", 0);
+        hud.Update();
         CHECK(body.IsDefeated() && hasText(data.name + "  HP 0/40"));
+        hud.Remove(board);
     }
 }
 

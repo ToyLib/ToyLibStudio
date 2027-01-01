@@ -57,6 +57,14 @@ void IScene::SyncPlayerDialogue()
     }
 }
 
+void IScene::ConfigureActorHud(Character& body, const CharacterCreateInfo& style)
+{
+    if (!style.displayName.empty())
+    {
+        mActorHud.Track(body, style);
+    }
+}
+
 void IScene::Tick(float deltaTime)
 {
     SyncPlayerDialogue();
@@ -89,6 +97,7 @@ void IScene::Tick(float deltaTime)
         mEvents->Dispatch();
         mPendingInteraction = 0;
         mCharacters.SyncPhase();
+        mActorHud.Update();
         UpdateHud();
         return;
     }
@@ -113,6 +122,7 @@ void IScene::Tick(float deltaTime)
     mPendingInteraction = 0;
     mCharacters.SyncPhase();
     mStage.FollowBoundaryPlayer(mCharacters.Player());
+    mActorHud.Update();
     mHud.UpdateValues();
     UpdateHud();
 }
@@ -466,6 +476,7 @@ void IScene::InitScene(const SceneDefinitionResolver& resolver)
         }
     }
     // フェードイン中は Tick が走らないため、初回描画に必要な値はここで反映する。
+    mActorHud.Update();
     ApplyHud(resolver);
     UpdateHud();
 }

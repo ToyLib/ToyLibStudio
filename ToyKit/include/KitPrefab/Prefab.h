@@ -149,7 +149,6 @@ public:
 protected:
     explicit Prefab(toy::Application* app);
     void TrackLifecycleMesh(toy::SkeletalMeshComponent* mesh) { mLifecycleMesh = mesh; }
-    virtual void SetNameBoardVisible(bool) {}
     virtual void StopAttacking() {}
     // 攻撃側と受け手のどちらで接触を処理しても、確定した一組だけを渡す。
     static void DeliverHit(const toy::ColliderComponent& hurtbox, const toy::ColliderComponent& hitbox);

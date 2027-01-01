@@ -5,6 +5,63 @@
 #include "Asset/AssetManager.h"
 
 namespace toy::kit {
+namespace {
+
+// Scene の Tick 後に本体が移動するため、本体より後の Actor 更新でも同期する。
+class NameBoardActor final : public Actor
+{
+public:
+    NameBoardActor(Application* app, Character& body, const CharacterCreateInfo& style)
+        : Actor(app), mTarget(body.GetTargetHandle()), mOwner(body.GetActorHandle()),
+          mName(style.displayName), mHeight(style.nameYOffset), mShowHp(style.showHpOnNameBoard)
+    {
+    }
+
+    bool Sync(bool visible)
+    {
+        mVisible = visible;
+        auto* body = static_cast<Character*>(mTarget.Resolve());
+        if (!body || !mOwner.Resolve() || body->IsDespawned())
+        {
+            return false;
+        }
+        auto* board = GetComponent<TextBillboardComponent>();
+        board->SetVisible(visible && body->IsVisible() &&
+                          (body->IsActive() || body->GetLifecycleState() == LifecycleState::Dying));
+        auto position = body->GetPosition();
+        position.y += mHeight;
+        SetPosition(position);
+        const auto hp = mShowHp ? body->GetStatus() : std::nullopt;
+        if (!mInitialized || mHp.has_value() != hp.has_value() ||
+            (hp && (hp->hp != mHp->hp || hp->maxHp != mHp->maxHp)))
+        {
+            board->SetText(ActorHud::NameText(mName, hp));
+            mHp = hp;
+            mInitialized = true;
+        }
+        return true;
+    }
+
+    void OnUpdate(float) override
+    {
+        if (!Sync(mVisible))
+        {
+            DestroyActor();
+        }
+    }
+
+private:
+    TargetHandle mTarget;
+    ActorHandle mOwner;
+    std::string mName;
+    float mHeight{};
+    bool mShowHp{};
+    bool mVisible{};
+    bool mInitialized{};
+    std::optional<CharacterStatus> mHp;
+};
+
+} // namespace
 
 ActorHud::~ActorHud()
 {
@@ -66,10 +123,9 @@ ActorHud::Id ActorHud::Track(Character& body, const CharacterCreateInfo& style)
     const auto [mount, path] = assets->SplitPath(style.fontPath);
     auto font = assets->GetFont(mount, path, style.fontSize);
     // 本体のスケールから独立したワールド座標で描画する。
-    auto* actor = app->GetActorManager()->Create<Actor>();
+    auto* actor = app->GetActorManager()->Create<NameBoardActor>(body, style);
     const auto id = ++mNext;
-    mBoards.emplace(id, Board{body.GetTargetHandle(), owner, actor->GetHandle(), style.displayName,
-                             style.nameYOffset, style.showHpOnNameBoard});
+    mBoards.emplace(id, actor->GetHandle());
     mVisibility.emplace(id, true);
     auto* board = actor->CreateComponent<TextBillboardComponent>(101);
     board->SetFont(font);
@@ -77,7 +133,7 @@ ActorHud::Id ActorHud::Track(Character& body, const CharacterCreateInfo& style)
     board->SetColor(style.nameColor);
     board->SetBlackOutline(style.nameOutline);
     board->SetDistanceFade(style.nameMaxDistance, style.nameFadeDistance, style.useSceneNameBoard);
-    board->SetVisible(false);
+    actor->Sync(mVisible);
     return id;
 }
 
@@ -86,21 +142,11 @@ void ActorHud::Update()
     for (auto it = mBoards.begin(); it != mBoards.end();)
     {
         const auto& [id, entry] = *it++;
-        auto* actor = entry.actor.Resolve();
-        auto* body = static_cast<Character*>(entry.target.Resolve());
-        if (!actor || !body || !entry.owner.Resolve() || body->IsDespawned())
+        auto* actor = static_cast<NameBoardActor*>(entry.Resolve());
+        if (!actor || !actor->Sync(IsVisible(id)))
         {
             Remove(id);
-            continue;
         }
-        auto* board = actor->GetComponent<TextBillboardComponent>();
-        const auto state = body->GetLifecycleState();
-        board->SetVisible(IsVisible(id) && body->IsVisible() &&
-                          (body->IsActive() || state == LifecycleState::Dying));
-        auto position = body->GetPosition();
-        position.y += entry.height;
-        actor->SetPosition(position);
-        board->SetText(NameText(entry.name, entry.showHp ? body->GetStatus() : std::nullopt));
     }
 }
 
@@ -123,7 +169,7 @@ void ActorHud::Remove(Id id)
     mVisibility.erase(id);
     if (auto node = mBoards.extract(id))
     {
-        if (auto* actor = node.mapped().actor.Resolve())
+        if (auto* actor = node.mapped().Resolve())
         {
             actor->DestroyActor();
         }

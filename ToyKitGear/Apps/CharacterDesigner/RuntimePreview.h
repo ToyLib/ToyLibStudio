@@ -1,4 +1,5 @@
 #pragma once
+#include "KitUI/HUD/ActorHud.h"
 #include "KitScene/SceneCharacters.h"
 #include "KitEvent/EventDocument.h"
 #include "Project.h"
@@ -36,6 +37,8 @@ class RuntimePreview final
     std::unique_ptr<toy::Actor> mPreviewFloor;
     std::shared_ptr<toy::kit::EventBus> bus{std::make_shared<toy::kit::EventBus>()};
     std::unique_ptr<rt::CharacterRuntime> actor;
+    toy::kit::HudBindings mBindings;
+    toy::kit::ActorHud mActorHud{mBindings};
     std::string single, previousState;
     bool stepped{}, present{true};
     std::string selected, reloadStatus;
@@ -318,6 +321,19 @@ public:
             }
         };
         actor = std::make_unique<rt::CharacterRuntime>(&app, ResolveCharacter(resolver, c, &draft), toy::kit::AgentPlacement{}, target.get());
+        if (!desc.displayName.empty())
+        {
+            mActorHud.Track(*target, desc);
+            if (enemy)
+            {
+                mActorHud.Track(*enemy, desc);
+            }
+        }
+        const auto style = MakeCharacterCreateInfo(c);
+        if (!style.displayName.empty())
+        {
+            mActorHud.Track(Body(), style);
+        }
         bus->Registry() = project.CurrentEvents();
         actor->AttachEventBus(bus);
         toy::kit::BindDamageEvents(Body(), c.role, bus);
@@ -353,6 +369,7 @@ public:
     }
     void Update(float dt)
     {
+        mActorHud.Update();
         if (mode == toy::SimulationMode::Paused)
         {
             return;

@@ -131,7 +131,7 @@ public:
 
     // 更新処理（必要な Scene のみ override）
     HudBindings& Hud() { return mHud; }
-    ActorHud& ActorsHud() { return mActorHud; }
+    ActorHud& GetActorHud() { return mActorHud; }
     // Layout の読込エラーや BlockLayout の報告があっても、編集・エラー表示のため初期化は続く。
     // ゲーム開始を止める場合は ProcessInput と Update でこの値を確認する。
     bool LayoutBlocked() const { return mLayoutBlocked; }
@@ -513,6 +513,8 @@ protected:
     virtual void ValidateLayout(const SceneLayoutDesc&, SceneDiagnostics&) const {}
     virtual void ValidateHud(const HudLayoutDesc&, SceneDiagnostics&) const {}
     virtual void SpawnCharacters() {}
+    // 手動生成した個体にも同じ表示方針を適用できる。
+    virtual void ConfigureActorHud(Character& body, const CharacterCreateInfo& style);
     // NPC 配置後、HUD 読込前に呼ばれる。ここで会話枠を作り、HUD のスロット ID に値をバインドする。
     virtual void OnCharactersPlaced() {}
     virtual void DefineUI() {}

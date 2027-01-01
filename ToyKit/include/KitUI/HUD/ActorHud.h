@@ -33,20 +33,11 @@ public:
     static std::string NameText(const std::string& name, const std::optional<CharacterStatus>& status);
 
 private:
-    struct Board
-    {
-        TargetHandle target;
-        ActorHandle owner;
-        ActorHandle actor;
-        std::string name;
-        float height{};
-        bool showHp{};
-    };
     HudBindings& mBindings;
     Id mNext{};
     bool mVisible{true};
     std::map<Id, bool> mVisibility;
-    std::map<Id, Board> mBoards;
+    std::map<Id, ActorHandle> mBoards;
     std::map<std::string, Id> mSlots;
 };
 

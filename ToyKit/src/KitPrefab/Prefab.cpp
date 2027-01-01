@@ -222,7 +222,6 @@ void Prefab::Spawn(const LifecycleDesc& desc)
         return;
     }
     mLifecycleMesh->SetOpacity(0.0f);
-    SetNameBoardVisible(false);
 }
 
 void Prefab::FinishSpawn()
@@ -232,7 +231,6 @@ void Prefab::FinishSpawn()
     {
         mLifecycleMesh->SetOpacity(1.0f);
     }
-    SetNameBoardVisible(true);
     mOnSpawned.Emit({*this});
 }
 
@@ -260,7 +258,6 @@ void Prefab::BeginStageExit(float fadeSec)
     mLifecycle.despawnFadeSec = fadeSec;
     StopAttacking();
     ClearTargetMarker();
-    SetNameBoardVisible(false);
     SetCollisionEnabled(false);
 }
 
@@ -279,7 +276,6 @@ void Prefab::Despawn()
     mLifecycleTime = 0.0f;
     StopAttacking();
     ClearTargetMarker();
-    SetNameBoardVisible(false);
     // 出現途中で退場しても、不透明度を 1 に戻さない。
     mFadeStartOpacity = mLifecycleMesh ? mLifecycleMesh->GetOpacity() : 0.0f;
     mOnDespawnStarted.Emit({*this});
@@ -328,7 +324,6 @@ void Prefab::UpdateLifecycle(float deltaTime)
         {
             // 最終姿勢と個体を残し、退場通知や再出現は発生させない。
             mLifecycleState = LifecycleState::Downed;
-            SetNameBoardVisible(false);
             SetCollisionEnabled(false);
             mActor->SetState(toy::Actor::State::Paused);
             break;

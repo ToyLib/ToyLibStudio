@@ -126,6 +126,13 @@ void SceneCharacters::SetPlayer(Prefab& body, bool placed)
     {
         return;
     }
+    if (mPlayer.Resolve() != &body)
+    {
+        if (auto* character = dynamic_cast<Character*>(&body))
+        {
+            mScene.ConfigureActorHud(*character, character->mDesc);
+        }
+    }
     mPlayer = body.GetTargetHandle();
     if (mScene.mApp->GetCameraManager()->Resolve(mScene.mFixedCamera))
     {
@@ -175,6 +182,10 @@ void SceneCharacters::AttachEvents(IAgent& agent, CharacterRole type, const std:
     if (character)
     {
         character->mPlacementId = placementId;
+        if (type != CharacterRole::Player)
+        {
+            mScene.ConfigureActorHud(*character, character->mDesc);
+        }
         EventSource source{character->DefinitionId(), character->GetTargetHandle().InstanceId(), {}, placementId};
         if (const auto& area = mScene.GetPlayArea())
         {

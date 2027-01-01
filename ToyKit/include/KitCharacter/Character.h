@@ -184,8 +184,6 @@ private:
     std::map<std::string, toy::PointLightComponent*, std::less<>> mLights;
     void SetupPresentation(const CharacterCreateInfo& desc);
     void UpdatePresentation();
-    void SetNameBoardVisible(bool visible) override;
-    void RefreshNameBoard(const std::optional<CharacterStatus>& status);
     void SetupMesh(const CharacterCreateInfo& desc);
     void SetupCollider(const CharacterCreateInfo& desc);
     bool IsInvulnerableDuringAttack() const;
@@ -255,7 +253,6 @@ private:
     std::function<void(const std::optional<CharacterStatus>&)> mStatusChanged;
     CharacterStatusRules mStatus;
     HitReceiver mReceiveHit;
-    ActorHandle mNameActor;
     toy::SoundComponent* mFootstepSound{};
     std::optional<Vector3> mFootstepPosition;
     std::map<int, std::array<float, 2>> mFootstepContacts;

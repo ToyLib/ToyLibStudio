@@ -38,13 +38,7 @@ void SyncCharacterLights(Actor& actor, const std::vector<CharacterLightDesc>& li
     }
 }
 
-Character::~Character()
-{
-    if (auto* actor = mNameActor.Resolve())
-    {
-        actor->DestroyActor();
-    }
-}
+Character::~Character() = default;
 
 bool Character::SetLightEnabled(std::string_view name, bool enabled)
 {
@@ -79,20 +73,6 @@ void Character::SetupPresentation(const CharacterCreateInfo& desc)
     }
 
     auto* assets = GetApp()->GetAssetManager();
-    if (!desc.displayName.empty())
-    {
-        // 本体のスケールの影響を受けないよう、名前だけ別 Actor に載せる。
-        auto* actor = GetApp()->GetActorManager()->Create<toy::Actor>();
-        mNameActor = actor->GetHandle();
-        auto* board = actor->CreateComponent<toy::TextBillboardComponent>(101);
-        const auto [fontMount, fontRelative] = assets->SplitPath(desc.fontPath);
-        board->SetFont(assets->GetFont(fontMount, fontRelative, desc.fontSize));
-        board->SetScale(0.01f);
-        board->SetColor(desc.nameColor);
-        board->SetBlackOutline(desc.nameOutline);
-        board->SetDistanceFade(desc.nameMaxDistance, desc.nameFadeDistance, desc.useSceneNameBoard);
-        RefreshNameBoard(GetStatus());
-    }
     SetupTargetSprites(desc.candidateTexture, desc.lockedTexture, desc.fitToGroundPlane);
     if (!desc.ambientSound.empty())
     {
@@ -136,37 +116,9 @@ void Character::StopFootsteps()
     }
 }
 
-void Character::SetNameBoardVisible(bool visible)
-{
-    if (auto* actor = mNameActor.Resolve())
-    {
-        actor->GetComponent<toy::TextBillboardComponent>()->SetVisible(visible);
-    }
-}
-
-void Character::RefreshNameBoard(const std::optional<CharacterStatus>& status)
-{
-    auto* actor = mNameActor.Resolve();
-    if (!actor)
-    {
-        return;
-    }
-    auto text = mDesc.displayName;
-    if (status && mDesc.showHpOnNameBoard)
-    {
-        text += "  HP " + std::to_string(status->hp) + "/" + std::to_string(status->maxHp);
-    }
-    actor->GetComponent<toy::TextBillboardComponent>()->SetText(text);
-}
-
 void Character::UpdatePresentation()
 {
     const auto& pos = GetPosition();
-    if (auto* actor = mNameActor.Resolve())
-    {
-        actor->SetPosition(Vector3(pos.x, pos.y + mDesc.nameYOffset, pos.z));
-    }
-
     if (!mFootstepSound)
     {
         return;
