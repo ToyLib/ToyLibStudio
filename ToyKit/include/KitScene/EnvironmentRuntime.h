@@ -2,6 +2,7 @@
 
 #include "KitScene/EnvironmentAsset.h"
 #include "Utils/Tween.h"
+#include <functional>
 #include <map>
 #include <memory>
 
@@ -39,6 +40,8 @@ public:
     void ApplyLight(size_t index);
 
 private:
+    friend class IScene;
+    std::function<void(const CharacterRendering&)> mSyncCharacterRendering;
     Tween mLightBlend{0.f};
     std::map<std::string, float> mPreviousIntensities{};
     ScenePostEffect* mPostEffect{};

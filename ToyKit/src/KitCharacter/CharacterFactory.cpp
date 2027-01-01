@@ -34,8 +34,6 @@ void ApplyBody(const CharacterDesc& c, CharacterCreateInfo& body)
     body.footstepVolume = c.footstepVolume;
     body.nameBoard = {c.name, c.appearance.nameHeight};
     body.cancelRootTranslationBone = c.appearance.rootBone;
-    body.toonRender = c.appearance.toon;
-    body.contourFactor = c.appearance.contour;
     body.scale = c.scale;
     body.yawOffsetDeg = c.yaw;
     body.colliderOffset = XYZ(c.body.offset);

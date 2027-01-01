@@ -17,6 +17,9 @@ void RunScene::DefineEnvironment()
     env.fog.base.MaxDist = 200.f;
     env.fog.base.MinDist = .001f;
     env.fog.base.Color = Vector3(.4f, .4f, .4f);
+    auto& toby = env.characterRendering.overrides["Toby"];
+    toby.toon = true;
+    toby.outlineFactor = 1.01f;
     SetEnvironment(std::move(env));
 
     auto audio = Defaults().audio;
@@ -70,8 +73,6 @@ CharacterDesc MakeToby(CharacterDesc toby)
     toby.motions.idle = 17;
     toby.motions.flee = 11;
     toby.appearance.nameHeight = 3.5f;
-    toby.appearance.toon = true;
-    toby.appearance.contour = 1.01f;
     toby.role = CharacterRole::Player;
     // モーション番号はモデルごとに異なります。走りには上で指定した flee の番号を使い、ジャンプには 4 番を使います。
     toby.player.emplace();

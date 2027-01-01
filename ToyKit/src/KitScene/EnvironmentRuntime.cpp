@@ -102,6 +102,10 @@ void EnvironmentRuntime::Apply(bool setClock, std::optional<WeatherType> preview
         mPostEffect->SetEnvironmentEffect(mSettings.postEffect);
     }
     const auto& d = mSettings;
+    if (mSyncCharacterRendering)
+    {
+        mSyncCharacterRendering(d.characterRendering);
+    }
     auto* clock = mApp.GetTimeOfDaySystem();
     if (setClock)
     {

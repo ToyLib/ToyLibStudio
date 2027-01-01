@@ -1,4 +1,7 @@
 {
+  "characterRendering": {
+    "toon": true
+  },
   "fog": {
     "base": {
       "color": [0.045, 0.065, 0.14],

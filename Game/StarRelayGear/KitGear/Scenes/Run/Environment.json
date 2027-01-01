@@ -1,4 +1,14 @@
 {
+  "characterRendering": {
+    "overrides": {
+      "Toby": {
+        "toon": true,
+        "outline": {
+          "factor": 1.01
+        }
+      }
+    }
+  },
   "fog": {
     "base": {
       "color": [

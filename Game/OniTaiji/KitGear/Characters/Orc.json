@@ -1,9 +1,7 @@
 {
   "appearance": {
-    "contour": 1.0,
     "nameHeight": 4.199999809265137,
-    "rootBone": "",
-    "toon": true
+    "rootBone": ""
   },
   "body": {
     "offset": [

@@ -56,9 +56,6 @@ struct CharacterCreateInfo
     int         meshDrawOrder{100};
     float       scale{1.0f};
     float       yawOffsetDeg{};
-    bool        toonRender{};
-    float       contourFactor{1.0f};
-    Vector3     contourColor{0.2f, 0.2f, 0.2f};
     Vector3     meshOffset{};
 
     // ルートモーションを打ち消したいボーン名（空なら何もしない）

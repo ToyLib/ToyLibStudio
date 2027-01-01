@@ -52,10 +52,8 @@
     }
   ],
   "appearance": {
-    "contour": 1.0,
     "nameHeight": 10.300000190734863,
-    "rootBone": "",
-    "toon": true
+    "rootBone": ""
   },
   "body": {
     "offset": [

@@ -714,9 +714,6 @@ void Character::SetupMesh(const CharacterCreateInfo& desc)
         }
     }
 
-    mMesh->SetToonRender(desc.toonRender);
-    mMesh->SetContourFactor(desc.contourFactor);
-    mMesh->SetContourColor(desc.contourColor);
     mMesh->SetYawOffset(Math::ToRadians(desc.yawOffsetDeg));
     mMesh->SetLocalScale(desc.scale);
     mMesh->SetLocalPositon(desc.meshOffset);

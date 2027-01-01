@@ -7,10 +7,8 @@
   },
   "character": {
     "appearance": {
-      "contour": 1.0,
       "nameHeight": 4.0,
-      "rootBone": "",
-      "toon": false
+      "rootBone": ""
     },
     "body": {
       "offset": [

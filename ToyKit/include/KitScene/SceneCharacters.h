@@ -1,6 +1,7 @@
 #pragma once
 
 #include "KitScene/SceneLayoutDesc.h"
+#include "KitScene/EnvironmentDesc.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "KitCharacter/Definition/CharacterCatalog.h"
 #include <functional>
@@ -88,6 +89,7 @@ public:
     void PlaceLayout(const SceneLayoutDesc& layout, const SpawnDifficultyDesc& difficulty);
     void SyncPhase();
     void Update(float dt);
+    void SetRendering(const CharacterRendering& rendering);
     void Clear();
 
 private:
@@ -100,6 +102,7 @@ private:
     void SpawnEnemies(const SpawnerDesc& desc, character::EnemyFactory create);
 
     IScene& mScene;
+    CharacterRendering mRendering;
     std::map<std::string, runtime::CharacterTemplate> mTemplates;
     std::map<std::string, character::EnemyFactory> mEnemyCreators;
     character::CharacterCatalog mCatalog; // 演出には Player なども参加できる。

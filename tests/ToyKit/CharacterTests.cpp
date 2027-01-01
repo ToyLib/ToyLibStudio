@@ -423,8 +423,8 @@ void CharacterAppearanceAndVision()
     c.model = "Guide.gltf";
     c.role = CharacterRole::NPC;
     CHECK(c.vision.fov == 60 && c.vision.distance == 15 && c.vision.nearDistance == 4 && !c.vision.requireLOS);
-    CHECK(c.appearance.nameHeight == 4 && !c.appearance.toon);
-    c.appearance = AppearanceDesc{.nameHeight = 3.5f, .toon = true};
+    CHECK(c.appearance.nameHeight == 4);
+    c.appearance = AppearanceDesc{.nameHeight = 3.5f};
     c.appearance.lights = {{.bone = "hand_R", .light = {.name = "Torch"}},
                            {.light = {.name = "Beam", .type = LocalLightType::Spot}}};
     c.vision = VisionDesc{.fov = 90, .distance = 40, .nearDistance = 20, .requireLOS = true};
@@ -438,7 +438,7 @@ void CharacterAppearanceAndVision()
         CHECK(body.visionFovDeg == 90 && body.visionMaxDist == 40);
         CHECK(body.visionNearDist == 20 && body.visionRequireLOS);
         CHECK(body.lights == c.appearance.lights);
-        CHECK(body.nameBoard.height == 3.5f && body.toonRender);
+        CHECK(body.nameBoard.height == 3.5f);
     }
 }
 
@@ -461,10 +461,8 @@ void CharacterBodyDefaults()
     CHECK(raw.visionNearDist == c.vision.nearDistance && raw.visionRequireLOS == c.vision.requireLOS);
 
     input["yaw"] = c.yaw = 0;
-    input["appearance"] = {
-                           {"nameHeight", 0}, {"contour", .9f}};
+    input["appearance"] = {{"nameHeight", 0}};
     c.appearance.nameHeight = 0;
-    c.appearance.contour = .9f;
     input["vision"] = {{"nearDistance", 0}, {"requireLOS", true}};
     c.vision.nearDistance = 0;
     c.vision.requireLOS = true;
@@ -476,7 +474,6 @@ void CharacterBodyDefaults()
     for (const auto& info : {MakeNPCCreateInfo(c), MakeNPCCreateInfo(loaded)})
     {
         CHECK(info.yawOffsetDeg == 0 && info.scale == 1 && info.nameBoard.height == 0);
-        CHECK(info.contourFactor == .9f);
         CHECK(info.visionFovDeg == 60 && info.visionMaxDist == 15 && info.visionNearDist == 0 && info.visionRequireLOS);
         CHECK(info.colliderScale.x == .5f && info.colliderScale.z == .25f && info.colliderOffset.y == 0);
     }
@@ -581,7 +578,6 @@ void CharacterBodyValidation()
         j["appearance"]["invulnerableGlowColor"] = c.appearance.invulnerableGlowColor;
     });
     reject([](auto& c, auto& j) { j["appearance"]["nameHeight"] = c.appearance.nameHeight = -6; });
-    reject([](auto& c, auto& j) { j["appearance"]["contour"] = c.appearance.contour = 1.3f; });
 
     valid.vision.distance = std::numeric_limits<float>::quiet_NaN();
     CHECK(!reason([&] { MakeNPCCreateInfo(valid); }).empty());

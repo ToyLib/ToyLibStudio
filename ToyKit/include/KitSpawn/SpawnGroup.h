@@ -55,6 +55,16 @@ public:
         }
     }
 
+    // 所有権を移さず、出現・退場演出中を含む個体を列挙する。
+    template<class Visitor>
+    void VisitBodies(Visitor visit)
+    {
+        for (auto& agent : mAgents)
+        {
+            visit(agent->GetBody());
+        }
+    }
+
     void StopAll()
     {
         for (auto& agent : mAgents)

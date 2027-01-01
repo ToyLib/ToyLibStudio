@@ -3,6 +3,8 @@
 #include <imgui_internal.h>
 #include "Render/RenderBackendState.h"
 #include "DesignerFixture.h"
+#include "CharacterRendering.h"
+#include "CharacterDesigner/AppearancePanel.h"
 #include "Common/InteractionEditor.h"
 #include "ActionLifecycle.h"
 #include "ToyLib.h"
@@ -609,7 +611,12 @@ void CompareCourier(toy::Application& app, const toy::InputState& input)
     for (auto language : {"C++", "Lua"})
     {
         graph.states.front().implementation = language;
-        RuntimePreview view(app, game, toby, graph, index.characters.at("Guide"), Vector3(5,0,0));
+        AppearancePanel panel(app, game.Paths());
+        RuntimePreview view(app, game, toby, graph, index.characters.at("Guide"), Vector3(5,0,0),
+                            {}, false, nullptr, {}, {2.f, 0.f}, {1.f, 0.f}, {}, panel.PreviewRendering());
+        tests::CheckCharacterRendering(view.Body(), true, 1.01f);
+        tests::CheckCharacterRendering(view.TargetBody(), false, 1.f);
+        panel.RemoveActors();
         view.ProcessInput(input);
         CHECK(!view.Body().IsGrounded() && view.Body().GetVerticalVelocity() == 0);
         CHECK(view.lastAction.find(std::string("StarRelay.Magnet  /  ") + toy::kit::gear::Tr("Rejected")) != std::string::npos);

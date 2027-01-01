@@ -654,6 +654,7 @@ private:
     // シーン開始時に4フェーズを順番に呼ぶ（Init() から呼ばれる。派生Sceneは
     // このメソッド自体ではなく、上記の4フェーズを override する）
     void InitScene(const SceneDefinitionResolver& resolver);
+    void BindCharacterRendering();
     void InitEnvironment(const SceneDefinitionResolver& resolver);
     void InitWorld(const SceneDefinitionResolver& resolver);
 

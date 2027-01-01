@@ -309,7 +309,6 @@ inline void ValidateCharacterBody(const CharacterDesc& desc)
     ValidateCharacterAsset(desc.model);
     ValidateCharacterAsset(desc.footstepSound);
     range("appearance.nameHeight", look.nameHeight, -5.f, 30.f);
-    range("appearance.contour", look.contour, .9f, 1.2f);
     for (float component : look.invulnerableGlowColor)
     {
         range("appearance.invulnerableGlowColor", component, 0.f, 1.f);

@@ -2233,8 +2233,12 @@ void CheckPlayerDesigner(toy::Application& app, bool draft)
     opponent.id = "Orc";
     const auto fieldHud = LoadSceneHud(game.Paths(), "Field");
     const auto& markers = fieldHud.lockOnMarkers;
+    const auto environment = LoadSceneEnvironment(game.Paths(), "Field");
+    CHECK(environment);
     RuntimePreview test(app, game, momotaro, graph, opponent, Vector3(0,0,2), {}, false, &edits,
-                        {}, {2.f, 0.f}, {1.f, 0.f}, draft ? HudLayoutDesc{} : fieldHud);
+                        {}, {2.f, 0.f}, {1.f, 0.f}, draft ? HudLayoutDesc{} : fieldHud, environment->Settings().characterRendering);
+    tests::CheckCharacterRendering(test.Body(), true, 1.f);
+    tests::CheckCharacterRendering(test.TargetBody(), true, 1.f);
     HudBindings markerBindings;
     ActorHud markerHud(markerBindings);
     if (draft)
@@ -5519,17 +5523,22 @@ void CheckFieldBoundary(toy::Application& app)
     CHECK(field.hero && field.GetPlayArea());
     tests::CheckCharacterRendering(*field.hero, true, 1.f);
     {
-        CharacterRendering base;
-        base.defaults.toon = true;
+        auto& runtime = field.GetEnvironment()->Runtime();
+        auto& rendering = runtime.Settings().characterRendering;
+        const auto base = rendering;
         auto next = base;
         next.overrides["Momotaro"].toon = false;
         next.defaults.outlineFactor = 1.04f;
         auto* mesh = field.hero->GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>();
         mesh->SetContourColor(Vector3::UnitX);
         next.defaults.outlineColor = Vector3::UnitY;
-        next.Apply(*field.hero, &base);
+        rendering = next;
+        runtime.Apply(false);
         CHECK(!mesh->GetToon() && mesh->GetContourFactor() == 1.04f && mesh->GetContourColor() == Vector3::UnitX);
-        base.Apply(*field.hero);
+        rendering = base;
+        runtime.Apply(false);
+        CHECK(mesh->GetContourColor() == Vector3::UnitX);
+        mesh->SetContourColor(base.defaults.outlineColor);
         tests::CheckCharacterRendering(*field.hero, true, 1.f);
     }
     {

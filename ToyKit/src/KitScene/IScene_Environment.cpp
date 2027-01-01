@@ -6,6 +6,16 @@
 
 namespace toy::kit {
 
+void IScene::BindCharacterRendering()
+{
+    auto& runtime = mEnvironment->Runtime();
+    runtime.mSyncCharacterRendering = [this](const CharacterRendering& rendering)
+    {
+        mCharacters.SetRendering(rendering);
+    };
+    mCharacters.SetRendering(runtime.Settings().characterRendering);
+}
+
 void IScene::SetEnvironment(EnvironmentDesc settings)
 {
     if (mEnvironment)
@@ -14,6 +24,7 @@ void IScene::SetEnvironment(EnvironmentDesc settings)
     }
     settings.Validate();
     mEnvironment = std::make_unique<SceneEnvironment>(*mApp, &mPostEffect, mParticles, settings);
+    BindCharacterRendering();
 }
 
 void IScene::SetAudio(SceneAudioDesc settings)
@@ -34,6 +45,7 @@ SceneEnvironment& IScene::EnsureEnvironment()
     }
     // 環境ファイルのないシーンでも、最初に編集した時点の時計と照明を復元できるようにする。
     mEnvironment = std::make_unique<SceneEnvironment>(*mApp, &mPostEffect, mParticles);
+    BindCharacterRendering();
     return *mEnvironment;
 }
 

@@ -81,3 +81,11 @@ FieldSmoke の Momotaro、StarRelay と StarRelayGear の Toby・Master、Starte
 ### P2〜P3
 
 P2 で未使用の常時テキスト 4 項目と生成処理を削除。製品コードの参照検索、関連 CTest 4 件、GameplaySmoke GL が成功した。P3 の C++ 定義は `EnvironmentDesc::characterRendering.defaults` と `overrides`。例外の未設定項目は `Resolve(id)` で共通値に解決する。色は RGB 各 0〜1。既定のままなら環境 JSON にセクションを出力しない。
+
+### P4〜P5 適用と移行
+
+P3 では EnvironmentTests を含む 4 件で省略値、明示的なオフ、部分指定、不正値、実ファイルの保存・再読込と競合を検証した。P4 で Editor と適用処理を準備し、関連 CTest 3 件と GL・Vulkan の GameplaySmoke、DesignerPreviewSmoke が成功。P5 でシーン、単体プレビュー、テスト再生の本体・相手・追加の敵を切り替えた。
+
+環境適用時に SceneCharacters が直前の設定と比較する。追加の個体リストを保持せず、プレイヤー、NPC、同行者と SpawnGroup の所有個体を列挙する。生成時は新しい環境の値を適用する。更新時は項目ごとに直前の環境値と異なるメッシュ値を演出として維持する。既存作品では演出中に基本の輪郭値を変更する経路はない。演出の開始と終了を追跡する管理器は追加していない。別の基本値へ切り替えた後に演出を解除する作品では、その時点の環境値を再適用する。
+
+41 件の移行元から旧 2 項目を除いた JSON は移行後と一致した。OniTaiji の 17 環境と FieldSmoke、StarRelayGear、生成テンプレート、Designer フィクスチャの合計 567 通りで Toon と倍率を照合。P5 の関連 CTest 8 件と GL・Vulkan 各 6 種のスモークが成功した。

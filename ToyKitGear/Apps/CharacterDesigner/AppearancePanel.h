@@ -53,14 +53,7 @@ public:
     {
         auto& look = c.appearance;
         ImGui::SeparatorText(Tr("Rendering"));
-        ImGui::Checkbox(Label("Toon"), &look.toon);
-        ImGui::SetItemTooltip("%s", Tr("Draws shading in steps. The outline can be shown even when Toon is off."));
-        float width = (look.contour - 1.f) * 100.f;
-        if (ImGui::DragFloat(Label("Outline width"), &width, .01f, -10.f, 20.f, "%.2f%%", ImGuiSliderFlags_AlwaysClamp))
-        {
-            look.contour = 1.f + width / 100.f;
-        }
-        ImGui::SetItemTooltip("%s", Tr("Scale of the outline model. 0% or less hides it. Try 0.1-1% first."));
+        DrawEnvironment();
         ImGui::Checkbox(Label("Invulnerable during attacks"), &c.invulnerableDuringAttack);
         ImGui::BeginDisabled(!c.invulnerableDuringAttack);
         ImGui::ColorEdit3(Label("Invulnerable glow"), look.invulnerableGlowColor.data());

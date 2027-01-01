@@ -87,7 +87,6 @@
     }
   ],
   "appearance": {
-    "contour": 1.0,
     "lights": [
       {
         "bone": "sword",
@@ -114,8 +113,7 @@
       }
     ],
     "nameHeight": 3.5,
-    "rootBone": "",
-    "toon": true
+    "rootBone": ""
   },
   "body": {
     "offset": [

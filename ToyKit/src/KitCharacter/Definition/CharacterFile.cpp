@@ -184,7 +184,7 @@ Json Encode(const CharacterDesc& c)
     const auto& look = c.appearance;
     data["appearance"] = {
         {"rootBone", look.rootBone},
-        {"nameHeight", look.nameHeight}, {"toon", look.toon}, {"contour", look.contour}
+        {"nameHeight", look.nameHeight}
     };
     for (const auto& part : c.hurtboxes)
     {
@@ -515,7 +515,7 @@ void ReadAppearance(const Json& source, AppearanceDesc& look)
 {
     detail::CheckKeys(source, {"rootBone",
                                "invulnerableGlowColor", "nameHeight",
-                               "toon", "contour", "lights"});
+                               "lights"});
     if (source.contains("lights"))
     {
         const auto& lights = source.at("lights");
@@ -535,8 +535,6 @@ void ReadAppearance(const Json& source, AppearanceDesc& look)
         look.invulnerableGlowColor = ReadTriple(source.at("invulnerableGlowColor"), "appearance.invulnerableGlowColor");
     }
     look.nameHeight = source.value("nameHeight", look.nameHeight);
-    look.toon = source.value("toon", look.toon);
-    look.contour = source.value("contour", look.contour);
 }
 
 // キャラクター定義を内部表現に変換し、役割や戦闘設定に応じて必要なモーションを検証する。

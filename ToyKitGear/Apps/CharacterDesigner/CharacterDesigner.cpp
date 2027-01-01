@@ -352,7 +352,6 @@ struct Workspace final : studio::assets::Editor
         appearance->Reload();
         skin->SetMesh(mesh);
         skin->Animation()->FixTranslation(next.appearance.rootBone);
-        skin->SetContourColor(toy::kit::CharacterCreateInfo{}.contourColor);
         meshBounds = toy::BoundingVolumeComponent::MeshBounds(mesh->GetVertexArray());
         clip = IdleClip();
         skin->Animation()->Play(clip);
@@ -1157,7 +1156,7 @@ struct Workspace final : studio::assets::Editor
             app.GetRenderer()->WaitIdle();
             runtimeTest = std::make_unique<RuntimePreview>(app, project, data, definition, selected ? *selected : data, targetPosition, action, actionLab,
                 behaviorScreen ? &designer.Edits() : nullptr, trialMotion, mTrialDestination, mTrialDirection,
-                appearance->PlayHud(data.id));
+                appearance->PlayHud(data.id), appearance->PreviewRendering());
             skin->SetVisible(false);
             error.clear();
         }
@@ -2074,8 +2073,7 @@ struct Workspace final : studio::assets::Editor
     {
         const auto& io = ImGui::GetIO();
         const auto& c = character;
-        skin->SetToonRender(c.appearance.toon);
-        skin->SetContourFactor(c.appearance.contour);
+        appearance->PreviewRendering().Resolve(c.id).Apply(*skin);
         skin->SetGlowColor(appearance->PreviewGlow(c));
         skin->SetLocalScale(c.scale);
         skin->SetYawOffset(Math::ToRadians(c.yaw));

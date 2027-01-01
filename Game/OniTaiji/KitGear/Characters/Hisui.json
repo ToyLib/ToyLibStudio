@@ -22,15 +22,13 @@
     }
   ],
   "appearance": {
-    "contour": 1.0,
     "invulnerableGlowColor": [
       0.8999999761581421,
       0.02500000037252903,
       0.009999999776482582
     ],
     "nameHeight": 5.699999809265137,
-    "rootBone": "",
-    "toon": true
+    "rootBone": ""
   },
   "body": {
     "offset": [

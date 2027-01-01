@@ -59,8 +59,6 @@ void CharacterFileFormat()
     c.id = "Guide";
     c.model = "Guide.gltf";
     c.role = CharacterRole::NPC;
-    c.appearance.toon = true;
-    c.appearance.contour = 1.001f;
     CHECK(!nlohmann::json::parse(CharacterJson(c)).contains("markers"));
     c.markers.push_back({"Head", {0, 2.5f, 1}});
     const auto saved = nlohmann::json::parse(CharacterJson(c));
@@ -68,7 +66,6 @@ void CharacterFileFormat()
     const auto npc = ParseCharacter(saved.dump());
     CHECK(!npc.combat.has_value());
     const auto body = MakeCharacterCreateInfo(npc);
-    CHECK(body.toonRender && body.contourFactor == 1.001f);
     CHECK(body.markers.size() == 1 && body.markers.front().id == "Head");
     CHECK(body.markers.front().position[1] == 2.5f);
     toy::Application app;
@@ -99,6 +96,7 @@ void CharacterFileFormat()
         CHECK(rejected(bad));
     }
     const nlohmann::json oldAppearance = {
+        {"toon", true}, {"contour", 1.01f},
         {"candidateTexture", "Definitions/Textures/UI/candidate.png"},
         {"lockedTexture", "Definitions/Textures/UI/lockon.png"},
         {"fitToGroundPlane", true},

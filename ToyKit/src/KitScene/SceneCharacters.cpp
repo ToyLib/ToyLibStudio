@@ -53,8 +53,41 @@ struct SceneCharacters::Active
 SceneCharacters::SceneCharacters(IScene& scene) : mScene(scene) {}
 SceneCharacters::~SceneCharacters() = default;
 
+void SceneCharacters::SetRendering(const CharacterRendering& rendering)
+{
+    if (mRendering == rendering)
+    {
+        return;
+    }
+    auto apply = [&](Prefab& body)
+    {
+        if (auto* character = dynamic_cast<Character*>(&body))
+        {
+            rendering.Apply(*character, &mRendering);
+        }
+    };
+    if (auto* player = Player())
+    {
+        apply(*player);
+    }
+    if (mActive)
+    {
+        for (auto& npc : mActive->npcs)
+        {
+            apply(npc->GetBody());
+        }
+        for (auto& companion : mActive->companions)
+        {
+            apply(companion->GetBody());
+        }
+        mActive->enemies.VisitBodies(apply);
+    }
+    mRendering = rendering;
+}
+
 void SceneCharacters::Clear()
 {
+    mRendering = {};
     if (mActive)
     {
         for (auto& npc : mActive->npcs)
@@ -136,6 +169,7 @@ void SceneCharacters::SetPlayer(Prefab& body, bool placed)
         mScene.GetActorHud().SetLockOnObserver(character);
         if (character)
         {
+            mRendering.Apply(*character);
             mPlayerBoard = mScene.ConfigureActorHud(*character, character->mDesc.nameBoard);
         }
     }
@@ -188,9 +222,13 @@ void SceneCharacters::AttachEvents(IAgent& agent, CharacterRole type, const std:
     if (character)
     {
         character->mPlacementId = placementId;
-        if (type != CharacterRole::Player && !dynamic_cast<CastActor*>(&agent))
+        if (type != CharacterRole::Player)
         {
-            mScene.ConfigureActorHud(*character, character->mDesc.nameBoard);
+            mRendering.Apply(*character);
+            if (!dynamic_cast<CastActor*>(&agent))
+            {
+                mScene.ConfigureActorHud(*character, character->mDesc.nameBoard);
+            }
         }
         EventSource source{character->DefinitionId(), character->GetTargetHandle().InstanceId(), {}, placementId};
         if (const auto& area = mScene.GetPlayArea())

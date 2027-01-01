@@ -103,8 +103,6 @@ struct AppearanceDesc
     bool operator==(const AppearanceDesc&) const = default;
     std::string rootBone;
     float nameHeight{4};
-    bool toon{};
-    float contour{1};
     std::array<float, 3> invulnerableGlowColor{0, 0, 0};
     std::vector<CharacterLightDesc> lights;
 };
