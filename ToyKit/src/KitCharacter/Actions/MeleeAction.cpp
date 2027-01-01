@@ -31,7 +31,7 @@ private:
 
 ActionSpec MakeMeleeAction(const CharacterDesc& data, PlayerMeleeOptions options)
 {
-    ActionSpec melee{"ToyKit.Melee", "割り当てた攻撃モーションで近接攻撃する", {}};
+    ActionSpec melee{"Melee", "割り当てた攻撃モーションで近接攻撃する", {}};
     melee.policy = {{"Movement", "UpperBody"}, 1, false, false, true};
     AttackSpec attack{};
     if (data.role == CharacterRole::Player)
@@ -71,6 +71,8 @@ ActionSpec MakePlayerMeleeAction(const CharacterDesc& data, const SkillDesc& ski
         sound(skill.hit);
     };
     auto spec = MakeMeleeAction(data, std::move(options));
+    spec.preset = "Melee";
+    spec.source = ActionSource::Character;
     spec.id = skill.id;
     return spec;
 }

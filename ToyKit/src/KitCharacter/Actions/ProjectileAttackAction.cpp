@@ -132,10 +132,10 @@ private:
 
 void RegisterProjectileAttack(CharacterRegistry& registry, const ProjectileAttackDesc& settings)
 {
-    ActionSpec spec{"ToyKit.ProjectileAttack", "攻撃モーションに合わせて対象へ投射物を発射する", {}};
+    ActionSpec spec{"ProjectileAttack", "攻撃モーションに合わせて対象へ投射物を発射する", {}};
     spec.policy = {{"Movement", "UpperBody"}, 1, false, false, true, settings.duration};
     spec.catalogOngoing = true;
-    registry.RegisterAction(std::move(spec));
+    registry.RegisterStandard(std::move(spec));
     registry.binders.emplace_back([settings](CharacterRegistry& bindings, Application* app,
                                               Character& shooter, const CharacterDesc& data)
     {

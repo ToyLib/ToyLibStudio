@@ -65,8 +65,48 @@ bool InstallModules(const std::string& game, CharacterRegistry& registry)
 
 }
 
+void CharacterRegistry::RegisterStandard(ActionSpec spec)
+{
+    spec.preset = spec.id;
+    spec.id = "ToyKit." + spec.preset;
+    spec.source = ActionSource::Standard;
+    RegisterAction(std::move(spec));
+}
+
+void CharacterRegistry::RegisterBinding(const std::string& id, const std::string& preset)
+{
+    const auto source = presets.find(preset);
+    if (source == presets.end())
+    {
+        throw std::invalid_argument("Unavailable Action preset " + preset + " for " + id);
+    }
+    auto spec = actions.at(source->second);
+    spec.id = id;
+    spec.source = ActionSource::Character;
+    RegisterAction(std::move(spec));
+}
+
 void CharacterRegistry::RegisterAction(ActionSpec spec)
 {
+    if (spec.preset.empty())
+    {
+        spec.preset = spec.id;
+    }
+    if (spec.requiresInput)
+    {
+        spec.argument = ActionArgument::Input;
+    }
+    else if (spec.walkOffset || spec.preset == "Strafe" || spec.preset == "FollowLeader" ||
+             spec.preset == "RunToTarget" || spec.preset == "AdjustDistance" || spec.preset == "Glide")
+    {
+        spec.argument = ActionArgument::Offset;
+    }
+    const auto preset = spec.preset;
+    const bool definition = spec.source != ActionSource::Character;
+    if (definition && presets.contains(preset))
+    {
+        throw std::invalid_argument("Duplicate Action preset " + preset);
+    }
     const auto id = spec.id;
     if (id.find('.') == std::string::npos || id.starts_with('.') || id.ends_with('.') ||
         spec.description.empty() || (!spec.Executable() && !spec.catalogOngoing && spec.service.empty()) ||
@@ -75,6 +115,10 @@ void CharacterRegistry::RegisterAction(ActionSpec spec)
         !actions.emplace(id, std::move(spec)).second)
     {
         throw std::invalid_argument("Invalid or duplicate Action " + id);
+    }
+    if (definition)
+    {
+        presets.emplace(preset, id);
     }
 }
 

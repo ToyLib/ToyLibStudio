@@ -4,7 +4,7 @@ namespace toy::kit::runtime {
 
 ActionSpec MakeReleaseTargetAction()
 {
-    ActionSpec release{"ToyKit.ReleaseTarget", "ロックを解除する",
+    ActionSpec release{"ReleaseTarget", "ロックを解除する",
         [](Character& body, const ActionRequest&) {
             body.ReleaseTarget();
             return true;

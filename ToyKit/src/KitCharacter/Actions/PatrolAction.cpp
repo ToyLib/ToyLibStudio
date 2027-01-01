@@ -5,7 +5,7 @@ namespace toy::kit::runtime {
 
 ActionSpec MakePatrolAction()
 {
-    return {"ToyKit.Patrol", "配置した経路を巡回する", {}, false, false, "Patrol"};
+    return {"Patrol", "配置した経路を巡回する", {}, false, false, "Patrol"};
 }
 
 } // namespace toy::kit::runtime

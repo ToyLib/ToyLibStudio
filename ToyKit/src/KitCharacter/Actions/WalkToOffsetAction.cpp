@@ -7,7 +7,7 @@ ActionSpec MakeWalkToOffsetAction(const CharacterDesc& data)
     const auto motions = data.ResolveMotions();
     const int idle = motions.idle;
     const int walk = data.role == CharacterRole::Player ? motions.run : motions.wander;
-    return {"ToyKit.WalkToOffset", "配置位置からの相対座標へ歩く (Tick)",
+    return {"WalkToOffset", "配置位置からの相対座標へ歩く (Tick)",
         [walk, idle](Character& actor, const ActionRequest& r) {
             const auto& p = r.offset;
             if (!(r.dt > 0 && p.speed > 0) || !std::isfinite(p.x) || !std::isfinite(p.z) ||

@@ -187,6 +187,16 @@ struct ActionPolicy
     float duration{}; // インスペクター表示用の目安。実行時間を制限しない。
 };
 
+enum class ActionArgument
+{
+    None, Input, Offset, Motion, Light
+};
+
+enum class ActionSource
+{
+    Native, Standard, Character
+};
+
 struct ActionSpec
 {
     std::string id, description;
@@ -202,6 +212,11 @@ struct ActionSpec
     bool catalogOngoing{};
     bool allowWhileBusy{};
     bool allowDuringHitStop{};
+    // 要求・実行履歴には id、実装と引数の解決には preset を使う。
+    std::string preset{};
+    ActionArgument argument{};
+    ActionSource source{};
+    bool catalogOnly{};
     bool Ongoing() const { return bool(create) || catalogOngoing; }
     bool Executable() const { return bool(handler) || bool(create); }
 };

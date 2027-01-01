@@ -12,7 +12,7 @@ ActionSpec MakeStrafeAction(const CharacterDesc& data, bool glide)
     // NPC も遊びや観察で回り込めるようにする。戦闘用クリップがない役割では歩行を使う。
     const int strafe = data.role == CharacterRole::Enemy || data.role == CharacterRole::Companion
         ? motions.strafe : walk;
-    return {"ToyKit.Strafe", "対象の周りを横移動する (x の符号が左右)",
+    return {"Strafe", "対象の周りを横移動する (x の符号が左右)",
         [strafe, flight = glide ? data.flight : std::nullopt](Character& body, const ActionRequest& r)
         {
             if (!ValidActionTarget(r.target) || r.dt <= 0)

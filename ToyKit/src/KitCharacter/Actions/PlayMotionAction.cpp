@@ -90,7 +90,8 @@ ActionSpec MakePlayMotionAction(const CharacterDesc& data)
 {
     // Designer と同じ割り当てを使う。Player の明示指定は共通設定より優先する。
     auto clips = std::make_shared<const character::MotionClips>(character::ResolveMotionClips(data));
-    ActionSpec spec{"ToyKit.PlayMotion", "Animation で割り当てたキーを単発またはループ再生する", {}};
+    ActionSpec spec{"PlayMotion", "Animation で割り当てたキーを単発またはループ再生する", {}};
+    spec.argument = ActionArgument::Motion;
     spec.policy.channels = {"Movement"};
     spec.policy.cancelOnDamage = true;
     spec.create = [clips] { return std::make_unique<PlayMotionAction>(clips); };

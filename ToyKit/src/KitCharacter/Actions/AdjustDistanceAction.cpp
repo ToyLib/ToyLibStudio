@@ -12,7 +12,7 @@ ActionSpec MakeAdjustDistanceAction(const CharacterDesc& data)
     const int walk = data.role == CharacterRole::Player ? motions.run : motions.wander;
     const int glide = data.flight ? motions.glide : walk;
     const int hover = data.flight ? motions.hover : idle;
-    return {"ToyKit.AdjustDistance", "対象との距離を stopDistance まで調整する (speed 指定可)",
+    return {"AdjustDistance", "対象との距離を stopDistance まで調整する (speed 指定可)",
         [walk, idle, glide, hover, flight = data.flight](Character& actor, const ActionRequest& r)
         {
             const float speed = r.offset.speed;

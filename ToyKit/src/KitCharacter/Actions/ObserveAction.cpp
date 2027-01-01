@@ -7,7 +7,7 @@ namespace toy::kit::runtime {
 ActionSpec MakeObserveAction(const CharacterDesc& data)
 {
     const auto clips = data.ResolveMotions();
-    return {"ToyKit.Observe", "対象に向き直り様子を見る",
+    return {"Observe", "対象に向き直り様子を見る",
         [clips](Character& body, const ActionRequest& r) {
             if (!ValidActionTarget(r.target))
             {

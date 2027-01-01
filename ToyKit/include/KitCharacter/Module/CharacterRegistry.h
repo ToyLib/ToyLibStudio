@@ -44,6 +44,10 @@ struct CharacterRegistry
     std::function<void(const std::string&, ActionResult, const char*)> onResult{};
     std::map<std::string, ActionHandler> services;
     void RegisterAction(ActionSpec spec);
+    void RegisterStandard(ActionSpec spec);
+    void RegisterBinding(const std::string& id, const std::string& preset);
+    std::map<std::string, std::string> presets; // プリセット名から標準の割り当て先を検索する。
+
     void RegisterSkills(const CharacterDesc& data);
     template<class T>
     void RegisterBehavior(const std::string& id, std::vector<std::string> required)

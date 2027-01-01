@@ -26,13 +26,13 @@ void RegisterAimActions(CharacterRegistry& registry, const ProjectileAttackDesc&
         auto spec = registry.actions.at(attack.airborne ? air : ground);
         spec.id = id;
         spec.description = description;
-        registry.RegisterAction(std::move(spec));
+        registry.RegisterStandard(std::move(spec));
     };
-    add("ToyKit.BeginAim", "射撃の構えに入る。空中射撃では離陸する", "ToyKit.Observe", "ToyKit.TakeOff");
-    add("ToyKit.Aim", "射撃位置で対象を向く", "ToyKit.Observe", "ToyKit.Hover");
-    add("ToyKit.EndAim", "射撃の構えを解く。空中射撃では着地する", "ToyKit.Observe", "ToyKit.Land");
-    add("ToyKit.SeekShotPath", "射線が遮られたら横移動する", "ToyKit.Strafe", "ToyKit.Glide");
-    add("ToyKit.WaitForShot", "再使用待ちまたは着地硬直中に対象を向く", "ToyKit.Observe", "ToyKit.Hover");
+    add("BeginAim", "射撃の構えに入る。空中射撃では離陸する", "ToyKit.Observe", "ToyKit.TakeOff");
+    add("Aim", "射撃位置で対象を向く", "ToyKit.Observe", "ToyKit.Hover");
+    add("EndAim", "射撃の構えを解く。空中射撃では着地する", "ToyKit.Observe", "ToyKit.Land");
+    add("SeekShotPath", "射線が遮られたら横移動する", "ToyKit.Strafe", "ToyKit.Glide");
+    add("WaitForShot", "再使用待ちまたは着地硬直中に対象を向く", "ToyKit.Observe", "ToyKit.Hover");
 }
 
 CharacterRegistry::Resident BindAimActions(CharacterRegistry& registry, Application& app, Character& body,

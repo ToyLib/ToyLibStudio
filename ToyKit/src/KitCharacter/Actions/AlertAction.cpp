@@ -7,7 +7,7 @@ namespace toy::kit::runtime {
 ActionSpec MakeAlertAction(const CharacterDesc& data)
 {
     const auto clips = data.ResolveMotions();
-    return {"ToyKit.Alert", "対象を警戒する",
+    return {"Alert", "対象を警戒する",
         [clips](Character& body, const ActionRequest& r) {
             if (!ValidActionTarget(r.target))
             {
