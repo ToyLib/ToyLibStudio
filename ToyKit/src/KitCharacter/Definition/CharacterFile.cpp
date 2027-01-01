@@ -265,7 +265,20 @@ Json Encode(const CharacterDesc& c)
     for (const auto& binding : c.actions)
     {
         Json row = Json::object();
-        if (const auto* rush = std::get_if<RushDesc>(&binding))
+        if (const auto* dodge = std::get_if<DodgeDesc>(&binding))
+        {
+            row = {{"distance", dodge->distance}, {"duration", dodge->duration},
+                   {"recovery", dodge->recovery}, {"cooldown", dodge->cooldown}};
+            if (!dodge->motion.empty())
+            {
+                row["motion"] = dodge->motion;
+            }
+            if (const auto& window = dodge->invulnerable)
+            {
+                row["invulnerable"] = {{"start", window->start}, {"end", window->end}};
+            }
+        }
+        else if (const auto* rush = std::get_if<RushDesc>(&binding))
         {
             const auto& r = *rush;
             row = {{"speed", r.speed}, {"duration", r.duration}, {"stopDistance", r.stopDistance},
@@ -509,6 +522,24 @@ void ReadActionDefinitions(const Json& data, CharacterDesc& c)
         if (!row.is_object())
         {
             throw std::invalid_argument("Invalid Action settings: " + id);
+        }
+        if (type == "Dodge")
+        {
+            detail::CheckKeys(row, {"distance", "duration", "recovery", "cooldown", "motion", "invulnerable"});
+            auto& dodge = c.AddAction<DodgeDesc>();
+            dodge.id = id;
+            dodge.distance = row.value("distance", dodge.distance);
+            dodge.duration = row.value("duration", dodge.duration);
+            dodge.recovery = row.value("recovery", dodge.recovery);
+            dodge.cooldown = row.value("cooldown", dodge.cooldown);
+            dodge.motion = row.value("motion", std::string{});
+            if (row.contains("invulnerable"))
+            {
+                const auto& window = row.at("invulnerable");
+                detail::CheckKeys(window, {"start", "end"});
+                dodge.invulnerable = DodgeWindow{window.at("start").get<float>(), window.at("end").get<float>()};
+            }
+            continue;
         }
         if (type == "Rush")
         {

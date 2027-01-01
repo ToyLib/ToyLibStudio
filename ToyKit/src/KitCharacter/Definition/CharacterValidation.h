@@ -68,6 +68,20 @@ inline void ValidateMotionAssignments(const CharacterDesc& desc, const character
         {
             throw std::invalid_argument("Invalid, reserved or duplicate Action: " + id);
         }
+        if (const auto* dodge = std::get_if<DodgeDesc>(&binding))
+        {
+            const auto& window = dodge->invulnerable;
+            if (desc.role == CharacterRole::None ||
+                !std::isfinite(dodge->distance) || dodge->distance <= 0.f ||
+                !std::isfinite(dodge->duration) || dodge->duration <= 0.f ||
+                !std::isfinite(dodge->recovery) || dodge->recovery < 0.f ||
+                !std::isfinite(dodge->cooldown) || dodge->cooldown < 0.f ||
+                (!dodge->motion.empty() && !clips.contains(dodge->motion)) ||
+                (window && !(0.f <= window->start && window->start < window->end && window->end <= dodge->duration)))
+            {
+                throw std::invalid_argument("Invalid Dodge settings: " + id);
+            }
+        }
         if (std::holds_alternative<ProjectileAttackDesc>(binding))
         {
             if (shot)

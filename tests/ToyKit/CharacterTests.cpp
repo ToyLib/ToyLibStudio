@@ -222,9 +222,18 @@ void PlayerValidation()
             fighter.AddAction<toy::kit::RushDesc>().speed = 22.f;
             fighter.AddAction<toy::kit::ProjectileAttackDesc>().projectile = "Arrow";
             fighter.motions.projectileAttack = 3;
+            auto& dodge = fighter.AddAction<toy::kit::DodgeDesc>();
+            dodge.id = "Test.Backstep";
+            dodge.motion = "idle";
+            dodge.invulnerable = toy::kit::DodgeWindow{.03f, .15f};
             const auto encoded = CharacterJson(fighter);
             const auto decoded = ParseCharacter(encoded);
             CHECK(decoded.actions == fighter.actions);
+            auto invalidDodge = fighter;
+            auto inputDodge = nlohmann::json::parse(encoded);
+            inputDodge["actionDefinitions"][2]["settings"]["invulnerable"]["end"] =
+                invalidDodge.FindAction<toy::kit::DodgeDesc>()->invulnerable->end = .3f;
+            reject(invalidDodge, inputDodge);
             auto invalidRush = fighter;
             auto inputRush = nlohmann::json::parse(encoded);
             inputRush["actionDefinitions"][0]["settings"]["speed"] = invalidRush.FindAction<toy::kit::RushDesc>()->speed = 0;

@@ -139,6 +139,12 @@ struct MoveToRequest
     float timeout{10.f};
 };
 
+// 開始時の正面を基準に x は右、z は前。
+struct DodgeRequest
+{
+    float x{}, z{};
+};
+
 struct ActionRequest
 {
     std::string id;
@@ -152,6 +158,7 @@ struct ActionRequest
     std::optional<LightSwitch> light{};
     std::optional<MotionRequest> motion{};
     std::optional<MoveToRequest> moveTo{};
+    std::optional<DodgeRequest> dodge{};
     const character::StateTuning& State() const
     {
         static const character::StateTuning defaults;
@@ -203,7 +210,7 @@ struct ActionPolicy
 
 enum class ActionArgument
 {
-    None, Input, Offset, Motion, Light, MoveTo
+    None, Input, Offset, Motion, Light, MoveTo, Dodge
 };
 
 enum class ActionSource
@@ -330,12 +337,13 @@ struct BehaviorContext
     ActionReceipt Request(const std::string& id, const InputState* input = nullptr, WalkOffset offset = {},
                           std::optional<LightSwitch> light = {},
                           std::optional<MotionRequest> motion = {},
-                          std::optional<MoveToRequest> moveTo = {}) const
+                          std::optional<MoveToRequest> moveTo = {},
+                          std::optional<DodgeRequest> dodge = {}) const
     {
         ActionHandle handle = 0;
         const char* reason = "undeclared Action";
         auto result = std::ranges::find(allowed, id) == allowed.end() ? ActionResult::Unavailable :
-                      controller.Request(body, {id, input, target.Resolve(), home, dt, offset, leader.Resolve(), &tuning, light, motion, moveTo}, reason, owner, handle);
+                      controller.Request(body, {id, input, target.Resolve(), home, dt, offset, leader.Resolve(), &tuning, light, motion, moveTo, dodge}, reason, owner, handle);
         if (onResult)
         {
             onResult(id, result, reason);

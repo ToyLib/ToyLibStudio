@@ -225,6 +225,24 @@ struct ProjectileAttackDesc
 };
 
 // 引数と処理を提供元から継承する割り当て。設定を持つ技は専用型を使う。
+struct DodgeWindow
+{
+    float start{}, end{};
+    bool operator==(const DodgeWindow&) const = default;
+};
+
+struct DodgeDesc
+{
+    std::string id{"ToyKit.Dodge"};
+    float distance{2.f};
+    float duration{.25f};
+    float recovery{.1f};
+    float cooldown{.6f};
+    std::string motion;
+    std::optional<DodgeWindow> invulnerable{};
+    bool operator==(const DodgeDesc&) const = default;
+};
+
 struct PresetActionDesc
 {
     std::string id;
@@ -239,7 +257,7 @@ struct WindowMeleeDesc
     bool operator==(const WindowMeleeDesc&) const = default;
 };
 
-using ActionBindingDesc = std::variant<SkillDesc, RushDesc, ProjectileAttackDesc, PresetActionDesc, WindowMeleeDesc>;
+using ActionBindingDesc = std::variant<SkillDesc, RushDesc, ProjectileAttackDesc, PresetActionDesc, WindowMeleeDesc, DodgeDesc>;
 
 inline const std::string& ActionId(const ActionBindingDesc& binding)
 {
@@ -251,6 +269,10 @@ inline std::string ActionPreset(const ActionBindingDesc& binding)
     if (const auto* action = std::get_if<PresetActionDesc>(&binding))
     {
         return action->preset;
+    }
+    if (std::holds_alternative<DodgeDesc>(binding))
+    {
+        return "Dodge";
     }
     if (std::holds_alternative<RushDesc>(binding))
     {

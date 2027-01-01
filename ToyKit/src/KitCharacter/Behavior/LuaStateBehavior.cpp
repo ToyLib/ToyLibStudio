@@ -85,13 +85,14 @@ class LuaStateBehavior final : public Behavior
         std::optional<LightSwitch> light;
         std::optional<MotionRequest> motion;
         std::optional<MoveToRequest> moveTo;
+        std::optional<DodgeRequest> dodge;
         const auto& actions = self.context->controller.actions;
         const auto found = actions.find(id);
         const auto argument = found == actions.end() ? ActionArgument::None : found->second.argument;
-        if (argument == ActionArgument::MoveTo)
+        if (argument == ActionArgument::MoveTo || argument == ActionArgument::Dodge)
         {
             luaL_checktype(L, 3, LUA_TTABLE);
-            auto& goal = moveTo.emplace();
+            MoveToRequest goal;
             bool hasX{}, hasZ{};
             lua_pushnil(L);
             while (lua_next(L, 3))
@@ -111,6 +112,10 @@ class LuaStateBehavior final : public Behavior
                 {
                     goal.z = value;
                     hasZ = true;
+                }
+                else if (argument == ActionArgument::Dodge)
+                {
+                    return luaL_error(L, "%s unknown direction field: %s", id, lua_tostring(L, -2));
                 }
                 else if (key == "speed")
                 {
@@ -133,6 +138,14 @@ class LuaStateBehavior final : public Behavior
             if (!hasX || !hasZ)
             {
                 return luaL_error(L, "%s requires x and z", id);
+            }
+            if (argument == ActionArgument::Dodge)
+            {
+                dodge = DodgeRequest{goal.x, goal.z};
+            }
+            else
+            {
+                moveTo = goal;
             }
         }
         else if (argument == ActionArgument::Motion)
@@ -196,7 +209,7 @@ class LuaStateBehavior final : public Behavior
         {
             in = Get(L, 3, InputType).input;
         }
-        const auto receipt = self.context->Request(id, in, offset, light, motion, moveTo);
+        const auto receipt = self.context->Request(id, in, offset, light, motion, moveTo, dodge);
         lua_pushstring(L, receipt.result == ActionResult::Started ? "Started" :
                           receipt.result == ActionResult::Unavailable ? "Unavailable" : "Rejected");
         if (receipt.handle)
@@ -351,7 +364,7 @@ class LuaStateBehavior final : public Behavior
 
     static constexpr Binding bindings[]{
         {{"request", "id, input", R"(---@param id ActionId
----@param input? InputState|{x:number,z:number,speed?:number,stopDistance?:number,timeout?:number}|{x?:number,z?:number,speed?:number,stopDistance?:number}|{name:string,enabled:boolean}|{name:string,blendIn?:number,blendOut?:number,loop?:boolean}
+---@param input? InputState|{x:number,z:number}|{x:number,z:number,speed?:number,stopDistance?:number,timeout?:number}|{x?:number,z?:number,speed?:number,stopDistance?:number}|{name:string,enabled:boolean}|{name:string,blendIn?:number,blendOut?:number,loop?:boolean}
 ---@return ActionResult
 ---@return integer? handle
 )"}, detail::LuaCallback<Request>},
