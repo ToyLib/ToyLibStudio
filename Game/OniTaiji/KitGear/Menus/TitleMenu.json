@@ -1,26 +1,35 @@
 {
-  "version": 1,
+  "allowCancel": true,
   "id": "TitleMenu",
+  "itemHeight": 36.0,
   "items": [
     {
-      "label": "次へ進む",
       "action": "EmitEvent",
+      "label": "第一幕　鬼退治",
       "target": "OniTaiji.Started"
     },
     {
-      "label": "村へ帰る",
       "action": "EmitEvent",
+      "label": "第二幕　桃の記憶",
       "target": "OniTaiji.GoVillage"
     },
     {
-      "label": "第三幕　鬼と桃",
       "action": "EmitEvent",
+      "label": "第三幕　鬼と桃",
       "target": "OniTaiji.StartActThree"
     },
-    {"label": "つづきから", "action": "OpenMenu", "target": "LoadEntry"},
     {
-      "label": "やめる",
-      "action": "Close"
+      "action": "OpenMenu",
+      "label": "つづきから",
+      "target": "LoadEntry"
+    },
+    {
+      "action": "Close",
+      "label": "やめる"
     }
-  ]
+  ],
+  "pauseGame": false,
+  "title": "",
+  "version": 1,
+  "width": 300.0
 }
