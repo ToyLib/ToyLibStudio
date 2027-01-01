@@ -5,10 +5,22 @@
   "states": [
     {
       "id": "Roam",
-      "behavior": "OniTaiji.Noriko_Roam",
+      "behavior": "ToyKit.Preset.ThreatenAndFlee",
       "implementation": "Lua",
       "parameterSchema": "ToyKit.Flee",
+      "actionBindings": {
+        "threaten": "OniTaiji.Threaten",
+        "variationA": "OniTaiji.RestSit",
+        "variationB": "OniTaiji.RestStretch"
+      },
       "parameters": {
+        "threatenRange": 2.3,
+        "rearmRange": 3.5,
+        "waitMin": 5,
+        "waitMax": 10,
+        "selectionMode": 0,
+        "randomFirst": 1,
+        "avoidRepeat": 1,
         "fleeDurationMax": 2.5,
         "fleeDurationMin": 1.0,
         "loseDistance": 22.0,

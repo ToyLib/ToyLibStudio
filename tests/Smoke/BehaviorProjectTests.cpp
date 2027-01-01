@@ -110,20 +110,13 @@ ctx -- receiver
             CHECK(spec.script == data.id + "_" + row.id + ".lua");
             CHECK(owned.insert(spec.script).second);
             const auto source = ReadScript(game_entry::ProjectData("Game/OniTaiji"), spec.script);
-            if (data.id == "Noriko")
-            {
-                CHECK(source.find("ToyKit.Utilities.IdleVariation") != std::string::npos);
-            }
-            else
-            {
-                CHECK(source.find("require(") == std::string::npos);
-            }
+            CHECK(source.find("require(") == std::string::npos);
             const auto usage = ScanActions(source);
             CHECK(usage.dynamicLines.empty());
             CHECK(std::ranges::is_permutation(usage.ids, spec.requiredActions));
         }
     }
-    CHECK(owned.size() == 3);
+    CHECK(owned.size() == 2);
     for (const std::string id : {"Grandfather", "Grandmother", "Master", "Noriko", "Bunny", "Cactoro", "GroveSpirit"})
     {
         const auto& actor = oni.characters.at(id);
@@ -241,6 +234,25 @@ ctx -- receiver
         if (!dog)
         {
             CHECK(spec.ParameterIssue({{"shotNear", 12}, {"shotFar", 10}}));
+        }
+    }
+    for (const std::string id : {"Noriko", "Rasetsumaru"})
+    {
+        const auto& actor = oni.characters.at(id);
+        const auto resolver = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), actor);
+        const auto& graph = oni.definitions.at(actor.stateGraph);
+        auto saved = rt::ParseDefinition(rt::DefinitionJson(graph), graph.id);
+        const bool npc = id == "Noriko";
+        auto& row = saved.states.at(npc ? 0 : 1);
+        CHECK(row.behavior == (npc ? "ToyKit.Preset.ThreatenAndFlee" : "ToyKit.Preset.PhasedMelee"));
+        CHECK(row.actionBindings.at(npc ? "threaten" : "phaseChange") == (npc ? "OniTaiji.Threaten" : "OniTaiji.Roar"));
+        CHECK(row.parameters == graph.states.at(npc ? 0 : 1).parameters);
+        CHECK(row.actionBindings == graph.states.at(npc ? 0 : 1).actionBindings);
+        for (const auto* language : {"Lua", "C++"})
+        {
+            row.implementation = language;
+            ValidateCharacterGraph(resolver.registry, actor, saved);
+            CHECK(ResolveBehavior(resolver, row, id)->PrepareEnter().empty());
         }
     }
     // 移行した Battle は両言語で同じ割り当てを解決し、保存後もパラメーターを維持する。

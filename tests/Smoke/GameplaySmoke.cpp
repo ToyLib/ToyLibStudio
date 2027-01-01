@@ -2984,7 +2984,7 @@ void CheckRuntimeNPC(toy::Application& app)
     CHECK(actor->Machine().Current() == "Roam");
     // 実センサーで発見後、視界外でも距離・経過時間で行動を切り替える。
     for (const auto* language : {"Lua", "C++"})
-    for (const std::string name : {"Chase", "Guard", "TimedFlee"})
+    for (const std::string name : {"Chase", "Guard", "TimedFlee", "ThreatenAndFlee"})
     {
         auto resolver = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), noriko);
         auto& registry = resolver.registry;
@@ -2993,9 +2993,16 @@ void CheckRuntimeNPC(toy::Application& app)
             if (result == rt::ActionResult::Started) last = id;
         };
         rt::StateGraph graph{noriko.stateGraph, "Trial", {{"Trial", "ToyKit.Preset." + name, {}, {}, language}}, {}};
-        if (name == "TimedFlee")
+        const bool threaten = name == "ThreatenAndFlee";
+        if (threaten)
+        {
+            graph.states.front().actionBindings = roam.actionBindings;
+        }
+        if (name == "TimedFlee" || threaten)
+        {
             graph.states.front().parameters = {{"fleeDurationMin", .25f}, {"fleeDurationMax", .25f},
-                                                {"observeDurationMin", .25f}, {"observeDurationMax", .25f}, {"stopRange", 0}};
+                {"observeDurationMin", .25f}, {"observeDurationMax", .25f}, {"stopRange", 0}};
+        }
         rt::CharacterRuntime trial(&app, ResolveCharacter(resolver, noriko, &graph), {}, &player);
         auto& cat = trial.GetBody();
         player.SetPosition(cat.GetForward() * 5.f);
@@ -3010,17 +3017,37 @@ void CheckRuntimeNPC(toy::Application& app)
             trial.Update(dt);
             CHECK(trial.GetBehavior()->Diagnostic().empty() && last == action);
         };
-        if (name == "TimedFlee")
+        if (name == "TimedFlee" || threaten)
         {
             step(.25f, "ToyKit.Flee");
             step(.25f, "ToyKit.FaceTarget");
             step(.25f, "ToyKit.Flee");
+            if (threaten)
+            {
+                player.SetPosition(cat.GetPosition() + Vector3(0, 0, 2));
+                step(.05f, "OniTaiji.Threaten");
+                CHECK(cat.IsPlayingAnimationOnce() && !cat.IsAttackColliderActive());
+                for (int i = 0; i < 40 && cat.IsPlayingAnimationOnce(); ++i)
+                {
+                    app.GetActorManager()->Update(.05f, false);
+                    trial.Update(.05f);
+                }
+                step(.05f, "ToyKit.Flee");
+                player.SetPosition(cat.GetPosition() + Vector3(0, 0, 3.5f));
+                step(.05f, "ToyKit.Flee");
+                player.SetPosition(cat.GetPosition() + Vector3(0, 0, 2));
+                step(.05f, "OniTaiji.Threaten");
+            }
         }
         else
         {
             if (name == "Guard") step(1.f, "ToyKit.FaceTarget");
             step(.1f, "ToyKit.RunToTarget");
             CHECK(GetDistanceXZ(cat, player.GetPosition()) < 5);
+        }
+        if (threaten)
+        {
+            continue;
         }
         trial.SetTarget(nullptr);
         step(.1f, name == "Guard" ? "ToyKit.WalkToOffset" : "ToyKit.Idle");
