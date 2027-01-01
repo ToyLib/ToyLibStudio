@@ -447,6 +447,7 @@ void PresetSearch()
                              "WatchTarget", "Flee", "KeepDistance", "Shy", "Curious",
                              "Timid", "Playful", "Friendly", "Lazy", "Territorial",
                              "AggressiveMelee", "DefensiveMelee", "HitAndRun", "StrafeAndAttack", "MultiMelee", "Caster", "PhasedMelee", "ThreatenAndFlee",
+                             "GuardAndCounter", "DodgeAndCounter",
                              "Coward", "Berserker"})
     {
         const auto& spec = specs.at(std::string("ToyKit.Preset.") + name);
@@ -524,6 +525,18 @@ void StateParameterPanel()
     CHECK(english.find("State parameters") < english.find("10.900"));
     CHECK(english.find("10.900") != std::string::npos);
     CHECK(corrected.find("10.900") != std::string::npos && corrected.find("12.000") != std::string::npos);
+    actor = index.characters.at("Hisui");
+    graph = index.Effective(actor);
+    std::swap(graph.states.front(), graph.states.at(1));
+    auto& battle = graph.states.front();
+    battle.parameters["closeResponse"] = 3;
+    battle.parameters["repositionMode"] = 1;
+    const auto ranged = draw();
+    CHECK(ranged.find("Dodge first") != std::string::npos);
+    CHECK(ranged.find("Random side") != std::string::npos);
+    battle.behavior = "ToyKit.Preset.DodgeAndCounter";
+    battle.parameters = {{"dodgeDirection", 2}};
+    CHECK(draw().find("Alternating sides") != std::string::npos);
     actor = index.characters.at("Momotaro");
     graph = index.Effective(actor);
     CHECK(!index.nativeOnly.contains(actor.id));

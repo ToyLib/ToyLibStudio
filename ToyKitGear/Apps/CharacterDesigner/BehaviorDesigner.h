@@ -513,24 +513,40 @@ class BehaviorDesigner
             {
                 ImGui::PopStyleColor();
             }
-            if (draft.states[selected].behavior == "ToyKit.Preset.Caster" && key == "castPattern")
+            const auto& behavior = draft.states[selected].behavior;
+            const auto selectMode = [&](const auto& options)
             {
-                int pattern = static_cast<int>(value);
-                const char* modes[]{Tr("Cast only"), Tr("Alternate with melee"), Tr("Melee after cycle")};
-                if (ImGui::Combo("##value", &pattern, modes, 3))
+                int mode = static_cast<int>(value);
+                if (ImGui::Combo("##value", &mode, options, static_cast<int>(std::size(options))))
                 {
-                    values[key] = static_cast<float>(pattern);
+                    values[key] = static_cast<float>(mode);
                 }
+            };
+            if (behavior == "ToyKit.Preset.DodgeAndCounter" && key == "dodgeDirection")
+            {
+                const char* modes[]{Tr("Backward"), Tr("Random side"), Tr("Alternating sides"), Tr("Mixed")};
+                selectMode(modes);
+            }
+            else if (behavior == "ToyKit.Preset.RangedAndMelee" && key == "closeResponse")
+            {
+                const char* modes[]{Tr("Automatic"), Tr("Melee first"), Tr("Retreat first"), Tr("Dodge first"), Tr("Ranged only")};
+                selectMode(modes);
+            }
+            else if (behavior == "ToyKit.Preset.RangedAndMelee" && key == "repositionMode")
+            {
+                const char* modes[]{Tr("Alternating sides"), Tr("Random side"), Tr("Backward")};
+                selectMode(modes);
+            }
+            else if (behavior == "ToyKit.Preset.Caster" && key == "castPattern")
+            {
+                const char* modes[]{Tr("Cast only"), Tr("Alternate with melee"), Tr("Melee after cycle")};
+                selectMode(modes);
             }
             else if (key == "selectionMode" && (spec.parameterSchema == "ToyKit.Preset.IdleVariation" ||
                 draft.states[selected].behavior == "ToyKit.Preset.ThreatenAndFlee"))
             {
-                int mode = static_cast<int>(value);
                 const char* modes[]{Tr("Alternate"), Tr("Sequential"), Tr("Random")};
-                if (ImGui::Combo("##value", &mode, modes, 3))
-                {
-                    values[key] = static_cast<float>(mode);
-                }
+                selectMode(modes);
             }
             else if ((spec.parameterSchema == "ToyKit.Battle" && key == "approachOnAttack") ||
                 (field.min == 0 && field.max == 1 && field.step == 1))
