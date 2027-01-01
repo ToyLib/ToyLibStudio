@@ -1,6 +1,7 @@
 #pragma once
 
 #include "KitPrefab/TargetHandle.h"
+#include "KitEvent/Signal.h"
 #include <functional>
 #include <optional>
 #include <vector>
@@ -29,6 +30,10 @@ public:
     LockOnController& operator=(const LockOnController&) = delete;
     Mode GetMode() const { return mMode; }
     const toy::ColliderComponent* LockedCollider() const;
+
+    // 見失い猶予中の確定対象は候補に含まれない。
+    void VisitCandidates(const std::function<void(Prefab&, bool)>& visit) const;
+    Signal<LockOnController>& OnSelectionChanged() { return mSelectionChanged; }
 
     // すでにロック中なら現在の対象の有効性を返す。攻撃中や再選択中は新しいロックを開始しない。
     bool TryLock(bool attacking);
@@ -62,6 +67,7 @@ private:
     TargetHandle mTarget;
     Mode mMode{Mode::Free};
     float mLostTime{};
+    Signal<LockOnController> mSelectionChanged;
 };
 
 } // namespace toy::kit

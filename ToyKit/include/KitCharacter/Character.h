@@ -158,6 +158,7 @@ public:
     void SelectNextTarget();
     void SelectPrevTarget();
     void ReleaseTarget();
+    LockOnController* GetLockOnController() { return mLockOn ? &*mLockOn : nullptr; }
 
     bool IsTargetLocked() const { return GetLockedTarget() != nullptr; }
     bool HasLockedTarget() const { return IsTargetLocked(); }

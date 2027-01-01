@@ -52,6 +52,20 @@ void LockOnController::Reset()
     mTarget = {};
     mMode = Mode::Free;
     mLostTime = 0;
+    mSelectionChanged.Emit(*this);
+}
+
+void LockOnController::VisitCandidates(const std::function<void(Prefab&, bool)>& visit) const
+{
+    const auto* locked = mTarget.Resolve();
+    for (const auto& candidate : mCandidates)
+    {
+        auto* target = candidate.target.Resolve();
+        if (Body(target))
+        {
+            visit(*target, target == locked);
+        }
+    }
 }
 
 bool LockOnController::Contains(const Prefab* target) const
@@ -114,6 +128,7 @@ void LockOnController::Refresh(bool limitRange)
     // 左右の切り替えは画面上の並びに従う。同じ X 座標なら検出順を保つ。
     std::stable_sort(mCandidates.begin(), mCandidates.end(),
         [](const Candidate& a, const Candidate& b) { return a.screenX < b.screenX; });
+    mSelectionChanged.Emit(*this);
 }
 
 void LockOnController::ChooseInitial()
@@ -185,6 +200,7 @@ void LockOnController::Lock(TargetHandle target)
     mMode = Mode::Locked;
     mLostTime = 0;
     next->SetTargetMarker(mObserver, Marker::Locked);
+    mSelectionChanged.Emit(*this);
 }
 
 void LockOnController::Release()
@@ -197,6 +213,7 @@ void LockOnController::Release()
     mTarget = {};
     mMode = Mode::Free;
     mLostTime = 0;
+    mSelectionChanged.Emit(*this);
 }
 
 void LockOnController::ValidateTarget()

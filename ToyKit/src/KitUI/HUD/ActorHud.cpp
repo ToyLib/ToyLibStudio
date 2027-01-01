@@ -4,6 +4,7 @@
 #include "KitCharacter/Character.h"
 #include "Graphics/Billboard/TextBillboardComponent.h"
 #include "Asset/AssetManager.h"
+#include "Graphics/Sprite/GroundConformSpriteComponent.h"
 
 namespace toy::kit {
 namespace {
@@ -256,6 +257,171 @@ void ActorHud::SetNameBoardsVisible(bool visible)
     }
 }
 
+void ActorHud::Detach(Marker& marker)
+{
+    if (auto* owner = marker.owner.Resolve())
+    {
+        owner->RemoveComponent(marker.candidate);
+        owner->RemoveComponent(marker.locked);
+    }
+}
+
+void ActorHud::ClearMarkers()
+{
+    for (auto& [id, marker] : mMarkers)
+    {
+        Detach(marker);
+    }
+    mMarkers.clear();
+}
+
+void ActorHud::SetLockOnObserver(Character* observer)
+{
+    mSelection.reset();
+    ClearMarkers();
+    mObserver = observer ? observer->GetTargetHandle() : TargetHandle{};
+    auto* lock = observer ? observer->GetLockOnController() : nullptr;
+    if (lock)
+    {
+        mSelection = lock->OnSelectionChanged().Subscribe([this](const LockOnController& selection)
+        {
+            SyncMarkers(selection);
+        });
+        SyncMarkers(*lock);
+    }
+}
+
+void ActorHud::SetLockOnMarkers(const HudLockOnMarkers& markers, AssetManager& assets)
+{
+    markers.Validate();
+    auto load = [&](const std::string& image) -> std::shared_ptr<Texture>
+    {
+        if (image.empty())
+        {
+            return {};
+        }
+        const auto [mount, path] = assets.SplitPath(image);
+        auto texture = assets.GetTexture(mount, path);
+        if (!texture)
+        {
+            throw std::runtime_error("Cannot load lock-on marker: " + image);
+        }
+        return texture;
+    };
+    auto candidate = load(markers.candidate);
+    auto locked = load(markers.locked);
+    ClearMarkers();
+    mMarkerStyle = markers;
+    mCandidateTexture = std::move(candidate);
+    mLockedTexture = std::move(locked);
+    RefreshMarkers();
+}
+
+void ActorHud::SetLockOnMarkersVisible(bool visible)
+{
+    mMarkersVisible = visible;
+    RefreshMarkers();
+}
+
+void ActorHud::RefreshMarkers()
+{
+    auto* observer = dynamic_cast<Character*>(mObserver.Resolve());
+    if (auto* lock = observer ? observer->GetLockOnController() : nullptr)
+    {
+        SyncMarkers(*lock);
+    }
+    else
+    {
+        ClearMarkers();
+    }
+}
+
+void ActorHud::SyncMarkers(const LockOnController& selection)
+{
+    auto* observer = mObserver.Resolve();
+    if (!observer || !observer->IsActive() || observer->IsDefeated() || !mVisible ||
+        !mMarkersVisible || !mMarkerStyle.enabled || (!mCandidateTexture && !mLockedTexture))
+    {
+        ClearMarkers();
+        return;
+    }
+    selection.VisitCandidates([this](Prefab& target, bool locked)
+    {
+        auto* body = dynamic_cast<Character*>(&target);
+        const auto& ids = mMarkerStyle.characters;
+        auto* owner = target.GetActorHandle().Resolve();
+        if (!owner || (ids && (!body || !ids->contains(body->DefinitionId()))))
+        {
+            return;
+        }
+        const auto id = target.GetTargetHandle().InstanceId();
+        auto [it, added] = mMarkers.try_emplace(id);
+        auto& marker = it->second;
+        if (added)
+        {
+            // 本体の GravityComponent を使って斜面や水面に追従する。
+            auto attach = [&](const std::shared_ptr<Texture>& texture) -> GroundConformSpriteComponent*
+            {
+                if (!texture)
+                {
+                    return nullptr;
+                }
+                auto* sprite = owner->CreateComponent<GroundConformSpriteComponent>();
+                sprite->SetTexture(texture);
+                sprite->SetSize(mMarkerStyle.size.x, mMarkerStyle.size.y);
+                sprite->SetBlendAdd(false);
+                sprite->SetAlpha(1.f);
+                sprite->SetGroundLift(mMarkerStyle.groundLift);
+                sprite->SetFitToGroundPlane(mMarkerStyle.fitToGroundPlane);
+                return sprite;
+            };
+            marker.owner = target.GetActorHandle();
+            marker.candidate = attach(mCandidateTexture);
+            marker.locked = attach(mLockedTexture);
+            const auto remove = [this, id]
+            {
+                if (auto node = mMarkers.extract(id))
+                {
+                    Detach(node.mapped());
+                }
+            };
+            marker.deactivated = target.OnDeactivated().Subscribe([remove](const LifecycleEvent&)
+            {
+                remove();
+            });
+            if (body)
+            {
+                marker.status = body->OnStatusChanged().Subscribe([remove](const auto& status)
+                {
+                    if (status && status->defeated)
+                    {
+                        remove();
+                    }
+                });
+            }
+        }
+        marker.retained = true;
+        if (marker.candidate)
+        {
+            marker.candidate->SetVisible(!locked);
+        }
+        if (marker.locked)
+        {
+            marker.locked->SetVisible(locked);
+        }
+    });
+    std::erase_if(mMarkers, [](auto& entry)
+    {
+        auto& marker = entry.second;
+        if (std::exchange(marker.retained, false))
+        {
+            return false;
+        }
+        Detach(marker);
+        return true;
+    });
+}
+
 void ActorHud::Collect()
 {
     std::erase_if(mBoards, [this](const auto& entry)
@@ -272,6 +438,7 @@ void ActorHud::Collect()
 void ActorHud::SetAllVisible(bool visible)
 {
     mVisible = visible;
+    RefreshMarkers();
     Update();
 }
 
@@ -334,6 +501,11 @@ void ActorHud::Remove(Id id)
 
 void ActorHud::Clear()
 {
+    SetLockOnObserver(nullptr);
+    mMarkerStyle = {};
+    mCandidateTexture.reset();
+    mLockedTexture.reset();
+    mMarkersVisible = true;
     while (!mVisibility.empty())
     {
         Remove(mVisibility.begin()->first);

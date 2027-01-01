@@ -245,6 +245,7 @@ void Prefab::BeginDying(bool despawnOnDeath)
     mLifecycleTime = 0.0f;
     StopAttacking();
     ClearTargetMarker();
+    mOnDeactivated.Emit({*this});
 }
 
 void Prefab::BeginStageExit(float fadeSec)
@@ -258,6 +259,7 @@ void Prefab::BeginStageExit(float fadeSec)
     mLifecycle.despawnFadeSec = fadeSec;
     StopAttacking();
     ClearTargetMarker();
+    mOnDeactivated.Emit({*this});
     SetCollisionEnabled(false);
 }
 
@@ -278,6 +280,7 @@ void Prefab::Despawn()
     ClearTargetMarker();
     // 出現途中で退場しても、不透明度を 1 に戻さない。
     mFadeStartOpacity = mLifecycleMesh ? mLifecycleMesh->GetOpacity() : 0.0f;
+    mOnDeactivated.Emit({*this});
     mOnDespawnStarted.Emit({*this});
     if (mFadeStartOpacity <= 0.0f || mLifecycle.despawnFadeSec <= 0.0f)
     {

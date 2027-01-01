@@ -2230,9 +2230,22 @@ void CheckPlayerDesigner(toy::Application& app, bool draft)
     }
     auto opponent = momotaro;
     opponent.id = "Orc";
-    opponent.appearance.candidateTexture = "Definitions/Textures/UI/candidate.png";
-    opponent.appearance.lockedTexture = "Definitions/Textures/UI/lockon.png";
+    HudLockOnMarkers markers;
+    markers.candidate = "Definitions/Textures/UI/candidate.png";
+    markers.locked = "Definitions/Textures/UI/lockon.png";
+    if (!draft)
+    {
+        opponent.appearance.candidateTexture = markers.candidate;
+        opponent.appearance.lockedTexture = markers.locked;
+    }
     RuntimePreview test(app, game, momotaro, graph, opponent, Vector3(0,0,2), {}, false, &edits);
+    HudBindings markerBindings;
+    ActorHud markerHud(markerBindings);
+    if (draft)
+    {
+        markerHud.SetLockOnMarkers(markers, *app.GetAssetManager());
+        markerHud.SetLockOnObserver(&test.Body());
+    }
     if (!draft)
     {
         CheckPlayerInputRequests(*app.GetAssetManager(), test.Body(), momotaro);
@@ -2316,6 +2329,25 @@ void CheckPlayerDesigner(toy::Application& app, bool draft)
         CHECK(count == 1);
     };
     checkMarker("lockon.png");
+    if (draft)
+    {
+        const auto noMarkers = [&]
+        {
+            CHECK(test.Body().IsTargetLocked());
+            CHECK(target->GetActorHandle().Resolve()->GetAllComponents<toy::GroundConformSpriteComponent>().empty());
+        };
+        markerHud.SetLockOnMarkersVisible(false);
+        noMarkers();
+        markerHud.SetLockOnMarkersVisible(true);
+        checkMarker("lockon.png");
+        markerHud.SetAllVisible(false);
+        noMarkers();
+        markerHud.SetAllVisible(true);
+        markerHud.SetLockOnObserver(nullptr);
+        noMarkers();
+        markerHud.SetLockOnObserver(&test.Body());
+        checkMarker("lockon.png");
+    }
     test.Body().ReleaseTarget();
     checkMarker("candidate.png");
     markerTerrain.SetPolygons({});

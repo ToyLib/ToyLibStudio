@@ -4,7 +4,11 @@
 #include "KitPrefab/TargetHandle.h"
 #include "KitUI/HUD/HudBindings.h"
 
+namespace toy { class AssetManager; class GroundConformSpriteComponent; class Texture; }
+
 namespace toy::kit {
+
+class LockOnController;
 
 class ActorHud
 {
@@ -24,6 +28,9 @@ public:
     void SetNameBoards(const HudNameBoards& boards, const std::string& scene);
     // 演出中の名札だけを制御する。HUD 定義や個別の表示指定は変更しない。
     void SetNameBoardsVisible(bool visible);
+    void SetLockOnObserver(Character* observer);
+    void SetLockOnMarkers(const HudLockOnMarkers& markers, AssetManager& assets);
+    void SetLockOnMarkersVisible(bool visible);
     NameBoardDistance Distance() const { return mDistance; }
     Id BindHealth(std::string slot, Reader read, HudBindings::Visible visible, Caption caption = {});
     void Remove(Id id);
@@ -40,6 +47,26 @@ public:
     static std::string NameText(const std::string& name, const std::optional<CharacterStatus>& status);
 
 private:
+    struct Marker
+    {
+        ActorHandle owner;
+        GroundConformSpriteComponent* candidate{};
+        GroundConformSpriteComponent* locked{};
+        std::shared_ptr<void> deactivated;
+        std::shared_ptr<void> status;
+        bool retained{};
+    };
+    void SyncMarkers(const LockOnController& selection);
+    void RefreshMarkers();
+    void ClearMarkers();
+    static void Detach(Marker& marker);
+    TargetHandle mObserver;
+    std::shared_ptr<void> mSelection;
+    HudLockOnMarkers mMarkerStyle;
+    std::shared_ptr<Texture> mCandidateTexture, mLockedTexture;
+    bool mMarkersVisible{true};
+    std::map<uint64_t, Marker> mMarkers;
+
     HudBindings& mBindings;
     HudNameBoards mStyles;
     NameBoardDistance mDistance;

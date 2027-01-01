@@ -69,6 +69,7 @@ public:
 
     // 所有側が個体を回収できるかを表す。退場通知のコールバック内での自己破棄は避ける。
     bool CanCollect() const { return mCanCollect; }
+    Signal<LifecycleEvent>& OnDeactivated() { return mOnDeactivated; }
     Signal<LifecycleEvent>& OnSpawned() { return mOnSpawned; }
     Signal<LifecycleEvent>& OnDespawnStarted() { return mOnDespawnStarted; }
     Signal<LifecycleEvent>& OnDespawned() { return mOnDespawned; }
@@ -213,7 +214,7 @@ private:
     bool mCanCollect{};
     std::shared_ptr<TargetHandle::Slot> mTargetSlot;
     toy::SkeletalMeshComponent* mLifecycleMesh{};
-    Signal<LifecycleEvent> mOnSpawned, mOnDespawnStarted, mOnDespawned;
+    Signal<LifecycleEvent> mOnDeactivated, mOnSpawned, mOnDespawnStarted, mOnDespawned;
 
     toy::Application* mApp{};
     toy::Actor*        mActor{};
