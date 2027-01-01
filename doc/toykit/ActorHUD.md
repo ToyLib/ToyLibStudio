@@ -171,3 +171,45 @@ Character Designer では確認用に HUD の既存スタイルを選択でき�
 画面比較では頭上位置、見かけの大きさ、色、縁取り、文字列と空白、距離境界、フェード、出現・死亡・退場、被弾フレーム、演者、カットシーン復帰を確認する。生存中のスタイル変更、同一対象の複数表示、再出現、シーン遷移、固定 HP ゲージへの影響も確認する。
 
 P11 時点で Ninja Debug の ToyKitTests と GameTests はビルド済み。SceneTests、CharacterTests、HudTests、HudEditorTests、CharacterDesignerTests、OniTaijiTests の 6 件が成功した。これらは移行前の基準確認である。
+
+### P12 移行前の比較基準
+
+OniTaiji は同一 HUD 内で書体・色・縁取りと距離を統一し、HP 併記だけを定義 ID に応じて切り替える。名前のみの対象にはボスも含まれ、NPC の Noriko は HP 併記指定なのでロール推定を避ける。既存の名札は白、黒縁、26 pt、倍率 0.01、描画順 101。Master の名前の先頭空白も維持する。
+
+| 定義 ID | 役割 | 高さ | HP 併記指定 |
+| --- | --- | ---: | --- |
+| Bunny | Enemy | 4 | あり |
+| Cactoro | Enemy | 4 | あり |
+| Calamity | Enemy | 7.8 | なし |
+| CalamityAwakened | Enemy | 7.8 | なし |
+| Dino | Enemy | 4.2 | あり |
+| FrostOni | Enemy | 4.2 | あり |
+| Grandfather | NPC | 3.5 | なし |
+| Grandmother | NPC | 3.5 | なし |
+| GroveSpirit | Enemy | 4 | あり |
+| Hisui | Enemy | 5.7 | あり |
+| HisuiCompanion | Companion | 2.85 | あり |
+| Inumaru | Enemy | 5.5 | あり |
+| InumaruCompanion | Companion | 2.75 | あり |
+| MagakageBoss | Enemy | 3.5 | なし |
+| MagakageClone | Enemy | 3.5 | あり |
+| Master | NPC | 4 | なし |
+| MasterBoss | Enemy | 4 | なし |
+| Momotaro | Player | 3.5 | なし |
+| Ninja | Companion | 4 | あり |
+| Noriko | NPC | 3 | あり |
+| Orc | Enemy | 4.2 | あり |
+| PassOni | Enemy | 4.2 | あり |
+| Rasetsumaru | Enemy | 10.3 | なし |
+| Sarukichi | Enemy | 4.2 | あり |
+| SarukichiCompanion | Companion | 2.1 | あり |
+| ShadowBeast | Enemy | 3.6 | あり |
+| ShadowOni | Enemy | 8.7 | あり |
+| SnowApe | Enemy | 4.2 | あり |
+| YoungGrandfather | NPC | 3.5 | なし |
+| YoungGrandmother | NPC | 3.5 | なし |
+| YoungMaster | NPC | 4 | なし |
+
+- Field、Mountain、Onigashima、Snow、Village、Prologue、Ending は最大距離 30、末尾 5 でフェード。Ending は Prologue HUD を共有。Village HUD を共有する River と Coast は無制限。Title は距離未指定。HUD の既定距離とシーン別の距離差分を同一 HUD に保存し、演出中の一時指定を最優先する。これにより割り当てファイルとの二重保存を避ける。
+- StarRelay の C++ 定義と StarRelayGear は赤、40 pt、名前のみ、距離 30 / 5。Starter と ActionRPG の Run、FieldSmoke、Designer フィクスチャ、標準テンプレートと Defaults の例も移行対象。演者は表示しない。
+- Debug ビルド、関連 5 テストと GameplaySmoke GL 成功。背景に依存しない代表画像として Orc の設定で「InitialStatus  HP 30/100」の描画用 RGBA を読み出した。322×41、FNV-1a 64 の値は 16202585653989990283。同一環境で移行後に比較する。

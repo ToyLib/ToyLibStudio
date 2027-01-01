@@ -1,4 +1,8 @@
 #include "ActionLifecycle.h"
+#if TOY_ENABLE_OPENGL
+#include "glad/glad.h"
+#include "Render/GL/GLTextureGPU.h"
+#endif
 #include "KitCore/Audio.h"
 #include "KitUI/DetailListActor.h"
 #include "KitCharacter/Behavior/StateGraphJson.h"
@@ -2530,6 +2534,29 @@ void CheckStatusTraits(toy::Application& app)
                 continue;
             }
             found = true;
+            // 移行前後の名札だけを比較する。背景の天候やアニメーションには依存しない。
+            toy::RenderQueue queue;
+            name->GatherRenderItems(queue);
+            const auto texture = name->GetTexture();
+            CHECK(texture && name->GetFont()->GetPointSize() == 26);
+#if TOY_ENABLE_OPENGL
+            if (const auto id = toy::GLTextureGPU::NativeID(*texture))
+            {
+                GLint previous{};
+                glGetIntegerv(GL_TEXTURE_BINDING_2D, &previous);
+                glBindTexture(GL_TEXTURE_2D, id);
+                std::vector<unsigned char> pixels(texture->GetWidth() * texture->GetHeight() * 4);
+                glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+                glBindTexture(GL_TEXTURE_2D, previous);
+                uint64_t checksum{14695981039346656037ULL};
+                for (auto value : pixels)
+                {
+                    checksum = (checksum ^ value) * 1099511628211ULL;
+                }
+                std::cout << "NameBoard RGBA " << texture->GetWidth() << "x" << texture->GetHeight()
+                          << " checksum " << checksum << std::endl;
+            }
+#endif
             CHECK(handle.Resolve()->GetPosition() == Vector3(3, 2 + style.nameBoard.height, 1));
             body.SetVisible(false);
             CHECK(!name->IsVisible());
