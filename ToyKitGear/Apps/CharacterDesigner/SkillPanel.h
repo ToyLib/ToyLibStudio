@@ -464,6 +464,10 @@ struct SkillPanel
         }
         if (ImGui::BeginCombo(Label("Preset"), preset.c_str()))
         {
+            if (c.combat && !motionKeys.empty() && ImGui::Selectable("AreaAttack", preset == "AreaAttack"))
+            {
+                preset = "AreaAttack";
+            }
             if (c.role == CharacterRole::Player && ImGui::Selectable("ApplyEffect", preset == "ApplyEffect"))
             {
                 preset = "ApplyEffect";
@@ -495,7 +499,8 @@ struct SkillPanel
         }
         const auto provider = registry.presets.find(preset);
         const auto* spec = provider == registry.presets.end() ? nullptr : &registry.actions.at(provider->second);
-        const bool supported = preset == "ApplyEffect" ? c.role == CharacterRole::Player :
+        const bool supported = preset == "AreaAttack" ? c.combat && !motionKeys.empty() :
+            preset == "ApplyEffect" ? c.role == CharacterRole::Player :
             preset == "LeapAttack" ? windows :
             preset == "Cast" ? c.role != CharacterRole::None :
             spec && (spec->source != runtime::ActionSource::Character || preset == "Dodge" || preset == "Guard") &&
@@ -504,7 +509,11 @@ struct SkillPanel
                              (windows && std::ranges::find(choices, windowMotion) == choices.end()));
         if (ImGui::Button(Label("Add action")))
         {
-            if (preset == "ApplyEffect")
+            if (preset == "AreaAttack")
+            {
+                c.actions.emplace_back(AreaAttackDesc{bindingId, motionKeys.front()});
+            }
+            else if (preset == "ApplyEffect")
             {
                 c.actions.emplace_back(ApplyEffectDesc{bindingId, bindingId});
             }
@@ -572,6 +581,16 @@ struct SkillPanel
             }
             if (row != c.actions.end())
             {
+                if (auto* area = std::get_if<AreaAttackDesc>(&*row))
+                {
+                    SelectMotion(area->motion, motionKeys);
+                    ImGui::InputText(Label("Description"), &area->description);
+                    ImGui::Checkbox(Label("Center on target"), &area->atTarget);
+                    ImGui::DragFloat(Label("Area radius"), &area->radius, .1f, .01f, FLT_MAX, "%.2f", clamp);
+                    ImGui::DragFloat(Label("Height tolerance"), &area->height, .1f, 0.f, FLT_MAX, "%.2f", clamp);
+                    ImGui::SliderFloat(Label("Activation progress"), &area->activation, 0.f, .999f);
+                    ImGui::DragInt(Label("Damage"), &area->damage, 1.f, 1, INT_MAX, "%d", clamp);
+                }
                 if (auto* effect = std::get_if<ApplyEffectDesc>(&*row))
                 {
                     ImGui::InputText(Label("Effect ID"), &effect->effect);

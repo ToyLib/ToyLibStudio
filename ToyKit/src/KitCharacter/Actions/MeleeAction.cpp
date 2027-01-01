@@ -57,6 +57,41 @@ ActionSpec MakeMeleeAction(const CharacterDesc& data, PlayerMeleeOptions options
 
 namespace {
 
+// 予告中心を開始時に固定し、攻撃モーションの発動通知を一回だけ消費する。
+class AreaAttack final : public AttackAction
+{
+public:
+    AreaAttack(AttackSpec attack, AreaAttackDesc area) : AttackAction(attack), mArea(std::move(area))
+    {
+    }
+
+    std::optional<AreaWarning> Warning() const { return mWarning; }
+
+private:
+    bool Begin(Character& body, const ColliderComponent* target) override
+    {
+        mWarning = AreaWarning{target ? target->GetOwner()->GetPosition() : body.GetPosition(), mArea.radius};
+        return AttackAction::Begin(body, target);
+    }
+
+    void OnActivate(Character& body) override
+    {
+        const auto center = mWarning->center;
+        mWarning.reset();
+        for (const auto& handle : body.AreaTargets(center, mArea.radius, mArea.height, false))
+        {
+            auto* other = dynamic_cast<Character*>(handle.Resolve());
+            if (ValidActionTarget(other))
+            {
+                body.DealAreaHit(*other, center, mArea.damage);
+            }
+        }
+    }
+
+    AreaAttackDesc mArea;
+    std::optional<AreaWarning> mWarning;
+};
+
 class LeapAttack final : public TargetedAttack
 {
 public:
@@ -137,6 +172,32 @@ ActionSpec WindowSpec(const WindowMeleeDesc& melee, std::optional<float> range)
     return spec;
 }
 } // namespace
+
+std::optional<AreaWarning> InspectArea(const ActionInstance& instance)
+{
+    if (const auto* area = dynamic_cast<const AreaAttack*>(&instance))
+    {
+        return area->Warning();
+    }
+    return {};
+}
+
+ActionSpec MakeAreaAttack(const CharacterDesc& data, const AreaAttackDesc& area)
+{
+    const int clip = character::ResolveMotionClips(data).at(area.motion);
+    const AttackSpec attack{clip, data.ResolveMotions().idle, {area.activation, 1.f, 0.f, 0.f, 1.f, false},
+                            false, AnimFlags::None, area.atTarget};
+    ActionSpec spec{area.id, area.description.empty() ? "範囲攻撃" : area.description, {}};
+    spec.source = ActionSource::Character;
+    spec.preset = "AreaAttack";
+    spec.policy = {{"Movement", "UpperBody"}, 1, false, false, true};
+    spec.canStart = [required = area.atTarget](const Character&, const ActionRequest& request)
+    {
+        return !required || (ValidActionTarget(request.target) && request.target->GetBodyCollider());
+    };
+    spec.create = [attack, area] { return std::make_unique<AreaAttack>(attack, area); };
+    return spec;
+}
 
 std::optional<LeapProgress> InspectLeap(const ActionInstance& instance)
 {

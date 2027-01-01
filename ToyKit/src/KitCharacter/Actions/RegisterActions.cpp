@@ -166,6 +166,10 @@ void CharacterRegistry::RegisterBindings(const CharacterDesc& data)
             RegisterProjectileAttack(*this, *shot);
             RegisterAimActions(*this, *shot);
         }
+        else if (const auto* area = std::get_if<AreaAttackDesc>(&binding))
+        {
+            RegisterAction(MakeAreaAttack(data, *area));
+        }
         else if (const auto* effect = std::get_if<ApplyEffectDesc>(&binding))
         {
             ActionSpec spec{effect->id, effect->description.empty() ? effect->effect : effect->description, {}};

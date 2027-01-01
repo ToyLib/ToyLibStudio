@@ -47,6 +47,15 @@ protected:
     TargetHandle mTarget;
 };
 
+struct AreaWarning
+{
+    Vector3 center{};
+    float radius{};
+};
+
+std::optional<AreaWarning> InspectArea(const ActionInstance& instance);
+ActionSpec MakeAreaAttack(const CharacterDesc& data, const AreaAttackDesc& area);
+
 struct LeapProgress
 {
     Vector3 origin{}, destination{};

@@ -22,6 +22,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <set>
 #include <stdexcept>
 #include <utility>
 
@@ -317,6 +318,41 @@ void Character::SetHitReceiver(HitReceiver receiver)
 void Character::ReceiveHit(const IntParameters& hit)
 {
     DispatchHit({nullptr, GetPosition(), hit}, Vector3::Zero);
+}
+
+std::vector<TargetHandle> Character::AreaTargets(Vector3 center, float radius, float height, bool allies) const
+{
+    std::vector<TargetHandle> result;
+    if (!IsPlayerTeamBody() && !IsEnemyTeamBody())
+    {
+        return result;
+    }
+    const auto team = IsPlayerTeamBody() == allies ? C_PLAYER_TEAM : C_ENEMY_TEAM;
+    const auto hits = GetApp()->GetPhysWorld()->Queries().OverlapSphere(center, std::hypot(radius, height),
+        {.allOf = team | C_BODY});
+    std::set<uint64_t> seen;
+    for (const auto& handle : hits)
+    {
+        const auto* collider = handle.Resolve();
+        auto* other = collider ? dynamic_cast<Character*>(FromActor(collider->GetOwner())) : nullptr;
+        if (other && other->IsActive() && !other->IsDefeated() &&
+            std::abs(other->GetPosition().y - center.y) <= height && GetDistanceXZ(*other, center) <= radius &&
+            seen.insert(other->GetTargetHandle().InstanceId()).second)
+        {
+            result.push_back(other->GetTargetHandle());
+        }
+    }
+    return result;
+}
+
+void Character::DealAreaHit(Character& target, Vector3 center, int damage)
+{
+    const auto direction = DirectionTowardPointXZ(target, center) * -1.f;
+    const auto result = target.DispatchHit({GetActor(), center, {{"damage", damage}}}, direction, GetTargetHandle());
+    if (result)
+    {
+        mOnAttackHit.Emit(AttackHitEvent{target.GetActor(), center, result->amount, result->remainingHp});
+    }
 }
 
 bool Character::IsPlayerTeamBody() const

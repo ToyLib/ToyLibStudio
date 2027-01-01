@@ -68,6 +68,15 @@ inline void ValidateMotionAssignments(const CharacterDesc& desc, const character
         {
             throw std::invalid_argument("Invalid, reserved or duplicate Action: " + id);
         }
+        if (const auto* area = std::get_if<AreaAttackDesc>(&binding))
+        {
+            if (!desc.combat || !clips.contains(area->motion) || area->damage <= 0 ||
+                !std::isfinite(area->radius) || area->radius <= 0 || !std::isfinite(area->height) ||
+                area->height < 0 || !(area->activation >= 0 && area->activation < 1))
+            {
+                throw std::invalid_argument("Invalid AreaAttack: " + id);
+            }
+        }
         if (const auto* effect = std::get_if<ApplyEffectDesc>(&binding))
         {
             if (desc.role != CharacterRole::Player || !character::ValidSkillId(effect->effect))

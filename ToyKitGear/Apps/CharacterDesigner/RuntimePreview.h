@@ -557,6 +557,13 @@ public:
             ImGui::TextWrapped("%s", error.c_str());
         }
         lab.Draw(Actions());
+        for (const auto& [handle, exec] : Actions().Active())
+        {
+            if (const auto area = rt::InspectArea(*exec.instance))
+            {
+                ImGui::Text(Tr("Area XZ %.2f, %.2f / radius %.2f"), area->center.x, area->center.z, area->radius);
+            }
+        }
         if (const auto leap = Leap())
         {
             const auto delta = Body().GetPosition() - leap->origin;

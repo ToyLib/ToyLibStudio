@@ -119,6 +119,9 @@ public:
     void SetHitReceiver(HitReceiver receiver);
     void ReceiveHit(const IntParameters& hit) override;
     TargetHandle GetDamageSource() const override { return GetTargetHandle(); }
+    // 足元を基準とする円柱内の対象。検索後の退場に備えてハンドルで返す。
+    std::vector<TargetHandle> AreaTargets(Vector3 center, float radius, float height, bool allies) const;
+    void DealAreaHit(Character& target, Vector3 center, int damage);
     bool IsPlayerTeamBody() const;
     bool IsEnemyTeamBody() const;
     void ReceiveColliderHit(const toy::ColliderComponent& hurtbox, const toy::ColliderComponent& hitbox) override;

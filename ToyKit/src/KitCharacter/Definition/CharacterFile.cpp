@@ -340,6 +340,12 @@ Json Encode(const CharacterDesc& c)
             }
             WriteSkillSound(row, "sound", a.sound);
         }
+        else if (const auto* area = std::get_if<AreaAttackDesc>(&binding))
+        {
+            row = {{"motion", area->motion}, {"radius", area->radius}, {"height", area->height},
+                   {"activation", area->activation}, {"damage", area->damage}, {"atTarget", area->atTarget},
+                   {"description", area->description}};
+        }
         else if (const auto* effect = std::get_if<ApplyEffectDesc>(&binding))
         {
             row = {{"effect", effect->effect}, {"description", effect->description}};
@@ -703,6 +709,20 @@ void ReadActionDefinitions(const Json& data, CharacterDesc& c)
                 a.cooldownSec = Number(row.at("cooldownSec"), 0.f, std::numeric_limits<float>::max());
             }
             ReadSkillSound(row, "sound", a.sound);
+            continue;
+        }
+        if (type == "AreaAttack")
+        {
+            detail::CheckKeys(row, {"motion", "radius", "height", "activation", "damage", "atTarget", "description"});
+            auto& area = c.AddAction<AreaAttackDesc>();
+            area.id = id;
+            row.at("motion").get_to(area.motion);
+            row.at("radius").get_to(area.radius);
+            row.at("height").get_to(area.height);
+            row.at("activation").get_to(area.activation);
+            area.damage = Number(row.at("damage"), 1, std::numeric_limits<int>::max());
+            row.at("atTarget").get_to(area.atTarget);
+            area.description = row.value("description", std::string{});
             continue;
         }
         if (type == "ApplyEffect")

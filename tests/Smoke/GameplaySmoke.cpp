@@ -73,6 +73,50 @@ struct TestProjectile : Projectile
     using Projectile::OnUpdate;
 };
 
+void CheckAreaAttack(toy::Application& app)
+{
+    namespace rt = toy::kit::runtime;
+    using namespace toy::kit::character;
+    auto data = ReadCharacter("Game/OniTaiji/KitGear/Characters/Orc.json");
+    data.actions.emplace_back(AreaAttackDesc{"Test.Area", "attack", 2.f, 1.f, .2f, 7, true});
+    CHECK(ParseCharacter(CharacterJson(data)).actions == data.actions);
+    rt::CharacterRegistry registry;
+    registry.Standard(data);
+    Character body(&app, MakeEnemyCreateInfo(data, EnemyTargeting::Fixed));
+    toy::Actor floor(&app);
+    auto* ground = floor.CreateComponent<toy::ColliderComponent>();
+    ground->SetFlags(toy::C_GROUND);
+    ground->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-8, -1, -8), Vector3(8, 0, 12));
+    floor.ComputeWorldTransform();
+    const auto hero = ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json");
+    Character first(&app, MakePlayerCreateInfo(hero));
+    Character second(&app, MakePlayerCreateInfo(hero));
+    first.SetPosition(Vector3(0, 0, 3));
+    second.SetPosition(Vector3(1, 0, 3));
+    int hits{};
+    second.OnAttackReceived().Connect([&hits](const auto& event)
+    {
+        CHECK(event.parameters.GetInt("damage") == 7);
+        ++hits;
+    });
+    rt::ActionController controller;
+    controller.actions = registry.actions;
+    rt::BehaviorContext ctx{body, first.GetTargetHandle(), controller};
+    ctx.allowed = {"Test.Area"};
+    ctx.owner = "Battle";
+    const auto action = ctx.Request("Test.Area");
+    CHECK(action.handle);
+    const auto warning = rt::InspectArea(*controller.Active().at(action.handle).instance);
+    CHECK(warning && warning->center.z == 3 && warning->radius == 2);
+    first.SetPosition(Vector3(0, 0, 10));
+    for (int i = 0; i < 120 && !controller.Active().empty(); ++i)
+    {
+        app.GetActorManager()->Update(.05f, false);
+        controller.Update(body, .05f);
+    }
+    CHECK(hits == 1 && ctx.Status(action.handle).status == rt::ActionStatus::Completed);
+}
+
 void CheckGuard(toy::Application& app)
 {
     namespace rt = toy::kit::runtime;
@@ -4969,6 +5013,7 @@ struct SmokeApp : toy::Application
         }
         CheckCastLab(*this);
         GetActorManager()->Finalize();
+        CheckAreaAttack(*this);
         CheckGuard(*this);
         GetActorManager()->Finalize();
         CheckGuardPreview(*this, false);

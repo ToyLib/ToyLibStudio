@@ -369,7 +369,20 @@ struct ApplyEffectDesc
     bool operator==(const ApplyEffectDesc&) const = default;
 };
 
-using ActionBindingDesc = std::variant<SkillDesc, ApplyEffectDesc, RushDesc, ProjectileAttackDesc, PresetActionDesc, WindowMeleeDesc, DodgeDesc, GuardDesc, CastDesc, LeapAttackDesc, PlayMotionDesc>;
+struct AreaAttackDesc
+{
+    std::string id;
+    std::string motion;
+    float radius{3.f};
+    float height{1.5f};
+    float activation{.5f};
+    int damage{1};
+    bool atTarget{};
+    std::string description{};
+    bool operator==(const AreaAttackDesc&) const = default;
+};
+
+using ActionBindingDesc = std::variant<SkillDesc, AreaAttackDesc, ApplyEffectDesc, RushDesc, ProjectileAttackDesc, PresetActionDesc, WindowMeleeDesc, DodgeDesc, GuardDesc, CastDesc, LeapAttackDesc, PlayMotionDesc>;
 
 inline const std::string& ActionId(const ActionBindingDesc& binding)
 {
@@ -385,6 +398,10 @@ inline std::string ActionPreset(const ActionBindingDesc& binding)
     if (std::holds_alternative<ApplyEffectDesc>(binding))
     {
         return "ApplyEffect";
+    }
+    if (std::holds_alternative<AreaAttackDesc>(binding))
+    {
+        return "AreaAttack";
     }
     if (std::holds_alternative<PlayMotionDesc>(binding))
     {
