@@ -351,7 +351,83 @@ struct SkillPanel
         }
     }
 
-    void Bindings(CharacterDesc& c, const toy::kit::runtime::CharacterRegistry& registry,
+    static void EditCast(toy::kit::CastDesc& cast, const CharacterDesc& c,
+                         const toy::kit::runtime::CharacterRegistry& registry, const toy::kit::DefinitionPaths& paths)
+    {
+        using namespace toy::kit;
+        if (ImGui::BeginCombo(Label("Cast effect"), cast.effect.c_str()))
+        {
+            if (ImGui::Selectable("ToyKit.Projectile", cast.effect == "ToyKit.Projectile"))
+            {
+                cast.effect = "ToyKit.Projectile";
+            }
+            for (const auto& [name, effect] : registry.castEffects)
+            {
+                if (ImGui::Selectable(name.c_str(), cast.effect == name))
+                {
+                    cast.effect = name;
+                    cast.projectile.clear();
+                }
+            }
+            ImGui::EndCombo();
+        }
+        if (cast.effect == "ToyKit.Projectile")
+        {
+            ProjectileId(cast.projectile, paths);
+        }
+        ImGui::DragFloat(Label("Cast height"), &cast.originHeight, .05f);
+        ImGui::Checkbox(Label("Cancel on damage"), &cast.cancelOnDamage);
+        bool normalized = std::holds_alternative<CastMotion>(cast.timing);
+        if (ImGui::Checkbox(Label("Use motion timing"), &normalized))
+        {
+            if (normalized)
+            {
+                cast.timing = CastMotion{};
+            }
+            else
+            {
+                cast.timing = CastSeconds{};
+                cast.waves = std::max(cast.waves, 1);
+            }
+        }
+        std::vector<std::string> choices;
+        for (const auto& [key, clip] : character::ResolveMotionClips(c))
+        {
+            choices.push_back(key);
+        }
+        ImGui::DragInt(Label("Cast waves"), &cast.waves, 1.f, normalized ? 0 : 1, 64, "%d", clamp);
+        if (cast.waves > 1)
+        {
+            ImGui::DragFloat(Label(normalized ? "Wave interval (normalized)" : "Interval (s)"),
+                             &cast.interval, .01f, .001f, normalized ? 1.f : FLT_MAX, "%.3f", clamp);
+        }
+        if (auto* sec = std::get_if<CastSeconds>(&cast.timing))
+        {
+            ImGui::TextUnformatted(Tr("Cast motion"));
+            ImGui::PushID("charge");
+            SelectMotion(sec->charge, choices);
+            ImGui::PopID();
+            ImGui::TextUnformatted(Tr("Release motion"));
+            SelectMotion(sec->release, choices);
+            ImGui::DragFloat(Label("Blend seconds"), &sec->blend, .01f, 0.f, FLT_MAX, "%.2f", clamp);
+            ImGui::DragFloat(Label("Cast windup (s)"), &sec->windup, .01f, 0.f, FLT_MAX, "%.2f", clamp);
+            ImGui::DragFloat(Label("Recovery (s)"), &sec->recovery, .01f, 0.f, FLT_MAX, "%.2f", clamp);
+        }
+        else
+        {
+            auto& motion = std::get<CastMotion>(cast.timing);
+            SelectMotion(motion.motion, choices);
+            ImGui::Checkbox(Label("Use hitbox"), &motion.useHitbox);
+            ImGui::SliderFloat(Label("Cast hit start"), &motion.hitStart, 0.f, 1.f);
+            ImGui::SliderFloat(Label("Cast hit end"), &motion.hitEnd, 0.f, 1.f);
+            if (cast.waves)
+            {
+                ImGui::SliderFloat(Label("First shot (normalized)"), &motion.firstShot, 0.f, 1.f);
+            }
+        }
+    }
+
+    void Bindings(CharacterDesc& c, const toy::kit::DefinitionPaths& paths, const toy::kit::runtime::CharacterRegistry& registry,
                   const toy::kit::runtime::CharacterRegistry::ActionUsers& users)
     {
         using namespace toy::kit;
@@ -365,6 +441,10 @@ struct SkillPanel
                            !registry.actions.contains(bindingId);
         if (ImGui::BeginCombo(Label("Preset"), preset.c_str()))
         {
+            if (c.role != CharacterRole::None && ImGui::Selectable("Cast", preset == "Cast"))
+            {
+                preset = "Cast";
+            }
             for (const auto& [name, id] : registry.presets)
             {
                 const auto& spec = registry.actions.at(id);
@@ -395,12 +475,24 @@ struct SkillPanel
         }
         const auto provider = registry.presets.find(preset);
         const auto* spec = provider == registry.presets.end() ? nullptr : &registry.actions.at(provider->second);
-        ImGui::BeginDisabled(!valid || !spec || (spec->source == runtime::ActionSource::Character && preset != "Dodge" && preset != "Guard") ||
-                             (spec->playerOnly && c.role != CharacterRole::Player) ||
+        const bool supported = preset == "Cast" ? c.role != CharacterRole::None :
+            spec && (spec->source != runtime::ActionSource::Character || preset == "Dodge" || preset == "Guard") &&
+            (!spec->playerOnly || c.role == CharacterRole::Player);
+        ImGui::BeginDisabled(!valid || !supported ||
                              (windows && std::ranges::find(choices, windowMotion) == choices.end()));
         if (ImGui::Button(Label("Add action")))
         {
-            if (preset == "Guard")
+            if (preset == "Cast")
+            {
+                auto& cast = c.AddAction<CastDesc>();
+                cast.id = bindingId;
+                const auto ids = ListProjectileIds(paths);
+                if (!ids.empty())
+                {
+                    cast.projectile = *ids.begin();
+                }
+            }
+            else if (preset == "Guard")
             {
                 c.AddAction<GuardDesc>().id = bindingId;
             }
@@ -450,6 +542,10 @@ struct SkillPanel
             }
             if (row != c.actions.end())
             {
+                if (auto* cast = std::get_if<CastDesc>(&*row))
+                {
+                    EditCast(*cast, c, registry, paths);
+                }
                 if (auto* guard = std::get_if<GuardDesc>(&*row))
                 {
                     ImGui::DragFloat(Label("Guard angle"), &guard->angleDeg, 1.f, .1f, 360.f, "%.1f", clamp);

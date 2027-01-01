@@ -114,13 +114,13 @@ public:
                 std::string lightName, motion;
                 std::optional<rt::MoveToRequest> goal;
                 std::optional<rt::DodgeRequest> dodge;
-                ActionLab* guardLab{};
-                bool started{};
+                ActionLab* trialLab{};
+                bool waitForGround{};
                 bool enabled{};
                 Trial(std::string name, bool input, bool move) : id(std::move(name)), needsInput(input), walk(move) {}
                 void Lifecycle(rt::BehaviorContext& ctx, rt::Phase phase) override
                 {
-                    if (phase == rt::Phase::Enter && !needsInput && !walk && !goal && !dodge && !guardLab)
+                    if (phase == rt::Phase::Enter && !needsInput && !walk && !goal && !dodge && !waitForGround)
                     {
                         if (!motion.empty())
                         {
@@ -139,14 +139,14 @@ public:
                 void Tick(rt::BehaviorContext& ctx, float) override
                 {
                     // プレビュー生成直後はまだ物理の接地判定が終わっていない。
-                    if (guardLab && !started && ctx.body.IsGrounded())
+                    if (waitForGround && ctx.body.IsGrounded())
                     {
                         ctx.Request(id);
-                        started = true;
+                        waitForGround = false;
                     }
-                    if (guardLab && guardLab->cancel)
+                    if (trialLab && trialLab->cancel)
                     {
-                        ctx.Cancel(std::exchange(guardLab->cancel, 0));
+                        ctx.Cancel(std::exchange(trialLab->cancel, 0));
                     }
                     if (dodge && ctx.body.IsGrounded())
                     {
@@ -172,10 +172,12 @@ public:
                 }
             };
             Trial previewAction(single, registry.actions.at(single).requiresInput, registry.actions.at(single).walkOffset);
-            if (registry.actions.at(single).argument == rt::ActionArgument::Guard)
+            const auto& spec = registry.actions.at(single);
+            if (spec.preset == "Cast" || spec.argument == rt::ActionArgument::Guard)
             {
-                lab.singleGuard = single;
-                previewAction.guardLab = &lab;
+                lab.singleCancelable = single;
+                previewAction.trialLab = &lab;
+                previewAction.waitForGround = spec.argument == rt::ActionArgument::Guard;
             }
             if (registry.actions.at(single).argument == rt::ActionArgument::Dodge)
             {
@@ -443,6 +445,18 @@ public:
             return false;
         }
     }
+    std::optional<rt::CastProgress> Cast() const
+    {
+        for (const auto& [handle, exec] : Actions().Active())
+        {
+            if (const auto progress = rt::InspectCast(*exec.instance))
+            {
+                return progress;
+            }
+        }
+        return {};
+    }
+
     std::optional<rt::DodgeProgress> Dodge() const
     {
         for (const auto& [handle, exec] : Actions().Active())
@@ -517,6 +531,17 @@ public:
             ImGui::TextWrapped("%s", error.c_str());
         }
         lab.Draw(Actions());
+        if (const auto cast = Cast())
+        {
+            ImGui::Text(Tr("Cast waves %d / %d"), cast->emitted, cast->waves);
+            ImGui::Text(Tr(cast->normalized ? "Motion %.1f%%" : "Elapsed %.2fs"),
+                        cast->normalized ? cast->time * 100.f : cast->time);
+            if (cast->emitted < cast->waves)
+            {
+                ImGui::Text(Tr(cast->normalized ? "Next wave %.1f%%" : "Next wave %.2fs"),
+                            cast->normalized ? cast->next * 100.f : cast->next);
+            }
+        }
         if (const auto guard = Body().InspectGuard())
         {
             ImGui::TextUnformatted(guard->ready ? Tr("Guard ready") : Tr("Guard startup"));

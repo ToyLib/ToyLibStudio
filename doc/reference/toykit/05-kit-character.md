@@ -355,3 +355,9 @@ Lua の `ctx:trait("travelXZ")` は前回の索敵更新からの水平移動距
 [防御の設定と判定](../../toykit/guard.md) は `toy::kit::GuardDesc` で定義します。Lua の `ctx:request("ToyKit.Guard")` は手動解除まで保持し、`ctx:request("ToyKit.Guard", {duration=0.8})` は開始から 0.8 秒で終了します。C++ では `runtime::GuardRequest::duration` に構え時間を超える秒数を指定します。
 
 `Character::IsGuarding()` は構え始めから true です。`InspectGuard()` の ready で防御の有効化を確認できます。`OnGuarded()` は成功ごとに GuardedEvent を通知します。incoming と reduced は部位倍率適用後、通常の防御力適用前の攻撃値です。HP が減少した場合は DamageEvent の guarded でも判別できます。
+
+### Cast
+
+[Cast の設定と時刻](../../toykit/cast.md) は CharacterDesc の CastDesc に定義します。CastSeconds は秒数、CastMotion は攻撃モーションの進行率で制御します。標準の ToyKit.Projectile は effect 名です。実行時は独自に割り当てた ID を使います。
+
+作品側では CharacterRegistry::castEffects に CastEffect を登録します。accepts は対象と設定の検証、warning は予告の開始・解除、fire は各波の発射を担当します。CastWave の参照は呼び出し中のみ有効です。命中時まで保持する値はコピーしてください。実行中の ActionInstance に [InspectCast](../../../ToyKit/include/KitCharacter/Actions/CastPreset.h) を使うと、照準点、進行時間、発射済みの波数を取得できます。

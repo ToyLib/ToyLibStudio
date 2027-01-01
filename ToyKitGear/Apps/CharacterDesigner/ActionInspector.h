@@ -2,6 +2,7 @@
 
 #include "Project.h"
 #include "KitCharacter/Actions/DodgeAction.h"
+#include "KitCharacter/Actions/CastPreset.h"
 #include <imgui.h>
 #include "GearUI/Text.h"
 
@@ -88,7 +89,7 @@ struct ActionLab
     };
 
     std::vector<std::string> pending;
-    std::string singleGuard;
+    std::string singleCancelable;
     rt::ActionHandle cancel{};
     bool enabled{};
 
@@ -108,7 +109,7 @@ struct ActionLab
         add("Preview.Stride", "Movement", 4, 0);
         for (const auto& [id, spec] : registry.actions)
         {
-            if (spec.argument == rt::ActionArgument::MoveTo || spec.argument == rt::ActionArgument::Guard || spec.argument == rt::ActionArgument::Dodge)
+            if (spec.preset == "Cast" || spec.argument == rt::ActionArgument::MoveTo || spec.argument == rt::ActionArgument::Guard || spec.argument == rt::ActionArgument::Dodge)
             {
                 required.push_back(id);
             }
@@ -136,7 +137,7 @@ struct ActionLab
             ImGui::TextDisabled(Tr("Queued %zu"), pending.size());
             for (const auto& [id, spec] : controller.actions)
             {
-                if (spec.argument == rt::ActionArgument::Guard && ImGui::Button(id.c_str()))
+                if ((spec.preset == "Cast" || spec.argument == rt::ActionArgument::Guard) && ImGui::Button(id.c_str()))
                 {
                     pending.push_back(id);
                 }
@@ -189,7 +190,7 @@ struct ActionLab
             {
                 ImGui::ProgressBar(std::min(1.f, run.elapsed / policy.duration));
             }
-            if ((enabled || run.id == singleGuard) && ImGui::SmallButton(("Cancel##" + run.id).c_str()))
+            if ((enabled || run.id == singleCancelable) && ImGui::SmallButton(("Cancel##" + run.id).c_str()))
             {
                 cancel = key;
             }

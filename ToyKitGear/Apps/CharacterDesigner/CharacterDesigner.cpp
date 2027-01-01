@@ -1353,7 +1353,7 @@ struct Workspace final : studio::assets::Editor
             const auto registry = rt::CharacterResolver::ForProject(project.Paths(), character).registry;
             const auto users = index.definitions.contains(index.Id(character)) ?
                 registry.CollectActionUsers(index.Effective(character)) : rt::CharacterRegistry::ActionUsers{};
-            skills.Bindings(character, registry, users);
+            skills.Bindings(character, project.Paths(), registry, users);
             if (character.role == CharacterRole::Enemy || character.role == CharacterRole::Companion)
             {
                 parameters::CombatActions(character, project.Paths(), users);
@@ -1725,6 +1725,11 @@ struct Workspace final : studio::assets::Editor
         if (showAxes)
         {
             world.Axes();
+        }
+        if (const auto cast = preview->Cast())
+        {
+            world.Line(cast->origin, cast->aim, NearColor);
+            world.Line(cast->aim, cast->aim + Vector3::UnitY, VisionColor);
         }
         if (const auto guard = body.InspectGuard())
         {
