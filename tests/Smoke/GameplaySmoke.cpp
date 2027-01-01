@@ -712,6 +712,51 @@ void DrawPreview(auto draw)
     ImGui::SetCurrentContext(previous);
 }
 
+void CheckBossCast(toy::Application& app, int index, int hz)
+{
+    using namespace character_designer;
+    namespace rt = toy::kit::runtime;
+    const Project game{"Game/OniTaiji"};
+    const std::string boss = index < 4 ? "MagakageBoss" : "CalamityAwakened";
+    const char* names[]{"BlackFireball", "ShadowDrain", "ShadowEcho", "ShadowCurse", "WingVolley", "CoreBeam"};
+    const auto id = std::string("OniTaiji.") + names[index];
+    const auto data = character::ReadCharacter(game.game / ("KitGear/Characters/" + boss + ".json"));
+    const auto hero = character::ReadCharacter(game.game / "KitGear/Characters/Momotaro.json");
+    const auto graph = rt::ReadDefinition(game.game / ("KitGear/StateGraphs/" + boss + ".json"));
+    RuntimePreview test(app, game, data, graph, hero, Vector3(0, 0, 8), id, false);
+    auto& body = test.Body();
+    const auto key = index < 4 ? "OniTaiji.ShadowArt" : "OniTaiji.CalamityAttack";
+    const auto dt = 1.f / hz;
+    int frames{};
+    bool released{};
+    do
+    {
+        test.Update(dt);
+        app.GetActorManager()->Update(dt, false);
+        app.GetPhysWorld()->Step();
+        ++frames;
+        if (test.Actions().Active().empty())
+        {
+            break;
+        }
+        CHECK(body.GetInt(key).value_or(0) == (index < 4 ? index + 1 : index - 3));
+        if (index < 4 && body.MotionPlayer()->CurrentClip() == data.motions.custom.at("release") && !released)
+        {
+            const float windup[]{1.1f, 1.3f, 1.1f, 1.6f};
+            CHECK(std::abs(dt * frames - windup[index]) <= 2.1f * dt);
+            released = true;
+        }
+    } while (frames < hz * 10);
+    CHECK(!test.Actions().History().empty());
+    CHECK(test.Actions().History().back().status == rt::ActionStatus::Completed);
+    CHECK(body.GetInt(key).value_or(-1) == 0);
+    if (index < 4)
+    {
+        const float end[]{1.5f, 1.7f, 2.3f, 2.f};
+        CHECK(released && std::abs(dt * frames - end[index]) <= 2.1f * dt);
+    }
+}
+
 void CheckGuardPreview(toy::Application& app, bool lab)
 {
     using namespace character_designer;
@@ -4556,6 +4601,14 @@ struct SmokeApp : toy::Application
         GetActorManager()->Finalize();
         CheckMoveTo(*this);
         GetActorManager()->Finalize();
+        for (int hz : {20, 60})
+        {
+            for (int index = 0; index < 6; ++index)
+            {
+                CheckBossCast(*this, index, hz);
+                GetActorManager()->Finalize();
+            }
+        }
         CheckGuard(*this);
         GetActorManager()->Finalize();
         CheckGuardPreview(*this, false);
