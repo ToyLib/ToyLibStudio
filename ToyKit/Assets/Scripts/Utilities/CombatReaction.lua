@@ -9,30 +9,31 @@ end
 Reaction.chance = chance
 
 function Reaction.enter(self)
-    self.target, self.seen, self.action = 0, 0, nil
-    self.defending, self.pending, self.counter = false, false, false
+    self.target, self.seen, self.action = 0, {}, nil
+    self.defenseTarget, self.pending, self.counter = nil, false, false
     self.delay, self.cooldown, self.move, self.idle = 0, 0, 0, 0
 end
 
 function Reaction.tick(self, ctx, dt)
     local target, attack, distance = ctx:targetId(), ctx:targetAttackId(), ctx:distance()
     if target ~= self.target then
-        self.target, self.seen = target, 0
-        self.counter, self.pending, self.defending = false, false, false
+        self.target = target
+        self.counter, self.pending = false, false
+        if self.defenseTarget then self.defenseTarget = 0 end
         self.idle, self.move = 0, 0
     end
     if self.action then
         local waiting, status = Wait.poll(ctx, self.action)
         if waiting then return end
-        if self.defending then
-            self.counter = distance and distance <= ctx:param("attackRange") and status == "Completed"
+        if self.defenseTarget then
+            self.counter = self.defenseTarget == target and distance and distance <= ctx:param("attackRange") and status == "Completed"
                 and self:canCounter(ctx, self.action) and chance(ctx:param("counterChance"))
             self.delay = ctx:param("counterDelaySec")
         else
             self.cooldown = ctx:param("attackCooldownSec")
             self.move = self:moveDuration(ctx)
         end
-        self.action, self.defending, self.idle = nil, false, 0
+        self.action, self.defenseTarget, self.idle = nil, nil, 0
     end
     if not distance then return end
 
@@ -40,8 +41,8 @@ function Reaction.tick(self, ctx, dt)
     local near = distance <= ctx:param("attackRange")
     if self.counter and not near then self.counter = false end
     local threat = attack ~= 0 and distance <= ctx:param("reactionRange") and ctx:targetFacingMe()
-    if attack ~= 0 and attack ~= self.seen then
-        self.seen = attack
+    if attack ~= 0 and attack ~= self.seen[target] then
+        self.seen[target] = attack
         self.pending = not self.counter and threat and chance(ctx:param("reactionChance"))
         if self.pending then
             self.delay, self.idle, self.move = ctx:param("reactionDelaySec"), 0, 0
@@ -58,7 +59,7 @@ function Reaction.tick(self, ctx, dt)
             self.pending = false
             local result, handle = self:defend(ctx)
             if result == "Started" then
-                self.action, self.defending = handle, true
+                self.action, self.defenseTarget = handle, target
             else
                 self:observe(ctx)
             end

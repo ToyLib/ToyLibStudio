@@ -1409,9 +1409,10 @@ template<class T>
 struct CombatReaction : Preset<T>
 {
     std::uint64_t mTarget{};
-    std::uint64_t mSeen{};
+    // 対象を切り替えてから同じ相手に戻っても再抽選しない。
+    std::map<std::uint64_t, std::uint64_t> mSeen;
     ActionHandle mAction{};
-    bool mDefending{};
+    std::optional<std::uint64_t> mDefenseTarget{};
     bool mPending{};
     bool mCounter{};
     double mDelay{};
@@ -1428,8 +1429,11 @@ struct CombatReaction : Preset<T>
         if (target != mTarget)
         {
             mTarget = target;
-            mSeen = 0;
-            mCounter = mPending = mDefending = false;
+            mCounter = mPending = false;
+            if (mDefenseTarget)
+            {
+                mDefenseTarget = 0;
+            }
             mIdle = mMove = 0;
         }
         if (mAction)
@@ -1438,9 +1442,9 @@ struct CombatReaction : Preset<T>
             {
                 return;
             }
-            if (mDefending)
+            if (mDefenseTarget)
             {
-                mCounter = distance && *distance <= c.Param("attackRange") &&
+                mCounter = *mDefenseTarget == target && distance && *distance <= c.Param("attackRange") &&
                     c.Status(mAction).status == ActionStatus::Completed &&
                     policy.CanCounter(c, mAction) && Chance(c.Param("counterChance"));
                 mDelay = c.Param("counterDelaySec");
@@ -1451,7 +1455,7 @@ struct CombatReaction : Preset<T>
                 mMove = policy.MoveDuration(c);
             }
             mAction = {};
-            mDefending = false;
+            mDefenseTarget.reset();
             mIdle = 0;
         }
         if (!distance)
@@ -1466,9 +1470,9 @@ struct CombatReaction : Preset<T>
             mCounter = false;
         }
         const bool threat = attack && *distance <= c.Param("reactionRange") && c.TargetFacingMe();
-        if (attack && attack != mSeen)
+        if (attack && attack != mSeen[target])
         {
-            mSeen = attack;
+            mSeen[target] = attack;
             mPending = !mCounter && threat && Chance(c.Param("reactionChance"));
             if (mPending)
             {
@@ -1492,7 +1496,7 @@ struct CombatReaction : Preset<T>
                 if (receipt.result == ActionResult::Started)
                 {
                     mAction = receipt.handle;
-                    mDefending = true;
+                    mDefenseTarget = target;
                     return;
                 }
                 c.RequestSlot("observe");

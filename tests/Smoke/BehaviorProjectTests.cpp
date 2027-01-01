@@ -398,6 +398,8 @@ ctx -- receiver
         CHECK(npc.behaviors.at("ToyKit.Preset.Follow").ParameterIssue({{"resumeDistance", 10}}));
         CHECK(npc.behaviors.at("ToyKit.Preset.Chase").ParameterIssue({{"loseDistance", 4}}));
         CHECK(npc.behaviors.at("ToyKit.Preset.Guard").ParameterIssue({{"guardRadius", 2}}));
+        CHECK(npc.behaviors.at("ToyKit.Preset.DodgeAndCounter").ParameterIssue({{"dodgeDirection", 2.5f}}));
+        CHECK(npc.behaviors.at("ToyKit.Preset.GuardAndCounter").ParameterIssue({{"reactionChance", 1.1f}}));
         CHECK(npc.behaviors.at("ToyKit.Preset.TimedFlee").ParameterIssue({{"fleeDurationMin", 3}}));
         for (const auto* name : {"Dialogue", "Chase", "Guard", "TimedFlee", "Follow", "WatchTarget", "Flee", "Shy", "Curious", "KeepDistance",
                                  "Timid", "Friendly", "Lazy", "Territorial", "Playful"})
@@ -419,7 +421,7 @@ ctx -- receiver
         const auto enemyResolver = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), orc);
         auto& enemy = enemyResolver.registry;
         for (const auto* name : {"AdaptiveMelee", "AggressiveMelee", "DefensiveMelee", "HitAndRun",
-                                 "MultiMelee", "StrafeAndAttack", "Coward", "Berserker"})
+                                 "MultiMelee", "StrafeAndAttack", "Coward", "Berserker", "GuardAndCounter", "DodgeAndCounter"})
         {
             const auto id = std::string("ToyKit.Preset.") + name;
             const auto& spec = enemy.behaviors.at(id);
