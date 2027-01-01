@@ -67,7 +67,7 @@ struct PatrolOrWatch : Preset<PatrolOrWatch>
     }
 };
 
-struct IdleVariation : Preset<IdleVariation>
+struct IdleSequence
 {
     std::vector<std::string> mActions;
     int mIndex{};
@@ -124,7 +124,16 @@ struct IdleVariation : Preset<IdleVariation>
         }
     }
 
-    void Tick(Context& c, float dt) override
+    void Cancel(Context& c)
+    {
+        if (mHandle)
+        {
+            c.Cancel(mHandle);
+            Wait(c);
+        }
+    }
+
+    void Tick(Context& c, float dt)
     {
         if (mHandle)
         {
@@ -152,7 +161,22 @@ struct IdleVariation : Preset<IdleVariation>
                 Wait(c);
             }
         }
-        if (!mHandle && c.Param("watchTarget") == 1 && c.HasSlot("faceTarget") && c.Distance())
+    }
+};
+
+struct IdleVariation : Preset<IdleVariation>
+{
+    IdleSequence mRest{};
+
+    void Enter(Context& c)
+    {
+        mRest.Enter(c);
+    }
+
+    void Tick(Context& c, float dt) override
+    {
+        mRest.Tick(c, dt);
+        if (!mRest.mHandle && c.Param("watchTarget") == 1 && c.HasSlot("faceTarget") && c.Distance())
         {
             c.RequestSlot("faceTarget");
         }
