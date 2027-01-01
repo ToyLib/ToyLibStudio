@@ -15,6 +15,11 @@ using toy::kit::gear::Label;
 // Private to a single preview. No scene effects, no changes to the saved loadout.
 struct ActionLab
 {
+    static bool FixedMotion(const rt::ActionSpec& spec)
+    {
+        return spec.preset == "PlayMotion" && spec.argument == rt::ActionArgument::None;
+    }
+
     rt::DodgeRequest direction{1.f, 0.f};
 
     static void EditDirection(rt::DodgeRequest& request)
@@ -110,7 +115,7 @@ struct ActionLab
         add("Preview.Stride", "Movement", 4, 0);
         for (const auto& [id, spec] : registry.actions)
         {
-            if (spec.preset == "Cast" || spec.preset == "LeapAttack" || spec.argument == rt::ActionArgument::MoveTo || spec.argument == rt::ActionArgument::Guard || spec.argument == rt::ActionArgument::Dodge)
+            if (ActionLab::FixedMotion(spec) || spec.preset == "Cast" || spec.preset == "LeapAttack" || spec.argument == rt::ActionArgument::MoveTo || spec.argument == rt::ActionArgument::Guard || spec.argument == rt::ActionArgument::Dodge)
             {
                 required.push_back(id);
             }
@@ -138,7 +143,7 @@ struct ActionLab
             ImGui::TextDisabled(Tr("Queued %zu"), pending.size());
             for (const auto& [id, spec] : controller.actions)
             {
-                if ((spec.preset == "Cast" || spec.preset == "LeapAttack" || spec.argument == rt::ActionArgument::Guard) && ImGui::Button(id.c_str()))
+                if ((ActionLab::FixedMotion(spec) || spec.preset == "Cast" || spec.preset == "LeapAttack" || spec.argument == rt::ActionArgument::Guard) && ImGui::Button(id.c_str()))
                 {
                     pending.push_back(id);
                 }

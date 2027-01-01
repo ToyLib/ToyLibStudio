@@ -446,6 +446,11 @@ struct SkillPanel
         ImGui::InputTextWithHint(Label("Action ID"), "Game.Action", &bindingId);
         const bool valid = character::ValidSkillId(bindingId) && !bindingId.starts_with("ToyKit.") &&
                            !registry.actions.contains(bindingId);
+        std::vector<std::string> motionKeys;
+        for (const auto& [key, clip] : character::ResolveMotionClips(c))
+        {
+            motionKeys.push_back(key);
+        }
         std::vector<std::string> choices;
         if (c.combat && (c.role == CharacterRole::Enemy || c.role == CharacterRole::Companion))
         {
@@ -576,6 +581,47 @@ struct SkillPanel
                 if (const auto* skill = std::get_if<SkillDesc>(&*row))
                 {
                     ImGui::TextDisabled("%s", skill->motion.empty() ? "attack" : skill->motion.c_str());
+                }
+                if (spec.preset == "PlayMotion" && !motionKeys.empty())
+                {
+                    bool fixed = std::holds_alternative<PlayMotionDesc>(*row);
+                    if (ImGui::Checkbox(Label("Fixed motion"), &fixed))
+                    {
+                        if (fixed)
+                        {
+                            *row = PlayMotionDesc{id, motionKeys.front()};
+                        }
+                        else
+                        {
+                            *row = PresetActionDesc{id, "PlayMotion"};
+                        }
+                    }
+                }
+                if (auto* play = std::get_if<PlayMotionDesc>(&*row))
+                {
+                    SelectMotion(play->motion, motionKeys);
+                    ImGui::InputText(Label("Description"), &play->description);
+                    if (c.combat && (c.role == CharacterRole::Enemy || c.role == CharacterRole::Companion))
+                    {
+                        bool targeted = std::holds_alternative<TargetedMotion>(play->mode);
+                        if (ImGui::Checkbox(Label("Targeted attack without hitbox"), &targeted))
+                        {
+                            if (targeted)
+                            {
+                                play->mode = TargetedMotion{};
+                            }
+                            else
+                            {
+                                play->mode = MotionPlayback{};
+                            }
+                        }
+                    }
+                    if (auto* normal = std::get_if<MotionPlayback>(&play->mode))
+                    {
+                        ImGui::Checkbox(Label("Loop"), &normal->loop);
+                        ImGui::DragFloat(Label("Motion blend in (s)"), &normal->blendIn, .01f, 0.f, FLT_MAX, "%.2f", clamp);
+                        ImGui::DragFloat(Label("Motion blend out (s)"), &normal->blendOut, .01f, 0.f, FLT_MAX, "%.2f", clamp);
+                    }
                 }
                 if (auto* leap = std::get_if<LeapAttackDesc>(&*row))
                 {
