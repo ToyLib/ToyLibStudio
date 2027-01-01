@@ -1,13 +1,19 @@
-# Action 一覧とプリセットの追加候補
+# Action プリセット一覧と設定例
 
 Character v17。3 作品の CharacterAPI と [登録処理](../../ToyKit/src/KitCharacter/Actions/RegisterActions.cpp) を照合した。登録されていても、対象、接地、サービス、実行中の別 Action などの条件で要求が拒否される場合がある。
 
-## ToyKit の標準 Action 37 種
+共通プリセットは47種。標準41種に、個体定義から登録する FireProjectile、Heal、Cast、LeapAttack、ApplyEffect、AreaAttack が加わる。Melee と PlayMotion は固定技の形でも使える。[実装計画と検証方針](action-presets-roadmap.md)も参照。
+
+## ToyKit の標準 Action 41 種
 
 表では `ToyKit.` を省略した。「継続」は開始後にハンドルで完了や中断を追えるもの。「要求」は呼び出し時に処理されるもの。移動などは通常、Behavior が毎フレーム要求する。TakeOff や Land のように要求後の高度変化を別の処理が進めるものもある。
 
 | 登録条件 | Action | 処理 | 用途 |
 |---|---|---|---|
+| 全ロール共通 | `Wait` | 継続 | 移動チャンネルを占有せず指定秒数だけ待つ |
+| Player・NPC・Enemy・Companion | `MoveToTarget` | 継続 | 開始時に指定した個体を追い、停止距離に入ると完了 |
+| Player・NPC・Enemy・Companion | `Orbit` | 継続 | 指定時間だけ対象を周回する。壁で反転可能 |
+| Player | `Interact` | 要求 | シーンの InteractionList で最寄りの操作を実行する |
 | 全ロール共通 | `Idle` | 要求 | 待機モーションを再生する |
 | 全ロール共通 | `PlayMotion` | 継続 | Animation で割り当てたキーを単発またはループ再生する |
 | 全ロール共通 | `SetLight` | 要求 | 指定したキャラクターライトを点灯・消灯する |
@@ -56,7 +62,7 @@ Character v17。3 作品の CharacterAPI と [登録処理](../../ToyKit/src/Kit
 
 ## キャラクターの技定義から登録するもの
 
-[桃太郎の定義](../../Game/OniTaiji/KitGear/Characters/Momotaro.json) では次の 3 件を使用する。Melee は上の 37 種にも含まれる。ほかの 2 件はキャラクターに技を設定したときに使える。Heal も ToyKit の技種別で、要求 ID は作品が決める。
+[桃太郎の定義](../../Game/OniTaiji/KitGear/Characters/Momotaro.json) では次の 3 件を使用する。Melee は上の 41 種にも含まれる。ほかの 2 件はキャラクターに技を設定したときに使える。Heal も ToyKit の技種別で、要求 ID は作品が決める。
 
 | 要求 ID | キー | 役割 |
 |---|---|---|
@@ -104,24 +110,51 @@ Cast は各キャラクターの actionDefinitions に ID を指定する。標�
 
 - `OniTaiji.Roar`　羅刹丸が対象を向き、TargetedAttack で接触判定を出さずに咆哮する。
 
-## 作品モジュールが登録する固有 Action 2 種
+## 待機・接近・周回・操作
 
-### StarRelay
+```lua
+-- 待機と接近を並行させ、各ハンドルで終了を確認する。
+local waitResult, waitHandle = ctx:request("ToyKit.Wait", {duration=0.5})
+local moveResult, moveHandle = ctx:request("ToyKit.MoveToTarget", {speed=3, stopDistance=1, timeout=8})
+```
 
-- `StarRelay.Magnet`　磁石と無敵を発動する
+- Wait は既定1秒。0秒は次回更新で完了する。別の移動と並行できる。
+- MoveToTarget は MoveTo と同じ地上経路検査を使い、毎更新で対象の位置を取得する。既定は秒速2、停止距離0.2、時間切れ10秒。高低差1を超える場合は到着扱いにしない。座標指定は受け付けない。
+- `ctx:request("ToyKit.Orbit", {duration=1, speed=2, side=1, radius=0, reverse=true})` は既定値の例。side は ±1、半径0は現在距離を維持する。両側が塞がれたら失敗する。猿吉と禍影は時間中も追跡や詠唱に切り替えるため毎フレームの Strafe を維持した。
+- Interact はシーンが共有所有する InteractionList を CharacterRegistry::BindInteractions で接続する。入力の立ち上がりで一度だけ要求する。一覧が失効した場合も拒否する。
 
-### StarRelayGear
+## ApplyEffect と作品別サービス
 
-- `StarRelayGear.Magnet`　磁石と無敵を発動する
+プレイヤーの actionDefinitions に effect と description を持つ ApplyEffect を追加する。StarRelay の [Toby](../../Game/StarRelay/Scenes/RunScene.cpp) と [Gear 版](../../Game/StarRelayGear/KitGear/Characters/Toby.json) は各作品の Magnet ID から StarRelay.Pulse を呼ぶ。持続1.5秒と再使用待ち5秒はシーンが管理する。3作品に専用のネイティブ Action 登録はない。
 
-猿吉の TripleThrust と SpinSweep は仲間版も使用する。作品の登録一覧に載ることと、任意のキャラクターで開始できることは別。
+C++ のみの個体は CharacterRegistry::nativeCharacters に定義生成関数を登録する。API 生成時に装備を取得し、Lua 補完と Behavior 監査に反映する。未装備のキャラクターには公開しない。
 
-## 次に追加する候補
+## AreaAttack と戦闘用 Heal
 
-### 近接技の実装範囲
+Character Designer の Actions に追加する固定技。下記は actionDefinitions の記入例。motion はその個体に割り当てたキーに合わせる。
 
-[近接攻撃](../../ToyKit/src/KitCharacter/Actions/MeleeAction.cpp) は技ごとのモーションキーを解決する。Player は省略時に attack を使う。敵・仲間の猿吉はキーに対応する判定区間を使い、対象が離脱したら中断する。[作品側](../../Game/OniTaiji/src/BossActions.h) には咆哮と跳躍攻撃の対象を知らせる HUD 用の処理などを残している。
+```json
+[
+  {
+    "id": "Example.Quake",
+    "preset": "AreaAttack",
+    "settings": {
+      "motion": "attack", "radius": 3, "height": 1.5,
+      "activation": 0.5, "damage": 10, "atTarget": true
+    }
+  },
+  {
+    "id": "Example.Aid",
+    "preset": "Heal",
+    "settings": {
+      "target": "Area", "motion": "cast", "range": 5, "height": 1.5,
+      "activation": 0.3, "resource": "MP", "cost": 8, "cooldown": 2,
+      "effects": [{"type": "HealHP", "amount": 10}]
+    }
+  }
+]
+```
 
-### 既存機能で組み立てる候補
-
-お辞儀、会話、勝利ポーズは PlayMotion のキーを選ぶ設定例にする。ランダム徘徊は [Bunny の例](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Bunny_Roam.lua) のように、目標選択と休憩を Behavior に置く。攻撃の選択順やコンボ分岐も Behavior に置き、一つの技の発動と中断を Action に持たせる。
+- activation はモーションの進行率で0以上1未満。開始から発動までが予告、残りが硬直となる。AreaAttack の中心は開始時の自身、または atTarget が true の場合は対象の開始位置。InspectArea は予告中だけ中心と半径を返す。描画は作品側が担当する。
+- 円柱内の有効な身体コライダーを検索し、高低差と水平距離を検査する。同じ個体への適用は一度だけ。攻撃は敵陣営、回復は味方陣営が対象。
+- Heal の戦闘用 target は Self、Ally、Area。Ally は指定した味方、仲間が敵を注視中ならリーダーを対象とする。Area は自身を含む。発動時に回復余地を再確認し、成功した場合だけ共有リソースを一度消費する。無料の場合は resource、cost、cooldown を省略できる。既存のメニュー対応スキルは Player actions で設定する。

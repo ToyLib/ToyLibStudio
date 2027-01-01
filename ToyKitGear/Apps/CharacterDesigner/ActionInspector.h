@@ -17,7 +17,7 @@ struct ActionLab
 {
     static bool GroundTrial(const rt::ActionSpec& spec)
     {
-        return spec.preset == "Orbit" || spec.preset == "MoveToTarget" || spec.preset == "Guard";
+        return spec.preset == "Orbit" || spec.preset == "MoveToTarget" || spec.argument == rt::ActionArgument::Guard;
     }
 
     static bool SupportsTrial(const rt::ActionSpec& spec)
@@ -26,6 +26,9 @@ struct ActionLab
                (spec.preset == "PlayMotion" && spec.argument == rt::ActionArgument::None);
     }
 
+    rt::WaitRequest wait{};
+    rt::OrbitRequest orbit{};
+    rt::MoveToRequest approach{};
     rt::DodgeRequest direction{1.f, 0.f};
 
     static void EditDirection(rt::DodgeRequest& request)
@@ -73,7 +76,20 @@ struct ActionLab
         {
             for (auto& id : lab.pending)
             {
-                if (ctx.controller.actions.at(id).argument == rt::ActionArgument::Dodge)
+                const auto argument = ctx.controller.actions.at(id).argument;
+                if (argument == rt::ActionArgument::Wait)
+                {
+                    ctx.Request(id, nullptr, {}, {}, {}, {}, {}, {}, lab.wait);
+                }
+                else if (argument == rt::ActionArgument::Orbit)
+                {
+                    ctx.Request(id, nullptr, {}, {}, {}, {}, {}, {}, {}, lab.orbit);
+                }
+                else if (argument == rt::ActionArgument::MoveToTarget)
+                {
+                    ctx.Request(id, nullptr, {}, {}, {}, lab.approach);
+                }
+                else if (argument == rt::ActionArgument::Dodge)
                 {
                     if (ctx.Request(id, nullptr, {}, {}, {}, {}, lab.direction).handle)
                     {
@@ -121,7 +137,7 @@ struct ActionLab
         add("Preview.Stride", "Movement", 4, 0);
         for (const auto& [id, spec] : registry.actions)
         {
-            if (ActionLab::SupportsTrial(spec) || spec.argument == rt::ActionArgument::MoveTo || spec.argument == rt::ActionArgument::Guard || spec.argument == rt::ActionArgument::Dodge)
+            if (ActionLab::SupportsTrial(spec) || spec.argument == rt::ActionArgument::MoveTo || spec.argument == rt::ActionArgument::Dodge)
             {
                 required.push_back(id);
             }
@@ -149,7 +165,31 @@ struct ActionLab
             ImGui::TextDisabled(Tr("Queued %zu"), pending.size());
             for (const auto& [id, spec] : controller.actions)
             {
-                if ((ActionLab::SupportsTrial(spec) || spec.argument == rt::ActionArgument::Guard) && ImGui::Button(id.c_str()))
+                ImGui::PushID(id.c_str());
+                if (spec.argument == rt::ActionArgument::Wait)
+                {
+                    ImGui::DragFloat(Label("Duration (s)"), &wait.duration, .05f, 0.f, 600.f);
+                }
+                else if (spec.argument == rt::ActionArgument::MoveToTarget)
+                {
+                    ImGui::DragFloat(Label("Speed"), &approach.speed, .1f, .01f, 100.f);
+                    ImGui::DragFloat(Label("Stop distance"), &approach.stopDistance, .05f, .05f, 48.f);
+                    ImGui::DragFloat(Label("Timeout (s)"), &approach.timeout, .1f, .01f, 600.f);
+                }
+                else if (spec.argument == rt::ActionArgument::Orbit)
+                {
+                    ImGui::DragFloat(Label("Duration (s)"), &orbit.duration, .05f, .01f, 600.f);
+                    ImGui::DragFloat(Label("Speed"), &orbit.speed, .1f, .01f, 100.f);
+                    ImGui::DragFloat(Label("Orbit radius (0 = keep)"), &orbit.radius, .1f, 0.f, 48.f);
+                    bool left = orbit.side < 0;
+                    if (ImGui::Checkbox(Label("Orbit left"), &left))
+                    {
+                        orbit.side = left ? -1 : 1;
+                    }
+                    ImGui::Checkbox(Label("Reverse at wall"), &orbit.reverse);
+                }
+                ImGui::PopID();
+                if (ActionLab::SupportsTrial(spec) && ImGui::Button(id.c_str()))
                 {
                     pending.push_back(id);
                 }

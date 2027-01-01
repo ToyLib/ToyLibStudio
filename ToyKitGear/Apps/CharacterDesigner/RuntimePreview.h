@@ -185,7 +185,7 @@ public:
             Trial previewAction(single, registry.actions.at(single).requiresInput, registry.actions.at(single).walkOffset);
             previewAction.healing = healing;
             const auto& spec = registry.actions.at(single);
-            if (ActionLab::SupportsTrial(spec) || spec.argument == rt::ActionArgument::Guard)
+            if (ActionLab::SupportsTrial(spec))
             {
                 lab.singleCancelable = single;
                 previewAction.trialLab = &lab;
@@ -366,7 +366,7 @@ public:
             if (it != active.end())
             {
                 const auto& spec = Actions().actions.at(it->second.run.id);
-                if (ActionLab::SupportsTrial(spec))
+                if (ActionLab::SupportsTrial(spec) && spec.argument != rt::ActionArgument::Guard)
                 {
                     actor->CancelAction(std::exchange(lab.cancel, 0));
                 }
