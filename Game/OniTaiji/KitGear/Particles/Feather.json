@@ -1,5 +1,5 @@
 {
-  "additiveBlend": true,
+  "additiveBlend": false,
   "componentLife": 0.0,
   "emitterOffset": [
     0.0,
@@ -14,15 +14,15 @@
   "format": "ToyKit.Particle.1",
   "gravity": 0.0,
   "id": "Feather",
-  "lift": 0,
+  "lift": 0.0,
   "light": {
     "color": [
-      0.19699999690055847,
-      0.09700000286102295,
-      0.02500000037252903
+      1.0,
+      1.0,
+      1.0
     ],
     "constant": 1.0,
-    "enabled": false,
+    "enabled": true,
     "intensity": 3.0,
     "linear": 0.09000000357627869,
     "name": "",
@@ -38,17 +38,17 @@
   "maxParticles": 10,
   "mode": "Spark",
   "opacity": 1.0,
-  "particleLife": 0.14,
+  "particleLife": 0.14000000059604645,
   "respawnTop": true,
-  "size": 0.55,
+  "size": 0.8700000047683716,
   "spawnRampSec": 0.0,
   "spawnRatePerSec": 4.0,
-  "spread": 0.08,
-  "texture": "Definitions/Textures/Magic/parts.jpg",
+  "spread": 0.07999999821186066,
+  "texture": "Definitions/Textures/Magic/feather_yellow.png",
   "tint": [
-    0.18,
-    1,
-    0.82
+    0.3019607961177826,
+    1.0,
+    1.0
   ],
   "warmStart": true,
   "wind": [

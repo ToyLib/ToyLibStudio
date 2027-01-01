@@ -1,5 +1,5 @@
 {
-  "additiveBlend": true,
+  "additiveBlend": false,
   "componentLife": 0.0,
   "emitterOffset": [
     0.0,
@@ -40,15 +40,15 @@
   "opacity": 1.0,
   "particleLife": 0.14000000059604645,
   "respawnTop": true,
-  "size": 0.550000011920929,
+  "size": 0.9100000262260437,
   "spawnRampSec": 0.0,
   "spawnRatePerSec": 4.0,
   "spread": 0.07999999821186066,
   "texture": "Definitions/Textures/Magic/feather_yellow.png",
   "tint": [
-    0.5199999809265137,
-    0.05000000074505806,
-    0.8999999761581421
+    1.0,
+    0.9921568632125854,
+    1.0
   ],
   "warmStart": true,
   "wind": [
