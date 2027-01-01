@@ -15,6 +15,20 @@
         "motion": "spinSweep",
         "timingSource": "HitWindows"
       }
+    },
+    {
+      "id": "OniTaiji.Overhead",
+      "preset": "Melee",
+      "settings": {
+        "approach": {
+          "maxDistance": 1.0,
+          "returnRatio": 0.0,
+          "stopDistance": 1.25
+        },
+        "description": "猿吉が一歩踏み込み棒を振り下ろす",
+        "motion": "overhead",
+        "timingSource": "HitWindows"
+      }
     }
   ],
   "appearance": {
@@ -166,6 +180,7 @@
     "chase": 2,
     "combatObserve": 0,
     "custom": {
+      "overhead": 5,
       "spinSweep": 4,
       "tripleThrust": 3
     },

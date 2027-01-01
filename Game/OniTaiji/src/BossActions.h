@@ -33,15 +33,15 @@ private:
 
 inline void RegisterBossActions(rt::CharacterRegistry& registry)
 {
-    const auto add = [&](std::string owner, std::string id, std::string description, std::string motion)
+    const auto add = [&](std::string id, std::string description, std::string motion)
     {
         rt::ActionSpec spec{id, description, {}};
         spec.policy = {{"Movement", "UpperBody"}, 1, false, false, true};
         spec.catalogOngoing = true;
         registry.RegisterAction(std::move(spec));
-        registry.binders.emplace_back([owner, id, motion](auto& bindings, toy::Application* app, auto&, const auto& data)
+        registry.binders.emplace_back([id, motion](auto& bindings, toy::Application* app, auto&, const auto& data)
         {
-            const bool enemy = data.id == owner && data.role == toy::kit::CharacterRole::Enemy;
+            const bool enemy = data.id == "Rasetsumaru" && data.role == toy::kit::CharacterRole::Enemy;
             if (!enemy || !data.combat)
             {
                 return rt::CharacterRegistry::Resident{};
@@ -53,43 +53,31 @@ inline void RegisterBossActions(rt::CharacterRegistry& registry)
                 return rt::CharacterRegistry::Resident{};
             }
             const int clip = *index;
-            const auto& windows = data.combat->windows;
-            const auto first = std::ranges::find(windows, clip, &toy::kit::HitWindow::clip);
-            const bool roar = motion == "Roar";
             const bool leap = motion == "LeapSmash";
-            if (!roar && first == windows.end())
-            {
-                return rt::CharacterRegistry::Resident{};
-            }
             toy::kit::AttackTiming timing{0.f, 1.f};
-            timing.useHitbox = !roar;
-            if (!roar)
-            {
-                timing.hitStart = first->start;
-                timing.hitEnd = first->end;
-            }
+            timing.useHitbox = leap;
             if (leap)
             {
+                const auto& windows = data.combat->windows;
+                const auto first = std::ranges::find(windows, clip, &toy::kit::HitWindow::clip);
+                if (first == windows.end())
+                {
+                    return rt::CharacterRegistry::Resident{};
+                }
+                timing.hitStart = first->start;
+                timing.hitEnd = first->end;
                 timing.attackRange = 4.f;
                 timing.maxApproach = 3.f;
-                timing.returnRatio = 0.f;
-            }
-            if (motion == "Overhead")
-            {
-                // 振り下ろしは棒を水平に持つので、突きよりも一歩深く踏み込む。
-                timing.attackRange = 1.25f;
-                timing.maxApproach = 1.f;
                 timing.returnRatio = 0.f;
             }
             const rt::AttackSpec attack{clip, data.ResolveMotions().idle, timing,
                                         false, toy::AnimFlags::None, true, false};
             auto& action = bindings.actions.at(id);
-            action.canStart = [roar, leap](const auto& body, const rt::ActionRequest& request)
+            action.canStart = [leap](const auto& body, const rt::ActionRequest& request)
             {
                 return request.target && request.target->IsActive() && !request.target->IsDefeated() &&
                        request.target->GetBodyCollider() &&
-                       (roar || GetDistanceXZ(body, request.target->GetPosition()) <=
-                           (leap ? 7.f : request.State().combat.attackRange));
+                       (!leap || GetDistanceXZ(body, request.target->GetPosition()) <= 7.f);
             };
             action.create = [attack, leap]
             {
@@ -117,11 +105,7 @@ inline void RegisterBossActions(rt::CharacterRegistry& registry)
         }
         return rt::CharacterRegistry::Resident{};
     });
-    add("Sarukichi", "OniTaiji.Overhead", "猿吉が一歩踏み込み棒を振り下ろす", "Overhead");
-    add("Rasetsumaru", "OniTaiji.Roar", "羅刹丸が咆哮する", "Roar");
-    add("Rasetsumaru", "OniTaiji.FuryCombo", "羅刹丸が三連撃を放つ", "FuryCombo");
-    add("Rasetsumaru", "OniTaiji.LeapSmash", "羅刹丸が跳び込んで金棒を叩きつける", "LeapSmash");
-    add("Rasetsumaru", "OniTaiji.Sweep", "羅刹丸が金棒を横に薙ぐ", "Sweep");
-    add("Rasetsumaru", "OniTaiji.OverheadSmash", "羅刹丸が金棒を振り下ろす", "OverheadSmash");
+    add("OniTaiji.Roar", "羅刹丸が咆哮する", "Roar");
+    add("OniTaiji.LeapSmash", "羅刹丸が跳び込んで金棒を叩きつける", "LeapSmash");
 }
 } // namespace onitaiji

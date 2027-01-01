@@ -1,4 +1,4 @@
-# Melee 拡張設計案
+# Melee 拡張設計
 
 基準は main の 592cb255。敵・仲間の `Melee` で、既存の攻撃判定区間と技ごとの踏み込みを組み合わせる。猿吉と羅刹丸の4技は要求 ID、Lua、StateGraph、当たり判定を維持する。
 
@@ -54,7 +54,7 @@ Character v17 の WindowMeleeDesc に任意の型付き approach を追加する
 
 - Character Designer の Actions で Melee の HitWindows を選んだ行に「踏み込み」を追加する。オンのときだけ距離・復帰率を表示し、オフで approach を省略する。攻撃開始距離は State 側の設定であることを明記する。複製・保存・再読込・単体試行を確認する。
 - 4技は対応する個体の actionDefinitions に移し、BossActions.h の4件の登録と Overhead 専用分岐を削除する。Roar、LeapSmash、仲間の Strafe 補正は残す。モデル名検索は残る2技で引き続き必要。
-- CharacterAPI.json の作品固有登録から4件を除き、BehaviorAPI.lua には各 ID を1回ずつ残す。現在の MakeWindowMeleeAction では説明が汎用文になるため、従来の補完文を維持するには任意の description を WindowMeleeDesc に追加し、未指定時は従来の生成文を使う。説明を ID 別に C++ へ埋め込まない。
+- CharacterAPI.json の作品固有登録から4件を除き、BehaviorAPI.lua には各 ID を1回ずつ残す。WindowMeleeDesc の任意の description で従来の補完文を維持し、未指定時はモーションキーから説明を生成する。説明を ID 別に C++ へ埋め込まない。
 
 ## 実装順と影響範囲
 

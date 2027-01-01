@@ -423,9 +423,10 @@ void CheckBossCombat(toy::Application& app)
         player.GetWorldTransform();
         notifications = 0;
         std::unique_ptr<rt::ActionInstance> action;
-        if (clip == 3 || clip == 4)
+        if (clip == 3 || clip == 4 || clip == 6)
         {
-            action = actions.at(clip == 3 ? "OniTaiji.Sweep" : "OniTaiji.OverheadSmash").create();
+            const auto id = clip == 3 ? "OniTaiji.Sweep" : clip == 4 ? "OniTaiji.OverheadSmash" : "OniTaiji.FuryCombo";
+            action = actions.at(id).create();
             CHECK(!action->TryStart(oniBody, {}));
             CHECK(action->TryStart(oniBody, {.target = &player}));
             CHECK(oniBody.MotionPlayer()->CurrentClip() == clip);

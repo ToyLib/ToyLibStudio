@@ -471,20 +471,40 @@ void CheckMoveTo(toy::Application& app)
     CHECK(npc.GetPosition().z > -8);
 }
 
-void CheckBossMelee(toy::Application& app, const std::string& id, int clip, int hz)
+void CheckBossMelee(toy::Application& app, const std::string& id, int clip, int hz,
+                    float distance = 4.f, float ratio = 0.f, bool blocked = false)
 {
     namespace rt = toy::kit::runtime;
     using namespace toy::kit::character;
     const bool overhead = id == "OniTaiji.Overhead";
-    const auto data = ReadCharacter(overhead ? "Game/OniTaiji/KitGear/Characters/Sarukichi.json" :
-                                              "Game/OniTaiji/KitGear/Characters/Rasetsumaru.json");
+    auto data = ReadCharacter(overhead ? "Game/OniTaiji/KitGear/Characters/Sarukichi.json" :
+                                        "Game/OniTaiji/KitGear/Characters/Rasetsumaru.json");
+    if (overhead)
+    {
+        const auto row = std::ranges::find(data.actions, id, ActionId);
+        CHECK(row != data.actions.end());
+        auto& melee = std::get<WindowMeleeDesc>(*row);
+        CHECK(melee.approach && melee.approach->returnRatio == 0.f && melee.approach->stopDistance == 1.25f);
+        melee.approach->returnRatio = ratio;
+    }
     Character body(&app, MakeEnemyCreateInfo(data, EnemyTargeting::Fixed));
     Character target(&app, MakePlayerCreateInfo(ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json")));
     body.Gravity()->SetTickEnabled(false);
     target.Gravity()->SetTickEnabled(false);
-    target.SetPosition(Vector3(0, 0, 10));
+    // 間合い計算が参照する被弾側の OBB を試験距離で更新しておく。
+    target.SetPosition(Vector3(0, 0, distance));
     app.GetPhysWorld()->Step();
     app.GetActorManager()->Update(1.f / hz, false);
+    toy::Actor wall(&app);
+    if (blocked)
+    {
+        const float edge = body.GetBodyCollider()->GetBoundingVolume()->GetWorldAABB().max.z + .5f;
+        auto* obstacle = wall.CreateComponent<toy::ColliderComponent>();
+        obstacle->SetFlags(toy::C_WALL);
+        obstacle->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-5, 0, edge), Vector3(5, 5, edge + .2f));
+        wall.ComputeWorldTransform();
+        app.GetPhysWorld()->Step();
+    }
     rt::CharacterRegistry registry;
     registry.RegisterProject("OniTaiji", data);
     for (const auto& bind : registry.binders)
@@ -498,7 +518,7 @@ void CheckBossMelee(toy::Application& app, const std::string& id, int clip, int 
     const auto origin = body.GetPosition();
     target.SetPosition(origin + Vector3(0, 0, 4.01f));
     CHECK(!spec.canStart(body, request));
-    target.SetPosition(origin + Vector3(0, 0, 4.f));
+    target.SetPosition(origin + Vector3(0, 0, distance));
     CHECK(spec.canStart(body, request));
     auto action = spec.create();
     CHECK(action->TryStart(body, request));
@@ -523,9 +543,18 @@ void CheckBossMelee(toy::Application& app, const std::string& id, int clip, int 
     action->Finish(body, {.status = rt::ActionStatus::Completed});
     CHECK(!body.IsAttackColliderActive() && body.IsMovable());
     CHECK(intervals == (clip == 6 ? 3 : 1));
-    const float expected = overhead ? 1.f : 0.f;
-    CHECK(std::abs(peak - expected) < .001f);
-    CHECK(std::abs(body.GetPosition().z - origin.z - expected) < .001f);
+    if (blocked)
+    {
+        // 壁の手前で停止し、判定の余白を含めても壁を越えない。
+        CHECK(peak > .47f && peak <= .501f);
+        CHECK(std::abs(body.GetPosition().z - origin.z - peak) < .005f);
+    }
+    else
+    {
+        const float expected = overhead ? std::clamp(distance - 1.25f, 0.f, 1.f) : 0.f;
+        CHECK(std::abs(peak - expected) < .001f);
+        CHECK(std::abs(body.GetPosition().z - origin.z - expected * (1.f - ratio)) < .005f);
+    }
 }
 
 void CheckWindowMelee(toy::Application& app)
@@ -533,7 +562,7 @@ void CheckWindowMelee(toy::Application& app)
     namespace rt = toy::kit::runtime;
     using namespace toy::kit::character;
     const auto hero = MakePlayerCreateInfo(ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json"));
-    for (const std::string name : {"Sarukichi", "SarukichiCompanion"})
+    for (const std::string name : {"Sarukichi", "SarukichiCompanion", "Rasetsumaru"})
     {
         const auto data = ReadCharacter("Game/OniTaiji/KitGear/Characters/" + name + ".json");
         Character body(&app, MakeCharacterCreateInfo(data));
@@ -822,6 +851,35 @@ void CheckCastLab(toy::Application& app)
     CHECK(test.Cast() && test.Cast()->emitted == 3 && test.Cast()->phase == rt::CastPhase::Recovery);
     test.Body().ReceiveHit({{"damage", 1}});
     CHECK(!test.Cast() && test.Actions().History().back().reason == "Damage");
+}
+
+void CheckMeleePreview(toy::Application& app)
+{
+    using namespace character_designer;
+    namespace rt = toy::kit::runtime;
+    const Project game{"Game/OniTaiji"};
+    auto data = character::ReadCharacter(game.game / "KitGear/Characters/Sarukichi.json");
+    const auto row = std::ranges::find(data.actions, "OniTaiji.Overhead", ActionId);
+    CHECK(row != data.actions.end());
+    auto copy = std::get<WindowMeleeDesc>(*row);
+    copy.id = "Test.Duplicate";
+    data.actions.emplace_back(copy);
+    const auto saved = character::ParseCharacter(character::CharacterJson(data));
+    CHECK(saved.actions == data.actions);
+    const auto hero = character::ReadCharacter(game.game / "KitGear/Characters/Momotaro.json");
+    const auto graph = rt::ReadDefinition(game.game / "KitGear/StateGraphs/Sarukichi.json");
+    RuntimePreview test(app, game, saved, graph, hero, Vector3(0, 0, 2.5f), copy.id);
+    CHECK(test.Actions().actions.at(copy.id).description == copy.description);
+    CHECK(test.Body().MotionPlayer()->CurrentClip() == 5);
+    for (int i = 0; i < 240 && test.Actions().History().empty(); ++i)
+    {
+        test.Update(1.f / 60.f);
+        app.GetActorManager()->Update(1.f / 60.f, false);
+        app.GetPhysWorld()->Step();
+    }
+    CHECK(!test.Actions().History().empty());
+    CHECK(test.Actions().History().back().status == rt::ActionStatus::Completed);
+    CHECK(std::abs(test.Body().GetPosition().z - 1.f) < .001f);
 }
 
 void CheckBossCast(toy::Application& app, int index, int hz)
@@ -1446,7 +1504,8 @@ void CheckPlayerInputRequests(const toy::AssetManager& assets, toy::kit::Charact
     const auto resolver = rt::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(assets), player);
     auto& registry = resolver.registry;
     CHECK(!registry.actions.contains("ToyKit.Rush") && !registry.actions.contains("ToyKit.ProjectileAttack"));
-    CHECK(registry.actions.contains("OniTaiji.Sweep") && registry.actions.contains("OniTaiji.OverheadSmash"));
+    CHECK(!registry.actions.contains("OniTaiji.Sweep") && !registry.actions.contains("OniTaiji.OverheadSmash"));
+    CHECK(!registry.actions.contains("OniTaiji.Overhead") && !registry.actions.contains("OniTaiji.FuryCombo"));
     CHECK(registry.status.read && registry.status.initialize);
     // 標準操作は B → L2 → 左右の優先順。Momotaro では L2 を技の修飾に使う。
     {
@@ -4758,6 +4817,12 @@ struct SmokeApp : toy::Application
         {
             CheckBossMelee(*this, "OniTaiji.Overhead", 5, hz);
             GetActorManager()->Finalize();
+            CheckBossMelee(*this, "OniTaiji.Overhead", 5, hz, 2.f, .5f);
+            GetActorManager()->Finalize();
+            CheckBossMelee(*this, "OniTaiji.Overhead", 5, hz, 4.f, 1.f);
+            GetActorManager()->Finalize();
+            CheckBossMelee(*this, "OniTaiji.Overhead", 5, hz, 4.f, 0.f, true);
+            GetActorManager()->Finalize();
             CheckBossMelee(*this, "OniTaiji.Sweep", 3, hz);
             GetActorManager()->Finalize();
             CheckBossMelee(*this, "OniTaiji.OverheadSmash", 4, hz);
@@ -4765,6 +4830,8 @@ struct SmokeApp : toy::Application
             CheckBossMelee(*this, "OniTaiji.FuryCombo", 6, hz);
             GetActorManager()->Finalize();
         }
+        CheckMeleePreview(*this);
+        GetActorManager()->Finalize();
         CheckWindowMelee(*this);
         GetActorManager()->Finalize();
         CheckPlayerCombat(*this);

@@ -1,4 +1,33 @@
 {
+  "actionDefinitions": [
+    {
+      "id": "OniTaiji.Sweep",
+      "preset": "Melee",
+      "settings": {
+        "description": "羅刹丸が金棒を横に薙ぐ",
+        "motion": "sweep",
+        "timingSource": "HitWindows"
+      }
+    },
+    {
+      "id": "OniTaiji.OverheadSmash",
+      "preset": "Melee",
+      "settings": {
+        "description": "羅刹丸が金棒を振り下ろす",
+        "motion": "overheadSmash",
+        "timingSource": "HitWindows"
+      }
+    },
+    {
+      "id": "OniTaiji.FuryCombo",
+      "preset": "Melee",
+      "settings": {
+        "description": "羅刹丸が三連撃を放つ",
+        "motion": "furyCombo",
+        "timingSource": "HitWindows"
+      }
+    }
+  ],
   "appearance": {
     "candidateTexture": "Definitions/Textures/UI/candidate.png",
     "contour": 1.0,
@@ -438,6 +467,11 @@
     "attack": 3,
     "chase": 2,
     "combatObserve": 0,
+    "custom": {
+      "furyCombo": 6,
+      "overheadSmash": 4,
+      "sweep": 3
+    },
     "death": 11,
     "flee": 1,
     "hitReact": 9,

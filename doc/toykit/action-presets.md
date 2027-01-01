@@ -69,6 +69,15 @@ Character v17。3 作品の CharacterAPI と [登録処理](../../ToyKit/src/Kit
 - `OniTaiji.TripleThrust`　猿吉が正面を三度突く
 - `OniTaiji.SpinSweep`　猿吉が棒を回して薙ぎ払う
 
+### [Melee の踏み込みと連撃](melee-extension.md)
+
+以下の4技は本人の motions.custom と combat.windows を使う。猿吉の Overhead は最大 1 m 前進し、攻撃後も前進した位置に残る。羅刹丸の3技はその場で攻撃する。
+
+- `OniTaiji.Overhead`　猿吉が一歩踏み込み棒を振り下ろす
+- `OniTaiji.FuryCombo`　羅刹丸が三連撃を放つ
+- `OniTaiji.Sweep`　羅刹丸が金棒を横に薙ぐ
+- `OniTaiji.OverheadSmash`　羅刹丸が金棒を振り下ろす
+
 ## [Cast](cast.md) を使う個体別 Action 6 種
 
 Cast は各キャラクターの actionDefinitions に ID を指定する。標準の直進弾は ToyKit.Projectile、以下の技の発射効果は鬼退治の作品モジュールが提供する。
@@ -85,19 +94,12 @@ Cast は各キャラクターの actionDefinitions に ID を指定する。標�
 - `OniTaiji.WingVolley`　六枚の翼から左右一対ずつ赤い刃を放つ
 - `OniTaiji.CoreBeam`　胸の核から予告線に沿って紅蓮砲を放つ
 
-## 作品モジュールが登録する固有 Action 8 種
-
-### 猿吉
-
-- `OniTaiji.Overhead`　猿吉が一歩踏み込み棒を振り下ろす
+## 作品モジュールが登録する固有 Action 4 種
 
 ### 羅刹丸
 
 - `OniTaiji.Roar`　羅刹丸が咆哮する
-- `OniTaiji.FuryCombo`　羅刹丸が三連撃を放つ
 - `OniTaiji.LeapSmash`　羅刹丸が跳び込んで金棒を叩きつける
-- `OniTaiji.Sweep`　羅刹丸が金棒を横に薙ぐ
-- `OniTaiji.OverheadSmash`　羅刹丸が金棒を振り下ろす
 
 ### StarRelay
 
@@ -113,7 +115,7 @@ Cast は各キャラクターの actionDefinitions に ID を指定する。標�
 
 ### 近接技の実装範囲
 
-[近接攻撃](../../ToyKit/src/KitCharacter/Actions/MeleeAction.cpp) は技ごとのモーションキーを解決する。Player は省略時に attack を使う。敵・仲間の猿吉はキーに対応する判定区間を使い、対象が離脱したら中断する。[作品側](../../Game/OniTaiji/src/BossActions.h) には特殊な踏み込みや着地点の予告などを残している。
+[近接攻撃](../../ToyKit/src/KitCharacter/Actions/MeleeAction.cpp) は技ごとのモーションキーを解決する。Player は省略時に attack を使う。敵・仲間の猿吉はキーに対応する判定区間を使い、対象が離脱したら中断する。[作品側](../../Game/OniTaiji/src/BossActions.h) には咆哮と跳躍攻撃の着地点予告などを残している。
 
 ### 既存機能で組み立てる候補
 
