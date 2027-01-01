@@ -66,6 +66,7 @@ void HudEditor::LockOnInspector()
     ImGui::DragFloat(Label("Depth"), &markers.size.y, .05f, .01f, 1000.f);
     ImGui::DragFloat(Label("Ground lift"), &markers.groundLift, .01f);
     ImGui::Checkbox(Label("Fit to Ground Plane"), &markers.fitToGroundPlane);
+    ImGui::SetItemTooltip("%s", Tr("Places the foot mark on a Plane or Ocean surface above the ground."));
     bool limited = markers.characters.has_value();
     if (ImGui::Checkbox(Label("Only listed characters"), &limited))
     {

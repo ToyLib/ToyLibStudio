@@ -2230,15 +2230,10 @@ void CheckPlayerDesigner(toy::Application& app, bool draft)
     }
     auto opponent = momotaro;
     opponent.id = "Orc";
-    HudLockOnMarkers markers;
-    markers.candidate = "Definitions/Textures/UI/candidate.png";
-    markers.locked = "Definitions/Textures/UI/lockon.png";
-    if (!draft)
-    {
-        opponent.appearance.candidateTexture = markers.candidate;
-        opponent.appearance.lockedTexture = markers.locked;
-    }
-    RuntimePreview test(app, game, momotaro, graph, opponent, Vector3(0,0,2), {}, false, &edits);
+    const auto fieldHud = LoadSceneHud(game.Paths(), "Field");
+    const auto& markers = fieldHud.lockOnMarkers;
+    RuntimePreview test(app, game, momotaro, graph, opponent, Vector3(0,0,2), {}, false, &edits,
+                        {}, {2.f, 0.f}, {1.f, 0.f}, draft ? HudLayoutDesc{} : fieldHud);
     HudBindings markerBindings;
     ActorHud markerHud(markerBindings);
     if (draft)

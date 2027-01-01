@@ -553,7 +553,7 @@ private:
     bool mLayoutBlocked{};
     void InspectLayout(SceneDiagnostics& report, const SceneLayoutDesc* layoutDraft) const;
     void ReloadSpawnAssets();
-    void ValidateNameBoardFonts(const HudNameBoards& boards) const;
+    void ValidateActorHudAssets(const HudLayoutDesc& hud) const;
     bool ApplyHud(const SceneDefinitionResolver& resolver);
     void InspectHud(SceneDiagnostics& report, const HudLayoutDesc& hud) const;
     SceneDefinitions mDefinitions;

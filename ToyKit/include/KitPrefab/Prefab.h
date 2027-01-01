@@ -20,7 +20,6 @@ class Actor;
 class ActorHandle;
 class ColliderComponent;
 class GravityComponent;
-class GroundConformSpriteComponent;
 class SensorComponent;
 struct ViewQueryHit;
 class SkeletalMeshComponent;
@@ -53,8 +52,6 @@ public:
     EventTriggerComponent* CreateEventTrigger(EventBus& bus, EventTriggerComponent::Desc desc);
     virtual ~Prefab();
 
-    enum class TargetMarker { None, Candidate, Locked };
-    TargetMarker GetTargetMarker() const { return mTargetMarker; }
 
     // 従来の直接生成は Active のまま。Spawn は新規生成直後に一度だけ呼ぶ。
     void Spawn(const LifecycleDesc& desc = {});
@@ -166,12 +163,6 @@ protected:
     void TrackGravity(toy::GravityComponent* gravity)    { mGravity  = gravity;  }
 
     //---------------------------------------------------------------
-    // ロックオン候補/ロック中の足元スプライトを表示する
-    // ※ 呼ぶ前に TrackCollider() 済みであること。空文字なら該当スプライトは作らない。
-    void SetupTargetSprites(const std::string& candidateTex,
-                            const std::string& lockedTex = "",
-                            bool fitToGroundPlane = true);
-
     // 視界センサーを追加する（任意。索敵/視認判定に使う）。
     // filter に一致するコライダーが fovDeg/maxDist 以内にあれば
     // HasSensorHit() が true になる。requireLOS=true なら losBlock相当の壁
@@ -194,12 +185,6 @@ private:
 
     void DetectCollisionEvents();
     void DetectGroundedEvent();
-
-    void SetTargetMarker(const Prefab& observer, TargetMarker marker);
-    void ClearTargetMarker();
-    void UpdateTargetSprites();
-
-    toy::GroundConformSpriteComponent* CreateTargetSprite(const std::string& texPath, bool fitToGroundPlane);
 
     void UpdateLifecycle(float deltaTime);
     void FinishSpawn();
@@ -229,11 +214,7 @@ private:
 
     bool mWasGrounded{};
 
-    // 操作キャラ交代後に前の観測者が新しいマークを消さないようにする。
-    TargetHandle mMarkerOwner;
-    TargetMarker mTargetMarker{TargetMarker::None};
-    toy::GroundConformSpriteComponent* mCandidateSprite{};
-    toy::GroundConformSpriteComponent* mLockedSprite{};
+
 };
 
 } // namespace toy::kit

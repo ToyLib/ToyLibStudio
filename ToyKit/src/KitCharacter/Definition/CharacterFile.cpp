@@ -183,9 +183,7 @@ Json Encode(const CharacterDesc& c)
     }
     const auto& look = c.appearance;
     data["appearance"] = {
-        {"candidateTexture", look.candidateTexture},
-        {"fitToGroundPlane", look.fitToGroundPlane},
-        {"lockedTexture", look.lockedTexture}, {"rootBone", look.rootBone},
+        {"rootBone", look.rootBone},
         {"nameHeight", look.nameHeight}, {"toon", look.toon}, {"contour", look.contour}
     };
     for (const auto& part : c.hurtboxes)
@@ -515,7 +513,7 @@ void ReadVision(const Json& source, VisionDesc& vision)
 
 void ReadAppearance(const Json& source, AppearanceDesc& look)
 {
-    detail::CheckKeys(source, {"candidateTexture", "lockedTexture", "fitToGroundPlane", "rootBone",
+    detail::CheckKeys(source, {"rootBone",
                                "invulnerableGlowColor", "nameHeight",
                                "toon", "contour", "lights"});
     if (source.contains("lights"))
@@ -531,9 +529,6 @@ void ReadAppearance(const Json& source, AppearanceDesc& look)
             look.lights.push_back({entry.value("bone", std::string{}), entry.at("light").get<LocalLightDesc>()});
         }
     }
-    look.candidateTexture = source.value("candidateTexture", look.candidateTexture);
-    look.fitToGroundPlane = source.value("fitToGroundPlane", look.fitToGroundPlane);
-    look.lockedTexture = source.value("lockedTexture", look.lockedTexture);
     look.rootBone = source.value("rootBone", look.rootBone);
     if (source.contains("invulnerableGlowColor"))
     {

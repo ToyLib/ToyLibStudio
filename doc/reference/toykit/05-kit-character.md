@@ -94,7 +94,7 @@ Character Designer で保存する v17 の JSON では、外部の行動定義�
 
 `appearance.lights` は `CharacterLightDesc` の配列。各要素は取り付け先の `bone` と `LocalLightDesc` 型の `light` を持つ。位置とスポットライトの照射先は指定ボーンのローカル座標で、空文字なら Actor のローカル座標で指定する。指定ボーンが見つからない場合は消灯する。
 
-名札の文字列は `name`、高さは `appearance.nameHeight` で指定する。[HUD](../../toykit/ActorHUD.md) が見た目と表示距離を管理する。`candidateTexture` と `lockedTexture` はロックオン候補と確定時の画像を指定する。`appearance.fitToGroundPlane`（既定値 `true`）を有効にすると、両方のマークが地面より高く頭の高さ以下にある表示中の Plane / Ocean に頂点ごとに追従する。物理判定には影響しない。素材のパスを空文字にすると該当する表示を無効にできる。次の表示設定もファイルに保存する。
+名札の文字列は `name`、高さは `appearance.nameHeight` で指定する。[HUD](../../toykit/ActorHUD.md) が見た目と表示距離を管理する。ロックオン候補と確定時の画像、地面追従は [HUD の足元マーカー](../../toykit/LockOnMarkers.md) に指定する。次の表示設定もファイルに保存する。
 
 | 項目 | 値 | 初期値 |
 |---|---|---|

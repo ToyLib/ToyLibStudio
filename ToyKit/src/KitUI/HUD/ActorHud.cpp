@@ -5,6 +5,7 @@
 #include "Graphics/Billboard/TextBillboardComponent.h"
 #include "Asset/AssetManager.h"
 #include "Graphics/Sprite/GroundConformSpriteComponent.h"
+#include <utility>
 
 namespace toy::kit {
 namespace {
@@ -339,7 +340,7 @@ void ActorHud::RefreshMarkers()
 void ActorHud::SyncMarkers(const LockOnController& selection)
 {
     auto* observer = mObserver.Resolve();
-    if (!observer || !observer->IsActive() || observer->IsDefeated() || !mVisible ||
+    if (!observer || !observer->IsActive() || !mVisible ||
         !mMarkersVisible || !mMarkerStyle.enabled || (!mCandidateTexture && !mLockedTexture))
     {
         ClearMarkers();

@@ -87,9 +87,7 @@
     }
   ],
   "appearance": {
-    "candidateTexture": "",
     "contour": 1.0,
-    "fitToGroundPlane": true,
     "lights": [
       {
         "bone": "sword",
@@ -115,7 +113,6 @@
         }
       }
     ],
-    "lockedTexture": "",
     "nameHeight": 3.5,
     "rootBone": "",
     "toon": true

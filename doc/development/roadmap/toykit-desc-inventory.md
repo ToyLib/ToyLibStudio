@@ -150,7 +150,7 @@ DefineUI の SetHudLayout と [ParseHudLayout](../../../ToyKit/src/KitUI/HUD/Hud
 | markers は空、footstepSound は空、footstepVolume は 1、enableGroundPose は false | markers は任意。各 id、position は必須。足音と接地の 3 キーは必須 | MarkerPanel、AppearancePanel。マーカーの重複、音量を検査 |
 | scale は 1、yaw は 180、body の offset は原点、scale は各 1 | 各項目と body 全体を省略可。指定する配列は 3 要素 | モデル倍率、向き、当たり判定。モデル倍率は 0.1〜6 |
 | vision.fov は 60 度、vision.distance は 15、vision.nearDistance は 4、vision.requireLOS は false | vision 全体と各項目を省略可。CharacterCreateInfo も同じ既定値 | 視野・距離・遮蔽判定を設定 |
-| appearance の candidateTexture、lockedTexture、rootBone は空、fitToGroundPlane は true、toon は false、contour は 1 | appearance 全体と各項目を省略可 | 外見と接地。空パスは表示なし |
+| appearance の rootBone は空、toon は false、contour は 1 | appearance 全体と各項目を省略可 | キャラクターの外見 |
 | appearance.lights は空 | CharacterLightDesc の配列。空なら保存時に省略。各要素に light が必須、bone は省略可 | Appearance → Lights で取り付け先を選択。ライト名は空文字と重複を禁止 |
 | nameHeight は 4 | 省略可 | 名札の高さを編集する。書式と距離は HUD の nameBoards に保存する |
 | combat は未指定、parameters は空 | combat の欠落は **戦闘なし**。空のオブジェクトは標準の攻撃判定とノックバック。attack、knockback、hitParameters はそれぞれ省略可 | CombatRequirementFor を共有。None と NPC は不可、Player は任意、Enemy と Companion は必須 |

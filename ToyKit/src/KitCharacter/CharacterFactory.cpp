@@ -33,9 +33,6 @@ void ApplyBody(const CharacterDesc& c, CharacterCreateInfo& body)
     body.footstepSound = c.footstepSound;
     body.footstepVolume = c.footstepVolume;
     body.nameBoard = {c.name, c.appearance.nameHeight};
-    body.candidateTexture = c.appearance.candidateTexture;
-    body.fitToGroundPlane = c.appearance.fitToGroundPlane;
-    body.lockedTexture = c.appearance.lockedTexture;
     body.cancelRootTranslationBone = c.appearance.rootBone;
     body.toonRender = c.appearance.toon;
     body.contourFactor = c.appearance.contour;

@@ -10,8 +10,6 @@
 
 namespace toy::kit {
 
-using Marker = Prefab::TargetMarker;
-
 LockOnController::LockOnController(Prefab& observer, const CharacterCreateInfo& desc, ProjectX project)
     : mObserver(observer), mProject(std::move(project)),
       mBreakSq(desc.lockBreakDist * desc.lockBreakDist), mGrace(desc.lockLostGraceSec),
@@ -40,15 +38,7 @@ LockOnController::~LockOnController()
 
 void LockOnController::Reset()
 {
-    for (const auto& candidate : mCandidates)
-    {
-        if (auto* target = candidate.target.Resolve())
-        {
-            target->SetTargetMarker(mObserver, Marker::None);
-        }
-    }
     mCandidates.clear();
-    mPrevious.clear();
     mTarget = {};
     mMode = Mode::Free;
     mLostTime = 0;
@@ -81,7 +71,6 @@ void LockOnController::Refresh(bool limitRange)
         Reset();
         return;
     }
-    mPrevious.swap(mCandidates);
     mCandidates.clear();
     const auto* world = mObserver.GetApp()->GetPhysWorld();
     for (const auto& hit : mObserver.GetSensorHits())
@@ -107,24 +96,6 @@ void LockOnController::Refresh(bool limitRange)
             mCandidates.push_back({target->GetTargetHandle(), *x, distSq});
         }
     }
-    for (const auto& old : mPrevious)
-    {
-        auto* target = old.target.Resolve();
-        if (target && !Contains(target))
-        {
-            target->SetTargetMarker(mObserver, Marker::None);
-        }
-    }
-    mPrevious.clear();
-    const auto* locked = mTarget.Resolve();
-    for (const auto& candidate : mCandidates)
-    {
-        if (auto* target = candidate.target.Resolve())
-        {
-            target->SetTargetMarker(mObserver, target == locked ? Marker::Locked : Marker::Candidate);
-        }
-    }
-
     // 左右の切り替えは画面上の並びに従う。同じ X 座標なら検出順を保つ。
     std::stable_sort(mCandidates.begin(), mCandidates.end(),
         [](const Candidate& a, const Candidate& b) { return a.screenX < b.screenX; });
@@ -199,17 +170,11 @@ void LockOnController::Lock(TargetHandle target)
     mTarget = target;
     mMode = Mode::Locked;
     mLostTime = 0;
-    next->SetTargetMarker(mObserver, Marker::Locked);
     mSelectionChanged.Emit(*this);
 }
 
 void LockOnController::Release()
 {
-    auto* target = mTarget.Resolve();
-    if (target && target->mMarkerOwner.Resolve() == &mObserver)
-    {
-        target->SetTargetMarker(mObserver, Body(target) && Contains(target) ? Marker::Candidate : Marker::None);
-    }
     mTarget = {};
     mMode = Mode::Free;
     mLostTime = 0;

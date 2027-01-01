@@ -11,7 +11,18 @@ using namespace toy::kit;
 
 using Direction = LockOnController::Direction;
 using Mode = LockOnController::Mode;
-using Marker = Prefab::TargetMarker;
+std::optional<bool> Selection(const LockOnController& lock, const Prefab& target)
+{
+    std::optional<bool> result;
+    lock.VisitCandidates([&](Prefab& body, bool locked)
+    {
+        if (&body == &target)
+        {
+            result = locked;
+        }
+    });
+    return result;
+}
 
 float ProjectX(const toy::ColliderComponent& col)
 {
@@ -36,14 +47,14 @@ void LockSelection()
     lock.Select(Direction::Right, true);
     CHECK(lock.LockedCollider() == m);
     lock.Select(Direction::Right, false);
-    CHECK(lock.LockedCollider() == r && middle.GetTargetMarker() == Marker::Candidate && right.GetTargetMarker() == Marker::Locked);
+    CHECK(lock.LockedCollider() == r && Selection(lock, middle) == false && Selection(lock, right) == true);
     lock.Select(Direction::Right, false);
     CHECK(lock.LockedCollider() == r);
     lock.Select(Direction::Left, false);
     CHECK(lock.LockedCollider() == m);
     lock.Release();
     CHECK(lock.GetMode() == Mode::Free && !lock.LockedCollider());
-    CHECK(middle.GetTargetMarker() == Marker::Candidate);
+    CHECK(Selection(lock, middle) == false);
 
     desc.preferNearestLockOnTarget = true;
     LockOnController nearest(eye, desc, ProjectX);
@@ -106,7 +117,7 @@ void LockGraceAndDistance()
     CHECK(lock.TryLock(false));
     onScreen = false;
     lock.Update(0.4f, false, true);
-    CHECK(lock.LockedCollider() == col && enemy.GetTargetMarker() == Marker::None);
+    CHECK(lock.LockedCollider() == col && Selection(lock, enemy) == std::nullopt);
     onScreen = true;
     lock.Update(0, false, true);
     auto box = col->GetBoundingVolume()->GetOBB();
@@ -118,13 +129,13 @@ void LockGraceAndDistance()
     box->pos.x = 1;
     eye.Scan();
     lock.Update(0, false, true);
-    CHECK(enemy.GetTargetMarker() == Marker::Locked);
+    CHECK(Selection(lock, enemy) == true);
     box->pos.x = 8;
     eye.Scan();
     lock.Update(0.4f, false, true);
     CHECK(lock.LockedCollider() == col);
     lock.Update(0.2f, false, true);
-    CHECK(lock.GetMode() == Mode::Free && enemy.GetTargetMarker() == Marker::None);
+    CHECK(lock.GetMode() == Mode::Free && Selection(lock, enemy) == std::nullopt);
     box->pos.x = 1;
     eye.Scan();
     CHECK(lock.TryLock(false));
@@ -160,7 +171,7 @@ void LockLifetime()
     slot->defeated = true;
     lock.ValidateTarget();
     CHECK(lock.GetMode() == Mode::Retargeting && !lock.LockedCollider());
-    CHECK(slot->GetTargetMarker() == Marker::None);
+    CHECK(Selection(lock, *slot) == std::nullopt);
     lock.Select(Direction::Right, false);
     lock.Update(1, true, false);
     CHECK(lock.GetMode() == Mode::Retargeting);
@@ -168,7 +179,7 @@ void LockLifetime()
     CHECK(lock.LockedCollider() == fallback);
     slot->defeated = false;
     other.Despawn();
-    CHECK(other.GetTargetMarker() == Marker::None);
+    CHECK(Selection(lock, other) == std::nullopt);
     lock.Update(0, false, true);
     CHECK(lock.GetMode() == Mode::Free && !lock.LockedCollider());
 }
@@ -182,23 +193,24 @@ void IndependentObservers()
     ally.SetupSensor(90, 10, character::EnemyBodyFilter(), false, 3);
     player.SetupSensor(90, 10, character::MakePlayerCreateInfo({.role = CharacterRole::Player}).visionFilter, false, 3);
     ally.Scan();
-    CHECK(ally.CanSee(enemy) && enemy.GetTargetMarker() == Marker::None);
+    CHECK(ally.CanSee(enemy));
     enemy.AddCollider(1, flags | toy::C_HITBOX);
     player.Scan();
-    CHECK(player.GetSensorHits().size() == 1 && enemy.GetTargetMarker() == Marker::None);
+    CHECK(player.GetSensorHits().size() == 1);
     LockOnController lock(player, CharacterCreateInfo{}, ProjectX);
     lock.Update(0, false, true);
-    CHECK(enemy.GetTargetMarker() == Marker::Candidate);
+    CHECK(Selection(lock, enemy) == false);
     CHECK(lock.TryLock(false));
     collider->SetEnabled(false);
     ally.Scan();
-    CHECK(!ally.CanSee(enemy) && enemy.GetTargetMarker() == Marker::Locked);
+    CHECK(!ally.CanSee(enemy) && lock.GetMode() == Mode::Locked);
+    CHECK(!Selection(lock, enemy).has_value());
     collider->SetEnabled(true);
     ally.Scan();
-    CHECK(ally.CanSee(enemy) && enemy.GetTargetMarker() == Marker::Locked);
+    CHECK(ally.CanSee(enemy) && Selection(lock, enemy) == true);
 }
 
-void MarkerLifetime()
+void ObserverLifetime()
 {
     toy::Application app;
     Body first(app), second(app), enemy(app);
@@ -217,16 +229,15 @@ void MarkerLifetime()
         CHECK(current.TryLock(false));
         old->Release();
         old.reset();
-        CHECK(enemy.GetTargetMarker() == Marker::Locked);
+        CHECK(Selection(current, enemy) == true);
     }
-    CHECK(enemy.GetTargetMarker() == Marker::None);
 
     LockOnController lock(first, CharacterCreateInfo{}, ProjectX);
     lock.Update(0, false, true);
-    CHECK(enemy.GetTargetMarker() == Marker::Candidate);
+    CHECK(Selection(lock, enemy) == false);
     first.Despawn();
     lock.Update(0, false, false);
-    CHECK(enemy.GetTargetMarker() == Marker::None && !lock.TryLock(false));
+    CHECK(Selection(lock, enemy) == std::nullopt && !lock.TryLock(false));
 }
 void ColliderLifetime()
 {
@@ -262,7 +273,7 @@ void ColliderLifetime()
     lock.Update(0, false, true);
     CHECK(!eye.HasSensorHit() && !eye.CanSee(enemy));
     CHECK(!selector.Select(eye).Resolve() && !lock.LockedCollider());
-    CHECK(enemy.GetTargetMarker() == Marker::None);
+    CHECK(Selection(lock, enemy) == std::nullopt);
 }
 } // namespace
 
@@ -273,7 +284,7 @@ void RunLockOnTests()
     LockGraceAndDistance();
     LockLifetime();
     IndependentObservers();
-    MarkerLifetime();
+    ObserverLifetime();
     ColliderLifetime();
 }
 } // namespace tests

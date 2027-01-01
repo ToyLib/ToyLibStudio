@@ -13,7 +13,7 @@ struct CharacterCreateInfo;
 
 //=============================================================================
 // LockOnController
-//  観測者のセンサーから候補を集め、ロック対象と候補マーカーを更新する。
+//  観測者のセンサーから候補を集め、候補と確定対象の状態を通知する。
 //  観測者と同じ寿命で使い、画面上の X 座標への投影は描画側に委ねる。
 //=============================================================================
 class LockOnController
@@ -38,8 +38,8 @@ public:
     // すでにロック中なら現在の対象の有効性を返す。攻撃中や再選択中は新しいロックを開始しない。
     bool TryLock(bool attacking);
     void Select(Direction direction, bool attacking);
-    void Release(); // ロックを解除し、候補表示は残す
-    void Reset();   // 観測終了時に候補表示も消す
+    void Release(); // ロックを解除し、候補は残す
+    void Reset();   // 観測終了時に候補も消す
     void ValidateTarget(); // ヒットストップ中も実行する
     void Update(float dt, bool attacking, bool movable);
 
@@ -63,7 +63,6 @@ private:
     bool mNearest;
     bool mAutoRetarget;
     std::vector<Candidate> mCandidates;
-    std::vector<Candidate> mPrevious;
     TargetHandle mTarget;
     Mode mMode{Mode::Free};
     float mLostTime{};

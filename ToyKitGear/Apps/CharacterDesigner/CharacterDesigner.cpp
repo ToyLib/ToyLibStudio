@@ -1157,7 +1157,7 @@ struct Workspace final : studio::assets::Editor
             app.GetRenderer()->WaitIdle();
             runtimeTest = std::make_unique<RuntimePreview>(app, project, data, definition, selected ? *selected : data, targetPosition, action, actionLab,
                 behaviorScreen ? &designer.Edits() : nullptr, trialMotion, mTrialDestination, mTrialDirection,
-                appearance->PlayBoards(data.id));
+                appearance->PlayHud(data.id));
             skin->SetVisible(false);
             error.clear();
         }

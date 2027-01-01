@@ -55,7 +55,7 @@ public:
                    rt::StateGraph draft, const CharacterDesc& other, Vector3 position, std::string action = {}, bool actionLab = false,
                    const BehaviorDraft* edits = nullptr, std::string motionKey = {}, rt::MoveToRequest destination = {2.f, 0.f},
                    rt::DodgeRequest direction = {1.f, 0.f},
-                   const toy::kit::HudNameBoards& boards = {})
+                   const toy::kit::HudLayoutDesc& hud = {})
         : cameras(*app.GetCameraManager()), previous(cameras.ActiveHandle()), single(std::move(action))
     {
         using namespace toy::kit::character;
@@ -322,7 +322,9 @@ public:
             }
         };
         actor = std::make_unique<rt::CharacterRuntime>(&app, ResolveCharacter(resolver, c, &draft), toy::kit::AgentPlacement{}, target.get());
-        mActorHud.SetNameBoards(boards, {});
+        mActorHud.SetNameBoards(hud.nameBoards, {});
+        mActorHud.SetLockOnMarkers(hud.lockOnMarkers, *app.GetAssetManager());
+        mActorHud.SetLockOnObserver(&Body());
         mActorHud.Track(*target, desc.nameBoard);
         if (enemy)
         {

@@ -396,5 +396,41 @@
       "ShadowOni": "Health",
       "SnowApe": "Health"
     }
+  },
+  "lockOnMarkers": {
+    "enabled": true,
+    "candidate": "Definitions/Textures/UI/candidate.png",
+    "locked": "Definitions/Textures/UI/lockon.png",
+    "size": [
+      5,
+      5
+    ],
+    "groundLift": 0.2,
+    "fitToGroundPlane": true,
+    "characters": [
+      "Bunny",
+      "Cactoro",
+      "Calamity",
+      "CalamityAwakened",
+      "Dino",
+      "FrostOni",
+      "GroveSpirit",
+      "Hisui",
+      "HisuiCompanion",
+      "Inumaru",
+      "InumaruCompanion",
+      "MagakageBoss",
+      "MagakageClone",
+      "MasterBoss",
+      "Ninja",
+      "Orc",
+      "PassOni",
+      "Rasetsumaru",
+      "Sarukichi",
+      "SarukichiCompanion",
+      "ShadowBeast",
+      "ShadowOni",
+      "SnowApe"
+    ]
   }
 }

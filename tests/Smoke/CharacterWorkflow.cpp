@@ -1875,7 +1875,6 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
             CHECK(data->vision.fov == 83 && data->vision.distance == 23 &&
                   data->vision.nearDistance == 2 && data->vision.requireLOS);
             CHECK(data->appearance.nameHeight == 5.5f && data->body.offset[1] == 0.25f);
-            CHECK(data->appearance.fitToGroundPlane);
             CHECK(data->scale == 1 && data->yaw == 180 && data->body.scale == direct.body.scale);
             CHECK(data->combat.has_value() == direct.combat.has_value());
             if (data->combat)

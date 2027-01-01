@@ -1,9 +1,6 @@
 {
   "appearance": {
-    "candidateTexture": "",
     "contour": 1.0,
-    "fitToGroundPlane": true,
-    "lockedTexture": "",
     "nameHeight": 4.0,
     "rootBone": "",
     "toon": true

@@ -19,10 +19,7 @@
     }
   ],
   "appearance": {
-    "candidateTexture": "",
     "contour": 1.0099999904632568,
-    "fitToGroundPlane": true,
-    "lockedTexture": "",
     "nameHeight": 3.5,
     "rootBone": "",
     "toon": true

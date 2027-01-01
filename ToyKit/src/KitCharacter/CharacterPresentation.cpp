@@ -73,7 +73,6 @@ void Character::SetupPresentation(const CharacterCreateInfo& desc)
     }
 
     auto* assets = GetApp()->GetAssetManager();
-    SetupTargetSprites(desc.candidateTexture, desc.lockedTexture, desc.fitToGroundPlane);
     if (!desc.ambientSound.empty())
     {
         auto* ambient = sound(desc.ambientSound, desc.ambientSoundVolume);

@@ -460,11 +460,12 @@ void IScene::InitScene(const SceneDefinitionResolver& resolver)
         return ReadPlayerGauge(source, gauge);
     });
     mHud.SetWidgetFactory([this] { return CreateActor<Actor>(); });
-    mHud.syncNameBoards = [this](const HudNameBoards& boards)
+    mHud.syncActorHud = [this](const HudLayoutDesc& hud)
     {
         // Designer から直接プレビューする場合も適用前に検査する。
-        ValidateNameBoardFonts(boards);
-        mActorHud.SetNameBoards(boards, mSceneID);
+        ValidateActorHudAssets(hud);
+        mActorHud.SetLockOnMarkers(hud.lockOnMarkers, *mApp->GetAssetManager());
+        mActorHud.SetNameBoards(hud.nameBoards, mSceneID);
     };
     mHud.syncStandardHud = [this](const HudLayoutDesc& hud) { SyncStandardHud(hud); };
     DefineUI();

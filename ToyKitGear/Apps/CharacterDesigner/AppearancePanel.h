@@ -32,9 +32,7 @@ public:
         board->SetScale(.01f);
         board->SetVisible(false);
         marker = app.GetActorManager()->Create<toy::Actor>()->CreateComponent<toy::GroundConformSpriteComponent>();
-        marker->SetSize(5, 5);
         marker->SetBlendAdd(false);
-        marker->SetGroundLift(.2f);
         marker->SetVisible(false);
         Scan();
     }
@@ -150,18 +148,6 @@ public:
 
         ImGui::SeparatorText(Tr("Lock-on"));
         ImGui::TextWrapped("%s", Tr("Candidate and Locked are the images shown at the feet of a lock-on candidate and a locked target."));
-        ImGui::Checkbox(Label("Fit to Ground Plane"), &look.fitToGroundPlane);
-        ImGui::SetItemTooltip("%s", Tr("Places the foot mark on a Plane or Ocean surface above the ground."));
-        if (Pick(Label("Candidate"), look.candidateTexture, images))
-        {
-            preview = 1;
-            dirty = true;
-        }
-        if (Pick(Label("Locked"), look.lockedTexture, images))
-        {
-            preview = 2;
-            dirty = true;
-        }
         ImGui::TextWrapped("%s", Tr("Selects the mark shown in this preview only."));
         if (ImGui::Combo(Label("Preview"), &preview, Items("Off\0Candidate\0Locked\0")))
         {
@@ -181,21 +167,23 @@ public:
         return previewGlow && c.invulnerableDuringAttack ? Vector3(rgb[0], rgb[1], rgb[2]) : Vector3::Zero;
     }
 
-    const toy::kit::HudNameBoards& PreviewBoards() const
+    const toy::kit::HudNameBoards& PreviewBoards() const { return PreviewHud().nameBoards; }
+
+    const toy::kit::HudLayoutDesc& PreviewHud() const
     {
-        static const toy::kit::HudNameBoards empty;
+        static const toy::kit::HudLayoutDesc empty;
         return mPreviewId.empty() ? empty : mPreviewHuds.at(mPreviewId);
     }
 
     // 選択はプレビュー専用。編集中のキャラクターにも HUD 原本にも書き込まない。
-    toy::kit::HudNameBoards PlayBoards(const std::string& character) const
+    toy::kit::HudLayoutDesc PlayHud(const std::string& character) const
     {
-        auto boards = PreviewBoards();
+        auto hud = PreviewHud();
         if (!mPreviewStyle.empty())
         {
-            boards.characters[character] = mPreviewStyle;
+            hud.nameBoards.characters[character] = mPreviewStyle;
         }
-        return boards;
+        return hud;
     }
 
     void Update(const CharacterDesc& c, bool visible, const toy::kit::CharacterStatusRules& rules)
@@ -207,6 +195,7 @@ public:
         }
         panelVisible = false;
         const auto& look = c.appearance;
+        const auto& markers = PreviewHud().lockOnMarkers;
         const auto* style = mPreviewStyle.empty() ? PreviewBoards().Find(c.id) : &PreviewBoards().styles.at(mPreviewStyle);
         if (dirty || mLastCharacter != c.id)
         {
@@ -224,7 +213,7 @@ public:
                 board->SetColor(style->color);
                 board->SetBlackOutline(style->outline);
             }
-            const auto& path = preview == 1 ? look.candidateTexture : look.lockedTexture;
+            const auto& path = preview == 1 ? markers.candidate : markers.locked;
             const auto [textureMount, textureRelative] = assets.SplitPath(path);
             marker->SetTexture(!preview || path.empty() ? nullptr : assets.GetTexture(textureMount, textureRelative));
             if (preview && !path.empty() && !marker->GetTexture())
@@ -244,8 +233,11 @@ public:
         board->SetText(text);
         board->GetOwner()->SetPosition(Vector3(0, look.nameHeight, 0));
         board->SetVisible(visible && PreviewBoards().enabled && board->GetFont() && !text.empty());
-        marker->SetFitToGroundPlane(look.fitToGroundPlane);
-        marker->SetVisible(visible && marker->GetTexture());
+        marker->SetSize(markers.size.x, markers.size.y);
+        marker->SetGroundLift(markers.groundLift);
+        marker->SetFitToGroundPlane(markers.fitToGroundPlane);
+        marker->SetVisible(visible && markers.enabled && marker->GetTexture() &&
+                           (!markers.characters || markers.characters->contains(c.id)));
     }
 
 private:
@@ -275,9 +267,9 @@ private:
             try
             {
                 auto hud = toy::kit::LoadHudLayout(paths.Source(toy::kit::DefinitionPaths::HUD(id)));
-                if (!hud.nameBoards.styles.empty())
+                if (!hud.nameBoards.styles.empty() || !hud.lockOnMarkers.candidate.empty() || !hud.lockOnMarkers.locked.empty())
                 {
-                    mPreviewHuds.emplace(id, std::move(hud.nameBoards));
+                    mPreviewHuds.emplace(id, std::move(hud));
                 }
             }
             catch (const std::exception& error)
@@ -294,7 +286,7 @@ private:
             mPreviewStyle.clear();
         }
         sounds = paths.AssetFiles(toy::kit::DefinitionPaths::SE, {".wav"});
-        images = paths.Files(toy::kit::DefinitionPaths::Textures, {".png", ".jpg", ".jpeg", ".bmp"});
+
         dirty = true;
     }
 
@@ -341,12 +333,12 @@ private:
     bool previewFailed{};
     toy::TextBillboardComponent* board;
     toy::GroundConformSpriteComponent* marker;
-    std::map<std::string, toy::kit::HudNameBoards> mPreviewHuds;
+    std::map<std::string, toy::kit::HudLayoutDesc> mPreviewHuds;
     std::string mPreviewId;
     std::string mPreviewStyle;
     std::string mLastCharacter;
     std::string mHudWarning;
-    std::vector<std::string> images, sounds;
+    std::vector<std::string> sounds;
     int preview{};
     bool dirty{true};
     std::string warning;

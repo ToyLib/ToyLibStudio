@@ -48,7 +48,7 @@ Agent<TPrefab>
 キャラクターは C++ と JSON で共通の作品定義 `CharacterDesc` から、役割に応じた生成設定 `CharacterCreateInfo` を組み立てます。
 
 - `CharacterCreateInfo` の基本設定は `model`（メッシュパス）, `scale`, `colliderOffset/Scale/Flags`,
-  `useGravity`, `displayName`（頭上の名前ビルボード, 空なら非表示）, `candidateTexture`/`lockedTexture`（ロックオン用足元スプライト）
+  `useGravity`, `nameBoard`（名前と高さ）。[足元マーカー](LockOnMarkers.md) は HUD に設定する。
 - 当たり判定の箱は、モデルの箱を `scale` × `colliderScale` 倍してから、`colliderOffset` × `scale` だけずらす。
   `colliderOffset` は元モデルの単位で指定し、`colliderScale` は掛からない（`CharacterCreateInfo` の攻撃判定も同じ）。
 - `CharacterCreateInfo` の追加設定は `gravityAccel`/`jumpSpeed`, `enableLockOnCombat`（**プレイヤー操作キャラだけ true**。

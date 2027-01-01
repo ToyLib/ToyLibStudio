@@ -308,8 +308,6 @@ inline void ValidateCharacterBody(const CharacterDesc& desc)
     const auto& look = desc.appearance;
     ValidateCharacterAsset(desc.model);
     ValidateCharacterAsset(desc.footstepSound);
-    ValidateCharacterAsset(look.candidateTexture);
-    ValidateCharacterAsset(look.lockedTexture);
     range("appearance.nameHeight", look.nameHeight, -5.f, 30.f);
     range("appearance.contour", look.contour, .9f, 1.2f);
     for (float component : look.invulnerableGlowColor)

@@ -101,9 +101,6 @@ void SyncCharacterLights(Actor& actor, const std::vector<CharacterLightDesc>& li
 struct AppearanceDesc
 {
     bool operator==(const AppearanceDesc&) const = default;
-    std::string candidateTexture;
-    std::string lockedTexture;
-    bool fitToGroundPlane{true};
     std::string rootBone;
     float nameHeight{4};
     bool toon{};

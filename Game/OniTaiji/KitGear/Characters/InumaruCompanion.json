@@ -25,10 +25,7 @@
     }
   ],
   "appearance": {
-    "candidateTexture": "Definitions/Textures/UI/candidate.png",
     "contour": 1.0,
-    "fitToGroundPlane": true,
-    "lockedTexture": "Definitions/Textures/UI/lockon.png",
     "nameHeight": 2.75,
     "rootBone": "",
     "toon": true

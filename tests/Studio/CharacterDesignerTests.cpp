@@ -56,8 +56,6 @@ void CharacterFileFormat()
     CharacterDesc c;
     c.stateGraph = "Idle";
     CHECK(!c.combat && !c.player);
-    CHECK(c.appearance.fitToGroundPlane);
-    c.appearance.fitToGroundPlane = false;
     c.id = "Guide";
     c.model = "Guide.gltf";
     c.role = CharacterRole::NPC;
@@ -70,7 +68,6 @@ void CharacterFileFormat()
     const auto npc = ParseCharacter(saved.dump());
     CHECK(!npc.combat.has_value());
     const auto body = MakeCharacterCreateInfo(npc);
-    CHECK(!body.fitToGroundPlane);
     CHECK(body.toonRender && body.contourFactor == 1.001f);
     CHECK(body.markers.size() == 1 && body.markers.front().id == "Head");
     CHECK(body.markers.front().position[1] == 2.5f);
@@ -95,8 +92,6 @@ void CharacterFileFormat()
         return false;
     };
     auto bad = saved;
-    bad["appearance"].erase("fitToGroundPlane");
-    CHECK(ParseCharacter(bad.dump()).appearance.fitToGroundPlane);
     for (const auto* group : {"body", "vision", "appearance"})
     {
         bad = saved;
@@ -104,6 +99,9 @@ void CharacterFileFormat()
         CHECK(rejected(bad));
     }
     const nlohmann::json oldAppearance = {
+        {"candidateTexture", "Definitions/Textures/UI/candidate.png"},
+        {"lockedTexture", "Definitions/Textures/UI/lockon.png"},
+        {"fitToGroundPlane", true},
         {"font", "Font/test.ttf"}, {"fontSize", 26}, {"nameColor", {1, 1, 1}}, {"nameOutline", true},
         {"nameMaxDistance", 30}, {"nameFadeDistance", 5}, {"useSceneNameBoard", true}, {"showHpOnNameBoard", true}
     };

@@ -6,13 +6,11 @@
 #include "Engine/Core/Application.h"
 #include "Animation/AnimationPlayer.h"
 #include "Graphics/Mesh/SkeletalMeshComponent.h"
-#include "Asset/AssetManager.h"
 #include "Physics/ColliderComponent.h"
 #include "Physics/BoundingVolumeComponent.h"
 #include "Physics/GravityComponent.h"
 #include "Physics/PhysWorld.h"
 #include "Physics/SensorComponent.h"
-#include "Graphics/Sprite/GroundConformSpriteComponent.h"
 
 namespace toy::kit {
 
@@ -244,7 +242,6 @@ void Prefab::BeginDying(bool despawnOnDeath)
     mLifecycleState = LifecycleState::Dying;
     mLifecycleTime = 0.0f;
     StopAttacking();
-    ClearTargetMarker();
     mOnDeactivated.Emit({*this});
 }
 
@@ -258,7 +255,6 @@ void Prefab::BeginStageExit(float fadeSec)
     mLifecycleState = LifecycleState::Exiting;
     mLifecycle.despawnFadeSec = fadeSec;
     StopAttacking();
-    ClearTargetMarker();
     mOnDeactivated.Emit({*this});
     SetCollisionEnabled(false);
 }
@@ -277,7 +273,6 @@ void Prefab::Despawn()
     mLifecycleState = LifecycleState::Despawning;
     mLifecycleTime = 0.0f;
     StopAttacking();
-    ClearTargetMarker();
     // 出現途中で退場しても、不透明度を 1 に戻さない。
     mFadeStartOpacity = mLifecycleMesh ? mLifecycleMesh->GetOpacity() : 0.0f;
     mOnDeactivated.Emit({*this});
@@ -372,10 +367,6 @@ void Prefab::TickFromActor(float deltaTime)
         return;
     }
     DetectGroundedEvent();
-    if (IsDefeated())
-    {
-        ClearTargetMarker();
-    }
     OnUpdate(deltaTime);
     UpdateLifecycle(deltaTime);
 }
@@ -457,87 +448,6 @@ void Prefab::DetectGroundedEvent()
     {
         mWasGrounded = grounded;
         mOnGrounded.Emit(GroundedEvent{ grounded });
-    }
-}
-
-//=============================================================================
-// ターゲット表示スプライト
-//=============================================================================
-void Prefab::SetupTargetSprites(const std::string& candidateTex, const std::string& lockedTex, bool fitToGroundPlane)
-{
-    if (!candidateTex.empty())
-    {
-        mCandidateSprite = CreateTargetSprite(candidateTex, fitToGroundPlane);
-    }
-    if (!lockedTex.empty())
-    {
-        mLockedSprite = CreateTargetSprite(lockedTex, fitToGroundPlane);
-    }
-}
-
-toy::GroundConformSpriteComponent* Prefab::CreateTargetSprite(const std::string& texPath, bool fitToGroundPlane)
-{
-    auto* sprite = mActor->CreateComponent<toy::GroundConformSpriteComponent>();
-    const auto [textureMount, textureRelative] = mApp->GetAssetManager()->SplitPath(texPath);
-    sprite->SetTexture(mApp->GetAssetManager()->GetTexture(textureMount, textureRelative));
-    sprite->SetSize(5, 5);
-    sprite->SetBlendAdd(false);
-    sprite->SetAlpha(1.0f);
-    sprite->SetGroundLift(0.2f);
-    sprite->SetGridDiv(4);
-    sprite->SetMaxDeltaFromCenter(0.6f);
-    sprite->SetFitToGroundPlane(fitToGroundPlane);
-    sprite->SetVisible(false);
-    return sprite;
-}
-
-void Prefab::SetTargetMarker(const Prefab& observer, TargetMarker marker)
-{
-    if (marker == TargetMarker::None)
-    {
-        // 別の観測者が表示を引き継いでいたら、以前の観測者からの解除要求は無視する。
-        if (mMarkerOwner.Resolve() == &observer)
-        {
-            ClearTargetMarker();
-        }
-        return;
-    }
-    if (!IsActive() || IsDefeated())
-    {
-        return;
-    }
-    if (mMarkerOwner.Resolve() != &observer)
-    {
-        mMarkerOwner = observer.GetTargetHandle();
-    }
-    if (mTargetMarker == marker)
-    {
-        return;
-    }
-    mTargetMarker = marker;
-    UpdateTargetSprites();
-}
-
-void Prefab::ClearTargetMarker()
-{
-    if (mTargetMarker == TargetMarker::None)
-    {
-        return;
-    }
-    mMarkerOwner = {};
-    mTargetMarker = TargetMarker::None;
-    UpdateTargetSprites();
-}
-
-void Prefab::UpdateTargetSprites()
-{
-    if (mCandidateSprite)
-    {
-        mCandidateSprite->SetVisible(mTargetMarker == TargetMarker::Candidate);
-    }
-    if (mLockedSprite)
-    {
-        mLockedSprite->SetVisible(mTargetMarker == TargetMarker::Locked);
     }
 }
 

@@ -35,8 +35,7 @@ void SceneDiagnostics::Asset(const std::string& file, const std::string& id, con
 
 void SceneLayoutReferences::AddCharacter(const std::string& file, const CharacterDesc& data)
 {
-    characters[data.id] = {file, {data.model, data.appearance.candidateTexture,
-                                  data.appearance.lockedTexture, data.footstepSound}, {}};
+    characters[data.id] = {file, {data.model, data.footstepSound}, {}};
 }
 
 void SceneDiagnostics::CheckLayout(const SceneLayoutDesc& scene, const SceneLayoutReferences& references)

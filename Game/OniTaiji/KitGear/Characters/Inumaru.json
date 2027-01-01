@@ -25,15 +25,12 @@
     }
   ],
   "appearance": {
-    "candidateTexture": "Definitions/Textures/UI/candidate.png",
     "contour": 1.0,
-    "fitToGroundPlane": true,
     "invulnerableGlowColor": [
       0.8999999761581421,
       0.02500000037252903,
       0.009999999776482582
     ],
-    "lockedTexture": "Definitions/Textures/UI/lockon.png",
     "nameHeight": 5.5,
     "rootBone": "",
     "toon": true

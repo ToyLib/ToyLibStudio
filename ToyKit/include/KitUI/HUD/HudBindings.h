@@ -128,7 +128,7 @@ private:
     friend class IScene;
     void CheckBindingId(const std::string& id) const;
     bool installingLayout{};
-    std::function<void(const HudNameBoards&)> syncNameBoards;
+    std::function<void(const HudLayoutDesc&)> syncActorHud;
     std::function<void(const HudLayoutDesc&)> syncStandardHud;
     struct ValueBinding
     {
