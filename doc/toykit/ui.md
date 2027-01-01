@@ -580,3 +580,7 @@ private:
 - 選択肢付きメッセージの選択肢は、開いた時点の位置で固定される。表示中にウィンドウサイズが変わると
   メッセージに付いてこない（アスペクト比固定の現在の設定ではほぼ起きない）。
 - `MessageBoxActor` のフォント既定値は使えない（3章の注意）。
+
+### HUD の名札スタイル
+
+`HudLayoutDesc::nameBoards` は `HudNameBoards` 型。styles に名前付きの `NameBoardStyle` を登録し、defaultStyle で既定を、characters で定義 ID ごとの差分を指定する。空の ID は非表示を表す。Find は個別指定を優先する。Distance は scenes 内の対象シーンの設定、次に HUD の distance を使う。Rename は参照を同時に更新し、Remove は参照中のスタイルを削除しない。HudDocument 経由で HUD とともに検証・保存する。

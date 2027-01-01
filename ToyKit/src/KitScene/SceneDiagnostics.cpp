@@ -114,6 +114,10 @@ void SceneDiagnostics::CheckLayout(const SceneLayoutDesc& scene, const SceneLayo
 
 void SceneDiagnostics::CheckHud(const HudLayoutDesc& hud, const HudBindings& bindings)
 {
+    for (const auto& [id, style] : hud.nameBoards.styles)
+    {
+        Asset(hudFile, id, style.font);
+    }
     auto visit = [&](auto& self, const std::vector<HudSlotDesc>& slots) -> void {
         for (const auto& slot : slots)
         {

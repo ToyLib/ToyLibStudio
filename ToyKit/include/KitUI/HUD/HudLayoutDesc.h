@@ -1,5 +1,6 @@
 #pragma once
 #include "UI/UILayout.h"
+#include "Graphics/Billboard/NameBoardDistance.h"
 #include "Input/InputSystem.h"
 #include "KitUI/StandardUI.h"
 #include <map>
@@ -117,12 +118,40 @@ const std::vector<HudSlotDesc>& Slots();
 const HudSlotDesc* Find(const std::string& id);
 }
 
+struct NameBoardStyle
+{
+    bool operator==(const NameBoardStyle&) const = default;
+    std::string font{StandardUI::FontPath};
+    int fontSize{26};
+    Vector3 color{1, 1, 1};
+    bool outline{true};
+    bool showHp{};
+};
+
+struct HudNameBoards
+{
+    bool operator==(const HudNameBoards&) const = default;
+    std::map<std::string, NameBoardStyle> styles;
+    std::string defaultStyle;
+    // 空のスタイル ID は明示的な非表示。
+    std::map<std::string, std::string> characters;
+    NameBoardDistance distance;
+    std::map<std::string, NameBoardDistance> scenes;
+
+    const NameBoardStyle* Find(const std::string& character) const;
+    NameBoardDistance Distance(const std::string& scene) const;
+    void Rename(const std::string& id, const std::string& next);
+    bool Remove(const std::string& id);
+    void Validate() const;
+};
+
 struct HudLayoutDesc
 {
     bool operator==(const HudLayoutDesc&) const = default;
     std::string id;
     std::vector<HudSlotDesc> slots;
     std::string pauseMenu;
+    HudNameBoards nameBoards;
 
     const HudSlotDesc* Find(const std::string& id) const;
     void Validate() const;

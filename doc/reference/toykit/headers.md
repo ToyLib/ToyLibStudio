@@ -374,7 +374,7 @@
 | [`KitUI/HUD/ActorHud.h`](../../../ToyKit/include/KitUI/HUD/ActorHud.h) | `ActorHud` | 直接 |
 | [`KitUI/HUD/HudBindings.h`](../../../ToyKit/include/KitUI/HUD/HudBindings.h) | `HudImage`, `HudBindings` | 直接 |
 | [`KitUI/HUD/HudJson.h`](../../../ToyKit/include/KitUI/HUD/HudJson.h) | `HudAssignment`, `HudLayoutSource` | 直接 |
-| [`KitUI/HUD/HudLayoutDesc.h`](../../../ToyKit/include/KitUI/HUD/HudLayoutDesc.h) | `HudSlotType`, `HudMessageStyle`, `HudNineSlice`, `HudMenu`, `HudGaugeSource`, `HudGaugeStyle`, `HudTextShadow`, `HudWidgetStyle`, `HudSlotDesc`, `HudLayoutDesc` | 個別 |
+| [`KitUI/HUD/HudLayoutDesc.h`](../../../ToyKit/include/KitUI/HUD/HudLayoutDesc.h) | `HudSlotType`, `HudMessageStyle`, `HudNineSlice`, `HudMenu`, `HudGaugeSource`, `HudGaugeStyle`, `HudTextShadow`, `HudWidgetStyle`, `HudSlotDesc`, `NameBoardStyle`, `HudNameBoards`, `HudLayoutDesc` | 個別 |
 | [`KitUI/HUD/HudWidgets.h`](../../../ToyKit/include/KitUI/HUD/HudWidgets.h) | `HudGaugeDesc`, `HudGauge` | 直接 |
 | [`KitUI/HUD/StandardHud.h`](../../../ToyKit/include/KitUI/HUD/StandardHud.h) | `Entry` | 個別 |
 | [`KitUI/Menu.h`](../../../ToyKit/include/KitUI/Menu.h) | `MenuHandler`, `MenuEntry`, `MenuContent`, `MenuSelection`, `MenuContentProvider`, `MenuAction` | 個別 |

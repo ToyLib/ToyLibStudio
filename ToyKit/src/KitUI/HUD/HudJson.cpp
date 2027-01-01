@@ -496,12 +496,50 @@ Json WriteSlots(const std::vector<HudSlotDesc>& slots)
 
 static HudLayoutDesc DecodeHudLayout(const Json& data, bool prototype)
 {
-    detail::CheckKeys(data, {"version", "id", "slots", "pauseMenu"});
+    detail::CheckKeys(data, {"version", "id", "slots", "pauseMenu", "nameBoards"});
     if ((!prototype || data.contains("version")) && data.at("version") != 1)
     {
         throw std::runtime_error("Unsupported HUD version");
     }
     HudLayoutDesc hud;
+    if (data.contains("nameBoards"))
+    {
+        const auto& source = data.at("nameBoards");
+        detail::CheckKeys(source, {"styles", "defaultStyle", "characters", "distance", "scenes"});
+        auto& boards = hud.nameBoards;
+        boards.defaultStyle = source.value("defaultStyle", "");
+        boards.characters = source.value("characters", boards.characters);
+        auto distance = [](const Json& entry)
+        {
+            const auto pair = Pair(entry);
+            return NameBoardDistance{pair.x, pair.y};
+        };
+        boards.distance = distance(source.at("distance"));
+        if (!source.at("styles").is_object() || (source.contains("scenes") && !source.at("scenes").is_object()))
+        {
+            throw std::runtime_error("Invalid name board table");
+        }
+        if (source.contains("scenes"))
+        {
+            for (const auto& [id, value] : source.at("scenes").items())
+            {
+                boards.scenes.emplace(id, distance(value));
+            }
+        }
+        for (const auto& [id, value] : source.at("styles").items())
+        {
+            detail::CheckKeys(value, {"font", "fontSize", "color", "outline", "showHp"});
+            const auto& rgb = value.at("color");
+            const auto& size = value.at("fontSize");
+            if (!rgb.is_array() || rgb.size() != 3 || !size.is_number_integer() || size < 1 || size > 256)
+            {
+                throw std::runtime_error("Invalid name board style: " + id);
+            }
+            boards.styles.emplace(id, NameBoardStyle{value.at("font").get<std::string>(), size.get<int>(),
+                Vector3(rgb[0].get<float>(), rgb[1].get<float>(), rgb[2].get<float>()),
+                value.at("outline").get<bool>(), value.at("showHp").get<bool>()});
+        }
+    }
     if (data.contains("pauseMenu"))
     {
         hud.pauseMenu = data.at("pauseMenu");
@@ -657,6 +695,24 @@ static Json EncodeHudLayout(const HudLayoutDesc& hud, bool prototype = false)
     {
         data["pauseMenu"] = hud.pauseMenu;
     }
+    const auto& boards = hud.nameBoards;
+    if (boards != HudNameBoards{})
+    {
+        auto& target = data["nameBoards"];
+        target = {{"defaultStyle", boards.defaultStyle}, {"characters", boards.characters},
+                  {"distance", {boards.distance.maxDistance, boards.distance.fadeDistance}},
+                  {"styles", Json::object()}, {"scenes", Json::object()}};
+        for (const auto& [id, style] : boards.styles)
+        {
+            target["styles"][id] = {{"font", style.font}, {"fontSize", style.fontSize},
+                {"color", {style.color.x, style.color.y, style.color.z}},
+                {"outline", style.outline}, {"showHp", style.showHp}};
+        }
+        for (const auto& [id, value] : boards.scenes)
+        {
+            target["scenes"][id] = {value.maxDistance, value.fadeDistance};
+        }
+    }
     return data;
 }
 
@@ -678,6 +734,13 @@ void SaveHudLayout(const DefinitionPaths& paths, const HudLayoutDesc& hud, const
         throw std::runtime_error("Invalid HUD destination");
     }
     const auto data = EncodeHudLayout(hud);
+    for (const auto& [id, style] : hud.nameBoards.styles)
+    {
+        if (!std::filesystem::is_regular_file(paths.Resolve(style.font)))
+        {
+            throw std::runtime_error("Missing name board font: " + style.font);
+        }
+    }
     if (!hud.pauseMenu.empty())
     {
         const auto menu = ReadMenu(paths, hud.pauseMenu);

@@ -38,6 +38,26 @@ void HudDocuments()
         catch (const std::invalid_argument&) { reserved = true; }
         CHECK(reserved);
     }
+    HudLayoutDesc probe{"Field"};
+    auto& boards = probe.nameBoards;
+    boards.styles["Name"] = {};
+    boards.styles["Health"].showHp = true;
+    boards.defaultStyle = "Name";
+    boards.characters = {{"Orc", "Health"}, {"Cast", ""}};
+    boards.distance = {30, 5};
+    boards.scenes["River"] = {};
+    CHECK(ParseHudLayout(HudLayoutJson(probe)) == probe);
+    CHECK(boards.Find("Orc")->showHp && !boards.Find("NPC")->showHp && !boards.Find("Cast"));
+    CHECK(boards.Distance("Field").maxDistance == 30 && boards.Distance("River").maxDistance == 0);
+    boards.Rename("Health", "HP");
+    CHECK(boards.characters.at("Orc") == "HP" && !boards.Remove("HP"));
+    boards.characters.erase("Orc");
+    CHECK(boards.Remove("HP"));
+    boards.characters["Orc"] = "Missing";
+    CHECK(rejects([&] { probe.Validate(); }));
+    boards.characters.clear();
+    boards.distance.fadeDistance = -1;
+    CHECK(rejects([&] { probe.Validate(); }));
     HudLayoutDesc standard{"Field", StandardHud::Slots()};
     CHECK(ParseHudLayout(HudLayoutJson(standard)) == standard);
     auto limits = standard;
@@ -64,6 +84,12 @@ void HudDocuments()
     doc.Reload();
     CHECK(doc.IsNew() && doc.Baseline().id == "Field");
     auto layout = doc.Baseline();
+    layout.nameBoards.styles["Label"].font = "Font/test.ttf";
+    layout.nameBoards.defaultStyle = "Label";
+    CHECK(rejects([&] { doc.Save(layout); }));
+    const auto font = doc.Paths().Resolve("Font/test.ttf");
+    fs::create_directories(font.parent_path());
+    std::ofstream(font) << "fixture";
     doc.Save(layout);
     CHECK(!doc.IsNew() && LoadSceneHud(game_entry::ProjectData(root), "Field") == layout);
     doc.Save(layout);

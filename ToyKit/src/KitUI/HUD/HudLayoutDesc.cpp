@@ -80,8 +80,92 @@ std::map<std::string, UIRect> HudLayoutDesc::Resolve(const UIRect& root) const
 
 const char* HudSlotTypeName(HudSlotType type) { return types.at(static_cast<size_t>(type)); }
 
+const NameBoardStyle* HudNameBoards::Find(const std::string& character) const
+{
+    const auto assignment = characters.find(character);
+    const auto it = styles.find(assignment == characters.end() ? defaultStyle : assignment->second);
+    return it == styles.end() ? nullptr : &it->second;
+}
+
+NameBoardDistance HudNameBoards::Distance(const std::string& scene) const
+{
+    const auto it = scenes.find(scene);
+    return it == scenes.end() ? distance : it->second;
+}
+
+void HudNameBoards::Rename(const std::string& id, const std::string& next)
+{
+    if (!DefinitionPaths::ValidId(next) || styles.contains(next) || !styles.contains(id))
+    {
+        throw std::invalid_argument("Invalid name board style ID");
+    }
+    const auto old = id;
+    styles.emplace(next, styles.at(old));
+    styles.erase(old);
+    if (defaultStyle == old)
+    {
+        defaultStyle = next;
+    }
+    for (auto& [character, style] : characters)
+    {
+        if (style == old)
+        {
+            style = next;
+        }
+    }
+}
+
+bool HudNameBoards::Remove(const std::string& id)
+{
+    if (defaultStyle == id || std::ranges::any_of(characters, [&](const auto& item) { return item.second == id; }))
+    {
+        return false;
+    }
+    return styles.erase(id) != 0;
+}
+
+void HudNameBoards::Validate() const
+{
+    auto validDistance = [](NameBoardDistance value)
+    {
+        return value.maxDistance >= 0 && value.maxDistance <= 1000 &&
+               value.fadeDistance >= 0 && value.fadeDistance <= 1000;
+    };
+    if (!validDistance(distance) || (!defaultStyle.empty() && !styles.contains(defaultStyle)))
+    {
+        throw std::runtime_error("Invalid name board defaults");
+    }
+    for (const auto& [id, value] : scenes)
+    {
+        if (!DefinitionPaths::ValidId(id) || !validDistance(value))
+        {
+            throw std::runtime_error("Invalid name board distance: " + id);
+        }
+    }
+    for (const auto& [id, style] : characters)
+    {
+        if (!DefinitionPaths::ValidId(id) || (!style.empty() && !styles.contains(style)))
+        {
+            throw std::runtime_error("Invalid name board assignment: " + id);
+        }
+    }
+    for (const auto& [id, style] : styles)
+    {
+        const auto unit = [](float v) { return v >= 0 && v <= 1; };
+        const std::filesystem::path path(style.font);
+        if (!DefinitionPaths::ValidId(id) || style.fontSize < 1 || style.fontSize > 256 ||
+            !unit(style.color.x) || !unit(style.color.y) || !unit(style.color.z) ||
+            !path.has_filename() || path.has_root_path() || std::find(path.begin(), path.end(), "..") != path.end() ||
+            style.font.find_first_of("\\:") != std::string::npos || style.font.find('\0') != std::string::npos)
+        {
+            throw std::runtime_error("Invalid name board style: " + id);
+        }
+    }
+}
+
 void HudLayoutDesc::ValidateSlots() const
 {
+    nameBoards.Validate();
     const auto& hud = *this;
     const HudWidgetStyle widgetDefaults;
     std::set<std::string> ids;
