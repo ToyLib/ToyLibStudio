@@ -30,7 +30,7 @@ private:
 
     void OnActivate(Character& body) override
     {
-        const auto& [player, skill] = this->State();
+        const auto& [player, skill, clip] = this->State();
         const auto origin = player.Center(skill.height) + body.GetForward() * skill.forward;
         const auto* target = body.GetLockedTarget();
         if (!targetId || Prefab::TargetId(target) != targetId)
@@ -50,7 +50,7 @@ private:
     void Shoot(Vector3 origin, Vector3 direction, const ColliderComponent* target)
     {
         using Shot = typename Context::ShotType;
-        auto& [player, skill] = this->State();
+        auto& [player, skill, clip] = this->State();
         const auto& [flight, particles] = player.assets.at(skill.projectile);
         IntParameters overrides;
         if (skill.damage)

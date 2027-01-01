@@ -6,7 +6,7 @@ namespace toy::kit::runtime {
 
 ActionSpec MakeRetreatAction(const CharacterDesc& data)
 {
-    const auto clips = data.motions;
+    const auto clips = data.ResolveMotions();
     return {"ToyKit.Retreat", "戦闘対象から離脱する",
         [clips](Character& body, const ActionRequest& r) {
             if (!ValidActionTarget(r.target) || r.dt <= 0)

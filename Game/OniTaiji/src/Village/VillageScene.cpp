@@ -52,28 +52,28 @@ void VillageScene::DefineWorld()
         RegisterCast(role);
     }
     RegisterCast("Grandmother", {}, "FallenGrandmother");
-    RegisterCast("SarukichiCompanion", [this](const toy::kit::MotionDesc& motions)
+    RegisterCast("SarukichiCompanion", [this](const toy::kit::CharacterDesc& motions)
     {
-        mThirdWave.mMonkeyRun = motions.chase;
-        mThirdWave.mMonkeyIdle = motions.idle;
+        mThirdWave.mMonkeyRun = motions.ResolveMotions().chase;
+        mThirdWave.mMonkeyIdle = motions.ResolveMotions().idle;
     }, "RunningSarukichi");
-    RegisterCast("HisuiCompanion", [this](const toy::kit::MotionDesc& motions)
+    RegisterCast("HisuiCompanion", [this](const toy::kit::CharacterDesc& motions)
     {
-        mSecondWave.mGlideClip = motions.custom.at("glide");
-        mSecondWave.mLandClip = motions.custom.at("land");
-        mSecondWave.mBirdIdle = motions.idle;
+        mSecondWave.mGlideClip = motions.ResolveMotions().glide;
+        mSecondWave.mLandClip = motions.ResolveMotions().land;
+        mSecondWave.mBirdIdle = motions.ResolveMotions().idle;
     }, "FlyingHisui");
-    RegisterCast(kDog, [this](const toy::kit::MotionDesc& motions)
+    RegisterCast(kDog, [this](const toy::kit::CharacterDesc& motions)
     {
-        mRun.mBarkClip = motions.custom.at("bark");
-        mRun.mIdleClip = motions.idle;
-        mRun.mRunClip = motions.chase;
+        mRun.mBarkClip = motions.motions.custom.at("bark");
+        mRun.mIdleClip = motions.ResolveMotions().idle;
+        mRun.mRunClip = motions.ResolveMotions().chase;
     }, "VillageDog");
     RegisterCast("Master", {}, "MasterVision");
-    RegisterCast("Master", [this](const toy::kit::MotionDesc& motions)
+    RegisterCast("Master", [this](const toy::kit::CharacterDesc& motions)
     {
-        mTeacherWalk = motions.chase;
-        mTeacherIdle = motions.idle;
+        mTeacherWalk = motions.ResolveMotions().chase;
+        mTeacherIdle = motions.ResolveMotions().idle;
     }, "ReturningMaster");
     RegisterCast("ShadowOni", {}, "RisingOni");
     OnEnemySpawned("ShadowOni", [this](toy::kit::Character& oni)

@@ -14,15 +14,15 @@ void OnigashimaScene::DefineWorld()
     RegisterCast("Grandfather");
     RegisterCast("Momotaro", {}, "Magakage");
     RegisterCast("Rasetsumaru", {}, "RasetsumaruSpirit");
-    RegisterCast("CalamityAwakened", [this](const toy::kit::MotionDesc& motion)
+    RegisterCast("CalamityAwakened", [this](const toy::kit::CharacterDesc& motion)
     {
-        mUnfurlClip = motion.custom.at("unfurl");
+        mUnfurlClip = motion.motions.custom.at("unfurl");
     }, "UnfoldingCalamity");
-    RegisterCast("Master", [this](const toy::kit::MotionDesc& motion)
+    RegisterCast("Master", [this](const toy::kit::CharacterDesc& motion)
     {
-        mMasterRun = motion.chase;
-        mMasterIdle = motion.idle;
-        mInspectArm = motion.custom.at("inspectArm");
+        mMasterRun = motion.ResolveMotions().chase;
+        mMasterIdle = motion.ResolveMotions().idle;
+        mInspectArm = motion.motions.custom.at("inspectArm");
     }, "AltarMaster");
     SetPhaseScenarioPlayer([this](const std::string& scenario)
     {

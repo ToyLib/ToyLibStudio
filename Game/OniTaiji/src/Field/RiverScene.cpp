@@ -27,9 +27,9 @@ void RiverScene::DefineWorld()
         SetInitialPhase("RiverMorning");
     }
     RegisterCast("InumaruCompanion");
-    RegisterCast("YoungMaster", [this](const toy::kit::MotionDesc& motions)
+    RegisterCast("YoungMaster", [this](const toy::kit::CharacterDesc& motions)
     {
-        mBowClip = motions.custom.at("bow");
+        mBowClip = motions.motions.custom.at("bow");
     });
     RegisterCast("Rasetsumaru");
     SetPhaseScenarioPlayer([this](const std::string& scenario) { PlayMemory(scenario); });

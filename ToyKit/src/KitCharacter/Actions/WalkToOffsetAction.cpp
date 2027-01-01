@@ -4,8 +4,8 @@ namespace toy::kit::runtime {
 
 ActionSpec MakeWalkToOffsetAction(const CharacterDesc& data)
 {
-    const int idle = data.role == CharacterRole::Player ? data.ResolvePlayerMotions().idle : data.motions.idle;
-    const int walk = data.role == CharacterRole::Player ? data.ResolvePlayerMotions().run : data.motions.wander;
+    const int idle = data.ResolveMotions().idle;
+    const int walk = data.role == CharacterRole::Player ? data.ResolveMotions().run : data.ResolveMotions().wander;
     return {"ToyKit.WalkToOffset", "配置位置からの相対座標へ歩く (Tick)",
         [walk, idle](Character& actor, const ActionRequest& r) {
             const auto& p = r.offset;

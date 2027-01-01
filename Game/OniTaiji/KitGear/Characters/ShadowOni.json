@@ -118,7 +118,7 @@
   "scale": 2.15,
   "stateGraph": "ShadowOni",
   "turnSpeedDegPerSec": 720.0,
-  "version": 15,
+  "version": 16,
   "vision": {
     "distance": 35,
     "fov": 180,

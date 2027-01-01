@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KitCharacter/Control/PlayerControlDesc.h"
+#include "KitCharacter/Motion/MotionTable.h"
 #include "Input/InputSystem.h"
 
 namespace toy::kit::character {
@@ -19,7 +19,7 @@ void SelectPlayerTarget(auto& body, const auto& input)
 }
 
 // 空中ではジャンプを優先し、地上では独自技が始まった場合に移動で上書きしない。
-void PlayPlayerMovement(auto& body, const PlayerMotions& motions, auto&& tryAction)
+void PlayPlayerMovement(auto& body, const ResolvedMotions& motions, auto&& tryAction)
 {
     if (body.GetVerticalVelocity() != 0.f)
     {
@@ -50,7 +50,7 @@ void PlayPlayerMovement(auto& body, const PlayerMotions& motions, auto&& tryActi
     }
 }
 
-void StandardPlayerInput(auto& body, const auto& input, const PlayerMotions& motions, auto&& tryAction)
+void StandardPlayerInput(auto& body, const auto& input, const ResolvedMotions& motions, auto&& tryAction)
 {
     if (body.IsDefeated())
     {

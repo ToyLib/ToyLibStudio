@@ -76,12 +76,12 @@
   "motions": {
     "chase": 2,
     "custom": {
-      "talk": 3,
       "bow": 4,
-      "welcome": 5,
       "carryWood": 6,
       "guard": 7,
-      "swordCut": 8
+      "swordCut": 8,
+      "talk": 3,
+      "welcome": 5
     },
     "flee": 2,
     "idle": 0,
@@ -92,7 +92,7 @@
   "scale": 1.0,
   "stateGraph": "Grandfather",
   "turnSpeedDegPerSec": 720.0,
-  "version": 15,
+  "version": 16,
   "vision": {
     "distance": 15.0,
     "fov": 60.0,

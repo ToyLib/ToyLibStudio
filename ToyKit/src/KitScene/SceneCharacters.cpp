@@ -445,7 +445,7 @@ void SceneCharacters::SpawnNPC(const std::string& id, const PlacementDesc& item)
                 return;
             }
             asset.registry.services["Patrol"] = MakePatrolAction(*layout, item.patrolGroup,
-                item.patrolSpeed, data.motions.wander, data.motions.idle);
+                item.patrolSpeed, data.ResolveMotions().wander, data.ResolveMotions().idle);
         }
         AddNPC(item, std::make_unique<runtime::CharacterRuntime>(app, std::move(asset),
             AgentPlacement{item.position, item.rotation, item.scale}, Player()));

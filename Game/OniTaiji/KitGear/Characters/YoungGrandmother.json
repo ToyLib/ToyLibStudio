@@ -69,11 +69,11 @@
   "motions": {
     "chase": 2,
     "custom": {
-      "talk": 3,
       "bow": 4,
-      "welcome": 5,
       "carryBasket": 6,
       "pray": 7,
+      "talk": 3,
+      "welcome": 5,
       "worry": 8
     },
     "flee": 2,
@@ -85,7 +85,7 @@
   "scale": 0.93,
   "stateGraph": "YoungGrandmother",
   "turnSpeedDegPerSec": 720.0,
-  "version": 15,
+  "version": 16,
   "vision": {
     "distance": 15.0,
     "fov": 60.0,

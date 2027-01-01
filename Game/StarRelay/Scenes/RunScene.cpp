@@ -76,7 +76,9 @@ CharacterDesc MakeToby(CharacterDesc toby)
     toby.appearance.showHpOnNameBoard = false;
     toby.role = CharacterRole::Player;
     // モーション番号はモデルごとに異なります。走りには上で指定した flee の番号を使い、ジャンプには 4 番を使います。
-    auto& motions = toby.player.emplace().motions;
+    toby.player.emplace();
+    auto& motions = toby.motions;
+    motions.run = 11;
     motions.jump = 4;
     motions.lockOnMove = 19;
     motions.attack = 13;

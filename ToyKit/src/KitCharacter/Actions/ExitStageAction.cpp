@@ -60,7 +60,7 @@ void RegisterExitStage(CharacterRegistry& registry, const CharacterDesc& data)
     ActionSpec spec{"ToyKit.ExitStage", "ステージ中心から外側へ歩いて退場する (AwayFromCenter)", {}};
     spec.policy = {{"Movement", "UpperBody"}, 2, false, false, false};
     spec.allowWhileBusy = true;
-    spec.create = [clip = data.motions.wander] { return std::make_unique<ExitStageAction>(clip); };
+    spec.create = [clip = data.ResolveMotions().wander] { return std::make_unique<ExitStageAction>(clip); };
     registry.RegisterAction(std::move(spec));
 
     CharacterRegistry::BehaviorSpec behavior{{"ToyKit.ExitStage"},

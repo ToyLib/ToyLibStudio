@@ -125,9 +125,9 @@ void CoastScene::Update(float dt)
 
 void CoastScene::DefineWorld()
 {
-    RegisterCast("ShadowBeast", [this](const toy::kit::MotionDesc& motion)
+    RegisterCast("ShadowBeast", [this](const toy::kit::CharacterDesc& motion)
     {
-        mRunClip = motion.chase;
+        mRunClip = motion.ResolveMotions().chase;
     }, "SurfBeast");
     OnEnemySpawned("ShadowBeast", [this](toy::kit::Character& enemy)
     {

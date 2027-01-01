@@ -4,7 +4,7 @@
 
 namespace toy::kit::runtime {
 
-ActionSpec MakeMoveAction(const PlayerMotions& motions)
+ActionSpec MakeMoveAction(const ResolvedMotions& motions)
 {
     return {"ToyKit.Move", "入力で移動する",
         [motions](Character& actor, const ActionRequest& request) {

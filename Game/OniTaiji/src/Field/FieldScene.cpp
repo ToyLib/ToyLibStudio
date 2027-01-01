@@ -52,7 +52,7 @@ void FieldScene::DefineWorld()
     }
 }
 
-void FieldScene::RegisterCast(const std::string& id, std::function<void(const toy::kit::MotionDesc&)> onLoad,
+void FieldScene::RegisterCast(const std::string& id, std::function<void(const toy::kit::CharacterDesc&)> onLoad,
                               const std::string& castType)
 {
     // 仲間の加入状態にかかわらず、追従 AI のない演者として配置する。
@@ -67,7 +67,7 @@ void FieldScene::RegisterCast(const std::string& id, std::function<void(const to
             desc.displayName.clear();
             if (onLoad)
             {
-                onLoad(data.motions);
+                onLoad(data);
             }
             return std::make_unique<toy::kit::CastActor>(app, desc, position);
         }

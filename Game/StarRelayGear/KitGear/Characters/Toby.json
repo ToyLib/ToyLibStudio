@@ -66,25 +66,24 @@
   ],
   "model": "ToyKit/Models/Hero/hero_f.gltf",
   "motions": {
+    "attack": 13,
+    "death": 0,
     "flee": 11,
-    "idle": 17
+    "hitReact": 2,
+    "idle": 17,
+    "jump": 4,
+    "lockOnMove": 19,
+    "run": 11
   },
   "name": "Toby",
   "player": {
     "followWallCollision": false,
-    "motions": {
-      "attack": 13,
-      "death": 0,
-      "hitReact": 2,
-      "jump": 4,
-      "lockOnMove": 19
-    },
     "orbitWallCollision": true
   },
   "role": "Player",
   "scale": 1.0,
   "stateGraph": "Courier",
-  "version": 15,
+  "version": 16,
   "vision": {
     "distance": 40.0,
     "fov": 60.0,

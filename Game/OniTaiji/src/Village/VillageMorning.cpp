@@ -121,7 +121,7 @@ void VillageScene::UpdateMorning(float dt)
         }
         if (const auto player = Players().find(mPlayer->DefinitionId()); player != Players().end())
         {
-            mPlayer->PlayAnimation(player->second.data.ResolvePlayerMotions().idle);
+            mPlayer->PlayAnimation(player->second.data.ResolveMotions().idle);
         }
         toy::kit::FaceTowardPointXZ(*mPlayer, hero - Vector3(0, 0, 1));
         // 見送り前の集合位置には戻らず、散策開始時の視点に直接つなぐ。

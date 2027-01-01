@@ -97,13 +97,6 @@ inline void ValidateCharacterBody(const CharacterDesc& desc)
         {
             throw std::runtime_error("Invalid lock-on distance or grace period.");
         }
-        for (const auto& binding : character::PlayerMotionBindings)
-        {
-            if (const auto clip = control.motions.*binding.setting; clip && *clip < 0)
-            {
-                throw std::runtime_error("Invalid player motion clip.");
-            }
-        }
     }
     if ((desc.rush || desc.projectileAttack) &&
         (desc.role != CharacterRole::Enemy && desc.role != CharacterRole::Companion))
@@ -125,7 +118,7 @@ inline void ValidateCharacterBody(const CharacterDesc& desc)
     if (desc.projectileAttack)
     {
         const auto& p = *desc.projectileAttack;
-        if (!character::ValidId(p.projectile) || !desc.motions.custom.contains("projectileAttack") ||
+        if (!character::ValidId(p.projectile) || !desc.motions.projectileAttack ||
             (p.airborne && !desc.flight) || p.count < 1 || p.count > 256 ||
             !(p.firstShot >= 0 && p.interval >= 0 && p.firstShot + (p.count - 1) * p.interval < 1 &&
               p.height >= 0 && p.minDistance >= 0 && p.duration > 0 && p.cooldownSec.value_or(0) >= 0) ||
@@ -143,13 +136,6 @@ inline void ValidateCharacterBody(const CharacterDesc& desc)
         {
             throw std::invalid_argument("Invalid flight settings or role");
         }
-        for (const auto* key : {"takeOff", "hover", "glide", "land"})
-        {
-            if (!desc.motions.custom.contains(key))
-            {
-                throw std::invalid_argument(std::string("Missing flight motion: ") + key);
-            }
-        }
     }
     for (const auto& [key, clip] : desc.motions.custom)
     {
@@ -158,11 +144,20 @@ inline void ValidateCharacterBody(const CharacterDesc& desc)
             throw std::invalid_argument("Invalid custom motion: " + key);
         }
     }
+    const auto clips = character::ResolveMotionClips(desc);
     for (const auto& binding : character::MotionBindings)
     {
-        if (desc.motions.*binding.member < 0)
+        const auto value = desc.motions.*binding.setting;
+        if ((value && *value < 0) || (desc.RequiresMotion(binding.id) && !clips.contains(binding.key)))
         {
-            throw std::runtime_error(std::string("Invalid motion clip: ") + binding.key);
+            throw std::runtime_error(std::string("Missing or invalid motion: ") + binding.key);
+        }
+    }
+    for (const auto& action : desc.actions)
+    {
+        if (!clips.contains(action.type == SkillType::Melee ? "attack" : action.motion))
+        {
+            throw std::invalid_argument("Missing motion for action: " + action.id);
         }
     }
     const auto range = [](const char* field, float value, float low, float high) {

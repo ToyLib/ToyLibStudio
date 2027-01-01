@@ -2,7 +2,7 @@
 
 namespace toy::kit::runtime {
 
-ActionSpec MakeJumpAction(const PlayerMotions& motions)
+ActionSpec MakeJumpAction(const ResolvedMotions& motions)
 {
     return {"ToyKit.Jump", "ジャンプする",
         [motions](Character& actor, const ActionRequest&) {

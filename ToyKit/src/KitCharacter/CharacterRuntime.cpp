@@ -183,7 +183,7 @@ CharacterRuntime::CharacterRuntime(Application* app, CharacterAsset asset,
     context.onResult = std::move(registry.onResult);
     if (data.role == CharacterRole::Player)
     {
-        body.PlayAnimation(data.ResolvePlayerMotions().idle);
+        body.PlayAnimation(data.ResolveMotions().idle);
         body.UseBehaviorMovement();
         character::BindPlayerCamera(app, body, data.ResolvePlayer());
     }
@@ -207,7 +207,7 @@ CharacterRuntime::CharacterRuntime(Application* app, CharacterAsset asset,
         });
         const auto support = mFlyingCompanion
             ? body.mCollider->GetFlags() & (C_WALL | C_GROUND) : 0u;
-        residents.push_back({{}, [this, support, land = data.motions.custom.at("land")](float)
+        residents.push_back({{}, [this, support, land = data.ResolveMotions().land](float)
         {
             auto* gravity = body.Gravity();
             if (support)
@@ -245,7 +245,7 @@ CharacterRuntime::CharacterRuntime(Application* app, CharacterAsset asset,
     }
     if (registry.groundFollowOffset && data.role == CharacterRole::Companion)
     {
-        mGroundFollow = std::make_shared<GroundFollow>(*registry.groundFollowOffset, data.motions.chase, data.motions.idle);
+        mGroundFollow = std::make_shared<GroundFollow>(*registry.groundFollowOffset, data.ResolveMotions().chase, data.ResolveMotions().idle);
         auto& follow = registry.actions.at("ToyKit.FollowLeader").handler;
         follow = [route = mGroundFollow, flight = mFlyingCompanion, direct = std::move(follow)](
             auto& actor, const auto& request)

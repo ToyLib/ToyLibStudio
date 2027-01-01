@@ -26,7 +26,7 @@ void ApplyBody(const CharacterDesc& c, CharacterCreateInfo& body)
     body.parameters = c.parameters;
     body.markers = c.markers;
     body.lights = c.appearance.lights;
-    body.idleClip = c.motions.idle;
+    body.idleClip = c.ResolveMotions().idle;
     body.invulnerableDuringAttack = c.invulnerableDuringAttack;
     body.invulnerableGlowColor = XYZ(c.appearance.invulnerableGlowColor);
     body.enableGroundPose = c.enableGroundPose;

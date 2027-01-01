@@ -106,7 +106,7 @@ protected:
     std::string MemberName(const toy::kit::Character& member) const;
     std::shared_ptr<toy::kit::Inventory> bag;
     std::shared_ptr<StoryProgress> mProgress;
-    void RegisterCast(const std::string& id, std::function<void(const toy::kit::MotionDesc&)> onLoad = {},
+    void RegisterCast(const std::string& id, std::function<void(const toy::kit::CharacterDesc&)> onLoad = {},
                       const std::string& castType = {});
     void OnLayoutLoaded() override;
     void DefineUI() override;

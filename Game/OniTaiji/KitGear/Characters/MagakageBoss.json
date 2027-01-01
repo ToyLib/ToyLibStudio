@@ -71,6 +71,10 @@
     "attack": 13,
     "chase": 11,
     "combatObserve": 17,
+    "custom": {
+      "charge": 1,
+      "release": 9
+    },
     "death": 0,
     "flee": 11,
     "hitReact": 2,
@@ -79,18 +83,14 @@
     "retreat": 11,
     "returnHome": 18,
     "strafe": 19,
-    "wander": 18,
-    "custom": {
-      "charge": 1,
-      "release": 9
-    }
+    "wander": 18
   },
   "name": "禍影・桃太郎",
   "role": "Enemy",
   "scale": 1.0,
   "stateGraph": "MagakageBoss",
   "turnSpeedDegPerSec": 720.0,
-  "version": 15,
+  "version": 16,
   "vision": {
     "distance": 35,
     "fov": 180,

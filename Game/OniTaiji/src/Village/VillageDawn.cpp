@@ -181,7 +181,7 @@ void VillageScene::UpdateDeparture(float dt)
     const bool arrived = mPlayer->WalkToward(exit->position, 3.5f, dt);
     if (const auto hero = Players().find(mPlayer->DefinitionId()); hero != Players().end())
     {
-        const auto motions = hero->second.data.ResolvePlayerMotions();
+        const auto motions = hero->second.data.ResolveMotions();
         mPlayer->PlayAnimation(arrived ? motions.idle : motions.run);
     }
 }

@@ -117,9 +117,9 @@ inline void RegisterCalamityActions(rt::CharacterRegistry& registry)
         shards->particles.flight = toy::kit::LoadParticle(paths, shards->asset.desc.particle);
         toy::kit::AttackTiming volley{.35f, .8f};
         volley.useHitbox = false;
-        const rt::AttackSpec wings{data.motions.custom.at("wingVolley"), data.motions.idle, volley,
+        const rt::AttackSpec wings{data.motions.custom.at("wingVolley"), data.ResolveMotions().idle, volley,
                                    false, toy::AnimFlags::None, true, false};
-        const rt::AttackSpec beam{data.motions.custom.at("coreBeam"), data.motions.idle, {.605f, .79f},
+        const rt::AttackSpec beam{data.motions.custom.at("coreBeam"), data.ResolveMotions().idle, {.605f, .79f},
                                   false, toy::AnimFlags::None, true, false};
         bindings.actions.at("OniTaiji.WingVolley").create = [app, wings, shards]
         {

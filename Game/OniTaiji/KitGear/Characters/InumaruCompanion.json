@@ -98,8 +98,10 @@
     "alert": 0,
     "attack": 4,
     "chase": 2,
-    "custom": {"bark": 8},
     "combatObserve": 0,
+    "custom": {
+      "bark": 8
+    },
     "death": 11,
     "flee": 1,
     "hitReact": 9,
@@ -139,7 +141,7 @@
   "scale": 0.5,
   "stateGraph": "InumaruCompanion",
   "turnSpeedDegPerSec": 720.0,
-  "version": 15,
+  "version": 16,
   "vision": {
     "distance": 17.799999237060547,
     "fov": 160.0,

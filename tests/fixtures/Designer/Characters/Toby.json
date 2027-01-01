@@ -56,8 +56,14 @@
   "id": "Toby",
   "model": "ToyKit/Models/Hero/hero_f.gltf",
   "motions": {
+    "attack": 13,
+    "death": 0,
     "flee": 11,
-    "idle": 17
+    "hitReact": 2,
+    "idle": 17,
+    "jump": 4,
+    "lockOnMove": 19,
+    "run": 11
   },
   "name": "Toby",
   "player": {
@@ -67,20 +73,11 @@
       "enabled": false,
       "lostGraceSec": 0.699999988079071
     },
-    "motions": {
-      "attack": 13,
-      "death": 0,
-      "hitReact": 2,
-      "idle": 17,
-      "jump": 4,
-      "lockOnMove": 19,
-      "run": 11
-    },
     "orbitWallCollision": true
   },
   "role": "Player",
   "scale": 1.0,
-  "version": 15,
+  "version": 16,
   "vision": {
     "distance": 40.0,
     "fov": 60.0,

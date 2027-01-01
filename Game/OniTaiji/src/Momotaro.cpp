@@ -36,7 +36,7 @@ void Momotaro::RegisterActions()
             return sound;
         });
         auto& body = state->Body();
-        body.OnDamaged().Connect([&body, death = data.ResolvePlayerMotions().death](const auto&) {
+        body.OnDamaged().Connect([&body, death = data.ResolveMotions().death](const auto&) {
             if (!body.IsDefeated())
             {
                 return;

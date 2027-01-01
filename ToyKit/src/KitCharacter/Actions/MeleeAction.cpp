@@ -36,7 +36,7 @@ ActionSpec MakeMeleeAction(const CharacterDesc& data, PlayerMeleeOptions options
     AttackSpec attack{};
     if (data.role == CharacterRole::Player)
     {
-        const auto clips = data.ResolvePlayerMotions();
+        const auto clips = data.ResolveMotions();
         attack = {clips.attack, clips.idle, options.timing, data.ResolveLockOn(), options.flags};
         attack.battleIdle = clips.battleIdle;
     }
@@ -46,7 +46,7 @@ ActionSpec MakeMeleeAction(const CharacterDesc& data, PlayerMeleeOptions options
         melee.canStart = [](const Character& body, const ActionRequest& r) {
             return ValidActionTarget(r.target) && GetDistanceXZ(body, r.target->GetPosition()) <= MeleeReachFor(body, *r.target, r.State().combat);
         };
-        attack = {data.motions.attack, data.motions.idle, {0.f, 1.f}, false, AnimFlags::None, true, true};
+        attack = {data.ResolveMotions().attack, data.ResolveMotions().idle, {0.f, 1.f}, false, AnimFlags::None, true, true};
     }
     melee.create = [attack, options = std::move(options)] {
         return std::make_unique<MeleeAction>(attack, options);

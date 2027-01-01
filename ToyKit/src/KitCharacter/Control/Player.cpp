@@ -9,7 +9,7 @@ CharacterCreateInfo MakePlayerCreateInfo(const CharacterDesc& c)
 {
     auto desc = MakeCharacterCreateInfo(c);
     const auto control = c.ResolvePlayer();
-    desc.idleClip = c.ResolvePlayerMotions().idle;
+    desc.idleClip = c.ResolveMotions().idle;
     desc.colliderFlags = toy::C_FOOT | toy::C_BODY | toy::C_PLAYER_TEAM;
     desc.control = CharacterCreateInfo::Control::Player;
     desc.enableLockOnCombat = c.ResolveLockOn();

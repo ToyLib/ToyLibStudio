@@ -13,7 +13,7 @@ public:
 private:
     runtime::AbilityResource& Resource() const final
     {
-        const auto& [player, skill] = this->State();
+        const auto& [player, skill, clip] = this->State();
         return player.pools.at(skill.resource).resource;
     }
 
@@ -22,8 +22,8 @@ private:
 
     runtime::AttackSpec Motion() const final
     {
-        const auto& [player, skill] = this->State();
-        runtime::AttackSpec attack{skill.motion, player.mMotions.idle, {skill.start, skill.end, 0, 0, 1, false},
+        const auto& [player, skill, clip] = this->State();
+        runtime::AttackSpec attack{clip, player.mMotions.idle, {skill.start, skill.end, 0, 0, 1, false},
                                    skill.requireTarget, skill.trail ? AnimFlags::Trail : AnimFlags::None};
         attack.battleIdle = player.mMotions.battleIdle;
         return attack;
@@ -32,7 +32,7 @@ private:
 protected:
     void OnStarted(Character&) override
     {
-        const auto& [player, skill] = this->State();
+        const auto& [player, skill, clip] = this->State();
         player.Sound(skill.cast);
     }
 };

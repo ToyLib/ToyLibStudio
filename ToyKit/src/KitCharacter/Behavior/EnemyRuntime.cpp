@@ -128,9 +128,9 @@ void CharacterRuntime::ConfigureCombat(const CharacterDesc& data, character::Ene
     };
     body.mStatusChanged(body.GetStatus());
     context.traits["meleeReach"] = 0.f;
-    body.PlayAnimation(data.motions.idle);
+    body.PlayAnimation(data.ResolveMotions().idle);
     auto attacker = std::make_shared<TargetHandle>();
-    body.OnDamaged().Connect([this, attacker, clips = data.motions](const DamageEvent& e) {
+    body.OnDamaged().Connect([this, attacker, clips = data.ResolveMotions()](const DamageEvent& e) {
         body.SetAttackColliderActive(false);
         if (const auto status = body.GetStatus(); status && status->defeated)
         {

@@ -187,7 +187,7 @@ inline void Register(rt::CharacterRegistry& registry)
             magic->particles.flight = toy::kit::LoadParticle(paths, magic->asset.desc.particle);
             magic->charge = data.motions.custom.at("charge");
             magic->release = data.motions.custom.at("release");
-            magic->idle = data.motions.idle;
+            magic->idle = data.ResolveMotions().idle;
             bindings.actions.at(id).create = [app, &spell, magic]
             {
                 return std::make_unique<Cast>(app, spell, magic);

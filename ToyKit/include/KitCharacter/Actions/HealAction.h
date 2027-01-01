@@ -19,7 +19,7 @@ private:
 
     void OnActivate(Character& actor) override
     {
-        auto& [player, skill] = this->State();
+        auto& [player, skill, clip] = this->State();
         const auto report = effect::Apply(skill.effects, actor);
         if (report.result != effect::Result::Success)
         {

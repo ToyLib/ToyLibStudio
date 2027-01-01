@@ -65,7 +65,7 @@ inline void BindFootsteps(toy::Application* app, toy::kit::Character& body, cons
         return;
     }
     // glTF の左右の足が下りる時点を、クリップの長さに対する割合で指定する。
-    const auto& motion = data.motions;
+    const auto& motion = data.ResolveMotions();
     std::map<int, std::array<float, 2>> contacts;
     for (int clip : {motion.wander, motion.chase, motion.flee, motion.retreat, motion.strafe, motion.returnHome})
     {
@@ -73,7 +73,7 @@ inline void BindFootsteps(toy::Application* app, toy::kit::Character& body, cons
     }
     if (data.id == "Momotaro")
     {
-        const auto player = data.ResolvePlayerMotions();
+        const auto player = data.ResolveMotions();
         contacts[player.run] = {.33f, .83f};
         contacts[player.lockOnMove] = {.95f, .45f};
     }

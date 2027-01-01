@@ -1,4 +1,5 @@
 #pragma once
+#include "KitCharacter/Definition/CharacterFile.h"
 #include "KitProjectile/ProjectileShots.h"
 #include "KitCharacter/Skills/SkillProjectiles.h"
 #include "KitCharacter/Actions/FireProjectileAction.h"
@@ -25,7 +26,7 @@ class PlayerSkills
     };
     Application* app;
     Character& body;
-    PlayerMotions mMotions{};
+    ResolvedMotions mMotions{};
     std::map<std::string, Pool> pools;
     std::map<std::string, Cooldown> lights;
     SkillProjectiles assets;
@@ -51,6 +52,7 @@ class PlayerSkills
         using ShotType = Shot;
         PlayerSkills& player;
         SkillDesc skill;
+        int clip{};
     };
     friend class CastAction<CastContext>;
     friend class HealAction<CastContext>;
@@ -59,6 +61,7 @@ class PlayerSkills
     void Bind(runtime::CharacterRegistry& registry, const CharacterDesc& data)
     {
         assets = std::move(registry.skillProjectiles.value());
+        const auto clips = character::ResolveMotionClips(data);
         for (const auto& a : data.actions)
         {
             auto& spec = registry.actions.at(a.id);
@@ -71,7 +74,7 @@ class PlayerSkills
                     });
                 continue;
             }
-            auto context = std::make_shared<CastContext>(CastContext{*this, a});
+            auto context = std::make_shared<CastContext>(CastContext{*this, a, clips.at(a.motion)});
             spec.create = [context]() -> std::unique_ptr<runtime::ActionInstance> {
                 std::unique_ptr<PlayerAttack<CastContext>> action;
                 if (context->skill.type == SkillType::Heal)
@@ -110,7 +113,7 @@ public:
     Character& Body() const { return body; }
 
     PlayerSkills(Application* application, Character& actor, const CharacterDesc& data)
-        : app(application), body(actor), mMotions(data.ResolvePlayerMotions())
+        : app(application), body(actor), mMotions(data.ResolveMotions())
     {
         for (const auto& [id, r] : data.resources)
         {

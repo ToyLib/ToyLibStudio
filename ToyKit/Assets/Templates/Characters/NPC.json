@@ -76,7 +76,7 @@
   "scale": 1.0,
   "stateGraph": "NPC",
   "turnSpeedDegPerSec": 720.0,
-  "version": 15,
+  "version": 16,
   "vision": {
     "distance": 15.0,
     "fov": 60.0,

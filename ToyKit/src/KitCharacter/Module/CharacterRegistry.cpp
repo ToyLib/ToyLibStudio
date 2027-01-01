@@ -565,7 +565,7 @@ std::optional<CharacterRegistry> CharacterRegistry::TryCatalog(const std::string
     player.flight.emplace();
     player.rush.emplace();
     player.projectileAttack.emplace();
-    player.motions.custom = {{"takeOff", 0}, {"hover", 0}, {"glide", 0}, {"land", 0}};
+    player.motions.takeOff = player.motions.hover = player.motions.glide = player.motions.land = 0;
     catalog.CombatActions(player);
     return catalog;
 }

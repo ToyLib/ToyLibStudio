@@ -6,7 +6,7 @@
 #include "Physics/Knockback.h"
 #include "KitCharacter/Definition/CharacterMarker.h"
 #include "KitLight/LocalLightDesc.h"
-#include "KitCharacter/Motion/MotionDesc.h"
+#include "KitCharacter/Motion/MotionTable.h"
 #include "KitCharacter/Control/PlayerControlDesc.h"
 
 #include <array>
@@ -164,7 +164,7 @@ struct SkillDesc
     float range{3}, approach{}, hitStop{}, flashSeconds{};
     std::string light;
     std::string resource, projectile;
-    int motion{};
+    std::string motion;
     SkillCategory category{SkillCategory::Physical};
     std::string name, description, icon;
     int sortOrder{};
@@ -245,7 +245,7 @@ struct CharacterDesc
     std::string stateGraph;
     std::optional<InteractionSpec> interaction;
     std::vector<SceneSlotDesc> sceneSlots;
-    MotionDesc motions;
+    MotionTable motions{.idle = 3, .walk = 10, .run = 9, .attack = 8, .hitReact = 2, .death = 0};
     AppearanceDesc appearance;
     CharacterRole role{CharacterRole::None};
     std::optional<PlayerControlDesc> player;
@@ -261,21 +261,9 @@ struct CharacterDesc
         return player.value_or(PlayerControlDesc{});
     }
 
-    PlayerMotions ResolvePlayerMotions() const
+    ResolvedMotions ResolveMotions() const
     {
-        const auto overrides = ResolvePlayer().motions;
-        const int idle = overrides.idle.value_or(motions.idle);
-        const int run = overrides.run.value_or(combat ? motions.chase : motions.flee);
-        return {
-            .idle = idle,
-            .battleIdle = overrides.battleIdle.value_or(idle),
-            .run = run,
-            .jump = overrides.jump.value_or(idle),
-            .lockOnMove = overrides.lockOnMove.value_or(combat ? motions.strafe : run),
-            .attack = overrides.attack.value_or(combat ? motions.attack : idle),
-            .hitReact = overrides.hitReact.value_or(combat ? motions.hitReact : idle),
-            .death = overrides.death.value_or(combat ? motions.death : idle),
-        };
+        return character::ResolveMotions(motions);
     }
 
     bool ResolveLockOn() const
@@ -283,11 +271,36 @@ struct CharacterDesc
         return role == CharacterRole::Player && ResolvePlayer().lockOn.value_or(combat.has_value());
     }
 
-    // 保存や検証の対象になるクリップを判定する。非戦闘 NPC でも徘徊と追跡の設定は残す。
-    bool UsesMotion(const character::MotionBinding& binding) const
+    // 必須項目は代替先まで解決して検証する。未使用の割り当ても保存する。
+    bool RequiresMotion(MotionKey key) const
     {
-        return binding.AppliesTo(combat.has_value()) || (role == CharacterRole::NPC &&
-            (binding.member == &MotionDesc::wander || binding.member == &MotionDesc::chase));
+        switch (key)
+        {
+        case MotionKey::Idle:
+        case MotionKey::Flee:
+            return true;
+        case MotionKey::Run:
+            return role == CharacterRole::Player;
+        case MotionKey::Wander:
+        case MotionKey::Chase:
+            return role == CharacterRole::NPC || combat.has_value();
+        case MotionKey::ReturnHome:
+        case MotionKey::Retreat:
+        case MotionKey::Strafe:
+        case MotionKey::Attack:
+        case MotionKey::HitReact:
+        case MotionKey::Death:
+            return combat.has_value();
+        case MotionKey::TakeOff:
+        case MotionKey::Glide:
+        case MotionKey::Hover:
+        case MotionKey::Land:
+            return flight.has_value();
+        case MotionKey::ProjectileAttack:
+            return projectileAttack.has_value();
+        default:
+            return false;
+        }
     }
 };
 

@@ -70,7 +70,7 @@ struct StateTuning
 };
 
 // JSON とスライダーが同じ項目と範囲を使うようにする。
-// クリップ番号は MotionDesc を正とし、ここでは行動の調整値だけを扱う。
+// クリップ番号は MotionTable を正とし、ここでは行動の調整値だけを扱う。
 template<class T>
 struct BehaviorParameter
 {

@@ -24,7 +24,7 @@ inline void ValidateSlotSources(const CharacterDesc& data, const std::vector<Slo
 void SaveCharacter(const DefinitionPaths& paths, const std::filesystem::path& directory, const CharacterDesc& character, const CharacterDesc* original = nullptr);
 
 using MotionClips = std::map<std::string, int, std::less<>>;
-// 標準キーに Player の指定を反映し、キャラクターごとの追加キーを合わせる。
+// 標準キーの代替先を解決し、キャラクターごとの追加キーを合わせる。
 MotionClips ResolveMotionClips(const CharacterDesc& data);
 bool ValidCustomMotionKey(const std::string& key);
 bool ValidMotions(const CharacterDesc& character, std::size_t clipCount);

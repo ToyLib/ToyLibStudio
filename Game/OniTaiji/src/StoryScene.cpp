@@ -85,7 +85,7 @@ void EndingScene::StagePhase(toy::kit::cutscene::Cutscene& timeline)
             }
             if (auto it = clips.find("inspectArm"); it != clips.end())
             {
-                master->PlayAnimationOnce(it->second, data.motions.idle);
+                master->PlayAnimationOnce(it->second, data.ResolveMotions().idle);
             }
         }
         catch (const std::exception& error)

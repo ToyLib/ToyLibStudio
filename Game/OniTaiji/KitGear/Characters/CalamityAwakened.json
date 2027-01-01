@@ -133,6 +133,11 @@
     "attack": 1,
     "chase": 0,
     "combatObserve": 0,
+    "custom": {
+      "coreBeam": 6,
+      "unfurl": 4,
+      "wingVolley": 5
+    },
     "death": 3,
     "flee": 0,
     "hitReact": 2,
@@ -141,12 +146,7 @@
     "retreat": 0,
     "returnHome": 0,
     "strafe": 0,
-    "wander": 0,
-    "custom": {
-      "unfurl": 4,
-      "wingVolley": 5,
-      "coreBeam": 6
-    }
+    "wander": 0
   },
   "name": "災い・第二形態",
   "parameters": {
@@ -157,7 +157,7 @@
   "scale": 0.4,
   "stateGraph": "CalamityAwakened",
   "turnSpeedDegPerSec": 720.0,
-  "version": 15,
+  "version": 16,
   "vision": {
     "distance": 35,
     "fov": 180,

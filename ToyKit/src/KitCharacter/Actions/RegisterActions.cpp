@@ -7,7 +7,7 @@ namespace toy::kit::runtime {
 // 標準 Action の登録一覧。MakeXxxAction の実装は同じフォルダの XxxAction.cpp。
 void RegisterCommonActions(CharacterRegistry& registry, const CharacterDesc& data)
 {
-    const int idle = data.role == CharacterRole::Player ? data.ResolvePlayerMotions().idle : data.motions.idle;
+    const int idle = data.ResolveMotions().idle;
     if (data.role == CharacterRole::NPC)
     {
         RegisterExitStage(registry, data);
@@ -33,7 +33,7 @@ void RegisterPlayerActions(CharacterRegistry& registry, const CharacterDesc& dat
     registry.RegisterAction(MakeLockTargetAction());
     registry.RegisterAction(MakeSelectTargetAction());
     registry.RegisterAction(MakeReleaseTargetAction());
-    const auto motions = data.ResolvePlayerMotions();
+    const auto motions = data.ResolveMotions();
     registry.RegisterAction(MakeMoveAction(motions));
     registry.RegisterAction(MakeJumpAction(motions));
 }
@@ -47,7 +47,7 @@ void RegisterCombatActions(CharacterRegistry& registry, const CharacterDesc& dat
     }
     if (data.rush)
     {
-        RegisterRush(registry, *data.rush, data.motions.chase);
+        RegisterRush(registry, *data.rush, data.ResolveMotions().chase);
     }
     if (data.projectileAttack)
     {
@@ -56,9 +56,9 @@ void RegisterCombatActions(CharacterRegistry& registry, const CharacterDesc& dat
     if (data.flight)
     {
         const auto settings = *data.flight;
-        const auto& clips = data.motions.custom;
+        const auto clips = data.ResolveMotions();
         registry.RegisterAction({"ToyKit.TakeOff", "地表から指定高度へ上昇する",
-            [settings, clip = clips.at("takeOff")](Character& body, const ActionRequest&)
+            [settings, clip = clips.takeOff](Character& body, const ActionRequest&)
             {
                 auto* gravity = body.Gravity();
                 if (!gravity || !gravity->BeginAltitudeControl(settings.height, settings.riseSpeed, settings.fallSpeed))
@@ -69,7 +69,7 @@ void RegisterCombatActions(CharacterRegistry& registry, const CharacterDesc& dat
                 return true;
             }, false, false, {}, false, {{"Movement"}}});
         registry.RegisterAction({"ToyKit.Land", "足元の支持面まで降下する",
-            [clip = clips.at("land")](Character& body, const ActionRequest&)
+            [clip = clips.land](Character& body, const ActionRequest&)
             {
                 if (!body.Gravity() || !body.Gravity()->IsAltitudeControlled())
                 {
@@ -80,8 +80,8 @@ void RegisterCombatActions(CharacterRegistry& registry, const CharacterDesc& dat
                 return true;
             }, false, false, {}, false, {{"Movement"}}});
         auto airborne = data;
-        airborne.motions.combatObserve = clips.at("hover");
-        airborne.motions.strafe = clips.at("glide");
+        airborne.motions.combatObserve = clips.hover;
+        airborne.motions.strafe = clips.glide;
         auto hover = MakeObserveAction(airborne);
         hover.id = "ToyKit.Hover";
         hover.description = "滞空しながら対象へ向き直る";

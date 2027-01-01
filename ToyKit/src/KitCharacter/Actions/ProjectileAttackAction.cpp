@@ -162,8 +162,8 @@ void RegisterProjectileAttack(CharacterRegistry& registry, const ProjectileAttac
         });
         AttackTiming timing{settings.firstShot, 1.f};
         timing.useHitbox = false;
-        const auto& clips = data.motions.custom;
-        const AttackSpec attack{clips.at("projectileAttack"), settings.airborne ? clips.at("hover") : data.motions.idle,
+        const auto clips = data.ResolveMotions();
+        const AttackSpec attack{clips.projectileAttack, settings.airborne ? clips.hover : data.ResolveMotions().idle,
                                 timing, false, AnimFlags::None, true, false};
         auto& action = bindings.actions.at("ToyKit.ProjectileAttack");
         action.canStart = [state, check = action.canStart](const Character& body, const ActionRequest& request)

@@ -67,7 +67,10 @@
   ],
   "model": "Definitions/Models/Field/Master.glb",
   "motions": {
+    "alert": 0,
+    "attack": 8,
     "chase": 2,
+    "combatObserve": 0,
     "custom": {
       "bow": 4,
       "inspectArm": 7,
@@ -75,25 +78,22 @@
       "staffTap": 5,
       "talk": 3
     },
-    "flee": 2,
-    "idle": 0,
-    "wander": 1,
-    "attack": 8,
     "death": 4,
+    "flee": 2,
     "hitReact": 9,
-    "alert": 0,
-    "combatObserve": 0,
+    "idle": 0,
     "observe": 0,
     "retreat": 2,
     "returnHome": 1,
-    "strafe": 1
+    "strafe": 1,
+    "wander": 1
   },
   "name": "師匠",
   "role": "Enemy",
   "scale": 1.0,
   "stateGraph": "MasterBoss",
   "turnSpeedDegPerSec": 720.0,
-  "version": 15,
+  "version": 16,
   "vision": {
     "distance": 35,
     "fov": 180,

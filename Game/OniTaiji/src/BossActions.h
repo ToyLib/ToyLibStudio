@@ -130,7 +130,7 @@ inline void RegisterBossActions(rt::CharacterRegistry& registry)
                 timing.maxApproach = 1.f;
                 timing.returnRatio = 0.f;
             }
-            const rt::AttackSpec attack{clip, data.motions.idle, timing,
+            const rt::AttackSpec attack{clip, data.ResolveMotions().idle, timing,
                                         false, toy::AnimFlags::None, true, false};
             auto& action = bindings.actions.at(id);
             action.canStart = [roar, leap](const auto& body, const rt::ActionRequest& request)

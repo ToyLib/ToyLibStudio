@@ -28,19 +28,12 @@ namespace toy::kit::character {
 MotionClips ResolveMotionClips(const CharacterDesc& data)
 {
     MotionClips clips;
-    for (const auto& binding : character::MotionBindings)
+    const auto resolved = data.ResolveMotions();
+    for (const auto& binding : MotionBindings)
     {
-        if (data.UsesMotion(binding))
+        if (const int clip = resolved.*binding.member; clip >= 0)
         {
-            clips.emplace(binding.key, data.motions.*binding.member);
-        }
-    }
-    if (data.role == CharacterRole::Player)
-    {
-        const auto player = data.ResolvePlayerMotions();
-        for (const auto& binding : character::PlayerMotionBindings)
-        {
-            clips.insert_or_assign(binding.key, player.*binding.member);
+            clips.emplace(binding.key, clip);
         }
     }
     clips.insert(data.motions.custom.begin(), data.motions.custom.end());
@@ -49,52 +42,39 @@ MotionClips ResolveMotionClips(const CharacterDesc& data)
 
 bool ValidCustomMotionKey(const std::string& key)
 {
-    // ロール変更時にも標準キーと衝突しないよう、Player 用も予約する。
     return ValidId(key) && key != "custom" &&
-           std::ranges::find(MotionBindings, key, &MotionBinding::key) == std::end(MotionBindings) &&
-           std::ranges::find(PlayerMotionBindings, key, &PlayerMotionBinding::key) == std::end(PlayerMotionBindings);
+           std::ranges::find(MotionBindings, key, &MotionBinding::key) == std::end(MotionBindings);
 }
 
 bool ValidMotions(const CharacterDesc& c, std::size_t clipCount)
 {
-    for (const auto& a : c.actions)
+    const auto clips = ResolveMotionClips(c);
+    for (const auto& binding : MotionBindings)
     {
-        if (a.type != SkillType::Melee && static_cast<std::size_t>(a.motion) >= clipCount)
+        const auto value = c.motions.*binding.setting;
+        if ((value && *value < 0) || (c.RequiresMotion(binding.id) && !clips.contains(binding.key)))
         {
             return false;
         }
     }
     for (const auto& [key, clip] : c.motions.custom)
     {
-        if (!ValidCustomMotionKey(key) || static_cast<std::size_t>(clip) >= clipCount)
+        if (!ValidCustomMotionKey(key))
         {
             return false;
         }
     }
-    for (const auto& binding : MotionBindings)
+    for (const auto& action : c.actions)
     {
-        if (!c.UsesMotion(binding))
-        {
-            continue;
-        }
-        const int index = c.motions.*binding.member;
-        if (index < 0 || static_cast<std::size_t>(index) >= clipCount)
+        if (!clips.contains(action.type == SkillType::Melee ? "attack" : action.motion))
         {
             return false;
         }
     }
-    if (c.role == CharacterRole::Player)
+    return std::ranges::all_of(clips, [clipCount](const auto& entry)
     {
-        const auto resolved = c.ResolvePlayerMotions();
-        for (const auto& binding : PlayerMotionBindings)
-        {
-            if (static_cast<std::size_t>(resolved.*binding.member) >= clipCount)
-            {
-                return false;
-            }
-        }
-    }
-    return true;
+        return static_cast<std::size_t>(entry.second) < clipCount;
+    });
 }
 
 bool ValidId(const std::string& id)
@@ -126,7 +106,7 @@ bool ValidSkillId(const std::string& id)
 
 namespace {
 using Json = nlohmann::json;
-constexpr int RuntimeVersion = 15;
+constexpr int RuntimeVersion = 16;
 
 Json Box(const Collider& collider)
 {
@@ -266,13 +246,11 @@ Json Encode(const CharacterDesc& c)
     {
         data["motions"]["custom"] = c.motions.custom;
     }
-    const MotionDesc defaultMotions;
     for (const auto& binding : MotionBindings)
     {
-        const int clip = c.motions.*binding.member;
-        if (c.UsesMotion(binding) || clip != defaultMotions.*binding.member)
+        if (const auto clip = c.motions.*binding.setting)
         {
-            data["motions"][binding.key] = clip;
+            data["motions"][binding.key] = *clip;
         }
     }
     if (c.player)
@@ -281,13 +259,6 @@ Json Encode(const CharacterDesc& c)
         auto& player = data["player"];
         player["orbitWallCollision"] = control.orbitWallCollision;
         player["followWallCollision"] = control.followWallCollision;
-        for (const auto& binding : PlayerMotionBindings)
-        {
-            if (const auto clip = control.motions.*binding.setting)
-            {
-                player["motions"][binding.key] = *clip;
-            }
-        }
         const PlayerControlDesc defaults;
         if (control.orbitDistanceScale != defaults.orbitDistanceScale)
         {
@@ -597,7 +568,7 @@ void ReadSkills(const Json& data, CharacterDesc& c)
             }
             a.cost = Number(row.at("cost"), 0.f, c.resources.at(a.resource).maximum);
             a.cooldown = Number(row.at("cooldown"), 0.f, limit);
-            a.motion = Number(row.at("motion"), 0, std::numeric_limits<int>::max());
+            a.motion = row.at("motion").get<std::string>();
             a.projectile = row.at("projectile");
             if (!ValidId(a.projectile))
             {
@@ -643,7 +614,7 @@ CharacterDesc Decode(const Json& data, bool prototype = false)
     const auto& version = data.at("version");
     if (!version.is_number_integer() || version != RuntimeVersion)
     {
-        throw std::runtime_error("Unsupported character version. Expected 15.");
+        throw std::runtime_error("Unsupported character version. Expected 16.");
     }
 
     detail::CheckKeys(data, {"version", "id", "role", "name", "model", "scale", "yaw", "markers", "stateGraph", "interaction", "sceneSlots",
@@ -850,7 +821,7 @@ CharacterDesc Decode(const Json& data, bool prototype = false)
     if (data.contains("player"))
     {
         const auto& player = data.at("player");
-        detail::CheckKeys(player, {"orbitWallCollision", "followWallCollision", "orbitDistanceScale", "followDistance", "followHeight", "followTargetDistance", "inheritFollowView", "motions", "lockOn"});
+        detail::CheckKeys(player, {"orbitWallCollision", "followWallCollision", "orbitDistanceScale", "followDistance", "followHeight", "followTargetDistance", "inheritFollowView", "lockOn"});
         auto& control = c.player.emplace();
         control.orbitWallCollision = player.value("orbitWallCollision", control.orbitWallCollision);
         control.followWallCollision = player.value("followWallCollision", control.followWallCollision);
@@ -859,19 +830,6 @@ CharacterDesc Decode(const Json& data, bool prototype = false)
         control.followHeight = player.value("followHeight", control.followHeight);
         control.followTargetDistance = player.value("followTargetDistance", control.followTargetDistance);
         control.inheritFollowView = player.value("inheritFollowView", control.inheritFollowView);
-        if (player.contains("motions"))
-        {
-            const auto& clips = player.at("motions");
-            for (const auto& [key, value] : clips.get_ref<const Json::object_t&>())
-            {
-                const auto binding = std::ranges::find(PlayerMotionBindings, key, &PlayerMotionBinding::key);
-                if (binding == std::end(PlayerMotionBindings))
-                {
-                    throw std::runtime_error("Unknown player motion: " + key);
-                }
-                control.motions.*binding->setting = Number(value, std::numeric_limits<int>::min(), std::numeric_limits<int>::max());
-            }
-        }
         if (player.contains("lockOn"))
         {
             const auto& lock = player.at("lockOn");
@@ -884,6 +842,7 @@ CharacterDesc Decode(const Json& data, bool prototype = false)
             control.lostGraceSec = lock.value("lostGraceSec", control.lostGraceSec);
         }
     }
+    c.motions = {};
     const auto& motions = data.at("motions");
     for (const auto& [key, value] : motions.get_ref<const Json::object_t&>())
     {
@@ -900,17 +859,10 @@ CharacterDesc Decode(const Json& data, bool prototype = false)
         {
             throw std::invalid_argument("Unknown motion: " + key);
         }
-        c.motions.*binding->member = Number(value, std::numeric_limits<int>::min(), std::numeric_limits<int>::max());
+        c.motions.*binding->setting = Number(value, 0, std::numeric_limits<int>::max());
     }
     ReadSkills(data, c);
     detail::ValidateCharacterBody(c);
-    for (const auto& binding : MotionBindings)
-    {
-        if (c.UsesMotion(binding) && !motions.contains(binding.key))
-        {
-            throw std::invalid_argument(std::string("Missing motion: ") + binding.key);
-        }
-    }
     return c;
 }
 } // namespace
@@ -918,10 +870,6 @@ CharacterDesc Decode(const Json& data, bool prototype = false)
 Json EncodeCharacterDefaults(const CharacterDesc& desc)
 {
     auto data = Encode(desc);
-    for (const auto& binding : MotionBindings)
-    {
-        data["motions"][binding.key] = desc.motions.*binding.member;
-    }
     return data;
 }
 

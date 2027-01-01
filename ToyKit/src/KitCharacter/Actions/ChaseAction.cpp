@@ -6,7 +6,7 @@ namespace toy::kit::runtime {
 
 ActionSpec MakeChaseAction(const CharacterDesc& data)
 {
-    const auto clips = data.motions;
+    const auto clips = data.ResolveMotions();
     return {"ToyKit.Chase", "近接攻撃の間合いまで追う",
         [clips](Character& body, const ActionRequest& r) {
             if (!ValidActionTarget(r.target) || r.dt <= 0)
