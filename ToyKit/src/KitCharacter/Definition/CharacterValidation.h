@@ -39,6 +39,32 @@ inline void ValidateCollider(const Collider& box, bool boneLocal = false)
     }
 }
 
+inline void ValidateMotionAssignments(const CharacterDesc& desc, const character::MotionClips& clips)
+{
+    for (const auto& [key, clip] : desc.motions.custom)
+    {
+        if (!character::ValidCustomMotionKey(key) || clip < 0)
+        {
+            throw std::invalid_argument("Invalid custom motion: " + key);
+        }
+    }
+    for (const auto& binding : character::MotionBindings)
+    {
+        const auto value = desc.motions.*binding.setting;
+        if ((value && *value < 0) || (desc.RequiresMotion(binding.id) && !clips.contains(binding.key)))
+        {
+            throw std::runtime_error(std::string("Missing or invalid motion: ") + binding.key);
+        }
+    }
+    for (const auto& action : desc.actions)
+    {
+        if (!clips.contains(action.type == SkillType::Melee ? "attack" : action.motion))
+        {
+            throw std::invalid_argument("Missing motion for action: " + action.id);
+        }
+    }
+}
+
 inline void ValidateCharacterBody(const CharacterDesc& desc)
 {
     if (!desc.sceneSlots.empty() && desc.role == CharacterRole::None)
@@ -137,29 +163,7 @@ inline void ValidateCharacterBody(const CharacterDesc& desc)
             throw std::invalid_argument("Invalid flight settings or role");
         }
     }
-    for (const auto& [key, clip] : desc.motions.custom)
-    {
-        if (!character::ValidCustomMotionKey(key) || clip < 0)
-        {
-            throw std::invalid_argument("Invalid custom motion: " + key);
-        }
-    }
-    const auto clips = character::ResolveMotionClips(desc);
-    for (const auto& binding : character::MotionBindings)
-    {
-        const auto value = desc.motions.*binding.setting;
-        if ((value && *value < 0) || (desc.RequiresMotion(binding.id) && !clips.contains(binding.key)))
-        {
-            throw std::runtime_error(std::string("Missing or invalid motion: ") + binding.key);
-        }
-    }
-    for (const auto& action : desc.actions)
-    {
-        if (!clips.contains(action.type == SkillType::Melee ? "attack" : action.motion))
-        {
-            throw std::invalid_argument("Missing motion for action: " + action.id);
-        }
-    }
+    ValidateMotionAssignments(desc, character::ResolveMotionClips(desc));
     const auto range = [](const char* field, float value, float low, float high) {
         if (!(value >= low && value <= high))
         {

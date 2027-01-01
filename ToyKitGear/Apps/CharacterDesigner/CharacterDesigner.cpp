@@ -191,6 +191,7 @@ struct Workspace final : studio::assets::Editor
     std::future<std::string> selection;
     int clip{};
     std::string newMotionKey, trialMotion;
+    bool mRequiredMotionsOnly{};
     float rate{1};
     float angle{};
     float height{1.6f};
@@ -510,8 +511,8 @@ struct Workspace final : studio::assets::Editor
         std::string missing;
         for (const auto& binding : toy::kit::character::MotionBindings)
         {
-            const auto old = character.motions.*binding.setting;
-            if (!old && !next.RequiresMotion(binding.id))
+            const auto old = next.motions.*binding.setting;
+            if (!old && (!next.RequiresMotion(binding.id) || next.ResolveMotions().*binding.member >= 0))
             {
                 continue;
             }
@@ -524,15 +525,11 @@ struct Workspace final : studio::assets::Editor
             {
                 index = FindClip(clips, binding.alias);
             }
-            if (index < 0 && !old && binding.fallback != toy::kit::MotionKey::Count)
-            {
-                continue;
-            }
             if (index < 0)
             {
                 missing += std::string(" ") + binding.label;
             }
-            next.motions.*binding.setting = index < 0 ? std::nullopt : std::optional<int>(index);
+            next.motions.*binding.setting = std::max(index, 0);
         }
         for (auto& [key, index] : next.motions.custom)
         {
@@ -563,7 +560,7 @@ struct Workspace final : studio::assets::Editor
         }
         if (!missing.empty())
         {
-            status = Tr("Some clips have no match. Common settings and added keys were set to 0, and Player settings to Default. Check the Animation tab.") + missing;
+            status = Tr("Unmatched clips were set to 0. Check the Animation tab.") + missing;
         }
         if (removedRoot)
         {
@@ -1488,7 +1485,7 @@ struct Workspace final : studio::assets::Editor
                     for (const auto& binding : toy::kit::character::MotionBindings)
                     {
                         auto& setting = character.motions.*binding.setting;
-                        if (!setting && character.RequiresMotion(binding.id) && character.ResolveMotions().*binding.member < 0)
+                        if (!setting && binding.category == std::string_view("Flight"))
                         {
                             setting = IdleClip();
                         }
@@ -1524,6 +1521,7 @@ struct Workspace final : studio::assets::Editor
         {
             ImGui::TextWrapped("%s", Tr("The key is used, reserved or invalid."));
         }
+        ImGui::Checkbox(Label("Required motions only"), &mRequiredMotionsOnly);
         if (!ImGui::BeginTable("Motion clips", 3, ImGuiTableFlags_RowBg))
         {
             return;
@@ -1596,14 +1594,27 @@ struct Workspace final : studio::assets::Editor
         };
         for (const std::string_view category : {"Basic", "Combat", "AI", "Skill", "Flight"})
         {
-            ImGui::TableNextRow();
-            ImGui::TableNextColumn();
-            ImGui::TextDisabled("%s", category.data());
+            bool heading = false;
             for (const auto& binding : toy::kit::character::MotionBindings)
             {
                 if (category != binding.category)
                 {
                     continue;
+                }
+                if (mRequiredMotionsOnly && !character.RequiresMotion(binding.id) &&
+                    !std::ranges::any_of(character.actions, [&](const auto& skill)
+                    {
+                        return skill.motion == binding.key;
+                    }))
+                {
+                    continue;
+                }
+                if (!heading)
+                {
+                    ImGui::TableNextRow();
+                    ImGui::TableNextColumn();
+                    ImGui::TextDisabled("%s", category.data());
+                    heading = true;
                 }
                 auto& setting = character.motions.*binding.setting;
                 const auto previous = setting;

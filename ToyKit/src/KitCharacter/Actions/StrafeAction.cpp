@@ -7,10 +7,11 @@ namespace toy::kit::runtime {
 
 ActionSpec MakeStrafeAction(const CharacterDesc& data, bool glide)
 {
-    const int walk = data.role == CharacterRole::Player ? data.ResolveMotions().run : data.ResolveMotions().wander;
+    const auto motions = data.ResolveMotions();
+    const int walk = data.role == CharacterRole::Player ? motions.run : motions.wander;
     // NPC も遊びや観察で回り込めるようにする。戦闘用クリップがない役割では歩行を使う。
     const int strafe = data.role == CharacterRole::Enemy || data.role == CharacterRole::Companion
-        ? data.ResolveMotions().strafe : walk;
+        ? motions.strafe : walk;
     return {"ToyKit.Strafe", "対象の周りを横移動する (x の符号が左右)",
         [strafe, flight = glide ? data.flight : std::nullopt](Character& body, const ActionRequest& r)
         {

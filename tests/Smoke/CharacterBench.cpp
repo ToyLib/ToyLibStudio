@@ -88,7 +88,7 @@ struct Bench : toy::Application
             CHECK(!registry.offline && registry.catalogStatus.empty());
             if (!battle && scenario != "idle")
             {
-                registry.services["Patrol"] = [this, clip=data.motions.wander, direction=1.f]
+                registry.services["Patrol"] = [this, clip=data.ResolveMotions().wander, direction=1.f]
                     (Character& body, const rt::ActionRequest& r) mutable {
                     if (body.WalkToward(r.home + Vector3(direction,0,0), 2.f, r.dt))
                     {

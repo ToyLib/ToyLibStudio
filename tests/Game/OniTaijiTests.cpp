@@ -165,11 +165,11 @@ void RunOniTaijiTests()
             CHECK(actor.projectileAttack->lockDirection == (id == "Hisui"));
             CHECK(actor.invulnerableDuringAttack == (id == "Hisui"));
             const auto& clips = model->GetAnimationClips();
-            CHECK(clips.at(3).mName == "Hover" && clips.at(actor.motions.custom.at("projectileAttack")).mName == "FeatherVolley");
-            CHECK(clips.at(actor.motions.custom.at("takeOff")).mName == "TakeOffInPlace");
-            CHECK(clips.at(actor.motions.custom.at("hover")).mName == "HoverInPlace");
-            CHECK(clips.at(actor.motions.custom.at("glide")).mName == "GlideInPlace");
-            CHECK(clips.at(actor.motions.custom.at("land")).mName == "LandInPlace");
+            CHECK(clips.at(3).mName == "Hover" && clips.at(actor.ResolveMotions().projectileAttack).mName == "FeatherVolley");
+            CHECK(clips.at(actor.ResolveMotions().takeOff).mName == "TakeOffInPlace");
+            CHECK(clips.at(actor.ResolveMotions().hover).mName == "HoverInPlace");
+            CHECK(clips.at(actor.ResolveMotions().glide).mName == "GlideInPlace");
+            CHECK(clips.at(actor.ResolveMotions().land).mName == "LandInPlace");
         }
         CHECK(actor.role == (id.ends_with("Companion") ? Role::Companion : Role::Enemy));
         const auto graph = toy::kit::runtime::ReadDefinition(game / "KitGear/StateGraphs" / (id + ".json"));
@@ -189,8 +189,29 @@ void RunOniTaijiTests()
 
     const auto player = toy::kit::character::ReadCharacter(game / "KitGear/Characters/Momotaro.json");
     const auto registry = toy::kit::runtime::CharacterResolver::ForProject(game_entry::ProjectData(game), player).registry;
-    const auto motions = player.ResolvePlayerMotions();
+    const auto motions = player.ResolveMotions();
     CHECK(motions.idle == 16 && motions.battleIdle == 17);
+    CHECK(motions.run == 11 && motions.lockOnMove == 19 && motions.jump == 4);
+    CHECK(motions.attack == 13 && motions.hitReact == 2 && motions.death == 0);
+    CHECK(motions.shoot == 15 && motions.cast == 14);
+    auto edited = player;
+    for (auto& skill : edited.actions)
+    {
+        if (skill.id == "ToyKit.FireProjectile")
+        {
+            CHECK(skill.motion == "shoot");
+        }
+        if (skill.id == "OniTaiji.Momotaro.Heal")
+        {
+            CHECK(skill.motion == "cast");
+            skill.motion = "healPose";
+        }
+    }
+    CHECK(!toy::kit::character::ValidMotions(edited, 23));
+    edited.motions.custom["healPose"] = 0;
+    const auto restored = toy::kit::character::ParseCharacter(toy::kit::character::CharacterJson(edited));
+    CHECK(toy::kit::character::ValidMotions(restored, 23));
+    CHECK(toy::kit::character::ResolveMotionClips(restored).at("healPose") == 0);
     CHECK(player.stateGraph == "Momotaro" && !registry.nativeGraphs.contains(player.id));
     const auto graph = toy::kit::runtime::ReadDefinition(game / "KitGear/StateGraphs/Momotaro.json");
     ValidateCharacterGraph(registry, player, graph);

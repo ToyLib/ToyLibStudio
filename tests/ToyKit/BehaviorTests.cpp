@@ -150,7 +150,7 @@ void PlayerControls()
         void SelectPrevTarget() { ++previous; locked = true; }
         void SelectNextTarget() { ++next; locked = true; }
     } body;
-    PlayerMotions motions{.idle = 1, .battleIdle = 5, .run = 2, .jump = 3, .lockOnMove = 4};
+    ResolvedMotions motions{.idle = 1, .battleIdle = 5, .run = 2, .jump = 3, .lockOnMove = 4};
     toy::kit::runtime::AttackSpec attackSpec{.clip = 6, .idle = motions.idle};
     CHECK(attackSpec.ReturnClip(true) == motions.idle);
     attackSpec.battleIdle = motions.battleIdle;

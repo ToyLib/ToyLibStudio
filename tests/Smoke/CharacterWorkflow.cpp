@@ -367,7 +367,7 @@ void CheckBossCombat(toy::Application& app)
         app.GetPhysWorld()->Step();
         app.GetActorManager()->Update(1.f / 60.f, false);
     };
-    oniBody.PlayAnimation(boss.motions.idle);
+    oniBody.PlayAnimation(boss.ResolveMotions().idle);
     step();
     step();
     const auto* head = oniBody.Hurtboxes().front();
@@ -622,7 +622,7 @@ void CheckRoleRoute(toy::Application& app, bool writing, CharacterRole role, boo
     {
         auto& settings = direct.player.emplace();
         settings.lockOn = !melee;
-        settings.motions.jump = 0;
+        direct.motions.jump = edited.motions.jump = 0;
         if (player)
         {
             edited.player = settings;
@@ -640,7 +640,7 @@ void CheckRoleRoute(toy::Application& app, bool writing, CharacterRole role, boo
     }
     if (controls)
     {
-        input["player"] = {{"lockOn", {{"enabled", !melee}}}, {"motions", {{"jump", 0}}}};
+        input["player"] = {{"lockOn", {{"enabled", !melee}}}};
     }
     auto rejection = [](auto action) -> std::string {
         try
@@ -1743,7 +1743,7 @@ void CheckInumaruRush(toy::Application& app)
     cancelled->Finish(body, {.status = rt::ActionStatus::Cancelled});
     CHECK(!collider->GetEnabled() && collider->GetKnockback() == body.GetAttackKnockback());
     CHECK(!drawsRedGlow());
-    CHECK(body.PlayAttack(dog.motions.attack, dog.motions.idle, {}));
+    CHECK(body.PlayAttack(dog.ResolveMotions().attack, dog.ResolveMotions().idle, {}));
     CHECK(body.IsAttacking() && !body.IsAttackColliderActive());
     CHECK(drawsRedGlow());
     body.ReceiveHit({{"damage", 10}});
@@ -1777,7 +1777,9 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
         direct.motions = source.motions;
         if (role == CharacterRole::Player)
         {
-            direct.player.emplace().motions = {.jump = 4, .death = 0};
+            direct.player.emplace();
+            direct.motions.jump = 4;
+            direct.motions.death = 0;
         }
         direct.stateGraph = source.stateGraph;
         if (role == CharacterRole::Player && combat)
@@ -1881,10 +1883,10 @@ void CheckCharacterRoutes(toy::Application& app, bool writing)
                 CHECK(data->ResolveLockOn() == combat && MakePlayerCreateInfo(*data).enableLockOnCombat == combat);
                 CHECK(data->player->breakDistance == 29);
                 CHECK(!data->player->orbitWallCollision && data->player->followWallCollision);
-                for (const auto& binding : PlayerMotionBindings)
+                for (const auto& binding : MotionBindings)
                 {
-                    CHECK(data->player->motions.*binding.setting == direct.player->motions.*binding.setting);
-                    CHECK(data->ResolvePlayerMotions().*binding.member == direct.ResolvePlayerMotions().*binding.member);
+                    CHECK(data->motions.*binding.setting == direct.motions.*binding.setting);
+                    CHECK(data->ResolveMotions().*binding.member == direct.ResolveMotions().*binding.member);
                 }
             }
             auto resolver = rt::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(*app.GetAssetManager()), *data);

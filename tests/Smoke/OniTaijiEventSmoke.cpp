@@ -316,9 +316,9 @@ int main(int argc, char** argv)
             const auto mesh = assets.GetMesh(mount, path);
             const auto& clips = mesh->GetAnimationClips();
             CHECK(clips.size() == 9 && data.motions.custom.size() == 6);
-            CHECK(clips.at(data.motions.idle).mName == "Idle");
-            CHECK(clips.at(data.motions.wander).mName == "Walk");
-            CHECK(clips.at(data.motions.flee).mName == "Run");
+            CHECK(clips.at(data.ResolveMotions().idle).mName == "Idle");
+            CHECK(clips.at(data.ResolveMotions().wander).mName == "Walk");
+            CHECK(clips.at(data.ResolveMotions().flee).mName == "Run");
             for (const auto& [key, index] : data.motions.custom)
             {
                 auto expected = key;

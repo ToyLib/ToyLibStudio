@@ -7,10 +7,11 @@ namespace toy::kit::runtime {
 
 ActionSpec MakeAdjustDistanceAction(const CharacterDesc& data)
 {
-    const int idle = data.ResolveMotions().idle;
-    const int walk = data.role == CharacterRole::Player ? data.ResolveMotions().run : data.ResolveMotions().wander;
-    const int glide = data.flight ? data.ResolveMotions().glide : walk;
-    const int hover = data.flight ? data.ResolveMotions().hover : idle;
+    const auto motions = data.ResolveMotions();
+    const int idle = motions.idle;
+    const int walk = data.role == CharacterRole::Player ? motions.run : motions.wander;
+    const int glide = data.flight ? motions.glide : walk;
+    const int hover = data.flight ? motions.hover : idle;
     return {"ToyKit.AdjustDistance", "対象との距離を stopDistance まで調整する (speed 指定可)",
         [walk, idle, glide, hover, flight = data.flight](Character& actor, const ActionRequest& r)
         {

@@ -1017,7 +1017,7 @@
 {"Smoke", "煙"},
 {"Smooth", "ならす"},
 {"SnowField", "雪原"},
-{"Some clips have no match. Common settings and added keys were set to 0, and Player settings to Default. Check the Animation tab.", "対応するクリップがないため、共通設定と追加キーを 0 に、プレイヤー専用設定を既定値に戻しました。「アニメーション」タブで確認してください。"},
+{"Unmatched clips were set to 0. Check the Animation tab.", "対応するクリップがないため、仮に 0 番を割り当てました。「アニメーション」タブで確認してください。"},
 {"Some shots expire before release.", "一部の弾は放つ前に消えます。"},
 {"Sound effects", "効果音"},
 {"Sound", "サウンド"},
@@ -1947,3 +1947,4 @@
 {"Cutscene references valid", "演出参照に問題はありません"},
 {"Go to shot", "ここへ移動"},
 {"Unassigned", "未割り当て"},
+{"Required motions only", "必須モーションのみ"},

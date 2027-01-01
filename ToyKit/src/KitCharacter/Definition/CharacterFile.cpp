@@ -49,27 +49,17 @@ bool ValidCustomMotionKey(const std::string& key)
 bool ValidMotions(const CharacterDesc& c, std::size_t clipCount)
 {
     const auto clips = ResolveMotionClips(c);
-    for (const auto& binding : MotionBindings)
+    try
     {
-        const auto value = c.motions.*binding.setting;
-        if ((value && *value < 0) || (c.RequiresMotion(binding.id) && !clips.contains(binding.key)))
-        {
-            return false;
-        }
+        detail::ValidateMotionAssignments(c, clips);
     }
-    for (const auto& [key, clip] : c.motions.custom)
+    catch (const std::invalid_argument&)
     {
-        if (!ValidCustomMotionKey(key))
-        {
-            return false;
-        }
+        return false;
     }
-    for (const auto& action : c.actions)
+    catch (const std::runtime_error&)
     {
-        if (!clips.contains(action.type == SkillType::Melee ? "attack" : action.motion))
-        {
-            return false;
-        }
+        return false;
     }
     return std::ranges::all_of(clips, [clipCount](const auto& entry)
     {
@@ -859,7 +849,7 @@ CharacterDesc Decode(const Json& data, bool prototype = false)
         {
             throw std::invalid_argument("Unknown motion: " + key);
         }
-        c.motions.*binding->setting = Number(value, 0, std::numeric_limits<int>::max());
+        c.motions.*binding->setting = Number(value, std::numeric_limits<int>::min(), std::numeric_limits<int>::max());
     }
     ReadSkills(data, c);
     detail::ValidateCharacterBody(c);
@@ -869,8 +859,7 @@ CharacterDesc Decode(const Json& data, bool prototype = false)
 
 Json EncodeCharacterDefaults(const CharacterDesc& desc)
 {
-    auto data = Encode(desc);
-    return data;
+    return Encode(desc);
 }
 
 CharacterDesc DecodeCharacterDefaults(const Json& data)

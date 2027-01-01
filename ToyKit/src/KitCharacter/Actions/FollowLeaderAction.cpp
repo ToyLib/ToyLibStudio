@@ -7,8 +7,9 @@ namespace toy::kit::runtime {
 
 ActionSpec MakeFollowLeaderAction(const CharacterDesc& data)
 {
-    const int walk = data.ResolveMotions().chase;
-    const int glide = data.flight ? data.ResolveMotions().glide : walk;
+    const auto motions = data.ResolveMotions();
+    const int walk = motions.chase;
+    const int glide = data.flight ? motions.glide : walk;
     return {"ToyKit.FollowLeader", "リーダーの停止距離まで走る",
         [walk, glide, flight = data.flight, stop = character::CompanionDesc{}.stopDistance](Character& body, const ActionRequest& r) {
             if (!ValidActionTarget(r.leader) || r.dt <= 0)

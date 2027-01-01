@@ -81,8 +81,8 @@ void DeliveryRegistration()
     CHECK(character::ParseCharacter(character::CharacterJson(toby)) == toby);
     CHECK(toby.id == "Toby" && toby.name == "Toby");
     CHECK(toby.role == CharacterRole::Player && !toby.combat.has_value() && toby.player && !toby.player->lockOn.has_value() && !toby.ResolveLockOn());
-    CHECK(!toby.player->motions.idle && !toby.player->motions.run);
-    const auto clips = toby.ResolvePlayerMotions();
+    CHECK(toby.motions.idle == 17 && toby.motions.run == 11);
+    const auto clips = toby.ResolveMotions();
     CHECK(clips.idle == 17 && clips.run == 11 && clips.jump == 4 && clips.lockOnMove == 19);
     CHECK(clips.attack == 13 && clips.hitReact == 2 && clips.death == 0);
     const auto player = runtime::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(assets), toby).registry;

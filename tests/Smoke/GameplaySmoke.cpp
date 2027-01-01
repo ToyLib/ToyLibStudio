@@ -92,7 +92,7 @@ void CheckSwordSwing(toy::Application& app, int hz, bool behind)
     {
         ++hits;
     });
-    const auto clips = data.ResolvePlayerMotions();
+    const auto clips = data.ResolveMotions();
     hero.PlayAnimation(clips.idle);
     const float dt = 1.f / hz;
     app.GetActorManager()->Update(dt, false);
@@ -180,7 +180,7 @@ void CheckPlayerCombat(toy::Application& app)
     field.Tick(.01f);
     CHECK(states.Current() == "Battle");
     // 移動中に会話が始まり、次の更新前にゲームが停止しても待機姿勢に戻る。
-    const auto motions = toy::kit::character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json").ResolvePlayerMotions();
+    const auto motions = toy::kit::character::ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json").ResolveMotions();
     auto* skin = field.mPlayer->GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>();
     CHECK(skin && skin->Animation());
     field.mPlayer->PlayAnimation(motions.run);
@@ -488,7 +488,7 @@ void CheckPlayerSkills(toy::Application& app)
     skill.effects.at(0).amount = 17;
     skill.cost = 20;
     skill.cooldown = 1;
-    skill.motion = 15;
+    skill.motion = "shoot";
     custom = character::ParseCharacter(character::CharacterJson(custom));
     rt::CharacterRuntime changed(&app, ResolveCharacter(rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), custom), custom), {}, nullptr);
     const auto resource = changed.Resource("MP").lock();
@@ -848,7 +848,7 @@ void CheckPlayerDesigner(toy::Application& app, bool draft)
     CHECK(test.Body().IsAttacking() && test.Body().IsTargetLocked());
     CHECK(test.Actions().Active().size() == 1 && test.Actions().Active().begin()->second.run.id == "ToyKit.Melee");
     const auto* motion = test.Body().MotionPlayer();
-    CHECK(motion && motion->CurrentClip() == momotaro.ResolvePlayerMotions().attack);
+    CHECK(motion && motion->CurrentClip() == momotaro.ResolveMotions().attack);
     CHECK(motion->GetFlags() == toy::AnimFlags::None);
     CHECK(!test.Body().IsAttackColliderActive());
     for (int frame = 0; frame < 120 && !test.Body().IsAttackColliderActive(); ++frame)
@@ -1043,7 +1043,7 @@ void CheckSceneCombatUpdates(toy::Application& app)
     {
         CHECK(fighter->actor);
         auto& body = fighter->actor->GetBody();
-        const auto& motions = fighter->data.motions;
+        const auto& motions = fighter->data.ResolveMotions();
         CHECK(body.IsActive() && body.PlayAttack(motions.attack, motions.idle, {0.f, 1.f}));
         CHECK(body.IsAttacking() && !body.IsMovable());
         fighter->ticks = 0;
@@ -1151,7 +1151,7 @@ void CheckFighters(toy::Application& app)
         Character target(&app, MakePlayerCreateInfo(player));
         target.SetPosition(Vector3::UnitX);
         FaceDirectionXZ(attacker, Vector3::UnitZ);
-        CHECK(attacker.PlayAttack(enemy.motions.attack, enemy.motions.idle, {0.f, 1.f, 0.f, 0.f},
+        CHECK(attacker.PlayAttack(enemy.ResolveMotions().attack, enemy.ResolveMotions().idle, {0.f, 1.f, 0.f, 0.f},
                                   toy::AnimFlags::None, target.GetBodyCollider()));
         app.GetActorManager()->Update(dt, false);
         CHECK(attacker.GetForward().x > 0.f && attacker.GetForward().x < .99f);
@@ -1436,7 +1436,7 @@ void CheckRuntimeNPC(toy::Application& app)
         rt::CharacterRegistry registry;
         registry.Standard(mapped);
         Character cat(&app, MakeNPCCreateInfo(mapped));
-        cat.PlayAnimation(mapped.motions.idle);
+        cat.PlayAnimation(mapped.ResolveMotions().idle);
         rt::ActionController controller;
         const std::string id = "ToyKit.PlayMotion";
         controller.actions.emplace(id, registry.actions.at(id));
@@ -2270,7 +2270,7 @@ void CheckCharacterLights(toy::Application& app)
         auto* point = actor->GetComponent<toy::PointLightComponent>();
         auto* spot = actor->GetComponent<toy::SpotLightComponent>();
         CHECK(skin && point && spot && point != spot);
-        skin->Animation()->Play(momotaro.ResolvePlayerMotions().idle);
+        skin->Animation()->Play(momotaro.ResolveMotions().idle);
         auto pose = [&] {
             Matrix4 joint;
             CHECK(skin->BoneWorld("hand_R", joint));
@@ -2296,7 +2296,7 @@ void CheckCharacterLights(toy::Application& app)
         toy::Actor preview(&app);
         auto* model = preview.CreateComponent<toy::SkeletalMeshComponent>();
         model->SetMesh(skin->GetMesh());
-        model->Animation()->Play(momotaro.ResolvePlayerMotions().idle);
+        model->Animation()->Play(momotaro.ResolveMotions().idle);
         model->Animation()->Update(.1f);
         character_designer::LightPanel panel;
         panel.Load(*model, entries);
