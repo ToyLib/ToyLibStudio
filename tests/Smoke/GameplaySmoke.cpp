@@ -73,6 +73,87 @@ struct TestProjectile : Projectile
     using Projectile::OnUpdate;
 };
 
+void CheckGuard(toy::Application& app)
+{
+    namespace rt = toy::kit::runtime;
+    using namespace toy::kit::character;
+    auto data = ReadCharacter("Game/OniTaiji/KitGear/Characters/Orc.json");
+    auto& shield = data.AddAction<GuardDesc>();
+    shield.id = "Test.Shield";
+    shield.startup = .1f;
+    rt::CharacterRegistry registry;
+    registry.Standard(data);
+    toy::Actor floor(&app);
+    auto* ground = floor.CreateComponent<toy::ColliderComponent>();
+    ground->SetFlags(toy::C_GROUND);
+    ground->GetBoundingVolume()->ComputeBoundingVolume(Vector3(-8, -1, -8), Vector3(8, 0, 8));
+    floor.ComputeWorldTransform();
+    Character body(&app, MakeEnemyCreateInfo(data, EnemyTargeting::Fixed));
+    Character target(&app, MakePlayerCreateInfo(ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json")));
+    target.SetPosition(Vector3(0, 0, 5));
+    rt::ActionController controller;
+    controller.actions = registry.actions;
+    rt::BehaviorContext ctx{body, target.GetTargetHandle(), controller};
+    ctx.owner = "Battle";
+    ctx.allowed = {"ToyKit.Guard", "Test.Shield", "ToyKit.Dodge", "ToyKit.MoveTo", "ToyKit.Melee"};
+    auto tick = [&](float dt)
+    {
+        controller.Update(body, dt);
+        app.GetActorManager()->Update(dt, false);
+        app.GetPhysWorld()->Step();
+    };
+    CHECK(!ctx.Request("ToyKit.Guard").handle);
+    for (int i = 0; i < 10; ++i)
+    {
+        tick(.02f);
+    }
+    CHECK(body.IsGrounded());
+    CHECK(!target.IsGuarding());
+    for (float duration : {0.f, .1f, NAN})
+    {
+        CHECK(!ctx.Request("Test.Shield", nullptr, {}, {}, {}, {}, {}, rt::GuardRequest{duration}).handle);
+    }
+    for (int hz : {20, 60})
+    {
+        const float dt = 1.f / hz;
+        auto script = rt::MakeLuaStateBehavior({}, "Guard", std::make_shared<const std::string>(R"lua(
+            return {onEnter=function(self,ctx)
+                local result, h = ctx:request("Test.Shield", {duration=0.5})
+                assert(result == "Started" and h)
+            end}
+        )lua"));
+        CHECK(script->PrepareEnter().empty());
+        script->Lifecycle(ctx, rt::Phase::Enter);
+        CHECK(script->Diagnostic().empty() && controller.Active().size() == 1);
+        const auto handle = controller.Active().begin()->first;
+        CHECK(body.IsGuarding() && !target.IsGuarding());
+        CHECK(!ctx.Request("ToyKit.Guard").handle);
+        CHECK(!ctx.Request("ToyKit.Melee").handle);
+        CHECK(!ctx.Request("ToyKit.Dodge", nullptr, {}, {}, {}, {}, rt::DodgeRequest{1, 0}).handle);
+        for (int i = 0; i < hz / 2; ++i)
+        {
+            CHECK(body.InspectGuard() && body.InspectGuard()->ready == (i >= hz / 10));
+            tick(dt);
+        }
+        CHECK(!body.IsGuarding() && ctx.Status(handle).reason == "expired");
+    }
+    for (const std::string args : {"{speed=1}", "{duration='1'}", "1"})
+    {
+        auto invalid = rt::MakeLuaStateBehavior({}, "InvalidGuard", std::make_shared<const std::string>(
+            "return {onEnter=function(self,ctx) ctx:request('Test.Shield'," + args + ") end}"));
+        CHECK(invalid->PrepareEnter().empty());
+        invalid->Lifecycle(ctx, rt::Phase::Enter);
+        CHECK(!invalid->Diagnostic().empty() && !body.IsGuarding());
+    }
+    const auto moving = ctx.Request("ToyKit.MoveTo", nullptr, {}, {}, {}, rt::MoveToRequest{2, 0});
+    CHECK(moving.handle);
+    const auto held = ctx.Request("ToyKit.Guard");
+    CHECK(ctx.Status(moving.handle).reason == "Preempted");
+    CHECK(held.handle && ctx.Cancel(held.handle) && !body.IsGuarding());
+    CHECK(ctx.Request("ToyKit.Dodge", nullptr, {}, {}, {}, {}, rt::DodgeRequest{1, 0}).handle);
+    controller.Damaged(body, true);
+}
+
 void CheckDodge(toy::Application& app)
 {
     namespace rt = toy::kit::runtime;
@@ -629,6 +710,121 @@ void DrawPreview(auto draw)
     CHECK(ImGui::GetDrawData()->TotalVtxCount > 0);
     ImGui::DestroyContext(ui);
     ImGui::SetCurrentContext(previous);
+}
+
+void CheckGuardPreview(toy::Application& app, bool lab)
+{
+    using namespace character_designer;
+    namespace rt = toy::kit::runtime;
+    const Project game{"Game/OniTaiji"};
+    auto hero = character::ReadCharacter(game.game / "KitGear/Characters/Momotaro.json");
+    hero.motions.custom["guard"] = 1;
+    auto& shield = hero.AddAction<GuardDesc>();
+    shield.id = "Test.Shield";
+    shield.reduction = 1.f;
+    shield.startup = 0.f;
+    const auto graph = rt::ReadDefinition(game.game / "KitGear/StateGraphs/Momotaro.json");
+    RuntimePreview test(app, game, hero, graph, hero, Vector3(0, 0, 4), lab ? "" : "Test.Shield", lab);
+    auto& body = test.Body();
+    const auto tick = [&]
+    {
+        test.Update(.025f);
+        app.GetActorManager()->Update(.025f, false);
+        app.GetPhysWorld()->Step();
+    };
+    for (int i = 0; i < 4; ++i)
+    {
+        app.GetActorManager()->Update(.025f, false);
+        app.GetPhysWorld()->Step();
+    }
+    CHECK(body.IsGrounded());
+    body.SetInt("defense", 2);
+    int guards{}, contacts{}, damageEvents{};
+    body.OnGuarded().Connect([&](const GuardedEvent& event)
+    {
+        ++guards;
+        CHECK(event.incoming == 20 && event.reduced == (lab ? 5 : 0));
+    });
+    body.OnAttackReceived().Connect([&](const auto&) { ++contacts; });
+    body.OnDamaged().Connect([&](const DamageEvent& event)
+    {
+        ++damageEvents;
+        CHECK(event.guarded == (damageEvents <= 2 || damageEvents == 6));
+    });
+    if (lab)
+    {
+        test.QueueSample("ToyKit.Guard");
+    }
+    tick();
+    CHECK(body.InspectGuard() && body.InspectGuard()->ready == !lab);
+    for (int i = 0; i < 5; ++i)
+    {
+        tick();
+    }
+    CHECK(body.InspectGuard() && body.InspectGuard()->ready);
+    CHECK(body.MotionPlayer()->CurrentClip() == 1);
+    const int hp = body.GetStatus()->hp;
+    const auto forward = body.InspectGuard()->forward;
+    const Vector3 side(forward.z, 0, -forward.x);
+    test.SimulateHit(forward);
+    test.SimulateHit(forward * .5f + side * std::sqrt(.75f));
+    CHECK(guards == 2 && contacts == 2 && damageEvents == (lab ? 2 : 0));
+    CHECK(body.GetStatus()->hp == hp - (lab ? 6 : 0));
+    tick();
+    CHECK(body.IsGuarding());
+    DrawPreview([&]
+    {
+        bool top = true;
+        test.Controls(top);
+    });
+    if (lab)
+    {
+        test.SimulateHit(forward * -1.f);
+        CHECK(guards == 2 && contacts == 3 && damageEvents == 3);
+    }
+    else
+    {
+        test.CancelSample(test.Actions().Active().begin()->first);
+    }
+    tick();
+    CHECK(!body.IsGuarding());
+    if (lab)
+    {
+        // 通常被弾後はノックバックが終わるまで再び構えられない。
+        const auto recover = [&]
+        {
+            for (int i = 0; i < 10; ++i)
+            {
+                tick();
+            }
+            CHECK(body.IsMovable());
+        };
+        recover();
+        test.QueueSample("ToyKit.Guard");
+        tick();
+        CHECK(body.IsGuarding());
+        test.SimulateHit(forward);
+        CHECK(guards == 2 && damageEvents == 4 && !body.IsGuarding());
+
+        const auto ready = [&]
+        {
+            recover();
+            test.QueueSample("ToyKit.Guard");
+            for (int i = 0; i < 6; ++i)
+            {
+                tick();
+            }
+            CHECK(body.InspectGuard() && body.InspectGuard()->ready);
+        };
+        ready();
+        body.ReceiveHit({{"damage", 1}});
+        CHECK(guards == 2 && damageEvents == 5 && !body.IsGuarding());
+        ready();
+        body.SetInt("hp", 1);
+        test.SimulateHit(body.InspectGuard()->forward);
+        CHECK(guards == 3 && damageEvents == 6 && body.IsDefeated() && !body.IsGuarding());
+        CHECK(test.Actions().History().back().reason == "Death");
+    }
 }
 
 void CheckDodgePreview(toy::Application& app, bool lab)
@@ -4359,6 +4555,12 @@ struct SmokeApp : toy::Application
         CheckDodge(*this);
         GetActorManager()->Finalize();
         CheckMoveTo(*this);
+        GetActorManager()->Finalize();
+        CheckGuard(*this);
+        GetActorManager()->Finalize();
+        CheckGuardPreview(*this, false);
+        GetActorManager()->Finalize();
+        CheckGuardPreview(*this, true);
         GetActorManager()->Finalize();
         CheckDodgePreview(*this, false);
         GetActorManager()->Finalize();
