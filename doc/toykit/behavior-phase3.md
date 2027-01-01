@@ -14,3 +14,13 @@ Caster は詠唱のみの CastOnly にも対応する。cast1 を必須とし、
 ## 移行と検証
 
 敵猿吉、仲間猿吉、術者の順に移行し、各専用 Lua と定義を削除する。Designer は型付きパラメータを編集する。全グラフの解決、保存・再読込、距離境界、攻撃順、待機、拒否と対象喪失時の挙動を検証する。
+
+## Designer での設定
+
+- MultiMelee の attack は必須。closeAttack 未設定時は近距離でも attack を使う。finisher は通常技の後だけ抽選し、追撃後は通常技に戻る。
+- StrafeAndAttack の strafeRange が 0 なら攻撃距離から回り込む。attackRange が 0 なら近接射程を使う。alternateSide を有効にすると、対象を見失った間も回り込みの残り時間を保持する。
+- Caster の cast1 にはキャラクターの Cast を必ず指定する。castPattern は 0 が詠唱のみ、1 が近接と交互、2 が一巡後に近接。交互では近接射程、一巡後では attackRange を使う。initialWaitSec は戦闘開始時だけ適用する。forceCastSec が 0 の場合は時間による詠唱への切り替えを無効にする。
+
+## 回帰テスト
+
+BehaviorProjectTests は4体の StateGraph の保存・再読込、両実装の解決、cast1 が未設定の場合のエラーを確認する。GameplaySmoke の CheckAttackPatterns は同じタイミングで技を終了させ、両実装で攻撃の種類と開始フレームが一致することを確認する。

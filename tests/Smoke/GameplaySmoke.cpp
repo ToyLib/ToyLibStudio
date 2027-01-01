@@ -1,3 +1,4 @@
+#include "ActionLifecycle.h"
 #include "KitCore/Audio.h"
 #include "KitUI/DetailListActor.h"
 #include "KitCharacter/Behavior/StateGraphJson.h"
@@ -1043,6 +1044,75 @@ void CheckCastLab(toy::Application& app)
     CHECK(test.Cast() && test.Cast()->emitted == 3 && test.Cast()->phase == rt::CastPhase::Recovery);
     test.Body().ReceiveHit({{"damage", 1}});
     CHECK(!test.Cast() && test.Actions().History().back().reason == "Damage");
+}
+
+void CheckAttackPatterns(toy::Application& app)
+{
+    namespace rt = toy::kit::runtime;
+    using namespace toy::kit::character;
+    const auto hero = ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json");
+    Character target(&app, MakePlayerCreateInfo(hero));
+    const auto check = [&](const std::string& id, float distance, const std::vector<std::string>& expected)
+    {
+        const auto data = ReadCharacter("Game/OniTaiji/KitGear/Characters/" + id + ".json");
+        const auto graph = rt::ReadDefinition("Game/OniTaiji/KitGear/StateGraphs/" + id + ".json");
+        const auto resolver = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), data);
+        const auto& registry = resolver.registry;
+        const auto battle = std::ranges::find_if(graph.states, [](const auto& row) { return row.id == "Battle"; });
+        CHECK(battle != graph.states.end());
+        auto row = *battle;
+        const auto slots = registry.behaviors.at(row.behavior).ResolveActions(row.actionBindings);
+        std::vector<int> frames;
+        for (const auto* language : {"Lua", "C++"})
+        {
+            Character body(&app, MakeCharacterCreateInfo(data));
+            target.SetPosition(body.GetPosition() + Vector3(0, 0, distance));
+            row.implementation = language;
+            auto behavior = ResolveBehavior(resolver, row, id);
+            CHECK(behavior->PrepareEnter().empty());
+            action_tests::Counters counts;
+            rt::ActionController controller;
+            rt::BehaviorContext ctx{body, target.GetTargetHandle(), controller, "Battle"};
+            ctx.actionSlots = slots.slots;
+            ctx.allowed = slots.ids;
+            ctx.parameters = registry.ResolveParameters(row);
+            ctx.traits["meleeReach"] = 3;
+            // 固定長の代役で技の演出から判断の順番と時刻を切り離す。
+            for (const auto& action : slots.ids)
+            {
+                controller.actions.emplace(action, action_tests::Spell(counts, action));
+                controller.actions.at(action).argument = registry.actions.at(action).argument;
+            }
+            std::vector<std::string> attacks;
+            std::vector<int> times;
+            int frame{};
+            ctx.onResult = [&](const auto& action, auto result, auto)
+            {
+                CHECK(result == rt::ActionResult::Started);
+                if (action == "ToyKit.Melee" || action.starts_with("OniTaiji."))
+                {
+                    attacks.push_back(action);
+                    times.push_back(frame);
+                }
+            };
+            behavior->Lifecycle(ctx, rt::Phase::Enter);
+            for (; frame < 1200 && attacks.size() < expected.size(); ++frame)
+            {
+                behavior->Tick(ctx, 1.f / 60);
+                CHECK(behavior->Diagnostic().empty());
+                controller.Leave(body, "Battle", false, "Exit");
+            }
+            CHECK(attacks == expected);
+            CHECK(frames.empty() || times == frames);
+            frames = times;
+        }
+    };
+    check("Sarukichi", 1.8f, {"OniTaiji.SpinSweep", "OniTaiji.Overhead", "OniTaiji.SpinSweep"});
+    check("SarukichiCompanion", 1.5f, {"OniTaiji.SpinSweep", "OniTaiji.TripleThrust", "OniTaiji.SpinSweep"});
+    check("MagakageBoss", 8, {"OniTaiji.BlackFireball", "OniTaiji.ShadowDrain", "OniTaiji.ShadowEcho",
+        "OniTaiji.ShadowCurse", "OniTaiji.BlackFireball"});
+    check("CalamityAwakened", 4, {"OniTaiji.WingVolley", "OniTaiji.CoreBeam", "ToyKit.Melee", "OniTaiji.WingVolley"});
+    check("CalamityAwakened", 8, {"OniTaiji.WingVolley", "OniTaiji.CoreBeam", "OniTaiji.WingVolley"});
 }
 
 void CheckLeapWarnings(toy::Application& app)
@@ -5230,6 +5300,7 @@ struct SmokeApp : toy::Application
             CheckBossMelee(*this, "OniTaiji.FuryCombo", 6, hz);
             GetActorManager()->Finalize();
         }
+        CheckAttackPatterns(*this);
         CheckLeapWarnings(*this);
         GetActorManager()->Finalize();
         CheckRoarPreview(*this, false);

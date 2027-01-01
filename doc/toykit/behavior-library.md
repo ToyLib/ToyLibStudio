@@ -67,9 +67,9 @@ Reaction は指定した対象との水平距離で判断する。視界セン�
 
 **挨拶を会話に接続する**　`Friendly` を使う State から会話用の State へ、条件 `Character.Greeted` の遷移を追加する。遷移を設定しない場合は挨拶後も相手を注視する。State に再入場すると挨拶済みの記録はリセットされる。
 
-### Combat — 近接戦闘
+### Combat — 近接戦闘と詠唱
 
-**Enemy または Companion** の戦闘用 State で使う。標的、攻撃モーション、攻撃判定を設定する。索敵、戦闘の終了、死亡、帰還先は StateGraph で決める。各スクリプトは `ctx:trait("meleeReach")` で現在の攻撃可能距離を調べ、`Melee` の開始時に得たハンドルで同じ一撃の終了を待つ。攻撃中以外に対象を失うと待機する。
+**Enemy または Companion** の戦闘用 State で使う。標的、攻撃モーション、攻撃判定を設定する。索敵、戦闘の終了、死亡、帰還先は StateGraph で決める。技の選択条件や移行例は [複数技の戦闘判断](behavior-phase3.md) を参照。
 
 | 名前 | 既定の動き | 必要な Action | タグ |
 |---|---|---|---|
@@ -79,7 +79,9 @@ Reaction は指定した対象との水平距離で判断する。視界セン�
 | [RushAndMelee](../../ToyKit/Assets/Behaviors/RushAndMelee.lua) · [設定](../../ToyKit/Assets/Behaviors/RushAndMelee.json) | 突進設定が必要。`combo` が 1 なら突進後に通常は二連撃、低 HP 時は三連撃。0 なら突進できるときに迎撃し、それ以外は近接攻撃と追跡を選ぶ。 | `Chase`, `Melee`, `Observe`, `Rush`, `Strafe` | Melee, Rush, Chase, Health |
 | [RangedAndMelee](../../ToyKit/Assets/Behaviors/RangedAndMelee.lua) · [設定](../../ToyKit/Assets/Behaviors/RangedAndMelee.json) | 投射物攻撃が必要。`shotNear` から `shotFar` までが射撃範囲。`keepRange` が 1 なら後退と距離調整で射程を保ち、0 なら近接後に短く離脱する。 | `Chase`, `Melee`, `Observe`, `Retreat`, `Strafe`, `AdjustDistance`, `ProjectileAttack`, `BeginAim`, `EndAim`, `Aim`, `SeekShotPath`, `WaitForShot` | Melee, Projectile, Flight, Chase |
 | [AdaptiveMelee](../../ToyKit/Assets/Behaviors/AdaptiveMelee.lua) · [設定](../../ToyKit/Assets/Behaviors/AdaptiveMelee.json) | 追跡開始から攻撃間隔を計り、間合いで攻撃する。攻撃完了後は HP に応じた確率で後退・観察し、それ以外は左右に回り込む。観察後にも回り込みを抽選する。 | `Chase`, `Melee`, `Retreat`, `Observe`, `Strafe` | Melee, Chase, Circle, Health, Random |
-| [StrafeAndAttack](../../ToyKit/Assets/Behaviors/StrafeAndAttack.lua) · [設定](../../ToyKit/Assets/Behaviors/StrafeAndAttack.json) | 間合いに入ると左右どちらかに 0.8 秒回り込んで攻撃する。相手が離れたら追い直す。 | `Idle`, `Chase`, `Strafe`, `Melee` | Melee, Chase, Circle, Random |
+| [MultiMelee](../../ToyKit/Assets/Behaviors/MultiMelee.lua) · [設定](../../ToyKit/Assets/Behaviors/MultiMelee.json) | 至近距離では closeAttack を優先。通常技の次に finisher を確率で挟む。 | `Chase`, `Observe`, `Melee` | Melee, Chase, Random |
+| [Caster](../../ToyKit/Assets/Behaviors/Caster.lua) · [設定](../../ToyKit/Assets/Behaviors/Caster.json) | cast1 は必須。最大4術を順に使う。melee を割り当てると交互・一巡後の近接も選択できる。 | `Chase`, `Observe`, `Cast`、任意で `Strafe`, `Melee` | Cast, Melee, Chase |
+| [StrafeAndAttack](../../ToyKit/Assets/Behaviors/StrafeAndAttack.lua) · [設定](../../ToyKit/Assets/Behaviors/StrafeAndAttack.json) | 間合いに入ると左右どちらかに 0.8 秒回り込んで攻撃する。左右交互、拒否時反転、至近距離技を設定できる。 | `Idle`, `Chase`, `Observe`, `Strafe`, `Melee` | Melee, Chase, Circle, Random |
 | [Coward](../../ToyKit/Assets/Behaviors/Coward.lua) · [設定](../../ToyKit/Assets/Behaviors/Coward.json) | 通常は攻撃後に 1 秒待つ。HP が 40% 以下なら攻撃せず、8 m まで逃げて観察する。 | `Idle`, `Flee`, `Observe`, `Chase`, `Melee` | Melee, Chase, Health, Escape |
 | [Berserker](../../ToyKit/Assets/Behaviors/Berserker.lua) · [設定](../../ToyKit/Assets/Behaviors/Berserker.json) | HP が 40% 以下になると攻撃後の待ち時間を通常の 1 秒から 0.25 秒に短縮する。 | `Idle`, `Chase`, `Observe`, `Melee` | Melee, Chase, Health |
 

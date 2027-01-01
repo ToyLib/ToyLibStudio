@@ -36,7 +36,7 @@
 ## 4. Orbit
 
 - Strafe の横移動を共有し、方向、持続時間、半径、障害物時の反転または停止を定義する。半径補正を省略できるようにし、左右とも塞がれた場合の反転ループを防ぐ。
-- [仲間の猿吉](../../Game/OniTaiji/KitGear/Scripts/Behaviors/SarukichiCompanion_Battle.lua) は距離4超で追跡に戻り、拒否時は左右反転する。[禍影](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Magakage_Battle.lua) は詠唱開始時刻と連動する。移行前後で方向、壁際、追跡再開、次の攻撃フレームを比較する。
+- [仲間の猿吉](../../Game/OniTaiji/KitGear/StateGraphs/SarukichiCompanion.json) は距離4超で追跡に戻り、拒否時は左右反転する。[禍影](../../Game/OniTaiji/KitGear/StateGraphs/MagakageBoss.json) は詠唱開始時刻と連動する。移行前後で方向、壁際、追跡再開、次の攻撃フレームを比較する。
 - まず猿吉で検証し、同等なら専用の壁判定を共通処理に移す。禍影は別に検証する。継続中も距離判断とクールダウンが進むようにする。
 
 ## 5. Interact
