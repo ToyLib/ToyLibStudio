@@ -38,6 +38,7 @@ public:
     void StopKnockback() { mKnockbackRemaining = 0.0f; }
 
     Vector3 ApproachOffset() const { return mApproachOffset; }
+    std::uint64_t AttackId() const { return IsAttacking() ? mAttackId : 0; }
     bool IsAttacking() const { return mAttackClip >= 0; }
     void BeginAttack(Character& body, int clip, AttackTiming timing, const toy::ColliderComponent* target);
     void CancelAttack(Character& body);
@@ -51,6 +52,7 @@ private:
     float mKnockbackDuration{};
     float mKnockbackRemaining{};
 
+    std::uint64_t mAttackId{};
     int mAttackClip{-1};
     AttackTiming mAttackTiming{};
     Vector3 mAttackOrigin{};

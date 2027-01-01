@@ -381,6 +381,31 @@ class LuaStateBehavior final : public Behavior
         lua_pushnumber(L, Get(L).context->Elapsed());
         return 1;
     }
+    static int TargetId(lua_State* L)
+    {
+        lua_pushinteger(L, Get(L).context->TargetId());
+        return 1;
+    }
+    static int TargetAttackId(lua_State* L)
+    {
+        lua_pushinteger(L, Get(L).context->TargetAttackId());
+        return 1;
+    }
+    static int TargetAttacking(lua_State* L)
+    {
+        lua_pushboolean(L, Get(L).context->TargetAttacking());
+        return 1;
+    }
+    static int TargetAttackActive(lua_State* L)
+    {
+        lua_pushboolean(L, Get(L).context->TargetAttackActive());
+        return 1;
+    }
+    static int TargetFacingMe(lua_State* L)
+    {
+        lua_pushboolean(L, Get(L).context->TargetFacingMe());
+        return 1;
+    }
     static int Distance(lua_State* L)
     {
         return PushNumber(L, Get(L).context->Distance());
@@ -495,6 +520,16 @@ class LuaStateBehavior final : public Behavior
         {{"trait", "key", R"(---@param key string
 ---@return number? # healthRatio is nil without HP
 )"}, detail::LuaCallback<Trait>},
+        {{"targetId", "", R"(---@return integer
+)"}, detail::LuaCallback<TargetId>},
+        {{"targetAttackId", "", R"(---@return integer
+)"}, detail::LuaCallback<TargetAttackId>},
+        {{"targetAttacking", "", R"(---@return boolean
+)"}, detail::LuaCallback<TargetAttacking>},
+        {{"targetAttackActive", "", R"(---@return boolean
+)"}, detail::LuaCallback<TargetAttackActive>},
+        {{"targetFacingMe", "", R"(---@return boolean
+)"}, detail::LuaCallback<TargetFacingMe>},
         {{"distance", "", R"(---@return number? distanceXZ
 )"}, detail::LuaCallback<Distance>},
         {{"targetHomeDistance", "", R"(---@return number? targetDistanceFromHomeXZ

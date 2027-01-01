@@ -232,6 +232,11 @@ void CheckGuard(toy::Application& app)
     rt::ActionController controller;
     controller.actions = registry.actions;
     rt::BehaviorContext ctx{body, target.GetTargetHandle(), controller};
+    CHECK(ctx.TargetId() == target.GetTargetHandle().InstanceId());
+    CHECK(!ctx.TargetAttacking() && !ctx.TargetAttackActive());
+    ctx.target = {};
+    CHECK(!ctx.TargetId() && !ctx.TargetFacingMe() && !ctx.TargetAttackId());
+    ctx.target = target.GetTargetHandle();
     ctx.owner = "Battle";
     ctx.allowed = {"ToyKit.Guard", "Test.Shield", "ToyKit.Dodge", "ToyKit.MoveTo", "ToyKit.Melee"};
     auto tick = [&](float dt)

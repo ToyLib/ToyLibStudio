@@ -52,6 +52,7 @@ Vector3 CharacterCombat::AdvanceKnockback(float deltaTime)
 void CharacterCombat::BeginAttack(Character& body, int clip, AttackTiming timing,
                                   const toy::ColliderComponent* collider)
 {
+    ++mAttackId;
     mAttackClip = clip;
     mAttackTiming = timing;
     mAttackActiveEmitted = false;

@@ -349,6 +349,11 @@ struct BehaviorContext
     void SetInt(const std::string& key, int value) { body.SetInt(key, value); }
 
     // 距離は XZ 平面上で測る。対象が不在・非アクティブ・撃破済みなら値を返さない。
+    std::uint64_t TargetId() const { return HasTarget() ? target.InstanceId() : 0; }
+    std::uint64_t TargetAttackId() const;
+    bool TargetAttacking() const { return TargetAttackId() != 0; }
+    bool TargetAttackActive() const;
+    bool TargetFacingMe() const;
     bool HasTarget() const;
     bool CanSee() const;
     std::optional<float> Distance() const;

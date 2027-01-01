@@ -15,6 +15,30 @@ bool BehaviorContext::HasTarget() const
     return ActiveTarget(target) != nullptr;
 }
 
+std::uint64_t BehaviorContext::TargetAttackId() const
+{
+    const auto* other = dynamic_cast<const Character*>(ActiveTarget(target));
+    return other ? other->AttackId() : 0;
+}
+
+bool BehaviorContext::TargetAttackActive() const
+{
+    const auto* other = dynamic_cast<const Character*>(ActiveTarget(target));
+    return other && other->IsAttackColliderActive();
+}
+
+bool BehaviorContext::TargetFacingMe() const
+{
+    const auto* other = dynamic_cast<const Character*>(ActiveTarget(target));
+    if (!other)
+    {
+        return false;
+    }
+    auto direction = body.GetPosition() - other->GetPosition();
+    direction.y = 0;
+    return Vector3::Dot(other->GetForward(), direction) > 0;
+}
+
 bool BehaviorContext::CanSee() const
 {
     const auto* other = ActiveTarget(target);
