@@ -150,6 +150,10 @@ void CharacterRegistry::RegisterBindings(const CharacterDesc& data)
             RegisterProjectileAttack(*this, *shot);
             RegisterAimActions(*this, *shot);
         }
+        else if (const auto* leap = std::get_if<LeapAttackDesc>(&binding))
+        {
+            RegisterAction(MakeLeapAttack(data, *leap, onLeapWarning));
+        }
         else if (const auto* melee = std::get_if<WindowMeleeDesc>(&binding))
         {
             RegisterAction(MakeWindowMeleeAction(data, *melee));

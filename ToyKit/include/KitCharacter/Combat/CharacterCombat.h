@@ -37,6 +37,7 @@ public:
     Vector3 AdvanceKnockback(float dt);
     void StopKnockback() { mKnockbackRemaining = 0.0f; }
 
+    Vector3 ApproachOffset() const { return mApproachOffset; }
     bool IsAttacking() const { return mAttackClip >= 0; }
     void BeginAttack(Character& body, int clip, AttackTiming timing, const toy::ColliderComponent* target);
     void CancelAttack(Character& body);

@@ -47,6 +47,13 @@ protected:
     TargetHandle mTarget;
 };
 
+struct LeapProgress
+{
+    Vector3 origin{}, destination{};
+};
+
+std::optional<LeapProgress> InspectLeap(const ActionInstance& instance);
+ActionSpec MakeLeapAttack(const CharacterDesc& data, const LeapAttackDesc& leap, CharacterRegistry::LeapWarning warning);
 ActionSpec MakeWindowMeleeAction(const CharacterDesc& data, const WindowMeleeDesc& melee);
 
 // 発光の残り時間は攻撃終了後も PlayerSkills が管理する。

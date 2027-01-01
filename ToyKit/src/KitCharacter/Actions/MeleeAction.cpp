@@ -55,7 +55,45 @@ ActionSpec MakeMeleeAction(const CharacterDesc& data, PlayerMeleeOptions options
     return melee;
 }
 
-ActionSpec MakeWindowMeleeAction(const CharacterDesc& data, const WindowMeleeDesc& melee)
+namespace {
+
+class LeapAttack final : public TargetedAttack
+{
+public:
+    LeapAttack(AttackSpec attack, std::string id, CharacterRegistry::LeapWarning warning)
+        : TargetedAttack(attack), mId(std::move(id)), mWarning(std::move(warning)) {}
+
+    bool TryStart(Character& body, const ActionRequest& request) override
+    {
+        if (!TargetedAttack::TryStart(body, request))
+        {
+            return false;
+        }
+        // 壁で短縮される前の予定位置を保持する。対象の移動では更新しない。
+        mProgress.origin = body.GetPosition();
+        mProgress.destination = mProgress.origin + body.AttackApproachOffset();
+        return true;
+    }
+
+    LeapProgress Progress() const { return mProgress; }
+
+private:
+    void OnTargetChanged(bool active) override
+    {
+        if (mWarning && mNotified != active)
+        {
+            mNotified = active;
+            mWarning(mId, mTarget, active);
+        }
+    }
+
+    std::string mId;
+    CharacterRegistry::LeapWarning mWarning;
+    LeapProgress mProgress;
+    bool mNotified{};
+};
+
+AttackSpec WindowAttack(const CharacterDesc& data, const WindowMeleeDesc& melee)
 {
     const auto clips = character::ResolveMotionClips(data);
     if (!data.combat || !clips.contains(melee.motion))
@@ -80,17 +118,51 @@ ActionSpec MakeWindowMeleeAction(const CharacterDesc& data, const WindowMeleeDes
         timing.maxApproach = step->maxDistance;
         timing.returnRatio = step->returnRatio;
     }
-    const AttackSpec attack{clip, data.ResolveMotions().idle, timing, false, AnimFlags::None, true, false};
-    ActionSpec spec{melee.id, melee.description.empty() ? "近接攻撃 (" + melee.motion + ")" : melee.description, {}};
-    spec.preset = "Melee";
+    return {clip, data.ResolveMotions().idle, timing, false, AnimFlags::None, true, false};
+}
+
+ActionSpec WindowSpec(const WindowMeleeDesc& melee, std::optional<float> range)
+{
+    const std::string label = range ? "跳び込み攻撃" : "近接攻撃";
+    ActionSpec spec{melee.id, melee.description.empty() ? label + " (" + melee.motion + ")" : melee.description, {}};
+    spec.preset = range ? "LeapAttack" : "Melee";
     spec.source = ActionSource::Character;
     spec.policy = {{"Movement", "UpperBody"}, 1, false, false, true};
-    spec.canStart = [](const Character& body, const ActionRequest& request)
+    spec.canStart = [range](const Character& body, const ActionRequest& request)
     {
         return request.target && request.target->IsActive() && !request.target->IsDefeated() &&
                request.target->GetBodyCollider() &&
-               GetDistanceXZ(body, request.target->GetPosition()) <= request.State().combat.attackRange;
+               GetDistanceXZ(body, request.target->GetPosition()) <= (range ? *range : request.State().combat.attackRange);
     };
+    return spec;
+}
+} // namespace
+
+std::optional<LeapProgress> InspectLeap(const ActionInstance& instance)
+{
+    if (const auto* leap = dynamic_cast<const LeapAttack*>(&instance))
+    {
+        return leap->Progress();
+    }
+    return {};
+}
+
+ActionSpec MakeLeapAttack(const CharacterDesc& data, const LeapAttackDesc& leap, CharacterRegistry::LeapWarning warning)
+{
+    const WindowMeleeDesc melee{leap.id, leap.motion, leap.description, leap.approach};
+    const auto attack = WindowAttack(data, melee);
+    auto spec = WindowSpec(melee, leap.startRange);
+    spec.create = [attack, id = leap.id, warning = std::move(warning)]
+    {
+        return std::make_unique<LeapAttack>(attack, id, warning);
+    };
+    return spec;
+}
+
+ActionSpec MakeWindowMeleeAction(const CharacterDesc& data, const WindowMeleeDesc& melee)
+{
+    const auto attack = WindowAttack(data, melee);
+    auto spec = WindowSpec(melee, {});
     spec.create = [attack]
     {
         return std::make_unique<TargetedAttack>(attack);

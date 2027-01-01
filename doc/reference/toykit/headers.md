@@ -60,7 +60,7 @@
 | [`KitCharacter/Actions/FireProjectileAction.h`](../../../ToyKit/include/KitCharacter/Actions/FireProjectileAction.h) | `FireProjectileAction` | 個別 |
 | [`KitCharacter/Actions/GuardAction.h`](../../../ToyKit/include/KitCharacter/Actions/GuardAction.h) | `GuardProgress` | 個別 |
 | [`KitCharacter/Actions/HealAction.h`](../../../ToyKit/include/KitCharacter/Actions/HealAction.h) | `HealAction` | 個別 |
-| [`KitCharacter/Actions/MeleeAction.h`](../../../ToyKit/include/KitCharacter/Actions/MeleeAction.h) | `TargetedAttack` | 個別 |
+| [`KitCharacter/Actions/MeleeAction.h`](../../../ToyKit/include/KitCharacter/Actions/MeleeAction.h) | `TargetedAttack`, `LeapProgress` | 個別 |
 | [`KitCharacter/Asset/CharacterAsset.h`](../../../ToyKit/include/KitCharacter/Asset/CharacterAsset.h) | `PreparedBehavior`, `PreparedBehaviors`, `CharacterTemplate`, `CharacterAsset` | 直接 |
 | [`KitCharacter/Asset/CharacterResolver.h`](../../../ToyKit/include/KitCharacter/Asset/CharacterResolver.h) | `CharacterDefinitions`, `ResolvedBehaviorScript`, `CharacterResolver` | 個別 |
 | [`KitCharacter/Behavior/BehaviorContextAPI.h`](../../../ToyKit/include/KitCharacter/Behavior/BehaviorContextAPI.h) | `BehaviorContextMethod` | 個別 |

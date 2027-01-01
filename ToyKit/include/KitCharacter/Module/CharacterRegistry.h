@@ -53,6 +53,8 @@ struct CharacterRegistry
     };
     std::function<void(const std::string&, ActionResult, const char*)> onResult{};
     std::map<std::string, ActionHandler> services;
+    using LeapWarning = std::function<void(const std::string&, TargetHandle, bool)>;
+    LeapWarning onLeapWarning{};
     std::map<std::string, CastEffect> castEffects;
     SkillProjectiles castProjectiles;
     void RegisterAction(ActionSpec spec);

@@ -137,6 +137,7 @@ public:
     bool PlayAttack(int clipIndex, int returnClipIndex, AttackTiming timing,
                     toy::AnimFlags flags = toy::AnimFlags::None,
                     const toy::ColliderComponent* target = nullptr);
+    Vector3 AttackApproachOffset() const { return IsAttacking() ? mCombat.ApproachOffset() : Vector3::Zero; }
     bool IsAttacking() const { return mCombat.IsAttacking(); }
     void CancelAttack();
     void SetAttackColliderActive(bool active, std::optional<toy::Knockback> knockback = {});
