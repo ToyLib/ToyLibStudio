@@ -565,6 +565,26 @@ struct SkillPanel
                 {
                     ImGui::TextDisabled("%s", Tr("Hit windows"));
                     SelectMotion(melee->motion, choices);
+                    ImGui::InputText(Label("Description"), &melee->description);
+                    bool stepping = melee->approach.has_value();
+                    if (ImGui::Checkbox(Label("Melee approach"), &stepping))
+                    {
+                        if (stepping)
+                        {
+                            melee->approach.emplace();
+                        }
+                        else
+                        {
+                            melee->approach.reset();
+                        }
+                    }
+                    if (auto& step = melee->approach)
+                    {
+                        ImGui::DragFloat(Label("Melee stop distance (m)"), &step->stopDistance, .05f, 0.f, FLT_MAX, "%.2f", clamp);
+                        ImGui::DragFloat(Label("Max approach (m)"), &step->maxDistance, .05f, .01f, FLT_MAX, "%.2f", clamp);
+                        ImGui::SliderFloat(Label("Return ratio"), &step->returnRatio, 0.f, 1.f, "%.2f", clamp);
+                        ImGui::TextWrapped("%s", Tr("Attack start range is set by the state."));
+                    }
                 }
                 ImGui::BeginDisabled(!valid || bindingId.empty() || std::holds_alternative<ProjectileAttackDesc>(*row));
                 if (ImGui::Button(Label("Duplicate")))
