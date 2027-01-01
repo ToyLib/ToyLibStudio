@@ -1,10 +1,26 @@
 # キャラクターのトゥーン・輪郭線を Scene / Environment で管理する
 
-## P0 調査と基本設計
+## 利用方法
+
+シーンの `EnvironmentDesc::characterRendering.defaults` で共通の `toon`、`outlineFactor`、`outlineColor` を設定する。既定値はオフ、倍率 1、RGB 各 0.2。[StarRelay](../../Game/StarRelay/Scenes/RunScene.cpp) では Toby にだけトゥーンと 1% の輪郭を指定する。
+
+```cpp
+auto env = Defaults().environment;
+auto& toby = env.characterRendering.overrides["Toby"];
+toby.toon = true;
+toby.outlineFactor = 1.01f;
+SetEnvironment(std::move(env));
+```
+
+`Resolve(id)` はキャラクター定義 ID ごとに未指定項目を共通値で補う。シーンの管理下では生成時と環境適用時に自動で反映する。単体プレビューなど管理外で生成した場合は `env.characterRendering.Apply(body)` を使う。[Designer の操作](designers/character.md) も参照。
+
+演出値が直前の基本値と同じ場合、値の比較だけでは区別できない。演出中に環境を変更する場合は、作品側で必要な演出値を再設定し、終了時に最新の基本値を適用する。
+
+## P0 調査と基本設計（移行前の記録）
 
 基準は main の `85579fa92`。この文書は実装前の計画で、追加する型名と JSON は案。キャラクターの基本的な画風をシーンの環境から決定し、同じキャラクターを別の画風のシーンで使えるようにする。既存作品は移行前と同じ描画と進行を維持する。未使用の常時テキストは撤去する。
 
-### 現在の経路
+### 移行前の経路
 
 - [CharacterDesc](../../ToyKit/include/KitCharacter/Definition/CharacterDesc.h) の appearance.toon と appearance.contour を [CharacterFactory](../../ToyKit/src/KitCharacter/CharacterFactory.cpp) が CharacterCreateInfo に転記する。[Character::SetupMesh](../../ToyKit/src/KitCharacter/Character.cpp) で toonRender、contourFactor、contourColor を適用する。色は生成情報にのみあり、既定値は RGB 各 0.2。
 - [Character Designer](../../ToyKitGear/Apps/CharacterDesigner/AppearancePanel.h) が Toon と幅を編集し、[単体表示](../../ToyKitGear/Apps/CharacterDesigner/CharacterDesigner.cpp) でもモデルに直接設定する。幅の百分率は (倍率 − 1) × 100。
@@ -89,3 +105,11 @@ P3 では EnvironmentTests を含む 4 件で省略値、明示的なオフ、�
 環境適用時に SceneCharacters が直前の設定と比較する。追加の個体リストを保持せず、プレイヤー、NPC、同行者と SpawnGroup の所有個体を列挙する。生成時は新しい環境の値を適用する。更新時は項目ごとに直前の環境値と異なるメッシュ値を演出として維持する。既存作品では演出中に基本の輪郭値を変更する経路はない。演出の開始と終了を追跡する管理器は追加していない。別の基本値へ切り替えた後に演出を解除する作品では、その時点の環境値を再適用する。
 
 41 件の移行元から旧 2 項目を除いた JSON は移行後と一致した。OniTaiji の 17 環境と FieldSmoke、StarRelayGear、生成テンプレート、Designer フィクスチャの合計 567 通りで Toon と倍率を照合。P5 の関連 CTest 8 件と GL・Vulkan 各 6 種のスモークが成功した。
+
+### P6 最終回帰
+
+- Ninja Debug で関連ターゲットをビルド。CTest は 51 件成功、失敗なし。CoolClock、Fermat、FirstLight、Ouroboros、SpiralGalaxy、StarRelayRaw の APIIndex 6 件はスキップ。
+- OpenGL と Vulkan で各 13 件成功。Gameplay、DesignerPreview、OniTaijiEvent（通常、boss、dawn、mercy）、StarRelay（通常、timeout、Gear、App、Raw）、Starter、ActionRPG を実行した。
+- OniTaiji の同行者とボスの Toon、解放演出の輪郭倍率 1.035 と金色、StarRelay の環境変更と復元時の Master と Toby の設定、ActionRPG の敵の既定値を回帰テストに追加した。
+- main との差分と製品コードを確認。旧 appearance キーは読込時に拒否し、常時テキストの設定と生成経路は撤去した。汎用メッシュと静的オブジェクトの描画設定は対象外。
+- 比較対象は移行データ、実行時のメッシュ値、ゲーム進行。画面のピクセル比較と Designer の手動操作は未実施。

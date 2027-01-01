@@ -58,6 +58,7 @@ struct ActionRPGSmoke final : toy::Application
         for (const auto& member : scene->Wave().Members())
         {
             auto* enemy = member.Resolve();
+            tests::CheckCharacterRendering(*enemy, false, 1.f);
             scene->Player()->SetPosition(enemy->GetPosition());
             for (int i = 0; i < 3 && member.Resolve() && !member.Resolve()->IsDefeated(); ++i)
             {

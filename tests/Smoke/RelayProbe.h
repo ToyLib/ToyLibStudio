@@ -135,6 +135,17 @@ struct RelayProbe
             auto* master = target->prefab.Resolve();
             CHECK(master->IsActive());
             tests::CheckCharacterRendering(*master, false, 1.f);
+            auto& runtime = scene.GetEnvironment()->Runtime();
+            auto& rendering = runtime.Settings().characterRendering;
+            const auto original = rendering;
+            rendering.defaults.toon = true;
+            rendering.defaults.outlineFactor = 1.05f;
+            runtime.Apply(false);
+            tests::CheckCharacterRendering(*master, true, 1.05f);
+            tests::CheckCharacterRendering(*scene.hero, true, 1.01f);
+            rendering = original;
+            runtime.Apply(false);
+            tests::CheckCharacterRendering(*master, false, 1.f);
             scene.hero->SetPosition(master->GetPosition());
             scene.Tick(.016f);
             CHECK(scene.CurrentInteraction());

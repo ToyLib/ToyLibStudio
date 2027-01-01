@@ -639,6 +639,8 @@ int main(int argc, char** argv)
             step();
         }
         CHECK(skin->GetOpacity() > 0.f && skin->GetOpacity() < 1.f && mark->IsVisible());
+        CHECK(skin->GetToon() && skin->GetContourFactor() == 1.035f);
+        CHECK(skin->GetContourColor() == Vector3(1.f, .72f, .35f));
         for (float time = 0.f; time < 5.f; time += stepTime)
         {
             step();
@@ -1471,6 +1473,8 @@ int main(int argc, char** argv)
             CHECK(enemies().size() == 1 && island->Phases().Current() == phase);
             auto* boss = dynamic_cast<Character*>(enemies().front().Resolve());
             CHECK(boss && boss->DefinitionId() == id);
+            const auto* bossMesh = boss->GetActorHandle().Resolve()->template GetComponent<toy::SkeletalMeshComponent>();
+            CHECK(bossMesh && bossMesh->GetToon());
             const int maximum = boss->GetStatus()->maxHp;
             const int limit = battles.at(id).TransitionHP(maximum);
             if (edge)
@@ -1938,7 +1942,7 @@ int main(int argc, char** argv)
             if (name.ends_with("Companion"))
             {
                 const auto* mesh = body->GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>();
-                CHECK(mesh && mesh->GetLocalScale() * body->GetScale() == .5f);
+                CHECK(mesh && mesh->GetToon() && mesh->GetLocalScale() * body->GetScale() == .5f);
                 const auto id = std::string(name.substr(0, name.size() - 9)) + "HP";
                 auto* gauge = flow.CurrentScene()->Hud().Gauge(id);
                 CHECK(gauge && gauge->IsVisible());

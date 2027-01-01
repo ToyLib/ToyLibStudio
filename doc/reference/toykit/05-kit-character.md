@@ -11,15 +11,15 @@
 ```cpp
 toy::kit::CharacterDesc toby;
 toby.vision = {.distance = 40, .nearDistance = 20};
-toby.appearance.toon = true;
 ```
+
+トゥーンと輪郭線は [シーン環境のキャラクター描画設定](../../toykit/CharacterRendering.md) で指定します。
 
 JSON でも `scale`、`yaw`、`body`、`vision`、`appearance` は全体または項目ごとに省略できます。省略時は C++ のメンバ初期値を使います。例えば上の設定に対応する JSON の抜粋は次のとおりです。
 
 ```json
 {
-  "vision": {"distance": 40, "nearDistance": 20},
-  "appearance": {"toon": true}
+  "vision": {"distance": 40, "nearDistance": 20}
 }
 ```
 
@@ -122,7 +122,7 @@ const auto c = toy::kit::character::ReadCharacterAsset(
 
 | 読み込んだ値 | 用途 |
 |---|---|
-| `c.id`、`c.name`、`c.model`、`c.appearance` | 識別、表示名、モデル、名札の高さやロックオン画像 |
+| `c.id`、`c.name`、`c.model`、`c.appearance` | 識別、表示名、モデル、名札の高さや無敵時の発光色 |
 | `c.body` | 体の当たり判定 |
 | `c.vision.fov`、`c.vision.distance`、`c.vision.nearDistance`、`c.vision.requireLOS` | 視野角、索敵距離、全方向検知、遮蔽判定 |
 | `c.motions` | [MotionTable](../../../ToyKit/include/KitCharacter/Motion/MotionTable.h) で指定する共通の動作クリップ |
