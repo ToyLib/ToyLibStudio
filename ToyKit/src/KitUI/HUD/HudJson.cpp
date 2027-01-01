@@ -1,5 +1,6 @@
 #include "KitUI/HUD/HudJson.h"
 #include "KitUI/MenuJson.h"
+#include "Asset/Font/TextFont.h"
 #include "KitEvent/EventDocument.h"
 #include "../../ProjectDefaultsCodec.h"
 #include "../../JsonKeys.h"
@@ -735,11 +736,27 @@ void SaveHudLayout(const DefinitionPaths& paths, const HudLayoutDesc& hud, const
         throw std::runtime_error("Invalid HUD destination");
     }
     const auto data = EncodeHudLayout(hud);
-    for (const auto& [id, style] : hud.nameBoards.styles)
+    if (!hud.nameBoards.styles.empty())
     {
-        if (!std::filesystem::is_regular_file(paths.Resolve(style.font)))
+        // Application を起動しない保存経路でも利用できるよう、今回の初期化分だけ解放する。
+        if (!TTF_Init())
         {
-            throw std::runtime_error("Missing name board font: " + style.font);
+            throw std::runtime_error(std::string("Cannot initialize SDL_ttf: ") + SDL_GetError());
+        }
+        struct FontSession
+        {
+            ~FontSession() { TTF_Quit(); }
+        } session;
+
+        // プレビューのキャッシュを使わず、保存時点のファイルを実行時と同じサイズで開く。
+        for (const auto& [id, style] : hud.nameBoards.styles)
+        {
+            const auto path = paths.Resolve(style.font);
+            toy::TextFont font;
+            if (!std::filesystem::is_regular_file(path) || !font.Load(path.string(), style.fontSize))
+            {
+                throw std::runtime_error("Cannot load name board font [" + id + "]: " + style.font);
+            }
         }
     }
     if (!hud.pauseMenu.empty())

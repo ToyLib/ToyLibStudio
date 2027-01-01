@@ -629,8 +629,32 @@ void StudioHudWidgets()
     CHECK(editor.Dirty());
     const auto font = game_entry::ProjectData(game).Resolve("Font/test.ttf");
     fs::create_directories(font.parent_path());
-    std::ofstream(font) << "fixture";
+    const auto assets = fs::path(__FILE__).parent_path().parent_path().parent_path() / "ToyKit/Assets";
+    const auto source = assets / "Font/rounded-mplus-1c-bold.ttf";
+    fs::copy_file(source, font);
+    CHECK(TTF_Init());
+    const auto initCount = TTF_WasInit();
     editor.Save();
+    const auto savedHud = editor.hud;
+    // 一度読み込めたフォントが編集中に壊れた場合も、保存済み HUD と編集内容を保持する。
+    std::ofstream(font) << "invalid font";
+    editor.hud.nameBoards.styles.at("Label").fontSize = 32;
+    bool rejectedFont{};
+    try
+    {
+        editor.Save();
+    }
+    catch (const std::runtime_error& error)
+    {
+        rejectedFont = std::string(error.what()).find("Font/test.ttf") != std::string::npos;
+    }
+    CHECK(rejectedFont && editor.Dirty() && LoadHudLayout(file) == savedHud);
+    CHECK(editor.hud.nameBoards.styles.at("Label").fontSize == 32);
+    CHECK(TTF_WasInit() == initCount);
+    TTF_Quit();
+    fs::copy_file(source, font, fs::copy_options::overwrite_existing);
+    editor.Save();
+    CHECK(LoadHudLayout(file) == editor.hud);
     editor.hud.nameBoards.Rename("Label", "Other");
     editor.Revert();
     CHECK(!editor.Dirty() && editor.hud.nameBoards.defaultStyle == "Label");

@@ -92,8 +92,14 @@ void HudDocuments()
     CHECK(rejects([&] { doc.Save(layout); }));
     const auto font = doc.Paths().Resolve("Font/test.ttf");
     fs::create_directories(font.parent_path());
-    std::ofstream(font) << "fixture";
+    const auto initCount = TTF_WasInit();
+    std::ofstream(font) << "invalid font";
+    CHECK(rejects([&] { doc.Save(layout); }));
+    CHECK(doc.IsNew() && !fs::exists(doc.File()) && TTF_WasInit() == initCount);
+    const auto assets = fs::path(__FILE__).parent_path().parent_path().parent_path() / "ToyKit/Assets";
+    fs::copy_file(assets / "Font/rounded-mplus-1c-bold.ttf", font, fs::copy_options::overwrite_existing);
     doc.Save(layout);
+    CHECK(TTF_WasInit() == initCount);
     CHECK(!doc.IsNew() && LoadSceneHud(game_entry::ProjectData(root), "Field") == layout);
     doc.Save(layout);
     std::ofstream(doc.File(), std::ios::app) << " ";
