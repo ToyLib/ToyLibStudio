@@ -40,6 +40,11 @@ void HudDocuments()
     }
     HudLayoutDesc probe{"Field"};
     auto& markers = probe.lockOnMarkers;
+    auto input = nlohmann::json::parse(HudLayoutJson(probe));
+    input["lockOnMarkers"] = nlohmann::json::object();
+    CHECK(ParseHudLayout(input.dump()) == probe);
+    input["lockOnMarkers"]["characters"] = {"Orc", "Orc"};
+    CHECK(rejects([&] { ParseHudLayout(input.dump()); }));
     markers.candidate = "Definitions/Textures/UI/candidate.png";
     markers.characters.emplace();
     CHECK(ParseHudLayout(HudLayoutJson(probe)) == probe);

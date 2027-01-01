@@ -509,11 +509,11 @@ static HudLayoutDesc DecodeHudLayout(const Json& data, bool prototype)
         const auto& source = data.at("lockOnMarkers");
         detail::CheckKeys(source, {"enabled", "candidate", "locked", "size", "groundLift", "fitToGroundPlane", "characters"});
         auto& markers = hud.lockOnMarkers;
-        markers.enabled = source.value("enabled", true);
-        markers.candidate = source.value("candidate", "");
-        markers.locked = source.value("locked", "");
+        markers.enabled = source.value("enabled", markers.enabled);
+        markers.candidate = source.value("candidate", markers.candidate);
+        markers.locked = source.value("locked", markers.locked);
         markers.groundLift = source.value("groundLift", markers.groundLift);
-        markers.fitToGroundPlane = source.value("fitToGroundPlane", true);
+        markers.fitToGroundPlane = source.value("fitToGroundPlane", markers.fitToGroundPlane);
         if (source.contains("size"))
         {
             markers.size = Pair(source.at("size"));
@@ -526,6 +526,10 @@ static HudLayoutDesc DecodeHudLayout(const Json& data, bool prototype)
                 throw std::runtime_error("Expected lock-on marker character list");
             }
             markers.characters = ids.get<std::set<std::string>>();
+            if (markers.characters->size() != ids.size())
+            {
+                throw std::runtime_error("Duplicate lock-on marker character ID");
+            }
         }
     }
     if (data.contains("nameBoards"))
@@ -533,8 +537,8 @@ static HudLayoutDesc DecodeHudLayout(const Json& data, bool prototype)
         const auto& source = data.at("nameBoards");
         detail::CheckKeys(source, {"enabled", "styles", "defaultStyle", "characters", "distance", "scenes"});
         auto& boards = hud.nameBoards;
-        boards.enabled = source.value("enabled", true);
-        boards.defaultStyle = source.value("defaultStyle", "");
+        boards.enabled = source.value("enabled", boards.enabled);
+        boards.defaultStyle = source.value("defaultStyle", boards.defaultStyle);
         boards.characters = source.value("characters", boards.characters);
         auto distance = [](const Json& entry)
         {
