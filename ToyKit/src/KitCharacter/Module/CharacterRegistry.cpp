@@ -344,7 +344,8 @@ character::StateTuning CharacterRegistry::BehaviorSpec::ResolveTuning(
             tuning.exitStage.*p.member = args.at(p.key);
         }
     }
-    else if (parameterSchema == "ToyKit.Flee" || parameterSchema == "ToyKit.Preset.TimedFlee")
+    else if (parameterSchema == "ToyKit.Flee" || parameterSchema == "ToyKit.Preset.TimedFlee" ||
+        parameterSchema == "ToyKit.Preset.WanderAndFlee")
     {
         tuning.fleeSpeed = args.at("moveSpeed");
     }
@@ -389,7 +390,8 @@ CharacterRegistry::BehaviorSpec::ParameterIssue(const character::BehaviorArgs& o
             }
         }
     }
-    if (parameterSchema == "ToyKit.Flee" || parameterSchema == "ToyKit.Preset.TimedFlee")
+    if (parameterSchema == "ToyKit.Flee" || parameterSchema == "ToyKit.Preset.TimedFlee" ||
+        parameterSchema == "ToyKit.Preset.WanderAndFlee")
     {
         const auto args = Resolve(overrides);
         if (args.at("fleeDurationMin") > args.at("fleeDurationMax"))
@@ -521,7 +523,27 @@ CharacterRegistry::BehaviorSpec::ParameterIssue(const character::BehaviorArgs& o
             return Issue{"maxLeaderDistance", "離脱距離を合流距離より大きく、100 m 以下にしてください。"};
         }
     }
-    if (parameterSchema == "ToyKit.Preset.Wander")
+    if (parameterSchema == "ToyKit.Preset.WanderAndFlee")
+    {
+        if (auto issue = checkDistances("stopRange", "resumeFleeDistance"))
+        {
+            return issue;
+        }
+        if (auto issue = checkDistances("resumeFleeDistance", "safeDistance"))
+        {
+            return issue;
+        }
+        if (auto issue = checkDistances("safeDistance", "loseDistance"))
+        {
+            return issue;
+        }
+        const auto values = Resolve(overrides);
+        if (values.at("alertMin") > values.at("alertMax"))
+        {
+            return Issue{"alertMax", "警戒時間の上限を下限以上にしてください。"};
+        }
+    }
+    if (parameterSchema == "ToyKit.Preset.Wander" || parameterSchema == "ToyKit.Preset.WanderAndFlee")
     {
         const auto args = Resolve(overrides);
         for (const auto* key : {"waitMin", "waitMax", "walkMin", "walkMax"})

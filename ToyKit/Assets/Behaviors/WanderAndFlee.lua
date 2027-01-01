@@ -1,11 +1,9 @@
--- Bunny は相手を見つけてもすぐには戦わない。Roam 内で徘徊・警戒・逃走を切り替える。
--- 被弾して Battle に入る処理は KitGear/StateGraphs/Bunny.json の Attacked 遷移に任せる。
-
--- 歩行目標を消し、次の行き先を決めるまで 1〜2 秒休む。
+-- 徘徊・警戒・逃走を切り替える。被弾時の戦闘開始は StateGraph が担当する。
+-- 歩行目標を消し、次の行き先を決めるまで設定時間だけ休む。
 local function rest(self, ctx)
     self.goal = nil
-    self.left = 1 + math.random()
-    ctx:request("ToyKit.Idle")
+    self.left = ctx:param("waitMin") + math.random() * (ctx:param("waitMax") - ctx:param("waitMin"))
+    ctx:requestSlot("idle")
 end
 
 -- 休憩と出現地点を中心とした円周上の目標への歩行を交互に繰り返す。
@@ -18,20 +16,20 @@ local function roam(self, ctx, dt)
             local angle = math.random() * math.pi * 2
             local radius = ctx:param("radius")
             self.goal = {x = radius * math.cos(angle), z = radius * math.sin(angle)}
-            self.left = 2 + math.random()
+            self.left = ctx:param("walkMin") + math.random() * (ctx:param("walkMax") - ctx:param("walkMin"))
         end
     end
     if self.goal then
         -- 目標は出現地点からの相対座標。残り時間に合わせて毎フレーム速度を補正する。
         local distance = ctx:offsetDistance(self.goal.x, self.goal.z)
         self.goal.speed = math.max(0.01, distance / math.max(dt, self.left))
-        ctx:request("ToyKit.WalkToOffset", self.goal)
+        ctx:requestSlot("walkToOffset", self.goal)
     end
     self.left = self.left - dt
 end
 
 ---@type StateBehavior
-local Skittish = {}
+local WanderAndFlee = {}
 
 -- 警戒・逃走・観察の時間は徘徊用の self.left と分けて管理する。
 local function start(self, mode, duration)
@@ -46,7 +44,7 @@ local function duration(ctx, key)
 end
 
 -- 徘徊に入るときも帰還を終えたときも、まず足を止めて次の歩行を待つ。
-function Skittish:onEnter(ctx)
+function WanderAndFlee:onEnter(ctx)
     self.mode = "roam"
     rest(self, ctx)
 end
@@ -55,11 +53,11 @@ end
 local function reactToTarget(self, ctx, near)
     -- 近距離では必ず逃げる。遠くても負傷中は警戒より逃走を選びやすい。
     local ratio = ctx:trait("healthRatio")
-    local chance = ratio ~= nil and ratio < 1 and 0.95 or 0.70
+    local chance = ratio ~= nil and ratio < 1 and ctx:param("injuredFleeChance") or ctx:param("fleeChance")
     if near or math.random() < chance then
         start(self, "run", duration(ctx, "flee"))
     else
-        start(self, "alert", 0.5 + math.random() * 0.5)
+        start(self, "alert", ctx:param("alertMin") + math.random() * (ctx:param("alertMax") - ctx:param("alertMin")))
     end
 end
 
@@ -111,7 +109,7 @@ local function updateMode(self, ctx, distance, close)
 end
 
 -- 動作を選んでから、その動作のタイマーだけを進める。至近距離では徘徊を一時停止する。
-function Skittish:onTick(ctx, dt)
+function WanderAndFlee:onTick(ctx, dt)
     local distance = ctx:distance()
     local close = distance and distance <= ctx:param("stopRange")
     updateMode(self, ctx, distance, close)
@@ -119,7 +117,7 @@ function Skittish:onTick(ctx, dt)
     if self.mode == "roam" then
         -- 至近距離では立ち止まり、徘徊の残り時間も進めない。
         if close then
-            ctx:request("ToyKit.Idle")
+            ctx:requestSlot("idle")
         else
             roam(self, ctx, dt)
         end
@@ -128,14 +126,14 @@ function Skittish:onTick(ctx, dt)
 
     self.timer = self.timer - dt
     if self.mode == "return" then
-        ctx:request("ToyKit.ReturnHome")
+        ctx:requestSlot("returnHome")
     elseif self.mode == "run" then
-        ctx:request("ToyKit.Flee")
+        ctx:requestSlot("flee")
     elseif self.mode == "alert" then
-        ctx:request("ToyKit.Alert")
+        ctx:requestSlot("alert")
     else
-        ctx:request("ToyKit.Observe")
+        ctx:requestSlot("observe")
     end
 end
 
-return Skittish
+return WanderAndFlee

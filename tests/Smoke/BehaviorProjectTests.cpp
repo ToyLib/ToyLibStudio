@@ -111,7 +111,7 @@ ctx -- receiver
             CHECK(std::ranges::is_permutation(usage.ids, spec.requiredActions));
         }
     }
-    CHECK(owned.size() == 5);
+    CHECK(owned.size() == 4);
     for (const std::string id : {"Grandfather", "Grandmother", "Master", "Noriko", "Bunny", "Cactoro", "GroveSpirit"})
     {
         const auto& actor = oni.characters.at(id);
@@ -552,7 +552,7 @@ ctx -- receiver
         CHECK(!second.behaviors.at("StarRelay.Courier").script.empty());
         auto other = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), ninja, cache).registry;
         CHECK(!other.behaviors.contains("StarRelay.Patrol"));
-        CHECK(other.behaviors.contains("OniTaiji.Bunny_Roam"));
+        CHECK(other.behaviors.contains("ToyKit.Preset.WanderAndFlee"));
 
         const auto file = project.game / "KitGear/StateGraphs/TestGreeting.json";
         const auto api = project.game / "KitGear/Generated/CharacterAPI.json";
@@ -1056,7 +1056,7 @@ ctx -- receiver
         auto isolatedRegistry = rt::CharacterResolver::ForProject(game_entry::ProjectData(temp.game), orc).registry;
         CHECK(ReadScript(game_entry::ProjectData(temp.game), isolatedRegistry.behaviors.at(isolated).script).ends_with("-- private battle"));
         BehaviorDraft bunny;
-        auto id = bunny.Copy(temp.Paths(), "Trial_Roam", resolver, "OniTaiji.Bunny_Roam");
+        auto id = bunny.Copy(temp.Paths(), "Trial_Roam", resolver, "ToyKit.Preset.WanderAndFlee");
         CHECK(bunny.scripts.at(id).draftSource->find("require(") == std::string::npos);
         auto trial = check.characters.at("Dino");
         auto graph = check.definitions.at(trial.stateGraph);

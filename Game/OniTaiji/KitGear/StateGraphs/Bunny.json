@@ -5,7 +5,7 @@
   "states": [
     {
       "id": "Roam",
-      "behavior": "OniTaiji.Bunny_Roam",
+      "behavior": "ToyKit.Preset.WanderAndFlee",
       "implementation": "Lua",
       "parameterSchema": "ToyKit.Flee",
       "parameters": {

@@ -234,6 +234,7 @@ public:
                 const auto& schema = registry.StateParameters(row);
                 if (registry.StandardSchemas().contains(schema.parameterSchema) ||
                     schema.parameterSchema == "ToyKit.Preset.TimedFlee" ||
+                    schema.parameterSchema == "ToyKit.Preset.WanderAndFlee" ||
                     schema.UsesLeaderDistances())
                 {
                     trial.parameterSchema = schema.parameterSchema;

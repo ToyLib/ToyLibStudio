@@ -367,6 +367,118 @@ struct Wander : Preset<Wander>
     }
 };
 
+struct WanderAndFlee : Preset<WanderAndFlee>
+{
+    enum class Mode { Roam, Alert, Run, Watch, Return };
+    Mode mMode{Mode::Roam};
+    Wander mWander{};
+    float mTimer{};
+
+    void Enter(Context& c)
+    {
+        mMode = Mode::Roam;
+        mWander.Enter(c);
+    }
+
+    void Start(Context& c, Mode mode)
+    {
+        mMode = mode;
+        if (mode == Mode::Run)
+        {
+            mTimer = Random(c.Param("fleeDurationMin"), c.Param("fleeDurationMax"));
+        }
+        else if (mode == Mode::Watch)
+        {
+            mTimer = Random(c.Param("observeDurationMin"), c.Param("observeDurationMax"));
+        }
+        else if (mode == Mode::Alert)
+        {
+            mTimer = Random(c.Param("alertMin"), c.Param("alertMax"));
+        }
+        else
+        {
+            mTimer = 0;
+        }
+    }
+
+    void Tick(Context& c, float dt) override
+    {
+        const auto distance = c.Distance();
+        const bool close = distance && *distance <= c.Param("stopRange");
+        const bool near = distance && *distance <= c.Param("resumeFleeDistance");
+        const float safe = c.Param("safeDistance");
+        if (mMode == Mode::Roam)
+        {
+            if (!close && c.CanSee())
+            {
+                const float chance = c.Param(c.Trait("healthRatio").value_or(1.f) < 1.f ? "injuredFleeChance" : "fleeChance");
+                Start(c, near || Random(0, 1) < chance ? Mode::Run : Mode::Alert);
+            }
+        }
+        else if (mMode == Mode::Return)
+        {
+            if (distance && *distance <= safe)
+            {
+                Start(c, Mode::Watch);
+            }
+            else if (c.OffsetDistance() <= .1f)
+            {
+                Enter(c);
+            }
+        }
+        else if (!distance || *distance > c.Param("loseDistance"))
+        {
+            Start(c, Mode::Return);
+        }
+        else if (close)
+        {
+            Enter(c);
+        }
+        else if (mTimer <= 0)
+        {
+            if (mMode == Mode::Run)
+            {
+                Start(c, Mode::Watch);
+            }
+            else if (near)
+            {
+                Start(c, Mode::Run);
+            }
+            else if (mMode == Mode::Alert)
+            {
+                Start(c, Mode::Watch);
+            }
+            else if (*distance > safe)
+            {
+                Start(c, Mode::Return);
+            }
+        }
+
+        // 停止範囲内では徘徊の残り時間を維持する。
+        if (mMode == Mode::Roam)
+        {
+            if (close)
+            {
+                c.RequestSlot("idle");
+            }
+            else
+            {
+                mWander.Tick(c, dt);
+            }
+            return;
+        }
+        mTimer -= dt;
+        switch (mMode)
+        {
+            case Mode::Run: c.RequestSlot("flee"); break;
+            case Mode::Alert: c.RequestSlot("alert"); break;
+            case Mode::Watch: c.RequestSlot("observe"); break;
+            case Mode::Return: c.RequestSlot("returnHome"); break;
+            case Mode::Roam: break;
+        }
+    }
+};
+
 struct Lazy : Preset<Lazy>
 {
     std::optional<WalkOffset> goal;
@@ -1235,6 +1347,7 @@ PresetFactory NativePreset(const std::string& id)
         {"ToyKit.Preset.Territorial", Make<Territorial>},
         {"ToyKit.Preset.TimedFlee", Make<TimedFlee>},
         {"ToyKit.Preset.Timid", Make<Timid>},
+        {"ToyKit.Preset.WanderAndFlee", Make<WanderAndFlee>},
         {"ToyKit.Preset.Wander", Make<Wander>},
         {"ToyKit.Preset.WatchTarget", Make<WatchTarget>},
     };
