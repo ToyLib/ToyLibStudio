@@ -590,6 +590,7 @@ private:
     bool mScreenFinished{};
     SpriteComponent* mScreenBackground{};
     TextSpriteComponent* mScreenTitle{};
+    MeshRendering mMeshRendering;
     detail::SceneCharacters mCharacters{*this};
     InteractionList mInteractions;
     std::map<std::string, std::unique_ptr<Prefab>> mCollectibles;
@@ -655,7 +656,7 @@ private:
     // シーン開始時に4フェーズを順番に呼ぶ（Init() から呼ばれる。派生Sceneは
     // このメソッド自体ではなく、上記の4フェーズを override する）
     void InitScene(const SceneDefinitionResolver& resolver);
-    void BindCharacterRendering();
+    void BindMeshRendering();
     void InitEnvironment(const SceneDefinitionResolver& resolver);
     void InitWorld(const SceneDefinitionResolver& resolver);
 

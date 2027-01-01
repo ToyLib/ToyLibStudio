@@ -620,10 +620,10 @@ void CompareCourier(toy::Application& app, const toy::InputState& input)
         // 選択中の環境が消えても別のシーンに切り替えず、再走査後も既定値を保つ。
         fs::rename(run, other);
         panel.Scan();
-        CHECK(panel.PreviewRendering() == toy::kit::CharacterRendering{});
+        CHECK(panel.PreviewRendering() == toy::kit::MeshRendering{});
         fs::rename(other, run);
         panel.Scan();
-        CHECK(panel.PreviewRendering() == toy::kit::CharacterRendering{});
+        CHECK(panel.PreviewRendering() == toy::kit::MeshRendering{});
         panel.RemoveActors();
     }
     for (auto language : {"C++", "Lua"})

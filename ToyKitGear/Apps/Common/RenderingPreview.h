@@ -11,9 +11,9 @@ namespace toy::kit::gear {
 class RenderingPreview
 {
 public:
-    const toy::kit::CharacterRendering& Rendering() const
+    const toy::kit::MeshRendering& Rendering() const
     {
-        static const toy::kit::CharacterRendering defaults;
+        static const toy::kit::MeshRendering defaults;
         return mEnvironmentId.empty() ? defaults : mEnvironments.at(mEnvironmentId);
     }
 
@@ -61,11 +61,11 @@ public:
             {
                 if (auto env = toy::kit::LoadSceneEnvironment(paths, scene))
                 {
-                    mEnvironments.emplace(scene, env->Settings().characterRendering);
+                    mEnvironments.emplace(scene, env->Settings().meshRendering);
                 }
                 for (const auto& preset : toy::kit::EnvironmentDocument::LoadPresets(paths, scene))
                 {
-                    mEnvironments.emplace(scene + " / " + preset.PresetID(), preset.Settings().characterRendering);
+                    mEnvironments.emplace(scene + " / " + preset.PresetID(), preset.Settings().meshRendering);
                 }
             }
             catch (const std::exception& error)
@@ -86,7 +86,7 @@ public:
     }
 
 private:
-    std::map<std::string, toy::kit::CharacterRendering> mEnvironments;
+    std::map<std::string, toy::kit::MeshRendering> mEnvironments;
     std::string mEnvironmentId;
     bool mInitialized{};
     std::string mWarning;

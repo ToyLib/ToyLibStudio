@@ -136,7 +136,7 @@ struct RelayProbe
             CHECK(master->IsActive());
             tests::CheckCharacterRendering(*master, false, 1.f);
             auto& runtime = scene.GetEnvironment()->Runtime();
-            auto& rendering = runtime.Settings().characterRendering;
+            auto& rendering = runtime.Settings().meshRendering;
             const auto original = rendering;
             rendering.defaults.toon = true;
             rendering.defaults.outlineFactor = 1.05f;

@@ -53,9 +53,9 @@ struct SceneCharacters::Active
 SceneCharacters::SceneCharacters(IScene& scene) : mScene(scene) {}
 SceneCharacters::~SceneCharacters() = default;
 
-void SceneCharacters::SetRendering(const CharacterRendering& rendering)
+void SceneCharacters::SetRendering(const MeshRendering& rendering)
 {
-    if (mRendering == rendering)
+    if (mScene.mMeshRendering == rendering)
     {
         return;
     }
@@ -63,7 +63,7 @@ void SceneCharacters::SetRendering(const CharacterRendering& rendering)
     {
         if (auto* character = dynamic_cast<Character*>(&body))
         {
-            rendering.Apply(*character, &mRendering);
+            rendering.Apply(*character, &mScene.mMeshRendering);
         }
     };
     if (auto* player = Player())
@@ -82,12 +82,10 @@ void SceneCharacters::SetRendering(const CharacterRendering& rendering)
         }
         mActive->enemies.VisitBodies(apply);
     }
-    mRendering = rendering;
 }
 
 void SceneCharacters::Clear()
 {
-    mRendering = {};
     if (mActive)
     {
         for (auto& npc : mActive->npcs)
@@ -169,7 +167,7 @@ void SceneCharacters::SetPlayer(Prefab& body, bool placed)
         mScene.GetActorHud().SetLockOnObserver(character);
         if (character)
         {
-            mRendering.Apply(*character);
+            mScene.mMeshRendering.Apply(*character);
             mPlayerBoard = mScene.ConfigureActorHud(*character, character->mDesc.nameBoard);
         }
     }
@@ -224,7 +222,7 @@ void SceneCharacters::AttachEvents(IAgent& agent, CharacterRole type, const std:
         character->mPlacementId = placementId;
         if (type != CharacterRole::Player)
         {
-            mRendering.Apply(*character);
+            mScene.mMeshRendering.Apply(*character);
             if (!dynamic_cast<CastActor*>(&agent))
             {
                 mScene.ConfigureActorHud(*character, character->mDesc.nameBoard);
@@ -749,11 +747,11 @@ void SceneCharacters::SpawnEnemies(const SpawnerDesc& desc, character::EnemyFact
                 {
                     // SpawnGroup 登録前のため、コールバック中の環境変更はこの個体にも反映する。
                     auto& body = enemy->GetBody();
-                    const auto before = mRendering;
+                    const auto before = mScene.mMeshRendering;
                     it->second(body);
-                    if (before != mRendering)
+                    if (before != mScene.mMeshRendering)
                     {
-                        mRendering.Apply(body, &before);
+                        mScene.mMeshRendering.Apply(body, &before);
                     }
                 }
                 return enemy;

@@ -2039,6 +2039,6 @@
 {"Cannot load the preview environment. Using defaults.", "プレビュー用環境を読み込めないため既定値を使用します。"},
 {"Use scene rendering", "シーンの画風を使用"},
 {"Preview environment", "プレビュー用環境"},
-{"Character rendering", "キャラクター描画"},
+{"Mesh rendering", "メッシュ描画"},
 {"Outline color", "輪郭線の色"},
 {"Check the left box to override a setting for this character.", "左のチェックを入れた項目だけ、このキャラクター専用の設定になります。"},

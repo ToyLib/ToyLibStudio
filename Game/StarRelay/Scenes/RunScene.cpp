@@ -17,7 +17,7 @@ void RunScene::DefineEnvironment()
     env.fog.base.MaxDist = 200.f;
     env.fog.base.MinDist = .001f;
     env.fog.base.Color = Vector3(.4f, .4f, .4f);
-    auto& toby = env.characterRendering.overrides["Toby"];
+    auto& toby = env.meshRendering.characterOverrides["Toby"];
     toby.toon = true;
     toby.outlineFactor = 1.01f;
     SetEnvironment(std::move(env));

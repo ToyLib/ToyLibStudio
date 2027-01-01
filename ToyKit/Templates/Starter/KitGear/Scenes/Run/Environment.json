@@ -1,6 +1,6 @@
 {
-  "characterRendering": {
-    "overrides": {
+  "meshRendering": {
+    "characterOverrides": {
       "Player": {
         "toon": true,
         "outline": {

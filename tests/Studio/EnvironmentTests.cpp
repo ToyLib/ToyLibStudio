@@ -94,8 +94,8 @@ void EnvironmentFiles()
     CHECK(doc.Settings().time.hour == 9);
     auto edited = doc.Settings();
     edited.time.hour = 15;
-    edited.characterRendering.defaults.toon = true;
-    edited.characterRendering.overrides["Master"].toon = false;
+    edited.meshRendering.defaults.toon = true;
+    edited.meshRendering.characterOverrides["Master"].toon = false;
     CHECK(doc.Save(edited));
     CHECK(doc.Reload() && doc.Settings() == edited);
     std::ofstream(file) << EnvironmentJson(desc);
@@ -379,26 +379,26 @@ void CodeEnvironmentValidation()
     CHECK(ParseEnvironment(EnvironmentJson(many)).lighting.localLights == many.lighting.localLights);
 }
 
-void CharacterRenderingSettings()
+void MeshRenderingSettings()
 {
-    const auto env = ParseEnvironment(R"({"characterRendering":{
+    const auto env = ParseEnvironment(R"({"meshRendering":{
         "toon":true,"outline":{"factor":1.05,"color":[0.2,0.4,0.6]},
-        "overrides":{"Toby":{"toon":false,"outline":{"factor":1}},"Master":{"outline":{"color":[1,0,0]}}}
+        "characterOverrides":{"Toby":{"toon":false,"outline":{"factor":1}},"Master":{"outline":{"color":[1,0,0]}}}
     }})");
-    const auto& styles = env.characterRendering;
+    const auto& styles = env.meshRendering;
     CHECK(styles.Resolve("Other") == styles.defaults);
     const auto toby = styles.Resolve("Toby");
     CHECK(!toby.toon && toby.outlineFactor == 1.f && toby.outlineColor == styles.defaults.outlineColor);
     const auto master = styles.Resolve("Master");
     CHECK(master.toon && master.outlineFactor == 1.05f && master.outlineColor == Vector3(1, 0, 0));
     CHECK(ParseEnvironment(EnvironmentJson(env)) == env);
-    for (const auto* bad : {R"({"toon":0})", R"({"outline":{"factor":1.3}})", R"({"outline":{"color":[1,2,0]}})",
-                            R"({"overrides":{"../Bad":{}}})", R"({"overrides":{"Toby":{"unknown":1}}})"})
+    for (const auto* bad : {R"({"overrides":{}})", R"({"toon":0})", R"({"outline":{"factor":1.3}})", R"({"outline":{"color":[1,2,0]}})",
+                            R"({"characterOverrides":{"../Bad":{}}})", R"({"characterOverrides":{"Toby":{"unknown":1}}})"})
     {
         bool rejected{};
         try
         {
-            ParseEnvironment(std::string(R"({"characterRendering":)") + bad + "}");
+            ParseEnvironment(std::string(R"({"meshRendering":)") + bad + "}");
         }
         catch (const std::invalid_argument&)
         {
@@ -645,7 +645,7 @@ void RunEnvironmentTests()
     EnvironmentCacheEdits();
     SceneAudioFiles();
     EnvironmentPresets();
-    CharacterRenderingSettings();
+    MeshRenderingSettings();
     EnvironmentDefaults();
     DialogueStagingSettings();
     EnvironmentSkies();

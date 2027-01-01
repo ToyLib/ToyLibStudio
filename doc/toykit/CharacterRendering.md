@@ -2,17 +2,17 @@
 
 ## 利用方法
 
-シーンの `EnvironmentDesc::characterRendering.defaults` で共通の `toon`、`outlineFactor`、`outlineColor` を設定する。既定値はオフ、倍率 1、RGB 各 0.2。[StarRelay](../../Game/StarRelay/Scenes/RunScene.cpp) では Toby にだけトゥーンと 1% の輪郭を指定する。
+シーンの `EnvironmentDesc::meshRendering.defaults` で共通の `toon`、`outlineFactor`、`outlineColor` を設定する。既定値はオフ、倍率 1、RGB 各 0.2。[StarRelay](../../Game/StarRelay/Scenes/RunScene.cpp) では Toby にだけトゥーンと 1% の輪郭を指定する。
 
 ```cpp
 auto env = Defaults().environment;
-auto& toby = env.characterRendering.overrides["Toby"];
+auto& toby = env.meshRendering.characterOverrides["Toby"];
 toby.toon = true;
 toby.outlineFactor = 1.01f;
 SetEnvironment(std::move(env));
 ```
 
-`Resolve(id)` はキャラクター定義 ID ごとに未指定項目を共通値で補う。シーンの管理下では生成時と環境適用時に自動で反映する。単体プレビューなど管理外で生成した場合は `env.characterRendering.Apply(body)` を使う。[Designer の操作](designers/character.md) も参照。
+`Resolve(id)` はキャラクター定義 ID ごとに未指定項目を共通値で補う。シーンの管理下では生成時と環境適用時に自動で反映する。単体プレビューなど管理外で生成した場合は `env.meshRendering.Apply(body)` を使う。[Designer の操作](designers/character.md) も参照。
 
 演出値が直前の基本値と同じ場合、値の比較だけでは区別できない。演出中に環境を変更する場合は、作品側で必要な演出値を再設定し、終了時に最新の基本値を適用する。
 
@@ -49,7 +49,7 @@ SetEnvironment(std::move(env));
 ## 責務とデータ案
 
 - ToyLib はメッシュの設定と描画を担当する。全体のシェーダー設定や Object、StaticObject、地形、背景には変更を加えない。
-- ToyKit の [EnvironmentDesc](../../ToyKit/include/KitScene/EnvironmentDesc.h) に characterRendering を追加。環境の共通値と定義 ID ごとの例外を解決し、実行時とプレビューで同じ処理を使う。JSON の読み書き、検証、保存失敗時の復元は ToyKit の環境 API に集約する。
+- ToyKit の [EnvironmentDesc](../../ToyKit/include/KitScene/EnvironmentDesc.h) に meshRendering を追加。環境の共通値と定義 ID ごとの例外を解決し、実行時とプレビューで同じ処理を使う。JSON の読み書き、検証、保存失敗時の復元は ToyKit の環境 API に集約する。
 - Scene は環境を選び、生成・登録時と環境変更時に対象へ適用する。Character はメッシュと状態を保持する。画風の永続設定、適用対象の選別、シーン切り替えの判断は持たない。[ActorHud](ActorHUD.md) は名札やロックオン表示のままとし、モデルの描画設定を経由させない。
 - ToyKitGear の [Environment Editor](../../ToyKitGear/src/GearEditor/Environment/EnvironmentEditor.cpp) で共通値と例外を編集する。Character Designer では確認用の環境とプリセットだけを選択し、モデル差し替え、単体表示、テスト再生と相手にも反映する。選択はキャラクターや環境に書き戻さない。Designer は型付きデータを扱い、JSON を直接操作しない。
 
@@ -57,10 +57,10 @@ StarRelayGear の環境に追加する部分の例。
 
 ```json
 {
-  "characterRendering": {
+  "meshRendering": {
     "toon": false,
     "outline": { "factor": 1.0, "color": [0.2, 0.2, 0.2] },
-    "overrides": {
+    "characterOverrides": {
       "Toby": { "toon": true, "outline": { "factor": 1.01 } }
     }
   }
@@ -102,7 +102,7 @@ FieldSmoke の Momotaro、StarRelay と StarRelayGear の Toby・Master、Starte
 
 ### P2〜P3
 
-P2 で未使用の常時テキスト 4 項目と生成処理を削除。製品コードの参照検索、関連 CTest 4 件、GameplaySmoke GL が成功した。P3 の C++ 定義は `EnvironmentDesc::characterRendering.defaults` と `overrides`。例外の未設定項目は `Resolve(id)` で共通値に解決する。色は RGB 各 0〜1。既定のままなら環境 JSON にセクションを出力しない。
+P2 で未使用の常時テキスト 4 項目と生成処理を削除。製品コードの参照検索、関連 CTest 4 件、GameplaySmoke GL が成功した。P3 の C++ 定義は `EnvironmentDesc::meshRendering.defaults` と `characterOverrides`。例外の未設定項目は `Resolve(id)` で共通値に解決する。色は RGB 各 0〜1。既定のままなら環境 JSON にセクションを出力しない。
 
 ### P4〜P5 適用と移行
 

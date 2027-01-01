@@ -63,7 +63,7 @@ void ShowEnvironment(Application& app, LightingManager& lighting)
     ImGui::Text(Tr("Fog range   %.2f - %.2f"), lighting.GetFogMinDist(), lighting.GetFogMaxDist());
 }
 
-bool EditStyle(CharacterRenderStyle& style, CharacterRenderOverride* entry)
+bool EditStyle(MeshRenderStyle& style, MeshRenderOverride* entry)
 {
     bool changed{};
     auto field = [&](auto& value, auto member, auto draw)
@@ -98,14 +98,14 @@ bool EditStyle(CharacterRenderStyle& style, CharacterRenderOverride* entry)
         ImGui::EndDisabled();
     };
     ImGui::PushID("toon");
-    field(style.toon, &CharacterRenderOverride::toon, [](bool& value)
+    field(style.toon, &MeshRenderOverride::toon, [](bool& value)
     {
         return ImGui::Checkbox(Label("Toon"), &value);
     });
     ImGui::SetItemTooltip("%s", Tr("Draws shading in steps. The outline can be shown even when Toon is off."));
     ImGui::PopID();
     ImGui::PushID("factor");
-    field(style.outlineFactor, &CharacterRenderOverride::outlineFactor, [](float& factor)
+    field(style.outlineFactor, &MeshRenderOverride::outlineFactor, [](float& factor)
     {
         float width = (factor - 1.f) * 100.f;
         if (!ImGui::DragFloat(Label("Outline width"), &width, .01f, -10.f, 20.f, "%.2f%%", ImGuiSliderFlags_AlwaysClamp))
@@ -118,7 +118,7 @@ bool EditStyle(CharacterRenderStyle& style, CharacterRenderOverride* entry)
     ImGui::SetItemTooltip("%s", Tr("Scale of the outline model. 0% or less hides it. Try 0.1-1% first."));
     ImGui::PopID();
     ImGui::PushID("color");
-    field(style.outlineColor, &CharacterRenderOverride::outlineColor, [](Vector3& color)
+    field(style.outlineColor, &MeshRenderOverride::outlineColor, [](Vector3& color)
     {
         return ImGui::ColorEdit3(Label("Outline color"), &color.x);
     });
@@ -126,24 +126,24 @@ bool EditStyle(CharacterRenderStyle& style, CharacterRenderOverride* entry)
     return changed;
 }
 
-bool EditRendering(CharacterRendering& rendering, std::string& id)
+bool EditRendering(MeshRendering& rendering, std::string& id)
 {
-    if (!ImGui::CollapsingHeader(Label("Character rendering")))
+    if (!ImGui::CollapsingHeader(Label("Mesh rendering")))
     {
         return false;
     }
     bool changed = EditStyle(rendering.defaults, nullptr);
     ImGui::TextWrapped("%s", Tr("Check the left box to override a setting for this character."));
     ImGui::InputText(Label("Character ID"), &id);
-    ImGui::BeginDisabled(!DefinitionPaths::ValidId(id) || rendering.overrides.contains(id));
+    ImGui::BeginDisabled(!DefinitionPaths::ValidId(id) || rendering.characterOverrides.contains(id));
     if (ImGui::Button(Label("Add")))
     {
-        rendering.overrides.try_emplace(id);
+        rendering.characterOverrides.try_emplace(id);
         id.clear();
         changed = true;
     }
     ImGui::EndDisabled();
-    for (auto it = rendering.overrides.begin(); it != rendering.overrides.end();)
+    for (auto it = rendering.characterOverrides.begin(); it != rendering.characterOverrides.end();)
     {
         ImGui::PushID(it->first.c_str());
         bool open = ImGui::TreeNode(it->first.c_str());
@@ -156,7 +156,7 @@ bool EditRendering(CharacterRendering& rendering, std::string& id)
         }
         ImGui::PopID();
         changed |= remove;
-        it = remove ? rendering.overrides.erase(it) : std::next(it);
+        it = remove ? rendering.characterOverrides.erase(it) : std::next(it);
     }
     return changed;
 }
@@ -170,7 +170,7 @@ void EditEnvironment(EnvironmentRuntime& env, TimeOfDaySystem& clock, bool pause
     ImGui::SetItemTooltip("%s", Tr("Advances in-game time. When off, time stays where it is."));
     if (characterId)
     {
-        changed |= EditRendering(d.characterRendering, *characterId);
+        changed |= EditRendering(d.meshRendering, *characterId);
     }
     bool setClock = false;
     // 表示中の値をそのまま保存用の下書きにコピーしない。操作した項目だけを書き込む。

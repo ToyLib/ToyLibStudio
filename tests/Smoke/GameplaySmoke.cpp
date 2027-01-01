@@ -2236,7 +2236,7 @@ void CheckPlayerDesigner(toy::Application& app, bool draft)
     const auto environment = LoadSceneEnvironment(game.Paths(), "Field");
     CHECK(environment);
     RuntimePreview test(app, game, momotaro, graph, opponent, Vector3(0,0,2), {}, false, &edits,
-                        {}, {2.f, 0.f}, {1.f, 0.f}, draft ? HudLayoutDesc{} : fieldHud, environment->Settings().characterRendering);
+                        {}, {2.f, 0.f}, {1.f, 0.f}, draft ? HudLayoutDesc{} : fieldHud, environment->Settings().meshRendering);
     tests::CheckCharacterRendering(test.Body(), true, 1.f);
     tests::CheckCharacterRendering(test.TargetBody(), true, 1.f);
     HudBindings markerBindings;
@@ -5527,7 +5527,7 @@ void CheckFieldBoundary(toy::Application& app)
         CHECK(mesh && mesh->GetToon());
         mesh->SetContourColor(Vector3::UnitX);
         auto& runtime = field.GetEnvironment()->Runtime();
-        auto& style = runtime.Settings().characterRendering.overrides["Bunny"];
+        auto& style = runtime.Settings().meshRendering.characterOverrides["Bunny"];
         style.toon = false;
         style.outlineFactor = 1.03f;
         style.outlineColor = Vector3::UnitY;
@@ -5542,7 +5542,7 @@ void CheckFieldBoundary(toy::Application& app)
     tests::CheckCharacterRendering(*field.hero, true, 1.f);
     {
         auto& runtime = field.GetEnvironment()->Runtime();
-        auto& rendering = runtime.Settings().characterRendering;
+        auto& rendering = runtime.Settings().meshRendering;
         const auto base = rendering;
         auto next = base;
         const auto& objects = field.GetSceneLayoutDesc()->staticObjects;
@@ -5552,7 +5552,7 @@ void CheckFieldBoundary(toy::Application& app)
         CHECK(binding && binding->actor.Resolve());
         auto* prop = binding->actor.Resolve()->GetComponent<toy::MeshComponent>();
         CHECK(prop && prop->GetToon() && prop->GetContourFactor() == 1.f);
-        next.overrides["Momotaro"].toon = false;
+        next.characterOverrides["Momotaro"].toon = false;
         next.defaults.outlineFactor = 1.04f;
         auto* mesh = field.hero->GetActorHandle().Resolve()->GetComponent<toy::SkeletalMeshComponent>();
         mesh->SetContourColor(Vector3::UnitX);

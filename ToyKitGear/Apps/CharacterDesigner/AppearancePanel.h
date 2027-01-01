@@ -152,7 +152,7 @@ public:
         }
     }
 
-    const toy::kit::CharacterRendering& PreviewRendering() const { return mPreview.Rendering(); }
+    const toy::kit::MeshRendering& PreviewRendering() const { return mPreview.Rendering(); }
 
     void Reload() { StopPreview(); dirty = true; previewGlow = false; }
 

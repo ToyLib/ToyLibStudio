@@ -1,6 +1,6 @@
 {
-  "characterRendering": {
-    "overrides": {
+  "meshRendering": {
+    "characterOverrides": {
       "Toby": {
         "toon": true,
         "outline": {

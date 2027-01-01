@@ -89,8 +89,7 @@ public:
     void PlaceLayout(const SceneLayoutDesc& layout, const SpawnDifficultyDesc& difficulty);
     void SyncPhase();
     void Update(float dt);
-    const CharacterRenderStyle& DefaultRendering() const { return mRendering.defaults; }
-    void SetRendering(const CharacterRendering& rendering);
+    void SetRendering(const MeshRendering& rendering);
     void Clear();
 
 private:
@@ -103,7 +102,6 @@ private:
     void SpawnEnemies(const SpawnerDesc& desc, character::EnemyFactory create);
 
     IScene& mScene;
-    CharacterRendering mRendering;
     std::map<std::string, runtime::CharacterTemplate> mTemplates;
     std::map<std::string, character::EnemyFactory> mEnemyCreators;
     character::CharacterCatalog mCatalog; // 演出には Player なども参加できる。

@@ -89,7 +89,7 @@ Layout の `staticObjects` に保存される例です。
 
 ## シーンの画風を使う
 
-OniTaiji のメッシュ配置物は **Use scene rendering** をオンにしています。新しいメッシュでもこの項目をオンにすると、[Environment → Character rendering](../CharacterRendering.md) の共通の Toon、輪郭幅、輪郭色を使えます。キャラクター ID ごとの例外は適用されません。影は個別に設定できます。
+OniTaiji のメッシュ配置物は **Use scene rendering** をオンにしています。新しいメッシュでもこの項目をオンにすると、[Environment → Mesh rendering](../CharacterRendering.md) の共通の Toon、輪郭幅、輪郭色を使えます。キャラクター ID ごとの例外は適用されません。影は個別に設定できます。
 
 **Preview environment** でシーンやプリセットを選んで画風を確認します。この選択は保存されません。シーン連動をオンにすると、オブジェクト固有の Toon と輪郭設定（色の周期を含む）はリセットされます。固有の設定を使う場合は連動をオフにします。
 

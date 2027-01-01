@@ -84,12 +84,12 @@ void ReadEnum(const Json& object, const char* key, Enum& value, const char* cons
 
 EnvironmentDesc detail::DecodeEnvironment(const Json& root)
 {
-    CheckKeys(root, {"time", "weather", "sky", "space", "lighting", "fog", "particles", "postEffect", "characterRendering"});
+    CheckKeys(root, {"time", "weather", "sky", "space", "lighting", "fog", "particles", "postEffect", "meshRendering"});
     EnvironmentDesc d;
-    if (root.contains("characterRendering"))
+    if (root.contains("meshRendering"))
     {
-        const auto& source = root.at("characterRendering");
-        CheckKeys(source, {"toon", "outline", "overrides"});
+        const auto& source = root.at("meshRendering");
+        CheckKeys(source, {"toon", "outline", "characterOverrides"});
         auto readStyle = [](const Json& data, auto& style)
         {
             const auto& outline = Section(data, "outline");
@@ -108,13 +108,13 @@ EnvironmentDesc detail::DecodeEnvironment(const Json& root)
                 style.outlineColor = ReadVector(outline.at("color"));
             }
         };
-        readStyle(source, d.characterRendering.defaults);
-        const auto& overrides = Section(source, "overrides");
-        Require(overrides.is_object(), "characterRendering.overrides");
-        for (const auto& [id, entry] : overrides.items())
+        readStyle(source, d.meshRendering.defaults);
+        const auto& characterOverrides = Section(source, "characterOverrides");
+        Require(characterOverrides.is_object(), "meshRendering.characterOverrides");
+        for (const auto& [id, entry] : characterOverrides.items())
         {
             CheckKeys(entry, {"toon", "outline"});
-            readStyle(entry, d.characterRendering.overrides[id]);
+            readStyle(entry, d.meshRendering.characterOverrides[id]);
         }
     }
     if (root.contains("postEffect"))
@@ -220,15 +220,15 @@ Json detail::EncodeEnvironment(const EnvironmentDesc& d)
         {"fog", {{"base", {{"color", vec(d.fog.base.Color)}, {"near", d.fog.base.MinDist}, {"far", d.fog.base.MaxDist}}},
                  {"distanceScale", d.fog.distanceScale}, {"weatherEnabled", d.fog.weatherEnabled}}}
     };
-    const auto& rendering = d.characterRendering;
-    if (rendering != CharacterRendering{})
+    const auto& rendering = d.meshRendering;
+    if (rendering != MeshRendering{})
     {
         const auto& base = rendering.defaults;
-        auto& target = root["characterRendering"];
+        auto& target = root["meshRendering"];
         target = {{"toon", base.toon}, {"outline", {{"factor", base.outlineFactor}, {"color", vec(base.outlineColor)}}}};
-        for (const auto& [id, style] : rendering.overrides)
+        for (const auto& [id, style] : rendering.characterOverrides)
         {
-            auto& entry = target["overrides"][id];
+            auto& entry = target["characterOverrides"][id];
             entry = Json::object();
             if (style.toon)
             {

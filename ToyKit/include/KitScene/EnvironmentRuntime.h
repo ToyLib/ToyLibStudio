@@ -41,7 +41,7 @@ public:
 
 private:
     friend class IScene;
-    std::function<void(const CharacterRendering&)> mSyncCharacterRendering;
+    std::function<void(const MeshRendering&)> mSyncMeshRendering;
     Tween mLightBlend{0.f};
     std::map<std::string, float> mPreviousIntensities{};
     ScenePostEffect* mPostEffect{};

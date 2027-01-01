@@ -1,5 +1,5 @@
 {
-  "characterRendering": {
+  "meshRendering": {
     "toon": true
   },
   "fog": {

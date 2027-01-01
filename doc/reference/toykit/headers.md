@@ -294,7 +294,7 @@
 |---|---|---|
 | [`KitScene/CastActor.h`](../../../ToyKit/include/KitScene/CastActor.h) | `CastActor` | 個別 |
 | [`KitScene/EnvironmentAsset.h`](../../../ToyKit/include/KitScene/EnvironmentAsset.h) | `EnvironmentAsset` | 直接 |
-| [`KitScene/EnvironmentDesc.h`](../../../ToyKit/include/KitScene/EnvironmentDesc.h) | `SkyType`, `TimeDesc`, `WeatherDesc`, `LightingDesc`, `FogDesc`, `CharacterRenderStyle`, `CharacterRenderOverride`, `CharacterRendering`, `EnvironmentDesc` | 直接 |
+| [`KitScene/EnvironmentDesc.h`](../../../ToyKit/include/KitScene/EnvironmentDesc.h) | `SkyType`, `TimeDesc`, `WeatherDesc`, `LightingDesc`, `FogDesc`, `MeshRenderStyle`, `MeshRenderOverride`, `MeshRendering`, `EnvironmentDesc` | 直接 |
 | [`KitScene/EnvironmentDocument.h`](../../../ToyKit/include/KitScene/EnvironmentDocument.h) | `EnvironmentDocument` | 直接 |
 | [`KitScene/EnvironmentPresetCache.h`](../../../ToyKit/include/KitScene/EnvironmentPresetCache.h) | `EnvironmentPresetCache` | 直接 |
 | [`KitScene/EnvironmentRuntime.h`](../../../ToyKit/include/KitScene/EnvironmentRuntime.h) | `EnvironmentRuntime` | 直接 |

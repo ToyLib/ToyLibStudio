@@ -57,7 +57,7 @@ public:
                    const BehaviorDraft* edits = nullptr, std::string motionKey = {}, rt::MoveToRequest destination = {2.f, 0.f},
                    rt::DodgeRequest direction = {1.f, 0.f},
                    const toy::kit::HudLayoutDesc& hud = {},
-                   const toy::kit::CharacterRendering& rendering = {})
+                   const toy::kit::MeshRendering& rendering = {})
         : cameras(*app.GetCameraManager()), previous(cameras.ActiveHandle()), single(std::move(action))
     {
         using namespace toy::kit::character;

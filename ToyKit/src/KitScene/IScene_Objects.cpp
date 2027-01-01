@@ -354,7 +354,7 @@ void IScene::PlaceStaticObject(const ObjectAsset& asset, const PlacementDesc& it
         auto* mesh = actor ? actor->GetComponent<MeshComponent>() : nullptr;
         if (mesh)
         {
-            mCharacters.DefaultRendering().Apply(*mesh);
+            mMeshRendering.defaults.Apply(*mesh);
         }
     }
 }

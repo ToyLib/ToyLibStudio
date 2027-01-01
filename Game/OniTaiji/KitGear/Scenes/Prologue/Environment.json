@@ -1,5 +1,5 @@
 {
-  "characterRendering": {
+  "meshRendering": {
     "toon": true
   },
   "postEffect": {"type": "Sepia", "intensity": 1.0},

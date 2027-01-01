@@ -7,7 +7,7 @@
 
 namespace toy::kit {
 
-void CharacterRenderStyle::Apply(MeshComponent& mesh, const CharacterRenderStyle* previous) const
+void MeshRenderStyle::Apply(MeshComponent& mesh, const MeshRenderStyle* previous) const
 {
     // 環境の更新時は、演出が個体ごとに変更した値を維持する。
     if (!previous || (toon != previous->toon && mesh.GetToon() == previous->toon))
@@ -24,7 +24,7 @@ void CharacterRenderStyle::Apply(MeshComponent& mesh, const CharacterRenderStyle
     }
 }
 
-void CharacterRendering::Apply(Character& body, const CharacterRendering* previous) const
+void MeshRendering::Apply(Character& body, const MeshRendering* previous) const
 {
     auto* actor = body.GetActorHandle().Resolve();
     auto* mesh = actor ? actor->GetComponent<SkeletalMeshComponent>() : nullptr;
@@ -45,10 +45,10 @@ void CharacterRendering::Apply(Character& body, const CharacterRendering* previo
     }
 }
 
-CharacterRenderStyle CharacterRendering::Resolve(const std::string& definitionId) const
+MeshRenderStyle MeshRendering::Resolve(const std::string& definitionId) const
 {
-    const auto it = overrides.find(definitionId);
-    if (it == overrides.end())
+    const auto it = characterOverrides.find(definitionId);
+    if (it == characterOverrides.end())
     {
         return defaults;
     }
@@ -88,17 +88,17 @@ void EnvironmentDesc::Validate() const
     auto positive = [](float v) { return std::isfinite(v) && v >= 0; };
     auto vector = [](const Vector3& v) { return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z); };
     auto color = [&](const Vector3& v) { return positive(v.x) && positive(v.y) && positive(v.z); };
-    auto validateStyle = [&](const CharacterRenderStyle& style)
+    auto validateStyle = [&](const MeshRenderStyle& style)
     {
-        require(range(style.outlineFactor, .9f, 1.2f), "characterRendering.outline.factor");
+        require(range(style.outlineFactor, .9f, 1.2f), "meshRendering.outline.factor");
         const auto& rgb = style.outlineColor;
-        require(range(rgb.x, 0, 1) && range(rgb.y, 0, 1) && range(rgb.z, 0, 1), "characterRendering.outline.color");
+        require(range(rgb.x, 0, 1) && range(rgb.y, 0, 1) && range(rgb.z, 0, 1), "meshRendering.outline.color");
     };
-    validateStyle(characterRendering.defaults);
-    for (const auto& [id, entry] : characterRendering.overrides)
+    validateStyle(meshRendering.defaults);
+    for (const auto& [id, entry] : meshRendering.characterOverrides)
     {
-        require(DefinitionPaths::ValidId(id), "characterRendering.overrides");
-        validateStyle(characterRendering.Resolve(id));
+        require(DefinitionPaths::ValidId(id), "meshRendering.characterOverrides");
+        validateStyle(meshRendering.Resolve(id));
     }
     if (d.postEffect)
     {

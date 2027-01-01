@@ -60,32 +60,32 @@ struct FogDesc
     bool weatherEnabled{};
 };
 
-struct CharacterRenderStyle
+struct MeshRenderStyle
 {
-    bool operator==(const CharacterRenderStyle&) const = default;
+    bool operator==(const MeshRenderStyle&) const = default;
     bool toon{};
     float outlineFactor{1.f};
     Vector3 outlineColor{.2f, .2f, .2f};
 
-    void Apply(MeshComponent& mesh, const CharacterRenderStyle* previous = nullptr) const;
+    void Apply(MeshComponent& mesh, const MeshRenderStyle* previous = nullptr) const;
 };
 
-struct CharacterRenderOverride
+struct MeshRenderOverride
 {
-    bool operator==(const CharacterRenderOverride&) const = default;
+    bool operator==(const MeshRenderOverride&) const = default;
     std::optional<bool> toon;
     std::optional<float> outlineFactor;
     std::optional<Vector3> outlineColor;
 };
 
-struct CharacterRendering
+struct MeshRendering
 {
-    bool operator==(const CharacterRendering&) const = default;
-    CharacterRenderStyle defaults;
-    std::map<std::string, CharacterRenderOverride> overrides;
+    bool operator==(const MeshRendering&) const = default;
+    MeshRenderStyle defaults;
+    std::map<std::string, MeshRenderOverride> characterOverrides;
 
-    CharacterRenderStyle Resolve(const std::string& definitionId) const;
-    void Apply(Character& body, const CharacterRendering* previous = nullptr) const;
+    MeshRenderStyle Resolve(const std::string& definitionId) const;
+    void Apply(Character& body, const MeshRendering* previous = nullptr) const;
 };
 
 struct EnvironmentDesc
@@ -99,7 +99,7 @@ struct EnvironmentDesc
     FogDesc fog;
     std::vector<ParticleRef> particles;
     std::optional<PostEffectStage> postEffect;
-    CharacterRendering characterRendering;
+    MeshRendering meshRendering;
 
     void Validate() const;
     bool ResolveAutomaticLighting() const
