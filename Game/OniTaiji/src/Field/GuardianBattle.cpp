@@ -1,6 +1,7 @@
 #include "../Audio/CombatSound.h"
 #include "FieldScene.h"
 #include "Engine/Core/Application.h"
+#include "Physics/PhysWorld.h"
 #include "KitCharacter/Definition/CharacterCatalog.h"
 #include "KitStudio/AssetReferences.h"
 
@@ -97,6 +98,22 @@ void FieldScene::UpdateGuardian(float dt)
     if (!mGuardian || mFinished || !mPlayer || mPlayer->IsDefeated() || Phases().Current() != "MidBoss")
     {
         return;
+    }
+    // 雪原の地形を抜けると下層の平面に着地してしまう。段差補正の範囲外だけ地表に戻す。
+    if (mGuardian->id == Guardian::Hisui && !mDefeated)
+    {
+        auto* bird = mBossEncounter.Resolve();
+        if (bird && bird->Gravity() && !bird->IsDefeated())
+        {
+            auto position = bird->GetPosition();
+            toy::GroundHit surface;
+            if (GetApp()->GetPhysWorld()->Terrain().HighestAt(position, surface)
+                && position.y < surface.y - bird->Gravity()->GetMaxStepUp())
+            {
+                position.y = surface.y;
+                bird->SetPosition(position);
+            }
+        }
     }
     mGuardianCut.Update(dt, *GetApp()->GetCameraManager(), mGuardianView);
     if (!mDefeated && mBossEncounter.MissingFor(dt, 2.f))

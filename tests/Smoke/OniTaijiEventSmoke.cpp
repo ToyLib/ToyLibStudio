@@ -5021,6 +5021,18 @@ int main(int argc, char** argv)
     CHECK(pheasants.size() == 1 && !master(snow));
     auto* hisui = dynamic_cast<Character*>(pheasants.front().Resolve());
     CHECK(hisui && hisui->DefinitionId() == "Hisui");
+    // 通常の段差補正が届かない地表下から復帰し、そのまま射撃と着地ができること。
+    auto buried = hisui->GetPosition();
+    toy::GroundHit snowSurface;
+    CHECK(app.GetPhysWorld()->Terrain().HighestAt(buried, snowSurface));
+    buried.y = snowSurface.y - 2.f;
+    hisui->SetPosition(buried);
+    step();
+    step();
+    CHECK(hisui->Gravity()->HasFootBottom());
+    const auto hisuiFeet = hisui->Gravity()->GetFootBottomPos();
+    CHECK(app.GetPhysWorld()->Terrain().HighestAt(hisuiFeet, snowSurface));
+    CHECK(hisuiFeet.y >= snowSurface.y - .02f);
     checkBossGauge(*hisui);
     // 射撃中に犬丸が接近しないよう、初弾の後に桃太郎だけ横へ移す。
     const auto base = hisui->GetPosition();
