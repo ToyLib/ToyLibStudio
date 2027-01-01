@@ -45,6 +45,12 @@ struct AttackSpec
     AnimFlags flags{AnimFlags::None};
     bool useContextTarget{};
     bool useStateApproach{};
+    std::optional<int> battleIdle{};
+
+    int ReturnClip(bool locked) const
+    {
+        return locked ? battleIdle.value_or(idle) : idle;
+    }
 };
 
 // 行動可能かと攻撃対象を確認し、攻撃の開始から終了までを一つのアクションとして扱う。
@@ -108,7 +114,7 @@ public:
             if (!body.IsDefeated())
             {
                 body.SetMovable(true);
-                body.PlayAnimation(attack.idle);
+                body.PlayAnimation(attack.ReturnClip(body.IsTargetLocked()));
             }
         }
         return {};
@@ -117,7 +123,7 @@ protected:
     void SetAttack(AttackSpec spec) { attack = spec; }
     virtual bool Begin(Character& body, const ColliderComponent* target)
     {
-        return body.PlayAttack(attack.clip, attack.idle, attack.timing, attack.flags, target);
+        return body.PlayAttack(attack.clip, attack.ReturnClip(body.IsTargetLocked()), attack.timing, attack.flags, target);
     }
     virtual void OnStarted(Character&) {}
     virtual void OnActivate(Character&) {}

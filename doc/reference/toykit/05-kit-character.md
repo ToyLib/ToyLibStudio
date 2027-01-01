@@ -235,10 +235,13 @@ desc.player.emplace().breakDistance = 25.f;
 | 操作 | 近接攻撃あり | 近接攻撃なし |
 |---|---|---|
 | idle | 共通 idle | 共通 idle |
+| battleIdle | 解決後の idle | 解決後の idle |
 | run | 共通 chase | 共通 flee |
 | jump | 解決後の idle | 解決後の idle |
 | lockOnMove | 共通 strafe | 解決後の run |
 | attack、hitReact、death | 同名の共通クリップ | 解決後の idle |
+
+地上で停止中はロックオン時に `battleIdle`、解除時に `idle` を再生します。待機同士の切り替えは構えるときに 0.45 秒、構えを解くときに 0.65 秒かけてブレンドします。近接攻撃と詠唱は発動時の対象選択後に復帰先を決めます。会話中はロックオン状態にかかわらず `idle` を使います。
 
 例えば `"motions": {"jump": 4, "death": 0}` を `player` 内に書くと、ジャンプと死亡だけが固定されます。初期姿勢には Player は解決後の idle、NPC は共通 idle を使います。操作用のクリップを変更しても共通側の指定は維持されます。モデルの範囲は現在使うクリップだけ検査します。
 

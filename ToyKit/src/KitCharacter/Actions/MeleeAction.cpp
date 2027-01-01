@@ -38,6 +38,7 @@ ActionSpec MakeMeleeAction(const CharacterDesc& data, PlayerMeleeOptions options
     {
         const auto clips = data.ResolvePlayerMotions();
         attack = {clips.attack, clips.idle, options.timing, data.ResolveLockOn(), options.flags};
+        attack.battleIdle = clips.battleIdle;
     }
     else
     {

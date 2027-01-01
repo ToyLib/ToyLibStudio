@@ -27,8 +27,26 @@ void PlayPlayerMovement(auto& body, const PlayerMotions& motions, auto&& tryActi
     }
     else if (!tryAction())
     {
-        const int move = body.IsTargetLocked() ? motions.lockOnMove : motions.run;
-        body.PlayAnimation(body.IsMoving() ? move : motions.idle);
+        const bool moving = body.IsMoving();
+        const bool locked = body.IsTargetLocked();
+        const int clip = motions.GroundClip(moving, locked);
+        if (!moving && motions.idle != motions.battleIdle)
+        {
+            const auto* player = body.MotionPlayer();
+            if (player && player->IsLooping())
+            {
+                // 同じ待機を毎フレーム Play すると進行中のブレンドが解除される。
+                const int current = player->CurrentClip();
+                if (current == motions.idle || current == motions.battleIdle)
+                {
+                    constexpr float kReadySeconds = 0.45f;
+                    constexpr float kRelaxSeconds = 0.65f;
+                    body.CrossFadeAnimation(clip, locked ? kReadySeconds : kRelaxSeconds);
+                    return;
+                }
+            }
+        }
+        body.PlayAnimation(clip);
     }
 }
 

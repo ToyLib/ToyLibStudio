@@ -12,6 +12,7 @@ struct PlayerMotionDesc
 {
     bool operator==(const PlayerMotionDesc&) const = default;
     std::optional<int> idle;
+    std::optional<int> battleIdle{};
     std::optional<int> run;
     std::optional<int> jump;
     std::optional<int> lockOnMove;
@@ -24,12 +25,22 @@ struct PlayerMotionDesc
 struct PlayerMotions
 {
     int idle{};
+    int battleIdle{};
     int run{};
     int jump{};
     int lockOnMove{};
     int attack{};
     int hitReact{};
     int death{};
+
+    int GroundClip(bool moving, bool locked) const
+    {
+        if (moving)
+        {
+            return locked ? lockOnMove : run;
+        }
+        return locked ? battleIdle : idle;
+    }
 };
 
 //=============================================================================
@@ -71,6 +82,7 @@ struct PlayerMotionBinding
 
 inline constexpr PlayerMotionBinding PlayerMotionBindings[] = {
     {"idle", "Idle", &PlayerMotionDesc::idle, &PlayerMotions::idle, false, "Stand"},
+    {"battleIdle", "Battle idle", &PlayerMotionDesc::battleIdle, &PlayerMotions::battleIdle},
     {"run", "Run", &PlayerMotionDesc::run, &PlayerMotions::run, false, "Walk"},
     {"jump", "Jump", &PlayerMotionDesc::jump, &PlayerMotions::jump, true},
     {"lockOnMove", "Lock-on move", &PlayerMotionDesc::lockOnMove, &PlayerMotions::lockOnMove, false, "WalkSS"},

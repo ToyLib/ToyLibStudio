@@ -23,8 +23,10 @@ private:
     runtime::AttackSpec Motion() const final
     {
         const auto& [player, skill] = this->State();
-        return {skill.motion, player.idle, {skill.start, skill.end, 0, 0, 1, false},
-                skill.requireTarget, skill.trail ? AnimFlags::Trail : AnimFlags::None};
+        runtime::AttackSpec attack{skill.motion, player.mMotions.idle, {skill.start, skill.end, 0, 0, 1, false},
+                                   skill.requireTarget, skill.trail ? AnimFlags::Trail : AnimFlags::None};
+        attack.battleIdle = player.mMotions.battleIdle;
+        return attack;
     }
 
 protected:

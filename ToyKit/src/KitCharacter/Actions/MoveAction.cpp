@@ -1,5 +1,6 @@
 #include "ActionFactories.h"
 #include "Input/InputSystem.h"
+#include "KitCharacter/Control/PlayerControls.h"
 
 namespace toy::kit::runtime {
 
@@ -12,8 +13,7 @@ ActionSpec MakeMoveAction(const PlayerMotions& motions)
                 return false;
             }
             actor.ApplyMovementInput(*request.input);
-            actor.PlayAnimation(actor.GetVerticalVelocity() != 0.f ? motions.jump :
-                            actor.IsMoving() ? (actor.IsTargetLocked() ? motions.lockOnMove : motions.run) : motions.idle);
+            character::PlayPlayerMovement(actor, motions, [] { return false; });
             return true;
         }, true, true, {}, false, {{"Movement"}}};
 }

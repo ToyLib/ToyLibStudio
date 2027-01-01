@@ -189,6 +189,8 @@ void RunOniTaijiTests()
 
     const auto player = toy::kit::character::ReadCharacter(game / "KitGear/Characters/Momotaro.json");
     const auto registry = toy::kit::runtime::CharacterResolver::ForProject(game_entry::ProjectData(game), player).registry;
+    const auto motions = player.ResolvePlayerMotions();
+    CHECK(motions.idle == 16 && motions.battleIdle == 17);
     CHECK(player.stateGraph == "Momotaro" && !registry.nativeGraphs.contains(player.id));
     const auto graph = toy::kit::runtime::ReadDefinition(game / "KitGear/StateGraphs/Momotaro.json");
     ValidateCharacterGraph(registry, player, graph);

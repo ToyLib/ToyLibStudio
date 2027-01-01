@@ -10,6 +10,7 @@
 #include "TestSupport.h"
 #include "KitCharacter/MakeAgent.h"
 #include "KitCharacter/Control/PlayerControls.h"
+#include "KitCharacter/Actions/AttackAction.h"
 #include "TestBody.h"
 #include "KitScene/SceneLayoutDesc.h"
 #include "KitCharacter/Behavior/PatrolRoute.h"
@@ -128,7 +129,20 @@ void PlayerControls()
         bool IsTargetLocked() const { return locked; }
         float GetVerticalVelocity() const { return velocity; }
         void Jump() { ++jumps; velocity = 1; }
-        void PlayAnimation(int id) { clip = id; }
+        float fade{};
+        const Player* MotionPlayer() const { return this; }
+        bool IsLooping() const { return !once; }
+        int CurrentClip() const { return clip; }
+        void CrossFadeAnimation(int id, float seconds)
+        {
+            clip = id;
+            fade = seconds;
+        }
+        void PlayAnimation(int id)
+        {
+            clip = id;
+            fade = 0.f;
+        }
         void PlayAnimationOnce(int id, int) { clip = id; }
         void SetAnimationSpeed(float) {}
         void ReleaseTarget() { locked = false; }
@@ -136,12 +150,27 @@ void PlayerControls()
         void SelectPrevTarget() { ++previous; locked = true; }
         void SelectNextTarget() { ++next; locked = true; }
     } body;
-    PlayerMotions motions{.idle = 1, .run = 2, .jump = 3, .lockOnMove = 4};
+    PlayerMotions motions{.idle = 1, .battleIdle = 5, .run = 2, .jump = 3, .lockOnMove = 4};
+    toy::kit::runtime::AttackSpec attackSpec{.clip = 6, .idle = motions.idle};
+    CHECK(attackSpec.ReturnClip(true) == motions.idle);
+    attackSpec.battleIdle = motions.battleIdle;
+    CHECK(attackSpec.ReturnClip(true) == motions.battleIdle);
+    CHECK(attackSpec.ReturnClip(false) == motions.idle);
+    body.moving = false;
+    body.clip = motions.idle;
+    StandardPlayerInput(body, Buttons{}, motions, [] { return false; });
+    CHECK(body.clip == motions.battleIdle && body.fade == 0.45f);
+    StandardPlayerInput(body, Buttons{}, motions, [] { return false; });
+    CHECK(body.fade == 0.45f);
+    StandardPlayerInput(body, Buttons{{Button::B}}, motions, [] { return false; });
+    CHECK(body.clip == motions.idle && body.fade == 0.65f);
+    body.moving = true;
+    body.locked = true;
     int actions = 0;
     auto action = [&] { ++actions; return true; };
     const Buttons b{{Button::B}}, attack{{Button::B}, true};
     StandardPlayerInput(body, attack, motions, [] { return false; });
-    CHECK(!body.locked && body.clip == motions.run);
+    CHECK(!body.locked && body.clip == motions.run && body.fade == 0.f);
     body.locked = true;
     body.stopped = true;
     StandardPlayerInput(body, b, motions, action);

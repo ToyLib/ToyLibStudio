@@ -541,16 +541,17 @@ void CharacterMotionAssignments()
     CHECK(c.motions.idle == 3 && c.motions.flee == 9);
     CHECK(c.ResolvePlayerMotions().idle == 3 && c.ResolvePlayerMotions().run == 9);
     c.motions = MotionDesc{.idle = 5, .flee = 6};
-    c.player.emplace().motions = {.idle = 17, .run = 11, .jump = 4, .lockOnMove = 19,
+    c.player.emplace().motions = {.idle = 17, .battleIdle = 16, .run = 11, .jump = 4, .lockOnMove = 19,
                         .attack = 13, .hitReact = 2, .death = 0};
     const auto json = nlohmann::json::parse(CharacterJson(c));
-    CHECK(json.at("motions").size() == 2 && json.at("player").at("motions").size() == 7);
+    CHECK(json.at("motions").size() == 2 && json.at("player").at("motions").size() == 8);
     const auto player = ParseCharacter(json.dump());
     CHECK(player.motions.idle == 5 && player.motions.flee == 6);
     CHECK(player.player->motions.run == 11 && MakePlayerCreateInfo(player).idleClip == 17);
     CHECK(!ValidMotions(player, 19) && ValidMotions(player, 20));
     CHECK(ResolveMotionClips(player).at("idle") == 17);
     CHECK(ResolveMotionClips(player).at("jump") == 4);
+    CHECK(ResolveMotionClips(player).at("battleIdle") == 16);
     c.motions.custom["wave"] = 20;
     const auto saved = ParseCharacter(CharacterJson(c));
     CHECK(ResolveMotionClips(saved).at("wave") == 20);
@@ -577,6 +578,7 @@ void PlayerMotionOverrides()
     overrides.idle = 12;
     overrides.run = 13;
     auto clips = c.ResolvePlayerMotions();
+    CHECK(clips.battleIdle == 12);
     CHECK(clips.idle == 12 && clips.jump == 12 && clips.run == 13 && clips.lockOnMove == 13);
     CHECK(clips.attack == 12 && clips.hitReact == 12 && clips.death == 12);
     c.combat.emplace();

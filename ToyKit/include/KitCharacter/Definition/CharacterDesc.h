@@ -268,6 +268,7 @@ struct CharacterDesc
         const int run = overrides.run.value_or(combat ? motions.chase : motions.flee);
         return {
             .idle = idle,
+            .battleIdle = overrides.battleIdle.value_or(idle),
             .run = run,
             .jump = overrides.jump.value_or(idle),
             .lockOnMove = overrides.lockOnMove.value_or(combat ? motions.strafe : run),

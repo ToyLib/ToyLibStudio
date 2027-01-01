@@ -25,7 +25,7 @@ class PlayerSkills
     };
     Application* app;
     Character& body;
-    int idle;
+    PlayerMotions mMotions{};
     std::map<std::string, Pool> pools;
     std::map<std::string, Cooldown> lights;
     SkillProjectiles assets;
@@ -110,7 +110,7 @@ public:
     Character& Body() const { return body; }
 
     PlayerSkills(Application* application, Character& actor, const CharacterDesc& data)
-        : app(application), body(actor), idle(data.ResolvePlayerMotions().idle)
+        : app(application), body(actor), mMotions(data.ResolvePlayerMotions())
     {
         for (const auto& [id, r] : data.resources)
         {

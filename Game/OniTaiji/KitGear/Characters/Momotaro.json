@@ -208,7 +208,7 @@
     "death": 0,
     "flee": 11,
     "hitReact": 2,
-    "idle": 17,
+    "idle": 16,
     "observe": 17,
     "retreat": 11,
     "returnHome": 18,
@@ -233,9 +233,10 @@
     },
     "motions": {
       "attack": 13,
+      "battleIdle": 17,
       "death": 0,
       "hitReact": 2,
-      "idle": 17,
+      "idle": 16,
       "jump": 4,
       "lockOnMove": 19,
       "run": 11
