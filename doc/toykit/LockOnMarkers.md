@@ -1,10 +1,22 @@
 # ロックオンの足元マーカーを ActorHud に統合する
 
-## P0 計画と調査
+## 利用方法
 
-基準は main の `427e06044`。この文書は実装前の計画で、以下の新しい API 名とデータ構造は案。[ActorHud](ActorHUD.md) の登録、表示条件、解除と HUD Designer の編集経路を再利用する。候補を示す足元画像と確定画像だけを移す。索敵、入力、カメラ、照準、攻撃、ロック解除の仕様は維持する。
+[HUD Designer](ui.md) で画像と対象を指定する。SceneCharacters がプレイヤー設定時に観測者を登録し、HUD 適用時に画像と表示条件を同期する。演出の開始・終了では次のように切り替える。
 
-### 現在の経路と維持する挙動
+```cpp
+GetActorHud().SetLockOnMarkersVisible(false);
+// 演出終了後、現在の選択状態で再表示する。
+GetActorHud().SetLockOnMarkersVisible(true);
+```
+
+単独のプレビューでは `hud.SetLockOnMarkers(layout.lockOnMarkers, assets)` と `hud.SetLockOnObserver(&player)` を呼ぶ。観測終了時は `hud.SetLockOnObserver(nullptr)` で解除する。候補の列挙には `LockOnController::VisitCandidates`、変更通知には `OnSelectionChanged` を使う。ActorHud が通知を購読し、候補ごとの部品を対象の Actor に取り付ける。候補から外れたとき、撃破通知、退場時の `OnDeactivated`、観測者の Reset、HUD の Clear で不要な部品を外す。
+
+## P0 調査時点の仕様
+
+基準は main の `427e06044`。移行対象は足元の候補画像と確定画像。索敵、入力、カメラ、照準、攻撃、ロック解除の仕様を維持する。
+
+### 移行前の経路と維持する挙動
 
 | 箇所 | 調査結果 |
 | --- | --- |
@@ -32,7 +44,7 @@ OniTaiji の [Characters](../../Game/OniTaiji/KitGear/Characters) 全 31 件は�
 ## 統合方針
 
 - **ToyLib** は描画と接地計算を継続する。所有 Actor の GravityComponent から GroundPose を読むため、名札用の別 Actor には移さない。対象本体に取り付け、部品のメモリ所有は引き続き Actor とする。
-- **LockOnController / Character** は候補と確定対象を読み取り専用で提供する。候補内の TargetHandle と確定対象の識別だけを渡す。内部の並べ替え用データやコライダーの生ポインタを HUD に保存しない。Controller は HUD やスプライトを参照しない。
+- **LockOnController / Character** は候補と確定対象を読み取り専用で提供する。列挙時に有効な対象の参照と確定フラグを渡す。内部の並べ替え用データやコライダーの生ポインタを HUD に保存しない。Controller は HUD やスプライトを参照しない。
 - **Scene** は操作中の観測者を ActorHud に指定し、交代・解除時に切り替える。単独プレビューも同じ経路を使う。既存の演出で名札だけを隠す指定には連動させない。ロック解除や入力制限がある場面は従来のゲーム側の処理を保つ。
 - **ActorHud** は観測者 1 人と複数の表示対象を管理する。候補・確定の差分を反映し、対象ごとに自身が作成した部品だけを再利用・解除する。描画順と切り替えフレームを比較し、まず従来どおり候補・確定の部品を分ける。名札の有無や名前が空かどうかには依存させない。
 
@@ -73,3 +85,16 @@ Ninja Debug で ToyKitTests、GearTests、GameTests をビルド。LockOnTests�
 ### P1 比較基準
 
 GameplaySmoke のプレイヤー再生で、候補画像と確定画像を持つ対象を投影し、同じフレームで確定 → 解除 → 再ロックする。確定・解除直後に該当画像が表示され、傾斜 y = 0.1x で 25 頂点、幅・奥行き 5、接地面から 0.2 となることを GL・Vulkan で確認した。床なしではメッシュを生成しないため、比較時だけ地形を置く。既存の地面追従テストは水面と傾斜を扱う。LockOnTests も成功。比較には画像素材と実際の描画キューを使い、画面全体のピクセル比較は行っていない。
+
+### P2〜P4 の検証記録
+
+- P2 で HudTests、HudEditorTests、翻訳監査が成功。片側だけの画像、対象一覧の省略と空集合、HUD の保存・再読込、不正な画像の検証を追加した。
+- P3 で LockOnTests、CharacterTests、HudTests と GL・Vulkan の GameplaySmoke が成功。移行前と新経路を別々に動かして P1 の描画条件を確認した。
+- P4 で関連 9 テストと両バックエンドの GameplaySmoke が成功。移行前の JSON 41 件から旧 3 項目だけを除いた内容が移行後と一致した。Field、Village、Snow、Mountain、Onigashima、Prologue の各 HUD で全 31 定義の画像ペア、寸法、高さ、地面追従を照合した。Title は対象外。旧キーを含む Character は読み込みを拒否する。
+- コライダー無効中は候補の列挙から外れる。別の観測者がセンサーを更新しただけではプレイヤーのロック状態は変わらない。LockOnTests はロックの継続と列挙結果を分けて検証する。
+
+### P5 最終回帰
+
+Ninja Debug をビルドし、公開ヘッダー索引を更新。全 CTest は 51 件成功、6 件スキップ、失敗なし。スキップは CoolClock、Fermat、FirstLight、Ouroboros、SpiralGalaxy、StarRelayRaw の APIIndex。GameplaySmoke では撃破直後の回収、全体・個別停止、観測者解除と再登録、対象一覧が空の場合、確定画像のみの場合、再適用時の部品数も確認した。
+
+OpenGL・Vulkan の双方で GameplaySmoke、DesignerPreviewSmoke、OniTaijiEventSmoke（通常、--boss、--dawn、--mercy）の計 12 実行が成功。表示比較は画像参照、可視性、描画キュー、傾斜上の頂点位置に基づく。全場面のピクセル一致、半透明物との重なり順、Designer の手動操作は未確認。

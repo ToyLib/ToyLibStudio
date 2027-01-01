@@ -581,6 +581,14 @@ private:
   メッセージに付いてこない（アスペクト比固定の現在の設定ではほぼ起きない）。
 - `MessageBoxActor` のフォント既定値は使えない（3章の注意）。
 
+### ロックオンの足元マーカー
+
+HUD Designer の **Lock-on** で **Candidate**（候補）と **Locked**（確定）の画像を選ぶ。片方だけ **(None)** にしても、もう片方は表示できる。**Enabled** は共有先を含む HUD 全体の足元マーカーを切り替える。ロック操作や名札には影響しない。
+
+**Width** と **Depth** はワールド単位、**Ground lift** は地面からの高さ。**Fit to Ground Plane** を有効にすると、地面より高く頭の高さ以下にある表示中の Plane / Ocean に頂点ごとに追従する。物理判定は変わらない。
+
+**Only listed characters** がオフなら全候補、オンなら一覧の定義 ID のみが対象になる。空の一覧を有効にすると誰にも表示しない。OniTaiji で敵を追加するときは使用する各 HUD の一覧を確認する。見た目は Character Designer の **Preview HUD** と **Lock-on** で確認できる。[実行中の表示制御](LockOnMarkers.md) も参照。
+
 ### HUD の名札スタイル
 
 `HudLayoutDesc::nameBoards` は `HudNameBoards` 型。styles に名前付きの `NameBoardStyle` を登録し、defaultStyle で既定を、characters で定義 ID ごとの差分を指定する。空の ID は非表示を表す。Find は個別指定を優先する。Distance は scenes 内の対象シーンの設定、次に HUD の distance を使う。Rename は参照を同時に更新し、Remove は参照中のスタイルを削除しない。HudDocument 経由で HUD とともに検証・保存する。
