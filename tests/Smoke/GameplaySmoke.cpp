@@ -356,7 +356,13 @@ void CheckMoveTo(toy::Application& app)
     rt::ActionController controller;
     controller.actions = registry.actions;
     rt::BehaviorContext ctx{npc, {}, controller};
-    ctx.allowed = {"Test.Go", "ToyKit.WalkToOffset"};
+    ctx.allowed = {"Test.Go", "ToyKit.WalkToOffset", "ToyKit.Wait"};
+    const auto wait = ctx.Request("ToyKit.Wait");
+    CHECK(wait.handle && !ctx.Request("ToyKit.Wait").handle);
+    controller.Update(npc, .5f);
+    CHECK(ctx.Status(wait.handle).status == rt::ActionStatus::Running);
+    controller.Update(npc, .5f);
+    CHECK(ctx.Status(wait.handle).status == rt::ActionStatus::Completed);
     ctx.owner = "Approach";
     ctx.home = Vector3(10, 0, 10);
     auto tick = [&](float dt)

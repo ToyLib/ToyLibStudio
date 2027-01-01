@@ -173,7 +173,7 @@ public:
             };
             Trial previewAction(single, registry.actions.at(single).requiresInput, registry.actions.at(single).walkOffset);
             const auto& spec = registry.actions.at(single);
-            if (ActionLab::FixedMotion(spec) || spec.preset == "Cast" || spec.preset == "LeapAttack" || spec.argument == rt::ActionArgument::Guard)
+            if (ActionLab::SupportsTrial(spec) || spec.argument == rt::ActionArgument::Guard)
             {
                 lab.singleCancelable = single;
                 previewAction.trialLab = &lab;
@@ -354,7 +354,7 @@ public:
             if (it != active.end())
             {
                 const auto& spec = Actions().actions.at(it->second.run.id);
-                if (ActionLab::FixedMotion(spec) || spec.preset == "Cast" || spec.preset == "LeapAttack")
+                if (ActionLab::SupportsTrial(spec))
                 {
                     actor->CancelAction(std::exchange(lab.cancel, 0));
                 }

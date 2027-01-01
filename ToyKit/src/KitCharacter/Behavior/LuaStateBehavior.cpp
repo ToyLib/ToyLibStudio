@@ -87,10 +87,11 @@ class LuaStateBehavior final : public Behavior
         std::optional<MoveToRequest> moveTo;
         std::optional<DodgeRequest> dodge;
         GuardRequest guard;
+        WaitRequest wait;
         const auto& actions = self.context->controller.actions;
         const auto found = actions.find(id);
         const auto argument = found == actions.end() ? ActionArgument::None : found->second.argument;
-        if (argument == ActionArgument::Guard && !lua_isnoneornil(L, 3))
+        if ((argument == ActionArgument::Guard || argument == ActionArgument::Wait) && !lua_isnoneornil(L, 3))
         {
             luaL_checktype(L, 3, LUA_TTABLE);
             lua_pushnil(L);
@@ -102,7 +103,15 @@ class LuaStateBehavior final : public Behavior
                 {
                     return luaL_error(L, "%s accepts only a numeric duration", id);
                 }
-                guard.duration = static_cast<float>(lua_tonumber(L, -1));
+                const auto seconds = static_cast<float>(lua_tonumber(L, -1));
+                if (argument == ActionArgument::Wait)
+                {
+                    wait.duration = seconds;
+                }
+                else
+                {
+                    guard.duration = seconds;
+                }
                 lua_pop(L, 1);
             }
         }
@@ -226,7 +235,7 @@ class LuaStateBehavior final : public Behavior
         {
             in = Get(L, 3, InputType).input;
         }
-        const auto receipt = self.context->Request(id, in, offset, light, motion, moveTo, dodge, guard);
+        const auto receipt = self.context->Request(id, in, offset, light, motion, moveTo, dodge, guard, wait);
         lua_pushstring(L, receipt.result == ActionResult::Started ? "Started" :
                           receipt.result == ActionResult::Unavailable ? "Unavailable" : "Rejected");
         if (receipt.handle)

@@ -13,6 +13,7 @@ ActionSpec MakeFaceTargetAction();
 void RegisterExitStage(CharacterRegistry& registry, const CharacterDesc& data);
 ActionSpec MakeFleeAction(const CharacterDesc& data);
 ActionSpec MakeFollowLeaderAction(const CharacterDesc& data);
+ActionSpec MakeWaitAction();
 ActionSpec MakeIdleAction(int idle);
 ActionSpec MakeJumpAction(const ResolvedMotions& motions);
 ActionSpec MakeLockTargetAction();

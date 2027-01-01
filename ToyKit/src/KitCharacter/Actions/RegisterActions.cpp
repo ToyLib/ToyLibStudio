@@ -12,6 +12,7 @@ void RegisterCommonActions(CharacterRegistry& registry, const CharacterDesc& dat
     {
         RegisterExitStage(registry, data);
     }
+    registry.RegisterStandard(MakeWaitAction());
     registry.RegisterStandard(MakeIdleAction(idle));
     registry.RegisterStandard(MakePlayMotionAction(data));
     registry.RegisterStandard(MakeSetLightAction());

@@ -6,6 +6,10 @@
 namespace character_designer {
 inline std::string_view ActionArguments(const toy::kit::runtime::ActionSpec& spec)
 {
+    if (spec.argument == toy::kit::runtime::ActionArgument::Wait)
+    {
+        return ", {duration=1}";
+    }
     if (spec.argument == toy::kit::runtime::ActionArgument::Dodge)
     {
         return ", {x=1, z=0}";
