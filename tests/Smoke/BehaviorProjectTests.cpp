@@ -112,6 +112,37 @@ ctx -- receiver
         }
     }
     CHECK(owned.size() == 8);
+    for (const std::string id : {"Grandfather", "Grandmother", "Master", "Noriko", "Bunny", "Cactoro", "GroveSpirit"})
+    {
+        const auto& actor = oni.characters.at(id);
+        const auto& graph = oni.definitions.at(actor.stateGraph);
+        const auto resolver = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), actor);
+        ValidateCharacterGraph(resolver.registry, actor, graph);
+        const bool returning = id == "Cactoro" || id == "GroveSpirit";
+        const auto& row = graph.states.at(returning ? 2 : 0);
+        CHECK(row.implementation == "Lua" && row.id == (returning ? "Return" : "Roam"));
+        const auto& spec = resolver.registry.behaviors.at(row.behavior);
+        const auto actions = spec.ResolveActions(row.actionBindings).ids;
+        if (returning)
+        {
+            CHECK(actions == std::vector<std::string>{"ToyKit.ReturnHome"});
+            CHECK(graph.transitions.back().name == "Cactoro.Arrived");
+        }
+        else if (id == "Bunny")
+        {
+            CHECK(resolver.registry.ResolveParameters(row).at("safeDistance") == 15.f);
+            CHECK(actions.size() == 6 && row.parameters.at("stopRange") == 4.f);
+        }
+        else if (id == "Noriko")
+        {
+            CHECK(row.parameters.at("moveSpeed") == 4.f && row.parameters.at("stopRange") == 0.f);
+        }
+        else
+        {
+            const std::vector<std::string> expected{"ToyKit.Idle", "ToyKit.FaceTarget", "ToyKit.Patrol"};
+            CHECK(std::ranges::is_permutation(actions, expected));
+        }
+    }
     for (const auto* id : {"Master", "Grandfather", "Grandmother", "Noriko"})
     {
         const auto& dialogue = oni.definitions.at(id).states.at(1);
