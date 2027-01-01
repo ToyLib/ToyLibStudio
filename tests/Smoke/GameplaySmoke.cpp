@@ -476,6 +476,7 @@ void CheckBossMelee(toy::Application& app, const std::string& id, int clip, int 
 {
     namespace rt = toy::kit::runtime;
     using namespace toy::kit::character;
+    const bool leap = id == "OniTaiji.LeapSmash";
     const bool overhead = id == "OniTaiji.Overhead";
     auto data = ReadCharacter(overhead ? "Game/OniTaiji/KitGear/Characters/Sarukichi.json" :
                                         "Game/OniTaiji/KitGear/Characters/Rasetsumaru.json");
@@ -516,13 +517,18 @@ void CheckBossMelee(toy::Application& app, const std::string& id, int clip, int 
     tuning.combat.attackRange = 4.f;
     const rt::ActionRequest request{.target = &target, .tuning = &tuning};
     const auto origin = body.GetPosition();
-    target.SetPosition(origin + Vector3(0, 0, 4.01f));
+    target.SetPosition(origin + Vector3(0, 0, leap ? 7.01f : 4.01f));
     CHECK(!spec.canStart(body, request));
     target.SetPosition(origin + Vector3(0, 0, distance));
     CHECK(spec.canStart(body, request));
     auto action = spec.create();
     CHECK(action->TryStart(body, request));
     CHECK(body.MotionPlayer()->CurrentClip() == clip);
+    if (leap)
+    {
+        CHECK(target.GetInt("OniTaiji.LeapTarget") == 1);
+        target.SetPosition(origin + Vector3(8, 0, 0));
+    }
     const float dt = 1.f / hz;
     float peak{};
     int intervals{};
@@ -540,7 +546,16 @@ void CheckBossMelee(toy::Application& app, const std::string& id, int clip, int 
         active = enabled;
     }
     CHECK(action->Update(body, dt) == rt::ActionStatus::Completed);
+    if (leap)
+    {
+        CHECK(target.GetInt("OniTaiji.LeapTarget") == 1);
+        CHECK(std::abs(body.GetPosition().x - origin.x) < .001f);
+    }
     action->Finish(body, {.status = rt::ActionStatus::Completed});
+    if (leap)
+    {
+        CHECK(target.GetInt("OniTaiji.LeapTarget") == 0);
+    }
     CHECK(!body.IsAttackColliderActive() && body.IsMovable());
     CHECK(intervals == (clip == 6 ? 3 : 1));
     if (blocked)
@@ -551,7 +566,8 @@ void CheckBossMelee(toy::Application& app, const std::string& id, int clip, int 
     }
     else
     {
-        const float expected = overhead ? std::clamp(distance - 1.25f, 0.f, 1.f) : 0.f;
+        const float expected = leap ? std::clamp(distance - 4.f, 0.f, 3.f) :
+                               overhead ? std::clamp(distance - 1.25f, 0.f, 1.f) : 0.f;
         CHECK(std::abs(peak - expected) < .001f);
         CHECK(std::abs(body.GetPosition().z - origin.z - expected * (1.f - ratio)) < .005f);
     }
@@ -4826,6 +4842,13 @@ struct SmokeApp : toy::Application
             CheckBossMelee(*this, "OniTaiji.Sweep", 3, hz);
             GetActorManager()->Finalize();
             CheckBossMelee(*this, "OniTaiji.OverheadSmash", 4, hz);
+            GetActorManager()->Finalize();
+            for (float distance : {3.f, 6.f, 7.f})
+            {
+                CheckBossMelee(*this, "OniTaiji.LeapSmash", 8, hz, distance);
+                GetActorManager()->Finalize();
+            }
+            CheckBossMelee(*this, "OniTaiji.LeapSmash", 8, hz, 7.f, 0.f, true);
             GetActorManager()->Finalize();
             CheckBossMelee(*this, "OniTaiji.FuryCombo", 6, hz);
             GetActorManager()->Finalize();
