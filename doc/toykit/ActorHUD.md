@@ -59,7 +59,7 @@ P1 は Ninja Debug の ToyKitTests、GameTests をビルド確認し、CTest の
 
 P2〜P6 では同一個体の複数登録、片方だけの解除、同種の再出現、スロット再利用、HUD 再読込、対象と HUD の双方の破棄順をテストする。出現中の SetVisible、死亡アニメーション中の非表示、カットシーン復帰、初回描画と Tick 末尾への同期変更による一フレーム差に注意する。OpenGL / Vulkan の実画面、通常戦闘、ボス形態遷移、警告文、シーン遷移は P1 では未確認。
 
-## 実装と使い方（P16）
+## 実装と使い方（P20）
 
 [ActorHud.h](../../ToyKit/include/KitUI/HUD/ActorHud.h) は ToyKit.h からも利用できる。IScene は HudBindings の後に ActorHud を構築し、Unload で先に ActorHud::Clear を呼ぶ。単独利用でも HudBindings を先に作り、ActorHud より長く保持する。
 
@@ -79,13 +79,27 @@ toy::kit::ActorHud::Id ConfigureActorHud(toy::kit::Character& body,
 }
 ```
 
-単独利用では `SetNameBoards(layout.nameBoards, sceneID)` を呼ぶ。距離は `OverrideDistance` の一時指定、シーン別設定、HUD 既定値の順に解決する。演出終了時は `OverrideDistance(std::nullopt)` で戻す。最大距離 30、フェード幅 5 のときは 25 から薄くなり 30 で消える。最大距離 0 は無制限。
+単独利用では `SetNameBoards(layout.nameBoards, sceneID)` を呼ぶ。距離はシーン別設定を優先し、指定がなければ HUD 既定値を使う。最大距離 30、フェード幅 5 のときは 25 から薄くなり 30 で消える。最大距離 0 は無制限。
 
 Track は Prefab 全般に使える。例えば防衛対象の tower に `GetActorHud().Track(tower, anchor, readHealth, "Health")` を登録すると、追従時に BindHealth と同じ形式の読み取り関数を呼ぶ。対象失効後は呼ばない。関数を省略した場合、Character は状態通知を使い、その他の Prefab は名前だけを表示する。Character 以外の個別の非表示は Scene が登録 ID に対して SetVisible で指定する。
 
 Track は個体の TargetHandle と本体の ActorHandle、表示に必要なスタイルを保持する。名前が空、退場済み、または本体のハンドルが失効済みなら登録せず 0 を返す。名札は本体の表示状態と Active / Dying を確認する。Despawned または参照失効時に回収する。名札用 Actor の破棄予約でハンドルが失効した場合も次の Update で登録を除く。
 
 **更新順と通知**　通常の Tick は Collect で失効済み登録を除き、位置は本体より後に生成した名札 Actor の OnUpdate で同期する。初回とポーズ中、単独利用で位置を即時反映するときには Update を使う。HP は Character::OnStatusChanged、可視性は OnVisibilityChanged と OnSpawned に購読を限定し、名札より後に弾が命中しても同じフレームに反映する。出現完了で表示し、死亡開始時は直前の状態を維持する。死亡中の SetVisible(true) では名札を再表示しない。借用プレイヤー切り替え時には ConfigureActorHud の戻り値を使って前の自動登録だけを解除する。
+
+### 演出中の名札
+
+HUD Designer の「名前表示 → 有効」は HUD ごとに保存する。演出中は Scene が名札だけを停止し、通常操作に戻るときに解除する。
+
+```cpp
+// 演出開始
+GetActorHud().SetNameBoardsVisible(false);
+
+// 演出終了
+GetActorHud().SetNameBoardsVisible(true);
+```
+
+この指定は Scene ごとの真偽値で、呼び出し回数は数えない。停止中に登録した個体や HUD の再読込にも適用する。再開時も HUD の無効設定、個別の非表示、全体停止は残る。シーン終了時に Clear で一時指定を解除する。ボス・プレイヤー・同行者の固定ゲージはこの切り替えに影響されない。
 
 ### 固定ゲージ
 
@@ -109,9 +123,9 @@ void DefineUI() override
 }
 ```
 
-- 読み取り関数は表示条件に関係なく呼ばれるため毎回対象を確認する。値がない場合は直前の値を更新しない。対象不在時に隠す条件も指定する。最後の書式関数を省略すると「12/20」になる。作品固有の文言は [羅刹丸の例](../../Game/OniTaiji/src/Field/OnigashimaScene.cpp) を参照。
+- 読み取り関数は表示条件に関係なく呼ばれるため毎回対象を確認する。読み取り結果が空ならゲージは非表示になり、値を取得できたときに他の表示条件を満たせば再表示される。最後の書式関数を省略すると「12/20」になる。作品固有の文言は [羅刹丸の例](../../Game/OniTaiji/src/Field/OnigashimaScene.cpp) を参照。
 - Track と BindHealth の戻り値は表示単位の ID。同一スロットへの再登録で古い ID は失効する。Remove(id) は名札を破棄、または HudBindings::UnbindGauge で値と条件を解除しスロットを隠す。BindGauge の戻り値は HudBindings 内の登録番号。UnbindGauge(slot, registration) は最新の登録と一致するときだけ解除する。後から直接 BindGauge した値は古い ActorHud の Remove や Clear で消えない。再登録で解除時の非表示も解ける。
-- SetVisible(id, false) で個別に停止し、SetAllVisible(false) で全体を停止する。true で再開しても個別の指定は保たれる。IsVisible は登録とこの二つの指定だけを示す。距離、親パネル、Scene 条件を含む最終描画判定は各部品が行う。ShowGaugeWhen はスロット全体の条件で、BindHealth の条件と論理積で適用する。カットシーンの制限だけを解除するときは ShowGaugeWhen(slot, {}) を使う。
+- SetVisible(id, false) で個別に停止し、SetAllVisible(false) で全体を停止する。true で再開しても個別の指定は保たれる。IsVisible は登録とこの二つの指定に加え、名札では HUD の有効設定と Scene の一括指定を確認する。距離、親パネル、Scene 条件を含む最終描画判定は各部品が行う。ShowGaugeWhen はスロット全体の条件で、BindHealth の条件と論理積で適用する。カットシーンの制限だけを解除するときは ShowGaugeWhen(slot, {}) を使う。
 - PlayerHP は既存のデータソースから ApplyHealth を使う。個別 ID は発行せず、個別条件は Hud().ShowGaugeWhen で指定する。全体停止は次の値更新時に反映する。MP とクールダウンは対象外。固定ゲージは名札のスタイル指定に影響されない。
 
 ### 回帰検証（P6）
@@ -152,7 +166,7 @@ Character Designer では確認用に HUD の既存スタイルを選択でき�
 
 - OniTaiji のキャラクター定義 31 件はフォント rounded-mplus-1c-bold.ttf、サイズ 26、白、黒縁あり、シーン距離使用が共通。HP 併記あり 19 件、なし 12 件。敵の中にも名前だけの個体がいるため、ロールだけで一括変換しない。既定の割り当てと定義 ID ごとの差分を HUD 側で表現し、同じ見た目は共有する。HP のない個体には数値を足さない。
 - Village、River、Coast は同じ Village HUD を使用する。Village の Layout は最大距離 30、フェード幅 5、River と Coast は距離指定がない。共有する見た目とシーン固有の距離を区別する。HUD の割り当て側に必要なシーン差分を保持する案を優先し、HUD 全体の複製を避ける。最大距離 0 の無制限、個別距離、演出中の最大距離 1 と復帰を比較する。
-- IScene は SpawnCharacters と配置の後に DefineUI、ApplyHud を呼ぶ。初回は登録要求を保持し、HUD 確定後、初回描画までにスタイルを適用する。再読込では生存中の登録を再評価し、一時的な非表示や距離変更を保持する。失敗時は直前の正常な表示を保つ。HUD 未割り当て、コード定義、意図的な表示なし、参照切れを区別する。
+- IScene は SpawnCharacters と配置の後に DefineUI、ApplyHud を呼ぶ。初回は登録要求を保持し、HUD 確定後、初回描画までにスタイルを適用する。再読込では生存中の登録を再評価し、一時的な非表示を保持する。失敗時は直前の正常な表示を保つ。HUD 未割り当て、コード定義、意図的な表示なし、参照切れを区別する。
 - ToyKit の HudLayoutDesc、HudDocument、HudAssignment と既存の Character・Layout 用 API を優先する。Designer で JSON を直接扱わない。スタイル改名・削除時は参照を検査し、未解決のまま保存しない。保存競合、書き込み失敗時の復元、外部変更検出も ToyKit で扱う。
 
 ### フェーズと完了条件
@@ -210,7 +224,7 @@ OniTaiji は同一 HUD 内で書体・色・縁取りと距離を統一し、HP 
 | YoungGrandmother | NPC | 3.5 | なし |
 | YoungMaster | NPC | 4 | なし |
 
-- Field、Mountain、Onigashima、Snow、Village、Prologue、Ending は最大距離 30、末尾 5 でフェード。Ending は Prologue HUD を共有。Village HUD を共有する River と Coast は無制限。Title は距離未指定。HUD の既定距離とシーン別の距離差分を同一 HUD に保存し、演出中の一時指定を最優先する。これにより割り当てファイルとの二重保存を避ける。
+- Field、Mountain、Onigashima、Snow、Village、Prologue、Ending は最大距離 30、末尾 5 でフェード。Ending は Prologue HUD を共有。Village HUD を共有する River と Coast は無制限。Title は距離未指定。HUD の既定距離とシーン別の距離差分を同一 HUD に保存し、演出中の表示可否は Scene が管理する。これにより割り当てファイルとの二重保存を避ける。
 - StarRelay の C++ 定義と StarRelayGear は赤、40 pt、名前のみ、距離 30 / 5。Starter と ActionRPG の Run、FieldSmoke、Designer フィクスチャ、標準テンプレートと Defaults の例も移行対象。演者は表示しない。
 - Debug ビルド、関連 5 テストと GameplaySmoke GL 成功。背景に依存しない代表画像として Orc の設定で「InitialStatus  HP 30/100」の描画用 RGBA を読み出した。322×41、FNV-1a 64 の値は 16202585653989990283。同一環境で移行後に比較する。
 
@@ -223,3 +237,11 @@ OniTaiji は同一 HUD 内で書体・色・縁取りと距離を統一し、HP 
 - Ninja Debug の CTest は 51 件成功、APIIndex 6 件スキップ。HUD・Layout の再シリアライズ、HUD の保存と再読込、競合、未解決スタイル、フォント欠落時の保存失敗と取消を確認した。
 - GL・Vulkan で GameplaySmoke、OniTaijiEventSmoke の通常経路とボス経路、DesignerPreviewSmoke、StarRelay・StarRelayGear・StarRelayRaw、Starter・ActionRPG のスモークテストが成功。GameplaySmoke は個別非表示中の再読込、シーン別距離への復帰、非表示から HP 付き表示への復帰も確認する。
 - 全シーンの画面比較、Vulkan のピクセル照合、Designer の全操作の手動確認、Release ビルドは未実施。
+
+## P17〜P20 名札の一括制御と回帰検証
+
+- P17 で HUD Designer に「有効」を追加した。既存 HUD は既定で有効。無効にして保存してもスタイルと距離は維持される。共有 HUD の変更は共有先すべてに反映される。
+- P18 で OniTaiji の村・川・海岸・鬼ヶ島の演出開始 10 箇所を名札専用の一括制御へ移行した。従来は最大距離 1 で隠していたため、至近距離で名札が見える余地があった。演出中は距離にかかわらず非表示とし、鬼ヶ島では上陸完了時に再開する。シーンをまたぐ一時指定は引き継がない。
+- P19 で固定 HP の読み取り結果を可視性判定にも使い、対象不在時に前の数値を表示しないようにした。再読込時はメニューを入れ替える前に名札のフォントを検査する。Designer から直接プレビューする場合も検査する。
+- P20 の GameplaySmoke は非表示中の HUD 再読込、個別指定と全体指定の組み合わせ、固定ゲージへの影響、HP 取得失敗と復帰、読み込めないフォントの拒否を確認する。OniTaijiEventSmoke は桃太郎の名札が 1 件あることと、距離フェード前の表示状態を出航前・航行中・上陸中・上陸後・別れの演出で確認する。
+- Ninja Debug の CTest は 51 件成功、APIIndex 6 件スキップ。GL・Vulkan とも GameplaySmoke、DesignerPreviewSmoke、OniTaijiEventSmoke の通常・ボス・夜明け・慈悲の選択経路が成功。GL の代表名札は P12 と同じ 322×41、チェックサム 16202585653989990283。全演出の目視、Vulkan のピクセル比較、Release ビルドは未実施。

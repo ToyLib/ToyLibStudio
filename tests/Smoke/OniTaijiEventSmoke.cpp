@@ -25,6 +25,7 @@
 #include <algorithm>
 #include "KitScene/SceneLayoutDocument.h"
 #include "Graphics/Mesh/MeshComponent.h"
+#include "Graphics/Billboard/TextBillboardComponent.h"
 #include "Graphics/Mesh/SkeletalMeshComponent.h"
 #include "Graphics/Mesh/PrimitiveComponent.h"
 #include "Asset/Geometry/Mesh.h"
@@ -431,6 +432,21 @@ int main(int argc, char** argv)
     };
     auto confirm = [&] { step(toy::InputState::FromPressed({toy::Button::A})); step(); };
     struct Probe : Prefab { using Prefab::FromActor; };
+    // 距離フェード前の表示状態を調べる。カメラが遠いだけでは非表示とみなさない。
+    const auto checkHeroBoard = [&](bool visible)
+    {
+        int found{};
+        for (auto handle : actors->ActorsWith<toy::TextBillboardComponent>())
+        {
+            auto* board = handle.Resolve()->GetComponent<toy::TextBillboardComponent>();
+            if (board->GetText() == "桃太郎")
+            {
+                CHECK(board->IsVisible() == visible);
+                ++found;
+            }
+        }
+        CHECK(found == 1);
+    };
     auto enemies = [&] {
         std::vector<TargetHandle> result;
         for (auto handle : actors->ActorsWith<toy::ColliderComponent>())
@@ -633,6 +649,7 @@ int main(int argc, char** argv)
             step();
         }
         CHECK(island->Phases().Current() == "IslandAltarMercyFarewell" && !mark->IsVisible());
+        checkHeroBoard(false);
         CHECK(!island->PlacedPrefab("Magakage").Resolve());
         for (int i = 0; i < 350 && island->Phases().Current() == "IslandAltarMercyFarewell"; ++i)
         {
@@ -2479,6 +2496,7 @@ int main(int argc, char** argv)
             repel(coast, "Wave" + std::to_string(wave), wave + 2);
         }
         CHECK(coast->Phases().Current() == "ShoreClear" && enemies().empty());
+        checkHeroBoard(true);
         CHECK(!hero->IsDefeated() && app.GetAudioSystem()->GetStats().scene.file == "Onigashima.ogg");
         hero->SetPosition(Vector3(0, 0, 7));
         confirm();
@@ -2507,6 +2525,7 @@ int main(int argc, char** argv)
         step();
         CHECK((hero->GetPosition() - pier).Length() < 2.f);
         CHECK(coast->Phases().Current() == "ShoreClear" && enemies().empty());
+        checkHeroBoard(true);
         CHECK(coast->Hud().Text("Objective")->GetText().find("舟を調べる") != std::string::npos);
         step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::A}));
         CHECK(coast->Phases().Current() == "ShoreClear");
@@ -2531,6 +2550,7 @@ int main(int argc, char** argv)
             }
         }
         CHECK(!coast->AllowsPause() && boat->GetPosition().z < dock.z - 20.f);
+        checkHeroBoard(false);
         CHECK(boat->GetPosition().x > dock.x && enemies().empty());
         for (int i = 0; i < 180 && flow.CurrentRegisteredID() == "Coast"; ++i)
         {
@@ -2540,6 +2560,7 @@ int main(int argc, char** argv)
         CHECK(flow.CurrentRegisteredID() == "Onigashima");
         auto* island = flow.CurrentScene();
         CHECK(island->Phases().Current() == "Landing" && !island->AllowsPause());
+        checkHeroBoard(false);
         CHECK(app.GetCameraManager()->HasTemporaryView());
         CHECK(app.Items().Count("Kibidango") == provisions && app.Items().Count("Peach") == 3);
         CHECK(island->PlacedActor("IslandBoat").Resolve());
@@ -2552,6 +2573,7 @@ int main(int argc, char** argv)
             step();
         }
         CHECK(island->Phases().Current() == "Landed" && island->AllowsPause());
+        checkHeroBoard(true);
         CHECK(!app.GetCameraManager()->HasTemporaryView() && !island->PlacedPrefab("Master").Resolve());
         CHECK(island->PartyMembers().size() == 4 && enemies().empty());
         for (auto rider : island->PartyMembers())
