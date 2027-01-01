@@ -122,8 +122,8 @@ void RunLaunchModeTests()
     relay({"--game", "StarRelay"});
 
     // Gear 以外の初期化処理でも同じ起動経路を使える。
-    entries[0].setup = [](Application& app, std::string stage) {
-        CHECK(stage.empty());
+    entries[0].setup = [](Application& app, std::string stage, std::string phase) {
+        CHECK(stage.empty() && phase.empty());
         app.SetDeveloperMode(true);
     };
     selection = {.row = 0};
@@ -239,15 +239,48 @@ void RunLaunchModeTests()
     fs::create_directories(studio / "Scenes/Unknown");
     std::ofstream(studio / "Scenes/Unknown/Layout.json") << "{}";
     edit("Definitions/Scenes/Unknown/Layout.json", true, "Title");
+    std::ofstream(studio / "Scenes/Run/Phases.json")
+        << R"({"initial":"Day","phases":{"Day":{},"Night":{}}})";
+    auto play = [&](bool developer, const char* expected)
+    {
+        options.nextGame = "OniTaiji";
+        const auto logical = "Definitions/Scenes/Run/Phases.json";
+        launcher::AssetLaunch::Current() = {project, logical, "Night"};
+        auto app = launch({"--game", "FlowDesigner"});
+        CHECK(app && options.nextGame == "FlowDesigner");
+        auto& game = dynamic_cast<Game&>(*app);
+        game.SetDeveloperMode(developer);
+        game.InitGame();
+        auto& flow = game.GetGameFlow();
+        CHECK(flow.CurrentRegisteredID() == expected);
+        if (flow.CurrentRegisteredID() == "Run")
+        {
+            CHECK(flow.CurrentScene()->Phases().Current() == "Night");
+            flow.Update(2.f);
+            CHECK(!game.GetUIStack()->IsGamePaused());
+            CHECK(kit::gear::ImGuiSystem::Get(game)->CanEditScenes());
+        }
+        game.ShutdownGame();
+        app.reset();
+        auto designer = launch({"--game", "FlowDesigner"});
+        CHECK(designer && options.nextGame.empty());
+        const auto back = std::exchange(launcher::AssetLaunch::Current(), {});
+        CHECK(back.game == project && back.logical == logical && back.phase == "Night");
+        CHECK(back.playableProjects.size() == 1 && back.playableProjects.front() == "Game/OniTaiji");
+    };
+    play(false, "Title");
+    play(true, "Run");
     kit::FlowDocument definition;
     definition.initial = "Unvisited";
     definition.scenes["Unvisited"] = {};
     kit::SaveFlow(kit::DefinitionPaths(project, {studio, {}}), definition, nullptr);
     edit(layout, true, "Unvisited");
+    play(true, "Unvisited");
     auto original = definition;
     definition.scenes["Run"] = {};
     kit::SaveFlow(kit::DefinitionPaths(project, {studio, {}}), definition, &original);
     edit(layout, true, "Run");
+    play(true, "Run");
     start(launch({"--game", "OniTaiji"}), true, "Unvisited");
     // 保存時には未確定の作品イベントも、起動時には登録が必要。
     original = definition;

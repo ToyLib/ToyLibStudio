@@ -69,16 +69,19 @@ void GameApplication::StartProject(const char*& stage)
     // 登録が出そろった時点で起動先の指定を一度だけ受け取る。未登録の ID は採用しない。
     stage = "Initial scene";
     auto select = std::exchange(mSelectInitial, {});
+    const auto phase = std::exchange(mInitialPhase, {});
     const auto requested = select ? select(mFlow) : std::string{};
     const bool overrideInitial = !requested.empty() && mFlow.HasScene(requested);
     // 定義ファイルがある場合は、フロー内のシーンだけを開始候補にする。
     if (definition)
     {
-        if (overrideInitial && definition->scenes.contains(requested))
+        const bool useSelection = overrideInitial && definition->scenes.contains(requested);
+        if (useSelection)
         {
             definition->initial = requested;
         }
-        if (!mFlow.StartFlowImpl(std::move(*definition), GameFlow::FlowSource::ValidatedFile))
+        if (!mFlow.StartFlowImpl(std::move(*definition), GameFlow::FlowSource::ValidatedFile,
+                                 useSelection ? phase : std::string{}))
         {
             throw std::runtime_error("Cannot start flow: " + file.string());
         }
@@ -95,7 +98,7 @@ void GameApplication::StartProject(const char*& stage)
     {
         initial = requested;
     }
-    if (!mFlow.SetInitialScene(initial))
+    if (!mFlow.SetInitialScene(initial, overrideInitial ? phase : std::string{}))
     {
         throw std::runtime_error("Cannot start initial scene: " + initial);
     }

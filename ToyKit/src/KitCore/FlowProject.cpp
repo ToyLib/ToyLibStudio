@@ -374,13 +374,14 @@ void PhaseFile::Open(const DefinitionPaths& paths, const fs::path& scene)
     if (auto phases = LoadPhases(draft.file, &draft.source))
     {
         draft.data = std::move(*phases);
-        draft.baseline = draft.data;
     }
     else
     {
         draft.data.initial = "Start";
         draft.data.phases.try_emplace("Start");
     }
+    // ファイルがないシーンでも、開いた直後の初期値を編集前の状態とする。
+    draft.baseline = draft.data;
     *this = std::move(draft);
 }
 
@@ -437,7 +438,7 @@ void PhaseFile::Save(const DefinitionPaths& paths, const EventRegistry& events)
     ValidateDropPhases(data, current.dropPools, current.interactions);
     data.ValidateInteractions(current.interactions, current.objectTypes, [&](const auto& id) { return catalog.definitions.contains(id); });
     ValidateDirection(paths);
-    SaveJsonDocument(file, source, PhasesJson(data), Dirty());
+    SaveJsonDocument(file, source, PhasesJson(data), !source || Dirty());
     placements = current;
     baseline = data;
 }

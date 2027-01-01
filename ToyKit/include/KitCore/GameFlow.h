@@ -79,7 +79,7 @@ public:
     }
 
     // 登録済みの ID を指定する。開始済みの場合やシーンを生成できない場合は false を返す。
-    bool SetInitialScene(const std::string& id);
+    bool SetInitialScene(const std::string& id, const std::string& phase = {});
 
     // 呼び出し中にシーンを生成し、遷移を予約できれば true を返す。
     // Init は暗転後の Update で呼ぶ。予約が上書きされたシーンには Init を呼ばない。
@@ -131,7 +131,7 @@ private:
     void UnloadCurrentScene();
     void EnterScene(std::unique_ptr<IScene> scene);
     enum class FlowSource { Caller, ValidatedFile };
-    bool StartFlowImpl(FlowDefinition definition, FlowSource source);
+    bool StartFlowImpl(FlowDefinition definition, FlowSource source, const std::string& phase = {});
 
     void OpenPauseMenu();
 

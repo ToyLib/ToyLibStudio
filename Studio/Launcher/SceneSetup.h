@@ -8,9 +8,9 @@
 namespace toy::launcher {
 
 // Studio がプロジェクトをマウントした後、アプリ初期化前に登録する。
-inline void AttachSceneEditor(kit::GameApplication& app, std::string stage = {})
+inline void AttachSceneEditor(kit::GameApplication& app, std::string stage = {}, std::string phase = {})
 {
-    if (!stage.empty())
+    if (!stage.empty() && phase.empty())
     {
         const auto layout = toy::kit::DefinitionPaths::ScenePath(stage, toy::kit::DefinitionPaths::SceneFile::Layout);
         std::error_code ec;
@@ -19,7 +19,7 @@ inline void AttachSceneEditor(kit::GameApplication& app, std::string stage = {})
             stage.clear();
         }
     }
-    kit::gear::SceneViewer::Attach(app, app.GetGameFlow(), stage);
+    kit::gear::SceneViewer::Attach(app, app.GetGameFlow(), phase.empty() ? stage : std::string{});
     // 開発者モードと登録シーンが確定するのは ConfigureGame の後。
     app.SetInitialSceneSelector([&app, stage = std::move(stage)](const kit::GameFlow&) {
         auto* ui = kit::gear::ImGuiSystem::Get(app);
@@ -28,14 +28,14 @@ inline void AttachSceneEditor(kit::GameApplication& app, std::string stage = {})
             return std::string{};
         }
         return stage;
-    });
+    }, std::move(phase));
 }
 
-inline void SetupGame(Application& app, std::string stage)
+inline void SetupGame(Application& app, std::string stage, std::string phase)
 {
     if (auto* game = dynamic_cast<kit::GameApplication*>(&app))
     {
-        AttachSceneEditor(*game, std::move(stage));
+        AttachSceneEditor(*game, std::move(stage), std::move(phase));
     }
 }
 

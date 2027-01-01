@@ -1002,7 +1002,7 @@ if(BUILD_TESTING)
 
     if(TARGET StudioDocuments)
         add_executable(OniTaijiEventSmoke EXCLUDE_FROM_ALL tests/Smoke/OniTaijiEventSmoke.cpp)
-        target_link_libraries(OniTaijiEventSmoke PRIVATE OniTaijiProject ToyKit)
+        target_link_libraries(OniTaijiEventSmoke PRIVATE OniTaijiProject ToyKit GearEditor)
         target_include_directories(OniTaijiEventSmoke PRIVATE tests/Common)
         add_dependencies(OniTaijiEventSmoke VulkanShaders CopyRuntimeResources)
 

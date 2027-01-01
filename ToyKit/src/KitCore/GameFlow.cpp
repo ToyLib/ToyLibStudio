@@ -49,7 +49,7 @@ bool GameFlow::StartFlow(FlowDefinition definition)
     return StartFlowImpl(std::move(definition), FlowSource::Caller);
 }
 
-bool GameFlow::StartFlowImpl(FlowDefinition definition, FlowSource source)
+bool GameFlow::StartFlowImpl(FlowDefinition definition, FlowSource source, const std::string& phase)
 {
     if (mCurrentScene || mState != FlowState::Running)
     {
@@ -69,7 +69,7 @@ bool GameFlow::StartFlowImpl(FlowDefinition definition, FlowSource source)
     }
     // EnterScene が開始シーンの遷移条件を参照するため、生成前にフローを保存する。
     mDefinition = std::move(definition);
-    if (SetInitialScene(mDefinition.initial))
+    if (SetInitialScene(mDefinition.initial, phase))
     {
         return true;
     }
@@ -199,7 +199,7 @@ std::unique_ptr<IScene> GameFlow::CreateScene(const std::string& id) const
     return nullptr;
 }
 
-bool GameFlow::SetInitialScene(const std::string& id)
+bool GameFlow::SetInitialScene(const std::string& id, const std::string& phase)
 {
     if (mCurrentScene || mState != FlowState::Running)
     {
@@ -210,7 +210,12 @@ bool GameFlow::SetInitialScene(const std::string& id)
     {
         return false;
     }
-    // ここでファイル指定とコード指定の起動経路が合流し、InitGame が戻る前にシーンを構築する。
+    // F9 と同様にシーンの初期化前に直接開始を指定する。
+    if (!phase.empty())
+    {
+        scene->mEntryPhase = phase;
+        scene->mDirectPhaseStart = true;
+    }
     SetInitialScene(std::move(scene));
     return true;
 }

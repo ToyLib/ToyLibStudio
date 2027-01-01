@@ -93,8 +93,9 @@ struct ProjectTree
                     ImGui::TreePop();
                     continue;
                 }
-                for (const auto& [id,phase] : data->phases)
+                for (const auto& id : data->ProgressionOrder())
                 {
+                    const auto& phase = data->phases.at(id);
                     const auto& scenarios = phase.events;
                     const bool active = current && nav.phases.selected == id;
                     const auto& baseline = nav.phases.draft.baseline.phases;

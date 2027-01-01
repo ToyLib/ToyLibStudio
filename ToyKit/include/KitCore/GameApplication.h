@@ -23,7 +23,11 @@ public:
 
     // ConfigureGame の後に一度だけ呼ぶ。空または未登録の ID は通常の開始シーンに戻す。
     using InitialSceneSelector = std::function<std::string(const GameFlow&)>;
-    void SetInitialSceneSelector(InitialSceneSelector select) { mSelectInitial = std::move(select); }
+    void SetInitialSceneSelector(InitialSceneSelector select, std::string phase = {})
+    {
+        mSelectInitial = std::move(select);
+        mInitialPhase = std::move(phase);
+    }
 
     // ツールが先に開いた場合だけコンストラクタを実行する。InitGame は呼ばない。
     template<class T>
@@ -84,6 +88,7 @@ private:
     GameFlow mFlow;
     void StartProject(const char*& stage);
     InitialSceneSelector mSelectInitial;
+    std::string mInitialPhase;
     std::function<std::unique_ptr<IScene>(const std::string&)> mDefaultFlowScene;
 };
 

@@ -119,7 +119,8 @@ const GameRegistration* SelectGame(std::span<const GameRegistration> games,
 }
 
 std::unique_ptr<Application> CreateGameApplication(
-    const GameRegistration& game, RenderBackendType backend = RenderBackendType::Unknown,
+    std::span<const GameRegistration> games, const GameRegistration& game,
+    RenderBackendType backend = RenderBackendType::Unknown,
     launcher::AssetLaunch asset = {})
 try
 {
@@ -128,6 +129,17 @@ try
     // Designer は生成時から選択されたアセットを参照できる。
     if (game.isTool)
     {
+        if (game.id == "FlowDesigner")
+        {
+            asset.playableProjects.clear();
+            for (const auto& candidate : games)
+            {
+                if (UsesStudio(candidate) && candidate.setup)
+                {
+                    asset.playableProjects.push_back(candidate.ProjectDirectory());
+                }
+            }
+        }
         launcher::AssetLaunch::Current() = std::move(asset);
     }
     auto app = game.create();
@@ -137,6 +149,7 @@ try
         return nullptr;
     }
     std::string stage;
+    std::string phase;
     if (game.isTool)
     {
         app->SetDesktopWindowSize(1440, 900);
@@ -157,7 +170,17 @@ try
             std::filesystem::equivalent(asset.game, directory, ec))
         {
             const auto id = asset.logical.parent_path().filename().string();
-            if (toy::kit::DefinitionPaths::ValidId(id) && asset.logical == toy::kit::DefinitionPaths::ScenePath(id, toy::kit::DefinitionPaths::SceneFile::Layout))
+            using Paths = kit::DefinitionPaths;
+            if (Paths::ValidId(id) && !asset.phase.empty() &&
+                asset.logical == Paths::ScenePath(id, Paths::SceneFile::Phases))
+            {
+                stage = id;
+                phase = asset.phase;
+                // ゲーム終了時には同じ作品・フェーズの編集に戻る。
+                GetLaunchOptions().nextGame = "FlowDesigner";
+                launcher::AssetLaunch::Current() = std::move(asset);
+            }
+            else if (Paths::ValidId(id) && asset.logical == Paths::ScenePath(id, Paths::SceneFile::Layout))
             {
                 stage = id;
             }
@@ -171,7 +194,7 @@ try
     kit::gear::DebugMonitor::Attach(*app);
     if (game.setup)
     {
-        game.setup(*app, std::move(stage));
+        game.setup(*app, std::move(stage), std::move(phase));
     }
     return app;
 }
@@ -179,7 +202,7 @@ catch (const std::exception& e)
 {
     launcher::AssetLaunch::Current() = {};
     // 表示と終了は起動境界の main に任せる。
-    throw std::runtime_error(game.ProjectDirectory().string() + ": " + e.what());
+    throw std::runtime_error(game.ProjectDirectory().generic_string() + ": " + e.what());
 }
 
 } // namespace
@@ -206,7 +229,7 @@ std::unique_ptr<Application> CreateLauncherApplication(
         if (auto* next = FindGame(games, nextGame))
         {
             mode = requested->empty() ? LaunchMode::ReturnToLauncher : LaunchMode::RunOnce;
-            return CreateGameApplication(*next, RenderBackendType::Unknown, std::move(asset));
+            return CreateGameApplication(games, *next, RenderBackendType::Unknown, std::move(asset));
         }
     }
 
@@ -216,7 +239,7 @@ std::unique_ptr<Application> CreateLauncherApplication(
         if (const GameRegistration* game = FindGame(games, *requested))
         {
             mode = LaunchMode::RunOnce;
-            return CreateGameApplication(*game);
+            return CreateGameApplication(games, *game);
         }
     }
 
@@ -245,7 +268,7 @@ std::unique_ptr<Application> CreateLauncherApplication(
         lastGame = choice->id;
     }
     mode = LaunchMode::ReturnToLauncher;
-    return CreateGameApplication(*choice, request.backend);
+    return CreateGameApplication(games, *choice, request.backend);
 }
 
 } // namespace toy

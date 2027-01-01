@@ -26,8 +26,8 @@ struct GameRegistration
     const char* frameworkBadge { nullptr }; // 制作に使用したライブラリの表示名
     bool sandbox { false };
     bool vulkanOnly { false };
-    // ビルド時に作品ごとに固定する。第2引数はツールから指定された編集対象のシーン ID。
-    void (*setup)(Application&, std::string) { nullptr };
+    // 編集対象のシーン ID と、テストプレイ時の開始フェーズを渡す。
+    void (*setup)(Application&, std::string, std::string){};
     // Entry.h の ProjectMount を再マウントと Gear バッジ表示に共有する。
     decltype(&kit::ProjectPaths::Mount) mount { kit::ProjectPaths::Mount };
 

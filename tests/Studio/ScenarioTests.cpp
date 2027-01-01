@@ -431,6 +431,21 @@ void IntegratedWorkspace()
     CHECK(!canvas->ScrollbarX && !canvas->ScrollbarY && !work.FlowDirty());
     io.DisplaySize = {1280,800};
     draw();
+    // フェーズ未作成のシーンは、表示だけなら別のシーンへそのまま移動できる。
+    const auto titleScene = game / "KitGear/Scenes/Title";
+    work.VisitScene(titleScene);
+    draw();
+    CHECK(!work.error && !work.phases.draft.source && !work.phases.draft.Dirty());
+    work.VisitScene(game / "KitGear/Scenes/Field");
+    CHECK(!work.pending && work.phases.selected == "Exploration");
+    CHECK(!fs::exists(titleScene / "Phases.json"));
+    work.VisitScene(titleScene);
+    work.phases.Add();
+    work.VisitScene(game / "KitGear/Scenes/Field");
+    CHECK(work.pending && work.phases.draft.Dirty());
+    auto discardTitle = std::exchange(work.pending, {});
+    discardTitle();
+    work.ShowFlow();
     work.flow.flow.scenes.at("Field").x += 25;
     work.flow.selected = work.flow.openScene = "Field";
     work.flow.pan = {87,12};
@@ -468,6 +483,13 @@ void IntegratedWorkspace()
         io.AddMouseButtonEvent(0,false);
         draw();
     };
+    // 左ツリーの描画位置とグラフ・出現マトリクスの順序を F9 と照合する。
+    const auto progression = work.phases.draft.data.ProgressionOrder();
+    CHECK(work.phases.Order() == progression);
+    for (size_t i = 1; i < progression.size(); ++i)
+    {
+        CHECK(labelPosition(progression[i - 1]).y < labelPosition(progression[i]).y);
+    }
     auto rootLabel = labelPosition("FlowWorkspace");
     auto sceneLabel = labelPosition("Field");
     auto phaseLabel = labelPosition("MasterEvent");
@@ -681,7 +703,7 @@ void IntegratedWorkspace()
     CHECK(empty.FlowDirty() && empty.flow.flow.scenes.contains("Intro"));
     empty.flow.openScene = "Intro";
     empty.FollowScene();
-    CHECK(empty.view == View::Scene && empty.phases.draft.Dirty());
+    CHECK(empty.view == View::Scene && !empty.phases.draft.Dirty());
     CHECK(!fs::exists(empty.phases.draft.file) && !fs::exists(empty.flow.File()));
     ImGui::DestroyContext(ctx);
 }
@@ -766,10 +788,20 @@ void PhaseEditing()
     CHECK(LoadSceneLayout(source->path)->desc == layout);
     PhaseDraft draft;
     draft.Open(phasePaths, scene);
-    CHECK(draft.Dirty() && draft.data.initial == "Start");
+    CHECK(!draft.Dirty() && !draft.source && draft.data.initial == "Start");
+    // 初期値をそのまま保存しても、初回はファイルを作成する。
+    const auto intro = temp / "Scenes/Intro";
+    fs::create_directories(intro);
+    PhaseDraft initial;
+    initial.Open(phasePaths, intro);
+    initial.Save(phasePaths, ScenarioEventsForTests());
+    CHECK(initial.source && !initial.Dirty());
+    initial.Open(phasePaths, intro);
+    CHECK(initial.source && initial.data == draft.data && !initial.Dirty());
     const SceneAudioDesc music{BGMMode::Play, "Definitions/BGM/Boss.ogg", .65f, 1.5f};
     auto& start = draft.data.phases.at("Start");
     start.bgm = music;
+    CHECK(draft.Dirty());
     start.spawners = {{"BunnyCamp", SpawnerState::Once}, {"CactoroCamp", SpawnerState::Once}};
     start.interactions["Object/Peach"] = true;
     draft.Save(phasePaths, ScenarioEventsForTests());
@@ -1309,8 +1341,8 @@ void RunScenarioTests()
     EquivalentSignals();
     EventDefinitions();
     RenameConfirmation();
-    IntegratedWorkspace();
     PhaseEditing();
+    IntegratedWorkspace();
     Scenarios();
     ScenarioEvents();
     ScenarioCameraEditing();

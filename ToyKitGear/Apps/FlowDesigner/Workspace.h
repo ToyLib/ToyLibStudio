@@ -9,6 +9,7 @@ struct Workspace : Navigation
     using Navigation::Navigation;
     ProjectTree browser{*this};
     ScenarioEditor scenarioEditor{*this};
+    std::function<void()> playPhase;
 
     void PhaseToolbar()
     {
@@ -170,6 +171,18 @@ struct Workspace : Navigation
         browser.GameSelector();
         ImGui::SameLine();
         eventPanel.Draw(project);
+        if (playPhase && (view == View::Scene || view == View::Phase || (view == View::Scenario && fromPhase)) &&
+            !phases.selected.empty() && !phases.draft.file.empty())
+        {
+            ImGui::SameLine();
+            if (ImGui::Button(Label("Play from phase")))
+            {
+                Try(playPhase);
+            }
+            ImGui::SameLine();
+            ImGui::TextDisabled("%s / %s", Utf8(phases.draft.file.parent_path().filename()).c_str(),
+                                phases.selected.c_str());
+        }
         if (auto ref = eventPanel.TakeJump())
         {
             FollowReference(*ref);

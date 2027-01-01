@@ -65,29 +65,9 @@ struct PhaseEditor
         focus = true;
     }
 
-    // 初期フェーズから到達する順に並べ、未接続のフェーズも末尾に表示する。
-    std::vector<std::string> Order()
+    std::vector<std::string> Order() const
     {
-        std::vector<std::string> ids{draft.data.initial};
-        auto append = [&](const std::string& id) {
-            if (std::find(ids.begin(), ids.end(), id) == ids.end())
-            {
-                ids.push_back(id);
-            }
-        };
-        for (size_t i = 0; i < ids.size(); ++i)
-        {
-            const auto& phase = Phases().at(ids[i]);
-            for (const auto& route : phase.transitions)
-            {
-                append(route.next);
-            }
-        }
-        for (const auto& [id, phase] : Phases())
-        {
-            append(id);
-        }
-        return ids;
+        return draft.data.ProgressionOrder();
     }
 
     bool Graph()

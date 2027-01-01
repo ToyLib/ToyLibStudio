@@ -46,6 +46,8 @@
 #include <cmath>
 #include <cctype>
 #include "TestSupport.h"
+#include "GearEditor/SceneViewer.h"
+#include "../../ToyLib/src/Input/InputDevices.h"
 #include <chrono>
 #include <iostream>
 #include <set>
@@ -154,7 +156,7 @@ int main(int argc, char** argv)
         phases.Open(project, project.Source(DefinitionPaths::ScenePath("Ending", DefinitionPaths::SceneFile::Layout)).parent_path());
         if (nightStart)
         {
-            phases.data.initial = "Night";
+            gear::SceneViewer::Attach(app, app.GetGameFlow());
         }
         if (immediateEnding)
         {
@@ -235,8 +237,12 @@ int main(int argc, char** argv)
             return std::string("Ending");
         }
         return mountainStart ? std::string("Mountain") : std::string{};
-    });
+    }, nightStart ? "Night" : "");
     CHECK(app.Initialize() && selectorCalled);
+    if (nightStart)
+    {
+        app.SetDeveloperMode(true);
+    }
     if (mode == "--village")
     {
         const DefinitionPaths project(assets);
@@ -1792,6 +1798,24 @@ int main(int argc, char** argv)
                 if (environment->PresetID() == "Apology" && !sawUnderlight)
                 {
                     CHECK(sawMonologue);
+                    if (nightStart)
+                    {
+                        // 師匠の台詞の途中でエディタを開閉し、再生に戻れることを確認する。
+                        auto toggleEditor = [&]()
+                        {
+                            toy::detail::InputDevices devices;
+                            toy::InputState input;
+                            bool down[SDL_SCANCODE_COUNT]{};
+                            down[SDL_SCANCODE_F10] = true;
+                            devices.SampleKeyboard(input, down, {});
+                            CHECK(app.GetApplicationUI()->ProcessInput(input));
+                        };
+                        auto* dialogue = ui->GetTop();
+                        toggleEditor();
+                        CHECK(ui->IsGamePaused() && ui->GetTop() != dialogue);
+                        toggleEditor();
+                        CHECK(ui->GetTop() == dialogue);
+                    }
                     auto& runtime = environment->Runtime();
                     const auto& lights = runtime.Settings().lighting.localLights;
                     const auto indexOf = [&](std::string_view name)
