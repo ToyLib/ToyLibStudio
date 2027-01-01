@@ -76,6 +76,12 @@ class LuaStateBehavior final : public Behavior
             self.context->EmitSignal(std::move(emission));
         });
     }
+    static int EmitSignalSlot(lua_State* L)
+    {
+        Get(L).context->EmitSignalSlot(luaL_checkstring(L, 2));
+        return 0;
+    }
+
     static int HasSlot(lua_State* L)
     {
         lua_pushboolean(L, Get(L).context->HasSlot(luaL_checkstring(L, 2)));
@@ -460,6 +466,8 @@ class LuaStateBehavior final : public Behavior
         {{"hasSlot", "name", R"(---@param name string
 ---@return boolean
 )"}, detail::LuaCallback<HasSlot>},
+        {{"emitSignalSlot", "name", R"(---@param name string
+)"}, detail::LuaCallback<EmitSignalSlot>},
         {{"emitSignal", "name, scope, payload", R"(---Notify this Agent, the scene, the current target or all Agents in the scene.
 ---@param name string
 ---@param scope? 'Self'|'Scene'|'Phase'|'Game'|'Target'|'Broadcast'

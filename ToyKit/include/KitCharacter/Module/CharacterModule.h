@@ -156,6 +156,12 @@ public:
             return *this;
         }
 
+        Row& BindSignal(std::string slot, std::string event)
+        {
+            graph.states[index].signalBindings[std::move(slot)] = std::move(event);
+            return *this;
+        }
+
         Row& BindAction(std::string slot, std::string action)
         {
             graph.states[index].actionBindings[std::move(slot)] = std::move(action);
@@ -300,6 +306,15 @@ protected:
                 throw std::invalid_argument("Invalid or duplicate Lua script: " + script);
             }
             spec.script = std::move(script);
+            return *this;
+        }
+
+        BehaviorBinding& SignalSlot(std::string name, std::string label)
+        {
+            if (name.empty() || label.empty() || !spec.signalSlots.emplace(name, std::move(label)).second)
+            {
+                throw std::invalid_argument("Invalid or duplicate Signal slot: " + name);
+            }
             return *this;
         }
 

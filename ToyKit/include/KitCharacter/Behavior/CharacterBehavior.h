@@ -322,6 +322,14 @@ struct BehaviorContext
     EventInbox events;
     std::function<void(EventEmissionDesc)> emitSignal;
     character::ActionBindings actionSlots{};
+    std::map<std::string, std::string> signalBindings{};
+    void EmitSignalSlot(const std::string& slot)
+    {
+        if (auto it = signalBindings.find(slot); it != signalBindings.end())
+        {
+            EmitSignal(EventEmissionDesc{it->second, {}, EventScope::Self});
+        }
+    }
     void EmitSignal(EventEmissionDesc emission)
     {
         if (!EventDesc::ValidName(emission.event))

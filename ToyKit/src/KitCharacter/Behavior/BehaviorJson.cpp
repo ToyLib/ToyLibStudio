@@ -15,6 +15,17 @@ using Json = nlohmann::json;
 
 void ReadFields(const Json& json, CharacterRegistry::BehaviorSpec& spec)
 {
+    if (json.contains("signalSlots"))
+    {
+        json.at("signalSlots").get_to(spec.signalSlots);
+        for (const auto& [name, label] : spec.signalSlots)
+        {
+            if (name.empty() || label.empty())
+            {
+                throw std::invalid_argument("Invalid Signal slot: " + name);
+            }
+        }
+    }
     if (json.contains("actionSlots"))
     {
         const auto& slots = json.at("actionSlots").get_ref<const Json::object_t&>();
@@ -96,6 +107,10 @@ BehaviorDeclaration DecodeDeclaration(const Json& json)
 Json BehaviorFields(const std::string& id, const CharacterRegistry::BehaviorSpec& spec)
 {
     Json data{{"id", id}, {"requiredActions", spec.requiredActions}, {"defaults", spec.defaults}};
+    if (!spec.signalSlots.empty())
+    {
+        data["signalSlots"] = spec.signalSlots;
+    }
     for (const auto& [name, slot] : spec.actionSlots)
     {
         data["actionSlots"][name] = {{"label", slot.label}, {"preset", slot.preset},

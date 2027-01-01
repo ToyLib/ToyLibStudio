@@ -160,7 +160,8 @@ void BehaviorDraft::Save(const DefinitionPaths& paths, const EventRegistry& even
     for (const auto& [id, text] : originals)
     {
         const auto& spec = registry.behaviors.at(id);
-        if (spec.requiredActions != originalActions.at(id) || spec.actionSlots != scripts.at(id).actionSlots)
+        if (spec.requiredActions != originalActions.at(id) || spec.actionSlots != scripts.at(id).actionSlots ||
+            spec.signalSlots != scripts.at(id).signalSlots)
         {
             throw std::runtime_error("Action declaration changed externally: " + id);
         }
@@ -275,17 +276,7 @@ void BehaviorDraft::Save(const DefinitionPaths& paths, const EventRegistry& even
                 throw std::runtime_error(id + ": " + error);
             }
             const auto usage = ScanActions(source);
-            for (const auto& slot : usage.slots)
-            {
-                if (!it->second.actionSlots.contains(slot))
-                {
-                    throw std::invalid_argument(id + ": unknown Action slot " + slot);
-                }
-            }
-            if (!usage.dynamicSlotLines.empty())
-            {
-                throw std::invalid_argument(id + ": use a literal slot name in requestSlot");
-            }
+            usage.ValidateSlots(it->second, id);
             if (!usage.dynamicLines.empty() && !usage.annotated)
             {
                 throw BehaviorSaveError(BehaviorSaveError::Reason::DynamicAction,

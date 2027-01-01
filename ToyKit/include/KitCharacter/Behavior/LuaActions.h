@@ -1,5 +1,6 @@
 #pragma once
 #include "Utils/LuaTokens.h"
+#include <stdexcept>
 
 namespace toy::kit {
 struct ActionLiteral
@@ -23,9 +24,32 @@ struct ActionUsage
 
     std::vector<std::string> ids;
     std::vector<std::string> slots;
+    std::vector<std::string> signalSlots;
     std::vector<int> dynamicSlotLines;
     std::vector<int> dynamicLines;
     bool annotated{};
+
+    void ValidateSlots(const auto& spec, const std::string& id) const
+    {
+        for (const auto& slot : slots)
+        {
+            if (!spec.actionSlots.contains(slot))
+            {
+                throw std::invalid_argument(id + ": unknown Action slot " + slot);
+            }
+        }
+        for (const auto& slot : signalSlots)
+        {
+            if (!spec.signalSlots.contains(slot))
+            {
+                throw std::invalid_argument(id + ": unknown Signal slot " + slot);
+            }
+        }
+        if (!dynamicSlotLines.empty())
+        {
+            throw std::invalid_argument(id + ": use a literal slot name");
+        }
+    }
 
     void Include(std::string_view id)
     {
@@ -45,6 +69,7 @@ inline ActionUsage ScanActions(std::string_view text, const toy::lua::LuaTokens&
     int line = 0, call = 0;
     ActionLiteral literal{};
     bool slot{};
+    bool signal{};
     char previous = 0;
     auto identifier = [](char c) {
         return c == '_' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9');
@@ -87,9 +112,10 @@ inline ActionUsage ScanActions(std::string_view text, const toy::lua::LuaTokens&
                         const auto value = text.substr(literal.begin, literal.end - literal.begin);
                         if (slot)
                         {
-                            if (std::ranges::find(result.slots, value) == result.slots.end())
+                            auto& names = signal ? result.signalSlots : result.slots;
+                            if (std::ranges::find(names, value) == names.end())
                             {
-                                result.slots.emplace_back(value);
+                                names.emplace_back(value);
                             }
                         }
                         else
@@ -123,10 +149,12 @@ inline ActionUsage ScanActions(std::string_view text, const toy::lua::LuaTokens&
                     stage = Stage::Code;
                     break;
                 }
-                if (stage == Stage::Colon && part.substr(i).starts_with("request"))
+                if (stage == Stage::Colon &&
+                    (part.substr(i).starts_with("request") || part.substr(i).starts_with("emitSignalSlot")))
                 {
-                    slot = part.substr(i).starts_with("requestSlot");
-                    i += std::string_view(slot ? "requestSlot" : "request").size() - 1;
+                    signal = part.substr(i).starts_with("emitSignalSlot");
+                    slot = signal || part.substr(i).starts_with("requestSlot");
+                    i += std::string_view(signal ? "emitSignalSlot" : slot ? "requestSlot" : "request").size() - 1;
                     stage = Stage::Request;
                 }
                 else if (stage == Stage::Request && c == '(')

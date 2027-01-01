@@ -55,11 +55,16 @@ ctx -- receiver
         declaration.spec.defaults["speed"] = 2.f;
         declaration.spec.fields["speed"] = {"Speed", "m/s", 0.f, 10.f, .1f};
         declaration.spec.description = "Idle";
+        declaration.spec.signalSlots["arrived"] = "到着";
+        const auto signals = ScanActions("ctx:emitSignalSlot('arrived')");
+        CHECK(signals.signalSlots == std::vector<std::string>{"arrived"} && signals.ids.empty());
+        signals.ValidateSlots(declaration.spec, declaration.id);
         declaration.spec.parameterSchema = "Movement";
         const auto source = rt::BehaviorDeclarationJson(declaration);
         const auto updated = rt::UpdateBehaviorActions(
             source, declaration.id, declaration.spec.requiredActions, {"ToyKit.Move"});
         auto parsed = rt::ParseBehaviorDeclaration(updated);
+        CHECK(parsed.spec.signalSlots == declaration.spec.signalSlots);
         CHECK(parsed.spec.requiredActions == std::vector<std::string>{"ToyKit.Move"});
         CHECK(parsed.spec.defaults == declaration.spec.defaults);
         CHECK(parsed.spec.fields.at("speed").unit == "m/s");

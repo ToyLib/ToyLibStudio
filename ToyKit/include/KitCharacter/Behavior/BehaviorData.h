@@ -44,6 +44,7 @@ struct StateDefinition
     std::string implementation{"C++"};
     std::string parameterSchema{}; // Empty means use the assigned Behavior's declaration.
     ActionBindings actionBindings{};
+    std::map<std::string, std::string> signalBindings{};
 };
 
 struct AgentSettings

@@ -191,6 +191,7 @@ int main()
         }
         graph = original;
         graph.states.front().parameters.clear();
+        graph.states.front().signalBindings = {{"arrived", "Probe.Arrived"}};
         graph.states.front().actionBindings = {{"attack", "Probe.Go"}, {"optional", ""}};
         CHECK(ParseDefinition(DefinitionJson(graph), graph.id).states == graph.states);
         CharacterRegistry::BehaviorSpec spec;

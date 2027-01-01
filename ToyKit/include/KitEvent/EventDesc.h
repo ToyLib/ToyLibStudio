@@ -42,6 +42,21 @@ struct EventDesc
     std::vector<EventFieldDesc> fields;
 
     bool operator==(const EventDesc&) const = default;
+    bool SupportsSelfSignal() const
+    {
+        if (defaultScope != EventScope::Self)
+        {
+            return false;
+        }
+        for (const auto& field : fields)
+        {
+            if (field.required)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
     static bool ValidName(std::string_view name);
     void Validate() const;
     void ValidatePayload(const EventPayload& payload) const;

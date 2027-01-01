@@ -837,6 +837,7 @@ class BehaviorDesigner
                     if (row.behavior != next)
                     {
                         row.actionBindings.clear();
+                        row.signalBindings.clear();
                     }
                     row.behavior = next;
                     row.implementation = kind == Kind::Native || (spec.preset && spec.script.empty()) ? "C++" : "Lua";
@@ -904,6 +905,32 @@ class BehaviorDesigner
             BehaviorTip(Tr("Switch implementation language while keeping parameters and actions."));
         }
         ActionBindings(registry, spec, actor.role, row);
+        if (!spec.signalSlots.empty() && ImGui::CollapsingHeader(Label("Self signals"), ImGuiTreeNodeFlags_DefaultOpen))
+        {
+            const auto& events = project.CurrentEvents();
+            for (const auto& [slot, label] : spec.signalSlots)
+            {
+                ImGui::PushID(slot.c_str());
+                const auto it = row.signalBindings.find(slot);
+                const std::string value = it == row.signalBindings.end() ? "" : it->second;
+                if (ImGui::BeginCombo(label.c_str(), value.empty() ? Tr("None") : value.c_str()))
+                {
+                    if (ImGui::Selectable(Tr("None"), value.empty()))
+                    {
+                        row.signalBindings.erase(slot);
+                    }
+                    for (const auto& [name, event] : events.Definitions())
+                    {
+                        if (event.SupportsSelfSignal() && ImGui::Selectable(name.c_str(), name == value))
+                        {
+                            row.signalBindings[slot] = name;
+                        }
+                    }
+                    ImGui::EndCombo();
+                }
+                ImGui::PopID();
+            }
+        }
         if (spec.preset && !spec.script.empty() && ImGui::CollapsingHeader(Label("Preset options")))
         {
             if (copyName.empty() && ValidId(actor.id))
@@ -1085,6 +1112,7 @@ class BehaviorDesigner
             }
             auto& row = draft.states[selected];
             row.actionBindings.clear();
+            row.signalBindings.clear();
             row.behavior = id;
             row.implementation = "Lua";
             if (row.parameterSchema.empty())

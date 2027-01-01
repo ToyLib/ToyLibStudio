@@ -8,12 +8,15 @@
 ---| "OniTaiji.Momotaro.Heal" # 回復
 ---| "OniTaiji.Overhead" # 猿吉が一歩踏み込み棒を振り下ろす
 ---| "OniTaiji.OverheadSmash" # 羅刹丸が金棒を振り下ろす
+---| "OniTaiji.RestSit" # 座る
+---| "OniTaiji.RestStretch" # 伸びをする
 ---| "OniTaiji.Roar" # 羅刹丸が咆哮する
 ---| "OniTaiji.ShadowCurse" # 呪印　放射弾の隙間へ！　当たると草原の桃を4秒封印
 ---| "OniTaiji.ShadowDrain" # 吸命　緑の三方向弾に当たると禍影が回復！
 ---| "OniTaiji.ShadowEcho" # 残響　青い三連弾が狙った場所へ戻るな！
 ---| "OniTaiji.SpinSweep" # 近接攻撃 (spinSweep)
 ---| "OniTaiji.Sweep" # 羅刹丸が金棒を横に薙ぐ
+---| "OniTaiji.Threaten" # 猫パンチで威嚇する
 ---| "OniTaiji.TripleThrust" # 近接攻撃 (tripleThrust)
 ---| "OniTaiji.WingVolley" # 六枚の翼から左右一対ずつ赤い刃を放つ
 ---| "ToyKit.AdjustDistance" # 対象との距離を stopDistance まで調整する (speed 指定可)
@@ -84,6 +87,8 @@ function Context:requestSlot(name, input) end
 ---@param name string
 ---@return boolean
 function Context:hasSlot(name) end
+---@param name string
+function Context:emitSignalSlot(name) end
 ---Notify this Agent, the scene, the current target or all Agents in the scene.
 ---@param name string
 ---@param scope? 'Self'|'Scene'|'Phase'|'Game'|'Target'|'Broadcast'

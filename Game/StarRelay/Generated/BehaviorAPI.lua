@@ -69,6 +69,8 @@ function Context:requestSlot(name, input) end
 ---@param name string
 ---@return boolean
 function Context:hasSlot(name) end
+---@param name string
+function Context:emitSignalSlot(name) end
 ---Notify this Agent, the scene, the current target or all Agents in the scene.
 ---@param name string
 ---@param scope? 'Self'|'Scene'|'Phase'|'Game'|'Target'|'Broadcast'

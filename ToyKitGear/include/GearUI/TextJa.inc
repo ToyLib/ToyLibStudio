@@ -1498,6 +1498,7 @@
 {"State parameters", "状態パラメーター"},
 {"Behavior", "振る舞い"},
 {"Implementation", "実装"},
+{"Self signals", "自分への通知"},
 {"Action bindings", "アクション割り当て"},
 {"Unavailable action", "使用できないアクション"},
 {"Preset options", "プリセット設定"},

@@ -17,6 +17,11 @@ void EventReference::Validate(const EventRegistry& registry) const
         case EventUse::PhaseTransition: EventFilter{name, fields, count}.Validate(&registry); break;
         case EventUse::Scenario: registry.Make(EventEmissionDesc{name,fields,scope}); break;
         case EventUse::Signal:
+            if (const auto& desc = registry.Get(name); scope == EventScope::Self && !desc.SupportsSelfSignal())
+            {
+                throw std::invalid_argument("Invalid Self signal: " + name);
+            }
+            break;
         case EventUse::Slot: registry.Get(name); break;
     }
 }
@@ -129,6 +134,13 @@ std::vector<EventReference> CollectEventReferences(const ScenarioDesc& scenario)
 std::vector<EventReference> CollectEventReferences(const runtime::StateGraph& graph)
 {
     std::vector<EventReference> refs;
+    for (const auto& state : graph.states)
+    {
+        for (const auto& [slot, name] : state.signalBindings)
+        {
+            refs.push_back({name, EventUse::Signal, {}, 1, {state.id, slot}, EventScope::Self});
+        }
+    }
     for (int i = 0; i < static_cast<int>(graph.transitions.size()); ++i)
     {
         const auto& row = graph.transitions[i];

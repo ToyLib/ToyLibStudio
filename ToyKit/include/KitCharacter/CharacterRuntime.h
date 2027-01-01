@@ -73,6 +73,7 @@ private:
         character::BehaviorArgs args;
         character::StateTuning tuning{};
         character::ActionBindings slots{};
+        std::map<std::string, std::string> signals{};
     };
     std::map<std::string, Binding> bindings;
     void Select(const std::string& id);

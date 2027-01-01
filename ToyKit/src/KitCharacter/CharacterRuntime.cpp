@@ -328,7 +328,7 @@ CharacterRuntime::CharacterRuntime(Application* app, CharacterAsset asset,
         auto& prepared = asset.behaviors.at(row.id);
         auto args = registry.ResolveParameters(row);
         auto tuning = registry.StateParameters(row).ResolveTuning(args, settings.detectionDistance);
-        bindings[row.id] = {std::move(prepared.actions), std::move(args), tuning, std::move(prepared.slots)};
+        bindings[row.id] = {std::move(prepared.actions), std::move(args), tuning, std::move(prepared.slots), row.signalBindings};
         behaviors.emplace(row.id, std::move(prepared.instance));
     }
     for (const auto& row : definition.transitions)
@@ -461,6 +461,16 @@ void CharacterRuntime::AttachEventBus(const std::shared_ptr<EventBus>& bus)
     {
         bus->Registry().Get(name);
     }
+    for (const auto& [state, binding] : bindings)
+    {
+        for (const auto& [slot, name] : binding.signals)
+        {
+            if (!bus->Registry().Get(name).SupportsSelfSignal())
+            {
+                throw std::invalid_argument(state + ": invalid Self signal " + name);
+            }
+        }
+    }
     ValidateSceneSlots(subscriptions, &bus->Registry());
     auto receive = [this](const Event& event) { Receive(event); };
     std::vector<Connection> connections;
@@ -497,6 +507,7 @@ void CharacterRuntime::Select(const std::string& id)
     context.owner = id;
     context.allowed = binding.actions;
     context.actionSlots = binding.slots;
+    context.signalBindings = binding.signals;
     context.parameters = binding.args;
     context.tuning = binding.tuning;
     if (sense)

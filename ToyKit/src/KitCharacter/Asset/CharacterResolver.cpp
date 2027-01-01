@@ -138,20 +138,9 @@ ResolvedBehaviorScript CharacterResolver::ResolveScript(const CharacterRegistry:
     const auto file = ResolveScriptPath(paths, spec);
     auto source = spec.draftSource ? std::make_shared<const std::string>(*spec.draftSource)
                                    : definitions->sources.Read(file);
-    if (source->find("requestSlot") != std::string::npos)
+    if (source->find("requestSlot") != std::string::npos || source->find("emitSignalSlot") != std::string::npos)
     {
-        const auto usage = ScanActions(*source);
-        for (const auto& slot : usage.slots)
-        {
-            if (!spec.actionSlots.contains(slot))
-            {
-                throw std::invalid_argument(spec.script + ": unknown Action slot " + slot);
-            }
-        }
-        if (!usage.dynamicSlotLines.empty())
-        {
-            throw std::invalid_argument(spec.script + ": use a literal slot name in requestSlot");
-        }
+        ScanActions(*source).ValidateSlots(spec, spec.script);
     }
     return {file, std::move(source), definitions->Modules(file.parent_path(), paths.Resolve(DefinitionPaths::StandardUtilities()))};
 }
@@ -318,6 +307,13 @@ void ValidateCharacterGraph(const CharacterRegistry& registry, const CharacterDe
             if (auto issue = spec.ParameterIssue(shared))
             {
                 throw std::invalid_argument(row.id + "：" + issue->message);
+            }
+        }
+        for (const auto& [name, event] : row.signalBindings)
+        {
+            if (!spec.signalSlots.contains(name) || !EventDesc::ValidName(event))
+            {
+                throw std::invalid_argument(row.id + ": invalid Signal slot " + name + " / " + event);
             }
         }
         const auto resolved = spec.ResolveActions(row.actionBindings);

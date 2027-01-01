@@ -78,6 +78,8 @@ struct CharacterRegistry
         LibraryInfo library{};
 
         std::map<std::string, ActionSlot> actionSlots{};
+        // 名前から表示名への対応。Self 通知はすべて任意。
+        std::map<std::string, std::string> signalSlots{};
         bool UsesLeaderDistances() const;
         character::StateTuning ResolveTuning(const character::BehaviorArgs& args, float detectionDistance) const;
         ResolvedActions ResolveActions(const character::ActionBindings& overrides = {}) const;

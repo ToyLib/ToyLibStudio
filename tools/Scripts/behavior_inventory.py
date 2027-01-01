@@ -154,7 +154,7 @@ def inventory(root, game, dirs, scanner=None):
                 graph = copy.deepcopy(graphs[key][1])
                 states = {row["id"]: row for row in graph["states"]}
                 for state, changes in delta["states"].items():
-                    if state not in states or not isinstance(changes, dict) or set(changes) - {"behavior", "implementation", "parameters", "parameterSchema", "actionBindings"}:
+                    if state not in states or not isinstance(changes, dict) or set(changes) - {"behavior", "implementation", "parameters", "parameterSchema", "actionBindings", "signalBindings"}:
                         raise ValueError(f"Invalid override state: {path}/{state}")
                     row = states[state]
                     for field, value in changes.items():
@@ -209,6 +209,12 @@ def inventory(root, game, dirs, scanner=None):
                 spec = native[key]
             else:
                 raise ValueError(f"{game}/{name}: unresolved {language} behavior {key}")
+            signals = state.get("signalBindings", {})
+            if signals:
+                if not isinstance(signals, dict) or signals.keys() - native.get(key, spec).get("signalSlots", {}).keys():
+                    raise ValueError(f"{game}/{name}: invalid signal bindings")
+                events.update(signals.values())
+                entry["signalBindings"] = signals
             required = requirements(key, spec)
             # The audit below reports all Lua errors together, including unused declarations.
             audit = scanner and language == "Lua"
@@ -257,6 +263,8 @@ def inventory(root, game, dirs, scanner=None):
                     report("missing-declaration")
                 for slot in sorted(set(usage["slots"]) - slots.keys()):
                     report("undeclared-slot", slot=slot)
+                for slot in sorted(set(usage["signalSlots"]) - native.get(key, spec).get("signalSlots", {}).keys()):
+                    report("undeclared-signal-slot", slot=slot)
                 if usage["dynamicSlotLines"]:
                     report("dynamic-slot", lines=usage["dynamicSlotLines"])
                 if dynamic:
