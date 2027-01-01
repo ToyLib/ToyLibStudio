@@ -6,7 +6,12 @@
   "category": "Basic",
   "tags": ["Movement", "Home"],
   "requirements": "標準では Enemy・Companion 用です。帰還後の遷移には ToyKit.AtHome を使います。",
-  "description": "出現地点に向かって歩きます。",
+  "description": "出現地点に向かって歩き、到着時に任意の Self 通知を送ります。",
+  "signalSlots": {"arrived": "帰還時の通知"},
+  "defaults": {"arrivalDistance": 0.1},
+  "fields": {
+    "arrivalDistance": {"label": "帰還判定距離", "unit": "m", "min": 0, "max": 100, "step": 0.01}
+  },
   "actionSlots": {
     "returnHome": {"label": "帰還", "preset": "ReturnHome", "default": "ToyKit.ReturnHome"}
   }

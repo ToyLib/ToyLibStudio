@@ -40,7 +40,8 @@
       }
     },
     {
-      "behavior": "OniTaiji.Cactoro.Return",
+      "behavior": "ToyKit.Preset.ReturnHome",
+      "signalBindings": {"arrived": "Cactoro.Arrived"},
       "id": "Return",
       "implementation": "Lua"
     },

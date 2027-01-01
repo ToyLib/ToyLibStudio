@@ -169,7 +169,14 @@ struct Patrol : Behavior
 
 struct ReturnHome : Behavior
 {
-    void Tick(Context& c, float) override { c.RequestSlot("returnHome"); }
+    void Tick(Context& c, float) override
+    {
+        c.RequestSlot("returnHome");
+        if (c.OffsetDistance() <= c.Param("arrivalDistance"))
+        {
+            c.EmitSignalSlot("arrived");
+        }
+    }
 };
 
 struct WatchTarget : Behavior

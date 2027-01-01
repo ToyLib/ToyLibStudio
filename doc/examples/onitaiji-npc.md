@@ -31,7 +31,7 @@
 | 全状態 | ToyKit.Defeated | Dead に Reset |
 
 1. **Character Designer → Cactoro → Open Behavior Designer → Graph** で接続を見る。Inspector で巡回半径や攻撃間隔を調整する。
-2. **Play** で標的を正面に置き、敵が追いかけてから標的を遠ざける。[Return](../../Game/OniTaiji/KitGear/Scripts/Behaviors/Cactoro_Return.lua) が ToyKit.ReturnHome を要求し、出現地点までの水平距離が 0.1 m 以内になると Cactoro.Arrived を自分に通知する。
+2. **Play** で標的を正面に置き、敵が追いかけてから標的を遠ざける。[ReturnHome](../../ToyKit/Assets/Behaviors/ReturnHome.lua) が ToyKit.ReturnHome を要求し、出現地点までの水平距離が 0.1 m 以内になると Cactoro.Arrived を自分に通知する。
 3. 次の判定で Return から Patrol に戻り、履歴の Reason が Cactoro.Arrived になる。死亡が同時に成立した場合は Reset が優先される。
 
 [Designer でイベントを設定する](../toykit/designers/character.md)

@@ -2618,6 +2618,26 @@ void CheckCombatPresets(toy::Application& app)
         last.clear();
         returning.Update(.1f);
         CHECK(last == "ToyKit.ReturnHome" && returning.GetBody().GetPosition().x < 3.f);
+        // 同じ帰還処理で、通知の有無と次の更新での遷移を確認する。
+        for (const bool notify : {false, true})
+        {
+            auto arrival = graph;
+            arrival.states.push_back({"Done", "ToyKit.Inactive", {}, {}});
+            arrival.transitions.push_back({"Trial", "Done", "Test.Arrived", rt::Operation::Change, rt::TransitionTrigger::Event});
+            if (notify)
+            {
+                arrival.states.front().signalBindings["arrived"] = "Test.Arrived";
+            }
+            auto bus = std::make_shared<toy::kit::EventBus>();
+            bus->Registry().Register({"Test.Arrived", {}, toy::kit::EventScope::Self});
+            rt::CharacterRuntime sample(&app, ResolveCharacter(resolver, enemy, &arrival), {}, &target);
+            sample.AttachEventBus(bus);
+            sample.Update(dt);
+            CHECK(sample.Machine().Current() == "Trial");
+            bus->Dispatch();
+            sample.Update(dt);
+            CHECK(sample.Machine().Current() == (notify ? "Done" : "Trial"));
+        }
     }
     for (const auto* language : {"Lua", "C++"})
     for (const std::string name : {"AdaptiveMelee", "AggressiveMelee", "DefensiveMelee", "HitAndRun",

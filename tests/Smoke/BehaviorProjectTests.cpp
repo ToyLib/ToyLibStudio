@@ -123,7 +123,7 @@ ctx -- receiver
             CHECK(std::ranges::is_permutation(usage.ids, spec.requiredActions));
         }
     }
-    CHECK(owned.size() == 4);
+    CHECK(owned.size() == 3);
     for (const std::string id : {"Grandfather", "Grandmother", "Master", "Noriko", "Bunny", "Cactoro", "GroveSpirit"})
     {
         const auto& actor = oni.characters.at(id);
@@ -138,6 +138,37 @@ ctx -- receiver
         if (returning)
         {
             CHECK(actions == std::vector<std::string>{"ToyKit.ReturnHome"});
+            CHECK(row.behavior == "ToyKit.Preset.ReturnHome");
+            CHECK(row.signalBindings.at("arrived") == "Cactoro.Arrived");
+            auto invalid = graph;
+            invalid.states[2].signalBindings["unknown"] = "Cactoro.Arrived";
+            try
+            {
+                ValidateCharacterGraph(resolver.registry, actor, invalid);
+                CHECK(false);
+            }
+            catch (const std::invalid_argument&)
+            {
+            }
+            toy::kit::EventRegistry events;
+            events.Register({"Test.Scene", {}, toy::kit::EventScope::Scene});
+            events.Register({"Test.Payload", {}, toy::kit::EventScope::Self, {{"value", toy::kit::EventFieldType::Number}}});
+            for (const auto* name : {"Test.Scene", "Test.Payload"})
+            {
+                auto probe = graph;
+                probe.transitions.clear();
+                probe.states[2].signalBindings["arrived"] = name;
+                try
+                {
+                    toy::kit::ValidateEventReferences(events, probe);
+                    CHECK(false);
+                }
+                catch (const std::invalid_argument&)
+                {
+                }
+            }
+            CHECK(resolver.registry.ResolveParameters(row).at("arrivalDistance") == .1f);
+            CHECK(rt::ParseDefinition(rt::DefinitionJson(graph), graph.id).states == graph.states);
             CHECK(graph.transitions.back().name == "Cactoro.Arrived");
         }
         else if (id == "Bunny")
