@@ -1,6 +1,6 @@
 # Action プリセットと呼び出し ID の分離
 
-設計案。調査基準は main の 5b64d8cb、Character v16。[現行の Action 一覧](action-presets.md) と併せて参照する。以下の型・形式は実装前の提案。
+実装前の設計と移行記録。調査基準は main の 5b64d8cb、Character v16。[現行の Action 一覧](action-presets.md) と併せて参照する。以下の型・形式は実装前の提案。
 
 ## 1. 一つのプリセットから複数の技を作る
 
@@ -113,3 +113,11 @@ ToyKitGear は型付きデータと ToyKit の解決結果だけを扱う。読�
 | 4 | 猿吉の 2 技を Melee に移し、旧 C++ 登録を削除 | 既存 Lua を変更せず敵・仲間の両方で 2 技を使える。異なるモーション、判定区間、硬直、中断と再実行を比較 |
 
 初回の対象は登録経路の統一と同一プリセットの複数利用。Dodge や Guard の追加、全ボス技の汎用化、戦闘バランス調整は別の変更として扱う。ToyLib のアニメーション・物理 API の変更は現時点では想定しない。
+
+
+## 7. 実装結果
+
+- Character v17 の `CharacterDesc::actions` は `ActionBindingDesc` の配列。型は `SkillDesc`、`RushDesc`、`ProjectileAttackDesc`、`WindowMeleeDesc`、追加設定のない `PresetActionDesc`。保存形式は上記の例を使用する。旧版の読み込みは行わない。
+- カタログは `CharacterRegistry::presets` から提供元の ID を引き、`actions` の `ActionSpec` にプリセット名・引数・登録元・実行条件を集約する。参照先は登録元に限る。別名から別名への連鎖は許可しない。作品 API v2 はモジュール提供の情報、Lua 補完は個体の割り当ても収録する。
+- ProjectileAttack は個体ごとに 1 件。Rush は複数設定できる。既定の Behavior が要求する ID は固定で、別の ID を使う場合は Behavior 側にその ID を宣言する。
+- 敵・仲間の猿吉は `tripleThrust`（3）と `spinSweep`（4）を参照する。対象を固定して離脱時に中断する処理を ToyKit に移し、飛び込み予告と仲間の壁回避は作品に残した。作品固有の登録は 16 件から 14 件になった。

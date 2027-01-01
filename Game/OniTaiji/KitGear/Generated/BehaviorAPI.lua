@@ -12,9 +12,9 @@
 ---| "OniTaiji.ShadowCurse" # 呪印　放射弾の隙間へ！　当たると草原の桃を4秒封印
 ---| "OniTaiji.ShadowDrain" # 吸命　緑の三方向弾に当たると禍影が回復！
 ---| "OniTaiji.ShadowEcho" # 残響　青い三連弾が狙った場所へ戻るな！
----| "OniTaiji.SpinSweep" # 猿吉が棒を回して薙ぎ払う
+---| "OniTaiji.SpinSweep" # 近接攻撃 (spinSweep)
 ---| "OniTaiji.Sweep" # 羅刹丸が金棒を横に薙ぐ
----| "OniTaiji.TripleThrust" # 猿吉が正面を三度突く
+---| "OniTaiji.TripleThrust" # 近接攻撃 (tripleThrust)
 ---| "OniTaiji.WingVolley" # 六枚の翼から左右一対ずつ赤い刃を放つ
 ---| "ToyKit.AdjustDistance" # 対象との距離を stopDistance まで調整する (speed 指定可)
 ---| "ToyKit.Aim" # 射撃位置で対象を向く

@@ -1,6 +1,6 @@
 #include "RegisterActions.h"
 #include "ActionFactories.h"
-#include "KitCharacter/Actions/AttackAction.h"
+#include "KitCharacter/Actions/MeleeAction.h"
 
 namespace toy::kit::runtime {
 
@@ -115,6 +115,10 @@ void CharacterRegistry::RegisterBindings(const CharacterDesc& data)
         {
             RegisterProjectileAttack(*this, *shot);
             RegisterAimActions(*this, *shot);
+        }
+        else if (const auto* melee = std::get_if<WindowMeleeDesc>(&binding))
+        {
+            RegisterAction(MakeWindowMeleeAction(data, *melee));
         }
         else if (const auto* skill = std::get_if<SkillDesc>(&binding))
         {

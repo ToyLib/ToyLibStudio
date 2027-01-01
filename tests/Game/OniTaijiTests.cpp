@@ -155,6 +155,27 @@ void RunOniTaijiTests()
             CHECK(actor.FindAction<toy::kit::RushDesc>()->tracking == (id == "Inumaru"));
             CHECK(actor.FindAction<toy::kit::RushDesc>()->knockback.enabled == (id == "Inumaru"));
         }
+        if (id.starts_with("Sarukichi"))
+        {
+            const auto model = assets.GetMesh(toy::Mount::Assets, "Sarukichi/Sarukichi.gltf");
+            CHECK(model && actor.actions.size() == 2);
+            const auto clips = toy::kit::character::ResolveMotionClips(actor);
+            toy::kit::runtime::CharacterRegistry standard;
+            standard.Standard(actor);
+            for (const auto& melee : actor.ActionsOf<toy::kit::WindowMeleeDesc>())
+            {
+                const auto& spec = standard.actions.at(melee.id);
+                CHECK(spec.preset == "Melee" && spec.create && spec.policy.cancelOnDamage);
+                const int clip = clips.at(melee.motion);
+                CHECK(melee.id == "OniTaiji." + model->GetAnimationClips().at(clip).mName);
+                CHECK(std::ranges::count(actor.combat->windows, clip, &toy::kit::HitWindow::clip) == (clip == 3 ? 3 : 1));
+            }
+            CHECK(standard.actions.contains("OniTaiji.TripleThrust"));
+            CHECK(standard.actions.contains("OniTaiji.SpinSweep"));
+            auto broken = actor;
+            broken.FindAction<toy::kit::WindowMeleeDesc>()->motion = "idle";
+            CHECK(!toy::kit::character::ValidMotions(broken, 13));
+        }
         if (actor.flight)
         {
             const auto model = assets.GetMesh(toy::Mount::Assets, "Hisui/Hisui.gltf");

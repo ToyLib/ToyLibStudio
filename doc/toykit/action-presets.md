@@ -1,6 +1,6 @@
 # Action 一覧とプリセットの追加候補
 
-調査時点は main の 5b64d8cb。3 作品の CharacterAPI と [登録処理](../../ToyKit/src/KitCharacter/Actions/RegisterActions.cpp) を照合した。登録されていても、対象、接地、サービス、実行中の別 Action などの条件で要求が拒否される場合がある。
+Character v17。3 作品の CharacterAPI と [登録処理](../../ToyKit/src/KitCharacter/Actions/RegisterActions.cpp) を照合した。登録されていても、対象、接地、サービス、実行中の別 Action などの条件で要求が拒否される場合がある。
 
 ## ToyKit の標準 Action 34 種
 
@@ -61,12 +61,15 @@
 | `ToyKit.FireProjectile` | shoot | プレイヤーの飛翔体発射。AI の ProjectileAttack と登録条件が違う |
 | `OniTaiji.Momotaro.Heal` | cast | プレイヤーの回復 |
 
-## 作品モジュールが登録する固有 Action 16 種
-
-### 猿吉
+[猿吉](../../Game/OniTaiji/KitGear/Characters/Sarukichi.json) と仲間版は Melee の設定に `timingSource` として `HitWindows` を指定する。
 
 - `OniTaiji.TripleThrust`　猿吉が正面を三度突く
 - `OniTaiji.SpinSweep`　猿吉が棒を回して薙ぎ払う
+
+## 作品モジュールが登録する固有 Action 14 種
+
+### 猿吉
+
 - `OniTaiji.Overhead`　猿吉が一歩踏み込み棒を振り下ろす
 
 ### 羅刹丸
@@ -105,17 +108,14 @@
 
 | 優先 | 候補 | 実装先と設定 | 最初の確認対象 |
 |---|---|---|---|
-| 1 | Melee の複数技対応 | 近接技ごとに motion キーを選択し、省略時は attack。射程、踏み込み、判定区間、終了後の復帰を共通処理に渡す | 猿吉の TripleThrust と SpinSweep を敵・仲間で比較 |
-| 2 | MoveTo | 目的地と到着半径、速度、タイムアウトを受ける継続 Action。到着・経路遮断・中断を区別する | NPC の指定位置への移動。歩行の計算は WalkToOffset と共有 |
-| 3 | Dodge | 方向・距離・時間を指定する回避。衝突時の停止、被弾中断、再使用待ちを定義。無敵時間は任意 | 桃太郎のロックオン中の横回避と敵の後退回避 |
-| 4 | Guard | 構え・維持・解除と防御成功を管理。方向と軽減率は戦闘処理、構える判断は Behavior が担当 | 正面と背面、ガード中の死亡や会話への切り替え |
-| 5 | 詠唱と発射の共通化 | 予告、照準固定、発射、硬直の開始・中断を共有。弾道や命中時の特殊効果は作品側に残す | 禍影の 4 術と Calamity の攻撃予告 |
+| 1 | MoveTo | 目的地と到着半径、速度、タイムアウトを受ける継続 Action。到着・経路遮断・中断を区別する | NPC の指定位置への移動。歩行の計算は WalkToOffset と共有 |
+| 2 | Dodge | 方向・距離・時間を指定する回避。衝突時の停止、被弾中断、再使用待ちを定義。無敵時間は任意 | 桃太郎のロックオン中の横回避と敵の後退回避 |
+| 3 | Guard | 構え・維持・解除と防御成功を管理。方向と軽減率は戦闘処理、構える判断は Behavior が担当 | 正面と背面、ガード中の死亡や会話への切り替え |
+| 4 | 詠唱と発射の共通化 | 予告、照準固定、発射、硬直の開始・中断を共有。弾道や命中時の特殊効果は作品側に残す | 禍影の 4 術と Calamity の攻撃予告 |
 
-### まず近接技から始める理由
+### 近接技の実装範囲
 
-[BossActions.h](../../Game/OniTaiji/src/BossActions.h) はモデル内の名前でクリップを探し、対応する HitWindow を参照する。現在の Player の近接技は複数の要求 ID を持てても、[MeleeAction](../../ToyKit/src/KitCharacter/Actions/MeleeAction.cpp) が共通の attack を選ぶ。技ごとのモーション選択を加えると、共通テーブルを使って一つの実装から異なる技を登録できる。
-
-最初は既存 ID を維持し、猿吉の 2 技で判定の回数・時刻、割り込み、仲間時の挙動を比較する。LeapSmash の対象管理や Roar の判定なし演出まで最初から一般化しない。キャラクター、技、判定区間のいずれかが欠ければ Designer で原因を表示する。
+[近接攻撃](../../ToyKit/src/KitCharacter/Actions/MeleeAction.cpp) は技ごとのモーションキーを解決する。Player は省略時に attack を使う。敵・仲間の猿吉はキーに対応する判定区間を使い、対象が離脱したら中断する。[作品側](../../Game/OniTaiji/src/BossActions.h) には特殊な踏み込みや着地点の予告などを残している。
 
 ### 既存機能で組み立てる候補
 

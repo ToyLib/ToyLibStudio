@@ -227,28 +227,6 @@
         "Movement",
         "UpperBody"
       ],
-      "description": "猿吉が棒を回して薙ぎ払う",
-      "duration": 0.0,
-      "id": "OniTaiji.SpinSweep",
-      "interruptible": false,
-      "ongoing": true,
-      "playerOnly": false,
-      "preset": "OniTaiji.SpinSweep",
-      "priority": 1,
-      "provider": "OniTaiji",
-      "requiresInput": false,
-      "resumeOnPop": false,
-      "service": "",
-      "standard": false,
-      "walkOffset": false
-    },
-    {
-      "argument": 0,
-      "cancelOnDamage": true,
-      "channels": [
-        "Movement",
-        "UpperBody"
-      ],
       "description": "羅刹丸が金棒を横に薙ぐ",
       "duration": 0.0,
       "id": "OniTaiji.Sweep",
@@ -256,28 +234,6 @@
       "ongoing": true,
       "playerOnly": false,
       "preset": "OniTaiji.Sweep",
-      "priority": 1,
-      "provider": "OniTaiji",
-      "requiresInput": false,
-      "resumeOnPop": false,
-      "service": "",
-      "standard": false,
-      "walkOffset": false
-    },
-    {
-      "argument": 0,
-      "cancelOnDamage": true,
-      "channels": [
-        "Movement",
-        "UpperBody"
-      ],
-      "description": "猿吉が正面を三度突く",
-      "duration": 0.0,
-      "id": "OniTaiji.TripleThrust",
-      "interruptible": false,
-      "ongoing": true,
-      "playerOnly": false,
-      "preset": "OniTaiji.TripleThrust",
       "priority": 1,
       "provider": "OniTaiji",
       "requiresInput": false,

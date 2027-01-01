@@ -79,7 +79,7 @@ public:
                 auto value = CompleteAction(lit, text,spec);
                 bool restricted = spec.playerOnly && actor.role != toy::kit::CharacterRole::Player;
                 list.push_back({lit.begin,lit.end+lit.closed,value,value.size(),
-                    id + std::string(ActionArguments(spec)),spec.description + (restricted ? Tr("  Player only") : "")});
+                    id + std::string(ActionArguments(spec)), spec.preset + " / " + spec.description + (restricted ? Tr("  Player only") : "")});
             }
             return list;
         }
@@ -130,6 +130,8 @@ public:
             {
                 combine(std::hash<std::string>{}(id));
                 combine(std::hash<std::string>{}(spec.description));
+                combine(std::hash<std::string>{}(spec.preset));
+                combine(static_cast<size_t>(spec.argument));
                 combine(spec.playerOnly);
                 combine(spec.requiresInput);
                 combine(spec.walkOffset);

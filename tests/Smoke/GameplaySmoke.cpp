@@ -73,6 +73,38 @@ struct TestProjectile : Projectile
     using Projectile::OnUpdate;
 };
 
+void CheckWindowMelee(toy::Application& app)
+{
+    namespace rt = toy::kit::runtime;
+    using namespace toy::kit::character;
+    const auto hero = MakePlayerCreateInfo(ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json"));
+    for (const std::string name : {"Sarukichi", "SarukichiCompanion"})
+    {
+        const auto data = ReadCharacter("Game/OniTaiji/KitGear/Characters/" + name + ".json");
+        Character body(&app, MakeCharacterCreateInfo(data));
+        rt::CharacterRegistry registry;
+        registry.Standard(data);
+        for (const auto& melee : data.ActionsOf<WindowMeleeDesc>())
+        {
+            const auto& spec = registry.actions.at(melee.id);
+            for (int attempt = 0; attempt < 2; ++attempt)
+            {
+                auto action = spec.create();
+                CHECK(!action->TryStart(body, {}));
+                {
+                    Character target(&app, hero);
+                    target.SetPosition(body.GetPosition() + body.GetForward() * 2.f);
+                    CHECK(action->TryStart(body, {.target = &target}));
+                    CHECK(body.MotionPlayer()->CurrentClip() == ResolveMotionClips(data).at(melee.motion));
+                }
+                CHECK(action->Update(body, 1.f / 60.f) == rt::ActionStatus::Cancelled);
+                action->Finish(body, {.status = rt::ActionStatus::Cancelled});
+                CHECK(body.IsMovable() && !body.IsAttacking() && !body.IsAttackColliderActive());
+            }
+        }
+    }
+}
+
 // 保存済みのキャラクター定義は変更せず、ゲームと同じマウントと生成経路を通す。
 void CheckSwordSwing(toy::Application& app, int hz, bool behind)
 {
@@ -3829,6 +3861,8 @@ struct SmokeApp : toy::Application
             CheckSwordSwing(*this, hz, true);
             GetActorManager()->Finalize();
         }
+        CheckWindowMelee(*this);
+        GetActorManager()->Finalize();
         CheckPlayerCombat(*this);
         GetActorManager()->Finalize();
         CheckPlayerSkills(*this);

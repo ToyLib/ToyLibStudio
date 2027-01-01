@@ -55,6 +55,43 @@ ActionSpec MakeMeleeAction(const CharacterDesc& data, PlayerMeleeOptions options
     return melee;
 }
 
+ActionSpec MakeWindowMeleeAction(const CharacterDesc& data, const WindowMeleeDesc& melee)
+{
+    const auto clips = character::ResolveMotionClips(data);
+    if (!data.combat || !clips.contains(melee.motion))
+    {
+        throw std::invalid_argument("Missing melee motion: " + melee.id);
+    }
+    const auto clip = clips.at(melee.motion);
+    const auto& windows = data.combat->windows;
+    const auto first = std::ranges::find(windows, clip, &HitWindow::clip);
+    if (first == windows.end())
+    {
+        throw std::invalid_argument("Missing melee hit windows: " + melee.id);
+    }
+    // 攻撃開始時は先頭区間を渡し、各段の判定はキャラクター側の全区間で制御する。
+    AttackTiming timing{0.f, 1.f};
+    timing.useHitbox = true;
+    timing.hitStart = first->start;
+    timing.hitEnd = first->end;
+    const AttackSpec attack{clip, data.ResolveMotions().idle, timing, false, AnimFlags::None, true, false};
+    ActionSpec spec{melee.id, "近接攻撃 (" + melee.motion + ")", {}};
+    spec.preset = "Melee";
+    spec.source = ActionSource::Character;
+    spec.policy = {{"Movement", "UpperBody"}, 1, false, false, true};
+    spec.canStart = [](const Character& body, const ActionRequest& request)
+    {
+        return request.target && request.target->IsActive() && !request.target->IsDefeated() &&
+               request.target->GetBodyCollider() &&
+               GetDistanceXZ(body, request.target->GetPosition()) <= request.State().combat.attackRange;
+    };
+    spec.create = [attack]
+    {
+        return std::make_unique<TargetedAttack>(attack);
+    };
+    return spec;
+}
+
 ActionSpec MakePlayerMeleeAction(const CharacterDesc& data, const SkillDesc& skill, Character& body,
                                  std::map<std::string, Cooldown>& lights,
                                  std::function<void(const SkillSound&)> sound)

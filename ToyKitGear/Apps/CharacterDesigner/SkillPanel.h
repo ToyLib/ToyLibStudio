@@ -284,7 +284,22 @@ struct SkillPanel
 {
     std::string resource, action;
     int type{};
-    std::string bindingId, preset;
+    std::string bindingId, preset, windowMotion;
+
+    static void SelectMotion(std::string& motion, const std::vector<std::string>& choices)
+    {
+        if (ImGui::BeginCombo(Label("Motion key"), motion.c_str()))
+        {
+            for (const auto& key : choices)
+            {
+                if (ImGui::Selectable(key.c_str(), key == motion))
+                {
+                    motion = key;
+                }
+            }
+            ImGui::EndCombo();
+        }
+    }
 
     void Bindings(CharacterDesc& c, const toy::kit::runtime::CharacterRegistry& registry,
                   const toy::kit::runtime::CharacterRegistry::ActionUsers& users)
@@ -311,11 +326,38 @@ struct SkillPanel
             }
             ImGui::EndCombo();
         }
-        ImGui::BeginDisabled(!valid || !registry.presets.contains(preset) ||
-                             registry.actions.at(registry.presets.at(preset)).source == runtime::ActionSource::Character);
+        std::vector<std::string> choices;
+        if (c.combat && (c.role == CharacterRole::Enemy || c.role == CharacterRole::Companion))
+        {
+            for (const auto& [key, clip] : character::ResolveMotionClips(c))
+            {
+                if (std::ranges::find(c.combat->windows, clip, &HitWindow::clip) != c.combat->windows.end())
+                {
+                    choices.push_back(key);
+                }
+            }
+        }
+        const bool windows = preset == "Melee" && !choices.empty();
+        if (windows)
+        {
+            ImGui::TextDisabled("%s", Tr("Hit windows"));
+            SelectMotion(windowMotion, choices);
+        }
+        const auto provider = registry.presets.find(preset);
+        const auto* spec = provider == registry.presets.end() ? nullptr : &registry.actions.at(provider->second);
+        ImGui::BeginDisabled(!valid || !spec || spec->source == runtime::ActionSource::Character ||
+                             (spec->playerOnly && c.role != CharacterRole::Player) ||
+                             (windows && std::ranges::find(choices, windowMotion) == choices.end()));
         if (ImGui::Button(Label("Add action")))
         {
-            c.actions.emplace_back(PresetActionDesc{bindingId, preset});
+            if (windows)
+            {
+                c.actions.emplace_back(WindowMeleeDesc{bindingId, windowMotion});
+            }
+            else
+            {
+                c.actions.emplace_back(PresetActionDesc{bindingId, preset});
+            }
             bindingId.clear();
         }
         ImGui::EndDisabled();
@@ -341,6 +383,11 @@ struct SkillPanel
                 if (const auto* skill = std::get_if<SkillDesc>(&*row))
                 {
                     ImGui::TextDisabled("%s", skill->motion.empty() ? "attack" : skill->motion.c_str());
+                }
+                if (auto* melee = std::get_if<WindowMeleeDesc>(&*row))
+                {
+                    ImGui::TextDisabled("%s", Tr("Hit windows"));
+                    SelectMotion(melee->motion, choices);
                 }
                 ImGui::BeginDisabled(!valid || bindingId.empty() || std::holds_alternative<ProjectileAttackDesc>(*row));
                 if (ImGui::Button(Label("Duplicate")))

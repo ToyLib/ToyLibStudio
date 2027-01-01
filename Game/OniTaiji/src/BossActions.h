@@ -2,7 +2,7 @@
 
 #include "KitCharacter/Combat/AttackPath.h"
 
-#include "KitCharacter/Actions/AttackAction.h"
+#include "KitCharacter/Actions/MeleeAction.h"
 #include "KitCharacter/Module/CharacterRegistry.h"
 #include "KitGameplay/MovementUtil.h"
 #include "CombatMotion.h"
@@ -10,43 +10,14 @@
 namespace onitaiji {
 namespace rt = toy::kit::runtime;
 
-// 攻撃開始時の対象を固定し、対象が退場した場合は標準の中断処理に戻す。
-class BossAttack final : public rt::ActionInstance
+class BossAttack final : public rt::TargetedAttack
 {
 public:
-    BossAttack(rt::AttackSpec attack, bool leap) : mAttack(attack), mLeap(leap) {}
-
-    bool TryStart(toy::kit::Character& body, const rt::ActionRequest& request) override
-    {
-        if (!request.target || !request.target->IsActive() || request.target->IsDefeated() ||
-            !mAttack.TryStart(body, request))
-        {
-            return false;
-        }
-        mTarget = request.target->GetTargetHandle();
-        MarkLanding(true);
-        return true;
-    }
-
-    rt::ActionStatus Update(toy::kit::Character& body, float dt) override
-    {
-        const auto* target = mTarget.Resolve();
-        if (!target || !target->IsActive() || target->IsDefeated() || body.IsDefeated())
-        {
-            return rt::ActionStatus::Cancelled;
-        }
-        return mAttack.Update(body, dt);
-    }
-
-    std::string Finish(toy::kit::Character& body, const rt::ActionRun& run) noexcept override
-    {
-        MarkLanding(false);
-        return mAttack.Finish(body, run);
-    }
+    BossAttack(rt::AttackSpec attack, bool leap) : TargetedAttack(attack), mLeap(leap) {}
 
 private:
     // 予告は開戦時に生成した一体の羅刹丸だけが付ける。中断時にも解除する。
-    void MarkLanding(bool active)
+    void OnTargetChanged(bool active) override
     {
         if (mLeap)
         {
@@ -57,9 +28,7 @@ private:
         }
     }
 
-    rt::AttackAction mAttack;
     bool mLeap{};
-    toy::kit::TargetHandle mTarget;
 };
 
 inline void RegisterBossActions(rt::CharacterRegistry& registry)
@@ -73,27 +42,9 @@ inline void RegisterBossActions(rt::CharacterRegistry& registry)
         registry.binders.emplace_back([owner, id, motion](auto& bindings, toy::Application* app, auto&, const auto& data)
         {
             const bool enemy = data.id == owner && data.role == toy::kit::CharacterRole::Enemy;
-            const bool ally = owner == "Sarukichi" && data.id == "SarukichiCompanion" &&
-                              data.role == toy::kit::CharacterRole::Companion &&
-                              (motion == "TripleThrust" || motion == "SpinSweep");
-            if ((!enemy && !ally) || !data.combat)
+            if (!enemy || !data.combat)
             {
                 return rt::CharacterRegistry::Resident{};
-            }
-            if (ally && motion == "TripleThrust")
-            {
-                // 回り込む側に壁があるときは Lua 側で反転させる。
-                bindings.actions.at("ToyKit.Strafe").canStart = [app](const auto& body, const rt::ActionRequest& r)
-                {
-                    if (!r.target)
-                    {
-                        return false;
-                    }
-                    const auto forward = DirectionTowardPointXZ(body, r.target->GetPosition());
-                    const auto origin = body.GetPosition() + Vector3(0, 1, 0);
-                    const auto side = Vector3(forward.z, 0, -forward.x) * r.offset.x;
-                    return toy::kit::ClearAttackPath(*app, body, origin, origin + side);
-                };
             }
             auto* assets = app->GetAssetManager();
             const auto index = FindCombatMotion(*assets, data.model, motion);
@@ -147,8 +98,25 @@ inline void RegisterBossActions(rt::CharacterRegistry& registry)
             return rt::CharacterRegistry::Resident{};
         });
     };
-    add("Sarukichi", "OniTaiji.TripleThrust", "猿吉が正面を三度突く", "TripleThrust");
-    add("Sarukichi", "OniTaiji.SpinSweep", "猿吉が棒を回して薙ぎ払う", "SpinSweep");
+    registry.binders.emplace_back([](auto& bindings, toy::Application* app, auto&, const auto& data)
+    {
+        if (data.id == "SarukichiCompanion" && data.role == toy::kit::CharacterRole::Companion && data.combat)
+        {
+            // 回り込む側に壁があるときは Lua 側で反転させる。
+            bindings.actions.at("ToyKit.Strafe").canStart = [app](const auto& body, const rt::ActionRequest& r)
+            {
+                if (!r.target)
+                {
+                    return false;
+                }
+                const auto forward = DirectionTowardPointXZ(body, r.target->GetPosition());
+                const auto origin = body.GetPosition() + Vector3(0, 1, 0);
+                const auto side = Vector3(forward.z, 0, -forward.x) * r.offset.x;
+                return toy::kit::ClearAttackPath(*app, body, origin, origin + side);
+            };
+        }
+        return rt::CharacterRegistry::Resident{};
+    });
     add("Sarukichi", "OniTaiji.Overhead", "猿吉が一歩踏み込み棒を振り下ろす", "Overhead");
     add("Rasetsumaru", "OniTaiji.Roar", "羅刹丸が咆哮する", "Roar");
     add("Rasetsumaru", "OniTaiji.FuryCombo", "羅刹丸が三連撃を放つ", "FuryCombo");

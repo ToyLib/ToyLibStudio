@@ -1,4 +1,22 @@
 {
+  "actionDefinitions": [
+    {
+      "id": "OniTaiji.TripleThrust",
+      "preset": "Melee",
+      "settings": {
+        "motion": "tripleThrust",
+        "timingSource": "HitWindows"
+      }
+    },
+    {
+      "id": "OniTaiji.SpinSweep",
+      "preset": "Melee",
+      "settings": {
+        "motion": "spinSweep",
+        "timingSource": "HitWindows"
+      }
+    }
+  ],
   "appearance": {
     "candidateTexture": "Definitions/Textures/UI/candidate.png",
     "contour": 1.0,
@@ -16,10 +34,10 @@
       1.0,
       1.0
     ],
-    "nameOutline": true,
     "nameFadeDistance": 0.0,
     "nameHeight": 4.199999809265137,
     "nameMaxDistance": 0.0,
+    "nameOutline": true,
     "rootBone": "",
     "showHpOnNameBoard": true,
     "toon": true,
@@ -147,6 +165,10 @@
     "attack": 3,
     "chase": 2,
     "combatObserve": 0,
+    "custom": {
+      "spinSweep": 4,
+      "tripleThrust": 3
+    },
     "death": 11,
     "flee": 1,
     "hitReact": 9,
