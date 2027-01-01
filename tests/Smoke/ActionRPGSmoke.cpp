@@ -1,3 +1,4 @@
+#include "CharacterRendering.h"
 #include "../../Game/ProjectData.h"
 #include "Render/RenderBackendState.h"
 #include "Entry.h"
@@ -32,6 +33,7 @@ struct ActionRPGSmoke final : toy::Application
             std::cerr << issue << '\n';
         }
         CHECK(scene->GetEnvironment() && issues.empty() && scene->Player() && scene->Hud().Text("Goal"));
+        tests::CheckCharacterRendering(*scene->Player(), true, 1.01f);
         CHECK(scene->GetAudio().Settings().mode == toy::kit::BGMMode::Stop);
         CHECK(!scene->LayoutBlocked());
     }

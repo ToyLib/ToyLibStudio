@@ -1,4 +1,5 @@
 #pragma once
+#include "CharacterRendering.h"
 #include "../../ToyLib/src/Input/InputRouter.h"
 #include "Graphics/Sprite/TextSpriteComponent.h"
 #include "TestSupport.h"
@@ -38,6 +39,7 @@ struct RelayProbe
         CHECK(scene.Hud().Text("Score") && scene.Hud().Text("Score")->GetText().find("0 / " + std::to_string(count)) != std::string::npos);
         CHECK(scene.CheckScene().empty());
         CHECK(scene.hero && scene.collected == 0 && scene.pulseCooldown.IsReady());
+        tests::CheckCharacterRendering(*scene.hero, true, 1.01f);
         CHECK(scene.round.Status() == toy::kit::TimedRound::State::Ready);
     }
 
@@ -132,6 +134,7 @@ struct RelayProbe
             CHECK(target && target->prefab.Resolve());
             auto* master = target->prefab.Resolve();
             CHECK(master->IsActive());
+            tests::CheckCharacterRendering(*master, false, 1.f);
             scene.hero->SetPosition(master->GetPosition());
             scene.Tick(.016f);
             CHECK(scene.CurrentInteraction());

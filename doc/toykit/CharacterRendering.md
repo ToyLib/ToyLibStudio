@@ -73,3 +73,7 @@ StarRelayGear の環境に追加する部分の例。
 ### P0 検証記録
 
 Ninja Debug で ToyKitTests、GearTests、StudioTests、GameTests をビルドした。CharacterTests、CharacterDesignerTests、EnvironmentTests、SceneTests、HudTests、OniTaijiTests、StarRelayTests、ManualLinks、ManualIndex が成功。旧 2 キーを含むキャラクター関連 JSON 41 件と本書のリンク先を確認した。実装変更、データ移行、GL・Vulkan の画面比較は P0 では実施していない。
+
+### P1 比較基準
+
+FieldSmoke の Momotaro、StarRelay と StarRelayGear の Toby・Master、Starter と ActionRPG の Player について初期化後のメッシュの Toon、輪郭倍率、色を検査する。Master は開始時に存在しないため配達フェーズで確認する。GL と Vulkan の 5 種のスモーク、関連 CTest 3 件が成功。比較は描画元の値で行い、画面のピクセル一致や特殊演出全体の目視確認は含まない。

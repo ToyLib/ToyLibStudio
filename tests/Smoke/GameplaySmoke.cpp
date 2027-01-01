@@ -1,3 +1,4 @@
+#include "CharacterRendering.h"
 #include "ActionLifecycle.h"
 #if TOY_ENABLE_OPENGL
 #include "glad/glad.h"
@@ -5516,6 +5517,7 @@ void CheckFieldBoundary(toy::Application& app)
     smoke::Field field;
     field.Init({&app});
     CHECK(field.hero && field.GetPlayArea());
+    tests::CheckCharacterRendering(*field.hero, true, 1.f);
     {
         using Section = toy::UnlitMeshComponent;
         auto* actors = app.GetActorManager();
