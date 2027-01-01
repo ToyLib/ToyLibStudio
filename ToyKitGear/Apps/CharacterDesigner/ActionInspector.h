@@ -15,9 +15,14 @@ using toy::kit::gear::Label;
 // Private to a single preview. No scene effects, no changes to the saved loadout.
 struct ActionLab
 {
+    static bool GroundTrial(const rt::ActionSpec& spec)
+    {
+        return spec.preset == "MoveToTarget" || spec.preset == "Guard";
+    }
+
     static bool SupportsTrial(const rt::ActionSpec& spec)
     {
-        return spec.preset == "Cast" || spec.preset == "LeapAttack" || spec.preset == "Wait" ||
+        return GroundTrial(spec) || spec.preset == "Cast" || spec.preset == "LeapAttack" || spec.preset == "Wait" ||
                (spec.preset == "PlayMotion" && spec.argument == rt::ActionArgument::None);
     }
 

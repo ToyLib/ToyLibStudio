@@ -356,7 +356,7 @@ void CheckMoveTo(toy::Application& app)
     rt::ActionController controller;
     controller.actions = registry.actions;
     rt::BehaviorContext ctx{npc, {}, controller};
-    ctx.allowed = {"Test.Go", "ToyKit.WalkToOffset", "ToyKit.Wait"};
+    ctx.allowed = {"Test.Go", "ToyKit.WalkToOffset", "ToyKit.Wait", "ToyKit.MoveToTarget"};
     const auto wait = ctx.Request("ToyKit.Wait");
     CHECK(wait.handle && !ctx.Request("ToyKit.Wait").handle);
     controller.Update(npc, .5f);
@@ -381,6 +381,18 @@ void CheckMoveTo(toy::Application& app)
         tick(.02f);
     }
     CHECK(npc.IsGrounded());
+    CHECK(!ctx.Request("ToyKit.MoveToTarget").handle);
+    {
+        Character goal(&app, MakeNPCCreateInfo(data));
+        goal.SetPosition(Vector3(3, 0, 0));
+        ctx.target = goal.GetTargetHandle();
+        const auto follow = ctx.Request("ToyKit.MoveToTarget");
+        CHECK(follow.handle);
+        goal.SetPosition(npc.GetPosition());
+        controller.Update(npc, .05f);
+        CHECK(ctx.Status(follow.handle).status == rt::ActionStatus::Completed);
+    }
+    ctx.target = {};
     CHECK(ctx.Request("Test.Go").result == rt::ActionResult::Rejected);
     CHECK(start({}).result == rt::ActionResult::Rejected);
     CHECK(start({0, 0, 0}).result == rt::ActionResult::Rejected);

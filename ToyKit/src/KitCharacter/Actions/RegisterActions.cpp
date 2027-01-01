@@ -26,6 +26,7 @@ void RegisterCommonActions(CharacterRegistry& registry, const CharacterDesc& dat
     if (data.role != CharacterRole::None)
     {
         registry.RegisterStandard(MakeMoveToAction(data));
+        registry.RegisterStandard(MakeMoveToAction(data, true));
         if (std::ranges::none_of(data.actions, [](const auto& item)
         {
             return ActionId(item) == "ToyKit.Guard";

@@ -177,7 +177,7 @@ public:
             {
                 lab.singleCancelable = single;
                 previewAction.trialLab = &lab;
-                previewAction.waitForGround = spec.argument == rt::ActionArgument::Guard;
+                previewAction.waitForGround = ActionLab::GroundTrial(spec);
             }
             if (registry.actions.at(single).argument == rt::ActionArgument::Dodge)
             {
@@ -235,7 +235,7 @@ public:
         {
             const auto it = registry.actions.find(entry.first);
             return it != registry.actions.end() && (it->second.argument == rt::ActionArgument::MoveTo ||
-                                                   it->second.argument == rt::ActionArgument::Guard ||
+                                                   ActionLab::GroundTrial(it->second) ||
                                                    it->second.argument == rt::ActionArgument::Dodge);
         }))
         {

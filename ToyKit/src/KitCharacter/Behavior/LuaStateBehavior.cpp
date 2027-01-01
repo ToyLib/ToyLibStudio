@@ -115,7 +115,8 @@ class LuaStateBehavior final : public Behavior
                 lua_pop(L, 1);
             }
         }
-        else if (argument == ActionArgument::MoveTo || argument == ActionArgument::Dodge)
+        else if (argument == ActionArgument::MoveTo || argument == ActionArgument::Dodge ||
+                 (argument == ActionArgument::MoveToTarget && !lua_isnoneornil(L, 3)))
         {
             luaL_checktype(L, 3, LUA_TTABLE);
             MoveToRequest goal;
@@ -161,7 +162,11 @@ class LuaStateBehavior final : public Behavior
                 }
                 lua_pop(L, 1);
             }
-            if (!hasX || !hasZ)
+            if (argument == ActionArgument::MoveToTarget && (hasX || hasZ))
+            {
+                return luaL_error(L, "%s uses the current target", id);
+            }
+            if (argument != ActionArgument::MoveToTarget && (!hasX || !hasZ))
             {
                 return luaL_error(L, "%s requires x and z", id);
             }

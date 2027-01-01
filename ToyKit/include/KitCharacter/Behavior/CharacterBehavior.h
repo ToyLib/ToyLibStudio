@@ -223,7 +223,7 @@ struct ActionPolicy
 
 enum class ActionArgument
 {
-    None, Input, Offset, Motion, Light, MoveTo, Dodge, Guard, Wait
+    None, Input, Offset, Motion, Light, MoveTo, Dodge, Guard, Wait, MoveToTarget
 };
 
 enum class ActionSource
