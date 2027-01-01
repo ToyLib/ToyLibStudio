@@ -356,7 +356,7 @@ void CheckMoveTo(toy::Application& app)
     rt::ActionController controller;
     controller.actions = registry.actions;
     rt::BehaviorContext ctx{npc, {}, controller};
-    ctx.allowed = {"Test.Go", "ToyKit.WalkToOffset", "ToyKit.Wait", "ToyKit.MoveToTarget"};
+    ctx.allowed = {"Test.Go", "ToyKit.WalkToOffset", "ToyKit.Wait", "ToyKit.MoveToTarget", "ToyKit.Orbit"};
     const auto wait = ctx.Request("ToyKit.Wait");
     CHECK(wait.handle && !ctx.Request("ToyKit.Wait").handle);
     controller.Update(npc, .5f);
@@ -386,6 +386,10 @@ void CheckMoveTo(toy::Application& app)
         Character goal(&app, MakeNPCCreateInfo(data));
         goal.SetPosition(Vector3(3, 0, 0));
         ctx.target = goal.GetTargetHandle();
+        const auto orbit = ctx.Request("ToyKit.Orbit");
+        CHECK(orbit.handle);
+        controller.Update(npc, .05f);
+        CHECK(ctx.Cancel(orbit.handle));
         const auto follow = ctx.Request("ToyKit.MoveToTarget");
         CHECK(follow.handle);
         goal.SetPosition(npc.GetPosition());

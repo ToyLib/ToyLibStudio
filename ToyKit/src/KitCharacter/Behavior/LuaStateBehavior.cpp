@@ -88,10 +88,54 @@ class LuaStateBehavior final : public Behavior
         std::optional<DodgeRequest> dodge;
         GuardRequest guard;
         WaitRequest wait;
+        OrbitRequest orbit;
         const auto& actions = self.context->controller.actions;
         const auto found = actions.find(id);
         const auto argument = found == actions.end() ? ActionArgument::None : found->second.argument;
-        if ((argument == ActionArgument::Guard || argument == ActionArgument::Wait) && !lua_isnoneornil(L, 3))
+        if (argument == ActionArgument::Orbit && !lua_isnoneornil(L, 3))
+        {
+            luaL_checktype(L, 3, LUA_TTABLE);
+            lua_pushnil(L);
+            while (lua_next(L, 3))
+            {
+                if (lua_type(L, -2) != LUA_TSTRING)
+                {
+                    return luaL_error(L, "Orbit requires named fields");
+                }
+                const std::string_view key(lua_tostring(L, -2), lua_rawlen(L, -2));
+                const float value = static_cast<float>(lua_tonumber(L, -1));
+                if (key == "reverse" && lua_isboolean(L, -1))
+                {
+                    orbit.reverse = lua_toboolean(L, -1);
+                }
+                else if (lua_type(L, -1) != LUA_TNUMBER)
+                {
+                    return luaL_error(L, "Invalid Orbit field type");
+                }
+                else if (key == "duration")
+                {
+                    orbit.duration = value;
+                }
+                else if (key == "speed")
+                {
+                    orbit.speed = value;
+                }
+                else if (key == "side" && (value == 1 || value == -1))
+                {
+                    orbit.side = static_cast<int>(value);
+                }
+                else if (key == "radius")
+                {
+                    orbit.radius = value;
+                }
+                else
+                {
+                    return luaL_error(L, "Invalid Orbit field");
+                }
+                lua_pop(L, 1);
+            }
+        }
+        else if ((argument == ActionArgument::Guard || argument == ActionArgument::Wait) && !lua_isnoneornil(L, 3))
         {
             luaL_checktype(L, 3, LUA_TTABLE);
             lua_pushnil(L);
@@ -240,7 +284,7 @@ class LuaStateBehavior final : public Behavior
         {
             in = Get(L, 3, InputType).input;
         }
-        const auto receipt = self.context->Request(id, in, offset, light, motion, moveTo, dodge, guard, wait);
+        const auto receipt = self.context->Request(id, in, offset, light, motion, moveTo, dodge, guard, wait, orbit);
         lua_pushstring(L, receipt.result == ActionResult::Started ? "Started" :
                           receipt.result == ActionResult::Unavailable ? "Unavailable" : "Rejected");
         if (receipt.handle)

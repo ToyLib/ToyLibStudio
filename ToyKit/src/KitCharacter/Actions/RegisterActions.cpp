@@ -25,6 +25,7 @@ void RegisterCommonActions(CharacterRegistry& registry, const CharacterDesc& dat
     registry.RegisterStandard(MakeWalkToOffsetAction(data));
     if (data.role != CharacterRole::None)
     {
+        registry.RegisterStandard(MakeOrbitAction(data));
         registry.RegisterStandard(MakeMoveToAction(data));
         registry.RegisterStandard(MakeMoveToAction(data, true));
         if (std::ranges::none_of(data.actions, [](const auto& item)

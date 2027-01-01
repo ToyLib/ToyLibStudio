@@ -17,7 +17,7 @@ struct ActionLab
 {
     static bool GroundTrial(const rt::ActionSpec& spec)
     {
-        return spec.preset == "MoveToTarget" || spec.preset == "Guard";
+        return spec.preset == "Orbit" || spec.preset == "MoveToTarget" || spec.preset == "Guard";
     }
 
     static bool SupportsTrial(const rt::ActionSpec& spec)

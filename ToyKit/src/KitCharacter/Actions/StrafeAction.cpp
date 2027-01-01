@@ -1,9 +1,109 @@
 #include "ActionFactories.h"
 #include "ActionTarget.h"
 #include "FlightSpeed.h"
+#include "GroundPath.h"
 #include "KitGameplay/MovementUtil.h"
 
 namespace toy::kit::runtime {
+
+namespace {
+Vector3 OrbitPoint(const Vector3& center, const Vector3& v, float angle)
+{
+    const float c = std::cos(angle), s = std::sin(angle);
+    return center + Vector3(v.x * c - v.z * s, v.y, v.x * s + v.z * c);
+}
+
+class OrbitAction final : public ActionInstance
+{
+public:
+    OrbitAction(int clip, int idle) : mClip(clip), mIdle(idle)
+    {
+    }
+
+    bool TryStart(Character& body, const ActionRequest& request) override
+    {
+        mOptions = request.orbit;
+        if (!ValidActionTarget(request.target) || request.target == &body || !body.IsGrounded() ||
+            !body.GetBodyCollider() || !std::isfinite(mOptions.duration) || mOptions.duration <= 0 ||
+            !std::isfinite(mOptions.speed) || mOptions.speed <= 0 || !std::isfinite(mOptions.radius) ||
+            (mOptions.radius != 0 && mOptions.radius < .1f) || (mOptions.side != 1 && mOptions.side != -1))
+        {
+            return false;
+        }
+        mTarget = request.target->GetTargetHandle();
+        return GetDistanceXZ(body, request.target->GetPosition()) >= .1f;
+    }
+
+    ActionStatus Update(Character& body, float dt) override
+    {
+        const auto* target = mTarget.Resolve();
+        if (!ValidActionTarget(target) || !body.IsGrounded() || !body.IsMovable())
+        {
+            return ActionStatus::Cancelled;
+        }
+        const auto center = target->GetPosition();
+        const float radius = GetDistanceXZ(body, center);
+        if (radius < .1f)
+        {
+            return ActionStatus::Failed;
+        }
+        const float seconds = std::min(dt, mOptions.duration);
+        const float step = mOptions.speed * seconds;
+        auto offset = body.GetPosition() - center;
+        const float correction = mOptions.radius > 0 ? std::clamp(mOptions.radius - radius, -step, step) : 0.f;
+        offset.y = 0;
+        offset = offset * ((radius + correction) / radius);
+        const float angle = std::sqrt(std::max(0.f, step * step - correction * correction)) / radius;
+        const auto from = GroundPath::Position(body);
+        const GroundPath path(body);
+        for (int attempt = 0; attempt < (mOptions.reverse ? 2 : 1); ++attempt)
+        {
+            auto next = OrbitPoint(center, offset, mOptions.side * angle);
+            next.y = from.y;
+            if (path.Trace(from, next))
+            {
+                MoveByXZ(body, next - from);
+                FaceTowardPointXZ(body, center);
+                body.PlayAnimation(mClip);
+                mMoving = true;
+                mOptions.duration -= seconds;
+                return mOptions.duration <= 0 ? ActionStatus::Completed : ActionStatus::Running;
+            }
+            mOptions.side = -mOptions.side;
+        }
+        return ActionStatus::Failed;
+    }
+
+    std::string Finish(Character& body, const ActionRun&) noexcept override
+    {
+        const auto* player = body.MotionPlayer();
+        if (mMoving && body.IsActive() && body.IsMovable() && !body.IsDefeated() &&
+            !body.IsDodging() && !body.IsGuarding() && player && player->IsLooping() && player->CurrentClip() == mClip)
+        {
+            body.PlayAnimation(mIdle);
+        }
+        return {};
+    }
+
+private:
+    int mClip{}, mIdle{};
+    OrbitRequest mOptions{};
+    TargetHandle mTarget{};
+    bool mMoving{};
+};
+} // namespace
+
+ActionSpec MakeOrbitAction(const CharacterDesc& data)
+{
+    const auto motions = data.ResolveMotions();
+    const int clip = data.role == CharacterRole::Player ? motions.run :
+        data.role == CharacterRole::NPC ? motions.wander : motions.strafe;
+    ActionSpec spec{"Orbit", "対象の周りを指定時間だけ移動する", {}};
+    spec.argument = ActionArgument::Orbit;
+    spec.policy = {{"Movement"}, 0, true, false, true};
+    spec.create = [clip, idle = motions.idle] { return std::make_unique<OrbitAction>(clip, idle); };
+    return spec;
+}
 
 ActionSpec MakeStrafeAction(const CharacterDesc& data, bool glide)
 {
@@ -34,9 +134,7 @@ ActionSpec MakeStrafeAction(const CharacterDesc& data, bool glide)
                 const auto tangent = Vector3(-v.z, 0, v.x) * (side / radius);
                 speed = FlightSpeed(body, *flight, tangent, speed);
             }
-            const float angle = side * speed * r.dt / radius;
-            const float c = std::cos(angle), s = std::sin(angle);
-            const auto destination = center + Vector3(v.x * c - v.z * s, v.y, v.x * s + v.z * c);
+            const auto destination = OrbitPoint(center, v, side * speed * r.dt / radius);
             MoveByXZ(body, destination - body.GetPosition());
             FaceTowardPointXZ(body, center);
             body.PlayAnimation(strafe);
