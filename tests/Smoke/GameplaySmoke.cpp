@@ -5518,8 +5518,26 @@ void CheckTreeCulling(toy::Actor* actor, toy::VisualComponent* board, toy::Visua
 
 void CheckFieldBoundary(toy::Application& app)
 {
+    toy::ActorHandle bunny{};
     smoke::Field field;
+    field.OnEnemySpawned("Bunny", [&](Character& enemy)
+    {
+        bunny = enemy.GetActorHandle();
+        auto* mesh = bunny.Resolve()->GetComponent<toy::SkeletalMeshComponent>();
+        CHECK(mesh && mesh->GetToon());
+        mesh->SetContourColor(Vector3::UnitX);
+        auto& runtime = field.GetEnvironment()->Runtime();
+        auto& style = runtime.Settings().characterRendering.overrides["Bunny"];
+        style.toon = false;
+        style.outlineFactor = 1.03f;
+        style.outlineColor = Vector3::UnitY;
+        runtime.Apply(false);
+    });
     field.Init({&app});
+    CHECK(bunny.Resolve());
+    const auto* spawned = bunny.Resolve()->GetComponent<toy::SkeletalMeshComponent>();
+    CHECK(!spawned->GetToon() && spawned->GetContourFactor() == 1.03f);
+    CHECK(spawned->GetContourColor() == Vector3::UnitX);
     CHECK(field.hero && field.GetPlayArea());
     tests::CheckCharacterRendering(*field.hero, true, 1.f);
     {

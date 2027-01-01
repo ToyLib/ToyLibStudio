@@ -6,6 +6,7 @@ namespace smoke {
 
 struct Field final : toy::kit::IScene
 {
+    using IScene::OnEnemySpawned;
     using IScene::UseFixedCamera;
     toy::kit::Character* hero = nullptr;
 

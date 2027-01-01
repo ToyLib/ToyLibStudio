@@ -747,7 +747,14 @@ void SceneCharacters::SpawnEnemies(const SpawnerDesc& desc, character::EnemyFact
                 mScene.GetStage().ConstrainToPlayArea(enemy->GetBody());
                 if (auto it = mEnemySpawned.find(type); it != mEnemySpawned.end() && it->second)
                 {
-                    it->second(enemy->GetBody());
+                    // SpawnGroup 登録前のため、コールバック中の環境変更はこの個体にも反映する。
+                    auto& body = enemy->GetBody();
+                    const auto before = mRendering;
+                    it->second(body);
+                    if (before != mRendering)
+                    {
+                        mRendering.Apply(body, &before);
+                    }
                 }
                 return enemy;
             });
