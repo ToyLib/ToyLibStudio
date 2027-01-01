@@ -94,6 +94,18 @@ inline void ValidateMotionAssignments(const CharacterDesc& desc, const character
                 throw std::invalid_argument("Invalid Cast settings: " + id);
             }
         }
+        if (const auto* play = std::get_if<PlayMotionDesc>(&binding))
+        {
+            const auto* normal = std::get_if<MotionPlayback>(&play->mode);
+            const bool valid = normal ?
+                std::isfinite(normal->blendIn) && normal->blendIn >= 0 &&
+                std::isfinite(normal->blendOut) && normal->blendOut >= 0 :
+                desc.combat && (desc.role == CharacterRole::Enemy || desc.role == CharacterRole::Companion);
+            if (!valid || !clips.contains(play->motion))
+            {
+                throw std::invalid_argument("Invalid PlayMotion settings: " + id);
+            }
+        }
         if (const auto* guard = std::get_if<GuardDesc>(&binding))
         {
             if (desc.role == CharacterRole::None || !guard->ValidSettings() ||

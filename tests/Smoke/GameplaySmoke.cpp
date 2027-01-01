@@ -2479,6 +2479,7 @@ void CheckRuntimeNPC(toy::Application& app)
     {
         auto mapped = noriko;
         mapped.motions.custom.at("punch") = 4;
+        mapped.actions.emplace_back(PlayMotionDesc{"Test.Fixed", "punch", "固定", MotionPlayback{0.f, 0.f, true}});
         rt::CharacterRegistry registry;
         registry.Standard(mapped);
         Character cat(&app, MakeNPCCreateInfo(mapped));
@@ -2527,6 +2528,13 @@ void CheckRuntimeNPC(toy::Application& app)
         CHECK(loop.handle && player->CurrentClip() == 1);
         controller.Leave(cat, ctx.owner, false, "Exit");
         CHECK(ctx.Status(loop.handle).status == rt::ActionStatus::Cancelled && player->CurrentClip() == 0);
+        controller.actions.emplace("Test.Fixed", registry.actions.at("Test.Fixed"));
+        ctx.allowed = {"Test.Fixed"};
+        CHECK(ctx.Request("Test.Fixed", rt::MotionRequest{"wander"}).result == rt::ActionResult::Rejected);
+        const auto fixed = ctx.Request("Test.Fixed");
+        CHECK(fixed.handle && player->CurrentClip() == 4 && player->IsLooping());
+        controller.Leave(cat, ctx.owner, false, "Exit");
+        CHECK(ctx.Status(fixed.handle).status == rt::ActionStatus::Cancelled && player->CurrentClip() == 0);
     }
     auto createNPC = MakeNPCFactory(ResolveCharacterTemplate(rt::CharacterResolver::ForRuntime(toy::kit::DefinitionPaths(*app.GetAssetManager()), noriko), noriko));
     auto npc = createNPC(&app, Vector3::Zero, &player);

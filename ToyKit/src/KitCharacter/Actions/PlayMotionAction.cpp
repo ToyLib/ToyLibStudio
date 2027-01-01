@@ -1,5 +1,6 @@
 #include "KitCharacter/Definition/CharacterFile.h"
 #include "ActionFactories.h"
+#include "KitCharacter/Actions/MeleeAction.h"
 #include <cmath>
 
 namespace toy::kit::runtime {
@@ -8,17 +9,29 @@ namespace toy::kit::runtime {
 class PlayMotionAction final : public ActionInstance
 {
 public:
-    explicit PlayMotionAction(std::shared_ptr<const character::MotionClips> bindings)
-        : clips(std::move(bindings)), idle(clips->at("idle")) {}
+    explicit PlayMotionAction(std::shared_ptr<const character::MotionClips> bindings,
+                              std::shared_ptr<const PlayMotionDesc> fixed = {})
+        : clips(std::move(bindings)), idle(clips->at("idle")), mFixed(std::move(fixed))
+    {
+    }
 
     bool TryStart(Character& body, const ActionRequest& request) override
     {
         const auto* player = body.MotionPlayer();
-        if (!player || !request.motion)
+        if (!player || (mFixed ? request.motion.has_value() : !request.motion))
         {
             return false;
         }
-        const auto& motion = *request.motion;
+        MotionRequest motion{};
+        if (mFixed)
+        {
+            const auto& playback = std::get<MotionPlayback>(mFixed->mode);
+            motion = {mFixed->motion, playback.blendIn, playback.blendOut, playback.loop};
+        }
+        else
+        {
+            motion = *request.motion;
+        }
         if (!std::isfinite(motion.blendIn) || motion.blendIn < 0 ||
             !std::isfinite(motion.blendOut) || motion.blendOut < 0)
         {
@@ -81,6 +94,7 @@ private:
     }
     std::shared_ptr<const character::MotionClips> clips;
     int idle;
+    std::shared_ptr<const PlayMotionDesc> mFixed;
     int clip{-1};
     float blendOut{};
     bool loop{};
@@ -95,6 +109,40 @@ ActionSpec MakePlayMotionAction(const CharacterDesc& data)
     spec.policy.channels = {"Movement"};
     spec.policy.cancelOnDamage = true;
     spec.create = [clips] { return std::make_unique<PlayMotionAction>(clips); };
+    return spec;
+}
+
+ActionSpec MakeFixedPlayMotion(const CharacterDesc& data, const PlayMotionDesc& play)
+{
+    ActionSpec spec{play.id, play.description.empty() ? "再生 (" + play.motion + ")" : play.description, {}};
+    spec.source = ActionSource::Character;
+    spec.preset = "PlayMotion";
+    auto clips = std::make_shared<const character::MotionClips>(character::ResolveMotionClips(data));
+    if (std::holds_alternative<MotionPlayback>(play.mode))
+    {
+        spec.policy.channels = {"Movement"};
+        spec.policy.cancelOnDamage = true;
+        spec.create = [clips, fixed = std::make_shared<const PlayMotionDesc>(play)]
+        {
+            return std::make_unique<PlayMotionAction>(clips, fixed);
+        };
+        return spec;
+    }
+
+    // 接触判定を出さず、攻撃中の状態と開始イベントを共有する。
+    AttackTiming timing{0.f, 1.f};
+    timing.useHitbox = false;
+    const AttackSpec attack{clips->at(play.motion), data.ResolveMotions().idle, timing, false, AnimFlags::None, true, false};
+    spec.policy = {{"Movement", "UpperBody"}, 1, false, false, true};
+    spec.canStart = [](const auto&, const ActionRequest& request)
+    {
+        return !request.motion && request.target && request.target->IsActive() &&
+               !request.target->IsDefeated() && request.target->GetBodyCollider();
+    };
+    spec.create = [attack]
+    {
+        return std::make_unique<TargetedAttack>(attack);
+    };
     return spec;
 }
 } // namespace toy::kit::runtime

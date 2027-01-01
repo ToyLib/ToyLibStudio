@@ -340,6 +340,21 @@ Json Encode(const CharacterDesc& c)
             }
             WriteSkillSound(row, "sound", a.sound);
         }
+        else if (const auto* play = std::get_if<PlayMotionDesc>(&binding))
+        {
+            row = {{"motion", play->motion}, {"mode", "TargetedAttack"}};
+            if (const auto* normal = std::get_if<MotionPlayback>(&play->mode))
+            {
+                row["mode"] = "Normal";
+                row["blendIn"] = normal->blendIn;
+                row["blendOut"] = normal->blendOut;
+                row["loop"] = normal->loop;
+            }
+            if (!play->description.empty())
+            {
+                row["description"] = play->description;
+            }
+        }
         else if (const auto* leap = std::get_if<LeapAttackDesc>(&binding))
         {
             row = {{"motion", leap->motion}, {"startRange", leap->startRange}, {"approach", EncodeApproach(leap->approach)}};
@@ -684,6 +699,28 @@ void ReadActionDefinitions(const Json& data, CharacterDesc& c)
                 a.cooldownSec = Number(row.at("cooldownSec"), 0.f, std::numeric_limits<float>::max());
             }
             ReadSkillSound(row, "sound", a.sound);
+            continue;
+        }
+        if (type == "PlayMotion" && !row.empty())
+        {
+            auto& play = c.AddAction<PlayMotionDesc>();
+            play.id = id;
+            row.at("motion").get_to(play.motion);
+            play.description = row.value("description", std::string{});
+            if (row.at("mode") == "Normal")
+            {
+                detail::CheckKeys(row, {"motion", "description", "mode", "loop", "blendIn", "blendOut"});
+                play.mode = MotionPlayback{row.value("blendIn", .1f), row.value("blendOut", 0.f), row.value("loop", false)};
+            }
+            else if (row.at("mode") == "TargetedAttack")
+            {
+                detail::CheckKeys(row, {"motion", "description", "mode"});
+                play.mode = TargetedMotion{};
+            }
+            else
+            {
+                throw std::invalid_argument("Invalid PlayMotion mode: " + id);
+            }
             continue;
         }
         if (type == "LeapAttack")

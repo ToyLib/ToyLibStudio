@@ -229,6 +229,19 @@ void PlayerValidation()
             melee.approach = toy::kit::MeleeApproach{1.25f, 1.f, .5f};
             const auto savedMelee = CharacterJson(enemy);
             CHECK(ParseCharacter(savedMelee).actions == enemy.actions);
+            auto performer = enemy;
+            performer.actions.emplace_back(toy::kit::PresetActionDesc{"Test.Dynamic", "PlayMotion"});
+            performer.actions.emplace_back(toy::kit::PlayMotionDesc{
+                "Test.Fixed", "swing", "再生", toy::kit::MotionPlayback{.2f, .3f, true}});
+            performer.actions.emplace_back(toy::kit::PlayMotionDesc{
+                "Test.Roar", "swing", "咆哮", toy::kit::TargetedMotion{}});
+            const auto encodedPlay = CharacterJson(performer);
+            CHECK(ParseCharacter(encodedPlay).actions == performer.actions);
+            auto invalidPlay = nlohmann::json::parse(encodedPlay);
+            auto& fixed = std::get<toy::kit::PlayMotionDesc>(performer.actions[2]);
+            invalidPlay["actionDefinitions"][2]["settings"]["blendOut"] =
+                std::get<toy::kit::MotionPlayback>(fixed.mode).blendOut = -1.f;
+            reject(performer, invalidPlay);
             auto jumper = enemy;
             auto& leap = jumper.AddAction<toy::kit::LeapAttackDesc>();
             leap.id = "Test.Leap";

@@ -339,7 +339,29 @@ struct LeapAttackDesc
     bool operator==(const LeapAttackDesc&) const = default;
 };
 
-using ActionBindingDesc = std::variant<SkillDesc, RushDesc, ProjectileAttackDesc, PresetActionDesc, WindowMeleeDesc, DodgeDesc, GuardDesc, CastDesc, LeapAttackDesc>;
+struct MotionPlayback
+{
+    float blendIn{.1f};
+    float blendOut{};
+    bool loop{};
+    bool operator==(const MotionPlayback&) const = default;
+};
+
+struct TargetedMotion
+{
+    bool operator==(const TargetedMotion&) const = default;
+};
+
+struct PlayMotionDesc
+{
+    std::string id;
+    std::string motion;
+    std::string description{};
+    std::variant<MotionPlayback, TargetedMotion> mode{};
+    bool operator==(const PlayMotionDesc&) const = default;
+};
+
+using ActionBindingDesc = std::variant<SkillDesc, RushDesc, ProjectileAttackDesc, PresetActionDesc, WindowMeleeDesc, DodgeDesc, GuardDesc, CastDesc, LeapAttackDesc, PlayMotionDesc>;
 
 inline const std::string& ActionId(const ActionBindingDesc& binding)
 {
@@ -351,6 +373,10 @@ inline std::string ActionPreset(const ActionBindingDesc& binding)
     if (const auto* action = std::get_if<PresetActionDesc>(&binding))
     {
         return action->preset;
+    }
+    if (std::holds_alternative<PlayMotionDesc>(binding))
+    {
+        return "PlayMotion";
     }
     if (std::holds_alternative<LeapAttackDesc>(binding))
     {

@@ -22,6 +22,7 @@ ActionSpec MakeMoveToAction(const CharacterDesc& data);
 ActionSpec MakeMoveAction(const ResolvedMotions& motions);
 ActionSpec MakeObserveAction(const CharacterDesc& data);
 ActionSpec MakePatrolAction();
+ActionSpec MakeFixedPlayMotion(const CharacterDesc& data, const PlayMotionDesc& play);
 ActionSpec MakePlayMotionAction(const CharacterDesc& data);
 ActionSpec MakeReleaseTargetAction();
 ActionSpec MakeRetreatAction(const CharacterDesc& data);

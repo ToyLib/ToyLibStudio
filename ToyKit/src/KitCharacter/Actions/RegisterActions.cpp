@@ -150,6 +150,10 @@ void CharacterRegistry::RegisterBindings(const CharacterDesc& data)
             RegisterProjectileAttack(*this, *shot);
             RegisterAimActions(*this, *shot);
         }
+        else if (const auto* play = std::get_if<PlayMotionDesc>(&binding))
+        {
+            RegisterAction(MakeFixedPlayMotion(data, *play));
+        }
         else if (const auto* leap = std::get_if<LeapAttackDesc>(&binding))
         {
             RegisterAction(MakeLeapAttack(data, *leap, onLeapWarning));
