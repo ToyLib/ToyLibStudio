@@ -49,8 +49,21 @@ void RegisterCommonActions(CharacterRegistry& registry, const CharacterDesc& dat
     }
 }
 
+void CharacterRegistry::BindInteractions(std::weak_ptr<InteractionList> interactions)
+{
+    services["ToyKit.Interact"] = [interactions](Character& body, const ActionRequest&)
+    {
+        const auto items = interactions.lock();
+        return items && items->TryInteract(&body);
+    };
+}
+
 void RegisterPlayerActions(CharacterRegistry& registry, const CharacterDesc& data)
 {
+    ActionSpec interact{"Interact", "操作可能な最寄りの対象を調べる", {}};
+    interact.playerOnly = true;
+    interact.service = "ToyKit.Interact";
+    registry.RegisterStandard(std::move(interact));
     if (data.combat && std::ranges::none_of(data.actions, [](const auto& item)
     {
         return ActionId(item) == "ToyKit.Melee";

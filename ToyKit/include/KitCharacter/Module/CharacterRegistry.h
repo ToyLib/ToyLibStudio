@@ -4,6 +4,7 @@
 #include "KitCharacter/CharacterCreateInfo.h"
 #include "KitGameplay/Cooldown.h"
 #include <any>
+#include "KitGameplay/Interaction.h"
 
 namespace toy::kit::runtime {
 
@@ -53,6 +54,7 @@ struct CharacterRegistry
     };
     std::function<void(const std::string&, ActionResult, const char*)> onResult{};
     std::map<std::string, ActionHandler> services;
+    void BindInteractions(std::weak_ptr<InteractionList> interactions);
     using LeapWarning = std::function<void(const std::string&, TargetHandle, bool)>;
     LeapWarning onLeapWarning{};
     std::map<std::string, CastEffect> castEffects;

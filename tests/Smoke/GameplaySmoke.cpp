@@ -91,6 +91,16 @@ void CheckGuard(toy::Application& app)
     Character body(&app, MakeEnemyCreateInfo(data, EnemyTargeting::Fixed));
     Character target(&app, MakePlayerCreateInfo(ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json")));
     target.SetPosition(Vector3(0, 0, 5));
+    {
+        auto items = std::make_shared<InteractionList>();
+        int count{};
+        items->Add(body, {6.f, "Talk", {}, [&count] { ++count; }});
+        registry.BindInteractions(items);
+        const auto interact = registry.services.at("ToyKit.Interact");
+        CHECK(interact(target, {}) && count == 1);
+        items.reset();
+        CHECK(!interact(target, {}) && count == 1);
+    }
     rt::ActionController controller;
     controller.actions = registry.actions;
     rt::BehaviorContext ctx{body, target.GetTargetHandle(), controller};
