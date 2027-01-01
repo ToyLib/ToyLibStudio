@@ -2228,7 +2228,11 @@ void CheckPlayerDesigner(toy::Application& app, bool draft)
         CHECK(edits.scripts.at(id).requiredActions == registry.behaviors.at(row.behavior).requiredActions);
         row.behavior = id;
     }
-    RuntimePreview test(app, game, momotaro, graph, momotaro, Vector3(0,0,2), {}, false, &edits);
+    auto opponent = momotaro;
+    opponent.id = "Orc";
+    opponent.appearance.candidateTexture = "Definitions/Textures/UI/candidate.png";
+    opponent.appearance.lockedTexture = "Definitions/Textures/UI/lockon.png";
+    RuntimePreview test(app, game, momotaro, graph, opponent, Vector3(0,0,2), {}, false, &edits);
     if (!draft)
     {
         CheckPlayerInputRequests(*app.GetAssetManager(), test.Body(), momotaro);
@@ -2280,6 +2284,41 @@ void CheckPlayerDesigner(toy::Application& app, bool draft)
     CHECK(!lowest.Select(test.Body(), target->GetTargetHandle()).Resolve());
     test.Body().ReleaseTarget();
     target->SetInt("hp", 100);
+    CHECK(test.Body().TryLockOnTarget());
+    auto& markerTerrain = app.GetPhysWorld()->Terrain();
+    markerTerrain.SetPolygons({{Vector3(-20,-2,-20), Vector3(0,0,20), Vector3(20,2,-20)}});
+    const auto checkMarker = [&](const std::string& file)
+    {
+        auto& assets = *app.GetAssetManager();
+        const auto [mount, path] = assets.SplitPath("Definitions/Textures/UI/" + file);
+        const auto texture = assets.GetTexture(mount, path);
+        CHECK(texture);
+        int count{};
+        for (auto* sprite : target->GetActorHandle().Resolve()->GetAllComponents<toy::GroundConformSpriteComponent>())
+        {
+            if (sprite->IsVisible() && sprite->GetTexture() == texture)
+            {
+                ++count;
+                toy::RenderQueue queue;
+                static_cast<toy::FootSpriteComponent*>(sprite)->GatherRenderItems(queue);
+                CHECK(queue.Items().size() == 1);
+                const auto* mesh = queue.Items().front().geometry.ptr;
+                CHECK(mesh->GetVertexCount() == 25);
+                const auto* bytes = static_cast<const unsigned char*>(mesh->GetVertexData());
+                float first[3], last[3];
+                std::memcpy(first, bytes, sizeof(first));
+                std::memcpy(last, bytes + 24 * mesh->GetVertexStrideBytes(), sizeof(last));
+                CHECK(std::abs(first[1] - .1f * first[0] - .2f) < .001f);
+                CHECK(std::abs(std::abs(last[0] - first[0]) - 5.f) < .001f);
+                CHECK(std::abs(std::abs(last[2] - first[2]) - 5.f) < .001f);
+            }
+        }
+        CHECK(count == 1);
+    };
+    checkMarker("lockon.png");
+    test.Body().ReleaseTarget();
+    checkMarker("candidate.png");
+    markerTerrain.SetPolygons({});
     CHECK(test.Body().TryLockOnTarget());
     app.GetActorManager()->Update(.016f, false);
     CHECK(app.GetCameraManager()->GetActiveCamera() == test.Body().GetFollowCamera());

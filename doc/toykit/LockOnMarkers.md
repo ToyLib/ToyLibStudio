@@ -69,3 +69,7 @@ HUD Designer は型付きデータを HudDocument 経由で編集する。ToyKit
 ### P0 の検証記録
 
 Ninja Debug で ToyKitTests、GearTests、GameTests をビルド。LockOnTests、CharacterTests、HudTests、HudEditorTests、OniTaijiTests、SceneTests と ManualLinks、ManualIndex の計 8 件が成功した。P0 は調査と計画のみ。GL・Vulkan の実画面比較と新方式の動作検証は未実施。
+
+### P1 比較基準
+
+GameplaySmoke のプレイヤー再生で、候補画像と確定画像を持つ対象を投影し、同じフレームで確定 → 解除 → 再ロックする。確定・解除直後に該当画像が表示され、傾斜 y = 0.1x で 25 頂点、幅・奥行き 5、接地面から 0.2 となることを GL・Vulkan で確認した。床なしではメッシュを生成しないため、比較時だけ地形を置く。既存の地面追従テストは水面と傾斜を扱う。LockOnTests も成功。比較には画像素材と実際の描画キューを使い、画面全体のピクセル比較は行っていない。
