@@ -303,10 +303,29 @@ struct PresetActionDesc
     bool operator==(const PresetActionDesc&) const = default;
 };
 
+// 開始距離は State の combat.attackRange。ここでは開始後の移動だけを指定する。
+struct MeleeApproach
+{
+    float stopDistance{1.25f};
+    float maxDistance{1.f};
+    float returnRatio{};
+
+    bool Valid() const
+    {
+        return std::isfinite(stopDistance) && stopDistance >= 0.f &&
+               std::isfinite(maxDistance) && maxDistance > 0.f &&
+               returnRatio >= 0.f && returnRatio <= 1.f;
+    }
+
+    bool operator==(const MeleeApproach&) const = default;
+};
+
 struct WindowMeleeDesc
 {
     std::string id;
     std::string motion;
+    std::string description{};
+    std::optional<MeleeApproach> approach{};
     bool operator==(const WindowMeleeDesc&) const = default;
 };
 

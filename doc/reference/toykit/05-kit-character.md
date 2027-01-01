@@ -363,3 +363,7 @@ Lua の `ctx:trait("travelXZ")` は前回の索敵更新からの水平移動距
 作品側では CharacterRegistry::castEffects に CastEffect を登録します。accepts は対象と設定の検証、warning は予告の開始・解除、fire は各波の発射を担当します。CastWave の参照は呼び出し中のみ有効です。命中時まで保持する値はコピーしてください。実行中の ActionInstance に [InspectCast](../../../ToyKit/include/KitCharacter/Actions/CastPreset.h) を使うと、照準点、進行時間、発射済みの波数を取得できます。
 
 CastProgress::phase は Charging（詠唱）、Firing（連射中または攻撃判定中）、Recovery（硬直）を区別します。単発の直進弾は発射した更新で Recovery に移ります。CharacterRuntime::CancelAction(handle) は現ステートが所有する Action を解除します。敵の被弾中など Behavior の Tick を休止している間もプレビューから呼び出せます。Lua では従来どおり ctx:cancel(handle) を使います。
+
+### HitWindows を使う Melee
+
+敵・仲間の WindowMeleeDesc には説明文 description と任意の MeleeApproach を設定できます。approach を省略するとその場で攻撃します。stopDistance は停止間合いの上限、maxDistance は最大前進距離、returnRatio は実際の前進距離のうち戻る割合です。攻撃開始の判定は従来どおりステートの combat.attackRange を使います。[定義例と検証条件](../../toykit/melee-extension.md)も参照してください。

@@ -218,6 +218,25 @@ void PlayerValidation()
         auto input = nlohmann::json::parse(CharacterJson(c));
         if (role == CharacterRole::Enemy)
         {
+            auto enemy = c;
+            enemy.motions.custom["swing"] = 5;
+            enemy.combat->windows.push_back({5, .4f, .6f, {"attack"}});
+            auto& melee = enemy.AddAction<toy::kit::WindowMeleeDesc>();
+            melee.id = "Test.Swing";
+            melee.motion = "swing";
+            CHECK(ParseCharacter(CharacterJson(enemy)).actions == enemy.actions);
+            melee.description = "一歩踏み込む";
+            melee.approach = toy::kit::MeleeApproach{1.25f, 1.f, .5f};
+            const auto savedMelee = CharacterJson(enemy);
+            CHECK(ParseCharacter(savedMelee).actions == enemy.actions);
+            auto invalidStep = nlohmann::json::parse(savedMelee);
+            invalidStep["actionDefinitions"][0]["settings"]["approach"]["returnRatio"] =
+                melee.approach->returnRatio = 1.1f;
+            reject(enemy, invalidStep);
+            CHECK(!toy::kit::MeleeApproach{.maxDistance = 0.f}.Valid());
+            CHECK(!toy::kit::MeleeApproach{.stopDistance = -1.f}.Valid());
+            CHECK(!toy::kit::MeleeApproach{.maxDistance = INFINITY}.Valid());
+
             auto fighter = c;
             fighter.AddAction<toy::kit::RushDesc>().speed = 22.f;
             fighter.AddAction<toy::kit::ProjectileAttackDesc>().projectile = "Arrow";

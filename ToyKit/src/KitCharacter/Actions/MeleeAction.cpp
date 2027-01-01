@@ -74,8 +74,14 @@ ActionSpec MakeWindowMeleeAction(const CharacterDesc& data, const WindowMeleeDes
     timing.useHitbox = true;
     timing.hitStart = first->start;
     timing.hitEnd = first->end;
+    if (const auto& step = melee.approach)
+    {
+        timing.attackRange = step->stopDistance;
+        timing.maxApproach = step->maxDistance;
+        timing.returnRatio = step->returnRatio;
+    }
     const AttackSpec attack{clip, data.ResolveMotions().idle, timing, false, AnimFlags::None, true, false};
-    ActionSpec spec{melee.id, "近接攻撃 (" + melee.motion + ")", {}};
+    ActionSpec spec{melee.id, melee.description.empty() ? "近接攻撃 (" + melee.motion + ")" : melee.description, {}};
     spec.preset = "Melee";
     spec.source = ActionSource::Character;
     spec.policy = {{"Movement", "UpperBody"}, 1, false, false, true};

@@ -332,6 +332,15 @@ Json Encode(const CharacterDesc& c)
         else if (const auto* melee = std::get_if<WindowMeleeDesc>(&binding))
         {
             row = {{"motion", melee->motion}, {"timingSource", "HitWindows"}};
+            if (!melee->description.empty())
+            {
+                row["description"] = melee->description;
+            }
+            if (const auto& step = melee->approach)
+            {
+                row["approach"] = {{"stopDistance", step->stopDistance}, {"maxDistance", step->maxDistance},
+                                   {"returnRatio", step->returnRatio}};
+            }
         }
         else if (const auto* skill = std::get_if<SkillDesc>(&binding))
         {
@@ -661,12 +670,23 @@ void ReadActionDefinitions(const Json& data, CharacterDesc& c)
         }
         if (type == "Melee" && row.contains("timingSource"))
         {
-            detail::CheckKeys(row, {"motion", "timingSource"});
+            detail::CheckKeys(row, {"motion", "timingSource", "description", "approach"});
             if (row.at("timingSource") != "HitWindows")
             {
                 throw std::invalid_argument("Invalid melee timing: " + id);
             }
-            c.actions.emplace_back(WindowMeleeDesc{id, row.at("motion").get<std::string>()});
+            auto& melee = c.AddAction<WindowMeleeDesc>();
+            melee.id = id;
+            melee.motion = row.at("motion").get<std::string>();
+            melee.description = row.value("description", std::string{});
+            if (row.contains("approach"))
+            {
+                const auto& step = row.at("approach");
+                detail::CheckKeys(step, {"stopDistance", "maxDistance", "returnRatio"});
+                melee.approach = MeleeApproach{step.at("stopDistance").get<float>(),
+                                               step.at("maxDistance").get<float>(),
+                                               step.at("returnRatio").get<float>()};
+            }
             continue;
         }
         if (type != "Heal" && type != "FireProjectile" && (type != "Melee" || row.empty()))

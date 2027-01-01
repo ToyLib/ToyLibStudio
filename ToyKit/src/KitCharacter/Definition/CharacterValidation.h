@@ -120,6 +120,10 @@ inline void ValidateMotionAssignments(const CharacterDesc& desc, const character
         }
         if (const auto* melee = std::get_if<WindowMeleeDesc>(&binding))
         {
+            if (melee->approach && !melee->approach->Valid())
+            {
+                throw std::invalid_argument("Invalid melee approach: " + id);
+            }
             const auto it = clips.find(melee->motion);
             if ((desc.role != CharacterRole::Enemy && desc.role != CharacterRole::Companion) ||
                 !desc.combat || it == clips.end() || std::ranges::none_of(desc.combat->windows, [&](const auto& window)
