@@ -2641,7 +2641,7 @@ void CheckCombatPresets(toy::Application& app)
     }
     for (const auto* language : {"Lua", "C++"})
     for (const std::string name : {"AdaptiveMelee", "AggressiveMelee", "DefensiveMelee", "HitAndRun",
-                                   "StrafeAndAttack", "Coward", "Berserker"})
+                                   "MultiMelee", "StrafeAndAttack", "Coward", "Berserker"})
     {
         rt::StateGraph graph{enemy.stateGraph, "Trial", {{"Trial", "ToyKit.Preset." + name, {}, {}, language}}, {}};
         if (name == "AdaptiveMelee")

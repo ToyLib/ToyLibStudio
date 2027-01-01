@@ -349,7 +349,7 @@ ctx -- receiver
         const auto enemyResolver = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), orc);
         auto& enemy = enemyResolver.registry;
         for (const auto* name : {"AdaptiveMelee", "AggressiveMelee", "DefensiveMelee", "HitAndRun",
-                                 "StrafeAndAttack", "Coward", "Berserker"})
+                                 "MultiMelee", "StrafeAndAttack", "Coward", "Berserker"})
         {
             const auto id = std::string("ToyKit.Preset.") + name;
             const auto& spec = enemy.behaviors.at(id);

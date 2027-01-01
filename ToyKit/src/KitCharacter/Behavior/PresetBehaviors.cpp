@@ -1306,6 +1306,68 @@ private:
     float mSide{};
 };
 
+bool AttackPending(Context& c, ActionHandle handle)
+{
+    const auto status = c.Status(handle).status;
+    return status == ActionStatus::Running || status == ActionStatus::Suspended;
+}
+
+struct MultiMelee : Preset<MultiMelee>
+{
+    ActionHandle mAction{};
+    double mWait{};
+    bool mCanFinish{};
+    bool mFinishing{};
+
+    void Tick(Context& c, float dt) override
+    {
+        if (mAction)
+        {
+            if (AttackPending(c, mAction))
+            {
+                return;
+            }
+            mAction = {};
+            mWait = c.Param("attackCooldownSec");
+            if (mFinishing)
+            {
+                mWait += c.Param("finisherExtraCooldownSec");
+            }
+        }
+        const auto distance = c.Distance();
+        if (!distance)
+        {
+            return;
+        }
+        mWait = std::max(0.0, mWait - dt);
+        if (mWait > 0)
+        {
+            c.RequestSlot("observe");
+            return;
+        }
+        if (*distance > c.Param("attackRange"))
+        {
+            c.RequestSlot("chase");
+            return;
+        }
+        const float chance = c.Param("finisherChance");
+        const bool finish = mCanFinish && c.HasSlot("finisher") &&
+            (chance >= 1 || (chance > 0 && Random(0, 1) < chance));
+        const bool close = *distance <= c.Param("closeRange") && c.HasSlot("closeAttack");
+        const auto result = c.RequestSlot(finish ? "finisher" : close ? "closeAttack" : "attack");
+        if (result.result == ActionResult::Started)
+        {
+            mAction = result.handle;
+            mFinishing = finish;
+            mCanFinish = !finish;
+        }
+        else
+        {
+            mWait = c.Param("retrySec");
+        }
+    }
+};
+
 enum class Tactic { Aggressive, Coward, Berserker, Defensive, HitAndRun, Strafe };
 
 template<Tactic style>
@@ -1421,6 +1483,7 @@ PresetFactory NativePreset(const std::string& id)
         {"ToyKit.Preset.AerialFollow", Make<AerialFollow>},
         {"ToyKit.Preset.AggressiveMelee", Make<Combat<Tactic::Aggressive>>},
         {"ToyKit.Preset.Berserker", Make<Combat<Tactic::Berserker>>},
+        {"ToyKit.Preset.MultiMelee", Make<MultiMelee>},
         {"ToyKit.Preset.Chase", Make<Chase>},
         {"ToyKit.Preset.Coward", Make<Combat<Tactic::Coward>>},
         {"ToyKit.Preset.Curious", Make<Approach<false>>},

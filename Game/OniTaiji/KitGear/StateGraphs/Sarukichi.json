@@ -10,10 +10,19 @@
     },
     {
       "id": "Battle",
-      "behavior": "OniTaiji.Sarukichi_Battle",
+      "behavior": "ToyKit.Preset.MultiMelee",
       "implementation": "Lua",
+      "actionBindings": {
+        "attack": "OniTaiji.TripleThrust",
+        "closeAttack": "OniTaiji.SpinSweep",
+        "finisher": "OniTaiji.Overhead"
+      },
       "parameterSchema": "ToyKit.Battle",
       "parameters": {
+        "closeRange": 1.8,
+        "finisherChance": 1,
+        "finisherExtraCooldownSec": 0.6,
+        "retrySec": 0.15,
         "attackRange": 2.25,
         "moveSpeed": 7,
         "attackCooldownSec": 1.2,
