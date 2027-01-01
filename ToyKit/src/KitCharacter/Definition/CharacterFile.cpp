@@ -138,6 +138,17 @@ void WriteSkillSound(Json& row, const char* key, const SkillSound& s)
     row[key] = {{"path", s.path}, {"volume", s.volume}};
 }
 
+Json EncodeApproach(const MeleeApproach& step)
+{
+    return {{"stopDistance", step.stopDistance}, {"maxDistance", step.maxDistance}, {"returnRatio", step.returnRatio}};
+}
+
+MeleeApproach ReadApproach(const Json& step)
+{
+    detail::CheckKeys(step, {"stopDistance", "maxDistance", "returnRatio"});
+    return {step.at("stopDistance").get<float>(), step.at("maxDistance").get<float>(), step.at("returnRatio").get<float>()};
+}
+
 Json Encode(const CharacterDesc& c)
 {
     detail::ValidateCharacterBody(c);
@@ -329,6 +340,14 @@ Json Encode(const CharacterDesc& c)
             }
             WriteSkillSound(row, "sound", a.sound);
         }
+        else if (const auto* leap = std::get_if<LeapAttackDesc>(&binding))
+        {
+            row = {{"motion", leap->motion}, {"startRange", leap->startRange}, {"approach", EncodeApproach(leap->approach)}};
+            if (!leap->description.empty())
+            {
+                row["description"] = leap->description;
+            }
+        }
         else if (const auto* melee = std::get_if<WindowMeleeDesc>(&binding))
         {
             row = {{"motion", melee->motion}, {"timingSource", "HitWindows"}};
@@ -338,8 +357,7 @@ Json Encode(const CharacterDesc& c)
             }
             if (const auto& step = melee->approach)
             {
-                row["approach"] = {{"stopDistance", step->stopDistance}, {"maxDistance", step->maxDistance},
-                                   {"returnRatio", step->returnRatio}};
+                row["approach"] = EncodeApproach(*step);
             }
         }
         else if (const auto* skill = std::get_if<SkillDesc>(&binding))
@@ -668,6 +686,17 @@ void ReadActionDefinitions(const Json& data, CharacterDesc& c)
             ReadSkillSound(row, "sound", a.sound);
             continue;
         }
+        if (type == "LeapAttack")
+        {
+            detail::CheckKeys(row, {"motion", "description", "startRange", "approach"});
+            auto& leap = c.AddAction<LeapAttackDesc>();
+            leap.id = id;
+            leap.motion = row.at("motion").get<std::string>();
+            leap.description = row.value("description", std::string{});
+            leap.startRange = row.at("startRange").get<float>();
+            leap.approach = ReadApproach(row.at("approach"));
+            continue;
+        }
         if (type == "Melee" && row.contains("timingSource"))
         {
             detail::CheckKeys(row, {"motion", "timingSource", "description", "approach"});
@@ -681,11 +710,7 @@ void ReadActionDefinitions(const Json& data, CharacterDesc& c)
             melee.description = row.value("description", std::string{});
             if (row.contains("approach"))
             {
-                const auto& step = row.at("approach");
-                detail::CheckKeys(step, {"stopDistance", "maxDistance", "returnRatio"});
-                melee.approach = MeleeApproach{step.at("stopDistance").get<float>(),
-                                               step.at("maxDistance").get<float>(),
-                                               step.at("returnRatio").get<float>()};
+                melee.approach = ReadApproach(row.at("approach"));
             }
             continue;
         }

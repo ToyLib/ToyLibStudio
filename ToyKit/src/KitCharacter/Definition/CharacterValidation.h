@@ -118,13 +118,19 @@ inline void ValidateMotionAssignments(const CharacterDesc& desc, const character
             }
             shot = true;
         }
-        if (const auto* melee = std::get_if<WindowMeleeDesc>(&binding))
+        const auto* melee = std::get_if<WindowMeleeDesc>(&binding);
+        const auto* leap = std::get_if<LeapAttackDesc>(&binding);
+        if (melee || leap)
         {
-            if (melee->approach && !melee->approach->Valid())
+            if (leap && (!std::isfinite(leap->startRange) || leap->startRange <= 0.f || !leap->approach.Valid()))
+            {
+                throw std::invalid_argument("Invalid LeapAttack settings: " + id);
+            }
+            if (melee && melee->approach && !melee->approach->Valid())
             {
                 throw std::invalid_argument("Invalid melee approach: " + id);
             }
-            const auto it = clips.find(melee->motion);
+            const auto it = clips.find(leap ? leap->motion : melee->motion);
             if ((desc.role != CharacterRole::Enemy && desc.role != CharacterRole::Companion) ||
                 !desc.combat || it == clips.end() || std::ranges::none_of(desc.combat->windows, [&](const auto& window)
                 {

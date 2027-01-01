@@ -329,7 +329,17 @@ struct WindowMeleeDesc
     bool operator==(const WindowMeleeDesc&) const = default;
 };
 
-using ActionBindingDesc = std::variant<SkillDesc, RushDesc, ProjectileAttackDesc, PresetActionDesc, WindowMeleeDesc, DodgeDesc, GuardDesc, CastDesc>;
+struct LeapAttackDesc
+{
+    std::string id;
+    std::string motion;
+    std::string description{};
+    float startRange{7.f};
+    MeleeApproach approach{4.f, 3.f, 0.f};
+    bool operator==(const LeapAttackDesc&) const = default;
+};
+
+using ActionBindingDesc = std::variant<SkillDesc, RushDesc, ProjectileAttackDesc, PresetActionDesc, WindowMeleeDesc, DodgeDesc, GuardDesc, CastDesc, LeapAttackDesc>;
 
 inline const std::string& ActionId(const ActionBindingDesc& binding)
 {
@@ -341,6 +351,10 @@ inline std::string ActionPreset(const ActionBindingDesc& binding)
     if (const auto* action = std::get_if<PresetActionDesc>(&binding))
     {
         return action->preset;
+    }
+    if (std::holds_alternative<LeapAttackDesc>(binding))
+    {
+        return "LeapAttack";
     }
     if (std::holds_alternative<CastDesc>(binding))
     {

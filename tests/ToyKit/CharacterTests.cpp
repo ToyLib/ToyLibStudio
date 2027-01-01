@@ -229,6 +229,25 @@ void PlayerValidation()
             melee.approach = toy::kit::MeleeApproach{1.25f, 1.f, .5f};
             const auto savedMelee = CharacterJson(enemy);
             CHECK(ParseCharacter(savedMelee).actions == enemy.actions);
+            auto jumper = enemy;
+            auto& leap = jumper.AddAction<toy::kit::LeapAttackDesc>();
+            leap.id = "Test.Leap";
+            leap.motion = "swing";
+            leap.description = "跳び込み";
+            leap.startRange = 6.5f;
+            leap.approach = {2.f, 4.f, .25f};
+            const auto encodedLeap = CharacterJson(jumper);
+            CHECK(ParseCharacter(encodedLeap).actions == jumper.actions);
+            auto invalidLeap = nlohmann::json::parse(encodedLeap);
+            auto& settings = invalidLeap["actionDefinitions"][1]["settings"];
+            settings["startRange"] = leap.startRange = 0.f;
+            reject(jumper, invalidLeap);
+            settings["startRange"] = leap.startRange = 7.f;
+            settings["approach"]["maxDistance"] = leap.approach.maxDistance = -1.f;
+            reject(jumper, invalidLeap);
+            settings["approach"]["maxDistance"] = leap.approach.maxDistance = 3.f;
+            settings["motion"] = leap.motion = "idle";
+            reject(jumper, invalidLeap);
             auto invalidStep = nlohmann::json::parse(savedMelee);
             invalidStep["actionDefinitions"][0]["settings"]["approach"]["returnRatio"] =
                 melee.approach->returnRatio = 1.1f;
