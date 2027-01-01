@@ -22,6 +22,10 @@ void RegisterCommonActions(CharacterRegistry& registry, const CharacterDesc& dat
     registry.RegisterStandard(MakeRunToTargetAction(data));
     registry.RegisterStandard(MakeAdjustDistanceAction(data));
     registry.RegisterStandard(MakeWalkToOffsetAction(data));
+    if (data.role != CharacterRole::None)
+    {
+        registry.RegisterStandard(MakeMoveToAction(data));
+    }
 }
 
 void RegisterPlayerActions(CharacterRegistry& registry, const CharacterDesc& data)

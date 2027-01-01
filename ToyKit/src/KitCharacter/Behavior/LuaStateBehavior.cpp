@@ -84,10 +84,58 @@ class LuaStateBehavior final : public Behavior
         WalkOffset offset;
         std::optional<LightSwitch> light;
         std::optional<MotionRequest> motion;
+        std::optional<MoveToRequest> moveTo;
         const auto& actions = self.context->controller.actions;
         const auto found = actions.find(id);
         const auto argument = found == actions.end() ? ActionArgument::None : found->second.argument;
-        if (argument == ActionArgument::Motion)
+        if (argument == ActionArgument::MoveTo)
+        {
+            luaL_checktype(L, 3, LUA_TTABLE);
+            auto& goal = moveTo.emplace();
+            bool hasX{}, hasZ{};
+            lua_pushnil(L);
+            while (lua_next(L, 3))
+            {
+                if (lua_type(L, -2) != LUA_TSTRING || lua_type(L, -1) != LUA_TNUMBER)
+                {
+                    return luaL_error(L, "%s requires named numeric fields", id);
+                }
+                const std::string_view key(lua_tostring(L, -2), lua_rawlen(L, -2));
+                const float value = static_cast<float>(lua_tonumber(L, -1));
+                if (key == "x")
+                {
+                    goal.x = value;
+                    hasX = true;
+                }
+                else if (key == "z")
+                {
+                    goal.z = value;
+                    hasZ = true;
+                }
+                else if (key == "speed")
+                {
+                    goal.speed = value;
+                }
+                else if (key == "stopDistance")
+                {
+                    goal.stopDistance = value;
+                }
+                else if (key == "timeout")
+                {
+                    goal.timeout = value;
+                }
+                else
+                {
+                    return luaL_error(L, "%s unknown destination field: %s", id, lua_tostring(L, -2));
+                }
+                lua_pop(L, 1);
+            }
+            if (!hasX || !hasZ)
+            {
+                return luaL_error(L, "%s requires x and z", id);
+            }
+        }
+        else if (argument == ActionArgument::Motion)
         {
             luaL_checktype(L, 3, LUA_TTABLE);
             lua_getfield(L, 3, "name");
@@ -148,7 +196,7 @@ class LuaStateBehavior final : public Behavior
         {
             in = Get(L, 3, InputType).input;
         }
-        const auto receipt = self.context->Request(id, in, offset, light, motion);
+        const auto receipt = self.context->Request(id, in, offset, light, motion, moveTo);
         lua_pushstring(L, receipt.result == ActionResult::Started ? "Started" :
                           receipt.result == ActionResult::Unavailable ? "Unavailable" : "Rejected");
         if (receipt.handle)
@@ -303,7 +351,7 @@ class LuaStateBehavior final : public Behavior
 
     static constexpr Binding bindings[]{
         {{"request", "id, input", R"(---@param id ActionId
----@param input? InputState|{x?:number,z?:number,speed?:number,stopDistance?:number}|{name:string,enabled:boolean}|{name:string,blendIn?:number,blendOut?:number,loop?:boolean}
+---@param input? InputState|{x:number,z:number,speed?:number,stopDistance?:number,timeout?:number}|{x?:number,z?:number,speed?:number,stopDistance?:number}|{name:string,enabled:boolean}|{name:string,blendIn?:number,blendOut?:number,loop?:boolean}
 ---@return ActionResult
 ---@return integer? handle
 )"}, detail::LuaCallback<Request>},

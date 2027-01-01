@@ -629,6 +629,27 @@
       "walkOffset": false
     },
     {
+      "argument": 5,
+      "cancelOnDamage": true,
+      "channels": [
+        "Movement"
+      ],
+      "description": "指定したワールド座標の到着半径まで歩く",
+      "duration": 0.0,
+      "id": "ToyKit.MoveTo",
+      "interruptible": true,
+      "ongoing": true,
+      "playerOnly": false,
+      "preset": "MoveTo",
+      "priority": 0,
+      "provider": "ToyKit",
+      "requiresInput": false,
+      "resumeOnPop": false,
+      "service": "",
+      "standard": true,
+      "walkOffset": false
+    },
+    {
       "argument": 0,
       "cancelOnDamage": false,
       "channels": [],

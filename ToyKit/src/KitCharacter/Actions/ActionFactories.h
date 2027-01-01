@@ -15,6 +15,7 @@ ActionSpec MakeFollowLeaderAction(const CharacterDesc& data);
 ActionSpec MakeIdleAction(int idle);
 ActionSpec MakeJumpAction(const ResolvedMotions& motions);
 ActionSpec MakeLockTargetAction();
+ActionSpec MakeMoveToAction(const CharacterDesc& data);
 ActionSpec MakeMoveAction(const ResolvedMotions& motions);
 ActionSpec MakeObserveAction(const CharacterDesc& data);
 ActionSpec MakePatrolAction();

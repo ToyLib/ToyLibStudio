@@ -35,6 +35,7 @@
 ---| "ToyKit.LockTarget" # 候補から対象をロックする
 ---| "ToyKit.Melee" # 割り当てた攻撃モーションで近接攻撃する
 ---| "ToyKit.Move" # 入力で移動する
+---| "ToyKit.MoveTo" # 指定したワールド座標の到着半径まで歩く
 ---| "ToyKit.Observe" # 対象に向き直り様子を見る
 ---| "ToyKit.Patrol" # 配置した経路を巡回する
 ---| "ToyKit.PlayMotion" # Animation で割り当てたキーを単発またはループ再生する
@@ -65,7 +66,7 @@ function Input:down(button) end
 ---@class BehaviorContext
 local Context = {}
 ---@param id ActionId
----@param input? InputState|{x?:number,z?:number,speed?:number,stopDistance?:number}|{name:string,enabled:boolean}|{name:string,blendIn?:number,blendOut?:number,loop?:boolean}
+---@param input? InputState|{x:number,z:number,speed?:number,stopDistance?:number,timeout?:number}|{x?:number,z?:number,speed?:number,stopDistance?:number}|{name:string,enabled:boolean}|{name:string,blendIn?:number,blendOut?:number,loop?:boolean}
 ---@return ActionResult
 ---@return integer? handle
 function Context:request(id, input) end
