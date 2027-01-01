@@ -35,7 +35,7 @@ struct PresetLibrary
         }
         const auto text = StringUtil::ToLower(id + " " + info.displayName + " " + info.category + " " +
             StringUtil::Join(info.tags, " ") + " " + spec.description + " " + info.requirements + " " +
-            StringUtil::Join(spec.ResolveActions().ids, " ") + (spec.create ? " C++" : "") + (spec.script.empty() ? "" : " Lua"));
+            StringUtil::Join(spec.DefaultActionIds(), " ") + (spec.create ? " C++" : "") + (spec.script.empty() ? "" : " Lua"));
         std::istringstream words(StringUtil::ToLower(query));
         for (std::string word; words >> word; )
         {
@@ -54,7 +54,18 @@ struct PresetLibrary
         {
             return Tr("Companion only.");
         }
-        for (const auto& id : spec.ResolveActions().ids)
+        for (const auto& [name, slot] : spec.actionSlots)
+        {
+            if (slot.required && slot.defaultId.empty() &&
+                std::ranges::none_of(registry.actions, [&](const auto& entry)
+                {
+                    return slot.Accepts(entry.second) && (!entry.second.playerOnly || role == CharacterRole::Player);
+                }))
+            {
+                return Tr("This character does not have ") + slot.preset + Tr(".");
+            }
+        }
+        for (const auto& id : spec.DefaultActionIds())
         {
             auto it = registry.actions.find(id);
             if (it == registry.actions.end())
@@ -166,9 +177,9 @@ struct PresetLibrary
         {
             ImGui::TextWrapped(Tr("Requirements  %s"), info.requirements.c_str());
         }
-        if (!spec.ResolveActions().ids.empty())
+        if (!spec.DefaultActionIds().empty())
         {
-            ImGui::TextWrapped(Tr("Actions  %s"), StringUtil::Join(spec.ResolveActions().ids, ", ").c_str());
+            ImGui::TextWrapped(Tr("Actions  %s"), StringUtil::Join(spec.DefaultActionIds(), ", ").c_str());
         }
     }
 };

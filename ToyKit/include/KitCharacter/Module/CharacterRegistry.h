@@ -38,7 +38,7 @@ struct CharacterRegistry
         MotionForm motionForm{};
         bool Valid() const
         {
-            return !label.empty() && !preset.empty() && (!required || !defaultId.empty()) &&
+            return !label.empty() && !preset.empty() &&
                    (motionForm == MotionForm::Any || preset == "PlayMotion");
         }
         bool Accepts(const ActionSpec& action) const
@@ -82,6 +82,8 @@ struct CharacterRegistry
         std::map<std::string, std::string> signalSlots{};
         bool UsesLeaderDistances() const;
         character::StateTuning ResolveTuning(const character::BehaviorArgs& args, float detectionDistance) const;
+        // 一覧表示ではキャラクターごとの必須割り当てをまだ解決できない。
+        std::vector<std::string> DefaultActionIds() const;
         ResolvedActions ResolveActions(const character::ActionBindings& overrides = {}) const;
 
         struct Issue { std::string key, message; };

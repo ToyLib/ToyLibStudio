@@ -10,10 +10,19 @@
     },
     {
       "id": "Battle",
-      "behavior": "OniTaiji.Calamity_Battle",
+      "behavior": "ToyKit.Preset.Caster",
       "implementation": "Lua",
+      "actionBindings": {
+        "melee": "ToyKit.Melee",
+        "cast1": "OniTaiji.WingVolley",
+        "cast2": "OniTaiji.CoreBeam"
+      },
       "parameterSchema": "ToyKit.Battle",
       "parameters": {
+        "castPattern": 2,
+        "castRange": 12,
+        "initialWaitSec": 0.6,
+        "cycleExtraCooldownSec": 0.8,
         "attackCooldownSec": 1.35,
         "attackRange": 4.2,
         "moveSpeed": 4.5,

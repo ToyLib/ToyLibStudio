@@ -590,6 +590,19 @@ CharacterRegistry::BehaviorSpec::ParameterIssue(const character::BehaviorArgs& o
     return {};
 }
 
+std::vector<std::string> CharacterRegistry::BehaviorSpec::DefaultActionIds() const
+{
+    auto ids = requiredActions;
+    for (const auto& [name, slot] : actionSlots)
+    {
+        if (!slot.defaultId.empty() && std::ranges::find(ids, slot.defaultId) == ids.end())
+        {
+            ids.push_back(slot.defaultId);
+        }
+    }
+    return ids;
+}
+
 CharacterRegistry::ResolvedActions CharacterRegistry::BehaviorSpec::ResolveActions(
     const character::ActionBindings& overrides) const
 {

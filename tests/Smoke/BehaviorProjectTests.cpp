@@ -243,6 +243,40 @@ ctx -- receiver
             CHECK(spec.ParameterIssue({{"shotNear", 12}, {"shotFar", 10}}));
         }
     }
+    // 移行した Battle は両言語で同じ割り当てを解決し、保存後もパラメーターを維持する。
+    for (const std::string id : {"Sarukichi", "SarukichiCompanion", "MagakageBoss", "CalamityAwakened"})
+    {
+        const auto& actor = oni.characters.at(id);
+        const auto resolver = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), actor);
+        const auto& graph = oni.definitions.at(actor.stateGraph);
+        auto saved = rt::ParseDefinition(rt::DefinitionJson(graph), graph.id);
+        auto& battle = *std::ranges::find_if(saved.states, [](const auto& row) { return row.id == "Battle"; });
+        const auto& original = *std::ranges::find_if(graph.states, [](const auto& row) { return row.id == "Battle"; });
+        CHECK(battle.actionBindings == original.actionBindings && battle.parameters == original.parameters);
+        const bool caster = id == "MagakageBoss" || id == "CalamityAwakened";
+        CHECK(battle.behavior == (caster ? "ToyKit.Preset.Caster" :
+            id == "Sarukichi" ? "ToyKit.Preset.MultiMelee" : "ToyKit.Preset.StrafeAndAttack"));
+        for (const auto* language : {"Lua", "C++"})
+        {
+            battle.implementation = language;
+            ValidateCharacterGraph(resolver.registry, actor, saved);
+            CHECK(ResolveBehavior(resolver, battle, actor.id)->PrepareEnter().empty());
+        }
+        if (caster)
+        {
+            CHECK(battle.actionBindings.at("cast1") ==
+                (id == "MagakageBoss" ? "OniTaiji.BlackFireball" : "OniTaiji.WingVolley"));
+            battle.actionBindings.erase("cast1");
+            try
+            {
+                ValidateCharacterGraph(resolver.registry, actor, saved);
+                CHECK(false);
+            }
+            catch (const std::invalid_argument&)
+            {
+            }
+        }
+    }
     // 実際に複数の Melee を持つ猿吉で、State 別の割り当てと保存を確認する。
     {
         const auto& actor = oni.characters.at("Sarukichi");

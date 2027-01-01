@@ -251,7 +251,8 @@ def inventory(root, game, dirs, scanner=None):
             dynamic = usage["dynamicLines"]
             slots = native.get(key, spec).get("actionSlots", {})
             for graph, state_id, row in references[key] or [(None, None, {})]:
-                bound = resolve_slots(key, spec, row)
+                bound = resolve_slots(key, spec, row) if graph is not None else {
+                    s["default"] for s in slots.values() if s.get("default")}
                 def report(code, severity="error", **details):
                     diagnostics.append(dict(severity=severity, code=code, behavior=key,
                                             script=relative(path), declaration=relative(manifest) if manifest else None,

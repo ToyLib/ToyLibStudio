@@ -10,10 +10,22 @@
     },
     {
       "id": "Battle",
-      "behavior": "OniTaiji.Magakage_Battle",
+      "behavior": "ToyKit.Preset.Caster",
       "implementation": "Lua",
+      "actionBindings": {
+        "melee": "ToyKit.Melee",
+        "strafe": "ToyKit.Strafe",
+        "cast1": "OniTaiji.BlackFireball",
+        "cast2": "OniTaiji.ShadowDrain",
+        "cast3": "OniTaiji.ShadowEcho",
+        "cast4": "OniTaiji.ShadowCurse"
+      },
       "parameterSchema": "ToyKit.Battle",
       "parameters": {
+        "castPattern": 1,
+        "castRange": 14,
+        "initialWaitSec": 0.38,
+        "forceCastSec": 1.7,
         "attackCooldownSec": 0.38,
         "attackRange": 2.5,
         "lowHpRatio": 0.20000000298023224,
