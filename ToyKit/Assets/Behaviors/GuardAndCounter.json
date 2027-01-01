@@ -1,0 +1,131 @@
+{
+  "version": 1,
+  "native": true,
+  "id": "ToyKit.Preset.GuardAndCounter",
+  "displayName": "防御と反撃",
+  "category": "Combat",
+  "tags": [
+    "Melee",
+    "Guard",
+    "Counter"
+  ],
+  "requirements": "Enemy・Companion 用。近接攻撃の設定と対象が必要です。",
+  "description": "相手の攻撃を正面で防ぎ、成功後に反撃します。",
+  "actionSlots": {
+    "chase": {
+      "label": "追跡",
+      "preset": "Chase",
+      "default": "ToyKit.Chase"
+    },
+    "observe": {
+      "label": "観察",
+      "preset": "Observe",
+      "default": "ToyKit.Observe"
+    },
+    "attack": {
+      "label": "攻撃",
+      "preset": "Melee",
+      "default": "ToyKit.Melee"
+    },
+    "retreat": {
+      "label": "後退",
+      "preset": "Retreat",
+      "default": "ToyKit.Retreat",
+      "required": false
+    },
+    "guard": {
+      "label": "防御",
+      "preset": "Guard",
+      "default": "ToyKit.Guard"
+    },
+    "counter": {
+      "label": "反撃（未設定時は通常攻撃）",
+      "preset": "Melee",
+      "required": false
+    }
+  },
+  "defaults": {
+    "attackRange": 3,
+    "attackCooldownSec": 1.2,
+    "reactionRange": 4.5,
+    "reactionChance": 0.7,
+    "reactionDelaySec": 0.15,
+    "counterChance": 0.8,
+    "counterDelaySec": 0.1,
+    "proactiveAttackSec": 2,
+    "guardDurationSec": 0.8,
+    "retreatSec": 0
+  },
+  "fields": {
+    "attackRange": {
+      "label": "攻撃距離",
+      "min": 0.1,
+      "max": 20,
+      "step": 0.1,
+      "unit": "m"
+    },
+    "attackCooldownSec": {
+      "label": "攻撃間隔",
+      "min": 0,
+      "max": 10,
+      "step": 0.01,
+      "unit": "s"
+    },
+    "reactionRange": {
+      "label": "反応距離",
+      "min": 0.1,
+      "max": 50,
+      "step": 0.1,
+      "unit": "m"
+    },
+    "reactionChance": {
+      "label": "反応確率",
+      "min": 0,
+      "max": 1,
+      "step": 0.01,
+      "unit": ""
+    },
+    "reactionDelaySec": {
+      "label": "反応時間",
+      "min": 0,
+      "max": 5,
+      "step": 0.01,
+      "unit": "s"
+    },
+    "counterChance": {
+      "label": "反撃確率",
+      "min": 0,
+      "max": 1,
+      "step": 0.01,
+      "unit": ""
+    },
+    "counterDelaySec": {
+      "label": "反撃前の待機",
+      "min": 0,
+      "max": 5,
+      "step": 0.01,
+      "unit": "s"
+    },
+    "proactiveAttackSec": {
+      "label": "自発攻撃まで",
+      "min": 0,
+      "max": 60,
+      "step": 0.1,
+      "unit": "s"
+    },
+    "guardDurationSec": {
+      "label": "構えを含む防御時間",
+      "min": 0.01,
+      "max": 10,
+      "step": 0.01,
+      "unit": "s"
+    },
+    "retreatSec": {
+      "label": "攻撃後の後退",
+      "min": 0,
+      "max": 10,
+      "step": 0.01,
+      "unit": "s"
+    }
+  }
+}

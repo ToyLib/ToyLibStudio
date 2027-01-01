@@ -1467,6 +1467,18 @@ struct CombatReaction : Preset<T>
     }
 };
 
+struct GuardAndCounter : CombatReaction<GuardAndCounter>
+{
+    ActionReceipt Defend(Context& c)
+    {
+        return c.RequestSlot("guard", nullptr, {}, {}, {}, {}, {}, GuardRequest{c.Param("guardDurationSec")});
+    }
+
+    bool CanCounter(Context& c, ActionHandle handle) const { return c.GuardSucceeded(handle); }
+    float MoveDuration(Context& c) const { return c.HasSlot("retreat") ? c.Param("retreatSec") : 0; }
+    void Move(Context& c) { c.RequestSlot("retreat"); }
+};
+
 struct MultiMelee : Preset<MultiMelee>
 {
     ActionHandle mAction{};
@@ -2059,6 +2071,7 @@ PresetFactory NativePreset(const std::string& id)
         {"ToyKit.Preset.Caster", Make<Caster>},
         {"ToyKit.Preset.PhasedMelee", Make<PhasedMelee>},
         {"ToyKit.Preset.ThreatenAndFlee", Make<ThreatenAndFlee>},
+        {"ToyKit.Preset.GuardAndCounter", Make<GuardAndCounter>},
         {"ToyKit.Preset.Chase", Make<Chase>},
         {"ToyKit.Preset.Coward", Make<Combat<Tactic::Coward>>},
         {"ToyKit.Preset.Curious", Make<Approach<false>>},

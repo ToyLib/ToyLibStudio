@@ -281,6 +281,17 @@ void CheckGuard(toy::Application& app)
         CHECK(!ctx.GuardSucceeded(handle));
         CHECK(!body.IsGuarding() && ctx.Status(handle).reason == "expired");
     }
+    // 防御結果は終了したハンドルと実際の攻撃元の組み合わせで参照する。
+    const auto shieldRun = ctx.Request("Test.Shield", nullptr, {}, {}, {}, {}, {}, rt::GuardRequest{.4f});
+    CHECK(shieldRun.handle);
+    tick(.15f);
+    target.DealAreaHit(body, target.GetPosition(), 1);
+    CHECK(body.InspectGuard() && body.InspectGuard()->blockedTarget);
+    tick(.3f);
+    CHECK(ctx.GuardSucceeded(shieldRun.handle));
+    ctx.target = {};
+    CHECK(!ctx.GuardSucceeded(shieldRun.handle));
+    ctx.target = target.GetTargetHandle();
     for (const std::string args : {"{speed=1}", "{duration='1'}", "1"})
     {
         auto invalid = rt::MakeLuaStateBehavior({}, "InvalidGuard", std::make_shared<const std::string>(
