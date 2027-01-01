@@ -8,23 +8,78 @@
     "Melee",
     "Projectile",
     "Flight",
-    "Chase"
+    "Chase",
+    "Kiting"
   ],
-  "requirements": "Enemy・Companion 用。近接攻撃と投射物攻撃を設定します。",
-  "description": "射程内で投射物を発射し、接近されると近接攻撃を使います。飛行射撃にも対応します。",
+  "requirements": "投射物攻撃を設定します。近接攻撃と地上回避は任意です。",
+  "description": "射撃と近接迎撃を切り替えます。接近時の後退・地上回避、射撃後の位置変更、飛行射撃にも対応します。",
   "actionSlots": {
-    "chase": {"label": "追跡", "preset": "Chase", "default": "ToyKit.Chase"},
-    "attack": {"label": "攻撃", "preset": "Melee", "default": "ToyKit.Melee"},
-    "observe": {"label": "観察", "preset": "Observe", "default": "ToyKit.Observe"},
-    "retreat": {"label": "後退", "preset": "Retreat", "default": "ToyKit.Retreat"},
-    "strafe": {"label": "回り込み", "preset": "Strafe", "default": "ToyKit.Strafe"},
-    "adjustDistance": {"label": "距離調整", "preset": "AdjustDistance", "default": "ToyKit.AdjustDistance"},
-    "projectileAttack": {"label": "射撃", "preset": "ProjectileAttack", "default": "ToyKit.ProjectileAttack"},
-    "beginAim": {"label": "照準開始", "preset": "BeginAim", "default": "ToyKit.BeginAim"},
-    "endAim": {"label": "照準解除", "preset": "EndAim", "default": "ToyKit.EndAim"},
-    "aim": {"label": "照準", "preset": "Aim", "default": "ToyKit.Aim"},
-    "seekShotPath": {"label": "射線確保", "preset": "SeekShotPath", "default": "ToyKit.SeekShotPath"},
-    "waitForShot": {"label": "射撃待機", "preset": "WaitForShot", "default": "ToyKit.WaitForShot"}
+    "chase": {
+      "label": "追跡",
+      "preset": "Chase",
+      "default": "ToyKit.Chase"
+    },
+    "attack": {
+      "label": "攻撃",
+      "preset": "Melee",
+      "default": "ToyKit.Melee",
+      "required": false
+    },
+    "observe": {
+      "label": "観察",
+      "preset": "Observe",
+      "default": "ToyKit.Observe"
+    },
+    "retreat": {
+      "label": "後退",
+      "preset": "Retreat",
+      "default": "ToyKit.Retreat"
+    },
+    "strafe": {
+      "label": "回り込み",
+      "preset": "Strafe",
+      "default": "ToyKit.Strafe"
+    },
+    "adjustDistance": {
+      "label": "距離調整",
+      "preset": "AdjustDistance",
+      "default": "ToyKit.AdjustDistance"
+    },
+    "projectileAttack": {
+      "label": "射撃",
+      "preset": "ProjectileAttack",
+      "default": "ToyKit.ProjectileAttack"
+    },
+    "beginAim": {
+      "label": "照準開始",
+      "preset": "BeginAim",
+      "default": "ToyKit.BeginAim"
+    },
+    "endAim": {
+      "label": "照準解除",
+      "preset": "EndAim",
+      "default": "ToyKit.EndAim"
+    },
+    "aim": {
+      "label": "照準",
+      "preset": "Aim",
+      "default": "ToyKit.Aim"
+    },
+    "seekShotPath": {
+      "label": "射線確保",
+      "preset": "SeekShotPath",
+      "default": "ToyKit.SeekShotPath"
+    },
+    "waitForShot": {
+      "label": "射撃待機",
+      "preset": "WaitForShot",
+      "default": "ToyKit.WaitForShot"
+    },
+    "dodge": {
+      "label": "地上回避",
+      "preset": "Dodge",
+      "required": false
+    }
   },
   "defaults": {
     "attackRange": 4,
@@ -36,7 +91,13 @@
     "adjustSec": 1.2,
     "moveSpeed": 8,
     "retreatSpeed": 6,
-    "retreatSec": 0.8
+    "retreatSec": 0.8,
+    "closeResponse": 0,
+    "dodgeChance": 0,
+    "dodgeRange": 3,
+    "repositionChance": 0,
+    "repositionSec": 0.5,
+    "repositionMode": 0
   },
   "fields": {
     "attackRange": {
@@ -108,6 +169,48 @@
       "min": 0,
       "max": 10,
       "step": 0.05
+    },
+    "closeResponse": {
+      "label": "接近時の対応",
+      "min": 0,
+      "max": 4,
+      "step": 1,
+      "unit": ""
+    },
+    "dodgeChance": {
+      "label": "回避優先時の回避確率",
+      "min": 0,
+      "max": 1,
+      "step": 0.01,
+      "unit": ""
+    },
+    "dodgeRange": {
+      "label": "回避開始距離",
+      "min": 0.1,
+      "max": 50,
+      "step": 0.1,
+      "unit": "m"
+    },
+    "repositionChance": {
+      "label": "射撃後の移動確率",
+      "min": 0,
+      "max": 1,
+      "step": 0.01,
+      "unit": ""
+    },
+    "repositionSec": {
+      "label": "射撃後の移動時間",
+      "min": 0,
+      "max": 10,
+      "step": 0.01,
+      "unit": "s"
+    },
+    "repositionMode": {
+      "label": "射撃後の移動方向",
+      "min": 0,
+      "max": 2,
+      "step": 1,
+      "unit": ""
     }
   }
 }

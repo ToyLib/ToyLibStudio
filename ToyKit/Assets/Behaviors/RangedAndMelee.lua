@@ -6,6 +6,7 @@ local Battle = {}
 
 function Battle:onEnter()
     self.action, self.side, self.wait = nil, 1, 0
+    self.dodging, self.triedDodge, self.reposition, self.postSide = false, false, 0, 1
     self.last, self.slash, self.retreat = nil, false, 0
     self.aiming, self.retry, self.shift, self.adjust = false, false, 0, 0
 end
@@ -50,10 +51,24 @@ function Battle:onTick(ctx, dt)
     local phase = air and ctx:trait("flight") or Flight.Grounded
     local d = ctx:distance()
     local near, far = ctx:param("shotNear"), ctx:param("shotFar")
+    local response = ctx:param("closeResponse")
+    local meleeAllowed = response ~= 4 and ctx:hasSlot("attack")
+    local custom = response ~= 0 or not meleeAllowed
     if self.action then
-        if Wait.poll(ctx, self.action) then return end
+        local waiting, status = Wait.poll(ctx, self.action)
+        if waiting then return end
         self.action = nil
-        if self.aiming then
+        if self.dodging then
+            self.dodging = false
+        elseif self.aiming then
+            local chance = ctx:param("repositionChance")
+            if status == "Completed" and chance > 0 and (chance >= 1 or math.random() < chance) then
+                self.reposition = ctx:param("repositionSec")
+                local mode = ctx:param("repositionMode")
+                if mode == 0 then self.postSide = -self.postSide
+                elseif mode == 1 then self.postSide = math.random() < .5 and -1 or 1
+                else self.postSide = 0 end
+            end
             finish(self, ctx)
             return
         elseif keep then
@@ -67,7 +82,8 @@ function Battle:onTick(ctx, dt)
         if not self.aiming then
             self.aiming, self.adjust = true, ctx:param("adjustSec")
         end
-        if not d or (not keep and d <= ctx:param("attackRange")) then
+        local tooClose = d and ((not custom and d <= ctx:param("attackRange")) or (custom and d < near))
+        if not d or (not keep and tooClose) then
             ctx:requestSlot("endAim")
         elseif keep and (d < near or d > far) then
             if self.adjust <= 0 then
@@ -89,14 +105,39 @@ function Battle:onTick(ctx, dt)
     end
     if self.aiming and keep then self.wait = 0.5 end
     self.aiming = false
-    if not d then return end
+    if not d then
+        self.reposition, self.triedDodge = 0, false
+        return
+    end
     self.wait = math.max(0, self.wait - dt)
-    if keep then
+    if d >= near then self.triedDodge = false end
+    if self.reposition > 0 and d >= near and d <= far then
+        self.reposition = self.reposition - dt
+        if self.postSide == 0 then ctx:requestSlot("retreat")
+        else ctx:requestSlot("strafe", {x = self.postSide}) end
+        return
+    end
+    self.reposition = 0
+    if keep or custom then
         if d >= near then self.last, self.slash = nil, false end
         if d < near then
-            if not self.slash and d <= ctx:param("attackRange") and melee(self, ctx) then
+            -- 距離が戻るまで抽選は一度。回避を開始できなければ後退する。
+            if response == 3 and not self.triedDodge and d <= ctx:param("dodgeRange") and ctx:hasSlot("dodge") then
+                self.triedDodge = true
+                local chance = ctx:param("dodgeChance")
+                if chance >= 1 or (chance > 0 and math.random() < chance) then
+                    local result, handle = ctx:requestSlot("dodge", {x = 0, z = -1, fallbackSide = self.side})
+                    if result == "Started" then
+                        self.action, self.dodging, self.last = handle, true, nil
+                        return
+                    end
+                end
+            end
+            local stuck = self.last and d <= self.last + 0.001
+            if meleeAllowed and (response <= 1 or stuck) and not self.slash
+                and d <= ctx:param("attackRange") and melee(self, ctx) then
                 self.slash = true
-            elseif self.last and d <= self.last + 0.001 then
+            elseif stuck then
                 ctx:requestSlot("strafe", {x = self.side})
                 self.last = nil
             else
@@ -105,7 +146,8 @@ function Battle:onTick(ctx, dt)
             end
             return
         end
-    else
+    end
+    if not keep then
         if ctx:requestSlot("waitForShot") == "Started" then return end
         if self.retreat > 0 and d < near and (not self.last or d > self.last + 0.001) then
             self.retreat, self.last = self.retreat - dt, d
@@ -130,7 +172,7 @@ function Battle:onTick(ctx, dt)
         else
             ctx:requestSlot("chase")
         end
-    elseif d <= ctx:param("attackRange") and d <= ctx:trait("meleeReach") then
+    elseif meleeAllowed and d <= ctx:param("attackRange") and d <= ctx:trait("meleeReach") then
         melee(self, ctx)
     else
         ctx:requestSlot("chase")

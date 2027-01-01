@@ -432,6 +432,13 @@ CharacterRegistry::BehaviorSpec::ParameterIssue(const character::BehaviorArgs& o
     }
     if (parameterSchema == "ToyKit.Preset.RangedAndMelee")
     {
+        for (const auto* key : {"closeResponse", "repositionMode"})
+        {
+            if (overrides.contains(key) && std::floor(overrides.at(key)) != overrides.at(key))
+            {
+                return Issue{key, "整数で指定してください。"};
+            }
+        }
         if (auto issue = checkDistances("shotNear", "shotFar"))
         {
             return issue;

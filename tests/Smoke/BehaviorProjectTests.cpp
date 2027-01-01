@@ -233,6 +233,16 @@ ctx -- receiver
         CHECK(spec.ParameterIssue({{dog ? "combo" : "keepRange", .5f}}));
         if (!dog)
         {
+            CHECK(args.at("closeResponse") == 0 && args.at("repositionChance") == 0);
+            CHECK(spec.ParameterIssue({{"closeResponse", 1.5f}}));
+            CHECK(spec.ParameterIssue({{"repositionMode", 3}}));
+            battle.actionBindings = {{"attack", ""}, {"dodge", "ToyKit.Dodge"}};
+            battle.parameters["closeResponse"] = 3;
+            battle.parameters["dodgeChance"] = 1;
+            const auto saved = rt::ParseDefinition(rt::DefinitionJson(graph), graph.id);
+            ValidateCharacterGraph(registry, actor, saved);
+            CHECK(saved.states.at(1).actionBindings == battle.actionBindings);
+            CHECK(saved.states.at(1).parameters == battle.parameters);
             CHECK(spec.ParameterIssue({{"shotNear", 12}, {"shotFar", 10}}));
         }
     }

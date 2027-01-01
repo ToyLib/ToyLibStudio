@@ -201,6 +201,73 @@ void CheckAreaAttack(toy::Application& app)
     CHECK(hits == 1 && ctx.Status(action.handle).status == rt::ActionStatus::Completed);
 }
 
+void CheckKiting(toy::Application& app)
+{
+    namespace rt = toy::kit::runtime;
+    using namespace toy::kit::character;
+    const auto data = ReadCharacter("Game/OniTaiji/KitGear/Characters/Hisui.json");
+    const auto resolver = rt::CharacterResolver::ForProject(game_entry::ProjectData("Game/OniTaiji"), data);
+    const auto& registry = resolver.registry;
+    Character body(&app, MakeCharacterCreateInfo(data));
+    Character target(&app, MakePlayerCreateInfo(ReadCharacter("Game/OniTaiji/KitGear/Characters/Momotaro.json")));
+    for (const auto* language : {"Lua", "C++"})
+    {
+        StateDefinition row{"Trial", "ToyKit.Preset.RangedAndMelee", {}, {{"closeResponse", 3},
+            {"keepRange", 1}, {"dodgeChance", 1}, {"repositionChance", 1}, {"repositionSec", .25f}}, language};
+        row.actionBindings = {{"attack", ""}, {"dodge", "ToyKit.Dodge"}};
+        const auto slots = registry.behaviors.at(row.behavior).ResolveActions(row.actionBindings);
+        auto behavior = ResolveBehavior(resolver, row, data.id);
+        CHECK(behavior->PrepareEnter().empty());
+        action_tests::Counters counts;
+        rt::ActionController controller;
+        rt::BehaviorContext ctx{body, target.GetTargetHandle(), controller, "Trial"};
+        ctx.parameters = registry.ResolveParameters(row);
+        ctx.traits = {{"airborneAttack", 0}, {"meleeReach", 3}};
+        ctx.actionSlots = slots.slots;
+        ctx.allowed = slots.ids;
+        for (const auto& action : slots.ids)
+        {
+            auto spec = action_tests::Spell(counts, action);
+            spec.argument = registry.actions.at(action).argument;
+            if (action != "ToyKit.Dodge" && action != "ToyKit.ProjectileAttack")
+            {
+                spec.create = {};
+                spec.handler = [](auto&, const auto&) { return true; };
+            }
+            controller.actions.emplace(action, std::move(spec));
+        }
+        std::string last;
+        ctx.onResult = [&](const auto& action, auto result, auto)
+        {
+            CHECK(result == rt::ActionResult::Started);
+            last = action;
+        };
+        behavior->Lifecycle(ctx, rt::Phase::Enter);
+        const auto step = [&](float distance, const char* expected)
+        {
+            target.SetPosition(body.GetPosition() + Vector3(0, 0, distance));
+            last.clear();
+            behavior->Tick(ctx, .125f);
+            CHECK(behavior->Diagnostic().empty() && last == expected);
+            controller.Update(body, .5f);
+        };
+        step(2, "ToyKit.Dodge");
+        step(2, "ToyKit.Retreat");
+        step(2, "ToyKit.Strafe");
+        step(8, "ToyKit.ProjectileAttack");
+        step(8, "ToyKit.EndAim");
+        step(8, "ToyKit.Strafe");
+        step(8, "ToyKit.Strafe");
+        step(2, "ToyKit.Dodge");
+        ctx.parameters["closeResponse"] = 4;
+        step(2, "ToyKit.Retreat");
+        ctx.traits["airborneAttack"] = 1;
+        ctx.traits["flight"] = 2;
+        ctx.parameters["keepRange"] = 0;
+        step(2, "ToyKit.EndAim");
+    }
+}
+
 void CheckReactions(toy::Application& app)
 {
     namespace rt = toy::kit::runtime;
@@ -5431,6 +5498,8 @@ struct SmokeApp : toy::Application
         GetActorManager()->Finalize();
         CheckCombatHeal(*this);
         CheckAreaAttack(*this);
+        CheckKiting(*this);
+        GetActorManager()->Finalize();
         CheckReactions(*this);
         GetActorManager()->Finalize();
         CheckGuard(*this);

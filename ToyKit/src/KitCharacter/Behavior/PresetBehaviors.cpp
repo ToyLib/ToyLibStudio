@@ -994,8 +994,22 @@ private:
     float mCooldown{}, mRushCooldown{}, mWait{}, mSide{};
 };
 
+bool Chance(float probability)
+{
+    return probability >= 1 || (probability > 0 && Random(0, 1) < probability);
+}
+
 struct RangedAndMelee : Preset<RangedAndMelee>
 {
+    enum class Response
+    {
+        Automatic,
+        MeleeFirst,
+        RetreatFirst,
+        DodgeFirst,
+        RangedOnly
+    };
+
     void Tick(Context& c, float dt) override
     {
         const bool keep = c.Param("keepRange") == 1;
@@ -1004,6 +1018,9 @@ struct RangedAndMelee : Preset<RangedAndMelee>
         const auto distance = c.Distance();
         const float near = c.Param("shotNear");
         const float far = c.Param("shotFar");
+        const auto response = static_cast<Response>(static_cast<int>(c.Param("closeResponse")));
+        const bool melee = response != Response::RangedOnly && c.HasSlot("attack");
+        const bool custom = response != Response::Automatic || !melee;
         if (mAction)
         {
             const auto status = c.Status(mAction).status;
@@ -1012,13 +1029,23 @@ struct RangedAndMelee : Preset<RangedAndMelee>
                 return;
             }
             mAction = 0;
-            if (mAiming)
+            if (mDodging)
             {
+                mDodging = false;
+            }
+            else if (mAiming)
+            {
+                if (status == ActionStatus::Completed && Chance(c.Param("repositionChance")))
+                {
+                    mReposition = c.Param("repositionSec");
+                    const auto mode = c.Param("repositionMode");
+                    mPostSide = mode == 0 ? -mPostSide : mode == 1 ? Side() : 0;
+                }
                 c.RequestSlot("endAim");
                 mAiming = false;
                 return;
             }
-            if (keep)
+            else if (keep)
             {
                 mSide = -mSide;
             }
@@ -1035,7 +1062,7 @@ struct RangedAndMelee : Preset<RangedAndMelee>
                 mAiming = true;
                 mAdjust = c.Param("adjustSec");
             }
-            if (!distance || (!keep && *distance <= c.Param("attackRange")))
+            if (!distance || (!keep && (custom ? *distance < near : *distance <= c.Param("attackRange"))))
             {
                 c.RequestSlot("endAim");
             }
@@ -1079,20 +1106,40 @@ struct RangedAndMelee : Preset<RangedAndMelee>
         mAiming = false;
         if (!distance)
         {
+            mReposition = 0;
+            mTriedDodge = false;
             return;
         }
         mWait = std::max(0.f, mWait - dt);
-        if (keep)
+        if (*distance >= near)
+        {
+            mTriedDodge = false;
+        }
+        if (mReposition > 0 && *distance >= near && *distance <= far)
+        {
+            mReposition -= dt;
+            if (mPostSide == 0)
+            {
+                c.RequestSlot("retreat");
+            }
+            else
+            {
+                c.RequestSlot("strafe", nullptr, {.x = mPostSide});
+            }
+            return;
+        }
+        mReposition = 0;
+        if (keep || custom)
         {
             if (*distance < near)
             {
-                BackAway(c, *distance);
+                BackAway(c, *distance, response, melee);
                 return;
             }
             mLast.reset();
             mSlash = false;
         }
-        else
+        if (!keep)
         {
             if (c.RequestSlot("waitForShot").result == ActionResult::Started)
             {
@@ -1135,7 +1182,7 @@ struct RangedAndMelee : Preset<RangedAndMelee>
                 c.RequestSlot(keep ? "observe" : "chase");
             }
         }
-        else if (*distance <= c.Param("attackRange") && *distance <= c.Trait("meleeReach").value())
+        else if (melee && *distance <= c.Param("attackRange") && *distance <= c.Trait("meleeReach").value())
         {
             Start(c, "attack");
         }
@@ -1157,13 +1204,31 @@ private:
         return true;
     }
 
-    void BackAway(Context& c, float distance)
+    void BackAway(Context& c, float distance, Response response, bool melee)
     {
-        if (!mSlash && distance <= c.Param("attackRange") && Start(c, "attack"))
+        // 一度距離を戻すまでは、壁際でも再抽選しない。
+        if (response == Response::DodgeFirst && !mTriedDodge && distance <= c.Param("dodgeRange") && c.HasSlot("dodge"))
+        {
+            mTriedDodge = true;
+            if (Chance(c.Param("dodgeChance")))
+            {
+                const auto receipt = c.RequestSlot("dodge", nullptr, {}, {}, {}, {}, DodgeRequest{0, -1, mSide});
+                if (receipt.result == ActionResult::Started)
+                {
+                    mAction = receipt.handle;
+                    mDodging = true;
+                    mLast.reset();
+                    return;
+                }
+            }
+        }
+        const bool stuck = mLast && distance <= *mLast + .001f;
+        const bool first = response == Response::Automatic || response == Response::MeleeFirst;
+        if (melee && (first || stuck) && !mSlash && distance <= c.Param("attackRange") && Start(c, "attack"))
         {
             mSlash = true;
         }
-        else if (mLast && distance <= *mLast + .001f)
+        else if (stuck)
         {
             c.RequestSlot("strafe", nullptr, {.x = mSide});
             mLast.reset();
@@ -1201,6 +1266,9 @@ private:
     }
 
     ActionHandle mAction{};
+    bool mDodging{}, mTriedDodge{};
+    double mReposition{};
+    float mPostSide{1.f};
     std::optional<float> mLast{};
     bool mAiming{}, mSlash{}, mRetry{};
     float mSide{1.f}, mWait{}, mRetreat{}, mShift{}, mAdjust{};
@@ -1334,11 +1402,6 @@ bool AttackPending(Context& c, ActionHandle handle)
 {
     const auto status = c.Status(handle).status;
     return status == ActionStatus::Running || status == ActionStatus::Suspended;
-}
-
-bool Chance(float probability)
-{
-    return probability >= 1 || (probability > 0 && Random(0, 1) < probability);
 }
 
 // 反応を予約した攻撃と、実行中の防御・攻撃の寿命を分ける。
