@@ -1,6 +1,7 @@
 #pragma once
 #include "GearUI/Theme.h"
 #include "ProjectTree.h"
+#include "PhaseStateTable.h"
 #include "ScenarioEditor.h"
 
 namespace flow_designer {
@@ -107,7 +108,7 @@ struct Workspace : Navigation
         if (view == View::Scene && phases.matrix && !phases.draft.file.empty())
         {
             ImGui::BeginChild("MatrixPanel",{0,0},true);
-            phases.Matrix();
+            PhaseStateTable{phases.draft}.Matrix();
             ImGui::EndChild();
         }
         else if (view == View::Scene && !phases.draft.file.empty())
@@ -137,7 +138,7 @@ struct Workspace : Navigation
             phases.PhaseEnvironment(project.Paths());
             ImGui::PopID();
             ImGui::SeparatorText(Tr("Spawn states"));
-            phases.States({phases.selected},false);
+            PhaseStateTable{phases.draft}.States({phases.selected}, false);
             ImGui::EndChild();
             ImGui::SameLine();
             ImGui::BeginChild("PhaseTriggers",{0,0},true);

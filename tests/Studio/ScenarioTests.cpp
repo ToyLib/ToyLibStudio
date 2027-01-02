@@ -755,8 +755,14 @@ void PhaseEditing()
         panel.Draw(project);
         CHECK(panel.Registry().Find("OniTaiji.GoSnow"));
         ImGui::BeginChild("Graph",{550,0});
-        if (id == "Exploration") editor.Graph();
-        else editor.Matrix();
+        if (id == "Exploration")
+        {
+            editor.Graph();
+        }
+        else
+        {
+            PhaseStateTable{editor.draft}.Matrix();
+        }
         ImGui::EndChild();
         ImGui::SameLine();
         ImGui::BeginChild("Inspector",{0,0});
