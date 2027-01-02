@@ -4,6 +4,47 @@
 
 namespace toy {
 
+void InputState::UpdateButtons(ButtonValues values)
+{
+    // 同じ軸の逆方向は相殺し、実スティックの操作中は両軸とも実機を優先する。
+    const auto resolve = [&](Vector2 stick, Button up, Button down, Button left, Button right)
+    {
+        const auto value = [&](Button button) -> bool&
+        {
+            return values[static_cast<size_t>(button)];
+        };
+        if (stick.LengthSq() == 0.f)
+        {
+            stick = Vector2(float(value(right) - value(left)), float(value(up) - value(down)));
+            if (stick.LengthSq() > 1.f)
+            {
+                stick.Normalize();
+            }
+        }
+
+        // 閾値付近の揺れでメニューの押下が繰り返されないようにする。
+        const auto active = [&](Button button, float amount)
+        {
+            constexpr float kPress = .5f;
+            constexpr float kRelease = .35f;
+            value(button) = amount >= (Down(button) ? kRelease : kPress);
+        };
+        active(up, stick.y);
+        active(down, -stick.y);
+        active(left, -stick.x);
+        active(right, stick.x);
+        return stick;
+    };
+    mLeftStick = resolve(Gamepad.LeftStick(), Button::LeftStickUp, Button::LeftStickDown,
+                         Button::LeftStickLeft, Button::LeftStickRight);
+    mRightStick = resolve(Gamepad.RightStick(), Button::RightStickUp, Button::RightStickDown,
+                          Button::RightStickLeft, Button::RightStickRight);
+    for (size_t i = 0; i < values.size(); ++i)
+    {
+        Advance(static_cast<Button>(i), values[i]);
+    }
+}
+
 InputSystem::InputSystem() : mBindings(std::make_unique<detail::InputBindings>()) {}
 InputSystem::~InputSystem() = default;
 
@@ -80,11 +121,7 @@ const InputState& InputRouter::Update(InputCapture capture)
     capture.mouse |= capture.auxiliary;
     mInput.mCapture = capture;
     mInput.mDevices->Sample(state, capture);
-    for (int i = 0; i < static_cast<int>(Button::Count); ++i)
-    {
-        const auto button = static_cast<Button>(i);
-        state.Advance(button, mInput.mBindings->Down(state, button));
-    }
+    mInput.mBindings->Apply(state);
 
     // パッドの現在値は診断に残す。別窓にフォーカスがある間、ゲームへは開閉キーだけを渡す。
     if (!capture.auxiliary)

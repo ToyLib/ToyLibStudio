@@ -49,8 +49,10 @@ const char* InputName(Button code)
 {
     static constexpr const char* names[] = {
         "A", "B", "X", "Y", "L1", "L2", "R1", "R2",
-        "Start", "Select", "DPadUp", "DPadDown", "DPadLeft", "DPadRight", "Up", "Left",
-        "Down", "Right",
+        "Start", "Select", "DPadUp", "DPadDown", "DPadLeft", "DPadRight",
+        "LeftStickUp", "LeftStickDown", "LeftStickLeft", "LeftStickRight",
+        "RightStickUp", "RightStickDown", "RightStickLeft", "RightStickRight",
+        "L3", "R3",
     };
     static_assert(std::size(names) == static_cast<size_t>(Button::Count));
     const auto index = static_cast<size_t>(code);
@@ -71,28 +73,6 @@ Code ParseCode(const std::string& name)
     }
     LogWarn("[InputSystem] Unknown binding: %s", name.c_str());
     return Code::Count;
-}
-
-// 設定ファイルは従来の名前も読み込む。表示ラベルには設定内の表記を使う。
-Button ParseButton(const std::string& name)
-{
-    if (name == "KeyW")
-    {
-        return Button::Up;
-    }
-    if (name == "KeyA")
-    {
-        return Button::Left;
-    }
-    if (name == "KeyS")
-    {
-        return Button::Down;
-    }
-    if (name == "KeyD")
-    {
-        return Button::Right;
-    }
-    return ParseCode<Button>(name);
 }
 
 PadButton ParsePad(const std::string& name)
@@ -153,7 +133,7 @@ bool InputBindings::Load(const std::string& defaultPath, const std::string& user
         const std::string       buttonName = it.key();
         const nlohmann::json&   buttonJson = it.value();
 
-        const auto gb = ParseButton(buttonName);
+        const auto gb = ParseCode<Button>(buttonName);
         if (gb == Button::Count)
         {
             toy::LogWarn("[InputSystem] Unknown Button in config: %s", buttonName.c_str());
@@ -206,6 +186,16 @@ bool InputBindings::Load(const std::string& defaultPath, const std::string& user
 
     toy::Log("[InputSystem] Loaded button config: %s (override: %s)", defaultPath.c_str(), userPath.c_str());
     return true;
+}
+
+void InputBindings::Apply(InputState& state) const
+{
+    InputState::ButtonValues values{};
+    for (size_t i = 0; i < values.size(); ++i)
+    {
+        values[i] = Down(state, static_cast<Button>(i));
+    }
+    state.UpdateButtons(values);
 }
 
 // すべての入力元を合成してからフレーム間の変化を判定する。

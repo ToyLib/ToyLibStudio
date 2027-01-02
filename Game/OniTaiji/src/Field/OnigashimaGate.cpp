@@ -88,13 +88,13 @@ std::string OnigashimaScene::GateObjective() const
     }
     if (phase == "IslandGateLife")
     {
-        return "鬼門に黒い印が浮かんだ！　L2＋←　草原の桃で生命を吹き込もう";
+        return "鬼門に黒い印が浮かんだ！　L2＋十字←　草原の桃で生命を吹き込もう";
     }
     if (phase == "IslandGateMemory")
     {
-        return "L2＋↑　雪原の桃で封印の記憶を呼び起こそう";
+        return "L2＋十字↑　雪原の桃で封印の記憶を呼び起こそう";
     }
-    return "L2＋→　山岳の桃の破邪の力で黒い印を砕こう";
+    return "L2＋十字→　山岳の桃の破邪の力で黒い印を砕こう";
 }
 
 void OnigashimaScene::UsePeach(const toy::InputState& input)

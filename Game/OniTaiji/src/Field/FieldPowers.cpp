@@ -402,7 +402,7 @@ bool FieldScene::UseSealPower(toy::Button button)
     {
         if (mRevealTime <= 0.f)
         {
-            mPeachHint = "まずL2＋↑で黒い印を見つけよう";
+            mPeachHint = "まずL2＋十字↑で黒い印を見つけよう";
             return false;
         }
         if (!toy::kit::NearXZ(mPlayer->GetPosition(), seal->GetPosition(), kPurifyRadius))

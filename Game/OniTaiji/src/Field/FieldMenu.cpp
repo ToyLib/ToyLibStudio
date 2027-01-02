@@ -196,7 +196,7 @@ void FieldScene::DefineUI()
             if (item.id == "Peach" && mProgress->PeachPowersUnlocked())
             {
                 content.entries.push_back({item.id, "三つの桃", "L2＋方向キー",
-                    "L2＋←　生命で回復　　L2＋↑　記憶で印を発見\nL2＋→　破邪で近くの印を浄化", item.icon,
+                    "L2＋十字←　生命で回復　　L2＋十字↑　記憶で印を発見\nL2＋十字→　破邪で近くの印を浄化", item.icon,
                     false, "L2を押しながら方向キーで使います。"});
                 continue;
             }

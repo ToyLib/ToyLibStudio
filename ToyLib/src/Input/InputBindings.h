@@ -16,13 +16,14 @@ class InputBindings
 {
 public:
     bool Load(const std::string& defaultPath, const std::string& userPath);
-    bool Down(const InputState& state, Button button) const;
+    void Apply(InputState& state) const;
     const std::string& Label(Button button) const
     {
         return mButtonBindings.at(static_cast<size_t>(button)).label;
     }
 
 private:
+    bool Down(const InputState& state, Button button) const;
     std::array<ButtonBinding, static_cast<size_t>(Button::Count)> mButtonBindings;
 };
 

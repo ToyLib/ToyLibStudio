@@ -75,14 +75,15 @@ public:
 
     void Read(const InputState& input)
     {
-        const auto direction = [&](int index, Button pad, Button key) {
-            return mRepeat[index].Pulse(input.Pressed(pad) || input.Pressed(key),
-                                        input.Down(pad) || input.Down(key));
+        const auto direction = [&](int index, Button pad, Button left, Button right)
+        {
+            return mRepeat[index].Pulse(input.Pressed(pad) || input.Pressed(left) || input.Pressed(right),
+                                        input.Down(pad) || input.Down(left) || input.Down(right));
         };
-        mUp = direction(0, Button::DPadUp, Button::Up);
-        mDown = direction(1, Button::DPadDown, Button::Down);
-        mLeft = direction(2, Button::DPadLeft, Button::Left);
-        mRight = direction(3, Button::DPadRight, Button::Right);
+        mUp = direction(0, Button::DPadUp, Button::LeftStickUp, Button::RightStickUp);
+        mDown = direction(1, Button::DPadDown, Button::LeftStickDown, Button::RightStickDown);
+        mLeft = direction(2, Button::DPadLeft, Button::LeftStickLeft, Button::RightStickLeft);
+        mRight = direction(3, Button::DPadRight, Button::LeftStickRight, Button::RightStickRight);
         mConfirm = input.Pressed(Button::A);
         mCancel = input.Pressed(Button::B) || input.Keyboard.Pressed(Key::Escape);
     }

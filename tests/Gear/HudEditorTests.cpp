@@ -147,6 +147,10 @@ void OniTaijiHudSettings()
     const auto game = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji";
     auto title = LoadSceneHud(game_entry::ProjectData(game), "Title");
     CHECK(ParseHudLayout(HudLayoutJson(title)) == title);
+    auto directions = title;
+    directions.slots.at(0).menu->buttons = {toy::Button::LeftStickUp, toy::Button::RightStickLeft,
+                                           toy::Button::DPadRight, toy::Button::L3, toy::Button::R3};
+    CHECK(ParseHudLayout(HudLayoutJson(directions)) == directions);
     auto& menu = title.slots.at(0).menu.value();
     MenuDocument saved{game_entry::ProjectData(game)};
     saved.Open(menu.id);

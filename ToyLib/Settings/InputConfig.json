@@ -26,14 +26,22 @@
     "Start":  { "keyboard": ["Enter"],  "gamepad": ["Start"] },
     "Select": { "keyboard": ["Escape"], "gamepad": ["Back"] },
 
-    "DPadUp":    { "keyboard": ["Up"],    "gamepad": ["DPadUp"] },
-    "DPadDown":  { "keyboard": ["Down"],  "gamepad": ["DPadDown"] },
-    "DPadLeft":  { "keyboard": ["Left"],  "gamepad": ["DPadLeft"] },
-    "DPadRight": { "keyboard": ["Right"], "gamepad": ["DPadRight"] },
+    "DPadUp": { "keyboard": ["I"], "gamepad": ["DPadUp"] },
+    "DPadDown": { "keyboard": ["K"], "gamepad": ["DPadDown"] },
+    "DPadLeft": { "keyboard": ["J"], "gamepad": ["DPadLeft"] },
+    "DPadRight": { "keyboard": ["L"], "gamepad": ["DPadRight"] },
 
-    "KeyW": { "keyboard": ["W"] },
-    "KeyA": { "keyboard": ["A"] },
-    "KeyS": { "keyboard": ["S"] },
-    "KeyD": { "keyboard": ["D"] }
+    "LeftStickUp": { "keyboard": ["Up"] },
+    "LeftStickDown": { "keyboard": ["Down"] },
+    "LeftStickLeft": { "keyboard": ["Left"] },
+    "LeftStickRight": { "keyboard": ["Right"] },
+
+    "RightStickUp": { "keyboard": ["W"] },
+    "RightStickDown": { "keyboard": ["S"] },
+    "RightStickLeft": { "keyboard": ["A"] },
+    "RightStickRight": { "keyboard": ["D"] },
+
+    "L3": { "gamepad": ["LeftStick"] },
+    "R3": { "gamepad": ["RightStick"] }
   }
 }

@@ -22,12 +22,23 @@
 
 操作の割り当てを設定で差し替えたいときは `Button` を使います。単発の操作には `Pressed()`、押し続ける操作には `Down()` を使います。
 
-ゲームは `ProcessInput(const toy::InputState& input)` に届く値を使います。コピーは次のフレームに進んでも変わりません。同じ操作に複数のキーを割り当てると、最初の押下と最後の解放だけを通知します。既存の InputConfig.json の KeyW、KeyA、KeyS、KeyD は Button の Up、Left、Down、Right に対応します。カメラは右スティックも独立して参照します。
+ゲームは `ProcessInput(const toy::InputState& input)` に届く値を使います。コピーは次のフレームに進んでも変わりません。同じ操作に複数のキーを割り当てると、最初の押下と最後の解放だけを通知します。
+
+| 論理入力 | 既定のキー（上・左・下・右） | 用途 |
+|---|---|---|
+| `LeftStick()` | ↑ ← ↓ → | 移動 |
+| `RightStick()` | W A S D | カメラ |
+| `DPadUp`、`DPadLeft`、`DPadDown`、`DPadRight` | I J K L | 独立したコマンド |
+
+両スティックは右が +X、上が +Y です。実機のデッドゾーン外ではそのスティックの両軸を優先し、傾きの強さを保ちます。中立時はキー入力を使い、逆方向は相殺し、斜めは長さ 1 に正規化します。方向ボタンは各軸の該当方向の値が 0.5 以上で押下、0.35 未満で解放です。押し込みは `L3` と `R3` です。
+
+`InputConfig.json` の方向名は `LeftStick` または `RightStick` に `Up`、`Down`、`Left`、`Right` を付けます。既存のユーザー設定では、移動用の矢印キーを `LeftStickUp` などに、WASD を `RightStickUp` などに移し、十字キーには別のキーを指定してください。
 
 ```cpp
 if (input.Keyboard.Pressed(toy::Key::Space)) Jump();
 if (input.Mouse.Down(toy::MouseButton::Left)) Drag(input.Mouse.Delta());
-if (input.Gamepad.IsConnected()) Move(input.Gamepad.LeftStick());
+Move(input.LeftStick());
+if (input.Pressed(toy::Button::DPadUp)) UseItem();
 ```
 
 各デバイスで `State(code)` は ButtonState の Idle、Pressed、Held、Released を返します。マウスの Position はウィンドウの論理座標、Delta と Wheel はフレーム内の累積値です。パッドは 1 台を自動選択し、切断後に再接続できます。

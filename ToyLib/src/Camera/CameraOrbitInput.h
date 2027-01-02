@@ -10,14 +10,8 @@ struct CameraOrbitInput
 
     static CameraOrbitInput Read(const InputState& state)
     {
-        // キーとスティックの同方向入力は重ねず、逆方向同士は打ち消す。
-        constexpr float threshold = .3f;
-        const auto stick = state.Gamepad.RightStick();
-        const bool right = state.Down(Button::Right) || stick.x > threshold;
-        const bool left = state.Down(Button::Left) || stick.x < -threshold;
-        const bool raise = state.Down(Button::Down) || stick.y < -threshold;
-        const bool lower = state.Down(Button::Up) || stick.y > threshold;
-        return {(right - left) * Math::ToRadians(120.f), float(raise - lower)};
+        const auto stick = state.RightStick();
+        return {stick.x * Math::ToRadians(120.f), -stick.y};
     }
 };
 } // namespace toy

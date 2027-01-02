@@ -69,7 +69,7 @@ void CoastScene::BindObjectiveText()
             const auto& wave = Phases().Objectives().at(phase);
             return "黒潮の浜　第" + phase.substr(4) + "陣　残り " +
                 std::to_string(wave.required - wave.current) + " 体　" +
-                (mHintTime > 0.f ? mPeachHint : "三獣と影の軍勢を撃退しよう　L2＋← で回復");
+                (mHintTime > 0.f ? mPeachHint : "三獣と影の軍勢を撃退しよう　L2＋十字← で回復");
         }
         if (phase == "BlackTide")
         {

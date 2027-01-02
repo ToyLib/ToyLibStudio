@@ -42,13 +42,13 @@ std::string OnigashimaScene::CoreObjective() const
     }
     if (phase == "IslandAltarCoreLife")
     {
-        return "犬丸「かすかに鼓動が聞こえるよ！」　L2＋←　草原の桃で生命を注ごう";
+        return "犬丸「かすかに鼓動が聞こえるよ！」　L2＋十字←　草原の桃で生命を注ごう";
     }
     if (phase == "IslandAltarCoreMemory")
     {
-        return "翡翠「この鼓動をたどって！」　L2＋↑　雪原の桃で記憶を呼び戻そう";
+        return "翡翠「この鼓動をたどって！」　L2＋十字↑　雪原の桃で記憶を呼び戻そう";
     }
-    return "猿吉「今だ、桃太郎！」　L2＋→　山岳の桃で穢れを焼き払おう";
+    return "猿吉「今だ、桃太郎！」　L2＋十字→　山岳の桃で穢れを焼き払おう";
 }
 
 void OnigashimaScene::UpdateSpirit(float dt, float opacity)

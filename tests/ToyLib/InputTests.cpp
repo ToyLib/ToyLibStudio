@@ -3,6 +3,7 @@
 #include "Input/InputSystem.h"
 #include "UI/UIInput.h"
 #include "../../ToyLib/src/Input/InputRouter.h"
+#include "../../ToyLib/src/Input/InputBindings.h"
 #include "../../ToyLib/src/Input/InputDevices.h"
 #include <SDL3/SDL.h>
 #include <filesystem>
@@ -75,6 +76,57 @@ void RunInputTests()
     CHECK(state.Gamepad.IsConnected());
     const auto dir = std::filesystem::temp_directory_path() / ("ToyLib-input-" + std::to_string(SDL_GetTicksNS()));
     CHECK(std::filesystem::create_directory(dir));
+    const auto defaults = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path()
+        / "ToyLib/Settings/InputConfig.json";
+    const auto user = (dir / "keys.json").string();
+    detail::InputBindings bindings;
+    CHECK(bindings.Load(defaults.string(), user));
+    CHECK(std::filesystem::exists(user));
+    CHECK(system.LoadButtonConfig(defaults.string(), user));
+    CHECK(SDL_SetJoystickVirtualButton(pad, SDL_GAMEPAD_BUTTON_LEFT_STICK, true));
+    CHECK(SDL_SetJoystickVirtualButton(pad, SDL_GAMEPAD_BUTTON_RIGHT_STICK, true));
+    SDL_UpdateJoysticks();
+    router.Update();
+    CHECK(state.Pressed(Button::L3) && state.Pressed(Button::R3));
+    CHECK(state.LeftStick().LengthSq() == 0.f && state.RightStick().LengthSq() == 0.f);
+    CHECK(SDL_SetJoystickVirtualButton(pad, SDL_GAMEPAD_BUTTON_LEFT_STICK, false));
+    CHECK(SDL_SetJoystickVirtualButton(pad, SDL_GAMEPAD_BUTTON_RIGHT_STICK, false));
+    SDL_UpdateJoysticks();
+    router.Update();
+    CHECK(state.Released(Button::L3) && state.Released(Button::R3));
+    CHECK(bindings.Label(Button::L3) == "LeftStick" && bindings.Label(Button::R3) == "RightStick");
+    InputState keyboard;
+    const auto sample = [&](std::initializer_list<SDL_Scancode> codes)
+    {
+        bool pressed[SDL_SCANCODE_COUNT]{};
+        for (auto code : codes)
+        {
+            pressed[code] = true;
+        }
+        devices.SampleKeyboard(keyboard, pressed, {});
+        bindings.Apply(keyboard);
+    };
+    sample({SDL_SCANCODE_UP, SDL_SCANCODE_RIGHT, SDL_SCANCODE_W, SDL_SCANCODE_J});
+    CHECK(keyboard.LeftStick().x > .7f && keyboard.LeftStick().y > .7f);
+    CHECK(Math::Abs(keyboard.LeftStick().Length() - 1.f) < .0001f);
+    CHECK(keyboard.RightStick().y == 1.f && keyboard.Pressed(Button::RightStickUp));
+    CHECK(keyboard.Pressed(Button::DPadLeft) && !keyboard.Down(Button::DPadUp));
+    CHECK(keyboard.Gamepad.LeftStick().LengthSq() == 0.f);
+    sample({SDL_SCANCODE_UP, SDL_SCANCODE_DOWN, SDL_SCANCODE_I});
+    CHECK(keyboard.LeftStick().LengthSq() == 0.f && keyboard.Released(Button::LeftStickUp));
+    CHECK(!keyboard.Down(Button::LeftStickDown) && keyboard.Pressed(Button::DPadUp));
+    CHECK(keyboard.RightStick().LengthSq() == 0.f);
+    sample({SDL_SCANCODE_D});
+    UIInput menu;
+    menu.Read(keyboard);
+    CHECK(menu.Right() && CameraOrbitInput::Read(keyboard).yawSpeed == Math::ToRadians(120.f));
+    std::ofstream(user) << R"({"buttons":{"DPadUp":{"keyboard":["B"]}}})";
+    CHECK(bindings.Load(defaults.string(), user));
+    sample({SDL_SCANCODE_I});
+    CHECK(!keyboard.Down(Button::DPadUp));
+    sample({SDL_SCANCODE_B});
+    CHECK(keyboard.Pressed(Button::DPadUp) && keyboard.LeftStick().LengthSq() == 0.f);
+
     const auto config = (dir / "input.json").string();
     std::ofstream(config) << R"({"buttons":{"A":{"gamepad":["A","B"]},"DPadDown":{"gamepad":["DPadDown"]}}})";
     CHECK(system.LoadButtonConfig(config, (dir / "override.json").string()));
@@ -152,6 +204,26 @@ void RunInputTests()
     CHECK(SDL_SetJoystickVirtualAxis(pad, SDL_GAMEPAD_AXIS_LEFTX, 32767));
     pump();
     CHECK(state.Gamepad.LeftStick().x > .99f);
+    CHECK(state.Pressed(Button::LeftStickRight));
+    navigation.Read(state);
+    CHECK(navigation.Right());
+    auto mixed = state.WithKeyPressed(Key::Up);
+    bindings.Apply(mixed);
+    CHECK(mixed.LeftStick().x > .99f && mixed.LeftStick().y == 0.f);
+    CHECK(!mixed.Down(Button::LeftStickUp));
+    frame(SDL_GAMEPAD_BUTTON_DPAD_DOWN, true);
+    CHECK(state.Pressed(Button::DPadDown) && state.LeftStick().y == 0.f);
+    frame(SDL_GAMEPAD_BUTTON_DPAD_DOWN, false);
+    CHECK(SDL_SetJoystickVirtualAxis(pad, SDL_GAMEPAD_AXIS_LEFTX, 17000));
+    pump();
+    CHECK(state.LeftStick().x > .4f && state.LeftStick().x < .5f);
+    CHECK(state.State(Button::LeftStickRight) == ButtonState::Held);
+    CHECK(SDL_SetJoystickVirtualAxis(pad, SDL_GAMEPAD_AXIS_LEFTX, 14000));
+    pump();
+    CHECK(state.Released(Button::LeftStickRight));
+    CHECK(SDL_SetJoystickVirtualAxis(pad, SDL_GAMEPAD_AXIS_LEFTX, 17000));
+    pump();
+    CHECK(!state.Down(Button::LeftStickRight));
     CHECK(SDL_SetJoystickVirtualAxis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 32767));
     pump();
     CHECK(state.Gamepad.LeftTrigger() > .99f && state.Down(Button::L2));
@@ -159,7 +231,9 @@ void RunInputTests()
     CHECK(SDL_SetJoystickVirtualAxis(pad, SDL_GAMEPAD_AXIS_RIGHTY, 32767));
     pump();
     const auto orbit = CameraOrbitInput::Read(state);
-    CHECK(orbit.yawSpeed == Math::ToRadians(120.f) && orbit.height == 1.f);
+    CHECK(orbit.yawSpeed == state.RightStick().x * Math::ToRadians(120.f));
+    CHECK(orbit.height > .7f && orbit.height < .71f);
+    CHECK(state.Pressed(Button::RightStickRight) && state.Pressed(Button::RightStickDown));
     SDL_CloseJoystick(pad);
     CHECK(SDL_DetachVirtualJoystick(id));
     pump();

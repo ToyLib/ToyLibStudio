@@ -24,45 +24,11 @@ void OrbitMoveComponent::OnInput(const struct InputState& state)
     {
         return;
     }
-    // ここでは「速度を決めるだけ」。Update では一切書き換えない。
-    mForwardSpeed = 0.0f;
-    mRightSpeed   = 0.0f;
-    mAngularSpeed = 0.0f; // このコンポーネントでは使わない（常に中心を向く）
-    
-    // 左スティック
-    const float sx = -state.Gamepad.LeftStick().x; // 左右
-    const float sy = -state.Gamepad.LeftStick().y; // 上下
-    constexpr float deadZone = 0.2f;
-    
-    if (Math::Abs(sx) > deadZone)
-    {
-        // 右入力で +mMaxOrbitSpeed、左で -mMaxOrbitSpeed
-        mRightSpeed = mMaxOrbitSpeed * sx;
-    }
-    if (Math::Abs(sy) > deadZone)
-    {
-        // 上(+y)で中心に近づく（+）、下で離れる（-）
-        mForwardSpeed = mMaxRadialSpeed * sy;
-    }
-    
-    // DPad（キーボード矢印想定）
-    if (state.Down(Button::DPadLeft))
-    {
-        mRightSpeed = mMaxOrbitSpeed;
-    }
-    else if (state.Down(Button::DPadRight))
-    {
-        mRightSpeed =  -mMaxOrbitSpeed;
-    }
-    
-    if (state.Down(Button::DPadUp))
-    {
-        mForwardSpeed =  -mMaxRadialSpeed;   // 近づく
-    }
-    else if (state.Down(Button::DPadDown))
-    {
-        mForwardSpeed = mMaxRadialSpeed;   // 離れる
-    }
+
+    const auto stick = state.LeftStick();
+    mForwardSpeed = -mMaxRadialSpeed * stick.y;
+    mRightSpeed = -mMaxOrbitSpeed * stick.x;
+    mAngularSpeed = 0.f;
 }
 
 //----------------------------------------

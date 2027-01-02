@@ -13,12 +13,14 @@ namespace detail { class InputDevices; class InputBindings; class InputRouter; }
 // 単発の決定操作には Pressed()、押している間の移動には Down() を使う。
 enum class ButtonState : uint8_t { Idle, Pressed, Held, Released };
 
-// 論理ボタン。末尾の方向入力は既存設定の KeyW/A/S/D に対応する。
+// 論理ボタン。スティックの方向と押し込み、十字キーは独立して扱う。
 enum class Button : uint8_t
 {
     A, B, X, Y, L1, L2, R1, R2,
-    Start, Select, DPadUp, DPadDown, DPadLeft, DPadRight, Up, Left,
-    Down, Right,
+    Start, Select, DPadUp, DPadDown, DPadLeft, DPadRight,
+    LeftStickUp, LeftStickDown, LeftStickLeft, LeftStickRight,
+    RightStickUp, RightStickDown, RightStickLeft, RightStickRight,
+    L3, R3,
     Count
 };
 
@@ -125,10 +127,12 @@ struct InputState : ButtonStates<Button>
     static InputState FromPressed(std::initializer_list<Button> buttons)
     {
         InputState input;
+        ButtonValues values{};
         for (auto button : buttons)
         {
-            input.Advance(button, true);
+            values.at(static_cast<size_t>(button)) = true;
         }
+        input.UpdateButtons(values);
         return input;
     }
 
@@ -143,6 +147,16 @@ struct InputState : ButtonStates<Button>
     ButtonStates<Key> Keyboard;
     MouseState Mouse;
     GamepadState Gamepad;
+
+    // 右が +X、上が +Y。物理スティックが中立のときは設定された方向キーを使う。
+    Vector2 LeftStick() const { return mLeftStick; }
+    Vector2 RightStick() const { return mRightStick; }
+
+private:
+    friend class detail::InputBindings;
+    using ButtonValues = std::array<bool, static_cast<size_t>(Button::Count)>;
+    void UpdateButtons(ButtonValues values);
+    Vector2 mLeftStick{}, mRightStick{};
 };
 
 struct InputCapture

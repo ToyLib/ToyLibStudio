@@ -98,10 +98,10 @@ void FieldScene::BindObjectiveText()
             const std::string landmark = scene == "Field" ? "御神木" : scene == "Snow" ? "雪の鳥居" : "山頂の鳥居";
             if (mRevealTime > 0.f)
             {
-                return landmark + "の前の印に近づき、L2＋→で浄化　残り" +
+                return landmark + "の前の印に近づき、L2＋十字→で浄化　残り" +
                     std::to_string(static_cast<int>(std::ceil(mRevealTime))) + "秒";
             }
-            return area + "　" + landmark + "の前でL2＋↑を使おう" + travel;
+            return area + "　" + landmark + "の前でL2＋十字↑を使おう" + travel;
         }
         if (mPeachNotice > 0.f)
         {

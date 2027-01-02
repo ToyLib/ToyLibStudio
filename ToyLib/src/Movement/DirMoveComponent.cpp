@@ -57,7 +57,7 @@ void DirMoveComponent::OnUpdate(float deltaTime)
 //------------------------------------------------------------------------------
 // ProcessInput
 //------------------------------------------------------------------------------
-// ・左スティック / DPad を前後左右速度に反映
+// ・左スティック を前後左右速度に反映
 // ・mIsMovable=false のときは入力禁止
 //------------------------------------------------------------------------------
 void DirMoveComponent::OnInput(const struct InputState& state)
@@ -80,28 +80,9 @@ void DirMoveComponent::ApplyInput(const InputState& state)
         return;
     }
 
-    // 左スティック入力（-1〜+1）
-    mForwardSpeed = mSpeed * state.Gamepad.LeftStick().y;
-    mRightSpeed   = mSpeed * state.Gamepad.LeftStick().x;
-
-
-    // DPad補正（キーボード的操作）
-    if (state.Down(Button::DPadLeft))
-    {
-        mRightSpeed = -mSpeed;
-    }
-    if (state.Down(Button::DPadRight))
-    {
-        mRightSpeed = mSpeed;
-    }
-    if (state.Down(Button::DPadUp))
-    {
-        mForwardSpeed = mSpeed;
-    }
-    if (state.Down(Button::DPadDown))
-    {
-        mForwardSpeed = -mSpeed;
-    }
+    const auto stick = state.LeftStick();
+    mForwardSpeed = mSpeed * stick.y;
+    mRightSpeed = mSpeed * stick.x;
 }
 
 //------------------------------------------------------------------------------

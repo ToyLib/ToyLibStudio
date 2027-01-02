@@ -862,7 +862,7 @@ int main(int argc, char** argv)
             const auto start = walker->GetPosition();
             for (int i = 0; i < 12; ++i)
             {
-                step(toy::InputState::FromPressed({toy::Button::DPadUp}));
+                step(toy::InputState::FromPressed({toy::Button::LeftStickUp}));
             }
             CHECK(walker->GetPosition().z < start.z - .5f);
         };
@@ -889,7 +889,7 @@ int main(int argc, char** argv)
         CHECK(plain && !plain->GetComponent<toy::MeshComponent>()->IsVisible());
         for (int i = 0; i < 45 && stream->Phases().Current() == "RiverMorning"; ++i)
         {
-            step(toy::InputState::FromPressed({toy::Button::DPadUp}));
+            step(toy::InputState::FromPressed({toy::Button::LeftStickUp}));
         }
         CHECK(stream->Phases().Current() == "RiverMorningDrift");
         step();
@@ -910,7 +910,7 @@ int main(int argc, char** argv)
         CHECK(stream->Phases().Current() == "RiverMorningPeach");
         for (int i = 0; i < 12; ++i)
         {
-            step(toy::InputState::FromPressed({toy::Button::DPadUp}));
+            step(toy::InputState::FromPressed({toy::Button::LeftStickUp}));
         }
         step();
         CHECK(stream->Hud().Text("InteractionHint")->IsVisible());
@@ -1301,7 +1301,7 @@ int main(int argc, char** argv)
         const auto start = walker->GetPosition();
         for (int frame = 0; frame < 12; ++frame)
         {
-            step(toy::InputState::FromPressed({toy::Button::DPadUp}));
+            step(toy::InputState::FromPressed({toy::Button::LeftStickUp}));
         }
         CHECK(walker->GetPosition().z < start.z - .5f);
         app.Shutdown();
@@ -2672,7 +2672,7 @@ int main(int argc, char** argv)
         const auto beach = hero->GetPosition();
         for (int i = 0; i < 12; ++i)
         {
-            step(toy::InputState::FromPressed({toy::Button::DPadUp}));
+            step(toy::InputState::FromPressed({toy::Button::LeftStickUp}));
         }
         CHECK(hero->GetPosition().z < beach.z - 1.f);
         CHECK(island->Phases().Current() == "Landed" && enemies().empty());
@@ -2681,7 +2681,7 @@ int main(int argc, char** argv)
         CHECK(island->Hud().Text("Objective")->GetText().find("青い光") != std::string::npos);
         for (int i = 0; i < 180 && island->Phases().Current() == "Landed"; ++i)
         {
-            step(toy::InputState::FromPressed({toy::Button::DPadUp}));
+            step(toy::InputState::FromPressed({toy::Button::LeftStickUp}));
         }
         CHECK(island->Phases().Current() == "IslandAmbush" && !island->AllowsPause());
         CHECK(enemies().empty());
@@ -2691,7 +2691,7 @@ int main(int argc, char** argv)
         }
         CHECK(island->AllowsPause() && island->PartyMembers().size() == 4);
         hero->SetInt("hp", 60);
-        step(toy::InputState::FromPressed({toy::Button::L2, toy::Button::DPadLeft}));
+        step(toy::InputState::FromPressed({toy::Button::LeftStickUp, toy::Button::L2, toy::Button::DPadLeft}));
         CHECK(hero->GetStatus()->hp > 60);
         repel(island, "IslandVanguard", 4);
         repel(island, "IslandFlank", 5);
@@ -3448,7 +3448,7 @@ int main(int argc, char** argv)
         for (int i = 0; i < 24; ++i)
         {
             const float time = hero->MotionPlayer()->GetNormalizedTime();
-            step(toy::InputState::FromPressed({toy::Button::DPadUp}));
+            step(toy::InputState::FromPressed({toy::Button::LeftStickUp}));
             if (footsteps->IsPlaying())
             {
                 // 走りは一周期約 0.67 秒。1 フレーム以内に接地点を通過したか。
@@ -4156,7 +4156,7 @@ int main(int argc, char** argv)
                     {
                         CHECK(app.Progress().GrandmotherFound() && scene->Phases().Current() == "GrandmotherFound");
                         scene->Hud().UpdateValues();
-                        CHECK(scene->Hud().Text("Objective")->GetText().find("L2＋←") != std::string::npos);
+                        CHECK(scene->Hud().Text("Objective")->GetText().find("L2＋十字←") != std::string::npos);
                         auto* player = scene->PartyMembers().front().Resolve();
                         const auto near = player->GetPosition();
                         player->SetPosition(Vector3(0, 0, 0));
@@ -4191,7 +4191,7 @@ int main(int argc, char** argv)
                     {
                         CHECK(scene->Phases().Current() == "GrandmotherHealed");
                         scene->Hud().UpdateValues();
-                        CHECK(scene->Hud().Text("Objective")->GetText().find("L2＋↑") != std::string::npos);
+                        CHECK(scene->Hud().Text("Objective")->GetText().find("L2＋十字↑") != std::string::npos);
                         step(toy::InputState::FromPressed({toy::Button::DPadUp}));
                         CHECK(!app.GetCameraManager()->HasTemporaryView());
                         usePower(toy::Button::DPadUp);

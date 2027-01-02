@@ -1672,7 +1672,7 @@ void CheckDodgePreview(toy::Application& app, bool lab)
         CHECK(test.Actions().History().back().reason == "dodged");
         body.ReleaseTarget();
         tick();
-        body.ApplyMovementInput(toy::InputState::FromPressed({toy::Button::DPadRight}));
+        body.ApplyMovementInput(toy::InputState::FromPressed({toy::Button::LeftStickRight}));
         CHECK(body.IsMoving());
     }
 }

@@ -41,7 +41,7 @@
 | `hitStop(seconds)`、`playSound(name, volume?)` | `Notify` 中の要求。秒数は非負、音量は 0〜1、既定 1。OniTaiji の `React` が反映 | ToyKit 要求形式、ゲームが許可・実行 |
 | `spawnProjectile(name, speed, damage)`、`playEffect(name)` | `Notify` 中の要求。速度は正、ダメージは非負整数。現在はそれぞれ `onFire` と `onHeal` でだけ消費 | ゲーム拡張。既存名は互換用 |
 
-ボタンは `A B X Y L1 L2 R1 R2 Start Select DPadUp DPadDown DPadLeft DPadRight Up Left Down Right`。
+ボタンは `A B X Y L1 L2 R1 R2 Start Select DPadUp DPadDown DPadLeft DPadRight LeftStickUp LeftStickDown LeftStickLeft LeftStickRight RightStickUp RightStickDown RightStickLeft RightStickRight L3 R3`。
 モーションは [MotionBindings](../../ToyKit/include/KitCharacter/Motion/MotionTable.h) の `idle battleIdle run jump lockOnMove attack hitReact death`。`playMotion("attack")` だけでは攻撃判定は出ない。
 
 ### 現行の 16 コールバック
