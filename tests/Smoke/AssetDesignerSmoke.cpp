@@ -1,5 +1,7 @@
 #include "../../Game/ProjectData.h"
 #include "AssetDesigner/Entry.h"
+#include "AssetDesigner/DocumentActions.h"
+#include <stdexcept>
 #include "AssetBrowser/Library.h"
 #include "GearUI/ImGuiSystem.h"
 #include "Launcher/AssetLaunch.h"
@@ -14,6 +16,21 @@
 int main(int argc, char** argv)
 {
     namespace fs = std::filesystem;
+    {
+        int changes{};
+        studio::assets::DocumentActions actions;
+        actions.Change(false, [&] { ++changes; });
+        CHECK(changes == 1);
+        actions.Try([]
+        {
+            throw std::runtime_error("save failed");
+        });
+        CHECK(actions.Failed() && actions.Status() == "save failed");
+        actions.Message();
+        CHECK(!actions.Failed() && actions.Status().empty());
+        actions.Change(true, [&] { ++changes; });
+        CHECK(changes == 1);
+    }
     if (argc > 1) toy::RenderBackendState::Get().Set(toy::ParseRenderBackend(argv[1]));
     const auto game = fs::absolute("Game/OniTaiji");
     const fs::path shot = "Definitions/Projectiles/FireBall.json";

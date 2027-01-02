@@ -1,3 +1,4 @@
+#include "AssetDesigner/DocumentActions.h"
 #include "KitWorld/Particle/ParticleRuntime.h"
 #include "KitWorld/Particle/ParticleJson.h"
 #include "GearUI/Theme.h"
@@ -43,9 +44,9 @@ struct Workspace final : studio::assets::Editor
     std::vector<std::string> textures;
     ParticleEffectDesc draft;
     ParticleEffectDesc baseline;
-    std::string saveId, status;
-    std::function<void()> pending;
-    bool failed{}, grid{true};
+    std::string saveId;
+    studio::assets::DocumentActions actions;
+    bool grid{true};
     Actor* actor{};
     ParticleComponent* preview{};
     PrimitiveComponent* floor{};
@@ -60,7 +61,7 @@ struct Workspace final : studio::assets::Editor
     void Start(const studio::assets::Key& key) override
     {
         Resume();
-        Try([&] {
+        actions.Try([&] {
             if (!key.logical.empty())
             {
                 auto file = project.Paths().JsonSource(toy::kit::DefinitionPaths::Particles, key.logical);
@@ -73,7 +74,7 @@ struct Workspace final : studio::assets::Editor
         });
         if (!key.logical.empty() && File() != key.logical)
         {
-            throw std::runtime_error(status);
+            throw std::runtime_error(actions.Status());
         }
     }
 
@@ -92,7 +93,7 @@ struct Workspace final : studio::assets::Editor
     void Commands() override
     {
         Changes(history, draft, [&](const auto& value) {
-            Try([&] { draft = value; Play(); });
+            actions.Try([&] { draft = value; Play(); });
         });
     }
 
@@ -133,12 +134,6 @@ struct Workspace final : studio::assets::Editor
         textures = paths.Files(toy::kit::DefinitionPaths::Textures, {".png", ".jpg", ".jpeg", ".bmp"});
     }
 
-    void Message(std::string message = {}, bool error = false)
-    {
-        status = std::move(message);
-        failed = error;
-    }
-
     void RemovePreview()
     {
         if (!preview)
@@ -166,11 +161,11 @@ struct Workspace final : studio::assets::Editor
         preview = next;
         if (!preview)
         {
-            Message(Tr("Select a readable texture in the texture directory."), true);
+            actions.Message(Tr("Select a readable texture in the texture directory."), true);
         }
         else
         {
-            Message();
+            actions.Message();
         }
     }
 
@@ -224,31 +219,7 @@ struct Workspace final : studio::assets::Editor
         baseline = draft;
         ChangedDocument();
         Refresh();
-        Message(Tr("Saved  •  Layout > + Particle > ") + id);
-    }
-
-    template<class F> void Try(F fn)
-    {
-        try
-        {
-            fn();
-        }
-        catch (const std::exception& e)
-        {
-            Message(e.what(), true);
-        }
-    }
-
-    void Change(std::function<void()> action)
-    {
-        if (Dirty())
-        {
-            pending = std::move(action);
-        }
-        else
-        {
-            Try(action);
-        }
+        actions.Message(Tr("Saved  •  Layout > + Particle > ") + id);
     }
 
     // パーティクル定義の読み込みと保存を扱い、プレビューに使う編集対象を切り替える。
@@ -257,18 +228,18 @@ struct Workspace final : studio::assets::Editor
         ImGui::TextUnformatted(opened.empty() ? Tr("New") : Utf8(opened.filename()).c_str());
         if (gear::editor::FileButton(Label("New"), gear::editor::Action::First))
         {
-            Change([this] { New(); });
+            actions.Change(Dirty(), [this] { New(); });
         }
         ImGui::BeginDisabled(draft.texture.empty());
         if (gear::editor::FileButton(Label("Save"), gear::editor::Action::NextSave))
         {
-            Try([&] { Save(draft.id, false); });
+            actions.Try([&] { Save(draft.id, false); });
         }
         ImGui::SetItemTooltip("%s", Tr("New objects are saved as <ID>.json in the configured folder.\nA backup is made before overwriting."));
         if (gear::editor::FileButton(Label("Save As...")))
         {
             saveId.clear();
-            Message();
+            actions.Message();
             ImGui::OpenPopup(Label("Save As"));
         }
         ImGui::EndDisabled();
@@ -276,13 +247,13 @@ struct Workspace final : studio::assets::Editor
         {
             ImGui::InputText(Label("New ID"), &saveId);
             ImGui::Text("%s/%s.json", Utf8(project.Paths().Directory(toy::kit::DefinitionPaths::Particles).lexically_relative(project.game)).c_str(), saveId.c_str());
-            if (failed)
+            if (actions.Failed())
             {
-                ImGui::TextWrapped("%s", status.c_str());
+                ImGui::TextWrapped("%s", actions.Status().c_str());
             }
             if (ImGui::Button(Label("Create")))
             {
-                Try([&] { Save(saveId, true); ImGui::CloseCurrentPopup(); });
+                actions.Try([&] { Save(saveId, true); ImGui::CloseCurrentPopup(); });
             }
             ImGui::SameLine();
             if (ImGui::Button(Label("Cancel")))
@@ -291,26 +262,7 @@ struct Workspace final : studio::assets::Editor
             }
             ImGui::EndPopup();
         }
-        if (pending && !ImGui::IsPopupOpen(Label("Unsaved changes")))
-        {
-            ImGui::OpenPopup(Label("Unsaved changes"));
-        }
-        if (ImGui::BeginPopupModal(Label("Unsaved changes"), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
-        {
-            ImGui::TextUnformatted(Tr("Discard unsaved edits?"));
-            if (ImGui::Button(Label("Discard")))
-            {
-                ImGui::CloseCurrentPopup();
-                Try(std::exchange(pending, {}));
-            }
-            ImGui::SameLine();
-            if (ImGui::Button(Label("Cancel")))
-            {
-                pending = {};
-                ImGui::CloseCurrentPopup();
-            }
-            ImGui::EndPopup();
-        }
+        actions.DrawConfirmation();
         ImGui::BeginDisabled(!opened.empty());
         ImGui::InputText("ID", &draft.id);
         ImGui::EndDisabled();
@@ -503,10 +455,10 @@ struct Workspace final : studio::assets::Editor
             ImGui::TextColored(toy::kit::gear::theme::Accent(), "%s", Tr("PARTICLE DESIGNER"));
             ImGui::SetNextItemWidth(-90);
             Files();
-            if (!status.empty())
+            if (!actions.Status().empty())
             {
-                ImGui::PushStyleColor(ImGuiCol_Text, failed ? toy::kit::gear::theme::Error() : toy::kit::gear::theme::Accent());
-                ImGui::TextWrapped("%s", status.c_str());
+                ImGui::PushStyleColor(ImGuiCol_Text, actions.Failed() ? toy::kit::gear::theme::Error() : toy::kit::gear::theme::Accent());
+                ImGui::TextWrapped("%s", actions.Status().c_str());
                 ImGui::PopStyleColor();
             }
             if (actor)
