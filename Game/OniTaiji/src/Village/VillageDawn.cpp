@@ -54,9 +54,17 @@ void VillageScene::RestoreDawn()
     toy::kit::FaceTowardPointXZ(*mPlayer, dawn ? granny->GetPosition() : exit->position);
     if (auto* camera = mPlayer->GetOrbitCamera())
     {
-        camera->InheritView(origin + (dawn ? Vector3(-5, 5, 7) : Vector3(0, 5, -8)), origin + Vector3(0, 1, 0));
+        const toy::CameraPose pose{origin + (dawn ? Vector3(-5, 5, 7) : Vector3(0, 5, -8)),
+                                   origin + Vector3(0, 1, 0)};
+        camera->InheritView(pose.eye, pose.target);
+        if (phase == "VillageDeparture")
+        {
+            // フェーズから直接開始した場合だけ、引き継ぐ操作視点を初期化する。
+            GetApp()->GetCameraManager()->SetManualView(pose.ToViewMatrix());
+        }
     }
-    mDefense.mGuardPosition = origin + Vector3(-2, 0, 0);
+    // 夜明けは初期カメラの右側に三獣を寄せ、お婆さんへの道を空ける。
+    mDefense.mGuardPosition = origin + (dawn ? Vector3(-1.7f, 0, -.4f) : Vector3(-2, 0, 0));
     JoinBattle();
     JoinDefenders();
     mRetryPhase.clear();
@@ -68,8 +76,8 @@ void VillageScene::RestoreDawn()
         RequestChange("Title");
         return;
     }
-    bird->SetPosition(origin + Vector3(0, 2, -2));
-    monkey->SetPosition(origin + Vector3(2, 0, 0));
+    bird->SetPosition(origin + (dawn ? Vector3(-1.2f, 2, -2.4f) : Vector3(0, 2, -2)));
+    monkey->SetPosition(origin + (dawn ? Vector3(-3.3f, 0, -1.1f) : Vector3(2, 0, 0)));
     if (returning)
     {
         auto* master = PlacedPrefab("ReturningMaster").Resolve();
@@ -171,13 +179,7 @@ void VillageScene::UpdateDeparture(float dt)
     {
         return;
     }
-    if (!mDeparture.mExit.Started())
-    {
-        const auto& shot = mDirection.cuts.at("Departure").shots.at(0);
-        toy::kit::cutscene::StageShot(mDeparture.mExit, shot, exit->position);
-        mDeparture.mExit.Wait(shot.duration);
-    }
-    mDeparture.mExit.Update(dt, *GetApp()->GetCameraManager(), mDeparture.mView);
+    SetCutsceneActive(true);
     const bool arrived = mPlayer->WalkToward(exit->position, 3.5f, dt);
     if (const auto hero = Players().find(mPlayer->DefinitionId()); hero != Players().end())
     {

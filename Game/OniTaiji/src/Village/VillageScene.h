@@ -230,7 +230,6 @@ private:
     {
         bool mReceived{};
         toy::kit::cutscene::Cutscene mDawn;
-        toy::kit::cutscene::Cutscene mExit;
         std::uint64_t mView{};
     };
     DepartureState mDeparture{};

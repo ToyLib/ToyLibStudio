@@ -1093,7 +1093,7 @@ int main(int argc, char** argv)
         start("Village", "VillageDawn", 40);
         CHECK(app.Items().Count("Kibidango") == 0);
         start("Village", "VillageDeparture", 20);
-        CHECK(app.GetCameraManager()->HasTemporaryView());
+        CHECK(!app.GetCameraManager()->HasTemporaryView());
         start("Coast", "BlackTide", 80);
         CHECK(app.GetCameraManager()->HasTemporaryView());
         start("Coast", "ShoreClear", 135);
@@ -2449,6 +2449,17 @@ int main(int argc, char** argv)
         CHECK(!dawn->PlacedPrefab("Grandfather").Resolve() && dawn->PlacedPrefab("Grandmother").Resolve());
         auto* hero = dynamic_cast<Character*>(dawn->PartyMembers().front().Resolve());
         CHECK(hero);
+        // 追従が始まっても三獣は画面右側で待ち、お婆さんへの動線を塞がない。
+        for (int frame = 0; frame < 20; ++frame)
+        {
+            step();
+            const auto right = app.GetRenderer()->GetInvViewMatrix().GetXAxis();
+            for (const auto* id : {"VillageGuard", "VillageHisui", "VillageSarukichi"})
+            {
+                const auto offset = dawn->PlacedPrefab(id).Resolve()->GetPosition() - hero->GetPosition();
+                CHECK(Vector3::Dot(offset, right) > .8f);
+            }
+        }
         auto move = [&](Vector3 pos)
         {
             hero->SetPosition(pos);
@@ -2474,15 +2485,21 @@ int main(int argc, char** argv)
         move(road);
         confirm();
         CHECK(dawn->Phases().Current() == "VillageCoastRoad" && hero->IsMovable());
+        auto departureView = app.GetRenderer()->GetInvViewMatrix();
         for (int i = 0; i < 80 && dawn->Phases().Current() == "VillageCoastRoad"; ++i)
         {
+            departureView = app.GetRenderer()->GetInvViewMatrix();
             hero->WalkToward(coastExit, 5.f, stepTime);
             step();
         }
         CHECK(hero->GetPosition().z >= coastExit.z - 3.5f);
         CHECK(dawn->Phases().Current() == "VillageDeparture" && !dawn->AllowsPause());
-        for (int i = 0; i < 25; ++i)
+        // 一行だけが歩き、操作時の視点は暗転まで変わらない。
+        for (int i = 0; i < 60; ++i)
         {
+            const auto view = app.GetRenderer()->GetInvViewMatrix();
+            CHECK((view.GetTranslation() - departureView.GetTranslation()).Length() < .001f);
+            CHECK(Vector3::Dot(view.GetZAxis(), departureView.GetZAxis()) > .99999f);
             step();
         }
         CHECK(hero->GetPosition().z > 15 && dawn->PartyMembers().size() == 4);

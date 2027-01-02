@@ -396,6 +396,8 @@ void VillageScene::Update(float dt)
     }
     if (Phases().Current() == "VillageCoastRoad" && InCoastExit())
     {
+        // 出口へ入った瞬間の視点を暗転まで保つ。
+        SetCutsceneActive(true);
         EmitSignal("OniTaiji.LeaveVillage");
         return;
     }
@@ -674,7 +676,6 @@ void VillageScene::UnloadScene()
     mRun.mRoute.Cancel(camera, mRun.mView);
     mRun.mExplore.Reset();
     mDeparture.mDawn.Cancel(camera, mDeparture.mView);
-    mDeparture.mExit.Reset();
     mReturnCut.Reset();
     mSupper.Reset();
     FieldScene::UnloadScene();

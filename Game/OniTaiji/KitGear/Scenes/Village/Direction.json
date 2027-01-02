@@ -104,13 +104,6 @@
       ],
       "cues": {}
     },
-    "Departure": {
-      "rules": {"shotCount": 1, "required": [], "order": [], "minTail": {}},
-      "shots": [
-        {"eye": [5, 5, 3], "target": [0, 1, -4], "blend": 0.6, "duration": 3.2}
-      ],
-      "cues": {}
-    },
     "Peach": {
       "captionLines": ["", "桃太郎「爺さま、婆さま！　ただいま！」", "桃太郎「見て。川上から、この桃が流れてきたんだ」", "桃太郎「ほら……中から、赤ん坊の声がするんだよ」"],
       "parallel": {"Walk": {"begin": "@0", "end": "WalkEnd", "target": "Player"}, "Show": {"begin": "WalkEnd", "end": "ShowEnd", "target": "Player"}},
