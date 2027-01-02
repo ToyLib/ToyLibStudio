@@ -18,6 +18,7 @@
 #include "Audio/SoundComponent.h"
 #include "Camera/CameraManager.h"
 #include "Environment/TimeOfDaySystem.h"
+#include "Environment/EnvironmentSystem.h"
 #include "Audio/AudioSystem.h"
 #include "Movement/AgentMoveComponent.h"
 #include "KitGameplay/MovementUtil.h"
@@ -1135,12 +1136,18 @@ int main(int argc, char** argv)
         CHECK(flow.CurrentScene()->Phases().Current() == "IslandGateOpen");
         CHECK(!app.GetCameraManager()->HasTemporaryView());
         start("IslandAltarRupture");
+        const auto* environment = app.GetEnvironmentSystem();
+        CHECK(environment->Settings().weather.type == toy::WeatherType::STORM);
+        CHECK(!environment->Settings().weather.overlay);
+        CHECK(environment->State().dome.lightning == .8f);
         advance(239);
         CHECK(flow.CurrentScene()->Phases().Current() == "IslandAltarCalamity");
         CHECK(app.GetCameraManager()->HasTemporaryView());
         start("IslandAltarCoreMark");
         advance(65);
         start("IslandAltarMercyChoice");
+        CHECK(environment->Settings().weather.type == toy::WeatherType::CLEAR);
+        CHECK(environment->State().dome.lightning == 0.f);
         advance(130);
         CHECK(flow.CurrentScene()->Phases().Current() == "IslandAltarMercyChoice");
         CHECK(app.GetCameraManager()->HasTemporaryView());

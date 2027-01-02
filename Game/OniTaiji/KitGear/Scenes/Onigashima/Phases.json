@@ -103,6 +103,7 @@
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present"}
     },
     "IslandAltarRupture": {
+      "weatherFadeSec": 5,
       "weather": "STORM",
       "transitions": [{"event": "OniTaiji.CalamityRisen", "next": "IslandAltarCalamity"}],
       "time": {"hour": 8, "minute": 0},
@@ -242,6 +243,7 @@
       ]
     },
     "IslandAltarMercyRaise": {
+      "weatherFadeSec": 10,
       "time": {"hour": 8, "minute": 0},
       "bgm": {"mode": "Stop"},
       "npcs": {"Grandfather": "Present", "AltarMaster": "Present", "RasetsumaruSpirit": "Present", "Magakage": "Present"},

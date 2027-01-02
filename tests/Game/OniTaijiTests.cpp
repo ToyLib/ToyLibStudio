@@ -1,6 +1,7 @@
 #include "KitWorld/Particle/ParticleJson.h"
 #include "KitGameplay/Projectile/ProjectileJson.h"
 #include "ToyLib.h"
+#include "KitScenario/Phase/PhaseJson.h"
 #include "KitCharacter/CharacterFactory.h"
 #include "KitCharacter/Behavior/StateGraphJson.h"
 #include "KitCharacter/Asset/CharacterAsset.h"
@@ -62,6 +63,12 @@ static void CheckKanabo(toy::AssetManager& assets)
 void RunOniTaijiTests()
 {
     const auto game = std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() / "Game/OniTaiji";
+    const auto island = toy::kit::ReadPhases((game / "KitGear/Scenes/Onigashima/Phases.json").string());
+    CHECK(toy::kit::ParsePhases(toy::kit::PhasesJson(island)) == island);
+    const auto& rupture = island.phases.at("IslandAltarRupture");
+    CHECK(rupture.weather == toy::WeatherType::STORM && rupture.weatherFadeSec == 5.f);
+    const auto& mercy = island.phases.at("IslandAltarMercyRaise");
+    CHECK(!mercy.weather && mercy.weatherFadeSec == 10.f);
     toy::AssetManager assets;
     game_entry::ProjectData::Mount(assets, game);
     CheckKanabo(assets);
