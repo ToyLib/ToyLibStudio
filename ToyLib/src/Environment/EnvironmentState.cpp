@@ -5,6 +5,35 @@
 
 namespace toy {
 namespace {
+WeatherDomeParams EvaluateDome(WeatherType weather, const EnvironmentState& state)
+{
+    const auto overcast = Vector3::Lerp(Vector3(.4f, .4f, .5f), state.skyColor, .3f);
+    switch (weather)
+    {
+    case WeatherType::SIMPLE:
+        return {.gradient = state.skyColor, .cloud = state.cloudColor,
+                .opacity = 0.f, .hazeHeight = .09f, .simpleStars = .45f};
+    case WeatherType::CLEAR:
+        return {.gradient = state.skyColor, .cloud = state.cloudColor,
+                .hazeHeight = .17f, .celestial = 1.f};
+    case WeatherType::CLOUDY:
+        return {.gradient = overcast * .4f, .cloud = Vector3(.6f, .6f, .6f), .skyOffset = .18f,
+                .thresholdLow = .20f, .thresholdHigh = .55f, .hazeHeight = .26f};
+    case WeatherType::RAIN:
+        return {.gradient = overcast * .35f, .cloud = Vector3(.5f, .5f, .5f),
+                .thresholdLow = .15f, .thresholdHigh = .45f, .coverage = .4f, .hazeHeight = .42f};
+    case WeatherType::STORM:
+        return {.cloud = Vector3(.7f, .7f, .7f), .skyOffset = .12f,
+                .thresholdLow = .15f, .thresholdHigh = .45f, .coverage = .4f,
+                .lightning = .8f, .hazeHeight = .57f};
+    case WeatherType::SNOW:
+        // 空色 .30 に雲色 .90 を 40% 混ぜ、雲の被覆率加算をまとめる。
+        return {.cloud = Vector3(.9f, .9f, .9f), .skyOffset = .54f,
+                .thresholdLow = .22f, .thresholdHigh = .50f, .coverage = .6f, .hazeHeight = .42f};
+    }
+    return {};
+}
+
 float SmoothStep(float edge0, float edge1, float x)
 {
     float t = std::clamp((x - edge0) / (edge1 - edge0), 0.0f, 1.0f);
@@ -400,6 +429,7 @@ EnvironmentState EvaluateEnvironment(const EnvironmentSettings& settings, const 
     //==============================================================
     state.skyColor   = GetSkyColor(timeOfDay, weather);
     state.cloudColor = GetCloudColor(timeOfDay, weather);
+    state.dome = EvaluateDome(weather, state);
 
     //==============================================================
     // 天気による全体減衰

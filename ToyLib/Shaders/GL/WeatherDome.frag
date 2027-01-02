@@ -61,14 +61,6 @@ uniform MaterialData uMaterial;
 // ・全天を覆うスカイドーム用フラグメントシェーダ
 // ・時間帯・天候・太陽方向から、空／雲／太陽／星／月／天の川を表現
 //
-//  uWeatherType :
-//      0 Simple  - 雲なし、太陽/月なし、夜は星のみ
-//      1 Clear   - 快晴（薄雲、太陽、月、星、天の川）
-//      2 Cloudy
-//      3 Rain
-//      4 Storm
-//      5 Snow
-//
 //  uTimeOfDay   : 0.0〜1.0（夜→昼→夜）
 //  uSunDir      : 太陽のワールド方向ベクトル
 //
@@ -81,14 +73,14 @@ in vec3 vWorldDir;
 // 共通 Uniform
 //-------------------------
 uniform float uTime;
-uniform int   uWeatherType;    // 0: Simple, 1: Clear, 2: Cloudy, 3: Rain, 4: Storm, 5: Snow
 uniform float uTimeOfDay;      // 0.0〜1.0（夜→昼→夜）
 uniform vec3  uSunDir;         // 太陽方向（ワールド空間）
 uniform vec3  uMoonDir;        // 月方向
 
-// C++ 側から渡される「素」の空色・雲色
-uniform vec3 uRawSkyColor;
-uniform vec3 uRawCloudColor;
+uniform vec4 uGradient;
+uniform vec4 uCloud;
+uniform vec4 uCoverage;
+uniform vec3 uVisibility;
 
 //======================================================================
 // ハッシュ / ノイズ（2D）
@@ -211,118 +203,31 @@ void main()
         (1.0 - smoothstep(0.75, 0.85, uTimeOfDay));
     float nightStrength = 1.0 - dayStrength;
 
-    //------------------------------------------------------------------
-    // ベース空色＋雲色
-    //  - SIMPLE/CLEAR は raw を素直に使う
-    //  - 他天候は少しグレー寄りにフェード
-    //------------------------------------------------------------------
-    float weatherFade =
-        (uWeatherType == 0 || uWeatherType == 1) ? 1.0 : 0.3;
-
-    vec3 rawSky   = uRawSkyColor;
-    vec3 rawCloud = uRawCloudColor;
-
-    vec3 baseSky    = mix(vec3(0.4, 0.4, 0.5), rawSky,   weatherFade);
-    vec3 cloudColor = mix(vec3(0.4, 0.4, 0.4), rawCloud, weatherFade);
-
-    // 天頂方向は明るめ、地平線側は少し暗め
-    vec3 skyColor = mix(baseSky * 0.6, baseSky, t);
-
-    float cloudAlpha = 0.0;
-
-    //==================================================================
-    // 雲ノイズ：天候タイプごとの密度・色補正
-    //==================================================================
-    {
-        vec3 p = dir * 7.0;
-        p.xz += vec2(uTime * 0.03, uTime * 0.01);
-
-        float density = fbm3(p);
-
-        if (uWeatherType == 0)         // SIMPLE
-        {
-            cloudAlpha = 0.0;
-        }
-        else if (uWeatherType == 1)    // CLEAR
-        {
-            cloudAlpha = smoothstep(0.38, 0.70, density);
-        }
-        else if (uWeatherType == 2)    // CLOUDY
-        {
-            cloudAlpha = smoothstep(0.20, 0.55, density);
-            cloudColor = vec3(0.6);
-            skyColor   = mix(skyColor, vec3(0.3), 0.6);
-        }
-        else if (uWeatherType == 3)    // RAIN
-        {
-            cloudAlpha = smoothstep(0.15, 0.45, density);
-            skyColor  *= 0.35;
-            cloudColor = vec3(0.5);
-        }
-        else if (uWeatherType == 4)    // STORM
-        {
-            cloudAlpha = smoothstep(0.15, 0.45, density);
-            skyColor   = vec3(0.12);
-            cloudColor = vec3(0.7);
-        }
-        else if (uWeatherType == 5)    // SNOW
-        {
-            cloudAlpha = smoothstep(0.22, 0.50, density);
-            skyColor   = vec3(0.30);
-            cloudColor = vec3(0.9);
-        }
-
-        // 雨・嵐・雪では雲の占有率をさらに増やす
-        if (uWeatherType >= 3)
-        {
-            cloudAlpha = min(cloudAlpha + 0.4, 1.0);
-        }
-    }
-
-    //------------------------------------------------------------------
-    // 雷（STORM 専用）
-    //------------------------------------------------------------------
-    if (uWeatherType == 4)
-    {
-        float flash = step(0.98, fract(sin(uTime * 12.0) * 43758.5453));
-        skyColor += vec3(1.0) * flash * 0.8;
-    }
-
-    //------------------------------------------------------------------
-    // 雪天（SNOW）：空色・雲のブレンド強化
-    //------------------------------------------------------------------
-    if (uWeatherType == 5)
-    {
-        skyColor   = mix(skyColor, cloudColor, 0.4);
-        cloudAlpha = min(cloudAlpha + 0.2, 1.0);
-    }
-
-    //------------------------------------------------------------------
-    // 雲と空の最終ベース合成
-    //------------------------------------------------------------------
+    vec3 p = dir * 7.0;
+    p.xz += vec2(uTime * 0.03, uTime * 0.01);
+    float density = fbm3(p);
+    float cloudAlpha = min(smoothstep(uCoverage.x, uCoverage.y, density) + uCoverage.z, 1.0) * uCoverage.w;
+    float flash = step(0.98, fract(sin(uTime * 12.0) * 43758.5453));
+    vec3 skyColor = uGradient.xyz * mix(0.6, 1.0, t) + vec3(uGradient.w + flash * uCloud.w);
+    vec3 finalColor = mix(skyColor, uCloud.xyz, cloudAlpha * 0.8);
     vec3 celestialLight = vec3(0.0);
-    vec3 finalColor = mix(skyColor, cloudColor, cloudAlpha * 0.8);
 
-    //==================================================================
-    // 夜空の星
-    //  - SIMPLE と CLEAR のみ
-    //  - SIMPLE は少し控えめ
-    //==================================================================
-    if (nightStrength > 0.01 && (uWeatherType == 0 || uWeatherType == 1))
+    // 星の配置を固定し、二つの分布の輝度だけを変える。
+    float celestial = uVisibility.y;
+    if (nightStrength > 0.01)
     {
-        float up     = clamp(dir.y, 0.0, 1.0);
-        float upFade = smoothstep(0.0, 0.4, up);
-
-        float density = uWeatherType == 0 ? 0.55 : 0.38;
-        float brightness = uWeatherType == 0 ? 0.45 : 1.0;
-        finalColor += starField(dir, density) * brightness * nightStrength * upFade * (1.0 - cloudAlpha);
+        float strength = nightStrength * smoothstep(0.0, 0.4, t) * (1.0 - cloudAlpha);
+        if (uVisibility.z > 0.0)
+        {
+            finalColor += starField(dir, 0.55) * uVisibility.z * strength;
+        }
+        if (celestial > 0.0)
+        {
+            finalColor += starField(dir, 0.38) * celestial * strength;
+        }
     }
 
-    //==================================================================
-    // 月 (Moon)
-    //  - CLEAR のみ
-    //==================================================================
-    if (nightStrength > 0.01 && uWeatherType == 1)
+    if (nightStrength > 0.01 && celestial > 0.0)
     {
         vec3 moonDir = normalize(uMoonDir);
 
@@ -348,16 +253,16 @@ void main()
     // 天の川 (Milky Way)
     //  - CLEAR のみ
     //==================================================================
-    if (nightStrength > 0.01 && uWeatherType == 1)
+    if (nightStrength > 0.01 && celestial > 0.0)
     {
-        finalColor += galaxy(dir, uTime * 0.02) * nightStrength * (1.0 - cloudAlpha) * 0.7;
+        finalColor += galaxy(dir, uTime * 0.02) * celestial * nightStrength * (1.0 - cloudAlpha) * 0.7;
     }
 
     //==================================================================
     // 太陽ハイライト（サンディスク＆グロー）
     //  - CLEAR のみ
     //==================================================================
-    if (uWeatherType == 1)
+    if (celestial > 0.0)
     {
         float hour = uTimeOfDay * 24.0;
 
@@ -405,10 +310,8 @@ void main()
     // 最終出力
     //------------------------------------------------------------------
     // 水平線で遠景の霧色に合わせ、視程が短いほど霞を高くする。
-    // SIMPLE, CLEAR, CLOUDY, RAIN, STORM, SNOW の順に仰角の正弦を指定。
-    const float heights[6] = float[6](0.09, 0.17, 0.26, 0.42, 0.57, 0.42);
     float fogFar = uScene.fogParams.y;
-    float height = heights[clamp(uWeatherType, 0, 5)]
+    float height = uVisibility.x
                  * mix(1.3, 1.0, smoothstep(100.0, 400.0, fogFar));
     float haze = 1.0 - smoothstep(0.0, height, t);
     if (fogFar <= uScene.fogParams.x || fogFar >= 1.0e9)
@@ -416,6 +319,6 @@ void main()
 
     finalColor = mix(finalColor, uScene.fogColor.rgb, haze);
     // 太陽と月は霞越しにも光を少し残す。
-    finalColor += celestialLight * (1.0 - 0.8 * haze);
+    finalColor += celestialLight * celestial * (1.0 - 0.8 * haze);
     FragColor = vec4(finalColor, 1.0);
 }

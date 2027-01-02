@@ -450,13 +450,15 @@ void GLRenderer::DrawItem_SkyDome(const RenderItem& it)
     sh->SetFloatUniform("uSpaceAngle", sky.spaceAngle);
     sh->SetVectorUniform("uSpaceParams", sky.spaceParams);
     sh->SetFloatUniform("uTime",        sky.skyTime);
-    sh->SetIntUniform  ("uWeatherType", sky.skyWeatherType);
     sh->SetFloatUniform("uTimeOfDay",   sky.skyTimeOfDay);
 
     sh->SetVectorUniform("uSunDir",        sky.skySunDir);
     sh->SetVectorUniform("uMoonDir",       sky.skyMoonDir);
-    sh->SetVectorUniform("uRawSkyColor",   sky.skyRawSkyColor);
-    sh->SetVectorUniform("uRawCloudColor", sky.skyRawCloudColor);
+    const auto& dome = sky.dome;
+    sh->SetVector4Uniform("uGradient", dome.gradient.x, dome.gradient.y, dome.gradient.z, dome.skyOffset);
+    sh->SetVector4Uniform("uCloud", dome.cloud.x, dome.cloud.y, dome.cloud.z, dome.lightning);
+    sh->SetVector4Uniform("uCoverage", dome.thresholdLow, dome.thresholdHigh, dome.coverage, dome.opacity);
+    sh->SetVectorUniform("uVisibility", Vector3(dome.hazeHeight, dome.celestial, dome.simpleStars));
 
     it.geometry.ptr->SetActive();
     glDrawElements(GL_TRIANGLES, it.indexCount, GL_UNSIGNED_INT, nullptr);

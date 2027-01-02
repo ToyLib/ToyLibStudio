@@ -224,7 +224,8 @@ std::string Buffer(const Binding& b, std::string_view file)
         {
             using T = VKSkyUBO;
             return Compare<T>(b.block, {MATRIX(world,false), FIELD(timeParams), FIELD(sunDir),
-                FIELD(moonDir), FIELD(rawSkyColor), FIELD(rawCloudColor), FIELD(spaceParams)});
+                FIELD(moonDir), FIELD(gradient), FIELD(cloud), FIELD(coverage),
+                FIELD(visibility), FIELD(spaceParams)});
         }
         if (b.set == 1 && file.starts_with("WeatherScreen."))
         {

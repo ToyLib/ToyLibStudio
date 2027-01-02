@@ -31,16 +31,6 @@ layout(std140, set = 0, binding = 0) uniform SceneUBO
     vec4 shadowParams;
 } uScene;
 
-layout(std140, set = 1, binding = 0) uniform SkyUBO
-{
-    vec4 time;
-    vec4 weather;
-    vec4 sunDir;
-    vec4 moonDir;
-    vec4 rawSkyColor;
-    vec4 rawCloudColor;
-} uSky;
-
 layout(push_constant) uniform SkyPC
 {
     mat4 world;

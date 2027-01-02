@@ -1,4 +1,5 @@
 #pragma once
+#include "Environment/WeatherDomeParams.h"
 #include "Environment/TimeOfDaySystem.h"
 #include "Environment/WeatherTypes.h"
 #include "Render/LightingManager.h"
@@ -48,6 +49,7 @@ struct EnvironmentSettings
 
 struct EnvironmentState
 {
+    WeatherDomeParams dome{};
     float timeOfDay{};
     // 光が進む方向を格納する。観測者から天体を見上げる方向は符号を反転して求める。
     Vector3 sunDirection, moonDirection, skyColor, cloudColor;

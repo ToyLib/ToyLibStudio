@@ -51,13 +51,14 @@ layout(std140, set = 1, binding = 0) uniform SkyDomeParamsUBO
     vec4 timeParams;
     // x = uTime
     // y = uTimeOfDay
-    // z = uWeatherType
     // w = space mode
 
     vec4 sunDir;
     vec4 moonDir;
-    vec4 rawSkyColor;
-    vec4 rawCloudColor;
+    vec4 gradient;
+    vec4 cloud;
+    vec4 coverage;
+    vec4 visibility;
     vec4 spaceParams;
 } uSky;
 
@@ -66,11 +67,12 @@ layout(std140, set = 1, binding = 0) uniform SkyDomeParamsUBO
 //--------------------------------------------------------------
 #define uTime          (uSky.timeParams.x)
 #define uTimeOfDay     (uSky.timeParams.y)
-#define uWeatherType   (int(uSky.timeParams.z + 0.5))
 #define uSunDir        (uSky.sunDir.xyz)
 #define uMoonDir       (uSky.moonDir.xyz)
-#define uRawSkyColor   (uSky.rawSkyColor.xyz)
-#define uRawCloudColor (uSky.rawCloudColor.xyz)
+#define uGradient uSky.gradient
+#define uCloud uSky.cloud
+#define uCoverage uSky.coverage
+#define uVisibility uSky.visibility.xyz
 
 //======================================================================
 // ハッシュ / ノイズ（2D）
@@ -187,93 +189,31 @@ void main()
         (1.0 - smoothstep(0.75, 0.85, uTimeOfDay));
     float nightStrength = 1.0 - dayStrength;
 
-    // SIMPLE/CLEAR は raw を素直に使う
-    float weatherFade =
-        (uWeatherType == 0 || uWeatherType == 1) ? 1.0 : 0.3;
-
-    vec3 rawSky   = uRawSkyColor;
-    vec3 rawCloud = uRawCloudColor;
-
-    vec3 baseSky    = mix(vec3(0.4, 0.4, 0.5), rawSky,   weatherFade);
-    vec3 cloudColor = mix(vec3(0.4, 0.4, 0.4), rawCloud, weatherFade);
-
-    vec3 skyColor = mix(baseSky * 0.6, baseSky, t);
-
-    float cloudAlpha = 0.0;
-
-    {
-        vec3 p = dir * 7.0;
-        p.xz += vec2(uTime * 0.03, uTime * 0.01);
-
-        float density = fbm3(p);
-
-        if (uWeatherType == 0)         // SIMPLE
-        {
-            cloudAlpha = 0.0;
-        }
-        else if (uWeatherType == 1)    // CLEAR
-        {
-            cloudAlpha = smoothstep(0.38, 0.70, density);
-        }
-        else if (uWeatherType == 2)    // CLOUDY
-        {
-            cloudAlpha = smoothstep(0.20, 0.55, density);
-            cloudColor = vec3(0.6);
-            skyColor   = mix(skyColor, vec3(0.3), 0.6);
-        }
-        else if (uWeatherType == 3)    // RAIN
-        {
-            cloudAlpha = smoothstep(0.15, 0.45, density);
-            skyColor  *= 0.35;
-            cloudColor = vec3(0.5);
-        }
-        else if (uWeatherType == 4)    // STORM
-        {
-            cloudAlpha = smoothstep(0.15, 0.45, density);
-            skyColor   = vec3(0.12);
-            cloudColor = vec3(0.7);
-        }
-        else if (uWeatherType == 5)    // SNOW
-        {
-            cloudAlpha = smoothstep(0.22, 0.50, density);
-            skyColor   = vec3(0.30);
-            cloudColor = vec3(0.9);
-        }
-
-        if (uWeatherType >= 3)
-        {
-            cloudAlpha = min(cloudAlpha + 0.4, 1.0);
-        }
-    }
-
-    if (uWeatherType == 4) // STORM
-    {
-        float flash = step(0.98, fract(sin(uTime * 12.0) * 43758.5453));
-        skyColor += vec3(1.0) * flash * 0.8;
-    }
-
-    if (uWeatherType == 5) // SNOW
-    {
-        skyColor   = mix(skyColor, cloudColor, 0.4);
-        cloudAlpha = min(cloudAlpha + 0.2, 1.0);
-    }
-
+    vec3 p = dir * 7.0;
+    p.xz += vec2(uTime * 0.03, uTime * 0.01);
+    float density = fbm3(p);
+    float cloudAlpha = min(smoothstep(uCoverage.x, uCoverage.y, density) + uCoverage.z, 1.0) * uCoverage.w;
+    float flash = step(0.98, fract(sin(uTime * 12.0) * 43758.5453));
+    vec3 skyColor = uGradient.xyz * mix(0.6, 1.0, t) + vec3(uGradient.w + flash * uCloud.w);
+    vec3 finalColor = mix(skyColor, uCloud.xyz, cloudAlpha * 0.8);
     vec3 celestialLight = vec3(0.0);
-    vec3 finalColor = mix(skyColor, cloudColor, cloudAlpha * 0.8);
 
-    // 星: SIMPLE と CLEAR
-    if (nightStrength > 0.01 && (uWeatherType == 0 || uWeatherType == 1))
+    // 星の配置を固定し、二つの分布の輝度だけを変える。
+    float celestial = uVisibility.y;
+    if (nightStrength > 0.01)
     {
-        float up     = clamp(dir.y, 0.0, 1.0);
-        float upFade = smoothstep(0.0, 0.4, up);
-
-        float density = uWeatherType == 0 ? 0.55 : 0.38;
-        float brightness = uWeatherType == 0 ? 0.45 : 1.0;
-        finalColor += starField(dir, density) * brightness * nightStrength * upFade * (1.0 - cloudAlpha);
+        float strength = nightStrength * smoothstep(0.0, 0.4, t) * (1.0 - cloudAlpha);
+        if (uVisibility.z > 0.0)
+        {
+            finalColor += starField(dir, 0.55) * uVisibility.z * strength;
+        }
+        if (celestial > 0.0)
+        {
+            finalColor += starField(dir, 0.38) * celestial * strength;
+        }
     }
 
-    // 月: CLEAR のみ
-    if (nightStrength > 0.01 && uWeatherType == 1)
+    if (nightStrength > 0.01 && celestial > 0.0)
     {
         vec3 moonDirN = normalize(uMoonDir);
 
@@ -296,13 +236,13 @@ void main()
     }
 
     // 天の川: CLEAR のみ
-    if (nightStrength > 0.01 && uWeatherType == 1)
+    if (nightStrength > 0.01 && celestial > 0.0)
     {
-        finalColor += galaxy(dir, uTime * 0.02) * nightStrength * (1.0 - cloudAlpha) * 0.7;
+        finalColor += galaxy(dir, uTime * 0.02) * celestial * nightStrength * (1.0 - cloudAlpha) * 0.7;
     }
 
     // 太陽: CLEAR のみ
-    if (uWeatherType == 1)
+    if (celestial > 0.0)
     {
         float hour = uTimeOfDay * 24.0;
 
@@ -347,10 +287,8 @@ void main()
     }
 
     // 水平線で遠景の霧色に合わせ、視程が短いほど霞を高くする。
-    // SIMPLE, CLEAR, CLOUDY, RAIN, STORM, SNOW の順に仰角の正弦を指定。
-    const float heights[6] = float[6](0.09, 0.17, 0.26, 0.42, 0.57, 0.42);
     float fogFar = uScene.fogParams.y;
-    float height = heights[clamp(uWeatherType, 0, 5)]
+    float height = uVisibility.x
                  * mix(1.3, 1.0, smoothstep(100.0, 400.0, fogFar));
     float haze = 1.0 - smoothstep(0.0, height, t);
     if (fogFar <= uScene.fogParams.x || fogFar >= 1.0e9)
@@ -358,6 +296,6 @@ void main()
 
     finalColor = mix(finalColor, uScene.fogColor.rgb, haze);
     // 太陽と月は霞越しにも光を少し残す。
-    finalColor += celestialLight * (1.0 - 0.8 * haze);
+    finalColor += celestialLight * celestial * (1.0 - 0.8 * haze);
     FragColor = vec4(finalColor, 1.0);
 }

@@ -60,8 +60,10 @@ struct VKSkyUBO
     float timeParams[4];
     float sunDir[4];
     float moonDir[4];
-    float rawSkyColor[4];
-    float rawCloudColor[4];
+    float gradient[4];
+    float cloud[4];
+    float coverage[4];
+    float visibility[4];
     float spaceParams[4];
 };
 

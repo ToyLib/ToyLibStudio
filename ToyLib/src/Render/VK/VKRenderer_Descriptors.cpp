@@ -458,12 +458,10 @@ void VKRenderer::UpdateSkyUBO(const SkyDomePayload& sky, const Matrix4& world)
     // time params
     //   x = uTime
     //   y = uTimeOfDay
-    //   z = uWeatherType
-    //   w = reserved
+    //   w = space
     // ---------------------------------------------------------
     ubo.timeParams[0] = sky.skyTime;
     ubo.timeParams[1] = sky.skyTimeOfDay;
-    ubo.timeParams[2] = static_cast<float>(sky.skyWeatherType);
     ubo.timeParams[3] = sky.space ? 1.f : 0.f;
     ubo.spaceParams[0] = sky.spaceParams.x;
     ubo.spaceParams[1] = sky.spaceParams.y;
@@ -488,20 +486,23 @@ void VKRenderer::UpdateSkyUBO(const SkyDomePayload& sky, const Matrix4& world)
     ubo.moonDir[3] = 0.0f;
 
     // ---------------------------------------------------------
-    // raw sky color
-    // ---------------------------------------------------------
-    ubo.rawSkyColor[0] = sky.skyRawSkyColor.x;
-    ubo.rawSkyColor[1] = sky.skyRawSkyColor.y;
-    ubo.rawSkyColor[2] = sky.skyRawSkyColor.z;
-    ubo.rawSkyColor[3] = 0.0f;
-
-    // ---------------------------------------------------------
-    // raw cloud color
-    // ---------------------------------------------------------
-    ubo.rawCloudColor[0] = sky.skyRawCloudColor.x;
-    ubo.rawCloudColor[1] = sky.skyRawCloudColor.y;
-    ubo.rawCloudColor[2] = sky.skyRawCloudColor.z;
-    ubo.rawCloudColor[3] = 0.0f;
+    // 空の勾配・雲・天体
+    const auto& dome = sky.dome;
+    ubo.gradient[0] = dome.gradient.x;
+    ubo.gradient[1] = dome.gradient.y;
+    ubo.gradient[2] = dome.gradient.z;
+    ubo.gradient[3] = dome.skyOffset;
+    ubo.cloud[0] = dome.cloud.x;
+    ubo.cloud[1] = dome.cloud.y;
+    ubo.cloud[2] = dome.cloud.z;
+    ubo.cloud[3] = dome.lightning;
+    ubo.coverage[0] = dome.thresholdLow;
+    ubo.coverage[1] = dome.thresholdHigh;
+    ubo.coverage[2] = dome.coverage;
+    ubo.coverage[3] = dome.opacity;
+    ubo.visibility[0] = dome.hazeHeight;
+    ubo.visibility[1] = dome.celestial;
+    ubo.visibility[2] = dome.simpleStars;
 
     mSkyUniform.Upload(mContext.Device(), mFrame.Index(), &ubo, sizeof(ubo));
 }

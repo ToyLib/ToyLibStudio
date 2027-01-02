@@ -1,5 +1,6 @@
 // 描画の種類ごとに RenderQueue が保持するデータ。RenderItem の種類に対応する配列を参照する。
 #pragma once
+#include "Environment/WeatherDomeParams.h"
 
 #include "Utils/MathUtil.h"
 #include <cstddef>
@@ -104,15 +105,13 @@ struct SkyDomePayload
 {
     float skyTime{};
     float skyTimeOfDay{};
-    int   skyWeatherType{};
+    WeatherDomeParams dome{};
     bool space{};
     float spaceAngle{};
     Vector3 spaceParams{}; // density, brightness, nebula
 
     Vector3 skySunDir{Vector3::UnitY};
     Vector3 skyMoonDir{Vector3::NegUnitY};
-    Vector3 skyRawSkyColor{};
-    Vector3 skyRawCloudColor{};
 };
 
 //==============================
