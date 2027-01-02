@@ -50,7 +50,8 @@ void HudBindings::BindMessageBox(std::string id, MessageBoxActor* box)
         },
         [resolve] {
             auto* current = resolve();
-            return current && current->IsOpen() && current->IsEnabled();
+            // ShowAuto は UI スタックに積まない。通常会話の閉じ始めは従来どおり子画像を隠す。
+            return current && current->IsEnabled() && current->GetScreenState() != UIScreenState::Closing;
         });
 }
 

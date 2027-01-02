@@ -362,7 +362,14 @@ int main(int argc, char** argv)
     CHECK(restored.AllPurified() && restored.Inspected("BlackPetals") && restored.ShadowOniDefeated());
     auto& flow = app.GetGameFlow();
     auto* actors = app.GetActorManager();
-    const auto fieldMessage = [actors](IScene* scene)
+    const auto messageFrameVisible = [](IScene* scene)
+    {
+        const auto& images = scene->Hud().Images();
+        const auto frame = std::ranges::find(images, "MboxPics", &HudImage::id);
+        CHECK(frame != images.end());
+        return frame->visible;
+    };
+    const auto fieldMessage = [actors, messageFrameVisible](IScene* scene)
     {
         CHECK(scene->Hud().Text("Objective")->GetText().find("「") == std::string::npos);
         std::string text;
@@ -380,6 +387,7 @@ int main(int argc, char** argv)
                 std::erase(text, '\n');
             }
         }
+        CHECK(messageFrameVisible(scene) == !text.empty());
         return text;
     };
     auto* ui = app.GetUIStack();
@@ -2732,6 +2740,7 @@ int main(int argc, char** argv)
         step();
         auto* captiveBox = dynamic_cast<toy::MessageBoxActor*>(ui->GetTop());
         CHECK(captiveBox && captiveBox->IsOpen() && ui->IsGamePaused());
+        CHECK(messageFrameVisible(island));
         CHECK(captiveBox->ShowAuto("割り込み") == 0);
         CHECK(captiveBox->ShowAuto("") == 0 && captiveBox->IsEnabled());
         CHECK(island->Phases().Current() == "IslandAltarCaptive" && !island->AllowsPause());
