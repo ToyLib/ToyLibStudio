@@ -49,7 +49,7 @@ auto* dialogue = Dialogue();
 const bool started = dialogue && dialogue->Play("MasterTalk", {"Momotaro", mHero}, {"Master", mMaster});
 ```
 
-- 演者 ID はシナリオの `lookAt.actor` と合わせます。第5引数に [DialogueShotDesc](09-kit-cutscene.md) を渡すと構図や移動秒数を調整できます。
+- 演者 ID はシナリオの `lookAt.actor` と合わせます。台本に `staging` があればその基本構図を使います。指定がない台本では第5引数の [DialogueShotDesc](09-kit-cutscene.md) を使います。
 - `Supports(id)` は台本が登録されていて必要な選択肢を表示できるかを確認します。演者やカメラの状態は再生開始時に照合します。
 - `Play` は再生中、対象やシナリオの欠落、選択肢リストの不足、カメラを取得できない場合に false を返します。開始に失敗した場合の遷移先はゲーム側で決めます。
 - カメラ復帰中も `IsPlaying()` は true です。復帰後に一度だけ終了イベントが届きます。会話中はゲームが一時停止し、B での終了は無効です。
@@ -143,3 +143,11 @@ OniTaiji では会話用の注視点に `Camera` という名前を推奨しま�
 ID はキャラクターごとに一意にします。座標は Actor の原点を基準にし、メッシュの縮尺を適用した後の単位で指定します。たとえばモデル倍率 0.1 の桃太郎にも高さ 2.3 を直接設定できます。配置時の Actor の倍率・回転・移動は反映されます。ボーンの動きには追従しません。
 
 `FindMarkerWorldPosition("Camera")` はワールド座標を返します。該当する地点がない場合は `std::nullopt` を返します。
+
+## 二人の会話演出
+
+`ScenarioDocument::staging` は台本単位の任意の `ScenarioStaging` です。`Build()` が検証し、`ScenarioDesc::staging` に渡します。編集と保存には `ScenarioFile` を使います。
+
+- `staging` がある台本では `shot` が必須です。`DialogueController::Play` が自動で適用します。セリフの `camera` があればその行で切り替えます。`PlaySolo` は先頭行のカメラを使います。
+- `firstXZ`、`secondXZ`、`secondScale`、`light`、`sound`、`particles`、`message`、`returnView`、`motion`、`glow` は個別に省略できます。指定したグループ内の項目はすべて必須です。シーン側が必要なグループを確認し、配置、動作、音、表示と復元を担当します。
+- 基本構図の例は [HisuiArrives](../../../Game/OniTaiji/KitGear/Scenarios/HisuiArrives.json)、配置と照明は [SnowGuardian](../../../Game/OniTaiji/KitGear/Scenarios/SnowGuardian.json)、発光は [PeachResonance](../../../Game/OniTaiji/KitGear/Scenarios/PeachResonance.json)、動作と復帰視点は [GrandmotherAwakens](../../../Game/OniTaiji/KitGear/Scenarios/GrandmotherAwakens.json) を参照してください。

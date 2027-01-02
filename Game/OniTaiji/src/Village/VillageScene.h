@@ -256,7 +256,7 @@ private:
     Vector3 PackCenter() const;
     void LimitToApproach(toy::kit::Prefab& actor);
     bool NearGrandmother();
-    void FrameGrandmother();
+    void FrameGrandmother(const toy::kit::StageView& view);
     void BeginRecovery();
     void UpdateRecovery(float dt);
     std::optional<std::size_t> NearbyClue();

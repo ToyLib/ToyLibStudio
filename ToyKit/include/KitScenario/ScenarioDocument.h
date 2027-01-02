@@ -16,6 +16,7 @@ struct ScenarioDocument
 {
     std::string eventID, start;
     std::vector<ScenarioNode> nodes;
+    std::optional<ScenarioStaging> staging;
     bool operator==(const ScenarioDocument&) const = default;
     ScenarioDesc Build() const;
     int Find(const std::string& id) const;

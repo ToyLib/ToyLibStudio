@@ -45,6 +45,7 @@ bool VillageScene::UseSealPower(toy::Button button)
 
 void VillageScene::OnSealPurified()
 {
+    PlayParticle("PeachPurify", PlacedActor("ShadowSeal").Resolve()->GetPosition());
     if (auto* mist = mMist.mActor.Resolve())
     {
         if (auto* effect = mist->GetComponent<toy::ParticleComponent>())

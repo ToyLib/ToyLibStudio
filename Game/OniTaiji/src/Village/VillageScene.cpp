@@ -142,8 +142,7 @@ void VillageScene::DefineWorld()
             const bool morning = scenario == "UntilNextTime";
             const char* partner = morning ? kDog : "ReturningMaster";
             if (!Dialogue() || !Dialogue()->Play(scenario, {partner, PlacedPrefab(partner)},
-                {"Momotaro", mPlayer->GetTargetHandle()}, {},
-                {.sideDistance = 6.3f, .towardFirst = 0.f, .eyeHeight = 1.65f, .targetHeight = 1.6f}))
+                {"Momotaro", mPlayer->GetTargetHandle()}))
             {
                 toy::LogError("Village: cannot play %s", scenario.c_str());
                 RequestChange("Title");
@@ -173,8 +172,7 @@ void VillageScene::DefineWorld()
             const bool welcome = scenario == "VillageWelcome";
             const auto first = welcome ? mPlayer->GetTargetHandle() : PlacedPrefab("ReturningMaster");
             if (!Dialogue() || !Dialogue()->Play(scenario, {welcome ? "Momotaro" : "ReturningMaster", first},
-                {"Grandmother", PlacedPrefab("Grandmother")}, {},
-                {.sideDistance = 7.f, .towardFirst = 0.f, .eyeHeight = 3.f, .targetHeight = 1.6f}))
+                {"Grandmother", PlacedPrefab("Grandmother")}))
             {
                 toy::LogError("Village: cannot play %s", scenario.c_str());
                 RequestChange("Title");
@@ -255,7 +253,7 @@ void VillageScene::PlayArrivalDialogue(const std::string& cut, const std::string
         release(cut == "Hisui" ? mSecondWave.mView : mThirdWave.mView);
         const auto* guest = cut == "Hisui" ? "FlyingHisui" : "RunningSarukichi";
         if (!mPlayer || !Dialogue() || !Dialogue()->Play(scenario, {"Momotaro", mPlayer->GetTargetHandle()},
-            {guest, PlacedPrefab(guest)}, {}, {.sideDistance = 6.f, .eyeHeight = 2.8f}))
+            {guest, PlacedPrefab(guest)}))
         {
             toy::LogError("Village: cannot play %s", scenario.c_str());
             RequestChange("Title");
@@ -508,7 +506,11 @@ void VillageScene::Update(float dt)
             dog->SetPosition(center + Vector3(2.f, 0, 2.f));
         }
         // 木札を使ったときの視点に戻さず、暗転明けから参道側で三人を捉える。
-        FrameGrandmother();
+        const auto* stage = FindStaging("FindGrandmother");
+        if (stage && stage->returnView)
+        {
+            FrameGrandmother(*stage->returnView);
+        }
         return;
     }
     if (Phases().Current() == "BlackTablet" || (Phases().Current() == "GrandmotherHealed" && mTablet.mView))

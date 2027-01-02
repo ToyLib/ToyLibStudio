@@ -58,11 +58,99 @@ struct ScenarioLine
     std::string Message() const;
 };
 
+// 二人の中点を基準にした会話用の構図。距離と高さはワールド単位。
+struct DialogueShotDesc
+{
+    bool operator==(const DialogueShotDesc&) const = default;
+    float sideDistance{4.5f};
+    float towardFirst{2.2f};
+    float eyeHeight{2.1f};
+    float targetHeight{1.25f};
+    float duration{.6f}; // 寄りと復帰の秒数。振り向きは寄りの前半で完了する。
+};
+
+struct StageLight
+{
+    bool operator==(const StageLight&) const = default;
+    std::array<float, 3> color{};
+    float intensity{};
+};
+
+struct StageSound
+{
+    bool operator==(const StageSound&) const = default;
+    std::string path;
+    float volume{};
+};
+
+struct StageParticles
+{
+    bool operator==(const StageParticles&) const = default;
+    std::string intro;
+    std::string start;
+    std::string end;
+    float height{};
+};
+
+struct StageMessage
+{
+    bool operator==(const StageMessage&) const = default;
+    std::string text;
+    float seconds{};
+};
+
+struct StageView
+{
+    bool operator==(const StageView&) const = default;
+    std::string eye;
+    std::string target;
+};
+
+struct StageMotion
+{
+    bool operator==(const StageMotion&) const = default;
+    float delay{};
+    float duration{};
+};
+
+struct StageGlow
+{
+    bool operator==(const StageGlow&) const = default;
+    std::array<std::array<float, 3>, 3> colors{};
+    float pulseSpeed{};
+    float spacing{};
+    float height{};
+    float rise{};
+    float stagger{};
+    float seconds{};
+    float beamDelay{};
+    float intensity{};
+    float pulseIntensity{};
+};
+
+// 台本の基本構図と、シーンで使用する演出のみを保持する。
+struct ScenarioStaging
+{
+    bool operator==(const ScenarioStaging&) const = default;
+    DialogueShotDesc shot;
+    std::optional<std::array<float, 2>> firstXZ;
+    std::optional<std::array<float, 2>> secondXZ;
+    std::optional<StageLight> light;
+    std::optional<StageSound> sound;
+    std::optional<StageParticles> particles;
+    std::optional<StageMessage> message;
+    std::optional<StageView> returnView;
+    std::optional<StageMotion> motion;
+    std::optional<StageGlow> glow;
+    std::optional<float> secondScale;
+};
+
 struct ScenarioDesc
 {
     std::string eventID;
     std::string start;
     std::map<std::string, ScenarioLine> lines;
+    std::optional<ScenarioStaging> staging;
     void Validate() const;
 };
 

@@ -1436,6 +1436,60 @@ void ScenarioEditing()
     fs::copy_file(source, file, fs::copy_options::overwrite_existing);
     CHECK(rejects([&] { draft.Save(scenarioPaths, ScenarioEventsForTests()); }));
     CHECK(LoadScenario(file).start == "tracks");
+    for (const std::string id : {"GrasslandGuardian", "SnowGuardian", "MountainGuardian", "PeachResonance",
+                                 "HisuiArrives", "SarukichiArrives", "FindGrandmother", "GrandmotherAwakens",
+                                 "BlackPetals", "BrokenStaff", "ScorchedLantern", "VillageWelcome",
+                                 "FriendsAtHome", "FinalLesson", "UntilNextTime", "SpiritFarewell"})
+    {
+        const auto copy = dir / (id + ".json");
+        fs::copy_file(source.parent_path() / copy.filename(), copy);
+        ScenarioFile script;
+        script.Open(scenarioPaths, copy);
+        CHECK(script.data.staging);
+        auto& stage = *script.data.staging;
+        stage.shot.duration = -1.f;
+        CHECK(rejects([&] { script.Save(scenarioPaths, ScenarioEventsForTests()); }));
+        stage.shot.duration = .5f;
+        if (id.ends_with("Guardian"))
+        {
+            CHECK(stage.shot.sideDistance == (id == "SnowGuardian" ? 6.8f : 6.f));
+            CHECK(stage.shot.targetHeight == (id == "SnowGuardian" ? 2.f : 1.4f));
+            CHECK(stage.firstXZ && stage.light && stage.message && stage.sound && stage.particles);
+            (*stage.firstXZ)[0] = -4.f;
+            stage.light->intensity = 2.f;
+            stage.message->text = "浄化完了";
+        }
+        else if (id == "PeachResonance")
+        {
+            CHECK(stage.glow && stage.sound && !stage.firstXZ && stage.secondXZ);
+            stage.glow->seconds = 0.f;
+            CHECK(rejects([&] { script.data.Build(); }));
+            stage.glow->seconds = .75f;
+            stage.glow->colors[2][0] = .55f;
+        }
+        else if (id == "FindGrandmother" || id == "GrandmotherAwakens")
+        {
+            CHECK(stage.returnView && stage.firstXZ && stage.secondXZ);
+            CHECK(stage.motion.has_value() == (id == "GrandmotherAwakens"));
+            if (stage.motion)
+            {
+                stage.motion->duration = 1.5f;
+            }
+        }
+        else
+        {
+            CHECK(!stage.firstXZ && !stage.secondXZ && !stage.light && !stage.glow && !stage.sound);
+        }
+        CHECK(script.Dirty());
+        const auto expected = script.data;
+        script.Save(scenarioPaths, ScenarioEventsForTests());
+        script.Open(scenarioPaths, copy);
+        CHECK(script.data == expected);
+        CHECK(LoadScenario(copy).staging == expected.staging);
+    }
+    CHECK(rejects([&] {
+        ParseScenarioDocument(R"({"eventID":"Old","start":"a","staging":{"sideDistance":6},"nodes":[{"id":"a","text":"x"}]})");
+    }));
     fs::remove_all(dir);
 }
 

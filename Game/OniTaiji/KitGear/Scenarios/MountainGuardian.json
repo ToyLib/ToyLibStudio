@@ -1,6 +1,36 @@
 {
   "eventID": "MountainGuardian",
   "start": "fire",
+  "staging": {
+    "shot": {
+      "sideDistance": 6,
+      "towardFirst": 2,
+      "eyeHeight": 2,
+      "targetHeight": 1.4,
+      "duration": 0.85
+    },
+    "firstXZ": [-3, 1],
+    "secondXZ": [0, 0],
+    "secondScale": 1,
+    "light": {
+      "color": [1, 0.36, 0.06],
+      "intensity": 6
+    },
+    "sound": {
+      "path": "Definitions/SE/Peach/Purify.wav",
+      "volume": 0.63
+    },
+    "particles": {
+      "intro": "PeachPurify",
+      "start": "PeachPurify",
+      "end": "PeachPurify",
+      "height": 0
+    },
+    "message": {
+      "text": "山岳の守護獣・猿吉が破邪の火を守っている",
+      "seconds": 3
+    }
+  },
   "nodes": [
     {
       "id": "fire",

@@ -1,6 +1,36 @@
 {
   "eventID": "GrasslandGuardian",
   "start": "roots",
+  "staging": {
+    "shot": {
+      "sideDistance": 6,
+      "towardFirst": 2,
+      "eyeHeight": 2,
+      "targetHeight": 1.4,
+      "duration": 0.85
+    },
+    "firstXZ": [-3, 1],
+    "secondXZ": [0, 0],
+    "secondScale": 1,
+    "light": {
+      "color": [0.55, 1, 0.32],
+      "intensity": 6
+    },
+    "sound": {
+      "path": "Definitions/SE/Peach/Purify.wav",
+      "volume": 0.63
+    },
+    "particles": {
+      "intro": "PeachPurify",
+      "start": "PeachLife",
+      "end": "PeachLife",
+      "height": 0
+    },
+    "message": {
+      "text": "草原の守護獣・犬丸の力がよみがえった",
+      "seconds": 3
+    }
+  },
   "nodes": [
     {
       "id": "roots",

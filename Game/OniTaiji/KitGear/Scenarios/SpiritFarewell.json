@@ -1,6 +1,15 @@
 {
   "eventID": "SpiritFarewell",
   "start": "river",
+  "staging": {
+    "shot": {
+      "sideDistance": 7,
+      "towardFirst": 0,
+      "eyeHeight": 2.6,
+      "targetHeight": 1.85,
+      "duration": 0.6
+    }
+  },
   "nodes": [
     {
       "id": "river",

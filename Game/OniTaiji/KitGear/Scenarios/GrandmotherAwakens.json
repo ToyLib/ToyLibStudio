@@ -1,6 +1,35 @@
 {
   "eventID": "GrandmotherAwakens",
   "start": "warmth",
+  "staging": {
+    "shot": {
+      "sideDistance": 5.8,
+      "towardFirst": 1,
+      "eyeHeight": 2.6,
+      "targetHeight": 1.5,
+      "duration": 0.6
+    },
+    "firstXZ": [-2.1, 0.4],
+    "secondXZ": [3.2, 0.4],
+    "returnView": {
+      "eye": "GrandmotherApproach",
+      "target": "GrandmotherFocus"
+    },
+    "sound": {
+      "path": "Definitions/SE/Peach/Life.wav",
+      "volume": 0.51
+    },
+    "particles": {
+      "intro": "PeachLife",
+      "start": "",
+      "end": "",
+      "height": 0.5
+    },
+    "motion": {
+      "delay": 0.55,
+      "duration": 1.1
+    }
+  },
   "nodes": [
     {
       "id": "warmth",

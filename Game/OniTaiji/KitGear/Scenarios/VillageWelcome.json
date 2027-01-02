@@ -1,6 +1,15 @@
 {
   "eventID": "VillageWelcome",
   "start": "call",
+  "staging": {
+    "shot": {
+      "sideDistance": 7,
+      "towardFirst": 0,
+      "eyeHeight": 3,
+      "targetHeight": 1.6,
+      "duration": 0.6
+    }
+  },
   "nodes": [
     {
       "id": "call",

@@ -2,8 +2,6 @@
 #include "FieldScene.h"
 #include "Engine/Core/Application.h"
 #include "Physics/PhysWorld.h"
-#include "KitCharacter/Definition/CharacterCatalog.h"
-#include "KitStudio/Asset/AssetReferences.h"
 
 namespace onitaiji {
 
@@ -16,8 +14,6 @@ void FieldScene::BindGuardian()
             continue;
         }
         mGuardian = &guardian;
-        const toy::kit::DefinitionFiles files(Paths(), toy::kit::DefinitionPaths::Characters);
-        mGuardianModelScale = toy::kit::character::ReadCharacterAsset(Paths(), files.Require(guardian.enemy)).scale;
         // 師匠との会話へ直行した場合は、戦闘と登場音を再生しない。
         if (Phases().Current() != "MasterEvent")
         {

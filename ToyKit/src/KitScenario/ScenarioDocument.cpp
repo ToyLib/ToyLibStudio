@@ -7,7 +7,7 @@ namespace toy::kit {
 
 ScenarioDesc ScenarioDocument::Build() const
 {
-    ScenarioDesc result{eventID, start, {}};
+    ScenarioDesc result{eventID, start, {}, staging};
     for (const auto& node : nodes)
     {
         if (node.editorPos && (!std::isfinite((*node.editorPos)[0]) || !std::isfinite((*node.editorPos)[1])))

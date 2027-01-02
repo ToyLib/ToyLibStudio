@@ -84,7 +84,7 @@ bool DialogueController::Play(const std::string& eventID, DialogueActor first, D
         {
             return false;
         }
-        if (!mShot.Begin(*a, *b, desc))
+        if (!mShot.Begin(*a, *b, scenario->staging ? scenario->staging->shot : desc))
         {
             return false;
         }

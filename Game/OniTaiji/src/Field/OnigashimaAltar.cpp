@@ -68,16 +68,8 @@ void OnigashimaScene::DefineWorld()
             RallyGuardians();
         }
         const auto first = farewell ? PlacedPrefab("AltarMaster") : mPlayer->GetTargetHandle();
-        toy::kit::DialogueShotDesc shot;
-        if (farewell)
-        {
-            shot.sideDistance = 7.f;
-            shot.towardFirst = 0.f;
-            shot.eyeHeight = 2.6f;
-            shot.targetHeight = 1.85f;
-        }
         if (!Dialogue() || !Dialogue()->Play(scenario, {farewell ? "AltarMaster" : "Momotaro", first},
-            {partner, PlacedPrefab(partner)}, {}, shot))
+            {partner, PlacedPrefab(partner)}))
         {
             toy::LogError("Onigashima: cannot play %s", scenario.c_str());
             RequestChange("Title");

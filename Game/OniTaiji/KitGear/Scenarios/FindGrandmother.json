@@ -1,6 +1,21 @@
 {
   "eventID": "FindGrandmother",
   "start": "0",
+  "staging": {
+    "shot": {
+      "sideDistance": 7,
+      "towardFirst": 1,
+      "eyeHeight": 5,
+      "targetHeight": 1,
+      "duration": 0.6
+    },
+    "firstXZ": [-2.1, 0.4],
+    "secondXZ": [3.2, 0.4],
+    "returnView": {
+      "eye": "GrandmotherApproach",
+      "target": "GrandmotherFocus"
+    }
+  },
   "nodes": [
     {
       "id": "0",

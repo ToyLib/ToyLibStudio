@@ -18,18 +18,16 @@ struct GuardianDesc
     const char* scenario;
     const char* travel;
     const char* awakening;
-    const char* particle;
-    const char* message;
 };
 
 // 討伐する地域の順。次の地域から同行する。
 inline constexpr std::array<GuardianDesc, 3> kGuardians{{
     {Guardian::Inumaru, "Field", "Inumaru", "InumaruCompanion", "犬丸", "MasterTalk", "offer",
-     "GrasslandGuardian", "PeachLife", "草原の守護獣・犬丸の力がよみがえった"},
+     "GrasslandGuardian"},
     {Guardian::Hisui, "Snow", "Hisui", "HisuiCompanion", "翡翠", "SnowMasterTalk", "return",
-     "SnowGuardian", "PeachMemory", "雪原の守護獣・翡翠が道を守っている"},
+     "SnowGuardian"},
     {Guardian::Sarukichi, "Mountain", "Sarukichi", "SarukichiCompanion", "猿吉", "MountainMasterTalk", "summit",
-     "MountainGuardian", "PeachPurify", "山岳の守護獣・猿吉が破邪の火を守っている"}
+     "MountainGuardian"}
 }};
 
 class Guardians

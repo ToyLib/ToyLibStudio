@@ -1,4 +1,3 @@
-#include "../Audio/EventSound.h"
 #include "VillageScene.h"
 #include "Camera/OrbitCameraComponent.h"
 #include "Engine/Core/Application.h"
@@ -186,10 +185,10 @@ std::string VillageScene::SearchObjective()
     return {};
 }
 
-void VillageScene::FrameGrandmother()
+void VillageScene::FrameGrandmother(const toy::kit::StageView& view)
 {
     auto* orbit = mPlayer->GetOrbitCamera();
-    if (!orbit || !Dialogue() || !Dialogue()->PrepareReturnView(*orbit, "GrandmotherApproach", "GrandmotherFocus"))
+    if (!orbit || !Dialogue() || !Dialogue()->PrepareReturnView(*orbit, view.eye, view.target))
     {
         toy::LogWarn("Village: cannot prepare grandmother return view");
     }
@@ -208,9 +207,17 @@ void VillageScene::InspectClue(std::size_t index)
     const auto focus = FindMarker(id)->position;
     if (found)
     {
-        mPlayer->SetPosition(focus + Vector3(-2.1f, 0, .4f));
-        companion->SetPosition(focus + Vector3(3.2f, 0, .4f));
-        FrameGrandmother();
+        const auto* stage = FindStaging(id);
+        if (!stage || !stage->firstXZ || !stage->secondXZ || !stage->returnView)
+        {
+            toy::LogError("Village: missing staging for %s", id);
+            return;
+        }
+        const auto& heroXZ = *stage->firstXZ;
+        const auto& dogXZ = *stage->secondXZ;
+        mPlayer->SetPosition(focus + Vector3(heroXZ[0], 0, heroXZ[1]));
+        companion->SetPosition(focus + Vector3(dogXZ[0], 0, dogXZ[1]));
+        FrameGrandmother(*stage->returnView);
     }
     if (auto* glow = mSearch.mClueLights[index].Resolve())
     {
@@ -232,8 +239,7 @@ void VillageScene::InspectClue(std::size_t index)
             }
         }
     };
-    if (!Dialogue()->Play(id, {"Momotaro", mPlayer->GetTargetHandle()}, {"VillageGuard", dog}, finish,
-                          {.sideDistance = 7.f, .towardFirst = 1.f, .eyeHeight = 5.f, .targetHeight = 1.f}))
+    if (!Dialogue()->Play(id, {"Momotaro", mPlayer->GetTargetHandle()}, {"VillageGuard", dog}, finish))
     {
         toy::LogError("Village: cannot inspect %s", id);
     }
@@ -250,21 +256,29 @@ void VillageScene::BeginRecovery()
 {
     const auto* marker = FindMarker("FindGrandmother");
     auto* dog = PlacedPrefab("VillageGuard").Resolve();
-    if (!marker || !dog || !Dialogue())
+    const auto* stage = FindStaging("GrandmotherAwakens");
+    if (!marker || !dog || !Dialogue() || !stage || !stage->firstXZ || !stage->secondXZ ||
+        !stage->returnView || !stage->motion)
     {
         toy::LogError("Village: missing recovery cast or marker");
         return;
     }
     const auto center = marker->position;
-    mPlayer->SetPosition(center + Vector3(-2.1f, 0, .4f));
-    dog->SetPosition(center + Vector3(3.2f, 0, .4f));
+    const auto& heroXZ = *stage->firstXZ;
+    const auto& dogXZ = *stage->secondXZ;
+    mPlayer->SetPosition(center + Vector3(heroXZ[0], 0, heroXZ[1]));
+    dog->SetPosition(center + Vector3(dogXZ[0], 0, dogXZ[1]));
     toy::kit::FaceTowardPointXZ(*mPlayer, center);
     toy::kit::FaceTowardPointXZ(*dog, center);
-    FrameGrandmother();
-    sound::kLife.Play(GetApp());
-    PlayParticle("PeachLife", center + Vector3(0, .5f, 0));
+    FrameGrandmother(*stage->returnView);
+    PlayStageSound(*stage);
+    if (stage->particles && !stage->particles->intro.empty())
+    {
+        PlayParticle(stage->particles->intro, center + Vector3(0, stage->particles->height, 0));
+    }
     mSearch.mRecovery.Reset();
-    mSearch.mRecovery.Wait(.55f).Tween(1.1f, [handle = PlacedPrefab("FallenGrandmother"), center](float t)
+    mSearch.mRecovery.Wait(stage->motion->delay).Tween(stage->motion->duration,
+        [handle = PlacedPrefab("FallenGrandmother"), center](float t)
     {
         if (auto* granny = handle.Resolve())
         {
@@ -292,13 +306,32 @@ void VillageScene::UpdateRecovery(float dt)
     }
     const auto center = FindMarker("FindGrandmother")->position;
     toy::kit::FaceTowardPointXZ(*granny, mPlayer->GetPosition());
+    const auto* stage = FindStaging("GrandmotherAwakens");
+    if (!stage)
+    {
+        toy::LogError("Village: missing GrandmotherAwakens staging");
+        return;
+    }
+    const auto particles = stage->particles;
+    const auto finish = [this, particles, handle]()
+    {
+        if (auto* actor = handle.Resolve(); actor && particles && !particles->end.empty())
+        {
+            PlayParticle(particles->end, actor->GetPosition());
+        }
+        mProgress->HealGrandmother();
+    };
     if (!Dialogue()->Play("GrandmotherAwakens", {"Momotaro", mPlayer->GetTargetHandle()},
-                          {"FallenGrandmother", handle}, [this]() { mProgress->HealGrandmother(); },
-                          {.sideDistance = 5.8f, .towardFirst = 1.f, .eyeHeight = 2.6f, .targetHeight = 1.5f}))
+                          {"FallenGrandmother", handle}, finish))
     {
         toy::LogError("Village: cannot play GrandmotherAwakens");
         granny->SetPosition(center + Vector3(-1.f, .52f, 0));
         granny->SetRotation(Quaternion(Vector3::UnitZ, -1.57f));
+        return;
+    }
+    if (particles && !particles->start.empty())
+    {
+        PlayParticle(particles->start, granny->GetPosition());
     }
 }
 } // namespace onitaiji

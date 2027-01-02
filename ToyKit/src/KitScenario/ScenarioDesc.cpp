@@ -13,6 +13,85 @@ std::string ScenarioLine::Message() const
 
 void ScenarioDesc::Validate() const
 {
+    if (staging)
+    {
+        const auto& stage = *staging;
+        const auto& shot = stage.shot;
+        const auto require = [&](bool valid)
+        {
+            if (!valid)
+            {
+                throw std::runtime_error("Invalid dialogue staging: " + eventID);
+            }
+        };
+        const auto positive = [](float value)
+        {
+            return std::isfinite(value) && value > 0.f;
+        };
+        const auto nonNegative = [&](float value)
+        {
+            return positive(value) || value == 0.f;
+        };
+        const auto checkColor = [&](const auto& color)
+        {
+            for (float channel : color)
+            {
+                require(nonNegative(channel) && channel <= 1.f);
+            }
+        };
+        require(std::isfinite(shot.sideDistance) && shot.sideDistance != 0.f &&
+                std::isfinite(shot.towardFirst) && std::isfinite(shot.eyeHeight) &&
+                std::isfinite(shot.targetHeight) && nonNegative(shot.duration));
+        for (const auto& offset : {stage.firstXZ, stage.secondXZ})
+        {
+            require(!offset || (std::isfinite((*offset)[0]) && std::isfinite((*offset)[1])));
+        }
+        require(!stage.firstXZ || stage.firstXZ != stage.secondXZ);
+        require(!stage.secondScale || positive(*stage.secondScale));
+        if (stage.light)
+        {
+            checkColor(stage.light->color);
+            require(nonNegative(stage.light->intensity));
+        }
+        if (stage.sound)
+        {
+            require(stage.sound->path.empty() || DefinitionPaths::ValidSEPath(stage.sound->path));
+            require(nonNegative(stage.sound->volume) && stage.sound->volume <= 1.f);
+        }
+        if (stage.particles)
+        {
+            const auto& particles = *stage.particles;
+            require(std::isfinite(particles.height));
+            for (const auto* id : {&particles.intro, &particles.start, &particles.end})
+            {
+                require(id->empty() || DefinitionPaths::ValidId(*id));
+            }
+        }
+        if (stage.message)
+        {
+            require(nonNegative(stage.message->seconds));
+        }
+        if (stage.returnView)
+        {
+            const auto& view = *stage.returnView;
+            require(!view.eye.empty() && !view.target.empty() && view.eye != view.target);
+        }
+        if (stage.motion)
+        {
+            require(nonNegative(stage.motion->delay) && positive(stage.motion->duration));
+        }
+        if (stage.glow)
+        {
+            const auto& glow = *stage.glow;
+            for (const auto& color : glow.colors)
+            {
+                checkColor(color);
+            }
+            require(nonNegative(glow.pulseSpeed) && nonNegative(glow.spacing) && std::isfinite(glow.height) &&
+                    std::isfinite(glow.rise) && nonNegative(glow.stagger) && positive(glow.seconds) &&
+                    nonNegative(glow.beamDelay) && nonNegative(glow.intensity) && nonNegative(glow.pulseIntensity));
+        }
+    }
     if (eventID.empty() || start.empty() || !lines.contains(start))
     {
         throw std::runtime_error("Invalid scenario eventID or start: " + eventID + " / " + start);

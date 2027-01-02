@@ -86,6 +86,19 @@ int main(int argc, char** argv)
     mount.directories[DefinitionPaths::Characters] = actorDir.filename();
     assets.Mount(DefinitionPaths::Root, temp, mount.directories);
     const std::string_view requested = argc > 2 ? argv[2] : "";
+    const bool editResonance = requested == "--village-field-last";
+    if (editResonance)
+    {
+        // 編集した台本が実際の構図と光量に反映されることを一時コピーで確認する。
+        const DefinitionPaths project(assets);
+        ScenarioFile script;
+        script.Open(project, project.Directory(DefinitionPaths::Scenarios) / "PeachResonance.json");
+        CHECK(script.data.staging && script.data.staging->glow);
+        script.data.staging->shot.eyeHeight = 4.25f;
+        script.data.staging->glow->intensity = 3.25f;
+        script.data.staging->glow->pulseIntensity = 0.f;
+        script.Save(project, ProjectEvents(project));
+    }
     const bool editHomecoming = requested == "--mercy-edit";
     if (editHomecoming)
     {
@@ -4759,10 +4772,20 @@ int main(int argc, char** argv)
                         {
                             step();
                         }
+                        if (editResonance)
+                        {
+                            const auto center = (player->GetPosition() + dog->GetPosition()) * .5f;
+                            CHECK(std::abs(app.GetRenderer()->GetCameraPosition().y - center.y - 4.25f) < .1f);
+                        }
                         for (const auto* id : {"FieldGlow", "SnowGlow", "MountainGlow"})
                         {
                             auto* glow = scene->PlacedActor(id).Resolve();
                             CHECK(glow && glow->GetComponent<toy::MeshComponent>()->IsVisible());
+                            if (editResonance)
+                            {
+                                const auto* light = glow->GetComponent<toy::PointLightComponent>();
+                                CHECK(light && std::abs(light->GetIntensity() - 3.25f) < .01f);
+                            }
                             CHECK(glow->GetComponent<toy::PrimitiveComponent>()->IsVisible());
                         }
                         for (int frame = 0; frame < 240 && ui->IsGamePaused(); ++frame)

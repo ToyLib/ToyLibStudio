@@ -46,7 +46,6 @@ private:
     PendingUse pendingUse;
     toy::kit::SaveData mEntrySave;
     const GuardianDesc* mGuardian{};
-    float mGuardianModelScale{1.f};
     std::string TargetUseReason(const PendingUse& request, const toy::kit::Character& target);
     bool mDefeated{}, mFinished{};
     toy::kit::cutscene::Cutscene mGuardianCut;
@@ -87,6 +86,8 @@ protected:
     bool PeachPressed(const toy::InputState& input, toy::Button button) const;
     bool mDirectStart{};
     bool PrepareSeal();
+    const toy::kit::ScenarioStaging* FindStaging(const std::string& scenario) const;
+    void PlayStageSound(const toy::kit::ScenarioStaging& stage);
     virtual void OnSealPurified();
     virtual PeachSlots PhasePeaches() const;
     virtual void UsePeach(const toy::InputState& input);

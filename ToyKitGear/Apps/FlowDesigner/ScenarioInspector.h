@@ -293,6 +293,84 @@ struct ScenarioInspector
         ImGui::Separator();
     }
 
+    void Staging(toy::kit::ScenarioStaging& stage)
+    {
+        if (!ImGui::CollapsingHeader(Label("Scenario staging")))
+        {
+            return;
+        }
+        ImGui::PushID("staging");
+        ImGui::PushItemWidth(ImGui::GetContentRegionAvail().x * .53f);
+        auto& shot = stage.shot;
+        ImGui::InputFloat(Label("Side distance"), &shot.sideDistance);
+        ImGui::InputFloat(Label("Toward first"), &shot.towardFirst);
+        ImGui::InputFloat(Label("Eye height"), &shot.eyeHeight);
+        ImGui::InputFloat(Label("Target height"), &shot.targetHeight);
+        ImGui::InputFloat(Label("Blend seconds"), &shot.duration);
+        if (stage.firstXZ)
+        {
+            ImGui::InputFloat2(Label("First XZ"), stage.firstXZ->data());
+        }
+        if (stage.secondXZ)
+        {
+            ImGui::InputFloat2(Label("Second XZ"), stage.secondXZ->data());
+        }
+        if (stage.secondScale)
+        {
+            ImGui::InputFloat(Label("Second scale"), &*stage.secondScale);
+        }
+        if (stage.returnView)
+        {
+            ImGui::InputText(Label("Return eye marker"), &stage.returnView->eye);
+            ImGui::InputText(Label("Return target marker"), &stage.returnView->target);
+        }
+        if (stage.motion)
+        {
+            ImGui::InputFloat(Label("Motion delay"), &stage.motion->delay);
+            ImGui::InputFloat(Label("Motion seconds"), &stage.motion->duration);
+        }
+        if (stage.light)
+        {
+            ImGui::ColorEdit3(Label("Light RGB"), stage.light->color.data());
+            ImGui::InputFloat(Label("Light power"), &stage.light->intensity);
+        }
+        if (stage.sound)
+        {
+            ImGui::InputText(Label("Start SE"), &stage.sound->path);
+            ImGui::SliderFloat(Label("SE gain"), &stage.sound->volume, 0.f, 1.f);
+        }
+        if (stage.particles)
+        {
+            ImGui::InputText(Label("Intro particle"), &stage.particles->intro);
+            ImGui::InputFloat(Label("Intro height"), &stage.particles->height);
+            ImGui::InputText(Label("Start particle"), &stage.particles->start);
+            ImGui::InputText(Label("End particle"), &stage.particles->end);
+        }
+        if (stage.message)
+        {
+            ImGui::InputText(Label("End message"), &stage.message->text);
+            ImGui::InputFloat(Label("Message seconds"), &stage.message->seconds);
+        }
+        if (stage.glow)
+        {
+            auto& glow = *stage.glow;
+            ImGui::ColorEdit3(Label("Glow 1"), glow.colors[0].data());
+            ImGui::ColorEdit3(Label("Glow 2"), glow.colors[1].data());
+            ImGui::ColorEdit3(Label("Glow 3"), glow.colors[2].data());
+            ImGui::InputFloat(Label("Pulse speed"), &glow.pulseSpeed);
+            ImGui::InputFloat(Label("Glow spacing"), &glow.spacing);
+            ImGui::InputFloat(Label("Glow height"), &glow.height);
+            ImGui::InputFloat(Label("Rise distance"), &glow.rise);
+            ImGui::InputFloat(Label("Stagger seconds"), &glow.stagger);
+            ImGui::InputFloat(Label("Rise seconds"), &glow.seconds);
+            ImGui::InputFloat(Label("Beam delay"), &glow.beamDelay);
+            ImGui::InputFloat(Label("Glow intensity"), &glow.intensity);
+            ImGui::InputFloat(Label("Pulse intensity"), &glow.pulseIntensity);
+        }
+        ImGui::PopItemWidth();
+        ImGui::PopID();
+    }
+
     void Draw()
     {
         auto& node = nav.Nodes()[nav.selected];
@@ -314,6 +392,10 @@ struct ScenarioInspector
         ImGui::InputText("##speaker", &node.speaker);
         ImGui::TextDisabled("%s", Tr("TEXT"));
         ImGui::InputTextMultiline("##text", &node.text, {-1, ImGui::GetTextLineHeight() * 6});
+        if (nav.doc.data.staging)
+        {
+            Staging(*nav.doc.data.staging);
+        }
         Environment(node);
         Camera(node);
         if (node.choices.empty())

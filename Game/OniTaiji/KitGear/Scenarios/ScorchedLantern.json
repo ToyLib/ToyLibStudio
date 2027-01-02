@@ -1,6 +1,15 @@
 {
   "eventID": "ScorchedLantern",
   "start": "0",
+  "staging": {
+    "shot": {
+      "sideDistance": 7,
+      "towardFirst": 1,
+      "eyeHeight": 5,
+      "targetHeight": 1,
+      "duration": 0.6
+    }
+  },
   "nodes": [
     {
       "id": "0",

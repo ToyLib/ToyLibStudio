@@ -22,6 +22,14 @@ std::string Required(const Json& item, const char* key)
     return value;
 }
 
+void CheckVector(const Json& value, std::size_t size)
+{
+    if (!value.is_array() || value.size() != size)
+    {
+        throw std::invalid_argument("Invalid dialogue staging vector");
+    }
+}
+
 ScenarioCamera ReadCamera(const Json& camera)
 {
     detail::CheckKeys(camera, {"position", "lookAt", "duration"});
@@ -99,10 +107,113 @@ ScenarioRoute Route(const Json& item)
 static ScenarioDocument DecodeScenario(const std::string& json)
 {
     const auto root = Json::parse(json);
-    detail::CheckKeys(root, {"eventID", "start", "nodes"});
+    detail::CheckKeys(root, {"eventID", "start", "nodes", "staging"});
     ScenarioDocument result;
     result.eventID = Required(root, "eventID");
     result.start = Required(root, "start");
+    if (root.contains("staging"))
+    {
+        const auto& data = root.at("staging");
+        detail::CheckKeys(data, {"shot", "firstXZ", "secondXZ", "secondScale", "light", "sound",
+                                 "particles", "message", "returnView", "motion", "glow"});
+        auto& stage = result.staging.emplace();
+        if (data.contains("firstXZ"))
+        {
+            CheckVector(data.at("firstXZ"), 2);
+            data.at("firstXZ").get_to(stage.firstXZ.emplace());
+        }
+        if (data.contains("secondXZ"))
+        {
+            CheckVector(data.at("secondXZ"), 2);
+            data.at("secondXZ").get_to(stage.secondXZ.emplace());
+        }
+        if (data.contains("secondScale"))
+        {
+            data.at("secondScale").get_to(stage.secondScale.emplace());
+        }
+        {
+            const auto& item = data.at("shot");
+            detail::CheckKeys(item, {"sideDistance", "towardFirst", "eyeHeight", "targetHeight", "duration"});
+            auto& value = stage.shot;
+            item.at("sideDistance").get_to(value.sideDistance);
+            item.at("towardFirst").get_to(value.towardFirst);
+            item.at("eyeHeight").get_to(value.eyeHeight);
+            item.at("targetHeight").get_to(value.targetHeight);
+            item.at("duration").get_to(value.duration);
+        }
+        if (data.contains("light"))
+        {
+            const auto& item = data.at("light");
+            detail::CheckKeys(item, {"color", "intensity"});
+            CheckVector(item.at("color"), 3);
+            auto& value = stage.light.emplace();
+            item.at("color").get_to(value.color);
+            item.at("intensity").get_to(value.intensity);
+        }
+        if (data.contains("sound"))
+        {
+            const auto& item = data.at("sound");
+            detail::CheckKeys(item, {"path", "volume"});
+            auto& value = stage.sound.emplace();
+            item.at("path").get_to(value.path);
+            item.at("volume").get_to(value.volume);
+        }
+        if (data.contains("particles"))
+        {
+            const auto& item = data.at("particles");
+            detail::CheckKeys(item, {"intro", "start", "end", "height"});
+            auto& value = stage.particles.emplace();
+            item.at("intro").get_to(value.intro);
+            item.at("start").get_to(value.start);
+            item.at("end").get_to(value.end);
+            item.at("height").get_to(value.height);
+        }
+        if (data.contains("message"))
+        {
+            const auto& item = data.at("message");
+            detail::CheckKeys(item, {"text", "seconds"});
+            auto& value = stage.message.emplace();
+            item.at("text").get_to(value.text);
+            item.at("seconds").get_to(value.seconds);
+        }
+        if (data.contains("returnView"))
+        {
+            const auto& item = data.at("returnView");
+            detail::CheckKeys(item, {"eye", "target"});
+            auto& value = stage.returnView.emplace();
+            item.at("eye").get_to(value.eye);
+            item.at("target").get_to(value.target);
+        }
+        if (data.contains("motion"))
+        {
+            const auto& item = data.at("motion");
+            detail::CheckKeys(item, {"delay", "duration"});
+            auto& value = stage.motion.emplace();
+            item.at("delay").get_to(value.delay);
+            item.at("duration").get_to(value.duration);
+        }
+        if (data.contains("glow"))
+        {
+            const auto& item = data.at("glow");
+            detail::CheckKeys(item, {"colors", "pulseSpeed", "spacing", "height", "rise", "stagger", "seconds", "beamDelay", "intensity", "pulseIntensity"});
+            CheckVector(item.at("colors"), 3);
+            for (const auto& color : item.at("colors"))
+            {
+                CheckVector(color, 3);
+            }
+            auto& value = stage.glow.emplace();
+            item.at("colors").get_to(value.colors);
+            item.at("pulseSpeed").get_to(value.pulseSpeed);
+            item.at("spacing").get_to(value.spacing);
+            item.at("height").get_to(value.height);
+            item.at("rise").get_to(value.rise);
+            item.at("stagger").get_to(value.stagger);
+            item.at("seconds").get_to(value.seconds);
+            item.at("beamDelay").get_to(value.beamDelay);
+            item.at("intensity").get_to(value.intensity);
+            item.at("pulseIntensity").get_to(value.pulseIntensity);
+        }
+    }
     for (const auto& item : root.at("nodes").get_ref<const Json::array_t&>())
     {
         // editorPos は Game Flow Designer のノード配置で、ゲームでは使わない。
@@ -184,6 +295,91 @@ std::string ScenarioJson(const ScenarioDocument& document)
 {
     document.Build();
     Json root{{"eventID", document.eventID}, {"start", document.start}};
+    if (document.staging)
+    {
+        const auto& stage = *document.staging;
+        auto& data = root["staging"];
+        if (stage.firstXZ)
+        {
+            data["firstXZ"] = *stage.firstXZ;
+        }
+        if (stage.secondXZ)
+        {
+            data["secondXZ"] = *stage.secondXZ;
+        }
+        if (stage.secondScale)
+        {
+            data["secondScale"] = *stage.secondScale;
+        }
+        {
+            const auto& value = stage.shot;
+            auto& item = data["shot"];
+            item["sideDistance"] = value.sideDistance;
+            item["towardFirst"] = value.towardFirst;
+            item["eyeHeight"] = value.eyeHeight;
+            item["targetHeight"] = value.targetHeight;
+            item["duration"] = value.duration;
+        }
+        if (stage.light)
+        {
+            const auto& value = *stage.light;
+            auto& item = data["light"];
+            item["color"] = value.color;
+            item["intensity"] = value.intensity;
+        }
+        if (stage.sound)
+        {
+            const auto& value = *stage.sound;
+            auto& item = data["sound"];
+            item["path"] = value.path;
+            item["volume"] = value.volume;
+        }
+        if (stage.particles)
+        {
+            const auto& value = *stage.particles;
+            auto& item = data["particles"];
+            item["intro"] = value.intro;
+            item["start"] = value.start;
+            item["end"] = value.end;
+            item["height"] = value.height;
+        }
+        if (stage.message)
+        {
+            const auto& value = *stage.message;
+            auto& item = data["message"];
+            item["text"] = value.text;
+            item["seconds"] = value.seconds;
+        }
+        if (stage.returnView)
+        {
+            const auto& value = *stage.returnView;
+            auto& item = data["returnView"];
+            item["eye"] = value.eye;
+            item["target"] = value.target;
+        }
+        if (stage.motion)
+        {
+            const auto& value = *stage.motion;
+            auto& item = data["motion"];
+            item["delay"] = value.delay;
+            item["duration"] = value.duration;
+        }
+        if (stage.glow)
+        {
+            const auto& value = *stage.glow;
+            auto& item = data["glow"];
+            item["colors"] = value.colors;
+            item["pulseSpeed"] = value.pulseSpeed;
+            item["spacing"] = value.spacing;
+            item["height"] = value.height;
+            item["rise"] = value.rise;
+            item["stagger"] = value.stagger;
+            item["seconds"] = value.seconds;
+            item["beamDelay"] = value.beamDelay;
+            item["intensity"] = value.intensity;
+            item["pulseIntensity"] = value.pulseIntensity;
+        }
+    }
     auto writeRoute = [](Json& item, const ScenarioRoute& route) {
         if (!route.next.empty())
         {

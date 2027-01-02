@@ -1,5 +1,4 @@
 #include "PeachCommands.h"
-#include "../Audio/EventSound.h"
 #include "ToyLib.h"
 #include "FieldScene.h"
 #include "Utils/Log.h"
@@ -17,30 +16,31 @@ namespace onitaiji
 namespace
 {
 constexpr std::array kGlowIds{"FieldGlow", "SnowGlow", "MountainGlow"};
-const std::array kGlowColors{Vector3(.26f, 1.f, .38f), Vector3(.42f, .78f, 1.f), Vector3(1.f, .23f, .08f)};
-
 // 会話でフィールドが停止している間も、三つの桃だけ同じ拍子で光らせる。
 class ResonanceActor final : public toy::Actor
 {
 public:
-    ResonanceActor(toy::Application* app, Vector3 center, std::array<toy::ActorHandle, 3> peaches)
-        : Actor(app), mCenter(center), mPeaches(peaches)
+    ResonanceActor(toy::Application* app, Vector3 center, std::array<toy::ActorHandle, 3> peaches,
+                   const toy::kit::StageGlow& glow)
+        : Actor(app), mCenter(center), mPeaches(peaches), mGlow(glow)
     {
         SetUpdateWhilePaused(true);
         for (std::size_t i = 0; i < mPeaches.size(); ++i)
         {
             auto* peach = mPeaches[i].Resolve();
+            const auto& rgb = mGlow.colors[i];
+            const Vector3 color(rgb[0], rgb[1], rgb[2]);
             auto* mesh = peach->GetComponent<toy::MeshComponent>();
-            mesh->SetContourColor(kGlowColors[i]);
+            mesh->SetContourColor(color);
             mesh->SetContourFactor(1.08f);
             auto* light = peach->CreateComponent<toy::PointLightComponent>();
-            light->SetColor(kGlowColors[i]);
+            light->SetColor(color);
             light->SetRadius(4.f);
             light->SetEnabled(false);
             auto* ray = peach->CreateComponent<toy::PrimitiveComponent>();
             ray->SetCylinder(.045f, 24.f);
             ray->SetLocalPositon(Vector3(0, 12.f, 0));
-            ray->SetColor(kGlowColors[i]);
+            ray->SetColor(color);
             ray->SetDrawMode(toy::PrimitiveDrawMode::Unlit);
             ray->SetVisible(false);
         }
@@ -49,23 +49,23 @@ public:
     void OnUpdate(float dt) override
     {
         mTime += dt;
-        const float pulse = .5f + .5f * std::sin(mTime * 5.f);
+        const float pulse = .5f + .5f * std::sin(mTime * mGlow.pulseSpeed);
         for (std::size_t i = 0; i < mPeaches.size(); ++i)
         {
-            const float rise = std::clamp((mTime - .28f * i) / .8f, 0.f, 1.f);
+            const float rise = std::clamp((mTime - mGlow.stagger * i) / mGlow.seconds, 0.f, 1.f);
             auto* peach = mPeaches[i].Resolve();
             if (!peach || rise <= 0.f)
             {
                 continue;
             }
-            peach->SetPosition(mCenter + Vector3((static_cast<float>(i) - 1.f) * 1.1f,
-                1.25f + rise * (1.1f + .14f * pulse + (i == 1 ? .45f : 0.f)), 0));
+            peach->SetPosition(mCenter + Vector3((static_cast<float>(i) - 1.f) * mGlow.spacing,
+                mGlow.height + rise * (mGlow.rise + .14f * pulse + (i == 1 ? .45f : 0.f)), 0));
             peach->SetScale(rise * (.67f + .1f * pulse));
             peach->GetComponent<toy::MeshComponent>()->SetVisible(true);
             auto* light = peach->GetComponent<toy::PointLightComponent>();
             light->SetEnabled(true);
-            light->SetIntensity(rise * (2.f + 4.f * pulse));
-            peach->GetComponent<toy::PrimitiveComponent>()->SetVisible(mTime > 1.6f);
+            light->SetIntensity(rise * (mGlow.intensity + mGlow.pulseIntensity * pulse));
+            peach->GetComponent<toy::PrimitiveComponent>()->SetVisible(mTime > mGlow.beamDelay);
         }
     }
 
@@ -84,6 +84,7 @@ public:
 private:
     Vector3 mCenter{};
     std::array<toy::ActorHandle, 3> mPeaches{};
+    toy::kit::StageGlow mGlow;
     float mTime{};
 };
 
@@ -175,6 +176,27 @@ bool FieldScene::PeachPressed(const toy::InputState& input, toy::Button button) 
         AvailablePeaches()[key - kPeachCommands.begin()];
 }
 
+const toy::kit::ScenarioStaging* FieldScene::FindStaging(const std::string& scenario) const
+{
+    if (!Dialogue() || !Dialogue()->Supports(scenario))
+    {
+        return nullptr;
+    }
+    const auto& stage = GetScenario(scenario).staging;
+    return stage ? &*stage : nullptr;
+}
+
+void FieldScene::PlayStageSound(const toy::kit::ScenarioStaging& stage)
+{
+    if (stage.sound && !stage.sound->path.empty())
+    {
+        const auto& sound = *stage.sound;
+        const auto slash = sound.path.find('/');
+        toy::kit::PlaySE(GetApp(), sound.path.substr(0, slash), sound.path.substr(slash + 1),
+                         {.volume = sound.volume});
+    }
+}
+
 void FieldScene::OnSealPurified()
 {
     if (!ShowGuardian())
@@ -199,8 +221,16 @@ bool FieldScene::ShowGuardian()
     {
         return false;
     }
-    auto spot = seal->GetPosition();
-    auto hero = spot + Vector3(-3.f, 0, 1.f);
+    const auto* staging = FindStaging(mGuardian->awakening);
+    if (!staging || !staging->firstXZ || !staging->secondXZ)
+    {
+        toy::LogError("%s: missing guardian staging", mGuardian->awakening);
+        return false;
+    }
+    const auto& stage = *staging;
+    const auto origin = seal->GetPosition();
+    auto spot = origin + Vector3((*stage.secondXZ)[0], 0, (*stage.secondXZ)[1]);
+    auto hero = origin + Vector3((*stage.firstXZ)[0], 0, (*stage.firstXZ)[1]);
     if (!SnapToTop(spot) || !SnapToTop(hero))
     {
         return false;
@@ -210,7 +240,7 @@ bool FieldScene::ShowGuardian()
     const auto scale = model->GetLocalScale();
     guardian->SetPosition(spot);
     mPlayer->SetPosition(hero);
-    const auto finish = [this, handle, scale, guest]()
+    const auto finish = [this, handle, scale, guest, stage]()
     {
         if (auto* actor = handle.Resolve())
         {
@@ -221,7 +251,10 @@ bool FieldScene::ShowGuardian()
                     mesh->SetLocalScale(scale);
                 }
             }
-            PlayParticle(mGuardian->particle, actor->GetPosition());
+            if (stage.particles && !stage.particles->end.empty())
+            {
+                PlayParticle(stage.particles->end, actor->GetPosition());
+            }
             if (guest)
             {
                 actor->SetVisible(false);
@@ -232,16 +265,18 @@ bool FieldScene::ShowGuardian()
         {
             EmitSignal("OniTaiji.RegionPurified");
         }
-        mPeachHint = mGuardian->message;
-        mHintTime = 3.f;
+        if (stage.message)
+        {
+            mPeachHint = stage.message->text;
+            mHintTime = stage.message->seconds;
+        }
     };
     if (guest)
     {
         guardian->SetVisible(true);
     }
     if (!Dialogue()->Play(mGuardian->awakening, {"Momotaro", mPlayer->GetTargetHandle()},
-                          {cast, handle}, finish,
-                          {.sideDistance = 6.f, .towardFirst = 2.f, .eyeHeight = 2.f, .targetHeight = 1.4f, .duration = .85f}))
+                          {cast, handle}, finish))
     {
         if (guest)
         {
@@ -251,24 +286,31 @@ bool FieldScene::ShowGuardian()
         mPlayer->SetPosition(previousHero);
         return false;
     }
-    // 儀式の大きさは中ボスのキャラクター定義に合わせる。
-    model->SetLocalScale(mGuardianModelScale);
-    auto* light = seal->GetComponent<toy::PointLightComponent>();
-    switch (mGuardian->id)
+    if (stage.secondScale)
     {
-    case Guardian::Inumaru:
-        light->SetColor(Vector3(.55f, 1.f, .32f));
-        break;
-    case Guardian::Hisui:
-        light->SetColor(Vector3(.3f, .8f, 1.f));
-        break;
-    case Guardian::Sarukichi:
-        light->SetColor(Vector3(1.f, .36f, .06f));
-        break;
+        model->SetLocalScale(*stage.secondScale);
     }
-    light->SetIntensity(6.f);
-    light->SetEnabled(true);
-    PlayParticle(mGuardian->particle, spot);
+    if (stage.light)
+    {
+        auto* light = seal->GetComponent<toy::PointLightComponent>();
+        const auto& color = stage.light->color;
+        light->SetColor(Vector3(color[0], color[1], color[2]));
+        light->SetIntensity(stage.light->intensity);
+        light->SetEnabled(true);
+    }
+    PlayStageSound(stage);
+    if (stage.particles)
+    {
+        const auto& particles = *stage.particles;
+        if (!particles.intro.empty())
+        {
+            PlayParticle(particles.intro, origin + Vector3(0, particles.height, 0));
+        }
+        if (!particles.start.empty())
+        {
+            PlayParticle(particles.start, spot);
+        }
+    }
     return true;
 }
 
@@ -276,14 +318,16 @@ void FieldScene::StartResonance(const std::string& scenario)
 {
     const auto dog = PlacedPrefab("InumaruCompanion");
     auto* companion = dog.Resolve();
-    if (!companion || !mPlayer)
+    const auto* stage = FindStaging(scenario);
+    if (!companion || !mPlayer || !stage || !stage->glow || !stage->secondXZ)
     {
         toy::LogError("%s: missing resonance cast", GetSceneID());
         RequestChange("Title");
         return;
     }
     const auto spot = PlacedActor("ShadowSeal").Resolve()->GetPosition();
-    auto ground = spot;
+    const auto& offset = *stage->secondXZ;
+    auto ground = spot + Vector3(offset[0], 0, offset[1]);
     if (SnapToTop(ground))
     {
         companion->SetPosition(ground);
@@ -294,7 +338,7 @@ void FieldScene::StartResonance(const std::string& scenario)
     {
         peaches[i] = PlacedActor(kGlowIds[i]);
     }
-    auto* effect = CreateActor<ResonanceActor>(center, peaches);
+    auto* effect = CreateActor<ResonanceActor>(center, peaches, *stage->glow);
     const auto finish = [this, handle = effect->GetHandle()]()
     {
         if (auto* actor = handle.Resolve())
@@ -305,14 +349,13 @@ void FieldScene::StartResonance(const std::string& scenario)
         mHintTime = 0.f;
     };
     if (!Dialogue()->Play(scenario, {"Momotaro", mPlayer->GetTargetHandle()},
-                          {"InumaruCompanion", dog}, finish,
-                          {.sideDistance = 6.f, .towardFirst = 1.f, .eyeHeight = 1.5f, .targetHeight = 1.9f}))
+                          {"InumaruCompanion", dog}, finish))
     {
         toy::LogError("%s: cannot play %s", GetSceneID(), scenario.c_str());
         finish();
         return;
     }
-    sound::kResonance.Play(GetApp());
+    PlayStageSound(*stage);
 }
 
 void FieldScene::RevealSeal(bool visible)
@@ -382,7 +425,10 @@ void FieldScene::UsePeach(const toy::InputState& input)
     {
         return;
     }
-    key->cue.Play(GetApp());
+    if (!mGuardian || key->button != kPurifyCommand.button)
+    {
+        key->cue.Play(GetApp());
+    }
     mCooldowns[index] = key->cooldown;
 }
 
@@ -413,7 +459,6 @@ bool FieldScene::UseSealPower(toy::Button button)
             return false;
         }
         RevealSeal(false);
-        PlayParticle("PeachPurify", seal->GetPosition());
         OnSealPurified();
     }
     return true;

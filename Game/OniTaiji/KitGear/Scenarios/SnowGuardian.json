@@ -1,6 +1,36 @@
 {
   "eventID": "SnowGuardian",
   "start": "feather",
+  "staging": {
+    "shot": {
+      "sideDistance": 6.8,
+      "towardFirst": 2,
+      "eyeHeight": 2,
+      "targetHeight": 2,
+      "duration": 0.85
+    },
+    "firstXZ": [-3, 1],
+    "secondXZ": [0, 0],
+    "secondScale": 1,
+    "light": {
+      "color": [0.3, 0.8, 1],
+      "intensity": 6
+    },
+    "sound": {
+      "path": "Definitions/SE/Peach/Purify.wav",
+      "volume": 0.63
+    },
+    "particles": {
+      "intro": "PeachPurify",
+      "start": "PeachMemory",
+      "end": "PeachMemory",
+      "height": 0
+    },
+    "message": {
+      "text": "雪原の守護獣・翡翠が道を守っている",
+      "seconds": 3
+    }
+  },
   "nodes": [
     {
       "id": "feather",

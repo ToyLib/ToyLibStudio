@@ -1,6 +1,15 @@
 {
   "eventID": "UntilNextTime",
   "start": "air",
+  "staging": {
+    "shot": {
+      "sideDistance": 6.3,
+      "towardFirst": 0,
+      "eyeHeight": 1.65,
+      "targetHeight": 1.6,
+      "duration": 0.6
+    }
+  },
   "nodes": [
     {
       "id": "air",

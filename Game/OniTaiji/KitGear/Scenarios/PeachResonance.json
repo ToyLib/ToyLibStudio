@@ -1,6 +1,36 @@
 {
   "eventID": "PeachResonance",
   "start": "pulse",
+  "staging": {
+    "shot": {
+      "sideDistance": 6,
+      "towardFirst": 1,
+      "eyeHeight": 1.5,
+      "targetHeight": 1.9,
+      "duration": 0.6
+    },
+    "secondXZ": [0, 0],
+    "sound": {
+      "path": "Definitions/SE/Peach/Resonance.wav",
+      "volume": 0.58
+    },
+    "glow": {
+      "colors": [
+        [0.26, 1, 0.38],
+        [0.42, 0.78, 1],
+        [1, 0.23, 0.08]
+      ],
+      "pulseSpeed": 5,
+      "spacing": 1.1,
+      "height": 1.25,
+      "rise": 1.1,
+      "stagger": 0.28,
+      "seconds": 0.8,
+      "beamDelay": 1.6,
+      "intensity": 2,
+      "pulseIntensity": 4
+    }
+  },
   "nodes": [
     {
       "id": "pulse",

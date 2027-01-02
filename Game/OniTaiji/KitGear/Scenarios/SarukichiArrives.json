@@ -1,6 +1,15 @@
 {
   "eventID": "SarukichiArrives",
   "start": "warning",
+  "staging": {
+    "shot": {
+      "sideDistance": 6,
+      "towardFirst": 2.2,
+      "eyeHeight": 2.8,
+      "targetHeight": 1.25,
+      "duration": 0.6
+    }
+  },
   "nodes": [
     {"id": "warning", "speaker": "猿吉", "text": "おーい、桃太郎！　そいつらの足もとを見ろ！", "next": "mark"},
     {"id": "mark", "speaker": "桃太郎", "text": "猿吉！　……黒い印だ。\n倒した獣の影が、あそこに吸い込まれてる！", "next": "fire"},
