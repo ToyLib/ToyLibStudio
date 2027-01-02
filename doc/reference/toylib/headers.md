@@ -100,7 +100,9 @@
 | [`Environment/TerrainData.h`](../../../ToyLib/include/Environment/TerrainData.h) | `TerrainData` | 個別 |
 | [`Environment/TimeOfDaySystem.h`](../../../ToyLib/include/Environment/TimeOfDaySystem.h) | `GameTime`, `TimeOfDaySystem` | 直接 |
 | [`Environment/WeatherDomeComponent.h`](../../../ToyLib/include/Environment/WeatherDomeComponent.h) | `WeatherDomeComponent` | 個別 |
+| [`Environment/WeatherDomeParams.h`](../../../ToyLib/include/Environment/WeatherDomeParams.h) | `WeatherDomeParams` | 個別 |
 | [`Environment/WeatherOverlayComponent.h`](../../../ToyLib/include/Environment/WeatherOverlayComponent.h) | `WeatherOverlayComponent` | 個別 |
+| [`Environment/WeatherTransition.h`](../../../ToyLib/include/Environment/WeatherTransition.h) | `WeatherTransition` | 個別 |
 | [`Environment/WeatherTypes.h`](../../../ToyLib/include/Environment/WeatherTypes.h) | `WeatherType` | 個別 |
 
 ## Graphics

@@ -1,8 +1,15 @@
 # 天候のクロスフェード実装計画
 
-状態は設計案。 [環境と天候の責務分離](environment-system.md) を引き継ぎ、ToyLib で天候ごとの描画値を補間する。鬼ヶ島では封印が破れるまでの 5 秒間に雲が厚くなり、決戦後は 10 秒かけて晴れる。雨の Overlay は全編で無効のままとする。
+[環境と天候の責務分離](environment-system.md) を引き継ぎ、ToyLib で天候ごとの描画値を補間する。鬼ヶ島では封印が破れるまでの 5 秒間に雲が厚くなり、決戦後は 10 秒かけて晴れる。雨の Overlay は全編で無効のままとする。
 
-## 完成時の挙動
+## 実装と検証の状況
+
+- 空の天候番号分岐を GL と Vulkan の両方から撤去した。空は 1 回描画し、雲の密度は 1 回計算する。夜空では SIMPLE と CLEAR の星の配置をそれぞれ固定し、遷移中は輝度を補間する。
+- [ToyLib の API](../../reference/toylib/07-environment.md) と [フェーズの設定方法](../../toykit/phases.md) に遷移の指定方法を記載した。直接開始はゲームと Designer が同じ初期入場処理を使う。
+- RuntimeTests で全 30 方向と割り込みを、PhaseControllerTests と OniTaijiTests でデータの往復を確認した。GL・Vulkan で GameplaySmoke と OniTaijiEventSmoke の --island-cuts を実行した。
+- 改修前後の固定フレームの画像比較と GPU 時間の測定は未実施。自動テストでは数値、シェーダーの整合性、実行時の状態を検証している。
+
+## 遷移の仕様
 
 | 場面 | 遷移先 | 所要時間 |
 |---|---|---|

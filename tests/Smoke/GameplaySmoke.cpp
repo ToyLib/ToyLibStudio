@@ -74,6 +74,9 @@ void CheckPhasedPickup(toy::Application& app)
             SetLayout(std::move(layout));
             PhaseDesc phases;
             phases.initial = "Collect";
+            phases.phases["Collect"].weather = toy::WeatherType::STORM;
+            phases.phases["Collect"].weatherFadeSec = 5.f;
+            phases.phases["Done"].weatherFadeSec = 10.f;
             phases.phases["Collect"].interactions["Brick"] = true;
             phases.phases["Collect"].transitions.push_back({"Done", {"Item.Collected", {{"itemId", "Brick"}}}});
             phases.phases["Done"].interactions["Brick"] = true;
@@ -97,6 +100,8 @@ void CheckPhasedPickup(toy::Application& app)
     auto bag = std::make_shared<Inventory>(ItemCatalog({{.id="Brick", .name="Brick", .maxStack=1}}));
     scene.BindInventory(bag);
     scene.Init({&app});
+    const auto* environment = app.GetEnvironmentSystem();
+    CHECK(environment->State().dome.lightning == .8f);
     CHECK(bag->Add("Brick"));
     scene.ProcessPlayerInput({}, true);
     scene.Tick(0.f);
@@ -105,6 +110,9 @@ void CheckPhasedPickup(toy::Application& app)
     scene.ProcessPlayerInput({}, true);
     scene.Tick(0.f);
     CHECK(scene.Phases().Current() == "Done" && scene.reactions == 1 && bag->Count("Brick") == 1);
+    // 標準天候に戻る最初のフレームでは、目標だけが変わる。
+    CHECK(environment->Settings().weather.type == toy::WeatherType::CLEAR);
+    CHECK(environment->State().dome.lightning == .8f);
     const auto& item = scene.GetSceneLayoutDesc()->staticObjects.front();
     scene.StaticObjects().at(item.type)(item);
     scene.ProcessPlayerInput({}, true);
