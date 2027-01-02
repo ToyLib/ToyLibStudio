@@ -42,6 +42,9 @@ use_toylib_pch(StudioDocuments)
 
 set(character_panels
     "${studio_root}/CharacterDesigner/BehaviorDesigner.cpp"
+    "${studio_root}/CharacterDesigner/BehaviorScript.cpp"
+    "${studio_root}/CharacterDesigner/BehaviorInspector.cpp"
+    "${studio_root}/CharacterDesigner/BehaviorGraph.cpp"
     "${studio_root}/CharacterDesigner/RuntimePreview.cpp"
     "${studio_root}/CharacterDesigner/SkillPanel.cpp")
 list(REMOVE_ITEM TOOL_SOURCES ${character_panels})
