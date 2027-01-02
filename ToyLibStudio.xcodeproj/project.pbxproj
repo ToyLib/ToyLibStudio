@@ -219,6 +219,7 @@
 				src/GearEditor/HUD/HudEditor_Files.cpp,
 				src/GearEditor/HUD/HudEditor_Inspector.cpp,
 				src/GearEditor/HUD/HudEditor.cpp,
+				src/GearEditor/HUD/HudEditor_Canvas.cpp,
 				src/GearEditor/Layout/LayoutInspector.cpp,
 				src/GearEditor/Layout/LayoutMarkers.cpp,
 				src/GearEditor/Layout/LayoutPanel.cpp,
